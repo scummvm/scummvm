@@ -1,0 +1,26 @@
+MODULE := engines/comet
+
+MODULE_OBJS = \
+	metaengine.o \
+	font.o \
+	anim.o \
+	comet.o \
+	script.o \
+	pak.o \
+	unpack.o \
+	sceneobjects.o \
+	marche.o \
+	shadow.o \
+	music.o \
+	sound.o \
+
+# This module can be built as a plugin
+ifeq ($(ENABLE_COMET), DYNAMIC_PLUGIN)
+PLUGIN := 1
+endif
+
+# Include common rules
+include $(srcdir)/rules.mk
+
+# Detection objects
+DETECT_OBJS += $(MODULE)/detection.o
