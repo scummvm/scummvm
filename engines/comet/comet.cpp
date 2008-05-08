@@ -80,7 +80,6 @@ CometEngine::~CometEngine() {
 
 
 int CometEngine::init() {
-
 	// Initialize backend
 	initGraphics(320, 200);
 
