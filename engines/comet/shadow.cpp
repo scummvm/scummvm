@@ -312,14 +312,14 @@ void CometEngine::setFileAndScriptNumber(int fileNumber, int scriptNumber) {
 	_fileNumber = fileNumber;
 	_scriptNumber = scriptNumber;
 	
-	//printf("CometEngine::setFileAndScriptNumber(%d, %d)\n", fileNumber, scriptNumber);
+	//debug(4, "CometEngine::setFileAndScriptNumber(%d, %d)", fileNumber, scriptNumber);
 	
 	//FIXME
 	Common::sprintf_s(AName, "A%d%d.PAK", _fileNumber / 10, _fileNumber % 10);
 	Common::sprintf_s(DName, "D%d%d.PAK", _fileNumber / 10, _fileNumber % 10);
 	Common::sprintf_s(RName, "R%d%d.CC4", _fileNumber / 10, _fileNumber % 10);
 	
-	debug("AName = %s; DName = %s; RName = %s", AName, DName, RName);
+	//debug(4, "AName = %s; DName = %s; RName = %s", AName, DName, RName);
 	
 }
 
@@ -393,7 +393,7 @@ void CometEngine::updateGame() {
 	for (int index = 0; index < _linesArray.size(); index++) {
 		int x3, y3, x4, y4;
 		getPortalRect(index, x3, y3, x4, y4);
-		//printf("PORTAL: (%d, %d, %d, %d); direction = %d; fileNumber = %d; scriptNumber = %d\n", x3, y3, x4, y4, _linesArray[index].directionIndex, _linesArray[index].fileNumber, _linesArray[index].scriptNumber);
+		//debug(4, "PORTAL: (%d, %d, %d, %d); direction = %d; fileNumber = %d; scriptNumber = %d", x3, y3, x4, y4, _linesArray[index].directionIndex, _linesArray[index].fileNumber, _linesArray[index].scriptNumber);
 		_screen->fillRect(x3, y3, x4, y4, 25);
 	}
 	/* end DEBUG rectangles */
@@ -460,7 +460,7 @@ void CometEngine::updateScriptNumber() {
 }
 
 void CometEngine::updateSub02() {
-	debug("CometEngine::updateSub02()");
+	//debug(4, "CometEngine::updateSub02()");
 	
 	Common::Rect rect1;
 	calcRect01(rect1, 0, 50);
@@ -483,11 +483,11 @@ void CometEngine::updateSub02() {
 
 void CometEngine::updateSub03(bool flag) {
 
-	//printf("TODO CometEngine::updateSub03(%d)\n", flag);
+	//debug(4, "TODO CometEngine::updateSub03(%d)", flag);
 	
 	_itemInSight = false;
 	
-	debug("_mouseFlag = %d", _mouseFlag);
+	//debug(4, "_mouseFlag = %d", _mouseFlag);
 	
 	if (_mouseFlag != 15) {
 		Common::Rect rect;
@@ -616,7 +616,7 @@ void CometEngine::drawSceneAnimsSub(int objectIndex) {
 
 	byte *sec2 = anim->getSubSection(2, sceneObject->animIndex) + 2;
 	
-	//printf("setScreenRect(%d, %d, %d, %d)\n", sceneObject->x5, sceneObject->y5, sceneObject->x6, sceneObject->y6);
+	//debug(4, "setScreenRect(%d, %d, %d, %d)", sceneObject->x5, sceneObject->y5, sceneObject->x6, sceneObject->y6);
 	//TODO: setScreenRect(sceneObject->x5, sceneObject->y5, sceneObject->x6, sceneObject->y6);
 
 	if (sceneObject->directionChanged == 2) {
@@ -647,7 +647,7 @@ int CometEngine::drawSceneObject(Anim *anim, byte *sec2, int animFrameIndex, int
 		lsec2 += 8;
 	}
 
-	//printf("x = %d; y = %d; lx = %d; ly = %d; gfxMode = %d; mulVal = %d\n", x, y, lx, ly, gfxMode, mulVal);
+	//debug(4, "x = %d; y = %d; lx = %d; ly = %d; gfxMode = %d; mulVal = %d", x, y, lx, ly, gfxMode, mulVal);
 	
 	if (gfxMode == 0) {
 		anim->runSeq1(index, lx, ly);
@@ -659,7 +659,7 @@ int CometEngine::drawSceneObject(Anim *anim, byte *sec2, int animFrameIndex, int
 #endif
  	} else {
  	
-		debug("CometEngine::drawSceneObject()  gfxMode == %d not yet implemented", gfxMode);
+		//debug(4, "CometEngine::drawSceneObject()  gfxMode == %d not yet implemented", gfxMode);
 		
 		/*
 		// Dump Anim
@@ -853,7 +853,7 @@ void CometEngine::resetVars() {
 
 void CometEngine::sceneObjectDirection1(int objectIndex, SceneObject *sceneObject) {
 
-	debug("sceneObjectDirection1 %d", objectIndex);
+	//debug(4, "sceneObjectDirection1 %d", objectIndex);
 
 	int x = sceneObject->x;
 	int y = sceneObject->y;
@@ -883,16 +883,16 @@ void CometEngine::sceneObjectDirection1(int objectIndex, SceneObject *sceneObjec
 
 void CometEngine::sceneObjectUpdateDirectionTo(int objectIndex, SceneObject *sceneObject) {
 
-	debug("CometEngine::sceneObjectUpdateDirectionTo()  objectIndex = %d", objectIndex);
-	debug("CometEngine::sceneObjectUpdateDirectionTo()  sceneObject->value5 = %d", sceneObject->value5);
+	debug(4, "CometEngine::sceneObjectUpdateDirectionTo()  objectIndex = %d", objectIndex);
+	debug(4, "CometEngine::sceneObjectUpdateDirectionTo()  sceneObject->value5 = %d", sceneObject->value5);
 
 	if (sceneObject->value5 == 1 || sceneObject->value5 == 2) {
 		// TODO
-		debug("CometEngine::sceneObjectUpdateDirectionTo()");
+		//debug(4, "CometEngine::sceneObjectUpdateDirectionTo()");
 		sceneObjectDirection2(objectIndex, sceneObject);
 	} else if (sceneObject->value5 == 6 && sceneObject->value6 == 6 && sceneObject->linesIndex == 0) {
 		// TODO
-		debug("CometEngine::sceneObjectUpdateDirectionTo()");
+		//debug(4, "CometEngine::sceneObjectUpdateDirectionTo()");
  _system->delayMillis(5000);
 		sceneObject->value6 = 0;
 		sceneObjectResetDirectionAdd(sceneObject);
@@ -907,19 +907,19 @@ void CometEngine::sceneObjectUpdateDirectionTo(int objectIndex, SceneObject *sce
 
 void CometEngine::sceneObjectUpdate03(SceneObject *sceneObject, int objectIndex, bool flag) {
 
-	debug("CometEngine::sceneObjectUpdate03()");
+	//debug(4, "CometEngine::sceneObjectUpdate03()");
 
 	if (!flag)
 		sceneObjectUpdateDirectionTo(objectIndex, sceneObject);
 	
 	int comp = comparePointXY(sceneObject->x, sceneObject->y, sceneObject->x2, sceneObject->y2);
 	
-	debug("## %d, %d -> %d, %d; %d; %02X", sceneObject->x, sceneObject->y, sceneObject->x2, sceneObject->y2, comp, sceneObject->walkStatus);
+	//debug(4, "## %d, %d -> %d, %d; %d; %02X", sceneObject->x, sceneObject->y, sceneObject->x2, sceneObject->y2, comp, sceneObject->walkStatus);
 	_screen->fillRect(sceneObject->x2 - 6, sceneObject->y2 - 6, sceneObject->x2 + 6, sceneObject->y2 + 6, 220);
 	drawDottedLine(sceneObject->x, sceneObject->y, sceneObject->x2, sceneObject->y2, 100);
 	
 	if (comp == 3 || ((sceneObject->walkStatus & 8) && (comp == 1)) || ((sceneObject->walkStatus & 0x10) && (comp == 2))) {
-		debug("--1");
+		debug(4, "--1");
 	
 		if (sceneObject->walkStatus & 4) {
 			sceneObjectUpdateDirection2(objectIndex, sceneObject->x3, sceneObject->y3);
@@ -929,7 +929,7 @@ void CometEngine::sceneObjectUpdate03(SceneObject *sceneObject, int objectIndex,
 		}
 		
 	} else if ((sceneObject->walkStatus & 3) == comp) {
-		debug("--2");
+		//debug(4, "--2");
 		sceneObject->walkStatus ^= 3;
 		sceneObjectCalcDirection(sceneObject);
 	}
@@ -938,7 +938,7 @@ void CometEngine::sceneObjectUpdate03(SceneObject *sceneObject, int objectIndex,
 
 bool CometEngine::sceneObjectUpdate04(int objectIndex) {
 
-	debug("CometEngine::sceneObjectUpdate04(%d)", objectIndex);
+	//debug(4, "CometEngine::sceneObjectUpdate04(%d)", objectIndex);
 
 	SceneObject *sceneObject = getSceneObject(objectIndex);
 
@@ -948,7 +948,7 @@ bool CometEngine::sceneObjectUpdate04(int objectIndex) {
 	int x = sceneObject->x;
 	int y = sceneObject->y;
 
-	debug("CometEngine::sceneObjectUpdate04(%d)  old: %d, %d", objectIndex, x, y);
+	//debug(4, "CometEngine::sceneObjectUpdate04(%d)  old: %d, %d", objectIndex, x, y);
 
 	Anim *anim = _marcheItems[sceneObject->marcheIndex].anim;
 
@@ -963,14 +963,14 @@ bool CometEngine::sceneObjectUpdate04(int objectIndex) {
  	
  	if (sceneObject->walkStatus & 3) {
 		sceneObjectGetXY1(sceneObject, x, y);
-		debug("CometEngine::sceneObjectUpdate04(%d)  target: %d, %d", objectIndex, x, y);
+		//debug(4, "CometEngine::sceneObjectUpdate04(%d)  target: %d, %d", objectIndex, x, y);
 	}
 
 	if (sceneObject->value5 != 8) {
 
 		uint16 collisionType = checkCollision(objectIndex, x, y, sceneObject->deltaX, sceneObject->deltaY, sceneObject->direction);
 		
-		//printf("collisionType = %04X\n", collisionType);
+		//debug(4, "collisionType = %04X", collisionType);
 		
 		if (collisionType != 0) {
 			collisionType = handleCollision(sceneObject, objectIndex, collisionType);
@@ -982,7 +982,7 @@ bool CometEngine::sceneObjectUpdate04(int objectIndex) {
 
 	}
 
-	debug("CometEngine::sceneObjectUpdate04(%d)  new: %d, %d", objectIndex, x, y);
+	//debug(4, "CometEngine::sceneObjectUpdate04(%d)  new: %d, %d", objectIndex, x, y);
 
 	sceneObject->x = x;
 	sceneObject->y = y;
@@ -1652,7 +1652,7 @@ void CometEngine::openVoiceFile(int index) {
 	_narFile->open(narFilename);
 	
 	if (!_narFile->isOpen()) {
-		debug("CometEngine::openVoiceFile()  Could not open %s", narFilename);
+		debug(4, "CometEngine::openVoiceFile()  Could not open %s", narFilename);
 		return;
 	}
 	
@@ -1676,30 +1676,30 @@ void CometEngine::playVoice(int number) {
 	if (!_narOffsets || number >= _narCount)
 		return;
 
-	debug("CometEngine::playVoice(): number = %d; count = %d", number, _narCount);
+	//debug(4, "CometEngine::playVoice(): number = %d; count = %d", number, _narCount);
 		
 	if (number + 1 >= _narCount) {
-		debug("CometEngine::playVoice(%d)  Voice number error from debugging rooms", number);
+		debug(4, "CometEngine::playVoice(%d)  Voice number error from debugging rooms", number);
 		return;
 	}
 
 	if (_narOffsets[number] == 0)
 		return;
 
-	debug("CometEngine::playVoice(): offset = %08X", _narOffsets[number]);
+	//debug(4, "CometEngine::playVoice(): offset = %08X", _narOffsets[number]);
 
 	_narFile->seek(_narOffsets[number]);
 
 	int size, rate;
 	
 	if (_narOffsets[number + 1] <= _narOffsets[number]) {
-		debug("CometEngine::playVoice(%d)  Offset error", number);
+		debug(4, "CometEngine::playVoice(%d)  Offset error", number);
 		return;
 	}
 	
 	size = _narOffsets[number + 1] - _narOffsets[number];
 
-	debug("CometEngine::playVoice() size = %d", size);
+	//debug(4, "CometEngine::playVoice() size = %d", size);
 
 
 	/* The VOC header's first byte is '\0' instead of a 'C' so we have to work around it */
@@ -1914,7 +1914,7 @@ uint16 CometEngine::checkCollision(int index, int x, int y, int deltaX, int delt
 			collisionType = checkCollisionWithActors(index, rect);
 	}
 
-	debug("CometEngine::checkCollision() collisionType = %02X", collisionType);
+	//debug(4, "CometEngine::checkCollision() collisionType = %02X", collisionType);
 
 	return collisionType;
 
@@ -1974,7 +1974,7 @@ uint16 CometEngine::handleCollision(SceneObject *sceneObject, int index, uint16 
 	/*
 	//DEBUG
 	if (sceneObject->value5 == 4) {
-		debug("sceneObject->value5 = %d!!!", sceneObject->value5);
+		debug(4, "sceneObject->value5 = %d!!!", sceneObject->value5);
 		_system->delayMillis(5000);
 	}
 	*/

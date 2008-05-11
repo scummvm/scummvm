@@ -43,7 +43,7 @@ void Script::jump() {
 
 	int16 ofs = (int16)READ_LE_UINT16(ip);
 
-	debug("    jump: %d (%04X)", ofs, ofs);
+	debug(3, "    jump: %d (%04X)", ofs, ofs);
 	
 	ip += ofs;
 	
@@ -103,7 +103,7 @@ void CometEngine::initializeScript() {
 
 	_scriptCount = READ_LE_UINT16(_scriptData) / 2;
 	
-	debug("CometEngine::initializeScript()  _scriptCount = %d", _scriptCount);
+	debug(2, "CometEngine::initializeScript()  _scriptCount = %d", _scriptCount);
 	
 	for (int scriptNumber = 0; scriptNumber < _scriptCount; scriptNumber++)
 		prepareScript(scriptNumber);
@@ -130,7 +130,7 @@ void CometEngine::prepareScript(int scriptNumber) {
 
 void CometEngine::runScriptSub1() {
 
-	//printf("######## runScriptSub1()\n");
+	//debug(3, "######## runScriptSub1()");
 
 	int scriptNumber = _curScript->scriptNumber;
 	Script *script = _scripts[scriptNumber];
@@ -148,7 +148,7 @@ void CometEngine::runScriptSub1() {
 
 void CometEngine::runScriptSub2() {
 
-	//printf("######## runScriptSub2()\n");
+	//debug(3, "######## runScriptSub2()");
 
 	if (_curScript->scriptNumber > 0)
 		_curScript->scriptNumber--;
@@ -163,9 +163,12 @@ void CometEngine::runScriptSub2() {
 
 void CometEngine::runScriptSub3() {
 
-	debug("######## runScriptSub3()  objectIndex = %d", _curScript->objectIndex);
+	debug(3, "######## runScriptSub3()  objectIndex = %d", _curScript->objectIndex);
 
-	if (!(_curScript->object()->walkStatus & 3) || _curScript->object()->flag == 0) {
+	debug(2, "CometEngine::runScriptSub3() walkStatus = %d; flag = %d",
+		_curScript->object()->walkStatus, _curScript->object()->flag);
+
+	if ((_curScript->object()->walkStatus & 3) == 0 || _curScript->object()->flag == 0) {
 		_curScript->status &= ~kScriptWalking;
 		sceneObjectSetAnimNumber(_curScript->object(), 0);
 	} else {
@@ -223,30 +226,25 @@ void CometEngine::runScriptSub6() {
 
 void CometEngine::runScript(int scriptNumber) {
 
-	//printf("CometEngine::runScript(%d)\n", scriptNumber);
+	//debug(3, "CometEngine::runScript(%d)", scriptNumber);
 
 	_curScriptNumber = scriptNumber;
 	_curScript = _scripts[scriptNumber];
 
 	_scriptBreakFlag = false;
 
-	/*
-	debug("%02d ", scriptNumber);
 	if (_curScript->status & kScriptWalking)
-		debug("kScriptWalking ", scriptNumber);
+		debug(2, "kScriptWalking %d", scriptNumber);
 	if (_curScript->status & kScriptSleeping)
-		debug("kScriptSleeping ", scriptNumber);
+		debug(2, "kScriptSleeping %d", scriptNumber);
 	if (_curScript->status & kScriptAnimPlaying)
-		debug("kScriptAnimPlaying ", scriptNumber);
+		debug(2, "kScriptAnimPlaying %d", scriptNumber);
 	if (_curScript->status & kScriptDialogRunning)
-		debug("kScriptDialogRunning ", scriptNumber);
+		debug(2, "kScriptDialogRunning %d", scriptNumber);
 	if (_curScript->status & kScriptPaused)
-		debug("kScriptPaused ", scriptNumber);
+		debug(2, "kScriptPaused %d", scriptNumber);
 	if (_curScript->status & kScriptTalking)
-		debug("kScriptTalking ", scriptNumber);
-	debug("");
-
-	*/
+		debug(2, "kScriptTalking %d", scriptNumber);
 
 	if (_curScript->status & kScriptPaused)
 		return;
@@ -269,15 +267,14 @@ void CometEngine::runScript(int scriptNumber) {
 	if (_curScript->status & kScriptTalking)
 		runScriptSub6();
 
-	//printf("%02d: _scriptBreakFlag = %d\n", scriptNumber, _scriptBreakFlag);
+	//debug(3, "%02d: _scriptBreakFlag = %d", scriptNumber, _scriptBreakFlag);
 
 	// TODO: Put script functions into a nice array
 
 	while (!_scriptBreakFlag) {
 		byte funcIndex = *_curScript->ip++;
 
-		debug("-----------------------------------------------   op %d", funcIndex);
-		debug("%02d ", scriptNumber);
+		debug(2, "[%02d:%08X] %d", _curScriptNumber, (uint32)(_curScript->ip - _curScript->code), funcIndex);
 
 		switch (funcIndex) {
 		case 0:
@@ -523,7 +520,7 @@ void CometEngine::objectWalkToXYAbs(Script *script, bool xyFlag) {
 		y = newValue;
 	}
 
-	debug("objectWalkToXYAbs()  object: %d; old: %d, %d; new: %d, %d", script->objectIndex, script->object()->x, script->object()->y, x, y);
+	debug(3, "objectWalkToXYAbs()  object: %d; old: %d, %d; new: %d, %d", script->objectIndex, script->object()->x, script->object()->y, x, y);
 
 	if (sceneObjectUpdateDirection2(script->objectIndex, x, y)) {
 		if (!xyFlag) {
@@ -552,7 +549,7 @@ void CometEngine::objectWalkToXYRel(Script *script, bool xyFlag) {
 		y = _sceneObjects[0].y + delta;
 	}
 
-	debug("objectWalkToXYRel()  object: %d; old: %d, %d; new: %d, %d", script->objectIndex, script->object()->x, script->object()->y, x, y);
+	debug(3, "objectWalkToXYRel()  object: %d; old: %d, %d; new: %d, %d", script->objectIndex, script->object()->x, script->object()->y, x, y);
 
 	if (sceneObjectUpdateDirection2(script->objectIndex, x, y)) {
 		if (!xyFlag) {
@@ -580,7 +577,7 @@ void CometEngine::o1_addSceneItem(Script *script, int paramType) {
 	x = script->loadByte() * 2;
 	y = script->loadByte();
 	
-	debug("o1_addSceneItem(%d, %d, %d)", itemIndex, x, y);
+	debug(2, "o1_addSceneItem(%d, %d, %d)", itemIndex, x, y);
 	
 	SceneItem sceneItem;
 	sceneItem.itemIndex = itemIndex;
@@ -595,7 +592,7 @@ void CometEngine::o1_addSceneItem(Script *script, int paramType) {
 /* Script functions */
 
 void CometEngine::o1_sceneObjectSetDirection(Script *script) {
-	debug("o1_sceneObjectSetDirection");
+	debug(2, "o1_sceneObjectSetDirection");
 
 	int direction = script->loadByte();
 	script->object()->directionChanged = 0;
@@ -604,19 +601,19 @@ void CometEngine::o1_sceneObjectSetDirection(Script *script) {
 }
 
 void CometEngine::o1_jump(Script *script) {
-	debug("o1_jump()");
+	debug(2, "o1_jump()");
 	
 	script->jump();
 }
 
 void CometEngine::o1_objectWalkToXAbs(Script *script) {
-	debug("o1_objectWalkToXAbs()");
+	debug(2, "o1_objectWalkToXAbs()");
 
 	objectWalkToXYAbs(script, false);
 }
 
 void CometEngine::o1_objectWalkToYAbs(Script *script) {
-	debug("o1_objectWalkToYAbs()");
+	debug(2, "o1_objectWalkToYAbs()");
 
 	objectWalkToXYAbs(script, true);
 }
@@ -625,7 +622,7 @@ void CometEngine::o1_loop(Script *script) {
 
 	byte loopCount = script->ip[2];
 	
-	debug("o1_loop(%d)", loopCount);
+	debug(2, "o1_loop(%d)", loopCount);
 	
 	script->counter++;
 	
@@ -643,7 +640,7 @@ void CometEngine::o1_objectSetPosition(Script *script) {
 	int x = script->loadByte() * 2;
 	int y = script->loadByte();
 
-	debug("o1_objectSetPosition(%d, %d)", x, y);
+	debug(2, "o1_objectSetPosition(%d, %d)", x, y);
 
 	sceneObjectSetXY(script->objectIndex, x, y);
 
@@ -653,7 +650,7 @@ void CometEngine::o1_sleep(Script *script) {
 
 	int sleepCount = script->loadByte();
 
-	debug("o1_sleep(%d)", sleepCount);
+	debug(2, "o1_sleep(%d)", sleepCount);
 
 	script->scriptNumber = sleepCount;
 	script->status |= kScriptSleeping;
@@ -668,7 +665,7 @@ void CometEngine::o1_if(Script *script) {
 	uint16 value2 = script->loadValue();
 
 	const char* boolOps[] = {"==", "!=", ">", ">=", "<", "<=", "&", "|"};
-	debug("o1_if %d %s %d", value1, boolOps[boolOp], value2);
+	debug(2, "o1_if %d %s %d", value1, boolOps[boolOp], value2);
 
 	if (script->evalBoolOp(value1, value2, boolOp))
 		script->ip += 2;
@@ -686,13 +683,13 @@ void CometEngine::o1_condJump2(Script *script) {
 }
 
 void CometEngine::o1_objectWalkToXRel(Script *script) {
-	debug("o1_objectWalkToXRel()");
+	debug(2, "o1_objectWalkToXRel()");
 
 	objectWalkToXYRel(script, false);
 }
 
 void CometEngine::o1_objectWalkToYRel(Script *script) {
-	debug("o1_objectWalkToYRel()");
+	debug(2, "o1_objectWalkToYRel()");
 
 	objectWalkToXYRel(script, true);
 }
@@ -701,7 +698,7 @@ void CometEngine::o1_setMouseFlags(Script *script) {
 
 	int flagIndex = script->loadByte();
 	
-	debug("o1_setMouseFlags(%d)", flagIndex);
+	debug(2, "o1_setMouseFlags(%d)", flagIndex);
 
 	if (flagIndex == 0) {
 		_mouseCursor2 = 0;
@@ -715,7 +712,7 @@ void CometEngine::o1_setMouseFlags(Script *script) {
 }
 
 void CometEngine::o1_resetHeroDirectionChanged(Script *script) {
-	debug("o1_resetHeroDirectionChanged()");
+	debug(2, "o1_resetHeroDirectionChanged()");
 	
 	resetHeroDirectionChanged();
 }
@@ -734,14 +731,14 @@ void CometEngine::o1_selectObject(Script *script) {
 
 	int objectIndex = script->loadByte();
 	
-	debug("o1_selectObject(%d)", objectIndex);
+	debug(2, "o1_selectObject(%d)", objectIndex);
 	
 	script->objectIndex = objectIndex;
 	
 }
 
 void CometEngine::o1_initPoints(Script *script) {
-	debug("o1_initPoints");
+	debug(2, "o1_initPoints");
 
 	initPoints(script->ip);
 	script->ip += *script->ip * 2 + 1;
@@ -749,7 +746,7 @@ void CometEngine::o1_initPoints(Script *script) {
 }
 
 void CometEngine::o1_initLines(Script *script) {
-	debug("o1_initLines");
+	debug(2, "o1_initLines");
 
 	initLines(script->ip);
 	script->ip += *script->ip * 5 + 1;
@@ -764,7 +761,7 @@ void CometEngine::o1_startScript(Script *script) {
 
 	int scriptNumber = script->loadByte();
 
-	debug("o1_startScript(%d)", scriptNumber);
+	debug(2, "o1_startScript(%d)", scriptNumber);
 
 	if (scriptNumber < _scriptCount) {
 		prepareScript(scriptNumber);
@@ -777,7 +774,7 @@ void CometEngine::o1_pauseScript(Script *script) {
 
 	int scriptNumber = script->loadByte();
 
-	debug("o1_pauseScript(%d)", scriptNumber);
+	debug(2, "o1_pauseScript(%d)", scriptNumber);
 
 	_scripts[scriptNumber]->status |= kScriptPaused;
 
@@ -803,7 +800,7 @@ void CometEngine::o1_setVar(Script *script) {
 	int varIndex = script->loadInt16();
 	int value = script->loadValue();
 
-	debug("o1_setVar(%d, %d)", varIndex, value);
+	debug(2, "o1_setVar(%d, %d)", varIndex, value);
 
 	int *varPtr = getVarPointer(varIndex);
 	*varPtr = value;
@@ -815,7 +812,7 @@ void CometEngine::o1_incVar(Script *script) {
 	int varIndex = script->loadInt16();
 	int value = script->loadValue();
 
-	debug("o1_incVar(%d, %d)", varIndex, value);
+	debug(2, "o1_incVar(%d, %d)", varIndex, value);
 
 	int *varPtr = getVarPointer(varIndex);
 	*varPtr += value;
@@ -827,7 +824,7 @@ void CometEngine::o1_subVar(Script *script) {
 	int varIndex = script->loadInt16();
 	int value = script->loadValue();
 
-	debug("o1_subVar(%d, %d)", varIndex, value);
+	debug(2, "o1_subVar(%d, %d)", varIndex, value);
 
 	int *varPtr = getVarPointer(varIndex);
 	*varPtr -= value;
@@ -836,14 +833,14 @@ void CometEngine::o1_subVar(Script *script) {
 
 void CometEngine::o1_setItemValue5To8(Script *script) {
 
-	debug("o1_setItemValue5To8()");
+	debug(2, "o1_setItemValue5To8()");
 
 	script->object()->value5 = 8;
 }
 
 void CometEngine::o1_setItemValue5To0(Script *script) {
 
-	debug("o1_setItemValue5To0()");
+	debug(2, "o1_setItemValue5To0()");
 
 	script->object()->value5 = 0;
 }
@@ -853,7 +850,7 @@ void CometEngine::o1_updateDirection2(Script *script) {
 	int x = script->loadByte() * 2;
 	int y = script->loadByte();
 
-	debug(2, "o1_updateDirection2(%d, %d)\n", x, y);
+	debug(2, "o1_updateDirection2(%d, %d)", x, y);
 	
 	script->object()->directionChanged = 0;
 	
@@ -868,7 +865,7 @@ void CometEngine::o1_setGlobalScriptNumber(Script *script) {
 
 	int scriptNumber = script->loadByte();
 
-	debug("o1_setGlobalScriptNumber(%d)", scriptNumber);
+	debug(2, "o1_setGlobalScriptNumber(%d)", scriptNumber);
 
 	if (scriptNumber == 0xFF) {
 		_scriptNumber = -1;
@@ -883,7 +880,7 @@ void CometEngine::o1_setAnimValues(Script *script) {
 	int animIndex = script->loadByte();
 	int animFrameIndex = script->loadByte();
 
-	debug("o1_setAnimValues(%d, %d)", animIndex, animFrameIndex);
+	debug(2, "o1_setAnimValues(%d, %d)", animIndex, animFrameIndex);
 
 	script->object()->animIndex = animIndex;
 	script->object()->animFrameIndex = animFrameIndex;
@@ -920,7 +917,7 @@ void CometEngine::o1_startDialog(Script *script) {
 
 void CometEngine::o1_waitWhilePlayerIsInRect(Script *script) {
 
-	debug("o1_waitWhilePlayerIsInRect(%d, %d, %d, %d)", script->x, script->y, script->x2, script->y2);
+	debug(2, "o1_waitWhilePlayerIsInRect(%d, %d, %d, %d)", script->x, script->y, script->x2, script->y2);
 
 	//DEBUG
 	_screen->fillRect(script->x, script->y, script->x2, script->y2, 60);
@@ -939,7 +936,7 @@ void CometEngine::o1_waitUntilPlayerIsInRect(Script *script) {
 	script->x2 = script->loadByte() * 2;
 	script->y2 = script->loadByte();
 
-	debug("o1_waitUntilPlayerIsInRect(%d, %d, %d, %d)", script->x, script->y, script->x2, script->y2);
+	debug(2, "o1_waitUntilPlayerIsInRect(%d, %d, %d, %d)", script->x, script->y, script->x2, script->y2);
 
 	//DEBUG
 	_screen->fillRect(script->x, script->y, script->x2, script->y2, 70);
@@ -953,7 +950,7 @@ void CometEngine::o1_waitUntilPlayerIsInRect(Script *script) {
 }
 
 void CometEngine::o1_freeMarcheEx(Script *script) {
-	debug("o1_freeMarcheEx");
+	debug(2, "o1_freeMarcheEx");
 
 	if (script->objectIndex != 0) {
 		script->object()->flag = 0;
@@ -968,7 +965,7 @@ void CometEngine::o1_setObjectClipX(Script *script) {
 	int x5 = script->loadByte() * 2;
 	int x6 = script->loadByte() * 2;
 
-	debug("o1_setObjectClipX(%d, %d)", x5, x6);
+	debug(2, "o1_setObjectClipX(%d, %d)", x5, x6);
 	
 	script->object()->x5 = x5;
 	script->object()->x6 = x6;
@@ -980,7 +977,7 @@ void CometEngine::o1_setObjectClipY(Script *script) {
 	int y5 = script->loadByte();
 	int y6 = script->loadByte();
 
-	debug("o1_setObjectClipY(%d, %d)", y5, y6);
+	debug(2, "o1_setObjectClipY(%d, %d)", y5, y6);
 
 	script->object()->y5 = y5;
 	script->object()->y6 = y6;
@@ -988,7 +985,7 @@ void CometEngine::o1_setObjectClipY(Script *script) {
 }
 
 void CometEngine::o1_orVar(Script *script) {
-	debug("o1_orVar");
+	debug(2, "o1_orVar");
 
 	int varIndex = script->loadInt16();
 	int value = script->loadValue();
@@ -1001,7 +998,7 @@ void CometEngine::o1_loadScene(Script *script) {
 
 	_backgroundFileIndex = script->loadByte() * 2;
 
-	debug("o1_loadScene(%d)", _backgroundFileIndex);
+	debug(2, "o1_loadScene(%d)", _backgroundFileIndex);
 
 	initSceneBackground();
 
@@ -1014,7 +1011,7 @@ void CometEngine::o1_addBlockingRect(Script *script) {
 	int x2 = script->loadByte();
 	int y2 = script->loadByte();
 
-	debug("o1_addBlockingRect(%d,%d,%d,%d)", x, y, x2, y2);
+	debug(2, "o1_addBlockingRect(%d,%d,%d,%d)", x, y, x2, y2);
 
 	addBlockingRect(x, y, x2, y2);
 
@@ -1035,7 +1032,7 @@ void CometEngine::o1_sub_A67F(Script *script) {
 
 void CometEngine::o1_sub_A64B(Script *script) {
 
-	debug("o1_sub_A64B()");
+	debug(2, "o1_sub_A64B()");
 
 	if (_cmdTalk) {
 		if (o1_Sub_rectCompare01(script)) {
@@ -1078,7 +1075,7 @@ bool CometEngine::o1_Sub_rectCompare01(Script *script) {
 void CometEngine::o1_sub_A735(Script *script) {
 	// LOOK AT handler
 
-	debug("o1_sub_A735()");
+	debug(2, "o1_sub_A735()");
 
 	if (_cmdLook) {
 		if (o1_Sub_rectCompare01(script)) {
@@ -1109,7 +1106,7 @@ void CometEngine::o1_removeBlockingRect(Script *script) {
 }
 
 void CometEngine::o1_setSceneObjectColor(Script *script) {
-	debug("o1_setSceneObjectColor");
+	debug(2, "o1_setSceneObjectColor");
 
 	script->object()->color = script->loadByte();
 	
@@ -1120,7 +1117,7 @@ void CometEngine::o1_setTextXY(Script *script) {
 	int textX = script->loadByte() * 2;
 	int textY = script->loadByte();
 
-	debug("o1_setTextXY(%d, %d)", textX, textY);
+	debug(2, "o1_setTextXY(%d, %d)", textX, textY);
 
 	script->object()->textX = textX;
 	script->object()->textY = textY;
@@ -1131,7 +1128,7 @@ void CometEngine::o1_playMusic(Script *script) {
 
 	int fileIndex = script->loadByte();
 
-	debug("o1_playMusic(%d)", fileIndex);
+	debug(2, "o1_playMusic(%d)", fileIndex);
 
 	if (fileIndex != 0xFF) {
 		//TODO: playMusic(fileIndex);
@@ -1144,13 +1141,13 @@ void CometEngine::o1_playMusic(Script *script) {
 }
 
 void CometEngine::o1_setRandomValue(Script *script) {
-	debug("o1_setRandomValue()");
+	debug(2, "o1_setRandomValue()");
 	_scriptRandomValue = randomValue(script->loadByte());
 }
 
 void CometEngine::o1_setFileNumber(Script *script) {
 	_fileNumber = script->loadByte();
-	debug("o1_setFileNumber(%d)", _fileNumber);
+	debug(2, "o1_setFileNumber(%d)", _fileNumber);
 	_scriptBreakFlag = true;
 }
 
@@ -1160,7 +1157,7 @@ void CometEngine::o1_dialog(Script *script) {
 	int narSubIndex = script->loadInt16();
 	int animNumber = script->loadByte();
 
-	debug("o1_dialog(%d, %d, %d)", objectIndex, narSubIndex, animNumber);
+	debug(2, "o1_dialog(%d, %d, %d)", objectIndex, narSubIndex, animNumber);
 
 	textProc2(objectIndex, narSubIndex, animNumber);
 
@@ -1171,7 +1168,7 @@ void CometEngine::o1_addSceneItem2(Script *script) {
 }
 
 void CometEngine::o1_playAnim(Script *script) {
-	debug("o1_playAnim");
+	debug(2, "o1_playAnim");
 
 	o1_sceneObjectSetAnimNumber(script);
 	script->status |= kScriptAnimPlaying;
@@ -1183,7 +1180,7 @@ void CometEngine::o1_sceneObjectSetAnimNumber(Script *script) {
 
 	int animIndex = script->loadByte();
 
-	debug("o1_sceneObjectSetAnimNumber(%d)", animIndex);
+	debug(2, "o1_sceneObjectSetAnimNumber(%d)", animIndex);
 
 	sceneObjectSetAnimNumber(script->object(), animIndex);
 	script->object()->directionChanged = 2;
@@ -1197,7 +1194,7 @@ void CometEngine::o1_sub_AD04(Script *script) {
 	int animNumber = script->loadByte();
 	int fileIndex = script->loadByte();
 	
-	debug("o1_sub_AD04(%d, %d, %d, %d)", objectIndex, narSubIndex, animNumber, fileIndex);
+	debug(2, "o1_sub_AD04(%d, %d, %d, %d)", objectIndex, narSubIndex, animNumber, fileIndex);
 	//_system->delayMillis(5000);
 
 	int marcheIndex = loadMarche(_marcheNumber, fileIndex);
@@ -1219,7 +1216,7 @@ void CometEngine::o1_sub_AD04(Script *script) {
 }
 
 void CometEngine::o1_initSceneObject(Script *script) {
-	debug("o1_initSceneObject");
+	debug(2, "o1_initSceneObject");
 
 	o1_selectObject(script);
 
@@ -1233,7 +1230,7 @@ void CometEngine::o1_loadMarche(Script *script) {
 
 	int fileIndex = script->loadByte();
 	
-	debug("o1_loadMarche(%d)", fileIndex);
+	debug(2, "o1_loadMarche(%d)", fileIndex);
 
 	freeMarcheEx(script->object());
 	
@@ -1244,20 +1241,20 @@ void CometEngine::o1_loadMarche(Script *script) {
 
 void CometEngine::o1_setObjectVisible(Script *script) {
 	int visible = script->loadByte();
-	debug("o1_setObjectVisible(%d)", visible);
+	debug(2, "o1_setObjectVisible(%d)", visible);
 	script->object()->visible = visible;
 }
 
 void CometEngine::o1_paletteFadeIn(Script *script) {
 	int paletteValue = script->loadByte();
-	debug("o1_paletteFadeIn(%d)", paletteValue);
+	debug(2, "o1_paletteFadeIn(%d)", paletteValue);
 	_screen->setFadeType(kFadeIn);
 	_screen->setFadeValue(paletteValue);
 }
 
 void CometEngine::o1_paletteFadeOut(Script *script) {
 	int paletteValue = script->loadByte();
-	debug("o1_paletteFadeOut(%d)", paletteValue);
+	debug(2, "o1_paletteFadeOut(%d)", paletteValue);
 	_screen->setFadeType(kFadeOut);
 	_screen->setFadeValue(paletteValue);
 }
@@ -1266,7 +1263,7 @@ void CometEngine::o1_setNarFileIndex(Script *script) {
 
 	_narFileIndex = script->loadByte();
 
-	debug("o1_setNarFileIndex(%d)", _narFileIndex);
+	debug(2, "o1_setNarFileIndex(%d)", _narFileIndex);
 
 	openVoiceFile(_narFileIndex);
 	
@@ -1276,7 +1273,7 @@ void CometEngine::o1_deactivateSceneItem(Script *script) {
 
 	int itemIndex = script->loadByte();
 
-	int index = 0;
+	uint index = 0;
 	while (index < _sceneItems.size()) {
 		if (_sceneItems[index].itemIndex == itemIndex) {
 			_sceneItems.remove_at(index);
@@ -1288,7 +1285,7 @@ void CometEngine::o1_deactivateSceneItem(Script *script) {
 }
 
 void CometEngine::o1_sample_2(Script *script) {
-	debug("o1_sample_2");
+	debug(2, "o1_sample_2");
 
 	int narFileIndex = script->loadByte();
 	
@@ -1297,7 +1294,7 @@ void CometEngine::o1_sample_2(Script *script) {
 }
 
 void CometEngine::o1_sample_1(Script *script) {
-	debug("o1_sample_1");
+	debug(2, "o1_sample_1");
 
 	int narFileIndex = script->loadByte();
 	int value = script->loadByte();

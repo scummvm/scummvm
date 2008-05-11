@@ -102,22 +102,20 @@ uint8 *loadFromPak(const char *name, int index) {
 	pakInfoStruct pakInfo;
 	uint8 *ptr = NULL;
 
-	debug("name = %s; index = %d", name, index);
+	debug(3, "name = %s; index = %d", name, index);
 
 	file.open(name);
   
 	if (!file.isOpen())
 		return NULL;
 
-	debug("PAK: index = %d", index);
+	debug(3, "PAK: index = %d", index);
 
 	file.seek((index + 1) * 4);
 
 	file.read(&fileOffset, 4);
 
-	debug("PAK: offset = %08X", fileOffset);
-
-
+	debug(3, "PAK: offset = %08X", fileOffset);
 
 	file.seek(fileOffset);
 
@@ -127,13 +125,12 @@ uint8 *loadFromPak(const char *name, int index) {
 
 	if (pakInfo.offset) {
 		file.read(nameBuffer, pakInfo.offset);
-		debug("name = %s", nameBuffer);
+		debug(3, "name = %s", nameBuffer);
 	} else {
 		file.seek(pakInfo.offset, SEEK_CUR);
 	}
 	
-	debug("pakInfo.compressionFlag = %d", pakInfo.compressionFlag);
-
+	debug(3, "pakInfo.compressionFlag = %d", pakInfo.compressionFlag);
 
 	switch (pakInfo.compressionFlag) {
 	case 0:
@@ -144,17 +141,17 @@ uint8 *loadFromPak(const char *name, int index) {
 		}
 	case 1:
 		{
-			debug("pakInfo.uncompressedSize = %d; pakInfo.discSize = %d", pakInfo.uncompressedSize, pakInfo.discSize);
+			debug(3, "pakInfo.uncompressedSize = %d; pakInfo.discSize = %d", pakInfo.uncompressedSize, pakInfo.discSize);
 
-			debug("%08X", pakInfo.uncompressedSize);
+			debug(3, "%08X", pakInfo.uncompressedSize);
 
 			ptr = (uint8*)malloc(pakInfo.uncompressedSize);
 
-			debug("ptr = %p", ptr);
+			debug(3, "ptr = %p", ptr);
 
 			uint8 *compressedDataPtr = (uint8*)malloc(pakInfo.discSize);
 			
-			debug("compressedDataPtr = %p", compressedDataPtr);
+			debug(3, "compressedDataPtr = %p", compressedDataPtr);
 			
 			file.read(compressedDataPtr, pakInfo.discSize);
 			memset(ptr, 0, pakInfo.uncompressedSize);
@@ -162,26 +159,21 @@ uint8 *loadFromPak(const char *name, int index) {
 			free(compressedDataPtr);
 			break;
 		}
-/*
-	case 4:
-	  {
-		char * compressedDataPtr = (char *) malloc(pakInfo.discSize);
-		fread(compressedDataPtr, pakInfo.discSize, 1, fileHandle);
-		ptr = (char *) malloc(pakInfo.uncompressedSize);
-
-		PAK_deflate(compressedDataPtr, ptr, pakInfo.discSize, pakInfo.uncompressedSize);
-
-		free(compressedDataPtr);
-		break;
-	  }
-*/
-	default:
-		debug("PAK: Compression method %d not supported", pakInfo.compressionFlag);
-
-	}
-	
 	/*
+	CHECKME: Doesn't seem to be used in Shadow of the Comet
+	case 4:
+		{
+			char * compressedDataPtr = (char *) malloc(pakInfo.discSize);
+			fread(compressedDataPtr, pakInfo.discSize, 1, fileHandle);
+			ptr = (char *) malloc(pakInfo.uncompressedSize);
+			PAK_deflate(compressedDataPtr, ptr, pakInfo.discSize, pakInfo.uncompressedSize);
+			free(compressedDataPtr);
+			break;
+		}
 	*/
+	default:
+		debug(3, "PAK: Compression method %d not supported", pakInfo.compressionFlag);
+	}
 	
 	file.close();
 
