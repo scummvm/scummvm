@@ -41,6 +41,7 @@
 #include "comet/detection.h"
 #include "common/debug.h"
 #include "common/textconsole.h"
+#include "common/random.h"
 #include "common/memstream.h"
 #include "engines/util.h"
 
@@ -187,6 +188,7 @@ private:
 //protected:
 // Everything is public during the transition phase to more object-oriented design
 public:
+	Common::RandomSource _rnd;
 
 	Screen *_screen;
 	Dialog *_dialog;

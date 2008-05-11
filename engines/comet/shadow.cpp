@@ -1126,7 +1126,7 @@ void CometEngine::textProc2(int objectIndex, int narSubIndex, int animNumber) {
 
 int CometEngine::randomValue(int maxValue) {
 	if (maxValue >= 2)
-		return g_system->getMillis() % maxValue;
+		return _rnd.getRandomNumber(maxValue - 1);
 	else
 		return 0;
 }

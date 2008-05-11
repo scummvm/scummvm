@@ -54,7 +54,8 @@ enum {
 };
 
 CometEngine::CometEngine(OSystem *syst, const CometGameDescription *gameDesc) :
-	Engine(syst), _gameDescription(gameDesc) {
+	Engine(syst), _gameDescription(gameDesc), _rnd("comet") {
+
 	// Setup mixer
 	if (!_mixer->isReady()) {
 		warning("Sound initialization failed.");
