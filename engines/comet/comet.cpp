@@ -84,7 +84,7 @@ CometEngine::~CometEngine() {
 }
 
 
-int CometEngine::init() {
+Common::Error CometEngine::init() {
 
 	// Initialize backend
 	initGraphics(320, 200);
@@ -93,10 +93,10 @@ int CometEngine::init() {
 	_screen = new Screen(this);
 	_dialog = new Dialog(this);
 
-	return 0;
+	return Common::kNoError;
 }
 
-int CometEngine::go() {
+Common::Error CometEngine::go() {
 
 	Common::Event event;
 
@@ -312,14 +312,14 @@ int CometEngine::go() {
 	}
 #endif
 
-	return 0;
+	return Common::kNoError;
 }
 
 Common::Error CometEngine::run() {
-	if (init() != 0)
-		return Common::kUnknownError;
-	go();
-	return Common::kNoError;
+	Common::Error err = init();
+	if (err.getCode() != Common::kNoError)
+		return err;
+	return go();
 }
 
 } // End of namespace Comet
