@@ -24,7 +24,7 @@
 namespace Comet {
 
 const PlainGameDescriptor cometGames[] = {
-	{"comet", "Shadow of the Comet game"},
+	{"comet", "Shadow of the Comet"},
 
 	{0, 0}
 };
