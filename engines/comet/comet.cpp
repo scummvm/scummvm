@@ -84,7 +84,9 @@ CometEngine::~CometEngine() {
 }
 
 
-Common::Error CometEngine::init() {
+Common::Error CometEngine::run() {
+
+	Common::Event event;
 
 	// Initialize backend
 	initGraphics(320, 200);
@@ -92,13 +94,6 @@ Common::Error CometEngine::init() {
 	_music = new MusicPlayer(this);
 	_screen = new Screen(this);
 	_dialog = new Dialog(this);
-
-	return Common::kNoError;
-}
-
-Common::Error CometEngine::go() {
-
-	Common::Event event;
 
 	/* Init vars */
 	_gameLoopCounter = 0;
@@ -313,13 +308,6 @@ Common::Error CometEngine::go() {
 #endif
 
 	return Common::kNoError;
-}
-
-Common::Error CometEngine::run() {
-	Common::Error err = init();
-	if (err.getCode() != Common::kNoError)
-		return err;
-	return go();
 }
 
 } // End of namespace Comet
