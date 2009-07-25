@@ -25,10 +25,11 @@
 
 
 #include "common/scummsys.h"
-
-#include "base/plugins.h"
 #include "common/keyboard.h"
 #include "common/config-manager.h"
+
+#include "base/plugins.h"
+
 #include "audio/mididrv.h"
 #include "audio/audiostream.h"
 #include "audio/mixer.h"
@@ -56,7 +57,8 @@ enum {
 };
 
 CometEngine::CometEngine(OSystem *syst, const CometGameDescription *gameDesc) :
-	Engine(syst), _gameDescription(gameDesc), _rnd("comet") {
+	Engine(syst), _gameDescription(gameDesc) {
+	_rnd = new Common::RandomSource("comet");
 
 	// Setup mixer
 	if (!_mixer->isReady()) {
@@ -80,6 +82,7 @@ uint32 CometEngine::getFeatures() const {
 }
 
 CometEngine::~CometEngine() {
+	delete _rnd;
 	delete _music;
 	delete _screen;
 	delete _dialog;
