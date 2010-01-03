@@ -2,6 +2,7 @@ MODULE := engines/comet
 
 MODULE_OBJS = \
 	animation.o \
+	animationmgr.o \
 	metaengine.o \
 	dialog.o \
 	font.o \
