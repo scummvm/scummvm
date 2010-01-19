@@ -19,6 +19,8 @@
  *
  */
 
+#include "audio/audiostream.h"
+#include "audio/decoders/raw.h"
 #include "audio/decoders/voc.h"
 #include "common/stream.h"
 #include "graphics/surface.h"
@@ -34,7 +36,6 @@
 #include "comet/animationmgr.h"
 #include "comet/scene.h"
 #include "common/memstream.h"
-#include "audio/decoders/raw.h"
 
 namespace Comet {
 
@@ -1472,7 +1473,7 @@ void CometEngine::playVoice(int number) {
 
 	_narFile->seek(_narOffsets[number]);
 
-	int size, rate;
+	int size;
 	
 	if (_narOffsets[number + 1] <= _narOffsets[number]) {
 		debug(4, "CometEngine::playVoice(%d)  Offset error", number);
@@ -1493,7 +1494,6 @@ void CometEngine::playVoice(int number) {
 
 	Audio::AudioStream *stream = Audio::makeVOCStream(&vocStream, Audio::FLAG_UNSIGNED, DisposeAfterUse::NO);
 	_mixer->playStream(Audio::Mixer::kSpeechSoundType, &_voiceHandle, stream);
-
 }
 
 void CometEngine::stopVoice() {
