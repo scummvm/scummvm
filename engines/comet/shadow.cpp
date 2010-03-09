@@ -1483,7 +1483,7 @@ void CometEngine::playVoice(int number) {
 
 	Common::MemoryReadStream vocStream(readBuffer, size, DisposeAfterUse::YES);
 
-	Audio::AudioStream *stream = Audio::makeVOCStream(&vocStream, Audio::FLAG_UNSIGNED, DisposeAfterUse::NO);
+	Audio::AudioStream *stream = Audio::makeVOCStream(&vocStream, Audio::FLAG_UNSIGNED, DisposeAfterUse::YES);
 	_mixer->playStream(Audio::Mixer::kSpeechSoundType, &_voiceHandle, stream);
 }
 
