@@ -26,8 +26,8 @@
 #include "common/endian.h"
 #include "common/array.h"
 #include "common/list.h"
-#include "common/util.h"
 #include "common/file.h"
+#include "common/random.h"
 #include "common/savefile.h"
 #include "common/system.h"
 #include "common/hash-str.h"
@@ -44,7 +44,6 @@
 #include "comet/text.h"
 #include "common/debug.h"
 #include "common/textconsole.h"
-#include "common/random.h"
 #include "common/memstream.h"
 #include "engines/util.h"
 
