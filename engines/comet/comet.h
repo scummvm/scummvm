@@ -45,7 +45,6 @@
 #include "common/debug.h"
 #include "common/textconsole.h"
 #include "common/memstream.h"
-#include "engines/util.h"
 
 namespace Comet {
 

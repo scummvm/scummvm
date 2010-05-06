@@ -25,8 +25,11 @@
 
 
 #include "common/scummsys.h"
+#include "common/debug-channels.h"
 #include "common/keyboard.h"
 #include "common/config-manager.h"
+
+#include "engines/util.h"
 
 #include "base/plugins.h"
 
@@ -45,7 +48,6 @@
 #include "comet/scene.h"
 #include "comet/screen.h"
 #include "comet/text.h"
-#include "engines/util.h"
 
 namespace Comet {
 
