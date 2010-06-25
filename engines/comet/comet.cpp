@@ -48,6 +48,7 @@
 #include "comet/scene.h"
 #include "comet/screen.h"
 #include "comet/text.h"
+#include "graphics/cursorman.h"
 
 namespace Comet {
 
@@ -162,7 +163,7 @@ Common::Error CometEngine::run() {
 	_cmdGet = false;
 	_cmdTalk = false;
 	
-	_invActiveItem = -1;
+	_currentInventoryItem = -1;
 	
 	_animIndex = -1;
 
@@ -203,6 +204,8 @@ Common::Error CometEngine::run() {
 	_talkieMode = 1;
 	_textSpeed = 0;
 	//_music->playMusic(4);
+
+	CursorMan.showMouse(true);
 
 //#define DOINTRO
 
@@ -370,7 +373,7 @@ Common::Error CometEngine::run() {
 		/* Debugging helpers ends here */
 
 		updateGame();
-		invCheckActiveItem();
+		checkCurrentInventoryItem();
 
 #if 1
 		//DEBUG - jump to scene
