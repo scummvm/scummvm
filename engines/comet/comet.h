@@ -43,7 +43,6 @@
 //#include "comet/music.h"
 #include "comet/text.h"
 #include "common/debug.h"
-#include "common/textconsole.h"
 #include "common/memstream.h"
 
 namespace Comet {
