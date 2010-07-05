@@ -103,7 +103,6 @@ Common::Error CometEngine::run() {
 		int size = getPakSize("A00.PAK", 12);
 		byte *buf = loadFromPak("A00.PAK", 12);
 	}
-
 #endif
 
 	// TODO: delete stuff at engine shutdown
@@ -139,7 +138,6 @@ Common::Error CometEngine::run() {
 
 	_sceneDecorationSprite = NULL;
 	_loadgameRequested = false;
- 	//_sceneExits.clear();
 
 	_portraitTalkCounter = 0;
 	_portraitTalkAnimNumber = 0;
