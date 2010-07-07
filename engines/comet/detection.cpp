@@ -24,11 +24,6 @@
 #include "comet/detection.h"
 #include "comet/detection_tables.h"
 
-const DebugChannelDef CometMetaEngineDetection::debugFlagList[] = {
-	{ Comet::kDebugScript, "script", "Script debug level" },
-	DEBUG_CHANNEL_END
-};
-
 CometMetaEngineDetection::CometMetaEngineDetection() : AdvancedMetaEngineDetection(
 	Comet::gameDescriptions, Comet::cometGames) {
 }
