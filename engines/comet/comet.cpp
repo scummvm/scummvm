@@ -48,7 +48,6 @@
 #include "comet/resourcemgr.h"
 #include "comet/scene.h"
 #include "comet/screen.h"
-#include "comet/text.h"
 #include "graphics/cursorman.h"
 
 namespace Comet {
@@ -261,7 +260,7 @@ Common::Error CometEngine::run() {
 	else if (_currentModuleNumber == 9)
 		_sceneNumber = 9;				
 
-	_screen->clearScreen();
+	_screen->clear();
 	_screen->update();
 
 	debug("_sceneNumber = %d; _moduleNumber = %d", _sceneNumber, _moduleNumber);
