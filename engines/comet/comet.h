@@ -136,7 +136,7 @@ typedef Common::Array<Common::Point> PointArray;
 
 class CometEngine : public Engine {
 	// FIXME: I don't need no friends
-	friend class Script;
+//	friend class Script;
 	friend class AnimationResource;
 protected:
 	Common::Error run() override;
@@ -147,6 +147,8 @@ protected:
 public:
 	CometEngine(OSystem *syst, const CometGameDescription *gameDesc);
 	~CometEngine() override;
+
+	bool hasFeature(EngineFeature f) const override;
 
 	uint32 getGameID() const;
 	uint32 getFeatures() const;
