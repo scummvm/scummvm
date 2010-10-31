@@ -41,6 +41,8 @@ void GenericResource::internalLoad(Common::MemoryReadStream &stream) {
 	
 	debug("GenericResource::internalLoad() stream.size = %d", (int)stream.size());
 	
+#if 0
+#endif
 
 }
 
