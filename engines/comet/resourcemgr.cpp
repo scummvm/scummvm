@@ -27,7 +27,6 @@
 #include "comet/resource.h"
 #include "comet/resourcemgr.h"
 #include "comet/unpack.h"
-#include "common/memstream.h"
 
 namespace Comet {
 

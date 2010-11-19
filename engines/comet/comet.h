@@ -39,7 +39,6 @@
 #include "engines/engine.h"
 
 #include "comet/detection.h"
-#include "common/memstream.h"
 
 namespace Comet {
 

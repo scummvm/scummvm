@@ -23,12 +23,11 @@
 #define COMET_RESOURCEMANAGER_H
 
 #include "common/array.h"
-#include "common/file.h"
+#include "common/memstream.h"
 #include "common/util.h"
 #include "common/debug.h"
 
 #include "comet/comet.h"
-#include "common/memstream.h"
 
 namespace Comet {
 

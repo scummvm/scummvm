@@ -31,7 +31,6 @@
 
 #include "comet/resource.h"
 #include "comet/screen.h"
-#include "common/memstream.h"
 
 namespace Comet {
 
