@@ -39,6 +39,7 @@
 #include "engines/engine.h"
 
 #include "comet/detection.h"
+#include "common/textconsole.h"
 
 namespace Comet {
 
