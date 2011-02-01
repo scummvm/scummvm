@@ -33,6 +33,7 @@
 #include "audio/mixer.h"
 
 #include "comet/comet.h"
+#include "comet/console.h"
 #include "comet/music.h"
 #include "comet/animationmgr.h"
 #include "comet/comet_gui.h"
@@ -55,6 +56,8 @@ enum {
 
 CometEngine::CometEngine(OSystem *syst, const CometGameDescription *gameDesc) : Engine(syst), _gameDescription(gameDesc) {
 	_rnd = new Common::RandomSource("comet");
+
+	_console = 0;
 
 	// Setup mixer
 	if (!_mixer->isReady()) {
@@ -159,6 +162,9 @@ Common::Error CometEngine::run() {
 	// Initialize backend
 	initGraphics(320, 200);
 
+	_console = new CometConsole(this);
+	setDebugger(_console);
+
 #if 0
 	{
 		int size = getPakSize("A00.PAK", 12);
@@ -181,7 +187,7 @@ Common::Error CometEngine::run() {
 
 	_soundResource = new SoundResource();
 
-	/* Init vars */
+	// Init vars
 	_gameLoopCounter = 0;
 	_textColorFlag = 0;
 	
