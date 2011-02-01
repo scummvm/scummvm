@@ -22,12 +22,6 @@
 #ifndef COMET_ANIMATIONMGR_H
 #define COMET_ANIMATIONMGR_H
 
-#include "common/scummsys.h"
-#include "common/array.h"
-#include "common/endian.h"
-#include "common/stream.h"
-#include "common/util.h"
-
 #include "comet/comet.h"
 
 namespace Comet {
@@ -37,21 +31,22 @@ const uint kAnimationSlotCount = 20;
 enum {
 	kAnimationTypeLocal = 0,
 	kAnimationTypeHero  = 1,
-	kAnimationTypeScene	= 2
+	kAnimationTypeScene = 2
 };
 
-#if 0
+class AnimationResource;
+
 struct AnimationSlot {
 	int16 animationType;
 	int16 fileIndex;
-	Animation *anim;
+	AnimationResource *anim;
 };
-#endif
 
 class AnimationManager {
 public:
 	AnimationManager(CometEngine *vm);
 	~AnimationManager();
+
 	AnimationResource *loadAnimationResource(const char *pakFilename, int fileIndex);
 	void purgeUnusedAnimationSlots();
 	void purgeAnimationSlots();

@@ -23,9 +23,8 @@
 
 #include "comet/comet.h"
 #include "comet/screen.h"
-
-#include "comet/animationmgr.h"
 #include "comet/resource.h"
+#include "comet/animationmgr.h"
 
 namespace Comet {
 
@@ -38,8 +37,8 @@ AnimationManager::AnimationManager(CometEngine *vm) : _vm(vm) {
 }
 
 AnimationManager::~AnimationManager() {
-	for (uint i = 0; i < kAnimationSlotCount; i++)
-		delete _animationSlots[i].anim;
+//	for (uint i = 0; i < kAnimationSlotCount; i++)
+//		delete _animationSlots[i].anim;
 }
 
 void AnimationManager::saveState(Common::WriteStream *out) {
