@@ -26,6 +26,17 @@
 
 namespace Comet {
 
+// Engine Debug Flags
+enum CometDebugChannels {
+	kDebugResource  = (1 << 0),
+	kDebugAnimation = (1 << 1),
+	kDebugSaveLoad  = (1 << 2),
+	kDebugScript    = (1 << 3),
+	kDebugText      = (1 << 4),
+	kDebugCollision = (1 << 5),
+	kDebugScreen    = (1 << 6)
+};
+
 struct CometGameDescription {
 	AD_GAME_DESCRIPTION_HELPERS(desc);
 
@@ -42,6 +53,8 @@ extern const CometGameDescription gameDescriptions[];
 } // End of namespace Comet
 
 class CometMetaEngineDetection : public AdvancedMetaEngineDetection<Comet::CometGameDescription> {
+	static const DebugChannelDef debugFlagList[];
+
 public:
 	CometMetaEngineDetection();
 	~CometMetaEngineDetection() override {}
@@ -56,6 +69,10 @@ public:
 
 	const char *getOriginalCopyright() const override {
 		return "Shadow of the Comet";
+	}
+
+	const DebugChannelDef *getDebugChannels() const override {
+		return debugFlagList;
 	}
 };
 

@@ -53,8 +53,7 @@ enum {
 	kMouseRightUp		= 4
 };
 
-CometEngine::CometEngine(OSystem *syst, const CometGameDescription *gameDesc) :
-	Engine(syst), _gameDescription(gameDesc) {
+CometEngine::CometEngine(OSystem *syst, const CometGameDescription *gameDesc) : Engine(syst), _gameDescription(gameDesc) {
 	_rnd = new Common::RandomSource("comet");
 
 	// Setup mixer

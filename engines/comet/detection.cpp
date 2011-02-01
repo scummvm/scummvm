@@ -24,6 +24,17 @@
 #include "comet/detection.h"
 #include "comet/detection_tables.h"
 
+const DebugChannelDef CometMetaEngineDetection::debugFlagList[] = {
+	{ Comet::kDebugResource, "Resource", "Resource Debug Flag" },
+	{ Comet::kDebugAnimation, "Animation", "Animation Debug Flag" },
+	{ Comet::kDebugSaveLoad, "Saveload", "Saveload Debug Flag" },
+	{ Comet::kDebugScript, "Script", "Script Debug Flag" },
+	{ Comet::kDebugText, "Text", "Text Debug Flag" },
+	{ Comet::kDebugCollision, "Collision", "Collision Debug Flag" },
+	{ Comet::kDebugScreen, "Screen", "Screen Debug Flag" },
+	DEBUG_CHANNEL_END
+};
+
 CometMetaEngineDetection::CometMetaEngineDetection() : AdvancedMetaEngineDetection(
 	Comet::gameDescriptions, Comet::cometGames) {
 }
