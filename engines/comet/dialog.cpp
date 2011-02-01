@@ -26,21 +26,18 @@
 namespace Comet {
 
 Dialog::Dialog(CometEngine *vm) : _vm(vm) {
-
 	_introTextIndex = 0;
 	_textX = 0;
 	_textY = 0;
 	_textColor = 79;
 	_textColorInc = -1;
 	_isRunning = false;
-
 }
 
 Dialog::~Dialog() {
 }
 
 void Dialog::start(Script *script) {
-
 	int dialogItemCount, y;
 
 	_vm->resetTextValues();
@@ -68,9 +65,9 @@ void Dialog::start(Script *script) {
 	for (int index = 0; index < dialogItemCount; index++) {
 		DialogItem dialogItem;
 		dialogItem.index = script->readInt16();
-  		dialogItem.text = _vm->_textReader->getString(_vm->_narFileIndex + 3, dialogItem.index);
-  		dialogItem.scriptIp = script->ip;
-  		script->ip += 2;
+		dialogItem.text = _vm->_textReader->getString(_vm->_narFileIndex + 3, dialogItem.index);
+		dialogItem.scriptIp = script->ip;
+		script->ip += 2;
 		_vm->setText(dialogItem.text);
 		y += _vm->_screen->getTextHeight(dialogItem.text);
 		dialogItem.rect.x = _textX - 4;
@@ -90,7 +87,6 @@ void Dialog::start(Script *script) {
 	_isRunning = true;
 
 	drawTextBubbles();
-
 }
 
 void Dialog::stop() {
@@ -98,7 +94,6 @@ void Dialog::stop() {
 }
 
 void Dialog::update() {
-
 	int oldDialogSelectedItemIndex = _selectedItemIndex;
 
 	if (_vm->_cursorDirection & 1) {
@@ -149,11 +144,9 @@ void Dialog::update() {
 		}
 		_isRunning = false;
 	}
-
 }
 
 void Dialog::drawTextBubbles() {
-
 	int x, y;
 	byte color1, color2;
 
@@ -193,7 +186,6 @@ void Dialog::drawTextBubbles() {
 	}
 
 	//TODO: After...
-
 }
 
 uint16 Dialog::getChoiceScriptIp() {
