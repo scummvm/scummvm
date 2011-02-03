@@ -20,6 +20,8 @@
  */
 
 #include "comet/resourcemgr.h"
+#include "comet/comet_gui.h"
+#include "comet/screen.h"
 
 #include "comet/console.h"
 #include "comet/comet.h"
@@ -29,12 +31,19 @@
 namespace Comet {
 
 bool debugShowActorNum;
+bool debugTestPuzzle;
+bool debugPuzzleCheat;
 
 CometConsole::CometConsole(CometEngine *vm) : GUI::Debugger(), _vm(vm) {
 	registerCmd("showActorNum", WRAP_METHOD(CometConsole, Cmd_ShowActorNum));
 	registerCmd("dumpResource", WRAP_METHOD(CometConsole, Cmd_DumpResource));
+	registerCmd("testBeamRoom", WRAP_METHOD(CometConsole, Cmd_TestBeamRoom));
+	registerCmd("testPuzzle", WRAP_METHOD(CometConsole, Cmd_TestPuzzle));
+	registerCmd("puzzleCheat", WRAP_METHOD(CometConsole, Cmd_PuzzleCheat));
 
 	debugShowActorNum = false;
+	debugTestPuzzle = false;
+	debugPuzzleCheat = false;
 }
 
 CometConsole::~CometConsole() {
@@ -70,6 +79,27 @@ bool CometConsole::Cmd_DumpResource(int argc, const char **argv) {
 	delete outFile;
 
 	free(buf);
+	return true;
+}
+
+bool CometConsole::Cmd_TestBeamRoom(int argc, const char **argv) {
+	debugPrintf("Jump To Beam Room For Test...\n");
+	_vm->_scriptVars[116] = 1;
+	_vm->_scriptVars[139] = 1;
+	_vm->_moduleNumber = 7;
+	_vm->_sceneNumber = 4;
+	return true;
+}
+
+bool CometConsole::Cmd_TestPuzzle(int argc, const char **argv) {
+	debugPrintf("Testing Block Puzzle...\n");
+	debugTestPuzzle = true;
+	return true;
+}
+
+bool CometConsole::Cmd_PuzzleCheat(int argc, const char **argv) {
+	debugPrintf("Enabling Block Puzzle Cheating...\n");
+	debugPuzzleCheat = true;
 	return true;
 }
 
