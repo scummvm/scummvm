@@ -31,13 +31,83 @@ const PlainGameDescriptor cometGames[] = {
 
 const CometGameDescription gameDescriptions[] = {
 
+	// Shadow Of The Comet - English Version
 	{
-		// Comet English version
 		{
 			"comet",
 			"English",
-			AD_ENTRY1("r00.cc4", "f664b9cf60c9895f6f460d9432d45d85"),
+			{{"r00.cc4", 0, "f664b9cf60c9895f6f460d9432d45d85", AD_NO_SIZE},
+			 {  "e.cc4", 0, "494620a4e5c27ca0b350f9a8b07911e8", AD_NO_SIZE},
+			 AD_LISTEND},
 			Common::EN_ANY,
+			Common::kPlatformDOS,
+			ADGF_NO_FLAGS,
+			GUIO1(GUIO_NONE)
+		},
+		0,
+		0
+	},
+
+	// Shadow Of The Comet - German Version
+	{
+		{
+			"comet",
+			"German",
+			{{"r00.cc4", 0, "f664b9cf60c9895f6f460d9432d45d85", AD_NO_SIZE},
+			 {  "d.cc4", 0, "84546199e56cb461cf6e130a052a72d8", AD_NO_SIZE},
+			 AD_LISTEND},
+			Common::DE_DEU,
+			Common::kPlatformDOS,
+			ADGF_NO_FLAGS,
+			GUIO1(GUIO_NONE)
+		},
+		0,
+		0
+	},
+
+	// Shadow Of The Comet - Italian Version
+	{
+		{
+			"comet",
+			"Italian",
+			{{"r00.cc4", 0, "f664b9cf60c9895f6f460d9432d45d85", AD_NO_SIZE},
+			 {  "i.cc4", 0, "542351b71e06e8610b6cc145b3123db2", AD_NO_SIZE},
+			 AD_LISTEND},
+			Common::IT_ITA,
+			Common::kPlatformDOS,
+			ADGF_NO_FLAGS,
+			GUIO1(GUIO_NONE)
+		},
+		0,
+		0
+	},
+
+	// Shadow Of The Comet - Spanish Version
+	{
+		{
+			"comet",
+			"Spanish",
+			{{"r00.cc4", 0, "f664b9cf60c9895f6f460d9432d45d85", AD_NO_SIZE},
+			 {  "s.cc4", 0, "95d64f493878dd222864371f16d29ca7", AD_NO_SIZE},
+			 AD_LISTEND},
+			Common::ES_ESP,
+			Common::kPlatformDOS,
+			ADGF_NO_FLAGS,
+			GUIO1(GUIO_NONE)
+		},
+		0,
+		0
+	},
+
+	// Shadow Of The Comet - French Version
+	{
+		{
+			"comet",
+			"French",
+			{{"r00.cc4", 0, "f664b9cf60c9895f6f460d9432d45d85", AD_NO_SIZE},
+			 {  "t.cc4", 0, "3f9be4f98216f425c24fad1c3d306dcb", AD_NO_SIZE},
+			 AD_LISTEND},
+			Common::FR_FRA,
 			Common::kPlatformDOS,
 			ADGF_NO_FLAGS,
 			GUIO1(GUIO_NONE)
