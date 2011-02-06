@@ -40,6 +40,8 @@ CometConsole::CometConsole(CometEngine *vm) : GUI::Debugger(), _vm(vm) {
 	registerCmd("toggleRects", WRAP_METHOD(CometConsole, Cmd_ToggleDebugRectangles));
 	registerCmd("showActorNum", WRAP_METHOD(CometConsole, Cmd_ShowActorNum));
 	registerCmd("dumpResource", WRAP_METHOD(CometConsole, Cmd_DumpResource));
+	registerCmd("module", WRAP_METHOD(CometConsole, Cmd_Module));
+	registerCmd("scene", WRAP_METHOD(CometConsole, Cmd_Scene));
 	registerCmd("testBeamRoom", WRAP_METHOD(CometConsole, Cmd_TestBeamRoom));
 	registerCmd("testPuzzle", WRAP_METHOD(CometConsole, Cmd_TestPuzzle));
 	registerCmd("puzzleCheat", WRAP_METHOD(CometConsole, Cmd_PuzzleCheat));
@@ -90,6 +92,42 @@ bool CometConsole::Cmd_DumpResource(int argc, const char **argv) {
 	delete outFile;
 
 	free(buf);
+	return true;
+}
+
+bool CometConsole::Cmd_Module(int argc, const char **argv) {
+	int16 moduleNum;
+	switch (argc) {
+	case 1:
+		debugPrintf("Current Module: %d\n", _vm->_moduleNumber);
+		break;
+	case 2:
+		moduleNum = atoi(argv[1]);
+		debugPrintf("Changing to Module: %d\n", moduleNum);
+		_vm->_moduleNumber = moduleNum;
+		break;
+	default:
+		debugPrintf("Usage: module <Module Number>\n");
+		break;
+	}
+	return true;
+}
+
+bool CometConsole::Cmd_Scene(int argc, const char **argv) {
+	int16 sceneNum;
+	switch (argc) {
+	case 1:
+		debugPrintf("Current Scene: %d\n", _vm->_sceneNumber);
+		break;
+	case 2:
+		sceneNum = atoi(argv[1]);
+		debugPrintf("Changing to Scene: %d\n", sceneNum);
+		_vm->_sceneNumber = sceneNum;
+		break;
+	default:
+		debugPrintf("Usage: scene <Scene Number>\n");
+		break;
+	}
 	return true;
 }
 
