@@ -30,23 +30,32 @@
 
 namespace Comet {
 
+bool debugRectangles;
 bool debugShowActorNum;
 bool debugTestPuzzle;
 bool debugPuzzleCheat;
 
 CometConsole::CometConsole(CometEngine *vm) : GUI::Debugger(), _vm(vm) {
+	registerCmd("toggleRects", WRAP_METHOD(CometConsole, Cmd_ToggleDebugRectangles));
 	registerCmd("showActorNum", WRAP_METHOD(CometConsole, Cmd_ShowActorNum));
 	registerCmd("dumpResource", WRAP_METHOD(CometConsole, Cmd_DumpResource));
 	registerCmd("testBeamRoom", WRAP_METHOD(CometConsole, Cmd_TestBeamRoom));
 	registerCmd("testPuzzle", WRAP_METHOD(CometConsole, Cmd_TestPuzzle));
 	registerCmd("puzzleCheat", WRAP_METHOD(CometConsole, Cmd_PuzzleCheat));
 
+	debugRectangles = false;
 	debugShowActorNum = false;
 	debugTestPuzzle = false;
 	debugPuzzleCheat = false;
 }
 
 CometConsole::~CometConsole() {
+}
+
+bool CometConsole::Cmd_ToggleDebugRectangles(int argc, const char **argv) {
+	debugRectangles = !debugRectangles;
+	debugPrintf("Debug Rectangles: %s\n", debugRectangles ? "Enabled" : "Disabled");
+	return true;
 }
 
 bool CometConsole::Cmd_ShowActorNum(int argc, const char **argv) {
