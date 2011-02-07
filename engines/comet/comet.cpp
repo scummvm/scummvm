@@ -28,6 +28,8 @@
 
 #include "base/plugins.h"
 
+#include "graphics/cursorman.h"
+
 #include "audio/mididrv.h"
 #include "audio/audiostream.h"
 #include "audio/mixer.h"
@@ -42,7 +44,6 @@
 #include "comet/resourcemgr.h"
 #include "comet/scene.h"
 #include "comet/screen.h"
-#include "graphics/cursorman.h"
 
 namespace Comet {
 
