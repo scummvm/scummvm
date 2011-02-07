@@ -363,7 +363,6 @@ void Screen::buildRedPalette(byte *sourcePal, byte *destPal, int value) {
 }
 
 void Screen::paletteFadeIn() {
-
 	buildPalette(_vm->_gamePalette, _vm->_screenPalette, 0);
 	setFullPalette(_vm->_screenPalette);
 	_vm->_system->updateScreen();
@@ -388,7 +387,6 @@ void Screen::paletteFadeIn() {
 }
 
 void Screen::paletteFadeOut() {
-
 	buildPalette(_vm->_gamePalette, _vm->_screenPalette, 255);
 	setFullPalette(_vm->_screenPalette);
 	_vm->_system->updateScreen();
