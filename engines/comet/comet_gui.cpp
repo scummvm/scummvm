@@ -60,7 +60,7 @@ int Gui::run(GuiPageIdent page) {
 	if (_currPage)
 		_stack.push_back(_currPage);
 	else
-		_vm->_screen->copyToScreen(_gameScreen);		
+		_vm->_screen->copyToScreen(_gameScreen);
 	switch (page) {
 	case kGuiInventory:
 		_currPage = _guiInventory;
@@ -103,10 +103,9 @@ int Gui::run(GuiPageIdent page) {
 	return result;
 }
 
-/* GuiInventory */
+// GuiInventory
 
 int GuiInventory::run() {
-
 	const int kIANone		= -1;
 	const int kIAUp			= -2;
 	const int kIADown		= -3;
@@ -149,15 +148,15 @@ int GuiInventory::run() {
 
 	while (inventoryStatus == 0 && !_vm->_quitGame) {
 		int inventoryAction = kIANone, mouseSelectedItem;
-			
+
 		_vm->handleEvents();
 
 		mouseSelectedItem = _vm->findRect(inventorySlotRects, _vm->_mouseX, _vm->_mouseY, MIN<int>(items.size() - firstItem, 10) + 2, kIANone);
-			
+
 		if (mouseSelectedItem >= 0) {
 			currentItem = firstItem + mouseSelectedItem;
-		}			
-	
+		}
+
 		drawInventory(items, firstItem, currentItem, animFrameCounter++);
 
 		_vm->_screen->update();
@@ -247,7 +246,6 @@ void GuiInventory::draw() {
 }
 
 void GuiInventory::drawInventory(Common::Array<uint16> &items, uint firstItem, uint currentItem, uint animFrameCounter) {
-
 	const uint kMaxItemsOnScreen = 10;
 
 	uint xadd = 74, yadd = 64, itemHeight = 12;
@@ -281,7 +279,7 @@ void GuiInventory::drawInventory(Common::Array<uint16> &items, uint firstItem, u
 	}
 }
 
-/* GuiCommandBar */
+// GuiCommandBar
 
 int GuiCommandBar::run() {
 	return handleCommandBar();
@@ -292,7 +290,6 @@ void GuiCommandBar::draw() {
 }
 
 void GuiCommandBar::drawCommandBar(int selectedItem) {
-
 	const int x = 196;
 	const int y = 14;
 
@@ -305,15 +302,13 @@ void GuiCommandBar::drawCommandBar(int selectedItem) {
 			if (_vm->_inventoryItemStatus[inventoryItem] > 0)
 				_vm->_currentInventoryItem = inventoryItem;
 		}
-	}	
+	}
 
 	if (_vm->_currentInventoryItem >= 0)
 		_vm->drawAnimatedIcon(_vm->_inventoryItemSprites, _vm->_currentInventoryItem, x, y, _animFrameCounter);
-	
 }
 
 int GuiCommandBar::handleCommandBar() {
-
 	const int kCBANone		= -1;
 	const int kCBAExit		= -2;
 	const int kCBAVerbTalk	= 0;
@@ -343,16 +338,16 @@ int GuiCommandBar::handleCommandBar() {
 
 	while (commandBarStatus == 0 && !_vm->_quitGame) {
 		int mouseSelectedItem, commandBarAction = kCBANone;
-	
+
 		mouseSelectedItem = _vm->findRect(commandBarRects, _vm->_mouseX, _vm->_mouseY, commandBarItemCount + 1, kCBANone);
 		if (mouseSelectedItem != kCBANone)
 			_commandBarSelectedItem = mouseSelectedItem;
-			
+
 		drawCommandBar(_commandBarSelectedItem);
-		_animFrameCounter++;		
+		_animFrameCounter++;
 		_vm->_screen->update();
 		_vm->_system->delayMillis(40); // TODO
-		
+
 		_vm->handleEvents();
 
 		if (_vm->_keyScancode == Common::KEYCODE_INVALID && !_vm->_leftButton && !_vm->_rightButton)
@@ -363,7 +358,7 @@ int GuiCommandBar::handleCommandBar() {
 		} else if (_vm->_leftButton && _commandBarSelectedItem != kCBANone) {
 			commandBarAction = _commandBarSelectedItem;
 		}
-		
+
 		switch (_vm->_keyScancode) {
 		case Common::KEYCODE_RIGHT:
 			if (_commandBarSelectedItem == commandBarItemCount) {
@@ -397,7 +392,7 @@ int GuiCommandBar::handleCommandBar() {
 			break;
 		case Common::KEYCODE_RETURN:
 			commandBarAction = _commandBarSelectedItem;
-			break;			
+			break;
 		case Common::KEYCODE_t:
 			commandBarAction = kCBAVerbTalk;
 			break;
@@ -420,11 +415,11 @@ int GuiCommandBar::handleCommandBar() {
 			commandBarAction = kCBAMap;
 			break;
 		default:
-			break;			
+			break;
 		}
 		
 		if (commandBarAction >= 0) {
-			drawCommandBar(commandBarAction);		
+			drawCommandBar(commandBarAction);
 			_vm->_screen->update();
 		}
 		
@@ -459,7 +454,7 @@ int GuiCommandBar::handleCommandBar() {
 		case kCBAMenu:
 			commandBarStatus = _vm->_gui->run(kGuiMainMenu);
 			break;
-		}								
+		}
 
 		_vm->waitForKeys();
 	
@@ -469,11 +464,10 @@ int GuiCommandBar::handleCommandBar() {
 
 	return 0;
 }
-	
-/* GuiMainMenu */
+
+// GuiMainMenu
 
 int GuiMainMenu::run() {
-	
 	const int kMMANone		= -1;
 	const int kMMAExit		= -2;
 	const int kMMASave		= 0;
@@ -485,10 +479,10 @@ int GuiMainMenu::run() {
 		{136,  64, 184,  80, kMMASave},
 		{136,  87, 184, 103, kMMALoad},
 		{136, 110, 184, 126, kMMAOptions},
-		{136, 133, 184, 149, kMMAQuit}};		
+		{136, 133, 184, 149, kMMAQuit}};
 
 	int mainMenuStatus = 0;
-	
+
 	_vm->waitForKeys();
 
 	while (mainMenuStatus == 0 && !_vm->_quitGame) {
@@ -498,7 +492,7 @@ int GuiMainMenu::run() {
 		if (mouseSelectedItem != kMMANone)
 			_mainMenuSelectedItem = mouseSelectedItem;
 			
-		drawMainMenu(_mainMenuSelectedItem);		
+		drawMainMenu(_mainMenuSelectedItem);
 		_vm->_screen->update();
 		_vm->_system->delayMillis(40); // TODO
 
@@ -512,7 +506,7 @@ int GuiMainMenu::run() {
 		} else if (_vm->_leftButton && _mainMenuSelectedItem != kMMANone) {
 			mainMenuAction = _mainMenuSelectedItem;
 		}
-		
+
 		switch (_vm->_keyScancode) {
 		case Common::KEYCODE_DOWN:
 			if (_mainMenuSelectedItem == 3) {
@@ -545,7 +539,7 @@ int GuiMainMenu::run() {
 			break;
 		case Common::KEYCODE_RETURN:
 			mainMenuAction = _mainMenuSelectedItem;
-			break;			
+			break;
 		case Common::KEYCODE_s:
 			mainMenuAction = kMMASave;
 			break;
@@ -559,14 +553,14 @@ int GuiMainMenu::run() {
 			mainMenuAction = kMMAQuit;
 			break;
 		default:
-			break;			
+			break;
 		}
-		
+
 		if (mainMenuAction >= 0) {
-			drawMainMenu(_mainMenuSelectedItem);		
+			drawMainMenu(_mainMenuSelectedItem);
 			_vm->_screen->update();
 		}
-		
+
 		switch (mainMenuAction) {
 		case kMMANone:
 			break;
@@ -586,14 +580,13 @@ int GuiMainMenu::run() {
 			_vm->quitGame();
 			mainMenuStatus = 0;
 			break;
-		}								
+		}
 
 		_vm->waitForKeys();
 	
 	}
 
 	_vm->waitForKeys();
-
 
 	return 0;
 }
@@ -610,10 +603,9 @@ void GuiMainMenu::drawMainMenu(int selectedItem) {
 	_vm->_screen->drawAnimationElement(_vm->_iconSprite, 11, x, y + selectedItem * itemHeight);
 }
 
-/* GuiOptionsMenu */
+// GuiOptionsMenu
 
 int GuiOptionsMenu::run() {
-
 	const int kOMANone			= -1;
 	const int kOMAExit			= -2;
 	const int kOMAMusicVol		= 0;
@@ -652,14 +644,14 @@ int GuiOptionsMenu::run() {
 	int optionsMenuStatus = 0;
 	int musicVolumeDiv, sampleVolumeDiv, textSpeed, gameSpeed, language;
 	uint animFrameCounter = 0;
-	
+
 	// TODO: Get real values
 	musicVolumeDiv = 2;
 	sampleVolumeDiv = 2;
 	textSpeed = 2;
 	gameSpeed = 2;
 	language = 1;
-	
+
 	_vm->waitForKeys();
 
 	while (optionsMenuStatus == 0 && !_vm->_quitGame) {
@@ -667,17 +659,17 @@ int GuiOptionsMenu::run() {
 		bool doWaitForKeys = true;
 
 		int16 mouseX = CLIP(_vm->_mouseX, 127, 189);
-	
+
 		mouseSelectedItem = _vm->findRect(optionsMenuRects, _vm->_mouseX, _vm->_mouseY, 13, kOMANone);
 		if (mouseSelectedItem != kOMANone)
 			_optionsMenuSelectedItem = mouseSelectedItem;
-		
+
 		// TODO: Update music volume
-		
+
 		animFrameCounter++;
 		if (animFrameCounter == 32)
 			animFrameCounter = 0;
-		
+
 		selectedItemToDraw = _optionsMenuSelectedItem;
 		if (selectedItemToDraw == kOMADefMusicVol)
 			selectedItemToDraw = kOMAMusicVol;
@@ -701,7 +693,7 @@ int GuiOptionsMenu::run() {
 		} else if (_vm->_leftButton && _optionsMenuSelectedItem != kOMANone) {
 			optionsMenuAction = _optionsMenuSelectedItem;
 		}
-		
+
 		switch (_vm->_keyScancode) {
 		case Common::KEYCODE_DOWN:
 			if (_optionsMenuSelectedItem == 5) {
@@ -762,18 +754,18 @@ int GuiOptionsMenu::run() {
 			if (_optionsMenuSelectedItem == 5 || _optionsMenuSelectedItem == 6) {
 				optionsMenuAction = kOMAExit;
 			}
-			break;			
+			break;
 		default:
-			break;			
+			break;
 		}
 
-		/*		
+		/*
 		if (mainMenuAction >= 0) {
-			drawMainMenu(_mainMenuSelectedItem);		
+			drawMainMenu(_mainMenuSelectedItem);
 			_vm->_screen->update();
 		}
 		*/
-				
+
 		switch (optionsMenuAction) {
 		case kOMANone:
 			break;
@@ -801,7 +793,7 @@ int GuiOptionsMenu::run() {
 			if (language < 4)
 				language++;
 			else
-				language = 0;				
+				language = 0;
 			break;
 		case kOMAOk:
 			optionsMenuStatus = 1;
@@ -853,11 +845,10 @@ int GuiOptionsMenu::run() {
 			if (language > 0)
 				language--;
 			break;
-		}								
+		}
 
 		if (doWaitForKeys)
 			_vm->waitForKeys();
-	
 	}
 
 	_vm->waitForKeys();
@@ -927,7 +918,7 @@ void GuiOptionsMenu::drawOptionsMenu(int selectedItem, int musicVolumeDiv, int s
 
 }
 
-/* GuiTownMap */
+// GuiTownMap
 
 int GuiTownMap::run() {
 
@@ -973,7 +964,7 @@ int GuiTownMap::run() {
 
 	_vm->waitForKeys();
 
-	// seg002:344D	
+	// seg002:344D
 	while (mapStatus == 0 && !_vm->_quitGame) {
 
 		int16 currMapLocation, selectedMapLocation;
@@ -999,22 +990,22 @@ int GuiTownMap::run() {
 			cursorX = MIN(cursorX + cursorAddX, mapRectX2 - 1);
 			break;
 		default:
-			break;			
-		}						
-		
+			break;
+		}
+
 		if (_vm->_mouseX != cursorX || _vm->_mouseY != cursorY)
-			_vm->_system->warpMouse(cursorX, cursorY);	
+			_vm->_system->warpMouse(cursorX, cursorY);
 
 		// seg002:3545
 		_vm->_screen->drawAnimationElement(_vm->_iconSprite, 50, 0, 0);
-		
+
 		if (_vm->_keyScancode == Common::KEYCODE_ESCAPE || _vm->_rightButton) {
 			mapStatus = 1;
 		}
-				
+
 		// seg002:3572
 
-		currMapLocation = -1;	
+		currMapLocation = -1;
 		selectedMapLocation = -1;
 
 		for (int16 mapLocation = 0; mapLocation < 10; mapLocation++) {
@@ -1026,7 +1017,7 @@ int GuiTownMap::run() {
 				break;
 			}
 		}
-		
+
 		if (currMapLocation != -1) {
 			byte *locationName = _vm->_textReader->getString(2, 40 + currMapLocation);
 			_vm->_screen->drawTextOutlined(MIN(cursorX - 2, 283 - _vm->_screen->getTextWidth(locationName)), 
@@ -1061,7 +1052,7 @@ int GuiTownMap::run() {
 		_vm->_system->delayMillis(40); // TODO
 
 	}
-	
+
 	_vm->waitForKeys();
 
 	return 1;
@@ -1070,7 +1061,7 @@ int GuiTownMap::run() {
 void GuiTownMap::draw() {
 }
 
-/* GuiDiary */
+// GuiDiary
 
 int GuiDiary::run() {
 	return handleReadBook();
@@ -1080,7 +1071,6 @@ void GuiDiary::draw() {
 }
 
 int GuiDiary::handleReadBook() {
-
 	int currPageNumber = -1, pageNumber, pageCount, talkPageNumber = -1;
 	int bookStatus = 0;
 
@@ -1115,9 +1105,9 @@ int GuiDiary::handleReadBook() {
 			_vm->_screen->update();
 			_vm->_system->delayMillis(40); // TODO: Adjust or use fps counter
 		} while (_vm->_keyScancode == Common::KEYCODE_INVALID && _vm->_keyDirection == 0 && !_vm->_quitGame);
-		
+
 		// TODO: Handle mouse rectangles
-		
+
 		switch (_vm->_keyScancode) {
 		case Common::KEYCODE_RETURN:
 			bookStatus = 1;
@@ -1145,44 +1135,42 @@ int GuiDiary::handleReadBook() {
 			break;
 		}
 
-  		_vm->waitForKeys();
+		_vm->waitForKeys();
 
 	}
 
 	_vm->waitForKeys();
 	_vm->stopVoice();
- 	_vm->_textActive = false;
+	_vm->_textActive = false;
 
 	_vm->setVoiceFileIndex(_vm->_narFileIndex);
 
 	return 2 - bookStatus;
-
 }
 
 void GuiDiary::drawBookPage(int pageTextIndex, int pageTextMaxIndex, byte fontColor) {
-
 	int xadd = 58, yadd = 48, x = 0, lineNumber = 0;
 	char pageNumberString[10];
 	int pageNumberStringWidth;
 
 	byte *pageText = _vm->_textReader->getString(2, pageTextIndex);
-	
+
 	_vm->_screen->drawAnimationElement(_vm->_iconSprite, 30, 0, 0);
 	if (pageTextIndex < pageTextMaxIndex)
 		_vm->_screen->drawAnimationElement(_vm->_iconSprite, 37, 0, 0);
-		
+
 	_vm->_screen->setFontColor(58);
 
 	snprintf(pageNumberString, 10, "- %d -", pageTextIndex * 2 + 1);
 	pageNumberStringWidth = _vm->_screen->getTextWidth((byte*)pageNumberString);
 	_vm->_screen->drawText(xadd + (106 - pageNumberStringWidth) / 2, 180, (byte*)pageNumberString);
-	
- 	snprintf(pageNumberString, 10, "- %d -", pageTextIndex * 2 + 2);
+
+	snprintf(pageNumberString, 10, "- %d -", pageTextIndex * 2 + 2);
 	pageNumberStringWidth = _vm->_screen->getTextWidth((byte*)pageNumberString);
 	_vm->_screen->drawText(xadd + 115 + (106 - pageNumberStringWidth) / 2, 180, (byte*)pageNumberString);
-	
+
 	_vm->_screen->setFontColor(fontColor);
-	
+
 	while (*pageText != 0 && *pageText != '*') {
 		x = MAX(xadd + (106 - _vm->_screen->getTextWidth(pageText)) / 2, 0);
 		_vm->_screen->drawText(x, yadd + lineNumber * 10, pageText);
@@ -1194,7 +1182,6 @@ void GuiDiary::drawBookPage(int pageTextIndex, int pageTextMaxIndex, byte fontCo
 			pageText++;
 		pageText++;
 	}
-
 }
 
 void GuiDiary::bookTurnPage(bool turnDirection) {
@@ -1231,7 +1218,7 @@ void GuiDiary::bookTurnPageTextEffect(bool turnDirection, int pageTextIndex, int
 	}
 }
 
-/* GuiPuzzle */
+// GuiPuzzle
 
 int GuiPuzzle::run() {
 	return runPuzzle();
@@ -1336,7 +1323,6 @@ int GuiPuzzle::runPuzzle() {
 		_vm->_system->delayMillis(40); // TODO
 
 		if (_vm->_keyScancode != Common::KEYCODE_INVALID) {
-			
 			bool selectionChanged = false;
 
 			switch (_vm->_keyScancode) {
@@ -1365,9 +1351,9 @@ int GuiPuzzle::runPuzzle() {
 				}
 				break;
 			default:
-				break;			
-			}						
-			
+				break;
+			}
+
 			if (selectionChanged) {
 				selectedTile = 20;
 				if (_puzzleTableColumn == 0 && _puzzleTableRow == 0)
@@ -1394,12 +1380,10 @@ int GuiPuzzle::runPuzzle() {
 					_puzzleCursorX = (_puzzleTableColumn - 1) * 24 + 130;
 					_puzzleCursorY = (_puzzleTableRow - 1) * 24 + 71;
 				}
-				
+
 				// Mouse warp to selected tile
 				_vm->_system->warpMouse(_puzzleCursorX, _puzzleCursorY);
-
 			}
-
 		}
 
 		if (_vm->_keyScancode == Common::KEYCODE_ESCAPE || _vm->_rightButton) {
@@ -1422,14 +1406,12 @@ int GuiPuzzle::runPuzzle() {
 				puzzleStatus = 2;
 		} else {
 			_vm->waitForKeys();
-		}				
-			
-	}		
+		}
+	}
 
 	delete _puzzleSprite;
 
 	return puzzleStatus == 2 ? 2 : 0;
-
 }
 
 void GuiPuzzle::drawFinger() {
@@ -1457,7 +1439,7 @@ void GuiPuzzle::moveTileColumn(int columnIndex, int direction) {
 		for (int yOffs = 0; yOffs < 24; yOffs += 2) {
 			_vm->_screen->setClipY(60, 156);
 			for (int rowIndex = 1; rowIndex <= 5; rowIndex++) {
-				drawTile(columnIndex, rowIndex, 0, -yOffs);				
+				drawTile(columnIndex, rowIndex, 0, -yOffs);
 			}
 			_vm->_screen->setClipY(0, 199);
 			drawFinger();
@@ -1473,7 +1455,7 @@ void GuiPuzzle::moveTileColumn(int columnIndex, int direction) {
 		for (int yOffs = 0; yOffs < 24; yOffs += 2) {
 			_vm->_screen->setClipY(60, 156);
 			for (int rowIndex = 0; rowIndex <= 4; rowIndex++) {
-				drawTile(columnIndex, rowIndex, 0, yOffs);				
+				drawTile(columnIndex, rowIndex, 0, yOffs);
 			}
 			_vm->_screen->setClipY(0, 199);
 			drawFinger();
@@ -1493,7 +1475,7 @@ void GuiPuzzle::moveTileRow(int rowIndex, int direction) {
 		for (int xOffs = 0; xOffs < 24; xOffs += 2) {
 			_vm->_screen->setClipX(120, 215);
 			for (int columnIndex = 1; columnIndex <= 5; columnIndex++) {
-				drawTile(columnIndex, rowIndex, -xOffs, 0);				
+				drawTile(columnIndex, rowIndex, -xOffs, 0);
 			}
 			_vm->_screen->setClipX(0, 319);
 			drawFinger();
@@ -1509,7 +1491,7 @@ void GuiPuzzle::moveTileRow(int rowIndex, int direction) {
 		for (int xOffs = 0; xOffs < 24; xOffs += 2) {
 			_vm->_screen->setClipX(120, 215);
 			for (int columnIndex = 0; columnIndex <= 4; columnIndex++) {
-				drawTile(columnIndex, rowIndex, xOffs, 0);				
+				drawTile(columnIndex, rowIndex, xOffs, 0);
 			}
 			_vm->_screen->setClipX(0, 319);
 			drawFinger();
@@ -1528,13 +1510,13 @@ bool GuiPuzzle::testIsSolved() {
 	for (int columnIndex = 1; columnIndex <= 4; columnIndex++) {
 		for (int rowIndex = 1; rowIndex <= 4; rowIndex++) {
 			if (_puzzleTiles[columnIndex][rowIndex] == (rowIndex - 1) * 4 + (columnIndex - 1))
-				matchingTiles++;					
+				matchingTiles++;
 		}
 	}
 	return matchingTiles == 16;
 }
 
-/* GuiSaveLoadMenu */
+// GuiSaveLoadMenu
 
 int GuiSaveLoadMenu::run() {
 
@@ -1551,9 +1533,9 @@ int GuiSaveLoadMenu::run() {
 		{93, 170, 232, 181, 9}};
 
 	int saveLoadMenuStatus = 0, selectedItem = 0;
-	
+
 	loadSavegamesList();
-	
+
 	_vm->waitForKeys();
 
 	while (saveLoadMenuStatus == 0 && !_vm->_quitGame) {
@@ -1563,11 +1545,11 @@ int GuiSaveLoadMenu::run() {
 		if (mouseSelectedItem != -1)
 			selectedItem = mouseSelectedItem;
 
-		drawSaveLoadMenu(selectedItem);		
+		drawSaveLoadMenu(selectedItem);
 
 		_vm->_screen->update();
 		_vm->_system->delayMillis(40); // TODO
-		
+
 		_vm->handleEvents();
 
 		if (mouseSelectedItem != -1 && _vm->_leftButton) {
@@ -1575,7 +1557,7 @@ int GuiSaveLoadMenu::run() {
 		} else if (_vm->_rightButton) {
 			saveLoadMenuStatus = 2;
 		}
-		
+
 		switch (_vm->_keyScancode) {
 		case Common::KEYCODE_RETURN:
 			saveLoadMenuStatus = 1;
@@ -1587,13 +1569,13 @@ int GuiSaveLoadMenu::run() {
 			if (selectedItem < 9)
 				selectedItem++;
 			else
-				selectedItem = 0;				
+				selectedItem = 0;
 			break;
 		case Common::KEYCODE_UP:
 			if (selectedItem > 0)
 				selectedItem--;
 			else
-				selectedItem = 9;				
+				selectedItem = 9;
 			break;
 		default:
 			if (_asSaveMenu && _vm->_keyScancode >= Common::KEYCODE_SPACE && _vm->_keyScancode <= Common::KEYCODE_z) {
@@ -1609,7 +1591,7 @@ int GuiSaveLoadMenu::run() {
 		}
 
 		_vm->waitForKeys();
-		
+
 	}
 
 	if (saveLoadMenuStatus == 1) {
@@ -1625,14 +1607,12 @@ int GuiSaveLoadMenu::run() {
 	}
 
 	return 2 - saveLoadMenuStatus;
-
 }
 
 void GuiSaveLoadMenu::draw() {
 }
 
 void GuiSaveLoadMenu::drawSaveLoadMenu(int selectedItem) {
-
 	const int x = 95;
 	const int y = 64;
 	const int itemHeight = 12;
@@ -1644,7 +1624,6 @@ void GuiSaveLoadMenu::drawSaveLoadMenu(int selectedItem) {
 	}
 
 	_vm->_screen->frameRect(x - 2, y + selectedItem * itemHeight - 2, x + 138, y + selectedItem * itemHeight + 9, 119);
-
 }
 	
 void GuiSaveLoadMenu::loadSavegamesList() {
@@ -1664,7 +1643,7 @@ void GuiSaveLoadMenu::loadSavegamesList() {
 
 	Common::StringArray filenames;
 	filenames = saveFileMan->listSavefiles(pattern.c_str());
-	Common::sort(filenames.begin(), filenames.end());	// Sort (hopefully ensuring we are sorted numerically..)
+	Common::sort(filenames.begin(), filenames.end()); // Sort (hopefully ensuring we are sorted numerically..)
 
 	int savegameCount = 0;
 	for (Common::StringArray::const_iterator file = filenames.begin(); file != filenames.end() && savegameCount < 10; file++) {
@@ -1678,11 +1657,9 @@ void GuiSaveLoadMenu::loadSavegamesList() {
 			delete in;
 		}
 	}
-
 }
 
 int GuiSaveLoadMenu::handleEditSavegameDescription(int savegameIndex) {
-
 	int editSavegameDescriptionStatus = 0;
 	Common::String description = _savegames[savegameIndex].description;
 	bool redrawSavegameDescription = true;
@@ -1695,10 +1672,10 @@ int GuiSaveLoadMenu::handleEditSavegameDescription(int savegameIndex) {
 			drawSavegameDescription(description, savegameIndex);
 			redrawSavegameDescription = false;
 		}
-	
+
 		_vm->_screen->update();
 		_vm->_system->delayMillis(40); // TODO
-	
+
 		if (_vm->_leftButton)
 			editSavegameDescriptionStatus = 1;
 		else if (_vm->_rightButton)
@@ -1751,7 +1728,6 @@ int GuiSaveLoadMenu::handleEditSavegameDescription(int savegameIndex) {
 				break;
 			}
 		}
-	
 	}
 
 	if (editSavegameDescriptionStatus == 1) {
@@ -1759,7 +1735,6 @@ int GuiSaveLoadMenu::handleEditSavegameDescription(int savegameIndex) {
 	}
 
 	return editSavegameDescriptionStatus;
-
 }
 
 void GuiSaveLoadMenu::drawSavegameDescription(Common::String &description, int savegameIndex) {
