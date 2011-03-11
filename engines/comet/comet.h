@@ -447,7 +447,8 @@ public:
 	void initSystemVars();
 
 	void introMainLoop();
-	void gameMainLoop();
+	void cometMainLoop();
+	void museumMainLoop();
 	void checkPauseGame();
 
 public:
