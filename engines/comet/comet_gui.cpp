@@ -1425,6 +1425,7 @@ void GuiPuzzle::loadFingerCursor() {
 	CursorMan.replaceCursor((const byte *)cursor->getPixels(), cursor->w, cursor->h, 0, 0, 0);
 	cursor->free();
 	delete cursor;
+	_vm->_currCursorSprite = NULL;
 }
 
 void GuiPuzzle::drawField() {
