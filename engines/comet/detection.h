@@ -40,13 +40,13 @@ enum CometGameFeatures {
 
 // Engine Debug Flags
 enum CometDebugChannels {
-	kDebugResource  = (1 << 0),
-	kDebugAnimation = (1 << 1),
-	kDebugSaveLoad  = (1 << 2),
-	kDebugScript    = (1 << 3),
-	kDebugText      = (1 << 4),
-	kDebugCollision = (1 << 5),
-	kDebugScreen    = (1 << 6)
+	kDebugResource	= (1 << 0),
+	kDebugAnimation	= (1 << 1),
+	kDebugSaveLoad	= (1 << 2),
+	kDebugScript	= (1 << 3),
+	kDebugText		= (1 << 4),
+	kDebugCollision	= (1 << 5),
+	kDebugScreen	= (1 << 6)
 };
 
 struct CometGameDescription {

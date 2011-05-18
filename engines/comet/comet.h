@@ -376,7 +376,7 @@ public:
 	Actor *getActor(int index);
 
 	// Text
-	int _talkActorIndex, _animIndex, _animPlayFrameIndex, _animFrameIndex, _talkTextIndex;
+	int _talkActorIndex, _talkAnimIndex, _talkAnimPlayFrameIndex, _talkAnimFrameIndex, _talkTextIndex;
 	void actorTalk(int actorIndex, int talkTextIndex, int color);
 	void actorTalkWithAnim(int actorIndex, int talkTextIndex, int animNumber);
 	void actorTalkPortrait(int actorIndex, int talkTextIndex, int animNumber, int fileIndex);
