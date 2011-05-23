@@ -32,6 +32,23 @@ const PlainGameDescriptor cometGames[] = {
 
 const CometGameDescription gameDescriptions[] = {
 
+	// Shadow Of The Comet - English Floppy Version
+	{
+		{
+			"comet",
+			"English",
+			{{"r00.cc4", 0, "b3a8616c12b87f8cddccd389e02d8a55", AD_NO_SIZE},
+			 {  "e.cc4", 0, "5a5eeea3a5112a32009a3ec9c540554a", AD_NO_SIZE},
+			 AD_LISTEND},
+			Common::EN_ANY,
+			Common::kPlatformDOS,
+			ADGF_NO_FLAGS,
+			GUIO1(GUIO_NONE)
+		},
+		GID_COMET,
+		GF_FLOPPY
+	},
+
 	// Shadow Of The Comet - English Version
 	{
 		{

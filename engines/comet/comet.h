@@ -151,6 +151,7 @@ public:
 	uint32 getFeatures() const;
 	Common::Language getLanguage() const;
 	const Common::String& getTargetName() const { return _targetName; }
+	bool isFloppy() const { return getFeatures() & GF_FLOPPY; }
 
 	const char *getGameFile(int fileType);
 
