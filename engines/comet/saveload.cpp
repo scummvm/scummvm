@@ -60,7 +60,7 @@ CometEngine::kReadSaveHeaderError CometEngine::readSaveHeader(Common::SeekableRe
 
 	if (loadThumbnail && header.version > 1 /*REMOVEME*/ ) {
 		if (!Graphics::loadThumbnail(*in, header.thumbnail))
-			header.thumbnail = 0;
+			return kRSHEIoError;
 	} else {
 		Graphics::skipThumbnail(*in);
 		header.thumbnail = nullptr;
