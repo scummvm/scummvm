@@ -167,7 +167,6 @@ CometEngine::~CometEngine() {
 Common::Error CometEngine::run() {
 	Common::Event event;
 
-	// Initialize backend
 	initGraphics(320, 200);
 
 	_console = new CometConsole(this);
