@@ -161,6 +161,8 @@ public:
 	bool leftButton() const { return _leftButton && !isFloppy(); }
 	bool rightButton() const { return _rightButton && !isFloppy(); }
 
+	void syncSoundSettings() override;
+
 private:
 	bool detectGame();
 
