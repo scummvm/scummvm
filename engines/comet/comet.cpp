@@ -103,8 +103,7 @@ CometEngine::CometEngine(OSystem *syst, const CometGameDescription *gameDesc) : 
 
 	_quitGame = false;
 
-	for (int actorIndex = 0; actorIndex < ARRAYSIZE(_actors); ++actorIndex)
-		_actors[actorIndex] = new Actor(this, actorIndex);
+	_actors = new Actors(this);
 
 }
 
@@ -128,8 +127,7 @@ bool CometEngine::hasFeature(EngineFeature f) const {
 }
 
 CometEngine::~CometEngine() {
-	for (int actorIndex = 0; actorIndex < ARRAYSIZE(_actors); ++actorIndex)
-		delete _actors[actorIndex];
+	delete _actors;
 
 	delete _rnd;
 
