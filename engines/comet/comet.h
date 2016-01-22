@@ -57,7 +57,7 @@ class CometConsole;
 class Actor;
 class Actors;
 class AnimationResource;
-struct AnimationElement;
+class AnimationElement;
 struct AnimationCel;
 struct AnimationFrame;
 class AnimationManager;
