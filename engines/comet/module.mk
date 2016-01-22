@@ -6,9 +6,10 @@ MODULE_OBJS = \
 	console.o \
 	comet.o \
 	comet_gui.o \
-	metaengine.o \
 	dialog.o \
 	input.o \
+	graphics.o \
+	metaengine.o \
 	music.o \
 	resource.o \
 	resourcemgr.o \
