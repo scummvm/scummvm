@@ -62,7 +62,7 @@ struct AnimationCel;
 struct AnimationFrame;
 class AnimationManager;
 struct AnimationFrameList;
-struct InterpolatedAnimationElement;
+class InterpolatedAnimationElement;
 class Input;
 class Gui;
 class ResourceManager;
