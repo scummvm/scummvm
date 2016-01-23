@@ -58,7 +58,7 @@ class Actor;
 class Actors;
 class AnimationResource;
 class AnimationElement;
-struct AnimationCel;
+class AnimationCel;
 struct AnimationFrame;
 class AnimationManager;
 class AnimationFrameList;
@@ -74,6 +74,7 @@ class TalkText;
 class TextReader;
 class TextResource;
 class FontResource;
+class SystemMouseCursor;
 
 enum {
 	kDirectionUp		= 3,
@@ -194,6 +195,7 @@ public:
 	AnimationResource *_bubbleSprite, *_heroSprite, *_inventoryItemSprites, *_cursorSprite, *_iconSprite;
 	AnimationResource *_sceneDecorationSprite;
 	const byte *_currCursorSprite;
+	SystemMouseCursor *_systemMouseCursor;
 
 	byte *_screenPalette, *_backupPalette;
 
@@ -275,7 +277,7 @@ public:
 
 	// cursorSprite = NULL uses the engine's system cursor
 	void setMouseCursor(int cursorNum);
-	void setMouseCursorSprite(AnimationCel *cursorSprite);
+	void setMouseCursorSprite(const AnimationCel *cursorSprite);
 
 	int16 randomValue(int maxValue);
 	
