@@ -404,6 +404,7 @@ public:
 
 	void syncScriptVars(Common::Serializer &s);
 	void syncModuleSceneInfo(Common::Serializer &s);
+	void syncPaletteInfo(Common::Serializer &s);
 
 	int handleMap();
 
