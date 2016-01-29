@@ -8,6 +8,7 @@ MODULE_OBJS = \
 	comet_gui.o \
 	dialog.o \
 	input.o \
+	inventory.o \
 	graphics.o \
 	metaengine.o \
 	music.o \
