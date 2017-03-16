@@ -26,9 +26,9 @@
 #include "audio/audiostream.h"
 #include "audio/mixer.h"
 #include "audio/fmopl.h"
-#include "audio/softsynth/opl/mame.h"
 
 #include "comet/comet.h"
+#include "audio/softsynth/opl/mame.h"
 
 // FIXME
 #define musicSync 1500
