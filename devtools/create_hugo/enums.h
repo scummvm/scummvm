@@ -524,10 +524,10 @@ enum seqActList_2w {
 	kALtrap_2w,       kALuptrap_2w,       kALvenus_2w,        kALwho_2w,         kALwill1_2w,
 	kALwill2_2w,      kALwill_2w,         kALworkgates_2w,    kALzapperoff_2w,   kALzapperon_2w,
 	kALnewscr_2w,     kALscr01Story_2w,   kALscr01NoStory_2w, kALbananaGlobal_2w,
-	kALbananaDone_2w, kALrobotGlobal_2w,  kALrobotDone_2w,    kALreserved3_2w,
-	kALreserved4_2w,
+	kALbananaDone_2w, kALrobotGlobal_2w,  kALrobotDone_2w,    kALchktakepaper_2w,
+	kALtakepaperretake_2w,
 	kALgenieDownGlobal_2w, kALgenieDown_2w, kALgenieWanderGlobal_2w, kALgenieWander_2w,
-	kALexit37_2w,      kALchkshot_2w,     kALreserved5_2w,
+	kALexit37_2w,      kALchkshot_2w,     kALsubpaper_2w,
 	kALreserved_2w,    kALchkrescue_2w,   kALreturn37_2w,    kALchkdial_2w,     kALchkused_2w
 
 };
@@ -689,9 +689,9 @@ enum seqActList_2d {
 	kALthrowstick_2d, kALtrap_2d,          kALuptrap_2d,     kALvenus_2d,     kALwho_2d,
 	kALwill_2d,       kALwill1_2d,         kALwill2_2d,      kALworkgates_2d, kALzapperoff_2d,
 	kALzapperon_2d,   kALnewscr_2d,       kALbananaGlobal_2d, kALbananaDone_2d,
-	kALdalekGlobal_2d, kALdalekDone_2d,   kALreserved3_2d, kALreserved4_2d,
+	kALdalekGlobal_2d, kALdalekDone_2d,   kALchktakepaper_2d, kALtakepaperretake_2d,
 	kALgenieDownGlobal_2d, kALgenieDown_2d, kALgenieWanderGlobal_2d, kALgenieWander_2d,
-	kALexit37_2d,      kALchkshot_2d,     kALreserved5_2d,
+	kALexit37_2d,      kALchkshot_2d,     kALsubpaper_2d,
 	kALchkredial_2d,   kALchkrescue_2d,   kALreturn37_2d,    kALenablephone_2d, kALchkfled_2d
 };
 
