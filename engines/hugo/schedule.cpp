@@ -850,6 +850,9 @@ void Scheduler::restoreEvents(Common::ReadStream *f) {
 	Event *wrkEvent = _headEvent;                     // The earliest event
 	while (wrkEvent) {                                // While mature events found
 		wrkEvent->_time = wrkEvent->_time - saveTime + curTime;
+		// An action saved as local may have become global in the current game scripts.
+		if (wrkEvent->_action)
+			wrkEvent->_localActionFl = wrkEvent->_action->_a0._actType != AGSCHEDULE;
 		wrkEvent = wrkEvent->_nextEvent;
 	}
 }
