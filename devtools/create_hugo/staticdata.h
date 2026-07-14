@@ -1948,7 +1948,7 @@ hotspot_t hotspots_2w[] = {
 	{35,  65, 176, 101, 188, kALscr3534_2w,  74,  178, Common::KEYCODE_DOWN},  // organ to hall3
 	{36, 238, 164, 272, 177, kALscr3634_2w,  250, 166, Common::KEYCODE_DOWN},  // hestroom to hall3
 	{36,  62, 140, 158, 158, kALhtable_2w,   -1,  -1,  -1},                    // hestroom table
-	{37, 253,  82, 286,  84, kALscr3718_2w,  254, 83,  Common::KEYCODE_RIGHT}, // retupmoc to phonebox
+	{37, 253,  82, 286,  84, kALexit37_2w,   254, 83,  Common::KEYCODE_RIGHT}, // retupmoc to phonebox
 	{38, 275, 116, 307, 166, kALscr3829_2w,  279, 164, Common::KEYCODE_RIGHT}, // hall1 to hall2
 	{38, 142, 108, 172, 150, kALscr3834_2w,  152, 150, Common::KEYCODE_UP},    // hall1 to hall3
 	{MAZE_SCREEN + 59, 100, 140, 180, 160, kALexitmaze_2w, 133, 143, Common::KEYCODE_DOWN},  // Exit maze
@@ -2118,7 +2118,7 @@ hotspot_t hotspots_2d[] = {
 	{35, 65,  176, 101, 188, kALscr3534_2d,  74,  178, Common::KEYCODE_DOWN},  // organ to hall3
 	{36, 238, 164, 272, 177, kALscr3634_2d,  250, 166, Common::KEYCODE_DOWN},  // hestroom to hall3
 	{36, 62,  140, 158, 158, kALhtable_2d,   -1,  -1,  -1},                    // hestroom table
-	{37, 253, 82,  286, 84,  kALscr3718_2d,  254, 83,  Common::KEYCODE_RIGHT}, // retupmoc to phonebox
+	{37, 253, 82,  286, 84,  kALexit37_2d,   254, 83,  Common::KEYCODE_RIGHT}, // retupmoc to phonebox
 	{38, 275, 116, 307, 166, kALscr3829_2d,  279, 164, Common::KEYCODE_RIGHT}, // hall1 to hall2
 	{38, 142, 108, 172, 150, kALscr3834_2d,  152, 150, Common::KEYCODE_UP},    // hall1 to hall3
 	{MAZE_SCREEN + 59, 100, 140, 180, 160, kALexitmaze_2d, 133, 143, Common::KEYCODE_DOWN},  // Exit maze
@@ -5017,7 +5017,7 @@ uint16 s10acts_2d[] = {kALscr10_2d,  0};                               // Venus
 uint16 s14acts_2d[] = {kALscr14_2d,  0};                               // Bug attack
 uint16 s15acts_2d[] = {kALscr15_2d,  0};                               // Old man
 uint16 s17acts_2d[] = {kALmap0_2d,   0};                               // Snakepit
-uint16 s18acts_2d[] = {kALmap1_2d,   0};                               // Phonebox
+uint16 s18acts_2d[] = {kALmap1_2d,   kALchkredial_2d, 0};              // Phonebox
 uint16 s29acts_2d[] = {kALscr29_2d,  0};                               // Hall2
 uint16 s30acts_2d[] = {kALscr30_2d,  0};                               // Lounge
 uint16 s31acts_2d[] = {kALmaidp_2d,  0};                               // Parlor
@@ -6647,6 +6647,7 @@ act2 aphone1_2w     = {INIT_OBJXY, 0,         HERO,        286, 108};
 act2 aphone11c_2w   = {INIT_OBJXY, 0,         HERO,        146, 127};
 act2 aphone11l_2w   = {INIT_OBJXY, 0,         HERO,        285, 87};
 act2 aphone11r_2w   = {INIT_OBJXY, 0,         HERO,        18,  93};
+act2 aresetrobot_2w = {INIT_OBJXY, 0,         ROBOT_2w,    78,  114};
 act2 aretupxy_2w    = {INIT_OBJXY, 0,         HERO,        61,  81};
 act2 aridgard3_2w   = {INIT_OBJXY, 4,         GARDENER_2w, 190, 88};
 act2 arockg1_2w     = {INIT_OBJXY, 0,         HERO,        146, 122};
@@ -6877,7 +6878,7 @@ act9 apaper5_2w    = {INIT_OBJSTATE, 0,         PAPER_2w,    0};
 act9 aphoto5_2w    = {INIT_OBJSTATE, 0,         ALBUM_2w,    1};
 act9 apushkey_2w   = {INIT_OBJSTATE, 0,         PENCIL_2w,   1};
 act9 aridkey1_2w   = {INIT_OBJSTATE, 0,         PAPER_2w,    2};
-act9 arobot6_2w    = {INIT_OBJSTATE, 4,         ROBOT_2w,    1};
+act9 arobot6_2w    = {INIT_OBJSTATE, 0,         ROBOT_2w,    1};
 act9 asafe2_2w     = {INIT_OBJSTATE, 0,         SAFE_2w,     1};
 act9 asafe3_2w     = {INIT_OBJSTATE, 0,         WILL_2w,     1};
 act9 asonic7_2w    = {INIT_OBJSTATE, 0,         DOCTOR_2w,   1};
@@ -6951,6 +6952,7 @@ act11 achkcookp_2w  = {COND_R, 0, COOK_2w,     0,    kALcookp_2w,    0};
 act11 achkcop_2w    = {COND_R, 0, COP_2w,      0x1f, kALcop_2w,      0};
 act11 achkcop2_2w   = {COND_R, 0, COP_2w,      0x1f, kALparty_2w,    0};
 act11 achkdoc_2w    = {COND_R, 0, DOCTOR_2w,   0,    kALsonic_2w,    0};
+act11 aexit37_2w    = {COND_R, 0, DOCTOR_2w,   1,    kALscr3718_2w,  kALchkshot_2w};
 act11 achkgive_2w   = {COND_R, 0, CATNIP_2w,   1,    kALgiveb3_2w,   kALgiveb4_2w};
 act11 achkhero_2w   = {COND_R, 0, HERO,        1,    kALdone_2w,     0};
 act11 achkhr1_2w    = {COND_R, 0, LETTER_2w,   0,    kALhrgreet_2w,  0};
@@ -6967,8 +6969,8 @@ act11 achkpanel_2w  = {COND_R, 0, PANEL_2w,    0,    kALpanel_2w,    0};
 act11 achkpaper1_2w = {COND_R, 0, PAPER_2w,    1,    kALchkpap2_2w,  kALridkey_2w};
 act11 achkpb1_2w    = {COND_R, 0, TARDIS_2w,   0,    kALcallp_2w,    0};
 act11 achkpb2_2w    = {COND_R, 0, TARDIS_2w,   0,    kALphonebox_2w, 0};
-act11 achkpb3_2w    = {COND_R, 0, TARDIS_2w,   1,    kALdial_2w,     0};
-act11 achkpb4_2w    = {COND_R, 0, TARDIS_2w,   2,    kALdialed_2w,   0};
+act11 achkpb3_2w    = {COND_R, 0, TARDIS_2w,   1,    kALchkdial_2w,  0};
+act11 achkpb4_2w    = {COND_R, 0, TARDIS_2w,   2,    kALchkused_2w,  0};
 act11 achkphoto_2w  = {COND_R, 0, ALBUM_2w,    0,    kALphoto1_2w,   kALempty_2w};
 act11 achkrobot_2w  = {COND_R, 0, ROBOT_2w,    1,    kALchkdoc_2w,   0};
 act11 achkrr1_2w    = {COND_R, 0, WELL_2w,     1,    kALchkrr2_2w,   kALclimbup_2w};
@@ -7409,6 +7411,8 @@ act34 abite6_2w   = {AGSCHEDULE, 300 * NORMAL_TPS_v3d, kALpois4_2w};
 act34 acat3_2w    = {AGSCHEDULE, 8 * NORMAL_TPS_v3d,   kALchkcarry_2w};
 act34 akaboom2_2w = {AGSCHEDULE, 1,                    kALkaboom3_2w};
 act34 amaidb6_2w  = {AGSCHEDULE, 8 * NORMAL_TPS_v3d,   kALmaidbk_2w};
+act34 arobot8_2w  = {AGSCHEDULE, 4,                    kALrobotGlobal_2w};
+act34 arobot9_2w  = {AGSCHEDULE, 0,                    kALrobotDone_2w};
 
 act35 amap0_2w = {REMAPPAL, 0, _TLIGHTMAGENTA, _TLIGHTMAGENTA};
 act35 amap1_2w = {REMAPPAL, 0, _TLIGHTMAGENTA, _TBLACK};
@@ -7426,6 +7430,14 @@ act38 acooklips_2w = {INIT_LIPS, 10, LIPS_2w, COOKB_2w,  LIPDX - 1, LIPDY + 1};
 act38 aomlips_2w   = {INIT_LIPS, 41, LIPS_2w, OLDMAN_2w, 24,        LIPDY};
 act38 alips_2w     = {INIT_LIPS, 0,  LIPS_2w, MAID_2w,   LIPDX,     LIPDY};
 act38 amaidlips_2w = {INIT_LIPS, 5,  LIPS_2w, MAID_2w,   LIPDX,     LIPDY};
+
+// The phone boxes stay connected from the first trip (bonus 14) until the shot (bonus 15).
+act41 achkshot_2w = {COND_BONUS, 0, 15, 0, kALscr3718_2w};
+act41 achkvisit_2w = {COND_BONUS, 0, 14, kALchkrescue_2w, 0};
+act41 achkrescue_2w = {COND_BONUS, 0, 15, 0, kALreturn37_2w};
+// Right-clicking the phone can stop Penelope short of the booth hotspot.
+act41 achkdial_2w = {COND_BONUS, 0, 14, kALreturn37_2w, kALdial_2w};
+act41 achkused_2w = {COND_BONUS, 0, 15, kALdialed_2w, kALreturn37_2w};
 
 act43 abprompt_2w   = {YESNO, 0, kSTBananaPrompt_2w, kALeatban_2w,  0};
 act43 agarprompt_2w = {YESNO, 0, kSTGarlicPrompt_2w, kAL_eatgar_2w, 0};
@@ -7480,7 +7492,8 @@ actListPtr ALcheat_2w[]         = {&acheat1_2w, &acheat2_2w, &abonus25_2w, &ascr
 actListPtr ALchkbell2_2w[]      = {&achkbell2_2w, 0};
 actListPtr ALchkc09_2w[]        = {&achkc09_2w, 0};
 actListPtr ALchkcarry_2w[]      = {&achkcarry_2w, 0};		// If hero picked up bell_2w,  tough!
-actListPtr ALchkdoc_2w[]        = {&achkdoc_2w,   0};
+// Mark the handover before another collision in the same tick can queue it again.
+actListPtr ALchkdoc_2w[]        = {&achkdoc_2w, &asonic7_2w, 0};
 actListPtr ALchkld3_2w[]        = {&achkld3_2w, 0};
 actListPtr ALchkld4_2w[]        = {&achkld4_2w, 0};
 actListPtr ALchkmat1_2w[]       = {&achkmat1_2w,  0};
@@ -7593,7 +7606,11 @@ actListPtr ALpencil_2w[]        = {&apen1_2w, &apen2_2w, &apen3_2w, &apen4_2w, &
 actListPtr ALpengone_2w[]       = {&abonus3_2w,  &abkstart1_2w, &abkstart2_2w, &abkstop_2w, &asong2_2w, &adisable_2w, &apeng1_2w, &apeng2_2w, &apeng3_2w, &apeng4_2w, &ascr0203_2w, 0};
 actListPtr ALpenny1_2w[]        = {&apenxy_2w, &apenseq1_2w, &apenseq2_2w, &apenseq3_2w, &apenseq4_2w, &apenstart_2w, &apenvxy1_2w, &apenvxy2_2w, &apenvxy3_2w, &apenvxy4_2w, &apenseq5_2w,  &apenseq6_2w, &apenstop_2w, 0};
 actListPtr ALphone_2w[]         = {&achkpb2_2w, &achkpb3_2w, &achkpb4_2w, 0};
-actListPtr ALphonebox_2w[]      = {&achkpb1_2w, 0};
+actListPtr ALphonebox_2w[]      = {&achkpb1_2w, &achkvisit_2w, 0};
+actListPtr ALchkdial_2w[]       = {&achkdial_2w, 0};
+actListPtr ALchkused_2w[]       = {&achkused_2w, 0};
+actListPtr ALchkrescue_2w[]     = {&achkrescue_2w, 0};
+actListPtr ALreturn37_2w[]      = {&aresetrobot_2w, &awho3_2w, &awho4_2w, &ascr1837_2w, 0};
 actListPtr ALphoto1_2w[]        = {&achkph2_2w, 0};
 actListPtr ALphoto2_2w[]        = {&aphoto6_2w, 0};
 actListPtr ALphoto3_2w[]        = {&aphoto1_2w, &aphoto2_2w, &aphoto3_2w, &aphoto4_2w, &aphoto5_2w, &agotalbum_2w, 0};
@@ -7694,6 +7711,8 @@ actListPtr ALscr3534_2w[]       = {&asong_l_2w, &aorgan1_2w, &ascr3534_2w, 0};
 actListPtr ALscr35_2w[]         = {&achksong_2w, 0};
 actListPtr ALscr3634_2w[]       = {&ahestroom1_2w, &ascr3634_2w, 0};
 actListPtr ALscr36_2w[]         = {&achkhr1_2w, 0};
+actListPtr ALexit37_2w[]        = {&aexit37_2w, 0};
+actListPtr ALchkshot_2w[]       = {&achkshot_2w, 0};
 actListPtr ALscr3718_2w[]       = {&aretupxy_2w, &ascr3718_2w, 0};
 actListPtr ALscr3829_2w[]       = {&ahall1_1_2w, &ascr3829_2w, 0};
 actListPtr ALscr3834_2w[]       = {&ahall1_2_2w, &ahall1_3_2w, &ascr3834_2w, 0};
@@ -7701,7 +7720,9 @@ actListPtr ALscrgate1_2w[]      = {&ashed21_2w, &ashed22_2w, &ashed23_2w, &achkg
 actListPtr ALscrgate2_2w[]      = {&astream1_2w, &achkgo_2w, 0};
 actListPtr ALscrok_2w[]         = {&adoorsnd_2w, &akit11_2w, &ascr0631_2w, 0};
 actListPtr ALshedlight_2w[]     = {&abutchk_2w, &achkslight_2w, 0};
-actListPtr ALshot_2w[]          = {&agunshot_2w, &aridsched_2w, &amissed1_2w, &amissed2_2w, &amissed3_2w, &arobot1_2w, &arobot2_2w, &arobot3_2w, &arobot4_2w, &arobot5_2w, &arobot6_2w, &arobot7_2w, &abonus15_2w, 0};
+actListPtr ALshot_2w[]          = {&agunshot_2w, &aridsched_2w, &amissed1_2w, &amissed2_2w, &amissed3_2w, &arobot1_2w, &arobot2_2w, &arobot3_2w, &arobot4_2w, &arobot5_2w, &arobot8_2w, &arobot7_2w, &abonus15_2w, 0};
+actListPtr ALrobotGlobal_2w[]   = {&arobot9_2w, 0};
+actListPtr ALrobotDone_2w[]     = {&arobot6_2w, 0};
 actListPtr ALsilly_2w[]         = {&asilly_2w, 0};
 actListPtr ALslightoff_2w[]     = {&aclicksnd_2w, &aslightoff1_2w, &aslightoff2_2w, 0};
 actListPtr ALslighton_2w[]      = {&aclicksnd_2w, &aslighton1_2w,  &aslighton2_2w, 0};
@@ -7799,9 +7820,12 @@ actList actListArr_2w[] = {
 	ALthrowstick_2w,    ALtrap_2w,       ALuptrap_2w,    ALvenus_2w,        ALwho_2w,
 	ALwill1_2w,         ALwill2_2w,      ALwill_2w,      ALworkgates_2w,    ALzapperoff_2w,
 	ALzapperon_2w,      ALnewscr_2w,     ALscr01Story_2w, ALscr01NoStory_2w,
-	ALbananaGlobal_2w,  ALbananaDone_2w,  ALDummy, ALDummy,
+	ALbananaGlobal_2w,  ALbananaDone_2w,  ALrobotGlobal_2w, ALrobotDone_2w,
 	ALDummy,  ALDummy, // Keep existing version 7 action indices stable.
-	ALgenieDownGlobal_2w, ALgenieDown_2w, ALgenieWanderGlobal_2w, ALgenieWander_2w
+	ALgenieDownGlobal_2w, ALgenieDown_2w, ALgenieWanderGlobal_2w, ALgenieWander_2w,
+	ALexit37_2w,       ALchkshot_2w,      ALDummy, // Keep existing version 7 action indices stable.
+	// Ignore pending phone checks from earlier version 7 saves on entering screen 18.
+	ALDummy,           ALchkrescue_2w,    ALreturn37_2w,     ALchkdial_2w,      ALchkused_2w
 };
 
 // Hugo 3 Win
@@ -9630,6 +9654,7 @@ act2 aphone1_2d     = {INIT_OBJXY, 0,         HERO,        286, 108};
 act2 aphone11c_2d   = {INIT_OBJXY, 0,         HERO,        146, 127};
 act2 aphone11l_2d   = {INIT_OBJXY, 0,         HERO,        285, 87};
 act2 aphone11r_2d   = {INIT_OBJXY, 0,         HERO,        18,  93};
+act2 aresetdalek_2d = {INIT_OBJXY, 0,         DALEK_2d,    78,  114};
 act2 aretupxy_2d    = {INIT_OBJXY, 0,         HERO,        61,  81};
 act2 aridgard3_2d   = {INIT_OBJXY, 4,         GARDENER_2d, 190, 88};
 act2 arockg1_2d     = {INIT_OBJXY, 0,         HERO,        146, 122};
@@ -9838,7 +9863,7 @@ act9 acallp1_2d    = {INIT_OBJSTATE, 0,         TARDIS_2d,   1};
 act9 acat2_2d      = {INIT_OBJSTATE, 0,         CATNIP_2d,   1};
 act9 acook6_2d     = {INIT_OBJSTATE, 0,         COOK_2d,     2};
 act9 acookp1_2d    = {INIT_OBJSTATE, 0,         COOK_2d,     1};
-act9 adalek6_2d    = {INIT_OBJSTATE, 4,         DALEK_2d,    1};
+act9 adalek6_2d    = {INIT_OBJSTATE, 0,         DALEK_2d,    1};
 act9 adynamite1_2d = {INIT_OBJSTATE, 0,         DYNAMITE_2d, 1};
 act9 afinito_2d    = {INIT_OBJSTATE, 0,         HERO,        1};
 act9 afuze3_2d     = {INIT_OBJSTATE, 0,         WELL_2d,     1};
@@ -9931,6 +9956,7 @@ act11 achkcop_2d    = {COND_R, 0, COP_2d,      0x1f, kALcop_2d,      0};
 act11 achkcop2_2d   = {COND_R, 0, COP_2d,      0x1f, kALparty_2d,    0};
 act11 achkdalek_2d  = {COND_R, 0, DALEK_2d,    1,    kALchkdoc_2d,   0};
 act11 achkdoc_2d    = {COND_R, 0, DOCTOR_2d,   0,    kALsonic_2d,    0};
+act11 aexit37_2d    = {COND_R, 0, DOCTOR_2d,   1,    kALscr3718_2d,  kALchkshot_2d};
 act11 achkgive_2d   = {COND_R, 0, CATNIP_2d,   1,    kALgiveb3_2d,   kALgiveb4_2d};
 act11 achkhero_2d   = {COND_R, 0, HERO,        1,    kALdone_2d,     0};
 act11 achkhr1_2d    = {COND_R, 0, LETTER_2d,   0,    kALhrgreet_2d,  kALblah_2d};
@@ -9945,7 +9971,7 @@ act11 achkom_2d     = {COND_R, 0, OLDMAN_2d,   0,    kALomgag_2d,    0};
 act11 achkpanel_2d  = {COND_R, 0, PANEL_2d,    0,    kALpanel_2d,    0};
 act11 achkpaper1_2d = {COND_R, 0, PAPER_2d,    1,    kALchkpap2_2d,  kALridkey_2d};
 act11 achkpb1_2d    = {COND_R, 0, TARDIS_2d,   0,    kALcallp_2d,    0};
-act11 achkpb2_2d    = {COND_R, 0, TARDIS_2d,   1,    kALdial_2d,     0};
+act11 achkredial_2d = {COND_R, 0, TARDIS_2d,   2,    kALchkfled_2d, 0};
 act11 achkphoto_2d  = {COND_R, 0, ALBUM_2d,    0,    kALphoto1_2d,   kALempty_2d};
 act11 achkrr1_2d    = {COND_R, 0, WELL_2d,     1,    kALchkrr2_2d,   kALclimbup_2d};
 act11 achksnake_2d  = {COND_R, 0, SNAKE_2d,    0,    kALbite_2d,     0};
@@ -10352,6 +10378,8 @@ act34 abite6_2d   = {AGSCHEDULE, 300 * NORMAL_TPS_v1d, kALpois4_2d};
 act34 acat3_2d    = {AGSCHEDULE, 8 * NORMAL_TPS_v1d,   kALchkcarry_2d};
 act34 akaboom2_2d = {AGSCHEDULE, 1,                    kALkaboom3_2d};
 act34 amaidb6_2d  = {AGSCHEDULE, 8 * NORMAL_TPS_v1d,   kALmaidbk_2d};
+act34 adalek8_2d  = {AGSCHEDULE, 4,                    kALdalekGlobal_2d};
+act34 adalek9_2d  = {AGSCHEDULE, 0,                    kALdalekDone_2d};
 
 act35 amap0_2d = {REMAPPAL, 0, _TLIGHTMAGENTA, _TLIGHTMAGENTA};
 act35 amap1_2d = {REMAPPAL, 0, _TLIGHTMAGENTA, _TBLACK};
@@ -10368,6 +10396,14 @@ act38 acooklips_2d = {INIT_LIPS, 10, LIPS_2d, COOKB_2d,  LIPDX - 1, LIPDY + 1};
 act38 aomlips_2d   = {INIT_LIPS, 41, LIPS_2d, OLDMAN_2d, 24,        LIPDY};
 act38 alips_2d     = {INIT_LIPS, 0,  LIPS_2d, MAID_2d,   LIPDX,     LIPDY};
 act38 amaidlips_2d = {INIT_LIPS, 5,  LIPS_2d, MAID_2d,   LIPDX,     LIPDY};
+
+// The phone boxes stay connected from the first trip (bonus 14) until the shot (bonus 15).
+act41 achkshot_2d = {COND_BONUS, 0, 15, 0, kALscr3718_2d};
+act41 achkvisit_2d = {COND_BONUS, 0, 14, kALchkrescue_2d, 0};
+act41 achkrescue_2d = {COND_BONUS, 0, 15, 0, kALreturn37_2d};
+// The DOS parser only allows "dial phone" in state 1. Enable it again if Penelope fled.
+act41 achkfled_2d = {COND_BONUS, 0, 15, 0, kALenablephone_2d};
+act41 achkdial_2d = {COND_BONUS, 0, 14, kALreturn37_2d, kALdial_2d};
 
 //Strangerke - act26 are stored in new act49, as songs were not handled the same way in DOS version (in harcoded strings)
 act49 asong2a_2d  = {OLD_SONG, 0,  kDTsong2_2d};
@@ -10422,7 +10458,8 @@ actListPtr ALcheat_2d[]         = {&acheat1_2d, &acheat2_2d, &abonus25_2d, &ascr
 actListPtr ALchkbell2_2d[]      = {&achkbell2_2d, 0};
 actListPtr ALchkc09_2d[]        = {&achkc09_2d, 0};
 actListPtr ALchkcarry_2d[]      = {&achkcarry_2d, 0};
-actListPtr ALchkdoc_2d[]        = {&achkdoc_2d, 0};
+// Mark the handover before another collision in the same tick can queue it again.
+actListPtr ALchkdoc_2d[]        = {&achkdoc_2d, &asonic7_2d, 0};
 actListPtr ALchkld3_2d[]        = {&achkld3_2d, 0};
 actListPtr ALchkld4_2d[]        = {&achkld4_2d, 0};
 actListPtr ALchkmat2_2d[]       = {&achkmat2_2d, 0};
@@ -10527,8 +10564,13 @@ actListPtr ALparty_2d[]         = {&adisable_2d, &aparty1a_2d, &aparty1b_2d, &ap
 actListPtr ALpencil_2d[]        = {&apen1_2d, &apen2_2d, &apen3_2d, &apen4_2d, &apen5_2d, &abonus27_2d, &afinito_2d, &ascr3334_2d, 0};
 actListPtr ALpengone_2d[]       = {&abonus3_2d, &abkstart1_2d, &abkstart2_2d, &abkstop_2d, &asong2_2d, &adisable_2d, &apeng1_2d, &apeng2_2d, &apeng3_2d, &apeng4_2d, &ascr0203_2d, 0};
 actListPtr ALpenny1_2d[]        = {&apenxy_2d, &apenseq1_2d, &apenseq2_2d, &apenseq3_2d, &apenseq4_2d, &apenstart_2d, &apenvxy1_2d, &apenvxy2_2d, &apenvxy3_2d, &apenvxy4_2d, &apenseq5_2d, &apenseq6_2d, &apenstop_2d, 0};
-actListPtr ALphone_2d[]         = {&achkpb2_2d, 0};
-actListPtr ALphonebox_2d[]      = {&achkpb1_2d, 0};
+actListPtr ALphone_2d[]         = {&achkdial_2d, 0};
+actListPtr ALphonebox_2d[]      = {&achkpb1_2d, &achkvisit_2d, 0};
+actListPtr ALchkredial_2d[]     = {&achkredial_2d, 0};
+actListPtr ALchkfled_2d[]       = {&achkfled_2d, 0};
+actListPtr ALenablephone_2d[]   = {&acallp1_2d, 0};
+actListPtr ALchkrescue_2d[]     = {&achkrescue_2d, 0};
+actListPtr ALreturn37_2d[]      = {&aresetdalek_2d, &awho3_2d, &awho4_2d, &ascr1837_2d, 0};
 actListPtr ALphoto_2d[]         = {&achkphoto_2d, 0};
 actListPtr ALphoto1_2d[]        = {&achkph2_2d, 0};
 actListPtr ALphoto2_2d[]        = {&aphoto6_2d, 0};
@@ -10627,6 +10669,8 @@ actListPtr ALscr35_2d[]         = {&achksong_2d, 0};
 actListPtr ALscr3534_2d[]       = {&asong0_2d, &aorgan1_2d, &ascr3534_2d, 0};
 actListPtr ALscr36_2d[]         = {&achkhr1_2d, 0};
 actListPtr ALscr3634_2d[]       = {&ahestroom1_2d, &ascr3634_2d, 0};
+actListPtr ALexit37_2d[]        = {&aexit37_2d, 0};
+actListPtr ALchkshot_2d[]       = {&achkshot_2d, 0};
 actListPtr ALscr3718_2d[]       = {&aretupxy_2d, &ascr3718_2d, 0};
 actListPtr ALscr3829_2d[]       = {&ahall1_1_2d, &ascr3829_2d, 0};
 actListPtr ALscr3834_2d[]       = {&ahall1_2_2d, &ahall1_3_2d, &ascr3834_2d, 0};
@@ -10634,7 +10678,9 @@ actListPtr ALscrgate1_2d[]      = {&ashed21_2d, &ashed22_2d, &ashed23_2d, &achkg
 actListPtr ALscrgate2_2d[]      = {&astream1_2d, &achkgo_2d, 0};
 actListPtr ALscrok_2d[]         = {&akit11_2d, &ascr0631_2d, 0};
 actListPtr ALshedlight_2d[]     = {&abutchk_2d, &achkslight_2d, 0};
-actListPtr ALshot_2d[]          = {&aridsched_2d, &amissed1_2d, &amissed2_2d, &amissed3_2d, &adalek1_2d, &adalek2_2d, &adalek3_2d, &adalek4_2d, &adalek5_2d, &adalek6_2d, &adalek7_2d, &abonus15_2d, 0};
+actListPtr ALshot_2d[]          = {&aridsched_2d, &amissed1_2d, &amissed2_2d, &amissed3_2d, &adalek1_2d, &adalek2_2d, &adalek3_2d, &adalek4_2d, &adalek5_2d, &adalek8_2d, &adalek7_2d, &abonus15_2d, 0};
+actListPtr ALdalekGlobal_2d[]   = {&adalek9_2d, 0};
+actListPtr ALdalekDone_2d[]     = {&adalek6_2d, 0};
 actListPtr ALsilly_2d[]         = {&asilly_2d, 0};
 actListPtr ALslightoff_2d[]     = {&aslightoff1_2d, &aslightoff2_2d, 0};
 actListPtr ALslighton_2d[]      = {&aslighton1_2d, &aslighton2_2d, 0};
@@ -10722,9 +10768,11 @@ actList actListArr_2d[] = {
 	ALthrown_2d,       ALthrowstick_2d, ALtrap_2d,          ALuptrap_2d,     ALvenus_2d,
 	ALwho_2d,          ALwill_2d,       ALwill1_2d,         ALwill2_2d,      ALworkgates_2d,
 	ALzapperoff_2d,    ALzapperon_2d,   ALnewscr_2d,        ALbananaGlobal_2d,
-	ALbananaDone_2d,   ALDummy, ALDummy,     ALDummy,
+	ALbananaDone_2d,   ALdalekGlobal_2d, ALdalekDone_2d,     ALDummy,
 	ALDummy, // Keep existing version 7 action indices stable.
-	ALgenieDownGlobal_2d, ALgenieDown_2d, ALgenieWanderGlobal_2d, ALgenieWander_2d
+	ALgenieDownGlobal_2d, ALgenieDown_2d, ALgenieWanderGlobal_2d, ALgenieWander_2d,
+	ALexit37_2d,       ALchkshot_2d,      ALDummy, // Keep existing version 7 action indices stable.
+	ALchkredial_2d,    ALchkrescue_2d,    ALreturn37_2d,     ALenablephone_2d,  ALchkfled_2d
 };
 
 int oldrsp_3d[] = {kSTOldrsp1_3d, -1};
