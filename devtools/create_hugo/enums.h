@@ -459,7 +459,7 @@ enum seqActList_1w {
 	kALprof_1w,        kALlab_1w,         kALbox0_1w,        kALbbox_1w,       kALbox_1w,
 	kALweird_1w,       kALcycle_1w,       kALinorm_1w,       kALigor3_1w,      kALigor2_1w,
 	kALigor1_1w,       kALigor0_1w,       kALgobox_1w,       kALichk3_1w,      kALichk2_1w,
-	kALichk1_1w,       kALichk0_1w,       kALigor_1w
+	kALichk1_1w,       kALichk0_1w,       kALigor_1w,         kALwardOpen_1w,    kALwardClosed_1w
 };
 
 enum seqActList_2w {

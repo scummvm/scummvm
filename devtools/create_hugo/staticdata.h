@@ -5776,9 +5776,11 @@ act1 acupknife_1w    = {START_OBJ, 0,                      KNIFE_1w,    0, NOT_C
 act1 acupwhist_1w    = {START_OBJ, 0,                      WHISTLE_1w,  0, NOT_CYCLING};
 act1 aopenwdoorl_1w  = {START_OBJ, NORMAL_TPS_v3d,         WDOORL_1w,   1, CYCLE_FORWARD};
 act1 aopenwdoorr_1w  = {START_OBJ, NORMAL_TPS_v3d,         WDOORR_1w,   1, CYCLE_FORWARD};
-act1 aopenwd1_1w     = {START_OBJ, NORMAL_TPS_v3d,         MASK_1w,     1, NOT_CYCLING};
+act1 aopenwd1_1w     = {START_OBJ, 0,                      MASK_1w,     1, NOT_CYCLING};
 act1 aclosewdoorl_1w = {START_OBJ, NORMAL_TPS_v3d,         WDOORL_1w,   1, CYCLE_BACKWARD};
 act1 aclosewdoorr_1w = {START_OBJ, NORMAL_TPS_v3d,         WDOORR_1w,   1, CYCLE_BACKWARD};
+act1 astopwdoorl_1w  = {START_OBJ, 0,                      WDOORL_1w,   0, NOT_CYCLING};
+act1 astopwdoorr_1w  = {START_OBJ, 0,                      WDOORR_1w,   0, NOT_CYCLING};
 act1 abut1_1w        = {START_OBJ, 4 * NORMAL_TPS_v3d,     BUTLER_1w,   0, CYCLE_FORWARD};
 act1 abut6d_1w       = {START_OBJ, 7,                      HERO,        0, INVISIBLE};
 act1 abut6f_1w       = {START_OBJ, 7,                      HDLSHERO_1w, 0, NOT_CYCLING};
@@ -6030,7 +6032,8 @@ act11 atcup2_1w        = {COND_R,        0,   CUPBOARD_1w, 2, kALcuptxt2_1w,    
 act11 atcup1_1w        = {COND_R,        0,   CUPBOARD_1w, 1, kALcuptxt1_1w,    kALlookcupb2_1w};
 act11 atcup0_1w        = {COND_R,        0,   CUPBOARD_1w, 0, kALcuptxt0_1w,    kALlookcupb1_1w};
 act11 a115a_1w         = {COND_R,        0,   MASK_1w,     1, kALswapmask_1w,   0};
-act11 achkmaskcarry_1w = {COND_R,        0,   WDOORL_1w,   0, kALopenwdoorm_1w, 0};
+act11 achkmaskcarry_1w = {COND_R, NORMAL_TPS_v3d, WDOORL_1w, 0, kALopenwdoorm_1w, 0};
+act11 achkward_1w      = {COND_R,        0,   WARD_1w,     1, kALwardOpen_1w,   kALwardClosed_1w};
 act11 aswapcheck_1w    = {COND_R,        0,   MASK_1w,     0, kALwearmask_1w,   kALremovemask_1w};
 act11 abut3a_1w        = {COND_R,        0,   BUTLER_1w,   0, kALbutp_1w,       0};
 act11 abut5_1w         = {COND_R,        0,   MASK_1w,     0, kALbutchopped_1w, kALbutchop_1w};
@@ -6162,6 +6165,7 @@ act14 ablow1_1w     = {COND_SCR, 0, HERO, 1,  kALchasehall_1w, kALcond5_1w};
 act14 athrowchop_1w = {COND_SCR, 0, HERO, 7,  kALchoppass_1w,  kALchopfail_1w};
 act14 atakechop_1w  = {COND_SCR, 0, HERO, 7,  kALdoggy_1w,     0};
 act14 achkscr_1w    = {COND_SCR, 0, HERO, 12, kALgive_1w,      kALnogive_1w};
+act14 amaskroom_1w  = {COND_SCR, 0, MASK_1w, 2, kALopenwdoorm_1w, 0};
 
 act15 adogchop_1w = {AUTOPILOT, 0, DOG_1w, CHOP_1w, DX + 2, DY * 2};
 
@@ -6251,7 +6255,11 @@ act43 achkboat2_1w   = {YESNO, 0,                       kSTsBoatAsk_1w,    kALpu
 act47 aviewfar_1w  = {INIT_VIEW, 107, BOAT_1w, 140, 55,  Common::KEYCODE_DOWN};
 act47 aviewnear_1w = {INIT_VIEW, 13,  BOAT_1w, 250, 150, Common::KEYCODE_UP};
 
-act48 ainitdoor_1w = {INIT_OBJ_FRAME, 0, DOOR1_1w, 0, 3};
+act48 ainitdoor_1w    = {INIT_OBJ_FRAME, 0, DOOR1_1w,  0, 3};
+act48 awardopenl_1w   = {INIT_OBJ_FRAME, 0, WDOORL_1w, 0, 3};
+act48 awardopenr_1w   = {INIT_OBJ_FRAME, 0, WDOORR_1w, 0, 3};
+act48 awardclosedl_1w = {INIT_OBJ_FRAME, 0, WDOORL_1w, 0, 0};
+act48 awardclosedr_1w = {INIT_OBJ_FRAME, 0, WDOORR_1w, 0, 0};
 
 actListPtr ALDummy[]           = {0};
 actListPtr ALgoinside_1w[]    = {&aopendoor1b_1w, 0};
@@ -6263,7 +6271,10 @@ actListPtr ALbat_1w[]         = {&abatxy_1w, &abatvxy1_1w, &abatvxy2_1w, &abatvx
 actListPtr ALpkin_1w[]        = {&abonus12_1w, &apbreak_1w, &ashowkey_1w, &aridpkin_1w, &adroppkin_1w, &amovekey_1w, 0};
 actListPtr ALscr1_1w[]        = {&abonus1_1w, &aheroxy01_1w, &ascr01_1w, 0};
 actListPtr ALridprof_1w[]     = {&aridprof_1w, 0};
-actListPtr ALopendoor2_1w[]   = {&astophero_1w, &adooropen_1w, &aopendoor2_1w, &ast12_1w, &aheroxy12_1w, &aclosedoor2_1w, &ascr12_1w, 0};
+// Finish interrupted wardrobe animations in the hall, before carried objects move to the bedroom.
+actListPtr ALopendoor2_1w[]   = {&astophero_1w, &adooropen_1w, &aopendoor2_1w, &ast12_1w, &aheroxy12_1w, &aclosedoor2_1w, &ascr12_1w, &achkward_1w, 0};
+actListPtr ALwardOpen_1w[]    = {&astopwdoorl_1w, &astopwdoorr_1w, &awardopenl_1w, &awardopenr_1w, &amaskroom_1w, 0};
+actListPtr ALwardClosed_1w[]  = {&astopwdoorl_1w, &astopwdoorr_1w, &awardclosedl_1w, &awardclosedr_1w, 0};
 actListPtr ALopendoor3_1w[]   = {&astophero_1w, &adooropen_1w, &aopendoor3_1w, &ast14_1w, &aheroxy14_1w, &aclosedoor3_1w, &ascr14_1w, 0};
 actListPtr ALblinkeyes2_1w[]  = {&ablink3a_1w, &ablink3b_1w, &ablink3c_1w, &ablink3d_1w, &ablink4a_1w, &ablink4b_1w, &ablink4c_1w, &ablink4d_1w, &arepeye2_1w, 0};
 actListPtr ALscr10_1w[]       = {&aheroxy10_1w, &ast01_1w, &ascr10_1w, 0};
@@ -6463,7 +6474,8 @@ actList actListArr_1w[] = {
 	ALscr151_1w,     ALprof_1w,        ALlab_1w,        ALbox0_1w,       ALbbox_1w,
 	ALbox_1w,        ALweird_1w,       ALcycle_1w,      ALinorm_1w,      ALigor3_1w,
 	ALigor2_1w,      ALigor1_1w,       ALigor0_1w,      ALgobox_1w,      ALichk3_1w,
-	ALichk2_1w,      ALichk1_1w,       ALichk0_1w,      ALigor_1w
+	ALichk2_1w,      ALichk1_1w,       ALichk0_1w,      ALigor_1w,
+	ALwardOpen_1w,   ALwardClosed_1w
 };
 
 // Hugo 2 Win

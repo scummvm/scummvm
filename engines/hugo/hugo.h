@@ -31,7 +31,7 @@
 #include "hugo/detection.h"
 
 #define HUGO_DAT_VER_MAJ 0                          // 1 byte
-#define HUGO_DAT_VER_MIN 44                         // 1 byte
+#define HUGO_DAT_VER_MIN 45                         // 1 byte
 #define DATAALIGNMENT    4
 
 namespace Common {
