@@ -1005,34 +1005,6 @@ void Mouse::pointerEngineIBASS(uint16 xPos, uint16 yPos) {
 	int d = 0;
 	if (yPos < (TOP_LEFT_Y + 5))
 		return;
-	// not touching a game object - but what about HU buttons, such as Inv?
-	if (_mouseB && !_prevMouseOn && 101 != Logic::_scriptVariables[SCREEN] && Logic::_scriptVariables[LOGIC_LIST_NO] != 24765) {
-		uint16 osX = (xPos - TOP_LEFT_X) * 3 / 2;
-		uint16 osY = (yPos - TOP_LEFT_Y) * 8 / 5;
-		if (osX < HOTSPOT_INVX && osY > HOTSPOT_INVY) {
-			_skyLogic->startInventory();
-			_touchId = 0;
-			_holding = false;
-			_mMode = PRE_INVENTORY;
-			_skyScreen->clearAllProximityIcons(false);
-			_skyScreen->clearAllIbassIcons(false);
-			return;
-		}
-		// control panel
-		if (osX < 20 && osY < 20) {
-			_skyControl->doControlPanel();
-			_skyScreen->clearAllProximityIcons(false);
-			_skyScreen->clearAllIbassIcons(false);
-			_mouseB = 0;
-		}
-		// help screen
-		if (osX > 460 && osY < 20) {
-			_skyScreen->clearAllProximityIcons(false);
-			_skyScreen->clearAllIbassIcons(false);
-			_mouseB = 0;
-		}
-	}
-
 	// mouse must be down to search for stuff
 	if (_mouseB) {
 		debug(1, "Clicked");

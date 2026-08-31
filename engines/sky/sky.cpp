@@ -108,6 +108,7 @@ SkyEngine::SkyEngine(OSystem *syst)
 
 SkyEngine::~SkyEngine() {
 	delete _skyLogic;
+	delete _skyIntro;
 	delete _skySound;
 	delete _skyMusic;
 	delete _skyText;
@@ -117,7 +118,6 @@ SkyEngine::~SkyEngine() {
 	delete _skyDisk;
 	delete _skyControl;
 	delete _skyCompact;
-	delete _skyIntro;
 
 	for (int i = 0; i < 300; i++)
 		if (_itemList[i])
