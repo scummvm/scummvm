@@ -108,6 +108,7 @@ SkyEngine::SkyEngine(OSystem *syst)
 
 SkyEngine::~SkyEngine() {
 	delete _skyLogic;
+	delete _skyIntro;
 	delete _skySound;
 	delete _skyMusic;
 	delete _skyText;
@@ -117,7 +118,6 @@ SkyEngine::~SkyEngine() {
 	delete _skyDisk;
 	delete _skyControl;
 	delete _skyCompact;
-	delete _skyIntro;
 
 	for (int i = 0; i < 300; i++)
 		if (_itemList[i])
@@ -384,7 +384,7 @@ bool SkyEngine::loadChineseTraditional() {
 Common::Error SkyEngine::init() {
 	if (SkyEngine::isIbass()) {
 		Graphics::PixelFormat format(4, 8, 8, 8, 8, 24, 16, 8, 0);
-		initGraphics(480, 320, &format);
+		initGraphics(GAME_SCREEN_WIDTH_IBASS, FULL_SCREEN_HEIGHT_IBASS, &format);
 	} else {
 		initGraphics(320, 200);
 	}

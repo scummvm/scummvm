@@ -117,6 +117,10 @@ void Screen::setProximityIcon(int idx, int x, int y, float alpha, int frame) {
 	if (idx < 0 || idx >= NUM_PROXIMITY_ICONS)
 		return;
 
+	if (SkyEngine::isIbass()) {
+		x = (x * 3) / 2;
+		y = (y * 8) / 5;
+	}
 	_proximityIcon[idx].set(x, y, alpha);
 	_proximityIcon[idx]._animating = true;
 	_proximityIcon[idx]._curFrame = frame;
@@ -193,7 +197,7 @@ Screen::Screen(OSystem *pSystem, Disk *pDisk, SkyCompact *skyCompact) {
 	_scrollScreen = NULL;
 
 	if (SkyEngine::isIbass())
-		_screen32.create(480, 320, _system->getScreenFormat());
+		_screen32.create(GAME_SCREEN_WIDTH_IBASS, FULL_SCREEN_HEIGHT_IBASS, _system->getScreenFormat());
 	else
 		_screen32.create(GAME_SCREEN_WIDTH, FULL_SCREEN_HEIGHT, _system->getScreenFormat());
 
@@ -338,7 +342,7 @@ void Screen::renderFinalFrame() {
 	if (SkyEngine::isIbass()) {
 		update32BitScreen(_currentScreen, 0, 0, GAME_SCREEN_WIDTH, GAME_SCREEN_HEIGHT);
 		_paletteDirty = false;
-		setIcon(UI_ICON_INV, 0, 320 - 35);
+		setIcon(UI_ICON_INV, 0, FULL_SCREEN_HEIGHT_IBASS - 35);
 		setIcon(UI_ICON_OPTIONS, 4, 4);
 		setIcon(UI_ICON_HELP, FULL_SCREEN_WIDTH - 30, 2);
 		drawIbassIcon();
