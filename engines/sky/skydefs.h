@@ -69,6 +69,8 @@ namespace Sky {
 #define GAME_SCREEN_HEIGHT	192
 #define FULL_SCREEN_WIDTH	320
 #define FULL_SCREEN_HEIGHT	200
+#define GAME_SCREEN_WIDTH_IBASS 480
+#define FULL_SCREEN_HEIGHT_IBASS 320
 
 #define TOT_NO_GRIDS	70	//total no. of grids supported
 #define GRID_SIZE	120	//grid size in bytes

@@ -425,9 +425,7 @@ int Mouse::doProximityHighlights(uint16 xPos, uint16 yPos) {
 		_proxFrame = 0;
 
 	// near inv button?
-	uint16 osX = (xPos - TOP_LEFT_X) * 3 / 2;
-	uint16 osY = (yPos - TOP_LEFT_Y) * 8 / 5;
-	if (osX < HOTSPOT_INVX && osY > HOTSPOT_INVY)
+	if (yPos > HOTSPOT_INVY && xPos < HOTSPOT_INVX)
 		return 0;
 
 	// not on same as last time, or was not on anything previously, so re-scan all objects
@@ -926,8 +924,7 @@ int Mouse::touchingFloor(uint16 xPos, uint16 yPos) {
 	uint16 itemNum;
 
 	// do not detect floors beyond a certain depth
-	uint16 osY = (yPos - TOP_LEFT_Y) * 8 / 5;
-	if (osY > HOTSPOT_INVY) return 0;
+	if (yPos > (HOTSPOT_INVY + 8)) return 0;
 	if (yPos < (20 + TOP_LEFT_Y)) return 0;
 
 	do {
@@ -1005,34 +1002,6 @@ void Mouse::pointerEngineIBASS(uint16 xPos, uint16 yPos) {
 	int d = 0;
 	if (yPos < (TOP_LEFT_Y + 5))
 		return;
-	// not touching a game object - but what about HU buttons, such as Inv?
-	if (_mouseB && !_prevMouseOn && 101 != Logic::_scriptVariables[SCREEN] && Logic::_scriptVariables[LOGIC_LIST_NO] != 24765) {
-		uint16 osX = (xPos - TOP_LEFT_X) * 3 / 2;
-		uint16 osY = (yPos - TOP_LEFT_Y) * 8 / 5;
-		if (osX < HOTSPOT_INVX && osY > HOTSPOT_INVY) {
-			_skyLogic->startInventory();
-			_touchId = 0;
-			_holding = false;
-			_mMode = PRE_INVENTORY;
-			_skyScreen->clearAllProximityIcons(false);
-			_skyScreen->clearAllIbassIcons(false);
-			return;
-		}
-		// control panel
-		if (osX < 20 && osY < 20) {
-			_skyControl->doControlPanel();
-			_skyScreen->clearAllProximityIcons(false);
-			_skyScreen->clearAllIbassIcons(false);
-			_mouseB = 0;
-		}
-		// help screen
-		if (osX > 460 && osY < 20) {
-			_skyScreen->clearAllProximityIcons(false);
-			_skyScreen->clearAllIbassIcons(false);
-			_mouseB = 0;
-		}
-	}
-
 	// mouse must be down to search for stuff
 	if (_mouseB) {
 		debug(1, "Clicked");
