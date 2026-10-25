@@ -187,9 +187,11 @@ public:
 		room = stream.readByte();
 		goroom = stream.readByte();
 		ninv = stream.readByte();
+		stream.skip(1); // Alignment padding
 		flags = stream.readUint16LE();
 		pos = stream.readByte();
 		meshlink_int.loadFromStream(stream);
+		stream.skip(1); // Alignment padding
 		// HACK:
 		for (int i = 0; i < MAX_OBJ_MESHLINKS; i++) {
 			meshlink[i] = (char*)meshlink_int.rawArray()[i].rawArray();
@@ -269,9 +271,11 @@ public:
 		atframe.loadFromStream(stream);
 		flags = stream.readUint32LE();
 		active = stream.readSint16LE();
+		stream.skip(2); // Alignment padding
 		obj = stream.readSint32LE();
 		pos = stream.readByte();
 		cam = stream.readByte();
+		stream.skip(2); // Alignment padding
 	}
 };
 
@@ -288,6 +292,7 @@ struct SSound : public SerializableAsset {
 		stream.read(name, T3D_NAMELEN);
 		flags = stream.readByte();
 		meshlink.loadFromStream(stream);
+		stream.skip(3); // Alignment padding
 		ConeInside = stream.readUint32LE();
 		ConeOutside = stream.readUint32LE();
 		ConeOutsideVolume = stream.readSint32LE();
@@ -327,6 +332,7 @@ struct SItemCommand : public SerializableAsset {
 
 	void loadFromStream(Common::SeekableReadStream &stream) override {
 		com = stream.readByte();
+		stream.skip(1); // Alignment padding
 		param1 = stream.readUint16LE();
 		param2 = stream.readUint16LE();
 	}
@@ -350,6 +356,7 @@ struct SDialog : public SerializableAsset {
 
 	void loadFromStream(Common::SeekableReadStream &stream) override {
 		flags = stream.readUint16LE();
+		stream.skip(2); // Alignment padding
 		obj = stream.readSint32LE();
 		AltPosSco.loadFromStream(stream);
 		AltCamSco.loadFromStream(stream);
@@ -395,6 +402,7 @@ struct SDiary : public SerializableAsset {
 		cur = stream.readUint16LE();
 		end_hideobj = stream.readUint16LE();
 		item.loadFromStream(stream);
+		stream.skip(2); // Alignment padding
 	}
 };
 
@@ -573,6 +581,7 @@ struct SCreditsName : public SerializableAsset {
 		stream.read(name, 64);
 		role = stream.readUint16LE();
 		flags = stream.readByte();
+		stream.skip(1); // Alignment padding
 	}
 };
 
