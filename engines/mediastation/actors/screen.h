@@ -35,6 +35,7 @@ class ScreenActor : public Actor {
 public:
 	ScreenActor() : Actor(kActorTypeScreen) {};
 
+	virtual ScriptValue callMethod(BuiltInMethod methodId, Common::Array<ScriptValue> &args) override;
 	virtual void readParameter(Chunk &chunk, ActorHeaderSectionType paramType) override;
 	virtual void onEvent(const ActorEvent &event) override;
 

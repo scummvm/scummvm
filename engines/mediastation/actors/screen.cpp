@@ -25,6 +25,21 @@
 
 namespace MediaStation {
 
+ScriptValue ScreenActor::callMethod(BuiltInMethod methodId, Common::Array<ScriptValue> &args) {
+	ScriptValue returnValue;
+	switch (methodId) {
+	case kCursorSetMethod:
+		// This does NOT set the cursor to a script-provided one,
+		// just activates the existing cursor.
+		g_engine->getCursorManager()->registerAsPermanent(_cursorResourceId);
+		break;
+
+	default:
+		returnValue = Actor::callMethod(methodId, args);
+	}
+	return returnValue;
+}
+
 void ScreenActor::readParameter(Chunk &chunk, ActorHeaderSectionType paramType) {
 	switch (paramType) {
 	case kActorHeaderCursorResourceId:
