@@ -848,7 +848,7 @@ void SetMeshMaterialMovieFrame(t3dMESH *m, int8 op, int32 newframe) {
  *              ChangeMeshMaterialFlags
  * --------------------------------------------------*/
 void ChangeMeshMaterialFlag(t3dMESH *m, int8 add, uint32 newflag) {
-	if (!m || m->hasFaceMaterial()) return;
+	if (!m || !m->hasFaceMaterial()) return;
 
 	if (add > 0) {
 		m->FList[0].getMaterial()->addProperty(newflag);

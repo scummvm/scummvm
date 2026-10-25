@@ -142,7 +142,7 @@ uint8 GetLightDirection(t3dV3F *dest, uint8 pos) {
 	for (const auto &light : pLights) {
 		if (light.Dir.x && light.Dir.z) {
 			dest->x = light.Dir.x;
-			dest->z = light.Dir.x;
+			dest->z = light.Dir.z;
 			return pos;
 		}
 	}
@@ -713,7 +713,7 @@ uint8 CompareLightPosition(char *roomname, uint8 pos1, t3dV3F *pos2, t3dF32 acce
 	for (auto &light : pLights) {
 		if (light.Pos.x && light.Pos.z) {
 			p1.x = light.Pos.x;
-			p1.y = light.Pos.y;
+			p1.y = CurFloorY;
 			p1.z = light.Pos.z;
 			foundLight = true;
 			break;

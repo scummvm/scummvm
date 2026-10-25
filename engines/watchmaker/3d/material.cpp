@@ -80,9 +80,9 @@ void gMaterial::addColor(unsigned char r_add, unsigned char g_add, unsigned char
 	gg = this->g;
 	bb = this->b;
 
-	rr += r;
-	gg += g;
-	bb += b;
+	rr += r_add;
+	gg += g_add;
+	bb += b_add;
 
 	rr = MIN(MAX(rr, 0), 255);
 	gg = MIN(MAX(gg, 0), 255);
