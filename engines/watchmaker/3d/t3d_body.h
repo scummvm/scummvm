@@ -97,6 +97,7 @@ private:
 	void initNormals(Common::SeekableReadStream &stream);
 public:
 	t3dCAMERA *PickCamera(uint8 in);
+	uint8 cameraGridCell(int32 col, int32 row);
 	Common::Array<t3dPLIGHT> getPositionalLight(uint8 pos);
 
 	t3dBODY *loadFromStream(WGame &game, const Common::String &pname, Common::SeekableReadStream &stream, uint32 LoaderFlags);

@@ -73,6 +73,14 @@ t3dCAMERA *t3dBODY::PickCamera(uint8 in) {
 	return (&CameraTable[0]);
 }
 
+uint8 t3dBODY::cameraGridCell(int32 col, int32 row) {
+	// The original's range checks around these reads used || and never
+	// rejected anything; treat cells outside the grid as free (255), as
+	// those checks intended.
+	if (col < 0 || row < 0 || col >= CameraGrid.Col || row >= CameraGrid.Row)
+		return 255;
+	return CameraGrid.Grid[col + row * CameraGrid.Col];
+}
 
 /* -----------------06/07/98 16.55-------------------
  *                  GetRealCharPos
@@ -737,19 +745,15 @@ void CameraMan::ProcessCamera(WGame &game) {
 //	Se non e' valida esco
 	if (!ForcedCamera && ((col < 0 || row < 0) || (col >= croom->CameraGrid.Col) || (row >= croom->CameraGrid.Row))) return;
 //	Prendo l'indice della nuova stanza e se e' in una zona libera esce
-	cc = croom->CameraGrid.Grid[col + row * croom->CameraGrid.Col];
+	cc = croom->cameraGridCell(col, row);
 //	Se e' in zona libera e la vecchia telecamera era in zona libera, ricerca a spirale
 	if ((cc == 255) && (t3dLastCameraIndex == 255)) {
 		for (a = 1; a < 10; a++) {
 			for (b = -a; b <= a; b++) {
-				if ((col + b) >= 0 || (row + a) >= 0 || (col + b) < croom->CameraGrid.Col || (row + a) < croom->CameraGrid.Row)
-					if ((cc = croom->CameraGrid.Grid[col + b + (row + a) * croom->CameraGrid.Col]) != 255) break;
-				if ((col + b) >= 0 || (row - a) >= 0 || (col + b) < croom->CameraGrid.Col || (row - a) < croom->CameraGrid.Row)
-					if ((cc = croom->CameraGrid.Grid[col + b + (row - a) * croom->CameraGrid.Col]) != 255) break;
-				if ((col + a) >= 0 || (row + b) >= 0 || (col + a) < croom->CameraGrid.Col || (row + b) < croom->CameraGrid.Row)
-					if ((cc = croom->CameraGrid.Grid[col + a + (row + b) * croom->CameraGrid.Col]) != 255) break;
-				if ((col - a) >= 0 || (row + b) >= 0 || (col - a) < croom->CameraGrid.Col || (row + b) < croom->CameraGrid.Row)
-					if ((cc = croom->CameraGrid.Grid[col - a + (row + b) * croom->CameraGrid.Col]) != 255) break;
+				if ((cc = croom->cameraGridCell(col + b, row + a)) != 255) break;
+				if ((cc = croom->cameraGridCell(col + b, row - a)) != 255) break;
+				if ((cc = croom->cameraGridCell(col + a, row + b)) != 255) break;
+				if ((cc = croom->cameraGridCell(col - a, row + b)) != 255) break;
 			}
 			if (cc != 255) break;
 		}
@@ -873,19 +877,15 @@ uint8 CameraMan::GetCameraIndexUnderPlayer(int32 pl) {
 //	Se non e' valida esco
 	if (((col < 0 || row < 0) || (col >= croom->CameraGrid.Col) || (row >= croom->CameraGrid.Row))) return (255);
 //	Prendo l'indice della nuova stanza e se e' in una zona libera esce
-	cc = croom->CameraGrid.Grid[col + row * croom->CameraGrid.Col];
+	cc = croom->cameraGridCell(col, row);
 //	Se e' in zona libera e la vecchia telecamera era in zona libera, ricerca a spirale
 	if (cc == 255) {
 		for (a = 1; a < 10; a++) {
 			for (b = -a; b <= a; b++) {
-				if ((col + b) >= 0 || (row + a) >= 0 || (col + b) < croom->CameraGrid.Col || (row + a) < croom->CameraGrid.Row)
-					if ((cc = croom->CameraGrid.Grid[col + b + (row + a) * croom->CameraGrid.Col]) != 255) break;
-				if ((col + b) >= 0 || (row - a) >= 0 || (col + b) < croom->CameraGrid.Col || (row - a) < croom->CameraGrid.Row)
-					if ((cc = croom->CameraGrid.Grid[col + b + (row - a) * croom->CameraGrid.Col]) != 255) break;
-				if ((col + a) >= 0 || (row + b) >= 0 || (col + a) < croom->CameraGrid.Col || (row + b) < croom->CameraGrid.Row)
-					if ((cc = croom->CameraGrid.Grid[col + a + (row + b) * croom->CameraGrid.Col]) != 255) break;
-				if ((col - a) >= 0 || (row + b) >= 0 || (col - a) < croom->CameraGrid.Col || (row + b) < croom->CameraGrid.Row)
-					if ((cc = croom->CameraGrid.Grid[col - a + (row + b) * croom->CameraGrid.Col]) != 255) break;
+				if ((cc = croom->cameraGridCell(col + b, row + a)) != 255) break;
+				if ((cc = croom->cameraGridCell(col + b, row - a)) != 255) break;
+				if ((cc = croom->cameraGridCell(col + a, row + b)) != 255) break;
+				if ((cc = croom->cameraGridCell(col - a, row + b)) != 255) break;
 			}
 			if (cc != 255) break;
 		}
