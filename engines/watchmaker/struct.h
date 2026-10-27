@@ -107,6 +107,19 @@ public:
 	~SerializableDynamicArray() {
 		delete[] _array;
 	}
+	// Owns _array, so copying would free it twice; use resize() instead.
+	SerializableDynamicArray(const SerializableDynamicArray &) = delete;
+	SerializableDynamicArray &operator=(const SerializableDynamicArray &) = delete;
+	void resize(uint32 size) {
+		// Since there are limited use cases for this, we assume that
+		// this is only used to give a 0-sized array a size:
+		if (_size != 0) {
+			error("Resizing arrays with non-zero length not implemented");
+		}
+		delete[] _array;
+		_size = size;
+		_array = new T[size] {};
+	}
 	uint32 size() const {
 		return _size;
 	}
