@@ -32,6 +32,7 @@ public:
 	void initData();
 	void setPlanet(uint16 coordinate);
 	void enterFromMap() { _fromMap = true; }
+	void enterHyperspace(bool fromMap) { _travelQueued = true; _fromMap = fromMap; }
 	bool open() override;
 	void close() override;
 	void handleInput() override;
@@ -39,6 +40,10 @@ public:
 	void update(uint32 now) override;
 	void render() override;
 private:
+	bool _travelQueued = false;
+	bool runHyperspace();
+	void travelCountdown(uint phase);
+	void revealArrival();
 	bool _fromMap = false;
 	void startGeophoto();
 	void updateGeophoto(uint32 now);

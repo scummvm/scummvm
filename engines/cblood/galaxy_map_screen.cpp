@@ -196,7 +196,7 @@ void GalaxyMapScreen::requestTravel() {
 		_host.requestMap();
 		return;
 	}
-	_host.requestMapPlanet();
+	_host.requestHyperspace(true);
 }
 
 void GalaxyMapScreen::handleInput() {

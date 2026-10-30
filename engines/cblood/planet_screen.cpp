@@ -54,6 +54,10 @@ void PlanetScreen::setPlanet(uint16 coordinate) {
 	WRITE_BE_UINT16(_planetState + 26, coordinate);
 }
 bool PlanetScreen::open() {
+	if (_travelQueued) {
+		_travelQueued = false;
+		return runHyperspace();
+	}
 	_emptyView = _destroyQueued = false;
 	const bool fromMap = _fromMap;
 	_fromMap = false;

@@ -53,6 +53,7 @@ public:
 	void showPlanet();
 	void requestMap() { _nextScreen = &_map; }
 	void requestMapPlanet() { _planet.enterFromMap(); _nextScreen = &_planet; }
+	void requestHyperspace(bool fromMap) { _planet.enterHyperspace(fromMap); _nextScreen = &_planet; }
 	bool hasPendingDraw() const { return _pending != kNoJob; }
 	void drawHandFrame();
 	void requestCockpit() { _nextScreen = &_cockpit; }

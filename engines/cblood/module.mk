@@ -12,6 +12,7 @@ MODULE_OBJS := \
 	cockpit_screen.o \
 	galaxy_map_screen.o \
 	planet_screen.o \
+	planet_hyperspace.o \
 	planet_destruction.o \
 	planet_geophoto.o \
 	startup_screen.o

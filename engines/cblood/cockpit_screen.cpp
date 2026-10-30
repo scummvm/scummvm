@@ -63,6 +63,13 @@ void CockpitScreen::handleInput() {
 		_host.requestMap();
 		return;
 	}
+	rectangle = 0x18816;
+	if ((_panel.buttonMask & 0x20) && x >= _resources.readU8(rectangle) &&
+	    x <= _resources.readU8(rectangle + 1) && y >= _resources.readU8(rectangle + 2) &&
+	    y <= _resources.readU8(rectangle + 3)) {
+		_host.requestHyperspace(false);
+		return;
+	}
 	_panel.pollGameClock();
 }
 
