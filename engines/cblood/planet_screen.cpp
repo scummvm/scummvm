@@ -43,6 +43,9 @@ void PlanetScreen::initData() {
 	_resources.readResource(0x180a2, _planetColors, sizeof(_planetColors));
 	_resources.readResource(0x1db46, _depthPoints, sizeof(_depthPoints));
 	_resources.readResource(0x19df0, _depthState, sizeof(_depthState));
+	_resources.readResource(0x1b832, _scan.colors, sizeof(_scan.colors));
+	_resources.readResource(0x1b852, _scan.masks, sizeof(_scan.masks));
+	_scan.colorStep = _resources.readU16(0x1b830);
 }
 void PlanetScreen::setPlanet(uint16 coordinate) {
 	_state.mapPlanet = coordinate;
@@ -106,6 +109,10 @@ bool PlanetScreen::open() {
 	return !_host.shouldQuit();
 }
 void PlanetScreen::update(uint32 now) {
+	if (_scanActive) {
+		updateGeophoto(now);
+		return;
+	}
 	if (!_planetActive) return;
 	uint points = _planetPacer.advance(now, _sound.isPlaying());
 	const uint count = 48 * (READ_BE_UINT16(_planetState + 28) + 1) * 4;
@@ -135,6 +142,9 @@ void PlanetScreen::update(uint32 now) {
 				    y <= _resources.readU8(control + 3)) {
 					_planetActive = false;
 					_destroyQueued = true;
+				} else if ((_panel.buttonMask & 0x100) && scanHit(0x1882e)) {
+					_planetActive = false;
+					_scanQueued = true;
 				} else {
 					warning("cblood: this planet action is not implemented");
 				}

@@ -23,6 +23,7 @@
 #include "cblood/screen.h"
 #include "cblood/planet.h"
 #include "cblood/destruction.h"
+#include "cblood/geophoto.h"
 namespace CBlood {
 class PlanetScreen : public Screen {
 public:
@@ -39,6 +40,11 @@ public:
 	void render() override;
 private:
 	bool _fromMap = false;
+	void startGeophoto();
+	void updateGeophoto(uint32 now);
+	void exitGeophoto();
+	void showGeophotoPalette();
+	bool scanHit(uint32 address) const;
 	void runDestruction();
 	void advancePalette();
 	void waitDestruct(uint32 start, uint32 cycles);
@@ -54,6 +60,12 @@ private:
 	uint _renderPoint, _planetFrames;
 	bool _planetActive;
 	Planet::RenderPacer _planetPacer;
+	Geophoto _scan;
+	bool _scanQueued = false, _scanActive = false, _scanExit = false;
+	uint32 _scanTime = 0;
+	uint64 _scanWork = 0;
+	uint _scanRows = 0;
+	bool _scanSampled = false;
 };
 } // namespace CBlood
 #endif

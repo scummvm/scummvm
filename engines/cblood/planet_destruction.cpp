@@ -25,11 +25,19 @@
 namespace CBlood {
 
 void PlanetScreen::close() {
+	_scanActive = _scanQueued = _scanExit = false;
 	_planetActive = _destroyQueued = _emptyView = _paletteActive = false;
 	if (_renderer.rasterActive) _renderer.clearRasterPalette();
 }
 
 void PlanetScreen::handleInput() {
+	if (_scanQueued) {
+		_scanQueued = false;
+		startGeophoto();
+	} else if (_scanExit) {
+		_scanExit = false;
+		exitGeophoto();
+	}
 	if (_destroyQueued) {
 		_destroyQueued = false;
 		_host.waitForDraw();

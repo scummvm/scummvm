@@ -13,6 +13,7 @@ MODULE_OBJS := \
 	galaxy_map_screen.o \
 	planet_screen.o \
 	planet_destruction.o \
+	planet_geophoto.o \
 	startup_screen.o
 
 MODULE_DIRS += \
