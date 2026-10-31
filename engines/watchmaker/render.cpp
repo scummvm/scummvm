@@ -96,8 +96,7 @@ bool rClearBuffers(char flags) {
 	//bool clearBack = flags & rCLEARBACKBUFFER;
 	bool clearScreen = flags & rCLEARSCREENBUFFER;
 
-	// Picking green to make the clear color easy to spot.
-	glClearColor(0, 1, 0, 1);
+	glClearColor(0, 0, 0, 1);
 	GLbitfield mask = (clearStencil ? GL_STENCIL_BUFFER_BIT : 0) | (clearDepth ? GL_DEPTH_BUFFER_BIT : 0) | (clearScreen ? GL_COLOR_BUFFER_BIT : 0);
 	glClear(mask);
 	return checkGlError("rClearBuffers");
