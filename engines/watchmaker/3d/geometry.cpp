@@ -2839,9 +2839,7 @@ bool t3dTransformBody(t3dBODY *b) {
 //f
 	t3dV3F      Sight;
 	t3dVectTransformInv(&Sight, &t3dCurCamera->Source, &b->MeshTable[0].Matrix);
-#if 0
 	t3dBackfaceCulling(b->NList, b->NumNormals/*+b->NumVerticesNormals*/, &Sight);
-#endif
 //	t3dBackfaceCulling(b->NList, b->NumNormals/*+b->NumVerticesNormals*/, &t3dCurCamera->Source);
 //f
 	//Setting up transformation matrices. Mesh-Translation for moved/moveable objects
