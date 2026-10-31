@@ -118,8 +118,29 @@ uint16 rRGBAToTextureFormat(unsigned int r, unsigned int g, unsigned int b, unsi
 }
 
 bool rSetMovieFrame(MaterialPtr mat, uint32 dwCurrFrame) {
-	warning("STUBBED: rSetMovieFrame");
-	return false;
+	if (!mat)
+		return false;
+
+	if (dwCurrFrame == 0xFFFF) {
+		mat->clearFlag(T3D_MATERIAL_MOVIEPAUSED);
+		return true;
+	}
+
+	mat->addProperty(T3D_MATERIAL_MOVIEPAUSED);
+
+	if (!mat->Movie)
+		error("No movie set in Material");
+	mat->Movie->_startTime = 0;
+
+	if (mat->Movie->_numFrames == 0)
+		error("0 sized movie");
+
+	// The original doesn't range check; clamp to avoid reading past the
+	// frame table.
+	if (dwCurrFrame >= mat->Movie->_numFrames)
+		dwCurrFrame = mat->Movie->_numFrames - 1;
+
+	return mat->Movie->setFrame(dwCurrFrame);
 }
 
 int rCreateSurface(unsigned int dimx, unsigned int dimy, unsigned char flags) {
@@ -180,8 +201,9 @@ void rSetBitmapName(unsigned int id, const char *s) {
 }
 
 uint32 rGetMovieFrame(MaterialPtr mat) {
-	error("STUBBED: rGetMovieFrame");
-	return 0;
+	if (!mat || !mat->Movie)
+		return 0;
+	return mat->Movie->_curFrame;
 }
 
 

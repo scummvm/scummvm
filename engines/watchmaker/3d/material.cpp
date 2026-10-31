@@ -234,7 +234,7 @@ void rRemoveMaterial(Common::SharedPtr<gMaterial> &m) {
 void rAddToMaterialList(gMaterial &mat, signed short int ViewMatrixNum) {
 	gBatchBlock *bb = nullptr;
 
-	if ((mat.Flags & T3D_MATERIAL_MOVIE)) {
+	if ((mat.Flags & T3D_MATERIAL_MOVIE) && !(mat.Flags & T3D_MATERIAL_MOVIEPAUSED) && mat.Movie) {
 		warning("Movie: %s %d", mat.Movie->_name.c_str(), mat.Texture->ID);
 		mat.Movie->updateMovie();
 	}
