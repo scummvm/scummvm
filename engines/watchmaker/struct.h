@@ -63,6 +63,13 @@ inline void loadArrayFromStream(Common::SeekableReadStream &stream, uint8 array[
 }
 
 template<>
+inline void loadArrayFromStream(Common::SeekableReadStream &stream, char array[], uint32 size) {
+	for (uint32 i = 0; i < size; i++) {
+		array[i] = stream.readByte();
+	}
+}
+
+template<>
 inline void loadArrayFromStream(Common::SeekableReadStream &stream, uint16 array[], uint32 size) {
 	for (uint32 i = 0; i < size; i++) {
 		array[i] = stream.readUint16LE();
@@ -261,10 +268,11 @@ public:
 	}
 
 	void loadFromStream(Common::SeekableReadStream &stream) override {
-		SerializableArray<SerializableArray<uint8, T3D_NAMELEN>, MAX_SUBANIMS> meshlink_raw;
+		SerializableArray<SerializableArray<char, T3D_NAMELEN>, MAX_SUBANIMS> meshlink_raw;
 		meshlink_raw.loadFromStream(stream);
 		for (int i = 0; i < MAX_SUBANIMS; i++) {
-			meshlink[i] = (const char*)meshlink_raw.rawArray();
+			const char *link = meshlink_raw.rawArray()[i].rawArray();
+			meshlink[i] = Common::String(link, Common::strnlen(link, T3D_NAMELEN));
 		}
 		name.loadFromStream(stream);
 		RoomName.loadFromStream(stream);
