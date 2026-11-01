@@ -82,13 +82,34 @@ void OpenGLRenderer::drawIndexedPrimitivesVBO(PrimitiveType primitiveType, Commo
 
 void OpenGLRenderer::drawPrimitives(PrimitiveType primitiveType, Vertex *vertices, int numPrimitives) {
 	assert(primitiveType == PrimitiveType::TRIANGLE);
+
+	// These are D3DFVF_TLVERTEX vertices: already transformed to screen pixels,
+	// and coloured by their diffuse colour alone (no texture is set).
+	GLint viewport[4];
+	glGetIntegerv(GL_VIEWPORT, viewport);
+	glMatrixMode(GL_PROJECTION);
+	glPushMatrix();
+	glLoadIdentity();
+	glOrtho(0, viewport[2], viewport[3], 0, -1, 1);
+	glMatrixMode(GL_MODELVIEW);
+	glPushMatrix();
+	glLoadIdentity();
+	GLboolean texturing = glIsEnabled(GL_TEXTURE_2D);
+	glDisable(GL_TEXTURE_2D);
+
 	glBegin(GL_TRIANGLES);
 	for (int i = 0; i < numPrimitives; i++) {
 		auto &vertex = vertices[i];
-		glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+		glColor4ub(RGBA_GETRED(vertex.color), RGBA_GETGREEN(vertex.color), RGBA_GETBLUE(vertex.color), RGBA_GETALPHA(vertex.color));
 		glVertex3f(vertex.sx, vertex.sy, -vertex.sz);
 	}
 	glEnd();
+	if (texturing)
+		glEnable(GL_TEXTURE_2D);
+	glPopMatrix();
+	glMatrixMode(GL_PROJECTION);
+	glPopMatrix();
+	glMatrixMode(GL_MODELVIEW);
 	glFlush();
 }
 void OpenGLRenderer::drawIndexedPrimitivesVBO(PrimitiveType primitiveType, int VBO, int firstVertex, int numVertices, uint16 *faces, uint32 numFaces) {
