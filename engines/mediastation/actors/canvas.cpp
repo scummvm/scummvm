@@ -178,7 +178,7 @@ void CanvasActor::stampImage(const Common::Point &dest, uint actorId) {
 	if (_displayContext._destImage != nullptr) {
 		_displayContext.addClip();
 	}
-	_displayContext.setClipTo(dirtyRegion);
+	_displayContext.setClipTo(Common::move(dirtyRegion));
 	imageToStamp->draw(_displayContext);
 
 	// Clean up display context if we're drawing to our own image.

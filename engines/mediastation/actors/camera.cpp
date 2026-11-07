@@ -272,7 +272,7 @@ void CameraActor::loadIsComplete() {
 		Common::Rect cameraRect(0, 0, getBbox().width(), getBbox().height());
 		region.addRect(cameraRect);
 		_childrenWithOverlayContext.addClip();
-		_childrenWithOverlayContext.setClipTo(region);
+		_childrenWithOverlayContext.setClipTo(Common::move(region));
 	}
 }
 
