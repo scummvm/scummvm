@@ -42,6 +42,7 @@ namespace Watchmaker {
 
 Renderer::Renderer(WGame *game, sdl_wrapper *wrapper) : _2dStuff(this), sdl(wrapper), _game(game) {
 	_workDirs = &game->workDirs;
+	_fonts = &game->_fonts;
 }
 
 // blitter info
