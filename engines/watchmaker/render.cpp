@@ -195,7 +195,8 @@ void rReleaseAllTextures(unsigned int NotFlags) {
 }
 
 void rSetBitmapName(unsigned int id, const char *s) {
-	error("STUBBED: rSetBitmapName");
+	if (_vm && _vm->_renderer && id < MAX_BITMAP_LIST)
+		_vm->_renderer->_bitmapList.bitmaps[id].name = s;
 	return;
 }
 
