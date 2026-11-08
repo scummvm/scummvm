@@ -423,9 +423,15 @@ struct SPlayerStand {
 	SPlayerStand() = default;
 	SPlayerStand(Common::SeekableReadStream &stream) {
 		pos = stream.readByte();
+		stream.skip(3); // Alignment (MSVC6)
 		an = stream.readSint32LE();
 		cr = stream.readSint32LE();
 		bnd = stream.readUint16LE();
+		char name[T3D_NAMELEN]{};
+		stream.read(name, T3D_NAMELEN);
+		name[T3D_NAMELEN - 1] = '\0';
+		this->roomName = name;
+		stream.skip(2); // Alignment (MSVC6)
 	}
 };
 
