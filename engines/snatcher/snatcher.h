@@ -36,6 +36,7 @@ class CmdQueue;
 class FanTranslationHandler;
 class FIO;
 class GraphicsEngine;
+class InputHandler;
 class MemAccessHandler;
 class ResourcePointer;
 class SaveLoadManager;
@@ -64,25 +65,25 @@ private:
 	bool initGfx(Common::Platform platform, bool use8BitColorMode);
 	bool initSaveLoad();
 	bool initSound(Audio::Mixer *mixer, Common::Platform platform, int soundOptions);
+	bool initUserInterface();
 	bool initScriptEngine();
 	void reset();
-	void playBootLogoAnimation(const GameState &state);
+	void playBootLogoAnimation(GameState &state);
 
 	// Main loop
 	bool start();
 	void delayUntil(uint32 end);
-	void checkEvents(const GameState &state);
-
 	void updateMainState(GameState &state);
 	void updateModuleState(GameState &state);
 
-	const uint32 _frameLen;
-	uint16 _reset;
+	const uint32 _frameLen = (100000 << 14) / (6000000 / 1001);
+	uint16 _reset = 0;
 
 	// ConfigManager sync
 	void syncSoundSettings() override;
 	void applyGameSettings() override;
-	bool _updateGameSettings;
+
+	bool _updateGameSettings = false;
 
 	// GMM, Save, Load
 	void pauseEngineIntern(bool pause) override;
@@ -91,60 +92,45 @@ private:
 	Common::Error loadGameState(int slot) override;
 	Common::Error saveGameState(int slot, const Common::String &desc, bool isAutosave = false) override;
 
-	SaveLoadManager *_saveMan;
+	SaveLoadManager *_saveMan = nullptr;
 
 	// MetaEngine
 	bool hasFeature(EngineFeature f) const override;
 	GameDescription _game;
 
 	// Resource
-	FIO *_fio;
-	SceneModule *_module;
-	ResourcePointer *_scd;
+	FIO *_fio = nullptr;
+	SceneModule *_module = nullptr;
+	ResourcePointer *_scd = nullptr;
 
 	// Graphics
-	GraphicsEngine *_gfx;
+	GraphicsEngine *_gfx = nullptr;
 	VMInfo _gfxInfo;
 
 	// Interface
-	ActionSequenceHandler *_aseq;
-	UI *_ui;
+	ActionSequenceHandler *_aseq = nullptr;
+	UI *_ui = nullptr;
 
 	// Sound
-	SoundEngine *_snd;
+	SoundEngine *_snd = nullptr;
 
 	// Script
-	CmdQueue *_cmdQueue;
-	MemAccessHandler *_memHandler;
-	ScriptEngine *_scriptEngine;
+	CmdQueue *_cmdQueue = nullptr;
+	MemAccessHandler *_memHandler = nullptr;
+	ScriptEngine *_scriptEngine = nullptr;
 
 	// Fan Translations
-	FanTranslationHandler *_translator;
+	FanTranslationHandler *_translator = nullptr;
 
 public:
 	// Input
-	struct Input {
-		Input() : singleFrameControllerFlags(0), sustainedControllerFlags(0), singleFrameControllerFlagsRemapped(0), sustainedControllerFlagsRemapped(0), lightGunPos() {}
-		uint16 singleFrameControllerFlags;
-		uint16 sustainedControllerFlags;
-		uint16 singleFrameControllerFlagsRemapped;
-		uint16 sustainedControllerFlagsRemapped;
-		Common::Point lightGunPos;
-	};
-
-	const Input &input() const { return _input; }
 	void calibrateLightGun(GameState &state);
-	void toggleKeyRepeat(bool enableRepeat) { _keyRepeat = enableRepeat; }
-	void allowLightGunInput(bool enable);
+	void enableLightGun(bool enable);
 
 private:
-	uint16 _lastKeys;
-	uint16 _releaseKeys;
-	Common::Point _realLightGunPos;
-	bool _keyRepeat;
-	bool _enableLightGun;
-
-	Input _input;
+	InputHandler *_input = nullptr;
+	bool _lightGunEnabled = false;
+	bool _keyRepeat = false;
 };
 
 } // End of namespace Snatcher

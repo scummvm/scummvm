@@ -32,10 +32,7 @@
 
 namespace Snatcher {
 
-ActionSequenceHandler::ActionSequenceHandler(SnatcherEngine *vm, ResourcePointer *scd, bool palTiming) : _vm(vm), _scd(scd), _palTiming(palTiming), _stage(0), _counter1(0), _counter2(0), _progressMSB(0), _progressLSB(0),
-	_weaponState(0), _enemySpeed(0), _active(false), _handleShotPhase(0), _updateEnemiesPhase(0), _enemyAttackStatus(0), _targetField(0), _hscrollB(0), _vscrollB(0),
-		_enemyAppearanceCount(0), _civilianAppearanceCount(0), _abortFight(0), _nextEnemyAppearanceTimer(0), _enemyAttackTimer(0), _shoot_78EE(0), _activeEnemies(0), _result(),
-			_attackerId(0), _animNo(0), _stage2Temp(0), _projectileCoords(nullptr) {
+ActionSequenceHandler::ActionSequenceHandler(SnatcherEngine *vm, ResourcePointer *scd, bool palTiming) : _vm(vm), _scd(scd), _palTiming(palTiming), _result() {
 	_projectileCoords = new int16[18]();
 }
 
@@ -55,7 +52,7 @@ uint16 fromPAL(uint16 value) {
 	return (clc >> 16) + ((clc & 0xFFFF) ? 1 : 0);
 }
 
-bool ActionSequenceHandler::run(bool useLightGun) {
+bool ActionSequenceHandler::run(bool useLightGun, const InputState &input) {
 	_useLightGun = useLightGun;
 	switch (_progressMSB) {
 	case 0:
@@ -154,8 +151,8 @@ bool ActionSequenceHandler::run(bool useLightGun) {
 		break;
 
 	case 2:
-		handleWeaponDrawAndTargetSelection();
-		handleShot();
+		handleWeaponDrawAndTargetSelection(input);
+		handleShot(input);
 		if (_stage == 14) {
 			if (_shoot_78EE) {
 				animSet(22, PosX, 112);
@@ -180,7 +177,7 @@ bool ActionSequenceHandler::run(bool useLightGun) {
 			_vm->gfx()->enqueuePaletteEvent(_scd->makePtr(_result.hitsTaken < 6 ? MemMapping::MEM_PALDATA_04 : MemMapping::MEM_PALDATA_03));
 		animSet(22, Enable, 0);
 		animSet(23, Enable, 0);
-		_vm->allowLightGunInput(false);
+		_vm->enableLightGun(false);
 		_counter1 = 0;
 		_vm->sound()->fmSendCommand(0xFF, 0);
 		++_progressMSB;
@@ -194,8 +191,8 @@ bool ActionSequenceHandler::run(bool useLightGun) {
 			if ((_scd->makePtr(_useLightGun ? MemMapping::MEM_ACTIONSEQDATA_11 : MemMapping::MEM_ACTIONSEQDATA_10)[_stage] == 1) || (++_counter1 >= 64)) {
 					++_progressLSB;
 			} else if (_result.hitsTaken < 6) {
-				handleWeaponDrawAndTargetSelection();
-				handleShot();
+				handleWeaponDrawAndTargetSelection(input);
+				handleShot(input);
 			}
 			break;
 		case 1:
@@ -234,7 +231,7 @@ bool ActionSequenceHandler::run(bool useLightGun) {
 		if (++_counter1 < 2)
 			break;
 		_weaponState = _enemySpeed = _progressMSB = 0;
-		_vm->allowLightGunInput(false);
+		_vm->enableLightGun(false);
 		_active = false;
 		break;
 
@@ -302,7 +299,6 @@ void ActionSequenceHandler::resetVars() {
 	_weaponState = 0;
 	_handleShotPhase = 0;
 	_updateEnemiesPhase = _enemyAttackStatus = _targetField = 0;
-	_hscrollB = _vscrollB = 0;
 	_result = Result();
 	_enemyAppearanceCount = _civilianAppearanceCount = 0;
 	_stage2Temp = _attackerId = 0;
@@ -362,24 +358,24 @@ void ActionSequenceHandler::initStage() {
 	}
 }
 
-void ActionSequenceHandler::handleWeaponDrawAndTargetSelection() {
+void ActionSequenceHandler::handleWeaponDrawAndTargetSelection(const InputState &input) {
 	if (_weaponState < 2) {
 		animSet(23, PosX, 0);
 		animSet(23, PosY, 0);
 		if (_abortFight || _progressMSB >= 4)
 			return;
 
-		uint16 in = _vm->input().singleFrameControllerFlagsRemapped;
+		uint16 in = input.singleFrameControllerFlagsRemapped;
 
 		if ((!_useLightGun && (in & 0x40)) || (_useLightGun && (in & 0x200))) {
-			_vm->allowLightGunInput(false);
+			_vm->enableLightGun(false);
 			_weaponState ^= 1;
 			int16 enableAnim = 0;
 			if (_weaponState) {
 				_vm->sound()->pcmSendCommand(_scd->makePtr(MemMapping::MEM_ACTIONSEQDATA_01)[_stage], -1);
 				_result.weaponDrawn = enableAnim = 1;
 				if (_useLightGun) {
-					_vm->allowLightGunInput(true);
+					_vm->enableLightGun(true);
 					animSet(22, Enable, 0);
 				}
 			}
@@ -395,7 +391,7 @@ void ActionSequenceHandler::handleWeaponDrawAndTargetSelection() {
 		if (!_weaponState || _useLightGun || _shoot_78EE)
 			return;
 
-		in = _vm->input().sustainedControllerFlagsRemapped;
+		in = input.sustainedControllerFlagsRemapped;
 		uint8 horz = 0;
 		uint8 vert = 0;
 		_targetField = 4;
@@ -434,7 +430,7 @@ void ActionSequenceHandler::handleWeaponDrawAndTargetSelection() {
 	}
 }
 
-void ActionSequenceHandler::handleShot() {
+void ActionSequenceHandler::handleShot(const InputState &input) {
 	if (_useLightGun) {
 		// Weirdly, during the calibration, the original substracts an y-offset, but not here. When testing with an
 		// emulator, the aiming is not satisfactory either, so I guess this is either an original bug or it really
@@ -446,19 +442,19 @@ void ActionSequenceHandler::handleShot() {
 		if (v && ++v >= 2) {
 			v = 0;
 			_targetField = 0;
-			if (_vm->input().lightGunPos.x >= 160)
+			if (input.lightGunPos.x >= 160)
 				_targetField = 2;
-			else if (_vm->input().lightGunPos.x >= 96)
+			else if (input.lightGunPos.x >= 96)
 				_targetField = 1;
-			if (_vm->input().lightGunPos.y + yOffs >= 88)
+			if (input.lightGunPos.y + yOffs >= 88)
 				_targetField += 6;
-			else if (_vm->input().lightGunPos.y + yOffs>= 48)
+			else if (input.lightGunPos.y + yOffs>= 48)
 				_targetField += 3;
 		}
 		animSet(21, ActionTimer, v);
 	}
 
-	uint16 in = _vm->input().singleFrameControllerFlagsRemapped;
+	uint16 in = input.singleFrameControllerFlagsRemapped;
 	int16 tf = (_stage == 14) ? 4 : _targetField;
 	int16 vl = 0;
 
@@ -540,7 +536,7 @@ void ActionSequenceHandler::handleShot() {
 				}
 
 				if (_stage == 9) {
-					_vm->allowLightGunInput(false);
+					_vm->enableLightGun(false);
 					_abortFight = 1;
 				}
 			}

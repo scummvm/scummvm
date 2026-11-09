@@ -26,6 +26,7 @@
 
 #include "common/scummsys.h"
 #include "snatcher/saveflags.h"
+#include "snatcher/state.h"
 
 namespace Common {
 class SeekableReadStream;
@@ -50,7 +51,7 @@ public:
 	bool displayDialog(int sceneInfo, int sceneTextOffset, uint16 inputFlags);
 
 	bool drawVerbs();
-	bool verbsTabInputPrompt(const SnatcherEngine::Input &input);
+	bool verbsTabInputPrompt(const InputState &input);
 	void moveFlashLight();
 
 	void setScriptVerbsArray(const ScriptArray *verbsArray) { _scriptVerbsArray = verbsArray; }
@@ -61,11 +62,10 @@ public:
 	void resetVerbSelection() { _prevSelectedVerb = 0; }
 
 	struct FlashLightStatus {
-		FlashLightStatus() : inputFlags(0), posData(0), posX(0), posY(0) {}
-		uint16 inputFlags;
-		int32 posX;
-		int32 posY;
-		uint8 posData;
+		uint16 inputFlags = 0;
+		int32 posX = 0;
+		int32 posY = 0;
+		uint8 posData = 0;
 	};
 
 	const FlashLightStatus &getFlashLightStatus() const { return _flashLight; }
@@ -86,24 +86,23 @@ private:
 	bool checkStringPrintProgress();
 	bool waitWithCursorAnim(uint16 inputFlags);
 
-	uint8 _textColor;
-	uint8 _textY;
-	int16 _headLineYOffset;
-	uint8 _sceneId;
-	uint8 _textLineBreak;
-	uint8 _textLineEnd;
-	uint16 _sceneTextOffsCur;
-	uint16 _sceneInfo;
-	uint16 _sceneTextOffset;
-	uint16 _sceneTextOffsStart;
-	uint8 _waitCursorFrame;
-	uint8 _waitCursorAnimDelay;
-	uint8 *_dialogTextBuffer;
-
-	const uint8 *_scriptTextResource;
-	const uint8 *_scriptCurText;
-	uint8 _controllerCfg;
-	int16 _progress;
+	uint8 _textColor = 0;
+	uint8 _textY = 0;
+	int16 _headLineYOffset = 0;
+	uint8 _sceneId = 0;
+	uint8 _textLineBreak = 0;
+	uint8 _textLineEnd = 0;
+	uint16 _sceneTextOffsCur = 0;
+	uint16 _sceneInfo = 0;
+	uint16 _sceneTextOffset = 0;
+	uint16 _sceneTextOffsStart = 0;
+	uint8 _waitCursorFrame = 0;
+	uint8 _waitCursorAnimDelay = 0;
+	uint8 *_dialogTextBuffer = nullptr;
+	const uint8 *_scriptTextResource = nullptr;
+	const uint8 *_scriptCurText = nullptr;
+	uint8 _controllerCfg = 0;
+	int16 _progress = -1;
 
 private:
 	uint8 drawVerb(uint8 id);
@@ -111,7 +110,7 @@ private:
 	bool drawUnderscoreString();
 	void drawUnderscoreCursor();
 	void verbSelect2setResult();
-	void verbsTabHandleInput(const SnatcherEngine::Input &input);
+	void verbsTabHandleInput(const InputState &input);
 	bool verbsTabMoveHilite(int &pos);
 	void adjustHilitePos();
 	void verbTabSwapPage();
@@ -124,49 +123,49 @@ private:
 	uint8 checkFlashLightPos(int16 x, int16 y);
 	void moveFlashLight(int32 offsX, int32 offsY);
 
-	uint16 _verbsInterpreterMode;
-	uint8 _lastVerbFirstPage;
-	uint8 _numVerbsFirstPage;
-	uint8 _numVerbsLastPage;
-	uint8 _lastVerbLastPage;
-	uint8 _prevSelectedVerb;
-	uint8 _numVerbsMax;
-	uint8 _verbsTabCurPage;
-	int16 _videoPhoneMode;
-	uint8 _textInputMarginLeft;
-	int16 _textInputColumnCur;
-	int16 _textInputColumnMax;
-	uint8 _textInputCursorState;
-	uint8 _textInputCursorBlinkCnt;
-	uint8 _selectedVerb;
-	uint8 _vkeybPosTotal;
-	uint8 _vkeybColumnWidth;
-	uint8 _verbsTabOffsX;
-	uint8 _verbsTabOffsY;
+	uint16 _verbsInterpreterMode = 0;
+	uint8 _lastVerbFirstPage = 0;
+	uint8 _numVerbsFirstPage = 0;
+	uint8 _numVerbsLastPage = 0;
+	uint8 _lastVerbLastPage = 0;
+	uint8 _prevSelectedVerb = 0;
+	uint8 _numVerbsMax = 0;
+	uint8 _verbsTabCurPage = 0;
+	int16 _videoPhoneMode = 0;
+	uint8 _textInputMarginLeft = 0;
+	int16 _textInputColumnCur = 0;
+	int16 _textInputColumnMax = 0;
+	uint8 _textInputCursorState = 0;
+	uint8 _textInputCursorBlinkCnt = 0;
+	uint8 _selectedVerb = 0;
+	uint8 _vkeybPosTotal = 0;
+	uint8 _vkeybColumnWidth = 0;
+	uint8 _verbsTabOffsX = 0;
+	uint8 _verbsTabOffsY = 0;
 
-	int8 _lastHiliteVerb;
-	int8 _savedHiliteVerb;
-	int8 _hiliteVerb;
-	uint8 _lastVerbDrawn;
-	uint8 *_verbTextBuffer;
-	uint8 *_underscoreStr;
-	uint8 *_textInputStr;
-	const uint8 *_verbsTabLayoutMap;
-	uint16 _verbInterfaceMode;
-	int16 _hilitePosX;
-	int16 _hilitePosY;
-	bool _vkeybVisible;
-	const ScriptArray *_scriptVerbsArray;
-	const ScriptArray *_scriptSentenceArray;
-	int16 _progress2;
+	int8 _lastHiliteVerb = 0;
+	int8 _savedHiliteVerb = 0;
+	int8 _hiliteVerb = 0;
+	uint8 _lastVerbDrawn = 0;
+	uint8 *_verbTextBuffer = nullptr;
+	uint8 *_underscoreStr = nullptr;
+	uint8 *_textInputStr = nullptr;
+	const uint8 *_verbsTabLayoutMap = nullptr;
+	uint16 _verbInterfaceMode = 0;
+	int16 _hilitePosX = 0;
+	int16 _hilitePosY = 0;
+	bool _vkeybVisible = false;
+	const ScriptArray *_scriptVerbsArray = nullptr;
+	const ScriptArray *_scriptSentenceArray = nullptr;
+	int16 _progress2 = -1;
 
 	FlashLightStatus _flashLight;
 
 private:
-	GraphicsEngine *_gfx;
-	CmdQueue *_que;
-	ResourcePointer *_scd;
-	FanTranslationHandler *_translator;
+	GraphicsEngine *_gfx = nullptr;
+	CmdQueue *_que = nullptr;
+	ResourcePointer *_scd = nullptr;
+	FanTranslationHandler *_translator = nullptr;
 };
 
 } // End of namespace Snatcher

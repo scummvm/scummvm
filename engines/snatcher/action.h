@@ -24,6 +24,7 @@
 #define SNATCHER_ACTION_H
 
 #include "common/scummsys.h"
+#include "snatcher/state.h"
 
 namespace Common {
 
@@ -38,7 +39,7 @@ public:
 	ActionSequenceHandler(SnatcherEngine *vm, ResourcePointer *scd, bool palTiming);
 	~ActionSequenceHandler();
 
-	bool run(bool useLightGun);
+	bool run(bool useLightGun, const InputState &input);
 	bool resetScore();
 	void setup(uint16 stage);
 	void setDifficulty(uint16 setting);
@@ -61,42 +62,45 @@ public:
 private:
 	void resetVars();
 	void initStage();
-	void handleWeaponDrawAndTargetSelection();
-	void handleShot();
+	void handleWeaponDrawAndTargetSelection(const InputState &input);
+	void handleShot(const InputState &input);
 	void updateEnemies();
 	void updateStage();
 	void enemyAttack();
 	void checkFinished();
 
-	uint16 _stage;
-	int16 _progressMSB;
-	int16 _progressLSB;
-	int16 _weaponState;
-	int16 _enemySpeed;
-	int16 _handleShotPhase;
-	int16 _updateEnemiesPhase;
-	int16 _enemyAttackStatus;
-	int16 _targetField;
-	int16 _hscrollB;
-	int16 _vscrollB;
-	int16 _enemyAppearanceCount;
-	int16 _stage2Temp;
-	int16 _civilianAppearanceCount;
-	int16 _abortFight;
-	int16 _nextEnemyAppearanceTimer;
-	int16 _animNo;
-	int16 _enemyAttackTimer;
-	int16 _shoot_78EE;
-	int16 _counter1;
-	int16 _counter2;
-	int16 _activeEnemies;
-	int16 _attackerId;
-	int16 *_projectileCoords;
-	bool _active;
+	//_stage(0), _counter1(0), _counter2(0), _progressMSB(0), _progressLSB(0),
+	//	_weaponState(0), _enemySpeed(0), _active(false), _handleShotPhase(0), _updateEnemiesPhase(0), _enemyAttackStatus(0), _targetField(0), _hscrollB(0), _vscrollB(0), _useLightGun(false),
+	//	_enemyAppearanceCount(0), _civilianAppearanceCount(0), _abortFight(0), _nextEnemyAppearanceTimer(0), _enemyAttackTimer(0), _shoot_78EE(0), _activeEnemies(0)
+
+
+	uint16 _stage = 0;
+	int16 _progressMSB = 0;
+	int16 _progressLSB = 0;
+	int16 _weaponState = 0;
+	int16 _enemySpeed = 0;
+	int16 _handleShotPhase = 0;
+	int16 _updateEnemiesPhase = 0;
+	int16 _enemyAttackStatus = 0;
+	int16 _targetField = 0;
+	int16 _enemyAppearanceCount = 0;
+	int16 _stage2Temp = 0;
+	int16 _civilianAppearanceCount = 0;
+	int16 _abortFight = 0;
+	int16 _nextEnemyAppearanceTimer = 0;
+	int16 _animNo = 0;
+	int16 _enemyAttackTimer = 0;
+	int16 _shoot_78EE = 0;
+	int16 _counter1 = 0;
+	int16 _counter2 = 0;
+	int16 _activeEnemies = 0;
+	int16 _attackerId = 0;
+	int16 *_projectileCoords = nullptr;
+	bool _active = false;
+	bool _useLightGun = false;
 
 	SnatcherEngine *_vm;
 	ResourcePointer *_scd;
-	bool _useLightGun;
 	const bool _palTiming;
 
 	Result _result;

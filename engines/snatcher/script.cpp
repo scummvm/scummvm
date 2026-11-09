@@ -204,7 +204,7 @@ void CmdQueue::m_fmMusicStart(const uint16 *&data) {
 }
 
 void CmdQueue::m_displayDialog(const uint16 *&data) {
-	if (_vm->_ui->displayDialog(data[0], data[1], _vm->input().singleFrameControllerFlagsRemapped)) {
+	if (_vm->_ui->displayDialog(data[0], data[1], _state->input.singleFrameControllerFlagsRemapped)) {
 		_progress = -1;
 		data += 2;
 	}
@@ -399,7 +399,7 @@ void CmdQueue::m_unused(const uint16 *&data) {
 }
 
 void CmdQueue::m_shooterSequenceRun(const uint16 *&data) {
-	if (!_vm->_aseq->run(_state->conf.useLightGun))
+	if (!_vm->_aseq->run(_state->conf.useLightGun, _state->input))
 		_progress = -1;
 }
 
@@ -456,7 +456,7 @@ void CmdQueue::m_gfxPostLoadProcess(const uint16 *&data) {
 }
 
 void CmdQueue::m_waitForStartButton(const uint16 *&data) {
-	if (_vm->input().singleFrameControllerFlags & 0x80)
+	if (_state->input.singleFrameControllerFlags & 0x80)
 		_progress = -1;
 }
 

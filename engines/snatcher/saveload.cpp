@@ -21,6 +21,7 @@
 
 
 #include "snatcher/graphics.h"
+#include "snatcher/input.h"
 #include "snatcher/saveload.h"
 #include "snatcher/script.h"
 #include "snatcher/snatcher.h"
@@ -203,7 +204,7 @@ void SaveLoadManager::loadState(int slot, GameState &state) {
 	Common::InSaveFile *in = openFileForLoading(slot, state, header);
 
 	_vm->_keyRepeat = in->readByte();
-	_vm->_enableLightGun = in->readByte();
+	_vm->enableLightGun(in->readByte());
 
 	state.phase = in->readSint16BE();
 	state.updateFlags = in->readSint16BE();
@@ -252,7 +253,7 @@ void SaveLoadManager::saveState(int slot, GameState &state, SaveFlags flags) {
 	Common::OutSaveFile *out = openFileForSaving(slot, _desc, state);
 
 	out->writeByte(_vm->_keyRepeat);
-	out->writeByte(_vm->_enableLightGun);
+	out->writeByte(_vm->_lightGunEnabled);
 
 	out->writeSint16BE(state.phase);
 	out->writeSint16BE(state.updateFlags);

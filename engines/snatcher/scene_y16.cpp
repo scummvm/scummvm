@@ -235,7 +235,7 @@ SH_IMPL_FRM(Y16, 23) {
 }
 
 SH_IMPL_FRM(Y16, 25) {
-	if (!(_vm->input().singleFrameControllerFlags & 0x80)) {
+	if (!(state.input.singleFrameControllerFlags & 0x80)) {
 		--state.frameNo;
 		return;
 	}

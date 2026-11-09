@@ -33,14 +33,7 @@
 
 namespace Snatcher {
 
-UI::UI(GraphicsEngine *gfx, CmdQueue *que, ResourcePointer *scd, FanTranslationHandler *translator) : _gfx(gfx), _que(que), _scd(scd), _translator(translator), _sceneId(0), _textLineBreak(0),
-	_dialogTextBuffer(nullptr), _textColor(0), _scriptTextResource(nullptr), _scriptCurText(nullptr), _textY(0), _headLineYOffset(0), _sceneTextOffsCur(0), _textLineEnd(0), _sceneInfo(0),
-		_flashLight(), _sceneTextOffsStart(0), _waitCursorFrame(0), _waitCursorAnimDelay(0), _progress(-1), _progress2(-1), _controllerCfg(0), _verbInterfaceMode(0), _verbsInterpreterMode(0),
-			_lastVerbFirstPage(0), _numVerbsFirstPage(0), _numVerbsLastPage(0), _lastVerbLastPage(0), _numVerbsMax(0), _verbsTabCurPage(0), _lastVerbDrawn(0), _verbTextBuffer(nullptr), _sceneTextOffset(0),
-				_scriptVerbsArray(nullptr), _scriptSentenceArray(nullptr), _prevSelectedVerb(0), _selectedVerb(0), _lastHiliteVerb(0), _hiliteVerb(0), _savedHiliteVerb(0), _textInputMarginLeft(0),
-					_videoPhoneMode(0), _textInputColumnCur(0), _textInputColumnMax(0), _textInputCursorState(0), _textInputCursorBlinkCnt(0), _underscoreStr(nullptr), _textInputStr(nullptr),
-						_vkeybPosTotal(0), _vkeybColumnWidth(0), _verbsTabLayoutMap(nullptr), _verbsTabOffsX(0), _verbsTabOffsY(0), _hilitePosX(0), _hilitePosY(0), _vkeybVisible(false) {
-
+UI::UI(GraphicsEngine *gfx, CmdQueue *que, ResourcePointer *scd, FanTranslationHandler *translator) : _gfx(gfx), _que(que), _scd(scd), _translator(translator), _flashLight() {
 	_dialogTextBuffer = new uint8[256]();
 	_verbTextBuffer = new uint8[50]();
 	_underscoreStr = new uint8[12]();
@@ -353,7 +346,7 @@ bool UI::drawVerbs() {
 	return true;
 }
 
-bool UI::verbsTabInputPrompt(const SnatcherEngine::Input &input) {
+bool UI::verbsTabInputPrompt(const InputState &input) {
 	assert (_progress2 >= 100);
 	if (_verbsInterpreterMode == 2) {
 		if (_progress2 & 0x80) {
@@ -762,7 +755,7 @@ void UI::verbSelect2setResult() {
 	_selectedVerb = (i == _scriptVerbsArray->size()) ? 1 : i + 1;
 }
 
-void UI::verbsTabHandleInput(const SnatcherEngine::Input &input) {
+void UI::verbsTabHandleInput(const InputState &input) {
 	if (_progress2 & 0x100) {
 		if (_verbInterfaceMode < 2)
 			drawHiliteVerb(1);

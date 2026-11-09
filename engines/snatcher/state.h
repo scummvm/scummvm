@@ -35,81 +35,86 @@ class SceneModule;
 class FIO;
 
 struct Config {
-	Config() : volumeMusic(0), volumeSFX(0), volumeSpeech(0), lightGunAvailable(1), useLightGun(0), controllerSetup(0), disableStereo(0), hasRAMCart(1), hasFreeBuram(1), lightGunBias(0, -16) {}
-	int16 volumeMusic;
-	int16 volumeSFX;
-	int16 volumeSpeech;
-	int16 lightGunAvailable;
-	int16 useLightGun;
-	int16 controllerSetup;
-	int16 disableStereo;
-	int16 hasRAMCart;
-	int16 hasFreeBuram;
-	Common::Point lightGunBias;
+	Config() {}
+	int16 volumeMusic = 0;
+	int16 volumeSFX = 0;
+	int16 volumeSpeech = 0;
+	int16 lightGunAvailable = 1;
+	int16 useLightGun = 0;
+	int16 controllerSetup = 0;
+	int16 disableStereo = 0;
+	int16 hasRAMCart = 1;
+	int16 hasFreeBuram = 1;
+	Common::Point lightGunBias = Common::Point(0, -16);
 };
 
 struct SaveInfo {
-	SaveInfo() : slotUsage(0), saveCount(0), act(0) {}
+	SaveInfo() {} 
 	struct Slot {
-		Slot() : playTime(0), numSaves(0), act(0), desc() {}
+		Slot() {}
 		Common::String desc;
-		uint16 numSaves;
-		uint16 playTime;
-		uint8 act;
+		uint16 numSaves = 0;
+		uint16 playTime = 0;
+		uint8 act = 0;
 	} slots[4];
-	int16 slotUsage;
-	int16 saveCount;
-	uint8 act;
+	int16 slotUsage = 0;
+	int16 saveCount = 0;
+	uint8 act = 0;
 };
 
 struct Script {
-	Script(uint32 textResourceOffset, int16 &chaptr) : sentenceDone(0), sentencePos(0), data(nullptr), dataSize(0), curPos(0), newPos(0xFFFF), curFileNo(0), curGfxScript(-1), phase(chaptr), textResOffset(textResourceOffset) {}
+	Script(uint32 textResourceOffset, int16 &chaptr) : textResOffset(textResourceOffset), phase(chaptr) {}
 	~Script() {
 		delete[] data;
 	}
 	const uint8 *getTextResource() const {
 		return data + textResOffset;
 	}
-	uint8 sentenceDone;
-	uint8 sentencePos;
-	uint8 curFileNo;
-	int16 curGfxScript;
-	const uint8 *data;
-	uint32 dataSize;
-	uint16 curPos;
-	uint16 newPos;
+	uint8 sentenceDone = 0;
+	uint8 sentencePos = 0;
+	uint8 curFileNo = 0;
+	int16 curGfxScript = -1;
+	const uint8 *data = nullptr;
+	uint32 dataSize = 0;
+	uint16 curPos = 0;
+	uint16 newPos = 0xFFFF;
 	int16 &phase;
-	const uint32 textResOffset;
+	const uint32 textResOffset = 0;
 
 	struct Temp {
-		Temp() : curFileNo(0), curPos(0) {
-			memset(arr4, 0, sizeof(arr4));
-		}
-		uint8 curFileNo;
-		uint16 curPos;
-		uint16 arr4[4];
+		uint8 curFileNo = 0;
+		uint16 curPos = 0;
+		uint16 arr4[4] = {0};
 	} temp;
 };
 
+struct InputState {
+	uint16 singleFrameControllerFlags = 0;
+	uint16 sustainedControllerFlags = 0;
+	uint16 singleFrameControllerFlagsRemapped = 0;
+	uint16 sustainedControllerFlagsRemapped = 0;
+	Common::Point lightGunPos = Common::Point(0, 0);
+};
+
 struct GameState {
-	GameState() : frameNo(0), frameState(0), modFinish(0), modPhaseTop(0), modPhaseSub(0), counter(0), modIndex(0), menuSelect(0), prologue(0),
-		pendingSaveLoad(0), phase(0), updateFlags(0), saveInfo(), conf(), script(MemMapping::MEM_SCRIPT_TEXT_LOCATION - MemMapping::MEM_SCRIPT_LOCATION, phase), totalPlayTime(0) {}
-	int16 frameNo;
-	int16 frameState;
-	int16 modFinish;
-	int16 modPhaseTop;
-	int16 modPhaseSub;
-	int16 counter;
-	int16 modIndex;
-	int16 menuSelect;
-	int16 pendingSaveLoad;
-	int16 prologue;
-	int16 phase;
-	int16 updateFlags;
+	GameState() : saveInfo(), conf(), script(MemMapping::MEM_SCRIPT_TEXT_LOCATION - MemMapping::MEM_SCRIPT_LOCATION, phase) {}
+	int16 frameNo = 0;
+	int16 frameState = 0;
+	int16 modFinish = 0;
+	int16 modPhaseTop = 0;
+	int16 modPhaseSub = 0;
+	int16 counter = 0;
+	int16 modIndex = 0;
+	int16 menuSelect = 0;
+	int16 pendingSaveLoad = 0;
+	int16 prologue = 0;
+	int16 phase = 0;
+	int16 updateFlags = 0;
+	uint32 totalPlayTime = 0;
 	SaveInfo saveInfo;
 	Config conf;
 	Script script;
-	uint32 totalPlayTime;
+	InputState input;
 };
 
 } // End of namespace Snatcher

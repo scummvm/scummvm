@@ -40,14 +40,10 @@ public:
 
 	virtual void enqueuePrintJob(const uint8 *text) = 0;
 	virtual void setPrintDelay(int delay) = 0;
-	//virtual void setColor(uint8 color) = 0;
 
 	virtual void draw() = 0;
 	virtual void reset() = 0;
-	//virtual void requestRefresh(bool req) = 0;
 	virtual bool needsPrint() const = 0;
-
-protected:
 
 private:
 	static TextRenderer *createSegaTextRenderer(Animator *animator);
