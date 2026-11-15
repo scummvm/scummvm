@@ -117,12 +117,10 @@ void MM2Engine::loadMenu2ItemNames() {
 	const uint count = file.size() / 20;
 	_menu2ItemNames.resize(count);
 	for (uint i = 0; i < count; ++i) {
-		char name[13];
-		file.read(name, 12);
-		name[12] = '\0';
-		file.skip(8);
-		_menu2ItemNames[i] = name;
-		_menu2ItemNames[i].trim();
+		char record[21];
+		file.read(record, 20);
+		record[20] = '\0';
+		_menu2ItemNames[i] = record;
 	}
 }
 
