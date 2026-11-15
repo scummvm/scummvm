@@ -73,8 +73,14 @@ void Intro::runScreen() {
 	g_engine->showIntro();
 	if (!g_engine->shouldQuit()) {
 		g_engine->loadSpellMetadata();
-		g_engine->quitGame();
+		replaceView("MainMenu");
 	}
+}
+
+void MainMenu::runScreen() {
+	MetaEngine::setKeybindingMode(KBMODE_MENUS);
+	g_engine->runMainMenu();
+	replaceView("MainMenu");
 }
 
 } // namespace Views

@@ -304,6 +304,7 @@ MODULE_OBJS += \
 	mm2/formats/world.o \
 	mm2/gfx/gfx.o \
 	mm2/intro.o \
+	mm2/main_menu.o \
 	mm2/metaengine.o \
 	mm2/mm2.o \
 	mm2/screen.o \
