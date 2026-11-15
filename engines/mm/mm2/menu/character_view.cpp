@@ -268,7 +268,7 @@ void MM2Engine::drawMenu2CharacterDetail(uint key, uint slot) {
 
 void MM2Engine::drawMenu2SpellGrid(uint slot) {
 	const byte color = _renderMode == Common::kRenderCGA ? 3 : 14;
-	const byte background = _renderMode == Common::kRenderCGA ? 1 : 1;
+	const byte background = _renderMode == Common::kRenderCGA ? 0 : 1;
 	const uint base = menu2RosterOffset(slot);
 	if (base + 0x56 >= _menu2Roster.size())
 		return;
