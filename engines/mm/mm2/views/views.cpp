@@ -79,7 +79,12 @@ void Intro::runScreen() {
 
 void MainMenu::runScreen() {
 	MetaEngine::setKeybindingMode(KBMODE_MENUS);
-	g_engine->runMainMenu();
+	if (g_engine->runMainMenu())
+		replaceView("CharacterMenu");
+}
+
+void CharacterMenu::runScreen() {
+	g_engine->runMenu2();
 	replaceView("MainMenu");
 }
 

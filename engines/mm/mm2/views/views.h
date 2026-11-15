@@ -62,9 +62,17 @@ public:
 	MainMenu() : ScreenView("MainMenu") {}
 };
 
+class CharacterMenu : public ScreenView {
+protected:
+	void runScreen() override;
+public:
+	CharacterMenu() : ScreenView("CharacterMenu") {}
+};
+
 struct ScreenViews {
 	Intro _intro;
 	MainMenu _mainMenu;
+	CharacterMenu _characterMenu;
 };
 
 } // namespace Views
