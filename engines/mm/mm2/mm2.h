@@ -48,8 +48,15 @@ namespace Views {
 struct ScreenViews;
 }
 
+class RuntimeServices;
+class ScriptServices;
+class MonsterAnimationServices;
+
 class MM2Engine : public MMEngine, public Graphics::Views::Events {
 	friend class Views::ScreenViews;
+	friend class RuntimeServices;
+	friend class ScriptServices;
+	friend class MonsterAnimationServices;
 private:
 	Views::ScreenViews *_views = nullptr;
 	Common::Queue<Common::Event> _engineEvents;
@@ -167,6 +174,50 @@ private:
 	uint16 waitPlayKeyboard(uint16 count);
 	bool isPlayKeyPending();
 	void playPlaySoundEffect(int16 effect);
+	struct QueuedSprite { int image, x, y; };
+	Common::Array<QueuedSprite> _playSpriteQueue;
+	Formats::ImageResource _playSky, _playFloor, _playWalls, _playAnimation, _playAutomap, _playTerrain;
+	Formats::ImageResource _playOutdoorImages[3];
+	const Formats::ImageFrame *_playFloorFrame = nullptr;
+	byte _playMapType = 0;
+	const byte *_playMapAttributes = nullptr;
+	Formats::MonsterAnimationResource _playScriptMonster;
+	Common::Array<byte> _encounterMonsters;
+	byte _encounterDisplayMode = 0;
+	Common::ScopedPtr<RuntimeServices> _playServices;
+	Common::ScopedPtr<ScriptServices> _scriptServices;
+	Common::ScopedPtr<MonsterAnimationServices> _monsterAnimationServices;
+
+	bool loadIndoorResources(byte type);
+	bool loadOutdoorTerrain();
+	void drawPlayFrame(const Formats::ImageResource &resource, int image, int x, int y);
+	void drawAutomapPanel();
+	void drawOutdoorPanel();
+	bool drawOutdoorScene();
+	void redrawPlayView();
+	bool beginEncounter();
+	bool drawTrapFrame(uint16 frame, uint16 x, uint16 y);
+	bool startCombatRound();
+	bool animateMonsterInput(uint16 &key);
+	void freeMonsterFrames();
+	bool prepareMonsterAnimation(byte image);
+	bool drawTerrainImage(byte image, byte frame);
+	bool reloadPlayResources();
+	bool finishEncounter();
+	bool animatePlayInput(uint16 &key);
+	bool processMapTransition(Formats::MapTransitionAction action, uint16 argument, uint32 &result);
+	bool processBoundaryTransition(const Formats::MapBoundaryResult &boundary);
+	void refreshPlayBoundary();
+	bool syncControlRoster();
+	bool selectInnParty(byte mode);
+	bool showPartyLost();
+	bool redrawPartyLost();
+	bool advanceRest(int16 ticks);
+	void refreshStatus();
+	bool processPlaySearch();
+	bool processPlayLoopAction(Formats::PlayLoopAction action, uint16 argument, uint16 &result);
+	bool processPlayCommand(Formats::PlayCommandAction action, uint16 argument);
+	bool resumeControlDeath();
 
 protected:
 	Common::Error run() override;

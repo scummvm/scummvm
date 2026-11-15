@@ -43,6 +43,7 @@
 #include "mm/mm2/sound.h"
 #include "mm/mm2/timing.h"
 #include "mm/mm2/views/views.h"
+#include "mm/mm2/play/play_services.h"
 #include <functional>
 #include "common/endian.h"
 #include "common/random.h"
