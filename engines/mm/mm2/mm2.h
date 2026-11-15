@@ -99,7 +99,7 @@ private:
 	Common::Path getImageResourceName(const char *name) const;
 	Common::String menu2RosterSaveName() const;
 	void initRenderMode();
-	void loadFont();
+	bool loadFont();
 	void drawSurface(const Graphics::ManagedSurface &surface, int x, int y,
 		const Graphics::ManagedSurface *mask = nullptr, bool updateScreen = true);
 	void writeDisplayPixels(const byte *pixels, uint pitch, int x, int y, int width, int height);

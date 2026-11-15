@@ -26,7 +26,6 @@
 #include "common/str.h"
 #include "common/system.h"
 #include "engines/util.h"
-#include "graphics/fonts/dosfont.h"
 #include "graphics/managed_surface.h"
 #include "graphics/framelimiter.h"
 #include "mm/mm2/console.h"
@@ -212,9 +211,7 @@ void MM2Engine::drawTextAt(uint textX, uint textY, const Common::String &text, b
 				for (uint i = segmentStart; i < segmentEnd; ++i) {
 					const uint chr = (byte)text[i] & 0x7f;
 					for (uint y = 0; y < kTextCellHeight; ++y) {
-						const byte rowBits = _fontData.empty() ?
-							Graphics::DosFont::fontData_PCBIOS[chr * kTextCellHeight + y] :
-							_fontData[chr * kTextCellHeight + y];
+						const byte rowBits = _fontData[chr * kTextCellHeight + y];
 						byte *dst = (byte *)surface.getBasePtr((i - segmentStart) * kTextCellWidth, y);
 						for (uint x = 0; x < kTextCellWidth; ++x) {
 							if (rowBits & (1 << (7 - x))) {

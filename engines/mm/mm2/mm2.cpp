@@ -27,7 +27,6 @@
 #include "common/system.h"
 #include "common/translation.h"
 #include "engines/util.h"
-#include "graphics/fonts/dosfont.h"
 #include "graphics/managed_surface.h"
 #include "graphics/framelimiter.h"
 #include "mm/mm2/console.h"
@@ -84,15 +83,15 @@ Common::Path MM2Engine::getImageResourceName(const char *name) const {
 	return Common::Path(filename);
 }
 
-void MM2Engine::loadFont() {
+bool MM2Engine::loadFont() {
 	Common::File f;
-	if (!f.open("mm2.ch") && !f.open("MM2.CH"))
-		return;
+	if ((!f.open("mm2.ch") && !f.open("MM2.CH")) || f.size() < 128 * kTextCellHeight) {
+		GUIErrorMessage(_("Could not load the game font MM2.CH"));
+		return false;
+	}
 
 	_fontData.resize(f.size());
-	f.read(_fontData.data(), _fontData.size());
-	if (_fontData.size() < 128 * kTextCellHeight)
-		_fontData.clear();
+	return f.read(_fontData.data(), _fontData.size()) == _fontData.size();
 }
 
 bool MM2Engine::delayWithInput(uint32 millis) {
@@ -213,7 +212,8 @@ Common::Error MM2Engine::run() {
 	initGraphics(320, 200);
 	Gfx::GFX::setPalette(_renderMode);
 	mixResidentSeedWithClock();
-	loadFont();
+	if (!loadFont())
+		return Common::kNoError;
 	setDebugger(new Console());
 
 	MetaEngine::setKeybindingMode(KBMODE_MENUS);
