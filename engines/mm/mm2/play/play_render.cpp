@@ -206,18 +206,7 @@ bool MM2Engine::drawOutdoorScene() {
 		if (!skyFrame) return false;
 		drawSurface(skyFrame->_surface, 8, 8, &skyFrame->_mask, false);
 	} else {
-		static const byte xPoints[] = {3,9,13,13,2,4,9,12,2,4,9,13,3,5,7,10};
-		static const byte yPoints[] = {30,53,11,12,23,54,56,20,55,22,50,10,37,18,25,45};
-		fillPixelRectInclusive(8, 8, 0xd7, 0x43, 0);
-		int base = state[0x3cf] == 'N' ? 0 : state[0x3cf] == 'W' ? 4 : state[0x3cf] == 'S' ? 8 : 12;
-		byte color = state[0x341];
-		for (int i = 0; i < 7; ++i) {
-			const int index = base + i;
-			const int x = (xPoints[index] + (i > 3 ? 12 : 0)) * 8 + 8;
-			fillPixelRectInclusive(x, yPoints[index], x, yPoints[index], color);
-			if (base + i + 1 >= 16) base = 0;
-			color = color == state[0x341] ? state[0x346] : state[0x341];
-		}
+		drawPlayDirection();
 	}
 	for (uint i = 0; i < 4; ++i) {
 		const uint16 y = 0x80 - READ_LE_UINT16(state + 0x159e + i * 2);
@@ -270,6 +259,22 @@ bool MM2Engine::drawOutdoorScene() {
 		if (!drawObject(resource, image, x, y)) return false;
 	}
 	return true;
+}
+
+void MM2Engine::drawPlayDirection() {
+	static const byte xPoints[] = {3,9,13,13,2,4,9,12,2,4,9,13,3,5,7,10};
+	static const byte yPoints[] = {30,53,11,12,23,54,56,20,55,22,50,10,37,18,25,45};
+	const byte *state = _playResidentState.data();
+	fillPixelRectInclusive(8, 8, 0xd7, 0x43, 0);
+	int base = state[0x3cf] == 'N' ? 0 : state[0x3cf] == 'W' ? 4 : state[0x3cf] == 'S' ? 8 : 12;
+	byte color = state[0x341];
+	for (int i = 0; i < 7; ++i) {
+		const int index = base + i;
+		const int x = (xPoints[index] + (i > 3 ? 12 : 0)) * 8 + 8;
+		fillPixelRectInclusive(x, yPoints[index], x, yPoints[index], color);
+		if (base + i + 1 >= 16) base = 0;
+		color = color == state[0x341] ? state[0x346] : state[0x341];
+	}
 }
 
 void MM2Engine::redrawPlayView() {
@@ -331,6 +336,8 @@ void MM2Engine::redrawPlayView() {
 		error("MM2: Missing play view background frame");
 	drawSurface(floorFrame->_surface, 8, 0x44, &floorFrame->_mask, false);
 	drawSurface(skyFrame->_surface, 8, 8, &skyFrame->_mask, false);
+	if (int16(READ_LE_UINT16(&_playResidentState[0x3cc])) > 0x7f && ceilingIndex == 0)
+		drawPlayDirection();
 	static const int centerX[] = {32, 64, 88, 104}, centerY[] = {22, 40, 54, 62};
 	static const int leftX[] = {8, 32, 64, 88}, leftY[] = {8, 22, 40, 54};
 	static const int rightX[] = {192, 160, 136, 120};

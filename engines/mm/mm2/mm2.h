@@ -197,6 +197,7 @@ private:
 	void drawOutdoorPanel();
 	bool drawOutdoorScene();
 	void redrawPlayView();
+	void drawPlayDirection();
 	bool beginEncounter();
 	bool drawTrapFrame(uint16 frame, uint16 x, uint16 y);
 	bool startCombatRound();
