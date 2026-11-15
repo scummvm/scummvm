@@ -32,6 +32,10 @@
 #ifdef ENABLE_MM1
 #include "mm/mm1/mm1.h"
 #endif
+#ifdef ENABLE_MM2
+#include "mm/mm2/metaengine.h"
+#include "mm/mm2/mm2.h"
+#endif
 #ifdef ENABLE_XEEN
 #include "mm/xeen/xeen.h"
 #include "mm/xeen/metaengine.h"
@@ -139,6 +143,11 @@ Common::Error MMMetaEngine::createInstance(OSystem *syst, Engine **engine, const
 		*engine = new MM::MM1::MM1Engine(syst, gd);
 		break;
 #endif
+#ifdef ENABLE_MM2
+	case MM::GType_MightAndMagic2:
+		*engine = new MM::MM2::MM2Engine(syst, gd);
+		break;
+#endif
 #ifdef ENABLE_XEEN
 	case MM::GType_Clouds:
 	case MM::GType_DarkSide:
@@ -207,6 +216,16 @@ Common::KeymapArray MMMetaEngine::initKeymaps(const char *target) const {
 	}
 #endif
 
+#ifdef ENABLE_MM2
+	const Common::String mm2GameId = getGameId(target);
+	if (mm2GameId == "mm2") {
+		KeymapArray mm2Keymaps = MM::MM2::MetaEngine::initKeymaps();
+
+		for (KeymapArray::iterator it = mm2Keymaps.begin(); it != mm2Keymaps.end(); ++it)
+			keymaps.push_back(*it);
+	}
+#endif
+
 	return keymaps;
 }
 
@@ -225,7 +244,7 @@ Common::String MMMetaEngine::getGameId(const Common::String &target) {
 
 bool MMMetaEngine::isXeenGame(const Common::String &target) {
 	Common::String gameId = getGameId(target);
-	if (gameId == "mm1" || gameId == "mm1_enh")
+	if (gameId == "mm1" || gameId == "mm1_enh" || gameId == "mm2")
 		return false;
 
 	return true;

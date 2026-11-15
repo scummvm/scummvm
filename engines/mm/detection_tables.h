@@ -75,6 +75,22 @@ static const MightAndMagicGameDescription GAME_DESCRIPTIONS[] = {
 	},
 
 	{
+		// Might and Magic 2
+		{
+			"mm2",
+			nullptr,
+			AD_ENTRY2s("monsters.16", "b7fb42ad329e8c84a2e5359f28ac5da5", 168257,
+				"monsters.4", "f601238e94e1c5f13d3d7cec68fa3890", 124291),
+			Common::EN_ANY,
+			Common::kPlatformDOS,
+			ADGF_UNSTABLE,
+			GUIO2(GUIO_RENDEREGA, GUIO_RENDERCGA)
+		},
+		GType_MightAndMagic2,
+		0
+	},
+
+	{
 		// World of Xeen
 		{
 			"worldofxeen",

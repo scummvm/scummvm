@@ -28,6 +28,7 @@ namespace MM {
 
 enum {
 	GType_MightAndMagic1,
+	GType_MightAndMagic2,
 	GType_Clouds,
 	GType_DarkSide,
 	GType_WorldOfXeen,
