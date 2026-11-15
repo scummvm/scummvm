@@ -90,28 +90,21 @@ void MM2Engine::showPlayEntry() {
 	if (_spellMetadata.size() != 0xc0)
 		error("MM2: Spell metadata was not initialized");
 	Common::copy(_spellMetadata.begin(), _spellMetadata.end(), _playResidentState.begin() + 0x7d60);
-	static const byte cursorFrames[] = {0x1c, 0x1d, 0x05, 0x1f, 0x1c, 0x1d, 0x05, 0x1f};
-	Common::copy(cursorFrames, cursorFrames + sizeof(cursorFrames), _playResidentState.begin() + 0x50a);
+	applyResidentTable("prompt_cursor");
 	WRITE_LE_UINT16(&_playResidentState[0x4964], 1);
-	if (_menu2Roster.size() < 0x1860 || _menu2PartySlots.size() > 8 ||
-			!Formats::WorldData::setupCharacterClasses(_playResidentState.data(), _playResidentState.size()) ||
-			!Formats::WorldData::setupTrainingData(_playResidentState.data(), _playResidentState.size()) ||
-			!Formats::WorldData::setupPlaySearchText(_playResidentState.data(), _playResidentState.size()) ||
-			!Formats::WorldData::setupRewardText(_playResidentState.data(), _playResidentState.size()) ||
-			!Formats::WorldData::setupTrapData(_playResidentState.data(), _playResidentState.size()) ||
-			!Formats::WorldData::setupRestData(_playResidentState.data(), _playResidentState.size()) ||
-			!Formats::WorldData::setupMapViewData(_playResidentState.data(), _playResidentState.size()) ||
-			!Formats::WorldData::setupBrainData(_playResidentState.data(), _playResidentState.size()) ||
-			!Formats::WorldData::setupCavesData(_playResidentState.data(), _playResidentState.size()) ||
-			!Formats::WorldData::setupInnText(_playResidentState.data(), _playResidentState.size()) ||
-			!Formats::WorldData::setupAttributeThresholds(_playResidentState.data(), _playResidentState.size()) ||
-			!Formats::WorldData::setupTerrainImages(_playResidentState.data(), _playResidentState.size()) ||
-			!Formats::WorldData::setupMonsterTables(_playResidentState.data(), _playResidentState.size()) ||
-			!Formats::WorldData::transferPersistentState(_playResidentState.data(), _playResidentState.size(),
-				_menu2PersistentState.data(), _menu2PersistentState.size(), true) ||
-			!Formats::WorldData::setupTerrainClasses(_playResidentState.data(), _playResidentState.size()) ||
-			!Formats::WorldData::setupOutdoorTerrain(_playResidentState.data(), _playResidentState.size()))
+	if (_menu2Roster.size() < 0x1860 || _menu2PartySlots.size() > 8)
 		error("MM2: Could not initialize play state");
+	static const char *const kPlayTables[] = {
+		"character_classes", "training", "search_text", "reward_text", "traps", "rest", "map_view",
+		"brain", "caves", "inn_text", "attribute_thresholds", "terrain_images", "monster_tables"
+	};
+	for (const char *table : kPlayTables)
+		applyResidentTable(table);
+	if (!Formats::WorldData::transferPersistentState(_playResidentState.data(), _playResidentState.size(),
+			_menu2PersistentState.data(), _menu2PersistentState.size(), true))
+		error("MM2: Could not initialize play state");
+	applyResidentTable("terrain_classes");
+	applyResidentTable("outdoor_terrain");
 	Common::copy(_menu2Roster.begin(), _menu2Roster.begin() + 0x1860, _playResidentState.begin() + 0x7e20);
 	for (uint i = 0; i < 8; ++i)
 		WRITE_LE_UINT16(&_playResidentState[0x416 + i * 2], i < _menu2PartySlots.size() ? _menu2PartySlots[i] : 0xffff);
@@ -120,19 +113,13 @@ void MM2Engine::showPlayEntry() {
 	_playResidentState[0x393] = _playX;
 	_playResidentState[0x394] = _playY;
 	_playResidentState[0x3cf] = _playFacing;
-	static const byte egaColors[] = {4, 10, 2, 9, 1, 11, 8, 14, 15};
-	static const byte cgaColors[] = {2, 2, 1, 1, 0, 3, 0, 3, 3};
-	const byte *colors = _renderMode == Common::kRenderCGA ? cgaColors : egaColors;
-	Common::copy(colors, colors + sizeof(egaColors), _playResidentState.begin() + 0x33e);
-	static const byte eventFacingMasks[] = {0x10, 0, 0x20, 0, 0x40, 0, 0x80, 0};
-	Common::copy(eventFacingMasks, eventFacingMasks + sizeof(eventFacingMasks),
-		_playResidentState.begin() + 0x16d2);
-	static const byte outdoorDrawData[] = {
-		184,0,160,0,136,0,112,0,20,0,35,0,50,0,60,0,0,0,1,2,40,0,40,0,64,0,88,0,
-		21,0,21,0,42,0,50,0,4,0,5,0,2,0,3,0,8,0,16,0,32,0,88,0,36,0,46,0,50,0,58,0,
-		6,7,2,3,176,0,152,0,136,0,120,0,36,0,46,0,50,0,58,0
-	};
-	Common::copy(outdoorDrawData, outdoorDrawData + sizeof(outdoorDrawData), _playResidentState.begin() + 0x1596);
+	applyResidentTable("colors_ega");
+	if (_renderMode == Common::kRenderCGA) {
+		static const byte cgaColors[] = {2, 2, 1, 1, 0, 3, 0, 3, 3};
+		Common::copy(cgaColors, cgaColors + sizeof(cgaColors), _playResidentState.begin() + 0x33e);
+	}
+	applyResidentTable("event_facing_masks");
+	applyResidentTable("outdoor_draw");
 	WRITE_LE_UINT16(&_playResidentState[0x42c], 0xffff);
 	if (!_worldData.load() || !_worldData.attributesForMap(_playMap))
 		error("MM2: Could not load map data for screen %u", _playMap);

@@ -296,6 +296,7 @@ endif
 ifdef ENABLE_MM2
 MODULE_OBJS += \
 	mm2/console.o \
+	mm2/data/resident.o \
 	mm2/formats/character_script.o \
 	mm2/formats/event_script.o \
 	mm2/formats/images.o \

@@ -25,6 +25,7 @@
 #include "common/rendermode.h"
 #include "common/str.h"
 #include "common/system.h"
+#include "common/translation.h"
 #include "engines/util.h"
 #include "graphics/fonts/dosfont.h"
 #include "graphics/managed_surface.h"
@@ -39,6 +40,7 @@
 #include "mm/mm2/formats/wrapped_text.h"
 #include "mm/mm2/formats/text_window.h"
 #include "mm/mm2/gfx/gfx.h"
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/sound.h"
 #include "mm/mm2/timing.h"
@@ -199,6 +201,11 @@ void MM2Engine::sleepMillis(uint32 millis) {
 void MM2Engine::pumpViewEvents() {
 	if (!pumpEvents() && !shouldQuit())
 		quitGame();
+}
+
+void MM2Engine::applyResidentTable(const char *name) {
+	if (!Data::setupResidentData(name, _playResidentState.data(), _playResidentState.size()))
+		error("MM2: Could not set up resident data %s", name);
 }
 
 Common::Error MM2Engine::run() {

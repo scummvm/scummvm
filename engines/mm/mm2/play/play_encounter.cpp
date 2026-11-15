@@ -61,8 +61,8 @@ bool MM2Engine::beginEncounter() {
 	WRITE_LE_UINT16(&_playResidentState[0x5974], READ_LE_UINT16(&_playResidentState[0x426]));
 	if (!Formats::WorldData::clearPendingTreasure(_playResidentState.data(), _playResidentState.size()))
 		return false;
-	if (!Formats::setupCombatTables(_playResidentState.data(), _playResidentState.size()) ||
-			!Formats::setupEncounterState(_playResidentState.data(), _playResidentState.size(), encounterDisplayMode) ||
+	applyResidentTable("combat_tables");
+	if (!Formats::setupEncounterState(_playResidentState.data(), _playResidentState.size(), encounterDisplayMode) ||
 			!Formats::WorldData::loadMonsterRecords(encounterMonsters) ||
 			!Formats::prepareCombatEncounter(_playResidentState.data(), _playResidentState.size(),
 				encounterMonsters.data(), encounterMonsters.size(), encounterDisplayMode))

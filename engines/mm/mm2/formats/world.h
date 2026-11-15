@@ -197,15 +197,6 @@ private:
 	Common::Array<byte> _mapFile;
 
 public:
-	static bool setupTrainingData(byte *resident, uint residentSize);
-	static bool setupPlaySearchText(byte *resident, uint residentSize);
-	static bool setupRewardText(byte *resident, uint residentSize);
-	static bool setupTrapData(byte *resident, uint residentSize);
-	static bool setupRestData(byte *resident, uint residentSize);
-	static bool setupMapViewData(byte *resident, uint residentSize);
-	static bool setupBrainData(byte *resident, uint residentSize);
-	static bool setupCavesData(byte *resident, uint residentSize);
-	static bool setupInnText(byte *resident, uint residentSize);
 	static bool removeBrainSkill(byte *resident, uint residentSize, uint16 record, byte skill);
 	static bool processRest(byte *resident, uint residentSize, RestServices &services);
 	static bool removePartyRosterSlot(byte *resident, uint residentSize, uint16 slot);
@@ -241,13 +232,8 @@ public:
 		bool outdoor, const byte lookaheadTiles[2], const byte terrainClassTable[32], int16 skill11Count, int16 skill13Count,
 		byte mapAttribute, byte waterWalk);
 	static bool getResidentBlockReason(const byte *resident, uint residentSize, int16 &reason);
-	static bool setupTerrainClasses(byte *resident, uint residentSize);
-	static bool setupCharacterClasses(byte *resident, uint residentSize);
 	static bool hasActivePartyMember(const byte *resident, uint residentSize, bool &active);
 	static bool countPartySecondarySkill(const byte *resident, uint residentSize, byte skill, int16 &count);
-	static bool setupAttributeThresholds(byte *resident, uint residentSize);
-	static bool setupTerrainImages(byte *resident, uint residentSize);
-	static bool setupMonsterTables(byte *resident, uint residentSize);
 	static bool getResidentTerrainImage(const byte *resident, uint residentSize, byte code, byte &image);
 	static bool applyCharacterDamage(byte *resident, uint residentSize, uint16 record, uint16 damage,
 			byte &reductionFlag, byte &magicFlag, byte &resistanceKind);
@@ -260,7 +246,6 @@ public:
 	static bool deductPartyFood(byte *resident, uint residentSize, byte cost, bool &paid);
 	static bool resolveBribe(byte *resident, uint residentSize, uint16 amount,
 			byte threshold, byte roll, uint16 &choice);
-	static bool setupOutdoorTerrain(byte *resident, uint residentSize);
 	static bool selectOutdoorTerrain(const byte *resident, uint residentSize, OutdoorTerrainSelection &selection);
 	static bool advanceTime(int16 ticks, byte *resident, uint residentSize, byte *roster,
 		uint rosterSize, const uint16 *partySlots, uint partySlotCount, int16 partyCount,

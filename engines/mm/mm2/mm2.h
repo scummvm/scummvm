@@ -25,6 +25,8 @@
 #include "common/rendermode.h"
 #include "common/array.h"
 #include "common/events.h"
+#include "common/hash-str.h"
+#include "common/hashmap.h"
 #include "common/queue.h"
 #include "common/ptr.h"
 #include "graphics/managed_surface.h"
@@ -244,6 +246,9 @@ public:
 
 	void showIntro();
 	void loadSpellMetadata();
+
+
+	void applyResidentTable(const char *name);
 	bool runMainMenu();
 	bool runMenu2();
 	void showPlayEntry();

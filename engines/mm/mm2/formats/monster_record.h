@@ -22,32 +22,6 @@ namespace MM {
 namespace MM2 {
 namespace Formats {
 
-inline bool setupCombatTables(byte *resident, uint residentSize) {
-	if (!resident || residentSize < 0x4dd0)
-		return false;
-	static const byte scalesAndChances[] = {1, 0, 10, 0, 100, 0, 232, 3,
-		0, 10, 20, 35, 50, 75, 90, 100, 'E', 'n', 'c', 'o', 'u', 'n', 't', 'e'};
-	static const byte difficultyTiers[] = {0, 1, 2, 5};
-	static const byte fleeThresholds[] = {3, 9, 24, 255};
-	static const byte hitThresholds[] = {40, 45, 50, 55, 60, 65, 70, 75, 80, 90, 100, 120, 150, 250, 100, 200};
-	static const byte touchChances[] = {20, 30, 40, 50, 60, 70, 80, 90, 95, 96, 97, 98, 99, 110, 100, 100};
-	static const byte attackDivisors[] = {1, 1, 1, 3, 4, 2, 2, 1, 4, 4, 5, 7, 10, 5, 5, 4};
-	static const byte treasureTables[] = {25, 40, 50, 55, 70, 75, 100, 0, 5, 60, 200, 0,
-		0, 24, 53, 65, 65, 13, 19, 26, 91, 6, 13, 19, 114, 3, 10, 12,
-		126, 8, 23, 28, 154, 2, 4, 5, 159, 22, 34, 48};
-	static const char targetPrompt[] = " which (A - x)?";
-	Common::copy(scalesAndChances, scalesAndChances + sizeof(scalesAndChances), resident + 0x4db8);
-	Common::copy(difficultyTiers, difficultyTiers + sizeof(difficultyTiers), resident + 0xfc4);
-	Common::copy(fleeThresholds, fleeThresholds + sizeof(fleeThresholds), resident + 0x1036);
-	Common::copy(hitThresholds, hitThresholds + sizeof(hitThresholds), resident + 0x103a);
-	Common::copy(touchChances, touchChances + sizeof(touchChances), resident + 0x104a);
-	Common::copy(attackDivisors, attackDivisors + sizeof(attackDivisors), resident + 0x1012);
-	Common::copy(treasureTables, treasureTables + sizeof(treasureTables), resident + 0x10ea);
-	Common::copy(targetPrompt, targetPrompt + sizeof(targetPrompt), resident + 0x0c34);
-	WRITE_LE_UINT16(resident + 0x1010, 0x0c34);
-	return true;
-}
-
 inline bool setupEncounterState(byte *resident, uint residentSize, byte &savedDisplayMode) {
 	if (!resident || residentSize < 0x10000)
 		return false;
