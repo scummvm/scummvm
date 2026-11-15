@@ -84,8 +84,13 @@ void MainMenu::runScreen() {
 }
 
 void CharacterMenu::runScreen() {
-	g_engine->runMenu2();
-	replaceView("MainMenu");
+	replaceView(g_engine->runMenu2() ? "Play" : "MainMenu");
+}
+
+void Play::runScreen() {
+	g_engine->showPlayEntry();
+	if (!g_engine->shouldQuit())
+		replaceView("MainMenu");
 }
 
 } // namespace Views
