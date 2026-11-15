@@ -315,6 +315,7 @@ MODULE_OBJS += \
 	mm2/metaengine.o \
 	mm2/mm2.o \
 	mm2/play/play_combat.o \
+	mm2/play/play_commands.o \
 	mm2/play/play_encounter.o \
 	mm2/play/play_input.o \
 	mm2/play/play_panels.o \
