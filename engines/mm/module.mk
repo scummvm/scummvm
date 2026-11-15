@@ -319,6 +319,7 @@ MODULE_OBJS += \
 	mm2/play/play_input.o \
 	mm2/play/play_panels.o \
 	mm2/play/play_render.o \
+	mm2/play/play_search.o \
 	mm2/play/script_services.o \
 	mm2/screen.o \
 	mm2/sound.o \
