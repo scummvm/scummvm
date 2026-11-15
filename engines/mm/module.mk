@@ -308,6 +308,7 @@ MODULE_OBJS += \
 	mm2/menu/character_creation.o \
 	mm2/menu/character_view.o \
 	mm2/menu/menu_input.o \
+	mm2/menu/ret_inn.o \
 	mm2/menu/roster.o \
 	mm2/menu/transfer.o \
 	mm2/metaengine.o \
