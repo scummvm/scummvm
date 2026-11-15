@@ -314,6 +314,8 @@ MODULE_OBJS += \
 	mm2/menu/transfer.o \
 	mm2/metaengine.o \
 	mm2/mm2.o \
+	mm2/play/play_input.o \
+	mm2/play/play_panels.o \
 	mm2/play/script_services.o \
 	mm2/screen.o \
 	mm2/sound.o \
