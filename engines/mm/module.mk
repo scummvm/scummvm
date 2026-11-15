@@ -296,6 +296,8 @@ endif
 ifdef ENABLE_MM2
 MODULE_OBJS += \
 	mm2/console.o \
+	mm2/formats/images.o \
+	mm2/gfx/gfx.o \
 	mm2/metaengine.o \
 	mm2/mm2.o
 endif
