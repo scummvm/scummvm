@@ -68,15 +68,21 @@ void Sound::queueSilence(uint32 lengthUs) {
 }
 
 bool Sound::playEffectToneAndWait(uint16 frequency, uint16 ticks, byte enabled) {
-	const uint16 divisor = enabled ? speakerPitDivisor(frequency) : 0;
-	if ((enabled && (!_ready || !divisor)) || (_ready && _speaker->isPlaying()))
+	if (enabled && !frequency)
 		return false;
+
+	const uint32 drainStart = g_system->getMillis();
+	while (_ready && _speaker->isPlaying() && g_system->getMillis() - drainStart < 500)
+		g_engine->sleepMillis(1);
+
 	if (_ready && ticks) {
 		const uint32 duration = timerTicksToMicros(ticks);
-		if (enabled)
-			queueTone(1193182.0f / divisor, duration);
-		else
+		if (enabled) {
+			const uint16 divisor = speakerPitDivisor(frequency);
+			queueTone(1193182.0f / (divisor ? divisor : 0x10000), duration);
+		} else {
 			queueSilence(duration);
+		}
 	}
 	const uint32 start = g_system->getMillis();
 	const uint32 durationMillis = timerTicksToMillis(ticks);

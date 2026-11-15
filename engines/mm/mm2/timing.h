@@ -27,10 +27,7 @@ inline uint32 timerTicksToMillis(uint32 ticks) {
 }
 
 inline uint16 speakerPitDivisor(uint16 frequency) {
-	if (!frequency)
-		return 0;
-	const uint32 divisor = 1193182 / frequency;
-	return divisor > 0xffff ? 0 : uint16(divisor);
+	return uint16(0x1234de / frequency);
 }
 
 } // namespace MM2
