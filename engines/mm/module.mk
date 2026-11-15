@@ -305,6 +305,7 @@ MODULE_OBJS += \
 	mm2/gfx/gfx.o \
 	mm2/intro.o \
 	mm2/main_menu.o \
+	mm2/menu/character_creation.o \
 	mm2/menu/character_view.o \
 	mm2/menu/menu_input.o \
 	mm2/menu/roster.o \
