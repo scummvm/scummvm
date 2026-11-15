@@ -50,6 +50,7 @@ namespace MM {
 namespace MM2 {
 
 bool MM2Engine::beginEncounter() {
+	KeybindingModeScope keybindingMode(KBMODE_ENCOUNTER);
 	Common::Array<byte> &encounterMonsters = _encounterMonsters;
 	byte &encounterDisplayMode = _encounterDisplayMode;
 	ScriptServices &scriptServices = *_scriptServices;

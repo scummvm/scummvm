@@ -23,6 +23,7 @@
 #define MM_MM2_METAENGINE_H
 
 #include "backends/keymapper/keymapper.h"
+#include "common/keyboard.h"
 
 namespace MM {
 namespace MM2 {
@@ -42,20 +43,75 @@ enum KeybindingAction {
 	KEYBIND_NO,
 	KEYBIND_CTRL_D,
 	KEYBIND_CTRL_N,
-	KEYBIND_RETINN_CTRL_M
+	KEYBIND_RETINN_CTRL_M,
+
+	KEYBIND_FORWARD,
+	KEYBIND_BACKWARD,
+	KEYBIND_TURN_LEFT,
+	KEYBIND_TURN_RIGHT,
+	KEYBIND_BASH,
+	KEYBIND_CONTROLS,
+	KEYBIND_DISMISS,
+	KEYBIND_EXCHANGE,
+	KEYBIND_MAP,
+	KEYBIND_COMMANDS,
+	KEYBIND_PROTECT,
+	KEYBIND_QUICKREF,
+	KEYBIND_REST,
+	KEYBIND_SEARCH,
+	KEYBIND_UNLOCK,
+	KEYBIND_QUIT,
+	KEYBIND_VIEW_CHAR1,
+	KEYBIND_VIEW_CHAR2,
+	KEYBIND_VIEW_CHAR3,
+	KEYBIND_VIEW_CHAR4,
+	KEYBIND_VIEW_CHAR5,
+	KEYBIND_VIEW_CHAR6,
+	KEYBIND_VIEW_CHAR7,
+	KEYBIND_VIEW_CHAR8,
+	KEYBIND_ATTACK,
+	KEYBIND_FIGHT,
+	KEYBIND_SHOOT,
+	KEYBIND_CAST,
+	KEYBIND_USE,
+	KEYBIND_BLOCK,
+	KEYBIND_RUN,
+	KEYBIND_VIEW,
+	KEYBIND_DELAY,
+	KEYBIND_QUICK_COMBAT,
+	KEYBIND_BRIBE,
+	KEYBIND_HIDE
 };
 
 enum KeybindingMode {
 	KBMODE_NONE,
 	KBMODE_MENUS,
 	KBMODE_MENU2,
-	KBMODE_MENU2_RETINN
+	KBMODE_MENU2_RETINN,
+	KBMODE_PLAY,
+	KBMODE_COMBAT,
+	KBMODE_ENCOUNTER
 };
 
 class MetaEngine {
 public:
 	static Common::KeymapArray initKeymaps();
 	static void setKeybindingMode(KeybindingMode mode);
+	static KeybindingMode getKeybindingMode();
+
+	static Common::KeyState getActionKeyState(KeybindingAction action);
+};
+
+class KeybindingModeScope {
+private:
+	KeybindingMode _previous;
+public:
+	KeybindingModeScope(KeybindingMode mode) : _previous(MetaEngine::getKeybindingMode()) {
+		MetaEngine::setKeybindingMode(mode);
+	}
+	~KeybindingModeScope() {
+		MetaEngine::setKeybindingMode(_previous);
+	}
 };
 
 } // namespace MM2

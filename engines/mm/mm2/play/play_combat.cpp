@@ -50,6 +50,7 @@ namespace MM {
 namespace MM2 {
 
 bool MM2Engine::startCombatRound() {
+	KeybindingModeScope keybindingMode(KBMODE_COMBAT);
 	Common::Array<byte> &encounterMonsters = _encounterMonsters;
 	RuntimeServices &services = *_playServices;
 	ScriptServices &scriptServices = *_scriptServices;

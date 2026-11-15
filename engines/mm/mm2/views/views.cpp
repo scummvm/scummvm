@@ -42,8 +42,14 @@ bool ScreenView::msgKeypress(const Graphics::Views::KeypressMessage &msg) {
 
 bool ScreenView::msgAction(const Graphics::Views::ActionMessage &msg) {
 	Common::Event event;
-	event.type = Common::EVENT_CUSTOM_ENGINE_ACTION_START;
-	event.customType = msg._action;
+	const Common::KeyState key = MetaEngine::getActionKeyState((KeybindingAction)msg._action);
+	if (key.keycode != Common::KEYCODE_INVALID) {
+		event.type = Common::EVENT_KEYDOWN;
+		event.kbd = key;
+	} else {
+		event.type = Common::EVENT_CUSTOM_ENGINE_ACTION_START;
+		event.customType = msg._action;
+	}
 	g_engine->queueEngineEvent(event);
 	return true;
 }
