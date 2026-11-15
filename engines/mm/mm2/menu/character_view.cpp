@@ -216,7 +216,7 @@ void MM2Engine::drawMenu2CharacterDetail(uint key, uint slot) {
 	auto drawStat = [&](uint field, uint32 value, const Common::String &suffix) {
 		Common::String text = kMenu2ViewStatLabels[field];
 		if (field < 20)
-			text += Common::String::format("%u", value);
+			text += formatNativeDecimal(value);
 		else if (field == 20)
 			text += kMenu2SkillNames[value & 0x0f];
 		else if (field == 21)

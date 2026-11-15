@@ -2031,7 +2031,7 @@ void ScriptServices::writeTrainingCharacter(byte value) {
 }
 
 void ScriptServices::writeTrainingDecimal(uint32 value) {
-	const Common::String text = Common::String::format("%u", value);
+	const Common::String text = formatNativeDecimal(value);
 	const byte color = engine._playResidentState[0x346];
 	Formats::TextWindowState window;
 	if (!engine.drawPlayWrappedText(text.c_str(), 0, 0, 39, 24, trainingColumn, trainingRow, 0,

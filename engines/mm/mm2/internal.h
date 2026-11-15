@@ -36,6 +36,28 @@ inline Common::String glyphString(byte glyph) {
 	return text;
 }
 
+inline Common::String formatNativeDecimal(uint32 value, int minimumWidth = 1, char padding = ' ') {
+	static const uint32 kPowers[] = {
+		1, 10, 100, 1000, 10000, 100000, 1000000, 10000000, 100000000, 1000000000, 0x540be400
+	};
+	if (minimumWidth > 24)
+		minimumWidth = 24;
+	int digits = 1;
+	for (uint i = 1; i < ARRAYSIZE(kPowers); ++i)
+		if (value >= kPowers[i])
+			++digits;
+	Common::String text;
+	for (int i = digits; i < minimumWidth; ++i)
+		text += padding;
+	for (int i = digits; i > 0; --i) {
+		const uint32 divisor = kPowers[i - 1];
+		const uint32 digit = value / divisor;
+		text += char('0' + byte(digit));
+		value -= divisor * digit;
+	}
+	return text;
+}
+
 static const uint kTextCellWidth = 8;
 
 static const uint kTextCellHeight = 8;

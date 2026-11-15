@@ -432,7 +432,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 							const byte row = key == '1' ? 6 : key == '2' ? 7 : 8;
 							if (sharing) clearMenu2Cells(29, row, 38, row);
 							const uint32 value = key == '1' ? READ_LE_UINT32(member + 0x66) : key == '2' ? READ_LE_UINT16(member + 0x5c) : member[0x25];
-							drawText(29, row, Common::String::format("%u", value), state[0x346], false);
+							drawText(29, row, formatNativeDecimal(value), state[0x346], false);
 							g_engine->updateScreen();
 							break;
 						}
