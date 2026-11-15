@@ -1,0 +1,419 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "common/config-manager.h"
+#include "common/events.h"
+#include "common/file.h"
+#include "common/rendermode.h"
+#include "common/str.h"
+#include "common/system.h"
+#include "engines/util.h"
+#include "graphics/fonts/dosfont.h"
+#include "graphics/managed_surface.h"
+#include "graphics/framelimiter.h"
+#include "mm/mm2/console.h"
+#include "mm/mm2/formats/event_script.h"
+#include "mm/mm2/formats/images.h"
+#include "mm/mm2/formats/monster_record.h"
+#include "mm/mm2/formats/sound_effect.h"
+#include "mm/mm2/formats/spellcasting.h"
+#include "mm/mm2/formats/text_input.h"
+#include "mm/mm2/formats/wrapped_text.h"
+#include "mm/mm2/formats/text_window.h"
+#include "mm/mm2/gfx/gfx.h"
+#include "mm/mm2/mm2.h"
+#include "mm/mm2/sound.h"
+#include "mm/mm2/timing.h"
+#include "mm/mm2/views/views.h"
+#include <functional>
+#include "mm/mm2/play/play_services.h"
+
+namespace MM {
+namespace MM2 {
+
+bool MM2Engine::loadIndoorResources(byte type) {
+	Formats::ImageResource &floor = _playFloor;
+	Formats::ImageResource &walls = _playWalls;
+	Formats::ImageResource &animation = _playAnimation;
+	Formats::ImageResource &automap = _playAutomap;
+	Formats::ImageResource &terrain = _playTerrain;
+	Formats::ImageResource (&outdoorImages)[3] = _playOutdoorImages;
+	const Formats::ImageFrame *&floorFrame = _playFloorFrame;
+	byte &mapType = _playMapType;
+	const char *floorName = nullptr, *wallName = nullptr, *animationName = nullptr, *automapName = nullptr;
+	if (type == 3 || type == 4 || type == 6) {
+		if (!automap.loadFile(getImageResourceName("outb")) || !floor.loadFile(getImageResourceName("outf")) ||
+				!outdoorImages[0].loadFile(getImageResourceName("outdoor1")) ||
+				!outdoorImages[1].loadFile(getImageResourceName("outdoor2")) ||
+				!outdoorImages[2].loadFile(getImageResourceName("outdoor3"))) return false;
+		floorFrame = floor.find(0); mapType = type; return floorFrame != nullptr;
+	}
+	terrain.clear(); _playResidentState[0x16da] = 0xff; WRITE_LE_UINT32(&_playResidentState[0x37a], 0);
+	if (type == 0)
+		floorName = "townf", wallName = "town", animationName = "townt", automapName = "townb";
+	else if (type == 1)
+		floorName = "cavef", wallName = "cave", animationName = "cavet", automapName = "caveb";
+	else if (type == 2 || type == 5)
+		floorName = "castlef", wallName = "castle", animationName = "castlet", automapName = "castleb";
+	if (!floorName || !automap.loadFile(getImageResourceName(automapName)) ||
+			!floor.loadFile(getImageResourceName(floorName)) ||
+			!animation.loadFile(getImageResourceName(animationName)) ||
+			!walls.loadFile(getImageResourceName(wallName)))
+		return false;
+	floorFrame = floor.find(0);
+	mapType = type;
+	return floorFrame != nullptr;
+}
+
+bool MM2Engine::loadOutdoorTerrain() {
+	Formats::ImageResource &terrain = _playTerrain;
+	byte kind = _playResidentState[0x598a] & 15;
+	if (kind == _playResidentState[0x16da]) return true;
+	terrain.clear();
+	const byte map = _playResidentState[0x392];
+	if (map >= 0x29 && map <= 0x2c) kind = _playResidentState[0x16dc + map - 0x29];
+	const char *name = kind == 9 ? "desert" : kind == 10 ? "ocean" : kind == 11 ? "swamp" : kind == 12 ? "tundra" : nullptr;
+	_playResidentState[0x16da] = kind;
+	if (name && !terrain.loadFile(getImageResourceName(name))) return false;
+	WRITE_LE_UINT32(&_playResidentState[0x37a], name ? 1 : 0);
+	return true;
+}
+
+void MM2Engine::drawPlayFrame(const Formats::ImageResource &resource, int image, int x, int y) {
+	const Formats::ImageFrame *frame = resource.find(image);
+	if (!frame)
+		error("MM2: Missing first-person sprite %d", image);
+	drawSurface(frame->_surface, x, y, &frame->_mask, false);
+}
+
+void MM2Engine::drawAutomapPanel() {
+	Formats::ImageResource &automap = _playAutomap;
+	static const byte indoorImages[] = {
+		0,5,6,5,3,11,13,11,4,12,14,12,3,11,13,11,
+		1,15,17,15,7,19,22,19,9,21,25,21,7,19,22,19,
+		2,16,18,16,8,20,24,20,10,23,26,23,8,20,24,20,
+		1,15,17,15,7,19,22,19,9,21,25,21,7,19,22,19
+	};
+	const bool outdoor = _playResidentState[0x39d] == 1;
+	const byte mapX = _playResidentState[0x393], mapY = _playResidentState[0x394];
+	const bool available = _playResidentState[outdoor ? 0x3e0 : 0x3e1] != 0;
+	clearMenu2Cells(0x1c, 2, 0x26, 5);
+	for (uint row = 0; row < 5; ++row) {
+		for (uint column = 0; column < 5; ++column) {
+			byte image = 0x1e;
+			if (available) {
+				const byte x = byte(column + mapX - 2), y = byte(row + mapY - 2);
+				byte tile = 0;
+				if (outdoor || (x < 16 && y < 16)) {
+					uint offset = 0x59d6;
+					if (x >= 0x10 && x <= 0x12) offset = 0x5dd8;
+					else if (x > 0xfc) offset = 0x5ed8;
+					if (y >= 0x10 && y <= 0x12) offset = 0x5bd6;
+					else if (y > 0xfc) offset = 0x5cd6;
+					tile = _playResidentState[offset + (y & 15) * 16 + (x & 15)];
+				}
+				image = outdoor ? tile & 0x1f : indoorImages[tile >> 2];
+			}
+			drawPlayFrame(automap, image, column * 16 + 0xe0, 0x3d - row * 11);
+		}
+	}
+	if (available) {
+		if (mapX < 3 && !outdoor) {
+			int top = 0x11, bottom = 0x47;
+			if (mapY > 13) top = mapY * 11 - 0x7e;
+			if (mapY < 3) bottom = (int(mapY) - 2) * 11 + 0x47;
+			const int x = (2 - int(mapX)) * 16 + 0xe0;
+			fillPixelRectInclusive(x, top, x + 2, bottom, _playResidentState[0x346]);
+		}
+		int direction;
+		switch (_playResidentState[0x3cf]) {
+		case 'N': direction = 0x20; break;
+		case 'S': direction = 0x21; break;
+		case 'E': direction = 0x22; break;
+		case 'W': direction = 0x23; break;
+		default: error("MM2: Invalid automap facing");
+		}
+		drawPlayFrame(automap, direction, 0x100, 0x27);
+	}
+	drawText(0x1c, 1, !available ? "Protection" : outdoor ? " Eagle Eye" : "Wizard Eye",
+		_playResidentState[0x346], false);
+}
+
+void MM2Engine::drawOutdoorPanel() {
+	const byte color = _playResidentState[0x346], border = _playResidentState[0x33e];
+	clearMenu2Cells(0x1c, 1, 0x26, 0x0f);
+	drawTextHorizontalBorder(0x1b, 0x27, 9, border);
+	drawText(0x1c, 10, "Light     )", color, false);
+	drawText(0x1c, 11, "Magic     %", color, false);
+	drawText(0x1c, 12, "Forces    %", color, false);
+	const byte light = _playResidentState[0x3d5], magic = _playResidentState[0x3d6], forces = _playResidentState[0x3d7];
+	drawText(0x24 - (light >= 10) - (light >= 100), 10, Common::String::format("(%u", light), color, false);
+	drawText(0x25 - (magic >= 10) - (magic >= 100), 11, Common::String::format("%u", magic), color, false);
+	drawText(0x25 - (forces >= 10) - (forces >= 100), 12, Common::String::format("%u", forces), color, false);
+	if (_playResidentState[0x3d8]) drawText(0x1c, 13, "Levitate", color, false);
+	if (_playResidentState[0x3d9]) drawText(0x1c, 14, "Walk/Water", color, false);
+	if (_playResidentState[0x3da]) drawText(0x1c, 15, "Guard Dog", color, false);
+	drawAutomapPanel();
+	if (_playResidentState[0x3ce] != 1) {
+		drawPlayStatusBar();
+		_playResidentState[0x3ce] = 1;
+		drawText(1, 0x11, "'O' Options", color, false);
+	}
+}
+
+bool MM2Engine::drawOutdoorScene() {
+	Formats::ImageResource &sky = _playSky;
+	Formats::ImageResource &terrain = _playTerrain;
+	Formats::ImageResource (&outdoorImages)[3] = _playOutdoorImages;
+	const Formats::ImageFrame *&floorFrame = _playFloorFrame;
+	byte *state = _playResidentState.data();
+	const byte facingMask = state[0x59c6];
+	const byte leftMask = facingMask == 0xc0 ? 3 : byte(facingMask << 2);
+	const byte rightMask = facingMask == 3 ? 0xc0 : byte(facingMask >> 2);
+	for (uint i = 0; i < 4; ++i) {
+		state[0x5fd8 + i] = state[0x52b2 + (state[0x59ca + i] & 0x1f)];
+		state[0x5fdc + i] = state[0x52b2 + (state[0x59ce + i] & 0x1f)];
+		state[0x5fe0 + i] = state[0x52b2 + (state[0x59d2 + i] & 0x1f)];
+	}
+	const byte nearest = state[0x5fd8];
+	if (nearest && nearest < 4) {
+		if (leftMask & state[0x59c8] & 0x55) state[0x5fdc] = nearest;
+		if (rightMask & state[0x59c8] & 0x55) state[0x5fe0] = nearest;
+		if (!(facingMask & state[0x59c8] & 0x55)) state[0x5fd8] = 0;
+	}
+	if (!floorFrame) return false;
+	drawSurface(floorFrame->_surface, 8, 0x44, &floorFrame->_mask, false);
+	if (int16(READ_LE_UINT16(state + 0x3cc)) < 0x80) {
+		const Formats::ImageFrame *skyFrame = sky.find(0);
+		if (!skyFrame) return false;
+		drawSurface(skyFrame->_surface, 8, 8, &skyFrame->_mask, false);
+	} else {
+		static const byte xPoints[] = {3,9,13,13,2,4,9,12,2,4,9,13,3,5,7,10};
+		static const byte yPoints[] = {30,53,11,12,23,54,56,20,55,22,50,10,37,18,25,45};
+		fillPixelRectInclusive(8, 8, 0xd7, 0x43, 0);
+		int base = state[0x3cf] == 'N' ? 0 : state[0x3cf] == 'W' ? 4 : state[0x3cf] == 'S' ? 8 : 12;
+		byte color = state[0x341];
+		for (int i = 0; i < 7; ++i) {
+			const int index = base + i;
+			const int x = (xPoints[index] + (i > 3 ? 12 : 0)) * 8 + 8;
+			fillPixelRectInclusive(x, yPoints[index], x, yPoints[index], color);
+			if (base + i + 1 >= 16) base = 0;
+			color = color == state[0x341] ? state[0x346] : state[0x341];
+		}
+	}
+	for (uint i = 0; i < 4; ++i) {
+		const uint16 y = 0x80 - READ_LE_UINT16(state + 0x159e + i * 2);
+		const bool base = state[0x5fd8 + i] > 3, middle = state[0x5fdc + i] > 3, far = state[0x5fe0 + i] > 3;
+		if (base) {
+			state[0x5fd8 + i] = 0; drawPlayFrame(terrain, i, 8, y);
+			if (middle) drawPlayFrame(terrain, i + 12, 8, y);
+			if (far) drawPlayFrame(terrain, i + 16, READ_LE_UINT16(state + 0x1596 + i * 2), y);
+		} else {
+			if (middle) drawPlayFrame(terrain, i + 4, 8, y);
+			if (far) drawPlayFrame(terrain, i + 8, 0x70, y);
+		}
+		if (base) state[0x5fd8 + i] = 0;
+		if (middle) state[0x5fdc + i] = 0;
+		if (far) state[0x5fe0 + i] = 0;
+	}
+	for (uint i = 0; i < 4; ++i) {
+		state[0x54b0 + i] = state[0x5fd8 + i] - 1;
+		state[0x54b4 + i] = state[0x5fdc + i] - 1;
+		state[0x54b8 + i] = state[0x5fe0 + i] - 1;
+	}
+	int first = 0; while (first < 4 && state[0x54b0 + first] == 0xff) ++first;
+	const int start = first == 4 ? 3 : first;
+	auto drawObject = [&](byte resource, uint16 image, uint16 x, uint16 y) {
+		if (resource >= 3) return false;
+		drawPlayFrame(outdoorImages[resource], image, x, y); return true;
+	};
+	if (first != 4 && !drawObject(state[0x54b0 + first], state[0x15a6 + first],
+			READ_LE_UINT16(state + 0x15aa + first * 2), READ_LE_UINT16(state + 0x15b2 + first * 2))) return false;
+	for (int i = start; i >= 0; --i) {
+		const bool overlap = i && i == start && state[0x54b0 + i] != 0xff;
+		if (overlap && state[0x54b3 + i] != 0xff) state[0x54b4 + i] = 0xff;
+		const byte resource = state[0x54b4 + i]; if (resource == 0xff) continue;
+		uint16 image = READ_LE_UINT16(state + 0x15ba + i * 2), x = READ_LE_UINT16(state + 0x15c2 + i * 2), y = READ_LE_UINT16(state + 0x15ca + i * 2);
+		if (overlap && state[0x54b4 + start] != 0xff) {
+			image = READ_LE_UINT16(state + 0x15b8 + start * 2); x = READ_LE_UINT16(state + 0x15c0 + start * 2); y = READ_LE_UINT16(state + 0x15b2 + start * 2);
+		}
+		if (i == 1 || (i == 2 && start == 2)) x = 8;
+		if (!drawObject(resource, image, x, y)) return false;
+	}
+	for (int i = start; i >= 0; --i) {
+		const bool overlap = i && i == start && state[0x54b0 + i] != 0xff;
+		if (overlap && state[0x54b7 + i] != 0xff) state[0x54b8 + i] = 0xff;
+		const byte resource = state[0x54b8 + i]; if (resource == 0xff) continue;
+		uint16 image = state[0x15d2 + i], x = READ_LE_UINT16(state + 0x15d6 + i * 2), y = READ_LE_UINT16(state + 0x15de + i * 2);
+		if (overlap && state[0x54b8 + start] != 0xff) {
+			image = state[0x15d1 + start]; x = READ_LE_UINT16(state + 0x15d4 + start * 2); y = READ_LE_UINT16(state + 0x15b2 + start * 2);
+		}
+		if (i == 1 && state[0x54b8] == 0xff) x = start == 1 ? 0xb0 : 0x98;
+		if (!drawObject(resource, image, x, y)) return false;
+	}
+	return true;
+}
+
+void MM2Engine::redrawPlayView() {
+	Formats::ImageResource &sky = _playSky;
+	Formats::ImageResource &walls = _playWalls;
+	Formats::ImageResource &animation = _playAnimation;
+	const Formats::ImageFrame *&floorFrame = _playFloorFrame;
+	byte &mapType = _playMapType;
+	const byte *&mapAttributes = _playMapAttributes;
+	Common::Array<QueuedSprite> &queue = _playSpriteQueue;
+	queue.clear();
+	_playX = _playResidentState[0x393];
+	_playY = _playResidentState[0x394];
+	_playFacing = _playResidentState[0x3cf];
+	Formats::MapBoundaryResult boundary;
+	if (Formats::WorldData::refreshResidentBoundary(_playResidentState.data(),
+			_playResidentState.size(), boundary) != Formats::kMapRefreshed)
+		error("MM2: Map transition or invalid map position is not implemented");
+	for (uint path = 0; path < 3; ++path)
+		Common::copy(_playResidentState.begin() + 0x59ca + path * 4,
+			_playResidentState.begin() + 0x59ce + path * 4, _playLookahead[path]);
+	_playEventTile = _playResidentState[0x59c8];
+	if (!Formats::WorldData::storeResidentLookahead(_playResidentState.data(), _playResidentState.size(),
+			_playFacing, _playLookahead, _playEventTile))
+		error("MM2: Could not update resident lookahead state");
+	int16 cartographers;
+	if (!Formats::WorldData::countPartySecondarySkill(_playResidentState.data(),
+			_playResidentState.size(), 3, cartographers))
+		error("MM2: Could not check the party's cartography skill");
+	if (cartographers) {
+		if (_playX > 16)
+			error("MM2: Automap column %u is not implemented", _playX);
+		const uint16 offset = uint16(0x968c + _playResidentState[0x392] * 0x20 + _playY * 2);
+		const uint16 visited = _playResidentState[offset] |
+			(uint16(_playResidentState[uint16(offset + 1)]) << 8);
+		const uint16 updated = visited | READ_LE_UINT16(&_playResidentState[0x1760 + _playX * 2]);
+		_playResidentState[offset] = byte(updated);
+		_playResidentState[uint16(offset + 1)] = byte(updated >> 8);
+	}
+	const bool dark = !_playResidentState[0x3d5] &&
+		(_playResidentState[0x59a0] >= 0x80 || (_playEventTile & 0x20));
+	_playResidentState[0x39e] = dark ? 1 : 0;
+	if (dark) {
+		clearMenu2Cells(1, 1, 26, 15);
+		drawText(10, 8, "Darkness", _renderMode == Common::kRenderCGA ? 3 : 15, false);
+		WRITE_LE_UINT16(&_playResidentState[0x3a0], 0xffff);
+		return;
+	}
+	if (_playResidentState[0x39d]) {
+		if (!drawOutdoorScene()) error("MM2: Could not draw outdoor scene");
+		return;
+	}
+	if (!Formats::WorldData::calculateVisibleSprites(_playFacing, _playLookahead, _playVisibleSprites))
+		error("MM2: Invalid facing for visible sprites");
+	const byte roofBits = mapAttributes[0x20 + _playY * 2 + (_playX > 7)];
+	const uint ceilingIndex = (roofBits & (1 << (_playX & 7))) != 0;
+	const Formats::ImageFrame *skyFrame = sky.find(ceilingIndex);
+	if (!floorFrame || !skyFrame)
+		error("MM2: Missing play view background frame");
+	drawSurface(floorFrame->_surface, 8, 0x44, &floorFrame->_mask, false);
+	drawSurface(skyFrame->_surface, 8, 8, &skyFrame->_mask, false);
+	static const int centerX[] = {32, 64, 88, 104}, centerY[] = {22, 40, 54, 62};
+	static const int leftX[] = {8, 32, 64, 88}, leftY[] = {8, 22, 40, 54};
+	static const int rightX[] = {192, 160, 136, 120};
+	static const int leftHighX[] = {8, 8, 40, 88}, highY[] = {22, 40, 54, 62};
+	static const byte leftHighImages[] = {12, 14, 2, 3}, rightHighImages[] = {13, 15, 2, 3};
+	static const int queueCenterX[] = {112, 112, 112}, queueCenterY[] = {44, 54, 60};
+	static const int queueLeftX[] = {8, 40, 64}, queueLeftY[] = {42, 56, 59};
+	static const int queueHighX[] = {8, 16, 64};
+	auto drawWall = [&](byte mode, byte code, int side) {
+		if (!mode)
+			return;
+		const byte raw = code - 1;
+		const uint index = raw & 0x7f;
+		const bool high = raw >= 0x80;
+		if (index >= 4 || (side == 0 && high))
+			error("MM2: Invalid first-person sprite code %u", code);
+		if (mode == 3 && index != 3) {
+			mode = 1;
+			QueuedSprite entry;
+			bool append = true;
+			if (side == 0) {
+				entry = {int(index * 4 + 24), queueCenterX[index] - 8, queueCenterY[index]};
+				if ((mapType == 2 || mapType == 5) && index == 0)
+					entry.x -= 8;
+			} else if (!high) {
+				entry = {int(index * 4 + (side > 0 ? 12 : 0)),
+					side > 0 ? 200 - queueLeftX[index] : queueLeftX[index], queueLeftY[index]};
+				if (side < 0 && (mapType == 2 || mapType == 5) && index == 2)
+					entry.x += 8;
+				if (side > 0 && mapType == 0 && index == 2)
+					entry.y -= 2;
+			} else if (index) {
+				entry = {int(index * 4 + 24), side < 0 ? queueHighX[index] - 8 : 208 - queueHighX[index], queueCenterY[index]};
+				if (side < 0 && mapType == 0 && index == 2)
+					entry.y -= 2;
+				if (side > 0 && (index == 1 || index == 2))
+					entry.x += 8;
+			} else {
+				append = false;
+			}
+			if (append)
+				queue.push_back(entry);
+		}
+		const int offset = mode == 2 ? 16 : 0;
+		if (side == 0)
+			drawPlayFrame(walls, index + offset, centerX[index], centerY[index]);
+		else if (!high)
+			drawPlayFrame(walls, index + offset + (side < 0 ? 4 : 8), side < 0 ? leftX[index] : rightX[index], leftY[index]);
+		else
+			drawPlayFrame(walls, (side < 0 ? leftHighImages[index] : rightHighImages[index]) + offset,
+				side < 0 ? leftHighX[index] : rightX[index], highY[index]);
+	};
+	static const byte leftInner[] = {17, 18, 19, 0}, leftOuter[] = {13, 14, 15, 16};
+	static const byte rightInner[] = {1, 2, 3, 4}, rightOuter[] = {9, 10, 11, 12};
+	for (int depth = 3; depth >= 0; --depth) {
+		const byte code = depth + 1;
+		drawWall(_playVisibleSprites[leftInner[depth]], code, -1);
+		drawWall(_playVisibleSprites[leftOuter[depth]], code | 0x80, -1);
+		drawWall(_playVisibleSprites[rightInner[depth]], code, 1);
+		drawWall(_playVisibleSprites[rightOuter[depth]], code | 0x80, 1);
+		drawWall(_playVisibleSprites[5 + depth], code, 0);
+	}
+	for (const QueuedSprite &entry : queue)
+		drawPlayFrame(animation, entry.image, entry.x, entry.y);
+}
+
+bool MM2Engine::drawTerrainImage(byte image, byte frame) {
+	Formats::MonsterAnimationResource &scriptMonster = _playScriptMonster;
+	ScriptServices &scriptServices = *_scriptServices;
+	scriptServices.resetViewport();
+	if (!prepareMonsterAnimation(image))
+		return false;
+	const Common::Array<byte> *pixels = scriptMonster.frame(frame);
+	if (!pixels)
+		return false;
+	g_engine->getScreen()->copyRectToSurface(pixels->data(), 96, 64, 32, 96, 96);
+	g_engine->updateScreen();
+	return true;
+}
+
+bool MM2Engine::reloadPlayResources() {
+	return loadIndoorResources(_playResidentState[0x39c]);
+}
+
+} // namespace MM2
+} // namespace MM
