@@ -303,9 +303,12 @@ MODULE_OBJS += \
 	mm2/formats/sound_effect.o \
 	mm2/formats/world.o \
 	mm2/gfx/gfx.o \
+	mm2/intro.o \
 	mm2/metaengine.o \
 	mm2/mm2.o \
-	mm2/sound.o
+	mm2/screen.o \
+	mm2/sound.o \
+	mm2/views/views.o
 endif
 
 ifdef ENABLE_XEEN

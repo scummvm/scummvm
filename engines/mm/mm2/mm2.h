@@ -22,23 +22,158 @@
 #ifndef MM_MM2_MM2_H
 #define MM_MM2_MM2_H
 
+#include "common/rendermode.h"
+#include "common/array.h"
 #include "common/events.h"
 #include "common/queue.h"
+#include "common/ptr.h"
+#include "graphics/managed_surface.h"
 #include "graphics/views/view.h"
 #include "mm/mm.h"
+#include "mm/mm2/formats/images.h"
+#include "mm/mm2/formats/monster_record.h"
+#include "mm/mm2/formats/world.h"
 #include "mm/mm2/metaengine.h"
 
 namespace MM {
 namespace MM2 {
 
+class Sound;
+namespace Formats {
+class ImageResource;
+struct TextWindowState;
+}
+
+namespace Views {
+struct ScreenViews;
+}
+
 class MM2Engine : public MMEngine, public Graphics::Views::Events {
+	friend class Views::ScreenViews;
 private:
+	Views::ScreenViews *_views = nullptr;
 	Common::Queue<Common::Event> _engineEvents;
+
+	Common::RenderMode _renderMode = Common::kRenderEGA;
+	Common::Array<byte> _fontData;
+	Common::Array<byte> _spellMetadata;
+	Common::Array<byte> _menu2Roster;
+	Common::Array<byte> _menu2PersistentState;
+	Common::Array<Common::String> _menu2ItemNames;
+	Common::Array<uint> _menu2PartySlots;
+	Formats::WorldData _worldData;
+	Common::Array<byte> _playResidentState;
+	uint16 _residentSeed = 0x1739;
+	byte _playMap = 0;
+	byte _playX = 0;
+	byte _playY = 0;
+	byte _playFacing = 'N';
+	byte _playVisualLayer[256] = {};
+	byte _playCollisionLayer[256] = {};
+	byte _playAdjacentLayers[4][256] = {};
+	byte _playLookahead[3][4] = {};
+	byte _playVisibleSprites[20] = {};
+	byte _playEventTile = 0;
+	Formats::PlayEventBlocks _playEventBlocks{_worldData};
+	byte _playAnimationFrame = 1;
+	Graphics::ManagedSurface _playDisplayPage;
+	byte _activeDisplayPage = 0;
+	Common::Array<Common::Event> _playBufferedEvents;
+	char _diskNumber = '3';
+	char _driveLetter = 'C';
+	uint _menuTextCursorCol = 0;
+	uint _menuTextCursorRow = 0;
+	uint _menuPromptFrame = 0;
+	uint32 _menuPromptNextMillis = 0;
+	bool _menuCtrlDown = false;
+
+	Common::Path getImageResourceName(const char *name) const;
+	Common::String menu2RosterSaveName() const;
+	void initRenderMode();
+	void loadFont();
+	void drawSurface(const Graphics::ManagedSurface &surface, int x, int y,
+		const Graphics::ManagedSurface *mask = nullptr, bool updateScreen = true);
+	void writeDisplayPixels(const byte *pixels, uint pitch, int x, int y, int width, int height);
+	void drawSurfaceClipped(const Graphics::ManagedSurface &surface, int x, int y,
+		const Common::Rect &clip, const Graphics::ManagedSurface *mask = nullptr,
+		bool updateScreen = true);
+	void drawTextAt(uint textX, uint textY, const Common::String &text, byte color,
+		bool updateScreen = true);
+	void drawTextAt(uint textX, uint textY, const Common::String &text, byte color,
+		byte background, bool updateScreen);
+	void drawText(uint col, uint row, const Common::String &text, byte color,
+		bool updateScreen = true);
+	void drawText(uint col, uint row, const Common::String &text, byte color,
+		byte background, bool updateScreen);
+	void drawCenteredText(uint row, const Common::String &text, byte color,
+		bool updateScreen = true);
+	void drawCenteredTextOpaque(uint row, const Common::String &text, byte color);
+	bool drawPlayWrappedText(const char *text, byte left, byte top, byte right, byte bottom,
+		byte column, byte row, byte alignment, byte color, byte background,
+		Formats::TextWindowState *result = nullptr);
+	bool scrollPlayTextWindow(byte left, byte top, byte right, byte bottom, byte background);
+	bool delayWithInput(uint32 millis);
+	bool delayTimerTicks(uint32 ticks);
+	KeybindingAction waitMenuFrame(uint32 ticks);
+	KeybindingAction waitMenuAction();
+	void animateMenuPromptCursor(bool eraseOnly = false);
+	int waitMenuKey(bool allowEnter = true);
+	int waitMenuKeyInRange(int first, int last);
+	Common::String readMenuText(uint col, uint row, uint maxLen);
+	KeybindingAction waitForEscape();
+	void drawMasterTitle(const Formats::ImageResource &master, bool animate);
+	void drawMainMenuStatic();
+	void drawMainMenuGlobe(const Formats::ImageResource &globe, uint frameIndex);
+	void showAboutBookTwo();
+	void showCopyDisk(const Formats::ImageResource &disk);
+	void fillPixelRectInclusive(int x1, int y1, int x2, int y2, byte color);
+	void xorPixelRectInclusive(int x1, int y1, int x2, int y2, byte color);
+	void clearMenu2Cells(uint x1, uint y1, uint x2, uint y2);
+	void drawMenu2Static();
+	void drawMenu2Books(const Formats::ImageResource &book, uint frameIndex);
+	void loadMenu2Roster();
+	uint menu2RosterOffset(uint slot) const;
+	int findMenu2FreeRosterSlot() const;
+	bool isRosterSlotOccupied(uint slot) const;
+	Common::String menu2RosterName(uint slot) const;
+	Common::String menu2RosterNameField(uint slot) const;
+	byte menu2RosterLocation(uint slot) const;
+	void loadMenu2ItemNames();
+	void checkClassEligibility(const byte stats[7], byte eligible[8]) const;
+	void rollMenu2Attributes(byte stats[7], byte eligible[8]);
+	void mixResidentSeedWithClock();
+	void drawMenu2CreateOptions();
+	void drawRolledAttributes(const byte stats[7], const byte *eligible);
+	void drawDiceThrowAnimation(const Formats::ImageResource &throwResource);
+	void setupNewCharacter(byte classId, byte race, byte alignment,
+		byte sex, const Common::String &name, const byte stats[7]);
+	void showCharacterCreation();
+	void drawMenu2RosterList(uint bank, uint filter);
+	void drawMenu2CharacterDetail(uint key, uint slot);
+	void drawCharacterItemList(uint slot, uint firstItemOffset, uint firstChargeOffset,
+		uint col);
+	void drawMenu2SpellGrid(uint slot);
+	void showMenu2SpellGrid(uint key, uint slot);
+	void showMenu2RenameCharacter(uint slot);
+	void showMenu2DeleteCharacter(uint slot);
+	void showMenu2ViewCharacters();
+	bool loadCharactersFromFile(const Common::Path &path);
+	bool saveMenu2Roster(bool syncParty = true);
+	void showCharacterTransfer(const Formats::ImageResource &xfer);
+	bool processMenu2TownHandoff(bool inGame = false, byte initialTown = 0);
+	void resetMenu2Party();
+	bool loadPlayMapLayers();
+	uint16 pollPlayKeyboard();
+	uint16 waitPlayKeyboard(uint16 count);
+	bool isPlayKeyPending();
+	void playPlaySoundEffect(int16 effect);
 
 protected:
 	Common::Error run() override;
 
 public:
+	Sound *_sound = nullptr;
+
 	MM2Engine(OSystem *syst, const MightAndMagicGameDescription *gameDesc);
 	~MM2Engine() override;
 
@@ -55,6 +190,20 @@ public:
 	void sleepMillis(uint32 millis);
 
 	void pumpViewEvents();
+
+	void showIntro();
+	void loadSpellMetadata();
+	bool runMainMenu();
+	bool runMenu2();
+	void showPlayEntry();
+	void drawWindowRecordFrame(uint left, uint top, uint right, uint bottom, byte color);
+	void drawTextHorizontalBorder(uint left, uint right, uint row, byte color);
+	void drawTextVerticalBorder(uint top, uint bottom, uint col, byte color);
+	void drawPlayScreenFrame(byte color);
+	void drawPlayPartyList();
+	void drawPlayIndoorSidePanel();
+	void drawPlayStatusBar();
+	void drawPlayDateAndFacing();
 };
 
 extern MM2Engine *g_engine;

@@ -19,10 +19,36 @@
  *
  */
 
+#include "common/config-manager.h"
+#include "common/events.h"
+#include "common/file.h"
+#include "common/rendermode.h"
+#include "common/str.h"
 #include "common/system.h"
 #include "engines/util.h"
+#include "graphics/fonts/dosfont.h"
+#include "graphics/managed_surface.h"
+#include "graphics/framelimiter.h"
 #include "mm/mm2/console.h"
+#include "mm/mm2/formats/event_script.h"
+#include "mm/mm2/formats/images.h"
+#include "mm/mm2/formats/monster_record.h"
+#include "mm/mm2/formats/sound_effect.h"
+#include "mm/mm2/formats/spellcasting.h"
+#include "mm/mm2/formats/text_input.h"
+#include "mm/mm2/formats/wrapped_text.h"
+#include "mm/mm2/formats/text_window.h"
+#include "mm/mm2/gfx/gfx.h"
 #include "mm/mm2/mm2.h"
+#include "mm/mm2/sound.h"
+#include "mm/mm2/timing.h"
+#include "mm/mm2/views/views.h"
+#include <functional>
+#include "common/endian.h"
+#include "common/random.h"
+#include "common/savefile.h"
+#include "mm/mm2/formats/resident_random.h"
+#include "mm/mm2/internal.h"
 
 namespace MM {
 namespace MM2 {
@@ -36,6 +62,114 @@ MM2Engine::MM2Engine(OSystem *syst, const MightAndMagicGameDescription *gameDesc
 
 MM2Engine::~MM2Engine() {
 	g_engine = nullptr;
+	delete _sound;
+}
+
+void MM2Engine::initRenderMode() {
+	_renderMode = Common::kRenderEGA;
+
+	const Common::RenderMode configRenderMode =
+		Common::parseRenderMode(ConfMan.get("render_mode"));
+
+	if (configRenderMode == Common::kRenderCGA || configRenderMode == Common::kRenderEGA)
+		_renderMode = configRenderMode;
+}
+
+Common::Path MM2Engine::getImageResourceName(const char *name) const {
+	Common::String filename(name);
+	filename += (_renderMode == Common::kRenderCGA) ? ".4" : ".16";
+	return Common::Path(filename);
+}
+
+void MM2Engine::loadFont() {
+	Common::File f;
+	if (!f.open("mm2.ch") && !f.open("MM2.CH"))
+		return;
+
+	_fontData.resize(f.size());
+	f.read(_fontData.data(), _fontData.size());
+	if (_fontData.size() < 128 * kTextCellHeight)
+		_fontData.clear();
+}
+
+bool MM2Engine::delayWithInput(uint32 millis) {
+	const uint32 endTime = g_system->getMillis() + millis;
+	Common::Event event;
+
+	while (!shouldQuit() && g_system->getMillis() < endTime) {
+		while (g_engine->pollEngineEvent(event)) {
+			if (event.type == Common::EVENT_QUIT)
+				return false;
+			if (event.type == Common::EVENT_KEYDOWN ||
+					event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START ||
+					event.type == Common::EVENT_LBUTTONDOWN)
+				return false;
+		}
+
+		g_engine->sleepMillis(10);
+	}
+
+	return !shouldQuit();
+}
+
+bool MM2Engine::delayTimerTicks(uint32 ticks) {
+	return delayWithInput(timerTicksToMillis(ticks));
+}
+
+KeybindingAction MM2Engine::waitMenuFrame(uint32 ticks) {
+	const uint32 millis = timerTicksToMillis(ticks);
+	const uint32 endTime = g_system->getMillis() + millis;
+	Common::Event event;
+
+	while (!shouldQuit() && g_system->getMillis() < endTime) {
+		while (g_engine->pollEngineEvent(event)) {
+			if (event.type == Common::EVENT_QUIT)
+				return KEYBIND_ESCAPE;
+			if (event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START)
+				return (KeybindingAction)event.customType;
+		}
+
+		g_engine->sleepMillis(10);
+	}
+
+	return KEYBIND_NONE;
+}
+
+KeybindingAction MM2Engine::waitForEscape() {
+	Common::Event event;
+
+	while (!shouldQuit()) {
+		while (g_engine->pollEngineEvent(event)) {
+			if (event.type == Common::EVENT_QUIT)
+				return KEYBIND_ESCAPE;
+			if (event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START &&
+					event.customType == KEYBIND_ESCAPE)
+				return KEYBIND_ESCAPE;
+		}
+
+		g_engine->sleepMillis(10);
+	}
+
+	return KEYBIND_ESCAPE;
+}
+
+void MM2Engine::mixResidentSeedWithClock() {
+	TimeDate time;
+	g_system->getTimeAndDate(time);
+	const uint16 cx = uint16((time.tm_hour << 8) | time.tm_min);
+	const uint16 dx = uint16((time.tm_sec << 8) | ((g_system->getMillis() / 10) % 100));
+	Formats::ResidentRandom seedMixer(_residentSeed);
+	seedMixer.mixDosTime(dx, cx);
+	_residentSeed = seedMixer.seed();
+}
+
+void MM2Engine::loadSpellMetadata() {
+	Common::File spells;
+	if (!spells.open("spells.dat") && !spells.open("SPELLS.DAT"))
+		error("MM2: Could not open spells.dat");
+	_spellMetadata.resize(0xc0);
+	if (spells.read(_spellMetadata.data(), _spellMetadata.size()) != _spellMetadata.size())
+		error("MM2: Could not read spell metadata");
 }
 
 bool MM2Engine::pollEngineEvent(Common::Event &event) {
@@ -60,15 +194,32 @@ void MM2Engine::sleepMillis(uint32 millis) {
 	pumpViewEvents();
 	g_system->delayMillis(millis);
 }
+
 void MM2Engine::pumpViewEvents() {
 	if (!pumpEvents() && !shouldQuit())
 		quitGame();
 }
 
 Common::Error MM2Engine::run() {
+	initRenderMode();
 	initGraphics(320, 200);
+	Gfx::GFX::setPalette(_renderMode);
+	mixResidentSeedWithClock();
+	loadFont();
 	setDebugger(new Console());
+
+	MetaEngine::setKeybindingMode(KBMODE_MENUS);
+
+	_sound = new Sound();
+	_sound->init();
+	Gfx::GFX::setPalette(_renderMode);
+
+	_views = new Views::ScreenViews();
+	addView("Intro");
 	runGame();
+
+	delete _views;
+	_views = nullptr;
 
 	return Common::kNoError;
 }
