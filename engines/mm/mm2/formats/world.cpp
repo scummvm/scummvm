@@ -1095,8 +1095,12 @@ bool WorldData::handleDirtyRegions(byte *resident, uint residentSize, DirtyRegio
 	return true;
 }
 
+static uint16 partyRosterSlot(const byte *resident, uint16 partyIndex) {
+	return READ_LE_UINT16(resident + uint16(0x416 + partyIndex * 2));
+}
+
 static bool sharePartyResource(byte *resident, uint residentSize, uint16 recipient, bool food) {
-	if (!resident || residentSize < 0x10000 || recipient >= 8)
+	if (!resident || residentSize < 0x10000)
 		return false;
 	const int16 count = int16(READ_LE_UINT16(resident + 0x426));
 	if (count <= 0 || count > 8)
@@ -1108,7 +1112,7 @@ static bool sharePartyResource(byte *resident, uint residentSize, uint16 recipie
 			return false;
 		members[i] = 0x7e20 + slot * 0x82 + (food ? 0x25 : 0x5c);
 	}
-	const uint16 recipientSlot = READ_LE_UINT16(resident + 0x416 + recipient * 2);
+	const uint16 recipientSlot = partyRosterSlot(resident, recipient);
 	if (recipientSlot >= 48)
 		return false;
 	uint32 total = 0;
@@ -1155,8 +1159,6 @@ static bool deductPartyResource(byte *resident, uint residentSize, uint16 cost, 
 			if (food) total = byte(total);
 		}
 	}
-	if (!memberCount && !cost)
-		return false;
 	paid = total >= cost;
 	resident[0x42f] = paid ? 1 : 0;
 	if (!paid)
@@ -1179,17 +1181,17 @@ bool WorldData::deductPartyFood(byte *resident, uint residentSize, byte cost, bo
 }
 
 bool WorldData::sharePartyGold(byte *resident, uint residentSize, uint16 recipient, bool &eligible) {
-	if (!resident || residentSize < 0x10000 || recipient >= 8)
+	if (!resident || residentSize < 0x10000)
 		return false;
 	const int16 count = int16(READ_LE_UINT16(resident + 0x426));
 	if (count > 8)
 		return false;
-	const uint16 recipientSlot = READ_LE_UINT16(resident + 0x416 + recipient * 2);
-	if (recipientSlot >= 48)
-		return false;
+	const int16 recipientSlot = int16(partyRosterSlot(resident, recipient));
 	eligible = recipientSlot < 24;
 	if (!eligible)
 		return true;
+	if (recipientSlot < 0)
+		return false;
 	uint16 members[8];
 	uint memberCount = 0;
 	uint32 total = 0;
@@ -1234,8 +1236,6 @@ bool WorldData::deductPartyGold(byte *resident, uint residentSize, uint32 cost, 
 			total += READ_LE_UINT32(resident + eligible[eligibleCount - 1]);
 		}
 	}
-	if (!eligibleCount && !cost)
-		return false;
 	paid = total >= cost;
 	resident[0x42f] = paid ? 1 : 0;
 	if (!paid)
