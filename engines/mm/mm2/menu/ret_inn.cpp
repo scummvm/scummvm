@@ -268,7 +268,7 @@ bool MM2Engine::processMenu2TownHandoff(bool inGame, byte initialTown) {
 				viewKey = waitMenuKey(false);
 				if (viewKey == 'V') {
 					clearMenu2Cells(10, 21, 31, 21);
-					showMenu2SpellGrid(key, slot);
+					showMenu2SpellGrid(&_menu2Roster[menu2RosterOffset(slot)], inGame);
 					drawText(10, 21, "'V' View spell book", color, false);
 					g_engine->updateScreen();
 				}

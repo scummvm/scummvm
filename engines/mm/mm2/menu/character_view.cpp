@@ -266,17 +266,14 @@ void MM2Engine::drawMenu2CharacterDetail(uint key, uint slot) {
 	g_engine->updateScreen();
 }
 
-void MM2Engine::drawMenu2SpellGrid(uint slot) {
+void MM2Engine::drawMenu2SpellGrid(const byte *record) {
 	const byte color = _renderMode == Common::kRenderCGA ? 3 : 14;
 	const byte background = _renderMode == Common::kRenderCGA ? 0 : 1;
-	const uint base = menu2RosterOffset(slot);
-	if (base + 0x56 >= _menu2Roster.size())
-		return;
 
 	byte spellFlags[48];
 	byte *dst = spellFlags;
 	for (uint packedIndex = 0; packedIndex < 6; ++packedIndex) {
-		const byte packedFlags = _menu2Roster[base + 0x51 + packedIndex];
+		const byte packedFlags = record[0x51 + packedIndex];
 		for (uint maskIndex = 0; maskIndex < 8; ++maskIndex)
 			*dst++ = (packedFlags & kMenu2SpellFlagMasks[maskIndex]) ? 1 : 0;
 	}
@@ -314,15 +311,29 @@ void MM2Engine::drawMenu2SpellGrid(uint slot) {
 	}
 }
 
-void MM2Engine::showMenu2SpellGrid(uint key, uint slot) {
-	drawMenu2SpellGrid(slot);
+void MM2Engine::showMenu2SpellGrid(const byte *record, bool inPlay) {
+	Gfx::Windows &w = windows();
+	_spellWindow = w.createTextWindow(10, 7, 0x1d, 0x13);
+	w.textWindow(_spellWindow).restoreMode = 1;
+	w.textWindow(_spellWindow).background = _renderMode == Common::kRenderCGA ? 0 : 1;
+	w.activateTextWindow(_spellWindow);
+	w.setTextWindowCachedFile(0);
+	drawMenu2SpellGrid(record);
 	g_engine->updateScreen();
 
 	int keyPressed = 0;
 	while (keyPressed != 27 && !shouldQuit())
 		keyPressed = waitMenuKey();
+	if (inPlay) {
+		_residentSeed = READ_LE_UINT16(&_playResidentState[0x4a14]);
+		mixResidentSeedWithClock();
+		WRITE_LE_UINT16(&_playResidentState[0x4a14], _residentSeed);
+	} else {
+		mixResidentSeedWithClock();
+	}
 
-	drawMenu2CharacterDetail(key, slot);
+	windows().deactivateTextWindow(_spellWindow);
+	g_engine->updateScreen();
 }
 
 void MM2Engine::showMenu2RenameCharacter(uint slot) {

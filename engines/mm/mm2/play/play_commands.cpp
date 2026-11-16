@@ -184,7 +184,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 					if (!scriptServices.readKeyRange('1', state[0x3ce] == 2 ? 'v' : 'z', key)) return false;
 					if (state[uint16(0x482b + key)] & 2) key -= 0x20;
 					if (state[0x3ce] == 2 && key == 'V') {
-						showMenu2SpellGrid('1' + partyIndex, slot); state[0x397] = 1; continue;
+						showMenu2SpellGrid(member, true); state[0x397] = 1; continue;
 					}
 					if (key == 0x1b || key == 'Q' || (key >= '1' && key < '1' + count)) break;
 					if (state[0x3ce] == 2 || (condition < 0x80 && (condition & 1) && key != 'C')) continue;
@@ -450,7 +450,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 						}
 						g_engine->getScreen()->markAllDirty();
 						if (!castFromItem) {
-							drawMenu2SpellGrid(slot);
+							drawMenu2SpellGrid(member);
 							clearMenu2Cells(1, 20, 38, 22);
 							drawText(2, 21, "Cast Spell Level: ", state[0x346], false); g_engine->updateScreen();
 							window.column = 20; window.row = 21;

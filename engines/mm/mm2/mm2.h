@@ -164,8 +164,8 @@ private:
 	void drawMenu2CharacterDetail(uint key, uint slot);
 	void drawCharacterItemList(uint slot, uint firstItemOffset, uint firstChargeOffset,
 		uint col);
-	void drawMenu2SpellGrid(uint slot);
-	void showMenu2SpellGrid(uint key, uint slot);
+	void drawMenu2SpellGrid(const byte *record);
+	void showMenu2SpellGrid(const byte *record, bool inPlay);
 	void showMenu2RenameCharacter(uint slot);
 	void showMenu2DeleteCharacter(uint slot);
 	void showMenu2ViewCharacters();
