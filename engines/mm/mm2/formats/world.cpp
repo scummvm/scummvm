@@ -450,8 +450,8 @@ bool WorldData::givePendingRewards(byte *resident, uint residentSize, RewardServ
 		if (roster < 24) ++eligible;
 	}
 	const uint16 divisor = READ_LE_UINT16(resident + 0x426);
-	if (!eligible || !divisor) return false;
-	const uint32 goldShare = READ_LE_UINT32(resident + 0x695c) / eligible;
+	if (!divisor) return false;
+	const uint32 goldShare = eligible ? READ_LE_UINT32(resident + 0x695c) / eligible : 0;
 	const uint16 gemShare = READ_LE_UINT16(resident + 0x695a) / divisor;
 	WRITE_LE_UINT16(resident + 0x695e, 0); WRITE_LE_UINT16(resident + 0x695c, 0);
 	WRITE_LE_UINT16(resident + 0x695a, 0); resident[0x55c0] = 0;
