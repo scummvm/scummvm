@@ -215,8 +215,6 @@ bool MM2Engine::drawTrapFrame(uint16 frame, uint16 x, uint16 y) {
 
 bool MM2Engine::animateMonsterInput(uint16 &key) {
 	MonsterAnimationServices &monsterAnimationServices = *_monsterAnimationServices;
-	if (_playResidentState[0x50ff] != 0xfd)
-		return false;
 	key = 0;
 	return Formats::WorldData::processPlayAnimationStep(_playResidentState.data(),
 		_playResidentState.size(), key, monsterAnimationServices);
