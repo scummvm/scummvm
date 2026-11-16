@@ -155,8 +155,10 @@ KeybindingAction MM2Engine::waitForEscape() {
 			if (event.type == Common::EVENT_QUIT)
 				return KEYBIND_ESCAPE;
 			if (event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START &&
-					event.customType == KEYBIND_ESCAPE)
+					event.customType == KEYBIND_ESCAPE) {
+				mixResidentSeedWithClock();
 				return KEYBIND_ESCAPE;
+			}
 		}
 
 		g_engine->sleepMillis(10);
