@@ -498,9 +498,8 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 							if (!accepted && spellError) {
 								static const char *const errors[] = {"", "", "Not in Combat", "Combat Only", "Outdoors Only", "Not Enough Gems", "Not Enough Pts"};
 								if (spellError >= ARRAYSIZE(errors)) return false;
-								clearMenu2Cells(1, 20, 38, 22);
-								drawText(16 - strlen(errors[spellError]) / 2, 21, Common::String("*** ") + errors[spellError] + " ***", state[0x346], false);
-								g_engine->updateScreen(); waitPlayKeyboard(50);
+								windows().setTextColor(state[0x346]);
+								showSpellCastError(spellError);
 							}
 						}
 						if (accepted) {

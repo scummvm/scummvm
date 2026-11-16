@@ -181,6 +181,21 @@ void MM2Engine::drawCenteredPlayMessage(const char *text) {
 	w.setTextAlignment(0);
 }
 
+void MM2Engine::showSpellCastError(byte index) {
+	static const char *const messages[] = {
+		"", "", "Not in Combat", "Combat Only", "Outdoors Only", "Not Enough Gems", "Not Enough Pts"
+	};
+	Gfx::Windows &w = windows();
+	const byte row = _playResidentState[0x3ce] == 2 ? 0x0f : 0x14;
+	w.clearTextCells(1, row, 0x26, row + 2, _mainGraphicsWindow);
+	w.setTextCursor(byte(0x10 - (strlen(messages[index]) >> 1)), row + 1);
+	w.writeWrappedString("*** ");
+	w.writeWrappedString(messages[index]);
+	w.writeWrappedString(" ***");
+	g_engine->updateScreen();
+	waitPlayKeyboard(50);
+}
+
 void MM2Engine::drawPressSpacePrompt() {
 	Gfx::Windows &w = windows();
 	w.setTextCursor(9, 0x17);

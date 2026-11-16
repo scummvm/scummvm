@@ -885,11 +885,8 @@ bool MM2Engine::startCombatRound() {
 					if (spellError) {
 						static const char *const messages[] = {"", "", "Not in Combat", "Combat Only", "Outdoors Only", "Not Enough Gems", "Not Enough Pts"};
 						if (spellError >= ARRAYSIZE(messages)) return false;
-						clearMenu2Cells(1, 15, 38, 17);
-						const Common::String message = Common::String("*** ") + messages[spellError] + " ***";
-						drawText(16 - strlen(messages[spellError]) / 2, 16, message, textColor, false);
-						g_engine->updateScreen();
-						waitPlayKeyboard(50);
+						windows().setTextColor(textColor);
+						showSpellCastError(spellError);
 					}
 					scriptServices.drawPlayStatusSeparator();
 					continue;
@@ -1412,10 +1409,8 @@ bool MM2Engine::startCombatRound() {
 										(1 << (state[0x393] & 7))) spellError = 4;
 							}
 							if (spellError) {
-								const char *errorText = spellError == 2 ? "Not in Combat" : "Outdoors Only";
-								clearMenu2Cells(1, 15, 38, 17);
-								drawText(16 - strlen(errorText) / 2, 16, Common::String("*** ") + errorText + " ***", textColor, false);
-								g_engine->updateScreen(); waitPlayKeyboard(50);
+								windows().setTextColor(textColor);
+								showSpellCastError(spellError == 2 ? 2 : 4);
 								continue;
 							}
 							WRITE_LE_UINT16(state + 0x5dd6, uint16(member - state));

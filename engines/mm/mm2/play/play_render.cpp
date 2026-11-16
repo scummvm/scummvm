@@ -158,24 +158,43 @@ void MM2Engine::drawAutomapPanel() {
 }
 
 void MM2Engine::drawOutdoorPanel() {
-	const byte color = _playResidentState[0x346], border = _playResidentState[0x33e];
-	clearMenu2Cells(0x1c, 1, 0x26, 0x0f);
-	drawTextHorizontalBorder(0x1b, 0x27, 9, border);
-	drawText(0x1c, 10, "Light     )", color, false);
-	drawText(0x1c, 11, "Magic     %", color, false);
-	drawText(0x1c, 12, "Forces    %", color, false);
+	Gfx::Windows &w = windows();
+	w.clearTextCells(0x1c, 1, 0x26, 0x0f, _mainGraphicsWindow);
+	w.setTextColor(_playResidentState[0x33e]);
+	w.drawHorizontalBorder(0x1b, 0x27, 9);
+	w.setTextColor(_playResidentState[0x346]);
+	w.setTextCursor(0x1c, 10);
+	w.writeWrappedString("Light     )");
+	w.setTextCursor(0x1c, 11);
+	w.writeWrappedString("Magic     %");
+	w.setTextCursor(0x1c, 12);
+	w.writeWrappedString("Forces    %");
 	const byte light = _playResidentState[0x3d5], magic = _playResidentState[0x3d6], forces = _playResidentState[0x3d7];
-	drawText(0x24 - (light >= 10) - (light >= 100), 10, Common::String::format("(%u", light), color, false);
-	drawText(0x25 - (magic >= 10) - (magic >= 100), 11, Common::String::format("%u", magic), color, false);
-	drawText(0x25 - (forces >= 10) - (forces >= 100), 12, Common::String::format("%u", forces), color, false);
-	if (_playResidentState[0x3d8]) drawText(0x1c, 13, "Levitate", color, false);
-	if (_playResidentState[0x3d9]) drawText(0x1c, 14, "Walk/Water", color, false);
-	if (_playResidentState[0x3da]) drawText(0x1c, 15, "Guard Dog", color, false);
+	w.setTextCursor(byte(0x24 - (light > 9) - (light > 99)), 10);
+	w.writeCharacter('(');
+	w.writePaddedNumber(light, 1, ' ');
+	w.setTextCursor(byte(0x25 - (magic > 9) - (magic > 99)), 11);
+	w.writePaddedNumber(magic, 1, ' ');
+	w.setTextCursor(byte(0x25 - (forces > 9) - (forces > 99)), 12);
+	w.writePaddedNumber(forces, 1, ' ');
+	if (_playResidentState[0x3d8]) {
+		w.setTextCursor(0x1c, 13);
+		w.writeWrappedString("Levitate");
+	}
+	if (_playResidentState[0x3d9]) {
+		w.setTextCursor(0x1c, 14);
+		w.writeWrappedString("Walk/Water");
+	}
+	if (_playResidentState[0x3da]) {
+		w.setTextCursor(0x1c, 15);
+		w.writeWrappedString("Guard Dog");
+	}
 	drawAutomapPanel();
 	if (_playResidentState[0x3ce] != 1) {
 		drawPlayStatusBar();
 		_playResidentState[0x3ce] = 1;
-		drawText(1, 0x11, "'O' Options", color, false);
+		w.setTextCursor(1, 0x11);
+		w.writeWrappedString("'O' Options");
 	}
 }
 

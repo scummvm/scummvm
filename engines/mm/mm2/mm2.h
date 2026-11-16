@@ -279,6 +279,7 @@ public:
 	void drawPlayIndoorSidePanel();
 	void drawPlayStatusBar();
 	void drawCenteredPlayMessage(const char *text);
+	void showSpellCastError(byte index);
 	void drawPressSpacePrompt();
 	void drawEscToGoBackPrompt();
 	void drawPlayDateAndFacing();
