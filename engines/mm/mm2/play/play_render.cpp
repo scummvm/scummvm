@@ -419,7 +419,9 @@ bool MM2Engine::drawTerrainImage(byte image, byte frame) {
 }
 
 bool MM2Engine::reloadPlayResources() {
-	return loadIndoorResources(_playResidentState[0x39c]);
+	if (!loadIndoorResources(_playResidentState[0x39c]))
+		return false;
+	return _playResidentState[0x39d] != 1 || loadOutdoorTerrain();
 }
 
 } // namespace MM2
