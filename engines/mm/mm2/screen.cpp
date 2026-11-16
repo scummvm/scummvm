@@ -319,20 +319,26 @@ bool MM2Engine::drawPlayWrappedText(const char *text, byte left, byte top, byte 
 
 void MM2Engine::drawCharacterFrame(byte color) {
 	Gfx::Windows &w = windows();
+	const byte saved = w.activeText().foreground;
 	w.setTextColor(color);
 	w.drawCharacterFrame();
+	w.setTextColor(saved);
 }
 
 void MM2Engine::drawTextHorizontalBorder(uint left, uint right, uint row, byte color) {
 	Gfx::Windows &w = windows();
+	const byte saved = w.activeText().foreground;
 	w.setTextColor(color);
 	w.drawHorizontalBorder(left, right, row);
+	w.setTextColor(saved);
 }
 
 void MM2Engine::drawTextVerticalBorder(uint top, uint bottom, uint col, byte color) {
 	Gfx::Windows &w = windows();
+	const byte saved = w.activeText().foreground;
 	w.setTextColor(color);
 	w.drawVerticalBorder(top, bottom, col);
+	w.setTextColor(saved);
 }
 
 void MM2Engine::fillPixelRectInclusive(int x1, int y1, int x2, int y2, byte color) {

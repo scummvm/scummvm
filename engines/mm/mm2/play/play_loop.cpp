@@ -100,7 +100,7 @@ bool MM2Engine::processMapTransition(Formats::MapTransitionAction action, uint16
 	case Formats::kTransitionLoadMapData: return loadPlayMapLayers();
 	case Formats::kTransitionClearScreen: scriptServices.clearScreenRegion(argument); return true;
 	case Formats::kTransitionDrawFrame:
-		drawPlayScreenFrame(_renderMode == Common::kRenderCGA ? 2 : 4); return true;
+		drawPlayScreenFrame(); return true;
 	case Formats::kTransitionDrawStatus:
 		_playFacing = _playResidentState[0x3cf]; scriptServices.drawStatusBar(); return true;
 	case Formats::kTransitionDrawParty: drawPlayPartyList(); return true;
@@ -181,7 +181,7 @@ bool MM2Engine::selectInnParty(byte mode) {
 	state[0x392] = 0xff;
 	_activeDisplayPage = 1;
 	scriptServices.clearScreenRegion(4);
-	drawPlayScreenFrame(_renderMode == Common::kRenderCGA ? 2 : 4);
+	drawPlayScreenFrame();
 	scriptServices.drawCenteredMessage(reinterpret_cast<const char *>(state + 0x20e2));
 	g_engine->getScreen()->copyRectToSurface(static_cast<const byte *>(_playDisplayPage.getPixels()),
 		_playDisplayPage.pitch, 0, 0, _playDisplayPage.w, _playDisplayPage.h);
@@ -235,7 +235,7 @@ bool MM2Engine::redrawPartyLost() {
 		scriptServices.clearScreenRegion(8);
 	} else {
 		scriptServices.clearScreenRegion(4);
-		drawPlayScreenFrame(_renderMode == Common::kRenderCGA ? 2 : 4);
+		drawPlayScreenFrame();
 	}
 	drawPlayPartyList();
 	if (fullFrame) drawPlayStatusBar();

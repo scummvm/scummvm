@@ -101,12 +101,7 @@ void ScriptServices::drawMessageAtRow(byte row, const char *message) {
 }
 
 void ScriptServices::drawServiceJunctions() {
-	const byte border = engine._playResidentState[0x33e];
-	engine.drawText(0, 0x12, glyphString(0x0b), border, false);
-	engine.drawText(0x27, 0x12, glyphString(0x0b), border, false);
-	static const byte columns[] = {0x0c, 0x15, 0x1f};
-	for (byte column : columns)
-		engine.drawText(column, 0x10, glyphString(5), border, false);
+	engine.drawPlayBorderJunctions();
 	textColor = engine._playResidentState[0x346];
 }
 
@@ -175,9 +170,7 @@ void ScriptServices::drawPressSpacePrompt() {
 }
 
 void ScriptServices::drawPlayStatusSeparator() {
-	const byte border = engine._playResidentState[0x33e];
-	for (uint column = 2; column < 0x26; ++column)
-		engine.drawText(column, 0x17, glyphString(5), border, false);
+	engine.drawPlayStatusSeparator();
 	textColor = engine._playResidentState[0x346];
 	if (!engine._activeDisplayPage)
 		g_engine->updateScreen();

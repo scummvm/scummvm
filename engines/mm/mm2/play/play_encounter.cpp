@@ -278,7 +278,7 @@ bool MM2Engine::finishEncounter() {
 	services.refreshMapBoundary();
 	_activeDisplayPage = 1;
 	clearMenu2Cells(0, 0, 39, 24);
-	drawPlayScreenFrame(_renderMode == Common::kRenderCGA ? 2 : 4);
+	drawPlayScreenFrame();
 	drawPlayPartyList();
 	drawPlayStatusBar();
 	redrawPlayView();

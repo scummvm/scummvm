@@ -268,7 +268,10 @@ public:
 	void drawCharacterFrame(byte color);
 	void drawTextHorizontalBorder(uint left, uint right, uint row, byte color);
 	void drawTextVerticalBorder(uint top, uint bottom, uint col, byte color);
-	void drawPlayScreenFrame(byte color);
+	void drawPlayBorderJunctions();
+	void drawPlayStatusSeparator();
+	void drawPlayStatusSeparators();
+	void drawPlayScreenFrame();
 	void drawPlayPartyList();
 	void drawPlayIndoorSidePanel();
 	void drawPlayStatusBar();

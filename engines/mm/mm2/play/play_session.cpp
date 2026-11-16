@@ -147,7 +147,7 @@ void MM2Engine::showPlayEntry() {
 	_playDisplayPage.create(g_system->getWidth(), g_system->getHeight(), Graphics::PixelFormat::createFormatCLUT8());
 	_playDisplayPage.clear(0);
 	_activeDisplayPage = 1;
-	drawPlayScreenFrame(_renderMode == Common::kRenderCGA ? 2 : 4);
+	drawPlayScreenFrame();
 	drawPlayDateAndFacing();
 	drawPlayPartyList();
 	redrawPlayView();

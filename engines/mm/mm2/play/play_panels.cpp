@@ -54,14 +54,47 @@
 namespace MM {
 namespace MM2 {
 
-void MM2Engine::drawPlayScreenFrame(byte color) {
-	drawCharacterFrame(color);
-	drawTextHorizontalBorder(0, 0x27, 0x10, color);
-	drawTextHorizontalBorder(0, 0x27, 0x12, color);
-	drawTextVerticalBorder(0, 0x10, 0x1b, color);
-	drawTextVerticalBorder(0x10, 0x12, 0x0c, color);
-	drawTextVerticalBorder(0x10, 0x12, 0x15, color);
-	drawTextVerticalBorder(0x10, 0x12, 0x1f, color);
+void MM2Engine::drawPlayBorderJunctions() {
+	Gfx::Windows &w = windows();
+	w.setTextColor(_playResidentState[0x33e]);
+	w.setTextCursor(0, 0x12);
+	w.writeCharacter(0x0b);
+	w.setTextCursor(0x27, 0x12);
+	w.writeCharacter(0x0b);
+	w.setTextCursor(0x0c, 0x10);
+	w.writeCharacter(5);
+	w.setTextCursor(0x15, 0x10);
+	w.writeCharacter(5);
+	w.setTextCursor(0x1f, 0x10);
+	w.writeCharacter(5);
+	w.setTextColor(_playResidentState[0x346]);
+}
+
+void MM2Engine::drawPlayStatusSeparator() {
+	Gfx::Windows &w = windows();
+	w.setTextColor(_playResidentState[0x33e]);
+	w.setTextCursor(2, 0x17);
+	for (int remaining = 0x24; remaining; --remaining)
+		w.writeCharacter(5);
+	w.setTextColor(_playResidentState[0x346]);
+}
+
+void MM2Engine::drawPlayStatusSeparators() {
+	Gfx::Windows &w = windows();
+	w.drawVerticalBorder(0x10, 0x12, 0x0c);
+	w.drawVerticalBorder(0x10, 0x12, 0x15);
+	w.drawVerticalBorder(0x10, 0x12, 0x1f);
+}
+
+void MM2Engine::drawPlayScreenFrame() {
+	Gfx::Windows &w = windows();
+	w.setTextColor(_playResidentState[0x33e]);
+	w.drawCharacterFrame();
+	w.drawHorizontalBorder(0, 0x27, 0x10);
+	w.drawHorizontalBorder(0, 0x27, 0x12);
+	w.drawVerticalBorder(0, 0x10, 0x1b);
+	drawPlayStatusSeparators();
+	w.setTextColor(_playResidentState[0x346]);
 }
 
 void MM2Engine::drawPlayPartyList() {
@@ -119,28 +152,31 @@ void MM2Engine::drawPlayIndoorSidePanel() {
 }
 
 void MM2Engine::drawPlayStatusBar() {
-	const byte border = _playResidentState[0x33e];
-	drawTextVerticalBorder(0x10, 0x12, 0x0c, border);
-	drawTextVerticalBorder(0x10, 0x12, 0x15, border);
-	drawTextVerticalBorder(0x10, 0x12, 0x1f, border);
-	_playFacing = _playResidentState[0x3cf];
+	Gfx::Windows &w = windows();
+	w.setTextColor(_playResidentState[0x33e]);
+	drawPlayStatusSeparators();
+	w.setTextColor(_playResidentState[0x346]);
 	drawPlayDateAndFacing();
 }
 
 void MM2Engine::drawPlayDateAndFacing() {
-	const byte color = _renderMode == Common::kRenderCGA ? 3 : 15;
-	const uint calendarIndex = READ_LE_UINT16(&_playResidentState[0x3ca]);
-	if (calendarIndex >= 10)
-		error("MM2: Invalid calendar index %u", calendarIndex);
-	const uint day = READ_LE_UINT16(&_playResidentState[0x3a2 + calendarIndex * 2]);
-	const uint year = READ_LE_UINT16(&_playResidentState[0x3b6 + calendarIndex * 2]);
-	if (_playResidentState[0x3ce] == 0)
-		drawText(1, 0x11, "'P' Protect", color, false);
-	else if (_playResidentState[0x3ce] == 1)
-		drawText(1, 0x11, "'O' Options", color, false);
-	drawText(0x0d, 0x11, Common::String::format("Day=%3u ", day), color, false);
-	drawText(0x16, 0x11, Common::String::format("Year=%4u", year), color, false);
-	drawText(0x20, 0x11, Common::String::format("Face= %c", _playFacing), color, false);
+	Gfx::Windows &w = windows();
+	w.setTextCursor(1, 0x11);
+	if (_playResidentState[0x3ce] == 1)
+		w.writeWrappedString("'O' Options");
+	else if (_playResidentState[0x3ce] == 0)
+		w.writeWrappedString("'P' Protect");
+	const uint16 calendar = uint16(READ_LE_UINT16(&_playResidentState[0x3ca]) * 2);
+	w.setTextCursor(0x0d, 0x11);
+	w.writeWrappedString("Day=");
+	w.writePaddedNumber(READ_LE_UINT16(&_playResidentState[uint16(0x3a2 + calendar)]), 3, ' ');
+	w.writeCharacter(' ');
+	w.setTextCursor(0x16, 0x11);
+	w.writeWrappedString("Year=");
+	w.writePaddedNumber(READ_LE_UINT16(&_playResidentState[uint16(0x3b6 + calendar)]), 4, ' ');
+	w.setTextCursor(0x20, 0x11);
+	w.writeWrappedString("Face= ");
+	w.writeCharacter(_playResidentState[0x3cf]);
 	_playResidentState[0x39a] = 0;
 }
 
