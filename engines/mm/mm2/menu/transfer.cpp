@@ -168,13 +168,13 @@ bool MM2Engine::loadCharactersFromFile(const Common::Path &path) {
 		Common::fill(&_menu2Roster[dst], &_menu2Roster[dst + 0x82], 0);
 		_menu2Roster[dst + 0x0b] = 1;
 
-		char previous = ' ';
+		byte previous = ' ';
 		for (uint i = 0; i < 10; ++i) {
-			byte ch = source[src + i] & 0x7f;
-			if (ch >= 'a' && ch <= 'z')
-				ch -= 0x20;
-			if (previous != ' ' && ch >= 'A' && ch <= 'Z')
+			byte ch = source[src + i];
+			if (ch >= 'A' && ch <= 'Z')
 				ch += 0x20;
+			if (previous == ' ' && ch >= 'a' && ch <= 'z')
+				ch -= 0x20;
 			if (!ch)
 				ch = ' ';
 			previous = ch;
