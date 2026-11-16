@@ -181,6 +181,80 @@ void MM2Engine::drawCenteredPlayMessage(const char *text) {
 	w.setTextAlignment(0);
 }
 
+void MM2Engine::writeConditionName(byte condition) {
+	static const char *const names[] = {
+		"Good", "Cursed", "Silenced", "Diseased", "Poisoned", "Asleep",
+		"Paralyzed", "Unconscious", "Dead", "Stone", "Eradicated"
+	};
+	byte index = 0;
+	if (condition && condition < 0x80) {
+		bool more;
+		do {
+			++index;
+			more = condition != 1;
+			condition >>= 1;
+		} while (more);
+	} else if (condition == 0x81) {
+		index = 8;
+	} else if (condition == 0x82) {
+		index = 9;
+	} else if (condition) {
+		index = 10;
+	}
+	windows().writeWrappedString(names[index]);
+}
+
+void MM2Engine::drawQuickReference() {
+	Gfx::Windows &w = windows();
+	clearMenu2Cells(0, 0, 0x27, 0x18);
+	w.setTextColor(_playResidentState[0x33e]);
+	w.drawCharacterFrame();
+	w.drawHorizontalBorder(0, 0x27, 0x0b);
+	w.setTextColor(_playResidentState[0x346]);
+	w.setTextCursor(1, 1);
+	w.writeWrappedString("#     Name    Hit Points  Spell Points");
+	w.setTextCursor(1, 0x0c);
+	w.writeWrappedString("# Lvl SL AC Age Gems  Food Condition  ");
+	for (uint16 index = 0; index < 8 && READ_LE_UINT16(&_playResidentState[0x416 + index * 2]) != 0xffff; ++index) {
+		const byte *character = &_playResidentState[uint16(0x7e20 + READ_LE_UINT16(&_playResidentState[0x416 + index * 2]) * 0x82)];
+		const byte row = byte(index + 3);
+		w.setTextCursor(1, row);
+		w.writeCharacter(index + '1');
+		w.writeCharacter(')');
+		w.writeCharacter(' ');
+		w.writeWrappedString(reinterpret_cast<const char *>(character));
+		w.writeCharacter(' ');
+		w.writePaddedNumber(READ_LE_UINT16(character + 0x5e), 1, ' ');
+		w.setTextCursor(0x14, row);
+		w.writeCharacter('/');
+		w.writePaddedNumber(READ_LE_UINT16(character + 0x74), 1, ' ');
+		w.setTextCursor(0x1b, row);
+		w.writePaddedNumber(READ_LE_UINT16(character + 0x58), 1, ' ');
+		w.setTextCursor(0x20, row);
+		w.writeCharacter('/');
+		w.writePaddedNumber(READ_LE_UINT16(character + 0x5a), 1, ' ');
+		const byte statRow = byte(index + 0x0e);
+		w.setTextCursor(1, statRow);
+		w.writeCharacter(index + '1');
+		w.writeCharacter(')');
+		w.writeCharacter(' ');
+		w.writePaddedNumber(character[0x71], 1, ' ');
+		w.setTextCursor(8, statRow);
+		w.writePaddedNumber(character[0x72], 1, ' ');
+		w.setTextCursor(10, statRow);
+		w.writePaddedNumber(character[0x24], 1, ' ');
+		w.setTextCursor(0x0e, statRow);
+		w.writePaddedNumber(character[0x21], 1, ' ');
+		w.setTextCursor(0x12, statRow);
+		w.writePaddedNumber(READ_LE_UINT16(character + 0x5c), 1, ' ');
+		w.setTextCursor(0x18, statRow);
+		w.writePaddedNumber(character[0x25], 1, ' ');
+		w.setTextCursor(0x1c, statRow);
+		writeConditionName(character[0x26]);
+	}
+	drawEscToGoBackPrompt();
+}
+
 void MM2Engine::showSpellCastError(byte index) {
 	static const char *const messages[] = {
 		"", "", "Not in Combat", "Combat Only", "Outdoors Only", "Not Enough Gems", "Not Enough Pts"

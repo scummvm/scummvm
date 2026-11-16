@@ -114,42 +114,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 			uint16 key = argument;
 			while (key != 0x1b) {
 				if (key == 'Q') {
-					clearMenu2Cells(0, 0, 39, 24);
-					drawCharacterFrame(state[0x33e]);
-					drawTextHorizontalBorder(0, 39, 11, state[0x33e]);
-					const byte color = state[0x346];
-					drawText(1, 1, "#     Name    Hit Points  Spell Points", color, false);
-					drawText(1, 12, "# Lvl SL AC Age Gems  Food Condition  ", color, false);
-					static const char *const conditions[] = {
-						"Good", "Cursed", "Silenced", "Diseased", "Poisoned", "Asleep",
-						"Paralyzed", "Unconscious", "Dead", "Stone", "Eradicated"
-					};
-					for (uint i = 0; i < 8; ++i) {
-						const uint16 roster = READ_LE_UINT16(state + 0x416 + i * 2);
-						if (roster == 0xffff) break;
-						if (roster >= 48) return false;
-						const byte *character = state + 0x7e20 + roster * 0x82;
-						Common::String name;
-						for (uint j = 0; j < 11 && character[j]; ++j) name += char(character[j]);
-						const uint hpRow = i + 3, statRow = i + 14;
-						const Common::String prefix = Common::String::format("%u) ", i + 1);
-						drawText(1, hpRow, prefix + name + " " + Common::String::format("%u", READ_LE_UINT16(character + 0x5e)), color, false);
-						drawText(20, hpRow, Common::String::format("/%u", READ_LE_UINT16(character + 0x74)), color, false);
-						drawText(27, hpRow, Common::String::format("%u", READ_LE_UINT16(character + 0x58)), color, false);
-						drawText(32, hpRow, Common::String::format("/%u", READ_LE_UINT16(character + 0x5a)), color, false);
-						drawText(1, statRow, prefix + Common::String::format("%u", character[0x71]), color, false);
-						drawText(8, statRow, Common::String::format("%u", character[0x72]), color, false);
-						drawText(10, statRow, Common::String::format("%u", character[0x24]), color, false);
-						drawText(14, statRow, Common::String::format("%u", character[0x21]), color, false);
-						drawText(18, statRow, Common::String::format("%u", READ_LE_UINT16(character + 0x5c)), color, false);
-						drawText(24, statRow, Common::String::format("%u", character[0x25]), color, false);
-						byte condition = character[0x26];
-						uint conditionIndex = 0;
-						if (condition >= 0x80) conditionIndex = condition == 0x81 ? 8 : condition == 0x82 ? 9 : 10;
-						else while (condition) { ++conditionIndex; condition >>= 1; }
-						drawText(28, statRow, conditions[conditionIndex], color, false);
-					}
-					drawText(11, 23, "('ESC' to go back)", color, false);
+					drawQuickReference();
 					g_engine->updateScreen();
 				}
 				if (key < '1' || key >= '1' + count) {
