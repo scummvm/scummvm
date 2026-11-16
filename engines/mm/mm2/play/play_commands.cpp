@@ -55,15 +55,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 	ScriptServices &scriptServices = *_scriptServices;
 	switch (action) {
 	case Formats::kPlayCharacterDetails: {
-		Graphics::Surface *screen = g_engine->getScreen()->surfacePtr();
-		if (!screen) return false;
-		if (screen->format.bytesPerPixel != 1 || screen->w != _playDisplayPage.w || screen->h != _playDisplayPage.h) {
-			g_engine->getScreen()->markAllDirty(); return false;
-		}
-		for (int y = 0; y < screen->h; ++y)
-			Common::copy((const byte *)screen->getBasePtr(0, y), (const byte *)screen->getBasePtr(0, y) + screen->w,
-				(byte *)_playDisplayPage.getBasePtr(0, y));
-		g_engine->getScreen()->markAllDirty();
+		copyDisplayPage(0, 1);
 		const Common::Array<byte> savedRoster = _menu2Roster;
 		const byte savedMap = _playResidentState[0x392], savedX = _playResidentState[0x393], savedY = _playResidentState[0x394];
 		_playResidentState[0x39b] = 0;
@@ -136,20 +128,30 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 						drawMenu2CharacterDetail('1' + partyIndex, slot); state[0x397] = 0;
 					}
 					const byte condition = member[0x26];
-					if (state[0x3ce] == 2) drawText(10, 21, "'V' View spell book", state[0x346], false);
-					else {
-						drawText(1, 20, "'Q' Quick Ref  'C' Cast    'D' Drop   ", state[0x346], false);
-						drawText(1, 21, "'E' Equip      'G' Gather  'R' Remove ", state[0x346], false);
-						drawText(1, 22, "'S' Share      'T' Trade   'U' Use    ", state[0x346], false);
+					Gfx::Windows &w = windows();
+					w.setTextColor(state[0x346]);
+					if (state[0x3ce] == 2) {
+						w.setTextCursor(10, 21);
+						w.writeWrappedString("'V' View spell book");
+					} else {
+						w.setTextCursor(1, 20);
+						w.writeWrappedString("'Q' Quick Ref  'C' Cast    'D' Drop   ");
+						w.setTextCursor(1, 21);
+						w.writeWrappedString("'E' Equip      'G' Gather  'R' Remove ");
+						w.setTextCursor(1, 22);
+						w.writeWrappedString("'S' Share      'T' Trade   'U' Use    ");
 					}
 					g_engine->updateScreen();
 					Formats::TextWindowState window{0, 0, 39, 24, byte(state[0x3ce] == 2 ? 29 : 38), byte(state[0x3ce] == 2 ? 21 : 22), true};
 					uint16 flags = READ_LE_UINT16(state + 0x4964), frameIndex = READ_LE_UINT16(state + 0x512);
 					ScriptServices::WindowInput input(scriptServices, flags, window, state[0x346], 0);
-					if (!scriptServices.readKeyRange('1', state[0x3ce] == 2 ? 'v' : 'z', key)) return false;
+					key = getKeyInRangeOrEscape('1', state[0x3ce] == 2 ? 'v' : 'z');
+					if (shouldQuit()) return false;
 					if (state[uint16(0x482b + key)] & 2) key -= 0x20;
 					if (state[0x3ce] == 2 && key == 'V') {
-						showMenu2SpellGrid(member, true); state[0x397] = 1; continue;
+						clearMenu2Cells(10, 21, 29, 21);
+						showMenu2SpellGrid(member, true);
+						continue;
 					}
 					if (key == 0x1b || key == 'Q' || (key >= '1' && key < '1' + count)) break;
 					if (state[0x3ce] == 2 || (condition < 0x80 && (condition & 1) && key != 'C')) continue;
@@ -353,7 +355,8 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 						g_engine->updateScreen();
 						window.column = 24; window.row = 21;
 						for (;;) {
-							if (!scriptServices.readKeyRange('1', sharing ? '3' : '2', key)) return false;
+							key = getKeyInRangeOrEscape('1', sharing ? '3' : '2');
+							if (shouldQuit()) return false;
 							if (key == 0x1b) break;
 							if (key == '1' && int16(slot) >= 24) continue;
 							byte *members[8];
@@ -706,6 +709,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 								copyDisplayPage(1, 0);
 								const byte newMap = state[0x392], x = state[0x393], y = state[0x394]; state[0x392] = 0xff;
 								if (!Formats::WorldData::transitionPlayMap(newMap, x, y, state, _playResidentState.size(), scriptServices)) return false;
+								copyDisplayPage(0, 1);
 							}
 							WRITE_LE_UINT16(state + 0x6050, 1); state[0x509] = 0;
 						}
@@ -717,6 +721,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 				copyDisplayPage(1, 0);
 				const byte newMap = state[0x392], x = state[0x393], y = state[0x394]; state[0x392] = 0xff;
 				if (!Formats::WorldData::transitionPlayMap(newMap, x, y, state, _playResidentState.size(), scriptServices)) return false;
+				copyDisplayPage(0, 1);
 				WRITE_LE_UINT16(state + 0x6050, 1); state[0x509] = 0;
 			} else if (savedX != state[0x393] || savedY != state[0x394]) {
 				if (state[0x393] == 0xff) { state[0x393] = state[0x5994] & 15; state[0x394] = state[0x5994] >> 4; }

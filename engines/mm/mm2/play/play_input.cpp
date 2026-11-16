@@ -130,6 +130,19 @@ uint16 MM2Engine::pollPlayKeyboard() {
 	}
 }
 
+uint16 MM2Engine::getKeyInRangeOrEscape(byte first, byte last) {
+	for (;;) {
+		const uint16 key = pollPlayKeyboard();
+		if (shouldQuit())
+			return 0x1b;
+		const byte value = byte(key);
+		if (value == 0x1b || (value >= first && value <= last))
+			return value;
+		if (!key)
+			g_engine->sleepMillis(1);
+	}
+}
+
 uint16 MM2Engine::waitPlayKeyboard(uint16 count) {
 	uint16 remaining = count * 2;
 	do {

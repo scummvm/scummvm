@@ -184,6 +184,7 @@ private:
 	bool loadPlayMapLayers();
 	uint16 pollPlayKeyboard();
 	uint16 waitPlayKeyboard(uint16 count);
+	uint16 getKeyInRangeOrEscape(byte first, byte last);
 	bool isPlayKeyPending();
 	void playPlaySoundEffect(int16 effect);
 	struct QueuedSprite { int image, x, y; };
