@@ -408,17 +408,8 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 					if (detailCommand == 'C' || castFromItem) {
 						if (!castFromItem && (!member[0x23] || condition >= 0x80 || (condition & 0x70))) continue;
 						const byte castMap = state[0x392], castX = state[0x393], castY = state[0x394];
-						Graphics::Surface *current = g_engine->getScreen()->surfacePtr();
-						if (!current) return false;
-						if (current->format.bytesPerPixel != 1 || current->w < 240 || current->h < 160) { g_engine->getScreen()->markAllDirty(); return false; }
-						Common::Array<byte> savedGrid; savedGrid.resize(160 * 104);
-						for (uint row = 0; row < 104; ++row) {
-							const byte *pixels = (const byte *)current->getBasePtr(80, 56 + row);
-							Common::copy(pixels, pixels + 160, savedGrid.begin() + row * 160);
-						}
-						g_engine->getScreen()->markAllDirty();
 						if (!castFromItem) {
-							drawMenu2SpellGrid(member);
+							openSpellTextWindow(member);
 							clearMenu2Cells(1, 20, 38, 22);
 							drawText(2, 21, "Cast Spell Level: ", state[0x346], false); g_engine->updateScreen();
 							window.column = 20; window.row = 21;
@@ -490,7 +481,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 								if (succeeded) state[0x428] = 1;
 							};
 							if (itemSpell) {
-								g_engine->getScreen()->copyRectToSurface(savedGrid.data(), 160, 80, 56, 160, 104);
+								restoreSpellTextWindow();
 								drawText(24, 21, "On which (A-F)?", state[0x346], false); g_engine->updateScreen();
 								uint16 itemKey;
 								do {
@@ -645,11 +636,11 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 										}
 									}
 								} else if (spellId == 5) {
-									g_engine->getScreen()->copyRectToSurface(savedGrid.data(), 160, 80, 56, 160, 104);
+									restoreSpellTextWindow();
 									if (!services.performPlayCommandAction(Formats::kPlayShowMap, 0)) return false;
 									state[0x395] = 1; state[0x39b] = 0; succeeded = true; showMessage = false;
 								} else if (spellId == 1) {
-									g_engine->getScreen()->copyRectToSurface(savedGrid.data(), 160, 80, 56, 160, 104);
+									restoreSpellTextWindow();
 									drawText(1, 20, "Charges:", state[0x346], false);
 									static const byte columns[] = {10,17,24,10,17,24};
 									for (uint i = 0; i < 6; ++i)
@@ -698,7 +689,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 							}
 							}
 						}
-						g_engine->getScreen()->copyRectToSurface(savedGrid.data(), 160, 80, 56, 160, 104); g_engine->updateScreen();
+						restoreSpellTextWindow(); g_engine->updateScreen();
 						state[0x396] = 0;
 						if (castFromItem) state[0x694e] = 0; else state[0x428] = 0;
 						if (accepted && !castFromItem && (castMap != state[0x392] || castX != state[0x393] || castY != state[0x394])) {

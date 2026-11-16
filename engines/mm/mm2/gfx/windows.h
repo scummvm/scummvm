@@ -143,6 +143,7 @@ public:
 	uint16 activeGraphicsWindowId() const { return _activeGraphicsWindow; }
 	uint16 activeTextWindowId() const { return _activeTextWindow; }
 	void setActiveTextWindow(uint16 window) { _activeTextWindow = window; }
+	void setActiveGraphicsWindow(uint16 window) { _activeGraphicsWindow = window; }
 	TextWindowRecord &activeText() { return textWindow(_activeTextWindow); }
 	const TextWindowRecord &activeText() const;
 	uint16 cursorAdvance() const { return _cursorAdvance; }

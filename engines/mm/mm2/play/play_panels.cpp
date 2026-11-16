@@ -181,6 +181,29 @@ void MM2Engine::drawCenteredPlayMessage(const char *text) {
 	w.setTextAlignment(0);
 }
 
+void MM2Engine::openSpellTextWindow(const byte *record) {
+	Gfx::Windows &w = windows();
+	_spellWindow = w.createTextWindow(10, 7, 0x1d, 0x13);
+	w.textWindow(_spellWindow).restoreMode = 1;
+	w.textWindow(_spellWindow).background = _playResidentState[0x342];
+	w.activateTextWindow(_spellWindow);
+	w.setTextWindowCachedFile(0);
+	drawMenu2SpellGrid(record);
+	w.setActiveTextWindow(_mainTextWindow);
+}
+
+void MM2Engine::restoreSpellTextWindow() {
+	if (!_spellWindow)
+		return;
+	Gfx::Windows &w = windows();
+	w.setActiveTextWindow(_spellWindow);
+	w.deactivateTextWindow(_spellWindow);
+	_spellWindow = 0;
+	w.setActiveTextWindow(_mainTextWindow);
+	w.setActiveGraphicsWindow(_mainGraphicsWindow);
+	clearMenu2Cells(1, 0x13, 0x26, 0x16);
+}
+
 void MM2Engine::writeConditionName(byte condition) {
 	static const char *const names[] = {
 		"Good", "Cursed", "Silenced", "Diseased", "Poisoned", "Asleep",

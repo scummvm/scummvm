@@ -284,6 +284,8 @@ public:
 	void drawPlayIndoorSidePanel();
 	void drawPlayStatusBar();
 	void drawCenteredPlayMessage(const char *text);
+	void openSpellTextWindow(const byte *record);
+	void restoreSpellTextWindow();
 	void writeConditionName(byte condition);
 	void drawQuickReference();
 	void showSpellCastError(byte index);
