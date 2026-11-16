@@ -35,6 +35,8 @@
 #include "mm/mm2/formats/images.h"
 #include "mm/mm2/formats/monster_record.h"
 #include "mm/mm2/formats/world.h"
+#include "mm/mm2/gfx/display_driver.h"
+#include "mm/mm2/gfx/windows.h"
 #include "mm/mm2/metaengine.h"
 
 namespace MM {
@@ -187,6 +189,14 @@ private:
 	Common::Array<byte> _encounterMonsters;
 	byte _encounterDisplayMode = 0;
 	Common::ScopedPtr<RuntimeServices> _playServices;
+	Common::ScopedPtr<Gfx::DisplayDriver> _displayDriver;
+	Common::ScopedPtr<Gfx::Windows> _windows;
+	uint16 _mainTextWindow = 0;
+	uint16 _mainGraphicsWindow = 0;
+	uint16 _spellWindow = 0;
+
+	bool initializeWindows();
+	Gfx::Windows &windows();
 	Common::ScopedPtr<ScriptServices> _scriptServices;
 	Common::ScopedPtr<MonsterAnimationServices> _monsterAnimationServices;
 

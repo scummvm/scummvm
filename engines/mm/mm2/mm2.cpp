@@ -207,12 +207,30 @@ void MM2Engine::applyResidentTable(const char *name) {
 		error("MM2: Could not set up resident data %s", name);
 }
 
+bool MM2Engine::initializeWindows() {
+	_displayDriver.reset(new Gfx::DisplayDriver(_renderMode == Common::kRenderCGA));
+	_windows.reset(new Gfx::Windows(*_displayDriver));
+	Gfx::Windows &w = windows();
+	w.setCachedFile(0, _fontData.data());
+	_mainTextWindow = w.createTextWindow(0, 0, 39, 23);
+	_mainGraphicsWindow = w.createGraphicsWindow(0, 0, 319, 199);
+	w.activateGraphicsWindow(_mainGraphicsWindow);
+	w.activateTextWindow(_mainTextWindow);
+	w.setTextWindowCachedFile(0);
+	return true;
+}
+
+Gfx::Windows &MM2Engine::windows() {
+	_displayDriver->setTarget(_activeDisplayPage ? &_playDisplayPage : g_engine->getScreen());
+	return *_windows;
+}
+
 Common::Error MM2Engine::run() {
 	initRenderMode();
 	initGraphics(320, 200);
 	Gfx::GFX::setPalette(_renderMode);
 	mixResidentSeedWithClock();
-	if (!loadFont())
+	if (!loadFont() || !initializeWindows())
 		return Common::kNoError;
 	setDebugger(new Console());
 

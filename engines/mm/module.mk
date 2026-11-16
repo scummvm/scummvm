@@ -303,7 +303,9 @@ MODULE_OBJS += \
 	mm2/formats/play_event_blocks.o \
 	mm2/formats/sound_effect.o \
 	mm2/formats/world.o \
+	mm2/gfx/display_driver.o \
 	mm2/gfx/gfx.o \
+	mm2/gfx/windows.o \
 	mm2/intro.o \
 	mm2/main_menu.o \
 	mm2/menu/character_creation.o \
