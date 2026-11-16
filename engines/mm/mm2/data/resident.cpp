@@ -112,6 +112,11 @@ struct ResidentSetup {
 	ResidentSetupProc proc;
 };
 
+static void setupAnimation(ResidentWriter &w) {
+	w.seek(0x50f8);
+	w.bytes({0, 64, 0, 32, 0, 255, 255, 253});
+}
+
 static void setupAttributeThresholds(ResidentWriter &w) {
 	w.seek(0x4d84);
 	w.bytes({4, 6, 9, 13, 15, 17, 19, 22, 26, 30, 45, 60, 75, 90, 105, 120});
@@ -732,6 +737,7 @@ static void setupTraps(ResidentWriter &w) {
 }
 
 static const ResidentSetup SETUPS[] = {
+	{ "animation", setupAnimation },
 	{ "attribute_thresholds", setupAttributeThresholds },
 	{ "brain", setupBrain },
 	{ "caves", setupCaves },

@@ -91,6 +91,7 @@ void MM2Engine::showPlayEntry() {
 		error("MM2: Spell metadata was not initialized");
 	Common::copy(_spellMetadata.begin(), _spellMetadata.end(), _playResidentState.begin() + 0x7d60);
 	applyResidentTable("prompt_cursor");
+	applyResidentTable("animation");
 	WRITE_LE_UINT16(&_playResidentState[0x4964], 1);
 	if (_menu2Roster.size() < 0x1860 || _menu2PartySlots.size() > 8)
 		error("MM2: Could not initialize play state");
