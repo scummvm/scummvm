@@ -58,7 +58,7 @@ void MM2Engine::drawMenu2Static() {
 	const byte red = _renderMode == Common::kRenderCGA ? 2 : 4;
 
 	g_engine->getScreen()->clear(0);
-	drawWindowRecordFrame(0, 0, 0x27, 0x17, red);
+	drawCharacterFrame(red);
 	drawTextHorizontalBorder(0, 0x27, 0x0a, red);
 
 	drawText(0x0e, 0x0c, "Main Options", color, false);

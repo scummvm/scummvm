@@ -55,7 +55,7 @@ namespace MM {
 namespace MM2 {
 
 void MM2Engine::drawPlayScreenFrame(byte color) {
-	drawWindowRecordFrame(0, 0, 0x27, 0x17, color);
+	drawCharacterFrame(color);
 	drawTextHorizontalBorder(0, 0x27, 0x10, color);
 	drawTextHorizontalBorder(0, 0x27, 0x12, color);
 	drawTextVerticalBorder(0, 0x10, 0x1b, color);

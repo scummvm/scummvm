@@ -63,7 +63,7 @@ static const uint kTextCellWidth = 8;
 static const uint kTextCellHeight = 8;
 
 inline void drawFrame(byte color) {
-	g_engine->drawWindowRecordFrame(0, 0, 0x27, 0x17, color);
+	g_engine->drawCharacterFrame(color);
 }
 
 static const uint kHirelingAvailabilityOffset = 1998;

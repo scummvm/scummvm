@@ -265,7 +265,7 @@ public:
 	bool runMainMenu();
 	bool runMenu2();
 	void showPlayEntry();
-	void drawWindowRecordFrame(uint left, uint top, uint right, uint bottom, byte color);
+	void drawCharacterFrame(byte color);
 	void drawTextHorizontalBorder(uint left, uint right, uint row, byte color);
 	void drawTextVerticalBorder(uint top, uint bottom, uint col, byte color);
 	void drawPlayScreenFrame(byte color);

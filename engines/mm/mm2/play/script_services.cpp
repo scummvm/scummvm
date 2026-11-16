@@ -410,7 +410,7 @@ bool ScriptServices::processControlRoom() {
 		engine.drawText(2, 22, "    Internal program override...", state[0x346], false);
 		g_engine->updateScreen(); engine.waitPlayKeyboard(300);
 		clearTrainingRegion(4);
-		engine.drawWindowRecordFrame(0, 0, 39, 23, state[0x345]);
+		engine.drawCharacterFrame(state[0x345]);
 		for (uint i = 0; i < 14; ++i) {
 			setTrainingCursor(1, byte(i + 2));
 			writeTrainingString(READ_LE_UINT16(state + 0x5892 + i * 2));
@@ -499,7 +499,7 @@ bool ScriptServices::processControlRoom() {
 					}
 					score += READ_LE_UINT32(member + 0x62);
 				}
-				engine.drawWindowRecordFrame(0, 0, 39, 23, state[0x345]);
+				engine.drawCharacterFrame(state[0x345]);
 				clearTrainingRegion(3);
 				for (uint i = 0; i < 11; ++i) {
 					setTrainingCursor(15, byte(i + 1));

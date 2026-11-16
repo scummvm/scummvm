@@ -61,7 +61,7 @@ static const char *const kMenu2TownNames[] = {
 };
 
 static void drawRetInnFrame(byte color) {
-	g_engine->drawWindowRecordFrame(0, 0, 0x27, 0x17, color);
+	g_engine->drawCharacterFrame(color);
 }
 
 bool MM2Engine::processMenu2TownHandoff(bool inGame, byte initialTown) {

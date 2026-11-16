@@ -517,6 +517,69 @@ void Windows::writePaddedDecimal(uint32 value, uint16 width, uint16 padCharacter
 	writeWrappedString(buffer);
 }
 
+void Windows::drawHorizontalBorder(byte left, byte right, byte row) {
+	setTextCursor(left, row);
+	writeCharacter(6);
+	if (byte(left + 1) < right) {
+		for (int remaining = int8(right - (left + 1)); remaining; --remaining)
+			writeCharacter(5);
+	}
+	writeCharacter(7);
+}
+
+void Windows::drawVerticalBorder(byte top, byte bottom, byte column) {
+	setTextCursor(column, top);
+	writeCharacter(9);
+	while (++top < bottom) {
+		setTextCursor(column, top);
+		writeCharacter(0x0b);
+	}
+	setTextCursor(column, bottom);
+	writeCharacter(8);
+}
+
+void Windows::drawBorderWithChars(byte topLeft, byte topRight, byte bottomLeft, byte bottomRight,
+		byte topFill, byte bottomFill, byte leftFill, byte rightFill) {
+	const TextWindowRecord &window = activeText();
+	const byte column = window.right - window.left;
+	const byte rows = window.bottom - window.top;
+	setTextCursor(0, 0);
+	writeCharacter(topLeft);
+	if (1 < column) {
+		for (int remaining = int8(column - 1); remaining; --remaining)
+			writeCharacter(topFill);
+	}
+	writeCharacter(topRight);
+	for (byte row = 1; row < rows; ++row) {
+		setTextCursor(0, row);
+		writeCharacter(leftFill);
+		setTextCursor(column, row);
+		writeCharacter(rightFill);
+	}
+	writeCharacter(bottomLeft);
+	if (1 < column) {
+		for (int remaining = int8(column - 1); remaining; --remaining)
+			writeCharacter(bottomFill);
+	}
+	const uint16 savedAdvance = _cursorAdvance;
+	_cursorAdvance = 0;
+	writeCharacter(bottomRight);
+	_cursorAdvance = savedAdvance;
+}
+
+void Windows::clearTextCells(byte left, byte top, byte right, byte bottom, uint16 baseGraphicsWindow) {
+	const uint16 savedWindow = _activeGraphicsWindow;
+	const byte savedColor = activeGraphics().fillColor;
+	_activeGraphicsWindow = baseGraphicsWindow;
+	const TextWindowRecord &window = activeText();
+	callDrawColor(window.background);
+	fillWindowRectangle((left + window.left) * 8, (top + window.top) * 8,
+		(right + window.left) * 8 + 7, (bottom + window.top) * 8 + 7);
+	activeGraphics().fillColor = savedColor;
+	_activeGraphicsWindow = savedWindow;
+	callDrawColor(savedColor);
+}
+
 } // namespace Gfx
 } // namespace MM2
 } // namespace MM

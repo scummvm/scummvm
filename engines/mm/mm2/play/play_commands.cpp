@@ -115,7 +115,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 			while (key != 0x1b) {
 				if (key == 'Q') {
 					clearMenu2Cells(0, 0, 39, 24);
-					drawWindowRecordFrame(0, 0, 39, 23, state[0x33e]);
+					drawCharacterFrame(state[0x33e]);
 					drawTextHorizontalBorder(0, 39, 11, state[0x33e]);
 					const byte color = state[0x346];
 					drawText(1, 1, "#     Name    Hit Points  Spell Points", color, false);
@@ -815,7 +815,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 		}
 		if (!resident[0x396]) _activeDisplayPage = 1;
 		scriptServices.clearScreenRegion(4);
-		drawWindowRecordFrame(0, 0, 39, 24, resident[0x33e]);
+		drawCharacterFrame(resident[0x33e]);
 		drawText(0x11, 0, Common::String::format("(%u,%u)", xPosition, yPosition), resident[0x346], false);
 		scriptServices.drawTrainingEscape();
 		byte images[256];

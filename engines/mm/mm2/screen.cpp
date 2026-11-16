@@ -317,47 +317,22 @@ bool MM2Engine::drawPlayWrappedText(const char *text, byte left, byte top, byte 
 	return true;
 }
 
-void MM2Engine::drawWindowRecordFrame(uint left, uint top, uint right, uint bottom,
-		byte color) {
-	const uint widthDelta = right - left;
-	const uint heightDelta = bottom - top;
-
-	drawText(left, top, glyphString(0x01), color, false);
-	if (widthDelta > 1) {
-		for (uint i = 0; i < widthDelta - 1; ++i)
-			drawText(left + 1 + i, top, glyphString(0x05), color, false);
-	}
-	drawText(right, top, glyphString(0x02), color, false);
-
-	if (heightDelta > 1) {
-		for (uint row = 1; row < heightDelta; ++row) {
-			drawText(left, top + row, glyphString(0x0b), color, false);
-			drawText(right, top + row, glyphString(0x0b), color, false);
-		}
-	}
-
-	drawText(left, bottom, glyphString(0x03), color, false);
-	if (widthDelta > 1) {
-		for (uint i = 0; i < widthDelta - 1; ++i)
-			drawText(left + 1 + i, bottom, glyphString(0x05), color, false);
-	}
-	drawText(right, bottom, glyphString(0x04), color, false);
+void MM2Engine::drawCharacterFrame(byte color) {
+	Gfx::Windows &w = windows();
+	w.setTextColor(color);
+	w.drawCharacterFrame();
 }
 
 void MM2Engine::drawTextHorizontalBorder(uint left, uint right, uint row, byte color) {
-	drawText(left, row, glyphString(0x06), color, false);
-	if (left + 1 < right) {
-		for (uint col = left + 1; col < right; ++col)
-			drawText(col, row, glyphString(0x05), color, false);
-	}
-	drawText(right, row, glyphString(0x07), color, false);
+	Gfx::Windows &w = windows();
+	w.setTextColor(color);
+	w.drawHorizontalBorder(left, right, row);
 }
 
 void MM2Engine::drawTextVerticalBorder(uint top, uint bottom, uint col, byte color) {
-	drawText(col, top, glyphString(0x09), color, false);
-	for (uint row = top + 1; row < bottom; ++row)
-		drawText(col, row, glyphString(0x0b), color, false);
-	drawText(col, bottom, glyphString(0x08), color, false);
+	Gfx::Windows &w = windows();
+	w.setTextColor(color);
+	w.drawVerticalBorder(top, bottom, col);
 }
 
 void MM2Engine::fillPixelRectInclusive(int x1, int y1, int x2, int y2, byte color) {
@@ -410,8 +385,7 @@ void MM2Engine::xorPixelRectInclusive(int x1, int y1, int x2, int y2, byte color
 }
 
 void MM2Engine::clearMenu2Cells(uint x1, uint y1, uint x2, uint y2) {
-	fillPixelRectInclusive(x1 * kTextCellWidth, y1 * kTextCellHeight,
-		(x2 + 1) * kTextCellWidth - 1, (y2 + 1) * kTextCellHeight - 1, 0);
+	windows().clearTextCells(x1, y1, x2, y2, _mainGraphicsWindow);
 }
 
 } // namespace MM2

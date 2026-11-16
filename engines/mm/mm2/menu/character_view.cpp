@@ -195,7 +195,7 @@ void MM2Engine::drawMenu2CharacterDetail(uint key, uint slot) {
 		return;
 
 	g_engine->getScreen()->clear(0);
-	drawWindowRecordFrame(0, 0, 0x27, 0x17, red);
+	drawCharacterFrame(red);
 
 	Common::String header;
 	header += (char)key;
@@ -363,7 +363,7 @@ void MM2Engine::showMenu2DeleteCharacter(uint slot) {
 		return;
 
 	clearMenu2Cells(5, 0x14, 0x24, 0x15);
-	drawWindowRecordFrame(0, 0, 0x27, 0x17, red);
+	drawCharacterFrame(red);
 	drawText(0x0b, 0x14, "Are You Sure (Y/N)?", color, true);
 	int key = 0;
 	while (key != 'Y' && key != 'N' && !shouldQuit())
@@ -385,7 +385,7 @@ void MM2Engine::showMenu2ViewCharacters() {
 
 	auto drawViewList = [&]() {
 		g_engine->getScreen()->clear(0);
-		drawWindowRecordFrame(0, 0, 0x27, 0x17, red);
+		drawCharacterFrame(red);
 		drawText(0x0f, 0, "(View All)", color, false);
 		drawMenu2RosterList(bank, 0);
 		drawText(0x0c, 0x13, "'A' - 'X' to View", color, false);
