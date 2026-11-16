@@ -285,6 +285,7 @@ void MM2Engine::redrawPlayView() {
 	byte &mapType = _playMapType;
 	const byte *&mapAttributes = _playMapAttributes;
 	Common::Array<QueuedSprite> &queue = _playSpriteQueue;
+	setActiveDisplayPage(1);
 	queue.clear();
 	_playX = _playResidentState[0x393];
 	_playY = _playResidentState[0x394];
@@ -319,7 +320,8 @@ void MM2Engine::redrawPlayView() {
 	_playResidentState[0x39e] = dark ? 1 : 0;
 	if (dark) {
 		clearMenu2Cells(1, 1, 26, 15);
-		drawText(10, 8, "Darkness", _renderMode == Common::kRenderCGA ? 3 : 15, false);
+		windows().setTextCursor(10, 8);
+		windows().writeWrappedString("Darkness");
 		WRITE_LE_UINT16(&_playResidentState[0x3a0], 0xffff);
 		return;
 	}

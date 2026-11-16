@@ -101,24 +101,12 @@ public:
 		};
 		if (reason < 0 || uint(reason) >= ARRAYSIZE(messages))
 			error("MM2: Unsupported movement block reason %d", reason);
-		engine._activeDisplayPage = 0;
-		const byte border = engine._renderMode == Common::kRenderCGA ? 2 : 4;
-		const byte color = engine._renderMode == Common::kRenderCGA ? 3 : 15;
-		engine.drawTextHorizontalBorder(0, 0x27, 0x12, border);
-		if (!engine._playResidentState[0x39a]) {
-			static const byte columns[] = {0x0c, 0x15, 0x1f};
-			for (byte column : columns) {
-				engine.drawText(column, 0x10, glyphString(5), border, false);
-				engine.drawText(column, 0x12, glyphString(5), border, false);
-			}
-		}
-		engine.clearMenu2Cells(1, 0x11, 0x26, 0x11);
-		if (!engine.drawPlayWrappedText(messages[reason], 0, 0, 39, 24, 0, 0x11, 2, color, 0))
-			error("MM2: Could not draw movement message in its text window");
+		engine.setActiveDisplayPage(0);
+		engine.drawCenteredPlayMessage(messages[reason]);
 		g_engine->updateScreen();
 		engine._playResidentState[0x39a] = 1;
 		engine.playPlaySoundEffect(1);
-		engine._activeDisplayPage = 1;
+		engine.setActiveDisplayPage(1);
 	}
 	void playMovementSound() override { engine.playPlaySoundEffect(0); }
 };

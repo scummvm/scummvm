@@ -218,19 +218,10 @@ bool MM2Engine::showPartyLost() {
 
 bool MM2Engine::redrawPartyLost() {
 	ScriptServices &scriptServices = *_scriptServices;
-	_activeDisplayPage = 1;
+	setActiveDisplayPage(1);
 	const bool fullFrame = READ_LE_UINT16(&_playResidentState[0x4e04]) != 0;
 	if (!fullFrame) {
-		Graphics::Surface *screen = g_engine->getScreen()->surfacePtr();
-		if (!screen) return false;
-		if (screen->format.bytesPerPixel != 1 || screen->w != _playDisplayPage.w || screen->h != _playDisplayPage.h) {
-			g_engine->getScreen()->markAllDirty();
-			return false;
-		}
-		for (int y = 0; y < screen->h; ++y)
-			Common::copy((const byte *)screen->getBasePtr(0, y), (const byte *)screen->getBasePtr(0, y) + screen->w,
-				(byte *)_playDisplayPage.getBasePtr(0, y));
-		g_engine->getScreen()->markAllDirty();
+		copyDisplayPage(0, 1);
 		scriptServices.clearScreenRegion(8);
 	} else {
 		scriptServices.clearScreenRegion(4);
@@ -242,6 +233,7 @@ bool MM2Engine::redrawPartyLost() {
 	if (_playResidentState[0x3ce] == 1) drawOutdoorPanel();
 	else drawPlayIndoorSidePanel();
 	copyDisplayPage(1, 0);
+	setActiveDisplayPage(1);
 	g_engine->updateScreen();
 	return !shouldQuit();
 }
