@@ -161,7 +161,7 @@ void MM2Engine::showCopyDisk(const Formats::ImageResource &disk) {
 	const Formats::ImageFrame *frame = disk.find(0);
 	if (frame) {
 		for (uint x = 8; x < 0xe8 && !shouldQuit(); x += 0x10) {
-			drawSurface(frame->_surface, x, 0x0a, &frame->_mask);
+			drawImageFrame(*frame, x, 0x0a, true, true);
 			waitTimerTicks(0x32);
 		}
 	}

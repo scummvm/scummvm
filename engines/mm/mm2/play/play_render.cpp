@@ -101,7 +101,7 @@ void MM2Engine::drawPlayFrame(const Formats::ImageResource &resource, int image,
 	const Formats::ImageFrame *frame = resource.find(image);
 	if (!frame)
 		error("MM2: Missing first-person sprite %d", image);
-	drawSurface(frame->_surface, x, y, &frame->_mask, false);
+	drawImageFrame(*frame, x, y);
 }
 
 void MM2Engine::drawAutomapPanel() {

@@ -138,6 +138,8 @@ private:
 	void drawMainMenuGlobe(const Formats::ImageResource &globe, uint frameIndex);
 	void showAboutBookTwo();
 	void showCopyDisk(const Formats::ImageResource &disk);
+	void drawImageFrame(const Formats::ImageFrame &frame, int16 x, int16 y, bool masked = true,
+		bool updateScreen = false);
 	void setActiveDisplayPage(int16 page);
 	void copyDisplayPage(int16 source, int16 destination);
 	void swapDisplayPages(int16 first, int16 second);

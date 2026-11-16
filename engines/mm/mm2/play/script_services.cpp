@@ -355,7 +355,7 @@ bool ScriptServices::processControlRoom() {
 	if (!image.loadFile(engine.getImageResourceName("endgame"))) return false;
 	const Formats::ImageFrame *frame = image.find(0);
 	if (!frame) return false;
-	engine.drawSurface(frame->_surface, 0x40, 0x20, &frame->_mask, false);
+	engine.drawImageFrame(*frame, 0x40, 0x20);
 	clearTrainingRegion(0);
 	engine.drawText(3, 20, "A vaccuum tube sucks the party into", state[0x346], false);
 	engine.drawText(3, 21, "        the control room...", state[0x346], false);

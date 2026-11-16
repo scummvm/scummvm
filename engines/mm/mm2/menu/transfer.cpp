@@ -314,7 +314,7 @@ void MM2Engine::showCharacterTransfer(const Formats::ImageResource &xfer) {
 		for (uint i = 0; i < ARRAYSIZE(imageOrder) && !shouldQuit(); ++i) {
 			const Formats::ImageFrame *frame = xfer.find(imageOrder[i]);
 			if (frame)
-				drawSurface(frame->_surface, x, 8, &frame->_mask, false);
+				drawImageFrame(*frame, x, 8);
 			g_engine->updateScreen();
 			fillPixelRectInclusive(8, 8, 0x136, 0x36, topColor);
 			fillPixelRectInclusive(8, 0x37, 0x136, 0x4f, bottomColor);
@@ -336,7 +336,7 @@ void MM2Engine::showCharacterTransfer(const Formats::ImageResource &xfer) {
 	x -= 8;
 	const Formats::ImageFrame *frame = xfer.find(3);
 	if (frame)
-		drawSurface(frame->_surface, x, 8, &frame->_mask, false);
+		drawImageFrame(*frame, x, 8);
 	for (uint i = 0; i < 6 && !shouldQuit(); ++i) {
 		xorPixelRectInclusive(x, 8, x + 0x57, 0x4f, blinkColor);
 		g_engine->updateScreen();

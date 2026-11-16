@@ -86,8 +86,8 @@ void MM2Engine::drawMenu2Books(const Formats::ImageResource &book, uint frameInd
 
 	const Formats::ImageFrame *frame = book.find(frameIndex);
 	if (frame) {
-		drawSurface(frame->_surface, 0x08, 0x08, &frame->_mask, false);
-		drawSurface(frame->_surface, 0xd8, 0x08, &frame->_mask, false);
+		drawImageFrame(*frame, 0x08, 0x08);
+		drawImageFrame(*frame, 0xd8, 0x08);
 	}
 
 	g_engine->updateScreen();

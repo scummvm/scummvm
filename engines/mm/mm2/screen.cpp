@@ -341,6 +341,13 @@ void MM2Engine::drawTextVerticalBorder(uint top, uint bottom, uint col, byte col
 	w.setTextColor(saved);
 }
 
+void MM2Engine::drawImageFrame(const Formats::ImageFrame &frame, int16 x, int16 y, bool masked,
+		bool updateScreen) {
+	windows().clampPointToWindow(x, y);
+	x &= _renderMode == Common::kRenderCGA ? ~3 : ~7;
+	drawSurface(frame._surface, x, y, masked ? &frame._mask : nullptr, updateScreen);
+}
+
 void MM2Engine::setActiveDisplayPage(int16 page) {
 	if (page >= 0 && page < 2)
 		_activeDisplayPage = byte(page);
