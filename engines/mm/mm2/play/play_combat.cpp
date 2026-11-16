@@ -1711,56 +1711,11 @@ bool MM2Engine::startCombatRound() {
 				if (escaped && READ_LE_UINT16(&_playResidentState[0x426]) && !redrawCombatParty()) return false;
 			} else if (key == 'E') {
 				const byte partyCount = _playResidentState[0x426];
-				if (!partyCount || partyCount > 8 || index >= partyCount) return false;
-				_activeDisplayPage = 0;
-				Graphics::Surface *screen = g_engine->getScreen()->surfacePtr();
-				if (!screen) return false;
-				if (screen->format.bytesPerPixel != 1 || screen->w < 248 || screen->h < 112) {
-					g_engine->getScreen()->markAllDirty();
-					return false;
-				}
-				Common::Array<byte> savedPixels;
-				savedPixels.resize(176 * 48);
-				for (uint row = 0; row < 48; ++row) {
-					const byte *source = (const byte *)screen->getBasePtr(72, 64 + row);
-					Common::copy(source, source + 176, savedPixels.begin() + row * 176);
-				}
-				g_engine->getScreen()->markAllDirty();
-				const byte background = _playResidentState[0x342];
-				const byte dialogColor = _playResidentState[0x345];
-				fillPixelRectInclusive(72, 64, 247, 111, background);
-				drawText(9, 8, glyphString(0x10), dialogColor, background, false);
-				drawText(30, 8, glyphString(0x11), dialogColor, background, false);
-				drawText(9, 13, glyphString(0x12), dialogColor, background, false);
-				drawText(30, 13, glyphString(0x13), dialogColor, background, false);
-				for (uint column = 10; column < 30; ++column) {
-					drawText(column, 8, glyphString(0x0e), dialogColor, background, false);
-					drawText(column, 13, glyphString(0x0f), dialogColor, background, false);
-				}
-				for (uint row = 9; row < 13; ++row) {
-					drawText(9, row, glyphString(0x14), dialogColor, background, false);
-					drawText(30, row, glyphString(0x15), dialogColor, background, false);
-				}
-				drawText(11, 9, Common::String::format("Exchange (1 - %c)", '0' + partyCount), dialogColor, background, false);
-				drawText(15, 10, Common::String::format("with (1 - %c)", '0' + partyCount), dialogColor, background, false);
-				drawText(11, 12, "('ESC' to go back)", dialogColor, background, false);
-				drawText(28, 9, Common::String::format("%c", '1' + index), dialogColor, background, false);
-				g_engine->updateScreen();
-				Formats::TextWindowState window{9, 8, 30, 13, 19, 2, true};
-				uint16 flags = READ_LE_UINT16(&_playResidentState[0x4964]);
-				uint16 frameIndex = READ_LE_UINT16(&_playResidentState[0x512]);
-				ScriptServices::WindowInput input(scriptServices, flags, window, dialogColor, background);
-				uint16 selection;
-				do {
-					const bool read = Formats::readAnimatedKey(flags, frameIndex, selection, input);
-					WRITE_LE_UINT16(&_playResidentState[0x4964], flags);
-					WRITE_LE_UINT16(&_playResidentState[0x512], frameIndex);
-					if (!read) return false;
-				} while (byte(selection) < '1' || byte(selection) > byte('0' + partyCount));
-				if (!input.writeCharacter(byte(selection))) return false;
-				g_engine->getScreen()->copyRectToSurface(savedPixels.data(), 176, 72, 64, 176, 48);
-				g_engine->updateScreen();
-				if (!Formats::exchangeCombatParty(_playResidentState.data(), _playResidentState.size(), index, byte(selection) - '1') ||
+				byte first, second;
+				handleTwoSlotPrompt(byte(partyCount + '0'), byte(index), first, second);
+				if (shouldQuit()) return false;
+				if (first == 0x1b || second == 0x1b) continue;
+				if (!Formats::exchangeCombatParty(_playResidentState.data(), _playResidentState.size(), first, second) ||
 						!redrawCombatParty()) return false;
 			} else if (key != 'B' && key != 1) return false;
 			break;

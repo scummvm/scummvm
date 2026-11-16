@@ -921,64 +921,17 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 	}
 	case Formats::kPlayReorderParty: {
 		byte *resident = _playResidentState.data();
-		const byte lastKey = byte(resident[0x426] + '0');
-		const uint16 firstPrompt = READ_LE_UINT16(resident + 0x2ad4), secondPrompt = READ_LE_UINT16(resident + 0x2ad6);
-		resident[uint16(firstPrompt + 14)] = lastKey;
-		resident[uint16(secondPrompt + 10)] = lastKey;
-		_activeDisplayPage = 0;
-		Graphics::Surface *screen = g_engine->getScreen()->surfacePtr();
-		if (!screen) return false;
-		if (screen->format.bytesPerPixel != 1 || screen->w < 248 || screen->h < 112) {
-			g_engine->getScreen()->markAllDirty(); return false;
-		}
-		Common::Array<byte> saved; saved.resize(176 * 48);
-		for (uint row = 0; row < 48; ++row) {
-			const byte *source = static_cast<const byte *>(screen->getBasePtr(72, 64 + row));
-			Common::copy(source, source + 176, saved.begin() + row * 176);
-		}
-		g_engine->getScreen()->markAllDirty();
-		const byte background = resident[0x342], color = resident[0x345];
-		fillPixelRectInclusive(72, 64, 247, 111, background);
-		drawText(9, 8, glyphString(0x10), color, background, false); drawText(30, 8, glyphString(0x11), color, background, false);
-		drawText(9, 13, glyphString(0x12), color, background, false); drawText(30, 13, glyphString(0x13), color, background, false);
-		for (uint col = 10; col < 30; ++col) {
-			drawText(col, 8, glyphString(0x0e), color, background, false); drawText(col, 13, glyphString(0x0f), color, background, false);
-		}
-		for (uint row = 9; row < 13; ++row) {
-			drawText(9, row, glyphString(0x14), color, background, false); drawText(30, row, glyphString(0x15), color, background, false);
-		}
-		auto promptText = [&](uint16 offset, byte column, byte row) {
-			return drawPlayWrappedText(reinterpret_cast<const char *>(resident + offset), 9, 8, 30, 13,
-				column, row, 0, color, background);
-		};
-		if (!promptText(firstPrompt, 2, 1) || !promptText(secondPrompt, 6, 2) ||
-				!promptText(READ_LE_UINT16(resident + 0x4a0), 2, 4)) return false;
-		g_engine->updateScreen();
-		auto readSlot = [&]() {
-			byte key;
-			do { if (shouldQuit()) return byte(0x1b); key = byte(pollPlayKeyboard()); }
-			while (key != 0x1b && (key < '1' || key > lastKey));
-			return key;
-		};
-		byte first = readSlot(), second = 0x1b;
-		if (first != 0x1b) {
-			drawText(28, 9, glyphString(first), color, background, true);
-			second = readSlot();
-			if (second != 0x1b) {
-				drawText(28, 10, glyphString(second), color, background, true);
-				first -= '1'; second -= '1';
-			}
-		}
-		g_engine->getScreen()->copyRectToSurface(saved.data(), 176, 72, 64, 176, 48);
+		byte first, second;
+		handleTwoSlotPrompt(byte(resident[0x426] + '0'), 0xff, first, second);
+		if (shouldQuit()) return false;
 		if (first != 0x1b && second != 0x1b) {
-			if (first >= 8 || second >= 8) return false;
-			const uint16 savedSlot = READ_LE_UINT16(resident + 0x416 + first * 2);
-			WRITE_LE_UINT16(resident + 0x416 + first * 2, READ_LE_UINT16(resident + 0x416 + second * 2));
-			WRITE_LE_UINT16(resident + 0x416 + second * 2, savedSlot);
+			const uint16 savedSlot = READ_LE_UINT16(resident + uint16(0x416 + first * 2));
+			WRITE_LE_UINT16(resident + uint16(0x416 + first * 2), READ_LE_UINT16(resident + uint16(0x416 + second * 2)));
+			WRITE_LE_UINT16(resident + uint16(0x416 + second * 2), savedSlot);
 			if (first != second) drawPlayPartyList();
 		}
 		g_engine->updateScreen();
-		_activeDisplayPage = 1;
+		setActiveDisplayPage(1);
 		return !shouldQuit();
 	}
 	case Formats::kPlayBashDoor: {

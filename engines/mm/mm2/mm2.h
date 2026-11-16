@@ -284,6 +284,9 @@ public:
 	void drawPlayIndoorSidePanel();
 	void drawPlayStatusBar();
 	void drawCenteredPlayMessage(const char *text);
+	uint16 readKeyWithAnimation();
+	byte readKeyInRangeOrEscape(byte first, byte last);
+	void handleTwoSlotPrompt(byte lastSlotKey, byte initialSlot, byte &firstSlot, byte &secondSlot);
 	void openSpellTextWindow(const byte *record);
 	void restoreSpellTextWindow();
 	void writeConditionName(byte condition);
