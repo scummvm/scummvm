@@ -364,6 +364,21 @@ void MM2Engine::copyDisplayPage(int16 source, int16 destination) {
 		_playDisplayPage.copyRectToSurface(screen->getPixels(), screen->pitch, 0, 0, screen->w, screen->h);
 }
 
+void MM2Engine::copyDisplayPageRect(int16 source, int16 destination, int16 left, int16 top,
+		int16 right, int16 bottom) {
+	if (source < 0 || source > 1 || destination < 0 || destination > 1 || source == destination)
+		return;
+	Gfx::Windows &w = windows();
+	w.clampPointToWindow(left, top);
+	w.clampPointToWindow(right, bottom);
+	w.normalizePixelRectangle(left, top, right, bottom);
+	Graphics::ManagedSurface &screen = *g_engine->getScreen();
+	if (source == 1)
+		_displayDriver->copyRectangle(_playDisplayPage, screen, left, top, right, bottom);
+	else
+		_displayDriver->copyRectangle(screen, _playDisplayPage, left, top, right, bottom);
+}
+
 void MM2Engine::swapDisplayPages(int16 first, int16 second) {
 	if (first < 0 || first > 1 || second < 0 || second > 1 || first == second)
 		return;

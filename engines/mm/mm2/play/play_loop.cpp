@@ -182,8 +182,7 @@ bool MM2Engine::selectInnParty(byte mode) {
 	scriptServices.clearScreenRegion(4);
 	drawPlayScreenFrame();
 	scriptServices.drawCenteredMessage(reinterpret_cast<const char *>(state + 0x20e2));
-	g_engine->getScreen()->copyRectToSurface(static_cast<const byte *>(_playDisplayPage.getPixels()),
-		_playDisplayPage.pitch, 0, 0, _playDisplayPage.w, _playDisplayPage.h);
+	copyDisplayPage(1, 0);
 	_activeDisplayPage = 0;
 	g_engine->updateScreen();
 	Common::copy(_menu2Roster.begin(), _menu2Roster.begin() + 0x1860, state + 0x7e20);
@@ -288,13 +287,11 @@ bool MM2Engine::processPlayLoopAction(Formats::PlayLoopAction action, uint16 arg
 	case Formats::kLoopDrawView: _activeDisplayPage = 1; redrawPlayView(); return true;
 	case Formats::kLoopDrawAutomap: drawAutomapPanel(); return true;
 	case Formats::kLoopCopyAutomap:
-		g_engine->getScreen()->copyRectToSurface((const byte *)_playDisplayPage.getBasePtr(0xe0, 0x10),
-			_playDisplayPage.pitch, 0xe0, 0x10, 0x50, 0x38);
+		copyDisplayPageRect(1, 0, 0xe0, 0x10, 0x12f, 0x47);
 		g_engine->updateScreen();
 		return true;
 	case Formats::kLoopCopyView:
-		g_engine->getScreen()->copyRectToSurface((const byte *)_playDisplayPage.getBasePtr(8, 8),
-			_playDisplayPage.pitch, 8, 8, 0xd0, 0x78);
+		copyDisplayPageRect(1, 0, 8, 8, 0xd7, 0x7f);
 		g_engine->updateScreen();
 		return true;
 	case Formats::kLoopDrawFacing:

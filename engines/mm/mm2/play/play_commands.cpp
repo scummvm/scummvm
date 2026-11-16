@@ -1135,7 +1135,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 		if (READ_LE_UINT16(&_playResidentState[0x4e04])) drawPlayStatusBar();
 		redrawPlayView();
 		if (_playResidentState[0x3ce] == 1) drawOutdoorPanel(); else drawPlayIndoorSidePanel();
-		g_engine->getScreen()->copyRectToSurface(static_cast<const byte *>(_playDisplayPage.getPixels()), _playDisplayPage.pitch, 0, 0, 320, 200);
+		copyDisplayPage(1, 0);
 		g_engine->updateScreen(); _activeDisplayPage = 1;
 		WRITE_LE_UINT16(&_playResidentState[0x4e04], uint16(READ_LE_UINT16(&_playResidentState[0x4e04]) + 1));
 		return true;

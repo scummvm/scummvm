@@ -69,8 +69,7 @@ void ScriptServices::reloadMapResources() {
 }
 
 void ScriptServices::copyPlayView() {
-	g_engine->getScreen()->copyRectToSurface((const byte *)engine._playDisplayPage.getBasePtr(8, 8),
-		engine._playDisplayPage.pitch, 8, 8, 0xd0, 0x78);
+	engine.copyDisplayPageRect(1, 0, 8, 8, 0xd7, 0x7f);
 	g_engine->updateScreen();
 }
 
@@ -509,8 +508,7 @@ bool ScriptServices::processControlRoom() {
 					engine.drawText(1, row, glyphString(0x14), border, false);
 					engine.drawText(14, row, glyphString(0x15), border, false);
 				}
-				g_engine->getScreen()->copyRectToSurface(static_cast<const byte *>(engine._playDisplayPage.getPixels()),
-					engine._playDisplayPage.pitch, 0, 0, engine._playDisplayPage.w, engine._playDisplayPage.h);
+				engine.copyDisplayPage(1, 0);
 				engine._activeDisplayPage = 0;
 				uint frameIndex = 0;
 				uint16 exitKey;

@@ -64,6 +64,8 @@ public:
 	explicit DisplayDriver(bool cga);
 
 	void setTarget(Graphics::ManagedSurface *target) { _target = target; }
+	void copyRectangle(const Graphics::ManagedSurface &source, Graphics::ManagedSurface &destination,
+		int16 left, int16 top, int16 right, int16 bottom) const;
 
 	void setDrawColor(byte color) override;
 	void drawPoint(int16 x, int16 y, bool xorMode) override;

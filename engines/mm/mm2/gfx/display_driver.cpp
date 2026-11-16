@@ -190,6 +190,33 @@ void DisplayDriver::scrollRectangle(int16 left, int16 top, int16 right, int16 bo
 		_target->markAllDirty();
 }
 
+void DisplayDriver::copyRectangle(const Graphics::ManagedSurface &source,
+		Graphics::ManagedSurface &destination, int16 left, int16 top, int16 right, int16 bottom) const {
+	const Span s = span(left, right);
+	const int unit = pixelsPerByte();
+	const byte full = byte((1 << unit) - 1);
+	for (int y = top; y <= bottom; ++y) {
+		if (y < 0 || y >= source.h || y >= destination.h)
+			continue;
+		int16 byteX = s.firstByte;
+		auto copyByte = [&](byte mask) {
+			for (int p = 0; p < unit; ++p) {
+				const int x = byteX * unit + p;
+				if ((mask & (1 << (unit - 1 - p))) && x < source.w && x < destination.w)
+					*(byte *)destination.getBasePtr(x, y) = *(const byte *)source.getBasePtr(x, y);
+			}
+			++byteX;
+		};
+		if (s.leftMask)
+			copyByte(_cga ? s.leftMask : full);
+		for (uint16 b = 0; b < s.middleBytes; ++b)
+			copyByte(full);
+		if (s.rightMask)
+			copyByte(_cga ? s.rightMask : full);
+	}
+	destination.markAllDirty();
+}
+
 void DisplayDriver::writeEgaGlyphByte(uint address, byte bits, byte foreground, byte background, bool xorMode) {
 	const int x0 = int(address % 40) * 8, y = int(address / 40);
 	if (y >= 200)

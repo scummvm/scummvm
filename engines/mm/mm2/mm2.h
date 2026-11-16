@@ -142,6 +142,8 @@ private:
 		bool updateScreen = false);
 	void setActiveDisplayPage(int16 page);
 	void copyDisplayPage(int16 source, int16 destination);
+	void copyDisplayPageRect(int16 source, int16 destination, int16 left, int16 top, int16 right,
+		int16 bottom);
 	void swapDisplayPages(int16 first, int16 second);
 	void fillPixelRectInclusive(int x1, int y1, int x2, int y2, byte color);
 	void xorPixelRectInclusive(int x1, int y1, int x2, int y2, byte color);
