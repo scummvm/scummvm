@@ -118,6 +118,16 @@ bool MM2Engine::delayTimerTicks(uint32 ticks) {
 	return delayWithInput(timerTicksToMillis(ticks));
 }
 
+void MM2Engine::waitTimerTicks(uint16 ticks) {
+	if (!ticks)
+		return;
+	const uint64 now = uint64(g_system->getMillis() - _timerOrigin) * 1000;
+	const uint64 nextTick = now * 1193182 / (1024 * 1000000ULL) + 1;
+	const uint64 deadline = ((nextTick + ticks - 1) * 1024 * 1000000ULL + 1193181) / 1193182;
+	while (!shouldQuit() && uint64(g_system->getMillis() - _timerOrigin) * 1000 < deadline)
+		g_engine->sleepMillis(1);
+}
+
 KeybindingAction MM2Engine::waitMenuFrame(uint32 ticks) {
 	const uint32 millis = timerTicksToMillis(ticks);
 	const uint32 endTime = g_system->getMillis() + millis;
@@ -228,6 +238,7 @@ Gfx::Windows &MM2Engine::windows() {
 Common::Error MM2Engine::run() {
 	initRenderMode();
 	initGraphics(320, 200);
+	_timerOrigin = g_system->getMillis();
 	Gfx::GFX::setPalette(_renderMode);
 	mixResidentSeedWithClock();
 	if (!loadFont() || !initializeWindows())

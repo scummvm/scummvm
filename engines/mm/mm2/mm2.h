@@ -125,6 +125,7 @@ private:
 	bool scrollPlayTextWindow(byte left, byte top, byte right, byte bottom, byte background);
 	bool delayWithInput(uint32 millis);
 	bool delayTimerTicks(uint32 ticks);
+	void waitTimerTicks(uint16 ticks);
 	KeybindingAction waitMenuFrame(uint32 ticks);
 	KeybindingAction waitMenuAction();
 	void animateMenuPromptCursor(bool eraseOnly = false);
@@ -191,6 +192,7 @@ private:
 	Common::ScopedPtr<RuntimeServices> _playServices;
 	Common::ScopedPtr<Gfx::DisplayDriver> _displayDriver;
 	Common::ScopedPtr<Gfx::Windows> _windows;
+	uint32 _timerOrigin = 0;
 	uint16 _mainTextWindow = 0;
 	uint16 _mainGraphicsWindow = 0;
 	uint16 _spellWindow = 0;

@@ -162,7 +162,7 @@ void MM2Engine::showCopyDisk(const Formats::ImageResource &disk) {
 	if (frame) {
 		for (uint x = 8; x < 0xe8 && !shouldQuit(); x += 0x10) {
 			drawSurface(frame->_surface, x, 0x0a, &frame->_mask);
-			delayTimerTicks(0x32);
+			waitTimerTicks(0x32);
 		}
 	}
 
