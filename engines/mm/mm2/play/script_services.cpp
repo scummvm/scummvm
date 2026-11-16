@@ -962,7 +962,6 @@ bool ScriptServices::processTavern() {
 	if (count <= 0 || count > 8) return false;
 	uint selected = 0;
 	while (selected < uint(count) && int16(READ_LE_UINT16(state + 0x416 + selected * 2)) >= 24) ++selected;
-	if (selected >= uint(count)) return false;
 	for (uint line = 0; line < 3; ++line) {
 		setTrainingCursor(1, 19 + line); writeTrainingString(READ_LE_UINT16(state + 0x573e + state[0x392] * 8 + line * 2));
 	}
@@ -980,8 +979,8 @@ bool ScriptServices::processTavern() {
 		engine.drawText(2, 20, "G-Gather Gold", textColor, false);
 		engine.drawText(2, 21, "#-Other Char", textColor, false);
 		auto record = [&]() -> byte * {
-			const uint16 slot = READ_LE_UINT16(state + 0x416 + selected * 2);
-			return slot < 48 ? state + 0x7e20 + slot * 0x82 : nullptr;
+			const uint16 slot = READ_LE_UINT16(state + uint16(0x416 + selected * 2));
+			return state + uint16(0x7e20 + slot * 0x82);
 		};
 		auto drawCharacter = [&]() {
 			byte *member = record(); if (!member) return false;
@@ -2075,20 +2074,20 @@ bool ScriptServices::readEligibleMember(uint16 &selected) {
 
 bool ScriptServices::gatherTrainingGold(uint16 selected) {
 	byte *resident = engine._playResidentState.data();
-	const uint16 count = READ_LE_UINT16(resident + 0x426);
-	if (selected >= count || count > 8) return false;
-	const int16 targetSlot = int16(READ_LE_UINT16(resident + 0x416 + selected * 2));
-	if (targetSlot < 0 || targetSlot >= 24) return false;
+	if (int16(READ_LE_UINT16(resident + uint16(0x416 + selected * 2))) >= 24)
+		return true;
+	const int16 count = int16(READ_LE_UINT16(resident + 0x426));
 	uint32 total = 0;
-	for (uint16 i = 0; i < count; ++i) {
-		const int16 slot = int16(READ_LE_UINT16(resident + 0x416 + i * 2));
-		if (slot < 0) return false;
+	for (int16 i = 0; i < count; ++i) {
+		const int16 slot = int16(READ_LE_UINT16(resident + uint16(0x416 + i * 2)));
 		if (slot < 24) {
-			byte *gold = resident + 0x7e20 + slot * 0x82 + 0x66;
-			total += READ_LE_UINT32(gold); WRITE_LE_UINT32(gold, 0);
+			byte *gold = resident + uint16(0x7e20 + slot * 0x82 + 0x66);
+			total += READ_LE_UINT32(gold);
+			WRITE_LE_UINT32(gold, 0);
 		}
 	}
-	WRITE_LE_UINT32(resident + 0x7e20 + targetSlot * 0x82 + 0x66, total);
+	const uint16 recipient = READ_LE_UINT16(resident + uint16(0x416 + selected * 2));
+	WRITE_LE_UINT32(resident + uint16(0x7e20 + recipient * 0x82 + 0x66), total);
 	return true;
 }
 
