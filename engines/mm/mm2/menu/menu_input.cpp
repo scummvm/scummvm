@@ -222,13 +222,24 @@ Common::String MM2Engine::readMenuText(uint col, uint row, uint maxLen) {
 			}
 			if (key < 0)
 				continue;
+			const uint typedLength = length;
 			const Formats::TextInputAction action = Formats::processTextInputKey(byte(key), buffer.data(), maxLen, length);
+			if (action == Formats::kTextCancel) {
+				animateMenuPromptCursor(true);
+				for (uint i = 0; i < typedLength; ++i) {
+					drawText(col, row, " ", color, true);
+					if (col)
+						--col;
+				}
+				_menuTextCursorCol = col;
+				_menuTextCursorRow = row;
+			}
 			if (action == Formats::kTextCancel || action == Formats::kTextComplete)
 				return finishInput();
 			if (action == Formats::kTextErase) {
 				animateMenuPromptCursor(true);
-				--col;
 				drawText(col, row, " ", color, true);
+				--col;
 				_menuTextCursorCol = col;
 				_menuTextCursorRow = row;
 			} else if (action == Formats::kTextAppend) {
