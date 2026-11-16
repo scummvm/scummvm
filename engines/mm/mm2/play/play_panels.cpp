@@ -98,35 +98,37 @@ void MM2Engine::drawPlayScreenFrame() {
 }
 
 void MM2Engine::drawPlayPartyList() {
-	const byte color = _renderMode == Common::kRenderCGA ? 3 : 15;
-	if (_playResidentState.size() < 0x10000)
-		error("MM2: Play resident state is not initialized");
-	for (uint i = 0; i < 8; ++i) {
-		const uint col = (i & 1) ? 0x14 : 1;
-		const uint row = 0x13 + i / 2;
-		const uint16 slot = READ_LE_UINT16(&_playResidentState[0x416 + i * 2]);
+	Gfx::Windows &w = windows();
+	byte column = 1;
+	for (uint16 index = 0; index < 8; ++index) {
+		const byte row = byte(index / 2 + 0x13);
+		const uint16 slot = READ_LE_UINT16(&_playResidentState[0x416 + index * 2]);
 		if (slot == 0xffff) {
-			clearMenu2Cells(col, row, col + 0x12, row);
-			continue;
+			w.clearTextCells(column, row, column + 0x12, row, _mainGraphicsWindow);
+		} else {
+			const byte *member = &_playResidentState[uint16(0x7e20 + slot * 0x82)];
+			w.setTextCursor(column, row);
+			w.writeCharacter(' ');
+			w.writeCharacter(index + '1');
+			w.writeCharacter(')');
+			w.setTextHighlight(member[0x26] != 0);
+			w.writeCharacter(' ');
+			w.writeWrappedString(reinterpret_cast<const char *>(member));
+			w.writeCharacter(' ');
+			w.setTextHighlight(0);
+			w.writeCharacter('/');
+			const uint16 hitPoints = READ_LE_UINT16(member + 0x5e);
+			if (hitPoints < 1000) {
+				w.writePaddedNumber(hitPoints, 1, ' ');
+				if (hitPoints < 100)
+					w.writeCharacter(' ');
+				if (hitPoints < 10)
+					w.writeCharacter(' ');
+			} else {
+				w.writeWrappedString("+++");
+			}
 		}
-		const uint16 offset = uint16(0x7e20 + slot * 0x82);
-		Common::String name;
-		uint j = 0;
-		while (j < 0x10000 && _playResidentState[uint16(offset + j)])
-			name += (char)_playResidentState[uint16(offset + j++)];
-		if (j == 0x10000)
-			error("MM2: Unterminated play roster name");
-		const Common::String prefix = Common::String::format(" %u)", i + 1);
-		const Common::String highlightedName = " " + name + " ";
-		drawText(col, row, prefix, color, false);
-		if (_playResidentState[uint16(offset + 0x26)])
-			drawText(col + 3, row, highlightedName, 0, color, false);
-		else
-			drawText(col + 3, row, highlightedName, color, false);
-		const uint16 hpOffset = uint16(offset + 0x5e);
-		const uint hp = _playResidentState[hpOffset] | (uint(_playResidentState[uint16(hpOffset + 1)]) << 8);
-		const Common::String hpText = hp < 1000 ? Common::String::format("/%-3u", hp) : "/+++";
-		drawText(col + 3 + highlightedName.size(), row, hpText, color, false);
+		column = column == 1 ? 0x14 : 1;
 	}
 }
 
@@ -137,18 +139,58 @@ void MM2Engine::drawPlayIndoorSidePanel() {
 		"B Bash Door", "C Controls ", "D Dismiss  ", "E Exchange ",
 		"Q Quick Ref", "R Rest     ", "S Search   ", "U Unlock   ", "# View Char"
 	};
-	const byte color = _renderMode == Common::kRenderCGA ? 3 : 15;
-	const byte border = _renderMode == Common::kRenderCGA ? 2 : 4;
-	clearMenu2Cells(0x1c, 1, 0x26, 0x0f);
-	drawText(0x1b, 9, glyphString(0x0b), border, false);
-	drawText(0x27, 9, glyphString(0x0b), border, false);
-	for (uint i = 0; i < ARRAYSIZE(labels); ++i)
-		drawText(0x1c, i + 1, labels[i], color, false);
+	Gfx::Windows &w = windows();
+	w.clearTextCells(0x1c, 1, 0x26, 0x0f, _mainGraphicsWindow);
+	w.setTextColor(_playResidentState[0x33e]);
+	w.setTextCursor(0x1b, 9);
+	w.writeCharacter(0x0b);
+	w.setTextCursor(0x27, 9);
+	w.writeCharacter(0x0b);
+	w.setTextColor(_playResidentState[0x346]);
+	for (uint i = 0; i < ARRAYSIZE(labels); ++i) {
+		w.setTextCursor(0x1c, byte(i + 1));
+		w.writeWrappedString(labels[i]);
+	}
 	if (_playResidentState[0x3ce]) {
 		drawPlayStatusBar();
-		drawText(1, 0x11, "'P' Protect", color, false);
+		w.setTextCursor(1, 0x11);
+		w.writeWrappedString("'P' Protect");
 		_playResidentState[0x3ce] = 0;
 	}
+}
+
+void MM2Engine::drawCenteredPlayMessage(const char *text) {
+	Gfx::Windows &w = windows();
+	w.setTextColor(_playResidentState[0x33e]);
+	w.drawHorizontalBorder(0, 0x27, 0x12);
+	if (!_playResidentState[0x39a]) {
+		w.setTextColor(_playResidentState[0x33e]);
+		static const byte columns[] = { 0x0c, 0x15, 0x1f };
+		for (byte row = 0x10; row <= 0x12; row += 2) {
+			for (byte column : columns) {
+				w.setTextCursor(column, row);
+				w.writeCharacter(5);
+			}
+		}
+	}
+	w.setTextColor(_playResidentState[0x346]);
+	w.clearTextCells(1, 0x11, 0x26, 0x11, _mainGraphicsWindow);
+	w.setTextAlignment(2);
+	w.setTextCursor(0, 0x11);
+	w.writeWrappedString(text);
+	w.setTextAlignment(0);
+}
+
+void MM2Engine::drawPressSpacePrompt() {
+	Gfx::Windows &w = windows();
+	w.setTextCursor(9, 0x17);
+	w.writeWrappedString("('Space' to continue)");
+}
+
+void MM2Engine::drawEscToGoBackPrompt() {
+	Gfx::Windows &w = windows();
+	w.setTextCursor(0x0b, 0x17);
+	w.writeWrappedString("('ESC' to go back)");
 }
 
 void MM2Engine::drawPlayStatusBar() {

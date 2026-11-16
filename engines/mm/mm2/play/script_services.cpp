@@ -75,20 +75,10 @@ void ScriptServices::copyPlayView() {
 }
 
 void ScriptServices::drawCenteredMessage(const char *message) {
-	const byte border = engine._renderMode == Common::kRenderCGA ? 2 : 4;
-	const byte color = engine._renderMode == Common::kRenderCGA ? 3 : 15;
-	textColor = color;
-	engine.drawTextHorizontalBorder(0, 0x27, 0x12, border);
-	if (!engine._playResidentState[0x39a]) {
-		static const byte columns[] = {0x0c, 0x15, 0x1f};
-		for (byte column : columns) {
-			engine.drawText(column, 0x10, glyphString(5), border, false);
-			engine.drawText(column, 0x12, glyphString(5), border, false);
-		}
-	}
-	engine.clearMenu2Cells(1, 0x11, 0x26, 0x11);
-	if (!engine.drawPlayWrappedText(message, 0, 0, 39, 24, 0, 0x11, 2, color, 0, &centeredWindow))
-		error("MM2: Could not draw script message in its text window");
+	engine.drawCenteredPlayMessage(message);
+	textColor = engine._playResidentState[0x346];
+	Gfx::Windows &w = engine.windows();
+	centeredWindow = Formats::TextWindowState{0, 0, 39, 24, byte(w.textCursorX()), byte(w.textCursorY()), true};
 	if (!engine._activeDisplayPage)
 		g_engine->updateScreen();
 }
@@ -164,7 +154,8 @@ void ScriptServices::drawFramedMessage(const char *message) {
 }
 
 void ScriptServices::drawPressSpacePrompt() {
-	engine.drawText(9, 0x17, "('Space' to continue)", textColor, false);
+	engine.windows().setTextColor(textColor);
+	engine.drawPressSpacePrompt();
 	if (!engine._activeDisplayPage)
 		g_engine->updateScreen();
 }
@@ -2054,8 +2045,13 @@ bool ScriptServices::trainingStartupPrompt() {
 }
 
 void ScriptServices::drawTrainingEscape() {
-	setTrainingCursor(11, 23);
-	writeTrainingString(READ_LE_UINT16(&engine._playResidentState[0x4a0]));
+	Gfx::Windows &w = engine.windows();
+	w.setTextColor(engine._playResidentState[0x346]);
+	w.setTextHighlight(trainingHighlight);
+	engine.drawEscToGoBackPrompt();
+	w.setTextHighlight(0);
+	trainingColumn = byte(w.textCursorX());
+	trainingRow = byte(w.textCursorY());
 }
 
 bool ScriptServices::readEligibleMember(uint16 &selected) {

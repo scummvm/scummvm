@@ -275,6 +275,9 @@ public:
 	void drawPlayPartyList();
 	void drawPlayIndoorSidePanel();
 	void drawPlayStatusBar();
+	void drawCenteredPlayMessage(const char *text);
+	void drawPressSpacePrompt();
+	void drawEscToGoBackPrompt();
 	void drawPlayDateAndFacing();
 };
 
