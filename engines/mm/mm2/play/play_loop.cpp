@@ -113,8 +113,7 @@ bool MM2Engine::processMapTransition(Formats::MapTransitionAction action, uint16
 	case Formats::kTransitionDrawIndoorPanel: drawPlayIndoorSidePanel(); return true;
 	case Formats::kTransitionDrawOutdoorPanel: drawOutdoorPanel(); return true;
 	case Formats::kTransitionCopyPage:
-		g_engine->getScreen()->copyRectToSurface((const byte *)_playDisplayPage.getPixels(), _playDisplayPage.pitch,
-			0, 0, _playDisplayPage.w, _playDisplayPage.h);
+		copyDisplayPage(1, 0);
 		g_engine->updateScreen(); return true;
 	default: services.missing = "outdoor map transition service"; return false;
 	}
@@ -242,8 +241,7 @@ bool MM2Engine::redrawPartyLost() {
 	redrawPlayView();
 	if (_playResidentState[0x3ce] == 1) drawOutdoorPanel();
 	else drawPlayIndoorSidePanel();
-	g_engine->getScreen()->copyRectToSurface((const byte *)_playDisplayPage.getPixels(), _playDisplayPage.pitch,
-		0, 0, _playDisplayPage.w, _playDisplayPage.h);
+	copyDisplayPage(1, 0);
 	g_engine->updateScreen();
 	return !shouldQuit();
 }

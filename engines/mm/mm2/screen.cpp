@@ -341,6 +341,32 @@ void MM2Engine::drawTextVerticalBorder(uint top, uint bottom, uint col, byte col
 	w.setTextColor(saved);
 }
 
+void MM2Engine::setActiveDisplayPage(int16 page) {
+	if (page >= 0 && page < 2)
+		_activeDisplayPage = byte(page);
+}
+
+void MM2Engine::copyDisplayPage(int16 source, int16 destination) {
+	if (source < 0 || source > 1 || destination < 0 || destination > 1 || source == destination)
+		return;
+	Graphics::ManagedSurface *screen = g_engine->getScreen();
+	if (source == 1)
+		screen->copyRectToSurface((const byte *)_playDisplayPage.getPixels(), _playDisplayPage.pitch,
+			0, 0, _playDisplayPage.w, _playDisplayPage.h);
+	else
+		_playDisplayPage.copyRectToSurface(screen->getPixels(), screen->pitch, 0, 0, screen->w, screen->h);
+}
+
+void MM2Engine::swapDisplayPages(int16 first, int16 second) {
+	if (first < 0 || first > 1 || second < 0 || second > 1 || first == second)
+		return;
+	Graphics::ManagedSurface *screen = g_engine->getScreen();
+	Graphics::ManagedSurface saved;
+	saved.copyFrom(*screen);
+	copyDisplayPage(1, 0);
+	_playDisplayPage.copyRectToSurface(saved.getPixels(), saved.pitch, 0, 0, saved.w, saved.h);
+}
+
 void MM2Engine::fillPixelRectInclusive(int x1, int y1, int x2, int y2, byte color) {
 	Common::Rect rect(x1, y1, x2 + 1, y2 + 1);
 	if (_activeDisplayPage == 0) {

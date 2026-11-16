@@ -138,6 +138,9 @@ private:
 	void drawMainMenuGlobe(const Formats::ImageResource &globe, uint frameIndex);
 	void showAboutBookTwo();
 	void showCopyDisk(const Formats::ImageResource &disk);
+	void setActiveDisplayPage(int16 page);
+	void copyDisplayPage(int16 source, int16 destination);
+	void swapDisplayPages(int16 first, int16 second);
 	void fillPixelRectInclusive(int x1, int y1, int x2, int y2, byte color);
 	void xorPixelRectInclusive(int x1, int y1, int x2, int y2, byte color);
 	void clearMenu2Cells(uint x1, uint y1, uint x2, uint y2);

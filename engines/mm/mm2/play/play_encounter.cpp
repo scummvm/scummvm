@@ -284,8 +284,7 @@ bool MM2Engine::finishEncounter() {
 	redrawPlayView();
 	if (_playResidentState[0x3ce] == 1) drawOutdoorPanel();
 	else drawPlayIndoorSidePanel();
-	g_engine->getScreen()->copyRectToSurface((const byte *)_playDisplayPage.getPixels(), _playDisplayPage.pitch,
-		0, 0, _playDisplayPage.w, _playDisplayPage.h);
+	copyDisplayPage(1, 0);
 	_activeDisplayPage = 0;
 	g_engine->updateScreen();
 	Common::fill(_playResidentState.begin() + 0x3e3, _playResidentState.begin() + 0x3e8, 0);

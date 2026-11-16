@@ -739,8 +739,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 								if (state[0x393] == 0xff) { state[0x393] = state[0x5994] & 15; state[0x394] = state[0x5994] >> 4; }
 								services.refreshMapBoundary(); state[0x39b] = 1;
 							} else {
-								g_engine->getScreen()->copyRectToSurface((const byte *)_playDisplayPage.getPixels(), _playDisplayPage.pitch,
-									0, 0, _playDisplayPage.w, _playDisplayPage.h);
+								copyDisplayPage(1, 0);
 								const byte newMap = state[0x392], x = state[0x393], y = state[0x394]; state[0x392] = 0xff;
 								if (!Formats::WorldData::transitionPlayMap(newMap, x, y, state, _playResidentState.size(), scriptServices)) return false;
 							}
@@ -751,8 +750,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 				}
 			}
 			if (savedMap != state[0x392]) {
-				g_engine->getScreen()->copyRectToSurface((const byte *)_playDisplayPage.getPixels(), _playDisplayPage.pitch,
-					0, 0, _playDisplayPage.w, _playDisplayPage.h);
+				copyDisplayPage(1, 0);
 				const byte newMap = state[0x392], x = state[0x393], y = state[0x394]; state[0x392] = 0xff;
 				if (!Formats::WorldData::transitionPlayMap(newMap, x, y, state, _playResidentState.size(), scriptServices)) return false;
 				WRITE_LE_UINT16(state + 0x6050, 1); state[0x509] = 0;
@@ -769,8 +767,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 				}
 				if (state[0x39b] && state[0x59c8] >= 0x80) state[0x42e] = 1;
 			}
-			g_engine->getScreen()->copyRectToSurface((const byte *)_playDisplayPage.getPixels(), _playDisplayPage.pitch,
-				0, 0, _playDisplayPage.w, _playDisplayPage.h); g_engine->updateScreen();
+			copyDisplayPage(1, 0); g_engine->updateScreen();
 			return true;
 		};
 		const bool result = details();
@@ -850,17 +847,8 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 		}
 		const byte tile = images[yPosition * 16 + xPosition];
 		if (!resident[0x396]) {
-			Graphics::Surface *screen = g_engine->getScreen()->surfacePtr();
-			if (!screen) return false;
-			if (screen->format.bytesPerPixel != 1 || screen->w < 320 || screen->h < 200) {
-				g_engine->getScreen()->markAllDirty(); return false;
-			}
-			for (uint y = 0; y < 200; ++y) {
-				byte *front = static_cast<byte *>(screen->getBasePtr(0, y));
-				byte *back = static_cast<byte *>(_playDisplayPage.getBasePtr(0, y));
-				for (uint x = 0; x < 320; ++x) { const byte saved = front[x]; front[x] = back[x]; back[x] = saved; }
-			}
-			g_engine->getScreen()->markAllDirty(); _activeDisplayPage = 0;
+			swapDisplayPages(0, 1);
+			setActiveDisplayPage(0);
 		}
 		const int left = xPosition * 16 + 0x20, positionTop = 0xac - yPosition * 11;
 		bool showFacing = false;
@@ -871,8 +859,8 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 			if (!scriptServices.waitScriptTimerTicks(0xfa)) return false;
 			if (pollPlayKeyboard() == 0x1b) {
 				if (!resident[0x396]) {
-					_activeDisplayPage = 1;
-					g_engine->getScreen()->copyRectToSurface(static_cast<const byte *>(_playDisplayPage.getPixels()), _playDisplayPage.pitch, 0, 0, 320, 200);
+					setActiveDisplayPage(1);
+					copyDisplayPage(1, 0);
 					g_engine->updateScreen();
 				}
 				return true;

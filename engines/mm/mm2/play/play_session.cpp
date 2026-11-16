@@ -155,8 +155,7 @@ void MM2Engine::showPlayEntry() {
 		drawOutdoorPanel();
 	else
 		drawPlayIndoorSidePanel();
-	g_engine->getScreen()->copyRectToSurface((const byte *)_playDisplayPage.getPixels(), _playDisplayPage.pitch,
-		0, 0, _playDisplayPage.w, _playDisplayPage.h);
+	copyDisplayPage(1, 0);
 	_activeDisplayPage = 0;
 	g_engine->updateScreen();
 	MetaEngine::setKeybindingMode(KBMODE_PLAY);
