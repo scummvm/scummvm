@@ -1186,7 +1186,6 @@ bool ScriptServices::processTempleVisit(bool guild) {
 		if (count <= 0 || count > 8) return false;
 		uint selected = 0;
 		while (selected < uint(count) && int16(READ_LE_UINT16(state + 0x416 + selected * 2)) >= 24) ++selected;
-		if (selected >= uint(count)) return false;
 		drawServiceJunctions();
 		drawTrainingEscape();
 		auto showMessage = [&](uint index) {
@@ -1199,11 +1198,12 @@ bool ScriptServices::processTempleVisit(bool guild) {
 			uint16 ignored;
 			return animateMonsterInput(ignored);
 		};
-		for (;;) {
+		while (selected < uint(count)) {
 			const uint16 slot = READ_LE_UINT16(state + 0x416 + selected * 2);
 			if (slot >= 48) return false;
 			byte *member = state + 0x7e20 + slot * 0x82;
 			if (slot >= 24) {
+				WRITE_LE_UINT16(state + 0x58c8, selected);
 				clearTrainingRegion(2);
 				const bool changed = member[0x26] || member[0x6a] != member[0x0d] || READ_LE_UINT16(member + 0x5e) < READ_LE_UINT16(member + 0x60);
 				member[0x26] = 0;
@@ -1217,14 +1217,28 @@ bool ScriptServices::processTempleVisit(bool guild) {
 				engine.drawText(5, 19, changed ? "has been healed.  Select another" : "  is healthy.  Select another", textColor, false);
 				engine.drawText(17, 20, "character.", textColor, false);
 			} else {
-				clearTrainingRegion(2);
-				engine.drawText(2, 17, "  Temple  ", 0, textColor, false);
-				for (uint i = 0; i < 4; ++i) { setTrainingCursor(2, 19 + i); writeTrainingString(READ_LE_UINT16(state + 0x58ca + i * 2)); }
+				auto payGold = [&](uint32 price) {
+					const uint32 gold = READ_LE_UINT32(member + 0x66);
+					if (gold < price) return false;
+					WRITE_LE_UINT32(member + 0x66, gold - price);
+					clearTrainingCells(7, 0x13, 0x10, 0x13);
+					setTrainingCursor(7, 0x13);
+					writeTrainingGold(READ_LE_UINT32(member + 0x66));
+					return true;
+				};
+				const int16 previous = int16(READ_LE_UINT16(state + 0x58c8));
+				if (int16(selected) != previous &&
+						(previous == -1 || int16(READ_LE_UINT16(state + uint16(0x416 + previous * 2))) > 0x17)) {
+					clearTrainingRegion(2);
+					engine.drawText(2, 17, "  Temple  ", 0, textColor, false);
+					for (uint i = 0; i < 4; ++i) { setTrainingCursor(2, 19 + i); writeTrainingString(READ_LE_UINT16(state + 0x58ca + i * 2)); }
+				}
 				clearTrainingRegion(7);
 				for (uint i = 0; i < 6; ++i) { setTrainingCursor(19, 17 + i); writeTrainingString(READ_LE_UINT16(state + 0x58d2 + i * 2)); }
+				WRITE_LE_UINT16(state + 0x58c8, selected);
 				setTrainingCursor(2, 18); writeTrainingCharacter('1' + selected); writeTrainingCharacter(')');
 				writeTrainingString(uint16(0x7e20 + slot * 0x82));
-				setTrainingCursor(7, 19); writeTrainingGold(READ_LE_UINT32(member + 0x66));
+				payGold(0);
 				const uint16 factor = READ_LE_UINT16(state + 0x46a8 + state[0x392] * 2);
 				const uint32 level = member[0x71] ? member[0x71] : 1;
 				uint32 price[6];
@@ -1261,39 +1275,39 @@ bool ScriptServices::processTempleVisit(bool guild) {
 					if (state[uint16(0x482b + key)] & 2) key -= 0x20;
 					if (key == 'G') {
 						if (!gatherTrainingGold(selected)) return false;
-						setTrainingCursor(7, 19); writeTrainingGold(READ_LE_UINT32(member + 0x66));
+						payGold(0);
+						g_engine->updateScreen();
 						continue;
 					}
 					if (key >= 'A' && key <= 'F') {
 						const uint index = key - 'A';
 						if (index < 3 && !price[index]) continue;
 						uint message = 4;
+						bool blessing = false;
 						if (index >= 3 && !price[index]) message = 24;
 						else if (index >= 3 && member[0x26]) message = 8;
-						else if (READ_LE_UINT32(member + 0x66) < price[index]) message = 12;
-						else {
-							WRITE_LE_UINT32(member + 0x66, READ_LE_UINT32(member + 0x66) - price[index]);
-							if (index == 0) {
-								const uint16 hp = READ_LE_UINT16(member + 0x60);
-								if (READ_LE_UINT16(member + 0x5e) < hp) { WRITE_LE_UINT16(member + 0x5e, hp); WRITE_LE_UINT16(member + 0x74, hp); }
-								member[0x26] = 0; message = 16;
-							} else if (index == 1) { member[0x6a] = member[0x0d]; message = 20; }
-							else if (index == 2) {
-								state[0x3e2] |= state[0x470c + state[0x392]];
-								Formats::ResidentRandom rng(READ_LE_UINT16(state + 0x4a14)); uint16 roll;
-								if (!rng.range(1, 100, roll)) return false;
-								WRITE_LE_UINT16(state + 0x4a14, rng.seed());
-								if (state[0x3e2] == 0x1f) { state[0x434] = 0xfe; state[0x6950] = 0xd4; state[0x3e2] = 0; }
-								if (int16(roll) > 90) {
-									message = 0; state[0x3d5] = 200; state[0x3d6] = state[0x3d7] = 60;
-									state[0x3d8] = state[0x3d9] = state[0x3da] = 1; state[0x3db] = 0;
-									state[0x3dc] = state[0x3dd] = state[0x3de] = state[0x3df] = 1;
-									state[0x3e0] = state[0x3e1] = 200;
-									WRITE_LE_UINT16(state + 0x58e0, READ_LE_UINT16(state + 0x58e0) + 1);
-								}
-							} else member[0x51 + offered[index - 3] / 8] |= 1 << (offered[index - 3] % 8);
-						}
+						else if (!payGold(price[index])) message = 12;
+						else if (index == 0) {
+							const uint16 hp = READ_LE_UINT16(member + 0x60);
+							if (READ_LE_UINT16(member + 0x5e) < hp) { WRITE_LE_UINT16(member + 0x5e, hp); WRITE_LE_UINT16(member + 0x74, hp); }
+							member[0x26] = 0; message = 16;
+						} else if (index == 1) { member[0x6a] = member[0x0d]; message = 20; }
+						else if (index == 2) {
+							state[0x3e2] |= state[0x470c + state[0x392]];
+							Formats::ResidentRandom rng(READ_LE_UINT16(state + 0x4a14)); uint16 roll;
+							if (!rng.range(1, 100, roll)) return false;
+							WRITE_LE_UINT16(state + 0x4a14, rng.seed());
+							if (state[0x3e2] == 0x1f) { state[0x434] = 0xfe; state[0x6950] = 0xd4; state[0x3e2] = 0; }
+							if (int16(roll) > 90) { message = 0; blessing = true; }
+						} else member[0x51 + offered[index - 3] / 8] |= 1 << (offered[index - 3] % 8);
 						if (!showMessage(message)) return false;
+						if (blessing) {
+							state[0x3d5] = 200; state[0x3d6] = state[0x3d7] = 60;
+							state[0x3d8] = state[0x3d9] = state[0x3da] = 1; state[0x3db] = 0;
+							state[0x3dc] = state[0x3dd] = state[0x3de] = state[0x3df] = 1;
+							state[0x3e0] = state[0x3e1] = 200;
+							WRITE_LE_UINT16(state + 0x58e0, READ_LE_UINT16(state + 0x58e0) + 1);
+						}
 						break;
 					}
 					if (key == 0x1b || (key >= '1' && key < '1' + count && uint(key - '1') != selected)) break;
@@ -1421,6 +1435,8 @@ bool ScriptServices::processMageGuild() {
 				else if (READ_LE_UINT32(member + 0x66) < prices[index]) message = 12;
 				else {
 					WRITE_LE_UINT32(member + 0x66, READ_LE_UINT32(member + 0x66) - prices[index]);
+					engine.clearMenu2Cells(7, 19, 16, 19);
+					setTrainingCursor(7, 19); writeTrainingGold(READ_LE_UINT32(member + 0x66));
 					member[0x51 + offered[index] / 8] |= 1 << (offered[index] % 8);
 				}
 				clearTrainingRegion(7);
