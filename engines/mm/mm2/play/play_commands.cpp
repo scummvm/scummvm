@@ -501,8 +501,8 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 									if (state[uint16(0x482b + itemKey)] & 2) itemKey -= 0x20;
 									if (!itemKey) g_engine->sleepMillis(1);
 								} while (itemKey != 0x1b && (itemKey < 'A' || itemKey > 'F' || !member[0x3a + itemKey - 'A']));
-								state[0x428] = itemKey != 0x1b;
 								if (itemKey == 0x1b) { WRITE_LE_UINT16(state + 0x9e0c, 0); WRITE_LE_UINT16(state + 0x9e46, 0); }
+								else state[0x428] = 1;
 								if (state[0x59c8] & 2) spellMessage(false);
 								else if (itemKey != 0x1b) {
 									const uint item = itemKey - 'A'; bool success = false;
@@ -534,23 +534,52 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 							} else {
 							uint16 healing = spellId == 51 ? 8 : 15;
 							if (spellId == 53 && !Formats::rollSpellHealing(state, _playResidentState.size(), member[0x71], healing)) return false;
-							const bool single = !targetSpell || count == 1;
-							if (targetSpell) state[0x428] = 0;
-							if (single) {
-								if (!castFromItem) drawText(22, 21, "'Return' to cast", state[0x346], false);
-							} else drawText(24, 21, Common::String::format("On whom (1-%u)?", count), state[0x346], false);
-							g_engine->updateScreen(); window.column = 38; window.row = 21;
-							uint16 confirmation = 13;
-							if (!(castFromItem && single) && !scriptServices.readKeyRange(single ? 13 : '1', single ? 13 : byte('0' + count), confirmation)) return false;
-							if (!(castFromItem && single && !targetSpell)) state[0x428] = confirmation != 0x1b;
-							bool blocked = confirmation != 0x1b && (state[0x59c8] & 2);
-							if (single && blocked) spellMessage(false);
-							if (castFromItem && single && targetSpell && blocked) state[0x428] = 0;
-							if (targetSpell && (confirmation == 0x1b || (single && blocked))) {
-								WRITE_LE_UINT16(state + 0x9e0c, 0); WRITE_LE_UINT16(state + 0x9e46, 0);
+							auto returnToCast = [&]() {
+								bool confirmed = true;
+								if (!state[0x694e]) {
+									drawText(22, 21, "'Return' to cast", state[0x346], false);
+									g_engine->updateScreen();
+									confirmed = getKeyInRangeOrEscape(13, 13) == 13;
+									state[0x428] = confirmed ? 1 : 0;
+								}
+								if (confirmed && (state[0x59c8] & 2)) {
+									confirmed = false;
+									spellMessage(false);
+								}
+								return confirmed;
+							};
+							auto selectMember = [&]() {
+								state[0x428] = 0;
+								byte selected;
+								if (count == 1) {
+									selected = returnToCast() ? '1' : 0x1b;
+								} else {
+									drawText(24, 21, Common::String::format("On whom (1-%u)?", count), state[0x346], false);
+									g_engine->updateScreen();
+									selected = byte(getKeyInRangeOrEscape('1', byte('0' + count)));
+								}
+								if (selected == 0x1b) {
+									WRITE_LE_UINT16(state + 0x9e0c, 0); WRITE_LE_UINT16(state + 0x9e46, 0);
+								} else {
+									selected -= '1';
+									state[0x428] = 1;
+								}
+								if (state[0x428] && (state[0x59c8] & 2)) {
+									selected = 0x1b;
+									spellMessage(false);
+								}
+								return selected;
+							};
+							byte selectedMember = 0;
+							bool proceed;
+							if (targetSpell) {
+								selectedMember = selectMember();
+								proceed = selectedMember != 0x1b;
+							} else {
+								proceed = returnToCast();
 							}
-							if (targetSpell && state[0x428] && blocked) spellMessage(false);
-							if ((state[0x428] || (castFromItem && single && !targetSpell)) && !blocked) {
+							if (shouldQuit()) return false;
+							if (proceed) {
 								bool succeeded = false;
 								byte pendingX = 0, pendingY = 0; bool finishJump = false, showMessage = true;
 								if (moveSpell && (spellId == 12 || spellId == 15 || spellId == 57 || spellId == 72 || spellId == 91)) {
@@ -575,7 +604,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 											clearMenu2Cells(1, 20, 38, 22);
 											drawText(1, 21, "Beacon: 1) Set new 2) Teleport to last", state[0x346], false);
 											g_engine->updateScreen(); window.column = 39; window.row = 21; uint16 selection;
-											if (!scriptServices.readKeyRange('1', '2', selection)) return false;
+											selection = getKeyInRangeOrEscape('1', '2'); if (shouldQuit()) return false;
 											if (selection == '1') { state[0x3e8] = state[0x392]; state[0x3e9] = byte(state[0x394] * 16 + state[0x393]); succeeded = true; }
 											else if (selection == '2') {
 												state[0x392] = state[0x3e8]; state[0x393] = state[0x3e9] & 15; state[0x394] = state[0x3e9] >> 4;
@@ -584,7 +613,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 										} else if (spellId == 91) {
 											clearMenu2Cells(1, 20, 38, 22); drawText(10, 21, "Town (1-5)?", state[0x346], false);
 											g_engine->updateScreen(); window.column = 21; window.row = 21; uint16 selection;
-											if (!scriptServices.readKeyRange('1', '5', selection)) return false;
+											selection = getKeyInRangeOrEscape('1', '5'); if (shouldQuit()) return false;
 											if (selection != 0x1b) {
 												state[0x392] = byte(selection - '1'); state[0x393] = state[0x394] = 0xff;
 												state[0x39b] = 1; state[0x395] = 1; succeeded = true;
@@ -602,7 +631,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 												drawText(17, 21, Common::String::format("%c", letter), state[0x346], false);
 												drawText(11, 22, "(1-4)", state[0x346], false); g_engine->updateScreen();
 												window.column = 16; window.row = 22; uint16 digit;
-												if (!scriptServices.readKeyRange('1', '4', digit)) return false;
+												digit = getKeyInRangeOrEscape('1', '4'); if (shouldQuit()) return false;
 												if (digit != 0x1b) {
 													if (!input.writeCharacter(byte(digit))) return false;
 													state[0x392] = maps[(letter - 'A') * 4 + digit - '1']; state[0x393] = state[0x394] = 0xff;
@@ -638,7 +667,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 									} else if (!(state[0x59a0] & 0x10)) {
 										clearMenu2Cells(1, 20, 38, 22); drawText(13, 21, "Squares: (1-9)?", state[0x346], false);
 										g_engine->updateScreen(); window.column = 28; window.row = 21;
-										uint16 distance; if (!scriptServices.readKeyRange('1', '9', distance)) return false;
+										uint16 distance; distance = getKeyInRangeOrEscape('1', '9'); if (shouldQuit()) return false;
 										if (distance != 0x1b) {
 											for (uint i = 0; i < uint(distance - '0'); ++i) {
 												state[0x393] = byte((state[0x393] + dx) & 15); state[0x394] = byte((state[0x394] + dy) & 15);
@@ -663,7 +692,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 								} else if (statusSpell) {
 									if (!Formats::applyCast1Status(state, _playResidentState.size(), member, 0x82, spellId, succeeded)) return false;
 								} else {
-									const byte targetIndex = single ? 0 : byte(confirmation - '1');
+									const byte targetIndex = selectedMember;
 									const uint16 targetSlot = READ_LE_UINT16(state + 0x416 + targetIndex * 2);
 									if (targetSlot >= 48) return false;
 									byte *target = state + 0x7e20 + targetSlot * 0x82;

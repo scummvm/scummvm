@@ -1216,6 +1216,7 @@ bool MM2Engine::startCombatRound() {
 					if (targetKey == 0x1b || (single && blocked)) {
 						WRITE_LE_UINT16(&_playResidentState[0x9e0c], 0);
 						WRITE_LE_UINT16(&_playResidentState[0x9e46], 0);
+						if (single && blocked) spellMessage(false);
 					} else {
 						_playResidentState[0x428] = 1;
 						if (blocked) {
