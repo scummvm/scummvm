@@ -109,10 +109,9 @@ bool Sound::playTimerDriverMelody(const Common::Path &filename) {
 	static const uint kDurationTableOffset = 0x20;
 	static const uint kFrequencyTableOffset = 0x40;
 	static const uint kMelodyOffset = 0xa0;
-	static const uint kDurationCount = 16;
-	static const uint kFrequencyCount = (kMelodyOffset - kFrequencyTableOffset) / 2;
 
 	stop();
+	queueSilence(timerTicksToMicros(1));
 
 	for (uint pos = kMelodyOffset; pos < data.size(); ) {
 		const byte note = data[pos++];
@@ -122,18 +121,15 @@ bool Sound::playTimerDriverMelody(const Common::Path &filename) {
 			break;
 
 		const byte durationIndex = data[pos++];
-		if (durationIndex >= kDurationCount)
-			continue;
-
-		const uint32 durationUs = timerTicksToMicros(READ_LE_UINT16(&data[kDurationTableOffset + durationIndex * 2]));
-		const int frequencyIndex = note - 0x28;
-
-		if (frequencyIndex >= 0 && (uint)frequencyIndex < kFrequencyCount) {
-			const uint16 frequency = READ_LE_UINT16(&data[kFrequencyTableOffset + frequencyIndex * 2]);
-			if (frequency != 0)
-				queueTone(frequency, durationUs);
-			else
-				queueSilence(durationUs);
+		const uint durationOffset = kDurationTableOffset + durationIndex * 2;
+		const uint frequencyOffset = kFrequencyTableOffset + byte(note - 0x28) * 2;
+		if (durationOffset + 1 >= data.size() || frequencyOffset + 1 >= data.size())
+			break;
+		const uint32 durationUs = timerTicksToMicros(READ_LE_UINT16(&data[durationOffset]) + 1);
+		const uint16 frequency = READ_LE_UINT16(&data[frequencyOffset]);
+		if (frequency) {
+			const uint16 divisor = uint16(0x1234de / frequency);
+			queueTone(1193182.0f / (divisor ? divisor : 0x10000), durationUs);
 		} else {
 			queueSilence(durationUs);
 		}

@@ -106,7 +106,9 @@ bool MM2Engine::runMenu2() {
 
 	for (uint frameIndex = 0; !shouldQuit(); frameIndex = (frameIndex + 1) % 5) {
 		drawMenu2Books(book, frameIndex);
-		const KeybindingAction action = waitMenuFrame(0x64);
+		g_engine->updateScreen();
+		waitTimerTicks(0x64);
+		const KeybindingAction action = pollMenuAction();
 
 		switch (action) {
 		case KEYBIND_ESCAPE:

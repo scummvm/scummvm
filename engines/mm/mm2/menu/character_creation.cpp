@@ -195,7 +195,8 @@ void MM2Engine::drawDiceThrowAnimation(const Formats::ImageResource &throwResour
 		const int x = kMenu2ThrowX[imageIndex] + 8;
 		const int y = kMenu2ThrowY[imageIndex] + 8;
 		drawSurfaceClipped(frame->_surface, x, y, visibleRect, &frame->_mask, true);
-		delayTimerTicks(0x4b);
+		g_engine->updateScreen();
+		waitTimerTicks(0x4b);
 	}
 }
 

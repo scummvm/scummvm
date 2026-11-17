@@ -147,6 +147,17 @@ KeybindingAction MM2Engine::waitMenuFrame(uint32 ticks) {
 	return KEYBIND_NONE;
 }
 
+KeybindingAction MM2Engine::pollMenuAction() {
+	Common::Event event;
+	while (g_engine->pollEngineEvent(event)) {
+		if (event.type == Common::EVENT_QUIT)
+			return KEYBIND_ESCAPE;
+		if (event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START)
+			return (KeybindingAction)event.customType;
+	}
+	return KEYBIND_NONE;
+}
+
 KeybindingAction MM2Engine::waitForEscape() {
 	Common::Event event;
 

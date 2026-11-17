@@ -53,8 +53,8 @@
 namespace MM {
 namespace MM2 {
 
-static const int8 kMenu2ImportedStatBonus[] = {
-	-3, -3, -3, -3, -2, -2, -1, -1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3
+static const byte kMenu2ImportedStatBonus[] = {
+	253, 253, 253, 253, 254, 254, 255, 255, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 0
 };
 
 static const byte kMenu2ImportedClassHp[] = {
@@ -62,11 +62,11 @@ static const byte kMenu2ImportedClassHp[] = {
 };
 
 static const uint32 kMenu2ImportedBaseExperience[] = {
-	0, 1500, 3000, 6000, 12000, 24000, 48000, 0
+	0, 0, 1500, 3000, 6000, 12000, 24000, 48000
 };
 
 static const uint32 kMenu2ImportedAdvancedExperience[] = {
-	0, 2000, 4000, 8000, 16000, 32000, 64000, 0
+	0, 0, 2000, 4000, 8000, 16000, 32000, 64000
 };
 
 static const byte kMenu2ImportedCanCast[] = {
@@ -74,15 +74,15 @@ static const byte kMenu2ImportedCanCast[] = {
 };
 
 static const byte kMenu2ImportedDelayedCaster[] = {
-	0, 1, 1, 0, 1, 0
+	0, 1, 1, 0, 0, 0
 };
 
 static const byte kMenu2ImportedUseAdvancedExperience[] = {
-	0, 0, 0, 0, 1, 1
+	0, 1, 1, 0, 1, 0
 };
 
 static const byte kMenu2ImportedUseAdvancedSpells[] = {
-	0, 1, 0, 1, 0, 0
+	0, 0, 1, 0, 1, 0
 };
 
 static const byte kMenu2ImportedSpellStatSelector[] = {
@@ -146,7 +146,7 @@ bool MM2Engine::loadCharactersFromFile(const Common::Path &path) {
 	}
 
 	_menu2Roster.resize(0x1860);
-	Common::fill(_menu2Roster.begin(), _menu2Roster.end(), 0);
+	Common::fill(_menu2Roster.begin(), _menu2Roster.begin() + 0xc30, 0);
 
 	Common::File defaults;
 	if (defaults.open("default.dat") || defaults.open("DEFAULT.DAT"))
@@ -237,13 +237,12 @@ bool MM2Engine::loadCharactersFromFile(const Common::Path &path) {
 		writeMenu2Word(_menu2Roster, dst + 0x68, 0);
 		if (_menu2Roster[dst + 0x24] > 7)
 			_menu2Roster[dst + 0x1f] =
-				kMenu2ImportedStatBonus[MIN<byte>(_menu2Roster[dst + 0x24], 20)];
+				kMenu2ImportedStatBonus[MIN<byte>(_menu2Roster[dst + 0x24], 21)];
 
 		const byte importedClass = MIN<byte>(_menu2Roster[dst + 0x0f], 5);
-		int hp = 0;
+		uint16 hp = 0;
 		for (uint i = 0; i < level; ++i)
-			hp += kMenu2ImportedStatBonus[endurance] + kMenu2ImportedClassHp[importedClass];
-		hp = MAX<int>(hp, 1);
+			hp += byte(kMenu2ImportedStatBonus[endurance] + kMenu2ImportedClassHp[importedClass]);
 		writeMenu2Word(_menu2Roster, dst + 0x5e, hp);
 		writeMenu2Word(_menu2Roster, dst + 0x60, hp);
 		writeMenu2Word(_menu2Roster, dst + 0x74, hp);
@@ -261,11 +260,11 @@ bool MM2Engine::loadCharactersFromFile(const Common::Path &path) {
 			if (selector && spellLevel) {
 				const byte spellStat = MIN<byte>(
 					_menu2Roster[dst + (selector == 2 ? 0x12 : 0x11)], 20);
-				int sp = 0;
+				uint16 sp = 0;
 				for (uint i = 0; i < level; ++i)
-					sp += kMenu2ImportedStatBonus[spellStat] + 3;
-				writeMenu2Word(_menu2Roster, dst + 0x58, MAX<int>(sp, 0));
-				writeMenu2Word(_menu2Roster, dst + 0x5a, MAX<int>(sp, 0));
+					sp += uint16(kMenu2ImportedStatBonus[spellStat]) + 3;
+				writeMenu2Word(_menu2Roster, dst + 0x58, sp);
+				writeMenu2Word(_menu2Roster, dst + 0x5a, sp);
 			}
 
 			if (spellLevel) {
@@ -320,8 +319,9 @@ void MM2Engine::showCharacterTransfer(const Formats::ImageResource &xfer) {
 			fillPixelRectInclusive(8, 0x37, 0x136, 0x4f, bottomColor);
 			if (i == 1 || i == 3)
 				x += 0x10;
-			if (!delayTimerTicks(0x96))
-				return;
+			waitTimerTicks(0x96);
+				if (shouldQuit())
+					return;
 		}
 	}
 
@@ -330,8 +330,9 @@ void MM2Engine::showCharacterTransfer(const Formats::ImageResource &xfer) {
 	for (uint i = 0; i < 4 && !shouldQuit(); ++i) {
 		xorPixelRectInclusive(x, 8, x + 0x3f, 0x4f, blinkColor);
 		g_engine->updateScreen();
-		if (!delayTimerTicks(0x1e))
-			return;
+		waitTimerTicks(0x1e);
+			if (shouldQuit())
+				return;
 	}
 	x -= 8;
 	const Formats::ImageFrame *frame = xfer.find(3);
@@ -340,43 +341,56 @@ void MM2Engine::showCharacterTransfer(const Formats::ImageResource &xfer) {
 	for (uint i = 0; i < 6 && !shouldQuit(); ++i) {
 		xorPixelRectInclusive(x, 8, x + 0x57, 0x4f, blinkColor);
 		g_engine->updateScreen();
-		if (!delayTimerTicks(0x1e))
-			return;
+		waitTimerTicks(0x1e);
+			if (shouldQuit())
+				return;
 	}
 
-	Common::Path path("roster.dta");
-	Common::File test;
-	if (!test.open(path)) {
-		path = Common::Path("ROSTER.DTA");
-		if (!test.open(path)) {
-			fillPixelRectInclusive(8, 0xa0, 0x137, 0xaf, 0);
-			drawCenteredTextOpaque(0x14, "File not found... press ENTER", color);
+	for (;;) {
+		clearMenu2Cells(1, 20, 38, 22);
+		drawText(2, 20, "Path: ", color, true);
+		g_engine->updateScreen();
+		const Common::String typed = readMenuText(8, 20, 0x22);
+		if (shouldQuit() || typed.empty())
+			return;
+		Common::String baseName = typed;
+		for (uint i = 0; i < typed.size(); ++i)
+			if (typed[i] == '\\' || typed[i] == '/' || typed[i] == ':')
+				baseName = typed.substr(i + 1);
+		const Common::Path path(baseName);
+		Common::File test;
+		const bool found = !baseName.empty() && test.open(path);
+		test.close();
+		clearMenu2Cells(1, 20, 38, 22);
+		if (!found) {
+			drawText(6, 20, "File not found... press ENTER", color, true);
 			g_engine->updateScreen();
 			while (waitMenuKey() != 13 && !shouldQuit()) {
 			}
-			return;
+			if (shouldQuit())
+				return;
+			continue;
 		}
-	}
-	test.close();
-
-	if (!loadCharactersFromFile(path))
-		return;
-
-	fillPixelRectInclusive(8, 0xa0, 0x137, 0xaf, 0);
-	drawCenteredTextOpaque(0x14, "Save new roster (y/n)?", color);
-	g_engine->updateScreen();
-
-	int key = 0;
-	while (key != 'Y' && key != 'N' && !shouldQuit())
-		key = waitMenuKey();
-
-	if (key == 'Y') {
-		resetMenu2Party();
-		Common::fill(_menu2PersistentState.begin() + kHirelingAvailabilityOffset,
-			_menu2PersistentState.begin() + kHirelingAvailabilityOffset + 24, 0);
-		saveMenu2Roster();
-	} else {
+		loadCharactersFromFile(path);
+		drawText(9, 20, "Save new roster (y/n)? ", color, true);
+		g_engine->updateScreen();
+		int key = 0;
+		while (key != 'Y' && key != 'N' && !shouldQuit())
+			key = waitMenuKey();
+		if (shouldQuit())
+			return;
+		if (key == 'Y') {
+			resetMenu2Party();
+			Common::fill(_menu2PersistentState.begin() + kHirelingAvailabilityOffset,
+				_menu2PersistentState.begin() + kHirelingAvailabilityOffset + 24, 0);
+			Common::fill(_menu2PersistentState.begin() + kExploredMapOffset,
+				_menu2PersistentState.begin() + kExploredMapOffset + 0x780, 0);
+			_menu2PersistentState[kTownStateOffset] = 0;
+			saveMenu2Roster();
+		}
 		loadMenu2Roster();
+		if (key == 'Y')
+			return;
 	}
 }
 

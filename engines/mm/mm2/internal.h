@@ -68,6 +68,10 @@ inline void drawFrame(byte color) {
 
 static const uint kHirelingAvailabilityOffset = 1998;
 
+static const uint kExploredMapOffset = 68;
+
+static const uint kTownStateOffset = 2031;
+
 static const int kMenuKeyCtrlD = 0x104;
 
 static const int kMenuKeyCtrlN = 0x10e;

@@ -73,8 +73,15 @@ void MM2Engine::drawMasterTitle(const Formats::ImageResource &master, bool anima
 			drawSurface(frame->_surface, xByImage[imageIndex], yByImage[imageIndex],
 				imageIndex == 14 ? nullptr : &frame->_mask, animate);
 
-		if (animate && i != ARRAYSIZE(drawOrder) - 1 && !delayTimerTicks(0x46 * 2 * 5))
+		if (!animate)
+			continue;
+		if (i == 0) {
+			if (_sound)
+				_sound->playTimerDriverMelody("timer.drv");
+			g_engine->updateScreen();
+		} else if (!delayTimerTicks((0x46 * 2 + 1) * 5)) {
 			break;
+		}
 	}
 
 	if (!animate)
@@ -105,8 +112,6 @@ void MM2Engine::showIntro() {
 		}
 	}
 	if (hasMaster && !skipTitle && !shouldQuit()) {
-		if (_sound)
-			_sound->playTimerDriverMelody("timer.drv");
 		drawMasterTitle(master, true);
 		if (_sound)
 			_sound->stop();

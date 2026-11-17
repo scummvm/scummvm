@@ -159,7 +159,7 @@ bool MM2Engine::processMenu2TownHandoff(bool inGame, byte initialTown) {
 				line += className[0];
 				line += className.substr(1, 2);
 			} else {
-				line += i > 11 ? "              " : "               ";
+				line += "              ";
 			}
 
 			drawText(col, row, line, color, false);

@@ -132,6 +132,7 @@ private:
 	int waitMenuKey(bool allowEnter = true);
 	int waitMenuKeyInRange(int first, int last);
 	Common::String readMenuText(uint col, uint row, uint maxLen);
+	KeybindingAction pollMenuAction();
 	KeybindingAction waitForEscape();
 	void drawMasterTitle(const Formats::ImageResource &master, bool animate);
 	void drawMainMenuStatic();
