@@ -535,7 +535,7 @@ bool ScriptServices::processControlRoom() {
 	refreshBoundary(); state[0x430] = 7;
 	if (!Formats::WorldData::handleDirtyRegions(state, engine._playResidentState.size(), *this)) return false;
 	engine._activeDisplayPage = 0;
-	if (state[0x3ce] == 1) drawOutdoor();
+	if (state[0x3ce] == 1) engine.drawAutomapPanel();
 	WRITE_LE_UINT32(state + 0x436, 0);
 	return true;
 }
@@ -741,8 +741,7 @@ bool ScriptServices::processSmithShop() {
 	for (uint line = 0; line < 4; ++line) { setTrainingCursor(1, 19 + line); writeTrainingString(READ_LE_UINT16(state + 0x57da + state[0x392] * 8 + line * 2)); }
 	g_engine->updateScreen(); uint16 key; state[0x42f] = 0;
 	do { if (!animateMonsterInput(key)) return false; if (state[uint16(0x482b + key)] & 2) key -= 0x20; } while (key != 'Y' && key != 'N');
-	if (key == 'Y') {
-		if (count <= 0 || selected >= uint(count)) return false;
+	if (key == 'Y' && count > 0 && selected < uint(count)) {
 		state[0x42f] = 1; state[0x430] |= 1; drawServiceJunctions(); clearTrainingRegion(2); drawTrainingEscape();
 		engine.drawText(2, 17, " Blacksmith ", 0, textColor, false);
 		engine.drawText(2, 19, "Gold=", textColor, false);
