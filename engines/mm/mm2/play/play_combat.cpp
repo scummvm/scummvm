@@ -191,7 +191,7 @@ bool MM2Engine::startCombatRound() {
 		static const byte masks[] = {2, 4, 8, 16, 32, 64, 128};
 		do {
 			if (first > 10) return false;
-			clearMenu2Cells(1, 17, 38, 17);
+			clearMenu2Cells(1, 16, 38, 17);
 			state[0x9fce] = first;
 			const uint id = state[0x9680 + first];
 			if ((id + 1) * 26 > encounterMonsters.size() ||
@@ -245,7 +245,7 @@ bool MM2Engine::startCombatRound() {
 				else { state[0x9fcc] = 1; death = true; }
 				++state[0x9fc2];
 			}
-			if (!drawPlayWrappedText(message.c_str(), 0, 0, 39, 24, 1, 17, 0, textColor, 0)) return false;
+			if (!drawPlayWrappedText(message.c_str(), 0, 0, 39, 24, 1, 16, 0, textColor, 0)) return false;
 			if (death) {
 				if (!Formats::addCombatMonsterRewards(state, _playResidentState.size())) return false;
 				if (!state[0x9fcc]) {
@@ -711,15 +711,17 @@ bool MM2Engine::startCombatRound() {
 		bool canAct;
 		if (!Formats::beginCombatPartyTurn(_playResidentState.data(), _playResidentState.size(), canAct)) return false;
 		if (canAct) {
+		bool redrawCommands = true;
 		for (;;) {
-			if (!Formats::preparePartyCommands(_playResidentState.data(), _playResidentState.size())) return false;
-			clearMenu2Cells(1, 15, 38, 17);
-			drawText(1, 15, " Options for:", textColor, false);
 			const uint index = _playResidentState[0x9fd2];
 			const uint slot = READ_LE_UINT16(&_playResidentState[0x416 + index * 2]);
 			byte *character = _playResidentState.data() + 0x7e20 + slot * 0x82;
 			Common::String name;
 			for (uint i = 0; i < 0x82 && character[i]; ++i) name += char(character[i]);
+			if (redrawCommands) {
+			if (!Formats::preparePartyCommands(_playResidentState.data(), _playResidentState.size())) return false;
+			clearMenu2Cells(1, 15, 38, 17);
+			drawText(1, 15, " Options for:", textColor, false);
 			drawText(2, 16, name, textColor, false);
 			static const char *const options[] = {"A-Attack", "F-Fight", "S-Shoot", "C-Cast",
 				"U-Use", "B-Block", "R-Run", "E-Exch", "V-View"};
@@ -735,15 +737,18 @@ bool MM2Engine::startCombatRound() {
 			if (_playResidentState[0x54a0]) drawOption(3);
 			for (uint i = 4; i < 9; ++i) drawOption(i);
 			g_engine->updateScreen();
+			}
 			_playResidentState[0x50ff] = 0xfd;
 			uint16 key;
 			do {
 				if (!scriptServices.animateMonsterInput(key)) return false;
 				if (_playResidentState[uint16(0x482b + key)] & 2) key -= 0x20;
 			} while (!Formats::isPartyCommandAvailable(_playResidentState.data(), _playResidentState.size(), key));
+			redrawCommands = key == 'C' || key == 'F' || key == 'S' || key == 'U';
 			if (key == 'A' || key == 'F' || key == 'S' ||
 					(key == 1 && (_playResidentState[0x548b] || _playResidentState[0x5495]))) {
 				const bool ranged = key == 'S' || (key == 1 && _playResidentState[0x548b]);
+				_playResidentState[0x54a4] = ranged;
 				byte target = 0;
 				const byte targetCount = MIN<byte>(ranged ? _playResidentState[0x508] : _playResidentState[0x9fc5], 10);
 				if ((key == 'F' || key == 'S') && targetCount >= 2) {

@@ -1233,8 +1233,7 @@ inline bool shareCombatExperience(byte *resident, uint residentSize) {
 		if (slot >= 48) return false;
 		if (resident[0x7e20 + slot * 0x82 + 0x26] < 0x80) ++eligible;
 	}
-	if (!eligible) return false;
-	const uint32 share = READ_LE_UINT32(resident + 0xfbe) / eligible;
+	const uint32 share = eligible ? READ_LE_UINT32(resident + 0xfbe) / eligible : 0;
 	WRITE_LE_UINT32(resident + 0xfbe, share);
 	for (int i = 0; i < count; ++i) {
 		const uint16 slot = READ_LE_UINT16(resident + 0x416 + 2 * i);
