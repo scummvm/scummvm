@@ -83,6 +83,7 @@ void MM2Engine::showPlayEntry() {
 	_playResidentState.resize(0x10000);
 	Common::fill(_playResidentState.begin(), _playResidentState.end(), 0);
 	WRITE_LE_UINT16(&_playResidentState[0x4a14], _residentSeed);
+	WRITE_LE_UINT16(&_playResidentState[0x432], 1);
 	struct ResidentSeedReturn {
 		MM2Engine &engine;
 		~ResidentSeedReturn() { engine._residentSeed = READ_LE_UINT16(&engine._playResidentState[0x4a14]); }
