@@ -104,28 +104,10 @@ int MM2Engine::waitMenuKey(bool allowEnter) {
 				return 27;
 			if (event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START) {
 				const KeybindingAction action = (KeybindingAction)event.customType;
-				if (action == KEYBIND_ESCAPE)
-					return 27;
-				if (action == KEYBIND_ENTER && allowEnter)
-					return 13;
-				if (action == KEYBIND_YES)
-					return 'Y';
-				if (action == KEYBIND_NO)
-					return 'N';
-				if (action == KEYBIND_CTRL_D)
-					return kMenuKeyCtrlD;
-				if (action == KEYBIND_CTRL_N)
-					return kMenuKeyCtrlN;
-				if (action == KEYBIND_RETINN_CTRL_M)
-					return 13;
-				if (action == KEYBIND_CREATE_CHARACTER)
-					return 'C';
-				if (action == KEYBIND_VIEW_CHARACTERS)
-					return 'V';
-				if (action == KEYBIND_TRANSFER_CHARACTERS)
-					return 'T';
-				if (action == KEYBIND_GOTO_TOWN)
-					return 'G';
+				const int key = MetaEngine::getActionNativeKey(action);
+				if (key && (allowEnter || action != KEYBIND_ENTER))
+					return key;
+				continue;
 			}
 			if (event.type == Common::EVENT_KEYUP) {
 				if (event.kbd.keycode == Common::KEYCODE_LCTRL ||
@@ -201,10 +183,8 @@ Common::String MM2Engine::readMenuText(uint col, uint row, uint maxLen) {
 			int key = -1;
 			if (event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START) {
 				const KeybindingAction action = (KeybindingAction)event.customType;
-				if (action == KEYBIND_ENTER)
-					key = 13;
-				else if (action == KEYBIND_ESCAPE)
-					key = 27;
+				if (action == KEYBIND_ENTER || action == KEYBIND_ESCAPE)
+					key = MetaEngine::getActionNativeKey(action);
 			} else if (event.type == Common::EVENT_KEYDOWN) {
 				if ((event.kbd.flags & Common::KBD_CTRL) && event.kbd.keycode >= Common::KEYCODE_a &&
 						event.kbd.keycode <= Common::KEYCODE_z)

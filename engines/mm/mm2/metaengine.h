@@ -100,6 +100,7 @@ public:
 	static KeybindingMode getKeybindingMode();
 
 	static Common::KeyState getActionKeyState(KeybindingAction action);
+	static int getActionNativeKey(KeybindingAction action);
 };
 
 class KeybindingModeScope {

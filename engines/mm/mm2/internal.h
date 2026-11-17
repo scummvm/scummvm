@@ -72,9 +72,9 @@ static const uint kExploredMapOffset = 68;
 
 static const uint kTownStateOffset = 2031;
 
-static const int kMenuKeyCtrlD = 0x104;
+static const int kMenuKeyCtrlD = 4;
 
-static const int kMenuKeyCtrlN = 0x10e;
+static const int kMenuKeyCtrlN = 14;
 
 static const char *const kMenu2Classes[] = {
 	"Knight", "Paladin", "Archer", "Cleric", "Sorcerer", "Robber", "Ninja", "Barbarian"
