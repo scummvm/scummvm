@@ -8,6 +8,7 @@ engines/ultima/ultima2/metaengine.cpp
 engines/ultima/ultima3/data/data.cpp
 engines/ultima/ultima3/metaengine.cpp
 engines/ultima/ultima4/metaengine.cpp
+engines/ultima/ultima5/data/data.cpp
 engines/ultima/nuvie/keybinding/key_help_dialog.cpp
 engines/ultima/nuvie/keybinding/keys.cpp
 engines/ultima/nuvie/nuvie.cpp
