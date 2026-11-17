@@ -301,6 +301,11 @@ bool MM2Engine::processPlayLoopAction(Formats::PlayLoopAction action, uint16 arg
 		return true;
 	case Formats::kLoopPollIndoor:
 		return scriptServices.animateInput(result);
+	case Formats::kLoopPollOutdoor:
+		result = pollPlayKeyboard();
+		if (!result)
+			g_engine->sleepMillis(1);
+		return !shouldQuit();
 	case Formats::kLoopProcessTileEvent: {
 		const byte *events;
 		uint size;

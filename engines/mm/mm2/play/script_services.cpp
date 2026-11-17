@@ -196,6 +196,8 @@ bool ScriptServices::readPromptInput(Formats::PromptInputMode mode, uint16 &key)
 		return animateInput(key);
 	if (mode == Formats::kPromptOutdoorPoll) {
 		key = engine.pollPlayKeyboard();
+		if (!key)
+			g_engine->sleepMillis(1);
 		return !engine.shouldQuit();
 	}
 	return false;

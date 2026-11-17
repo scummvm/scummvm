@@ -141,7 +141,11 @@ void MM2Engine::drawAutomapPanel() {
 			if (mapY > 13) top = mapY * 11 - 0x7e;
 			if (mapY < 3) bottom = (int(mapY) - 2) * 11 + 0x47;
 			const int x = (2 - int(mapX)) * 16 + 0xe0;
-			fillPixelRectInclusive(x, top, x + 2, bottom, _playResidentState[0x346]);
+			Gfx::Windows &service = windows();
+			service.setActiveWindowDrawColor(_playResidentState[0x346]);
+			for (int line = 0; line < 3; ++line)
+				service.drawVerticalLine(x + line, top, bottom);
+			service.setActiveWindowDrawColor(0);
 		}
 		int direction;
 		switch (_playResidentState[0x3cf]) {
