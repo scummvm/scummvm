@@ -98,7 +98,7 @@ void MM2Engine::showIntro() {
 
 	Formats::ImageResource master;
 	const bool hasMaster = master.loadFile(getImageResourceName("master"));
-	const uint32 endTime = g_system->getMillis() + timerTicksToMillis(500);
+	const uint32 endTime = g_system->getMillis() + 900;
 	while (!shouldQuit() && g_system->getMillis() < endTime)
 		g_engine->sleepMillis(1);
 	bool skipTitle = false;
