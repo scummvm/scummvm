@@ -162,7 +162,8 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 						drawText(12, 20, "Drop Which (A-F)?", state[0x346], false); g_engine->updateScreen();
 						window.column = 29; window.row = 20;
 						do {
-							if (!scriptServices.readKeyRange('A', 'f', key)) return false;
+							key = getKeyInRangeOrEscape('A', 'f');
+							if (shouldQuit()) return false;
 							if (state[uint16(0x482b + key)] & 2) key -= 0x20;
 						} while (key != 0x1b && (key < 'A' || key > 'F' || !member[0x3a + key - 'A']));
 						if (key != 0x1b && !Formats::removeBackpackSlot(member, 0x82, key - 'A')) return false;
@@ -174,7 +175,8 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 						drawText(11, 20, equip ? "Equip Which (A-F)?" : "Remove Which (1-6)?", state[0x346], false);
 						g_engine->updateScreen(); window.column = 29; window.row = 20;
 						do {
-							if (!scriptServices.readKeyRange(equip ? 'A' : '1', equip ? 'f' : '6', key)) return false;
+							key = getKeyInRangeOrEscape(equip ? 'A' : '1', equip ? 'f' : '6');
+							if (shouldQuit()) return false;
 							if (state[uint16(0x482b + key)] & 2) key -= 0x20;
 						} while (key != 0x1b && (equip ? key < 'A' || key > 'F' || !member[0x3a + key - 'A'] :
 							key < '1' || key > '6' || !member[0x28 + key - '1']));
@@ -221,8 +223,15 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 										else if (id >= 0x9b && id <= 0x9f && helm) message = "Already wearing helm";
 									}
 								}
-								if (message) commandMessage(message);
-								else {
+								if (message) {
+									commandMessage(message);
+									if (attributes == 0xff) {
+										clearMenu2Cells(0x1c, 10, 0x26, 10);
+										windows().setTextColor(state[0x346]);
+										windows().setTextCursor(0x1c, 10);
+										writeConditionName(member[0x26]);
+									}
+								} else {
 									member[0x28 + destination] = id; member[0x2e + destination] = member[0x40 + source]; member[0x34 + destination] = attributes;
 									if (!equipmentEffect(member, destination, true) || !Formats::removeBackpackSlot(member, 0x82, source) || !updateArmor()) return false;
 								}
@@ -232,7 +241,8 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 					} else if (key == 'T') {
 						clearMenu2Cells(1, 20, 38, 22);
 						auto tradeRead = [&](byte low, byte high, uint16 &value) {
-							return scriptServices.readKeyRange(low, high, value);
+							value = getKeyInRangeOrEscape(low, high);
+							return !shouldQuit();
 						};
 						auto plainMessage = [&](const char *message) {
 							clearMenu2Cells(1, 20, 38, 22);
@@ -317,7 +327,8 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 						drawText(9, 20, "Use Which (A-F)/(1-6)?", state[0x346], false);
 						g_engine->updateScreen(); window.column = 31; window.row = 20;
 						do {
-							if (!scriptServices.readKeyRange('1', 'f', key)) return false;
+							key = getKeyInRangeOrEscape('1', 'f');
+							if (shouldQuit()) return false;
 							if (state[uint16(0x482b + key)] & 2) key -= 0x20;
 						} while (key != 0x1b && !((key >= '1' && key <= '6' && member[0x28 + key - '1']) ||
 								(key >= 'A' && key <= 'F' && member[0x3a + key - 'A'])));
