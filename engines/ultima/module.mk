@@ -342,6 +342,7 @@ MODULE_OBJS += \
 	ultima5/logic/creation_logic.o \
 	ultima5/logic/location_logic.o \
 	ultima5/logic/npc_logic.o \
+	ultima5/logic/npc_movement.o \
 	ultima5/logic/party_logic.o \
 	ultima5/logic/time_logic.o \
 	ultima5/logic/visibility_logic.o \
