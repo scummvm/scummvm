@@ -22,7 +22,7 @@
 #define CBLOOD_INPUT_H
 
 namespace CBlood {
-enum InputAction { kContinue = 1, kMapUp, kMapDown, kMapLeft, kMapRight };
+enum InputAction { kMapUp = 1, kMapDown, kMapLeft, kMapRight };
 }
 
 #endif

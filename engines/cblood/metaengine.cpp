@@ -25,7 +25,6 @@
 #include "backends/keymapper/action.h"
 #include "backends/keymapper/keymap.h"
 #include "backends/keymapper/standard-actions.h"
-#include "backends/keymapper/hardware-input.h"
 #include "common/translation.h"
 
 #include "base/plugins.h"
@@ -75,6 +74,8 @@ Common::KeymapArray CBloodMetaEngine::initKeymaps(const char *target) const {
 	Action *action = new Action(kStandardActionLeftClick, _("Left click"));
 	action->setLeftClickEvent();
 	action->addDefaultInputMapping("MOUSE_LEFT");
+	action->addDefaultInputMapping("SPACE");
+	action->addDefaultInputMapping("RETURN");
 	action->addDefaultInputMapping("JOY_A");
 	mouse->addAction(action);
 	action = new Action(kStandardActionRightClick, _("Right click"));
@@ -82,14 +83,6 @@ Common::KeymapArray CBloodMetaEngine::initKeymaps(const char *target) const {
 	action->addDefaultInputMapping("MOUSE_RIGHT");
 	action->addDefaultInputMapping("JOY_B");
 	mouse->addAction(action);
-	Keymap *intro = new Keymap(Keymap::kKeymapTypeGame, "cblood-intro", _("Intro"));
-	intro->setEnabled(false);
-	action = new Action("CONTINUE", _("Continue"));
-	action->setCustomEngineActionEvent(CBlood::kContinue);
-	for (const KeyTableEntry *key = defaultKeys; key->hwId; ++key)
-		action->addDefaultInputMapping(key->hwId);
-	action->addDefaultInputMapping("JOY_X");
-	intro->addAction(action);
 	Keymap *map = new Keymap(Keymap::kKeymapTypeGame, "cblood-map", _("Galaxy map"));
 	map->setEnabled(false);
 	const char *ids[] = {kStandardActionMoveUp, kStandardActionMoveDown, kStandardActionMoveLeft, kStandardActionMoveRight};
@@ -102,7 +95,6 @@ Common::KeymapArray CBloodMetaEngine::initKeymaps(const char *target) const {
 		map->addAction(action);
 	}
 	KeymapArray maps = Keymap::arrayOf(mouse);
-	maps.push_back(intro);
 	maps.push_back(map);
 	return maps;
 }

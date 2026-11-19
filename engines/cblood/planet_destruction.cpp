@@ -162,7 +162,8 @@ void PlanetScreen::runDestruction() {
 		byte pattern[DestructImage::kPatternBytes];
 		byte image[DestructImage::kImageBytes];
 		_resources.readResource(0x1b9a2, pattern, sizeof(pattern));
-		_raster = {_resources.readU16(0x1a2dc), _resources.readU16(0x1a2de), 2, 0};
+		_raster.step = 2;
+		_raster.offset = 0;
 		_paletteEpoch = _host.millis();
 		_paletteFrames = 0;
 		_paletteActive = true;

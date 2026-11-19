@@ -19,7 +19,6 @@
  *
  */
 #include "cblood/screen_controller.h"
-#include "cblood/input.h"
 #include "common/debug.h"
 #include "common/system.h"
 
@@ -32,7 +31,7 @@ bool StartupScreen::loadFile(const char *name, Common::Array<byte> &data) {
 	return _resources.loadFile(name, data, _host);
 }
 void StartupScreen::handleEvent(const Common::Event &event) {
-	if (event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START && event.customType == kContinue)
+	if (event.type == Common::EVENT_LBUTTONDOWN)
 		_keyPressed = true;
 }
 void StartupScreen::pollMusic() {
@@ -42,7 +41,6 @@ void StartupScreen::pollMusic() {
 	}
 }
 bool StartupScreen::runStartup() {
-	_host.enableKeymap("cblood-intro", true);
 	Common::Array<byte> images;
 	if (!loadFile("BLOOD_I", images) || images.size() < 64064 || !_sound.setupTitleMusic())
 		return false;
@@ -63,7 +61,6 @@ bool StartupScreen::runStartup() {
 	_host.purgeKeys();
 	debug(1, "cblood: intro key gate ready");
 	if (!runTitleLoop()) return false;
-	_host.enableKeymap("cblood-intro", false);
 	debug(1, "cblood: intro key accepted");
 	_keyPressed = false;
 	_markerSeen = true;
