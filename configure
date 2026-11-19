@@ -4397,6 +4397,7 @@ case $_backend in
 		;;
 	psp2)
 		append_var LIBS "-lSDL2 -lSceCommonDialog_stub"
+		append_var LIBS "-lvitaGL -lvitashark -lSceShaccCgExt -lSceShaccCg_stub -lmathneon -ltaihen_stub -lSceKernelDmacMgr_stub -lSceIme_stub"
 		append_var LIBS "-lSceSysmodule_stub -lSceDisplay_stub -lSceGxm_stub"
 		append_var LIBS "-lSceAudio_stub -lSceAudioIn_stub -lSceCtrl_stub -lScePower_stub"
 		append_var LIBS "-lSceNet_stub -lSceNetCtl_stub"
@@ -5311,9 +5312,9 @@ PLUGIN_LDFLAGS		+= -Wl,-T$(srcdir)/backends/plugins/psp/plugin.ld -Wl,-zmax-page
 		append_var CXXFLAGS "-fuse-cxa-atexit"
 		append_var DEFINES "-DUNCACHED_PLUGINS"
 _mak_plugins='
-PLUGIN_EXTRA_DEPS	= $(EXECUTABLE) backends/plugins/psp2/plugin.o
+PLUGIN_EXTRA_DEPS	= $(EXECUTABLE).symbols backends/plugins/psp2/plugin.o
 PLUGIN_OBJ_FILES    += backends/plugins/psp2/plugin.o
-PLUGIN_LDFLAGS		+= -nostartfiles -nodefaultlibs backends/plugins/psp2/plugin.o -Wl,-q -Xlinker --just-symbols -Xlinker $(EXECUTABLE) -lgcc
+PLUGIN_LDFLAGS		+= -nostartfiles -nodefaultlibs backends/plugins/psp2/plugin.o -Wl,-q -Wl,-e,module_start -Xlinker --just-symbols -Xlinker $(EXECUTABLE).symbols -lgcc
 PRE_OBJS_FLAGS		:= -Wl,--whole-archive
 POST_OBJS_FLAGS		:= -Wl,--no-whole-archive
 '
@@ -6872,6 +6873,11 @@ if test "$_opengl_mode" != none ; then
 			_opengl_mode=gles2
 			_opengl_glad=yes
 			;;
+		psp2)
+			# This requires the Vita SDL2_vitagl
+			_opengl_mode=gles2
+			_opengl_glad=no
+			;;
 		*)
 			# On all other platforms, by default don't enable OpenGL
 			test "$_opengl_mode" = "auto" && _opengl_mode=none
@@ -6930,7 +6936,8 @@ EOF
 		# Try different library names
 		if test "$_opengl_mode" = "gles2" ; then
 			# GLESv2    This is generally used by nearly all platforms for OpenGL ES 2
-			for lib in "-lGLESv2"; do
+			# PSP2: GLES2 comes from vitaGL
+			for lib in "-lGLESv2" "-lvitaGL"; do
 				if cc_check_no_clean $DEFINES $OPENGL_CFLAGS $OPENGL_LIBS $lib; then
 					append_var OPENGL_LIBS "$lib"
 					_opengl_can_compile=yes
