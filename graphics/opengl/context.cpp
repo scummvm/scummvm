@@ -259,10 +259,16 @@ void Context::initialize(ContextType contextType) {
 		}
 
 		// In GLES2, texture lookup is done using lowp (and mediump is not always available)
+#ifdef PSP2
+		// vitaGL has no glGetShaderPrecisionFormat. Its GLSL to Cg translation
+		// drops precision qualifiers, so shaders use 32-bit floats.
+		textureLookupPrecision = 23;
+#else
 		GLint range[2];
 		GLint precision = 0;
 		glGetShaderPrecisionFormat(GL_FRAGMENT_SHADER, GL_LOW_FLOAT, range, &precision);
 		textureLookupPrecision = precision;
+#endif
 
 		debug(5, "OpenGL: GLES2 context initialized");
 #endif

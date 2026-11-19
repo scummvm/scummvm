@@ -270,7 +270,10 @@ void Texture::updateArea(const Common::Rect &area, const Graphics::Surface &src)
 	//
 	// 3) Use glTexSubImage2D per line changed. This is what the old OpenGL
 	//    graphics manager did but it is much slower! Thus, we do not use it.
+#ifndef PSP2
+	// vitaGL has no pixel-store alignment (GL_INVALID_ENUM); it reads rows tightly packed
 	GL_CALL(glPixelStorei(GL_UNPACK_ALIGNMENT, 1));
+#endif
 	GL_CALL(glTexSubImage2D(GL_TEXTURE_2D, 0, 0, area.top, src.w, area.height(),
 	                       _glFormat, _glType, src.getBasePtr(0, area.top)));
 }
