@@ -693,6 +693,7 @@ private:
 	AnimationPtr		_follower;
 	PathWalker_BR		*_walker;
 	int					_ferrcycleMode;
+	int					_albcycleMode;
 	ZoneList			_hearZones;	// waiting for the end of their sound
 	int					_blufadeLevel;
 	int					_blufadeDirection;

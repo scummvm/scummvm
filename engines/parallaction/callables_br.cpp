@@ -105,8 +105,34 @@ void Parallaction_br::_c_lipsinc(void *) {
 	warning("Unexpected lipsinc routine call! Please notify the team");
 }
 
+static const int kAlbcycleFirstColor = 174;
+static const int kAlbcycleNumColors = 81;
+static const int kAlbcyclePhases = 4;
+
 void Parallaction_br::_c_albcycle(void *) {
-	warning("Parallaction_br::_c_albcycle() not yet implemented");
+	static const byte colors[3][3] = {
+		{ 7, 7, 7 },
+		{ 44, 59, 60 },
+		{ 63, 63, 63 }
+	};
+	const int numColors = ARRAYSIZE(colors);
+
+	// Phase n repeats each color 3^n times in a row
+	int run = 1;
+	for (int i = 0; i < _albcycleMode; i++)
+		run *= numColors;
+
+	for (int i = 0; i < kAlbcycleNumColors; i += numColors * run) {
+		for (int j = 0; j < run; j++) {
+			for (int c = 0; c < numColors; c++) {
+				uint index = kAlbcycleFirstColor + i + j + run * c;
+				_gfx->_palette.setEntry(index, colors[c][0], colors[c][1], colors[c][2]);
+			}
+		}
+	}
+	_gfx->setPalette(_gfx->_palette);
+
+	_albcycleMode = (_albcycleMode + 1) % kAlbcyclePhases;
 }
 
 void Parallaction_br::_c_password(void *) {
