@@ -201,6 +201,8 @@ protected:
 public:
 	Disk_br(Parallaction *vm);
 	~Disk_br() override;
+
+	virtual bool hasLanguage(uint16 /*language*/) { return true; }
 };
 
 //	for the moment DosDisk_br subclasses Disk. When Amiga support will
@@ -221,6 +223,7 @@ public:
 
 	Common::String selectArchive(const Common::String &name) override;
 	void setLanguage(uint16 language) override;
+	bool hasLanguage(uint16 language) override;
 	Script* loadLocation(const char *name) override;
 	Script* loadScript(const char* name) override;
 	GfxObj* loadTalk(const char *name) override;

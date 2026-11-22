@@ -23,6 +23,7 @@
 #include "common/system.h"
 #include "common/util.h"
 #include "common/textconsole.h"
+#include "common/translation.h"
 
 #include "engines/metaengine.h"
 
@@ -90,19 +91,52 @@ Common::Error Parallaction_br::init() {
 	_screenWidth = 640;
 	_screenHeight = 400;
 
+	Disk_br *brDisk;
 	if (getPlatform() == Common::kPlatformDOS) {
 		if (getFeatures() & GF_DEMO) {
-			_disk = new DosDemoDisk_br(this);
+			brDisk = new DosDemoDisk_br(this);
 		} else {
-			_disk = new DosDisk_br(this);
+			brDisk = new DosDisk_br(this);
 		}
-		_disk->setLanguage(2);					// NOTE: language is now hardcoded to English. Original used command-line parameters.
 		_soundManI = new DosSoundMan_br(this);
 	} else {
-		_disk = new AmigaDisk_br(this);
-		_disk->setLanguage(2);					// NOTE: language is now hardcoded to English. Original used command-line parameters.
+		brDisk = new AmigaDisk_br(this);
 		_soundManI = new AmigaSoundMan_br(this);
 	}
+	_disk = brDisk;
+
+	// The original takes the language from the command line (_ALanguage)
+	Common::Language gameLanguage = Common::UNK_LANG;
+	if (ConfMan.hasKey("language"))
+		gameLanguage = Common::parseLanguage(ConfMan.get("language"));
+	// no language set for the game: the one of the GUI or the system
+	if (gameLanguage == Common::UNK_LANG) {
+#ifdef USE_TRANSLATION
+		gameLanguage = Common::parseLanguageFromLocale(TransMan.getCurrentLanguage().c_str());
+#else
+		gameLanguage = Common::parseLanguageFromLocale(_system->getSystemLanguage().c_str());
+#endif
+	}
+	uint languageIndex = kEnglish;
+	switch (gameLanguage) {
+	case Common::IT_ITA:
+		if (getFeatures() & GF_LANG_IT)
+			languageIndex = kItalian;
+		break;
+	case Common::FR_FRA:
+		if (getFeatures() & GF_LANG_FR)
+			languageIndex = kFrench;
+		break;
+	case Common::DE_DEU:
+		if (getFeatures() & GF_LANG_DE)
+			languageIndex = kGerman;
+		break;
+	default:
+		break;
+	}
+	if (languageIndex != kEnglish && !brDisk->hasLanguage(languageIndex))
+		languageIndex = kEnglish;
+	setInternLanguage(languageIndex);
 
 	_disk->init();
 	_soundMan = new SoundMan(_soundManI);
