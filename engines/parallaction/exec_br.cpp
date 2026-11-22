@@ -292,8 +292,12 @@ DECLARE_COMMAND_OPCODE(swap) {
 
 	_vm->linkUnlinkedZoneAnimations();
 
-	_vm->_inventory = _vm->findInventory(newCharacterName);
-	_vm->_inventoryRenderer->setInventory(_vm->_inventory);
+	// characters without an inventory keep the current one
+	Inventory *targetInventory = _vm->findInventory(newCharacterName);
+	if (targetInventory) {
+		_vm->_inventory = targetInventory;
+		_vm->_inventoryRenderer->setInventory(_vm->_inventory);
+	}
 
 	_vm->_input->setCharacterPointer(newCharacterName);
 }
