@@ -602,11 +602,11 @@ void Input::setCharacterPointer(const char *name) {
 
 	case GType_BRA: {
 		if (_vm->getPlatform() == Common::kPlatformDOS) {
-			if (!scumm_stricmp(name, "dino")) {
+			if (!scumm_stricmp(name, "dino") || !scumm_stricmp(name, "gigadino")) {
 				_mouseArrow = _dinoCursor;
-			} else if (!scumm_stricmp(name, "donna")) {
+			} else if (!scumm_stricmp(name, "donna") || !scumm_stricmp(name, "gigdonna")) {
 				_mouseArrow = _donnaCursor;
-			} else if (!scumm_stricmp(name, "doug")) {
+			} else if (!scumm_stricmp(name, "doug") || !scumm_stricmp(name, "gigadoug")) {
 				_mouseArrow = _dougCursor;
 			}
 			setArrowCursor();
