@@ -255,6 +255,17 @@ void Parallaction_br::runPendingZones() {
 	}
 }
 
+void Parallaction_br::runZone(ZonePtr z) {
+	if (ACTIONTYPE(z) != kZoneHear || z->u._hearChannel == MUSIC_HEAR_CHANNEL) {
+		Parallaction::runZone(z);
+		return;
+	}
+
+	_soundMan->execute(SC_SETSFXRATE, z->u._hearFreq);
+	playHearSound(z);
+	_cmdExec->run(z->_commands, z);
+}
+
 void Parallaction_br::freeCharacter() {
 	_gfx->freeCharacterObjects();
 
