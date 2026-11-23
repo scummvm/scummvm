@@ -702,6 +702,7 @@ public:
 	int pickABox();
 	int _selectedCorrectBox;
 	char selectDirection();
+	Graphics::Surface _junctionFrame;
 
 	void runMainMenu(Code *code);
 	bool runExitMenu();
