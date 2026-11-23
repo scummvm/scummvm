@@ -241,6 +241,7 @@ struct LocationParserOutput_br {
 	Common::String _backgroundName;
 	Common::String _maskName;
 	Common::String _pathName;
+	bool _flip = false;
 };
 
 class LocationParser_br : public LocationParser_ns {
