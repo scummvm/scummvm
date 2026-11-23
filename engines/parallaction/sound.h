@@ -199,6 +199,7 @@ protected:
 
 	virtual void playMusic() = 0;
 	virtual void stopMusic() = 0;
+	virtual bool isMusicPlaying() const = 0;
 	virtual void pause(bool p) = 0;
 
 public:
@@ -232,6 +233,7 @@ public:
 
 	void playMusic() override;
 	void stopMusic() override;
+	bool isMusicPlaying() const override;
 	void pause(bool p) override;
 
 	void playSfx(const char *filename, uint channel, bool looping, int volume) override;
@@ -251,6 +253,7 @@ public:
 
 	void playMusic() override;
 	void stopMusic() override;
+	bool isMusicPlaying() const override;
 	void pause(bool p) override;
 
 	void playSfx(const char *filename, uint channel, bool looping, int volume) override;
