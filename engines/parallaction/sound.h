@@ -78,7 +78,8 @@ enum {
 	SC_SETSFXLOOPING,
 	SC_SETSFXVOLUME,
 	SC_SETSFXRATE,
-	SC_PAUSE
+	SC_PAUSE,
+	SC_SETMUSICLOOPING
 };
 
 struct Channel {
@@ -195,12 +196,15 @@ protected:
 	bool	_musicEnabled;
 	bool	_sfxEnabled;
 
+	bool	_musicLooping;
+
 	Channel _channels[NUM_SFX_CHANNELS];
 
 	virtual void playMusic() = 0;
 	virtual void stopMusic() = 0;
 	virtual bool isMusicPlaying() const = 0;
 	virtual void pause(bool p) = 0;
+	virtual void setMusicLooping(bool looping) = 0;
 
 public:
 	SoundMan_br(Parallaction_br *vm);
@@ -235,6 +239,7 @@ public:
 	void stopMusic() override;
 	bool isMusicPlaying() const override;
 	void pause(bool p) override;
+	void setMusicLooping(bool looping) override;
 
 	void playSfx(const char *filename, uint channel, bool looping, int volume) override;
 };
@@ -255,6 +260,7 @@ public:
 	void stopMusic() override;
 	bool isMusicPlaying() const override;
 	void pause(bool p) override;
+	void setMusicLooping(bool looping) override;
 
 	void playSfx(const char *filename, uint channel, bool looping, int volume) override;
 };

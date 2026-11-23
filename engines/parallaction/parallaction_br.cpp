@@ -264,6 +264,9 @@ void Parallaction_br::runZone(ZonePtr z) {
 		if (getPlatform() == Common::kPlatformDOS)
 			_soundMan->execute(SC_STOPMUSIC);
 		playHearSound(z);
+		// as processzone_ on DOS, the zone sets the loop of its piece
+		if (getPlatform() == Common::kPlatformDOS)
+			_soundMan->execute(SC_SETMUSICLOOPING, (z->_flags & kFlagsLooping) != 0);
 		// as processzone_ (ADV.EXE at 0x19f2f), the commands run at once
 		_cmdExec->run(z->_commands, z);
 		return;
