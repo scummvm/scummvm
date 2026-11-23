@@ -26,17 +26,17 @@
 #include "snatcher/resource.h"
 #include "snatcher/text.h"
 #include "snatcher/transition.h"
+#include "snatcher/util.h"
 #include "common/endian.h"
 #include "common/ptr.h"
 #include "common/stream.h"
 #include "common/system.h"
+#include "graphics/cursorman.h"
 #include "graphics/pixelformat.h"
 
 namespace Snatcher {
 
-GraphicsEngine::GraphicsEngine(const Graphics::PixelFormat *pxf, OSystem *system, Common::Platform platform, const VMInfo &vmstate, SoundEngine *snd, bool enableAspectRatioCorrection) :
-	_system(system), _state(vmstate), _animator(nullptr), _text(nullptr), _dataMode(0), _screen(nullptr), _bpp(pxf ? pxf->bytesPerPixel : 1), _verbAreaType(0), _animSaveLoadData(nullptr),
-		_animSaveLoadDataExt(), _trsNeedsUpdate(false) {
+GraphicsEngine::GraphicsEngine(const Graphics::PixelFormat *pxf, OSystem *system, Common::Platform platform, const VMInfo &vmstate, SoundEngine *snd, bool enableAspectRatioCorrection) : _system(system), _state(vmstate), _bpp(pxf ? pxf->bytesPerPixel : 1) {
 	assert(system);
 	_palette = Palette::create(pxf, _system->getPaletteManager(), platform, _state);
 	assert(_palette);
@@ -48,6 +48,7 @@ GraphicsEngine::GraphicsEngine(const Graphics::PixelFormat *pxf, OSystem *system
 	assert(_screen);
 	_animSaveLoadData = new uint8[64]();
 	assert(_animSaveLoadData);
+	createMouseCursors(platform == Common::kPlatformSegaCD);
 }
 
 GraphicsEngine::~GraphicsEngine() {
@@ -57,6 +58,8 @@ GraphicsEngine::~GraphicsEngine() {
 	delete[] _screen;
 	delete _text;
 	delete[] _animSaveLoadData;
+	for (uint i = 0; i < ARRAYSIZE(_mouseCursors); ++i)
+		delete[] _mouseCursors[i].data;
 }
 
 void GraphicsEngine::runScript(ResourcePointer res, int func) {
@@ -183,6 +186,7 @@ void GraphicsEngine::nextFrame() {
 	_palette->processEventQueue();
 	_animator->updateScreen(_screen);
 	_palette->update();
+	updateMouseCursorPalette();
 
 	_system->copyRectToScreen(_screen, _animator->realScreenWidth() * _bpp, 0, 0, _animator->realScreenWidth(), _animator->realScreenHeight());
 	_system->updateScreen();
@@ -500,8 +504,36 @@ void GraphicsEngine::postLoadProcess() {
 	_palette->unblock();
 }
 
-void GraphicsEngine::createMouseCursor() {
-	_animator->createMouseCursor();
+void GraphicsEngine::toggleMouseCursor(MouseCursorType type) {
+	if (_mouseCurType == type)
+		return;
+
+	if (type >= 0 && type < ARRAYSIZE(_mouseCursors)) {
+		const MouseCursor &cursor = _mouseCursors[static_cast<int8>(type)];
+		CursorMan.replaceCursor(cursor.data, cursor.width, cursor.height, cursor.hotX, cursor.hotY, 0);
+
+		if (_mouseCurType == kMouseCursorNone)
+			CursorMan.showMouse(true);
+
+		if (type == kMouseCursorDefault) {
+			_mouseRGBCur = _mouseLoRGB = _mouseMinRGB;
+			_mouseRGBIncr = 3;
+		} else {
+			// The mouse cursor color fading is supposed to improve visibility. But in lightgun mode, with
+			// fast mouse movements, it achieves the opposite effect, so we just keep the color at white.
+			_mouseRGBCur = _mouseMaxRGB;
+			updateMouseCursorPalette(true);
+			_mouseRGBIncr = 0;
+		}
+
+	} else {
+		if (_mouseCurType == kMouseCursorDefault)
+			_mouseLoRGB = 0;
+		else
+			CursorMan.showMouse(false);
+	}
+
+	_mouseCurType = type;
 }
 
 int GraphicsEngine::displayBootLogoFrame(int frameNo) {
@@ -509,6 +541,65 @@ int GraphicsEngine::displayBootLogoFrame(int frameNo) {
 	_system->copyRectToScreen(_screen, _animator->realScreenWidth() * _bpp, 0, 0, _animator->realScreenWidth(), _animator->realScreenHeight());
 	_system->updateScreen();
 	return res;
+}
+
+void GraphicsEngine::createMouseCursors(bool includeCrosshair) {
+	static const uint8 mouseCursorData0[] = {
+		0x13, 0x13, 0x09, 0x09, 0x01, 0x69, 0xd8, 0x00, 0x00, 0x00, 0x93, 0x96, 0xff, 0x06, 0x0a, 0x10, 0x13, 0x7f,	0x1d,
+		0x26, 0x0c, 0x3c, 0x1d, 0x4c, 0x03, 0x75, 0x10, 0x72, 0x0f, 0x84, 0x08, 0x96, 0xff, 0xfc, 0xff, 0xff, 0x93, 0x03,
+		0xa8, 0x09, 0x0c, 0x1d, 0x47, 0x07, 0xd9, 0x1d, 0xe4, 0x7f, 0x23, 0x0d, 0x3d, 0x0a, 0x23, 0x33, 0x3d, 0x30, 0x23,
+		0x59, 0x27, 0x56, 0x1f
+	};
+
+	static const uint8 mouseCursorData1[] = {
+		0x1B, 0x1B, 0x0D, 0x0D, 0x02, 0xd9, 0x98, 0x00, 0x00, 0x00, 0x93, 0x03, 0x06, 0x00, 0xff, 0x0a, 0x0e, 0xc7, 0x18,
+		0x1b, 0x1d, 0x36, 0x04, 0x4f, 0xff, 0xff, 0xff, 0x12, 0x53, 0x01, 0x16, 0xff, 0x00, 0x6c, 0x0f, 0x1d, 0x03, 0x2f,
+		0x02, 0x87, 0x0c, 0x3a, 0x04, 0x9b, 0x04, 0xa2, 0x09, 0xa9, 0xff, 0x0d, 0xb5, 0x08, 0xc5, 0x17, 0x1b, 0x0f, 0xea,
+		0x06, 0xfc, 0x2f, 0x05, 0x25, 0x17, 0x11, 0x3f, 0xff, 0x0b, 0x98, 0x0e, 0x64, 0x22, 0x03, 0x04, 0xd6, 0x21, 0x0f,
+		0x26, 0x17, 0x22, 0x19, 0x11, 0x90, 0xff, 0x1c, 0x51, 0x1d, 0xbd, 0x17, 0xd8, 0x3d, 0x29, 0x49, 0x0a, 0x30, 0x60,
+		0x0e, 0xe9, 0x23, 0xe2, 0xff, 0x35, 0xb0, 0x02, 0xfc, 0x34, 0xe6, 0x5a, 0x1c, 0x33, 0x9e, 0x38, 0xb9, 0x34, 0xd4,
+		0x1f
+	};
+
+	const uint8 *mouseCursorData[] = { mouseCursorData0, mouseCursorData1 };
+
+	int num = includeCrosshair ? ARRAYSIZE(mouseCursorData) : ARRAYSIZE(mouseCursorData) - 1;
+	for (int i = 0; i < num; ++i) {
+		delete[] _mouseCursors[i].data;
+		_mouseCursors[i].data = nullptr;
+
+		const uint8 *s = mouseCursorData[i];
+		_mouseCursors[i].width = *s++;
+		_mouseCursors[i].height = *s++;
+		_mouseCursors[i].hotX = *s++;
+		_mouseCursors[i].hotY = *s++;
+
+		uint16 len = READ_BE_UINT16(s);
+		uint8 *dest = new uint8[len]();
+		assert(dest);
+		if (len != Util::decodeSCDData(s + 2, dest))
+			error("%s(): Decode size mismatch", __FUNCTION__);
+		_mouseCursors[i].data = dest;
+	}
+}
+
+void GraphicsEngine::updateMouseCursorPalette(bool force) {
+	if (_mouseRGBIncr == 0 && !force)
+		return;
+
+	if (_mouseRGBCur == 0) {
+		CursorMan.showMouse(false);
+		_mouseRGBIncr = 0;
+		return;
+	}
+
+	const uint8 palData[] = { 0, 0, 0, _mouseRGBCur, _mouseRGBCur, _mouseRGBCur };
+	CursorMan.replaceCursorPalette(palData, 254, 2);
+
+	_mouseRGBCur += _mouseRGBIncr;
+
+	if (_mouseRGBCur == _mouseMaxRGB || _mouseRGBCur == _mouseLoRGB)
+		_mouseRGBIncr = -_mouseRGBIncr;
 }
 
 void GraphicsEngine::restoreDefaultsExt() {

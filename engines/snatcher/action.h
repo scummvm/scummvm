@@ -69,11 +69,6 @@ private:
 	void enemyAttack();
 	void checkFinished();
 
-	//_stage(0), _counter1(0), _counter2(0), _progressMSB(0), _progressLSB(0),
-	//	_weaponState(0), _enemySpeed(0), _active(false), _handleShotPhase(0), _updateEnemiesPhase(0), _enemyAttackStatus(0), _targetField(0), _hscrollB(0), _vscrollB(0), _useLightGun(false),
-	//	_enemyAppearanceCount(0), _civilianAppearanceCount(0), _abortFight(0), _nextEnemyAppearanceTimer(0), _enemyAttackTimer(0), _shoot_78EE(0), _activeEnemies(0)
-
-
 	uint16 _stage = 0;
 	int16 _progressMSB = 0;
 	int16 _progressLSB = 0;

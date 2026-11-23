@@ -155,7 +155,15 @@ public:
 	void saveState(Common::SeekableWriteStream *out, SaveFlags flags);
 	void postLoadProcess();
 
-	void createMouseCursor();
+	enum MouseCursorType : int8 {
+		kMouseCursorNone = -1,
+		kMouseCursorDefault = 0,
+		kMouseCursorCrosshair = 1
+	};
+
+	// The original game does not have mouse control on any platform. But the Sega CD version supports a lightgun.
+	// So we use the mouse to emulate the lightgun there. And we also add an optional mouse mode for all platforms.
+	void toggleMouseCursor(MouseCursorType type);
 
 	int displayBootLogoFrame(int frameNo);
 
@@ -218,24 +226,42 @@ public:
 	};
 
 private:
+	void createMouseCursors(bool includeCrossHair);
+	void updateMouseCursorPalette(bool force = false);
 	void restoreDefaultsExt();
 	void restoreDefaults();
 
 	GfxState _state;
 	const uint8 _bpp;
-	uint8 _dataMode;
-	uint8 _verbAreaType;
+	uint8 _dataMode = 0;
+	uint8 _verbAreaType = 0;
 
-	uint8 *_animSaveLoadData;
+	uint8 *_animSaveLoadData = nullptr;
 	Common::SharedPtr<const uint8> _animSaveLoadDataExt;
-	bool _trsNeedsUpdate;
+	bool _trsNeedsUpdate = false;
 
-	uint8 *_screen;
-	Animator *_animator;
-	Palette *_palette;
-	TextRenderer *_text;
-	TransitionManager *_trs;
-	OSystem *_system;
+	uint8 *_screen = nullptr;
+	Animator *_animator = nullptr;
+	Palette *_palette = nullptr;
+	TextRenderer *_text = nullptr;
+	TransitionManager *_trs = nullptr;
+	OSystem *_system = nullptr;
+
+	struct MouseCursor {
+		uint8 width = 0;
+		uint8 height = 0;
+		uint8 hotX = 0;
+		uint8 hotY = 0;
+		const uint8 *data = nullptr;
+	};
+
+	MouseCursor _mouseCursors[2];
+	const uint8 _mouseMinRGB = 0xAB;
+	const uint8 _mouseMaxRGB = 0xFF;
+	uint8 _mouseLoRGB = 0;
+	MouseCursorType _mouseCurType = kMouseCursorNone;
+	uint8 _mouseRGBCur = 0;
+	int8 _mouseRGBIncr = 3;
 };
 
 } // End of namespace Snatcher

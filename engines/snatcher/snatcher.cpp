@@ -85,7 +85,7 @@ Common::Error SnatcherEngine::run() {
 	if (!initSaveLoad())
 		return Common::Error(Common::kUnknownError);
 
-	if (!initUserInterface())
+	if (!initUserInterface(_game.platform))
 		return Common::Error(Common::kUnknownError);
 
 	if (!initScriptEngine())
@@ -153,7 +153,6 @@ bool SnatcherEngine::initGfx(Common::Platform platform, bool use8BitColorMode) {
 		initGraphics(_gfx->realScreenWidth(), _gfx->realScreenHeight(), &pxf);
 		assert(_scd);
 		_gfx->setTextFont(_scd->makePtr(MemMapping::MEM_RAWDATA_04)(), 816, _scd->makePtr(MemMapping::MEM_RAWDATA_05)(), 102);
-		_gfx->createMouseCursor();
 		return true;
 	}
 
@@ -178,11 +177,7 @@ bool SnatcherEngine::initSound(Audio::Mixer *mixer, Common::Platform platform, i
 	return true;
 }
 
-bool SnatcherEngine::initUserInterface() {
-	_input = new InputHandler(_eventMan, _gfx);
-	if (!_input)
-		return false;
-
+bool SnatcherEngine::initUserInterface(Common::Platform platform) {
 	_cmdQueue = new CmdQueue(this);
 	if (!_cmdQueue)
 		return false;
@@ -191,6 +186,10 @@ bool SnatcherEngine::initUserInterface() {
 	assert(_scd);
 	_ui = new UI(_gfx, _cmdQueue, _scd, _translator);
 	if (!_ui)
+		return false;
+
+	_input = InputHandler::create(platform, _eventMan, _gfx, _ui);
+	if (!_input)
 		return false;
 
 	return true;
@@ -220,7 +219,7 @@ void SnatcherEngine::reset() {
 
 void SnatcherEngine::playBootLogoAnimation(GameState &state) {
 	if (!_reset && ConfMan.hasKey("save_slot"))
-		return; // Skip logo animation when loading a savegame from the launcher
+		return; // Skip logo animation if loading a savegame from the launcher
 
 	uint32 frameTimer = 0;
 	int curSeqState = 0;
@@ -236,7 +235,7 @@ void SnatcherEngine::playBootLogoAnimation(GameState &state) {
 			_snd->fmSendCommand(63, -1);
 		curSeqState = nextState;
 
-		_input->handleEvents(state);
+		_input->update(state);
 		_snd->update();
 		delayUntil(nextFrame);
 	}
@@ -305,7 +304,7 @@ bool SnatcherEngine::start() {
 
 		_saveMan->enableSaving(state.phase == 2 && state.modPhaseTop == 5);
 
-		_input->handleEvents(state);
+		_input->update(state);
 
 		_saveMan->handleSaveLoad(state);
 

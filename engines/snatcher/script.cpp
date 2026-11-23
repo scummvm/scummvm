@@ -399,7 +399,8 @@ void CmdQueue::m_unused(const uint16 *&data) {
 }
 
 void CmdQueue::m_shooterSequenceRun(const uint16 *&data) {
-	if (!_vm->_aseq->run(_state->conf.useLightGun, _state->input))
+	_state->aseq = _vm->_aseq->run(_state->conf.useLightGun, _state->input) ? 1 : 0;
+	if (!_state->aseq)
 		_progress = -1;
 }
 

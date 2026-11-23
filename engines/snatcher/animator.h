@@ -63,11 +63,6 @@ public:
 	virtual uint16 realScreenWidth() const = 0;
 	virtual uint16 realScreenHeight() const = 0;
 
-	// The original game does not have mouse control on any platform. But
-	// the Sega CD version supports a lightgun. So we do have some fundamentals
-	// on which we can set this this up...
-	virtual void createMouseCursor() = 0;
-
 	// This is special code from the CD-ROM boot sectors that does not
 	// share anything with the rest of the game. So it makes sense to
 	// keep it separate.

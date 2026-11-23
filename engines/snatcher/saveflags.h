@@ -25,13 +25,17 @@
 
 namespace Snatcher {
 
-enum SaveFlags : int {
+enum SaveFlags : uint16 {
 	kFlagNone				=	0,
 	kFlagTempData			=	1 << 0,
 	kFlagScriptedSave		=	1 << 1,
 	kFlagNeedAnimExtData	=	1 << 2,
 	kFlagNeedPaletteData	=	1 << 3
 };
+
+constexpr SaveFlags operator|(SaveFlags a, SaveFlags b) {
+	return static_cast<SaveFlags>(static_cast<uint16>(a) | static_cast<uint16>(b));
+}
 
 } // End of namespace Snatcher
 

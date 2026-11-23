@@ -865,22 +865,23 @@ void UI::verbsTabHandleInput(const InputState &input) {
 
 		uint8 in = input.singleFrameControllerFlagsRemapped;
 
-		if (in & 1) {
-			for (int cr = _vkeybPosTotal - _vkeybColumnWidth; verbsTabMoveHilite(cr); )
-				cr -= _vkeybColumnWidth;
-
-		} else if (in & 2) {
-			for (int cr = _vkeybPosTotal + _vkeybColumnWidth; verbsTabMoveHilite(cr); )
-				cr += _vkeybColumnWidth;
-
-		} else if (in & 8) {
-			for (int cr = _vkeybPosTotal + 1; verbsTabMoveHilite(cr); )
-				++cr;
-
-		} else if (in & 4) {
-			for (int cr = _vkeybPosTotal - 1; verbsTabMoveHilite(cr); )
-				--cr;
-
+		if (in & 0x0F) {		
+			if (in & 1) {
+				for (int cr = _vkeybPosTotal - _vkeybColumnWidth; verbsTabMoveHilite(cr);)
+					cr -= _vkeybColumnWidth;
+			}
+			if (in & 8) {
+				for (int cr = _vkeybPosTotal + 1; verbsTabMoveHilite(cr); )
+					++cr;
+			}
+			if (in & 4) {
+				for (int cr = _vkeybPosTotal - 1; verbsTabMoveHilite(cr);)
+					--cr;
+			}
+			if (in & 2) {
+				for (int cr = _vkeybPosTotal + _vkeybColumnWidth; verbsTabMoveHilite(cr);)
+					cr += _vkeybColumnWidth;
+			}
 		} else if (in & 0x10) {
 			virtKeybBackspace();
 		} else if ((_videoPhoneMode == 0) && (in & 0x80)) {

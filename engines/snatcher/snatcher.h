@@ -65,7 +65,7 @@ private:
 	bool initGfx(Common::Platform platform, bool use8BitColorMode);
 	bool initSaveLoad();
 	bool initSound(Audio::Mixer *mixer, Common::Platform platform, int soundOptions);
-	bool initUserInterface();
+	bool initUserInterface(Common::Platform platform);
 	bool initScriptEngine();
 	void reset();
 	void playBootLogoAnimation(GameState &state);

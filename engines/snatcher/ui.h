@@ -40,7 +40,10 @@ class FanTranslationHandler;
 class GraphicsEngine;
 class ResourcePointer;
 class ScriptArray;
+
 class UI {
+	friend class SCDInputHandler;
+
 public:
 	UI(GraphicsEngine *gfx, CmdQueue *que, ResourcePointer *scd, FanTranslationHandler *translator);
 	~UI();

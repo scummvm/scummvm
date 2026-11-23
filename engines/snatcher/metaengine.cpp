@@ -184,9 +184,10 @@ public:
 private:
 	void defineLayout(GUI::ThemeEval &layouts, const Common::String &layoutName, const Common::String &overlayedLayout) const override;
 
-	GUI::PopUpWidget *_buttonConfPopup;
-	GUI::CheckboxWidget *_enableLightgunBox;
-	GUI::CheckboxWidget *_monoSoundBox;
+	GUI::PopUpWidget *_buttonConfPopup = nullptr;
+	GUI::CheckboxWidget *_enableLightgunBox = nullptr;
+	GUI::CheckboxWidget *_monoSoundBox = nullptr;
+	GUI::CheckboxWidget *_mouseControlBox = nullptr;
 };
 
 GUI::OptionsContainerWidget *SnatcherMetaEngine::buildEngineOptionsWidget(GUI::GuiObject *boss, const Common::String &name, const Common::String &target) const {
@@ -211,7 +212,7 @@ static const char *buttonConfStrings[6] = {
 	_s("A - Select/Shoot, B - Cancel, C - Draw Blaster"),
 	_s("A - Select/Shoot, B - Draw Blaster, C - Cancel")};
 
-SnatcherOptionsWidget::SnatcherOptionsWidget(GuiObject *boss, const Common::String &name, const Common::String &domain) : OptionsContainerWidget(boss, name, "SnatcherOptionsWidget", domain), _buttonConfPopup(nullptr), _enableLightgunBox(nullptr), _monoSoundBox(nullptr) {
+SnatcherOptionsWidget::SnatcherOptionsWidget(GuiObject *boss, const Common::String &name, const Common::String &domain) : OptionsContainerWidget(boss, name, "SnatcherOptionsWidget", domain) {
 	GUI::StaticTextWidget *text = new GUI::StaticTextWidget(widgetsBoss(), "SnatcherOptionsWidget.ButtonRemapLabel", _("Buttons Config:"));
 	text->setAlign(Graphics::TextAlign::kTextAlignEnd);
 
@@ -227,18 +228,22 @@ SnatcherOptionsWidget::SnatcherOptionsWidget(GuiObject *boss, const Common::Stri
 	assert(_enableLightgunBox);
 	_monoSoundBox = new GUI::CheckboxWidget(widgetsBoss(), "SnatcherOptionsWidget.MonoSoundBox", _("Mono Sound Mode"), _("Disable stereo sound."));
 	assert(_monoSoundBox);
+	_mouseControlBox = new GUI::CheckboxWidget(widgetsBoss(), "SnatcherOptionsWidget.MouseControlBox", _("Enable Mouse Control"), _("Enable optional mouse control (ScummVM feature)"));
+	assert(_mouseControlBox);
 }
 
 void SnatcherOptionsWidget::load() {
 	_buttonConfPopup->setSelected(ConfMan.hasKey("controller_conf", _domain) ? ConfMan.getInt("controller_conf", _domain) : 0);
 	_enableLightgunBox->setState(ConfMan.hasKey("lightgun_usage", _domain) && ConfMan.getBool("lightgun_usage", _domain));
 	_monoSoundBox->setState(ConfMan.hasKey("disable_stereo", _domain) && ConfMan.getBool("disable_stereo", _domain));
+	_mouseControlBox->setState(ConfMan.hasKey("mouse_control", _domain) && ConfMan.getBool("mouse_control", _domain));
 }
 
 bool SnatcherOptionsWidget::save() {
 	ConfMan.setInt("controller_conf", _buttonConfPopup->getSelected(), _domain);
 	ConfMan.setBool("lightgun_usage", _enableLightgunBox->getState(), _domain);
 	ConfMan.setBool("disable_stereo", _monoSoundBox->getState(), _domain);
+	ConfMan.setBool("mouse_control", _mouseControlBox->getState(), _domain);
 	return true;
 }
 
@@ -253,9 +258,11 @@ void SnatcherOptionsWidget::defineLayout(GUI::ThemeEval &layouts, const Common::
 		.addWidget("ButtonRemapPopup", "PopupWidget")
 		.closeLayout()
 		.addPadding(0, 0, 10, 0)
+		.addWidget("MonoSoundBox", "Checkbox")
+		.addPadding(0, 0, 10, 0)
 		.addWidget("EnableLightgunBox", "Checkbox")
 		.addPadding(0, 0, 10, 0)
-		.addWidget("MonoSoundBox", "Checkbox")
+		.addWidget("MouseControlBox", "Checkbox")
 		.closeLayout()
 		.closeDialog();
 }

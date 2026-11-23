@@ -43,6 +43,7 @@ struct Config {
 	int16 useLightGun = 0;
 	int16 controllerSetup = 0;
 	int16 disableStereo = 0;
+	int16 mouseControl = 0;
 	int16 hasRAMCart = 1;
 	int16 hasFreeBuram = 1;
 	Common::Point lightGunBias = Common::Point(0, -16);
@@ -110,6 +111,7 @@ struct GameState {
 	int16 prologue = 0;
 	int16 phase = 0;
 	int16 updateFlags = 0;
+	int16 aseq = 0;
 	uint32 totalPlayTime = 0;
 	SaveInfo saveInfo;
 	Config conf;
