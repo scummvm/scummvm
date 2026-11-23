@@ -326,6 +326,17 @@ DosSoundMan_br::~DosSoundMan_br() {
 	delete _midiPlayer;
 }
 
+// Sound Blaster time constants: rate = 1000000 / (256 - constant)
+static const int kSoundBlasterClock = 1000000;
+static const int kSoundBlasterTimeConstants = 256;
+
+int DosSoundMan_br::getSfxRate() const {
+	// SBEFF.EXE turns the FREQ of the HEAR zone into a time constant
+	// and keeps only its low byte (0x256-0x275)
+	uint8 timeConstant = kSoundBlasterTimeConstants - kSoundBlasterClock / _sfxRate;
+	return kSoundBlasterClock / (kSoundBlasterTimeConstants - timeConstant);
+}
+
 Audio::AudioStream *DosSoundMan_br::loadChannelData(const char *filename, Channel *ch, bool looping) {
 	Common::SeekableReadStream *stream = _vm->_disk->loadSound(filename);
 
@@ -336,8 +347,9 @@ Audio::AudioStream *DosSoundMan_br::loadChannelData(const char *filename, Channe
 
 	delete stream;
 
-	// TODO: Confirm sound rate
 	int rate = 11025;
+	if (_sfxRate > 0)
+		rate = getSfxRate();
 
 	ch->stream = Audio::makeLoopingAudioStream(
 			Audio::makeRawStream(data, dataSize, rate, Audio::FLAG_UNSIGNED),
@@ -546,6 +558,9 @@ void SoundMan_br::execute(int command, const char *parm) {
 		break;
 	case SC_SETSFXVOLUME:
 		_sfxVolume = n;
+		break;
+	case SC_SETSFXRATE:
+		_sfxRate = n;
 		break;
 
 	case SC_PAUSE:

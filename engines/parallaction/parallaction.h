@@ -444,7 +444,7 @@ public:
 	bool		checkZoneType(ZonePtr z, uint32 type);
 	bool		checkLinkedAnimBox(ZonePtr z, uint32 type, uint x, uint y);
 	ZonePtr		hitZone(uint32 type, uint16 x, uint16 y);
-	void		runZone(ZonePtr z);
+	virtual void	runZone(ZonePtr z);
 	bool		pickupItem(ZonePtr z);
 	void		updateDoor(ZonePtr z, bool close);
 	void		showZone(ZonePtr z, bool visible);
@@ -612,6 +612,7 @@ public:
 	void changeCharacter(const char *name) override;
 		void callFunction(uint index, void* parm) override;
 	void runPendingZones() override;
+	void runZone(ZonePtr z) override;
 	void cleanupGame() override;
 	void updateWalkers() override;
 	void scheduleWalk(int16 x, int16 y, bool fromUser) override;
