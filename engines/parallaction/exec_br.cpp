@@ -488,11 +488,9 @@ DECLARE_COMMAND_OPCODE(speak) {
 		return;
 	}
 
-	if (ACTIONTYPE(ctxt._cmd->_zone) == kZoneSpeak && ctxt._cmd->_zone->u._speakDialogue) {
-		_vm->enterDialogueMode(ctxt._cmd->_zone);
-	} else {
-		_vm->_activeZone = ctxt._cmd->_zone;
-	}
+	// as in the original, the zone (a dialogue too) runs from the game loop, after the
+	// commands and the location comment
+	_vm->_activeZone = ctxt._cmd->_zone;
 }
 
 
