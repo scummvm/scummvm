@@ -26,6 +26,8 @@
 
 #include "engines/metaengine.h"
 
+#include "graphics/palette.h"
+
 #include "parallaction/parallaction.h"
 #include "parallaction/exec.h"
 #include "parallaction/input.h"
@@ -379,9 +381,36 @@ void Parallaction_br::loadPart(int part) {
 	parseLocation("common.slf");
 }
 
+static const int kEndCommentFadeSteps = 64;
+static const uint32 kEndCommentFadeDelay = 20;
+
 void Parallaction_br::changeLocation() {
 	if (_newLocationName.empty()) {
 		return;
+	}
+
+	// the end comment of the location being left, over the picture faded to grey
+	if (!_location._endComment.empty()) {
+		Palette grey(_gfx->_palette);
+		grey.makeGrayscale();
+		Palette pal(_gfx->_palette);
+		for (int step = kEndCommentFadeSteps - 1; step >= 0; step--) {
+			for (uint i = 0; i < Graphics::PALETTE_COUNT; i++) {
+				int r, g, b, greyR, greyG, greyB;
+				_gfx->_palette.getEntry(i, r, g, b);
+				grey.getEntry(i, greyR, greyG, greyB);
+				pal.setEntry(i, greyR + (r - greyR) * step / kEndCommentFadeSteps,
+					greyG + (g - greyG) * step / kEndCommentFadeSteps,
+					greyB + (b - greyB) * step / kEndCommentFadeSteps);
+			}
+			_gfx->setPalette(pal);
+			_gfx->updateScreen();
+			_system->delayMillis(kEndCommentFadeDelay);
+		}
+		showLocationComment(_location._endComment, true);
+		_gfx->updateScreen();
+		_input->waitForButtonEvent(kMouseLeftUp);
+		_gfx->freeDialogueObjects();
 	}
 
 	if (_nextPart != -1) {
