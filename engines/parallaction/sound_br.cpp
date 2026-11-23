@@ -221,6 +221,7 @@ public:
 	MidiPlayer_MSC();
 
 	void play(Common::SeekableReadStream *stream);
+	void setLooping(bool looping);
 	virtual void pause(bool p);
 	void pause() override { assert(0); } // overridden
 	void setVolume(int volume) override;
@@ -273,9 +274,17 @@ void MidiPlayer_MSC::play(Common::SeekableReadStream *stream) {
 		_parser->setTrack(0);
 		_parser->setMidiDriver(this);
 		_parser->setTimerRate(_driver->getBaseTempo());
+		// as in the Amiga version, each piece starts looping
 		_isLooping = true;
 		_isPlaying = true;
 	}
+}
+
+void MidiPlayer_MSC::setLooping(bool looping) {
+	Common::StackLock lock(_mutex);
+
+	// a piece playing without loop stops at its end
+	_isLooping = looping;
 }
 
 void MidiPlayer_MSC::pause(bool p) {
@@ -401,6 +410,10 @@ bool DosSoundMan_br::isMusicPlaying() const {
 	return _midiPlayer->isPlaying();
 }
 
+void DosSoundMan_br::setMusicLooping(bool looping) {
+	_midiPlayer->setLooping(looping);
+}
+
 void DosSoundMan_br::pause(bool p) {
 	_midiPlayer->pause(p);
 }
@@ -510,11 +523,17 @@ void AmigaSoundMan_br::pause(bool p) {
 	_mixer->pauseHandle(_musicHandle, p);
 }
 
+void AmigaSoundMan_br::setMusicLooping(bool /*looping*/) {
+	// the Protracker module always loops, so LOOP 0 does nothing
+}
+
 SoundMan_br::SoundMan_br(Parallaction_br *vm) : _vm(vm) {
 	_mixer = _vm->_mixer;
 
 	_musicEnabled = true;
 	_sfxEnabled = true;
+
+	_musicLooping = false;
 
 	_sfxLooping = false;
 	_sfxVolume = 0;
@@ -559,12 +578,18 @@ void SoundMan_br::execute(int command, const char *parm) {
 
 	switch (command) {
 	case SC_PLAYMUSIC:
-		// as midicommand_ in the original: a piece already playing goes on
+		// as midicommand_ in the original: a piece already playing goes on;
+		// a piece that ended without loop starts again, as on Amiga (DOS
+		// stays silent until a STOP)
 		if (!isMusicPlaying())
 			playMusic();
 		break;
 	case SC_STOPMUSIC:
 		stopMusic();
+		break;
+	case SC_SETMUSICLOOPING:
+		_musicLooping = (n != 0);
+		setMusicLooping(_musicLooping);
 		break;
 	case SC_SETMUSICFILE:
 		if (!parm)
