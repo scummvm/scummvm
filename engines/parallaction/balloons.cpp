@@ -80,7 +80,6 @@ public:
 				action();
 				textNewLine();
 			} else {
-				// todo: expand '%'
 				tokenWidth = _font->getStringWidth(token.c_str());
 
 				if (_lineWidth == 0) {
@@ -448,11 +447,25 @@ void BalloonManager_ns::reset() {
 
 
 
+// "%name" shows the value of the counter "name"
+static Common::String expandCounter(Parallaction_br *vm, const Common::String &token) {
+	if (token.size() > 1 && token[0] == '%') {
+		assert(vm);
+		return Common::String::format("%d", vm->getCounterValue(token.c_str() + 1));
+	}
+	return token;
+}
+
 class StringExtent_BR : public WrappedLineFormatter {
+	Parallaction_br *_vm;
 
 	uint	_width, _height;
 
 protected:
+	Common::String expand(const Common::String &token) override {
+		return expandCounter(_vm, token);
+	}
+
 	void setup() override {
 		_width = _height = 0;
 
@@ -473,7 +486,8 @@ protected:
 	}
 
 public:
-	StringExtent_BR(Font *font) : WrappedLineFormatter(font), _width(0), _height(0) { }
+	StringExtent_BR(Parallaction_br *vm, Font *font) : WrappedLineFormatter(font), _vm(vm),
+			_width(0), _height(0) { }
 
 	uint width() const { return _width; }
 	uint height() const { return _height; }
@@ -481,6 +495,7 @@ public:
 
 
 class StringWriter_BR : public WrappedLineFormatter {
+	Parallaction_br *_vm;
 
 	uint	_width, _height;
 	byte	_color;
@@ -489,9 +504,13 @@ class StringWriter_BR : public WrappedLineFormatter {
 	Graphics::Surface	*_surf;
 
 protected:
-	StringWriter_BR(Font *font, byte color) : WrappedLineFormatter(font), _width(0), _height(0),
-			_color(color), _x(0), _y(0), _surf(nullptr) {
+	StringWriter_BR(Font *font, byte color) : WrappedLineFormatter(font), _vm(nullptr), _width(0),
+			_height(0), _color(color), _x(0), _y(0), _surf(nullptr) {
 
+	}
+
+	Common::String expand(const Common::String &token) override {
+		return expandCounter(_vm, token);
 	}
 
 	void setup() override {
@@ -513,11 +532,11 @@ protected:
 	}
 
 public:
-	StringWriter_BR(Font *font) : WrappedLineFormatter(font), _width(0), _height(0),
-			_color(0), _x(0), _y(0), _surf(nullptr) { }
+	StringWriter_BR(Parallaction_br *vm, Font *font) : WrappedLineFormatter(font), _vm(vm),
+			_width(0), _height(0), _color(0), _x(0), _y(0), _surf(nullptr) { }
 
 	void write(const Common::String &text, uint maxWidth, byte color, Graphics::Surface *surf) {
-		StringExtent_BR	se(_font);
+		StringExtent_BR	se(_vm, _font);
 		se.calc(text, maxWidth);
 		_width = se.width() + 10;
 		_height = se.height() + 12;
@@ -744,7 +763,7 @@ void BalloonManager_br::cacheAnims() {
 
 
 BalloonManager_br::BalloonManager_br(Parallaction_br *vm, Font *font) : _vm(vm), _numBalloons(0),
-	_leftBalloon(nullptr), _rightBalloon(nullptr), _sw(font), _se(font) {
+	_leftBalloon(nullptr), _rightBalloon(nullptr), _sw(vm, font), _se(vm, font) {
 
 	if (_vm->getPlatform() == Common::kPlatformDOS) {
 		_textColors[kSelectedColor] = 12;
