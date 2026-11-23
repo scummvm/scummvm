@@ -234,36 +234,45 @@ void Parallaction_br::runPendingZones() {
 
 	_cmdExec->runSuspended();
 
+	while (!_hearZones.empty() && !_soundManI->isSfxPlaying()) {
+		z = _hearZones.front();
+		_hearZones.pop_front();
+		_cmdExec->run(z->_commands, z);
+	}
+
 	if (_activeZone) {
 		z = _activeZone;	// speak Zone or sound
 		_activeZone.reset();
-		if (ACTIONTYPE(z) == kZoneSpeak && z->u._speakDialogue) {
-			enterDialogueMode(z);
-		} else {
-			runZone(z);			// FIXME: BRA doesn't handle sound yet
-		}
+		runZone(z);
 	}
 
 	if (_activeZone2) {
 		z = _activeZone2;	// speak Zone or sound
 		_activeZone2.reset();
-		if (ACTIONTYPE(z) == kZoneSpeak && z->u._speakDialogue) {
-			enterDialogueMode(z);
-		} else {
-			runZone(z);			// FIXME: BRA doesn't handle sound yet
-		}
+		runZone(z);
 	}
 }
 
 void Parallaction_br::runZone(ZonePtr z) {
-	if (ACTIONTYPE(z) != kZoneHear || z->u._hearChannel == MUSIC_HEAR_CHANNEL) {
+	if (ACTIONTYPE(z) != kZoneHear) {
 		Parallaction::runZone(z);
+		return;
+	}
+
+	if (z->u._hearChannel == MUSIC_HEAR_CHANNEL) {
+		playHearSound(z);
+		// as processzone_ (ADV.EXE at 0x19f2f), the commands run at once
+		_cmdExec->run(z->_commands, z);
 		return;
 	}
 
 	_soundMan->execute(SC_SETSFXRATE, z->u._hearFreq);
 	playHearSound(z);
-	_cmdExec->run(z->_commands, z);
+
+	// as JEndSound_ (ADV.EXE at 0x15dbc), the commands run when the
+	// sound ends, in runPendingZones(); never for a looping sound
+	if (!(z->_flags & kFlagsLooping))
+		_hearZones.push_back(z);
 }
 
 void Parallaction_br::freeCharacter() {
@@ -279,6 +288,7 @@ void Parallaction_br::freeCharacter() {
 void Parallaction_br::freeLocation(bool removeAll) {
 	// free open location stuff
 	clearSubtitles();
+	_hearZones.clear();
 
 	_localFlagNames->clear();
 

@@ -216,6 +216,7 @@ public:
 	void enableMusic(bool enable);
 	bool isSfxEnabled() const;
 	bool isMusicEnabled() const;
+	bool isSfxPlaying() const;
 };
 
 class DosSoundMan_br : public SoundMan_br {
