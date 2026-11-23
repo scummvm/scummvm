@@ -270,6 +270,23 @@ DECLARE_COMMAND_OPCODE(scroll) {
 }
 
 
+// SWAP exchanges two animations, and so do the references of the scripts,
+// but those to the animation of the script itself
+static void swapField(ScriptVar &var, Animation *a, Animation *b, Animation *self) {
+	if (!(var._flags & kParaField)) {
+		return;
+	}
+	Animation *instance = var._field->getInstance();
+	if (instance == self) {
+		return;
+	}
+	if (instance == a) {
+		var._field->setInstance(b);
+	} else if (instance == b) {
+		var._field->setInstance(a);
+	}
+}
+
 DECLARE_COMMAND_OPCODE(swap) {
 	/*
 		TODO:
@@ -278,6 +295,10 @@ DECLARE_COMMAND_OPCODE(swap) {
 
 	const char *newCharacterName = ctxt._cmd->_string.c_str();
 	AnimationPtr newCharacterAnimation = _vm->_location.findAnimation(newCharacterName);
+	if (!newCharacterAnimation) {
+		warning("SWAP: can't find anim '%s'", newCharacterName);
+		return;
+	}
 	AnimationPtr oldCharaterAnimation = _vm->_char._ani;
 
 	Common::strlcpy(oldCharaterAnimation->_name, _vm->_char.getName(), ZONENAME_LENGTH);
@@ -286,6 +307,23 @@ DECLARE_COMMAND_OPCODE(swap) {
 	_vm->_char._ani = newCharacterAnimation;
 	_vm->_char._talk = _vm->_disk->loadTalk(newCharacterName);
 	Common::strlcpy(_vm->_char._ani->_name, "yourself", ZONENAME_LENGTH);
+
+	ProgramList &programs = _vm->_location._programs;
+	for (ProgramList::iterator p = programs.begin(); p != programs.end(); ++p) {
+		Animation *self = (*p)->_anim.get();
+		InstructionList &instructions = (*p)->_instructions;
+		for (InstructionList::iterator it = instructions.begin(); it != instructions.end(); ++it) {
+			InstructionPtr inst = *it;
+			if (inst->_z == oldCharaterAnimation && oldCharaterAnimation.get() != self) {
+				inst->_z = newCharacterAnimation;
+			} else if (inst->_z == newCharacterAnimation && newCharacterAnimation.get() != self) {
+				inst->_z = oldCharaterAnimation;
+			}
+			swapField(inst->_opA, oldCharaterAnimation.get(), newCharacterAnimation.get(), self);
+			swapField(inst->_opB, oldCharaterAnimation.get(), newCharacterAnimation.get(), self);
+			swapField(inst->_opC, oldCharaterAnimation.get(), newCharacterAnimation.get(), self);
+		}
+	}
 
 	// the character being left follows the new one
 	if (_vm->hasFollower()) {
