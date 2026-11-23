@@ -325,7 +325,7 @@ DECLARE_LOCATION_PARSER(location)  {
 	}
 
 	debugC(7, kDebugParser, "flip: %d", flip);
-	// TODO: handle background horizontal flip (via a context parameter)
+	_out->_flip = flip;
 
 	if (_tokens[nextToken][0] != '\0') {
 		_vm->_char._ani->setX(atoi(_tokens[nextToken]));

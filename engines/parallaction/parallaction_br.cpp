@@ -460,6 +460,9 @@ void Parallaction_br::parseLocation(const char *filename) {
 		out._backgroundName.empty() ? nullptr : out._backgroundName.c_str(),
 		out._maskName.empty()       ? nullptr : out._maskName.c_str(),
 		out._pathName.empty()       ? nullptr : out._pathName.c_str());
+	if (out._flip) {
+		out._info->bg.flipHorizontal(Common::Rect(out._info->bg.w, out._info->bg.h));
+	}
 	// assign background
 	_gfx->setBackground(kBackgroundLocation, out._info);
 
