@@ -68,6 +68,10 @@ namespace Parallaction {
  * 24 get busy flag (dsp has pending data)
  */
 
+// ADLIBMSC.EXE replaces a bad PPQN (POTIOMKY.MSC) with the default
+static const uint16 kMaxPpqn = 255;
+static const uint16 kDefaultPpqn = 192;
+
 class MidiParser_MSC : public MidiParser {
 protected:
 	void parseNextEvent(EventInfo &info) override;
@@ -186,6 +190,8 @@ bool MidiParser_MSC::loadMusic(const byte *data, uint32 size) {
 
 	_beats = read1(pos);
 	_ppqn = read2low(pos);
+	if (_ppqn > kMaxPpqn)
+		_ppqn = kDefaultPpqn;
 
 	if (byte_11C5A) {
 		// do something with byte_11C4D
