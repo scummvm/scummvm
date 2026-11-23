@@ -396,6 +396,7 @@ void Input::exitInventoryMode() {
 			_vm->dropItem(z->u._mergeObj1);
 			_vm->dropItem(z->u._mergeObj2);
 			_vm->addInventoryItem(z->u._mergeObj3);
+			pos = _vm->_inventory->findItem(z->u._mergeObj3);	// the result goes in hand
 			_vm->_cmdExec->run(z->_commands);	// commands might set a new _inputMode
 		}
 
