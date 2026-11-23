@@ -831,10 +831,12 @@ void LocationParser_br::parseHearData(ZonePtr z) {
 }
 
 void LocationParser_br::parseNoneData(ZonePtr z) {
-	/* the only case we have to handle here is that of "scende2", which is the only Animation with
-	   a command list following the type marker.
-	*/
-	if (!scumm_stricmp(_tokens[0], "commands")) {
+	// an Animation goes on with its own statements after TYPE NONE
+	if (ctxt.a && ctxt.a.get() == z.get()) {
+		if (scumm_stricmp(_tokens[0], "type")) {
+			_parser->parseStatement();
+		}
+	} else if (!scumm_stricmp(_tokens[0], "commands")) {
 		parseCommands(z->_commands);
 	}
 }
