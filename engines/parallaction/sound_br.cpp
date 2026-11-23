@@ -397,6 +397,10 @@ void DosSoundMan_br::stopMusic() {
 	_midiPlayer->stop();
 }
 
+bool DosSoundMan_br::isMusicPlaying() const {
+	return _midiPlayer->isPlaying();
+}
+
 void DosSoundMan_br::pause(bool p) {
 	_midiPlayer->pause(p);
 }
@@ -498,6 +502,10 @@ void AmigaSoundMan_br::stopMusic() {
 	}
 }
 
+bool AmigaSoundMan_br::isMusicPlaying() const {
+	return _mixer->isSoundHandleActive(_musicHandle);
+}
+
 void AmigaSoundMan_br::pause(bool p) {
 	_mixer->pauseHandle(_musicHandle, p);
 }
@@ -526,6 +534,10 @@ void SoundMan_br::stopAllSfx() {
 }
 
 void SoundMan_br::setMusicFile(const char *name) {
+	// the same piece keeps playing, as in the original
+	if (_musicFile.equalsIgnoreCase(name))
+		return;
+
 	stopMusic();
 	_musicFile = name;
 }
@@ -547,7 +559,9 @@ void SoundMan_br::execute(int command, const char *parm) {
 
 	switch (command) {
 	case SC_PLAYMUSIC:
-		playMusic();
+		// as midicommand_ in the original: a piece already playing goes on
+		if (!isMusicPlaying())
+			playMusic();
 		break;
 	case SC_STOPMUSIC:
 		stopMusic();
