@@ -607,4 +607,9 @@ bool SoundMan_br::isMusicEnabled() const {
 	return _musicEnabled;
 }
 
+bool SoundMan_br::isSfxPlaying() const {
+	// the single voice of playSfx
+	return _mixer->isSoundHandleActive(_channels[0].handle);
+}
+
 } // namespace Parallaction
