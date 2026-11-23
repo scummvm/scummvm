@@ -770,7 +770,8 @@ void LocationParser_br::parseGetData(ZonePtr z) {
 		obj->frame = 0;
 		obj->x = z->getX();
 		obj->y = z->getY();
-		obj->_prog = _zoneProg;
+		// zones declared first are drawn on top, as in the original
+		obj->_prog = ~_zoneProg;
 		data->_gfxobj = obj;
 	} else
 	if (!scumm_stricmp(_tokens[0], "mask")) {
