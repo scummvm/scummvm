@@ -415,8 +415,11 @@ DECLARE_COMMAND_OPCODE(part) {
 
 
 DECLARE_COMMAND_OPCODE(testsfx) {
-	warning("Parallaction_br::cmdOp_testsfx not completely implemented");
-	_vm->clearLocationFlags(kFlagsTestTrue);	// should test if sfx are enabled
+	// the original tests if the sound effects driver is installed
+	if (_vm->_mixer->isReady())
+		_vm->setLocationFlags(kFlagsTestTrue);
+	else
+		_vm->clearLocationFlags(kFlagsTestTrue);
 }
 
 
