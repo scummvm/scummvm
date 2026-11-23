@@ -513,7 +513,6 @@ Common::Error Parallaction_br::loadGameStream(Common::SeekableReadStream *stream
 		return Common::kReadingFailed;
 
 	_soundMan->execute(SC_SETMUSICFILE, "");
-	_soundManI->stopAllSfx();
 	loadPart(savedPart);
 
 	_location._startPosition = savedStartPosition;

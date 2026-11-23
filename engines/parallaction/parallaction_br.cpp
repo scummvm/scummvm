@@ -289,6 +289,7 @@ void Parallaction_br::freeLocation(bool removeAll) {
 	// free open location stuff
 	clearSubtitles();
 	_hearZones.clear();
+	_soundManI->stopAllSfx();
 
 	_localFlagNames->clear();
 
