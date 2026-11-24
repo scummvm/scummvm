@@ -287,6 +287,41 @@ static void swapField(ScriptVar &var, Animation *a, Animation *b, Animation *sel
 	}
 }
 
+// The original binds the commands on loading: bind those naming the two
+// animations before SWAP renames them, then exchange them too
+static void swapCommands(CommandList &commands, Location &loc,
+		const AnimationPtr &a, const AnimationPtr &b) {
+	for (CommandList::iterator it = commands.begin(); it != commands.end(); ++it) {
+		CommandPtr cmd = *it;
+		if (cmd->_valid && !cmd->_zone && !cmd->_zoneName.empty()) {
+			ZonePtr z = loc.findZone(cmd->_zoneName.c_str());
+			if (z.get() == a.get() || z.get() == b.get()) {
+				cmd->_zone = z;
+			}
+		}
+		if (cmd->_zone.get() == a.get()) {
+			cmd->_zone = b;
+		} else if (cmd->_zone.get() == b.get()) {
+			cmd->_zone = a;
+		}
+	}
+}
+
+static void swapZoneCommands(ZonePtr z, Location &loc,
+		const AnimationPtr &a, const AnimationPtr &b) {
+	swapCommands(z->_commands, loc, a, b);
+	if (ACTIONTYPE(z) != kZoneSpeak || !z->u._speakDialogue) {
+		return;
+	}
+	Dialogue *dialogue = z->u._speakDialogue;
+	for (uint i = 0; i < dialogue->_numQuestions; i++) {
+		Question *q = dialogue->_questions[i];
+		for (int j = 0; j < NUM_ANSWERS && q->_answers[j]; j++) {
+			swapCommands(q->_answers[j]->_commands, loc, a, b);
+		}
+	}
+}
+
 DECLARE_COMMAND_OPCODE(swap) {
 	/*
 		TODO:
@@ -300,6 +335,19 @@ DECLARE_COMMAND_OPCODE(swap) {
 		return;
 	}
 	AnimationPtr oldCharaterAnimation = _vm->_char._ani;
+
+	Location &loc = _vm->_location;
+	swapCommands(loc._commands, loc, oldCharaterAnimation, newCharacterAnimation);
+	swapCommands(loc._aCommands, loc, oldCharaterAnimation, newCharacterAnimation);
+	swapCommands(loc._escapeCommands, loc, oldCharaterAnimation, newCharacterAnimation);
+	ZoneList &zones = loc._zones;
+	for (ZoneList::iterator it = zones.begin(); it != zones.end(); ++it) {
+		swapZoneCommands(*it, loc, oldCharaterAnimation, newCharacterAnimation);
+	}
+	AnimationList &animations = loc._animations;
+	for (AnimationList::iterator it = animations.begin(); it != animations.end(); ++it) {
+		swapZoneCommands(*it, loc, oldCharaterAnimation, newCharacterAnimation);
+	}
 
 	Common::strlcpy(oldCharaterAnimation->_name, _vm->_char.getName(), ZONENAME_LENGTH);
 	_vm->_char.setName(newCharacterName);
