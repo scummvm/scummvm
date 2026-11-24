@@ -664,6 +664,7 @@ private:
 	void	initFonts();
 	void	freeFonts();
 	void	freeLocation(bool removeAll);
+	void	loadPart(int part);
 	void	loadProgram(AnimationPtr a, const char *filename);
 	void	startGui(bool showSplash);
 	void	startIngameMenu();
