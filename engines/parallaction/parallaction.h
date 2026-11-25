@@ -187,12 +187,16 @@ public:
 
 
 class CharacterName {
+public:
+	static const uint kNameSize = 30;
+
+private:
 	const char *_prefix;
 	const char *_suffix;
 	bool _dummy;
-	char _name[30];
-	char _baseName[30];
-	char _fullName[30];
+	char _name[kNameSize];
+	char _baseName[kNameSize];
+	char _fullName[kNameSize];
 	static const char _prefixMini[];
 	static const char _suffixTras[];
 	static const char _empty[];
@@ -597,7 +601,9 @@ public:
 	bool hasFeature(EngineFeature f) const override;
 	Common::String getSaveStateName(int slot) const override;
 	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override;
+	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override;
 	Common::Error saveGameStream(Common::WriteStream *stream, bool isAutosave = false) override;
+	Common::Error loadGameStream(Common::SeekableReadStream *stream) override;
 
 public:
 	void parseLocation(const char* name) override;

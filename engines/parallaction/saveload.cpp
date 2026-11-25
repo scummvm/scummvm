@@ -323,7 +323,25 @@ void SaveLoad_ns::renameOldSavefiles() {
 }
 
 void SaveLoad_br::doLoadGame(uint16 slot) {
-	// TODO: implement loadgame
+	_vm->loadGameState(slot);
+}
+
+// The menus stay open if the game was not loaded
+bool SaveLoad_br::loadGame() {
+	Common::String null;
+	int slot = selectSaveFile(null, false);
+	if (slot == -1) {
+		return false;
+	}
+
+	Common::Error result = _vm->loadGameState(slot);
+	if (result.getCode() != Common::kNoError) {
+		GUI::MessageDialog dialog(result.getDesc());
+		dialog.runModal();
+		return false;
+	}
+
+	return true;
 }
 
 void SaveLoad_br::doSaveGame(uint16 slot, const char* name) {
@@ -411,6 +429,141 @@ Common::Error Parallaction_br::saveGameStream(Common::WriteStream *stream, bool 
 	}
 
 	return stream->err() ? Common::kWritingFailed : Common::kNoError;
+}
+
+// As restoregame_ in the original: reload the part, then the saved state
+Common::Error Parallaction_br::loadGameStream(Common::SeekableReadStream *stream) {
+	if (stream->readUint32LE() != kSavegameVersion)
+		return Common::Error(Common::kReadingFailed, "unknown savegame version");
+
+	int savedPart = stream->readSint32LE();
+	Common::String savedLocation = stream->readString();
+	Common::String savedCharacter = stream->readString();
+
+	Common::Point savedStartPosition;
+	savedStartPosition.x = stream->readSint16LE();
+	savedStartPosition.y = stream->readSint16LE();
+	int16 savedStartFrame = stream->readSint16LE();
+
+	Common::String savedFollowerName = stream->readString();
+	Common::Point savedFollowerPosition;
+	savedFollowerPosition.x = stream->readSint16LE();
+	savedFollowerPosition.y = stream->readSint16LE();
+	int16 savedFollowerFrame = stream->readSint16LE();
+
+	uint32 savedGlobalFlags = stream->readUint32LE();
+	uint16 savedNumLocations = stream->readUint16LE();
+
+	// the parts accepted by loadPart(); common.slf takes the first location slot,
+	// allocateLocationSlot() needs one for a new location and one for the terminator
+	bool validPart = (getFeatures() & GF_DEMO) ? (savedPart == 1) :
+		(savedPart >= 0 && savedPart <= 4);
+	bool validLocations = savedNumLocations > 0 && savedNumLocations < NUM_LOCATIONS - 1;
+	bool validCharacter = !savedCharacter.empty() &&
+		savedCharacter.size() < CharacterName::kNameSize;
+	if (!validPart || !validLocations || !validCharacter)
+		return Common::kReadingFailed;
+
+	// read everything before loadPart() clears the game state
+	Common::Array<Common::String> savedLocationNames;
+	Common::Array<uint32> savedLocalFlags;
+	bool locationFound = false;
+	for (uint i = 0; i < savedNumLocations; i++) {
+		savedLocationNames.push_back(stream->readString());
+		if (savedLocationNames[i].empty() ||
+			savedLocationNames[i].size() >= sizeof(_locationNames[i]))
+			return Common::kReadingFailed;
+		if (!scumm_stricmp(savedLocationNames[i].c_str(), savedLocation.c_str()))
+			locationFound = true;
+		savedLocalFlags.push_back(stream->readUint32LE());
+	}
+	if (!locationFound)
+		return Common::kReadingFailed;
+
+	Common::Array<uint32> savedZoneFlags;
+	for (uint i = 0; i < savedNumLocations * NUM_ZONES; i++)
+		savedZoneFlags.push_back(stream->readUint32LE());
+
+	int32 savedCounters[ARRAYSIZE(_counters)];
+	for (uint i = 0; i < ARRAYSIZE(savedCounters); i++)
+		savedCounters[i] = stream->readSint32LE();
+
+	Inventory *inventories[] = { _dinoInventory, _dougInventory, _donnaInventory };
+	int16 currentInventory = stream->readSint16LE();
+	if (currentInventory < kNoCurrentInventory || currentInventory >= (int16)ARRAYSIZE(inventories))
+		return Common::kReadingFailed;
+	// a character without its own inventory needs the current one
+	if (currentInventory == kNoCurrentInventory && !findInventory(savedCharacter.c_str()))
+		return Common::kReadingFailed;
+
+	Common::Array<InventoryItem> savedItems[ARRAYSIZE(inventories)];
+	for (uint i = 0; i < ARRAYSIZE(inventories); i++) {
+		int16 numItems = stream->readSint16LE();
+		if (numItems < 0 || numItems > inventories[i]->getMaxItems())
+			return Common::kReadingFailed;
+		for (int j = 0; j < numItems; j++) {
+			InventoryItem item;
+			item._id = stream->readUint32LE();
+			item._index = stream->readUint16LE();
+			savedItems[i].push_back(item);
+		}
+	}
+
+	if (stream->err() || stream->eos())
+		return Common::kReadingFailed;
+
+	_soundMan->execute(SC_SETMUSICFILE, "");
+	_soundManI->stopAllSfx();
+	loadPart(savedPart);
+
+	_location._startPosition = savedStartPosition;
+	_location._startFrame = savedStartFrame;
+
+	_followerName = savedFollowerName;
+	_location._followerStartPosition = savedFollowerPosition;
+	_location._followerStartFrame = savedFollowerFrame;
+
+	g_globalFlags = savedGlobalFlags;
+
+	_numLocations = savedNumLocations;
+	for (uint i = 0; i < _numLocations; i++) {
+		Common::strlcpy(_locationNames[i], savedLocationNames[i].c_str(),
+			sizeof(_locationNames[i]));
+		_localFlags[i] = savedLocalFlags[i];
+		for (uint j = 0; j < NUM_ZONES; j++)
+			_zoneFlags[i][j] = savedZoneFlags[i * NUM_ZONES + j];
+	}
+
+	memcpy(_counters, savedCounters, sizeof(_counters));
+
+	for (uint i = 0; i < ARRAYSIZE(inventories); i++) {
+		inventories[i]->clear(false);
+		for (uint j = 0; j < savedItems[i].size(); j++)
+			inventories[i]->addItem(savedItems[i][j]._index, savedItems[i][j]._id);
+	}
+
+	// changeCharacter() keeps it for characters without an inventory
+	_inventory = nullptr;
+	if (currentInventory != kNoCurrentInventory)
+		_inventory = inventories[currentInventory];
+	_inventoryRenderer->setInventory(_inventory);
+
+	changeCharacter(savedCharacter.c_str());
+	// changeLocation() sets the foot with the current frame
+	_char._ani->setF(savedStartFrame);
+
+	// the zones of common.slf stay loaded
+	ZoneList::iterator zit = _location._zones.begin();
+	for ( ; zit != _location._zones.end(); ++zit) {
+		restoreOrSaveZoneFlags(*zit, true);
+	}
+	AnimationList::iterator ait = _location._animations.begin();
+	for ( ; ait != _location._animations.end(); ++ait) {
+		restoreOrSaveZoneFlags(*ait, true);
+	}
+
+	scheduleLocationSwitch(savedLocation.c_str());
+	return Common::kNoError;
 }
 
 void SaveLoad_br::getGamePartProgress(bool *complete, int size) {
