@@ -55,7 +55,6 @@ struct CometGameDescription {
 	ADGameDescription desc;
 
 	int gameID;
-	int gameType;
 	uint32 features;
 };
 
