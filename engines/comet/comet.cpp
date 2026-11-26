@@ -61,14 +61,6 @@ enum {
 };
 
 CometEngine::CometEngine(OSystem *syst, const CometGameDescription *gameDesc) : Engine(syst), _gameDescription(gameDesc) {
-	DebugMan.addDebugChannel(kDebugResource, "Resource", "Resource Debug Flag");
-	DebugMan.addDebugChannel(kDebugAnimation, "Animation", "Animation Debug Flag");
-	DebugMan.addDebugChannel(kDebugSaveLoad, "Saveload", "Saveload Debug Flag");
-	DebugMan.addDebugChannel(kDebugScript, "Script", "Script Debug Flag");
-	DebugMan.addDebugChannel(kDebugText, "Text", "Text Debug Flag");
-	DebugMan.addDebugChannel(kDebugCollision, "Collision", "Collision Debug Flag");
-	DebugMan.addDebugChannel(kDebugScreen, "Screen", "Screen Debug Flag");
-
 	_rnd = new Common::RandomSource("comet");
 
 	_console = 0;
@@ -116,9 +108,26 @@ CometEngine::CometEngine(OSystem *syst, const CometGameDescription *gameDesc) : 
 
 }
 
-CometEngine::~CometEngine() {
-	DebugMan.clearAllDebugChannels();
+uint32 CometEngine::getGameID() const {
+	return _gameDescription->gameID;
+}
 
+uint32 CometEngine::getFeatures() const {
+	return _gameDescription->features;
+}
+
+Common::Language CometEngine::getLanguage() const {
+	return _gameDescription->desc.language;
+}
+
+bool CometEngine::hasFeature(EngineFeature f) const {
+	return
+		(f == kSupportsReturnToLauncher) ||
+		(f == kSupportsLoadingDuringRuntime) ||
+		(f == kSupportsSavingDuringRuntime);
+}
+
+CometEngine::~CometEngine() {
 	delete _actors;
 
 	delete _rnd;

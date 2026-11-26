@@ -6,11 +6,11 @@ MODULE_OBJS = \
 	console.o \
 	comet.o \
 	comet_gui.o \
-	detection.o \
 	dialog.o \
 	input.o \
 	inventory.o \
 	graphics.o \
+	metaengine.o \
 	music.o \
 	resource.o \
 	resourcemgr.o \
@@ -29,3 +29,6 @@ endif
 
 # Include common rules
 include $(srcdir)/rules.mk
+
+# Detection objects
+DETECT_OBJS += $(MODULE)/detection.o
