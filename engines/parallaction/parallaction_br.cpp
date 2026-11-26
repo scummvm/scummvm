@@ -391,9 +391,10 @@ void Parallaction_br::changeLocation() {
 	Common::strlcpy(_location._name, _newLocationName.c_str(), 100);
 	parseLocation(_location._name);
 
+	// the foot is placed on the start frame, as in the original
 	if (_location._startPosition.x != -1000) {
-		_char._ani->setFoot(_location._startPosition);
 		_char._ani->setF(_location._startFrame);
+		_char._ani->setFoot(_location._startPosition);
 	}
 
 	// re-link the follower animation
@@ -403,8 +404,8 @@ void Parallaction_br::changeLocation() {
 		if (p.x == -1000) {
 			_char._ani->getFoot(p);
 		}
-		_follower->setFoot(p);
 		_follower->setF(_location._followerStartFrame);
+		_follower->setFoot(p);
 	}
 
 	_location._startPosition.x = -1000;

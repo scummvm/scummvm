@@ -550,8 +550,6 @@ Common::Error Parallaction_br::loadGameStream(Common::SeekableReadStream *stream
 	_inventoryRenderer->setInventory(_inventory);
 
 	changeCharacter(savedCharacter.c_str());
-	// changeLocation() sets the foot with the current frame
-	_char._ani->setF(savedStartFrame);
 
 	// the zones of common.slf stay loaded
 	ZoneList::iterator zit = _location._zones.begin();
