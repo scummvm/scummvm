@@ -176,8 +176,8 @@ void CometEngine::syncSoundSettings() {
 }
 
 Common::Error CometEngine::run() {
-	initGraphics(320, 200, false);
-	
+	initGraphics(320, 200);
+
 	syncSoundSettings();
 
 	// Default values

@@ -58,10 +58,11 @@ CometEngine::kReadSaveHeaderError CometEngine::readSaveHeader(Common::SeekableRe
 		header.description += (char)in->readByte();
 
 	if (loadThumbnail) {
-		header.thumbnail = Graphics::loadThumbnail(*in);
+		if (!Graphics::loadThumbnail(*in, header.thumbnail))
+			return kRSHEIoError;
 	} else {
 		Graphics::skipThumbnail(*in);
-		header.thumbnail = 0;
+		header.thumbnail = nullptr;
 	}
 
 	// Not used yet, reserved for future usage

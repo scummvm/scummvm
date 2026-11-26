@@ -28,14 +28,17 @@
 
 namespace Comet {
 
-static void plotDottedPoint(int x, int y, int color, void *data) {
-	DottedLineData *dottedLineData = (DottedLineData*)data;
-	Graphics::Surface *s = dottedLineData->_surface;
-	if (x >= 0 && x < s->w && y >= 0 && y < s->h) {
-		if ((++dottedLineData->_dotCounter) & 2)
-			*(byte*)s->getBasePtr(x, y) = color;
+class DottedLinePrimitives : public Graphics::Primitives {
+public:
+	void drawPoint(int x, int y, uint32 color, void *data) override {
+		DottedLineData *dottedLineData = (DottedLineData*)data;
+		Graphics::Surface *s = dottedLineData->_surface;
+		if (x >= 0 && x < s->w && y >= 0 && y < s->h) {
+			if ((++dottedLineData->_dotCounter) & 2)
+				*(byte*)s->getBasePtr(x, y) = color;
+		}
 	}
-}
+};
 
 // CometSurface
 
@@ -77,7 +80,8 @@ void CometSurface::drawLine(int x1, int y1, int x2, int y2, byte color) {
 
 void CometSurface::drawDottedLine(int x1, int y1, int x2, int y2, int color) {
 	DottedLineData dottedLineData = {this, 1};
-	Graphics::drawLine(x1, y1, x2, y2, color, plotDottedPoint, &dottedLineData);
+	DottedLinePrimitives primitives;
+	primitives.drawLine(x1, y1, x2, y2, color, &dottedLineData);
 }
 
 void CometSurface::fillRect(int x1, int y1, int x2, int y2, byte color) {
