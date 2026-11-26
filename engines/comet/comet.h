@@ -155,6 +155,7 @@ public:
 
 	bool hasFeature(EngineFeature f) const override;
 
+	int getGameType() const;
 	uint32 getGameID() const;
 	uint32 getFeatures() const;
 	Common::Language getLanguage() const;

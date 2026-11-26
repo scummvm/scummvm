@@ -46,6 +46,7 @@ const CometGameDescription gameDescriptions[] = {
 			GUIO1(GUIO_NONE)
 		},
 		GID_COMET,
+		0,
 		GF_FLOPPY
 	},
 
@@ -63,6 +64,7 @@ const CometGameDescription gameDescriptions[] = {
 			GUIO1(GUIO_NONE)
 		},
 		GID_COMET,
+		0,
 		0
 	},
 
@@ -80,6 +82,7 @@ const CometGameDescription gameDescriptions[] = {
 			GUIO1(GUIO_NONE)
 		},
 		GID_COMET,
+		0,
 		0
 	},
 
@@ -97,6 +100,7 @@ const CometGameDescription gameDescriptions[] = {
 			GUIO1(GUIO_NONE)
 		},
 		GID_COMET,
+		0,
 		0
 	},
 
@@ -114,6 +118,7 @@ const CometGameDescription gameDescriptions[] = {
 			GUIO1(GUIO_NONE)
 		},
 		GID_COMET,
+		0,
 		0
 	},
 
@@ -131,6 +136,7 @@ const CometGameDescription gameDescriptions[] = {
 			GUIO1(GUIO_NONE)
 		},
 		GID_COMET,
+		0,
 		0
 	},
 
@@ -148,10 +154,11 @@ const CometGameDescription gameDescriptions[] = {
 			GUIO1(GUIO_NONE)
 		},
 		GID_MUSEUM,
+		0,
 		0
 	},
 
-	{ AD_TABLE_END_MARKER, 0, 0 }
+	{ AD_TABLE_END_MARKER, 0, 0, 0 }
 };
 
 } // End of namespace Comet
