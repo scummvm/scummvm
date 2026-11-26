@@ -253,9 +253,11 @@ DECLARE_COMMAND_OPCODE(music) {
 	switch (ctxt._cmd->_musicCommand) {
 	case kMusicPlay:
 		_vm->_soundMan->execute(SC_PLAYMUSIC);
+		_vm->_soundMan->execute(SC_SETMUSICRESTART, 1);
 		break;
 	case kMusicStop:
 		_vm->_soundMan->execute(SC_STOPMUSIC);
+		_vm->_soundMan->execute(SC_SETMUSICRESTART, 0);
 		break;
 	case kMusicLoop:
 		_vm->_soundMan->execute(SC_SETMUSICLOOPING, ctxt._cmd->_musicParm);
