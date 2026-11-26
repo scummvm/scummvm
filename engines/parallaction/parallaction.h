@@ -417,6 +417,7 @@ protected:
 	void	drawAnimation(AnimationPtr anim);
 	void	drawZone(ZonePtr zone);
 	void	updateZones();
+	void	playHearSound(ZonePtr z);
 	void	doLocationEnterTransition();
 	void	allocateLocationSlot(const char *name);
 	void	finalizeLocationParsing();
