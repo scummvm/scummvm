@@ -79,7 +79,8 @@ enum {
 	SC_SETSFXVOLUME,
 	SC_SETSFXRATE,
 	SC_PAUSE,
-	SC_SETMUSICLOOPING
+	SC_SETMUSICLOOPING,
+	SC_SETMUSICRESTART
 };
 
 struct Channel {
@@ -197,6 +198,8 @@ protected:
 	bool	_sfxEnabled;
 
 	bool	_musicLooping;
+	// enabling the music again restarts the piece
+	bool	_musicRestart;
 
 	Channel _channels[NUM_SFX_CHANNELS];
 

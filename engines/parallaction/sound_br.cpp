@@ -534,6 +534,7 @@ SoundMan_br::SoundMan_br(Parallaction_br *vm) : _vm(vm) {
 	_sfxEnabled = true;
 
 	_musicLooping = false;
+	_musicRestart = false;
 
 	_sfxLooping = false;
 	_sfxVolume = 0;
@@ -591,6 +592,13 @@ void SoundMan_br::execute(int command, const char *parm) {
 		_musicLooping = (n != 0);
 		setMusicLooping(_musicLooping);
 		break;
+	case SC_SETMUSICRESTART:
+		// as processcommand_ in the original, PLAY sets it only for a looping piece
+		if (!n)
+			_musicRestart = false;
+		else if (_musicLooping)
+			_musicRestart = true;
+		break;
 	case SC_SETMUSICFILE:
 		if (!parm)
 			error("no parameter passed to SC_SETMUSICFILE");
@@ -636,12 +644,15 @@ void SoundMan_br::enableSfx(bool enable) {
 }
 
 void SoundMan_br::enableMusic(bool enable) {
-	if (enable) {
-		playMusic();
-	} else {
-		stopMusic();
-	}
+	// playMusic() does nothing while the music is disabled
 	_musicEnabled = enable;
+	if (!enable) {
+		stopMusic();
+	} else if (_musicRestart) {
+		// restarts on both platforms, as musiconoff_ on DOS (0x130f7);
+		// the Amiga original only turns the player back on (0x1844)
+		playMusic();
+	}
 }
 
 bool SoundMan_br::isSfxEnabled() const {
