@@ -118,6 +118,40 @@ const CometGameDescription gameDescriptions[] = {
 		0
 	},
 
+	// Shadow Of The Comet - Spanish Version (CD, S.CC4 dated 1994-06-02)
+	{
+		{
+			"comet",
+			"Spanish",
+			{{"r00.cc4", 0, "f664b9cf60c9895f6f460d9432d45d85", AD_NO_SIZE},
+			 {  "s.cc4", 0, "93d93611d46a1b199f79b0a615aaf51d", AD_NO_SIZE},
+			 AD_LISTEND},
+			Common::ES_ESP,
+			Common::kPlatformDOS,
+			ADGF_CD,
+			GUIO1(GUIO_NONE)
+		},
+		GID_COMET,
+		0
+	},
+
+	// Shadow Of The Comet - Spanish Floppy Version
+	{
+		{
+			"comet",
+			"Spanish",
+			{{"r00.cc4", 0, "b773649ece3e3a08ecba7948084126d1", AD_NO_SIZE},
+			 {  "s.cc4", 0, "27cde492696add77026d1185fbad8988", AD_NO_SIZE},
+			 AD_LISTEND},
+			Common::ES_ESP,
+			Common::kPlatformDOS,
+			ADGF_NO_FLAGS,
+			GUIO1(GUIO_NONE)
+		},
+		GID_COMET,
+		GF_FLOPPY
+	},
+
 	// Shadow Of The Comet - French Version
 	{
 		{

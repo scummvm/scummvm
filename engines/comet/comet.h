@@ -60,12 +60,12 @@ class CometConsole;
 class Actor;
 class Actors;
 class AnimationResource;
-struct AnimationElement;
-struct AnimationCel;
+class AnimationElement;
+class AnimationCel;
 struct AnimationFrame;
 class AnimationManager;
-struct AnimationFrameList;
-struct InterpolatedAnimationElement;
+class AnimationFrameList;
+class InterpolatedAnimationElement;
 class Input;
 class Gui;
 class ResourceManager;
@@ -145,16 +145,16 @@ protected:
 
 class CometEngine : public Engine {
 protected:
-	Common::Error run();
+	Common::Error run() override;
 	void shutdown();
 
 	bool initGame();
 
 public:
 	CometEngine(OSystem *syst, const CometGameDescription *gameDesc);
-	virtual ~CometEngine();
+	~CometEngine() override;
 
-	virtual bool hasFeature(EngineFeature f) const;
+	bool hasFeature(EngineFeature f) const override;
 
 	uint32 getGameID() const;
 	uint32 getFeatures() const;
@@ -166,7 +166,7 @@ public:
 
 	const CometGameDescription *_gameDescription;
 
-	virtual void syncSoundSettings();
+	void syncSoundSettings() override;
 
 private:
 	bool detectGame();

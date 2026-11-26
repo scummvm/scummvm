@@ -1161,8 +1161,8 @@ int CometEngine::handleMap() {
 
 		if (_currentModuleNumber == 0 && 
 			((_currentSceneNumber >= 0 && _currentSceneNumber <= 22) ||
-			(_currentSceneNumber >= 30 || _currentSceneNumber <= 52) ||
-			(_currentSceneNumber >= 60 || _currentSceneNumber <= 82))) {
+			(_currentSceneNumber >= 30 && _currentSceneNumber <= 52) ||
+			(_currentSceneNumber >= 60 && _currentSceneNumber <= 82))) {
 			mapResult = _gui->run(kGuiTownMap);
 			_inventory.setStatus(0, 1);
 		}
