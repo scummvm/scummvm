@@ -147,7 +147,8 @@ int DecompressImplode::decompress(Common::ReadStream *source, int flags, int siz
 		if (readBit()) {
 			putByte(flags & 4 ? decodeSFValue(_literalTree) : readBits(8));
 		} else {
-			int distance = (readBits(distBits) | (decodeSFValue(_distanceTree) << distBits)) + 1;
+			int distanceLow = readBits(distBits);
+			int distance = (distanceLow | (decodeSFValue(_distanceTree) << distBits)) + 1;
 			int len = decodeSFValue(_lengthTree);
 			if (len == 63)
 				len += readBits(8);
