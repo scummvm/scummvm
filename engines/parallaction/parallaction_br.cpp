@@ -428,10 +428,6 @@ void Parallaction_br::changeLocation() {
 
 	_cmdExec->run(_location._aCommands);
 
-	// NOTE: music should not started here!
-	// TODO: implement the music commands which control music execution
-	_soundMan->execute(SC_PLAYMUSIC);
-
 	g_engineFlags &= ~kEngineChangeLocation;
 	_newLocationName.clear();
 	_nextPart = -1;
