@@ -156,7 +156,6 @@ public:
 
 	virtual bool hasFeature(EngineFeature f) const;
 
-	int getGameType() const;
 	uint32 getGameID() const;
 	uint32 getFeatures() const;
 	Common::Language getLanguage() const;
@@ -167,8 +166,6 @@ public:
 
 	const CometGameDescription *_gameDescription;
 
-	GUI::Debugger *getDebugger() { return _console; }
-	
 	virtual void syncSoundSettings();
 
 private:

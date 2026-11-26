@@ -131,7 +131,6 @@ CometEngine::~CometEngine() {
 	delete _actors;
 
 	delete _rnd;
-	delete _console;
 
 	delete _music;
 	delete _screen;
@@ -187,6 +186,7 @@ Common::Error CometEngine::run() {
 	
 	_systemMouseCursor = new SystemMouseCursor();
 	_console = new CometConsole(this);
+	setDebugger(_console);
 
 	// Any music driver gets Adlib music except for 'No sound'
 	if (MidiDriver::getMusicType(MidiDriver::detectDevice(MDT_PCSPK | MDT_MIDI | MDT_ADLIB)) != MT_NULL)
