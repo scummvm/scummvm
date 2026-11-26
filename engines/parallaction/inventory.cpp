@@ -369,6 +369,10 @@ void Parallaction_br::initInventory() {
 	_dinoInventory = new Inventory(_invProps_BR._maxItems, _verbs_BR);
 	_donnaInventory = new Inventory(_invProps_BR._maxItems, _verbs_BR);
 	_dougInventory = new Inventory(_invProps_BR._maxItems, _verbs_BR);
+
+	// the demo adds items before loading a character
+	_inventory = _dougInventory;
+	_inventoryRenderer->setInventory(_inventory);
 }
 
 void Parallaction_ns::destroyInventory() {
