@@ -242,8 +242,25 @@ DECLARE_COMMAND_OPCODE(let) {
 }
 
 
+// MUSIC commands, as looked up in _audioCommandsNamesRes_br
+enum {
+	kMusicPlay = 1,
+	kMusicStop = 2
+};
+
 DECLARE_COMMAND_OPCODE(music) {
-	warning("Parallaction_br::cmdOp_music not yet implemented");
+	switch (ctxt._cmd->_musicCommand) {
+	case kMusicPlay:
+		_vm->_soundMan->execute(SC_PLAYMUSIC);
+		break;
+	case kMusicStop:
+		_vm->_soundMan->execute(SC_STOPMUSIC);
+		break;
+	default:
+		warning("Parallaction_br::cmdOp_music %d not yet implemented",
+			ctxt._cmd->_musicCommand);
+		break;
+	}
 }
 
 
