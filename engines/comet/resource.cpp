@@ -122,8 +122,9 @@ void FontResource::drawText(int x, int y, byte *destBuffer, const byte *text, by
 				byte charByte = charData[0];
 				byte dataOfs = 0;
 				for (int w = 0; w < charWidth; w++) {
-					if (charMask & charByte)
-						destBuffer[(x + w) + (y + h) * 320] = color;
+					const int px = x + w, py = y + h;
+					if ((charMask & charByte) && px >= 0 && px < 320 && py >= 0 && py < 200)
+						destBuffer[px + py * 320] = color;
 					if (charMask & 1) {
 						dataOfs++;
 						charByte = charData[dataOfs];
