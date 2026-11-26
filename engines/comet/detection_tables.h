@@ -37,7 +37,7 @@ const CometGameDescription gameDescriptions[] = {
 	{
 		{
 			"comet",
-			"English",
+			"Floppy",
 			{{"r00.cc4", 0, "b3a8616c12b87f8cddccd389e02d8a55", AD_NO_SIZE},
 			 {  "e.cc4", 0, "5a5eeea3a5112a32009a3ec9c540554a", AD_NO_SIZE},
 			 AD_LISTEND},
@@ -54,7 +54,7 @@ const CometGameDescription gameDescriptions[] = {
 	{
 		{
 			"comet",
-			"English",
+			"CD",
 			{{"r00.cc4", 0, "f664b9cf60c9895f6f460d9432d45d85", AD_NO_SIZE},
 			 {  "e.cc4", 0, "494620a4e5c27ca0b350f9a8b07911e8", AD_NO_SIZE},
 			 AD_LISTEND},
@@ -71,7 +71,7 @@ const CometGameDescription gameDescriptions[] = {
 	{
 		{
 			"comet",
-			"German",
+			"CD",
 			{{"r00.cc4", 0, "f664b9cf60c9895f6f460d9432d45d85", AD_NO_SIZE},
 			 {  "d.cc4", 0, "84546199e56cb461cf6e130a052a72d8", AD_NO_SIZE},
 			 AD_LISTEND},
@@ -88,7 +88,7 @@ const CometGameDescription gameDescriptions[] = {
 	{
 		{
 			"comet",
-			"Italian",
+			"CD",
 			{{"r00.cc4", 0, "f664b9cf60c9895f6f460d9432d45d85", AD_NO_SIZE},
 			 {  "i.cc4", 0, "542351b71e06e8610b6cc145b3123db2", AD_NO_SIZE},
 			 AD_LISTEND},
@@ -105,7 +105,7 @@ const CometGameDescription gameDescriptions[] = {
 	{
 		{
 			"comet",
-			"Spanish",
+			"CD",
 			{{"r00.cc4", 0, "f664b9cf60c9895f6f460d9432d45d85", AD_NO_SIZE},
 			 {  "s.cc4", 0, "95d64f493878dd222864371f16d29ca7", AD_NO_SIZE},
 			 AD_LISTEND},
@@ -122,7 +122,7 @@ const CometGameDescription gameDescriptions[] = {
 	{
 		{
 			"comet",
-			"Spanish",
+			"CD",
 			{{"r00.cc4", 0, "f664b9cf60c9895f6f460d9432d45d85", AD_NO_SIZE},
 			 {  "s.cc4", 0, "93d93611d46a1b199f79b0a615aaf51d", AD_NO_SIZE},
 			 AD_LISTEND},
@@ -139,7 +139,7 @@ const CometGameDescription gameDescriptions[] = {
 	{
 		{
 			"comet",
-			"Spanish",
+			"Floppy",
 			{{"r00.cc4", 0, "b773649ece3e3a08ecba7948084126d1", AD_NO_SIZE},
 			 {  "s.cc4", 0, "27cde492696add77026d1185fbad8988", AD_NO_SIZE},
 			 AD_LISTEND},
@@ -156,7 +156,7 @@ const CometGameDescription gameDescriptions[] = {
 	{
 		{
 			"comet",
-			"French",
+			"CD",
 			{{"r00.cc4", 0, "f664b9cf60c9895f6f460d9432d45d85", AD_NO_SIZE},
 			 {  "t.cc4", 0, "3f9be4f98216f425c24fad1c3d306dcb", AD_NO_SIZE},
 			 AD_LISTEND},
