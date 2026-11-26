@@ -62,7 +62,11 @@ byte *PakResourceLoader::load(const char *filename, int index, uint32 &dataSize)
 	offset = fd.readUint32LE();
 	fd.seek(offset);
 
-	fd.readUint32LE();
+	// The first dword of an entry is the size of an optional extension block that comes before the
+	// entry record: if it is not zero, that many bytes (the dword itself included) belong to the header.
+	uint32 headerSize = fd.readUint32LE();
+	if (headerSize > 4)
+		fd.seek(headerSize - 4, SEEK_CUR);
 	pakEntry.discSize = fd.readUint32LE();
 	pakEntry.uncompressedSize = fd.readUint32LE();
 	pakEntry.compressionType = fd.readByte();
