@@ -44,7 +44,7 @@
 namespace Comet {
 
 Input::Input(CometEngine *vm)
-	: _vm(vm), _mouseX(0), _mouseY(0), _keyCode(Common::KEYCODE_INVALID),
+	: _vm(vm), _mouseX(0), _mouseY(0), _keyCode(Common::KEYCODE_INVALID), _lastKey(Common::KEYCODE_INVALID), _spaceDown(false),
 	_keyDirection(0), _arrowDirection(0), _scriptKeybFlag(0),
 	_mouseWalking(false), _mouseCursorDirection(0), _leftButton(false), _rightButton(false),
 	_fastMode(0) {
@@ -118,22 +118,72 @@ void Input::handleEvents() {
 	}
 }
 
+int Input::directionKeyBits(Common::KeyCode code) const {
+	switch (code) {
+	case Common::KEYCODE_UP:
+	case Common::KEYCODE_KP8:
+		return 1;
+	case Common::KEYCODE_DOWN:
+	case Common::KEYCODE_KP2:
+		return 2;
+	case Common::KEYCODE_LEFT:
+	case Common::KEYCODE_KP4:
+		return 4;
+	case Common::KEYCODE_RIGHT:
+	case Common::KEYCODE_KP6:
+		return 8;
+	default:
+		break;
+	}
+	if (_vm->isFloppy()) {
+		// The floppy's key table also maps the diagonals and a second set of arrow keys
+		switch (code) {
+		case Common::KEYCODE_BACKQUOTE:
+			return 1;
+		case Common::KEYCODE_KP_MINUS:
+			return 2;
+		case Common::KEYCODE_BACKSLASH:
+			return 4;
+		case Common::KEYCODE_KP_PLUS:
+			return 8;
+		case Common::KEYCODE_HOME:
+		case Common::KEYCODE_KP7:
+			return 1 | 4;
+		case Common::KEYCODE_PAGEUP:
+		case Common::KEYCODE_KP9:
+			return 1 | 8;
+		case Common::KEYCODE_END:
+		case Common::KEYCODE_KP1:
+			return 2 | 4;
+		case Common::KEYCODE_PAGEDOWN:
+		case Common::KEYCODE_KP3:
+			return 2 | 8;
+		default:
+			break;
+		}
+	}
+	return 0;
+}
+
+bool Input::isModifierKey(Common::KeyCode code) const {
+	return code == Common::KEYCODE_LCTRL || code == Common::KEYCODE_RCTRL || code == Common::KEYCODE_LSHIFT ||
+		code == Common::KEYCODE_RSHIFT || code == Common::KEYCODE_LALT || code == Common::KEYCODE_RALT;
+}
+
 void Input::handleEvent(Common::Event &event) {
 	switch (event.type) {
-	case Common::EVENT_KEYDOWN:
+	case Common::EVENT_KEYDOWN: {
+		// Direction keys, and on the floppy the space bar and the modifiers, do not become the "last key"
+		// that scripts see; every other key does
+		const int bits = directionKeyBits(event.kbd.keycode);
+		bool keepsLastKey = bits != 0;
+		_keyDirection |= bits;
+		if (_vm->isFloppy() && (event.kbd.keycode == Common::KEYCODE_SPACE || isModifierKey(event.kbd.keycode))) {
+			keepsLastKey = true;
+			if (event.kbd.keycode == Common::KEYCODE_SPACE)
+				_spaceDown = true;
+		}
 		switch (event.kbd.keycode) {
-		case Common::KEYCODE_UP:
-			_keyDirection |= 1;
-			break;
-		case Common::KEYCODE_DOWN:
-			_keyDirection |= 2;
-			break;
-		case Common::KEYCODE_LEFT:
-			_keyDirection |= 4;
-			break;
-		case Common::KEYCODE_RIGHT:
-			_keyDirection |= 8;
-			break;
 		case Common::KEYCODE_d:
 			if (event.kbd.hasFlags(Common::KBD_CTRL)) {
 				_vm->openConsole();
@@ -159,26 +209,24 @@ void Input::handleEvent(Common::Event &event) {
 		}
 		_keyCode = event.kbd.keycode;
 		_keyAscii = event.kbd.ascii;
+		if (!keepsLastKey)
+			_lastKey = event.kbd.keycode;
 		break;
-	case Common::EVENT_KEYUP:
-		switch (event.kbd.keycode) {
-		case Common::KEYCODE_UP:
-			_keyDirection &= ~1;
-			break;
-		case Common::KEYCODE_DOWN:
-			_keyDirection &= ~2;
-			break;
-		case Common::KEYCODE_LEFT:
-			_keyDirection &= ~4;
-			break;
-		case Common::KEYCODE_RIGHT:
-			_keyDirection &= ~8;
-			break;
-		default:
-			break;
+	}
+	case Common::EVENT_KEYUP: {
+		const int bits = directionKeyBits(event.kbd.keycode);
+		bool keepsLastKey = bits != 0;
+		_keyDirection &= ~bits;
+		if (_vm->isFloppy() && (event.kbd.keycode == Common::KEYCODE_SPACE || isModifierKey(event.kbd.keycode))) {
+			keepsLastKey = true;
+			if (event.kbd.keycode == Common::KEYCODE_SPACE)
+				_spaceDown = false;
 		}
 		_keyCode = Common::KEYCODE_INVALID;
+		if (!keepsLastKey)
+			_lastKey = Common::KEYCODE_INVALID;
 		break;
+	}
 	default:
 		handleMouseEvent(event);
 		break;
@@ -212,7 +260,7 @@ void Input::handleMouseEvent(Common::Event &event) {
 }
 
 void Input::waitForKeys() {
-	while ((_keyCode != Common::KEYCODE_INVALID || _keyDirection != 0 || _leftButton || _rightButton) && !_vm->shouldQuit()) {
+	while ((_keyCode != Common::KEYCODE_INVALID || _keyDirection != 0 || _spaceDown || _leftButton || _rightButton) && !_vm->shouldQuit()) {
 		handleEvents();
 		_vm->delayMillis(20);
 	}
@@ -220,18 +268,18 @@ void Input::waitForKeys() {
 
 void Input::waitForKeyPress() {
 	waitForKeys();
-	while (_keyCode == Common::KEYCODE_INVALID && _keyDirection == 0 && !_leftButton && !_rightButton && !_vm->shouldQuit()) {
+	while (_keyCode == Common::KEYCODE_INVALID && _keyDirection == 0 && !_spaceDown && !_leftButton && !_rightButton && !_vm->shouldQuit()) {
 		handleEvents();
 		_vm->delayMillis(20);
 	}
 }
 
 bool Input::isButtonPressed() {
-	// The arrow clause is only kept for the floppy version
-	return
-		(_keyCode == Common::KEYCODE_RETURN) ||
-		(_vm->isFloppy() && !isCurrentArrowKeyDirectionBlocked() && !_vm->_dialog->isRunning()) ||
-		(!_vm->isFloppy() && (_leftButton || _rightButton));
+	if (_lastKey == Common::KEYCODE_RETURN)
+		return true;
+	if (_vm->isFloppy())
+		return _spaceDown && !isCurrentArrowKeyDirectionBlocked() && !_vm->_dialog->isRunning();
+	return _leftButton || _rightButton;
 }
 
 int Input::getWalkDirection() {
