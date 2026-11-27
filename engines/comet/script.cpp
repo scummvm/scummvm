@@ -361,7 +361,7 @@ void ScriptInterpreter::runScript(int scriptNumber) {
 
 	if (script->status & kScriptPaused)
 		return;
-		
+
 	if (script->status & kScriptSynchronize)
 		processScriptSynchronize(script);
 
@@ -506,7 +506,7 @@ void ScriptInterpreter::o1_sleep(Script *script) {
 	script->scriptNumber = sleepCount;
 	script->status |= kScriptSleeping;
 	_yield = true;
-	
+
 }
 
 void ScriptInterpreter::o1_if(Script *script) {
@@ -543,8 +543,9 @@ void ScriptInterpreter::o1_actorWalkToMainActorY(Script *script) {
 }
 
 void ScriptInterpreter::o1_actorWalkToMainActorXY(Script *script) {
-	ARG_BYTE(deltaX);
-	ARG_BYTE(deltaY);
+	int16 deltaX = (int8)script->readByte();
+	int16 deltaY = (int8)script->readByte();
+	debugC(1, kDebugScript, "int8() deltaX = %d; deltaY = %d", deltaX, deltaY);
 	Actor *mainActor = _vm->_actors->getActor(0);
 	Actor *actor = script->actor();
 	int x = mainActor->_x + deltaX;
@@ -676,7 +677,7 @@ void ScriptInterpreter::o1_setPaletteBrightness(Script *script) {
 
 void ScriptInterpreter::o1_setSceneNumber(Script *script) {
 	ARG_BYTE(sceneNumber);
-	_vm->_sceneNumber = sceneNumber == 255 ? -1 : sceneNumber; 
+	_vm->_sceneNumber = sceneNumber == 255 ? -1 : sceneNumber;
 }
 
 void ScriptInterpreter::o1_setupActorAnim(Script *script) {
@@ -996,7 +997,8 @@ void ScriptInterpreter::o1_ifNearActor(Script *script) {
 	ARG_BYTE(actorIndex);
 	ARG_BYTE(deltaX);
 	ARG_BYTE(deltaY);
-	if (_vm->isActorNearActor(0, actorIndex, deltaX, deltaY))
+	// The first actor is the owner of the script (the one selected by op 0x15)
+	if (_vm->isActorNearActor(script->actorIndex, actorIndex, deltaX, deltaY))
 		script->ip += 2;
 	else
 		script->jump();
