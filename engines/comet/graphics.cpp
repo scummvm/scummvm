@@ -65,17 +65,118 @@ void CometSurface::clear() {
 	Graphics::Surface::fillRect(Common::Rect(0, 0, 320, 200), 0);
 }
 
+// The window the primitives draw into: the clip window (right and bottom edge exclusive here, inclusive in the
+// original), never larger than the screen.
+#define WINDOW_X1 MAX(_clipX1, 0)
+#define WINDOW_Y1 MAX(_clipY1, 0)
+#define WINDOW_X2 (MIN(_clipX2, 320) - 1)
+#define WINDOW_Y2 (MIN(_clipY2, 200) - 1)
+
 void CometSurface::putPixel(int x, int y, byte color) {
-	if (x >= 0 && x < 320 && y >= 0 && y < 200)
+	if (x >= WINDOW_X1 && x <= WINDOW_X2 && y >= WINDOW_Y1 && y <= WINDOW_Y2)
 		*(byte*)getBasePtr(x, y) = color;
 }
 
-void CometSurface::hLine(int x, int y, int x2, byte color) {	
-	Graphics::Surface::hLine(x, y, x2, color);
+void CometSurface::hLine(int x, int y, int x2, byte color) {
+	// Callers give the ends in order; the original does not sort them, a swapped line is just drawn here.
+	if (x > x2)
+		SWAP(x, x2);
+	x = MAX(x, WINDOW_X1);
+	x2 = MIN(x2, WINDOW_X2);
+	if (y < WINDOW_Y1 || y > WINDOW_Y2 || x > x2)
+		return;
+	memset(getBasePtr(x, y), color, x2 - x + 1);
 }
 
+// Which sides of the window a point is outside of, one bit each (Cohen-Sutherland): 1 left, 2 right, 4 above, 8 below.
+static int lineOutcode(int x, int y, int wx1, int wy1, int wx2, int wy2) {
+	return (x < wx1 ? 1 : 0) | (x > wx2 ? 2 : 0) | (y < wy1 ? 4 : 0) | (y > wy2 ? 8 : 0);
+}
+
+// Port of the original line routine (read and compared in the emulator). Only the x ends are put in order, a
+// horizontal line is a horizontal line fill, other lines are clipped to the window one end at a time (Cohen-Sutherland;
+// the edges are tried bottom, top, right, left) and then drawn with the integer error rule below. A line that the
+// clipping collapses into one point draws nothing.
 void CometSurface::drawLine(int x1, int y1, int x2, int y2, byte color) {
-	Graphics::Surface::drawLine(x1, y1, x2, y2, color);
+	if (x1 > x2) {
+		SWAP(x1, x2);
+		SWAP(y1, y2);
+	}
+	if (y1 == y2) {
+		hLine(x1, y1, x2, color);
+		return;
+	}
+
+	const int wx1 = WINDOW_X1, wy1 = WINDOW_Y1, wx2 = WINDOW_X2, wy2 = WINDOW_Y2;
+	int code1 = lineOutcode(x1, y1, wx1, wy1, wx2, wy2);
+	int code2 = lineOutcode(x2, y2, wx1, wy1, wx2, wy2);
+	while ((code1 | code2) != 0) {
+		if (code1 & code2)
+			return;
+		const int code = code1 ? code1 : code2;
+		const int dx = x2 - x1, dy = y2 - y1;
+		int x, y;
+		if (code & 8) {
+			y = wy2;
+			if (dy == 0) return;
+			x = (y - y1) * dx / dy + x1;
+		} else if (code & 4) {
+			y = wy1;
+			if (dy == 0) return;
+			x = (y - y1) * dx / dy + x1;
+		} else if (code & 2) {
+			x = wx2;
+			if (dx == 0) return;
+			y = (x - x1) * dy / dx + y1;
+		} else {
+			x = wx1;
+			if (dx == 0) return;
+			y = (x - x1) * dy / dx + y1;
+		}
+		if (code == code1) {
+			x1 = x;
+			y1 = y;
+			code1 = lineOutcode(x1, y1, wx1, wy1, wx2, wy2);
+		} else {
+			x2 = x;
+			y2 = y;
+			code2 = lineOutcode(x2, y2, wx1, wy1, wx2, wy2);
+		}
+	}
+
+	int dx = x2 - x1, dy = y2 - y1;
+	if (dx == 0 && dy == 0)
+		return;
+	int stepY = 1;
+	if (dy < 0) {
+		dy = -dy;
+		stepY = -1;
+	}
+	putPixel(x1, y1, color);
+	int x = x1, y = y1;
+	if (dx > dy) {
+		int err = dx >> 1;
+		for (int i = 0; i < dx; i++) {
+			x++;
+			err += dy;
+			if (err >= dx) {
+				err -= dx;
+				y += stepY;
+			}
+			putPixel(x, y, color);
+		}
+	} else {
+		int err = dy >> 1;
+		for (int i = 0; i < dy; i++) {
+			y += stepY;
+			err += dx;
+			if (err >= dy) {
+				err -= dy;
+				x++;
+			}
+			putPixel(x, y, color);
+		}
+	}
 }
 
 void CometSurface::drawDottedLine(int x1, int y1, int x2, int y2, int color) {
@@ -84,17 +185,26 @@ void CometSurface::drawDottedLine(int x1, int y1, int x2, int y2, int color) {
 	primitives.drawLine(x1, y1, x2, y2, color, &dottedLineData);
 }
 
+// Filled rectangle, corners inclusive, clipped to the window. Like the original it fills only if the clipped
+// rectangle is more than one pixel wide and tall: a rectangle one pixel wide or tall draws nothing. The corners
+// must be in order; the rectangle command sorts them first (see drawRectangle), as the original's does.
 void CometSurface::fillRect(int x1, int y1, int x2, int y2, byte color) {
-	//if you skip invalid rectangles, notebook will be rendered with holes.
-	if (x1 >= x2)
-		SWAP(x1, x2);
-	if (y1 >= y2)
-		SWAP(y1, y2);
-	Graphics::Surface::fillRect(Common::Rect(x1, y1, x2 + 1, y2 + 1), color);
+	x1 = MAX(x1, WINDOW_X1);
+	x2 = MIN(x2, WINDOW_X2);
+	y1 = MAX(y1, WINDOW_Y1);
+	y2 = MIN(y2, WINDOW_Y2);
+	if (x2 > x1 && y2 > y1) {
+		for (int y = y1; y <= y2; y++)
+			memset(getBasePtr(x1, y), color, x2 - x1 + 1);
+	}
 }
 
+// Rectangle outline as the original builds it: the top and bottom line, then the left and right line.
 void CometSurface::frameRect(int x1, int y1, int x2, int y2, byte color) {
-	Graphics::Surface::frameRect(Common::Rect(x1, y1, x2 + 1, y2 + 1), color);
+	hLine(x1, y1, x2, color);
+	hLine(x1, y2, x2, color);
+	drawLine(x1, y1, x1, y2, color);
+	drawLine(x2, y1, x2, y2, color);
 }
 
 void CometSurface::drawAnimationCelSprite(AnimationCel &cel, int16 x, int16 y, byte flags) {
@@ -586,9 +696,15 @@ void CometSurface::drawPolygon(Common::Array<Common::Point> &poly, byte color) {
 }
 
 void CometSurface::drawRectangle(Common::Array<Common::Point> &points, byte fillColor, byte outlineColor) {
-	fillRect(points[0].x, points[0].y, points[1].x, points[1].y, fillColor);
+	// The command gives two corners in any order; the original sorts them before it fills and outlines.
+	int x1 = points[0].x, y1 = points[0].y, x2 = points[1].x, y2 = points[1].y;
+	if (x1 > x2)
+		SWAP(x1, x2);
+	if (y1 > y2)
+		SWAP(y1, y2);
+	fillRect(x1, y1, x2, y2, fillColor);
 	if (outlineColor != 0xFF)
-		frameRect(points[0].x, points[0].y, points[1].x, points[1].y, outlineColor);
+		frameRect(x1, y1, x2, y2, outlineColor);
 }
 
 void CometSurface::drawPixels(Common::Array<Common::Point> &points, byte color) {
