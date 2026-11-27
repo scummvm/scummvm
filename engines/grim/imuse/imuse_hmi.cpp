@@ -72,7 +72,7 @@ int IMuse::registerHMIEffect(const char *effectName) {
 		_hmiFxLib->hmiFXPresetRelease(_loadedPreset);
 
 	_hmiRequest.flags = HMI_PROCESS_LOOKUP_ONLY;
-	_hmiRequest.effectName = (char *)effectName;
+	_hmiRequest.effectName = effectName;
 	if (_hmiFxLib->hmiFXPresetProcess(_presetCollection, &_hmiRequest)) {
 		_loadedPreset = nullptr;
 		_curHMIEffectIdInternal = _hmiOutputFmt.numChannels;
