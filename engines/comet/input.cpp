@@ -82,22 +82,22 @@ void Input::unblockInput() {
 }
 
 int Input::mouseCalcCursorDirection(int fromX, int fromY, int toX, int toY) {
-	int deltaX, deltaY;
-	int deltaXAbs, deltaYAbs;
+	// 16-bit arithmetic like the original: signed differences, unsigned distances
+	const uint16 px = fromX, py = fromY, mx = toX, my = toY;
+	const int16 deltaX = (int16)(mx - px);
+	const int16 deltaY = (int16)(my - py);
+	const int deltaXAbs = ABS((int)px - (int)mx);
+	const int deltaYAbs = ABS((int)py - (int)my);
 	int direction;
-	deltaX = toX - fromX;
-	deltaY = toY - fromY;
-	deltaXAbs = ABS(toX - fromX);
-	deltaYAbs = ABS(toY - fromY);
 	if (deltaX == 0 && deltaY == 0)
 		direction = 0;
-	else if (deltaY > 0 && deltaY > deltaXAbs && deltaYAbs > 2)
+	else if (deltaY > 0 && (uint16)deltaY > deltaXAbs && deltaYAbs > 2)
 		direction = 3;
-	else if (deltaY < 0 && deltaYAbs > deltaXAbs && deltaYAbs > 2)
+	else if (deltaY < 0 && (int16)(-deltaY) > (int16)deltaXAbs && deltaYAbs > 2)
 		direction = 1;
-	else if (deltaX > 0 && deltaX > deltaYAbs && deltaXAbs > 2)
+	else if (deltaX > 0 && (uint16)deltaX > deltaYAbs && deltaXAbs > 2)
 		direction = 2;
-	else if (deltaX < 0 && deltaXAbs > deltaYAbs && deltaXAbs > 2)
+	else if (deltaX < 0 && (int16)(-deltaX) > (int16)deltaYAbs && deltaXAbs > 2)
 		direction = 4;
 	else
 		direction = 0;
@@ -123,16 +123,16 @@ void Input::handleEvent(Common::Event &event) {
 	case Common::EVENT_KEYDOWN:
 		switch (event.kbd.keycode) {
 		case Common::KEYCODE_UP:
-			_keyDirection = 1;
+			_keyDirection |= 1;
 			break;
 		case Common::KEYCODE_DOWN:
-			_keyDirection = 2;
+			_keyDirection |= 2;
 			break;
 		case Common::KEYCODE_LEFT:
-			_keyDirection = 4;
+			_keyDirection |= 4;
 			break;
 		case Common::KEYCODE_RIGHT:
-			_keyDirection = 8;
+			_keyDirection |= 8;
 			break;
 		case Common::KEYCODE_d:
 			if (event.kbd.hasFlags(Common::KBD_CTRL)) {
@@ -227,9 +227,10 @@ void Input::waitForKeyPress() {
 }
 
 bool Input::isButtonPressed() {
+	// The arrow clause is only kept for the floppy version
 	return
 		(_keyCode == Common::KEYCODE_RETURN) ||
-		(!isCurrentArrowKeyDirectionBlocked() && !_vm->_dialog->isRunning()) ||
+		(_vm->isFloppy() && !isCurrentArrowKeyDirectionBlocked() && !_vm->_dialog->isRunning()) ||
 		(!_vm->isFloppy() && (_leftButton || _rightButton));
 }
 
@@ -245,14 +246,15 @@ void Input::updateArrowDirection() {
 	};
 	_arrowDirection = _keyDirection;
 	if (!_vm->isFloppy() && !_vm->_dialog->isRunning() && !_vm->_talkText->isActive() && _blockedInput != 0x0F) {
-		if (!_mouseWalking && _arrowDirection == 0) {
+		const int keyWalkDirection = arrowDirectionToWalkDirection(_arrowDirection);
+		if (!_mouseWalking && keyWalkDirection == 0) {
 			Actor *mainActor = _vm->_actors->getActor(0);
-			_mouseCursorDirection = mouseCalcCursorDirection(mainActor->_x, mainActor->_y, _mouseX, _mouseY);
-		} else if (_arrowDirection != 0) {
-			_mouseCursorDirection = arrowDirectionToWalkDirection(_arrowDirection);
+			_mouseCursorDirection = mouseCalcCursorDirection(mainActor->_x, mainActor->_y - 14, _mouseX, _mouseY);
+		} else if (keyWalkDirection != 0) {
+			_mouseCursorDirection = keyWalkDirection;
 		}
 		_mouseWalking = _leftButton;
-		if (_mouseWalking && _mouseCursorDirection != 0) {
+		if (_mouseWalking && _mouseCursorDirection >= 1 && _mouseCursorDirection <= 4) {
 			_arrowDirection = kCursorDirectionToKeyDirections[_mouseCursorDirection];
 		}
 	}

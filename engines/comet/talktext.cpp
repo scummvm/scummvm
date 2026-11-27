@@ -32,13 +32,13 @@ namespace Comet {
 
 TalkText::TalkText(CometEngine *vm)
 	: _vm(vm), _textActive(false),	_textBubbleActive(false), _talkieSpeechPlaying(false), _talkAnimIndex(-1) {
-	
+
 	_talkieMode = _vm->isFloppy() ? 0 : 1;
 }
 
 TalkText::~TalkText() {
 }
-	
+
 
 void TalkText::deactivate() {
 	_textActive = false;
@@ -81,7 +81,7 @@ void TalkText::updateText() {
 
 	_vm->drawBubble(textX - _textMaxTextWidth - 4, textY - 4, textX + _textMaxTextWidth + 4, textY + _textMaxTextHeight);
 	_vm->_screen->drawText3(textX + 1, textY, _currentText, _talkTextColor, 0);
-	
+
 	if (--_textDuration <= 0) {
 		_textActive = _moreText;
 		if (_moreText) {
@@ -109,20 +109,28 @@ void TalkText::updateTalkAnims() {
 }
 
 int TalkText::getPortraitTalkAnimNumber() {
+	// Without a voice-over (mode 0) the mouth animation is rand(4) and a pause follows when it is 0;
+	// with one it is rand(3) + 1, and 0 while no speech is playing.
 	if (_portraitTalkCounter == 0) {
 		if (_talkieMode == 0) {
 			_portraitTalkAnimNumber = _vm->randomValue(4);
 			if (_portraitTalkAnimNumber == 0)
 				_portraitTalkCounter = 1;
 		} else {
-			_portraitTalkAnimNumber = _vm->randomValue(3);
+			_portraitTalkAnimNumber = _vm->randomValue(3) + 1;
 			if (!_talkieSpeechPlaying)
-		  		_portraitTalkAnimNumber = 0;
+				_portraitTalkAnimNumber = 0;
 		}
 	} else {
+		// In a voice-over mode only the value 1 ends the pause (a counter left over from mode 0 runs on),
+		// in mode 0 the value 10 does.
 		_portraitTalkCounter++;
-		if (((_talkieMode == 1 || _talkieMode == 2) && _portraitTalkCounter == 1) || _portraitTalkCounter == 10)
+		if (_talkieMode == 1 || _talkieMode == 2) {
+			if (_portraitTalkCounter == 1)
+				_portraitTalkCounter = 0;
+		} else if (_portraitTalkCounter == 10) {
 			_portraitTalkCounter = 0;
+		}
 	}
 	return _portraitTalkAnimNumber;
 }
@@ -162,9 +170,9 @@ void TalkText::setText(byte *text) {
 	} else if (_textSpeed == 2) {
 		_textDuration = _textDuration / 2 + _textDuration;
 	}
-	
+
 	_textOriginalDuration = _textDuration;
-	
+
 }
 
 void TalkText::resetTextValues() {
@@ -178,7 +186,7 @@ void TalkText::stopText() {
 		if (_textDuration > 1 && _textDuration <= _textOriginalDuration - 3)
 			_textDuration = 1;
 		if (_vm->_dialog->isRunning())
-			_vm->_dialog->stop();			
+			_vm->_dialog->stop();
 	} else {
 		_textDuration = 1;
 		_textActive = false;
