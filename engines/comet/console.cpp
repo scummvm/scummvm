@@ -43,6 +43,7 @@ CometConsole::CometConsole(CometEngine *vm) : GUI::Debugger(), _vm(vm) {
 	registerCmd("dumpResource", WRAP_METHOD(CometConsole, Cmd_DumpResource));
 	registerCmd("module", WRAP_METHOD(CometConsole, Cmd_Module));
 	registerCmd("scene", WRAP_METHOD(CometConsole, Cmd_Scene));
+	registerCmd("var", WRAP_METHOD(CometConsole, Cmd_Var));
 	registerCmd("testBeamRoom", WRAP_METHOD(CometConsole, Cmd_TestBeamRoom));
 	registerCmd("testPuzzle", WRAP_METHOD(CometConsole, Cmd_TestPuzzle));
 	registerCmd("puzzleCheat", WRAP_METHOD(CometConsole, Cmd_PuzzleCheat));
@@ -129,6 +130,22 @@ bool CometConsole::Cmd_Scene(int argc, const char **argv) {
 		debugPrintf("Usage: scene <Scene Number>\n");
 		break;
 	}
+	return true;
+}
+
+bool CometConsole::Cmd_Var(int argc, const char **argv) {
+	if (argc < 2 || argc > 3) {
+		debugPrintf("Usage: var <story variable 0-255> [value]\n");
+		return true;
+	}
+	const int index = atoi(argv[1]);
+	if (index < 0 || index >= (int)ARRAYSIZE(_vm->_scriptVars)) {
+		debugPrintf("The story variable must be 0 to %d\n", (int)ARRAYSIZE(_vm->_scriptVars) - 1);
+		return true;
+	}
+	if (argc == 3)
+		_vm->_scriptVars[index] = (int16)atoi(argv[2]);
+	debugPrintf("Story variable %d = %d\n", index, (int)(uint16)_vm->_scriptVars[index]);
 	return true;
 }
 

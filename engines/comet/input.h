@@ -47,6 +47,8 @@ public:
 	bool leftButton() const;
 	bool rightButton() const;
 	Common::KeyCode getKeyCode() const { return _keyCode; }
+	Common::KeyCode getLastKey() const { return _lastKey; }
+	int getKeyDirection() const { return _keyDirection; }
 	bool isCursorDirection(int flag) const { return (_arrowDirection & flag) != 0;}
 	int getBlockedInput() const { return _blockedInput; }
 	void setBlockedInput(int value) { _blockedInput = value; }

@@ -906,63 +906,100 @@ void GuiOptionsMenu::drawOptionsMenu(int selectedItem, int musicVolumeDiv, int d
 
 // GuiTownMap
 
+static const struct MapPoint { int16 x, y; } kMapPoints[] = {
+	{248, 126}, {226, 126}, {224, 150}, {204, 156},
+	{178, 154}, {176, 138}, {152, 136}, {124, 134},
+	{112, 148}, { 96, 132}, { 92, 114}, {146, 116},
+	{176, 106}, {138, 100}, {104,  94}, { 82,  96},
+	{172,  94}, {116,  80}, {134,  80}, {148,  86},
+	{202, 118}, {178, 120}, {190,  92}
+};
+
+static const struct MapRect { int16 x1, y1, x2, y2; } kMapRects[] = {
+	{240, 116, 264, 134}, {192, 102, 216, 127}, {164,  82, 189,  96},
+	{165,  98, 189, 113}, {108, 108, 162, 124}, {140, 128, 166, 144},
+	{ 85,  99, 104, 122}, { 84, 124, 106, 142}, {125,  92, 154, 106},
+	{104,  70, 128,  87}
+};
+
+static const struct MapExit { int16 moduleNumber, sceneNumber; } kMapExits[] = {
+	{0,  0}, {0, 20}, {0, 16}, {0, 12}, {0, 11},
+	{0,  6}, {0, 10}, {0,  9}, {0, 13}, {0, 17}
+};
+
+void GuiTownMap::startCursor(int location, int &x, int &y) {
+	if (location < 23) {
+		x = kMapPoints[location].x;
+		y = kMapPoints[location].y;
+	} else {
+		// The original's table of points is followed in memory by the table of rectangles
+		const int16 *words = &kMapRects[0].x1;
+		x = words[(location - 23) * 2];
+		y = words[(location - 23) * 2 + 1];
+	}
+}
+
+void GuiTownMap::moveCursorFloppy(int &x, int &y, int bits) {
+	if ((bits & 8) && x < 268)
+		x += 8;
+	if ((bits & 4) && x > 82)
+		x -= 8;
+	if ((bits & 1) && y > 68)
+		y -= 8;
+	if ((bits & 2) && y < 186)
+		y += 8;
+}
+
+int GuiTownMap::findPlace(int x, int y, uint16 unlockMask) {
+	int place = -1;
+	for (int i = 0; i < 10; i++) {
+		const MapRect &r = kMapRects[i];
+		if ((unlockMask & (1 << i)) && x > r.x1 && x < r.x2 && y > r.y1 && y < r.y2)
+			place = i;
+	}
+	return place;
+}
+
+void GuiTownMap::readStatuses(const int16 *scriptVars, uint16 &unlockMask, uint16 &status3, uint16 &status4, uint16 &status5, uint16 &status6) {
+	unlockMask = scriptVars[2];
+	status3 = scriptVars[3];
+	status4 = scriptVars[4];
+	status5 = scriptVars[5];
+	status6 = scriptVars[6];
+}
+
+void GuiTownMap::destination(int place, int location, uint16 status3, uint16 status4, uint16 status5, uint16 status6, int16 &moduleNumber, int16 &sceneNumber) {
+	moduleNumber = kMapExits[place].moduleNumber;
+	sceneNumber = kMapExits[place].sceneNumber;
+	if (status3 == 1) {
+		moduleNumber += 6;
+	} else if (status4 >= 2) {
+		sceneNumber += (status4 - 1) * 30;
+	}
+	if ((location == 7 || location == 8) && status5 == 2 && status6 == 0 && place != 6 && place != 7 && place != 4)
+		sceneNumber = 36;
+}
+
 int GuiTownMap::run() {
 
-	static const struct MapPoint { int16 x, y; } mapPoints[] = {
-		{248, 126}, {226, 126}, {224, 150}, {204, 156},
-		{178, 154}, {176, 138}, {152, 136}, {124, 134},
-		{112, 148}, { 96, 132}, { 92, 114}, {146, 116},
-		{176, 106}, {138, 100}, {104,  94}, { 82,  96},
-		{172,  94}, {116,  80}, {134,  80}, {148,  86},
-		{202, 118}, {178, 120}, {190,  92}
-	};
-
-	static const struct MapRect { int16 x1, y1, x2, y2; } mapRects[] = {
-		{240, 116, 264, 134}, {192, 102, 216, 127}, {164,  82, 189,  96},
-		{165,  98, 189, 113}, {108, 108, 162, 124}, {140, 128, 166, 144},
-		{ 85,  99, 104, 122}, { 84, 124, 106, 142}, {125,  92, 154, 106},
-		{104,  70, 128,  87}
-	};
-
-	static const struct MapExit { int16 moduleNumber, sceneNumber; } mapExits[] = {
-		{0,  0}, {0, 20}, {0, 16}, {0, 12}, {0, 11},
-		{0,  6}, {0, 10}, {0,  9}, {0, 13}, {0, 17}
-	};
-	
 	const int16 kCursorAddX = 8, kCursorAddY = 8;
 
 	int mapRectX1, mapRectX2, mapRectY1, mapRectY2;
 	int mapStatus = 0;
 	uint16 sceneBitMaskStatus;
 	uint16 sceneStatus1, sceneStatus2, sceneStatus3, sceneStatus4;
-	int16 cursorX, cursorY;
+	int cursorX, cursorY;
 	int16 prevCursorX = -1, prevCursorY = -1;
 	int16 locationNumber = _vm->_sceneNumber % 30;
 
-	if (_vm->isFloppy()) {
-		mapRectX1 = 82;
-		mapRectX2 = 268;
-		mapRectY1 = 68;
-		mapRectY2 = 186;
-		sceneBitMaskStatus = _vm->_scriptVars[2];
-		sceneStatus1 = _vm->_scriptVars[89];
-		sceneStatus2 = _vm->_scriptVars[114];
-		sceneStatus3 = _vm->_scriptVars[61];
-		sceneStatus4 = _vm->_scriptVars[92];
-	} else {
-		mapRectX1 = 65;
-		mapRectX2 = 268;
-		mapRectY1 = 66;
-		mapRectY2 = 186;
-		sceneBitMaskStatus = _vm->_scriptVars[2];
-		sceneStatus1 = _vm->_scriptVars[3];
-		sceneStatus2 = _vm->_scriptVars[4];
-		sceneStatus3 = _vm->_scriptVars[5];
-		sceneStatus4 = _vm->_scriptVars[6];
-	}
+	// The same story variables on both versions: 2 unlocked places, 3 chapter change, 4 scene shift, 5 and 6 the special scene
+	mapRectX1 = _vm->isFloppy() ? 82 : 65;
+	mapRectX2 = 268;
+	mapRectY1 = _vm->isFloppy() ? 68 : 66;
+	mapRectY2 = 186;
+	readStatuses(_vm->_scriptVars, sceneBitMaskStatus, sceneStatus1, sceneStatus2, sceneStatus3, sceneStatus4);
 
-	cursorX = mapPoints[locationNumber].x;
-	cursorY = mapPoints[locationNumber].y;
+	startCursor(locationNumber, cursorX, cursorY);
 
 	_vm->_input->waitForKeys();
 
@@ -978,10 +1015,30 @@ int GuiTownMap::run() {
 
 		_vm->_input->handleEvents();
 
-		if (!_vm->isFloppy()) {
-			cursorX = CLIP(_vm->_input->getMouseX(), mapRectX1, mapRectX2);
-			cursorY = CLIP(_vm->_input->getMouseY(), mapRectY1, mapRectY2);
+		if (_vm->isFloppy()) {
+			// Floppy: every frame redraws everything; the held direction bits move the cursor, Esc leaves, Enter over an unlocked place goes there
+			moveCursorFloppy(cursorX, cursorY, _vm->_input->getKeyDirection());
+			drawIcon(50);
+			currMapLocation = findPlace(cursorX, cursorY, sceneBitMaskStatus);
+			if (currMapLocation != -1) {
+				byte *locationName = _vm->_textReader->getString(2, 40 + currMapLocation);
+				_vm->_screen->drawTextOutlined(MIN(cursorX - 2, 283 - _vm->_screen->getTextWidth(locationName)),
+					cursorY - 6, locationName, 119, 120);
+			} else {
+				drawIcon(51, cursorX, cursorY);
+			}
+			if (_vm->_input->getLastKey() == Common::KEYCODE_ESCAPE) {
+				mapStatus = 1;
+			} else if (currMapLocation != -1 && _vm->_input->getLastKey() == Common::KEYCODE_RETURN) {
+				destination(currMapLocation, locationNumber, sceneStatus1, sceneStatus2, sceneStatus3, sceneStatus4, _vm->_moduleNumber, _vm->_sceneNumber);
+				mapStatus = 2;
+			}
+			_vm->syncUpdate();
+			continue;
 		}
+
+		cursorX = CLIP((int)_vm->_input->getMouseX(), mapRectX1, mapRectX2);
+		cursorY = CLIP((int)_vm->_input->getMouseY(), mapRectY1, mapRectY2);
 
 		switch (_vm->_input->getKeyCode()) {
 		case Common::KEYCODE_UP:
@@ -1005,7 +1062,7 @@ int GuiTownMap::run() {
 		prevCursorX = cursorX;
 		prevCursorY = cursorY;
 
-		if (!_vm->isFloppy() && (_vm->_input->getMouseX() != cursorX || _vm->_input->getMouseY() != cursorY))
+		if (_vm->_input->getMouseX() != cursorX || _vm->_input->getMouseY() != cursorY)
 			_vm->_system->warpMouse(cursorX, cursorY);
 
 		if (_vm->_input->getKeyCode() == Common::KEYCODE_ESCAPE || _vm->_input->rightButton()) {
@@ -1014,19 +1071,14 @@ int GuiTownMap::run() {
 			currMapLocation = -1;
 		}
 
+		// The place under the cursor is found every frame (the engine used to find it only when the cursor had moved, so Enter or a click without
+		// a move went to place 0)
+		if (mapStatus == 0)
+			currMapLocation = findPlace(cursorX, cursorY, sceneBitMaskStatus);
+
 		if (cursorChanged) {
-			currMapLocation = -1;
 			selectedMapLocation = -1;
 			drawIcon(50);
-			for (int16 mapLocation = 0; mapLocation < 10; mapLocation++) {
-				const MapRect &mapRect = mapRects[mapLocation];
-				if ((sceneBitMaskStatus & (1 << mapLocation)) && 
-					cursorX >= mapRect.x1 && cursorX <= mapRect.x2 && 
-					cursorY >= mapRect.y1 && cursorY <= mapRect.y2) {
-					currMapLocation = mapLocation;
-					break;
-				}
-			}
 			if (currMapLocation != -1) {
 				byte *locationName = _vm->_textReader->getString(2, 40 + currMapLocation);
 				_vm->_screen->drawTextOutlined(MIN(cursorX - 2, 283 - _vm->_screen->getTextWidth(locationName)), 
@@ -1038,21 +1090,8 @@ int GuiTownMap::run() {
 
 		if (currMapLocation != -1 && (_vm->_input->getKeyCode() == Common::KEYCODE_RETURN || _vm->_input->leftButton())) {
 			selectedMapLocation = currMapLocation;
-			const MapExit &mapExit = mapExits[selectedMapLocation];
-			_vm->_moduleNumber = mapExit.moduleNumber;
-			_vm->_sceneNumber = mapExit.sceneNumber;
-			if (sceneStatus1 == 1) {
-				_vm->_moduleNumber += 6;
-			} else if (sceneStatus2 >= 2) {
-				_vm->_sceneNumber += (sceneStatus2 - 1) * 30;
-			}
-			if ((locationNumber == 7 || locationNumber == 8) &&
-				sceneStatus3 == 2 && sceneStatus4 == 0 &&
-				selectedMapLocation != 6 && selectedMapLocation != 7 && selectedMapLocation != 4) {
-				_vm->_sceneNumber = 36;
-			}
+			destination(selectedMapLocation, locationNumber, sceneStatus1, sceneStatus2, sceneStatus3, sceneStatus4, _vm->_moduleNumber, _vm->_sceneNumber);
 			mapStatus = 2;
-			debug("moduleNumber: %d; sceneNumber: %d", _vm->_moduleNumber, _vm->_sceneNumber);
 		}
 
 		_vm->syncUpdate();

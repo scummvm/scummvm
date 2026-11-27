@@ -94,6 +94,18 @@ public:
 	GuiTownMap(CometEngine *vm) : GuiPage(vm) {};
 	int run();
 	void draw();
+	// The map's rules without any drawing
+	// Where the cursor starts: the pointer position of the place the player is in (location = scene % 30; the original reads past the 23 pointer
+	// positions into the place rectangles for 23 to 29)
+	static void startCursor(int location, int &x, int &y);
+	// Floppy: one frame of the held direction bits (1 up, 2 down, 4 left, 8 right); each limit is tested before its step of 8
+	static void moveCursorFloppy(int &x, int &y, int bits);
+	// The unlocked place (bit of unlockMask) whose rectangle holds the cursor, strictly inside; -1 for none
+	static int findPlace(int x, int y, uint16 unlockMask);
+	// The story variables the map reads, the same on both versions: 2 the unlocked places (one bit each), 3 chapter change, 4 scene shift, 5 and 6 the special scene
+	static void readStatuses(const int16 *scriptVars, uint16 &unlockMask, uint16 &status3, uint16 &status4, uint16 &status5, uint16 &status6);
+	// The module and scene the place leads to
+	static void destination(int place, int location, uint16 status3, uint16 status4, uint16 status5, uint16 status6, int16 &moduleNumber, int16 &sceneNumber);
 };
 
 class GuiMainMenu : public GuiPage {
