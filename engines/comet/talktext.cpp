@@ -135,6 +135,22 @@ int TalkText::getPortraitTalkAnimNumber() {
 	return _portraitTalkAnimNumber;
 }
 
+int TalkText::textDuration(const int *lineWidths, int lineCount, int textSpeed, bool floppy) {
+	// Each line adds its width / 4 to the total, which is kept at a minimum (the floppy's is half the CD's); the text speed then scales it
+	const int minimum = floppy ? 50 : 100;
+	int duration = 0;
+	for (int i = 0; i < lineCount; i++) {
+		duration += lineWidths[i] / 4;
+		if (duration < minimum)
+			duration = minimum;
+	}
+	if (textSpeed == 0)
+		return duration / 2;
+	if (textSpeed == 2)
+		return duration / 2 + duration;
+	return duration;
+}
+
 void TalkText::setText(byte *text) {
 	int lineCount = 0;
 
@@ -144,12 +160,11 @@ void TalkText::setText(byte *text) {
 	_textMaxTextWidth = 0;
 	_moreText = false;
 	_textDuration = 0;
+	int lineWidths[3], lineWidthCount = 0;
 
 	while (*text != '*') {
 		int textWidth = _vm->_screen->getTextWidth(text);
-		_textDuration += textWidth / 4;
-		if (_textDuration < 100)
-			_textDuration = 100;
+		lineWidths[lineWidthCount++] = textWidth;
 		if (textWidth > _textMaxTextWidth)
 			_textMaxTextWidth = textWidth;
 		text += strlen((char*)text) + 1;
@@ -165,11 +180,7 @@ void TalkText::setText(byte *text) {
 	_textMaxTextWidth /= 2;
 	_textMaxTextHeight *= 8;
 
-	if (_textSpeed == 0) {
-		_textDuration /= 2;
-	} else if (_textSpeed == 2) {
-		_textDuration = _textDuration / 2 + _textDuration;
-	}
+	_textDuration = textDuration(lineWidths, lineWidthCount, _textSpeed, _vm->isFloppy());
 
 	_textOriginalDuration = _textDuration;
 
@@ -183,7 +194,7 @@ void TalkText::resetTextValues() {
 
 void TalkText::stopText() {
 	if (_vm->isFloppy()) {
-		if (_textDuration > 1 && _textDuration <= _textOriginalDuration - 3)
+		if (_textDuration > 1 && _textDuration < _textOriginalDuration - 3)
 			_textDuration = 1;
 		if (_vm->_dialog->isRunning())
 			_vm->_dialog->stop();

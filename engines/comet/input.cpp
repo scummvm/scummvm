@@ -266,6 +266,14 @@ void Input::waitForKeys() {
 	}
 }
 
+void Input::waitForLastKeyRelease() {
+	// Direction keys and space never become the last key, so only the other keys are waited for
+	while (_lastKey != Common::KEYCODE_INVALID && !_vm->shouldQuit()) {
+		handleEvents();
+		_vm->delayMillis(20);
+	}
+}
+
 void Input::waitForKeyPress() {
 	waitForKeys();
 	while (_keyCode == Common::KEYCODE_INVALID && _keyDirection == 0 && !_spaceDown && !_leftButton && !_rightButton && !_vm->shouldQuit()) {

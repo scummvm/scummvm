@@ -160,6 +160,8 @@ void Dialog::update() {
 			_vm->_input->waitForKeys();
 		}
 		_isRunning = false;
+		if (_vm->isFloppy())
+			_vm->_input->waitForLastKeyRelease();
 	}
 	
 }
