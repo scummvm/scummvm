@@ -1067,31 +1067,32 @@ void CometEngine::cometMainLoop() {
 			loadgame("comet.000");
 			_input->waitForKeys();
 			break;
-		case Common::KEYCODE_KP_PLUS:
+		default:
+			break;
+		}
+
+		switch (_input->takeDebugAction()) {
+		case 1:
 			_sceneNumber++;
 			debug("## New _sceneNumber = %d", _sceneNumber);
-			_input->waitForKeys();
 			break;
-		case Common::KEYCODE_KP_MINUS:
+		case 2:
 			if (_sceneNumber > 0) {
-				debug("## New _sceneNumber = %d", _sceneNumber);
 				_sceneNumber--;
+				debug("## New _sceneNumber = %d", _sceneNumber);
 			}
-			_input->waitForKeys();
 			break;
-		case Common::KEYCODE_KP_MULTIPLY:
+		case 3:
 			_moduleNumber++;
 			_sceneNumber = 0;
 			debug("## New _moduleNumber = %d", _moduleNumber);
-			_input->waitForKeys();
 			break;
-		case Common::KEYCODE_KP_DIVIDE:
+		case 4:
 			if (_moduleNumber > 0) {
 				_moduleNumber--;
 				_sceneNumber = 0;
 				debug("## New _moduleNumber = %d", _moduleNumber);
 			}
-			_input->waitForKeys();
 			break;
 		default:
 			break;

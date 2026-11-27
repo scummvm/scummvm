@@ -48,6 +48,8 @@ public:
 	bool rightButton() const;
 	Common::KeyCode getKeyCode() const { return _keyCode; }
 	Common::KeyCode getLastKey() const { return _lastKey; }
+	// Developer shortcuts (Ctrl + ] / [ for the next / previous scene, Ctrl + . / , for the next / previous chapter): 1 to 4, taken once
+	int takeDebugAction() { int a = _debugAction; _debugAction = 0; return a; }
 	int getKeyDirection() const { return _keyDirection; }
 	bool isCursorDirection(int flag) const { return (_arrowDirection & flag) != 0;}
 	int getBlockedInput() const { return _blockedInput; }
@@ -70,6 +72,7 @@ protected:
 	Common::KeyCode _keyCode;
 	Common::KeyCode _lastKey;
 	bool _spaceDown;
+	int _debugAction;
 	char _keyAscii;
 	int _keyDirection;
 	int _mouseX, _mouseY;
