@@ -354,7 +354,7 @@ void SmushDemoPlayer::decodeIACT(const byte *block) {
 			cursor++;
 		}
 
-		WRITE_LE_UINT16(destination, sample);
+		WRITE_UINT16(destination, sample); // native endianness
 		destination += 2;
 
 		if (*cursor == 128) {
@@ -365,7 +365,7 @@ void SmushDemoPlayer::decodeIACT(const byte *block) {
 			cursor++;
 		}
 
-		WRITE_LE_UINT16(destination, sample);
+		WRITE_UINT16(destination, sample); // native endianness
 		destination += 2;
 	}
 
