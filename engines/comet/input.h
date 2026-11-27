@@ -64,6 +64,8 @@ public:
 protected:
 	CometEngine *_vm;
 	Common::KeyCode _keyCode;
+	Common::KeyCode _lastKey;
+	bool _spaceDown;
 	char _keyAscii;
 	int _keyDirection;
 	int _mouseX, _mouseY;
@@ -73,6 +75,8 @@ protected:
 	int _mouseCursorDirection;
 	int mouseCalcCursorDirection(int fromX, int fromY, int toX, int toY);
 	int arrowDirectionToWalkDirection(int arrowDirection);
+	int directionKeyBits(Common::KeyCode code) const;
+	bool isModifierKey(Common::KeyCode code) const;
 	byte _fastMode;
 };
 
