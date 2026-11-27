@@ -64,8 +64,7 @@ void CometSurface::clear() {
 	Graphics::Surface::fillRect(Common::Rect(0, 0, 320, 200), 0);
 }
 
-// The window the primitives draw into: the clip window (right and bottom edge exclusive here, inclusive in the
-// original), never larger than the screen.
+// The window the primitives draw into: the clip window, never larger than the screen.
 #define WINDOW_X1 MAX(_clipX1, 0)
 #define WINDOW_Y1 MAX(_clipY1, 0)
 #define WINDOW_X2 (MIN(_clipX2, 320) - 1)
@@ -77,7 +76,6 @@ void CometSurface::putPixel(int x, int y, byte color) {
 }
 
 void CometSurface::hLine(int x, int y, int x2, byte color) {
-	// Callers give the ends in order; the original does not sort them, a swapped line is just drawn here.
 	if (x > x2)
 		SWAP(x, x2);
 	x = MAX(x, WINDOW_X1);
@@ -92,10 +90,10 @@ static int lineOutcode(int x, int y, int wx1, int wy1, int wx2, int wy2) {
 	return (x < wx1 ? 1 : 0) | (x > wx2 ? 2 : 0) | (y < wy1 ? 4 : 0) | (y > wy2 ? 8 : 0);
 }
 
-// Port of the original line routine (read and compared in the emulator). Only the x ends are put in order, a
-// horizontal line is a horizontal line fill, other lines are clipped to the window one end at a time (Cohen-Sutherland;
-// the edges are tried bottom, top, right, left) and then drawn with the integer error rule below. A line that the
-// clipping collapses into one point draws nothing.
+// Original line routine.
+// Only the x ends are put in order, a horizontal line is a horizontal line fill, other lines are clipped to the window
+// one end at a time (Cohen-Sutherland; the edges are tried bottom, top, right, left) and then drawn with the integer
+// error rule below. A line that the clipping collapses into one point draws nothing.
 void CometSurface::drawLine(int x1, int y1, int x2, int y2, byte color) {
 	if (x1 > x2) {
 		SWAP(x1, x2);
@@ -185,8 +183,7 @@ void CometSurface::drawDottedLine(int x1, int y1, int x2, int y2, int color) {
 }
 
 // Filled rectangle, corners inclusive, clipped to the window. Like the original it fills only if the clipped
-// rectangle is more than one pixel wide and tall: a rectangle one pixel wide or tall draws nothing. The corners
-// must be in order; the rectangle command sorts them first (see drawRectangle), as the original's does.
+// rectangle is more than one pixel wide and tall: a rectangle one pixel wide or tall draws nothing.
 void CometSurface::fillRect(int x1, int y1, int x2, int y2, byte color) {
 	x1 = MAX(x1, WINDOW_X1);
 	x2 = MIN(x2, WINDOW_X2);
@@ -686,7 +683,7 @@ void CometSurface::drawFilledPolygon(Common::Array<Common::Point> &poly, byte fi
 	if (outlineColor != 0xFF) {
 		poly.push_back(poly[0]);
 		drawPolygon(poly, outlineColor);
-	}				
+	}
 }
 
 void CometSurface::drawPolygon(Common::Array<Common::Point> &poly, byte color) {
@@ -695,7 +692,6 @@ void CometSurface::drawPolygon(Common::Array<Common::Point> &poly, byte color) {
 }
 
 void CometSurface::drawRectangle(Common::Array<Common::Point> &points, byte fillColor, byte outlineColor) {
-	// The command gives two corners in any order; the original sorts them before it fills and outlines.
 	int x1 = points[0].x, y1 = points[0].y, x2 = points[1].x, y2 = points[1].y;
 	if (x1 > x2)
 		SWAP(x1, x2);
@@ -729,7 +725,7 @@ void CometSurface::setClipY(int clipY1, int clipY2) {
 }
 
 void CometSurface::clipPolygonLeft(Common::Array<Common::Point> **poly, int16 clipLeft) {
-	Common::Array<Common::Point> *points = *poly; 
+	Common::Array<Common::Point> *points = *poly;
 	Common::Array<Common::Point> *clipPoints = new Common::Array<Common::Point>();
 	int16 currX, currY;
 	currX = (*points)[0].x;
@@ -760,11 +756,11 @@ void CometSurface::clipPolygonLeft(Common::Array<Common::Point> **poly, int16 cl
 	if (clipPoints->size() > 0)
 		clipPoints->push_back((*clipPoints)[0]);
 	delete points;
-	*poly = clipPoints;	
+	*poly = clipPoints;
 }
 
 void CometSurface::clipPolygonRight(Common::Array<Common::Point> **poly, int16 clipRight) {
-	Common::Array<Common::Point> *points = *poly; 
+	Common::Array<Common::Point> *points = *poly;
 	Common::Array<Common::Point> *clipPoints = new Common::Array<Common::Point>();
 	int16 currX, currY;
 	currX = (*points)[0].x;
@@ -795,11 +791,11 @@ void CometSurface::clipPolygonRight(Common::Array<Common::Point> **poly, int16 c
 	if (clipPoints->size() > 0)
 		clipPoints->push_back((*clipPoints)[0]);
 	delete points;
-	*poly = clipPoints;	
+	*poly = clipPoints;
 }
 
 void CometSurface::clipPolygonTop(Common::Array<Common::Point> **poly, int16 clipTop) {
-	Common::Array<Common::Point> *points = *poly; 
+	Common::Array<Common::Point> *points = *poly;
 	Common::Array<Common::Point> *clipPoints = new Common::Array<Common::Point>();
 	int16 currX, currY;
 	currX = (*points)[0].x;
@@ -817,7 +813,7 @@ void CometSurface::clipPolygonTop(Common::Array<Common::Point> **poly, int16 cli
 		}
 		if (doClip) {
 			clipPoints->push_back(Common::Point(
-				-(currY - clipTop) * (newX - currX) / (newY - currY) + currX, 
+				-(currY - clipTop) * (newX - currX) / (newY - currY) + currX,
 				clipTop));
 		}
 		currX = (*points)[ptIndex].x;
@@ -826,11 +822,11 @@ void CometSurface::clipPolygonTop(Common::Array<Common::Point> **poly, int16 cli
 	if (clipPoints->size() > 0)
 		clipPoints->push_back((*clipPoints)[0]);
 	delete points;
-	*poly = clipPoints;	
+	*poly = clipPoints;
 }
 
 void CometSurface::clipPolygonBottom(Common::Array<Common::Point> **poly, int16 clipBottom) {
-	Common::Array<Common::Point> *points = *poly; 
+	Common::Array<Common::Point> *points = *poly;
 	Common::Array<Common::Point> *clipPoints = new Common::Array<Common::Point>();
 	int16 currX, currY;
 	currX = (*points)[0].x;
@@ -848,7 +844,7 @@ void CometSurface::clipPolygonBottom(Common::Array<Common::Point> **poly, int16 
 		}
 		if (doClip) {
 			clipPoints->push_back(Common::Point(
-				(-(currY - clipBottom)) * (newX - currX) / (newY - currY) + currX, 
+				(-(currY - clipBottom)) * (newX - currX) / (newY - currY) + currX,
 				clipBottom));
 		}
 		currX = (*points)[ptIndex].x;
@@ -857,7 +853,7 @@ void CometSurface::clipPolygonBottom(Common::Array<Common::Point> **poly, int16 
 	if (clipPoints->size() > 0)
 		clipPoints->push_back((*clipPoints)[0]);
 	delete points;
-	*poly = clipPoints;	
+	*poly = clipPoints;
 }
 
 void CometSurface::drawFilledPolygonBody(Common::Array<Common::Point> &poly, byte color) {
@@ -880,7 +876,7 @@ void CometSurface::drawFilledPolygonBody(Common::Array<Common::Point> &poly, byt
 		workPoints->push_back(pt);
 	}
 	workPoints->push_back((*workPoints)[0]);
-					  
+
 	if (minY == maxY) {
 		delete workPoints;
 		return;
@@ -900,7 +896,7 @@ void CometSurface::drawFilledPolygonBody(Common::Array<Common::Point> &poly, byt
 		clipPolygonTop(&workPoints, _clipY1);
 		clipped = true;
 	}
-	
+
 	if (maxY >= _clipY2 && workPoints->size() > 2) {
 		clipPolygonBottom(&workPoints, _clipY2 - 1);
 		clipped = true;
@@ -982,7 +978,7 @@ void CometSurface::drawFilledPolygonBody(Common::Array<Common::Point> &poly, byt
 	} while (--rowCount);
 
 	delete workPoints;
-	
+
 }
 
 // InterpolatedAnimationCommand
@@ -1035,7 +1031,7 @@ void InterpolatedAnimationCommand::draw(CometSurface *destSurface, int16 x, int1
 		break;
 
 	case kActPixels:
-		destSurface->drawPixels(points, color2); 
+		destSurface->drawPixels(points, color2);
 		break;
 
 	case kActCelRle:
@@ -1071,7 +1067,7 @@ void InterpolatedAnimationElement::build(AnimationElement *elem1, AnimationEleme
 
 		if (cmdIndex < elem1->_commands.size())
 			cmd1 = elem1->_commands[cmdIndex];
-		
+
 		if (cmdIndex < elem2->_commands.size())
 			cmd2 = elem2->_commands[cmdIndex];
 
@@ -1083,7 +1079,7 @@ void InterpolatedAnimationElement::build(AnimationElement *elem1, AnimationEleme
 
 		if (cmdIndex < minCmdCount) {
 			if (cmd1->_cmd == cmd2->_cmd) {
-				interCmd = new InterpolatedAnimationCommand(cmd1->_cmd, 
+				interCmd = new InterpolatedAnimationCommand(cmd1->_cmd,
 					cmd1->_arg1, cmd1->_arg2, cmd2->_arg1, cmd2->_arg2);
 				interCmd->_points.reserve(maxPointsCount * 2);
 				for (uint currPointIndex = 0; currPointIndex < maxPointsCount; ++currPointIndex) {
@@ -1100,7 +1096,7 @@ void InterpolatedAnimationElement::build(AnimationElement *elem1, AnimationEleme
 				}
 				_commands.push_back(interCmd);
 			} else {
-				interCmd = new InterpolatedAnimationCommand(cmd1->_cmd, 
+				interCmd = new InterpolatedAnimationCommand(cmd1->_cmd,
 					cmd1->_arg1, cmd1->_arg2, cmd2->_arg1, cmd2->_arg2);
 				interCmd->_points.reserve(cmd1->_points.size() * 2);
 				for (uint currPointIndex = 0; currPointIndex < cmd1->_points.size(); ++currPointIndex) {
@@ -1108,7 +1104,7 @@ void InterpolatedAnimationElement::build(AnimationElement *elem1, AnimationEleme
 					interCmd->_points.push_back(cmd2->_points[0]);
 				}
 				_commands.push_back(interCmd);
-				interCmd = new InterpolatedAnimationCommand(cmd2->_cmd, 
+				interCmd = new InterpolatedAnimationCommand(cmd2->_cmd,
 					cmd2->_arg1, cmd2->_arg2, cmd2->_arg1, cmd2->_arg2);
 				interCmd->_points.reserve(cmd2->_points.size() * 2);
 				for (uint currPointIndex = 0; currPointIndex < cmd2->_points.size(); ++currPointIndex) {
@@ -1118,7 +1114,7 @@ void InterpolatedAnimationElement::build(AnimationElement *elem1, AnimationEleme
 				_commands.push_back(interCmd);
 			}
 		} else if (minCmdCount == elem1->_commands.size()) {
-			interCmd = new InterpolatedAnimationCommand(cmd2->_cmd, 
+			interCmd = new InterpolatedAnimationCommand(cmd2->_cmd,
 				cmd2->_arg1, cmd2->_arg2, cmd2->_arg1, cmd2->_arg2);
 			interCmd->_points.reserve(cmd2->_points.size() * 2);
 			for (uint currPointIndex = 0; currPointIndex < cmd2->_points.size(); ++currPointIndex) {
@@ -1127,7 +1123,7 @@ void InterpolatedAnimationElement::build(AnimationElement *elem1, AnimationEleme
 			}
 			_commands.push_back(interCmd);
 		} else {
-			interCmd = new InterpolatedAnimationCommand(cmd1->_cmd, 
+			interCmd = new InterpolatedAnimationCommand(cmd1->_cmd,
 				cmd1->_arg1, cmd1->_arg2, cmd1->_arg1, cmd1->_arg2);
 			interCmd->_points.reserve(cmd1->_points.size() * 2);
 			for (uint currPointIndex = 0; currPointIndex < cmd1->_points.size(); ++currPointIndex) {
@@ -1136,7 +1132,7 @@ void InterpolatedAnimationElement::build(AnimationElement *elem1, AnimationEleme
 			}
 			_commands.push_back(interCmd);
 		}
-		
+
 	}
 
 }
