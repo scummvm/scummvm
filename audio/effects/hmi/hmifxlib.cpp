@@ -190,12 +190,12 @@ int HMIFxLib::convertPCMToFloat(HMIPreset *preset, const uint8 *buffer, int samp
 		const int16 *input = (const int16 *)buffer;
 		if (preset->inputFmt->numChannels == 1) {
 			for (int i = 0; i != samples; ++i) {
-				left[i] = (float)input[i];
+				left[i] = (float)READ_LE_INT16(&input[i]);
 			}
 		} else {
 			for (int i = 0; i != samples; ++i) {
-				left[i] = (float)input[i * 2];
-				right[i] = (float)input[i * 2 + 1];
+				left[i] = (float)READ_LE_INT16(&input[i * 2]);
+				right[i] = (float)READ_LE_INT16(&input[i * 2 + 1]);
 			}
 		}
 	}
@@ -239,7 +239,7 @@ int HMIFxLib::convertFloatToPCM(HMIPreset *preset, uint8 *buffer, int samples, i
 			for (int c = 0; c != channels; ++c) {
 				float value = c ? right[i] : left[i];
 				if (!clampOutput) {
-					output[i * channels + c] = hmiFistp16(value);
+					WRITE_LE_UINT16(&output[i * channels + c], hmiFistp16(value));
 					continue;
 				}
 
@@ -250,7 +250,7 @@ int HMIFxLib::convertFloatToPCM(HMIPreset *preset, uint8 *buffer, int samples, i
 					converted = -32767;
 				}
 
-				output[i * channels + c] = (int16)converted;
+				WRITE_LE_UINT16(&output[i * channels + c], (int16)converted);
 			}
 		}
 	}
