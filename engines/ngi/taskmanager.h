@@ -128,6 +128,10 @@ public:
 	void onSuspend();
 	void onResume();
 
+	// Hint bonuses left: showing a hint costs one, the timer starts when none is left
+	int getBonuses() const { return _bonuses; }
+	void setBonuses(int bonuses) { _bonuses = bonuses; }
+
 	int getUpgrade() const { return _upgrade; }
 	void setUpgrade(int upgrade);
 

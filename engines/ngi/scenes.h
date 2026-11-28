@@ -52,7 +52,10 @@ private:
 
 int defaultUpdateCursor();
 void sceneTutorial_check();
+class BaseModalObject;
+BaseModalObject *sceneNotebook_create();
 void sceneNotebook_show();
+bool sceneTutorial_isCompleted();
 class Chapter;
 void sceneChapter_show(Chapter &chapter, bool isStart);
 

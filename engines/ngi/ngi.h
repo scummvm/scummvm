@@ -86,6 +86,7 @@ class Command;
 class FlyPack;
 class TaskManager;
 class ChapterManager;
+class Notebook;
 class GameProject;
 class GameObject;
 class GlobalMessageQueueList;
@@ -273,6 +274,7 @@ public:
 	// 2015 revision (CSingleton<CTaskManager>, CSingleton<CChapterManager>); null in older builds
 	Common::ScopedPtr<TaskManager> _taskManager;
 	Common::ScopedPtr<ChapterManager> _chapterManager;
+	Common::ScopedPtr<Notebook> _notebook;
 	Common::ScopedPtr<AniHandler> _aniHandler;
 
 	Common::Array<Common::Point> _arcadeKeys;

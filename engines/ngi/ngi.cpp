@@ -33,6 +33,7 @@
 
 #include "ngi/ngi.h"
 #include "ngi/chaptermanager.h"
+#include "ngi/notebook.h"
 #include "ngi/taskmanager.h"
 #include "ngi/detection.h"
 #include "ngi/gameloader.h"
@@ -298,10 +299,13 @@ bool NGIEngine::handleGuiEvent(const Common::Event &event) {
 		const bool back = (event.type == Common::EVENT_KEYUP &&
 				(event.kbd.keycode == Common::KEYCODE_ESCAPE || event.kbd.keycode == Common::KEYCODE_AC_BACK)) ||
 			(event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_END && event.customType == kActionCloseDialog);
-		if (event.type == Common::EVENT_LBUTTONUP || back) {
+		// XML projects: the notebook also scratches off hints and shows the hover of its buttons
+		const bool pointer = usesXMLProject() && (event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_MOUSEMOVE);
+		if (event.type == Common::EVENT_LBUTTONUP || back || pointer) {
 			Command cmd;
 			cmd._cmd = kCmdMessage;
-			cmd._messageNum = back ? 37 : 30;
+			cmd._messageNum = back ? kMsgKeyUp : (event.type == Common::EVENT_LBUTTONDOWN ? kMsgLButtonDown :
+				(event.type == Common::EVENT_MOUSEMOVE ? kMsgMouseMove : kMsgLButtonUp));
 			cmd._x = event.mouse.x;
 			cmd._y = event.mouse.y;
 			cmd._param = back ? kActionCloseDialog : 0;

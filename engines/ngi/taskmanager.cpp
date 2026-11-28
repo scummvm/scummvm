@@ -31,6 +31,7 @@
 #include "ngi/objects.h"
 #include "ngi/anihandler.h"
 #include "ngi/chaptermanager.h"
+#include "ngi/notebook.h"
 #include "ngi/scenes.h"
 #include "ngi/taskmanager.h"
 
@@ -145,11 +146,10 @@ private:
 
 } // End of anonymous namespace
 
-// The scene messages of the original (CScene::Message) go to the controller of the notebook scene
-// (CNotebookController::OnMessage), which is not ported yet.
-void notifyNotebook(const char *message, const Common::String &) {
-	Common::String text = Common::String::format("notebook message %s (CNotebookController is not ported)", message);
-	warnOnce(text.c_str());
+// CScene::Message to the notebook scene: its controller (CNotebookController::OnMessage) keeps the task list
+void notifyNotebook(const char *message, const Common::String &param) {
+	if (g_ngi->_notebook)
+		g_ngi->_notebook->onMessage(message, param);
 }
 
 // CTask::LoadParam
@@ -308,6 +308,8 @@ bool TaskManager::init(const Common::Path &path, const ObjectIdList &objectIds) 
 			_tasksByObject[loaded._objectId] = task;
 	}
 
+	if (g_ngi->_notebook)
+		g_ngi->_notebook->sortTasks(); // the original ends CTaskManager's xml loading with CNotebookController::SortTasks
 	return true;
 }
 
@@ -415,7 +417,7 @@ void TaskManager::activateNextTask() {
 // CTaskManager::OnTaskStateChanged
 void TaskManager::onTaskStateChanged(const Common::String &id) {
 	debugC(1, kDebugSceneLogic, "Task %s changed its state", id.c_str());
-	notifyNotebook("TASK_STATE_CHANGED");
+	notifyNotebook("TASK_STATE_CHANGED", id);
 }
 
 // CTaskManager::StartTimer: the waiting time for the next hint depends on the bought upgrade

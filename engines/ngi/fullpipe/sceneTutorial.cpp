@@ -239,44 +239,6 @@ private:
 	bool _finished = false, _shown = false;
 };
 
-class ModalNotebook : public BaseModalObject {
-public:
-	explicit ModalNotebook(Scene &scene) : _scene(scene) {}
-	bool open() {
-		const Common::Path directory(Common::String("data/res_") + g_ngi->getResourceLocale());
-		TextContainer strings;
-		if (!strings.load(directory) || !_font.load(directory.join("Fonts/task_dlg_19.fnt")))
-			return false;
-		_title = strings.getText("STR_FIND_BOOT_SC4_TITLE");
-		return !_title.empty() && _scene._guiManager;
-	}
-
-	bool pollEvent() override { return true; }
-	void saveload() override {}
-	bool init(int) override { return !_closed; }
-	void update() override {
-		g_ngi->_currentScene->render();
-		_scene.render(false);
-		_font.drawCentered(g_ngi->_backgroundSurface, Common::Rect(130, 240, 380, 360), _title);
-	}
-	bool handleMessage(Command *cmd) override {
-		if (cmd->_cmd != kCmdMessage)
-			return false;
-		GuiElement *close = _scene._guiManager->getElement("BTN_SC_NOTEBOOK_CLOSE");
-		if ((cmd->_messageNum == kMsgLButtonUp && close && close->hit(Common::Point(cmd->_x, cmd->_y))) ||
-				cmd->_messageNum == kMsgKeyUp) {
-			_closed = true;
-			return true;
-		}
-		return false;
-	}
-private:
-	Scene &_scene;
-	BitmapFont _font;
-	Common::String _title;
-	bool _closed = false;
-};
-
 void showTutorial(TutorialStep step) {
 	Scene *scene = g_ngi->findScene(resourceId("SC_TUTORIAL"));
 	if (scene) {
@@ -295,16 +257,19 @@ void showTutorial(TutorialStep step) {
 } // End of anonymous namespace
 
 void sceneNotebook_show() {
-	Scene *scene = g_ngi->findScene(resourceId("SC_NOTEBOOK"));
-	if (!scene)
-		return;
-	Common::ScopedPtr<ModalNotebook> notebook(new ModalNotebook(*scene));
-	if (notebook->open()) {
+	BaseModalObject *notebook = sceneNotebook_create();
+	if (notebook) {
 		notebook->_parentObj = g_ngi->_modalObject;
-		g_ngi->_modalObject = notebook.release();
+		g_ngi->_modalObject = notebook;
 		if (g_ngi->getGameLoaderGameVar()->getSubVarAsInt("TutorialStep") == kUseTask)
 			showTutorial(kUseTask);
 	}
+}
+
+// CTutorialManager::IsTutorialCompleted
+bool sceneTutorial_isCompleted() {
+	GameVar *root = g_ngi->getGameLoaderGameVar();
+	return root->getSubVarAsInt("TutorialDisabled") || root->getSubVarAsInt("TutorialStep") >= kDone;
 }
 
 void sceneTutorial_check() {

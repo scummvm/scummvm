@@ -21,6 +21,7 @@ MODULE_OBJS = \
 	metaengine.o \
 	modal.o \
 	motion.o \
+	notebook.o \
 	ngi.o \
 	ngiarchive.o \
 	scene.o \
@@ -35,6 +36,7 @@ MODULE_OBJS = \
 	fullpipe/sceneTutorial.o \
 	fullpipe/sceneChapter.o \
 	fullpipe/sceneIntro.o \
+	fullpipe/sceneNotebook.o \
 	fullpipe/sceneIntroDemo.o \
 	fullpipe/scene01.o \
 	fullpipe/scene02.o \

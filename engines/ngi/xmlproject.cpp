@@ -40,6 +40,7 @@
 #include "ngi/scene.h"
 #include "ngi/statics.h"
 #include "ngi/chaptermanager.h"
+#include "ngi/notebook.h"
 #include "ngi/taskmanager.h"
 
 namespace NGI {
@@ -1352,6 +1353,7 @@ Common::Error GameLoader::loadXML(const Common::Path &projectPath, const SceneTa
 		if (!g_ngi->_chapterManager->init("data/chapter.xml"))
 			return Common::Error(Common::kNoGameDataFoundError, "Could not read the chapters");
 		g_ngi->_taskManager.reset(new TaskManager);
+		g_ngi->_notebook.reset(new Notebook);
 		if (!g_ngi->_taskManager->init("data/tasks.xml", project._objectIds))
 			return Common::Error(Common::kNoGameDataFoundError, "Could not read the tasks");
 		g_ngi->_taskManager->onShow();
