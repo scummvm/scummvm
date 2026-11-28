@@ -567,7 +567,7 @@ void NGIEngine::sceneAutoScrolling() {
 	}
 }
 
-bool NGIEngine::initAndroidSceneLogic(Scene *scene, int entranceId) {
+bool NGIEngine::initSceneLogic(Scene *scene, int entranceId) {
 	_floaters->deleteAllFlies();
 	switch (scene->_sceneId) {
 	case SC_1:
@@ -585,7 +585,7 @@ bool NGIEngine::initAndroidSceneLogic(Scene *scene, int entranceId) {
 
 // Android calls the scene controller's OnUpdate(ms) every frame; the shared scene handler gets the same as kMsgUpdate
 // with the elapsed milliseconds in _param.
-void NGIEngine::updateAndroidSceneLogic(uint32 elapsed) {
+void NGIEngine::updateSceneLogic(uint32 elapsed) {
 	const MessageHandler *handler = getMessageHandlerById(2);
 	if (!handler || !_currentScene || _currentScene->_sceneId == SC_INTRO1)
 		return;
@@ -607,8 +607,8 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 	if (usesXMLProject()) {
 		_inventoryScene = nullptr;
 		Scene *common = findScene(SC_COMMON);
-		Scene *intro2 = isAndroidFullPipe() && scene->_sceneId == SC_INTRO1 ? findScene(SC_INTRO2) : nullptr;
-		if (isAndroidFullPipe() && scene->_sceneId == SC_INTRO1 && (!common || !intro2))
+		Scene *intro2 = scene->_sceneId == SC_INTRO1 ? findScene(SC_INTRO2) : nullptr;
+		if (scene->_sceneId == SC_INTRO1 && (!common || !intro2))
 			return false;
 		scene->_commonQueueScene = common == scene ? nullptr : common;
 		for (const PicAniInfo &ref : scene->_roamingObjects) {
@@ -676,9 +676,9 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 			sceneIntro_initGui(*scene, *intro2, _backgroundSurface.w);
 			sceneIntro_initMan(*scene);
 			addMessageHandler(sceneHandlerIntro, 2);
-		} else if (isAndroidFullPipe()) {
-			if (!initAndroidSceneLogic(scene, entrance._id))
-				debugC(1, kDebugLoading, "Android scene %d has no scene logic yet", scene->_sceneId);
+		} else {
+			if (!initSceneLogic(scene, entrance._id))
+				debugC(1, kDebugLoading, "Scene %d has no scene logic yet", scene->_sceneId);
 		}
 		return true;
 	}

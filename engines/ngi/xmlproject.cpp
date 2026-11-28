@@ -1132,15 +1132,15 @@ private:
 				link->_graphSrc = _graph->getNodeById(ids.first);
 				link->_graphDst = _graph->getNodeById(ids.second);
 				if (!link->_graphSrc || !link->_graphDst || !link->_movGraphReact)
-					return parserError("Incomplete Android motion graph link");
+					return parserError("Incomplete motion graph link");
 			}
 		}
 		if (node->name == "MCTL_ITEM" && !_motionItem->_motionControllerObj)
-			return parserError("Missing Android motion graph");
+			return parserError("Missing motion graph");
 		if (node->name == "MOVEMENT")
 			_scene._aniObjects.back()->_movements.back()->updateCurrDynamicPhase();
 		if (node->name == "OLDANI" && !_scene._aniObjects.back()->_statics)
-			return parserError("Missing initial statics for Android animation");
+			return parserError("Missing initial statics for animation");
 		return true;
 	}
 
@@ -1266,12 +1266,13 @@ void SceneTag::loadSceneXML(const GameProject &project) {
 	const Common::Path path = Common::Path("data/res").join(_tag);
 	XMLSceneParser parser(project, *scene, g_ngi->getResourceLocale());
 	if (!parser.loadStream(SearchMan.createReadStreamForMember(path), path.toString()) || !parser.parse()) {
-		warning("Could not load Full Pipe Android scene %s", _tag.c_str());
+		warning("Could not load Full Pipe scene %s", _tag.c_str());
 		return;
 	}
 
 	// Both files list every scene, the parsers pick the entries of this one.
-	if (g_ngi->isAndroidFullPipe() && _sceneId != SC_INV) {
+	// exits.xml is known from the 2015 revision on
+	if (g_ngi->_gameVersion >= 201509 && _sceneId != SC_INV) {
 		parser.close();
 		if (!parser.loadFile("data/exits.xml") || !parser.parse())
 			return;
@@ -1288,44 +1289,50 @@ void SceneTag::loadSceneXML(const GameProject &project) {
 			return;
 	}
 
-	debugC(1, kDebugXML, "Loaded Full Pipe Android scene %s with %u pictures and %u animations",
+	debugC(1, kDebugXML, "Loaded Full Pipe scene %s with %u pictures and %u animations",
 		_tag.c_str(), scene->_pictureObjects.size(), scene->_aniObjects.size());
 	delete _scene;
 	_scene = scene.release();
 }
 
 Common::Error GameLoader::loadXML(const Common::Path &projectPath, const SceneTag *&start, int &width, int &height) {
-	if (g_ngi->getPlatform() == Common::kPlatformAndroid) {
-		const auto &files = g_ngi->_gameDescription->desc.filesDescriptions;
-		const Common::FSNode gameDirectory(ConfMan.getPath("path"));
-		Common::ScopedPtr<Common::Archive> apk(Common::makeZipArchive(gameDirectory.getChild(files[0].fileName)));
-		Common::ScopedPtr<Common::Archive> obb(Common::makeZipArchive(gameDirectory.getChild(files[1].fileName)));
-		if (!apk || !obb)
-			return Common::Error(Common::kNoGameDataFoundError, "Could not open the Full Pipe APK and OBB archives");
-
-		SearchMan.add("ngi-android-obb", obb.release());
-		SearchMan.add("ngi-android-apk", apk.release());
+	// XML projects may ship in zip containers (the 2015 build: an APK and an OBB), later entries win, so the
+	// containers are added in reverse order of the detection entry. Loose files in the game directory also work.
+	const auto &files = g_ngi->_gameDescription->desc.filesDescriptions;
+	const Common::FSNode gameDirectory(ConfMan.getPath("path"));
+	int fileCount = 0;
+	while (fileCount < (int)ARRAYSIZE(files) && files[fileCount].fileName)
+		fileCount++;
+	for (int i = fileCount - 1; i >= 0; i--) {
+		Common::String name(files[i].fileName);
+		name.toLowercase();
+		if (!name.hasSuffix(".apk") && !name.hasSuffix(".obb"))
+			continue;
+		Common::Archive *archive = Common::makeZipArchive(gameDirectory.getChild(files[i].fileName));
+		if (!archive)
+			return Common::Error(Common::kNoGameDataFoundError, Common::String::format("Could not open the game archive %s", files[i].fileName));
+		SearchMan.add(Common::String("ngi-") + files[i].fileName, archive);
 	}
 
 	_gameProject.reset(new GameProject());
 	GameProject &project = *_gameProject;
 	XMLTextureSizeParser(project).loadSizes();
 	if (!project._objectIds.load("data/obj.h"))
-		return Common::Error(Common::kNoGameDataFoundError, "Could not read the Full Pipe Android object IDs");
+		return Common::Error(Common::kNoGameDataFoundError, "Could not read the Full Pipe object IDs");
 
 	XMLProjectParser parser(project);
 	if (!parser.loadStream(SearchMan.createReadStreamForMember(projectPath), projectPath.toString()) || !parser.parse())
-		return Common::Error(Common::kNoGameDataFoundError, "Could not read the Full Pipe Android project");
+		return Common::Error(Common::kNoGameDataFoundError, "Could not read the Full Pipe project");
 
 	start = parser.startScene();
 	if (!start)
-		return Common::Error(Common::kNoGameDataFoundError, "Could not find the Full Pipe Android start scene");
-	debugC(1, kDebugXML, "Loaded Full Pipe Android project, start scene %s (%hu)",
+		return Common::Error(Common::kNoGameDataFoundError, "Could not find the Full Pipe start scene");
+	debugC(1, kDebugXML, "Loaded Full Pipe project, start scene %s (%hu)",
 		start->_tag.c_str(), static_cast<uint16>(start->_sceneId));
-	if (g_ngi->isAndroidFullPipe() && start->_sceneId == SC_INTRO1) {
+	if (start->_sceneId == SC_INTRO1) {
 		XMLWalkParser walkParser(project._walkData);
 		if (!walkParser.loadFile("data/data.xml") || !walkParser.parse())
-			return Common::Error(Common::kNoGameDataFoundError, "Could not read the Full Pipe Android walking movements");
+			return Common::Error(Common::kNoGameDataFoundError, "Could not read the Full Pipe walking movements");
 	}
 
 	_gameVar = new GameVar();

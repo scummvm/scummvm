@@ -333,7 +333,7 @@ bool NGIEngine::handleGuiEvent(const Common::Event &event) {
 			}
 		}
 		if (event.type == Common::EVENT_LBUTTONUP && (!manager || !manager->hit(event.mouse)) &&
-				isAndroidFullPipe() && _currentScene->_sceneId == SC_1)
+				usesXMLProject() && _currentScene->_sceneId == SC_1)
 			return scene01_click(event.mouse);
 		if (!manager)
 			return false;
@@ -410,14 +410,14 @@ Common::Error NGIEngine::run() {
 				startEntranceId = bootScene->_entrances.front()._id;
 		}
 		if (!_gameLoader->setScene(startSceneId, startEntranceId))
-			return Common::Error(Common::kNoGameDataFoundError, "Could not load the Full Pipe Android start scene");
+			return Common::Error(Common::kNoGameDataFoundError, "Could not load the Full Pipe start scene");
 	} else {
 		result = initGame();
 		if (result.getCode() != Common::kNoError)
 			return result;
 	}
 
-	const bool intro = start && isAndroidFullPipe() && startSceneId == SC_INTRO1;
+	const bool intro = start && startSceneId == SC_INTRO1;
 	byte brightness = intro ? 0 : 255;
 	if (usesXMLProject()) {
 		if (brightness)
@@ -426,7 +426,7 @@ Common::Error NGIEngine::run() {
 			_backgroundSurface.clear(0);
 		_system->copyRectToScreen(_backgroundSurface.getPixels(), _backgroundSurface.pitch, 0, 0, width, height);
 		_system->updateScreen();
-		debugC(1, kDebugDrawing, "Presented first Full Pipe Android frame for %s", start->_tag.c_str());
+		debugC(1, kDebugDrawing, "Presented first Full Pipe frame for %s", start->_tag.c_str());
 	}
 
 	uint32 lastUpdate = _system->getMillis();
@@ -652,12 +652,12 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 	const bool hadModal = _modalObject != nullptr;
 	if (!hadModal && (timedUpdates || _flgGameIsRunning)) {
 		redraw |= _gameLoader->updateContent(elapsed);
-		if (isAndroidFullPipe() && !_modalObject && scene == _currentScene && scene->_sceneId == SC_INTRO1)
+		if (usesXMLProject() && !_modalObject && scene == _currentScene && scene->_sceneId == SC_INTRO1)
 			redraw |= sceneIntro_updateAndroid(elapsed, brightness);
 		if (timedUpdates)
 			processMessages();
-		if (isAndroidFullPipe() && !_modalObject && !_gameLoader->_preloadSceneId) {
-			updateAndroidSceneLogic(elapsed);
+		if (usesXMLProject() && !_modalObject && !_gameLoader->_preloadSceneId) {
+			updateSceneLogic(elapsed);
 			sceneTutorial_check();
 		}
 	}
@@ -676,12 +676,12 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 		stopAllSounds(Sound::kEffect);
 		if (_currentScene->_behaviorController)
 			_currentScene->_behaviorController->onShow(*_currentScene);
-		debugC(2, kDebugDrawing, "Switched Android scene from %d to %d", scene->_sceneId, _currentScene->_sceneId);
+		debugC(2, kDebugDrawing, "Switched scene from %d to %d", scene->_sceneId, _currentScene->_sceneId);
 		redraw = true;
 	}
 	if (timedUpdates && !_modalObject && _gameLoader->_preloadSceneId) {
 		if (!_gameLoader->setScene(_gameLoader->_preloadSceneId, _gameLoader->_preloadEntranceId))
-			return Common::Error(Common::kNoGameDataFoundError, "Could not enter the requested Android scene");
+			return Common::Error(Common::kNoGameDataFoundError, "Could not enter the requested scene");
 		_gameLoader->_preloadSceneId = _gameLoader->_preloadEntranceId = 0;
 		brightness = 255;
 		redraw = true;
@@ -693,7 +693,7 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 	} else if (_currentScene && (timedUpdates ? redraw : renderScene)) {
 		_currentScene->render();
 		if (_inventoryScene) {
-			if (isAndroidFullPipe()) {
+			if (usesXMLProject()) {
 				getGameLoaderInventory()->render();
 				if (_inventoryScene->_guiManager)
 					_inventoryScene->_guiManager->render(_backgroundSurface);

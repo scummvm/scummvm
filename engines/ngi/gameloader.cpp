@@ -233,7 +233,7 @@ bool GameLoader::setScene(int sceneId, int entranceId) {
 	if (xmlEntrances) {
 		if (entrance->_queueId && !runQueue(entrance->_queueId, 0))
 			return false;
-		debugC(1, kDebugSceneLogic, "Entered Android scene %d through entrance %d, queue %d", sceneId, entranceId, entrance->_queueId);
+		debugC(1, kDebugSceneLogic, "Entered scene %d through entrance %d, queue %d", sceneId, entranceId, entrance->_queueId);
 		return true;
 	}
 

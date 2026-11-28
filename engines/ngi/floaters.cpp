@@ -78,7 +78,7 @@ void FlyPack::init(GameVar *var) {
 }
 
 void FlyPack::addFly(Scene *sc, int x, int y, int priority, int flags) {
-	const bool android = g_ngi->isAndroidFullPipe();
+	const bool android = g_ngi->_gameVersion >= 201509; // millisecond timers, see CFlyPack::OnUpdate
 	AniObject *ani = new AniObject(g_ngi->findScene(SC_COMMON)->findAniObjectById(ANI_FLY, -1));
 	if (android)
 		ani->_copyId = ++_flyCounter;
@@ -116,7 +116,7 @@ void FlyPack::addFly(Scene *sc, int x, int y, int priority, int flags) {
 void FlyPack::onUpdate(uint32 elapsed) {
 	// Android (CFlyPack::OnUpdate) keeps the Windows logic but runs on milliseconds: the idle time and the step
 	// (speed * elapsed) scale with the frame time, 83 ms per Windows tick (16600 = 200 * 83, 1660 = 20 * 83).
-	const bool android = g_ngi->isAndroidFullPipe();
+	const bool android = g_ngi->_gameVersion >= 201509; // millisecond timers, see CFlyPack::OnUpdate
 	const double minSpeed = android ? 0.02 : 2.0;
 
 	for (uint i = 0; i < _flies.size(); ++i) {
