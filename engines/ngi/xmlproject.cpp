@@ -1204,6 +1204,7 @@ private:
 			action->_heroOffsetY = intProperty(*node, "y");
 			action->_heroMirror = boolProperty(*node, "heroMirror");
 			action->_weight = intProperty(*node, "ves");
+			action->_activity = strtof(node->values.getValOrDefault("act", "1.0").c_str(), nullptr);
 			const Common::String item = node->values.getValOrDefault("curor_obj_id");
 			if (item == "ANY_OBJECT")
 				action->_cursorObjectId = -2;

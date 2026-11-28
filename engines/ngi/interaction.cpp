@@ -505,6 +505,9 @@ bool Interact::load(MfcArchive &file) {
 }
 
 bool Interact::canRun(GameObject *obj1, GameObject *obj2, int invId) {
+	if (_activity < 0.9999f)
+		return false;
+
 	if (_sceneId > 0 && g_ngi->_currentScene && g_ngi->_currentScene->_sceneId != _sceneId)
 		return false;
 
@@ -588,6 +591,23 @@ bool Entrance::load(MfcArchive &file) {
 	_heroId = file.readUint32LE();
 
 	return true;
+}
+
+bool InteractionController::setActive(const Common::String &name, int sceneId, int objectId, float act, float add) {
+	for (Interact *interaction : _interactions) {
+		if ((sceneId && interaction->_sceneId != sceneId) || (objectId && interaction->_objectId != objectId))
+			continue;
+		if (interaction->_actionName != name)
+			continue;
+
+		if (add == 0.0f)
+			interaction->_activity = act;
+		else
+			interaction->_activity += add;
+		return true;
+	}
+
+	return false;
 }
 
 } // End of namespace NGI

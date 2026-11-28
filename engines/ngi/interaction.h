@@ -51,6 +51,7 @@ class Interact : public CObject {
 	int _weight;
 	uint _flags;
 	Common::String _actionName;
+	float _activity = 1.0f; // Android CInteract act: below 0.9999 the interaction cannot run (SET_ACTIVE_INTERACTION)
 
  public:
 	Interact();
@@ -87,6 +88,10 @@ public:
 	bool handleInteraction(AniObject *subj, GameObject *obj, int invId);
 
 	Interact *findInteraction(int obId, int obId2, int obId3);
+
+	// CInteractionController::SetActive: the first interaction with this name (in the scene and for the object,
+	// when given) gets its activity set to act, or increased by add when add is not 0
+	bool setActive(const Common::String &name, int sceneId, int objectId, float act, float add);
 };
 
 struct Entrance {
