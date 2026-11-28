@@ -62,8 +62,10 @@ public:
 	void screenTransitionEffect();
 	void screenScrollEffect(byte *newScreen, int scrollDirection);
 
-	void buildPalette(byte *sourcePal, byte *destPal, int value);
-	void buildRedPalette(byte *sourcePal, byte *destPal, int value);
+	static void buildPalette(byte *sourcePal, byte *destPal, int value);
+	static void buildRedPalette(byte *sourcePal, byte *destPal, int value);
+	// What the screen shows of a palette: the VGA keeps the top 6 bits of every value and expands them to 8
+	static void vgaPalette(const byte *source, byte *dest, int count);
 	void paletteFadeIn();
 	void paletteFadeOut();
 	void paletteFadeCore(int fadeStep);

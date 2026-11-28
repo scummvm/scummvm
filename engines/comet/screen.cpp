@@ -266,9 +266,10 @@ void Screen::buildRedPalette(byte *sourcePal, byte *destPal, int value) {
 		byte r = *src++;
 		byte g = *src++;
 		byte b = *src++;
-		*destPal++ = ((r + g + b + 100) / 4 - r) * value / 16 + r;
-		*destPal++ = g * (16 - value) / 16;
-		*destPal++ = b * (16 - value) / 16;
+		// Shifts, not divisions: the original rounds towards minus infinity when the red channel moves down
+		*destPal++ = ((((r + g + b + 100) >> 2) - r) * value >> 4) + r;
+		*destPal++ = g * (16 - value) >> 4;
+		*destPal++ = b * (16 - value) >> 4;
 	}
 }
 
@@ -317,8 +318,17 @@ void Screen::setWhitePalette(int value) {
 	_vm->_system->updateScreen();
 }
 
+void Screen::vgaPalette(const byte *source, byte *dest, int count) {
+	for (int i = 0; i < count * 3; i++) {
+		const byte value = source[i] >> 2;
+		dest[i] = (value << 2) | (value >> 4);
+	}
+}
+
 void Screen::setPartialPalette(byte *palette, int start, int count) {
-	_vm->_system->getPaletteManager()->setPalette(palette+(start*3), start, count);
+	byte vgaColors[768];
+	vgaPalette(palette + start * 3, vgaColors, count);
+	_vm->_system->getPaletteManager()->setPalette(vgaColors, start, count);
 }
 
 void Screen::setFullPalette(byte *palette) {
