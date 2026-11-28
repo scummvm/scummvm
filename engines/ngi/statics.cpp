@@ -872,6 +872,12 @@ void AniObject::updateStepPos() {
 	int ox = _movement->_x;
 	int oy = _movement->_y;
 
+	if (g_ngi->_gameVersion >= 201509 && _movement->_curFrame < (int)_movement->_phases.size() - 1) {
+		const Common::Point pending = _stepArray.getPoint(-1, _stepArray.getPointsCount());
+		stopCutMovement(pending);
+		return;
+	}
+
 	point = _movement->getMovementSize(1, _targetFrame);
 	int x = point.x;
 	int y = point.y;
@@ -1001,7 +1007,28 @@ L12:
 	}
 }
 
+// CMovement::Stop of a movement that is cut before its last phase (a walk after a partial cycle): the ending statics
+// goes to the origin of the current phase plus the last step of the movement (mirrored: backwards). Nothing of the
+// unplayed phases is added. A statics is placed by its anchor, the origin plus its some-offset.
+void AniObject::stopCutMovement(const Common::Point &pending) {
+	Statics *statics = _movement->_nextStatic;
+	const bool mirrored = (_flags & 8) != 0;
+	const int originX = _x + (mirrored ? -_movement->_nextStepX : _movement->_nextStepX) + pending.x;
+	const int originY = _y + _movement->_nextStepY + pending.y;
+	const Common::Point some = statics->getSomeXY();
+
+	_statics = statics;
+	_movement = nullptr;
+	_targetFrame = -1;
+	setPos(mirrored ? originX - (statics->getDimensions().x - some.x) : originX + some.x, originY + some.y);
+}
+
 void AniObject::adjustSomeXY() {
+	if (_movement && g_ngi->_gameVersion >= 201509 && _movement->_curFrame < (int)_movement->_phases.size() - 1) {
+		stopCutMovement(Common::Point());
+		return;
+	}
+
 	if (_movement) {
 		Common::Point point;
 
@@ -1728,6 +1755,33 @@ Common::Point Movement::getCurrDynamicPhaseXY() const {
 	if (_mirrorNext && _curPhase == _nextStatic)
 		return Common::Point(_curPhase->getDimensions().x - _curPhase->_someX, _curPhase->_someY);
 	return Common::Point(_curPhase->_someX, _curPhase->_someY);
+}
+
+Common::Point Movement::getCenterMovementSize(int idx, int dynidx) {
+	// CMovement::GetMovementSize: the displacement of the sprite center, from the start (idx 0: the previous
+	// statics, idx 1: the current phase) to the phase dynidx (-1: the end). Same terms as getCenterDisplacement.
+	const int last = (int)_phases.size() - 1;
+	const int target = dynidx < 0 || dynidx > last ? last : dynidx;
+	Dims startSize;
+	float dx = 0, dy = 0;
+	int first;
+	if (!idx) {
+		startSize = _prevStatic->getDimensions();
+		dx = _prevStepX;
+		dy = _prevStepY;
+		first = 1;
+	} else {
+		startSize = getPhaseSize(_curFrame);
+		first = _curFrame + 1;
+	}
+	const Dims endSize = getPhaseSize(target);
+	for (int i = first; i <= target && i < (int)_framePosOffsets.size(); ++i) {
+		dx += _framePosOffsets[i].x;
+		dy += _framePosOffsets[i].y;
+	}
+	dx += (endSize.x - startSize.x) * 0.5f;
+	dy += (endSize.y - startSize.y) * 0.5f;
+	return Common::Point((int)roundf(dx), (int)roundf(dy));
 }
 
 Common::Point Movement::getMovementSize(int idx, int dynidx) {

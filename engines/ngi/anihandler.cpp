@@ -636,17 +636,23 @@ int AniHandler::getNumMovements(int objectId, int idx1, int idx2) {
 }
 
 Common::Point AniHandler::getNumCycles(Movement *mov, int x, int y, int *mult, int *len, int flag) {
-	Common::Point point = mov->getMovementSize(0, -1);
+	// CAniHandler::GetNumCycles measures with CMovement::GetMovementSize, the center displacement of the 2015 revision
+	const bool centered = g_ngi->_gameVersion >= 201509;
+	auto size = [&](int idx, int dynidx) {
+		return centered ? mov->getCenterMovementSize(idx, dynidx) : mov->getMovementSize(idx, dynidx);
+	};
+
+	Common::Point point = size(0, -1);
 	int p1x = point.x;
 	int p1y = point.y;
 
 	int newmult = 0;
 
 	if (abs(p1y) > abs(p1x)) {
-		if (mov->getMovementSize(0, -1).y)
-			newmult = (int)((double)y / mov->getMovementSize(0, -1).y);
-	} else if (mov->getMovementSize(0, -1).x) {
-		newmult = (int)((double)x / mov->getMovementSize(0, -1).x);
+		if (size(0, -1).y)
+			newmult = (int)((double)y / size(0, -1).y);
+	} else if (size(0, -1).x) {
+		newmult = (int)((double)x / size(0, -1).x);
 	}
 
 	if (newmult < 0)
@@ -659,7 +665,7 @@ Common::Point AniHandler::getNumCycles(Movement *mov, int x, int y, int *mult, i
 
 	if (flag) {
 		if (abs(p1y) > abs(p1x)) {
-			while (abs(p1y * newmult + mov->getMovementSize(0, phase).y) < abs(y)) {
+			while (abs(p1y * newmult + size(0, phase).y) < abs(y)) {
 				sz = mov->_currMovement ? mov->_currMovement->_phases.size() : mov->_phases.size();
 
 				if (phase > sz)
@@ -668,7 +674,7 @@ Common::Point AniHandler::getNumCycles(Movement *mov, int x, int y, int *mult, i
 				phase++;
 			}
 		} else {
-			while (abs(p1x * newmult + mov->getMovementSize(0, phase).x) < abs(x)) {
+			while (abs(p1x * newmult + size(0, phase).x) < abs(x)) {
 				sz = mov->_currMovement ? mov->_currMovement->_phases.size() : mov->_phases.size();
 
 				if (phase >= sz)
@@ -692,7 +698,7 @@ Common::Point AniHandler::getNumCycles(Movement *mov, int x, int y, int *mult, i
 	if (*len > 0) {
 		++*mult;
 
-		point = mov->getMovementSize(0, *len);
+		point = size(0, *len);
 		p2x = point.x;
 		p2y = point.y;
 
