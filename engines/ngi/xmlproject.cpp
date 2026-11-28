@@ -814,12 +814,9 @@ private:
 
 		picture->_picture = new Texture();
 		picture->_rotation = strtof(node->values.getValOrDefault("rot").c_str(), nullptr);
-		// A picture may borrow its texture from another scene (scene 19 shows a scene 18 wheel).
-		int16 textureScene = _scene._sceneId;
-		if (node->values.contains("scene") && !readId(node->values["scene"], textureScene))
-			return parserError("Unknown texture scene " + node->values["scene"]);
+		// CPictureObject ignores a "scene" attribute (sc_19 has one that names scene 18 while the texture is in scene 19).
 		const Common::String resource = Common::String::format("%08hu/%08hu",
-			getParentNode(node)->name == "INVENTORY" ? 0 : static_cast<uint16>(textureScene), static_cast<uint16>(picture->_id));
+			getParentNode(node)->name == "INVENTORY" ? 0 : static_cast<uint16>(_scene._sceneId), static_cast<uint16>(picture->_id));
 		loadTexture(*picture->_picture, resource, isLocalized(*node));
 		picture->setOXY2();
 		_scene.addPicture(picture.release());
