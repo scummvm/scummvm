@@ -400,8 +400,16 @@ Common::Error NGIEngine::run() {
 		mapper->disableAllGameKeymaps();
 		mapper->setGameKeymapState("ngi-default", true);
 		// Debugging aid: --boot-param=N starts in scene N (1 to 38) instead of the intro.
-		startSceneId = ConfMan.getInt("boot_param") ? convertScene(ConfMan.getInt("boot_param")) : start->_sceneId;
-		if (!_gameLoader->setScene(startSceneId, 0))
+		// The scene is entered through its first entrance, so the hero is placed and the entry queue runs.
+		int startEntranceId = 0;
+		startSceneId = start->_sceneId;
+		if (ConfMan.getInt("boot_param")) {
+			startSceneId = convertScene(ConfMan.getInt("boot_param"));
+			const Scene *bootScene = _gameProject->findScene(startSceneId);
+			if (bootScene && !bootScene->_entrances.empty())
+				startEntranceId = bootScene->_entrances.front()._id;
+		}
+		if (!_gameLoader->setScene(startSceneId, startEntranceId))
 			return Common::Error(Common::kNoGameDataFoundError, "Could not load the Full Pipe Android start scene");
 	} else {
 		result = initGame();
