@@ -136,9 +136,18 @@ public:
 		if (!_man->_movement && !_shown) {
 			const Dims man = _man->getFullSize();
 			const Dims cloud = _cloud->getFullSize();
+			// CTutorialController::LoadLayout: clouds 4 and 5 are placed without subtracting their height
 			_pos = Common::Point(_man->_x + (_layout._mirror ? man.x - 50 : 50 - cloud.x),
-				_man->_y + man.y - cloud.y - 50);
-			const int buttonY = _pos.y + (cloud.y - (_button ? _button->_size.y : 0)) / 2 + (_layout._cloud == 2 ? 40 : 50);
+				_man->_y + man.y - (_layout._cloud > 3 ? 0 : cloud.y) - 50);
+			// The button (and the bottom of the text) sits half a cloud down, with a different shift per cloud/tutorial
+			int shift = 50;
+			if (_layout._cloud == 4)
+				shift = 70;
+			else if (_layout._cloud == 2)
+				shift = 40;
+			else if (_step == kLast)
+				shift = 57; // TUTORIAL_LAST (EXTRA_TUTORIAL_USE_DEVICES +15 and EXTRA_TUTORIAL_SEE_HELP +7 are not used here)
+			const int buttonY = _pos.y + (cloud.y - (_button ? _button->_size.y : 0)) / 2 + shift;
 			if (_button) {
 				_button->setPos(Common::Point(_pos.x + (cloud.x - _button->_size.x) / 2, buttonY));
 				_button->showAndActivate();
