@@ -43,6 +43,7 @@ class StepArray : public CObject {
 	Common::Point getCurrPoint() const;
 	Common::Point getPoint(int index, int offset) const;
 	bool gotoNextPoint();
+	bool isEndOfSteps() const { return _isEos; }
 	void insertPoints(const PointList &points);
 };
 
@@ -244,6 +245,7 @@ public:
 	void setTargetFrame(int val) { _targetFrame = val; }
 	void adjustSomeXY();
 	void stopCutMovement(const Common::Point &pending);
+	void stopMovementToPrev(bool keepSounds);
 
 	bool startMovement(int movementId, int messageQueueId, int dynPhaseIdx, bool mirror = false);
 	bool startAnimEx(int movid, int parId, int flag1, int flag2);

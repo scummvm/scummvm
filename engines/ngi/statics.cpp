@@ -1020,7 +1020,52 @@ void AniObject::stopCutMovement(const Common::Point &pending) {
 	_statics = statics;
 	_movement = nullptr;
 	_targetFrame = -1;
-	setPos(mirrored ? originX - (statics->getDimensions().x - some.x) : originX + some.x, originY + some.y);
+	// A statics is placed by its anchor: mirrored, the sprite extends to the right of the anchor by the some-offset
+	setPos(mirrored ? originX - some.x : originX + some.x, originY + some.y);
+}
+
+// CAniObject::StopMovementToPrev (movement stopped by a new walk or a script): the object goes back to the previous statics of the
+// running movement, keeping the horizontal center of the sprite; the vertical position is that of the statics at the start of the
+// movement (the movement origin minus the steps taken since: the phase offsets and the sliding steps).
+void AniObject::stopMovementToPrev(bool keepSounds) {
+	if (!_movement || !(_flags & 1))
+		return;
+
+	Movement *mov = _movement;
+	Statics *prev = mov->_prevStatic;
+	const bool mirrored = (_flags & 8) != 0;
+
+	// The sliding steps applied so far (the last point stays applied when the array is exhausted)
+	Common::Point applied = _stepArray.getPoint(0, _stepArray.getCurrPointIndex());
+	if (_stepArray.isEndOfSteps())
+		applied += _stepArray.getCurrPoint();
+
+	int originY = _y - applied.y - mov->_prevStepY;
+	for (int i = 1; i <= mov->_curFrame && i < (int)mov->_framePosOffsets.size(); ++i)
+		originY -= mov->_framePosOffsets[i].y;
+
+	const Dims current = mov->_curPhase->getDimensions();
+	const Dims previous = prev->getDimensions();
+	const Common::Point some = prev->getSomeXY();
+	const int centerX = mirrored ? _x - current.x / 2 : _x + current.x / 2;
+
+	_statics = prev;
+	_movement = nullptr;
+	_targetFrame = -1;
+	_flags &= ~1;
+	_stepArray.clear();
+	if (mov->_mirrorPrev)
+		_flags ^= 8;
+
+	// Anchor of the statics for the kept center: left edge + some-offset, mirrored right edge - some-offset
+	const bool nowMirrored = (_flags & 8) != 0;
+	setPos(nowMirrored ? centerX + previous.x / 2 - some.x : centerX - previous.x / 2 + some.x, originY + some.y);
+
+	if (!keepSounds && g_ngi->_gameVersion >= 201509) {
+		mov->unload();
+		for (int i = 0; i < g_ngi->_currSoundListCount; ++i)
+			g_ngi->_currSoundList1[i]->stopByCreator(_id);
+	}
 }
 
 void AniObject::adjustSomeXY() {

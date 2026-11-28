@@ -130,7 +130,19 @@ bool scene01_click(Common::Point pos) {
 			return handleObjectInteraction(hero, target, item);
 		}
 	}
-	return scene._motionController->startMove(hero, pos.x, pos.y, 0, 0) != nullptr;
+	// CFPController::TrySwipeMan (a tap): only while the hero is on the graph; when the point cannot be walked to, the nearest
+	// point of the graph is tried
+	MotionController *controller = scene._motionController.get();
+	if (g_ngi->_gameVersion >= 201509 && !controller->checkPoint(hero->_x, hero->_y))
+		return false;
+	if (controller->startMove(hero, pos.x, pos.y, 0, 0))
+		return true;
+	if (g_ngi->_gameVersion < 201509)
+		return false;
+	const Common::Point nearest = controller->getNearestWalkPoint(pos.x, pos.y);
+	if (nearest.x == -1 && nearest.y == -1)
+		return false;
+	return controller->startMove(hero, nearest.x, nearest.y, 0, 0) != nullptr;
 }
 
 int sceneHandler01(Command *cmd) {

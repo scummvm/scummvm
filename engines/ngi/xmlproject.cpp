@@ -98,6 +98,7 @@ public:
 private:
 	GameVar &_walkData;
 	GameVar *_object = nullptr;
+	GameVar *_ladder = nullptr;
 
 	CUSTOM_XML_PARSER(XMLWalkParser) {
 		XML_KEY(DATA)
@@ -115,9 +116,26 @@ private:
 		if (node->ignore || node->depth == 1)
 			return true;
 
-		if (node->depth == 2 && node->name == "Test_walk") {
-			_object = _walkData.addSubVarAsInt(parent->name, 0);
-			return _object != nullptr;
+		if (node->depth == 2 && (node->name == "Test_walk" || node->name == "Test_Ladder")) {
+			// One variable per object: ANI_MAN has Test_Ladder (CMctlLadder::FillData) and then Test_walk (CMctlGraph::FillData)
+			GameVar *object = _walkData.getSubVarByName(parent->name);
+			if (!object)
+				object = _walkData.addSubVarAsInt(parent->name, 0);
+			if (!object)
+				return false;
+			if (node->name == "Test_Ladder") {
+				_ladder = object->addSubVarAsInt("Test_Ladder", 0);
+				return _ladder != nullptr;
+			}
+			_object = object;
+			return true;
+		}
+		if (node->depth == 3 && parent->name == "Test_Ladder") {
+			GameVar *direction = _ladder->addSubVarAsInt(node->name, 0); // Up / Down
+			if (!direction)
+				return false;
+			for (const auto &attr : node->values)
+				direction->setSubVarAsInt(attr._key, atoi(attr._value.c_str()));
 		}
 		if (node->depth == 3 && parent->name == "Test_walk") {
 			GameVar *direction = _object->addSubVarAsInt(node->name, 0);

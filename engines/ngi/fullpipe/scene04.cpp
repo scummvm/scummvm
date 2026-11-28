@@ -348,7 +348,9 @@ void sceneHandler04_walkClimbLadder(Command *ex) {
 
 	g_vars->scene04_ladder->attachObject(g_ngi->_aniMan);
 
-	if (g_vars->scene04_soundPlaying) {
+	if (g_vars->scene04_ladder->_ladmovements.empty()) {
+		warning("STUB/untested: the ladder could not attach the hero (no Test_Ladder data)");
+	} else if (g_vars->scene04_soundPlaying) {
 		g_vars->scene04_ladder->_ladmovements.front()->movementIds->upStartId = MV_MAN_STARTLADDER2;
 		g_vars->scene04_ladder->_ladmovements.front()->movementIds->upGoId = MV_MAN_GOLADDER2;
 		g_vars->scene04_ladder->_ladmovements.front()->movementIds->upStopId = MV_MAN_STOPLADDER2;

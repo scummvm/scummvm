@@ -119,7 +119,7 @@ bool InteractionController::handleInteraction(AniObject *subj, GameObject *obj, 
 				y += size.y / 2 - anchor.y;
 			}
 			if (x != subj->_x || y != subj->_y) {
-				queue.reset(getCurrSceneSc2MotionController()->makeQueue(subj, x, y, 0, action->_heroStaticId));
+				queue.reset(getCurrSceneSc2MotionController()->makeQueue(subj, x, y, 0, action->_heroStaticId, action->_heroMirror));
 				if (!queue)
 					return false;
 			}
@@ -183,7 +183,7 @@ bool InteractionController::handleInteraction(AniObject *subj, GameObject *obj, 
 
 			if (abs(xpos - subj->_x) > 1 || abs(ypos - subj->_y) > 1) {
 				debugC(0, kDebugPathfinding, "Calling makeQueue() at [%d, %d]", xpos, ypos);
-				mq = getSc2MctlCompoundBySceneId(g_ngi->_currentScene->_sceneId)->makeQueue(subj, xpos, ypos, 1, cinter->_heroStaticId);
+				mq = getSc2MctlCompoundBySceneId(g_ngi->_currentScene->_sceneId)->makeQueue(subj, xpos, ypos, 1, cinter->_heroStaticId, cinter->_heroMirror);
 				if (mq) {
 					dur = mq->calcDuration(subj);
 					delete mq;
@@ -355,7 +355,7 @@ bool InteractionController::handleInteraction(AniObject *subj, GameObject *obj, 
 
 		if (abs(xpos - subj->_x) > 1 || abs(ypos - subj->_y) > 1
 				|| (inter->_heroStaticId != 0 && (subj->_statics == nullptr || subj->_statics->_staticsId != inter->_heroStaticId))) {
-			mq = getSc2MctlCompoundBySceneId(g_ngi->_currentScene->_sceneId)->startMove(subj, xpos, ypos, 1, inter->_heroStaticId);
+			mq = getSc2MctlCompoundBySceneId(g_ngi->_currentScene->_sceneId)->startMove(subj, xpos, ypos, 1, inter->_heroStaticId, inter->_heroMirror);
 
 			if (!mq)
 				return false;
