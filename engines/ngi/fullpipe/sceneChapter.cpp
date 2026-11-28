@@ -27,6 +27,7 @@
 #include "ngi/anihandler.h"
 #include "backends/keymapper/keymapper.h"
 #include "ngi/scenes.h"
+#include "ngi/chaptermanager.h"
 #include "common/file.h"
 #include "common/formats/xmlparser.h"
 
@@ -34,34 +35,37 @@ namespace NGI {
 
 namespace {
 
+// CChapterController::ReadSettingsXml (CHAPTER_CONTROLLER of chapter.xml) and the texts of the dialog
 class ChapterSettings : public Common::XMLParser {
 public:
-	explicit ChapterSettings(const char *id) : _id(id) {}
+	explicit ChapterSettings(const Chapter &chapter) : _chapter(chapter) {}
 
 	bool load(const Common::Path &directory) {
-		if (!loadFile("data/chapter.xml") || !parse() || !_number || _textId.empty())
+		if (!loadFile("data/chapter.xml") || !parse())
 			return false;
 		close();
 
 		TextContainer texts;
 		if (!texts.load(directory))
 			return false;
-		_title = texts.getText("STR_CHAPTER");
-		_text = texts.getText(_textId);
-		if (_title.empty() || _text.empty())
-			return false;
-		_title += Common::String::format("%d", _number);
-		return true;
+		// CChapterController::OnShow: "STR_CHAPTER" and the number, the last chapter has a title of its own
+		if (_chapter.isFinal()) {
+			_title = texts.getText("STR_CHAPTER_FINAL_1");
+		} else {
+			_title = texts.getText("STR_CHAPTER");
+			if (!_title.empty())
+				_title += Common::String::format("%d", _chapter._number);
+		}
+		_text = texts.getText(_chapter.getTextId());
+		return !_title.empty() && !_text.empty();
 	}
 
 	Common::String _title, _text;
 	int _fadeIn = 1025, _fadeOut = 1025, _soundDelay = 4500, _charDelay = 123;
 	bool _textAppearance = false;
-	int _countShow = 0;
 
 private:
-	Common::String _id, _textId;
-	int _chapterIndex = 0, _number = 0;
+	const Chapter &_chapter;
 
 	CUSTOM_XML_PARSER(ChapterSettings) {
 		XML_KEY(CHAPTERS)
@@ -83,21 +87,8 @@ private:
 	} PARSER_END()
 
 	bool parserCallback_CHAPTERS(ParserNode *) { return true; }
-
-	bool parserCallback_CHAPTER(ParserNode *node) {
-		++_chapterIndex;
-		if (node->values["id"] == _id) {
-			_number = _chapterIndex;
-			_countShow = atoi(node->values.getValOrDefault("countShow").c_str());
-		}
-		return true;
-	}
-
-	bool parserCallback_START(ParserNode *node) {
-		if (_number == _chapterIndex)
-			_textId = node->values["text_id"];
-		return true;
-	}
+	bool parserCallback_CHAPTER(ParserNode *) { return true; }
+	bool parserCallback_START(ParserNode *) { return true; }
 
 	static int delay(ParserNode *node, const char *key, int defaultValue) {
 		if (!node->values.contains(key))
@@ -126,7 +117,7 @@ private:
 
 class ModalChapter : public BaseModalObject {
 public:
-	ModalChapter(Scene &scene, const char *id) : _scene(scene), _settings(id) {}
+	ModalChapter(Scene &scene, const Chapter &chapter) : _scene(scene), _chapter(chapter), _settings(chapter) {}
 
 	~ModalChapter() override {
 		if (_shown) {
@@ -144,11 +135,11 @@ public:
 			warning("Could not read Android chapter settings or text for %s", locale.c_str());
 			return false;
 		}
-		if (_settings._countShow == 1)
+		// CChapterController::OnRender: the last chapter uses task_dlg_25 for both the title and the text, the other
+		// chapters task_dlg_30, with task_dlg_38 for the title in Russian
+		if (!_font.load(fonts.join(_chapter.isFinal() ? "task_dlg_25.fnt" : "task_dlg_30.fnt")))
 			return false;
-		if (!_font.load(fonts.join("task_dlg_30.fnt")))
-			return false;
-		if (locale == "ru") {
+		if (locale == "ru" && !_chapter.isFinal()) {
 			_titleFont.reset(new BitmapFont());
 			if (!_titleFont->load(fonts.join("task_dlg_38.fnt")))
 				return false;
@@ -205,10 +196,11 @@ public:
 		if (_fader.brightness() < 255)
 			g_ngi->drawAlphaRectangle(0, 0, frame.w, frame.h, _fader.brightness());
 		const BitmapFont &titleFont = _titleFont ? *_titleFont : _font;
-		titleFont.drawCentered(frame, Common::Rect(130, 300, 360, _titleFont ? 385 : 405),
+		const bool small = _titleFont || _chapter.isFinal(); // the rectangles of CChapterController::OnRender
+		titleFont.drawCentered(frame, Common::Rect(130, 300, 360, small ? 385 : 405),
 			_settings._title.substr(0, _visibleChars));
 		if (_visibleChars > _settings._title.size())
-			_font.drawCentered(frame, Common::Rect(440, 180, 685, _titleFont ? 495 : 505),
+			_font.drawCentered(frame, Common::Rect(440, 180, 685, small ? 495 : 505),
 				_settings._text.substr(0, _visibleChars - _settings._title.size()));
 	}
 
@@ -226,6 +218,7 @@ private:
 
 	bool _shown = false;
 	Scene &_scene;
+	const Chapter &_chapter;
 	ChapterSettings _settings;
 	BitmapFont _font;
 	Common::ScopedPtr<BitmapFont> _titleFont;
@@ -236,16 +229,15 @@ private:
 
 } // End of anonymous namespace
 
-void sceneChapter_show(const char *chapterId) {
-	GameVar *shown = g_ngi->getGameLoaderGameVar()->getSubVarByName("CHAPTERS");
-	if (shown->getSubVarAsInt(chapterId))
-		return;
+// CChapterController::ShowDialog and CGame::PushScene(SC_CHAPTER): the dialog counts as shown (start: 1, finish: 2)
+void sceneChapter_show(Chapter &chapter, bool isStart) {
 	Scene *scene = g_ngi->findScene(SC_CHAPTER);
 	if (!scene)
 		return;
-	Common::ScopedPtr<ModalChapter> dialog(new ModalChapter(*scene, chapterId));
+	chapter._isStart = isStart; // selects the text of the dialog
+	Common::ScopedPtr<ModalChapter> dialog(new ModalChapter(*scene, chapter));
 	if (dialog->open()) {
-		shown->setSubVarAsInt(chapterId, 1);
+		chapter._countShow = isStart ? 1 : 2;
 		dialog->_parentObj = g_ngi->_modalObject;
 		g_ngi->_modalObject = dialog.release();
 	}

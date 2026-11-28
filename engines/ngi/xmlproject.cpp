@@ -39,6 +39,7 @@
 #include "ngi/utils.h"
 #include "ngi/scene.h"
 #include "ngi/statics.h"
+#include "ngi/chaptermanager.h"
 #include "ngi/taskmanager.h"
 
 namespace NGI {
@@ -1348,6 +1349,8 @@ Common::Error GameLoader::loadXML(const Common::Path &projectPath, const SceneTa
 	_gameVar->addSubVarAsInt("CHAPTERS", 0);
 	if (g_ngi->_gameVersion >= 201509) { // tasks.xml is known from the 2015 revision on
 		g_ngi->_chapterManager.reset(new ChapterManager);
+		if (!g_ngi->_chapterManager->init("data/chapter.xml"))
+			return Common::Error(Common::kNoGameDataFoundError, "Could not read the chapters");
 		g_ngi->_taskManager.reset(new TaskManager);
 		if (!g_ngi->_taskManager->init("data/tasks.xml", project._objectIds))
 			return Common::Error(Common::kNoGameDataFoundError, "Could not read the tasks");

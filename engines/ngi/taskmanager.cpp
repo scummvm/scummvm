@@ -30,6 +30,7 @@
 #include "ngi/gameloader.h"
 #include "ngi/objects.h"
 #include "ngi/anihandler.h"
+#include "ngi/chaptermanager.h"
 #include "ngi/scenes.h"
 #include "ngi/taskmanager.h"
 
@@ -57,13 +58,6 @@ void warnOnce(const char *what) {
 		reported[what] = true;
 		warning("STUB: %s", what);
 	}
-}
-
-// The scene messages of the original (CScene::Message) go to the controller of the notebook scene
-// (CNotebookController::OnMessage), which is not ported yet.
-void notifyNotebook(const char *message) {
-	Common::String text = Common::String::format("notebook message %s (CNotebookController is not ported)", message);
-	warnOnce(text.c_str());
 }
 
 // CDebugger::IsCheater: the debug class is not ported
@@ -150,6 +144,13 @@ private:
 };
 
 } // End of anonymous namespace
+
+// The scene messages of the original (CScene::Message) go to the controller of the notebook scene
+// (CNotebookController::OnMessage), which is not ported yet.
+void notifyNotebook(const char *message, const Common::String &) {
+	Common::String text = Common::String::format("notebook message %s (CNotebookController is not ported)", message);
+	warnOnce(text.c_str());
+}
 
 // CTask::LoadParam
 void Task::loadParam(const Task &source) {
@@ -545,13 +546,6 @@ void TaskManager::syncGame(Common::Serializer &s) {
 	_visitedScenes.resize(visitedCount);
 	for (int &sceneId : _visitedScenes)
 		s.syncAsSint32LE(sceneId);
-}
-
-// CChapterManager::SetActiveChapter
-void ChapterManager::setActiveChapter(int chapter) {
-	if (chapter != _activeChapter)
-		warnOnce("CChapterManager::SetActiveChapter: achievements and analytics of a new chapter are not ported");
-	_activeChapter = chapter;
 }
 
 } // End of namespace NGI

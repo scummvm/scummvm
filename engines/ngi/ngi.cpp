@@ -32,6 +32,7 @@
 #include "graphics/surface.h"
 
 #include "ngi/ngi.h"
+#include "ngi/chaptermanager.h"
 #include "ngi/taskmanager.h"
 #include "ngi/detection.h"
 #include "ngi/gameloader.h"

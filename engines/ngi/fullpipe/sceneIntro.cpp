@@ -23,6 +23,7 @@
 
 #include "ngi/constants.h"
 #include "ngi/behavior.h"
+#include "ngi/chaptermanager.h"
 #include "ngi/gameloader.h"
 #include "ngi/motion.h"
 #include "ngi/scenes.h"
@@ -138,7 +139,7 @@ void sceneHandlerIntro_part2() {
 void sceneIntro_end() {
 	if (g_vars->sceneIntro_playing && g_ngi->isAndroidFullPipe()) {
 		g_ngi->_gameLoader->preloadScene(SC_1, TrubaLeft);
-		sceneChapter_show("CHAPTER_1");
+		g_ngi->_chapterManager->showChapterDialog("CHAPTER_1", true);
 	}
 	g_vars->sceneIntro_playing = false;
 }

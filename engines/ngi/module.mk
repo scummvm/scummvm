@@ -3,6 +3,7 @@ MODULE := engines/ngi
 MODULE_OBJS = \
 	anihandler.o \
 	behavior.o \
+	chaptermanager.o \
 	console.o \
 	floaters.o \
 	font.o \

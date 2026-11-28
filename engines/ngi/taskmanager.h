@@ -49,6 +49,9 @@ struct TaskHint {
 	bool enabled = true;
 };
 
+// CScene::Message to the notebook scene (CNotebookController::OnMessage)
+void notifyNotebook(const char *message, const Common::String &param = Common::String());
+
 class Task {
 public:
 	// 0 not activated, 1 activated, 2 activated (seen in the notebook, guess), 3 closed
@@ -152,17 +155,6 @@ private:
 	int _bonuses = 5;
 
 	uint32 getSystemTimeMs() const;
-};
-
-// CChapterManager, reduced to the active chapter. The original also updates the achievements and the analytics
-// when the chapter changes (CChapterManager::SetActiveChapter, 208 lines, not reviewed yet).
-class ChapterManager {
-public:
-	int getActiveChapter() const { return _activeChapter; }
-	void setActiveChapter(int chapter);
-
-private:
-	int _activeChapter = 0;
 };
 
 } // End of namespace NGI

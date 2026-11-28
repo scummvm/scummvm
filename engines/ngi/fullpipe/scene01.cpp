@@ -20,6 +20,7 @@
  */
 
 #include "ngi/ngi.h"
+#include "ngi/chaptermanager.h"
 #include "ngi/taskmanager.h"
 
 #include "ngi/objectnames.h"
@@ -96,7 +97,7 @@ void scene01_initScene(Scene *sc, int entrance) {
 		// CSc01Controller::OnShow (the scene is marked as visited by the common scene setup afterwards)
 		g_ngi->_chapterManager->setActiveChapter(1);
 		if (!g_ngi->_taskManager->isSceneVisited(sc->_sceneId)) {
-			sceneChapter_show("CHAPTER_1");
+			g_ngi->_chapterManager->showChapterDialog("CHAPTER_1", true);
 			g_ngi->_taskManager->activateTask("FIND_BOOT_SC4");
 		}
 	} else {
