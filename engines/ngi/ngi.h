@@ -84,6 +84,8 @@ struct Cursor;
 struct Entrance;
 class Command;
 class FlyPack;
+class TaskManager;
+class ChapterManager;
 class GameProject;
 class GameObject;
 class GlobalMessageQueueList;
@@ -268,6 +270,9 @@ public:
 	Common::ScopedPtr<MovTable> _movTable;
 
 	Common::ScopedPtr<FlyPack> _floaters;
+	// 2015 revision (CSingleton<CTaskManager>, CSingleton<CChapterManager>); null in older builds
+	Common::ScopedPtr<TaskManager> _taskManager;
+	Common::ScopedPtr<ChapterManager> _chapterManager;
 	Common::ScopedPtr<AniHandler> _aniHandler;
 
 	Common::Array<Common::Point> _arcadeKeys;

@@ -29,6 +29,7 @@
 #include "ngi/input.h"
 #include "ngi/behavior.h"
 #include "ngi/floaters.h"
+#include "ngi/taskmanager.h"
 
 #include "ngi/constants.h"
 #include "ngi/objectnames.h"
@@ -586,6 +587,10 @@ bool NGIEngine::initSceneLogic(Scene *scene, int entranceId) {
 // Android calls the scene controller's OnUpdate(ms) every frame; the shared scene handler gets the same as kMsgUpdate
 // with the elapsed milliseconds in _param.
 void NGIEngine::updateSceneLogic(uint32 elapsed) {
+	// CFPController::OnUpdate
+	if (_taskManager)
+		_taskManager->onUpdate(elapsed);
+
 	const MessageHandler *handler = getMessageHandlerById(2);
 	if (!handler || !_currentScene || _currentScene->_sceneId == SC_INTRO1)
 		return;
@@ -679,6 +684,9 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		} else {
 			if (!initSceneLogic(scene, entrance._id))
 				debugC(1, kDebugLoading, "Scene %d has no scene logic yet", scene->_sceneId);
+			// Every scene controller of the original ends its OnShow with CTaskManager::VisitScene
+			if (_taskManager)
+				_taskManager->visitScene(scene->_sceneId);
 		}
 		return true;
 	}

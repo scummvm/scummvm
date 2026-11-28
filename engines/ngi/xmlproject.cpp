@@ -39,6 +39,7 @@
 #include "ngi/utils.h"
 #include "ngi/scene.h"
 #include "ngi/statics.h"
+#include "ngi/taskmanager.h"
 
 namespace NGI {
 
@@ -1344,9 +1345,15 @@ Common::Error GameLoader::loadXML(const Common::Path &projectPath, const SceneTa
 	XMLSceneDataParser sceneDataParser(*_gameVar);
 	if (!sceneDataParser.loadFile("data/data.xml") || !sceneDataParser.parse())
 		return Common::Error(Common::kNoGameDataFoundError, "Could not read the scene data");
-	_gameVar->addSubVarAsInt("TASKS", 0);
-	_gameVar->addSubVarAsInt("VISITED", 0);
 	_gameVar->addSubVarAsInt("CHAPTERS", 0);
+	if (g_ngi->_gameVersion >= 201509) { // tasks.xml is known from the 2015 revision on
+		g_ngi->_chapterManager.reset(new ChapterManager);
+		g_ngi->_taskManager.reset(new TaskManager);
+		if (!g_ngi->_taskManager->init("data/tasks.xml", project._objectIds))
+			return Common::Error(Common::kNoGameDataFoundError, "Could not read the tasks");
+		g_ngi->_taskManager->onShow();
+		warning("STUB: the task state is not saved yet (TaskManager::syncGame is not hooked into the savegames)");
+	}
 	width = parser.width();
 	height = parser.height();
 	return Common::kNoError;

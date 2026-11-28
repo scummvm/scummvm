@@ -28,6 +28,7 @@
 #include "ngi/interaction.h"
 #include "ngi/objects.h"
 #include "ngi/scene.h"
+#include "ngi/taskmanager.h"
 
 namespace NGI {
 
@@ -120,10 +121,16 @@ void executeUserCommand(Command *cmd) {
 		scene->rotateExit(findId(cmd->_args.getValOrDefault("picId")), cmd->_args.getValOrDefault("where"));
 	} else if (type == "EXIT_RESET_INTERSECT") {
 		scene->resetExitIntersect(findId(cmd->_args.getValOrDefault("picId")), boolArg(cmd, "intersect"));
-	} else if (type == "GO_MCTL" || type == "MOUSE" || type == "SET_CENTER" || type == "TASK_ACTIVATE" ||
-			type == "TASK_DEACTIVATE" || type == "TUTORIAL_ACTIVATE" || type == "SHOW_CHAPTER_DIALOG" || type == "CATALOG" ||
+	} else if (type == "TASK_ACTIVATE") {
+		const Common::String taskId = cmd->_args.getValOrDefault("taskId");
+		if (g_ngi->_taskManager && !(boolArg(cmd, "check_closed") && g_ngi->_taskManager->isTaskClosed(taskId)))
+			g_ngi->_taskManager->activateTask(taskId);
+	} else if (type == "TASK_DEACTIVATE") {
+		if (g_ngi->_taskManager)
+			g_ngi->_taskManager->deactivateTask(cmd->_args.getValOrDefault("taskId"));
+	} else if (type == "GO_MCTL" || type == "MOUSE" || type == "SET_CENTER" || type == "TUTORIAL_ACTIVATE" || type == "SHOW_CHAPTER_DIALOG" || type == "CATALOG" ||
 			type == "ENABLE_CHARACTER" || type == "HINT_ENABLE" || type == "ADD_ACHIEVEMENT_ACTIVITY" || type == "SHOW_REVIEW") {
-		// Handled by CFPController::ExecuteUserCmd, waiting for the subsystems they belong to
+		// Handled by CFPController::ExecuteUserCmd, waiting for the subsystems they belong to (TASK_* are in taskmanager.cpp)
 		static Common::HashMap<Common::String, bool> reported;
 		if (!reported.contains(type)) {
 			reported[type] = true;

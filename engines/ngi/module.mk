@@ -29,6 +29,7 @@ MODULE_OBJS = \
 	statesaver.o \
 	xmlproject.o \
 	statics.o \
+	taskmanager.o \
 	utils.o \
 	fullpipe/sceneTutorial.o \
 	fullpipe/sceneChapter.o \

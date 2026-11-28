@@ -20,6 +20,7 @@
  */
 
 #include "ngi/ngi.h"
+#include "ngi/taskmanager.h"
 
 #include "ngi/objectnames.h"
 #include "ngi/constants.h"
@@ -92,12 +93,11 @@ void scene01_initScene(Scene *sc, int entrance) {
 		uint32 buttonId;
 		if (g_ngi->_gameProject->_objectIds.findId("ST_LBN_2N", buttonId))
 			g_ngi->lift_setButton(sO_Level2, buttonId);
-		GameVar *root = g_ngi->getGameLoaderGameVar();
-		GameVar *visited = root->getSubVarByName("VISITED");
-		if (!visited->getSubVarAsInt("SC_1")) {
+		// CSc01Controller::OnShow (the scene is marked as visited by the common scene setup afterwards)
+		g_ngi->_chapterManager->setActiveChapter(1);
+		if (!g_ngi->_taskManager->isSceneVisited(sc->_sceneId)) {
 			sceneChapter_show("CHAPTER_1");
-			root->getSubVarByName("TASKS")->setSubVarAsInt("FIND_BOOT_SC4", 1);
-			visited->setSubVarAsInt("SC_1", 1);
+			g_ngi->_taskManager->activateTask("FIND_BOOT_SC4");
 		}
 	} else {
 		g_ngi->lift_setButton(sO_Level2, ST_LBN_2N);
@@ -160,7 +160,7 @@ int sceneHandler01(Command *cmd) {
 			const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
 			if (ids.findId("ANI_INV_EGGBLACK", blackEgg) && ids.findId("ANI_INV_EGGCOIN", coinEgg) &&
 					!inventory->getCountItemsWithId(blackEgg) && !inventory->getCountItemsWithId(coinEgg))
-				g_ngi->getGameLoaderGameVar()->getSubVarByName("TASKS")->setSubVarAsInt("GET_OBJECT_SC1", 0);
+				g_ngi->_taskManager->deactivateTask("GET_OBJECT_SC1");
 			return 0;
 		}
 		if (!cmd->_messageNum) {
