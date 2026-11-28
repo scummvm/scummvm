@@ -120,6 +120,8 @@ void Exit::setState(int newState) {
 	releaseTime = -1;
 	if (!arrow)
 		return;
+	if (state == 3)
+		return; // rotating: the arrow keeps its current look (CExit::SetState does nothing for 3)
 	if (state == 1) {
 		arrow->_flags |= 4;
 		pressed->_flags &= ~4;
@@ -131,6 +133,45 @@ void Exit::setState(int newState) {
 			pressed->_flags |= 4;
 		else
 			pressed->_flags &= ~4;
+	}
+}
+
+// CExit::SetAngle
+void Exit::setAngle(float degrees) {
+	angle = degrees;
+	if (arrow)
+		arrow->_encodedRotation = pressed->_angle = (int)degrees;
+}
+
+// CExitManager::RotateArrow: MSG_TOLADDER turns the arrow around, MSG_FROMLADDER turns it back, anything else sets 0
+void Exit::rotateTo(const Common::String &where) {
+	float target = 0.0f;
+	if (where == "MSG_TOLADDER") {
+		target = angle + 180.0f;
+		if (target >= 360.0f)
+			target -= 360.0f;
+	} else if (where == "MSG_FROMLADDER") {
+		target = angle - 180.0f;
+		if (target < 0.0f)
+			target += 360.0f;
+	}
+	if (target != angle) {
+		newAngle = target;
+		setState(3);
+	}
+}
+
+// CExit::OnUpdate, rotating part
+void Exit::updateRotation(uint32 elapsed) {
+	if (state != 3)
+		return;
+	const bool up = newAngle > angle;
+	setAngle(angle + (up ? 1 : -1) * elapsed * 0.4f);
+	if (up ? angle >= newAngle : angle <= newAngle) {
+		// CExit::StopRotate
+		setAngle(newAngle);
+		setState(1);
+		newAngle = 0;
 	}
 }
 
@@ -158,7 +199,7 @@ void Scene::initExits(Scene &common) {
 			const Dims arrowSize = exit.arrow->getFullSize();
 			exit.arrow->setPos(center.x - arrowSize.x / 2, center.y - arrowSize.y / 2);
 			exit.pressed->setPos(center.x - pressedSize.x / 2, center.y - pressedSize.y / 2);
-			exit.arrow->_encodedRotation = exit.pressed->_angle = exit.angle;
+			exit.arrow->_encodedRotation = exit.pressed->_angle = (int)exit.angle;
 			exit.arrow->_objectFlags = exit.pressed->_objectFlags = 0;
 		}
 		exit.setState(exit.state);
@@ -169,6 +210,18 @@ void Scene::setExitState(int pictureId, int state) {
 	for (Exit &exit : _exits)
 		if (!pictureId || exit.destination->_id == pictureId)
 			exit.setState(state);
+}
+
+void Scene::rotateExit(int pictureId, const Common::String &where) {
+	for (Exit &exit : _exits)
+		if (exit.destination->_id == pictureId)
+			exit.rotateTo(where);
+}
+
+void Scene::resetExitIntersect(int pictureId, bool intersect) {
+	for (Exit &exit : _exits)
+		if (exit.destination->_id == pictureId)
+			exit.intersect = intersect;
 }
 
 void Scene::updateExitInput(Common::Point pos, Common::EventType type) {
@@ -731,7 +784,10 @@ bool Scene::update(int counterdiff) {
 				exit.setState(1);
 			if (exit.state == 1 && !exit.arrow->_movement)
 				exit.arrow->startMovement(exit.movementId, 0, -1);
-			const int z = g_ngi->_aniMan ? g_ngi->_aniMan->_z + 1 : exit.destination->_z - 1;
+			exit.updateRotation(counterdiff);
+			int z = g_ngi->_aniMan ? g_ngi->_aniMan->_z + 1 : exit.destination->_z - 1;
+			if (exit.intersect && z >= exit.destination->_z && (exit.destination->_flags & 4))
+				z = exit.destination->_z - 1;
 			exit.arrow->_z = exit.pressed->_z = z;
 		}
 		if (_behaviorController)

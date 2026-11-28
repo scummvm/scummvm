@@ -1179,7 +1179,7 @@ private:
 				if (PictureObject *object = _scene.findPictureObjectById(id, 0)) {
 					Exit exit;
 					exit.destination = object;
-					exit.angle = intProperty(*node, "angle");
+					exit.angle = strtof(node->values.getValOrDefault("angle").c_str(), nullptr);
 					exit.offset = Common::Point(intProperty(*node, "offsetX"), intProperty(*node, "offsetY"));
 					exit.state = atoi(node->values.getValOrDefault("state", "1").c_str());
 					_scene._exits.push_back(exit);

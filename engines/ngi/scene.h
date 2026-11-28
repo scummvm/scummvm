@@ -42,9 +42,15 @@ struct Exit {
 	AniObject *arrow = nullptr;
 	PictureObject *pressed = nullptr;
 	Common::Point offset;
-	int angle = 0, state = 1, releaseTime = -1;
+	// CExit: state 0 hidden, 1 shown, 2 pressed, 3 rotating the arrow to newAngle (degrees, 0.4 per millisecond)
+	float angle = 0, newAngle = 0;
+	int state = 1, releaseTime = -1;
 	int movementId = 0;
+	bool intersect = false; // the arrow is drawn behind the destination picture when they overlap
 	void setState(int newState);
+	void setAngle(float degrees);
+	void rotateTo(const Common::String &where);
+	void updateRotation(uint32 elapsed);
 };
 
 class Scene : public Background {
@@ -59,6 +65,8 @@ class Scene : public Background {
 	Common::Array<Exit> _exits;
 	void initExits(Scene &common);
 	void setExitState(int pictureId, int state);
+	void rotateExit(int pictureId, const Common::String &where);
+	void resetExitIntersect(int pictureId, bool intersect);
 	void updateExitInput(Common::Point pos, Common::EventType type);
 	int16 _heroId = 0;
 	Common::ScopedPtr<GuiManager> _guiManager;
