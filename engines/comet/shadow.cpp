@@ -963,8 +963,8 @@ void CometEngine::drawBeam(int x1, int y1, int x2, int y2) {
 	int currX1 = x1, currY1 = y1, currX2, currY2;
 	for (int i = 1; i <= 10; i++) {
 		byte color = randomValue(7) + 144;
-		currX2 = randomValue(8) + (x2 - x1) * i / 10 + x1 - 2;
-		currY2 = randomValue(8) + (y2 - y1) * i / 10 + y1 - 2;
+		currX2 = randomValue(4) + (x2 - x1) * i / 10 + x1 - 2;
+		currY2 = randomValue(4) + (y2 - y1) * i / 10 + y1 - 2;
 		_screen->drawLine(currX1, currY1, currX2, currY2, color);
 		currX1 = currX2;
 		currY1 = currY2;
