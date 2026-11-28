@@ -98,7 +98,8 @@ int sceneHandler02(Command *ex) {
 		break;
 
 	case kMsgUpdate:
-		if (g_nmi->_aniMan2) {
+		// Android: CFPController scrolls, Scene::update drives behaviors and audio.
+		if (g_nmi->_aniMan2 && !g_nmi->isAndroidFullPipe()) {
 			if (g_nmi->_aniMan2->_x < g_nmi->_sceneRect.left + 200)
 				g_nmi->_currentScene->_x = g_nmi->_aniMan2->_x - g_nmi->_sceneRect.left - 300;
 
@@ -126,9 +127,11 @@ int sceneHandler02(Command *ex) {
 		}
 
 		g_nmi->_floaters->onUpdate();
-		g_nmi->_behaviorManager->update();
+		if (!g_nmi->isAndroidFullPipe()) {
+			g_nmi->_behaviorManager->update();
 
-		g_nmi->startSceneTrack();
+			g_nmi->startSceneTrack();
+		}
 		break;
 
 	default:

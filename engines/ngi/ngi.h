@@ -324,6 +324,10 @@ public:
 	int getStateValue(const Common::String &name, const char *state);
 
 	void sceneAutoScrolling();
+	// Android: runs the shared per-scene logic (initScene, message handler) for scenes that have it.
+	bool initAndroidSceneLogic(Scene *scene, int entranceId);
+	void updateAndroidSceneLogic(uint32 elapsed);
+	uint32 _sceneLogicRemainder = 0;
 	bool doSetScene(const Entrance &entrance);
 	Scene *findScene(int sceneId);
 	void setSceneMusicParameters(GameVar *var);

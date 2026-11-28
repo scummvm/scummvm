@@ -381,6 +381,7 @@ Common::Error NGIEngine::run() {
 		if (getGameGID() != GID_FULLPIPE)
 			return Common::kUnsupportedGameidError;
 		_gameLoader.reset(new GameLoader());
+		_floaters.reset(new FlyPack);
 		result = _gameLoader->loadXML("data/FullPipe.xml", start, width, height);
 		if (result.getCode() != Common::kNoError)
 			return result;
@@ -647,8 +648,10 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 			redraw |= sceneIntro_updateAndroid(elapsed, brightness);
 		if (timedUpdates)
 			processMessages();
-		if (isAndroidFullPipe() && !_modalObject && !_gameLoader->_preloadSceneId)
+		if (isAndroidFullPipe() && !_modalObject && !_gameLoader->_preloadSceneId) {
+			updateAndroidSceneLogic(elapsed);
 			sceneTutorial_check();
+		}
 	}
 	const bool renderScene = !_modalObject;
 	if (_modalObject && (timedUpdates || _flgGameIsRunning)) {
