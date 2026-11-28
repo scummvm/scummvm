@@ -23,6 +23,7 @@
 
 #include "common/endian.h"
 #include "comet/music.h"
+#include "comet/pacing.h"
 #include "comet/resourcemgr.h"
 
 namespace Comet {
@@ -105,6 +106,7 @@ MusicPlayer::MusicPlayer(CometEngine *vm) : _vm(vm) {
 	_generalVolume = 0;
 	_musicTimer = 0;
 	_nextUpdateTimer = musicSync;
+	_tickCarry = 0;
 	_regBDConf = 0xC0;
 	
 	initTables();
@@ -144,7 +146,7 @@ int MusicPlayer::readBuffer(int16 *buffer, const int numSamples) {
 			buffer += render;
 		} else {
 			update();
-			_nextUpdateTimer = musicSync / 4;
+			_nextUpdateTimer = pacingMusicTickSamples(_rate, _tickCarry);
 		}
 	}
 
