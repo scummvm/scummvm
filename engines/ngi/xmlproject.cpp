@@ -30,6 +30,8 @@
 #include "ngi/objectnames.h"
 #include "ngi/gameloader.h"
 #include "ngi/behavior.h"
+#include "ngi/physics.h"
+#include "ngi/sceneobjects.h"
 #include "ngi/tremble.h"
 #include "ngi/zcontroller.h"
 #include "ngi/constants.h"
@@ -914,32 +916,51 @@ private:
 		return true;
 	}
 
+	// CSelection::Init: the object is kept (stub methods, sceneobjects.h), the subtree is skipped
 	bool parserCallback_SELECTION(ParserNode *node) {
+		Common::ScopedPtr<Selection> selection(new Selection(&_scene));
+		if (!parseObject(*selection, *node))
+			return false;
+		_scene._selections.push_back(selection.release());
 		warning("STUB: XML <SELECTION>");
 		node->ignore = true;
 		return true;
 	}
 
+	// IObjectBuilder::CreateBaseObjects MOVEANI / MOVELINEANI
 	bool parserCallback_MOVEANI(ParserNode *node) {
-		warning("STUB: XML <MOVEANI>");
-		node->ignore = true;
-		return true;
+		return addMoveAni(new MoveAniObject(&_scene), node, "MOVEANI");
 	}
 
 	bool parserCallback_MOVELINEANI(ParserNode *node) {
-		warning("STUB: XML <MOVELINEANI>");
+		return addMoveAni(new MoveLineAniObject(&_scene), node, "MOVELINEANI");
+	}
+
+	bool addMoveAni(MoveAniObject *animation, ParserNode *node, const char *name) {
+		_scene.addAni(animation, true);
+		if (!parseObject(*animation, *node))
+			return false;
+		animation->_sceneId = _scene._sceneId;
+		warning("STUB: XML <%s>", name);
 		node->ignore = true;
 		return true;
 	}
 
+	// CPhysicalObject::Init / CPhysGround::Init: no Box2D world or geometries (physics.h)
 	bool parserCallback_PHYSOBJ(ParserNode *node) {
-		warning("STUB: XML <PHYSOBJ>");
-		node->ignore = true;
-		return true;
+		return addPhysicalObject(new PhysicalObject(&_scene), node, "PHYSOBJ");
 	}
 
 	bool parserCallback_PHYSGROUND(ParserNode *node) {
-		warning("STUB: XML <PHYSGROUND>");
+		return addPhysicalObject(new PhysGround(&_scene), node, "PHYSGROUND");
+	}
+
+	bool addPhysicalObject(PhysicalObject *object, ParserNode *node, const char *name) {
+		Common::ScopedPtr<PhysicalObject> owned(object);
+		if (!parseObject(*owned, *node))
+			return false;
+		_scene._physicalObjects.push_back(owned.release());
+		warning("STUB: XML <%s>", name);
 		node->ignore = true;
 		return true;
 	}
@@ -969,13 +990,17 @@ private:
 		return true;
 	}
 
+	// CScene::Init MOTIONCONTROLLER: the 8 direction grid controller (sceneobjects.h, stub)
 	bool parserCallback_MOTIONCONTROLLER(ParserNode *node) {
+		_scene._motion8Controller.reset(new Motion8Controller(&_scene, nullptr));
 		warning("STUB: XML <MOTIONCONTROLLER>");
 		node->ignore = true;
 		return true;
 	}
 
+	// CScene::Init PHYSICS: the Box2D world of the scene (physics.h, stub); its MATERIALS are skipped
 	bool parserCallback_PHYSICS(ParserNode *node) {
+		_scene._physListener.reset(new PhysListener(&_scene));
 		warning("STUB: XML <PHYSICS>");
 		node->ignore = true;
 		return true;

@@ -29,6 +29,7 @@
 #include "ngi/statics.h"
 #include "ngi/messages.h"
 #include "ngi/physics.h"
+#include "ngi/sceneobjects.h"
 #include "ngi/zcontroller.h"
 #include "ngi/motion.h"
 #include "ngi/gameloader.h"
@@ -265,6 +266,11 @@ Scene::~Scene() {
 		delete _aniObjects[i];
 
 	_aniObjects.clear();
+
+	for (PhysicalObject *object : _physicalObjects)
+		delete object;
+	for (Selection *selection : _selections)
+		delete selection;
 
 	g_ngi->_globalPalette = &g_ngi->_defaultPalette;
 

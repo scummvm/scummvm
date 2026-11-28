@@ -37,6 +37,9 @@ class GameProject;
 class BehaviorController;
 class MctlCompound;
 class PhysListener;
+class PhysicalObject;
+class Selection;
+class Motion8Controller;
 class ZController;
 
 struct Exit {
@@ -78,6 +81,12 @@ class Scene : public Background {
 	Common::ScopedPtr<GuiManager> _guiManager;
 	/** XML PHYSICS (CScene+56): the Box2D world, drawn between the layers; not implemented yet (physics.h) */
 	Common::ScopedPtr<PhysListener> _physListener;
+	/** XML PHYSOBJ / PHYSGROUND, owned (stubs, physics.h) */
+	Common::Array<PhysicalObject *> _physicalObjects;
+	/** XML SELECTION, owned (stubs, sceneobjects.h) */
+	Common::Array<Selection *> _selections;
+	/** XML MOTIONCONTROLLER (CScene+68, stub) */
+	Common::ScopedPtr<Motion8Controller> _motion8Controller;
 	/** XML ZCONTROLLER (CScene+72) */
 	Common::ScopedPtr<ZController> _zController;
 	/** CScNNController::OnRender: what the logic of the scene draws between the layers (CScene::Render, controller slot 25) */
