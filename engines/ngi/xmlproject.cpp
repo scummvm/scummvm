@@ -647,6 +647,42 @@ private:
 				XML_PROP(y, false)
 				XML_PROP(z, false)
 			KEY_END()
+			XML_KEY(PRELOAD)
+				XML_KEY(ITEM)
+					XML_PROP(ani, false)
+					XML_PROP(move, false)
+				KEY_END()
+			KEY_END()
+			XML_KEY(ZCONTROLLER)
+				XML_KEY(ITEM)
+					XML_PROP(IdScene, false)
+					XML_PROP(id, false)
+					XML_PROP(startY, false)
+					XML_PROP(changeZ, false)
+					XML_PROP(changeY, false)
+				KEY_END()
+			KEY_END()
+			XML_KEY(MOTIONCONTROLLER)
+				XML_KEY(GRID)
+					XML_PROP(dir, false)
+					XML_PROP(hero, false)
+					XML_PROP(heroScene, false)
+					XML_PROP(id, false)
+					XML_PROP(pass, false)
+					XML_PROP(sizeX, false)
+					XML_PROP(sizeY, false)
+					XML_PROP(startX, false)
+					XML_PROP(startY, false)
+					XML_PROP(static, false)
+					XML_PROP(stepX, false)
+					XML_PROP(stepY, false)
+					XML_PROP(width, false)
+				KEY_END()
+			KEY_END()
+			XML_KEY(PHYSICS)
+				XML_KEY(MATERIALS)
+				KEY_END()
+			KEY_END()
 			XML_KEY(ADDANI)
 				XML_PROP(static, false)
 				XML_PROP(x, false)
@@ -922,6 +958,48 @@ private:
 
 	bool parserCallback_REACT_ELLIPTIC(ParserNode *node) {
 		warning("STUB: XML <REACT_ELLIPTIC>");
+		node->ignore = true;
+		return true;
+	}
+
+	bool parserCallback_PRELOAD(ParserNode *node) {
+		warning("STUB: XML <PRELOAD>");
+		node->ignore = true;
+		return true;
+	}
+
+	bool parserCallback_ZCONTROLLER(ParserNode *node) {
+		warning("STUB: XML <ZCONTROLLER>");
+		node->ignore = true;
+		return true;
+	}
+
+	bool parserCallback_MOTIONCONTROLLER(ParserNode *node) {
+		warning("STUB: XML <MOTIONCONTROLLER>");
+		node->ignore = true;
+		return true;
+	}
+
+	bool parserCallback_PHYSICS(ParserNode *node) {
+		warning("STUB: XML <PHYSICS>");
+		node->ignore = true;
+		return true;
+	}
+
+	bool parserCallback_ITEM(ParserNode *node) {
+		warning("STUB: XML <ITEM>");
+		node->ignore = true;
+		return true;
+	}
+
+	bool parserCallback_GRID(ParserNode *node) {
+		warning("STUB: XML <GRID>");
+		node->ignore = true;
+		return true;
+	}
+
+	bool parserCallback_MATERIALS(ParserNode *node) {
+		warning("STUB: XML <MATERIALS>");
 		node->ignore = true;
 		return true;
 	}
