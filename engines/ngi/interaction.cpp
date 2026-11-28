@@ -102,7 +102,7 @@ bool InteractionController::handleInteraction(AniObject *subj, GameObject *obj, 
 			return false;
 		Interact *action = nullptr;
 		for (Interact *candidate : _interactions) {
-			if (candidate->canRun(subj, obj, invId) && (!action || candidate->_field_28 > action->_field_28))
+			if (candidate->canRun(subj, obj, invId) && (!action || candidate->_ves > action->_ves))
 				action = candidate;
 		}
 		if (!action)
@@ -470,7 +470,7 @@ Interact::Interact() {
 	_heroOffsetY = 0;
 	_heroOffsetX = 0;
 	_heroStaticId = 0;
-	_field_28 = 0;
+	_ves = 0;
 	_sceneId = -1;
 }
 
@@ -585,7 +585,7 @@ bool Entrance::load(MfcArchive &file) {
 	_id = file.readUint32LE();
 	_queueId = file.readUint32LE();
 	file.skip(292); // FIXME: Ugh
-	_field_130 = file.readUint32LE();
+	_heroId = file.readUint32LE();
 
 	return true;
 }

@@ -48,7 +48,7 @@ class Interact : public CObject {
 	bool _heroMirror = false;
 	MessageQueue *_messageQueue;
 	int _sceneId;
-	int _field_28;
+	int _ves;
 	uint _flags;
 	Common::String _actionName;
 
@@ -93,7 +93,7 @@ struct Entrance {
 	int32 _sceneId;
 	int32 _id;
 	int32 _queueId;
-	int32 _field_130;
+	int32 _heroId;
 
 	bool load(MfcArchive &file);
 };
