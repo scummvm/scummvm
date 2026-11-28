@@ -38,7 +38,7 @@ const char *const tutorialIds[] = { "TUTORIAL_FIRST", "TUTORIAL_MOVE_MAN", "TUTO
 
 int resourceId(const Common::String &name) {
 	uint32 id;
-	return g_nmi->_gameProject->_objectIds.findId(name, id) ? id : 0;
+	return g_ngi->_gameProject->_objectIds.findId(name, id) ? id : 0;
 }
 
 class Tutorial : public Common::XMLParser {
@@ -98,7 +98,7 @@ public:
 	ModalTutorial(Scene &scene, TutorialStep step) : _scene(scene), _step(step), _layout(tutorialIds[step]) {}
 
 	bool open() {
-		const Common::Path directory(Common::String("data/res_") + g_nmi->getResourceLocale());
+		const Common::Path directory(Common::String("data/res_") + g_ngi->getResourceLocale());
 		TextContainer strings;
 		if (!_layout.loadFile("data/tutorials.xml") || !_layout.parse() || !strings.load(directory) ||
 			!_font.load(directory.join("Fonts/task_dlg_19.fnt")))
@@ -117,9 +117,9 @@ public:
 		_man->_statics = _man->getStatic(resourceId("ST_SC_TUTORIAL_BEARDED_UP"));
 		_man->_flags = 4 | (_layout._mirror ? 8 : 0);
 		_man->startMovement(resourceId("MOV_SC_TUTORIAL_BEARDED_FALL"), 0, -1, _layout._mirror);
-		g_nmi->_currentScene->setExitState(0, 0);
+		g_ngi->_currentScene->setExitState(0, 0);
 		if (_step == kUseTransition)
-			g_nmi->_currentScene->setExitState(resourceId("PIC_SC1_RTRUBA"), 1);
+			g_ngi->_currentScene->setExitState(resourceId("PIC_SC1_RTRUBA"), 1);
 		debugC(1, kDebugSceneLogic, "Started %s", tutorialIds[_step]);
 		return true;
 	}
@@ -160,28 +160,28 @@ public:
 	}
 
 	void update() override {
-		g_nmi->_currentScene->render();
-		if (g_nmi->_inventoryScene && g_nmi->_inventoryScene->_guiManager)
-			g_nmi->_inventoryScene->_guiManager->render(g_nmi->_backgroundSurface);
+		g_ngi->_currentScene->render();
+		if (g_ngi->_inventoryScene && g_ngi->_inventoryScene->_guiManager)
+			g_ngi->_inventoryScene->_guiManager->render(g_ngi->_backgroundSurface);
 		if (_step == kUseTask && _parentObj)
 			_parentObj->update();
 		_man->render();
 		if (!_shown)
 			return;
-		_cloud->_picture->blitTo(g_nmi->_backgroundSurface, _pos);
-		_font.drawCentered(g_nmi->_backgroundSurface, _bounds, _text);
+		_cloud->_picture->blitTo(g_ngi->_backgroundSurface, _pos);
+		_font.drawCentered(g_ngi->_backgroundSurface, _bounds, _text);
 		if (_arrow)
 			_arrow->render();
-		_scene._guiManager->render(g_nmi->_backgroundSurface);
+		_scene._guiManager->render(g_ngi->_backgroundSurface);
 	}
 
 	bool handleMessage(Command *cmd) override {
 		if (cmd->_cmd != kCmdMessage || cmd->_messageNum != kMsgLButtonUp)
 			return false;
 		const Common::Point pos(cmd->_x, cmd->_y);
-		GameVar *root = g_nmi->getGameLoaderGameVar();
-		if (g_nmi->_inventoryScene) {
-			GuiManager *hud = g_nmi->_inventoryScene->_guiManager.get();
+		GameVar *root = g_ngi->getGameLoaderGameVar();
+		if (g_ngi->_inventoryScene) {
+			GuiManager *hud = g_ngi->_inventoryScene->_guiManager.get();
 			GuiElement *skip = hud ? hud->getElement("BTN_SKIP") : nullptr;
 			if (skip && skip->hit(pos)) {
 				hud->onMouseMove(pos);
@@ -198,16 +198,16 @@ public:
 			_scene._guiManager->onMouseMove(pos);
 			_scene._guiManager->onMouseLKeyUp(pos);
 		} else if (_step == kMoveMan) {
-			Scene &room = *g_nmi->_currentScene;
-			if (!room._motionController || !room._motionController->startMove(g_nmi->_aniMan, pos.x + room._x, pos.y + room._y, 0, 0))
+			Scene &room = *g_ngi->_currentScene;
+			if (!room._motionController || !room._motionController->startMove(g_ngi->_aniMan, pos.x + room._x, pos.y + room._y, 0, 0))
 				return false;
 		} else if (_step == kSeeTask) {
-			GuiElement *task = g_nmi->_inventoryScene->_guiManager->getElement("PIC_INV_TASK");
+			GuiElement *task = g_ngi->_inventoryScene->_guiManager->getElement("PIC_INV_TASK");
 			if (!task || !task->hit(pos))
 				return false;
 		} else if (_step == kUseTransition) {
 			const int pipe = resourceId("PIC_SC1_RTRUBA");
-			PictureObject *picture = g_nmi->_currentScene->findPictureObjectAtPos(pos.x, pos.y);
+			PictureObject *picture = g_ngi->_currentScene->findPictureObjectAtPos(pos.x, pos.y);
 			if (!picture || picture->_id != pipe)
 				return false;
 			root->setSubVarAsInt("Scene1ExitsDisabled", 0);
@@ -217,7 +217,7 @@ public:
 			}
 		}
 		root->setSubVarAsInt("TutorialStep", _step + 1);
-		g_nmi->_currentScene->setExitState(0, 1);
+		g_ngi->_currentScene->setExitState(0, 1);
 		_finished = true;
 		debugC(1, kDebugSceneLogic, "Finished %s", tutorialIds[_step]);
 		return true;
@@ -243,7 +243,7 @@ class ModalNotebook : public BaseModalObject {
 public:
 	explicit ModalNotebook(Scene &scene) : _scene(scene) {}
 	bool open() {
-		const Common::Path directory(Common::String("data/res_") + g_nmi->getResourceLocale());
+		const Common::Path directory(Common::String("data/res_") + g_ngi->getResourceLocale());
 		TextContainer strings;
 		if (!strings.load(directory) || !_font.load(directory.join("Fonts/task_dlg_19.fnt")))
 			return false;
@@ -255,9 +255,9 @@ public:
 	void saveload() override {}
 	bool init(int) override { return !_closed; }
 	void update() override {
-		g_nmi->_currentScene->render();
+		g_ngi->_currentScene->render();
 		_scene.render(false);
-		_font.drawCentered(g_nmi->_backgroundSurface, Common::Rect(130, 240, 380, 360), _title);
+		_font.drawCentered(g_ngi->_backgroundSurface, Common::Rect(130, 240, 380, 360), _title);
 	}
 	bool handleMessage(Command *cmd) override {
 		if (cmd->_cmd != kCmdMessage)
@@ -278,48 +278,48 @@ private:
 };
 
 void showTutorial(TutorialStep step) {
-	Scene *scene = g_nmi->findScene(resourceId("SC_TUTORIAL"));
+	Scene *scene = g_ngi->findScene(resourceId("SC_TUTORIAL"));
 	if (scene) {
 		Common::ScopedPtr<ModalTutorial> dialog(new ModalTutorial(*scene, step));
 		if (dialog->open()) {
-			dialog->_parentObj = g_nmi->_modalObject;
-			g_nmi->_modalObject = dialog.release();
+			dialog->_parentObj = g_ngi->_modalObject;
+			g_ngi->_modalObject = dialog.release();
 			return;
 		}
 	}
 	warning("Could not open tutorial %s", tutorialIds[step]);
-	g_nmi->getGameLoaderGameVar()->setSubVarAsInt("TutorialDisabled", 1);
-	g_nmi->getGameLoaderGameVar()->setSubVarAsInt("Scene1ExitsDisabled", 0);
+	g_ngi->getGameLoaderGameVar()->setSubVarAsInt("TutorialDisabled", 1);
+	g_ngi->getGameLoaderGameVar()->setSubVarAsInt("Scene1ExitsDisabled", 0);
 }
 
 } // End of anonymous namespace
 
 void sceneNotebook_show() {
-	Scene *scene = g_nmi->findScene(resourceId("SC_NOTEBOOK"));
+	Scene *scene = g_ngi->findScene(resourceId("SC_NOTEBOOK"));
 	if (!scene)
 		return;
 	Common::ScopedPtr<ModalNotebook> notebook(new ModalNotebook(*scene));
 	if (notebook->open()) {
-		notebook->_parentObj = g_nmi->_modalObject;
-		g_nmi->_modalObject = notebook.release();
-		if (g_nmi->getGameLoaderGameVar()->getSubVarAsInt("TutorialStep") == kUseTask)
+		notebook->_parentObj = g_ngi->_modalObject;
+		g_ngi->_modalObject = notebook.release();
+		if (g_ngi->getGameLoaderGameVar()->getSubVarAsInt("TutorialStep") == kUseTask)
 			showTutorial(kUseTask);
 	}
 }
 
 void sceneTutorial_check() {
-	const int scene = g_nmi->_currentScene->_sceneId;
+	const int scene = g_ngi->_currentScene->_sceneId;
 	if (scene != SC_1 && scene != SC_3)
 		return;
-	GameVar *root = g_nmi->getGameLoaderGameVar();
+	GameVar *root = g_ngi->getGameLoaderGameVar();
 	if (root->getSubVarAsInt("TutorialDisabled"))
 		return;
 	const int step = root->getSubVarAsInt("TutorialStep");
 	if (step >= kDone || ((scene == SC_3) != (step == kLast)))
 		return;
-	if (!g_nmi->_aniMan || g_nmi->_aniMan->_messageQueueId || g_nmi->_aniMan->_movement)
+	if (!g_ngi->_aniMan || g_ngi->_aniMan->_messageQueueId || g_ngi->_aniMan->_movement)
 		return;
-	for (const MessageQueue *queue : *g_nmi->_globalMessageQueueList)
+	for (const MessageQueue *queue : *g_ngi->_globalMessageQueueList)
 		if (queue->_queueId == QU_SC1_ENTER && !queue->_isFinished)
 			return;
 	if (step == kUseTask)

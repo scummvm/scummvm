@@ -39,18 +39,18 @@
 namespace NGI {
 
 void sceneFinal_initScene() {
-	g_nmi->_gameLoader->loadScene(SC_FINAL2);
-	g_nmi->findScene(SC_FINAL2)->setPictureObjectsFlag4();
-	g_nmi->_gameLoader->loadScene(SC_FINAL3);
-	g_nmi->findScene(SC_FINAL3)->setPictureObjectsFlag4();
-	g_nmi->_gameLoader->loadScene(SC_FINAL4);
-	g_nmi->findScene(SC_FINAL4)->setPictureObjectsFlag4();
+	g_ngi->_gameLoader->loadScene(SC_FINAL2);
+	g_ngi->findScene(SC_FINAL2)->setPictureObjectsFlag4();
+	g_ngi->_gameLoader->loadScene(SC_FINAL3);
+	g_ngi->findScene(SC_FINAL3)->setPictureObjectsFlag4();
+	g_ngi->_gameLoader->loadScene(SC_FINAL4);
+	g_ngi->findScene(SC_FINAL4)->setPictureObjectsFlag4();
 
 	getGameLoaderInventory()->setIsLocked(false);
 	getGameLoaderInventory()->slideIn();
 
-	g_nmi->_updateFlag = false;
-	g_nmi->_flgCanOpenMap = false;
+	g_ngi->_updateFlag = false;
+	g_ngi->_flgCanOpenMap = false;
 
 	g_vars->sceneFinal_var01 = 0;
 	g_vars->sceneFinal_var02 = 0;
@@ -60,11 +60,11 @@ void sceneFinal_initScene() {
 
 int sceneFinal_updateCursor() {
 	if (g_vars->sceneFinal_var01)
-		g_nmi->_cursorId = 0;
+		g_ngi->_cursorId = 0;
 	else
-		g_nmi->updateCursorCommon();
+		g_ngi->updateCursorCommon();
 
-	return g_nmi->_cursorId;
+	return g_ngi->_cursorId;
 }
 
 void sceneHandlerFinal_endFinal() {
@@ -72,26 +72,26 @@ void sceneHandlerFinal_endFinal() {
 }
 
 void sceneHandlerFinal_startMusic(const char *track) {
-	g_nmi->startSoundStream1(track);
+	g_ngi->startSoundStream1(track);
 	g_vars->sceneFinal_trackHasStarted = true;
 }
 
 void sceneHandlerFinal_goto4() {
-	g_nmi->_currentScene = g_nmi->findScene(SC_FINAL4);
+	g_ngi->_currentScene = g_ngi->findScene(SC_FINAL4);
 
-	g_nmi->_gameLoader->loadScene(SC_FINAL4);
+	g_ngi->_gameLoader->loadScene(SC_FINAL4);
 
 	runQueue(QU_FN4_DOFINAL, 1);
 }
 
 void sceneHandlerFinal_goto3() {
-	g_nmi->_currentScene = g_nmi->findScene(SC_FINAL3);
+	g_ngi->_currentScene = g_ngi->findScene(SC_FINAL3);
 
 	runQueue(QU_FN3_DOFINAL, 1);
 }
 
 void sceneHandlerFinal_goto2() {
-	g_nmi->_currentScene = g_nmi->findScene(SC_FINAL2);
+	g_ngi->_currentScene = g_ngi->findScene(SC_FINAL2);
 
 	runQueue(QU_FN2_DOFINAL, 1);
 }
@@ -102,19 +102,19 @@ void sceneHandlerFinal_startFinal() {
 	getCurrSceneSc2MotionController()->deactivate();
 	getGameLoaderInteractionController()->disable();
 
-	g_nmi->_aniMan2 = nullptr;
+	g_ngi->_aniMan2 = nullptr;
 
-	g_nmi->_aniMan->_flags &= 0xFFFB;
+	g_ngi->_aniMan->_flags &= 0xFFFB;
 
 	runQueue(QU_FIN1_TAKECOIN, 1);
 
-	g_nmi->playTrack(g_nmi->getGameLoaderGameVar()->getSubVarByName("SC_FINAL1"), "MUSIC2", 1);
+	g_ngi->playTrack(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_FINAL1"), "MUSIC2", 1);
 
-	g_nmi->_modalObject = new ModalFinal;
+	g_ngi->_modalObject = new ModalFinal;
 }
 
 void sceneHandlerFinal_fallCoin() {
-	AniObject *coin = g_nmi->_currentScene->findAniObjectById(ANI_FIN_COIN, -1);
+	AniObject *coin = g_ngi->_currentScene->findAniObjectById(ANI_FIN_COIN, -1);
 
 	if (!coin->_movement) {
 		if (!coin->_statics || coin->_statics->_staticsId != ST_FCN_NORM)
@@ -123,7 +123,7 @@ void sceneHandlerFinal_fallCoin() {
 }
 
 void updateMusic() {
-	if (g_vars->sceneFinal_trackHasStarted && !g_nmi->_mixer->isSoundHandleActive(g_nmi->_soundStream1)) { // loop music
+	if (g_vars->sceneFinal_trackHasStarted && !g_ngi->_mixer->isSoundHandleActive(g_ngi->_soundStream1)) { // loop music
 		sceneHandlerFinal_startMusic("track16.ogg");
 	}
 }
@@ -144,7 +144,7 @@ int sceneHandlerFinal(Command *cmd) {
 	case MSG_FIN_GOTO4:
 		sceneHandlerFinal_goto4();
 
-		g_nmi->playTrack(g_nmi->getGameLoaderGameVar()->getSubVarByName("SC_FINAL1"), "MUSIC3", 1);
+		g_ngi->playTrack(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_FINAL1"), "MUSIC3", 1);
 		break;
 
 	case MSG_FIN_GOTO3:
@@ -160,8 +160,8 @@ int sceneHandlerFinal(Command *cmd) {
 		break;
 
 	case kMsgUpdate:
-		if (g_nmi->_aniMan2) {
-			g_vars->sceneFinal_var03 = g_nmi->_aniMan2->_x;
+		if (g_ngi->_aniMan2) {
+			g_vars->sceneFinal_var03 = g_ngi->_aniMan2->_x;
 
 			if (g_vars->sceneFinal_var03 < 450 && g_vars->sceneFinal_var02 >= 450 )
 				sceneHandlerFinal_fallCoin();
@@ -169,9 +169,9 @@ int sceneHandlerFinal(Command *cmd) {
 			g_vars->sceneFinal_var02 = g_vars->sceneFinal_var03;
 		}
 
-		g_nmi->_behaviorManager->update();
+		g_ngi->_behaviorManager->update();
 
-		g_nmi->startSceneTrack();
+		g_ngi->startSceneTrack();
 
 		break;
 

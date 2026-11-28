@@ -39,21 +39,21 @@ void scene31_initScene(Scene *sc) {
 	g_vars->scene31_chantingCountdown = 0;
 	g_vars->scene31_cactus = sc->findAniObjectById(ANI_CACTUS_31, -1);
 
-	if (g_nmi->getStateId(sO_Cactus) == g_nmi->getStateValue(sO_Cactus, sO_HasGrown)) {
-		Scene *oldsc = g_nmi->_currentScene;
-		g_nmi->_currentScene = sc;
+	if (g_ngi->getStateId(sO_Cactus) == g_ngi->getStateValue(sO_Cactus, sO_HasGrown)) {
+		Scene *oldsc = g_ngi->_currentScene;
+		g_ngi->_currentScene = sc;
 
 		g_vars->scene31_cactus->setStatic(ST_CTS31_GROWN2);
 		g_vars->scene31_cactus->_z = 22;
 
-		g_nmi->_currentScene = oldsc;
+		g_ngi->_currentScene = oldsc;
 	} else {
 		g_vars->scene31_cactus->hide();
 	}
 
 	g_vars->scene31_plusMinus = sc->findAniObjectById(ANI_PLUSMINUS, -1);
 
-	if (g_nmi->getStateId(sO_Guard_3) == g_nmi->getStateValue(sO_Guard_3, sO_Off))
+	if (g_ngi->getStateId(sO_Guard_3) == g_ngi->getStateValue(sO_Guard_3, sO_Off))
 		g_vars->scene31_plusMinus->_statics = g_vars->scene31_plusMinus->getStatic(ST_PMS_MINUS);
 	else
 		g_vars->scene31_plusMinus->_statics = g_vars->scene31_plusMinus->getStatic(ST_PMS_PLUS);
@@ -61,7 +61,7 @@ void scene31_initScene(Scene *sc) {
 
 void sceneHandler31_testCactus(Command *cmd) {
 	if ((g_vars->scene31_cactus->_flags & 4) && g_vars->scene31_cactus->_statics->_staticsId == ST_CTS31_GROWN2) {
-		MessageQueue *mq = g_nmi->_globalMessageQueueList->getMessageQueueById(cmd->_parId);
+		MessageQueue *mq = g_ngi->_globalMessageQueueList->getMessageQueueById(cmd->_parId);
 
 		if (mq) {
 			mq->getCommandByIndex(0)->_cmd = kCmdNone;
@@ -83,7 +83,7 @@ int sceneHandler31(Command *cmd) {
 		break;
 
 	case MSG_SC15_STOPCHANTING:
-		g_nmi->stopAllSoundInstances(SND_31_001);
+		g_ngi->stopAllSoundInstances(SND_31_001);
 
 		g_vars->scene31_chantingCountdown = 120;
 		break;
@@ -97,24 +97,24 @@ int sceneHandler31(Command *cmd) {
 		break;
 
 	case kMsgUpdate:
-		if (g_nmi->_aniMan2) {
-			int x = g_nmi->_aniMan2->_x;
+		if (g_ngi->_aniMan2) {
+			int x = g_ngi->_aniMan2->_x;
 
-			if (x < g_nmi->_sceneRect.left + 200)
-				g_nmi->_currentScene->_x = x - 300 - g_nmi->_sceneRect.left;
+			if (x < g_ngi->_sceneRect.left + 200)
+				g_ngi->_currentScene->_x = x - 300 - g_ngi->_sceneRect.left;
 
-			if (x > g_nmi->_sceneRect.right - 200)
-				g_nmi->_currentScene->_x = x + 300 - g_nmi->_sceneRect.right;
+			if (x > g_ngi->_sceneRect.right - 200)
+				g_ngi->_currentScene->_x = x + 300 - g_ngi->_sceneRect.right;
 		}
 
 		if (g_vars->scene31_chantingCountdown > 0) {
 			--g_vars->scene31_chantingCountdown;
 
 			if (!g_vars->scene31_chantingCountdown)
-				g_nmi->playSound(SND_31_001, 1);
+				g_ngi->playSound(SND_31_001, 1);
 		}
 
-		g_nmi->_behaviorManager->update();
+		g_ngi->_behaviorManager->update();
 
 		break;
 

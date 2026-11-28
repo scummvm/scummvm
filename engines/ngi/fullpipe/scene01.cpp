@@ -36,7 +36,7 @@
 namespace NGI {
 
 void scene01_fixEntrance() {
-	GameVar *var = g_nmi->getGameLoaderGameVar()->getSubVarByName("OBJSTATES")->getSubVarByName("SAVEGAME");
+	GameVar *var = g_ngi->getGameLoaderGameVar()->getSubVarByName("OBJSTATES")->getSubVarByName("SAVEGAME");
 	if (var->getSubVarAsInt("Entrance") == TrubaLeft)
 		var->setSubVarAsInt("Entrance", TrubaRight);
 }
@@ -48,7 +48,7 @@ void scene01_initObjects(Scene *sc, int entrance, bool eggUncracked) {
 	g_vars->scene01_picSc01Osk2 = sc->findPictureObjectById(PIC_SC1_OSK2, 0);
 	g_vars->scene01_picSc01Osk2->_flags &= 0xFFFB;
 
-	if (eggUncracked || g_nmi->isAndroidFullPipe()) {
+	if (eggUncracked || g_ngi->isAndroidFullPipe()) {
 		PictureObject *pic = sc->findPictureObjectById(PIC_SC1_KUCHKA, 0);
 		if (pic) {
 			if (eggUncracked)
@@ -69,10 +69,10 @@ static void scene01_onGuiEvent(Scene &inventory, const Common::String &id, const
 	if (event != "unpress")
 		return;
 	if (id == "BTN_SKIP") {
-		GameVar *root = g_nmi->getGameLoaderGameVar();
+		GameVar *root = g_ngi->getGameLoaderGameVar();
 		root->setSubVarAsInt("TutorialDisabled", 1);
 		root->setSubVarAsInt("Scene1ExitsDisabled", 0);
-		g_nmi->_currentScene->setExitState(0, 1);
+		g_ngi->_currentScene->setExitState(0, 1);
 		inventory._guiManager->getElement(id)->hideAndDeactivate();
 	} else if (id == "PIC_INV_TASK") {
 		sceneNotebook_show();
@@ -82,17 +82,17 @@ static void scene01_onGuiEvent(Scene &inventory, const Common::String &id, const
 }
 
 void scene01_initScene(Scene *sc, int entrance) {
-	scene01_initObjects(sc, entrance, g_nmi->getStateId(sO_EggCracker) == g_nmi->getStateValue(sO_EggCracker, sO_DidNotCrackEgg));
-	if (g_nmi->isAndroidFullPipe()) {
-		g_nmi->_inventoryScene = g_nmi->findScene(SC_INV);
-		if (g_nmi->_inventoryScene) {
-			g_nmi->_inventoryScene->_guiEventHandler = scene01_onGuiEvent;
+	scene01_initObjects(sc, entrance, g_ngi->getStateId(sO_EggCracker) == g_ngi->getStateValue(sO_EggCracker, sO_DidNotCrackEgg));
+	if (g_ngi->isAndroidFullPipe()) {
+		g_ngi->_inventoryScene = g_ngi->findScene(SC_INV);
+		if (g_ngi->_inventoryScene) {
+			g_ngi->_inventoryScene->_guiEventHandler = scene01_onGuiEvent;
 			getGameLoaderInventory()->recalcItemPos();
 		}
 		uint32 buttonId;
-		if (g_nmi->_gameProject->_objectIds.findId("ST_LBN_2N", buttonId))
-			g_nmi->lift_setButton(sO_Level2, buttonId);
-		GameVar *root = g_nmi->getGameLoaderGameVar();
+		if (g_ngi->_gameProject->_objectIds.findId("ST_LBN_2N", buttonId))
+			g_ngi->lift_setButton(sO_Level2, buttonId);
+		GameVar *root = g_ngi->getGameLoaderGameVar();
 		GameVar *visited = root->getSubVarByName("VISITED");
 		if (!visited->getSubVarAsInt("SC_1")) {
 			sceneChapter_show("CHAPTER_1");
@@ -100,16 +100,16 @@ void scene01_initScene(Scene *sc, int entrance) {
 			visited->setSubVarAsInt("SC_1", 1);
 		}
 	} else {
-		g_nmi->lift_setButton(sO_Level2, ST_LBN_2N);
+		g_ngi->lift_setButton(sO_Level2, ST_LBN_2N);
 	}
 }
 
 bool scene01_click(Common::Point pos) {
-	Scene &scene = *g_nmi->_currentScene;
-	AniObject *hero = g_nmi->_aniMan;
+	Scene &scene = *g_ngi->_currentScene;
+	AniObject *hero = g_ngi->_aniMan;
 	if (!hero || hero->_messageQueueId || !scene._motionController)
 		return false;
-	for (const MessageQueue *queue : *g_nmi->_globalMessageQueueList)
+	for (const MessageQueue *queue : *g_ngi->_globalMessageQueueList)
 		if (queue->_queueId == QU_SC1_ENTER && !queue->_isFinished)
 			return false;
 	pos += Common::Point(scene._x, scene._y);
@@ -120,11 +120,11 @@ bool scene01_click(Common::Point pos) {
 		target = actor;
 	if (target) {
 		uint32 upperPipe;
-		if (g_nmi->_gameProject->_objectIds.findId("PIC_SC1_UTRUBA", upperPipe) && upperPipe == (uint16)target->_id)
+		if (g_ngi->_gameProject->_objectIds.findId("PIC_SC1_UTRUBA", upperPipe) && upperPipe == (uint16)target->_id)
 			target = scene.findPictureObjectById(PIC_SC1_LADDER, 0);
 		const int item = getGameLoaderInventory()->getCursorPictureId();
 		if (target && canInteractAny(hero, target, item)) {
-			if (target->_objtype == kObjTypePictureObject && g_nmi->getGameLoaderGameVar()->getSubVarAsInt("Scene1ExitsDisabled"))
+			if (target->_objtype == kObjTypePictureObject && g_ngi->getGameLoaderGameVar()->getSubVarAsInt("Scene1ExitsDisabled"))
 				return false;
 			return handleObjectInteraction(hero, target, item);
 		}
@@ -138,16 +138,16 @@ int sceneHandler01(Command *cmd) {
 	if (cmd->_cmd != kCmdMessage)
 		return 0;
 
-	if (g_nmi->isAndroidFullPipe() && !cmd->_messageName.empty()) {
+	if (g_ngi->isAndroidFullPipe() && !cmd->_messageName.empty()) {
 		if (cmd->_messageName == "MSG_ENABLE_BHV_SOUND") {
-			if (g_nmi->_currentScene->_behaviorController)
-				g_nmi->_currentScene->_behaviorController->enableAllMusic();
+			if (g_ngi->_currentScene->_behaviorController)
+				g_ngi->_currentScene->_behaviorController->enableAllMusic();
 			return 0;
 		}
 		if (cmd->_messageName == "MSG_DISABLE_EXIT_MANAGER") {
-			g_nmi->getGameLoaderGameVar()->setSubVarAsInt("Scene1ExitsDisabled", 1);
-			g_nmi->_currentScene->setExitState(0, 0);
-			Scene *inventory = g_nmi->_inventoryScene;
+			g_ngi->getGameLoaderGameVar()->setSubVarAsInt("Scene1ExitsDisabled", 1);
+			g_ngi->_currentScene->setExitState(0, 0);
+			Scene *inventory = g_ngi->_inventoryScene;
 			if (inventory && inventory->_guiManager) {
 				if (GuiElement *skip = inventory->_guiManager->getElement("BTN_SKIP"))
 					skip->showAndActivate();
@@ -157,10 +157,10 @@ int sceneHandler01(Command *cmd) {
 		if (cmd->_messageName == "MSG_DEACT_OBJ_SC1") {
 			Inventory *inventory = getGameLoaderInventory();
 			uint32 blackEgg, coinEgg;
-			const ObjectIdList &ids = g_nmi->_gameProject->_objectIds;
+			const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
 			if (ids.findId("ANI_INV_EGGBLACK", blackEgg) && ids.findId("ANI_INV_EGGCOIN", coinEgg) &&
 					!inventory->getCountItemsWithId(blackEgg) && !inventory->getCountItemsWithId(coinEgg))
-				g_nmi->getGameLoaderGameVar()->getSubVarByName("TASKS")->setSubVarAsInt("GET_OBJECT_SC1", 0);
+				g_ngi->getGameLoaderGameVar()->getSubVarByName("TASKS")->setSubVarAsInt("GET_OBJECT_SC1", 0);
 			return 0;
 		}
 		if (!cmd->_messageNum) {
@@ -171,7 +171,7 @@ int sceneHandler01(Command *cmd) {
 
 	if (cmd->_messageNum > MSG_SC1_SHOWOSK) {
 		if (cmd->_messageNum == MSG_SC1_UTRUBACLICK)
-			handleObjectInteraction(g_nmi->_aniMan, g_nmi->_currentScene->findPictureObjectById(PIC_SC1_LADDER, 0), 0);
+			handleObjectInteraction(g_ngi->_aniMan, g_ngi->_currentScene->findPictureObjectById(PIC_SC1_LADDER, 0), 0);
 
 		return 0;
 	}
@@ -197,22 +197,22 @@ int sceneHandler01(Command *cmd) {
 		return 0;
 	}
 
-	if (g_nmi->isAndroidFullPipe())
+	if (g_ngi->isAndroidFullPipe())
 		return 0; // Scene::update drives timed behavior and audio.
 
-	if (g_nmi->_aniMan2) {
-		if (g_nmi->_aniMan2->_x < g_nmi->_sceneRect.left + 200) {
-			g_nmi->_currentScene->_x = g_nmi->_aniMan2->_x - g_nmi->_sceneRect.left - 300;
+	if (g_ngi->_aniMan2) {
+		if (g_ngi->_aniMan2->_x < g_ngi->_sceneRect.left + 200) {
+			g_ngi->_currentScene->_x = g_ngi->_aniMan2->_x - g_ngi->_sceneRect.left - 300;
 		}
 
-		if (g_nmi->_aniMan2->_x > g_nmi->_sceneRect.right - 200)
-			g_nmi->_currentScene->_x = g_nmi->_aniMan2->_x - g_nmi->_sceneRect.right + 300;
+		if (g_ngi->_aniMan2->_x > g_ngi->_sceneRect.right - 200)
+			g_ngi->_currentScene->_x = g_ngi->_aniMan2->_x - g_ngi->_sceneRect.right + 300;
 
 		res = 1;
 	}
-	g_nmi->_behaviorManager->update();
+	g_ngi->_behaviorManager->update();
 
-	g_nmi->startSceneTrack();
+	g_ngi->startSceneTrack();
 
 	return res;
 }

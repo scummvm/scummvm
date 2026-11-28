@@ -94,20 +94,20 @@ void scene37_initScene(Scene *sc) {
 	ring->state = false;
 	g_vars->scene37_rings.push_back(ring);
 
-	g_nmi->setState(sO_LeftPipe_37, g_nmi->getStateValue(sO_LeftPipe_37, sO_IsClosed));
+	g_ngi->setState(sO_LeftPipe_37, g_ngi->getStateValue(sO_LeftPipe_37, sO_IsClosed));
 
-	Scene *oldsc = g_nmi->_currentScene;
+	Scene *oldsc = g_ngi->_currentScene;
 
-	g_nmi->_currentScene = sc;
+	g_ngi->_currentScene = sc;
 
 	g_vars->scene37_pipeIsOpen = false;
 
 	g_vars->scene37_plusMinus1 = sc->findAniObjectById(ANI_PLUSMINUS, 1);
 
 	for (int i = 0; i < g_vars->scene37_rings[0]->numSubRings; i++) {
-		ani = g_nmi->_currentScene->findAniObjectById(ANI_RING, g_vars->scene37_rings[0]->subRings[i]);
+		ani = g_ngi->_currentScene->findAniObjectById(ANI_RING, g_vars->scene37_rings[0]->subRings[i]);
 
-		if (g_nmi->getStateId(sO_Guard_1) == g_nmi->getStateValue(sO_Guard_1, sO_On)) {
+		if (g_ngi->getStateId(sO_Guard_1) == g_ngi->getStateValue(sO_Guard_1, sO_On)) {
 			g_vars->scene37_plusMinus1->_statics = g_vars->scene37_plusMinus1->getStatic(ST_PMS_PLUS);
 			ani->setStatic(ST_RNG_OPEN);
 		} else {
@@ -119,9 +119,9 @@ void scene37_initScene(Scene *sc) {
 	g_vars->scene37_plusMinus2 = sc->findAniObjectById(ANI_PLUSMINUS, 2);
 
 	for (int i = 0; i < g_vars->scene37_rings[1]->numSubRings; i++) {
-		ani = g_nmi->_currentScene->findAniObjectById(ANI_RING, g_vars->scene37_rings[1]->subRings[i]);
+		ani = g_ngi->_currentScene->findAniObjectById(ANI_RING, g_vars->scene37_rings[1]->subRings[i]);
 
-		if (g_nmi->getStateId(sO_Guard_2) == g_nmi->getStateValue(sO_Guard_2, sO_On)) {
+		if (g_ngi->getStateId(sO_Guard_2) == g_ngi->getStateValue(sO_Guard_2, sO_On)) {
 			g_vars->scene37_plusMinus2->_statics = g_vars->scene37_plusMinus2->getStatic(ST_PMS_PLUS);
 			ani->setStatic(ST_RNG_OPEN);
 		} else {
@@ -133,9 +133,9 @@ void scene37_initScene(Scene *sc) {
 	g_vars->scene37_plusMinus3 = sc->findAniObjectById(ANI_PLUSMINUS, 3);
 
 	for (int i = 0; i < g_vars->scene37_rings[2]->numSubRings; i++) {
-		ani = g_nmi->_currentScene->findAniObjectById(ANI_RING, g_vars->scene37_rings[2]->subRings[i]);
+		ani = g_ngi->_currentScene->findAniObjectById(ANI_RING, g_vars->scene37_rings[2]->subRings[i]);
 
-		if (g_nmi->getStateId(sO_Guard_3) == g_nmi->getStateValue(sO_Guard_3, sO_On)) {
+		if (g_ngi->getStateId(sO_Guard_3) == g_ngi->getStateValue(sO_Guard_3, sO_On)) {
 			g_vars->scene37_plusMinus3->_statics = g_vars->scene37_plusMinus3->getStatic(ST_PMS_PLUS);
 			ani->setStatic(ST_RNG_OPEN);
 		} else {
@@ -144,20 +144,20 @@ void scene37_initScene(Scene *sc) {
 		}
 	}
 
-	g_nmi->_currentScene = oldsc;
+	g_ngi->_currentScene = oldsc;
 
-	g_nmi->initArcadeKeys("SC_37");
+	g_ngi->initArcadeKeys("SC_37");
 }
 
 int scene37_updateCursor() {
-	g_nmi->updateCursorCommon();
+	g_ngi->updateCursorCommon();
 
-	if (g_nmi->_cursorId == PIC_CSR_ITN && g_nmi->_objectIdAtCursor == PIC_SC37_MASK) {
+	if (g_ngi->_cursorId == PIC_CSR_ITN && g_ngi->_objectIdAtCursor == PIC_SC37_MASK) {
 		if (g_vars->scene37_pipeIsOpen)
-			g_nmi->_cursorId = PIC_CSR_GOL;
+			g_ngi->_cursorId = PIC_CSR_GOL;
 	}
 
-	return g_nmi->_cursorId;
+	return g_ngi->_cursorId;
 }
 
 void sceneHandler37_updateRing(int ringNum) {
@@ -168,7 +168,7 @@ void sceneHandler37_updateRing(int ringNum) {
 	AniObject *ani;
 
 	for (int i = 0; i < g_vars->scene37_rings[ringNum]->numSubRings; i++) {
-		ani = g_nmi->_currentScene->findAniObjectById(ANI_RING, g_vars->scene37_rings[ringNum]->subRings[i]);
+		ani = g_ngi->_currentScene->findAniObjectById(ANI_RING, g_vars->scene37_rings[ringNum]->subRings[i]);
 
 		if ((ani->_movement && ani->_movement->_id != MV_RNG_CLOSE) || ani->_statics->_staticsId != ST_RNG_CLOSED2) {
 			ani->setStatic(ST_RNG_OPEN);
@@ -183,7 +183,7 @@ void sceneHandler37_updateRing(int ringNum) {
 
 	for (uint i = 0; i < g_vars->scene37_rings.size(); i++) {
 		for (int j = 0; j < g_vars->scene37_rings[i]->numSubRings; j++) {
-			ani = g_nmi->_currentScene->findAniObjectById(ANI_RING, g_vars->scene37_rings[i]->subRings[j]);
+			ani = g_ngi->_currentScene->findAniObjectById(ANI_RING, g_vars->scene37_rings[i]->subRings[j]);
 
 			debugC(2, kDebugSceneLogic, "ring[%d][%d]: mov: %d st: %d", i, j, (ani->_movement ? ani->_movement->_id : 0), ani->_statics->_staticsId);
 
@@ -202,11 +202,11 @@ void sceneHandler37_updateRing(int ringNum) {
 	int state;
 
 	if (g_vars->scene37_pipeIsOpen)
-		state = g_nmi->getStateValue(sO_LeftPipe_37, sO_IsOpened);
+		state = g_ngi->getStateValue(sO_LeftPipe_37, sO_IsOpened);
 	else
-		state = g_nmi->getStateValue(sO_LeftPipe_37, sO_IsClosed);
+		state = g_ngi->getStateValue(sO_LeftPipe_37, sO_IsClosed);
 
-	g_nmi->setState(sO_LeftPipe_37, state);
+	g_ngi->setState(sO_LeftPipe_37, state);
 }
 
 void sceneHandler37_setRingsState() {
@@ -244,16 +244,16 @@ int sceneHandler37(Command *cmd) {
 
 	case kMsgLButtonDown:
 		{
-			AniObject *ani = g_nmi->_currentScene->findAniObjectAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
+			AniObject *ani = g_ngi->_currentScene->findAniObjectAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
 
-			if (!ani || !canInteractAny(g_nmi->_aniMan, ani, cmd->_param)) {
-				int picId = g_nmi->_currentScene->getPictureObjectIdAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
-				PictureObject *pic = g_nmi->_currentScene->findPictureObjectById(picId, 0);
+			if (!ani || !canInteractAny(g_ngi->_aniMan, ani, cmd->_param)) {
+				int picId = g_ngi->_currentScene->getPictureObjectIdAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
+				PictureObject *pic = g_ngi->_currentScene->findPictureObjectById(picId, 0);
 
-				if (!pic || !canInteractAny(g_nmi->_aniMan, pic, cmd->_param)) {
-					if ((g_nmi->_sceneRect.right - cmd->_sceneClickX < 47 && g_nmi->_sceneRect.right < g_nmi->_sceneWidth - 1)
-						|| (cmd->_sceneClickX - g_nmi->_sceneRect.left < 47 && g_nmi->_sceneRect.left > 0)) {
-						g_nmi->processArcade(cmd);
+				if (!pic || !canInteractAny(g_ngi->_aniMan, pic, cmd->_param)) {
+					if ((g_ngi->_sceneRect.right - cmd->_sceneClickX < 47 && g_ngi->_sceneRect.right < g_ngi->_sceneWidth - 1)
+						|| (cmd->_sceneClickX - g_ngi->_sceneRect.left < 47 && g_ngi->_sceneRect.left > 0)) {
+						g_ngi->processArcade(cmd);
 						break;
 					}
 				}
@@ -262,29 +262,29 @@ int sceneHandler37(Command *cmd) {
 		break;
 
 	case kMsgUpdate:
-		if (g_nmi->_aniMan2) {
-			int x = g_nmi->_aniMan2->_x;
+		if (g_ngi->_aniMan2) {
+			int x = g_ngi->_aniMan2->_x;
 
 			g_vars->scene37_dudeX = x;
 
 			if (x >= 500) {
-				if (x < g_nmi->_sceneRect.left + 200)
-					g_nmi->_currentScene->_x = x - 300 - g_nmi->_sceneRect.left;
+				if (x < g_ngi->_sceneRect.left + 200)
+					g_ngi->_currentScene->_x = x - 300 - g_ngi->_sceneRect.left;
 			} else {
-				g_nmi->_currentScene->_x = -g_nmi->_sceneRect.left;
+				g_ngi->_currentScene->_x = -g_ngi->_sceneRect.left;
 			}
 			x = g_vars->scene37_dudeX;
 
-			if (x > g_nmi->_sceneRect.right - 200)
-				g_nmi->_currentScene->_x = x + 300 - g_nmi->_sceneRect.right;
+			if (x > g_ngi->_sceneRect.right - 200)
+				g_ngi->_currentScene->_x = x + 300 - g_ngi->_sceneRect.right;
 
-			g_nmi->sceneAutoScrolling();
+			g_ngi->sceneAutoScrolling();
 		}
 
 		sceneHandler37_setRingsState();
 
-		g_nmi->_behaviorManager->update();
-		g_nmi->startSceneTrack();
+		g_ngi->_behaviorManager->update();
+		g_ngi->startSceneTrack();
 
 		++g_vars->scene37_soundFlipper;
 
@@ -292,22 +292,22 @@ int sceneHandler37(Command *cmd) {
 
 	case MSG_SC37_PULL:
 		if (g_vars->scene37_rings[0]->ani->_movement && g_vars->scene37_rings[0]->ani->_movement->_id == MV_GRD37_PULL) {
-			if ((g_nmi->getStateId(sO_Guard_1) == g_nmi->getStateValue(sO_Guard_1, sO_On) && !g_vars->scene37_rings[0]->state)
-				|| (g_nmi->getStateId(sO_Guard_1) == g_nmi->getStateValue(sO_Guard_1, sO_Off) && g_vars->scene37_rings[0]->state)) {
+			if ((g_ngi->getStateId(sO_Guard_1) == g_ngi->getStateValue(sO_Guard_1, sO_On) && !g_vars->scene37_rings[0]->state)
+				|| (g_ngi->getStateId(sO_Guard_1) == g_ngi->getStateValue(sO_Guard_1, sO_Off) && g_vars->scene37_rings[0]->state)) {
 				g_vars->scene37_plusMinus1->_statics = g_vars->scene37_plusMinus1->getStatic(ST_PMS_PLUS);
 			} else {
 				g_vars->scene37_plusMinus1->_statics = g_vars->scene37_plusMinus1->getStatic(ST_PMS_MINUS);
 			}
 		} else if (g_vars->scene37_rings[1]->ani->_movement && g_vars->scene37_rings[1]->ani->_movement->_id == MV_GRD37_PULL) {
-			if ((g_nmi->getStateId(sO_Guard_2) == g_nmi->getStateValue(sO_Guard_2, sO_On) && !g_vars->scene37_rings[1]->state)
-				|| (g_nmi->getStateId(sO_Guard_2) == g_nmi->getStateValue(sO_Guard_2, sO_Off) && g_vars->scene37_rings[1]->state)) {
+			if ((g_ngi->getStateId(sO_Guard_2) == g_ngi->getStateValue(sO_Guard_2, sO_On) && !g_vars->scene37_rings[1]->state)
+				|| (g_ngi->getStateId(sO_Guard_2) == g_ngi->getStateValue(sO_Guard_2, sO_Off) && g_vars->scene37_rings[1]->state)) {
 				g_vars->scene37_plusMinus2->_statics = g_vars->scene37_plusMinus2->getStatic(ST_PMS_PLUS);
 			} else {
 				g_vars->scene37_plusMinus2->_statics = g_vars->scene37_plusMinus2->getStatic(ST_PMS_MINUS);
 			}
 		} else if (g_vars->scene37_rings[2]->ani->_movement && g_vars->scene37_rings[2]->ani->_movement->_id == MV_GRD37_PULL) {
-			if ((g_nmi->getStateId(sO_Guard_3) == g_nmi->getStateValue(sO_Guard_3, sO_On) && !g_vars->scene37_rings[2]->state)
-				|| (g_nmi->getStateId(sO_Guard_3) == g_nmi->getStateValue(sO_Guard_3, sO_Off) && g_vars->scene37_rings[2]->state)) {
+			if ((g_ngi->getStateId(sO_Guard_3) == g_ngi->getStateValue(sO_Guard_3, sO_On) && !g_vars->scene37_rings[2]->state)
+				|| (g_ngi->getStateId(sO_Guard_3) == g_ngi->getStateValue(sO_Guard_3, sO_Off) && g_vars->scene37_rings[2]->state)) {
 				g_vars->scene37_plusMinus3->_statics = g_vars->scene37_plusMinus3->getStatic(ST_PMS_PLUS);
 			} else {
 				g_vars->scene37_plusMinus3->_statics = g_vars->scene37_plusMinus3->getStatic(ST_PMS_MINUS);
@@ -315,7 +315,7 @@ int sceneHandler37(Command *cmd) {
 		}
 
 		if (g_vars->scene37_soundFlipper) {
-			g_nmi->playSound(SND_37_007, 0);
+			g_ngi->playSound(SND_37_007, 0);
 
 			g_vars->scene37_soundFlipper = 0;
 		}

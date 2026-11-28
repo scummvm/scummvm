@@ -51,28 +51,28 @@ void scene08_initScene(Scene *sc) {
 	g_vars->scene08_stairsOffset = -37;
 	g_vars->scene08_snoringCountdown = -1;
 
-	Scene *oldsc = g_nmi->_currentScene;
-	g_nmi->_currentScene = sc;
+	Scene *oldsc = g_ngi->_currentScene;
+	g_ngi->_currentScene = sc;
 
-	int batuta = g_nmi->getStateId(sO_TummyTrampie);
+	int batuta = g_ngi->getStateId(sO_TummyTrampie);
 	MovGraphLink *lock = getSc2MctlCompoundBySceneId(sc->_sceneId)->getGraphLink(sO_CloseThing);
 
 	if (lock)
 		lock->_flags &= 0xDFFFFFFF;
 
-	if (batuta == g_nmi->getStateValue(sO_TummyTrampie, sO_IsEating)) {
+	if (batuta == g_ngi->getStateValue(sO_TummyTrampie, sO_IsEating)) {
 		g_vars->scene08_batuta->setStatic(ST_BTT_SPOON);
-	} else if (batuta == g_nmi->getStateValue(sO_TummyTrampie, sO_IsDrinking)) {
+	} else if (batuta == g_ngi->getStateValue(sO_TummyTrampie, sO_IsDrinking)) {
 		g_vars->scene08_batuta->setStatic(ST_BTT_NOSPOON);
 
 		g_vars->scene08_clock->startMovement(MV_CLK8_GO, 0, -1);
 		g_vars->scene08_clock->_movement->setCurFrame(3);
-	} else if (batuta== g_nmi->getStateValue(sO_TummyTrampie, sO_IsScratchingBelly)) {
+	} else if (batuta== g_ngi->getStateValue(sO_TummyTrampie, sO_IsScratchingBelly)) {
 		g_vars->scene08_batuta->setStatic(ST_BTT_CHESHET);
 
 		g_vars->scene08_clock->startMovement(MV_CLK8_GO, 0, -1);
 		g_vars->scene08_clock->_movement->setCurFrame(8);
-	} else if (batuta == g_nmi->getStateValue(sO_TummyTrampie, sO_IsSleeping)) {
+	} else if (batuta == g_ngi->getStateValue(sO_TummyTrampie, sO_IsSleeping)) {
 		g_vars->scene08_batuta->setStatic(ST_BTT_SLEEPS);
 
 		g_vars->scene08_clock->startMovement(MV_CLK8_GO, 0, -1);
@@ -86,7 +86,7 @@ void scene08_initScene(Scene *sc) {
 
 	g_vars->scene08_clock->_callback2 = scene08_clockCallback;
 
-	if (g_nmi->getStateId(sO_StairsUp_8) == g_nmi->getStateValue(sO_StairsUp_8, sO_Broken)) {
+	if (g_ngi->getStateId(sO_StairsUp_8) == g_ngi->getStateValue(sO_StairsUp_8, sO_Broken)) {
 		g_vars->scene08_stairsVisible = false;
 
 		sc->findPictureObjectById(PIC_SC8_LADDER, 0)->_flags &= 0xFFFB;
@@ -98,52 +98,52 @@ void scene08_initScene(Scene *sc) {
 
 	sc->findPictureObjectById(PIC_SC8_ARCADENOW, 0)->_flags &= 0xFFFB;
 
-	g_nmi->_currentScene = oldsc;
+	g_ngi->_currentScene = oldsc;
 
-	g_nmi->_floaters->init(g_nmi->getGameLoaderGameVar()->getSubVarByName("SC_8"));
-	g_nmi->_floaters->addFly(sc, 100, 100, 0, 0);
+	g_ngi->_floaters->init(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_8"));
+	g_ngi->_floaters->addFly(sc, 100, 100, 0, 0);
 
-	g_nmi->setArcadeOverlay(PIC_CSR_ARCADE3);
+	g_ngi->setArcadeOverlay(PIC_CSR_ARCADE3);
 }
 
 void scene08_setupMusic() {
-	if (g_nmi->getStateId(sO_TummyTrampie) == g_nmi->getStateValue(sO_TummyTrampie, sO_IsSleeping))
-		g_nmi->playTrack(g_nmi->getGameLoaderGameVar()->getSubVarByName("SC_8"), "MUSIC_ARCADE", 1);
+	if (g_ngi->getStateId(sO_TummyTrampie) == g_ngi->getStateValue(sO_TummyTrampie, sO_IsSleeping))
+		g_ngi->playTrack(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_8"), "MUSIC_ARCADE", 1);
 }
 
 int scene08_updateCursor() {
-	g_nmi->updateCursorCommon();
+	g_ngi->updateCursorCommon();
 
 	if (g_vars->scene08_inArcade) {
 		if (g_vars->scene08_onBelly) {
-			if (g_nmi->_objectIdAtCursor == PIC_SC8_LADDERD && g_nmi->_cursorId == PIC_CSR_ITN)
-				g_nmi->_cursorId = PIC_CSR_GOU;
+			if (g_ngi->_objectIdAtCursor == PIC_SC8_LADDERD && g_ngi->_cursorId == PIC_CSR_ITN)
+				g_ngi->_cursorId = PIC_CSR_GOU;
 		} else {
-			g_nmi->_cursorId = -1;
+			g_ngi->_cursorId = -1;
 		}
 	} else {
-		if (g_nmi->_objectIdAtCursor == PIC_SC8_LADDERD && g_nmi->_cursorId == PIC_CSR_ITN) {
-			if (g_nmi->_aniMan2->_y >= 520) {
-				if (g_nmi->_aniMan2->_y <= 750)
-					g_nmi->_cursorId = PIC_CSR_GOU;
+		if (g_ngi->_objectIdAtCursor == PIC_SC8_LADDERD && g_ngi->_cursorId == PIC_CSR_ITN) {
+			if (g_ngi->_aniMan2->_y >= 520) {
+				if (g_ngi->_aniMan2->_y <= 750)
+					g_ngi->_cursorId = PIC_CSR_GOU;
 			} else {
-				g_nmi->_cursorId = PIC_CSR_GOD;
+				g_ngi->_cursorId = PIC_CSR_GOD;
 			}
 		}
 	}
 
-	return g_nmi->_cursorId;
+	return g_ngi->_cursorId;
 }
 
 void sceneHandler08_enterUp() {
-	g_nmi->_currentScene->findPictureObjectById(PIC_SC8_LADDER, 0)->_flags &= 0xFFFB;
+	g_ngi->_currentScene->findPictureObjectById(PIC_SC8_LADDER, 0)->_flags &= 0xFFFB;
 
-	g_nmi->_aniMan->setStatic(ST_MAN8_HANDSUP);
-	g_nmi->_aniMan->setPos(386, 236);
-	g_nmi->_aniMan->_z = 10;
-	g_nmi->_aniMan->_flags = 4;
+	g_ngi->_aniMan->setStatic(ST_MAN8_HANDSUP);
+	g_ngi->_aniMan->setPos(386, 236);
+	g_ngi->_aniMan->_z = 10;
+	g_ngi->_aniMan->_flags = 4;
 
-	runQueueByIdWithAni(g_nmi->_aniMan, QU_SC8_FINISH, 1);
+	runQueueByIdWithAni(g_ngi->_aniMan, QU_SC8_FINISH, 1);
 
 	g_vars->scene08_inAir = false;
 }
@@ -151,21 +151,21 @@ void sceneHandler08_enterUp() {
 void sceneHandler08_winArcade() {
 	if (g_vars->scene08_inArcade) {
 		g_vars->scene08_inArcade = false;
-		g_nmi->_sceneRect.top = 0;
-		g_nmi->_sceneRect.bottom = 600;
+		g_ngi->_sceneRect.top = 0;
+		g_ngi->_sceneRect.bottom = 600;
 
 		sceneHandler08_enterUp();
 	}
 }
 
 void sceneHandler08_hideLadder() {
-	g_nmi->_currentScene->findPictureObjectById(PIC_SC8_LADDER_D, 0)->_flags &= 0xFFFB;
+	g_ngi->_currentScene->findPictureObjectById(PIC_SC8_LADDER_D, 0)->_flags &= 0xFFFB;
 }
 
 void sceneHandler08_arcadeNow() {
 	MovGraphLink *lnk = getCurrSceneSc2MotionController()->getGraphLink(sO_Stairway);
 
-	g_nmi->setState(sO_TummyTrampie, g_nmi->getStateValue(sO_TummyTrampie, sO_IsSleeping));
+	g_ngi->setState(sO_TummyTrampie, g_ngi->getStateValue(sO_TummyTrampie, sO_IsSleeping));
 
 	g_vars->scene08_batuta->setStatic(ST_BTT_SLEEPS);
 
@@ -192,9 +192,9 @@ int sceneHandler08_calcOffset(int off, int flag) {
 }
 
 void sceneHandler08_pushCallback(int *par) {
-	int y = g_nmi->_aniMan->_y + g_nmi->_aniMan->getSomeXY().y;
+	int y = g_ngi->_aniMan->_y + g_ngi->_aniMan->getSomeXY().y;
 
-	if (g_nmi->_aniMan->_statics && g_nmi->_aniMan->_statics->_staticsId == ST_MAN8_FLYDOWN)
+	if (g_ngi->_aniMan->_statics && g_ngi->_aniMan->_statics->_staticsId == ST_MAN8_FLYDOWN)
 		y -= 25;
 
 	*par = (y - 703) / 10;
@@ -211,10 +211,10 @@ void sceneHandler08_pushCallback(int *par) {
 int sceneHandler08_updateScreenCallback() {
 	int res;
 
-	res = g_nmi->drawArcadeOverlay(g_vars->scene08_inArcade);
+	res = g_ngi->drawArcadeOverlay(g_vars->scene08_inArcade);
 
 	if (!res)
-		g_nmi->_updateScreenCallback = nullptr;
+		g_ngi->_updateScreenCallback = nullptr;
 
 	return res;
 }
@@ -235,39 +235,39 @@ void sceneHandler08_startArcade() {
 	g_vars->scene08_vmyats->_z = 29;
 	g_vars->scene08_vmyats->_callback2 = sceneHandler08_pushCallback;
 
-	g_nmi->_aniMan = g_nmi->_currentScene->findAniObjectById(ANI_MAN, -1);
+	g_ngi->_aniMan = g_ngi->_currentScene->findAniObjectById(ANI_MAN, -1);
 
 	g_vars->scene08_manOffsetY = 15;
 
-	g_nmi->_currentScene->_y = 0;
+	g_ngi->_currentScene->_y = 0;
 
-	g_nmi->_updateScreenCallback = sceneHandler08_updateScreenCallback;
+	g_ngi->_updateScreenCallback = sceneHandler08_updateScreenCallback;
 }
 
 void sceneHandler08_airMoves() {
-	if (g_nmi->_aniMan->isIdle() && !(g_nmi->_aniMan->_flags & 0x100)) {
-		int x = g_nmi->_aniMan->_x;
-		int y = g_nmi->_aniMan->_y;
+	if (g_ngi->_aniMan->isIdle() && !(g_ngi->_aniMan->_flags & 0x100)) {
+		int x = g_ngi->_aniMan->_x;
+		int y = g_ngi->_aniMan->_y;
 
-		if (703 - g_nmi->_aniMan->getSomeXY().y - y < 150) {
-			if (g_nmi->_aniMan->_statics) {
-				if (g_nmi->_aniMan->_statics->_staticsId == ST_MAN8_FLYDOWN) {
+		if (703 - g_ngi->_aniMan->getSomeXY().y - y < 150) {
+			if (g_ngi->_aniMan->_statics) {
+				if (g_ngi->_aniMan->_statics->_staticsId == ST_MAN8_FLYDOWN) {
 					y -= 25;
 
-					g_nmi->_aniMan->setPos(x, y);
+					g_ngi->_aniMan->setPos(x, y);
 				}
 			}
 
-			g_nmi->_aniMan->setStatic(ST_MAN8_STAND);
-			g_nmi->_aniMan->setPos(380, y);
-			g_nmi->_aniMan->startMovement(MV_MAN8_JUMP, 0, -1);
+			g_ngi->_aniMan->setStatic(ST_MAN8_STAND);
+			g_ngi->_aniMan->setPos(380, y);
+			g_ngi->_aniMan->startMovement(MV_MAN8_JUMP, 0, -1);
 
-		} else if (g_nmi->_aniMan->_statics) {
-			if (g_nmi->_aniMan->_statics->_staticsId == ST_MAN8_FLYUP) {
-				g_nmi->_aniMan->startMovement(MV_MAN8_DRYGUP, 0, -1);
+		} else if (g_ngi->_aniMan->_statics) {
+			if (g_ngi->_aniMan->_statics->_staticsId == ST_MAN8_FLYUP) {
+				g_ngi->_aniMan->startMovement(MV_MAN8_DRYGUP, 0, -1);
 
-			} else if (g_nmi->_aniMan->_statics->_staticsId == ST_MAN8_FLYDOWN) {
-				g_nmi->_aniMan->startMovement(MV_MAN8_DRYGDOWN, 0, -1);
+			} else if (g_ngi->_aniMan->_statics->_staticsId == ST_MAN8_FLYDOWN) {
+				g_ngi->_aniMan->startMovement(MV_MAN8_DRYGDOWN, 0, -1);
 			}
 		}
 	}
@@ -281,14 +281,14 @@ void sceneHandler08_finishArcade() {
 }
 
 void sceneHandler08_jumpOff(Command *cmd) {
-	MessageQueue *mq = new MessageQueue(g_nmi->_globalMessageQueueList->compact());
+	MessageQueue *mq = new MessageQueue(g_ngi->_globalMessageQueueList->compact());
 
 	mq->addCommandToEnd(cmd->createClone());
 	mq->setFlags(mq->getFlags() | 1);
 
-	g_nmi->_globalMessageQueueList->addMessageQueue(mq);
+	g_ngi->_globalMessageQueueList->addMessageQueue(mq);
 
-	g_nmi->_aniMan->startMovement(MV_MAN8_JUMPOFF, mq->_id, -1);
+	g_ngi->_aniMan->startMovement(MV_MAN8_JUMPOFF, mq->_id, -1);
 
 	sceneHandler08_finishArcade();
 }
@@ -299,7 +299,7 @@ void sceneHandler08_standUp() {
 }
 
 void sceneHandler08_jumpLogic(Command *cmd) {
-	if (g_nmi->_currentScene->getPictureObjectIdAtPos(cmd->_sceneClickX, cmd->_sceneClickY) == PIC_SC8_LADDERD) {
+	if (g_ngi->_currentScene->getPictureObjectIdAtPos(cmd->_sceneClickX, cmd->_sceneClickY) == PIC_SC8_LADDERD) {
 		sceneHandler08_jumpOff(cmd);
 
 		cmd->_cmd = kCmdNone;
@@ -309,32 +309,32 @@ void sceneHandler08_jumpLogic(Command *cmd) {
 }
 
 void sceneHandler08_badLuck() {
-	g_nmi->_currentScene->findPictureObjectById(PIC_SC8_LADDER, 0)->_flags &= 0xFFFB;
+	g_ngi->_currentScene->findPictureObjectById(PIC_SC8_LADDER, 0)->_flags &= 0xFFFB;
 
-	g_nmi->_aniMan->setStatic(ST_MAN8_HANDSUP);
-	g_nmi->_aniMan->setPos(376, 280);
-	g_nmi->_aniMan->_z = 10;
+	g_ngi->_aniMan->setStatic(ST_MAN8_HANDSUP);
+	g_ngi->_aniMan->setPos(376, 280);
+	g_ngi->_aniMan->_z = 10;
 
-	MessageQueue *mq = new MessageQueue(g_nmi->_globalMessageQueueList->compact());
+	MessageQueue *mq = new MessageQueue(g_ngi->_globalMessageQueueList->compact());
 
-	Command *ex = new Command(g_nmi->_aniMan->_id, kCmdStartMovement, MV_MAN8_BADLUCK, 0, 0, 0, 1, 0, 0, 0);
+	Command *ex = new Command(g_ngi->_aniMan->_id, kCmdStartMovement, MV_MAN8_BADLUCK, 0, 0, 0, 1, 0, 0, 0);
 	ex->_excFlags |= 2;
-	ex->_param = g_nmi->_aniMan->_copyId;
+	ex->_param = g_ngi->_aniMan->_copyId;
 	mq->addCommandToEnd(ex);
 
 	mq->setFlags(mq->getFlags() | 1);
 	mq->run(nullptr);
 
-	g_nmi->setState(sO_StairsUp_8, g_nmi->getStateValue(sO_StairsUp_8, sO_NotBroken));
+	g_ngi->setState(sO_StairsUp_8, g_ngi->getStateValue(sO_StairsUp_8, sO_NotBroken));
 
 	g_vars->scene08_inAir = false;
 }
 
 void sceneHandler08_sitDown() {
-	g_nmi->_aniMan->setPos(380, g_nmi->_aniMan->_y);
+	g_ngi->_aniMan->setPos(380, g_ngi->_aniMan->_y);
 
-	g_nmi->_aniMan->setStatic(ST_MAN8_FLYDOWN);
-	g_nmi->_aniMan->startMovement(MV_MAN8_SITDOWN, 0, -1);
+	g_ngi->_aniMan->setStatic(ST_MAN8_FLYDOWN);
+	g_ngi->_aniMan->startMovement(MV_MAN8_SITDOWN, 0, -1);
 
 	g_vars->scene08_vmyats->setStatic(ST_VMT_MIN);
 	g_vars->scene08_vmyats->hide();
@@ -344,18 +344,18 @@ void sceneHandler08_sitDown() {
 }
 
 void sceneHandler08_calcFlight() {
-	int y = g_vars->scene08_manOffsetY + g_nmi->_aniMan->_y;
+	int y = g_vars->scene08_manOffsetY + g_ngi->_aniMan->_y;
 
-	g_nmi->_aniMan->setPos(g_nmi->_aniMan->_x, y);
+	g_ngi->_aniMan->setPos(g_ngi->_aniMan->_x, y);
 
 	g_vars->scene08_manOffsetY += 2;
 
 	if (g_vars->scene08_manOffsetY < g_vars->scene08_stairsOffset)
 		g_vars->scene08_manOffsetY = g_vars->scene08_stairsOffset;
 
-	y = y + g_nmi->_aniMan->getSomeXY().y;
+	y = y + g_ngi->_aniMan->getSomeXY().y;
 
-	if (g_nmi->_aniMan->_statics && g_nmi->_aniMan->_statics->_staticsId == ST_MAN8_FLYDOWN)
+	if (g_ngi->_aniMan->_statics && g_ngi->_aniMan->_statics->_staticsId == ST_MAN8_FLYDOWN)
 		y -= 25;
 
 	if (y <= g_vars->scene08_vmyats->_y) {
@@ -367,23 +367,23 @@ void sceneHandler08_calcFlight() {
 			g_vars->scene08_vmyats->startMovement(MV_VMT_DEF, 0, -1);
 	}
 
-	if (g_nmi->_aniMan->_y <= 280 && g_vars->scene08_stairsVisible
-		&& g_nmi->_aniMan->_statics && g_nmi->_aniMan->_statics->_staticsId == ST_MAN8_HANDSUP) {
+	if (g_ngi->_aniMan->_y <= 280 && g_vars->scene08_stairsVisible
+		&& g_ngi->_aniMan->_statics && g_ngi->_aniMan->_statics->_staticsId == ST_MAN8_HANDSUP) {
 		sceneHandler08_badLuck();
-	} else if (g_nmi->_aniMan->_y > 236 || g_vars->scene08_stairsVisible
-				|| !g_nmi->_aniMan->_statics || g_nmi->_aniMan->_statics->_staticsId != ST_MAN8_HANDSUP) {
-		if (g_nmi->_aniMan->_movement || g_nmi->_aniMan->_y < 660
+	} else if (g_ngi->_aniMan->_y > 236 || g_vars->scene08_stairsVisible
+				|| !g_ngi->_aniMan->_statics || g_ngi->_aniMan->_statics->_staticsId != ST_MAN8_HANDSUP) {
+		if (g_ngi->_aniMan->_movement || g_ngi->_aniMan->_y < 660
 			|| (g_vars->scene08_vmyats->_movement && g_vars->scene08_vmyats->_movement->_curFrame > 0)
 			|| abs(g_vars->scene08_manOffsetY) > 2) {
-			if (g_vars->scene08_manOffsetY >= 0 && !g_nmi->_aniMan->_movement) {
-				if (g_nmi->_aniMan->_statics->_staticsId == ST_MAN8_HANDSUP)
-					g_nmi->_aniMan->startMovement(MV_MAN8_HANDSDOWN, 0, -1);
+			if (g_vars->scene08_manOffsetY >= 0 && !g_ngi->_aniMan->_movement) {
+				if (g_ngi->_aniMan->_statics->_staticsId == ST_MAN8_HANDSUP)
+					g_ngi->_aniMan->startMovement(MV_MAN8_HANDSDOWN, 0, -1);
 				else
-					g_nmi->_aniMan->setStatic(ST_MAN8_FLYDOWN);
+					g_ngi->_aniMan->setStatic(ST_MAN8_FLYDOWN);
 			}
 
-			if (g_nmi->_aniMan->_y < 500 && !g_nmi->_aniMan->_movement && g_nmi->_aniMan->_statics->_staticsId == ST_MAN8_FLYUP && g_vars->scene08_manOffsetY < 0)
-				g_nmi->_aniMan->startMovement(MV_MAN8_HANDSUP, 0, -1);
+			if (g_ngi->_aniMan->_y < 500 && !g_ngi->_aniMan->_movement && g_ngi->_aniMan->_statics->_staticsId == ST_MAN8_FLYUP && g_vars->scene08_manOffsetY < 0)
+				g_ngi->_aniMan->startMovement(MV_MAN8_HANDSUP, 0, -1);
 		} else {
 			sceneHandler08_sitDown();
 		}
@@ -394,22 +394,22 @@ void sceneHandler08_calcFlight() {
 
 void sceneHandler08_checkEndArcade() {
 	if (g_vars->scene08_flyingUp) {
-		int x = g_nmi->_aniMan->_x;
-		int y = g_vars->scene08_manOffsetY + g_nmi->_aniMan->_y;
+		int x = g_ngi->_aniMan->_x;
+		int y = g_vars->scene08_manOffsetY + g_ngi->_aniMan->_y;
 
-		if (!((g_vars->scene08_manOffsetY + g_nmi->_aniMan->_y) % 3))
+		if (!((g_vars->scene08_manOffsetY + g_ngi->_aniMan->_y) % 3))
 			g_vars->scene08_manOffsetY--;
 
-		g_nmi->_aniMan->setPos(x, y);
+		g_ngi->_aniMan->setPos(x, y);
 
 		if (y < 80) {
 			sceneHandler08_finishArcade();
 
-			if (g_nmi->isDemo() && g_nmi->getLanguage() == Common::DE_DEU) {
+			if (g_ngi->isDemo() && g_ngi->getLanguage() == Common::DE_DEU) {
 				ModalDemo *demo = new ModalDemo;
 				demo->launch();
 
-				g_nmi->_modalObject = demo;
+				g_ngi->_modalObject = demo;
 
 				return;
 			}
@@ -484,52 +484,52 @@ int sceneHandler08(Command *cmd) {
 		{
 			int res = 0;
 
-			if (g_nmi->_aniMan2) {
+			if (g_ngi->_aniMan2) {
 				if (g_vars->scene08_inArcade) {
-					int scHeight = g_nmi->_sceneRect.bottom - g_nmi->_sceneRect.top;
+					int scHeight = g_ngi->_sceneRect.bottom - g_ngi->_sceneRect.top;
 
-					if (g_nmi->_aniMan2->_y < g_nmi->_sceneRect.top + 200) {
-						g_nmi->_sceneRect.top = g_nmi->_aniMan2->_y - 200;
+					if (g_ngi->_aniMan2->_y < g_ngi->_sceneRect.top + 200) {
+						g_ngi->_sceneRect.top = g_ngi->_aniMan2->_y - 200;
 
-						if (g_nmi->_sceneRect.top < 0)
-							g_nmi->_sceneRect.top = 0;
+						if (g_ngi->_sceneRect.top < 0)
+							g_ngi->_sceneRect.top = 0;
 
-						g_nmi->_sceneRect.bottom = scHeight + g_nmi->_sceneRect.top;
+						g_ngi->_sceneRect.bottom = scHeight + g_ngi->_sceneRect.top;
 					}
 
-					if (g_nmi->_aniMan2->_y > g_nmi->_sceneRect.bottom - 350) {
-						g_nmi->_sceneRect.bottom = g_nmi->_aniMan2->_y + 350;
-						g_nmi->_sceneRect.top = g_nmi->_aniMan2->_y + 350 - scHeight;
+					if (g_ngi->_aniMan2->_y > g_ngi->_sceneRect.bottom - 350) {
+						g_ngi->_sceneRect.bottom = g_ngi->_aniMan2->_y + 350;
+						g_ngi->_sceneRect.top = g_ngi->_aniMan2->_y + 350 - scHeight;
 					}
 				} else {
-					if (g_nmi->_aniMan2->_x < g_nmi->_sceneRect.left + 200)
-						g_nmi->_currentScene->_x = g_nmi->_aniMan2->_x - g_nmi->_sceneRect.left - 300;
+					if (g_ngi->_aniMan2->_x < g_ngi->_sceneRect.left + 200)
+						g_ngi->_currentScene->_x = g_ngi->_aniMan2->_x - g_ngi->_sceneRect.left - 300;
 
-					if (g_nmi->_aniMan2->_x > g_nmi->_sceneRect.right - 200)
-						g_nmi->_currentScene->_x = g_nmi->_aniMan2->_x - g_nmi->_sceneRect.right + 300;
+					if (g_ngi->_aniMan2->_x > g_ngi->_sceneRect.right - 200)
+						g_ngi->_currentScene->_x = g_ngi->_aniMan2->_x - g_ngi->_sceneRect.right + 300;
 
 					res = 1;
 				}
 			}
 
-			g_nmi->_floaters->onUpdate();
+			g_ngi->_floaters->onUpdate();
 
 			if (g_vars->scene08_inArcade) {
 				if (g_vars->scene08_inAir)
 					sceneHandler08_calcFlight();
 			} else {
-				Movement *mov = g_nmi->_aniMan->_movement;
+				Movement *mov = g_ngi->_aniMan->_movement;
 
 				if (mov) {
 					if (mov->_id == MV_MAN_TOLADDERD && mov->_curFrame == 8)
-						g_nmi->_aniMan->_z = 2;
+						g_ngi->_aniMan->_z = 2;
 
 					if (mov && mov->_id == MV_MAN_FROMLADDERUP && mov->_curFrame == 13)
-						g_nmi->_aniMan->_z = 20;
+						g_ngi->_aniMan->_z = 20;
 				}
 
-				g_nmi->_behaviorManager->update();
-				g_nmi->startSceneTrack();
+				g_ngi->_behaviorManager->update();
+				g_ngi->startSceneTrack();
 			}
 
 			if (g_vars->scene08_flyingUp)
@@ -539,7 +539,7 @@ int sceneHandler08(Command *cmd) {
 				g_vars->scene08_snoringCountdown--;
 
 				if (!g_vars->scene08_snoringCountdown) {
-					g_nmi->playSound(SND_8_014, 0);
+					g_ngi->playSound(SND_8_014, 0);
 
 					g_vars->scene08_snoringCountdown = 71;
 				}

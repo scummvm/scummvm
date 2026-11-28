@@ -78,7 +78,7 @@ void FlyPack::init(GameVar *var) {
 }
 
 void FlyPack::addFly(Scene *sc, int x, int y, int priority, int flags) {
-	AniObject *ani = new AniObject(g_nmi->findScene(SC_COMMON)->findAniObjectById(ANI_FLY, -1));
+	AniObject *ani = new AniObject(g_ngi->findScene(SC_COMMON)->findAniObjectById(ANI_FLY, -1));
 
 	ani->_statics = ani->getStatic(ST_FLY_FLY);
 	ani->_movement = nullptr;
@@ -97,7 +97,7 @@ void FlyPack::addFly(Scene *sc, int x, int y, int priority, int flags) {
 	else
 		nummoves = ani->_movement->_phases.size();
 
-	ani->_movement->setCurFrame(g_nmi->_rnd.getRandomNumber(nummoves - 1));
+	ani->_movement->setCurFrame(g_ngi->_rnd.getRandomNumber(nummoves - 1));
 
 	_flies.push_back(GutlFly());
 	GutlFly &arr2 = _flies.back();
@@ -150,10 +150,10 @@ void FlyPack::onUpdate() {
 				if (a2.x == a2.targetX && a2.y == a2.targetY) {
 					a2.speed = 0.0;
 
-					a2.idleTicks = g_nmi->_rnd.getRandomNumber(200) + 20;
+					a2.idleTicks = g_ngi->_rnd.getRandomNumber(200) + 20;
 
 					if (a2.flags & 1) {
-						g_nmi->_currentScene->removeAni(a2.ani);
+						g_ngi->_currentScene->removeAni(a2.ani);
 
 						if (a2.ani)
 							delete a2.ani;
@@ -163,7 +163,7 @@ void FlyPack::onUpdate() {
 						i--;
 
 						if (!_flies.size())
-							g_nmi->stopAllSoundInstances(SND_CMN_060);
+							g_ngi->stopAllSoundInstances(SND_CMN_060);
 
 						continue;
 					}
@@ -175,7 +175,7 @@ void FlyPack::onUpdate() {
 					a2.targetY = a2.exitY;
 				} else {
 					if (a2.flags & 2) {
-						int idx1 = g_nmi->_rnd.getRandomNumber(_idlePoints.size() - 1);
+						int idx1 = g_ngi->_rnd.getRandomNumber(_idlePoints.size() - 1);
 
 						a2.targetX = _idlePoints[idx1].val1;
 						a2.targetY = _idlePoints[idx1].targetX;
@@ -185,8 +185,8 @@ void FlyPack::onUpdate() {
 
 						const Common::Rect rect = _idleRegion->getBBox();
 
-						int x2 = rect.left + g_nmi->_rnd.getRandomNumber(rect.right - rect.left);
-						int y2 = rect.top + g_nmi->_rnd.getRandomNumber(rect.bottom - rect.top);
+						int x2 = rect.left + g_ngi->_rnd.getRandomNumber(rect.right - rect.left);
+						int y2 = rect.top + g_ngi->_rnd.getRandomNumber(rect.bottom - rect.top);
 
 						if (_idleRegion->hitTest(x2, y2)) {
 							int dx = a2.targetX - x2;
@@ -200,7 +200,7 @@ void FlyPack::onUpdate() {
 						}
 					}
 
-					g_nmi->playSound(SND_CMN_061, 0);
+					g_ngi->playSound(SND_CMN_061, 0);
 
 					if (a2.flags & 4)
 						a2.countdown--;
@@ -212,7 +212,7 @@ void FlyPack::onUpdate() {
 
 		if (!a2.ani->_movement && a2.ani->_statics->_staticsId == ST_FLY_FLY) {
 			if (!a2.val15) {
-				g_nmi->playSound(SND_CMN_060, 1);
+				g_ngi->playSound(SND_CMN_060, 1);
 
 				a2.val15 = 1;
 			}
@@ -225,13 +225,13 @@ void FlyPack::onUpdate() {
 void FlyPack::deleteAllFlies() {
 	for (uint i = 0; i < _flies.size(); i++) {
 		GutlFly &a2 = _flies[i];
-		g_nmi->_currentScene->removeAni(a2.ani);
+		g_ngi->_currentScene->removeAni(a2.ani);
 		delete a2.ani;
 	}
 
 	_flies.clear();
 
-	g_nmi->stopAllSoundInstances(SND_CMN_060);
+	g_ngi->stopAllSoundInstances(SND_CMN_060);
 }
 
 

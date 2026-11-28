@@ -166,7 +166,7 @@ void Inventory::removeItem2(Scene *sceneObj, int itemId, int x, int y, int prior
 		if (_inventoryItems[idx].count) {
 			removeItem(itemId, 1);
 
-			Scene *sc = g_nmi->findScene(_sceneId);
+			Scene *sc = g_ngi->findScene(_sceneId);
 
 			if (sc) {
 				AniObject *ani = new AniObject(sc->findAniObjectById(itemId, -1));
@@ -232,14 +232,14 @@ void Inventory::setItemArea(int16 sceneId, const Common::Rect &area, int interva
 void Inventory::recalcItemPos() {
 	debugC(2, kDebugInventory, "recalcItemPos()");
 
-	_scene = g_nmi->findScene(_sceneId);
+	_scene = g_ngi->findScene(_sceneId);
 
 	if (!_scene)
 		return;
 
 	_inventoryIcons.clear();
 
-	if (g_nmi->usesXMLProject()) {
+	if (g_ngi->usesXMLProject()) {
 		for (const InventoryItem &item : _inventoryItems) {
 			const int idx = getInventoryPoolItemIndexById(item.itemId);
 			if (idx < 0)
@@ -320,20 +320,20 @@ void Inventory::render() {
 	if (!_scene)
 		return;
 
-	if (g_nmi->usesXMLProject()) {
+	if (g_ngi->usesXMLProject()) {
 		for (const InventoryIcon &icon : _inventoryIcons) {
 			PictureObject *picture = icon.inventoryItemId == _selectedId && icon.pictureObjectSelected ?
 				icon.pictureObjectSelected : icon.pictureObjectNormal;
-			picture->_picture->blitTo(g_nmi->_backgroundSurface, Common::Point(icon.x1, icon.y1));
+			picture->_picture->blitTo(g_ngi->_backgroundSurface, Common::Point(icon.x1, icon.y1));
 		}
 		return;
 	}
 
-	int oldScLeft = g_nmi->_sceneRect.left;
-	int oldScTop = g_nmi->_sceneRect.top;
+	int oldScLeft = g_ngi->_sceneRect.left;
+	int oldScTop = g_ngi->_sceneRect.top;
 
-	g_nmi->_sceneRect.top = -_topOffset;
-	g_nmi->_sceneRect.left = 0;
+	g_ngi->_sceneRect.top = -_topOffset;
+	g_ngi->_sceneRect.left = 0;
 
 	_picture->render(-1, -1, 0, 0);
 
@@ -393,8 +393,8 @@ LABEL_25:
 
 reset:
 
-	g_nmi->_sceneRect.top = oldScTop;
-	g_nmi->_sceneRect.left = oldScLeft;
+	g_ngi->_sceneRect.top = oldScTop;
+	g_ngi->_sceneRect.left = oldScLeft;
 
 }
 
@@ -465,11 +465,11 @@ int Inventory::putOnCursor(int itemId) {
 
 	_selectedId = itemId;
 
-	if (_scene && !g_nmi->usesXMLProject()) {
+	if (_scene && !g_ngi->usesXMLProject()) {
 		int idx = getInventoryPoolItemIndexById(itemId);
 
 		Texture *pic = _scene->findPictureObjectById(_itemsPool[idx].pictureObjectId1, 0)->_picture;
-		g_nmi->getGameLoaderInputController()->setObject(pic);
+		g_ngi->getGameLoaderInputController()->setObject(pic);
 	}
 
 	return _selectedId;
@@ -486,13 +486,13 @@ bool Inventory::unselectItem(bool flag) {
 			_inventoryIcons[i].isSelected = false;
 	}
 
-	g_nmi->getGameLoaderInputController()->setObject(nullptr);
+	g_ngi->getGameLoaderInputController()->setObject(nullptr);
 
 	return true;
 }
 
 int Inventory::getItemAtPos(Common::Point *point) {
-	if (g_nmi->usesXMLProject()) {
+	if (g_ngi->usesXMLProject()) {
 		for (const InventoryIcon &icon : _inventoryIcons)
 			if (Common::Rect(icon.x1, icon.y1, icon.x2, icon.y2).contains(*point))
 				return icon.inventoryItemId;

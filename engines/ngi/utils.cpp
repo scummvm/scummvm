@@ -132,9 +132,9 @@ bool MemoryObject::load(MfcArchive &file) {
 
 	_memfilename = Common::Path(filename);
 
-	if (g_nmi->_currArchive) {
+	if (g_ngi->_currArchive) {
 		_mfield_14 = 0;
-		_libHandle = g_nmi->_currArchive;
+		_libHandle = g_ngi->_currArchive;
 	}
 
 	return true;
@@ -147,12 +147,12 @@ void MemoryObject::loadFile(const Common::Path &filename) {
 		return;
 
 	if (!_data) {
-		NGIArchive *arr = g_nmi->_currArchive;
+		NGIArchive *arr = g_ngi->_currArchive;
 
-		if (g_nmi->_currArchive != _libHandle && _libHandle)
-			g_nmi->_currArchive = _libHandle;
+		if (g_ngi->_currArchive != _libHandle && _libHandle)
+			g_ngi->_currArchive = _libHandle;
 
-		Common::SeekableReadStream *s = g_nmi->_currArchive->createReadStreamForMember(filename);
+		Common::SeekableReadStream *s = g_ngi->_currArchive->createReadStreamForMember(filename);
 
 		if (s) {
 			assert(s->size() > 0);
@@ -167,7 +167,7 @@ void MemoryObject::loadFile(const Common::Path &filename) {
 			// We have no object to read. This is fine
 		}
 
-		g_nmi->_currArchive = arr;
+		g_ngi->_currArchive = arr;
 	}
 }
 

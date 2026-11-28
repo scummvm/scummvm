@@ -404,7 +404,7 @@ public:
 
 };
 
-extern NGIEngine *g_nmi;
+extern NGIEngine *g_ngi;
 extern Vars *g_vars;
 
 } // End of namespace NGI

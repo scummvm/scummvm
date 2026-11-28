@@ -137,7 +137,7 @@ public:
 	}
 
 	bool open() {
-		const Common::String locale = g_nmi->getResourceLocale();
+		const Common::String locale = g_ngi->getResourceLocale();
 		const Common::Path directory("data/res_" + locale);
 		const Common::Path fonts = directory.join("Fonts");
 		if (!_settings.load(directory)) {
@@ -200,10 +200,10 @@ public:
 	}
 
 	void update() override {
-		Graphics::ManagedSurface &frame = g_nmi->_backgroundSurface;
+		Graphics::ManagedSurface &frame = g_ngi->_backgroundSurface;
 		_scene.render();
 		if (_fader.brightness() < 255)
-			g_nmi->drawAlphaRectangle(0, 0, frame.w, frame.h, _fader.brightness());
+			g_ngi->drawAlphaRectangle(0, 0, frame.w, frame.h, _fader.brightness());
 		const BitmapFont &titleFont = _titleFont ? *_titleFont : _font;
 		titleFont.drawCentered(frame, Common::Rect(130, 300, 360, _titleFont ? 385 : 405),
 			_settings._title.substr(0, _visibleChars));
@@ -217,8 +217,8 @@ private:
 		Common::Keymapper *mapper = g_system->getEventManager()->getKeymapper();
 		mapper->setGameKeymapState("ngi-default", !active);
 		mapper->setGameKeymapState("dialog", active);
-		for (int i = 0; i < g_nmi->_currSoundListCount; ++i) {
-			SoundList &sounds = *g_nmi->_currSoundList1[i];
+		for (int i = 0; i < g_ngi->_currSoundListCount; ++i) {
+			SoundList &sounds = *g_ngi->_currSoundList1[i];
 			for (int j = 0; j < sounds.getCount(); ++j)
 				sounds.getSoundByIndex(j).pause(active);
 		}
@@ -237,17 +237,17 @@ private:
 } // End of anonymous namespace
 
 void sceneChapter_show(const char *chapterId) {
-	GameVar *shown = g_nmi->getGameLoaderGameVar()->getSubVarByName("CHAPTERS");
+	GameVar *shown = g_ngi->getGameLoaderGameVar()->getSubVarByName("CHAPTERS");
 	if (shown->getSubVarAsInt(chapterId))
 		return;
-	Scene *scene = g_nmi->findScene(SC_CHAPTER);
+	Scene *scene = g_ngi->findScene(SC_CHAPTER);
 	if (!scene)
 		return;
 	Common::ScopedPtr<ModalChapter> dialog(new ModalChapter(*scene, chapterId));
 	if (dialog->open()) {
 		shown->setSubVarAsInt(chapterId, 1);
-		dialog->_parentObj = g_nmi->_modalObject;
-		g_nmi->_modalObject = dialog.release();
+		dialog->_parentObj = g_ngi->_modalObject;
+		g_ngi->_modalObject = dialog.release();
 	}
 }
 

@@ -40,13 +40,13 @@ static void sceneIntro_onGuiEvent(Scene &scene, const Common::String &id, const 
 		return;
 	debugC(2, kDebugEvents, "Skipping Android intro from scene %d", scene._sceneId);
 	for (int sceneId : {SC_INTRO1, SC_INTRO2}) {
-		if (GuiElement *button = skipButton(*g_nmi->findScene(sceneId)))
+		if (GuiElement *button = skipButton(*g_ngi->findScene(sceneId)))
 			button->hideAndDeactivate();
 	}
 	clearGlobalMessageQueueList1();
 	if (scene._soundList)
 		scene.stopAllSounds();
-	g_nmi->stopAllSounds(Sound::kSpeech);
+	g_ngi->stopAllSounds(Sound::kSpeech);
 	sceneIntro_end();
 }
 
@@ -93,7 +93,7 @@ bool sceneIntro_updateAndroid(uint32 elapsed, byte &brightness) {
 		const bool changed = brightness != fader.brightness();
 		brightness = fader.brightness();
 		if (!fader.active()) {
-			if (GuiElement *button = skipButton(*g_nmi->_currentScene))
+			if (GuiElement *button = skipButton(*g_ngi->_currentScene))
 				button->showAndActivate();
 			runQueue(QU_INTR_STARTINTRO, 0);
 		}
@@ -104,40 +104,40 @@ bool sceneIntro_updateAndroid(uint32 elapsed, byte &brightness) {
 }
 
 int sceneIntro_updateCursor() {
-	g_nmi->_cursorId = 0;
+	g_ngi->_cursorId = 0;
 
 	return 0;
 }
 
 void sceneIntro_initScene(Scene *sc) {
-	g_nmi->_gameLoader->loadScene(SC_INTRO2);
+	g_ngi->_gameLoader->loadScene(SC_INTRO2);
 
 	sceneIntro_initMan(*sc);
 	g_vars->sceneIntro_needBlackout = false;
 
-	if (g_nmi->_recordEvents || g_nmi->_inputArFlag)
+	if (g_ngi->_recordEvents || g_ngi->_inputArFlag)
 		g_vars->sceneIntro_skipIntro = false;
 
-	g_nmi->_modalObject = new ModalIntro;
+	g_ngi->_modalObject = new ModalIntro;
 }
 
 void sceneHandlerIntro_part1() {
-	g_nmi->_currentScene = g_nmi->findScene(SC_INTRO1);
+	g_ngi->_currentScene = g_ngi->findScene(SC_INTRO1);
 	runQueue(QU_INTR_FINISH, 0);
 }
 
 void sceneHandlerIntro_part2() {
-	g_nmi->_currentScene = g_nmi->findScene(SC_INTRO2);
+	g_ngi->_currentScene = g_ngi->findScene(SC_INTRO2);
 	runQueue(QU_IN2_DO, 0);
-	if (g_nmi->isAndroidFullPipe()) {
-		if (GuiElement *button = skipButton(*g_nmi->_currentScene))
+	if (g_ngi->isAndroidFullPipe()) {
+		if (GuiElement *button = skipButton(*g_ngi->_currentScene))
 			button->showAndActivate();
 	}
 }
 
 void sceneIntro_end() {
-	if (g_vars->sceneIntro_playing && g_nmi->isAndroidFullPipe()) {
-		g_nmi->_gameLoader->preloadScene(SC_1, TrubaLeft);
+	if (g_vars->sceneIntro_playing && g_ngi->isAndroidFullPipe()) {
+		g_ngi->_gameLoader->preloadScene(SC_1, TrubaLeft);
 		sceneChapter_show("CHAPTER_1");
 	}
 	g_vars->sceneIntro_playing = false;
@@ -147,11 +147,11 @@ int sceneHandlerIntro(Command *ex) {
 	if (ex->_cmd != kCmdMessage)
 		return 0;
 
-	if (g_nmi->isAndroidFullPipe() && !ex->_messageName.empty()) {
+	if (g_ngi->isAndroidFullPipe() && !ex->_messageName.empty()) {
 		debugC(3, kDebugEvents, "Android intro message %s", ex->_messageName.c_str());
 		if (ex->_messageName == "MSG_ENABLE_BHV_SOUND") {
-			if (g_nmi->_currentScene->_behaviorController)
-				g_nmi->_currentScene->_behaviorController->enableAllMusic();
+			if (g_ngi->_currentScene->_behaviorController)
+				g_ngi->_currentScene->_behaviorController->enableAllMusic();
 			return 0;
 		}
 	}
@@ -184,7 +184,7 @@ int sceneHandlerIntro(Command *ex) {
 
 	sceneIntro_updateMan();
 
-	g_nmi->startSceneTrack();
+	g_ngi->startSceneTrack();
 
 	return 0;
 }

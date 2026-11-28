@@ -167,7 +167,7 @@ bool GuiButton::onMouseMove(Common::Point pos) {
 	bool inside = hit(pos);
 	if (inside != _selected) {
 		if (inside && _active && _selectSound)
-			g_nmi->playSound(_selectSound, 0);
+			g_ngi->playSound(_selectSound, 0);
 		const char *event = inside ? (_active ? "select" : "select_unactive") : (_active ? "deselect" : "deselect_unactive");
 		_scene.onGuiEvent(_id, event);
 		_selected = inside;
@@ -180,7 +180,7 @@ bool GuiButton::onMouseLKeyDown(Common::Point pos) {
 		return false;
 	int sound = _active ? _pressSound : _inactiveSound;
 	if (sound)
-		g_nmi->playSound(sound, 0);
+		g_ngi->playSound(sound, 0);
 	const bool handled = _active;
 	_scene.onGuiEvent(_id, handled ? "press" : "press_unactive");
 	if (handled)

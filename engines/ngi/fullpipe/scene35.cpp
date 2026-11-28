@@ -51,7 +51,7 @@ void scene35_initScene(Scene *sc) {
 
 	int sndId = 0;
 
-	if (g_nmi->getStateId(sO_Valve_35) == g_nmi->getStateValue(sO_Valve_35, sO_TurnedOn)) {
+	if (g_ngi->getStateId(sO_Valve_35) == g_ngi->getStateValue(sO_Valve_35, sO_TurnedOn)) {
 		if ((g_vars->scene35_hose->_flags & 4) && g_vars->scene35_hose->_statics->_staticsId == ST_HZE_NORM) {
 			sndId = SND_35_012;
 		} else if (g_vars->scene35_bellyInflater->_statics->_staticsId == ST_PDV_SMALL) {
@@ -60,20 +60,20 @@ void scene35_initScene(Scene *sc) {
 	}
 
 	if (sndId)
-		g_nmi->playSound(sndId, 1);
+		g_ngi->playSound(sndId, 1);
 
-	g_nmi->lift_setButton(sO_Level6, ST_LBN_6N);
-	g_nmi->lift_init(sc, QU_SC35_ENTERLIFT, QU_SC35_EXITLIFT);
+	g_ngi->lift_setButton(sO_Level6, ST_LBN_6N);
+	g_ngi->lift_init(sc, QU_SC35_ENTERLIFT, QU_SC35_EXITLIFT);
 
-	g_nmi->initArcadeKeys("SC_35");
+	g_ngi->initArcadeKeys("SC_35");
 
-	g_nmi->_floaters->init(g_nmi->getGameLoaderGameVar()->getSubVarByName("SC_35"));
+	g_ngi->_floaters->init(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_35"));
 }
 
 void sceneHandler35_stopFlow() {
-	g_nmi->setState(sO_Valve_35, g_nmi->getStateValue(sO_Valve_35, sO_TurnedOff));
-	g_nmi->stopAllSoundInstances(SND_35_011);
-	g_nmi->playSound(SND_35_026, 0);
+	g_ngi->setState(sO_Valve_35, g_ngi->getStateValue(sO_Valve_35, sO_TurnedOff));
+	g_ngi->stopAllSoundInstances(SND_35_011);
+	g_ngi->playSound(SND_35_026, 0);
 }
 
 void sceneHandler35_shrink() {
@@ -81,15 +81,15 @@ void sceneHandler35_shrink() {
 }
 
 void sceneHandler35_startFlow() {
-	if (g_nmi->getStateId(sO_Valve_35) == g_nmi->getStateValue(sO_Valve_35, sO_TurnedOn)) {
+	if (g_ngi->getStateId(sO_Valve_35) == g_ngi->getStateValue(sO_Valve_35, sO_TurnedOn)) {
 		if ((g_vars->scene35_hose->_flags & 4) && g_vars->scene35_hose->_statics->_staticsId == ST_HZE_NORM) {
-			g_nmi->_behaviorManager->enableAni(g_vars->scene35_bellyInflater, ST_PDV_SMALL, QU_PDV_SML_BLINK, 0);
-			g_nmi->_behaviorManager->enableAni(g_vars->scene35_bellyInflater, ST_PDV_SMALL, QU_PDV_SML_TRY, 0);
+			g_ngi->_behaviorManager->enableAni(g_vars->scene35_bellyInflater, ST_PDV_SMALL, QU_PDV_SML_BLINK, 0);
+			g_ngi->_behaviorManager->enableAni(g_vars->scene35_bellyInflater, ST_PDV_SMALL, QU_PDV_SML_TRY, 0);
 
 			g_vars->scene35_bellyInflater->setStatic(ST_PDV_SMALL);
 			g_vars->scene35_bellyInflater->_flags &= ~0x100;
 
-			MessageQueue *mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(QU_SC35_EATHOZE), 0, 0);
+			MessageQueue *mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_SC35_EATHOZE), 0, 0);
 
 			mq->setFlags(mq->getFlags() | 1);
 
@@ -108,24 +108,24 @@ void sceneHandler35_startFlow() {
 
 			getCurrSceneSc2MotionController()->lockLink(sO_CloseThing, 1);
 
-			g_nmi->playSound(SND_35_012, 1);
+			g_ngi->playSound(SND_35_012, 1);
 		} else {
 			if (!g_vars->scene35_flowCounter)
 				g_vars->scene35_flowCounter = 98;
 
-			g_nmi->playSound(SND_35_011, 1);
+			g_ngi->playSound(SND_35_011, 1);
 		}
 	}
 }
 
 void sceneHandler35_genFlies() {
-	AniObject *fly = g_nmi->_currentScene->findAniObjectById(ANI_FLY, -1);
+	AniObject *fly = g_ngi->_currentScene->findAniObjectById(ANI_FLY, -1);
 
 	int xoff = 0;
-	if ((!fly || !(fly->_flags & 4)) && !(g_nmi->_rnd.getRandomNumber(32767) % 30)) {
+	if ((!fly || !(fly->_flags & 4)) && !(g_ngi->_rnd.getRandomNumber(32767) % 30)) {
 		int x, y;
 
-		if (g_nmi->_rnd.getRandomNumber(1)) {
+		if (g_ngi->_rnd.getRandomNumber(1)) {
 			x = 600;
 			y = 0;
 		} else {
@@ -133,16 +133,16 @@ void sceneHandler35_genFlies() {
 			y = 600;
 		}
 
-		int numFlies = g_nmi->_rnd.getRandomNumber(3) + 1;
+		int numFlies = g_ngi->_rnd.getRandomNumber(3) + 1;
 
 		while (numFlies--) {
-			g_nmi->_floaters->addFly(g_nmi->_currentScene, g_nmi->_rnd.getRandomNumber(55) + 1057,  g_nmi->_rnd.getRandomNumber(60) + x + xoff, 4, 1);
+			g_ngi->_floaters->addFly(g_ngi->_currentScene, g_ngi->_rnd.getRandomNumber(55) + 1057,  g_ngi->_rnd.getRandomNumber(60) + x + xoff, 4, 1);
 
 			xoff += 40;
 
-			g_nmi->_floaters->_flies[g_nmi->_floaters->_flies.size() - 1].targetX = 1084;
-			g_nmi->_floaters->_flies[g_nmi->_floaters->_flies.size() - 1].targetY = y;
-			g_nmi->_floaters->_flies[g_nmi->_floaters->_flies.size() - 1].maxSpeed = 8.0;
+			g_ngi->_floaters->_flies[g_ngi->_floaters->_flies.size() - 1].targetX = 1084;
+			g_ngi->_floaters->_flies[g_ngi->_floaters->_flies.size() - 1].targetY = y;
+			g_ngi->_floaters->_flies[g_ngi->_floaters->_flies.size() - 1].maxSpeed = 8.0;
 		}
 
 		g_vars->scene35_fliesCounter = 0;
@@ -155,19 +155,19 @@ int sceneHandler35(Command *cmd) {
 
 	switch (cmd->_messageNum) {
 	case MSG_LIFT_CLOSEDOOR:
-		g_nmi->lift_closedoorSeq();
+		g_ngi->lift_closedoorSeq();
 		break;
 
 	case MSG_LIFT_EXITLIFT:
-		g_nmi->lift_exitSeq(cmd);
+		g_ngi->lift_exitSeq(cmd);
 		break;
 
 	case MSG_LIFT_STARTEXITQUEUE:
-		g_nmi->lift_startExitQueue();
+		g_ngi->lift_startExitQueue();
 		break;
 
 	case MSG_LIFT_CLICKBUTTON:
-		g_nmi->lift_clickButton();
+		g_ngi->lift_clickButton();
 		break;
 
 	case MSG_SC35_STOPFLOW:
@@ -175,9 +175,9 @@ int sceneHandler35(Command *cmd) {
 		break;
 
 	case MSG_SC35_CHECKPIPESOUND:
-		if (g_nmi->getStateId(sO_Valve_35) == g_nmi->getStateValue(sO_Valve_35, sO_TurnedOn)) {
-			g_nmi->stopAllSoundInstances(SND_35_011);
-			g_nmi->playSound(SND_35_012, 1);
+		if (g_ngi->getStateId(sO_Valve_35) == g_ngi->getStateValue(sO_Valve_35, sO_TurnedOn)) {
+			g_ngi->stopAllSoundInstances(SND_35_011);
+			g_ngi->playSound(SND_35_012, 1);
 
 			g_vars->scene35_flowCounter = 0;
 		}
@@ -188,7 +188,7 @@ int sceneHandler35(Command *cmd) {
 		break;
 
 	case MSG_LIFT_GO:
-		g_nmi->lift_goAnimation();
+		g_ngi->lift_goAnimation();
 		break;
 
 	case MSG_SC35_STARTFLOW:
@@ -197,27 +197,27 @@ int sceneHandler35(Command *cmd) {
 		break;
 
 	case kMsgResetDest:
-		g_nmi->lift_hoverButton(cmd);
+		g_ngi->lift_hoverButton(cmd);
 		break;
 
 	case kMsgLButtonDown:
 		{
-			AniObject *ani = g_nmi->_currentScene->findAniObjectAtPos(g_nmi->_sceneRect.left + cmd->_x, g_nmi->_sceneRect.top + cmd->_y);
+			AniObject *ani = g_ngi->_currentScene->findAniObjectAtPos(g_ngi->_sceneRect.left + cmd->_x, g_ngi->_sceneRect.top + cmd->_y);
 
 			if (ani)
 				if (ani->_id == ANI_LIFTBUTTON) {
-					g_nmi->lift_animateButton(ani);
+					g_ngi->lift_animateButton(ani);
 					cmd->_cmd = kCmdNone;
 					break;
 				}
 
-			if (!ani || !canInteractAny(g_nmi->_aniMan, ani, cmd->_param)) {
-				int picId = g_nmi->_currentScene->getPictureObjectIdAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
-				PictureObject *pic = g_nmi->_currentScene->findPictureObjectById(picId, 0);
+			if (!ani || !canInteractAny(g_ngi->_aniMan, ani, cmd->_param)) {
+				int picId = g_ngi->_currentScene->getPictureObjectIdAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
+				PictureObject *pic = g_ngi->_currentScene->findPictureObjectById(picId, 0);
 
-				if (!pic || !canInteractAny(g_nmi->_aniMan, pic, cmd->_param)) {
-					if ((g_nmi->_sceneRect.right - cmd->_sceneClickX < 47 && g_nmi->_sceneRect.right < g_nmi->_sceneWidth - 1) || (cmd->_sceneClickX - g_nmi->_sceneRect.left < 47 && g_nmi->_sceneRect.left > 0)) {
-						g_nmi->processArcade(cmd);
+				if (!pic || !canInteractAny(g_ngi->_aniMan, pic, cmd->_param)) {
+					if ((g_ngi->_sceneRect.right - cmd->_sceneClickX < 47 && g_ngi->_sceneRect.right < g_ngi->_sceneWidth - 1) || (cmd->_sceneClickX - g_ngi->_sceneRect.left < 47 && g_ngi->_sceneRect.left > 0)) {
+						g_ngi->processArcade(cmd);
 						break;
 					}
 				}
@@ -226,16 +226,16 @@ int sceneHandler35(Command *cmd) {
 		break;
 
 	case kMsgUpdate:
-		if (g_nmi->_aniMan2) {
-			int x = g_nmi->_aniMan2->_x;
+		if (g_ngi->_aniMan2) {
+			int x = g_ngi->_aniMan2->_x;
 
-			if (x < g_nmi->_sceneRect.left + 200)
-				g_nmi->_currentScene->_x = x - 300 - g_nmi->_sceneRect.left;
+			if (x < g_ngi->_sceneRect.left + 200)
+				g_ngi->_currentScene->_x = x - 300 - g_ngi->_sceneRect.left;
 
-			if (x > g_nmi->_sceneRect.right - 200)
-				g_nmi->_currentScene->_x = x + 300 - g_nmi->_sceneRect.right;
+			if (x > g_ngi->_sceneRect.right - 200)
+				g_ngi->_currentScene->_x = x + 300 - g_ngi->_sceneRect.right;
 
-			g_nmi->sceneAutoScrolling();
+			g_ngi->sceneAutoScrolling();
 		}
 
 		if (g_vars->scene35_flowCounter > 0) {
@@ -250,10 +250,10 @@ int sceneHandler35(Command *cmd) {
 		if (g_vars->scene35_fliesCounter >= 160)
 			sceneHandler35_genFlies();
 
-		g_nmi->_floaters->onUpdate();
+		g_ngi->_floaters->onUpdate();
 
-		g_nmi->_behaviorManager->update();
-		g_nmi->startSceneTrack();
+		g_ngi->_behaviorManager->update();
+		g_ngi->startSceneTrack();
 
 		break;
 

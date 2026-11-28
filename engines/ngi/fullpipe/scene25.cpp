@@ -52,33 +52,33 @@ void scene25_initScene(Scene *sc, int entranceId) {
 	g_vars->scene25_drop->setAlpha(0xa0);
 	g_vars->scene25_dudeIsOnBoard = false;
 
-	if (g_nmi->getStateId(sO_Pool) < g_nmi->getStateValue(sO_Pool, sO_HalfFull)) {
+	if (g_ngi->getStateId(sO_Pool) < g_ngi->getStateValue(sO_Pool, sO_HalfFull)) {
 		g_vars->scene25_waterIsPresent = false;
 
 		g_vars->scene25_water->hide();
 	} else {
 		g_vars->scene25_waterIsPresent = true;
 
-		g_nmi->playSound(SND_25_006, 1);
+		g_ngi->playSound(SND_25_006, 1);
 	}
 
-	int boardState = g_nmi->getStateId(sO_Board_25);
+	int boardState = g_ngi->getStateId(sO_Board_25);
 
 	if (entranceId == TrubaRight) {
-		if (boardState == g_nmi->getStateValue(sO_Board_25, sO_FarAway)) {
+		if (boardState == g_ngi->getStateValue(sO_Board_25, sO_FarAway)) {
 			scene25_showBoardOnRightFar();
 
-			g_nmi->playSound(SND_25_029, 0);
+			g_ngi->playSound(SND_25_029, 0);
 
 			g_vars->scene25_boardIsSelectable = false;
 		} else {
-			if (boardState == g_nmi->getStateValue(sO_Board_25, sO_Nearby)
-				|| boardState == g_nmi->getStateValue(sO_Board_25, sO_WithDudeOnRight))
+			if (boardState == g_ngi->getStateValue(sO_Board_25, sO_Nearby)
+				|| boardState == g_ngi->getStateValue(sO_Board_25, sO_WithDudeOnRight))
 				scene25_showBoardOnRightClose();
 			g_vars->scene25_boardIsSelectable = false;
 		}
 	} else {
-		if (boardState == g_nmi->getStateValue(sO_Board_25, sO_WithDudeOnLeft)) {
+		if (boardState == g_ngi->getStateValue(sO_Board_25, sO_WithDudeOnLeft)) {
 			if (!getGameLoaderInventory()->getCountItemsWithId(ANI_INV_BOARD)) {
 				getGameLoaderInventory()->addItem(ANI_INV_BOARD, 1);
 				getGameLoaderInventory()->recalcItemPos();
@@ -93,32 +93,32 @@ void scene25_initScene(Scene *sc, int entranceId) {
 }
 
 int scene25_updateCursor() {
-	g_nmi->updateCursorCommon();
+	g_ngi->updateCursorCommon();
 
 	if (g_vars->scene25_waterIsPresent) {
 		int inv = getGameLoaderInventory()->getSelectedItemId();
 
-		if (g_nmi->_objectIdAtCursor == ANI_WATER25) {
+		if (g_ngi->_objectIdAtCursor == ANI_WATER25) {
 			if ((g_vars->scene25_boardIsSelectable && (!inv || inv == ANI_INV_BOARD)) || (g_vars->scene25_dudeIsOnBoard && (inv == ANI_INV_LOPAT || !inv)))
-				g_nmi->_cursorId = (g_nmi->_cursorId != PIC_CSR_DEFAULT) ? PIC_CSR_ITN_INV : PIC_CSR_ITN;
-		} else if (g_nmi->_objectIdAtCursor == ANI_BOARD25 && (!inv || inv == ANI_INV_SWAB || inv == ANI_INV_BROOM || inv == ANI_INV_LOPAT)) {
-			g_nmi->_cursorId = (g_nmi->_cursorId != PIC_CSR_DEFAULT) ? PIC_CSR_ITN_INV : PIC_CSR_ITN;
+				g_ngi->_cursorId = (g_ngi->_cursorId != PIC_CSR_DEFAULT) ? PIC_CSR_ITN_INV : PIC_CSR_ITN;
+		} else if (g_ngi->_objectIdAtCursor == ANI_BOARD25 && (!inv || inv == ANI_INV_SWAB || inv == ANI_INV_BROOM || inv == ANI_INV_LOPAT)) {
+			g_ngi->_cursorId = (g_ngi->_cursorId != PIC_CSR_DEFAULT) ? PIC_CSR_ITN_INV : PIC_CSR_ITN;
 		}
 	}
 
-	return g_nmi->_cursorId;
+	return g_ngi->_cursorId;
 }
 
 void scene25_setupWater(Scene *a1, int entranceId) {
 	if (g_vars->scene25_waterIsPresent) {
-		g_nmi->_behaviorManager->enableAni(g_vars->scene25_drop, ST_DRP25_EMPTY, QU_DRP25_TOFLOOR, 0);
-		g_nmi->_behaviorManager->enableAni(g_vars->scene25_drop, ST_DRP25_EMPTY, QU_DRP25_TOWATER, 1);
+		g_ngi->_behaviorManager->enableAni(g_vars->scene25_drop, ST_DRP25_EMPTY, QU_DRP25_TOFLOOR, 0);
+		g_ngi->_behaviorManager->enableAni(g_vars->scene25_drop, ST_DRP25_EMPTY, QU_DRP25_TOWATER, 1);
 
 		if (entranceId != TrubaRight)
-			g_nmi->playTrack(g_nmi->getGameLoaderGameVar()->getSubVarByName("SC_25"), "MUSIC2", 0);
+			g_ngi->playTrack(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_25"), "MUSIC2", 0);
 	} else {
-		g_nmi->_behaviorManager->enableAni(g_vars->scene25_drop, ST_DRP25_EMPTY, QU_DRP25_TOFLOOR, 1);
-		g_nmi->_behaviorManager->enableAni(g_vars->scene25_drop, ST_DRP25_EMPTY, QU_DRP25_TOWATER, 0);
+		g_ngi->_behaviorManager->enableAni(g_vars->scene25_drop, ST_DRP25_EMPTY, QU_DRP25_TOFLOOR, 1);
+		g_ngi->_behaviorManager->enableAni(g_vars->scene25_drop, ST_DRP25_EMPTY, QU_DRP25_TOWATER, 0);
 	}
 }
 
@@ -132,7 +132,7 @@ void sceneHandler25_doStartBeardeds() {
 	g_vars->scene25_bearders.clear();
 	g_vars->scene25_beardersCounter = 0;
 
-	AniObject *bearded = g_nmi->findScene(SC_COMMON)->findAniObjectById(ANI_BEARDED_CMN, -1);
+	AniObject *bearded = g_ngi->findScene(SC_COMMON)->findAniObjectById(ANI_BEARDED_CMN, -1);
 
 	for (int i = 0; i < 3; i++) {
 		AniObject *ani = new AniObject(bearded);
@@ -141,7 +141,7 @@ void sceneHandler25_doStartBeardeds() {
 
 		ani->_statics = ani->getStatic(ST_BRDCMN_EMPTY);
 
-		g_nmi->_currentScene->addAni(ani, 1);
+		g_ngi->_currentScene->addAni(ani, 1);
 	}
 
 	g_vars->scene25_beardersAreThere = true;
@@ -160,24 +160,24 @@ void sceneHandler25_enterMan() {
 void sceneHandler25_enterTruba() {
 	PicAniInfo info;
 
-	g_nmi->_aniMan->getPicAniInfo(info);
-	g_nmi->_aniMan->_messageQueueId = 0;
-	g_nmi->_aniMan->setStatic(g_nmi->_aniMan->_statics->_staticsId);
+	g_ngi->_aniMan->getPicAniInfo(info);
+	g_ngi->_aniMan->_messageQueueId = 0;
+	g_ngi->_aniMan->setStatic(g_ngi->_aniMan->_statics->_staticsId);
 
-	int x = g_nmi->_aniMan->_x;
-	int y = g_nmi->_aniMan->_y;
+	int x = g_ngi->_aniMan->_x;
+	int y = g_ngi->_aniMan->_y;
 
-	g_nmi->_aniMan->setPicAniInfo(info);
+	g_ngi->_aniMan->setPicAniInfo(info);
 
-	int id = g_nmi->_aniMan->_statics->_staticsId;
+	int id = g_ngi->_aniMan->_statics->_staticsId;
 	int qid = 0;
 
 	if (id == ST_MAN25_ONBOARD && x == 634 && y == 502) {
-		g_nmi->_aniMan->setStatic(ST_MAN25_ONBOARD);
+		g_ngi->_aniMan->setStatic(ST_MAN25_ONBOARD);
 
 		qid = QU_SC25_MANTOTRUBA;
 	} else if (id == (ST_MAN25_ONBOARD|0x4000) && x == 632 && y == 502) {
-		g_nmi->_aniMan->setStatic(ST_MAN25_ONBOARD|0x4000);
+		g_ngi->_aniMan->setStatic(ST_MAN25_ONBOARD|0x4000);
 
 		qid = QU_SC25_MANTOTRUBA_R;
 	}
@@ -189,30 +189,30 @@ void sceneHandler25_enterTruba() {
 }
 
 void sceneHandler25_saveEntrance(int value) {
-	g_nmi->getGameLoaderGameVar()->getSubVarByName("OBJSTATES")->getSubVarByName("SAVEGAME")->setSubVarAsInt("Entrance", value);
+	g_ngi->getGameLoaderGameVar()->getSubVarByName("OBJSTATES")->getSubVarByName("SAVEGAME")->setSubVarAsInt("Entrance", value);
 }
 
 void sceneHandler25_toLadder() {
 	PicAniInfo info;
 
-	g_nmi->_aniMan->getPicAniInfo(info);
-	g_nmi->_aniMan->_messageQueueId = 0;
-	g_nmi->_aniMan->setStatic(g_nmi->_aniMan->_statics->_staticsId);
+	g_ngi->_aniMan->getPicAniInfo(info);
+	g_ngi->_aniMan->_messageQueueId = 0;
+	g_ngi->_aniMan->setStatic(g_ngi->_aniMan->_statics->_staticsId);
 
-	int x = g_nmi->_aniMan->_x;
-	int y = g_nmi->_aniMan->_y;
+	int x = g_ngi->_aniMan->_x;
+	int y = g_ngi->_aniMan->_y;
 
-	g_nmi->_aniMan->setPicAniInfo(info);
+	g_ngi->_aniMan->setPicAniInfo(info);
 
-	int id = g_nmi->_aniMan->_statics->_staticsId;
+	int id = g_ngi->_aniMan->_statics->_staticsId;
 	int qid = 0;
 
 	if (id == ST_MAN25_ONBOARD && x == 307 && y == 502) {
-		g_nmi->_aniMan->setStatic(ST_MAN25_ONBOARD);
+		g_ngi->_aniMan->setStatic(ST_MAN25_ONBOARD);
 
 		qid = QU_SC25_BACKTOLADDER;
 	} else if (id == (ST_MAN25_ONBOARD|0x4000) && x == 192 && y == 502) {
-		g_nmi->_aniMan->setStatic(ST_MAN25_ONBOARD|0x4000);
+		g_ngi->_aniMan->setStatic(ST_MAN25_ONBOARD|0x4000);
 
 		qid = QU_SC25_BOARDTOLADDER;
 	}
@@ -228,29 +228,29 @@ void sceneHandler25_toLadder() {
 }
 
 void sceneHandler25_animateBearders() {
-	if (g_nmi->_rnd.getRandomNumber(32767) < 218) {
+	if (g_ngi->_rnd.getRandomNumber(32767) < 218) {
 		MessageQueue *mq;
 
-		mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(QU_SC25_BEARDED), 0, 1);
+		mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_SC25_BEARDED), 0, 1);
 
 		mq->setObjectCopy(-1, g_vars->scene25_bearders[0]->_copyId);
-		mq->getCommandByIndex(0)->_x = g_nmi->_rnd.getRandomNumber(650) + 100;
+		mq->getCommandByIndex(0)->_x = g_ngi->_rnd.getRandomNumber(650) + 100;
 		mq->run(nullptr);
 
 		g_vars->scene25_beardersCounter = 0;
 
-		if (g_nmi->_rnd.getRandomNumber(32767) < 0x1FFF) {
-			mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(QU_SC25_BEARDED2), 0, 1);
+		if (g_ngi->_rnd.getRandomNumber(32767) < 0x1FFF) {
+			mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_SC25_BEARDED2), 0, 1);
 
 			mq->setObjectCopy(-1, g_vars->scene25_bearders[1]->_copyId);
-			mq->getCommandByIndex(0)->_x = g_nmi->_rnd.getRandomNumber(650) + 100;
+			mq->getCommandByIndex(0)->_x = g_ngi->_rnd.getRandomNumber(650) + 100;
 			mq->run(nullptr);
 
-			if (g_nmi->_rnd.getRandomNumber(32767) < 8191) {
-				mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(QU_SC25_BEARDED3), 0, 1);
+			if (g_ngi->_rnd.getRandomNumber(32767) < 8191) {
+				mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_SC25_BEARDED3), 0, 1);
 
 				mq->setObjectCopy(-1, g_vars->scene25_bearders[2]->_copyId);
-				mq->getCommandByIndex(0)->_x = g_nmi->_rnd.getRandomNumber(650) + 100;
+				mq->getCommandByIndex(0)->_x = g_ngi->_rnd.getRandomNumber(650) + 100;
 				mq->run(nullptr);
 			}
 		}
@@ -258,44 +258,44 @@ void sceneHandler25_animateBearders() {
 }
 
 void sceneHandler25_sneeze() {
-	if (g_nmi->_rnd.getRandomNumber(32767) % 10) {
-		if (g_nmi->_aniMan->_statics->_staticsId == ST_MAN25_ONBOARD) {
-			g_nmi->_aniMan->startMovement(MV_MAN25_ONBOARD, 0, -1);
-		} else if (g_nmi->_aniMan->_statics->_staticsId == (ST_MAN25_ONBOARD|0x4000)) {
-			g_nmi->_aniMan->startMovement(rMV_MAN25_ONBOARD, 0, -1);
+	if (g_ngi->_rnd.getRandomNumber(32767) % 10) {
+		if (g_ngi->_aniMan->_statics->_staticsId == ST_MAN25_ONBOARD) {
+			g_ngi->_aniMan->startMovement(MV_MAN25_ONBOARD, 0, -1);
+		} else if (g_ngi->_aniMan->_statics->_staticsId == (ST_MAN25_ONBOARD|0x4000)) {
+			g_ngi->_aniMan->startMovement(rMV_MAN25_ONBOARD, 0, -1);
 		}
-	} else if (g_nmi->_aniMan->_statics->_staticsId == ST_MAN25_ONBOARD) {
-		g_nmi->_aniMan->startMovement(MV_MAN25_CHIH, 0, -1);
-	} else if (g_nmi->_aniMan->_statics->_staticsId == (ST_MAN25_ONBOARD|0x4000)) {
-		g_nmi->_aniMan->startMovement(rMV_MAN25_CHIH, 0, -1);
+	} else if (g_ngi->_aniMan->_statics->_staticsId == ST_MAN25_ONBOARD) {
+		g_ngi->_aniMan->startMovement(MV_MAN25_CHIH, 0, -1);
+	} else if (g_ngi->_aniMan->_statics->_staticsId == (ST_MAN25_ONBOARD|0x4000)) {
+		g_ngi->_aniMan->startMovement(rMV_MAN25_CHIH, 0, -1);
 	}
 }
 
 void sceneHandler25_rowShovel() {
 	PicAniInfo info;
 
-	g_nmi->_aniMan->getPicAniInfo(info);
-	g_nmi->_aniMan->_messageQueueId = 0;
-	g_nmi->_aniMan->setStatic(g_nmi->_aniMan->_statics->_staticsId);
+	g_ngi->_aniMan->getPicAniInfo(info);
+	g_ngi->_aniMan->_messageQueueId = 0;
+	g_ngi->_aniMan->setStatic(g_ngi->_aniMan->_statics->_staticsId);
 
-	int x = g_nmi->_aniMan->_x;
-	int y = g_nmi->_aniMan->_y;
+	int x = g_ngi->_aniMan->_x;
+	int y = g_ngi->_aniMan->_y;
 
-	g_nmi->_aniMan->setPicAniInfo(info);
+	g_ngi->_aniMan->setPicAniInfo(info);
 
-	int id = g_nmi->_aniMan->_statics->_staticsId;
+	int id = g_ngi->_aniMan->_statics->_staticsId;
 	int qid = 0;
 
 	if (id == ST_MAN25_ONBOARD && x == 370 && y == 502) {
-		g_nmi->_aniMan->setStatic(ST_MAN25_ONBOARD);
+		g_ngi->_aniMan->setStatic(ST_MAN25_ONBOARD);
 
 		qid = QU_SC25_ROWTOTRUBA;
 	} else if (id == (ST_MAN25_ONBOARD|0x4000) && x == 632 && y == 502) {
-		g_nmi->_aniMan->setStatic(ST_MAN25_ONBOARD|0x4000);
+		g_ngi->_aniMan->setStatic(ST_MAN25_ONBOARD|0x4000);
 
 		qid = QU_SC25_ROWTOLADDER;
 
-		g_nmi->playSound(SND_25_030, 0);
+		g_ngi->playSound(SND_25_030, 0);
 	}
 
 	if (qid) {
@@ -308,39 +308,39 @@ void sceneHandler25_rowShovel() {
 void sceneHandler25_rowHand() {
 	PicAniInfo info;
 
-	g_nmi->_aniMan->getPicAniInfo(info);
-	g_nmi->_aniMan->_messageQueueId = 0;
-	g_nmi->_aniMan->setStatic(g_nmi->_aniMan->_statics->_staticsId);
+	g_ngi->_aniMan->getPicAniInfo(info);
+	g_ngi->_aniMan->_messageQueueId = 0;
+	g_ngi->_aniMan->setStatic(g_ngi->_aniMan->_statics->_staticsId);
 
-	int x = g_nmi->_aniMan->_x;
-	int y = g_nmi->_aniMan->_y;
+	int x = g_ngi->_aniMan->_x;
+	int y = g_ngi->_aniMan->_y;
 
-	g_nmi->_aniMan->setPicAniInfo(info);
+	g_ngi->_aniMan->setPicAniInfo(info);
 
-	int id = g_nmi->_aniMan->_statics->_staticsId;
+	int id = g_ngi->_aniMan->_statics->_staticsId;
 	int qid = 0;
 
 	if (id == ST_MAN25_ONBOARD && x == 370 && y == 502) {
-		g_nmi->_aniMan->setStatic(ST_MAN25_ONBOARD);
+		g_ngi->_aniMan->setStatic(ST_MAN25_ONBOARD);
 
 		qid = QU_SC25_TRYROWHAND;
 	} else if (id == (ST_MAN25_ONBOARD|0x4000) && x == 632 && y == 502) {
-		g_nmi->_aniMan->setStatic(ST_MAN25_ONBOARD|0x4000);
+		g_ngi->_aniMan->setStatic(ST_MAN25_ONBOARD|0x4000);
 
 		qid = QU_SC25_TRYROWHAND_R;
 	}
 
 	if (qid) {
-		runQueueByIdWithAni(g_nmi->_aniMan, qid, 1);
+		runQueueByIdWithAni(g_ngi->_aniMan, qid, 1);
 		g_vars->scene25_sneezeFlipper = false;
 	}
 }
 
 void sceneHandler25_putBoard() {
-	if (g_nmi->_aniMan->_statics->_staticsId == ST_MAN_STANDLADDER
-		|| g_nmi->_aniMan->_statics->_staticsId == ST_MAN_LADDERDOWN_R) {
-		g_nmi->_aniMan->setStatic(ST_MAN_STANDLADDER);
-		g_nmi->_aniMan->setPos(281, 481);
+	if (g_ngi->_aniMan->_statics->_staticsId == ST_MAN_STANDLADDER
+		|| g_ngi->_aniMan->_statics->_staticsId == ST_MAN_LADDERDOWN_R) {
+		g_ngi->_aniMan->setStatic(ST_MAN_STANDLADDER);
+		g_ngi->_aniMan->setPos(281, 481);
 
 		runQueue(QU_SC25_PUTBOARD, 1);
 
@@ -351,9 +351,9 @@ void sceneHandler25_putBoard() {
 }
 
 void sceneHandler25_tryWater() {
-	if (g_nmi->_aniMan->_statics->_staticsId == ST_MAN_STANDLADDER
-		|| g_nmi->_aniMan->_statics->_staticsId == ST_MAN_LADDERDOWN_R) {
-		g_nmi->_aniMan->setStatic(ST_MAN_STANDLADDER);
+	if (g_ngi->_aniMan->_statics->_staticsId == ST_MAN_STANDLADDER
+		|| g_ngi->_aniMan->_statics->_staticsId == ST_MAN_LADDERDOWN_R) {
+		g_ngi->_aniMan->setStatic(ST_MAN_STANDLADDER);
 
 		runQueue(QU_SC25_TRYWATER, 1);
 	}
@@ -362,26 +362,26 @@ void sceneHandler25_tryWater() {
 void sceneHandler25_tryRow(int obj) {
 	PicAniInfo info;
 
-	g_nmi->_aniMan->getPicAniInfo(info);
-	g_nmi->_aniMan->_messageQueueId = 0;
-	g_nmi->_aniMan->setStatic(ST_MAN_RIGHT | 0x4000);
+	g_ngi->_aniMan->getPicAniInfo(info);
+	g_ngi->_aniMan->_messageQueueId = 0;
+	g_ngi->_aniMan->setStatic(ST_MAN_RIGHT | 0x4000);
 
-	int x = g_nmi->_aniMan->_x;
-	int y = g_nmi->_aniMan->_y;
+	int x = g_ngi->_aniMan->_x;
+	int y = g_ngi->_aniMan->_y;
 
-	g_nmi->_aniMan->setPicAniInfo(info);
+	g_ngi->_aniMan->setPicAniInfo(info);
 
 	int qid = 0;
 
 	if (x == 788 && y == 468) {
 		if (g_vars->scene25_board->_statics->_staticsId == ST_BRD25_RIGHT2) {
 			if (obj == ANI_INV_BROOM) {
-				g_nmi->_aniMan->setStatic(ST_MAN_RIGHT | 0x4000);
+				g_ngi->_aniMan->setStatic(ST_MAN_RIGHT | 0x4000);
 
 				qid = QU_SC25_TRYBROOM;
 			}
 			if (obj == ANI_INV_LOPAT) {
-				g_nmi->_aniMan->setStatic(ST_MAN_RIGHT | 0x4000);
+				g_ngi->_aniMan->setStatic(ST_MAN_RIGHT | 0x4000);
 
 				qid = QU_SC25_TRYSPADE;
 			}
@@ -389,24 +389,24 @@ void sceneHandler25_tryRow(int obj) {
 			if (qid) {
 				runQueue(qid, 1);
 
-				g_nmi->playSound(SND_25_028, 0);
+				g_ngi->playSound(SND_25_028, 0);
 
 				return;
 			}
 
 			if (obj == ANI_INV_SWAB) {
-				g_nmi->_aniMan->setStatic(ST_MAN_RIGHT | 0x4000);
+				g_ngi->_aniMan->setStatic(ST_MAN_RIGHT | 0x4000);
 
 				runQueue(QU_SC25_TRYSWAB, 1);
 			} else if (!obj) {
-				g_nmi->_aniMan->setStatic(ST_MAN_RIGHT | 0x4000);
+				g_ngi->_aniMan->setStatic(ST_MAN_RIGHT | 0x4000);
 
-				runQueueByIdWithAni(g_nmi->_aniMan, QU_SC25_TRYHAND, 1);
+				runQueueByIdWithAni(g_ngi->_aniMan, QU_SC25_TRYHAND, 1);
 
-				g_nmi->playSound(SND_25_028, 0);
+				g_ngi->playSound(SND_25_028, 0);
 			}
 		} else if (g_vars->scene25_board->_statics->_staticsId == (ST_BRD25_RIGHT2 | 0x4000) && !obj) {
-			g_nmi->_aniMan->setStatic(ST_MAN_RIGHT | 0x4000);
+			g_ngi->_aniMan->setStatic(ST_MAN_RIGHT | 0x4000);
 
 			runQueue(QU_SC25_TRUBATOBOARD, 1);
 
@@ -416,17 +416,17 @@ void sceneHandler25_tryRow(int obj) {
 }
 
 void sceneHandler25_ladderUp() {
-	if (g_nmi->_aniMan->_statics->_staticsId == ST_MAN_STANDLADDER
-		|| g_nmi->_aniMan->_statics->_staticsId == ST_MAN_LADDERDOWN_R) {
-		g_nmi->_aniMan->setStatic(ST_MAN_STANDLADDER);
+	if (g_ngi->_aniMan->_statics->_staticsId == ST_MAN_STANDLADDER
+		|| g_ngi->_aniMan->_statics->_staticsId == ST_MAN_LADDERDOWN_R) {
+		g_ngi->_aniMan->setStatic(ST_MAN_STANDLADDER);
 
 		runQueue(QU_SC25_LADDERUP, 1);
 	}
 }
 
 void sceneHandler25_backToPipe() {
-	if (!g_nmi->_aniMan->_movement && g_nmi->_aniMan->_statics->_staticsId == (ST_MAN_RIGHT|0x4000)) {
-		g_nmi->_aniMan->setStatic(ST_MAN_RIGHT|0x4000);
+	if (!g_ngi->_aniMan->_movement && g_ngi->_aniMan->_statics->_staticsId == (ST_MAN_RIGHT|0x4000)) {
+		g_ngi->_aniMan->setStatic(ST_MAN_RIGHT|0x4000);
 
 		runQueue(QU_SC25_BACKTOTRUBA, 1);
 	}
@@ -519,15 +519,15 @@ void sceneHandler25_walkOnLadder(AniObject *ani, Common::Point *pnt, MessageQueu
 }
 
 bool sceneHandler25_isOnLadder(Command *cmd) {
-	if ((g_nmi->_aniMan->_movement && g_nmi->_aniMan->_movement->_id == MV_MAN_GOLADDERDOWN)
-		|| g_nmi->_aniMan->_statics->_staticsId == ST_MAN_GOLADDERD) {
+	if ((g_ngi->_aniMan->_movement && g_ngi->_aniMan->_movement->_id == MV_MAN_GOLADDERDOWN)
+		|| g_ngi->_aniMan->_statics->_staticsId == ST_MAN_GOLADDERD) {
 		Interact *inter = getGameLoaderInteractionController()->findInteraction(PIC_SC25_LADDERDOWN, ANI_MAN, cmd->_param);
 
 		if (!inter)
 			return 0;
 
 		MessageQueue *mq = new MessageQueue(inter->_messageQueue, 0, 1);
-		PictureObject *pic = g_nmi->_currentScene->findPictureObjectById(PIC_SC25_LADDERDOWN, 0);
+		PictureObject *pic = g_ngi->_currentScene->findPictureObjectById(PIC_SC25_LADDERDOWN, 0);
 		Common::Point point;
 
 		point.x = inter->_heroOffsetX + pic->_x;
@@ -535,7 +535,7 @@ bool sceneHandler25_isOnLadder(Command *cmd) {
 
 		mq->setFlags(mq->getFlags() | 1);
 
-		sceneHandler25_walkOnLadder(g_nmi->_aniMan, &point, mq, 0);
+		sceneHandler25_walkOnLadder(g_ngi->_aniMan, &point, mq, 0);
 
 		return true;
 	} else {
@@ -569,39 +569,39 @@ int sceneHandler25(Command *cmd) {
 		break;
 
 	case MSG_BRD_TURN:
-		switch (g_nmi->_rnd.getRandomNumber(3)) {
+		switch (g_ngi->_rnd.getRandomNumber(3)) {
 		case 0:
-			g_nmi->playSound(SND_25_025, 0);
+			g_ngi->playSound(SND_25_025, 0);
 			break;
 
 		case 1:
-			g_nmi->playSound(SND_25_026, 0);
+			g_ngi->playSound(SND_25_026, 0);
 			break;
 
 		case 2:
 		default:
-			g_nmi->playSound(SND_25_027, 0);
+			g_ngi->playSound(SND_25_027, 0);
 			break;
 		}
 		break;
 
 	case kMsgUpdate:
-		if (g_nmi->_aniMan2) {
-			int x = g_nmi->_aniMan2->_x;
-			int y = g_nmi->_aniMan2->_y;
+		if (g_ngi->_aniMan2) {
+			int x = g_ngi->_aniMan2->_x;
+			int y = g_ngi->_aniMan2->_y;
 
-			if (x < g_nmi->_sceneRect.left + 200)
-				g_nmi->_currentScene->_x = x - 300 - g_nmi->_sceneRect.left;
+			if (x < g_ngi->_sceneRect.left + 200)
+				g_ngi->_currentScene->_x = x - 300 - g_ngi->_sceneRect.left;
 
-			if (x > g_nmi->_sceneRect.right - 200)
-				g_nmi->_currentScene->_x = x + 300 - g_nmi->_sceneRect.right;
+			if (x > g_ngi->_sceneRect.right - 200)
+				g_ngi->_currentScene->_x = x + 300 - g_ngi->_sceneRect.right;
 
 			if (!g_vars->scene25_waterIsPresent) {
-				if (y < g_nmi->_sceneRect.top + 200)
-					g_nmi->_currentScene->_y = y - 300 - g_nmi->_sceneRect.top;
+				if (y < g_ngi->_sceneRect.top + 200)
+					g_ngi->_currentScene->_y = y - 300 - g_ngi->_sceneRect.top;
 
-				if (y > g_nmi->_sceneRect.bottom - 200)
-					g_nmi->_currentScene->_y = y + 300 - g_nmi->_sceneRect.bottom;
+				if (y > g_ngi->_sceneRect.bottom - 200)
+					g_ngi->_currentScene->_y = y + 300 - g_ngi->_sceneRect.bottom;
 			}
 		}
 
@@ -612,13 +612,13 @@ int sceneHandler25(Command *cmd) {
 				sceneHandler25_animateBearders();
 		}
 
-		g_nmi->_behaviorManager->update();
-		g_nmi->startSceneTrack();
+		g_ngi->_behaviorManager->update();
+		g_ngi->startSceneTrack();
 
 		if (g_vars->scene25_waterIsPresent && !g_vars->scene25_water->_movement)
 			g_vars->scene25_water->startMovement(MV_WTR25_FLOW, 0, -1);
 
-		if (g_vars->scene25_dudeIsOnBoard && !g_nmi->_aniMan->_movement && g_vars->scene25_sneezeFlipper)
+		if (g_vars->scene25_dudeIsOnBoard && !g_ngi->_aniMan->_movement && g_vars->scene25_sneezeFlipper)
 			sceneHandler25_sneeze();
 
 		g_vars->scene25_sneezeFlipper = true;
@@ -635,7 +635,7 @@ int sceneHandler25(Command *cmd) {
 
 	case kMsgLButtonDown:
 		{
-			int picId = g_nmi->_currentScene->getPictureObjectIdAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
+			int picId = g_ngi->_currentScene->getPictureObjectIdAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
 
 			if (!g_vars->scene25_waterIsPresent) {
 				if ((picId == PIC_SC25_LADDERUP || picId == PIC_SC25_LADDERDOWN) && sceneHandler25_isOnLadder(cmd))
@@ -644,12 +644,12 @@ int sceneHandler25(Command *cmd) {
 				return 0;
 			}
 
-			AniObject *ani = g_nmi->_currentScene->findAniObjectAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
+			AniObject *ani = g_ngi->_currentScene->findAniObjectAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
 
 			if (ani) {
-				if (g_nmi->_aniMan != ani) {
-					if (g_nmi->_aniMan->isIdle()) {
-						if (!(g_nmi->_aniMan->_flags & 0x100)) {
+				if (g_ngi->_aniMan != ani) {
+					if (g_ngi->_aniMan->isIdle()) {
+						if (!(g_ngi->_aniMan->_flags & 0x100)) {
 							if (ani->_id == ANI_WATER25) {
 								if (g_vars->scene25_dudeIsOnBoard) {
 									if (cmd->_param == ANI_INV_LOPAT) {
@@ -685,7 +685,7 @@ int sceneHandler25(Command *cmd) {
 			if (picId == PIC_SC25_LADDERUP && sceneHandler25_isOnLadder(cmd))
 				cmd->_cmd = kCmdNone;
 
-			if (!g_nmi->_aniMan->isIdle() || (g_nmi->_aniMan->_flags & 0x100))
+			if (!g_ngi->_aniMan->isIdle() || (g_ngi->_aniMan->_flags & 0x100))
 				return 0;
 
 			if (g_vars->scene25_dudeIsOnBoard) {

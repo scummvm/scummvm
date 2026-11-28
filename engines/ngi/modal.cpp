@@ -51,12 +51,12 @@ ModalIntro::ModalIntro() {
 		_introFlags = 33;
 		_countDown = 150;
 
-		PictureObject *pict = g_nmi->findScene(SC_INTRO1)->findPictureObjectById(PIC_IN1_PIPETITLE, 0);
+		PictureObject *pict = g_ngi->findScene(SC_INTRO1)->findPictureObjectById(PIC_IN1_PIPETITLE, 0);
 		pict->setFlags(pict->_flags & 0xFFFB);
 	}
 
 	g_vars->sceneIntro_skipIntro = false;
-	_sfxVolume = g_nmi->_sfxVolume;
+	_sfxVolume = g_ngi->_sfxVolume;
 
 	Common::Keymapper *keymapper = g_system->getEventManager()->getKeymapper();
 	keymapper->getKeymap("ngi-default")->setEnabled(false);
@@ -64,8 +64,8 @@ ModalIntro::ModalIntro() {
 }
 
 ModalIntro::~ModalIntro() {
-	g_nmi->stopAllSounds();
-	g_nmi->_sfxVolume = _sfxVolume;
+	g_ngi->stopAllSounds();
+	g_ngi->_sfxVolume = _sfxVolume;
 
 	Common::Keymapper *keymapper = g_system->getEventManager()->getKeymapper();
 	keymapper->getKeymap("intro")->setEnabled(false);
@@ -103,7 +103,7 @@ bool ModalIntro::init(int counterdiff) {
 		}
 
 		if (_introFlags & 0x10)
-			g_nmi->_gameLoader->updateContent(42);
+			g_ngi->_gameLoader->updateContent(42);
 
 		_introFlags |= 2;
 
@@ -113,7 +113,7 @@ bool ModalIntro::init(int counterdiff) {
 	if (_introFlags & 4) {
 		ModalVideoPlayer *player = new ModalVideoPlayer();
 
-		g_nmi->_modalObject = player;
+		g_ngi->_modalObject = player;
 		player->_parentObj = this;
 		player->play("intro.avi");
 
@@ -137,7 +137,7 @@ bool ModalIntro::init(int counterdiff) {
 	if (_introFlags & 0x40) {
 		ModalVideoPlayer *player = new ModalVideoPlayer();
 
-		g_nmi->_modalObject = player;
+		g_ngi->_modalObject = player;
 		player->_parentObj = this;
 		player->play("intro2.avi");
 
@@ -170,7 +170,7 @@ bool ModalIntro::init(int counterdiff) {
 
 		_countDown = 150;
 		_introFlags = (_introFlags & 0xf7) | 0x21;
-		g_nmi->findScene(SC_INTRO1)->findPictureObjectById(PIC_IN1_PIPETITLE, 0)->_flags &= 0xfffb;
+		g_ngi->findScene(SC_INTRO1)->findPictureObjectById(PIC_IN1_PIPETITLE, 0)->_flags &= 0xfffb;
 	}
 
 	if (!(_introFlags & 0x20)) {
@@ -178,12 +178,12 @@ bool ModalIntro::init(int counterdiff) {
 			if (!_stillRunning) {
 				_introFlags |= 1;
 
-				g_nmi->findScene(SC_INTRO1)->findPictureObjectById(PIC_IN1_PIPETITLE, 0)->_flags &= 0xfffb;
-				g_nmi->findScene(SC_INTRO1)->findPictureObjectById(PIC_IN1_GAMETITLE, 0)->_flags &= 0xfffb;
+				g_ngi->findScene(SC_INTRO1)->findPictureObjectById(PIC_IN1_PIPETITLE, 0)->_flags &= 0xfffb;
+				g_ngi->findScene(SC_INTRO1)->findPictureObjectById(PIC_IN1_GAMETITLE, 0)->_flags &= 0xfffb;
 
 				runQueue(QU_INTR_STARTINTRO, 1);
 			}
-			g_nmi->_gameLoader->updateContent(42);
+			g_ngi->_gameLoader->updateContent(42);
 		}
 		return true;
 	}
@@ -199,7 +199,7 @@ bool ModalIntro::init(int counterdiff) {
 
 		_introFlags = (_introFlags & 0xdf) | 0x10;
 
-		g_nmi->findScene(SC_INTRO1)->findPictureObjectById(PIC_IN1_GAMETITLE, 0)->_flags &= 0xfffb;
+		g_ngi->findScene(SC_INTRO1)->findPictureObjectById(PIC_IN1_GAMETITLE, 0)->_flags &= 0xfffb;
 
 		_stillRunning = 0;
 	}
@@ -208,39 +208,39 @@ bool ModalIntro::init(int counterdiff) {
 }
 
 void ModalIntro::update() {
-	if (g_nmi->_currentScene) {
+	if (g_ngi->_currentScene) {
 		if (_introFlags & 1) {
-			g_nmi->sceneFade(g_nmi->_currentScene, true);
+			g_ngi->sceneFade(g_ngi->_currentScene, true);
 			_stillRunning = 255;
 			_introFlags &= 0xfe;
 
 			if (_introFlags & 0x20)
-				g_nmi->playSound(SND_INTR_019, 0);
+				g_ngi->playSound(SND_INTR_019, 0);
 		} else if (_introFlags & 2) {
 			if (g_vars->sceneIntro_needBlackout) {
-				g_nmi->drawAlphaRectangle(0, 0, 800, 600, 0);
+				g_ngi->drawAlphaRectangle(0, 0, 800, 600, 0);
 				g_vars->sceneIntro_needBlackout = 0;
 				_stillRunning = 0;
 				_introFlags &= 0xfd;
 			} else {
-				g_nmi->sceneFade(g_nmi->_currentScene, false);
+				g_ngi->sceneFade(g_ngi->_currentScene, false);
 				_stillRunning = 0;
 				_introFlags &= 0xfd;
 			}
 		} else if (_stillRunning) {
-			g_nmi->_currentScene->render();
+			g_ngi->_currentScene->render();
 		}
 	}
 }
 
 void ModalIntro::finish() {
-	g_nmi->_gameLoader->unloadScene(SC_INTRO2);
+	g_ngi->_gameLoader->unloadScene(SC_INTRO2);
 
-	g_nmi->_currentScene = g_nmi->findScene(SC_INTRO1);
-	g_nmi->_gameLoader->preloadScene(SC_INTRO1, TrubaDown);
+	g_ngi->_currentScene = g_ngi->findScene(SC_INTRO1);
+	g_ngi->_gameLoader->preloadScene(SC_INTRO1, TrubaDown);
 
-	if (g_nmi->_currentScene)
-		g_nmi->_gameLoader->updateContent(42);
+	if (g_ngi->_currentScene)
+		g_ngi->_gameLoader->updateContent(42);
 }
 
 ModalIntroDemo::ModalIntroDemo() {
@@ -249,7 +249,7 @@ ModalIntroDemo::ModalIntroDemo() {
 	_stillRunning = 0;
 	_introFlags = 9;
 	g_vars->sceneIntro_skipIntro = false;
-	_sfxVolume = g_nmi->_sfxVolume;
+	_sfxVolume = g_ngi->_sfxVolume;
 
 	Common::Keymapper *keymapper = g_system->getEventManager()->getKeymapper();
 	keymapper->getKeymap("ngi-default")->setEnabled(false);
@@ -257,8 +257,8 @@ ModalIntroDemo::ModalIntroDemo() {
 }
 
 ModalIntroDemo::~ModalIntroDemo() {
-	g_nmi->stopAllSounds();
-	g_nmi->_sfxVolume = _sfxVolume;
+	g_ngi->stopAllSounds();
+	g_ngi->_sfxVolume = _sfxVolume;
 	Common::Keymapper *keymapper = g_system->getEventManager()->getKeymapper();
 	keymapper->getKeymap("intro")->setEnabled(false);
 	keymapper->getKeymap("ngi-default")->setEnabled(true);
@@ -294,7 +294,7 @@ bool ModalIntroDemo::init(int counterdiff) {
 		}
 
 		if (_introFlags & 0x10)
-			g_nmi->_gameLoader->updateContent(42);
+			g_ngi->_gameLoader->updateContent(42);
 
 		_introFlags |= 2;
 
@@ -314,7 +314,7 @@ bool ModalIntroDemo::init(int counterdiff) {
 
 		_countDown = 150;
 		_introFlags = (_introFlags & 0xf7) | 0x21;
-		g_nmi->findScene(SC_INTRO1)->findPictureObjectById(522, 0)->_flags &= 0xfffb;
+		g_ngi->findScene(SC_INTRO1)->findPictureObjectById(522, 0)->_flags &= 0xfffb;
 	} else {
 		if (!(_introFlags & 0x20))
 			return true;
@@ -339,42 +339,42 @@ bool ModalIntroDemo::init(int counterdiff) {
 }
 
 void ModalIntroDemo::update() {
-	if (g_nmi->_currentScene) {
+	if (g_ngi->_currentScene) {
 		if (_introFlags & 1) {
 			if (g_vars->sceneIntro_needBlackout) {
-				g_nmi->drawAlphaRectangle(0, 0, 800, 600, 0);
+				g_ngi->drawAlphaRectangle(0, 0, 800, 600, 0);
 				g_vars->sceneIntro_needBlackout = 0;
 			} else {
-				g_nmi->sceneFade(g_nmi->_currentScene, true);
+				g_ngi->sceneFade(g_ngi->_currentScene, true);
 			}
 			_stillRunning = 255;
 			_introFlags &= 0xfe;
 
 			if (_introFlags & 0x20)
-				g_nmi->playSound(SND_INTR_019, 0);
+				g_ngi->playSound(SND_INTR_019, 0);
 		} else if (_introFlags & 2) {
 			if (g_vars->sceneIntro_needBlackout) {
-				g_nmi->drawAlphaRectangle(0, 0, 800, 600, 0);
+				g_ngi->drawAlphaRectangle(0, 0, 800, 600, 0);
 				g_vars->sceneIntro_needBlackout = 0;
 				_stillRunning = 0;
 				_introFlags &= 0xfd;
 			} else {
-				g_nmi->sceneFade(g_nmi->_currentScene, false);
+				g_ngi->sceneFade(g_ngi->_currentScene, false);
 				_stillRunning = 0;
 				_introFlags &= 0xfd;
 			}
 		} else if (_stillRunning) {
-			g_nmi->_currentScene->render();
+			g_ngi->_currentScene->render();
 		}
 	}
 }
 
 void ModalIntroDemo::finish() {
-	g_nmi->_currentScene = g_nmi->findScene(SC_INTRO1);
-	g_nmi->_gameLoader->preloadScene(SC_INTRO1, TrubaDown);
+	g_ngi->_currentScene = g_ngi->findScene(SC_INTRO1);
+	g_ngi->_gameLoader->preloadScene(SC_INTRO1, TrubaDown);
 
-	if (g_nmi->_currentScene)
-		g_nmi->_gameLoader->updateContent(42);
+	if (g_ngi->_currentScene)
+		g_ngi->_gameLoader->updateContent(42);
 }
 
 static bool checkSkipVideo(const Common::Event &event) {
@@ -401,7 +401,7 @@ void ModalVideoPlayer::play(const char *filename) {
 
 	_decoder.start();
 
-	while (!g_nmi->shouldQuit() && !_decoder.endOfVideo()) {
+	while (!g_ngi->shouldQuit() && !_decoder.endOfVideo()) {
 		if (_decoder.needsUpdate()) {
 			const Graphics::Surface *frame = _decoder.decodeNextFrame();
 			if (frame) {
@@ -410,24 +410,24 @@ void ModalVideoPlayer::play(const char *filename) {
 					tmpFrame.reset(frame->convertTo(g_system->getScreenFormat()));
 					frame = tmpFrame.get();
 				}
-				g_nmi->_system->copyRectToScreen(frame->getPixels(), frame->pitch,
+				g_ngi->_system->copyRectToScreen(frame->getPixels(), frame->pitch,
 					x, y, frame->w, frame->h);
 
 				if (_decoder.hasDirtyPalette())
-					g_nmi->_system->getPaletteManager()->setPalette(_decoder.getPalette(), 0, 256);
+					g_ngi->_system->getPaletteManager()->setPalette(_decoder.getPalette(), 0, 256);
 
-				g_nmi->_system->updateScreen();
+				g_ngi->_system->updateScreen();
 			}
 		}
 
 		Common::Event event;
-		while (g_nmi->_system->getEventManager()->pollEvent(event)) {
+		while (g_ngi->_system->getEventManager()->pollEvent(event)) {
 			if (checkSkipVideo(event)) {
 				goto finish;
 			}
 		}
 
-		g_nmi->_system->delayMillis(_decoder.getTimeToNextFrame());
+		g_ngi->_system->delayMillis(_decoder.getTimeToNextFrame());
 	}
 
 finish:
@@ -440,9 +440,9 @@ MapWindow::MapWindow() {
 	_picI03 = nullptr;
 	_highlightedPic = nullptr;
 	_isRunning = false;
-	_rect1 = g_nmi->_sceneRect;
-	_x = g_nmi->_currentScene->_x;
-	_y = g_nmi->_currentScene->_y;
+	_rect1 = g_ngi->_sceneRect;
+	_x = g_ngi->_currentScene->_x;
+	_y = g_ngi->_currentScene->_y;
 	_flag = 0;
 	_mouseX = 0;
 	_mouseY = 0;
@@ -460,12 +460,12 @@ MapWindow::MapWindow() {
 }
 
 MapWindow::~MapWindow() {
-	g_nmi->_gameLoader->unloadScene(SC_MAP);
+	g_ngi->_gameLoader->unloadScene(SC_MAP);
 
-	g_nmi->_sceneRect = _rect1;
+	g_ngi->_sceneRect = _rect1;
 
-	g_nmi->_currentScene->_x = _x;
-	g_nmi->_currentScene->_y = _y;
+	g_ngi->_currentScene->_x = _x;
+	g_ngi->_currentScene->_y = _y;
 
 	Common::Keymapper *keymapper = g_system->getEventManager()->getKeymapper();
 	keymapper->getKeymap("map")->setEnabled(false);
@@ -476,19 +476,19 @@ bool MapWindow::init(int counterdiff) {
 	if (_picI03)
 		return init2(counterdiff);
 
-	g_nmi->setCursor(PIC_CSR_ITN);
+	g_ngi->setCursor(PIC_CSR_ITN);
 
 	if (_flag) {
-		_rect2.left = _mouseX + _dragX - g_nmi->_mouseScreenPos.x;
-		_rect2.top = _mouseY + _dragY - g_nmi->_mouseScreenPos.y;
+		_rect2.left = _mouseX + _dragX - g_ngi->_mouseScreenPos.x;
+		_rect2.top = _mouseY + _dragY - g_ngi->_mouseScreenPos.y;
 		_rect2.right = _rect2.left + 800;
 		_rect2.bottom = _rect2.top + 600;
 
-		g_nmi->_sceneRect = _rect2;
+		g_ngi->_sceneRect = _rect2;
 
 		_mapScene->updateScrolling2();
 
-		_rect2 = g_nmi->_sceneRect;
+		_rect2 = g_ngi->_sceneRect;
 	}
 
 	_hotSpotDelay--;
@@ -504,44 +504,44 @@ bool MapWindow::init(int counterdiff) {
 }
 
 bool MapWindow::init2(int counterdiff) {
-	g_nmi->setCursor(PIC_CSR_DEFAULT);
+	g_ngi->setCursor(PIC_CSR_DEFAULT);
 
 	_dragX = (int)((double)_dragX * 0.6666666666666666);
 	_dragY = (int)((double)_dragY * 0.6666666666666666);
 
-	if (800 - g_nmi->_mouseScreenPos.x < 67) {
-		g_nmi->setCursor(PIC_CSR_GOR);
+	if (800 - g_ngi->_mouseScreenPos.x < 67) {
+		g_ngi->setCursor(PIC_CSR_GOR);
 
-		_dragX = g_nmi->_mouseScreenPos.x - 733;
+		_dragX = g_ngi->_mouseScreenPos.x - 733;
 		_dragY = (int)((double)_dragY * 0.6666666666666666);
 	}
 
-	if (g_nmi->_mouseScreenPos.x < 67) {
-		g_nmi->setCursor(PIC_CSR_GOL);
+	if (g_ngi->_mouseScreenPos.x < 67) {
+		g_ngi->setCursor(PIC_CSR_GOL);
 
-		this->_dragX = g_nmi->_mouseScreenPos.x - 67;
+		this->_dragX = g_ngi->_mouseScreenPos.x - 67;
 		this->_dragY = (int)((double)_dragY * 0.6666666666666666);
 	}
 
-	if (g_nmi->_mouseScreenPos.y < 67) {
-		g_nmi->setCursor(PIC_CSR_GOU);
+	if (g_ngi->_mouseScreenPos.y < 67) {
+		g_ngi->setCursor(PIC_CSR_GOU);
 
 		_dragX = (int)((double)_dragX * 0.6666666666666666);
-		_dragY = g_nmi->_mouseScreenPos.y - 67;
+		_dragY = g_ngi->_mouseScreenPos.y - 67;
 	}
 
-	if (600 - g_nmi->_mouseScreenPos.y < 87) {
-		g_nmi->setCursor(PIC_CSR_GOD);
+	if (600 - g_ngi->_mouseScreenPos.y < 87) {
+		g_ngi->setCursor(PIC_CSR_GOD);
 
 		_dragX = (int)((double)_dragX * 0.6666666666666666);
-		_dragY = g_nmi->_mouseScreenPos.y - 513;
+		_dragY = g_ngi->_mouseScreenPos.y - 513;
 	}
 
-	g_nmi->_sceneRect.translate(_dragX, _dragY);
+	g_ngi->_sceneRect.translate(_dragX, _dragY);
 	_mapScene->updateScrolling2();
-	_rect2 = g_nmi->_sceneRect;
+	_rect2 = g_ngi->_sceneRect;
 
-	PictureObject *hpic = getSceneHPicture(_mapScene->findPictureObjectAtPos(g_nmi->_mouseVirtX, g_nmi->_mouseVirtY));
+	PictureObject *hpic = getSceneHPicture(_mapScene->findPictureObjectAtPos(g_ngi->_mouseVirtX, g_ngi->_mouseVirtY));
 
 	if (hpic != _highlightedPic) {
 		if (_highlightedPic) {
@@ -554,13 +554,13 @@ bool MapWindow::init2(int counterdiff) {
 		if (hpic) {
 			PreloadItem pitem;
 
-			pitem.preloadId1 = g_nmi->_currentScene->_sceneId;
+			pitem.preloadId1 = g_ngi->_currentScene->_sceneId;
 			pitem.sceneId = getSceneId(hpic->_id);
 
 			if (pitem.preloadId1 == pitem.sceneId || checkScenePass(&pitem)) {
 				_highlightedPic->_flags |= 4;
 
-				g_nmi->playSound(SND_CMN_070, 0);
+				g_ngi->playSound(SND_CMN_070, 0);
 			} else {
 				const Dims d1 = _picI03->getFullSize();
 				const Dims d2 = _highlightedPic->getFullSize();
@@ -572,7 +572,7 @@ bool MapWindow::init2(int counterdiff) {
 	}
 
 	if (this->_highlightedPic) {
-		g_nmi->setCursor(PIC_CSR_ITN);
+		g_ngi->setCursor(PIC_CSR_ITN);
 
 		_hotSpotDelay--;
 
@@ -588,8 +588,8 @@ bool MapWindow::init2(int counterdiff) {
 }
 
 int MapWindow::getSceneId(int picId) {
-	for (uint i = 0; i < g_nmi->_gameLoader->_preloadItems.size(); i++) {
-		PreloadItem &pitem = g_nmi->_gameLoader->_preloadItems[i];
+	for (uint i = 0; i < g_ngi->_gameLoader->_preloadItems.size(); i++) {
+		PreloadItem &pitem = g_ngi->_gameLoader->_preloadItems[i];
 
 		if (pitem.preloadId1 == SC_MAP && pitem.preloadId2 == picId) {
 			return pitem.sceneId;
@@ -601,11 +601,11 @@ int MapWindow::getSceneId(int picId) {
 
 
 void MapWindow::update() {
-	g_nmi->_sceneRect = _rect2;
+	g_ngi->_sceneRect = _rect2;
 
 	_mapScene->render();
 
-	g_nmi->drawArcadeOverlay(1);
+	g_ngi->drawArcadeOverlay(1);
 }
 
 bool MapWindow::handleMessage(Command *cmd) {
@@ -622,8 +622,8 @@ bool MapWindow::handleMessage(Command *cmd) {
 		}
 
 		_flag = 1;
-		_mouseX = g_nmi->_mouseScreenPos.x;
-		_mouseY = g_nmi->_mouseScreenPos.y;
+		_mouseX = g_ngi->_mouseScreenPos.x;
+		_mouseY = g_ngi->_mouseScreenPos.y;
 
 		_dragX = _rect2.left;
 		_dragY = _rect2.top;
@@ -658,7 +658,7 @@ bool MapWindow::handleMessage(Command *cmd) {
 void MapWindow::initMap() {
 	_isRunning = 1;
 
-	_mapScene = g_nmi->findScene(SC_MAP);
+	_mapScene = g_ngi->findScene(SC_MAP);
 
 	if (!_mapScene)
 		error("MapWindow::initMap(): error accessing scene SC_MAP");
@@ -666,18 +666,18 @@ void MapWindow::initMap() {
 	PictureObject *pic;
 
 	for (int i = 0; i < 200; i++) {
-		if (!(g_nmi->_mapTable[i] >> 16))
+		if (!(g_ngi->_mapTable[i] >> 16))
 			break;
 
-		pic = _mapScene->findPictureObjectById(g_nmi->_mapTable[i] >> 16, 0);
+		pic = _mapScene->findPictureObjectById(g_ngi->_mapTable[i] >> 16, 0);
 
-		if ((g_nmi->_mapTable[i] & 0xffff) == 1)
+		if ((g_ngi->_mapTable[i] & 0xffff) == 1)
 			pic->_flags |= 4;
 		else
 			pic->_flags &= 0xfffb;
 	}
 
-	pic = getScenePicture(g_nmi->_currentScene->_sceneId);
+	pic = getScenePicture(g_ngi->_currentScene->_sceneId);
 
 	if (pic) {
 		const Dims dims = pic->getFullSize();
@@ -688,7 +688,7 @@ void MapWindow::initMap() {
 		_rect2.right = _rect2.left + 800;
 		_rect2.bottom = _rect2.top + 600;
 
-		g_nmi->_sceneRect = _rect2;
+		g_ngi->_sceneRect = _rect2;
 
 		_mapScene->updateScrolling2();
 
@@ -712,23 +712,23 @@ void MapWindow::initMap() {
 	}
 
 	g_system->warpMouse(400, 300);
-	g_nmi->_mouseScreenPos.x = 400;
-	g_nmi->_mouseScreenPos.y = 300;
+	g_ngi->_mouseScreenPos.x = 400;
+	g_ngi->_mouseScreenPos.y = 300;
 
-	g_nmi->setArcadeOverlay(PIC_CSR_MAP);
+	g_ngi->setArcadeOverlay(PIC_CSR_MAP);
 }
 
 void MapWindow::clickButton(PictureObject *pic) {
-	if (g_nmi->_currentScene == g_nmi->_loaderScene) {
+	if (g_ngi->_currentScene == g_ngi->_loaderScene) {
 		_isRunning = 0;
 		return;
 	}
 
 	PreloadItem *pitem = nullptr;
 
-	for (uint i = 0; i < g_nmi->_gameLoader->_preloadItems.size(); i++)
-		if (g_nmi->_gameLoader->_preloadItems[i].preloadId2 == SC_MAP) {
-			pitem = &g_nmi->_gameLoader->_preloadItems[i];
+	for (uint i = 0; i < g_ngi->_gameLoader->_preloadItems.size(); i++)
+		if (g_ngi->_gameLoader->_preloadItems[i].preloadId2 == SC_MAP) {
+			pitem = &g_ngi->_gameLoader->_preloadItems[i];
 			break;
 		}
 
@@ -736,21 +736,21 @@ void MapWindow::clickButton(PictureObject *pic) {
 		PreloadItem preload;
 
 		preload.preloadId2 = SC_MAP;
-		g_nmi->_gameLoader->addPreloadItem(preload);
-		pitem = &g_nmi->_gameLoader->_preloadItems[g_nmi->_gameLoader->_preloadItems.size() - 1];
+		g_ngi->_gameLoader->addPreloadItem(preload);
+		pitem = &g_ngi->_gameLoader->_preloadItems[g_ngi->_gameLoader->_preloadItems.size() - 1];
 	}
 
 	PreloadItem *pitem2 = nullptr;
 
-	for (uint i = 0; i < g_nmi->_gameLoader->_preloadItems.size(); i++)
-		if (g_nmi->_gameLoader->_preloadItems[i].preloadId1 == SC_MAP &&
-				g_nmi->_gameLoader->_preloadItems[i].preloadId2 == pic->_id) {
-			pitem2 = &g_nmi->_gameLoader->_preloadItems[i];
+	for (uint i = 0; i < g_ngi->_gameLoader->_preloadItems.size(); i++)
+		if (g_ngi->_gameLoader->_preloadItems[i].preloadId1 == SC_MAP &&
+				g_ngi->_gameLoader->_preloadItems[i].preloadId2 == pic->_id) {
+			pitem2 = &g_ngi->_gameLoader->_preloadItems[i];
 			break;
 		}
 
 	if (pitem && pitem2) {
-		pitem->preloadId1 = g_nmi->_currentScene->_sceneId;
+		pitem->preloadId1 = g_ngi->_currentScene->_sceneId;
 		pitem->sceneId = pitem2->sceneId;
 		if (pitem->sceneId == SC_30 && pitem->preloadId2 == SC_MAP) {
 			pitem->param = TrubaRight;
@@ -764,12 +764,12 @@ void MapWindow::clickButton(PictureObject *pic) {
 		} else if (checkScenePass(pitem)) {
 			_isRunning = 0;
 
-			if (!g_nmi->isSaveAllowed()) {
-				//g_nmi->_gameLoader->loadAndDecryptSave("savetmp.sav");
+			if (!g_ngi->isSaveAllowed()) {
+				//g_ngi->_gameLoader->loadAndDecryptSave("savetmp.sav");
 			}
-			g_nmi->_gameLoader->preloadScene(pitem->preloadId1, SC_MAP);
+			g_ngi->_gameLoader->preloadScene(pitem->preloadId1, SC_MAP);
 		} else {
-			g_nmi->playSound(SND_CMN_056, 0);
+			g_ngi->playSound(SND_CMN_056, 0);
 		}
 	}
 }
@@ -900,7 +900,7 @@ PictureObject *MapWindow::getScenePicture(int sceneId) {
 	if (picId)
 		return _mapScene->findPictureObjectById(picId, 0);
 
-	error("MapWindow::getScenePicture(): Unknown scene id: %d", g_nmi->_currentScene->_sceneId);
+	error("MapWindow::getScenePicture(): Unknown scene id: %d", g_ngi->_currentScene->_sceneId);
 }
 
 PictureObject *MapWindow::getSceneHPicture(PictureObject *obj) {
@@ -994,12 +994,12 @@ bool MapWindow::isSceneEnabled(int sceneId) {
 	int id = getScenePicture(sceneId)->_id;
 
 	for (int i = 0; i < 200; i++) {
-		int mapPic = g_nmi->_mapTable[i] >> 16;
+		int mapPic = g_ngi->_mapTable[i] >> 16;
 		if (!mapPic)
 			return false;
 
 		if (mapPic == id)
-			return (g_nmi->_mapTable[i] & 0xffff) == 1;
+			return (g_ngi->_mapTable[i] & 0xffff) == 1;
 	}
 
 	return false;
@@ -1023,7 +1023,7 @@ bool MapWindow::checkScenePass(PreloadItem *item) {
 		break;
 
 	case SC_25:
-		if (g_nmi->getStateId(sO_Board_25) != g_nmi->getStateValue(sO_Board_25, sO_NearDudesStairs)) {
+		if (g_ngi->getStateId(sO_Board_25) != g_ngi->getStateValue(sO_Board_25, sO_NearDudesStairs)) {
 			res = false;
 		}
 		break;
@@ -1046,8 +1046,8 @@ bool MapWindow::checkScenePass(PreloadItem *item) {
 		break;
 
 	case SC_25:
-		if (g_nmi->getStateId(sO_Pool) != g_nmi->getStateValue(sO_Pool, sO_Empty)) {
-			if (g_nmi->getStateId(sO_Pool) != g_nmi->getStateValue(sO_Pool, sO_HalfFull))
+		if (g_ngi->getStateId(sO_Pool) != g_ngi->getStateValue(sO_Pool, sO_Empty)) {
+			if (g_ngi->getStateId(sO_Pool) != g_ngi->getStateValue(sO_Pool, sO_HalfFull))
 				res = false;
 		}
 		break;
@@ -1065,7 +1065,7 @@ bool MapWindow::checkScenePass(PreloadItem *item) {
 	}
 
 	if ((item->sceneId != SC_37 && item->preloadId1 != SC_37)
-		|| (g_nmi->getStateId(sO_Jawcrucnher) != g_nmi->getStateValue(sO_Jawcrucnher, sO_WithoutCarpet))) {
+		|| (g_ngi->getStateId(sO_Jawcrucnher) != g_ngi->getStateValue(sO_Jawcrucnher, sO_WithoutCarpet))) {
 			return res;
 	} else {
 		res = false;
@@ -1086,28 +1086,28 @@ void NGIEngine::openMap() {
 ModalFinal::ModalFinal() {
 	_flags = 0;
 	_counter = 255;
-	_sfxVolume = g_nmi->_sfxVolume;
+	_sfxVolume = g_ngi->_sfxVolume;
 }
 
 ModalFinal::~ModalFinal() {
 	if (g_vars->sceneFinal_var01) {
-		g_nmi->_gameLoader->unloadScene(SC_FINAL2);
-		g_nmi->_gameLoader->unloadScene(SC_FINAL3);
-		g_nmi->_gameLoader->unloadScene(SC_FINAL4);
+		g_ngi->_gameLoader->unloadScene(SC_FINAL2);
+		g_ngi->_gameLoader->unloadScene(SC_FINAL3);
+		g_ngi->_gameLoader->unloadScene(SC_FINAL4);
 
-		g_nmi->_currentScene = g_nmi->findScene(SC_FINAL1);
+		g_ngi->_currentScene = g_ngi->findScene(SC_FINAL1);
 
-		g_nmi->stopAllSounds();
+		g_ngi->stopAllSounds();
 
 		g_vars->sceneFinal_var01 = 0;
 	}
 
-	g_nmi->_sfxVolume = _sfxVolume;
+	g_ngi->_sfxVolume = _sfxVolume;
 }
 
 bool ModalFinal::init(int counterdiff) {
 	if (g_vars->sceneFinal_var01) {
-		g_nmi->_gameLoader->updateContent(42);
+		g_ngi->_gameLoader->updateContent(42);
 
 		return true;
 	}
@@ -1115,32 +1115,32 @@ bool ModalFinal::init(int counterdiff) {
 	if (_counter > 0) {
 		_flags |= 2u;
 
-		g_nmi->_gameLoader->updateContent(42);
+		g_ngi->_gameLoader->updateContent(42);
 
 		return true;
 	}
 
 	unloadScenes();
 
-	g_nmi->_modalObject = new CreditsController();
+	g_ngi->_modalObject = new CreditsController();
 
 	return true;
 }
 
 void ModalFinal::unloadScenes() {
-	g_nmi->_gameLoader->unloadScene(SC_FINAL2);
-	g_nmi->_gameLoader->unloadScene(SC_FINAL3);
-	g_nmi->_gameLoader->unloadScene(SC_FINAL4);
+	g_ngi->_gameLoader->unloadScene(SC_FINAL2);
+	g_ngi->_gameLoader->unloadScene(SC_FINAL3);
+	g_ngi->_gameLoader->unloadScene(SC_FINAL4);
 
-	g_nmi->_currentScene = g_nmi->findScene(SC_FINAL1);
+	g_ngi->_currentScene = g_ngi->findScene(SC_FINAL1);
 
-	g_nmi->stopAllSounds();
+	g_ngi->stopAllSounds();
 }
 
 bool ModalFinal::handleMessage(Command *cmd) {
 	if (cmd->_cmd == kCmdMessage && cmd->_messageNum == kMsgKeyDown && cmd->_param == kActionPause) {
-		g_nmi->_modalObject = new MainMenu();
-		g_nmi->_modalObject->_parentObj = this;
+		g_ngi->_modalObject = new MainMenu();
+		g_ngi->_modalObject->_parentObj = this;
 
 		return true;
 	}
@@ -1149,11 +1149,11 @@ bool ModalFinal::handleMessage(Command *cmd) {
 }
 
 void ModalFinal::update() {
-	if (g_nmi->_currentScene) {
-		g_nmi->_currentScene->render();
+	if (g_ngi->_currentScene) {
+		g_ngi->_currentScene->render();
 
 		if (_flags & 1) {
-			g_nmi->drawAlphaRectangle(0, 0, 800, 600, 0xff - _counter);
+			g_ngi->drawAlphaRectangle(0, 0, 800, 600, 0xff - _counter);
 
 			_counter += 10;
 
@@ -1165,7 +1165,7 @@ void ModalFinal::update() {
 			if (!(_flags & 2))
 				return;
 
-			g_nmi->drawAlphaRectangle(0, 0, 800, 600, 0xff - _counter);
+			g_ngi->drawAlphaRectangle(0, 0, 800, 600, 0xff - _counter);
 			_counter -= 10;
 
 			if (_counter <= 0) {
@@ -1174,14 +1174,14 @@ void ModalFinal::update() {
 			}
 		}
 
-		g_nmi->_sfxVolume = _counter * (_sfxVolume + 3000) / 255 - 3000;
+		g_ngi->_sfxVolume = _counter * (_sfxVolume + 3000) / 255 - 3000;
 
-		g_nmi->updateSoundVolume();
+		g_ngi->updateSoundVolume();
 	}
 }
 
 CreditsController::CreditsController() {
-	_sceneTitles = g_nmi->findScene(SC_TITLES);
+	_sceneTitles = g_ngi->findScene(SC_TITLES);
 
 	_creditsPic = _sceneTitles->findPictureObjectById(PIC_TTL_CREDITS, 0);
 	_creditsPic->_flags |= 4;
@@ -1192,7 +1192,7 @@ CreditsController::CreditsController() {
 	const Dims dims = _creditsPic->getFullSize();
 
 	_countdown = dims.y / 2 + 470;
-	_sfxVolume = g_nmi->_sfxVolume;
+	_sfxVolume = g_ngi->_sfxVolume;
 
 	_currY = 630;
 	_maxY = -1000 - dims.y;
@@ -1207,9 +1207,9 @@ CreditsController::CreditsController() {
 }
 
 CreditsController::~CreditsController() {
-	g_nmi->_gameLoader->unloadScene(SC_TITLES);
+	g_ngi->_gameLoader->unloadScene(SC_TITLES);
 
-	g_nmi->_sfxVolume = _sfxVolume;
+	g_ngi->_sfxVolume = _sfxVolume;
 
 	Common::Keymapper *keymapper = g_system->getEventManager()->getKeymapper();
 	keymapper->getKeymap("credits")->setEnabled(false);
@@ -1243,7 +1243,7 @@ bool CreditsController::init(int counterdiff) {
 
 		MainMenu *menu = new MainMenu;
 
-		g_nmi->_modalObject = menu;
+		g_ngi->_modalObject = menu;
 
 		menu->_restartOnContinue = 1;
 	}
@@ -1259,14 +1259,14 @@ void CreditsController::update() {
 			return;
 		}
 	} else if (_fadeIn) {
-		g_nmi->sceneFade(_sceneTitles, true);
+		g_ngi->sceneFade(_sceneTitles, true);
 		_fadeOut = 1;
 
 		return;
 	}
 
 	if (_fadeOut) {
-		g_nmi->sceneFade(_sceneTitles, false);
+		g_ngi->sceneFade(_sceneTitles, false);
 		_fadeOut = 0;
 		return;
 	}
@@ -1278,26 +1278,26 @@ MainMenu::MainMenu() {
 	_lastArea = nullptr;
 	_hoverAreaId = 0;
 	_restartOnContinue = 0;
-	_scene = g_nmi->findScene(SC_MAINMENU);
+	_scene = g_ngi->findScene(SC_MAINMENU);
 	_debugKeyCount = 0;
 	_sliderOffset = 0;
-	_screct.left = g_nmi->_sceneRect.left;
-	_screct.top = g_nmi->_sceneRect.top;
-	_screct.right = g_nmi->_sceneRect.right;
-	_screct.bottom = g_nmi->_sceneRect.bottom;
+	_screct.left = g_ngi->_sceneRect.left;
+	_screct.top = g_ngi->_sceneRect.top;
+	_screct.right = g_ngi->_sceneRect.right;
+	_screct.bottom = g_ngi->_sceneRect.bottom;
 
-	if (g_nmi->_currentScene) {
-		_bgX = g_nmi->_currentScene->_x;
-		_bgY = g_nmi->_currentScene->_y;
+	if (g_ngi->_currentScene) {
+		_bgX = g_ngi->_currentScene->_x;
+		_bgY = g_ngi->_currentScene->_y;
 	} else {
 		_bgX = 0;
 		_bgY = 0;
 	}
 
-	g_nmi->_sceneRect.top = 0;
-	g_nmi->_sceneRect.left = 0;
-	g_nmi->_sceneRect.right = 800;
-	g_nmi->_sceneRect.bottom = 600;
+	g_ngi->_sceneRect.top = 0;
+	g_ngi->_sceneRect.left = 0;
+	g_ngi->_sceneRect.right = 800;
+	g_ngi->_sceneRect.bottom = 600;
 
 	MenuArea *area;
 
@@ -1365,7 +1365,7 @@ MainMenu::MainMenu() {
 
 	_musicSliderIdx = _areas.size() - 1;
 
-	if (g_nmi->_mainMenu_debugEnabled)
+	if (g_ngi->_mainMenu_debugEnabled)
 		enableDebugMenu();
 
 	setSliderPos();
@@ -1432,9 +1432,9 @@ bool MainMenu::handleMessage(Command *message) {
 bool MainMenu::init(int counterdiff) {
 	switch (_hoverAreaId) {
 	case PIC_MNU_RESTART_L:
-		g_nmi->restartGame();
+		g_ngi->restartGame();
 
-		if (this == g_nmi->_modalObject)
+		if (this == g_ngi->_modalObject)
 			return false;
 
 		delete this;
@@ -1444,7 +1444,7 @@ bool MainMenu::init(int counterdiff) {
 		{
 			QueryDlg *mq = new QueryDlg();
 
-			g_nmi->_modalObject = mq;
+			g_ngi->_modalObject = mq;
 
 			mq->_parentObj = this;
 			mq->create(_scene, _scene, PIC_MEX_BGR);
@@ -1455,46 +1455,46 @@ bool MainMenu::init(int counterdiff) {
 		}
 
 	case PIC_MNU_DEBUG_L:
-		g_nmi->_gameLoader->unloadScene(SC_MAINMENU);
+		g_ngi->_gameLoader->unloadScene(SC_MAINMENU);
 		_scene = nullptr;
-		g_nmi->_sceneRect = _screct;
+		g_ngi->_sceneRect = _screct;
 
-		if (!g_nmi->_currentScene)
+		if (!g_ngi->_currentScene)
 			error("MainMenu::init: Bad state");
 
-		g_nmi->_currentScene->_x = _bgX;
-		g_nmi->_currentScene->_y = _bgY;
+		g_ngi->_currentScene->_x = _bgX;
+		g_ngi->_currentScene->_y = _bgY;
 
-		g_nmi->_gameLoader->preloadScene(g_nmi->_currentScene->_sceneId, SC_DBGMENU);
+		g_ngi->_gameLoader->preloadScene(g_ngi->_currentScene->_sceneId, SC_DBGMENU);
 
 		return false;
 
 	case PIC_MNU_CONTINUE_L:
 		if (!_restartOnContinue) {
-			g_nmi->_gameLoader->unloadScene(SC_MAINMENU);
+			g_ngi->_gameLoader->unloadScene(SC_MAINMENU);
 			_areas.clear();
 			_scene = nullptr;
-			g_nmi->_sceneRect = _screct;
+			g_ngi->_sceneRect = _screct;
 
-			if (g_nmi->_currentScene) {
-				g_nmi->_currentScene->_x = _bgX;
-				g_nmi->_currentScene->_y = _bgY;
+			if (g_ngi->_currentScene) {
+				g_ngi->_currentScene->_x = _bgX;
+				g_ngi->_currentScene->_y = _bgY;
 			}
 
 			return false;
 		}
 
-		g_nmi->restartGame();
+		g_ngi->restartGame();
 
-		if (this == g_nmi->_modalObject)
+		if (this == g_ngi->_modalObject)
 			return false;
 
 		delete this;
 		break;
 
 	case PIC_MNU_AUTHORS_L:
-		g_nmi->_modalObject = new CreditsController();
-		g_nmi->_modalObject->_parentObj = this;
+		g_ngi->_modalObject = new CreditsController();
+		g_ngi->_modalObject->_parentObj = this;
 
 		_hoverAreaId = 0;
 
@@ -1505,15 +1505,15 @@ bool MainMenu::init(int counterdiff) {
 		{
 			SaveGameDlg *sg = new SaveGameDlg();
 
-			g_nmi->_modalObject = sg;
-			g_nmi->_modalObject->_parentObj = _parentObj;
+			g_ngi->_modalObject = sg;
+			g_ngi->_modalObject->_parentObj = _parentObj;
 
 			int mode = 0;
 			if (_hoverAreaId == PIC_MNU_SAVE_L)
 				mode = 1;
 
-			sg->setup(g_nmi->findScene(SC_MAINMENU), mode);
-			sg->setScene(g_nmi->findScene(SC_MAINMENU));
+			sg->setup(g_ngi->findScene(SC_MAINMENU), mode);
+			sg->setScene(g_ngi->findScene(SC_MAINMENU));
 
 			sg->_rect = _screct;
 			sg->_oldBgX = _bgX;
@@ -1528,23 +1528,23 @@ bool MainMenu::init(int counterdiff) {
 		if (_lastArea) {
 			updateSliderPos();
 		} else {
-			g_nmi->_cursorId = PIC_CSR_DEFAULT;
+			g_ngi->_cursorId = PIC_CSR_DEFAULT;
 
-			int idx = checkHover(g_nmi->_mouseScreenPos);
+			int idx = checkHover(g_ngi->_mouseScreenPos);
 
 			if (idx < 0)
 				goto LABEL_40;
 
-			g_nmi->_cursorId = PIC_CSR_DEFAULT;
+			g_ngi->_cursorId = PIC_CSR_DEFAULT;
 
 			if (idx != this->_menuSliderIdx && idx != this->_musicSliderIdx )
 				goto LABEL_40;
 		}
 
-		g_nmi->_cursorId = PIC_CSR_LIFT;
+		g_ngi->_cursorId = PIC_CSR_LIFT;
 
 	LABEL_40:
-		g_nmi->setCursor(g_nmi->_cursorId);
+		g_ngi->setCursor(g_ngi->_cursorId);
 
 		updateVolume();
 
@@ -1555,10 +1555,10 @@ bool MainMenu::init(int counterdiff) {
 }
 
 void MainMenu::updateVolume() {
-	if (g_nmi->_soundEnabled) {
-		for (int s = 0; s < g_nmi->_currSoundListCount; s++)
-			for (int i = 0; i < g_nmi->_currSoundList1[s]->getCount(); i++) {
-				updateSoundVolume(g_nmi->_currSoundList1[s]->getSoundByIndex(i));
+	if (g_ngi->_soundEnabled) {
+		for (int s = 0; s < g_ngi->_currSoundListCount; s++)
+			for (int i = 0; i < g_ngi->_currSoundList1[s]->getCount(); i++) {
+				updateSoundVolume(g_ngi->_currSoundList1[s]->getSoundByIndex(i));
 			}
 	}
 }
@@ -1567,7 +1567,7 @@ void MainMenu::updateSoundVolume(Sound &snd) {
 	if (!snd._objectId)
 		return;
 
-	AniObject *ani = g_nmi->_currentScene->findAniObjectById(snd._objectId, -1);
+	AniObject *ani = g_ngi->_currentScene->findAniObjectById(snd._objectId, -1);
 	if (!ani)
 		return;
 
@@ -1581,7 +1581,7 @@ void MainMenu::updateSoundVolume(Sound &snd) {
 
 			if (ani->_y <= _screct.bottom) {
 				if (ani->_y >= _screct.top) {
-					snd.attenuate(g_nmi->_sfxVolume, 0);
+					snd.attenuate(g_ngi->_sfxVolume, 0);
 
 					return;
 				}
@@ -1598,7 +1598,7 @@ void MainMenu::updateSoundVolume(Sound &snd) {
 			}
 
 			pan = -3500;
-			a = g_nmi->_sfxVolume - (-3500);
+			a = g_ngi->_sfxVolume - (-3500);
 			b = 800 - dx;
 		} else {
 			int dx = ani->_x - _screct.right;
@@ -1610,7 +1610,7 @@ void MainMenu::updateSoundVolume(Sound &snd) {
 
 			pan = -3500;
 			par = dx * (-3500) / -800;
-			a = g_nmi->_sfxVolume - (-3500);
+			a = g_ngi->_sfxVolume - (-3500);
 			b = 800 - dx;
 		}
 
@@ -1623,11 +1623,11 @@ void MainMenu::updateSoundVolume(Sound &snd) {
 
 	int dx = _screct.left - ani->_x;
 	if (dx <= 800) {
-		int32 s = (800 - dx) * (g_nmi->_sfxVolume - (-3500));
+		int32 s = (800 - dx) * (g_ngi->_sfxVolume - (-3500));
 		int32 p = -3500 + s / 800;
 
-		if (p > g_nmi->_sfxVolume)
-			p = g_nmi->_sfxVolume;
+		if (p > g_ngi->_sfxVolume)
+			p = g_ngi->_sfxVolume;
 
 		snd.attenuate(p, dx * (-3500) / 800);
 	} else {
@@ -1637,7 +1637,7 @@ void MainMenu::updateSoundVolume(Sound &snd) {
 
 void MainMenu::updateSliderPos() {
 	if (_lastArea->picIdL == PIC_MNU_SLIDER_L) {
-		int x = g_nmi->_mouseScreenPos.x + _sliderOffset;
+		int x = g_ngi->_mouseScreenPos.x + _sliderOffset;
 
 		if (x >= 65) {
 			if (x > 238)
@@ -1650,14 +1650,14 @@ void MainMenu::updateSliderPos() {
 		_lastArea->picObjL->setPos(x, _lastArea->picObjD->_y);
 
 		int vol = 1000 * (3 * x - 195);
-		g_nmi->_sfxVolume = vol / 173 - 3000;
+		g_ngi->_sfxVolume = vol / 173 - 3000;
 
 		if (!(vol / 173))
-			g_nmi->_sfxVolume = -10000;
+			g_ngi->_sfxVolume = -10000;
 
-		g_nmi->updateSoundVolume();
+		g_ngi->updateSoundVolume();
 	} else if (_lastArea->picIdL == PIC_MNU_MUSICSLIDER_L) {
-		int x = g_nmi->_mouseScreenPos.x + _sliderOffset;
+		int x = g_ngi->_mouseScreenPos.x + _sliderOffset;
 
 		if (x >= 65) {
 			if (x > 238)
@@ -1669,7 +1669,7 @@ void MainMenu::updateSliderPos() {
 		_lastArea->picObjD->setPos(x, _lastArea->picObjD->_y);
 		_lastArea->picObjL->setPos(x, _lastArea->picObjD->_y);
 
-		g_nmi->setMusicVolume(255 * (x - 65) / 173);
+		g_ngi->setMusicVolume(255 * (x - 65) / 173);
 	}
 }
 
@@ -1714,13 +1714,13 @@ bool MainMenu::isOverArea(PictureObject *obj, Common::Point *point) {
 }
 
 bool MainMenu::isSaveAllowed() {
-	if (!g_nmi->_isSaveAllowed)
+	if (!g_ngi->_isSaveAllowed)
 		return false;
 
-	if (g_nmi->_aniMan->_flags & 0x100)
+	if (g_ngi->_aniMan->_flags & 0x100)
 		return false;
 
-	for (Common::Array<MessageQueue *>::iterator s = g_nmi->_globalMessageQueueList->begin(); s != g_nmi->_globalMessageQueueList->end(); ++s) {
+	for (Common::Array<MessageQueue *>::iterator s = g_ngi->_globalMessageQueueList->begin(); s != g_ngi->_globalMessageQueueList->end(); ++s) {
 		if (!(*s)->_isFinished && ((*s)->getFlags() & 1))
 			return false;
 	}
@@ -1755,11 +1755,11 @@ void MainMenu::enableDebugMenu() {
 	area->picObjL = _scene->findPictureObjectById(area->picIdL, 0);
 	area->picObjL->_flags &= 0xFFFB;
 
-	g_nmi->_mainMenu_debugEnabled = true;
+	g_ngi->_mainMenu_debugEnabled = true;
 }
 
 void MainMenu::setSliderPos() {
-	int x = 173 * (g_nmi->_sfxVolume + 3000) / 3000 + 65;
+	int x = 173 * (g_ngi->_sfxVolume + 3000) / 3000 + 65;
 	PictureObject *obj = _areas[_menuSliderIdx].picObjD;
 
 	if (x >= 65) {
@@ -1772,7 +1772,7 @@ void MainMenu::setSliderPos() {
 	obj->setPos(x, obj->_y);
 	_areas[_menuSliderIdx].picObjL->setPos(x, obj->_y);
 
-	x = 173 * g_nmi->_musicVolume / 255 + 65;
+	x = 173 * g_ngi->_musicVolume / 255 + 65;
 	obj = _areas[_musicSliderIdx].picObjD;
 
 	if (x >= 65) {
@@ -1790,23 +1790,23 @@ ModalHelp::ModalHelp() {
 	_mainMenuScene = nullptr;
 	_bg = nullptr;
 	_isRunning = false;
-	_rect = g_nmi->_sceneRect;
-	_hx = g_nmi->_currentScene->_x;
-	_hy = g_nmi->_currentScene->_y;
+	_rect = g_ngi->_sceneRect;
+	_hx = g_ngi->_currentScene->_x;
+	_hy = g_ngi->_currentScene->_y;
 
-	g_nmi->_sceneRect.left = 0;
-	g_nmi->_sceneRect.bottom = 600;
-	g_nmi->_sceneRect.top = 0;
-	g_nmi->_sceneRect.right = 800;
+	g_ngi->_sceneRect.left = 0;
+	g_ngi->_sceneRect.bottom = 600;
+	g_ngi->_sceneRect.top = 0;
+	g_ngi->_sceneRect.right = 800;
 }
 
 ModalHelp::~ModalHelp() {
-	g_nmi->_gameLoader->unloadScene(SC_MAINMENU);
+	g_ngi->_gameLoader->unloadScene(SC_MAINMENU);
 
-	g_nmi->_sceneRect = _rect;
+	g_ngi->_sceneRect = _rect;
 
-	g_nmi->_currentScene->_x = _hx;
-	g_nmi->_currentScene->_y = _hy;
+	g_ngi->_currentScene->_x = _hx;
+	g_ngi->_currentScene->_y = _hy;
 }
 
 bool ModalHelp::handleMessage(Command *cmd) {
@@ -1824,25 +1824,25 @@ bool ModalHelp::handleMessage(Command *cmd) {
 }
 
 bool ModalHelp::init(int counterdiff) {
-	g_nmi->setCursor(PIC_CSR_DEFAULT);
+	g_ngi->setCursor(PIC_CSR_DEFAULT);
 
 	return _isRunning;
 }
 
 void ModalHelp::update() {
-	g_nmi->_sceneRect.left = 0;
-	g_nmi->_sceneRect.top = 0;
-	g_nmi->_sceneRect.right = 800;
-	g_nmi->_sceneRect.bottom = 600;
+	g_ngi->_sceneRect.left = 0;
+	g_ngi->_sceneRect.top = 0;
+	g_ngi->_sceneRect.right = 800;
+	g_ngi->_sceneRect.bottom = 600;
 
 	_bg->render(0, 0, 0, 0);
 }
 
 void ModalHelp::launch() {
-	_mainMenuScene = g_nmi->findScene(SC_MAINMENU);
+	_mainMenuScene = g_ngi->findScene(SC_MAINMENU);
 
 	if (_mainMenuScene) {
-		if (g_nmi->isDemo() && g_nmi->getLanguage() == Common::RU_RUS)
+		if (g_ngi->isDemo() && g_ngi->getLanguage() == Common::RU_RUS)
 			_bg = _mainMenuScene->findPictureObjectById(364, 0)->_picture;
 		else
 			_bg = _mainMenuScene->findPictureObjectById(PIC_HLP_BGR, 0)->_picture;
@@ -1865,7 +1865,7 @@ QueryDlg::~QueryDlg() {
 }
 
 bool QueryDlg::create(Scene *sc, Scene *bgScene, int id) {
-	if (g_nmi->isDemo() && g_nmi->getLanguage() == Common::RU_RUS) {
+	if (g_ngi->isDemo() && g_ngi->getLanguage() == Common::RU_RUS) {
 		Common::Keymapper *keymapper = g_system->getEventManager()->getKeymapper();
 		keymapper->getKeymap("ngi-default")->setEnabled(false);
 		keymapper->getKeymap("dialog")->setEnabled(true);
@@ -1952,13 +1952,13 @@ void QueryDlg::update() {
 bool QueryDlg::handleMessage(Command *cmd) {
 	if (cmd->_cmd == kCmdMessage) {
 		if (cmd->_messageNum == kMsgLButtonDown) {
-			if (_okBtn->isPointInside(g_nmi->_mouseScreenPos.x, g_nmi->_mouseScreenPos.y)) {
+			if (_okBtn->isPointInside(g_ngi->_mouseScreenPos.x, g_ngi->_mouseScreenPos.y)) {
 				_queryResult = 1;
 
 				return false;
 			}
 
-			if (_cancelBtn->isPointInside(g_nmi->_mouseScreenPos.x, g_nmi->_mouseScreenPos.y))
+			if (_cancelBtn->isPointInside(g_ngi->_mouseScreenPos.x, g_ngi->_mouseScreenPos.y))
 				_queryResult = 0;
 		} else if (cmd->_messageNum == kMsgKeyDown && cmd->_param == kActionCloseDialog) {
 			_queryResult = 0;
@@ -1971,12 +1971,12 @@ bool QueryDlg::handleMessage(Command *cmd) {
 }
 
 bool QueryDlg::init(int counterdiff) {
-	if (_okBtn->isPointInside(g_nmi->_mouseScreenPos.x, g_nmi->_mouseScreenPos.y))
+	if (_okBtn->isPointInside(g_ngi->_mouseScreenPos.x, g_ngi->_mouseScreenPos.y))
 		_okBtn->_flags |= 4;
 	else
 		_okBtn->_flags &= 0xFFFB;
 
-	if (_cancelBtn->isPointInside(g_nmi->_mouseScreenPos.x, g_nmi->_mouseScreenPos.y))
+	if (_cancelBtn->isPointInside(g_ngi->_mouseScreenPos.x, g_ngi->_mouseScreenPos.y))
 		_cancelBtn->_flags |= 4;
 	else
 		_cancelBtn->_flags &= 0xFFFB;
@@ -1984,7 +1984,7 @@ bool QueryDlg::init(int counterdiff) {
 	if (_queryResult == -1) {
 		return true;
 	} else {
-		if (g_nmi->isDemo() && g_nmi->getLanguage() == Common::RU_RUS) {
+		if (g_ngi->isDemo() && g_ngi->getLanguage() == Common::RU_RUS) {
 			Common::Keymapper *keymapper = g_system->getEventManager()->getKeymapper();
 			keymapper->getKeymap("dialog")->setEnabled(false);
 			keymapper->getKeymap("ngi-default")->setEnabled(true);
@@ -1995,7 +1995,7 @@ bool QueryDlg::init(int counterdiff) {
 			ModalDemo *demo = new ModalDemo;
 			demo->launch();
 
-			g_nmi->_modalObject = demo;
+			g_ngi->_modalObject = demo;
 
 			return true;
 		}
@@ -2006,9 +2006,9 @@ bool QueryDlg::init(int counterdiff) {
 
 			if (_queryResult == 1) {
 				if (_bgScene)
-					g_nmi->sceneFade(_bgScene, false);
+					g_ngi->sceneFade(_bgScene, false);
 
-				g_nmi->_gameContinue = false;
+				g_ngi->_gameContinue = false;
 
 				return false;
 			} else if (_queryResult == 0) {
@@ -2037,7 +2037,7 @@ SaveGameDlg::SaveGameDlg() {
 	_fullL = nullptr;
 	_menuScene = nullptr;
 	_queryRes = -1;
-	_rect = g_nmi->_sceneRect;
+	_rect = g_ngi->_sceneRect;
 	_queryDlg = nullptr;
 	_isSaving = 1;
 
@@ -2049,7 +2049,7 @@ SaveGameDlg::SaveGameDlg() {
 }
 
 SaveGameDlg::~SaveGameDlg() {
-	g_nmi->_sceneRect = _rect;
+	g_ngi->_sceneRect = _rect;
 
 	Common::Keymapper *keymapper = g_system->getEventManager()->getKeymapper();
 	keymapper->getKeymap("dialog")->setEnabled(false);
@@ -2082,17 +2082,17 @@ bool SaveGameDlg::init(int counterdiff) {
 	if (_queryRes == -1)
 		return true;
 
-	g_nmi->_sceneRect = _rect;
+	g_ngi->_sceneRect = _rect;
 
-	if (g_nmi->_currentScene) {
-		g_nmi->_currentScene->_x = _oldBgX;
-		g_nmi->_currentScene->_y = _oldBgY;
+	if (g_ngi->_currentScene) {
+		g_ngi->_currentScene->_x = _oldBgX;
+		g_ngi->_currentScene->_y = _oldBgY;
 	}
 
 	if (!_queryRes) {
 		MainMenu *m = new MainMenu;
 
-		g_nmi->_modalObject = m;
+		g_ngi->_modalObject = m;
 
 		m->_parentObj = _parentObj;
 		m->_screct = _rect;
@@ -2171,7 +2171,7 @@ void SaveGameDlg::setup(Scene *sc, int mode) {
 	for (int i = 0; i < 7; i++) {
 		SavegameItem &fileinfo = _files[i];
 
-		Common::strlcpy(fileinfo.filename, g_nmi->getMetaEngine()->getSavegameFile(i,fileinfo.filename).c_str(), sizeof(fileinfo.filename));
+		Common::strlcpy(fileinfo.filename, g_ngi->getMetaEngine()->getSavegameFile(i,fileinfo.filename).c_str(), sizeof(fileinfo.filename));
 
 		if (!getFileInfo(i, &fileinfo)) {
 			fileinfo.empty = true;
@@ -2201,7 +2201,7 @@ char *SaveGameDlg::getRetVal() {
 
 bool SaveGameDlg::getFileInfo(int slot, SavegameItem *fileinfo) {
 	Common::ScopedPtr<Common::InSaveFile> f(g_system->getSavefileManager()->openForLoading(
-		g_nmi->getMetaEngine()->getSavegameFile(slot,fileinfo->filename)));
+		g_ngi->getMetaEngine()->getSavegameFile(slot,fileinfo->filename)));
 
 	if (!f)
 		return false;
@@ -2211,7 +2211,7 @@ bool SaveGameDlg::getFileInfo(int slot, SavegameItem *fileinfo) {
 		return false;
 
 	// Create the return descriptor
-	SaveStateDescriptor desc(g_nmi->getMetaEngine(), slot, header.description);
+	SaveStateDescriptor desc(g_ngi->getMetaEngine(), slot, header.description);
 	char res[17];
 
 	MetaEngine::parseSavegameHeader(&header, &desc);
@@ -2262,13 +2262,13 @@ void SaveGameDlg::update() {
 		return;
 	}
 
-	g_nmi->_cursorId = PIC_CSR_DEFAULT;
+	g_ngi->_cursorId = PIC_CSR_DEFAULT;
 
-	g_nmi->setCursor(g_nmi->_cursorId);
+	g_ngi->setCursor(g_ngi->_cursorId);
 
 	for (uint i = 0; i < _files.size(); i++) {
-		if (g_nmi->_mouseScreenPos.x < _files[i].fx1 || g_nmi->_mouseScreenPos.x > _files[i].fx2 ||
-			g_nmi->_mouseScreenPos.y < _files[i].fy1 || g_nmi->_mouseScreenPos.y > _files[i].fy2 ) {
+		if (g_ngi->_mouseScreenPos.x < _files[i].fx1 || g_ngi->_mouseScreenPos.x > _files[i].fx2 ||
+			g_ngi->_mouseScreenPos.y < _files[i].fy1 || g_ngi->_mouseScreenPos.y > _files[i].fy2 ) {
 			if (_files[i].empty) {
 				_emptyD->setPos(_files[i].fx1, _files[i].fy1);
 				_emptyD->render();
@@ -2298,9 +2298,9 @@ void SaveGameDlg::update() {
 			}
 		}
 	}
-	if (_cancelL->hit(g_nmi->_mouseScreenPos.x, g_nmi->_mouseScreenPos.y))
+	if (_cancelL->hit(g_ngi->_mouseScreenPos.x, g_ngi->_mouseScreenPos.y))
 		_cancelL->render();
-	else if (_okL->hit(g_nmi->_mouseScreenPos.x, g_nmi->_mouseScreenPos.y))
+	else if (_okL->hit(g_ngi->_mouseScreenPos.x, g_ngi->_mouseScreenPos.y))
 		_okL->render();
 }
 
@@ -2345,13 +2345,13 @@ void SaveGameDlg::saveload() {
 		if (getRetVal()) {
 			bool allowed = true;
 
-			for (Common::Array<MessageQueue *>::iterator s = g_nmi->_globalMessageQueueList->begin(); s != g_nmi->_globalMessageQueueList->end(); ++s) {
+			for (Common::Array<MessageQueue *>::iterator s = g_ngi->_globalMessageQueueList->begin(); s != g_ngi->_globalMessageQueueList->end(); ++s) {
 				if (!(*s)->_isFinished && ((*s)->getFlags() & 1))
 					allowed = false;
 			}
 
-			if (g_nmi->_isSaveAllowed && allowed)
-				g_nmi->_gameLoader->writeSavegame(g_nmi->_currentScene, getRetVal(), "");
+			if (g_ngi->_isSaveAllowed && allowed)
+				g_ngi->_gameLoader->writeSavegame(g_ngi->_currentScene, getRetVal(), "");
 		}
 	} else {
 		if (getRetVal()) {
@@ -2361,10 +2361,10 @@ void SaveGameDlg::saveload() {
 				_parentObj = nullptr;
 			}
 
-			g_nmi->stopAllSoundStreams();
-			g_nmi->stopSoundStream2();
+			g_ngi->stopAllSoundStreams();
+			g_ngi->stopSoundStream2();
 
-			g_nmi->_gameLoader->readSavegame(getRetVal());
+			g_ngi->_gameLoader->readSavegame(getRetVal());
 		}
 	}
 }
@@ -2374,7 +2374,7 @@ ModalDemo::ModalDemo() {
 	_button = nullptr;
 	_text = nullptr;
 
-	if (g_nmi->getLanguage() == Common::RU_RUS) {
+	if (g_ngi->getLanguage() == Common::RU_RUS) {
 		_clickedQuit = 0;
 		_countdown = -10;
 	} else {
@@ -2393,9 +2393,9 @@ ModalDemo::~ModalDemo() {
 }
 
 bool ModalDemo::launch() {
-	Scene *sc = g_nmi->findScene(SC_MAINMENU);
+	Scene *sc = g_ngi->findScene(SC_MAINMENU);
 
-	if (g_nmi->getLanguage() == Common::RU_RUS) {
+	if (g_ngi->getLanguage() == Common::RU_RUS) {
 		_scene = sc;
 
 		for (uint i = 1; i < sc->_pictureObjects.size(); i++) {
@@ -2427,32 +2427,32 @@ bool ModalDemo::launch() {
 	warning("STUB: ModelDemo: fadeout");
 	update();
 
-	g_nmi->stopAllSoundStreams();
-	g_nmi->stopAllSounds();
-	g_nmi->playSound(SND_CMN_056, 0);
-	g_nmi->playSound(SND_CMN_069, 1);
+	g_ngi->stopAllSoundStreams();
+	g_ngi->stopAllSounds();
+	g_ngi->playSound(SND_CMN_056, 0);
+	g_ngi->playSound(SND_CMN_069, 1);
 
 	return true;
 }
 
 bool ModalDemo::init(int counterDiff) {
-	if (g_nmi->getLanguage() == Common::RU_RUS)
+	if (g_ngi->getLanguage() == Common::RU_RUS)
 		return init2(counterDiff);
 
-	g_nmi->_cursorId = PIC_CSR_DEFAULT;
+	g_ngi->_cursorId = PIC_CSR_DEFAULT;
 
-	if (_button->isPointInside(g_nmi->_mouseScreenPos.x, g_nmi->_mouseScreenPos.y)) {
+	if (_button->isPointInside(g_ngi->_mouseScreenPos.x, g_ngi->_mouseScreenPos.y)) {
 		if (!(_button->_flags & 4))
-			g_nmi->playSound(SND_CMN_070, 0);
+			g_ngi->playSound(SND_CMN_070, 0);
 
 		_button->_flags |= 4;
 
-		g_nmi->_cursorId = PIC_CSR_ITN;
+		g_ngi->_cursorId = PIC_CSR_ITN;
 	} else {
 		_button->_flags &= 0xFFFB;
 	}
 
-	g_nmi->setCursor(g_nmi->_cursorId);
+	g_ngi->setCursor(g_ngi->_cursorId);
 
 	_countdown -= counterDiff;
 
@@ -2464,7 +2464,7 @@ bool ModalDemo::init(int counterDiff) {
 
 	g_system->openUrl("http://www.amazon.de/EuroVideo-Bildprogramm-GmbH-Full-Pipe/dp/B003TO51YE/ref=sr_1_1");
 
-	g_nmi->_gameContinue = false;
+	g_ngi->_gameContinue = false;
 
 	return false;
 }
@@ -2473,7 +2473,7 @@ bool ModalDemo::init2(int counterDiff) {
 	if (_clickedQuit) {
 		g_system->openUrl("http://pipestudio.ru/fullpipe/");
 
-		g_nmi->_gameContinue = false;
+		g_ngi->_gameContinue = false;
 
 		return false;
 	}
@@ -2485,23 +2485,23 @@ bool ModalDemo::init2(int counterDiff) {
 		_countdown = 24;
 	}
 
-	if (_button->isPointInside(g_nmi->_mouseScreenPos.x, g_nmi->_mouseScreenPos.y)) {
+	if (_button->isPointInside(g_ngi->_mouseScreenPos.x, g_ngi->_mouseScreenPos.y)) {
 		_button->_flags |= 4;
 
-		g_nmi->_cursorId = PIC_CSR_ITN;
+		g_ngi->_cursorId = PIC_CSR_ITN;
 	} else {
 		_button->_flags &= 0xFFFB;
 
-		g_nmi->_cursorId = PIC_CSR_DEFAULT;
+		g_ngi->_cursorId = PIC_CSR_DEFAULT;
 	}
 
 	return true;
 }
 
 void ModalDemo::update() {
-	if (g_nmi->getLanguage() == Common::RU_RUS) {
+	if (g_ngi->getLanguage() == Common::RU_RUS) {
 		if (_countdown == -10)
-			g_nmi->sceneFade(_scene, true);
+			g_ngi->sceneFade(_scene, true);
 
 		_scene->render();
 
@@ -2522,9 +2522,9 @@ bool ModalDemo::handleMessage(Command *cmd) {
 		return false;
 
 	if (cmd->_messageNum == kMsgLButtonDown) {
-		if (_button->isPointInside(g_nmi->_mouseScreenPos.x, g_nmi->_mouseScreenPos.y))
+		if (_button->isPointInside(g_ngi->_mouseScreenPos.x, g_ngi->_mouseScreenPos.y))
 			_clickedQuit = 1;
-	} else if (cmd->_messageNum == kMsgKeyDown && (cmd->_param == kActionPause || g_nmi->getLanguage() == Common::RU_RUS)) {
+	} else if (cmd->_messageNum == kMsgKeyDown && (cmd->_param == kActionPause || g_ngi->getLanguage() == Common::RU_RUS)) {
 		_clickedQuit = 1;
 	}
 
@@ -2544,13 +2544,13 @@ void NGIEngine::openHelp() {
 void NGIEngine::openMainMenu() {
 	/**
 	 * This function is only called in global_messageHandler1 to open the main menu.
-	 * To reach it, g_nmi->_modalObject is supposed to be null because, else, this object
+	 * To reach it, g_ngi->_modalObject is supposed to be null because, else, this object
 	 * would catch the message (see Command::handle).
 	 * If we hammer kPauseAction, we get several messages in the queue which lead to this method
 	 * executed several times leading to use-after-frees when the last main menu is closed.
 	 * Instead, ignore messages which come in a row and only handle the first one.
 	 */
-	if (g_nmi->_modalObject) {
+	if (g_ngi->_modalObject) {
 		return;
 	}
 
@@ -2561,15 +2561,15 @@ void NGIEngine::openMainMenu() {
 
 		q->create(sc, nullptr, 0);
 
-		g_nmi->_modalObject = q;
+		g_ngi->_modalObject = q;
 
 		return;
 	}
 	MainMenu *menu = new MainMenu;
 
-	menu->_parentObj = g_nmi->_modalObject;
+	menu->_parentObj = g_ngi->_modalObject;
 
-	g_nmi->_modalObject = menu;
+	g_ngi->_modalObject = menu;
 }
 
 } // End of namespace NGI

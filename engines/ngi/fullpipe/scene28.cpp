@@ -44,35 +44,35 @@ void scene28_initScene(Scene *sc) {
 	g_vars->scene28_headBeardedFlipper = false;
 	g_vars->scene28_lift6inside = false;
 
-	g_nmi->_floaters->init(g_nmi->getGameLoaderGameVar()->getSubVarByName("SC_28"));
+	g_ngi->_floaters->init(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_28"));
 
-	g_nmi->initArcadeKeys("SC_28");
+	g_ngi->initArcadeKeys("SC_28");
 }
 
 int scene28_updateCursor() {
-	g_nmi->updateCursorCommon();
-	if (g_nmi->_objectIdAtCursor == ANI_LIFT || g_nmi->_objectIdAtCursor == ANI_LIFT_28)
-		if (g_nmi->_cursorId == PIC_CSR_DEFAULT)
-			g_nmi->_cursorId = PIC_CSR_ITN;
+	g_ngi->updateCursorCommon();
+	if (g_ngi->_objectIdAtCursor == ANI_LIFT || g_ngi->_objectIdAtCursor == ANI_LIFT_28)
+		if (g_ngi->_cursorId == PIC_CSR_DEFAULT)
+			g_ngi->_cursorId = PIC_CSR_ITN;
 
-	return g_nmi->_cursorId;
+	return g_ngi->_cursorId;
 }
 
 void sceneHandler28_lift1ShowAfter() {
-	AniObject *ani = g_nmi->_currentScene->findAniObjectById(ANI_MAN_28, -1);
+	AniObject *ani = g_ngi->_currentScene->findAniObjectById(ANI_MAN_28, -1);
 
-	g_nmi->_aniMan->_statics = g_nmi->_aniMan->getStatic(ST_MAN_SIT|0x4000);
-	g_nmi->_aniMan->setPos(ani->_x + 7, ani->_y);
-	g_nmi->_aniMan->_z = ani->_z;
-	g_nmi->_aniMan->show1(-1, -1, -1, 0);
+	g_ngi->_aniMan->_statics = g_ngi->_aniMan->getStatic(ST_MAN_SIT|0x4000);
+	g_ngi->_aniMan->setPos(ani->_x + 7, ani->_y);
+	g_ngi->_aniMan->_z = ani->_z;
+	g_ngi->_aniMan->show1(-1, -1, -1, 0);
 }
 
 void sceneHandler28_makeFaces(Command *cmd) {
-	g_nmi->_currentScene->findPictureObjectById(PIC_SC28_DARK4, 0)->_flags &= 0xFFFB;
+	g_ngi->_currentScene->findPictureObjectById(PIC_SC28_DARK4, 0)->_flags &= 0xFFFB;
 
 	g_vars->scene28_lighteningObject = nullptr;
 
-	MessageQueue *mq = g_nmi->_globalMessageQueueList->getMessageQueueById(cmd->_parId);
+	MessageQueue *mq = g_ngi->_globalMessageQueueList->getMessageQueueById(cmd->_parId);
 	if (mq) {
 		int frames[5];
 
@@ -85,7 +85,7 @@ void sceneHandler28_makeFaces(Command *cmd) {
 		for (int i = 0; i < 5; i++) {
 			int pos;
 
-			while (frames[pos = g_nmi->_rnd.getRandomNumber(4)] == 0)
+			while (frames[pos = g_ngi->_rnd.getRandomNumber(4)] == 0)
 				;
 
 			mq->getCommandByIndex(i)->_messageNum = frames[pos];
@@ -101,43 +101,43 @@ void sceneHandler28_trySecondaryPers() {
 
 	if (g_vars->scene28_headBeardedFlipper) {
 		if (g_vars->scene28_beardedDirection) {
-			mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(QU_BRD28_GOR), 0, 1);
+			mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_BRD28_GOR), 0, 1);
 
-			mq->getCommandByIndex(0)->_x = g_nmi->_sceneRect.left - 20;
+			mq->getCommandByIndex(0)->_x = g_ngi->_sceneRect.left - 20;
 			mq->getCommandByIndex(0)->_param = 1;
 			mq->setObjectCopy(-1, 1);
 			mq->run(nullptr);
 
-			mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(QU_BRD28_GOR), 0, 1);
+			mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_BRD28_GOR), 0, 1);
 
-			mq->getCommandByIndex(0)->_x = g_nmi->_sceneRect.left - 40;
+			mq->getCommandByIndex(0)->_x = g_ngi->_sceneRect.left - 40;
 			mq->getCommandByIndex(0)->_y += 20;
 			mq->getCommandByIndex(0)->_param = 2;
 			mq->setObjectCopy(-1, 2);
 			mq->run(nullptr);
 
-			mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(QU_BRD28_GOR), 0, 1);
+			mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_BRD28_GOR), 0, 1);
 
-			x = g_nmi->_sceneRect.left - 60;
+			x = g_ngi->_sceneRect.left - 60;
 		} else {
-			mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(QU_BRD28_GOL), 0, 1);
+			mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_BRD28_GOL), 0, 1);
 
-			mq->getCommandByIndex(0)->_x = g_nmi->_sceneRect.right + 20;
+			mq->getCommandByIndex(0)->_x = g_ngi->_sceneRect.right + 20;
 			mq->getCommandByIndex(0)->_param = 1;
 			mq->setObjectCopy(-1, 1);
 			mq->run(nullptr);
 
-			mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(QU_BRD28_GOL), 0, 1);
+			mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_BRD28_GOL), 0, 1);
 
-			mq->getCommandByIndex(0)->_x = g_nmi->_sceneRect.right + 40;
+			mq->getCommandByIndex(0)->_x = g_ngi->_sceneRect.right + 40;
 			mq->getCommandByIndex(0)->_y += 20;
 			mq->getCommandByIndex(0)->_param = 2;
 			mq->setObjectCopy(-1, 2);
 			mq->run(nullptr);
 
-			mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(QU_BRD28_GOL), 0, 1);
+			mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_BRD28_GOL), 0, 1);
 
-			x = g_nmi->_sceneRect.right + 60;
+			x = g_ngi->_sceneRect.right + 60;
 		}
 
 		mq->getCommandByIndex(0)->_x = x;
@@ -149,13 +149,13 @@ void sceneHandler28_trySecondaryPers() {
 		g_vars->scene28_beardedDirection = !g_vars->scene28_beardedDirection;
 	} else {
 		if (g_vars->scene28_headDirection) {
-			mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(QU_GLV28_GOR), 0, 1);
+			mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_GLV28_GOR), 0, 1);
 
-			x = g_nmi->_sceneRect.left - 40;
+			x = g_ngi->_sceneRect.left - 40;
 		} else {
-			mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(QU_GLV28_GOL), 0, 1);
+			mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_GLV28_GOL), 0, 1);
 
-			x = g_nmi->_sceneRect.right + 40;
+			x = g_ngi->_sceneRect.right + 40;
 		}
 
 		mq->getCommandByIndex(0)->_x = x;
@@ -169,15 +169,15 @@ void sceneHandler28_trySecondaryPers() {
 
 void sceneHandler28_turnOn2() {
 	if (g_vars->scene28_fliesArePresent) {
-		g_nmi->_floaters->addFly(g_nmi->_currentScene, 1013, 329, 60, 4);
+		g_ngi->_floaters->addFly(g_ngi->_currentScene, 1013, 329, 60, 4);
 
-		g_nmi->_floaters->_flies[g_nmi->_floaters->_flies.size() - 1].idleTicks = 30;
-		g_nmi->_floaters->_flies[g_nmi->_floaters->_flies.size() - 1].countdown = g_nmi->_rnd.getRandomNumber(12) + 12;
+		g_ngi->_floaters->_flies[g_ngi->_floaters->_flies.size() - 1].idleTicks = 30;
+		g_ngi->_floaters->_flies[g_ngi->_floaters->_flies.size() - 1].countdown = g_ngi->_rnd.getRandomNumber(12) + 12;
 
-		g_nmi->_floaters->addFly(g_nmi->_currentScene, 1074, 311, 60, 4);
+		g_ngi->_floaters->addFly(g_ngi->_currentScene, 1074, 311, 60, 4);
 
-		g_nmi->_floaters->_flies[g_nmi->_floaters->_flies.size() - 1].idleTicks = 30;
-		g_nmi->_floaters->_flies[g_nmi->_floaters->_flies.size() - 1].countdown = g_nmi->_rnd.getRandomNumber(12) + 12;
+		g_ngi->_floaters->_flies[g_ngi->_floaters->_flies.size() - 1].idleTicks = 30;
+		g_ngi->_floaters->_flies[g_ngi->_floaters->_flies.size() - 1].countdown = g_ngi->_rnd.getRandomNumber(12) + 12;
 	}
 
 	g_vars->scene28_fliesArePresent = false;
@@ -186,13 +186,13 @@ void sceneHandler28_turnOn2() {
 void sceneHandler28_startWork1() {
 	debugC(2, kDebugSceneLogic, "scene28: startWork");
 
-	g_nmi->_aniMan->hide();
+	g_ngi->_aniMan->hide();
 
-	AniObject *man = g_nmi->_currentScene->findAniObjectById(ANI_MAN_28, -1);
+	AniObject *man = g_ngi->_currentScene->findAniObjectById(ANI_MAN_28, -1);
 
 	man->_statics = man->getStatic(ST_MAN28_RIGHT);
-	man->setPos(g_nmi->_aniMan->_x, g_nmi->_aniMan->_y);
-	man->_z = g_nmi->_aniMan->_z;
+	man->setPos(g_ngi->_aniMan->_x, g_ngi->_aniMan->_y);
+	man->_z = g_ngi->_aniMan->_z;
 	man->show1(-1, -1, -1, 0);
 
 	runQueue(QU_SC28_LIFT1_WORK, 1);
@@ -203,9 +203,9 @@ void sceneHandler28_lift0Start() {
 }
 
 void sceneHandler28_lift1Start() {
-	g_nmi->_aniMan->_flags |= 0x100;
+	g_ngi->_aniMan->_flags |= 0x100;
 
-	g_nmi->_behaviorManager->enableAllQueuesForAni(g_nmi->_aniMan, 0);
+	g_ngi->_behaviorManager->enableAllQueuesForAni(g_ngi->_aniMan, 0);
 
 	runQueue(QU_SC28_LIFT1_START, 1);
 }
@@ -219,9 +219,9 @@ void sceneHandler28_lift3Start() {
 }
 
 void sceneHandler28_lift4Start() {
-	g_nmi->_aniMan->_flags |= 0x100;
+	g_ngi->_aniMan->_flags |= 0x100;
 
-	g_nmi->_behaviorManager->enableAllQueuesForAni(g_nmi->_aniMan, 0);
+	g_ngi->_behaviorManager->enableAllQueuesForAni(g_ngi->_aniMan, 0);
 
 	runQueue(QU_SC28_WMN_START, 1);
 }
@@ -231,11 +231,11 @@ void sceneHandler28_lift5Start() {
 }
 
 void sceneHandler28_lift6Start() {
-	g_nmi->_aniMan->_flags |= 0x100;
+	g_ngi->_aniMan->_flags |= 0x100;
 
-	g_nmi->_behaviorManager->enableAllQueuesForAni(g_nmi->_aniMan, 0);
+	g_ngi->_behaviorManager->enableAllQueuesForAni(g_ngi->_aniMan, 0);
 
-	AniObject *woman = g_nmi->_currentScene->findAniObjectById(ANI_TIOTIA, -1);
+	AniObject *woman = g_ngi->_currentScene->findAniObjectById(ANI_TIOTIA, -1);
 
 	if (woman && (woman->_flags & 4))
 		runQueue(QU_SC28_LIFT6_START2, 1);
@@ -259,12 +259,12 @@ void sceneHandler28_clickLift(int numLift) {
 	default: break;
 	}
 
-	if (abs(x - g_nmi->_aniMan->_x) > 1 || abs(472 - g_nmi->_aniMan->_y) > 1
-		|| g_nmi->_aniMan->_movement
-		|| g_nmi->_aniMan->_statics->_staticsId != ST_MAN_UP) {
+	if (abs(x - g_ngi->_aniMan->_x) > 1 || abs(472 - g_ngi->_aniMan->_y) > 1
+		|| g_ngi->_aniMan->_movement
+		|| g_ngi->_aniMan->_statics->_staticsId != ST_MAN_UP) {
 		debugC(2, kDebugSceneLogic, "scene28: clickLift: overwrite");
 
-		MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_nmi->_aniMan, x, 472, 1, ST_MAN_UP);
+		MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_ngi->_aniMan, x, 472, 1, ST_MAN_UP);
 		if (mq) {
 			Command *ex = new Command(0, kCmdMessage, MSG_SC28_CLICKLIFT, 0, 0, 0, 1, 0, 0, 0);
 			ex->_excFlags |= 3;
@@ -272,7 +272,7 @@ void sceneHandler28_clickLift(int numLift) {
 
 			mq->addCommandToEnd(ex);
 
-			postExCommand(g_nmi->_aniMan->_id, 2, x, 472, 0, -1);
+			postExCommand(g_ngi->_aniMan->_id, 2, x, 472, 0, -1);
 		}
 	} else {
 		switch (numLift) {
@@ -309,7 +309,7 @@ int sceneHandler28(Command *cmd) {
 
 	switch (cmd->_messageNum) {
 	case MSG_SC28_LIFT6MUSIC:
-		g_nmi->playTrack(g_nmi->getGameLoaderGameVar()->getSubVarByName("SC_28"), "MUSIC_TIOTIA", 1);
+		g_ngi->playTrack(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_28"), "MUSIC_TIOTIA", 1);
 		break;
 
 	case MSG_SC28_LIFT6INSIDE:
@@ -329,57 +329,57 @@ int sceneHandler28(Command *cmd) {
 		break;
 
 	case MSG_SC28_TURNOFF_0:
-		g_vars->scene28_lighteningObject = g_nmi->_currentScene->findPictureObjectById(PIC_SC28_DARK0, 0);
+		g_vars->scene28_lighteningObject = g_ngi->_currentScene->findPictureObjectById(PIC_SC28_DARK0, 0);
 		g_vars->scene28_lighteningObject->_flags |= 4;
 		break;
 
 	case MSG_SC28_TURNON_0:
-		g_vars->scene28_darkeningObject = g_nmi->_currentScene->findPictureObjectById(PIC_SC28_DARK0, 0);
+		g_vars->scene28_darkeningObject = g_ngi->_currentScene->findPictureObjectById(PIC_SC28_DARK0, 0);
 		break;
 
 	case MSG_SC28_TURNON_1:
-		g_vars->scene28_darkeningObject = g_nmi->_currentScene->findPictureObjectById(PIC_SC28_DARK1, 0);
+		g_vars->scene28_darkeningObject = g_ngi->_currentScene->findPictureObjectById(PIC_SC28_DARK1, 0);
 		break;
 
 	case MSG_SC28_TURNOFF_1:
-		g_vars->scene28_lighteningObject = g_nmi->_currentScene->findPictureObjectById(PIC_SC28_DARK1, 0);
+		g_vars->scene28_lighteningObject = g_ngi->_currentScene->findPictureObjectById(PIC_SC28_DARK1, 0);
 		g_vars->scene28_lighteningObject->_flags |= 4;
 		break;
 
 	case MSG_SC28_TURNON_2:
-		g_vars->scene28_darkeningObject = g_nmi->_currentScene->findPictureObjectById(PIC_SC28_DARK2, 0);
+		g_vars->scene28_darkeningObject = g_ngi->_currentScene->findPictureObjectById(PIC_SC28_DARK2, 0);
 		sceneHandler28_turnOn2();
 		break;
 
 	case MSG_SC28_TURNOFF_2:
-		g_vars->scene28_lighteningObject = g_nmi->_currentScene->findPictureObjectById(PIC_SC28_DARK2, 0);
+		g_vars->scene28_lighteningObject = g_ngi->_currentScene->findPictureObjectById(PIC_SC28_DARK2, 0);
 		g_vars->scene28_lighteningObject->_flags |= 4;
 		break;
 
 	case MSG_SC28_TURNON_3:
-		g_vars->scene28_darkeningObject = g_nmi->_currentScene->findPictureObjectById(PIC_SC28_DARK3, 0);
+		g_vars->scene28_darkeningObject = g_ngi->_currentScene->findPictureObjectById(PIC_SC28_DARK3, 0);
 		break;
 
 	case MSG_SC28_TURNOFF_3:
-		g_vars->scene28_lighteningObject = g_nmi->_currentScene->findPictureObjectById(PIC_SC28_DARK3, 0);
+		g_vars->scene28_lighteningObject = g_ngi->_currentScene->findPictureObjectById(PIC_SC28_DARK3, 0);
 		g_vars->scene28_lighteningObject->_flags |= 4;
 		break;
 
 	case MSG_SC28_TURNON_4:
-		g_vars->scene28_darkeningObject = g_nmi->_currentScene->findPictureObjectById(PIC_SC28_DARK4, 0);
+		g_vars->scene28_darkeningObject = g_ngi->_currentScene->findPictureObjectById(PIC_SC28_DARK4, 0);
 		break;
 
 	case MSG_SC28_TURNOFF_4:
-		g_vars->scene28_lighteningObject = g_nmi->_currentScene->findPictureObjectById(PIC_SC28_DARK4, 0);
+		g_vars->scene28_lighteningObject = g_ngi->_currentScene->findPictureObjectById(PIC_SC28_DARK4, 0);
 		g_vars->scene28_lighteningObject->_flags |= 4;
 		break;
 
 	case MSG_SC28_TURNON_6:
-		g_vars->scene28_darkeningObject = g_nmi->_currentScene->findPictureObjectById(PIC_SC28_DARK6, 0);
+		g_vars->scene28_darkeningObject = g_ngi->_currentScene->findPictureObjectById(PIC_SC28_DARK6, 0);
 		break;
 
 	case MSG_SC28_TURNOFF_6:
-		g_vars->scene28_lighteningObject = g_nmi->_currentScene->findPictureObjectById(PIC_SC28_DARK6, 0);
+		g_vars->scene28_lighteningObject = g_ngi->_currentScene->findPictureObjectById(PIC_SC28_DARK6, 0);
 		g_vars->scene28_lighteningObject->_flags |= 4;
 		break;
 
@@ -394,21 +394,21 @@ int sceneHandler28(Command *cmd) {
 	case MSG_SC28_ENDLIFT1:
 	case MSG_SC28_ENDLIFT6:
 	case MSG_SC28_ENDCABIN:
-		g_nmi->_behaviorManager->enableAllQueuesForAni(g_nmi->_aniMan, 1);
-		g_nmi->_aniMan->_flags &= 0xFEFF;
+		g_ngi->_behaviorManager->enableAllQueuesForAni(g_ngi->_aniMan, 1);
+		g_ngi->_aniMan->_flags &= 0xFEFF;
 		break;
 
 	case kMsgLButtonDown:
 		{
 			if (g_vars->scene28_lift6inside) {
-				runQueueByIdWithAni(g_nmi->_aniMan, QU_SC28_LIFT6_END, 1);
+				runQueueByIdWithAni(g_ngi->_aniMan, QU_SC28_LIFT6_END, 1);
 
-				g_nmi->playTrack(g_nmi->getGameLoaderGameVar()->getSubVarByName("SC_28"), "MUSIC", 1);
+				g_ngi->playTrack(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_28"), "MUSIC", 1);
 
 				g_vars->scene28_lift6inside = false;
 			}
 
-			AniObject *ani = g_nmi->_currentScene->findAniObjectAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
+			AniObject *ani = g_ngi->_currentScene->findAniObjectAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
 
 			if (ani)
 				if (ani->_id == ANI_LIFT || ani->_id == ANI_LIFT_28 ) {
@@ -418,30 +418,30 @@ int sceneHandler28(Command *cmd) {
 					break;
 				}
 
-			if (!ani || !canInteractAny(g_nmi->_aniMan, ani, cmd->_param)) {
-				int picId = g_nmi->_currentScene->getPictureObjectIdAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
-				PictureObject *pic = g_nmi->_currentScene->findPictureObjectById(picId, 0);
+			if (!ani || !canInteractAny(g_ngi->_aniMan, ani, cmd->_param)) {
+				int picId = g_ngi->_currentScene->getPictureObjectIdAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
+				PictureObject *pic = g_ngi->_currentScene->findPictureObjectById(picId, 0);
 
-				if (!pic || !canInteractAny(g_nmi->_aniMan, pic, cmd->_param)) {
-					if ((g_nmi->_sceneRect.right - cmd->_sceneClickX < 47 && g_nmi->_sceneRect.right < g_nmi->_sceneWidth - 1)
-						|| (cmd->_sceneClickX - g_nmi->_sceneRect.left < 47 && g_nmi->_sceneRect.left > 0))
-						g_nmi->processArcade(cmd);
+				if (!pic || !canInteractAny(g_ngi->_aniMan, pic, cmd->_param)) {
+					if ((g_ngi->_sceneRect.right - cmd->_sceneClickX < 47 && g_ngi->_sceneRect.right < g_ngi->_sceneWidth - 1)
+						|| (cmd->_sceneClickX - g_ngi->_sceneRect.left < 47 && g_ngi->_sceneRect.left > 0))
+						g_ngi->processArcade(cmd);
 				}
 			}
 		}
 		break;
 
 	case kMsgUpdate:
-		if (g_nmi->_aniMan2) {
-			int x = g_nmi->_aniMan2->_x;
+		if (g_ngi->_aniMan2) {
+			int x = g_ngi->_aniMan2->_x;
 
-			if (x < g_nmi->_sceneRect.left + 200)
-				g_nmi->_currentScene->_x = x - 300 - g_nmi->_sceneRect.left;
+			if (x < g_ngi->_sceneRect.left + 200)
+				g_ngi->_currentScene->_x = x - 300 - g_ngi->_sceneRect.left;
 
-			if (x > g_nmi->_sceneRect.right - 200)
-				g_nmi->_currentScene->_x = x + 300 - g_nmi->_sceneRect.right;
+			if (x > g_ngi->_sceneRect.right - 200)
+				g_ngi->_currentScene->_x = x + 300 - g_ngi->_sceneRect.right;
 
-			g_nmi->sceneAutoScrolling();
+			g_ngi->sceneAutoScrolling();
 		}
 
 		if (g_vars->scene28_darkeningObject) {
@@ -464,15 +464,15 @@ int sceneHandler28(Command *cmd) {
 			}
 		}
 
-		g_nmi->_floaters->onUpdate();
+		g_ngi->_floaters->onUpdate();
 
-		for (uint i = 0; i < g_nmi->_floaters->_flies.size(); i++)
-			if (g_nmi->_floaters->_flies[i].idleTicks == 1)
-				g_nmi->_floaters->_flies[i].ani->_z = 15;
+		for (uint i = 0; i < g_ngi->_floaters->_flies.size(); i++)
+			if (g_ngi->_floaters->_flies[i].idleTicks == 1)
+				g_ngi->_floaters->_flies[i].ani->_z = 15;
 
-		g_nmi->_behaviorManager->update();
+		g_ngi->_behaviorManager->update();
 
-		g_nmi->startSceneTrack();
+		g_ngi->startSceneTrack();
 
 		break;
 

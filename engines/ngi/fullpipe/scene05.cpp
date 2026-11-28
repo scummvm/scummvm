@@ -53,27 +53,27 @@ void scene05_initScene(Scene *sc) {
 	g_vars->scene05_handleFlipper = 1;
 	g_vars->scene05_floatersTicker = 1000;
 
-	Scene *oldscene = g_nmi->_currentScene;
+	Scene *oldscene = g_ngi->_currentScene;
 
-	g_nmi->_currentScene = sc;
+	g_ngi->_currentScene = sc;
 
-	debugC(2, kDebugSceneLogic, "scene05: Weird Wacko state: %d", g_nmi->getStateId(sO_WeirdWacko));
+	debugC(2, kDebugSceneLogic, "scene05: Weird Wacko state: %d", g_ngi->getStateId(sO_WeirdWacko));
 
-	if (g_nmi->getStateId(sO_WeirdWacko) == g_nmi->getStateValue(sO_WeirdWacko, sO_InGlasses)) {
+	if (g_ngi->getStateId(sO_WeirdWacko) == g_ngi->getStateValue(sO_WeirdWacko, sO_InGlasses)) {
 		debugC(2, kDebugSceneLogic, "scene05: In glasses");
 		g_vars->scene05_wacko->setStatic(ST_OTM_GLS_LEFT);
 		g_vars->scene05_bigHatch->setStatic(ST_BLK_CLOSED);
 
 		g_vars->scene05_handle->setStatic(ST_HDL_UP);
 		g_vars->scene05_handle->_flags |= 4;
-	} else if (g_nmi->getStateId(sO_WeirdWacko) == g_nmi->getStateValue(sO_WeirdWacko, sO_WithDrawer)) {
+	} else if (g_ngi->getStateId(sO_WeirdWacko) == g_ngi->getStateValue(sO_WeirdWacko, sO_WithDrawer)) {
 		debugC(2, kDebugSceneLogic, "scene05: With Drawer");
 		g_vars->scene05_wacko->setStatic(ST_OTM_BOX_LEFT);
 		g_vars->scene05_bigHatch->setStatic(ST_BLK_CLOSED);
 		g_vars->scene05_handle->setStatic(ST_HDL_UP);
 		g_vars->scene05_handle->_flags |= 4;
 	} else {
-		if (g_nmi->getStateId(sO_WeirdWacko) != g_nmi->getStateValue(sO_WeirdWacko, sO_WithPlunger)) {
+		if (g_ngi->getStateId(sO_WeirdWacko) != g_ngi->getStateValue(sO_WeirdWacko, sO_WithPlunger)) {
 			debugC(2, kDebugSceneLogic, "scene05: Without plunger");
 
 			g_vars->scene05_handle->setStatic(ST_HDL_BROKEN);
@@ -85,7 +85,7 @@ void scene05_initScene(Scene *sc) {
 		g_vars->scene05_wacko->setStatic(ST_OTM_VNT_LEFT);
 	}
 
-	g_nmi->_currentScene = oldscene;
+	g_ngi->_currentScene = oldscene;
 }
 
 void sceneHandler05_makeManFlight() {
@@ -96,7 +96,7 @@ void sceneHandler05_makeManFlight() {
 	else
 		qid = QU_SC5_MANFLY;
 
-	MessageQueue *mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(qid), 0, 0);
+	MessageQueue *mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(qid), 0, 0);
 
 	mq->setFlags(mq->getFlags() | 1);
 
@@ -107,10 +107,10 @@ void sceneHandler05_doOtmFeedback() {
 	int staticsId1;
 	int staticsId2;
 
-	if (g_nmi->getStateId(sO_WeirdWacko) == g_nmi->getStateValue(sO_WeirdWacko, sO_InGlasses)) {
+	if (g_ngi->getStateId(sO_WeirdWacko) == g_ngi->getStateValue(sO_WeirdWacko, sO_InGlasses)) {
 		staticsId1 = ST_OTM_GLS_LEFT;
 		staticsId2 = (g_vars->scene05_handle->_statics->_staticsId == ST_HDL_DOWN) ? MV_OTM_HANDLEUP : MV_OTM_HANDLEDOWN;
-	} else if (g_nmi->getStateId(sO_WeirdWacko) != g_nmi->getStateValue(sO_WeirdWacko, sO_WithDrawer)) {
+	} else if (g_ngi->getStateId(sO_WeirdWacko) != g_ngi->getStateValue(sO_WeirdWacko, sO_WithDrawer)) {
 		return;
 	} else {
 		staticsId1 = ST_OTM_BOX_LEFT;
@@ -139,9 +139,9 @@ void sceneHandler05_doOtmFeedback() {
 }
 
 void sceneHandler05_resetTicks() {
-	if (g_nmi->_aniMan->_movement && (g_nmi->_aniMan->_movement->_id == MV_MANHDL_HANDLEUP
-											|| g_nmi->_aniMan->_movement->_id == MV_MANHDL_HANDLEDOWN))
-		g_vars->scene05_wackoTicker = g_nmi->_updateTicks;
+	if (g_ngi->_aniMan->_movement && (g_ngi->_aniMan->_movement->_id == MV_MANHDL_HANDLEUP
+											|| g_ngi->_aniMan->_movement->_id == MV_MANHDL_HANDLEDOWN))
+		g_vars->scene05_wackoTicker = g_ngi->_updateTicks;
 	else
 		g_vars->scene05_wackoTicker = 0;
 }
@@ -150,17 +150,17 @@ void sceneHandler05_genFlies() {
 	if (g_vars->scene05_floatersTicker <= 1000)
 		return;
 
-	if (g_nmi->_rnd.getRandomNumber(1)) {
-		int numFlies = g_nmi->_rnd.getRandomNumber(3) + 1;
+	if (g_ngi->_rnd.getRandomNumber(1)) {
+		int numFlies = g_ngi->_rnd.getRandomNumber(3) + 1;
 
 		for (int i = 0; i < numFlies; i++) {
-			int x = g_nmi->_rnd.getRandomNumber(55) + 538;
-			int y = g_nmi->_rnd.getRandomNumber(60) + i * 30 + 520;
+			int x = g_ngi->_rnd.getRandomNumber(55) + 538;
+			int y = g_ngi->_rnd.getRandomNumber(60) + i * 30 + 520;
 
-			g_nmi->_floaters->addFly(g_nmi->_currentScene, x, y, 5, 1);
-			g_nmi->_floaters->_flies.back().targetX = 585;
-			g_nmi->_floaters->_flies.back().targetY = -70;
-			g_nmi->_floaters->_flies.back().maxSpeed = 8.0;
+			g_ngi->_floaters->addFly(g_ngi->_currentScene, x, y, 5, 1);
+			g_ngi->_floaters->_flies.back().targetX = 585;
+			g_ngi->_floaters->_flies.back().targetY = -70;
+			g_ngi->_floaters->_flies.back().maxSpeed = 8.0;
 		}
 	}
 
@@ -168,11 +168,11 @@ void sceneHandler05_genFlies() {
 }
 
 void sceneHandler05_showHandle() {
-	g_nmi->_currentScene->findAniObjectById(ANI_HANDLE, -1)->show1(-1, -1, -1, 0);
+	g_ngi->_currentScene->findAniObjectById(ANI_HANDLE, -1)->show1(-1, -1, -1, 0);
 }
 
 void sceneHandler05_openLuke() {
-	AniObject *hatch = g_nmi->_currentScene->findAniObjectById(ANI_BIGLUK, -1);
+	AniObject *hatch = g_ngi->_currentScene->findAniObjectById(ANI_BIGLUK, -1);
 
 	hatch->setStatic(ST_BLK_CLOSED);
 	hatch->startMovement(MV_BLK_OPEN, 0, -1);
@@ -182,11 +182,11 @@ void sceneHandler05_openLuke() {
 }
 
 void sceneHandler05_hideHandle() {
-	g_nmi->_currentScene->findAniObjectById(ANI_HANDLE, -1)->hide();
+	g_ngi->_currentScene->findAniObjectById(ANI_HANDLE, -1)->hide();
 }
 
 void sceneHandler05_closeLuke() {
-	AniObject *hatch = g_nmi->_currentScene->findAniObjectById(ANI_BIGLUK, -1);
+	AniObject *hatch = g_ngi->_currentScene->findAniObjectById(ANI_BIGLUK, -1);
 
 	hatch->setStatic(ST_BLK_OPEN);
 	hatch->startMovement(MV_BLK_CLOSE, 0, -1);
@@ -197,7 +197,7 @@ void sceneHandler05_closeLuke() {
 void sceneHandler05_testHatch(Command *inex) {
 	Command *ex;
 
-	if (g_nmi->_currentScene->findAniObjectById(ANI_BIGLUK, -1)->_statics->_staticsId == ST_BLK_CLOSED) {
+	if (g_ngi->_currentScene->findAniObjectById(ANI_BIGLUK, -1)->_statics->_staticsId == ST_BLK_CLOSED) {
 		ex = new Command(SC_5, kCmdMessage, kMsgPreloadScene, 0, 0, 0, 1, 0, 0, 0);
 		ex->_param = TrubaLeft;
 		ex->_excFlags |= 2;
@@ -206,13 +206,13 @@ void sceneHandler05_testHatch(Command *inex) {
 		return;
 	}
 
-	AniObject *wacko = g_nmi->_currentScene->findAniObjectById(ANI_OTMOROZ, -1);
+	AniObject *wacko = g_ngi->_currentScene->findAniObjectById(ANI_OTMOROZ, -1);
 
 	if (wacko->_movement)
 		wacko->setStatic(wacko->_movement->_nextStatic->_staticsId);
 
-	if (g_nmi->getStateId(sO_WeirdWacko) == g_nmi->getStateValue(sO_WeirdWacko, sO_InGlasses)) {
-		MessageQueue *mq = g_nmi->_globalMessageQueueList->getMessageQueueById(inex->_parId);
+	if (g_ngi->getStateId(sO_WeirdWacko) == g_ngi->getStateValue(sO_WeirdWacko, sO_InGlasses)) {
+		MessageQueue *mq = g_ngi->_globalMessageQueueList->getMessageQueueById(inex->_parId);
 
 		if (mq)
 			mq->removeCommand(mq->getCount() - 1, 1);
@@ -222,7 +222,7 @@ void sceneHandler05_testHatch(Command *inex) {
 
 			if (!mq) {
 				wacko->setStatic(ST_OTM_GLS_LEFT);
-				mq = new MessageQueue(g_nmi->_globalMessageQueueList->compact());
+				mq = new MessageQueue(g_ngi->_globalMessageQueueList->compact());
 			}
 
 			mq->setFlags(mq->getFlags() | 1);
@@ -240,7 +240,7 @@ void sceneHandler05_testHatch(Command *inex) {
 			return;
 		}
 
-		mq = new MessageQueue(g_nmi->_globalMessageQueueList->compact());
+		mq = new MessageQueue(g_ngi->_globalMessageQueueList->compact());
 		mq->setFlags(mq->getFlags() | 1);
 
 		ex = new Command(ANI_OTMOROZ, kCmdStartMovement, MV_OTM_HANDLEUP, 0, 0, 0, 1, 0, 0, 0);
@@ -254,8 +254,8 @@ void sceneHandler05_testHatch(Command *inex) {
 
 		if (!mq->run(wacko))
 			delete mq;
-	} else if (g_nmi->getStateId(sO_WeirdWacko) == g_nmi->getStateValue(sO_WeirdWacko, sO_WithDrawer)) {
-		MessageQueue *mq = g_nmi->_globalMessageQueueList->getMessageQueueById(inex->_parId);
+	} else if (g_ngi->getStateId(sO_WeirdWacko) == g_ngi->getStateValue(sO_WeirdWacko, sO_WithDrawer)) {
+		MessageQueue *mq = g_ngi->_globalMessageQueueList->getMessageQueueById(inex->_parId);
 
 		if (mq)
 			mq->removeCommand(mq->getCount() - 1, 1);
@@ -264,7 +264,7 @@ void sceneHandler05_testHatch(Command *inex) {
 			mq = wacko->moveToStatic(ST_OTM_BOX_LEFT);
 			if (!mq) {
 				wacko->setStatic(ST_OTM_BOX_LEFT);
-				mq = new MessageQueue(g_nmi->_globalMessageQueueList->compact());
+				mq = new MessageQueue(g_ngi->_globalMessageQueueList->compact());
 			}
 
 			mq->setFlags(mq->getFlags() | 1);
@@ -286,7 +286,7 @@ void sceneHandler05_testHatch(Command *inex) {
 			return;
 		}
 
-		mq = new MessageQueue(g_nmi->_globalMessageQueueList->compact());
+		mq = new MessageQueue(g_ngi->_globalMessageQueueList->compact());
 		mq->setFlags(mq->getFlags() | 1);
 
 		ex = new Command(ANI_OTMOROZ, kCmdStartMovement, MV_OTM_BOXHANDLEUP, 0, 0, 0, 1, 0, 0, 0);
@@ -319,11 +319,11 @@ int sceneHandler05(Command *ex) {
 
 	switch (ex->_messageNum) {
 	case MSG_SC5_BGRSOUNDOFF:
-		g_nmi->stopAllSoundInstances(SND_5_026);
+		g_ngi->stopAllSoundInstances(SND_5_026);
 		break;
 
 	case MSG_SC5_BGRSOUNDON:
-		g_nmi->playSound(SND_5_026, 1);
+		g_ngi->playSound(SND_5_026, 1);
 		break;
 
 	case MSG_SC5_MAKEMANFLIGHT:
@@ -331,8 +331,8 @@ int sceneHandler05(Command *ex) {
 		break;
 
 	case MSG_SC5_MAKEOTMFEEDBACK:
-		if (!g_nmi->_aniMan->_movement || (g_nmi->_aniMan->_movement->_id != MV_MANHDL_HANDLEUP
-												&& g_nmi->_aniMan->_movement->_id != MV_MANHDL_HANDLEDOWN)) {
+		if (!g_ngi->_aniMan->_movement || (g_ngi->_aniMan->_movement->_id != MV_MANHDL_HANDLEUP
+												&& g_ngi->_aniMan->_movement->_id != MV_MANHDL_HANDLEDOWN)) {
 			sceneHandler05_doOtmFeedback();
 			g_vars->scene05_wackoTicker = 0;
 		}
@@ -363,20 +363,20 @@ int sceneHandler05(Command *ex) {
 	case kMsgUpdate:
 		{
 			int res = 0;
-			if (g_nmi->_aniMan2) {
-				if (g_nmi->_aniMan2->_x < g_nmi->_sceneRect.left + 200)
-					g_nmi->_currentScene->_x = g_nmi->_aniMan2->_x - g_nmi->_sceneRect.left - 300;
+			if (g_ngi->_aniMan2) {
+				if (g_ngi->_aniMan2->_x < g_ngi->_sceneRect.left + 200)
+					g_ngi->_currentScene->_x = g_ngi->_aniMan2->_x - g_ngi->_sceneRect.left - 300;
 
-				if (g_nmi->_aniMan2->_x > g_nmi->_sceneRect.right - 200)
-					g_nmi->_currentScene->_x = g_nmi->_aniMan2->_x - g_nmi->_sceneRect.right + 300;
+				if (g_ngi->_aniMan2->_x > g_ngi->_sceneRect.right - 200)
+					g_ngi->_currentScene->_x = g_ngi->_aniMan2->_x - g_ngi->_sceneRect.right + 300;
 
 				res = 1;
 			}
 
 			if (g_vars->scene05_wackoTicker) {
-				if ((g_nmi->_updateTicks - g_vars->scene05_wackoTicker) > 62) {
-					if (!g_nmi->_aniMan->_movement || (g_nmi->_aniMan->_movement->_id != MV_MANHDL_HANDLEUP
-															&& g_nmi->_aniMan->_movement->_id != MV_MANHDL_HANDLEDOWN)) {
+				if ((g_ngi->_updateTicks - g_vars->scene05_wackoTicker) > 62) {
+					if (!g_ngi->_aniMan->_movement || (g_ngi->_aniMan->_movement->_id != MV_MANHDL_HANDLEUP
+															&& g_ngi->_aniMan->_movement->_id != MV_MANHDL_HANDLEDOWN)) {
 						if (g_vars->scene05_handleFlipper % 2)
 							sceneHandler05_doOtmFeedback();
 
@@ -389,11 +389,11 @@ int sceneHandler05(Command *ex) {
 
 			++g_vars->scene05_floatersTicker;
 
-			g_nmi->_floaters->onUpdate();
+			g_ngi->_floaters->onUpdate();
 
-			g_nmi->_behaviorManager->update();
+			g_ngi->_behaviorManager->update();
 
-			g_nmi->startSceneTrack();
+			g_ngi->startSceneTrack();
 
 			return res;
 		}

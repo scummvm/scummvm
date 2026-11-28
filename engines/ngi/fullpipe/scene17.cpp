@@ -44,53 +44,53 @@ void scene17_initScene(Scene *sc) {
 }
 
 void scene17_restoreState() {
-	if (g_nmi->getStateId(sO_UsherHand) == g_nmi->getStateValue(sO_UsherHand, sO_WithCoin)) {
-		g_nmi->_behaviorManager->enableAni(g_vars->scene17_hand, ST_HND17_EMPTY, QU_HND17_ASK, 0);
-		g_nmi->_behaviorManager->enableAni(g_vars->scene17_hand, ST_HND17_EMPTY, QU_HND17_TOCYCLE, 0);
+	if (g_ngi->getStateId(sO_UsherHand) == g_ngi->getStateValue(sO_UsherHand, sO_WithCoin)) {
+		g_ngi->_behaviorManager->enableAni(g_vars->scene17_hand, ST_HND17_EMPTY, QU_HND17_ASK, 0);
+		g_ngi->_behaviorManager->enableAni(g_vars->scene17_hand, ST_HND17_EMPTY, QU_HND17_TOCYCLE, 0);
 
 		g_vars->scene17_handPhase = false;
 	} else {
-		g_nmi->_behaviorManager->enableAni(g_vars->scene17_hand, ST_HND17_EMPTY, QU_HND17_ASK, 0);
-		g_nmi->_behaviorManager->enableAni(g_vars->scene17_hand, ST_HND17_EMPTY, QU_HND17_TOCYCLE, 1);
+		g_ngi->_behaviorManager->enableAni(g_vars->scene17_hand, ST_HND17_EMPTY, QU_HND17_ASK, 0);
+		g_ngi->_behaviorManager->enableAni(g_vars->scene17_hand, ST_HND17_EMPTY, QU_HND17_TOCYCLE, 1);
 
 		g_vars->scene17_handPhase = true;
 	}
 
-	g_nmi->_floaters->init(g_nmi->getGameLoaderGameVar()->getSubVarByName("SC_17"));
+	g_ngi->_floaters->init(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_17"));
 
-	g_vars->scene17_flyState = g_nmi->getStateId(sO_Fly_17);
+	g_vars->scene17_flyState = g_ngi->getStateId(sO_Fly_17);
 
 	if (g_vars->scene17_flyState <= 0 ) {
-		g_vars->scene17_flyCountdown = g_nmi->_rnd.getRandomNumber(600) + 600;
+		g_vars->scene17_flyCountdown = g_ngi->_rnd.getRandomNumber(600) + 600;
 
-		g_vars->scene17_flyState = g_nmi->_rnd.getRandomNumber(4) + 1;
+		g_vars->scene17_flyState = g_ngi->_rnd.getRandomNumber(4) + 1;
 	}
 
-	g_nmi->setState(sO_Fly_17, g_vars->scene17_flyState - 1);
+	g_ngi->setState(sO_Fly_17, g_vars->scene17_flyState - 1);
 }
 
 int scene17_updateCursor() {
-	g_nmi->updateCursorCommon();
+	g_ngi->updateCursorCommon();
 
-	if (g_nmi->_objectIdAtCursor != PIC_SC17_RTRUBA2 && g_nmi->_objectIdAtCursor != PIC_SC17_RTRUBA)
-		return g_nmi->_cursorId;
+	if (g_ngi->_objectIdAtCursor != PIC_SC17_RTRUBA2 && g_ngi->_objectIdAtCursor != PIC_SC17_RTRUBA)
+		return g_ngi->_cursorId;
 
 	if (!g_vars->scene17_handPhase)
-		return g_nmi->_cursorId;
+		return g_ngi->_cursorId;
 
-	int item = g_nmi->_inventory->getSelectedItemId();
+	int item = g_ngi->_inventory->getSelectedItemId();
 
-	if ((g_nmi->_cursorId != PIC_CSR_DEFAULT_INV || item != ANI_INV_COIN) && item != ANI_INV_BOOT && item != ANI_INV_HAMMER)
+	if ((g_ngi->_cursorId != PIC_CSR_DEFAULT_INV || item != ANI_INV_COIN) && item != ANI_INV_BOOT && item != ANI_INV_HAMMER)
 		; // empty
 	else
-		g_nmi->_cursorId = PIC_CSR_ITN_INV;
+		g_ngi->_cursorId = PIC_CSR_ITN_INV;
 
-	return g_nmi->_cursorId;
+	return g_ngi->_cursorId;
 }
 
 void sceneHandler17_drop() {
-	AniObject *mug = g_nmi->_currentScene->findAniObjectById(ANI_MUG_17, -1);
-	AniObject *jet = g_nmi->_currentScene->findAniObjectById(ANI_JET_17, -1);
+	AniObject *mug = g_ngi->_currentScene->findAniObjectById(ANI_MUG_17, -1);
+	AniObject *jet = g_ngi->_currentScene->findAniObjectById(ANI_JET_17, -1);
 
 	if (mug && mug->_flags & 4) {
 		mug->setStatic(ST_MUG17_EMPTY);
@@ -102,9 +102,9 @@ void sceneHandler17_drop() {
 }
 
 void sceneHandler17_fillBottle() {
-	AniObject *bottle = g_nmi->_currentScene->findAniObjectById(ANI_INV_BOTTLE, -1);
-	AniObject *mug = g_nmi->_currentScene->findAniObjectById(ANI_MUG_17, -1);
-	AniObject *boot = g_nmi->_currentScene->findAniObjectById(ANI_BOOT_17, -1);
+	AniObject *bottle = g_ngi->_currentScene->findAniObjectById(ANI_INV_BOTTLE, -1);
+	AniObject *mug = g_ngi->_currentScene->findAniObjectById(ANI_MUG_17, -1);
+	AniObject *boot = g_ngi->_currentScene->findAniObjectById(ANI_BOOT_17, -1);
 
 	if (bottle && (bottle->_flags & 4))
 		runQueue(QU_SC17_FILLBOTTLE, 1);
@@ -130,7 +130,7 @@ void sceneHandler17_showBottle() {
 }
 
 void sceneHandler17_hideSugar() {
-	AniObject *sugar = g_nmi->_currentScene->findAniObjectById(ANI_INV_SUGAR, -1);
+	AniObject *sugar = g_ngi->_currentScene->findAniObjectById(ANI_INV_SUGAR, -1);
 
 	if (sugar)
 		sugar->hide();
@@ -143,7 +143,7 @@ void sceneHandler17_showSugar() {
 }
 
 void sceneHandler17_moonshineFill() {
-	AniObject *moonshiner = g_nmi->_currentScene->findAniObjectById(ANI_SAMOGONSHCHIK, -1);
+	AniObject *moonshiner = g_ngi->_currentScene->findAniObjectById(ANI_SAMOGONSHCHIK, -1);
 
 	if (!(moonshiner->_flags & 0x80)) {
 		moonshiner->setStatic(ST_SMG_SIT);
@@ -154,11 +154,11 @@ void sceneHandler17_moonshineFill() {
 }
 
 void sceneHandler17_updateFlies() {
-	g_nmi->_floaters->addFly(g_nmi->_currentScene, 239, -50, 20, 4);
+	g_ngi->_floaters->addFly(g_ngi->_currentScene, 239, -50, 20, 4);
 
-	g_nmi->_floaters->_flies[0].countdown = g_nmi->_rnd.getRandomNumber(5) + 6;
-	g_nmi->_floaters->_flies[0].exitX = 239;
-	g_nmi->_floaters->_flies[0].exitY = -50;
+	g_ngi->_floaters->_flies[0].countdown = g_ngi->_rnd.getRandomNumber(5) + 6;
+	g_ngi->_floaters->_flies[0].exitX = 239;
+	g_ngi->_floaters->_flies[0].exitY = -50;
 }
 
 
@@ -172,14 +172,14 @@ int sceneHandler17(Command *cmd) {
 		break;
 
 	case MSG_SC17_UPDATEHAND:
-		if (g_nmi->getStateId(sO_UsherHand) == g_nmi->getStateValue(sO_UsherHand, sO_WithCoin)) {
-			g_nmi->_behaviorManager->enableAni(g_vars->scene17_hand, ST_HND17_EMPTY, QU_HND17_ASK, 0);
-			g_nmi->_behaviorManager->enableAni(g_vars->scene17_hand, ST_HND17_EMPTY, QU_HND17_TOCYCLE, 0);
+		if (g_ngi->getStateId(sO_UsherHand) == g_ngi->getStateValue(sO_UsherHand, sO_WithCoin)) {
+			g_ngi->_behaviorManager->enableAni(g_vars->scene17_hand, ST_HND17_EMPTY, QU_HND17_ASK, 0);
+			g_ngi->_behaviorManager->enableAni(g_vars->scene17_hand, ST_HND17_EMPTY, QU_HND17_TOCYCLE, 0);
 
 			g_vars->scene17_handPhase = false;
 		} else {
-			g_nmi->_behaviorManager->enableAni(g_vars->scene17_hand, ST_HND17_EMPTY, QU_HND17_ASK, 0);
-			g_nmi->_behaviorManager->enableAni(g_vars->scene17_hand, ST_HND17_EMPTY, QU_HND17_TOCYCLE, 1);
+			g_ngi->_behaviorManager->enableAni(g_vars->scene17_hand, ST_HND17_EMPTY, QU_HND17_ASK, 0);
+			g_ngi->_behaviorManager->enableAni(g_vars->scene17_hand, ST_HND17_EMPTY, QU_HND17_TOCYCLE, 1);
 
 			g_vars->scene17_handPhase = true;
 		}
@@ -207,14 +207,14 @@ int sceneHandler17(Command *cmd) {
 
 	case kMsgLButtonDown:
 		{
-			int pic = g_nmi->_currentScene->getPictureObjectIdAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
+			int pic = g_ngi->_currentScene->getPictureObjectIdAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
 
 			if (pic == PIC_SC17_RTRUBA2 || pic == PIC_SC17_RTRUBA) {
 				if (cmd->_param == ANI_INV_COIN || cmd->_param == ANI_INV_BOOT || cmd->_param == ANI_INV_HAMMER) {
 					if (g_vars->scene17_handPhase) {
-						if (g_nmi->_aniMan->isIdle()) {
-							if (!(g_nmi->_aniMan->_flags & 0x100)) {
-								handleObjectInteraction(g_nmi->_aniMan, g_vars->scene17_hand, cmd->_param);
+						if (g_ngi->_aniMan->isIdle()) {
+							if (!(g_ngi->_aniMan->_flags & 0x100)) {
+								handleObjectInteraction(g_ngi->_aniMan, g_vars->scene17_hand, cmd->_param);
 								break;
 							}
 						}
@@ -229,19 +229,19 @@ int sceneHandler17(Command *cmd) {
 			int x = g_vars->scene17_sceneEdgeX;
 			g_vars->scene17_sceneOldEdgeX = g_vars->scene17_sceneEdgeX;
 
-			if (g_nmi->_aniMan2) {
-				x = g_nmi->_aniMan2->_x;
+			if (g_ngi->_aniMan2) {
+				x = g_ngi->_aniMan2->_x;
 
 				g_vars->scene17_sceneEdgeX = x;
 
-				if (x < g_nmi->_sceneRect.left + 200) {
-					g_nmi->_currentScene->_x = x - 300 - g_nmi->_sceneRect.left;
+				if (x < g_ngi->_sceneRect.left + 200) {
+					g_ngi->_currentScene->_x = x - 300 - g_ngi->_sceneRect.left;
 
 					x = g_vars->scene17_sceneEdgeX;
 				}
 
-				if (x > g_nmi->_sceneRect.right - 200) {
-					g_nmi->_currentScene->_x = x + 300 - g_nmi->_sceneRect.right;
+				if (x > g_ngi->_sceneRect.right - 200) {
+					g_ngi->_currentScene->_x = x + 300 - g_ngi->_sceneRect.right;
 					x = g_vars->scene17_sceneEdgeX;
 				}
 			}
@@ -253,13 +253,13 @@ int sceneHandler17(Command *cmd) {
 
 			if (g_vars->scene17_handPhase) {
 				if (g_vars->scene17_sceneOldEdgeX < 410 && x >= 410) {
-					g_nmi->_behaviorManager->enableAni(g_vars->scene17_hand, ST_HND17_EMPTY, QU_HND17_TOCYCLE, 0);
-					g_nmi->_behaviorManager->enableAni(g_vars->scene17_hand, ST_HND17_ATTRACT, QU_HND17_ATTRACT, 0);
-					g_nmi->_behaviorManager->enableAni(g_vars->scene17_hand, ST_HND17_EMPTY, QU_HND17_ASK, 1);
+					g_ngi->_behaviorManager->enableAni(g_vars->scene17_hand, ST_HND17_EMPTY, QU_HND17_TOCYCLE, 0);
+					g_ngi->_behaviorManager->enableAni(g_vars->scene17_hand, ST_HND17_ATTRACT, QU_HND17_ATTRACT, 0);
+					g_ngi->_behaviorManager->enableAni(g_vars->scene17_hand, ST_HND17_EMPTY, QU_HND17_ASK, 1);
 				} else if (g_vars->scene17_sceneOldEdgeX > 410 && x <= 410) {
-					g_nmi->_behaviorManager->enableAni(g_vars->scene17_hand, ST_HND17_EMPTY, QU_HND17_TOCYCLE, 1);
-					g_nmi->_behaviorManager->enableAni(g_vars->scene17_hand, ST_HND17_ATTRACT, QU_HND17_ATTRACT, 1);
-					g_nmi->_behaviorManager->enableAni(g_vars->scene17_hand, ST_HND17_EMPTY, QU_HND17_ASK, 0);
+					g_ngi->_behaviorManager->enableAni(g_vars->scene17_hand, ST_HND17_EMPTY, QU_HND17_TOCYCLE, 1);
+					g_ngi->_behaviorManager->enableAni(g_vars->scene17_hand, ST_HND17_ATTRACT, QU_HND17_ATTRACT, 1);
+					g_ngi->_behaviorManager->enableAni(g_vars->scene17_hand, ST_HND17_EMPTY, QU_HND17_ASK, 0);
 				}
 			}
 
@@ -268,11 +268,11 @@ int sceneHandler17(Command *cmd) {
 			if (!g_vars->scene17_flyCountdown)
 				sceneHandler17_updateFlies();
 
-			g_nmi->_floaters->onUpdate();
+			g_ngi->_floaters->onUpdate();
 
-			g_nmi->_behaviorManager->update();
+			g_ngi->_behaviorManager->update();
 
-			g_nmi->startSceneTrack();
+			g_ngi->startSceneTrack();
 		}
 		break;
 

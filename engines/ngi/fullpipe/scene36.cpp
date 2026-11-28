@@ -41,15 +41,15 @@ void scene36_initScene(Scene *sc) {
 }
 
 int scene36_updateCursor() {
-	g_nmi->updateCursorCommon();
+	g_ngi->updateCursorCommon();
 
-	if (g_nmi->_cursorId != PIC_CSR_ITN || g_nmi->_objectIdAtCursor != ANI_ROTOHRUST) {
-		if (g_nmi->_objectIdAtCursor == PIC_SC36_MASK && g_nmi->_cursorId == PIC_CSR_DEFAULT && (g_vars->scene36_scissors->_flags & 4))
-			g_nmi->_cursorId = PIC_CSR_ITN;
+	if (g_ngi->_cursorId != PIC_CSR_ITN || g_ngi->_objectIdAtCursor != ANI_ROTOHRUST) {
+		if (g_ngi->_objectIdAtCursor == PIC_SC36_MASK && g_ngi->_cursorId == PIC_CSR_DEFAULT && (g_vars->scene36_scissors->_flags & 4))
+			g_ngi->_cursorId = PIC_CSR_ITN;
 	} else if (g_vars->scene36_rotohrust->_statics->_staticsId == ST_RHT_OPEN)
-		g_nmi->_cursorId = PIC_CSR_GOL;
+		g_ngi->_cursorId = PIC_CSR_GOL;
 
-	return g_nmi->_cursorId;
+	return g_ngi->_cursorId;
 }
 
 int sceneHandler36(Command *cmd) {
@@ -58,12 +58,12 @@ int sceneHandler36(Command *cmd) {
 
 	switch (cmd->_messageNum) {
 	case kMsgLButtonDown:
-		if (g_nmi->_currentScene->getPictureObjectIdAtPos(cmd->_sceneClickX, cmd->_sceneClickY) == PIC_SC36_MASK)
+		if (g_ngi->_currentScene->getPictureObjectIdAtPos(cmd->_sceneClickX, cmd->_sceneClickY) == PIC_SC36_MASK)
 			if (g_vars->scene36_scissors)
 				if (g_vars->scene36_scissors->_flags & 4)
-					if (g_nmi->_aniMan->isIdle())
-						if (!(g_nmi->_aniMan->_flags & 0x100) && g_nmi->_msgObjectId2 != g_vars->scene36_scissors->_id ) {
-							handleObjectInteraction(g_nmi->_aniMan, g_vars->scene36_scissors, cmd->_param);
+					if (g_ngi->_aniMan->isIdle())
+						if (!(g_ngi->_aniMan->_flags & 0x100) && g_ngi->_msgObjectId2 != g_vars->scene36_scissors->_id ) {
+							handleObjectInteraction(g_ngi->_aniMan, g_vars->scene36_scissors, cmd->_param);
 
 							cmd->_cmd = kCmdNone;
 						}
@@ -71,18 +71,18 @@ int sceneHandler36(Command *cmd) {
 		break;
 
 	case kMsgUpdate:
-		if (g_nmi->_aniMan2) {
-			int x = g_nmi->_aniMan2->_x;
+		if (g_ngi->_aniMan2) {
+			int x = g_ngi->_aniMan2->_x;
 
-			if (x < g_nmi->_sceneRect.left + 200)
-				g_nmi->_currentScene->_x = x - 300 - g_nmi->_sceneRect.left;
+			if (x < g_ngi->_sceneRect.left + 200)
+				g_ngi->_currentScene->_x = x - 300 - g_ngi->_sceneRect.left;
 
-			if (x > g_nmi->_sceneRect.right - 200)
-				g_nmi->_currentScene->_x = x + 300 - g_nmi->_sceneRect.right;
+			if (x > g_ngi->_sceneRect.right - 200)
+				g_ngi->_currentScene->_x = x + 300 - g_ngi->_sceneRect.right;
 		}
 
-		g_nmi->_behaviorManager->update();
-		g_nmi->startSceneTrack();
+		g_ngi->_behaviorManager->update();
+		g_ngi->startSceneTrack();
 
 		break;
 

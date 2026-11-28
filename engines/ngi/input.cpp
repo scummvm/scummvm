@@ -33,7 +33,7 @@
 namespace NGI {
 
 CursorController::CursorController() {
-	g_nmi->_inputController = this;
+	g_ngi->_inputController = this;
 
 	_flag = 0;
 	_cursorHandle = 0;
@@ -54,7 +54,7 @@ CursorController::CursorController() {
 CursorController::~CursorController() {
 	removeMessageHandler(126, -1);
 
-	g_nmi->_inputController = nullptr;
+	g_ngi->_inputController = nullptr;
 
 	for (uint i = 0; i < _cursorsArray.size(); i++)
 		delete _cursorsArray[i];
@@ -62,11 +62,11 @@ CursorController::~CursorController() {
 
 void CursorController::setInputDisabled(bool state) {
 	_flag = state;
-	g_nmi->_inputDisabled = state;
+	g_ngi->_inputDisabled = state;
 }
 
 void setInputDisabled(bool state) {
-	g_nmi->_inputController->setInputDisabled(state);
+	g_ngi->_inputController->setInputDisabled(state);
 }
 
 void CursorController::addCursor(Cursor *cursor) {
@@ -93,8 +93,8 @@ void CursorController::render(int x, int y) {
 	if (_cursorIndex == -1)
 		return;
 
-	_cursorBounds.left = g_nmi->_sceneRect.left + x - _cursorsArray[_cursorIndex]->ofsX;
-	_cursorBounds.top = g_nmi->_sceneRect.top + y - _cursorsArray[_cursorIndex]->ofsY;
+	_cursorBounds.left = g_ngi->_sceneRect.left + x - _cursorsArray[_cursorIndex]->ofsX;
+	_cursorBounds.top = g_ngi->_sceneRect.top + y - _cursorsArray[_cursorIndex]->ofsY;
 	_cursorBounds.right = _cursorBounds.left + _cursorsArray[_cursorIndex]->width;
 	_cursorBounds.bottom = _cursorBounds.top + _cursorsArray[_cursorIndex]->height;
 
@@ -271,14 +271,14 @@ void NGIEngine::initArcadeKeys(const char *varname) {
 }
 
 void NGIEngine::processArcade(Command *cmd) {
-	if (!g_nmi->_aniMan2)
+	if (!g_ngi->_aniMan2)
 		return;
 
 	int idx;
 
-	if (cmd->_sceneClickX <= g_nmi->_aniMan2->_x) {
+	if (cmd->_sceneClickX <= g_ngi->_aniMan2->_x) {
 		for (idx = (int)_arcadeKeys.size() - 1; idx >= 0; idx--) {
-			if (_arcadeKeys[idx].x < g_nmi->_aniMan2->_x)
+			if (_arcadeKeys[idx].x < g_ngi->_aniMan2->_x)
 				break;
 		}
 
@@ -286,7 +286,7 @@ void NGIEngine::processArcade(Command *cmd) {
 			return;
 	} else {
 		for (idx = 0; idx < (int)_arcadeKeys.size(); idx++) {
-			if (_arcadeKeys[idx].x > g_nmi->_aniMan2->_x)
+			if (_arcadeKeys[idx].x > g_ngi->_aniMan2->_x)
 				break;
 		}
 
@@ -297,8 +297,8 @@ void NGIEngine::processArcade(Command *cmd) {
 	cmd->_sceneClickX = _arcadeKeys[idx].x;
 	cmd->_sceneClickY = _arcadeKeys[idx].y;
 
-	cmd->_x = cmd->_sceneClickX - g_nmi->_sceneRect.left;
-	cmd->_y = cmd->_sceneClickY - g_nmi->_sceneRect.top;
+	cmd->_x = cmd->_sceneClickX - g_ngi->_sceneRect.left;
+	cmd->_y = cmd->_sceneClickY - g_ngi->_sceneRect.top;
 }
 
 void NGIEngine::setArcadeOverlay(int picId) {

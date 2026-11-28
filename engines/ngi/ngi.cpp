@@ -46,7 +46,7 @@
 #include "ngi/constants.h"
 namespace NGI {
 
-NGIEngine *g_nmi = nullptr;
+NGIEngine *g_ngi = nullptr;
 Vars *g_vars = nullptr;
 
 NGIEngine::NGIEngine(OSystem *syst, const NGIGameDescription *gameDesc) :
@@ -172,7 +172,7 @@ NGIEngine::NGIEngine(OSystem *syst, const NGIGameDescription *gameDesc) :
 
 	_isSaveAllowed = true;
 
-	g_nmi = this;
+	g_ngi = this;
 	g_vars = new Vars;
 }
 
@@ -225,14 +225,14 @@ bool NGIEngine::shouldQuit() {
 Common::Error NGIEngine::loadGameState(int slot) {
 	deleteModalObject();
 
-	if (_gameLoader->readSavegame(g_nmi->getMetaEngine()->getSavegameFile(slot,"fullpipe").c_str()))
+	if (_gameLoader->readSavegame(g_ngi->getMetaEngine()->getSavegameFile(slot,"fullpipe").c_str()))
 		return Common::kNoError;
 	else
 		return Common::kUnknownError;
 }
 
 Common::Error NGIEngine::saveGameState(int slot, const Common::String &description, bool isAutosave) {
-	if (_gameLoader->writeSavegame(_currentScene, g_nmi->getMetaEngine()->getSavegameFile(slot,"fullpipe").c_str(), description))
+	if (_gameLoader->writeSavegame(_currentScene, g_ngi->getMetaEngine()->getSavegameFile(slot,"fullpipe").c_str(), description))
 		return Common::kNoError;
 	else
 		return Common::kUnknownError;
@@ -774,12 +774,12 @@ void NGIEngine::disableSaves(Command *ex) {
 }
 
 bool NGIEngine::isSaveAllowed() {
-	if (!g_nmi->_isSaveAllowed)
+	if (!g_ngi->_isSaveAllowed)
 		return false;
 
 	bool allowed = true;
 
-	for (Common::Array<MessageQueue *>::iterator s = g_nmi->_globalMessageQueueList->begin(); s != g_nmi->_globalMessageQueueList->end(); ++s) {
+	for (Common::Array<MessageQueue *>::iterator s = g_ngi->_globalMessageQueueList->begin(); s != g_ngi->_globalMessageQueueList->end(); ++s) {
 		if (!(*s)->_isFinished && ((*s)->getFlags() & 1))
 			allowed = false;
 	}

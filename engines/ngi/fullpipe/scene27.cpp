@@ -75,36 +75,36 @@ void scene27_initScene(Scene *sc) {
 	g_vars->scene27_knockCount = 0;
 	g_vars->scene27_launchPhase = 0;
 
-	Scene *oldsc = g_nmi->_currentScene;
-	g_nmi->_currentScene = sc;
+	Scene *oldsc = g_ngi->_currentScene;
+	g_ngi->_currentScene = sc;
 
-	if (g_nmi->getStateId(sO_Maid) == g_nmi->getStateValue(sO_Maid, sO_WithSwab)) {
+	if (g_ngi->getStateId(sO_Maid) == g_ngi->getStateValue(sO_Maid, sO_WithSwab)) {
 		g_vars->scene27_maid->setStatic(ST_MID_SWAB2);
-	} else if (g_nmi->getStateId(sO_Maid) == g_nmi->getStateValue(sO_Maid, sO_WithBroom)) {
+	} else if (g_ngi->getStateId(sO_Maid) == g_ngi->getStateValue(sO_Maid, sO_WithBroom)) {
 		g_vars->scene27_maid->setStatic(ST_MID_BROOM);
-	} else if (g_nmi->getStateId(sO_Maid) == g_nmi->getStateValue(sO_Maid, sO_WithSpade)) {
+	} else if (g_ngi->getStateId(sO_Maid) == g_ngi->getStateValue(sO_Maid, sO_WithSpade)) {
 		g_vars->scene27_maid->setStatic(ST_MID_SPADE);
 	}
 
-	g_nmi->_currentScene = oldsc;
+	g_ngi->_currentScene = oldsc;
 
-	g_nmi->setArcadeOverlay(PIC_CSR_ARCADE7);
+	g_ngi->setArcadeOverlay(PIC_CSR_ARCADE7);
 }
 
 int scene27_updateCursor() {
-	g_nmi->updateCursorCommon();
+	g_ngi->updateCursorCommon();
 
 	if (g_vars->scene27_dudeIsAiming) {
-		if (g_nmi->_cursorId != PIC_CSR_DEFAULT_INV && g_nmi->_cursorId != PIC_CSR_ITN_INV)
-			g_nmi->_cursorId = PIC_CSR_ARCADE7_D;
+		if (g_ngi->_cursorId != PIC_CSR_DEFAULT_INV && g_ngi->_cursorId != PIC_CSR_ITN_INV)
+			g_ngi->_cursorId = PIC_CSR_ARCADE7_D;
 
-	} else if (g_nmi->_objectIdAtCursor == ANI_MAN) {
+	} else if (g_ngi->_objectIdAtCursor == ANI_MAN) {
 		if (g_vars->scene27_maxPhaseReached)
-			if (g_nmi->_cursorId == PIC_CSR_DEFAULT)
-				g_nmi->_cursorId = PIC_CSR_ITN;
+			if (g_ngi->_cursorId == PIC_CSR_DEFAULT)
+				g_ngi->_cursorId = PIC_CSR_ITN;
 	}
 
-	return g_nmi->_cursorId;
+	return g_ngi->_cursorId;
 }
 
 void sceneHandler27_driverGiveVent() {
@@ -116,22 +116,22 @@ void sceneHandler27_driverGiveVent() {
 	getCurrSceneSc2MotionController()->activate();
 	getGameLoaderInteractionController()->enable();
 
-	g_nmi->_behaviorManager->enableAllQueuesForAni(g_nmi->_aniMan, 1);
+	g_ngi->_behaviorManager->enableAllQueuesForAni(g_ngi->_aniMan, 1);
 }
 
 void sceneHandler27_winArcade() {
-	if (g_nmi->getStateId(sO_Driver) == g_nmi->getStateValue(sO_Driver, sO_WithSteering)) {
+	if (g_ngi->getStateId(sO_Driver) == g_ngi->getStateValue(sO_Driver, sO_WithSteering)) {
 		g_vars->scene27_dudeIsAiming = false;
 
-		g_nmi->_aniMan->_callback2 = nullptr; // Really NULL
-		g_nmi->_aniMan->setStatic(ST_MAN_RIGHT);
+		g_ngi->_aniMan->_callback2 = nullptr; // Really NULL
+		g_ngi->_aniMan->setStatic(ST_MAN_RIGHT);
 
 		sceneHandler27_driverGiveVent();
 	}
 }
 
 void sceneHandler27_takeVent() {
-	if (g_nmi->getStateId(sO_Maid) == g_nmi->getStateValue(sO_Maid, sO_WithSwab)) {
+	if (g_ngi->getStateId(sO_Maid) == g_ngi->getStateValue(sO_Maid, sO_WithSwab)) {
 		if (g_vars->scene27_maid->isIdle()) {
 			if (g_vars->scene27_maid->_flags & 4) {
 				g_vars->scene27_maid->setStatic(ST_MID_SWAB2);
@@ -143,7 +143,7 @@ void sceneHandler27_takeVent() {
 
 void sceneHandler27_showNextBat() {
 	if (g_vars->scene27_bat) {
-		MessageQueue *mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(QU_SC27_SHOWBET), 0, 1);
+		MessageQueue *mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_SC27_SHOWBET), 0, 1);
 
 		mq->setObjectCopy(-1, g_vars->scene27_bat->_copyId);
 		mq->run(nullptr);
@@ -155,10 +155,10 @@ void sceneHandler27_showNextBat() {
 int sceneHandler27_updateScreenCallback() {
 	int res;
 
-	res = g_nmi->drawArcadeOverlay(getGameLoaderInteractionController()->_enabled == 0);
+	res = g_ngi->drawArcadeOverlay(getGameLoaderInteractionController()->_enabled == 0);
 
 	if (!res)
-		g_nmi->_updateScreenCallback = nullptr;
+		g_ngi->_updateScreenCallback = nullptr;
 
 	return res;
 }
@@ -174,16 +174,16 @@ void sceneHandler27_aniManCallback(int *phase) {
 
 void sceneHandler27_throwBat() {
 	if (getGameLoaderInteractionController()->_enabled)
-		g_nmi->_updateScreenCallback = sceneHandler27_updateScreenCallback;
+		g_ngi->_updateScreenCallback = sceneHandler27_updateScreenCallback;
 
-	g_nmi->_aniMan->_callback2 = sceneHandler27_aniManCallback;
+	g_ngi->_aniMan->_callback2 = sceneHandler27_aniManCallback;
 
-	g_nmi->_aniMan->startMovement(MV_MAN27_THROWBET, 0, -1);
+	g_ngi->_aniMan->startMovement(MV_MAN27_THROWBET, 0, -1);
 
 	getCurrSceneSc2MotionController()->deactivate();
 	getGameLoaderInteractionController()->disable();
 
-	g_nmi->_behaviorManager->enableAllQueuesForAni(g_nmi->_aniMan, 0);
+	g_ngi->_behaviorManager->enableAllQueuesForAni(g_ngi->_aniMan, 0);
 
 	g_vars->scene27_maxPhaseReached = false;
 
@@ -199,14 +199,14 @@ void sceneHandler27_clickBat(Command *cmd) {
 	return;
 #endif
 
-	if (ABS(bx - g_nmi->_aniMan->_x) > 1 || ABS(by - g_nmi->_aniMan->_y) > 1
-		|| g_nmi->_aniMan->_movement || g_nmi->_aniMan->_statics->_staticsId != ST_MAN_RIGHT) {
-		MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_nmi->_aniMan, bx, by, 1, ST_MAN_RIGHT);
+	if (ABS(bx - g_ngi->_aniMan->_x) > 1 || ABS(by - g_ngi->_aniMan->_y) > 1
+		|| g_ngi->_aniMan->_movement || g_ngi->_aniMan->_statics->_staticsId != ST_MAN_RIGHT) {
+		MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_ngi->_aniMan, bx, by, 1, ST_MAN_RIGHT);
 
 		if (mq) {
 			mq->addCommandToEnd(cmd->createClone());
 
-			postExCommand(g_nmi->_aniMan->_id, 2, bx, by, 0, -1);
+			postExCommand(g_ngi->_aniMan->_id, 2, bx, by, 0, -1);
 		}
 	} else {
 		sceneHandler27_throwBat();
@@ -217,7 +217,7 @@ void sceneHandler27_maidSwab() {
 #if DBG
 	return;
 #endif
-	if (g_nmi->getStateId(sO_Maid) == g_nmi->getStateValue(sO_Maid, sO_WithSwab))
+	if (g_ngi->getStateId(sO_Maid) == g_ngi->getStateValue(sO_Maid, sO_WithSwab))
 		g_vars->scene27_maid->setStatic(ST_MID_SWAB);
 }
 
@@ -231,8 +231,8 @@ void sceneHandler27_startBat(AniObject *bat) {
 	newbat->ani = bat;
 	newbat->powerCos = newbat->power * cos(0.0);
 	newbat->powerSin = newbat->power * sin(0.0);
-	newbat->currX = newbat->powerCos + (double)g_nmi->_aniMan->_x + 42.0;
-	newbat->currY = newbat->powerSin + (double)g_nmi->_aniMan->_y + 58.0;
+	newbat->currX = newbat->powerCos + (double)g_ngi->_aniMan->_x + 42.0;
+	newbat->currY = newbat->powerSin + (double)g_ngi->_aniMan->_y + 58.0;
 
 	bat->_statics = bat->_staticsList[0];
 	bat->setPos((int)newbat->currX, (int)newbat->currY);
@@ -247,9 +247,9 @@ void sceneHandler27_startAiming() {
 	g_vars->scene27_dudeIsAiming = false;
 	g_vars->scene27_maxPhaseReached = false;
 
-	g_nmi->_aniMan->_callback2 = nullptr; // Really NULL
+	g_ngi->_aniMan->_callback2 = nullptr; // Really NULL
 
-	g_vars->scene27_launchPhase = g_nmi->_aniMan->_movement->_curFrame - 6;
+	g_vars->scene27_launchPhase = g_ngi->_aniMan->_movement->_curFrame - 6;
 
 	int phase = 21 - g_vars->scene27_launchPhase;
 
@@ -259,9 +259,9 @@ void sceneHandler27_startAiming() {
 	if (phase > 20)
 		phase = 20;
 
-	g_nmi->playSound(SND_27_044, 0);
+	g_ngi->playSound(SND_27_044, 0);
 
-	g_nmi->_aniMan->_movement->setCurFrame(phase);
+	g_ngi->_aniMan->_movement->setCurFrame(phase);
 }
 
 void sceneHandler27_initAiming(Command *cmd) {
@@ -272,7 +272,7 @@ void sceneHandler27_initAiming(Command *cmd) {
 }
 
 void sceneHandler27_aimDude() {
-	int phase = (g_vars->scene27_aimStartX - g_nmi->_mouseScreenPos.x) / 20 + 6;
+	int phase = (g_vars->scene27_aimStartX - g_ngi->_mouseScreenPos.x) / 20 + 6;
 
 	if (phase < 6)
 		phase = 6;
@@ -280,8 +280,8 @@ void sceneHandler27_aimDude() {
 	if (phase > 11)
 		phase = 11;
 
-	if (g_nmi->_aniMan->_movement)
-		g_nmi->_aniMan->_movement->setCurFrame(phase);
+	if (g_ngi->_aniMan->_movement)
+		g_ngi->_aniMan->_movement->setCurFrame(phase);
 }
 
 void sceneHandler27_wipeDo() {
@@ -334,7 +334,7 @@ void sceneHandler27_knockBats(int bat1n, int bat2n) {
 	debugC(2, kDebugSceneLogic, "scene27: knockBats(%d, %d)", bat1n, bat2n);
 
 	if (bat1->power != 0.0) {
-		double rndF = (double)g_nmi->_rnd.getRandomNumber(32767) * 0.03 / 32767.0 - 0.015
+		double rndF = (double)g_ngi->_rnd.getRandomNumber(32767) * 0.03 / 32767.0 - 0.015
 			+ atan2(bat2->currY - bat1->currY, bat2->currX - bat1->currX);
 
 		double pow1x = cos(bat1->angle - rndF) * ((bat2->currX - bat1->currX) >= 0 ? bat1->power : -bat1->power);
@@ -348,7 +348,7 @@ void sceneHandler27_knockBats(int bat1n, int bat2n) {
 
 		debugC(3, kDebugSceneLogic, "scene27: knockBats: bat1 to: powerCos: %f powerSin: %f", bat1->powerCos, bat1->powerSin);
 
-		double rndF2 = (double)g_nmi->_rnd.getRandomNumber(32767) * 0.03 / 32767.0 - 0.015
+		double rndF2 = (double)g_ngi->_rnd.getRandomNumber(32767) * 0.03 / 32767.0 - 0.015
 								+ atan2(bat1->currY - bat2->currY, bat1->currX - bat2->currX);
 		double pow2x = cos(bat2->angle - rndF2) * ((bat1->currX - bat2->currX) >= 0 ? bat2->power : -bat2->power);
 		double pow2y = sin(bat2->angle - rndF2) * ((bat1->currY - bat2->currY) >= 0 ? bat2->power : -bat2->power);
@@ -398,7 +398,7 @@ void sceneHandler27_knockBats(int bat1n, int bat2n) {
 		debugC(3, kDebugSceneLogic, "scene27: knockBats: bat2 corrected: powerCos: %f powerSin: %f, power: %f, angle: %f",
 				bat2->powerCos, bat2->powerSin, bat2->power, bat2->angle);
 
-		g_nmi->playSound(SND_27_026, 0);
+		g_ngi->playSound(SND_27_026, 0);
 	}
 }
 
@@ -421,7 +421,7 @@ void sceneHandler27_batSetColors(int batn) {
 void sceneHandler27_driverPushButton() {
 	debugC(2, kDebugSceneLogic, "scene27: driverPushButton");
 
-	if (g_nmi->getStateId(sO_Driver) == g_nmi->getStateValue(sO_Driver, sO_WithSteering)) {
+	if (g_ngi->getStateId(sO_Driver) == g_ngi->getStateValue(sO_Driver, sO_WithSteering)) {
 		g_vars->scene27_driver->setStatic(ST_DRV_VENT);
 		runQueue(QU_DRV_PUSHBUTTON, 1);
 
@@ -438,7 +438,7 @@ void sceneHandler27_driverPushButton() {
 
 void sceneHandler27_maidSwitchback() {
 #ifndef DBG
-	if (g_nmi->getStateId(sO_Maid) == g_nmi->getStateValue(sO_Maid, sO_WithSwab)) {
+	if (g_ngi->getStateId(sO_Maid) == g_ngi->getStateValue(sO_Maid, sO_WithSwab)) {
 		g_vars->scene27_maid->setStatic(ST_MID_SWAB);
 		g_vars->scene27_maid->startMQIfIdle(QU_MID_SWITCHBACK, 1);
 	}
@@ -480,12 +480,12 @@ void sceneHandler27_batLogic() {
 			getCurrSceneSc2MotionController()->activate();
 			getGameLoaderInteractionController()->enable();
 
-			g_nmi->_behaviorManager->enableAllQueuesForAni(g_nmi->_aniMan, 1);
+			g_ngi->_behaviorManager->enableAllQueuesForAni(g_ngi->_aniMan, 1);
 
 			return;
 		}
 
-		MessageQueue *mq = new MessageQueue(g_nmi->_globalMessageQueueList->compact());
+		MessageQueue *mq = new MessageQueue(g_ngi->_globalMessageQueueList->compact());
 
 		mq->setFlags(mq->getFlags() | 1);
 
@@ -513,7 +513,7 @@ void sceneHandler27_calcWinArcade() {
 		}
 
 		if (numHilite >= 3) {
-			if (g_nmi->getStateId(sO_Driver) == g_nmi->getStateValue(sO_Driver, sO_WithSteering)) {
+			if (g_ngi->getStateId(sO_Driver) == g_ngi->getStateValue(sO_Driver, sO_WithSteering)) {
 				sceneHandler27_driverGiveVent();
 				sceneHandler27_maidSwitchback();
 
@@ -642,7 +642,7 @@ int sceneHandler27(Command *cmd) {
 
 		g_vars->scene27_wipeIsNeeded = true;
 
-		g_nmi->playSound(SND_27_027, 0);
+		g_ngi->playSound(SND_27_027, 0);
 		break;
 
 	case MSG_SC27_CLICKBET:
@@ -662,20 +662,20 @@ int sceneHandler27(Command *cmd) {
 		break;
 
 	case kMsgLButtonDown:
-		if (g_nmi->_aniMan == g_nmi->_currentScene->findAniObjectAtPos(g_nmi->_sceneRect.left + cmd->_x, g_nmi->_sceneRect.top + cmd->_y) && g_vars->scene27_maxPhaseReached) {
+		if (g_ngi->_aniMan == g_ngi->_currentScene->findAniObjectAtPos(g_ngi->_sceneRect.left + cmd->_x, g_ngi->_sceneRect.top + cmd->_y) && g_vars->scene27_maxPhaseReached) {
 			sceneHandler27_initAiming(cmd);
 		}
 		break;
 
 	case kMsgUpdate:
-		if (g_nmi->_aniMan2) {
-			int x = g_nmi->_aniMan2->_x;
+		if (g_ngi->_aniMan2) {
+			int x = g_ngi->_aniMan2->_x;
 
-			if (x < g_nmi->_sceneRect.left + 200)
-				g_nmi->_currentScene->_x = x - 300 - g_nmi->_sceneRect.left;
+			if (x < g_ngi->_sceneRect.left + 200)
+				g_ngi->_currentScene->_x = x - 300 - g_ngi->_sceneRect.left;
 
-			if (x > g_nmi->_sceneRect.right - 200)
-				g_nmi->_currentScene->_x = x + 300 - g_nmi->_sceneRect.right;
+			if (x > g_ngi->_sceneRect.right - 200)
+				g_ngi->_currentScene->_x = x + 300 - g_ngi->_sceneRect.right;
 		}
 
 		if (g_vars->scene27_dudeIsAiming)
@@ -684,14 +684,14 @@ int sceneHandler27(Command *cmd) {
 		if (g_vars->scene27_wipeIsNeeded) {
 			sceneHandler27_wipeDo();
 
-			if (!g_nmi->_aniMan->_movement && g_nmi->_aniMan->_statics->_staticsId == ST_MAN_RIGHT)
-				g_nmi->_aniMan->startMovement(MV_MAN27_FLOW, 0, -1);
+			if (!g_ngi->_aniMan->_movement && g_ngi->_aniMan->_statics->_staticsId == ST_MAN_RIGHT)
+				g_ngi->_aniMan->startMovement(MV_MAN27_FLOW, 0, -1);
 		}
 
 		sceneHandler27_animateBats();
 
-		g_nmi->_behaviorManager->update();
-		g_nmi->startSceneTrack();
+		g_ngi->_behaviorManager->update();
+		g_ngi->startSceneTrack();
 
 		break;
 

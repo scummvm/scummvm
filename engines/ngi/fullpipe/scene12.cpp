@@ -35,35 +35,35 @@
 namespace NGI {
 
 void scene12_initScene(Scene *sc) {
-	GameVar *var = g_nmi->getGameLoaderGameVar()->getSubVarByName("SC_12");
-	g_nmi->_floaters->init(var);
+	GameVar *var = g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_12");
+	g_ngi->_floaters->init(var);
 
-	g_vars->scene12_fly = g_nmi->getStateId(sO_Fly_12);
+	g_vars->scene12_fly = g_ngi->getStateId(sO_Fly_12);
 
 	if (g_vars->scene12_fly)
-		g_vars->scene12_flyCountdown = g_nmi->_rnd.getRandomNumber(600) + 600;
+		g_vars->scene12_flyCountdown = g_ngi->_rnd.getRandomNumber(600) + 600;
 
-	g_nmi->setState(sO_Fly_12, g_nmi->_rnd.getRandomNumber(1));
+	g_ngi->setState(sO_Fly_12, g_ngi->_rnd.getRandomNumber(1));
 }
 
 void sceneHandler12_updateFloaters() {
-	g_nmi->_floaters->addFly(g_nmi->_currentScene, 397, -50, 100, 6);
+	g_ngi->_floaters->addFly(g_ngi->_currentScene, 397, -50, 100, 6);
 
-	g_nmi->_floaters->_flies[0].countdown = g_nmi->_rnd.getRandomNumber(6) + 4;
-	g_nmi->_floaters->_flies[0].exitX = 397;
-	g_nmi->_floaters->_flies[0].exitY = -50;
+	g_ngi->_floaters->_flies[0].countdown = g_ngi->_rnd.getRandomNumber(6) + 4;
+	g_ngi->_floaters->_flies[0].exitX = 397;
+	g_ngi->_floaters->_flies[0].exitY = -50;
 }
 
 int sceneHandler12(Command *cmd) {
 	int res = 0;
 
 	if (cmd->_cmd == kCmdMessage && cmd->_messageNum == kMsgUpdate) {
-		if (g_nmi->_aniMan2) {
-			if (g_nmi->_aniMan2->_x < g_nmi->_sceneRect.left + 200)
-				g_nmi->_currentScene->_x = g_nmi->_aniMan2->_x - g_nmi->_sceneRect.left - 300;
+		if (g_ngi->_aniMan2) {
+			if (g_ngi->_aniMan2->_x < g_ngi->_sceneRect.left + 200)
+				g_ngi->_currentScene->_x = g_ngi->_aniMan2->_x - g_ngi->_sceneRect.left - 300;
 
-			if (g_nmi->_aniMan2->_x > g_nmi->_sceneRect.right - 200)
-				g_nmi->_currentScene->_x = g_nmi->_aniMan2->_x - g_nmi->_sceneRect.right + 300;
+			if (g_ngi->_aniMan2->_x > g_ngi->_sceneRect.right - 200)
+				g_ngi->_currentScene->_x = g_ngi->_aniMan2->_x - g_ngi->_sceneRect.right + 300;
 
 			res = 1;
 		}
@@ -73,9 +73,9 @@ int sceneHandler12(Command *cmd) {
 		if (!g_vars->scene12_flyCountdown)
 			sceneHandler12_updateFloaters();
 
-		g_nmi->_floaters->onUpdate();
+		g_ngi->_floaters->onUpdate();
 
-		g_nmi->_behaviorManager->update();
+		g_ngi->_behaviorManager->update();
 	}
 
 	return res;

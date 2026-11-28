@@ -44,7 +44,7 @@ void scene33_initScene(Scene *sc) {
 	g_vars->scene33_cubeX = -1;
 	g_vars->scene33_handleIsDown = false;
 
-	if (g_nmi->getStateId(sO_Cube) == g_nmi->getStateValue(sO_Cube, sO_In_33)) {
+	if (g_ngi->getStateId(sO_Cube) == g_ngi->getStateValue(sO_Cube, sO_In_33)) {
 		MessageQueue *mq = new MessageQueue(sc->findMessageQueue(QU_KBK33_START), 0, 0);
 
 		mq->next();
@@ -57,25 +57,25 @@ void scene33_initScene(Scene *sc) {
 		g_vars->scene33_ventsState[i] = ventsInit[i];
 	}
 
-	g_nmi->initArcadeKeys("SC_33");
+	g_ngi->initArcadeKeys("SC_33");
 }
 
 void scene33_setupMusic() {
-	if (g_nmi->lift_checkButton(sO_Level6))
-		g_nmi->playTrack(g_nmi->getGameLoaderGameVar()->getSubVarByName("SC_33"), "MUSIC2", 1);
+	if (g_ngi->lift_checkButton(sO_Level6))
+		g_ngi->playTrack(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_33"), "MUSIC2", 1);
 }
 
 int scene33_updateCursor() {
-	g_nmi->updateCursorCommon();
+	g_ngi->updateCursorCommon();
 
-	if (g_nmi->_objectIdAtCursor == PIC_SC33_ZONES && g_nmi->_cursorId == PIC_CSR_DEFAULT)
-		g_nmi->_cursorId = PIC_CSR_ITN;
+	if (g_ngi->_objectIdAtCursor == PIC_SC33_ZONES && g_ngi->_cursorId == PIC_CSR_DEFAULT)
+		g_ngi->_cursorId = PIC_CSR_ITN;
 
-	return g_nmi->_cursorId;
+	return g_ngi->_cursorId;
 }
 
 void sceneHandler33_processJettie(Command *cmd) {
-	MessageQueue *mq = g_nmi->_globalMessageQueueList->getMessageQueueById(cmd->_parId);
+	MessageQueue *mq = g_ngi->_globalMessageQueueList->getMessageQueueById(cmd->_parId);
 
 	if (mq && g_vars->scene33_jettie->_movement) {
 		Command *ex = mq->getCommandByIndex(0);
@@ -113,13 +113,13 @@ void sceneHandler33_processVents() {
 	for (int i = 0; i < 9; i++)
 		if (((g_vars->scene33_cubeX < g_vars->scene33_ventsX[i]) != (g_vars->scene33_cube->_x < g_vars->scene33_ventsX[i]))
 			&& g_vars->scene33_ventsState[i] != ventsInit[i])
-				sceneHandler33_switchVent(g_nmi->_currentScene->findAniObjectById(ANI_VENT_33, i));
+				sceneHandler33_switchVent(g_ngi->_currentScene->findAniObjectById(ANI_VENT_33, i));
 
 	g_vars->scene33_cubeX = g_vars->scene33_cube->_x;
 }
 
 void sceneHandler33_tryCube() {
-	if (g_nmi->getStateId(sO_Cube) == g_nmi->getStateValue(sO_Cube, sO_In_32))
+	if (g_ngi->getStateId(sO_Cube) == g_ngi->getStateValue(sO_Cube, sO_In_32))
 		runQueue(QU_KBK33_GO, 0);
 }
 
@@ -170,28 +170,28 @@ void sceneHandler33_zoneClickProcess(AniObject *ani) {
 
 		switch (ani->_copyId) {
 		case 0:
-			vent1 = g_nmi->_currentScene->findAniObjectById(ANI_VENT_33, 2);
-			vent2 = g_nmi->_currentScene->findAniObjectById(ANI_VENT_33, 3);
+			vent1 = g_ngi->_currentScene->findAniObjectById(ANI_VENT_33, 2);
+			vent2 = g_ngi->_currentScene->findAniObjectById(ANI_VENT_33, 3);
 			break;
 
 		case 1:
-			vent1 = g_nmi->_currentScene->findAniObjectById(ANI_VENT_33, 3);
-			vent2 = g_nmi->_currentScene->findAniObjectById(ANI_VENT_33, 4);
+			vent1 = g_ngi->_currentScene->findAniObjectById(ANI_VENT_33, 3);
+			vent2 = g_ngi->_currentScene->findAniObjectById(ANI_VENT_33, 4);
 			break;
 
 		case 2:
-			vent1 = g_nmi->_currentScene->findAniObjectById(ANI_VENT_33, 4);
-			vent2 = g_nmi->_currentScene->findAniObjectById(ANI_VENT_33, 0);
+			vent1 = g_ngi->_currentScene->findAniObjectById(ANI_VENT_33, 4);
+			vent2 = g_ngi->_currentScene->findAniObjectById(ANI_VENT_33, 0);
 			break;
 
 		case 3:
-			vent1 = g_nmi->_currentScene->findAniObjectById(ANI_VENT_33, 0);
-			vent2 = g_nmi->_currentScene->findAniObjectById(ANI_VENT_33, 1);
+			vent1 = g_ngi->_currentScene->findAniObjectById(ANI_VENT_33, 0);
+			vent2 = g_ngi->_currentScene->findAniObjectById(ANI_VENT_33, 1);
 			break;
 
 		case 4:
-			vent1 = g_nmi->_currentScene->findAniObjectById(ANI_VENT_33, 1);
-			vent2 = g_nmi->_currentScene->findAniObjectById(ANI_VENT_33, 2);
+			vent1 = g_ngi->_currentScene->findAniObjectById(ANI_VENT_33, 1);
+			vent2 = g_ngi->_currentScene->findAniObjectById(ANI_VENT_33, 2);
 			break;
 
 		default:
@@ -209,8 +209,8 @@ void sceneHandler33_clickZones(Command *cmd) {
 	AniObject *closest = nullptr;
 	double mindist = 1e10;
 
-	for (uint i = 0; i < g_nmi->_currentScene->_aniObjects.size(); i++) {
-		AniObject *ani = g_nmi->_currentScene->_aniObjects[i];
+	for (uint i = 0; i < g_ngi->_currentScene->_aniObjects.size(); i++) {
+		AniObject *ani = g_ngi->_currentScene->_aniObjects[i];
 
 		if (ani->_id == ANI_VENT_33) {
 			int dx = ani->_x - cmd->_sceneClickX;
@@ -234,11 +234,11 @@ int sceneHandler33(Command *cmd) {
 
 	switch (cmd->_messageNum) {
 	case MSG_SC32_TRUBATOFRONT:
-		g_nmi->_currentScene->findPictureObjectById(PIC_SC33_LTRUBA, 0)->_z = 0;
+		g_ngi->_currentScene->findPictureObjectById(PIC_SC33_LTRUBA, 0)->_z = 0;
 		break;
 
 	case MSG_SC32_TRUBATOBACK:
-		g_nmi->_currentScene->findPictureObjectById(PIC_SC33_LTRUBA, 0)->_z = 20;
+		g_ngi->_currentScene->findPictureObjectById(PIC_SC33_LTRUBA, 0)->_z = 20;
 		break;
 
 	case MSG_SC33_TESTMUG:
@@ -246,7 +246,7 @@ int sceneHandler33(Command *cmd) {
 		break;
 
 	case MSG_SC33_UPDATEKUBIK:
-		g_vars->scene33_cube = g_nmi->_currentScene->findAniObjectById(ANI_KUBIK, -1);
+		g_vars->scene33_cube = g_ngi->_currentScene->findAniObjectById(ANI_KUBIK, -1);
 
 		if (g_vars->scene33_cube)
 			g_vars->scene33_cubeX = g_vars->scene33_cube->_x;
@@ -267,44 +267,44 @@ int sceneHandler33(Command *cmd) {
 
 	case kMsgLButtonDown:
 		{
-			AniObject *ani = g_nmi->_currentScene->findAniObjectAtPos(g_nmi->_sceneRect.left + cmd->_x, g_nmi->_sceneRect.top + cmd->_y);
+			AniObject *ani = g_ngi->_currentScene->findAniObjectAtPos(g_ngi->_sceneRect.left + cmd->_x, g_ngi->_sceneRect.top + cmd->_y);
 
-			if (!ani || !canInteractAny(g_nmi->_aniMan, ani, cmd->_param)) {
-				int picId = g_nmi->_currentScene->getPictureObjectIdAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
-				PictureObject *pic = g_nmi->_currentScene->findPictureObjectById(picId, 0);
+			if (!ani || !canInteractAny(g_ngi->_aniMan, ani, cmd->_param)) {
+				int picId = g_ngi->_currentScene->getPictureObjectIdAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
+				PictureObject *pic = g_ngi->_currentScene->findPictureObjectById(picId, 0);
 
 				if (pic && pic->_id == PIC_SC33_ZONES) {
 					sceneHandler33_clickZones(cmd);
 					break;
 				}
 
-				if (!pic || !canInteractAny(g_nmi->_aniMan, pic, cmd->_param)) {
-					if ((g_nmi->_sceneRect.right - cmd->_sceneClickX < 47 && g_nmi->_sceneRect.right < g_nmi->_sceneWidth - 1) || (cmd->_sceneClickX - g_nmi->_sceneRect.left < 47 && g_nmi->_sceneRect.left > 0))
-						g_nmi->processArcade(cmd);
+				if (!pic || !canInteractAny(g_ngi->_aniMan, pic, cmd->_param)) {
+					if ((g_ngi->_sceneRect.right - cmd->_sceneClickX < 47 && g_ngi->_sceneRect.right < g_ngi->_sceneWidth - 1) || (cmd->_sceneClickX - g_ngi->_sceneRect.left < 47 && g_ngi->_sceneRect.left > 0))
+						g_ngi->processArcade(cmd);
 				}
 			}
 		}
 		break;
 
 	case kMsgUpdate:
-		if (g_nmi->_aniMan2) {
-			int x = g_nmi->_aniMan2->_x;
+		if (g_ngi->_aniMan2) {
+			int x = g_ngi->_aniMan2->_x;
 
-			if (x < g_nmi->_sceneRect.left + 200)
-				g_nmi->_currentScene->_x = x - 300 - g_nmi->_sceneRect.left;
+			if (x < g_ngi->_sceneRect.left + 200)
+				g_ngi->_currentScene->_x = x - 300 - g_ngi->_sceneRect.left;
 
-			if (x > g_nmi->_sceneRect.right - 200)
-				g_nmi->_currentScene->_x = x + 300 - g_nmi->_sceneRect.right;
+			if (x > g_ngi->_sceneRect.right - 200)
+				g_ngi->_currentScene->_x = x + 300 - g_ngi->_sceneRect.right;
 
-			g_nmi->sceneAutoScrolling();
+			g_ngi->sceneAutoScrolling();
 		}
 
 		if (g_vars->scene33_cube)
 			sceneHandler33_processVents();
 
-		g_nmi->_behaviorManager->update();
+		g_ngi->_behaviorManager->update();
 
-		g_nmi->startSceneTrack();
+		g_ngi->startSceneTrack();
 
 		break;
 

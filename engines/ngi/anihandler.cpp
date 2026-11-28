@@ -60,7 +60,7 @@ MessageQueue *AniHandler::makeQueue(AniObject *ani, int staticsIndex, int, int *
 #endif
 
 	if (stid == staticsIndex)
-		return new MessageQueue(g_nmi->_globalMessageQueueList->compact());
+		return new MessageQueue(g_ngi->_globalMessageQueueList->compact());
 
 	int startidx = getStaticIndex(idx, stid);
 	int endidx = getStaticIndex(idx, staticsIndex);
@@ -74,7 +74,7 @@ MessageQueue *AniHandler::makeQueue(AniObject *ani, int staticsIndex, int, int *
 	if (!_items[idx].transitions[subidx].movement)
 		return nullptr;
 
-	MessageQueue *mq = new MessageQueue(g_nmi->_globalMessageQueueList->compact());
+	MessageQueue *mq = new MessageQueue(g_ngi->_globalMessageQueueList->compact());
 	Common::Point point;
 	Command *ex;
 
@@ -170,7 +170,7 @@ void AniHandler::resetData(int objId) {
 	_items[idx].movements.clear();
 	_items[idx].visitedMovements.clear();
 
-	AniObject *obj = g_nmi->_currentScene->findAniObjectById(objId, -1);
+	AniObject *obj = g_ngi->_currentScene->findAniObjectById(objId, -1);
 
 	if (!obj)
 		return;
@@ -354,7 +354,7 @@ MessageQueue *AniHandler::makeRunQueue(MakeQueueStruct *mkQueue) {
 	else
 		x2.y = (dy1 - py * y1) / abs(dy1 - py * y1);
 
-	MessageQueue *mq = new MessageQueue(g_nmi->_globalMessageQueueList->compact());
+	MessageQueue *mq = new MessageQueue(g_ngi->_globalMessageQueueList->compact());
 	ExCommand2 *ex2;
 
 	for (int i = subIdx; i != st2idx;) {

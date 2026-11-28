@@ -38,23 +38,23 @@ namespace NGI {
 void sceneHandler34_setExits() {
 	int state;
 
-	if (g_nmi->getStateId(sO_Grandma) == g_nmi->getStateValue(sO_Grandma, sO_NearPipeWithStool)) {
-		if (g_nmi->getStateId(sO_Hatch_34) == g_nmi->getStateValue(sO_Hatch_34, sO_Closed))
-			state = g_nmi->getStateValue(sO_Plank_34, sO_ClosedWithBoot);
+	if (g_ngi->getStateId(sO_Grandma) == g_ngi->getStateValue(sO_Grandma, sO_NearPipeWithStool)) {
+		if (g_ngi->getStateId(sO_Hatch_34) == g_ngi->getStateValue(sO_Hatch_34, sO_Closed))
+			state = g_ngi->getStateValue(sO_Plank_34, sO_ClosedWithBoot);
 		else
-			state = g_nmi->getStateValue(sO_Plank_34, sO_OpenedWithBoot);
+			state = g_ngi->getStateValue(sO_Plank_34, sO_OpenedWithBoot);
 	} else {
-		if (g_nmi->getStateId(sO_Grandma) == g_nmi->getStateValue(sO_Grandma, sO_OnStool)) {
-			if (g_nmi->getStateId(sO_Hatch_34) == g_nmi->getStateValue(sO_Hatch_34, sO_Closed))
-				state = g_nmi->getStateValue(sO_Plank_34, sO_IsClosed);
+		if (g_ngi->getStateId(sO_Grandma) == g_ngi->getStateValue(sO_Grandma, sO_OnStool)) {
+			if (g_ngi->getStateId(sO_Hatch_34) == g_ngi->getStateValue(sO_Hatch_34, sO_Closed))
+				state = g_ngi->getStateValue(sO_Plank_34, sO_IsClosed);
 			else
-				state = g_nmi->getStateValue(sO_Plank_34, sO_IsOpened);
+				state = g_ngi->getStateValue(sO_Plank_34, sO_IsOpened);
 		} else {
-			state = g_nmi->getStateValue(sO_Plank_34, sO_Passive);
+			state = g_ngi->getStateValue(sO_Plank_34, sO_Passive);
 		}
 	}
 
-	g_nmi->setState(sO_Plank_34, state);
+	g_ngi->setState(sO_Plank_34, state);
 }
 
 void scene34_initScene(Scene *sc) {
@@ -63,10 +63,10 @@ void scene34_initScene(Scene *sc) {
 	g_vars->scene34_hatch = sc->findAniObjectById(ANI_LUK_34, -1);
 	g_vars->scene34_boot = sc->findAniObjectById(ANI_BOOT_34, -1);
 
-	if (g_nmi->getStateId(sO_Cactus) == g_nmi->getStateValue(sO_Cactus, sO_HasGrown)) {
-		Scene *oldsc = g_nmi->_currentScene;
+	if (g_ngi->getStateId(sO_Cactus) == g_ngi->getStateValue(sO_Cactus, sO_HasGrown)) {
+		Scene *oldsc = g_ngi->_currentScene;
 
-		g_nmi->_currentScene = sc;
+		g_ngi->_currentScene = sc;
 
 		g_vars->scene34_cactus->setStatic(ST_CTS34_EMPTY);
 		g_vars->scene34_cactus->setPos(506, 674);
@@ -75,49 +75,49 @@ void scene34_initScene(Scene *sc) {
 		g_vars->scene34_cactus->setStatic(ST_CTS34_GROWNEMPTY2);
 		g_vars->scene34_cactus->_flags |= 4;
 
-		g_nmi->_currentScene = oldsc;
+		g_ngi->_currentScene = oldsc;
 	}
 
-	if (g_nmi->getStateId(sO_Grandma) == g_nmi->getStateValue(sO_Grandma, sO_Strolling))
-		g_nmi->setState(sO_Grandma, g_nmi->getStateValue(sO_Grandma, sO_OnStool));
+	if (g_ngi->getStateId(sO_Grandma) == g_ngi->getStateValue(sO_Grandma, sO_Strolling))
+		g_ngi->setState(sO_Grandma, g_ngi->getStateValue(sO_Grandma, sO_OnStool));
 
 	sceneHandler34_setExits();
 
 	g_vars->scene34_dudeClimbed = false;
 	g_vars->scene34_dudeOnBoard = false;
 	g_vars->scene34_dudeOnCactus = false;
-	g_vars->scene34_fliesCountdown = g_nmi->_rnd.getRandomNumber(500) + 500;
+	g_vars->scene34_fliesCountdown = g_ngi->_rnd.getRandomNumber(500) + 500;
 
-	g_nmi->_floaters->init(g_nmi->getGameLoaderGameVar()->getSubVarByName("SC_34"));
+	g_ngi->_floaters->init(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_34"));
 
-	g_nmi->lift_setButton(sO_Level7, ST_LBN_7N);
-	g_nmi->lift_init(sc, QU_SC34_ENTERLIFT, QU_SC34_EXITLIFT);
+	g_ngi->lift_setButton(sO_Level7, ST_LBN_7N);
+	g_ngi->lift_init(sc, QU_SC34_ENTERLIFT, QU_SC34_EXITLIFT);
 
-	g_nmi->initArcadeKeys("SC_34");
+	g_ngi->initArcadeKeys("SC_34");
 }
 
 void scene34_initBeh() {
-	g_nmi->_behaviorManager->enableAni(g_vars->scene34_cactus, ST_CTS34_GROWNEMPTY2, QU_CTS34_FALLEFT, 0);
-	g_nmi->_behaviorManager->enableAni(g_vars->scene34_cactus, ST_CTS34_GROWNEMPTY2, QU_CTS34_FALLRIGHT, 0);
+	g_ngi->_behaviorManager->enableAni(g_vars->scene34_cactus, ST_CTS34_GROWNEMPTY2, QU_CTS34_FALLEFT, 0);
+	g_ngi->_behaviorManager->enableAni(g_vars->scene34_cactus, ST_CTS34_GROWNEMPTY2, QU_CTS34_FALLRIGHT, 0);
 }
 
 int scene34_updateCursor() {
-	g_nmi->updateCursorCommon();
+	g_ngi->updateCursorCommon();
 
-	if ((g_nmi->_objectIdAtCursor != ANI_STOOL_34 || getGameLoaderInventory()->getSelectedItemId() != ANI_INV_BOX)
-		 && (g_nmi->_objectIdAtCursor != ANI_BOX_34 || getGameLoaderInventory()->getSelectedItemId() != ANI_INV_STOOL))
+	if ((g_ngi->_objectIdAtCursor != ANI_STOOL_34 || getGameLoaderInventory()->getSelectedItemId() != ANI_INV_BOX)
+		 && (g_ngi->_objectIdAtCursor != ANI_BOX_34 || getGameLoaderInventory()->getSelectedItemId() != ANI_INV_STOOL))
 		; // emtpy
 	else
-		g_nmi->_cursorId = PIC_CSR_ITN_INV;
+		g_ngi->_cursorId = PIC_CSR_ITN_INV;
 
-	return g_nmi->_cursorId;
+	return g_ngi->_cursorId;
 }
 
 void sceneHandler34_onLeaveBoard() {
 	getCurrSceneSc2MotionController()->activate();
 	getGameLoaderInteractionController()->enable();
 
-	g_nmi->_behaviorManager->enableAllQueuesForAni(g_nmi->_aniMan, 1);
+	g_ngi->_behaviorManager->enableAllQueuesForAni(g_ngi->_aniMan, 1);
 
 	g_vars->scene34_dudeOnBoard = false;
 }
@@ -126,17 +126,17 @@ void sceneHandler34_onBoard() {
 	getCurrSceneSc2MotionController()->deactivate();
 	getGameLoaderInteractionController()->disable();
 
-	g_nmi->_behaviorManager->enableAllQueuesForAni(g_nmi->_aniMan, 0);
+	g_ngi->_behaviorManager->enableAllQueuesForAni(g_ngi->_aniMan, 0);
 
 	g_vars->scene34_dudeOnBoard = true;
 }
 
 void sceneHandler34_testVent() {
-	if (g_nmi->_aniMan->_movement->_id == MV_MAN34_TURNVENT_R) {
+	if (g_ngi->_aniMan->_movement->_id == MV_MAN34_TURNVENT_R) {
 		g_vars->scene34_hatch->setStatic(ST_LUK34_CLOSED);
 
 		runQueue(QU_LUK34_OPEN, 0);
-	} else if (g_nmi->_aniMan->_movement->_id == MV_MAN34_TURNVENT_L) {
+	} else if (g_ngi->_aniMan->_movement->_id == MV_MAN34_TURNVENT_L) {
 		g_vars->scene34_hatch->setStatic(ST_LUK34_OPEN);
 
 		runQueue(QU_LUK34_CLOSE, 0);
@@ -144,36 +144,36 @@ void sceneHandler34_testVent() {
 }
 
 void sceneHandler34_hideStool() {
-	g_nmi->_currentScene->findAniObjectById(ANI_STOOL_34, -1)->hide();
+	g_ngi->_currentScene->findAniObjectById(ANI_STOOL_34, -1)->hide();
 }
 
 void sceneHandler34_climb() {
 	getCurrSceneSc2MotionController()->deactivate();
 	getGameLoaderInteractionController()->disable();
 
-	g_nmi->_behaviorManager->enableAllQueuesForAni(g_nmi->_aniMan, 0);
+	g_ngi->_behaviorManager->enableAllQueuesForAni(g_ngi->_aniMan, 0);
 
 	g_vars->scene34_dudeClimbed = true;
 }
 
 void sceneHandler34_genFlies() {
-	g_nmi->_floaters->addFly(g_nmi->_currentScene, 1072, -50, 100, 4);
+	g_ngi->_floaters->addFly(g_ngi->_currentScene, 1072, -50, 100, 4);
 
-	g_nmi->_floaters->_flies[g_nmi->_floaters->_flies.size() - 1].countdown = 1;
-	g_nmi->_floaters->_flies[g_nmi->_floaters->_flies.size() - 1].exitX = 1072;
-	g_nmi->_floaters->_flies[g_nmi->_floaters->_flies.size() - 1].exitY = -50;
+	g_ngi->_floaters->_flies[g_ngi->_floaters->_flies.size() - 1].countdown = 1;
+	g_ngi->_floaters->_flies[g_ngi->_floaters->_flies.size() - 1].exitX = 1072;
+	g_ngi->_floaters->_flies[g_ngi->_floaters->_flies.size() - 1].exitY = -50;
 
-	g_vars->scene34_fliesCountdown = g_nmi->_rnd.getRandomNumber(500) + 500;
+	g_vars->scene34_fliesCountdown = g_ngi->_rnd.getRandomNumber(500) + 500;
 }
 
 void sceneHandler34_fromCactus(Command *cmd) {
-	if (g_nmi->_aniMan->_movement || g_vars->scene34_cactus->_movement || (g_nmi->_aniMan->_flags & 0x100)) {
+	if (g_ngi->_aniMan->_movement || g_vars->scene34_cactus->_movement || (g_ngi->_aniMan->_flags & 0x100)) {
 		cmd->_cmd = kCmdNone;
 
 		return;
 	}
 
-	MessageQueue *mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(QU_SC34_FROMCACTUS), 0, 0);
+	MessageQueue *mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_SC34_FROMCACTUS), 0, 0);
 
 	Command *ex = new Command(ANI_MAN, kCmdSetFlags, 256, 0, 0, 0, 1, 0, 0, 0);
 
@@ -188,12 +188,12 @@ void sceneHandler34_fromCactus(Command *cmd) {
 	mq->setFlags(mq->getFlags() | 1);
 	mq->run(nullptr);
 
-	g_nmi->_aniMan->_flags |= 0x100;
+	g_ngi->_aniMan->_flags |= 0x100;
 }
 
 void sceneHandler34_animateLeaveBoard(Command *cmd) {
-	if (!g_nmi->_aniMan->_movement) {
-		MessageQueue *mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(QU_SC34_LEAVEBOARD), 0, 0);
+	if (!g_ngi->_aniMan->_movement) {
+		MessageQueue *mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_SC34_LEAVEBOARD), 0, 0);
 
 		mq->addCommandToEnd(cmd->createClone());
 		mq->setFlags(mq->getFlags() | 1);
@@ -204,12 +204,12 @@ void sceneHandler34_animateLeaveBoard(Command *cmd) {
 }
 
 void sceneHandler34_animateAction(Command *cmd) {
-	if (g_nmi->_aniMan->_movement)
+	if (g_ngi->_aniMan->_movement)
 		return;
 
-	int ox = g_nmi->_aniMan->_x;
-	int oy = g_nmi->_aniMan->_y;
-	AniObject *ani = g_nmi->_currentScene->findAniObjectAtPos(g_nmi->_sceneRect.left + cmd->_x, g_nmi->_sceneRect.top + cmd->_y);
+	int ox = g_ngi->_aniMan->_x;
+	int oy = g_ngi->_aniMan->_y;
+	AniObject *ani = g_ngi->_currentScene->findAniObjectAtPos(g_ngi->_sceneRect.left + cmd->_x, g_ngi->_sceneRect.top + cmd->_y);
 
 	if (!ani || ani->_id != ANI_VENT_34) {
 		int qId = 0;
@@ -224,7 +224,7 @@ void sceneHandler34_animateAction(Command *cmd) {
 				return;
 
 			if (oy == 286) {
-				MessageQueue *mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(QU_SC34_FROMBOX), 0, 0);
+				MessageQueue *mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_SC34_FROMBOX), 0, 0);
 
 				mq->addCommandToEnd(cmd->createClone());
 				mq->run(nullptr);
@@ -241,7 +241,7 @@ void sceneHandler34_animateAction(Command *cmd) {
 		}
 
 		if (qId) {
-			MessageQueue *mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(qId), 0, 0);
+			MessageQueue *mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(qId), 0, 0);
 
 			mq->addCommandToEnd(cmd->createClone());
 			mq->run(nullptr);
@@ -252,18 +252,18 @@ void sceneHandler34_animateAction(Command *cmd) {
 
 	if (ox == 887) {
 		if (oy == 370)
-			g_nmi->_aniMan->startMovement(MV_MAN34_TRYTABUR, 0, -1);
+			g_ngi->_aniMan->startMovement(MV_MAN34_TRYTABUR, 0, -1);
 
 	} else if (ox == 916) {
 		if (oy == 286) {
 			int id = g_vars->scene34_vent->_statics->_staticsId;
 			if (id == ST_VNT34_UP2) {
-				g_nmi->_aniMan->startMovement(MV_MAN34_TURNVENT_R, 0, -1);
+				g_ngi->_aniMan->startMovement(MV_MAN34_TURNVENT_R, 0, -1);
 			} else if (id == ST_VNT34_RIGHT3) {
-				g_nmi->_aniMan->startMovement(MV_MAN34_TURNVENT_L, 0, -1);
+				g_ngi->_aniMan->startMovement(MV_MAN34_TURNVENT_L, 0, -1);
 			}
 		} else if (oy == 345) {
-			g_nmi->_aniMan->startMovement(MV_MAN34_TRY, 0, -1);
+			g_ngi->_aniMan->startMovement(MV_MAN34_TRY, 0, -1);
 		}
 	}
 }
@@ -278,7 +278,7 @@ void sceneHandler34_showVent() {
 }
 
 void sceneHandler34_showBox() {
-	g_nmi->_currentScene->findAniObjectById(ANI_STOOL_34, -1)->setStatic(ST_STL34_BOX2);
+	g_ngi->_currentScene->findAniObjectById(ANI_STOOL_34, -1)->setStatic(ST_STL34_BOX2);
 }
 
 void sceneHandler34_showStool() {
@@ -289,7 +289,7 @@ void sceneHandler34_unclimb() {
 	getCurrSceneSc2MotionController()->activate();
 	getGameLoaderInteractionController()->enable();
 
-	g_nmi->_behaviorManager->enableAllQueuesForAni(g_nmi->_aniMan, 1);
+	g_ngi->_behaviorManager->enableAllQueuesForAni(g_ngi->_aniMan, 1);
 
 	g_vars->scene34_dudeClimbed = false;
 }
@@ -316,7 +316,7 @@ int sceneHandler34(Command *cmd) {
 		break;
 
 	case MSG_LIFT_CLICKBUTTON:
-		g_nmi->lift_clickButton();
+		g_ngi->lift_clickButton();
 		break;
 
 	case MSG_SC34_FROMCACTUS:
@@ -325,34 +325,34 @@ int sceneHandler34(Command *cmd) {
 		getCurrSceneSc2MotionController()->activate();
 		getGameLoaderInteractionController()->enable();
 
-		g_nmi->_behaviorManager->enableAllQueuesForAni(g_nmi->_aniMan, 1);
+		g_ngi->_behaviorManager->enableAllQueuesForAni(g_ngi->_aniMan, 1);
 		break;
 
 	case MSG_SC34_RETRYVENT:
-		if (!g_nmi->_aniMan->isIdle())
+		if (!g_ngi->_aniMan->isIdle())
 			break;
 
-		g_nmi->_aniMan->setStatic(ST_MAN_RIGHT);
-		g_nmi->_aniMan->_flags &= 0xFEFF;
+		g_ngi->_aniMan->setStatic(ST_MAN_RIGHT);
+		g_ngi->_aniMan->_flags &= 0xFEFF;
 
-		getGameLoaderInteractionController()->handleInteraction(g_nmi->_aniMan, g_vars->scene34_vent, cmd->_param);
+		getGameLoaderInteractionController()->handleInteraction(g_ngi->_aniMan, g_vars->scene34_vent, cmd->_param);
 		break;
 
 	case MSG_SC34_ONBUMP:
-		g_nmi->_behaviorManager->enableAni(g_vars->scene34_cactus, ST_CTS34_GROWNEMPTY2, QU_CTS34_FALLEFT, 1);
-		g_nmi->_behaviorManager->enableAni(g_vars->scene34_cactus, ST_CTS34_GROWNEMPTY2, QU_CTS34_FALLRIGHT, 1);
+		g_ngi->_behaviorManager->enableAni(g_vars->scene34_cactus, ST_CTS34_GROWNEMPTY2, QU_CTS34_FALLEFT, 1);
+		g_ngi->_behaviorManager->enableAni(g_vars->scene34_cactus, ST_CTS34_GROWNEMPTY2, QU_CTS34_FALLRIGHT, 1);
 		break;
 
 	case MSG_LIFT_CLOSEDOOR:
-		g_nmi->lift_closedoorSeq();
+		g_ngi->lift_closedoorSeq();
 		break;
 
 	case MSG_LIFT_EXITLIFT:
-		g_nmi->lift_exitSeq(cmd);
+		g_ngi->lift_exitSeq(cmd);
 		break;
 
 	case MSG_LIFT_STARTEXITQUEUE:
-		g_nmi->lift_startExitQueue();
+		g_ngi->lift_startExitQueue();
 		break;
 
 	case MSG_SC22_HIDESTOOL:
@@ -381,7 +381,7 @@ int sceneHandler34(Command *cmd) {
 		getCurrSceneSc2MotionController()->deactivate();
 		getGameLoaderInteractionController()->disable();
 
-		g_nmi->_behaviorManager->enableAllQueuesForAni(g_nmi->_aniMan, 0);
+		g_ngi->_behaviorManager->enableAllQueuesForAni(g_ngi->_aniMan, 0);
 		break;
 
 	case MSG_SC34_SHOWVENT:
@@ -389,11 +389,11 @@ int sceneHandler34(Command *cmd) {
 		break;
 
 	case kMsgResetDest:
-		g_nmi->lift_hoverButton(cmd);
+		g_ngi->lift_hoverButton(cmd);
 		break;
 
 	case MSG_LIFT_GO:
-		g_nmi->lift_goAnimation();
+		g_ngi->lift_goAnimation();
 		break;
 
 	case kMsgLButtonDown:
@@ -413,17 +413,17 @@ int sceneHandler34(Command *cmd) {
 				break;
 			}
 
-			AniObject *ani = g_nmi->_currentScene->findAniObjectAtPos(g_nmi->_sceneRect.left + cmd->_x, g_nmi->_sceneRect.top + cmd->_y);
+			AniObject *ani = g_ngi->_currentScene->findAniObjectAtPos(g_ngi->_sceneRect.left + cmd->_x, g_ngi->_sceneRect.top + cmd->_y);
 
 			if (ani) {
 				if ((ani->_id == ANI_STOOL_34 && cmd->_param == ANI_INV_BOX) || (ani->_id == ANI_BOX_34 && cmd->_param == ANI_INV_STOOL)) {
-					getGameLoaderInteractionController()->handleInteraction(g_nmi->_aniMan, g_vars->scene34_vent, cmd->_param);
+					getGameLoaderInteractionController()->handleInteraction(g_ngi->_aniMan, g_vars->scene34_vent, cmd->_param);
 
 					cmd->_cmd = kCmdNone;
 				}
 
 				if (ani->_id == ANI_LIFTBUTTON) {
-					g_nmi->lift_animateButton(ani);
+					g_ngi->lift_animateButton(ani);
 
 					cmd->_cmd = kCmdNone;
 
@@ -431,13 +431,13 @@ int sceneHandler34(Command *cmd) {
 				}
 			}
 
-			if (!ani || !canInteractAny(g_nmi->_aniMan, ani, cmd->_param)) {
-				int picId = g_nmi->_currentScene->getPictureObjectIdAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
-				PictureObject *pic = g_nmi->_currentScene->findPictureObjectById(picId, 0);
+			if (!ani || !canInteractAny(g_ngi->_aniMan, ani, cmd->_param)) {
+				int picId = g_ngi->_currentScene->getPictureObjectIdAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
+				PictureObject *pic = g_ngi->_currentScene->findPictureObjectById(picId, 0);
 
-				if (!pic || !canInteractAny(g_nmi->_aniMan, pic, cmd->_param)) {
-					if ((g_nmi->_sceneRect.right - cmd->_sceneClickX < 47 && g_nmi->_sceneRect.right < g_nmi->_sceneWidth - 1) || (cmd->_sceneClickX - g_nmi->_sceneRect.left < 47 && g_nmi->_sceneRect.left > 0)) {
-						g_nmi->processArcade(cmd);
+				if (!pic || !canInteractAny(g_ngi->_aniMan, pic, cmd->_param)) {
+					if ((g_ngi->_sceneRect.right - cmd->_sceneClickX < 47 && g_ngi->_sceneRect.right < g_ngi->_sceneWidth - 1) || (cmd->_sceneClickX - g_ngi->_sceneRect.left < 47 && g_ngi->_sceneRect.left > 0)) {
+						g_ngi->processArcade(cmd);
 						break;
 					}
 				}
@@ -446,16 +446,16 @@ int sceneHandler34(Command *cmd) {
 		break;
 
 	case kMsgUpdate:
-		if (g_nmi->_aniMan2) {
-			int x = g_nmi->_aniMan2->_x;
+		if (g_ngi->_aniMan2) {
+			int x = g_ngi->_aniMan2->_x;
 
-			if (x < g_nmi->_sceneRect.left + 200)
-				g_nmi->_currentScene->_x = x - 300 - g_nmi->_sceneRect.left;
+			if (x < g_ngi->_sceneRect.left + 200)
+				g_ngi->_currentScene->_x = x - 300 - g_ngi->_sceneRect.left;
 
-			if (x > g_nmi->_sceneRect.right - 200)
-				g_nmi->_currentScene->_x = x + 300 - g_nmi->_sceneRect.right;
+			if (x > g_ngi->_sceneRect.right - 200)
+				g_ngi->_currentScene->_x = x + 300 - g_ngi->_sceneRect.right;
 
-			g_nmi->sceneAutoScrolling();
+			g_ngi->sceneAutoScrolling();
 		}
 
 		--g_vars->scene34_fliesCountdown;
@@ -463,11 +463,11 @@ int sceneHandler34(Command *cmd) {
 		if (!g_vars->scene34_fliesCountdown)
 			sceneHandler34_genFlies();
 
-		g_nmi->_floaters->onUpdate();
+		g_ngi->_floaters->onUpdate();
 
-		g_nmi->_behaviorManager->update();
+		g_ngi->_behaviorManager->update();
 
-		g_nmi->startSceneTrack();
+		g_ngi->startSceneTrack();
 		break;
 
 	default:

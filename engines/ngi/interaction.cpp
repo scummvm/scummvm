@@ -35,8 +35,8 @@ int handleObjectInteraction(AniObject *subject, GameObject *object, int invId) {
 bool canInteractAny(GameObject *obj1, GameObject *obj2, int invId) {
 	int sceneId = 0;
 
-	if (g_nmi->_currentScene)
-		sceneId = g_nmi->_currentScene->_sceneId;
+	if (g_ngi->_currentScene)
+		sceneId = g_ngi->_currentScene->_sceneId;
 
 	InteractionController *intC = getGameLoaderInteractionController();
 	for (InteractionController::InteractionList::iterator i = intC->_interactions.begin(); i != intC->_interactions.end(); ++i) {
@@ -97,7 +97,7 @@ void InteractionController::sortInteractions(int sceneId) {
 }
 
 bool InteractionController::handleInteraction(AniObject *subj, GameObject *obj, int invId) {
-	if (g_nmi->usesXMLProject()) {
+	if (g_ngi->usesXMLProject()) {
 		if (!_enabled || !subj || !obj || subj->_messageQueueId)
 			return false;
 		Interact *action = nullptr;
@@ -183,7 +183,7 @@ bool InteractionController::handleInteraction(AniObject *subj, GameObject *obj, 
 
 			if (abs(xpos - subj->_x) > 1 || abs(ypos - subj->_y) > 1) {
 				debugC(0, kDebugPathfinding, "Calling makeQueue() at [%d, %d]", xpos, ypos);
-				mq = getSc2MctlCompoundBySceneId(g_nmi->_currentScene->_sceneId)->makeQueue(subj, xpos, ypos, 1, cinter->_heroStaticId);
+				mq = getSc2MctlCompoundBySceneId(g_ngi->_currentScene->_sceneId)->makeQueue(subj, xpos, ypos, 1, cinter->_heroStaticId);
 				if (mq) {
 					dur = mq->calcDuration(subj);
 					delete mq;
@@ -355,7 +355,7 @@ bool InteractionController::handleInteraction(AniObject *subj, GameObject *obj, 
 
 		if (abs(xpos - subj->_x) > 1 || abs(ypos - subj->_y) > 1
 				|| (inter->_heroStaticId != 0 && (subj->_statics == nullptr || subj->_statics->_staticsId != inter->_heroStaticId))) {
-			mq = getSc2MctlCompoundBySceneId(g_nmi->_currentScene->_sceneId)->startMove(subj, xpos, ypos, 1, inter->_heroStaticId);
+			mq = getSc2MctlCompoundBySceneId(g_ngi->_currentScene->_sceneId)->startMove(subj, xpos, ypos, 1, inter->_heroStaticId);
 
 			if (!mq)
 				return false;
@@ -505,7 +505,7 @@ bool Interact::load(MfcArchive &file) {
 }
 
 bool Interact::canRun(GameObject *obj1, GameObject *obj2, int invId) {
-	if (_sceneId > 0 && g_nmi->_currentScene && g_nmi->_currentScene->_sceneId != _sceneId)
+	if (_sceneId > 0 && g_ngi->_currentScene && g_ngi->_currentScene->_sceneId != _sceneId)
 		return false;
 
 	if (_flags & 0x20000)
@@ -537,20 +537,20 @@ bool Interact::canRun(GameObject *obj1, GameObject *obj2, int invId) {
 
 	if (_objectState1) {
 		if (_flags & 0x10) {
-			if ((g_nmi->getStateId(obj1->getName()) & _objectState1) == 0)
+			if ((g_ngi->getStateId(obj1->getName()) & _objectState1) == 0)
 				return false;
 		} else {
-			if (g_nmi->getStateId(obj1->getName()) != _objectState1)
+			if (g_ngi->getStateId(obj1->getName()) != _objectState1)
 				return false;
 		}
 	}
 
 	if (_objectState2) {
 		if (_flags & 0x10) {
-			if ((g_nmi->getStateId(obj2->getName()) & _objectState2) == 0)
+			if ((g_ngi->getStateId(obj2->getName()) & _objectState2) == 0)
 				return false;
 		} else {
-			if (g_nmi->getStateId(obj2->getName()) != _objectState2)
+			if (g_ngi->getStateId(obj2->getName()) != _objectState2)
 				return false;
 		}
 	}

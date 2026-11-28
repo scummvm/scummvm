@@ -41,9 +41,9 @@ void scene26_initScene(Scene *sc) {
 	g_vars->scene26_sockPic = sc->findPictureObjectById(PIC_SC26_SOCK, 0);
 	g_vars->scene26_sock = sc->findAniObjectById(ANI_SOCK_26, -1);
 
-	if (g_nmi->getStateId(sO_Hatch_26) == g_nmi->getStateValue(sO_Hatch_26, sO_WithSock)) {
-		g_nmi->setState(sO_Hatch_26, g_nmi->getStateValue(sO_Hatch_26, sO_Closed));
-		g_nmi->setState(sO_Sock_26, g_nmi->getStateValue(sO_Sock_26, sO_HangsOnPipe));
+	if (g_ngi->getStateId(sO_Hatch_26) == g_ngi->getStateValue(sO_Hatch_26, sO_WithSock)) {
+		g_ngi->setState(sO_Hatch_26, g_ngi->getStateValue(sO_Hatch_26, sO_Closed));
+		g_ngi->setState(sO_Sock_26, g_ngi->getStateValue(sO_Sock_26, sO_HangsOnPipe));
 	}
 
 	Interact *inter = getGameLoaderInteractionController()->findInteraction(ANI_LUK26, ANI_MAN, ANI_INV_SOCK);
@@ -53,38 +53,38 @@ void scene26_initScene(Scene *sc) {
 	else
 		inter->_flags |= 0x20000;
 
-	if (g_nmi->getStateId(sO_Sock_26) == g_nmi->getStateValue(sO_Sock_26, sO_HangsOnPipe))
+	if (g_ngi->getStateId(sO_Sock_26) == g_ngi->getStateValue(sO_Sock_26, sO_HangsOnPipe))
 		g_vars->scene26_sockPic->_flags |= 4;
 	else
 		g_vars->scene26_sockPic->_flags &= 0xFFFB;
 
-	if (g_nmi->getStateId(sO_Valve1_26) == g_nmi->getStateValue(sO_Valve1_26, sO_Opened))
-		g_nmi->playSound(SND_26_018, 1);
+	if (g_ngi->getStateId(sO_Valve1_26) == g_ngi->getStateValue(sO_Valve1_26, sO_Opened))
+		g_ngi->playSound(SND_26_018, 1);
 }
 
 int scene26_updateCursor() {
-	g_nmi->updateCursorCommon();
+	g_ngi->updateCursorCommon();
 
-	if (g_nmi->_objectIdAtCursor != ANI_VENT || g_nmi->_cursorId != PIC_CSR_DEFAULT) {
-		if (g_nmi->_cursorId == PIC_CSR_ITN && g_nmi->_objectIdAtCursor == PIC_SC26_LTRUBA)
-			g_nmi->_cursorId = PIC_CSR_GOL;
+	if (g_ngi->_objectIdAtCursor != ANI_VENT || g_ngi->_cursorId != PIC_CSR_DEFAULT) {
+		if (g_ngi->_cursorId == PIC_CSR_ITN && g_ngi->_objectIdAtCursor == PIC_SC26_LTRUBA)
+			g_ngi->_cursorId = PIC_CSR_GOL;
 
 		// WORKAROUND: Fixing cursor
-		if (g_nmi->_objectIdAtCursor == PIC_SC26_LTRUBA &&
-			(g_nmi->_cursorId == PIC_CSR_GOU || g_nmi->_cursorId == PIC_CSR_GOD || g_nmi->_cursorId == PIC_CSR_GOR))
-				g_nmi->_cursorId = PIC_CSR_GOL;
+		if (g_ngi->_objectIdAtCursor == PIC_SC26_LTRUBA &&
+			(g_ngi->_cursorId == PIC_CSR_GOU || g_ngi->_cursorId == PIC_CSR_GOD || g_ngi->_cursorId == PIC_CSR_GOR))
+				g_ngi->_cursorId = PIC_CSR_GOL;
 	} else {
-		g_nmi->_cursorId = PIC_CSR_ITN;
+		g_ngi->_cursorId = PIC_CSR_ITN;
 	}
 
-  return g_nmi->_cursorId;
+  return g_ngi->_cursorId;
 }
 
 void sceneHandler26_updateDrop() {
-	if (g_nmi->getStateId(sO_Valve5_26) == g_nmi->getStateValue(sO_Valve5_26, sO_Closed))
-		g_nmi->_behaviorManager->enableAllQueuesForAni(g_vars->scene26_drop, 0);
+	if (g_ngi->getStateId(sO_Valve5_26) == g_ngi->getStateValue(sO_Valve5_26, sO_Closed))
+		g_ngi->_behaviorManager->enableAllQueuesForAni(g_vars->scene26_drop, 0);
 	else
-		g_nmi->_behaviorManager->enableAllQueuesForAni(g_vars->scene26_drop, 1);
+		g_ngi->_behaviorManager->enableAllQueuesForAni(g_vars->scene26_drop, 1);
 }
 
 void scene26_setupDrop(Scene *sc) {
@@ -98,19 +98,19 @@ void sceneHandler26_showChi() {
 }
 
 void sceneHandler26_updatePool() {
-	if (g_nmi->getStateId(sO_Valve1_26) == g_nmi->getStateValue(sO_Valve1_26, sO_Opened))
-		g_nmi->setState(sO_Pool, g_nmi->getStateValue(sO_Pool, sO_Overfull));
-	else if (g_nmi->getStateId(sO_Pool) == g_nmi->getStateValue(sO_Pool, sO_Overfull))
-		g_nmi->setState(sO_Pool, g_nmi->getStateValue(sO_Pool, sO_Full));
+	if (g_ngi->getStateId(sO_Valve1_26) == g_ngi->getStateValue(sO_Valve1_26, sO_Opened))
+		g_ngi->setState(sO_Pool, g_ngi->getStateValue(sO_Pool, sO_Overfull));
+	else if (g_ngi->getStateId(sO_Pool) == g_ngi->getStateValue(sO_Pool, sO_Overfull))
+		g_ngi->setState(sO_Pool, g_ngi->getStateValue(sO_Pool, sO_Full));
 
-	if (g_nmi->getStateId(sO_Valve2_26) == g_nmi->getStateValue(sO_Valve2_26, sO_Opened)) {
-		if (g_nmi->getStateId(sO_Pool) >= g_nmi->getStateValue(sO_Pool, sO_Full))
-			g_nmi->setState(sO_Pool, g_nmi->getStateValue(sO_Pool, sO_HalfFull));
+	if (g_ngi->getStateId(sO_Valve2_26) == g_ngi->getStateValue(sO_Valve2_26, sO_Opened)) {
+		if (g_ngi->getStateId(sO_Pool) >= g_ngi->getStateValue(sO_Pool, sO_Full))
+			g_ngi->setState(sO_Pool, g_ngi->getStateValue(sO_Pool, sO_HalfFull));
 	}
 
-	if (g_nmi->getStateId(sO_Valve3_26) == g_nmi->getStateValue(sO_Valve3_26, sO_Opened)) {
-		if (g_nmi->getStateId(sO_Pool) >= g_nmi->getStateValue(sO_Pool, sO_HalfFull))
-			g_nmi->setState(sO_Pool, g_nmi->getStateValue(sO_Pool, sO_Empty));
+	if (g_ngi->getStateId(sO_Valve3_26) == g_ngi->getStateValue(sO_Valve3_26, sO_Opened)) {
+		if (g_ngi->getStateId(sO_Pool) >= g_ngi->getStateValue(sO_Pool, sO_HalfFull))
+			g_ngi->setState(sO_Pool, g_ngi->getStateValue(sO_Pool, sO_Empty));
 	}
 }
 
@@ -125,50 +125,50 @@ void sceneHandler26_testVent() {
 		return;
 
 	if (g_vars->scene26_activeVent->_copyId == 0) {
-		if (g_nmi->getStateId(sO_Valve1_26) == g_nmi->getStateValue(sO_Valve1_26, sO_Opened))
-			g_nmi->stopAllSoundInstances(SND_26_018);
+		if (g_ngi->getStateId(sO_Valve1_26) == g_ngi->getStateValue(sO_Valve1_26, sO_Opened))
+			g_ngi->stopAllSoundInstances(SND_26_018);
 		else
-			g_nmi->playSound(SND_26_018, 1);
+			g_ngi->playSound(SND_26_018, 1);
 
-		if (g_nmi->getStateId(sO_Valve2_26) == g_nmi->getStateValue(sO_Valve2_26, sO_Opened)) {
+		if (g_ngi->getStateId(sO_Valve2_26) == g_ngi->getStateValue(sO_Valve2_26, sO_Opened)) {
 			runQueue(QU_SC26_AUTOCLOSE2, 0);
 
-			g_nmi->playSound(SND_26_020, 0);
+			g_ngi->playSound(SND_26_020, 0);
 		}
 
-		if (g_nmi->getStateId(sO_Valve3_26) == g_nmi->getStateValue(sO_Valve3_26, sO_Opened)) {
+		if (g_ngi->getStateId(sO_Valve3_26) == g_ngi->getStateValue(sO_Valve3_26, sO_Opened)) {
 			runQueue(QU_SC26_AUTOCLOSE3, 0);
 
-			g_nmi->playSound(SND_26_020, 0);
+			g_ngi->playSound(SND_26_020, 0);
 		}
 	} else if (g_vars->scene26_activeVent->_copyId == 1) {
-		if (g_nmi->getStateId(sO_Valve2_26) == g_nmi->getStateValue(sO_Valve2_26, sO_Opened))
-			g_nmi->playSound(SND_26_020, 0);
+		if (g_ngi->getStateId(sO_Valve2_26) == g_ngi->getStateValue(sO_Valve2_26, sO_Opened))
+			g_ngi->playSound(SND_26_020, 0);
 		else
-			g_nmi->playSound(SND_26_019, 0);
+			g_ngi->playSound(SND_26_019, 0);
 
-		if (g_nmi->getStateId(sO_Pool) == g_nmi->getStateValue(sO_Pool, sO_Overfull)
-			|| g_nmi->getStateId(sO_Pool) == g_nmi->getStateValue(sO_Pool, sO_Full))
-			g_nmi->playSound(SND_26_003, 0);
+		if (g_ngi->getStateId(sO_Pool) == g_ngi->getStateValue(sO_Pool, sO_Overfull)
+			|| g_ngi->getStateId(sO_Pool) == g_ngi->getStateValue(sO_Pool, sO_Full))
+			g_ngi->playSound(SND_26_003, 0);
 
-		if (g_nmi->getStateId(sO_Valve1_26) == g_nmi->getStateValue(sO_Valve1_26, sO_Opened)) {
-			g_nmi->stopAllSoundInstances(SND_26_018);
+		if (g_ngi->getStateId(sO_Valve1_26) == g_ngi->getStateValue(sO_Valve1_26, sO_Opened)) {
+			g_ngi->stopAllSoundInstances(SND_26_018);
 
 			runQueue(QU_SC26_AUTOCLOSE1, 0);
 		}
 	} else if (g_vars->scene26_activeVent->_copyId == 2) {
-		if (g_nmi->getStateId(sO_Valve3_26) == g_nmi->getStateValue(sO_Valve3_26, sO_Opened))
-			g_nmi->playSound(SND_26_020, 0);
+		if (g_ngi->getStateId(sO_Valve3_26) == g_ngi->getStateValue(sO_Valve3_26, sO_Opened))
+			g_ngi->playSound(SND_26_020, 0);
 		else
-			g_nmi->playSound(SND_26_019, 0);
+			g_ngi->playSound(SND_26_019, 0);
 
-		if (g_nmi->getStateId(sO_Pool) == g_nmi->getStateValue(sO_Pool, sO_Overfull)
-			 || g_nmi->getStateId(sO_Pool) == g_nmi->getStateValue(sO_Pool, sO_Full)
-			 || g_nmi->getStateId(sO_Pool) == g_nmi->getStateValue(sO_Pool, sO_HalfFull))
-			g_nmi->playSound(SND_26_003, 0);
+		if (g_ngi->getStateId(sO_Pool) == g_ngi->getStateValue(sO_Pool, sO_Overfull)
+			 || g_ngi->getStateId(sO_Pool) == g_ngi->getStateValue(sO_Pool, sO_Full)
+			 || g_ngi->getStateId(sO_Pool) == g_ngi->getStateValue(sO_Pool, sO_HalfFull))
+			g_ngi->playSound(SND_26_003, 0);
 
-		if (g_nmi->getStateId(sO_Valve1_26) == g_nmi->getStateValue(sO_Valve1_26, sO_Opened)) {
-			g_nmi->stopAllSoundInstances(SND_26_018);
+		if (g_ngi->getStateId(sO_Valve1_26) == g_ngi->getStateValue(sO_Valve1_26, sO_Opened)) {
+			g_ngi->stopAllSoundInstances(SND_26_018);
 
 			runQueue(QU_SC26_AUTOCLOSE1, 0);
 		}
@@ -201,7 +201,7 @@ void sceneHandler26_animateVents(AniObject *ani) {
 
 	switch (ani->_copyId) {
 	case 0:
-		if (g_nmi->getStateId(sO_Valve1_26) == g_nmi->getStateValue(sO_Valve1_26, sO_Closed)) {
+		if (g_ngi->getStateId(sO_Valve1_26) == g_ngi->getStateValue(sO_Valve1_26, sO_Closed)) {
 			qId = QU_SC26_OPEN1;
 		} else {
 			qId = QU_SC26_CLOSE1;
@@ -209,7 +209,7 @@ void sceneHandler26_animateVents(AniObject *ani) {
 		break;
 
 	case 1:
-		if (g_nmi->getStateId(sO_Valve2_26) == g_nmi->getStateValue(sO_Valve2_26, sO_Closed)) {
+		if (g_ngi->getStateId(sO_Valve2_26) == g_ngi->getStateValue(sO_Valve2_26, sO_Closed)) {
 			qId = QU_SC26_OPEN2;
 		} else {
 			qId = QU_SC26_CLOSE2;
@@ -217,7 +217,7 @@ void sceneHandler26_animateVents(AniObject *ani) {
 		break;
 
 	case 2:
-		if (g_nmi->getStateId(sO_Valve3_26) == g_nmi->getStateValue(sO_Valve3_26, sO_Closed)) {
+		if (g_ngi->getStateId(sO_Valve3_26) == g_ngi->getStateValue(sO_Valve3_26, sO_Closed)) {
 			qId = QU_SC26_OPEN3;
 		} else {
 			qId = QU_SC26_CLOSE3;
@@ -225,7 +225,7 @@ void sceneHandler26_animateVents(AniObject *ani) {
 		break;
 
 	case 3:
-		if (g_nmi->getStateId(sO_Valve4_26) == g_nmi->getStateValue(sO_Valve4_26, sO_Closed)) {
+		if (g_ngi->getStateId(sO_Valve4_26) == g_ngi->getStateValue(sO_Valve4_26, sO_Closed)) {
 			qId = QU_SC26_OPEN4;
 		} else {
 			qId = QU_SC26_CLOSE4;
@@ -233,7 +233,7 @@ void sceneHandler26_animateVents(AniObject *ani) {
 		break;
 
 	case 4:
-		if (g_nmi->getStateId(sO_Valve5_26) == g_nmi->getStateValue(sO_Valve5_26, sO_Closed)) {
+		if (g_ngi->getStateId(sO_Valve5_26) == g_ngi->getStateValue(sO_Valve5_26, sO_Closed)) {
 			qId = QU_SC26_OPEN5;
 		} else {
 			qId = QU_SC26_CLOSE5;
@@ -245,7 +245,7 @@ void sceneHandler26_animateVents(AniObject *ani) {
 	}
 
 	if (qId) {
-		MessageQueue *mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(qId), 0, 0);
+		MessageQueue *mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(qId), 0, 0);
 
 		mq->setFlags(mq->getFlags() | 1);
 		mq->run(nullptr);
@@ -253,15 +253,15 @@ void sceneHandler26_animateVents(AniObject *ani) {
 }
 
 void sceneHandler26_clickVent(AniObject *ani, Command *cmd) {
-	if (ani->_copyId || g_nmi->getStateId(sO_Hatch_26) != g_nmi->getStateValue(sO_Hatch_26, sO_Opened)) {
-		if (g_nmi->_aniMan->isIdle() && !(g_nmi->_aniMan->_flags & 0x100)) {
+	if (ani->_copyId || g_ngi->getStateId(sO_Hatch_26) != g_ngi->getStateValue(sO_Hatch_26, sO_Opened)) {
+		if (g_ngi->_aniMan->isIdle() && !(g_ngi->_aniMan->_flags & 0x100)) {
 			g_vars->scene26_activeVent = ani;
 
 			int x = ani->_x - 20;
 			int y = ani->_y + 61;
 
-			if (abs(x - g_nmi->_aniMan->_x) > 1 || abs(y - g_nmi->_aniMan->_y) > 1 || g_nmi->_aniMan->_movement || g_nmi->_aniMan->_statics->_staticsId != ST_MAN_UP) {
-				MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_nmi->_aniMan, x, y, 1, ST_MAN_UP);
+			if (abs(x - g_ngi->_aniMan->_x) > 1 || abs(y - g_ngi->_aniMan->_y) > 1 || g_ngi->_aniMan->_movement || g_ngi->_aniMan->_statics->_staticsId != ST_MAN_UP) {
+				MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_ngi->_aniMan, x, y, 1, ST_MAN_UP);
 
 				if (mq) {
 					Command *ex = new Command(0, kCmdMessage, MSG_SC26_CLICKVENT, 0, 0, 0, 1, 0, 0, 0);
@@ -271,7 +271,7 @@ void sceneHandler26_clickVent(AniObject *ani, Command *cmd) {
 
 					mq->addCommandToEnd(ex);
 
-					postExCommand(g_nmi->_aniMan->_id, 2, x, y, 0, -1);
+					postExCommand(g_ngi->_aniMan->_id, 2, x, y, 0, -1);
 				}
 			} else {
 				sceneHandler26_animateVents(ani);
@@ -313,7 +313,7 @@ int sceneHandler26(Command *cmd) {
 
 	case MSG_SC26_CLICKVENT:
 		{
-			AniObject *ani = g_nmi->_currentScene->findAniObjectById(ANI_VENT, cmd->_param);
+			AniObject *ani = g_ngi->_currentScene->findAniObjectById(ANI_VENT, cmd->_param);
 
 			if (ani && ani->_id == ANI_VENT) {
 				sceneHandler26_clickVent(ani, cmd);
@@ -327,7 +327,7 @@ int sceneHandler26(Command *cmd) {
 
 	case kMsgLButtonDown:
 		{
-			AniObject *ani = g_nmi->_currentScene->findAniObjectAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
+			AniObject *ani = g_ngi->_currentScene->findAniObjectAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
 
 			if (ani && ani->_id == ANI_VENT) {
 				sceneHandler26_clickVent(ani, cmd);
@@ -336,19 +336,19 @@ int sceneHandler26(Command *cmd) {
 		break;
 
 	case kMsgUpdate:
-		if (g_nmi->_aniMan2) {
-			int x = g_nmi->_aniMan2->_x;
+		if (g_ngi->_aniMan2) {
+			int x = g_ngi->_aniMan2->_x;
 
-			if (x < g_nmi->_sceneRect.left + 200)
-				g_nmi->_currentScene->_x = x - 300 - g_nmi->_sceneRect.left;
+			if (x < g_ngi->_sceneRect.left + 200)
+				g_ngi->_currentScene->_x = x - 300 - g_ngi->_sceneRect.left;
 
-			if (x > g_nmi->_sceneRect.right - 200)
-				g_nmi->_currentScene->_x = x + 300 - g_nmi->_sceneRect.right;
+			if (x > g_ngi->_sceneRect.right - 200)
+				g_ngi->_currentScene->_x = x + 300 - g_ngi->_sceneRect.right;
 		}
 
-		g_nmi->_behaviorManager->update();
+		g_ngi->_behaviorManager->update();
 
-		g_nmi->startSceneTrack();
+		g_ngi->startSceneTrack();
 
 		break;
 

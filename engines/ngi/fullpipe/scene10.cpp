@@ -41,10 +41,10 @@ void scene10_initScene(Scene *sc) {
 	g_vars->scene10_inflater = sc->findAniObjectById(ANI_NADUVATEL, -1);
 	g_vars->scene10_ladder = sc->findPictureObjectById(PIC_SC10_LADDER, 0);
 
-	g_nmi->lift_setButton(sO_Level1, ST_LBN_1N);
-	g_nmi->lift_init(sc, QU_SC10_ENTERLIFT, QU_SC10_EXITLIFT);
+	g_ngi->lift_setButton(sO_Level1, ST_LBN_1N);
+	g_ngi->lift_init(sc, QU_SC10_ENTERLIFT, QU_SC10_EXITLIFT);
 
-	if (g_nmi->getStateId(sO_Inflater) == g_nmi->getStateValue(sO_Inflater, sO_WithGum)) {
+	if (g_ngi->getStateId(sO_Inflater) == g_ngi->getStateValue(sO_Inflater, sO_WithGum)) {
 		g_vars->scene10_hasGum = 1;
 	} else {
 		g_vars->scene10_hasGum = 0;
@@ -59,18 +59,18 @@ bool sceneHandler10_inflaterIsBlind() {
 }
 
 int scene10_updateCursor() {
-	g_nmi->updateCursorCommon();
+	g_ngi->updateCursorCommon();
 
-	if (g_nmi->_objectIdAtCursor == ANI_PACHKA || g_nmi->_objectIdAtCursor == ANI_GUM) {
-		if (g_nmi->_cursorId == PIC_CSR_ITN) {
+	if (g_ngi->_objectIdAtCursor == ANI_PACHKA || g_ngi->_objectIdAtCursor == ANI_GUM) {
+		if (g_ngi->_cursorId == PIC_CSR_ITN) {
 			if (g_vars->scene10_hasGum)
-				g_nmi->_cursorId = (sceneHandler10_inflaterIsBlind() != 0) ? PIC_CSR_ITN_GREEN : PIC_CSR_ITN_RED;
+				g_ngi->_cursorId = (sceneHandler10_inflaterIsBlind() != 0) ? PIC_CSR_ITN_GREEN : PIC_CSR_ITN_RED;
 			else
-				g_nmi->_cursorId = PIC_CSR_DEFAULT;
+				g_ngi->_cursorId = PIC_CSR_DEFAULT;
 		}
 	}
 
-	return g_nmi->_cursorId;
+	return g_ngi->_cursorId;
 }
 
 void sceneHandler10_clickGum() {
@@ -80,14 +80,14 @@ void sceneHandler10_clickGum() {
 				int x = g_vars->scene10_gum->_x - 139;
 				int y = g_vars->scene10_gum->_y - 48;
 
-				if (abs(x - g_nmi->_aniMan->_x) > 1 || abs(y - g_nmi->_aniMan->_y) > 1) {
-					MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_nmi->_aniMan, x, y, 1, ST_MAN_RIGHT);
+				if (abs(x - g_ngi->_aniMan->_x) > 1 || abs(y - g_ngi->_aniMan->_y) > 1) {
+					MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_ngi->_aniMan, x, y, 1, ST_MAN_RIGHT);
 					if (mq) {
 						Command *ex = new Command(0, kCmdMessage, MSG_SC10_CLICKGUM, 0, 0, 0, 1, 0, 0, 0);
 						ex->_excFlags = 2;
 						mq->addCommandToEnd(ex);
 
-						postExCommand(g_nmi->_aniMan->_id, 2, x, y, 0, -1);
+						postExCommand(g_ngi->_aniMan->_id, 2, x, y, 0, -1);
 					}
 				} else {
 					g_vars->scene10_hasGum = 0;
@@ -98,7 +98,7 @@ void sceneHandler10_clickGum() {
 		} else {
 			g_vars->scene10_inflater->setStatic(ST_NDV_SIT);
 
-			if (g_nmi->getStateId(sO_Inflater) == g_nmi->getStateValue(sO_Inflater, sO_WithGum))
+			if (g_ngi->getStateId(sO_Inflater) == g_ngi->getStateValue(sO_Inflater, sO_WithGum))
 				g_vars->scene10_inflater->startMovement(MV_NDV_DENIES, 0, -1);
 			else
 				g_vars->scene10_inflater->startMovement(MV_NDV_DENY_NOGUM, 0, -1);
@@ -127,19 +127,19 @@ int sceneHandler10(Command *ex) {
 
 	switch(ex->_messageNum) {
 	case MSG_LIFT_CLOSEDOOR:
-		g_nmi->lift_closedoorSeq();
+		g_ngi->lift_closedoorSeq();
 		break;
 
 	case MSG_LIFT_EXITLIFT:
-		g_nmi->lift_exitSeq(ex);
+		g_ngi->lift_exitSeq(ex);
 		break;
 
 	case MSG_LIFT_STARTEXITQUEUE:
-		g_nmi->lift_startExitQueue();
+		g_ngi->lift_startExitQueue();
 		break;
 
 	case MSG_LIFT_CLICKBUTTON:
-		g_nmi->lift_clickButton();
+		g_ngi->lift_clickButton();
 		break;
 
 	case MSG_SC10_LADDERTOBACK:
@@ -151,7 +151,7 @@ int sceneHandler10(Command *ex) {
 		break;
 
 	case MSG_LIFT_GO:
-		g_nmi->lift_goAnimation();
+		g_ngi->lift_goAnimation();
 		break;
 
 	case MSG_SC10_CLICKGUM:
@@ -169,22 +169,22 @@ int sceneHandler10(Command *ex) {
 		break;
 
 	case kMsgResetDest:
-		g_nmi->lift_hoverButton(ex);
+		g_ngi->lift_hoverButton(ex);
 		break;
 
 	case kMsgLButtonDown:
 		{
-			if (g_nmi->_currentScene->getPictureObjectIdAtPos(ex->_sceneClickX, ex->_sceneClickY) == PIC_SC10_LADDER) {
-				handleObjectInteraction(g_nmi->_aniMan, g_nmi->_currentScene->findPictureObjectById(PIC_SC10_DTRUBA, 0), ex->_param);
+			if (g_ngi->_currentScene->getPictureObjectIdAtPos(ex->_sceneClickX, ex->_sceneClickY) == PIC_SC10_LADDER) {
+				handleObjectInteraction(g_ngi->_aniMan, g_ngi->_currentScene->findPictureObjectById(PIC_SC10_DTRUBA, 0), ex->_param);
 				ex->_cmd = kCmdNone;
 
 				return 0;
 			}
 
-			AniObject *ani = g_nmi->_currentScene->findAniObjectAtPos(ex->_sceneClickX, ex->_sceneClickY);
+			AniObject *ani = g_ngi->_currentScene->findAniObjectAtPos(ex->_sceneClickX, ex->_sceneClickY);
 
 			if (ani && ani->_id == ANI_LIFTBUTTON) {
-				g_nmi->lift_animateButton(ani);
+				g_ngi->lift_animateButton(ani);
 				ex->_cmd = kCmdNone;
 
 				return 0;
@@ -196,18 +196,18 @@ int sceneHandler10(Command *ex) {
 		{
 			int res = 0;
 
-			if (g_nmi->_aniMan2) {
-				if (g_nmi->_aniMan2->_x < g_nmi->_sceneRect.left + 200)
-					g_nmi->_currentScene->_x = g_nmi->_aniMan2->_x - g_nmi->_sceneRect.left - 300;
+			if (g_ngi->_aniMan2) {
+				if (g_ngi->_aniMan2->_x < g_ngi->_sceneRect.left + 200)
+					g_ngi->_currentScene->_x = g_ngi->_aniMan2->_x - g_ngi->_sceneRect.left - 300;
 
-				if (g_nmi->_aniMan2->_x > g_nmi->_sceneRect.right - 200)
-					g_nmi->_currentScene->_x = g_nmi->_aniMan2->_x - g_nmi->_sceneRect.right + 300;
+				if (g_ngi->_aniMan2->_x > g_ngi->_sceneRect.right - 200)
+					g_ngi->_currentScene->_x = g_ngi->_aniMan2->_x - g_ngi->_sceneRect.right + 300;
 
 				res = 1;
 			}
 
-			g_nmi->_behaviorManager->update();
-			g_nmi->startSceneTrack();
+			g_ngi->_behaviorManager->update();
+			g_ngi->startSceneTrack();
 
 			return res;
 		}

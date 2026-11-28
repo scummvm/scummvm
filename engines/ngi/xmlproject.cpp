@@ -1226,14 +1226,14 @@ void SceneTag::loadSceneXML(const GameProject &project) {
 	Common::ScopedPtr<Scene> scene(new Scene());
 	scene->_sceneId = _sceneId;
 	const Common::Path path = Common::Path("data/res").join(_tag);
-	XMLSceneParser parser(project, *scene, g_nmi->getResourceLocale());
+	XMLSceneParser parser(project, *scene, g_ngi->getResourceLocale());
 	if (!parser.loadStream(SearchMan.createReadStreamForMember(path), path.toString()) || !parser.parse()) {
 		warning("Could not load Full Pipe Android scene %s", _tag.c_str());
 		return;
 	}
 
 	// Both files list every scene, the parsers pick the entries of this one.
-	if (g_nmi->isAndroidFullPipe() && _sceneId != SC_INV) {
+	if (g_ngi->isAndroidFullPipe() && _sceneId != SC_INV) {
 		parser.close();
 		if (!parser.loadFile("data/exits.xml") || !parser.parse())
 			return;
@@ -1257,8 +1257,8 @@ void SceneTag::loadSceneXML(const GameProject &project) {
 }
 
 Common::Error GameLoader::loadXML(const Common::Path &projectPath, const SceneTag *&start, int &width, int &height) {
-	if (g_nmi->getPlatform() == Common::kPlatformAndroid) {
-		const auto &files = g_nmi->_gameDescription->desc.filesDescriptions;
+	if (g_ngi->getPlatform() == Common::kPlatformAndroid) {
+		const auto &files = g_ngi->_gameDescription->desc.filesDescriptions;
 		const Common::FSNode gameDirectory(ConfMan.getPath("path"));
 		Common::ScopedPtr<Common::Archive> apk(Common::makeZipArchive(gameDirectory.getChild(files[0].fileName)));
 		Common::ScopedPtr<Common::Archive> obb(Common::makeZipArchive(gameDirectory.getChild(files[1].fileName)));
@@ -1284,7 +1284,7 @@ Common::Error GameLoader::loadXML(const Common::Path &projectPath, const SceneTa
 		return Common::Error(Common::kNoGameDataFoundError, "Could not find the Full Pipe Android start scene");
 	debugC(1, kDebugXML, "Loaded Full Pipe Android project, start scene %s (%hu)",
 		start->_tag.c_str(), static_cast<uint16>(start->_sceneId));
-	if (g_nmi->isAndroidFullPipe() && start->_sceneId == SC_INTRO1) {
+	if (g_ngi->isAndroidFullPipe() && start->_sceneId == SC_INTRO1) {
 		XMLWalkParser walkParser(project._walkData);
 		if (!walkParser.loadFile("data/data.xml") || !walkParser.parse())
 			return Common::Error(Common::kNoGameDataFoundError, "Could not read the Full Pipe Android walking movements");
@@ -1295,7 +1295,7 @@ Common::Error GameLoader::loadXML(const Common::Path &projectPath, const SceneTa
 	XMLObjectStateParser stateParser(*states);
 	if (!stateParser.loadFile("data/objstates.xml") || !stateParser.parse())
 		return Common::Error(Common::kNoGameDataFoundError, "Could not read the object states");
-	g_nmi->setState(sO_EggCracker, g_nmi->getStateValue(sO_EggCracker, sO_DidNotCrackEgg));
+	g_ngi->setState(sO_EggCracker, g_ngi->getStateValue(sO_EggCracker, sO_DidNotCrackEgg));
 	XMLSceneDataParser sceneDataParser(*_gameVar);
 	if (!sceneDataParser.loadFile("data/data.xml") || !sceneDataParser.parse())
 		return Common::Error(Common::kNoGameDataFoundError, "Could not read the scene data");
