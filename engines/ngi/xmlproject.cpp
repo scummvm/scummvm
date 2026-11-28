@@ -1053,7 +1053,7 @@ private:
 		}
 		if (parent->name == "EXITMANAGER") {
 			node->layout = _XMLkeys;
-			int16 id;
+			int16 id = 0;
 			if (node->name == "EXIT" && readId(node->values.getValOrDefault("vis_dst"), id)) {
 				if (PictureObject *object = _scene.findPictureObjectById(id, 0)) {
 					Exit exit;
@@ -1069,7 +1069,7 @@ private:
 		if (parent->name == "INTERACTIONS") {
 			node->layout = _XMLkeys;
 			_interaction = nullptr;
-			int16 sceneId;
+			int16 sceneId = 0;
 			if (node->name != "INTERACTION" || !readId(node->values.getValOrDefault("scene"), sceneId) || sceneId != _scene._sceneId)
 				return true;
 			Common::ScopedPtr<Interact> action(new Interact());
