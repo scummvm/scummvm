@@ -185,6 +185,7 @@ public:
 
 	bool setPicAniInfo(const PicAniInfo &picAniInfo);
 	int _angle = 0;
+	float _rotation = 0.0f; // Android: rotation in radians (XML rot), not rendered yet.
 	Common::Rect _hitRegion; // XML region in picture coordinates.
 	bool isPointInside(int x, int y);
 	bool hit(int x, int y);

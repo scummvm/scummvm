@@ -108,6 +108,7 @@ PictureObject::PictureObject(PictureObject *src) : GameObject(src) {
 	_ownsTexture = false;
 	_hitRegion = src->_hitRegion;
 	_angle = src->_angle;
+	_rotation = src->_rotation;
 	_ox2 = _x;
 	_oy2 = _y;
 	_pictureObject2List = src->_pictureObject2List;

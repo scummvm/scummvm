@@ -528,8 +528,24 @@ private:
 				XML_PROP(title, false)
 				XML_KEY(COMMAND)
 					commandLayout = layout.top();
-					XML_PROP(cmd, true)
+					XML_PROP(cmd, false)
+					XML_PROP(cmd_temp, false)
 					XML_PROP(interupt, false)
+					XML_PROP(scroll, false)
+					XML_PROP(param, false)
+					XML_PROP(intersect, false)
+					XML_PROP(achievementId, false)
+					XML_PROP(procent, false)
+					XML_PROP(item, false)
+					XML_PROP(taskId, false)
+					XML_PROP(check_closed, false)
+					XML_PROP(where, false)
+					XML_PROP(setHero, false)
+					XML_PROP(startFrame, false)
+					XML_PROP(int, false)
+					XML_PROP(sc, false)
+					XML_PROP(obj, false)
+					XML_PROP(act, false)
 					XML_PROP(scene, false)
 					XML_PROP(entr, false)
 					XML_PROP(needShow, false)
@@ -557,6 +573,10 @@ private:
 				KEY_END()
 			KEY_END()
 			XML_KEY(PICTURE)
+				XML_PROP(rot, false)
+				XML_PROP(scene, false)
+				XML_PROP(visible, false)
+				XML_PROP(texture, false)
 				XML_PROP(hitAlpha, false)
 				XML_PROP(filter, false)
 				XML_PROP(serializable, false)
@@ -793,8 +813,13 @@ private:
 			return false;
 
 		picture->_picture = new Texture();
+		picture->_rotation = strtof(node->values.getValOrDefault("rot").c_str(), nullptr);
+		// A picture may borrow its texture from another scene (scene 19 shows a scene 18 wheel).
+		int16 textureScene = _scene._sceneId;
+		if (node->values.contains("scene") && !readId(node->values["scene"], textureScene))
+			return parserError("Unknown texture scene " + node->values["scene"]);
 		const Common::String resource = Common::String::format("%08hu/%08hu",
-			getParentNode(node)->name == "INVENTORY" ? 0 : static_cast<uint16>(_scene._sceneId), static_cast<uint16>(picture->_id));
+			getParentNode(node)->name == "INVENTORY" ? 0 : static_cast<uint16>(textureScene), static_cast<uint16>(picture->_id));
 		loadTexture(*picture->_picture, resource, isLocalized(*node));
 		picture->setOXY2();
 		_scene.addPicture(picture.release());
@@ -836,6 +861,9 @@ private:
 
 	bool parserCallback_BHVR_SOUND(ParserNode *node) {
 		BehaviorSound sound = {};
+		// Some scenes keep an unfinished entry with an empty id: it never plays (percent 0).
+		if (node->values.getValOrDefault("id").empty())
+			return true;
 		if (!readId(node->values["id"], sound._soundId))
 			return parserError("Unknown behavior sound " + node->values["id"]);
 		sound._delay = strtoul(node->values.getValOrDefault("delay").c_str(), nullptr, 10);
@@ -857,9 +885,10 @@ private:
 	}
 
 	bool parserCallback_BHVR_MOVE(ParserNode *node) {
-		int16 staticsId;
-		if (!readId(node->values["static"], staticsId))
-			return parserError("Unknown statics in BHVR_MOVE");
+		// An empty static is an unfinished entry (id 0, percent 0): it never starts.
+		int16 staticsId = 0;
+		if (!node->values.getValOrDefault("static").empty() && !readId(node->values["static"], staticsId))
+			return parserError("Unknown statics '" + node->values["static"] + "' in BHVR_MOVE");
 		BehaviorMove &move = _behaviorAni->addMove(staticsId);
 		if ((node->values.contains("id") && !readId(node->values["id"], move._movementId)) ||
 				(node->values.contains("queue") && !readId(node->values["queue"], move._queueId)))
@@ -879,8 +908,12 @@ private:
 
 	bool parserCallback_COMMAND(ParserNode *node) {
 		Common::ScopedPtr<Command> cmd(new Command());
-		Common::String kind = node->values["cmd"];
+		Common::String kind = node->values.getValOrDefault("cmd");
 		kind.toUppercase();
+		// A command whose "cmd" was renamed to "cmd_temp" is disabled in the data.
+		if (kind.empty() && node->values.contains("cmd_temp"))
+			return true;
+		cmd->_args = node->values;
 		cmd->_excFlags = 2;
 		cmd->_wait = boolProperty(*node, "wait");
 		cmd->_param = atoi(node->values.getValOrDefault("copy").c_str());
@@ -905,8 +938,11 @@ private:
 			idProperty = "entr";
 		} else if (kind == "ADD_INV_ITEM" || kind == "REMOVE_INV_ITEM") {
 			cmd->_cmd = kind == "ADD_INV_ITEM" ? kCmdAddInvItem : kCmdRemoveInvItem;
-			if (!readId(node->values.getValOrDefault("id"), cmd->_parentId))
-				return parserError("Unknown inventory item");
+			if (!readId(node->values.getValOrDefault("id"), cmd->_parentId)) {
+				// ANI_INV_FIRECAN and ANI_INV_STOPPER are used by interactions but defined nowhere.
+				warning("Dropping %s command with unknown item '%s'", kind.c_str(), node->values.getValOrDefault("id").c_str());
+				return true;
+			}
 		} else if (kind == "USER" && node->values.getValOrDefault("type") == "SET_LOGIC") {
 			cmd->_cmd = kCmdSetLogic;
 			cmd->_messageName = node->values.getValOrDefault("title");
@@ -918,7 +954,7 @@ private:
 				return parserError("Unknown object in MOVE_TO_STATIC");
 			if (!node->values.getValOrDefault("static").empty())
 				idProperty = "static";
-		} else if (kind == "USER" || kind == "12" || kind == "SET_STATIC" || kind == "25") {
+		} else if (kind == "USER" || kind == "12" || kind == "SET_STATIC" || kind == "25" || kind == "SET_ACTIVE_INTERACTION") {
 			cmd->_cmd = kCmdUser;
 			cmd->_messageName = node->values.getValOrDefault("type", kind);
 			cmd->_wait = 0;
@@ -958,8 +994,12 @@ private:
 		}
 		if (idProperty) {
 			int16 id;
-			if (!readId(node->values.getValOrDefault(idProperty), id))
-				return parserError("Unknown " + Common::String(idProperty) + " in " + kind);
+			if (!readId(node->values.getValOrDefault(idProperty), id)) {
+				// The shipped data names a few movements that exist nowhere (MV_MAN6_PUSHBUTTON, ...). The original
+				// resolves them to id 0 and does nothing, so the command is dropped.
+				warning("Dropping %s command with unknown %s '%s'", kind.c_str(), idProperty, node->values.getValOrDefault(idProperty).c_str());
+				return true;
+			}
 			cmd->_messageNum = id;
 		}
 		if (getParentNode(node)->name == "INTERACTION") {

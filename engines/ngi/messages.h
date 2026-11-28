@@ -133,6 +133,8 @@ class Message : public CObject {
 class Command : public Message {
  public:
 	Common::String _messageName;
+	// Android: every attribute of the XML command (the original keeps them as named parameters).
+	Common::StringMap _args;
 	bool _mirror = false;
 	int _messageNum;
 	int _field_3C;
