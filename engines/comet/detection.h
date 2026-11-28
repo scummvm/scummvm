@@ -25,6 +25,8 @@
 
 #include "engines/advancedDetector.h"
 
+#define GAMEOPTION_COPY_PROTECTION GUIO_GAMEOPTIONS1
+
 namespace Comet {
 
 enum CometGameID {

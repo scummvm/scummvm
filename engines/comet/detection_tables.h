@@ -44,7 +44,7 @@ const CometGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformDOS,
 			ADGF_NO_FLAGS,
-			GUIO1(GUIO_NONE)
+			GUIO1(GAMEOPTION_COPY_PROTECTION)
 		},
 		GID_COMET,
 		GF_FLOPPY
@@ -146,7 +146,7 @@ const CometGameDescription gameDescriptions[] = {
 			Common::ES_ESP,
 			Common::kPlatformDOS,
 			ADGF_NO_FLAGS,
-			GUIO1(GUIO_NONE)
+			GUIO1(GAMEOPTION_COPY_PROTECTION)
 		},
 		GID_COMET,
 		GF_FLOPPY

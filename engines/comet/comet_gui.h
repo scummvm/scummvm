@@ -186,6 +186,28 @@ protected:
 	void playTileSound();
 };
 
+class GuiProtection {
+public:
+	GuiProtection(CometEngine *vm) : _vm(vm) {}
+	bool run();
+
+	enum { kLetters = 11, kNumbers = 16, kCellWords = 22, kRounds = 2, kMaxWrong = 3 };
+	typedef uint32 (*RandomFn)(void *context);
+	// One grid: the asked reference (letter 0..10, number 0..15),
+	// the cell that shows its picture, and for every cell the sheet reference it shows
+	struct Grid {
+		int letter, number, answerColumn, answerRow;
+		int cellLetter[3][3], cellNumber[3][3];
+	};
+	// `n` is 0 for n < 2, else the generator's value modulo n; the answer cell draws its random numbers like any other cell
+	static void makeGrid(RandomFn next, void *context, Grid &grid);
+	static void applyDirectionBits(int &row, int &column, int bits);
+	static void answered(bool right, int &round, int &wrong);
+	static bool playing(int round, int wrong) { return round < kRounds && wrong != kMaxWrong; }
+protected:
+	CometEngine *_vm;
+};
+
 struct SavegameItem {
 	Common::String description;
 	Common::String filename;

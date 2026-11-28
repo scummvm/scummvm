@@ -23,9 +23,29 @@
 #include "common/system.h"
 #include "common/savefile.h"
 #include "common/algorithm.h"
+#include "common/translation.h"
 
 #include "comet/comet.h"
 #include "comet/metaengine.h"
+
+static const ADExtraGuiOptionsMap optionsList[] = {
+	{
+		GAMEOPTION_COPY_PROTECTION,
+		{
+			_s("Copy protection"),
+			_s("Enable original copy protection for the floppy version"),
+			"copy_protection",
+			true,
+			0,
+			0
+		}
+	},
+	AD_EXTRA_GUI_OPTIONS_TERMINATOR
+};
+
+const ADExtraGuiOptionsMap *CometMetaEngine::getAdvancedExtraGuiOptions() const {
+	return optionsList;
+}
 
 const char *CometMetaEngine::getName() const {
 	return "comet";

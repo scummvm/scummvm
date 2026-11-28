@@ -31,6 +31,7 @@ public:
 
 	Common::Error createInstance(OSystem *syst, Engine **engine, const Comet::CometGameDescription *desc) const override;
 
+	const ADExtraGuiOptionsMap *getAdvancedExtraGuiOptions() const override;
 	bool hasFeature(MetaEngineFeature f) const override;
 	SaveStateList listSaves(const char *target) const override;
 	int getMaximumSaveSlot() const override;

@@ -245,7 +245,7 @@ int GuiInventory::run() {
 		default:
 			break;
 		}
-		
+
 		if (doWarpMouse) {
 			_vm->warpMouseToRect(inventorySlotRects[currentItem - firstItem + 2]);
 			doWarpMouse = false;
@@ -357,11 +357,11 @@ int GuiCommandBar::keyAction(bool floppy, Common::KeyCode keyCode, int &selected
 
 int GuiCommandBar::handleCommandBar() {
 	static const GuiRectangle commandBarRects[] = {
-		{  6, 4,  41, 34, kCBAVerbTalk}, 
-		{ 51, 4,  86, 34, kCBAVerbGet}, 
+		{  6, 4,  41, 34, kCBAVerbTalk},
+		{ 51, 4,  86, 34, kCBAVerbGet},
 		{ 96, 4, 131, 34, kCBAUseItem},
-		{141, 4, 176, 34, kCBAVerbLook}, 
-		{186, 4, 221, 34, kCBAInventory}, 
+		{141, 4, 176, 34, kCBAVerbLook},
+		{186, 4, 221, 34, kCBAInventory},
 		{231, 4, 266, 34, kCBAMapOrJournal},
 		{276, 4, 311, 34, kCBAMenu}};
 	const int commandBarItemCount = 6; // Intentionally doesn't match actual count!
@@ -371,7 +371,7 @@ int GuiCommandBar::handleCommandBar() {
 
 	int commandBarStatus = 0;
 	_animFrameCounter = 0;
-	
+
 	_vm->_input->waitForKeys();
 	_vm->setMouseCursor(-1);
 
@@ -389,7 +389,7 @@ int GuiCommandBar::handleCommandBar() {
 
 		if (mouseSelectedItem != kCBANone)
 			_commandBarSelectedItem = mouseSelectedItem;
-			
+
 		drawCommandBar(_commandBarSelectedItem);
 		_animFrameCounter++;
 		_vm->syncUpdate();
@@ -432,12 +432,12 @@ int GuiCommandBar::handleCommandBar() {
 			_vm->warpMouseToRect(commandBarRects[_commandBarSelectedItem]);
 			doWarpMouse = false;
 		}
-		
+
 		if (commandBarAction >= 0) {
 			drawCommandBar(commandBarAction);
 			_vm->_screen->update();
 		}
-		
+
 		switch (commandBarAction) {
 		case kCBANone:
 			break;
@@ -503,13 +503,13 @@ int GuiMainMenu::run() {
 	while (mainMenuStatus == 0 && !_vm->shouldQuit()) {
 		int mouseSelectedItem, mainMenuAction = kMMANone;
 		bool doWarpMouse = false;
-	
+
 		mouseSelectedItem = _vm->findRect(mainMenuRects, _vm->_input->getMouseX(), _vm->_input->getMouseY(), 4, kMMANone);
 		if (mouseSelectedItem != kMMANone)
 			_mainMenuSelectedItem = mouseSelectedItem;
-			
+
 		drawMainMenu(_mainMenuSelectedItem);
-		
+
 		_vm->syncUpdate();
 
 		_vm->_input->handleEvents();
@@ -561,7 +561,7 @@ int GuiMainMenu::run() {
 		default:
 			break;
 		}
-		
+
 		if (doWarpMouse) {
 			_vm->warpMouseToRect(mainMenuRects[_mainMenuSelectedItem]);
 			doWarpMouse = false;
@@ -597,7 +597,7 @@ int GuiMainMenu::run() {
 		}
 
 		_vm->_input->waitForKeys();
-	
+
 	}
 
 	_vm->_input->waitForKeys();
@@ -809,7 +809,7 @@ int GuiOptionsMenu::run() {
 	const int kOMADefMusicVol	= 8;
 	const int kOMADefSoundVol	= 9;
 	const int kOMADefGameSpeed	= 10;
-	
+
 	const int kVolumeConversionFactor = 17;
 
 	static const GuiRectangle optionsMenuRects[] = {
@@ -841,7 +841,7 @@ int GuiOptionsMenu::run() {
 	textSpeed = ConfMan.getInt("text_speed");
 	gameSpeed = ConfMan.getInt("game_speed");
 	language = 1;
-	
+
 	_vm->_input->waitForKeys();
 
 	while (optionsMenuStatus == 0 && !_vm->shouldQuit()) {
@@ -1200,7 +1200,7 @@ int GuiTownMap::run() {
 	if (!_vm->isFloppy()) {
 		CursorMan.showMouse(false);
 		_vm->_system->warpMouse(cursorX, cursorY);
-	}	
+	}
 
 	while (mapStatus == 0 && !_vm->shouldQuit()) {
 
@@ -1275,7 +1275,7 @@ int GuiTownMap::run() {
 			drawIcon(50);
 			if (currMapLocation != -1) {
 				byte *locationName = _vm->_textReader->getString(2, 40 + currMapLocation);
-				_vm->_screen->drawTextOutlined(MIN(cursorX - 2, 283 - _vm->_screen->getTextWidth(locationName)), 
+				_vm->_screen->drawTextOutlined(MIN(cursorX - 2, 283 - _vm->_screen->getTextWidth(locationName)),
 					cursorY - 6, locationName, 119, 120);
 			} else {
 				drawIcon(51, cursorX, cursorY);
@@ -1338,7 +1338,7 @@ int GuiJournal::handleReadBook() {
 	_vm->_talkText->setVoiceFileIndex(7);
 
 	while (bookStatus == 0) {
-	
+
 		int bookAction = kBANone, mouseSelectedRect;
 
 		if (currPageNumber != pageNumber) {
@@ -1466,6 +1466,137 @@ void GuiJournal::bookTurnPageTextEffect(bool turnDirection, int pageTextIndex, i
 
 // GuiPuzzle
 
+static uint32 protectionRandom(void *context) {
+	return ((CometEngine *)context)->_rnd->getRandomNumber(32767);
+}
+
+static int protectionDraw(GuiProtection::RandomFn next, void *context, int count) {
+	return count < 2 ? 0 : (int)(next(context) % (uint32)count);
+}
+
+void GuiProtection::makeGrid(RandomFn next, void *context, Grid &grid) {
+	grid.letter = protectionDraw(next, context, kLetters);
+	grid.number = protectionDraw(next, context, kNumbers);
+	grid.answerColumn = protectionDraw(next, context, 3);
+	grid.answerRow = protectionDraw(next, context, 3);
+	for (int column = 0; column < 3; column++) {
+		for (int row = 0; row < 3; row++) {
+			int letter, number;
+			do {
+				letter = protectionDraw(next, context, kLetters);
+				number = protectionDraw(next, context, kNumbers);
+			} while (letter == grid.letter && number == grid.number);
+			if (column == grid.answerColumn && row == grid.answerRow) {
+				letter = grid.letter;
+				number = grid.number;
+			}
+			grid.cellLetter[column][row] = letter;
+			grid.cellNumber[column][row] = number;
+		}
+	}
+}
+
+void GuiProtection::applyDirectionBits(int &row, int &column, int bits) {
+	if ((bits & 1) && row > 0)
+		row--;
+	if ((bits & 2) && row < 2)
+		row++;
+	if ((bits & 4) && column > 0)
+		column--;
+	if ((bits & 8) && column < 2)
+		column++;
+}
+
+void GuiProtection::answered(bool right, int &round, int &wrong) {
+	if (right) {
+		wrong = 0; // a right answer clears the wrong count
+		round++;
+	} else {
+		wrong++;
+	}
+}
+
+bool GuiProtection::run() {
+	uint32 sheetSize = 0;
+	byte *sheetRaw = _vm->_res->loadRawFromPak("A05.PAK", 18, &sheetSize);
+	Common::Array<uint16> sheet;
+	for (uint32 i = 0; i + 1 < sheetSize; i += 2)
+		sheet.push_back(READ_LE_UINT16(sheetRaw + i));
+	delete[] sheetRaw;
+	if (sheet.size() < (uint)(kLetters * kNumbers * kCellWords))
+		return true;
+
+	AnimationResource *sprite = _vm->_animationMan->loadAnimationResource("A05.PAK", 19);
+	Screen *screen = _vm->_screen;
+	int round = 0, wrong = 0;
+	int frameColor = 0;
+	bool firstFrame = true;
+
+	CursorMan.showMouse(false);
+
+	while (playing(round, wrong) && !_vm->shouldQuit()) {
+		Grid grid;
+		makeGrid(protectionRandom, _vm, grid);
+		int row = 0, column = 0;
+		bool confirmed = false;
+
+		while (!confirmed && !_vm->shouldQuit()) {
+			_vm->_input->handleEvents();
+
+			screen->clear();
+			screen->drawAnimationElement(sprite, 0, 0, 0);
+
+			byte *title = _vm->_textReader->getString(2, 37 + round);
+			screen->drawTextOutlined((320 - screen->getTextWidth(title)) / 2, 160, title, 0xC1, 0x5D);
+
+			byte *prompt = _vm->_textReader->getString(2, 39);
+			const int promptWidth = screen->getTextWidth(prompt);
+			const int promptX = (320 - promptWidth - 20) / 2;
+			char letterText[2] = {(char)('A' + grid.letter), 0};
+			char numberText[8];
+			snprintf(numberText, sizeof(numberText), "%d", grid.number + 1);
+			screen->drawTextOutlined(promptX, 180, prompt, 0xC1, 0x5D);
+			screen->drawTextOutlined(promptX + promptWidth + 10, 180, (const byte *)letterText, 0xC1, 0x5D);
+			screen->drawTextOutlined(promptX + promptWidth + 20, 180, (const byte *)numberText, 0xC1, 0x5D);
+
+			for (int c = 0; c < 3; c++) {
+				for (int r = 0; r < 3; r++) {
+					screen->setClipRect(0x58 + 48 * c, 0x0C + 48 * r, 0x80 + 48 * c, 0x34 + 48 * r);
+					const uint16 *cell = &sheet[(grid.cellNumber[c][r] * kLetters + grid.cellLetter[c][r]) * kCellWords];
+					for (int i = 0; i < cell[0] && i < 7; i++)
+						screen->drawAnimationElement(sprite, cell[3 + 3 * i], cell[1 + 3 * i] + 0x58 + 48 * c, cell[2 + 3 * i] + 0x0C + 48 * r);
+					screen->setClipRect(0, 0, 319, 199);
+				}
+			}
+
+			const int phase = frameColor % 14;
+			screen->frameRect(0x56 + 48 * column, 0x0A + 48 * row, 0x82 + 48 * column, 0x36 + 48 * row, 0x38 + (phase < 8 ? phase : 14 - phase));
+			frameColor++;
+
+			if (firstFrame) {
+				screen->setFadeType(kFadeIn);
+				screen->setFadeStep(10);
+				firstFrame = false;
+			}
+			_vm->syncUpdate();
+
+			const int bits = _vm->_input->getKeyDirection();
+			applyDirectionBits(row, column, bits);
+			if (bits)
+				_vm->_input->waitForKeys();
+			if (_vm->_input->getLastKey() == Common::KEYCODE_RETURN) {
+				confirmed = true;
+				_vm->_input->waitForButtonRelease();
+			}
+		}
+		if (confirmed)
+			answered(column == grid.answerColumn && row == grid.answerRow, round, wrong);
+	}
+
+	delete sprite;
+	return wrong == 0 && round >= kRounds;
+}
+
 int GuiPuzzle::run() {
 	return runPuzzle();
 }
@@ -1515,11 +1646,11 @@ int GuiPuzzle::runPuzzle() {
 	};
 
 	static const struct { int col, row; } rectToColRow[] = {
-		{1, 0}, {2, 0}, {3, 0}, {4, 0}, 
-		{5, 1}, {5, 2}, {5, 3}, {5, 4}, 
-		{1, 5}, {2, 5}, {3, 5}, {4, 5}, 
-		{0, 1}, {0, 2}, {0, 3}, {0, 4}, 
-		{0, 0}, {5, 0}, {5, 5}, {0, 5} 
+		{1, 0}, {2, 0}, {3, 0}, {4, 0},
+		{5, 1}, {5, 2}, {5, 3}, {5, 4},
+		{1, 5}, {2, 5}, {3, 5}, {4, 5},
+		{0, 1}, {0, 2}, {0, 3}, {0, 4},
+		{0, 0}, {5, 0}, {5, 5}, {0, 5}
 	};
 
 	int puzzleStatus = 0;
@@ -1537,7 +1668,7 @@ int GuiPuzzle::runPuzzle() {
 		}
 	}
 
-	_fingerBackground = NULL;	
+	_fingerBackground = NULL;
 	_puzzleTableRow = 0;
 	_puzzleTableColumn = 0;
 
@@ -1548,7 +1679,7 @@ int GuiPuzzle::runPuzzle() {
 		_vm->_input->handleEvents();
 
 		if (!_vm->isFloppy()) {
-			/* Comet CD: Find out which tile is selected and convert 
+			/* Comet CD: Find out which tile is selected and convert
 			   mouse coords to tile coords.
 			*/
 			int mouseSelectedTile;
@@ -1563,7 +1694,7 @@ int GuiPuzzle::runPuzzle() {
 					_puzzleTableRow = rectToColRow[mouseSelectedTile].row;
 				} else if (mouseSelectedTile == 20) {
 					_puzzleTableColumn = (puzzleCursorX - 119) / 24 + 1;
-					_puzzleTableRow = (puzzleCursorY - 60) / 24 + 1; 
+					_puzzleTableRow = (puzzleCursorY - 60) / 24 + 1;
 				} else {
 					_puzzleTableColumn = 0;
 					_puzzleTableRow = 0;
@@ -1648,7 +1779,7 @@ int GuiPuzzle::runPuzzle() {
 				}
 				_vm->_system->warpMouse(puzzleCursorX, puzzleCursorY);
 			}
-			
+
 		}
 
 		if (_vm->_input->getKeyCode() == Common::KEYCODE_ESCAPE || _vm->_input->rightButton()) {
@@ -1704,7 +1835,7 @@ void GuiPuzzle::drawFinger() {
 		if ((fingerX == 228 || fingerY == 168) && (fingerX != _prevFingerX || fingerY != _prevFingerY))
 			_vm->_screen->grabRect(_fingerBackground, fingerX, fingerY);
 		_vm->_screen->drawAnimationElement(_puzzleSprite, 18, fingerX, fingerY);
-		_prevFingerX = fingerX; 
+		_prevFingerX = fingerX;
 		_prevFingerY = fingerY;
 	}
 }
@@ -1713,12 +1844,12 @@ void GuiPuzzle::drawField() {
 	_vm->_screen->drawAnimationElement(_puzzleSprite, 17, 0, 0);
 	for (int columnIndex = 1; columnIndex <= 4; columnIndex++)
 		for (int rowIndex = 1; rowIndex <= 4; rowIndex++)
-			drawTile(columnIndex, rowIndex, 0, 0);		
+			drawTile(columnIndex, rowIndex, 0, 0);
 	drawFinger();
 }
 
 void GuiPuzzle::drawTile(int columnIndex, int rowIndex, int xOffs, int yOffs) {
-	_vm->_screen->drawAnimationElement(_puzzleSprite, _puzzleTiles[columnIndex][rowIndex], 
+	_vm->_screen->drawAnimationElement(_puzzleSprite, _puzzleTiles[columnIndex][rowIndex],
 		119 + (columnIndex - 1) * 24 + xOffs, 60 + (rowIndex - 1) * 24 + yOffs);
 }
 
@@ -1887,7 +2018,7 @@ int GuiSaveLoadMenu::run() {
 			selectedItem = mouseSelectedItem;
 
 		drawSaveLoadMenu(selectedItem);
-		
+
 		_vm->syncUpdate();
 
 		_vm->_input->handleEvents();
@@ -1960,7 +2091,7 @@ void GuiSaveLoadMenu::drawSaveLoadMenu(int selectedItem) {
 		drawSavegameDescription(_savegames[itemIndex].description, itemIndex);
 	_vm->_screen->frameRect(x - 2, y + selectedItem * itemHeight - 2, x + 138, y + selectedItem * itemHeight + 9, 119);
 }
-	
+
 void GuiSaveLoadMenu::loadSavegamesList() {
 	debug("GuiSaveLoadMenu::loadSavegamesList()");
 
@@ -2013,7 +2144,7 @@ int GuiSaveLoadMenu::handleEditSavegameDescription(int savegameIndex) {
 		else if (_vm->_input->rightButton())
 			editSavegameDescriptionStatus = 2;
 
-		// Local event polling since handleEvents seems to drop characters for some reason...	
+		// Local event polling since handleEvents seems to drop characters for some reason...
 		while (g_system->getEventManager()->pollEvent(event)) {
 			switch (event.type) {
 			case Common::EVENT_KEYDOWN:

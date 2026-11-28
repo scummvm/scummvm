@@ -182,6 +182,7 @@ Common::Error CometEngine::run() {
 
 	// Default values
 	ConfMan.registerDefault("text_speed", 1);
+	ConfMan.registerDefault("copy_protection", true);
 	ConfMan.registerDefault("game_speed", 2);
 	
 	_systemMouseCursor = new SystemMouseCursor();
@@ -333,6 +334,11 @@ Common::Error CometEngine::run() {
 		if (ConfMan.getInt("boot_param") != 1) {
 			// Play the intro
 			introMainLoop();
+			if (isFloppy() && !shouldQuit() && ConfMan.getBool("copy_protection")) {
+				GuiProtection protection(this);
+				if (!protection.run())
+					quitGame();
+			}
 		} else {
 			_moduleNumber = 9;
 			_sceneNumber = 9;
