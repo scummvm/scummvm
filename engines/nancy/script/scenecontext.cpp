@@ -514,6 +514,10 @@ void SceneContext::runFrame(double elapsedTime) {
 	applyStreamPause();
 
 	// The records made since the last frame join in
+	for (Record *record : _newRecords) {
+		record->join();
+	}
+
 	_records.push_back(_newRecords);
 	_newRecords.clear();
 

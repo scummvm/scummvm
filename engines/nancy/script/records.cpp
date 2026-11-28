@@ -1228,7 +1228,7 @@ void OverrideRecord::registerGraphics() {
 
 void OverrideRecord::onZChanged() {
 	if (_canvas) {
-		_canvas->setScriptZ(getZ(), getContext(), getCreationOrder());
+		_canvas->setScriptZ(getZ(), getContext(), getDrawOrder());
 	}
 }
 
@@ -1300,7 +1300,7 @@ void OverrideRecord::updateGraphics() {
 		_canvas->_drawSurface.create(bounds.width(), bounds.height(), g_nancy->_graphics->getTransparentPixelFormat());
 		_canvas->_drawSurface.clear(0);
 		_canvas->moveTo(bounds);
-		_canvas->setScriptZ(getZ(), getContext(), getCreationOrder());
+		_canvas->setScriptZ(getZ(), getContext(), getDrawOrder());
 		_canvas->registerGraphics();
 		_renderSurface.create(bounds.width(), bounds.height(), _canvas->_drawSurface.format);
 	}
@@ -1696,7 +1696,7 @@ void FlashlightRecord::applyRects() {
 }
 
 void FlashlightRecord::onZChanged() {
-	_graphic.setScriptZ(getZ(), getContext(), getCreationOrder());
+	_graphic.setScriptZ(getZ(), getContext(), getDrawOrder());
 }
 
 void FlashlightRecord::registerGraphics() {
@@ -1763,10 +1763,10 @@ bool FlashlightRecord::setField(const Common::String &key) {
 }
 
 void OverlayRecord::onZChanged() {
-	_graphic.setScriptZ(getZ(), getContext(), getCreationOrder());
+	_graphic.setScriptZ(getZ(), getContext(), getDrawOrder());
 #ifdef ENABLE_NANCY_V5
 	if (_hasCopyGraphic) {
-		_copyGraphic.setScriptZ(getZ(), getContext(), getCreationOrder());
+		_copyGraphic.setScriptZ(getZ(), getContext(), getDrawOrder());
 	}
 #endif
 }
@@ -1966,7 +1966,7 @@ int OverlayRecord::addCopy() {
 		_hasCopyGraphic = true;
 		_copyGraphic.init();
 		_copyGraphic.setVisible(false);
-		_copyGraphic.setScriptZ(getZ(), getContext(), getCreationOrder());
+		_copyGraphic.setScriptZ(getZ(), getContext(), getDrawOrder());
 		_copyGraphic.registerGraphics();
 	}
 
@@ -2390,7 +2390,7 @@ bool AnimOverlayRecord::prepareReset() {
 }
 
 void AnimOverlayRecord::onZChanged() {
-	_graphic.setScriptZ(getZ(), getContext(), getCreationOrder());
+	_graphic.setScriptZ(getZ(), getContext(), getDrawOrder());
 }
 
 void AnimOverlayRecord::registerGraphics() {
@@ -3059,7 +3059,7 @@ void TextRecord::run(double sceneTime, double elapsedTime) {
 }
 
 void TextRecord::onZChanged() {
-	_graphic.setScriptZ(getZ(), getContext(), getCreationOrder());
+	_graphic.setScriptZ(getZ(), getContext(), getDrawOrder());
 }
 
 void TextRecord::registerGraphics() {
@@ -3457,7 +3457,7 @@ void MovieRecord::registerGraphics() {
 }
 
 void MovieRecord::onZChanged() {
-	_graphic.setScriptZ(getZ(), getContext(), getCreationOrder());
+	_graphic.setScriptZ(getZ(), getContext(), getDrawOrder());
 }
 
 void MovieRecord::updateGraphics() {
