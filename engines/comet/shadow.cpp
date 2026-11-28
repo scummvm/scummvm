@@ -667,6 +667,7 @@ void CometEngine::handleKeyInput() {
 		break;
 	case Common::KEYCODE_RETURN:
 		_talkText->stopText();
+		_input->waitForKeys();
 		break;
 	default:
 		if (_input->getKeyCode() == Common::KEYCODE_TAB || _input->rightButton()) {
