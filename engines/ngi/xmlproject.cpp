@@ -803,7 +803,7 @@ private:
 
 		const char *idProperty = nullptr;
 		if (kind == "SHOW" || kind == "1") {
-			cmd->_cmd = 5;
+			cmd->_cmd = kCmdShow;
 			cmd->_wait = 0;
 			if (!readId(node->values.getValOrDefault("ani"), cmd->_parentId))
 				return parserError("Unknown animation in SHOW");
@@ -815,59 +815,59 @@ private:
 			cmd->_z = atoi(node->values.getValOrDefault("z", "-1").c_str());
 			cmd->_auxParam = node->values.contains("mirror") ? (int)boolProperty(*node, "mirror") : -1;
 		} else if (kind == "SETSCENE") {
-			cmd->_cmd = Command::kCmdSetScene;
+			cmd->_cmd = kCmdSetScene;
 			if (!readId(node->values.getValOrDefault("scene"), cmd->_parentId))
 				return parserError("Unknown destination scene");
 			idProperty = "entr";
 		} else if (kind == "ADD_INV_ITEM" || kind == "REMOVE_INV_ITEM") {
-			cmd->_cmd = kind == "ADD_INV_ITEM" ? 56 : 57;
+			cmd->_cmd = kind == "ADD_INV_ITEM" ? kCmdAddInvItem : kCmdRemoveInvItem;
 			if (!readId(node->values.getValOrDefault("id"), cmd->_parentId))
 				return parserError("Unknown inventory item");
 		} else if (kind == "USER" && node->values.getValOrDefault("type") == "SET_LOGIC") {
-			cmd->_cmd = Command::kCmdSetLogic;
+			cmd->_cmd = kCmdSetLogic;
 			cmd->_messageName = node->values.getValOrDefault("title");
 			cmd->_messageNum = intProperty(*node, "state");
 		} else if (kind == "USER" && node->values.getValOrDefault("type") == "MOVE_TO_STATIC") {
-			cmd->_cmd = 19;
+			cmd->_cmd = kCmdMoveToStatic;
 			cmd->_auxParam = !node->values.contains("needShow") || boolProperty(*node, "needShow");
 			if (!readId(node->values.getValOrDefault("ani"), cmd->_parentId))
 				return parserError("Unknown object in MOVE_TO_STATIC");
 			if (!node->values.getValOrDefault("static").empty())
 				idProperty = "static";
 		} else if (kind == "USER" || kind == "12" || kind == "SET_STATIC" || kind == "25") {
-			cmd->_cmd = 63;
+			cmd->_cmd = kCmdUser;
 			cmd->_messageName = node->values.getValOrDefault("type", kind);
 			cmd->_wait = 0;
 		} else if (kind == "START_MOVEMENT" || kind == "3") {
-			cmd->_cmd = 1;
+			cmd->_cmd = kCmdStartMovement;
 			cmd->_mirror = boolProperty(*node, "mirror");
 			if (!readId(node->values.getValOrDefault("ani"), cmd->_parentId))
 				return parserError("Unknown animation in START_MOVEMENT");
 			idProperty = "mov";
 		} else if (kind == "HIDE" || kind == "2") {
-			cmd->_cmd = 6;
+			cmd->_cmd = kCmdHide;
 			cmd->_wait = 0;
 			if (!readId(node->values.getValOrDefault("vis"), cmd->_parentId))
 				return parserError("Unknown object in HIDE");
 		} else if (kind == "QUEUE" || kind == "24") {
-			cmd->_cmd = 18;
+			cmd->_cmd = kCmdQueue;
 			idProperty = "id";
 		} else if (kind == "SOUND" || kind == "7") {
 			if (cmd->_wait)
 				return parserError("Waiting for an XML sound is not implemented");
-			cmd->_cmd = 35;
+			cmd->_cmd = kCmdSound;
 			cmd->_param = boolProperty(*node, "cycled");
 			cmd->_z = boolProperty(*node, "stop") ? 2 : 1;
 			if (!readId(node->values.getValOrDefault("id"), cmd->_messageNum))
 				return parserError("Unknown sound in SOUND");
 		} else if (kind == "MESSAGE" || kind == "5") {
-			cmd->_cmd = 17;
+			cmd->_cmd = kCmdMessage;
 			cmd->_messageName = node->values.getValOrDefault("msg");
 			uint32 id;
 			if (_project._objectIds.findId(cmd->_messageName, id))
 				cmd->_messageNum = id;
 		} else if (kind == "PAUSE" || kind == "22") {
-			cmd->_cmd = Command::kCmdPause;
+			cmd->_cmd = kCmdPause;
 			cmd->_messageNum = MAX(0, atoi(node->values.getValOrDefault("delay").c_str()));
 		} else {
 			return parserError("Unsupported XML command " + kind);

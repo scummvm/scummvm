@@ -144,7 +144,7 @@ void sceneIntro_end() {
 }
 
 int sceneHandlerIntro(Command *ex) {
-	if (ex->_cmd != 17)
+	if (ex->_cmd != kCmdMessage)
 		return 0;
 
 	if (g_nmi->isAndroidFullPipe() && !ex->_messageName.empty()) {

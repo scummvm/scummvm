@@ -80,7 +80,7 @@ void sceneHandler21_doWiggle() {
 }
 
 int sceneHandler21(Command *cmd) {
-	if (cmd->_cmd != 17)
+	if (cmd->_cmd != kCmdMessage)
 		return 0;
 
 	switch (cmd->_messageNum) {

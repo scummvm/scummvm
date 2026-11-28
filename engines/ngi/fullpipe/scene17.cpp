@@ -163,7 +163,7 @@ void sceneHandler17_updateFlies() {
 
 
 int sceneHandler17(Command *cmd) {
-	if (cmd->_cmd != 17)
+	if (cmd->_cmd != kCmdMessage)
 		return 0;
 
 	switch (cmd->_messageNum) {

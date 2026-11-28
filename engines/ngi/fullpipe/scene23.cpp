@@ -367,7 +367,7 @@ void sceneHandler23_sendClick(AniObject *ani) {
 		break;
 	}
 
-	Command *ex = new Command(0, 17, msg, 0, 0, 0, 1, 0, 0, 0);
+	Command *ex = new Command(0, kCmdMessage, msg, 0, 0, 0, 1, 0, 0, 0);
 	ex->_excFlags |= 3;
 
 	ex->postMessage();
@@ -411,12 +411,12 @@ void sceneHandler23_fromStool(Command *cmd) {
 		mq->setFlags(mq->getFlags() | 1);
 		mq->run(nullptr);
 
-		cmd->_cmd = 0;
+		cmd->_cmd = kCmdNone;
 	}
 }
 
 int sceneHandler23(Command *cmd) {
-	if (cmd->_cmd != 17)
+	if (cmd->_cmd != kCmdMessage)
 		return 0;
 
 	switch (cmd->_messageNum) {
@@ -499,7 +499,7 @@ int sceneHandler23(Command *cmd) {
 
 			if (ani && ani->_id == ANI_CALENDWHEEL) {
 				sceneHandler23_sendClick(ani);
-				cmd->_cmd = 0;
+				cmd->_cmd = kCmdNone;
 			}
 
 			sceneHandler23_checkReachingTop();
@@ -510,14 +510,14 @@ int sceneHandler23(Command *cmd) {
 				if (picId == PIC_SC23_LADDER) {
 					sceneHandler23_exitCalendar();
 
-					cmd->_cmd = 0;
+					cmd->_cmd = kCmdNone;
 					break;
 				}
 
 				if (cmd->_sceneClickY > 450) {
 					sceneHandler23_fromCalendar(cmd);
 
-					cmd->_cmd = 0;
+					cmd->_cmd = kCmdNone;
 					break;
 				}
 				break;
@@ -529,7 +529,7 @@ int sceneHandler23(Command *cmd) {
 				if (picId == PIC_SC23_LADDERU && !g_vars->scene23_topReached) {
 					sceneHandler23_pushButton(cmd);
 
-					cmd->_cmd = 0;
+					cmd->_cmd = kCmdNone;
 					break;
 				}
 				break;
@@ -537,11 +537,11 @@ int sceneHandler23(Command *cmd) {
 
 			if (ani && ani->_id == ANI_HANDLE23) {
 				handleObjectInteraction(g_nmi->_aniMan, ani, cmd->_param);
-				cmd->_cmd = 0;
+				cmd->_cmd = kCmdNone;
 			} else {
 				sceneHandler23_fromStool(cmd);
 
-				cmd->_cmd = 0;
+				cmd->_cmd = kCmdNone;
 			}
 
 		}

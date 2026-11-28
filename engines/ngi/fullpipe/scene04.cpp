@@ -306,14 +306,14 @@ void sceneHandler04_downLadder(int x, int y) {
 void sceneHandler04_walkClimbLadder(Command *ex) {
 	MessageQueue *mq = new MessageQueue(g_nmi->_globalMessageQueueList->compact());
 
-	Command *ex1 = new Command(ANI_MAN, 1, MV_MAN_TOLADDER, 0, 0, 0, 1, 0, 0, 0);
+	Command *ex1 = new Command(ANI_MAN, kCmdStartMovement, MV_MAN_TOLADDER, 0, 0, 0, 1, 0, 0, 0);
 
 	ex1->_param = g_nmi->_aniMan->_copyId;
 	ex1->_excFlags |= 2;
 
 	mq->addCommandToEnd(ex1);
 
-	Command *ex2 = new Command(ANI_MAN, 1, MV_MAN_STOPLADDER, 0, 0, 0, 1, 0, 0, 0);
+	Command *ex2 = new Command(ANI_MAN, kCmdStartMovement, MV_MAN_STOPLADDER, 0, 0, 0, 1, 0, 0, 0);
 
 	ex2->_param = g_nmi->_aniMan->_copyId;
 	ex2->_excFlags |= 2;
@@ -325,7 +325,7 @@ void sceneHandler04_walkClimbLadder(Command *ex) {
 	if (ex) {
 		ex3 = ex->createClone();
 	} else {
-		ex3 = new Command(0, 17, MSG_SC4_CLICKLADDER, 0, 0, 0, 1, 0, 0, 0);
+		ex3 = new Command(0, kCmdMessage, MSG_SC4_CLICKLADDER, 0, 0, 0, 1, 0, 0, 0);
 		ex3->_excFlags |= 3;
 	}
 
@@ -395,7 +395,7 @@ void sceneHandler04_clickLadder() {
 			if (abs(1095 - g_vars->scene04_dudePosX) > 1 || abs(434 - g_vars->scene04_dudePosY) > 1) {
 				MessageQueue *mq = getSc2MctlCompoundBySceneId(g_nmi->_currentScene->_sceneId)->startMove(g_nmi->_aniMan, 1095, 434, 1, ST_MAN_UP);
 				if (mq) {
-					Command *ex = new Command(0, 17, MSG_SC4_CLICKLADDER, 0, 0, 0, 1, 0, 0, 0);
+					Command *ex = new Command(0, kCmdMessage, MSG_SC4_CLICKLADDER, 0, 0, 0, 1, 0, 0, 0);
 
 					ex->_excFlags = 3;
 					mq->addCommandToEnd(ex);
@@ -504,19 +504,19 @@ void sceneHandler04_gotoLadder(Command *ex) {
 	if (mq) {
 		mq->removeCommand(mq->getCount() - 1, 1);
 
-		Command *ex1 = new Command(ANI_MAN, 1, MV_MAN_TOLADDER, 0, 0, 0, 1, 0, 0, 0);
+		Command *ex1 = new Command(ANI_MAN, kCmdStartMovement, MV_MAN_TOLADDER, 0, 0, 0, 1, 0, 0, 0);
 		ex1->_excFlags = 2;
 		ex1->_wait = 1;
 		ex1->_param = -1;
 		mq->addCommandToEnd(ex1);
 
-		Command *ex2 = new Command(ANI_MAN, 1, MV_MAN_STOPLADDER, 0, 0, 0, 1, 0, 0, 0);
+		Command *ex2 = new Command(ANI_MAN, kCmdStartMovement, MV_MAN_STOPLADDER, 0, 0, 0, 1, 0, 0, 0);
 		ex2->_excFlags = 2;
 		ex2->_wait = 1;
 		ex2->_param = -1;
 		mq->addCommandToEnd(ex2);
 
-		Command *ex3 = new Command(g_nmi->_aniMan->_id, 34, 256, 0, 0, 0, 1, 0, 0, 0);
+		Command *ex3 = new Command(g_nmi->_aniMan->_id, kCmdSetFlags, 256, 0, 0, 0, 1, 0, 0, 0);
 		ex3->_z = 256;
 		ex3->_messageNum = 0;
 		ex3->_excFlags |= 3;
@@ -594,29 +594,29 @@ MessageQueue *sceneHandler04_kozFly3(AniObject *ani, double phase) {
 	MessageQueue *mq = aniHandler.makeRunQueue(&mkQueue);
 
 	if (mq) {
-		Command *ex = new Command(ANI_KOZAWKA, 1, MV_KZW_STANDUP, 0, 0, 0, 1, 0, 0, 0);
+		Command *ex = new Command(ANI_KOZAWKA, kCmdStartMovement, MV_KZW_STANDUP, 0, 0, 0, 1, 0, 0, 0);
 		ex->_excFlags |= 2;
 		ex->_param = ani->_copyId;
 		mq->addCommandToEnd(ex);
 
-		ex = new Command(ANI_KOZAWKA, 1, MV_KZW_TURN, 0, 0, 0, 1, 0, 0, 0);
+		ex = new Command(ANI_KOZAWKA, kCmdStartMovement, MV_KZW_TURN, 0, 0, 0, 1, 0, 0, 0);
 		ex->_excFlags |= 2;
 		ex->_param = ani->_copyId;
 		mq->addCommandToEnd(ex);
 
 		for (int i = 0; i < 5; i++) {
-			ex = new Command(ANI_KOZAWKA, 1, rMV_KZW_GOR, 0, 0, 0, 1, 0, 0, 0);
+			ex = new Command(ANI_KOZAWKA, kCmdStartMovement, rMV_KZW_GOR, 0, 0, 0, 1, 0, 0, 0);
 			ex->_excFlags |= 2;
 			ex->_param = ani->_copyId;
 			mq->addCommandToEnd(ex);
 		}
 
-		ex = new Command(ANI_KOZAWKA, 6, 0, 0, 0, 0, 1, 0, 0, 0);
+		ex = new Command(ANI_KOZAWKA, kCmdHide, 0, 0, 0, 0, 1, 0, 0, 0);
 		ex->_excFlags |= 3;
 		ex->_param = ani->_copyId;
 		mq->addCommandToEnd(ex);
 
-		ex = new Command(ANI_KOZAWKA, 17, MSG_KOZAWRESTART, 0, 0, 0, 1, 0, 0, 0);
+		ex = new Command(ANI_KOZAWKA, kCmdMessage, MSG_KOZAWRESTART, 0, 0, 0, 1, 0, 0, 0);
 		ex->_excFlags |= 3;
 		ex->_param = ani->_copyId;
 		mq->addCommandToEnd(ex);
@@ -664,29 +664,29 @@ MessageQueue *sceneHandler04_kozFly5(AniObject *ani, double phase) {
 		delete mq2;
 		mq2 = nullptr;
 
-		Command *ex = new Command(ANI_KOZAWKA, 1, MV_KZW_STANDUP, 0, 0, 0, 1, 0, 0, 0);
+		Command *ex = new Command(ANI_KOZAWKA, kCmdStartMovement, MV_KZW_STANDUP, 0, 0, 0, 1, 0, 0, 0);
 		ex->_excFlags |= 2;
 		ex->_param = ani->_copyId;
 		mq1->addCommandToEnd(ex);
 
-		ex = new Command(ANI_KOZAWKA, 1, MV_KZW_TURN, 0, 0, 0, 1, 0, 0, 0);
+		ex = new Command(ANI_KOZAWKA, kCmdStartMovement, MV_KZW_TURN, 0, 0, 0, 1, 0, 0, 0);
 		ex->_excFlags |= 2;
 		ex->_param = ani->_copyId;
 		mq1->addCommandToEnd(ex);
 
 		for (int i = 0; i < 5; i++) {
-			ex = new Command(ANI_KOZAWKA, 1, rMV_KZW_GOR, 0, 0, 0, 1, 0, 0, 0);
+			ex = new Command(ANI_KOZAWKA, kCmdStartMovement, rMV_KZW_GOR, 0, 0, 0, 1, 0, 0, 0);
 			ex->_excFlags |= 2;
 			ex->_param = ani->_copyId;
 			mq1->addCommandToEnd(ex);
 		}
 
-		ex = new Command(ANI_KOZAWKA, 6, 0, 0, 0, 0, 1, 0, 0, 0);
+		ex = new Command(ANI_KOZAWKA, kCmdHide, 0, 0, 0, 0, 1, 0, 0, 0);
 		ex->_excFlags |= 3;
 		ex->_param = ani->_copyId;
 		mq1->addCommandToEnd(ex);
 
-		ex = new Command(ANI_KOZAWKA, 17, MSG_KOZAWRESTART, 0, 0, 0, 1, 0, 0, 0);
+		ex = new Command(ANI_KOZAWKA, kCmdMessage, MSG_KOZAWRESTART, 0, 0, 0, 1, 0, 0, 0);
 		ex->_excFlags |= 3;
 		ex->_param = ani->_copyId;
 		mq1->addCommandToEnd(ex);
@@ -720,17 +720,17 @@ MessageQueue *sceneHandler04_kozFly6(AniObject *ani) {
 	if (mq) {
 		mq->removeCommand(mq->getCount() - 1, 1);
 
-		Command *ex = new Command(ANI_KOZAWKA, 1, MV_KZW_STANDUP, 0, 0, 0, 1, 0, 0, 0);
+		Command *ex = new Command(ANI_KOZAWKA, kCmdStartMovement, MV_KZW_STANDUP, 0, 0, 0, 1, 0, 0, 0);
 		ex->_excFlags |= 2;
 		ex->_param = ani->_copyId;
 		mq->addCommandToEnd(ex);
 
-		ex = new Command(ANI_KOZAWKA, 1, MV_KZW_GOR, 0, 0, 0, 1, 0, 0, 0);
+		ex = new Command(ANI_KOZAWKA, kCmdStartMovement, MV_KZW_GOR, 0, 0, 0, 1, 0, 0, 0);
 		ex->_excFlags |= 2;
 		ex->_param = ani->_copyId;
 		mq->addCommandToEnd(ex);
 
-		ex = new Command(ANI_KOZAWKA, 1, MV_KZW_RAISEHEAD, 0, 0, 0, 1, 0, 0, 0);
+		ex = new Command(ANI_KOZAWKA, kCmdStartMovement, MV_KZW_RAISEHEAD, 0, 0, 0, 1, 0, 0, 0);
 		ex->_excFlags |= 2;
 		ex->_param = ani->_copyId;
 		mq->addCommandToEnd(ex);
@@ -782,29 +782,29 @@ MessageQueue *sceneHandler04_kozFly7(AniObject *ani, double phase) {
 
 		ani->_z = 10;
 
-		Command *ex = new Command(ANI_KOZAWKA, 1, MV_KZW_STANDUP, 0, 0, 0, 1, 0, 0, 0);
+		Command *ex = new Command(ANI_KOZAWKA, kCmdStartMovement, MV_KZW_STANDUP, 0, 0, 0, 1, 0, 0, 0);
 		ex->_excFlags |= 2;
 		ex->_param = ani->_copyId;
 		mq->addCommandToEnd(ex);
 
-		ex = new Command(ANI_KOZAWKA, 1, MV_KZW_TURN, 0, 0, 0, 1, 0, 0, 0);
+		ex = new Command(ANI_KOZAWKA, kCmdStartMovement, MV_KZW_TURN, 0, 0, 0, 1, 0, 0, 0);
 		ex->_excFlags |= 2;
 		ex->_param = ani->_copyId;
 		mq->addCommandToEnd(ex);
 
 		for (int i = 0; i < 2; i++) {
-			ex = new Command(ANI_KOZAWKA, 1, rMV_KZW_GOR, 0, 0, 0, 1, 0, 0, 0);
+			ex = new Command(ANI_KOZAWKA, kCmdStartMovement, rMV_KZW_GOR, 0, 0, 0, 1, 0, 0, 0);
 			ex->_excFlags |= 2;
 			ex->_param = ani->_copyId;
 			mq->addCommandToEnd(ex);
 		}
 
-		ex = new Command(ANI_KOZAWKA, 6, 0, 0, 0, 0, 1, 0, 0, 0);
+		ex = new Command(ANI_KOZAWKA, kCmdHide, 0, 0, 0, 0, 1, 0, 0, 0);
 		ex->_excFlags |= 3;
 		ex->_param = ani->_copyId;
 		mq->addCommandToEnd(ex);
 
-		ex = new Command(ANI_KOZAWKA, 17, MSG_KOZAWRESTART, 0, 0, 0, 1, 0, 0, 0);
+		ex = new Command(ANI_KOZAWKA, kCmdMessage, MSG_KOZAWRESTART, 0, 0, 0, 1, 0, 0, 0);
 		ex->_excFlags |= 3;
 		ex->_param = ani->_copyId;
 		mq->addCommandToEnd(ex);
@@ -1025,7 +1025,7 @@ void sceneHandler04_leaveScene() {
 	Command *ex = nullptr;
 
 	for (uint i = 0; i < mq->getCount(); i++) {
-		if (mq->getCommandByIndex(i)->_cmd == 27) {
+		if (mq->getCommandByIndex(i)->_cmd == kCmdShowFromScene) {
 			ex = mq->getCommandByIndex(i);
 			break;
 		}
@@ -1147,7 +1147,7 @@ void sceneHandler04_leaveLadder(Command *ex) {
 						mq->addCommandToEnd(ex->createClone());
 
 						if (mq->run(g_nmi->_aniMan) )
-							ex->_cmd = 0;
+							ex->_cmd = kCmdNone;
 						else
 							delete mq;
 
@@ -1161,18 +1161,18 @@ void sceneHandler04_leaveLadder(Command *ex) {
 					Command *ex1;
 
 					if (g_nmi->_aniMan->_statics->_staticsId == ST_MAN_LADDERDOWN) {
-						ex1 = new Command(ANI_MAN, 1, MV_MAN_LOOKLADDERRV, 0, 0, 0, 1, 0, 0, 0);
+						ex1 = new Command(ANI_MAN, kCmdStartMovement, MV_MAN_LOOKLADDERRV, 0, 0, 0, 1, 0, 0, 0);
 						ex1->_param = g_nmi->_aniMan->_copyId;
 						ex1->_excFlags |= 2;
 						mq->addCommandToEnd(ex1);
 					}
 
-					ex1 = new Command(ANI_MAN, 1, MV_MAN_STARTLADDERD, 0, 0, 0, 1, 0, 0, 0);
+					ex1 = new Command(ANI_MAN, kCmdStartMovement, MV_MAN_STARTLADDERD, 0, 0, 0, 1, 0, 0, 0);
 					ex1->_param = g_nmi->_aniMan->_copyId;
 					ex1->_excFlags |= 2;
 					mq->addCommandToEnd(ex1);
 
-					ex1 = new Command(ANI_MAN, 1, MV_MAN_FROMLADDER, 0, 0, 0, 1, 0, 0, 0);
+					ex1 = new Command(ANI_MAN, kCmdStartMovement, MV_MAN_FROMLADDER, 0, 0, 0, 1, 0, 0, 0);
 					ex1->_param = g_nmi->_aniMan->_copyId;
 					ex1->_excFlags |= 2;
 					mq->addCommandToEnd(ex1);
@@ -1189,7 +1189,7 @@ void sceneHandler04_leaveLadder(Command *ex) {
 						g_vars->scene04_ladder = nullptr;
 						g_vars->scene04_dudeOnLadder = 0;
 
-						ex->_cmd = 0;
+						ex->_cmd = kCmdNone;
 
 						mc->activate();
 						getGameLoaderInteractionController()->enable();
@@ -1355,7 +1355,7 @@ void sceneHandler04_doWinArcade() {
 }
 
 int sceneHandler04(Command *ex) {
-	if (ex->_cmd != 17)
+	if (ex->_cmd != kCmdMessage)
 		return 0;
 
 	switch (ex->_messageNum) {
@@ -1524,7 +1524,7 @@ int sceneHandler04(Command *ex) {
 
 					sceneHandler04_clickLadder();
 
-					ex->_cmd = 0;
+					ex->_cmd = kCmdNone;
 
 					break;
 				}
@@ -1539,7 +1539,7 @@ int sceneHandler04(Command *ex) {
 			if ((ani && ani->_id == ANI_PLANK) || picid == PIC_SC4_PLANK) {
 				sceneHandler04_clickPlank();
 
-				ex->_cmd = 0;
+				ex->_cmd = kCmdNone;
 			} else if (g_vars->scene04_dudeOnLadder) {
 				sceneHandler04_leaveLadder(ex);
 			} else if (!ani || !canInteractAny(g_nmi->_aniMan, ani, ex->_param)) {
@@ -1595,9 +1595,9 @@ int sceneHandler04(Command *ex) {
 
 				g_vars->scene04_kozHeadRaised = 0;
 
-				exnew = new Command(0, 35, SND_4_010, 0, 0, 0, 1, 0, 0, 0);
+				exnew = new Command(0, kCmdSound, SND_4_010, 0, 0, 0, 1, 0, 0, 0);
 			} else {
-				exnew = new Command(0, 35, SND_4_012, 0, 0, 0, 1, 0, 0, 0);
+				exnew = new Command(0, kCmdSound, SND_4_012, 0, 0, 0, 1, 0, 0, 0);
 			}
 
 			exnew->_z = 5;

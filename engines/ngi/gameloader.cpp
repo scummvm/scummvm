@@ -249,7 +249,7 @@ bool GameLoader::setScene(int sceneId, int entranceId) {
 		if (stobj) {
 			stobj->_flags &= 0x100;
 
-			Command *ex = new Command(stobj->_id, 34, 256, 0, 0, 0, 1, 0, 0, 0);
+			Command *ex = new Command(stobj->_id, kCmdSetFlags, 256, 0, 0, 0, 1, 0, 0, 0);
 
 			ex->_z = 256;
 			ex->_messageNum = 0;
@@ -418,7 +418,7 @@ bool GameLoader::preloadScene(int sceneId, int entranceId) {
 
 	loadScene(_preloadItems[idx].sceneId);
 
-	Command *ex = new Command(_preloadItems[idx].sceneId, 17, 62, 0, 0, 0, 1, 0, 0, 0);
+	Command *ex = new Command(_preloadItems[idx].sceneId, kCmdMessage, 62, 0, 0, 0, 1, 0, 0, 0);
 	ex->_excFlags = 2;
 	ex->_param = _preloadItems[idx].param;
 
@@ -587,7 +587,7 @@ bool GameLoader::updateContent(int counterdiff) {
 		if (g_nmi->_gameVersion >= 201509)
 			return changed;
 
-		_exCommand._cmd = 17;
+		_exCommand._cmd = kCmdMessage;
 		_updateCounter++;
 		_exCommand._messageNum = 33;
 		_exCommand._excFlags = 0;

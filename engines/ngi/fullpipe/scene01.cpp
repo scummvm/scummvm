@@ -135,7 +135,7 @@ bool scene01_click(Common::Point pos) {
 int sceneHandler01(Command *cmd) {
 	int res = 0;
 
-	if (cmd->_cmd != 17)
+	if (cmd->_cmd != kCmdMessage)
 		return 0;
 
 	if (g_nmi->isAndroidFullPipe() && !cmd->_messageName.empty()) {

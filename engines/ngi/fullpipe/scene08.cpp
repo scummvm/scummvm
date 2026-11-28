@@ -302,7 +302,7 @@ void sceneHandler08_jumpLogic(Command *cmd) {
 	if (g_nmi->_currentScene->getPictureObjectIdAtPos(cmd->_sceneClickX, cmd->_sceneClickY) == PIC_SC8_LADDERD) {
 		sceneHandler08_jumpOff(cmd);
 
-		cmd->_cmd = 0;
+		cmd->_cmd = kCmdNone;
 	} else {
 		sceneHandler08_standUp();
 	}
@@ -317,7 +317,7 @@ void sceneHandler08_badLuck() {
 
 	MessageQueue *mq = new MessageQueue(g_nmi->_globalMessageQueueList->compact());
 
-	Command *ex = new Command(g_nmi->_aniMan->_id, 1, MV_MAN8_BADLUCK, 0, 0, 0, 1, 0, 0, 0);
+	Command *ex = new Command(g_nmi->_aniMan->_id, kCmdStartMovement, MV_MAN8_BADLUCK, 0, 0, 0, 1, 0, 0, 0);
 	ex->_excFlags |= 2;
 	ex->_param = g_nmi->_aniMan->_copyId;
 	mq->addCommandToEnd(ex);
@@ -414,7 +414,7 @@ void sceneHandler08_checkEndArcade() {
 				return;
 			}
 
-			Command *ex = new Command(SC_8, 17, 0, 0, 0, 0, 1, 0, 0, 0);
+			Command *ex = new Command(SC_8, kCmdMessage, 0, 0, 0, 0, 1, 0, 0, 0);
 			ex->_messageNum = 61;
 			ex->_excFlags |= 2;
 			ex->_param = TrubaUp;
@@ -425,7 +425,7 @@ void sceneHandler08_checkEndArcade() {
 }
 
 int sceneHandler08(Command *cmd) {
-	if (cmd->_cmd != 17)
+	if (cmd->_cmd != kCmdMessage)
 		return 0;
 
 	switch (cmd->_messageNum) {

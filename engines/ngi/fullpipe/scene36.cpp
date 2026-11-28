@@ -53,7 +53,7 @@ int scene36_updateCursor() {
 }
 
 int sceneHandler36(Command *cmd) {
-	if (cmd->_cmd != 17)
+	if (cmd->_cmd != kCmdMessage)
 		return 0;
 
 	switch (cmd->_messageNum) {
@@ -65,7 +65,7 @@ int sceneHandler36(Command *cmd) {
 						if (!(g_nmi->_aniMan->_flags & 0x100) && g_nmi->_msgObjectId2 != g_vars->scene36_scissors->_id ) {
 							handleObjectInteraction(g_nmi->_aniMan, g_vars->scene36_scissors, cmd->_param);
 
-							cmd->_cmd = 0;
+							cmd->_cmd = kCmdNone;
 						}
 
 		break;

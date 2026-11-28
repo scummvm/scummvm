@@ -96,12 +96,12 @@ MessageQueue *AniHandler::makeQueue(AniObject *ani, int staticsIndex, int, int *
 			else
 				sz = _items[idx].transitions[subidx].movement->_phases.size();
 
-			ex = new ExCommand2(20, ani->_id, &pointArr[i], sz);
+			ex = new ExCommand2(kCmdStartSliding, ani->_id, &pointArr[i], sz);
 
 			ex->_messageNum = _items[idx].transitions[subidx].movement->_id;
 		} else {
 #endif
-			ex = new Command(ani->_id, 1, _items[idx].transitions[subidx].movement->_id, 0, 0, 0, 1, 0, 0, 0);
+			ex = new Command(ani->_id, kCmdStartMovement, _items[idx].transitions[subidx].movement->_id, 0, 0, 0, 1, 0, 0, 0);
 #if 0
 		}
 #endif
@@ -396,7 +396,7 @@ MessageQueue *AniHandler::makeRunQueue(MakeQueueStruct *mkQueue) {
 		j = s.staticsIndex;
 	}
 
-	Command *ex = new Command(mkQueue->ani->_id, 5, -1, mkQueue->x1, mkQueue->y1, 0, 1, 0, 0, 0);
+	Command *ex = new Command(mkQueue->ani->_id, kCmdShow, -1, mkQueue->x1, mkQueue->y1, 0, 1, 0, 0, 0);
 
 	ex->_z = mkQueue->destZ;
 	ex->_param = mkQueue->ani->_copyId;
@@ -742,7 +742,7 @@ ExCommand2 *AniHandler::createCommand(Movement *mov, int objId, int x1, int y1, 
 		}
 	}
 
-	ExCommand2 *ex = new ExCommand2(20, objId, points);
+	ExCommand2 *ex = new ExCommand2(kCmdStartSliding, objId, points);
 	ex->_excFlags = 2;
 	ex->_messageNum = mov->_id;
 	ex->_z = len;

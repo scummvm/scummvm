@@ -40,7 +40,7 @@ void global_messageHandler_KickStucco() {
 	for (int i = 0; i < end; i++) {
 		Command *ex = mov->getPhase(i)->getCommand();
 
-		if (ex && ex->_cmd == 35 && ex->_messageNum == SND_CMN_015) {
+		if (ex && ex->_cmd == kCmdSound && ex->_messageNum == SND_CMN_015) {
 			if (flip) {
 				ex->_messageNum = SND_CMN_055;
 			} else {
@@ -57,7 +57,7 @@ void global_messageHandler_KickStucco() {
 	for (int i = 0; i < end; i++) {
 		Command *ex = mov->getPhase(i)->getCommand();
 
-		if (ex && ex->_cmd == 35 && ex->_messageNum == SND_CMN_015) {
+		if (ex && ex->_cmd == kCmdSound && ex->_messageNum == SND_CMN_015) {
 			if (flip) {
 				ex->_messageNum = SND_CMN_055;
 			} else {
@@ -75,7 +75,7 @@ void global_messageHandler_KickMetal() {
 	for (int i = 0; i < end; i++) {
 		Command *ex = mov->getPhase(i)->getCommand();
 
-		if (ex && ex->_cmd == 35) {
+		if (ex && ex->_cmd == kCmdSound) {
 			if (ex->_messageNum == SND_CMN_054 || ex->_messageNum == SND_CMN_055)
 				ex->_messageNum = SND_CMN_015;
 		}
@@ -87,7 +87,7 @@ void global_messageHandler_KickMetal() {
 	for (int i = 0; i < end; i++) {
 		Command *ex = mov->getPhase(i)->getCommand();
 
-		if (ex && ex->_cmd == 35) {
+		if (ex && ex->_cmd == kCmdSound) {
 			if (ex->_messageNum == SND_CMN_054 || ex->_messageNum == SND_CMN_055)
 				ex->_messageNum = SND_CMN_015;
 		}
@@ -109,19 +109,19 @@ int global_messageHandler1(Command *cmd) {
 	}
 
 	if (g_nmi->_inputDisabled) {
-		if (cmd->_cmd == 17) {
+		if (cmd->_cmd == kCmdMessage) {
 			switch (cmd->_messageNum) {
 			case 29:
 			case 30:
 			case 36:
 			case 106:
-				cmd->_cmd = 0;
+				cmd->_cmd = kCmdNone;
 				break;
 			default:
 				break;
 			}
 		}
-	} else if (cmd->_cmd == 17) {
+	} else if (cmd->_cmd == kCmdMessage) {
 		switch (cmd->_messageNum) {
 		case MSG_MANSHADOWSON:
 			g_nmi->_aniMan->_shadowsOn = 1;
@@ -144,13 +144,13 @@ int global_messageHandler1(Command *cmd) {
 		case 29: // left mouse
 			if (g_nmi->_inventoryScene) {
 				if (getGameLoaderInventory()->onMouseLKeyDown(cmd))
-					cmd->_cmd = 0;
+					cmd->_cmd = kCmdNone;
 			}
 			break;
 		case 107: // right mouse
 			if (getGameLoaderInventory()->getSelectedItemId()) {
 				getGameLoaderInventory()->unselectItem(0);
-				cmd->_cmd = 0;
+				cmd->_cmd = kCmdNone;
 			}
 			break;
 		case 36: // keydown
@@ -161,16 +161,16 @@ int global_messageHandler1(Command *cmd) {
 				if (g_nmi->_currentScene) {
 					getGameLoaderInventory()->unselectItem(0);
 					g_nmi->openMainMenu();
-					cmd->_cmd = 0;
+					cmd->_cmd = kCmdNone;
 				}
 				break;
 			case kActionStopSounds:
 				g_nmi->stopAllSounds();
-				cmd->_cmd = 0;
+				cmd->_cmd = kCmdNone;
 				break;
 			case kActionToggleMute:
 				g_nmi->toggleMute();
-				cmd->_cmd = 0;
+				cmd->_cmd = kCmdNone;
 				break;
 			case kActionInventory:
 				if (getGameLoaderInventory()->getIsLocked()) {
@@ -185,12 +185,12 @@ int global_messageHandler1(Command *cmd) {
 			case kActionMapOpen:
 				if (g_nmi->_flgCanOpenMap)
 					g_nmi->openMap();
-				cmd->_cmd = 0;
+				cmd->_cmd = kCmdNone;
 				break;
 			case kActionHelp:
 				if (g_nmi->_flgCanOpenMap)
 					g_nmi->openHelp();
-				cmd->_cmd = 0;
+				cmd->_cmd = kCmdNone;
 				break;
 			case Common::KEYCODE_8:
 				{
@@ -219,9 +219,9 @@ int global_messageHandler1(Command *cmd) {
 					Command *newex = nullptr;
 
 					if (st == ST_MAN_RIGHT) {
-						newex = new Command(g_nmi->_aniMan->_id, 1, rMV_MAN_LOOKUP, 0, 0, 0, 1, 0, 0, 0);
+						newex = new Command(g_nmi->_aniMan->_id, kCmdStartMovement, rMV_MAN_LOOKUP, 0, 0, 0, 1, 0, 0, 0);
 					} else if (st == (0x4000 | ST_MAN_RIGHT)) {
-						newex = new Command(g_nmi->_aniMan->_id, 1, MV_MAN_LOOKUP, 0, 0, 0, 1, 0, 0, 0);
+						newex = new Command(g_nmi->_aniMan->_id, kCmdStartMovement, MV_MAN_LOOKUP, 0, 0, 0, 1, 0, 0, 0);
 					}
 
 					if (newex) {
@@ -253,17 +253,17 @@ int global_messageHandler1(Command *cmd) {
 		}
 	}
 
-	if (cmd->_cmd == 56) {
+	if (cmd->_cmd == kCmdAddInvItem) {
 		getGameLoaderInventory()->recalcItemPos();
 
-		Command *newex = new Command(0, 35, SND_CMN_031, 0, 0, 0, 1, 0, 0, 0);
+		Command *newex = new Command(0, kCmdSound, SND_CMN_031, 0, 0, 0, 1, 0, 0, 0);
 
 		newex->_z = 1;
 		newex->_excFlags |= 3;
 		newex->postMessage();
 
 		return 1;
-	} else if (cmd->_cmd == 57) {
+	} else if (cmd->_cmd == kCmdRemoveInvItem) {
 		getGameLoaderInventory()->recalcItemPos();
 
 		return 1;
@@ -277,7 +277,7 @@ void staticANIObjectCallback(int *arg) {
 }
 
 int global_messageHandler2(Command *cmd) {
-	if (cmd->_cmd != 17)
+	if (cmd->_cmd != kCmdMessage)
 		return 0;
 
 	int res = 0;
@@ -347,7 +347,7 @@ int global_messageHandler2(Command *cmd) {
 int global_messageHandler3(Command *cmd) {
 	int result = 0;
 
-	if (cmd->_cmd == 17) {
+	if (cmd->_cmd == kCmdMessage) {
 		switch (cmd->_messageNum) {
 		case 29:
 		case 30:
@@ -355,7 +355,7 @@ int global_messageHandler3(Command *cmd) {
 		case 32:
 		case 36:
 			if (g_nmi->_inputDisabled)
-				cmd->_cmd = 0;
+				cmd->_cmd = kCmdNone;
 			break;
 		default:
 			break;
@@ -365,7 +365,7 @@ int global_messageHandler3(Command *cmd) {
 	AniObject *ani, *ani2;
 
 	switch (cmd->_cmd) {
-	case 17:
+	case kCmdMessage:
 		switch (cmd->_messageNum) {
 		case 61:
 			debugC(0, kDebugEvents, "preload: { %d, %d },", cmd->_parentId, cmd->_param);
@@ -402,7 +402,7 @@ int global_messageHandler3(Command *cmd) {
 
 				if (ani) {
 					if (g_nmi->_msgObjectId2 == ani->_id && g_nmi->_msgId == ani->_copyId) {
-						cmd->_cmd = 0;
+						cmd->_cmd = kCmdNone;
 						return result;
 					}
 					if (canInteractAny(ani2, ani, cmd->_param)) {
@@ -414,7 +414,7 @@ int global_messageHandler3(Command *cmd) {
 					PictureObject *pic = g_nmi->_currentScene->findPictureObjectById(id, 0);
 					if (pic) {
 						if (g_nmi->_msgObjectId2 == pic->_id && g_nmi->_msgId == pic->_copyId) {
-							cmd->_cmd = 0;
+							cmd->_cmd = kCmdNone;
 							return result;
 						}
 						if (!ani2 || canInteractAny(ani2, pic, cmd->_param)) {
@@ -432,7 +432,7 @@ int global_messageHandler3(Command *cmd) {
 						debugC(0, kDebugPathfinding, "WWW 1");
 						result = startWalkTo(g_nmi->_gameLoader->_heroId, -1, cmd->_sceneClickX, cmd->_sceneClickY, 0);
 						if (result) {
-							Command *ex = new Command(g_nmi->_gameLoader->_heroId, 17, 64, 0, 0, 0, 1, 0, 0, 0);
+							Command *ex = new Command(g_nmi->_gameLoader->_heroId, kCmdMessage, 64, 0, 0, 0, 1, 0, 0, 0);
 
 							ex->_param = 1;
 							ex->_excFlags |= 3;
@@ -442,23 +442,23 @@ int global_messageHandler3(Command *cmd) {
 						}
 					}
 				} else {
-					cmd->_cmd = 0;
+					cmd->_cmd = kCmdNone;
 				}
 			}
 			return result;
 		default:
 			return result;
 		}
-	case 58:
+	case kCmdSetCursor:
 		g_nmi->setCursor(cmd->_param);
 		return result;
-	case 59:
+	case kCmdDisableInput:
 		setInputDisabled(1);
 		return result;
-	case 60:
+	case kCmdEnableInput:
 		setInputDisabled(0);
 		return result;
-	case 56:
+	case kCmdAddInvItem:
 		if (cmd->_auxParam) {
 			ani = g_nmi->_currentScene->findAniObjectById(cmd->_parentId, cmd->_param);
 			if (ani) {
@@ -471,7 +471,7 @@ int global_messageHandler3(Command *cmd) {
 		}
 		getGameLoaderInventory()->recalcItemPos();
 		return result;
-	case 57:
+	case kCmdRemoveInvItem:
 		if (cmd->_auxParam) {
 			if (!cmd->_invId) {
 				getGameLoaderInventory()->removeItem2(g_nmi->_currentScene, cmd->_parentId, cmd->_x, cmd->_y, cmd->_z);
@@ -489,7 +489,7 @@ int global_messageHandler3(Command *cmd) {
 		}
 		getGameLoaderInventory()->recalcItemPos();
 		return 1;
-	case 55:
+	case kCmdObjectInteraction:
 		if (g_nmi->_currentScene) {
 			GameObject *obj;
 			if (cmd->_z)
@@ -500,13 +500,13 @@ int global_messageHandler3(Command *cmd) {
 			result = 1;
 		}
 		return result;
-	case 51:
+	case kCmdStartWalkTo:
 		return startWalkTo(cmd->_parentId, cmd->_param, cmd->_x, cmd->_y, cmd->_invId);
-	case 52:
+	case kCmdDoSomeAnimation:
 		return doSomeAnimation(cmd->_parentId, cmd->_param, cmd->_invId);
-	case 53:
+	case kCmdDoSomeAnimation2:
 		return doSomeAnimation2(cmd->_parentId, cmd->_param);
-	case 63:
+	case kCmdUser:
 		if (cmd->_objtype == kObjTypeObjstateCommand) {
 			ObjstateCommand *c = static_cast<ObjstateCommand *>(cmd);
 			result = 1;
@@ -522,7 +522,7 @@ int global_messageHandler4(Command *cmd) {
 	AniObject *ani = nullptr;
 
 	switch (cmd->_cmd) {
-	case 18: {
+	case kCmdQueue: {
 		MessageQueue *source = g_nmi->_currentScene ? g_nmi->_currentScene->findMessageQueue(cmd->_messageNum) : nullptr;
 		if (!source) {
 			warning("Could not find message queue %d", cmd->_messageNum);
@@ -543,7 +543,7 @@ int global_messageHandler4(Command *cmd) {
 		mq->next();
 		break;
 	}
-	case 2:
+	case kCmdSetAniQueue:
 		if (!g_nmi->_currentScene)
 			break;
 
@@ -554,7 +554,7 @@ int global_messageHandler4(Command *cmd) {
 		ani->trySetMessageQueue(cmd->_messageNum, cmd->_parId);
 		break;
 
-	case 1: {
+	case kCmdStartMovement: {
 		if (!g_nmi->_currentScene)
 			break;
 
@@ -570,7 +570,7 @@ int global_messageHandler4(Command *cmd) {
 
 		break;
 	}
-	case 8:
+	case kCmdStartAnimEx:
 		if (!g_nmi->_currentScene)
 			break;
 
@@ -581,7 +581,7 @@ int global_messageHandler4(Command *cmd) {
 		ani->startAnimEx(cmd->_messageNum, cmd->_parId, -1, -1);
 		break;
 
-	case 20: {
+	case kCmdStartSliding: {
 		if (!g_nmi->_currentScene)
 			break;
 
@@ -604,7 +604,7 @@ int global_messageHandler4(Command *cmd) {
 		}
 		break;
 	}
-	case 21:
+	case kCmdPlayIdle:
 		if (!g_nmi->_currentScene)
 			break;
 
@@ -615,18 +615,18 @@ int global_messageHandler4(Command *cmd) {
 		ani->setQueue(nullptr);
 		ani->playIdle();
 		break;
-	case 9:
+	case kCmdUnused9:
 		// Nop in original
 		break;
-	case 3:
+	case kCmdSetSceneY:
 		g_nmi->_currentScene->_y = cmd->_messageNum - cmd->_messageNum % g_nmi->_scrollSpeed;
 		break;
 
-	case 4:
+	case kCmdSetSceneX:
 		g_nmi->_currentScene->_x = cmd->_messageNum - cmd->_messageNum % g_nmi->_scrollSpeed;
 		break;
 
-	case 19: {
+	case kCmdMoveToStatic: {
 		if (!g_nmi->_currentScene)
 			break;
 		ani = g_nmi->_currentScene->findAniObjectById(cmd->_parentId, cmd->_param);
@@ -649,7 +649,7 @@ int global_messageHandler4(Command *cmd) {
 		mq2->_flag1 = (cmd->_wait == 0);
 		break;
 	}
-	case 22:
+	case kCmdSetStatic:
 		if (!g_nmi->_currentScene)
 			break;
 
@@ -661,7 +661,7 @@ int global_messageHandler4(Command *cmd) {
 		ani->setStatic(cmd->_messageNum);
 		break;
 
-	case 6:
+	case kCmdHide:
 		if (!g_nmi->_currentScene)
 			break;
 
@@ -672,7 +672,7 @@ int global_messageHandler4(Command *cmd) {
 		ani->hide();
 		break;
 
-	case 27:
+	case kCmdShowFromScene:
 		if (!g_nmi->_currentScene || g_nmi->_currentScene->findAniObjectById(cmd->_parentId, cmd->_param) == nullptr) {
 			ani = g_nmi->findScene(cmd->_invId)->findAniObjectById(cmd->_parentId, -1);
 			if (ani) {
@@ -682,7 +682,7 @@ int global_messageHandler4(Command *cmd) {
 		}
 
 		// fall through
-	case 5:
+	case kCmdShow:
 		if (g_nmi->_currentScene)
 			ani = g_nmi->_currentScene->findAniObjectById(cmd->_parentId, cmd->_param);
 
@@ -701,7 +701,7 @@ int global_messageHandler4(Command *cmd) {
 		}
 		break;
 
-	case 10:
+	case kCmdShow2:
 		if (!g_nmi->_currentScene)
 			break;
 
@@ -715,7 +715,7 @@ int global_messageHandler4(Command *cmd) {
 		ani->show2(cmd->_x, cmd->_y, cmd->_messageNum, cmd->_parId);
 		break;
 
-	case 7: {
+	case kCmdScrollScene: {
 		if (!g_nmi->_currentScene->_pictureObjects.size())
 			break;
 
@@ -739,7 +739,7 @@ int global_messageHandler4(Command *cmd) {
 		}
 		break;
 	}
-	case 34:
+	case kCmdSetFlags:
 		if (!g_nmi->_currentScene)
 			break;
 
@@ -751,34 +751,34 @@ int global_messageHandler4(Command *cmd) {
 
 		break;
 
-	case 35:
+	case kCmdSound:
 		global_messageHandler_handleSound(cmd);
 		break;
 
-	case Command::kCmdSetScene:
+	case kCmdSetScene:
 		g_nmi->_gameLoader->preloadScene(cmd->_parentId, cmd->_messageNum);
 		break;
-	case Command::kCmdSetLogic:
+	case kCmdSetLogic:
 		g_nmi->setState(cmd->_messageName, cmd->_messageNum);
 		break;
-	case 56:
-	case 57:
+	case kCmdAddInvItem:
+	case kCmdRemoveInvItem:
 		if (!g_nmi->usesXMLProject())
 			return 0;
-		if (cmd->_cmd == 56)
+		if (cmd->_cmd == kCmdAddInvItem)
 			getGameLoaderInventory()->addItem(cmd->_parentId, 1);
 		else if (getGameLoaderInventory()->getCountItemsWithId(cmd->_parentId))
 			getGameLoaderInventory()->removeItem(cmd->_parentId, 1);
 		getGameLoaderInventory()->recalcItemPos();
 		break;
-	case 63:
+	case kCmdUser:
 		if (g_nmi->_gameVersion < 201509)
 			return 0;
 		warning("Android command %s not implemented", cmd->_messageName.c_str());
 		break;
 
-	case 11:
-	case 12:
+	case kCmdUnused11:
+	case kCmdUnused12:
 		break;
 	default:
 		return 0;
@@ -789,7 +789,7 @@ int global_messageHandler4(Command *cmd) {
 }
 
 int MovGraph::messageHandler(Command *cmd) {
-	if (cmd->_cmd != 17)
+	if (cmd->_cmd != kCmdMessage)
 		return 0;
 
 	if (cmd->_messageNum != 33)

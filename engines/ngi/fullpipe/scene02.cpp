@@ -77,7 +77,7 @@ void sceneHandler02_onHideLadder() {
 int sceneHandler02(Command *ex) {
 	int res = 0;
 
-	if (ex->_cmd != 17)
+	if (ex->_cmd != kCmdMessage)
 		return 0;
 
 	switch(ex->_messageNum) {

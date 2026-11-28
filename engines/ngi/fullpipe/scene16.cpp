@@ -260,7 +260,7 @@ void sceneHandler16_drink() {
 
 							mq->setObjectCopy(-1, g_vars->scene16_walkingBoy->_copyId);
 
-							ex = new Command(ANI_MAN, 34, 384, 0, 0, 0, 1, 0, 0, 0);
+							ex = new Command(ANI_MAN, kCmdSetFlags, 384, 0, 0, 0, 1, 0, 0, 0);
 							ex->_excFlags |= 3u;
 							ex->_z = 384;
 							ex->_messageNum = 0;
@@ -273,7 +273,7 @@ void sceneHandler16_drink() {
 
 							mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(QU_SC16_MANDRINK), 0, 1);
 
-							ex = new Command(ANI_MAN, 34, 256, 0, 0, 0, 1, 0, 0, 0);
+							ex = new Command(ANI_MAN, kCmdSetFlags, 256, 0, 0, 0, 1, 0, 0, 0);
 							ex->_excFlags |= 3u;
 							ex->_z = 256;
 							ex->_messageNum = 0;
@@ -301,7 +301,7 @@ void sceneHandler16_onMugClick() {
 		MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_nmi->_aniMan, 310, 449, 1, ST_MAN_RIGHT);
 
 		if (mq) {
-			Command *ex = new Command(0, 17, MSG_SC16_MUGCLICK, 0, 0, 0, 1, 0, 0, 0);
+			Command *ex = new Command(0, kCmdMessage, MSG_SC16_MUGCLICK, 0, 0, 0, 1, 0, 0, 0);
 			ex->_excFlags = 2;
 			mq->addCommandToEnd(ex);
 
@@ -390,7 +390,7 @@ void sceneHandler16_girlROTFL() {
 }
 
 int sceneHandler16(Command *cmd) {
-	if (cmd->_cmd != 17)
+	if (cmd->_cmd != kCmdMessage)
 		return 0;
 
 	switch(cmd->_messageNum) {
@@ -416,7 +416,7 @@ int sceneHandler16(Command *cmd) {
 
 	case MSG_SC16_MUGCLICK:
 		if (!g_nmi->_aniMan->isIdle() || g_nmi->_aniMan->_flags & 0x100) {
-			cmd->_cmd = 0;
+			cmd->_cmd = kCmdNone;
 		} else {
 			sceneHandler16_onMugClick();
 		}

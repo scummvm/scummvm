@@ -168,14 +168,14 @@ void sceneHandler34_genFlies() {
 
 void sceneHandler34_fromCactus(Command *cmd) {
 	if (g_nmi->_aniMan->_movement || g_vars->scene34_cactus->_movement || (g_nmi->_aniMan->_flags & 0x100)) {
-		cmd->_cmd = 0;
+		cmd->_cmd = kCmdNone;
 
 		return;
 	}
 
 	MessageQueue *mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(QU_SC34_FROMCACTUS), 0, 0);
 
-	Command *ex = new Command(ANI_MAN, 34, 256, 0, 0, 0, 1, 0, 0, 0);
+	Command *ex = new Command(ANI_MAN, kCmdSetFlags, 256, 0, 0, 0, 1, 0, 0, 0);
 
 	ex->_messageNum = 0;
 	ex->_excFlags |= 3;
@@ -200,7 +200,7 @@ void sceneHandler34_animateLeaveBoard(Command *cmd) {
 		mq->run(nullptr);
 	}
 
-	cmd->_cmd = 0;
+	cmd->_cmd = kCmdNone;
 }
 
 void sceneHandler34_animateAction(Command *cmd) {
@@ -295,7 +295,7 @@ void sceneHandler34_unclimb() {
 }
 
 int sceneHandler34(Command *cmd) {
-	if (cmd->_cmd != 17)
+	if (cmd->_cmd != kCmdMessage)
 		return 0;
 
 	switch (cmd->_messageNum) {
@@ -419,13 +419,13 @@ int sceneHandler34(Command *cmd) {
 				if ((ani->_id == ANI_STOOL_34 && cmd->_param == ANI_INV_BOX) || (ani->_id == ANI_BOX_34 && cmd->_param == ANI_INV_STOOL)) {
 					getGameLoaderInteractionController()->handleInteraction(g_nmi->_aniMan, g_vars->scene34_vent, cmd->_param);
 
-					cmd->_cmd = 0;
+					cmd->_cmd = kCmdNone;
 				}
 
 				if (ani->_id == ANI_LIFTBUTTON) {
 					g_nmi->lift_animateButton(ani);
 
-					cmd->_cmd = 0;
+					cmd->_cmd = kCmdNone;
 
 					break;
 				}

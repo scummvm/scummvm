@@ -58,7 +58,7 @@ void sceneHandlerIntroDemo_part2() {
 }
 
 int sceneHandlerIntroDemo(Command *ex) {
-	if (ex->_cmd != 17)
+	if (ex->_cmd != kCmdMessage)
 		return 0;
 
 	switch (ex->_messageNum) {

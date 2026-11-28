@@ -145,15 +145,15 @@ void sceneHandler03_giveCoin(Command *ex) {
 		Command *ex1 = mq->getCommandByIndex(1);
 
 		if (sceneHandler03_swallowedEgg1State()) {
-			ex0->_cmd = 1;
-			ex1->_cmd = 1;
+			ex0->_cmd = kCmdStartMovement;
+			ex1->_cmd = kCmdStartMovement;
 
 			getGameLoaderInventory()->removeItem(ANI_INV_COIN, 1);
 		} else {
-			ex0->_cmd = 0;
+			ex0->_cmd = kCmdNone;
 			ex0->_excFlags |= 1;
 
-			ex1->_cmd = 0;
+			ex1->_cmd = kCmdNone;
 			ex1->_excFlags |= 1;
 
 			g_vars->scene03_eggeater->_flags &= 0xFF7Fu;
@@ -218,11 +218,11 @@ void sceneHandler03_doTakeEgg(Command *ex) {
 }
 
 int sceneHandler03(Command *ex) {
-	if (ex->_cmd != 17 && ex->_messageNum != 33)
+	if (ex->_cmd != kCmdMessage && ex->_messageNum != 33)
 		debugC(3, kDebugSceneLogic, "scene03: got message: kind %d, num: %d", ex->_cmd, ex->_messageNum);
 
-	if (ex->_cmd != 17) {
-		if (ex->_cmd == 57)
+	if (ex->_cmd != kCmdMessage) {
+		if (ex->_cmd == kCmdRemoveInvItem)
 			sceneHandler03_giveItem(ex);
 		return 0;
 	}
@@ -281,7 +281,7 @@ int sceneHandler03(Command *ex) {
 			AniObject *ani = g_nmi->_currentScene->findAniObjectAtPos(ex->_sceneClickX, ex->_sceneClickY);
 			if (ani && ani->_id == ANI_LIFTBUTTON) {
 				g_nmi->lift_animateButton(ani);
-				ex->_cmd = 0;
+				ex->_cmd = kCmdNone;
 
 				return 0;
 			}
@@ -292,7 +292,7 @@ int sceneHandler03(Command *ex) {
 						if (g_nmi->_aniMan->isIdle())
 							if (!(g_nmi->_aniMan->_flags & 0x100) && g_nmi->_msgObjectId2 != g_vars->scene03_domino->_id) {
 								handleObjectInteraction(g_nmi->_aniMan, g_vars->scene03_domino, ex->_param);
-								ex->_cmd = 0;
+								ex->_cmd = kCmdNone;
 
 								return 0;
 							}

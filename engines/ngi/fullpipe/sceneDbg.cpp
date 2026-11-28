@@ -57,7 +57,7 @@ GameObject *sceneHandlerDbgMenu_getObjectAtXY(int x, int y) {
 }
 
 int sceneHandlerDbgMenu(Command *ex) {
-	if (ex->_cmd != 17)
+	if (ex->_cmd != kCmdMessage)
 		return 0;
 
 	int mx = g_nmi->_mouseScreenPos.x + g_nmi->_sceneRect.left;

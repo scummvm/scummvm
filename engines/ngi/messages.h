@@ -35,6 +35,52 @@ enum QueueFlags {
 	kBehaviorQueue = 8
 };
 
+/**
+ * Kinds of commands (Message::_cmd), in the numbering of the Windows engine.
+ *
+ * The Android build numbers its command types differently (CMessageQueue::Execute: SHOW is 1,
+ * HIDE 2, START_MOVEMENT 3, ...): the XML loader translates them. Names with an Android
+ * counterpart use its command names, the others are named after what their handler does.
+ */
+enum CommandKind {
+	kCmdNone = 0,
+	kCmdStartMovement = 1,        // Android START_MOVEMENT
+	kCmdSetAniQueue = 2,
+	kCmdSetSceneY = 3,
+	kCmdSetSceneX = 4,
+	kCmdShow = 5,                 // Android SHOW
+	kCmdHide = 6,                 // Android HIDE
+	kCmdScrollScene = 7,
+	kCmdStartAnimEx = 8,
+	kCmdUnused9 = 9,              // no-op in the original
+	kCmdShow2 = 10,
+	kCmdUnused11 = 11,            // no-op
+	kCmdUnused12 = 12,            // no-op
+	kCmdMessage = 17,             // Android MESSAGE, _messageNum selects the message
+	kCmdQueue = 18,               // Android QUEUE
+	kCmdMoveToStatic = 19,
+	kCmdStartSliding = 20,        // Android START_SLIDING
+	kCmdPlayIdle = 21,
+	kCmdSetStatic = 22,           // Android STATIC
+	kCmdShowFromScene = 27,
+	kCmdSetFlags = 34,            // Android SET_FLAGS
+	kCmdSound = 35,               // Android SOUND
+	kCmdStartWalkTo = 51,
+	kCmdDoSomeAnimation = 52,
+	kCmdDoSomeAnimation2 = 53,
+	kCmdObjectInteraction = 55,
+	kCmdAddInvItem = 56,          // Android ADD_INV_ITEM
+	kCmdRemoveInvItem = 57,       // Android REMOVE_INV_ITEM
+	kCmdSetCursor = 58,
+	kCmdDisableInput = 59,
+	kCmdEnableInput = 60,
+	kCmdUser = 63,                // Android USER
+	// Only produced by the XML loader, not present in the Windows engine
+	kCmdPause = 64,               // Android PAUSE
+	kCmdSetScene = 65,            // Android SETSC
+	kCmdSetLogic = 66
+};
+
 class Message : public CObject {
  public:
 	int _cmd;
@@ -59,7 +105,6 @@ class Message : public CObject {
 
 class Command : public Message {
  public:
-	enum { kCmdPause = 64, kCmdSetScene, kCmdSetLogic }; // Timed pause in XML queues.
 	Common::String _messageName;
 	bool _mirror = false;
 	int _messageNum;

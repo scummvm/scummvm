@@ -223,14 +223,14 @@ void NGIEngine::lift_exitSeq(Command *cmd) {
 		MessageQueue *mq = _globalMessageQueueList->getMessageQueueById(cmd->_parId);
 
 		if (mq)
-			mq->activateExCommandsByKind(34);
+			mq->activateExCommandsByKind(kCmdSetFlags);
 	}
 
 	_lift->setStatic(ST_LFT_CLOSED);
 
 	MessageQueue *mq = new MessageQueue(_globalMessageQueueList->compact());
 
-	Command *ex = new Command(_aniMan->_id, 34, 256, 0, 0, 0, 1, 0, 0, 0);
+	Command *ex = new Command(_aniMan->_id, kCmdSetFlags, 256, 0, 0, 0, 1, 0, 0, 0);
 
 	ex->_z = 256;
 	ex->_messageNum = 256;
@@ -238,23 +238,23 @@ void NGIEngine::lift_exitSeq(Command *cmd) {
 	mq->addCommandToEnd(ex);
 
 	if (!cmd) {
-		ex = new Command(_aniMan->_id, 2, 40, 0, 0, 0, 1, 0, 0, 0);
+		ex = new Command(_aniMan->_id, kCmdSetAniQueue, 40, 0, 0, 0, 1, 0, 0, 0);
 		ex->_param = _aniMan->_copyId;
 		ex->_excFlags |= 2;
 		mq->addCommandToEnd(ex);
 	}
 
-	ex = new Command(_lift->_id, 1, MV_LFT_OPEN, 0, 0, 0, 1, 0, 0, 0);
+	ex = new Command(_lift->_id, kCmdStartMovement, MV_LFT_OPEN, 0, 0, 0, 1, 0, 0, 0);
 	ex->_param = _lift->_copyId;
 	ex->_excFlags |= 2;
 	mq->addCommandToEnd(ex);
 
-	ex = new Command(_aniMan->_id, 1, MV_MAN_STARTD, 0, 0, 0, 1, 0, 0, 0);
+	ex = new Command(_aniMan->_id, kCmdStartMovement, MV_MAN_STARTD, 0, 0, 0, 1, 0, 0, 0);
 	ex->_param = _aniMan->_copyId;
 	ex->_excFlags |= 2;
 	mq->addCommandToEnd(ex);
 
-	ex = new Command(_aniMan->_id, 5, -1, 0, 0, 0, 1, 0, 0, 0);
+	ex = new Command(_aniMan->_id, kCmdShow, -1, 0, 0, 0, 1, 0, 0, 0);
 	ex->_param = _aniMan->_copyId;
 	ex->_z = 10;
 	ex->_x = -1;
@@ -262,17 +262,17 @@ void NGIEngine::lift_exitSeq(Command *cmd) {
 	ex->_excFlags |= 3;
 	mq->addCommandToEnd(ex);
 
-	ex = new Command(_aniMan->_id, 34, 256, 0, 0, 0, 1, 0, 0, 0);
+	ex = new Command(_aniMan->_id, kCmdSetFlags, 256, 0, 0, 0, 1, 0, 0, 0);
 	ex->_excFlags |= 3;
 	ex->_z = 256;
 	ex->_messageNum = 0;
 	mq->addCommandToEnd(ex);
 
-	ex = new Command(0, 17, MSG_LIFT_STARTEXITQUEUE, 0, 0, 0, 1, 0, 0, 0);
+	ex = new Command(0, kCmdMessage, MSG_LIFT_STARTEXITQUEUE, 0, 0, 0, 1, 0, 0, 0);
 	ex->_excFlags |= 3;
 	mq->addCommandToEnd(ex);
 
-	ex = new Command(_lift->_id, 1, MV_LFT_CLOSE, 0, 0, 0, 1, 0, 0, 0);
+	ex = new Command(_lift->_id, kCmdStartMovement, MV_LFT_CLOSE, 0, 0, 0, 1, 0, 0, 0);
 	ex->_param = _lift->_copyId;
 	ex->_excFlags |= 2;
 
@@ -309,7 +309,7 @@ void NGIEngine::lift_closedoorSeq() {
 	}
 
 	MessageQueue *mq = new MessageQueue(_globalMessageQueueList->compact());
-	Command *ex = new Command(0, 17, MSG_LIFT_GO, 0, 0, 0, 1, 0, 0, 0);
+	Command *ex = new Command(0, kCmdMessage, MSG_LIFT_GO, 0, 0, 0, 1, 0, 0, 0);
 
 	ex->_excFlags |= 3;
 	mq->addCommandToEnd(ex);
@@ -326,7 +326,7 @@ void NGIEngine::lift_walkAndGo() {
 		mq = getCurrSceneSc2MotionController()->startMove(_aniMan, _liftX, _liftY, 1, ST_MAN_UP);
 
 		if (mq) {
-			ex = new Command(0, 17, MSG_LIFT_CLICKBUTTON, 0, 0, 0, 1, 0, 0, 0);
+			ex = new Command(0, kCmdMessage, MSG_LIFT_CLICKBUTTON, 0, 0, 0, 1, 0, 0, 0);
 			ex->_excFlags |= 3;
 
 			mq->addCommandToEnd(ex);
@@ -338,12 +338,12 @@ void NGIEngine::lift_walkAndGo() {
 
 		mq->setFlags(mq->getFlags() | 1);
 
-		ex = new Command(_aniMan->_id, 2, 15, 0, 0, 0, 1, 0, 0, 0);
+		ex = new Command(_aniMan->_id, kCmdSetAniQueue, 15, 0, 0, 0, 1, 0, 0, 0);
 		ex->_param = _aniMan->_copyId;
 		ex->_excFlags |= 2;
 		mq->addCommandToFront(ex);
 
-		ex = new Command(_aniMan->_id, 5, -1, 0, 0, 0, 1, 0, 0, 0);
+		ex = new Command(_aniMan->_id, kCmdShow, -1, 0, 0, 0, 1, 0, 0, 0);
 		ex->_param = _aniMan->_copyId;
 		ex->_z = _lift->_z + 1;
 		ex->_x = -1;
@@ -351,7 +351,7 @@ void NGIEngine::lift_walkAndGo() {
 		ex->_excFlags |= 3;
 		mq->addCommandToEnd(ex);
 
-		ex = new Command(0, 17, MSG_LIFT_CLOSEDOOR, 0, 0, 0, 1, 0, 0, 0);
+		ex = new Command(0, kCmdMessage, MSG_LIFT_CLOSEDOOR, 0, 0, 0, 1, 0, 0, 0);
 		ex->_excFlags |= 3;
 		mq->addCommandToEnd(ex);
 
@@ -407,7 +407,7 @@ void NGIEngine::lift_goAnimation() {
 			if (pre.preloadId2 == buttonId && pre.preloadId1 == _currentScene->_sceneId) {
 				MessageQueue *mq = new MessageQueue(_globalMessageQueueList->compact());
 
-				Command *ex = new Command(ANI_MAN, 1, (pre.param != LiftDown ? MV_MAN_LIFTDOWN : MV_MAN_LIFTUP), 0, 0, 0, 1, 0, 0, 0);
+				Command *ex = new Command(ANI_MAN, kCmdStartMovement, (pre.param != LiftDown ? MV_MAN_LIFTDOWN : MV_MAN_LIFTUP), 0, 0, 0, 1, 0, 0, 0);
 
 				ex->_param = -1;
 				ex->_wait = 1;
@@ -415,7 +415,7 @@ void NGIEngine::lift_goAnimation() {
 
 				mq->addCommandToEnd(ex);
 
-				ex = new Command(parentId, 17, 61, 0, 0, 0, 1, 0, 0, 0);
+				ex = new Command(parentId, kCmdMessage, 61, 0, 0, 0, 1, 0, 0, 0);
 
 				ex->_param = buttonId;
 				ex->_excFlags |= 3;
@@ -462,7 +462,7 @@ void NGIEngine::lift_animateButton(AniObject *button) {
 				_lastLiftButton = button;
 				button->_statics = button->getStatic(butId);
 
-				Command *ex = new Command(0, 35, SND_CMN_032, 0, 0, 0, 1, 0, 0, 0);
+				Command *ex = new Command(0, kCmdSound, SND_CMN_032, 0, 0, 0, 1, 0, 0, 0);
 				ex->_excFlags |= 3;
 				ex->_z = 1;
 				ex->postMessage();

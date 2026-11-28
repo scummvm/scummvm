@@ -489,11 +489,11 @@ void sceneHandler27_batLogic() {
 
 		mq->setFlags(mq->getFlags() | 1);
 
-		Command *ex = new Command(g_vars->scene27_batHandler->_id, 1, mv, 0, 0, 0, 1, 0, 0, 0);
+		Command *ex = new Command(g_vars->scene27_batHandler->_id, kCmdStartMovement, mv, 0, 0, 0, 1, 0, 0, 0);
 		ex->_excFlags |= 2;
 		mq->addCommandToEnd(ex);
 
-		ex = new Command(0, 17, MSG_SC27_CLICKBET, 0, 0, 0, 1, 0, 0, 0);
+		ex = new Command(0, kCmdMessage, MSG_SC27_CLICKBET, 0, 0, 0, 1, 0, 0, 0);
 		ex->_excFlags |= 3;
 		mq->addCommandToEnd(ex);
 
@@ -617,7 +617,7 @@ void sceneHandler27_animateBats() {
 }
 
 int sceneHandler27(Command *cmd) {
-	if (cmd->_cmd != 17)
+	if (cmd->_cmd != kCmdMessage)
 		return 0;
 
 	switch (cmd->_messageNum) {

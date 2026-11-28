@@ -73,7 +73,7 @@ ModalIntro::~ModalIntro() {
 }
 
 bool ModalIntro::handleMessage(Command *message) {
-	if (message->_cmd != 17)
+	if (message->_cmd != kCmdMessage)
 		return false;
 
 	if (message->_messageNum != 36)
@@ -265,7 +265,7 @@ ModalIntroDemo::~ModalIntroDemo() {
 }
 
 bool ModalIntroDemo::handleMessage(Command *message) {
-	if (message->_cmd != 17)
+	if (message->_cmd != kCmdMessage)
 		return false;
 
 	if (message->_messageNum != 36)
@@ -609,7 +609,7 @@ void MapWindow::update() {
 }
 
 bool MapWindow::handleMessage(Command *cmd) {
-	if (cmd->_cmd != 17)
+	if (cmd->_cmd != kCmdMessage)
 		return false;
 
 	switch (cmd->_messageNum) {
@@ -1138,7 +1138,7 @@ void ModalFinal::unloadScenes() {
 }
 
 bool ModalFinal::handleMessage(Command *cmd) {
-	if (cmd->_cmd == 17 && cmd->_messageNum == 36 && cmd->_param == kActionPause) {
+	if (cmd->_cmd == kCmdMessage && cmd->_messageNum == 36 && cmd->_param == kActionPause) {
 		g_nmi->_modalObject = new MainMenu();
 		g_nmi->_modalObject->_parentObj = this;
 
@@ -1217,7 +1217,7 @@ CreditsController::~CreditsController() {
 }
 
 bool CreditsController::handleMessage(Command *cmd) {
-	if (cmd->_cmd == 17 && cmd->_messageNum == 36 && cmd->_param == kActionSkipCredits) {
+	if (cmd->_cmd == kCmdMessage && cmd->_messageNum == 36 && cmd->_param == kActionSkipCredits) {
 		_fadeIn = false;
 
 		return true;
@@ -1376,7 +1376,7 @@ void MainMenu::update() {
 }
 
 bool MainMenu::handleMessage(Command *message) {
-	if (message->_cmd != 17)
+	if (message->_cmd != kCmdMessage)
 		return false;
 
 	if (!_scene)
@@ -1810,7 +1810,7 @@ ModalHelp::~ModalHelp() {
 }
 
 bool ModalHelp::handleMessage(Command *cmd) {
-	if (cmd->_cmd == 17) {
+	if (cmd->_cmd == kCmdMessage) {
 		int msg = cmd->_messageNum;
 
 		if (msg == 29 || msg == 36 || msg == 107) {
@@ -1950,7 +1950,7 @@ void QueryDlg::update() {
 }
 
 bool QueryDlg::handleMessage(Command *cmd) {
-	if (cmd->_cmd == 17) {
+	if (cmd->_cmd == kCmdMessage) {
 		if (cmd->_messageNum == 29) {
 			if (_okBtn->isPointInside(g_nmi->_mouseScreenPos.x, g_nmi->_mouseScreenPos.y)) {
 				_queryResult = 1;
@@ -2518,7 +2518,7 @@ void ModalDemo::update() {
 }
 
 bool ModalDemo::handleMessage(Command *cmd) {
-	if (cmd->_cmd != 17)
+	if (cmd->_cmd != kCmdMessage)
 		return false;
 
 	if (cmd->_messageNum == 29) {

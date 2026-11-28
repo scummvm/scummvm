@@ -64,17 +64,17 @@ void sceneHandler31_testCactus(Command *cmd) {
 		MessageQueue *mq = g_nmi->_globalMessageQueueList->getMessageQueueById(cmd->_parId);
 
 		if (mq) {
-			mq->getCommandByIndex(0)->_cmd = 0;
+			mq->getCommandByIndex(0)->_cmd = kCmdNone;
 			mq->getCommandByIndex(0)->_excFlags |= 1;
 
-			mq->getCommandByIndex(1)->_cmd = 0;
+			mq->getCommandByIndex(1)->_cmd = kCmdNone;
 			mq->getCommandByIndex(1)->_excFlags |= 1;
 		}
 	}
 }
 
 int sceneHandler31(Command *cmd) {
-	if (cmd->_cmd != 17)
+	if (cmd->_cmd != kCmdMessage)
 		return 0;
 
 	switch (cmd->_messageNum) {

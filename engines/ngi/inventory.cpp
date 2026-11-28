@@ -401,7 +401,7 @@ reset:
 void Inventory::slideIn() {
 	_isInventoryOut = false;
 
-	Command *ex = new Command(0, 17, 65, 0, 0, 0, 1, 0, 0, 0);
+	Command *ex = new Command(0, kCmdMessage, 65, 0, 0, 0, 1, 0, 0, 0);
 
 	ex->_auxParam = 10;
 	ex->_z = _isInventoryOut;
@@ -413,7 +413,7 @@ void Inventory::slideIn() {
 void Inventory::slideOut() {
 	_isInventoryOut = true;
 
-	Command *ex = new Command(0, 17, 65, 0, 0, 0, 1, 0, 0, 0);
+	Command *ex = new Command(0, kCmdMessage, 65, 0, 0, 0, 1, 0, 0, 0);
 
 	ex->_auxParam = 10;
 	ex->_z = _isInventoryOut;
@@ -437,7 +437,7 @@ bool Inventory::onMouseLKeyDown(Command *cmd) {
 					unselectItem(0);
 			}
 			if (getItemFlags(icon.inventoryItemId) & 1) {
-				Command *ex = new Command(0, 17, 65, 0, 0, 0, 1, 0, 0, 0);
+				Command *ex = new Command(0, kCmdMessage, 65, 0, 0, 0, 1, 0, 0, 0);
 				ex->_auxParam = 11;
 				ex->_z = _inventoryIcons[i].inventoryItemId;
 				ex->_excFlags |= 3;

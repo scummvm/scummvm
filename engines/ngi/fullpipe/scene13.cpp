@@ -260,7 +260,7 @@ void sceneHandler13_walkBackward(bool flag) {
 }
 
 int sceneHandler13(Command *cmd) {
-	if (cmd->_cmd != 17)
+	if (cmd->_cmd != kCmdMessage)
 		return 0;
 
 	switch(cmd->_messageNum) {

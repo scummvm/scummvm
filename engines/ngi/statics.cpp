@@ -277,7 +277,7 @@ bool AniObject::setQueue(MessageQueue *mq) {
 void AniObject::restartMessageQueue(MessageQueue *mq) {
 	Command *ex = mq->getCommandByIndex(0);
 	if (ex) {
-		while (ex->_cmd != 1 || ex->_parentId != _id) {
+		while (ex->_cmd != kCmdStartMovement || ex->_parentId != _id) {
 			ex->_parId = 0;
 			ex->_excFlags |= 2;
 			ex->handleMessage();
@@ -329,7 +329,7 @@ void AniObject::startMQIfIdle(int qId, int flag) {
 		Command *ex = mq->getCommandByIndex(0);
 
 		if (ex) {
-			while (ex->_cmd != 1 || ex->_parentId != _id) {
+			while (ex->_cmd != kCmdStartMovement || ex->_parentId != _id) {
 				ex->_parId = 0;
 				ex->_excFlags |= 2;
 				ex->handleMessage();
@@ -787,10 +787,10 @@ bool AniObject::update(int counterdiff) {
 			if (!timedMovement && dyn->_delay == dyn->_countdown) {
 
 				ex = dyn->getCommand();
-				if (ex && ex->_cmd != 35) {
+				if (ex && ex->_cmd != kCmdSound) {
 					newex = ex->createClone();
 					newex->_excFlags |= 2;
-					if (newex->_cmd == 17) {
+					if (newex->_cmd == kCmdMessage) {
 						newex->_parentId = _id;
 						newex->_param = _copyId;
 					}
@@ -802,7 +802,7 @@ bool AniObject::update(int counterdiff) {
 			}
 
 			if (dyn->_delay == dyn->_countdown && dyn->_messageNum != 0) {
-				newex = new Command(_id, 17, dyn->_messageNum, 0, 0, 0, 1, 0, 0, 0);
+				newex = new Command(_id, kCmdMessage, dyn->_messageNum, 0, 0, 0, 1, 0, 0, 0);
 				newex->_excFlags = 2;
 				newex->_param = _copyId;
 				newex->sendMessage();
@@ -823,7 +823,7 @@ bool AniObject::update(int counterdiff) {
 				} else if (dyn->_delay == dyn->_countdown) {
 					ex = dyn->getCommand();
 					if (ex) {
-						if (ex->_cmd == 35) {
+						if (ex->_cmd == kCmdSound) {
 							newex = ex->createClone();
 							newex->_excFlags |= 2;
 							newex->sendMessage();
@@ -981,7 +981,7 @@ L12:
 		}
 		_movement = nullptr;
 
-		Command *ex = new Command(_id, 17, 24, 0, 0, 0, 1, 0, 0, 0);
+		Command *ex = new Command(_id, kCmdMessage, 24, 0, 0, 0, 1, 0, 0, 0);
 		ex->_param = _copyId;
 		ex->_excFlags = 2;
 		ex->postMessage();
@@ -1227,7 +1227,7 @@ void AniObject::startSliding(int movementId, int messageQueueId, int x, int y, c
 			Command *ex = _movement->_curPhase->getCommand();
 
 			if (ex) {
-				if (ex->_cmd == 35) {
+				if (ex->_cmd == kCmdSound) {
 					Command *newEx = ex->createClone();
 
 					newEx->_excFlags |= 2u;
@@ -1252,7 +1252,7 @@ void AniObject::startSliding(int movementId, int messageQueueId, int x, int y, c
 	_counter = _initialCounter;
 	_targetFrame = someDynamicPhaseIndex;
 
-	Command *ex = new Command(_id, 17, 23, 0, 0, movementId, 1, 0, 0, 0);
+	Command *ex = new Command(_id, kCmdMessage, 23, 0, 0, movementId, 1, 0, 0, 0);
 
 	ex->_param = _copyId;
 	ex->_excFlags = 2;
@@ -1344,7 +1344,7 @@ bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseId
 
 			Command *ex = _movement->_curPhase->getCommand();
 			if (ex && !timedMovement) {
-				if (ex->_cmd == 35) {
+				if (ex->_cmd == kCmdSound) {
 					Command *newex = ex->createClone();
 					newex->_excFlags |= 2;
 					newex->sendMessage();
@@ -1373,7 +1373,7 @@ bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseId
 
 	_stepArray.clear();
 
-	Command *newex = new Command(_id, 17, 23, 0, 0, movementId, 1, 0, 0, 0);
+	Command *newex = new Command(_id, kCmdMessage, 23, 0, 0, movementId, 1, 0, 0, 0);
 
 	newex->_param = _copyId;
 	newex->_excFlags = 2;

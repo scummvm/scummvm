@@ -232,7 +232,7 @@ void sceneHandler37_setRingsState() {
 }
 
 int sceneHandler37(Command *cmd) {
-	if (cmd->_cmd != 17)
+	if (cmd->_cmd != kCmdMessage)
 		return 0;
 
 	switch(cmd->_messageNum) {

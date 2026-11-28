@@ -264,7 +264,7 @@ void sceneHandler26_clickVent(AniObject *ani, Command *cmd) {
 				MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_nmi->_aniMan, x, y, 1, ST_MAN_UP);
 
 				if (mq) {
-					Command *ex = new Command(0, 17, MSG_SC26_CLICKVENT, 0, 0, 0, 1, 0, 0, 0);
+					Command *ex = new Command(0, kCmdMessage, MSG_SC26_CLICKVENT, 0, 0, 0, 1, 0, 0, 0);
 
 					ex->_excFlags |= 3;
 					ex->_param = ani->_copyId;
@@ -279,11 +279,11 @@ void sceneHandler26_clickVent(AniObject *ani, Command *cmd) {
 		}
 	}
 
-	cmd->_cmd = 0;
+	cmd->_cmd = kCmdNone;
 }
 
 int sceneHandler26(Command *cmd) {
-	if (cmd->_cmd != 17)
+	if (cmd->_cmd != kCmdMessage)
 		return 0;
 
 	switch (cmd->_messageNum) {

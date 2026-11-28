@@ -163,7 +163,7 @@ void sceneHandler06_mumsyBallTake() {
 
 	MessageQueue *mq = new MessageQueue(g_nmi->_globalMessageQueueList->compact());
 
-	Command *ex = new Command(ANI_MAMASHA, 2, 50, 0, 0, 0, 1, 0, 0, 0);
+	Command *ex = new Command(ANI_MAMASHA, kCmdSetAniQueue, 50, 0, 0, 0, 1, 0, 0, 0);
 
 	ex->_excFlags = 2u;
 	mq->addCommandToEnd(ex);
@@ -174,51 +174,51 @@ void sceneHandler06_mumsyBallTake() {
 		if (g_nmi->getStateId(sO_ClockAxis) == g_nmi->getStateValue(sO_ClockAxis, sO_IsNotAvailable))
 			g_nmi->setState(sO_ClockAxis, g_nmi->getStateValue(sO_ClockAxis, sO_WithoutHandle));
 
-		ex = new Command(ANI_MAMASHA, 1, momAni, 0, 0, 0, 1, 0, 0, 0);
+		ex = new Command(ANI_MAMASHA, kCmdStartMovement, momAni, 0, 0, 0, 1, 0, 0, 0);
 		ex->_excFlags |= 2;
 		mq->addCommandToEnd(ex);
 
 		if (g_vars->scene06_mumsyPos + 3 >= 0) {
-			ex = new Command(ANI_MAMASHA, 1, MV_MOM_STARTBK, 0, 0, 0, 1, 0, 0, 0);
+			ex = new Command(ANI_MAMASHA, kCmdStartMovement, MV_MOM_STARTBK, 0, 0, 0, 1, 0, 0, 0);
 			ex->_excFlags |= 2u;
 			mq->addCommandToEnd(ex);
 
 			for (int i = 0; i < g_vars->scene06_mumsyPos + 3; i++) {
-				ex = new Command(ANI_MAMASHA, 1, MV_MOM_CYCLEBK, 0, 0, 0, 1, 0, 0, 0);
+				ex = new Command(ANI_MAMASHA, kCmdStartMovement, MV_MOM_CYCLEBK, 0, 0, 0, 1, 0, 0, 0);
 				ex->_excFlags |= 2;
 				mq->addCommandToEnd(ex);
 			}
 
-			ex = new Command(ANI_MAMASHA, 1, MV_MOM_STOPBK, 0, 0, 0, 1, 0, 0, 0);
+			ex = new Command(ANI_MAMASHA, kCmdStartMovement, MV_MOM_STOPBK, 0, 0, 0, 1, 0, 0, 0);
 			ex->_excFlags |= 2;
 			mq->addCommandToEnd(ex);
 		}
 
-		ex = new Command(0, 18, QU_MOM_TOLIFT, 0, 0, 0, 1, 0, 0, 0);
+		ex = new Command(0, kCmdQueue, QU_MOM_TOLIFT, 0, 0, 0, 1, 0, 0, 0);
 		ex->_excFlags |= 3;
 		mq->addCommandToEnd(ex);
 	} else {
 		if (momAni) {
-			ex = new Command(ANI_MAMASHA, 1, momAni, 0, 0, 0, 1, 0, 0, 0);
+			ex = new Command(ANI_MAMASHA, kCmdStartMovement, momAni, 0, 0, 0, 1, 0, 0, 0);
 			ex->_excFlags |= 2;
 			mq->addCommandToEnd(ex);
 		}
 
 		if (g_vars->scene06_mumsyPos < 0) {
 			for (int i = 0; i > g_vars->scene06_mumsyPos; i--) {
-				ex = new Command(ANI_MAMASHA, 1, MV_MOM_JUMPFW, 0, 0, 0, 1, 0, 0, 0);
+				ex = new Command(ANI_MAMASHA, kCmdStartMovement, MV_MOM_JUMPFW, 0, 0, 0, 1, 0, 0, 0);
 				ex->_excFlags |= 2;
 				mq->addCommandToEnd(ex);
 			}
 		} else if (g_vars->scene06_mumsyPos > 0) {
 			for (int i = 0; i < g_vars->scene06_mumsyPos; i++) {
-				ex = new Command(ANI_MAMASHA, 1, MV_MOM_JUMPBK, 0, 0, 0, 1, 0, 0, 0);
+				ex = new Command(ANI_MAMASHA, kCmdStartMovement, MV_MOM_JUMPBK, 0, 0, 0, 1, 0, 0, 0);
 				ex->_excFlags |= 2;
 				mq->addCommandToEnd(ex);
 			}
 		}
 
-		ex = new Command(0, 18, QU_MOM_SITDOWN, 0, 0, 0, 1, 0, 0, 0);
+		ex = new Command(0, kCmdQueue, QU_MOM_SITDOWN, 0, 0, 0, 1, 0, 0, 0);
 		ex->_excFlags |= 3u;
 		mq->addCommandToEnd(ex);
 	}
@@ -316,7 +316,7 @@ void sceneHandler06_takeBall() {
 			MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_nmi->_aniMan, 1158, 452, 1, (0x4000 | ST_MAN_RIGHT));
 
 			if (mq) {
-				Command *ex = new Command(0, 17, MSG_SC6_TAKEBALL, 0, 0, 0, 1, 0, 0, 0);
+				Command *ex = new Command(0, kCmdMessage, MSG_SC6_TAKEBALL, 0, 0, 0, 1, 0, 0, 0);
 				ex->_excFlags |= 3;
 				mq->addCommandToEnd(ex);
 
@@ -536,7 +536,7 @@ void scene06_initScene(Scene *sc) {
 }
 
 int sceneHandler06(Command *ex) {
-	if (ex->_cmd != 17)
+	if (ex->_cmd != kCmdMessage)
 		return 0;
 
 	switch(ex->_messageNum) {
@@ -644,7 +644,7 @@ int sceneHandler06(Command *ex) {
 			if (st) {
 				if (!g_vars->scene06_arcadeEnabled && st->_id == ANI_LIFTBUTTON) {
 					g_nmi->lift_animateButton(st);
-					ex->_cmd = 0;
+					ex->_cmd = kCmdNone;
 					return 0;
 				}
 
@@ -652,7 +652,7 @@ int sceneHandler06(Command *ex) {
 					if (g_vars->scene06_numBallsGiven == 1)
 						sceneHandler06_takeBall();
 
-					ex->_cmd = 0;
+					ex->_cmd = kCmdNone;
 				} else if (g_vars->scene06_ballInHands && g_nmi->_aniMan == st && !g_nmi->_aniMan->_movement && g_nmi->_aniMan->_statics->_staticsId == ST_MAN6_BALL) {
 					g_vars->scene06_sceneClickX = ex->_sceneClickX;
 					g_vars->scene06_sceneClickY = ex->_sceneClickY;

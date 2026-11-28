@@ -182,7 +182,7 @@ void NGIEngine::defHandleKeyDown(int key) {
 }
 
 void NGIEngine::winArcade() {
-	Command *ex = new Command(0, 17, MSG_CMN_WINARCADE, 0, 0, 0, 1, 0, 0, 0);
+	Command *ex = new Command(0, kCmdMessage, MSG_CMN_WINARCADE, 0, 0, 0, 1, 0, 0, 0);
 	ex->_excFlags |= 3;
 
 	ex->postMessage();

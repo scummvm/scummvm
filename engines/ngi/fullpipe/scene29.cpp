@@ -286,12 +286,12 @@ void sceneHandler29_manHit() {
 
 	if (mq) {
 		if (g_vars->scene29_manX <= 638) {
-			ex = new Command(ANI_MAN, 1, MV_MAN29_STANDUP_NORM, 0, 0, 0, 1, 0, 0, 0);
+			ex = new Command(ANI_MAN, kCmdStartMovement, MV_MAN29_STANDUP_NORM, 0, 0, 0, 1, 0, 0, 0);
 			ex->_excFlags = 2;
 			ex->_param = g_nmi->_aniMan->_copyId;
 			mq->addCommandToEnd(ex);
 
-			ex = new Command(0, 17, MSG_SC29_STOPRIDE, 0, 0, 0, 1, 0, 0, 0);
+			ex = new Command(0, kCmdMessage, MSG_SC29_STOPRIDE, 0, 0, 0, 1, 0, 0, 0);
 			ex->_excFlags = 2;
 			mq->addCommandToEnd(ex);
 
@@ -300,7 +300,7 @@ void sceneHandler29_manHit() {
 			g_vars->scene29_reachedFarRight = false;
 			g_vars->scene29_rideBackEnabled = false;
 		} else {
-			ex = new Command(ANI_MAN, 1, MV_MAN29_STANDUP, 0, 0, 0, 1, 0, 0, 0);
+			ex = new Command(ANI_MAN, kCmdStartMovement, MV_MAN29_STANDUP, 0, 0, 0, 1, 0, 0, 0);
 			ex->_excFlags = 2;
 			ex->_param = g_nmi->_aniMan->_copyId;
 			mq->addCommandToEnd(ex);
@@ -474,7 +474,7 @@ void sceneHandler29_manToR() {
 
 void sceneHandler29_clickPorter(Command *cmd) {
 	if (!g_nmi->_aniMan->isIdle() || g_nmi->_aniMan->_flags & 0x100) {
-		cmd->_cmd = 0;
+		cmd->_cmd = kCmdNone;
 
 		return;
 	}
@@ -675,7 +675,7 @@ void sceneHandler29_animBearded() {
 
 
 int sceneHandler29(Command *cmd) {
-	if (cmd->_cmd != 17)
+	if (cmd->_cmd != kCmdMessage)
 		return 0;
 
 	switch (cmd->_messageNum) {
@@ -757,12 +757,12 @@ int sceneHandler29(Command *cmd) {
 				if (ani && ani == g_vars->scene29_porter) {
 					sceneHandler29_clickPorter(cmd);
 
-					cmd->_cmd = 0;
+					cmd->_cmd = kCmdNone;
 					break;
 				}
 			} else {
 				sceneHandler29_manJump();
-				cmd->_cmd = 0;
+				cmd->_cmd = kCmdNone;
 			}
 		}
 		break;

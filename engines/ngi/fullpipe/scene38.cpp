@@ -318,7 +318,7 @@ void sceneHandler38_animateAlcoholics() {
 }
 
 int sceneHandler38(Command *cmd) {
-	if (cmd->_cmd != 17)
+	if (cmd->_cmd != kCmdMessage)
 		return 0;
 
 	switch (cmd->_messageNum) {
@@ -377,7 +377,7 @@ int sceneHandler38(Command *cmd) {
 			if (ani && ani->_id == ANI_LIFTBUTTON) {
 				g_nmi->lift_animateButton(ani);
 
-				cmd->_cmd = 0;
+				cmd->_cmd = kCmdNone;
 			}
 		}
 		break;

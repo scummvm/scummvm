@@ -298,7 +298,7 @@ bool NGIEngine::handleGuiEvent(const Common::Event &event) {
 			(event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_END && event.customType == kActionCloseDialog);
 		if (event.type == Common::EVENT_LBUTTONUP || back) {
 			Command cmd;
-			cmd._cmd = 17;
+			cmd._cmd = kCmdMessage;
 			cmd._messageNum = back ? 37 : 30;
 			cmd._x = event.mouse.x;
 			cmd._y = event.mouse.y;
@@ -485,7 +485,7 @@ bool NGIEngine::updateEvents() {
 		}
 		switch (event.type) {
 		case Common::EVENT_CUSTOM_ENGINE_ACTION_START:
-			ex = new Command(0, 17, 36, 0, 0, 0, 1, 0, 0, 0);
+			ex = new Command(0, kCmdMessage, 36, 0, 0, 0, 1, 0, 0, 0);
 			ex->_param = event.customType;
 			ex->_excFlags |= 3;
 			ex->handle();
@@ -508,7 +508,7 @@ bool NGIEngine::updateEvents() {
 					return redraw;
 				}
 
-				ex = new Command(0, 17, 36, 0, 0, 0, 1, 0, 0, 0);
+				ex = new Command(0, kCmdMessage, 36, 0, 0, 0, 1, 0, 0, 0);
 				ex->_param = 32;
 				ex->_excFlags |= 3;
 				ex->handle();
@@ -520,7 +520,7 @@ bool NGIEngine::updateEvents() {
 					return redraw;
 				}
 
-				ex = new Command(0, 17, 36, 0, 0, 0, 1, 0, 0, 0);
+				ex = new Command(0, kCmdMessage, 36, 0, 0, 0, 1, 0, 0, 0);
 				ex->_param = event.kbd.keycode;
 				ex->_excFlags |= 3;
 				ex->handle();
@@ -529,7 +529,7 @@ bool NGIEngine::updateEvents() {
 				return redraw;
 				break;
 			default:
-				ex = new Command(0, 17, 36, 0, 0, 0, 1, 0, 0, 0);
+				ex = new Command(0, kCmdMessage, 36, 0, 0, 0, 1, 0, 0, 0);
 				ex->_param = event.kbd.keycode;
 				ex->_excFlags |= 3;
 				ex->handle();
@@ -538,7 +538,7 @@ bool NGIEngine::updateEvents() {
 			break;
 		case Common::EVENT_KEYUP:
 			if (!_inputArFlag) {
-				ex = new Command(0, 17, 37, 0, 0, 0, 1, 0, 0, 0);
+				ex = new Command(0, kCmdMessage, 37, 0, 0, 0, 1, 0, 0, 0);
 				ex->_excFlags |= 3;
 				ex->handle();
 			}
@@ -546,7 +546,7 @@ bool NGIEngine::updateEvents() {
 			break;
 		case Common::EVENT_MOUSEMOVE:
 			if (_recordEvents) {
-				ex = new Command(0, 17, 31, event.mouse.x, event.mouse.y, 0, 1, 0, 0, 0);
+				ex = new Command(0, kCmdMessage, 31, event.mouse.x, event.mouse.y, 0, 1, 0, 0, 0);
 				ex->_excFlags |= 3;
 				ex->handle();
 			}
@@ -557,7 +557,7 @@ bool NGIEngine::updateEvents() {
 			return redraw;
 		case Common::EVENT_RBUTTONDOWN:
 			if (!_inputArFlag && (_updateTicks - _lastInputTicks) >= 2) {
-				ex = new Command(0, 17, 107, event.mouse.x, event.mouse.y, 0, 1, 0, 0, 0);
+				ex = new Command(0, kCmdMessage, 107, event.mouse.x, event.mouse.y, 0, 1, 0, 0, 0);
 				ex->_excFlags |= 3;
 				_lastInputTicks = _updateTicks;
 				ex->handle();
@@ -566,7 +566,7 @@ bool NGIEngine::updateEvents() {
 			break;
 		case Common::EVENT_LBUTTONDOWN:
 			if (!_inputArFlag && (_updateTicks - _lastInputTicks) >= 2) {
-				ex = new Command(0, 17, 29, event.mouse.x, event.mouse.y, 0, 1, 0, 0, 0);
+				ex = new Command(0, kCmdMessage, 29, event.mouse.x, event.mouse.y, 0, 1, 0, 0, 0);
 
 				ex->_sceneClickX = _sceneRect.left + ex->_x;
 				ex->_sceneClickY = _sceneRect.top + ex->_y;
@@ -579,7 +579,7 @@ bool NGIEngine::updateEvents() {
 			break;
 		case Common::EVENT_LBUTTONUP:
 			if (!_inputArFlag && (_updateTicks - _lastButtonUpTicks) >= 2) {
-				ex = new Command(0, 17, 30, 0, 0, 0, 1, 0, 0, 0);
+				ex = new Command(0, kCmdMessage, 30, 0, 0, 0, 1, 0, 0, 0);
 				ex->_excFlags |= 3;
 				_lastButtonUpTicks = _updateTicks;
 				ex->handle();

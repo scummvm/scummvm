@@ -61,17 +61,44 @@ struct exDesc {
 	byte num;
 	const char *name;
 } static const exTypes[] = {
-	{ 1,  "START_MOVEMENT" },
-	{ 5,  "SHOW" },
-	{ 17, "MESSAGE" },
-	{ 63, "USER" },
-	{ 0,  "" }
+	{ kCmdStartMovement, "START_MOVEMENT" },
+	{ kCmdSetAniQueue, "SET_ANI_QUEUE" },
+	{ kCmdSetSceneY, "SET_SCENE_Y" },
+	{ kCmdSetSceneX, "SET_SCENE_X" },
+	{ kCmdShow, "SHOW" },
+	{ kCmdHide, "HIDE" },
+	{ kCmdScrollScene, "SCROLL_SCENE" },
+	{ kCmdStartAnimEx, "START_ANIM_EX" },
+	{ kCmdShow2, "SHOW2" },
+	{ kCmdMessage, "MESSAGE" },
+	{ kCmdQueue, "QUEUE" },
+	{ kCmdMoveToStatic, "MOVE_TO_STATIC" },
+	{ kCmdStartSliding, "START_SLIDING" },
+	{ kCmdPlayIdle, "PLAY_IDLE" },
+	{ kCmdSetStatic, "SET_STATIC" },
+	{ kCmdShowFromScene, "SHOW_FROM_SCENE" },
+	{ kCmdSetFlags, "SET_FLAGS" },
+	{ kCmdSound, "SOUND" },
+	{ kCmdStartWalkTo, "START_WALK_TO" },
+	{ kCmdDoSomeAnimation, "DO_SOME_ANIMATION" },
+	{ kCmdDoSomeAnimation2, "DO_SOME_ANIMATION2" },
+	{ kCmdObjectInteraction, "OBJECT_INTERACTION" },
+	{ kCmdAddInvItem, "ADD_INV_ITEM" },
+	{ kCmdRemoveInvItem, "REMOVE_INV_ITEM" },
+	{ kCmdSetCursor, "SET_CURSOR" },
+	{ kCmdDisableInput, "DISABLE_INPUT" },
+	{ kCmdEnableInput, "ENABLE_INPUT" },
+	{ kCmdUser, "USER" },
+	{ kCmdPause, "PAUSE" },
+	{ kCmdSetScene, "SET_SCENE" },
+	{ kCmdSetLogic, "SET_LOGIC" },
+	{ kCmdNone, "" }
 };
 
 static const char *exCommandType2str(int type) {
 	static char buf[10];
 
-	for (int i = 0; exTypes[i].num; i++)
+	for (int i = 0; exTypes[i].num != kCmdNone; i++)
 		if (exTypes[i].num == type)
 			return exTypes[i].name;
 
@@ -120,7 +147,7 @@ bool Command::handleMessage() {
 	for (MessageHandler *m = g_nmi->_messageHandlers; m; m = m->nextItem)
 		cnt += m->callback(this);
 
-	if (_cmd == 17 || (_excFlags & 1)) {
+	if (_cmd == kCmdMessage || (_excFlags & 1)) {
 		if (_parId) {
 			MessageQueue *mq = g_nmi->_globalMessageQueueList->getMessageQueueById(_parId);
 			if (mq)
@@ -186,7 +213,7 @@ ExCommand2 *ExCommand2::createClone() {
 }
 
 Message::Message() {
-	_cmd = 0;
+	_cmd = kCmdNone;
 	_parentId = 0;
 
 	_x = 0;
@@ -456,7 +483,7 @@ void MessageQueue::next() {
 		ex->_excFlags |= (ex->_wait == 0 ? 1 : 0) | (ex->_field_3C != 0 ? 2 : 0);
 
 		_flags |= 4;
-		if (ex->_cmd == Command::kCmdPause && ex->_wait && g_nmi->_gameVersion >= 201509)
+		if (ex->_cmd == kCmdPause && ex->_wait && g_nmi->_gameVersion >= 201509)
 			_pauseCommand.reset(ex);
 		else
 			ex->sendMessage();
@@ -485,13 +512,13 @@ bool MessageQueue::checkGlobalExCommandList1() {
 	for (uint i = 0; i < getCount(); i++) {
 		ex = getCommandByIndex(i);
 
-		if (ex->_cmd != 1 && ex->_cmd != 20 && ex->_cmd != 5 && ex->_cmd != 27)
+		if (ex->_cmd != kCmdStartMovement && ex->_cmd != kCmdStartSliding && ex->_cmd != kCmdShow && ex->_cmd != kCmdShowFromScene)
 			continue;
 
 		for (Common::List<Command *>::iterator it = g_nmi->_exCommandList.begin(); it != g_nmi->_exCommandList.end(); it++) {
 			ex1 = *it;
 
-			if (ex1->_cmd != 1 && ex1->_cmd != 20 && ex1->_cmd != 5 && ex1->_cmd != 27)
+			if (ex1->_cmd != kCmdStartMovement && ex1->_cmd != kCmdStartSliding && ex1->_cmd != kCmdShow && ex1->_cmd != kCmdShowFromScene)
 				continue;
 
 			if (ex1->_parentId != ex->_parentId)
@@ -517,13 +544,13 @@ bool MessageQueue::checkGlobalExCommandList2() {
 	for (uint i = 0; i < getCount(); i++) {
 		ex = getCommandByIndex(i);
 
-		if (ex->_cmd != 1 && ex->_cmd != 20 && ex->_cmd != 5 && ex->_cmd != 27)
+		if (ex->_cmd != kCmdStartMovement && ex->_cmd != kCmdStartSliding && ex->_cmd != kCmdShow && ex->_cmd != kCmdShowFromScene)
 			continue;
 
 		for (Common::List<Command *>::iterator it = g_nmi->_exCommandList.begin(); it != g_nmi->_exCommandList.end();) {
 			ex1 = *it;
 
-			if (ex1->_cmd != 1 && ex1->_cmd != 20 && ex1->_cmd != 5 && ex1->_cmd != 27) {
+			if (ex1->_cmd != kCmdStartMovement && ex1->_cmd != kCmdStartSliding && ex1->_cmd != kCmdShow && ex1->_cmd != kCmdShowFromScene) {
 				it++;
 				continue;
 			}
@@ -583,7 +610,7 @@ void MessageQueue::setObjectCopy(int key1, int key2) {
 	for (uint i = 0; i < getCount(); i++) {
 		Command *ex = getCommandByIndex(i);
 		int k = ex->_cmd;
-		if ((k == 1 || k == 20 || k == 5 || k == 6 || k == 2 || k == 18 || k == 19 || k == 22 || k == 55)
+		if ((k == kCmdStartMovement || k == kCmdStartSliding || k == kCmdShow || k == kCmdHide || k == kCmdSetAniQueue || k == kCmdQueue || k == kCmdMoveToStatic || k == kCmdSetStatic || k == kCmdObjectInteraction)
 					&& ex->_param == key1)
 			ex->_param = key2;
 	}
@@ -597,7 +624,7 @@ int MessageQueue::calcDuration(AniObject *obj) {
 	for (uint i = 0; i < getCount(); i++) {
 		ex = getCommandByIndex(i);
 		if (ex->_parentId == obj->_id) {
-			if (ex->_cmd == 1 || ex->_cmd == 20) {
+			if (ex->_cmd == kCmdStartMovement || ex->_cmd == kCmdStartSliding) {
 				if ((mov = obj->getMovement(ex->_messageNum)) != nullptr) {
 					if (ex->_z >= 1)
 						res += ex->_z;
@@ -616,7 +643,7 @@ void MessageQueue::setObjectCopyForId(int objId, int oldCopyId, int newCopyId) {
 		Command *ex = getCommandByIndex(i);
 		int k = ex->_cmd;
 
-		if ((k == 1 || k == 20 || k == 5 || k == 6 || k == 2 || k == 18 || k == 19 || k == 22 || k == 55)
+		if ((k == kCmdStartMovement || k == kCmdStartSliding || k == kCmdShow || k == kCmdHide || k == kCmdSetAniQueue || k == kCmdQueue || k == kCmdMoveToStatic || k == kCmdSetStatic || k == kCmdObjectInteraction)
 			 && ex->_param == oldCopyId
 			 && ex->_parentId == objId)
 			ex->_param = newCopyId;
@@ -630,7 +657,7 @@ int MessageQueue::activateExCommandsByKind(int kind) {
 		Command *ex = getCommandByIndex(i);
 
 		if (ex->_cmd == kind) {
-			ex->_cmd = 0;
+			ex->_cmd = kCmdNone;
 			ex->_excFlags |= 1;
 
 			res++;
@@ -969,7 +996,7 @@ bool runQueueByIdWithAni(AniObject *obj, int queueId, int flags) {
 }
 
 void postExCommand(int parentId, int keyCode, int x, int y, int f20, int f14) {
-	Command *ex = new Command(parentId, 17, 64, 0, 0, 0, 1, 0, 0, 0);
+	Command *ex = new Command(parentId, kCmdMessage, 64, 0, 0, 0, 1, 0, 0, 0);
 
 	ex->_param = keyCode;
 	ex->_excFlags |= 3;

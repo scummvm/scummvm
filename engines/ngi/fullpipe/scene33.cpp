@@ -81,14 +81,14 @@ void sceneHandler33_processJettie(Command *cmd) {
 		Command *ex = mq->getCommandByIndex(0);
 
 		if (ex) {
-			ex->_cmd = 0;
+			ex->_cmd = kCmdNone;
 			ex->_excFlags |= 1;
 		}
 
 		ex = mq->getCommandByIndex(1);
 
 		if (ex) {
-			ex->_cmd = 0;
+			ex->_cmd = kCmdNone;
 			ex->_excFlags |= 1;
 		}
 	}
@@ -229,7 +229,7 @@ void sceneHandler33_clickZones(Command *cmd) {
 }
 
 int sceneHandler33(Command *cmd) {
-	if (cmd->_cmd != 17)
+	if (cmd->_cmd != kCmdMessage)
 		return 0;
 
 	switch (cmd->_messageNum) {

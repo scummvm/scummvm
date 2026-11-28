@@ -175,7 +175,7 @@ public:
 	void saveload() override {}
 
 	bool handleMessage(Command *message) override {
-		if (message->_cmd != 17 || (message->_messageNum != 30 &&
+		if (message->_cmd != kCmdMessage || (message->_messageNum != 30 &&
 				!(message->_messageNum == 37 && message->_param == kActionCloseDialog)))
 			return false;
 		_visibleChars = _settings._title.size() + _settings._text.size();
