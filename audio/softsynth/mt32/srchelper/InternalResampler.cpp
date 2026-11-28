@@ -32,7 +32,7 @@ public:
 	SynthWrapper(Synth &useSynth) : synth(useSynth)
 	{}
 
-	void getOutputSamples(FloatSample *outBuffer, unsigned int size) override {
+	void getOutputSamples(FloatSample *outBuffer, unsigned int size) {
 		synth.render(outBuffer, size);
 	}
 };

@@ -36,7 +36,7 @@ friend void freeResamplerModel(FloatSampleProvider &model, FloatSampleProvider &
 public:
 	CascadeStage(FloatSampleProvider &source, ResamplerStage &resamplerStage);
 
-	void getOutputSamples(FloatSample *outBuffer, unsigned int size) override;
+	void getOutputSamples(FloatSample *outBuffer, unsigned int size);
 
 protected:
 	ResamplerStage &resamplerStage;
