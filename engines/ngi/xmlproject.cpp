@@ -956,8 +956,9 @@ private:
 		return true;
 	}
 
+	// CPreloadManager::AddItems: the list of the animations and movements that the scene loads into GPU memory before it is
+	// shown. The software renderer decodes the textures when they are first drawn, so the list is not needed.
 	bool parserCallback_PRELOAD(ParserNode *node) {
-		warning("STUB: XML <PRELOAD>");
 		node->ignore = true;
 		return true;
 	}
