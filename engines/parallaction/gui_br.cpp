@@ -28,6 +28,7 @@
 #include "parallaction/input.h"
 #include "parallaction/parallaction.h"
 #include "parallaction/saveload.h"
+#include "parallaction/sound.h"
 
 namespace Parallaction {
 
@@ -233,6 +234,9 @@ public:
 
 		}
 
+		// as mainloop_, the game starts with the fade out enabled (0x10351)
+		_vm->_soundMan->execute(SC_SETMUSICFADEOUT, 1);
+
 		CursorMan.showMouse(false);
 		cleanup();
 
@@ -240,6 +244,9 @@ public:
 	}
 
 	void enter() override {
+		// the main menu runs with the fade out disabled (main_ 0x102c9)
+		_vm->_soundMan->execute(SC_SETMUSICFADEOUT, 0);
+
 		_vm->_gfx->clearScreen();
 		int x = 0, y = 0, i = 0;
 		if (_vm->getPlatform() == Common::kPlatformDOS) {

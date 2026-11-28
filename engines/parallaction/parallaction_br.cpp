@@ -203,6 +203,9 @@ Common::Error Parallaction_br::go() {
 		}
 		saveSlot = -1;
 
+		// mainloop_ enables the fade out (0x10351)
+		_soundMan->execute(SC_SETMUSICFADEOUT, 1);
+
 //		initCharacter();
 
 		while (((g_engineFlags & kEngineReturn) == 0) && (!shouldQuit())) {
