@@ -43,7 +43,7 @@ class MovGraph;
 class Sc2 : public CObject {
  public:
 	int16 _sceneId;
-	int16 _field_2;
+	int16 _padding2;
 	Scene *_scene;
 	/** owned */
 	MotionController *_motionController;

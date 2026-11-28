@@ -255,7 +255,7 @@ public:
 struct MessageHandler {
 	int (*callback)(Command *cmd);
 	int16 id;
-	int16 field_6;
+	int16 padding6;
 	int index;
 	MessageHandler *nextItem;
 };

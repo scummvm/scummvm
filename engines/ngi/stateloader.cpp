@@ -517,10 +517,10 @@ bool PicAniInfo::load(MfcArchive &file) {
 
 	type = file.readUint32LE();
 	objectId = file.readUint16LE();
-	field_6 = file.readUint16LE();
+	padding6 = file.readUint16LE();
 	copyId = file.readUint32LE();
 	sceneId = file.readUint16LE();
-	field_E = file.readUint16LE();
+	paddingE = file.readUint16LE();
 	ox = file.readSint32LE();
 	oy = file.readSint32LE();
 	priority = file.readUint32LE();

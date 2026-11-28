@@ -171,10 +171,10 @@ void PicAniInfo::save(MfcArchive &file) {
 
 	file.writeUint32LE(type);
 	file.writeUint16LE(objectId);
-	file.writeUint16LE(field_6);
+	file.writeUint16LE(padding6);
 	file.writeUint32LE(copyId);
 	file.writeUint16LE(sceneId);
-	file.writeUint16LE(field_E);
+	file.writeUint16LE(paddingE);
 	file.writeSint32LE(ox);
 	file.writeSint32LE(oy);
 	file.writeUint32LE(priority);
@@ -187,8 +187,8 @@ void PicAniInfo::save(MfcArchive &file) {
 }
 
 void PicAniInfo::print() {
-	debug("type: %d objectId: %d field_6: %d copyId: %d", type, objectId, field_6, copyId);
-	debug("sceneId: %d field_E: %d ox: %d oy: %d priority: %d", sceneId, field_E, ox, oy, priority);
+	debug("type: %d objectId: %d padding6: %d copyId: %d", type, objectId, padding6, copyId);
+	debug("sceneId: %d paddingE: %d ox: %d oy: %d priority: %d", sceneId, paddingE, ox, oy, priority);
 	debug("staticsId: %d movementId: %d curFrame: %d flags: %x objectFlags: %d targetFrame: %d",
 			staticsId, movementId, curFrame, flags, objectFlags, targetFrame);
 }

@@ -605,7 +605,7 @@ bool GameLoader::updateContent(int counterdiff) {
 
 Sc2::Sc2() :
 	_sceneId(0),
-	_field_2(0),
+	_padding2(0),
 	_scene(nullptr),
 	_isLoaded(false),
 	_motionController(nullptr) {}

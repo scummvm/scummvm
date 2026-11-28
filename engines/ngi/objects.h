@@ -45,10 +45,10 @@ private:
 struct PicAniInfo {
 	uint32 type;
 	int16 objectId;
-	int16 field_6;
+	int16 padding6;
 	int32 copyId;
 	int16 sceneId;
-	int16 field_E;
+	int16 paddingE;
 	int32 ox;
 	int32 oy;
 	int32 priority;
