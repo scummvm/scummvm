@@ -619,7 +619,12 @@ protected:
 	bool setField(const Common::String &key) override;
 
 private:
+	enum MovieFrame {
+		kLastMovieFrame = -2
+	};
+
 	bool isSeeThrough() const;
+	int clipFrame(int frame) const;
 	// The movie is at another frame, or shows another part of it
 	void drawFrame();
 	void applyPosition();

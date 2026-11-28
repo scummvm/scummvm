@@ -3209,9 +3209,11 @@ void MovieRecord::readTable(int tableIndex) {
 	}
 
 	_firstFrame = 0;
-	_lastFrame = _player.getFrameCount() - 1;
+	_lastFrame = kLastMovieFrame;
 	readField(L, tableIndex, "firstFrame", _firstFrame);
 	readField(L, tableIndex, "lastFrame", _lastFrame);
+	_firstFrame = clipFrame(_firstFrame);
+	_lastFrame = clipFrame(_lastFrame);
 	readField(L, tableIndex, "pauseOnLastFrame", _pausesOnLastFrame);
 	readField(L, tableIndex, "visible", _isVisible);
 
@@ -3265,6 +3267,13 @@ void MovieRecord::readTable(int tableIndex) {
 
 	_player.goToFrame(_firstFrame);
 	drawFrame();
+}
+
+// The games keep the frames that scripts ask for within the movie. -2 is the
+// last frame. The credits of Dossier2 start a movie of one frame at frame 1.
+int MovieRecord::clipFrame(int frame) const {
+	const int lastFrame = MAX<int>(_player.getFrameCount() - 1, 0);
+	return frame == kLastMovieFrame ? lastFrame : CLIP<int>(frame, 0, lastFrame);
 }
 
 // Scripts hide a movie that keeps playing with a color without any alpha
@@ -3585,7 +3594,7 @@ bool MovieRecord::setField(const Common::String &key) {
 	} else if (key == "visible") {
 		_isVisible = lua_toboolean(L, 3) != 0;
 	} else if (key == "frame") {
-		_player.goToFrame(luaL_checkint(L, 3));
+		_player.goToFrame(clipFrame(luaL_checkint(L, 3)));
 		drawFrame();
 	} else {
 		return false;
