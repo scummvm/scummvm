@@ -25,6 +25,7 @@
 namespace NGI {
 
 struct Bat;
+class BitmapFont;
 struct BehaviorMove;
 struct Hanger;
 class AniHandler;
@@ -244,6 +245,7 @@ int sceneHandlerDbgMenu(Command *cmd);
 class Vars {
 public:
 	Vars();
+	~Vars();
 
 	GameVar *swallowedEgg1;
 	GameVar *swallowedEgg2;
@@ -265,6 +267,10 @@ public:
 	bool scene02_boxOpen;
 
 	AniObject *scene03_eggeater;
+	// Android: the hint over the scene that says how many eggs the egg eater still wants (CSc03Controller +244 the time, +248 the text)
+	Common::String scene03_hintText;
+	int scene03_hintTimer;
+	BitmapFont *scene03_hintFont;
 	AniObject *scene03_domino;
 
 	PictureObject *scene04_bottle;

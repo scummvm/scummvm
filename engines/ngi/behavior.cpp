@@ -334,6 +334,23 @@ bool BehaviorController::enableAni(AniObject *obj, int aniId, int quId, int flag
 	return true;
 }
 
+void BehaviorController::enableMoves(AniObject *ani, int queueId, bool enable) {
+	for (BehaviorAni &behavior : _behaviors) {
+		if (behavior._ani != ani)
+			continue;
+		for (BehaviorAnim &anim : behavior._behaviorAnims) {
+			for (BehaviorMove &move : anim._behaviorMoves) {
+				if (move._queueId != queueId && move._movementId != queueId)
+					continue;
+				if (enable)
+					move._flags &= 0xFFFFFFFE;
+				else
+					move._flags |= 1;
+			}
+		}
+	}
+}
+
 void BehaviorController::enableAllQueuesForAni(AniObject *ani, int flag) {
 	for (uint i = 0; i < _behaviors.size(); i++) {
 		BehaviorAni &beh = _behaviors[i];

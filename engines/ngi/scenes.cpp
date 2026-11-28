@@ -34,6 +34,7 @@
 #include "ngi/constants.h"
 #include "ngi/objectnames.h"
 #include "ngi/scenes.h"
+#include "ngi/font.h"
 #include "ngi/tremble.h"
 #include "ngi/interaction.h"
 
@@ -76,6 +77,10 @@ void Fader::update(uint32 elapsed) {
 	} while (active() && !_durations[_stage]);
 }
 
+Vars::~Vars() {
+	delete scene03_hintFont;
+}
+
 Vars::Vars() {
 	sceneIntro_aniin1man = nullptr;
 	sceneIntro_needSleep = true;
@@ -96,6 +101,8 @@ Vars::Vars() {
 	scene02_boxOpen = false;
 
 	scene03_eggeater = nullptr;
+	scene03_hintTimer = -1;
+	scene03_hintFont = nullptr;
 	scene03_domino = nullptr;
 
 	scene04_bottle = nullptr;

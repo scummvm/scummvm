@@ -114,6 +114,8 @@ class BehaviorController : public CObject {
 	void updateStaticAniBehavior(AniObject &ani, int delay, const BehaviorAnim &beh);
 
 	bool enableAni(AniObject *obj, int aniId, int quId, int flag);
+	/** CBehaviorController::EnableAni -> CBehaviorAni::EnableMove */
+	void enableMoves(AniObject *ani, int queueId, bool enable);
 
 	void enableAllQueuesForAni(AniObject *ani, int flag);
 
