@@ -200,7 +200,10 @@ byte *SpriteLibrary_v1_2::allocQueueRecord(uint16 explicitSize, uint16 opcode, u
 
 	uint16 slack = TG_SPR_V1_2_QUEUE_BLOCK_SLACK;
 	uint16 rounding = TG_SPR_V1_2_QUEUE_BLOCK_ROUNDING;
-	if (_engine->_version >= kVersionV2_0) {
+	if (_engine->_version >= kVersionV2_0_1) {
+		slack = TG_SPR_V2_0_1_QUEUE_BLOCK_SLACK;
+		rounding = TG_SPR_V2_0_1_QUEUE_BLOCK_ROUNDING;
+	} else if (_engine->_version >= kVersionV2_0) {
 		slack = TG_SPR_V2_0_QUEUE_BLOCK_SLACK;
 		rounding = TG_SPR_V2_0_QUEUE_BLOCK_ROUNDING;
 	} else if (_engine->_version >= kVersionV1_2_12) {
@@ -243,7 +246,10 @@ byte *SpriteLibrary_v1_2::growQueueForRecord(uint16 explicitSize, uint16 opcode,
 	if (needed > capacity) {
 		uint16 slack = TG_SPR_V1_2_QUEUE_BLOCK_SLACK;
 		uint16 rounding = TG_SPR_V1_2_QUEUE_BLOCK_ROUNDING;
-		if (_engine->_version >= kVersionV2_0) {
+		if (_engine->_version >= kVersionV2_0_1) {
+			slack = TG_SPR_V2_0_1_QUEUE_BLOCK_SLACK;
+			rounding = TG_SPR_V2_0_1_QUEUE_BLOCK_ROUNDING;
+		} else if (_engine->_version >= kVersionV2_0) {
 			slack = TG_SPR_V2_0_QUEUE_BLOCK_SLACK;
 			rounding = TG_SPR_V2_0_QUEUE_BLOCK_ROUNDING;
 		} else if (_engine->_version >= kVersionV1_2_12) {

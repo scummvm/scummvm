@@ -542,6 +542,14 @@ void TopgunEngine_v1_2_4::handleAppShutdown() {
 	if (_shuttingDown)
 		return;
 
+	if (_version >= kVersionV2_0_1 && _sceneCloseScript != 0) {
+		byte record[TG_SCRIPT_V2_0_POSTED_RUN_SIZE] = {};
+
+		WRITE_LE_UINT16(record + 2, _sceneCloseScript);
+		_sceneCloseScript = 0;
+		static_cast<TopgunEngine_v2_0 *>(this)->callScriptWithArguments(record);
+	}
+
 	if (_version >= kVersionV1_2_12 && !_pluginLibraries.empty()) {
 		unloadAllPluginModules();
 		postMessage(kMsgClose, 0, 0);

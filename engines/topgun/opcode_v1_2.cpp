@@ -104,7 +104,10 @@ bool TopgunEngine_v1_2::o_setSpriteQueue(uint16 sprite, uint16 data, bool flag) 
 	uint16 spriteType = kResV1_2Sprite;
 	uint16 queueType = kResV1_2SpriteQueue;
 
-	if (_version >= kVersionV1_2_12) {
+	if (_version >= kVersionV2_0_1) {
+		spriteType = kResV2_0_1Sprite;
+		queueType = kResV2_0_1SpriteQueueData;
+	} else if (_version >= kVersionV1_2_12) {
 		spriteType = kResV1_2_12Sprite;
 		queueType = kResV1_2_12SpriteQueueData;
 	} else if (_version >= kVersionV1_2_6) {
@@ -202,7 +205,9 @@ void TopgunEngine_v1_2::o_stopWave(uint16 waveId, const byte *block) {
 
 	if (_version >= kVersionV1_2_3_1) {
 		uint16 waveType = kResV1_2_4Wave;
-		if (_version >= kVersionV1_2_6)
+		if (_version >= kVersionV2_0_1)
+			waveType = kResV2_0_1Wave;
+		else if (_version >= kVersionV1_2_6)
 			waveType = kResV1_2_6Wave;
 
 		if (!isResourceObjectLoaded(waveId, waveType))
@@ -419,7 +424,9 @@ void TopgunEngine_v1_2::o_setSpriteLevel(uint16 spriteId, uint16 level) {
 
 		if (_version >= kVersionV1_2_3_1) {
 			uint16 spriteType = kResV1_2_4Sprite;
-			if (_version >= kVersionV1_2_12)
+			if (_version >= kVersionV2_0_1)
+				spriteType = kResV2_0_1Sprite;
+			else if (_version >= kVersionV1_2_12)
 				spriteType = kResV1_2_12Sprite;
 			else if (_version >= kVersionV1_2_6)
 				spriteType = kResV1_2_6Sprite;
@@ -491,7 +498,9 @@ void TopgunEngine_v1_2::o_moveSprite(const byte *record) {
 
 	if (_version >= kVersionV1_2_3_1) {
 		uint16 spriteType = kResV1_2_4Sprite;
-		if (_version >= kVersionV1_2_12)
+		if (_version >= kVersionV2_0_1)
+			spriteType = kResV2_0_1Sprite;
+		else if (_version >= kVersionV1_2_12)
 			spriteType = kResV1_2_12Sprite;
 		else if (_version >= kVersionV1_2_6)
 			spriteType = kResV1_2_6Sprite;
@@ -619,7 +628,9 @@ bool TopgunEngine_v1_2::o_beginTextEdit(const byte *record) {
 
 	if (_version >= kVersionV1_2_1) {
 		uint16 type = kResV1_2_1Text;
-		if (_version >= kVersionV1_2_12)
+		if (_version >= kVersionV2_0_1)
+			type = kResV2_0_1Text;
+		else if (_version >= kVersionV1_2_12)
 			type = kResV1_2_12Text;
 		else if (_version >= kVersionV1_2_6)
 			type = kResV1_2_6Text;
@@ -655,7 +666,10 @@ bool TopgunEngine_v1_2::o_beginTextEdit(const byte *record) {
 }
 
 void TopgunEngine_v1_2::o_getSpriteRect(const byte *record) {
-	if (_version >= kVersionV1_2_12) {
+	if (_version >= kVersionV2_0_1) {
+		if (!validateResourceType(READ_LE_UINT16(record + 2), kResV2_0_1Sprite))
+			return;
+	} else if (_version >= kVersionV1_2_12) {
 		if (!validateResourceType(READ_LE_UINT16(record + 2), kResV1_2_12Sprite))
 			return;
 	} else if (_version >= kVersionV1_2_6 && !validateResourceType(READ_LE_UINT16(record + 2), kResV1_2_6Sprite)) {
@@ -819,7 +833,9 @@ bool TopgunEngine_v1_2::o_setSpritePosition(const byte *record) {
 	uint16 id = READ_LE_UINT16(record + 2);
 
 	uint16 spriteType = kResV1_2Sprite;
-	if (_version >= kVersionV1_2_12)
+	if (_version >= kVersionV2_0_1)
+		spriteType = kResV2_0_1Sprite;
+	else if (_version >= kVersionV1_2_12)
 		spriteType = kResV1_2_12Sprite;
 	else if (_version >= kVersionV1_2_6)
 		spriteType = kResV1_2_6Sprite;
@@ -851,9 +867,13 @@ void TopgunEngine_v1_2::o_isSpriteBusy(const byte *record) {
 	uint16 index = operandValue(READ_LE_UINT16(record + 4));
 	uint16 busy = 0;
 
+	uint16 spriteType = kResV1_2_12Sprite;
+	if (_version >= kVersionV2_0_1)
+		spriteType = kResV2_0_1Sprite;
+
 	bool loaded = true;
 	if (_version >= kVersionV2_0)
-		loaded = isResourceObjectLoaded(READ_LE_UINT16(record + 4), kResV1_2_12Sprite);
+		loaded = isResourceObjectLoaded(READ_LE_UINT16(record + 4), spriteType);
 
 	if (loaded && isRecordIndexValid(index, "o_isSpriteBusy") && _records[index].handle != 0 && spriteLib()->spriteIsVisible(_records[index].handle) != 0)
 		busy = 1;
@@ -868,7 +888,9 @@ void TopgunEngine_v1_2::o_getSpriteElementIds(const byte *record) {
 
 	uint16 firstVariable = READ_LE_UINT16(record + variables);
 	uint16 spriteType = kResV1_2_3Sprite;
-	if (_version >= kVersionV1_2_12)
+	if (_version >= kVersionV2_0_1)
+		spriteType = kResV2_0_1Sprite;
+	else if (_version >= kVersionV1_2_12)
 		spriteType = kResV1_2_12Sprite;
 	else if (_version >= kVersionV1_2_6)
 		spriteType = kResV1_2_6Sprite;
@@ -918,7 +940,13 @@ void TopgunEngine_v1_2::o_getSpriteElementIds(const byte *record) {
 }
 
 void TopgunEngine_v1_2::o_playMidi(const byte *record) {
-	if (!validateAndGetResourceByType(READ_LE_UINT16(record + 2), (_version >= kVersionV1_2_3_1) ? kResV1_2_4Midi : kResV1_2_3Midi))
+	uint16 midiType = kResV1_2_3Midi;
+	if (_version >= kVersionV2_0_1)
+		midiType = kResV2_0_1Midi;
+	else if (_version >= kVersionV1_2_3_1)
+		midiType = kResV1_2_4Midi;
+
+	if (!validateAndGetResourceByType(READ_LE_UINT16(record + 2), midiType))
 		return;
 
 	byte parameters[TG_AUDIO_V1_2_3_1_MIDI_PLAY_RECORD_SIZE];

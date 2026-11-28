@@ -54,6 +54,9 @@
 #define TG_SPR_V2_0_NUM_SPRITE_PARTS           8
 #define TG_SPR_V2_0_QUEUE_BLOCK_ROUNDING       0xFFE0
 #define TG_SPR_V2_0_QUEUE_BLOCK_SLACK          0x1F
+#define TG_SPR_V2_0_1_QUEUE_BLOCK_ROUNDING     0xFF80
+#define TG_SPR_V2_0_1_QUEUE_BLOCK_SLACK        0x7F
+#define TG_SPR_V2_0_1_LOWEST_DRAWN_LEVEL       (-0x7FFF)
 
 // Bitmap header
 #define TG_SPR_V1_2_BITMAP_HEADER_SIZE         0x14
@@ -389,7 +392,7 @@ protected:
 	void compositeSpriteIntoBackground(uint16 sprite, uint16 flag = 0);
 	void compositeMultipartIntoBackground(uint16 sprite, const Common::Rect &rect);
 	void blitSpriteToScreen(int16 x, int16 y, const byte *bitmap) override;
-	bool ensureComposeBufferSize(uint16 width, uint16 height);
+	bool ensureComposeBufferSize(uint16 width, uint16 height) override;
 
 	// Blitters
 	byte *bitmapPixels(const byte *bitmap) const;

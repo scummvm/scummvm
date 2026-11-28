@@ -160,6 +160,13 @@
 #define TG_RES_V2_0_MAX_RESIDENT_CHUNKS            48
 #define TG_RES_V2_0_MAX_SEGMENTS                   16
 
+// Resource types of runtime 2.0.1
+#define TG_RES_V2_0_1_DISK_LAST_TYPE               12
+#define TG_RES_V2_0_1_TABLE_TYPE                   11
+#define TG_RES_V2_0_1_RESIDENT_FIRST_TYPE          13
+#define TG_RES_V2_0_1_RESIDENT_LAST_TYPE           22
+#define TG_RES_V2_0_1_SPRITE_TYPE                  20
+
 namespace Topgun {
 
 class TopgunEngine_v1_2;

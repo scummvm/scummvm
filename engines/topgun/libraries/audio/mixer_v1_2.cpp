@@ -850,7 +850,9 @@ void AudioLibrary_v1_2_4::updateWaveEnabledFlags(uint16 on) {
 	for (uint16 i = 0; i < _soundCount; i++) {
 		SoundObject *sound = _sounds[i];
 
-		if (on == 0)
+		if (_engine->_version >= kVersionV2_0_1)
+			sound->enabled = ((byte)on != 0);
+		else if (on == 0)
 			sound->enabled = false;
 		else if (_cdDeviceId == 0)
 			sound->enabled = true;

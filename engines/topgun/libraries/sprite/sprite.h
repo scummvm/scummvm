@@ -237,7 +237,7 @@ protected:
 	void recomputeCelBoxArray(uint16 sprite, const byte *command);
 	void compositeSpritePartsIntoBuffer(uint16 sprite, uint16 count, const SpritePart *parts, const Common::Rect &rect);
 	virtual void blitSpriteToScreen(int16 x, int16 y, const byte *bitmap);
-	bool ensureComposeBufferSize(uint16 width, uint16 height);
+	virtual bool ensureComposeBufferSize(uint16 width, uint16 height);
 
 	// Blitters
 	bool blitSetupRaw(byte *destination, const byte *source, uint16 &width, uint16 &height, int16 destinationX, int16 destinationY, int16 sourceX, int16 sourceY, BlitSetup &setup);

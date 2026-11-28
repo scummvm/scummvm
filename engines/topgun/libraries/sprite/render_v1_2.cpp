@@ -469,6 +469,9 @@ void SpriteLibrary_v1_2::compositeSpritesInRect(const Common::Rect &rect) {
 		if (!object || !object->visible)
 			continue;
 
+		if (_engine->_version >= kVersionV2_0_1 && object->level < TG_SPR_V2_0_1_LOWEST_DRAWN_LEVEL)
+			continue;
+
 		Common::Rect common;
 		if (!intersectRectLocal(rect, object->boundingBox, common))
 			continue;
@@ -2189,7 +2192,15 @@ void SpriteLibrary_v1_2_4::wipeBoxFromCenter(bool insetBoth, uint16 steps) {
 	drawWipeStepAndRepaint(inner);
 
 	for (int16 step = (int16)(steps - 2); step >= 0; step--) {
-		spriteAnimate();
+		if (_engine->_version >= kVersionV2_0_1) {
+			bool hostEventsSuppressed = _hostEventsSuppressed;
+			_hostEventsSuppressed = true;
+			spriteAnimate();
+			_hostEventsSuppressed = hostEventsSuppressed;
+		} else {
+			spriteAnimate();
+		}
+
 		computeWipeStepRect(insetBoth, steps, (uint16)step, outer);
 
 		if (insetBoth)

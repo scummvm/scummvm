@@ -241,6 +241,24 @@ SceneEntry_v1_2 *TopgunEngine_v1_2::findOrCreateSceneEntry(const Common::String 
 	return &current;
 }
 
+void TopgunEngine_v1_2::discardOtherSceneEntries() {
+	if (_currentSceneIndex >= _sceneEntries.size()) {
+		warning("TopgunEngine_v1_2::discardOtherSceneEntries(): scene index %d is out of range", _currentSceneIndex);
+		return;
+	}
+
+	SceneEntry_v1_2 current = _sceneEntries[_currentSceneIndex];
+
+	for (uint16 i = 0; i < _sceneEntries.size(); i++) {
+		if (i != _currentSceneIndex && _sceneEntries[i].strings)
+			utilsLibrary()->tgFree(_sceneEntries[i].strings);
+	}
+
+	_sceneEntries.clear();
+	_sceneEntries.push_back(current);
+	_currentSceneIndex = 0;
+}
+
 bool TopgunEngine_v1_2::loadSceneContainerAndRunEntryScript(const Common::String &name, bool withProgressCallback) {
 	uint16 keyTableSize = (_version >= kVersionV1_2_4) ? TG_INPUT_V1_2_4_KEY_TABLE_SIZE : TG_HOST_V1_2_KEY_TABLE_SIZE;
 
@@ -264,6 +282,11 @@ bool TopgunEngine_v1_2::loadSceneContainerAndRunEntryScript(const Common::String
 		newer->_driveType = 0;
 		_keyHookScript = 0;
 		_mouseEventScript = 0;
+		_sceneCloseScript = 0;
+
+		if (_version >= kVersionV2_0_1)
+			_gamePaused = false;
+
 		newer->_numNativeTimers = 0;
 		newer->_activateScript = 0;
 		_queueDoneScript = 0;
@@ -378,7 +401,7 @@ void TopgunEngine_v1_2::switchToNextScene(const char *name) {
 		numSceneVariables = TG_HOST_V1_2_3_NUM_SCENE_VARIABLES;
 	uint32 variablesSize = numSceneVariables * sizeof(uint16);
 
-	if (_version >= kVersionV1_2_12)
+	if (_version >= kVersionV1_2_12 && _version < kVersionV2_0_1)
 		static_cast<TopgunEngine_v1_2_4 *>(this)->notifyPluginsLifecycleEvent(kPluginSceneSwitching, name);
 
 	if (_version < kVersionV1_2_3_2)
@@ -418,6 +441,9 @@ void TopgunEngine_v1_2::switchToNextScene(const char *name) {
 
 	sceneTransitionOut(TG_HOST_V1_2_FADE_STEPS);
 	resetResourcesAndTransientState();
+
+	if (_version >= kVersionV2_0_1)
+		static_cast<TopgunEngine_v1_2_4 *>(this)->notifyPluginsLifecycleEvent(kPluginSceneSwitching, sceneName.c_str());
 
 	drainMessage(kMsgV1_2SoundFinished);
 	drainMessage(kMsgV1_2GotoScene);
@@ -657,7 +683,15 @@ bool TopgunEngine_v1_2::loadInitialScene(const Common::String &name) {
 }
 
 void TopgunEngine_v1_2::cleanupCurrentSceneAndContainer() {
-	if (_version >= kVersionV1_2_12) {
+	if (_version >= kVersionV2_0_1 && _sceneCloseScript != 0) {
+		byte record[TG_SCRIPT_V2_0_POSTED_RUN_SIZE] = {};
+
+		WRITE_LE_UINT16(record + 2, _sceneCloseScript);
+		_sceneCloseScript = 0;
+		static_cast<TopgunEngine_v2_0 *>(this)->callScriptWithArguments(record);
+	}
+
+	if (_version >= kVersionV1_2_12 && _version < kVersionV2_0_1) {
 		static_cast<TopgunEngine_v1_2_4 *>(this)->notifyPluginsLifecycleEvent(kPluginSceneClosed, nullptr);
 		static_cast<TopgunEngine_v1_2_4 *>(this)->unloadAllPluginModules();
 	}
@@ -669,6 +703,11 @@ void TopgunEngine_v1_2::cleanupCurrentSceneAndContainer() {
 
 	destroySceneMainObjects(_releaseOnPalette);
 	resetResourcesAndTransientState();
+
+	if (_version >= kVersionV2_0_1) {
+		static_cast<TopgunEngine_v1_2_4 *>(this)->notifyPluginsLifecycleEvent(kPluginSceneClosed, nullptr);
+		static_cast<TopgunEngine_v1_2_4 *>(this)->unloadAllPluginModules();
+	}
 
 	if (_version >= kVersionV1_2_3_2) {
 		TopgunEngine_v1_2_4 *newer = static_cast<TopgunEngine_v1_2_4 *>(this);

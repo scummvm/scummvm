@@ -115,6 +115,8 @@ public:
 	int32 mmioRead(uint16 handle, byte *buffer, int32 count) override;
 	int32 mmioWrite(uint16 handle, const byte *buffer, int32 count) override;
 	int32 mmioSeek(uint16 handle, int32 offset, int origin) override;
+	Common::StringArray listSaveFiles(const Common::String &pattern) override;
+	bool isSaveFile(const Common::String &fileName) override;
 	void setMessageFilter(Plugin *plugin) override;
 	void setNetworkMessageCallback(Plugin *plugin) override;
 	void setScriptHook(Plugin *plugin) override;
@@ -203,7 +205,9 @@ void EnginePluginHost::getSpriteRect(uint16 sprite, Common::Rect &rect) {
 
 void EnginePluginHost::setSpriteLevel(uint16 sprite, uint16 level) {
 	uint16 spriteType = kResV1_2_4Sprite;
-	if (_engine->_version >= kVersionV1_2_12)
+	if (_engine->_version >= kVersionV2_0_1)
+		spriteType = kResV2_0_1Sprite;
+	else if (_engine->_version >= kVersionV1_2_12)
 		spriteType = kResV1_2_12Sprite;
 	else if (_engine->_version >= kVersionV1_2_6)
 		spriteType = kResV1_2_6Sprite;
@@ -276,7 +280,9 @@ uint16 EnginePluginHost::callScript(uint16 script, uint16 argument1, uint16 argu
 
 void EnginePluginHost::getSpriteFrameIds(uint16 sprite, uint16 *ids) {
 	uint16 spriteType = kResV1_2_4Sprite;
-	if (_engine->_version >= kVersionV1_2_12)
+	if (_engine->_version >= kVersionV2_0_1)
+		spriteType = kResV2_0_1Sprite;
+	else if (_engine->_version >= kVersionV1_2_12)
 		spriteType = kResV1_2_12Sprite;
 	else if (_engine->_version >= kVersionV1_2_6)
 		spriteType = kResV1_2_6Sprite;
@@ -420,7 +426,9 @@ void EnginePluginHost::spriteSwapOrder(uint16 first, uint16 second, uint16 onlyI
 
 void EnginePluginHost::getSpriteInfo(uint16 sprite, SpriteInfo_v1_2_4 &info) {
 	uint16 spriteType = kResV1_2_4Sprite;
-	if (_engine->_version >= kVersionV1_2_12)
+	if (_engine->_version >= kVersionV2_0_1)
+		spriteType = kResV2_0_1Sprite;
+	else if (_engine->_version >= kVersionV1_2_12)
 		spriteType = kResV1_2_12Sprite;
 	else if (_engine->_version >= kVersionV1_2_6)
 		spriteType = kResV1_2_6Sprite;
@@ -462,7 +470,11 @@ void EnginePluginHost::setString(uint16 id, const char *text) {
 }
 
 uint16 EnginePluginHost::setText(uint16 id, const char *text) {
-	if (!_engine->validateAndGetResourceByType(id, kResV1_2_12Text))
+	uint16 textType = kResV1_2_12Text;
+	if (_engine->_version >= kVersionV2_0_1)
+		textType = kResV2_0_1Text;
+
+	if (!_engine->validateAndGetResourceByType(id, textType))
 		return 0;
 
 	uint16 index = _engine->operandValue(id);
@@ -685,23 +697,26 @@ MmioFile *EnginePluginHost::findFile(uint16 handle) {
 uint16 EnginePluginHost::mmioOpen(const char *name, uint32 flags) {
 	Common::SaveFileManager *saveFileManager = g_system->getSavefileManager();
 	Common::String fileName = Common::Path(name, '\\').getLastComponent().toString();
+	Common::String saveName = _engine->getPluginSaveFileName(fileName);
 
 	if ((flags & kMmioDelete) != 0)
-		return saveFileManager->removeSavefile(fileName) ? 1 : 0;
+		return saveFileManager->removeSavefile(saveName) ? 1 : 0;
+
+	bool fromGameFolder = !isSaveFile(fileName);
 
 	if ((flags & kMmioExist) != 0)
-		return (saveFileManager->exists(fileName) || SearchMan.hasFile(Common::Path(fileName))) ? 1 : 0;
+		return (saveFileManager->exists(saveName) || (fromGameFolder && SearchMan.hasFile(Common::Path(fileName)))) ? 1 : 0;
 
 	MmioFile file;
 	file.open = true;
-	file.name = fileName;
+	file.name = saveName;
 	file.writable = ((flags & 3) != kMmioRead);
 
 	if ((flags & kMmioCreate) != 0) {
 		file.modified = true;
 	} else {
-		Common::SeekableReadStream *stream = saveFileManager->openForLoading(fileName);
-		if (!stream)
+		Common::SeekableReadStream *stream = saveFileManager->openForLoading(saveName);
+		if (!stream && fromGameFolder)
 			stream = SearchMan.createReadStreamForMember(Common::Path(fileName));
 
 		if (!stream)
@@ -804,6 +819,26 @@ int32 EnginePluginHost::mmioSeek(uint16 handle, int32 offset, int origin) {
 
 	file->position = (uint32)target;
 	return (int32)file->position;
+}
+
+Common::StringArray EnginePluginHost::listSaveFiles(const Common::String &pattern) {
+	Common::String prefix = _engine->getPluginSaveFileName(Common::String());
+	Common::String otherReleases = _engine->getGameId() + "-";
+	Common::StringArray found = g_system->getSavefileManager()->listSavefiles(prefix + pattern);
+	Common::StringArray names;
+
+	for (uint32 i = 0; i < found.size(); i++) {
+		if (prefix.empty() && found[i].hasPrefixIgnoreCase(otherReleases))
+			continue;
+
+		names.push_back(found[i].substr(prefix.size()));
+	}
+
+	return names;
+}
+
+bool EnginePluginHost::isSaveFile(const Common::String &fileName) {
+	return fileName.hasSuffixIgnoreCase(".sav") || fileName.hasSuffixIgnoreCase(".sv7");
 }
 
 void EnginePluginHost::setMessageFilter(Plugin *plugin) {

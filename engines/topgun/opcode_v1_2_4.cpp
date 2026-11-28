@@ -52,7 +52,9 @@ bool TopgunEngine_v1_2_4::o_playWave(uint16 waveId, const byte *params) {
 	}
 
 	uint16 waveType = kResV1_2_4Wave;
-	if (_version >= kVersionV1_2_6)
+	if (_version >= kVersionV2_0_1)
+		waveType = kResV2_0_1Wave;
+	else if (_version >= kVersionV1_2_6)
 		waveType = kResV1_2_6Wave;
 
 	// The later version stops the operation when the wave cannot be validated
@@ -290,7 +292,9 @@ bool TopgunEngine_v1_2_4::o_roundRobinRunScript(byte *record) {
 	uint16 id = READ_LE_UINT16(record + scripts + 2 * record[3]);
 
 	uint16 scriptType = kResV1_2_4Script;
-	if (_version >= kVersionV1_2_12)
+	if (_version >= kVersionV2_0_1)
+		scriptType = kResV2_0_1Script;
+	else if (_version >= kVersionV1_2_12)
 		scriptType = kResV1_2_12Script;
 	else if (_version >= kVersionV1_2_6)
 		scriptType = kResV1_2_6Script;
@@ -355,7 +359,9 @@ uint16 TopgunEngine_v1_2_4::o_conditionalSkip(const byte *record) {
 
 void TopgunEngine_v1_2_4::o_getSpritePosition(const byte *record) {
 	uint16 spriteType = kResV1_2_4Sprite;
-	if (_version >= kVersionV1_2_12)
+	if (_version >= kVersionV2_0_1)
+		spriteType = kResV2_0_1Sprite;
+	else if (_version >= kVersionV1_2_12)
 		spriteType = kResV1_2_12Sprite;
 	else if (_version >= kVersionV1_2_6)
 		spriteType = kResV1_2_6Sprite;
@@ -384,7 +390,9 @@ void TopgunEngine_v1_2_4::o_getSpritePosition(const byte *record) {
 
 void TopgunEngine_v1_2_4::o_loadPaletteResource(const byte *record) {
 	uint16 paletteType = kResV1_2_4Palette;
-	if (_version >= kVersionV1_2_12)
+	if (_version >= kVersionV2_0_1)
+		paletteType = kResV2_0_1Palette;
+	else if (_version >= kVersionV1_2_12)
 		paletteType = kResV1_2_12Palette;
 	else if (_version >= kVersionV1_2_6)
 		paletteType = kResV1_2_6Palette;

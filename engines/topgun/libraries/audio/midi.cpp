@@ -289,7 +289,7 @@ bool AudioLibrary_v1_2::initMidiObjectDataSource(const MidiCreateInfo_v1_2_4 *in
 		size = READ_LE_UINT16(info->header + TG_AUDIO_V1_2_3_2_MIDI_HEADER_OFFSET_SIZE);
 	}
 
-	if (_cdDeviceId != 0)
+	if (_engine->_version < kVersionV2_0_1 && _cdDeviceId != 0)
 		stopCDIfOwned();
 
 	midi->count = (uint16)(size >> 2);
@@ -306,7 +306,7 @@ bool AudioLibrary_v1_2::initMidiObjectDataSource(const MidiCreateInfo_v1_2_4 *in
 
 bool AudioLibrary_v1_2::invokeAndClearCloseCallback(MidiObject *midi) {
 	if (midi->closeProc != 0) {
-		if (_engine->_version >= kVersionV1_2_3_1 && _cdDeviceId != 0)
+		if (_engine->_version >= kVersionV1_2_3_1 && _engine->_version < kVersionV2_0_1 && _cdDeviceId != 0)
 			stopCDIfOwned();
 
 		engine()->audioSourceClose(midi->closeProc, midi->callbackHandle);

@@ -580,7 +580,8 @@ bool SpriteLibrary_v1_2::spriteInitLibrary(uint16 mode) {
 }
 
 bool SpriteLibrary_v1_2::createComposeBuffer() {
-	_composeBuffer = spriteDibCreate(TG_SPR_COMPOSE_BUFFER_WIDTH, TG_SPR_COMPOSE_BUFFER_HEIGHT, 0);
+	uint16 zeroInit = (_engine->_version >= kVersionV2_0_1) ? 1 : 0;
+	_composeBuffer = spriteDibCreate(TG_SPR_COMPOSE_BUFFER_WIDTH, TG_SPR_COMPOSE_BUFFER_HEIGHT, zeroInit);
 	if (!_composeBuffer)
 		return false;
 
@@ -617,10 +618,17 @@ void SpriteLibrary_v1_2::computeClipRect() {
 		userBoxSet = (userBoxSet && _userClipBox.top < _userClipBox.bottom);
 
 	if (userBoxSet) {
-		Common::Rect intersection;
-		intersectRects(_clipRect, _userClipBox, intersection);
-		_clipRect = intersection;
+		if (_engine->_version >= kVersionV2_0_1) {
+			intersectRectLocal(_clipRect, _userClipBox, _clipRect);
+		} else {
+			Common::Rect intersection;
+			intersectRects(_clipRect, _userClipBox, intersection);
+			_clipRect = intersection;
+		}
 	}
+
+	if (_engine->_version >= kVersionV2_0_1)
+		intersectRectLocal(_clipRect, _screenRect, _clipRect);
 
 	if (_engine->_version >= kVersionV1_2_12)
 		setScrollRegion(_scrollBox);
@@ -750,6 +758,11 @@ void SpriteLibrary_v1_2::spriteResetLibrary() {
 
 	if (_engine->_version >= kVersionV1_2_7_1 && _engine->_version <= kVersionV1_2_11)
 		_rubberBandActive = false;
+
+	if (_engine->_version >= kVersionV2_0_1) {
+		spriteResetComposeBuffer();
+		return;
+	}
 
 	if (_composeBuffer)
 		spriteDibFree(_composeBuffer);

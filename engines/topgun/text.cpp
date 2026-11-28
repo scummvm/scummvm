@@ -315,6 +315,19 @@ Graphics::Font *TopgunEngine_v1_2::createGameFont(const Common::String &face, in
 #endif
 }
 
+Common::CodePage TopgunEngine_v1_2::getTextCodePage() const {
+	if (_gameDescription->language == Common::JA_JPN)
+		return Common::kWindows932;
+
+	if (_version >= kVersionV2_0_1 && _gameDescription->language == Common::PL_POL)
+		return Common::kWindows1250;
+
+	if (_version >= kVersionV2_0_1 && _gameDescription->language == Common::RU_RUS)
+		return Common::kWindows1251;
+
+	return Common::kWindows1252;
+}
+
 void TopgunEngine_v1_2::createTextObjectFont(TextObject_v1_2 *object) {
 	const char *face = getStringFromId(READ_LE_UINT16(object->data + TG_TEXT_V1_2_DATA_FACE));
 
@@ -374,7 +387,7 @@ uint16 TopgunEngine_v1_2::createTextObjectFont(int16 height, const char *face) {
 
 	bool bold = name.hasSuffixIgnoreCase(" Bold");
 	bool italic = _version >= kVersionV2_0 && name.hasSuffixIgnoreCase(" Italic");
-	bool serif = name.hasPrefixIgnoreCase("Times");
+	bool serif = name.hasPrefixIgnoreCase("Times") || (_version >= kVersionV2_0_1 && name.hasPrefixIgnoreCase("Book Antiqua"));
 
 	// The Japanese games ask for the fonts of Japanese Windows, such as MS Mincho and MS Gothic
 	bool japanese = _gameDescription->language == Common::JA_JPN && !serif && !name.hasPrefixIgnoreCase("Arial");
@@ -550,8 +563,7 @@ Graphics::ManagedSurface *TopgunEngine_v1_2::renderTextToBitmap(const TextObject
 		visible += *c;
 	}
 
-	Common::CodePage codePage = (_gameDescription->language == Common::JA_JPN) ? Common::kWindows932 : Common::kWindows1252;
-	Common::U32String string(visible.c_str(), codePage);
+	Common::U32String string(visible.c_str(), getTextCodePage());
 	Common::Array<Common::U32String> lines;
 
 	if ((flags & TG_TEXT_V1_2_4_FLAG_SINGLE_LINE) != 0)
@@ -1033,7 +1045,9 @@ bool TopgunEngine_v1_2::textEditAppendChar(uint16 handle, byte character) {
 
 bool TopgunEngine_v1_2::o_formatTextObject(const byte *record) {
 	uint16 type = kResV1_2Text;
-	if (_version >= kVersionV1_2_12)
+	if (_version >= kVersionV2_0_1)
+		type = kResV2_0_1Text;
+	else if (_version >= kVersionV1_2_12)
 		type = kResV1_2_12Text;
 	else if (_version >= kVersionV1_2_6)
 		type = kResV1_2_6Text;
@@ -1081,7 +1095,9 @@ bool TopgunEngine_v1_2::o_formatTextObject(const byte *record) {
 
 void TopgunEngine_v1_2_4::o_setTextParam(const byte *record) {
 	uint16 textType = kResV1_2_4Text;
-	if (_version >= kVersionV1_2_12)
+	if (_version >= kVersionV2_0_1)
+		textType = kResV2_0_1Text;
+	else if (_version >= kVersionV1_2_12)
 		textType = kResV1_2_12Text;
 	else if (_version >= kVersionV1_2_6)
 		textType = kResV1_2_6Text;

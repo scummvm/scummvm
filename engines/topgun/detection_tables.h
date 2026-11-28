@@ -268,7 +268,7 @@ const ADGameDescription gameDescriptions[] = {
 		AD_ENTRY1s("ACE.BIN", "a51e25697c45a785516cba1c808c9713", 85007),
 		Common::IT_ITA,
 		Common::kPlatformWindows,
-		ADGF_UNSTABLE | ADGF_UNSUPPORTED,
+		ADGF_UNSTABLE,
 		GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
 	},
 
@@ -278,7 +278,7 @@ const ADGameDescription gameDescriptions[] = {
 		AD_ENTRY1s("ACE.BIN", "099f4c3145ea790f771481c314607051", 85042),
 		Common::DE_DEU,
 		Common::kPlatformWindows,
-		ADGF_UNSTABLE | ADGF_UNSUPPORTED,
+		ADGF_UNSTABLE,
 		GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
 	},
 
@@ -288,7 +288,7 @@ const ADGameDescription gameDescriptions[] = {
 		AD_ENTRY1s("ACE.BIN", "56feca084262311daa90243f04ccba46", 85123),
 		Common::ES_ESP,
 		Common::kPlatformWindows,
-		ADGF_UNSTABLE | ADGF_UNSUPPORTED,
+		ADGF_UNSTABLE,
 		GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
 	},
 
@@ -298,7 +298,7 @@ const ADGameDescription gameDescriptions[] = {
 		AD_ENTRY1s("ACE.BIN", "80c8c1beca4b4b60b130f88b03ae5c3c", 84969),
 		Common::PL_POL,
 		Common::kPlatformWindows,
-		ADGF_UNSTABLE | ADGF_UNSUPPORTED,
+		ADGF_UNSTABLE,
 		GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
 	},
 
@@ -308,7 +308,7 @@ const ADGameDescription gameDescriptions[] = {
 		AD_ENTRY1s("ACE.BIN", "01a00ac60d5bfb4daa29d1960f52a93e", 123138),
 		Common::RU_RUS,
 		Common::kPlatformWindows,
-		ADGF_UNSTABLE | ADGF_UNSUPPORTED,
+		ADGF_UNSTABLE,
 		GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
 	},
 

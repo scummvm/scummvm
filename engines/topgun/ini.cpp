@@ -20,6 +20,7 @@
  */
 
 #include "common/endian.h"
+#include "common/language.h"
 #include "common/savefile.h"
 #include "common/str.h"
 #include "common/system.h"
@@ -29,9 +30,29 @@
 
 namespace Topgun {
 
+Common::String TopgunEngine_v1_2::getReleaseName() const {
+	Common::String releaseName = getGameId();
+
+	if (_gameDescription->language != Common::EN_ANY)
+		releaseName = releaseName + "-" + Common::getLanguageCode(_gameDescription->language);
+
+	if (getGameId() == "aceventura" && (_gameDescription->flags & ADGF_DEMO))
+		releaseName += "-demo";
+
+	return releaseName;
+}
+
+Common::String TopgunEngine_v1_2::getPluginSaveFileName(const Common::String &fileName) const {
+	Common::String releaseName = getReleaseName();
+	if (releaseName == getGameId())
+		return fileName;
+
+	return releaseName + "-" + fileName;
+}
+
 Common::String TopgunEngine_v1_2::getIniFileName() const {
-	// The profile lives in the save folder under the code name of the game
-	return getGameId() + ".ini";
+	// The profile lives in the save folder under the code name of the release
+	return getReleaseName() + ".ini";
 }
 
 void TopgunEngine_v1_2::loadIniFile() {
@@ -112,7 +133,7 @@ Common::String TopgunEngine_v1_2::makeUniqueBackupFileName() const {
 	Common::String fileName;
 
 	for (uint16 number = 1; number <= TG_INI_V1_2_BACKUP_LAST; number++) {
-		fileName = Common::String::format("%s.%03d", getGameId().c_str(), number);
+		fileName = Common::String::format("%s.%03d", getReleaseName().c_str(), number);
 
 		if (!g_system->getSavefileManager()->exists(fileName))
 			return fileName;

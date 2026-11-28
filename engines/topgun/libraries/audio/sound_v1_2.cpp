@@ -606,7 +606,7 @@ void AudioLibrary_v1_2::rewindSound(SoundObject *sound) {
 	if (sound->consumed == 0)
 		return;
 
-	if ((_engine->_version >= kVersionV1_2_3_1) ? (_cdDeviceId != 0) : _cdSuspend)
+	if (_engine->_version < kVersionV2_0_1 && ((_engine->_version >= kVersionV1_2_3_1) ? (_cdDeviceId != 0) : _cdSuspend))
 		stopCDIfOwned();
 
 	sound->available = 0;
@@ -656,7 +656,7 @@ uint16 AudioLibrary_v1_2::compactAndRefillSoundBuffer(SoundObject *sound) {
 
 bool AudioLibrary_v1_2::closeSoundSource(SoundObject *sound) {
 	if (sound->closeProc != 0) {
-		if ((_engine->_version >= kVersionV1_2_3_1) ? (_cdDeviceId != 0) : _cdSuspend)
+		if (_engine->_version < kVersionV2_0_1 && ((_engine->_version >= kVersionV1_2_3_1) ? (_cdDeviceId != 0) : _cdSuspend))
 			stopCDIfOwned();
 
 		engine()->audioSourceClose(sound->closeProc, sound->callbackHandle);
@@ -686,7 +686,7 @@ bool AudioLibrary_v1_2_4::initWaveObjectFromDescriptor(const SoundCreateInfo_v1_
 	readWaveFormat(info->header + formatOffset, sound->format);
 	sound->volume = TG_AUDIO_MAX_VOLUME_LEVEL;
 	sound->currentVolume = TG_AUDIO_MAX_VOLUME_LEVEL;
-	sound->enabled = (_cdDeviceId == 0);
+	sound->enabled = (_engine->_version >= kVersionV2_0_1 || _cdDeviceId == 0);
 	sound->isStatic = (info->header[TG_AUDIO_V1_2_3_2_INFO_OFFSET_PRELOAD] != 0);
 
 	if (_engine->_version < kVersionV1_2_3_3 || (info->header[TG_AUDIO_V1_2_3_2_INFO_OFFSET_EXEMPT] != 0 && _engine->_version < kVersionV1_2_7))
@@ -702,7 +702,7 @@ bool AudioLibrary_v1_2_4::initWaveObjectFromDescriptor(const SoundCreateInfo_v1_
 	if (sound->adpcmEncoded)
 		sound->adpcmShift = (sound->format.bitsPerSample == 0x10) ? 2 : 1;
 
-	if (_cdDeviceId != 0)
+	if (_engine->_version < kVersionV2_0_1 && _cdDeviceId != 0)
 		stopCDIfOwned();
 
 	uint32 bufferRingBytes = (uint32)_maxWaveBuffers << 13;
@@ -807,7 +807,7 @@ bool AudioLibrary_v1_2_4::startWavePlayback(SoundObject *sound, const byte *para
 
 	rewindSound(sound);
 
-	if (_cdDeviceId != 0 && !sound->isStatic)
+	if (_engine->_version < kVersionV2_0_1 && _cdDeviceId != 0 && !sound->isStatic)
 		stopCDIfOwned();
 
 	sound->randomMode = false;

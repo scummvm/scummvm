@@ -916,6 +916,7 @@ protected:
 	void cleanupCurrentSceneAndContainer() override;
 	bool openResourceFileAndInit(const Common::String &name) override;
 	SceneEntry_v1_2 *findOrCreateSceneEntry(const Common::String &name);
+	void discardOtherSceneEntries();
 	void buildResourceNameOffsetTable();
 	void releaseCurrentBackgroundRecord();
 	void refreshGamePalette();
@@ -1187,6 +1188,7 @@ protected:
 	void refreshTextObjectFont(TextObject_v1_2 *object);
 	void loadGameFonts();
 	Graphics::Font *createGameFont(const Common::String &face, int size, bool cell);
+	Common::CodePage getTextCodePage() const;
 	Graphics::ManagedSurface *renderTextToBitmap(uint16 color, const char *text, const Graphics::Font *font);
 	Graphics::ManagedSurface *renderTextToBitmap(const TextObject_v1_2 *object);
 	byte *buildTextObjectBitmap(TextObject_v1_2 *object);
@@ -1203,6 +1205,8 @@ protected:
 	bool refreshTextObjectBitmap(uint16 object);
 
 	// INI file
+	Common::String getReleaseName() const;
+	Common::String getPluginSaveFileName(const Common::String &fileName) const;
 	Common::String getIniFileName() const;
 	void loadIniFile();
 	void saveIniFile();
@@ -1276,6 +1280,7 @@ protected:
 	uint16 _expressionStackPointer = 0;
 	uint16 _currentScriptId = 0;
 	uint16 _mouseEventScript = 0;
+	uint16 _sceneCloseScript = 0;
 	uint16 _queueDoneScript = 0;
 	uint16 _textEditObjectId = 0;
 	uint16 _dragSpriteId = 0;

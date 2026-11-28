@@ -49,7 +49,9 @@ bool TopgunEngine_v1_2::transferSpriteContents(uint16 sourceId, uint16 destinati
 
 	if (!destinationExists) {
 		uint16 spriteType = kResV1_2Sprite;
-		if (_version >= kVersionV1_2_12)
+		if (_version >= kVersionV2_0_1)
+			spriteType = kResV2_0_1Sprite;
+		else if (_version >= kVersionV1_2_12)
 			spriteType = kResV1_2_12Sprite;
 		else if (_version >= kVersionV1_2_6)
 			spriteType = kResV1_2_6Sprite;
@@ -129,7 +131,9 @@ void TopgunEngine_v1_2::hideSourceSpriteAndAddFrameRefs(const SpriteInfo_v1_2 &i
 		uint16 type = resourceLib()->resGetType(_file, operandValue(member));
 		bool referenceCounted;
 
-		if (_version >= kVersionV1_2_12)
+		if (_version >= kVersionV2_0_1)
+			referenceCounted = (type == kResV2_0_1Bitmap || type == kResV2_0_1Movie || type == kResV2_0_1Text || type == kResV2_0_1Cell);
+		else if (_version >= kVersionV1_2_12)
 			referenceCounted = (type == kResV1_2_12Bitmap || type == kResV1_2_12Movie || type == kResV1_2_12Text || type == kResV1_2_12Cell);
 		else if (_version >= kVersionV1_2_6)
 			referenceCounted = (type == kResV1_2_4Bitmap || type == kResV1_2_6Movie || type == kResV1_2_6Text || type == kResV1_2_6BitmapGroup);
@@ -239,7 +243,9 @@ bool TopgunEngine_v1_2::appendQueueBitmapsToSprite(const SpriteInfo_v1_2 &info, 
 
 	uint16 bitmapResourceIdOffset = (_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_BITMAP_RESOURCE_ID : TG_HOST_V1_2_BITMAP_RESOURCE_ID;
 	uint16 movieType = kResV1_2Movie;
-	if (_version >= kVersionV1_2_12)
+	if (_version >= kVersionV2_0_1)
+		movieType = kResV2_0_1Movie;
+	else if (_version >= kVersionV1_2_12)
 		movieType = kResV1_2_12Movie;
 	else if (_version >= kVersionV1_2_6)
 		movieType = kResV1_2_6Movie;
@@ -347,7 +353,9 @@ bool TopgunEngine_v1_2::o_transferSprite(const byte *record) {
 
 	if (_version >= kVersionV1_2_1) {
 		uint16 spriteType = kResV1_2_1Sprite;
-		if (_version >= kVersionV1_2_12)
+		if (_version >= kVersionV2_0_1)
+			spriteType = kResV2_0_1Sprite;
+		else if (_version >= kVersionV1_2_12)
 			spriteType = kResV1_2_12Sprite;
 		else if (_version >= kVersionV1_2_6)
 			spriteType = kResV1_2_6Sprite;
@@ -377,7 +385,9 @@ bool TopgunEngine_v1_2::o_transferSprite(const byte *record) {
 
 		if (freeSource && _records[sourceIndex].handle != 0) {
 			uint16 sourceType = kResV1_2Sprite;
-			if (_version >= kVersionV1_2_12)
+			if (_version >= kVersionV2_0_1)
+				sourceType = kResV2_0_1Sprite;
+			else if (_version >= kVersionV1_2_12)
 				sourceType = kResV1_2_12Sprite;
 			else if (_version >= kVersionV1_2_6)
 				sourceType = kResV1_2_6Sprite;

@@ -66,7 +66,11 @@ bool TopgunEngine_v2_0::executeScriptOp(byte *ip, uint16 *advance) {
 		break;
 
 	case kOpV2_0SetSpriteClipBox:
-		o_setSpriteRect(ip);
+		if (_version >= kVersionV2_0_1)
+			o2_setSpriteRect(ip);
+		else
+			o_setSpriteRect(ip);
+
 		size = 12;
 		break;
 

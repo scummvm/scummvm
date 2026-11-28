@@ -516,11 +516,20 @@ bool TopgunEngine_v1_2::peekInputMessage(Message &message) {
 	}
 
 	// Windows sends no character for Delete, the cursor keys and the function keys
-	if (message.id == kMsgKeyDown && message.data != 0 && message.data <= 0xFF && message.param != Common::KEYCODE_DELETE) {
-		_pendingChar = Message();
-		_pendingChar.id = kMsgV1_2Char;
-		_pendingChar.param = (uint16)message.data;
-		_hasPendingChar = true;
+	if (message.id == kMsgKeyDown && message.data != 0 && message.param != Common::KEYCODE_DELETE) {
+		uint32 character = message.data;
+
+		if (_version >= kVersionV2_0_1 && character >= 0x80 && message.param < Common::KEYCODE_KP0) {
+			Common::String encoded = Common::U32String((Common::u32char_type_t)character).encode(getTextCodePage());
+			character = (byte)encoded[0];
+		}
+
+		if (character <= 0xFF) {
+			_pendingChar = Message();
+			_pendingChar.id = kMsgV1_2Char;
+			_pendingChar.param = (uint16)character;
+			_hasPendingChar = true;
+		}
 	}
 
 	return true;
@@ -1240,7 +1249,9 @@ void TopgunEngine_v1_2::setAllSpriteObjectsCursor(uint16 value) {
 		return;
 
 	uint16 spriteType = kResV1_2Sprite;
-	if (_version >= kVersionV1_2_12)
+	if (_version >= kVersionV2_0_1)
+		spriteType = kResV2_0_1Sprite;
+	else if (_version >= kVersionV1_2_12)
 		spriteType = kResV1_2_12Sprite;
 	else if (_version >= kVersionV1_2_6)
 		spriteType = kResV1_2_6Sprite;
@@ -1264,7 +1275,9 @@ void TopgunEngine_v1_2::setAllClickRegionsAndSpriteObjectsEnabled(byte disabled)
 		return;
 
 	uint16 spriteType = kResV1_2Sprite;
-	if (_version >= kVersionV1_2_12)
+	if (_version >= kVersionV2_0_1)
+		spriteType = kResV2_0_1Sprite;
+	else if (_version >= kVersionV1_2_12)
 		spriteType = kResV1_2_12Sprite;
 	else if (_version >= kVersionV1_2_6)
 		spriteType = kResV1_2_6Sprite;
@@ -1817,7 +1830,9 @@ uint16 TopgunEngine_v1_2_4::builtinSetDraggedSpriteId(uint16 id) {
 
 	uint16 raw = (uint16)(id - literalBias);
 	uint16 spriteType = kResV1_2_4Sprite;
-	if (_version >= kVersionV1_2_12)
+	if (_version >= kVersionV2_0_1)
+		spriteType = kResV2_0_1Sprite;
+	else if (_version >= kVersionV1_2_12)
 		spriteType = kResV1_2_12Sprite;
 	else if (_version >= kVersionV1_2_6)
 		spriteType = kResV1_2_6Sprite;
@@ -1849,7 +1864,9 @@ uint16 TopgunEngine_v1_2_4::builtinSetKeyHookScript(uint16 script) {
 uint16 TopgunEngine_v1_2_4::builtinSetSpriteHoverScript(uint16 script) {
 	uint16 previous = _hoverSpriteScript;
 	uint16 scriptType = kResV1_2_4Script;
-	if (_version >= kVersionV1_2_12)
+	if (_version >= kVersionV2_0_1)
+		scriptType = kResV2_0_1Script;
+	else if (_version >= kVersionV1_2_12)
 		scriptType = kResV1_2_12Script;
 	else if (_version >= kVersionV1_2_6)
 		scriptType = kResV1_2_6Script;
@@ -2470,10 +2487,17 @@ void TopgunEngine_v1_2_4::resetMouseStick(byte value) {
 	if (value == 0)
 		return;
 
+	int16 deadInflate = TG_DEVICE_V1_2_4_STICK_DEAD_INFLATE;
+	int16 outerInflate = TG_DEVICE_V1_2_4_STICK_OUTER_INFLATE;
+	if (_version >= kVersionV2_0_1) {
+		deadInflate = TG_DEVICE_V2_0_1_STICK_DEAD_INFLATE;
+		outerInflate = TG_DEVICE_V2_0_1_STICK_OUTER_INFLATE;
+	}
+
 	_mouseStickDeadRect = Common::Rect();
 	_mouseStickOuterRect = Common::Rect();
-	_mouseStickDeadRect.grow(TG_DEVICE_V1_2_4_STICK_DEAD_INFLATE);
-	_mouseStickOuterRect.grow(TG_DEVICE_V1_2_4_STICK_OUTER_INFLATE);
+	_mouseStickDeadRect.grow(deadInflate);
+	_mouseStickOuterRect.grow(outerInflate);
 	_mouseStickCode = 0;
 	_variableTable[TG_HOST_V1_2_4_VARIABLE_MOUSE_X] = 0;
 	_variableTable[TG_HOST_V1_2_4_VARIABLE_MOUSE_Y] = 0;

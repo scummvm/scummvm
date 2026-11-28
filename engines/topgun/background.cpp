@@ -465,9 +465,12 @@ void TopgunEngine_v1_2::applyBackgroundToSpriteLib(Common::Rect *rectOut) {
 void TopgunEngine_v1_2::clearBackground() {
 	if (_version >= kVersionV1_2_12 && _tileMap) {
 		uint16 tileId = _tileMap->id;
+		uint16 tileType = kResV1_2_12Tile;
+		if (_version >= kVersionV2_0_1)
+			tileType = kResV2_0_1Tile;
 
 		if (tileId != 0)
-			destroyResourceObjectByType(tileId, kResV1_2_12Tile);
+			destroyResourceObjectByType(tileId, tileType);
 
 		_tileMap = nullptr;
 	}
@@ -982,7 +985,9 @@ byte *TopgunEngine_v1_2_4::loadBitmapResourceCopy(uint16 id) {
 		return nullptr;
 
 	uint16 cellType = kResV1_2_6BitmapGroup;
-	if (_version >= kVersionV1_2_12)
+	if (_version >= kVersionV2_0_1)
+		cellType = kResV2_0_1Cell;
+	else if (_version >= kVersionV1_2_12)
 		cellType = kResV1_2_12Cell;
 
 	if (_version >= kVersionV1_2_7 && resourceLib()->resGetType(_file, operandValue(id)) == cellType) {
@@ -1046,8 +1051,11 @@ void TopgunEngine_v1_2_4::setBackgroundByMode(const byte *record) {
 
 	if (tileMode) {
 		uint16 tileId = READ_LE_UINT16(record + 4);
+		uint16 tileType = kResV1_2_12Tile;
+		if (_version >= kVersionV2_0_1)
+			tileType = kResV2_0_1Tile;
 
-		if (!validateAndGetResourceByType(tileId, kResV1_2_12Tile))
+		if (!validateAndGetResourceByType(tileId, tileType))
 			return;
 
 		uint16 index = operandValue(tileId);

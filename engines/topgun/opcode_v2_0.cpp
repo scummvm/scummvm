@@ -103,6 +103,15 @@ bool TopgunEngine_v2_0::o2_setClickScript(const byte *record) {
 	return o_setClickScript(copy);
 }
 
+void TopgunEngine_v2_0::o2_setSpriteRect(const byte *record) {
+	byte copy[12];
+	memcpy(copy, record, sizeof(copy));
+
+	resolveScriptRect(copy + 2, copy[10]);
+
+	o_setSpriteRect(copy);
+}
+
 void TopgunEngine_v2_0::o2_spriteCompositeToBackground(const byte *record) {
 	byte copy[6];
 	memcpy(copy, record, sizeof(copy));

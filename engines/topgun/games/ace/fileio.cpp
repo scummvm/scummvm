@@ -22,8 +22,6 @@
 #include "common/archive.h"
 #include "common/endian.h"
 #include "common/path.h"
-#include "common/savefile.h"
-#include "common/system.h"
 #include "common/textconsole.h"
 #include "common/util.h"
 
@@ -456,10 +454,13 @@ uint16 FileIoPlugin::fileFindFirst(uint16 patternRef, uint16 resultRef, uint16 u
 	Common::ArchiveMemberList members;
 	SearchMan.listMatchingMembers(members, Common::Path(filePattern));
 
-	for (Common::ArchiveMemberList::const_iterator it = members.begin(); it != members.end(); ++it)
-		_findNames.push_back((*it)->getFileName());
+	for (Common::ArchiveMemberList::const_iterator it = members.begin(); it != members.end(); ++it) {
+		Common::String memberName = (*it)->getFileName();
+		if (!_host->isSaveFile(memberName))
+			_findNames.push_back(memberName);
+	}
 
-	Common::StringArray saves = g_system->getSavefileManager()->listSavefiles(filePattern);
+	Common::StringArray saves = _host->listSaveFiles(filePattern);
 	for (uint32 i = 0; i < saves.size(); i++) {
 		bool known = false;
 

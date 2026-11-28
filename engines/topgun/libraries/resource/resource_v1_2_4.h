@@ -208,6 +208,7 @@ public:
 	byte *resLoadKeyResource(uint16 file, uint16 key, uint32 *outSize);
 	uint16 resCopyResource(uint16 file, uint16 index);
 	bool resDeleteResource(uint16 file, uint16 index);
+	void resCacheSegment(uint16 file, uint16 segment);
 	uint32 resGetOffset(uint16 file, uint16 index);
 	uint32 resReadResourceData(uint16 file, uint16 index, byte *buffer, uint32 count, uint32 offset);
 

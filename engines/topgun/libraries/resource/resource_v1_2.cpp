@@ -310,7 +310,7 @@ uint16 ResourceLibrary_v1_2::resOpenFile(const Common::String &path) {
 		return 0;
 	}
 
-	if (_engine->_version >= kVersionV2_0 && !static_cast<ResourceLibrary_v1_2_4 *>(this)->openSegmentFiles(record, path)) {
+	if (_engine->_version == kVersionV2_0 && !static_cast<ResourceLibrary_v1_2_4 *>(this)->openSegmentFiles(record, path)) {
 		resCloseFile(file);
 		return 0;
 	}
@@ -331,6 +331,11 @@ uint16 ResourceLibrary_v1_2::resOpenFile(const Common::String &path) {
 
 		if (!newer->loadIndexPages(record) || !newer->loadNamedEntryTableKeyResource(file, record) || !newer->loadNameTableKeyResource(file, record)
 				|| !newer->loadKey3Table(file, record) || !newer->loadConstStringPool(file, record) || !newer->loadResidentChunks(record)) {
+			resCloseFile(file);
+			return 0;
+		}
+
+		if (_engine->_version >= kVersionV2_0_1 && !newer->openSegmentFiles(record, path)) {
 			resCloseFile(file);
 			return 0;
 		}
@@ -614,7 +619,9 @@ uint32 ResourceLibrary_v1_2::resSeekResource(uint16 file, uint16 index) {
 	readEntry(record, index, entry);
 
 	uint16 lastDiskType = TG_RES_V1_2_3_2_DISK_LAST_TYPE;
-	if (_engine->_version >= kVersionV1_2_12)
+	if (_engine->_version >= kVersionV2_0_1)
+		lastDiskType = TG_RES_V2_0_1_DISK_LAST_TYPE;
+	else if (_engine->_version >= kVersionV1_2_12)
 		lastDiskType = TG_RES_V1_2_12_DISK_LAST_TYPE;
 	else if (_engine->_version >= kVersionV1_2_6)
 		lastDiskType = TG_RES_V1_2_6_DISK_LAST_TYPE;
@@ -1379,14 +1386,39 @@ uint32 ResourceLibrary_v1_2_4::keySize(const ResourceFile *file, uint16 key) {
 
 bool ResourceLibrary_v1_2_4::openSegmentFiles(ResourceFile *record, const Common::String &path) {
 	size_t dot = path.findFirstOf('.');
+	if (_engine->_version >= kVersionV2_0_1)
+		dot = path.findLastOf('.');
+
 	if (dot == Common::String::npos)
 		return false;
 
 	Common::String baseName = path.substr(0, dot);
-	uint16 segment = 0;
 
 	// The header is not read yet, so only the first segment is opened
-	do {
+	uint16 count = (uint16)(record->fullHeader[TG_RES_V2_0_HEADER_LAST_SEGMENT_OFFSET] + 1);
+	if (_engine->_version >= kVersionV2_0_1)
+		count = record->entryCount;
+
+	for (uint16 i = 0; i < count; i++) {
+		uint16 segment = i;
+
+		if (_engine->_version >= kVersionV2_0_1) {
+			ResourceEntry entry;
+			readEntry(record, i, entry);
+
+			if (entry.type < TG_RES_V1_2_3_2_DISK_FIRST_TYPE || entry.type > TG_RES_V2_0_1_DISK_LAST_TYPE)
+				continue;
+
+			segment = entry.segment;
+			if (segment >= TG_RES_V2_0_MAX_SEGMENTS) {
+				warning("ResourceLibrary_v1_2_4::openSegmentFiles(): invalid segment %d", segment);
+				return false;
+			}
+
+			if (record->segments[segment])
+				continue;
+		}
+
 		Common::File *stream = new Common::File();
 		if (!stream->open(Common::Path(Common::String::format("%s.%03i", baseName.c_str(), segment)))) {
 			delete stream;
@@ -1394,8 +1426,7 @@ bool ResourceLibrary_v1_2_4::openSegmentFiles(ResourceFile *record, const Common
 		}
 
 		record->segments[segment] = stream;
-		segment++;
-	} while (segment <= record->fullHeader[TG_RES_V2_0_HEADER_LAST_SEGMENT_OFFSET]);
+	}
 
 	return true;
 }
@@ -1757,7 +1788,11 @@ byte *ResourceLibrary_v1_2_4::resLoadResource(uint16 file, uint16 index, uint32 
 	uint16 firstResidentType = TG_RES_V1_2_3_2_RESIDENT_FIRST_TYPE;
 	uint16 lastResidentType = TG_RES_V1_2_3_1_RESIDENT_LAST_TYPE;
 	uint16 flagsOffset = TG_RES_V1_2_3_1_BITMAP_FLAGS_BYTE_OFFSET;
-	if (_engine->_version >= kVersionV1_2_12) {
+	if (_engine->_version >= kVersionV2_0_1) {
+		firstResidentType = TG_RES_V2_0_1_RESIDENT_FIRST_TYPE;
+		lastResidentType = TG_RES_V2_0_1_RESIDENT_LAST_TYPE;
+		flagsOffset = TG_RES_V1_2_6_BITMAP_FLAGS_BYTE_OFFSET;
+	} else if (_engine->_version >= kVersionV1_2_12) {
 		firstResidentType = TG_RES_V1_2_12_RESIDENT_FIRST_TYPE;
 		lastResidentType = TG_RES_V1_2_12_RESIDENT_LAST_TYPE;
 		flagsOffset = TG_RES_V1_2_6_BITMAP_FLAGS_BYTE_OFFSET;
@@ -1844,7 +1879,11 @@ byte *ResourceLibrary_v1_2_4::resLoadResource(uint16 file, uint16 index, uint32 
 		}
 	}
 
-	if (_engine->_version >= kVersionV1_2_12 && entry.type == TG_RES_V1_2_12_TABLE_TYPE) {
+	uint16 tableType = TG_RES_V1_2_12_TABLE_TYPE;
+	if (_engine->_version >= kVersionV2_0_1)
+		tableType = TG_RES_V2_0_1_TABLE_TYPE;
+
+	if (_engine->_version >= kVersionV1_2_12 && entry.type == tableType) {
 		if (entry.size < TG_RES_V1_2_12_TABLE_HEADER_SIZE) {
 			warning("ResourceLibrary_v1_2_4::resLoadResource(): table record %d is too short", index);
 			return utilsLibrary->tgFree(buffer);
@@ -1938,7 +1977,11 @@ uint16 ResourceLibrary_v1_2_4::resCopyResource(uint16 file, uint16 index) {
 	uint16 firstResidentType = TG_RES_V1_2_3_2_RESIDENT_FIRST_TYPE;
 	uint16 lastResidentType = TG_RES_V1_2_3_1_RESIDENT_LAST_TYPE;
 	uint16 spriteType = TG_RES_V1_2_7_1_SPRITE_TYPE;
-	if (_engine->_version >= kVersionV1_2_12) {
+	if (_engine->_version >= kVersionV2_0_1) {
+		firstResidentType = TG_RES_V2_0_1_RESIDENT_FIRST_TYPE;
+		lastResidentType = TG_RES_V2_0_1_RESIDENT_LAST_TYPE;
+		spriteType = TG_RES_V2_0_1_SPRITE_TYPE;
+	} else if (_engine->_version >= kVersionV1_2_12) {
 		firstResidentType = TG_RES_V1_2_12_RESIDENT_FIRST_TYPE;
 		lastResidentType = TG_RES_V1_2_12_RESIDENT_LAST_TYPE;
 		spriteType = TG_RES_V1_2_12_SPRITE_TYPE;
@@ -2023,7 +2066,10 @@ bool ResourceLibrary_v1_2_4::resDeleteResource(uint16 file, uint16 index) {
 
 	uint16 firstResidentType = TG_RES_V1_2_3_2_RESIDENT_FIRST_TYPE;
 	uint16 lastResidentType = TG_RES_V1_2_3_1_RESIDENT_LAST_TYPE;
-	if (_engine->_version >= kVersionV1_2_12) {
+	if (_engine->_version >= kVersionV2_0_1) {
+		firstResidentType = TG_RES_V2_0_1_RESIDENT_FIRST_TYPE;
+		lastResidentType = TG_RES_V2_0_1_RESIDENT_LAST_TYPE;
+	} else if (_engine->_version >= kVersionV1_2_12) {
 		firstResidentType = TG_RES_V1_2_12_RESIDENT_FIRST_TYPE;
 		lastResidentType = TG_RES_V1_2_12_RESIDENT_LAST_TYPE;
 	} else if (_engine->_version >= kVersionV1_2_6) {
@@ -2038,6 +2084,9 @@ bool ResourceLibrary_v1_2_4::resDeleteResource(uint16 file, uint16 index) {
 
 	memset(entry, 0, TG_RES_INDEX_ENTRY_SIZE);
 	return true;
+}
+
+void ResourceLibrary_v1_2_4::resCacheSegment(uint16 file, uint16 segment) {
 }
 
 uint32 ResourceLibrary_v1_2_4::resGetOffset(uint16 file, uint16 index) {

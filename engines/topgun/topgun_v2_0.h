@@ -29,6 +29,11 @@
 
 // Interpreter
 #define TG_SCRIPT_V2_0_TABLE_ADDRESS               0x1328
+#define TG_SCRIPT_V2_0_1_TABLE_ADDRESS             0x1350
+
+// Devices
+#define TG_DEVICE_V2_0_1_STICK_DEAD_INFLATE        0x28
+#define TG_DEVICE_V2_0_1_STICK_OUTER_INFLATE       0x3C
 
 // Call record
 #define TG_SCRIPT_V2_0_CALL_SCRIPT_FLAG            4
@@ -63,6 +68,7 @@
 
 // Built-ins
 #define TG_SCRIPT_V2_0_LAST_BUILTIN_CODE           0x12C
+#define TG_SCRIPT_V2_0_1_LAST_BUILTIN_CODE         0xEB
 #define TG_SCRIPT_V2_0_WAVE_HAS_VOLUME             0x01
 #define TG_SCRIPT_V2_0_WAVE_NOTIFY                 0x02
 #define TG_SCRIPT_V2_0_WAVE_NO_FLUSH               0x04
@@ -80,6 +86,23 @@
 #define TG_MOVIE_V2_0_COMMAND_RESOLVE_SIZE         8
 
 namespace Topgun {
+
+enum ResourceType_v2_0_1 {
+	kResV2_0_1Bitmap = 1,
+	kResV2_0_1Midi = 6,
+	kResV2_0_1Table = 11,
+	kResV2_0_1Wave = 12,
+	kResV2_0_1Movie = 13,
+	kResV2_0_1OpList = 14,
+	kResV2_0_1Cell = 15,
+	kResV2_0_1Group = 16,
+	kResV2_0_1Palette = 17,
+	kResV2_0_1SpriteQueueData = 18,
+	kResV2_0_1Script = 19,
+	kResV2_0_1Sprite = 20,
+	kResV2_0_1Text = 21,
+	kResV2_0_1Tile = 22
+};
 
 enum ScriptOpcode_v2_0 {
 	kOpV2_0CallScript = 1,
@@ -198,6 +221,7 @@ protected:
 	void o2_stopSprite(const byte *record); // 13
 	void o2_setHoverRegion(const byte *record); // 14
 	bool o2_setClickScript(const byte *record); // 16
+	void o2_setSpriteRect(const byte *record); // 17
 	void o2_spriteCompositeToBackground(const byte *record); // 20
 	bool o2_addCollisionPair(const byte *record); // 23
 	void o2_sineCosine(const byte *record); // 26, 202

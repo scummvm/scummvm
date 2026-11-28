@@ -25,6 +25,7 @@
 #include "common/rect.h"
 #include "common/scummsys.h"
 #include "common/str.h"
+#include "common/str-array.h"
 
 namespace Graphics {
 
@@ -119,6 +120,8 @@ public:
 	virtual int32 mmioRead(uint16 handle, byte *buffer, int32 count) = 0;
 	virtual int32 mmioWrite(uint16 handle, const byte *buffer, int32 count) = 0;
 	virtual int32 mmioSeek(uint16 handle, int32 offset, int origin) = 0;
+	virtual Common::StringArray listSaveFiles(const Common::String &pattern) = 0;
+	virtual bool isSaveFile(const Common::String &fileName) = 0;
 };
 
 class Plugin;

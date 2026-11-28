@@ -46,7 +46,9 @@ bool TopgunEngine_v1_2::runScriptResource(uint16 scriptId) {
 	}
 
 	uint16 scriptType = kResV1_2Script;
-	if (_version >= kVersionV1_2_12)
+	if (_version >= kVersionV2_0_1)
+		scriptType = kResV2_0_1Script;
+	else if (_version >= kVersionV1_2_12)
 		scriptType = kResV1_2_12Script;
 	else if (_version >= kVersionV1_2_6)
 		scriptType = kResV1_2_6Script;
@@ -764,7 +766,9 @@ void TopgunEngine_v1_2::popScriptArguments() {
 
 uint16 TopgunEngine_v1_2::countScriptListEntries(uint16 listId) {
 	uint16 listType = kResV1_2OpList;
-	if (_version >= kVersionV1_2_12)
+	if (_version >= kVersionV2_0_1)
+		listType = kResV2_0_1OpList;
+	else if (_version >= kVersionV1_2_12)
 		listType = kResV1_2_12OpList;
 	else if (_version >= kVersionV1_2_6)
 		listType = kResV1_2_6OpList;
@@ -800,7 +804,9 @@ uint16 TopgunEngine_v1_2::countScriptListEntries(uint16 listId) {
 
 bool TopgunEngine_v1_2::runScriptListEntry(uint16 listId, int16 index) {
 	uint16 listType = kResV1_2OpList;
-	if (_version >= kVersionV1_2_12)
+	if (_version >= kVersionV2_0_1)
+		listType = kResV2_0_1OpList;
+	else if (_version >= kVersionV1_2_12)
 		listType = kResV1_2_12OpList;
 	else if (_version >= kVersionV1_2_6)
 		listType = kResV1_2_6OpList;

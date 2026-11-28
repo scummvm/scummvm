@@ -561,7 +561,10 @@ bool TopgunEngine_v1_2::destroySpriteResourceObject(uint16 id) {
 				bool isText;
 				bool isReferenceCounted;
 
-				if (_version >= kVersionV1_2_12) {
+				if (_version >= kVersionV2_0_1) {
+					isText = (type == kResV2_0_1Text);
+					isReferenceCounted = (type == kResV2_0_1Bitmap || type == kResV2_0_1Movie || type == kResV2_0_1Text || type == kResV2_0_1Cell);
+				} else if (_version >= kVersionV1_2_12) {
 					isText = (type == kResV1_2_12Text);
 					isReferenceCounted = (type == kResV1_2_12Bitmap || type == kResV1_2_12Movie || type == kResV1_2_12Text || type == kResV1_2_12Cell);
 				} else if (_version >= kVersionV1_2_6) {
@@ -798,7 +801,14 @@ bool TopgunEngine_v1_2::attachResourceListToSprite(uint16 spriteHandle, const by
 		bool isMidi = false;
 		bool isTransPalette = false;
 
-		if (_version >= kVersionV1_2_12) {
+		if (_version >= kVersionV2_0_1) {
+			isBitmap = (type == kResV2_0_1Bitmap);
+			isText = (type == kResV2_0_1Text);
+			isBitmapGroup = (type == kResV2_0_1Cell);
+			isMovie = (type == kResV2_0_1Movie);
+			isWave = (type == kResV2_0_1Wave);
+			isMidi = (type == kResV2_0_1Midi);
+		} else if (_version >= kVersionV1_2_12) {
 			isBitmap = (type == kResV1_2_12Bitmap);
 			isText = (type == kResV1_2_12Text);
 			isBitmapGroup = (type == kResV1_2_12Cell);
@@ -925,7 +935,24 @@ bool TopgunEngine_v1_2::destroyResourceObjectByType(uint16 id, uint16 type) {
 
 	if (_version >= kVersionV1_2_3_1) {
 		// The later numbering is the earlier one shifted by two from the wave on; the two numbers it leaves free are not types
-		if (_version >= kVersionV1_2_12) {
+		if (_version >= kVersionV2_0_1) {
+			if (type == kResV2_0_1Table) {
+				static_cast<TopgunEngine_v1_2_4 *>(this)->destroyTableResourceObject(id);
+				return true;
+			}
+
+			if (type == kResV2_0_1Tile) {
+				static_cast<TopgunEngine_v1_2_4 *>(this)->destroyTileResourceObject(id);
+				return true;
+			}
+
+			if (type >= kResV2_0_1Wave && type <= kResV2_0_1Text)
+				type -= 5;
+			else if (type == kResV2_0_1Midi)
+				type = kResV1_2_4Midi;
+			else if (type != kResV2_0_1Bitmap)
+				type = 0;
+		} else if (_version >= kVersionV1_2_12) {
 			if (type == kResV1_2_12Table) {
 				static_cast<TopgunEngine_v1_2_4 *>(this)->destroyTableResourceObject(id);
 				return true;
@@ -1138,7 +1165,20 @@ bool TopgunEngine_v1_2::validateAndGetResourceByType(uint16 id, uint16 type) {
 		if (!validateResourceType(id, type))
 			return false;
 
-		if (_version >= kVersionV1_2_12) {
+		if (_version >= kVersionV2_0_1) {
+			if (type == kResV2_0_1Table)
+				return static_cast<TopgunEngine_v1_2_4 *>(this)->ensureTableResourceLoaded(id);
+
+			if (type == kResV2_0_1Tile)
+				return static_cast<TopgunEngine_v1_2_4 *>(this)->ensureTileResourceLoaded(id);
+
+			if (type >= kResV2_0_1Wave && type <= kResV2_0_1Text)
+				type -= 5;
+			else if (type == kResV2_0_1Midi)
+				type = kResV1_2_4Midi;
+			else if (type != kResV2_0_1Bitmap)
+				type = 0;
+		} else if (_version >= kVersionV1_2_12) {
 			if (type == kResV1_2_12Table)
 				return static_cast<TopgunEngine_v1_2_4 *>(this)->ensureTableResourceLoaded(id);
 
@@ -1348,7 +1388,10 @@ byte *TopgunEngine_v1_2::loadResourceWithProcessingPause(uint16 id, uint32 *size
 	uint16 index = operandValue(id);
 	uint16 type = resourceLib()->resGetType(_file, index);
 
-	if (_version >= kVersionV1_2_12) {
+	if (_version >= kVersionV2_0_1) {
+		if (type >= kResV2_0_1Movie && type <= kResV2_0_1Tile)
+			return resourceLib()->resLoadResource(_file, index, sizeOut);
+	} else if (_version >= kVersionV1_2_12) {
 		if (type >= kResV1_2_12Movie && type <= kResV1_2_12Tile)
 			return resourceLib()->resLoadResource(_file, index, sizeOut);
 	} else if (_version >= kVersionV1_2_6) {
@@ -1370,12 +1413,12 @@ byte *TopgunEngine_v1_2::loadResourceWithProcessingPause(uint16 id, uint32 *size
 		return resourceLib()->resLoadResource(_file, index, sizeOut);
 	}
 
-	if (_cdAudioPlaying && _version >= kVersionV1_2_6 && static_cast<TopgunEngine_v1_2_4 *>(this)->_debugMode) {
+	if (_cdAudioPlaying && _version >= kVersionV1_2_6 && _version < kVersionV2_0_1 && static_cast<TopgunEngine_v1_2_4 *>(this)->_debugMode) {
 		fatalError(114, "Attempted load while cd was playing.");
 		return nullptr;
 	}
 
-	if (_cdAudioPlaying)
+	if (_cdAudioPlaying && _version < kVersionV2_0_1)
 		_cdAudioPlaying = ((byte)audioLib()->audioStopCd() != 0);
 
 	uint16 previousSendMessages = spriteLib()->spriteSetSendMsg(0);
@@ -1643,8 +1686,12 @@ bool TopgunEngine_v1_2_4::loadBitmapListToPointers(uint16 count, const byte *lis
 			if (!isRecordIndexValid(index, "loadBitmapListToPointers"))
 				break;
 
+			uint16 cellType = kResV1_2_12Cell;
+			if (_version >= kVersionV2_0_1)
+				cellType = kResV2_0_1Cell;
+
 			uint16 type = resourceLib()->resGetType(_file, index);
-			if (type != kResV1_2_12Bitmap && type != kResV1_2_12Cell)
+			if (type != kResV1_2_12Bitmap && type != cellType)
 				break;
 
 			if (!validateAndGetResourceByType(id, type))
@@ -1803,7 +1850,17 @@ bool TopgunEngine_v1_2::isResourceObjectLoaded(uint16 id, uint16 type) {
 		}
 	}
 
-	if (_version >= kVersionV1_2_12) {
+	if (_version >= kVersionV2_0_1) {
+		if (type == kResV2_0_1Table || type == kResV2_0_1Tile)
+			return record.data;
+
+		if (type >= kResV2_0_1Wave && type <= kResV2_0_1Text)
+			type -= 5;
+		else if (type == kResV2_0_1Midi)
+			type = kResV1_2_4Midi;
+		else if (type != kResV2_0_1Bitmap)
+			type = 0;
+	} else if (_version >= kVersionV1_2_12) {
 		if (type == kResV1_2_12Table || type == kResV1_2_12Tile)
 			return record.data;
 

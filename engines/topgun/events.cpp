@@ -192,7 +192,9 @@ bool TopgunEngine_v1_2::addCollisionPair(const byte *record) {
 		TopgunEngine_v1_2_4 *newer = static_cast<TopgunEngine_v1_2_4 *>(this);
 
 		uint16 spriteType = kResV1_2_4Sprite;
-		if (_version >= kVersionV1_2_12)
+		if (_version >= kVersionV2_0_1)
+			spriteType = kResV2_0_1Sprite;
+		else if (_version >= kVersionV1_2_12)
 			spriteType = kResV1_2_12Sprite;
 		else if (_version >= kVersionV1_2_6)
 			spriteType = kResV1_2_6Sprite;

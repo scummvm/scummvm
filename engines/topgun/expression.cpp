@@ -294,7 +294,9 @@ void TopgunEngine_v1_2::exprCallBuiltinFunction(const byte *token) {
 	uint16 code = _expressionStack[_expressionStackPointer - count - 1];
 
 	uint16 lastBuiltinCode = TG_SCRIPT_V1_2_4_LAST_BUILTIN_CODE;
-	if (_version >= kVersionV2_0)
+	if (_version >= kVersionV2_0_1)
+		lastBuiltinCode = TG_SCRIPT_V2_0_1_LAST_BUILTIN_CODE;
+	else if (_version >= kVersionV2_0)
 		lastBuiltinCode = TG_SCRIPT_V2_0_LAST_BUILTIN_CODE;
 	else if (_version >= kVersionV1_2_12)
 		lastBuiltinCode = TG_SCRIPT_V1_2_12_LAST_BUILTIN_CODE;
@@ -554,7 +556,7 @@ static const byte kBuiltinCodesV2_0[] = {
 	193,   0, 146,  97,  96, 192, 229,   0,  63,   5, 203, 178, 228, 166, 145, 169,
 	  0, 159,   0,   0,   0, 205,   0, 182, 120,   0,  66, 197, 131,  91,  90, 132,
 	222, 128,  14,  81,  15,  57,  58,  99, 100,   0,   0,   0,   0, 209,   0,   3,
-	 50,  68, 154,   0,   0, 156,   0, 237
+	 50,  68, 154,   0,   0, 156,   0, 237, 238, 239, 240
 };
 
 void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
@@ -566,10 +568,16 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 	}
 
 	uint16 spriteType = kResV1_2_4Sprite;
-	if (_version >= kVersionV1_2_12)
+	if (_version >= kVersionV2_0_1)
+		spriteType = kResV2_0_1Sprite;
+	else if (_version >= kVersionV1_2_12)
 		spriteType = kResV1_2_12Sprite;
 	else if (_version >= kVersionV1_2_6)
 		spriteType = kResV1_2_6Sprite;
+
+	uint16 tableType = kResV1_2_12Table;
+	if (_version >= kVersionV2_0_1)
+		tableType = kResV2_0_1Table;
 
 	uint16 literalBias = TG_HOST_V1_2_4_LITERAL_BIAS;
 	if (_version >= kVersionV2_0)
@@ -1105,6 +1113,9 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		break;
 
 	case 104:
+		if (_version >= kVersionV2_0_1 && argc > 1)
+			_expressionStackPointer--;
+
 		_expressionStackPointer--;
 		warning("builtinPrintBitmapResource UNIMPLEMENTED");
 
@@ -1662,7 +1673,9 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		uint16 movieId = _expressionStack[_expressionStackPointer];
 
 		uint16 movieType = kResV1_2_6Movie;
-		if (_version >= kVersionV1_2_12)
+		if (_version >= kVersionV2_0_1)
+			movieType = kResV2_0_1Movie;
+		else if (_version >= kVersionV1_2_12)
 			movieType = kResV1_2_12Movie;
 
 		if (!isResourceObjectLoaded((uint16)(movieId - literalBias), movieType))
@@ -1894,7 +1907,7 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		_expressionStackPointer--;
 		uint16 table = _expressionStack[_expressionStackPointer];
 
-		if (!validateAndGetResourceByType((uint16)(table - literalBias), kResV1_2_12Table))
+		if (!validateAndGetResourceByType((uint16)(table - literalBias), tableType))
 			break;
 
 		if (!isRecordIndexValid(table, "evaluateBuiltinFunction"))
@@ -1943,7 +1956,7 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		_expressionStackPointer--;
 		uint16 table = _expressionStack[_expressionStackPointer];
 
-		if (!validateAndGetResourceByType((uint16)(table - literalBias), kResV1_2_12Table))
+		if (!validateAndGetResourceByType((uint16)(table - literalBias), tableType))
 			break;
 
 		if (!isRecordIndexValid(table, "evaluateBuiltinFunction"))
@@ -1981,7 +1994,11 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		uint16 wave = _expressionStack[_expressionStackPointer];
 		uint16 result = 0;
 
-		if (validateAndGetResourceByType((uint16)(wave - literalBias), kResV1_2_12Wave) && isRecordIndexValid(wave, "evaluateBuiltinFunction"))
+		uint16 waveType = kResV1_2_12Wave;
+		if (_version >= kVersionV2_0_1)
+			waveType = kResV2_0_1Wave;
+
+		if (validateAndGetResourceByType((uint16)(wave - literalBias), waveType) && isRecordIndexValid(wave, "evaluateBuiltinFunction"))
 			result = (uint16)audioLib()->audioGetWaveSoundTime(_records[wave].handle);
 
 		_expressionStack[_expressionStackPointer - 1] = result;
@@ -2989,6 +3006,28 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		spriteLib()->spriteSetSync(_spriteSync);
 		break;
 
+	case 238:
+		if (_version < kVersionV2_0_1)
+			break;
+
+		_expressionStackPointer--;
+		static_cast<ResourceLibrary_v1_2_4 *>(resourceLib())->resCacheSegment(_file, _expressionStack[_expressionStackPointer]);
+		break;
+
+	case 239:
+		if (_version < kVersionV2_0_1)
+			break;
+
+		_expressionStackPointer--;
+		_sceneCloseScript = _expressionStack[_expressionStackPointer];
+		break;
+
+	case 240:
+		if (_version >= kVersionV2_0_1)
+			discardOtherSceneEntries();
+
+		break;
+
 	default:
 		break;
 	}
@@ -3003,7 +3042,9 @@ uint16 TopgunEngine_v1_2_4::builtinBlitBitmapOverlap(uint16 first, uint16 second
 		return 0;
 
 	uint16 textType = kResV1_2_4Text;
-	if (_version >= kVersionV1_2_12)
+	if (_version >= kVersionV2_0_1)
+		textType = kResV2_0_1Text;
+	else if (_version >= kVersionV1_2_12)
 		textType = kResV1_2_12Text;
 	else if (_version >= kVersionV1_2_6)
 		textType = kResV1_2_6Text;
@@ -3040,16 +3081,22 @@ uint16 TopgunEngine_v1_2_4::builtinBlitBitmapOverlap(uint16 first, uint16 second
 
 uint16 TopgunEngine_v1_2_4::builtinCopyResource(uint16 id) {
 	uint16 spriteType = kResV1_2_4Sprite;
-	if (_version >= kVersionV1_2_12)
+	if (_version >= kVersionV2_0_1)
+		spriteType = kResV2_0_1Sprite;
+	else if (_version >= kVersionV1_2_12)
 		spriteType = kResV1_2_12Sprite;
 	else if (_version >= kVersionV1_2_6)
 		spriteType = kResV1_2_6Sprite;
 
+	uint16 tableType = kResV1_2_12Table;
+	if (_version >= kVersionV2_0_1)
+		tableType = kResV2_0_1Table;
+
 	uint16 type = resourceLib()->resGetType(_file, id);
-	if (type != spriteType && (_version < kVersionV1_2_12 || type != kResV1_2_12Table))
+	if (type != spriteType && (_version < kVersionV1_2_12 || type != tableType))
 		return 0;
 
-	if (_version >= kVersionV2_0 && !validateAndGetResourceByType(id, type))
+	if (_version >= kVersionV2_0 && (_version < kVersionV2_0_1 || type == spriteType) && !validateAndGetResourceByType(id, type))
 		return 0;
 
 	uint16 copy = resourceLib()->resCopyResource(_file, id);
@@ -3062,13 +3109,19 @@ uint16 TopgunEngine_v1_2_4::builtinCopyResource(uint16 id) {
 
 uint16 TopgunEngine_v1_2_4::builtinDeleteResource(uint16 id) {
 	uint16 spriteType = kResV1_2_4Sprite;
-	if (_version >= kVersionV1_2_12)
+	if (_version >= kVersionV2_0_1)
+		spriteType = kResV2_0_1Sprite;
+	else if (_version >= kVersionV1_2_12)
 		spriteType = kResV1_2_12Sprite;
 	else if (_version >= kVersionV1_2_6)
 		spriteType = kResV1_2_6Sprite;
 
+	uint16 tableType = kResV1_2_12Table;
+	if (_version >= kVersionV2_0_1)
+		tableType = kResV2_0_1Table;
+
 	uint16 type = resourceLib()->resGetType(_file, id);
-	if (type != spriteType && (_version < kVersionV1_2_12 || type != kResV1_2_12Table))
+	if (type != spriteType && (_version < kVersionV1_2_12 || type != tableType))
 		return 0;
 
 	uint16 literalBias = TG_HOST_V1_2_4_LITERAL_BIAS;
