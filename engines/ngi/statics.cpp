@@ -1125,7 +1125,16 @@ void AniObject::setStatic(int objId) {
 
 	stopQueue();
 
-	if (_movement || _statics) {
+	if (g_ngi->_gameVersion >= 201509) {
+		// CAniObject::SetStatic: a running movement is rewound to its previous statics, then the statics is exchanged and the anchor
+		// (_x, _y) stays; there is no transition offset (the handler's putObjectToStatic has no callers in the original)
+		stopMovementToPrev(false);
+		if (Statics *statics = getStatic(objId)) {
+			_statics = statics;
+			if (_movement) // not rewound (no running flag): drop it
+				_movement = nullptr;
+		}
+	} else if (_movement || _statics) {
 		g_ngi->_aniHandler->attachObject(_id);
 		g_ngi->_aniHandler->putObjectToStatic(this, objId);
 	} else {
@@ -1358,6 +1367,9 @@ bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseId
 		updateGlobalMessageQueue(messageQueueId, _id);
 		return false;
 	}
+
+	if (timedMovement && _movement && _movement != mov && (_flags & 1))
+		stopMovementToPrev(false); // CAniObject::StartMovement: a running movement is rewound to its previous statics first
 
 	if (mov == _movement) {
 		_flags |= 1;
