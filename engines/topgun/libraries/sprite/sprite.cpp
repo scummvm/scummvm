@@ -595,7 +595,7 @@ void SpriteLibrary::spriteSetCollision(uint16 sprite, uint16 targetId, uint16 no
 
 bool SpriteLibrary::spriteResetComposeBuffer() {
 	if (_composeBuffer) {
-		if (_engine->_version >= kVersionV2_0_1)
+		if (_engine->_version == kVersionV2_0_1)
 			return ensureComposeBufferSize(TG_SPR_COMPOSE_BUFFER_WIDTH, TG_SPR_COMPOSE_BUFFER_HEIGHT);
 
 		spriteDibFree(_composeBuffer);

@@ -40,7 +40,7 @@
 namespace Topgun {
 
 TextObject_v1_2::TextObject_v1_2() : handle(0), id(0), font(nullptr), fontOwned(false), fontHandle(0), color(0), leadByteBuffered(false), leadByte(0) {
-	for (uint16 i = 0; i < TG_TEXT_V1_2_4_EDIT_RECORD_SIZE; i++)
+	for (uint16 i = 0; i < TG_TEXT_V2_0_2_EDIT_RECORD_SIZE; i++)
 		edit[i] = 0;
 
 	for (uint16 i = 0; i < TG_TEXT_V1_2_1_HEADER_SIZE; i++)
@@ -122,7 +122,9 @@ uint16 TopgunEngine_v1_2::createTextObject(uint16 id, const byte *data) {
 	object->handle = handle;
 	object->id = id;
 	uint16 headerSize = TG_TEXT_V1_2_DATA_SIZE;
-	if (_version >= kVersionV1_2_5)
+	if (_version >= kVersionV2_0_2)
+		headerSize = TG_TEXT_V2_0_2_HEADER_SIZE;
+	else if (_version >= kVersionV1_2_5)
 		headerSize = TG_TEXT_V1_2_4_HEADER_SIZE;
 	else if (_version >= kVersionV1_2_3_2)
 		headerSize = TG_TEXT_V1_2_4_SHORT_HEADER_SIZE;
@@ -544,8 +546,12 @@ Graphics::ManagedSurface *TopgunEngine_v1_2::renderTextToBitmap(const TextObject
 	}
 
 	bool hasBox = (boxWidth != 0 && boxHeight != 0);
+	bool wordBreak = hasBox;
 
-	if (hasBox)
+	if (_version >= kVersionV2_0_2)
+		wordBreak = (object->data[TG_TEXT_V2_0_2_HEADER_NO_WORD_BREAK] == 0);
+
+	if (wordBreak)
 		flags |= TG_TEXT_V1_2_4_FLAG_WORD_BREAK;
 
 	const char *text = (object->text[0] != '\0') ? object->text : " ";
@@ -582,8 +588,13 @@ Graphics::ManagedSurface *TopgunEngine_v1_2::renderTextToBitmap(const TextObject
 	int height = (int)lines.size() * lineHeight;
 
 	if (hasBox) {
-		width = MIN<int>(boxWidth, width);
-		height = MIN<int>(boxHeight, height);
+		if (_version >= kVersionV1_2_12) {
+			width = boxWidth;
+			height = boxHeight;
+		} else {
+			width = MIN<int>(boxWidth, width);
+			height = MIN<int>(boxHeight, height);
+		}
 	}
 
 	int surfaceWidth = width + 1;
@@ -595,7 +606,7 @@ Graphics::ManagedSurface *TopgunEngine_v1_2::renderTextToBitmap(const TextObject
 
 	uint32 textColor = display()->hasPalette() ? (object->color & 0xFF) : TG_TEXT_V1_2_SOLID_COLOR;
 
-	if (_version >= kVersionV1_2_12 && display()->hasPalette()) {
+	if (_version >= kVersionV1_2_12 && _version < kVersionV2_0_2 && display()->hasPalette()) {
 		byte entry[TG_DISPLAY_PALETTE_ENTRY_SIZE];
 		spriteLib()->spriteGetPalette(entry, (byte)object->color, 1);
 		textColor = display()->getDeviceColorIndex((byte)object->color, entry);
@@ -782,7 +793,11 @@ bool TopgunEngine_v1_2::beginTextEdit(const byte *record) {
 	if (!object)
 		return false;
 
-	memcpy(object->edit, record, (_version >= kVersionV1_2_3_2) ? TG_TEXT_V1_2_4_EDIT_RECORD_SIZE : TG_TEXT_V1_2_EDIT_RECORD_SIZE);
+	uint16 editSize = (_version >= kVersionV1_2_3_2) ? TG_TEXT_V1_2_4_EDIT_RECORD_SIZE : TG_TEXT_V1_2_EDIT_RECORD_SIZE;
+	if (_version >= kVersionV2_0_2)
+		editSize = TG_TEXT_V2_0_2_EDIT_RECORD_SIZE;
+
+	memcpy(object->edit, record, editSize);
 
 	if (object->edit[TG_TEXT_V1_2_EDIT_MAX_LENGTH] == 0)
 		object->edit[TG_TEXT_V1_2_EDIT_MAX_LENGTH] = TG_TEXT_V1_2_DEFAULT_MAX_LENGTH;
@@ -964,7 +979,7 @@ bool TopgunEngine_v1_2::textEditAppendChar(uint16 handle, byte character) {
 
 		bool numeric = (object->edit[TG_TEXT_V1_2_4_EDIT_NUMERIC] != 0);
 
-		if (_version >= kVersionV2_0)
+		if (_version >= kVersionV2_0 && _version < kVersionV2_0_2)
 			numeric = ((object->edit[TG_TEXT_V1_2_4_EDIT_NUMERIC] & TG_TEXT_V2_0_EDIT_FLAG_NUMERIC) != 0);
 
 		if (numeric && (value < '0' || value > '9')) {

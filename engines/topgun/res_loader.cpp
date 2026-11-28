@@ -548,7 +548,9 @@ bool TopgunEngine_v1_2::destroySpriteResourceObject(uint16 id) {
 			uint16 count = READ_LE_UINT16(data + shift + ((_version >= kVersionV1_2_3_1) ? TG_HOST_V1_2_4_SPRITE_DATA_MEMBER_COUNT : TG_HOST_V1_2_SPRITE_DATA_MEMBER_COUNT));
 
 			uint16 membersOffset = shift + ((_version >= kVersionV1_2_3_1) ? TG_HOST_V1_2_4_SPRITE_DATA_MEMBERS : TG_HOST_V1_2_SPRITE_DATA_MEMBERS);
-			if (_version >= kVersionV1_2_12)
+			if (_version >= kVersionV2_0_2)
+				membersOffset = TG_HOST_V2_0_2_SPRITE_DATA_MEMBERS;
+			else if (_version >= kVersionV1_2_12)
 				membersOffset = TG_HOST_V1_2_12_SPRITE_DATA_MEMBERS;
 
 			for (uint16 i = 0; i < count; i++) {
@@ -744,15 +746,25 @@ bool TopgunEngine_v1_2::ensureSpriteResourceLoaded(uint16 id) {
 	bool deferBitmaps;
 
 	if (_version >= kVersionV1_2_3_1) {
+		uint16 pickInvisibleOffset = shift + TG_HOST_V1_2_4_SPRITE_DATA_PICK_INVISIBLE;
+		uint16 scrollableOffset = TG_HOST_V1_2_12_SPRITE_DATA_SCROLLABLE;
+		uint16 paletteFlagOffset = shift + TG_HOST_V1_2_4_SPRITE_DATA_PALETTE_FLAG;
+
+		if (_version >= kVersionV2_0_2) {
+			pickInvisibleOffset = TG_HOST_V2_0_2_SPRITE_DATA_PICK_INVISIBLE;
+			scrollableOffset = TG_HOST_V2_0_2_SPRITE_DATA_SCROLLABLE;
+			paletteFlagOffset = TG_HOST_V2_0_2_SPRITE_DATA_PALETTE_FLAG;
+		}
+
 		if (_version >= kVersionV1_2_3_3)
-			static_cast<SpriteLibrary_v1_2_4 *>(spriteLib())->spriteSetPickMode(sprite, data[shift + TG_HOST_V1_2_4_SPRITE_DATA_WHOLE_BOX], data[shift + TG_HOST_V1_2_4_SPRITE_DATA_PICK_INVISIBLE]);
+			static_cast<SpriteLibrary_v1_2_4 *>(spriteLib())->spriteSetPickMode(sprite, data[shift + TG_HOST_V1_2_4_SPRITE_DATA_WHOLE_BOX], data[pickInvisibleOffset]);
 		else if (data[shift + TG_HOST_V1_2_4_SPRITE_DATA_WHOLE_BOX] != 0)
 			spriteLib()->spriteSetPickMode(sprite, 1);
 
 		if (_version >= kVersionV1_2_12)
-			static_cast<SpriteLibrary_v1_2_4 *>(spriteLib())->spriteSetScrollable(sprite, data[TG_HOST_V1_2_12_SPRITE_DATA_SCROLLABLE]);
+			static_cast<SpriteLibrary_v1_2_4 *>(spriteLib())->spriteSetScrollable(sprite, data[scrollableOffset]);
 
-		if (data[shift + TG_HOST_V1_2_4_SPRITE_DATA_PALETTE_FLAG] != 0) {
+		if (data[paletteFlagOffset] != 0) {
 			applySpritePaletteExtension(data);
 			_sceneSprite = sprite;
 		}
@@ -766,7 +778,9 @@ bool TopgunEngine_v1_2::ensureSpriteResourceLoaded(uint16 id) {
 	}
 
 	uint16 membersOffset = shift + ((_version >= kVersionV1_2_3_1) ? TG_HOST_V1_2_4_SPRITE_DATA_MEMBERS : TG_HOST_V1_2_SPRITE_DATA_MEMBERS);
-	if (_version >= kVersionV1_2_12)
+	if (_version >= kVersionV2_0_2)
+		membersOffset = TG_HOST_V2_0_2_SPRITE_DATA_MEMBERS;
+	else if (_version >= kVersionV1_2_12)
 		membersOffset = TG_HOST_V1_2_12_SPRITE_DATA_MEMBERS;
 
 	uint16 memberCountOffset = shift + ((_version >= kVersionV1_2_3_1) ? TG_HOST_V1_2_4_SPRITE_DATA_MEMBER_COUNT : TG_HOST_V1_2_SPRITE_DATA_MEMBER_COUNT);
@@ -1220,8 +1234,14 @@ bool TopgunEngine_v1_2::validateAndGetResourceByType(uint16 id, uint16 type) {
 		case kResV1_2_4BitmapGroup:
 			return ensureBitmapGroupResourceLoaded(id);
 		case kResV1_2_4MixedGroup:
+			if (_version >= kVersionV2_0_2)
+				return static_cast<TopgunEngine_v2_0 *>(this)->preloadGroupResources(id);
+
 			return ensureGroupResourceLoaded(id);
 		case kResV1_2_4Sprite:
+			if (_version >= kVersionV2_0_2)
+				return static_cast<TopgunEngine_v2_0 *>(this)->preloadSpriteResources(id);
+
 			return ensureSpriteResourceLoaded(id);
 		case kResV1_2_4Text:
 			return ensureTextObjectResourceLoaded(id);
@@ -1553,10 +1573,14 @@ bool TopgunEngine_v1_2::ensureBitmapGroupResourceLoaded(uint16 id) {
 		flagsOffset = TG_RES_V1_2_6_BITMAP_FLAGS_BYTE_OFFSET;
 
 	uint32 size;
-	if (_version >= kVersionV1_2_3_1 && (bitmap[flagsOffset] & TG_RES_V1_2_3_1_BITMAP_COMPRESSED_MASK) != 0)
+	if (_version >= kVersionV1_2_3_1 && (bitmap[flagsOffset] & TG_RES_V1_2_3_1_BITMAP_COMPRESSED_MASK) != 0) {
 		size = resourceLib()->resGetSize(_file, memberIndex);
-	else
+
+		if (_version >= kVersionV2_0_2)
+			size += TG_RES_V2_0_2_BITMAP_HEADER_GROWTH;
+	} else {
 		size = READ_LE_UINT16(bitmap) + (uint32)READ_LE_UINT16(bitmap + TG_RES_V1_2_BITMAP_PITCH_OFFSET) * READ_LE_UINT16(bitmap + TG_RES_V1_2_BITMAP_HEIGHT_OFFSET);
+	}
 
 	if (size < TG_HOST_V1_2_4_BITMAP_HEADER_SIZE) {
 		warning("TopgunEngine_v1_2::ensureBitmapGroupResourceLoaded(): bitmap %d is smaller than its header", memberIndex);
@@ -1613,7 +1637,10 @@ void TopgunEngine_v1_2::applySpritePaletteExtension(const byte *header) {
 	uint16 shift = 0;
 	uint16 entriesShift = 0;
 
-	if (_version >= kVersionV2_0) {
+	if (_version >= kVersionV2_0_2) {
+		shift = TG_HOST_V1_2_7_1_SPRITE_DATA_SHIFT;
+		entriesShift = TG_HOST_V2_0_2_SPRITE_DATA_PALETTE_ENTRIES_SHIFT;
+	} else if (_version >= kVersionV2_0) {
 		shift = TG_HOST_V1_2_7_1_SPRITE_DATA_SHIFT;
 		entriesShift = TG_HOST_V2_0_SPRITE_DATA_PALETTE_ENTRIES_SHIFT;
 	} else if (_version >= kVersionV1_2_12) {
@@ -1896,6 +1923,89 @@ bool TopgunEngine_v1_2::isResourceObjectLoaded(uint16 id, uint16 type) {
 	default:
 		return false;
 	}
+}
+
+bool TopgunEngine_v2_0::collectPreloadResources(uint16 id, uint16 type, Common::Array<uint16> &ids) {
+	if (type != kResV2_0_1Bitmap && type != kResV2_0_1Cell && type != kResV2_0_1Group && type != kResV2_0_1Sprite)
+		return true;
+
+	if (isResourceObjectLoaded(id, type))
+		return true;
+
+	if (type == kResV2_0_1Bitmap || type == kResV2_0_1Cell) {
+		if (type == kResV2_0_1Cell) {
+			const byte *cell = loadResourceWithProcessingPause(id, nullptr);
+			if (!cell)
+				return false;
+
+			id = READ_LE_UINT16(cell);
+
+			if (isResourceObjectLoaded(id, kResV2_0_1Bitmap))
+				return true;
+		}
+
+		for (uint32 i = 0; i < ids.size(); i++) {
+			if (ids[i] == id)
+				return true;
+		}
+
+		ids.push_back(id);
+		return true;
+	}
+
+	uint32 size = 0;
+	const byte *list = loadResourceWithProcessingPause(id, &size);
+	if (!list)
+		return false;
+
+	if (type == kResV2_0_1Sprite) {
+		if (size < TG_HOST_V2_0_2_SPRITE_DATA_MEMBERS) {
+			warning("TopgunEngine_v2_0::collectPreloadResources(): the sprite %d is too short", id);
+			return false;
+		}
+
+		list += TG_HOST_V2_0_2_SPRITE_DATA_MEMBERS;
+		size -= TG_HOST_V2_0_2_SPRITE_DATA_MEMBERS;
+	}
+
+	uint16 count = (uint16)(size >> 1);
+
+	for (uint16 i = 0; i < count; i++) {
+		uint16 member = READ_LE_UINT16(list + 2 * i);
+		if (!collectPreloadResources(member, resourceLib()->resGetType(_file, member), ids))
+			return false;
+	}
+
+	return true;
+}
+
+bool TopgunEngine_v2_0::preloadGroupResources(uint16 id) {
+	Common::Array<uint16> ids;
+
+	if (collectPreloadResources(id, kResV2_0_1Group, ids) && ids.size() > 1)
+		static_cast<ResourceLibrary_v1_2_4 *>(resourceLib())->resLoadResources(_file, ids.data(), (uint16)ids.size());
+
+	return ensureGroupResourceLoaded(id);
+}
+
+bool TopgunEngine_v2_0::preloadSpriteResources(uint16 id) {
+	Common::Array<uint16> ids;
+
+	if (collectPreloadResources(id, kResV2_0_1Sprite, ids) && ids.size() > 1)
+		static_cast<ResourceLibrary_v1_2_4 *>(resourceLib())->resLoadResources(_file, ids.data(), (uint16)ids.size());
+
+	return ensureSpriteResourceLoaded(id);
+}
+
+void TopgunEngine_v2_0::resourceBatchLoadCallback(byte *bitmap, uint16 id) {
+	if (!isRecordIndexValid(id, "resourceBatchLoadCallback")) {
+		utilsLibrary()->tgFree(bitmap);
+		return;
+	}
+
+	ResourceRecord &record = _records[id];
+	record.data = bitmap;
+	record.refCount = 0;
 }
 
 } // End of namespace Topgun

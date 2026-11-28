@@ -38,7 +38,12 @@ bool TopgunEngine_v2_0::o_callScript(const byte *record) {
 	memcpy(copy, record, TG_SCRIPT_V2_0_CALL_HEADER_SIZE + 2 * count);
 	copy[TG_SCRIPT_V2_0_CALL_COUNT] = count;
 
-	WRITE_LE_UINT16(copy + 2, resolveScriptOperand(READ_LE_UINT16(copy + 2), copy[TG_SCRIPT_V2_0_CALL_SCRIPT_FLAG] & 1));
+	byte scriptFlag = copy[TG_SCRIPT_V2_0_CALL_SCRIPT_FLAG] & 1;
+
+	if (_version >= kVersionV2_0_2)
+		scriptFlag = copy[TG_SCRIPT_V2_0_CALL_SCRIPT_FLAG];
+
+	WRITE_LE_UINT16(copy + 2, resolveScriptOperand(READ_LE_UINT16(copy + 2), scriptFlag));
 
 	copy[TG_SCRIPT_V2_0_CALL_MASK_BIT] = 1;
 	WRITE_LE_UINT16(copy + TG_SCRIPT_V2_0_CALL_CLEARED_WORD, 0);
@@ -60,11 +65,17 @@ void TopgunEngine_v2_0::o2_setActivationScript(const byte *record) {
 }
 
 void TopgunEngine_v2_0::o2_getAngle(const byte *record) {
-	byte copy[14];
-	memcpy(copy, record, sizeof(copy));
+	byte copy[16] = {};
+	memcpy(copy, record, (_version >= kVersionV2_0_2) ? 16 : 14);
 
-	for (uint16 i = 0; i < 4; i++)
-		WRITE_LE_UINT16(copy + 4 + 2 * i, resolveScriptOperand(READ_LE_UINT16(copy + 4 + 2 * i), copy[12] & (1 << i)));
+	for (uint16 i = 0; i < 4; i++) {
+		byte flag = copy[12] & (1 << i);
+
+		if (_version >= kVersionV2_0_2)
+			flag = copy[12 + i];
+
+		WRITE_LE_UINT16(copy + 4 + 2 * i, resolveScriptOperand(READ_LE_UINT16(copy + 4 + 2 * i), flag));
+	}
 
 	o_getAngle(copy);
 }
@@ -79,26 +90,52 @@ void TopgunEngine_v2_0::o2_stopSprite(const byte *record) {
 }
 
 void TopgunEngine_v2_0::o2_setHoverRegion(const byte *record) {
-	byte copy[22];
-	memcpy(copy, record, sizeof(copy));
+	byte copy[28] = {};
+	memcpy(copy, record, (_version >= kVersionV2_0_2) ? 28 : 22);
 
-	resolveScriptRect(copy + 2, copy[21]);
-	WRITE_LE_UINT16(copy + 10, resolveScriptOperand(READ_LE_UINT16(copy + 10), copy[20] & 0x04));
-	WRITE_LE_UINT16(copy + 14, resolveScriptOperand(READ_LE_UINT16(copy + 14), copy[20] & 0x10));
-	WRITE_LE_UINT16(copy + 12, resolveScriptOperand(READ_LE_UINT16(copy + 12), copy[20] & 0x08));
-	WRITE_LE_UINT16(copy + 16, resolveScriptOperand(READ_LE_UINT16(copy + 16), copy[20] & 0x20));
+	byte rectFlags = copy[21];
+	byte enterFlag = copy[20] & 0x04;
+	byte leaveFlag = copy[20] & 0x10;
+	byte enterArgumentFlag = copy[20] & 0x08;
+	byte leaveArgumentFlag = copy[20] & 0x20;
+
+	if (_version >= kVersionV2_0_2) {
+		rectFlags = copy[26];
+		enterFlag = copy[22];
+		leaveFlag = copy[24];
+		enterArgumentFlag = copy[23];
+		leaveArgumentFlag = copy[25];
+	}
+
+	resolveScriptRect(copy + 2, rectFlags);
+	WRITE_LE_UINT16(copy + 10, resolveScriptOperand(READ_LE_UINT16(copy + 10), enterFlag));
+	WRITE_LE_UINT16(copy + 14, resolveScriptOperand(READ_LE_UINT16(copy + 14), leaveFlag));
+	WRITE_LE_UINT16(copy + 12, resolveScriptOperand(READ_LE_UINT16(copy + 12), enterArgumentFlag));
+	WRITE_LE_UINT16(copy + 16, resolveScriptOperand(READ_LE_UINT16(copy + 16), leaveArgumentFlag));
 
 	o_setHoverRegion(copy);
 }
 
 bool TopgunEngine_v2_0::o2_setClickScript(const byte *record) {
-	byte copy[18];
-	memcpy(copy, record, sizeof(copy));
+	byte copy[24] = {};
+	memcpy(copy, record, (_version >= kVersionV2_0_2) ? 24 : 18);
 
-	resolveScriptRect(copy + 8, copy[17]);
-	WRITE_LE_UINT16(copy + 2, resolveScriptOperand(READ_LE_UINT16(copy + 2), copy[16] & 0x08));
-	WRITE_LE_UINT16(copy + 4, resolveScriptOperand(READ_LE_UINT16(copy + 4), copy[16] & 0x10));
-	WRITE_LE_UINT16(copy + 6, resolveScriptOperand(READ_LE_UINT16(copy + 6), copy[16] & 0x20));
+	byte rectFlags = copy[17];
+	byte spriteFlag = copy[16] & 0x08;
+	byte scriptFlag = copy[16] & 0x10;
+	byte argumentFlag = copy[16] & 0x20;
+
+	if (_version >= kVersionV2_0_2) {
+		rectFlags = copy[22];
+		spriteFlag = copy[19];
+		scriptFlag = copy[20];
+		argumentFlag = copy[21];
+	}
+
+	resolveScriptRect(copy + 8, rectFlags);
+	WRITE_LE_UINT16(copy + 2, resolveScriptOperand(READ_LE_UINT16(copy + 2), spriteFlag));
+	WRITE_LE_UINT16(copy + 4, resolveScriptOperand(READ_LE_UINT16(copy + 4), scriptFlag));
+	WRITE_LE_UINT16(copy + 6, resolveScriptOperand(READ_LE_UINT16(copy + 6), argumentFlag));
 
 	return o_setClickScript(copy);
 }
@@ -122,11 +159,19 @@ void TopgunEngine_v2_0::o2_spriteCompositeToBackground(const byte *record) {
 }
 
 bool TopgunEngine_v2_0::o2_addCollisionPair(const byte *record) {
-	byte copy[18];
-	memcpy(copy, record, sizeof(copy));
+	static const byte flagOffsets[5] = { 20, 21, 19, 17, 18 };
 
-	for (uint16 i = 0; i < 5; i++)
-		WRITE_LE_UINT16(copy + 2 + 2 * i, resolveScriptOperand(READ_LE_UINT16(copy + 2 + 2 * i), copy[17] & (1 << i)));
+	byte copy[22] = {};
+	memcpy(copy, record, (_version >= kVersionV2_0_2) ? 22 : 18);
+
+	for (uint16 i = 0; i < 5; i++) {
+		byte flag = copy[17] & (1 << i);
+
+		if (_version >= kVersionV2_0_2)
+			flag = copy[flagOffsets[i]];
+
+		WRITE_LE_UINT16(copy + 2 + 2 * i, resolveScriptOperand(READ_LE_UINT16(copy + 2 + 2 * i), flag));
+	}
 
 	return o_addCollisionPair(copy);
 }
@@ -160,21 +205,35 @@ void TopgunEngine_v2_0::o2_debugString(const byte *record) {
 }
 
 bool TopgunEngine_v2_0::o2_setSpriteObjectProperties(const byte *record) {
-	byte copy[10];
-	memcpy(copy, record, sizeof(copy));
+	byte copy[12] = {};
+	memcpy(copy, record, (_version >= kVersionV2_0_2) ? 12 : 10);
 
-	for (uint16 i = 0; i < 3; i++)
-		WRITE_LE_UINT16(copy + 2 + 2 * i, resolveScriptOperand(READ_LE_UINT16(copy + 2 + 2 * i), copy[9] & (1 << i)));
+	for (uint16 i = 0; i < 3; i++) {
+		byte flag = copy[9] & (1 << i);
+
+		if (_version >= kVersionV2_0_2)
+			flag = copy[9 + i];
+
+		WRITE_LE_UINT16(copy + 2 + 2 * i, resolveScriptOperand(READ_LE_UINT16(copy + 2 + 2 * i), flag));
+	}
 
 	return o_setSpriteObjectProperties(copy);
 }
 
 bool TopgunEngine_v2_0::o2_beginTextEdit(const byte *record) {
-	byte copy[TG_TEXT_V1_2_4_EDIT_RECORD_SIZE];
-	memcpy(copy, record, sizeof(copy));
+	byte copy[TG_TEXT_V2_0_2_EDIT_RECORD_SIZE] = {};
+	memcpy(copy, record, (_version >= kVersionV2_0_2) ? TG_TEXT_V2_0_2_EDIT_RECORD_SIZE : TG_TEXT_V1_2_4_EDIT_RECORD_SIZE);
 
-	WRITE_LE_UINT16(copy + 2, resolveScriptOperand(READ_LE_UINT16(copy + 2), copy[11] & 0x02));
-	WRITE_LE_UINT16(copy + 4, resolveScriptOperand(READ_LE_UINT16(copy + 4), copy[11] & 0x04));
+	byte textFlag = copy[11] & 0x02;
+	byte scriptFlag = copy[11] & 0x04;
+
+	if (_version >= kVersionV2_0_2) {
+		textFlag = copy[12];
+		scriptFlag = copy[13];
+	}
+
+	WRITE_LE_UINT16(copy + 2, resolveScriptOperand(READ_LE_UINT16(copy + 2), textFlag));
+	WRITE_LE_UINT16(copy + 4, resolveScriptOperand(READ_LE_UINT16(copy + 4), scriptFlag));
 
 	return o_beginTextEdit(copy);
 }
@@ -198,11 +257,17 @@ void TopgunEngine_v2_0::o2_getSpriteElementIds(const byte *record) {
 }
 
 void TopgunEngine_v2_0::o2_getIntersect(const byte *record) {
-	byte copy[24];
-	memcpy(copy, record, sizeof(copy));
+	byte copy[30] = {};
+	memcpy(copy, record, (_version >= kVersionV2_0_2) ? 30 : 24);
 
-	for (uint16 i = 0; i < 8; i++)
-		WRITE_LE_UINT16(copy + 6 + 2 * i, resolveScriptOperand(READ_LE_UINT16(copy + 6 + 2 * i), copy[22] & (1 << i)));
+	for (uint16 i = 0; i < 8; i++) {
+		byte flag = copy[22] & (1 << i);
+
+		if (_version >= kVersionV2_0_2)
+			flag = copy[22 + i];
+
+		WRITE_LE_UINT16(copy + 6 + 2 * i, resolveScriptOperand(READ_LE_UINT16(copy + 6 + 2 * i), flag));
+	}
 
 	o_getIntersect(copy);
 }
@@ -217,23 +282,45 @@ void TopgunEngine_v2_0::o2_getSpritePosition(const byte *record) {
 }
 
 bool TopgunEngine_v2_0::o2_conditionalRunScript(const byte *record, uint16 &size) {
-	byte copy[TG_SCRIPT_V1_2_4_CONDITIONAL_SIZE];
-	memcpy(copy, record, sizeof(copy));
+	byte copy[TG_SCRIPT_V2_0_2_CONDITIONAL_SIZE] = {};
+	memcpy(copy, record, (_version >= kVersionV2_0_2) ? TG_SCRIPT_V2_0_2_CONDITIONAL_SIZE : TG_SCRIPT_V1_2_4_CONDITIONAL_SIZE);
 
-	WRITE_LE_UINT16(copy + 2, resolveScriptOperand(READ_LE_UINT16(copy + 2), copy[7] & 0x01));
-	WRITE_LE_UINT16(copy + 4, resolveScriptOperand(READ_LE_UINT16(copy + 4), copy[7] & 0x02));
-	WRITE_LE_UINT16(copy + 8, resolveScriptOperand(READ_LE_UINT16(copy + 8), copy[13] & 0x01));
-	WRITE_LE_UINT16(copy + 10, resolveScriptOperand(READ_LE_UINT16(copy + 10), copy[13] & 0x02));
+	byte scriptFlag = copy[7] & 0x01;
+	byte elseScriptFlag = copy[7] & 0x02;
+	uint16 operands = 8;
+	byte operandAFlag = copy[13] & 0x01;
+	byte operandBFlag = copy[13] & 0x02;
+
+	if (_version >= kVersionV2_0_2) {
+		scriptFlag = copy[7];
+		elseScriptFlag = copy[8];
+		operands = 10;
+		operandAFlag = copy[15];
+		operandBFlag = copy[16];
+	}
+
+	WRITE_LE_UINT16(copy + 2, resolveScriptOperand(READ_LE_UINT16(copy + 2), scriptFlag));
+	WRITE_LE_UINT16(copy + 4, resolveScriptOperand(READ_LE_UINT16(copy + 4), elseScriptFlag));
+	WRITE_LE_UINT16(copy + operands, resolveScriptOperand(READ_LE_UINT16(copy + operands), operandAFlag));
+	WRITE_LE_UINT16(copy + operands + 2, resolveScriptOperand(READ_LE_UINT16(copy + operands + 2), operandBFlag));
 
 	return o_conditionalRunScript(copy, size);
 }
 
 uint16 TopgunEngine_v2_0::o2_conditionalSkip(const byte *record) {
-	byte copy[TG_SCRIPT_V1_2_4_SKIP_TAKEN_SIZE];
-	memcpy(copy, record, sizeof(copy));
+	byte copy[TG_SCRIPT_V2_0_2_SKIP_TAKEN_SIZE] = {};
+	memcpy(copy, record, (_version >= kVersionV2_0_2) ? TG_SCRIPT_V2_0_2_SKIP_TAKEN_SIZE : TG_SCRIPT_V1_2_4_SKIP_TAKEN_SIZE);
 
-	WRITE_LE_UINT16(copy + 4, resolveScriptOperand(READ_LE_UINT16(copy + 4), copy[9] & 0x01));
-	WRITE_LE_UINT16(copy + 6, resolveScriptOperand(READ_LE_UINT16(copy + 6), copy[9] & 0x02));
+	byte operandAFlag = copy[9] & 0x01;
+	byte operandBFlag = copy[9] & 0x02;
+
+	if (_version >= kVersionV2_0_2) {
+		operandAFlag = copy[9];
+		operandBFlag = copy[10];
+	}
+
+	WRITE_LE_UINT16(copy + 4, resolveScriptOperand(READ_LE_UINT16(copy + 4), operandAFlag));
+	WRITE_LE_UINT16(copy + 6, resolveScriptOperand(READ_LE_UINT16(copy + 6), operandBFlag));
 
 	return o_conditionalSkip(copy);
 }
@@ -253,21 +340,35 @@ bool TopgunEngine_v2_0::o2_runScriptIfLoaded(const byte *record) {
 }
 
 void TopgunEngine_v2_0::o2_setDeviceGroupBinding(const byte *record) {
-	byte copy[16];
-	memcpy(copy, record, sizeof(copy));
+	byte copy[18] = {};
+	memcpy(copy, record, (_version >= kVersionV2_0_2) ? 18 : 16);
 
-	for (uint16 i = 0; i < 3; i++)
-		WRITE_LE_UINT16(copy + 2 + 2 * i, resolveScriptOperand(READ_LE_UINT16(copy + 2 + 2 * i), copy[15] & (1 << i)));
+	for (uint16 i = 0; i < 3; i++) {
+		byte flag = copy[15] & (1 << i);
+
+		if (_version >= kVersionV2_0_2)
+			flag = copy[15 + i];
+
+		WRITE_LE_UINT16(copy + 2 + 2 * i, resolveScriptOperand(READ_LE_UINT16(copy + 2 + 2 * i), flag));
+	}
 
 	o_setDeviceGroupBinding(copy);
 }
 
 void TopgunEngine_v2_0::o2_deviceGroupButtonState(const byte *record) {
-	byte copy[10];
-	memcpy(copy, record, sizeof(copy));
+	byte copy[12] = {};
+	memcpy(copy, record, (_version >= kVersionV2_0_2) ? 12 : 10);
 
-	WRITE_LE_UINT16(copy + 2, resolveScriptOperand(READ_LE_UINT16(copy + 2), copy[9] & 0x01));
-	WRITE_LE_UINT16(copy + 4, resolveScriptOperand(READ_LE_UINT16(copy + 4), copy[9] & 0x02));
+	byte groupFlag = copy[9] & 0x01;
+	byte deviceFlag = copy[9] & 0x02;
+
+	if (_version >= kVersionV2_0_2) {
+		groupFlag = copy[9];
+		deviceFlag = copy[10];
+	}
+
+	WRITE_LE_UINT16(copy + 2, resolveScriptOperand(READ_LE_UINT16(copy + 2), groupFlag));
+	WRITE_LE_UINT16(copy + 4, resolveScriptOperand(READ_LE_UINT16(copy + 4), deviceFlag));
 
 	o_deviceGroupButtonState(copy);
 }
@@ -310,11 +411,19 @@ void TopgunEngine_v2_0::o2_getKeyState(const byte *record) {
 }
 
 void TopgunEngine_v2_0::o2_bindKeyScript(const byte *record) {
-	byte copy[8];
-	memcpy(copy, record, sizeof(copy));
+	byte copy[14] = {};
+	memcpy(copy, record, (_version >= kVersionV2_0_2) ? 14 : 8);
 
-	WRITE_LE_UINT16(copy + 2, resolveScriptOperand(READ_LE_UINT16(copy + 2), copy[6] & 0x02));
-	WRITE_LE_UINT16(copy + 4, resolveScriptOperand(READ_LE_UINT16(copy + 4), copy[6] & 0x01));
+	byte keyFlag = copy[6] & 0x02;
+	byte scriptFlag = copy[6] & 0x01;
+
+	if (_version >= kVersionV2_0_2) {
+		keyFlag = copy[7];
+		scriptFlag = copy[6];
+	}
+
+	WRITE_LE_UINT16(copy + 2, resolveScriptOperand(READ_LE_UINT16(copy + 2), keyFlag));
+	WRITE_LE_UINT16(copy + 4, resolveScriptOperand(READ_LE_UINT16(copy + 4), scriptFlag));
 
 	o_bindKeyScript(copy);
 }
@@ -353,11 +462,17 @@ void TopgunEngine_v2_0::o2_setMouseEventScript(const byte *record) {
 }
 
 void TopgunEngine_v2_0::o2_moveSprite(const byte *record) {
-	byte copy[10];
-	memcpy(copy, record, sizeof(copy));
+	byte copy[12] = {};
+	memcpy(copy, record, (_version >= kVersionV2_0_2) ? 12 : 10);
 
-	for (uint16 i = 0; i < 3; i++)
-		WRITE_LE_UINT16(copy + 2 + 2 * i, resolveScriptOperand(READ_LE_UINT16(copy + 2 + 2 * i), copy[8] & (1 << i)));
+	for (uint16 i = 0; i < 3; i++) {
+		byte flag = copy[8] & (1 << i);
+
+		if (_version >= kVersionV2_0_2)
+			flag = copy[8 + i];
+
+		WRITE_LE_UINT16(copy + 2 + 2 * i, resolveScriptOperand(READ_LE_UINT16(copy + 2 + 2 * i), flag));
+	}
 
 	o_moveSprite(copy);
 }
@@ -377,19 +492,37 @@ void TopgunEngine_v2_0::o2_playMidi(const byte *record) {
 }
 
 bool TopgunEngine_v2_0::o2_playWave(const byte *record) {
-	byte copy[28];
-	memcpy(copy, record, sizeof(copy));
+	byte copy[32] = {};
+	memcpy(copy, record, (_version >= kVersionV2_0_2) ? 32 : 28);
+
+	uint16 notifyScript = 26;
+	byte notifyScriptFlag = copy[8] & 0x08;
+
+	if (_version >= kVersionV2_0_2) {
+		notifyScript = 24;
+		notifyScriptFlag = copy[29];
+	}
 
 	WRITE_LE_UINT16(copy + 2, resolveScriptOperand(READ_LE_UINT16(copy + 2), copy[4]));
-	WRITE_LE_UINT16(copy + 26, resolveScriptOperand(READ_LE_UINT16(copy + 26), copy[8] & 0x08));
+	WRITE_LE_UINT16(copy + notifyScript, resolveScriptOperand(READ_LE_UINT16(copy + notifyScript), notifyScriptFlag));
 
 	return o_playWave(READ_LE_UINT16(copy + 2), copy + 6);
 }
 
 void TopgunEngine_v2_0::o2_postScript(const byte *record) {
-	uint16 script = resolveScriptOperand(READ_LE_UINT16(record + 2), record[8] & 0x01);
-	uint16 argument1 = resolveScriptOperand(READ_LE_UINT16(record + 4), record[8] & 0x02);
-	uint16 argument2 = resolveScriptOperand(READ_LE_UINT16(record + 6), record[8] & 0x04);
+	byte scriptFlag = record[8] & 0x01;
+	byte argument1Flag = record[8] & 0x02;
+	byte argument2Flag = record[8] & 0x04;
+
+	if (_version >= kVersionV2_0_2) {
+		scriptFlag = record[8];
+		argument1Flag = record[9];
+		argument2Flag = record[10];
+	}
+
+	uint16 script = resolveScriptOperand(READ_LE_UINT16(record + 2), scriptFlag);
+	uint16 argument1 = resolveScriptOperand(READ_LE_UINT16(record + 4), argument1Flag);
+	uint16 argument2 = resolveScriptOperand(READ_LE_UINT16(record + 6), argument2Flag);
 
 	enqueuePostedScriptRun(script, argument1, argument2);
 }
@@ -423,11 +556,19 @@ bool TopgunEngine_v2_0::o2_randomRunScript(byte *record) {
 }
 
 void TopgunEngine_v2_0::o2_setBackground(const byte *record) {
-	byte copy[TG_SCRIPT_V1_2_7_SET_BACKGROUND_SIZE];
-	memcpy(copy, record, sizeof(copy));
+	byte copy[18] = {};
+	memcpy(copy, record, (_version >= kVersionV2_0_2) ? 18 : TG_SCRIPT_V1_2_7_SET_BACKGROUND_SIZE);
 
-	WRITE_LE_UINT16(copy + 4, resolveScriptOperand(READ_LE_UINT16(copy + 4), copy[8] & 0x01));
-	WRITE_LE_UINT16(copy + 6, resolveScriptOperand(READ_LE_UINT16(copy + 6), copy[8] & 0x02));
+	byte bitmapFlag = copy[8] & 0x01;
+	byte alternativeFlag = copy[8] & 0x02;
+
+	if (_version >= kVersionV2_0_2) {
+		bitmapFlag = copy[8];
+		alternativeFlag = copy[9];
+	}
+
+	WRITE_LE_UINT16(copy + 4, resolveScriptOperand(READ_LE_UINT16(copy + 4), bitmapFlag));
+	WRITE_LE_UINT16(copy + 6, resolveScriptOperand(READ_LE_UINT16(copy + 6), alternativeFlag));
 
 	o_setBackground(copy);
 }
@@ -472,11 +613,19 @@ void TopgunEngine_v2_0::o2_arithmetic(const byte *record) {
 }
 
 void TopgunEngine_v2_0::o2_setPaletteEntries(const byte *record) {
-	byte copy[12];
-	memcpy(copy, record, sizeof(copy));
+	byte copy[14] = {};
+	memcpy(copy, record, (_version >= kVersionV2_0_2) ? 14 : 12);
 
-	WRITE_LE_UINT16(copy + 2, resolveScriptOperand(READ_LE_UINT16(copy + 2), copy[7] & 0x01));
-	WRITE_LE_UINT16(copy + 4, resolveScriptOperand(READ_LE_UINT16(copy + 4), copy[7] & 0x02));
+	byte firstFlag = copy[7] & 0x01;
+	byte countFlag = copy[7] & 0x02;
+
+	if (_version >= kVersionV2_0_2) {
+		firstFlag = copy[7];
+		countFlag = copy[8];
+	}
+
+	WRITE_LE_UINT16(copy + 2, resolveScriptOperand(READ_LE_UINT16(copy + 2), firstFlag));
+	WRITE_LE_UINT16(copy + 4, resolveScriptOperand(READ_LE_UINT16(copy + 4), countFlag));
 
 	if (copy[6] == 0 && READ_LE_UINT16(copy + 4) > 1) {
 		warning("TopgunEngine_v2_0::o2_setPaletteEntries(): the operation holds one entry, not %d", READ_LE_UINT16(copy + 4));
@@ -496,18 +645,32 @@ void TopgunEngine_v2_0::o2_loadPaletteResource(const byte *record) {
 }
 
 bool TopgunEngine_v2_0::o2_setSpritePosition(const byte *record) {
-	byte copy[10];
-	memcpy(copy, record, sizeof(copy));
+	byte copy[12] = {};
+	memcpy(copy, record, (_version >= kVersionV2_0_2) ? 12 : 10);
 
-	for (uint16 i = 0; i < 3; i++)
-		WRITE_LE_UINT16(copy + 2 + 2 * i, resolveScriptOperand(READ_LE_UINT16(copy + 2 + 2 * i), copy[8] & (1 << i)));
+	for (uint16 i = 0; i < 3; i++) {
+		byte flag = copy[8] & (1 << i);
+
+		if (_version >= kVersionV2_0_2)
+			flag = copy[8 + i];
+
+		WRITE_LE_UINT16(copy + 2 + 2 * i, resolveScriptOperand(READ_LE_UINT16(copy + 2 + 2 * i), flag));
+	}
 
 	return o_setSpritePosition(copy);
 }
 
 bool TopgunEngine_v2_0::o2_setSpriteQueue(const byte *record) {
-	uint16 sprite = resolveScriptOperand(READ_LE_UINT16(record + 2), record[7] & 0x01);
-	uint16 queue = resolveScriptOperand(READ_LE_UINT16(record + 4), record[7] & 0x02);
+	byte spriteFlag = record[7] & 0x01;
+	byte queueFlag = record[7] & 0x02;
+
+	if (_version >= kVersionV2_0_2) {
+		spriteFlag = record[7];
+		queueFlag = record[8];
+	}
+
+	uint16 sprite = resolveScriptOperand(READ_LE_UINT16(record + 2), spriteFlag);
+	uint16 queue = resolveScriptOperand(READ_LE_UINT16(record + 4), queueFlag);
 
 	return o_setSpriteQueue(sprite, queue, record[6] != 0);
 }
@@ -549,13 +712,23 @@ void TopgunEngine_v2_0::o2_setTextParam(const byte *record) {
 }
 
 void TopgunEngine_v2_0::o2_setScriptTimer(const byte *record) {
-	byte copy[12];
-	memcpy(copy, record, sizeof(copy));
+	byte copy[14] = {};
+	memcpy(copy, record, (_version >= kVersionV2_0_2) ? 14 : 12);
 
-	if ((copy[10] & 0x01) != 0)
-		WRITE_LE_UINT16(copy + 6, resolveScriptOperand(READ_LE_UINT16(copy + 6), copy[10] & 0x04));
+	byte wordDelay = copy[10] & 0x01;
+	byte delayFlag = copy[10] & 0x04;
+	byte scriptFlag = copy[10] & 0x02;
 
-	WRITE_LE_UINT16(copy + 4, resolveScriptOperand(READ_LE_UINT16(copy + 4), copy[10] & 0x02));
+	if (_version >= kVersionV2_0_2) {
+		wordDelay = copy[10];
+		delayFlag = copy[12];
+		scriptFlag = copy[11];
+	}
+
+	if (wordDelay != 0)
+		WRITE_LE_UINT16(copy + 6, resolveScriptOperand(READ_LE_UINT16(copy + 6), delayFlag));
+
+	WRITE_LE_UINT16(copy + 4, resolveScriptOperand(READ_LE_UINT16(copy + 4), scriptFlag));
 
 	o_setScriptTimer(copy);
 }
@@ -574,31 +747,51 @@ void TopgunEngine_v2_0::o2_stopWave(const byte *record) {
 }
 
 void TopgunEngine_v2_0::o2_listRunScript(const byte *record) {
-	byte copy[10];
-	memcpy(copy, record, sizeof(copy));
+	byte copy[12] = {};
+	memcpy(copy, record, (_version >= kVersionV2_0_2) ? 12 : 10);
 
-	WRITE_LE_UINT16(copy + 2, resolveScriptOperand(READ_LE_UINT16(copy + 2), copy[8] & 0x04));
-	WRITE_LE_UINT16(copy + 4, resolveScriptOperand(READ_LE_UINT16(copy + 4), copy[8] & 0x08));
+	byte listFlag = copy[8] & 0x04;
+	byte failScriptFlag = copy[8] & 0x08;
+
+	if (_version >= kVersionV2_0_2) {
+		listFlag = copy[10];
+		failScriptFlag = copy[11];
+	}
+
+	WRITE_LE_UINT16(copy + 2, resolveScriptOperand(READ_LE_UINT16(copy + 2), listFlag));
+	WRITE_LE_UINT16(copy + 4, resolveScriptOperand(READ_LE_UINT16(copy + 4), failScriptFlag));
 
 	o_listRunScript(copy);
 }
 
 void TopgunEngine_v2_0::o2_transferSprite(const byte *record) {
-	byte copy[10];
-	memcpy(copy, record, sizeof(copy));
+	byte copy[12] = {};
+	memcpy(copy, record, (_version >= kVersionV2_0_2) ? 12 : 10);
 
-	for (uint16 i = 0; i < 3; i++)
-		WRITE_LE_UINT16(copy + 2 + 2 * i, resolveScriptOperand(READ_LE_UINT16(copy + 2 + 2 * i), copy[9] & (1 << i)));
+	for (uint16 i = 0; i < 3; i++) {
+		byte flag = copy[9] & (1 << i);
+
+		if (_version >= kVersionV2_0_2)
+			flag = copy[9 + i];
+
+		WRITE_LE_UINT16(copy + 2 + 2 * i, resolveScriptOperand(READ_LE_UINT16(copy + 2 + 2 * i), flag));
+	}
 
 	o_transferSprite(copy);
 }
 
 void TopgunEngine_v2_0::o2_clipLineToRect(const byte *record) {
-	byte copy[22];
-	memcpy(copy, record, sizeof(copy));
+	byte copy[28] = {};
+	memcpy(copy, record, (_version >= kVersionV2_0_2) ? 28 : 22);
 
-	for (uint16 i = 0; i < 7; i++)
-		WRITE_LE_UINT16(copy + 6 + 2 * i, resolveScriptOperand(READ_LE_UINT16(copy + 6 + 2 * i), copy[20] & (1 << i)));
+	for (uint16 i = 0; i < 7; i++) {
+		byte flag = copy[20] & (1 << i);
+
+		if (_version >= kVersionV2_0_2)
+			flag = copy[20 + i];
+
+		WRITE_LE_UINT16(copy + 6 + 2 * i, resolveScriptOperand(READ_LE_UINT16(copy + 6 + 2 * i), flag));
+	}
 
 	o_clipLineToRect(copy);
 }
@@ -613,11 +806,17 @@ void TopgunEngine_v2_0::o2_isSpriteBusy(const byte *record) {
 }
 
 void TopgunEngine_v2_0::o2_setDisplayZoom(const byte *record) {
-	byte copy[10];
-	memcpy(copy, record, sizeof(copy));
+	byte copy[12] = {};
+	memcpy(copy, record, (_version >= kVersionV2_0_2) ? 12 : 10);
 
-	for (uint16 i = 0; i < 3; i++)
-		WRITE_LE_UINT16(copy + 2 + 2 * i, resolveScriptOperand(READ_LE_UINT16(copy + 2 + 2 * i), copy[8] & (1 << i)));
+	for (uint16 i = 0; i < 3; i++) {
+		byte flag = copy[8] & (1 << i);
+
+		if (_version >= kVersionV2_0_2)
+			flag = copy[8 + i];
+
+		WRITE_LE_UINT16(copy + 2 + 2 * i, resolveScriptOperand(READ_LE_UINT16(copy + 2 + 2 * i), flag));
+	}
 
 	o_setDisplayZoom(copy);
 }

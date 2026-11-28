@@ -280,6 +280,24 @@ uint16 TopgunEngine_v1_2::evaluateExpression(const byte *expression) {
 
 			break;
 
+		case 40:
+			if (_version >= kVersionV2_0_2) {
+				_expressionStackPointer--;
+				byte count = (byte)(_expressionStack[_expressionStackPointer] & TG_SCRIPT_V2_0_2_SHIFT_COUNT_MASK);
+				_expressionStack[_expressionStackPointer - 1] = (uint16)((uint32)_expressionStack[_expressionStackPointer - 1] << count);
+			}
+
+			break;
+
+		case 41:
+			if (_version >= kVersionV2_0_2) {
+				_expressionStackPointer--;
+				byte count = (byte)(_expressionStack[_expressionStackPointer] & TG_SCRIPT_V2_0_2_SHIFT_COUNT_MASK);
+				_expressionStack[_expressionStackPointer - 1] = (uint16)((int32)(int16)_expressionStack[_expressionStackPointer - 1] >> count);
+			}
+
+			break;
+
 		default:
 			break;
 		}
@@ -294,7 +312,9 @@ void TopgunEngine_v1_2::exprCallBuiltinFunction(const byte *token) {
 	uint16 code = _expressionStack[_expressionStackPointer - count - 1];
 
 	uint16 lastBuiltinCode = TG_SCRIPT_V1_2_4_LAST_BUILTIN_CODE;
-	if (_version >= kVersionV2_0_1)
+	if (_version == kVersionV2_0_2)
+		lastBuiltinCode = TG_SCRIPT_V2_0_2_LAST_BUILTIN_CODE;
+	else if (_version >= kVersionV2_0_1)
 		lastBuiltinCode = TG_SCRIPT_V2_0_1_LAST_BUILTIN_CODE;
 	else if (_version >= kVersionV2_0)
 		lastBuiltinCode = TG_SCRIPT_V2_0_LAST_BUILTIN_CODE;
@@ -556,13 +576,21 @@ static const byte kBuiltinCodesV2_0[] = {
 	193,   0, 146,  97,  96, 192, 229,   0,  63,   5, 203, 178, 228, 166, 145, 169,
 	  0, 159,   0,   0,   0, 205,   0, 182, 120,   0,  66, 197, 131,  91,  90, 132,
 	222, 128,  14,  81,  15,  57,  58,  99, 100,   0,   0,   0,   0, 209,   0,   3,
-	 50,  68, 154,   0,   0, 156,   0, 237, 238, 239, 240
+	 50,  68, 154,   0,   0, 156,   0, 237, 238, 239, 240, 241, 242, 243, 244, 245,
+	246,   0, 247, 248, 249, 155, 250, 156
 };
 
 void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 	if (_version >= kVersionV2_0) {
-		if (code >= ARRAYSIZE(kBuiltinCodesV2_0))
+		uint16 numCodes = ARRAYSIZE(kBuiltinCodesV2_0);
+		if (_version < kVersionV2_0_2)
+			numCodes = TG_SCRIPT_V2_0_2_FIRST_NEW_BUILTIN_CODE;
+
+		if (code >= numCodes)
 			return;
+
+		if (_version >= kVersionV2_0_2 && code == 107)
+			code = 105;
 
 		code = kBuiltinCodesV2_0[code];
 	}
@@ -1036,16 +1064,19 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		if (_version < kVersionV1_2_12)
 			break;
 
-		byte record[12];
+		byte record[14];
+		uint16 entryOffset = TG_SCRIPT_V1_2_4_PALETTE_ENTRIES_OFFSET;
+		if (_version >= kVersionV2_0_2)
+			entryOffset = TG_SCRIPT_V2_0_2_PALETTE_ENTRIES_OFFSET;
 
 		memset(record, 0, sizeof(record));
 		WRITE_LE_UINT16(record, kOpV1_2_4SetPaletteEntries);
 		_expressionStackPointer--;
-		record[10] = (byte)_expressionStack[_expressionStackPointer];
+		record[entryOffset + 2] = (byte)_expressionStack[_expressionStackPointer];
 		_expressionStackPointer--;
-		record[9] = (byte)_expressionStack[_expressionStackPointer];
+		record[entryOffset + 1] = (byte)_expressionStack[_expressionStackPointer];
 		_expressionStackPointer--;
-		record[8] = (byte)_expressionStack[_expressionStackPointer];
+		record[entryOffset] = (byte)_expressionStack[_expressionStackPointer];
 		_expressionStackPointer--;
 		WRITE_LE_UINT16(record + 4, _expressionStack[_expressionStackPointer]);
 		_expressionStackPointer--;
@@ -1634,7 +1665,9 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 	}
 
 	case 144:
-		if (_version >= kVersionV1_2_7)
+		if (_version == kVersionV2_0_2)
+			_expressionStack[_expressionStackPointer - 1] = 0;
+		else if (_version >= kVersionV1_2_7)
 			_expressionStack[_expressionStackPointer - 1] = TG_SCRIPT_V1_2_7_WINDOWS_VERSION;
 
 		break;
@@ -1854,6 +1887,9 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		if (_version < kVersionV1_2_10)
 			break;
 
+		if (_version >= kVersionV2_0_2 && argc > 3)
+			_expressionStackPointer--;
+
 		_expressionStackPointer -= 3;
 		uint16 id = _expressionStack[_expressionStackPointer + 2];
 
@@ -1870,6 +1906,9 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 	}
 
 	case 156:
+		if (_version >= kVersionV2_0_2 && argc > 3)
+			_expressionStackPointer--;
+
 		if (_version >= kVersionV1_2_10)
 			_expressionStackPointer -= 3;
 
@@ -2198,7 +2237,14 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 	case 228:
 	case 229:
 	case 230: {
-		byte record[TG_SCRIPT_V1_2_7_SET_BACKGROUND_SIZE];
+		byte record[TG_SCRIPT_V2_0_2_SET_BACKGROUND_SIZE];
+		uint16 effectOffset = 0x0A;
+		uint16 colorOffset = 9;
+
+		if (_version >= kVersionV2_0_2) {
+			effectOffset = 0x0C;
+			colorOffset = 0x0A;
+		}
 
 		memset(record, 0, sizeof(record));
 		WRITE_LE_UINT16(record, kOpV1_2_4SetBackground);
@@ -2209,11 +2255,11 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		// The last three arguments of the variants with a wipe describe the effect
 		if (code == 228 || code == 229 || code == 230) {
 			_expressionStackPointer--;
-			WRITE_LE_UINT16(record + 0x0E, _expressionStack[_expressionStackPointer]);
+			WRITE_LE_UINT16(record + effectOffset + 4, _expressionStack[_expressionStackPointer]);
 			_expressionStackPointer--;
-			WRITE_LE_UINT16(record + 0x0C, _expressionStack[_expressionStackPointer]);
+			WRITE_LE_UINT16(record + effectOffset + 2, _expressionStack[_expressionStackPointer]);
 			_expressionStackPointer--;
-			WRITE_LE_UINT16(record + 0x0A, _expressionStack[_expressionStackPointer]);
+			WRITE_LE_UINT16(record + effectOffset, _expressionStack[_expressionStackPointer]);
 		}
 
 		if (code == 178 || code == 228) {
@@ -2254,14 +2300,14 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 			}
 
 			if (_version >= kVersionV2_0)
-				record[9] = (byte)colorIndex;
+				record[colorOffset] = (byte)colorIndex;
 			else
 				WRITE_LE_UINT16(record + 8, (uint16)colorIndex);
 		} else if (code == 192 || code == 229) {
 			_expressionStackPointer--;
 
 			if (_version >= kVersionV2_0)
-				record[9] = (byte)_expressionStack[_expressionStackPointer];
+				record[colorOffset] = (byte)_expressionStack[_expressionStackPointer];
 			else
 				WRITE_LE_UINT16(record + 8, _expressionStack[_expressionStackPointer]);
 		} else {
@@ -2283,7 +2329,11 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		WRITE_LE_UINT16(record + 4, (uint16)(_expressionStack[_expressionStackPointer] - literalBias));
 		_expressionStackPointer--;
 		WRITE_LE_UINT16(record + 2, _expressionStack[_expressionStackPointer]);
-		o_setDeviceGroupScript(record);
+		uint16 previous = o_setDeviceGroupScript(record);
+
+		if (_version >= kVersionV2_0_2)
+			_expressionStack[_expressionStackPointer - 1] = previous;
+
 		break;
 	}
 
@@ -2362,7 +2412,7 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 			_expressionStackPointer--;
 			bool enable = (_expressionStack[_expressionStackPointer] != 0);
 
-			if (_version >= kVersionV2_0)
+			if (_version >= kVersionV2_0 && _version < kVersionV2_0_2)
 				record[0x10] |= enable ? TG_SCRIPT_V2_0_CLICK_ENABLE : TG_SCRIPT_V2_0_CLICK_DISABLE;
 			else if (enable)
 				record[0x11] = 1;
@@ -2398,7 +2448,7 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 			_expressionStackPointer--;
 			bool enable = (_expressionStack[_expressionStackPointer] != 0);
 
-			if (_version >= kVersionV2_0)
+			if (_version >= kVersionV2_0 && _version < kVersionV2_0_2)
 				record[0x10] |= enable ? TG_SCRIPT_V2_0_CLICK_ENABLE : TG_SCRIPT_V2_0_CLICK_DISABLE;
 			else if (enable)
 				record[0x11] = 1;
@@ -2451,7 +2501,7 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 			_expressionStackPointer--;
 			bool enable = (_expressionStack[_expressionStackPointer] != 0);
 
-			if (_version >= kVersionV2_0)
+			if (_version >= kVersionV2_0 && _version < kVersionV2_0_2)
 				record[0x10] |= enable ? TG_SCRIPT_V2_0_CLICK_ENABLE : TG_SCRIPT_V2_0_CLICK_DISABLE;
 			else if (enable)
 				record[0x11] = 1;
@@ -2483,13 +2533,22 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 
 	case 198: {
 		byte record[18];
+		uint16 sameLevelOffset = 0x10;
+		uint16 repeatOffset = 0x0C;
+		uint16 invisibleOffset = 0x0E;
+
+		if (_version >= kVersionV2_0_2) {
+			sameLevelOffset = 0x0F;
+			repeatOffset = 0x10;
+			invisibleOffset = 0x0D;
+		}
 
 		memset(record, 0, sizeof(record));
 		WRITE_LE_UINT16(record, kOpV1_2_4AddCollisionPair);
 		_expressionStackPointer--;
-		record[0x10] = (byte)_expressionStack[_expressionStackPointer];
+		record[sameLevelOffset] = (byte)_expressionStack[_expressionStackPointer];
 		_expressionStackPointer--;
-		record[0x0C] = (byte)_expressionStack[_expressionStackPointer];
+		record[repeatOffset] = (byte)_expressionStack[_expressionStackPointer];
 		_expressionStackPointer--;
 		WRITE_LE_UINT16(record + 0x0A, (uint16)(_expressionStack[_expressionStackPointer] - literalBias));
 		_expressionStackPointer--;
@@ -2497,9 +2556,9 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		_expressionStackPointer--;
 		WRITE_LE_UINT16(record + 6, (uint16)(_expressionStack[_expressionStackPointer] - literalBias));
 		_expressionStackPointer--;
-		record[0x0F] = (byte)_expressionStack[_expressionStackPointer];
+		record[invisibleOffset + 1] = (byte)_expressionStack[_expressionStackPointer];
 		_expressionStackPointer--;
-		record[0x0E] = (byte)_expressionStack[_expressionStackPointer];
+		record[invisibleOffset] = (byte)_expressionStack[_expressionStackPointer];
 		_expressionStackPointer--;
 		WRITE_LE_UINT16(record + 4, (uint16)(_expressionStack[_expressionStackPointer] - literalBias));
 		_expressionStackPointer--;
@@ -2510,6 +2569,9 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 
 	case 199: {
 		byte record[18];
+		uint16 clearOffset = 0x0D;
+		if (_version >= kVersionV2_0_2)
+			clearOffset = 0x0C;
 
 		memset(record, 0, sizeof(record));
 		WRITE_LE_UINT16(record, kOpV1_2_4AddCollisionPair);
@@ -2519,7 +2581,7 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		WRITE_LE_UINT16(record + 2, (uint16)(_expressionStack[_expressionStackPointer] - literalBias));
 
 		if (READ_LE_UINT16(record + 2) == 0 && READ_LE_UINT16(record + 4) == 0)
-			record[0x0D] = 1;
+			record[clearOffset] = 1;
 
 		o_addCollisionPair(record);
 		break;
@@ -2595,12 +2657,15 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 	}
 
 	case 205: {
-		byte record[12];
+		byte record[14];
+		uint16 repeatOffset = 0x0B;
+		if (_version >= kVersionV2_0_2)
+			repeatOffset = 0x0D;
 
 		memset(record, 0, sizeof(record));
 		WRITE_LE_UINT16(record, kOpV1_2_4SetScriptTimer);
 		_expressionStackPointer--;
-		record[0x0B] = (_expressionStack[_expressionStackPointer] != 0) ? 1 : 0;
+		record[repeatOffset] = (_expressionStack[_expressionStackPointer] != 0) ? 1 : 0;
 		_expressionStackPointer--;
 		WRITE_LE_UINT16(record + 4, (uint16)(_expressionStack[_expressionStackPointer] - literalBias));
 		_expressionStackPointer--;
@@ -2677,13 +2742,15 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 	}
 
 	case 212: {
-		byte parameters[TG_AUDIO_V1_2_4_PLAY_PARAMS_SIZE];
+		byte parameters[TG_SCRIPT_V2_0_2_WAVE_BLOCK_SIZE];
 
 		memset(parameters, 0, sizeof(parameters));
 		_expressionStackPointer--;
 		bool notify = (_expressionStack[_expressionStackPointer] != 0);
 
-		if (_version < kVersionV2_0)
+		if (_version >= kVersionV2_0_2)
+			parameters[TG_SCRIPT_V2_0_2_WAVE_NOTIFY] = notify ? 1 : 0;
+		else if (_version < kVersionV2_0)
 			parameters[3] = notify ? 1 : 0;
 		else if (notify)
 			parameters[2] = TG_SCRIPT_V2_0_WAVE_NOTIFY;
@@ -2694,7 +2761,8 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 	}
 
 	case 213: {
-		byte parameters[TG_AUDIO_V1_2_4_PLAY_PARAMS_SIZE];
+		byte parameters[TG_SCRIPT_V2_0_2_WAVE_BLOCK_SIZE];
+		uint16 loopsOffset = 0;
 		uint16 volumeOffset = 5;
 		uint16 fadeInOffset = 6;
 		uint16 fadeOutOffset = 0x0A;
@@ -2702,7 +2770,15 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		uint16 maximumDelayOffset = 0x12;
 		uint16 notifyScriptOffset = 0x16;
 
-		if (_version >= kVersionV2_0) {
+		if (_version >= kVersionV2_0_2) {
+			loopsOffset = TG_SCRIPT_V2_0_2_WAVE_LOOPS;
+			volumeOffset = TG_SCRIPT_V2_0_2_WAVE_VOLUME;
+			fadeInOffset = 0;
+			fadeOutOffset = TG_SCRIPT_V2_0_2_WAVE_FADE_OUT;
+			minimumDelayOffset = TG_SCRIPT_V2_0_2_WAVE_MINIMUM_DELAY;
+			maximumDelayOffset = TG_SCRIPT_V2_0_2_WAVE_MAXIMUM_DELAY;
+			notifyScriptOffset = TG_SCRIPT_V2_0_2_WAVE_NOTIFY_SCRIPT;
+		} else if (_version >= kVersionV2_0) {
 			volumeOffset = 3;
 			fadeInOffset = 4;
 			fadeOutOffset = 8;
@@ -2724,7 +2800,7 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		if ((minimumDelay != 0 || maximumDelay != 0) && loops == 0)
 			loops = 0xFFFF;
 
-		WRITE_LE_UINT16(parameters, loops);
+		WRITE_LE_UINT16(parameters + loopsOffset, loops);
 		_expressionStackPointer--;
 		WRITE_LE_UINT32(parameters + fadeOutOffset, (uint32)(int32)(int16)_expressionStack[_expressionStackPointer]);
 		_expressionStackPointer--;
@@ -2737,7 +2813,9 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 
 		_expressionStackPointer--;
 
-		if (_version < kVersionV2_0)
+		if (_version >= kVersionV2_0_2)
+			parameters[TG_SCRIPT_V2_0_2_WAVE_HAS_VOLUME] = (byte)_expressionStack[_expressionStackPointer];
+		else if (_version < kVersionV2_0)
 			parameters[2] = (byte)_expressionStack[_expressionStackPointer];
 		else if ((_expressionStack[_expressionStackPointer] & 1) != 0)
 			parameters[2] |= TG_SCRIPT_V2_0_WAVE_HAS_VOLUME;
@@ -2745,7 +2823,9 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		_expressionStackPointer--;
 		bool noFlush = (_expressionStack[_expressionStackPointer] != 0);
 
-		if (_version < kVersionV2_0)
+		if (_version >= kVersionV2_0_2)
+			parameters[TG_SCRIPT_V2_0_2_WAVE_NO_FLUSH] = noFlush ? 1 : 0;
+		else if (_version < kVersionV2_0)
 			parameters[4] = noFlush ? 1 : 0;
 		else if (noFlush)
 			parameters[2] |= TG_SCRIPT_V2_0_WAVE_NO_FLUSH;
@@ -2757,7 +2837,9 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 
 		bool notify = (flag || READ_LE_UINT16(parameters + notifyScriptOffset) != 0);
 
-		if (_version < kVersionV2_0)
+		if (_version >= kVersionV2_0_2)
+			parameters[TG_SCRIPT_V2_0_2_WAVE_NOTIFY] = notify ? 1 : 0;
+		else if (_version < kVersionV2_0)
 			parameters[3] = notify ? 1 : 0;
 		else if (notify)
 			parameters[2] |= TG_SCRIPT_V2_0_WAVE_NOTIFY;
@@ -2837,7 +2919,7 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 	case 218:
 	case 219:
 	case 220: {
-		byte record[4];
+		byte record[8];
 
 		memset(record, 0, sizeof(record));
 		WRITE_LE_UINT16(record, kOpV1_2_4SetVolume);
@@ -2850,6 +2932,10 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 
 		_expressionStackPointer--;
 		record[2] = ((int16)_expressionStack[_expressionStackPointer] >= 0) ? 1 : 0;
+
+		if (_version >= kVersionV2_0_2)
+			record[2] = ((int16)_expressionStack[_expressionStackPointer] < 0) ? 1 : 0;
+
 		o_setVolume(record);
 		break;
 	}
@@ -2892,7 +2978,13 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		WRITE_LE_UINT16(record, kOpV1_2_4SetMouseEventScript);
 		_expressionStackPointer--;
 		WRITE_LE_UINT16(record + 2, _expressionStack[_expressionStackPointer]);
+		uint16 previous = _mouseEventScript;
+
 		o_setMouseEventScript(record);
+
+		if (_version >= kVersionV2_0_2)
+			_expressionStack[_expressionStackPointer - 1] = previous;
+
 		break;
 	}
 
@@ -2904,18 +2996,28 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		_expressionStackPointer--;
 		WRITE_LE_UINT16(record + 4, (uint16)(_expressionStack[_expressionStackPointer] - literalBias));
 		record[8] = (READ_LE_UINT16(record + 4) == 0xFFFF) ? 1 : 0;
-		_expressionStackPointer--;
-		WRITE_LE_UINT16(record + 2, (uint16)(_expressionStack[_expressionStackPointer] - literalBias));
+
+		if (_version < kVersionV2_0_2) {
+			_expressionStackPointer--;
+			WRITE_LE_UINT16(record + 2, (uint16)(_expressionStack[_expressionStackPointer] - literalBias));
+		}
+
 		_expressionStackPointer--;
 		bool advance = (_expressionStack[_expressionStackPointer] != 0);
 
-		if (_version < kVersionV2_0)
+		if (_version < kVersionV2_0 || _version >= kVersionV2_0_2)
 			record[9] = advance ? 1 : 0;
 		else if (advance)
 			record[8] |= TG_SCRIPT_V2_0_LIST_ADVANCE;
 
 		_expressionStackPointer--;
 		WRITE_LE_UINT16(record + 6, _expressionStack[_expressionStackPointer]);
+
+		if (_version >= kVersionV2_0_2) {
+			_expressionStackPointer--;
+			WRITE_LE_UINT16(record + 2, (uint16)(_expressionStack[_expressionStackPointer] - literalBias));
+		}
+
 		o_listRunScript(record);
 		break;
 	}
@@ -2957,7 +3059,18 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 	case 234:
 	case 235:
 	case 236: {
-		byte record[12];
+		byte record[14];
+		uint16 ctrlOffset = 6;
+		uint16 shiftOffset = 7;
+		uint16 enableOffset = 8;
+		uint16 disableOffset = 9;
+
+		if (_version >= kVersionV2_0_2) {
+			ctrlOffset = 8;
+			shiftOffset = 9;
+			enableOffset = 0x0A;
+			disableOffset = 0x0B;
+		}
 
 		memset(record, 0, sizeof(record));
 
@@ -2970,26 +3083,26 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 			_expressionStackPointer--;
 			bool enable = (_expressionStack[_expressionStackPointer] != 0);
 
-			if (_version >= kVersionV2_0)
+			if (_version >= kVersionV2_0 && _version < kVersionV2_0_2)
 				record[6] |= enable ? TG_SCRIPT_V2_0_KEY_ENABLE : TG_SCRIPT_V2_0_KEY_DISABLE;
 			else if (enable)
-				record[8] = 1;
+				record[enableOffset] = 1;
 			else
-				record[9] = 1;
+				record[disableOffset] = 1;
 		}
 
 		if (code == 232 || code == 234 || code == 236) {
 			_expressionStackPointer--;
 
-			if (_version < kVersionV2_0)
-				record[6] = (byte)_expressionStack[_expressionStackPointer];
+			if (_version < kVersionV2_0 || _version >= kVersionV2_0_2)
+				record[ctrlOffset] = (byte)_expressionStack[_expressionStackPointer];
 			else if ((_expressionStack[_expressionStackPointer] & 1) != 0)
 				record[6] |= TG_SCRIPT_V2_0_KEY_CTRL;
 
 			_expressionStackPointer--;
 
-			if (_version < kVersionV2_0)
-				record[7] = (byte)_expressionStack[_expressionStackPointer];
+			if (_version < kVersionV2_0 || _version >= kVersionV2_0_2)
+				record[shiftOffset] = (byte)_expressionStack[_expressionStackPointer];
 			else if ((_expressionStack[_expressionStackPointer] & 1) != 0)
 				record[6] |= TG_SCRIPT_V2_0_KEY_SHIFT;
 		}
@@ -3010,6 +3123,9 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		if (_version < kVersionV2_0_1)
 			break;
 
+		if (_version >= kVersionV2_0_2)
+			_expressionStackPointer--;
+
 		_expressionStackPointer--;
 		static_cast<ResourceLibrary_v1_2_4 *>(resourceLib())->resCacheSegment(_file, _expressionStack[_expressionStackPointer]);
 		break;
@@ -3025,6 +3141,151 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 	case 240:
 		if (_version >= kVersionV2_0_1)
 			discardOtherSceneEntries();
+
+		break;
+
+	case 241:
+		if (_version < kVersionV2_0_2)
+			break;
+
+		_expressionStackPointer -= 3;
+		_expressionStack[_expressionStackPointer - 1] = 0;
+		break;
+
+	case 242:
+		if (_version < kVersionV2_0_2)
+			break;
+
+		_expressionStackPointer--;
+		_pauseScript = _expressionStack[_expressionStackPointer];
+		break;
+
+	case 243: {
+		if (_version < kVersionV2_0_2)
+			break;
+
+		_expressionStackPointer--;
+		const char *source = getStringFromId(_expressionStack[_expressionStackPointer]);
+		_expressionStackPointer--;
+		uint16 id = _expressionStack[_expressionStackPointer];
+		char *destination = getStringFromId(id);
+
+		if (!destination || !source)
+			break;
+
+		uint32 room = getStringRoom(id);
+		uint32 length = strlen(destination);
+		uint32 count = strlen(source);
+
+		if (length >= room) {
+			warning("TopgunEngine_v1_2_4::evaluateBuiltinFunction(): the string %d is not terminated", id);
+			break;
+		}
+
+		if (count >= room - length) {
+			warning("TopgunEngine_v1_2_4::evaluateBuiltinFunction(): built-in 243 writes past the end of the string %d", id);
+			count = room - length - 1;
+		}
+
+		memmove(destination + length, source, count);
+		destination[length + count] = '\0';
+		break;
+	}
+
+	case 244:
+	case 245: {
+		if (_version < kVersionV2_0_2)
+			break;
+
+		uint16 limit = 0;
+
+		if (code == 245) {
+			_expressionStackPointer--;
+			limit = _expressionStack[_expressionStackPointer];
+		}
+
+		_expressionStackPointer--;
+		const char *source = getStringFromId(_expressionStack[_expressionStackPointer]);
+		_expressionStackPointer--;
+		uint16 id = _expressionStack[_expressionStackPointer];
+		char *destination = getStringFromId(id);
+
+		if (!destination || !source || (code == 245 && limit == 0))
+			break;
+
+		uint32 room = getStringRoom(id);
+		uint32 count = strlen(source);
+
+		if (code == 245 && count >= limit)
+			count = limit - 1;
+
+		if (count >= room) {
+			warning("TopgunEngine_v1_2_4::evaluateBuiltinFunction(): built-in %d writes past the end of the string %d", code, id);
+			count = room - 1;
+		}
+
+		memmove(destination, source, count);
+		destination[count] = '\0';
+		break;
+	}
+
+	case 246: {
+		if (_version < kVersionV2_0_2)
+			break;
+
+		_expressionStackPointer--;
+		uint16 id = _expressionStack[_expressionStackPointer];
+
+		if ((id & TG_HOST_V1_2_STRING_ID_CONSTANT) != 0)
+			break;
+
+		char *destination = getStringFromId(id);
+		if (!destination)
+			break;
+
+		Common::String path = _resourcePath.appendComponent(_sceneEntries[0].name).toString('\\');
+		uint32 room = getStringRoom(id);
+
+		if (path.size() >= room)
+			warning("TopgunEngine_v1_2_4::evaluateBuiltinFunction(): the path '%s' does not fit in the string %d", path.c_str(), id);
+
+		Common::strlcpy(destination, path.c_str(), room);
+		break;
+	}
+
+	case 247:
+		if (_version < kVersionV2_0_2)
+			break;
+
+		_expressionStackPointer--;
+		static_cast<ResourceLibrary_v1_2_4 *>(resourceLib())->resDeleteSegment(_file, _expressionStack[_expressionStackPointer]);
+		break;
+
+	case 248: {
+		if (_version < kVersionV2_0_2)
+			break;
+
+		byte record[6];
+
+		memset(record, 0, sizeof(record));
+		WRITE_LE_UINT16(record, kOpV2_0SetCursorPosition);
+		_expressionStackPointer--;
+		WRITE_LE_UINT16(record + 4, _expressionStack[_expressionStackPointer]);
+		_expressionStackPointer--;
+		WRITE_LE_UINT16(record + 2, _expressionStack[_expressionStackPointer]);
+		o_setCursorPosition(record);
+		break;
+	}
+
+	case 249:
+		if (_version == kVersionV2_0_2)
+			_expressionStackPointer -= 4;
+
+		break;
+
+	case 250:
+		if (_version == kVersionV2_0_2)
+			_expressionStackPointer -= 5;
 
 		break;
 

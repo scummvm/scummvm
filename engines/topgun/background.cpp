@@ -635,7 +635,11 @@ bool TopgunEngine_v1_2::setBackgroundWithWipeEffect(const byte *record) {
 		if (!bitmap)
 			return false;
 
-		executeWipeEffect(record + 0x0A, bitmap, _backgroundBitmap);
+		uint16 paramsOffset = 0x0A;
+		if (_version >= kVersionV2_0_2)
+			paramsOffset = 0x0C;
+
+		executeWipeEffect(record + paramsOffset, bitmap, _backgroundBitmap);
 		utilsLibrary()->tgFree(bitmap);
 		return true;
 	}
@@ -1081,6 +1085,9 @@ void TopgunEngine_v1_2_4::setBackgroundByMode(const byte *record) {
 
 		if (_version >= kVersionV2_0)
 			color = record[9];
+
+		if (_version >= kVersionV2_0_2)
+			color = record[0x0A];
 
 		clearBackground();
 

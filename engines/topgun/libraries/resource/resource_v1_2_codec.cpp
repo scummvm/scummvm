@@ -357,7 +357,7 @@ uint32 ResourceLibrary_v1_2::decodeRleSegment(byte *destination, const byte *sou
 	return output - destination;
 }
 
-void ResourceLibrary_v1_2::rleExpandBitmap(byte *destination, uint32 destinationSize, const byte *source, uint32 sourceSize) {
+void ResourceLibrary_v1_2::rleExpandBitmap(byte *destination, uint32 destinationSize, const byte *source, uint32 sourceSize, const byte *data) {
 	uint32 headerLength = READ_LE_UINT16(source);
 	uint32 padding = (uint16)(READ_LE_UINT16(source + TG_RES_V1_2_BITMAP_PITCH_OFFSET) - READ_LE_UINT16(source + TG_RES_V1_2_3_1_BITMAP_WIDTH_OFFSET));
 
@@ -367,14 +367,14 @@ void ResourceLibrary_v1_2::rleExpandBitmap(byte *destination, uint32 destination
 	const byte *sourceEnd = (sourceSize == TG_RES_V1_2_SIZE_UNKNOWN) ? nullptr : source + sourceSize;
 	DecodeLimits limits(sourceEnd, destination + destinationSize);
 
-	if (!limits.sourceAvailable(source, headerLength + tableSize)) {
+	if (!limits.sourceAvailable(source, headerLength) || !limits.sourceAvailable(data, tableSize)) {
 		warning("ResourceLibrary_v1_2::rleExpandBitmap(): bitmap header overruns its buffer");
 		return;
 	}
 
 	memcpy(destination, source, headerLength);
 
-	const byte *input = source + headerLength + tableSize;
+	const byte *input = data + tableSize;
 	byte *output = destination + headerLength;
 
 	while (true) {

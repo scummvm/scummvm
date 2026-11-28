@@ -29,6 +29,7 @@ const PlainGameDescriptor topgunGames[] = {
 	{ "junglegames", "Timon & Pumbaa's Jungle Games" },
 	{ "aceventura", "Ace Ventura: The CD-Rom Game" },
 	{ "greatword", "Howie's Great Word Adventure" },
+	{ "greatreading", "Howie's Great Reading Adventure" },
 	{ "bestshot", "Bill Plympton's Take Your Best Shot" },
 	{ "headshot", "Bill Plympton's Take Your Best Shot: Head Shot" },
 	{ "hotshot", "Bill Plympton's Take Your Best Shot: Hot Shot" },
@@ -78,6 +79,7 @@ const char *const directoryGlobs[] = {
 	"WORD",
 	"WORD_AR",
 	"WORD_NR",
+	"GRA",
 	nullptr
 };
 
@@ -671,6 +673,16 @@ const ADGameDescription gameDescriptions[] = {
 		Common::EN_ANY,
 		Common::kPlatformWindows,
 		ADGF_UNSTABLE | ADGF_DEMO,
+		GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+	},
+
+	{
+		"greatreading",
+		"",
+		AD_ENTRY1s("READING.BIN", "e8668341694c1b3432453888be67bb4d", 83627),
+		Common::EN_ANY,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
 		GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
 	},
 

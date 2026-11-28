@@ -286,6 +286,7 @@
 #define TG_TEXT_V1_2_4_HEADER_SIZE               20
 #define TG_TEXT_V1_2_4_SHORT_HEADER_SIZE         18
 #define TG_TEXT_V1_2_4_EDIT_RECORD_SIZE          12
+#define TG_TEXT_V2_0_2_EDIT_RECORD_SIZE          14
 #define TG_TEXT_V1_2_4_FACE_SIZE                 32
 
 // INI file
@@ -627,7 +628,7 @@ struct TextObject_v1_2 {
 	bool fontOwned;
 	uint16 fontHandle;
 	uint16 color;
-	byte edit[TG_TEXT_V1_2_4_EDIT_RECORD_SIZE];
+	byte edit[TG_TEXT_V2_0_2_EDIT_RECORD_SIZE];
 	bool leadByteBuffered;
 	byte leadByte;
 	byte data[TG_TEXT_V1_2_1_HEADER_SIZE];
@@ -676,10 +677,11 @@ struct KeyEntry_v1_2 {
 	uint16 plain;
 	uint16 shift;
 	uint16 ctrl;
+	uint16 ctrlShift;
 	uint16 keyUp;
 	byte disabled;
 
-	KeyEntry_v1_2() : plain(0), shift(0), ctrl(0), keyUp(0), disabled(0) {}
+	KeyEntry_v1_2() : plain(0), shift(0), ctrl(0), ctrlShift(0), keyUp(0), disabled(0) {}
 };
 
 struct ClickRegion_v1_2 {
@@ -921,6 +923,7 @@ protected:
 	void releaseCurrentBackgroundRecord();
 	void refreshGamePalette();
 	virtual char *getStringFromId(uint16 id);
+	uint32 getStringRoom(uint16 id);
 
 	// Resources
 	void freeBitmapBlobIfUnreferenced(uint16 id) override;
@@ -1083,7 +1086,7 @@ protected:
 	void o_stopMidi(const byte *record); // 81
 	void o_setDeviceGroupBinding(const byte *record); // 82
 	void o_deviceGroupButtonState(const byte *record); // 83
-	void o_setDeviceGroupScript(const byte *record); // 84
+	uint16 o_setDeviceGroupScript(const byte *record); // 84
 	void o_deviceGroupLatch(const byte *record); // 85
 	void o_setDeviceGroupBindingB(const byte *record); // 86
 	void o_setDeviceGroupFlag(const byte *record); // 87
@@ -1233,6 +1236,7 @@ protected:
 	uint16 _currentSceneIndex = 0;
 	uint16 _previousSceneIndex = 0;
 	Common::String _containerTitle;
+	uint16 _entryScriptId = 0;
 	byte *_resourceNameOffsets = nullptr;
 	bool _debugNameTable = false;
 

@@ -117,7 +117,9 @@ void TopgunEngine_v1_2::hideSourceSpriteAndAddFrameRefs(const SpriteInfo_v1_2 &i
 	uint16 memberCountOffset = shift + ((_version >= kVersionV1_2_3_1) ? TG_HOST_V1_2_4_SPRITE_DATA_MEMBER_COUNT : TG_HOST_V1_2_SPRITE_DATA_MEMBER_COUNT);
 	uint16 membersOffset = shift + ((_version >= kVersionV1_2_3_1) ? TG_HOST_V1_2_4_SPRITE_DATA_MEMBERS : TG_HOST_V1_2_SPRITE_DATA_MEMBERS);
 
-	if (_version >= kVersionV1_2_12)
+	if (_version >= kVersionV2_0_2)
+		membersOffset = TG_HOST_V2_0_2_SPRITE_DATA_MEMBERS;
+	else if (_version >= kVersionV1_2_12)
 		membersOffset = TG_HOST_V1_2_12_SPRITE_DATA_MEMBERS;
 
 	uint16 count = READ_LE_UINT16(data + memberCountOffset);
@@ -238,7 +240,9 @@ bool TopgunEngine_v1_2::appendQueueBitmapsToSprite(const SpriteInfo_v1_2 &info, 
 	uint16 memberCountOffset = shift + ((_version >= kVersionV1_2_3_1) ? TG_HOST_V1_2_4_SPRITE_DATA_MEMBER_COUNT : TG_HOST_V1_2_SPRITE_DATA_MEMBER_COUNT);
 	uint16 membersOffset = shift + ((_version >= kVersionV1_2_3_1) ? TG_HOST_V1_2_4_SPRITE_DATA_MEMBERS : TG_HOST_V1_2_SPRITE_DATA_MEMBERS);
 
-	if (_version >= kVersionV1_2_12)
+	if (_version >= kVersionV2_0_2)
+		membersOffset = TG_HOST_V2_0_2_SPRITE_DATA_MEMBERS;
+	else if (_version >= kVersionV1_2_12)
 		membersOffset = TG_HOST_V1_2_12_SPRITE_DATA_MEMBERS;
 
 	uint16 bitmapResourceIdOffset = (_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_BITMAP_RESOURCE_ID : TG_HOST_V1_2_BITMAP_RESOURCE_ID;
@@ -317,7 +321,9 @@ void TopgunEngine_v1_2::trimSpriteQueueBitmaps(uint16 id) {
 	uint16 memberCountOffset = shift + ((_version >= kVersionV1_2_3_1) ? TG_HOST_V1_2_4_SPRITE_DATA_MEMBER_COUNT : TG_HOST_V1_2_SPRITE_DATA_MEMBER_COUNT);
 	uint16 membersOffset = shift + ((_version >= kVersionV1_2_3_1) ? TG_HOST_V1_2_4_SPRITE_DATA_MEMBERS : TG_HOST_V1_2_SPRITE_DATA_MEMBERS);
 
-	if (_version >= kVersionV1_2_12)
+	if (_version >= kVersionV2_0_2)
+		membersOffset = TG_HOST_V2_0_2_SPRITE_DATA_MEMBERS;
+	else if (_version >= kVersionV1_2_12)
 		membersOffset = TG_HOST_V1_2_12_SPRITE_DATA_MEMBERS;
 
 	uint16 capacity;

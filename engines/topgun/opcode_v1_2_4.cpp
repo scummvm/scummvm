@@ -33,10 +33,12 @@ bool TopgunEngine_v1_2_4::o_playWave(uint16 waveId, const byte *params) {
 		return TopgunEngine_v1_2::o_playWave(waveId, params);
 
 	uint16 parametersSize = TG_AUDIO_V1_2_4_PLAY_PARAMS_SIZE;
-	if (_version >= kVersionV2_0)
+	if (_version >= kVersionV2_0_2)
+		parametersSize = TG_SCRIPT_V2_0_2_WAVE_BLOCK_SIZE;
+	else if (_version >= kVersionV2_0)
 		parametersSize = TG_SCRIPT_V2_0_WAVE_BLOCK_SIZE;
 
-	byte parameters[TG_AUDIO_V1_2_4_PLAY_PARAMS_SIZE] = {};
+	byte parameters[TG_SCRIPT_V2_0_2_WAVE_BLOCK_SIZE] = {};
 	memcpy(parameters, params, parametersSize);
 
 	uint16 notifyValue = 0;
@@ -148,12 +150,20 @@ int32 TopgunEngine_v1_2_4::applyArithmeticOperand(int32 accumulator, const byte 
 }
 
 bool TopgunEngine_v1_2_4::o_conditionalRunScript(const byte *record, uint16 &size) {
-	uint16 operandA = operandValue(READ_LE_UINT16(record + 8));
-	uint16 operandB = operandValue(READ_LE_UINT16(record + 10));
-	uint16 hit = evaluateCondition(record[12], operandA, operandB);
+	uint16 operands = 8;
+	uint16 conditionalSize = TG_SCRIPT_V1_2_4_CONDITIONAL_SIZE;
+
+	if (_version >= kVersionV2_0_2) {
+		operands = 10;
+		conditionalSize = TG_SCRIPT_V2_0_2_CONDITIONAL_SIZE;
+	}
+
+	uint16 operandA = operandValue(READ_LE_UINT16(record + operands));
+	uint16 operandB = operandValue(READ_LE_UINT16(record + operands + 2));
+	uint16 hit = evaluateCondition(record[operands + 4], operandA, operandB);
 	uint16 script;
 
-	size = TG_SCRIPT_V1_2_4_CONDITIONAL_SIZE;
+	size = conditionalSize;
 
 	if (hit != 0) {
 		script = READ_LE_UINT16(record + 2);
@@ -325,7 +335,7 @@ void TopgunEngine_v1_2_4::o_listRunScript(const byte *record) {
 	bool runFailScript = (record[8] != 0);
 	bool advanceIndex = (record[9] != 0);
 
-	if (_version >= kVersionV2_0) {
+	if (_version >= kVersionV2_0 && _version < kVersionV2_0_2) {
 		runFailScript = ((record[8] & TG_SCRIPT_V2_0_LIST_RUN_FAIL_SCRIPT) != 0);
 		advanceIndex = ((record[8] & TG_SCRIPT_V2_0_LIST_ADVANCE) != 0);
 	}
@@ -351,8 +361,12 @@ uint16 TopgunEngine_v1_2_4::o_conditionalSkip(const byte *record) {
 	uint16 operandA = operandValue(READ_LE_UINT16(record + 4));
 	uint16 operandB = operandValue(READ_LE_UINT16(record + 6));
 
-	if (evaluateCondition(record[8], operandA, operandB) != 0)
+	if (evaluateCondition(record[8], operandA, operandB) != 0) {
+		if (_version >= kVersionV2_0_2)
+			return TG_SCRIPT_V2_0_2_SKIP_TAKEN_SIZE;
+
 		return TG_SCRIPT_V1_2_4_SKIP_TAKEN_SIZE;
+	}
 
 	return READ_LE_UINT16(record + 2);
 }
@@ -442,7 +456,11 @@ void TopgunEngine_v1_2_4::o_setPaletteEntries(const byte *record) {
 
 		spriteLib()->spriteChangePalette(first, count, _palette + first * TG_DISPLAY_PALETTE_ENTRY_SIZE, animate, false);
 	} else {
-		spriteLib()->spriteChangePalette(first, count, record + TG_SCRIPT_V1_2_4_PALETTE_ENTRIES_OFFSET, animate, true);
+		uint16 entriesOffset = TG_SCRIPT_V1_2_4_PALETTE_ENTRIES_OFFSET;
+		if (_version >= kVersionV2_0_2)
+			entriesOffset = TG_SCRIPT_V2_0_2_PALETTE_ENTRIES_OFFSET;
+
+		spriteLib()->spriteChangePalette(first, count, record + entriesOffset, animate, true);
 	}
 }
 

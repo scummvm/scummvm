@@ -159,6 +159,7 @@
 #define TG_RES_V2_0_HEADER_SIZE                    0x1A2
 #define TG_RES_V2_0_MAX_RESIDENT_CHUNKS            48
 #define TG_RES_V2_0_MAX_SEGMENTS                   16
+#define TG_RES_V2_0_2_MAX_SEGMENTS                 100
 
 // Resource types of runtime 2.0.1
 #define TG_RES_V2_0_1_DISK_LAST_TYPE               12
@@ -289,7 +290,7 @@ protected:
 		byte fullHeader[TG_RES_V2_0_HEADER_SIZE];
 		uint32 limits[TG_RES_V2_0_MAX_RESIDENT_CHUNKS + 1];
 		byte *residentChunks[TG_RES_V2_0_MAX_RESIDENT_CHUNKS];
-		Common::File *segments[TG_RES_V2_0_MAX_SEGMENTS];
+		Common::File *segments[TG_RES_V2_0_2_MAX_SEGMENTS];
 		byte *variablePairs;
 		uint16 chunkCount;
 		uint16 maxFadeColors;
@@ -319,7 +320,7 @@ protected:
 			for (uint16 i = 0; i < TG_RES_V2_0_MAX_RESIDENT_CHUNKS; i++)
 				residentChunks[i] = nullptr;
 
-			for (uint16 i = 0; i < TG_RES_V2_0_MAX_SEGMENTS; i++)
+			for (uint16 i = 0; i < TG_RES_V2_0_2_MAX_SEGMENTS; i++)
 				segments[i] = nullptr;
 		}
 	};
@@ -356,8 +357,8 @@ protected:
 	uint16 registerWaveInfo(WaveStreamInfo *info);
 
 	// Bitmaps
-	byte *expandCelBitmapRecord(ResourceFile *file, byte *source, uint32 sourceSize, uint32 *outSize);
-	bool extractCompressedResourceToFile(uint16 file, ResourceFile *record, Common::WriteStream *output, uint32 compressedSize, uint32 rawSize);
+	byte *expandCelBitmapRecord(ResourceFile *file, byte *source, uint32 sourceSize, uint32 *outSize, const byte *data = nullptr);
+	bool extractCompressedResourceToFile(Common::File *stream, ResourceFile *record, Common::WriteStream *output, uint32 compressedSize, uint32 rawSize);
 
 	// Segment stream decoder
 	LzwState *lzwCreateStateFar();
@@ -366,7 +367,7 @@ protected:
 	void lzwFreeState(LzwState *state);
 	static uint32 decodeSegmentedBitmapStream(LzwState *state, const byte *source, byte *destination, DecodeLimits &limits);
 	bool decodeSegmentedBitmapStream(LzwState *state, const byte *source, byte *destination, uint32 remaining, const byte *sourceEnd);
-	static void rleExpandBitmap(byte *destination, uint32 destinationSize, const byte *source, uint32 sourceSize);
+	static void rleExpandBitmap(byte *destination, uint32 destinationSize, const byte *source, uint32 sourceSize, const byte *data);
 	static void lzwInitCodeWidth(LzwState *state, uint16 bits);
 	static uint16 lzwReadCode(LzwState *state, const byte *&source, DecodeLimits &limits);
 	static uint16 lzwWriteString(LzwState *state, uint16 code, byte *&output, DecodeLimits &limits);
@@ -379,6 +380,8 @@ protected:
 
 	// Header size of the containers with the 0x50 byte records
 	uint16 _recordsHeaderSize = TG_RES_V1_2_1_HEADER_SIZE;
+
+	uint16 _numSegmentSlots = TG_RES_V2_0_MAX_SEGMENTS;
 
 	TopgunEngine_v1_2 *engine() const;
 };

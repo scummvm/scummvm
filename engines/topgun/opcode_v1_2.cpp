@@ -1022,15 +1022,31 @@ void TopgunEngine_v1_2::o_setMidiParams(const byte *record) {
 
 void TopgunEngine_v1_2::o_setVolume(const byte *record) {
 	bool up = (record[2] != 0);
+	bool set = false;
+	uint16 volume = 0;
+
+	if (_version >= kVersionV2_0_2) {
+		up = (record[2] == 0);
+		set = (record[2] == TG_SCRIPT_V2_0_2_VOLUME_SET);
+
+		if (set) {
+			volume = static_cast<TopgunEngine_v2_0 *>(this)->resolveScriptOperand(READ_LE_UINT16(record + 5), record[4]);
+
+			if (volume > TG_SCRIPT_V2_0_2_MAX_VOLUME)
+				volume = TG_SCRIPT_V2_0_2_MAX_VOLUME;
+
+			volume <<= TG_SCRIPT_V2_0_2_VOLUME_SHIFT;
+		}
+	}
 
 	if (record[3] == 0 || record[3] == 1)
-		audioLib()->audioSetCdVolume(stepVolumeLevels5Bit(audioLib()->audioGetCdVolume(), up));
+		audioLib()->audioSetCdVolume(set ? volume : stepVolumeLevels5Bit(audioLib()->audioGetCdVolume(), up));
 
 	if (record[3] == 0 || record[3] == 2)
-		audioLib()->audioSetMidiVolume(stepVolumeLevels5Bit(audioLib()->audioGetMidiVolume(), up));
+		audioLib()->audioSetMidiVolume(set ? volume : stepVolumeLevels5Bit(audioLib()->audioGetMidiVolume(), up));
 
 	if (record[3] == 0 || record[3] == 3)
-		audioLib()->audioSetWaveVolume(stepVolumeLevels5Bit(audioLib()->audioGetWaveVolume(), up));
+		audioLib()->audioSetWaveVolume(set ? volume : stepVolumeLevels5Bit(audioLib()->audioGetWaveVolume(), up));
 }
 
 Common::String TopgunEngine_v1_2::formatWindowsString(const char *format, const FormatArgument_v1_2 *arguments, uint16 count) {

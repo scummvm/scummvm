@@ -61,7 +61,8 @@ enum EngineVersion {
 	kVersionV1_2_11 = 1310,
 	kVersionV1_2_12 = 1320,
 	kVersionV2_0 = 2000,
-	kVersionV2_0_1 = 2010
+	kVersionV2_0_1 = 2010,
+	kVersionV2_0_2 = 2020
 };
 
 class AudioLibrary;

@@ -690,6 +690,9 @@ void TopgunEngine_v1_2::handleMouseButtonMessage(const Message &message) {
 				disabledOffset = TG_INPUT_V1_2_7_1_OBJECT_DISABLED;
 			}
 
+			if (_version >= kVersionV2_0_2)
+				draggableOffset = TG_INPUT_V2_0_2_OBJECT_DRAGGABLE;
+
 			if (object[draggableOffset] != 0) {
 				_dragSpriteId = clickedId;
 				_dragStartX = point.x;
@@ -920,7 +923,9 @@ void TopgunEngine_v1_2::handleKeyDownMessage(Common::KeyCode keycode, bool shift
 
 	uint16 script;
 
-	if (shift)
+	if (_version >= kVersionV2_0_2 && shift && ctrl)
+		script = entry.ctrlShift;
+	else if (shift)
 		script = entry.shift;
 	else if (ctrl)
 		script = entry.ctrl;
@@ -953,7 +958,7 @@ void TopgunEngine_v1_2::handleCharMessage(uint16 character) {
 		// The period has the value of the Delete key code, the original clears the text for both
 		changed = textEditBackspace(object, true);
 	} else if (character >= TG_HOST_V1_2_CHAR_FIRST_PRINTABLE || (_version >= kVersionV1_2_1 && character == 0x0A)) {
-		if (_version < kVersionV1_2_4 || character != 0x40)
+		if (_version < kVersionV1_2_4 || _version >= kVersionV2_0_2 || character != 0x40)
 			changed = textEditAppendChar(object, (byte)character);
 	}
 
@@ -1017,13 +1022,21 @@ void TopgunEngine_v1_2::o_bindKeyScript(const byte *record) {
 		last = key;
 	}
 
+	bool ctrlShiftFlag = false;
 	bool ctrlFlag;
 	bool shiftFlag;
 	bool enableFlag;
 	bool disableFlag;
 	bool keyUpFlag;
 
-	if (_version >= kVersionV2_0) {
+	if (_version >= kVersionV2_0_2) {
+		ctrlShiftFlag = (record[8] != 0 && record[9] != 0);
+		ctrlFlag = (record[8] != 0);
+		shiftFlag = (record[9] != 0);
+		enableFlag = (record[0x0A] != 0);
+		disableFlag = (record[0x0B] != 0);
+		keyUpFlag = (record[0x0C] != 0);
+	} else if (_version >= kVersionV2_0) {
 		ctrlFlag = ((record[6] & TG_SCRIPT_V2_0_KEY_CTRL) != 0);
 		shiftFlag = ((record[6] & TG_SCRIPT_V2_0_KEY_SHIFT) != 0);
 		enableFlag = ((record[6] & TG_SCRIPT_V2_0_KEY_ENABLE) != 0);
@@ -1045,7 +1058,9 @@ void TopgunEngine_v1_2::o_bindKeyScript(const byte *record) {
 		} else if (disableFlag) {
 			entry.disabled = 1;
 		} else {
-			if (ctrlFlag)
+			if (ctrlShiftFlag)
+				entry.ctrlShift = READ_LE_UINT16(record + 4);
+			else if (ctrlFlag)
 				entry.ctrl = READ_LE_UINT16(record + 4);
 			else if (shiftFlag)
 				entry.shift = READ_LE_UINT16(record + 4);
@@ -1070,7 +1085,7 @@ bool TopgunEngine_v1_2::o_setClickScript(const byte *record) {
 		disableFlag = record[0x12];
 	}
 
-	if (_version >= kVersionV2_0) {
+	if (_version >= kVersionV2_0 && _version < kVersionV2_0_2) {
 		allFlag = record[0x10] & TG_SCRIPT_V2_0_CLICK_ALL;
 		enableFlag = record[0x10] & TG_SCRIPT_V2_0_CLICK_ENABLE;
 		disableFlag = record[0x10] & TG_SCRIPT_V2_0_CLICK_DISABLE;
@@ -1179,7 +1194,7 @@ void TopgunEngine_v1_2::addOrUpdateClickRegion(const byte *record) {
 		disableFlag = record[0x12];
 	}
 
-	if (_version >= kVersionV2_0) {
+	if (_version >= kVersionV2_0 && _version < kVersionV2_0_2) {
 		enableFlag = record[0x10] & TG_SCRIPT_V2_0_CLICK_ENABLE;
 		disableFlag = record[0x10] & TG_SCRIPT_V2_0_CLICK_DISABLE;
 	}
@@ -1317,6 +1332,9 @@ bool TopgunEngine_v1_2::o_setSpriteObjectProperties(const byte *record) {
 		draggableOffset = TG_INPUT_V1_2_7_1_OBJECT_DRAGGABLE;
 	}
 
+	if (_version >= kVersionV2_0_2)
+		draggableOffset = TG_INPUT_V2_0_2_OBJECT_DRAGGABLE;
+
 	WRITE_LE_UINT16(object + dropScriptOffset, READ_LE_UINT16(record + 6));
 	WRITE_LE_UINT16(object + dragScriptOffset, READ_LE_UINT16(record + 4));
 	object[draggableOffset] = (record[8] == 0) ? 1 : 0;
@@ -1337,7 +1355,7 @@ bool TopgunEngine_v1_2::o_setHoverRegion(const byte *record) {
 	else if (_version >= kVersionV1_2_7_1)
 		clearFlag = record[0x12];
 
-	if (_version >= kVersionV2_0)
+	if (_version >= kVersionV2_0 && _version < kVersionV2_0_2)
 		clearFlag &= TG_SCRIPT_V2_0_HOVER_CLEAR;
 
 	if (_version >= kVersionV1_2_3 && clearFlag != 0) {
@@ -2612,13 +2630,15 @@ void TopgunEngine_v1_2::o_setDeviceGroupFlag(const byte *record) {
 	_deviceGroups[groupIndex].remap = (operandValue(READ_LE_UINT16(record + 4)) != 0) ? 1 : 0;
 }
 
-void TopgunEngine_v1_2::o_setDeviceGroupScript(const byte *record) {
+uint16 TopgunEngine_v1_2::o_setDeviceGroupScript(const byte *record) {
 	uint16 groupIndex = operandValue(READ_LE_UINT16(record + 2));
 
 	if (groupIndex >= TG_DEVICE_V1_2_3_NUM_GROUPS) {
 		warning("TopgunEngine_v1_2::o_setDeviceGroupScript(): group %d is out of range", groupIndex);
-		return;
+		return 0;
 	}
+
+	uint16 previous = _deviceGroups[groupIndex].stateScript;
 
 	uint16 literalBias = TG_HOST_V1_2_4_LITERAL_BIAS;
 	if (_version >= kVersionV2_0)
@@ -2630,6 +2650,8 @@ void TopgunEngine_v1_2::o_setDeviceGroupScript(const byte *record) {
 		_deviceGroups[groupIndex].stateScript = (uint16)(operandValue(READ_LE_UINT16(record + 4)) - literalBias);
 	else
 		_deviceGroups[groupIndex].stateScript = 0;
+
+	return previous;
 }
 
 void TopgunEngine_v1_2::o_deviceGroupButtonState(const byte *record) {

@@ -47,7 +47,7 @@ bool TopgunEngine_v2_0::executeScriptOp(byte *ip, uint16 *advance) {
 
 	case kOpV2_0GetAngle:
 		o2_getAngle(ip);
-		size = 14;
+		size = (_version >= kVersionV2_0_2) ? 16 : 14;
 		break;
 
 	case kOpV2_0StopSprite:
@@ -57,12 +57,12 @@ bool TopgunEngine_v2_0::executeScriptOp(byte *ip, uint16 *advance) {
 
 	case kOpV2_0SetHoverRegion:
 		o2_setHoverRegion(ip);
-		size = 22;
+		size = (_version >= kVersionV2_0_2) ? 28 : 22;
 		break;
 
 	case kOpV2_0SetClickScript:
 		result = o2_setClickScript(ip);
-		size = 18;
+		size = (_version >= kVersionV2_0_2) ? 24 : 18;
 		break;
 
 	case kOpV2_0SetSpriteClipBox:
@@ -81,7 +81,7 @@ bool TopgunEngine_v2_0::executeScriptOp(byte *ip, uint16 *advance) {
 
 	case kOpV2_0AddCollisionPair:
 		result = o2_addCollisionPair(ip);
-		size = 18;
+		size = (_version >= kVersionV2_0_2) ? 22 : 18;
 		break;
 
 	case kOpV2_0Cosine:
@@ -114,12 +114,12 @@ bool TopgunEngine_v2_0::executeScriptOp(byte *ip, uint16 *advance) {
 
 	case kOpV2_0SetSpriteObjectProperties:
 		result = o2_setSpriteObjectProperties(ip);
-		size = 10;
+		size = (_version >= kVersionV2_0_2) ? 12 : 10;
 		break;
 
 	case kOpV2_0BeginTextEdit:
 		result = o2_beginTextEdit(ip);
-		size = 12;
+		size = (_version >= kVersionV2_0_2) ? 14 : 12;
 		break;
 
 	case kOpV2_0GotoScene:
@@ -176,7 +176,7 @@ bool TopgunEngine_v2_0::executeScriptOp(byte *ip, uint16 *advance) {
 
 	case kOpV2_0GetIntersect:
 		o2_getIntersect(ip);
-		size = 24;
+		size = (_version >= kVersionV2_0_2) ? 30 : 24;
 		break;
 
 	case kOpV2_0GetSpritePosition:
@@ -211,12 +211,12 @@ bool TopgunEngine_v2_0::executeScriptOp(byte *ip, uint16 *advance) {
 
 	case kOpV2_0SetDeviceGroupBinding:
 		o2_setDeviceGroupBinding(ip);
-		size = 16;
+		size = (_version >= kVersionV2_0_2) ? 18 : 16;
 		break;
 
 	case kOpV2_0DeviceGroupButtonState:
 		o2_deviceGroupButtonState(ip);
-		size = 10;
+		size = (_version >= kVersionV2_0_2) ? 12 : 10;
 		break;
 
 	case kOpV2_0SetDeviceGroupScript:
@@ -245,7 +245,7 @@ bool TopgunEngine_v2_0::executeScriptOp(byte *ip, uint16 *advance) {
 
 	case kOpV2_0BindKeyScript:
 		o2_bindKeyScript(ip);
-		size = 8;
+		size = (_version >= kVersionV2_0_2) ? 14 : 8;
 		break;
 
 	case kOpV2_0CancelScriptTimer:
@@ -286,7 +286,7 @@ bool TopgunEngine_v2_0::executeScriptOp(byte *ip, uint16 *advance) {
 
 	case kOpV2_0MoveSprite:
 		o2_moveSprite(ip);
-		size = 10;
+		size = (_version >= kVersionV2_0_2) ? 12 : 10;
 		break;
 
 	case kOpV2_0SetPauseScript:
@@ -306,12 +306,12 @@ bool TopgunEngine_v2_0::executeScriptOp(byte *ip, uint16 *advance) {
 
 	case kOpV2_0PlayWave:
 		result = o2_playWave(ip);
-		size = 28;
+		size = (_version >= kVersionV2_0_2) ? 32 : 28;
 		break;
 
 	case kOpV2_0PostScript:
 		o2_postScript(ip);
-		size = 10;
+		size = (_version >= kVersionV2_0_2) ? 12 : 10;
 		break;
 
 	case kOpV2_0Random:
@@ -346,7 +346,7 @@ bool TopgunEngine_v2_0::executeScriptOp(byte *ip, uint16 *advance) {
 
 	case kOpV2_0SetBackground:
 		o2_setBackground(ip);
-		size = 16;
+		size = (_version >= kVersionV2_0_2) ? 18 : 16;
 		break;
 
 	case kOpV2_0RoundRobinRunScript:
@@ -366,7 +366,7 @@ bool TopgunEngine_v2_0::executeScriptOp(byte *ip, uint16 *advance) {
 
 	case kOpV2_0SetPaletteEntries:
 		o2_setPaletteEntries(ip);
-		size = 12;
+		size = (_version >= kVersionV2_0_2) ? 14 : 12;
 		break;
 
 	case kOpV2_0LoadPaletteResource:
@@ -381,12 +381,12 @@ bool TopgunEngine_v2_0::executeScriptOp(byte *ip, uint16 *advance) {
 
 	case kOpV2_0SetSpritePosition:
 		result = o2_setSpritePosition(ip);
-		size = 10;
+		size = (_version >= kVersionV2_0_2) ? 12 : 10;
 		break;
 
 	case kOpV2_0SetSpriteQueue:
 		result = o2_setSpriteQueue(ip);
-		size = 8;
+		size = (_version >= kVersionV2_0_2) ? 10 : 8;
 		break;
 
 	case kOpV2_0FormatString:
@@ -406,12 +406,12 @@ bool TopgunEngine_v2_0::executeScriptOp(byte *ip, uint16 *advance) {
 
 	case kOpV2_0SetScriptTimer:
 		o2_setScriptTimer(ip);
-		size = 12;
+		size = (_version >= kVersionV2_0_2) ? 14 : 12;
 		break;
 
 	case kOpV2_0SetVolume:
 		o_setVolume(ip);
-		size = 4;
+		size = (_version >= kVersionV2_0_2) ? 7 : 4;
 		break;
 
 	case kOpV2_0StopCD:
@@ -437,7 +437,7 @@ bool TopgunEngine_v2_0::executeScriptOp(byte *ip, uint16 *advance) {
 
 	case kOpV2_0ListRunScript:
 		o2_listRunScript(ip);
-		size = 10;
+		size = (_version >= kVersionV2_0_2) ? 12 : 10;
 		break;
 
 	case kOpV2_0Switch:
@@ -450,12 +450,12 @@ bool TopgunEngine_v2_0::executeScriptOp(byte *ip, uint16 *advance) {
 
 	case kOpV2_0TransferSprite:
 		o2_transferSprite(ip);
-		size = 10;
+		size = (_version >= kVersionV2_0_2) ? 12 : 10;
 		break;
 
 	case kOpV2_0ClipLineToRect:
 		o2_clipLineToRect(ip);
-		size = 22;
+		size = (_version >= kVersionV2_0_2) ? 28 : 22;
 		break;
 
 	case kOpV2_0IsSpriteBusy:
@@ -469,7 +469,7 @@ bool TopgunEngine_v2_0::executeScriptOp(byte *ip, uint16 *advance) {
 
 	case kOpV2_0SetDisplayZoom:
 		o2_setDisplayZoom(ip);
-		size = 10;
+		size = (_version >= kVersionV2_0_2) ? 12 : 10;
 		break;
 
 	default:
@@ -487,6 +487,59 @@ bool TopgunEngine_v2_0::executeScriptOp(byte *ip, uint16 *advance) {
 }
 
 uint16 TopgunEngine_v2_0::getScriptOpSize(const byte *ip) {
+	if (_version >= kVersionV2_0_2) {
+		switch (READ_LE_UINT16(ip)) {
+		case kOpV2_0SetVolume:
+			return 7;
+
+		case kOpV2_0SetSpriteQueue:
+			return 10;
+
+		case kOpV2_0SetSpriteObjectProperties:
+		case kOpV2_0DeviceGroupButtonState:
+		case kOpV2_0MoveSprite:
+		case kOpV2_0PostScript:
+		case kOpV2_0SetSpritePosition:
+		case kOpV2_0ListRunScript:
+		case kOpV2_0TransferSprite:
+		case kOpV2_0SetDisplayZoom:
+			return 12;
+
+		case kOpV2_0BeginTextEdit:
+		case kOpV2_0BindKeyScript:
+		case kOpV2_0SetPaletteEntries:
+		case kOpV2_0SetScriptTimer:
+			return 14;
+
+		case kOpV2_0GetAngle:
+			return 16;
+
+		case kOpV2_0ConditionalRunScript:
+		case kOpV2_0SetDeviceGroupBinding:
+		case kOpV2_0SetBackground:
+			return 18;
+
+		case kOpV2_0AddCollisionPair:
+			return 22;
+
+		case kOpV2_0SetClickScript:
+			return 24;
+
+		case kOpV2_0SetHoverRegion:
+		case kOpV2_0ClipLineToRect:
+			return 28;
+
+		case kOpV2_0GetIntersect:
+			return 30;
+
+		case kOpV2_0PlayWave:
+			return 32;
+
+		default:
+			break;
+		}
+	}
+
 	switch (READ_LE_UINT16(ip)) {
 	case kOpV2_0CallScript:
 		return (ip[TG_SCRIPT_V2_0_CALL_COUNT] + 4) * 2;

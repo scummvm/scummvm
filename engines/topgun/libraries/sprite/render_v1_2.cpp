@@ -1584,12 +1584,16 @@ void SpriteLibrary_v1_2_4::scrollSprite(uint16 sprite, int16 deltaX, int16 delta
 		return;
 
 	if (READ_LE_UINT16(command) == kSprV1_2_4OpQuadPath) {
-		for (uint16 offset = 0x0E; offset <= 0x16; offset += 4) {
+		uint16 firstOffset = (_engine->_version >= kVersionV2_0_2) ? 0x12 : 0x0E;
+		for (uint16 offset = firstOffset; offset <= firstOffset + 8; offset += 4) {
 			WRITE_LE_UINT16(command + offset, (uint16)(READ_LE_UINT16(command + offset) + deltaX));
 			WRITE_LE_UINT16(command + offset + 2, (uint16)(READ_LE_UINT16(command + offset + 2) + deltaY));
 		}
 	} else if (READ_LE_UINT16(command) == kSprV1_2_4OpLinearMove) {
 		uint16 firstOffset = (_engine->_version >= kVersionV2_0) ? 0x0A : 0x0C;
+		if (_engine->_version >= kVersionV2_0_2)
+			firstOffset = 0x0E;
+
 		for (uint16 offset = firstOffset; offset <= firstOffset + 4; offset += 4) {
 			WRITE_LE_UINT16(command + offset, (uint16)(READ_LE_UINT16(command + offset) + deltaX));
 			WRITE_LE_UINT16(command + offset + 2, (uint16)(READ_LE_UINT16(command + offset + 2) + deltaY));

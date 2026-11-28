@@ -261,6 +261,11 @@ bool TopgunEngine_v1_2_4::rtStartup(bool runChecks) {
 	if (getGameId() == "greatword")
 		return runStartup("Howie's Great Word Adventure", "WORD.BIN");
 
+	if (getGameId() == "greatreading") {
+		addGameSubDirectory("GRA");
+		return runStartup("Howie's Great Reading Adventure", "READING.BIN");
+	}
+
 	return runStartup("Battle Beast", "BEAST.BIN");
 }
 
@@ -305,6 +310,8 @@ bool TopgunEngine_v1_2_4::initApplication(const Common::String &title) {
 
 		_maxJoySticks = getPrivateProfileInt(title.c_str(), "MaxJoySticks", 2);
 		_cursorMode = 1;
+		if (_version >= kVersionV2_0_2)
+			_screenSaverOption = 0;
 		utilsLibrary()->memSetNotify(1);
 		joystickInit();
 		_inputTimeout = getPrivateProfileInt("Input", "Timeout", 200);
@@ -550,7 +557,7 @@ void TopgunEngine_v1_2_4::handleAppShutdown() {
 		static_cast<TopgunEngine_v2_0 *>(this)->callScriptWithArguments(record);
 	}
 
-	if (_version >= kVersionV1_2_12 && !_pluginLibraries.empty()) {
+	if (_version >= kVersionV1_2_12 && _version < kVersionV2_0_2 && !_pluginLibraries.empty()) {
 		unloadAllPluginModules();
 		postMessage(kMsgClose, 0, 0);
 		return;

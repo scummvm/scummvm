@@ -377,6 +377,9 @@ bool TopgunEngine_v1_2::loadSceneContainerAndRunEntryScript(const Common::String
 	if (_version >= kVersionV2_0)
 		entryScript = 0;
 
+	if (_version >= kVersionV2_0_2)
+		entryScript = _entryScriptId;
+
 	runScriptResource(entryScript);
 
 	if (_version >= kVersionV1_2_12)
@@ -779,6 +782,10 @@ bool TopgunEngine_v1_2::openResourceFileAndInit(const Common::String &name) {
 		ResourceLibrary_v1_2_4 *library = static_cast<ResourceLibrary_v1_2_4 *>(resourceLib());
 
 		library->resSetNotify(_file, 1);
+
+		if (_version >= kVersionV2_0_2)
+			_entryScriptId = library->resGetEntryId(_file);
+
 		_numResources = library->resCountResources(_file, &newer->_numFileResources);
 	} else {
 		if (_version >= kVersionV1_2_1)
@@ -968,6 +975,14 @@ char *TopgunEngine_v1_2::getStringFromId(uint16 id) {
 		return nullptr;
 
 	return (char *)entry.strings + slot * TG_HOST_V1_2_STRING_SLOT_SIZE;
+}
+
+uint32 TopgunEngine_v1_2::getStringRoom(uint16 id) {
+	if ((id & TG_HOST_V1_2_STRING_ID_CONSTANT) != 0)
+		return resourceLib()->resGetConstStrRoom(_file, id & TG_HOST_V1_2_STRING_ID_MASK);
+
+	uint16 slot = (id & TG_HOST_V1_2_STRING_ID_MASK) - 1;
+	return (uint32)(_sceneEntries[_currentSceneIndex].stringCount - slot) * TG_HOST_V1_2_STRING_SLOT_SIZE;
 }
 
 } // End of namespace Topgun

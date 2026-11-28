@@ -32,9 +32,13 @@ namespace Topgun {
 void TopgunEngine_v1_2::o_setScriptTimer(const byte *record) {
 	uint32 delay;
 	bool wordDelay = (record[0x0A] != 0);
+	uint16 repeatOffset = 0x0B;
 
-	if (_version >= kVersionV2_0)
+	if (_version >= kVersionV2_0 && _version < kVersionV2_0_2)
 		wordDelay = ((record[0x0A] & 1) != 0);
+
+	if (_version >= kVersionV2_0_2)
+		repeatOffset = 0x0D;
 
 	if (wordDelay)
 		delay = operandValue(READ_LE_UINT16(record + 6));
@@ -69,7 +73,7 @@ void TopgunEngine_v1_2::o_setScriptTimer(const byte *record) {
 	timer.delay = delay;
 	timer.expiry = getEngineMillis() + delay;
 	timer.script = READ_LE_UINT16(record + 4);
-	timer.repeat = record[0x0B];
+	timer.repeat = record[repeatOffset];
 }
 
 void TopgunEngine_v1_2::o_cancelScriptTimer(const byte *record) {
@@ -183,7 +187,19 @@ bool TopgunEngine_v1_2::addCollisionPair(const byte *record) {
 	if (_version >= kVersionV2_0)
 		literalBias = 0;
 
-	if (_version >= kVersionV1_2_3_1 && record[0x0D] != 0) {
+	uint16 clearOffset = 0x0D;
+	uint16 repeatOffset = 0x0C;
+	uint16 invisibleOffset = 0x0E;
+	uint16 sameLevelOffset = 0x10;
+
+	if (_version >= kVersionV2_0_2) {
+		clearOffset = 0x0C;
+		repeatOffset = 0x10;
+		invisibleOffset = 0x0D;
+		sameLevelOffset = 0x0F;
+	}
+
+	if (_version >= kVersionV1_2_3_1 && record[clearOffset] != 0) {
 		_numCollisionPairs = 0;
 		return true;
 	}
@@ -212,8 +228,8 @@ bool TopgunEngine_v1_2::addCollisionPair(const byte *record) {
 	byte allowInvisibleSecond = 0;
 
 	if (_version >= kVersionV1_2_3_2) {
-		allowInvisibleFirst = record[0x0E];
-		allowInvisibleSecond = record[0x0F];
+		allowInvisibleFirst = record[invisibleOffset];
+		allowInvisibleSecond = record[invisibleOffset + 1];
 	}
 
 	if (_version >= kVersionV1_2_3_1 && second < first) {
@@ -269,14 +285,14 @@ bool TopgunEngine_v1_2::addCollisionPair(const byte *record) {
 	else
 		pair.argument2 = 0;
 
-	pair.repeat = record[0x0C];
+	pair.repeat = record[repeatOffset];
 
 	if (_version >= kVersionV1_2_3_2) {
 		pair.allowInvisibleFirst = allowInvisibleFirst;
 		pair.allowInvisibleSecond = allowInvisibleSecond;
 
 		if (_version >= kVersionV1_2_4)
-			pair.sameLevelOnly = record[0x10];
+			pair.sameLevelOnly = record[sameLevelOffset];
 	}
 
 	return true;

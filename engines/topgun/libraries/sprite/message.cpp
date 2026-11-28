@@ -356,6 +356,11 @@ bool SpriteLibrary_v1_2_4::buildMultiCelMessage(uint16 mode, uint16 count, const
 		celsOffset = 8;
 	}
 
+	if (_engine->_version >= kVersionV2_0_2) {
+		explicitSize = (uint16)((paramCount + 4) * 2);
+		celsOffset = 0x0A;
+	}
+
 	byte *record = allocQueueRecord(explicitSize, kSprV1_2_4OpMultiCel, sprite);
 	if (!record)
 		return false;
@@ -382,7 +387,10 @@ bool SpriteLibrary_v1_2_4::buildMultiCelMessage(uint16 mode, uint16 count, const
 	if (_engine->_version >= kVersionV2_0) {
 		WRITE_LE_UINT16(record + 2, params[frames]);
 		WRITE_LE_UINT16(record + 4, frames);
-		record[6] &= 0xFE;
+		if (_engine->_version >= kVersionV2_0_2)
+			record[6] = 0;
+		else
+			record[6] &= 0xFE;
 	} else if (_engine->_version >= kVersionV1_2_7_1) {
 		WRITE_LE_UINT16(record + 2, (uint16)(params[frames] - _literalBias));
 		WRITE_LE_UINT16(record + 6, frames);
@@ -483,6 +491,8 @@ bool SpriteLibrary_v1_2::buildQuadPathMessage(uint16 mode, const uint16 *params,
 
 	if (mode != 0) {
 		uint16 shift = (_engine->_version >= kVersionV1_2_3_1) ? 1 : 0;
+		if (_engine->_version >= kVersionV2_0_2)
+			shift = 5;
 
 		WRITE_LE_INT16(record + 0x0D + shift, object->x);
 		WRITE_LE_INT16(record + 0x0F + shift, object->y);
@@ -502,10 +512,12 @@ bool SpriteLibrary_v1_2::buildQuadPathMessage(uint16 mode, const uint16 *params,
 		WRITE_LE_UINT16(record + 0x19 + shift, 0);
 		runImmediateRecord(record, sprite);
 	} else {
-		WRITE_LE_UINT16(record + 6, (uint16)(params[0] - _literalBias));
-		WRITE_LE_UINT16(record + 8, (uint16)(params[1] - _literalBias));
-		WRITE_LE_UINT16(record + 0x0A, (uint16)(params[2] - _literalBias));
-		WRITE_LE_UINT16(record + 0x0C, (uint16)(params[3] - _literalBias));
+		uint16 inputOffset = (_engine->_version >= kVersionV2_0_2) ? 0x0A : 6;
+
+		WRITE_LE_UINT16(record + inputOffset, (uint16)(params[0] - _literalBias));
+		WRITE_LE_UINT16(record + inputOffset + 2, (uint16)(params[1] - _literalBias));
+		WRITE_LE_UINT16(record + inputOffset + 4, (uint16)(params[2] - _literalBias));
+		WRITE_LE_UINT16(record + inputOffset + 6, (uint16)(params[3] - _literalBias));
 		WRITE_LE_UINT16(record + 2, (uint16)(params[4] - _literalBias));
 		if (_engine->_version >= kVersionV1_2_6 && _engine->_version < kVersionV2_0)
 			WRITE_LE_UINT16(record + 4, (params[5] != 0) ? 1 : 0);
@@ -557,7 +569,10 @@ bool SpriteLibrary_v1_2_4::buildFlipMessage(uint16 mode, const uint16 *params, u
 
 	WRITE_LE_UINT16(record + 2, (uint16)(((params[0] != 0) ? 1 : 0) - _literalBias));
 	WRITE_LE_UINT16(record + 4, (uint16)(((params[1] != 0) ? 1 : 0) - _literalBias));
-	if (_engine->_version >= kVersionV2_0) {
+	if (_engine->_version >= kVersionV2_0_2) {
+		WRITE_LE_UINT16(record + 0x0C, 0);
+		WRITE_LE_UINT16(record + 0x0A, 0);
+	} else if (_engine->_version >= kVersionV2_0) {
 		WRITE_LE_UINT16(record + 0x0A, 0);
 		WRITE_LE_UINT16(record + 8, 0);
 	} else {
@@ -608,6 +623,8 @@ bool SpriteLibrary_v1_2::buildLinearMoveMessage(uint16 mode, const uint16 *param
 		return false;
 
 	uint16 shift = (_engine->_version >= kVersionV1_2_6 && _engine->_version < kVersionV2_0) ? 2 : 0;
+	if (_engine->_version >= kVersionV2_0_2)
+		shift = 4;
 
 	if (mode != 0) {
 		WRITE_LE_INT16(record + 0x0A + shift, object->x);
@@ -631,7 +648,10 @@ bool SpriteLibrary_v1_2::buildLinearMoveMessage(uint16 mode, const uint16 *param
 		WRITE_LE_UINT16(record + 8 + shift, (uint16)(params[1] - _literalBias));
 		WRITE_LE_UINT16(record + 2, (uint16)(params[2] - _literalBias));
 
-		if (_engine->_version >= kVersionV2_0) {
+		if (_engine->_version >= kVersionV2_0_2) {
+			record[5] = (params[3] != 0) ? 1 : 0;
+			record[4] = (params[4] != 0) ? 1 : 0;
+		} else if (_engine->_version >= kVersionV2_0) {
 			record[5] = (byte)((record[5] & 0xFE) | ((params[3] != 0) ? 1 : 0));
 			record[4] = (params[4] != 0) ? 1 : 0;
 		} else if (_engine->_version >= kVersionV1_2_6) {
@@ -735,9 +755,11 @@ bool SpriteLibrary_v1_2_4::buildDelayedMoveMessage(uint16 mode, uint16 count, co
 	if (!record)
 		return false;
 
+	uint16 xOffset = (_engine->_version >= kVersionV2_0_2) ? 6 : 4;
+
 	if (mode != 0) {
-		WRITE_LE_UINT16(record + 4, params[0]);
-		WRITE_LE_UINT16(record + 6, params[1]);
+		WRITE_LE_UINT16(record + xOffset, params[0]);
+		WRITE_LE_UINT16(record + xOffset + 2, params[1]);
 		if (_engine->_version >= kVersionV2_0)
 			record[2] = (params[2] != 0) ? 1 : 0;
 		else
@@ -745,8 +767,8 @@ bool SpriteLibrary_v1_2_4::buildDelayedMoveMessage(uint16 mode, uint16 count, co
 
 		runImmediateRecord(record, sprite);
 	} else {
-		WRITE_LE_UINT16(record + 4, (uint16)(params[0] - _literalBias));
-		WRITE_LE_UINT16(record + 6, (uint16)(params[1] - _literalBias));
+		WRITE_LE_UINT16(record + xOffset, (uint16)(params[0] - _literalBias));
+		WRITE_LE_UINT16(record + xOffset + 2, (uint16)(params[1] - _literalBias));
 		if (_engine->_version >= kVersionV2_0)
 			record[2] = (params[2] != 0) ? 1 : 0;
 		else

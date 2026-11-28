@@ -77,7 +77,7 @@ uint16 AudioLibrary_v1_2::audioPlayWave(uint16 handle, const byte *params) {
 	if (!sound)
 		return 0;
 
-	byte defaultParams[TG_AUDIO_V1_2_4_PLAY_PARAMS_SIZE] = {};
+	byte defaultParams[TG_AUDIO_V2_0_2_PLAY_PARAMS_SIZE] = {};
 
 	if (!params)
 		params = defaultParams;
@@ -421,6 +421,10 @@ void AudioLibrary_v1_2::scheduleRandomRepeatPlayback(SoundObject *sound, const b
 	bool wideBlock = (_engine->_version >= kVersionV1_2_3_2 && _engine->_version < kVersionV2_0);
 	uint16 minimumOffset = wideBlock ? TG_AUDIO_V1_2_3_2_PLAY_OFFSET_RANDOM_MIN : TG_AUDIO_V1_2_PLAY_OFFSET_RANDOM_MIN;
 	uint16 maximumOffset = wideBlock ? TG_AUDIO_V1_2_3_2_PLAY_OFFSET_RANDOM_MAX : TG_AUDIO_V1_2_PLAY_OFFSET_RANDOM_MAX;
+	if (_engine->_version >= kVersionV2_0_2) {
+		minimumOffset = TG_AUDIO_V2_0_2_PLAY_OFFSET_RANDOM_MIN;
+		maximumOffset = TG_AUDIO_V2_0_2_PLAY_OFFSET_RANDOM_MAX;
+	}
 
 	sound->randomMode = true;
 
@@ -757,8 +761,19 @@ bool AudioLibrary_v1_2_4::startWavePlayback(SoundObject *sound, const byte *para
 	uint16 fadeOutOffset = TG_AUDIO_V1_2_3_2_PLAY_OFFSET_FADE_OUT;
 	uint16 minimumOffset = TG_AUDIO_V1_2_3_2_PLAY_OFFSET_RANDOM_MIN;
 	uint16 notifyParamOffset = TG_AUDIO_V1_2_3_2_PLAY_OFFSET_NOTIFY_PARAM;
+	uint16 loopsOffset = TG_AUDIO_V1_2_3_2_PLAY_OFFSET_LOOPS;
 
-	if (_engine->_version >= kVersionV2_0) {
+	if (_engine->_version >= kVersionV2_0_2) {
+		setVolume = (params[TG_AUDIO_V2_0_2_PLAY_OFFSET_SET_VOLUME] != 0);
+		noFlush = (params[TG_AUDIO_V2_0_2_PLAY_OFFSET_NO_FLUSH] != 0);
+		notify = (params[TG_AUDIO_V2_0_2_PLAY_OFFSET_NOTIFY] != 0);
+		volumeOffset = TG_AUDIO_V2_0_2_PLAY_OFFSET_VOLUME;
+		fadeInOffset = TG_AUDIO_V2_0_2_PLAY_OFFSET_FADE_IN;
+		fadeOutOffset = TG_AUDIO_V2_0_2_PLAY_OFFSET_FADE_OUT;
+		minimumOffset = TG_AUDIO_V2_0_2_PLAY_OFFSET_RANDOM_MIN;
+		notifyParamOffset = TG_AUDIO_V2_0_2_PLAY_OFFSET_NOTIFY_PARAM;
+		loopsOffset = TG_AUDIO_V2_0_2_PLAY_OFFSET_LOOPS;
+	} else if (_engine->_version >= kVersionV2_0) {
 		byte flags = params[TG_AUDIO_V1_2_PLAY_OFFSET_FLAGS];
 
 		setVolume = ((flags & TG_AUDIO_V1_2_1_PLAY_FLAG_SET_VOLUME) != 0);
@@ -779,7 +794,7 @@ bool AudioLibrary_v1_2_4::startWavePlayback(SoundObject *sound, const byte *para
 		sound->volume = params[volumeOffset];
 
 	sound->currentVolume = sound->volume;
-	sound->loops = (int16)READ_LE_UINT16(params + TG_AUDIO_V1_2_3_2_PLAY_OFFSET_LOOPS);
+	sound->loops = (int16)READ_LE_UINT16(params + loopsOffset);
 	sound->initialLoops = sound->loops;
 
 	if (!openWaveDevice(&sound->format))

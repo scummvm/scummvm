@@ -322,6 +322,9 @@ uint16 TopgunEngine_v1_2::movieCountContiguousChunks(Movie_v1_2 *movie) {
 	movie->runOffset = READ_LE_UINT32(entry + TG_MOVIE_V1_2_FRAME_ENTRY_FILE_OFFSET);
 	movie->runSize = READ_LE_UINT16(entry + TG_MOVIE_V1_2_FRAME_ENTRY_CHUNK_SIZE);
 
+	if (_version == kVersionV2_0_2)
+		movie->runOffset -= static_cast<ResourceLibrary_v1_2_4 *>(resourceLib())->resGetOffset(_file, movie->id);
+
 	for (;;) {
 		movie->prefetchFrame++;
 		if (movie->frameCount <= movie->prefetchFrame)
@@ -546,7 +549,12 @@ bool TopgunEngine_v1_2::movieDecodeBitmapFrame(Movie_v1_2 *movie, uint16 *advanc
 
 		if (decode) {
 			// The pixel pointer of the compressed record is not stored: the pixels are at the start of the record plus its header size
-			byte *bitmap = resourceLib()->resExpandBitmap(_file, buffer.data + buffer.cursor);
+			byte *bitmap;
+			if (_version >= kVersionV2_0_2)
+				bitmap = static_cast<ResourceLibrary_v1_2_4 *>(resourceLib())->resExpandBitmapRec(_file, buffer.data + buffer.cursor, buffer.data + buffer.cursor + TG_MOVIE_V2_0_2_CHUNK_DATA_OFFSET);
+			else
+				bitmap = resourceLib()->resExpandBitmap(_file, buffer.data + buffer.cursor);
+
 			if (!bitmap)
 				return false;
 

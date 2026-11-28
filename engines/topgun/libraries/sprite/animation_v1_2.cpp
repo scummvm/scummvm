@@ -311,7 +311,8 @@ byte *SpriteLibrary_v1_2::nextQueueRecordWithLoops(uint16 sprite) {
 
 		if (_engine->_version >= kVersionV1_2_7_1 && opcode == kSprV1_2OpMultiCel) {
 			uint16 countOffset = (_engine->_version >= kVersionV2_0) ? 4 : 6;
-			record += (READ_LE_UINT16(record + countOffset) + 4) * 2;
+			uint16 headerWords = (_engine->_version >= kVersionV2_0_2) ? 5 : 4;
+			record += (READ_LE_UINT16(record + countOffset) + headerWords) * 2;
 		} else if (opcode == payloadOpcode) {
 			record += READ_LE_UINT16(record + 2);
 		} else {
@@ -353,6 +354,8 @@ byte *SpriteLibrary_v1_2::nextQueueRecordWithLoops(uint16 sprite) {
 
 void SpriteLibrary_v1_2::computeInterpolatedMoveSteps(byte *command) {
 	uint16 shift = (_engine->_version >= kVersionV1_2_6 && _engine->_version < kVersionV2_0) ? 2 : 0;
+	if (_engine->_version >= kVersionV2_0_2)
+		shift = 4;
 
 	int16 startX = READ_LE_INT16(command + 0x0A + shift);
 	int16 startY = READ_LE_INT16(command + 0x0C + shift);
@@ -562,11 +565,13 @@ bool SpriteLibrary_v1_2::tickPlayRangeRecord(uint16 sprite) {
 
 	uint16 interval = READ_LE_UINT16(command + 8);
 	if (interval != TG_SPR_V1_2_INTERVAL_KEEP) {
-		byte flags = 0;
-		if (_engine->_version >= kVersionV2_0)
-			flags = command[0x0A];
+		byte intervalVariable = 0;
+		if (_engine->_version >= kVersionV2_0_2)
+			intervalVariable = command[0x0C];
+		else if (_engine->_version >= kVersionV2_0)
+			intervalVariable = command[0x0A] & 0x04;
 
-		object->frameInterval = (_engine->_version >= kVersionV1_2_4) ? decodeOperand(interval, flags & 0x04) : interval;
+		object->frameInterval = (_engine->_version >= kVersionV1_2_4) ? decodeOperand(interval, intervalVariable) : interval;
 	}
 
 	if (object->timingMode == 0 || object->frameDue == 0)
@@ -770,8 +775,17 @@ bool SpriteLibrary_v1_2::tickDelayedMoveRecord(uint16 sprite) {
 
 		byte *command = object->queueCurrent;
 		if (_engine->_version >= kVersionV2_0) {
-			int16 x = (int16)decodeOperand(READ_LE_UINT16(command + 4), command[3] & 0x01);
-			int16 y = (int16)decodeOperand(READ_LE_UINT16(command + 6), command[3] & 0x02);
+			uint16 xOffset = 4;
+			byte xVariable = command[3] & 0x01;
+			byte yVariable = command[3] & 0x02;
+			if (_engine->_version >= kVersionV2_0_2) {
+				xOffset = 6;
+				xVariable = command[3];
+				yVariable = command[4];
+			}
+
+			int16 x = (int16)decodeOperand(READ_LE_UINT16(command + xOffset), xVariable);
+			int16 y = (int16)decodeOperand(READ_LE_UINT16(command + xOffset + 2), yVariable);
 			updateSpritePosition(sprite, x, y, command[2], true);
 		} else if (_engine->_version >= kVersionV1_2_3_1) {
 			int16 x = (int16)decodeOperand(READ_LE_UINT16(command + 4));
@@ -828,12 +842,24 @@ void SpriteLibrary_v1_2::tickFlipRecord(uint16 sprite) {
 	uint16 previous = (uint16)((*mirrorFlag ? 1 : 0) | (*flipFlag ? 0x100 : 0));
 	byte *command = object->queueCurrent;
 
-	byte flags = 0;
-	if (_engine->_version >= kVersionV2_0)
-		flags = command[6];
+	byte deltaXVariable = 0;
+	byte deltaYVariable = 0;
+	byte mirrorVariable = 0;
+	byte flipVariable = 0;
+	if (_engine->_version >= kVersionV2_0_2) {
+		deltaXVariable = command[6];
+		deltaYVariable = command[7];
+		mirrorVariable = command[8];
+		flipVariable = command[9];
+	} else if (_engine->_version >= kVersionV2_0) {
+		deltaXVariable = command[6] & 0x01;
+		deltaYVariable = command[6] & 0x02;
+		mirrorVariable = command[6] & 0x04;
+		flipVariable = command[6] & 0x08;
+	}
 
-	*mirrorFlag = (decodeOperand(READ_LE_UINT16(command + 2), flags & 0x04) != 0);
-	*flipFlag = (decodeOperand(READ_LE_UINT16(command + 4), flags & 0x08) != 0);
+	*mirrorFlag = (decodeOperand(READ_LE_UINT16(command + 2), mirrorVariable) != 0);
+	*flipFlag = (decodeOperand(READ_LE_UINT16(command + 4), flipVariable) != 0);
 	uint16 current = (uint16)((*mirrorFlag ? 1 : 0) | (*flipFlag ? 0x100 : 0));
 
 	if (_engine->_version == kVersionV1_2_3) {
@@ -861,8 +887,11 @@ void SpriteLibrary_v1_2::tickFlipRecord(uint16 sprite) {
 	}
 
 	uint16 deltaOffset = (_engine->_version >= kVersionV2_0) ? 8 : 6;
-	int16 deltaX = (int16)decodeOperand(READ_LE_UINT16(command + deltaOffset), flags & 0x01);
-	int16 deltaY = (int16)decodeOperand(READ_LE_UINT16(command + deltaOffset + 2), flags & 0x02);
+	if (_engine->_version >= kVersionV2_0_2)
+		deltaOffset = 0x0A;
+
+	int16 deltaX = (int16)decodeOperand(READ_LE_UINT16(command + deltaOffset), deltaXVariable);
+	int16 deltaY = (int16)decodeOperand(READ_LE_UINT16(command + deltaOffset + 2), deltaYVariable);
 
 	if (deltaX == 0 && deltaY == 0) {
 		if (current == previous)
@@ -882,12 +911,18 @@ void SpriteLibrary_v1_2::tickFlipRecord(uint16 sprite) {
 }
 
 void SpriteLibrary_v1_2::tickSetPositionRecord(uint16 sprite, const byte *command) {
-	byte flags = 0;
-	if (_engine->_version >= kVersionV2_0)
-		flags = command[7];
+	byte xVariable = 0;
+	byte yVariable = 0;
+	if (_engine->_version >= kVersionV2_0_2) {
+		xVariable = command[7];
+		yVariable = command[8];
+	} else if (_engine->_version >= kVersionV2_0) {
+		xVariable = command[7] & 0x01;
+		yVariable = command[7] & 0x02;
+	}
 
-	int16 x = (int16)decodeOperand(READ_LE_UINT16(command + 2), flags & 0x01);
-	int16 y = (int16)decodeOperand(READ_LE_UINT16(command + 4), flags & 0x02);
+	int16 x = (int16)decodeOperand(READ_LE_UINT16(command + 2), xVariable);
+	int16 y = (int16)decodeOperand(READ_LE_UINT16(command + 4), yVariable);
 
 	if (_engine->_version >= kVersionV1_2_4) {
 		uint16 relative = (_engine->_version >= kVersionV1_2_6 && _engine->_version < kVersionV2_0) ? READ_LE_UINT16(command + 6) : command[6];
@@ -924,6 +959,9 @@ bool SpriteLibrary_v1_2::stepQuadPath(uint16 sprite) {
 
 	byte *command = object->queueCurrent;
 	uint16 shift = (_engine->_version >= kVersionV1_2_3_1) ? 1 : 0;
+	if (_engine->_version >= kVersionV2_0_2)
+		shift = 5;
+
 	uint16 step = (uint16)(READ_LE_UINT16(command + 0x19 + shift) + 1);
 	WRITE_LE_UINT16(command + 0x19 + shift, step);
 	uint16 steps = READ_LE_UINT16(command + 0x1B + shift);
@@ -945,6 +983,9 @@ bool SpriteLibrary_v1_2::stepLinearMove(uint16 sprite) {
 
 	byte *command = object->queueCurrent;
 	uint16 shift = (_engine->_version >= kVersionV1_2_6 && _engine->_version < kVersionV2_0) ? 2 : 0;
+	if (_engine->_version >= kVersionV2_0_2)
+		shift = 4;
+
 	uint16 step = (uint16)(READ_LE_UINT16(command + 0x12 + shift) + 1);
 	WRITE_LE_UINT16(command + 0x12 + shift, step);
 	uint16 total = READ_LE_UINT16(command + 0x14 + shift);
@@ -1065,13 +1106,19 @@ bool SpriteLibrary_v1_2_4::processSpriteQueueCommand(uint16 sprite) {
 
 	switch (opcode) {
 	case kSprV1_2_4OpPlayRange: {
-		byte flags = 0;
-		if (_engine->_version >= kVersionV2_0)
-			flags = command[0x0A];
+		byte startVariable = 0;
+		byte lastVariable = 0;
+		if (_engine->_version >= kVersionV2_0_2) {
+			startVariable = command[0x0A];
+			lastVariable = command[0x0B];
+		} else if (_engine->_version >= kVersionV2_0) {
+			startVariable = command[0x0A] & 0x01;
+			lastVariable = command[0x0A] & 0x02;
+		}
 
-		uint16 start = decodeOperand(READ_LE_UINT16(command + 2), flags & 0x01);
-		uint16 first = decodeOperand(READ_LE_UINT16(command + 2), flags & 0x01);
-		uint16 last = decodeOperand(READ_LE_UINT16(command + 4), flags & 0x02);
+		uint16 start = decodeOperand(READ_LE_UINT16(command + 2), startVariable);
+		uint16 first = decodeOperand(READ_LE_UINT16(command + 2), startVariable);
+		uint16 last = decodeOperand(READ_LE_UINT16(command + 4), lastVariable);
 		WRITE_LE_UINT16(command + 6, spriteObjectSetCelRange(sprite, start, first, last));
 		object->renderPending = false;
 		break;
@@ -1079,7 +1126,9 @@ bool SpriteLibrary_v1_2_4::processSpriteQueueCommand(uint16 sprite) {
 
 	case kSprV1_2_4OpMultiCel:
 		object->renderPending = false;
-		if (_engine->_version >= kVersionV2_0)
+		if (_engine->_version >= kVersionV2_0_2)
+			command[6] = 0;
+		else if (_engine->_version >= kVersionV2_0)
 			command[6] &= 0xFE;
 		else if (_engine->_version >= kVersionV1_2_7_1)
 			WRITE_LE_UINT16(command + 4, 0);
@@ -1091,16 +1140,33 @@ bool SpriteLibrary_v1_2_4::processSpriteQueueCommand(uint16 sprite) {
 		break;
 
 	case kSprV1_2_4OpQuadPath: {
-		byte flags = 0;
-		if (_engine->_version >= kVersionV2_0)
-			flags = command[5];
+		uint16 shift = 0;
+		byte viaXVariable = 0;
+		byte viaYVariable = 0;
+		byte endXVariable = 0;
+		byte endYVariable = 0;
+		byte stepsVariable = 0;
+		if (_engine->_version >= kVersionV2_0_2) {
+			shift = 4;
+			viaXVariable = command[5];
+			viaYVariable = command[6];
+			endXVariable = command[7];
+			endYVariable = command[8];
+			stepsVariable = command[9];
+		} else if (_engine->_version >= kVersionV2_0) {
+			viaXVariable = command[5] & 0x01;
+			viaYVariable = command[5] & 0x02;
+			endXVariable = command[5] & 0x04;
+			endYVariable = command[5] & 0x08;
+			stepsVariable = command[5] & 0x10;
+		}
 
-		WRITE_LE_INT16(command + 0x0E, object->x);
-		WRITE_LE_INT16(command + 0x10, object->y);
-		WRITE_LE_UINT16(command + 0x12, decodeOperand(READ_LE_UINT16(command + 6), flags & 0x01));
-		WRITE_LE_UINT16(command + 0x14, decodeOperand(READ_LE_UINT16(command + 8), flags & 0x02));
-		WRITE_LE_UINT16(command + 0x16, decodeOperand(READ_LE_UINT16(command + 0x0A), flags & 0x04));
-		WRITE_LE_UINT16(command + 0x18, decodeOperand(READ_LE_UINT16(command + 0x0C), flags & 0x08));
+		WRITE_LE_INT16(command + 0x0E + shift, object->x);
+		WRITE_LE_INT16(command + 0x10 + shift, object->y);
+		WRITE_LE_UINT16(command + 0x12 + shift, decodeOperand(READ_LE_UINT16(command + 6 + shift), viaXVariable));
+		WRITE_LE_UINT16(command + 0x14 + shift, decodeOperand(READ_LE_UINT16(command + 8 + shift), viaYVariable));
+		WRITE_LE_UINT16(command + 0x16 + shift, decodeOperand(READ_LE_UINT16(command + 0x0A + shift), endXVariable));
+		WRITE_LE_UINT16(command + 0x18 + shift, decodeOperand(READ_LE_UINT16(command + 0x0C + shift), endYVariable));
 
 		bool relative;
 		if (_engine->_version >= kVersionV1_2_6 && _engine->_version < kVersionV2_0)
@@ -1109,14 +1175,14 @@ bool SpriteLibrary_v1_2_4::processSpriteQueueCommand(uint16 sprite) {
 			relative = (command[4] != 0);
 
 		if (relative) {
-			WRITE_LE_UINT16(command + 0x12, (uint16)(READ_LE_UINT16(command + 0x12) + object->x));
-			WRITE_LE_UINT16(command + 0x14, (uint16)(READ_LE_UINT16(command + 0x14) + object->y));
-			WRITE_LE_UINT16(command + 0x16, (uint16)(READ_LE_UINT16(command + 0x16) + object->x));
-			WRITE_LE_UINT16(command + 0x18, (uint16)(READ_LE_UINT16(command + 0x18) + object->y));
+			WRITE_LE_UINT16(command + 0x12 + shift, (uint16)(READ_LE_UINT16(command + 0x12 + shift) + object->x));
+			WRITE_LE_UINT16(command + 0x14 + shift, (uint16)(READ_LE_UINT16(command + 0x14 + shift) + object->y));
+			WRITE_LE_UINT16(command + 0x16 + shift, (uint16)(READ_LE_UINT16(command + 0x16 + shift) + object->x));
+			WRITE_LE_UINT16(command + 0x18 + shift, (uint16)(READ_LE_UINT16(command + 0x18 + shift) + object->y));
 		}
 
-		WRITE_LE_UINT16(command + 0x1A, 0);
-		WRITE_LE_UINT16(command + 0x1C, decodeOperand(READ_LE_UINT16(command + 2), flags & 0x10));
+		WRITE_LE_UINT16(command + 0x1A + shift, 0);
+		WRITE_LE_UINT16(command + 0x1C + shift, decodeOperand(READ_LE_UINT16(command + 2), stepsVariable));
 		break;
 	}
 
@@ -1149,13 +1215,24 @@ bool SpriteLibrary_v1_2_4::processSpriteQueueCommand(uint16 sprite) {
 	case kSprV1_2_4OpLinearMove: {
 		uint16 shift = (_engine->_version >= kVersionV1_2_6 && _engine->_version < kVersionV2_0) ? 2 : 0;
 
-		byte flags = 0;
+		byte xVariable = 0;
+		byte yVariable = 0;
+		byte stepsVariable = 0;
 		bool relative;
 		bool interpolate;
-		if (_engine->_version >= kVersionV2_0) {
-			flags = command[5];
+		if (_engine->_version >= kVersionV2_0_2) {
+			shift = 4;
+			xVariable = command[6];
+			yVariable = command[7];
+			stepsVariable = command[8];
 			relative = (command[4] != 0);
-			interpolate = ((flags & 0x01) != 0);
+			interpolate = (command[5] != 0);
+		} else if (_engine->_version >= kVersionV2_0) {
+			xVariable = command[5] & 0x02;
+			yVariable = command[5] & 0x04;
+			stepsVariable = command[5] & 0x08;
+			relative = (command[4] != 0);
+			interpolate = ((command[5] & 0x01) != 0);
 		} else if (_engine->_version >= kVersionV1_2_6) {
 			relative = (READ_LE_UINT16(command + 6) != 0);
 			interpolate = (READ_LE_UINT16(command + 4) != 0);
@@ -1166,8 +1243,8 @@ bool SpriteLibrary_v1_2_4::processSpriteQueueCommand(uint16 sprite) {
 
 		WRITE_LE_INT16(command + 0x0A + shift, object->x);
 		WRITE_LE_INT16(command + 0x0C + shift, object->y);
-		WRITE_LE_UINT16(command + 0x0E + shift, decodeOperand(READ_LE_UINT16(command + 6 + shift), flags & 0x02));
-		WRITE_LE_UINT16(command + 0x10 + shift, decodeOperand(READ_LE_UINT16(command + 8 + shift), flags & 0x04));
+		WRITE_LE_UINT16(command + 0x0E + shift, decodeOperand(READ_LE_UINT16(command + 6 + shift), xVariable));
+		WRITE_LE_UINT16(command + 0x10 + shift, decodeOperand(READ_LE_UINT16(command + 8 + shift), yVariable));
 
 		if (relative) {
 			WRITE_LE_UINT16(command + 0x0E + shift, (uint16)(READ_LE_UINT16(command + 0x0E + shift) + object->x));
@@ -1175,7 +1252,7 @@ bool SpriteLibrary_v1_2_4::processSpriteQueueCommand(uint16 sprite) {
 		}
 
 		WRITE_LE_UINT16(command + 0x12 + shift, 0);
-		WRITE_LE_UINT16(command + 0x14 + shift, decodeOperand(READ_LE_UINT16(command + 2), flags & 0x08));
+		WRITE_LE_UINT16(command + 0x14 + shift, decodeOperand(READ_LE_UINT16(command + 2), stepsVariable));
 		if (interpolate)
 			computeInterpolatedMoveSteps(command);
 
@@ -1351,13 +1428,22 @@ bool SpriteLibrary_v1_2_4::processSpriteAnimationStep(uint16 sprite) {
 
 			spriteSetMotion(sprite, decodeOperand(READ_LE_UINT16(command + 2), flags));
 		} else if (opcode == kSprV1_2_4OpSetRange) {
-			byte flags = 0;
-			if (_engine->_version >= kVersionV2_0)
-				flags = command[8];
+			byte startVariable = 0;
+			byte firstVariable = 0;
+			byte lastVariable = 0;
+			if (_engine->_version >= kVersionV2_0_2) {
+				startVariable = command[8];
+				firstVariable = command[9];
+				lastVariable = command[0x0A];
+			} else if (_engine->_version >= kVersionV2_0) {
+				startVariable = command[8] & 0x01;
+				firstVariable = command[8] & 0x02;
+				lastVariable = command[8] & 0x04;
+			}
 
-			uint16 start = decodeOperand(READ_LE_UINT16(command + 2), flags & 0x01);
-			uint16 first = decodeOperand(READ_LE_UINT16(command + 4), flags & 0x02);
-			uint16 last = decodeOperand(READ_LE_UINT16(command + 6), flags & 0x04);
+			uint16 start = decodeOperand(READ_LE_UINT16(command + 2), startVariable);
+			uint16 first = decodeOperand(READ_LE_UINT16(command + 4), firstVariable);
+			uint16 last = decodeOperand(READ_LE_UINT16(command + 6), lastVariable);
 			spriteObjectSetCelRange(sprite, start, first, last);
 		} else {
 			byte speedFlag = 0;
@@ -1448,7 +1534,7 @@ bool SpriteLibrary_v1_2_4::tickMultiCelRecord(uint16 sprite) {
 		intervalOffset = 2;
 		doneOffset = 6;
 		countOffset = 4;
-		celsOffset = 8;
+		celsOffset = (_engine->_version >= kVersionV2_0_2) ? 0x0A : 8;
 	} else if (_engine->_version >= kVersionV1_2_7_1) {
 		intervalOffset = 2;
 		doneOffset = 4;
@@ -1457,7 +1543,9 @@ bool SpriteLibrary_v1_2_4::tickMultiCelRecord(uint16 sprite) {
 	}
 
 	bool done;
-	if (_engine->_version >= kVersionV2_0)
+	if (_engine->_version >= kVersionV2_0_2)
+		done = (command[doneOffset] != 0);
+	else if (_engine->_version >= kVersionV2_0)
 		done = ((command[doneOffset] & 0x01) != 0);
 	else if (_engine->_version >= kVersionV1_2_6)
 		done = (READ_LE_UINT16(command + doneOffset) != 0);
@@ -1469,11 +1557,13 @@ bool SpriteLibrary_v1_2_4::tickMultiCelRecord(uint16 sprite) {
 
 	uint16 interval = READ_LE_UINT16(command + intervalOffset);
 	if (interval != TG_SPR_V1_2_INTERVAL_KEEP) {
-		byte flags = 0;
-		if (_engine->_version >= kVersionV2_0)
-			flags = command[doneOffset];
+		byte intervalVariable = 0;
+		if (_engine->_version >= kVersionV2_0_2)
+			intervalVariable = command[7];
+		else if (_engine->_version >= kVersionV2_0)
+			intervalVariable = command[doneOffset] & 0x02;
 
-		object->frameInterval = (_engine->_version >= kVersionV1_2_4) ? decodeOperand(interval, flags & 0x02) : interval;
+		object->frameInterval = (_engine->_version >= kVersionV1_2_4) ? decodeOperand(interval, intervalVariable) : interval;
 	}
 
 	if (object->timingMode == 0 || object->frameDue == 0)
@@ -1493,7 +1583,7 @@ bool SpriteLibrary_v1_2_4::tickMultiCelRecord(uint16 sprite) {
 
 	byte variableMask = 0;
 	if (_engine->_version >= kVersionV2_0) {
-		variableMask = command[7];
+		variableMask = (_engine->_version >= kVersionV2_0_2) ? command[9] : command[7];
 
 		uint16 available = (uint16)((object->queueEnd - command - celsOffset) / 2);
 		if (count > available) {
@@ -1584,7 +1674,9 @@ bool SpriteLibrary_v1_2_4::tickMultiCelRecord(uint16 sprite) {
 
 	object->multipartValid = true;
 	object->visible = true;
-	if (_engine->_version >= kVersionV2_0)
+	if (_engine->_version >= kVersionV2_0_2)
+		command[doneOffset] = 1;
+	else if (_engine->_version >= kVersionV2_0)
 		command[doneOffset] |= 0x01;
 	else if (_engine->_version >= kVersionV1_2_6)
 		WRITE_LE_UINT16(command + doneOffset, 1);

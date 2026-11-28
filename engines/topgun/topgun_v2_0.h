@@ -65,25 +65,54 @@
 #define TG_SCRIPT_V2_0_HOVER_CLEAR                 0x01
 #define TG_SCRIPT_V2_0_LIST_RUN_FAIL_SCRIPT        0x01
 #define TG_SCRIPT_V2_0_LIST_ADVANCE                0x02
+#define TG_SCRIPT_V2_0_2_CONDITIONAL_SIZE          0x12
+#define TG_SCRIPT_V2_0_2_SKIP_TAKEN_SIZE           0x0C
+#define TG_SCRIPT_V2_0_2_WAVE_BLOCK_SIZE           0x1A
+#define TG_SCRIPT_V2_0_2_PALETTE_ENTRIES_OFFSET    0x0A
+#define TG_SCRIPT_V2_0_2_VOLUME_SET                2
+#define TG_SCRIPT_V2_0_2_MAX_VOLUME                0x7F
+#define TG_SCRIPT_V2_0_2_VOLUME_SHIFT              9
 
 // Built-ins
 #define TG_SCRIPT_V2_0_LAST_BUILTIN_CODE           0x12C
 #define TG_SCRIPT_V2_0_1_LAST_BUILTIN_CODE         0xEB
+#define TG_SCRIPT_V2_0_2_FIRST_NEW_BUILTIN_CODE    0xEB
+#define TG_SCRIPT_V2_0_2_LAST_BUILTIN_CODE         0xF8
 #define TG_SCRIPT_V2_0_WAVE_HAS_VOLUME             0x01
 #define TG_SCRIPT_V2_0_WAVE_NOTIFY                 0x02
 #define TG_SCRIPT_V2_0_WAVE_NO_FLUSH               0x04
+#define TG_SCRIPT_V2_0_2_WAVE_FADE_OUT             0x04
+#define TG_SCRIPT_V2_0_2_WAVE_MINIMUM_DELAY        0x08
+#define TG_SCRIPT_V2_0_2_WAVE_MAXIMUM_DELAY        0x0C
+#define TG_SCRIPT_V2_0_2_WAVE_LOOPS                0x10
+#define TG_SCRIPT_V2_0_2_WAVE_NOTIFY_SCRIPT        0x12
+#define TG_SCRIPT_V2_0_2_WAVE_NO_FLUSH             0x14
+#define TG_SCRIPT_V2_0_2_WAVE_NOTIFY               0x15
+#define TG_SCRIPT_V2_0_2_WAVE_HAS_VOLUME           0x16
+#define TG_SCRIPT_V2_0_2_WAVE_VOLUME               0x18
+#define TG_SCRIPT_V2_0_2_SET_BACKGROUND_SIZE       18
+#define TG_SCRIPT_V2_0_2_SHIFT_COUNT_MASK          0x1F
 
 // Sprite resources
 #define TG_HOST_V2_0_SPRITE_DATA_PALETTE_ENTRIES_SHIFT 0x0C
+#define TG_HOST_V2_0_2_SPRITE_DATA_PALETTE_FLAG        0x13
+#define TG_HOST_V2_0_2_SPRITE_DATA_PICK_INVISIBLE      0x14
+#define TG_HOST_V2_0_2_SPRITE_DATA_SCROLLABLE          0x15
+#define TG_HOST_V2_0_2_SPRITE_DATA_MEMBERS             0x16
+#define TG_HOST_V2_0_2_SPRITE_DATA_PALETTE_ENTRIES_SHIFT 0x0A
+#define TG_INPUT_V2_0_2_OBJECT_DRAGGABLE               0x12
 
 // Text objects
 #define TG_TEXT_V2_0_HEADER_HEIGHT_VARIABLE        0x13
 #define TG_TEXT_V2_0_EDIT_SCRIPT                   4
 #define TG_TEXT_V2_0_EDIT_STRING                   6
 #define TG_TEXT_V2_0_EDIT_FLAG_NUMERIC             0x01
+#define TG_TEXT_V2_0_2_HEADER_SIZE                 22
+#define TG_TEXT_V2_0_2_HEADER_NO_WORD_BREAK        0x14
 
 // Movies
 #define TG_MOVIE_V2_0_COMMAND_RESOLVE_SIZE         8
+#define TG_MOVIE_V2_0_2_CHUNK_DATA_OFFSET          0x0C
 
 namespace Topgun {
 
@@ -199,6 +228,7 @@ enum ScriptOpcode_v2_0 {
 
 class TopgunEngine_v2_0 : public TopgunEngine_v1_2_4 {
 	friend class EnginePluginHost;
+	friend class ResourceLibrary_v1_2_4;
 	friend class TopgunEngine_v1_2;
 	friend class TopgunEngine_v1_2_4;
 
@@ -206,6 +236,12 @@ public:
 	TopgunEngine_v2_0(OSystem *syst, const ADGameDescription *gameDesc, EngineVersion version = kVersionV2_0);
 
 protected:
+	// Resources
+	bool collectPreloadResources(uint16 id, uint16 type, Common::Array<uint16> &ids);
+	bool preloadGroupResources(uint16 id);
+	bool preloadSpriteResources(uint16 id);
+	void resourceBatchLoadCallback(byte *bitmap, uint16 id);
+
 	// Interpreter
 	bool executeScriptOp(byte *ip, uint16 *advance) override;
 	uint16 getScriptOpSize(const byte *ip) override;

@@ -26,13 +26,16 @@
 
 #include "topgun/libraries/resource/resource_v1_2_4.h"
 #include "topgun/libraries/utils/utils.h"
-#include "topgun/topgun_v1_2_4.h"
+#include "topgun/topgun_v2_0.h"
 
 namespace Topgun {
 
 ResourceLibrary_v1_2::ResourceLibrary_v1_2(TopgunEngine_v1_2 *engine) : ResourceLibrary(engine) {
 	if (_engine->_version == kVersionV1_2_2)
 		_recordsHeaderSize = TG_RES_V1_2_2_HEADER_SIZE;
+
+	if (_engine->_version >= kVersionV2_0_2)
+		_numSegmentSlots = TG_RES_V2_0_2_MAX_SEGMENTS;
 }
 
 ResourceLibrary_v1_2::~ResourceLibrary_v1_2() {
@@ -663,7 +666,7 @@ uint32 ResourceLibrary_v1_2::resReadData(uint16 file, byte *buffer, uint32 count
 	return success ? count : 0;
 }
 
-byte *ResourceLibrary_v1_2::expandCelBitmapRecord(ResourceFile *file, byte *source, uint32 sourceSize, uint32 *outSize) {
+byte *ResourceLibrary_v1_2::expandCelBitmapRecord(ResourceFile *file, byte *source, uint32 sourceSize, uint32 *outSize, const byte *data) {
 	if (sourceSize < TG_RES_V1_2_BITMAP_HEADER_SIZE) {
 		warning("ResourceLibrary_v1_2::expandCelBitmapRecord(): bitmap record is too short");
 		return nullptr;
@@ -693,8 +696,12 @@ byte *ResourceLibrary_v1_2::expandCelBitmapRecord(ResourceFile *file, byte *sour
 	if (_engine->_version >= kVersionV1_2_6)
 		flagsOffset = TG_RES_V1_2_6_BITMAP_FLAGS_BYTE_OFFSET;
 
+	const byte *pixels = data;
+	if (!pixels)
+		pixels = source + headerLength;
+
 	if (_engine->_version >= kVersionV1_2_3_1 && (source[flagsOffset] & TG_RES_V1_2_3_1_BITMAP_COMPRESSED_MASK)) {
-		rleExpandBitmap(destination, size, source, sourceSize);
+		rleExpandBitmap(destination, size, source, sourceSize, pixels);
 		destination[flagsOffset] &= ~TG_RES_V1_2_3_1_BITMAP_COMPRESSED_MASK;
 	} else if (_engine->_version < kVersionV1_2_4 && !file->lzwState) {
 		decodeRleCelBitmap(source, sourceSize, destination, size);
@@ -702,13 +709,13 @@ byte *ResourceLibrary_v1_2::expandCelBitmapRecord(ResourceFile *file, byte *sour
 		memcpy(destination, source, TG_RES_V1_2_BITMAP_HEADER_SIZE);
 
 		if (_engine->_version >= kVersionV1_2_1) {
-			if (!decodeSegmentedBitmapStream(file->lzwState, source + headerLength, destination + headerLength, pixelSize, sourceEnd)) {
+			if (!decodeSegmentedBitmapStream(file->lzwState, pixels, destination + headerLength, pixelSize, sourceEnd)) {
 				notifyHost(TG_RES_V1_2_1_NOTIFY_BITMAP_ERROR, file);
 				return utilsLibrary->tgFree(destination);
 			}
 		} else {
 			DecodeLimits limits(sourceEnd, destination + size);
-			decodeSegmentedBitmapStream(file->lzwState, source + headerLength, destination + headerLength, limits);
+			decodeSegmentedBitmapStream(file->lzwState, pixels, destination + headerLength, limits);
 		}
 	}
 
@@ -727,7 +734,7 @@ byte *ResourceLibrary_v1_2::resExpandBitmap(uint16 file, byte *bitmap) {
 	return expandCelBitmapRecord(record, bitmap, TG_RES_V1_2_SIZE_UNKNOWN, nullptr);
 }
 
-bool ResourceLibrary_v1_2::extractCompressedResourceToFile(uint16 file, ResourceFile *record, Common::WriteStream *output, uint32 compressedSize, uint32 rawSize) {
+bool ResourceLibrary_v1_2::extractCompressedResourceToFile(Common::File *stream, ResourceFile *record, Common::WriteStream *output, uint32 compressedSize, uint32 rawSize) {
 	UtilsLibrary *utilsLibrary = engine()->utilsLibrary();
 
 	byte *compressed = utilsLibrary->tgMalloc(compressedSize, 0);
@@ -738,7 +745,7 @@ bool ResourceLibrary_v1_2::extractCompressedResourceToFile(uint16 file, Resource
 
 	byte *raw = utilsLibrary->tgMalloc(rawSize, 0);
 	if (raw) {
-		if (resRead(file, compressed, compressedSize) == compressedSize) {
+		if (stream->read(compressed, compressedSize) == compressedSize) {
 			if (_engine->_version >= kVersionV1_2_1) {
 				if (decodeSegmentedBitmapStream(record->lzwState, compressed, raw, rawSize, compressed + compressedSize) && output->write(raw, rawSize) == rawSize)
 					result = true;
@@ -758,12 +765,39 @@ bool ResourceLibrary_v1_2::extractCompressedResourceToFile(uint16 file, Resource
 }
 
 bool ResourceLibrary_v1_2::resExtractFile(uint16 file, uint16 index, Common::WriteStream *output) {
-	if (resSeekResource(file, index) == 0xFFFFFFFF)
+	if (_engine->_version < kVersionV2_0_2 && resSeekResource(file, index) == 0xFFFFFFFF)
 		return false;
 
 	ResourceFile *record = findFile(file, "resExtractFile");
 	if (!record)
 		return false;
+
+	Common::File *stream = record->stream;
+	uint32 dataOffset = 0;
+	uint32 blockSize = TG_RES_V1_2_EXTRACT_BLOCK_SIZE;
+
+	if (_engine->_version >= kVersionV2_0_2) {
+		if (record->entryCount <= index)
+			return false;
+
+		ResourceEntry entry;
+		readEntry(record, index, entry);
+
+		if (entry.type < TG_RES_V1_2_3_2_DISK_FIRST_TYPE || entry.type > TG_RES_V2_0_1_DISK_LAST_TYPE)
+			return false;
+
+		if (entry.segment >= _numSegmentSlots || !record->segments[entry.segment]) {
+			warning("ResourceLibrary_v1_2::resExtractFile(): invalid segment %d", entry.segment);
+			return false;
+		}
+
+		stream = record->segments[entry.segment];
+		dataOffset = entry.offset + TG_RES_V1_2_3_2_EXTRACT_PREFIX_SIZE;
+		blockSize = TG_RES_V2_0_2_EXTRACT_BLOCK_SIZE;
+
+		if (!record->stream->seek(entry.offset, SEEK_SET) || record->stream->pos() != entry.offset)
+			return false;
+	}
 
 	byte prefix[TG_RES_V1_2_3_2_EXTRACT_PREFIX_SIZE];
 	uint16 prefixSize = (_engine->_version >= kVersionV1_2_3_2) ? TG_RES_V1_2_3_2_EXTRACT_PREFIX_SIZE : TG_RES_V1_2_EXTRACT_PREFIX_SIZE;
@@ -774,29 +808,38 @@ bool ResourceLibrary_v1_2::resExtractFile(uint16 file, uint16 index, Common::Wri
 	uint32 remaining = resGetSize(file, index) - prefixSize;
 	bool compressed = (prefix[TG_RES_V1_2_EXTRACT_COMPRESSED_OFFSET] != 0);
 
-	if (compressed)
-		return extractCompressedResourceToFile(file, record, output, remaining, rawSize);
+	if (_engine->_version >= kVersionV2_0_2)
+		compressed = (READ_LE_UINT16(prefix + TG_RES_V1_2_EXTRACT_COMPRESSED_OFFSET) != 0);
 
-	uint32 offset = resSeek(file, 0, SEEK_CUR);
+	if (compressed)
+		return extractCompressedResourceToFile(stream, record, output, remaining, rawSize);
+
+	uint32 offset = dataOffset;
+	if (_engine->_version < kVersionV2_0_2)
+		offset = resSeek(file, 0, SEEK_CUR);
 
 	UtilsLibrary *utilsLibrary = engine()->utilsLibrary();
-	byte *buffer = utilsLibrary->tgMalloc(TG_RES_V1_2_EXTRACT_BLOCK_SIZE, 0);
+	byte *buffer = utilsLibrary->tgMalloc(blockSize, 0);
 	if (!buffer)
 		return false;
 
 	bool success = true;
 
 	while ((int32)remaining > 0 && success) {
-		uint32 chunk = ((int32)remaining <= TG_RES_V1_2_EXTRACT_BLOCK_SIZE) ? remaining : TG_RES_V1_2_EXTRACT_BLOCK_SIZE;
+		uint32 chunk = ((int32)remaining <= (int32)blockSize) ? remaining : blockSize;
 
-		success = (resReadData(file, buffer, chunk, offset) == chunk);
+		if (_engine->_version >= kVersionV2_0_2)
+			success = (stream->seek(offset, SEEK_SET) && stream->pos() == offset && stream->read(buffer, chunk) == chunk);
+		else
+			success = (resReadData(file, buffer, chunk, offset) == chunk);
+
 		if (success) {
-			if (record->callbackSet)
+			if (_engine->_version < kVersionV2_0_2 && record->callbackSet)
 				engine()->resourceLoadProgressCallback();
 
 			success = (output->write(buffer, chunk) == chunk);
 
-			if (record->callbackSet)
+			if ((_engine->_version < kVersionV2_0_2 || success) && record->callbackSet)
 				engine()->resourceLoadProgressCallback();
 
 			offset += chunk;
@@ -1123,7 +1166,7 @@ uint16 ResourceLibrary_v1_2::createWaveStreamInfo(uint16 file, ResourceFile *rec
 		ResourceEntry entry;
 		readEntry(record, index, entry);
 
-		if (entry.segment >= TG_RES_V2_0_MAX_SEGMENTS) {
+		if (entry.segment >= _numSegmentSlots) {
 			warning("ResourceLibrary_v1_2::createWaveStreamInfo(): invalid segment %d", entry.segment);
 			return 0;
 		}
@@ -1354,7 +1397,9 @@ ResourceLibrary_v1_2_4::ResourceLibrary_v1_2_4(TopgunEngine_v1_2 *engine) : Reso
 
 uint32 ResourceLibrary_v1_2_4::keyOffset(const ResourceFile *file, uint16 key) {
 	uint16 keyTableOffset = TG_RES_V1_2_4_HEADER_KEY_TABLE_OFFSET;
-	if (_engine->_version >= kVersionV2_0)
+	if (_engine->_version >= kVersionV2_0_2)
+		keyTableOffset = TG_RES_V2_0_2_HEADER_KEY_TABLE_OFFSET;
+	else if (_engine->_version >= kVersionV2_0)
 		keyTableOffset = TG_RES_V2_0_HEADER_KEY_TABLE_OFFSET;
 	else if (_engine->_version >= kVersionV1_2_12)
 		keyTableOffset = TG_RES_V1_2_12_HEADER_KEY_TABLE_OFFSET;
@@ -1370,7 +1415,9 @@ uint32 ResourceLibrary_v1_2_4::keyOffset(const ResourceFile *file, uint16 key) {
 
 uint32 ResourceLibrary_v1_2_4::keySize(const ResourceFile *file, uint16 key) {
 	uint16 keyTableOffset = TG_RES_V1_2_4_HEADER_KEY_TABLE_OFFSET;
-	if (_engine->_version >= kVersionV2_0)
+	if (_engine->_version >= kVersionV2_0_2)
+		keyTableOffset = TG_RES_V2_0_2_HEADER_KEY_TABLE_OFFSET;
+	else if (_engine->_version >= kVersionV2_0)
 		keyTableOffset = TG_RES_V2_0_HEADER_KEY_TABLE_OFFSET;
 	else if (_engine->_version >= kVersionV1_2_12)
 		keyTableOffset = TG_RES_V1_2_12_HEADER_KEY_TABLE_OFFSET;
@@ -1410,7 +1457,7 @@ bool ResourceLibrary_v1_2_4::openSegmentFiles(ResourceFile *record, const Common
 				continue;
 
 			segment = entry.segment;
-			if (segment >= TG_RES_V2_0_MAX_SEGMENTS) {
+			if (segment >= _numSegmentSlots) {
 				warning("ResourceLibrary_v1_2_4::openSegmentFiles(): invalid segment %d", segment);
 				return false;
 			}
@@ -1432,7 +1479,7 @@ bool ResourceLibrary_v1_2_4::openSegmentFiles(ResourceFile *record, const Common
 }
 
 void ResourceLibrary_v1_2_4::closeSegmentFiles(ResourceFile *record) {
-	for (uint16 i = 0; i < TG_RES_V2_0_MAX_SEGMENTS; i++) {
+	for (uint16 i = 0; i < TG_RES_V2_0_2_MAX_SEGMENTS; i++) {
 		delete record->segments[i];
 		record->segments[i] = nullptr;
 	}
@@ -1496,6 +1543,21 @@ bool ResourceLibrary_v1_2_4::readResourceFileHeader(ResourceFile *file) {
 		buildTypeOffset = TG_RES_V2_0_HEADER_BUILD_TYPE_OFFSET;
 	}
 
+	uint16 firstLimit = 0;
+
+	if (_engine->_version >= kVersionV2_0_2) {
+		maxHeaderSize = TG_RES_V2_0_2_HEADER_SIZE;
+		limitsOffset = TG_RES_V2_0_2_HEADER_LIMITS_OFFSET;
+		firstLimit = 1;
+		chunkCountOffset = TG_RES_V2_0_2_HEADER_CHUNK_COUNT_OFFSET;
+		maxFadeOffset = TG_RES_V2_0_2_HEADER_MAX_FADE_OFFSET;
+		maxTransOffset = TG_RES_V2_0_2_HEADER_MAX_TRANS_OFFSET;
+		extraSlotsOffset = TG_RES_V2_0_2_HEADER_EXTRA_SLOTS_OFFSET;
+		stringCountOffset = TG_RES_V2_0_2_HEADER_STRING_COUNT_OFFSET;
+		variableCountOffset = TG_RES_V2_0_2_HEADER_VARIABLE_COUNT_OFFSET;
+		buildTypeOffset = TG_RES_V2_0_2_HEADER_BUILD_TYPE_OFFSET;
+	}
+
 	if (_engine->_version < kVersionV1_2_3_2) {
 		maxHeaderSize = TG_RES_V1_2_3_1_HEADER_SIZE;
 		maxFadeOffset = TG_RES_V1_2_3_1_HEADER_MAX_FADE_OFFSET;
@@ -1526,7 +1588,7 @@ bool ResourceLibrary_v1_2_4::readResourceFileHeader(ResourceFile *file) {
 	if (READ_LE_UINT16(header + formatOffset) != TG_RES_V1_2_3_1_FORMAT_VERSION)
 		return false;
 
-	if (_engine->_version >= kVersionV1_2_12 && READ_LE_UINT16(header + TG_RES_V1_2_12_HEADER_TAG_OFFSET) != TG_RES_V1_2_12_HEADER_TAG_VALUE)
+	if (_engine->_version >= kVersionV1_2_12 && _engine->_version < kVersionV2_0_2 && READ_LE_UINT16(header + TG_RES_V1_2_12_HEADER_TAG_OFFSET) != TG_RES_V1_2_12_HEADER_TAG_VALUE)
 		return false;
 
 	uint16 headerSize = READ_LE_UINT16(header + TG_RES_V1_2_3_1_HEADER_SIZE_OFFSET);
@@ -1576,8 +1638,8 @@ bool ResourceLibrary_v1_2_4::readResourceFileHeader(ResourceFile *file) {
 	file->chunkCount = READ_LE_UINT16(header + chunkCountOffset);
 	file->extraSlots = READ_LE_UINT16(header + extraSlotsOffset);
 
-	for (uint16 i = 0; i <= maxChunks; i++)
-		file->limits[i] = READ_LE_UINT32(header + limitsOffset + 4 * i);
+	for (uint16 i = firstLimit; i <= maxChunks; i++)
+		file->limits[i] = READ_LE_UINT32(header + limitsOffset + 4 * (i - firstLimit));
 
 	return true;
 }
@@ -1835,7 +1897,7 @@ byte *ResourceLibrary_v1_2_4::resLoadResource(uint16 file, uint16 index, uint32 
 
 	Common::File *stream = record->stream;
 	if (_engine->_version >= kVersionV2_0) {
-		if (entry.segment >= TG_RES_V2_0_MAX_SEGMENTS) {
+		if (entry.segment >= _numSegmentSlots) {
 			warning("ResourceLibrary_v1_2_4::resLoadResource(): invalid segment %d", entry.segment);
 			return nullptr;
 		}
@@ -1849,6 +1911,9 @@ byte *ResourceLibrary_v1_2_4::resLoadResource(uint16 file, uint16 index, uint32 
 		return nullptr;
 
 	record->chainOffset = 0;
+
+	if (_engine->_version >= kVersionV2_0_2 && entry.type == TG_RES_BITMAP_TYPE)
+		return loadBitmapRecord(record, stream, entry.size, outSize);
 
 	UtilsLibrary *utilsLibrary = engine()->utilsLibrary();
 
@@ -2019,7 +2084,12 @@ uint16 ResourceLibrary_v1_2_4::resCopyResource(uint16 file, uint16 index) {
 				WRITE_LE_UINT16(copy + TG_RES_V1_2_7_1_SPRITE_DRAG_SCRIPT, 0);
 				WRITE_LE_UINT16(copy + TG_RES_V1_2_7_1_SPRITE_DROP_SCRIPT, 0);
 				WRITE_LE_UINT16(copy + TG_RES_V1_2_7_1_SPRITE_UNK_06, READ_LE_UINT16(copy + TG_RES_V1_2_7_1_SPRITE_UNK_04));
-				copy[TG_RES_V1_2_7_1_SPRITE_DRAGGABLE] = 0;
+
+				uint16 draggableOffset = TG_RES_V1_2_7_1_SPRITE_DRAGGABLE;
+				if (_engine->_version >= kVersionV2_0_2)
+					draggableOffset = TG_RES_V2_0_2_SPRITE_DRAGGABLE;
+
+				copy[draggableOffset] = 0;
 				copy[TG_RES_V1_2_7_1_SPRITE_DISABLED] = 0;
 			}
 		} else {
@@ -2089,6 +2159,9 @@ bool ResourceLibrary_v1_2_4::resDeleteResource(uint16 file, uint16 index) {
 void ResourceLibrary_v1_2_4::resCacheSegment(uint16 file, uint16 segment) {
 }
 
+void ResourceLibrary_v1_2_4::resDeleteSegment(uint16 file, uint16 segment) {
+}
+
 uint32 ResourceLibrary_v1_2_4::resGetOffset(uint16 file, uint16 index) {
 	ResourceFile *record = findFile(file, "resGetOffset");
 	if (!record)
@@ -2115,7 +2188,7 @@ uint32 ResourceLibrary_v1_2_4::resReadResourceData(uint16 file, uint16 index, by
 	ResourceEntry entry;
 	readEntry(record, index, entry);
 
-	if (entry.segment >= TG_RES_V2_0_MAX_SEGMENTS) {
+	if (entry.segment >= _numSegmentSlots) {
 		warning("ResourceLibrary_v1_2_4::resReadResourceData(): invalid segment %d", entry.segment);
 		return 0;
 	}
@@ -2123,6 +2196,9 @@ uint32 ResourceLibrary_v1_2_4::resReadResourceData(uint16 file, uint16 index, by
 	Common::File *stream = record->segments[entry.segment];
 	if (!stream)
 		return 0;
+
+	if (_engine->_version >= kVersionV2_0_2)
+		offset += entry.offset;
 
 	if (!stream->seek(offset, SEEK_SET) || stream->pos() != offset)
 		return 0;
@@ -2136,6 +2212,259 @@ uint32 ResourceLibrary_v1_2_4::resReadResourceData(uint16 file, uint16 index, by
 		success = readResourceBytes(record, stream, buffer, count);
 
 	return success ? count : 0;
+}
+
+uint16 ResourceLibrary_v1_2_4::resGetEntryId(uint16 file) {
+	ResourceFile *record = findFile(file, "resGetEntryId");
+	if (!record)
+		return 0;
+
+	return READ_LE_UINT16(record->fullHeader + TG_RES_V2_0_2_HEADER_ENTRY_ID_OFFSET);
+}
+
+byte *ResourceLibrary_v1_2_4::loadBitmapRecord(ResourceFile *record, Common::File *stream, uint32 size, uint32 *outSize) {
+	UtilsLibrary *utilsLibrary = engine()->utilsLibrary();
+
+	uint32 bitmapSize = size + TG_RES_V2_0_2_BITMAP_HEADER_GROWTH;
+	byte *bitmap = utilsLibrary->tgMalloc(bitmapSize, 0);
+	if (!bitmap)
+		return nullptr;
+
+	byte *stored = bitmap + TG_RES_V2_0_2_BITMAP_HEADER_GROWTH;
+
+	bool success;
+	if (record->callbackSet)
+		success = readChunkedWithCallback(record, stream, stored, size);
+	else
+		success = readResourceBytes(record, stream, stored, size);
+
+	if (!success)
+		return utilsLibrary->tgFree(bitmap);
+
+	if (size < TG_RES_V2_0_2_STORED_BITMAP_HEADER_SIZE) {
+		warning("ResourceLibrary_v1_2_4::loadBitmapRecord(): bitmap record is too short");
+		return utilsLibrary->tgFree(bitmap);
+	}
+
+	byte header[TG_RES_V2_0_2_STORED_BITMAP_HEADER_SIZE];
+	memcpy(header, stored, TG_RES_V2_0_2_STORED_BITMAP_HEADER_SIZE);
+
+	uint16 width = READ_LE_UINT16(header);
+	WRITE_LE_UINT16(bitmap, TG_RES_V1_2_BITMAP_HEADER_SIZE);
+	WRITE_LE_UINT16(bitmap + TG_RES_V1_2_3_1_BITMAP_WIDTH_OFFSET, width);
+	WRITE_LE_UINT16(bitmap + TG_RES_V1_2_BITMAP_PITCH_OFFSET, (uint16)((width + 3) & ~3));
+	memcpy(bitmap + TG_RES_V1_2_BITMAP_HEIGHT_OFFSET, header + TG_RES_V2_0_2_STORED_BITMAP_HEIGHT_OFFSET,
+		TG_RES_V2_0_2_STORED_BITMAP_HEADER_SIZE - TG_RES_V2_0_2_STORED_BITMAP_HEIGHT_OFFSET);
+	WRITE_LE_UINT32(bitmap + TG_RES_V2_0_2_BITMAP_DATA_POINTER_OFFSET, 0);
+
+	if ((bitmap[TG_RES_V1_2_6_BITMAP_FLAGS_BYTE_OFFSET] & TG_RES_V1_2_3_1_BITMAP_COMPRESSED_MASK) != 0) {
+		if (outSize)
+			*outSize = bitmapSize;
+
+		return bitmap;
+	}
+
+	byte *expanded = expandCelBitmapRecord(record, bitmap, bitmapSize, outSize);
+	utilsLibrary->tgFree(bitmap);
+	return expanded;
+}
+
+byte *ResourceLibrary_v1_2_4::resExpandBitmapRec(uint16 file, const byte *header, const byte *data) {
+	ResourceFile *record = findFile(file, "resExpandBitmapRec");
+	if (!record)
+		return nullptr;
+
+	byte bitmap[TG_RES_V1_2_BITMAP_HEADER_SIZE];
+	uint16 width = READ_LE_UINT16(header);
+	WRITE_LE_UINT16(bitmap, TG_RES_V1_2_BITMAP_HEADER_SIZE);
+	WRITE_LE_UINT16(bitmap + TG_RES_V1_2_3_1_BITMAP_WIDTH_OFFSET, width);
+	WRITE_LE_UINT16(bitmap + TG_RES_V1_2_BITMAP_PITCH_OFFSET, (uint16)((width + 3) & ~3));
+	memcpy(bitmap + TG_RES_V1_2_BITMAP_HEIGHT_OFFSET, header + TG_RES_V2_0_2_STORED_BITMAP_HEIGHT_OFFSET,
+		TG_RES_V2_0_2_STORED_BITMAP_HEADER_SIZE - TG_RES_V2_0_2_STORED_BITMAP_HEIGHT_OFFSET);
+	WRITE_LE_UINT32(bitmap + TG_RES_V2_0_2_BITMAP_DATA_POINTER_OFFSET, 0);
+
+	return expandCelBitmapRecord(record, bitmap, TG_RES_V1_2_SIZE_UNKNOWN, nullptr, data);
+}
+
+uint16 ResourceLibrary_v1_2_4::countContiguousEntries(const byte *entries, uint16 count, uint32 *outSize) {
+	byte segment = entries[1];
+	uint32 offset = READ_LE_UINT32(entries + 2);
+	uint32 total = READ_LE_UINT32(entries + 6);
+	uint16 run = 1;
+
+	while (run < count) {
+		const byte *entry = entries + (uint32)TG_RES_INDEX_ENTRY_SIZE * run;
+		if (entry[1] != segment || READ_LE_UINT32(entry + 2) != offset + total)
+			break;
+
+		uint32 size = READ_LE_UINT32(entry + 6) + total;
+		if (size > TG_RES_V2_0_2_BATCH_BUFFER_SIZE)
+			break;
+
+		total = size;
+		run++;
+	}
+
+	*outSize = total;
+	return run;
+}
+
+byte *ResourceLibrary_v1_2_4::expandBatchBitmapRecord(ResourceFile *record, const byte *stored, const byte *entry, uint32 *outSize) {
+	uint32 size = READ_LE_UINT32(entry + 6);
+	if (size < TG_RES_V2_0_2_STORED_BITMAP_HEADER_SIZE) {
+		warning("ResourceLibrary_v1_2_4::expandBatchBitmapRecord(): bitmap record is too short");
+		return nullptr;
+	}
+
+	UtilsLibrary *utilsLibrary = engine()->utilsLibrary();
+
+	uint32 bitmapSize = size + TG_RES_V2_0_2_BITMAP_HEADER_GROWTH;
+	byte *bitmap = utilsLibrary->tgMalloc(bitmapSize, 0);
+	if (!bitmap)
+		return nullptr;
+
+	utilsLibrary->copyHugeBytes(bitmap + TG_RES_V1_2_BITMAP_HEADER_SIZE, stored + TG_RES_V2_0_2_STORED_BITMAP_HEADER_SIZE,
+		size - TG_RES_V2_0_2_STORED_BITMAP_HEADER_SIZE);
+
+	uint16 width = READ_LE_UINT16(stored);
+	WRITE_LE_UINT16(bitmap, TG_RES_V1_2_BITMAP_HEADER_SIZE);
+	WRITE_LE_UINT16(bitmap + TG_RES_V1_2_3_1_BITMAP_WIDTH_OFFSET, width);
+	WRITE_LE_UINT16(bitmap + TG_RES_V1_2_BITMAP_PITCH_OFFSET, (uint16)((width + 3) & ~3));
+	memcpy(bitmap + TG_RES_V1_2_BITMAP_HEIGHT_OFFSET, stored + TG_RES_V2_0_2_STORED_BITMAP_HEIGHT_OFFSET,
+		TG_RES_V2_0_2_STORED_BITMAP_HEADER_SIZE - TG_RES_V2_0_2_STORED_BITMAP_HEIGHT_OFFSET);
+	WRITE_LE_UINT32(bitmap + TG_RES_V2_0_2_BITMAP_DATA_POINTER_OFFSET, 0);
+
+	if ((bitmap[TG_RES_V1_2_6_BITMAP_FLAGS_BYTE_OFFSET] & TG_RES_V1_2_3_1_BITMAP_COMPRESSED_MASK) != 0) {
+		if (outSize)
+			*outSize = bitmapSize;
+
+		return bitmap;
+	}
+
+	byte *expanded = expandCelBitmapRecord(record, bitmap, bitmapSize, outSize);
+	utilsLibrary->tgFree(bitmap);
+	return expanded;
+}
+
+uint16 ResourceLibrary_v1_2_4::loadBatchRuns(ResourceFile *record, byte *&buffer, const byte *entries, const uint16 *ids, uint16 count) {
+	while (count != 0) {
+		uint32 size = 0;
+		uint16 run = countContiguousEntries(entries, count, &size);
+
+		if (size > TG_RES_V2_0_2_BATCH_BUFFER_SIZE) {
+			byte *larger = engine()->utilsLibrary()->tgRealloc(buffer, size, 0);
+			if (!larger)
+				return 0;
+
+			buffer = larger;
+		}
+
+		byte segment = entries[1];
+		if (segment >= _numSegmentSlots || !record->segments[segment]) {
+			warning("ResourceLibrary_v1_2_4::loadBatchRuns(): invalid segment %d", segment);
+			return 0;
+		}
+
+		Common::File *stream = record->segments[segment];
+		uint32 offset = READ_LE_UINT32(entries + 2);
+		if (!stream->seek(offset, SEEK_SET) || stream->pos() != offset)
+			return 0;
+
+		if (stream->read(buffer, size) != size)
+			return 0;
+
+		uint32 position = 0;
+
+		for (uint16 i = 0; i < run; i++) {
+			uint32 bitmapSize = 0;
+			byte *bitmap = expandBatchBitmapRecord(record, buffer + position, entries, &bitmapSize);
+			if (bitmap)
+				static_cast<TopgunEngine_v2_0 *>(engine())->resourceBatchLoadCallback(bitmap, *ids);
+
+			position += READ_LE_UINT32(entries + 6);
+			entries += TG_RES_INDEX_ENTRY_SIZE;
+			ids++;
+		}
+
+		count -= run;
+	}
+
+	return count;
+}
+
+void ResourceLibrary_v1_2_4::sortBatchEntries(byte *entries, uint16 *ids, uint16 count) {
+	for (uint16 i = 1; i < count; i++) {
+		byte *current = entries + (uint32)TG_RES_INDEX_ENTRY_SIZE * i;
+		const byte *previous = current - TG_RES_INDEX_ENTRY_SIZE;
+		byte segment = current[1];
+		uint32 offset = READ_LE_UINT32(current + 2);
+
+		if (previous[1] == segment && READ_LE_UINT32(previous + 2) <= offset)
+			continue;
+
+		uint16 position = 0;
+
+		while (position < i) {
+			const byte *entry = entries + (uint32)TG_RES_INDEX_ENTRY_SIZE * position;
+			if (entry[1] > segment || READ_LE_UINT32(entry + 2) > offset)
+				break;
+
+			position++;
+		}
+
+		if (position >= i)
+			continue;
+
+		byte moved[TG_RES_INDEX_ENTRY_SIZE];
+		memcpy(moved, current, TG_RES_INDEX_ENTRY_SIZE);
+		uint16 movedId = ids[i];
+
+		byte *destination = entries + (uint32)TG_RES_INDEX_ENTRY_SIZE * position;
+		memmove(destination + TG_RES_INDEX_ENTRY_SIZE, destination, (uint32)TG_RES_INDEX_ENTRY_SIZE * (i - position));
+		memmove(ids + position + 1, ids + position, sizeof(uint16) * (i - position));
+
+		memcpy(destination, moved, TG_RES_INDEX_ENTRY_SIZE);
+		ids[position] = movedId;
+	}
+}
+
+uint16 ResourceLibrary_v1_2_4::resLoadResources(uint16 file, uint16 *ids, uint16 count) {
+	ResourceFile *record = findFile(file, "resLoadResources");
+	if (!record)
+		return 0;
+
+	uint32 entriesSize = (uint32)TG_RES_INDEX_ENTRY_SIZE * count;
+	if (entriesSize > 0xFFFF) {
+		warning("ResourceLibrary_v1_2_4::resLoadResources(): too many resources (%d)", count);
+		return 0;
+	}
+
+	UtilsLibrary *utilsLibrary = engine()->utilsLibrary();
+
+	byte *entries = utilsLibrary->tgMalloc(entriesSize, 0);
+	if (!entries)
+		return 0;
+
+	for (uint16 i = 0; i < count; i++) {
+		if (record->entryCount <= ids[i]) {
+			warning("ResourceLibrary_v1_2_4::resLoadResources(): invalid resource %d", ids[i]);
+			utilsLibrary->tgFree(entries);
+			return 1;
+		}
+
+		memcpy(entries + (uint32)TG_RES_INDEX_ENTRY_SIZE * i, getIndexEntry(record, ids[i]), TG_RES_INDEX_ENTRY_SIZE);
+	}
+
+	if (count > 1)
+		sortBatchEntries(entries, ids, count);
+
+	byte *buffer = utilsLibrary->tgMalloc(TG_RES_V2_0_2_BATCH_BUFFER_SIZE, 0);
+	if (buffer)
+		loadBatchRuns(record, buffer, entries, ids, count);
+
+	utilsLibrary->tgFree(buffer);
+	utilsLibrary->tgFree(entries);
+	return 1;
 }
 
 } // End of namespace Topgun

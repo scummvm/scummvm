@@ -772,7 +772,11 @@ void TopgunEngine_v1_2_4::servicePostedRunQueue() {
 }
 
 void TopgunEngine_v1_2_4::o_setBackground(const byte *record) {
-	if (READ_LE_UINT16(record + 10) != 0) {
+	uint16 wipeOffset = 0x0A;
+	if (_version >= kVersionV2_0_2)
+		wipeOffset = 0x0C;
+
+	if (READ_LE_UINT16(record + wipeOffset) != 0) {
 		if (setBackgroundWithWipeEffect(record))
 			return;
 	}

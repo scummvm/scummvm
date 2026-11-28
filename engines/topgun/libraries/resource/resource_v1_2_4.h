@@ -165,6 +165,32 @@
 #define TG_RES_V2_0_HEADER_LAST_SEGMENT_OFFSET      0x12F
 #define TG_RES_V2_0_HEADER_KEY_TABLE_OFFSET         0x132
 
+// Container header of runtime 2.0.2
+#define TG_RES_V2_0_2_HEADER_SIZE                   0x19A
+#define TG_RES_V2_0_2_HEADER_ENTRY_ID_OFFSET        0x58
+#define TG_RES_V2_0_2_HEADER_LIMITS_OFFSET          0x5A
+#define TG_RES_V2_0_2_HEADER_CHUNK_COUNT_OFFSET     0x11A
+#define TG_RES_V2_0_2_HEADER_MAX_FADE_OFFSET        0x11C
+#define TG_RES_V2_0_2_HEADER_MAX_TRANS_OFFSET       0x11E
+#define TG_RES_V2_0_2_HEADER_EXTRA_SLOTS_OFFSET     0x120
+#define TG_RES_V2_0_2_HEADER_STRING_COUNT_OFFSET    0x122
+#define TG_RES_V2_0_2_HEADER_VARIABLE_COUNT_OFFSET  0x124
+#define TG_RES_V2_0_2_HEADER_BUILD_TYPE_OFFSET      0x126
+#define TG_RES_V2_0_2_HEADER_KEY_TABLE_OFFSET       0x12A
+
+// Stored bitmap records of runtime 2.0.2
+#define TG_RES_V2_0_2_STORED_BITMAP_HEADER_SIZE     0x0C
+#define TG_RES_V2_0_2_STORED_BITMAP_HEIGHT_OFFSET   2
+#define TG_RES_V2_0_2_BITMAP_HEADER_GROWTH          8
+#define TG_RES_V2_0_2_BITMAP_DATA_POINTER_OFFSET    0x10
+
+// Extraction and batch loading of runtime 2.0.2
+#define TG_RES_V2_0_2_EXTRACT_BLOCK_SIZE            0xFA00
+#define TG_RES_V2_0_2_BATCH_BUFFER_SIZE             0xFA00
+
+// Sprite data records of runtime 2.0.2
+#define TG_RES_V2_0_2_SPRITE_DRAGGABLE              0x12
+
 // Table resources: a block of 0x20 header bytes followed by the data, flagged as owned at +6
 #define TG_RES_V1_2_12_TABLE_TYPE                   10
 #define TG_RES_V1_2_12_TABLE_HEADER_SIZE            0x20
@@ -209,10 +235,23 @@ public:
 	uint16 resCopyResource(uint16 file, uint16 index);
 	bool resDeleteResource(uint16 file, uint16 index);
 	void resCacheSegment(uint16 file, uint16 segment);
+	void resDeleteSegment(uint16 file, uint16 segment);
 	uint32 resGetOffset(uint16 file, uint16 index);
 	uint32 resReadResourceData(uint16 file, uint16 index, byte *buffer, uint32 count, uint32 offset);
+	uint16 resGetEntryId(uint16 file);
+	byte *resExpandBitmapRec(uint16 file, const byte *header, const byte *data);
+	uint16 resLoadResources(uint16 file, uint16 *ids, uint16 count);
 
 protected:
+	// Bitmaps
+	byte *loadBitmapRecord(ResourceFile *record, Common::File *stream, uint32 size, uint32 *outSize);
+
+	// Batch loading
+	void sortBatchEntries(byte *entries, uint16 *ids, uint16 count);
+	uint16 countContiguousEntries(const byte *entries, uint16 count, uint32 *outSize);
+	uint16 loadBatchRuns(ResourceFile *record, byte *&buffer, const byte *entries, const uint16 *ids, uint16 count);
+	byte *expandBatchBitmapRecord(ResourceFile *record, const byte *stored, const byte *entry, uint32 *outSize);
+
 	// Container
 	bool openSegmentFiles(ResourceFile *record, const Common::String &path);
 	void closeSegmentFiles(ResourceFile *record);

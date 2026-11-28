@@ -719,6 +719,17 @@ void SpriteLibrary_v1_2::initQueueRecordSizeTable() {
 		_queueCommandSizeTable[kSprV1_2_7OpSetRange] = 0x0A;
 		_queueCommandSizeTable[kSprV1_2_7OpMoveInterval] = 8;
 	}
+
+	if (_engine->_version >= kVersionV2_0_2) {
+		_queueCommandSizeTable[kSprV1_2OpPlayRange] = 0x0E;
+		_queueCommandSizeTable[kSprV1_2OpMultiCel] = 0x1A;
+		_queueCommandSizeTable[kSprV1_2OpQuadPath] = 0x22;
+		_queueCommandSizeTable[kSprV1_2OpFlip] = 0x0E;
+		_queueCommandSizeTable[kSprV1_2OpLinearMove] = 0x1A;
+		_queueCommandSizeTable[kSprV1_2OpDelayedMove] = 0x0A;
+		_queueCommandSizeTable[kSprV1_2OpSetPosition] = 0x0A;
+		_queueCommandSizeTable[kSprV1_2_7OpSetRange] = 0x0C;
+	}
 }
 
 void SpriteLibrary_v1_2::spriteResetLibrary() {
@@ -1070,6 +1081,11 @@ void SpriteLibrary_v1_2::spriteOffset(uint16 sprite, int16 deltaX, int16 deltaY)
 	byte *command = object->queueCurrent;
 	uint16 quadPathOffset = (_engine->_version >= kVersionV1_2_3_1) ? 0x12 : 0x11;
 	uint16 linearMoveOffset = (_engine->_version >= kVersionV1_2_6 && _engine->_version < kVersionV2_0) ? 0x10 : 0x0E;
+
+	if (_engine->_version >= kVersionV2_0_2) {
+		quadPathOffset = 0x16;
+		linearMoveOffset = 0x12;
+	}
 
 	switch (READ_LE_UINT16(command)) {
 	case kSprV1_2OpQuadPath:
