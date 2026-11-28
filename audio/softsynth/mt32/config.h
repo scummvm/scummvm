@@ -23,6 +23,19 @@
 #define MT32EMU_VERSION_MINOR 8
 #define MT32EMU_VERSION_PATCH 6
 
+// ScummVM configuration
+
+// Fix -Wundef warnings
+#define MT32EMU_WITH_LIBSOXR_RESAMPLER       0
+#define MT32EMU_WITH_LIBSAMPLERATE_RESAMPLER 0
+#define MT32EMU_WITH_INTERNAL_RESAMPLER      1
+
+// Use snprintf() instead of sprintf()
+#define MT32EMU_WITH_SNPRINTF                1
+
+// Use exp2f() instead of approximation
+#define MT32EMU_WITH_EXP2F                   1
+
 /* Library Exports Configuration
  *
  * This reflects the API types actually provided by the library build.
