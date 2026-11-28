@@ -105,46 +105,6 @@ void scene01_initScene(Scene *sc, int entrance) {
 	}
 }
 
-bool scene01_click(Common::Point pos) {
-	Scene &scene = *g_ngi->_currentScene;
-	AniObject *hero = g_ngi->_aniMan;
-	if (!hero || hero->_messageQueueId || !scene._motionController)
-		return false;
-	for (const MessageQueue *queue : *g_ngi->_globalMessageQueueList)
-		if (queue->_queueId == QU_SC1_ENTER && !queue->_isFinished)
-			return false;
-	pos += Common::Point(scene._x, scene._y);
-	PictureObject *picture = scene.findPictureObjectAtPos(pos.x, pos.y);
-	AniObject *actor = scene.findAniObjectAtPos(pos.x, pos.y);
-	GameObject *target = picture;
-	if (actor && (!picture || actor->_z < picture->_z))
-		target = actor;
-	if (target) {
-		uint32 upperPipe;
-		if (g_ngi->_gameProject->_objectIds.findId("PIC_SC1_UTRUBA", upperPipe) && upperPipe == (uint16)target->_id)
-			target = scene.findPictureObjectById(PIC_SC1_LADDER, 0);
-		const int item = getGameLoaderInventory()->getCursorPictureId();
-		if (target && canInteractAny(hero, target, item)) {
-			if (target->_objtype == kObjTypePictureObject && g_ngi->getGameLoaderGameVar()->getSubVarAsInt("Scene1ExitsDisabled"))
-				return false;
-			return handleObjectInteraction(hero, target, item);
-		}
-	}
-	// CFPController::TrySwipeMan (a tap): only while the hero is on the graph; when the point cannot be walked to, the nearest
-	// point of the graph is tried
-	MotionController *controller = scene._motionController.get();
-	if (g_ngi->_gameVersion >= 201509 && !controller->checkPoint(hero->_x, hero->_y))
-		return false;
-	if (controller->startMove(hero, pos.x, pos.y, 0, 0))
-		return true;
-	if (g_ngi->_gameVersion < 201509)
-		return false;
-	const Common::Point nearest = controller->getNearestWalkPoint(pos.x, pos.y);
-	if (nearest.x == -1 && nearest.y == -1)
-		return false;
-	return controller->startMove(hero, nearest.x, nearest.y, 0, 0) != nullptr;
-}
-
 int sceneHandler01(Command *cmd) {
 	int res = 0;
 

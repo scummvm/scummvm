@@ -342,8 +342,8 @@ bool NGIEngine::handleGuiEvent(const Common::Event &event) {
 			}
 		}
 		if (event.type == Common::EVENT_LBUTTONUP && (!manager || !manager->hit(event.mouse)) &&
-				usesXMLProject() && _currentScene->_sceneId == SC_1)
-			return scene01_click(event.mouse);
+				usesXMLProject() && _currentScene->_sceneId != SC_INTRO1)
+			return sceneController_click(event.mouse);
 		if (!manager)
 			return false;
 		GuiManager &gui = *manager;

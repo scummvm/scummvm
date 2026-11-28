@@ -232,7 +232,7 @@ public:
 			if (!picture || picture->_id != pipe)
 				return false;
 			root->setSubVarAsInt("Scene1ExitsDisabled", 0);
-			if (!scene01_click(pos)) {
+			if (!sceneController_click(pos)) {
 				root->setSubVarAsInt("Scene1ExitsDisabled", 1);
 				return false;
 			}

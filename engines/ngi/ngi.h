@@ -135,6 +135,8 @@ void renderSceneTop(Scene &scene);
 /** The camera of the Android scenes (CFPController::DefaultScroll, TestScroll, LimitScroll, CheckBorders) */
 void sceneCamera_onShow(Scene &scene, int entranceId);
 void sceneCamera_update(Scene &scene, uint32 elapsed);
+/** CFPController::OnMouseLKeyUp: a tap on the scene (interaction or walking), true when it was handled */
+bool sceneController_click(Common::Point pos);
 
 
 class NGIEngine : public ::Engine {
