@@ -176,6 +176,7 @@ TrembleItem *Tremble::addItem(GameObject *object) {
 	Common::Point offset;
 	if (_offsets.contains(object->_id))
 		offset = _offsets[object->_id];
+	debugC(2, kDebugSceneLogic, "Tremble::addItem: object %d (%s), offset %d, %d", object->_id, object->_title.c_str(), offset.x, offset.y);
 	TrembleItem *item = new TrembleItem(*scene, object, new AniObject(source), offset.x, offset.y);
 	_items.push_back(item);
 	return item;
@@ -250,6 +251,8 @@ void Tremble::repopulateItems() {
 	Scene *scene = g_ngi->_currentScene;
 	if (!scene || !g_ngi->_gameLoader || !getGameLoaderInteractionController())
 		return;
+
+	debugC(5, kDebugSceneLogic, "Tremble::repopulateItems: scene %d, %u int objects, %u vis objects", scene->_sceneId, _interactionObjects.size(), _visibleObjects.size());
 
 	getGameLoaderInteractionController()->getAllRunnableInteractions(scene, _interactions);
 
