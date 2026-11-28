@@ -200,7 +200,9 @@ struct b2SeparationFunction
 		case e_points:
 			{
 				b2Vec2 axisA = b2MulT(xfA.q,  m_axis);
+				(void)axisA;
 				b2Vec2 axisB = b2MulT(xfB.q, -m_axis);
+				(void)axisB;
 
 				b2Vec2 localPointA = m_proxyA->GetVertex(indexA);
 				b2Vec2 localPointB = m_proxyB->GetVertex(indexB);
@@ -218,6 +220,7 @@ struct b2SeparationFunction
 				b2Vec2 pointA = b2Mul(xfA, m_localPoint);
 
 				b2Vec2 axisB = b2MulT(xfB.q, -normal);
+				(void)axisB;
 
 				b2Vec2 localPointB = m_proxyB->GetVertex(indexB);
 				b2Vec2 pointB = b2Mul(xfB, localPointB);
@@ -232,6 +235,7 @@ struct b2SeparationFunction
 				b2Vec2 pointB = b2Mul(xfB, m_localPoint);
 
 				b2Vec2 axisA = b2MulT(xfA.q, -normal);
+				(void)axisA;
 
 				b2Vec2 localPointA = m_proxyA->GetVertex(indexA);
 				b2Vec2 pointA = b2Mul(xfA, localPointA);
