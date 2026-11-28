@@ -374,6 +374,7 @@ Common::Error NGIEngine::run() {
 	_aniHandler.reset(new AniHandler);
 	const bool timedUpdates = _gameVersion >= 201509;
 	const SceneTag *start = nullptr;
+	int startSceneId = 0;
 	int width = 800, height = 600;
 	Common::Error result = Common::kNoError;
 	if (usesXMLProject()) {
@@ -397,7 +398,9 @@ Common::Error NGIEngine::run() {
 		Common::Keymapper *mapper = _system->getEventManager()->getKeymapper();
 		mapper->disableAllGameKeymaps();
 		mapper->setGameKeymapState("ngi-default", true);
-		if (!_gameLoader->setScene(start->_sceneId, 0))
+		// Debugging aid: --boot-param=N starts in scene N (1 to 38) instead of the intro.
+		startSceneId = ConfMan.getInt("boot_param") ? convertScene(ConfMan.getInt("boot_param")) : start->_sceneId;
+		if (!_gameLoader->setScene(startSceneId, 0))
 			return Common::Error(Common::kNoGameDataFoundError, "Could not load the Full Pipe Android start scene");
 	} else {
 		result = initGame();
@@ -405,7 +408,7 @@ Common::Error NGIEngine::run() {
 			return result;
 	}
 
-	const bool intro = start && isAndroidFullPipe() && start->_sceneId == SC_INTRO1;
+	const bool intro = start && isAndroidFullPipe() && startSceneId == SC_INTRO1;
 	byte brightness = intro ? 0 : 255;
 	if (usesXMLProject()) {
 		if (brightness)
