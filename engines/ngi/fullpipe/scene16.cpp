@@ -446,7 +446,7 @@ int sceneHandler16(Command *cmd) {
 		sceneHandler16_showWire();
 		break;
 
-	case 33:
+	case kMsgUpdate:
 		if (g_nmi->_aniMan2) {
 			int x = g_nmi->_aniMan2->_x;
 

@@ -242,7 +242,7 @@ int sceneHandler37(Command *cmd) {
 		sceneHandler37_updateRing(2);
 		break;
 
-	case 29:
+	case kMsgLButtonDown:
 		{
 			AniObject *ani = g_nmi->_currentScene->findAniObjectAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
 
@@ -261,7 +261,7 @@ int sceneHandler37(Command *cmd) {
 		}
 		break;
 
-	case 33:
+	case kMsgUpdate:
 		if (g_nmi->_aniMan2) {
 			int x = g_nmi->_aniMan2->_x;
 

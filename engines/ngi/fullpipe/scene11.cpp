@@ -420,7 +420,7 @@ void sceneHandler11_jumpHitAndWin() {
 
 		mq->addCommandToEnd(ex);
 
-		ex = new Command(SC_11, kCmdMessage, 61, 0, 0, 0, 1, 0, 0, 0);
+		ex = new Command(SC_11, kCmdMessage, kMsgPreloadScene, 0, 0, 0, 1, 0, 0, 0);
 		ex->_param = TrubaRight;
 		ex->_excFlags = 3;
 
@@ -629,13 +629,13 @@ int sceneHandler11(Command *cmd) {
 		sceneHandler11_showSwing();
 		break;
 
-	case 107:
+	case kMsgRButtonDown:
 		if (g_vars->scene11_arcadeIsOn) {
 			sceneHandler11_swingLogic();
 		}
 		break;
 
-	case 33:
+	case kMsgUpdate:
 		{
 			int res = 0;
 
@@ -731,7 +731,7 @@ int sceneHandler11(Command *cmd) {
 		}
 		break;
 
-	case 29:
+	case kMsgLButtonDown:
 		if (g_vars->scene11_swingIsSwinging) {
 			if (g_nmi->_currentScene->findAniObjectAtPos(g_nmi->_sceneRect.left + cmd->_x, g_nmi->_sceneRect.top + cmd->_y) == g_vars->scene11_swingie
 				&& cmd->_param == ANI_INV_BOOT)

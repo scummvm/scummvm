@@ -176,7 +176,7 @@ public:
 	}
 
 	bool handleMessage(Command *cmd) override {
-		if (cmd->_cmd != kCmdMessage || cmd->_messageNum != 30)
+		if (cmd->_cmd != kCmdMessage || cmd->_messageNum != kMsgLButtonUp)
 			return false;
 		const Common::Point pos(cmd->_x, cmd->_y);
 		GameVar *root = g_nmi->getGameLoaderGameVar();
@@ -263,8 +263,8 @@ public:
 		if (cmd->_cmd != kCmdMessage)
 			return false;
 		GuiElement *close = _scene._guiManager->getElement("BTN_SC_NOTEBOOK_CLOSE");
-		if ((cmd->_messageNum == 30 && close && close->hit(Common::Point(cmd->_x, cmd->_y))) ||
-				cmd->_messageNum == 37) {
+		if ((cmd->_messageNum == kMsgLButtonUp && close && close->hit(Common::Point(cmd->_x, cmd->_y))) ||
+				cmd->_messageNum == kMsgKeyUp) {
 			_closed = true;
 			return true;
 		}

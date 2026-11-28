@@ -81,6 +81,33 @@ enum CommandKind {
 	kCmdSetLogic = 66
 };
 
+/**
+ * Messages of the kCmdMessage command (_messageNum) that the engine itself posts or handles,
+ * as opposed to the per-scene MSG_* ids of the id list (constants.h).
+ *
+ * Android has no numbers for them: input arrives through the On* handlers of the controllers,
+ * and the few named ones are strings handled by CFPController::OnMessage. Only kMsgResetDest
+ * has an original name (MSG_RESETDEST), the others are named after what they do.
+ */
+enum MessageKind {
+	kMsgAniMovementStarted = 23,  // posted by AniObject::startMovement / startSliding
+	kMsgAniMovementEnded = 24,    // posted by AniObject::stopMovement
+	kMsgSetAniCallback = 25,
+	kMsgClearPhaseMessage = 26,
+	kMsgSetAniZ = 28,
+	kMsgLButtonDown = 29,
+	kMsgLButtonUp = 30,
+	kMsgMouseMove = 31,
+	kMsgUpdate = 33,              // once per frame, not sent by the Android version
+	kMsgKeyDown = 36,             // also keymapper actions, _param is the action or key
+	kMsgKeyUp = 37,
+	kMsgPreloadScene = 61,
+	kMsgSetScene = 62,
+	kMsgResetDest = 64,           // Android MSG_RESETDEST
+	kMsgInventory = 65,           // _auxParam selects slide (10) or item click (11)
+	kMsgRButtonDown = 107
+};
+
 class Message : public CObject {
  public:
 	int _cmd;

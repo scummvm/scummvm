@@ -346,7 +346,7 @@ int sceneHandler32(Command *cmd) {
 		sceneHandler32_buttonPush();
 		break;
 
-	case 64:
+	case kMsgResetDest:
 		g_nmi->lift_hoverButton(cmd);
 		break;
 
@@ -354,7 +354,7 @@ int sceneHandler32(Command *cmd) {
 		sceneHandler32_installHandle();
 		break;
 
-	case 33:
+	case kMsgUpdate:
 		if (g_nmi->_aniMan2) {
 			int x = g_nmi->_aniMan2->_x;
 
@@ -402,7 +402,7 @@ int sceneHandler32(Command *cmd) {
 		}
 		break;
 
-	case 29:
+	case kMsgLButtonDown:
 		if (g_vars->scene32_dudeOnLadder) {
 			sceneHandler32_ladderLogic(cmd);
 			cmd->_cmd = kCmdNone;

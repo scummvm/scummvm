@@ -981,7 +981,7 @@ L12:
 		}
 		_movement = nullptr;
 
-		Command *ex = new Command(_id, kCmdMessage, 24, 0, 0, 0, 1, 0, 0, 0);
+		Command *ex = new Command(_id, kCmdMessage, kMsgAniMovementEnded, 0, 0, 0, 1, 0, 0, 0);
 		ex->_param = _copyId;
 		ex->_excFlags = 2;
 		ex->postMessage();
@@ -1252,7 +1252,7 @@ void AniObject::startSliding(int movementId, int messageQueueId, int x, int y, c
 	_counter = _initialCounter;
 	_targetFrame = someDynamicPhaseIndex;
 
-	Command *ex = new Command(_id, kCmdMessage, 23, 0, 0, movementId, 1, 0, 0, 0);
+	Command *ex = new Command(_id, kCmdMessage, kMsgAniMovementStarted, 0, 0, movementId, 1, 0, 0, 0);
 
 	ex->_param = _copyId;
 	ex->_excFlags = 2;
@@ -1373,7 +1373,7 @@ bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseId
 
 	_stepArray.clear();
 
-	Command *newex = new Command(_id, kCmdMessage, 23, 0, 0, movementId, 1, 0, 0, 0);
+	Command *newex = new Command(_id, kCmdMessage, kMsgAniMovementStarted, 0, 0, movementId, 1, 0, 0, 0);
 
 	newex->_param = _copyId;
 	newex->_excFlags = 2;

@@ -415,7 +415,7 @@ void sceneHandler08_checkEndArcade() {
 			}
 
 			Command *ex = new Command(SC_8, kCmdMessage, 0, 0, 0, 0, 1, 0, 0, 0);
-			ex->_messageNum = 61;
+			ex->_messageNum = kMsgPreloadScene;
 			ex->_excFlags |= 2;
 			ex->_param = TrubaUp;
 
@@ -467,7 +467,7 @@ int sceneHandler08(Command *cmd) {
 		sceneHandler08_startArcade();
 		break;
 
-	case 29:
+	case kMsgLButtonDown:
 		if (g_vars->scene08_inArcade) {
 			if (g_vars->scene08_inAir) {
 				sceneHandler08_airMoves();
@@ -480,7 +480,7 @@ int sceneHandler08(Command *cmd) {
 		}
 		break;
 
-	case 33:
+	case kMsgUpdate:
 		{
 			int res = 0;
 

@@ -415,7 +415,7 @@ void NGIEngine::lift_goAnimation() {
 
 				mq->addCommandToEnd(ex);
 
-				ex = new Command(parentId, kCmdMessage, 61, 0, 0, 0, 1, 0, 0, 0);
+				ex = new Command(parentId, kCmdMessage, kMsgPreloadScene, 0, 0, 0, 1, 0, 0, 0);
 
 				ex->_param = buttonId;
 				ex->_excFlags |= 3;

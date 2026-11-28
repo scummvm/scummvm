@@ -205,7 +205,7 @@ int sceneHandler17(Command *cmd) {
 		sceneHandler17_showSugar();
 		break;
 
-	case 29:
+	case kMsgLButtonDown:
 		{
 			int pic = g_nmi->_currentScene->getPictureObjectIdAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
 
@@ -224,7 +224,7 @@ int sceneHandler17(Command *cmd) {
 		}
 		break;
 
-	case 33:
+	case kMsgUpdate:
 		{
 			int x = g_vars->scene17_sceneEdgeX;
 			g_vars->scene17_sceneOldEdgeX = g_vars->scene17_sceneEdgeX;

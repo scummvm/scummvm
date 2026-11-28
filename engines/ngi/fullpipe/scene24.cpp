@@ -97,7 +97,7 @@ void scene24_setPoolState() {
 }
 
 int sceneHandler24(Command *cmd) {
-	if (cmd->_cmd == kCmdMessage && cmd->_messageNum == 33) {
+	if (cmd->_cmd == kCmdMessage && cmd->_messageNum == kMsgUpdate) {
 		if (g_nmi->_aniMan2) {
 			int x = g_nmi->_aniMan2->_x;
 

@@ -76,7 +76,7 @@ bool ModalIntro::handleMessage(Command *message) {
 	if (message->_cmd != kCmdMessage)
 		return false;
 
-	if (message->_messageNum != 36)
+	if (message->_messageNum != kMsgKeyDown)
 		return false;
 
 	if (message->_param != kActionSkipIntro)
@@ -268,7 +268,7 @@ bool ModalIntroDemo::handleMessage(Command *message) {
 	if (message->_cmd != kCmdMessage)
 		return false;
 
-	if (message->_messageNum != 36)
+	if (message->_messageNum != kMsgKeyDown)
 		return false;
 
 	if (message->_param != kActionSkipIntro)
@@ -613,7 +613,7 @@ bool MapWindow::handleMessage(Command *cmd) {
 		return false;
 
 	switch (cmd->_messageNum) {
-	case 29:
+	case kMsgLButtonDown:
 		if (_picI03) {
 			if (_highlightedPic)
 				clickButton(_highlightedPic);
@@ -630,20 +630,20 @@ bool MapWindow::handleMessage(Command *cmd) {
 
 		return false;
 
-	case 30:
+	case kMsgLButtonUp:
 		if (_picI03)
 			return false;
 
 		_flag = 0;
 		return false;
 
-	case 36:
+	case kMsgKeyDown:
 		if (cmd->_param != kActionMapClose)
 			return false;
 
 		break;
 
-	case 107:
+	case kMsgRButtonDown:
 		break;
 
 	default:
@@ -1138,7 +1138,7 @@ void ModalFinal::unloadScenes() {
 }
 
 bool ModalFinal::handleMessage(Command *cmd) {
-	if (cmd->_cmd == kCmdMessage && cmd->_messageNum == 36 && cmd->_param == kActionPause) {
+	if (cmd->_cmd == kCmdMessage && cmd->_messageNum == kMsgKeyDown && cmd->_param == kActionPause) {
 		g_nmi->_modalObject = new MainMenu();
 		g_nmi->_modalObject->_parentObj = this;
 
@@ -1217,7 +1217,7 @@ CreditsController::~CreditsController() {
 }
 
 bool CreditsController::handleMessage(Command *cmd) {
-	if (cmd->_cmd == kCmdMessage && cmd->_messageNum == 36 && cmd->_param == kActionSkipCredits) {
+	if (cmd->_cmd == kCmdMessage && cmd->_messageNum == kMsgKeyDown && cmd->_param == kActionSkipCredits) {
 		_fadeIn = false;
 
 		return true;
@@ -1384,7 +1384,7 @@ bool MainMenu::handleMessage(Command *message) {
 
 	Common::Point point;
 
-	if (message->_messageNum == 29) {
+	if (message->_messageNum == kMsgLButtonDown) {
 		point.x = message->_x;
 		point.y = message->_y;
 
@@ -1411,14 +1411,14 @@ bool MainMenu::handleMessage(Command *message) {
 		return false;
 	}
 
-	if (message->_messageNum == 30) {
+	if (message->_messageNum == kMsgLButtonUp) {
 		if (_lastArea)
 			_lastArea = nullptr;
 
 		return false;
 	}
 
-	if (message->_messageNum != 36)
+	if (message->_messageNum != kMsgKeyDown)
 		return false;
 
 	if (message->_param == kActionPause)
@@ -1951,7 +1951,7 @@ void QueryDlg::update() {
 
 bool QueryDlg::handleMessage(Command *cmd) {
 	if (cmd->_cmd == kCmdMessage) {
-		if (cmd->_messageNum == 29) {
+		if (cmd->_messageNum == kMsgLButtonDown) {
 			if (_okBtn->isPointInside(g_nmi->_mouseScreenPos.x, g_nmi->_mouseScreenPos.y)) {
 				_queryResult = 1;
 
@@ -1960,7 +1960,7 @@ bool QueryDlg::handleMessage(Command *cmd) {
 
 			if (_cancelBtn->isPointInside(g_nmi->_mouseScreenPos.x, g_nmi->_mouseScreenPos.y))
 				_queryResult = 0;
-		} else if (cmd->_messageNum == 36 && cmd->_param == kActionCloseDialog) {
+		} else if (cmd->_messageNum == kMsgKeyDown && cmd->_param == kActionCloseDialog) {
 			_queryResult = 0;
 
 			return false;
@@ -2308,9 +2308,9 @@ bool SaveGameDlg::handleMessage(Command *cmd) {
 	if (_queryDlg)
 		return _queryDlg->handleMessage(cmd);
 
-	if (cmd->_messageNum == 29)
+	if (cmd->_messageNum == kMsgLButtonDown)
 		processMouse(cmd->_x, cmd->_y);
-	else if (cmd->_messageNum == 36)
+	else if (cmd->_messageNum == kMsgKeyDown)
 		processKey(cmd->_param);
 
 	return false;
@@ -2521,10 +2521,10 @@ bool ModalDemo::handleMessage(Command *cmd) {
 	if (cmd->_cmd != kCmdMessage)
 		return false;
 
-	if (cmd->_messageNum == 29) {
+	if (cmd->_messageNum == kMsgLButtonDown) {
 		if (_button->isPointInside(g_nmi->_mouseScreenPos.x, g_nmi->_mouseScreenPos.y))
 			_clickedQuit = 1;
-	} else if (cmd->_messageNum == 36 && (cmd->_param == kActionPause || g_nmi->getLanguage() == Common::RU_RUS)) {
+	} else if (cmd->_messageNum == kMsgKeyDown && (cmd->_param == kActionPause || g_nmi->getLanguage() == Common::RU_RUS)) {
 		_clickedQuit = 1;
 	}
 

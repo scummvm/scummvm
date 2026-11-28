@@ -996,7 +996,7 @@ bool runQueueByIdWithAni(AniObject *obj, int queueId, int flags) {
 }
 
 void postExCommand(int parentId, int keyCode, int x, int y, int f20, int f14) {
-	Command *ex = new Command(parentId, kCmdMessage, 64, 0, 0, 0, 1, 0, 0, 0);
+	Command *ex = new Command(parentId, kCmdMessage, kMsgResetDest, 0, 0, 0, 1, 0, 0, 0);
 
 	ex->_param = keyCode;
 	ex->_excFlags |= 3;

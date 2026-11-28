@@ -57,7 +57,7 @@ int sceneHandler36(Command *cmd) {
 		return 0;
 
 	switch (cmd->_messageNum) {
-	case 29:
+	case kMsgLButtonDown:
 		if (g_nmi->_currentScene->getPictureObjectIdAtPos(cmd->_sceneClickX, cmd->_sceneClickY) == PIC_SC36_MASK)
 			if (g_vars->scene36_scissors)
 				if (g_vars->scene36_scissors->_flags & 4)
@@ -70,7 +70,7 @@ int sceneHandler36(Command *cmd) {
 
 		break;
 
-	case 33:
+	case kMsgUpdate:
 		if (g_nmi->_aniMan2) {
 			int x = g_nmi->_aniMan2->_x;
 

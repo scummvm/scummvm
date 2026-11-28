@@ -1425,7 +1425,7 @@ int sceneHandler04(Command *ex) {
 		sceneHandler04_testPlank(ex);
 		break;
 
-	case 33:
+	case kMsgUpdate:
 		{
 			g_vars->scene04_dudePosX = g_nmi->_aniMan->_x;
 			g_vars->scene04_dudePosY = g_nmi->_aniMan->_y;
@@ -1507,7 +1507,7 @@ int sceneHandler04(Command *ex) {
 		}
 		break;
 
-	case 29:
+	case kMsgLButtonDown:
 		{
 			int picid = g_nmi->_currentScene->getPictureObjectIdAtPos(ex->_sceneClickX, ex->_sceneClickY);
 

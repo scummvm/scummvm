@@ -617,7 +617,7 @@ int sceneHandler06(Command *ex) {
 		sceneHandler06_enableDrops();
 		break;
 
-	case 64:
+	case kMsgResetDest:
 		g_nmi->lift_hoverButton(ex);
 		break;
 
@@ -625,7 +625,7 @@ int sceneHandler06(Command *ex) {
 		sceneHandler06_takeBall();
 		break;
 
-	case 30:
+	case kMsgLButtonUp:
 		if (g_vars->scene06_aimingBall) {
 			sceneHandler06_aiming();
 			break;
@@ -637,7 +637,7 @@ int sceneHandler06(Command *ex) {
 		}
 		break;
 
-	case 29:
+	case kMsgLButtonDown:
 		{
 			AniObject *st = g_nmi->_currentScene->findAniObjectAtPos(ex->_sceneClickX, ex->_sceneClickY);
 
@@ -677,7 +677,7 @@ int sceneHandler06(Command *ex) {
 		}
 		break;
 
-	case 33:
+	case kMsgUpdate:
 		{
 			int res = 0;
 

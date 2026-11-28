@@ -366,11 +366,11 @@ int sceneHandler38(Command *cmd) {
 		sceneHandler38_drink();
 		break;
 
-	case 64:
+	case kMsgResetDest:
 		g_nmi->lift_hoverButton(cmd);
 		break;
 
-	case 29:
+	case kMsgLButtonDown:
 		{
 			AniObject *ani = g_nmi->_currentScene->findAniObjectAtPos(g_nmi->_sceneRect.left + cmd->_x, g_nmi->_sceneRect.top + cmd->_y);
 
@@ -382,7 +382,7 @@ int sceneHandler38(Command *cmd) {
 		}
 		break;
 
-	case 33:
+	case kMsgUpdate:
 		if (g_nmi->_aniMan2) {
 			int x = g_nmi->_aniMan2->_x;
 

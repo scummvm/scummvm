@@ -418,7 +418,7 @@ bool GameLoader::preloadScene(int sceneId, int entranceId) {
 
 	loadScene(_preloadItems[idx].sceneId);
 
-	Command *ex = new Command(_preloadItems[idx].sceneId, kCmdMessage, 62, 0, 0, 0, 1, 0, 0, 0);
+	Command *ex = new Command(_preloadItems[idx].sceneId, kCmdMessage, kMsgSetScene, 0, 0, 0, 1, 0, 0, 0);
 	ex->_excFlags = 2;
 	ex->_param = _preloadItems[idx].param;
 
@@ -589,7 +589,7 @@ bool GameLoader::updateContent(int counterdiff) {
 
 		_exCommand._cmd = kCmdMessage;
 		_updateCounter++;
-		_exCommand._messageNum = 33;
+		_exCommand._messageNum = kMsgUpdate;
 		_exCommand._excFlags = 0;
 		_exCommand.postMessage();
 	}

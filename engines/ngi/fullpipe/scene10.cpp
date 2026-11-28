@@ -168,11 +168,11 @@ int sceneHandler10(Command *ex) {
 		sceneHandler10_showGum();
 		break;
 
-	case 64:
+	case kMsgResetDest:
 		g_nmi->lift_hoverButton(ex);
 		break;
 
-	case 29:
+	case kMsgLButtonDown:
 		{
 			if (g_nmi->_currentScene->getPictureObjectIdAtPos(ex->_sceneClickX, ex->_sceneClickY) == PIC_SC10_LADDER) {
 				handleObjectInteraction(g_nmi->_aniMan, g_nmi->_currentScene->findPictureObjectById(PIC_SC10_DTRUBA, 0), ex->_param);
@@ -192,7 +192,7 @@ int sceneHandler10(Command *ex) {
 		}
 		break;
 
-	case 33:
+	case kMsgUpdate:
 		{
 			int res = 0;
 

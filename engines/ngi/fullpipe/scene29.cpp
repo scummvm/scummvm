@@ -749,7 +749,7 @@ int sceneHandler29(Command *cmd) {
 		g_vars->scene29_manIsHit = false;
 		break;
 
-	case 29:
+	case kMsgLButtonDown:
 		if (!g_vars->scene29_manIsRiding || g_vars->scene29_arcadeIsOn) {
 			if (!g_vars->scene29_arcadeIsOn) {
 				AniObject *ani = g_nmi->_currentScene->findAniObjectAtPos(g_nmi->_sceneRect.left + cmd->_x, g_nmi->_sceneRect.top + cmd->_y);
@@ -767,13 +767,13 @@ int sceneHandler29(Command *cmd) {
 		}
 		break;
 
-	case 107:
+	case kMsgRButtonDown:
 		if (g_vars->scene29_arcadeIsOn) {
 			sceneHandler29_manBend();
 		}
 		break;
 
-	case 33:
+	case kMsgUpdate:
 		if (g_vars->scene29_arcadeIsOn) {
 			if (g_vars->scene29_manX > g_nmi->_sceneRect.right - 500)
 				g_nmi->_currentScene->_x = g_nmi->_sceneRect.right - g_vars->scene29_manX - 350;

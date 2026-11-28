@@ -123,7 +123,7 @@ int sceneHandler20(Command *cmd) {
 		scene20_setExits(g_nmi->_currentScene);
 		break;
 
-	case 33:
+	case kMsgUpdate:
 		if (g_nmi->_aniMan2) {
 			int x = g_nmi->_aniMan2->_x;
 

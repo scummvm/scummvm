@@ -63,7 +63,7 @@ int sceneHandlerDbgMenu(Command *ex) {
 	int mx = g_nmi->_mouseScreenPos.x + g_nmi->_sceneRect.left;
 	int my = g_nmi->_mouseScreenPos.y + g_nmi->_sceneRect.top;
 
-	if (ex->_messageNum == 29) {
+	if (ex->_messageNum == kMsgLButtonDown) {
 		GameObject *obj = sceneHandlerDbgMenu_getObjectAtXY(mx, my);
 		if (obj && canInteractAny(nullptr, obj, -3) ) {
 			getGameLoaderInteractionController()->enable();
@@ -71,7 +71,7 @@ int sceneHandlerDbgMenu(Command *ex) {
 		}
 		return 0;
 	}
-	if (ex->_messageNum != 33) {
+	if (ex->_messageNum != kMsgUpdate) {
 		if (ex->_messageNum == MSG_RESTARTGAME) {
 			g_nmi->_needRestart = true;
 			return 0;

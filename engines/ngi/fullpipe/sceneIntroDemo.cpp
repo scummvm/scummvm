@@ -79,7 +79,7 @@ int sceneHandlerIntroDemo(Command *ex) {
 		sceneHandlerIntroDemo_part2();
 		return 0;
 
-	case 33:
+	case kMsgUpdate:
 		g_nmi->startSceneTrack();
 		break;
 

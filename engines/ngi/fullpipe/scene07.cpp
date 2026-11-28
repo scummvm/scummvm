@@ -148,7 +148,7 @@ int sceneHandler07(Command *ex) {
 		sceneHandler07_hideBox();
 		break;
 
-	case 33:
+	case kMsgUpdate:
 		{
 			int res = 0;
 

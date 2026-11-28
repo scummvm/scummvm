@@ -585,7 +585,7 @@ int sceneHandler25(Command *cmd) {
 		}
 		break;
 
-	case 33:
+	case kMsgUpdate:
 		if (g_nmi->_aniMan2) {
 			int x = g_nmi->_aniMan2->_x;
 			int y = g_nmi->_aniMan2->_y;
@@ -633,7 +633,7 @@ int sceneHandler25(Command *cmd) {
 		}
 		break;
 
-	case 29:
+	case kMsgLButtonDown:
 		{
 			int picId = g_nmi->_currentScene->getPictureObjectIdAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
 

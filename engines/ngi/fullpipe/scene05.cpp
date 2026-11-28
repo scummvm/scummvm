@@ -198,7 +198,7 @@ void sceneHandler05_testHatch(Command *inex) {
 	Command *ex;
 
 	if (g_nmi->_currentScene->findAniObjectById(ANI_BIGLUK, -1)->_statics->_staticsId == ST_BLK_CLOSED) {
-		ex = new Command(SC_5, kCmdMessage, 61, 0, 0, 0, 1, 0, 0, 0);
+		ex = new Command(SC_5, kCmdMessage, kMsgPreloadScene, 0, 0, 0, 1, 0, 0, 0);
 		ex->_param = TrubaLeft;
 		ex->_excFlags |= 2;
 		ex->postMessage();
@@ -231,7 +231,7 @@ void sceneHandler05_testHatch(Command *inex) {
 			ex->_excFlags |= 2u;
 			mq->addCommandToEnd(ex);
 
-			ex = new Command(SC_5, kCmdMessage, 61, 0, 0, 0, 1, 0, 0, 0);
+			ex = new Command(SC_5, kCmdMessage, kMsgPreloadScene, 0, 0, 0, 1, 0, 0, 0);
 			ex->_param = TrubaLeft;
 			ex->_excFlags |= 2;
 			mq->addCommandToEnd(ex);
@@ -247,7 +247,7 @@ void sceneHandler05_testHatch(Command *inex) {
 		ex->_excFlags |= 2;
 		mq->addCommandToEnd(ex);
 
-		ex = new Command(SC_5, kCmdMessage, 61, 0, 0, 0, 1, 0, 0, 0);
+		ex = new Command(SC_5, kCmdMessage, kMsgPreloadScene, 0, 0, 0, 1, 0, 0, 0);
 		ex->_param = TrubaLeft;
 		ex->_excFlags |= 2;
 		mq->addCommandToEnd(ex);
@@ -273,7 +273,7 @@ void sceneHandler05_testHatch(Command *inex) {
 			ex->_excFlags |= 2;
 			mq->addCommandToEnd(ex);
 
-			ex = new Command(SC_5, kCmdMessage, 61, 0, 0, 0, 1, 0, 0, 0);
+			ex = new Command(SC_5, kCmdMessage, kMsgPreloadScene, 0, 0, 0, 1, 0, 0, 0);
 			ex->_param = TrubaLeft;
 			ex->_excFlags |= 2;
 			mq->addCommandToEnd(ex);
@@ -293,7 +293,7 @@ void sceneHandler05_testHatch(Command *inex) {
 		ex->_excFlags |= 2;
 		mq->addCommandToEnd(ex);
 
-		ex = new Command(SC_5, kCmdMessage, 61, 0, 0, 0, 1, 0, 0, 0);
+		ex = new Command(SC_5, kCmdMessage, kMsgPreloadScene, 0, 0, 0, 1, 0, 0, 0);
 		ex->_param = TrubaLeft;
 		ex->_excFlags |= 2;
 		mq->addCommandToEnd(ex);
@@ -303,7 +303,7 @@ void sceneHandler05_testHatch(Command *inex) {
 
 		return;
 	} else {
-		ex = new Command(SC_5, kCmdMessage, 61, 0, 0, 0, 1, 0, 0, 0);
+		ex = new Command(SC_5, kCmdMessage, kMsgPreloadScene, 0, 0, 0, 1, 0, 0, 0);
 		ex->_param = TrubaLeft;
 		ex->_excFlags |= 2;
 		ex->postMessage();
@@ -360,7 +360,7 @@ int sceneHandler05(Command *ex) {
 		sceneHandler05_testHatch(ex);
 		break;
 
-	case 33:
+	case kMsgUpdate:
 		{
 			int res = 0;
 			if (g_nmi->_aniMan2) {

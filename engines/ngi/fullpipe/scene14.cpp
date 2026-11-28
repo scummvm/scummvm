@@ -745,11 +745,11 @@ int sceneHandler14(Command *cmd) {
 		g_vars->scene14_grandmaIsHere = false;
 		break;
 
-	case 64:
+	case kMsgResetDest:
 		g_nmi->lift_hoverButton(cmd);
 		break;
 
-	case 33:
+	case kMsgUpdate:
 		{
 			Movement *mov = g_nmi->_aniMan->_movement;
 
@@ -796,7 +796,7 @@ int sceneHandler14(Command *cmd) {
 		}
 		break;
 
-	case 30:
+	case kMsgLButtonUp:
 		if (g_vars->scene14_dudeIsKicking) {
 			sceneHandler14_kickAnimation();
 			break;
@@ -807,7 +807,7 @@ int sceneHandler14(Command *cmd) {
 		}
 		break;
 
-	case 29:
+	case kMsgLButtonDown:
 		if (g_vars->scene14_arcadeIsOn) {
 			if (g_vars->scene14_dudeCanKick && g_nmi->_aniMan->hit(cmd->_sceneClickX, cmd->_sceneClickY) && !g_nmi->_aniMan->_movement) {
 				sceneHandler14_dudeDecline();

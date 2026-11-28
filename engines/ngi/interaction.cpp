@@ -322,7 +322,7 @@ bool InteractionController::handleInteraction(AniObject *subj, GameObject *obj, 
 		ex->_excFlags = 3;
 		mq->addCommandToEnd(ex);
 
-		ex = new Command(subj->_id, kCmdMessage, 0x40, 0, 0, 0, 1, 0, 0, 0);
+		ex = new Command(subj->_id, kCmdMessage, kMsgResetDest, 0, 0, 0, 1, 0, 0, 0);
 		ex->_excFlags |= 3;
 		ex->_param = 0;
 		mq->addCommandToEnd(ex);
@@ -371,7 +371,7 @@ bool InteractionController::handleInteraction(AniObject *subj, GameObject *obj, 
 
 			someFlag = true;
 
-			ex = new Command(subj->_id, kCmdMessage, 0x40, 0, 0, 0, 1, 0, 0, 0);
+			ex = new Command(subj->_id, kCmdMessage, kMsgResetDest, 0, 0, 0, 1, 0, 0, 0);
 			ex->_x = xpos;
 			ex->_y = ypos;
 			ex->_excFlags |= 3;

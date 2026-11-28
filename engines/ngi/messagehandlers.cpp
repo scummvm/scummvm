@@ -111,9 +111,9 @@ int global_messageHandler1(Command *cmd) {
 	if (g_nmi->_inputDisabled) {
 		if (cmd->_cmd == kCmdMessage) {
 			switch (cmd->_messageNum) {
-			case 29:
-			case 30:
-			case 36:
+			case kMsgLButtonDown:
+			case kMsgLButtonUp:
+			case kMsgKeyDown:
 			case 106:
 				cmd->_cmd = kCmdNone;
 				break;
@@ -141,19 +141,19 @@ int global_messageHandler1(Command *cmd) {
 		case MSG_HMRKICK_METAL:
 			global_messageHandler_KickMetal();
 			break;
-		case 29: // left mouse
+		case kMsgLButtonDown: // left mouse
 			if (g_nmi->_inventoryScene) {
 				if (getGameLoaderInventory()->onMouseLKeyDown(cmd))
 					cmd->_cmd = kCmdNone;
 			}
 			break;
-		case 107: // right mouse
+		case kMsgRButtonDown: // right mouse
 			if (getGameLoaderInventory()->getSelectedItemId()) {
 				getGameLoaderInventory()->unselectItem(0);
 				cmd->_cmd = kCmdNone;
 			}
 			break;
-		case 36: // keydown
+		case kMsgKeyDown: // keydown
 			g_nmi->defHandleKeyDown(cmd->_param);
 
 			switch (cmd->_param) {
@@ -205,7 +205,7 @@ int global_messageHandler1(Command *cmd) {
 				break;
 			}
 			break;
-		case 33:
+		case kMsgUpdate:
 			if (!g_nmi->_inventoryScene)
 				break;
 
@@ -244,7 +244,7 @@ int global_messageHandler1(Command *cmd) {
 			g_nmi->_currSelectedInventoryItemId = 0;
 			g_nmi->setCursor(g_nmi->_cursorId);
 			break;
-		case 65: // open map
+		case kMsgInventory: // open map
 			if (cmd->_auxParam == 11 && cmd->_z == ANI_INV_MAP && g_nmi->_flgCanOpenMap)
 				g_nmi->openMap();
 			break;
@@ -289,13 +289,13 @@ int global_messageHandler2(Command *cmd) {
 		// Unk3_sub_4477A0(&unk3, _parentId, _z != 0);
 		break;
 
-	case 28:
+	case kMsgSetAniZ:
 		ani = g_nmi->_currentScene->findAniObjectById(cmd->_parentId, cmd->_param);
 		if (ani)
 			ani->_z = cmd->_z;
 		break;
 
-	case 25:
+	case kMsgSetAniCallback:
 		ani = g_nmi->_currentScene->findAniObjectById(cmd->_parentId, cmd->_param);
 		if (ani) {
 			if (cmd->_z) {
@@ -308,7 +308,7 @@ int global_messageHandler2(Command *cmd) {
 		}
 		break;
 
-	case 26:
+	case kMsgClearPhaseMessage:
 		ani = g_nmi->_currentScene->findAniObjectById(cmd->_parentId, cmd->_param);
 		if (ani) {
 			Movement *mov = ani->_movement;
@@ -329,7 +329,7 @@ int global_messageHandler2(Command *cmd) {
 
 		//debug_msg(_messageNum);
 
-		if (!g_nmi->_soundEnabled || cmd->_messageNum != 33 || g_nmi->_currSoundListCount <= 0)
+		if (!g_nmi->_soundEnabled || cmd->_messageNum != kMsgUpdate || g_nmi->_currSoundListCount <= 0)
 			return res;
 
 		for (int snd = 0; snd < g_nmi->_currSoundListCount; snd++) {
@@ -349,11 +349,11 @@ int global_messageHandler3(Command *cmd) {
 
 	if (cmd->_cmd == kCmdMessage) {
 		switch (cmd->_messageNum) {
-		case 29:
-		case 30:
-		case 31:
+		case kMsgLButtonDown:
+		case kMsgLButtonUp:
+		case kMsgMouseMove:
 		case 32:
-		case 36:
+		case kMsgKeyDown:
 			if (g_nmi->_inputDisabled)
 				cmd->_cmd = kCmdNone;
 			break;
@@ -367,12 +367,12 @@ int global_messageHandler3(Command *cmd) {
 	switch (cmd->_cmd) {
 	case kCmdMessage:
 		switch (cmd->_messageNum) {
-		case 61:
+		case kMsgPreloadScene:
 			debugC(0, kDebugEvents, "preload: { %d, %d },", cmd->_parentId, cmd->_param);
 			return g_nmi->_gameLoader->preloadScene(cmd->_parentId, cmd->_param);
-		case 62:
+		case kMsgSetScene:
 			return g_nmi->_gameLoader->setScene(cmd->_parentId, cmd->_param);
-		case 64:
+		case kMsgResetDest:
 			if (g_nmi->_currentScene && g_nmi->_msgObjectId2
 					&& (!(cmd->_param & 4) || g_nmi->_msgObjectId2 != cmd->_z || g_nmi->_msgId != cmd->_invId)) {
 				ani = g_nmi->_currentScene->findAniObjectById(g_nmi->_msgObjectId2, g_nmi->_msgId);
@@ -395,7 +395,7 @@ int global_messageHandler3(Command *cmd) {
 				g_nmi->_msgId = cmd->_invId;
 			}
 			return result;
-		case 29:
+		case kMsgLButtonDown:
 			if (g_nmi->_gameLoader->_interactionController->_enabled && g_nmi->_currentScene) {
 				ani = g_nmi->_currentScene->findAniObjectAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
 				ani2 = g_nmi->_currentScene->findAniObjectById(g_nmi->_gameLoader->_heroId, -1);
@@ -432,7 +432,7 @@ int global_messageHandler3(Command *cmd) {
 						debugC(0, kDebugPathfinding, "WWW 1");
 						result = startWalkTo(g_nmi->_gameLoader->_heroId, -1, cmd->_sceneClickX, cmd->_sceneClickY, 0);
 						if (result) {
-							Command *ex = new Command(g_nmi->_gameLoader->_heroId, kCmdMessage, 64, 0, 0, 0, 1, 0, 0, 0);
+							Command *ex = new Command(g_nmi->_gameLoader->_heroId, kCmdMessage, kMsgResetDest, 0, 0, 0, 1, 0, 0, 0);
 
 							ex->_param = 1;
 							ex->_excFlags |= 3;
@@ -792,7 +792,7 @@ int MovGraph::messageHandler(Command *cmd) {
 	if (cmd->_cmd != kCmdMessage)
 		return 0;
 
-	if (cmd->_messageNum != 33)
+	if (cmd->_messageNum != kMsgUpdate)
 		return 0;
 
 	AniObject *ani = g_nmi->_currentScene->findAniObjectById(g_nmi->_gameLoader->_heroId, -1);

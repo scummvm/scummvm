@@ -154,11 +154,11 @@ int sceneHandler15(Command *cmd) {
 		}
 		break;
 
-	case 64:
+	case kMsgResetDest:
 		g_nmi->lift_hoverButton(cmd);
 		break;
 
-	case 29:
+	case kMsgLButtonDown:
 		{
 			if (g_nmi->_currentScene->getPictureObjectIdAtPos(cmd->_sceneClickX, cmd->_sceneClickY) == PIC_SC15_LADDER) {
 				handleObjectInteraction(g_nmi->_aniMan, g_nmi->_currentScene->findPictureObjectById(PIC_SC15_DTRUBA, 0), cmd->_param);
@@ -177,11 +177,11 @@ int sceneHandler15(Command *cmd) {
 		}
 		break;
 
-	case 30:
+	case kMsgLButtonUp:
 		// nop
 		break;
 
-	case 33:
+	case kMsgUpdate:
 		if (g_nmi->_aniMan2) {
 			int x = g_nmi->_aniMan2->_x;
 

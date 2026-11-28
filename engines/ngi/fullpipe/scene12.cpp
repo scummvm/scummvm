@@ -57,7 +57,7 @@ void sceneHandler12_updateFloaters() {
 int sceneHandler12(Command *cmd) {
 	int res = 0;
 
-	if (cmd->_cmd == kCmdMessage && cmd->_messageNum == 33) {
+	if (cmd->_cmd == kCmdMessage && cmd->_messageNum == kMsgUpdate) {
 		if (g_nmi->_aniMan2) {
 			if (g_nmi->_aniMan2->_x < g_nmi->_sceneRect.left + 200)
 				g_nmi->_currentScene->_x = g_nmi->_aniMan2->_x - g_nmi->_sceneRect.left - 300;

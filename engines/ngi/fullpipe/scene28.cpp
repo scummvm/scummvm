@@ -398,7 +398,7 @@ int sceneHandler28(Command *cmd) {
 		g_nmi->_aniMan->_flags &= 0xFEFF;
 		break;
 
-	case 29:
+	case kMsgLButtonDown:
 		{
 			if (g_vars->scene28_lift6inside) {
 				runQueueByIdWithAni(g_nmi->_aniMan, QU_SC28_LIFT6_END, 1);
@@ -431,7 +431,7 @@ int sceneHandler28(Command *cmd) {
 		}
 		break;
 
-	case 33:
+	case kMsgUpdate:
 		if (g_nmi->_aniMan2) {
 			int x = g_nmi->_aniMan2->_x;
 

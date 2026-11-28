@@ -218,7 +218,7 @@ void sceneHandler03_doTakeEgg(Command *ex) {
 }
 
 int sceneHandler03(Command *ex) {
-	if (ex->_cmd != kCmdMessage && ex->_messageNum != 33)
+	if (ex->_cmd != kCmdMessage && ex->_messageNum != kMsgUpdate)
 		debugC(3, kDebugSceneLogic, "scene03: got message: kind %d, num: %d", ex->_cmd, ex->_messageNum);
 
 	if (ex->_cmd != kCmdMessage) {
@@ -272,11 +272,11 @@ int sceneHandler03(Command *ex) {
 		sceneHandler03_giveCoin(ex);
 		break;
 
-	case 64:
+	case kMsgResetDest:
 		g_nmi->lift_hoverButton(ex);
 		break;
 
-	case 29:
+	case kMsgLButtonDown:
 		{
 			AniObject *ani = g_nmi->_currentScene->findAniObjectAtPos(ex->_sceneClickX, ex->_sceneClickY);
 			if (ani && ani->_id == ANI_LIFTBUTTON) {
@@ -300,7 +300,7 @@ int sceneHandler03(Command *ex) {
 		}
 		break;
 
-	case 33:
+	case kMsgUpdate:
 		{
 			int res = 0;
 

@@ -724,7 +724,7 @@ int sceneHandler18(Command *cmd) {
 		sceneHandler18and19_showBoyJump();
 		break;
 
-	case 29:
+	case kMsgLButtonDown:
 		{
 			if (g_vars->scene18_enteredTrubaRight) {
 				cmd->_cmd = kCmdNone;
@@ -761,7 +761,7 @@ int sceneHandler18(Command *cmd) {
 		}
 		break;
 
-	case 33:
+	case kMsgUpdate:
 		if (g_nmi->_aniMan2) {
 			int x = g_nmi->_aniMan2->_x;
 
@@ -850,7 +850,7 @@ int sceneHandler19(Command *cmd) {
 		sceneHandler18and19_showBoyJump();
 		break;
 
-	case 29:
+	case kMsgLButtonDown:
 		if (g_vars->scene18_enteredTrubaRight) {
 			switch (g_nmi->_currentScene->getPictureObjectIdAtPos(cmd->_sceneClickX, cmd->_sceneClickY)) {
 			case PIC_SC19_RTRUBA1:
@@ -893,7 +893,7 @@ int sceneHandler19(Command *cmd) {
 		}
 		break;
 
-	case 33:
+	case kMsgUpdate:
 		if (g_nmi->_aniMan2) {
 			int x = g_nmi->_aniMan2->_x;
 

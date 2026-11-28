@@ -655,19 +655,19 @@ int sceneHandler27(Command *cmd) {
 		}
 		break;
 
-	case 30:
+	case kMsgLButtonUp:
 		if (g_vars->scene27_dudeIsAiming) {
 			sceneHandler27_startAiming();
 		}
 		break;
 
-	case 29:
+	case kMsgLButtonDown:
 		if (g_nmi->_aniMan == g_nmi->_currentScene->findAniObjectAtPos(g_nmi->_sceneRect.left + cmd->_x, g_nmi->_sceneRect.top + cmd->_y) && g_vars->scene27_maxPhaseReached) {
 			sceneHandler27_initAiming(cmd);
 		}
 		break;
 
-	case 33:
+	case kMsgUpdate:
 		if (g_nmi->_aniMan2) {
 			int x = g_nmi->_aniMan2->_x;
 

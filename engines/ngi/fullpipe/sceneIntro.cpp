@@ -174,7 +174,7 @@ int sceneHandlerIntro(Command *ex) {
 		sceneHandlerIntro_part2();
 		return 0;
 
-	case 33:
+	case kMsgUpdate:
 		// fall through
 		break;
 

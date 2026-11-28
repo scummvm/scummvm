@@ -388,7 +388,7 @@ int sceneHandler34(Command *cmd) {
 		sceneHandler34_showVent();
 		break;
 
-	case 64:
+	case kMsgResetDest:
 		g_nmi->lift_hoverButton(cmd);
 		break;
 
@@ -396,7 +396,7 @@ int sceneHandler34(Command *cmd) {
 		g_nmi->lift_goAnimation();
 		break;
 
-	case 29:
+	case kMsgLButtonDown:
 		{
 			if (g_vars->scene34_dudeClimbed) {
 				sceneHandler34_animateAction(cmd);
@@ -445,7 +445,7 @@ int sceneHandler34(Command *cmd) {
 		}
 		break;
 
-	case 33:
+	case kMsgUpdate:
 		if (g_nmi->_aniMan2) {
 			int x = g_nmi->_aniMan2->_x;
 
