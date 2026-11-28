@@ -394,7 +394,7 @@ int16 RePlugin::drawWrappedText(ReDeviceContext &context, const byte *buffer, ui
 				newLine = false;
 				endedWithNewLine = false;
 
-				if ((flags & kReTextIgnoreBottom) == 0 && (int16)(lineHeight + lineY) > limits.y)
+				if ((flags & kReTextNoDraw) == 0 && (int16)(lineHeight + lineY) > limits.y)
 					return (int16)(lineY - rect.top);
 			}
 

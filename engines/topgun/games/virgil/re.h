@@ -70,7 +70,6 @@ enum ReFontSlot {
 enum ReTextFlags {
 	kReTextCenter = 0x0001,
 	kReTextAlignMask = 0x0003,
-	kReTextIgnoreBottom = 0x0004,
 	kReTextWordBreak = 0x0010,
 	kReTextFormat = 0x0110,
 	kReTextExternalLeading = 0x0200,
