@@ -135,10 +135,20 @@ protected:
 
 class GuiOptionsMenu : public GuiPage {
 public:
-	GuiOptionsMenu(CometEngine *vm) : GuiPage(vm) {};
+	GuiOptionsMenu(CometEngine *vm) : GuiPage(vm), _optionsMenuSelectedItem(0), _shownDrive(2) {};
 	int run();
 	void draw();
+	// The floppy's options screen: six rows (0 music, 1 sample volume, 2 text speed, 3 game speed, 4 drive letter, 5 language), values as shown
+	struct FloppyOptions {
+		int row, music, sample, textPosition, speed, drive, language;
+	};
+	static void applyFloppyKeys(FloppyOptions &options, int bits, const bool languageAvailable[5]);
+	static int textSpeedOfPosition(int position);
+	static int floppyLanguageIndex(Common::Language language);
 protected:
+	int runFloppy();
+	static int _driveLetter;
+	int _shownDrive;
 	int _optionsMenuSelectedItem;
 	void drawOptionsMenu(int selectedItem, int musicVolumeDiv, int digiVolumeDiv, int textSpeed,
 		int gameSpeed, int language, uint animFrameCounter, const GuiRectangle *guiRectangles);

@@ -659,7 +659,143 @@ void GuiMainMenu::drawMainMenu(int selectedItem) {
 
 // GuiOptionsMenu
 
+int GuiOptionsMenu::_driveLetter = 2;
+
+int GuiOptionsMenu::textSpeedOfPosition(int position) {
+	return 2 - position;
+}
+
+int GuiOptionsMenu::floppyLanguageIndex(Common::Language language) {
+	switch (language) {
+	case Common::FR_FRA: return 0;
+	case Common::ES_ESP: return 2;
+	case Common::DE_DEU: return 3;
+	case Common::IT_ITA: return 4;
+	default: return 1;
+	}
+}
+
+void GuiOptionsMenu::applyFloppyKeys(FloppyOptions &o, int bits, const bool languageAvailable[5]) {
+	if (bits & 2) {
+		if (o.row < 5)
+			o.row++;
+		else
+			o.row = 0;
+	}
+	if (bits & 1) {
+		if (o.row > 0)
+			o.row--;
+		else
+			o.row = 5;
+	}
+	if (bits & 8) {
+		switch (o.row) {
+		case 0: if (o.music < 15) o.music++; break;
+		case 1: if (o.sample < 15) o.sample++; break;
+		case 2: if (o.textPosition < 2) o.textPosition++; break;
+		case 3: if (o.speed < 15) o.speed++; break;
+		case 4: if (o.drive < 25) o.drive++; break;
+		case 5:
+			if (o.language < 4) {
+				o.language++;
+				if (o.language == 5)
+					o.language = 0;
+				while (!languageAvailable[o.language]) {
+					o.language++;
+					if (o.language == 5)
+						o.language = 0;
+				}
+			}
+			break;
+		}
+	}
+	if (bits & 4) {
+		switch (o.row) {
+		case 0: if (o.music > 0) o.music--; break;
+		case 1: if (o.sample > 0) o.sample--; break;
+		case 2: if (o.textPosition > 0) o.textPosition--; break;
+		case 3: if (o.speed > 0) o.speed--; break;
+		case 4: if (o.drive > 0) o.drive--; break;
+		case 5:
+			if (o.language > 0) {
+				do {
+					if (o.language == 0)
+						o.language = 5;
+					o.language--;
+				} while (!languageAvailable[o.language]);
+			}
+			break;
+		}
+	}
+}
+
+int GuiOptionsMenu::runFloppy() {
+	const int kVolumeConversionFactor = 17;
+	FloppyOptions o;
+	o.row = _optionsMenuSelectedItem;
+	o.music = ConfMan.getInt("music_volume") / kVolumeConversionFactor;
+	o.sample = ConfMan.getInt("sfx_volume") / kVolumeConversionFactor;
+	o.textPosition = CLIP(2 - ConfMan.getInt("text_speed"), 0, 2);
+	o.speed = CLIP(ConfMan.getInt("game_speed"), 0, 15);
+	o.drive = _driveLetter;
+	o.language = floppyLanguageIndex(_vm->getLanguage());
+	// Only the language of the installed game can be chosen
+	bool languageAvailable[5] = { false, false, false, false, false };
+	languageAvailable[o.language] = true;
+
+	int currMusicVolumeDiv = o.music;
+	uint animFrameCounter = 0;
+	bool done = false, accepted = false;
+
+	_vm->_input->waitForKeys();
+
+	while (!done && !_vm->shouldQuit()) {
+		if (o.music != currMusicVolumeDiv) {
+			_vm->_mixer->setVolumeForSoundType(Audio::Mixer::kMusicSoundType, o.music * kVolumeConversionFactor);
+			currMusicVolumeDiv = o.music;
+		}
+		animFrameCounter++;
+		if (animFrameCounter == 32)
+			animFrameCounter = 0;
+
+		_shownDrive = o.drive;
+		drawOptionsMenu(o.row, o.music, o.sample, o.textPosition, o.speed, o.language, animFrameCounter, nullptr);
+		_vm->syncUpdate();
+		_vm->_input->handleEvents();
+
+		if (_vm->_input->getLastKey() == Common::KEYCODE_RETURN) {
+			done = true;
+			accepted = true;
+		}
+		if (_vm->_input->getLastKey() == Common::KEYCODE_ESCAPE) {
+			done = true;
+			accepted = false;
+		}
+		applyFloppyKeys(o, _vm->_input->getKeyDirection(), languageAvailable);
+		// One step per key press: the original waits for every key to be released after each frame
+		_vm->_input->waitForKeys();
+	}
+
+	_optionsMenuSelectedItem = o.row;
+
+	if (accepted) {
+		_vm->_talkText->setTextSpeed(textSpeedOfPosition(o.textPosition));
+		_vm->_gameSpeed = o.speed;
+		_driveLetter = o.drive;
+		ConfMan.setInt("text_speed", textSpeedOfPosition(o.textPosition));
+		ConfMan.setInt("game_speed", o.speed);
+		ConfMan.setInt("music_volume", o.music * kVolumeConversionFactor);
+		ConfMan.setInt("sfx_volume", o.sample * kVolumeConversionFactor);
+		ConfMan.flushToDisk();
+		_vm->syncSoundSettings();
+	}
+	return 0;
+}
+
 int GuiOptionsMenu::run() {
+	if (_vm->isFloppy())
+		return runFloppy();
+
 	const int kOMANone			= -1;
 	const int kOMAExit			= -2;
 	const int kOMAMusicVol		= 0;
@@ -878,7 +1014,7 @@ int GuiOptionsMenu::run() {
 		_vm->_talkText->setTextSpeed(textSpeed);
 		_vm->_gameSpeed = gameSpeed;
 		ConfMan.setInt("text_speed", textSpeed);
-		ConfMan.setInt("text_speed", gameSpeed);
+		ConfMan.setInt("game_speed", gameSpeed);
 		ConfMan.setInt("music_volume", musicVolumeDiv * kVolumeConversionFactor);
 		ConfMan.setInt("sfx_volume", digiVolumeDiv * kVolumeConversionFactor);
 		ConfMan.flushToDisk();
@@ -912,8 +1048,15 @@ void GuiOptionsMenu::drawOptionsMenu(int selectedItem, int musicVolumeDiv, int d
 	drawIcon(27, gaugeX + gameSpeed * 4, gaugeY + itemHeight * 3);
 	drawIcon(language + 32, 129, _vm->isFloppy() ? 177 : 157);
 
-	if (_vm->isFloppy())
+	if (_vm->isFloppy()) {
 		drawIcon(27, gaugeX + textSpeed * 30, gaugeY + itemHeight * 2);
+		const byte driveText[2] = { (byte)('A' + _shownDrive), 0 };
+		_vm->_screen->setFontColor(120);
+		_vm->_screen->drawText(133, 149, driveText);
+		_vm->_screen->setFontColor(119);
+		_vm->_screen->drawText(132, 148, driveText);
+	}
+
 
 	if (musicVolumeDiv == 0) {
 		drawIcon(55);
