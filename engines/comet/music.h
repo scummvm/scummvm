@@ -103,6 +103,7 @@ protected:
 	Common::Mutex _mutex;
 	CometEngine *_vm;
  	uint32 _rate;
+	uint32 _tickCarry;
 
 	int _musicVolume;
 	int _currentMusic;

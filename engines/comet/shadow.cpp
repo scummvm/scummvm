@@ -29,6 +29,7 @@
 #include "graphics/surface.h"
 
 #include "comet/comet.h"
+#include "comet/pacing.h"
 #include "comet/actor.h"
 #include "comet/animationmgr.h"
 #include "comet/comet_gui.h"
@@ -229,23 +230,20 @@ void CometEngine::updateWalkToDirection(int walkDirection) {
 }
 
 void CometEngine::updateGame() {
-	// TODO Make this better, just a test at the moment
-	static uint32 nextUpdateTick = 0;
-
 	_input->updateArrowDirection();
 	updateMouseCursor();
 
-	if (nextUpdateTick != 0 && _system->getMillis() < nextUpdateTick) {
+	uint32 tickMillis = pacingTickMillis(isFloppy(), _gameSpeed);
+	const uint8 fastMode = _input->getFastMode();
+	if (fastMode & 2)
+		tickMillis = 0;
+	else if (fastMode & 1)
+		tickMillis /= 2;
+	if (!isTickDue(tickMillis)) {
 		_system->updateScreen();
+		_system->delayMillis(1);
 		return;
 	}
-
-	nextUpdateTick = _system->getMillis();
-	uint8 fastMode = _input->getFastMode();
-	if (fastMode & 1)
-		nextUpdateTick += 100 / 2;
-	else if (fastMode == 0)
-		nextUpdateTick += 100;
 
 	++_gameLoopCounter;
 	++_textColorFlag;
@@ -679,27 +677,39 @@ void CometEngine::handleKeyInput() {
 }
 
 void CometEngine::syncUpdate(bool screenUpdate) {
-	const uint32 kTargetFramerate = 10;
-	const uint32 kMillisPerFrame = 1000 / kTargetFramerate;
-	const uint32 kMinimumTimerResolution = 10;
-	const uint32 kUpdateScreenMillis = 20;
-	if (screenUpdate)
+	if (screenUpdate) {
+		// Screen::update() presents and comes back here to wait
 		_screen->update();
-	// Try to keep the framerate as demanded by kMillisPerFrame
-	uint32 currTick = _system->getMillis();
-	if (_nextTick > currTick && _nextTick - currTick >= kMinimumTimerResolution) {
-		uint32 totalWaitMillis = _nextTick - currTick;
-		while (totalWaitMillis > 0) {
-			uint32 waitMillis = totalWaitMillis > kUpdateScreenMillis
-				? kUpdateScreenMillis : totalWaitMillis;
-			delayMillis(waitMillis);
-			_input->handleEvents();
-			_system->updateScreen();
-			totalWaitMillis -= waitMillis;
-		}
+		return;
 	}
-	// TODO Take gamespeed into account later
-	_nextTick = currTick + kMillisPerFrame;
+	// Every present of the original waits for the next retrace
+	const uint32 retrace = pacingNextRetraceMillis(_system->getMillis(), _retraceBase);
+	while (_system->getMillis() < retrace && !shouldQuit()) {
+		_input->handleEvents();
+		_system->updateScreen();
+		delayMillis(1);
+	}
+}
+
+// The original clears its timer counter after each wait, so a late frame is not made up for. Keeping the schedule
+// when less than one tick late stands in for its waits ending exactly on a timer interrupt.
+bool CometEngine::isTickDue(uint32 millis) {
+	const uint32 now = _system->getMillis();
+	if (now < _nextTickMillis)
+		return false;
+	if (now - _nextTickMillis > millis)
+		_nextTickMillis = now;
+	_nextTickMillis += millis;
+	return true;
+}
+
+void CometEngine::waitForCutsceneFrame() {
+	const uint32 millis = pacingWaitMillis(isFloppy(), _gameSpeed);
+	while (!isTickDue(millis) && !shouldQuit()) {
+		_input->handleEvents();
+		_system->updateScreen();
+		delayMillis(1);
+	}
 }
 
 int CometEngine::handleSceneExitCollision(int sceneExitIndex) {
@@ -873,6 +883,10 @@ void CometEngine::playCutscene(int fileIndex, int frameListIndex, int background
 		int workSoundFramesCount = soundFramesCount;
 		int animFrameIndex, animSoundFrameIndex = 0, interpolationStep = 0;
 
+		// The CD player also waits once before each repetition
+		if (!isFloppy())
+			waitForCutsceneFrame();
+
 		if (soundFramesCount > 0) {
 			workSoundFramesData++;
 			animSoundFrameIndex = *workSoundFramesData++;
@@ -886,6 +900,8 @@ void CometEngine::playCutscene(int fileIndex, int frameListIndex, int background
 			_screen->copyFromScreen(_tempScreen);
 
 			interpolationStep = _screen->drawAnimation(cutsceneSprite, frameList, animFrameIndex, interpolationStep, 0, 0, animFrameCount);
+
+			waitForCutsceneFrame();
 
 			_talkText->updateTextDialog();
 
@@ -1013,7 +1029,6 @@ void CometEngine::introMainLoop() {
 			_endIntroLoop = true;
 
 		updateGame();
-		delayMillis(20);
 
 	}
 }
@@ -1099,7 +1114,6 @@ void CometEngine::cometMainLoop() {
 		}
 
 		updateGame();
-		delayMillis(20);
 
 		if (_loadgameRequested) {
 			// TODO:
@@ -1125,7 +1139,6 @@ void CometEngine::museumMainLoop() {
 			return;
 
 		updateGame();
-		delayMillis(20);
 
 		if (_loadgameRequested) {
 			// TODO:

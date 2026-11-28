@@ -207,9 +207,11 @@ public:
 
 	int _backgroundFileIndex;
 
-	// TODO Game speed is currently not yet implemented
+	// 0..15, as on the options screen
 	int _gameSpeed;
-	uint32 _nextTick;
+	// When the next game tick or cut-scene frame is due, and the start of the retrace clock (milliseconds)
+	uint32 _nextTickMillis;
+	uint32 _retraceBase;
 
 	bool _loadgameRequested;
 
@@ -260,6 +262,8 @@ public:
 
 	void handleKeyInput();
 	void syncUpdate(bool screenUpdate = true);
+	bool isTickDue(uint32 millis);
+	void waitForCutsceneFrame();
 
 	void drawTextIllsmouth();
 

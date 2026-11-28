@@ -37,6 +37,7 @@
 #include "audio/mixer.h"
 
 #include "comet/comet.h"
+#include "comet/pacing.h"
 #include "comet/actor.h"
 #include "comet/console.h"
 #include "comet/input.h"
@@ -183,7 +184,8 @@ Common::Error CometEngine::run() {
 	// Default values
 	ConfMan.registerDefault("text_speed", 1);
 	ConfMan.registerDefault("copy_protection", true);
-	ConfMan.registerDefault("game_speed", 2);
+	ConfMan.registerDefault("game_speed", pacingDefaultGameSpeed(isFloppy()));
+	_gameSpeed = CLIP(ConfMan.getInt("game_speed"), 0, 15);
 	
 	_systemMouseCursor = new SystemMouseCursor();
 	_console = new CometConsole(this);
@@ -261,7 +263,8 @@ Common::Error CometEngine::run() {
 	_verbs.clear();
 	_inventory.clear();
 
-	_nextTick = 0;
+	_nextTickMillis = 0;
+	_retraceBase = _system->getMillis();
 
 	initSystemVars();
 
