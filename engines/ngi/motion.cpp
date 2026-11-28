@@ -2574,6 +2574,8 @@ MessageQueue *MctlGraph::makeLineQueue(GmctlMqStruct *info) {
 		ex->_param = _aniData[info->objectIndex]._ani->_copyId;
 		ex->_wait = 1;
 		ex->_excFlags |= 2;
+		if (g_ngi->_gameVersion >= 201509) // CMctlGraph::MakeLineQueue: the Show command carries the "mirror" of its movement
+			ex->_auxParam = walk[1]._mirror;
 	} else {
 		ex = new Command(
 							 _aniData[info->objectIndex]._objectId,
@@ -2592,6 +2594,8 @@ MessageQueue *MctlGraph::makeLineQueue(GmctlMqStruct *info) {
 		ex->_param = _aniData[info->objectIndex]._ani->_copyId;
 		ex->_wait = 1;
 		ex->_excFlags |= 2;
+		if (g_ngi->_gameVersion >= 201509)
+			ex->_auxParam = walk[0]._mirror;
 		mq->addCommandToEnd(ex);
 
 		ex = _aniHandler.createCommand(
@@ -2647,14 +2651,21 @@ MessageQueue *MctlGraph::makeLineQueue(GmctlMqStruct *info) {
 		mq->addCommandToEnd(ex);
 	}
 
-	ex = new Command(_aniData[info->objectIndex]._objectId, kCmdShow, -1, info->destPos.x, info->destPos.y, 0, 1, 0, 0, 0);
-	ex->_z = info->destZ;
+	// The final Show puts the object on the exact destination. The 2015 revision adds it only for an exact destination
+	// (flags & 1) and with the "mirror" of the stop movement: without it the command has no facing and the object
+	// turns to face right after walking left.
+	if (g_ngi->_gameVersion < 201509 || (info->flags & 1)) {
+		ex = new Command(_aniData[info->objectIndex]._objectId, kCmdShow, -1, info->destPos.x, info->destPos.y, 0, 1, 0, 0, 0);
+		ex->_z = info->destZ;
 
-	ex->_param = _aniData[info->objectIndex]._ani->_copyId;
-	ex->_wait = 0;
-	ex->_excFlags |= 2;
+		ex->_param = _aniData[info->objectIndex]._ani->_copyId;
+		ex->_wait = 0;
+		ex->_excFlags |= 2;
+		if (g_ngi->_gameVersion >= 201509)
+			ex->_auxParam = walk[2]._mirror;
 
-	mq->addCommandToEnd(ex);
+		mq->addCommandToEnd(ex);
+	}
 
 	return mq;
 }
