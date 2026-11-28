@@ -19,12 +19,11 @@
 #ifndef B2_MATH_H
 #define B2_MATH_H
 
-#include "engines/ngi/box2d/Common/b2Settings.h"
+#include <float.h>
+#include <limits.h>
+#include <math.h>
 
-#include <cmath>
-#include <cfloat>
-#include <cstddef>
-#include <limits>
+#include "engines/ngi/box2d/Common/b2Settings.h"
 
 namespace NGI {
 
@@ -38,7 +37,7 @@ inline bool b2IsValid(float32 x)
 		return false;
 	}
 
-	float32 infinity = std::numeric_limits<float32>::infinity();
+	float32 infinity = INFINITY;
 	return -infinity < x && x < infinity;
 }
 
@@ -59,8 +58,8 @@ inline float32 b2InvSqrt(float32 x)
 	return x;
 }
 
-#define	b2Sqrt(x)	std::sqrt(x)
-#define	b2Atan2(y, x)	std::atan2(y, x)
+#define	b2Sqrt(x)	sqrt(x)
+#define	b2Atan2(y, x)	atan2(y, x)
 
 /// A 2D column vector.
 struct b2Vec2

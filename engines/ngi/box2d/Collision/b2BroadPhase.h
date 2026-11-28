@@ -19,10 +19,10 @@
 #ifndef B2_BROAD_PHASE_H
 #define B2_BROAD_PHASE_H
 
+#include "common/algorithm.h"
 #include "engines/ngi/box2d/Common/b2Settings.h"
 #include "engines/ngi/box2d/Collision/b2Collision.h"
 #include "engines/ngi/box2d/Collision/b2DynamicTree.h"
-#include <algorithm>
 
 namespace NGI {
 
@@ -206,7 +206,7 @@ void b2BroadPhase::UpdatePairs(T* callback)
 	m_moveCount = 0;
 
 	// Sort the pair buffer to expose duplicates.
-	std::sort(m_pairBuffer, m_pairBuffer + m_pairCount, b2PairLessThan);
+	Common::sort(m_pairBuffer, m_pairBuffer + m_pairCount, b2PairLessThan);
 
 	// Send the pairs back to the client.
 	int32 i = 0;
