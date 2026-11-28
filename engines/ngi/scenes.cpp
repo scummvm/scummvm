@@ -583,29 +583,16 @@ bool NGIEngine::initAndroidSceneLogic(Scene *scene, int entranceId) {
 	}
 }
 
-// The Windows scene handlers count logic ticks of about 83 ms (the Android timers are the same values times 83),
-// the Android frame loop runs on milliseconds.
+// Android calls the scene controller's OnUpdate(ms) every frame; the shared scene handler gets the same as kMsgUpdate
+// with the elapsed milliseconds in _param.
 void NGIEngine::updateAndroidSceneLogic(uint32 elapsed) {
-	static const uint32 kLogicTickMs = 83;
-	static const uint32 kMaxTicksPerFrame = 4;
-
 	const MessageHandler *handler = getMessageHandlerById(2);
 	if (!handler || !_currentScene || _currentScene->_sceneId == SC_INTRO1)
 		return;
 
-	_sceneLogicRemainder += elapsed;
-	for (uint ticks = 0; _sceneLogicRemainder >= kLogicTickMs; ticks++) {
-		_sceneLogicRemainder -= kLogicTickMs;
-		if (ticks >= kMaxTicksPerFrame) {
-			_sceneLogicRemainder = 0;
-			break;
-		}
-		Command update(0, kCmdMessage, kMsgUpdate, 0, 0, 0, 1, 0, 0, 0);
-		handler->callback(&update);
-		handler = getMessageHandlerById(2);
-		if (!handler)
-			break;
-	}
+	Command update(0, kCmdMessage, kMsgUpdate, 0, 0, 0, 1, 0, 0, 0);
+	update._param = elapsed;
+	handler->callback(&update);
 }
 
 bool NGIEngine::doSetScene(const Entrance &entrance) {
@@ -690,7 +677,6 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 			sceneIntro_initMan(*scene);
 			addMessageHandler(sceneHandlerIntro, 2);
 		} else if (isAndroidFullPipe()) {
-			_sceneLogicRemainder = 0;
 			if (!initAndroidSceneLogic(scene, entrance._id))
 				debugC(1, kDebugLoading, "Android scene %d has no scene logic yet", scene->_sceneId);
 		}

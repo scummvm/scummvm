@@ -36,6 +36,12 @@
 
 namespace NGI {
 
+// Android timers are milliseconds, 83 ms per Windows tick (CSc02Controller: 8300 * rand + 12450 and 41500 * rand + 83000).
+static int scene02_randomDelay(int rangeTicks, int baseTicks) {
+	const int scale = g_ngi->isAndroidFullPipe() ? 83 : 1;
+	return rangeTicks * scale * g_ngi->_rnd.getRandomNumber(32767) / 32767 + baseTicks * scale;
+}
+
 void scene02_initScene(Scene *sc) {
 	g_vars->scene02_guvTheDrawer = sc->findAniObjectById(ANI_DADAYASHIK, -1);
 
@@ -55,7 +61,7 @@ void scene02_initScene(Scene *sc) {
 		g_vars->scene02_boxOpen = false;
 	} else {
 		g_vars->scene02_boxOpen = true;
-		g_vars->scene02_boxDelay = 100 * g_ngi->_rnd.getRandomNumber(32767) / 32767 + 150;
+		g_vars->scene02_boxDelay = scene02_randomDelay(100, 150);
 	}
 
 	g_ngi->_floaters->init(g_ngi->_gameLoader->_gameVar->getSubVarByName("SC_2"));
@@ -111,22 +117,22 @@ int sceneHandler02(Command *ex) {
 
 		if (g_vars->scene02_boxOpen) {
 			if (g_vars->scene02_boxDelay >= 1) {
-				--g_vars->scene02_boxDelay;
+				g_vars->scene02_boxDelay -= g_ngi->isAndroidFullPipe() ? ex->_param : 1;
 			} else if (g_ngi->_floaters->_flies.size() >= 1) {
 				if (g_ngi->_floaters->_flies[0].y == -50) {
 					g_ngi->_floaters->deleteAllFlies();
 					g_vars->scene02_boxOpen = false;
-					g_vars->scene02_boxDelay = 100 * g_ngi->_rnd.getRandomNumber(32767) / 32767 + 150;
+					g_vars->scene02_boxDelay = scene02_randomDelay(100, 150);
 				} else {
 					g_ngi->_floaters->_flies[0].targetY = -50;
 				}
 			} else {
 				g_ngi->_floaters->addFly(g_ngi->_currentScene, g_ngi->_rnd.getRandomNumber(700) + 100, -50, 0, 0);
-				g_vars->scene02_boxDelay = 500 * g_ngi->_rnd.getRandomNumber(32767) / 32767 + 1000;
+				g_vars->scene02_boxDelay = scene02_randomDelay(500, 1000);
 			}
 		}
 
-		g_ngi->_floaters->onUpdate();
+		g_ngi->_floaters->onUpdate(g_ngi->isAndroidFullPipe() ? ex->_param : 1);
 		if (!g_ngi->isAndroidFullPipe()) {
 			g_ngi->_behaviorManager->update();
 

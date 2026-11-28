@@ -78,7 +78,10 @@ void FlyPack::init(GameVar *var) {
 }
 
 void FlyPack::addFly(Scene *sc, int x, int y, int priority, int flags) {
+	const bool android = g_ngi->isAndroidFullPipe();
 	AniObject *ani = new AniObject(g_ngi->findScene(SC_COMMON)->findAniObjectById(ANI_FLY, -1));
+	if (android)
+		ani->_copyId = ++_flyCounter;
 
 	ani->_statics = ani->getStatic(ST_FLY_FLY);
 	ani->_movement = nullptr;
@@ -102,7 +105,7 @@ void FlyPack::addFly(Scene *sc, int x, int y, int priority, int flags) {
 	_flies.push_back(GutlFly());
 	GutlFly &arr2 = _flies.back();
 	arr2.ani = ani;
-	arr2.maxSpeed = 15.0;
+	arr2.maxSpeed = android ? 0.4 : 15.0; // pixels per millisecond on Android, per tick on Windows
 	arr2.targetY = y;
 	arr2.y = y;
 	arr2.targetX = x;
@@ -110,20 +113,26 @@ void FlyPack::addFly(Scene *sc, int x, int y, int priority, int flags) {
 	arr2.flags = flags;
 }
 
-void FlyPack::onUpdate() {
+void FlyPack::onUpdate(uint32 elapsed) {
+	// Android (CFlyPack::OnUpdate) keeps the Windows logic but runs on milliseconds: the idle time and the step
+	// (speed * elapsed) scale with the frame time, 83 ms per Windows tick (16600 = 200 * 83, 1660 = 20 * 83).
+	const bool android = g_ngi->isAndroidFullPipe();
+	const double minSpeed = android ? 0.02 : 2.0;
+
 	for (uint i = 0; i < _flies.size(); ++i) {
 		GutlFly &a2 = _flies[i];
 		if (_flies[i].idleTicks <= 0) {
 			if (_flies[i].x != a2.targetX || a2.y != a2.targetY) {
-				if (_flies[i].speed < 2.0)
-					_flies[i].speed = 2.0;
+				if (_flies[i].speed < minSpeed)
+					_flies[i].speed = minSpeed;
 
 				int dy = a2.targetY - a2.y;
 				int dx = a2.targetX - a2.x;
 				double dst = sqrt((double)(dy * dy + dx * dx));
 				double at = atan2((double)dy, (double)dx);
-				int newX = (int)(cos(at) * a2.speed);
-				int newY = (int)(sin(at) * a2.speed);
+				const double step = android ? a2.speed * elapsed : a2.speed;
+				int newX = (int)(cos(at) * step);
+				int newY = (int)(sin(at) * step);
 
 				if (dst < a2.speed) {
 					newX = a2.targetX - a2.x;
@@ -133,8 +142,8 @@ void FlyPack::onUpdate() {
 					if (dst < 30.0) {
 						a2.speed = a2.speed - a2.speed * 0.5;
 
-						if (a2.speed < 2.0)
-							a2.speed = 2.0;
+						if (a2.speed < minSpeed)
+							a2.speed = minSpeed;
 					}
 				} else {
 					a2.speed = a2.speed * 0.5 + a2.speed;
@@ -150,7 +159,8 @@ void FlyPack::onUpdate() {
 				if (a2.x == a2.targetX && a2.y == a2.targetY) {
 					a2.speed = 0.0;
 
-					a2.idleTicks = g_ngi->_rnd.getRandomNumber(200) + 20;
+					a2.idleTicks = android ? g_ngi->_rnd.getRandomNumber(32767) * 16600 / 32767 + 1660 :
+							g_ngi->_rnd.getRandomNumber(200) + 20;
 
 					if (a2.flags & 1) {
 						g_ngi->_currentScene->removeAni(a2.ani);
@@ -207,7 +217,7 @@ void FlyPack::onUpdate() {
 				}
 			}
 		} else {
-			a2.idleTicks--;
+			a2.idleTicks -= android ? elapsed : 1;
 		}
 
 		if (!a2.ani->_movement && a2.ani->_statics->_staticsId == ST_FLY_FLY) {

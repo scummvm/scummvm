@@ -98,7 +98,7 @@ enum MessageKind {
 	kMsgLButtonDown = 29,
 	kMsgLButtonUp = 30,
 	kMsgMouseMove = 31,
-	kMsgUpdate = 33,              // once per frame, not sent by the Android version
+	kMsgUpdate = 33,              // Windows: once per frame to all handlers; Android: scene handler only, _param is the elapsed ms (OnUpdate(dt))
 	kMsgKeyDown = 36,             // also keymapper actions, _param is the action or key
 	kMsgKeyUp = 37,
 	kMsgPreloadScene = 61,
