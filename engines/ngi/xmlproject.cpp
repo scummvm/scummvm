@@ -128,6 +128,90 @@ private:
 	}
 };
 
+// data.xml: per-scene data (flies, cursors, scroll borders). It is stored in the layout of the Windows game
+// variables (SC_N / Fliers / flyIdleRegion ...) so the shared scene code reads it unchanged.
+class XMLSceneDataParser : public Common::XMLParser {
+public:
+	explicit XMLSceneDataParser(GameVar &root) : _root(root) {}
+
+private:
+	GameVar &_root;
+	GameVar *_scene = nullptr;
+	GameVar *_group = nullptr;
+	Common::String _section;
+
+	CUSTOM_XML_PARSER(XMLSceneDataParser) {
+		XML_KEY(DATA)
+		KEY_END()
+	} PARSER_END()
+
+	bool parserCallback_DATA(ParserNode *) { return true; }
+
+	static GameVar *addVar(GameVar &parent, const Common::String &name, int value) {
+		GameVar *var = new GameVar();
+		var->_varType = 0;
+		var->_value.intValue = value;
+		var->_varName = name;
+		parent.addSubVar(var);
+		return var;
+	}
+
+	static GameVar *findOrAddVar(GameVar &parent, const Common::String &name) {
+		GameVar *var = parent.getSubVarByName(name);
+		return var ? var : addVar(parent, name, 0);
+	}
+
+	bool handleUnknownKey(ParserNode *node) override {
+		const ParserNode *parent = getParentNode(node);
+		if (!parent)
+			return false;
+		node->layout = parent->layout;
+		node->ignore = parent->ignore;
+		if (node->ignore || node->depth == 0)
+			return true;
+
+		if (node->depth == 1) {
+			if (!node->name.hasPrefix("SC_")) {
+				node->ignore = true;
+				return true;
+			}
+			_scene = findOrAddVar(_root, node->name);
+			return true;
+		}
+		if (node->depth == 2) {
+			_section = node->name;
+			node->ignore = _section != "FLIES" && _section != "CURSORS" && _section != "BORDER";
+			return true;
+		}
+		if (node->depth == 3) {
+			if (_section == "FLIES") {
+				const bool region = node->name == "FlyIdleRegion";
+				if (!region && node->name != "FlyPoints") {
+					node->ignore = true;
+					return true;
+				}
+				_group = findOrAddVar(*findOrAddVar(*_scene, sO_Fliers), region ? "flyIdleRegion" : "flyIdlePath");
+			} else if (_section == "CURSORS") {
+				if (node->name == "CURSOR")
+					addVar(*findOrAddVar(*_scene, "CURSORS"), node->values.getValOrDefault("id"), atoi(node->values.getValOrDefault("type").c_str()));
+			} else {
+				GameVar *border = addVar(*findOrAddVar(*_scene, "BORDER"), node->name, 0);
+				addVar(*border, "x", atoi(node->values.getValOrDefault("x").c_str()));
+				addVar(*border, "y", atoi(node->values.getValOrDefault("y").c_str()));
+			}
+			return true;
+		}
+		if (node->depth == 4 && _section == "FLIES" && node->name == "POINT" && _group) {
+			GameVar *point = addVar(*_group, "POINT", 0);
+			addVar(*point, "x", atoi(node->values.getValOrDefault("x").c_str()));
+			addVar(*point, "y", atoi(node->values.getValOrDefault("y").c_str()));
+			return true;
+		}
+		node->ignore = true;
+		return true;
+	}
+};
+
 class XMLObjectStateParser : public Common::XMLParser {
 public:
 	explicit XMLObjectStateParser(GameVar &states) : _states(states) {}
@@ -1211,6 +1295,9 @@ Common::Error GameLoader::loadXML(const Common::Path &projectPath, const SceneTa
 	if (!stateParser.loadFile("data/objstates.xml") || !stateParser.parse())
 		return Common::Error(Common::kNoGameDataFoundError, "Could not read the object states");
 	g_nmi->setState(sO_EggCracker, g_nmi->getStateValue(sO_EggCracker, sO_DidNotCrackEgg));
+	XMLSceneDataParser sceneDataParser(*_gameVar);
+	if (!sceneDataParser.loadFile("data/data.xml") || !sceneDataParser.parse())
+		return Common::Error(Common::kNoGameDataFoundError, "Could not read the scene data");
 	_gameVar->addSubVarAsInt("TASKS", 0);
 	_gameVar->addSubVarAsInt("VISITED", 0);
 	_gameVar->addSubVarAsInt("CHAPTERS", 0);
