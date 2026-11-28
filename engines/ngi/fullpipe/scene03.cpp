@@ -34,12 +34,20 @@
 
 namespace NGI {
 
-void NGIEngine::setSwallowedEggsState() {
-	GameVar *v = _gameLoader->_gameVar->getSubVarByName("OBJSTATES")->getSubVarByName(sO_GulpedEggs);
+// the egg states: Windows keeps them under the object, Android under ENUMSTATES (GetLogicStatePtr)
+static GameVar *scene03_eggVariable(const char *name) {
+	GameVar *v = g_ngi->_gameLoader->_gameVar->getSubVarByName("OBJSTATES")->getSubVarByName(sO_GulpedEggs);
 
-	g_vars->swallowedEgg1 = v->getSubVarByName(sO_Egg1);
-	g_vars->swallowedEgg2 = v->getSubVarByName(sO_Egg2);
-	g_vars->swallowedEgg3 = v->getSubVarByName(sO_Egg3);
+	if (g_ngi->isAndroidFullPipe())
+		v = v->getSubVarByName("ENUMSTATES");
+
+	return v->getSubVarByName(name);
+}
+
+void NGIEngine::setSwallowedEggsState() {
+	g_vars->swallowedEgg1 = scene03_eggVariable(sO_Egg1);
+	g_vars->swallowedEgg2 = scene03_eggVariable(sO_Egg2);
+	g_vars->swallowedEgg3 = scene03_eggVariable(sO_Egg3);
 
 	g_vars->swallowedEgg1->_value.intValue = 0;
 	g_vars->swallowedEgg2->_value.intValue = 0;
@@ -62,11 +70,9 @@ void scene03_initScene(Scene *sc) {
 	g_vars->scene03_eggeater = sc->findAniObjectById(ANI_EGGEATER, -1);
 	g_vars->scene03_domino = sc->findAniObjectById(ANI_DOMINO_3, -1);
 
-	GameVar *v = g_ngi->_gameLoader->_gameVar->getSubVarByName("OBJSTATES")->getSubVarByName(sO_GulpedEggs);
-
-	g_vars->swallowedEgg1 = v->getSubVarByName(sO_Egg1);
-	g_vars->swallowedEgg2 = v->getSubVarByName(sO_Egg2);
-	g_vars->swallowedEgg3 = v->getSubVarByName(sO_Egg3);
+	g_vars->swallowedEgg1 = scene03_eggVariable(sO_Egg1);
+	g_vars->swallowedEgg2 = scene03_eggVariable(sO_Egg2);
+	g_vars->swallowedEgg3 = scene03_eggVariable(sO_Egg3);
 
 	g_ngi->lift_setButton(sO_Level2, ST_LBN_2N);
 
@@ -303,6 +309,10 @@ int sceneHandler03(Command *ex) {
 	case kMsgUpdate:
 		{
 			int res = 0;
+
+			// Android: CFPController scrolls, Scene::update drives behaviors and audio.
+			if (g_ngi->isAndroidFullPipe())
+				break;
 
 			if (g_ngi->_aniMan2) {
 				if (g_ngi->_aniMan2->_x < g_ngi->_sceneRect.left + 200)

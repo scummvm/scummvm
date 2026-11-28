@@ -580,6 +580,10 @@ bool NGIEngine::initSceneLogic(Scene *scene, int entranceId) {
 		scene02_initScene(scene);
 		addMessageHandler(sceneHandler02, 2);
 		return true;
+	case SC_3:
+		scene03_initScene(scene);
+		addMessageHandler(sceneHandler03, 2);
+		return true;
 	default:
 		return false;
 	}
