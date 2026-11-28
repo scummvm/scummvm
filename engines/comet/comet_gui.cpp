@@ -592,7 +592,7 @@ int GuiMainMenu::run() {
 			mainMenuStatus = _vm->_gui->run(kGuiOptionsMenu);
 			break;
 		case kMMAQuit:
-			if (!_vm->isFloppy() || askQuit())
+			if (askQuit())
 				_vm->quitGame();
 			else
 				drawMainMenu(_mainMenuSelectedItem);
@@ -630,7 +630,140 @@ bool GuiMainMenu::isQuitYesKey(Common::Language language, Common::KeyCode keyCod
 	}
 }
 
+// GuiQuitQuestion
+
+static const GuiRectangle quitButtons[] = {
+	{ 68, 132, 114, 145, 0},
+	{201,  63, 247,  76, 1}
+};
+
+int GuiQuitQuestion::run() {
+	return ask() ? 1 : 0;
+}
+
+bool GuiQuitQuestion::isYesKey(Common::Language language, Common::KeyCode keyCode) {
+	switch (language) {
+	case Common::FR_FRA:
+		return keyCode == Common::KEYCODE_o;
+	case Common::EN_ANY:
+		return keyCode == Common::KEYCODE_y;
+	case Common::ES_ESP:
+	case Common::IT_ITA:
+		return keyCode == Common::KEYCODE_s;
+	case Common::DE_DEU:
+		return keyCode == Common::KEYCODE_j;
+	default:
+		return false;
+	}
+}
+
+int GuiQuitQuestion::buttonAt(int x, int y) {
+	for (int i = 0; i < 2; i++) {
+		if (x >= quitButtons[i].x && x <= quitButtons[i].x2 && y >= quitButtons[i].y && y <= quitButtons[i].y2)
+			return quitButtons[i].id;
+	}
+	return -1;
+}
+
+GuiQuitQuestion::Answer GuiQuitQuestion::answer(Common::Language language, int &selected, Common::KeyCode keyCode,
+		bool leftButton, bool rightButton, int directionBits, bool &toggled) {
+	toggled = false;
+	Common::KeyCode key = Common::KEYCODE_INVALID;
+	if (rightButton) {
+		key = Common::KEYCODE_ESCAPE;
+	} else if (leftButton) {
+		if (selected == 0) {
+			// Every language has its own yes key; a language without one gets no key from the click
+			static const Common::Language languages[] = { Common::FR_FRA, Common::EN_ANY, Common::ES_ESP, Common::DE_DEU, Common::IT_ITA };
+			static const Common::KeyCode yesKeys[] = { Common::KEYCODE_o, Common::KEYCODE_y, Common::KEYCODE_s, Common::KEYCODE_j, Common::KEYCODE_s };
+			for (int i = 0; i < 5; i++) {
+				if (languages[i] == language)
+					key = yesKeys[i];
+			}
+		} else if (selected == 1) {
+			key = Common::KEYCODE_n;
+		}
+	}
+	if (key == Common::KEYCODE_INVALID)
+		key = keyCode;
+
+	if (isYesKey(language, key) || (key == Common::KEYCODE_RETURN && selected == 0))
+		return kYes;
+	if (key == Common::KEYCODE_n || key == Common::KEYCODE_ESCAPE || (key == Common::KEYCODE_RETURN && selected == 1))
+		return kNo;
+	if (directionBits == 0 && key != Common::KEYCODE_TAB)
+		return kStay;
+	selected = selected == 0 ? 1 : 0;
+	toggled = true;
+	return kStay;
+}
+
+bool GuiQuitQuestion::ask() {
+	const int boxX = 0x57, boxY = 0x52, boxX2 = 0xE5, boxY2 = 0x7E;
+	const bool pointer = !_vm->isFloppy();
+	const Common::Language language = _vm->getLanguage();
+	byte *text = _vm->_globalStrings->getString(0);
+	const int textX = boxX + ((boxX2 - boxX - _vm->_screen->getTextWidth(text)) >> 1);
+	const int textY = boxY + ((boxY2 - boxY - 8) >> 1);
+
+	byte *savedScreen = new byte[64000];
+	_vm->_screen->copyToScreen(savedScreen);
+	_vm->_input->waitForKeys();
+	_vm->setMouseCursor(-1);
+
+	int selected = 1, hit = -1;
+	bool waitRelease = false, yes = false, done = false;
+	while (!done && !_vm->shouldQuit()) {
+		_vm->_input->handleEvents();
+		_vm->_screen->copyFromScreen(savedScreen);
+		drawIcon(0x5E + GuiOptionsMenu::floppyLanguageIndex(language));
+		_vm->_screen->setFontColor(120);
+		_vm->_screen->drawText(textX + 1, textY + 1, text);
+		_vm->_screen->setFontColor(119);
+		_vm->_screen->drawText(textX, textY, text);
+		if (pointer)
+			hit = buttonAt(_vm->_input->getMouseX(), _vm->_input->getMouseY());
+		if (hit != -1)
+			selected = hit;
+		_vm->_screen->frameRect(quitButtons[selected].x, quitButtons[selected].y, quitButtons[selected].x2, quitButtons[selected].y2, 119);
+		_vm->syncUpdate();
+		if (waitRelease) {
+			_vm->_input->waitForKeys();
+			waitRelease = false;
+		}
+		const bool left = pointer && _vm->_input->leftButton(), right = pointer && _vm->_input->rightButton();
+		const Common::KeyCode key = _vm->_input->getKeyCode();
+		const int direction = _vm->_input->getKeyDirection();
+		if (!left && !right && key == Common::KEYCODE_INVALID && direction == 0)
+			continue;
+		bool toggled;
+		switch (answer(language, selected, key, left, right, direction, toggled)) {
+		case kYes:
+			yes = done = true;
+			break;
+		case kNo:
+			done = true;
+			break;
+		default:
+			if (toggled) {
+				waitRelease = true;
+				if (pointer && hit != -1)
+					_vm->warpMouseToRect(quitButtons[selected]);
+			}
+			break;
+		}
+	}
+
+	_vm->_screen->copyFromScreen(savedScreen);
+	delete[] savedScreen;
+	return yes;
+}
+
+// GuiMainMenu
+
 bool GuiMainMenu::askQuit() {
+	if (!_vm->isFloppy())
+		return GuiQuitQuestion(_vm).ask();
 	const int x1 = 80, y1 = 90, x2 = 240, y2 = 110;
 	byte *text = _vm->_globalStrings->getString(0);
 	const int textX = x1 + (160 - _vm->_screen->getTextWidth(text)) / 2;

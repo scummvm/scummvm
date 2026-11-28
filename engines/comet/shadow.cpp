@@ -923,7 +923,9 @@ void CometEngine::playCutscene(int fileIndex, int frameListIndex, int background
 			checkPauseGame();
 
 			if (_input->getKeyCode() == Common::KEYCODE_ESCAPE) {
-				// TODO: yesNoDialog();
+				GuiMainMenu quitQuestion(this);
+				if (quitQuestion.askQuit())
+					quitGame();
 			} else if (_input->getKeyCode() == Common::KEYCODE_RETURN) {
 				animFrameIndex = animFrameCount;
 				loopIndex = loopCount;

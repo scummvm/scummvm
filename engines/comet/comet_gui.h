@@ -121,16 +121,30 @@ public:
 	static void destination(int place, int location, uint16 status3, uint16 status4, uint16 status5, uint16 status6, int16 &moduleNumber, int16 &sceneNumber);
 };
 
+// The CD's "RETURN TO DOS ?" question
+class GuiQuitQuestion : public GuiPage {
+public:
+	GuiQuitQuestion(CometEngine *vm) : GuiPage(vm) {};
+	int run();
+	bool ask();
+	enum Answer { kStay, kYes, kNo };
+	static bool isYesKey(Common::Language language, Common::KeyCode keyCode);
+	static int buttonAt(int x, int y);
+	// One input of the question.
+	static Answer answer(Common::Language language, int &selected, Common::KeyCode keyCode, bool leftButton, bool rightButton, int directionBits, bool &toggled);
+};
+
 class GuiMainMenu : public GuiPage {
 public:
 	GuiMainMenu(CometEngine *vm) : GuiPage(vm) {};
 	int run();
 	void draw();
 	static bool isQuitYesKey(Common::Language language, Common::KeyCode keyCode);
+	// The quit question of the version being played: true when the player answered yes
+	bool askQuit();
 protected:
 	int _mainMenuSelectedItem;
 	void drawMainMenu(int selectedItem);
-	bool askQuit();
 };
 
 class GuiOptionsMenu : public GuiPage {
