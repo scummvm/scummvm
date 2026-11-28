@@ -20,8 +20,7 @@
 
 namespace NGI {
 
-/// Timer for profiling. This has platform specific code and may
-/// not work on every platform.
+/// Timer for profiling
 class b2Timer
 {
 public:
@@ -37,13 +36,7 @@ public:
 
 private:
 
-#if defined(_WIN32)
-	float64 m_start;
-	static float64 s_invFrequency;
-#elif defined(__linux__) || defined (__APPLE__)
-	unsigned long m_start_sec;
-	unsigned long m_start_msec;
-#endif
+	uint32 m_start;
 };
 
 } // End of namespace NGI
