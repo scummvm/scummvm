@@ -622,10 +622,34 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		if (scene->_sceneId == SC_INTRO1 && (!common || !intro2))
 			return false;
 		scene->_commonQueueScene = common == scene ? nullptr : common;
+		scene->_roamingPictures.clear();
 		for (const PicAniInfo &ref : scene->_roamingObjects) {
 			Scene *source = findScene(ref.sceneId);
 			if (!source)
 				return false;
+			if (ref.type & 2) {
+				// ADDPIC: the picture of this scene, else the one of the source scene, else a copy of it that the source scene owns
+				PictureObject *picture = scene->findPictureObjectById(ref.objectId, ref.copyId);
+				if (!picture) {
+					picture = source->findPictureObjectById(ref.objectId, ref.copyId);
+					if (!picture) {
+						PictureObject *original = source->findPictureObjectById(ref.objectId, 0);
+						if (!original)
+							return false;
+						picture = new PictureObject(original);
+						source->addPicture(picture);
+					}
+					scene->_roamingPictures.push_back(picture);
+				}
+				picture->setPos(ref.ox == -1 ? picture->_x : ref.ox, ref.oy == -1 ? picture->_y : ref.oy);
+				if (ref.priority != -1)
+					picture->_z = ref.priority;
+				if (ref.objectFlags != -1) {
+					picture->_objectFlags = ref.objectFlags;
+					picture->_flags = (picture->_flags & ~4) | ((ref.objectFlags & 1) << 2);
+				}
+				continue;
+			}
 			AniObject *actor = nullptr;
 			for (AniObject *owned : source->_aniObjects) {
 				if (owned->_id == ref.objectId && owned->_copyId == ref.copyId)

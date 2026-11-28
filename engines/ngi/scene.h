@@ -62,6 +62,8 @@ class Scene : public Background {
 
 	// Includes non-owning references to roaming XML actors from other scenes.
 	Common::Array<AniObject *> _renderableAnis;
+	// Non-owning references to pictures of other scenes (XML ADDPIC, CScene roaming pictures).
+	Common::Array<PictureObject *> _roamingPictures;
 	PicAniInfoList _roamingObjects;
 	Common::Array<Entrance> _entrances;
 	Common::Array<Exit> _exits;

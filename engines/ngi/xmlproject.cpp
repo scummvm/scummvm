@@ -888,9 +888,19 @@ private:
 		return true;
 	}
 
+	// CScene::SetXmlData ADDPIC: a picture of another scene (usually SC_COMMON) shown in this one; the attributes that are given
+	// replace its position, z and flags when the scene is entered (see GameLoader::doSetScene, like ADDANI)
 	bool parserCallback_ADDPIC(ParserNode *node) {
-		warning("STUB: XML <ADDPIC>");
-		node->ignore = true;
+		PicAniInfo ref;
+		ref.type = 2;
+		if (!readId(node->values["id"], ref.objectId) || !readId(node->values["scene"], ref.sceneId))
+			return parserError("Unknown roaming picture or scene");
+		ref.copyId = atoi(node->values.getValOrDefault("copy").c_str());
+		ref.ox = atoi(node->values.getValOrDefault("x", "-1").c_str());
+		ref.oy = atoi(node->values.getValOrDefault("y", "-1").c_str());
+		ref.priority = atoi(node->values.getValOrDefault("z", "-1").c_str());
+		ref.objectFlags = atoi(node->values.getValOrDefault("flags", "-1").c_str());
+		_scene._roamingObjects.push_back(ref);
 		return true;
 	}
 

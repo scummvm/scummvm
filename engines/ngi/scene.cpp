@@ -482,6 +482,10 @@ PictureObject *Scene::findPictureObjectById(int objId, int flags) {
 		if (_pictureObjects[i]->_id == objId && _pictureObjects[i]->_copyId == flags)
 			return _pictureObjects[i];
 	}
+	for (PictureObject *picture : _roamingPictures) {
+		if (picture->_id == objId && picture->_copyId == flags)
+			return picture;
+	}
 
 	return nullptr;
 }
@@ -610,6 +614,10 @@ void Scene::render(bool clear) {
 	if (g_ngi->_gameVersion >= 201509) {
 		Common::Array<GameObject *> visibleObjects;
 		for (PictureObject *picture : _pictureObjects) {
+			if (picture->_flags & 4)
+				visibleObjects.push_back(picture);
+		}
+		for (PictureObject *picture : _roamingPictures) {
 			if (picture->_flags & 4)
 				visibleObjects.push_back(picture);
 		}
@@ -797,8 +805,10 @@ AniObject *Scene::findAniObjectAtPos(int x, int y) {
 PictureObject *Scene::findPictureObjectAtPos(int x, int y) {
 	PictureObject *res = nullptr;
 
-	for (uint i = 0; i < _pictureObjects.size(); i++) {
-		PictureObject *p = _pictureObjects[i];
+	Common::Array<PictureObject *> pictures(_pictureObjects);
+	pictures.push_back(_roamingPictures);
+	for (uint i = 0; i < pictures.size(); i++) {
+		PictureObject *p = pictures[i];
 		if ((p->_objectFlags & (g_ngi->usesXMLProject() ? 2 : 0x100)) && (p->_flags & 4) &&
 				p->hit(x, y) &&
 				(!res || res->_z >= p->_z))
@@ -812,8 +822,10 @@ int Scene::getPictureObjectIdAtPos(int x, int y) {
 	PictureObject *resp = nullptr;
 	int res = 0;
 
-	for (uint i = 0; i < _pictureObjects.size(); i++) {
-		PictureObject *p = _pictureObjects[i];
+	Common::Array<PictureObject *> pictures(_pictureObjects);
+	pictures.push_back(_roamingPictures);
+	for (uint i = 0; i < pictures.size(); i++) {
+		PictureObject *p = pictures[i];
 		if ((p->_objectFlags & (g_ngi->usesXMLProject() ? 2 : 0x100)) && (p->_flags & 4) &&
 				p->hit(x, y) &&
 				(!res || resp->_z >= p->_z)) {
