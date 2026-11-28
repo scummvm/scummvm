@@ -68,14 +68,14 @@ Common::Point GuiElement::screenPos() const {
 
 class GuiElementStub : public GuiElement {
 public:
-	using GuiElement::GuiElement;
+	GuiElementStub(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids) : GuiElement(scene, attrs, ids) {}
 	void load(GameProject &project) override {}
 	void render(Graphics::ManagedSurface &target) const override {}
 };
 
 class GuiPicture : public GuiElement {
 public:
-	using GuiElement::GuiElement;
+	GuiPicture(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids) : GuiElement(scene, attrs, ids) {}
 	void render(Graphics::ManagedSurface &target) const override {
 		if (_visible && _picture)
 			_picture->_picture->blitTo(target, screenPos());
