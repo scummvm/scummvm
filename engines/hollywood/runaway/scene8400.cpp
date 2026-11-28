@@ -209,8 +209,13 @@ float Scene8400::actorHeight() const {
 }
 
 void Scene8400::setupActorDepth(RunawayActor::RenderParams &params) const {
+	// Rounded steps can miss the one-pixel trail. An empty mask pixel must
+	// not put Brian behind the rocks when he is on the path in front of them.
+	Common::Point floor = _position;
+	RunawayWalkMap(_background.w, _background.h, _mask, _originalMaps).projectToFloor(floor);
+	const byte zone = _originalMaps[_mask[floor.y * _background.w + floor.x]];
 	params.depthY[1] = 599;
-	params.depthY[2] = walkZone() < 8 ? 599 : 0;
+	params.depthY[2] = zone < 8 ? 599 : 0;
 }
 
 void Scene8400::findWalkPath(Common::Point target) {
