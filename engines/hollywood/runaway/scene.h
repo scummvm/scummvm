@@ -308,6 +308,7 @@ protected:
 	bool sayHopiInventory(const RunawayInventory::Reply &reply);
 	bool finaleChapter() const { return _game == kRunawayFullGame && _room / 1000 == 8; }
 	bool sayFinaleInventory(const RunawayInventory::Reply &reply);
+	byte pendingGinaUpdate() const;
 	void resumeFinaleOutdoorAudio(bool entering, uint16 windCue, byte windVolume);
 	void updateFinaleOutdoorAudio(byte wildlifeVolume = 0);
 	void resumeFinaleJailAudio(bool entering);

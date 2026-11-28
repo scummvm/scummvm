@@ -495,7 +495,7 @@ void Scene8090::enterHouse(bool visitGina) {
 		if (_finale.mediumTests < 3) {
 			_houseDestination = 8420;
 		} else if (!_finale.recordingPlan) {
-			_houseDestination = _restoredContent ? 8420 : 0;
+			_houseDestination = _restoredContent && !pendingGinaUpdate() ? 8420 : 0;
 		} else if (_finale.recordings == 0 || _finale.recordings == 2) {
 			_houseDestination = 8422;
 		} else {
@@ -545,18 +545,10 @@ void Scene8090::describeGinaVisit() {
 		say(40, _finale.recordings < 2 ? 4 : 5);
 		return;
 	}
-	byte variation = 0, bit = 0;
-	if (_finale.moneyFound >= 3) {
-		variation = _finale.nunsHabit >= 2 ? 2 : 1;
-		bit = 1 << (variation - 1);
-	} else if (_finale.trailerFound) {
-		variation = 3;
-		bit = 4;
+	const byte variation = pendingGinaUpdate();
+	if (variation) {
+		_finale.ginaUpdates |= 1 << (variation - 1);
 	}
-	if (_finale.ginaUpdates & bit) {
-		variation = 0;
-	}
-	_finale.ginaUpdates |= bit;
 	say(40, variation);
 }
 

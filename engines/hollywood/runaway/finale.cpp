@@ -24,6 +24,20 @@
 
 namespace Hollywood {
 
+byte RunawayRoomScene::pendingGinaUpdate() const {
+	// Story updates are narrated outside after an offscreen visit.
+	byte variation = 0;
+	if (_finale.moneyFound >= 3) {
+		variation = _finale.nunsHabit >= 2 ? 2 : 1;
+	} else if (_finale.trailerFound) {
+		variation = 3;
+	}
+	if (variation && (_finale.ginaUpdates & (1 << (variation - 1)))) {
+		return 0;
+	}
+	return variation;
+}
+
 void RunawayRoomScene::resumeFinaleOutdoorAudio(bool entering, uint16 windCue, byte windVolume) {
 	_finaleAmbientTick = _now;
 	if (!_audio.effectPlaying(2)) {
