@@ -260,6 +260,9 @@ void Parallaction_br::runZone(ZonePtr z) {
 	}
 
 	if (z->u._hearChannel == MUSIC_HEAR_CHANNEL) {
+		// the DOS version restarts the piece, the Amiga one does not
+		if (getPlatform() == Common::kPlatformDOS)
+			_soundMan->execute(SC_STOPMUSIC);
 		playHearSound(z);
 		// as processzone_ (ADV.EXE at 0x19f2f), the commands run at once
 		_cmdExec->run(z->_commands, z);
