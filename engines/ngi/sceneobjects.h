@@ -34,7 +34,6 @@ namespace NGI {
 // shows (approximations), the field layouts are not known yet. Replace a stub by the real code and drop its warning.
 
 class Selection;
-class GridObject;
 class HitregionObject;
 class VisComposition;
 class MoveAniObject;
@@ -66,19 +65,6 @@ public:
 	int getXmlData(int *arg2, int arg3); // 1249D0
 	bool setXmlData(void *arg2); // 1249D8
 	void *update(uint32 arg2); // 1249E0
-};
-
-/** Android CGridObject: XML GRIDOBJECT: an invisible rectangle that reacts to the mouse, drawn translucent by RenderDbg */
-class GridObject : public GameObject {
-public:
-	GridObject();
-	GridObject(Scene *arg2);
-	~GridObject() override {}
-	bool hit(float arg2, float arg3); // FF5D8
-	GridObject *getRealRect(float *arg2); // FF630
-	void getFullSize(int arg2); // FF654
-	void renderDbg(float arg2, float arg3); // FF6B8
-	float init(void *arg2); // FF798
 };
 
 /** Android CHitregionObject: XML HITREGION: the clickable region of an object */

@@ -904,9 +904,13 @@ private:
 		return true;
 	}
 
+	// CGridObject::Init
 	bool parserCallback_GRIDOBJECT(ParserNode *node) {
-		warning("STUB: XML <GRIDOBJECT>");
-		node->ignore = true;
+		Common::ScopedPtr<GridObject> grid(new GridObject(intProperty(*node, "width"), intProperty(*node, "height")));
+		if (!parseObject(*grid, *node))
+			return false;
+		grid->setOXY2();
+		_scene.addPicture(grid.release());
 		return true;
 	}
 

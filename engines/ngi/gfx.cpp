@@ -104,6 +104,12 @@ PictureObject::PictureObject() {
 	_picture = nullptr;
 }
 
+GridObject::GridObject(int width, int height) {
+	_picture = new Texture();
+	_picture->setDimensions(Dims(width, height));
+	_hitRegion = Common::Rect(width, height);
+}
+
 PictureObject::PictureObject(PictureObject *src) : GameObject(src) {
 	_picture = src->_picture;
 	_ownsTexture = false;

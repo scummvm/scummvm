@@ -122,6 +122,8 @@ public:
 	void setAlpha(byte alpha) { _alpha = alpha; }
 
 	Dims getDimensions() const { return Dims(_width, _height); }
+	/** a texture without pixels that only has a size (CGridObject) */
+	void setDimensions(const Dims &size) { _width = size.x; _height = size.y; }
 	bool isPointInside(int x, int y);
 	/** minAlpha: the XML projects (CTexture::Hit) hit a pixel from this alpha on, 0 = any visible pixel */
 	bool hit(int x, int y, int minAlpha = 0);
@@ -236,6 +238,15 @@ private:
 	Common::Array<GameObject> _pictureObject2List;
 	int _ox2;
 	int _oy2;
+};
+
+/**
+ * CGridObject (XML GRIDOBJECT): an invisible rectangle (x, y, width, height) that can be hit, found by id and used as the
+ * object of an interaction or by the scene logic (GD_SC3_LIFT, ...). A picture without pixels whose hit region is the rectangle.
+ */
+class GridObject : public PictureObject {
+public:
+	GridObject(int width, int height);
 };
 
 class Background : public CObject {

@@ -116,37 +116,6 @@ void *Selection::update(uint32 arg2) {
 	return nullptr;
 }
 
-GridObject::GridObject() {
-	stub("GridObject::GridObject");
-}
-
-GridObject::GridObject(Scene *arg2) {
-	stub("GridObject::GridObject");
-}
-
-bool GridObject::hit(float arg2, float arg3) {
-	stub("GridObject::hit");
-	return false;
-}
-
-GridObject *GridObject::getRealRect(float *arg2) {
-	stub("GridObject::getRealRect");
-	return nullptr;
-}
-
-void GridObject::getFullSize(int arg2) {
-	stub("GridObject::getFullSize");
-}
-
-void GridObject::renderDbg(float arg2, float arg3) {
-	stub("GridObject::renderDbg");
-}
-
-float GridObject::init(void *arg2) {
-	stub("GridObject::init");
-	return 0.0f;
-}
-
 HitregionObject::HitregionObject() {
 	stub("HitregionObject::HitregionObject");
 }
