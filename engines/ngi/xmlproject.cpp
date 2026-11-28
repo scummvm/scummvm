@@ -528,24 +528,6 @@ private:
 				XML_PROP(y, false)
 				XML_PROP(z, false)
 			KEY_END()
-			XML_KEY(ANI)
-				XML_PROP(copy, false)
-				XML_PROP(filter, false)
-				XML_PROP(fitTo, false)
-				XML_PROP(flags, false)
-				XML_PROP(hitAlpha, false)
-				XML_PROP(id, false)
-				XML_PROP(locale, false)
-				XML_PROP(mirror, false)
-				XML_PROP(movement, false)
-				XML_PROP(rot, false)
-				XML_PROP(serializable, false)
-				XML_PROP(static, false)
-				XML_PROP(title, false)
-				XML_PROP(x, false)
-				XML_PROP(y, false)
-				XML_PROP(z, false)
-			KEY_END()
 			XML_KEY(GRIDOBJECT)
 				XML_PROP(filter, false)
 				XML_PROP(fitTo, false)
@@ -904,12 +886,6 @@ private:
 
 	bool parserCallback_ADDPIC(ParserNode *node) {
 		warning("STUB: XML <ADDPIC>");
-		node->ignore = true;
-		return true;
-	}
-
-	bool parserCallback_ANI(ParserNode *node) {
-		warning("STUB: XML <ANI>");
 		node->ignore = true;
 		return true;
 	}
