@@ -1431,6 +1431,19 @@ int GuiPuzzle::runPuzzle() {
 		drawField();
 		_vm->syncUpdate();
 
+		if (_vm->isFloppy()) {
+			// Floppy: the solved test, then every held direction bit, then the last key (Esc quits, Enter slides and waits for the release)
+			int kind, index, direction;
+			floppyFrameStep(_puzzleTiles, _puzzleTableRow, _puzzleTableColumn, _vm->_input->getKeyDirection(), _vm->_input->getLastKey(), puzzleStatus, kind, index, direction);
+			if (kind == 1)
+				moveTileRow(index, direction);
+			else if (kind == 2)
+				moveTileColumn(index, direction);
+			if (_vm->_input->getLastKey() == Common::KEYCODE_RETURN)
+				_vm->_input->waitForButtonRelease();
+			continue;
+		}
+
 		if (_vm->_input->getKeyCode() != Common::KEYCODE_INVALID) {
 			bool selectionChanged = false;
 
@@ -1566,6 +1579,82 @@ void GuiPuzzle::drawTile(int columnIndex, int rowIndex, int xOffs, int yOffs) {
 		119 + (columnIndex - 1) * 24 + xOffs, 60 + (rowIndex - 1) * 24 + yOffs);
 }
 
+void GuiPuzzle::slideColumnTiles(uint16 tiles[6][6], int columnIndex, int direction) {
+	if (direction < 0) {
+		tiles[columnIndex][5] = tiles[columnIndex][1];
+		for (int rowIndex = 0; rowIndex <= 4; rowIndex++)
+			tiles[columnIndex][rowIndex] = tiles[columnIndex][rowIndex + 1];
+		tiles[columnIndex][5] = tiles[columnIndex][1];
+	} else {
+		tiles[columnIndex][0] = tiles[columnIndex][4];
+		for (int rowIndex = 5; rowIndex >= 1; rowIndex--)
+			tiles[columnIndex][rowIndex] = tiles[columnIndex][rowIndex - 1];
+		tiles[columnIndex][0] = tiles[columnIndex][4];
+	}
+}
+
+void GuiPuzzle::slideRowTiles(uint16 tiles[6][6], int rowIndex, int direction) {
+	if (direction < 0) {
+		tiles[5][rowIndex] = tiles[1][rowIndex];
+		for (int columnIndex = 0; columnIndex <= 4; columnIndex++)
+			tiles[columnIndex][rowIndex] = tiles[columnIndex + 1][rowIndex];
+		tiles[5][rowIndex] = tiles[1][rowIndex];
+	} else {
+		tiles[0][rowIndex] = tiles[4][rowIndex];
+		for (int columnIndex = 5; columnIndex >= 1; columnIndex--)
+			tiles[columnIndex][rowIndex] = tiles[columnIndex - 1][rowIndex];
+		tiles[0][rowIndex] = tiles[4][rowIndex];
+	}
+}
+
+void GuiPuzzle::floppyFrameStep(const uint16 tiles[6][6], int &row, int &column, int bits, Common::KeyCode lastKey, int &status, int &kind, int &index, int &direction) {
+	kind = 0;
+	index = 0;
+	direction = 0;
+	if (isSolvedBoard(tiles))
+		status = 2;
+	applyDirectionBits(row, column, bits);
+	if (lastKey == Common::KEYCODE_ESCAPE)
+		status = 1;
+	else if (lastKey == Common::KEYCODE_RETURN)
+		enterAction(row, column, kind, index, direction);
+}
+
+bool GuiPuzzle::isSolvedBoard(const uint16 tiles[6][6]) {
+	int matchingTiles = 0;
+	for (int columnIndex = 1; columnIndex <= 4; columnIndex++)
+		for (int rowIndex = 1; rowIndex <= 4; rowIndex++)
+			if (tiles[columnIndex][rowIndex] == (rowIndex - 1) * 4 + (columnIndex - 1))
+				matchingTiles++;
+	return matchingTiles == 16;
+}
+
+void GuiPuzzle::applyDirectionBits(int &row, int &column, int bits) {
+	if ((bits & 1) && row > 0)
+		row--;
+	if ((bits & 2) && row < 5)
+		row++;
+	if ((bits & 4) && column > 0)
+		column--;
+	if ((bits & 8) && column < 5)
+		column++;
+}
+
+void GuiPuzzle::enterAction(int row, int column, int &kind, int &index, int &direction) {
+	kind = 0;
+	index = 0;
+	direction = 0;
+	if (column == 0 && row >= 1 && row <= 4) {
+		kind = 1; index = row; direction = -1;
+	} else if (column == 5 && row >= 1 && row <= 4) {
+		kind = 1; index = row; direction = 1;
+	} else if (row == 0 && column >= 1 && column <= 4) {
+		kind = 2; index = column; direction = -1;
+	} else if (row == 5 && column >= 1 && column <= 4) {
+		kind = 2; index = column; direction = 1;
+	}
+}
+
 void GuiPuzzle::moveTileColumn(int columnIndex, int direction) {
 	if (direction < 0) {
 		_puzzleTiles[columnIndex][5] = _puzzleTiles[columnIndex][1];
@@ -1577,9 +1666,6 @@ void GuiPuzzle::moveTileColumn(int columnIndex, int direction) {
 			drawFinger();
 			_vm->syncUpdate();
 		}
-		for (int rowIndex = 0; rowIndex <= 4; rowIndex++)
-			_puzzleTiles[columnIndex][rowIndex] = _puzzleTiles[columnIndex][rowIndex + 1];
-		_puzzleTiles[columnIndex][5] = _puzzleTiles[columnIndex][1];
 	} else {
 		_puzzleTiles[columnIndex][0] = _puzzleTiles[columnIndex][4];
 		for (int yOffs = 0; yOffs < 24; yOffs += 2) {
@@ -1590,10 +1676,8 @@ void GuiPuzzle::moveTileColumn(int columnIndex, int direction) {
 			drawFinger();
 			_vm->syncUpdate();
 		}
-		for (int rowIndex = 5; rowIndex >= 1; rowIndex--)
-			_puzzleTiles[columnIndex][rowIndex] = _puzzleTiles[columnIndex][rowIndex - 1];
-		_puzzleTiles[columnIndex][0] = _puzzleTiles[columnIndex][4];
 	}
+	slideColumnTiles(_puzzleTiles, columnIndex, direction);
 }
 
 void GuiPuzzle::moveTileRow(int rowIndex, int direction) {
@@ -1607,9 +1691,6 @@ void GuiPuzzle::moveTileRow(int rowIndex, int direction) {
 			drawFinger();
 			_vm->syncUpdate();
 		}
-		for (int columnIndex = 0; columnIndex <= 4; columnIndex++)
-			_puzzleTiles[columnIndex][rowIndex] = _puzzleTiles[columnIndex + 1][rowIndex];
-		_puzzleTiles[5][rowIndex] = _puzzleTiles[1][rowIndex];
 	} else {
 		_puzzleTiles[0][rowIndex] = _puzzleTiles[4][rowIndex];
 		for (int xOffs = 0; xOffs < 24; xOffs += 2) {
@@ -1620,19 +1701,12 @@ void GuiPuzzle::moveTileRow(int rowIndex, int direction) {
 			drawFinger();
 			_vm->syncUpdate();
 		}
-		for (int columnIndex = 5; columnIndex >= 1; columnIndex--)
-			_puzzleTiles[columnIndex][rowIndex] = _puzzleTiles[columnIndex - 1][rowIndex];
-		_puzzleTiles[0][rowIndex] = _puzzleTiles[4][rowIndex];
 	}
+	slideRowTiles(_puzzleTiles, rowIndex, direction);
 }
 
 bool GuiPuzzle::testIsSolved() {
-	int matchingTiles = 0;
-	for (int columnIndex = 1; columnIndex <= 4; columnIndex++)
-		for (int rowIndex = 1; rowIndex <= 4; rowIndex++)
-			if (_puzzleTiles[columnIndex][rowIndex] == (rowIndex - 1) * 4 + (columnIndex - 1))
-				matchingTiles++;
-	return matchingTiles == 16;
+	return isSolvedBoard(_puzzleTiles);
 }
 
 void GuiPuzzle::playTileSound() {

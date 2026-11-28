@@ -40,6 +40,7 @@ public:
 	void handleMouseEvent(Common::Event &event);
 	void waitForKeys();
 	void waitForLastKeyRelease();
+	void waitForButtonRelease();
 	void waitForKeyPress();
 	void updateArrowDirection();
 	void blockInput(int flagIndex);

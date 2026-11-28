@@ -276,6 +276,14 @@ void Input::waitForKeys() {
 	}
 }
 
+void Input::waitForButtonRelease() {
+	// Floppy: until Enter and space, the keys that act as the button, are released
+	while ((_lastKey == Common::KEYCODE_RETURN || _spaceDown) && !_vm->shouldQuit()) {
+		handleEvents();
+		_vm->delayMillis(20);
+	}
+}
+
 void Input::waitForLastKeyRelease() {
 	// Direction keys and space never become the last key, so only the other keys are waited for
 	while (_lastKey != Common::KEYCODE_INVALID && !_vm->shouldQuit()) {

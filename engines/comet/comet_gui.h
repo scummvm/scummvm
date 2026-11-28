@@ -149,6 +149,16 @@ public:
 	GuiPuzzle(CometEngine *vm) : GuiPage(vm) {};
 	int run();
 	void draw();
+	// The board rules, without any drawing; tiles are indexed [column][row], columns and rows 1..4 are the visible ones
+	static void slideColumnTiles(uint16 tiles[6][6], int column, int direction);
+	static void slideRowTiles(uint16 tiles[6][6], int row, int direction);
+	static bool isSolvedBoard(const uint16 tiles[6][6]);
+	// Floppy: every direction bit held in the frame moves the selection (bits: 1 up, 2 down, 4 left, 8 right)
+	static void applyDirectionBits(int &row, int &column, int bits);
+	// What Enter does at the selection: kind 0 nothing, 1 slide the row `index`, 2 slide the column `index`
+	static void enterAction(int row, int column, int &kind, int &index, int &direction);
+	// One frame of the floppy puzzle loop (after the board was drawn): the solved test, the held direction bits, then the last key
+	static void floppyFrameStep(const uint16 tiles[6][6], int &row, int &column, int bits, Common::KeyCode lastKey, int &status, int &kind, int &index, int &direction);
 protected:
 	uint16 _puzzleTiles[6][6];
 	AnimationResource *_puzzleSprite;
