@@ -1,6 +1,7 @@
 MODULE := engines/ngi
 
 MODULE_OBJS = \
+	achievements.o \
 	anihandler.o \
 	behavior.o \
 	chaptermanager.o \
@@ -22,6 +23,8 @@ MODULE_OBJS = \
 	modal.o \
 	motion.o \
 	notebook.o \
+	physics.o \
+	sceneobjects.o \
 	ngi.o \
 	ngiarchive.o \
 	scene.o \
