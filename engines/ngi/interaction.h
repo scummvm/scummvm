@@ -78,7 +78,7 @@ public:
 
 	bool load(MfcArchive &file) override;
 
-	void addInteraction(Interact *interaction) { _interactions.push_back(interaction); }
+	void addInteract(Interact *interaction) { _interactions.push_back(interaction); }
 	void enable() { _enabled = true; }
 	void disable() { _enabled = false; }
 

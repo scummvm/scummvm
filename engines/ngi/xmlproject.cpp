@@ -297,7 +297,7 @@ public:
 
 	void registerInteractions() {
 		for (Interact *action : _actions)
-			getGameLoaderInteractionController()->addInteraction(action);
+			getGameLoaderInteractionController()->addInteract(action);
 		_actions.clear();
 	}
 
