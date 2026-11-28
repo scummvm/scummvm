@@ -616,7 +616,7 @@ bool CometEngine::rectCompare(const Common::Rect &rect1, const Common::Rect &rec
 
 int CometEngine::findRect(const GuiRectangle *rects, int x, int y, int count, int defaultId) {
 	for (int i = 0; i < count; i++) {
-		if (x > rects[i].x && x < rects[i].x2 && y > rects[i].y && y < rects[i].y2)
+		if (x >= rects[i].x && x <= rects[i].x2 && y >= rects[i].y && y <= rects[i].y2)
 			return rects[i].id;
 	}
 	return defaultId;

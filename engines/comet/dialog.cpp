@@ -131,9 +131,9 @@ void Dialog::update() {
 		if (oldDialogSelectedItemIndex == _selectedItemIndex) {
 			// Handle selection by mouse
 			int mouseSelectedItemIndex = -1;
-			for (uint i = 0; i < _items.size(); i++) {
-				if (_vm->_input->getMouseX() > _items[i].rect.x && _vm->_input->getMouseX() < _items[i].rect.x2 &&
-					_vm->_input->getMouseY() > _items[i].rect.y && _vm->_input->getMouseY() < _items[i].rect.y2)
+			for (uint i = 0; i < _items.size() && mouseSelectedItemIndex == -1; i++) {
+				if (_vm->_input->getMouseX() >= _items[i].rect.x && _vm->_input->getMouseX() <= _items[i].rect.x2 &&
+					_vm->_input->getMouseY() >= _items[i].rect.y && _vm->_input->getMouseY() <= _items[i].rect.y2)
 					mouseSelectedItemIndex = _items[i].rect.id;
 			}
 			if (mouseSelectedItemIndex != -1)
