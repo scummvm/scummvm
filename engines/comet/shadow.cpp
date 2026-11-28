@@ -868,16 +868,14 @@ void CometEngine::playCutscene(int fileIndex, int frameListIndex, int background
 	} else if (backgroundIndex < 32000) {
 		_screen->drawAnimationElement(_sceneDecorationSprite, backgroundIndex, 0, 0);
 	} else if (backgroundIndex == 32000) {
-		// TODO: Grab vga screen to work screen
+		// Keep the screen: the clip is drawn over the frame the player is looking at
+		_screen->copyFromDisplayedScreen();
 	}
 
 	_screen->copyToScreen(_tempScreen);
 
-	if (soundFramesCount > 0) {
-		int sampleIndex = soundFramesData[0];
-		debug("  sampleIndex = %d", sampleIndex);
-		// TODO: Load the sample
-	}
+	// Only the first sound record names a sample; it is loaded when it first plays
+	const int sampleIndex = soundFramesCount > 0 ? soundFramesData[0] : -1;
 
 	for (int loopIndex = 0; loopIndex < loopCount && !shouldQuit(); loopIndex++) {
 		byte *workSoundFramesData = soundFramesData;
@@ -914,7 +912,8 @@ void CometEngine::playCutscene(int fileIndex, int frameListIndex, int background
 			syncUpdate();
 
 			if (workSoundFramesCount > 0 && animFrameIndex == animSoundFrameIndex) {
-				// TODO: Play the anim sound
+				if (_mixer->getVolumeForSoundType(Audio::Mixer::kSFXSoundType) > 0)
+					playSample(sampleIndex, 1);
 				workSoundFramesCount--;
 				if (workSoundFramesCount > 0) {
 					// NOTE: Load the next sample; unused in Comet (only max. one sample per cutscene)

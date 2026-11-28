@@ -48,6 +48,8 @@ public:
 
 	void copyFromScreenResource(ScreenResource *screenResource);
 	void copyFromScreen(byte *source);
+	// What the player currently sees: the last frame presented to the system screen
+	void copyFromDisplayedScreen();
 	void copyToScreen(byte *dest);
 	
 	void enableTransitionEffect();

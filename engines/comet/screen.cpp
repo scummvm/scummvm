@@ -67,6 +67,12 @@ void Screen::copyFromScreenResource(ScreenResource *screenResource) {
 	memcpy(getPixels(), screenResource->getScreen(), 64000);
 }
 
+void Screen::copyFromDisplayedScreen() {
+	Graphics::Surface *screen = _vm->_system->lockScreen();
+	memcpy(getPixels(), screen->getPixels(), 320 * 200);
+	_vm->_system->unlockScreen();
+}
+
 void Screen::copyFromScreen(byte *source) {
 	memcpy(getPixels(), source, 64000);
 }
