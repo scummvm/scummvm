@@ -19,6 +19,8 @@
  *
  */
 
+#include "common/algorithm.h"
+
 #include "ngi/ngi.h"
 
 #include "ngi/utils.h"
@@ -27,6 +29,12 @@
 #include "ngi/messages.h"
 
 namespace NGI {
+
+// CMovement::GetMovementSize of the 2015 revision measures from sprite center to sprite center (Movement::getCenterMovementSize).
+// The plan of a walk must use one unit: the cycles, the transitions of seekWay and the offsets of makeRunQueue.
+static Common::Point moveSize(Movement *mov, int idx, int dynidx) {
+	return g_ngi->_gameVersion >= 201509 ? mov->getCenterMovementSize(idx, dynidx) : mov->getMovementSize(idx, dynidx);
+}
 
 void AniHandler::detachAllObjects() {
 	_items.clear();
@@ -176,15 +184,24 @@ void AniHandler::resetData(int objId) {
 		return;
 
 	debugC(1, kDebugPathfinding, "WWW rebuild. idx: %d, size: %d", idx, obj->_staticsList.size() * obj->_staticsList.size());
-	for (uint i = 0; i < obj->_staticsList.size(); i++) {
-		_items[idx].statics.push_back(obj->_staticsList[i]);
+	Common::Array<Statics *> staticsList(obj->_staticsList);
+	Common::Array<Movement *> movements(obj->_movements);
+	if (g_ngi->_gameVersion >= 201509) {
+		// CAniObject keeps both in a std::map<id, ...> and CAniHandler::ResetData walks them with FindStatic/FindMovement: ascending
+		// id order. seekWay keeps the first of two equal chains, so the order decides which movements are used.
+		Common::sort(staticsList.begin(), staticsList.end(), [](Statics *a, Statics *b) { return (uint16)a->_staticsId < (uint16)b->_staticsId; });
+		Common::sort(movements.begin(), movements.end(), [](Movement *a, Movement *b) { return (uint16)a->_id < (uint16)b->_id; });
+	}
 
-		for (uint j = 0; j < obj->_staticsList.size(); j++) // Yes, square
+	for (uint i = 0; i < staticsList.size(); i++) {
+		_items[idx].statics.push_back(staticsList[i]);
+
+		for (uint j = 0; j < staticsList.size(); j++) // Yes, square
 			_items[idx].transitions.push_back(MGMSubItem());
 	}
 
-	for (uint i = 0; i < obj->_movements.size(); i++) {
-		_items[idx].movements.push_back(obj->_movements[i]);
+	for (uint i = 0; i < movements.size(); i++) {
+		_items[idx].movements.push_back(movements[i]);
 		_items[idx].visitedMovements.push_back(0);
 	}
 
@@ -268,7 +285,7 @@ MessageQueue *AniHandler::makeRunQueue(MakeQueueStruct *mkQueue) {
 	int n1x = mkQueue->x1 - mkQueue->x2 - sub1.x - sub2.x;
 	int n1y = mkQueue->y1 - mkQueue->y2 - sub1.y - sub2.y;
 
-	const Common::Point point1 = mov->getMovementSize(0, -1);
+	const Common::Point point1 = moveSize(mov, 0, -1);
 
 	int n2x = point1.x;
 	int n2y = point1.y;
@@ -569,7 +586,7 @@ int AniHandler::seekWay(int idx, int st1idx, int st2idx, bool allowReverse, bool
 				item.transitions[subIdx].movementCount = recalc + 1;
 				item.transitions[subIdx].frameCount = newsz;
 
-				point = mov->getMovementSize(0, -1);
+				point = moveSize(mov, 0, -1);
 
 				item.transitions[subIdx].x = item.transitions[stidx + st2idx * _items[idx].statics.size()].x + point.x;
 				item.transitions[subIdx].y = item.transitions[stidx + st2idx * _items[idx].statics.size()].y + point.y;
@@ -598,7 +615,7 @@ int AniHandler::seekWay(int idx, int st1idx, int st2idx, bool allowReverse, bool
 
 				item.transitions[subIdx].frameCount = sz + item.transitions[stidx + st2idx * _items[idx].statics.size()].frameCount;
 
-				point = mov->getMovementSize(0, -1);
+				point = moveSize(mov, 0, -1);
 
 				item.transitions[subIdx].x = item.transitions[stidx + st2idx * _items[idx].statics.size()].x - point.x;
 				item.transitions[subIdx].y = item.transitions[stidx + st2idx * _items[idx].statics.size()].y - point.y;
@@ -639,7 +656,7 @@ Common::Point AniHandler::getNumCycles(Movement *mov, int x, int y, int *mult, i
 	// CAniHandler::GetNumCycles measures with CMovement::GetMovementSize, the center displacement of the 2015 revision
 	const bool centered = g_ngi->_gameVersion >= 201509;
 	auto size = [&](int idx, int dynidx) {
-		return centered ? mov->getCenterMovementSize(idx, dynidx) : mov->getMovementSize(idx, dynidx);
+		return moveSize(mov, idx, dynidx);
 	};
 
 	Common::Point point = size(0, -1);
@@ -655,7 +672,9 @@ Common::Point AniHandler::getNumCycles(Movement *mov, int x, int y, int *mult, i
 		newmult = (int)((double)x / size(0, -1).x);
 	}
 
-	if (newmult < 0)
+	if (centered)
+		newmult = abs(newmult); // fabs(size / step), then truncated (CAniHandler::GetNumCycles)
+	else if (newmult < 0)
 		newmult = 0;
 
 	*mult = newmult;
