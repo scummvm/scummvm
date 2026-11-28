@@ -36,7 +36,7 @@ struct WalkingBearder;
 
 class Fader {
 public:
-	void start(uint32 fadeIn, uint32 hold, uint32 fadeOut);
+	void startFade(uint32 fadeIn, uint32 hold, uint32 fadeOut);
 	void update(uint32 elapsed);
 	void fadeOut();
 	bool active() const { return _stage != kDone; }

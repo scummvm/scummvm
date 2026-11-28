@@ -466,7 +466,7 @@ void MessageQueue::next() {
 	}
 }
 
-bool MessageQueue::updatePause(uint32 elapsed) {
+bool MessageQueue::updateCmdPause(uint32 elapsed) {
 	if (!_pauseCommand)
 		return false;
 

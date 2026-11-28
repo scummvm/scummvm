@@ -161,7 +161,7 @@ public:
 		const uint32 hold = MIN<int64>(UINT32_MAX, MAX(soundTime, textTime));
 		_shown = true;
 		setModal(true);
-		_fader.start(_settings._fadeIn, hold, _settings._fadeOut);
+		_fader.startFade(_settings._fadeIn, hold, _settings._fadeOut);
 		if (_scene._soundList) {
 			Sound *sound = _scene._soundList->getSound(SND_CHAPTER_DLG);
 			if (sound)

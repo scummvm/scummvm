@@ -54,6 +54,7 @@ public:
 	virtual void detachAllObjects() {}
 	virtual Common::Array<PathDesc *> *getPaths(AniObject *ani, int x, int y, int flag1, int *rescount) { return 0; }
 	virtual bool setPosImmediate(AniObject *obj, int x, int y) { return false; }
+	// Android CMotionController::StartMove(CAniObject *, ulong): empty stub, never overridden
 	virtual int method30() { return 0; }
 	virtual MessageQueue *startMove(AniObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId) { return 0; }
 	virtual void setSelFunc(GrPathDesc *(*_callback1)(AniObject *ani, Common::Array<PathDesc *> *items, signed int counter)) {}
@@ -307,7 +308,7 @@ public:
 	bool resetPosition(AniObject *ani, int flag) override;
 	bool canDropInventory(AniObject *ani, int x, int y) override;
 	MessageQueue *makeQueue(AniObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId) override;
-	virtual MessageQueue *method50(AniObject *ani, GrPathDesc *movarr, int staticsId);
+	virtual MessageQueue *startMove(AniObject *ani, GrPathDesc *movarr, int staticsId);
 
 	double putToLink(Common::Point *point, MovGraphLink *link, int fuzzyMatch);
 	void recalcLinkParams();
@@ -388,6 +389,7 @@ public:
 	void attachObject(AniObject *obj) override;
 	int detachObject(AniObject *obj) override;
 	void detachAllObjects() override;
+	using MovGraph::startMove;
 	MessageQueue *startMove(AniObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId) override;
 	MessageQueue *makeQueue(AniObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId) override;
 

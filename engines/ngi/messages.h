@@ -153,7 +153,7 @@ class MessageQueue : public CObject {
 	bool run(AniObject *ani);
 	void update();
 	void next();
-	bool updatePause(uint32 elapsed);
+	bool updateCmdPause(uint32 elapsed);
 	void finish();
 
 	void messageQueueCallback1(int par);

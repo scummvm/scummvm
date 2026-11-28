@@ -36,7 +36,7 @@
 
 namespace NGI {
 
-void Fader::start(uint32 fadeIn, uint32 hold, uint32 fadeOut) {
+void Fader::startFade(uint32 fadeIn, uint32 hold, uint32 fadeOut) {
 	_durations[kFadeIn] = fadeIn;
 	_durations[kHold] = hold;
 	_durations[kFadeOut] = fadeOut;

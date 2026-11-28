@@ -998,7 +998,7 @@ MessageQueue *MovGraph::startMove(AniObject *ani, int xpos, int ypos, int fuzzyM
 		movitems = _items[idx].candidatePaths;
 	}
 
-	return method50(ani, _selFunc(ani, movitems, count), staticsId);
+	return startMove(ani, _selFunc(ani, movitems, count), staticsId);
 }
 
 void MovGraph::setSelFunc(GrPathDesc *(*callback1)(AniObject *ani, Common::Array<PathDesc *> *items, signed int counter)) {
@@ -1285,8 +1285,8 @@ MessageQueue *MovGraph::makeWholeQueue(AniObject *ani, GrPathDesc *movarr, int s
 	return mq;
 }
 
-MessageQueue *MovGraph::method50(AniObject *ani, GrPathDesc *movarr, int staticsId) {
-	debugC(4, kDebugPathfinding, "MovGraph::method50(*%d, *, %d)", (ani ? ani->_id : -1), staticsId);
+MessageQueue *MovGraph::startMove(AniObject *ani, GrPathDesc *movarr, int staticsId) {
+	debugC(4, kDebugPathfinding, "MovGraph::startMove(*%d, *, %d)", (ani ? ani->_id : -1), staticsId);
 
 	if (_items.size() == 0)
 		return nullptr;
