@@ -246,6 +246,7 @@ DECLARE_COMMAND_OPCODE(let) {
 enum {
 	kMusicPlay = 1,
 	kMusicStop = 2,
+	kMusicFadeOut = 6,
 	kMusicLoop = 17
 };
 
@@ -258,6 +259,9 @@ DECLARE_COMMAND_OPCODE(music) {
 	case kMusicStop:
 		_vm->_soundMan->execute(SC_STOPMUSIC);
 		_vm->_soundMan->execute(SC_SETMUSICRESTART, 0);
+		break;
+	case kMusicFadeOut:
+		_vm->_soundMan->execute(SC_SETMUSICFADEOUT, ctxt._cmd->_musicParm);
 		break;
 	case kMusicLoop:
 		_vm->_soundMan->execute(SC_SETMUSICLOOPING, ctxt._cmd->_musicParm);

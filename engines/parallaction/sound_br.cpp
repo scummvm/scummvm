@@ -72,6 +72,9 @@ namespace Parallaction {
 static const uint16 kMaxPpqn = 255;
 static const uint16 kDefaultPpqn = 192;
 
+// ADLIBMSC.EXE fades out over eight beats
+static const uint32 kFadeOutBeats = 8;
+
 class MidiParser_MSC : public MidiParser {
 protected:
 	void parseNextEvent(EventInfo &info) override;
@@ -222,6 +225,10 @@ public:
 
 	void play(Common::SeekableReadStream *stream);
 	void setLooping(bool looping);
+	void stop() override;
+	void fadeOut();
+	void setFadeOut(bool enable);
+	bool isFadingOut() const { return _fadeOutLength != 0; }
 	virtual void pause(bool p);
 	void pause() override { assert(0); } // overridden
 	void setVolume(int volume) override;
@@ -233,13 +240,18 @@ public:
 
 private:
 	void setVolumeInternal(int volume);
+	void updateFadeOut();
 	bool _paused;
+	bool _fadeOut;
+	uint32 _fadeOutLength;
+	uint32 _fadeOutTicks;
+	uint32 _fadeOutLastTick;
 };
 
 
 
 MidiPlayer_MSC::MidiPlayer_MSC()
-	: _paused(false) {
+	: _paused(false), _fadeOut(true), _fadeOutLength(0), _fadeOutTicks(0), _fadeOutLastTick(0) {
 
 	MidiDriver::DeviceHandle dev = MidiDriver::detectDevice(MDT_MIDI | MDT_ADLIB | MDT_PREFER_GM);
 	const MusicType musicType = MidiDriver::getMusicType(dev);
@@ -287,6 +299,53 @@ void MidiPlayer_MSC::setLooping(bool looping) {
 	_isLooping = looping;
 }
 
+void MidiPlayer_MSC::stop() {
+	Common::StackLock lock(_mutex);
+
+	Audio::MidiPlayer::stop();
+	if (_fadeOutLength) {
+		_fadeOutLength = 0;
+		setVolumeInternal(_masterVolume);
+	}
+}
+
+void MidiPlayer_MSC::fadeOut() {
+	Common::StackLock lock(_mutex);
+
+	// a second STOP during the fade out stops at once
+	uint32 fadeOutLength = 0;
+	if (_fadeOut && !_fadeOutLength && _parser)
+		fadeOutLength = _parser->getPPQN() * kFadeOutBeats;
+	if (!fadeOutLength) {
+		stop();
+		return;
+	}
+
+	_fadeOutLength = fadeOutLength;
+	_fadeOutTicks = 0;
+	_fadeOutLastTick = _parser->getTick();
+}
+
+void MidiPlayer_MSC::setFadeOut(bool enable) {
+	_fadeOut = enable;
+}
+
+void MidiPlayer_MSC::updateFadeOut() {
+	uint32 tick = _parser->getTick();
+	// the tick goes back to 0 when the piece loops
+	_fadeOutTicks += (tick >= _fadeOutLastTick) ? tick - _fadeOutLastTick : tick;
+	_fadeOutLastTick = tick;
+
+	if (_fadeOutTicks < _fadeOutLength) {
+		setVolumeInternal(_masterVolume * (_fadeOutLength - _fadeOutTicks) / _fadeOutLength);
+		return;
+	}
+
+	// as the driver, the end of the fade out enables it again
+	stop();
+	_fadeOut = true;
+}
+
 void MidiPlayer_MSC::pause(bool p) {
 	_paused = p;
 	setVolumeInternal(_paused ? 0 : _masterVolume);
@@ -297,6 +356,8 @@ void MidiPlayer_MSC::onTimer() {
 
 	if (!_paused && _isPlaying && _parser) {
 		_parser->onTimer();
+		if (_fadeOutLength && _parser)
+			updateFadeOut();
 	}
 }
 
@@ -407,8 +468,17 @@ void DosSoundMan_br::stopMusic() {
 	_midiPlayer->stop();
 }
 
+void DosSoundMan_br::fadeOutMusic() {
+	_midiPlayer->fadeOut();
+}
+
+void DosSoundMan_br::setMusicFadeOut(bool fadeOut) {
+	_midiPlayer->setFadeOut(fadeOut);
+}
+
 bool DosSoundMan_br::isMusicPlaying() const {
-	return _midiPlayer->isPlaying();
+	// as midicommand_ in the original, a piece fading out is stopped
+	return _midiPlayer->isPlaying() && !_midiPlayer->isFadingOut();
 }
 
 void DosSoundMan_br::setMusicLooping(bool looping) {
@@ -587,7 +657,10 @@ void SoundMan_br::execute(int command, const char *parm) {
 			playMusic();
 		break;
 	case SC_STOPMUSIC:
-		stopMusic();
+		fadeOutMusic();
+		break;
+	case SC_SETMUSICFADEOUT:
+		setMusicFadeOut(n != 0);
 		break;
 	case SC_SETMUSICLOOPING:
 		_musicLooping = (n != 0);
@@ -654,6 +727,8 @@ void SoundMan_br::enableMusic(bool enable) {
 		// the Amiga original only turns the player back on (0x1844)
 		playMusic();
 	}
+	// as musiconoff_ in the original
+	setMusicFadeOut(enable);
 }
 
 bool SoundMan_br::isSfxEnabled() const {

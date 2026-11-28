@@ -80,7 +80,8 @@ enum {
 	SC_SETSFXRATE,
 	SC_PAUSE,
 	SC_SETMUSICLOOPING,
-	SC_SETMUSICRESTART
+	SC_SETMUSICRESTART,
+	SC_SETMUSICFADEOUT
 };
 
 struct Channel {
@@ -208,6 +209,9 @@ protected:
 	virtual bool isMusicPlaying() const = 0;
 	virtual void pause(bool p) = 0;
 	virtual void setMusicLooping(bool looping) = 0;
+	// the Amiga version doesn't fade out
+	virtual void fadeOutMusic() { stopMusic(); }
+	virtual void setMusicFadeOut(bool /*fadeOut*/) {}
 
 public:
 	SoundMan_br(Parallaction_br *vm);
@@ -243,6 +247,8 @@ public:
 	bool isMusicPlaying() const override;
 	void pause(bool p) override;
 	void setMusicLooping(bool looping) override;
+	void fadeOutMusic() override;
+	void setMusicFadeOut(bool fadeOut) override;
 
 	void playSfx(const char *filename, uint channel, bool looping, int volume) override;
 };
