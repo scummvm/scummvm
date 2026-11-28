@@ -20,12 +20,11 @@
 #define B2_CONTACT_MANAGER_H
 
 #include "engines/ngi/box2d/Collision/b2BroadPhase.h"
+#include "engines/ngi/box2d/Dynamics/b2WorldCallbacks.h"
 
 namespace NGI {
 
 class b2Contact;
-class b2ContactFilter;
-class b2ContactListener;
 class b2BlockAllocator;
 
 // Delegate of b2World.
@@ -49,6 +48,11 @@ public:
 	b2ContactFilter* m_contactFilter;
 	b2ContactListener* m_contactListener;
 	b2BlockAllocator* m_allocator;
+
+private:
+	// Used until the application registers its own filter and listener.
+	b2ContactFilter m_defaultFilter;
+	b2ContactListener m_defaultListener;
 };
 
 } // End of namespace NGI

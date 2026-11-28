@@ -24,15 +24,12 @@
 
 namespace NGI {
 
-b2ContactFilter b2_defaultFilter;
-b2ContactListener b2_defaultListener;
-
 b2ContactManager::b2ContactManager()
 {
 	m_contactList = NULL;
 	m_contactCount = 0;
-	m_contactFilter = &b2_defaultFilter;
-	m_contactListener = &b2_defaultListener;
+	m_contactFilter = &m_defaultFilter;
+	m_contactListener = &m_defaultListener;
 	m_allocator = NULL;
 }
 
