@@ -1041,13 +1041,15 @@ void CometEngine::cometMainLoop() {
 			memcpy(_backupPalette, _gamePalette, 768);
 			memcpy(_gamePalette, _flashbakPal, 768);
 			memcpy(_screenPalette, _flashbakPal, 768);
-			_screen->clear();
+			if (!isFloppy())
+				_screen->clear();
 			_screen->setFullPalette(_gamePalette);
 			_paletteStatus = 1;
 		} else if (_currentModuleNumber == 2 && _currentSceneNumber == 22 && _paletteStatus == 1) {
 			memcpy(_gamePalette, _backupPalette, 768);
 			memcpy(_screenPalette, _backupPalette, 768);
-			_screen->clear();
+			if (!isFloppy())
+				_screen->clear();
 			_screen->setFullPalette(_gamePalette);
 			_paletteStatus = 0;
 		}
