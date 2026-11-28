@@ -132,6 +132,9 @@ void executeUserCommand(Command *cmd);
 /** CFPController::OnRenderBottom / OnRenderTop: what every scene draws around its objects */
 void renderSceneBottom(Scene &scene);
 void renderSceneTop(Scene &scene);
+/** The camera of the Android scenes (CFPController::DefaultScroll, TestScroll, LimitScroll, CheckBorders) */
+void sceneCamera_onShow(Scene &scene, int entranceId);
+void sceneCamera_update(Scene &scene, uint32 elapsed);
 
 
 class NGIEngine : public ::Engine {

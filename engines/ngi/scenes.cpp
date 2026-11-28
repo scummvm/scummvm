@@ -597,6 +597,9 @@ void NGIEngine::updateSceneLogic(uint32 elapsed) {
 	if (_taskManager)
 		_taskManager->onUpdate(elapsed);
 
+	if (_currentScene && _currentScene->_sceneId != SC_INTRO1)
+		sceneCamera_update(*_currentScene, elapsed);
+
 	const MessageHandler *handler = getMessageHandlerById(2);
 	if (!handler || !_currentScene || _currentScene->_sceneId == SC_INTRO1)
 		return;
@@ -701,6 +704,8 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		if (_currentScene && _currentScene->_guiManager)
 			_currentScene->_guiManager->onHide();
 		_currentScene = scene;
+		if (scene->_sceneId != SC_INTRO1)
+			sceneCamera_onShow(*scene, entrance._id);
 		if (_aniMan && scene->_motionController) {
 			scene->_motionController->attachObject(_aniMan);
 			scene->_motionController->activate();

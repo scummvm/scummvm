@@ -27,6 +27,8 @@
 #include "ngi/gameloader.h"
 #include "ngi/interaction.h"
 #include "ngi/objects.h"
+#include "ngi/gfx.h"
+#include "ngi/statics.h"
 #include "ngi/scene.h"
 #include "ngi/taskmanager.h"
 #include "ngi/tremble.h"
@@ -140,6 +142,197 @@ void executeUserCommand(Command *cmd) {
 	} else {
 		debugC(1, kDebugEvents, "Android user command %s is ignored (not handled by CFPController)", type.c_str());
 	}
+}
+
+// The camera of the Android scenes (CFPController::OnUpdate/UpdateScroll/DefaultScroll/LimitScroll/TestScroll/CheckBorders). The scene
+// position (CScene +40/+44, Scene::_x/_y) is the camera. DefaultScroll sets a scroll target (CFPController +52/+56) from the hero and
+// the cursor, TestScroll moves the camera towards it by 3 pixels every 10 ms. The touch variants (TouchScroll, MoveBorders: dragging the
+// scene, tapping a border to walk) are not ported; the render offsets of CRender (+24/+28, widescreen) are 0.
+namespace {
+
+struct Camera {
+	float targetX = 0; // CFPController +52
+	float targetY = 0; // +56
+	uint32 elapsed = 0; // CFPController +68: the time that is not used yet, 10 ms per step
+	bool scrollX = true; // +64
+	bool scrollY = true; // +65
+	// the margins of the scene controllers (CSc02Controller::CSc02Controller ...): +36, +40, +44, +48
+	float marginX = 300;
+	float marginY = 200;
+	float offsetX = 400;
+	float offsetY = 300;
+};
+
+Camera g_camera;
+
+float cameraViewWidth() { return g_ngi->_backgroundSurface.w; }
+float cameraViewHeight() { return g_ngi->_backgroundSurface.h; }
+
+bool isScrollXScene(const Scene &scene) { return scene._dims.x > g_ngi->_backgroundSurface.w; }
+bool isScrollYScene(const Scene &scene) { return scene._dims.y > g_ngi->_backgroundSurface.h; }
+
+// CFPController::LimitScroll
+void limitScroll(Scene &scene) {
+	if (scene._x < 0) {
+		scene._x = 0;
+		g_camera.targetX = 0;
+	}
+	if (scene._y < 0) {
+		scene._y = 0;
+		g_camera.targetY = 0;
+	}
+	if (scene._x > scene._dims.x - cameraViewWidth()) {
+		scene._x = scene._dims.x - cameraViewWidth();
+		g_camera.targetX = 0;
+	}
+	if (scene._y > scene._dims.y - cameraViewHeight()) {
+		scene._y = scene._dims.y - cameraViewHeight();
+		g_camera.targetY = 0;
+	}
+}
+
+// CFPController::CheckBorders: 1 when the cursor is at the right edge and the scene goes on, -1 at the left edge (not on the top bar)
+int checkBorders(const Scene &scene, float cursorX, float cursorY) {
+	if (scene._x + cameraViewWidth() - cursorX < 47.0f && scene._x + cameraViewWidth() < scene._dims.x - 1)
+		return 1;
+	if (cursorX - scene._x < 47.0f && scene._x > 0.0f)
+		return cursorY > 60.0f ? -1 : 0;
+	return 0;
+}
+
+// CFPController::DefaultScroll
+void defaultScroll(Scene &scene) {
+	const AniObject *hero = g_ngi->_aniMan;
+	if (!hero) {
+		limitScroll(scene);
+		return;
+	}
+
+	const Common::Point center = hero->getCenter();
+	const float cursorX = g_ngi->_mouseScreenPos.x + scene._x;
+	const float cursorY = g_ngi->_mouseScreenPos.y + scene._y;
+	const bool free = scene._motionController && !g_ngi->_currSelectedInventoryItemId;
+	bool edge = false;
+
+	const int border = checkBorders(scene, cursorX, cursorY);
+	if (border == 1) {
+		if (scene._x + cameraViewWidth() - center.x < 500.0f && free) {
+			g_camera.targetX += 3.0f;
+			if (g_camera.targetX + scene._x + cameraViewWidth() >= scene._dims.x)
+				g_camera.targetX = 0;
+		}
+		edge = true;
+	}
+	if (border == -1) {
+		if (center.x - scene._x < 500.0f && free) {
+			g_camera.targetX -= 3.0f;
+			if (g_camera.targetX + scene._x <= 0.0f)
+				g_camera.targetX = 0;
+		}
+		limitScroll(scene);
+		return;
+	}
+	if (edge) {
+		limitScroll(scene);
+		return;
+	}
+
+	if (g_camera.scrollX && isScrollXScene(scene)) {
+		if (center.x >= scene._x + g_camera.marginX) {
+			if (center.x > scene._x + cameraViewWidth() - g_camera.marginX)
+				g_camera.targetX = center.x - (scene._x + cameraViewWidth()) + g_camera.offsetX;
+		} else {
+			g_camera.targetX = center.x - scene._x - g_camera.offsetX;
+		}
+	}
+	if (g_camera.scrollY && isScrollYScene(scene)) {
+		if (center.y >= scene._y + g_camera.marginY) {
+			if (center.y > scene._y + cameraViewHeight() - g_camera.marginY)
+				g_camera.targetY = center.y - (scene._y + cameraViewHeight()) + g_camera.offsetY;
+		} else {
+			g_camera.targetY = center.y - scene._y - g_camera.offsetY;
+		}
+	}
+	limitScroll(scene);
+}
+
+// CFPController::TestScroll: at most 3 pixels towards the target, the camera stops at the ends of the scene
+void testScroll(Scene &scene) {
+	if (g_camera.targetX == 0.0f && g_camera.targetY == 0.0f)
+		return;
+
+	float dx = 0.0f;
+	float dy = 0.0f;
+	if (g_camera.targetX > 0.0f) {
+		if (scene._x + cameraViewWidth() == scene._dims.x)
+			g_camera.targetX = 0;
+		dx = g_camera.targetX;
+		if (dx >= 3.0f) {
+			dx = 3.0f;
+			g_camera.targetX -= 3.0f;
+		} else {
+			g_camera.targetX = 0;
+		}
+	} else if (g_camera.targetX < 0.0f) {
+		if (scene._x == 0)
+			g_camera.targetX = 0;
+		dx = g_camera.targetX;
+		if (dx <= -3.0f) {
+			dx = -3.0f;
+			g_camera.targetX += 3.0f;
+		} else {
+			g_camera.targetX = 0;
+		}
+	}
+
+	if (g_camera.targetY > 0.0f) {
+		if (scene._y + cameraViewHeight() == scene._dims.y)
+			g_camera.targetY = 0;
+		if (g_camera.targetY >= 3.0f) {
+			dy = 3.0f;
+			g_camera.targetY -= 3.0f;
+		} else {
+			g_camera.targetY = 0;
+		}
+	} else if (g_camera.targetY < 0.0f) {
+		if (scene._y == 0)
+			g_camera.targetY = 0;
+		if (g_camera.targetY <= -3.0f) {
+			dy = -3.0f;
+			g_camera.targetY += 3.0f;
+		} else {
+			g_camera.targetY = 0;
+		}
+	}
+
+	scene._x += static_cast<int>(dx);
+	scene._y += static_cast<int>(dy);
+}
+
+} // End of anonymous namespace
+
+// CFPController::OnShow, the camera part: a scene entered through an entrance starts at its top left corner
+void sceneCamera_onShow(Scene &scene, int entranceId) {
+	g_camera = Camera();
+	if (entranceId) {
+		scene._x = 0;
+		scene._y = 0;
+	}
+	g_ngi->_sceneRect.moveTo(scene._x, scene._y);
+}
+
+// CFPController::OnUpdate, the camera part
+void sceneCamera_update(Scene &scene, uint32 elapsed) {
+	g_camera.elapsed += elapsed;
+	const int oldX = scene._x;
+	const int oldY = scene._y;
+	while (g_camera.elapsed > 10) {
+		g_camera.elapsed -= 10;
+		defaultScroll(scene); // UpdateScroll: the default scroll when no scroll command and no dragging is active
+		testScroll(scene);
+	}
+	if (scene._x != oldX || scene._y != oldY)
+		g_ngi->_sceneRect.moveTo(scene._x, scene._y);
 }
 
 // CFPController::OnRenderBottom
