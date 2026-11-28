@@ -207,6 +207,10 @@ int GuiInventory::run() {
 			break;
 		}
 
+		// With nothing to show, any key closes the empty page
+		if (items.empty() && _vm->_input->getKeyCode() != Common::KEYCODE_INVALID)
+			inventoryAction = kIAExit;
+
 		int itemsSize = items.size();
 		switch (inventoryAction) {
 		case kIANone:
@@ -1314,6 +1318,7 @@ int GuiJournal::handleReadBook() {
 
 	const int kBANone			= -1;
 	const int kBAExit			= -2;
+	const int kBAConfirm		= -3;
 	const int kBAPrevPage		= 0;
 	const int kBANextPage		= 1;
 
@@ -1365,8 +1370,9 @@ int GuiJournal::handleReadBook() {
 					_vm->setMouseCursor(2);
 			}
 			_vm->syncUpdate();
-			if (_vm->shouldQuit() || _vm->_input->rightButton() || _vm->_input->getKeyCode() == Common::KEYCODE_RETURN ||
-				_vm->_input->getKeyCode() == Common::KEYCODE_ESCAPE)
+			if (_vm->_input->getKeyCode() == Common::KEYCODE_RETURN)
+				bookAction = kBAConfirm;
+			else if (_vm->shouldQuit() || _vm->_input->rightButton() || _vm->_input->getKeyCode() == Common::KEYCODE_ESCAPE)
 				bookAction = kBAExit;
 			else if (_vm->_input->getKeyCode() == Common::KEYCODE_LEFT || (_vm->_input->leftButton() && mouseSelectedRect == 0))
 				bookAction = kBAPrevPage;
@@ -1377,6 +1383,10 @@ int GuiJournal::handleReadBook() {
 		switch (bookAction) {
 		case kBAExit:
 			bookStatus = 2;
+			break;
+		case kBAConfirm:
+			// Enter closes with a different result than Esc: opened from the command bar, it leaves the bar too
+			bookStatus = 1;
 			break;
 		case kBAPrevPage:
 			if (pageNumber > 0) {
