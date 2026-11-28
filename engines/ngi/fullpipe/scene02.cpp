@@ -55,7 +55,7 @@ void scene02_initScene(Scene *sc) {
 		g_vars->scene02_boxOpen = false;
 	} else {
 		g_vars->scene02_boxOpen = true;
-		g_vars->scene02_boxDelay = 100 * g_nmi->_rnd.getRandomNumber(32767) + 150;
+		g_vars->scene02_boxDelay = 100 * g_nmi->_rnd.getRandomNumber(32767) / 32767 + 150;
 	}
 
 	g_nmi->_floaters->init(g_nmi->_gameLoader->_gameVar->getSubVarByName("SC_2"));
@@ -115,13 +115,13 @@ int sceneHandler02(Command *ex) {
 				if (g_nmi->_floaters->_flies[0].y == -50) {
 					g_nmi->_floaters->deleteAllFlies();
 					g_vars->scene02_boxOpen = false;
-					g_vars->scene02_boxDelay = 100 * g_nmi->_rnd.getRandomNumber(32767) + 150;
+					g_vars->scene02_boxDelay = 100 * g_nmi->_rnd.getRandomNumber(32767) / 32767 + 150;
 				} else {
 					g_nmi->_floaters->_flies[0].targetY = -50;
 				}
 			} else {
 				g_nmi->_floaters->addFly(g_nmi->_currentScene, g_nmi->_rnd.getRandomNumber(700) + 100, -50, 0, 0);
-				g_vars->scene02_boxDelay = 500 * g_nmi->_rnd.getRandomNumber(32767) + 1000;
+				g_vars->scene02_boxDelay = 500 * g_nmi->_rnd.getRandomNumber(32767) / 32767 + 1000;
 			}
 		}
 
