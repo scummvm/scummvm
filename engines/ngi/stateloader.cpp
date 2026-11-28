@@ -38,6 +38,25 @@
 
 namespace NGI {
 
+// Frees a GameVar tree that was loaded from a savegame. Only the links to the children (_subVars, _nextVarObj)
+// can be trusted: the links back to the parent and the previous sibling of savegames written by ScummVM point to
+// the wrong objects (see MfcArchive::writeObject), so the destructor must not follow them.
+static void deleteLoadedVars(GameVar *var) {
+	GameVar *child = var->_subVars;
+
+	var->_subVars = nullptr;
+	var->_firstChild = nullptr;
+	var->_parentVarObj = var->_prevVarObj = var->_nextVarObj = nullptr;
+
+	while (child) {
+		GameVar *next = child->_nextVarObj;
+		deleteLoadedVars(child);
+		child = next;
+	}
+
+	delete var;
+}
+
 bool GameLoader::readSavegame(const char *fname) {
 	SaveHeader header;
 	Common::ScopedPtr<Common::InSaveFile> saveFile(g_system->getSavefileManager()->openForLoading(fname));
@@ -102,6 +121,9 @@ bool GameLoader::readSavegame(const char *fname) {
 	}
 
 	addVar(var, v);
+	// The values are merged into the live tree, the loaded one is not needed any more (the original frees it too)
+	if (var)
+		deleteLoadedVars(var);
 
 	getGameLoaderInventory()->loadPartial(archive);
 
