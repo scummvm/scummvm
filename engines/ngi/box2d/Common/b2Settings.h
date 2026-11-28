@@ -21,6 +21,7 @@
 
 #include <cassert>
 #include <float.h>
+#include <stddef.h>
 
 namespace NGI {
 

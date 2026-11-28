@@ -21,7 +21,6 @@
 
 #include "engines/ngi/box2d/Common/b2Math.h"
 #include "engines/ngi/box2d/Collision/Shapes/b2Shape.h"
-#include <memory>
 
 namespace NGI {
 
