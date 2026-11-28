@@ -71,7 +71,52 @@ MODULE_OBJS = \
 	fullpipe/scene37.o \
 	fullpipe/scene38.o \
 	fullpipe/sceneFinal.o \
-	fullpipe/sceneDbg.o
+	fullpipe/sceneDbg.o \
+	box2d/Collision/Shapes/b2ChainShape.o \
+	box2d/Collision/Shapes/b2CircleShape.o \
+	box2d/Collision/Shapes/b2EdgeShape.o \
+	box2d/Collision/Shapes/b2PolygonShape.o \
+	box2d/Collision/b2BroadPhase.o \
+	box2d/Collision/b2CollideCircle.o \
+	box2d/Collision/b2CollideEdge.o \
+	box2d/Collision/b2CollidePolygon.o \
+	box2d/Collision/b2Collision.o \
+	box2d/Collision/b2Distance.o \
+	box2d/Collision/b2DynamicTree.o \
+	box2d/Collision/b2TimeOfImpact.o \
+	box2d/Common/b2BlockAllocator.o \
+	box2d/Common/b2Draw.o \
+	box2d/Common/b2Math.o \
+	box2d/Common/b2Settings.o \
+	box2d/Common/b2StackAllocator.o \
+	box2d/Common/b2Timer.o \
+	box2d/Dynamics/Contacts/b2ChainAndCircleContact.o \
+	box2d/Dynamics/Contacts/b2ChainAndPolygonContact.o \
+	box2d/Dynamics/Contacts/b2CircleContact.o \
+	box2d/Dynamics/Contacts/b2Contact.o \
+	box2d/Dynamics/Contacts/b2ContactSolver.o \
+	box2d/Dynamics/Contacts/b2EdgeAndCircleContact.o \
+	box2d/Dynamics/Contacts/b2EdgeAndPolygonContact.o \
+	box2d/Dynamics/Contacts/b2PolygonAndCircleContact.o \
+	box2d/Dynamics/Contacts/b2PolygonContact.o \
+	box2d/Dynamics/Joints/b2DistanceJoint.o \
+	box2d/Dynamics/Joints/b2FrictionJoint.o \
+	box2d/Dynamics/Joints/b2GearJoint.o \
+	box2d/Dynamics/Joints/b2Joint.o \
+	box2d/Dynamics/Joints/b2MouseJoint.o \
+	box2d/Dynamics/Joints/b2PrismaticJoint.o \
+	box2d/Dynamics/Joints/b2PulleyJoint.o \
+	box2d/Dynamics/Joints/b2RevoluteJoint.o \
+	box2d/Dynamics/Joints/b2RopeJoint.o \
+	box2d/Dynamics/Joints/b2WeldJoint.o \
+	box2d/Dynamics/Joints/b2WheelJoint.o \
+	box2d/Dynamics/b2Body.o \
+	box2d/Dynamics/b2ContactManager.o \
+	box2d/Dynamics/b2Fixture.o \
+	box2d/Dynamics/b2Island.o \
+	box2d/Dynamics/b2World.o \
+	box2d/Dynamics/b2WorldCallbacks.o \
+	box2d/Rope/b2Rope.o
 
 # This module can be built as a plugin
 ifeq ($(ENABLE_NGI), DYNAMIC_PLUGIN)
