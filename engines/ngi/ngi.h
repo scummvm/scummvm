@@ -123,6 +123,7 @@ int global_messageHandler2(Command *cmd);
 int global_messageHandler3(Command *cmd);
 int global_messageHandler4(Command *cmd);
 void global_messageHandler_handleSound(Command *cmd);
+void executeUserCommand(Command *cmd);
 
 
 class NGIEngine : public ::Engine {

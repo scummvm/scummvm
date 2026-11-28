@@ -774,7 +774,7 @@ int global_messageHandler4(Command *cmd) {
 	case kCmdUser:
 		if (g_ngi->_gameVersion < 201509)
 			return 0;
-		warning("Android command %s not implemented", cmd->_messageName.c_str());
+		executeUserCommand(cmd);
 		break;
 
 	case kCmdUnused11:

@@ -6,6 +6,7 @@ MODULE_OBJS = \
 	console.o \
 	floaters.o \
 	font.o \
+	fpcontroller.o \
 	gameloader.o \
 	gfx.o \
 	guimanager.o \
