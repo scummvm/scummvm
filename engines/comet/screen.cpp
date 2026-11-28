@@ -99,15 +99,21 @@ void Screen::setFadeStep(int fadeStep) {
 	_fadeStep = fadeStep;
 }
 
+// The window starts at the centre minus half of it, kept on the screen; the arithmetic is 16-bit
+static int zoomStart(int centre, int half, int maxStart) {
+	int start = (int16)(centre - half);
+	if (start < 0)
+		start = 0;
+	return start > maxStart ? maxStart : start;
+}
+
 void Screen::screenZoomEffect2x(Graphics::Surface *destSurface, Graphics::Surface *sourceSurface, int x, int y) {
-	if (x - 80 < 0) x = 0;
-	if (x > 159) x = 159;
-	if (y - 80 < 0) y = 0;
-	if (y > 99) y = 99;
+	x = zoomStart(x, 80, 159);
+	y = zoomStart(y, 80, 99);
 	for (int yc = 0; yc < 100; ++yc) {
 		byte *sourceRow = (byte*)sourceSurface->getBasePtr(x, y + yc);
-		byte *destRow1 = (byte*)destSurface->getBasePtr(0, y + 2 * yc + 0);
-		byte *destRow2 = (byte*)destSurface->getBasePtr(0, y + 2 * yc + 1);
+		byte *destRow1 = (byte*)destSurface->getBasePtr(0, 2 * yc + 0);
+		byte *destRow2 = (byte*)destSurface->getBasePtr(0, 2 * yc + 1);
 		for (int xc = 0; xc < 160; ++xc) {
 			const byte pixel = *sourceRow++;
 			for (int p = 0; p < 2; ++p) {
@@ -119,15 +125,13 @@ void Screen::screenZoomEffect2x(Graphics::Surface *destSurface, Graphics::Surfac
 }
 
 void Screen::screenZoomEffect3x(Graphics::Surface *destSurface, Graphics::Surface *sourceSurface, int x, int y) {
-	if (x - 53 < 0) x = 0;
-	if (x > 213) x = 213;
-	if (y - 50 < 0) y = 0;
-	if (y > 133) y = 133;
+	x = zoomStart(x, 53, 213);
+	y = zoomStart(y, 50, 133);
 	for (int yc = 0; yc < 66; ++yc) {
 		byte *sourceRow = (byte*)sourceSurface->getBasePtr(x, y + yc);
-		byte *destRow1 = (byte*)destSurface->getBasePtr(0, y + 3 * yc + 0);
-		byte *destRow2 = (byte*)destSurface->getBasePtr(0, y + 3 * yc + 1);
-		byte *destRow3 = (byte*)destSurface->getBasePtr(0, y + 3 * yc + 2);
+		byte *destRow1 = (byte*)destSurface->getBasePtr(0, 3 * yc + 0);
+		byte *destRow2 = (byte*)destSurface->getBasePtr(0, 3 * yc + 1);
+		byte *destRow3 = (byte*)destSurface->getBasePtr(0, 3 * yc + 2);
 		byte pixel = 0;
 		for (int xc = 0; xc < 106; ++xc) {
 			pixel = *sourceRow++;
@@ -151,16 +155,14 @@ void Screen::screenZoomEffect3x(Graphics::Surface *destSurface, Graphics::Surfac
 }
 
 void Screen::screenZoomEffect4x(Graphics::Surface *destSurface, Graphics::Surface *sourceSurface, int x, int y) {
-	if (x - 40 < 0) x = 0;
-	if (x > 239) x = 239;
-	if (y - 44 < 0) y = 0;
-	if (y > 149) y = 149;
+	x = zoomStart(x, 40, 239);
+	y = zoomStart(y, 44, 149);
 	for (int yc = 0; yc < 50; ++yc) {
 		byte *sourceRow = (byte*)sourceSurface->getBasePtr(x, y + yc);
-		byte *destRow1 = (byte*)destSurface->getBasePtr(0, y + 4 * yc + 0);
-		byte *destRow2 = (byte*)destSurface->getBasePtr(0, y + 4 * yc + 1);
-		byte *destRow3 = (byte*)destSurface->getBasePtr(0, y + 4 * yc + 2);
-		byte *destRow4 = (byte*)destSurface->getBasePtr(0, y + 4 * yc + 3);
+		byte *destRow1 = (byte*)destSurface->getBasePtr(0, 4 * yc + 0);
+		byte *destRow2 = (byte*)destSurface->getBasePtr(0, 4 * yc + 1);
+		byte *destRow3 = (byte*)destSurface->getBasePtr(0, 4 * yc + 2);
+		byte *destRow4 = (byte*)destSurface->getBasePtr(0, 4 * yc + 3);
 		for (int xc = 0; xc < 80; ++xc) {
 			const byte pixel = *sourceRow++;
 			for (int p = 0; p < 4; ++p) {
@@ -200,6 +202,11 @@ void Screen::syncZoom(Common::Serializer &s) {
 	s.syncAsUint16LE(_zoomY);
 }
 
+void Screen::dissolvePhase(byte *display, const byte *work, int phase) {
+	for (int i = 0; i < 9142; i++)
+		display[phase + 7 * i] = work[phase + 7 * i];
+}
+
 void Screen::screenTransitionEffect() {
 
 	byte *vgaScreen = new byte[64000];
@@ -209,16 +216,12 @@ void Screen::screenTransitionEffect() {
 	_vm->_system->unlockScreen();
 
 	for (int i = 0; i < 7; i++) {
-		byte *sourceBuf = (byte*)getBasePtr(i, 0);
-		byte *destBuf = vgaScreen + i;
-		for (int x = 0; x < 320 * 200 / 6; x++) {
-			*destBuf = *sourceBuf;
-			sourceBuf += 6;
-			destBuf += 6;
-		}
+		// Two retraces before each phase
+		_vm->syncUpdate(false);
+		_vm->syncUpdate(false);
+		dissolvePhase(vgaScreen, (const byte *)getPixels(), i);
 		_vm->_system->copyRectToScreen(vgaScreen, 320, 0, 0, 320, 200);
 		_vm->_system->updateScreen();
-		_vm->syncUpdate(false);
 	}
 
 	delete[] vgaScreen;
@@ -234,7 +237,7 @@ void Screen::screenScrollEffect(byte *newScreen, int scrollDirection) {
 	_vm->_system->unlockScreen();
 
 	int copyOfs = 0;
-	
+
 	while (copyOfs < 320) {
 		if (scrollDirection < 0) {
 			for (int y = 0; y < 200; y++) {
@@ -454,10 +457,10 @@ int Screen::drawAnimation(AnimationResource *animation, AnimationFrameList *fram
 		if (interpolationStep >= maxInterpolationStep)
 			interpolationStep = 0;
 
-		result = interpolationStep;			
+		result = interpolationStep;
 
-		break;		
-	}				
+		break;
+	}
 	default:
 		debug("Screen::drawAnimation() drawMode == %d not yet implemented", drawMode);
 	}

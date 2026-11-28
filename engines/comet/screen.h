@@ -43,7 +43,7 @@ class Screen : public CometSurface {
 public:
 	Screen(CometEngine *vm);
 	~Screen();
-	
+
 	void update();
 
 	void copyFromScreenResource(ScreenResource *screenResource);
@@ -51,7 +51,7 @@ public:
 	// What the player currently sees: the last frame presented to the system screen
 	void copyFromDisplayedScreen();
 	void copyToScreen(byte *dest);
-	
+
 	void enableTransitionEffect();
 	void setZoom(int zoomFactor, int x, int y);
 	void setFadeType(PaletteFadeType fadeType);
@@ -60,6 +60,8 @@ public:
 	int getZoomFactor() const { return _zoomFactor; }
 
 	void screenTransitionEffect();
+	// One of the 7 phases of the dissolve: every 7th byte of the work screen
+	static void dissolvePhase(byte *display, const byte *work, int phase);
 	void screenScrollEffect(byte *newScreen, int scrollDirection);
 
 	static void buildPalette(byte *sourcePal, byte *destPal, int value);
@@ -93,9 +95,9 @@ public:
 
 	int drawAnimation(AnimationResource *animation, AnimationFrameList *frameList, int frameIndex, int interpolationStep, int x, int y, int frameCount);
 
-	void screenZoomEffect2x(Graphics::Surface *destSurface, Graphics::Surface *sourceSurface, int x, int y);
-	void screenZoomEffect3x(Graphics::Surface *destSurface, Graphics::Surface *sourceSurface, int x, int y);
-	void screenZoomEffect4x(Graphics::Surface *destSurface, Graphics::Surface *sourceSurface, int x, int y);
+	static void screenZoomEffect2x(Graphics::Surface *destSurface, Graphics::Surface *sourceSurface, int x, int y);
+	static void screenZoomEffect3x(Graphics::Surface *destSurface, Graphics::Surface *sourceSurface, int x, int y);
+	static void screenZoomEffect4x(Graphics::Surface *destSurface, Graphics::Surface *sourceSurface, int x, int y);
 	void updateZoomEffect(int zoomFactor, int zoomX, int zoomY);
 
 	void syncZoom(Common::Serializer &s);
