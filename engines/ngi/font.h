@@ -52,6 +52,8 @@ public:
 	int getFontHeight() const override { return _lineHeight; }
 	int getMaxCharWidth() const override { return _maxWidth; }
 	int getCharWidth(uint32 chr) const override;
+	// CFont::GetSize: the outline ("0.5" in many fonts) makes the width fractional, the text is laid out with it
+	float getCharAdvance(uint32 chr) const;
 	int getKerningOffset(uint32 left, uint32 right) const override;
 	Common::Rect getBoundingBox(uint32 chr) const override;
 	void drawChar(Graphics::Surface *target, uint32 chr, int x, int y, uint32 color) const override;
@@ -66,12 +68,13 @@ private:
 		int page = 0;
 	};
 	const Glyph &glyph(uint32 chr) const;
-	int lineHeight(const Common::String &line) const;
+	float lineHeight(const Common::String &line) const;
+	float lineWidth(const Common::String &line) const;
 	Common::HashMap<int, Glyph> _glyphs;
 	Common::HashMap<int, int> _kerning;
 	Common::Array<Common::SharedPtr<Texture>> _pages;
 	Common::Point _spacing;
-	int _outline = 0;
+	float _outline = 0;
 	int _extraLineSpacing = 0;
 	int _lineHeight = 0;
 	int _maxWidth = 0;

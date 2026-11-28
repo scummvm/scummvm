@@ -165,7 +165,7 @@ private:
 	bool parserCallback_kernings(ParserNode *) { return true; }
 
 	bool parserCallback_info(ParserNode *node) {
-		_font._outline = atoi(node->values.getValOrDefault("outline").c_str());
+		_font._outline = atof(node->values.getValOrDefault("outline").c_str());
 		_font._extraLineSpacing = atoi(node->values.getValOrDefault("add_spacing").c_str());
 		int x = 0, y = 0;
 		if (node->values.contains("spacing") && !parseIntegerKey(node->values["spacing"], 2, &x, &y))
@@ -236,9 +236,13 @@ const BitmapFont::Glyph &BitmapFont::glyph(uint32 chr) const {
 	return _glyphs.getValOrDefault(chr, _glyphs.getValOrDefault('*'));
 }
 
-int BitmapFont::getCharWidth(uint32 chr) const {
+float BitmapFont::getCharAdvance(uint32 chr) const {
 	const Glyph &g = glyph(chr);
 	return g.advance + g.offset.x + 2 * _outline + _spacing.x;
+}
+
+int BitmapFont::getCharWidth(uint32 chr) const {
+	return (int)roundf(getCharAdvance(chr));
 }
 
 int BitmapFont::getKerningOffset(uint32 left, uint32 right) const {
@@ -262,17 +266,24 @@ void BitmapFont::drawChar(Graphics::ManagedSurface *target, uint32 chr, int x, i
 		_pages[g.page]->blitTo(*target, g.source, Common::Point(x, y) + g.offset);
 }
 
-int BitmapFont::lineHeight(const Common::String &line) const {
-	int height = 0;
+float BitmapFont::lineHeight(const Common::String &line) const {
+	float height = 0;
 	for (const char c : line)
-		height = MAX<int>(height, getBoundingBox((byte)c).bottom + 2 * _outline + _spacing.y);
+		height = MAX<float>(height, getBoundingBox((byte)c).bottom + 2 * _outline + _spacing.y);
 	return height;
+}
+
+float BitmapFont::lineWidth(const Common::String &line) const {
+	float width = 0;
+	for (uint i = 0; i < line.size(); i++)
+		width += getCharAdvance((byte)line[i]) + (i ? getKerningOffset((byte)line[i - 1], (byte)line[i]) : 0);
+	return width;
 }
 
 void BitmapFont::drawCentered(Graphics::ManagedSurface &target, const Common::Rect &bounds, const Common::String &text) const {
 	Common::Array<Common::String> lines;
 	uint start = 0;
-	int width = 0;
+	float width = 0;
 	for (uint i = 0; i < text.size(); ++i) {
 		if (text[i] == '%' && i + 1 < text.size() && text[i + 1] == 'n') {
 			lines.push_back(text.substr(start, i - start));
@@ -281,7 +292,7 @@ void BitmapFont::drawCentered(Graphics::ManagedSurface &target, const Common::Re
 			width = 0;
 			continue;
 		}
-		width += getCharWidth((byte)text[i]);
+		width += getCharAdvance((byte)text[i]);
 		if (width >= bounds.width()) {
 			// DivideString breaks at a preceding space and resumes measuring after the next letter.
 			for (uint j = i; j > start; --j) {
@@ -296,14 +307,19 @@ void BitmapFont::drawCentered(Graphics::ManagedSurface &target, const Common::Re
 		}
 	}
 	lines.push_back(text.substr(start));
-	int totalHeight = 0;
+	float totalHeight = 0;
 	for (const Common::String &line : lines)
 		totalHeight += lineHeight(line);
 	float y = bounds.top + (bounds.height() - totalHeight) * 0.5f;
 	for (const Common::String &line : lines) {
-		const int x = (int)roundf(bounds.left + (bounds.width() - getStringWidth(line)) * 0.5f);
+		float pen = bounds.left + (bounds.width() - lineWidth(line)) * 0.5f;
 		const int top = (int)roundf(y - lineHeight(line) * 0.5f);
-		drawString(&target, line, x, top, target.w - x, 0, Graphics::kTextAlignLeft, 0, false, true);
+		for (uint i = 0; i < line.size(); i++) {
+			if (i)
+				pen += getKerningOffset((byte)line[i - 1], (byte)line[i]);
+			drawChar(&target, (byte)line[i], (int)roundf(pen), top, 0);
+			pen += getCharAdvance((byte)line[i]);
+		}
 		y += (float)totalHeight / lines.size();
 		if (line == " ")
 			y += _extraLineSpacing;
