@@ -700,6 +700,11 @@ void Manager::setCaption(const Common::String &text) {
 	}
 
 	takeAction(kActionSetText, "CCText", text);
+
+	// Dossier2's caption box is up only while there is a caption
+	if (g_nancy->getGameType() == kGameTypeNancyDossier2) {
+		takeAction(text.empty() ? kActionHide : kActionShow, "CCTextDialog", 0.0);
+	}
 }
 
 // The time of day is shown as "1:05 pm", grayed out at night
