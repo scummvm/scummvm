@@ -39,6 +39,7 @@ static const DebugChannelDef debugFlagList[] = {
 	{NGI::kDebugSceneLogic, "scenelogic", "Scene Logic"},
 	{NGI::kDebugInteractions, "interactions", "Interactions"},
 	{NGI::kDebugXML, "xml", "XML"},
+	{NGI::kDebugBounds, "bounds", "Outlines of the objects, hit regions and z controller"},
 	DEBUG_CHANNEL_END
 };
 

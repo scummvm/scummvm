@@ -53,6 +53,7 @@ enum {
 	kDebugSceneLogic,
 	kDebugInteractions,
 	kDebugXML,
+	kDebugBounds,
 };
 
 enum NGIActions {
@@ -85,6 +86,7 @@ struct Entrance;
 class Command;
 class FlyPack;
 class TaskManager;
+class Tremble;
 class ChapterManager;
 class Notebook;
 class GameProject;
@@ -127,6 +129,9 @@ int global_messageHandler3(Command *cmd);
 int global_messageHandler4(Command *cmd);
 void global_messageHandler_handleSound(Command *cmd);
 void executeUserCommand(Command *cmd);
+/** CFPController::OnRenderBottom / OnRenderTop: what every scene draws around its objects */
+void renderSceneBottom(Scene &scene);
+void renderSceneTop(Scene &scene);
 
 
 class NGIEngine : public ::Engine {
@@ -273,6 +278,7 @@ public:
 	Common::ScopedPtr<FlyPack> _floaters;
 	// 2015 revision (CSingleton<CTaskManager>, CSingleton<CChapterManager>); null in older builds
 	Common::ScopedPtr<TaskManager> _taskManager;
+	Common::ScopedPtr<Tremble> _tremble;
 	Common::ScopedPtr<ChapterManager> _chapterManager;
 	Common::ScopedPtr<Notebook> _notebook;
 	Common::ScopedPtr<AniHandler> _aniHandler;

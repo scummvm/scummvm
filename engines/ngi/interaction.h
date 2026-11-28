@@ -60,6 +60,10 @@ class Interact : public CObject {
 	bool load(MfcArchive &file) override;
 	bool canRun(GameObject *obj1, GameObject *obj2, int invId);
 	bool isOverlapping(AniObject *subj, GameObject *obj);
+	/** CInteract::GetObject: the object of the interaction, looked up in its scene */
+	GameObject *getObject() const;
+	/** CInteract::CanBeRunnedNow(false): active, the object is visible and in the static the interaction needs */
+	bool canBeRunNow() const;
 };
 
 class InteractionController : public CObject {
@@ -92,6 +96,9 @@ public:
 	// CInteractionController::SetActive: the first interaction with this name (in the scene and for the object,
 	// when given) gets its activity set to act, or increased by add when add is not 0
 	bool setActive(const Common::String &name, int sceneId, int objectId, float act, float add);
+
+	/** CInteractionController::GetAllRunableInteractions: the interactions of the visible objects of the scene that can run now */
+	void getAllRunnableInteractions(Scene *scene, Common::Array<Interact *> &result);
 };
 
 struct Entrance {

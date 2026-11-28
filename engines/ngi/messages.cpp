@@ -446,6 +446,16 @@ Command *MessageQueue::getCommandByIndex(uint idx) {
 	return *it;
 }
 
+int MessageQueue::getCommandNumByType(int kind) {
+	int index = 0;
+	for (const Command *command : _commands) {
+		if (command->_cmd == kind)
+			return index;
+		++index;
+	}
+	return -1;
+}
+
 void MessageQueue::removeCommand(uint idx, bool doFree) {
 	if (idx >= getCount())
 		return;

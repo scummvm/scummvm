@@ -80,6 +80,23 @@ private:
 	Bitmap operator=(const Bitmap &);
 };
 
+/** The drawing state of the Android CVisibleObject (+60 rot, +64 mirror, +52/+56 scale, +80..+92 window). */
+struct RenderParams {
+	bool mirror = false;
+	float rotation = 0.0f; // radians, as the XML attribute rot
+	float scaleX = 1.0f;
+	float scaleY = 1.0f;
+	// the part of the texture that is drawn, 0..1 (CGuiProgressBar draws a bar with it)
+	float left = 0.0f;
+	float top = 0.0f;
+	float right = 1.0f;
+	float bottom = 1.0f;
+
+	bool isDefault() const {
+		return !mirror && rotation == 0.0f && scaleX == 1.0f && scaleY == 1.0f && left == 0.0f && top == 0.0f && right == 1.0f && bottom == 1.0f;
+	}
+};
+
 class Texture : public MemoryObject {
 public:
 	Texture();
@@ -91,6 +108,8 @@ public:
 	bool load(MfcArchive &file) override;
 	void loadPNG(const Common::Path &path, const Dims &sizeHint);
 	void blitTo(Graphics::ManagedSurface &target, const Common::Point &position, bool mirror = false, int angle = 0) const;
+	/** CTexture::Render / RenderRotate: scale, rotation about the center, mirror and the visible part of the texture. */
+	void blitTo(Graphics::ManagedSurface &target, const Common::Point &position, const struct RenderParams &params) const;
 	void blitTo(Graphics::ManagedSurface &target, const Common::Rect &source, const Common::Point &position) const;
 	void setAOIDs();
 	virtual void init();
@@ -104,7 +123,8 @@ public:
 
 	Dims getDimensions() const { return Dims(_width, _height); }
 	bool isPointInside(int x, int y);
-	bool hit(int x, int y);
+	/** minAlpha: the XML projects (CTexture::Hit) hit a pixel from this alpha on, 0 = any visible pixel */
+	bool hit(int x, int y, int minAlpha = 0);
 	int getColor(int x, int y);
 	int getPixelAtPosEx(int x, int y);
 
@@ -152,6 +172,17 @@ class GameObject : public CObject {
 	int _z;
 	int _field_20;
 
+	// Android CVisibleObject drawing state (CTexture::Render parameters), see RenderParams
+	float _rotation = 0.0f; // radians; XML rot, MoveToRotate, CExit::SetAngle
+	float _scaleX = 1.0f;
+	float _scaleY = 1.0f;
+	float _windowLeft = 0.0f;
+	float _windowTop = 0.0f;
+	float _windowRight = 1.0f;
+	float _windowBottom = 1.0f;
+	int _hitAlpha = 128; // XML hitAlpha: the alpha above which a pixel counts as hit
+	int _filter = 0;     // XML filter: the texture filter of the GPU (0 nearest, 2 linear), no meaning for the software renderer
+
   public:
 	GameObject();
 	GameObject(GameObject *src);
@@ -164,6 +195,15 @@ class GameObject : public CObject {
 	void setFlags(int16 flags) { _flags = flags; }
 	void clearFlags() { _flags = 0; }
 	Common::String getName() { return _title; }
+	/** The Android drawing parameters of this object. */
+	RenderParams getRenderParams(bool mirror = false) const;
+	/** CVisibleObject::GetSize: the size of the drawn part of the texture, scale not applied */
+	Common::Point getSize() const;
+	/** CVisibleObject::GetCenter / SetCenter: the center of the window of the texture (the whole texture by default) */
+	Common::Point getCenter() const;
+	void setCenter(Common::Point center);
+	/** the quad of the texture as drawn (CVisibleObject::GetRect without the rotation) */
+	Common::Rect getBounds() const;
 
 	bool getPicAniInfo(PicAniInfo &info);
 	bool setPicAniInfo(const PicAniInfo &info);
@@ -184,8 +224,6 @@ public:
 	void renderAtPos(int x, int y);
 
 	bool setPicAniInfo(const PicAniInfo &picAniInfo);
-	int _angle = 0;
-	float _rotation = 0.0f; // Android: rotation in radians (XML rot), not rendered yet.
 	Common::Rect _hitRegion; // XML region in picture coordinates.
 	bool isPointInside(int x, int y);
 	bool hit(int x, int y);

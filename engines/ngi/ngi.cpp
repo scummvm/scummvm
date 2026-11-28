@@ -35,6 +35,7 @@
 #include "ngi/chaptermanager.h"
 #include "ngi/notebook.h"
 #include "ngi/taskmanager.h"
+#include "ngi/tremble.h"
 #include "ngi/detection.h"
 #include "ngi/gameloader.h"
 #include "ngi/messages.h"
@@ -187,6 +188,8 @@ NGIEngine::~NGIEngine() {
 
 void NGIEngine::restartGame() {
 	_floaters->deleteAllFlies();
+	if (_tremble)
+		_tremble->onHide();
 
 	clearGlobalMessageQueueList();
 	clearMessages();
@@ -617,6 +620,8 @@ bool NGIEngine::updateEvents() {
 }
 
 void NGIEngine::freeGameLoader() {
+	// the effects of the tremble items belong to the scenes that are destroyed with the loader
+	_tremble.reset();
 	setCursor(0);
 	_floaters->deleteAllFlies();
 	_gameLoader.reset();
@@ -678,6 +683,8 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 	if (timedUpdates && scene != _currentScene) {
 		if (scene->_guiManager)
 			scene->_guiManager->onHide();
+		if (_tremble)
+			_tremble->onHide();
 		stopAllSounds(Sound::kSpeech);
 		stopAllSounds(Sound::kEffect);
 		if (_currentScene->_behaviorController)

@@ -29,6 +29,7 @@
 #include "ngi/gameloader.h"
 
 #include "common/file.h"
+#include "math/utils.h"
 #include "common/memstream.h"
 #include "graphics/managed_surface.h"
 
@@ -107,8 +108,6 @@ PictureObject::PictureObject(PictureObject *src) : GameObject(src) {
 	_picture = src->_picture;
 	_ownsTexture = false;
 	_hitRegion = src->_hitRegion;
-	_angle = src->_angle;
-	_rotation = src->_rotation;
 	_ox2 = _x;
 	_oy2 = _y;
 	_pictureObject2List = src->_pictureObject2List;
@@ -150,7 +149,7 @@ bool PictureObject::load(MfcArchive &file, bool bigPicture) {
 
 void PictureObject::render(Common::Point scroll) {
 	if (g_ngi->_gameVersion >= 201509) {
-		_picture->blitTo(g_ngi->_backgroundSurface, Common::Point(_x, _y) - scroll, false, _angle);
+		_picture->blitTo(g_ngi->_backgroundSurface, Common::Point(_x, _y) - scroll, getRenderParams());
 		return;
 	}
 
@@ -217,7 +216,7 @@ bool PictureObject::hit(int x, int y) {
 
 	_picture->_x = _x;
 	_picture->_y = _y;
-	bool res = _picture->hit(x, y);
+	bool res = _picture->hit(x, y, g_ngi->usesXMLProject() ? _hitAlpha : 0);
 	_picture->_x = oldx;
 	_picture->_y = oldy;
 
@@ -252,6 +251,97 @@ GameObject::GameObject(GameObject *src) {
 	_z = src->_z;
 	_field_20 = 1;
 	_objectFlags = src->_objectFlags;
+
+	// CVisibleObject::CVisibleObject(const CVisibleObject &) copies the drawing state
+	_rotation = src->_rotation;
+	_scaleX = src->_scaleX;
+	_scaleY = src->_scaleY;
+	_windowLeft = src->_windowLeft;
+	_windowTop = src->_windowTop;
+	_windowRight = src->_windowRight;
+	_windowBottom = src->_windowBottom;
+	_hitAlpha = src->_hitAlpha;
+	_filter = src->_filter;
+}
+
+// The top left corner and the size of the texture of a picture or the current phase of an animation, drawn as in
+// PictureObject::render and AniObject::render. false when there is nothing to draw.
+static bool textureQuad(const GameObject *object, Common::Point &topLeft, Dims &size, Common::Point &anchor) {
+	anchor = Common::Point();
+	if (object->_objtype == kObjTypePictureObject) {
+		const PictureObject *picture = static_cast<const PictureObject *>(object);
+		if (!picture->_picture)
+			return false;
+		topLeft = Common::Point(picture->_x, picture->_y);
+		size = picture->getFullSize();
+		return true;
+	}
+	if (object->_objtype != kObjTypeStaticANIObject)
+		return false;
+	const AniObject *ani = static_cast<const AniObject *>(object);
+	const Phase *phase = ani->_movement ? ani->_movement->_curPhase : ani->_statics;
+	if (!phase)
+		return false;
+	size = phase->getDimensions();
+	anchor = ani->getSomeXY();
+	if (ani->_flags & 8)
+		anchor.x = size.x - anchor.x;
+	topLeft = Common::Point(ani->_x, ani->_y) - anchor;
+	return true;
+}
+
+Common::Point GameObject::getSize() const {
+	Common::Point topLeft;
+	Common::Point anchor;
+	Dims size;
+	if (!textureQuad(this, topLeft, size, anchor))
+		return Common::Point();
+	return Common::Point(static_cast<int>(size.x * (_windowRight - _windowLeft)), static_cast<int>(size.y * (_windowBottom - _windowTop)));
+}
+
+Common::Rect GameObject::getBounds() const {
+	Common::Point topLeft;
+	Common::Point anchor;
+	Dims size;
+	if (!textureQuad(this, topLeft, size, anchor))
+		return Common::Rect(_x, _y, _x, _y);
+	return Common::Rect(topLeft.x, topLeft.y, topLeft.x + static_cast<int>(size.x * _scaleX), topLeft.y + static_cast<int>(size.y * _scaleY));
+}
+
+Common::Point GameObject::getCenter() const {
+	Common::Point topLeft;
+	Common::Point anchor;
+	Dims size;
+	if (!textureQuad(this, topLeft, size, anchor))
+		return Common::Point(_x, _y);
+	return topLeft + Common::Point(static_cast<int>(size.x * (_windowLeft + (_windowRight - _windowLeft) * 0.5f)),
+		static_cast<int>(size.y * (_windowTop + (_windowBottom - _windowTop) * 0.5f)));
+}
+
+void GameObject::setCenter(Common::Point center) {
+	Common::Point topLeft;
+	Common::Point anchor;
+	Dims size;
+	if (!textureQuad(this, topLeft, size, anchor)) {
+		setPos(center.x, center.y);
+		return;
+	}
+	const Common::Point offset(static_cast<int>(size.x * (_windowLeft + (_windowRight - _windowLeft) * 0.5f)),
+		static_cast<int>(size.y * (_windowTop + (_windowBottom - _windowTop) * 0.5f)));
+	setPos(center.x - offset.x + anchor.x, center.y - offset.y + anchor.y);
+}
+
+RenderParams GameObject::getRenderParams(bool mirror) const {
+	RenderParams params;
+	params.mirror = mirror;
+	params.rotation = _rotation;
+	params.scaleX = _scaleX;
+	params.scaleY = _scaleY;
+	params.left = _windowLeft;
+	params.top = _windowTop;
+	params.right = _windowRight;
+	params.bottom = _windowBottom;
+	return params;
 }
 
 Common::String GameObject::toXML() {
@@ -473,6 +563,49 @@ void Texture::blitTo(Graphics::ManagedSurface &target, const Common::Point &posi
 		target.simpleBlitFrom(*_bitmap->_surface, position, Graphics::FLIP_H, true);
 	else
 		target.blitFrom(*_bitmap->_surface, position);
+}
+
+// CTexture::Render (no rotation) and CTexture::RenderRotate: the quad is texture size times the scale, positioned by its top left
+// corner, and the rotation turns it about its center. The window (u0, v0, u1, v1) selects the part of the texture that is drawn.
+void Texture::blitTo(Graphics::ManagedSurface &target, const Common::Point &position, const RenderParams &params) const {
+	if (!_bitmap || !_bitmap->_surface)
+		return;
+	if (params.isDefault()) {
+		target.blitFrom(*_bitmap->_surface, position);
+		return;
+	}
+
+	const Graphics::ManagedSurface &full = *_bitmap->_surface;
+	Common::Rect window(static_cast<int>(params.left * full.w), static_cast<int>(params.top * full.h),
+		static_cast<int>(params.right * full.w), static_cast<int>(params.bottom * full.h));
+	window.clip(Common::Rect(full.w, full.h));
+	if (window.isEmpty())
+		return;
+
+	Common::Point origin = position;
+	// the window starts at its own texture coordinates, so the quad is shifted by them
+	origin.x += static_cast<int>(window.left * params.scaleX);
+	origin.y += static_cast<int>(window.top * params.scaleY);
+
+	Graphics::ManagedSurface part(const_cast<Graphics::ManagedSurface &>(full), window);
+	const bool scaled = params.scaleX != 1.0f || params.scaleY != 1.0f;
+	if (!scaled && params.rotation == 0.0f) {
+		if (params.mirror)
+			target.simpleBlitFrom(part, origin, Graphics::FLIP_H, true);
+		else
+			target.blitFrom(part, origin);
+		return;
+	}
+
+	Graphics::TransformStruct transform(static_cast<int32>(params.scaleX * 100.0f), static_cast<int32>(params.scaleY * 100.0f),
+		static_cast<uint32>(static_cast<int32>(Math::rad2deg(params.rotation))), part.w / 2, part.h / 2);
+	if (params.mirror)
+		transform._flip = Graphics::FLIP_H;
+	Common::ScopedPtr<Graphics::ManagedSurface> result(part.rotoscale(transform));
+	if (!result)
+		return;
+	const Common::Point center(static_cast<int>(part.w * params.scaleX) / 2, static_cast<int>(part.h * params.scaleY) / 2);
+	target.blitFrom(*result, origin + center - Common::Point(result->w / 2, result->h / 2));
 }
 
 void Texture::freePicture() {
@@ -723,7 +856,7 @@ bool Texture::isPointInside(int x, int y) {
 	return false;
 }
 
-bool Texture::hit(int x, int y) {
+bool Texture::hit(int x, int y, int minAlpha) {
 	if (x < _x || y < _y || x >= _x + _width || y >= _y + _height)
 		return false;
 
@@ -732,8 +865,13 @@ bool Texture::hit(int x, int y) {
 			return false;
 		const Graphics::ManagedSurface &surface = *_bitmap->_surface;
 		const uint32 color = surface.getPixel(x - _x, y - _y);
-		return (!surface.hasTransparentColor() || color != surface.getTransparentColor()) &&
-			(!surface.format.aBits() || ((color >> surface.format.aShift) & surface.format.aMax()));
+		if (surface.hasTransparentColor() && color == surface.getTransparentColor())
+			return false;
+		if (!surface.format.aBits())
+			return true;
+		const uint32 alpha = (color >> surface.format.aShift) & surface.format.aMax();
+		// CTexture::Hit compares the 8 bit alpha with the threshold
+		return minAlpha > 0 ? alpha * 255 / surface.format.aMax() >= static_cast<uint32>(minAlpha) : alpha != 0;
 	}
 
 	if (!_bitmap)

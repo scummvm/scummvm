@@ -593,6 +593,52 @@ bool Entrance::load(MfcArchive &file) {
 	return true;
 }
 
+GameObject *Interact::getObject() const {
+	Scene *scene = g_ngi->findScene(_sceneId);
+	if (!scene)
+		return nullptr;
+	if (GameObject *picture = scene->findPictureObjectById(_objectId, 0))
+		return picture;
+	return scene->findAniObjectById(_objectId, 0);
+}
+
+bool Interact::canBeRunNow() const {
+	if (_activity < 0.9999f)
+		return false;
+
+	GameObject *object = getObject();
+	if (!object || !(object->_flags & 4))
+		return false;
+
+	if (_objectStaticId && (_flags & 1) && object->_objtype == kObjTypeStaticANIObject) {
+		const AniObject *ani = static_cast<AniObject *>(object);
+		if (!ani->_statics || ani->_statics->_staticsId != _objectStaticId)
+			return false;
+	}
+
+	return true;
+}
+
+void InteractionController::getAllRunnableInteractions(Scene *scene, Common::Array<Interact *> &result) {
+	result.clear();
+
+	Common::Array<GameObject *> objects;
+	for (PictureObject *picture : scene->_pictureObjects)
+		objects.push_back(picture);
+	for (AniObject *ani : scene->_renderableAnis)
+		objects.push_back(ani);
+
+	for (GameObject *object : objects) {
+		// visible and not blocked (flag 4 of the object flags)
+		if (!(object->_flags & 4) || (object->_objectFlags & 4))
+			continue;
+		for (Interact *interaction : _interactions) {
+			if (interaction->_sceneId == scene->_sceneId && interaction->_objectId == object->_id && interaction->canBeRunNow())
+				result.push_back(interaction);
+		}
+	}
+}
+
 bool InteractionController::setActive(const Common::String &name, int sceneId, int objectId, float act, float add) {
 	for (Interact *interaction : _interactions) {
 		if ((sceneId && interaction->_sceneId != sceneId) || (objectId && interaction->_objectId != objectId))

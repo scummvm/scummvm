@@ -30,6 +30,8 @@
 #include "ngi/objectnames.h"
 #include "ngi/gameloader.h"
 #include "ngi/behavior.h"
+#include "ngi/tremble.h"
+#include "ngi/zcontroller.h"
 #include "ngi/constants.h"
 #include "ngi/detection.h"
 #include "ngi/messages.h"
@@ -771,7 +773,7 @@ private:
 				KEY_END()
 			KEY_END()
 			XML_KEY(PICTURE)
-				XML_PROP(fitTo, false) // TODO
+				XML_PROP(fitTo, false)
 				XML_PROP(rot, false)
 				XML_PROP(scene, false)
 				XML_PROP(visible, false)
@@ -789,8 +791,8 @@ private:
 			KEY_END()
 			XML_KEY(OLDANI)
 				XML_PROP(isUnlock, false) // TODO
-				XML_PROP(hitAlpha, false) // TODO
-				XML_PROP(fitTo, false) // TODO
+				XML_PROP(hitAlpha, false)
+				XML_PROP(fitTo, false)
 				XML_PROP(filter, false)
 				XML_PROP(mirror, false)
 				XML_PROP(serializable, false)
@@ -867,6 +869,8 @@ private:
 		if (node->values.contains("hero") && !node->values["hero"].empty() && !readId(node->values["hero"], _scene._heroId))
 			return parserError("Unknown scene hero");
 		_scene._sceneName = node->values.getValOrDefault("title");
+		_scene._dims = Dims(atoi(node->values.getValOrDefault("width", Common::String::format("%d", g_ngi->_backgroundSurface.w)).c_str()),
+			atoi(node->values.getValOrDefault("height", Common::String::format("%d", g_ngi->_backgroundSurface.h)).c_str()));
 		_scene._x = strtod(node->values.getValOrDefault("scrollX").c_str(), nullptr);
 		_scene._y = strtod(node->values.getValOrDefault("scrollY").c_str(), nullptr);
 		return true;
@@ -944,9 +948,9 @@ private:
 		return true;
 	}
 
+	// CZController::CZController
 	bool parserCallback_ZCONTROLLER(ParserNode *node) {
-		warning("STUB: XML <ZCONTROLLER>");
-		node->ignore = true;
+		_scene._zController.reset(new ZController);
 		return true;
 	}
 
@@ -962,9 +966,31 @@ private:
 		return true;
 	}
 
+	// ITEM of ZCONTROLLER (CZController::CZController): IdScene names the scene of an object that is not in this one.
+	// The ITEM of PRELOAD is skipped with its parent.
 	bool parserCallback_ITEM(ParserNode *node) {
-		warning("STUB: XML <ITEM>");
-		node->ignore = true;
+		if (getParentNode(node)->name != "ZCONTROLLER") {
+			warning("STUB: XML <ITEM>");
+			node->ignore = true;
+			return true;
+		}
+		int16 id;
+		if (!readId(node->values["id"], id))
+			return parserError("Unknown z controller object " + node->values["id"]);
+		Scene *scene = &_scene;
+		if (node->values.contains("IdScene") && !node->values["IdScene"].empty()) {
+			// the other scene is loaded after this one, the item would have to wait for it
+			warning("STUB/untested: ZCONTROLLER ITEM with IdScene=%s is skipped", node->values["IdScene"].c_str());
+			return true;
+		}
+		GameObject *object = scene->findPictureObjectById(id, 0);
+		if (!object)
+			object = scene->findAniObjectById(id, 0);
+		if (!object) {
+			warning("ZCONTROLLER: object %s is not in the scene", node->values["id"].c_str());
+			return true;
+		}
+		_scene._zController->addItem(object, intProperty(*node, "startY"), boolProperty(*node, "changeZ"), boolProperty(*node, "changeY"));
 		return true;
 	}
 
@@ -1112,7 +1138,6 @@ private:
 			return false;
 
 		picture->_picture = new Texture();
-		picture->_rotation = strtof(node->values.getValOrDefault("rot").c_str(), nullptr);
 		// CPictureObject ignores a "scene" attribute (sc_19 has one that names scene 18 while the texture is in scene 19).
 		const Common::String resource = Common::String::format("%08hu/%08hu",
 			getParentNode(node)->name == "INVENTORY" ? 0 : static_cast<uint16>(_scene._sceneId), static_cast<uint16>(picture->_id));
@@ -1339,6 +1364,10 @@ private:
 		// XML bit 0 and NGI runtime bit 2 both mean visible.
 		object._flags = (object._objectFlags & 1) ? 4 : 0;
 		object._cnum = _objectOrder++;
+		// CVisibleObject::Init. fitTo shifts the object by the widescreen offsets of CRender, which are 0 at the base size.
+		object._rotation = strtof(node.values.getValOrDefault("rot").c_str(), nullptr);
+		object._hitAlpha = atoi(node.values.getValOrDefault("hitAlpha", "128").c_str());
+		object._filter = atoi(node.values.getValOrDefault("filter").c_str());
 		return true;
 	}
 
@@ -1653,6 +1682,9 @@ Common::Error GameLoader::loadXML(const Common::Path &projectPath, const SceneTa
 		if (!g_ngi->_taskManager->init("data/tasks.xml", project._objectIds))
 			return Common::Error(Common::kNoGameDataFoundError, "Could not read the tasks");
 		g_ngi->_taskManager->onShow();
+		g_ngi->_tremble.reset(new Tremble);
+		if (!g_ngi->_tremble->init("data/tremble.xml", project._objectIds))
+			return Common::Error(Common::kNoGameDataFoundError, "Could not read the tremble objects");
 		warning("STUB: the task state is not saved yet (TaskManager::syncGame is not hooked into the savegames)");
 	}
 	width = parser.width();

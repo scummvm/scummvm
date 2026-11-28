@@ -19,6 +19,8 @@
  *
  */
 
+#include "math/utils.h"
+
 #include "ngi/ngi.h"
 
 #include "ngi/objects.h"
@@ -26,12 +28,15 @@
 #include "ngi/ngiarchive.h"
 #include "ngi/statics.h"
 #include "ngi/messages.h"
+#include "ngi/physics.h"
+#include "ngi/zcontroller.h"
 #include "ngi/motion.h"
 #include "ngi/gameloader.h"
 
 #include "ngi/constants.h"
 
 #include "common/algorithm.h"
+#include "common/debug-channels.h"
 #include "graphics/surface.h"
 
 namespace NGI {
@@ -140,7 +145,7 @@ void Exit::setState(int newState) {
 void Exit::setAngle(float degrees) {
 	angle = degrees;
 	if (arrow)
-		arrow->_encodedRotation = pressed->_angle = (int)degrees;
+		arrow->_rotation = pressed->_rotation = Math::deg2rad(degrees);
 }
 
 // CExitManager::RotateArrow: MSG_TOLADDER turns the arrow around, MSG_FROMLADDER turns it back, anything else sets 0
@@ -199,7 +204,7 @@ void Scene::initExits(Scene &common) {
 			const Dims arrowSize = exit.arrow->getFullSize();
 			exit.arrow->setPos(center.x - arrowSize.x / 2, center.y - arrowSize.y / 2);
 			exit.pressed->setPos(center.x - pressedSize.x / 2, center.y - pressedSize.y / 2);
-			exit.arrow->_encodedRotation = exit.pressed->_angle = (int)exit.angle;
+			exit.arrow->_rotation = exit.pressed->_rotation = Math::deg2rad(exit.angle);
 			exit.arrow->_objectFlags = exit.pressed->_objectFlags = 0;
 		}
 		exit.setState(exit.state);
@@ -615,19 +620,25 @@ void Scene::render(bool clear) {
 
 		sortRenderables(visibleObjects);
 
-		bool renderedGui = false;
+		// CScene::Render: the controller draws its bottom layer, then come the objects with z >= 0 (sorted from the back to the
+		// front), the scene hook (OnRender), the GUI, the physics, the objects with z < 0 and the top layer of the controller
+		renderSceneBottom(*this);
+		bool renderedLayer = false;
 		for (GameObject *object : visibleObjects) {
-			if (!renderedGui && _guiManager && object->_z < 0) {
-				_guiManager->render(g_ngi->_backgroundSurface);
-				renderedGui = true;
+			if (!renderedLayer && object->_z < 0) {
+				renderMiddleLayer();
+				renderedLayer = true;
 			}
 			if (object->_objtype == kObjTypePictureObject)
 				static_cast<PictureObject *>(object)->render(Common::Point(_x, _y));
 			else
 				static_cast<AniObject *>(object)->render(Common::Point(_x, _y));
 		}
-		if (_guiManager && !renderedGui)
-			_guiManager->render(g_ngi->_backgroundSurface);
+		if (!renderedLayer)
+			renderMiddleLayer();
+		renderSceneTop(*this);
+		if (DebugMan.isDebugChannelEnabled(kDebugBounds))
+			renderDebug();
 		return;
 	}
 
@@ -651,6 +662,48 @@ void Scene::render(bool clear) {
 	}
 
 	drawContent(-1, priority, false);
+}
+
+// CScene::RenderDbg, CVisibleObject::RenderDbg (a red outline of the quad), CHitregionObject::RenderDbg (a green outline of the region),
+// CZController::RenderDbg
+void Scene::renderDebug() {
+	Graphics::ManagedSurface &target = g_ngi->_backgroundSurface;
+	const uint32 red = target.format.RGBToColor(255, 0, 0);
+	const uint32 green = target.format.RGBToColor(0, 255, 0);
+	const Common::Point scroll(_x, _y);
+
+	Common::Array<GameObject *> objects;
+	for (PictureObject *picture : _pictureObjects)
+		objects.push_back(picture);
+	for (AniObject *ani : _renderableAnis)
+		objects.push_back(ani);
+	for (GameObject *object : objects) {
+		if (!(object->_flags & 4))
+			continue;
+		Common::Rect bounds = object->getBounds();
+		bounds.translate(-scroll.x, -scroll.y);
+		target.frameRect(bounds, red);
+		if (object->_objtype == kObjTypePictureObject) {
+			Common::Rect region = static_cast<PictureObject *>(object)->_hitRegion;
+			if (!region.isEmpty()) {
+				region.translate(object->_x - scroll.x, object->_y - scroll.y);
+				target.frameRect(region, green);
+			}
+		}
+	}
+
+	if (_zController)
+		_zController->renderDebug();
+	// CMotion8Controller::RenderDbg (the grid) has no counterpart yet
+}
+
+void Scene::renderMiddleLayer() {
+	if (_renderHook)
+		_renderHook(*this);
+	if (_guiManager)
+		_guiManager->render(g_ngi->_backgroundSurface);
+	if (_physListener)
+		_physListener->render(); // CPhysListener::Render does nothing, the physical objects are drawn as objects
 }
 
 void Scene::updateScrolling() {
@@ -802,6 +855,11 @@ bool Scene::update(int counterdiff) {
 		changed |= _guiManager->update(counterdiff);
 	for (uint i = 0; i < _renderableAnis.size(); i++)
 		changed |= _renderableAnis[i]->update(counterdiff);
+	// CScene::Update: after the objects and the GUI come the physics, the 8 direction controller and the z controller
+	if (_physListener)
+		_physListener->update(counterdiff);
+	if (_zController)
+		_zController->update();
 	return changed;
 }
 

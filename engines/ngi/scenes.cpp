@@ -34,6 +34,7 @@
 #include "ngi/constants.h"
 #include "ngi/objectnames.h"
 #include "ngi/scenes.h"
+#include "ngi/tremble.h"
 #include "ngi/interaction.h"
 
 namespace NGI {
@@ -588,6 +589,11 @@ bool NGIEngine::initSceneLogic(Scene *scene, int entranceId) {
 // with the elapsed milliseconds in _param.
 void NGIEngine::updateSceneLogic(uint32 elapsed) {
 	// CFPController::OnUpdate
+	if (_tremble && _currentScene) {
+		// the hint only shakes when nothing else is going on: the tutorial is completed and none is shown
+		const bool idle = sceneTutorial_isCompleted() && !_modalObject;
+		_tremble->onUpdate(elapsed, idle);
+	}
 	if (_taskManager)
 		_taskManager->onUpdate(elapsed);
 

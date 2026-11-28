@@ -29,6 +29,7 @@
 #include "ngi/objects.h"
 #include "ngi/scene.h"
 #include "ngi/taskmanager.h"
+#include "ngi/tremble.h"
 
 namespace NGI {
 
@@ -61,7 +62,7 @@ static void execScroll(Scene *scene, Command *cmd) {
 
 	float x = floatArg(cmd, "x", 0.0f);
 	float y = floatArg(cmd, "y", 0.0f);
-	const Dims sceneSize = scene->_pictureObjects.front()->getFullSize();
+	const Dims sceneSize = scene->_dims;
 	const int viewWidth = g_ngi->_backgroundSurface.w;
 	const int viewHeight = g_ngi->_backgroundSurface.h;
 
@@ -139,6 +140,34 @@ void executeUserCommand(Command *cmd) {
 	} else {
 		debugC(1, kDebugEvents, "Android user command %s is ignored (not handled by CFPController)", type.c_str());
 	}
+}
+
+// CFPController::OnRenderBottom
+void renderSceneBottom(Scene &scene) {
+	if (g_ngi->_tremble)
+		g_ngi->_tremble->preRender();
+}
+
+// CFPController::OnRenderTop: the exit labels and the achievements (not implemented), black bars where the camera leaves the scene,
+// then the tremble effect
+void renderSceneTop(Scene &scene) {
+	// CExitManager::OnRender draws the title of every exit that has one (CExit +64), none of the 2015 data sets it
+	static bool warned = false;
+	if (!warned) {
+		warned = true;
+		warning("STUB/untested: CAchievementsManager::OnRender (the achievement banner) is not drawn");
+	}
+
+	Graphics::ManagedSurface &target = g_ngi->_backgroundSurface;
+	const float scroll = scene._x;
+	if (scroll < 0.0f)
+		target.fillRect(Common::Rect(0, 0, MIN<int>(-scroll, target.w), target.h), 0);
+	const int sceneWidth = scene._dims.x; // CScene::GetSceneDims
+	if (static_cast<float>(sceneWidth - target.w) < scroll)
+		target.fillRect(Common::Rect(sceneWidth - static_cast<int>(scroll), 0, target.w, target.h), 0);
+
+	if (g_ngi->_tremble)
+		g_ngi->_tremble->postRender();
 }
 
 } // End of namespace NGI

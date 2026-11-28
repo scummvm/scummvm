@@ -418,7 +418,7 @@ bool AniObject::hit(int x, int y) {
 			return false;
 		Common::Point anchor = getSomeXY();
 		int localX = (_flags & 8) ? _x - x - 1 + anchor.x : x - _x + anchor.x;
-		return phase->hit(phase->_x + localX, phase->_y + y - _y + anchor.y);
+		return phase->hit(phase->_x + localX, phase->_y + y - _y + anchor.y, _hitAlpha);
 	}
 	return getPixelAtPos(x, y, nullptr, true);
 }
@@ -566,7 +566,7 @@ void AniObject::render(Common::Point scroll) {
 			const bool mirror = (_flags & 8) != 0;
 			if (mirror)
 				anchor.x = phase->getDimensions().x - anchor.x;
-			phase->blitTo(g_ngi->_backgroundSurface, Common::Point(_x, _y) - scroll - anchor, mirror, _encodedRotation);
+			phase->blitTo(g_ngi->_backgroundSurface, Common::Point(_x, _y) - scroll - anchor, getRenderParams(mirror));
 		}
 		return;
 	}

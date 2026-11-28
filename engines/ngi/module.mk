@@ -33,8 +33,10 @@ MODULE_OBJS = \
 	stateloader.o \
 	statesaver.o \
 	xmlproject.o \
+	zcontroller.o \
 	statics.o \
 	taskmanager.o \
+	tremble.o \
 	utils.o \
 	fullpipe/sceneTutorial.o \
 	fullpipe/sceneChapter.o \

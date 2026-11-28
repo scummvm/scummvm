@@ -19,6 +19,8 @@
  *
  */
 
+#include "math/utils.h"
+
 #include "ngi/ngi.h"
 #include "ngi/constants.h"
 #include "ngi/font.h"
@@ -167,7 +169,7 @@ public:
 				_arrow = _scene.findAniObjectById(resourceId("ANI_SC_TUTORIAL_ARROW"), 0);
 				if (_arrow) {
 					_arrow->setPos(_layout._arrow.x, _layout._arrow.y);
-					_arrow->_encodedRotation = _layout._angle;
+					_arrow->_rotation = Math::deg2rad(static_cast<float>(_layout._angle));
 					_arrow->_flags |= 4;
 				}
 			}

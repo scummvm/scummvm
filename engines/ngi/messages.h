@@ -236,6 +236,8 @@ class MessageQueue : public CObject {
 	bool checkGlobalExCommandList2();
 
 	int calcDuration(AniObject *obj);
+	/** CMessageQueue::GetCommandNumByType: the index of the first command of this kind, -1 when there is none */
+	int getCommandNumByType(int kind);
 	void setObjectCopyForId(int objId, int oldCopyId, int newCopyId);
 
 	int activateExCommandsByKind(int kind);

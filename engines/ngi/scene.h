@@ -36,6 +36,8 @@ class MessageQueue;
 class GameProject;
 class BehaviorController;
 class MctlCompound;
+class PhysListener;
+class ZController;
 
 struct Exit {
 	PictureObject *destination = nullptr;
@@ -69,7 +71,15 @@ class Scene : public Background {
 	void resetExitIntersect(int pictureId, bool intersect);
 	void updateExitInput(Common::Point pos, Common::EventType type);
 	int16 _heroId = 0;
+	/** CScene::GetSceneDims (CScene+312): the SCENE attributes width and height, the screen size when missing (Android) */
+	Dims _dims;
 	Common::ScopedPtr<GuiManager> _guiManager;
+	/** XML PHYSICS (CScene+56): the Box2D world, drawn between the layers; not implemented yet (physics.h) */
+	Common::ScopedPtr<PhysListener> _physListener;
+	/** XML ZCONTROLLER (CScene+72) */
+	Common::ScopedPtr<ZController> _zController;
+	/** CScNNController::OnRender: what the logic of the scene draws between the layers (CScene::Render, controller slot 25) */
+	void (*_renderHook)(Scene &) = nullptr;
 	void (*_guiEventHandler)(Scene &, const Common::String &, const Common::String &) = nullptr;
 	void onGuiEvent(const Common::String &id, const Common::String &event);
 	Common::Array<MessageQueue *> _messageQueues;
@@ -94,6 +104,9 @@ class Scene : public Background {
 	void initStaticANIObjects();
 	void init();
 	void render(bool clear = true);
+	void renderMiddleLayer();
+	/** CScene::RenderDbg (nothing in the original calls it): outlines, enabled with --debugflags=bounds */
+	void renderDebug();
 	void drawContent(int minPri, int maxPri, bool drawBG);
 	void updateScrolling();
 	void updateScrolling2();
