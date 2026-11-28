@@ -279,6 +279,16 @@ private:
 
 	CUSTOM_XML_PARSER(XMLProjectParser) {
 		XML_KEY(PROJECT)
+			XML_PROP(trueFullscreen, false) // TODO
+			XML_PROP(pathPublishLogo, false) // TODO
+			XML_PROP(pathProgressBGR, false) // TODO
+			XML_PROP(pathProgress, false) // TODO
+			XML_PROP(pathDevLogo, false) // TODO
+			XML_PROP(minKoef, false) // TODO
+			XML_PROP(maxKoef, false) // TODO
+			XML_PROP(entrance, false) // TODO
+			XML_PROP(create_waitscreen, false) // TODO
+			XML_PROP(SPLASH, false) // TODO
 			XML_PROP(title, false)
 			XML_PROP(width, false)
 			XML_PROP(height, false)
@@ -290,6 +300,8 @@ private:
 			XML_PROP(adjust, false)
 			XML_PROP(create_inv, false)
 			XML_KEY(SCENE)
+				XML_PROP(interruptQueue, false) // TODO
+				XML_PROP(entrance, false) // TODO
 				XML_PROP(id, true)
 				XML_PROP(file, true)
 			KEY_END()
@@ -432,8 +444,10 @@ private:
 
 	CUSTOM_XML_PARSER(XMLSceneParser) {
 		XMLKeyLayout *commandLayout;
-		XMLKeyLayout *polygonLayout, *parallelLayout;
+		XMLKeyLayout *polygonLayout, *parallelLayout, *ellipticLayout;
 		XML_KEY(SCENE)
+			XML_PROP(interruptQueue, false) // TODO
+			XML_PROP(entrance, false) // TODO
 			XML_PROP(id, true)
 			XML_PROP(title, false)
 			XML_PROP(width, false)
@@ -470,6 +484,13 @@ private:
 						XML_PROP(left, false)
 						XML_PROP(right, false)
 					KEY_END()
+					XML_KEY(REACT_ELLIPTIC)
+						ellipticLayout = layout.top();
+						XML_PROP(centerX, false)
+						XML_PROP(centerY, false)
+						XML_PROP(radiusX, false)
+						XML_PROP(radiusY, false)
+					KEY_END()
 					XML_KEY(MCTL_GRAPH)
 						XML_KEY(GRAPH_NODE)
 							XML_PROP(id, true)
@@ -493,9 +514,138 @@ private:
 							layout.top()->children["GRAPH_DST"] = nodeLayout;
 							layout.top()->children["REACT_PARALLEL"] = parallelLayout;
 							layout.top()->children["REACT_POLYGONAL"] = polygonLayout;
+							layout.top()->children["REACT_ELLIPTIC"] = ellipticLayout;
 						KEY_END()
 					KEY_END()
 				KEY_END()
+			KEY_END()
+			XML_KEY(ADDPIC)
+				XML_PROP(copy, false)
+				XML_PROP(flags, false)
+				XML_PROP(id, false)
+				XML_PROP(scene, false)
+				XML_PROP(x, false)
+				XML_PROP(y, false)
+				XML_PROP(z, false)
+			KEY_END()
+			XML_KEY(ANI)
+				XML_PROP(copy, false)
+				XML_PROP(filter, false)
+				XML_PROP(fitTo, false)
+				XML_PROP(flags, false)
+				XML_PROP(hitAlpha, false)
+				XML_PROP(id, false)
+				XML_PROP(locale, false)
+				XML_PROP(mirror, false)
+				XML_PROP(movement, false)
+				XML_PROP(rot, false)
+				XML_PROP(serializable, false)
+				XML_PROP(static, false)
+				XML_PROP(title, false)
+				XML_PROP(x, false)
+				XML_PROP(y, false)
+				XML_PROP(z, false)
+			KEY_END()
+			XML_KEY(GRIDOBJECT)
+				XML_PROP(filter, false)
+				XML_PROP(fitTo, false)
+				XML_PROP(flags, false)
+				XML_PROP(height, false)
+				XML_PROP(hitAlpha, false)
+				XML_PROP(id, false)
+				XML_PROP(locale, false)
+				XML_PROP(mirror, false)
+				XML_PROP(rot, false)
+				XML_PROP(title, false)
+				XML_PROP(width, false)
+				XML_PROP(x, false)
+				XML_PROP(y, false)
+				XML_PROP(z, false)
+			KEY_END()
+			XML_KEY(SELECTION)
+				XML_PROP(copy, false)
+				XML_PROP(filter, false)
+				XML_PROP(fitTo, false)
+				XML_PROP(flags, false)
+				XML_PROP(hitAlpha, false)
+				XML_PROP(id, false)
+				XML_PROP(intensity, false)
+				XML_PROP(locale, false)
+				XML_PROP(mirror, false)
+				XML_PROP(parent, false)
+				XML_PROP(radius, false)
+				XML_PROP(rot, false)
+				XML_PROP(sigma, false)
+				XML_PROP(title, false)
+				XML_PROP(x, false)
+				XML_PROP(y, false)
+				XML_PROP(z, false)
+			KEY_END()
+			XML_KEY(MOVEANI)
+				XML_PROP(filter, false)
+				XML_PROP(fitTo, false)
+				XML_PROP(flags, false)
+				XML_PROP(hitAlpha, false)
+				XML_PROP(id, false)
+				XML_PROP(locale, false)
+				XML_PROP(mirror, false)
+				XML_PROP(movement, false)
+				XML_PROP(rot, false)
+				XML_PROP(static, false)
+				XML_PROP(title, false)
+				XML_PROP(x, false)
+				XML_PROP(y, false)
+				XML_PROP(z, false)
+			KEY_END()
+			XML_KEY(MOVELINEANI)
+				XML_PROP(filter, false)
+				XML_PROP(fitTo, false)
+				XML_PROP(flags, false)
+				XML_PROP(hitAlpha, false)
+				XML_PROP(id, false)
+				XML_PROP(locale, false)
+				XML_PROP(mirror, false)
+				XML_PROP(movement, false)
+				XML_PROP(rot, false)
+				XML_PROP(static, false)
+				XML_PROP(title, false)
+				XML_PROP(x, false)
+				XML_PROP(y, false)
+				XML_PROP(z, false)
+			KEY_END()
+			XML_KEY(PHYSOBJ)
+				XML_PROP(catbits, false)
+				XML_PROP(filter, false)
+				XML_PROP(fitTo, false)
+				XML_PROP(flags, false)
+				XML_PROP(hitAlpha, false)
+				XML_PROP(id, false)
+				XML_PROP(locale, false)
+				XML_PROP(maskbits, false)
+				XML_PROP(material, false)
+				XML_PROP(mirror, false)
+				XML_PROP(physflags, false)
+				XML_PROP(rot, false)
+				XML_PROP(title, false)
+				XML_PROP(x, false)
+				XML_PROP(y, false)
+				XML_PROP(z, false)
+			KEY_END()
+			XML_KEY(PHYSGROUND)
+				XML_PROP(catbits, false)
+				XML_PROP(filter, false)
+				XML_PROP(fitTo, false)
+				XML_PROP(flags, false)
+				XML_PROP(hitAlpha, false)
+				XML_PROP(id, false)
+				XML_PROP(locale, false)
+				XML_PROP(maskbits, false)
+				XML_PROP(mirror, false)
+				XML_PROP(rot, false)
+				XML_PROP(title, false)
+				XML_PROP(x, false)
+				XML_PROP(y, false)
+				XML_PROP(z, false)
 			KEY_END()
 			XML_KEY(ADDANI)
 				XML_PROP(static, false)
@@ -507,6 +657,13 @@ private:
 				XML_PROP(id, true)
 				XML_PROP(scene, true)
 				XML_PROP(copy, false)
+				XML_KEY(ROAMING_PARAMS)
+					XML_PROP(flags, false)
+					XML_PROP(id, false)
+					XML_PROP(mirror, false)
+					XML_PROP(static, false)
+					XML_PROP(z, false)
+				KEY_END()
 			KEY_END()
 			XML_KEY(ENTRANCE)
 				XML_PROP(id, true)
@@ -548,6 +705,8 @@ private:
 				XML_PROP(id, true)
 				XML_PROP(title, false)
 				XML_KEY(COMMAND)
+					XML_PROP(uninterruptable, false) // TODO
+					XML_PROP(interupt_state, false) // TODO
 					commandLayout = layout.top();
 					XML_PROP(cmd, false)
 					XML_PROP(cmd_temp, false)
@@ -594,6 +753,7 @@ private:
 				KEY_END()
 			KEY_END()
 			XML_KEY(PICTURE)
+				XML_PROP(fitTo, false) // TODO
 				XML_PROP(rot, false)
 				XML_PROP(scene, false)
 				XML_PROP(visible, false)
@@ -610,6 +770,9 @@ private:
 				XML_PROP(locale, false)
 			KEY_END()
 			XML_KEY(OLDANI)
+				XML_PROP(isUnlock, false) // TODO
+				XML_PROP(hitAlpha, false) // TODO
+				XML_PROP(fitTo, false) // TODO
 				XML_PROP(filter, false)
 				XML_PROP(mirror, false)
 				XML_PROP(serializable, false)
@@ -630,6 +793,7 @@ private:
 					XML_PROP(locale, false)
 				KEY_END()
 				XML_KEY(MOVEMENT)
+					XML_PROP(dxt, false) // TODO
 					XML_PROP(mirrorPrev, false)
 					XML_PROP(mirrorNext, false)
 					XML_PROP(id, true)
@@ -699,6 +863,66 @@ private:
 			atoi(node->values.getValOrDefault("h", "100").c_str()));
 		area.translate(intProperty(*node, "x"), intProperty(*node, "y"));
 		getGameLoaderInventory()->setItemArea(_scene._sceneId, area, atoi(node->values.getValOrDefault("interval", "10").c_str()));
+		return true;
+	}
+
+	bool parserCallback_ADDPIC(ParserNode *node) {
+		warning("STUB: XML <ADDPIC>");
+		node->ignore = true;
+		return true;
+	}
+
+	bool parserCallback_ANI(ParserNode *node) {
+		warning("STUB: XML <ANI>");
+		node->ignore = true;
+		return true;
+	}
+
+	bool parserCallback_GRIDOBJECT(ParserNode *node) {
+		warning("STUB: XML <GRIDOBJECT>");
+		node->ignore = true;
+		return true;
+	}
+
+	bool parserCallback_SELECTION(ParserNode *node) {
+		warning("STUB: XML <SELECTION>");
+		node->ignore = true;
+		return true;
+	}
+
+	bool parserCallback_MOVEANI(ParserNode *node) {
+		warning("STUB: XML <MOVEANI>");
+		node->ignore = true;
+		return true;
+	}
+
+	bool parserCallback_MOVELINEANI(ParserNode *node) {
+		warning("STUB: XML <MOVELINEANI>");
+		node->ignore = true;
+		return true;
+	}
+
+	bool parserCallback_PHYSOBJ(ParserNode *node) {
+		warning("STUB: XML <PHYSOBJ>");
+		node->ignore = true;
+		return true;
+	}
+
+	bool parserCallback_PHYSGROUND(ParserNode *node) {
+		warning("STUB: XML <PHYSGROUND>");
+		node->ignore = true;
+		return true;
+	}
+
+	bool parserCallback_ROAMING_PARAMS(ParserNode *node) {
+		warning("STUB: XML <ROAMING_PARAMS>");
+		node->ignore = true;
+		return true;
+	}
+
+	bool parserCallback_REACT_ELLIPTIC(ParserNode *node) {
+		warning("STUB: XML <REACT_ELLIPTIC>");
+		node->ignore = true;
 		return true;
 	}
 
