@@ -217,7 +217,8 @@ void AnimationCommand::draw(CometSurface *destSurface, AnimationResource *animat
 			celX -= animation->getCelWidth(celIndex);
 		if (parentFlags & 0x20)
 			celY += animation->getCelHeight(celIndex);
-		destSurface->drawAnimationCelSprite(*animation->getCel(celIndex), celX, celY, parentFlags | (_arg2 & 0xA0));
+		// The bitmap's own mirror request is toggled by the inherited flags (a nested element, in contrast, adds its flags)
+		destSurface->drawAnimationCelSprite(*animation->getCel(celIndex), celX, celY, parentFlags ^ (_arg2 & 0xA0));
 		break;
 	}
 
