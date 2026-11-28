@@ -401,17 +401,17 @@ static const NGIGameDescription gameDescriptions[] = {
 	// Winx Club. Флора и ее питомцы
 	// 2011/08. Pipe Studio
 	// StarForce
-	NGI_STUB("winx_pets"),
+	NGI_STUB("winx_pets", 201108),
 
 	// Winx Club. Переполох в виртуальности
 	// 2011/10. Pipe Studio
 	// StarForce
-	NGI_STUB("winx_turmoil"),
+	NGI_STUB("winx_turmoil", 201110),
 
 	// Winx Club. Вечеринка
 	// 2011/10. Pipe Studio
 	// StarForce
-	NGI_STUB("winx_party"),
+	NGI_STUB("winx_party", 201110),
 
 	// Иван Царевич и серый волк
 	// 2011/12. Pipe Studio
