@@ -1232,12 +1232,13 @@ void SceneTag::loadSceneXML(const GameProject &project) {
 		return;
 	}
 
-	if (g_nmi->isAndroidFullPipe() && (_sceneId == SC_1 || _sceneId == SC_2 || _sceneId == SC_3)) {
+	// Both files list every scene, the parsers pick the entries of this one.
+	if (g_nmi->isAndroidFullPipe() && _sceneId != SC_INV) {
 		parser.close();
 		if (!parser.loadFile("data/exits.xml") || !parser.parse())
 			return;
 	}
-	if (_sceneId == SC_1) {
+	if (_sceneId != SC_INV) {
 		parser.close();
 		if (!parser.loadFile("data/interactions.xml") || !parser.parse())
 			return;
