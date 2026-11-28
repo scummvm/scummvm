@@ -461,6 +461,10 @@ int Screen::drawAnimation(AnimationResource *animation, AnimationFrameList *fram
 
 		break;
 	}
+	case 2:
+		// Scaled drawing: the record's parameter is the signed 8.8 factor
+		animation->getElement(elementIndex)->draw(this, animation, drawX, drawY, 0, true, (int16)maxInterpolationStep);
+		break;
 	default:
 		debug("Screen::drawAnimation() drawMode == %d not yet implemented", drawMode);
 	}

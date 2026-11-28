@@ -181,7 +181,7 @@ void AnimationCommand::loadFromStream(Common::SeekableReadStream &stream, bool p
 	}
 }
 
-void AnimationCommand::draw(CometSurface *destSurface, AnimationResource *animation, int16 x, int16 y, byte parentFlags) {
+void AnimationCommand::draw(CometSurface *destSurface, AnimationResource *animation, int16 x, int16 y, byte parentFlags, bool scaled, int16 scale) {
 
 	debug(8, "Screen::drawAnimationCommand() cmd = %d; points = %d", _cmd, _points.size());
 
@@ -196,8 +196,17 @@ void AnimationCommand::draw(CometSurface *destSurface, AnimationResource *animat
 			ax = -ax;
 		if (parentFlags & 0x20)
 			ay = -ay;
+		if (scaled) {
+			ax = (int16)((ax * scale) >> 8);
+			ay = (int16)((ay * scale) >> 8);
+		}
 		points.push_back(Common::Point(x + ax, y + ay));
 	}
+
+	// Inside a scaled draw, nested elements and bitmaps get no inherited mirror flags. The original gives them a leftover
+	// value from the last unscaled draw instead, which the engine has no equivalent of
+	if (scaled)
+		parentFlags = 0;
 
 	switch (_cmd) {
 
@@ -240,7 +249,7 @@ void AnimationCommand::draw(CometSurface *destSurface, AnimationResource *animat
 
 	case kActCelRle:
 	{
-		AnimationCel *cel = animation->getCel(getArgAsInt16());
+		AnimationCel *cel = animation->getCel(getArgAsInt16() & 0x3FFF);
 		destSurface->drawAnimationCelRle(*cel, points[0].x, points[0].y - cel->getHeight() + 1);
 		break;
 	}
@@ -286,10 +295,10 @@ void AnimationElement::loadFromStream(Common::SeekableReadStream &stream) {
 	}
 }
 
-void AnimationElement::draw(CometSurface *destSurface, AnimationResource *animation, int16 x, int16 y, byte parentFlags) {
+void AnimationElement::draw(CometSurface *destSurface, AnimationResource *animation, int16 x, int16 y, byte parentFlags, bool scaled, int16 scale) {
 	byte flags = _flags | (parentFlags & 0xA0);
 	for (Common::Array<AnimationCommand*>::iterator iter = _commands.begin(); iter != _commands.end(); ++iter)
-		(*iter)->draw(destSurface, animation, x, y, flags);
+		(*iter)->draw(destSurface, animation, x, y, flags, scaled, scale);
 }
 
 // AnimationCel
