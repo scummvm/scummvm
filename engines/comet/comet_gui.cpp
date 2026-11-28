@@ -307,24 +307,62 @@ void GuiCommandBar::drawCommandBar(int selectedItem) {
 		drawAnimatedInventoryIcon(_vm->_inventory.getSelectedItem(), x, y, _animFrameCounter);
 }
 
-int GuiCommandBar::handleCommandBar() {
-	const int kCBANone		= -1;
-	const int kCBAExit		= -2;
-	const int kCBAVerbTalk	= 0;
-	const int kCBAVerbGet	= 1;
-	const int kCBAUseItem	= 2;
-	const int kCBAVerbLook	= 3;
-	const int kCBAInventory	= 4;
-	const int kCBAMap		= 5;
-	const int kCBAMenu		= 6;
+int GuiCommandBar::moveSelection(int selectedItem, int direction) {
+	return (selectedItem + direction + 7) % 7;
+}
 
+int GuiCommandBar::keyAction(bool floppy, Common::KeyCode keyCode, int &selectedItem) {
+	int verb = kCBANone;
+	switch (keyCode) {
+	case Common::KEYCODE_RETURN:
+		return selectedItem;
+	case Common::KEYCODE_ESCAPE:
+		return kCBAExit;
+	case Common::KEYCODE_TAB:
+		return floppy ? kCBANone : kCBAExit;
+	case Common::KEYCODE_t:
+		verb = kCBAVerbTalk;
+		break;
+	case Common::KEYCODE_g:
+		verb = kCBAVerbGet;
+		break;
+	case Common::KEYCODE_u:
+		verb = kCBAUseItem;
+		break;
+	case Common::KEYCODE_l:
+		verb = kCBAVerbLook;
+		break;
+	case Common::KEYCODE_o:
+		verb = kCBAInventory;
+		break;
+	case Common::KEYCODE_m:
+		if (!floppy)
+			verb = kCBAMapOrJournal;
+		break;
+	case Common::KEYCODE_i:
+		if (floppy)
+			verb = kCBAMapOrJournal;
+		break;
+	case Common::KEYCODE_d:
+		verb = kCBAMenu;
+		break;
+	default:
+		break;
+	}
+	// A verb key also becomes the highlighted verb the next time the bar opens
+	if (verb != kCBANone)
+		selectedItem = verb;
+	return verb;
+}
+
+int GuiCommandBar::handleCommandBar() {
 	static const GuiRectangle commandBarRects[] = {
 		{  6, 4,  41, 34, kCBAVerbTalk}, 
 		{ 51, 4,  86, 34, kCBAVerbGet}, 
 		{ 96, 4, 131, 34, kCBAUseItem},
 		{141, 4, 176, 34, kCBAVerbLook}, 
 		{186, 4, 221, 34, kCBAInventory}, 
-		{231, 4, 266, 34, kCBAMap},
+		{231, 4, 266, 34, kCBAMapOrJournal},
 		{276, 4, 311, 34, kCBAMenu}};
 	const int commandBarItemCount = 6; // Intentionally doesn't match actual count!
 
@@ -376,50 +414,20 @@ int GuiCommandBar::handleCommandBar() {
 		switch (_vm->_input->getKeyCode()) {
 		case Common::KEYCODE_RIGHT:
 			doWarpMouse = mouseSelectedItem == _commandBarSelectedItem;
-			if (_commandBarSelectedItem == commandBarItemCount)
-				_commandBarSelectedItem = 0;
-			else
-				_commandBarSelectedItem++;
+			_commandBarSelectedItem = moveSelection(_commandBarSelectedItem, +1);
 			break;
 		case Common::KEYCODE_LEFT:
 			doWarpMouse = mouseSelectedItem == _commandBarSelectedItem;
-			if (_commandBarSelectedItem == 0)
-				_commandBarSelectedItem = commandBarItemCount;
-			else
-				_commandBarSelectedItem--;
+			_commandBarSelectedItem = moveSelection(_commandBarSelectedItem, -1);
 			break;
-		case Common::KEYCODE_ESCAPE:
-		case Common::KEYCODE_TAB:
-			commandBarAction = kCBAExit;
-			break;
-		case Common::KEYCODE_RETURN:
-			commandBarAction = _commandBarSelectedItem;
-			break;
-		case Common::KEYCODE_t:
-			commandBarAction = kCBAVerbTalk;
-			break;
-		case Common::KEYCODE_g:
-			commandBarAction = kCBAVerbGet;
-			break;
-		case Common::KEYCODE_l:
-			commandBarAction = kCBAVerbLook;
-			break;
-		case Common::KEYCODE_o:
-			commandBarAction = kCBAInventory;
-			break;
-		case Common::KEYCODE_u:
-			commandBarAction = kCBAUseItem;
-			break;
-		case Common::KEYCODE_d:
-			commandBarAction = kCBAMenu;
-			break;
-		case Common::KEYCODE_m:
-			commandBarAction = kCBAMap;
-			break;
-		default:
+		default: {
+			const int keyAct = keyAction(_vm->isFloppy(), _vm->_input->getKeyCode(), _commandBarSelectedItem);
+			if (keyAct != kCBANone)
+				commandBarAction = keyAct;
 			break;
 		}
-		
+		}
+
 		if (doWarpMouse) {
 			_vm->warpMouseToRect(commandBarRects[_commandBarSelectedItem]);
 			doWarpMouse = false;
@@ -455,8 +463,8 @@ int GuiCommandBar::handleCommandBar() {
 		case kCBAInventory:
 			commandBarStatus = _vm->_gui->run(kGuiInventory);
 			break;
-		case kCBAMap:
-			commandBarStatus = _vm->handleMap();
+		case kCBAMapOrJournal:
+			commandBarStatus = _vm->isFloppy() ? _vm->_gui->run(kGuiJournal) : _vm->handleMap();
 			break;
 		case kCBAMenu:
 			commandBarStatus = _vm->_gui->run(kGuiMainMenu);
@@ -580,7 +588,10 @@ int GuiMainMenu::run() {
 			mainMenuStatus = _vm->_gui->run(kGuiOptionsMenu);
 			break;
 		case kMMAQuit:
-			_vm->quitGame();
+			if (!_vm->isFloppy() || askQuit())
+				_vm->quitGame();
+			else
+				drawMainMenu(_mainMenuSelectedItem);
 			mainMenuStatus = 0;
 			break;
 		}
@@ -596,6 +607,46 @@ int GuiMainMenu::run() {
 
 void GuiMainMenu::draw() {
 	drawMainMenu(_mainMenuSelectedItem);
+}
+
+bool GuiMainMenu::isQuitYesKey(Common::Language language, Common::KeyCode keyCode) {
+	switch (language) {
+	case Common::FR_FRA:
+		return keyCode == Common::KEYCODE_o;
+	case Common::EN_ANY:
+		return keyCode == Common::KEYCODE_y;
+	case Common::ES_ESP:
+		return keyCode == Common::KEYCODE_s;
+	case Common::DE_DEU:
+		return keyCode == Common::KEYCODE_j;
+	case Common::IT_ITA:
+		return keyCode == Common::KEYCODE_o;
+	default:
+		return false;
+	}
+}
+
+bool GuiMainMenu::askQuit() {
+	const int x1 = 80, y1 = 90, x2 = 240, y2 = 110;
+	byte *text = _vm->_globalStrings->getString(0);
+	const int textX = x1 + (160 - _vm->_screen->getTextWidth(text)) / 2;
+
+	_vm->_input->waitForKeys();
+	_vm->_screen->drawLine(x1, y1, x2, y1, 21);
+	_vm->_screen->drawLine(x1, y1, x1, y2, 21);
+	_vm->_screen->drawLine(x2, y1, x2, y2, 17);
+	_vm->_screen->drawLine(x1, y2, x2, y2, 17);
+	_vm->_screen->fillRect(x1 + 1, y1 + 1, x2 - 1, y2 - 1, 19);
+	_vm->_screen->setFontColor(120);
+	_vm->_screen->drawText(textX + 1, y1 + 9, text);
+	_vm->_screen->setFontColor(119);
+	_vm->_screen->drawText(textX, y1 + 8, text);
+	_vm->_screen->update();
+
+	_vm->_input->waitForKeyPress();
+	const bool yes = isQuitYesKey(_vm->getLanguage(), _vm->_input->getKeyCode());
+	_vm->_input->waitForKeys();
+	return yes;
 }
 
 void GuiMainMenu::drawMainMenu(int selectedItem) {

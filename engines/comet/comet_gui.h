@@ -82,6 +82,19 @@ public:
 	GuiCommandBar(CometEngine *vm) : GuiPage(vm), _commandBarSelectedItem(0) {};
 	int run();
 	void draw();
+	enum {
+		kCBANone		= -1,
+		kCBAExit		= -2,
+		kCBAVerbTalk	= 0,
+		kCBAVerbGet		= 1,
+		kCBAUseItem		= 2,
+		kCBAVerbLook	= 3,
+		kCBAInventory	= 4,
+		kCBAMapOrJournal = 5,	// the map on the CD, the journal on the floppy
+		kCBAMenu		= 6
+	};
+	static int moveSelection(int selectedItem, int direction);
+	static int keyAction(bool floppy, Common::KeyCode keyCode, int &selectedItem);
 protected:
 	int _commandBarSelectedItem;
 	uint _animFrameCounter;
@@ -113,9 +126,11 @@ public:
 	GuiMainMenu(CometEngine *vm) : GuiPage(vm) {};
 	int run();
 	void draw();
+	static bool isQuitYesKey(Common::Language language, Common::KeyCode keyCode);
 protected:
 	int _mainMenuSelectedItem;
 	void drawMainMenu(int selectedItem);
+	bool askQuit();
 };
 
 class GuiOptionsMenu : public GuiPage {
