@@ -46,7 +46,7 @@ public:
 	explicit Tutorial(const char *id) : _id(id) {}
 	Common::String _text;
 	Common::Point _bearded, _arrow;
-	int _angle = 0, _cloud = 0, _button = 0, _left = 0, _top = 0, _right = 0, _bottom = 0;
+	int _angle = 0, _cloud = 0, _button = 0, _viewButton = 0, _left = 0, _top = 0, _right = 0, _bottom = 0;
 	bool _mirror = false, _hasArrow = false;
 
 private:
@@ -72,7 +72,8 @@ private:
 			_mirror = attrs.getValOrDefault("isMirror") == "true";
 		} else if (node->name == "CLOUD") {
 			_cloud = number(node, "view");
-			_button = attrs.getValOrDefault("isButton") == "true" ? number(node, "viewButton") : 0;
+			_viewButton = number(node, "viewButton");
+			_button = attrs.getValOrDefault("isButton") == "true" ? _viewButton : 0;
 		} else if (node->name == "TEXT") {
 			_left = number(node, "left_offset");
 			_right = number(node, "right_offset");
@@ -147,9 +148,17 @@ public:
 				shift = 40;
 			else if (_step == kLast)
 				shift = 57; // TUTORIAL_LAST (EXTRA_TUTORIAL_USE_DEVICES +15 and EXTRA_TUTORIAL_SEE_HELP +7 are not used here)
-			const int buttonY = _pos.y + (cloud.y - (_button ? _button->_size.y : 0)) / 2 + shift;
+			// The size of the button picture of viewButton counts even when no button is shown (every tutorial has
+			// viewButton="1"): the button and the bottom of the text sit that much higher
+			Dims buttonSize;
+			if (const PictureObject *picture = _scene.findPictureObjectById(resourceId(_layout._viewButton == 2 ? "PIC_SC_TUTORIAL_BTN_OK" :
+					(_layout._viewButton == 3 ? "PIC_SC_TUTORIAL_BTN_YES" : "PIC_SC_TUTORIAL_BTN_CONTINUE")), 0))
+				buttonSize = picture->getFullSize();
+			if (_layout._viewButton < 1 || _layout._viewButton > 3)
+				buttonSize = Dims();
+			const int buttonY = _pos.y + (cloud.y - buttonSize.y) / 2 + shift;
 			if (_button) {
-				_button->setPos(Common::Point(_pos.x + (cloud.x - _button->_size.x) / 2, buttonY));
+				_button->setPos(Common::Point(_pos.x + (cloud.x - buttonSize.x) / 2, buttonY));
 				_button->showAndActivate();
 			}
 			_bounds = Common::Rect(_pos.x + _layout._left, _pos.y + _layout._top,
@@ -163,7 +172,8 @@ public:
 				}
 			}
 			_shown = true;
-			debugC(2, kDebugSceneLogic, "Showing %s cloud %d at %d,%d", tutorialIds[_step], _layout._cloud, _pos.x, _pos.y);
+			debugC(2, kDebugSceneLogic, "Showing %s cloud %d (%d x %d) at %d,%d, text %d,%d - %d,%d, man %d,%d (%d x %d)", tutorialIds[_step], _layout._cloud,
+				cloud.x, cloud.y, _pos.x, _pos.y, _bounds.left, _bounds.top, _bounds.right, _bounds.bottom, _man->_x, _man->_y, man.x, man.y);
 		}
 		return true;
 	}
