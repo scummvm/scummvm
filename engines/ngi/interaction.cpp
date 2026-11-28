@@ -102,7 +102,7 @@ bool InteractionController::handleInteraction(AniObject *subj, GameObject *obj, 
 			return false;
 		Interact *action = nullptr;
 		for (Interact *candidate : _interactions) {
-			if (candidate->canRun(subj, obj, invId) && (!action || candidate->_ves > action->_ves))
+			if (candidate->canRun(subj, obj, invId) && (!action || candidate->_weight > action->_weight))
 				action = candidate;
 		}
 		if (!action)
@@ -470,7 +470,7 @@ Interact::Interact() {
 	_heroOffsetY = 0;
 	_heroOffsetX = 0;
 	_heroStaticId = 0;
-	_ves = 0;
+	_weight = 0;
 	_sceneId = -1;
 }
 

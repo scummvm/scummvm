@@ -48,7 +48,7 @@ class Interact : public CObject {
 	bool _heroMirror = false;
 	MessageQueue *_messageQueue;
 	int _sceneId;
-	int _ves;
+	int _weight;
 	uint _flags;
 	Common::String _actionName;
 
