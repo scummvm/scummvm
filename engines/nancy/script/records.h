@@ -427,9 +427,12 @@ private:
 	// Frames are counted from 1
 	int getFirstFrame() const { return _firstFrame > 0 ? _firstFrame : 1; }
 	int getLastFrame() const { return _lastFrame > 0 ? _lastFrame : (int)_sources.size(); }
+	int getNumSteps() const;
 	void setFrame(int frame);
 	void applyFrame();
 	void beginLoop();
+	void updateProgress();
+	void updateEndTime();
 
 	Common::SharedPtr<Graphics::ManagedSurface> _cachedImage;	// kept while the record uses it
 	Graphics::ManagedSurface _image;	// the cached picture, or a saved one
@@ -445,6 +448,7 @@ private:
 	double _framesPerSecond = 15.0;
 	double _progress = 0.0;	// through the frames, from 0 to 1
 	double _endTime = 0.0;
+	bool _isHeld = false;	// at a rate of 0 the loop doesn't end
 
 	int _numLoops = 1;		// 0 loops forever
 	int _numLoopsDone = 0;
@@ -632,6 +636,7 @@ private:
 	// the movie stays at the frame, for the transform to move it around.
 	Graphics::ManagedSurface _frame;
 	bool _hasFrame = false;
+	bool _isFrameDrawn = false;	// the graphic shows the frame as it is, only moved
 
 	int _numLoops = 1;		// 0 for forever
 	int _numPlayed = 0;
