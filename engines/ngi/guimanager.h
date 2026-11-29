@@ -73,6 +73,25 @@ protected:
 	Common::Point screenPos() const;
 };
 
+// CGuiProgressBar: the picture "vis" with a part cut out so that the fraction "perc" is left
+class GuiProgressBar : public GuiElement {
+public:
+	GuiProgressBar(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids);
+	void load(GameProject &project) override;
+	void unload() override;
+	void render(Graphics::ManagedSurface &target) const override;
+	/** CArcadeInterface::Update sets the fraction to this (0..1) */
+	void setFraction(float perc) { _fraction = perc; }
+
+private:
+	int _visId;
+	PictureObject *_vis = nullptr;
+	float _fraction;
+	float _center;
+	bool _horizontal;
+	bool _lowBegin;
+};
+
 class GuiManager {
 public:
 	explicit GuiManager(Scene &scene) : _scene(scene) {}

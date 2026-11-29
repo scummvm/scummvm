@@ -82,6 +82,66 @@ public:
 	}
 };
 
+GuiProgressBar::GuiProgressBar(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids) :
+		GuiElement(scene, attrs, ids) {
+	_visId = resourceId(attrs, "vis", ids);
+	_fraction = atof(attrs.getValOrDefault("perc", "1.0").c_str());
+	_center = atof(attrs.getValOrDefault("cent", "0.5").c_str());
+	_horizontal = guiFlag(attrs, "horiz", true);
+	_lowBegin = guiFlag(attrs, "lb", true);
+}
+
+void GuiProgressBar::load(GameProject &project) {
+	GuiElement::load(project);
+	Scene *source = project.findScene(_sourceScene);
+	_vis = source && _visId ? source->findPictureObjectById(_visId, 0) : nullptr;
+	if (_vis) {
+		if (!_hasX)
+			_pos.x = _vis->_x;
+		if (!_hasY)
+			_pos.y = _vis->_y;
+		_size = _vis->getFullSize();
+	}
+}
+
+void GuiProgressBar::unload() {
+	GuiElement::unload();
+	_vis = nullptr;
+}
+
+void GuiProgressBar::render(Graphics::ManagedSurface &target) const {
+	if (!_visible || !_vis || !_vis->_picture)
+		return;
+
+	// two parts, [0, cut start] and [cut end, 1]: one keeps its place, the other moves by the cut
+	const float start = _fraction * _center;
+	const float end = 1.0f - _fraction * (1.0f - _center);
+	const Common::Point size = _vis->getFullSize();
+	const int cut = _horizontal ? static_cast<int>(end * size.x) - static_cast<int>(start * size.x)
+		: static_cast<int>(end * size.y) - static_cast<int>(start * size.y);
+
+	RenderParams first;
+	RenderParams second;
+	if (_horizontal) {
+		first.right = start;
+		second.left = end;
+	} else {
+		first.bottom = start;
+		second.top = end;
+	}
+
+	const Common::Point pos = screenPos();
+	const Common::Point shift = _horizontal ? Common::Point(cut, 0) : Common::Point(0, cut);
+	// horizontal + lowBegin or vertical + not lowBegin: the first part stays, the second moves back
+	if (_horizontal == _lowBegin) {
+		_vis->_picture->blitTo(target, pos, first);
+		_vis->_picture->blitTo(target, pos - shift, second);
+	} else {
+		_vis->_picture->blitTo(target, pos, second);
+		_vis->_picture->blitTo(target, pos + shift, first);
+	}
+}
+
 class GuiButton : public GuiElement {
 public:
 	GuiButton(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids);
@@ -209,8 +269,10 @@ void GuiManager::createElement(const Common::String &type, const Common::StringM
 		addGuiElement(new GuiButton(_scene, attrs, ids));
 	else if (type == "PICTURE")
 		addGuiElement(new GuiPicture(_scene, attrs, ids));
+	else if (type == "PROGRESSBAR")
+		addGuiElement(new GuiProgressBar(_scene, attrs, ids));
 	else if (type == "TEXT" || type == "TEXTBUTTON" || type == "SLIDER" ||
-			type == "CHECKBOX" || type == "PROGRESSBAR") {
+			type == "CHECKBOX") {
 		warning("STUB: %s", type.c_str());
 		addGuiElement(new GuiElementStub(_scene, attrs, ids));
 	} else
