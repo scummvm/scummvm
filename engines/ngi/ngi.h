@@ -95,6 +95,7 @@ class TaskManager;
 class TutorialManager;
 class HintManager;
 class Help;
+class NoActionLogger;
 class ObjHelperManager;
 class ObjHelperHint;
 class ExitManager;
@@ -312,6 +313,7 @@ public:
 	/** CSingleton<CHintManager> (hints.xml), <CHelp> (help.xml), <CNoActionLogger> */
 	Common::ScopedPtr<HintManager> _hintManager;
 	Common::ScopedPtr<Help> _help;
+	Common::ScopedPtr<NoActionLogger> _noActionLogger;
 	/** CSingleton<CObjHelperManager> (objhelpers.xml), CSingleton<CObjHelperHint> (objhints.xml) */
 	Common::ScopedPtr<ObjHelperManager> _objHelperManager;
 	Common::ScopedPtr<ObjHelperHint> _objHelperHint;

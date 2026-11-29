@@ -56,6 +56,7 @@
 #include "ngi/fullpipe/tutorialmanager.h"
 #include "ngi/fullpipe/hintmanager.h"
 #include "ngi/fullpipe/help.h"
+#include "ngi/fullpipe/noactionlogger.h"
 
 namespace NGI {
 
@@ -1849,6 +1850,7 @@ Common::Error GameLoader::loadXML(const Common::Path &projectPath, const SceneTa
 		createSceneController(SC_HELP); // CHelpController
 		g_ngi->_help.reset(new Help);
 		g_ngi->_help->init("data/help.xml");
+		g_ngi->_noActionLogger.reset(new NoActionLogger);
 		warning("STUB: the task state is not saved yet (TaskManager::syncGame is not hooked into the savegames)");
 	}
 	width = parser.width();

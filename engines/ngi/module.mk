@@ -96,6 +96,7 @@ MODULE_OBJS = \
 	fullpipe/mainmenucontroller.o \
 	fullpipe/map.o \
 	fullpipe/mapwindowcontroller.o \
+	fullpipe/noactionlogger.o \
 	fullpipe/notebook.o \
 	fullpipe/objhelper.o \
 	fullpipe/sc01controller.o \

@@ -46,6 +46,7 @@
 #include "ngi/fullpipe/tutorialmanager.h"
 #include "ngi/fullpipe/hintmanager.h"
 #include "ngi/fullpipe/help.h"
+#include "ngi/fullpipe/noactionlogger.h"
 #include "ngi/debugger/testmode.h"
 #include "ngi/debugger/debugtools.h"
 #include "ngi/fullpipe/tremble.h"
