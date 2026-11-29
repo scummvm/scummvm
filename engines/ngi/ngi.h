@@ -35,6 +35,7 @@
 #include "engines/engine.h"
 #include "ngi/console.h"
 #include "ngi/fader.h"
+#include "ngi/soundmanager.h"
 
 namespace Audio {
 class SoundHandle;
@@ -347,6 +348,8 @@ public:
 	BaseModalObject *_modalObject;
 	/** CFader (CSingleton<CFader> in the original) */
 	Fader _fader;
+	/** CSoundManager: the sounds of all the scenes (they register themselves) */
+	SoundManager _soundManager;
 
 	int (*_updateScreenCallback)();
 	int (*_updateCursorCallback)();
@@ -392,8 +395,6 @@ public:
 	void renderSceneStack();
 	/** CGame::OnMouse*, OnKeyUp for the current scene of a stack with dialogs */
 	bool handleSceneStackEvent(const Common::Event &event);
-	/** Pauses or resumes the sounds of the scenes (CSoundManager::PauseAll / ResumeInScene) */
-	void pauseSceneSounds(bool pause);
 	/** A dialog is shown over the scene: a modal object, or (Android) a scene pushed on the stack */
 	bool isDialogShown() const { return _modalObject || _sceneStack.size() > 1; }
 	void setSceneMusicParameters(GameVar *var);

@@ -20,6 +20,7 @@
  */
 
 #include "ngi/ngi.h"
+#include "ngi/soundmanager.h"
 
 #include "ngi/objects.h"
 #include "ngi/scene.h"
@@ -86,6 +87,7 @@ Sound::Sound(int id, const Common::Path &path, int flags) : Sound() {
 	_id = id;
 	_flags = flags;
 	_memfilename = path;
+	g_ngi->_soundManager.addSound(this);
 }
 
 void SoundList::addSound(int id, const Common::Path &path, int flags) {
@@ -100,8 +102,81 @@ void SoundList::stopByCreator(int objectId) {
 }
 
 Sound::~Sound() {
+	if (g_ngi)
+		g_ngi->_soundManager.removeSound(this);
 	unload();
 	delete _handle;
+}
+
+void SoundManager::addSound(Sound *sound) {
+	_sounds.push_back(sound);
+}
+
+void SoundManager::removeSound(Sound *sound) {
+	for (uint i = 0; i < _sounds.size(); i++) {
+		if (_sounds[i] == sound) {
+			_sounds.remove_at(i);
+			return;
+		}
+	}
+}
+
+// CSoundManager::PauseAll (124F4C)
+void SoundManager::pauseAll() {
+	for (Sound *sound : _sounds)
+		sound->pause(true);
+}
+
+// CSoundManager::PauseAllSounds (124F6E)
+void SoundManager::pauseAllSounds(bool includeLooped) {
+	for (Sound *sound : _sounds) {
+		if (!(sound->getFlags() & 2) && (includeLooped || !sound->isLooped()))
+			sound->pause(true);
+	}
+}
+
+// CSoundManager::ResumeAll (124FAA)
+void SoundManager::resumeAll() {
+	for (Sound *sound : _sounds)
+		sound->pause(false);
+}
+
+// CSoundManager::PauseInScene (124FCC)
+void SoundManager::pauseInScene(int sceneId) {
+	for (Sound *sound : _sounds) {
+		if (sound->getSceneId() == sceneId)
+			sound->pause(true);
+	}
+}
+
+// CSoundManager::ResumeInScene (124FF6)
+void SoundManager::resumeInScene(int sceneId) {
+	for (Sound *sound : _sounds) {
+		if (sound->getSceneId() == sceneId)
+			sound->pause(false);
+	}
+}
+
+// CSoundManager::StopInScene (125050)
+void SoundManager::stopInScene(int sceneId) {
+	for (Sound *sound : _sounds) {
+		if (sound->getSceneId() == sceneId)
+			sound->stop();
+	}
+}
+
+// CSoundManager::StopAll (124EC8)
+void SoundManager::stopAll() {
+	for (Sound *sound : _sounds)
+		sound->stop();
+}
+
+// CSoundManager::StopAllSoundsByFlag (124EEA)
+void SoundManager::stopAllSoundsByFlag(int flags) {
+	for (Sound *sound : _sounds) {
+		if (sound->getFlags() == flags)
+			sound->stop();
+	}
 }
 
 bool Sound::load(MfcArchive &file, NGIArchive *archive) {
@@ -246,6 +321,9 @@ void Sound::play(int loop, int creator) {
 	}
 	const Audio::Mixer::SoundType type = streamedSound && _flags == kMusic ? Audio::Mixer::kMusicSoundType : Audio::Mixer::kSFXSoundType;
 	g_ngi->_mixer->playStream(type, handle, audioStream);
+	// CSound::Play (125338): +64 the loop flag, +68 the current scene
+	_looped = loop != 0;
+	_sceneId = g_ngi->getCurrentScene() ? g_ngi->getCurrentScene()->_sceneId : 0;
 	debugC(3, kDebugEvents, "Playing sound %d (%s), loop %d", _id, _memfilename.toString().c_str(), loop);
 }
 

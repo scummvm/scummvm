@@ -318,8 +318,27 @@ MessageQueue::MessageQueue(int dataId) {
 	_flag1 = 0;
 }
 
+MessageQueue::MessageQueue(Scene *scene, bool deleteAfter, int interruptState) {
+	_field_14 = nullptr;
+	_parId = 0;
+	_queueId = 0;
+	_id = g_ngi->_globalMessageQueueList->compact();
+	_isFinished = 0;
+	_flags = 0;
+	_counter = 0;
+	_field_38 = 0;
+	_flag1 = 0;
+	_scene = scene;
+	_deleteAfter = deleteAfter;
+	_interruptState = interruptState;
+}
+
 MessageQueue::MessageQueue(MessageQueue *src, int parId, int field_38) {
 	_counter = 0;
+	// CMessageQueue::CMessageQueue(CMessageQueue *) (110108)
+	_scene = src->_scene;
+	_deleteAfter = src->_deleteAfter;
+	_interruptState = src->_interruptState;
 	_field_38 = (field_38 == 0);
 
 	for (Common::List<Command *>::iterator it = src->_commands.begin(); it != src->_commands.end(); ++it) {

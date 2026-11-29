@@ -195,6 +195,12 @@ class MessageQueue : public CObject {
 	int _isFinished;
 	int _parId;
 	int _flag1;
+	/** CMessageQueue +20: the scene of the queue (null for Windows queues made without one) */
+	Scene *_scene = nullptr;
+	/** +60: CScene::DeleteObjAfter when the queue stops */
+	bool _deleteAfter = false;
+	/** +64: the interrupt state (CMessageQueue::CanInterrupt, SetIntState) */
+	int _interruptState = 0;
 
   private:
 	Common::List<Command *> _commands;
@@ -205,6 +211,8 @@ class MessageQueue : public CObject {
  public:
 	MessageQueue();
 	MessageQueue(int dataId);
+	/** CMessageQueue::CMessageQueue(scene, deleteAfter, interruptState) (10C900) */
+	MessageQueue(Scene *scene, bool deleteAfter, int interruptState);
 	MessageQueue(MessageQueue *src, int parId, int field_38);
 	~MessageQueue() override;
 

@@ -59,6 +59,15 @@ public:
 
 	void setPanAndVolumeByStaticAni();
 	void attenuate(int vol, int pan);
+
+	/** CSound::isLooped (+64): the sound was started with a loop */
+	bool isLooped() const { return _looped; }
+	/** CSound +68: the scene that was current when the sound was started (CSound::Play) */
+	int getSceneId() const { return _sceneId; }
+
+private:
+	bool _looped = false;
+	int _sceneId = 0;
 };
 
 class SoundList : public CObject {

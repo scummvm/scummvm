@@ -1,0 +1,55 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#ifndef NGI_SOUNDMANAGER_H
+#define NGI_SOUNDMANAGER_H
+
+#include "common/array.h"
+
+namespace NGI {
+
+class Sound;
+
+/** CSoundManager (CSingleton, NGIEngine::_soundManager): all scene sounds, self-registering */
+class SoundManager {
+public:
+	void addSound(Sound *sound);
+	void removeSound(Sound *sound);
+
+	/** CSoundManager::PauseAll */
+	void pauseAll();
+	/** CSoundManager::PauseAllSounds (124F6E): non-music (flag 2), looped only with includeLooped */
+	void pauseAllSounds(bool includeLooped);
+	void resumeAll();
+	void pauseInScene(int sceneId);
+	void resumeInScene(int sceneId);
+	void stopInScene(int sceneId);
+	void stopAll();
+	/** CSoundManager::StopAllSoundsByFlag: the sounds whose flags equal `flags` */
+	void stopAllSoundsByFlag(int flags);
+
+private:
+	Common::Array<Sound *> _sounds;
+};
+
+} // End of namespace NGI
+
+#endif // NGI_SOUNDMANAGER_H

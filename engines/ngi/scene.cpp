@@ -94,15 +94,6 @@ bool NGIEngine::isInventoryEnabled() {
 	return _inventoryScene && isInventoryRendered() && !_sceneStack.empty() && getCurrentScene()->isInventoryEnabled();
 }
 
-// CSoundManager::PauseAll / ResumeInScene: ADAPTATION, the sounds of all the lists of the shown scenes
-void NGIEngine::pauseSceneSounds(bool pause) {
-	for (int i = 0; i < _currSoundListCount; ++i) {
-		SoundList &sounds = *_currSoundList1[i];
-		for (int j = 0; j < sounds.getCount(); ++j)
-			sounds.getSoundByIndex(j).pause(pause);
-	}
-}
-
 // CGame::PushScene: the scene goes on the stack, the sounds below pause
 void NGIEngine::pushScene(int sceneId) {
 	Scene *scene = findScene(sceneId);
@@ -114,7 +105,11 @@ void NGIEngine::pushScene(int sceneId) {
 		_sceneStack.push_back(_currentScene);
 	_sceneStack.push_back(scene);
 	// CPreloadManager::PushScene and CScene::ResetCurrLoadingObj (the loading of the scenes) do not exist here
-	pauseSceneSounds(true);
+	// CGame::PushScene (FE1D0): without putPrev all sounds pause, else those not music and not looped
+	if (!getCurrentScene()->_putPrev)
+		_soundManager.pauseAll();
+	else
+		_soundManager.pauseAllSounds(false);
 	// the dialogs use another keymap (the back button closes the dialog)
 	Common::Keymapper *mapper = _system->getEventManager()->getKeymapper();
 	mapper->setGameKeymapState("ngi-default", false);
@@ -122,7 +117,8 @@ void NGIEngine::pushScene(int sceneId) {
 	scene->onShow();
 }
 
-// CGame::PopScene: the current scene is hidden and removed, its sounds stop, those of the scene below go on
+// CGame::PopScene (FCBAC): the current scene is hidden, the sounds that were started in it stop, it is removed; the sounds of the scene below resume unless it has
+// its sound paused (CScene::IsSoundPaused). CPreloadManager::PopScene, CGame::OnMouseMove with the cursor and CRender::SetSrcRect are not ported.
 void NGIEngine::popScene() {
 	Scene *scene = getCurrentScene();
 	if (!scene || _sceneStack.size() < 2) {
@@ -130,10 +126,10 @@ void NGIEngine::popScene() {
 		return;
 	}
 	scene->onHide();
-	if (scene->_soundList)
-		scene->stopAllSounds();
+	_soundManager.stopInScene(scene->_sceneId);
 	_sceneStack.pop_back();
-	pauseSceneSounds(false);
+	if (!getCurrentScene()->isSoundPaused())
+		_soundManager.resumeInScene(getCurrentScene()->_sceneId);
 	if (_sceneStack.size() < 2) {
 		Common::Keymapper *mapper = _system->getEventManager()->getKeymapper();
 		mapper->setGameKeymapState("ngi-default", true);

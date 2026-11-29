@@ -82,9 +82,7 @@ static void execSetActiveInteraction(Command *cmd) {
 		findId(cmd->_args.getValOrDefault("obj")), floatArg(cmd, "act", 1.0f), floatArg(cmd, "add", 0.0f));
 }
 
-// CMessageQueue::ExecuteUserCmd (10E68C): the scene is the one of the parameter "sc"; the parameter "sceneInStack" (default -1, clamped to the last scene of the
-// stack) replaces it with that scene of the stack; without any the scene of the queue (+20) is taken, then its controller runs the command. OPEN QUESTION:
-// MessageQueue does not know its scene (+20) yet, the current scene is used for that case.
+// CMessageQueue::ExecuteUserCmd (10E68C); Windows queues without a scene use the current one
 void executeUserCommand(Command *cmd, MessageQueue *queue) {
 	if (cmd->_messageName == "SET_ACTIVE_INTERACTION") {
 		execSetActiveInteraction(cmd);
@@ -100,6 +98,8 @@ void executeUserCommand(Command *cmd, MessageQueue *queue) {
 		sceneInStack = (int)g_ngi->_sceneStack.size() - 1;
 	if (sceneInStack >= 0 && (int)g_ngi->_sceneStack.size() > sceneInStack)
 		scene = g_ngi->getSceneInStack(sceneInStack);
+	if (!scene && queue)
+		scene = queue->_scene;
 	if (!scene)
 		scene = g_ngi->getCurrentScene();
 	if (scene && scene->_controller)

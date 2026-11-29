@@ -1267,6 +1267,7 @@ private:
 
 	bool parserCallback_QUEUE(ParserNode *node) {
 		Common::ScopedPtr<MessageQueue> queue(new MessageQueue());
+		queue->_scene = &_scene;
 		if (!readId(node->values["id"], queue->_queueId))
 			return parserError("Unknown queue ID " + node->values["id"]);
 		queue->_title = node->values.getValOrDefault("title");

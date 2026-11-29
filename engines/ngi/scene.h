@@ -98,6 +98,10 @@ class Scene : public Background {
 	void setController(ISceneController *controller);
 	/** CScene +392 (GetCurrentEntranceId): the entrance the scene was shown through, 0 if none */
 	int _currentEntranceId = 0;
+	/** CScene +308 (IsSoundPaused): PopScene does not resume the sounds of a scene with this set */
+	bool _soundPaused = false;
+	bool isSoundPaused() const { return _soundPaused; }
+	void setSoundPause(bool paused) { _soundPaused = paused; }
 	/** CScene +37 (SCENE putPrev): the scene is drawn over the one below it instead of replacing it */
 	bool _putPrev = false;
 	/** CScene::OnShow / OnHide: the parts that the controllers, the behaviors and the GUI need */

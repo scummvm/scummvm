@@ -903,7 +903,7 @@ void Lift::onClickButton() {
 
 // CLift::CloseDoorAndGo (MSG_LIFT_CLOSEDOOR): the door closes, then MSG_LIFT_GO
 void Lift::closeDoorAndGo() {
-	MessageQueue *queue = new MessageQueue(g_ngi->_globalMessageQueueList->compact());
+	MessageQueue *queue = new MessageQueue(_scene, true, true); // CMessageQueue(scene, 1, 1)
 	if (!_lift->_movement) {
 		if (_lift->_statics->_staticsId == ST_LFT_CLOSED)
 			queue->addCommandToEnd(staticCommand(_lift, ST_LFT_CLOSED));
@@ -928,7 +928,7 @@ void Lift::closeDoorAndGo() {
 // CLift::ExitLift (MSG_LIFT_EXITLIFT): the door opens, the hero comes out
 void Lift::exitLift(MessageQueue *queue) {
 	_lift->setStatic(ST_LFT_CLOSED);
-	MessageQueue *exitQueue = new MessageQueue(g_ngi->_globalMessageQueueList->compact());
+	MessageQueue *exitQueue = new MessageQueue(_scene, false, 1); // CMessageQueue(scene, 0, 1)
 	if (!queue)
 		exitQueue->addCommandToEnd(new Command(0, kCmdPause, 3320, 0, 0, 0, 1, 0, 0, 0));
 	exitQueue->addCommandToEnd(movementCommand(_lift, MV_LFT_OPEN));
@@ -954,7 +954,7 @@ void Lift::onGo() {
 			for (const PreloadItem &passage : g_ngi->_gameLoader->_preloadItems) {
 				if (passage.preloadId2 != button || passage.preloadId1 != _scene->_sceneId)
 					continue;
-				MessageQueue *queue = new MessageQueue(g_ngi->_globalMessageQueueList->compact());
+				MessageQueue *queue = new MessageQueue(_scene, true, 1); // CMessageQueue(scene, 1, 1)
 				Command *ride = new Command(ANI_MAN, kCmdStartMovement, passage.param != LiftDown ? MV_MAN_LIFTDOWN : MV_MAN_LIFTUP, 0, 0, 0, 1, 0, 0, 0);
 				ride->_param = -1;
 				ride->_wait = 1;
