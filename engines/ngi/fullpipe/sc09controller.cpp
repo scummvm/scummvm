@@ -36,6 +36,7 @@
 #include "ngi/fullpipe/arcadeinterface.h"
 #include "ngi/fullpipe/chaptermanager.h"
 #include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/controllerhelpers.h"
 #include "ngi/fullpipe/exitmanager.h"
 #include "ngi/fullpipe/lift.h"
 #include "ngi/fullpipe/objectnames.h"
@@ -45,161 +46,13 @@
 
 namespace NGI {
 
-// The statics of the first lift button of Android (ST_LBN_1N of obj.h): constants.h has the number of the Windows game (2753)
-static const int kLiftButton1Normal = 23070;
-
 namespace {
-
-void warnOnce(const char *what) {
-	static Common::HashMap<Common::String, bool> reported;
-	if (!reported.contains(what)) {
-		reported[what] = true;
-		warning("STUB/untested: %s", what);
-	}
-}
-
-// CAniObject::GetCurFrame (F112C): the frame of the running movement, -1 without one
-int getCurFrame(const AniObject *ani) {
-	if (ani->_movement)
-		return ani->_movement->_curFrame;
-	return -1;
-}
-
-// CAniObject::SetCurFrame (F0C76) of the running movement (the arguments a3, a4 of the original are not modelled by CMovement::setCurFrame)
-void setCurFrame(AniObject *ani, int frame) {
-	if (ani->_movement)
-		ani->_movement->setCurFrame(frame);
-}
 
 // CAniObject +168: the original keeps the last started movement, here it is the running one
 int movementId(const AniObject *ani) {
 	if (ani->_movement)
 		return ani->_movement->_id;
 	return 0;
-}
-
-// CAniObject::MoveToStatic (F1B0C): a running movement is rewound (StopMovementToPrev), then the movements that lead from the statics of the object to the new one
-// are started one after the other (FindMovementsBeginStatic, FastStartMovement) and the last resort is SetStatic. The chain of movements is not ported.
-void moveToStatic(AniObject *ani, int staticsId) {
-	if (ani->_movement)
-		ani->stopMovementToPrev(true);
-	if (!ani->_statics || ani->_statics->_staticsId != staticsId) {
-		warnOnce("CAniObject::MoveToStatic: the chain of movements, FastStartMovement, is not ported, SetStatic is used");
-		ani->setStatic(staticsId);
-	}
-}
-
-// CFPController::HideAction (1490B0): every copy of the animation (from the copy number given) stops and is hidden
-void hideAction(Scene *scene, int aniId, int copyId) {
-	AniObject *ani;
-	do {
-		ani = scene->findAniObjectById(aniId, copyId);
-		if (ani) {
-			ani->stopMovement();
-			ani->_flags &= ~4;
-		}
-		copyId++;
-	} while (ani);
-}
-
-// CScene::RunQueue (1225A4) with a queue that was made by the caller (a copy of the queue of the scene): the same operations as Scene::runQueueWithAni
-bool runQueueCopy(Scene *scene, MessageQueue *copy, int interruptState, AniObject *ani) {
-	copy->_scene = scene;
-	if (interruptState != 4)
-		copy->_interruptState = interruptState;
-	if (!copy->run(ani)) {
-		g_ngi->_globalMessageQueueList->deleteQueueById(copy->_id);
-		return false;
-	}
-	return true;
-}
-
-// CCommand::SetParamFloat: the engine keeps the "x" of a command in two places (the attributes of the XML and the field of the command that the handlers read)
-void setParamFloat(Command *command, const char *name, float value) {
-	command->_args[name] = Common::String::format("%f", value);
-	if (!strcmp(name, "x"))
-		command->_x = (int)value;
-}
-
-// CMessageQueue::SetObjectCopy (10F470): every command of the queue gets the copy number (CCommand::SetObjectCopy: the parameter "copy")
-void setObjectCopy(MessageQueue *queue, int copyId) {
-	for (uint i = 0; i < queue->getCount(); i++) {
-		Command *command = queue->getCommandByIndex(i);
-		command->_args["copy"] = Common::String::format("%d", copyId);
-		command->_param = copyId;
-	}
-}
-
-// a message of the queue: its name goes to the controllers (CScene::Message), its id to the scene handlers (the same as in lift.cpp)
-Command *messageCommand(const char *name) {
-	uint32 id = 0;
-	g_ngi->_gameProject->_objectIds.findId(name, id);
-	Command *command = new Command(0, kCmdMessage, id, 0, 0, 0, 1, 0, 0, 0);
-	command->_messageName = name;
-	command->_excFlags |= 3;
-	return command;
-}
-
-// CVisibleObject::IsOnScreenEntirely (127682): the four corners of the object are inside the part of the scene that the screen shows. The offsets of CRender are
-// +8, +12 (the margin of a screen narrower than the base, 0 here), +24 (the margin of a wider screen, the widescreen offset), +28 (0), the size of the base screen is
-// +36, +40. The rectangle is CVisibleObject::GetRect (the bounds of the texture)
-bool isOnScreenEntirely(const GameObject *object, const Scene *scene) {
-	const float renderLeft = 0.0f;
-	const float renderTop = 0.0f;
-	const float renderOffsetX = (float)g_ngi->_wideOfs;
-	const float renderOffsetY = 0.0f;
-	const float renderWidth = (float)g_ngi->gameWidth();
-	const float renderHeight = (float)g_ngi->_backgroundSurface.h;
-	const float sceneX = (float)scene->_x;
-	const float sceneY = (float)scene->_y;
-
-	const float left = sceneX - (renderLeft + renderOffsetX);
-	const float top = sceneY - (renderTop + renderOffsetY);
-	const float right = (renderLeft + renderOffsetX) + (renderWidth + sceneX);
-	const float bottom = (renderTop + renderOffsetY) + (renderHeight + sceneY);
-	const Common::Rect bounds = object->getBounds();
-	const float objLeft = (float)bounds.left;
-	const float objTop = (float)bounds.top;
-	const float objRight = (float)bounds.right;
-	const float objBottom = (float)bounds.bottom;
-
-	if (objLeft <= left)
-		return false;
-	if (objLeft >= right)
-		return false;
-	if (objTop <= top)
-		return false;
-	if (objTop >= bottom)
-		return false;
-	if (objRight <= left)
-		return false;
-	if (objRight >= right)
-		return false;
-	if (objBottom <= top)
-		return false;
-	return objBottom < bottom;
-}
-
-// CInteractionController::FindInteractionUnderCursor: not ported (the same STUB as CTutorialController::PassMouseActions)
-Interact *findInteractionUnderCursor() {
-	warnOnce("CInteractionController::FindInteractionUnderCursor is not ported (CSc09Controller::OnMouseLKeyUp: INT_230 ... INT_234 are never found)");
-	return nullptr;
-}
-
-// CFPController::RunInteractionWithMouse (14D5E0): not ported (the tap of FPController::onTap starts the interactions by the object, not by the name)
-void runInteractionWithMouse(const char *name, float x, float y) {
-	warnOnce("CFPController::RunInteractionWithMouse is not ported (CSc09Controller::OnMouseLKeyUp: INT_230, INT_232, INT_234)");
-}
-
-// CInteractionController::FindInteraction(name) -> CInteract +24 (the queue) -> CMessageQueue +56 (GetCurCommandNum, -1 while the queue does not run)
-int interactionCommandNum(const char *name) {
-	warnOnce("CInteractionController::FindInteraction by name is not ported (CSc09Controller::OnMessage MSG_BREAK_GRIT: INT_238)");
-	return -1;
-}
-
-// CInteractionController::SetVes(weight, name, 0, 0): the weight of the first interaction with this name. Not ported
-void setInteractionWeight(const char *name, int weight) {
-	warnOnce("CInteractionController::SetVes (the weight of an interaction) is not ported (CSc09Controller::OnMessage MSG_TOLADDER, MSG_FROMLADDER: INT_230 ... INT_234)");
 }
 
 // CUtils::SetVes (14FCC8)
@@ -316,15 +169,15 @@ void Sc09Controller::updateVisuns(uint32 elapsed) {
 				frame = 1;
 			else if (frame > 38)
 				frame = 38;
-			if (frame != getCurFrame(ani))
-				setCurFrame(ani, frame);
+			if (frame != ani->getCurFrame())
+				ani->setCurFrame(frame);
 		} else {
 			if (hanger.timer != 0) {
 				hanger.timer -= elapsed;
 				if (hanger.timer <= 0) {
 					ani->setStatic(ST_VSN_NORMAL);
 					ani->startMovement(MV_VSN_CYCLE2, 0, -1);
-					setCurFrame(ani, 0);
+					ani->setCurFrame(0);
 					hanger.timer = 0;
 					updateVisuns(0);
 				}
@@ -400,8 +253,8 @@ void Sc09Controller::doStartTiotia() {
 	Command *command = copy->getCommandByIndex(0);
 	const float sceneX = (float)_scene->_x;
 	if (command)
-		setParamFloat(command, "x", (float)(sceneX + (float)g_ngi->gameWidth()) + 30.0f);
-	runQueueCopy(_scene, copy, 3, nullptr);
+		command->setParamFloat("x", (float)(sceneX + (float)g_ngi->gameWidth()) + 30.0f);
+	_scene->runQueueObject(copy, nullptr, 3);
 	warnOnce("CCatalogManager::UnlockItem for ANI_TIOTIA is not ported");
 }
 
@@ -442,7 +295,7 @@ void Sc09Controller::checkTutorial() {
 	} else if (!_spitter) {
 		// OnSceneInit is not called yet, the spitter is unknown
 		warnOnce("CSc09Controller::CheckTutorial: OnSceneInit has not found the spitter yet");
-	} else if (isOnScreenEntirely(_spitter, _scene)) {
+	} else if (_spitter->isOnScreenEntirely(_scene)) {
 		_tutorial = "ARCADE_TUTORIAL_09";
 	}
 	if (previous != _tutorial)
@@ -513,8 +366,8 @@ void Sc09Controller::doExplodeBall(AniObject *ball) {
 	MessageQueue *queue = _scene->findMessageQueue(QU_SC9_BALLEXPLODE);
 	if (queue) {
 		MessageQueue *copy = new MessageQueue(queue, 0, 0);
-		setObjectCopy(copy, ball->_copyId);
-		runQueueCopy(_scene, copy, 4, nullptr);
+		copy->setObjectCopyAll(ball->_copyId);
+		_scene->runQueueObject(copy, nullptr, 4);
 	}
 	_sceneBalls.push_back(ball);
 }
@@ -544,12 +397,12 @@ void Sc09Controller::startEating(AniObject *ball) {
 		_eatingBall = ball;
 		if (_gulper) {
 			_gulper->stopMovement();
-			moveToStatic(_gulper, ST_GLT_SIT);
+			_gulper->moveToStaticChain(ST_GLT_SIT);
 			warnOnce("CBehaviorController::OnSetQueue is not ported (CSc09Controller::StartEating)");
 			MessageQueue *queue = _scene->findMessageQueue(QU_SC9_EATBALL);
 			if (queue) {
 				MessageQueue *copy = new MessageQueue(queue, 0, 0);
-				runQueueCopy(_scene, copy, 2, nullptr);
+				_scene->runQueueObject(copy, nullptr, 2);
 			}
 		}
 	}
@@ -583,7 +436,7 @@ void Sc09Controller::doFlyAway() {
 	warnOnce("CAchievementsManager::AddActivatingCounter for ACHIEVEMENT_ARCADE_9 is not ported");
 	_flyAway = false;
 	_gulper->stopMovement();
-	moveToStatic(_gulper, ST_GLT_SIT);
+	_gulper->moveToStaticChain(ST_GLT_SIT);
 	_gulper->startMovement(MV_GLT_FLYAWAY, 0, -1);
 	g_ngi->setState(sO_Jug, g_ngi->getStateValue(sO_Jug, sO_Unblocked));
 	g_ngi->setState(sO_RightStairs_9, g_ngi->getStateValue(sO_RightStairs_9, sO_IsOpened));
@@ -633,7 +486,7 @@ void Sc09Controller::skipArcade() {
 	_flyAway = false;
 	if (_gulper->_flags & 4) {
 		_gulper->stopMovement();
-		moveToStatic(_gulper, ST_GLT_SIT);
+		_gulper->moveToStaticChain(ST_GLT_SIT);
 		_gulper->startMovement(MV_GLT_FLYAWAY, 0, -1);
 	}
 	g_ngi->setState(sO_Jug, g_ngi->getStateValue(sO_Jug, sO_Unblocked));
@@ -662,7 +515,7 @@ void Sc09Controller::countBallFlight(uint32 elapsed) {
 			if (_gulperPresent || x <= 1600.0f) {
 				for (uint i = 0; i < count; i++) {
 					if (_hangers[i].ani->hit((int)x, (int)y)) {
-						const int frame = getCurFrame(_hangers[i].ani);
+						const int frame = _hangers[i].ani->getCurFrame();
 						if (frame > 13 && frame <= 26) {
 							explode = true;
 							break;
@@ -691,7 +544,7 @@ void Sc09Controller::doStartShoot() {
 	if (fabsf(targetX - (float)hero()->getCenter().x) > 3.0f || fabsf(targetY - (float)hero()->getCenter().y) > 3.0f) {
 		MessageQueue *queue = mctlStartMove((int)targetX, (int)targetY, true, ST_MAN_UP, false);
 		if (queue)
-			queue->addCommandToEnd(messageCommand("MSG_SC9_PLVCLICK"));
+			queue->addCommandToEnd(messageCommand("MSG_SC9_PLVCLICK", 1, 3));
 	} else {
 		if (!hero()->_movement) {
 			_spitter->setStatic(ST_PLV_SIT);
@@ -782,7 +635,7 @@ void Sc09Controller::onShow() {
 
 	AniObject *original = _scene->findAniObjectById(ANI_VISUNCHIK, 0);
 	original->_hitAlpha = 128;
-	moveToStatic(original, ST_VSN_NORMAL);
+	original->moveToStaticChain(ST_VSN_NORMAL);
 	Visunchik first;
 	first.ani = original;
 	first.phase = 0;
@@ -828,7 +681,7 @@ void Sc09Controller::onShow() {
 	_eggs[1] = eggs ? eggs->getSubVarByName(sO_Egg2) : nullptr;
 	_eggs[2] = eggs ? eggs->getSubVarByName(sO_Egg3) : nullptr;
 	g_ngi->_exitManager->setExitState(PIC_SC9_URTRUBA, 0);
-	g_ngi->lift().enableButton(sO_Level1, kLiftButton1Normal);
+	g_ngi->lift().enableButton(sO_Level1, projectId("ST_LBN_1N"));
 	_shootIdle = 0;
 	g_ngi->_exitManager->setExitAngle(PIC_SC9_LADDER_R, 0.0f);
 }
@@ -987,7 +840,7 @@ bool Sc09Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 		if ((uint16)hit->_id == ANI_VISUNCHIK) {
 			for (uint i = 0; i < _hangers.size(); i++) {
 				if (_hangers[i].ani == hit) {
-					if (getCurFrame(_hangers[i].ani) == 18)
+					if (_hangers[i].ani->getCurFrame() == 18)
 						_hangers[i].ani->setStatic(ST_VSN_RIGHT);
 				}
 			}
@@ -1091,7 +944,7 @@ void Sc09Controller::onMessage(const Common::String &message, const Common::Stri
 			AniObject *grit = _scene->findAniObjectById(ANI_GRIT_9, 0);
 			if (grit) {
 				if (grit->_movement)
-					setCurFrame(grit, 9);
+					grit->setCurFrame(9);
 				else
 					grit->startMovement(MV_GRT9_FALL, 0, -1);
 			}
