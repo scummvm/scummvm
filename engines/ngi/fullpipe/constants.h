@@ -240,7 +240,7 @@ namespace NGI {
 #define SC_36 2070
 #define SC_37 2071
 #define SC_38 2072
-#define SC_CHAPTER 10006
+#define SC_CHAPTER 10006 // Android
 #define SC_COMMON 321
 #define SC_DBGMENU 726
 #define SC_FINAL1 4999
@@ -374,8 +374,8 @@ namespace NGI {
 #define PIC_POST_BUTTON 5398
 #define SND_CMN_069 4969
 
-// Chapter dialog
-#define SND_CHAPTER_DLG 23272
+// Chapter dialog (Android)
+#define SND_CHAPTER_DLG 23272 // Android
 
 // Intro
 #define ANI_IN1MAN 5110
@@ -395,7 +395,7 @@ namespace NGI {
 #define MSG_SC1_SHOWOSK2 468
 #define MSG_SC1_UTRUBACLICK 1100
 #define PIC_SC1_KUCHKA 1321
-#define QU_SC1_ENTER 320
+#define QU_SC1_ENTER 320 // Android
 #define PIC_SC1_LADDER 1091
 #define PIC_SC1_OSK 1018
 #define PIC_SC1_OSK2 2932
@@ -510,7 +510,7 @@ namespace NGI {
 #define PIC_SC4_BOTTLE2 2936
 #define PIC_SC4_DOWNTRUBA 619
 #define PIC_SC4_LADDER 1438
-#define PIC_SC_4_ARROW_1 23534
+#define PIC_SC_4_ARROW_1 23534 // Android
 #define PIC_SC4_LRTRUBA 616
 #define PIC_SC4_MASK 585
 #define PIC_SC4_PLANK 5183
@@ -1739,8 +1739,8 @@ namespace NGI {
 
 } // End of namespace NGI
 
-// scene 4: the object state "Demo-scroll" (cp1251) is "Byl" (was) once the camera has shown the scene
-#define SC4_DEMO_SCROLL_STATE "\xc4\xe5\xec\xee\x2d\xf1\xea\xf0\xee\xeb\xeb"
-#define SC4_DEMO_SCROLL_DONE "\xc1\xfb\xeb"
+// Android: scene 4, the state "Demo-scroll" (cp1251) is "Byl" once the camera has shown the scene
+#define SC4_DEMO_SCROLL_STATE "\xc4\xe5\xec\xee\x2d\xf1\xea\xf0\xee\xeb\xeb" // Android
+#define SC4_DEMO_SCROLL_DONE "\xc1\xfb\xeb" // Android
 
 #endif /* NGI_CONSTANTS_H */
