@@ -107,6 +107,8 @@ class BehaviorController : public CObject {
 
 	void addSound(const BehaviorSound &sound, bool music);
 	void enableAllMusic();
+	/** CBehaviorController::DisableAllMusic: stops the tracks and switches them off */
+	void disableAllMusic();
 	BehaviorAni &addAni(int16 objectId, int16 sceneId, int flags);
 	void onShow(Scene &scene);
 	bool update(uint32 elapsed = 1);

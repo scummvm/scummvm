@@ -41,6 +41,18 @@
 
 namespace NGI {
 
+// CFPController::SkipArcade, a method of every arcade scene controller
+void sceneController_skipArcade() {
+	switch (g_ngi->_currentScene->_sceneId) {
+	case SC_4:
+		scene04_skipArcade();
+		break;
+	default:
+		warning("STUB/untested: skipping the arcade of scene %d", g_ngi->_currentScene->_sceneId);
+		break;
+	}
+}
+
 static void inventory_onGuiEvent(Scene &inventory, const Common::String &id, const Common::String &event) {
 	if (event != "unpress")
 		return;
@@ -52,6 +64,8 @@ static void inventory_onGuiEvent(Scene &inventory, const Common::String &id, con
 		inventory._guiManager->getElement(id)->hideAndDeactivate();
 	} else if (id == "PIC_INV_TASK") {
 		sceneNotebook_show();
+	} else if (id == "BTN_SKIP_ARCADE") {
+		sceneController_skipArcade();
 	} else {
 		warning("STUB: Inventory::onGuiEvent(%s, %s)", id.c_str(), event.c_str());
 	}

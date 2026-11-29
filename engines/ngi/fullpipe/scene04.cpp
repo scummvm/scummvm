@@ -34,6 +34,10 @@
 #include "ngi/interaction.h"
 #include "ngi/gameloader.h"
 #include "ngi/behavior.h"
+#include "ngi/fullpipe/taskmanager.h"
+#include "ngi/sound.h"
+
+#include "common/formats/xmlparser.h"
 
 #include "audio/mixer.h"
 
@@ -48,6 +52,55 @@ static const int scene04_speakerPhases[] = {
 void sceneHandler04_putKozyawkaBack(AniObject *ani);
 static bool scene04_click(Common::Point pos);
 static void scene04_render(Scene &scene);
+static void scene04_startArcade();
+static void scene04_stopArcade();
+static void scene04_winArcade();
+static void scene04_speedUpBall();
+
+// Ids of the Android arcade (obj.h)
+static const int kQueueGoLamps = 23151; // QU_SC4_GOLAMPS
+static const int kMovLampsToRed = 23149; // MV_SC4_LAMPS_TORED
+static const int kMovKozawToPlank = 497; // MV_KZW_TOPLANK
+static const int kAniLamps = 23146; // ANI_SC4_LAMPS
+static const int kAniBigBall = 4923;
+static const int kQueueBallWalkRight = 4919; // QU_BALL_WALKR
+static const int kQueueBallWalkLeft = 4920;
+static const int kSoundStart = 63310; // SND_MUS_SC04_START, _LOOP, _STOP1, _STOP2
+static const int kSoundLoop = 63311;
+static const int kSoundStop1 = 63312;
+static const int kSoundStop2 = 63313;
+// the hint 1_05 ("Подсказка_1_05") is on while the arcade runs
+#define SC4_HINT_STATE "\xcf\xee\xe4\xf1\xea\xe0\xe7\xea\xe0\x5f\x31\x5f\x30\x35"
+#define SC4_HINT_ON "\xc2\xea\xeb\xfe\xf7\xe5\xed\xe0"
+
+// sc_4_settings.xml (CSc04Controller::ReadSettingsXml)
+class Scene04SettingsParser : public Common::XMLParser {
+private:
+	CUSTOM_XML_PARSER(Scene04SettingsParser) {
+		XML_KEY(SETTINGS)
+			XML_KEY(KOZAWKA)
+				XML_PROP(frameDelayK, false)
+				XML_PROP(startDelay, false)
+			KEY_END()
+			XML_KEY(CLOCK)
+				XML_PROP(frameDelayK, false)
+			KEY_END()
+		KEY_END()
+	} PARSER_END()
+
+	bool parserCallback_SETTINGS(ParserNode *) { return true; }
+
+	bool parserCallback_KOZAWKA(ParserNode *node) {
+		g_vars->scene04_kozawDelayK = atof(node->values.getValOrDefault("frameDelayK", "1.0").c_str());
+		g_vars->scene04_kozawStartDelay = atof(node->values.getValOrDefault("startDelay", "0.0").c_str());
+		return true;
+	}
+
+	bool parserCallback_CLOCK(ParserNode *node) {
+		g_vars->scene04_clockDelayK = atof(node->values.getValOrDefault("frameDelayK", "1.0").c_str());
+		return true;
+	}
+};
 
 void scene04_speakerCallback(int *phase) {
 	if (g_vars->scene04_soundPlaying) {
@@ -227,6 +280,13 @@ void scene04_initScene(Scene *sc) {
 	if (g_ngi->isAndroidFullPipe()) {
 		sc->_clickHook = scene04_click;
 		sc->_renderHook = scene04_render;
+		g_vars->scene04_lamps = sc->findAniObjectById(kAniLamps, 0);
+		g_vars->scene04_musicStopped = false;
+		g_vars->scene04_ballFromRight = false;
+
+		Scene04SettingsParser settings;
+		if (!settings.loadFile("data/sc_4_settings.xml") || !settings.parse())
+			warning("Could not read sc_4_settings.xml");
 	}
 }
 
@@ -933,6 +993,11 @@ void sceneHandler04_doShowCoin() {
 }
 
 void sceneHandler04_stopSound() {
+	if (g_ngi->isAndroidFullPipe()) {
+		scene04_stopArcade();
+		return;
+	}
+
 	g_vars->scene04_soundPlaying = false;
 
 	g_ngi->stopSoundStream2();
@@ -1126,6 +1191,11 @@ void updateSound() {
 }
 
 void sceneHandler04_goClock() {
+	if (g_ngi->isAndroidFullPipe()) {
+		scene04_startArcade();
+		return;
+	}
+
 	sceneHandler04_walkKozyawka();
 	runQueue(QU_SC4_GOCLOCK, 0);
 	g_vars->scene04_soundPlaying = true;
@@ -1205,6 +1275,8 @@ void sceneHandler04_leaveLadder(Command *ex) {
 
 						g_vars->scene04_ladder = nullptr;
 						g_vars->scene04_dudeOnLadder = 0;
+						if (g_ngi->isAndroidFullPipe())
+							scene04_speedUpBall(); // CSc04Controller::AfterLadder
 
 						ex->_cmd = kCmdNone;
 
@@ -1243,6 +1315,10 @@ void sceneHandler04_handTake() {
 
 void sceneHandler04_putKozyawkaBack(AniObject *ani) {
 	debugC(2, kDebugSceneLogic, "scene04: putKozyawkaBack");
+
+	// CSc04Controller::PutKozawToBottle
+	if (g_ngi->isAndroidFullPipe())
+		g_ngi->arcadeInterface().incCounter();
 
 	g_vars->scene04_bottleObjList.push_back(ani);
 	g_vars->scene04_kozyawkiAni.push_back(ani);
@@ -1345,6 +1421,11 @@ void sceneHandler04_updateBottle() {
 }
 
 void sceneHandler04_doWinArcade() {
+	if (g_ngi->isAndroidFullPipe()) {
+		scene04_winArcade();
+		return;
+	}
+
 	if (g_ngi->getStateId(sO_LowerPipe) == g_ngi->getStateValue(sO_LowerPipe, sO_IsClosed)
 		&& g_vars->scene04_soundPlaying) {
 		g_vars->scene04_clock->setStatic(ST_CLK_CLOSED);
@@ -1409,8 +1490,228 @@ static bool scene04_click(Common::Point pos) {
 	return false;
 }
 
+// ---- The arcade of the Android game (CSc04Controller) ----
+
+static bool scene04_isPlaying(int soundId) {
+	const Sound *sound = g_ngi->findSound(soundId);
+	return sound && sound->isPlaying();
+}
+
+static void scene04_stopSoundById(int soundId) {
+	if (Sound *sound = g_ngi->findSound(soundId))
+		sound->stop();
+}
+
+static void scene04_setMovementDelay(AniObject *ani, int movementId, int delay) {
+	if (!ani)
+		return;
+	if (Movement *movement = ani->getMovement(movementId))
+		movement->_loopDelay = delay;
+}
+
+// CMessageQueue::Stop of the running copies of a queue
+static void scene04_stopQueue(int queueId) {
+	GlobalMessageQueueList &queues = *g_ngi->_globalMessageQueueList;
+	for (uint i = 0; i < queues.size(); i++) {
+		if (queues[i]->_queueId == queueId)
+			queues.disableQueueById(queues[i]->_id);
+	}
+}
+
+// CSc04Controller::StartKozawka: the last waiting kozawka walks to the plank, the first at once
+static void scene04_startKozawka(bool first) {
+	if (g_vars->scene04_kozyawkiObjList.empty())
+		return;
+
+	AniObject *koz = g_vars->scene04_kozyawkiObjList.back();
+	g_vars->scene04_kozyawkiObjList.pop_back();
+	g_vars->scene04_walkingKozyawka = koz;
+
+	MessageQueue *mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_KOZAW_WALK), 0, 1);
+	mq->setObjectCopy(-1, koz->_copyId);
+	if (!first && mq->getCount())
+		mq->getCommandByIndex(0)->_messageNum = static_cast<int>(g_vars->scene04_kozawStartDelay * 1000);
+	mq->run(nullptr);
+
+	const int delay = static_cast<int>(g_vars->scene04_kozawDelayK * 83);
+	scene04_setMovementDelay(koz, kMovKozawToPlank, delay);
+	scene04_setMovementDelay(koz, MV_KZW_WALKPLANK, delay);
+	scene04_setMovementDelay(koz, MV_KZW_TOHOLERV, delay);
+	scene04_setMovementDelay(g_vars->scene04_plank, MV_PNK_WEIGHTRIGHT, delay);
+}
+
+// CSc04Controller::DoStartArcade: the clock starts. Not ported: the analytics event and the
+// catalog item ANI_KOZAWKA
+static void scene04_startArcade() {
+	scene04_startKozawka(true);
+
+	const int clockDelay = static_cast<int>(g_vars->scene04_clockDelayK * 83);
+	scene04_setMovementDelay(g_vars->scene04_clock, MV_CLK_GO, clockDelay);
+	runQueue(QU_SC4_GOCLOCK, 0);
+	scene04_setMovementDelay(g_vars->scene04_lamps, kMovLampsToRed, clockDelay);
+	runQueue(kQueueGoLamps, 0);
+
+	g_vars->scene04_soundPlaying = true;
+	g_vars->scene04_coinPut = false;
+
+	if (g_ngi->_currentScene->_behaviorController)
+		g_ngi->_currentScene->_behaviorController->disableAllMusic();
+	g_ngi->playSound(kSoundStart, 0);
+
+	g_ngi->setState(SC4_HINT_STATE, g_ngi->getStateValue(SC4_HINT_STATE, SC4_HINT_ON));
+	g_vars->scene04_bigBallCounter = 0;
+}
+
+// CSc04Controller::DoStopArcade. Not ported: a kozawka in mid-walk on the plank is not finished
+static void scene04_stopArcade() {
+	g_ngi->arcadeInterface().scrollOut();
+
+	if (g_vars->scene04_walkingKozyawka && g_vars->scene04_walkingKozyawka != g_vars->scene04_lastKozyawka)
+		warning("STUB/untested: CSc04Controller::DoStopArcade: the kozawka on the plank is not stopped");
+
+	g_vars->scene04_soundPlaying = false;
+	g_vars->scene04_musicStopped = false;
+	g_ngi->setState(SC4_HINT_STATE, 0);
+	if (g_vars->scene04_lamps)
+		g_vars->scene04_lamps->_flags &= ~4;
+}
+
+// the task and the interaction of the bottle are done with the arcade (DoWinArcade and SkipArcade)
+static void scene04_finishArcadeTask() {
+	g_ngi->_taskManager->deactivateTask("FIND_EXIT_BOTLE_SC4");
+	if (Interact *interaction = getGameLoaderInteractionController()->findInteraction(PIC_SC4_MASK, 0, 0))
+		interaction->_activity = 0;
+}
+
+// CSc04Controller::DoWinArcade
+static void scene04_winArcade() {
+	if (g_ngi->getStateId(sO_LowerPipe) != g_ngi->getStateValue(sO_LowerPipe, sO_IsClosed) || !g_vars->scene04_soundPlaying)
+		return;
+
+	g_vars->scene04_clock->setStatic(ST_CLK_CLOSED);
+	g_vars->scene04_hand->setStatic(ST_HND_EMPTY);
+	runQueue(QU_HND_TAKEBOTTLE, 0);
+
+	if (g_vars->scene04_walkingKozyawka) {
+		g_vars->scene04_kozyawkiObjList.push_back(g_vars->scene04_walkingKozyawka);
+		g_vars->scene04_walkingKozyawka->setStatic(ST_KZW_EMPTY);
+		g_vars->scene04_walkingKozyawka->hide();
+		g_vars->scene04_walkingKozyawka = nullptr;
+	}
+
+	g_vars->scene04_objectIsTaken = false;
+	g_vars->scene04_soundPlaying = false;
+	getGameLoaderInteractionController()->enable();
+	scene04_finishArcadeTask();
+}
+
+// CSc04Controller::SkipArcade (the skip button): the clock closes, the hand takes the bottle and the arcade stops
+void scene04_skipArcade() {
+	g_ngi->arcadeInterface().scrollOut();
+	g_vars->scene04_clock->setStatic(ST_CLK_CLOSED);
+	scene04_stopQueue(QU_SC4_GOCLOCK);
+
+	// MSG_STOP_MUS
+	g_vars->scene04_musicStopped = true;
+	scene04_stopSoundById(kSoundLoop);
+	g_ngi->playSound(kSoundStop2, 0);
+	if (g_vars->scene04_lamps)
+		g_vars->scene04_lamps->_flags &= ~4;
+
+	scene04_finishArcadeTask();
+	runQueue(QU_HND_TAKEBOTTLE, 0);
+	scene04_stopArcade();
+}
+
+// CSc04Controller::SlowDownBall / SpeedUpBall: frame delay of 73 ms for the big ball movements
+static void scene04_slowDownBall() {
+	if (AniObject *ball = g_ngi->_currentScene->findAniObjectById(kAniBigBall, 0)) {
+		for (Movement *movement : ball->_movements)
+			movement->_loopDelay = 73;
+	}
+	g_vars->scene04_ballSlow = true;
+}
+
+static void scene04_speedUpBall() {
+	if (!g_vars->scene04_ballSlow)
+		return;
+	if (AniObject *ball = g_ngi->_currentScene->findAniObjectById(kAniBigBall, 0)) {
+		for (Movement *movement : ball->_movements)
+			movement->_loopDelay = 0;
+	}
+	g_vars->scene04_ballSlow = false;
+}
+
+// CSc04Controller::TryBall: a big ball rolls in now and then while the hero is on the ladder
+static void scene04_tryBall() {
+	AniObject *ball = g_ngi->_currentScene->findAniObjectById(kAniBigBall, 0);
+	if (!g_vars->scene04_dudeOnLadder || (ball && (ball->_flags & 4)) || !g_vars->scene04_ladder)
+		return;
+	if (g_vars->scene04_ladder->getCurrentStep(g_ngi->_aniMan) <= 3 || g_ngi->_rnd.getRandomNumber(49) != 0)
+		return;
+
+	runQueue(g_vars->scene04_ballFromRight ? kQueueBallWalkRight : kQueueBallWalkLeft, 0);
+	g_vars->scene04_ballFromRight = !g_vars->scene04_ballFromRight;
+	scene04_slowDownBall();
+	g_vars->scene04_bigBallCounter = 0;
+}
+
+// CSc04Controller::OnUpdate: the arcade music (start, loop until MSG_STOP_MUS, stop) and the balls
+static void scene04_updateArcade(uint32 elapsed) {
+	if (g_vars->scene04_soundPlaying) {
+		if (!scene04_isPlaying(kSoundStart) && !scene04_isPlaying(kSoundLoop) && !scene04_isPlaying(kSoundStop1) &&
+				!scene04_isPlaying(kSoundStop2) && !g_vars->scene04_musicStopped)
+			g_ngi->playSound(kSoundLoop, 1);
+	} else if (!scene04_isPlaying(kSoundStop2) && !scene04_isPlaying(kSoundLoop) && g_ngi->_currentScene->_behaviorController) {
+		g_ngi->_currentScene->_behaviorController->enableAllMusic();
+	}
+
+	if (g_vars->scene04_dudeOnLadder && g_vars->scene04_soundPlaying) {
+		g_vars->scene04_bigBallCounter += elapsed;
+		if (g_vars->scene04_bigBallCounter > 24600)
+			scene04_tryBall();
+	}
+}
+
+// The messages that the Android scene 4 identifies by name (CSc04Controller::OnMessage)
+static bool sceneHandler04_namedMessage(const Common::String &name) {
+	if (name == "MSG_STOP_MUS") {
+		g_vars->scene04_musicStopped = true;
+		scene04_stopSoundById(kSoundLoop);
+		g_ngi->playSound(kSoundStop2, 0);
+		if (g_vars->scene04_lamps)
+			g_vars->scene04_lamps->_flags &= ~4;
+		return true;
+	}
+	if (name == "MSG_DO_START_ARCADE") {
+		if (g_vars->scene04_soundPlaying)
+			scene04_stopArcade();
+		scene04_startArcade();
+		return true;
+	}
+	if (name == "MSG_SC4_NEXT_LAMP") {
+		// the lamps light up one by one while the red movement runs
+		AniObject *lamps = g_vars->scene04_lamps;
+		if (lamps && lamps->_movement && lamps->_movement->_id == kMovLampsToRed &&
+				lamps->_movement->_curFrame < (int)lamps->_movement->_phases.size() - 1)
+			lamps->_movement->setCurFrame(lamps->_movement->_curFrame + 1);
+		return true;
+	}
+	if (name == "MSG_SC4_SHOW_HINT") {
+		// the three icons of the arcade; the hint of the hint manager is not ported
+		warning("STUB/untested: CHintManager::ShowHint (MSG_SC4_SHOW_HINT)");
+		g_ngi->arcadeInterface().init(400, -100, -64, 0, 3, 0, true);
+		g_ngi->arcadeInterface().scrollIn();
+		return true;
+	}
+	return false;
+}
+
 int sceneHandler04(Command *ex) {
 	if (ex->_cmd != kCmdMessage)
+		return 0;
+
+	if (g_ngi->isAndroidFullPipe() && !ex->_messageName.empty() && sceneHandler04_namedMessage(ex->_messageName))
 		return 0;
 
 	switch (ex->_messageNum) {
@@ -1467,8 +1768,12 @@ int sceneHandler04(Command *ex) {
 			g_vars->scene04_walkingKozyawka = nullptr;
 		}
 
-		if (g_vars->scene04_soundPlaying)
-			sceneHandler04_walkKozyawka();
+		if (g_vars->scene04_soundPlaying) {
+			if (g_ngi->isAndroidFullPipe())
+				scene04_startKozawka(false);
+			else
+				sceneHandler04_walkKozyawka();
+		}
 
 		break;
 
@@ -1489,6 +1794,8 @@ int sceneHandler04(Command *ex) {
 
 			// Android: CFPController scrolls (UpdateScroll for the ladder), Scene::update drives behaviors
 			if (g_ngi->isAndroidFullPipe()) {
+				scene04_updateArcade(ex->_param);
+
 				// CSc04Controller::RecalcSpring: one tick per update when 83 ms have passed, jar on the spring
 				g_vars->scene04_tickTime += ex->_param;
 				if (g_vars->scene04_tickTime > 83) {

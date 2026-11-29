@@ -150,6 +150,13 @@ Vars::Vars() {
 	scene04_lastKozyawka = nullptr;
 	scene04_springDelay = 0;
 	scene04_tickTime = 0;
+	scene04_kozawDelayK = 1.0f;
+	scene04_kozawStartDelay = 0.0f;
+	scene04_clockDelayK = 1.0f;
+	scene04_musicStopped = false;
+	scene04_ballFromRight = false;
+	scene04_ballSlow = false;
+	scene04_lamps = nullptr;
 	scene04_bottleY = 0;
 	scene04_ladderOffset = 0;
 

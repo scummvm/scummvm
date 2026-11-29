@@ -57,6 +57,7 @@ class BaseModalObject;
 BaseModalObject *sceneNotebook_create();
 void sceneNotebook_show();
 void sceneController_initInventory();
+void sceneController_skipArcade();
 bool sceneTutorial_isCompleted();
 class Chapter;
 void sceneChapter_show(Chapter &chapter, bool isStart);
@@ -88,6 +89,7 @@ int sceneHandler03(Command *cmd);
 
 int scene04_updateCursor();
 void scene04_initScene(Scene *sc);
+void scene04_skipArcade();
 int sceneHandler04(Command *cmd);
 
 void scene05_initScene(Scene *sc);
@@ -326,6 +328,14 @@ public:
 	int scene04_springOffset;
 	AniObject *scene04_lastKozyawka;
 	int scene04_springDelay;
+	// Android arcade (CSc04Controller)
+	float scene04_kozawDelayK; // sc_4_settings.xml: KOZAWKA frameDelayK, startDelay, CLOCK frameDelayK
+	float scene04_kozawStartDelay;
+	float scene04_clockDelayK;
+	bool scene04_musicStopped; // MSG_STOP_MUS: the stop jingle plays, the loop must not restart
+	bool scene04_ballFromRight; // the next big ball comes from the right
+	bool scene04_ballSlow;
+	AniObject *scene04_lamps;
 	uint32 scene04_tickTime; // Android: milliseconds not yet used by a Windows tick (83 ms)
 	int scene04_musicStage;
 

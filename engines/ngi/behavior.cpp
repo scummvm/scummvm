@@ -52,6 +52,14 @@ void BehaviorController::enableAllMusic() {
 		track._enabled = true;
 }
 
+void BehaviorController::disableAllMusic() {
+	for (BehaviorSound &track : _music) {
+		if (Sound *sound = g_ngi->findSound(track._soundId))
+			sound->stop();
+		track._enabled = false;
+	}
+}
+
 BehaviorAni &BehaviorController::addAni(int16 objectId, int16 sceneId, int flags) {
 	_behaviors.push_back(BehaviorAni());
 	BehaviorAni &behavior = _behaviors.back();
