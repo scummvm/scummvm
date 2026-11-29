@@ -28,6 +28,7 @@
 #include "ngi/fullpipe/sc14controller.h"
 #include "ngi/fullpipe/sc17controller.h"
 #include "ngi/fullpipe/sc27controller.h"
+#include "ngi/fullpipe/sc29controller.h"
 #include "ngi/fullpipe/scenecontrollers.h"
 #include "ngi/fullpipe/sc03controller.h"
 #include "ngi/fullpipe/sc04controller.h"
@@ -277,15 +278,6 @@ void Sc26Controller::onShow() {
 
 // CSc28Controller::OnShow: after CFPController::OnShow the margins and offsets of the camera
 void Sc28Controller::onShow() {
-	FPController::onShow();
-	_marginX = 300;
-	_marginY = 200;
-	_offsetX = 400;
-	_offsetY = 300;
-}
-
-// CSc29Controller::OnShow: after CFPController::OnShow the margins and offsets of the camera
-void Sc29Controller::onShow() {
 	FPController::onShow();
 	_marginX = 300;
 	_marginY = 200;
