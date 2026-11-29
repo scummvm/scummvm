@@ -22,6 +22,7 @@
 #include "common/debug.h"
 
 #include "ngi/ngi.h"
+#include "ngi/input.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/lift.h"
 #include "ngi/fullpipe/liftcontroller.h"
@@ -139,8 +140,9 @@ void LiftController::onUpdate(uint32 elapsed) {
 
 // CLiftController::OnMouseLKeyUp: an enabled big button is lit, a tap anywhere else closes the view
 bool LiftController::onMouseLKeyUp(uint32 id, float x, float y) {
-	AniObject *hit = _scene->findAniObjectAtPos(x, y);
-	if (hit && hit->_id == kAniLiftButtonBig && hit->_statics && isStaticsNormal(hit->_statics->_staticsId, true)) {
+	GameObject *object = g_ngi->_inputController->getInteractHitObject();
+	AniObject *hit = object && object->_id == kAniLiftButtonBig ? static_cast<AniObject *>(object) : nullptr;
+	if (hit && hit->_statics && isStaticsNormal(hit->_statics->_staticsId, true)) {
 		_selected = hit;
 		g_ngi->playSound(SND_CMN_032, 0); // CSoundManager::Play(0xDBD)
 		_selected->setStatic(getStaticsHilite(_selected->_statics->_staticsId, true));
@@ -153,8 +155,9 @@ bool LiftController::onMouseLKeyUp(uint32 id, float x, float y) {
 // CLiftController::GetCursorType: the hand over an enabled big button. Cursors of pushed scenes
 // are not driven by controllers yet (D11); the cursor 4 list check is not ported
 int LiftController::getCursorType(float x, float y) {
-	AniObject *hit = _scene->findAniObjectAtPos(x, y);
-	return hit && hit->_id == kAniLiftButtonBig && hit->_statics && isStaticsNormal(hit->_statics->_staticsId, true);
+	GameObject *object = g_ngi->_inputController->getInteractHitObject();
+	AniObject *hit = object && object->_id == kAniLiftButtonBig ? static_cast<AniObject *>(object) : nullptr;
+	return hit && hit->_statics && isStaticsNormal(hit->_statics->_staticsId, true);
 }
 
 } // End of namespace NGI

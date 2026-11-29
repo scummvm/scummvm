@@ -308,8 +308,12 @@ bool NGIEngine::handleGuiEvent(const Common::Event &event) {
 	if (event.type == Common::EVENT_LBUTTONDOWN)
 		_touchDown = true;
 	if (event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_LBUTTONUP || event.type == Common::EVENT_RBUTTONDOWN ||
-			event.type == Common::EVENT_RBUTTONUP || (event.type == Common::EVENT_MOUSEMOVE && _touchDown))
+			event.type == Common::EVENT_RBUTTONUP || (event.type == Common::EVENT_MOUSEMOVE && _touchDown)) {
 		_mouseScreenPos = event.mouse;
+		// CRender::EventProc: a pointer move goes to CCursorController::OnMouseMove
+		if (_inputController)
+			_inputController->onMouseMove(event.mouse.x, event.mouse.y);
+	}
 	if (event.type == Common::EVENT_LBUTTONUP)
 		_touchDown = false;
 	if (event.type == Common::EVENT_SCREEN_CHANGED) {

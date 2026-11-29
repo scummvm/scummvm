@@ -23,6 +23,7 @@
 #include "common/hashmap.h"
 
 #include "ngi/ngi.h"
+#include "ngi/input.h"
 #include "ngi/messages.h"
 #include "ngi/motion.h"
 #include "ngi/fullpipe/objectnames.h"
@@ -173,13 +174,13 @@ AniObject *FPController::hero() const {
 	return g_ngi->_aniMan;
 }
 
-// CCursorController +72, +76: the position of the cursor in scene coordinates
+// CCursorController +72, +76: the position of the cursor (the hot spot) in scene coordinates
 float FPController::cursorX() const {
-	return g_ngi->_mouseScreenPos.x + _scene->_x;
+	return g_ngi->_inputController->_hotSceneX;
 }
 
 float FPController::cursorY() const {
-	return g_ngi->_mouseScreenPos.y + _scene->_y;
+	return g_ngi->_inputController->_hotSceneY;
 }
 
 // CRender +24 as the scroll functions read it: only a scene wider than the game area scrolls
