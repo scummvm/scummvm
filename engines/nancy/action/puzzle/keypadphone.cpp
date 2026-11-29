@@ -71,11 +71,18 @@ void KeypadPhone::readData(Common::SeekableReadStream &stream) {
 	readFilename(stream, _imageName);
 	_pressedTicks = (int32)(stream.readFloatLE() * kTicksPerSecond);
 
+	// Nancy18 keeps the right and bottom edges out of the buttons
+	const bool isExclusive = g_nancy->getGameType() >= kGameTypeNancy18;
 	_buttons.resize(stream.readUint16LE());
 	for (Button &button : _buttons) {
 		button.key = stream.readByte();
-		readRect(stream, button.src);
-		readRect(stream, button.dest);
+		if (isExclusive) {
+			readExclusiveRect(stream, button.src);
+			readExclusiveRect(stream, button.dest);
+		} else {
+			readRect(stream, button.src);
+			readRect(stream, button.dest);
+		}
 		button.sound.readData(stream);
 	}
 
