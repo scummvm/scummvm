@@ -33,6 +33,7 @@
 #include "graphics/surface.h"
 
 #include "ngi/ngi.h"
+#include "ngi/scenecontroller.h"
 #include "ngi/fullpipe/arcadeinterface.h"
 #include "ngi/fullpipe/fpcontroller.h"
 #include "ngi/fullpipe/chaptermanager.h"
@@ -312,6 +313,9 @@ bool NGIEngine::handleGuiEvent(const Common::Event &event) {
 		_touchDown = false;
 	if (event.type == Common::EVENT_SCREEN_CHANGED) {
 		return true;
+	} else if (_sceneStack.size() > 1) {
+		// the dialogs of the Android build are scenes on the stack (CGame::OnMouse*)
+		return handleSceneStackEvent(event);
 	} else if (_modalObject) {
 		const bool back = (event.type == Common::EVENT_KEYUP &&
 				(event.kbd.keycode == Common::KEYCODE_ESCAPE || event.kbd.keycode == Common::KEYCODE_AC_BACK)) ||
@@ -730,14 +734,23 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 	_mouseVirtY = _mouseScreenPos.y + _sceneRect.top;
 
 	Scene *scene = _currentScene;
-	const bool hadModal = _modalObject != nullptr;
+	// Android dialogs are scenes on the stack: while one is on top the scene below does not run
+	const bool hadDialog = timedUpdates && _sceneStack.size() > 1;
+	const bool hadModal = _modalObject != nullptr || hadDialog;
+	if (hadDialog) {
+		Scene *top = getCurrentScene();
+		top->update(elapsed);
+		if (top == getCurrentScene() && top->_controller)
+			top->_controller->onUpdate(elapsed);
+		redraw = true;
+	}
 	if (!hadModal && (timedUpdates || _flgGameIsRunning)) {
 		redraw |= _gameLoader->updateContent(elapsed);
-		if (usesXMLProject() && !_modalObject && scene == _currentScene && scene->_sceneId == SC_INTRO1)
+		if (usesXMLProject() && !isDialogShown() && scene == _currentScene && scene->_sceneId == SC_INTRO1)
 			redraw |= sceneIntro_updateAndroid(elapsed, brightness);
 		if (timedUpdates)
 			processMessages();
-		if (usesXMLProject() && !_modalObject && !_gameLoader->_preloadSceneId) {
+		if (usesXMLProject() && !isDialogShown() && !_gameLoader->_preloadSceneId) {
 			updateSceneLogic(elapsed);
 			sceneTutorial_check();
 		}
@@ -762,7 +775,7 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 		debugC(2, kDebugDrawing, "Switched scene from %d to %d", scene->_sceneId, _currentScene->_sceneId);
 		redraw = true;
 	}
-	if (timedUpdates && !_modalObject && _gameLoader->_preloadSceneId) {
+	if (timedUpdates && !isDialogShown() && _gameLoader->_preloadSceneId) {
 		if (!_gameLoader->setScene(_gameLoader->_preloadSceneId, _gameLoader->_preloadEntranceId))
 			return Common::Error(Common::kNoGameDataFoundError, "Could not enter the requested scene");
 		_gameLoader->_preloadSceneId = _gameLoader->_preloadEntranceId = 0;
@@ -773,6 +786,11 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 	if (_modalObject) {
 		if (timedUpdates || _flgGameIsRunning)
 			_modalObject->update();
+	} else if (timedUpdates && _sceneStack.size() > 1) {
+		// CGame::Render over the stack of scenes
+		renderSceneStack();
+		if (brightness < 255)
+			drawAlphaRectangle(0, 0, _backgroundSurface.w, _backgroundSurface.h, brightness);
 	} else if (_currentScene && (timedUpdates ? redraw : renderScene)) {
 		_currentScene->render();
 		if (_inventoryScene) {

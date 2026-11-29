@@ -31,6 +31,10 @@
 #include "ngi/objects.h"
 #include "ngi/anihandler.h"
 #include "ngi/fullpipe/chaptermanager.h"
+#include "ngi/fullpipe/chaptercontroller.h"
+#include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/fpcontroller.h"
+#include "ngi/scene.h"
 #include "ngi/messages.h"
 #include "ngi/fullpipe/scenes.h"
 #include "ngi/fullpipe/taskmanager.h"
@@ -210,8 +214,17 @@ void ChapterManager::showChapterDialog(const Common::String &id, bool isStart) {
 		return;
 	}
 
-	if ((chapter->_countShow != 1 || !isStart) && (chapter->_countShow != 2 || isStart))
-		sceneChapter_show(*chapter, isStart);
+	if ((chapter->_countShow == 1 && isStart) || (chapter->_countShow == 2 && !isStart))
+		return;
+
+	// the controller of the scene SC_CHAPTER gets the chapter, then the scene is pushed
+	Scene *scene = g_ngi->findScene(SC_CHAPTER);
+	if (!scene)
+		return;
+	if (!scene->_controller)
+		createSceneController(SC_CHAPTER);
+	static_cast<ChapterController *>(scene->_controller.get())->showDialog(chapter, isStart);
+	g_ngi->pushScene(SC_CHAPTER);
 }
 
 // CChapterManager::GetXmlData / SetXmlData

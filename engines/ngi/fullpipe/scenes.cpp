@@ -43,43 +43,6 @@
 
 namespace NGI {
 
-void Fader::startFade(uint32 fadeIn, uint32 hold, uint32 fadeOut) {
-	_durations[kFadeIn] = fadeIn;
-	_durations[kHold] = hold;
-	_durations[kFadeOut] = fadeOut;
-	_stage = kFadeIn;
-	_elapsed = 0;
-	_brightness = 0;
-}
-
-void Fader::fadeOut() {
-	if (active() && _stage != kFadeOut) {
-		_stage = kFadeOut;
-		_elapsed = 0;
-	}
-}
-
-void Fader::update(uint32 elapsed) {
-	if (!active())
-		return;
-	const uint32 duration = _durations[_stage];
-	if (elapsed < duration - _elapsed) {
-		// CFader samples the current alpha before advancing its timer.
-		if (_stage != kHold) {
-			const byte level = (uint64)_elapsed * 255 / duration;
-			_brightness = _stage == kFadeIn ? level : 255 - level;
-		}
-		_elapsed += elapsed;
-		return;
-	}
-
-	_brightness = _stage == kFadeOut ? 0 : 255;
-	_elapsed = 0;
-	do {
-		_stage = (Stage)(_stage + 1);
-	} while (active() && !_durations[_stage]);
-}
-
 Vars::~Vars() {
 	delete scene03_hintFont;
 }
@@ -617,7 +580,7 @@ void NGIEngine::updateSceneLogic(uint32 elapsed) {
 	// CFPController::OnUpdate
 	if (_tremble && _currentScene) {
 		// the hint only shakes when nothing else is going on: the tutorial is completed and none is shown
-		const bool idle = sceneTutorial_isCompleted() && !_modalObject;
+		const bool idle = sceneTutorial_isCompleted() && !isDialogShown();
 		_tremble->onUpdate(elapsed, idle);
 	}
 	if (_taskManager)
@@ -734,6 +697,9 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		if (_currentScene && _currentScene->_guiManager)
 			_currentScene->_guiManager->onHide();
 		_currentScene = scene;
+		// CGame::DoSetScene: the stack holds the scene only
+		_sceneStack.clear();
+		_sceneStack.push_back(scene);
 		scene->_currentEntranceId = entrance._id;
 		FPController &controller = sceneController(*scene);
 		if (scene->_sceneId != SC_INTRO1)

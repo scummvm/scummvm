@@ -35,22 +35,6 @@ class AniObject;
 struct Swinger;
 struct WalkingBearder;
 
-class Fader {
-public:
-	void startFade(uint32 fadeIn, uint32 hold, uint32 fadeOut);
-	void update(uint32 elapsed);
-	void fadeOut();
-	bool active() const { return _stage != kDone; }
-	byte brightness() const { return _brightness; }
-
-private:
-	enum Stage { kFadeIn, kHold, kFadeOut, kDone };
-	Stage _stage = kDone;
-	uint32 _durations[3] = {};
-	uint32 _elapsed = 0;
-	byte _brightness = 255;
-};
-
 int defaultUpdateCursor();
 void sceneTutorial_check();
 class BaseModalObject;
@@ -59,7 +43,6 @@ void sceneNotebook_show();
 void sceneController_initInventory();
 bool sceneTutorial_isCompleted();
 class Chapter;
-void sceneChapter_show(Chapter &chapter, bool isStart);
 
 int sceneIntro_updateCursor();
 void sceneIntro_initScene(Scene *sc);
@@ -254,7 +237,6 @@ public:
 
 	AniObject *sceneIntro_aniin1man;
 	bool sceneIntro_needSleep;
-	Fader sceneIntro_fader;
 	bool sceneIntro_needGetup;
 	bool sceneIntro_skipIntro;
 	bool sceneIntro_playing;

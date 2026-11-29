@@ -4,6 +4,7 @@ MODULE_OBJS = \
 	anihandler.o \
 	behavior.o \
 	console.o \
+	fader.o \
 	font.o \
 	gameloader.o \
 	gfx.o \
@@ -77,6 +78,7 @@ MODULE_OBJS = \
 	box2d/Rope/b2Rope.o \
 	fullpipe/achievements.o \
 	fullpipe/arcadeinterface.o \
+	fullpipe/chaptercontroller.o \
 	fullpipe/chaptermanager.o \
 	fullpipe/floaters.o \
 	fullpipe/fpcontroller.o \
@@ -119,7 +121,6 @@ MODULE_OBJS = \
 	fullpipe/scene36.o \
 	fullpipe/scene37.o \
 	fullpipe/scene38.o \
-	fullpipe/sceneChapter.o \
 	fullpipe/sceneDbg.o \
 	fullpipe/sceneFinal.o \
 	fullpipe/sceneIntro.o \

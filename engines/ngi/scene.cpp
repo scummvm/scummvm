@@ -35,6 +35,9 @@
 #include "ngi/zcontroller.h"
 #include "ngi/motion.h"
 #include "ngi/gameloader.h"
+#include "ngi/sound.h"
+#include "ngi/guimanager.h"
+#include "backends/keymapper/keymapper.h"
 
 #include "ngi/fullpipe/constants.h"
 
@@ -46,6 +49,145 @@ namespace NGI {
 
 Scene *NGIEngine::findScene(int sceneId) {
 	return _gameProject->findScene(sceneId);
+}
+
+// CGame::GetCurrentScene: the last scene of the stack
+Scene *NGIEngine::getCurrentScene() {
+	return _sceneStack.empty() ? _currentScene : _sceneStack.back();
+}
+
+// CGame::GetSceneInStack
+Scene *NGIEngine::getSceneInStack(uint index) {
+	if (index < _sceneStack.size())
+		return _sceneStack[index];
+	if (index == 0 && _currentScene)
+		return _currentScene;
+	warning("No current scene.");
+	return nullptr;
+}
+
+// CGame::IsSceneInStack
+bool NGIEngine::isSceneInStack(int sceneId) const {
+	for (const Scene *scene : _sceneStack) {
+		if (scene->_sceneId == sceneId)
+			return true;
+	}
+	return false;
+}
+
+// CGame::RemoveSceneInStack
+void NGIEngine::removeSceneInStack(uint index) {
+	if (index < _sceneStack.size())
+		_sceneStack.remove_at(index);
+	else
+		warning("No current scene.");
+}
+
+// CGame::IsInventoryRendered
+bool NGIEngine::isInventoryRendered() {
+	return _inventoryScene && !_sceneStack.empty() && getCurrentScene()->isInventoryRendered();
+}
+
+// CGame::IsInventoryEnabled
+bool NGIEngine::isInventoryEnabled() {
+	return _inventoryScene && isInventoryRendered() && !_sceneStack.empty() && getCurrentScene()->isInventoryEnabled();
+}
+
+// CSoundManager::PauseAll / ResumeInScene: ADAPTATION, the sounds of all the lists of the shown scenes
+void NGIEngine::pauseSceneSounds(bool pause) {
+	for (int i = 0; i < _currSoundListCount; ++i) {
+		SoundList &sounds = *_currSoundList1[i];
+		for (int j = 0; j < sounds.getCount(); ++j)
+			sounds.getSoundByIndex(j).pause(pause);
+	}
+}
+
+// CGame::PushScene: the scene goes on the stack, the sounds below pause
+void NGIEngine::pushScene(int sceneId) {
+	Scene *scene = findScene(sceneId);
+	if (!scene) {
+		warning("Can't find scene");
+		return;
+	}
+	if (_sceneStack.empty() && _currentScene)
+		_sceneStack.push_back(_currentScene);
+	_sceneStack.push_back(scene);
+	// CPreloadManager::PushScene and CScene::ResetCurrLoadingObj (the loading of the scenes) do not exist here
+	pauseSceneSounds(true);
+	// the dialogs use another keymap (the back button closes the dialog)
+	Common::Keymapper *mapper = _system->getEventManager()->getKeymapper();
+	mapper->setGameKeymapState("ngi-default", false);
+	mapper->setGameKeymapState("dialog", true);
+	scene->onShow();
+}
+
+// CGame::PopScene: the current scene is hidden and removed, its sounds stop, those of the scene below go on
+void NGIEngine::popScene() {
+	Scene *scene = getCurrentScene();
+	if (!scene || _sceneStack.size() < 2) {
+		warning("No scene to pop");
+		return;
+	}
+	scene->onHide();
+	if (scene->_soundList)
+		scene->stopAllSounds();
+	_sceneStack.pop_back();
+	pauseSceneSounds(false);
+	if (_sceneStack.size() < 2) {
+		Common::Keymapper *mapper = _system->getEventManager()->getKeymapper();
+		mapper->setGameKeymapState("ngi-default", true);
+		mapper->setGameKeymapState("dialog", false);
+	}
+}
+
+// CGame::Render with a scene stack: a scene draws when all above it are putPrev,
+// the inventory after the last scene that shows it
+void NGIEngine::renderSceneStack() {
+	int inventoryAfter = (int)_sceneStack.size() - 1;
+	for (uint i = 0; i < _sceneStack.size(); i++) {
+		if (!_sceneStack[i]->isInventoryRendered())
+			inventoryAfter = (int)i - 1;
+	}
+	bool first = true;
+	for (uint i = 0; i < _sceneStack.size(); i++) {
+		bool visible = true;
+		for (uint j = i + 1; j < _sceneStack.size(); j++)
+			visible = visible && _sceneStack[j]->_putPrev;
+		if (visible) {
+			_sceneStack[i]->render(first);
+			first = false;
+		}
+		if (inventoryAfter == (int)i && isInventoryRendered() && _inventoryScene) {
+			getGameLoaderInventory()->render();
+			if (_inventoryScene->_guiManager)
+				_inventoryScene->_guiManager->render(_backgroundSurface);
+		}
+	}
+}
+
+// CGame::OnMouse*, OnKeyUp: events go to the current scene; dialog back button = key 4 on Android
+bool NGIEngine::handleSceneStackEvent(const Common::Event &event) {
+	Scene *scene = getCurrentScene();
+	if (!scene)
+		return false;
+	switch (event.type) {
+	case Common::EVENT_LBUTTONDOWN:
+		return scene->onMouseLKeyDown(0, event.mouse.x, event.mouse.y);
+	case Common::EVENT_LBUTTONUP:
+		return scene->onMouseLKeyUp(0, event.mouse.x, event.mouse.y);
+	case Common::EVENT_RBUTTONDOWN:
+		return scene->onMouseRKeyDown(0, event.mouse.x, event.mouse.y);
+	case Common::EVENT_RBUTTONUP:
+		return scene->onMouseRKeyUp(0, event.mouse.x, event.mouse.y);
+	case Common::EVENT_MOUSEMOVE:
+		return scene->onMouseMove(0, event.mouse.x, event.mouse.y);
+	case Common::EVENT_CUSTOM_ENGINE_ACTION_END:
+		if (event.customType == kActionCloseDialog)
+			scene->onKeyUp(4); // AKEYCODE_BACK
+		return true;
+	default:
+		return false;
+	}
 }
 
 Scene *GameProject::findScene(int sceneId) {
@@ -728,6 +870,101 @@ void Scene::renderDebug() {
 	// CMotion8Controller::RenderDbg (the grid) has no counterpart yet
 }
 
+// CScene::OnShow (the parts that are ported): the controller, the behaviors
+void Scene::onShow() {
+	if (_behaviorController)
+		_behaviorController->onShow(*this);
+	if (_controller)
+		_controller->onShow();
+}
+
+// CScene::OnHide (the parts that are ported): the controller and the GUI
+void Scene::onHide() {
+	if (_controller)
+		_controller->onHide();
+	// CBehaviorController::OnHide (stops the behavior sounds) and CPhysListener::OnHide are not ported
+	if (_guiManager)
+		_guiManager->onHide();
+}
+
+// CScene::OnMouseLKeyDown: controller (Top), GUI, controller
+bool Scene::onMouseLKeyDown(uint32 id, float x, float y) {
+	const float sceneX = x + _x;
+	const float sceneY = y + _y;
+	if (!_controller || !_controller->onMouseLKeyDownTop(id, sceneX, sceneY)) {
+		if (!_guiManager || !_guiManager->onMouseLKeyDown(Common::Point(x, y))) {
+			if (_controller)
+				_controller->onMouseLKeyDown(id, sceneX, sceneY);
+		}
+	}
+	return false;
+}
+
+// CScene::OnMouseLKeyUp: the same order; when none of them handles it the interaction under the cursor starts (CInteractionController::FindInteraction
+// and TryStartInteract: not ported here, the controllers of the scenes do it, see FPController::onTap)
+bool Scene::onMouseLKeyUp(uint32 id, float x, float y) {
+	const float sceneX = x + _x;
+	const float sceneY = y + _y;
+	if (!_controller || !_controller->onMouseLKeyUpTop(id, sceneX, sceneY)) {
+		if (!_guiManager || !_guiManager->onMouseLKeyUp(Common::Point(x, y))) {
+			if (_controller)
+				_controller->onMouseLKeyUp(id, sceneX, sceneY);
+		}
+	}
+	return false;
+}
+
+bool Scene::onMouseRKeyDown(uint32 id, float x, float y) {
+	const float sceneX = x + _x;
+	const float sceneY = y + _y;
+	if (!_controller || !_controller->onMouseRKeyDownTop(id, sceneX, sceneY)) {
+		if (!_guiManager || !_guiManager->onMouseRKeyDown(Common::Point(x, y))) {
+			if (_controller)
+				_controller->onMouseRKeyDown(id, sceneX, sceneY);
+		}
+	}
+	return false;
+}
+
+bool Scene::onMouseRKeyUp(uint32 id, float x, float y) {
+	const float sceneX = x + _x;
+	const float sceneY = y + _y;
+	if (!_controller || !_controller->onMouseRKeyUpTop(id, sceneX, sceneY)) {
+		if (!_guiManager || !_guiManager->onMouseRKeyUp(Common::Point(x, y))) {
+			if (_controller)
+				_controller->onMouseRKeyUp(id, sceneX, sceneY);
+		}
+	}
+	return false;
+}
+
+bool Scene::onMouseMove(uint32 id, float x, float y) {
+	const float sceneX = x + _x;
+	const float sceneY = y + _y;
+	if (!_controller || !_controller->onMouseMoveTop(id, sceneX, sceneY)) {
+		if (_guiManager)
+			_guiManager->onMouseMove(Common::Point(x, y));
+		if (_controller)
+			_controller->onMouseMove(id, sceneX, sceneY);
+	}
+	return false;
+}
+
+// CScene::OnKeyUp: the controller
+void Scene::onKeyUp(uint32 key) {
+	if (_controller)
+		_controller->onKeyUp(key);
+}
+
+// CScene::IsInventoryRendered / IsInventoryEnabled: the controller decides
+bool Scene::isInventoryRendered() const {
+	return _controller && _controller->isInventoryRendered();
+}
+
+bool Scene::isInventoryEnabled() const {
+	return _controller && _controller->isInventoryEnabled();
+}
+
 // CScene::SetController: the scene keeps the controller, the controller its scene
 void Scene::setController(ISceneController *controller) {
 	_controller.reset(controller);
@@ -891,7 +1128,7 @@ bool Scene::update(int counterdiff) {
 		for (MessageQueue *queue : *g_ngi->_globalMessageQueueList)
 			changed |= queue->updateCmdUser();
 		processMessages();
-		if (g_ngi->_modalObject || this != g_ngi->_currentScene)
+		if (g_ngi->_modalObject || this != g_ngi->getCurrentScene())
 			return true;
 	}
 	if (_guiManager)

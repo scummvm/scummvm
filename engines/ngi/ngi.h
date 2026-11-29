@@ -34,6 +34,7 @@
 
 #include "engines/engine.h"
 #include "ngi/console.h"
+#include "ngi/fader.h"
 
 namespace Audio {
 class SoundHandle;
@@ -343,6 +344,8 @@ public:
 	int32 _lastButtonUpTicks;
 
 	BaseModalObject *_modalObject;
+	/** CFader (CSingleton<CFader> in the original) */
+	Fader _fader;
 
 	int (*_updateScreenCallback)();
 	int (*_updateCursorCallback)();
@@ -372,6 +375,26 @@ public:
 	void updateSceneLogic(uint32 elapsed);
 	bool doSetScene(const Entrance &entrance);
 	Scene *findScene(int sceneId);
+
+	// CGame +72: the stack of scenes; PushScene puts dialogs over it. _currentScene is its first scene
+	Common::Array<Scene *> _sceneStack;
+	Scene *getCurrentScene();
+	Scene *getSceneInStack(uint index);
+	bool isSceneInStack(int sceneId) const;
+	void removeSceneInStack(uint index);
+	void pushScene(int sceneId);
+	void popScene();
+	/** CGame::IsInventoryRendered / IsInventoryEnabled: asked of the current scene controller */
+	bool isInventoryRendered();
+	bool isInventoryEnabled();
+	/** CGame::Render for a stack with dialogs: the scenes visible through the ones above (putPrev) */
+	void renderSceneStack();
+	/** CGame::OnMouse*, OnKeyUp for the current scene of a stack with dialogs */
+	bool handleSceneStackEvent(const Common::Event &event);
+	/** Pauses or resumes the sounds of the scenes (CSoundManager::PauseAll / ResumeInScene) */
+	void pauseSceneSounds(bool pause);
+	/** A dialog is shown over the scene: a modal object, or (Android) a scene pushed on the stack */
+	bool isDialogShown() const { return _modalObject || _sceneStack.size() > 1; }
 	void setSceneMusicParameters(GameVar *var);
 	int convertScene(int scene);
 	int getSceneEntrance(int scene);

@@ -98,6 +98,20 @@ class Scene : public Background {
 	void setController(ISceneController *controller);
 	/** CScene +392 (GetCurrentEntranceId): the entrance the scene was shown through, 0 if none */
 	int _currentEntranceId = 0;
+	/** CScene +37 (SCENE putPrev): the scene is drawn over the one below it instead of replacing it */
+	bool _putPrev = false;
+	/** CScene::OnShow / OnHide: the parts that the controllers, the behaviors and the GUI need */
+	void onShow();
+	void onHide();
+	/** CScene::OnMouseLKeyDown ...: controller (Top), GUI, controller */
+	bool onMouseLKeyDown(uint32 id, float x, float y);
+	bool onMouseLKeyUp(uint32 id, float x, float y);
+	bool onMouseRKeyDown(uint32 id, float x, float y);
+	bool onMouseRKeyUp(uint32 id, float x, float y);
+	bool onMouseMove(uint32 id, float x, float y);
+	void onKeyUp(uint32 key);
+	bool isInventoryRendered() const;
+	bool isInventoryEnabled() const;
 	void (*_guiEventHandler)(Scene &, const Common::String &, const Common::String &) = nullptr;
 	void onGuiEvent(const Common::String &id, const Common::String &event);
 	Common::Array<MessageQueue *> _messageQueues;

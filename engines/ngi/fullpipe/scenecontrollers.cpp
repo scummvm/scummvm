@@ -24,6 +24,7 @@
 #include "ngi/fullpipe/scenecontrollers.h"
 #include "ngi/fullpipe/sc03controller.h"
 #include "ngi/fullpipe/sc04controller.h"
+#include "ngi/fullpipe/chaptercontroller.h"
 
 namespace NGI {
 
@@ -456,6 +457,9 @@ void createSceneController(int sceneId) {
 		break;
 	case SC_38:
 		new Sc38Controller(sceneId);
+		break;
+	case SC_CHAPTER:
+		new ChapterController(sceneId);
 		break;
 	default:
 		new FPController(sceneId);

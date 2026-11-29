@@ -1431,7 +1431,7 @@ void NGIEngine::drawWidescreenBars() {
 	// the flag belongs to the scene shown last (DoSetScene, PushScene, PopScene: CRender::SetSrcRect)
 	const Scene *scene = _modalObject ? _modalObject->getScene() : nullptr;
 	if (!scene)
-		scene = _currentScene;
+		scene = getCurrentScene();
 	if (_wideOfs <= 0 || !scene || !scene->hasWidescreenBars())
 		return;
 

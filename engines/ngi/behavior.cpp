@@ -91,6 +91,8 @@ void BehaviorController::onShow(Scene &scene) {
 			behavior._elapsed = 0;
 		}
 	}
+	if (scene._putPrev) // CBehaviorController::OnShow: music only for a replacing scene (+37 == 0)
+		return;
 	for (int i = 0; i < g_ngi->_currSoundListCount; ++i) {
 		SoundList &list = *g_ngi->_currSoundList1[i];
 		for (int j = 0; j < list.getCount(); ++j) {
