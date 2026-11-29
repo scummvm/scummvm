@@ -25,16 +25,16 @@
 #include "ngi/ngi.h"
 #include "ngi/messages.h"
 #include "ngi/motion.h"
-#include "ngi/objectnames.h"
-#include "ngi/constants.h"
+#include "ngi/fullpipe/objectnames.h"
+#include "ngi/fullpipe/constants.h"
 #include "ngi/gameloader.h"
 #include "ngi/interaction.h"
 #include "ngi/objects.h"
 #include "ngi/gfx.h"
 #include "ngi/statics.h"
 #include "ngi/scene.h"
-#include "ngi/taskmanager.h"
-#include "ngi/tremble.h"
+#include "ngi/fullpipe/taskmanager.h"
+#include "ngi/fullpipe/tremble.h"
 
 namespace NGI {
 

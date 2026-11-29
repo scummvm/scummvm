@@ -21,7 +21,7 @@
 
 #include "ngi/ngi.h"
 
-#include "ngi/constants.h"
+#include "ngi/fullpipe/constants.h"
 #include "ngi/detection.h"
 #include "ngi/gameloader.h"
 #include "ngi/interaction.h"

@@ -22,10 +22,10 @@
 #include "ngi/ngi.h"
 
 #include "ngi/objects.h"
-#include "ngi/objectnames.h"
-#include "ngi/constants.h"
+#include "ngi/fullpipe/objectnames.h"
+#include "ngi/fullpipe/constants.h"
 #include "ngi/motion.h"
-#include "ngi/scenes.h"
+#include "ngi/fullpipe/scenes.h"
 #include "ngi/scene.h"
 #include "ngi/statics.h"
 #include "ngi/messages.h"

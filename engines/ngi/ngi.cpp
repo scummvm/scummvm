@@ -32,10 +32,10 @@
 #include "graphics/surface.h"
 
 #include "ngi/ngi.h"
-#include "ngi/chaptermanager.h"
-#include "ngi/notebook.h"
-#include "ngi/taskmanager.h"
-#include "ngi/tremble.h"
+#include "ngi/fullpipe/chaptermanager.h"
+#include "ngi/fullpipe/notebook.h"
+#include "ngi/fullpipe/taskmanager.h"
+#include "ngi/fullpipe/tremble.h"
 #include "ngi/detection.h"
 #include "ngi/gameloader.h"
 #include "ngi/messages.h"
@@ -44,10 +44,10 @@
 #include "ngi/input.h"
 #include "ngi/motion.h"
 #include "ngi/statics.h"
-#include "ngi/scenes.h"
-#include "ngi/floaters.h"
+#include "ngi/fullpipe/scenes.h"
+#include "ngi/fullpipe/floaters.h"
 #include "ngi/console.h"
-#include "ngi/constants.h"
+#include "ngi/fullpipe/constants.h"
 namespace NGI {
 
 NGIEngine *g_ngi = nullptr;

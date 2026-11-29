@@ -28,7 +28,7 @@
 #include "ngi/gameloader.h"
 #include "ngi/statics.h"
 #include "ngi/interaction.h"
-#include "ngi/constants.h"
+#include "ngi/fullpipe/constants.h"
 
 namespace NGI {
 

@@ -1,14 +1,10 @@
 MODULE := engines/ngi
 
 MODULE_OBJS = \
-	achievements.o \
 	anihandler.o \
 	behavior.o \
-	chaptermanager.o \
 	console.o \
-	floaters.o \
 	font.o \
-	fpcontroller.o \
 	gameloader.o \
 	gfx.o \
 	guimanager.o \
@@ -16,7 +12,6 @@ MODULE_OBJS = \
 	input.o \
 	interaction.o \
 	inventory.o \
-	lift.o \
 	messagehandlers.o \
 	messages.o \
 	metaengine.o \
@@ -24,17 +19,13 @@ MODULE_OBJS = \
 	motion.o \
 	ngi.o \
 	ngiarchive.o \
-	notebook.o \
 	physics.o \
 	scene.o \
 	sceneobjects.o \
-	scenes.o \
 	sound.o \
 	stateloader.o \
 	statesaver.o \
 	statics.o \
-	taskmanager.o \
-	tremble.o \
 	utils.o \
 	xmlproject.o \
 	zcontroller.o \
@@ -83,6 +74,12 @@ MODULE_OBJS = \
 	box2d/Dynamics/b2World.o \
 	box2d/Dynamics/b2WorldCallbacks.o \
 	box2d/Rope/b2Rope.o \
+	fullpipe/achievements.o \
+	fullpipe/chaptermanager.o \
+	fullpipe/floaters.o \
+	fullpipe/fpcontroller.o \
+	fullpipe/lift.o \
+	fullpipe/notebook.o \
 	fullpipe/scene01.o \
 	fullpipe/scene02.o \
 	fullpipe/scene03.o \
@@ -126,7 +123,10 @@ MODULE_OBJS = \
 	fullpipe/sceneIntro.o \
 	fullpipe/sceneIntroDemo.o \
 	fullpipe/sceneNotebook.o \
-	fullpipe/sceneTutorial.o
+	fullpipe/sceneTutorial.o \
+	fullpipe/scenes.o \
+	fullpipe/taskmanager.o \
+	fullpipe/tremble.o
 
 # This module can be built as a plugin
 ifeq ($(ENABLE_NGI), DYNAMIC_PLUGIN)

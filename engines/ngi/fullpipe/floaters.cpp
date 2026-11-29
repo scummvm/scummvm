@@ -20,14 +20,14 @@
  */
 
 #include "ngi/ngi.h"
-#include "ngi/floaters.h"
+#include "ngi/fullpipe/floaters.h"
 #include "ngi/utils.h"
 #include "ngi/objects.h"
 #include "ngi/motion.h"
 #include "ngi/statics.h"
 #include "ngi/scene.h"
-#include "ngi/constants.h"
-#include "ngi/objectnames.h"
+#include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/objectnames.h"
 
 namespace NGI {
 

@@ -22,8 +22,8 @@
 #include "ngi/ngi.h"
 
 #include "ngi/objects.h"
-#include "ngi/objectnames.h"
-#include "ngi/constants.h"
+#include "ngi/fullpipe/objectnames.h"
+#include "ngi/fullpipe/constants.h"
 
 #include "ngi/scene.h"
 #include "ngi/statics.h"

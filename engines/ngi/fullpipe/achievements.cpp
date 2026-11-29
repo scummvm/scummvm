@@ -23,7 +23,7 @@
 #include "common/hashmap.h"
 
 #include "ngi/ngi.h"
-#include "ngi/achievements.h"
+#include "ngi/fullpipe/achievements.h"
 
 namespace NGI {
 

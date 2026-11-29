@@ -22,13 +22,13 @@
 #include "engines/metaengine.h"
 #include "ngi/ngi.h"
 
-#include "ngi/constants.h"
+#include "ngi/fullpipe/constants.h"
 #include "ngi/gameloader.h"
 #include "ngi/messages.h"
 #include "ngi/modal.h"
 #include "ngi/motion.h"
-#include "ngi/objectnames.h"
-#include "ngi/scenes.h"
+#include "ngi/fullpipe/objectnames.h"
+#include "ngi/fullpipe/scenes.h"
 #include "ngi/statics.h"
 
 #include "engines/savestate.h"

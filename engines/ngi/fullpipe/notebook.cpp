@@ -27,13 +27,13 @@
 #include "ngi/gameloader.h"
 #include "ngi/objects.h"
 #include "ngi/anihandler.h"
-#include "ngi/chaptermanager.h"
+#include "ngi/fullpipe/chaptermanager.h"
 #include "ngi/guimanager.h"
-#include "ngi/notebook.h"
+#include "ngi/fullpipe/notebook.h"
 #include "ngi/scene.h"
-#include "ngi/scenes.h"
+#include "ngi/fullpipe/scenes.h"
 #include "ngi/sound.h"
-#include "ngi/taskmanager.h"
+#include "ngi/fullpipe/taskmanager.h"
 
 namespace NGI {
 

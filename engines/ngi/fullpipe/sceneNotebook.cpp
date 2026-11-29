@@ -21,16 +21,16 @@
 
 
 #include "ngi/ngi.h"
-#include "ngi/constants.h"
+#include "ngi/fullpipe/constants.h"
 #include "ngi/font.h"
 #include "ngi/gameloader.h"
 #include "ngi/modal.h"
 #include "ngi/anihandler.h"
-#include "ngi/chaptermanager.h"
+#include "ngi/fullpipe/chaptermanager.h"
 #include "ngi/guimanager.h"
-#include "ngi/notebook.h"
-#include "ngi/scenes.h"
-#include "ngi/taskmanager.h"
+#include "ngi/fullpipe/notebook.h"
+#include "ngi/fullpipe/scenes.h"
+#include "ngi/fullpipe/taskmanager.h"
 
 namespace NGI {
 

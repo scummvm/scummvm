@@ -20,14 +20,14 @@
  */
 
 #include "ngi/ngi.h"
-#include "ngi/constants.h"
+#include "ngi/fullpipe/constants.h"
 #include "ngi/font.h"
 #include "ngi/gameloader.h"
 #include "ngi/modal.h"
 #include "ngi/anihandler.h"
 #include "backends/keymapper/keymapper.h"
-#include "ngi/scenes.h"
-#include "ngi/chaptermanager.h"
+#include "ngi/fullpipe/scenes.h"
+#include "ngi/fullpipe/chaptermanager.h"
 #include "common/file.h"
 #include "common/formats/xmlparser.h"
 

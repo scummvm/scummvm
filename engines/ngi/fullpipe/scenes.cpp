@@ -28,14 +28,14 @@
 #include "ngi/motion.h"
 #include "ngi/input.h"
 #include "ngi/behavior.h"
-#include "ngi/floaters.h"
-#include "ngi/taskmanager.h"
+#include "ngi/fullpipe/floaters.h"
+#include "ngi/fullpipe/taskmanager.h"
 
-#include "ngi/constants.h"
-#include "ngi/objectnames.h"
-#include "ngi/scenes.h"
+#include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/objectnames.h"
+#include "ngi/fullpipe/scenes.h"
 #include "ngi/font.h"
-#include "ngi/tremble.h"
+#include "ngi/fullpipe/tremble.h"
 #include "ngi/interaction.h"
 
 namespace NGI {

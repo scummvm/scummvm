@@ -267,7 +267,7 @@ public:
 	bool scene02_boxOpen;
 
 	AniObject *scene03_eggeater;
-	// Android: the hint over the scene that says how many eggs the egg eater still wants (CSc03Controller +244 the time, +248 the text)
+	// Android: hint over the scene with the eggs still wanted (CSc03Controller +244 time, +248 text)
 	Common::String scene03_hintText;
 	int scene03_hintTimer;
 	BitmapFont *scene03_hintFont;

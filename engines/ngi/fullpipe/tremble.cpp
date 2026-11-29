@@ -31,8 +31,8 @@
 #include "ngi/scene.h"
 #include "ngi/statics.h"
 #include "ngi/gameloader.h"
-#include "ngi/constants.h"
-#include "ngi/tremble.h"
+#include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/tremble.h"
 
 namespace NGI {
 

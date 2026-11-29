@@ -34,7 +34,7 @@
 #include "ngi/motion.h"
 #include "ngi/gameloader.h"
 
-#include "ngi/constants.h"
+#include "ngi/fullpipe/constants.h"
 
 #include "common/algorithm.h"
 #include "common/debug-channels.h"

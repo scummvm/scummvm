@@ -27,14 +27,14 @@
 #include "common/formats/xmlparser.h"
 
 #include "ngi/ngi.h"
-#include "ngi/objectnames.h"
+#include "ngi/fullpipe/objectnames.h"
 #include "ngi/gameloader.h"
 #include "ngi/behavior.h"
 #include "ngi/physics.h"
 #include "ngi/sceneobjects.h"
-#include "ngi/tremble.h"
+#include "ngi/fullpipe/tremble.h"
 #include "ngi/zcontroller.h"
-#include "ngi/constants.h"
+#include "ngi/fullpipe/constants.h"
 #include "ngi/detection.h"
 #include "ngi/messages.h"
 #include "ngi/motion.h"
@@ -43,9 +43,9 @@
 #include "ngi/utils.h"
 #include "ngi/scene.h"
 #include "ngi/statics.h"
-#include "ngi/chaptermanager.h"
-#include "ngi/notebook.h"
-#include "ngi/taskmanager.h"
+#include "ngi/fullpipe/chaptermanager.h"
+#include "ngi/fullpipe/notebook.h"
+#include "ngi/fullpipe/taskmanager.h"
 
 namespace NGI {
 

@@ -28,8 +28,8 @@
 #include "ngi/interaction.h"
 #include "ngi/motion.h"
 
-#include "ngi/constants.h"
-#include "ngi/objectnames.h"
+#include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/objectnames.h"
 
 namespace NGI {
 
