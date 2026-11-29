@@ -36,6 +36,7 @@
 #include "ngi/statics.h"
 #include "ngi/fullpipe/arcadeinterface.h"
 #include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/controllerhelpers.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/sc27controller.h"
 #include "ngi/fullpipe/taskmanager.h"
@@ -45,72 +46,17 @@ namespace NGI {
 
 namespace {
 
-// the marks of the subsystems that are not ported: once per kind
-void warnOnce(const char *what) {
-	static Common::HashMap<Common::String, bool> reported;
-	if (!reported.contains(what)) {
-		reported[what] = true;
-		warning("STUB/untested: %s", what);
-	}
-}
-
-// CAniObject::MoveToStatic (F1B0C) is not ported (the instant chain of linked movements, tracking/entities.csv "pending"); like the other ported controllers
-// the object is put into the statics (SetStatic)
-void moveToStatic(AniObject *ani, int staticsId) {
-	warnOnce("CAniObject::MoveToStatic (CSc27Controller: SetStatic is used)");
-	ani->setStatic(staticsId);
-}
-
-// CMessageQueue::Interrupt (10C882) = CMessageQueue::Stop (10C838): not ported
-void interruptQueue(MessageQueue *queue) {
-	warnOnce("CMessageQueue::Interrupt (CSc27Controller)");
-}
-
 // StopMovement(false) (slot 152), then the object's queue is interrupted (slot 64)
 void stopMovementAndQueue(AniObject *ani) {
 	ani->stopMovement();
 	MessageQueue *queue = ani->getMessageQueue();
 	if (queue)
-		interruptQueue(queue);
+		queue->interrupt(false);
 }
 
 // CBehaviorController::OnSetQueue (F3774): CBehaviorAni::Stop, not ported
 void behaviorOnSetQueue(AniObject *ani) {
 	warnOnce("CBehaviorController::OnSetQueue (CBehaviorAni::Stop, CSc27Controller)");
-}
-
-// CAniObject::GetCurFrame (F112C): -1 without a movement
-int getCurFrame(const AniObject *ani) {
-	if (ani->_movement)
-		return ani->_movement->_curFrame;
-	return -1;
-}
-
-// CAniObject::SetCurFrame (F0C76): only the movement of the object steps (CMovement::SetCurFrame, EFB00). The two flags of the original (a3 = `flag` is kept in
-// CMovement +63, a4 is always 0 here and reaches CMovement::SetFrame, which then runs the command of every phase that it steps over) are not modelled by
-// Movement::setCurFrame
-void setCurFrame(AniObject *ani, int frame, bool flag) {
-	(void)flag;
-	if (ani->_movement)
-		ani->_movement->setCurFrame(frame);
-}
-
-// CCommand(5) with "msg": the message goes to the controllers by its name (CScene::Message), to the scene handlers by its id
-Command *messageCommand(const char *name) {
-	uint32 id = 0;
-	g_ngi->_gameProject->_objectIds.findId(name, id);
-	Command *command = new Command(0, kCmdMessage, id, 0, 0, 0, 0, 0, 0, 0);
-	command->_messageName = name;
-	command->_excFlags |= 3;
-	return command;
-}
-
-// CCommand(3, 1) with "aniId", "moveId" and "copy": START_MOVEMENT that the queue waits for
-Command *movementCommand(const AniObject *ani, int movementId) {
-	Command *command = new Command(ani->_id, kCmdStartMovement, movementId, 0, 0, 0, 1, 0, 0, 0);
-	command->_param = ani->_copyId;
-	command->_excFlags |= 2;
-	return command;
 }
 
 // a double from its two words (the constants of GenerateTest are read from the code)
@@ -216,7 +162,7 @@ void Sc27Controller::manNextFunc(uint32 elapsed) {
 	const int timer = elapsed + _manTimer;
 	if (timer > 83) {
 		_manTimer = timer - 83;
-		int frame = getCurFrame(hero());
+		int frame = hero()->getCurFrame();
 		bool flag = false;
 		if (!_maxPhase) {
 			if (frame > 4) {
@@ -228,7 +174,7 @@ void Sc27Controller::manNextFunc(uint32 elapsed) {
 			}
 		}
 		_arrowScale = (float)(frame - 6) / 5.0f + 0.7f;
-		setCurFrame(hero(), frame, flag);
+		hero()->setCurFrame(frame, flag);
 	} else {
 		_manTimer = timer;
 	}
@@ -260,7 +206,7 @@ void Sc27Controller::switchMaid() {
 			stopMovementAndQueue(_maid);
 			behaviorOnSetQueue(_maid);
 		}
-		moveToStatic(_maid, ST_MID_SWAB2);
+		_maid->moveToStaticChain(ST_MID_SWAB2);
 		_scene->runQueue(QU_MID_SWITCH, 3);
 	}
 }
@@ -272,7 +218,7 @@ void Sc27Controller::switchMaidBack() {
 			stopMovementAndQueue(_maid);
 			behaviorOnSetQueue(_maid);
 		}
-		moveToStatic(_maid, ST_MID_SWAB);
+		_maid->moveToStaticChain(ST_MID_SWAB);
 		_scene->runQueue(QU_MID_SWITCHBACK, 3);
 	}
 }
@@ -282,12 +228,12 @@ void Sc27Controller::doPushButton() {
 	if (g_ngi->getStateId(sO_Driver) == g_ngi->getStateValue(sO_Driver, sO_WithSteering)) {
 		if (!_driver->_movement || _driver->getMessageQueue())
 			stopMovementAndQueue(_driver);
-		moveToStatic(_driver, ST_DRV_VENT);
+		_driver->moveToStaticChain(ST_DRV_VENT);
 		_scene->runQueueWithAni(QU_DRV_PUSHBUTTON, _driver, 2);
 	} else {
 		if (!_driver->_movement || _driver->getMessageQueue())
 			stopMovementAndQueue(_driver);
-		moveToStatic(_driver, ST_DRV_SITNOVENT);
+		_driver->moveToStaticChain(ST_DRV_SITNOVENT);
 		_scene->runQueueWithAni(QU_DRV_PUSHBUTTON_NOVENT, _driver, 2);
 	}
 	_buttonPushed = true;
@@ -299,7 +245,7 @@ void Sc27Controller::onTakeVent() {
 		if (!_maid->_movement || _maid->getMessageQueue()) {
 			stopMovementAndQueue(_maid);
 			_takeVent = false;
-			moveToStatic(_maid, ST_MID_SWAB2);
+			_maid->moveToStaticChain(ST_MID_SWAB2);
 			_scene->runQueueWithAni(QU_MID_CLEANVENT, _maid, 3);
 		}
 	}
@@ -350,7 +296,7 @@ void Sc27Controller::updateDrag() {
 	else if (frame > 11)
 		frame = 11;
 	if (hero()->_movement)
-		setCurFrame(hero(), frame, false);
+		hero()->setCurFrame(frame, false);
 }
 
 // CSc27Controller::MakeCollision (188908): two bets push each other, slightly random directions
@@ -416,7 +362,7 @@ void Sc27Controller::stopDrag() {
 	_maxPhase = false;
 	_manTimer = 0;
 	_manAnimating = false;
-	const int frame = getCurFrame(hero());
+	const int frame = hero()->getCurFrame();
 	_launchPhase = frame - 6;
 	int throwFrame = 27 - frame;
 	if (throwFrame > 19)
@@ -428,7 +374,7 @@ void Sc27Controller::stopDrag() {
 	_arrowScale = 0.7f;
 	_powerArrow->_scaleX = 0.7f;
 	_powerArrow->_scaleY = 1.0f;
-	setCurFrame(hero(), throwFrame, true);
+	hero()->setCurFrame(throwFrame, true);
 	warnOnce("CHintManager::SetHideCondition (CSc27Controller::StopDrag)");
 }
 
@@ -455,7 +401,7 @@ void Sc27Controller::doWin() {
 	g_ngi->arcadeInterface().scrollOut();
 	if (!_driver->_movement || _driver->getMessageQueue())
 		stopMovementAndQueue(_driver);
-	moveToStatic(_driver, ST_DRV_VENT);
+	_driver->moveToStaticChain(ST_DRV_VENT);
 	_scene->runQueueWithAni(QU_DRV_GIVEVENT, _driver, 2);
 	_arcadeRunning = false;
 	_scene->_motionController->activate();
@@ -516,7 +462,7 @@ void Sc27Controller::skipArcade() {
 			stopMovementAndQueue(_driver);
 		}
 		if (g_ngi->getStateId(sO_Driver) == g_ngi->getStateValue(sO_Driver, sO_WithSteering)) {
-			moveToStatic(_driver, ST_DRV_VENT);
+			_driver->moveToStaticChain(ST_DRV_VENT);
 			_scene->runQueueWithAni(QU_DRV_GIVEVENT, _driver, 2);
 		}
 		_arcadeRunning = false;
@@ -549,7 +495,7 @@ void Sc27Controller::prepareNextBet(int highlighted) {
 		queue->_interruptState = 2; // SetIntState(2)
 		_batHandler->_z = 985;
 		queue->addCommandToEnd(movementCommand(_batHandler, movementId));
-		queue->addCommandToEnd(messageCommand("MSG_SC27_CLICKBET"));
+		queue->addCommandToEnd(messageCommand("MSG_SC27_CLICKBET", 0, 3));
 		// CScene::RunQueue(queue, 4, 0): added to the scene and run, the object does not get it
 		if (!queue->run(nullptr)) {
 			delete queue;
@@ -641,7 +587,7 @@ void Sc27Controller::onBetClick(MessageQueue *queue) {
 
 	MessageQueue *started = mctlStartMove(181, 456, true, ST_MAN_RIGHT, mirror);
 	if (started)
-		started->addCommandToEnd(messageCommand("MSG_SC27_CLICKBET"));
+		started->addCommandToEnd(messageCommand("MSG_SC27_CLICKBET", 0, 3));
 }
 
 // CSc27Controller::RemoveCopies (189D00): the copies of the bets leave the scene
@@ -869,11 +815,11 @@ void Sc27Controller::onShow() {
 	_startEvent = true;
 
 	if (g_ngi->getStateId(sO_Maid) == g_ngi->getStateValue(sO_Maid, sO_WithSwab)) {
-		moveToStatic(_maid, ST_MID_SWAB2);
+		_maid->moveToStaticChain(ST_MID_SWAB2);
 	} else if (g_ngi->getStateId(sO_Maid) == g_ngi->getStateValue(sO_Maid, sO_WithBroom)) {
-		moveToStatic(_maid, ST_MID_BROOM);
+		_maid->moveToStaticChain(ST_MID_BROOM);
 	} else if (g_ngi->getStateId(sO_Maid) == g_ngi->getStateValue(sO_Maid, sO_WithSpade)) {
-		moveToStatic(_maid, ST_MID_SPADE);
+		_maid->moveToStaticChain(ST_MID_SPADE);
 	}
 }
 
