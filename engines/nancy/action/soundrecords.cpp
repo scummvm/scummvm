@@ -31,6 +31,7 @@
 #include "engines/nancy/action/soundrecords.h"
 
 #include "engines/nancy/state/scene.h"
+#include "engines/nancy/ui/ndui/manager.h"
 
 namespace Nancy {
 namespace Action {
@@ -373,6 +374,15 @@ void PlaySound::execute() {
 		break;
 	case kActionTrigger:
 		applyAfterSoundAction();
+
+		// From Nancy16 on, the caption goes away with the sound, unless another one has replaced it
+		if (g_nancy->getGameType() >= kGameTypeNancy16 && !_changeSceneImmediately && !_ccText.empty()) {
+			UI::NDUI::Manager *ndui = NancySceneState.getNDUI();
+			if (ndui && ndui->getCaption() == _ccText) {
+				ndui->setCaption(Common::String());
+			}
+		}
+
 		NancySceneState.changeScene(_sceneChange);
 
 		if (g_nancy->getGameType() <= kGameTypeNancy7) {
