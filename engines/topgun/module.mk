@@ -40,6 +40,13 @@ MODULE_OBJS = \
 	games/battledemo/battledemo_type0.o \
 	games/battledemo/battledemo_type1.o \
 	games/battledemo/battledemo_weapons.o \
+	games/reading/readbook.o \
+	games/reading/readdatabase.o \
+	games/reading/readdb.o \
+	games/reading/readdbfg.o \
+	games/reading/readdbhr.o \
+	games/reading/readdbms.o \
+	games/scrolltext.o \
 	games/virgil/re.o \
 	games/virgil/refengine.o \
 	games/virgil/wordlist.o \

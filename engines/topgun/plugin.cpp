@@ -33,6 +33,11 @@
 #include "topgun/games/ace/pathfind.h"
 #include "topgun/games/battle/battle.h"
 #include "topgun/games/battledemo/battledemo.h"
+#include "topgun/games/reading/readbook.h"
+#include "topgun/games/reading/readdb.h"
+#include "topgun/games/reading/readdbfg.h"
+#include "topgun/games/reading/readdbhr.h"
+#include "topgun/games/reading/readdbms.h"
 #include "topgun/games/virgil/re.h"
 #include "topgun/games/virgil/wordlist.h"
 #include "topgun/libraries/resource/resource_v1_2_4.h"
@@ -881,6 +886,21 @@ Plugin *createPlugin(const Common::String &name, PluginHost *host, const TopgunE
 
 	if (name.equalsIgnoreCase("WORDLIST.R16"))
 		return new WordListPlugin(host, name);
+
+	if (name.equalsIgnoreCase("READDB.R16"))
+		return new ReadDbPlugin(host, name);
+
+	if (name.equalsIgnoreCase("READDBFG.R16"))
+		return new ReadDbFgPlugin(host, name);
+
+	if (name.equalsIgnoreCase("READDBMS.R16"))
+		return new ReadDbMsPlugin(host, name);
+
+	if (name.equalsIgnoreCase("READDBHR.R16"))
+		return new ReadDbHrPlugin(host, name);
+
+	if (name.equalsIgnoreCase("READBOOK.R16"))
+		return new ReadBookPlugin(host, name);
 
 	return nullptr;
 }

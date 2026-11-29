@@ -19,21 +19,16 @@
  *
  */
 
-#include "common/endian.h"
 #include "common/path.h"
 #include "common/system.h"
 #include "common/textconsole.h"
 #include "common/ustr.h"
 #include "common/util.h"
 
-#include "graphics/font.h"
-#include "graphics/managed_surface.h"
-
 #include "gui/message.h"
 
 #include "topgun/games/virgil/re.h"
-#include "topgun/libraries/sprite/sprite_v1_2.h"
-#include "topgun/topgun_v1_2_4.h"
+#include "topgun/topgun.h"
 
 namespace Topgun {
 
@@ -52,13 +47,9 @@ enum {
 	kFunctionCount
 };
 
-enum {
-	kReMaxArguments = 10
-};
-
 static const char *const kReDatabaseFileName = "renef431.dat";
 
-static const ReFontDescription kReFontDescriptions[kReFontCount] = {
+static const ScrollTextFontDescription kReFontDescriptions[kReFontCount] = {
 	{ "Arial", 24, 700, false, false },
 	{ "Times New Roman", 12, 400, false, false },
 	{ "Times New Roman", 12, 400, true, false },
@@ -67,11 +58,16 @@ static const ReFontDescription kReFontDescriptions[kReFontCount] = {
 	{ "Times New Roman", 8, 400, false, false }
 };
 
-RePlugin::RePlugin(PluginHost *host, const Common::String &fileName, const TopgunEngine *engine) : _host(host), _engine(engine), _fileName(fileName), _articlePalette(Graphics::PALETTE_COUNT) {
+RePlugin::RePlugin(PluginHost *host, const Common::String &fileName, const TopgunEngine *engine) : ScrollTextWindow(host, kReFontDescriptions, kReFontCount, false, false), _host(host), _engine(engine), _fileName(fileName) {
+	_lineFont = kReFontHeading;
+	if (_engine->_version >= kVersionV2_0_3)
+		_lineFont = kReFontText;
+
+	if (_engine->_version < kVersionV2_0_3)
+		_windowFontSlot = kReFontSmall;
 }
 
 RePlugin::~RePlugin() {
-	deleteScrollText();
 	delete _referenceEngine;
 }
 
@@ -140,15 +136,15 @@ uint16 RePlugin::callFunction(int function, const uint16 *arguments, uint16 coun
 		expected = 3;
 		break;
 	case kFunctionScrollTextCreate:
-		expected = kReMaxArguments;
+		expected = kScrollTextArgumentCount;
 		break;
 	}
 
 	if (count < expected)
 		warning("RePlugin::callFunction(): function %d expects %d arguments, got %d", function, expected, count);
 
-	uint16 values[kReMaxArguments];
-	for (int i = 0; i < kReMaxArguments; i++)
+	uint16 values[kScrollTextArgumentCount];
+	for (int i = 0; i < kScrollTextArgumentCount; i++)
 		values[i] = (i < count) ? arguments[i] : 0;
 
 	switch (function) {
@@ -186,7 +182,7 @@ void RePlugin::freeCurrentState() {
 	deleteScrollText();
 
 	for (uint16 i = 0; i < kReFontCount; i++)
-		_fonts[i] = ReFont();
+		_fonts[i] = ScrollTextFont();
 
 	_article.clear();
 	_articleCapacity = 0;
@@ -205,277 +201,6 @@ void RePlugin::freeCurrentState() {
 void RePlugin::initCurrentState() {
 	_open = false;
 	_paletteDevice = _host->isPaletteDevice();
-}
-
-void RePlugin::deleteScrollText() {
-	if (!_scrollText)
-		return;
-
-	delete _scrollText->surface;
-	delete _scrollText;
-	_scrollText = nullptr;
-}
-
-void RePlugin::selectFont(ReDeviceContext &context, uint16 slot) const {
-	if (_host->getFont(_fonts[slot].handle))
-		context.font = _fonts[slot];
-}
-
-void RePlugin::getTextMetrics(uint16 font, int16 &height, int16 &ascent) const {
-	const Graphics::Font *face = _host->getFont(font);
-
-	if (!face) {
-		height = kReDefaultFontHeight;
-		ascent = kReDefaultFontAscent;
-		return;
-	}
-
-	height = (int16)face->getFontHeight();
-	ascent = (int16)face->getFontAscent();
-}
-
-int16 RePlugin::textExtent(const ReDeviceContext &context, const byte *text, uint16 length) const {
-	const Graphics::Font *font = _host->getFont(context.font.handle);
-	if (!font) {
-		warning("RePlugin::textExtent(): there is no font to measure the text with");
-		return 0;
-	}
-
-	Common::U32String string((const char *)text, length, Common::kWindows1252);
-	int16 width = 0;
-
-	for (uint32 i = 0; i < string.size(); i++)
-		width = (int16)(width + font->getCharWidth(string[i]));
-
-	return width;
-}
-
-void RePlugin::fillSurface(Graphics::ManagedSurface *surface, int left, int top, int right, int bottom, byte color) {
-	left = MAX(left, 0);
-	top = MAX(top, 0);
-	right = MIN<int>(right, surface->w);
-	bottom = MIN<int>(bottom, surface->h);
-
-	if (left < right && top < bottom)
-		surface->fillRect(Common::Rect(left, top, right, bottom), color);
-}
-
-void RePlugin::textOut(ReDeviceContext &context, int16 x, int16 y, const byte *text, uint16 length) const {
-	if (!context.surface)
-		return;
-
-	const Graphics::Font *font = _host->getFont(context.font.handle);
-	if (!font) {
-		warning("RePlugin::textOut(): there is no font to draw the text with");
-		return;
-	}
-
-	Common::U32String string((const char *)text, length, Common::kWindows1252);
-	int16 top = (int16)(y - context.originY);
-	int16 width = textExtent(context, text, length);
-
-	fillSurface(context.surface, x, top, x + width, top + font->getFontHeight(), context.backColor);
-
-	int left = x;
-	for (uint32 i = 0; i < string.size(); i++) {
-		font->drawChar(context.surface, string[i], left, top, context.textColor);
-		left += font->getCharWidth(string[i]);
-	}
-
-	if (context.font.underline) {
-		int line = top + font->getFontAscent() + 1;
-		fillSurface(context.surface, x, line, x + width, line + 1, context.textColor);
-	}
-}
-
-byte RePlugin::getNearestPaletteIndex(byte red, byte green, byte blue) const {
-	if (!_hasArticlePalette)
-		return kReWhite;
-
-	return _articlePalette.findBestColor(red, green, blue, Graphics::kColorDistanceEuclidean);
-}
-
-uint16 RePlugin::findNextWordBreak(const byte *buffer, uint16 start, uint16 end, bool wordBreak) const {
-	uint16 position = start;
-	uint16 included = 1;
-
-	if (end <= start)
-		return position;
-
-	do {
-		byte character = buffer[position];
-
-		if ((character == ' ' && wordBreak) || character == '\t')
-			return (uint16)(position + included);
-
-		if (character == '\n' || character == '\r')
-			return position;
-
-		included = 0;
-		position++;
-	} while (position < end);
-
-	return position;
-}
-
-int16 RePlugin::drawTextSegment(ReDeviceContext &context, int16 x, int16 y, const byte *buffer, uint16 start, uint16 end, uint16 flags, int16 overhang) {
-	int16 left = _layoutLeft;
-
-	if (flags != kReMeasureOnly && (flags & kReTextAlignMask) != 0) {
-		int16 width = drawTextSegment(context, 0, 0, buffer, start, end, kReMeasureOnly, overhang);
-
-		left = (int16)(_layoutWidth - width);
-		if ((flags & kReTextAlignMask) == kReTextCenter)
-			left >>= 1;
-
-		left = (int16)(left + _layoutLeft);
-	}
-
-	int16 right = x;
-	uint16 length = (uint16)(end - start);
-
-	if ((flags & kReTextNoDraw) == 0)
-		textOut(context, (int16)(left + right), y, buffer + start, length);
-
-	right = (int16)(right + textExtent(context, buffer + start, length));
-
-	if (_layoutMaxRight < right && flags != kReMeasureOnly)
-		_layoutMaxRight = right;
-
-	return right;
-}
-
-int16 RePlugin::drawWrappedText(ReDeviceContext &context, const byte *buffer, uint16 text, uint16 length, const ReRect &rect, uint16 flags, int16 offsetY, const Common::Point &limits) {
-	_layoutWidth = (int16)(rect.right - rect.left);
-
-	if (_layoutWidth == 0 || length == 0) {
-		warning("RePlugin::drawWrappedText(): there is no room or no text");
-		return 0;
-	}
-
-	if (length == kReWholeString)
-		length = (uint16)strlen((const char *)buffer + text);
-
-	int16 height = 0;
-	int16 ascent = 0;
-	getTextMetrics(context.font.handle, height, ascent);
-
-	int16 overhang = 0;
-
-	if ((flags & kReTextExternalLeading) != 0)
-		warning("RePlugin::drawWrappedText(): the external leading of the font is not known");
-
-	int16 lineHeight = height;
-
-	if (_layoutLineHeight != 0)
-		lineHeight = MAX(_layoutLineHeight, lineHeight);
-
-	_layoutLeft = rect.left;
-
-	int16 lineX = _layoutX;
-	uint16 end = (uint16)(text + length);
-	int16 lineY = _layoutY;
-	uint16 segmentEnd = text;
-	uint16 lineStart = text;
-	bool firstSegment = true;
-	bool newLine = false;
-	bool endedWithNewLine = false;
-
-	if ((int16)(lineY + lineHeight) > limits.y)
-		return (int16)(lineY - rect.top);
-
-	if (end > text) {
-		do {
-			if (newLine) {
-				_layoutY = (int16)(_layoutY + lineHeight);
-				lineY = _layoutY;
-				lineX = 0;
-				_layoutX = 0;
-				newLine = false;
-				endedWithNewLine = false;
-
-				if ((flags & kReTextNoDraw) == 0 && (int16)(lineHeight + lineY) > limits.y)
-					return (int16)(lineY - rect.top);
-			}
-
-			uint16 next = findNextWordBreak(buffer, text, end, (flags & kReTextWordBreak) != 0);
-			segmentEnd = next;
-
-			if (firstSegment && _layoutX > 0) {
-				if ((int16)(textExtent(context, buffer + text, (uint16)(next - text)) + _layoutX) > _layoutWidth) {
-					const byte lineBreak[] = { '\r', '\n', 0 };
-					drawTextSegment(context, _layoutX, 0, lineBreak, 0, 2, kReMeasureOnly, overhang);
-
-					_layoutY = (int16)(_layoutY + lineHeight);
-					lineY = _layoutY;
-					lineX = 0;
-					_layoutX = 0;
-				}
-			}
-
-			_layoutX = (int16)(drawTextSegment(context, _layoutX, 0, buffer, text, next, kReMeasureOnly, overhang) - overhang);
-			firstSegment = false;
-
-			if ((flags & kReTextWordBreak) != 0 && (int16)(overhang + _layoutX) > _layoutWidth && lineStart != text) {
-				if ((flags & kReTextAlignMask) == 0 && buffer[text] == ' ')
-					text++;
-
-				next = text;
-				segmentEnd = text;
-				newLine = true;
-			} else if (end > next) {
-				byte character = buffer[next];
-
-				if (character == '\r' || character == '\n') {
-					next++;
-
-					if (next < end && buffer[next] == (character ^ 7))
-						next++;
-
-					newLine = true;
-					endedWithNewLine = true;
-
-					if ((flags & kReTextAlignMask) == 0 && end > next && buffer[next] == ' ')
-						next++;
-				}
-			}
-
-			if (newLine) {
-				if ((int16)(lineY + lineHeight) > limits.x)
-					drawTextSegment(context, lineX, (int16)(lineY + offsetY), buffer, lineStart, segmentEnd, flags, overhang);
-
-				segmentEnd = next;
-				lineStart = next;
-			}
-
-			text = next;
-		} while (end > text);
-	}
-
-	if ((int16)(lineY + lineHeight) > limits.x)
-		drawTextSegment(context, lineX, (int16)(lineY + offsetY), buffer, lineStart, segmentEnd, flags, overhang);
-
-	if (endedWithNewLine) {
-		_layoutX = 0;
-		_layoutY = (int16)(_layoutY + lineHeight);
-		return (int16)(_layoutY - rect.top);
-	}
-
-	if ((int16)(lineY + lineHeight) > limits.y)
-		return (int16)(lineY - rect.top);
-
-	return (int16)(lineHeight - rect.top + lineY);
-}
-
-void RePlugin::initTextLayout(const ReDeviceContext &context, const ReRect &rect) {
-	int16 height = 0;
-	int16 ascent = 0;
-	getTextMetrics(context.font.handle, height, ascent);
-
-	_layoutLineHeight = height;
-	_layoutY = rect.top;
-	_layoutX = 0;
-	_layoutMaxRight = 0;
 }
 
 uint16 RePlugin::rePrint(uint16 resource, uint16 bitmapOnly, uint16 orientation) {
@@ -503,63 +228,6 @@ void RePlugin::showEncyclopediaLoadError() {
 
 	GUI::MessageDialog dialog(Common::U32String(text.c_str(), Common::kWindows1252));
 	dialog.runModal();
-}
-
-uint16 RePlugin::createArticleFonts() {
-	for (uint16 i = 0; i < kReFontCount; i++) {
-		const ReFontDescription &description = kReFontDescriptions[i];
-
-		Common::String face(description.face);
-		if (description.weight >= kReBoldWeight)
-			face += " Bold";
-		if (description.italic)
-			face += " Italic";
-
-		int16 height = (int16)-((description.size * kReScreenDpi + kRePointsPerInch / 2) / kRePointsPerInch);
-
-		if (i == kReFontSmall && _engine->_version < kVersionV2_0_3)
-			deleteScrollText();
-
-		_fonts[i].handle = _host->createFont(height, face.c_str());
-		_fonts[i].underline = description.underline;
-
-		if (_fonts[i].handle == 0)
-			return 0;
-	}
-
-	return 1;
-}
-
-void RePlugin::createArticlePalette() {
-	if (_hasArticlePalette)
-		return;
-
-	byte entries[Graphics::PALETTE_COUNT * 4] = {};
-	_host->getPalette(entries, 0, Graphics::PALETTE_COUNT);
-
-	for (uint16 i = 0; i < kRePaletteMaskedColors; i++) {
-		entries[i * 4] = 0xFF;
-		entries[i * 4 + 2] = 0xFF;
-	}
-
-	for (uint16 i = Graphics::PALETTE_COUNT - kRePaletteMaskedColors; i < Graphics::PALETTE_COUNT; i++) {
-		entries[i * 4] = 0xFF;
-		entries[i * 4 + 2] = 0xFF;
-	}
-
-	for (uint16 i = 0; i < Graphics::PALETTE_COUNT; i++)
-		_articlePalette.set(i, entries[i * 4], entries[i * 4 + 1], entries[i * 4 + 2]);
-
-	_hasArticlePalette = true;
-}
-
-void RePlugin::setArticleTextColor(ReDeviceContext &context, byte red, byte green, byte blue) const {
-	if (_paletteDevice)
-		context.textColor = getNearestPaletteIndex(red, green, blue);
-	else if (!_printing)
-		context.textColor = kReWhite;
-	else
-		context.textColor = 0;
 }
 
 void RePlugin::appendArticleText(const char *text, uint16 length) {
@@ -894,14 +562,18 @@ uint16 RePlugin::reCopy() {
 	return g_system->setTextInClipboard(Common::U32String(text.c_str(), Common::kWindows1252)) ? 1 : 0;
 }
 
-void RePlugin::reFormat(ReDeviceContext &context, ReRect &rect, uint16 flags, const Common::Point &limits) {
+void RePlugin::formatText(ScrollTextContext &context, ScrollTextRect &rect, uint16 flags, const Common::Point &limits) {
+	reFormat(context, rect, flags, limits);
+}
+
+void RePlugin::reFormat(ScrollTextContext &context, ScrollTextRect &rect, uint16 flags, const Common::Point &limits) {
 	if (_article.empty())
 		return;
 
 	const byte *buffer = _article.data();
 	uint16 end = (uint16)_articleLength;
-	ReRect textRect = rect;
-	textRect.bottom = kReUnboundedBottom;
+	ScrollTextRect textRect = rect;
+	textRect.bottom = kScrollTextUnboundedBottom;
 	int16 drawnHeight = 0;
 
 	int16 height = 0;
@@ -909,7 +581,7 @@ void RePlugin::reFormat(ReDeviceContext &context, ReRect &rect, uint16 flags, co
 	selectFont(context, kReFontSmall);
 	getTextMetrics(context.font.handle, height, smallAscent);
 
-	ReFont previousFont = context.font;
+	ScrollTextFont previousFont = context.font;
 	int16 ascent = 0;
 	selectFont(context, kReFontText);
 	getTextMetrics(context.font.handle, height, ascent);
@@ -923,7 +595,7 @@ void RePlugin::reFormat(ReDeviceContext &context, ReRect &rect, uint16 flags, co
 		uint16 text = 0;
 
 		do {
-			textRect.bottom = kReUnboundedBottom;
+			textRect.bottom = kScrollTextUnboundedBottom;
 			int16 offsetY = 0;
 
 			if (buffer[text] == kReMarkerStyle) {
@@ -986,7 +658,7 @@ void RePlugin::reFormat(ReDeviceContext &context, ReRect &rect, uint16 flags, co
 				text++;
 			}
 
-			drawnHeight = drawWrappedText(context, buffer, text, kReWholeString, textRect, flags | kReTextFormat, offsetY, limits);
+			drawnHeight = drawWrappedText(context, buffer, text, kScrollTextWholeString, textRect, flags | kScrollTextDrawFormat, offsetY, limits);
 
 			text = (uint16)(text + strlen((const char *)buffer + text) + 1);
 		} while (text < end);
@@ -1056,273 +728,6 @@ uint16 RePlugin::openEncyclopedia() {
 
 	_open = true;
 	return 1;
-}
-
-void RePlugin::adjustBitmapHotSpot(const ReScrollText *scrollText, byte *bitmap) const {
-	uint16 width = READ_LE_UINT16(bitmap + TG_SPR_BITMAP_WIDTH_OFFSET);
-	uint16 height = READ_LE_UINT16(bitmap + TG_SPR_BITMAP_HEIGHT_OFFSET);
-	uint16 hotX = READ_LE_UINT16(bitmap + TG_SPR_BITMAP_HOT_X_OFFSET);
-	uint16 hotY = READ_LE_UINT16(bitmap + TG_SPR_BITMAP_HOT_Y_OFFSET);
-
-	if ((scrollText->alignment & kReAlignRight) != 0)
-		hotX = (uint16)(hotX - (width >> 1));
-	else if ((scrollText->alignment & kReAlignCenter) == 0)
-		hotX = (uint16)(hotX + ((uint16)(width - 1) >> 1));
-
-	if ((scrollText->alignment & kReAlignBottom) != 0)
-		hotY = (uint16)(hotY - (height >> 1));
-	else if ((scrollText->alignment & kReAlignVerticalCenter) == 0)
-		hotY = (uint16)(hotY + ((uint16)(height - 1) >> 1));
-
-	WRITE_LE_UINT16(bitmap + TG_SPR_BITMAP_HOT_X_OFFSET, hotX);
-	WRITE_LE_UINT16(bitmap + TG_SPR_BITMAP_HOT_Y_OFFSET, hotY);
-}
-
-Graphics::ManagedSurface *RePlugin::createScrollTextBitmap(const ReScrollText *scrollText) const {
-	int16 width = (int16)(scrollText->width + 1);
-	int16 height = (int16)(scrollText->height + 1);
-
-	if (width <= 0 || height <= 0) {
-		warning("RePlugin::createScrollTextBitmap(): invalid size %dx%d", width, height);
-		return nullptr;
-	}
-
-	return new Graphics::ManagedSurface(width, height, Graphics::PixelFormat::createFormatCLUT8());
-}
-
-Graphics::ManagedSurface *RePlugin::drawScrollTextBitmap(ReDeviceContext &context, ReScrollText *scrollText) {
-	if (!scrollText->surface)
-		return nullptr;
-
-	ReRect rect;
-	rect.right = (int16)(scrollText->width + 1);
-	rect.bottom = (int16)(scrollText->height + 1);
-
-	if (scrollText->total == 0) {
-		Common::Point limits(0, kReUnboundedBottom);
-		reFormat(context, rect, kReTextNoDraw, limits);
-
-		if (scrollText->lineHeight != 0) {
-			int16 lines = (int16)(rect.bottom / scrollText->lineHeight);
-			if (lines < 0)
-				lines = 0;
-
-			scrollText->total = (int16)(lines + 1);
-		} else {
-			scrollText->total = 1;
-		}
-
-		rect.right = (int16)(scrollText->width + 1);
-		rect.bottom = (int16)(scrollText->height + 1);
-	}
-
-	context.surface = scrollText->surface;
-
-	fillSurface(context.surface, rect.left, rect.top, rect.right, rect.bottom, 0);
-	context.backColor = 0;
-	context.originY = (int16)(scrollText->lineHeight * scrollText->top);
-
-	Common::Point limits(context.originY, (int16)(scrollText->lineHeight * scrollText->visible + context.originY));
-	reFormat(context, rect, 0, limits);
-
-	context.surface = nullptr;
-
-	return scrollText->surface;
-}
-
-byte *RePlugin::renderScrollTextDib(ReScrollText *scrollText) {
-	ReDeviceContext context;
-	Graphics::ManagedSurface *surface = drawScrollTextBitmap(context, scrollText);
-
-	byte *bitmap = nullptr;
-	if (surface)
-		bitmap = _host->deviceBitmapToDibData(surface, false, 0);
-
-	if (bitmap && !_paletteDevice) {
-		byte table[256] = {};
-		table[kReWhite] = getNearestPaletteIndex(0, 0, 0);
-
-		uint32 size = (uint32)READ_LE_UINT16(bitmap + TG_SPR_V1_2_BITMAP_PITCH_OFFSET) * READ_LE_UINT16(bitmap + TG_SPR_BITMAP_HEIGHT_OFFSET);
-		_host->mapBytes(bitmap + READ_LE_UINT16(bitmap), size, table);
-	}
-
-	return bitmap;
-}
-
-void RePlugin::replaceScrollTextBitmap(const ReScrollText *scrollText, byte *oldBitmap, byte *newBitmap) {
-	if (!oldBitmap || scrollText->sprite == 0)
-		return;
-
-	_host->replaceSpriteBitmap(scrollText->spriteHandle, oldBitmap, newBitmap);
-	_host->tgFree(oldBitmap);
-}
-
-uint16 RePlugin::updateScrollText(ReScrollText *scrollText) {
-	byte *bitmap = renderScrollTextDib(scrollText);
-	if (!bitmap)
-		return 0;
-
-	WRITE_LE_UINT16(bitmap + TG_HOST_V1_2_4_BITMAP_RESOURCE_ID, scrollText->bitmap);
-	WRITE_LE_UINT16(bitmap + TG_SPR_BITMAP_HOT_X_OFFSET, scrollText->x);
-	WRITE_LE_UINT16(bitmap + TG_SPR_BITMAP_HOT_Y_OFFSET, scrollText->y);
-	adjustBitmapHotSpot(scrollText, bitmap);
-
-	ResourceRecord *record = _host->getResource(scrollText->bitmap);
-	if (!record) {
-		warning("RePlugin::updateScrollText(): resource %d does not exist", scrollText->bitmap);
-		_host->tgFree(bitmap);
-		return 0;
-	}
-
-	byte *oldBitmap = record->data;
-	record->data = bitmap;
-
-	replaceScrollTextBitmap(scrollText, oldBitmap, bitmap);
-
-	return 1;
-}
-
-uint16 RePlugin::scrollTextCreate(const uint16 *arguments) {
-	deleteScrollText();
-	_scrollText = new ReScrollText();
-
-	if (_engine->_version < kVersionV2_0_3)
-		_fonts[kReFontSmall] = ReFont();
-
-	ReScrollText *scrollText = _scrollText;
-	scrollText->sprite = arguments[0];
-
-	const ResourceRecord *record = _host->getResource(scrollText->sprite);
-	if (record)
-		scrollText->spriteHandle = record->handle;
-	else
-		warning("RePlugin::scrollTextCreate(): resource %d does not exist", scrollText->sprite);
-
-	scrollText->bitmap = arguments[1];
-	scrollText->x = arguments[2];
-	scrollText->y = arguments[3];
-	scrollText->width = arguments[4];
-	scrollText->height = arguments[5];
-
-	uint16 flags = arguments[9];
-
-	if ((flags & kReScrollTextRight) != 0)
-		scrollText->alignment = kReAlignRight;
-	else if ((flags & kReScrollTextCenter) != 0)
-		scrollText->alignment = kReAlignCenter;
-
-	uint16 lineFont = kReFontHeading;
-	if (_engine->_version >= kVersionV2_0_3)
-		lineFont = kReFontText;
-
-	if (_fonts[lineFont].handle != 0) {
-		int16 height = 0;
-		int16 ascent = 0;
-		getTextMetrics(_fonts[lineFont].handle, height, ascent);
-
-		scrollText->lineHeight = height;
-
-		if (height == 0) {
-			warning("RePlugin::scrollTextCreate(): the font has no height");
-		} else {
-			scrollText->visible = (int16)(scrollText->height / (uint16)height);
-
-			if ((flags & kReScrollTextKeepHeight) == 0)
-				scrollText->height = (uint16)((uint16)height * (uint16)scrollText->visible);
-		}
-	}
-
-	scrollText->surface = createScrollTextBitmap(scrollText);
-
-	if (!updateScrollText(scrollText)) {
-		scrollTextDestroy();
-		return 0;
-	}
-
-	return 1;
-}
-
-uint16 RePlugin::scrollTextDestroy() {
-	if (_scrollText) {
-		deleteScrollText();
-		return 0;
-	}
-
-	if (_engine->_version < kVersionV2_0_3 && _fonts[kReFontSmall].handle != 0)
-		warning("RePlugin::scrollTextDestroy(): there is no scroll text");
-
-	return kReNonZeroResult;
-}
-
-uint16 RePlugin::scrollTextGetScrollState() const {
-	if (!_scrollText) {
-		warning("RePlugin::scrollTextGetScrollState(): there is no scroll text");
-		return 0;
-	}
-
-	uint16 state = 0;
-
-	if (_scrollText->top > 0)
-		state = 1;
-
-	if ((int16)(_scrollText->total - _scrollText->visible) > _scrollText->top)
-		state |= 2;
-
-	return state;
-}
-
-uint16 RePlugin::scrollTextScroll(uint16 command) {
-	ReScrollText *scrollText = _scrollText;
-	if (!scrollText) {
-		warning("RePlugin::scrollTextScroll(): there is no scroll text");
-		return 0;
-	}
-
-	switch (command) {
-	case kReScrollUp:
-		if (scrollText->top > 0)
-			scrollText->top--;
-		break;
-	case kReScrollDown:
-		if ((int16)(scrollText->total - scrollText->visible) > scrollText->top)
-			scrollText->top++;
-		break;
-	case kReScrollPageUp:
-		scrollText->top = (int16)(scrollText->top - scrollText->visible);
-		if (scrollText->top < 0)
-			scrollText->top = 0;
-		break;
-	case kReScrollHome:
-		scrollText->top = 0;
-		break;
-	case kReScrollPageDown:
-		scrollText->top = (int16)(scrollText->top + scrollText->visible);
-		if ((int16)(scrollText->total - scrollText->visible) < scrollText->top)
-			scrollText->top = MAX<int16>((int16)(scrollText->total - scrollText->visible), 0);
-		break;
-	case kReScrollEnd:
-		scrollText->top = MAX<int16>((int16)(scrollText->total - scrollText->visible), 0);
-		break;
-	default:
-		break;
-	}
-
-	updateScrollText(scrollText);
-
-	return (uint16)scrollText->top;
-}
-
-uint16 RePlugin::scrollTextSetText() {
-	if (!_scrollText) {
-		warning("RePlugin::scrollTextSetText(): there is no scroll text");
-		return 0;
-	}
-
-	_host->loadResource(_scrollText->bitmap);
-	_scrollText->top = 0;
-	_scrollText->total = 0;
-
-	return updateScrollText(_scrollText);
 }
 
 } // End of namespace Topgun
