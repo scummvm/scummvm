@@ -33,7 +33,18 @@
 
 namespace NGI {
 
+// Button statics: 23070 (scene) or 23040 (big view) + 3 * n: normal, pushed (+1), hilite (+2)
+static const int kLiftButtonBase = 23070;
+static const int kLiftButtonCount = 10;
+
+static bool lift_isAndroidButton(int objid) {
+	return objid >= kLiftButtonBase && objid < kLiftButtonBase + 3 * kLiftButtonCount;
+}
+
 int NGIEngine::lift_getButtonIdP(int objid) {
+	if (isAndroidFullPipe())
+		return lift_isAndroidButton(objid) ? objid + 1 : 0;
+
 	switch (objid) {
 	case ST_LBN_0N:
 		return ST_LBN_0P;
@@ -71,6 +82,9 @@ int NGIEngine::lift_getButtonIdP(int objid) {
 }
 
 int NGIEngine::lift_getButtonIdH(int objid) {
+	if (isAndroidFullPipe())
+		return lift_isAndroidButton(objid) ? objid + 1 : 0;
+
 	switch (objid) {
 	case ST_LBN_0P:
 		return ST_LBN_0H;
@@ -108,6 +122,9 @@ int NGIEngine::lift_getButtonIdH(int objid) {
 }
 
 int NGIEngine::lift_getButtonIdN(int objid) {
+	if (isAndroidFullPipe())
+		return lift_isAndroidButton(objid) ? kLiftButtonBase + (objid - kLiftButtonBase) / 3 * 3 : 0;
+
 	switch (objid) {
 	case ST_LBN_0H:
 	case ST_LBN_0N:
@@ -164,11 +181,46 @@ int NGIEngine::lift_getButtonIdN(int objid) {
 	}
 }
 
-void NGIEngine::lift_setButton(const char *name, int state) {
+// the states of the object "Кнопки лифта": one per floor, the value is the statics of the button
+static GameVar *lift_buttonStates() {
 	GameVar *var = g_ngi->getGameLoaderGameVar()->getSubVarByName("OBJSTATES")->getSubVarByName(sO_LiftButtons);
 
+	if (var && g_ngi->isAndroidFullPipe())
+		var = var->getSubVarByName("ENUMSTATES");
+
+	return var;
+}
+
+// the Windows scene code names the normal statics (ST_LBN_2N ...), Android counts from 23070
+static int lift_androidButton(int windowsStaticsId) {
+	static const int normal[10] = { ST_LBN_0N, ST_LBN_1N, ST_LBN_2N, ST_LBN_3N, ST_LBN_4N, ST_LBN_5N, ST_LBN_6N, ST_LBN_7N, ST_LBN_8N, ST_LBN_9N };
+
+	for (int floor = 0; floor < 10; ++floor) {
+		if (normal[floor] == windowsStaticsId)
+			return kLiftButtonBase + 3 * (floor == 0 ? 9 : floor - 1);
+	}
+
+	return windowsStaticsId;
+}
+
+void NGIEngine::lift_setButton(const char *name, int state) {
+	GameVar *var = lift_buttonStates();
+
 	if (var)
-		var->setSubVarAsInt(name, state);
+		var->setSubVarAsInt(name, isAndroidFullPipe() ? lift_androidButton(state) : state);
+}
+
+// CLift::ResetButtons (CStateManager::SetStartStates): every button starts pushed
+void NGIEngine::lift_resetButtons() {
+	GameVar *var = lift_buttonStates();
+
+	if (!var || !isAndroidFullPipe())
+		return;
+
+	static const char *const floors[10] = { sO_Level0, sO_Level1, sO_Level2, sO_Level3, sO_Level4, sO_Level5, sO_Level6, sO_Level7, sO_Level8, sO_Level9 };
+
+	for (int floor = 0; floor < 10; ++floor)
+		var->setSubVarAsInt(floors[floor], kLiftButtonBase + 3 * (floor == 0 ? 9 : floor - 1) + 1);
 }
 
 void NGIEngine::lift_init(Scene *sc, int enterSeq, int exitSeq) {
@@ -200,7 +252,7 @@ void NGIEngine::lift_init(Scene *sc, int enterSeq, int exitSeq) {
 			ani->_statics = ani->getStatic(lift_getButtonIdP(ani->_statics->_staticsId));
 	}
 
-	GameVar *var = getGameLoaderGameVar()->getSubVarByName("OBJSTATES")->getSubVarByName(sO_LiftButtons);
+	GameVar *var = lift_buttonStates();
 	if (var) {
 		for (var = var->_subVars; var; var = var->_nextVarObj) {
 			for (uint i = 0; i < sc->_aniObjects.size(); i++) {
