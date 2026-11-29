@@ -1023,97 +1023,171 @@ int GuiOptionsMenu::nextVoiceMode(int mode) {
 	return mode + 1 > 2 ? 0 : mode + 1;
 }
 
+// The rows of the CD's options screen are numbered as the original numbers them (0 music volume, 1 sample volume, 2 voice mode, 3 game speed, 4 language,
+// 5 the OK row, 6 the OK button); every row has a rectangle for its control and one (id 30 + row) for the button that puts the value back to its default
+static const GuiRectangle cdOptionsRects[] = {
+	{127,  64, 189,  79,  0},
+	{127,  84, 189,  99,  1},
+	{127, 104, 164, 119,  2},
+	{127, 124, 189, 139,  3},
+	{127, 144, 142, 159,  4},
+	{127, 164, 142, 179,  5},
+	{172, 165, 199, 178,  6},
+	{106,  64, 121,  79, 30},
+	{106,  84, 121,  99, 31},
+	{106, 104, 121, 119, 32},
+	{106, 124, 121, 139, 33},
+	{106, 144, 121, 159, 34},
+	{106, 164, 121, 179, 35}};
+
+static const int kCdOptionsLastRow = 5;
+
+/* What position the pointer should move to after an arrow key press on the CD options screen */
+static bool cdOptionsPointerAfterArrow(int row, bool down, int hit, int x, int y, int &newX, int &newY) {
+	const GuiRectangle *r = cdOptionsRects;
+	newX = x;
+	newY = y;
+	if (hit != row && hit != row + 30)
+		return false;
+	if (down) {
+		if (row < kCdOptionsLastRow) {
+			newY = y + r[row + 1].y - r[row].y;
+			if (r[row + 1].x2 < newX) newX = r[row + 1].x2;
+			if (r[row + kCdOptionsLastRow + 2].x > newX) newX = r[row + kCdOptionsLastRow + 2].x;
+		} else {
+			newY = y - (r[kCdOptionsLastRow].y - r[0].y);
+			if (r[0].x2 < newX) newX = r[0].x2;
+			if (r[kCdOptionsLastRow + 1].x > newX) newX = r[kCdOptionsLastRow + 1].x;
+		}
+	} else {
+		if (row > 0) {
+			newY = y - (r[row].y - r[row - 1].y);
+			if (r[row - 1].x2 < newX) newX = r[row - 1].x2;
+			if (r[row + kCdOptionsLastRow].x > newX) newX = r[row + kCdOptionsLastRow].x;
+		} else {
+			newY = y + (r[kCdOptionsLastRow].y - r[0].y);
+			if (r[kCdOptionsLastRow].x2 < newX) newX = r[kCdOptionsLastRow].x2;
+			if (r[2 * kCdOptionsLastRow + 1].x > newX) newX = r[2 * kCdOptionsLastRow + 1].x;
+		}
+	}
+	return true;
+}
+
+int GuiOptionsMenu::applyCdInput(CdOptions &o, Common::KeyCode key, bool leftButton, bool rightButton, int mouseX, int mouseY,
+	const bool languageAvailable[5], int &pointerX, int &pointerY, bool &pointerMoved, bool &keepHeld) {
+
+	const int slider = (CLIP(mouseX, 127, 189) - 127) / 4;
+	int status = 0;
+	pointerMoved = false;
+	keepHeld = false;
+	pointerX = mouseX;
+	pointerY = mouseY;
+
+	int hit = -1;
+	for (int i = 0; i < 13; i++) {
+		if (mouseX >= cdOptionsRects[i].x && mouseX <= cdOptionsRects[i].x2 && mouseY >= cdOptionsRects[i].y && mouseY <= cdOptionsRects[i].y2) {
+			hit = cdOptionsRects[i].id;
+			break;
+		}
+	}
+	if (hit != -1)
+		o.row = hit >= 30 ? hit - 30 : hit;
+
+	if (rightButton) {
+		status = 2;
+	} else if (leftButton && hit != -1) {
+		const int control = hit >= 30 ? hit - 30 : hit;
+		const bool defaultButton = hit >= 30;
+		if (hit == 6) {
+			status = 1;
+		} else if (control <= 4) {
+			switch (control) {
+			case 0:
+				if (defaultButton) o.music = 8; else { o.music = slider; keepHeld = true; }
+				break;
+			case 1:
+				if (defaultButton) o.sample = 8; else { o.sample = slider; keepHeld = true; }
+				break;
+			case 2:
+				o.voice = nextVoiceMode(o.voice);
+				break;
+			case 3:
+				if (defaultButton) o.speed = 8; else { o.speed = slider; keepHeld = true; }
+				break;
+			default:
+				o.language = nextLanguage(o.language, kLanguageClick, languageAvailable);
+				break;
+			}
+		}
+	}
+
+	if (key == Common::KEYCODE_RETURN && o.row >= kCdOptionsLastRow)
+		status = 1;
+	if (key == Common::KEYCODE_ESCAPE)
+		status = 2;
+
+	if (key == Common::KEYCODE_DOWN) {
+		pointerMoved = cdOptionsPointerAfterArrow(o.row, true, hit, mouseX, mouseY, pointerX, pointerY);
+		o.row = o.row < kCdOptionsLastRow ? o.row + 1 : 0;
+	} else if (key == Common::KEYCODE_UP) {
+		pointerMoved = cdOptionsPointerAfterArrow(o.row, false, hit, mouseX, mouseY, pointerX, pointerY);
+		o.row = o.row > 0 ? o.row - 1 : kCdOptionsLastRow;
+	}
+
+	const int step = key == Common::KEYCODE_RIGHT ? +1 : key == Common::KEYCODE_LEFT ? -1 : 0;
+	if (step != 0) {
+		switch (o.row) {
+		case 0: o.music = CLIP(o.music + step, 0, 15); keepHeld = true; break;
+		case 1: o.sample = CLIP(o.sample + step, 0, 15); keepHeld = true; break;
+		case 2: o.voice = nextVoiceMode(o.voice); break;
+		case 3: o.speed = CLIP(o.speed + step, 0, 15); keepHeld = true; break;
+		case 4: o.language = nextLanguage(o.language, step > 0 ? kLanguageRight : kLanguageLeft, languageAvailable); break;
+		default: break;
+		}
+	}
+	return status;
+}
+
 int GuiOptionsMenu::run() {
 	if (_vm->isFloppy())
 		return runFloppy();
 
-	const int kOMANone			= -1;
-	const int kOMAExit			= -2;
-	const int kOMAMusicVol		= 0;
-	const int kOMASoundVol		= 1;
-	const int kOMATextSpeed		= 2;
-	const int kOMAGameSpeed		= 3;
-	const int kOMADriveLetter	= 4;
-	const int kOMALanguage		= 5;
-	const int kOMAOk			= 6;
-	const int kOMATalkie		= 7;
-	const int kOMADefMusicVol	= 8;
-	const int kOMADefSoundVol	= 9;
-	const int kOMADefGameSpeed	= 10;
-
 	const int kVolumeConversionFactor = 17;
 
-	static const GuiRectangle optionsMenuRects[] = {
-		{127,  64, 189,  79, kOMAMusicVol},
-		{127,  84, 189,  99, kOMASoundVol},
-		{127, 104, 164, 119, kOMATalkie},
-		{127, 124, 189, 139, kOMAGameSpeed},
-		{127, 144, 142, 159, kOMALanguage},
-		{127, 164, 142, 179, kOMAOk},
-		{172, 165, 199, 178, kOMAOk},
-		{106,  64, 121,  79, kOMADefMusicVol},
-		{106,  84, 121,  99, kOMADefSoundVol},
-		{106, 104, 121, 119, kOMATalkie},
-		{106, 124, 121, 139, kOMADefGameSpeed},
-		{106, 144, 121, 159, kOMALanguage},
-		{106, 164, 121, 179, 35}};//???
-
 	int optionsMenuStatus = 0;
-	int musicVolumeDiv, currMusicVolumeDiv, digiVolumeDiv, textSpeed, gameSpeed, language;
+	int currMusicVolumeDiv, textSpeed;
 	uint animFrameCounter = 0;
 
 	// NOTE There are no separate volume controls for speech and effects.
 	// Because we know if a sample is speech or an effect we use the proper sound types
 	// when playing. This means that the speech volume can only be changed in the ScummVM options.
 
-	musicVolumeDiv = ConfMan.getInt("music_volume") / kVolumeConversionFactor;
-	digiVolumeDiv = ConfMan.getInt("sfx_volume") / kVolumeConversionFactor;
-	currMusicVolumeDiv = musicVolumeDiv;
+	CdOptions options;
+	options.row = _optionsMenuSelectedItem;
+	options.music = ConfMan.getInt("music_volume") / kVolumeConversionFactor;
+	options.sample = ConfMan.getInt("sfx_volume") / kVolumeConversionFactor;
+	options.speed = ConfMan.getInt("game_speed");
+	options.voice = _vm->_talkText->getTalkieMode();
+	options.language = languageIndexOf(_vm->getLanguage());
+	currMusicVolumeDiv = options.music;
 	textSpeed = ConfMan.getInt("text_speed");
-	gameSpeed = ConfMan.getInt("game_speed");
-	language = languageIndexOf(_vm->getLanguage());
 	bool languageAvailable[5];
 	languagesAvailable(languageAvailable);
 
 	_vm->_input->waitForKeys();
 
 	while (optionsMenuStatus == 0 && !_vm->shouldQuit()) {
-		int mouseSelectedItem = -1, optionsMenuAction = kOMANone, selectedItemToDraw;
-		int optionIncr = 0;
-		bool doWaitForKeys = true;
-		bool doWarpMouse = false;
-
-		int16 mouseX = CLIP(_vm->_input->getMouseX(), 127, 189);
-
-		if (!_vm->isFloppy()) {
-			mouseSelectedItem = _vm->findRect(optionsMenuRects, _vm->_input->getMouseX(), _vm->_input->getMouseY(), 13, kOMANone);
-			if (mouseSelectedItem != kOMANone)
-				_optionsMenuSelectedItem = mouseSelectedItem;
-		}
-
-		if (musicVolumeDiv != currMusicVolumeDiv) {
-			_vm->_mixer->setVolumeForSoundType(Audio::Mixer::kMusicSoundType, musicVolumeDiv * kVolumeConversionFactor);
-			currMusicVolumeDiv = musicVolumeDiv;
+		if (options.music != currMusicVolumeDiv) {
+			_vm->_mixer->setVolumeForSoundType(Audio::Mixer::kMusicSoundType, options.music * kVolumeConversionFactor);
+			currMusicVolumeDiv = options.music;
 		}
 
 		animFrameCounter++;
 		if (animFrameCounter == 32)
 			animFrameCounter = 0;
 
-		selectedItemToDraw = _optionsMenuSelectedItem;
-		if (!_vm->isFloppy()) {
-			if (selectedItemToDraw == kOMADefMusicVol)
-				selectedItemToDraw = kOMAMusicVol;
-			else if (selectedItemToDraw == kOMADefSoundVol)
-				selectedItemToDraw = kOMASoundVol;
-			else if (selectedItemToDraw == kOMADefGameSpeed)
-				selectedItemToDraw = kOMAGameSpeed;
-			else if (selectedItemToDraw == kOMATalkie)
-				selectedItemToDraw = 2;
-		}
-
-		drawOptionsMenu(selectedItemToDraw, musicVolumeDiv, digiVolumeDiv, textSpeed,
-			gameSpeed, language, animFrameCounter, optionsMenuRects);
+		drawOptionsMenu(options.row, options.music, options.sample, textSpeed,
+			options.speed, options.language, animFrameCounter, cdOptionsRects);
 
 		_vm->syncUpdate();
 		_vm->_input->handleEvents();
@@ -1121,112 +1195,17 @@ int GuiOptionsMenu::run() {
 		if (_vm->_input->getKeyCode() == Common::KEYCODE_INVALID && !_vm->_input->leftButton() && !_vm->_input->rightButton())
 			continue;
 
-		if (_vm->_input->rightButton())
-			optionsMenuAction = kOMAExit;
-		else if (_vm->_input->leftButton() && _optionsMenuSelectedItem != kOMANone)
-			optionsMenuAction = _optionsMenuSelectedItem;
+		int pointerX, pointerY;
+		bool pointerMoved, keepHeld;
+		optionsMenuStatus = applyCdInput(options, _vm->_input->getKeyCode(), _vm->_input->leftButton(), _vm->_input->rightButton(),
+			_vm->_input->getMouseX(), _vm->_input->getMouseY(), languageAvailable, pointerX, pointerY, pointerMoved, keepHeld);
+		_vm->_talkText->setTalkieMode(options.voice);
+		_optionsMenuSelectedItem = options.row;
 
-		switch (_vm->_input->getKeyCode()) {
-		case Common::KEYCODE_DOWN:
-			doWarpMouse = mouseSelectedItem == _optionsMenuSelectedItem;
-			if (_optionsMenuSelectedItem == 5)
-				_optionsMenuSelectedItem = 0;
-			else
-				_optionsMenuSelectedItem++;
-			break;
-		case Common::KEYCODE_UP:
-			doWarpMouse = mouseSelectedItem == _optionsMenuSelectedItem;
-			if (_optionsMenuSelectedItem == 0)
-				_optionsMenuSelectedItem = 5;
-			else
-				_optionsMenuSelectedItem--;
-			break;
-		case Common::KEYCODE_LEFT:
-			optionIncr = -1;
-			if (_vm->isFloppy())
-				optionsMenuAction = _optionsMenuSelectedItem;
-			else if (_optionsMenuSelectedItem != 5)
-				optionsMenuAction = optionsMenuRects[_optionsMenuSelectedItem].id;
-			break;
-		case Common::KEYCODE_RIGHT:
-			optionIncr = +1;
-			if (_vm->isFloppy())
-				optionsMenuAction = _optionsMenuSelectedItem;
-			else if (_optionsMenuSelectedItem != 5)
-				optionsMenuAction = optionsMenuRects[_optionsMenuSelectedItem].id;
-			break;
-		case Common::KEYCODE_ESCAPE:
-			optionsMenuAction = kOMAExit;
-			break;
-		case Common::KEYCODE_RETURN:
-			if (_vm->isFloppy() || _optionsMenuSelectedItem == 5 || _optionsMenuSelectedItem == 6)
-				optionsMenuAction = kOMAOk;
-			break;
-		default:
-			break;
-		}
+		if (pointerMoved)
+			_vm->warpMouseTo(pointerX, pointerY);
 
-		if (doWarpMouse) {
-			_vm->warpMouseToRect(optionsMenuRects[_optionsMenuSelectedItem]);
-			doWarpMouse = false;
-		}
-
-		switch (optionsMenuAction) {
-		case kOMANone:
-			break;
-		case kOMAExit:
-			optionsMenuStatus = 2;
-			break;
-		case kOMAMusicVol:
-			if (optionIncr != 0)
-				musicVolumeDiv = CLIP(musicVolumeDiv + optionIncr, 0, 15);
-			else
-				musicVolumeDiv = (mouseX - 127) / 4;
-			doWaitForKeys = false;
-			break;
-		case kOMASoundVol:
-			if (optionIncr != 0)
-				digiVolumeDiv = CLIP(digiVolumeDiv + optionIncr, 0, 15);
-			else
-				digiVolumeDiv = (mouseX - 127) / 4;
-			doWaitForKeys = false;
-			break;
-		case kOMATalkie:
-			_vm->_talkText->setTalkieMode(nextVoiceMode(_vm->_talkText->getTalkieMode()));
-			break;
-		case kOMAGameSpeed:
-			if (optionIncr != 0)
-				gameSpeed = CLIP(gameSpeed + optionIncr, 0, 15);
-			else
-				gameSpeed = (mouseX - 127) / 4;
-			doWaitForKeys = false;
-			break;
-		case kOMATextSpeed:
-			if (optionIncr != 0)
-				textSpeed = CLIP(textSpeed + optionIncr, 0, 2);
-			doWaitForKeys = false;
-			break;
-		case kOMADriveLetter:
-			// Nothing/not supported
-			break;
-		case kOMALanguage:
-			language = nextLanguage(language, optionIncr > 0 ? kLanguageRight : optionIncr < 0 ? kLanguageLeft : kLanguageClick, languageAvailable);
-			break;
-		case kOMAOk:
-			optionsMenuStatus = 1;
-			break;
-		case kOMADefMusicVol:
-			musicVolumeDiv = 8;
-			break;
-		case kOMADefSoundVol:
-			digiVolumeDiv = 8;
-			break;
-		case kOMADefGameSpeed:
-			gameSpeed = 8;
-			break;
-		}
-
-		if (doWaitForKeys)
+		if (!keepHeld)
 			_vm->_input->waitForKeys();
 	}
 
@@ -1235,15 +1214,15 @@ int GuiOptionsMenu::run() {
 	if (optionsMenuStatus == 1) {
 		// TODO Also save game speed, text speed
 		_vm->_talkText->setTextSpeed(textSpeed);
-		_vm->_gameSpeed = gameSpeed;
+		_vm->_gameSpeed = options.speed;
 		ConfMan.setInt("text_speed", textSpeed);
-		ConfMan.setInt("game_speed", gameSpeed);
-		ConfMan.setInt("music_volume", musicVolumeDiv * kVolumeConversionFactor);
-		ConfMan.setInt("sfx_volume", digiVolumeDiv * kVolumeConversionFactor);
+		ConfMan.setInt("game_speed", options.speed);
+		ConfMan.setInt("music_volume", options.music * kVolumeConversionFactor);
+		ConfMan.setInt("sfx_volume", options.sample * kVolumeConversionFactor);
 		ConfMan.flushToDisk();
 		_vm->syncSoundSettings();
-		if (languageOfIndex(language) != _vm->getLanguage())
-			_vm->setLanguage(languageOfIndex(language));
+		if (languageOfIndex(options.language) != _vm->getLanguage())
+			_vm->setLanguage(languageOfIndex(options.language));
 	}
 
 	return 0;
@@ -1263,7 +1242,7 @@ void GuiOptionsMenu::drawOptionsMenu(int selectedItem, int musicVolumeDiv, int d
 
 	drawIcon(25);
 
-	if (!_vm->isFloppy() && selectedItem == 5)
+	if (!_vm->isFloppy() && selectedItem >= 5)
 		_vm->_screen->frameRect(guiRectangles[6].x, guiRectangles[6].y, guiRectangles[6].x2, guiRectangles[6].y2, 119);
 	else
 		drawIcon(28, itemLeftX, selectedItem * itemHeight + itemTopY);

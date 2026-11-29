@@ -178,6 +178,14 @@ public:
 	static Common::Language languageOfIndex(int index);
 	// The CD's voice mode row: 0, 1, 2 and round to 0
 	static int nextVoiceMode(int mode);
+	// The CD's options screen: rows as the original numbers them (0 music, 1 sample volume, 2 voice mode, 3 game speed, 4 language, 5 and 6 OK), volumes and speed as shown (0..15)
+	struct CdOptions {
+		int row, music, sample, speed, voice, language;
+	};
+	// One input (a key, a click at the pointer) of that screen. Returns 0 to go on, 1 for OK, 2 for cancel. pointerMoved: the arrow key moves the pointer to (pointerX, pointerY).
+	// keepHeld: a held key or button goes on acting every frame (sliders)
+	static int applyCdInput(CdOptions &options, Common::KeyCode key, bool leftButton, bool rightButton, int mouseX, int mouseY,
+		const bool languageAvailable[5], int &pointerX, int &pointerY, bool &pointerMoved, bool &keepHeld);
 protected:
 	int runFloppy();
 	static int _driveLetter;
