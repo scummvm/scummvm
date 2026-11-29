@@ -1832,6 +1832,38 @@ bool GuiProtection::run() {
 	return wrong == 0 && round >= kRounds;
 }
 
+static const GuiRectangle puzzleTileRects[21] = {
+	{118,  44, 142,  59,  0},
+	{143,  44, 167,  59,  1},
+	{168,  44, 192,  59,  2},
+	{193,  44, 217,  59,  3},
+	{217,  59, 231,  83,  4},
+	{217,  84, 231, 108,  5},
+	{217, 109, 231, 133,  6},
+	{217, 134, 231, 158,  7},
+	{118, 158, 142, 171,  8},
+	{143, 158, 167, 171,  9},
+	{168, 158, 192, 171, 10},
+	{193, 158, 217, 171, 11},
+	{103,  59, 118,  83, 12},
+	{103,  84, 118, 108, 13},
+	{103, 109, 118, 133, 14},
+	{103, 134, 118, 158, 15},
+	{103,  44, 118,  59, 16},
+	{217,  44, 231,  59, 17},
+	{217, 158, 231, 171, 18},
+	{103, 158, 118, 171, 19},
+	{119,  60, 216, 157, 20}
+};
+
+static const struct { int col, row; } puzzleRectToColRow[] = {
+	{1, 0}, {2, 0}, {3, 0}, {4, 0},
+	{5, 1}, {5, 2}, {5, 3}, {5, 4},
+	{1, 5}, {2, 5}, {3, 5}, {4, 5},
+	{0, 1}, {0, 2}, {0, 3}, {0, 4},
+	{0, 0}, {5, 0}, {5, 5}, {0, 5}
+};
+
 int GuiPuzzle::run() {
 	return runPuzzle();
 }
@@ -1855,38 +1887,6 @@ int GuiPuzzle::runPuzzle() {
 		{0, 8, 1, 2, 6, 0},
 		{0, 3, 7, 9,14, 0},
 		{0, 0, 0, 0, 0, 0}};
-
-	static const GuiRectangle puzzleTileRects[] = {
-		{118,  44, 142,  59,  0},
-		{143,  44, 167,  59,  1},
-		{168,  44, 192,  59,  2},
-		{193,  44, 217,  59,  3},
-		{217,  59, 231,  83,  4},
-		{217,  84, 231, 108,  5},
-		{217, 109, 231, 133,  6},
-		{217, 134, 231, 158,  7},
-		{118, 158, 142, 171,  8},
-		{143, 158, 167, 171,  9},
-		{168, 158, 192, 171, 10},
-		{193, 158, 217, 171, 11},
-		{103,  59, 118,  83, 12},
-		{103,  84, 118, 108, 13},
-		{103, 109, 118, 133, 14},
-		{103, 134, 118, 158, 15},
-		{103,  44, 118,  59, 16},
-		{217,  44, 231,  59, 17},
-		{217, 158, 231, 171, 18},
-		{103, 158, 118, 171, 19},
-		{119,  60, 216, 157, 20}
-	};
-
-	static const struct { int col, row; } rectToColRow[] = {
-		{1, 0}, {2, 0}, {3, 0}, {4, 0},
-		{5, 1}, {5, 2}, {5, 3}, {5, 4},
-		{1, 5}, {2, 5}, {3, 5}, {4, 5},
-		{0, 1}, {0, 2}, {0, 3}, {0, 4},
-		{0, 0}, {5, 0}, {5, 5}, {0, 5}
-	};
 
 	int puzzleStatus = 0;
 	int puzzleCursorX = 0, puzzleCursorY = 0;
@@ -1913,28 +1913,12 @@ int GuiPuzzle::runPuzzle() {
 
 		_vm->_input->handleEvents();
 
+		int hit = -1;
 		if (!_vm->isFloppy()) {
-			/* Comet CD: Find out which tile is selected and convert
-			   mouse coords to tile coords.
-			*/
-			int mouseSelectedTile;
-			puzzleCursorX = CLIP(_vm->_input->getMouseX(), 103, 231);
-			puzzleCursorY = CLIP(_vm->_input->getMouseY(), 44, 171);
+			// Comet CD: the pointer is kept inside the board and picks the selected cell
+			hit = cdPuzzleSelectAtPointer(_vm->_input->getMouseX(), _vm->_input->getMouseY(), puzzleCursorX, puzzleCursorY, _puzzleTableRow, _puzzleTableColumn);
 			if (_vm->_input->getMouseX() != puzzleCursorX || _vm->_input->getMouseY() != puzzleCursorY)
 				_vm->_system->warpMouse(puzzleCursorX, puzzleCursorY);
-			mouseSelectedTile = _vm->findRect(puzzleTileRects, _vm->_input->getMouseX(), _vm->_input->getMouseY(), 21, -1);
-			if (mouseSelectedTile >= 0) {
-				if (mouseSelectedTile >= 0 && mouseSelectedTile < 20) {
-					_puzzleTableColumn = rectToColRow[mouseSelectedTile].col;
-					_puzzleTableRow = rectToColRow[mouseSelectedTile].row;
-				} else if (mouseSelectedTile == 20) {
-					_puzzleTableColumn = (puzzleCursorX - 119) / 24 + 1;
-					_puzzleTableRow = (puzzleCursorY - 60) / 24 + 1;
-				} else {
-					_puzzleTableColumn = 0;
-					_puzzleTableRow = 0;
-				}
-			}
 		}
 
 		drawField();
@@ -1953,90 +1937,21 @@ int GuiPuzzle::runPuzzle() {
 			continue;
 		}
 
-		if (_vm->_input->getKeyCode() != Common::KEYCODE_INVALID) {
-			bool selectionChanged = false;
-
-			switch (_vm->_input->getKeyCode()) {
-			case Common::KEYCODE_UP:
-				if (_puzzleTableRow > 0) {
-					_puzzleTableRow--;
-					selectionChanged = true;
-				}
-				break;
-			case Common::KEYCODE_DOWN:
-				if (_puzzleTableRow < 5) {
-					_puzzleTableRow++;
-					selectionChanged = true;
-				}
-				break;
-			case Common::KEYCODE_LEFT:
-				if (_puzzleTableColumn > 0) {
-					_puzzleTableColumn--;
-					selectionChanged = true;
-				}
-				break;
-			case Common::KEYCODE_RIGHT:
-				if (_puzzleTableColumn < 5) {
-					_puzzleTableColumn++;
-					selectionChanged = true;
-				}
-				break;
-			default:
-				break;
-			}
-
-			if (selectionChanged && !_vm->isFloppy()) {
-				/* Comet CD: If the tile selection has been changed by cursor keys,
-				   position the mouse at the correct tile. */
-				int mouseNewTile = 20;
-				if (_puzzleTableColumn == 0 && _puzzleTableRow == 0)
-					mouseNewTile = 16;
-				else if (_puzzleTableColumn == 5 && _puzzleTableRow == 0)
-					mouseNewTile = 17;
-				else if (_puzzleTableColumn == 5 && _puzzleTableRow == 5)
-					mouseNewTile = 18;
-				else if (_puzzleTableColumn == 0 && _puzzleTableRow == 5)
-					mouseNewTile = 19;
-				else if (_puzzleTableColumn > 0 && _puzzleTableColumn < 5 && _puzzleTableRow == 0)
-					mouseNewTile = _puzzleTableColumn - 1;
-				else if (_puzzleTableColumn > 0 && _puzzleTableColumn < 5 && _puzzleTableRow == 5)
-					mouseNewTile = _puzzleTableColumn + 7;
-				else if (_puzzleTableRow > 0 && _puzzleTableRow < 5 && _puzzleTableColumn == 0)
-					mouseNewTile = _puzzleTableRow + 11;
-				else if (_puzzleTableRow > 0 && _puzzleTableRow < 5 && _puzzleTableColumn == 5)
-					mouseNewTile = _puzzleTableRow + 3;
-				if (mouseNewTile != 20) {
-					puzzleCursorX = (puzzleTileRects[mouseNewTile].x + puzzleTileRects[mouseNewTile].x2) / 2;
-					puzzleCursorY = (puzzleTileRects[mouseNewTile].y + puzzleTileRects[mouseNewTile].y2) / 2;
-				} else {
-					puzzleCursorX = (_puzzleTableColumn - 1) * 24 + 130;
-					puzzleCursorY = (_puzzleTableRow - 1) * 24 + 71;
-				}
+		int kind, index, direction;
+		bool waitRelease, pointerMoved;
+		if (cdPuzzleApplyInput(_puzzleTiles, hit, _vm->_input->leftButton(), _vm->_input->rightButton(), _vm->_input->getLastKey(), _vm->_input->getKeyDirection(),
+			_puzzleTableRow, _puzzleTableColumn, puzzleStatus, kind, index, direction, waitRelease, pointerMoved, puzzleCursorX, puzzleCursorY)) {
+			if (pointerMoved)
 				_vm->_system->warpMouse(puzzleCursorX, puzzleCursorY);
+			if (kind != 0) {
+				playTileSound();
+				if (kind == 1)
+					moveTileRow(index, direction);
+				else
+					moveTileColumn(index, direction);
 			}
-
-		}
-
-		if (_vm->_input->getKeyCode() == Common::KEYCODE_ESCAPE || _vm->_input->rightButton()) {
-			puzzleStatus = 1;
-		} else if (_vm->_input->getKeyCode() == Common::KEYCODE_RETURN || _vm->_input->leftButton()) {
-			if (_puzzleTableColumn == 0 && _puzzleTableRow >= 1 && _puzzleTableRow <= 4) {
-				playTileSound();
-				moveTileRow(_puzzleTableRow, -1);
-			} else if (_puzzleTableColumn == 5 && _puzzleTableRow >= 1 && _puzzleTableRow <= 4) {
-				playTileSound();
-				moveTileRow(_puzzleTableRow, 1);
-			} else if (_puzzleTableRow == 0 && _puzzleTableColumn >= 1 && _puzzleTableColumn <= 4) {
-				playTileSound();
-				moveTileColumn(_puzzleTableColumn, -1);
-			} else if (_puzzleTableRow == 5 && _puzzleTableColumn >= 1 && _puzzleTableColumn <= 4) {
-				playTileSound();
-				moveTileColumn(_puzzleTableColumn, 1);
-			}
-			if (testIsSolved())
-				puzzleStatus = 2;
-		} else {
-			_vm->_input->waitForKeys();
+			if (waitRelease)
+				_vm->_input->waitForKeys();
 		}
 	}
 
@@ -2127,6 +2042,96 @@ void GuiPuzzle::floppyFrameStep(const uint16 tiles[6][6], int &row, int &column,
 		status = 1;
 	else if (lastKey == Common::KEYCODE_RETURN)
 		enterAction(row, column, kind, index, direction);
+}
+
+int GuiPuzzle::cdPuzzleSelectAtPointer(int mouseX, int mouseY, int &pointerX, int &pointerY, int &row, int &column) {
+	pointerX = CLIP(mouseX, 103, 231);
+	pointerY = CLIP(mouseY, 44, 171);
+	const int hit = rectIdAt(puzzleTileRects, 21, pointerX, pointerY, -1);
+	if (hit >= 0 && hit < 20) {
+		column = puzzleRectToColRow[hit].col;
+		row = puzzleRectToColRow[hit].row;
+	} else if (hit == 20) {
+		column = (pointerX - 119) / 24 + 1;
+		row = (pointerY - 60) / 24 + 1;
+	} else if (hit > 20) {
+		column = 0;
+		row = 0;
+	}
+	return hit;
+}
+
+bool GuiPuzzle::cdPuzzleApplyInput(const uint16 tiles[6][6], int hit, bool left, bool right, Common::KeyCode lastKey, int bits,
+	int &row, int &column, int &status, int &kind, int &index, int &direction, bool &waitRelease, bool &pointerMoved, int &pointerX, int &pointerY) {
+	kind = 0;
+	index = 0;
+	direction = 0;
+	waitRelease = false;
+	pointerMoved = false;
+	if (!left && !right && lastKey == Common::KEYCODE_INVALID && bits == 0)
+		return false;
+	// The win is noticed here, at the first input after the board was solved, before that input's own action
+	if (isSolvedBoard(tiles))
+		status = 2;
+	int key = 0;
+	if (right)
+		key = 1;
+	else if (left && hit >= 0 && hit < 16)
+		key = 0x1C;
+	if (key == 0)
+		key = lastKey == Common::KEYCODE_ESCAPE ? 1 : lastKey == Common::KEYCODE_RETURN ? 0x1C : 0;
+	// Every direction bit held moves the selection in turn; when any moved, the pointer goes to the new cell
+	if ((bits & 1) && row > 0) {
+		row--;
+		pointerMoved = true;
+	}
+	if ((bits & 2) && row < 5) {
+		row++;
+		pointerMoved = true;
+	}
+	if ((bits & 4) && column > 0) {
+		column--;
+		pointerMoved = true;
+	}
+	if ((bits & 8) && column < 5) {
+		column++;
+		pointerMoved = true;
+	}
+	if (pointerMoved) {
+		int id = 20;
+		if (column == 0 && row == 0)
+			id = 16;
+		else if (column == 5 && row == 0)
+			id = 17;
+		else if (column == 5 && row == 5)
+			id = 18;
+		else if (column == 0 && row == 5)
+			id = 19;
+		else if (column > 0 && column < 5 && row == 0)
+			id = column - 1;
+		else if (column > 0 && column < 5 && row == 5)
+			id = column + 7;
+		else if (row > 0 && row < 5 && column == 0)
+			id = row + 11;
+		else if (row > 0 && row < 5 && column == 5)
+			id = row + 3;
+		if (id != 20) {
+			pointerX = (puzzleTileRects[id].x + puzzleTileRects[id].x2) / 2;
+			pointerY = (puzzleTileRects[id].y + puzzleTileRects[id].y2) / 2;
+		} else {
+			pointerX = (column - 1) * 24 + 130;
+			pointerY = (row - 1) * 24 + 71;
+		}
+	}
+	// Esc or the right button gives up, even over a win just noticed
+	if (key == 1)
+		status = 1;
+	// A slide (Enter, or the left button over an arrow) goes straight to the next frame; every other action waits for the release
+	if (key == 0x1C)
+		enterAction(row, column, kind, index, direction);
+	else
+		waitRelease = true;
+	return true;
 }
 
 bool GuiPuzzle::isSolvedBoard(const uint16 tiles[6][6]) {
@@ -2228,10 +2233,6 @@ void GuiPuzzle::moveTileRow(int rowIndex, int direction) {
 		}
 	}
 	slideRowTiles(_puzzleTiles, rowIndex, direction);
-}
-
-bool GuiPuzzle::testIsSolved() {
-	return isSolvedBoard(_puzzleTiles);
 }
 
 void GuiPuzzle::playTileSound() {

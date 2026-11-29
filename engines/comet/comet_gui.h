@@ -210,6 +210,9 @@ public:
 	static void applyDirectionBits(int &row, int &column, int bits);
 	// What Enter does at the selection: kind 0 nothing, 1 slide the row `index`, 2 slide the column `index`
 	static void enterAction(int row, int column, int &kind, int &index, int &direction);
+	static int cdPuzzleSelectAtPointer(int mouseX, int mouseY, int &pointerX, int &pointerY, int &row, int &column);
+	static bool cdPuzzleApplyInput(const uint16 tiles[6][6], int hit, bool left, bool right, Common::KeyCode lastKey, int bits,
+		int &row, int &column, int &status, int &kind, int &index, int &direction, bool &waitRelease, bool &pointerMoved, int &pointerX, int &pointerY);
 	// One frame of the floppy puzzle loop (after the board was drawn): the solved test, the held direction bits, then the last key
 	static void floppyFrameStep(const uint16 tiles[6][6], int &row, int &column, int bits, Common::KeyCode lastKey, int &status, int &kind, int &index, int &direction);
 protected:
@@ -225,7 +228,6 @@ protected:
 	void drawTile(int columnIndex, int rowIndex, int xOffs, int yOffs);
 	void moveTileColumn(int columnIndex, int direction);
 	void moveTileRow(int rowIndex, int direction);
-	bool testIsSolved();
 	void playTileSound();
 };
 
