@@ -2079,24 +2079,37 @@ void GuiPuzzle::enterAction(int row, int column, int &kind, int &index, int &dir
 	}
 }
 
+void GuiPuzzle::slideClip(bool rowSlide, bool tilesMoving, int &first, int &last) {
+	if (rowSlide) {
+		first = tilesMoving ? 120 : 0;
+		last = tilesMoving ? 216 : 320;
+	} else {
+		first = tilesMoving ? 60 : 0;
+		last = tilesMoving ? 157 : 200;
+	}
+}
+
 void GuiPuzzle::moveTileColumn(int columnIndex, int direction) {
+	int clipFirst, clipLast, clipRestFirst, clipRestLast;
+	slideClip(false, true, clipFirst, clipLast);
+	slideClip(false, false, clipRestFirst, clipRestLast);
 	if (direction < 0) {
 		_puzzleTiles[columnIndex][5] = _puzzleTiles[columnIndex][1];
 		for (int yOffs = 0; yOffs < 24; yOffs += 2) {
-			_vm->_screen->setClipY(60, 156);
+			_vm->_screen->setClipY(clipFirst, clipLast);
 			for (int rowIndex = 1; rowIndex <= 5; rowIndex++)
 				drawTile(columnIndex, rowIndex, 0, -yOffs);
-			_vm->_screen->setClipY(0, 199);
+			_vm->_screen->setClipY(clipRestFirst, clipRestLast);
 			drawFinger();
 			_vm->syncUpdate();
 		}
 	} else {
 		_puzzleTiles[columnIndex][0] = _puzzleTiles[columnIndex][4];
 		for (int yOffs = 0; yOffs < 24; yOffs += 2) {
-			_vm->_screen->setClipY(60, 156);
+			_vm->_screen->setClipY(clipFirst, clipLast);
 			for (int rowIndex = 0; rowIndex <= 4; rowIndex++)
 				drawTile(columnIndex, rowIndex, 0, yOffs);
-			_vm->_screen->setClipY(0, 199);
+			_vm->_screen->setClipY(clipRestFirst, clipRestLast);
 			drawFinger();
 			_vm->syncUpdate();
 		}
@@ -2105,23 +2118,26 @@ void GuiPuzzle::moveTileColumn(int columnIndex, int direction) {
 }
 
 void GuiPuzzle::moveTileRow(int rowIndex, int direction) {
+	int clipFirst, clipLast, clipRestFirst, clipRestLast;
+	slideClip(true, true, clipFirst, clipLast);
+	slideClip(true, false, clipRestFirst, clipRestLast);
 	if (direction < 0) {
 		_puzzleTiles[5][rowIndex] = _puzzleTiles[1][rowIndex];
 		for (int xOffs = 0; xOffs < 24; xOffs += 2) {
-			_vm->_screen->setClipX(120, 215);
+			_vm->_screen->setClipX(clipFirst, clipLast);
 			for (int columnIndex = 1; columnIndex <= 5; columnIndex++)
 				drawTile(columnIndex, rowIndex, -xOffs, 0);
-			_vm->_screen->setClipX(0, 319);
+			_vm->_screen->setClipX(clipRestFirst, clipRestLast);
 			drawFinger();
 			_vm->syncUpdate();
 		}
 	} else {
 		_puzzleTiles[0][rowIndex] = _puzzleTiles[4][rowIndex];
 		for (int xOffs = 0; xOffs < 24; xOffs += 2) {
-			_vm->_screen->setClipX(120, 215);
+			_vm->_screen->setClipX(clipFirst, clipLast);
 			for (int columnIndex = 0; columnIndex <= 4; columnIndex++)
 				drawTile(columnIndex, rowIndex, xOffs, 0);
-			_vm->_screen->setClipX(0, 319);
+			_vm->_screen->setClipX(clipRestFirst, clipRestLast);
 			drawFinger();
 			_vm->syncUpdate();
 		}

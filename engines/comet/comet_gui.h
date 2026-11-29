@@ -177,6 +177,8 @@ public:
 	static void slideColumnTiles(uint16 tiles[6][6], int column, int direction);
 	static void slideRowTiles(uint16 tiles[6][6], int row, int direction);
 	static bool isSolvedBoard(const uint16 tiles[6][6]);
+	// The clip window of a slide: along x for a row slide, along y for a column slide; while the tiles move or restored afterwards.
+	static void slideClip(bool rowSlide, bool tilesMoving, int &first, int &last);
 	// Floppy: every direction bit held in the frame moves the selection (bits: 1 up, 2 down, 4 left, 8 right)
 	static void applyDirectionBits(int &row, int &column, int bits);
 	// What Enter does at the selection: kind 0 nothing, 1 slide the row `index`, 2 slide the column `index`
