@@ -338,7 +338,7 @@ public:
 	int32 _mapTable[200];
 
 	Scene *_inventoryScene;
-	Inventory2 *_inventory;
+	Inventory2 *_inventory2;
 	int _currSelectedInventoryItemId;
 
 	int32 _updateTicks;

@@ -167,7 +167,7 @@ NGIEngine::NGIEngine(OSystem *syst, const NGIGameDescription *gameDesc) :
 	_sceneHeight = 1;
 
 	_inventoryScene = nullptr;
-	_inventory = nullptr;
+	_inventory2 = nullptr;
 
 	_minCursorId = 0xffff;
 	_maxCursorId = 0;
@@ -804,7 +804,7 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 				if (_inventoryScene->_guiManager)
 					_inventoryScene->_guiManager->render(_backgroundSurface);
 			} else {
-				_inventory->render();
+				_inventory2->render();
 			}
 		}
 		if (_updateScreenCallback)

@@ -78,7 +78,7 @@ int scene17_updateCursor() {
 	if (!g_vars->scene17_handPhase)
 		return g_ngi->_cursorId;
 
-	int item = g_ngi->_inventory->getSelectedItemId();
+	int item = g_ngi->_inventory2->getSelectedItemId();
 
 	if ((g_ngi->_cursorId != PIC_CSR_DEFAULT_INV || item != ANI_INV_COIN) && item != ANI_INV_BOOT && item != ANI_INV_HAMMER)
 		; // empty

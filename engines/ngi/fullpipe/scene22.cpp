@@ -74,7 +74,7 @@ int scene22_updateCursor() {
 	if (g_ngi->_objectIdAtCursor != ANI_HANDLE_L)
 		return g_ngi->_cursorId;
 
-	int sel = g_ngi->_inventory->getSelectedItemId();
+	int sel = g_ngi->_inventory2->getSelectedItemId();
 
 	if (!sel) {
 		g_ngi->_cursorId = PIC_CSR_ITN;

@@ -211,7 +211,7 @@ int global_messageHandler1(Command *cmd) {
 
 			int invItem;
 
-			if (g_ngi->_updateFlag && (invItem = g_ngi->_inventory->getItemAtPos(&g_ngi->_mouseScreenPos))) {
+			if (g_ngi->_updateFlag && (invItem = g_ngi->_inventory2->getItemAtPos(&g_ngi->_mouseScreenPos))) {
 				g_ngi->_cursorId = PIC_CSR_ITN;
 				if (!g_ngi->_currSelectedInventoryItemId && !g_ngi->_aniMan->_movement &&
 					!(g_ngi->_aniMan->_flags & 0x100) && g_ngi->_aniMan->isIdle()) {
