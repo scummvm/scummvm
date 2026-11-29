@@ -28,6 +28,25 @@
 
 namespace NGI {
 
+Common::String NGIEngine::getText(const Common::String &id) {
+	if (!_textContainer) {
+		_textContainer.reset(new TextContainer());
+		if (!_textContainer->load(Common::Path(Common::String("data/res_") + getResourceLocale())))
+			warning("Could not load the texts of the game");
+	}
+	return _textContainer->getText(id);
+}
+
+const BitmapFont *NGIEngine::getFont(const Common::String &name) {
+	if (!_fonts.contains(name)) {
+		Common::SharedPtr<BitmapFont> font(new BitmapFont());
+		if (!font->load(Common::Path(Common::String("data/res_") + getResourceLocale()).join("Fonts").join(name)))
+			font.reset();
+		_fonts[name] = font;
+	}
+	return _fonts[name].get();
+}
+
 class TextContainer::Loader : public Common::XMLParser {
 public:
 	explicit Loader(Common::StringMap &strings) : _strings(strings) {}
@@ -280,50 +299,104 @@ float BitmapFont::lineWidth(const Common::String &line) const {
 	return width;
 }
 
-void BitmapFont::drawCentered(Graphics::ManagedSurface &target, const Common::Rect &bounds, const Common::String &text) const {
+// CFont::DivideString: breaks at "%n" and at the last space before the line gets too wide
+Common::Array<Common::String> BitmapFont::divideString(const Common::String &text, float width) const {
 	Common::Array<Common::String> lines;
 	uint start = 0;
-	float width = 0;
+	float lineSize = 0;
 	for (uint i = 0; i < text.size(); ++i) {
 		if (text[i] == '%' && i + 1 < text.size() && text[i + 1] == 'n') {
 			lines.push_back(text.substr(start, i - start));
 			++i;
 			start = i + 1;
-			width = 0;
+			lineSize = 0;
 			continue;
 		}
-		width += getCharAdvance((byte)text[i]);
-		if (width >= bounds.width()) {
+		lineSize += getCharAdvance((byte)text[i]);
+		if (lineSize >= width) {
 			// DivideString breaks at a preceding space and resumes measuring after the next letter.
 			for (uint j = i; j > start; --j) {
 				if (text[j - 1] == ' ' && text[j] != 'n') {
 					lines.push_back(text.substr(start, j - 1 - start));
 					start = j;
 					i = j;
-					width = 0;
+					lineSize = 0;
 					break;
 				}
 			}
 		}
 	}
 	lines.push_back(text.substr(start));
+	return lines;
+}
+
+// CFont::Print (one line): x left edge, top of the glyphs; spaceExtra widens spaces (justified)
+void BitmapFont::printLine(Graphics::ManagedSurface &target, const Common::String &line, float x, float top, float spaceExtra) const {
+	const int y = (int)roundf(top);
+	float pen = x;
+	for (uint i = 0; i < line.size(); i++) {
+		if (i)
+			pen += getKerningOffset((byte)line[i - 1], (byte)line[i]);
+		drawChar(&target, (byte)line[i], (int)roundf(pen), y, 0);
+		pen += getCharAdvance((byte)line[i]) + (line[i] == ' ' ? spaceExtra : 0);
+	}
+}
+
+void BitmapFont::printAligned(Graphics::ManagedSurface &target, const Common::String &line, float x, float y, int align, float width) const {
+	const float lineSize = lineWidth(line);
+	float spaceExtra = 0;
+	switch (align) {
+	case kAlignCenter:
+		x -= lineSize * 0.5f;
+		y -= lineHeight(line) * 0.5f;
+		break;
+	case kAlignRight:
+		x -= lineSize;
+		break;
+	case kAlignJustify: {
+		int spaces = 0;
+		for (uint i = 0; i < line.size(); i++)
+			spaces += line[i] == ' ';
+		if (spaces) {
+			// the spaces get wider, but not more than five times
+			const float space = getCharAdvance(' ');
+			const float wider = (width - lineSize) / spaces;
+			if (wider <= space * 4)
+				spaceExtra = wider;
+		}
+		break;
+	}
+	default:
+		break;
+	}
+	printLine(target, line, x, y, spaceExtra);
+}
+
+void BitmapFont::print(Graphics::ManagedSurface &target, const Common::String &text, float x, float y, float width, float height, int align, int verticalAlign) const {
+	const Common::Array<Common::String> lines = divideString(text, width);
+	if (align == kAlignRight)
+		x += width;
+	else if (align == kAlignCenter)
+		x += width * 0.5f;
+
 	float totalHeight = 0;
 	for (const Common::String &line : lines)
 		totalHeight += lineHeight(line);
-	float y = bounds.top + (bounds.height() - totalHeight) * 0.5f;
+	if (verticalAlign == kVerticalCenter)
+		y += (height - totalHeight) * 0.5f;
+	else if (verticalAlign == kVerticalBottom)
+		y += height - totalHeight;
+
 	for (const Common::String &line : lines) {
-		float pen = bounds.left + (bounds.width() - lineWidth(line)) * 0.5f;
-		const int top = (int)roundf(y - lineHeight(line) * 0.5f);
-		for (uint i = 0; i < line.size(); i++) {
-			if (i)
-				pen += getKerningOffset((byte)line[i - 1], (byte)line[i]);
-			drawChar(&target, (byte)line[i], (int)roundf(pen), top, 0);
-			pen += getCharAdvance((byte)line[i]);
-		}
-		y += (float)totalHeight / lines.size();
+		printAligned(target, line, x, y, align, width);
+		y += totalHeight / lines.size();
 		if (line == " ")
 			y += _extraLineSpacing;
 	}
+}
+
+void BitmapFont::drawCentered(Graphics::ManagedSurface &target, const Common::Rect &bounds, const Common::String &text) const {
+	print(target, text, bounds.left, bounds.top, bounds.width(), bounds.height(), kAlignCenter, kVerticalCenter);
 }
 
 } // End of namespace NGI

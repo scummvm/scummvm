@@ -46,8 +46,16 @@ private:
 
 class BitmapFont : public Graphics::Font {
 public:
+	// The values of the original (CGuiText "align" and "vertical_align")
+	enum Align { kAlignLeft = 0, kAlignRight = 1, kAlignCenter = 2, kAlignJustify = 3 };
+	enum VerticalAlign { kVerticalCenter = 2, kVerticalTop = 4, kVerticalBottom = 5 };
+
 	bool load(const Common::Path &path);
 	void drawCentered(Graphics::ManagedSurface &target, const Common::Rect &bounds, const Common::String &text) const;
+	/** CFont::Print with the vertical alignment */
+	void print(Graphics::ManagedSurface &target, const Common::String &text, float x, float y, float width, float height, int align, int verticalAlign) const;
+	/** CFont::PrintAligned: one line, x is its left, right or center */
+	void printAligned(Graphics::ManagedSurface &target, const Common::String &line, float x, float y, int align, float width) const;
 
 	int getFontHeight() const override { return _lineHeight; }
 	int getMaxCharWidth() const override { return _maxWidth; }
@@ -70,6 +78,8 @@ private:
 	const Glyph &glyph(uint32 chr) const;
 	float lineHeight(const Common::String &line) const;
 	float lineWidth(const Common::String &line) const;
+	Common::Array<Common::String> divideString(const Common::String &text, float width) const;
+	void printLine(Graphics::ManagedSurface &target, const Common::String &line, float x, float top, float spaceExtra) const;
 	Common::HashMap<int, Glyph> _glyphs;
 	Common::HashMap<int, int> _kerning;
 	Common::Array<Common::SharedPtr<Texture>> _pages;

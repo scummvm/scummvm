@@ -92,6 +92,26 @@ private:
 	bool _lowBegin;
 };
 
+class BitmapFont;
+
+// CGuiText: a line (aligned to x) or, with "separate", text wrapped into the box w x h
+class GuiText : public GuiElement {
+public:
+	GuiText(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids);
+	void render(Graphics::ManagedSurface &target) const override;
+	/** CGuiText::SetText: the id of a text of the game, or a string that is shown as it is */
+	void setText(const Common::String &id);
+
+private:
+	Common::String _text;
+	const BitmapFont *_font;
+	float _width;
+	float _height;
+	int _align;
+	int _verticalAlign;
+	bool _separate;
+};
+
 class GuiManager {
 public:
 	explicit GuiManager(Scene &scene) : _scene(scene) {}

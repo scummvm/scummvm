@@ -20,6 +20,7 @@
  */
 
 #include "ngi/guimanager.h"
+#include "ngi/font.h"
 #include "ngi/ngi.h"
 #include "ngi/scene.h"
 
@@ -154,7 +155,7 @@ public:
 	bool onMouseLKeyDown(Common::Point pos) override;
 	bool onMouseLKeyUp(Common::Point pos) override;
 
-private:
+protected:
 	enum State { kDisabled, kPressed, kSelected, kNumStates };
 	int _pictureIds[kNumStates];
 	PictureObject *_pictures[kNumStates] = {};
@@ -218,6 +219,96 @@ void GuiButton::render(Graphics::ManagedSurface &target) const {
 		_picture->_picture->blitTo(target, screenPos());
 }
 
+static int guiAlign(const Common::String &name, int fallback) {
+	if (name == "LEFT")
+		return BitmapFont::kAlignLeft;
+	if (name == "RIGHT")
+		return BitmapFont::kAlignRight;
+	if (name == "CENTER")
+		return BitmapFont::kAlignCenter;
+	if (name == "JUSTIFY")
+		return BitmapFont::kAlignJustify;
+	return fallback;
+}
+
+static void guiWarnColor(const Common::StringMap &attrs, const Common::String &id) {
+	if (attrs.contains("color") || attrs.contains("color_r"))
+		warning("STUB/untested: the text colour of the GUI element %s is not used (the fonts are drawn as they are)", id.c_str());
+}
+
+GuiText::GuiText(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids) :
+		GuiElement(scene, attrs, ids) {
+	_font = g_ngi->getFont(attrs.getValOrDefault("font", "dlg.xml"));
+	_text = g_ngi->getText(attrs.getValOrDefault("text"));
+	_width = atof(attrs.getValOrDefault("w").c_str());
+	_height = atof(attrs.getValOrDefault("h").c_str());
+	_separate = guiFlag(attrs, "separate", false);
+	_align = guiAlign(attrs.getValOrDefault("align", "LEFT"), BitmapFont::kAlignLeft);
+	const Common::String vertical = attrs.getValOrDefault("vertical_align", "TOP");
+	_verticalAlign = vertical == "CENTER" ? BitmapFont::kVerticalCenter : vertical == "BOTTOM" ? BitmapFont::kVerticalBottom : BitmapFont::kVerticalTop;
+	guiWarnColor(attrs, _id);
+}
+
+void GuiText::setText(const Common::String &id) {
+	// CTextContainer::GetText returns the id itself when it is not a game text
+	_text = g_ngi->getText(id);
+	if (_text.empty())
+		_text = id;
+}
+
+void GuiText::render(Graphics::ManagedSurface &target) const {
+	if (!_visible || !_font)
+		return;
+	const Common::Point pos = screenPos();
+	if (_separate)
+		_font->print(target, _text, pos.x, pos.y, _width, _height, _align, _verticalAlign);
+	else
+		_font->printAligned(target, _text, pos.x, pos.y, _align, _width);
+}
+
+// CGuiTextButton: up to ten lines of text (text0..text9), centered by default
+class GuiTextButton : public GuiButton {
+public:
+	GuiTextButton(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids);
+	void render(Graphics::ManagedSurface &target) const override;
+
+private:
+	struct Line {
+		Common::String text;
+		int y;
+	};
+	Common::Array<Line> _lines;
+	const BitmapFont *_font;
+	int _align;
+};
+
+GuiTextButton::GuiTextButton(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids) :
+		GuiButton(scene, attrs, ids) {
+	for (char digit = '0'; digit <= '9'; ++digit) {
+		const Common::String key = Common::String("text") + digit;
+		if (!attrs.contains(key))
+			continue;
+		Line line;
+		line.text = g_ngi->getText(attrs.getValOrDefault(key));
+		line.y = atoi(attrs.getValOrDefault(Common::String("txt") + digit + "_y", "-1").c_str());
+		_lines.push_back(line);
+	}
+	_font = g_ngi->getFont(attrs.getValOrDefault("font", "dbg.xml"));
+	_align = guiAlign(attrs.getValOrDefault("align", "CENTER"), BitmapFont::kAlignCenter);
+	guiWarnColor(attrs, _id);
+}
+
+void GuiTextButton::render(Graphics::ManagedSurface &target) const {
+	GuiButton::render(target);
+	if (!_visible || !_font)
+		return;
+	const Common::Point pos = screenPos();
+	for (uint i = 0; i < _lines.size(); ++i) {
+		const float y = _lines[i].y == -1 ? (float)((i + 1) * _size.y) / (_lines.size() + 1) : _lines[i].y;
+		_font->printAligned(target, _lines[i].text, pos.x + _size.x * 0.5f, pos.y + y, _align, 0);
+	}
+}
+
 bool GuiButton::hit(Common::Point pos) const {
 	pos -= screenPos();
 	return _visible && pos.x > 0 && pos.y > 0 && pos.x < _size.x && pos.y < _size.y;
@@ -271,8 +362,11 @@ void GuiManager::createElement(const Common::String &type, const Common::StringM
 		addGuiElement(new GuiPicture(_scene, attrs, ids));
 	else if (type == "PROGRESSBAR")
 		addGuiElement(new GuiProgressBar(_scene, attrs, ids));
-	else if (type == "TEXT" || type == "TEXTBUTTON" || type == "SLIDER" ||
-			type == "CHECKBOX") {
+	else if (type == "TEXT")
+		addGuiElement(new GuiText(_scene, attrs, ids));
+	else if (type == "TEXTBUTTON")
+		addGuiElement(new GuiTextButton(_scene, attrs, ids));
+	else if (type == "SLIDER" || type == "CHECKBOX") {
 		warning("STUB: %s", type.c_str());
 		addGuiElement(new GuiElementStub(_scene, attrs, ids));
 	} else

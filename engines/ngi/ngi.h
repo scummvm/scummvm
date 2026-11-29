@@ -87,6 +87,8 @@ class Command;
 class FlyPack;
 class TaskManager;
 class Tremble;
+class BitmapFont;
+class TextContainer;
 class ChapterManager;
 class Notebook;
 class GameProject;
@@ -173,6 +175,10 @@ public:
 	bool isDemo();
 	Common::Language getLanguage() const;
 	const char *getResourceLocale() const;
+	/** CTextContainer::GetText: the string of the game language (empty when there is none) */
+	Common::String getText(const Common::String &id);
+	/** CFontController::GetFont: the font file of res_<locale>/Fonts, loaded once; null on failure */
+	const BitmapFont *getFont(const Common::String &name);
 	Common::Platform getPlatform() const;
 	const char *getGameId() const;
 	int getGameGID() const;
@@ -418,6 +424,9 @@ public:
 	bool _stream2playing;
 
 	GameObjHMap _gameObjH;
+
+	Common::SharedPtr<TextContainer> _textContainer;
+	Common::HashMap<Common::String, Common::SharedPtr<BitmapFont> > _fonts;
 
 public:
 
