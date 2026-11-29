@@ -21,6 +21,7 @@
 
 #include "ngi/ngi.h"
 #include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/sc06controller.h"
 #include "ngi/fullpipe/scenecontrollers.h"
 #include "ngi/fullpipe/sc03controller.h"
 #include "ngi/fullpipe/sc04controller.h"
@@ -125,15 +126,6 @@ void Sc02Controller::checkTutorial() {
 
 // CSc05Controller::OnShow: after CFPController::OnShow the margins and offsets of the camera
 void Sc05Controller::onShow() {
-	FPController::onShow();
-	_marginX = 300;
-	_marginY = 200;
-	_offsetX = 400;
-	_offsetY = 300;
-}
-
-// CSc06Controller::OnShow: after CFPController::OnShow the margins and offsets of the camera
-void Sc06Controller::onShow() {
 	FPController::onShow();
 	_marginX = 300;
 	_marginY = 200;

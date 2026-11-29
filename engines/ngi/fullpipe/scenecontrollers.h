@@ -67,12 +67,6 @@ public:
 	void onShow() override;
 };
 
-class Sc06Controller : public FPController {
-public:
-	explicit Sc06Controller(int sceneId) : FPController(sceneId) {}
-	void onShow() override;
-};
-
 class Sc07Controller : public FPController {
 public:
 	explicit Sc07Controller(int sceneId) : FPController(sceneId) {}
