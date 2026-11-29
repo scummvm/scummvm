@@ -49,7 +49,7 @@ void StreamFlags::read(Common::SeekableReadStream &stream) {
 	lifetime = stream.readByte();
 	capturesInput = stream.readByte();
 	runsFirst = stream.readByte();
-	stream.skip(1);	// Unknown
+	restartsParent = stream.readByte();
 	zOffset = stream.readSint32LE();
 }
 
@@ -635,9 +635,20 @@ void SceneStreamManager::restartParentOf(const Common::String &name) {
 		}
 	}
 
-	if (restartsParent && !parentName.empty()) {
-		changeScene(parentName, getSceneName(parentName), (uint16)MAX(getSceneFrame(parentName), 0));
+	if (!restartsParent || parentName.empty()) {
+		return;
 	}
+
+	// The scenes of Nancy17 and Nancy18 go by number
+	if (g_nancy->getGameType() < kGameTypeNancy19) {
+		SceneStream *parent = find(parentName);
+		SceneChangeDescription scene = parent ? parent->getSceneInfo() : NancySceneState.getSceneInfo();
+		scene.continueSceneSound = kContinueSceneSound;
+		changeScene(parentName, scene);
+		return;
+	}
+
+	changeScene(parentName, getSceneName(parentName), (uint16)MAX(getSceneFrame(parentName), 0));
 }
 
 void SceneStreamManager::changeScene(const Common::String &name, const SceneChangeDescription &sceneDescription) {

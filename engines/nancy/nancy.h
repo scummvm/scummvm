@@ -81,7 +81,9 @@ namespace Nancy {
 //       day, with the day itself stored separately
 // - 12: QuizPuzzle slots are keyed by a 32-bit id, and the Nancy15
 //       protagonists each carry their own cell phone
-static const int kSavegameVersion = 12;
+// - 13: Nancy17/18 streams keep whether ending them restarts the scene
+//       of the stream that began them
+static const int kSavegameVersion = 13;
 
 struct CVTX;
 struct ENVS;

@@ -74,7 +74,7 @@ struct StreamFlags {
 	byte lifetime = kIndependent;
 	bool capturesInput = false;	// the streams after this one get no input
 	bool runsFirst = false;		// put in front of the running streams
-	bool restartsParent = false;	// Resorting to Danger: the stream that began it starts its scene over when it ends
+	bool restartsParent = false;	// the stream that began it starts its scene over when it ends
 	int32 zOffset = 0;			// added to the z order of everything the stream draws
 
 	// Nancy26

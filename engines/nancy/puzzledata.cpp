@@ -948,7 +948,8 @@ void StreamData::synchronize(Common::Serializer &ser) {
 		for (Child &child : stream.children) {
 			ser.syncString(child.name);
 			ser.syncAsByte(child.lifetime);
-			if (g_nancy->getGameType() == kGameTypeNancyDossier2) {
+			const GameType gameType = g_nancy->getGameType();
+			if (gameType == kGameTypeNancyDossier2 || (gameType < kGameTypeNancy19 && ser.getVersion() >= 13)) {
 				ser.syncAsByte(child.restartsParent);
 			}
 		}
