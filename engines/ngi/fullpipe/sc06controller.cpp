@@ -36,6 +36,7 @@
 #include "ngi/fullpipe/arcadeinterface.h"
 #include "ngi/fullpipe/chaptermanager.h"
 #include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/controllerhelpers.h"
 #include "ngi/fullpipe/lift.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/sc06controller.h"
@@ -45,115 +46,6 @@
 namespace NGI {
 
 namespace {
-
-// Android obj.h ST_LBN_3N: the pushed-in normal statics of the button of the third floor (constants.h has the number of the Windows game, 2759)
-const int kLiftButton3 = 23076;
-
-void warnOnce(const char *what) {
-	static Common::HashMap<Common::String, bool> reported;
-	if (!reported.contains(what)) {
-		reported[what] = true;
-		warning("STUB/untested: %s", what);
-	}
-}
-
-// CBaseSettings::SetSaving (CGame +112): the saves are blocked while the arcade runs
-void setSaving(bool) {
-	warnOnce("CBaseSettings::SetSaving (CSc06Controller: the saves are not blocked during the arcade)");
-}
-
-// CHintManager::ShowHint / HideHint / SetHideCondition (the hint glow of the arcade)
-void hintManager(const char *what) {
-	warnOnce(what);
-}
-
-// CAniObject::GetCurFrame (F112C): the frame of the movement, -1 when there is none
-int getCurFrame(const AniObject *ani) {
-	return ani->_movement ? ani->_movement->_curFrame : -1;
-}
-
-// CAniObject::SetCurFrame (F0C76): the movement goes to the frame, when there is one. The flag (a3, CMovement +63: the timer of the phase goes on) is not modelled.
-void setCurFrame(AniObject *ani, int frame, bool keepPhaseTimer) {
-	if (!ani->_movement)
-		return;
-	if (keepPhaseTimer)
-		warnOnce("CAniObject::SetCurFrame: the flag CMovement +63 (the phase timer goes on) is not modelled");
-	ani->_movement->setCurFrame(frame);
-}
-
-// the +164 of the object: the statics that it is in
-int getStaticsId(const AniObject *ani) {
-	return ani->_statics ? ani->_statics->_staticsId : 0;
-}
-
-// CFPController::HideAction (1490B0): the copies of the object from `copy` on lose their movement and are hidden, up to the first copy that does not exist
-void hideAction(Scene *scene, int id, int copy) {
-	AniObject *ani;
-	do {
-		ani = scene->findAniObjectById(id, copy);
-		if (ani) {
-			ani->stopMovement();
-			ani->_flags &= ~4;
-		}
-		++copy;
-	} while (ani);
-}
-
-// CCommand::CCommand(kind, wait) as the XML loader of the scenes leaves it
-Command *newCommand(int kind, bool wait) {
-	Command *command = new Command();
-	command->_cmd = kind;
-	command->_wait = wait;
-	command->_excFlags = 2;
-	return command;
-}
-
-// START_MOVEMENT with the parameters aniId and moveId
-Command *movementCommand(int aniId, int movementId) {
-	Command *command = newCommand(kCmdStartMovement, true);
-	command->_parentId = aniId;
-	command->_messageNum = movementId;
-	command->_args["aniId"] = Common::String::format("%d", aniId);
-	command->_args["moveId"] = Common::String::format("%d", movementId);
-	return command;
-}
-
-// PAUSE with the parameter delay
-Command *pauseCommand(int delay) {
-	Command *command = newCommand(kCmdPause, true);
-	command->_messageNum = delay;
-	command->_args["delay"] = Common::String::format("%d", delay);
-	return command;
-}
-
-// QUEUE with the parameter id and, when given, interupt
-Command *queueCommand(int queueId, const char *name, const char *interrupt) {
-	Command *command = newCommand(kCmdQueue, true);
-	command->_messageNum = queueId;
-	command->_args["id"] = name;
-	if (interrupt)
-		command->_args["interupt"] = interrupt;
-	return command;
-}
-
-// MESSAGE with the parameter msg (waiting for nothing)
-Command *messageCommand(const char *name) {
-	uint32 id = 0;
-	Command *command = newCommand(kCmdMessage, false);
-	command->_messageName = name;
-	command->_args["msg"] = name;
-	if (g_ngi->_gameProject->_objectIds.findId(name, id))
-		command->_messageNum = id;
-	return command;
-}
-
-// CScene::RunQueueWithAni (1228AE) for a queue that was built here: the object gets the queue and it runs with the interrupt state (CMessageQueue::Run)
-void runQueueWithAni(MessageQueue *queue, AniObject *ani, int interruptState) {
-	if (interruptState != 4)
-		queue->_interruptState = interruptState;
-	if (!queue->run(ani))
-		delete queue;
-}
 
 // CMessageQueue copy ctor + SetObjectCopy + CScene::RunQueue(queue, 4, 0), for this ball copy
 void runQueueForCopy(Scene *scene, int queueId, int copyId) {
@@ -328,7 +220,7 @@ void Sc06Controller::startDragMan() {
 	_manActive = true;
 	_manTimer = 0;
 	hero()->startMovement(MV_MAN6_THROWBALL, 0, -1);
-	setCurFrame(hero(), 0, false);
+	hero()->setCurFrame(0, false);
 	_aiming = true;
 }
 
@@ -344,7 +236,7 @@ void Sc06Controller::doInstHandle() {
 // CSc06Controller::OnPushButton (16B150): the button knocks the plugged handle off
 void Sc06Controller::onPushButton() {
 	_handle = _scene->findAniObjectById(ANI_INV_HANDLE, 0);
-	if (_handle && (_handle->_flags & 4) && getStaticsId(_handle) == ST_HDL_PLUGGED)
+	if (_handle && (_handle->_flags & 4) && _handle->getStaticsId() == ST_HDL_PLUGGED)
 		_scene->runQueue(QU_SC6_FALLHANDLE, 2);
 }
 
@@ -425,12 +317,12 @@ void Sc06Controller::onSpinHandle() {
 // CSc06Controller::DoManShoot (16B8C8): the throw strength comes from the swing frame
 void Sc06Controller::doManShoot() {
 	if (_ballInHands) {
-		_ballSpeedX = ((float)(getCurFrame(hero()) + 4) * 0.02f) * 4.0f;
-		_ballSpeedY = ((float)(getCurFrame(hero()) + 4) * 0.01f) * 5.0f;
+		_ballSpeedX = ((float)(hero()->getCurFrame() + 4) * 0.02f) * 4.0f;
+		_ballSpeedY = ((float)(hero()->getCurFrame() + 4) * 0.01f) * 5.0f;
 		int frame = 11;
-		if (getCurFrame(hero()) > 3)
+		if (hero()->getCurFrame() > 3)
 			frame = 9;
-		setCurFrame(hero(), frame, false);
+		hero()->setCurFrame(frame, false);
 	}
 	_powerArrow->_flags &= ~4;
 	_aimAngle = 205.0f;
@@ -439,7 +331,7 @@ void Sc06Controller::doManShoot() {
 	_powerArrow->_scaleX = _aimScale;
 	_powerArrow->_scaleY = 1.0f;
 	_aiming = false;
-	hintManager("CHintManager::SetHideCondition (CSc06Controller::DoManShoot)");
+	setHideHintCondition();
 }
 
 // CSc06Controller::GetCursorTypeTop (16B980): the cursor over Mumsy in the arcade
@@ -457,7 +349,7 @@ void Sc06Controller::manNextFunc(uint32 elapsed) {
 	const uint32 time = elapsed + _manTimer;
 	if (time > 83) {
 		_manTimer = time - 83;
-		int frame = getCurFrame(hero());
+		int frame = hero()->getCurFrame();
 		bool flag = _aiming;
 		if (_aiming) {
 			CursorController *cursor = g_ngi->_inputController;
@@ -478,7 +370,7 @@ void Sc06Controller::manNextFunc(uint32 elapsed) {
 				flag = true;
 			}
 		}
-		setCurFrame(hero(), frame, flag);
+		hero()->setCurFrame(frame, flag);
 	} else {
 		_manTimer = time;
 	}
@@ -499,7 +391,7 @@ void Sc06Controller::onUTrubaClick() {
 // CSc06Controller::DoTakeBall (16BAF8): the hero takes the ball, interaction and walking off
 void Sc06Controller::doTakeBall() {
 	if (_dropsShown == 1) {
-		hintManager("CHintManager::ShowHint (CSc06Controller::DoTakeBall)");
+		showHint();
 		// CFPController::FlurryArcadeStart("ANI_MAMASHA"): analytics not ported
 	}
 	_holdingBall = true;
@@ -517,11 +409,11 @@ void Sc06Controller::doTakeBall() {
 
 // CSc06Controller::OnBallClick (16BBC4): take the ball at the pipe, else walk there first
 void Sc06Controller::onBallClick() {
-	if (!_currentBall || _currentBall->_movement || getStaticsId(_currentBall) != ST_NBL_NORM)
+	if (!_currentBall || _currentBall->_movement || _currentBall->getStaticsId() != ST_NBL_NORM)
 		return;
 
 	const Common::Point center = hero()->getCenter();
-	if ((fabsf(1158.0f - (float)center.x) <= 2.0f && fabsf(452.0f - (float)center.y) <= 2.0f && !hero()->_movement && getStaticsId(hero()) == ST_MAN_RIGHT &&
+	if ((fabsf(1158.0f - (float)center.x) <= 2.0f && fabsf(452.0f - (float)center.y) <= 2.0f && !hero()->_movement && hero()->getStaticsId() == ST_MAN_RIGHT &&
 			(hero()->_flags & 8)) || _holdingBall) {
 		doTakeBall();
 		return;
@@ -603,12 +495,12 @@ void Sc06Controller::doStopArcade() {
 		// CFPController::FlurryArcadeEnd("ANI_MAMASHA"): the analytics are not ported
 	}
 	_mumsy->stopMovementToPrev(false);
-	runQueueWithAni(queue, _mumsy, 2);
+	_scene->runQueueObject(queue, _mumsy, 2);
 	_scene->_behaviorController->enableAllQueuesForAni(hero(), true);
 	_ballsCaught = 0;
 	_arcadeRunning = false;
 	_follow = nullptr;
-	hintManager("CHintManager::HideHint (CSc06Controller::DoStopArcade)");
+	hideHint();
 	g_ngi->setState(sO_Hint_2_02, 0);
 	setSaving(true);
 }
@@ -700,12 +592,12 @@ void Sc06Controller::skipArcade() {
 	g_ngi->_taskManager->deactivateTask("GET_DEVICE_SC6");
 	// CFPController::FlurryArcadeSkip("ANI_MAMASHA"): the analytics are not ported
 	_mumsy->stopMovementToPrev(false);
-	runQueueWithAni(queue, _mumsy, 2);
+	_scene->runQueueObject(queue, _mumsy, 2);
 	_scene->_behaviorController->enableAllQueuesForAni(hero(), true);
 	_ballsCaught = 0;
 	_arcadeRunning = false;
 	_follow = nullptr;
-	hintManager("CHintManager::HideHint (CSc06Controller::SkipArcade)");
+	hideHint();
 	g_ngi->setState(sO_Hint_2_02, 0);
 	setSaving(true);
 }
@@ -752,14 +644,14 @@ void Sc06Controller::putBallToBag() {
 		float moveY = 0.0f;
 		bool done = false;
 		if (_mumsy->_movement->_id == MV_MOM_JUMPFW) {
-			if (getCurFrame(_mumsy) > 5) {
+			if (_mumsy->getCurFrame() > 5) {
 				const Common::Point size = _mumsy->_movement->getCenterMovementSize(1, -1);
 				moveX = (float)size.x;
 				moveY = (float)size.y;
 				++_momPos;
 				done = true;
 			}
-		} else if (getCurFrame(_mumsy) > 4) {
+		} else if (_mumsy->getCurFrame() > 4) {
 			const Common::Point size = _mumsy->_movement->getCenterMovementSize(1, -1);
 			moveX = (float)size.x;
 			moveY = (float)size.y;
@@ -767,7 +659,7 @@ void Sc06Controller::putBallToBag() {
 			done = true;
 		}
 		if (!done) {
-			const Common::Point size = _mumsy->_movement->getCenterMovementSize(0, getCurFrame(_mumsy));
+			const Common::Point size = _mumsy->_movement->getCenterMovementSize(0, _mumsy->getCurFrame());
 			moveX = -(float)size.x;
 			moveY = -(float)size.y;
 		}
@@ -832,7 +724,7 @@ void Sc06Controller::doWinArcade() {
 	_scene->_motionController->activate();
 	getGameLoaderInteractionController()->enable();
 	_scene->_behaviorController->enableAllQueuesForAni(hero(), true);
-	hintManager("CHintManager::HideHint (CSc06Controller::DoWinArcade)");
+	hideHint();
 	g_ngi->setState(sO_Hint_2_02, 0);
 	g_ngi->_taskManager->deactivateTask("GET_DEVICE_SC6");
 	setSaving(true);
@@ -936,7 +828,7 @@ void Sc06Controller::onShow() {
 		g_ngi->setState(sO_BigMumsy, g_ngi->getStateValue(sO_BigMumsy, sO_IsSleeping));
 	if (g_ngi->getStateId(sO_BigMumsy) != g_ngi->getStateValue(sO_BigMumsy, sO_IsSleeping))
 		_mumsy->_flags &= ~4;
-	g_ngi->lift().enableButton(sO_Level3, kLiftButton3);
+	g_ngi->lift().enableButton(sO_Level3, projectId("ST_LBN_3N"));
 	g_ngi->lift().initLift(_scene, hero(), QU_SC6_ENTERLIFT, QU_SC6_EXITLIFT);
 	doUpdatePath();
 	_scene->findAniObjectById(ANI_MAMASHA, 0)->setStatic(ST_MOM_SITS);
@@ -962,7 +854,7 @@ void Sc06Controller::onHide() {
 	g_ngi->setState(sO_Hint_2_02, 0);
 	_dropsShown = -1;
 	moveLiquid();
-	hintManager("CHintManager::HideHint (CSc06Controller::OnHide)");
+	hideHint();
 	if (_arcadeRunning) {
 		// CFlurryEventManager lose_count/game_..._lose: analytics not ported
 	}
@@ -987,7 +879,7 @@ bool Sc06Controller::onMouseLKeyDown(uint32 id, float x, float y) {
 		return result;
 	if (!result && _ballInHands) {
 		CursorController *cursor = g_ngi->_inputController;
-		if (cursor->isObjectHit(hero()) && !hero()->_movement && getStaticsId(hero()) == ST_MAN6_BALL) {
+		if (cursor->isObjectHit(hero()) && !hero()->_movement && hero()->getStaticsId() == ST_MAN6_BALL) {
 			_dragX = (int)cursor->_hotSceneX;
 			_dragY = (int)cursor->_hotSceneY;
 			startDragMan();
@@ -1041,7 +933,7 @@ int Sc06Controller::getCursorType(float x, float y) {
 	if (_aiming)
 		return 107;
 	if (g_ngi->_inputController->isObjectHit(hero())) {
-		if (getStaticsId(hero()) != ST_MAN6_BALL)
+		if (hero()->getStaticsId() != ST_MAN6_BALL)
 			return FPController::getCursorType(x, y);
 	} else if (!g_ngi->_inputController->isObjectHit(_currentBall)) {
 		return FPController::getCursorType(x, y);
@@ -1237,14 +1129,14 @@ void Sc06Controller::onMessage(const Common::String &message, const Common::Stri
 			grit->startMovement(MV_GRT6_BREAK, 0, -1);
 			return;
 		}
-		setCurFrame(grit, 9, true);
+		grit->setCurFrame(9, true);
 	} else {
 		grit = _scene->findAniObjectById(ANI_GRIT1, 0);
 		if (!grit->_movement) {
 			grit->startMovement(MV_GRIT1_FALL, 0, -1);
 			return;
 		}
-		setCurFrame(grit, 7, true);
+		grit->setCurFrame(7, true);
 	}
 }
 
