@@ -105,6 +105,13 @@ int Gui::run(GuiPageIdent page) {
 	return result;
 }
 
+int Gui::runTitleLoadMenu() {
+	_guiSaveLoadMenu->setTitleMode(true);
+	int result = run(kGuiLoadMenu);
+	_guiSaveLoadMenu->setTitleMode(false);
+	return result;
+}
+
 // GuiPage
 
 void GuiPage::drawIcon(int elementIndex, int x, int y) {
@@ -2151,6 +2158,15 @@ int GuiSaveLoadMenu::run() {
 
 	loadSavegamesList();
 
+	// Title mode without any save: the original loads its start state directly
+	if (_titleMode && !_asSaveMenu) {
+		bool any = false;
+		for (int i = 0; i < 10; i++)
+			any = any || _savegames[i].description.size() > 0;
+		if (!any)
+			return 3;
+	}
+
 	_vm->_input->waitForKeys();
 
 	while (saveLoadMenuStatus == 0 && !_vm->shouldQuit()) {
@@ -2177,7 +2193,13 @@ int GuiSaveLoadMenu::run() {
 			saveLoadMenuStatus = 1;
 			break;
 		case Common::KEYCODE_ESCAPE:
-			saveLoadMenuStatus = 2;
+			if (_titleMode && !_asSaveMenu) {
+				GuiMainMenu quitQuestion(_vm);
+				if (quitQuestion.askQuit())
+					_vm->quitGame();
+			} else {
+				saveLoadMenuStatus = 2;
+			}
 			break;
 		case Common::KEYCODE_DOWN:
 			if (selectedItem < 9)

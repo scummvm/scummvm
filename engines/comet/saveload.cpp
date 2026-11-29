@@ -132,7 +132,7 @@ void CometEngine::savegame(const char *filename, const char *description) {
 	byte descriptionLen = strlen(description);
 	out->writeByte(descriptionLen);
 	out->write(description, descriptionLen);
-	
+
 	Graphics::saveThumbnail(*out);
 
 	// Not used yet, reserved for future usage
@@ -157,7 +157,7 @@ void CometEngine::loadgame(const char *filename) {
 	SaveHeader header;
 
 	kReadSaveHeaderError errorCode = readSaveHeader(in, false, header);
-	
+
 	if (errorCode != kRSHENoError) {
 		warning("Error loading savegame '%s'", filename);
 		delete in;
@@ -165,23 +165,144 @@ void CometEngine::loadgame(const char *filename) {
 	}
 
 	_animationMan->purgeAnimationSlots();
-	
+
 	Common::Serializer s(in, 0);
 	sync(s);
 
 	delete in;
-	
+
+	finishLoadedState();
+
+}
+
+// Everything needed after loading a loaded state, basically restoring the scene, scripts, background, sprites and palette
+void CometEngine::finishLoadedState() {
 	setModuleAndScene(_currentModuleNumber, _currentSceneNumber);
 	loadAndRunScript(true);
 	initSceneBackground(true);
 	_animationMan->restoreAnimationSlots();
-	
 	if (_paletteRedness != 0)
 		_screen->buildRedPalette(_gamePalette, _screenPalette, _paletteRedness);
-	else		
+	else
 		_screen->buildPalette(_gamePalette, _screenPalette, _paletteBrightness);
 	_screen->setFullPalette(_screenPalette);
+}
 
+// Reads INIT.SAV of the original game, the state a new game starts from.
+bool CometEngine::importOriginalSave(Common::SeekableReadStream &in) {
+	byte st[3902] = {};
+	uint stateSize;
+	if (in.size() == 3966) {
+		byte head[4];
+		in.read(head, 4);
+		if (memcmp(head, "NED\0", 4) != 0)
+			return false;
+		in.skip(60);
+		stateSize = 3902;
+	} else if (in.size() == 3960) {
+		in.skip(60);
+		stateSize = 3900;
+	} else {
+		return false;
+	}
+	if (in.read(st, stateSize) != stateSize)
+		return false;
+	for (uint i = 0; i < stateSize; i++)
+		st[i] ^= (byte)(5 * (i + 1));
+	// the scene tables of the engine and the state of every other subsystem start from nothing, as in a state saved at the very beginning
+	_animationMan->purgeAnimationSlots();
+	_talkText->deactivate();
+	#define W(off) ((int16)READ_LE_UINT16(st + (off)))
+	_prevModuleNumber = W(0x02);
+	_currentModuleNumber = W(0x04);
+	_moduleNumber = W(0x06);
+	_prevSceneNumber = W(0x08);
+	_currentSceneNumber = W(0x0A);
+	_sceneNumber = W(0x0C);
+	_backgroundFileIndex = W(0x26);
+	_paletteBrightness = st[0x18];
+	_paletteRedness = st[0x3E];
+	// actors: 11 records of 0x34 bytes at 0x66
+	for (uint i = 0; i < kActorsCount; i++) {
+		const byte *a = st + 0x66 + i * 0x34;
+		Actor *actor = _actors->getActor(i);
+		actor->_x = (int16)READ_LE_UINT16(a + 0x00);
+		actor->_y = (int16)READ_LE_UINT16(a + 0x02);
+		actor->_directionAdd = (int16)READ_LE_UINT16(a + 0x04);
+		actor->_status = (int16)READ_LE_UINT16(a + 0x06);
+		actor->_direction = (int16)READ_LE_UINT16(a + 0x08);
+		actor->_flag2 = a[0x0A];
+		actor->_animationSlot = a[0x0B] == 0xFF ? -1 : a[0x0B];
+		actor->_animIndex = (int16)READ_LE_UINT16(a + 0x0C);
+		actor->_animFrameIndex = (int16)READ_LE_UINT16(a + 0x0E);
+		actor->_interpolationStep = (int16)READ_LE_UINT16(a + 0x10);
+		actor->_animFrameCount = (int16)READ_LE_UINT16(a + 0x12);
+		actor->_animPlayFrameIndex = a[0x14] == 0xFF ? -1 : a[0x14];
+		actor->_deltaX = a[0x15];
+		actor->_deltaY = a[0x16];
+		actor->_collisionType = a[0x17];
+		actor->_collisionIndex = a[0x18];
+		actor->_value6 = a[0x19];
+		actor->_life = (int16)READ_LE_UINT16(a + 0x1A);
+		actor->_textColor = a[0x1C];
+		actor->_value7 = a[0x1D];
+		actor->_textX = (int16)READ_LE_UINT16(a + 0x1E);
+		actor->_textY = (int16)READ_LE_UINT16(a + 0x20);
+		actor->_walkStatus = READ_LE_UINT16(a + 0x22);
+		actor->_walkDestX = (int16)READ_LE_UINT16(a + 0x24);
+		actor->_walkDestY = (int16)READ_LE_UINT16(a + 0x26);
+		actor->_savedWalkDestX = (int16)READ_LE_UINT16(a + 0x28);
+		actor->_savedWalkDestY = (int16)READ_LE_UINT16(a + 0x2A);
+		actor->_clipX1 = (int16)READ_LE_UINT16(a + 0x2C);
+		actor->_clipX2 = (int16)READ_LE_UINT16(a + 0x2E);
+		actor->_clipY1 = a[0x30];
+		actor->_clipY2 = a[0x31];
+		actor->_visible = a[0x32] != 0;
+	}
+	// animation slots: 20 records of 6 bytes at 0x498 (kind, number, far pointer; an empty pointer is a free slot)
+	for (uint i = 0; i < kAnimationSlotCount; i++) {
+		const byte *r = st + 0x498 + i * 6;
+		AnimationSlot *slot = _animationMan->getAnimationSlot(i);
+		bool used = READ_LE_UINT32(r + 2) != 0;
+		slot->animationType = used ? r[0] : -1;
+		slot->fileIndex = used ? r[1] : -1;
+		slot->anim = 0;
+	}
+	// scripts: count at 0x14, 22-byte records at 0x322 (start and instruction pointer as offsets inside the scene's script record)
+	_script->_scriptCount = W(0x14);
+	for (int i = 0; i < _script->_scriptCount && i < kMaxScriptCount; i++) {
+		const byte *r = st + 0x322 + i * 0x16;
+		Script *script = _script->_scripts[i];
+		script->ip = READ_LE_UINT16(r + 4) - READ_LE_UINT16(r + 0);
+		script->actorIndex = r[8];
+		script->status = r[9];
+		script->scriptNumber = (int16)READ_LE_UINT16(r + 0x0A);
+		script->loopCounter = (int16)READ_LE_UINT16(r + 0x0C);
+		script->zoneX1 = (int16)READ_LE_UINT16(r + 0x0E);
+		script->zoneY1 = (int16)READ_LE_UINT16(r + 0x10);
+		script->zoneX2 = (int16)READ_LE_UINT16(r + 0x12);
+		script->zoneY2 = (int16)READ_LE_UINT16(r + 0x14);
+	}
+	_scene->loadOriginalTables(st + 0x2A2, W(0x0E), st + 0x756, st[0x754], st + 0x5B0);
+	for (int i = 0; i < 256; i++) {
+		_inventory.setStatus(i, W(0xB3C + i * 2));
+		_scriptVars[i] = W(0xD3C + i * 2);
+	}
+	#undef W
+	return true;
+}
+
+// The new game's state: the original loads INIT.SAV from the game folder (both versions ship one)
+void CometEngine::restartGame() {
+	Common::File initSav;
+	if (!initSav.open("INIT.SAV") || !importOriginalSave(initSav)) {
+		warning("INIT.SAV is missing or not a save of the original game, the game is not restarted");
+		return;
+	}
+	initSav.close();
+	_screen->clear();
+	_screen->update();
+	finishLoadedState();
 }
 
 Common::Error CometEngine::loadGameState(int slot) {

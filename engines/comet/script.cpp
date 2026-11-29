@@ -266,6 +266,10 @@ void ScriptInterpreter::initializeScript() {
 
 void ScriptInterpreter::initializeScriptAfterLoadGame() {
 	debugC(2, kDebugScript, "CometEngine::initializeScriptAfterLoadGame()  _scriptCount = %d", _scriptCount);
+	// A state can name more scripts than the scene's record holds (e.g. the floppy INIT.SAV saved 14, its scene 0 record has 13; the surplus script is a halted one);
+	// the original would rebase the surplus ones from bytes beyond the offset table, here they are dropped
+	if (_scriptCount > _scriptResource->getCount())
+		_scriptCount = _scriptResource->getCount();
 	for (int scriptNumber = 0; scriptNumber < _scriptCount; scriptNumber++)
 		_scripts[scriptNumber]->code = _scriptResource->getScript(scriptNumber);
 }

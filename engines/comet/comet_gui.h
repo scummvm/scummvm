@@ -229,13 +229,15 @@ struct SavegameItem {
 
 class GuiSaveLoadMenu : public GuiPage {
 public:
-	GuiSaveLoadMenu(CometEngine *vm) : GuiPage(vm) {};
+	GuiSaveLoadMenu(CometEngine *vm) : GuiPage(vm), _asSaveMenu(false), _titleMode(false) {};
 	int run();
 	void draw();
 	void setAsSaveMenu(bool value) { _asSaveMenu = value; }
+	void setTitleMode(bool value) { _titleMode = value; }
 protected:
 	SavegameItem _savegames[10];
 	bool _asSaveMenu;
+	bool _titleMode;
 	void drawSaveLoadMenu(int selectedItem);
 	void loadSavegamesList();
 	int handleEditSavegameDescription(int savegameIndex);
@@ -247,6 +249,7 @@ public:
 	Gui(CometEngine *vm);
 	~Gui();
 	int run(GuiPageIdent page);
+	int runTitleLoadMenu();
 protected:
 	CometEngine *_vm;
 	GuiPage *_currPage;

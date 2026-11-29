@@ -168,7 +168,7 @@ void Scene::findExitRect(int sceneNumber, int moduleNumber, int direction, int &
 	x2 = 160;
 	y1 = 190;
 	y2 = 190;
-	
+
 	for (uint exitIndex = 0; exitIndex < _exits.size(); exitIndex++) {
 		SceneExitItem *exitItem = &_exits[exitIndex];
 		if (exitItem->sceneNumber == sceneNumber && exitItem->moduleNumber == moduleNumber) {
@@ -305,6 +305,33 @@ void Scene::initBlockingRectsFromAnimation(AnimationResource *animation) {
 			addBlockingRect(blockingRect.left * 2, blockingRect.top, blockingRect.right * 2, blockingRect.bottom);
 		}
 	}
+}
+
+// Fills the scene tables from the original's save-state layout (for init.sav)
+void Scene::loadOriginalTables(const byte *exitRows, int exitCount, const byte *rectRows, int rectCount, const byte *floorTable) {
+	_exits.clear();
+	for (int i = 0; i < exitCount; i++) {
+		const byte *row = exitRows + i * 8;
+		SceneExitItem item;
+		item.directionIndex = row[0];
+		item.moduleNumber = row[1];
+		item.sceneNumber = row[2];
+		item.x1 = READ_LE_UINT16(row + 4);
+		item.x2 = READ_LE_UINT16(row + 6);
+		_exits.push_back(item);
+	}
+	_blockingRects.clear();
+	for (int i = 0; i < rectCount; i++) {
+		const byte *row = rectRows + i * 4;
+		// the bytes are unsigned: a piece that starts left of the screen has x1 = 255 (510), an inverted rectangle the original's overlap test never hits;
+		// Common::Rect cannot hold one, so it is stored as a disabled row (left == right)
+		if (row[0] > row[2] || row[1] > row[3])
+			addBlockingRect(row[0] * 2, row[1], row[0] * 2, row[1]);
+		else
+			addBlockingRect(row[0] * 2, row[1], row[2] * 2, row[3]);
+	}
+	_sceneItems.clear();
+	memcpy(_boundsMap, floorTable, 320);
 }
 
 void Scene::drawExits() {
