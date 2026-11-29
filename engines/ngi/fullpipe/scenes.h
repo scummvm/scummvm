@@ -57,7 +57,6 @@ class BaseModalObject;
 BaseModalObject *sceneNotebook_create();
 void sceneNotebook_show();
 void sceneController_initInventory();
-void sceneController_skipArcade();
 bool sceneTutorial_isCompleted();
 class Chapter;
 void sceneChapter_show(Chapter &chapter, bool isStart);
@@ -89,7 +88,6 @@ int sceneHandler03(Command *cmd);
 
 int scene04_updateCursor();
 void scene04_initScene(Scene *sc);
-void scene04_skipArcade();
 int sceneHandler04(Command *cmd);
 
 void scene05_initScene(Scene *sc);

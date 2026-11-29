@@ -42,18 +42,6 @@
 
 namespace NGI {
 
-// CFPController::SkipArcade, a method of every arcade scene controller
-void sceneController_skipArcade() {
-	switch (g_ngi->_currentScene->_sceneId) {
-	case SC_4:
-		scene04_skipArcade();
-		break;
-	default:
-		warning("STUB/untested: skipping the arcade of scene %d", g_ngi->_currentScene->_sceneId);
-		break;
-	}
-}
-
 static void inventory_onGuiEvent(Scene &inventory, const Common::String &id, const Common::String &event) {
 	if (event != "unpress")
 		return;
@@ -66,7 +54,7 @@ static void inventory_onGuiEvent(Scene &inventory, const Common::String &id, con
 	} else if (id == "PIC_INV_TASK") {
 		sceneNotebook_show();
 	} else if (id == "BTN_SKIP_ARCADE") {
-		sceneController_skipArcade();
+		sceneController(*g_ngi->_currentScene).skipArcade();
 	} else {
 		warning("STUB: Inventory::onGuiEvent(%s, %s)", id.c_str(), event.c_str());
 	}
@@ -109,10 +97,11 @@ static void execSetActiveInteraction(Command *cmd) {
 		findId(cmd->_args.getValOrDefault("obj")), floatArg(cmd, "act", 1.0f), floatArg(cmd, "add", 0.0f));
 }
 
-void executeUserCommand(Command *cmd) {
-	const Common::String &type = cmd->_messageName;
-
-	if (type == "SET_ACTIVE_INTERACTION") {
+// CMessageQueue::ExecuteUserCmd: the scene of the command (parameter "sc", else the scene of the queue) and its controller run it.
+// ADAPTATIONS: there is no scene stack ("sceneInStack") and the queue does not know its scene, the current scene is taken instead; the
+// original executes SET_ACTIVE_INTERACTION (kind 0xB) as a command kind of its own, ScummVM maps it to the user commands.
+void executeUserCommand(Command *cmd, MessageQueue *queue) {
+	if (cmd->_messageName == "SET_ACTIVE_INTERACTION") {
 		execSetActiveInteraction(cmd);
 		return;
 	}
@@ -123,12 +112,17 @@ void executeUserCommand(Command *cmd) {
 		if (Scene *target = g_ngi->findScene(findId(sceneName)))
 			scene = target;
 	}
-	// The original also takes "sceneInStack" (an index into the CGame scene stack), there is no scene stack yet
-	if (!scene)
-		return;
+	if (scene && scene->_controller)
+		scene->_controller->executeUserCmd(cmd, queue);
+}
+
+// CFPController::ExecuteUserCmd
+void FPController::executeUserCmd(Command *cmd, MessageQueue *queue) {
+	const Common::String &type = cmd->_messageName;
+	Scene *scene = _scene;
 
 	if (type == "SET_SCROLL") {
-		sceneController(*scene).execCmdScroll(cmd);
+		execCmdScroll(cmd);
 	} else if (type == "SET_EXIT_STATE") {
 		const int id = findId(cmd->_args.getValOrDefault("picId"));
 		if (id)
@@ -150,7 +144,7 @@ void executeUserCommand(Command *cmd) {
 		static Common::HashMap<Common::String, bool> reported;
 		if (!reported.contains(type)) {
 			reported[type] = true;
-			warning("Android user command %s is not implemented yet", type.c_str());
+			warning("STUB/untested: Android user command %s is not implemented yet", type.c_str());
 		}
 	} else {
 		debugC(1, kDebugEvents, "Android user command %s is ignored (not handled by CFPController)", type.c_str());

@@ -119,9 +119,9 @@ public:
 	void onShow() override;
 };
 
-class Sc19Controller : public FPController {
+class Sc19Controller : public Sc18Controller {
 public:
-	explicit Sc19Controller(int sceneId) : FPController(sceneId) {}
+	explicit Sc19Controller(int sceneId) : Sc18Controller(sceneId) {}
 	void onShow() override;
 };
 

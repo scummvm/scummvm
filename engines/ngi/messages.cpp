@@ -499,7 +499,7 @@ void MessageQueue::next() {
 		if (ex->_cmd == kCmdPause && ex->_wait && g_ngi->_gameVersion >= 201509)
 			_pauseCommand.reset(ex);
 		else if (ex->_cmd == kCmdUser && ex->_wait && ex->_messageName == "SET_SCROLL" && g_ngi->_gameVersion >= 201509) {
-			executeUserCommand(ex);
+			executeUserCommand(ex, this);
 			_userCommand.reset(ex);
 		} else
 			ex->sendMessage();

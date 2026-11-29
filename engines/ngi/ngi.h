@@ -133,7 +133,7 @@ int global_messageHandler2(Command *cmd);
 int global_messageHandler3(Command *cmd);
 int global_messageHandler4(Command *cmd);
 void global_messageHandler_handleSound(Command *cmd);
-void executeUserCommand(Command *cmd);
+void executeUserCommand(Command *cmd, MessageQueue *queue = nullptr);
 
 
 /** Pixels beyond each side of the 800x600 area on a 16:9 screen (CRender::AdjustSize) */

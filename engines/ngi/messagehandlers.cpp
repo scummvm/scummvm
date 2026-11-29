@@ -774,7 +774,7 @@ int global_messageHandler4(Command *cmd) {
 	case kCmdUser:
 		if (g_ngi->_gameVersion < 201509)
 			return 0;
-		executeUserCommand(cmd);
+		executeUserCommand(cmd, g_ngi->_globalMessageQueueList->getMessageQueueById(cmd->_parId));
 		break;
 
 	case kCmdUnused11:

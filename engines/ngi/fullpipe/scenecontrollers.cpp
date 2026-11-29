@@ -162,9 +162,10 @@ void Sc18Controller::onShow() {
 	_offsetY = 300;
 }
 
-// CSc19Controller::OnShow: after CFPController::OnShow the margins and offsets of the camera
+// CSc19Controller::OnShow: after CSc18Controller::OnShow the margins and offsets of the camera
 void Sc19Controller::onShow() {
-	FPController::onShow();
+	Sc18Controller::onShow();
+	_follow = nullptr; // +60: set by CSc19Controller::OnShow, the camera does not follow the hero
 	_marginX = 300;
 	_marginY = 200;
 	_offsetX = 400;

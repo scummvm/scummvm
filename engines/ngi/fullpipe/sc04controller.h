@@ -36,6 +36,7 @@ public:
 	void onRender(Common::Point scroll) override;
 	bool onMouseLKeyUp(uint32 id, float x, float y) override;
 	bool canSwipeMan(float x, float y) override;
+	void skipArcade() override;
 	void updateScroll() override;
 };
 

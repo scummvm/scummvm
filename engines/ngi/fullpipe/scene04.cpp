@@ -1714,7 +1714,7 @@ static void scene04_winArcade() {
 }
 
 // CSc04Controller::SkipArcade (the skip button): the clock closes, the hand takes the bottle and the arcade stops
-void scene04_skipArcade() {
+void Sc04Controller::skipArcade() {
 	g_ngi->arcadeInterface().scrollOut();
 	g_vars->scene04_clock->setStatic(ST_CLK_CLOSED);
 	scene04_stopQueue(QU_SC4_GOCLOCK);

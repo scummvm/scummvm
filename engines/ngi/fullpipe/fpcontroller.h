@@ -45,11 +45,15 @@ public:
 	bool onMouseLKeyDown(uint32 id, float x, float y) override;
 	/** The swipe part of CFPController::OnMouseLKeyUp, then the tap (onTap) unless the touch was a swipe or a scroll */
 	bool onMouseLKeyUp(uint32 id, float x, float y) override;
+	void executeUserCmd(Command *cmd, MessageQueue *queue) override;
 	bool updateUserCmd(Command *cmd, uint32 elapsed) override;
 	/** The tap of CFPController::OnMouseLKeyUp (position in scene coordinates): an interaction of the object under the finger, else the hero walks to the point */
 	bool onTap(float x, float y);
 
 	// virtual methods that CFPController adds (vtable slots from 0x2DE258)
+	virtual bool canShowHelp() { return true; }
+	/** CFPController::SkipArcade clears +213; the controllers of the arcade scenes override it */
+	virtual void skipArcade() { _skipArcade = false; }
 	virtual bool canSwipeMan(float x, float y) { return true; }
 	virtual void updateScroll();
 	virtual void limitScroll();
@@ -138,6 +142,7 @@ protected:
 	bool _swipeWalking = false; // +189: the hero walks to the end of the scene
 	int _swipeDirection = 0; // +192: -1 left, 1 right, 0 none
 	bool _swiped = false; // +212: a swipe was made, the tap is not handled
+	bool _skipArcade = false; // +213
 };
 
 /** CSplashScreenController::CreateControllers for one scene */
