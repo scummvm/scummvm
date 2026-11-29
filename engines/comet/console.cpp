@@ -32,12 +32,14 @@
 namespace Comet {
 
 bool debugRectangles;
+bool debugWalkBoxes;
 bool debugShowActorNum;
 bool debugTestPuzzle;
 bool debugPuzzleCheat;
 
 CometConsole::CometConsole(CometEngine *vm) : GUI::Debugger(), _vm(vm) {
 	registerCmd("toggleRects", WRAP_METHOD(CometConsole, Cmd_ToggleDebugRectangles));
+	registerCmd("walkBoxes", WRAP_METHOD(CometConsole, Cmd_ToggleWalkBoxes));
 	registerCmd("showActorNum", WRAP_METHOD(CometConsole, Cmd_ShowActorNum));
 	registerCmd("dumpResource", WRAP_METHOD(CometConsole, Cmd_DumpResource));
 	registerCmd("module", WRAP_METHOD(CometConsole, Cmd_Module));
@@ -49,6 +51,7 @@ CometConsole::CometConsole(CometEngine *vm) : GUI::Debugger(), _vm(vm) {
 	registerCmd("viewCursor", WRAP_METHOD(CometConsole, Cmd_ViewCursor));
 
 	debugRectangles = false;
+	debugWalkBoxes = false;
 	debugShowActorNum = false;
 	debugTestPuzzle = false;
 	debugPuzzleCheat = false;
@@ -60,6 +63,12 @@ CometConsole::~CometConsole() {
 bool CometConsole::Cmd_ToggleDebugRectangles(int argc, const char **argv) {
 	debugRectangles = !debugRectangles;
 	debugPrintf("Debug Rectangles: %s\n", debugRectangles ? "Enabled" : "Disabled");
+	return true;
+}
+
+bool CometConsole::Cmd_ToggleWalkBoxes(int argc, const char **argv) {
+	debugWalkBoxes = !debugWalkBoxes;
+	debugPrintf("Walk boxes: %s\n", debugWalkBoxes ? "Enabled" : "Disabled");
 	return true;
 }
 

@@ -276,6 +276,9 @@ void CometEngine::updateGame() {
 	lookAtItemInSight(false);
 	drawSpriteQueue();
 
+	if (debugWalkBoxes)
+		_scene->drawDebugWalkBoxes();
+
 	_talkText->update();
 
 	// TODO: Make vars for indices
