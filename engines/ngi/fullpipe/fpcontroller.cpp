@@ -42,29 +42,13 @@
 
 namespace NGI {
 
-static void inventory_onGuiEvent(Scene &inventory, const Common::String &id, const Common::String &event) {
-	if (event != "unpress")
-		return;
-	if (id == "BTN_SKIP") {
-		GameVar *root = g_ngi->getGameLoaderGameVar();
-		root->setSubVarAsInt("TutorialDisabled", 1);
-		root->setSubVarAsInt("Scene1ExitsDisabled", 0);
-		g_ngi->_currentScene->setExitState(0, 1);
-		inventory._guiManager->getElement(id)->hideAndDeactivate();
-	} else if (id == "PIC_INV_TASK") {
-		sceneNotebook_show();
-	} else if (id == "BTN_SKIP_ARCADE") {
-		sceneController(*g_ngi->_currentScene).skipArcade();
-	} else {
-		warning("STUB: Inventory::onGuiEvent(%s, %s)", id.c_str(), event.c_str());
-	}
-}
-
 // CInventoryController, inventory.xml
 void sceneController_initInventory() {
 	g_ngi->_inventoryScene = g_ngi->findScene(SC_INV);
 	if (g_ngi->_inventoryScene) {
-		g_ngi->_inventoryScene->_guiEventHandler = inventory_onGuiEvent;
+		if (!g_ngi->_inventoryScene->_controller)
+			createSceneController(SC_INV); // CInventoryController
+		g_ngi->_inventoryScene->_controller->onShow();
 		getGameLoaderInventory()->recalcItemPos();
 	}
 }
@@ -795,6 +779,17 @@ bool FPController::onMouseLKeyUp(uint32 id, float x, float y) {
 	if (onMouseLKeyUpSwipe(x, y))
 		return true;
 	return onTap(x, y);
+}
+
+// CFPController::OnGuiEvent
+void FPController::onGuiEvent(const Common::String &id, const Common::String &event) {
+	if (event == "unpress" && id == "BTN_SKIP_ARCADE") {
+		skipArcade();
+		if (g_ngi->_inventoryScene && g_ngi->_inventoryScene->_guiManager) {
+			if (GuiElement *button = g_ngi->_inventoryScene->_guiManager->getElement(id))
+				button->hideAndDeactivate();
+		}
+	}
 }
 
 // CFPController::UpdateUserCmd: SET_SCROLL waits until the camera is there; GO_MCTL (UpdateCmdMctl) is not ported yet

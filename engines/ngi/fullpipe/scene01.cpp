@@ -22,6 +22,8 @@
 #include "ngi/ngi.h"
 #include "ngi/fullpipe/chaptermanager.h"
 #include "ngi/fullpipe/taskmanager.h"
+#include "ngi/fullpipe/scenecontrollers.h"
+#include "ngi/guimanager.h"
 
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/constants.h"
@@ -65,6 +67,23 @@ void scene01_initObjects(Scene *sc, int entrance, bool eggUncracked) {
 		if (bootAnim)
 			bootAnim->_flags &= ~0x04;
 	}
+}
+
+// CSc01Controller::OnGuiEvent: the skip button of the tutorial (BTN_SKIP of the inventory) deactivates the tutorial, hides itself and opens the exits
+// of the scenes 1 and 3. ADAPTATIONS: CTutorialManager::Deactivate is the TutorialDisabled variable, the exits are the ones of Scene::_exits
+// (D10, CExitManager) and the flag that the original clears in the inventory controller (+12) is not ported.
+void Sc01Controller::onGuiEvent(const Common::String &id, const Common::String &event) {
+	FPController::onGuiEvent(id, event);
+	if (event != "unpress" || id != "BTN_SKIP")
+		return;
+	GameVar *root = g_ngi->getGameLoaderGameVar();
+	root->setSubVarAsInt("TutorialDisabled", 1);
+	root->setSubVarAsInt("Scene1ExitsDisabled", 0);
+	if (g_ngi->_inventoryScene && g_ngi->_inventoryScene->_guiManager) {
+		if (GuiElement *button = g_ngi->_inventoryScene->_guiManager->getElement(id))
+			button->hideAndDeactivate();
+	}
+	_scene->setExitState(0, 1);
 }
 
 void scene01_initScene(Scene *sc, int entrance) {

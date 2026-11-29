@@ -82,6 +82,7 @@ MODULE_OBJS = \
 	fullpipe/chaptermanager.o \
 	fullpipe/floaters.o \
 	fullpipe/fpcontroller.o \
+	fullpipe/inventorycontroller.o \
 	fullpipe/lift.o \
 	fullpipe/notebook.o \
 	fullpipe/scene01.o \

@@ -496,6 +496,13 @@ void Notebook::onShow() {
 }
 
 void Notebook::onHide() {
+	// the notebook button of the inventory is released: PIC_INV_TASK shows, PIC_INV_TASK_PRESSED hides
+	if (g_ngi->_inventoryScene && g_ngi->_inventoryScene->_guiManager) {
+		if (GuiElement *task = g_ngi->_inventoryScene->_guiManager->getElement("PIC_INV_TASK"))
+			task->show();
+		if (GuiElement *pressed = g_ngi->_inventoryScene->_guiManager->getElement("PIC_INV_TASK_PRESSED"))
+			pressed->hide();
+	}
 	// (the original scrolls the inventory back in, hides the catalog and resets the buy page)
 	_autoFoil = false;
 	_autoFoilHint = -1;

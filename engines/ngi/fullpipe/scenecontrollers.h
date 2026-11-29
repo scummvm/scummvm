@@ -33,6 +33,7 @@ class Sc01Controller : public FPController {
 public:
 	explicit Sc01Controller(int sceneId) : FPController(sceneId) {}
 	void onShow() override;
+	void onGuiEvent(const Common::String &id, const Common::String &event) override;
 };
 
 class Sc02Controller : public FPController {

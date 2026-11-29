@@ -40,6 +40,8 @@ public:
 	void onShow() override;
 	/** CFPController::OnUpdate: UpdateScroll, TestScroll every 10 ms, TestSwipe */
 	void onUpdate(uint32 elapsed) override;
+	/** CFPController::OnGuiEvent: BTN_SKIP_ARCADE skips the arcade and hides the button */
+	void onGuiEvent(const Common::String &id, const Common::String &event) override;
 	void onRenderBottom(Common::Point scroll) override;
 	void onRenderTop(Common::Point scroll) override;
 	bool onMouseLKeyDown(uint32 id, float x, float y) override;
