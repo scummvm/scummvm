@@ -36,6 +36,7 @@
 #include "ngi/xmlnode.h"
 #include "ngi/fullpipe/arcadeinterface.h"
 #include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/controllerhelpers.h"
 #include "ngi/fullpipe/exitmanager.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/sc08controller.h"
@@ -45,72 +46,6 @@
 namespace NGI {
 
 namespace {
-
-void warnOnce(const char *what) {
-	static Common::HashMap<Common::String, bool> reported;
-	if (!reported.contains(what)) {
-		reported[what] = true;
-		warning("STUB/untested: %s", what);
-	}
-}
-
-// CAniObject +164: the statics of the object (0 when it has none)
-int staticsId(const AniObject *ani) {
-	return ani->_statics ? ani->_statics->_staticsId : 0;
-}
-
-// CAniObject::GetCurFrame (F112C): the frame of the running movement, -1 when the object does not move
-int curFrame(const AniObject *ani) {
-	return ani->_movement ? ani->_movement->_curFrame : -1;
-}
-
-// CAniObject::SetCurFrame (F0C76): the movement of the object goes to the frame (the position is the one of the movement, as AniObject::startMovement does it).
-// The last argument of the original (stored in CMovement +63) is not modelled.
-void setCurFrame(AniObject *ani, int frame) {
-	if (ani->_movement) {
-		ani->_movement->setCurFrame(frame);
-		ani->setPos(ani->_movement->_x, ani->_movement->_y);
-	}
-}
-
-// CBaseSettings::SetSaving (the saves are blocked while the arcade runs)
-void setSaving(bool enable) {
-	warnOnce("CBaseSettings::SetSaving (the saves are not blocked)");
-}
-
-// CHintManager::ShowHint, HideHint and SetHideCondition (the hint of the arcade)
-void showHint() {
-	warnOnce("CHintManager::ShowHint (the hint of the arcade is not shown)");
-}
-
-void hideHint() {
-	warnOnce("CHintManager::HideHint (the hint of the arcade is not shown)");
-}
-
-void setHideHintCondition() {
-	warnOnce("CHintManager::SetHideCondition (the hint of the arcade is not shown)");
-}
-
-// CScene::StopAllQueues (120C40): the queues of the scene stop, then CInteractionController::StoppedAllInteractions
-void stopAllQueues(Scene *scene) {
-	warnOnce("CScene::StopAllQueues");
-}
-
-// CInteractionController::SetVes (106DC8): the weight of the first interaction with the name
-void setVes(int weight, const char *name) {
-	warnOnce("CInteractionController::SetVes: the weights of INT_068 and INT_069 are not changed");
-}
-
-// CInteractionController::FindInteractionUnderCursor (106D94)
-Interact *findInteractionUnderCursor() {
-	warnOnce("CInteractionController::FindInteractionUnderCursor");
-	return nullptr;
-}
-
-// CFPController::RunInteractionWithMouse (the interaction with the name runs, the hero goes to the touch)
-void runInteractionWithMouse(const char *name, float x, float y) {
-	warnOnce("CFPController::RunInteractionWithMouse");
-}
 
 } // End of anonymous namespace
 
@@ -151,7 +86,7 @@ void Sc08Controller::vmyatsControlFunc(uint32 elapsed) {
 		// CAniObject::GetCurFrame(_vmyats) and CVisibleObject::GetSize(_vmyats): the results are not used
 		const float top = hero()->getPosition().y;
 		int bottom = (int)(top + (float)hero()->getSize().y);
-		if (staticsId(hero()) == ST_MAN8_FLYDOWN)
+		if (hero()->getStaticsId() == ST_MAN8_FLYDOWN)
 			bottom = (int)((float)bottom - 25.0f);
 		const int depth = (bottom - 697) / 10 + 2;
 		int frame;
@@ -161,8 +96,8 @@ void Sc08Controller::vmyatsControlFunc(uint32 elapsed) {
 			_manSpeed = 0;
 			frame = 10;
 		}
-		if (frame != curFrame(_vmyats)) {
-			setCurFrame(_vmyats, frame);
+		if (frame != _vmyats->getCurFrame()) {
+			_vmyats->setCurFrame(frame);
 			if (frame != 0) {
 				_vmyats->_flags |= 4;
 				if (!_vmyats->_movement)
@@ -200,13 +135,13 @@ void Sc08Controller::doManDryg() {
 	float centerY = center.y;
 	const Common::Point size = hero()->getSize();
 	if (!((697.0f - (centerY + (float)size.y * 0.5f)) < 150.0f)) {
-		const int state = staticsId(hero());
+		const int state = hero()->getStaticsId();
 		if (state == ST_MAN8_FLYUP)
 			hero()->startMovement(MV_MAN8_DRYGUP, 0, -1);
 		else if (state == ST_MAN8_FLYDOWN)
 			hero()->startMovement(MV_MAN8_DRYGDOWN, 0, -1);
 	} else {
-		if (staticsId(hero()) == ST_MAN8_FLYDOWN) {
+		if (hero()->getStaticsId() == ST_MAN8_FLYDOWN) {
 			centerY = centerY - 25.0f;
 			hero()->setCenter(Common::Point(center.x, (int)centerY));
 		}
@@ -491,7 +426,7 @@ void Sc08Controller::countManFlight(uint32 elapsed) {
 			const bool moving = man->_movement != nullptr;
 			if (moving || centerY < 660.0f || fabsf(_manSpeed) > 0.2f) {
 				if (_manSpeed >= 0.0f && !moving) {
-					if (staticsId(man) == ST_MAN8_HANDSUP)
+					if (man->getStaticsId() == ST_MAN8_HANDSUP)
 						man->startMovement(MV_MAN8_HANDSDOWN, 0, -1);
 					else
 						man->setStatic(ST_MAN8_FLYDOWN);
@@ -571,14 +506,14 @@ void Sc08Controller::onShow() {
 	} else if (tummyState == g_ngi->getStateValue(sO_TummyTrampie, sO_IsDrinking)) {
 		_batuta->moveToStatic(ST_BTT_NOSPOON);
 		_clock->startMovement(MV_CLK8_GO, 0, -1);
-		setCurFrame(_clock, 3);
+		_clock->setCurFrame(3);
 	} else if (tummyState == g_ngi->getStateValue(sO_TummyTrampie, sO_IsScratchingBelly)) {
 		_batuta->moveToStatic(ST_BTT_CHESHET);
 		_clock->startMovement(MV_CLK8_GO, 0, -1);
-		setCurFrame(_clock, 8);
+		_clock->setCurFrame(8);
 	} else if (tummyState == g_ngi->getStateValue(sO_TummyTrampie, sO_IsSleeping)) {
 		_clock->startMovement(MV_CLK8_GO, 0, -1);
-		setCurFrame(_clock, 2);
+		_clock->setCurFrame(2);
 		if (lock)
 			lock->_flags |= 0x20000000;
 		_snoringTimer = 1;
@@ -684,11 +619,11 @@ void Sc08Controller::onUpdate(uint32 elapsed) {
 		}
 	} else {
 		AniObject *man = hero();
-		if (man->_movement && man->_movement->_id == MV_MAN_TOLADDERD && curFrame(man) == 8) {
+		if (man->_movement && man->_movement->_id == MV_MAN_TOLADDERD && man->getCurFrame() == 8) {
 			man->_z = 2;
 		} else {
 			man = hero();
-			if (man->_movement && man->_movement->_id == MV_MAN_FROMLADDERUP && curFrame(man) == 13)
+			if (man->_movement && man->_movement->_id == MV_MAN_FROMLADDERUP && man->getCurFrame() == 13)
 				man->_z = 20;
 		}
 		switchLadder(_follow->getCenter().y > 520.0f);
@@ -756,7 +691,7 @@ void Sc08Controller::onMessage(const Common::String &message, const Common::Stri
 		startBatut();
 	} else if (message == "MSG_CLOSEUPSELL") {
 		if (_upsellShown) {
-			stopAllQueues(_scene);
+			_scene->stopAllQueues();
 			endBatut();
 			_scene->_y = 352;
 			hero()->setStatic(ST_MAN_RIGHT);
@@ -799,11 +734,11 @@ void Sc08Controller::onMessage(const Common::String &message, const Common::Stri
 	} else if (message == "MSG_TOLADDER" || message == "MSG_FROMLADDER") {
 		// CUtils::SetVes("INT_068", "INT_069", message)
 		if (message == "MSG_TOLADDER") {
-			setVes(1, "INT_068");
-			setVes(5, "INT_069");
+			setInteractionWeight("INT_068", 1);
+			setInteractionWeight("INT_069", 5);
 		} else {
-			setVes(5, "INT_068");
-			setVes(1, "INT_069");
+			setInteractionWeight("INT_068", 5);
+			setInteractionWeight("INT_069", 1);
 		}
 	} else if (message == "MSG_HIDE_BOX") {
 		AniObject *box = _scene->findAniObjectById(ANI_SC8_BOX, 0);
@@ -817,7 +752,7 @@ void Sc08Controller::onMessage(const Common::String &message, const Common::Stri
 		if (queueStarted) {
 			AniObject *grit = _scene->findAniObjectById(ANI_GRIT2, 0);
 			if (grit->_movement)
-				setCurFrame(grit, 9);
+				grit->setCurFrame(9);
 			else
 				grit->startMovement(MV_GRIT2_FALL, 0, -1);
 		}
