@@ -624,17 +624,10 @@ void ASound::writeVolume() {
 			write((uint8)(tlReg + 2), (uint8)reg2val);
 		}
 
-		/* For the alg!=0 single-pass case we only run this once (var6==1).
-		 * For the alg==0 two-pass case, record both sets. */
-		if (var6 == 1) {
-			finalSi = si;
-			finalDi = di;
-		} else {
-			/* var6==0: record si/di for the mod pass; di is overwritten on
-			 * the carrier pass so we use si for the high byte of field_2A. */
-			finalSi = si;
-			finalDi = di;
-		}
+		/* The original just leaves these in registers, overwritten every
+		 * pass, so only the last pass's values survive the loop. */
+		finalSi = si;
+		finalDi = di;
 	}
 
 	/* Cache the written TL bytes in field_2A:
