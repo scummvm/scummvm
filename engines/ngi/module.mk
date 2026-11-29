@@ -93,6 +93,7 @@ MODULE_OBJS = \
 	fullpipe/liftcontroller.o \
 	fullpipe/mainmenucontroller.o \
 	fullpipe/map.o \
+	fullpipe/mapwindowcontroller.o \
 	fullpipe/notebook.o \
 	fullpipe/sc01controller.o \
 	fullpipe/sc02controller.o \

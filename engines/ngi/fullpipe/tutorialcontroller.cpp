@@ -24,6 +24,7 @@
 
 #include "ngi/ngi.h"
 #include "ngi/utils.h"
+#include "ngi/gameloader.h"
 #include "ngi/font.h"
 #include "ngi/objects.h"
 #include "ngi/gfx.h"
@@ -37,6 +38,7 @@
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/exitmanager.h"
 #include "ngi/fullpipe/inventorycontroller.h"
+#include "ngi/fullpipe/mapwindowcontroller.h"
 #include "ngi/fullpipe/notebook.h"
 #include "ngi/fullpipe/taskmanager.h"
 #include "ngi/fullpipe/tutorialcontroller.h"
@@ -681,10 +683,9 @@ int TutorialController::getCursorType(float x, float y) {
 	return -1;
 }
 
-// CTutorialController::PassMouseActions (1A4854): whether the touch goes on to the scene below. The action is 1 for a move, 2 for the finger down and 3 for
-// the finger up; every tutorial has its own zone, a touch in it can finish the tutorial. Read in the disassembly (the decompiler fails on the jump table):
-// the tutorials without zone are FIRST, SEE_TASK and USE_TASK (the touch does not pass), SEE_ALL_TASKS, SEE_EGGEATER and LAST (it passes). Not ported:
-// EXTRA_TUTORIAL_SEE_EXTRA_HELP and TUTORIAL_USE_MAP (their tutorials are not started yet), they let the touch pass.
+// CTutorialController::PassMouseActions (1A4854): action 1 move, 2 finger down, 3 finger up;
+// every tutorial has a zone, a touch in it can finish it. From the disassembly (jump table):
+// no zone: FIRST, SEE_TASK, USE_TASK (no pass), SEE_ALL_TASKS, SEE_EGGEATER, LAST (pass)
 bool TutorialController::passMouseActions(float x, float y, int action) {
 	const bool pass = passMouseActionsZone(x, y, action);
 	debugC(2, kDebugEvents, "TutorialController::passMouseActions(%g, %g, %d) = %d", x, y, action, pass);
@@ -784,8 +785,29 @@ bool TutorialController::passMouseActionsZone(float x, float y, int action) {
 		return mouseActions(x, y, action, ANI_BITA);
 	if (id == "ARCADE_TUTORIAL_29")
 		return mouseActions(x, y, action, ANI_PORTER);
-	if (id == "EXTRA_TUTORIAL_SEE_EXTRA_HELP" || id == "TUTORIAL_USE_MAP")
-		warnOnce("STUB/untested: CTutorialController::PassMouseActions: the zones of EXTRA_TUTORIAL_SEE_EXTRA_HELP and TUTORIAL_USE_MAP are not ported");
+	if (id == "TUTORIAL_USE_MAP") {
+		// scene 3 picture on the map (scene below): finger up leaves the map for scene 3 and finishes
+		// TUTORIAL_SEE_MAP, the touch never reaches the map; analytics event not ported
+		Scene *map = g_ngi->getSceneInStack(1);
+		PictureObject *picture = map->findPictureObjectById(PIC_MAP_S03, 0);
+		const float mapX = x + map->_x;
+		const float mapY = y + map->_y;
+		MapWindowController *controller = static_cast<MapWindowController *>(map->_controller.get());
+		if (!picture || !picture->hit((int)mapX, (int)mapY)) {
+			controller->setHitObject(nullptr);
+			return false;
+		}
+		if (action == 2) {
+			controller->setHitObject(picture);
+			return false;
+		}
+		if (action != 3)
+			return false;
+		g_ngi->popScene();
+		g_ngi->_gameLoader->preloadScene(SC_3, TrubaUp); // CGame::SetScene
+		g_ngi->_tutorialManager->findTutorial("TUTORIAL_SEE_MAP")->setState(4);
+		return false;
+	}
 	return true;
 }
 

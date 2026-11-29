@@ -204,7 +204,7 @@ void InventoryController::onGuiEvent(const Common::String &id, const Common::Str
 		current = g_ngi->getCurrentScene();
 		if (current->_sceneId == SC_NOTEBOOK)
 			g_ngi->popScene();
-		warnOnce("CGame::PushScene(SC_MAP): the map is not ported");
+		g_ngi->pushScene(SC_MAP);
 		return;
 	}
 	if (id == "PIC_INV_ESC") {
