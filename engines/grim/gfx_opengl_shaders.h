@@ -91,6 +91,7 @@ public:
 	void drawSprite(const Sprite *sprite) override;
 	void drawMesh(const Mesh *mesh) override;
 	void drawDimPlane() override;
+	void drawDimRect(float left, float bottom, float right, float top, float level) override;
 
 	void enableLights() override;
 	void disableLights() override;

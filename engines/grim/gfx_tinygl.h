@@ -113,6 +113,7 @@ public:
 	void drawLine(const PrimitiveObject *primitive) override;
 	void drawPolygon(const PrimitiveObject *primitive) override;
 	void drawDimPlane() override;
+	void drawDimRect(float left, float bottom, float right, float top, float level) override;
 
 	const Graphics::PixelFormat getMovieFormat() const override;
 	void prepareMovieFrame(Graphics::Surface *frame) override;

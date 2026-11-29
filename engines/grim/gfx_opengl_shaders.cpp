@@ -364,6 +364,7 @@ GLuint GfxOpenGLS::nextPrimitive() {
 
 void GfxOpenGLS::setupShaders() {
 	bool isEMI = g_grim->getGameType() == GType_MONKEY4;
+	bool isPS2 = g_grim->getGamePlatform() == Common::kPlatformPS2;
 	const Common::String prefix = isEMI ? "emi_" : "grim_";
 
 	static const char* commonAttributes[] = {"position", "texcoord", nullptr};
@@ -385,11 +386,13 @@ void GfxOpenGLS::setupShaders() {
 
 	if (!isEMI) {
 		_irisProgram = _primitiveProgram->clone();
-
-		_dimProgram = OpenGL::Shader::fromFiles("grim_dim", commonAttributes);
-		_dimRegionProgram = _dimProgram->clone();
 	} else {
 		_dimPlaneProgram = OpenGL::Shader::fromFiles("emi_dimplane", primAttributes);
+	}
+
+	if (!isEMI || isPS2) {
+		_dimProgram = OpenGL::Shader::fromFiles("grim_dim", commonAttributes);
+		_dimRegionProgram = _dimProgram->clone();
 	}
 
 	setupQuadEBO();
@@ -906,19 +909,30 @@ void GfxOpenGLS::drawMesh(const Mesh *mesh) {
 void GfxOpenGLS::drawDimPlane() {
 	if (_dimLevel == 0.0f)
 		return;
+	drawDimRect(-1.0f, -1.0f, 1.0f, 1.0f, _dimLevel);
+}
 
+void GfxOpenGLS::drawDimRect(float left, float bottom, float right, float top, float level) {
+	int x1 = (int)((left + 1.0f) / 2.0f * _screenWidth + 0.5f);
+	int x2 = (int)((right + 1.0f) / 2.0f * _screenWidth + 0.5f);
+	int y1 = (int)((bottom + 1.0f) / 2.0f * _screenHeight + 0.5f);
+	int y2 = (int)((top + 1.0f) / 2.0f * _screenHeight + 0.5f);
+
+	glEnable(GL_SCISSOR_TEST);
+	glScissor(x1, y1, x2 - x1, y2 - y1);
 	glDisable(GL_DEPTH_TEST);
 	glDepthMask(GL_FALSE);
 	glEnable(GL_BLEND);
 	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
 	_dimPlaneProgram->use();
-	_dimPlaneProgram->setUniform1f("dim", _dimLevel);
+	_dimPlaneProgram->setUniform1f("dim", level);
 
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, _quadEBO);
 	glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_SHORT, nullptr);
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 
+	glDisable(GL_SCISSOR_TEST);
 	glEnable(GL_DEPTH_TEST);
 	glDepthMask(GL_TRUE);
 }
