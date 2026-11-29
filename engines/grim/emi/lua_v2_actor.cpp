@@ -104,6 +104,7 @@ void Lua_V2::PutActorInOverworld() {
 	Actor *actor = getactor(actorObj);
 
 	actor->setInOverworld(true);
+	g_grim->invalidateActiveActorsList();
 }
 
 void Lua_V2::RemoveActorFromOverworld() {
@@ -117,6 +118,7 @@ void Lua_V2::RemoveActorFromOverworld() {
 		return;
 
 	actor->setInOverworld(false);
+	g_grim->invalidateActiveActorsList();
 }
 
 void Lua_V2::UnloadActor() {
