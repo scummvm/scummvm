@@ -662,6 +662,13 @@ Command *movementCommand(const AniObject *ani, int movementId) {
 	return command;
 }
 
+Command *staticCommand(const AniObject *ani, int staticsId) {
+	Command *command = new Command(ani->_id, kCmdSetStatic, staticsId, 0, 0, 0, 1, 0, 0, 0);
+	command->_param = ani->_copyId;
+	command->_excFlags |= 3;
+	return command;
+}
+
 // LiftButtonSort: by the position (y, then x)
 bool liftButtonSort(const AniObject *a, const AniObject *b) {
 	return a->_y == b->_y ? a->_x < b->_x : a->_y < b->_y;
@@ -898,31 +905,25 @@ void Lift::onClickButton() {
 		enterLift();
 }
 
-// CLift::CloseDoorAndGo (MSG_LIFT_CLOSEDOOR). ADAPTATION: the original puts the statics and the movement of the door into the queue (a movement that is
-// already running gets a start frame), here they are started at once, like the Windows game does.
+// CLift::CloseDoorAndGo (MSG_LIFT_CLOSEDOOR): the door closes, then MSG_LIFT_GO
 void Lift::closeDoorAndGo() {
-	if (_lift->_movement) {
-		if (_lift->_movement->_id != MV_LFT_CLOSE) {
-			const int frame = _lift->_movement->_curFrame;
-			if (_lift->_movement->_id == MV_LFT_OPEN) {
-				_lift->setStatic(ST_LFT_OPEN_NEW);
-				_lift->startMovement(MV_LFT_CLOSE, 0, -1);
-				if (_lift->_movement->_currMovement)
-					_lift->_movement->setCurFrame(_lift->_movement->_currMovement->_phases.size() - frame);
-				else
-					_lift->_movement->setCurFrame(_lift->_movement->_phases.size() - frame);
-			} else {
-				_lift->setStatic(ST_LFT_OPEN_NEW);
-				_lift->startMovement(MV_LFT_CLOSE, 0, -1);
-			}
-		}
-	} else if (_lift->_statics->_staticsId == ST_LFT_CLOSED) {
-		_lift->setStatic(ST_LFT_CLOSED);
-	} else {
-		_lift->startMovement(MV_LFT_CLOSE, 0, -1);
-	}
-
 	MessageQueue *queue = new MessageQueue(g_ngi->_globalMessageQueueList->compact());
+	if (!_lift->_movement) {
+		if (_lift->_statics->_staticsId == ST_LFT_CLOSED)
+			queue->addCommandToEnd(staticCommand(_lift, ST_LFT_CLOSED));
+		else
+			queue->addCommandToEnd(movementCommand(_lift, MV_LFT_CLOSE));
+	} else if (_lift->_movement->_id != MV_LFT_CLOSE) {
+		if (_lift->_movement->_id == MV_LFT_OPEN) {
+			Command *close = movementCommand(_lift, MV_LFT_CLOSE);
+			const Movement *movement = _lift->_movement->_currMovement ? _lift->_movement->_currMovement : _lift->_movement;
+			close->_z = movement->_phases.size() - _lift->_movement->_curFrame; // the start frame
+			queue->addCommandToEnd(close);
+		} else {
+			queue->addCommandToEnd(staticCommand(_lift, ST_LFT_OPEN_NEW));
+			queue->addCommandToEnd(movementCommand(_lift, MV_LFT_CLOSE));
+		}
+	}
 	queue->addCommandToEnd(messageCommand("MSG_LIFT_GO"));
 	if (!queue->run(_hero))
 		delete queue;
