@@ -1455,18 +1455,38 @@ int GuiJournal::run() {
 void GuiJournal::draw() {
 }
 
+static const int kBAPrevPage = 0;
+static const int kBANextPage = 1;
+
+static const GuiRectangle bookRects[] = {
+	{ 54, 46, 166, 189, kBAPrevPage},
+	{167, 46, 279, 189, kBANextPage}
+};
+
+int GuiJournal::arrowPointerShift(bool nextPage, int mouseX, int mouseY) {
+	int page = -1;
+	for (int i = 0; i < 2; i++)
+		if (mouseX >= bookRects[i].x && mouseX <= bookRects[i].x2 && mouseY >= bookRects[i].y && mouseY <= bookRects[i].y2)
+			page = bookRects[i].id;
+	if (nextPage && page == kBAPrevPage)
+		return 0x72;
+	if (!nextPage && page == kBANextPage)
+		return -0x72;
+	return 0;
+}
+
+void GuiJournal::warpMouseByArrow(bool nextPage) {
+	int x = _vm->_input->getMouseX(), y = _vm->_input->getMouseY();
+	int shift = arrowPointerShift(nextPage, x, y);
+	if (shift != 0)
+		g_system->warpMouse(x + shift, y);
+}
+
 int GuiJournal::handleReadBook() {
 
 	const int kBANone			= -1;
 	const int kBAExit			= -2;
 	const int kBAConfirm		= -3;
-	const int kBAPrevPage		= 0;
-	const int kBANextPage		= 1;
-
-	static const GuiRectangle bookRects[] = {
-		{ 54, 46, 166, 189, kBAPrevPage},
-		{167, 46, 279, 189, kBANextPage}
-	};
 
 	int currPageNumber = -1, pageNumber, pageCount, talkPageNumber = -1;
 	int bookStatus = 0;
@@ -1484,7 +1504,7 @@ int GuiJournal::handleReadBook() {
 
 	while (bookStatus == 0) {
 
-		int bookAction = kBANone, mouseSelectedRect;
+		int bookAction = kBANone, mouseSelectedRect = kBANone;
 
 		if (currPageNumber != pageNumber) {
 			drawBookPage(pageNumber, pageCount, 64);
@@ -1515,10 +1535,15 @@ int GuiJournal::handleReadBook() {
 				bookAction = kBAConfirm;
 			else if (_vm->shouldQuit() || _vm->_input->rightButton() || _vm->_input->getKeyCode() == Common::KEYCODE_ESCAPE)
 				bookAction = kBAExit;
-			else if (_vm->_input->getKeyCode() == Common::KEYCODE_LEFT || (_vm->_input->leftButton() && mouseSelectedRect == 0))
+			else if (_vm->_input->getKeyCode() == Common::KEYCODE_LEFT || (_vm->_input->leftButton() && mouseSelectedRect == 0)) {
 				bookAction = kBAPrevPage;
-			else if (_vm->_input->getKeyCode() == Common::KEYCODE_RIGHT || (_vm->_input->leftButton() && mouseSelectedRect == 1))
+				if (_vm->_input->getKeyCode() == Common::KEYCODE_LEFT && !_vm->isFloppy())
+					warpMouseByArrow(false);
+			} else if (_vm->_input->getKeyCode() == Common::KEYCODE_RIGHT || (_vm->_input->leftButton() && mouseSelectedRect == 1)) {
 				bookAction = kBANextPage;
+				if (_vm->_input->getKeyCode() == Common::KEYCODE_RIGHT && !_vm->isFloppy())
+					warpMouseByArrow(true);
+			}
 		} while (bookAction == kBANone);
 
 		switch (bookAction) {

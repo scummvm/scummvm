@@ -70,7 +70,10 @@ public:
 	GuiJournal(CometEngine *vm) : GuiPage(vm) {};
 	int run();
 	void draw();
+	// How far the arrow keys move the pointer: Right with the pointer on the left page jumps it to the right page, Left with it on the right page back (0 otherwise)
+	static int arrowPointerShift(bool nextPage, int mouseX, int mouseY);
 protected:
+	void warpMouseByArrow(bool nextPage);
 	int handleReadBook();
 	void drawBookPage(int pageTextIndex, int pageTextMaxIndex, byte fontColor);
 	void bookTurnPage(bool turnDirection);
