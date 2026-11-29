@@ -38,6 +38,7 @@
 #include "ngi/fullpipe/taskmanager.h"
 #include "ngi/fullpipe/fpcontroller.h"
 #include "ngi/fullpipe/exitmanager.h"
+#include "ngi/fullpipe/help.h"
 #include "ngi/fullpipe/hintmanager.h"
 #include "ngi/fullpipe/objhelper.h"
 #include "ngi/fullpipe/lift.h"
@@ -220,6 +221,9 @@ void FPController::onShow() {
 
 	if (PictureObject *button = _scene->findPictureObjectById(PIC_SC8_ARCADENOW, 0))
 		button->_flags &= ~4;
+
+	// CHelp::OnShowScene
+	g_ngi->_help->onShowScene(_scene->_sceneId);
 
 	// CExitManager::OnShow: the exits of a scene that does not lie over another one
 	if (!_scene->_putPrev)

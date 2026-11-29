@@ -23,6 +23,7 @@
 #include "ngi/input.h"
 
 #include "ngi/interaction.h"
+#include "ngi/inventory.h"
 #include "ngi/gameloader.h"
 #include "ngi/statics.h"
 #include "ngi/motion.h"
@@ -612,13 +613,20 @@ GameObject *Interact::getObject() const {
 	return scene->findAniObjectById(_objectId, 0);
 }
 
-bool Interact::canBeRunNow() const {
+bool Interact::canBeRunNow(bool checkItem) const {
 	if (_activity < 0.9999f)
 		return false;
 
 	GameObject *object = getObject();
 	if (!object || !(object->_flags & 4))
 		return false;
+
+	// ANY_OBJECT is 0xFFFF in the original, -2 here
+	if (checkItem && _cursorObjectId != 0 && _cursorObjectId != -2) {
+		const InventoryItem *item = g_ngi->_inventory ? g_ngi->_inventory->getItem(_cursorObjectId) : nullptr;
+		if (!item || item->_counter == 0)
+			return false;
+	}
 
 	if (_objectStaticId && (_flags & 1) && object->_objtype == kObjTypeStaticANIObject) {
 		const AniObject *ani = static_cast<AniObject *>(object);
@@ -647,6 +655,14 @@ void InteractionController::getAllRunnableInteractions(Scene *scene, Common::Arr
 				result.push_back(interaction);
 		}
 	}
+}
+
+Interact *InteractionController::findInteractionByName(const Common::String &name) {
+	for (Interact *interaction : _interactions) {
+		if (interaction->_actionName == name)
+			return interaction;
+	}
+	return nullptr;
 }
 
 bool InteractionController::setActive(const Common::String &name, int sceneId, int objectId, float act, float add) {

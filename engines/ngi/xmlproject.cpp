@@ -55,6 +55,7 @@
 #include "ngi/fullpipe/objhelper.h"
 #include "ngi/fullpipe/tutorialmanager.h"
 #include "ngi/fullpipe/hintmanager.h"
+#include "ngi/fullpipe/help.h"
 
 namespace NGI {
 
@@ -1845,6 +1846,9 @@ Common::Error GameLoader::loadXML(const Common::Path &projectPath, const SceneTa
 			return Common::Error(Common::kNoGameDataFoundError, "Could not read the tremble objects");
 		g_ngi->_hintManager.reset(new HintManager);
 		g_ngi->_hintManager->init("data/hints.xml");
+		createSceneController(SC_HELP); // CHelpController
+		g_ngi->_help.reset(new Help);
+		g_ngi->_help->init("data/help.xml");
 		warning("STUB: the task state is not saved yet (TaskManager::syncGame is not hooked into the savegames)");
 	}
 	width = parser.width();

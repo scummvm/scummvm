@@ -1882,6 +1882,13 @@ namespace NGI {
 #define QU_OBJHELPER_STARTBEARDED_UPDOWN_MIRROR 23145
 
 // Android: names of obj.h that the ported controllers use
+#define PIC_HELP_6_02 23221
+#define PIC_HELP_7_02 23224
+#define PIC_HELP_8_02 23227
+#define PIC_HELP_9_02 23232
+#define PIC_HELP_9_03 23233
+
+// Android: names of obj.h that the ported controllers use
 #define TrubaUp1 10004
 #define TrubaUp10 10005
 #define TrubaUp15 10006

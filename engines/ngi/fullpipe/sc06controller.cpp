@@ -37,6 +37,7 @@
 #include "ngi/fullpipe/chaptermanager.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/controllerhelpers.h"
+#include "ngi/fullpipe/help.h"
 #include "ngi/fullpipe/hintmanager.h"
 #include "ngi/fullpipe/lift.h"
 #include "ngi/fullpipe/objectnames.h"
@@ -771,7 +772,7 @@ void Sc06Controller::onShow() {
 	if (!controllerRunsSceneLogic())
 		return;
 
-	warnOnce("CHelp::SetChapter (CSc06Controller::OnShow)");
+	g_ngi->_help->setChapter(2);
 	g_ngi->_chapterManager->setActiveChapter(2);
 	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
 		g_ngi->_chapterManager->showChapterDialog("CHAPTER_2", true);

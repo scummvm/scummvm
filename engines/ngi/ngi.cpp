@@ -45,6 +45,7 @@
 #include "ngi/fullpipe/objhelper.h"
 #include "ngi/fullpipe/tutorialmanager.h"
 #include "ngi/fullpipe/hintmanager.h"
+#include "ngi/fullpipe/help.h"
 #include "ngi/debugger/testmode.h"
 #include "ngi/debugger/debugtools.h"
 #include "ngi/fullpipe/tremble.h"
@@ -708,6 +709,8 @@ ArcadeInterface &NGIEngine::arcadeInterface() {
 void NGIEngine::freeGameLoader() {
 	// the effects of the tremble items belong to the scenes that are destroyed with the loader
 	_tremble.reset();
+	// the help items point into the scene SC_HELP and the interactions of the loader
+	_help.reset();
 	_arcadeInterface.reset();
 	setCursor(0);
 	_floaters->deleteAllFlies();

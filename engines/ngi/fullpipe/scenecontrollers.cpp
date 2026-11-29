@@ -36,6 +36,7 @@
 #include "ngi/fullpipe/sc03controller.h"
 #include "ngi/fullpipe/sc04controller.h"
 #include "ngi/fullpipe/chaptercontroller.h"
+#include "ngi/fullpipe/help.h"
 #include "ngi/fullpipe/notebook.h"
 #include "ngi/fullpipe/inventorycontroller.h"
 #include "ngi/fullpipe/liftcontroller.h"
@@ -407,6 +408,9 @@ void createSceneController(int sceneId) {
 		break;
 	case SC_MAP:
 		new MapWindowController(sceneId);
+		break;
+	case SC_HELP:
+		new HelpController(sceneId);
 		break;
 	case 0: // the inventory scene (CGame +116)
 		new InventoryController(sceneId);

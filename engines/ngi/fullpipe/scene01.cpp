@@ -25,6 +25,7 @@
 #include "ngi/fullpipe/scenecontrollers.h"
 #include "ngi/guimanager.h"
 #include "ngi/fullpipe/exitmanager.h"
+#include "ngi/fullpipe/help.h"
 #include "ngi/fullpipe/inventorycontroller.h"
 #include "ngi/fullpipe/tutorialmanager.h"
 #include "ngi/input.h"
@@ -81,6 +82,7 @@ void scene01_initScene(Scene *sc, int entrance) {
 		if (g_ngi->_gameProject->_objectIds.findId("ST_LBN_2N", buttonId))
 			g_ngi->lift_setButton(sO_Level2, buttonId);
 		// CSc01Controller::OnShow (the scene is marked as visited by the common scene setup afterwards)
+		g_ngi->_help->setChapter(1);
 		g_ngi->_chapterManager->setActiveChapter(1);
 		if (!g_ngi->_taskManager->isSceneVisited(sc->_sceneId)) {
 			g_ngi->_chapterManager->showChapterDialog("CHAPTER_1", true);

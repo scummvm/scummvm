@@ -38,6 +38,7 @@
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/controllerhelpers.h"
 #include "ngi/fullpipe/exitmanager.h"
+#include "ngi/fullpipe/help.h"
 #include "ngi/fullpipe/hintmanager.h"
 #include "ngi/fullpipe/lift.h"
 #include "ngi/fullpipe/objectnames.h"
@@ -589,7 +590,7 @@ void Sc09Controller::onShow() {
 	if (!controllerRunsSceneLogic())
 		return;
 
-	warnOnce("CHelp::SetChapter is not ported");
+	g_ngi->_help->setChapter(3);
 	g_ngi->_chapterManager->setActiveChapter(3);
 	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
 		g_ngi->_chapterManager->showChapterDialog("CHAPTER_3", true);

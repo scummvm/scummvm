@@ -62,8 +62,11 @@ class Interact : public CObject {
 	bool isOverlapping(AniObject *subj, GameObject *obj);
 	/** CInteract::GetObject: the object of the interaction, looked up in its scene */
 	GameObject *getObject() const;
-	/** CInteract::CanBeRunnedNow(false): active, the object is visible and in the static the interaction needs */
-	bool canBeRunNow() const;
+	/**
+	 * CInteract::CanBeRunnedNow: active, the object is visible and in the static the interaction needs; with checkItem (CHelpItem::TryShow passes 1) the
+	 * item of the cursor that the interaction needs must be in the inventory
+	 */
+	bool canBeRunNow(bool checkItem = false) const;
 };
 
 class InteractionController : public CObject {
@@ -92,6 +95,8 @@ public:
 	bool handleInteraction(AniObject *subj, GameObject *obj, int invId);
 
 	Interact *findInteraction(int obId, int obId2, int obId3);
+	/** CInteractionController::FindInteraction(name, 0, 0): the first interaction with that name */
+	Interact *findInteractionByName(const Common::String &name);
 
 	// CInteractionController::SetActive: the first interaction with this name (in the scene and for the object,
 	// when given) gets its activity set to act, or increased by add when add is not 0
