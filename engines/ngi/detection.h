@@ -24,6 +24,8 @@
 
 #include "engines/advancedDetector.h"
 
+#define GAMEOPTION_WIDESCREEN GUIO_GAMEOPTIONS1
+
 namespace NGI {
 
 enum NGIGameId {

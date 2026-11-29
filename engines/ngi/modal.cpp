@@ -711,7 +711,7 @@ void MapWindow::initMap() {
 		_picI03->_flags &= 0xFFFB;
 	}
 
-	g_system->warpMouse(400, 300);
+	g_system->warpMouse(400 + g_ngi->_wideOfs, 300);
 	g_ngi->_mouseScreenPos.x = 400;
 	g_ngi->_mouseScreenPos.y = 300;
 

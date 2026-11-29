@@ -70,10 +70,33 @@ int NGIEngine::getGameGID() const {
 
 } // End of namspace Fullpipe
 
+namespace NGI {
+
+static const ADExtraGuiOptionsMap optionsList[] = {
+	{
+		GAMEOPTION_WIDESCREEN,
+		{
+			_s("Widescreen mode"),
+			_s("Show a 16:9 screen with more of the scenery on both sides instead of the 4:3 game area"),
+			"widescreen",
+			true,
+			0,
+			0
+		}
+	},
+	AD_EXTRA_GUI_OPTIONS_TERMINATOR
+};
+
+} // End of namespace NGI
+
 class NGIMetaEngine : public AdvancedMetaEngine<NGI::NGIGameDescription> {
 public:
 	const char *getName() const override {
 		return "ngi";
+	}
+
+	const ADExtraGuiOptionsMap *getAdvancedExtraGuiOptions() const override {
+		return NGI::optionsList;
 	}
 
 	bool hasFeature(MetaEngineFeature f) const override;

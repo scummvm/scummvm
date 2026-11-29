@@ -268,7 +268,7 @@ static const NGIGameDescription gameDescriptions[] = {
 			Common::UNK_LANG,
 			Common::kPlatformAndroid,
 			ADGF_UNSTABLE,
-			GUIO1(GUIO_NOMIDI)
+			GUIO2(GUIO_NOMIDI, GAMEOPTION_WIDESCREEN)
 		},
 		GID_FULLPIPE, 201509
 	},

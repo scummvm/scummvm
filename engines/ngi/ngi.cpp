@@ -295,7 +295,7 @@ Common::Error NGIEngine::initGame() {
 	loadAllScenes();
 #endif
 
-	_system->warpMouse(400, 300);
+	_system->warpMouse(400 + _wideOfs, 300);
 	return Common::kNoError;
 }
 
@@ -401,11 +401,16 @@ Common::Error NGIEngine::run() {
 		_gameProject = _gameLoader->_gameProject.get();
 	}
 
-	initGraphics(width, height, nullptr);
+	// The Android revision shows a wide screen: the 800x600 area stays in the middle, the margins
+	// show more scenery (backgrounds go up to 159 pixels beyond it); 1066 x 600 is 16:9
+	_wideOfs = 0;
+	if (usesXMLProject() && _gameVersion >= 201509 && (!ConfMan.hasKey("widescreen") || ConfMan.getBool("widescreen")))
+		_wideOfs = kWideMargin;
+	initGraphics(width + 2 * _wideOfs, height, nullptr);
 	const Graphics::PixelFormat format = _system->getScreenFormat();
 	if (format.isCLUT8())
 		return Common::kUnsupportedColorMode;
-	_backgroundSurface.create(width, height, format);
+	_backgroundSurface.create(width + 2 * _wideOfs, height, format);
 	_isSaveAllowed = false;
 
 	if (usesXMLProject()) {
@@ -439,7 +444,7 @@ Common::Error NGIEngine::run() {
 			_currentScene->render();
 		else
 			_backgroundSurface.clear(0);
-		_system->copyRectToScreen(_backgroundSurface.getPixels(), _backgroundSurface.pitch, 0, 0, width, height);
+		_system->copyRectToScreen(_backgroundSurface.getPixels(), _backgroundSurface.pitch, 0, 0, _backgroundSurface.w, height);
 		_system->updateScreen();
 		debugC(1, kDebugDrawing, "Presented first Full Pipe frame for %s", start->_tag.c_str());
 	}
@@ -535,6 +540,8 @@ bool NGIEngine::updateEvents() {
 	bool redraw = false;
 
 	while (eventMan->pollEvent(event)) {
+		// the game works in the coordinates of its 800x600 area, not of the widescreen
+		event.mouse.x -= _wideOfs;
 		if (_gameVersion >= 201509) {
 			redraw |= handleGuiEvent(event);
 			continue;

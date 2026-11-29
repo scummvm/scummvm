@@ -19,6 +19,8 @@
  *
  */
 
+#include "common/tokenizer.h"
+
 #include "ngi/guimanager.h"
 #include "ngi/font.h"
 #include "ngi/ngi.h"
@@ -42,6 +44,19 @@ GuiElement::GuiElement(Scene &scene, const Common::StringMap &attrs, const Objec
 	_pos = Common::Point(atoi(attrs.getValOrDefault("x").c_str()), atoi(attrs.getValOrDefault("y").c_str()));
 	_hasX = attrs.contains("x");
 	_hasY = attrs.contains("y");
+	// CGuiElement "fitTo": sticks the element to a screen edge, the widescreen margin moves it
+	Common::StringTokenizer fitTo(attrs.getValOrDefault("fitTo"), " ");
+	while (!fitTo.empty()) {
+		const Common::String side = fitTo.nextToken();
+		if (side == "left")
+			_fitShift.x -= g_ngi->_wideOfs;
+		else if (side == "right")
+			_fitShift.x += g_ngi->_wideOfs;
+	}
+	if (_hasX)
+		_pos.x += _fitShift.x;
+	if (_hasY)
+		_pos.y += _fitShift.y;
 	_cursor = atoi(attrs.getValOrDefault("cursor", "1").c_str());
 	_z = atoi(attrs.getValOrDefault("z").c_str());
 	_active = guiFlag(attrs, "active", true);
@@ -56,9 +71,9 @@ void GuiElement::load(GameProject &project) {
 	_picture = source && _pictureId ? source->findPictureObjectById(_pictureId, 0) : nullptr;
 	if (_picture) {
 		if (!_hasX)
-			_pos.x = _picture->_x;
+			_pos.x = _picture->_x + _fitShift.x;
 		if (!_hasY)
-			_pos.y = _picture->_y;
+			_pos.y = _picture->_y + _fitShift.y;
 		_size = _picture->getFullSize();
 	}
 }
@@ -206,7 +221,7 @@ void GuiButton::unload() {
 
 void GuiButton::activate() {
 	GuiElement::activate();
-	onMouseMove(g_system->getEventManager()->getMousePos());
+	onMouseMove(g_system->getEventManager()->getMousePos() - Common::Point(g_ngi->_wideOfs, 0));
 }
 
 void GuiButton::render(Graphics::ManagedSurface &target) const {

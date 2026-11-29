@@ -105,8 +105,12 @@ void ArcadeInterface::loadLimits() {
 		warning("Could not read skip.xml");
 }
 
-// CArcadeInterface::Init. The original moves the icons by the black bars of the screen when they are close to the edge, there are none here.
+// CArcadeInterface::Init: icons near an edge move out to the widescreen edge
 void ArcadeInterface::init(float x, float y, float stepX, float stepY, int total, int active, bool vertical) {
+	if (x > g_ngi->gameWidth() - 200.0f)
+		x += g_ngi->_wideOfs;
+	else if (x < 200.0f)
+		x -= g_ngi->_wideOfs;
 	_x = x;
 	_y = y;
 	_stepX = stepX;
@@ -220,7 +224,12 @@ void ArcadeInterface::scrollIn() {
 			_skipProgress->show();
 	}
 
-	const float x = _arcadeSceneId == SC_8 ? 73.0f : 13.0f;
+	// CArcadeInterface::ScrollIn: the skip button follows the side of the screen the icons are on
+	float x = _arcadeSceneId == SC_8 ? 73.0f : 13.0f;
+	if (_x > g_ngi->gameWidth() - 200.0f)
+		x += g_ngi->_wideOfs;
+	else if (_x < 200.0f)
+		x -= g_ngi->_wideOfs;
 	GuiElement *positioned[] = { _skipButton, _skipProgress, _skipHighlight };
 	for (GuiElement *element : positioned) {
 		if (element)

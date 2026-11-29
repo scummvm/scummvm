@@ -72,6 +72,7 @@ public:
 protected:
 	Scene &_scene;
 	bool _scrolling, _hasX, _hasY;
+	Common::Point _fitShift; // fitTo: the widescreen margin of the edge the element sticks to
 	int _sourceScene, _pictureId;
 	PictureObject *_picture = nullptr;
 	Common::Point screenPos() const;

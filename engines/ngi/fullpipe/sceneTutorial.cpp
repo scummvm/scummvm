@@ -85,6 +85,12 @@ private:
 			_angle = number(node, "angle");
 			_hasArrow = attrs.getValOrDefault("is") == "true";
 			_arrow = Common::Point(number(node, "posX"), number(node, "posY"));
+			// CTutorial::Init: "fitTo" sticks the arrow to an edge of the widescreen
+			const Common::String fitTo = attrs.getValOrDefault("fitTo");
+			if (fitTo == "left")
+				_arrow.x -= g_ngi->_wideOfs;
+			else if (fitTo == "right")
+				_arrow.x += g_ngi->_wideOfs;
 		} else {
 			node->ignore = true;
 		}

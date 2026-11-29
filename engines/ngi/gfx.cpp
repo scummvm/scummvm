@@ -555,20 +555,26 @@ void Texture::loadPNG(const Common::Path &path, const Dims &sizeHint) {
 	debugC(2, kDebugLoading, "Loaded scene texture %s (%d x %d)", path.toString().c_str(), _width, _height);
 }
 
+// the game is drawn shifted by the widescreen margin (CRender::DrawTexQuad adds the CRender offset)
+static Common::Point screenPosition(const Graphics::ManagedSurface &target, const Common::Point &position) {
+	return &target == &g_ngi->_backgroundSurface ? position + Common::Point(g_ngi->_wideOfs, 0) : position;
+}
+
 void Texture::blitTo(Graphics::ManagedSurface &target, const Common::Point &position, bool mirror, int angle) const {
 	if (!_bitmap || !_bitmap->_surface)
 		return;
+	const Common::Point origin = screenPosition(target, position);
 	if (angle) {
 		const Graphics::ManagedSurface &surface = *_bitmap->_surface;
 		Graphics::TransformStruct transform;
 		transform._angle = angle;
 		transform._hotspot = Common::Point(surface.w / 2, surface.h / 2);
 		Common::ScopedPtr<Graphics::ManagedSurface> rotated(surface.rotoscale(transform));
-		target.blitFrom(*rotated, position + transform._hotspot - Common::Point(rotated->w / 2, rotated->h / 2));
+		target.blitFrom(*rotated, origin + transform._hotspot - Common::Point(rotated->w / 2, rotated->h / 2));
 	} else if (mirror)
-		target.simpleBlitFrom(*_bitmap->_surface, position, Graphics::FLIP_H, true);
+		target.simpleBlitFrom(*_bitmap->_surface, origin, Graphics::FLIP_H, true);
 	else
-		target.blitFrom(*_bitmap->_surface, position);
+		target.blitFrom(*_bitmap->_surface, origin);
 }
 
 // CTexture::Render (no rotation) and CTexture::RenderRotate: the quad is texture size times the scale, positioned by its top left
@@ -576,8 +582,9 @@ void Texture::blitTo(Graphics::ManagedSurface &target, const Common::Point &posi
 void Texture::blitTo(Graphics::ManagedSurface &target, const Common::Point &position, const RenderParams &params) const {
 	if (!_bitmap || !_bitmap->_surface)
 		return;
+	const Common::Point screenPos = screenPosition(target, position);
 	if (params.isDefault()) {
-		target.blitFrom(*_bitmap->_surface, position);
+		target.blitFrom(*_bitmap->_surface, screenPos);
 		return;
 	}
 
@@ -588,7 +595,7 @@ void Texture::blitTo(Graphics::ManagedSurface &target, const Common::Point &posi
 	if (window.isEmpty())
 		return;
 
-	Common::Point origin = position;
+	Common::Point origin = screenPos;
 	// the window starts at its own texture coordinates, so the quad is shifted by them
 	origin.x += static_cast<int>(window.left * params.scaleX);
 	origin.y += static_cast<int>(window.top * params.scaleY);
@@ -694,7 +701,7 @@ void Texture::setAOIDs() {
 
 void Texture::blitTo(Graphics::ManagedSurface &target, const Common::Rect &source, const Common::Point &position) const {
 	if (_bitmap && _bitmap->_surface)
-		target.blitFrom(*_bitmap->_surface, source, position);
+		target.blitFrom(*_bitmap->_surface, source, screenPosition(target, position));
 }
 
 void Texture::init() {

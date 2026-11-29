@@ -742,7 +742,7 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		if (common && !scene->_exits.empty())
 			scene->initExits(*common);
 		if (intro2) {
-			sceneIntro_initGui(*scene, *intro2, _backgroundSurface.w);
+			sceneIntro_initGui(*scene, *intro2, gameWidth());
 			sceneIntro_initMan(*scene);
 			addMessageHandler(sceneHandlerIntro, 2);
 		} else {

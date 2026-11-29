@@ -110,17 +110,18 @@ static void execScroll(Scene *scene, Command *cmd) {
 	float x = floatArg(cmd, "x", 0.0f);
 	float y = floatArg(cmd, "y", 0.0f);
 	const Dims sceneSize = scene->_dims;
-	const int viewWidth = g_ngi->_backgroundSurface.w;
+	const int viewWidth = g_ngi->gameWidth();
 	const int viewHeight = g_ngi->_backgroundSurface.h;
 
-	// Same order as the original; its render offsets (CRender 24 and 28, not identified yet) are taken as 0
+	// Same order as the original. The widescreen margin (CRender +24, vertical +28 is 0) keeps the whole screen inside the scene
 	if (viewWidth < sceneSize.x) {
-		if (x < 0.0f)
-			x = 0.0f;
+		const float marginX = g_ngi->_wideOfs;
+		if (x < marginX)
+			x = marginX;
 		if (y < 0.0f)
 			y = 0.0f;
-		if (x > sceneSize.x - viewWidth)
-			x = sceneSize.x - viewWidth;
+		if (x > sceneSize.x - viewWidth - marginX)
+			x = sceneSize.x - viewWidth - marginX;
 		if (y > sceneSize.y - viewHeight)
 			y = sceneSize.y - viewHeight;
 	}
@@ -192,7 +193,8 @@ void executeUserCommand(Command *cmd) {
 // The camera of the Android scenes (CFPController::OnUpdate/UpdateScroll/DefaultScroll/LimitScroll/TestScroll/CheckBorders). The scene
 // position (CScene +40/+44, Scene::_x/_y) is the camera. DefaultScroll sets a scroll target (CFPController +52/+56) from the hero and
 // the cursor, TestScroll moves the camera towards it by 3 pixels every 10 ms. The touch variants (TouchScroll, MoveBorders: dragging the
-// scene, tapping a border to walk) are not ported; the render offsets of CRender (+24/+28, widescreen) are 0.
+// scene, tapping a border to walk) are not ported. The widescreen margin of CRender (+24, the vertical +28 is 0) is added where the original
+// does: a scrolling scene keeps the whole screen inside the scene, the camera is the position of the middle 800x600 area.
 namespace {
 
 struct Camera {
@@ -210,24 +212,28 @@ struct Camera {
 
 Camera g_camera;
 
-float cameraViewWidth() { return g_ngi->_backgroundSurface.w; }
+float cameraViewWidth() { return g_ngi->gameWidth(); }
 float cameraViewHeight() { return g_ngi->_backgroundSurface.h; }
 
-bool isScrollXScene(const Scene &scene) { return scene._dims.x > g_ngi->_backgroundSurface.w; }
+// CRender +24 as the scroll functions read it: only a scene wider than the game area scrolls
+float cameraMarginX(const Scene &scene) { return scene._dims.x > g_ngi->gameWidth() ? static_cast<float>(g_ngi->_wideOfs) : 0.0f; }
+
+bool isScrollXScene(const Scene &scene) { return scene._dims.x > g_ngi->gameWidth(); }
 bool isScrollYScene(const Scene &scene) { return scene._dims.y > g_ngi->_backgroundSurface.h; }
 
 // CFPController::LimitScroll
 void limitScroll(Scene &scene) {
-	if (scene._x < 0) {
-		scene._x = 0;
+	const float marginX = cameraMarginX(scene);
+	if (scene._x < marginX) {
+		scene._x = marginX;
 		g_camera.targetX = 0;
 	}
 	if (scene._y < 0) {
 		scene._y = 0;
 		g_camera.targetY = 0;
 	}
-	if (scene._x > scene._dims.x - cameraViewWidth()) {
-		scene._x = scene._dims.x - cameraViewWidth();
+	if (scene._x > scene._dims.x - cameraViewWidth() - marginX) {
+		scene._x = scene._dims.x - cameraViewWidth() - marginX;
 		g_camera.targetX = 0;
 	}
 	if (scene._y > scene._dims.y - cameraViewHeight()) {
@@ -238,9 +244,10 @@ void limitScroll(Scene &scene) {
 
 // CFPController::CheckBorders: 1 when the cursor is at the right edge and the scene goes on, -1 at the left edge (not on the top bar)
 int checkBorders(const Scene &scene, float cursorX, float cursorY) {
-	if (scene._x + cameraViewWidth() - cursorX < 47.0f && scene._x + cameraViewWidth() < scene._dims.x - 1)
+	const float marginX = cameraMarginX(scene);
+	if (scene._x + cameraViewWidth() - cursorX < 47.0f && scene._x + cameraViewWidth() + marginX < scene._dims.x - 1)
 		return 1;
-	if (cursorX - scene._x < 47.0f && scene._x > 0.0f)
+	if (cursorX - scene._x < 47.0f && scene._x - marginX > 0.0f)
 		return cursorY > 60.0f ? -1 : 0;
 	return 0;
 }
@@ -257,21 +264,22 @@ void defaultScroll(Scene &scene) {
 	const float cursorX = g_ngi->_mouseScreenPos.x + scene._x;
 	const float cursorY = g_ngi->_mouseScreenPos.y + scene._y;
 	const bool free = scene._motionController && !g_ngi->_currSelectedInventoryItemId;
+	const float marginX = cameraMarginX(scene);
 	bool edge = false;
 
 	const int border = checkBorders(scene, cursorX, cursorY);
 	if (border == 1) {
-		if (scene._x + cameraViewWidth() - center.x < 500.0f && free) {
+		if (scene._x + cameraViewWidth() - marginX - center.x < 500.0f && free) {
 			g_camera.targetX += 3.0f;
-			if (g_camera.targetX + scene._x + cameraViewWidth() >= scene._dims.x)
+			if (g_camera.targetX + scene._x + cameraViewWidth() + marginX >= scene._dims.x)
 				g_camera.targetX = 0;
 		}
 		edge = true;
 	}
 	if (border == -1) {
-		if (center.x - scene._x < 500.0f && free) {
+		if (center.x - scene._x + marginX < 500.0f && free) {
 			g_camera.targetX -= 3.0f;
-			if (g_camera.targetX + scene._x <= 0.0f)
+			if (g_camera.targetX + scene._x <= marginX)
 				g_camera.targetX = 0;
 		}
 		limitScroll(scene);
@@ -283,11 +291,11 @@ void defaultScroll(Scene &scene) {
 	}
 
 	if (g_camera.scrollX && isScrollXScene(scene)) {
-		if (center.x >= scene._x + g_camera.marginX) {
-			if (center.x > scene._x + cameraViewWidth() - g_camera.marginX)
-				g_camera.targetX = center.x - (scene._x + cameraViewWidth()) + g_camera.offsetX;
+		if (center.x >= scene._x - marginX + g_camera.marginX) {
+			if (center.x > scene._x + cameraViewWidth() + marginX - g_camera.marginX)
+				g_camera.targetX = center.x - (scene._x + cameraViewWidth() + marginX) + g_camera.offsetX;
 		} else {
-			g_camera.targetX = center.x - scene._x - g_camera.offsetX;
+			g_camera.targetX = center.x - scene._x + marginX - g_camera.offsetX;
 		}
 	}
 	if (g_camera.scrollY && isScrollYScene(scene)) {
@@ -308,8 +316,9 @@ void testScroll(Scene &scene) {
 
 	float dx = 0.0f;
 	float dy = 0.0f;
+	const float marginX = cameraMarginX(scene);
 	if (g_camera.targetX > 0.0f) {
-		if (scene._x + cameraViewWidth() == scene._dims.x)
+		if (scene._x + cameraViewWidth() + marginX == scene._dims.x)
 			g_camera.targetX = 0;
 		dx = g_camera.targetX;
 		if (dx >= 3.0f) {
@@ -319,7 +328,7 @@ void testScroll(Scene &scene) {
 			g_camera.targetX = 0;
 		}
 	} else if (g_camera.targetX < 0.0f) {
-		if (scene._x == 0)
+		if (scene._x == marginX)
 			g_camera.targetX = 0;
 		dx = g_camera.targetX;
 		if (dx <= -3.0f) {
@@ -446,13 +455,15 @@ void renderSceneTop(Scene &scene) {
 		warning("STUB/untested: CAchievementsManager::OnRender (the achievement banner) is not drawn");
 	}
 
+	// The bars start at the scene's edges (translated by the widescreen margin) and end at the edge of the screen
 	Graphics::ManagedSurface &target = g_ngi->_backgroundSurface;
 	const float scroll = scene._x;
+	const int ofs = g_ngi->_wideOfs;
 	if (scroll < 0.0f)
-		target.fillRect(Common::Rect(0, 0, MIN<int>(-scroll, target.w), target.h), 0);
+		target.fillRect(Common::Rect(0, 0, MIN<int>(ofs - scroll, target.w), target.h), 0);
 	const int sceneWidth = scene._dims.x; // CScene::GetSceneDims
-	if (static_cast<float>(sceneWidth - target.w) < scroll)
-		target.fillRect(Common::Rect(sceneWidth - static_cast<int>(scroll), 0, target.w, target.h), 0);
+	if (static_cast<float>(sceneWidth - g_ngi->gameWidth()) < scroll)
+		target.fillRect(Common::Rect(MAX<int>(ofs + sceneWidth - static_cast<int>(scroll), 0), 0, target.w, target.h), 0);
 
 	if (g_ngi->_tremble)
 		g_ngi->_tremble->postRender();

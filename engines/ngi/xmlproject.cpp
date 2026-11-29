@@ -25,6 +25,7 @@
 #include "common/debug-channels.h"
 #include "common/file.h"
 #include "common/formats/xmlparser.h"
+#include "common/tokenizer.h"
 
 #include "ngi/ngi.h"
 #include "ngi/fullpipe/objectnames.h"
@@ -916,7 +917,7 @@ private:
 		if (node->values.contains("hero") && !node->values["hero"].empty() && !readId(node->values["hero"], _scene._heroId))
 			return parserError("Unknown scene hero");
 		_scene._sceneName = node->values.getValOrDefault("title");
-		_scene._dims = Dims(atoi(node->values.getValOrDefault("width", Common::String::format("%d", g_ngi->_backgroundSurface.w)).c_str()),
+		_scene._dims = Dims(atoi(node->values.getValOrDefault("width", Common::String::format("%d", g_ngi->gameWidth())).c_str()),
 			atoi(node->values.getValOrDefault("height", Common::String::format("%d", g_ngi->_backgroundSurface.h)).c_str()));
 		_scene._x = strtod(node->values.getValOrDefault("scrollX").c_str(), nullptr);
 		_scene._y = strtod(node->values.getValOrDefault("scrollY").c_str(), nullptr);
@@ -930,7 +931,17 @@ private:
 	bool parserCallback_INVENTORY(ParserNode *node) {
 		Common::Rect area(atoi(node->values.getValOrDefault("w", "1024").c_str()),
 			atoi(node->values.getValOrDefault("h", "100").c_str()));
-		area.translate(intProperty(*node, "x"), intProperty(*node, "y"));
+		// CInventory::Init: "fitTo" moves the item area by the widescreen margin
+		int x = intProperty(*node, "x");
+		Common::StringTokenizer fitTo(node->values.getValOrDefault("fitTo"), " ");
+		while (!fitTo.empty()) {
+			const Common::String side = fitTo.nextToken();
+			if (side == "left")
+				x -= g_ngi->_wideOfs;
+			else if (side == "right")
+				x += g_ngi->_wideOfs;
+		}
+		area.translate(x, intProperty(*node, "y"));
 		getGameLoaderInventory()->setItemArea(_scene._sceneId, area, atoi(node->values.getValOrDefault("interval", "10").c_str()));
 		return true;
 	}

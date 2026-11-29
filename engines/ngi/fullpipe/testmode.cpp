@@ -190,7 +190,8 @@ void testmode_update(uint32 elapsed) {
 		// the motion controller must know where Dude is
 		if (!scene._motionController || !scene._motionController->setPosImmediate(hero, spot->x, spot->y))
 			hero->setPos(spot->x, spot->y);
-		scene._x = CLIP(spot->cameraX, 0, MAX(0, scene._dims.x - 800));
+		const int margin = scene._dims.x > g_ngi->gameWidth() ? g_ngi->_wideOfs : 0;
+		scene._x = CLIP(spot->cameraX, margin, MAX(margin, scene._dims.x - g_ngi->gameWidth() - margin));
 		scene._y = 0;
 		g_ngi->_sceneRect.moveTo(scene._x, scene._y);
 	}

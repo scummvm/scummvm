@@ -144,6 +144,11 @@ void sceneCamera_update(Scene &scene, uint32 elapsed);
 bool sceneController_click(Common::Point pos);
 
 
+/** Pixels beyond each side of the 800x600 area on a 16:9 screen (CRender::AdjustSize) */
+enum {
+	kWideMargin = 133
+};
+
 class NGIEngine : public ::Engine {
 protected:
 
@@ -196,6 +201,10 @@ public:
 	bool updateEvents();
 
 	Graphics::ManagedSurface _backgroundSurface;
+	/** Widescreen (CRender offsets 8 and 24): extra pixels per side beyond 800x600, 0 at base size */
+	int _wideOfs = 0;
+	/** The width of the game area (the screen without the widescreen margins) */
+	int gameWidth() const { return _backgroundSurface.w - 2 * _wideOfs; }
 
 	Common::ScopedPtr<GameLoader> _gameLoader;
 	GameProject *_gameProject;
