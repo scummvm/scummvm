@@ -21,6 +21,7 @@
 
 #include "ngi/ngi.h"
 #include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/sc01controller.h"
 #include "ngi/fullpipe/sc06controller.h"
 #include "ngi/fullpipe/sc08controller.h"
 #include "ngi/fullpipe/sc09controller.h"
@@ -42,23 +43,6 @@
 #include "ngi/inventory.h"
 
 namespace NGI {
-
-// CSc01Controller::OnShow: after CFPController::OnShow the margins and offsets of the camera (the rest is in scene01_initScene), and the tutorial
-// that is active when the scene is shown again through the entrance 0 (TUTORIAL_LAST is the one of the way back)
-void Sc01Controller::onShow() {
-	FPController::onShow();
-	_marginX = 300;
-	_marginY = 200;
-	_offsetX = 400;
-	_offsetY = 300;
-
-	if (const Tutorial *active = g_ngi->_tutorialManager->findActiveTutorial()) {
-		if (_scene->_currentEntranceId == 0 && active->_id == "TUTORIAL_LAST")
-			_tutorial = "TUTORIAL_LAST";
-	}
-	if (_tutorial == "AFTER_TUTORIAL_USE_TRANSITION")
-		_tutorial = "TUTORIAL_LAST";
-}
 
 // CSc02Controller::OnShow: after CFPController::OnShow the margins and offsets of the camera, the tutorial of the egg (the one of the ladder is over)
 void Sc02Controller::onShow() {
