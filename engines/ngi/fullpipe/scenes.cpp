@@ -733,6 +733,8 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 			sceneIntro_initMan(*scene);
 			addMessageHandler(sceneHandlerIntro, 2);
 		} else {
+			if (isAndroidFullPipe())
+				sceneController_initInventory();
 			if (!initSceneLogic(scene, entrance._id))
 				debugC(1, kDebugLoading, "Scene %d has no scene logic yet", scene->_sceneId);
 			// Every scene controller of the original ends its OnShow with CTaskManager::VisitScene

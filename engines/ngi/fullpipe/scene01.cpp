@@ -67,30 +67,9 @@ void scene01_initObjects(Scene *sc, int entrance, bool eggUncracked) {
 	}
 }
 
-static void scene01_onGuiEvent(Scene &inventory, const Common::String &id, const Common::String &event) {
-	if (event != "unpress")
-		return;
-	if (id == "BTN_SKIP") {
-		GameVar *root = g_ngi->getGameLoaderGameVar();
-		root->setSubVarAsInt("TutorialDisabled", 1);
-		root->setSubVarAsInt("Scene1ExitsDisabled", 0);
-		g_ngi->_currentScene->setExitState(0, 1);
-		inventory._guiManager->getElement(id)->hideAndDeactivate();
-	} else if (id == "PIC_INV_TASK") {
-		sceneNotebook_show();
-	} else {
-		warning("STUB: Inventory::onGuiEvent(%s, %s)", id.c_str(), event.c_str());
-	}
-}
-
 void scene01_initScene(Scene *sc, int entrance) {
 	scene01_initObjects(sc, entrance, g_ngi->getStateId(sO_EggCracker) == g_ngi->getStateValue(sO_EggCracker, sO_DidNotCrackEgg));
 	if (g_ngi->isAndroidFullPipe()) {
-		g_ngi->_inventoryScene = g_ngi->findScene(SC_INV);
-		if (g_ngi->_inventoryScene) {
-			g_ngi->_inventoryScene->_guiEventHandler = scene01_onGuiEvent;
-			getGameLoaderInventory()->recalcItemPos();
-		}
 		uint32 buttonId;
 		if (g_ngi->_gameProject->_objectIds.findId("ST_LBN_2N", buttonId))
 			g_ngi->lift_setButton(sO_Level2, buttonId);

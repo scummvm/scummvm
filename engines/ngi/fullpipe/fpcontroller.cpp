@@ -33,10 +33,38 @@
 #include "ngi/gfx.h"
 #include "ngi/statics.h"
 #include "ngi/scene.h"
+#include "ngi/fullpipe/scenes.h"
 #include "ngi/fullpipe/taskmanager.h"
+#include "ngi/guimanager.h"
+#include "ngi/inventory.h"
 #include "ngi/fullpipe/tremble.h"
 
 namespace NGI {
+
+static void inventory_onGuiEvent(Scene &inventory, const Common::String &id, const Common::String &event) {
+	if (event != "unpress")
+		return;
+	if (id == "BTN_SKIP") {
+		GameVar *root = g_ngi->getGameLoaderGameVar();
+		root->setSubVarAsInt("TutorialDisabled", 1);
+		root->setSubVarAsInt("Scene1ExitsDisabled", 0);
+		g_ngi->_currentScene->setExitState(0, 1);
+		inventory._guiManager->getElement(id)->hideAndDeactivate();
+	} else if (id == "PIC_INV_TASK") {
+		sceneNotebook_show();
+	} else {
+		warning("STUB: Inventory::onGuiEvent(%s, %s)", id.c_str(), event.c_str());
+	}
+}
+
+// CInventoryController, inventory.xml
+void sceneController_initInventory() {
+	g_ngi->_inventoryScene = g_ngi->findScene(SC_INV);
+	if (g_ngi->_inventoryScene) {
+		g_ngi->_inventoryScene->_guiEventHandler = inventory_onGuiEvent;
+		getGameLoaderInventory()->recalcItemPos();
+	}
+}
 
 // The Android scene controllers (CFPController, the base class of all CScNNController) execute the USER commands
 // of the message queues: CMessageQueue::ExecuteUserCmd picks the scene (parameter "sc", else the scene of the
