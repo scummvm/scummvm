@@ -230,11 +230,6 @@ private:
 					plainText(_texts.getText(task->getHintText(notebook._foilHints[i]))));
 			}
 		}
-
-		if (notebook._bonusVisible) {
-			text(_font, Common::Rect(460, 505, 660, 535), _texts.getText("STR_BONUSES"));
-			text(_headingFont, Common::Rect(660, 505, 720, 535), Common::String::format("%d", g_ngi->_taskManager->getBonuses()));
-		}
 	}
 
 	// CNotebookController::OnRenderTopMenuTask and CFoil::Render

@@ -171,6 +171,21 @@ void Notebook::setElementVisible(const char *id, bool visible) {
 	}
 }
 
+// TEXT_BONUS and TEXT_BONUS_COUNT of the notebook scene; the count is the bonuses left
+void Notebook::setBonusesVisible(bool visible) {
+	setElementVisible("TEXT_BONUS", visible);
+	setElementVisible("TEXT_BONUS_COUNT", visible);
+	if (visible)
+		updateBonusCount();
+}
+
+void Notebook::updateBonusCount() {
+	if (!_scene || !_scene->_guiManager)
+		return;
+	if (GuiText *count = static_cast<GuiText *>(_scene->_guiManager->getElement("TEXT_BONUS_COUNT")))
+		count->setText(Common::String::format("%d", g_ngi->_taskManager->getBonuses()));
+}
+
 Task *Notebook::currentTask() const {
 	return _current >= 0 && _current < (int)_tasks.size() ? _tasks[_current] : nullptr;
 }
@@ -359,8 +374,9 @@ void Notebook::showHint(int index) {
 	play(kSndHintShown);
 	if (tasks.getBonuses() > 0) {
 		unblockNextHint();
+		updateBonusCount();
 	} else {
-		_bonusVisible = false;
+		setBonusesVisible(false);
 		tasks.startTimer();
 		blockHints();
 		showGiveButtonHint(isTimerShowing());
@@ -396,12 +412,12 @@ void Notebook::updateBookMarks() {
 	const Task *task = currentTask();
 	if (!_tasks.empty() && _page == kPageTask && _current != -1) {
 		const bool showBonuses = g_ngi->_taskManager->getBonuses() > 0 && task && task->_state <= Task::kStateSeen && sceneTutorial_isCompleted();
-		_bonusVisible = showBonuses;
+		setBonusesVisible(showBonuses);
 		setElementVisible("BTN_TASK_PREV", true);
 		setElementVisible("BTN_TASK_NEXT", true);
 	} else {
 		setElementVisible("GIVE_HINT", false);
-		_bonusVisible = false;
+		setBonusesVisible(false);
 		const bool paged = _page == kPageCatalog; // the pages of the catalog (CCatalogManager is not ported)
 		setElementVisible("BTN_TASK_PREV", paged);
 		setElementVisible("BTN_TASK_NEXT", paged);

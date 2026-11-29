@@ -55,8 +55,10 @@ public:
 	// CFoil::NextPoint(uint): the zigzag; false when nothing is left
 	bool nextPoint(uint32 elapsed);
 
-	int _x, _y;
-	int _columns, _rows;
+	int _x;
+	int _y;
+	int _columns;
+	int _rows;
 	Common::Rect _area;
 	Common::Array<bool> _covered;
 	Common::Array<int> _angles; // degrees
@@ -129,7 +131,6 @@ public:
 	int _pulseStep = 0;   // flashing of the first hint in steps of a second
 	int _blinkTimer = -1; // flashing of the timer (CNotebookController +100)
 	int _blinkStep = 0;
-	bool _bonusVisible = false;           // the hint bonuses are shown (TEXT_BONUS, TEXT_BONUS_COUNT)
 	Common::Array<Common::Rect> _bookmarks; // hit areas of the bookmarks (60, 117 + 45 * i)
 
 private:
@@ -145,6 +146,8 @@ private:
 	void clearHints();
 	void removeFoil(uint32 elapsed);
 	void setElementVisible(const char *id, bool visible);
+	void setBonusesVisible(bool visible);
+	void updateBonusCount();
 	void setBonusVisible(bool visible);
 	void play(int soundId);
 };
