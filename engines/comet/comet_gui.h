@@ -162,6 +162,8 @@ public:
 	static void applyFloppyKeys(FloppyOptions &options, int bits, const bool languageAvailable[5]);
 	static int textSpeedOfPosition(int position);
 	static int floppyLanguageIndex(Common::Language language);
+	// The CD's voice mode row: 0, 1, 2 and round to 0
+	static int nextVoiceMode(int mode);
 protected:
 	int runFloppy();
 	static int _driveLetter;

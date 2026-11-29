@@ -936,6 +936,10 @@ int GuiOptionsMenu::runFloppy() {
 	return 0;
 }
 
+int GuiOptionsMenu::nextVoiceMode(int mode) {
+	return mode + 1 > 2 ? 0 : mode + 1;
+}
+
 int GuiOptionsMenu::run() {
 	if (_vm->isFloppy())
 		return runFloppy();
@@ -1103,12 +1107,7 @@ int GuiOptionsMenu::run() {
 			doWaitForKeys = false;
 			break;
 		case kOMATalkie:
-			{
-				int talkieMode = _vm->_talkText->getTalkieMode();
-				if (talkieMode > 2)
-					talkieMode = 0;
-				_vm->_talkText->setTalkieMode(talkieMode);
-			}
+			_vm->_talkText->setTalkieMode(nextVoiceMode(_vm->_talkText->getTalkieMode()));
 			break;
 		case kOMAGameSpeed:
 			if (optionIncr != 0)
