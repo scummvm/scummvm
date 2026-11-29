@@ -36,15 +36,6 @@ namespace NGI {
 
 namespace {
 
-enum {
-	kArrow = 23234, // ANI_ARROW of the scene SC_COMMON
-	kArrowPicture = 23237, // PIC_ARROW_RED
-	kArrowUp = 23236, // MOV_ARROW_UP
-	kLevelArrow = 23401, // the arrow of a new level
-	kLevelArrowPicture = 23404,
-	kLevelArrowUp = 23403,
-	kPressSound = 23238 // 0x5AC6
-};
 
 // CIDList::FindId: 0 for an unknown name
 int findId(const char *name) {
@@ -96,11 +87,11 @@ void Exit::createAndAddInScene() {
 	int arrowId = 0;
 	int pictureId = 0;
 	if (_type == 0) {
-		arrowId = kArrow;
-		pictureId = kArrowPicture;
+		arrowId = ANI_ARROW;
+		pictureId = PIC_ARROW_RED;
 	} else if (_type == 1) {
-		arrowId = kLevelArrow;
-		pictureId = kLevelArrowPicture;
+		arrowId = ANI_ARROW_CHAPTER;
+		pictureId = PIC_ARROW_CHAPTER_PRESS;
 	}
 	AniObject *arrow = common->findAniObjectById(arrowId, 0);
 	PictureObject *picture = common->findPictureObjectById(pictureId, 0);
@@ -157,7 +148,7 @@ void Exit::loadParam(const XmlNode &node, Scene &scene) {
 	const Common::Point center = pictureCenter();
 	_centerX = center.x;
 	_centerY = center.y;
-	if (!_scene->findAniObjectById(_type != 0 ? kLevelArrow : kArrow, _arrowCopyId))
+	if (!_scene->findAniObjectById(_type != 0 ? ANI_ARROW_CHAPTER : ANI_ARROW, _arrowCopyId))
 		createAndAddInScene();
 	if (node.checkAttr("z")) {
 		_fixedZ = true;
@@ -185,9 +176,9 @@ void Exit::onShow() {
 	if (_state == 1) {
 		_arrow->_flags |= 4;
 		if (_type == 0)
-			_arrow->startMovement(kArrowUp, 0, -1);
+			_arrow->startMovement(MOV_ARROW_UP, 0, -1);
 		else if (_type == 1)
-			_arrow->startMovement(kLevelArrowUp, 0, -1);
+			_arrow->startMovement(MOV_ARROW_CHAPTER, 0, -1);
 	} else if (_state == 2) {
 		setState(1);
 		_pressed->_flags &= ~4;
@@ -329,7 +320,7 @@ void Exit::onMouseLKeyDown(float x, float y) {
 	if (_state == 3)
 		stopRotate();
 	if (_picture->hit(x, y)) {
-		if (Sound *sound = g_ngi->findSound(kPressSound))
+		if (Sound *sound = g_ngi->findSound(SND_CMN_080))
 			sound->play(0, 0);
 		setState(2);
 	}

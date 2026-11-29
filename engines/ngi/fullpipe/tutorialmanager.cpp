@@ -152,7 +152,7 @@ void TutorialManager::cleanXml() {
 	for (uint i = 0; i < _tutorials.size(); i++)
 		_tutorials[i]->setState(1);
 	if (Tutorial *last = findTutorial("TUTORIAL_LAST"))
-		last->_sceneId = 303;
+		last->_sceneId = SC_3;
 }
 
 // CTutorialManager::FinishTutorial (1A2DA4)

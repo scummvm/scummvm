@@ -105,7 +105,7 @@ void InventoryController::onRenderTop(Common::Point scroll) {
 	if (g_ngi->getCurrentScene()->_sceneId == SC_TUTORIAL)
 		warnOnce("CTutorialController::OnRenderAfterInventory: the tutorial scene is not ported");
 	if (!_helperPicture)
-		_helperPicture = _scene->findPictureObjectById(11028, 0);
+		_helperPicture = _scene->findPictureObjectById(PIC_SC_TUTORIAL_MARKER, 0);
 	if (_helperVisible && _helperPicture)
 		_helperPicture->render(Common::Point());
 }
@@ -117,7 +117,7 @@ void InventoryController::onUpdate(uint32 elapsed) {
 	if (inventory->getItemByName("ANI_INV_COIN")->_counter > 0 && _stateHintNotebook == 0)
 		_stateHintNotebook = 1;
 	Scene *firstScene = g_ngi->getSceneInStack(0);
-	if (firstScene->_sceneId == 305) {
+	if (firstScene->_sceneId == SC_5) {
 		warnOnce("CScene::IsQueuesProcessed: the hint of the map in the scene 305 is not started");
 	}
 	if (_stateHintMap == 1)
