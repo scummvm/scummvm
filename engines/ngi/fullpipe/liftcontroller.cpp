@@ -27,6 +27,7 @@
 #include "ngi/fullpipe/hintmanager.h"
 #include "ngi/fullpipe/lift.h"
 #include "ngi/fullpipe/liftcontroller.h"
+#include "ngi/fullpipe/tutorialmanager.h"
 #include "ngi/scene.h"
 #include "ngi/statics.h"
 
@@ -40,14 +41,6 @@ enum {
 	kBigStatics = 23040, // CLiftController::GetStaticsNormal(big)
 	kSceneStatics = 23070
 };
-
-void warnOnce(const char *what) {
-	static Common::HashMap<Common::String, bool> reported;
-	if (!reported.contains(what)) {
-		reported[what] = true;
-		warning("STUB/untested: %s", what);
-	}
-}
 
 } // End of anonymous namespace
 
@@ -104,10 +97,20 @@ void LiftController::sortButtons(const Common::Array<AniObject *> &buttons) {
 		_buttons.push_back(button);
 	}
 
-	// the tutorials of the lift (CTutorialManager::ActivateTutorial ADDITIONAL_TUTORIAL_LIFT in the scenes 3 and 38) are not ported
+	// lift tutorials: scene 3 with one pressable button, scene 38 with two or fewer; the scene's
+	// tutorial (ADDITIONAL_TUTORIAL_LIFT, _1) is activated and EXTRA_TUTORIAL_SEE_LIFT finished
 	const int sceneId = g_ngi->getSceneInStack(0)->_sceneId;
-	if ((sceneId == SC_3 && countStaticNormal() == 1) || (sceneId == SC_38 && countStaticNormal() <= 2))
-		warnOnce("CLiftController::SortButtons: the additional lift tutorials are not ported");
+	if (sceneId == SC_3) {
+		if (countStaticNormal() != 1)
+			return;
+		g_ngi->_tutorialManager->activateTutorial("ADDITIONAL_TUTORIAL_LIFT");
+		g_ngi->_tutorialManager->findTutorial("EXTRA_TUTORIAL_SEE_LIFT")->setState(4);
+	} else if (g_ngi->getSceneInStack(0)->_sceneId == SC_38) {
+		if (countStaticNormal() <= 2) {
+			g_ngi->_tutorialManager->activateTutorial("ADDITIONAL_TUTORIAL_LIFT_1");
+			g_ngi->_tutorialManager->findTutorial("EXTRA_TUTORIAL_SEE_LIFT")->setState(4);
+		}
+	}
 }
 
 // CLiftController::OnHide: RemoveCopies, clears the map, hides the scene 3 hint

@@ -768,6 +768,15 @@ bool TutorialController::passMouseActionsZone(float x, float y, int action) {
 			finish();
 		return true;
 	}
+	if (id == "EXTRA_TUTORIAL_SEE_EXTRA_HELP") {
+		// GIVE_HINT of the notebook GUI (scene over the game): finger down finishes the tutorial
+		GuiElement *button = g_ngi->getSceneInStack(1)->_guiManager->getElement("GIVE_HINT");
+		if (!button->hit(Common::Point(x, y)))
+			return false;
+		if (action == 2)
+			finish();
+		return true;
+	}
 	// arcade tutorials: a touch on the arcade object (ladder, ball ...) finishes; returns MouseActions
 	if (id == "ARCADE_TUTORIAL_04")
 		return mouseActions(x, y, action, PIC_SC4_LADDER);
