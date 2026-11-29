@@ -26,6 +26,7 @@
 #include "ngi/scene.h"
 #include "ngi/statics.h"
 #include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/controllerhelpers.h"
 #include "ngi/fullpipe/lift.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/sc38controller.h"
@@ -329,10 +330,7 @@ void Sc38Controller::onShow() {
 	}
 
 	g_ngi->lift().initLift(_scene, hero(), QU_SC38_ENTERLIFT, QU_SC38_EXITLIFT);
-	// the id of the statics of the button is the one of the Android project (not the Windows ST_LBN_0N of constants.h)
-	uint32 buttonId;
-	if (g_ngi->_gameProject->_objectIds.findId("ST_LBN_0N", buttonId))
-		g_ngi->lift().enableButton(_scene, buttonId);
+	g_ngi->lift().enableButton(_scene, projectId("ST_LBN_0N"));
 	if (_tutorial != "UNDEF")
 		_tutorialTime = 0;
 	testBottle();
