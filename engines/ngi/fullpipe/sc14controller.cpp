@@ -35,6 +35,7 @@
 #include "ngi/statics.h"
 #include "ngi/fullpipe/arcadeinterface.h"
 #include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/controllerhelpers.h"
 #include "ngi/fullpipe/lift.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/sc14controller.h"
@@ -45,95 +46,9 @@ namespace NGI {
 
 namespace {
 
-void warnOnce(const char *what) {
-	static Common::HashMap<Common::String, bool> reported;
-	if (!reported.contains(what)) {
-		reported[what] = true;
-		warning("STUB/untested: %s", what);
-	}
-}
-
-// CCommand(START_MOVEMENT, wait = 1) with the parameters aniId, moveId and copy
-Command *movementCommand(int aniId, int movementId, int copyId = 0) {
-	Command *command = new Command(aniId, kCmdStartMovement, movementId, 0, 0, 0, 1, 0, 0, 0);
-	command->_param = copyId;
-	command->_excFlags |= 2;
-	return command;
-}
-
-// CCommand(PAUSE, wait = 1) with the parameter delay (milliseconds)
-Command *pauseCommand(int delay) {
-	Command *command = new Command(0, kCmdPause, delay, 0, 0, 0, 1, 0, 0, 0);
-	command->_excFlags |= 2;
-	return command;
-}
-
-// CCommand(HIDE) with the parameters objId and copy
-Command *hideCommand(int objectId, int copyId) {
-	Command *command = new Command(objectId, kCmdHide, 0, 0, 0, 0, 0, 0, 0, 0);
-	command->_param = copyId;
-	command->_excFlags |= 2;
-	return command;
-}
-
-// CCommand(MESSAGE) with the parameter msg: its name goes to the controllers (CScene::Message), its id to the scene handlers
-Command *messageCommand(const char *name) {
-	uint32 id = 0;
-	g_ngi->_gameProject->_objectIds.findId(name, id);
-	Command *command = new Command(0, kCmdMessage, id, 0, 0, 0, 0, 0, 0, 0);
-	command->_messageName = name;
-	command->_excFlags |= 2;
-	return command;
-}
-
-// CScene::RunQueueWithAni(scene, queue, ani, interruptState): the object gets the queue (CVisibleObject::SetQueue), the queue runs
-void runQueueWithAni(MessageQueue *queue, AniObject *ani, int interruptState) {
-	queue->_interruptState = interruptState;
-	if (!queue->run(ani))
-		delete queue;
-}
-
-// CAniObject::SetStatic(statics, mirror): the mirror flag of the original (+64) is the bit 8 of the flags here
-void setStaticMirror(AniObject *ani, int staticsId, bool mirror) {
-	ani->setStatic(staticsId);
-	if (mirror)
-		ani->_flags |= 8;
-	else
-		ani->_flags &= ~8;
-}
-
-// CAniObject::MoveToStatic: an instant chain of the linked movements in the original, SetStatic in this engine (docs/android-support.md)
-void moveToStatic(AniObject *ani, int staticsId) {
-	ani->setStatic(staticsId);
-}
-
-// CAniObject::GetCurFrame: -1 without a movement
-int getCurFrame(const AniObject *ani) {
-	return ani->_movement ? ani->_movement->_curFrame : -1;
-}
-
-// CAniObject::SetCurFrame(frame, a3, a4): a running movement goes to the frame. a3 and a4 of the original (the flags of CMovement::SetCurFrame) are not modelled.
-void setCurFrame(AniObject *ani, int frame) {
-	if (ani->_movement)
-		ani->_movement->setCurFrame(frame);
-}
-
 // CMessageQueue::Stop(queue, 0): the engine has no counterpart (the queue is not stopped)
 void stopQueue(MessageQueue *) {
 	warnOnce("CMessageQueue::Stop: the queue is not stopped (CSc14Controller::DoWinArcade, CSc14Controller::DoManSurrender)");
-}
-
-// CFPController::HideAction: the copies of the object from the one given on are stopped and hidden, until a copy is missing
-void hideAction(Scene *scene, int objectId, int copyId) {
-	AniObject *ani;
-	do {
-		ani = scene->findAniObjectById(objectId, copyId);
-		if (ani) {
-			ani->stopMovement();
-			ani->_flags &= ~4;
-		}
-		copyId++;
-	} while (ani);
 }
 
 // CInteractionController::FindInteraction(scene, objectId, -1) and CInteract::Run(scene): the engine finds the interaction with the object, it has no
@@ -150,38 +65,6 @@ bool runInteraction(int objectId) {
 bool isInteractionQueueRunning(const char *) {
 	warnOnce("CSc14Controller::OnMessage MSG_BREAK_GRIT: the state of the queue of the interaction INT_239 is not known");
 	return false;
-}
-
-// CBaseSettings::SetSaving (the saving is switched off while the arcade runs)
-void setSaving(bool) {
-	warnOnce("CBaseSettings::SetSaving (CSc14Controller)");
-}
-
-// CHintManager::ShowHint / HideHint / SetHideCondition
-void showHint() {
-	warnOnce("CHintManager::ShowHint (CSc14Controller)");
-}
-
-void hideHint() {
-	warnOnce("CHintManager::HideHint (CSc14Controller)");
-}
-
-void setHintHideCondition() {
-	warnOnce("CHintManager::SetHideCondition (CSc14Controller)");
-}
-
-// CBehaviorController::EnableSound(soundId, enable)
-void enableSound(int, bool) {
-	warnOnce("CBehaviorController::EnableSound (CSc14Controller::OnShow)");
-}
-
-// CAchievementsManager::BlockActivatingCounter / AddActivatingCounter ("ACHIEVEMENT_ARCADE_14", 100)
-void blockActivatingCounter() {
-	warnOnce("CAchievementsManager::BlockActivatingCounter (CSc14Controller::DoManSurrender)");
-}
-
-void addActivatingCounter() {
-	warnOnce("CAchievementsManager::AddActivatingCounter (CSc14Controller::DoGrandmaHit)");
 }
 
 // sc_14_settings.xml (CSc14Controller::ReadSettingsXml)
@@ -270,8 +153,8 @@ void Sc14Controller::manNextFunc(uint32 elapsed) {
 	const float counter = (float)counted;
 	if (counter > (float)(_manFrameDelayK * 83.0f)) {
 		_manFrameElapsed = (uint32)(float)(counter - (float)(_manFrameDelayK * 83.0f));
-		const int frame = getCurFrame(hero());
-		setCurFrame(hero(), frame + (!_manKicking ? 1 : 0));
+		const int frame = hero()->getCurFrame();
+		hero()->setCurFrame(frame + (!_manKicking ? 1 : 0));
 	}
 }
 
@@ -333,7 +216,7 @@ void Sc14Controller::doShowBallFly() {
 	_ballX = x + 1.0f;
 	_ballY = y + deltaY;
 	_flyingBall->_flags |= 4;
-	setStaticMirror(_flyingBall, ST_BAL14_MAIN, false);
+	_flyingBall->setStatic(ST_BAL14_MAIN, false);
 	_flyingBall->setCenter(Common::Point((int)_ballX, (int)_ballY));
 	_flyingBall->_z = 5;
 	_flyingBall->startMovement(MV_BAL14_SPIN, 0, -1);
@@ -347,7 +230,7 @@ void Sc14Controller::doShowBallFallgrandma2() {
 		const float y = _grandmaY + 35.0f;
 		_flyingBall->_flags |= 4;
 		_flyingBall->setCenter(Common::Point((int)x, (int)y));
-		setStaticMirror(_flyingBall, ST_BAL14_MAIN, false);
+		_flyingBall->setStatic(ST_BAL14_MAIN, false);
 		_flyingBall->_z = 27;
 		_pink = _flyingBall;
 		_flyingBall = nullptr;
@@ -358,7 +241,7 @@ void Sc14Controller::doShowBallFallgrandma2() {
 void Sc14Controller::doShowBallLast() {
 	if (_pink) {
 		_pink->_flags |= 4;
-		setStaticMirror(_pink, ST_BAL14_MAIN, false);
+		_pink->setStatic(ST_BAL14_MAIN, false);
 		_pink->setCenter(Common::Point(693, 491));
 		_pink->_z = 27;
 	}
@@ -402,7 +285,7 @@ void Sc14Controller::startDragging() {
 	_dragCursorX = cursor->_hotSceneX;
 	_dragCursorY = cursor->_hotSceneY;
 	_manFrameTimer = true;
-	setStaticMirror(hero(), ST_MAN_RIGHT, true);
+	hero()->setStatic(ST_MAN_RIGHT, true);
 	hero()->startMovement(MV_MAN14_DECLINE, 0, -1);
 	Movement *movement = hero()->getMovement(MV_MAN14_DECLINE);
 	if (movement)
@@ -436,7 +319,7 @@ void Sc14Controller::doWinArcade() {
 	if (!_arcadeRunning)
 		return;
 	if (_manKicking) {
-		setStaticMirror(hero(), ST_MAN_RIGHT, true);
+		hero()->setStatic(ST_MAN_RIGHT, true);
 		_manKicking = false;
 	}
 	if (_flyingBall) {
@@ -453,7 +336,7 @@ void Sc14Controller::doWinArcade() {
 		if (grandmaQueue)
 			stopQueue(grandmaQueue);
 		stopQueue(_scene->findMessageQueue(QU_SC14_STARTARCADE));
-		setStaticMirror(_grandma, ST_GMA_SIT, false);
+		_grandma->setStatic(ST_GMA_SIT, false);
 		_grandma->_flags &= ~4;
 		g_ngi->_taskManager->deactivateTask("KICK_GRANDMA_SC14");
 	}
@@ -471,7 +354,7 @@ void Sc14Controller::startArcade() {
 	_arcadeRunning = true;
 	_manCanKick = true;
 	if (!hero()->_movement) {
-		setStaticMirror(hero(), ST_MAN_RIGHT, true);
+		hero()->setStatic(ST_MAN_RIGHT, true);
 		hero()->setCenter(Common::Point(1237, 451));
 		hero()->_z = 19;
 	}
@@ -492,25 +375,25 @@ bool Sc14Controller::onLButtonUp() {
 	if (!hero()->_movement)
 		return false;
 
-	setCurFrame(hero(), 11);
-	_kickFrame = getCurFrame(hero());
+	hero()->setCurFrame(11);
+	_kickFrame = hero()->getCurFrame();
 	// analytics total_moves_ANI_GRANDMA: not ported
 	stopDragging();
 	if (_flyingBall && (float)(_manX - (float)_flyingBall->getPosition().x) < _kickMaxDx) {
 		// analytics first_move_ANI_GRANDMA = 1: not ported
 		hero()->stopMovement();
-		moveToStatic(hero(), ST_MAN14_KICK);
+		hero()->moveToStaticChain(ST_MAN14_KICK);
 		hero()->startMovement(MV_MAN14_KICK, 0, -1);
 		_ballFlying = false;
 		_flyingBall->stopMovement();
 		_flyingBall->_flags &= ~4;
 		if (_hitsLeft == 1)
 			g_ngi->arcadeInterface().scrollOut();
-		setHintHideCondition();
+		setHideHintCondition();
 	} else {
 		// analytics first_move_ANI_GRANDMA = 0, failcount_ANI_GRANDMA: not ported
 		hero()->stopMovement();
-		moveToStatic(hero(), ST_MAN14_KICK);
+		hero()->moveToStaticChain(ST_MAN14_KICK);
 		hero()->startMovement(MV_MAN14_KICKAIR, 0, -1);
 	}
 	return true;
@@ -524,7 +407,7 @@ void Sc14Controller::doManSurrender() {
 	_arcadeRunning = false;
 	if (hero()->_movement)
 		hero()->stopMovement();
-	setStaticMirror(_grandma, ST_GMA_SIT, false);
+	_grandma->setStatic(ST_GMA_SIT, false);
 	_scene->runQueue(QU_SC14_ENDARCADE, 2);
 	getGameLoaderInteractionController()->disable();
 	hideHint();
@@ -534,12 +417,12 @@ void Sc14Controller::doManSurrender() {
 
 // CSc14Controller::DoGrandmaShoot (179374): the grandma throws a ball after 30 ms
 void Sc14Controller::doGrandmaShoot() {
-	setStaticMirror(_grandma, ST_GMA_SIT, false);
-	setStaticMirror(_grandma, ST_GMA_SIT, false);
+	_grandma->setStatic(ST_GMA_SIT, false);
+	_grandma->setStatic(ST_GMA_SIT, false);
 	MessageQueue *queue = new MessageQueue(_scene, true, 1);
 	queue->addCommandToEnd(pauseCommand(30));
 	queue->addCommandToEnd(movementCommand(ANI_GRANDMA, MV_GMA_THROW));
-	runQueueWithAni(queue, _grandma, 2);
+	_scene->runQueueObject(queue, _grandma, 2);
 }
 
 // CSc14Controller::DoFallBall (179444): the ball falls to the ground, the grandma throws the next
@@ -549,7 +432,7 @@ void Sc14Controller::doFallBall() {
 	MessageQueue *queue = new MessageQueue(_scene, true, 1);
 	queue->addCommandToEnd(movementCommand(ANI_BALL14, MV_BAL14_FALL, _flyingBall->_copyId));
 	queue->addCommandToEnd(hideCommand(ANI_BALL14, _flyingBall->_copyId));
-	runQueueWithAni(queue, _flyingBall, 2);
+	_scene->runQueueObject(queue, _flyingBall, 2);
 	_balls.push_back(_flyingBall);
 	_flyingBall = nullptr;
 	doGrandmaShoot();
@@ -557,12 +440,12 @@ void Sc14Controller::doFallBall() {
 
 // CSc14Controller::DoGrandmaForward (179544): grandma jumps a step forward and throws
 void Sc14Controller::doGrandmaForward() {
-	setStaticMirror(_grandma, ST_GMA_SIT, false);
+	_grandma->setStatic(ST_GMA_SIT, false);
 	MessageQueue *queue = new MessageQueue(_scene, true, 1);
 	queue->addCommandToEnd(pauseCommand(30));
 	queue->addCommandToEnd(movementCommand(ANI_GRANDMA, MV_GMA_JUMPFW));
 	queue->addCommandToEnd(movementCommand(ANI_GRANDMA, MV_GMA_THROW));
-	runQueueWithAni(queue, _grandma, 2);
+	_scene->runQueueObject(queue, _grandma, 2);
 	_heroCenterX = _heroCenterX + 71.0f;
 	_targetX = _targetX + 71.0f;
 	_follow = hero();
@@ -572,7 +455,7 @@ void Sc14Controller::doGrandmaForward() {
 void Sc14Controller::doManHit() {
 	if (!hero()->_movement || hero()->_movement->_id != MV_MAN14_FALL) {
 		stopDragging();
-		moveToStatic(hero(), ST_MAN_RIGHT);
+		hero()->moveToStaticChain(ST_MAN_RIGHT);
 		hero()->startMovement(MV_MAN14_FALL, 0, -1);
 		_flyingBall->stopMovement();
 		_flyingBall->_flags &= ~4;
@@ -584,10 +467,10 @@ void Sc14Controller::doManHit() {
 
 // CSc14Controller::DoManForward (1796E4): the hero steps forward, the camera follows the grandma
 void Sc14Controller::doManForward() {
-	setStaticMirror(hero(), ST_MAN_RIGHT, true);
+	hero()->setStatic(ST_MAN_RIGHT, true);
 	MessageQueue *queue = new MessageQueue(_scene, true, 1);
 	queue->addCommandToEnd(movementCommand(hero()->_id, MV_MAN14_STEPFW));
-	runQueueWithAni(queue, hero(), 2);
+	_scene->runQueueObject(queue, hero(), 2);
 	_heroCenterX = _heroCenterX - 71.0f;
 	_targetX = _targetX - 71.0f;
 	_follow = _grandma;
@@ -600,7 +483,7 @@ void Sc14Controller::doGrandmaHit() {
 	if (_manKicking)
 		stopDragging();
 	if (_hitsLeft > 1) {
-		moveToStatic(_grandma, ST_GMA_SIT);
+		_grandma->moveToStaticChain(ST_GMA_SIT);
 		MessageQueue *queue = new MessageQueue(_scene, true, 1);
 		if (_hitsLeft == 3 && !_pink) {
 			queue->addCommandToEnd(movementCommand(ANI_GRANDMA, MV_GMA_BACKOFF2));
@@ -609,14 +492,14 @@ void Sc14Controller::doGrandmaHit() {
 			queue->addCommandToEnd(movementCommand(ANI_GRANDMA, MV_GMA_BACKOFF));
 			queue->addCommandToEnd(movementCommand(ANI_GRANDMA, MV_GMA_THROW));
 		}
-		runQueueWithAni(queue, _grandma, 2);
+		_scene->runQueueObject(queue, _grandma, 2);
 		doManForward();
 	} else {
 		g_ngi->lift().enableButton(sO_Level4, ST_LBN_4N);
 		g_ngi->lift().initLift(_scene, hero(), QU_SC14_ENTERLIFT, QU_SC14_EXITLIFT);
 		// CFPController::FlurryArcadeEnd("ANI_GRANDMA"): the analytics event is not ported
 		addActivatingCounter();
-		moveToStatic(hero(), ST_MAN_RIGHT);
+		hero()->moveToStaticChain(ST_MAN_RIGHT);
 		hero()->setPosition(Common::Point(1020, 454));
 		stopDragging();
 		_manCanKick = false;
@@ -669,13 +552,13 @@ void Sc14Controller::doShowBallFallman() {
 	const float x = _manX - 166.0f;
 	const float y = _manY + 40.0f;
 	_flyingBall->_flags |= 4;
-	setStaticMirror(_flyingBall, ST_BAL14_TOGMA, false);
+	_flyingBall->setStatic(ST_BAL14_TOGMA, false);
 	_flyingBall->setCenter(Common::Point((int)x, (int)y));
 	_flyingBall->_z = 27;
 	MessageQueue *queue = new MessageQueue(_scene, true, 1);
 	queue->addCommandToEnd(movementCommand(ANI_BALL14, MV_BAL14_TOGMA, _flyingBall->_copyId));
 	queue->addCommandToEnd(hideCommand(ANI_BALL14, _flyingBall->_copyId));
-	runQueueWithAni(queue, _flyingBall, 2);
+	_scene->runQueueObject(queue, _flyingBall, 2);
 	_flyingBall->startMovement(MV_BAL14_TOGMA, 0, -1);
 	_balls.push_back(_flyingBall);
 	_flyingBall = nullptr;
@@ -691,13 +574,13 @@ void Sc14Controller::doShowBallFallgrandma() {
 	const float x = _grandmaX + 190.0f;
 	const float y = _grandmaY + 56.0f;
 	_flyingBall->_flags |= 4;
-	setStaticMirror(_flyingBall, ST_BAL14_TOGMA, false);
+	_flyingBall->setStatic(ST_BAL14_TOGMA, false);
 	_flyingBall->setCenter(Common::Point((int)x, (int)y));
 	_flyingBall->_z = 27;
 	MessageQueue *queue = new MessageQueue(_scene, true, 1);
 	queue->addCommandToEnd(movementCommand(ANI_BALL14, MV_BAL14_TOGMA, _flyingBall->_copyId));
 	queue->addCommandToEnd(hideCommand(ANI_BALL14, _flyingBall->_copyId));
-	runQueueWithAni(queue, _flyingBall, 2);
+	_scene->runQueueObject(queue, _flyingBall, 2);
 	_balls.push_back(_flyingBall);
 	_flyingBall = nullptr;
 }
@@ -712,7 +595,7 @@ void Sc14Controller::skipArcade() {
 	g_ngi->lift().initLift(_scene, hero(), QU_SC14_ENTERLIFT, QU_SC14_EXITLIFT);
 	g_ngi->arcadeInterface().scrollOut();
 	if (_manKicking) {
-		setStaticMirror(hero(), ST_MAN_RIGHT, true);
+		hero()->setStatic(ST_MAN_RIGHT, true);
 		_manKicking = false;
 	}
 	if (_flyingBall) {
@@ -729,13 +612,13 @@ void Sc14Controller::skipArcade() {
 		stopQueue(grandmaQueue);
 	if (_grandma->_movement)
 		_grandma->stopMovement();
-	setStaticMirror(_grandma, ST_GMA_SIT, false);
+	_grandma->setStatic(ST_GMA_SIT, false);
 	MessageQueue *queue = new MessageQueue(_scene, true, 1);
 	for (int i = 0; i < _hitsLeft; ++i)
 		queue->addCommandToEnd(movementCommand(ANI_GRANDMA, MV_GMA_JUMPBK));
 	queue->addCommandToEnd(movementCommand(ANI_GRANDMA, MV_GMA_TOTRUBA_EMPTY));
 	queue->addCommandToEnd(messageCommand("MSG_SC14_RESTORESCROLL"));
-	runQueueWithAni(queue, _grandma, 2);
+	_scene->runQueueObject(queue, _grandma, 2);
 	if (g_ngi->getStateId(sO_Grandma) == g_ngi->getStateValue(sO_Grandma, sO_In_14))
 		g_ngi->setState(sO_Grandma, g_ngi->getStateValue(sO_Grandma, sO_In_15));
 	_targetX = -(float)_scene->_x;
@@ -802,13 +685,13 @@ void Sc14Controller::onShow() {
 			_balls.push_back(copy);
 			_scene->addAni(copy, true);
 		}
-		setStaticMirror(_grandma, ST_GMA_SIT, false);
+		_grandma->setStatic(ST_GMA_SIT, false);
 		_grandma->setPosition(Common::Point(713, 457));
 		Movement *throwing = _grandma->getMovement(MV_GMA_THROW);
 		if (throwing)
 			throwing->_loopDelay = (int)(float)(_grandmaFrameDelayK * 83.0f);
 		if (_scene->_currentEntranceId == 0) {
-			setStaticMirror(hero(), ST_MAN_RIGHT, false);
+			hero()->setStatic(ST_MAN_RIGHT, false);
 			hero()->_flags |= 8;
 			hero()->setCenter(Common::Point(1448, 462));
 			hero()->_z = 10;
@@ -865,7 +748,7 @@ void Sc14Controller::onUpdate(uint32 elapsed) {
 		const Common::Point center = man->getCenter();
 		_manX = center.x;
 		_manY = center.y;
-		_manX = _manX + (float)(2 * getCurFrame(man));
+		_manX = _manX + (float)(2 * man->getCurFrame());
 	} else {
 		const Common::Point center = man->getCenter();
 		_manX = center.x;
@@ -939,7 +822,7 @@ bool Sc14Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 					if (x < (float)center.x + 40.0f) {
 						AniObject *ball = _scene->findAniObjectById(_pink->_id, 0);
 						if (ball->_statics)
-							setStaticMirror(ball, ball->_statics->_staticsId, false);
+							ball->setStatic(ball->_statics->_staticsId, false);
 						center = _pink->getCenter();
 						ball->setCenter(center);
 						if (runInteraction(_pink->_id))
@@ -1009,7 +892,7 @@ void Sc14Controller::onMessage(const Common::String &message, const Common::Stri
 		if (isInteractionQueueRunning("INT_239")) {
 			AniObject *grit = _scene->findAniObjectById(ANI_GRIT_14, 0);
 			if (grit->_movement)
-				setCurFrame(grit, 7);
+				grit->setCurFrame(7);
 			else
 				grit->startMovement(MV_GRT14_FALL, 0, -1);
 		}
