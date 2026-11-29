@@ -303,24 +303,23 @@ void EMIEngine::sortLayers() {
 }
 
 bool EMIEngine::compareActor(const Actor *x, const Actor *y) {
+	if (x->isInOverworld() != y->isInOverworld())
+		return y->isInOverworld();
+	if (x->isInOverworld())
+		return x->getId() < y->getId();
+
 	int xSortOrder = x->getEffectiveSortOrder();
 	int ySortOrder = y->getEffectiveSortOrder();
-	if (xSortOrder == ySortOrder) {
-		Set::Setup *setup = g_grim->getCurrSet()->getCurrSetup();
-		Math::Matrix4 camRot = setup->_rot;
+	if (xSortOrder != ySortOrder)
+		return xSortOrder > ySortOrder;
 
-		Math::Vector3d xp(x->getWorldPos() - setup->_pos);
-		Math::Vector3d yp(y->getWorldPos() - setup->_pos);
-		xp = xp * camRot.getRotation();
-		yp = yp * camRot.getRotation();
-
-		if (fabs(xp.z() - yp.z()) < 0.001f) {
-			return x->getId() < y->getId();
-		} else {
-			return xp.z() > yp.z();
-		}
-	}
-	return xSortOrder > ySortOrder;
+	const Math::Matrix4 &camRot = g_grim->getCurrSet()->getCurrSetup()->_rot;
+	Math::Vector3d depthAxis(camRot.getValue(0, 2), camRot.getValue(1, 2), camRot.getValue(2, 2));
+	Math::Vector3d offset = x->getWorldPos() - y->getWorldPos();
+	float depthDifference = Math::Vector3d::dotProduct(offset, depthAxis);
+	if (fabs(depthDifference) < 0.001f)
+		return x->getId() < y->getId();
+	return depthDifference > 0.0f;
 }
 
 void EMIEngine::sortActiveActorsList() {
