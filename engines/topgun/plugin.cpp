@@ -857,7 +857,7 @@ void EnginePluginHost::repostMessage(uint16 message, uint16 wParam, uint16 lPara
 	_engine->postMessage(message, wParam, ((uint32)lParamHigh << 16) | lParamLow);
 }
 
-Plugin *createPlugin(const Common::String &name, PluginHost *host) {
+Plugin *createPlugin(const Common::String &name, PluginHost *host, const TopgunEngine *engine) {
 	if (name.equalsIgnoreCase("BATTLE.DLL"))
 		return new BattlePlugin(host);
 
@@ -877,7 +877,7 @@ Plugin *createPlugin(const Common::String &name, PluginHost *host) {
 		return new PathFindPlugin(host);
 
 	if (name.equalsIgnoreCase("RE.R16"))
-		return new RePlugin(host, name);
+		return new RePlugin(host, name, engine);
 
 	if (name.equalsIgnoreCase("WORDLIST.R16"))
 		return new WordListPlugin(host, name);
@@ -892,7 +892,7 @@ bool TopgunEngine_v1_2::loadPluginLibrary(const Common::String &name) {
 	if (!_pluginHost)
 		_pluginHost = new EnginePluginHost(this);
 
-	_plugin = createPlugin(name, _pluginHost);
+	_plugin = createPlugin(name, _pluginHost, this);
 	if (!_plugin)
 		return false;
 
@@ -1081,7 +1081,7 @@ PluginModule_v1_2_12 *TopgunEngine_v1_2_4::loadPluginModule(const Common::String
 	if (!_pluginHost)
 		_pluginHost = new EnginePluginHost(this);
 
-	Plugin *plugin = createPlugin(fileName, _pluginHost);
+	Plugin *plugin = createPlugin(fileName, _pluginHost, this);
 	if (!plugin)
 		return nullptr;
 

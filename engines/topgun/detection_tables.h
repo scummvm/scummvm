@@ -49,6 +49,7 @@ const PlainGameDescriptor topgunGames[] = {
 	{ "djalibowling", "Disney's Hot Shots: Djali Bowling" },
 	{ "upsydaisy", "Disney's Hot Shots: Upsy Daisy" },
 	{ "virgilreality", "The Universe According to Virgil Reality" },
+	{ "virgilsexperimenten", "Virgils Experimenten" },
 	{ 0, 0 }
 };
 
@@ -82,6 +83,8 @@ const char *const directoryGlobs[] = {
 	"WORD_NR",
 	"GRA",
 	"MATH",
+	"HOWIE",
+	"ZAHLEN_D",
 	nullptr
 };
 
@@ -705,6 +708,61 @@ const ADGameDescription gameDescriptions[] = {
 		AD_ENTRY2s("WORD.BIN", "98677f7a91c39d38ccd45f98f47fad87", 87171,
 			"WORDATTC.BIN", "c16a4882d6d83d4c53cef21e679a8120", 491172),
 		Common::EN_ANY,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
+		GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+	},
+
+	{
+		"greatmath",
+		"",
+		AD_ENTRY2s("MATH.BIN", "bbc6e1a03d8f45147208414698fc39e7", 97674,
+			"MATHTIME.BIN", "a59859ff05fecde1b76daf4abe0cf40e", 752877),
+		Common::NL_NLD,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
+		GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+	},
+
+	{
+		"greatmath",
+		"",
+		AD_ENTRY2s("MATH.BIN", "1b1dcdb50f951b550ccc32bba2762cb0", 96613,
+			"MATHTIME.BIN", "026aff383cdb542d5db5ebf4d1f62d22", 805845),
+		Common::DE_DEU,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
+		GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+	},
+
+	{
+		"greatmath",
+		"Demo",
+		AD_ENTRY2s("MATHMKTA.BIN", "e2e02563a5d97c795a186433eca8ce30", 141781,
+			"MATHMKTB.BIN", "d8bda8537ba55aa3b4f5db388598144f", 38726),
+		Common::DE_DEU,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE | ADGF_DEMO,
+		GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+	},
+
+	{
+		"virgilreality",
+		"",
+		AD_ENTRY2s("VIRGIL.BIN", "2b17b94fdec5c3074b6f458572f488d1", 50626,
+			"VIRLAB.BIN", "2ac879c2d30fd1000cd5550564356825", 2432521),
+		Common::NL_NLD,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
+		GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+	},
+
+	{
+		"virgilsexperimenten",
+		"",
+		AD_ENTRY2s("LAB.BIN", "25fa0183ac74f65be9b545418a2f8de0", 12954,
+			"VIRACTIV.BIN", "c710c7fcbb076d57e6ee9b60574625ef", 273686),
+		Common::NL_NLD,
 		Common::kPlatformWindows,
 		ADGF_UNSTABLE,
 		GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)

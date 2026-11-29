@@ -118,7 +118,7 @@ Common::Error TopgunMetaEngine::createInstance(OSystem *syst, Engine **engine, c
 		return Common::kNoError;
 	}
 
-	if (gameId == "virgilreality" && !(desc->flags & ADGF_DEMO)) {
+	if (gameId == "virgilreality" && desc->language != Common::NL_NLD && !(desc->flags & ADGF_DEMO)) {
 		*engine = new Topgun::TopgunEngine_v2_0(syst, desc);
 		return Common::kNoError;
 	}
@@ -128,7 +128,8 @@ Common::Error TopgunMetaEngine::createInstance(OSystem *syst, Engine **engine, c
 		return Common::kNoError;
 	}
 
-	if (gameId == "greatmath" || (gameId == "greatword" && Common::String(desc->extra) == "1997")) {
+	if (gameId == "greatmath" || (gameId == "greatword" && Common::String(desc->extra) == "1997") || gameId == "virgilsexperimenten" ||
+			(gameId == "virgilreality" && desc->language == Common::NL_NLD)) {
 		*engine = new Topgun::TopgunEngine_v2_0(syst, desc, Topgun::kVersionV2_0_3);
 		return Common::kNoError;
 	}

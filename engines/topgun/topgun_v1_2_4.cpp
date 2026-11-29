@@ -137,6 +137,11 @@ void TopgunEngine_v1_2_4::spriteMessageService(byte *record, uint16 spriteId) {
 }
 
 bool TopgunEngine_v1_2_4::rtStartup(bool runChecks) {
+	if (getGameId() == "greatmath" && (_gameDescription->flags & ADGF_DEMO)) {
+		addGameSubDirectory("ZAHLEN_D");
+		return runStartup("Die Abenteuerwelt der Zahlen", "MATHMKTA.BIN");
+	}
+
 	if (_gameDescription->flags & ADGF_DEMO) {
 		const char *title;
 		const char *container;
@@ -204,8 +209,16 @@ bool TopgunEngine_v1_2_4::rtStartup(bool runChecks) {
 	if (getGameId() == "aceventura")
 		return runStartup("Ace Ventura", "ACE.BIN");
 
+	if (getGameId() == "virgilreality" && _gameDescription->language == Common::NL_NLD) {
+		addGameSubDirectory("VIRGIL");
+		return runStartup("Lab", "VIRGIL.BIN");
+	}
+
 	if (getGameId() == "virgilreality")
 		return runStartup("Virgil Reality", "VIRGIL.BIN");
+
+	if (getGameId() == "virgilsexperimenten")
+		return runStartup("Lab", "LAB.BIN");
 
 	if (getGameId() == "junglegames" && _version >= kVersionV1_2_11)
 		return runStartup("Pumbaa And Timon's Jungle Arcade", "JUNGLE.BIN");
@@ -270,8 +283,17 @@ bool TopgunEngine_v1_2_4::rtStartup(bool runChecks) {
 		return runStartup("Howie's Great Reading Adventure", "READING.BIN");
 	}
 
+	if (getGameId() == "greatmath" && _gameDescription->language == Common::DE_DEU) {
+		addGameSubDirectory("HOWIE");
+		return runStartup("Die Abenteuerwelt der Zahlen", "MATH.BIN");
+	}
+
 	if (getGameId() == "greatmath") {
-		addGameSubDirectory("MATH");
+		if (_gameDescription->language == Common::NL_NLD)
+			addGameSubDirectory("HOWIE");
+		else
+			addGameSubDirectory("MATH");
+
 		return runStartup("Howie's Great Math Adventure", "MATH.BIN");
 	}
 

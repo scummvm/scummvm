@@ -164,7 +164,7 @@ struct ReScrollText {
 
 class RePlugin : public Plugin {
 public:
-	RePlugin(PluginHost *host, const Common::String &fileName);
+	RePlugin(PluginHost *host, const Common::String &fileName, const TopgunEngine *engine);
 	~RePlugin() override;
 
 	bool init() override;
@@ -174,6 +174,7 @@ public:
 
 private:
 	PluginHost *_host;
+	const TopgunEngine *_engine;
 	Common::String _fileName;
 	Common::NEResources _resources;
 	ReferenceEngine *_referenceEngine = nullptr;

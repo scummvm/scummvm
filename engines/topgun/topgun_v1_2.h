@@ -259,6 +259,8 @@
 
 // Text objects
 #define TG_TEXT_V1_2_FONT_FULL_NAME              4
+#define TG_TEXT_V1_2_SYMBOL_BASE                 0xF000
+#define TG_TEXT_V1_2_SYMBOL_COUNT                256
 #define TG_TEXT_V1_2_DATA_SIZE                   17
 #define TG_TEXT_V1_2_DATA_COLOR                  4
 #define TG_TEXT_V1_2_DATA_FACE                   6
@@ -645,6 +647,7 @@ struct TextFont_v1_2 {
 	uint16 handle;
 	const Graphics::Font *font;
 	bool owned;
+	bool symbol;
 	uint16 refCount;
 	int16 height;
 	char face[TG_TEXT_V1_2_4_FACE_SIZE];
@@ -653,7 +656,7 @@ struct TextFont_v1_2 {
 	int lineHeight;
 	int lineOffset;
 
-	TextFont_v1_2() : handle(0), font(nullptr), owned(false), refCount(0), height(0), lineHeight(0), lineOffset(0) {
+	TextFont_v1_2() : handle(0), font(nullptr), owned(false), symbol(false), refCount(0), height(0), lineHeight(0), lineOffset(0) {
 		for (uint16 i = 0; i < TG_TEXT_V1_2_4_FACE_SIZE; i++)
 			face[i] = 0;
 	}
@@ -1347,6 +1350,7 @@ protected:
 	Common::Array<TextObject_v1_2 *> _textObjects;
 	Common::Array<TextFont_v1_2> _textFonts;
 	Common::HashMap<Common::String, Common::Path, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> _gameFonts;
+	Common::HashMap<Common::String, bool, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> _symbolGameFonts;
 	bool _gameFontsLoaded = false;
 	uint16 _nextTextFontHandle = 1;
 	char _textEditUndo[TG_TEXT_V1_2_TEXT_SIZE] = {};

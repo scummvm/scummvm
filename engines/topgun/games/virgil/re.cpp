@@ -67,7 +67,7 @@ static const ReFontDescription kReFontDescriptions[kReFontCount] = {
 	{ "Times New Roman", 8, 400, false, false }
 };
 
-RePlugin::RePlugin(PluginHost *host, const Common::String &fileName) : _host(host), _fileName(fileName), _articlePalette(Graphics::PALETTE_COUNT) {
+RePlugin::RePlugin(PluginHost *host, const Common::String &fileName, const TopgunEngine *engine) : _host(host), _engine(engine), _fileName(fileName), _articlePalette(Graphics::PALETTE_COUNT) {
 }
 
 RePlugin::~RePlugin() {
@@ -517,7 +517,7 @@ uint16 RePlugin::createArticleFonts() {
 
 		int16 height = (int16)-((description.size * kReScreenDpi + kRePointsPerInch / 2) / kRePointsPerInch);
 
-		if (i == kReFontSmall)
+		if (i == kReFontSmall && _engine->_version < kVersionV2_0_3)
 			deleteScrollText();
 
 		_fonts[i].handle = _host->createFont(height, face.c_str());
@@ -1185,7 +1185,9 @@ uint16 RePlugin::updateScrollText(ReScrollText *scrollText) {
 uint16 RePlugin::scrollTextCreate(const uint16 *arguments) {
 	deleteScrollText();
 	_scrollText = new ReScrollText();
-	_fonts[kReFontSmall] = ReFont();
+
+	if (_engine->_version < kVersionV2_0_3)
+		_fonts[kReFontSmall] = ReFont();
 
 	ReScrollText *scrollText = _scrollText;
 	scrollText->sprite = arguments[0];
@@ -1209,10 +1211,14 @@ uint16 RePlugin::scrollTextCreate(const uint16 *arguments) {
 	else if ((flags & kReScrollTextCenter) != 0)
 		scrollText->alignment = kReAlignCenter;
 
-	if (_fonts[kReFontHeading].handle != 0) {
+	uint16 lineFont = kReFontHeading;
+	if (_engine->_version >= kVersionV2_0_3)
+		lineFont = kReFontText;
+
+	if (_fonts[lineFont].handle != 0) {
 		int16 height = 0;
 		int16 ascent = 0;
-		getTextMetrics(_fonts[kReFontHeading].handle, height, ascent);
+		getTextMetrics(_fonts[lineFont].handle, height, ascent);
 
 		scrollText->lineHeight = height;
 
@@ -1242,7 +1248,7 @@ uint16 RePlugin::scrollTextDestroy() {
 		return 0;
 	}
 
-	if (_fonts[kReFontSmall].handle != 0)
+	if (_engine->_version < kVersionV2_0_3 && _fonts[kReFontSmall].handle != 0)
 		warning("RePlugin::scrollTextDestroy(): there is no scroll text");
 
 	return kReNonZeroResult;

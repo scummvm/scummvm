@@ -92,6 +92,7 @@ class TopgunEngine : public Engine {
 	friend class AudioLibrary_v1_2_4;
 	friend class Console;
 	friend class EnginePluginHost;
+	friend class RePlugin;
 	friend class ResourceLibrary;
 	friend class ResourceLibrary_v1_2;
 	friend class ResourceLibrary_v1_2_4;

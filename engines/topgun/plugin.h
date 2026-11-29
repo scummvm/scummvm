@@ -36,6 +36,7 @@ class ManagedSurface;
 
 namespace Topgun {
 
+class TopgunEngine;
 struct ResourceRecord;
 struct SpriteInfo_v1_2_4;
 
@@ -174,7 +175,7 @@ protected:
 	bool _hasSceneCallback = false;
 };
 
-Plugin *createPlugin(const Common::String &name, PluginHost *host);
+Plugin *createPlugin(const Common::String &name, PluginHost *host, const TopgunEngine *engine);
 
 } // End of namespace Topgun
 

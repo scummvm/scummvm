@@ -36,7 +36,7 @@ Common::String TopgunEngine_v1_2::getReleaseName() const {
 	if (_gameDescription->language != Common::EN_ANY)
 		releaseName = releaseName + "-" + Common::getLanguageCode(_gameDescription->language);
 
-	if (getGameId() == "aceventura" && (_gameDescription->flags & ADGF_DEMO))
+	if ((getGameId() == "aceventura" || getGameId() == "greatmath") && (_gameDescription->flags & ADGF_DEMO))
 		releaseName += "-demo";
 
 	if (getGameId() == "greatword" && Common::String(_gameDescription->extra) == "1997")

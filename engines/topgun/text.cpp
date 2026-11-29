@@ -249,16 +249,17 @@ void TopgunEngine_v1_2::loadGameFonts() {
 		}
 
 		uint32 nameOffset = 0;
+		uint32 cmapOffset = 0;
 		for (uint16 i = 0; i < numTables; i++) {
 			uint32 tag = stream->readUint32BE();
 			stream->skip(4);
 			uint32 offset = stream->readUint32BE();
 			stream->skip(4);
 
-			if (tag == MKTAG('n', 'a', 'm', 'e')) {
+			if (tag == MKTAG('n', 'a', 'm', 'e'))
 				nameOffset = offset;
-				break;
-			}
+			else if (tag == MKTAG('c', 'm', 'a', 'p'))
+				cmapOffset = offset;
 		}
 
 		if (nameOffset != 0 && stream->seek(nameOffset + 2)) {
@@ -290,8 +291,24 @@ void TopgunEngine_v1_2::loadGameFonts() {
 			}
 		}
 
-		if (!fullName.empty())
+		bool symbol = false;
+
+		if (cmapOffset != 0 && stream->seek(cmapOffset + 2)) {
+			uint16 count = stream->readUint16BE();
+
+			for (uint16 i = 0; i < count && !symbol; i++) {
+				uint16 platform = stream->readUint16BE();
+				uint16 encoding = stream->readUint16BE();
+				stream->skip(4);
+
+				symbol = (platform == 3 && encoding == 0);
+			}
+		}
+
+		if (!fullName.empty()) {
 			_gameFonts.setVal(fullName, (*it)->getPathInArchive());
+			_symbolGameFonts.setVal(fullName, symbol);
+		}
 
 		delete stream;
 	}
@@ -311,7 +328,17 @@ Graphics::Font *TopgunEngine_v1_2::createGameFont(const Common::String &face, in
 		return nullptr;
 	}
 
-	return Graphics::loadTTFFont(file, DisposeAfterUse::YES, size, cell ? Graphics::kTTFSizeModeCell : Graphics::kTTFSizeModeCharacter, 0, 0, Graphics::kTTFRenderModeMonochrome);
+	uint32 mapping[TG_TEXT_V1_2_SYMBOL_COUNT];
+	const uint32 *characters = nullptr;
+
+	if (_symbolGameFonts.getValOrDefault(face, false)) {
+		for (uint32 i = 0; i < TG_TEXT_V1_2_SYMBOL_COUNT; i++)
+			mapping[i] = TG_TEXT_V1_2_SYMBOL_BASE + i;
+
+		characters = mapping;
+	}
+
+	return Graphics::loadTTFFont(file, DisposeAfterUse::YES, size, cell ? Graphics::kTTFSizeModeCell : Graphics::kTTFSizeModeCharacter, 0, 0, Graphics::kTTFRenderModeMonochrome, characters);
 #else
 	return nullptr;
 #endif
@@ -389,6 +416,9 @@ uint16 TopgunEngine_v1_2::createTextObjectFont(int16 height, const char *face) {
 
 	bool bold = name.hasSuffixIgnoreCase(" Bold");
 	bool italic = _version >= kVersionV2_0 && name.hasSuffixIgnoreCase(" Italic");
+	if (_version >= kVersionV2_0_3 && name.hasSuffixIgnoreCase(" Kursiv"))
+		italic = true;
+
 	bool serif = name.hasPrefixIgnoreCase("Times") || (_version >= kVersionV2_0_1 && name.hasPrefixIgnoreCase("Book Antiqua"));
 
 	// The Japanese games ask for the fonts of Japanese Windows, such as MS Mincho and MS Gothic
@@ -410,6 +440,8 @@ uint16 TopgunEngine_v1_2::createTextObjectFont(int16 height, const char *face) {
 	Graphics::TTFSizeMode sizeMode = (height < 0 || japanese) ? Graphics::kTTFSizeModeCharacter : Graphics::kTTFSizeModeCell;
 
 	entry.font = createGameFont(name, size, height >= 0);
+	entry.symbol = entry.font && _symbolGameFonts.getValOrDefault(name, false);
+
 	if (!entry.font) {
 		entry.font = Graphics::loadTTFFontFromArchive(file, size, sizeMode, 0, 0, Graphics::kTTFRenderModeMonochrome);
 
@@ -512,12 +544,16 @@ Graphics::ManagedSurface *TopgunEngine_v1_2::renderTextToBitmap(const TextObject
 	const Graphics::Font *font = nullptr;
 	int lineHeight = 0;
 	int lineOffset = 0;
+	Common::CodePage codePage = getTextCodePage();
 
 	for (uint32 i = 0; i < _textFonts.size(); i++) {
 		if (_textFonts[i].handle == object->fontHandle) {
 			font = _textFonts[i].font;
 			lineHeight = _textFonts[i].lineHeight;
 			lineOffset = _textFonts[i].lineOffset;
+
+			if (_textFonts[i].symbol)
+				codePage = Common::kISO8859_1;
 		}
 	}
 
@@ -572,7 +608,7 @@ Graphics::ManagedSurface *TopgunEngine_v1_2::renderTextToBitmap(const TextObject
 		visible += *c;
 	}
 
-	Common::U32String string(visible.c_str(), getTextCodePage());
+	Common::U32String string(visible.c_str(), codePage);
 	Common::Array<Common::U32String> lines;
 
 	if ((flags & TG_TEXT_V1_2_4_FLAG_SINGLE_LINE) != 0)
