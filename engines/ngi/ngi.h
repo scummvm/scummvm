@@ -394,6 +394,8 @@ public:
 	int lift_getButtonIdN(int objid);
 	void lift_setButton(const char *name, int state);
 	void lift_resetButtons();
+	/** Android: opens the panel with the buttons of the lift of the scene (CLift::SwitchToBigView) */
+	bool lift_switchToBigView();
 	void lift_init(Scene *sc, int qu1, int qu2);
 	void lift_setButtonStatics(Scene *sc, int buttonId);
 	void lift_exitSeq(Command *ex);

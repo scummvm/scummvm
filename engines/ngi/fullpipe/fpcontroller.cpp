@@ -354,6 +354,12 @@ bool sceneController_click(Common::Point pos) {
 	GameObject *target = picture;
 	if (actor && (!picture || actor->_z < picture->_z))
 		target = actor;
+	debugC(2, kDebugSceneLogic, "sceneController_click: %d,%d picture %d (z %d) actor %d (z %d)", pos.x, pos.y, picture ? picture->_id : 0, picture ? picture->_z : 0,
+		actor ? actor->_id : 0, actor ? actor->_z : 0);
+	// CLift::OnButtonUp: the lift door and the areas GD_SC3_LIFT ... GD_SC38_LIFT open the panel of the lift buttons
+	if (target && g_ngi->isAndroidFullPipe() && (target->_id == ANI_LIFT || (target->_id >= 23116 && target->_id <= 23125)) && g_ngi->lift_switchToBigView())
+		return true;
+
 	if (target) {
 		uint32 upperPipe;
 		if (g_ngi->_gameProject->_objectIds.findId("PIC_SC1_UTRUBA", upperPipe) && upperPipe == (uint16)target->_id)

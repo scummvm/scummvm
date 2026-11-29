@@ -29,6 +29,7 @@
 #include "ngi/statics.h"
 #include "ngi/messages.h"
 #include "ngi/gameloader.h"
+#include "ngi/modal.h"
 #include "ngi/motion.h"
 
 namespace NGI {
@@ -203,6 +204,159 @@ static int lift_androidButton(int windowsStaticsId) {
 	return windowsStaticsId;
 }
 
+namespace {
+
+// CLiftController (the scene SC_LIFT, pushed over the scene by CLift::SwitchToBigView): a panel with a big copy of every lift button of the
+// scene. A tap on an enabled button lights it (CLiftController::OnMouseLKeyUp), 100 ms later its button of the scene is pressed
+// (CLift::OnButtonUpBig, lift_animateButton) and the panel closes; a tap anywhere else closes it.
+class ModalLiftView : public BaseModalObject {
+public:
+	explicit ModalLiftView(Scene &view) : _view(view) {}
+
+	~ModalLiftView() override {
+		for (const Button &button : _buttons) {
+			_view.removeAni(button.big);
+			delete button.big;
+		}
+	}
+
+	// CLift::SwitchToBigView + CLiftController::SortButtons
+	bool open() {
+		_background = _view.findPictureObjectById(23038, 0); // PIC_LIFT_BGR
+		AniObject *bigButton = _view.findAniObjectById(23039, 0); // ANI_LIFTBUTTON_BIG
+		if (!_background || !bigButton) {
+			debugC(2, kDebugSceneLogic, "ModalLiftView: background %p, big button %p", (void *)_background, (void *)bigButton);
+			return false;
+		}
+
+		Common::Array<AniObject *> small;
+		for (AniObject *ani : g_ngi->_currentScene->_renderableAnis) {
+			if (ani->_id == ANI_LIFTBUTTON && ani->_statics)
+				small.push_back(ani);
+		}
+		// LiftButtonSort: by y, equal y by x
+		for (uint i = 1; i < small.size(); ++i) {
+			for (uint j = i; j > 0; --j) {
+				const AniObject *a = small[j - 1];
+				const AniObject *b = small[j];
+				if (!(a->_y == b->_y ? a->_x > b->_x : a->_y > b->_y))
+					break;
+				SWAP(small[j - 1], small[j]);
+			}
+		}
+		if (small.empty()) {
+			debugC(2, kDebugSceneLogic, "ModalLiftView: the scene has no lift buttons");
+			return false;
+		}
+
+		for (uint i = 0; i < small.size(); ++i) {
+			AniObject *big = new AniObject(bigButton);
+			_view.addAni(big, true);
+			big->_flags |= 4;
+			big->_statics = big->getStatic(small[i]->_statics->_staticsId - 30);
+			Common::Point center(_background->_x + 52 + (i & 1) * 65, _background->_y + 64 + (i >> 1) * 85);
+			if (i + 1 == small.size() && small[i]->_x > small[0]->_x)
+				center.x = _background->_x + 52 + 65;
+			big->setCenter(center);
+
+			Button button;
+			button.big = big;
+			button.small = small[i];
+			_buttons.push_back(button);
+		}
+
+		return true;
+	}
+
+	bool init(int elapsed) override {
+		if (_finished)
+			return false;
+		if (_selected) {
+			_time += elapsed;
+			if (_time > 100) {
+				g_ngi->lift_animateButton(_selected->small);
+				return false;
+			}
+		}
+		return true;
+	}
+
+	void update() override {
+		g_ngi->_currentScene->render();
+		if (g_ngi->_inventoryScene && g_ngi->_inventoryScene->_guiManager)
+			g_ngi->_inventoryScene->_guiManager->render(g_ngi->_backgroundSurface);
+		_background->render();
+		for (const Button &button : _buttons)
+			button.big->render();
+	}
+
+	bool handleMessage(Command *cmd) override {
+		if (cmd->_cmd != kCmdMessage || cmd->_messageNum != kMsgLButtonUp)
+			return false;
+		if (_selected)
+			return true;
+
+		AniObject *hit = _view.findAniObjectAtPos(cmd->_x, cmd->_y);
+		if (hit && hit->_id == 23039 && hit->_statics && (hit->_statics->_staticsId - 23040) % 3 == 0) {
+			for (Button &button : _buttons) {
+				if (button.big == hit)
+					_selected = &button;
+			}
+		}
+		if (!_selected) {
+			_finished = true;
+			return true;
+		}
+
+		g_ngi->playSound(SND_CMN_032, 0);
+		hit->_statics = hit->getStatic(hit->_statics->_staticsId + 2); // CLiftController::GetStaticsHilite
+		return true;
+	}
+
+	bool pollEvent() override { return true; }
+	void saveload() override {}
+
+private:
+	struct Button {
+		AniObject *big = nullptr;
+		AniObject *small = nullptr;
+	};
+
+	Scene &_view;
+	PictureObject *_background = nullptr;
+	Common::Array<Button> _buttons;
+	Button *_selected = nullptr;
+	int _time = 0;
+	bool _finished = false;
+};
+
+} // End of anonymous namespace
+
+// CLift::OnButtonUp (the tap on the lift door or on a GD_SCn_LIFT area of the scene): CLift::SwitchToBigView
+bool NGIEngine::lift_switchToBigView() {
+	uint32 viewId;
+	if (!_lift || !_liftEnterMQ || _modalObject || !_aniMan || !_aniMan->isIdle() || !getGameLoaderInteractionController()->_enabled ||
+			!_gameProject->_objectIds.findId("SC_LIFT", viewId)) {
+		debugC(2, kDebugSceneLogic, "lift_switchToBigView: not now (lift %p, enter queue %p, modal %p, idle %d)", (void *)_lift, (void *)_liftEnterMQ,
+			(void *)_modalObject, _aniMan ? _aniMan->isIdle() : -1);
+		return false;
+	}
+
+	Scene *view = findScene(viewId);
+	if (!view) {
+		debugC(2, kDebugSceneLogic, "lift_switchToBigView: scene %d is not loaded", viewId);
+		return false;
+	}
+
+	Common::ScopedPtr<ModalLiftView> modal(new ModalLiftView(*view));
+	if (!modal->open())
+		return false;
+
+	modal->_parentObj = _modalObject;
+	_modalObject = modal.release();
+	return true;
+}
+
 void NGIEngine::lift_setButton(const char *name, int state) {
 	GameVar *var = lift_buttonStates();
 
@@ -245,8 +399,11 @@ void NGIEngine::lift_init(Scene *sc, int enterSeq, int exitSeq) {
 
 	_lift = sc->findAniObjectById(ANI_LIFT, -1);
 
-	for (uint i = 0; i < sc->_aniObjects.size(); i++) {
-		AniObject *ani = sc->_aniObjects[i];
+	// Android: the buttons are copies of the animation of the common scene (ADDANI) and only in the list of the drawn animations
+	Common::Array<AniObject *> &anis = isAndroidFullPipe() ? sc->_renderableAnis : sc->_aniObjects;
+
+	for (uint i = 0; i < anis.size(); i++) {
+		AniObject *ani = anis[i];
 
 		if (ani->_id == ANI_LIFTBUTTON)
 			ani->_statics = ani->getStatic(lift_getButtonIdP(ani->_statics->_staticsId));
@@ -255,8 +412,8 @@ void NGIEngine::lift_init(Scene *sc, int enterSeq, int exitSeq) {
 	GameVar *var = lift_buttonStates();
 	if (var) {
 		for (var = var->_subVars; var; var = var->_nextVarObj) {
-			for (uint i = 0; i < sc->_aniObjects.size(); i++) {
-				AniObject *ani = sc->_aniObjects[i];
+			for (uint i = 0; i < anis.size(); i++) {
+				AniObject *ani = anis[i];
 
 				if (ani->_id == ANI_LIFTBUTTON) {
 					int id = lift_getButtonIdN(ani->_statics->_staticsId);
@@ -467,9 +624,14 @@ void NGIEngine::lift_goAnimation() {
 
 				mq->addCommandToEnd(ex);
 
-				ex = new Command(parentId, kCmdMessage, kMsgPreloadScene, 0, 0, 0, 1, 0, 0, 0);
+				if (isAndroidFullPipe()) {
+					// CLift::OnGo: the SETSC command names the destination scene and its entrance (the data.xml PASSAGE)
+					ex = new Command(pre.sceneId, kCmdSetScene, pre.param, 0, 0, 0, 1, 0, 0, 0);
+				} else {
+					ex = new Command(parentId, kCmdMessage, kMsgPreloadScene, 0, 0, 0, 1, 0, 0, 0);
 
-				ex->_param = buttonId;
+					ex->_param = buttonId;
+				}
 				ex->_excFlags |= 3;
 
 				mq->addCommandToEnd(ex);
@@ -547,7 +709,7 @@ void NGIEngine::lift_hoverButton(Command *cmd) {
 }
 
 bool NGIEngine::lift_checkButton(const char *varName) {
-	GameVar *var = g_ngi->getGameLoaderGameVar()->getSubVarByName("OBJSTATES")->getSubVarByName(sO_LiftButtons);
+	GameVar *var = lift_buttonStates();
 
 	if (var)
 		return lift_getButtonIdP(var->getSubVarByName(varName)->_value.intValue) > 0;
@@ -556,8 +718,10 @@ bool NGIEngine::lift_checkButton(const char *varName) {
 }
 
 void NGIEngine::lift_setButtonStatics(Scene *sc, int buttonId) {
-	for (uint i = 0; i < sc->_aniObjects.size(); i++) {
-		AniObject *ani = sc->_aniObjects[i];
+	Common::Array<AniObject *> &anis = isAndroidFullPipe() ? sc->_renderableAnis : sc->_aniObjects;
+
+	for (uint i = 0; i < anis.size(); i++) {
+		AniObject *ani = anis[i];
 
 		if (ani->_id == ANI_LIFTBUTTON) {
 			int id = lift_getButtonIdN(ani->_statics->_staticsId);
