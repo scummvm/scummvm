@@ -220,7 +220,6 @@ RunawayRoomScene::ActionResult Scene5060::dispatchCustomSceneAction(uint16 actio
 				say(21, 2, false, 2);
 				say(20, 4);
 				say(21, 3, false, 2);
-				say(20, 5);
 				_desert.lulaCalled = 1;
 			}
 		} else {
@@ -234,7 +233,6 @@ RunawayRoomScene::ActionResult Scene5060::dispatchCustomSceneAction(uint16 actio
 				say(20, 13);
 				say(21, 9, false, 2);
 			}
-			say(20, 8);
 			_desert.lulaRefused = 1;
 		}
 		deferDesertAction(414);
@@ -248,6 +246,11 @@ RunawayRoomScene::ActionResult Scene5060::dispatchCustomSceneAction(uint16 actio
 			frames.push_back(i);
 		}
 		beginRoomAnimation(action, 12, 195, frames.data(), frames.size(), false);
+		if (_desert.visited[6] || _desert.guardWeaknessKnown) {
+			walkTo(_position, 4, true);
+			_actionParallel = true;
+			_actionStage = 1;
+		}
 		break;
 	}
 	case 1414: // Finish the conversation with Lula.
@@ -370,11 +373,11 @@ RunawayRoomScene::ActionResult Scene5060::dispatchCustomSceneAction(uint16 actio
 		break;
 	case 1449: // Approach Lula after she catches the ball.
 		_inventory.remove(15);
+		say(18, 6, false, 2);
 		walkTo(Common::Point(349, 442), 7);
 		deferDesertAction(459);
 		break;
 	case 459: // Reveal Lula's identity and arrange the distraction.
-		say(18, 6, false, 2);
 		for (uint i = 1; i <= 5; ++i) {
 			say(17, i);
 			say(18, i - 1, false, 2);
@@ -466,6 +469,10 @@ void Scene5060::playLulaFootstep(uint frame) {
 }
 
 void Scene5060::advanceCustomGameplayLoop(uint32 delta) {
+	if (_roomAction == 414 && _actionStage == 1 && !_walkPath.active()) {
+		_actionStage = 2;
+		say(20, _desert.guardWeaknessKnown ? 8 : 5);
+	}
 	if (lulaDancing()) {
 		for (uint32 tick = (_now - delta) / 80 + 1; tick <= _now / 80; ++tick) {
 			playLulaFootstep(120 + tick % 75);

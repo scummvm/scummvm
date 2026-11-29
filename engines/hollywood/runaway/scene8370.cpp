@@ -144,6 +144,7 @@ void Scene8370::runCustomEntrySequence() {
 		_facing = 5;
 		if (!_finale.hotelVisited || _finale.bankResearch == 2) {
 			_upstairsScene = _finale.bankResearch == 2 ? 8384 : 8380;
+			_sushiGreeting = true;
 			_sushiCalling = true;
 			say(0, _upstairsScene == 8384 ? 2 : 0, false, 1);
 			walkTo(Common::Point(1160, 701), 7, false, true);
@@ -182,13 +183,21 @@ void Scene8370::runCustomEntrySequence() {
 void Scene8370::advanceCustomGameplayLoop(uint32 delta) {
 	updateOutdoorMusic(5);
 	updateSatelliteDish();
-	if (_sushiCalling || _sushiAnimating) {
+	if (_sushiCalling) {
 		_sushiTick = _now;
 		return;
 	}
 	while (_now - _sushiTick >= 80) {
 		_sushiTick += 80;
 		switch (_sushiState) {
+		case 0: // Return to the computer while Brian heads upstairs.
+			if (_sushiStep < 69) {
+				++_sushiStep;
+			} else {
+				_sushiStep = 71;
+				_sushiState = 1;
+			}
+			break;
 		case 1:
 			if (_sushiStep < 95) {
 				++_sushiStep;
@@ -249,10 +258,8 @@ void Scene8370::updateSatelliteDish() {
 void Scene8370::drawCustomBackgroundComposite(Graphics::ManagedSurface &viewport) {
 	_dish.draw(viewport, _dishFrame, _camera.x, -_camera.y);
 	_fire.draw(viewport, (_now / 80) % 20, _camera.x, -_camera.y);
-	if (!_sushiAnimating || !drawingRoomAnimation()) {
-		const uint frame = _sushiCalling ? (speaker() ? speechFrame() % 6 : 0) : kSushiFrames[_sushiStep];
-		_sushi.draw(viewport, frame, _camera.x, -_camera.y);
-	}
+	const uint frame = _sushiCalling ? (speaker() ? speechFrame() % 6 : 0) : kSushiFrames[_sushiStep];
+	_sushi.draw(viewport, frame, _camera.x, -_camera.y);
 }
 
 float Scene8370::actorHeight() const {
@@ -365,21 +372,17 @@ RunawayRoomScene::ActionResult Scene8370::dispatchCustomSceneAction(uint16 actio
 		_actionStarted = _now;
 		deferAction(431);
 		break;
-	case 431:
-		_sushiAnimating = true;
-		beginRoomAnimationRange(401, 4, 94, 6, 55, false);
-		break;
-	case 1401: // Lower Brian's head after Sushi returns to her computer.
-		_sushiCalling = _sushiAnimating = false;
+	case 431: // Lower Brian's head once Sushi has finished calling him.
 		returnHeadToCenter(432);
 		break;
-	case 432:
-		say(0, _upstairsScene == 8384 ? 3 : 1);
-		deferAction(433);
-		break;
-	case 433: // Follow Sushi upstairs after answering her.
+	case 432: // Answer while walking upstairs and Sushi returns to her computer.
+		_sushiCalling = false;
+		_sushiState = 0;
+		_sushiStep = 20;
+		_sushiTick = _now;
 		_lookingUp = false;
 		_finale.hotelVisited = 1;
+		say(0, _upstairsScene == 8384 ? 3 : 1);
 		walkTo(Common::Point(775, 466), 6, false, true);
 		leaveRoom(_upstairsScene);
 		break;
@@ -430,6 +433,14 @@ RunawayRoomScene::ActionResult Scene8370::dispatchCustomSceneAction(uint16 actio
 }
 
 bool Scene8370::updateCustomSequence() {
+	if (_roomAction == 400) {
+		// Brian looks up on arrival even if Sushi is still calling him.
+		if (!_walkPath.active()) {
+			_roomAction = 0;
+			execute(400);
+		}
+		return true;
+	}
 	if (_roomAction == 431) {
 		const uint ticks = (_now - _actionStarted) / 10;
 		_actionStarted += ticks * 10;

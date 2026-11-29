@@ -137,8 +137,8 @@ public:
 	bool inventoryPresentation() const override { return _reviewingDesertPlan || presentingPickup(); }
 	byte inventoryFrame() const override;
 	byte inventorySpeechPose() const override { return _lineIndex < _lines.size() ? _lines[_lineIndex].inventoryPose : 0; }
-	bool speaking() const override { return _sequence.active() ? !_sequence.subtitle().empty() : !_speech.subtitle().empty(); }
-	byte speechFrame() const override { return _sequence.active() ? _sequence.speechFrame() : _speech.frame(_now); }
+	bool speaking() const override { return _sequence.active() ? !_sequence.subtitle().empty() : _preparingSpeech || !_speech.subtitle().empty(); }
+	byte speechFrame() const override { return _sequence.active() ? _sequence.speechFrame() : _preparingSpeech ? 0 : _speech.frame(_now); }
 	bool playingVideo() const override { return _sequence.active(); }
 	void skipVideo() override { _sequence.skip(); }
 	bool escaped() const override { return _chapterComplete; }
@@ -181,6 +181,7 @@ protected:
 	virtual void finishCustomConversation() {}
 	virtual void resumeAmbientAudio(bool entering);
 	virtual void stopAmbientSpeech() {}
+	virtual bool prepareSpeech(byte speaker) { return true; }
 	virtual void runExitSideEffectsAfterLoop() {}
 	virtual void updateActor(uint elapsed, int scrollDirection, bool inventoryOpen);
 	virtual void findWalkPath(Common::Point target);
@@ -197,6 +198,7 @@ protected:
 	virtual bool shouldFollowCamera() const { return shouldDrawActor() && (!drawingRoomAnimation() || !_actionHidesActor); }
 	virtual bool roomAnimationInForeground() const { return false; }
 	virtual bool shouldUpdateActor() const { return true; }
+	virtual bool canWalkDuringSpeech() const { return false; }
 	virtual bool shouldPlayGameplayClickPath() const { return true; }
 	virtual int8 customizeSceneActionApproach(byte id, bool use, byte item, int8 approach) const { return approach; }
 	// Accept the adjusted target without the shared floor-mask adjustment.
@@ -246,7 +248,7 @@ protected:
 	void holdRoomAnimation(uint16 action, uint chunk, uint frames, uint frame, bool hideActor = true);
 	void loopRoomAnimationDuringSpeech(uint16 action, uint chunk, uint frames, uint first, uint last, bool hideActor = true);
 	void setRoomAnimationOverlay(uint chunk, uint frames, const byte *order, uint count);
-	bool drawingRoomAnimation() const { return !_actionUsesActor && _roomAction && !_actionFrames.empty() && (_actionHoldSpeech || !speaking()) && !_walkPath.active(); }
+	bool drawingRoomAnimation() const { return !_actionUsesActor && _roomAction && !_actionFrames.empty() && (_actionHoldSpeech || _actionParallel || !speaking()) && (_actionParallel || !_walkPath.active()); }
 	void updateRoomAnimation();
 	void playAnimationFootsteps(uint frame, byte surface, const AnimationFootstep *steps, uint count);
 	virtual float actorHeight() const { return 455; }
@@ -286,7 +288,7 @@ protected:
 	void updateConversation();
 	void buildDialogueChoices();
 	void finishConversation();
-	byte speaker() const { return speaking() && _lineIndex < _lines.size() ? _lines[_lineIndex].speaker : 0; }
+	byte speaker() const { return !_preparingSpeech && speaking() && _lineIndex < _lines.size() ? _lines[_lineIndex].speaker : 0; }
 
 	bool desertChapter() const { return _game != kRunawayMuseumDemo && _room / 1000 == 5; }
 	void startDesert();
@@ -360,6 +362,7 @@ protected:
 	Common::U32String _caption;
 	Common::Point _position, _camera;
 	uint _lineIndex = 0;
+	bool _preparingSpeech = false;
 	const RunawayRoom *_roomData = nullptr;
 	uint16 _room = 0, _pendingAction = 0;
 	byte _facing = 3, _pendingHotspot = 0, _pendingItem = 0;
@@ -399,6 +402,7 @@ protected:
 	bool _actionUsesActor = false;
 	bool _actionHoldSpeech = false;
 	bool _actionLoopSpeech = false;
+	bool _actionParallel = false; // Animate alongside speech and walking, waiting at the last frame.
 	byte _actionStage = 0;
 	uint _actionStep = 0;
 	uint _actionFrameDuration = 80;

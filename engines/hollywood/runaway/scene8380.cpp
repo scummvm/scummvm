@@ -158,6 +158,11 @@ void Scene8380::runCustomEntrySequence() {
 	}
 	_walkPath.reset(_position);
 	updateCamera();
+	if ((_entryScene == 8380 && !_finale.sushiVisited) || _entryScene == 8384) {
+		// Sushi is already facing Brian after inviting him upstairs.
+		_sushiState = kTalking;
+		_sushiStep = 90;
+	}
 	switch (_entryScene) {
 	case 8380: // Meet Sushi, or tell her what happened during the séance.
 		if (!_finale.sushiVisited || (_finale.seanceComplete && !_finale.sushiTruthTold)) {

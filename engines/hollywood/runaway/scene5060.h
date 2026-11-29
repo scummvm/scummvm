@@ -36,6 +36,7 @@ private:
 	bool applyCustomBackgroundPatches() override;
 	void applyCustomHotspotState() override;
 	float actorHeight() const override;
+	bool canWalkDuringSpeech() const override { return _roomAction == 459 && speaker() == 2; }
 	ActionResult dispatchCustomSceneAction(uint16 action) override;
 	void runCustomEntrySequence() override;
 	Common::U32String hotspotName(byte id) const override;

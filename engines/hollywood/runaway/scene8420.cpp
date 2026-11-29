@@ -80,6 +80,8 @@ void Scene8420::runCustomEntrySequence() {
 		_dreaming = true;
 		startNightmareMovement(0, 37, 420);
 	} else {
+		_position = Common::Point(1123, 450);
+		_walkPath.reset(_position);
 		walkTo(Common::Point(851, 480), 5, true);
 		deferAction(400);
 	}
@@ -213,18 +215,12 @@ void Scene8420::startNightmareMovement(byte first, byte last, uint16 nextAction)
 RunawayRoomScene::ActionResult Scene8420::dispatchCustomSceneAction(uint16 action) {
 	switch (action) {
 	case 400: // Greet Gina from the bedroom entrance.
-		say(40, (_finale.ginaVisited || _finale.seanceComplete) ? 11 : 0);
-		deferAction(401);
-		break;
-	case 401: // Let Gina finish moving her injured leg before answering.
 		_waitingForGina = true;
+		say(40, (_finale.ginaVisited || _finale.seanceComplete) ? 11 : 0);
 		deferAction(402);
 		break;
-	case 402: // Gina recognizes Brian.
+	case 402: // Approach the bed while Gina greets Brian.
 		say(50, (_finale.ginaVisited || _finale.seanceComplete) ? 11 : 0, false, 1);
-		deferAction(403);
-		break;
-	case 403: // Walk over to the bed.
 		walkTo(Common::Point(462, 505), 5, true);
 		deferAction(404);
 		break;
@@ -341,7 +337,7 @@ RunawayRoomScene::ActionResult Scene8420::dispatchCustomSceneAction(uint16 actio
 		break;
 	case 430: // Leave Gina resting and return to the house or the street.
 		_ginaFrame = 0;
-		walkTo(Common::Point(1023, 450), 3, true);
+		walkTo(Common::Point(1123, 450), 3, true);
 		leaveRoom(_destination);
 		break;
 	default:

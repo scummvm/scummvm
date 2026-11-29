@@ -581,7 +581,7 @@ RunawayRoomScene::ActionResult Scene6300::dispatchCustomSceneAction(uint16 actio
 		static const byte brian[] = {19};
 		setRoomAnimationOverlay(26, 20, brian, ARRAYSIZE(brian));
 		say(10, _town.catapult ? 1 : 10);
-		_actionHoldSpeech = _actionLoopSpeech = true;
+		_actionParallel = true;
 		break;
 	}
 	case 1415: // Follow the projectile to the bank.
@@ -783,16 +783,10 @@ void Scene6300::handleAnimationFrameHook() {
 	}
 	if (_roomAction == 414 && _actionStep == 15) {
 		_audio.playEffectAt(26, Common::Point(846, 200), 100, 1);
-	} else if (_roomAction == 415 && _actionStep == _actionFrames.size() - 1) {
-		// Keep the final launch frame until Brian finishes his line.
-		_actionLoopSpeech = false;
-		_actionStarted = _now;
 	} else if (_roomAction == 445 || _roomAction == 449) {
 		if (_actionFrames[_actionStep] == 14) {
 			say(28, _roomAction == 445 ? 9 : 10, false, 1);
-			_actionHoldSpeech = _actionLoopSpeech = true;
-		} else if (_actionStep == _actionFrames.size() - 1) {
-			_actionLoopSpeech = false;
+			_actionParallel = true;
 		}
 	} else if (_roomAction == 422 && _actionStep == 52) {
 		_audio.playEffect(31);

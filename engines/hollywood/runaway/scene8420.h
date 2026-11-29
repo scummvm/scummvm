@@ -44,6 +44,7 @@ private:
 	void advanceCustomGameplayLoop(uint32 delta) override;
 	void drawCustomForegroundComposite(Graphics::ManagedSurface &viewport) override;
 	bool shouldDrawActor() const override { return _showBrian; }
+	bool canWalkDuringSpeech() const override { return _roomAction == 404 && speaker() == 1; }
 	bool shouldPlayGameplayClickPath() const override { return false; }
 	bool updateCustomSequence() override;
 	float actorHeight() const override;

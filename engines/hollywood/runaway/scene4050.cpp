@@ -164,8 +164,9 @@ bool Scene4050::applyCustomBackgroundPatches() {
 			_museum.susan == 1 ? 170 : _museum.susan == 3 ? 2 : 75)) {
 		return false;
 	}
-	_susanFrame = _museum.susan == 3 ? 1 : 0;
+	_susanFrame = _susanHoldingCoffee ? 143 : _museum.susan == 3 ? 1 : 0;
 	_susanTalking = false;
+	_susanPreparingReply = false;
 	_susanWorkCycles = 0;
 	_susanTick = _now;
 	return true;
@@ -228,6 +229,19 @@ void Scene4050::resumeAmbientAudio(bool entering) {
 	updateSusanToolSound();
 }
 
+bool Scene4050::prepareSpeech(byte person) {
+	_susanPreparingReply = false;
+	if (_game != kRunawayFullGame || person != 1 || _museum.susan >= 2 || _susanHoldingCoffee)
+		return true;
+	const byte first = _museum.susan == 1 ? 52 : 45;
+	const byte last = _museum.susan == 1 ? 79 : 72;
+	if ((_susanFrame == first - 1 && _now - _susanTick >= 80) || (_susanFrame >= first && _susanFrame < last)) {
+		return true;
+	}
+	_susanPreparingReply = true;
+	return false;
+}
+
 void Scene4050::advanceCustomGameplayLoop(uint32 delta) {
 	if (_susanSpeech.finished(_now) || busy() || _inventoryOpen || _museum.susan != 1) {
 		stopAmbientSpeech();
@@ -235,6 +249,13 @@ void Scene4050::advanceCustomGameplayLoop(uint32 delta) {
 	const bool complaining = !_susanSpeech.subtitle().empty();
 	if (_museum.susan >= 2) {
 		_susanFrame = 1;
+	} else if (_susanHoldingCoffee) {
+		_susanFrame = 143 + (speaker() == 1 ? speechFrame() : 0);
+	} else if (_susanPreparingReply) {
+		if (_now - _susanTick >= 80) {
+			_susanTick = _now;
+			advanceSusanIdle();
+		}
 	} else if (speaker() || complaining) {
 		_susanFrame = (_museum.susan == 1 ? 52 : 45) + (complaining ? _susanSpeech.frame(_now) : speechFrame());
 		_susanTalking = true;
@@ -271,6 +292,19 @@ void Scene4050::updateSusanToolSound() {
 }
 
 void Scene4050::advanceSusanIdle() {
+	if (_susanPreparingReply) {
+		if (_museum.susan == 1) {
+			if (_susanFrame == 33 || _susanFrame == 83 || _susanFrame == 101)
+				_susanFrame = 34;
+			else if (_susanFrame < 51 || _susanFrame >= 79)
+				++_susanFrame;
+		} else if (_susanFrame == 14 || _susanFrame == 27 || _susanFrame == 39 || _susanFrame == 74) {
+			_susanFrame = 41;
+		} else if (_susanFrame < 44 || _susanFrame >= 72) {
+			++_susanFrame;
+		}
+		return;
+	}
 	if (_museum.susan == 1) {
 		const bool idle = !busy() && !_walkPath.active() && !_inventoryOpen;
 		if (_susanFrame == 33 || _susanFrame == 83 || _susanFrame == 101) {
@@ -568,6 +602,7 @@ void Scene4050::finishCustomAnimation(uint16 action) {
 		beginRoomAnimationRange(454, 15, 170, 117, 143, false);
 		return;
 	case 454: // Finish the exchange with Susan.
+		_susanHoldingCoffee = true;
 		say(26, 1);
 		say(26, 2, false, 1);
 		if (_restoredContent) {

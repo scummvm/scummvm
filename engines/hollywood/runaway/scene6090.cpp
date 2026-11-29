@@ -188,6 +188,9 @@ RunawayRoomScene::ActionResult Scene6090::dispatchCustomSceneAction(uint16 actio
 	case 412: // Step back after giving Oscar the tobacco.
 		_oscar.setTalking(false);
 		walkTo(Common::Point(718, 543), 4);
+		deferTownAction(414);
+		break;
+	case 414: // Comment once Brian has stepped away from Oscar.
 		say(9, 6);
 		break;
 	case 312: // Examine the clay vessel.

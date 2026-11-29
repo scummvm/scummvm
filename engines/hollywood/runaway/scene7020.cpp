@@ -398,15 +398,9 @@ void Scene7020::handleAnimationFrameHook() {
 		}
 	} else if (_roomAction == 401) {
 		_camera.y = MIN<int>(200, _camera.y + 8);
-		if (_actionStep == _actionFrames.size() - 1) {
-			_actionLoopSpeech = false;
-		}
 	} else if (_roomAction == 427 && _actionStep == 51) {
 		_audio.playEffect(21);
 	} else if (_roomAction == 432) {
-		if (_actionStep == _actionFrames.size() - 1) {
-			_actionLoopSpeech = false;
-		}
 		if (_actionStep == 22) {
 			_audio.playEffect(26);
 		} else if (_actionStep == 52) {
@@ -456,8 +450,7 @@ void Scene7020::startSplintAnimation() {
 	}
 	beginRoomAnimation(432, 10, 43, brian.data(), brian.size());
 	setRoomAnimationOverlay(11, 34, gina.data(), gina.size());
-	_actionHoldSpeech = true;
-	_actionLoopSpeech = true;
+	_actionParallel = true;
 }
 
 RunawayRoomScene::ActionResult Scene7020::dispatchCustomSceneAction(uint16 action) {
@@ -567,16 +560,12 @@ RunawayRoomScene::ActionResult Scene7020::dispatchCustomSceneAction(uint16 actio
 			say(18);
 		}
 		break;
-	case 1400: // Brian reaches the ground and calls to Gina.
-		say(0);
-		holdRoomAnimation(402, 5, 55, 54);
-		break;
-	case 1402: // Gina calls back as Brian runs over to her.
+	case 1400: // Brian and Gina call to each other as he runs over to her.
 		_arrivalStage = 2;
+		say(0);
 		say(0, 1, false, 1);
 		beginRoomAnimationRange(401, 6, 40, 0, 30);
-		_actionHoldSpeech = true;
-		_actionLoopSpeech = true;
+		_actionParallel = true;
 		break;
 	case 1401: // Brian is relieved to find Gina alive.
 		say(0, 2);

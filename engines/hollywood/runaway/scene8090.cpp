@@ -215,6 +215,11 @@ bool Scene8090::drawCustomComposite(Graphics::ManagedSurface &viewport) {
 }
 
 void Scene8090::handleAnimationFrameHook() {
+	if (_roomAction == 421 && _actionStep == 22) {
+		say(20, 5, false, 1);
+		say(20, 6);
+		_actionParallel = true;
+	}
 	if (_roomAction == 402 && _actionStep == 9) {
 		_audio.playFootstep(1, _random.getRandomBit(), 90, 696);
 	} else if (_roomAction == 403 && (_actionStep == 5 || _actionStep == 9)) {
@@ -400,8 +405,8 @@ RunawayRoomScene::ActionResult Scene8090::dispatchCustomSceneAction(uint16 actio
 		_animatesOscar = false;
 		setOscarPose(13, 100, 60);
 		_oscarMouth = 60;
-		for (uint i = 5; i <= 11; ++i) {
-			say(20, i, false, i == 5 || i == 8 || i == 10);
+		for (uint i = 7; i <= 11; ++i) {
+			say(20, i, false, i == 8 || i == 10);
 		}
 		deferAction(422);
 		break;
