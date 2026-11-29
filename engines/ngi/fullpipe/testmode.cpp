@@ -201,9 +201,13 @@ void testmode_update(uint32 elapsed) {
 		if (spot->sceneId == SC_4)
 			g_ngi->setState(SC4_DEMO_SCROLL_STATE, g_ngi->getStateValue(SC4_DEMO_SCROLL_STATE, SC4_DEMO_SCROLL_DONE));
 		if (spot->item) {
-			Inventory2 *inventory = getGameLoaderInventory();
-			inventory->addItem(spot->item, 1);
-			inventory->recalcItemPos();
+			if (g_ngi->usesXMLProject()) {
+				g_ngi->_inventory->addItem(g_ngi->_gameProject->_objectIds.findName(spot->item), 1);
+			} else {
+				Inventory2 *inventory = getGameLoaderInventory();
+				inventory->addItem(spot->item, 1);
+				inventory->recalcItemPos();
+			}
 		}
 	}
 	g_spot = 0;

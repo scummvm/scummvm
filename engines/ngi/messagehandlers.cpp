@@ -765,11 +765,16 @@ int global_messageHandler4(Command *cmd) {
 	case kCmdRemoveInvItem:
 		if (!g_ngi->usesXMLProject())
 			return 0;
-		if (cmd->_cmd == kCmdAddInvItem)
-			getGameLoaderInventory()->addItem(cmd->_parentId, 1);
-		else if (getGameLoaderInventory()->getCountItemsWithId(cmd->_parentId))
-			getGameLoaderInventory()->removeItem(cmd->_parentId, 1);
-		getGameLoaderInventory()->recalcItemPos();
+		{
+			// the command holds the item id (ANI_INV_*), the original has its name (CInventory::AddItem)
+			const Common::String itemId = g_ngi->_gameProject->_objectIds.findName(cmd->_parentId);
+			if (cmd->_cmd == kCmdAddInvItem)
+				g_ngi->_inventory->addItem(itemId, 1);
+			else if (InventoryItem *item = g_ngi->_inventory->getItemByName(itemId)) {
+				if (item->_counter)
+					g_ngi->_inventory->removeItem(itemId, -1);
+			}
+		}
 		break;
 	case kCmdUser:
 		if (g_ngi->_gameVersion < 201509)

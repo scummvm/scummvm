@@ -225,7 +225,10 @@ void sceneHandler03_giveCoin(Command *ex) {
 			ex0->_cmd = kCmdStartMovement;
 			ex1->_cmd = kCmdStartMovement;
 
-			getGameLoaderInventory()->removeItem(ANI_INV_COIN, 1);
+			if (g_ngi->usesXMLProject())
+				g_ngi->_inventory->removeItem("ANI_INV_COIN", -1);
+			else
+				getGameLoaderInventory()->removeItem(ANI_INV_COIN, 1);
 		} else {
 			ex0->_cmd = kCmdNone;
 			ex0->_excFlags |= 1;

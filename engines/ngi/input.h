@@ -68,6 +68,7 @@ public:
 	float _hotScreenY = 0; // +68
 	float _hotSceneX = 0; // +72: the scene position of the hot spot: where the hit tests are made
 	float _hotSceneY = 0; // +76
+	bool _objectVisible = true; // +84: the object is drawn
 	GameObject *_object = nullptr; // +88: the object that the cursor holds (an inventory item)
 	float _objectOffsetX = 0; // +92
 	float _objectOffsetY = 0; // +96
@@ -86,6 +87,8 @@ public:
 	void setCursorMode(bool mode);
 
 	void render(int x, int y);
+	/** CCursorController::Render: draws the held object (no pointer images, no cursor text) */
+	void render();
 	void setCursor(int id);
 
 	void setObject(Texture *pic) { _cursorItemPicture = pic; }

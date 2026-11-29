@@ -151,6 +151,8 @@ class Scene : public Background {
 
 	/** Returns true if the scene may need redrawing. */
 	virtual bool update(int counterdiff);
+	/** The objects and the GUI of CScene::Update (what a scene that is not the current one updates) */
+	bool updateObjects(int counterdiff);
 
 	AniObject *getAniMan();
 	AniObject *findAniObjectById(int obj, int a3);

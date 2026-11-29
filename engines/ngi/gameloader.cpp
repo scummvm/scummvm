@@ -584,8 +584,12 @@ PicAniInfoList GameLoader::savePicAniInfos(Scene *sc, int flag1, int flag2) {
 bool GameLoader::updateContent(int counterdiff) {
 	if (g_ngi->_currentScene) {
 		bool changed = g_ngi->_currentScene->update(counterdiff);
-		if (g_ngi->_gameVersion >= 201509)
+		if (g_ngi->_gameVersion >= 201509) {
+			// CGame::UpdateContent: the inventory is updated when it is enabled
+			if (g_ngi->isInventoryEnabled())
+				changed |= g_ngi->_inventory->update(counterdiff);
 			return changed;
+		}
 
 		_exCommand._cmd = kCmdMessage;
 		_updateCounter++;

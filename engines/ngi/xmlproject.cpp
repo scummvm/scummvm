@@ -31,6 +31,7 @@
 #include "ngi/fullpipe/fpcontroller.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/gameloader.h"
+#include "ngi/inventory.h"
 #include "ngi/behavior.h"
 #include "ngi/physics.h"
 #include "ngi/sceneobjects.h"
@@ -43,6 +44,7 @@
 #include "ngi/ngiarchive.h"
 #include "ngi/objects.h"
 #include "ngi/utils.h"
+#include "ngi/xmlnode.h"
 #include "ngi/scene.h"
 #include "ngi/statics.h"
 #include "ngi/fullpipe/chaptermanager.h"
@@ -361,6 +363,10 @@ private:
 
 	bool parserCallback_PROJECT(ParserNode *node) {
 		_startName = node->values["start"];
+		if (node->values.contains("create_inv")) {
+			const char first = node->values["create_inv"].firstChar();
+			_project._createInventory = first == '1' || first == 't' || first == 'T' || first == 'y' || first == 'Y';
+		}
 		if (node->values.contains("width"))
 			_width = atoi(node->values["width"].c_str());
 		if (node->values.contains("height"))
@@ -453,8 +459,8 @@ private:
 
 class XMLSceneParser : public Common::XMLParser {
 public:
-	XMLSceneParser(const GameProject &project, Scene &scene, const char *locale)
-		: _project(project), _scene(scene), _locale(locale) {
+	XMLSceneParser(const GameProject &project, Scene &scene, const char *locale, Inventory *inventory = nullptr)
+		: _project(project), _scene(scene), _locale(locale), _inventory(inventory) {
 		setAllowText();
 	}
 
@@ -474,6 +480,9 @@ private:
 	const GameProject &_project;
 	Scene &_scene;
 	const char *_locale;
+	/** inventory.xml: the INVENTORY node is kept as a tree for CInventory::Init */
+	Inventory *_inventory;
+	Common::Array<XmlNode *> _inventoryNodes;
 	uint _objectOrder = 0;
 	bool _hasInitialStatics = false;
 	int16 _initialStaticsId = 0;
@@ -908,6 +917,14 @@ private:
 			XML_PROP(mode, false)
 			XML_PROP(fitTo, false)
 			XML_PROP(waitscreen, false)
+			XML_PROP(fontCounter, false)
+			XML_PROP(fontText, false)
+			XML_PROP(colorCounter, false)
+			XML_PROP(colorText, false)
+			XML_PROP(auto_combine, false)
+			XML_PROP(clear_on_hide, false)
+			XML_PROP(scene, false)
+			XML_PROP(pic_item, false)
 		KEY_END()
 	} PARSER_END()
 
@@ -932,6 +949,15 @@ private:
 	bool parserCallback_INTERACTIONS(ParserNode *) { return true; }
 
 	bool parserCallback_INVENTORY(ParserNode *node) {
+		if (_inventory) {
+			// CInventory::Init reads the node of the document (CScene +76)
+			_inventory->_xmlDocument.reset(new XmlNode());
+			XmlNode *root = _inventory->_xmlDocument->append(node->name);
+			copyAttributes(*root, *node);
+			_inventoryNodes.clear();
+			_inventoryNodes.push_back(root);
+			return true;
+		}
 		Common::Rect area(atoi(node->values.getValOrDefault("w", "1024").c_str()),
 			atoi(node->values.getValOrDefault("h", "100").c_str()));
 		// CInventory::Init: "fitTo" moves the item area by the widescreen margin
@@ -947,6 +973,21 @@ private:
 		area.translate(x, intProperty(*node, "y"));
 		getGameLoaderInventory()->setItemArea(_scene._sceneId, area, atoi(node->values.getValOrDefault("interval", "10").c_str()));
 		return true;
+	}
+
+	static void copyAttributes(XmlNode &target, const ParserNode &node) {
+		for (const auto &attribute : node.values)
+			target.appendAttr(attribute._key, attribute._value);
+	}
+
+	// The children of the INVENTORY node: kept as XmlNode for CInventory::Init
+	void addInventoryNode(ParserNode *node) {
+		if (!_inventory || node->depth < 1 || node->depth > _inventoryNodes.size())
+			return;
+		XmlNode *child = _inventoryNodes[node->depth - 1]->append(node->name);
+		copyAttributes(*child, *node);
+		_inventoryNodes.resize(node->depth);
+		_inventoryNodes.push_back(child);
 	}
 
 	// CScene::SetXmlData ADDPIC: a picture of another scene (usually SC_COMMON) shown in this one; the attributes that are given
@@ -1591,6 +1632,7 @@ private:
 		const ParserNode *parent = getParentNode(node);
 		if (!parent)
 			return false;
+		addInventoryNode(node);
 		if (parent->name == "PICTURE" && node->name == "HITREGION" && node->values.getValOrDefault("type") == "rect") {
 			int16 id;
 			if (!readId(parent->values["id"], id))
@@ -1655,7 +1697,7 @@ private:
 				return parserCallback_GUIMNGR(node);
 			if (node->name == "PICTURE")
 				return parserCallback_PICTURE(node);
-			if (node->name == "ITEM") {
+			if (node->name == "ITEM" && !_inventory) {
 				InventoryPoolItem item = {};
 				readId(node->values.getValOrDefault("visSel"), item.pictureObjectSelected);
 				if (readId(node->values.getValOrDefault("id"), item.id) && readId(node->values.getValOrDefault("vis"), item.pictureObjectNormal))
@@ -1702,27 +1744,34 @@ void SceneTag::loadSceneXML(const GameProject &project) {
 
 	// Both files list every scene, the parsers pick the entries of this one.
 	// exits.xml is known from the 2015 revision on
-	if (g_ngi->_gameVersion >= 201509 && _sceneId != SC_INV) {
+	if (g_ngi->_gameVersion >= 201509) {
 		parser.close();
 		if (!parser.loadFile("data/exits.xml") || !parser.parse())
 			return;
 	}
-	if (_sceneId != SC_INV) {
-		parser.close();
-		if (!parser.loadFile("data/interactions.xml") || !parser.parse())
-			return;
-		parser.registerInteractions();
-	}
-	if (_sceneId == SC_INV) {
-		parser.close();
-		if (!parser.loadFile("data/res/inventory.xml") || !parser.parse())
-			return;
-	}
+	parser.close();
+	if (!parser.loadFile("data/interactions.xml") || !parser.parse())
+		return;
+	parser.registerInteractions();
 
 	debugC(1, kDebugXML, "Loaded Full Pipe scene %s with %u pictures and %u animations",
 		_tag.c_str(), scene->_pictureObjects.size(), scene->_aniObjects.size());
 	delete _scene;
 	_scene = scene.release();
+}
+
+// CGame::CreateContent: the inventory is the scene 0, read from inventory.xml for create_inv
+static bool createInventory(GameProject &project) {
+	Common::ScopedPtr<Inventory> inventory(new Inventory());
+	XMLSceneParser parser(project, *inventory, g_ngi->getResourceLocale(), inventory.get());
+	if (!parser.loadFile("data/res/inventory.xml") || !parser.parse())
+		return false;
+	if (inventory->_guiManager)
+		inventory->_guiManager->load(project);
+	g_ngi->_inventory = inventory.release();
+	g_ngi->_inventory->init();
+	createSceneController(0); // CInventoryController: CGame::FindScene(0) is the inventory
+	return true;
 }
 
 Common::Error GameLoader::loadXML(const Common::Path &projectPath, const SceneTag *&start, int &width, int &height) {
@@ -1781,6 +1830,8 @@ Common::Error GameLoader::loadXML(const Common::Path &projectPath, const SceneTa
 			return Common::Error(Common::kNoGameDataFoundError, "Could not read the lift passages");
 	}
 	g_ngi->lift_resetButtons();
+	if (project._createInventory && !createInventory(project))
+		return Common::Error(Common::kNoGameDataFoundError, "Could not read the inventory");
 	_gameVar->addSubVarAsInt("CHAPTERS", 0);
 	if (g_ngi->_gameVersion >= 201509) { // tasks.xml is known from the 2015 revision on
 		g_ngi->_chapterManager.reset(new ChapterManager);

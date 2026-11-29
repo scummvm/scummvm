@@ -216,9 +216,14 @@ void NGIEngine::restartGame() {
 
 	_gameLoader->restoreDefPicAniInfos();
 
-	getGameLoaderInventory()->removeAllItems();
-	getGameLoaderInventory()->addItem(ANI_INV_MAP, 1);
-	getGameLoaderInventory()->recalcItemPos();
+	if (usesXMLProject()) {
+		_inventory->removeAllItems();
+		_inventory->addItem("ANI_INV_MAP", 1);
+	} else {
+		getGameLoaderInventory()->removeAllItems();
+		getGameLoaderInventory()->addItem(ANI_INV_MAP, 1);
+		getGameLoaderInventory()->recalcItemPos();
+	}
 
 	initMap();
 
@@ -341,29 +346,23 @@ bool NGIEngine::handleGuiEvent(const Common::Event &event) {
 		if (event.type == Common::EVENT_LBUTTONUP || event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_MOUSEMOVE)
 			_currentScene->updateExitInput(event.mouse, event.type);
 		GuiManager *manager = _currentScene->_guiManager.get();
-		if (_inventoryScene && (event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_LBUTTONUP)) {
-			Common::Point pos = event.mouse;
-			Inventory2 *inventory = getGameLoaderInventory();
-			const int item = inventory->getItemAtPos(&pos);
-			if (item) {
-				for (const MessageQueue *queue : *_globalMessageQueueList)
-					if (queue->_queueId == QU_SC1_ENTER && !queue->_isFinished)
-						return false;
-				if (event.type == Common::EVENT_LBUTTONDOWN)
-					inventory->putOnCursor(item);
-				return true;
-			}
+		// CGame::OnMouse*: a hit inventory handles the event alone, else the scene and then the inventory
+		if (inventoryHitByMouseEvent(event)) {
+			sendInventoryMouseEvent(event);
+			return true;
 		}
-		if (_inventoryScene && _inventoryScene->_guiManager && _inventoryScene->_guiManager->hit(event.mouse)) {
-			manager = _inventoryScene->_guiManager.get();
-			for (const MessageQueue *queue : *_globalMessageQueueList) {
-				if (queue->_queueId == QU_SC1_ENTER && !queue->_isFinished) {
-					GuiElement *skip = manager->getElement("BTN_SKIP");
-					if (!skip || !skip->hit(event.mouse))
-						return false;
-				}
-			}
-		}
+		const bool handled = handleSceneEvent(event, manager);
+		if ((event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_LBUTTONUP || event.type == Common::EVENT_RBUTTONDOWN ||
+				event.type == Common::EVENT_RBUTTONUP || event.type == Common::EVENT_MOUSEMOVE) && isInventoryEnabled())
+			sendInventoryMouseEvent(event);
+		return handled;
+	}
+	return false;
+}
+
+// The part of the event handling of the current scene: the controller touch, then the scene GUI
+bool NGIEngine::handleSceneEvent(const Common::Event &event, GuiManager *manager) {
+	{
 		// CFPController::OnMouseLKeyDown/Up: the touch scrolls the scene or sends the hero to its end
 		const bool sceneTouch = usesXMLProject() && _currentScene->_sceneId != SC_INTRO1;
 		const bool onGui = manager && manager->hit(event.mouse);
@@ -425,6 +424,8 @@ Common::Error NGIEngine::run() {
 			return Common::kUnsupportedGameidError;
 		_gameLoader.reset(new GameLoader());
 		_floaters.reset(new FlyPack);
+		// the wide screen margin is needed while the data loads (CInventory::Init, GUI elements)
+		_wideOfs = _gameVersion >= 201509 && (!ConfMan.hasKey("widescreen") || ConfMan.getBool("widescreen")) ? kWideMargin : 0;
 		result = _gameLoader->loadXML("data/FullPipe.xml", start, width, height);
 		if (result.getCode() != Common::kNoError)
 			return result;
@@ -799,13 +800,10 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 	} else if (_currentScene && (timedUpdates ? redraw : renderScene)) {
 		_currentScene->render();
 		if (_inventoryScene) {
-			if (usesXMLProject()) {
-				getGameLoaderInventory()->render();
-				if (_inventoryScene->_guiManager)
-					_inventoryScene->_guiManager->render(_backgroundSurface);
-			} else {
+			if (usesXMLProject())
+				_inventory->render();
+			else
 				_inventory2->render();
-			}
 		}
 		if (_updateScreenCallback)
 			_updateScreenCallback();
@@ -816,6 +814,9 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 	if (timedUpdates) {
 		if (redraw) {
 			drawWidescreenBars();
+			// CCursorController::Render comes after CGame::Render
+			if (usesXMLProject() && _inputController)
+				_inputController->render();
 			_system->copyRectToScreen(_backgroundSurface.getPixels(), _backgroundSurface.pitch, 0, 0, _backgroundSurface.w, _backgroundSurface.h);
 		}
 	} else {

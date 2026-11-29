@@ -470,7 +470,7 @@ void createSceneController(int sceneId) {
 	case SC_LIFT:
 		new LiftController(sceneId);
 		break;
-	case SC_INV:
+	case 0: // the inventory scene (CGame +116)
 		new InventoryController(sceneId);
 		break;
 	default:

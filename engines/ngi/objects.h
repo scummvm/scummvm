@@ -108,6 +108,8 @@ class GameProject : public CObject {
 	GameVar _walkData;
 	Common::HashMap<Common::Path, Common::Point, Common::Path::Hash> _textureSizes;
 	int _field_10;
+	/** PROJECT create_inv (CGame::CreateContent): the inventory scene is made from inventory.xml */
+	bool _createInventory = true;
 
  public:
 	GameProject();

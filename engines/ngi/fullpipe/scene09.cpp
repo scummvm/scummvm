@@ -43,7 +43,7 @@ struct Hanger {
 
 void scene09_setupGrit(Scene *sc) {
 	if (g_vars->scene09_grit->_statics->_staticsId == ST_GRT9_GRIT) {
-		if (!getGameLoaderInventory()->getCountItemsWithId(ANI_INV_COIN)) {
+		if (!(g_ngi->usesXMLProject() ? g_ngi->_inventory->getItemByName("ANI_INV_COIN")->_counter : getGameLoaderInventory()->getCountItemsWithId(ANI_INV_COIN))) {
 			if (g_ngi->getStateId(sO_CoinSlot_1) == g_ngi->getStateValue(sO_CoinSlot_1, sO_Empty)
 				&& (g_vars->swallowedEgg1->_value.intValue == ANI_INV_EGGBOOT || g_vars->swallowedEgg2->_value.intValue == ANI_INV_EGGBOOT || g_vars->swallowedEgg3->_value.intValue == ANI_INV_EGGBOOT)) {
 				Scene *oldsc = g_ngi->_currentScene;

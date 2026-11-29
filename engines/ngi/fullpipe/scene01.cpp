@@ -126,11 +126,9 @@ int sceneHandler01(Command *cmd) {
 			return 0;
 		}
 		if (cmd->_messageName == "MSG_DEACT_OBJ_SC1") {
-			Inventory2 *inventory = getGameLoaderInventory();
-			uint32 blackEgg, coinEgg;
-			const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
-			if (ids.findId("ANI_INV_EGGBLACK", blackEgg) && ids.findId("ANI_INV_EGGCOIN", coinEgg) &&
-					!inventory->getCountItemsWithId(blackEgg) && !inventory->getCountItemsWithId(coinEgg))
+			const InventoryItem *blackEgg = g_ngi->_inventory->getItemByName("ANI_INV_EGGBLACK");
+			const InventoryItem *coinEgg = g_ngi->_inventory->getItemByName("ANI_INV_EGGCOIN");
+			if (blackEgg && coinEgg && !blackEgg->_counter && !coinEgg->_counter)
 				g_ngi->_taskManager->deactivateTask("GET_OBJECT_SC1");
 			return 0;
 		}

@@ -48,7 +48,10 @@
 
 namespace NGI {
 
+// CGame::FindScene: the scene 0 is the inventory
 Scene *NGIEngine::findScene(int sceneId) {
+	if (sceneId == 0 && _inventory)
+		return _inventory;
 	return _gameProject->findScene(sceneId);
 }
 
@@ -154,11 +157,8 @@ void NGIEngine::renderSceneStack() {
 			_sceneStack[i]->render(first);
 			first = false;
 		}
-		if (inventoryAfter == (int)i && isInventoryRendered() && _inventoryScene) {
-			getGameLoaderInventory()->render();
-			if (_inventoryScene->_guiManager)
-				_inventoryScene->_guiManager->render(_backgroundSurface);
-		}
+		if (inventoryAfter == (int)i && isInventoryRendered() && _inventory)
+			_inventory->render();
 	}
 }
 
@@ -168,42 +168,28 @@ bool NGIEngine::handleSceneStackEvent(const Common::Event &event) {
 	if (!scene)
 		return false;
 
-	// CGame::OnMouse*: the inventory goes first when the controller of the scene enables it (CInventory::Hit)
-	if (isInventoryEnabled() && _inventoryScene) {
-		if (event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_LBUTTONUP) {
-			Common::Point pos = event.mouse;
-			if (const int item = getGameLoaderInventory()->getItemAtPos(&pos)) {
-				if (event.type == Common::EVENT_LBUTTONDOWN)
-					getGameLoaderInventory()->putOnCursor(item);
-				return true;
-			}
-		}
-		GuiManager *gui = _inventoryScene->_guiManager.get();
-		if (gui && gui->hit(event.mouse)) {
-			gui->onMouseMove(event.mouse);
-			if (event.type == Common::EVENT_LBUTTONDOWN)
-				gui->onMouseLKeyDown(event.mouse);
-			else if (event.type == Common::EVENT_LBUTTONUP)
-				gui->onMouseLKeyUp(event.mouse);
-			else if (event.type == Common::EVENT_RBUTTONDOWN)
-				gui->onMouseRKeyDown(event.mouse);
-			else if (event.type == Common::EVENT_RBUTTONUP)
-				gui->onMouseRKeyUp(event.mouse);
-			return true;
-		}
+	// CGame::OnMouse*: a hit inventory gets the event alone (CInventory::Hit), else scene, inventory
+	if (inventoryHitByMouseEvent(event)) {
+		sendInventoryMouseEvent(event);
+		return true;
 	}
-
+	bool handled = false;
 	switch (event.type) {
 	case Common::EVENT_LBUTTONDOWN:
-		return scene->onMouseLKeyDown(0, event.mouse.x, event.mouse.y);
+		handled = scene->onMouseLKeyDown(0, event.mouse.x, event.mouse.y);
+		break;
 	case Common::EVENT_LBUTTONUP:
-		return scene->onMouseLKeyUp(0, event.mouse.x, event.mouse.y);
+		handled = scene->onMouseLKeyUp(0, event.mouse.x, event.mouse.y);
+		break;
 	case Common::EVENT_RBUTTONDOWN:
-		return scene->onMouseRKeyDown(0, event.mouse.x, event.mouse.y);
+		handled = scene->onMouseRKeyDown(0, event.mouse.x, event.mouse.y);
+		break;
 	case Common::EVENT_RBUTTONUP:
-		return scene->onMouseRKeyUp(0, event.mouse.x, event.mouse.y);
+		handled = scene->onMouseRKeyUp(0, event.mouse.x, event.mouse.y);
+		break;
 	case Common::EVENT_MOUSEMOVE:
-		return scene->onMouseMove(0, event.mouse.x, event.mouse.y);
+		handled = scene->onMouseMove(0, event.mouse.x, event.mouse.y);
+		break;
 	case Common::EVENT_CUSTOM_ENGINE_ACTION_END:
 		if (event.customType == kActionCloseDialog)
 			scene->onKeyUp(4); // AKEYCODE_BACK
@@ -211,6 +197,43 @@ bool NGIEngine::handleSceneStackEvent(const Common::Event &event) {
 	default:
 		return false;
 	}
+	if (isInventoryEnabled())
+		sendInventoryMouseEvent(event);
+	return handled;
+}
+
+// CGame::OnMouse*: the event goes to the inventory scene, the mouse move too
+void NGIEngine::sendInventoryMouseEvent(const Common::Event &event) {
+	switch (event.type) {
+	case Common::EVENT_LBUTTONDOWN:
+		_inventory->onMouseLKeyDown(0, event.mouse.x, event.mouse.y);
+		break;
+	case Common::EVENT_LBUTTONUP:
+		_inventory->onMouseLKeyUp(0, event.mouse.x, event.mouse.y);
+		break;
+	case Common::EVENT_RBUTTONDOWN:
+		_inventory->onMouseRKeyDown(0, event.mouse.x, event.mouse.y);
+		break;
+	case Common::EVENT_RBUTTONUP:
+		_inventory->onMouseRKeyUp(0, event.mouse.x, event.mouse.y);
+		break;
+	case Common::EVENT_MOUSEMOVE:
+		_inventory->onMouseMove(0, event.mouse.x, event.mouse.y);
+		break;
+	default:
+		break;
+	}
+}
+
+// CGame::OnMouseLKeyDown ...: the button events that CInventory::Hit accepts
+bool NGIEngine::inventoryHitByMouseEvent(const Common::Event &event) {
+	if (event.type != Common::EVENT_LBUTTONDOWN && event.type != Common::EVENT_LBUTTONUP &&
+			event.type != Common::EVENT_RBUTTONDOWN && event.type != Common::EVENT_RBUTTONUP)
+		return false;
+	const bool enabled = isInventoryEnabled();
+	const bool hit = enabled && _inventory->hit(event.mouse.x, event.mouse.y);
+	debugC(2, kDebugEvents, "inventory: mouse %d,%d enabled %d hit %d", event.mouse.x, event.mouse.y, enabled, hit);
+	return hit;
 }
 
 Scene *GameProject::findScene(int sceneId) {
@@ -1210,6 +1233,13 @@ bool Scene::update(int counterdiff) {
 		if (g_ngi->_modalObject || this != g_ngi->getCurrentScene())
 			return true;
 	}
+	return changed | updateObjects(counterdiff);
+}
+
+// The part of CScene::Update that is the scene itself: the GUI and the objects, then the physics and the z controller (the updates of the global queues
+// above are those of CGame in the original)
+bool Scene::updateObjects(int counterdiff) {
+	bool changed = false;
 	if (_guiManager)
 		changed |= _guiManager->update(counterdiff);
 	for (uint i = 0; i < _renderableAnis.size(); i++)

@@ -86,6 +86,7 @@ class GameVar;
 class CursorController;
 class Inventory2;
 class Inventory;
+class GuiManager;
 struct Cursor;
 struct Entrance;
 class Command;
@@ -394,6 +395,12 @@ public:
 	/** CGame::IsInventoryRendered / IsInventoryEnabled: asked of the current scene controller */
 	bool isInventoryRendered();
 	bool isInventoryEnabled();
+	/** The event handling of the current scene: its controller, then its GUI */
+	bool handleSceneEvent(const Common::Event &event, GuiManager *manager);
+	/** CGame::OnMouse*: the mouse event goes to the inventory scene */
+	void sendInventoryMouseEvent(const Common::Event &event);
+	/** The inventory is enabled and the mouse event is over it (CInventory::Hit) */
+	bool inventoryHitByMouseEvent(const Common::Event &event);
 	/** CGame::Render for a stack with dialogs: the scenes visible through the ones above (putPrev) */
 	void renderSceneStack();
 	/** CGame::OnMouse*, OnKeyUp for the current scene of a stack with dialogs */

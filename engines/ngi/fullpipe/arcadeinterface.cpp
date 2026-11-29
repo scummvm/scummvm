@@ -32,6 +32,7 @@
 #include "ngi/sound.h"
 #include "ngi/fullpipe/arcadeinterface.h"
 #include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/inventorycontroller.h"
 
 namespace NGI {
 
@@ -95,7 +96,7 @@ ArcadeInterface::ArcadeInterface() {
 }
 
 GuiElement *ArcadeInterface::getElement(const char *id) const {
-	Scene *scene = getGameLoaderInventory() ? getGameLoaderInventory()->getScene() : nullptr;
+	Scene *scene = g_ngi->_inventory;
 	return scene && scene->_guiManager ? scene->_guiManager->getElement(id) : nullptr;
 }
 
@@ -204,7 +205,8 @@ void ArcadeInterface::update(uint32 elapsed) {
 void ArcadeInterface::scrollIn() {
 	if (_state != kShown) {
 		_state = kScrollingIn;
-		getGameLoaderInventory()->scrollOut();
+		// CArcadeInterface::ScrollIn: CInventoryController::ScrollOut takes the bar out of the screen
+		static_cast<InventoryController *>(g_ngi->_inventory->_controller.get())->scrollOut();
 	}
 
 	_arcadeSceneId = g_ngi->_currentScene->_sceneId;
@@ -249,7 +251,7 @@ void ArcadeInterface::scrollIn() {
 void ArcadeInterface::scrollOut() {
 	if (_state != kHidden) {
 		_state = kScrollingOut;
-		getGameLoaderInventory()->scrollIn();
+		static_cast<InventoryController *>(g_ngi->_inventory->_controller.get())->scrollIn();
 		GuiElement *hidden[] = { _skipButton, _skipProgress, _skipBackground, _skipHighlight };
 		for (GuiElement *element : hidden) {
 			if (element)

@@ -46,12 +46,12 @@ namespace NGI {
 
 // CInventoryController, inventory.xml
 void sceneController_initInventory() {
-	g_ngi->_inventoryScene = g_ngi->findScene(SC_INV);
-	if (g_ngi->_inventoryScene) {
-		if (!g_ngi->_inventoryScene->_controller)
-			createSceneController(SC_INV); // CInventoryController
-		g_ngi->_inventoryScene->_controller->onShow();
-		getGameLoaderInventory()->recalcItemPos();
+	g_ngi->_inventoryScene = g_ngi->_inventory;
+	if (g_ngi->_inventory) {
+		if (!g_ngi->_inventory->_controller)
+			createSceneController(0); // CInventoryController
+		g_ngi->_inventory->_controller->onShow();
+		g_ngi->_inventory->recalcItemPos();
 	}
 }
 
@@ -858,7 +858,8 @@ bool FPController::onTap(float tapX, float tapY) {
 		uint32 upperPipe;
 		if (g_ngi->_gameProject->_objectIds.findId("PIC_SC1_UTRUBA", upperPipe) && upperPipe == (uint16)target->_id)
 			target = scene.findPictureObjectById(PIC_SC1_LADDER, 0);
-		const int item = getGameLoaderInventory()->getCursorPictureId();
+		const int item = g_ngi->_inputController->getObjectId();
+		debugC(2, kDebugSceneLogic, "FPController::onTap: target %d item %d can interact %d", target ? target->_id : 0, item, target ? canInteractAny(hero, target, item) : 0);
 		if (target && canInteractAny(hero, target, item)) {
 			if (target->_objtype == kObjTypePictureObject && g_ngi->getGameLoaderGameVar()->getSubVarAsInt("Scene1ExitsDisabled"))
 				return false;

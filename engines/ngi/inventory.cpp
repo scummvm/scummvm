@@ -1162,7 +1162,13 @@ bool Inventory::update(int elapsed) {
 	}
 	for (uint i = _firstVisible; i < _items.size(); i++)
 		_items[i]->onUpdate(elapsed);
-	return Scene::update(elapsed);
+	// CScene::Update: the controller after the objects and the queues
+	if (_controller)
+		_controller->onUpdate(elapsed);
+	const bool changed = updateObjects(elapsed);
+	if (_controller)
+		_controller->onUpdateTop(elapsed);
+	return changed;
 }
 
 // CInventory::RenderBottom (108EA4)
@@ -1365,6 +1371,11 @@ bool Inventory::hit(float x, float y) {
 	const float sceneX = x + _x;
 	const float sceneY = y + _y;
 	for (uint i = 0; i < _visibleItems.size(); i++) {
+		const Common::Point pos = _visibleItems[i]->getPos();
+		float width;
+		float height;
+		_visibleItems[i]->getSize(width, height);
+		debugC(3, kDebugEvents, "inventory: item %s at %d,%d size %g x %g, point %g,%g", _visibleItems[i]->_id.c_str(), pos.x, pos.y, width, height, sceneX, sceneY);
 		if (_visibleItems[i]->hit(sceneX, sceneY))
 			return true;
 	}

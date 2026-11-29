@@ -89,6 +89,16 @@ void CursorController::setCursorMode(bool enabled) {
 		_inputFlags &= ~1;
 }
 
+// CCursorController::Render (F5330)
+void CursorController::render() {
+	if (_object && _objectVisible) {
+		if (_object->_objtype == kObjTypePictureObject)
+			static_cast<PictureObject *>(_object)->renderAtPos(_screenX + _objectOffsetX, _screenY + _objectOffsetY);
+		else
+			warning("STUB/untested: CCursorController::Render of an object that is not a picture");
+	}
+}
+
 void CursorController::render(int x, int y) {
 	if (_cursorIndex == -1)
 		return;

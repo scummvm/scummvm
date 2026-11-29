@@ -79,7 +79,10 @@ void scene25_initScene(Scene *sc, int entranceId) {
 		}
 	} else {
 		if (boardState == g_ngi->getStateValue(sO_Board_25, sO_WithDudeOnLeft)) {
-			if (!getGameLoaderInventory()->getCountItemsWithId(ANI_INV_BOARD)) {
+			if (g_ngi->usesXMLProject()) {
+				if (!g_ngi->_inventory->getItemByName("ANI_INV_BOARD")->_counter)
+					g_ngi->_inventory->addItem("ANI_INV_BOARD", 1);
+			} else if (!getGameLoaderInventory()->getCountItemsWithId(ANI_INV_BOARD)) {
 				getGameLoaderInventory()->addItem(ANI_INV_BOARD, 1);
 				getGameLoaderInventory()->recalcItemPos();
 			}

@@ -617,6 +617,24 @@ void Texture::blitTo(Graphics::ManagedSurface &target, const Common::Point &posi
 		return;
 	}
 
+	if (params.rotation == 0.0f && part.format.bytesPerPixel > 1) {
+		// only the scale: the quad is the size of the window times the scale, from the top left corner
+		const int width = MAX(1, static_cast<int>(part.w * params.scaleX));
+		const int height = MAX(1, static_cast<int>(part.h * params.scaleY));
+		Common::ScopedPtr<Graphics::Surface> scaledPart(part.rawSurface().scale(width, height, true));
+		if (!scaledPart)
+			return;
+		Graphics::ManagedSurface result(width, height, part.format);
+		if (part.hasTransparentColor())
+			result.setTransparentColor(part.getTransparentColor());
+		result.copyFrom(*scaledPart);
+		if (params.mirror)
+			target.simpleBlitFrom(result, origin, Graphics::FLIP_H, true);
+		else
+			target.blitFrom(result, origin);
+		return;
+	}
+
 	Graphics::TransformStruct transform(static_cast<int32>(params.scaleX * 100.0f), static_cast<int32>(params.scaleY * 100.0f),
 		static_cast<uint32>(static_cast<int32>(Math::rad2deg(params.rotation))), part.w / 2, part.h / 2);
 	if (params.mirror)

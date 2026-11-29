@@ -828,7 +828,7 @@ bool Lift::onButtonUp(GameObject *) {
 
 // CLift::SwitchToBigView: the cursor item goes back (CInventory::TakeFromCursor), SC_LIFT is pushed
 void Lift::switchToBigView() {
-	getGameLoaderInventory()->unselectItem(false);
+	g_ngi->_inventory->takeFromCursor(g_ngi->_inputController->_hotSceneX, g_ngi->_inputController->_hotSceneY);
 	g_ngi->pushScene(SC_LIFT);
 
 	Common::Array<AniObject *> buttons;

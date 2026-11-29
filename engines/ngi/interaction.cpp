@@ -20,6 +20,7 @@
  */
 
 #include "ngi/ngi.h"
+#include "ngi/input.h"
 
 #include "ngi/interaction.h"
 #include "ngi/gameloader.h"
@@ -46,7 +47,7 @@ bool canInteractAny(GameObject *obj1, GameObject *obj2, int invId) {
 			break;
 
 		if (invId == -3) {
-			invId = getGameLoaderInventory()->getSelectedItemId();
+			invId = g_ngi->usesXMLProject() ? g_ngi->_inputController->getObjectId() : getGameLoaderInventory()->getSelectedItemId();
 		}
 		if (intr->canRun(obj1, obj2, invId))
 			return true;
