@@ -1781,4 +1781,96 @@ namespace NGI {
 #define SC4_DEMO_SCROLL_STATE "\xc4\xe5\xec\xee\x2d\xf1\xea\xf0\xee\xeb\xeb" // Android
 #define SC4_DEMO_SCROLL_DONE "\xc1\xfb\xeb" // Android
 
+// Android: names of obj.h that the ported controllers use
+#define ANI_SC17_TUMBA 28060
+#define ST_SC17_TUMBA_STATE1 28061
+
+// Android: names of obj.h that the ported controllers use
+#define MV_GLV_PUTDOMINO 2158
+#define MV_MAN38_PUTDOMIN 2187
+#define ANI_MUG38 2191
+
+// Android: names of obj.h that the ported controllers use
+#define MV_GLV_LOOKHMR 2168
+
+// Android: names of obj.h that the ported controllers use
+#define MV_GMA_JUMPBK 1231
+#define ST_MAN14_KICK 1238
+#define ST_BAL14_MAIN 1248
+#define ANI_GRIT_14 2724
+#define MV_GRT14_FALL 2725
+#define ST_BAL14_TOGMA 3199
+#define MV_GMA_TOTRUBA_EMPTY 23511
+
+// Android: names of obj.h that the ported controllers use
+#define QU_MID_SWITCH 2042
+#define PIC_SC27_LTRUBA 1914
+#define PIC_POWER_ARROW 23406
+
+// Android: names of obj.h that the ported controllers use
+#define SND_MUS_19 63296
+
+// Android: names of obj.h that the ported controllers use
+#define ST_CLK8_NORM 2991
+#define ANI_GRIT2 3189
+#define MV_GRIT2_FALL 3190
+#define SC_UPSELL 23478
+#define ANI_SC8_BOX 28003
+
+// Android: names of obj.h that the ported controllers use
+#define ST_VSN_RIGHT 956
+#define MV_GLT_EAT 930
+#define ST_BALL9_NORM 2973
+#define MV_GRT9_FALL 2720
+#define ST_MAN9_SHOOT 23466
+#define MV_MAN9_STARTSHOOT 23467
+#define MV_MAN9_CYCLESHOOT 23468
+#define MV_MAN9_ENDSHOOT 23469
+#define PIC_SC9_URTRUBA 2984
+#define ANI_SC9_BOOT 28029
+
+// Android: names of obj.h that the ported controllers use
+#define PIC_INV_BOOT 863
+#define PIC_SC11_LTRUBA 1119
+#define ST_MAN11_SWING_0 1109
+#define ST_MAN11_SWING_1 1111
+#define ST_MAN11_SWING_2 1112
+#define ST_MAN11_STARTJUMP 1130
+#define SND_MUS_7 63284
+#define SND_MUS_11 63288
+
+// Android: names of obj.h that the ported controllers use
+#define ST_SHG_NORM 2118
+#define ST_SHR_NORM 2132
+
+// Android: names of obj.h that the ported controllers use
+#define MV_KZW_TOPLANK 497
+#define PIC_SC4_LTRUBA 506
+#define PIC_SC4_MONETOPR 689
+#define ANI_SC4_LAMPS 23146
+#define MV_SC4_LAMPS_TORED 23149
+#define QU_SC4_GOLAMPS 23151
+#define SND_MUS_SC04_START 63310
+#define SND_MUS_SC04_LOOP 63311
+#define SND_MUS_SC04_STOP1 63312
+#define SND_MUS_SC04_STOP2 63313
+
+// Android: names of obj.h that the ported controllers use
+#define PIC_SC6_LIQUID 23152
+#define ANI_SC6_ARROW 23489
+#define ANI_GRIT_6 677
+#define ANI_GRIT1 2961
+#define MV_GRT6_BREAK 678
+#define MV_GRIT1_FALL 2962
+#define MV_NBL_OUT 1077
+#define ST_BDP_NORM 2687
+#define ST_BTN6_ON 2994
+#define QU_SC6_DROPS2 2905
+#define QU_MOM_LOOKEMPTY 2948
+#define QU_MOM_OPENEYE 2949
+#define ST_SC6_ARROW_1 23490
+#define ST_SC6_ARROW_2 23491
+#define ST_SC6_ARROW_3 23492
+#define ST_SC6_ARROW_4 23493
+
 #endif /* NGI_CONSTANTS_H */
