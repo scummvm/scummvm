@@ -316,8 +316,13 @@ RunawayRoomScene::ActionResult Scene8370::dispatchCustomSceneAction(uint16 actio
 		if (_finale.rifle == 2) {
 			break;
 		}
-		if (_restoredContent) {
-			say(15, 1);
+		if (_restoredContent || _finale.oscarNeedsRifle) {
+			if (_finale.oscarNeedsRifle) {
+				say(31, _finale.rifle == 0);
+			} else {
+				say(15, 1);
+			}
+			walkTo(Common::Point(1137, 348), 0, true);
 			deferAction(420);
 		} else {
 			say(15, 0);
@@ -365,7 +370,11 @@ RunawayRoomScene::ActionResult Scene8370::dispatchCustomSceneAction(uint16 actio
 		walkTo(Common::Point(775, 466), 6, false, true);
 		leaveRoom(_upstairsScene);
 		break;
-	case 410: // Take the rifle straight back to Oscar.
+	case 410: // Fetch the rifle for Oscar.
+	case 420: // Borrow the rifle before Oscar needs it.
+		beginActorAnimation(action, 147, 8);
+		break;
+	case 1410: // Take the rifle straight back to Oscar after reaching for it.
 		_finale.rifle = 2;
 		leaveRoom(8093);
 		return kBackgroundChanged;
@@ -401,7 +410,7 @@ RunawayRoomScene::ActionResult Scene8370::dispatchCustomSceneAction(uint16 actio
 		_inventory.finale().scalpel = 1;
 		say(19, 4);
 		break;
-	case 420: // Remove the rifle from the room and keep it in the inventory.
+	case 1420: // Remove the rifle from the room and keep it in the inventory.
 		_finale.rifle = 2;
 		pickUp(11, 15, 2);
 		return kBackgroundChanged;

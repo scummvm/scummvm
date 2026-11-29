@@ -37,7 +37,7 @@ class OscarAnimation {
 public:
 	explicit OscarAnimation(bool closeup, byte chapter = 4) : _closeup(closeup), _chapter(chapter) {}
 	void resume(uint32 now) { _tick = now; }
-	void update(uint32 now, Common::RandomSource &random, RunawayAudio &audio);
+	void update(uint32 now, Common::RandomSource &random, RunawayAudio &audio, bool allowGestures = true);
 	uint frame(bool speaking, byte speechFrame) const;
 	void setTalking(bool talking) { _talking = talking; }
 	void startIdle();
@@ -49,6 +49,7 @@ private:
 	uint16 _step = 130;
 	byte _idle = 3;
 	uint32 _tick = 0;
+	uint32 _frameDelay = 80;
 };
 
 } // End of namespace Runaway

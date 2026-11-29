@@ -41,21 +41,29 @@ const byte kOscarFrames[] = {
 
 } // End of anonymous namespace
 
-void OscarAnimation::update(uint32 now, Common::RandomSource &random, RunawayAudio &audio) {
+void OscarAnimation::update(uint32 now, Common::RandomSource &random, RunawayAudio &audio, bool allowGestures) {
 	if (_talking) {
 		_tick = now;
 		return;
 	}
-	if (now - _tick < 80) {
+	if (!allowGestures && _idle != 3) {
+		startIdle();
+	}
+	if (now - _tick < _frameDelay) {
 		return;
 	}
 	_tick = now;
+	_frameDelay = 80;
 	const uint last = _idle == 1 ? 62 : _idle == 2 ? 121 : _closeup ? 165 : 164;
 	if (_step < last) {
 		++_step;
 		if (_closeup && _idle == 2 && _step == 80) {
 			audio.playEffect(_chapter == 6 ? 64 : 80, 10, 1);
 		}
+	} else if (!allowGestures) {
+		// Hold the neutral pose before the next chewing cycle.
+		_step = 129;
+		_frameDelay = random.getRandomNumberRng(2000, 5000);
 	} else if (_idle == 3 && !random.getRandomNumber(_closeup ? 4 : 9)) {
 		_idle = 1 + random.getRandomBit();
 		_step = _idle == 1 ? 0 : 70;
@@ -80,6 +88,7 @@ void OscarAnimation::startIdle() {
 	_talking = false;
 	_idle = 3;
 	_step = 130;
+	_frameDelay = 80;
 }
 
 } // End of namespace Runaway

@@ -51,6 +51,7 @@ private:
 
 	OscarAnimation _oscar;
 	RunawayAnimation _oscarAnimation, _departureAnimation;
+	Graphics::ManagedSurface _sheriffBadge;
 	bool _departing = false;
 	byte _departureFrame = 0;
 	uint32 _departureTick = 0;

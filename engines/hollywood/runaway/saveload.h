@@ -145,6 +145,7 @@ struct RunawaySaveState {
 	struct Finale {
 		byte doritaMet = 0, mediumDiscussed = 0, mediumTests = 0, seanceComplete = 0;
 		byte oscarAway = 0, gangsters = 0, moneyFound = 0, nunsHabit = 0;
+		byte oscarNeedsRifle = 0;
 		byte trailerFound = 0; // Unknown, directions from Saturn, visited.
 		byte recordingPlan = 0, recordings = 0, ginaUpdates = 0, ginaVisitPending = 0;
 		byte gangstersMet = 0, gangsterBag = 0; // Bag: absent, present, examined, taken.

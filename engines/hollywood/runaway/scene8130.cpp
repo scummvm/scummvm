@@ -54,7 +54,16 @@ Scene8130::Scene8130(RunawayAudio &audio, RunawayInventory &inventory, const Run
 	RunawayRoomScene(audio, inventory, strings, game), _oscar(false, 6) {}
 
 bool Scene8130::loadCustomResources() {
-	return _oscarAnimation.load(_archive, 6, 106) && _departureAnimation.load(_archive, 7, 40);
+	if (!_oscarAnimation.load(_archive, 6, 106) || !_departureAnimation.load(_archive, 7, 40)) {
+		return false;
+	}
+	// Reuse the badge from the first departure frame at the idle sprite's scale.
+	const Graphics::PixelFormat format(2, 5, 6, 5, 0, 11, 5, 0, 0);
+	Graphics::ManagedSurface badge(14, 13, format);
+	_departureAnimation.draw(badge, 0, 403, -254);
+	_sheriffBadge.create(8, 7, format);
+	_sheriffBadge.blitFrom(badge, badge.getBounds(), _sheriffBadge.getBounds());
+	return true;
 }
 
 bool Scene8130::applyCustomBackgroundPatches() {
@@ -104,7 +113,8 @@ void Scene8130::resumeAmbientAudio(bool entering) {
 void Scene8130::advanceCustomGameplayLoop(uint32 delta) {
 	updateFinaleOutdoorAudio(20);
 	if (!_finale.oscarAway && !_departing) {
-		_oscar.update(_now, _random, _audio);
+		// Keep the badge unobstructed while Oscar waits for the rifle.
+		_oscar.update(_now, _random, _audio, !_finale.oscarNeedsRifle);
 	}
 }
 
@@ -133,7 +143,17 @@ bool Scene8130::updateCustomSequence() {
 
 void Scene8130::drawCustomBackgroundComposite(Graphics::ManagedSurface &viewport) {
 	if (!_finale.oscarAway && !_departing) {
-		_oscarAnimation.draw(viewport, _oscar.frame(false, 0), _camera.x, -_camera.y);
+		const uint frame = _oscar.frame(false, 0);
+		_oscarAnimation.draw(viewport, frame, _camera.x, -_camera.y);
+		if (_finale.oscarNeedsRifle) {
+			int badgeX = 456;
+			if (frame >= 76 && frame <= 94) {
+				--badgeX;
+			} else if (frame >= 101 && frame <= 104) {
+				++badgeX;
+			}
+			viewport.blitFrom(_sheriffBadge, Common::Point(badgeX - _camera.x, 215 - _camera.y));
+		}
 	}
 }
 

@@ -388,6 +388,7 @@ void RunawaySaveState::sync(Common::Serializer &s) {
 	s.syncAsByte(town.wateringCanTaken, 29);
 	s.syncAsByte(town.cellVisited, 29);
 	s.syncAsByte(hopi.cryptReturnVisited, 30);
+	s.syncAsByte(finale.oscarNeedsRifle, 31);
 }
 
 byte RunawaySaveState::chapter() const {
@@ -549,7 +550,7 @@ bool RunawaySaveState::valid() const {
 		return false;
 	}
 	if (finale.doritaMet > 1 || finale.mediumDiscussed > 1 || finale.mediumTests > 3 || finale.seanceComplete > 1 ||
-			finale.oscarAway > 1 || finale.gangsters > 2 || finale.trailerFound > 2 || finale.moneyFound > 3 ||
+			finale.oscarAway > 1 || finale.oscarNeedsRifle > 1 || finale.gangsters > 2 || finale.trailerFound > 2 || finale.moneyFound > 3 ||
 			finale.nunsHabit > 2 || finale.recordingPlan > 1 || finale.recordings > 3 || finale.ginaUpdates > 7 ||
 			finale.ginaVisitPending > 1 || finale.gangstersMet > 1 || finale.gangsterBag > 3) {
 		return false;
@@ -590,7 +591,7 @@ bool RunawaySaveState::read(Common::SeekableReadStream &stream) {
 	if (stream.readUint32BE() != MKTAG('R', 'U', 'N', 'A'))
 		return false;
 	const uint16 version = stream.readUint16LE();
-	if (version < 1 || version > 30)
+	if (version < 1 || version > 31)
 		return false;
 	Common::Serializer s(&stream, nullptr);
 	s.setVersion(version);
@@ -620,9 +621,9 @@ bool RunawaySaveState::write(Common::WriteStream &stream) {
 	if (!valid())
 		return false;
 	stream.writeUint32BE(MKTAG('R', 'U', 'N', 'A'));
-	stream.writeUint16LE(30);
+	stream.writeUint16LE(31);
 	Common::Serializer s(nullptr, &stream);
-	s.setVersion(30);
+	s.setVersion(31);
 	sync(s);
 	return !s.err();
 }

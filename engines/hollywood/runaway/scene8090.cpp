@@ -49,7 +49,8 @@ const RunawayResponse kResponses[] = {
 
 const RunawayItemAction kItemActions[] = {
 	{8090, 12, 4, 325}, // Offer Oscar the sheriff's badge.
-	{8090, 22, 4, 314}  // Offer raw tobacco leaves (native item 27).
+	{8090, 22, 4, 314}, // Offer raw tobacco leaves (native item 27).
+	{8090, 11, 4, 328}  // Bring the new sheriff his rifle.
 };
 
 } // End of anonymous namespace
@@ -100,6 +101,9 @@ void Scene8090::applyCustomHotspotState() {
 
 void Scene8090::prepareCustomGameplayLoop() {
 	_oscar.resume(_now);
+	if (_finale.oscarNeedsRifle) {
+		setOscarPose(13, 100, 94);
+	}
 }
 
 void Scene8090::runCustomEntrySequence() {
@@ -116,12 +120,20 @@ void Scene8090::runCustomEntrySequence() {
 		_arrivalStarted = _now;
 		break;
 	case 8093: // Oscar returns armed, ready to confront the gangsters.
-		_inventory.remove(11);
+		_finale.oscarNeedsRifle = 0;
 		_position = Common::Point(676, 510);
 		_walkPath.reset(_position);
 		_facing = 7;
-		_animatesOscar = true;
-		beginRoomAnimationRange(430, 14, 53, 0, 13, false);
+		if (_inventory.contains(11)) {
+			_inventory.select(0);
+			setOscarPose(13, 100, 94);
+			beginActorAnimation(424, 214, 11);
+			for (int frame = 9; frame >= 0; --frame) {
+				_actionFrames.push_back(frame);
+			}
+		} else {
+			deferAction(430);
+		}
 		break;
 	case 8094: // Follow Oscar's plan back to Sushi.
 		_position = Common::Point(676, 510);
@@ -215,7 +227,10 @@ bool Scene8090::drawCustomComposite(Graphics::ManagedSurface &viewport) {
 }
 
 void Scene8090::handleAnimationFrameHook() {
-	if (_roomAction == 421 && _actionStep == 22) {
+	if (_roomAction == 420 && _actionStep == 24) {
+		// The badge leaves Brian's hand and becomes part of Oscar's pose.
+		setOscarPose(13, 100, 0);
+	} else if (_roomAction == 421 && _actionStep == 22) {
 		say(20, 5, false, 1);
 		say(20, 6);
 		_actionParallel = true;
@@ -356,6 +371,13 @@ RunawayRoomScene::ActionResult Scene8090::dispatchCustomSceneAction(uint16 actio
 	case 327: // Return to the town overview.
 		leaveRoom(8350);
 		break;
+	case 328: // Give Oscar the rifle after he has asked for it.
+		if (_finale.oscarNeedsRifle && _inventory.contains(11)) {
+			leaveRoom(8093);
+		} else {
+			executeItemAction(defaultItemAction(11, 4));
+		}
+		break;
 	case 400: // Oscar resumes chewing after the conversation.
 		_oscar.startIdle();
 		break;
@@ -386,6 +408,9 @@ RunawayRoomScene::ActionResult Scene8090::dispatchCustomSceneAction(uint16 actio
 		_animatesOscar = false;
 		_oscarPose = 0;
 		_oscar.startIdle();
+		if (_finale.oscarNeedsRifle) {
+			setOscarPose(13, 100, 94);
+		}
 		_position = Common::Point(696, 510);
 		_walkPath.reset(_position);
 		_facing = 4;
@@ -426,10 +451,20 @@ RunawayRoomScene::ActionResult Scene8090::dispatchCustomSceneAction(uint16 actio
 		}
 		deferAction(423);
 		break;
-	case 423: // Arm Oscar with the borrowed rifle, or fetch it from Sushi.
-		_oscarPose = 0;
-		_oscar.startIdle();
-		leaveRoom(_inventory.contains(11) ? 8093 : 8373);
+	case 423: // Wait for the player to give Oscar the rifle in restored content.
+		if (_restoredContent) {
+			_finale.oscarNeedsRifle = 1;
+		} else {
+			_oscarPose = 0;
+			_oscar.startIdle();
+			leaveRoom(_inventory.contains(11) ? 8093 : 8373);
+		}
+		break;
+	case 1424: // Finish offering the rifle before Oscar accepts it.
+	case 430:
+		_inventory.remove(11);
+		_animatesOscar = true;
+		beginRoomAnimationRange(430, 14, 53, 0, 13, false);
 		break;
 	case 1430: // Oscar shows Brian his rifle.
 		_animatesOscar = false;
@@ -481,8 +516,15 @@ void Scene8090::startOscarConversation() {
 	_afterConversation = 400;
 	_oscar.setTalking(true);
 	_audio.stopEffect(1);
-	say(82, 0);
-	say(92, 0, false, 1);
+	if (_finale.oscarNeedsRifle) {
+		say(20, 14, false, 1);
+		if (!_inventory.contains(11)) {
+			say(20, 19);
+		}
+	} else {
+		say(82, 0);
+		say(92, 0, false, 1);
+	}
 	static const DialogueChoice topics[] = {
 		{1, 0, 0, 1, 1, 2, 255}, {1, 0, 0, 2, 2, 3, 255},
 		{1, 0, 3, 3, 3, 5, 255}, {0, 0, 3, 3, 3, 1, 255},
