@@ -135,6 +135,7 @@ MODULE_OBJS = \
 	fullpipe/taskmanager.o \
 	fullpipe/testmode.o \
 	fullpipe/tremble.o \
+	fullpipe/tutorialcontroller.o \
 	fullpipe/tutorialmanager.o
 
 ifdef USE_IMGUI

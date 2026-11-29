@@ -980,7 +980,7 @@ private:
 
 	// The children of the INVENTORY node: kept as XmlNode for CInventory::Init
 	void addInventoryNode(ParserNode *node) {
-		if (!_inventory || node->depth < 1 || node->depth > _inventoryNodes.size())
+		if (!_inventory || node->depth < 1 || (uint)node->depth > _inventoryNodes.size())
 			return;
 		XmlNode *child = _inventoryNodes[node->depth - 1]->append(node->name);
 		copyAttributes(*child, *node);

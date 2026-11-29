@@ -68,6 +68,8 @@ public:
 	void stopRotate();
 	void setOffset(float x, float y);
 	void setFixedZ(bool fixedZ) { _fixedZ = fixedZ; }
+	/** CVisibleObject::Hit of the picture of the exit */
+	bool hitPicture(float x, float y) const;
 
 private:
 	AniObject *_arrow = nullptr; // +0

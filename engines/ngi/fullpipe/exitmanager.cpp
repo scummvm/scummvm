@@ -69,6 +69,10 @@ int Exit::getSceneId() const {
 	return _scene->_sceneId;
 }
 
+bool Exit::hitPicture(float x, float y) const {
+	return _picture->hit(x, y);
+}
+
 // CExit::GetVisId (143ECE)
 int Exit::getVisId() const {
 	return _picture->_id;

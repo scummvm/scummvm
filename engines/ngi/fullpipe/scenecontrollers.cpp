@@ -28,6 +28,7 @@
 #include "ngi/fullpipe/notebook.h"
 #include "ngi/fullpipe/inventorycontroller.h"
 #include "ngi/fullpipe/liftcontroller.h"
+#include "ngi/fullpipe/tutorialcontroller.h"
 
 namespace NGI {
 
@@ -469,6 +470,9 @@ void createSceneController(int sceneId) {
 		break;
 	case SC_LIFT:
 		new LiftController(sceneId);
+		break;
+	case SC_TUTORIAL:
+		new TutorialController(sceneId);
 		break;
 	case 0: // the inventory scene (CGame +116)
 		new InventoryController(sceneId);

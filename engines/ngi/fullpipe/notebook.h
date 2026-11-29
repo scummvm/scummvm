@@ -117,6 +117,7 @@ public:
 	bool checkAutoFoil() const;
 	bool isTimerShowing() const;
 	bool isFoilHit(Common::Point pos) const;
+	void clearHints();
 
 	void updateBookMarks();
 	void showGiveButtonHint(bool timerShowing);
@@ -142,7 +143,6 @@ private:
 	int _autoFoilHint = -1;
 	int _pulseWait = 0;
 
-	void clearHints();
 	void removeFoil(uint32 elapsed);
 	void setElementVisible(const char *id, bool visible);
 	void setBonusesVisible(bool visible);
