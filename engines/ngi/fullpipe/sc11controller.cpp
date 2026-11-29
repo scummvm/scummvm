@@ -39,6 +39,7 @@
 #include "ngi/statics.h"
 #include "ngi/fullpipe/arcadeinterface.h"
 #include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/controllerhelpers.h"
 #include "ngi/fullpipe/exitmanager.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/sc11controller.h"
@@ -59,32 +60,9 @@ const double kLoseAngle = 1.8325957145940441;
 // the rotation of an object that hangs straight down (the float 1.5707964f of the code)
 const float kRotationDown = 1.5707964f;
 
-// the glue of what is not ported: one warning for every place
-void stubOnce(const char *what) {
-	static Common::HashMap<Common::String, bool> reported;
-	if (!reported.contains(what)) {
-		reported[what] = true;
-		warning("STUB/untested: %s", what);
-	}
-}
-
 // CRender +8 + +24: the widescreen margin (+8 is 0 here)
 float renderMargin() {
 	return (float)g_ngi->_wideOfs;
-}
-
-// CCommand(MESSAGE) with the parameters "msg" and "param" as the XML loader makes it
-Command *messageCommand(const char *name, const char *param = nullptr) {
-	uint32 id = 0;
-	g_ngi->_gameProject->_objectIds.findId(name, id);
-	Command *command = new Command(0, kCmdMessage, id, 0, 0, 0, 0, 0, 0, 0);
-	command->_messageName = name;
-	command->_args["msg"] = name;
-	if (param) {
-		command->_args["param"] = param;
-	}
-	command->_excFlags = 2;
-	return command;
 }
 
 // CInteractionController::FindInteraction(name, 0, 0): looked up by objects, the name is checked
@@ -94,17 +72,6 @@ Interact *findInteractionByName(const char *name, int objectId) {
 		return interaction;
 	}
 	return nullptr;
-}
-
-// CScene::RunQueue(scene, queue, state, 0): the scene takes the queue (CScene::AddQueue) and runs it, the state 4 keeps the one of the queue
-void runQueueObject(Scene *scene, MessageQueue *queue, int state) {
-	queue->_scene = scene;
-	if (state != 4) {
-		queue->_interruptState = state;
-	}
-	if (!queue->run(nullptr)) {
-		delete queue;
-	}
 }
 
 // sc_11_settings.xml (CSc11Controller::ReadSettingsXml)
@@ -416,7 +383,7 @@ void Sc11Controller::doPutBoot() {
 
 // CSc11Controller::HideButtons (174CE8): the arcade buttons slide out (GUI positions are integers)
 void Sc11Controller::hideButtons(uint32 elapsed) {
-	stubOnce("CSc11Controller::HideButtons/UpdateButtons: the positions of GuiElement are integers, the original has floats (the steps of 0.15 per millisecond are truncated)");
+	warnOnce("CSc11Controller::HideButtons/UpdateButtons: the positions of GuiElement are integers, the original has floats (the steps of 0.15 per millisecond are truncated)");
 	if (_leftRightButton->_visible) {
 		const float width = (float)_leftRightButton->_size.x;
 		float x = (float)_leftRightButton->_pos.x;
@@ -443,7 +410,7 @@ void Sc11Controller::updateButtons(uint32 elapsed) {
 		hideButtons(elapsed);
 		return;
 	}
-	stubOnce("CSc11Controller::HideButtons/UpdateButtons: the positions of GuiElement are integers, the original has floats (the steps of 0.15 per millisecond are truncated)");
+	warnOnce("CSc11Controller::HideButtons/UpdateButtons: the positions of GuiElement are integers, the original has floats (the steps of 0.15 per millisecond are truncated)");
 	if (_leftRightButton->_visible) {
 		const float x = (float)_leftRightButton->_pos.x;
 		const float limit = 50.0f - renderMargin();
@@ -499,8 +466,8 @@ void Sc11Controller::doRetire() {
 	hero()->setPosition(Common::Point(685, 373));
 	hero()->startMovement(MV_MAN11_JUMPFROMSWING, 0, -1);
 	_follow = hero();
-	stubOnce("CHintManager::HideHint (CSc11Controller::DoRetire, DoWinArcade, OnRButtonDown, SkipArcade, OnHide): the hints are not ported");
-	stubOnce("CBaseSettings::SetSaving (CSc11Controller): saving is not switched off and on during the arcade");
+	warnOnce("CHintManager::HideHint (CSc11Controller::DoRetire, DoWinArcade, OnRButtonDown, SkipArcade, OnHide): the hints are not ported");
+	warnOnce("CBaseSettings::SetSaving (CSc11Controller): saving is not switched off and on during the arcade");
 }
 
 // CSc11Controller::DoWinArcade (175128): the key W of the original; SC_5 through TrubaUp
@@ -509,8 +476,8 @@ void Sc11Controller::doWinArcade() {
 		_arcadeRunning = false;
 		leaveSwing();
 		g_ngi->_gameLoader->setScene(SC_5, TrubaUp);
-		stubOnce("CHintManager::HideHint (CSc11Controller::DoRetire, DoWinArcade, OnRButtonDown, SkipArcade, OnHide): the hints are not ported");
-		stubOnce("CBaseSettings::SetSaving (CSc11Controller): saving is not switched off and on during the arcade");
+		warnOnce("CHintManager::HideHint (CSc11Controller::DoRetire, DoWinArcade, OnRButtonDown, SkipArcade, OnHide): the hints are not ported");
+		warnOnce("CBaseSettings::SetSaving (CSc11Controller): saving is not switched off and on during the arcade");
 	}
 }
 
@@ -522,7 +489,7 @@ void Sc11Controller::startArcade() {
 		arcade.init(380.0f, -100.0f, 64.0f, 0.0f, 1, 0, true);
 		arcade.scrollIn();
 	}
-	stubOnce("CBaseSettings::SetSaving (CSc11Controller): saving is not switched off and on during the arcade");
+	warnOnce("CBaseSettings::SetSaving (CSc11Controller): saving is not switched off and on during the arcade");
 	_arcadeRunning = true;
 	_scene->_motionController->deactivate();
 	getGameLoaderInteractionController()->_enabled = false;
@@ -540,7 +507,7 @@ void Sc11Controller::startArcade() {
 	_swingMan->_rotation = kRotationDown;
 	_targetX = (1150.0f - ((float)_scene->_x + (float)g_ngi->gameWidth())) + renderMargin();
 	g_ngi->_aniHandler->detachAllObjects();
-	stubOnce("CHintManager::ShowHint / SetHideCondition (CSc11Controller::StartArcade): the hints are not ported");
+	warnOnce("CHintManager::ShowHint / SetHideCondition (CSc11Controller::StartArcade): the hints are not ported");
 }
 
 // CSc11Controller::DoJumpToTruba (175308): the man jumps over the pipe, then SC_5
@@ -578,7 +545,7 @@ void Sc11Controller::doJumpToTruba() {
 		AniObject *biglu = tubeScene ? tubeScene->findAniObjectById(ANI_BIGLUK, 0) : nullptr;
 		if (biglu && biglu->_statics->_staticsId == ST_BLK_OPEN) {
 			if (g_ngi->getStateId(sO_WeirdWacko) == g_ngi->getStateValue(sO_WeirdWacko, sO_WithPlunger)) {
-				queue->addCommandToEnd(messageCommand("MSG_SHOW_UPSELL", "2"));
+				queue->addCommandToEnd(messageCommand("MSG_SHOW_UPSELL", 0, 2, "2"));
 			}
 		}
 		Command *pause = new Command(0, kCmdPause, 36, 0, 0, 0, 1, 0, 0, 0);
@@ -590,7 +557,7 @@ void Sc11Controller::doJumpToTruba() {
 		setScene->_args["entr"] = "TrubaUp";
 		setScene->_excFlags = 2;
 		queue->addCommandToEnd(setScene);
-		runQueueObject(_scene, queue, 4);
+		_scene->runQueueObject(queue, nullptr, 4);
 		if (g_ngi->getStateId(sO_Swingie) == g_ngi->getStateValue(sO_Swingie, sO_IsStandingInCorner)) {
 			g_ngi->setState(sO_Swingie, g_ngi->getStateValue(sO_Swingie, sO_IsSitting));
 		}
@@ -611,10 +578,10 @@ void Sc11Controller::skipArcade() {
 		doJumpToTruba();
 		_arcadeRunning = false;
 		_hint->_flags &= ~4;
-		stubOnce("CHintManager::HideHint (CSc11Controller::DoRetire, DoWinArcade, OnRButtonDown, SkipArcade, OnHide): the hints are not ported");
+		warnOnce("CHintManager::HideHint (CSc11Controller::DoRetire, DoWinArcade, OnRButtonDown, SkipArcade, OnHide): the hints are not ported");
 		_scene->_behaviorController->disableAllMusic();
-		stubOnce("CBehaviorController::EnableSound (CSc11Controller): SND_MUS_7 / SND_MUS_11 are not switched on");
-		stubOnce("CBaseSettings::SetSaving (CSc11Controller): saving is not switched off and on during the arcade");
+		warnOnce("CBehaviorController::EnableSound (CSc11Controller): SND_MUS_7 / SND_MUS_11 are not switched on");
+		warnOnce("CBaseSettings::SetSaving (CSc11Controller): saving is not switched off and on during the arcade");
 	} else {
 		_skipArcade = true;
 	}
@@ -647,7 +614,7 @@ void Sc11Controller::doBumpTruba(double angle) {
 		queue->_interruptState = 2;
 		_crySound = SND_11_022;
 		queue->addCommandToEnd(messageCommand("MSG_SC11_RESTARTMAN"));
-		runQueueObject(_scene, queue, 4);
+		_scene->runQueueObject(queue, nullptr, 4);
 	}
 }
 
@@ -683,7 +650,7 @@ void Sc11Controller::doMissTruba(double angle) {
 		queue->_interruptState = 2;
 		_crySound = SND_11_022;
 		queue->addCommandToEnd(messageCommand("MSG_SC11_RESTARTMAN"));
-		runQueueObject(_scene, queue, 4);
+		_scene->runQueueObject(queue, nullptr, 4);
 	}
 }
 
@@ -707,7 +674,7 @@ void Sc11Controller::onRButtonDown() {
 	}
 
 	if (angle < _minAngle || angle > _maxAngle || _swingSpeed > (double)_minSpeed) {
-		stubOnce("CSc11Controller::OnRButtonDown: CAchievementsManager::BlockActivatingCounter for ACHIEVEMENT_ARCADE_11, the achievements are not ported");
+		warnOnce("CSc11Controller::OnRButtonDown: CAchievementsManager::BlockActivatingCounter for ACHIEVEMENT_ARCADE_11, the achievements are not ported");
 		if (angle >= _minAngle || _swingSpeed < (double)_minSpeed) {
 			doMissTruba((double)(float)(angle / _minAngle) * _swingSpeed / (double)_minSpeed);
 		} else {
@@ -715,17 +682,17 @@ void Sc11Controller::onRButtonDown() {
 		}
 		g_ngi->arcadeInterface().scrollOut();
 	} else {
-		stubOnce("CSc11Controller::OnRButtonDown: CAchievementsManager::AddActivatingCounter for ACHIEVEMENT_ARCADE_11, the achievements are not ported");
+		warnOnce("CSc11Controller::OnRButtonDown: CAchievementsManager::AddActivatingCounter for ACHIEVEMENT_ARCADE_11, the achievements are not ported");
 		g_ngi->arcadeInterface().incCounter();
 		doJumpToTruba();
 		g_ngi->arcadeInterface().incCounter();
 	}
 	_arcadeRunning = false;
 	_hint->_flags &= ~4;
-	stubOnce("CHintManager::HideHint (CSc11Controller::DoRetire, DoWinArcade, OnRButtonDown, SkipArcade, OnHide): the hints are not ported");
+	warnOnce("CHintManager::HideHint (CSc11Controller::DoRetire, DoWinArcade, OnRButtonDown, SkipArcade, OnHide): the hints are not ported");
 	_scene->_behaviorController->disableAllMusic();
-	stubOnce("CBehaviorController::EnableSound (CSc11Controller): SND_MUS_7 / SND_MUS_11 are not switched on");
-	stubOnce("CBaseSettings::SetSaving (CSc11Controller): saving is not switched off and on during the arcade");
+	warnOnce("CBehaviorController::EnableSound (CSc11Controller): SND_MUS_7 / SND_MUS_11 are not switched on");
+	warnOnce("CBaseSettings::SetSaving (CSc11Controller): saving is not switched off and on during the arcade");
 	// the analytics events of a lost arcade are not ported
 }
 
@@ -889,7 +856,7 @@ void Sc11Controller::onShow() {
 
 	if (g_ngi->getStateId(sO_DudeHasJumped) == g_ngi->getStateValue(sO_DudeHasJumped, sO_Yes)) {
 		_scene->_behaviorController->disableAllMusic();
-		stubOnce("CBehaviorController::EnableSound (CSc11Controller): SND_MUS_7 / SND_MUS_11 are not switched on");
+		warnOnce("CBehaviorController::EnableSound (CSc11Controller): SND_MUS_7 / SND_MUS_11 are not switched on");
 	}
 
 	if (_scene->_currentEntranceId == 0) {
@@ -912,14 +879,14 @@ void Sc11Controller::onShow() {
 void Sc11Controller::onHide() {
 	const bool logic = controllerRunsSceneLogic();
 	if (logic) {
-		stubOnce("CBaseSettings::SetSaving (CSc11Controller): saving is not switched off and on during the arcade");
+		warnOnce("CBaseSettings::SetSaving (CSc11Controller): saving is not switched off and on during the arcade");
 		g_ngi->arcadeInterface().scrollOut();
 	}
 	FPController::onHide();
 	if (logic) {
 		g_ngi->_exitManager->resetExitIntersect(PIC_SC11_LTRUBA, false);
-		stubOnce("CAniObject::UnloadMovement / CPreloadManager::OnUnloadMove (CSc11Controller::OnHide): MV_KCH_MOVE2 is not unloaded");
-		stubOnce("CHintManager::HideHint (CSc11Controller::DoRetire, DoWinArcade, OnRButtonDown, SkipArcade, OnHide): the hints are not ported");
+		warnOnce("CAniObject::UnloadMovement / CPreloadManager::OnUnloadMove (CSc11Controller::OnHide): MV_KCH_MOVE2 is not unloaded");
+		warnOnce("CHintManager::HideHint (CSc11Controller::DoRetire, DoWinArcade, OnRButtonDown, SkipArcade, OnHide): the hints are not ported");
 	}
 }
 
@@ -1130,7 +1097,7 @@ void Sc11Controller::updateScroll() {
 	bool smooth = _arcadeRunning;
 	if (!smooth) {
 		// INT_071 (the man jumps to the swing) runs while its current command (+56) is not -1
-		stubOnce("CSc11Controller::UpdateScroll: the running state of the queue of the interaction INT_071 (CMessageQueue +56) is not known, it counts as not running");
+		warnOnce("CSc11Controller::UpdateScroll: the running state of the queue of the interaction INT_071 (CMessageQueue +56) is not known, it counts as not running");
 	}
 	_smooth = smooth;
 	if (_follow) {
