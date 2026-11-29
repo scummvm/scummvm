@@ -321,6 +321,25 @@ Common::Rect GameObject::getBounds() const {
 	return Common::Rect(topLeft.x, topLeft.y, topLeft.x + static_cast<int>(size.x * _scaleX), topLeft.y + static_cast<int>(size.y * _scaleY));
 }
 
+Common::Point GameObject::getPosition() const {
+	Common::Point topLeft;
+	Common::Point anchor;
+	Dims size;
+	if (!textureQuad(this, topLeft, size, anchor))
+		return Common::Point(_x, _y);
+	return topLeft;
+}
+
+void GameObject::setPosition(Common::Point topLeft) {
+	Common::Point current;
+	Common::Point anchor;
+	Dims size;
+	if (!textureQuad(this, current, size, anchor))
+		setPos(topLeft.x, topLeft.y);
+	else
+		setPos(topLeft.x + anchor.x, topLeft.y + anchor.y);
+}
+
 Common::Point GameObject::getCenter() const {
 	Common::Point topLeft;
 	Common::Point anchor;

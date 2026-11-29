@@ -284,7 +284,7 @@ void TutorialController::start() {
 		return;
 	}
 	_man = _scene->findAniObjectById(ANI_SC_TUTORIAL_BEARDED, 0);
-	_man->setPos(tutorial->_beardedX, tutorial->_beardedY);
+	_man->setPosition(Common::Point(tutorial->_beardedX, tutorial->_beardedY));
 	_man->_flags |= 4;
 	Movement *fall = _man->getMovement(MOV_SC_TUTORIAL_BEARDED_FALL);
 	fall->_phases[0]->_delayMs = tutorial->_isArcade ? 1000 : 0;
@@ -395,7 +395,7 @@ void TutorialController::checkArrowPos() {
 		const TutorialArrow &arrow = tutorial->getArrowData(i);
 		if (arrow.shown && arrow.sceneId == scene->_sceneId) {
 			GameObject *object = scene->findVisibleObject(arrow.objectId, 0);
-			_arrows[i]->setPos((object->_x - scene->_x) + arrow.offsetX, (object->_y - scene->_y) + arrow.offsetY);
+			_arrows[i]->setPosition(Common::Point((object->getPosition().x - scene->_x) + arrow.offsetX, (object->getPosition().y - scene->_y) + arrow.offsetY));
 		}
 	}
 }
@@ -472,15 +472,7 @@ void TutorialController::loadLayout() {
 		_state = 2;
 		return;
 	}
-	// CVisibleObject::GetPosition is the top left of the picture; the position of an animation here is its pivot (the one that AniObject::render subtracts,
-	// mirrored for an object that faces the other way)
-	Common::Point manPos(_man->_x, _man->_y);
-	if (const Phase *phase = _man->_movement ? _man->_movement->_curPhase : _man->_statics) {
-		Common::Point anchor = _man->getSomeXY();
-		if (_man->_flags & 8)
-			anchor.x = phase->getDimensions().x - anchor.x;
-		manPos -= anchor;
-	}
+	const Common::Point manPos = _man->getPosition();
 	const Common::Point manSize = _man->getSize();
 	const Common::Point cloudSize = _cloud->getSize();
 	float cloudY = manPos.y + manSize.y;
@@ -566,7 +558,7 @@ void TutorialController::loadLayout() {
 			}
 		}
 		if (ani) {
-			ani->setPos(arrow.x, arrow.y);
+			ani->setPosition(Common::Point(arrow.x, arrow.y));
 			ani->_rotation = Math::deg2rad((float)arrow.angle);
 			// CAniObject::StartMovement rewinds a running movement first (the arrow of the scene still runs the one of the tutorial before)
 			if (ani->_movement)
