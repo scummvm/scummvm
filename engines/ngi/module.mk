@@ -91,6 +91,7 @@ MODULE_OBJS = \
 	fullpipe/notebook.o \
 	fullpipe/sc04controller.o \
 	fullpipe/sc06controller.o \
+	fullpipe/sc08controller.o \
 	fullpipe/scene01.o \
 	fullpipe/scene02.o \
 	fullpipe/scene03.o \
