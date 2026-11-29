@@ -226,7 +226,8 @@ void Sc04Controller::checkTutorial() {
 			changed = false;
 	} else if (_tutorial == "EXTRA_TUTORIAL_USE_DEVICES") {
 		// CFlurryEventManager::Event("show_hint_tools_use") is the analytics of the original: not ported
-		if (_arcade)
+		// +580: arcade runs; not started here yet, the Windows handler keeps it (scene04_soundPlaying)
+		if (controllerRunsSceneLogic() ? _arcade : g_vars->scene04_soundPlaying)
 			_tutorial = "ARCADE_TUTORIAL_04";
 		else
 			changed = false;
