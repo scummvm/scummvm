@@ -22,10 +22,19 @@
 #ifndef NGI_INVENTORY_H
 #define NGI_INVENTORY_H
 
+#include "common/array.h"
+#include "common/str.h"
+
+#include "ngi/scene.h"
+#include "ngi/utils.h"
+#include "ngi/xmlnode.h"
+
 namespace NGI {
 
 class Scene;
 class BigPicture;
+class BitmapFont;
+class MessageQueue;
 
 struct InventoryPoolItem {
 	int16 id;
@@ -134,6 +143,190 @@ class Inventory2 : public InventoryData {
 	void render();
 
 	void removeAllItems();
+};
+
+/** CInventoryItem: an item of the inventory bar (egg, coin, ...); pictures are in scene SC_INV */
+class InventoryItem : public CObject {
+public:
+	InventoryItem();
+	~InventoryItem() override;
+
+	/** CInventoryItem::Init: colors and fonts come from the INVENTORY node (CInventory::Init) */
+	void init(const XmlNode &node, const BitmapFont *counterFont, const XmlColor &counterColor, const BitmapFont *textFont, const XmlColor &textColor,
+			float scaleSpeed, float maxScale, float minScale, bool autoCombine, const XmlVector2 &cursorOfs, PictureObject *itemPicture);
+	/** CInventoryItem::SetXmlData: "counter" and "presentDelay" */
+	void setXmlData(const XmlNode &node);
+	/** CInventoryItem::OnUpdate: the queue and the growing of the picture when an item is added */
+	void onUpdate(uint32 elapsed);
+
+	void setPos(int x, int y);
+	Common::Point getPos() const;
+	void setCenter(Common::Point center);
+	Common::Point getCenter() const;
+	/** CInventoryItem::GetSize: the size of the picture without the scale of the item */
+	void getSize(float &width, float &height) const;
+	bool hit(float x, float y) const;
+	int getCursorType(float x, float y) const;
+	void onMouseMove(uint32 id, float x, float y);
+	void setCounter(int counter);
+	void addCounter(int delta);
+	void setState(int state) { _state = state; }
+	void render(float scrollX, float scrollY, bool printCounter);
+	void renderName();
+	uint getNumAssemblies() const { return _isPartOf.size(); }
+	Common::String getAssembly(int index) const;
+	/** CInventoryItem::PushIsPart: the item is a part of the assembly `itemId` */
+	void pushIsPart(const Common::String &itemId);
+	/** CInventoryItem::CheckCombines: first assembly whose parts are all in the inventory */
+	InventoryItem *checkCombines(bool addResult, bool consume);
+	bool isCombine() const;
+	void checkCursorObj();
+	bool tryTakeFromCursor(float x, float y);
+	bool tryPutOnCursor(float x, float y, bool needHit);
+	bool runQueue();
+
+	Common::String _id; // +8: the XML id (ANI_INV_EGG)
+	float _offsetX = 0; // +12: where the picture of the item is inside the extra picture (pic_item)
+	float _offsetY = 0; // +16
+	PictureObject *_picture = nullptr; // +20: "vis"
+	PictureObject *_pictureSelected = nullptr; // +24: "visSel"
+	PictureObject *_picturePlate = nullptr; // +28: owned copy of "pic_item" of the INVENTORY node
+	/** +32: CONSISTS id -> num, the parts of an assembly (std::map: the keys are sorted) */
+	Common::Array<Common::Pair<Common::String, int> > _consists;
+	Common::Array<Common::String> _isPartOf; // +56
+	int _cursor = 1; // +68: "cursor"
+	float _cursorOfsX = 0; // +72
+	float _cursorOfsY = 0; // +76
+	int _counter = 0; // +80
+	const BitmapFont *_counterFont = nullptr; // +84
+	const BitmapFont *_textFont = nullptr; // +88: the font of the name under the cursor
+	MessageQueue *_queue = nullptr; // +92: "QUEUE" on add (STUB: XML node queues are not read)
+	bool _hovered = false; // +96
+	bool _clickable = true; // +97
+	int _scaleState = 0; // +100: 1 growing, 2 shrinking after the item was added
+	float _scaleX = 1.0f; // +104
+	float _scaleY = 1.0f; // +108
+	float _scaleSpeed = 0; // +112
+	float _maxScale = 1.0f; // +116
+	float _minScale = 1.0f; // +120
+	XmlColor _counterColor; // +124
+	XmlColor _textColor; // +140
+	bool _autoCombine = false; // +156
+	bool _addNext = true; // +157
+	int _state = 0; // +160: 1 draws the selected picture (CInventory::SetItemsState)
+	int _presentDelay = 0; // +164: grows while the item is in the inventory
+	bool _warnedFont = false;
+};
+
+/** CInventory: the inventory bar scene (id 0, inventory.xml); Windows games use Inventory2 */
+class Inventory : public Scene {
+public:
+	Inventory();
+	~Inventory() override;
+
+	/** CInventory::Init: items, sounds and assembly pictures of the INVENTORY node */
+	void init();
+	/** CInventory::SetXmlData: the saved state of the items ("counter", "presentDelay") */
+	void setXmlData(const XmlNode &node);
+	/** CInventory::CleanXml */
+	void cleanXml();
+	/** CInventory::SaveXml (CGObject::SaveXml: the object saves itself to GetSavePath) */
+	void saveXml(bool flag);
+
+	InventoryItem *getItem(uint pictureId) const;
+	InventoryItem *getItemAtPos(float x, float y) const;
+	InventoryItem *getItemByName(const Common::String &id) const;
+
+	bool update(int elapsed) override;
+	void render(bool clear = true) override;
+	void renderBottom();
+	void renderTop();
+	void renderAssembly();
+	void onShow() override { Scene::onShow(); }
+	void onHide() override;
+	void onStartQueue();
+	void onStopQueue() { _queueRunning = false; }
+	bool onMouseLKeyDown(uint32 id, float x, float y) override;
+	bool onMouseLKeyUp(uint32 id, float x, float y) override;
+	bool onMouseRKeyDown(uint32 id, float x, float y) override;
+	bool onMouseRKeyUp(uint32 id, float x, float y) override;
+	bool onMouseMove(uint32 id, float x, float y) override;
+	/** CInventory::GetCursorType (the position is the one of the screen) */
+	int getCursorType(float x, float y);
+	/** CInventory::Hit */
+	bool hit(float x, float y);
+
+	// the list of the visible items and their positions
+	void recalcItemPos();
+	bool isExistVisibleItem(InventoryItem *item) const;
+	int getNumInvisibleItems(bool total) const;
+	void setScrollingPos(float position);
+	float getScrollingPos() const;
+	int getNumVisibleItems() const;
+	int getNumRealItems() const;
+	bool isVisibleItem(InventoryItem *item) const;
+	void setItemsState(int state);
+	void next();
+	void prev();
+	bool setItemVisible(InventoryItem *item, bool flag);
+	void setVisibleScroll();
+	bool addVisibleItem(InventoryItem *item);
+	bool removeVisibleItem(InventoryItem *item);
+	void renewVisibleItem(InventoryItem *item);
+
+	// the items
+	void addItem(const Common::String &id, int count);
+	void addItem(InventoryItem *item, int count);
+	void removeItem(const Common::String &id, int count);
+	void removeItem(InventoryItem *item, int count);
+	void removeAllItems();
+	bool isItemInAssembly(const Common::String &id) const;
+	bool isExistAssemblies() const;
+	bool isExistGeneralAssemblies(InventoryItem *first, InventoryItem *second) const;
+	bool disassembleItem(const Common::String &id);
+	InventoryItem *checkCombine(InventoryItem *first, InventoryItem *second, bool addResult);
+
+	// the items and the cursor
+	bool putOnCursor(const Common::String &id);
+	bool putOnCursor(uint pictureId);
+	bool putOnCursor(float x, float y);
+	bool takeFromCursor(float x, float y);
+	bool onFirstAction(float x, float y);
+	bool onSecondAction(float x, float y);
+
+	/** CInventory::PostMessageToScenes: the inventory and then the current scene get the message */
+	void postMessageToScenes(const Common::String &name, const Common::String &param);
+
+	float _areaX = 0; // +396
+	float _areaY = 0; // +400
+	float _areaWidth = 1024.0f; // +404
+	float _areaHeight = 100.0f; // +408
+	int _firstVisible = 0; // +412: the index of the first visible item that is shown
+	float _interval = 0; // +416
+	Common::Array<InventoryItem *> _items; // +420: all the items of inventory.xml, owned
+	Common::Array<InventoryItem *> _visibleItems; // +432: the items that are in the bar
+	int _assemblyShowTime = 0; // +444: "time_show"
+	int _assemblyTimer = 0; // +448
+	int _assemblyFlashTime = -1; // +452: -1 when no assembly is shown
+	int _assemblyFlashes = 0; // +456: "num_flash"
+	int _assemblyFlashCounter = 0; // +460
+	bool _assemblyFlashOn = false; // +464
+	bool _assemblyShown = false; // +465
+	Common::Array<InventoryItem *> _assemblies; // +468: assemblies found when an item was added
+	Common::Array<PictureObject *> _assemblyPictures; // +480: "pics" of ACCEMBLY per part count
+	int _soundAddItem = 0; // +492
+	int _soundAssembly = 0; // +496
+	int _soundClickItem = 0; // +500
+	int _soundUnclickItem = 0; // +504
+	int _soundAssemblyError = 0; // +508
+	InventoryItem *_selectedItem = nullptr; // +512: item under the cursor (OnFirst/SecondAction)
+	bool _autoCombine = false; // +516
+	bool _clearOnHide = true; // +517
+	int _mode = 0; // +520
+	/** CGObject +5: set while a queue of the scene runs */
+	bool _queueRunning = false;
+	/** CScene +76: the document of inventory.xml, owned; its first child is the INVENTORY node */
+	Common::ScopedPtr<XmlNode> _xmlDocument;
 };
 
 } // End of namespace NGI

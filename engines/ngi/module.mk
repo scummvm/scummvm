@@ -29,6 +29,7 @@ MODULE_OBJS = \
 	statesaver.o \
 	statics.o \
 	utils.o \
+	xmlnode.o \
 	xmlproject.o \
 	zcontroller.o \
 	box2d/Collision/Shapes/b2ChainShape.o \

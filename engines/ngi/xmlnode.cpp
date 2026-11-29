@@ -1,0 +1,153 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "common/tokenizer.h"
+
+#include "ngi/xmlnode.h"
+
+namespace NGI {
+
+namespace {
+
+const XmlNode emptyNode;
+
+// PP_Split(string, 32): the numbers of the attribute, a missing one is 0 (CXmlNode::AttrVector2)
+Common::Array<Common::String> splitBySpace(const Common::String &text) {
+	Common::Array<Common::String> parts;
+	Common::StringTokenizer tokenizer(text, " ");
+	while (!tokenizer.empty())
+		parts.push_back(tokenizer.nextToken());
+	return parts;
+}
+
+float numberOf(const Common::Array<Common::String> &parts, uint index) {
+	return index < parts.size() ? strtof(parts[index].c_str(), nullptr) : 0.0f;
+}
+
+} // End of anonymous namespace
+
+XmlNode::~XmlNode() {
+	for (uint i = 0; i < _children.size(); i++)
+		delete _children[i];
+}
+
+const Common::String *XmlNode::findAttr(const char *name) const {
+	if (!_valid)
+		return nullptr;
+	for (uint i = 0; i < _attrNames.size(); i++) {
+		if (_attrNames[i] == name)
+			return &_attrValues[i];
+	}
+	return nullptr;
+}
+
+bool XmlNode::checkAttr(const char *name) const {
+	return findAttr(name) != nullptr;
+}
+
+bool XmlNode::checkChild(const char *name) const {
+	for (uint i = 0; i < _children.size(); i++) {
+		if (_children[i]->_name == name)
+			return true;
+	}
+	return false;
+}
+
+const XmlNode &XmlNode::child(const char *name) const {
+	for (uint i = 0; i < _children.size(); i++) {
+		if (_children[i]->_name == name)
+			return *_children[i];
+	}
+	return emptyNode;
+}
+
+const XmlNode &XmlNode::first() const {
+	return _children.empty() ? emptyNode : *_children[0];
+}
+
+const char *XmlNode::attrStr(const char *name, const char *defaultValue) const {
+	const Common::String *value = findAttr(name);
+	return value ? value->c_str() : defaultValue;
+}
+
+int XmlNode::attrInt(const char *name, int defaultValue) const {
+	const Common::String *value = findAttr(name);
+	return value ? atoi(value->c_str()) : defaultValue;
+}
+
+bool XmlNode::attrBool(const char *name, bool defaultValue) const {
+	const Common::String *value = findAttr(name);
+	if (!value)
+		return defaultValue;
+	// the first character: '1', 't' or 'T', 'y' or 'Y'
+	const char c = value->empty() ? 0 : value->firstChar();
+	return c == '1' || c == 't' || c == 'T' || c == 'y' || c == 'Y';
+}
+
+float XmlNode::attrFloat(const char *name, float defaultValue) const {
+	const Common::String *value = findAttr(name);
+	return value ? strtof(value->c_str(), nullptr) : defaultValue;
+}
+
+XmlVector2 XmlNode::attrVector2(const char *name, float defaultX, float defaultY) const {
+	XmlVector2 result;
+	const Common::String text = attrStr(name, "");
+	if (text.empty()) {
+		result.x = defaultX;
+		result.y = defaultY;
+		return result;
+	}
+	const Common::Array<Common::String> parts = splitBySpace(text);
+	result.x = numberOf(parts, 0);
+	result.y = numberOf(parts, 1);
+	return result;
+}
+
+XmlColor XmlNode::attrColor(const char *name, float defaultR, float defaultG, float defaultB, float defaultA) const {
+	XmlColor result;
+	const Common::String text = attrStr(name, "");
+	if (text.empty()) {
+		result.r = defaultR;
+		result.g = defaultG;
+		result.b = defaultB;
+		result.a = defaultA;
+		return result;
+	}
+	const Common::Array<Common::String> parts = splitBySpace(text);
+	result.r = numberOf(parts, 0);
+	result.g = numberOf(parts, 1);
+	result.b = numberOf(parts, 2);
+	result.a = numberOf(parts, 3);
+	return result;
+}
+
+XmlNode *XmlNode::append(const Common::String &name) {
+	XmlNode *node = new XmlNode(name);
+	_children.push_back(node);
+	return node;
+}
+
+void XmlNode::appendAttr(const Common::String &name, const Common::String &value) {
+	_attrNames.push_back(name);
+	_attrValues.push_back(value);
+}
+
+} // End of namespace NGI

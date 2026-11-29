@@ -85,6 +85,7 @@ class GameLoader;
 class GameVar;
 class CursorController;
 class Inventory2;
+class Inventory;
 struct Cursor;
 struct Entrance;
 class Command;
@@ -339,6 +340,8 @@ public:
 
 	Scene *_inventoryScene;
 	Inventory2 *_inventory2;
+	/** CGame +116: the Android inventory (scene 0 made by inventory.xml), 0 if create_inv is off */
+	Inventory *_inventory = nullptr;
 	int _currSelectedInventoryItemId;
 
 	int32 _updateTicks;

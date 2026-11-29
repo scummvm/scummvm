@@ -687,6 +687,16 @@ PictureObject *Scene::findPictureObjectById(int objId, int flags) {
 	return nullptr;
 }
 
+GameObject *Scene::findVisibleObject(int objectId, int copyId) {
+	if (PictureObject *picture = findPictureObjectById(objectId, copyId))
+		return picture;
+	for (Selection *selection : _selections) {
+		if (selection->_id == objectId && selection->_copyId == copyId)
+			return selection;
+	}
+	return findAniObjectById(objectId, copyId);
+}
+
 PictureObject *Scene::getPictureObjectByName(const Common::String &objName, int flags) {
 	for (uint i = 0; i < _pictureObjects.size(); i++) {
 		if ((_pictureObjects[i]->_title == objName) && (_pictureObjects[i]->_copyId == flags || flags == -1))

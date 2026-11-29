@@ -167,6 +167,11 @@ void PictureObject::render(Common::Point scroll) {
 }
 
 void PictureObject::renderAtPos(int x, int y) {
+	if (g_ngi->_gameVersion >= 201509) {
+		// CVisibleObject::RenderAtPos: texture at the position with the object's scale, window, rotation
+		_picture->blitTo(g_ngi->_backgroundSurface, Common::Point(x, y), getRenderParams());
+		return;
+	}
 	if (x == -1)
 		x = _x;
 	if (y == -1)
@@ -303,7 +308,8 @@ Common::Point GameObject::getSize() const {
 	Dims size;
 	if (!textureQuad(this, topLeft, size, anchor))
 		return Common::Point();
-	return Common::Point(static_cast<int>(size.x * (_windowRight - _windowLeft)), static_cast<int>(size.y * (_windowBottom - _windowTop)));
+	// CPictureObject::GetFullSize: the size of the texture is multiplied by the scale of the object
+	return Common::Point(static_cast<int>(size.x * _scaleX * (_windowRight - _windowLeft)), static_cast<int>(size.y * _scaleY * (_windowBottom - _windowTop)));
 }
 
 Common::Rect GameObject::getBounds() const {
@@ -321,8 +327,8 @@ Common::Point GameObject::getCenter() const {
 	Dims size;
 	if (!textureQuad(this, topLeft, size, anchor))
 		return Common::Point(_x, _y);
-	return topLeft + Common::Point(static_cast<int>(size.x * (_windowLeft + (_windowRight - _windowLeft) * 0.5f)),
-		static_cast<int>(size.y * (_windowTop + (_windowBottom - _windowTop) * 0.5f)));
+	return topLeft + Common::Point(static_cast<int>(size.x * _scaleX * (_windowLeft + (_windowRight - _windowLeft) * 0.5f)),
+		static_cast<int>(size.y * _scaleY * (_windowTop + (_windowBottom - _windowTop) * 0.5f)));
 }
 
 void GameObject::setCenter(Common::Point center) {
@@ -333,8 +339,8 @@ void GameObject::setCenter(Common::Point center) {
 		setPos(center.x, center.y);
 		return;
 	}
-	const Common::Point offset(static_cast<int>(size.x * (_windowLeft + (_windowRight - _windowLeft) * 0.5f)),
-		static_cast<int>(size.y * (_windowTop + (_windowBottom - _windowTop) * 0.5f)));
+	const Common::Point offset(static_cast<int>(size.x * _scaleX * (_windowLeft + (_windowRight - _windowLeft) * 0.5f)),
+		static_cast<int>(size.y * _scaleY * (_windowTop + (_windowBottom - _windowTop) * 0.5f)));
 	setPos(center.x - offset.x + anchor.x, center.y - offset.y + anchor.y);
 }
 

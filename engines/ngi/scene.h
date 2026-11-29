@@ -105,14 +105,14 @@ class Scene : public Background {
 	/** CScene +37 (SCENE putPrev): the scene is drawn over the one below it instead of replacing it */
 	bool _putPrev = false;
 	/** CScene::OnShow / OnHide: the parts that the controllers, the behaviors and the GUI need */
-	void onShow();
-	void onHide();
+	virtual void onShow();
+	virtual void onHide();
 	/** CScene::OnMouseLKeyDown ...: controller (Top), GUI, controller */
-	bool onMouseLKeyDown(uint32 id, float x, float y);
-	bool onMouseLKeyUp(uint32 id, float x, float y);
-	bool onMouseRKeyDown(uint32 id, float x, float y);
-	bool onMouseRKeyUp(uint32 id, float x, float y);
-	bool onMouseMove(uint32 id, float x, float y);
+	virtual bool onMouseLKeyDown(uint32 id, float x, float y);
+	virtual bool onMouseLKeyUp(uint32 id, float x, float y);
+	virtual bool onMouseRKeyDown(uint32 id, float x, float y);
+	virtual bool onMouseRKeyUp(uint32 id, float x, float y);
+	virtual bool onMouseMove(uint32 id, float x, float y);
 	void onKeyUp(uint32 key);
 	/** CScene::Message: the controller gets the message by its name */
 	void message(const Common::String &name, const Common::String &param, MessageQueue *queue);
@@ -141,7 +141,7 @@ class Scene : public Background {
 
 	void initStaticANIObjects();
 	void init();
-	void render(bool clear = true);
+	virtual void render(bool clear = true);
 	void renderMiddleLayer();
 	/** CScene::RenderDbg (nothing in the original calls it): outlines, enabled with --debugflags=bounds */
 	void renderDebug();
@@ -150,7 +150,7 @@ class Scene : public Background {
 	void updateScrolling2();
 
 	/** Returns true if the scene may need redrawing. */
-	bool update(int counterdiff);
+	virtual bool update(int counterdiff);
 
 	AniObject *getAniMan();
 	AniObject *findAniObjectById(int obj, int a3);
@@ -166,6 +166,8 @@ class Scene : public Background {
 
 	void setPictureObjectsFlag4();
 	PictureObject *findPictureObjectById(int objId, int flags);
+	/** CScene::FindVisibleObject: a picture, selection or animation by id and copy id */
+	GameObject *findVisibleObject(int objectId, int copyId);
 	PictureObject *getPictureObjectByName(const Common::String &name, int keyCode);
 	void removePicture(PictureObject *obj);
 	void preloadMovements(GameVar *var);
@@ -180,7 +182,7 @@ class Scene : public Background {
 
 	void stopAllSounds();
 
-  private:
+  protected:
 	template<typename T>
 	void sortRenderables(Common::Array<T*> &list, uint startIndex = 0);
 };
