@@ -350,6 +350,46 @@ Common::Point GameObject::getCenter() const {
 		static_cast<int>(size.y * _scaleY * (_windowTop + (_windowBottom - _windowTop) * 0.5f)));
 }
 
+// visible part of the scene in scene coordinates (CRender +8, +12 = 0, +24 = wide offset, +28 = 0)
+static void visibleScreenPart(const Scene *scene, float &left, float &top, float &right, float &bottom) {
+	const float renderOffsetX = (float)g_ngi->_wideOfs;
+	left = (float)scene->_x - renderOffsetX;
+	top = (float)scene->_y;
+	right = renderOffsetX + ((float)g_ngi->gameWidth() + (float)scene->_x);
+	bottom = (float)g_ngi->_backgroundSurface.h + (float)scene->_y;
+}
+
+// CVisibleObject::IsOnScreenEntirely (127682)
+bool GameObject::isOnScreenEntirely(const Scene *scene) const {
+	float left;
+	float top;
+	float right;
+	float bottom;
+	visibleScreenPart(scene, left, top, right, bottom);
+	const Common::Rect rect = getBounds();
+	if ((float)rect.left <= left || (float)rect.left >= right)
+		return false;
+	if ((float)rect.top <= top || (float)rect.top >= bottom)
+		return false;
+	if ((float)rect.right <= left || (float)rect.right >= right)
+		return false;
+	return (float)rect.bottom > top && (float)rect.bottom < bottom;
+}
+
+// CVisibleObject::IsOnScreen (12755E): the rects overlap (the vertical test first)
+bool GameObject::isOnScreen(const Scene *scene) const {
+	float left;
+	float top;
+	float right;
+	float bottom;
+	visibleScreenPart(scene, left, top, right, bottom);
+	const Common::Rect rect = getBounds();
+	const bool vertical = (top <= (float)rect.top && bottom >= (float)rect.top) || (top >= (float)rect.top && top <= (float)rect.bottom);
+	if (!vertical)
+		return false;
+	return (left <= (float)rect.left && right >= (float)rect.left) || (left >= (float)rect.left && left <= (float)rect.right);
+}
+
 void GameObject::setCenter(Common::Point center) {
 	Common::Point topLeft;
 	Common::Point anchor;

@@ -278,6 +278,21 @@ public:
 
 	MessageQueue *moveToStatic(int msgNum);
 	void setStatic(int objId);
+	/** CAniObject::SetStatic(statics, mirror) (F22BC); the overload without mirror keeps it */
+	void setStatic(int objId, bool mirror);
+	void setStatic(int objId, bool mirror, bool useMirror);
+	/** CAniObject +164: the id of the statics (0 without one) */
+	int getStaticsId() const { return _statics ? _statics->_staticsId : 0; }
+	/** CAniObject::GetCurFrame (F112C): the frame of the running movement, -1 without one */
+	int getCurFrame() const;
+	/** CAniObject::SetCurFrame (F0C76); not modelled: keepPhaseTimer, commands of skipped phases */
+	void setCurFrame(int frame, bool keepPhaseTimer = false, bool silent = false);
+	/** CAniObject::FastStartMovement (F0CC4) */
+	bool fastStartMovement(int movementId, bool reverse);
+	/** CAniObject::MoveToStatic (F1B0C), Android; moveToStatic(int) is the Windows version */
+	void moveToStaticChain(int staticsId);
+	/** CAniObject::FindMovementsBeginStatic (F15EC) */
+	Common::Array<Movement *> findMovementsBeginStatic(int excludedMovementId, int fromStaticsId, int toStaticsId, Common::Array<Movement *> visited, bool ignoreLink);
 
 	bool getPixelAtPos(int x, int y, uint32 *pixel, bool hitOnly = false);
 	bool hit(int x, int y);

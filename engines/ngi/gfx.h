@@ -207,6 +207,9 @@ class GameObject : public CObject {
 	/** CVisibleObject::GetCenter / SetCenter: the center of the window of the texture (the whole texture by default) */
 	Common::Point getCenter() const;
 	void setCenter(Common::Point center);
+	/** CVisibleObject::IsOnScreenEntirely (127682) / IsOnScreen (12755E) */
+	bool isOnScreenEntirely(const Scene *scene) const;
+	bool isOnScreen(const Scene *scene) const;
 	/** the quad of the texture as drawn (CVisibleObject::GetRect without the rotation) */
 	Common::Rect getBounds() const;
 

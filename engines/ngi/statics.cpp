@@ -19,6 +19,8 @@
  *
  */
 
+#include "common/algorithm.h"
+
 #include "ngi/ngi.h"
 
 #include "ngi/objects.h"
@@ -1187,6 +1189,14 @@ MessageQueue *AniObject::moveToStatic(int msgNum) {
 }
 
 void AniObject::setStatic(int objId) {
+	setStatic(objId, false, false);
+}
+
+void AniObject::setStatic(int objId, bool mirror) {
+	setStatic(objId, mirror, true);
+}
+
+void AniObject::setStatic(int objId, bool mirror, bool useMirror) {
 	if (g_ngi->_gameVersion < 201509) {
 		_animExFlag = 0;
 
@@ -1194,13 +1204,12 @@ void AniObject::setStatic(int objId) {
 	}
 
 	if (g_ngi->_gameVersion >= 201509) {
-		// CAniObject::SetStatic (F22BC): a running movement is rewound to its previous statics, then, when the statics changes, the anchor moves by the
-		// difference of the offsets of the two statics (the x, y of their phases, scaled), around the center of the object (rotated by its angle).
-		// The mirror argument (+64) of the original is not modelled: ScummVM objects have no mirror flag.
+		// CAniObject::SetStatic (F22BC): rewinds a running movement, then moves the anchor by the offset
+		// difference of the two statics, about the center; the mirror argument is bit 8 of the flags
 		stopMovementToPrev(false);
 		Statics *statics = getStatic(objId);
 		if (statics) {
-			if (statics != _statics) {
+			if (statics != _statics || (useMirror && mirror != ((_flags & 8) != 0))) {
 				const float oldX = _x;
 				const float oldY = _y;
 				const Dims oldSize = _statics ? _statics->getDimensions() : Dims();
@@ -1216,12 +1225,20 @@ void AniObject::setStatic(int objId) {
 				const Dims newSize = statics->getDimensions();
 				const float halfWidth = newSize.x * 0.5f * _scaleX;
 				const float halfHeight = newSize.y * 0.5f * _scaleY;
-				const float dx = newX + halfWidth - centerX;
+				float dx = newX + halfWidth - centerX;
 				const float dy = newY + halfHeight - centerY;
+				if (useMirror && mirror)
+					dx = -dx;
 				const float c = cosf(_rotation);
 				const float sn = sinf(_rotation);
 				_x = (centerX + (dx * c - dy * sn)) - halfWidth;
 				_y = (centerY + (dx * sn + dy * c)) - halfHeight;
+			}
+			if (useMirror) {
+				if (mirror)
+					_flags |= 8;
+				else
+					_flags &= ~8;
 			}
 			if (_movement) // not rewound (no running flag): drop it
 				_movement = nullptr;
@@ -1244,6 +1261,175 @@ void AniObject::setStatic(int objId) {
 
 		_messageQueueId = 0;
 	}
+}
+
+// CAniObject::GetCurFrame (F112C)
+int AniObject::getCurFrame() const {
+	return _movement ? _movement->_curFrame : -1;
+}
+
+// CAniObject::SetCurFrame (F0C76)
+void AniObject::setCurFrame(int frame, bool keepPhaseTimer, bool silent) {
+	if (!_movement)
+		return;
+	static bool reported = false;
+	if (!silent && !reported) {
+		reported = true;
+		warning("STUB/untested: CAniObject::SetCurFrame: the commands and sounds of the phases that are stepped over are not run, the flag +63 is not kept");
+	}
+	_movement->setCurFrame(frame);
+	setPos(_movement->_x, _movement->_y);
+}
+
+// CAniObject::FastStartMovement (F0CC4): StartMovement, last frame (first if reversed),
+// StopMovement(0); the silent flag (CMovement::SetNext a12) is not modelled
+bool AniObject::fastStartMovement(int movementId, bool reverse) {
+	static bool reported = false;
+	if (!reported) {
+		reported = true;
+		warning("STUB/untested: CAniObject::FastStartMovement: the silent flag of CMovement::Start is not modelled");
+	}
+	if (!startMovement(movementId, 0, -1, (_flags & 8) != 0, false, reverse, -1))
+		return false;
+	int frame = 0;
+	if (!reverse) {
+		Movement *movement = _movement;
+		frame = (int)(movement->_currMovement ? movement->_currMovement->_phases.size() : movement->_phases.size()) - 1;
+	}
+	setCurFrame(frame, true, true);
+	stopMovement();
+	return true;
+}
+
+static bool movementIdLess(const Movement *a, const Movement *b) {
+	return a->_id < b->_id;
+}
+
+// CAniObject::FindMovementsBeginStatic (F15EC): depth first search from the statics to the
+// target, by id; forwards only linked movements, reversed those that end at the statics
+Common::Array<Movement *> AniObject::findMovementsBeginStatic(int excludedMovementId, int fromStaticsId, int toStaticsId, Common::Array<Movement *> visited, bool ignoreLink) {
+	Common::Array<Movement *> result;
+	Common::Array<Movement *> candidates;
+	Common::Array<Movement *> sorted = _movements;
+	Common::sort(sorted.begin(), sorted.end(), movementIdLess);
+
+	for (Movement *movement : sorted) {
+		if (movement->_id == excludedMovementId || (!ignoreLink && !movement->_link))
+			continue;
+		bool seen = false;
+		for (Movement *other : visited) {
+			if (other == movement)
+				seen = true;
+		}
+		if (seen)
+			continue;
+		const int start = movement->_prevStatic->_staticsId;
+		const int end = movement->_nextStatic->_staticsId;
+		if (ignoreLink) {
+			if (start == toStaticsId) {
+				if (end == fromStaticsId) {
+					result.push_back(movement);
+					return result;
+				}
+			} else if (end == fromStaticsId && start != fromStaticsId) {
+				candidates.push_back(movement);
+				visited.push_back(movement);
+			}
+		} else if (start == fromStaticsId) {
+			if (end == toStaticsId) {
+				result.push_back(movement);
+				return result;
+			}
+			if (fromStaticsId != end) {
+				candidates.push_back(movement);
+				visited.push_back(movement);
+			}
+		}
+	}
+
+	for (Movement *candidate : candidates) {
+		Common::Array<Movement *> path = findMovementsBeginStatic(candidate->_id, candidate->_nextStatic->_staticsId, toStaticsId, visited, ignoreLink);
+		if (path.empty())
+			break;
+		result.push_back(candidate);
+		for (Movement *step : path)
+			result.push_back(step);
+	}
+	return result;
+}
+
+// CAniObject::MoveToStatic (F1B0C)
+void AniObject::moveToStaticChain(int staticsId) {
+	if (_movement)
+		stopMovementToPrev(true);
+	if (!_statics || _statics->_staticsId == staticsId)
+		return;
+
+	const int current = _statics->_staticsId;
+	Common::Array<Movement *> sorted = _movements;
+	Common::sort(sorted.begin(), sorted.end(), movementIdLess);
+
+	// forwards: a linked movement that leads to the statics, or the linked ones that begin at the current one and the path from their end
+	Common::Array<Movement *> candidates;
+	for (Movement *movement : sorted) {
+		if (!movement->_link)
+			continue;
+		const int start = movement->_prevStatic->_staticsId;
+		const int end = movement->_nextStatic->_staticsId;
+		if (end == staticsId) {
+			if (start == current) {
+				fastStartMovement(movement->_id, false);
+				return;
+			}
+		} else if (start == current && end != start) {
+			candidates.push_back(movement);
+		}
+	}
+	Common::Array<Movement *> chain;
+	for (Movement *candidate : candidates) {
+		Common::Array<Movement *> path = findMovementsBeginStatic(candidate->_id, candidate->_nextStatic->_staticsId, staticsId, candidates, false);
+		if (!path.empty()) {
+			chain.push_back(candidate);
+			for (Movement *step : path)
+				chain.push_back(step);
+			break;
+		}
+	}
+	if (!chain.empty()) {
+		for (Movement *step : chain)
+			fastStartMovement(step->_id, false);
+		return;
+	}
+
+	// backwards: the movements that end at the current statics, played in reverse
+	candidates.clear();
+	for (Movement *movement : sorted) {
+		const int start = movement->_prevStatic->_staticsId;
+		const int end = movement->_nextStatic->_staticsId;
+		if (end != current)
+			continue;
+		if (start == staticsId) {
+			fastStartMovement(movement->_id, true);
+			return;
+		}
+		if (end != start)
+			candidates.push_back(movement);
+	}
+	for (Movement *candidate : candidates) {
+		Common::Array<Movement *> path = findMovementsBeginStatic(candidate->_id, candidate->_nextStatic->_staticsId, staticsId, candidates, true);
+		if (!path.empty()) {
+			chain.push_back(candidate);
+			for (Movement *step : path)
+				chain.push_back(step);
+			break;
+		}
+	}
+	if (chain.empty()) {
+		setStatic(staticsId);
+		return;
+	}
+	for (Movement *step : chain)
+		fastStartMovement(step->_id, true);
 }
 
 void AniObject::hide() {
