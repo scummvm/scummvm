@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 1.3.0\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-11-28 02:52+0000\n"
+"POT-Creation-Date: 2026-11-29 01:21+0000\n"
 "PO-Revision-Date: 2026-04-17 00:22+0000\n"
 "Last-Translator: SkiffPL <skiff@windowslive.com>\n"
 "Language-Team: Polish <https://translations.scummvm.org/projects/scummvm/"
@@ -89,7 +89,7 @@ msgstr "Zamknij"
 #: gui/browser.cpp:64 gui/launcher.cpp:277 gui/launcher.cpp:959
 #: backends/platform/sdl/macosx/appmenu_osx.mm:319
 #: engines/access/metaengine.cpp:387 engines/bladerunner/metaengine.cpp:321
-#: engines/ngi/metaengine.cpp:166 engines/supernova/metaengine.cpp:238
+#: engines/ngi/metaengine.cpp:171 engines/supernova/metaengine.cpp:238
 #: engines/tucker/metaengine.cpp:215 engines/zvision/metaengine.cpp:246
 msgid "Help"
 msgstr "Pomoc"
@@ -4148,7 +4148,7 @@ msgstr "Kliknięcie PPM"
 #: engines/hypno/metaengine.cpp:456 engines/icb/icb.cpp:137
 #: engines/icb/icb.cpp:203 engines/igor/metaengine.cpp:119
 #: engines/mohawk/myst.cpp:595 engines/mohawk/riven.cpp:876
-#: engines/ngi/metaengine.cpp:140 engines/scumm/insane/mortimer/mortimer.cpp:75
+#: engines/ngi/metaengine.cpp:145 engines/scumm/insane/mortimer/mortimer.cpp:75
 #: engines/sky/metaengine.cpp:126 engines/sludge/keymapper_tables.h:55
 #: engines/sludge/keymapper_tables.h:128 engines/sludge/keymapper_tables.h:190
 #: engines/sludge/keymapper_tables.h:246 engines/sludge/keymapper_tables.h:265
@@ -4460,7 +4460,7 @@ msgid "Display keyboard"
 msgstr "Wyświetl klawiaturę"
 
 #: backends/events/default/default-events.cpp:373
-#: engines/ngi/metaengine.cpp:153
+#: engines/ngi/metaengine.cpp:158
 msgid "Toggle mute"
 msgstr "Przełącz wyciszenie"
 
@@ -6585,7 +6585,7 @@ msgstr ""
 #: engines/igor/metaengine.cpp:80 engines/illusions/metaengine.cpp:89
 #: engines/lab/metaengine.cpp:149 engines/lure/metaengine.cpp:168
 #: engines/made/metaengine.cpp:136 engines/mads/metaengine.cpp:264
-#: engines/neverhood/metaengine.cpp:185 engines/ngi/metaengine.cpp:119
+#: engines/neverhood/metaengine.cpp:185 engines/ngi/metaengine.cpp:124
 #: engines/petka/metaengine.cpp:113 engines/prince/metaengine.cpp:227
 #: engines/private/metaengine.cpp:138 engines/queen/metaengine.cpp:146
 #: engines/sherlock/metaengine.cpp:313 engines/stark/metaengine.cpp:184
@@ -8614,7 +8614,7 @@ msgid "Show the original language setup screen every time the game starts"
 msgstr ""
 
 #: engines/comfy/metaengine.cpp:49 engines/hypno/metaengine.cpp:203
-#: engines/lab/metaengine.cpp:209 engines/ngi/metaengine.cpp:172
+#: engines/lab/metaengine.cpp:209 engines/ngi/metaengine.cpp:177
 #: engines/sherlock/metaengine.cpp:872 engines/teenagent/metaengine.cpp:232
 #: engines/toon/metaengine.cpp:98 engines/voyeur/metaengine.cpp:235
 msgid "Skip intro"
@@ -9062,7 +9062,7 @@ msgstr ""
 msgid "Skip intro / Exit map or inventory"
 msgstr "Pomiń intro/wyjdź z mapy lub ekwipunku"
 
-#: engines/draci/metaengine.cpp:218 engines/ngi/metaengine.cpp:195
+#: engines/draci/metaengine.cpp:218 engines/ngi/metaengine.cpp:200
 msgid "Open map"
 msgstr "Otwórz mapę"
 
@@ -11428,7 +11428,7 @@ msgstr ""
 "implementacji."
 
 #: engines/hypno/metaengine.cpp:129 engines/lab/metaengine.cpp:154
-#: engines/ngi/metaengine.cpp:121 engines/voyeur/metaengine.cpp:188
+#: engines/ngi/metaengine.cpp:126 engines/voyeur/metaengine.cpp:188
 msgid "Intro keymappings"
 msgstr "Mapowanie klawiszy intra"
 
@@ -12063,7 +12063,7 @@ msgstr ""
 msgid "Exit keymappings"
 msgstr "Mapowanie klawiszy PET"
 
-#: engines/lab/metaengine.cpp:155 engines/ngi/metaengine.cpp:120
+#: engines/lab/metaengine.cpp:155 engines/ngi/metaengine.cpp:125
 #: engines/sherlock/metaengine.cpp:339 engines/sherlock/metaengine.cpp:782
 #, fuzzy
 #| msgid "Star Map keymappings"
@@ -13352,7 +13352,7 @@ msgstr "Mapowanie klawiszy menu zarządzania zapisami gier"
 msgid "Pause menu keymappings"
 msgstr "Mapowanie klawiszy menu pauzy"
 
-#: engines/neverhood/metaengine.cpp:192 engines/ngi/metaengine.cpp:128
+#: engines/neverhood/metaengine.cpp:192 engines/ngi/metaengine.cpp:133
 #: engines/prince/metaengine.cpp:231 engines/queen/metaengine.cpp:180
 #: engines/sludge/keymapper_tables.h:86 engines/sludge/keymapper_tables.h:135
 #: engines/sludge/keymapper_tables.h:178 engines/sludge/keymapper_tables.h:214
@@ -13382,50 +13382,50 @@ msgstr "Pomiń cały przerywnik filmowy (działa tylko w niektórych scenach)"
 msgid "Confirm the selected save / new save name"
 msgstr "Potwierdź wybrany zapis gry / nową nazwę pliku"
 
-#: engines/ngi/metaengine.cpp:122
+#: engines/ngi/metaengine.cpp:127
 #, fuzzy
 #| msgid "PET keymappings"
 msgid "Credits keymappings"
 msgstr "Mapowanie klawiszy PET"
 
 #. I18N: Keymap for various dialogs such as save game dialog.
-#: engines/ngi/metaengine.cpp:124
+#: engines/ngi/metaengine.cpp:129
 #, fuzzy
 #| msgid "Quit panel keymapping"
 msgid "Dialog keymappings"
 msgstr "Mapowanie klawiszy panelu wychodzenia z gry"
 
-#: engines/ngi/metaengine.cpp:134
+#: engines/ngi/metaengine.cpp:139
 #, fuzzy
 #| msgid "Search / Select item"
 msgid "Deselect item"
 msgstr "Wyszukaj / Wybierz element"
 
 #. I18N: Stops all currently playing sounds.
-#: engines/ngi/metaengine.cpp:147
+#: engines/ngi/metaengine.cpp:152
 #, fuzzy
 #| msgid "Preload sounds"
 msgid "Stop sounds"
 msgstr "Wstępnie ładowanie dźwięków"
 
-#: engines/ngi/metaengine.cpp:159 engines/teenagent/metaengine.cpp:226
+#: engines/ngi/metaengine.cpp:164 engines/teenagent/metaengine.cpp:226
 msgid "Toggle inventory"
 msgstr "Włącz/wyłącz widok ekwipunku"
 
-#: engines/ngi/metaengine.cpp:180
+#: engines/ngi/metaengine.cpp:185
 #, fuzzy
 #| msgid "Show credits"
 msgid "Skip credits"
 msgstr "Wyświetl autorów"
 
 #. I18N: Closes any open dialogs, such as save game dialog.
-#: engines/ngi/metaengine.cpp:187
+#: engines/ngi/metaengine.cpp:192
 #, fuzzy
 #| msgid "Close the dialog box"
 msgid "Close dialog"
 msgstr "Zamknij okno dialogowe"
 
-#: engines/ngi/metaengine.cpp:201
+#: engines/ngi/metaengine.cpp:206
 #, fuzzy
 #| msgid "Close gumps"
 msgid "Close map"
@@ -16387,129 +16387,129 @@ msgstr "Ruch / Interakcja / Pomiń rozmowę"
 msgid "Inventory / Skip dialog"
 msgstr "Ekwipunek / Pomiń rozmowę"
 
-#: engines/snatcher/metaengine.cpp:205
+#: engines/snatcher/metaengine.cpp:207
 msgid "A - Draw Blaster, B - Cancel, C - Select/Shoot"
 msgstr ""
 
-#: engines/snatcher/metaengine.cpp:206
+#: engines/snatcher/metaengine.cpp:208
 msgid "A - Draw Blaster, B - Select/Shoot, C - Cancel"
 msgstr ""
 
-#: engines/snatcher/metaengine.cpp:207
+#: engines/snatcher/metaengine.cpp:209
 msgid "A - Cancel, B - Draw Blaster, C - Select/Shoot"
 msgstr ""
 
-#: engines/snatcher/metaengine.cpp:208
+#: engines/snatcher/metaengine.cpp:210
 msgid "A - Cancel, B - Select/Shoot, C - Draw Blaster"
 msgstr ""
 
-#: engines/snatcher/metaengine.cpp:209
+#: engines/snatcher/metaengine.cpp:211
 msgid "A - Select/Shoot, B - Cancel, C - Draw Blaster"
 msgstr ""
 
-#: engines/snatcher/metaengine.cpp:210
+#: engines/snatcher/metaengine.cpp:212
 msgid "A - Select/Shoot, B - Draw Blaster, C - Cancel"
 msgstr ""
 
-#: engines/snatcher/metaengine.cpp:213
+#: engines/snatcher/metaengine.cpp:215
 msgid "Buttons Config:"
 msgstr ""
 
-#: engines/snatcher/metaengine.cpp:216
+#: engines/snatcher/metaengine.cpp:218
 msgid "Select Controller Buttons Config"
 msgstr ""
 
-#: engines/snatcher/metaengine.cpp:224
+#: engines/snatcher/metaengine.cpp:226
 #, fuzzy
 #| msgid "Enable sound"
 msgid "Enable Lightgun"
 msgstr "Włącz dźwięk"
 
-#: engines/snatcher/metaengine.cpp:224
+#: engines/snatcher/metaengine.cpp:226
 msgid "Enable lightgun emulation via mouse."
 msgstr ""
 
-#: engines/snatcher/metaengine.cpp:226
+#: engines/snatcher/metaengine.cpp:228
 #, fuzzy
 #| msgid "Color Blind Mode"
 msgid "Mono Sound Mode"
 msgstr "Tryb dla daltonistów"
 
-#: engines/snatcher/metaengine.cpp:226
+#: engines/snatcher/metaengine.cpp:228
 #, fuzzy
 #| msgid "Disable demo mode"
 msgid "Disable stereo sound."
 msgstr "Wyłącz tryb demonstracyjny"
 
-#: engines/snatcher/metaengine.cpp:285
+#: engines/snatcher/metaengine.cpp:287
 #, fuzzy
 #| msgid "Right Mouse Button"
 msgid "Lightgun Fire Button"
 msgstr "Prawy przycisk myszy"
 
-#: engines/snatcher/metaengine.cpp:286
+#: engines/snatcher/metaengine.cpp:288
 #, fuzzy
 #| msgid "Right Mouse Button"
 msgid "Lightgun Start Button"
 msgstr "Prawy przycisk myszy"
 
-#: engines/snatcher/metaengine.cpp:289
+#: engines/snatcher/metaengine.cpp:291
 msgid "Controller Button A"
 msgstr ""
 
-#: engines/snatcher/metaengine.cpp:290
+#: engines/snatcher/metaengine.cpp:292
 msgid "Controller Button B"
 msgstr ""
 
-#: engines/snatcher/metaengine.cpp:291
+#: engines/snatcher/metaengine.cpp:293
 msgid "Controller Button C"
 msgstr ""
 
-#: engines/snatcher/metaengine.cpp:292
+#: engines/snatcher/metaengine.cpp:294
 msgid "Controller Start Button"
 msgstr ""
 
-#: engines/snatcher/metaengine.cpp:293
+#: engines/snatcher/metaengine.cpp:295
 #, fuzzy
 #| msgid "Control"
 msgid "Controller Up"
 msgstr "Kontrola"
 
-#: engines/snatcher/metaengine.cpp:294
+#: engines/snatcher/metaengine.cpp:296
 #, fuzzy
 #| msgid "Scroll Down"
 msgid "Controller Down"
 msgstr "Przewiń w dół"
 
-#: engines/snatcher/metaengine.cpp:295
+#: engines/snatcher/metaengine.cpp:297
 #, fuzzy
 #| msgid "Control key"
 msgid "Controller Left"
 msgstr "Klawisz Ctrl"
 
-#: engines/snatcher/metaengine.cpp:296
+#: engines/snatcher/metaengine.cpp:298
 #, fuzzy
 #| msgid "Control Mouse"
 msgid "Controller Right"
 msgstr "Steruj myszką"
 
-#: engines/snatcher/metaengine.cpp:297
+#: engines/snatcher/metaengine.cpp:299
 #, fuzzy
 #| msgid "Control key"
 msgid "Controller Up Left"
 msgstr "Klawisz Ctrl"
 
-#: engines/snatcher/metaengine.cpp:298
+#: engines/snatcher/metaengine.cpp:300
 #, fuzzy
 #| msgid "Control Mouse"
 msgid "Controller Up Right"
 msgstr "Steruj myszką"
 
-#: engines/snatcher/metaengine.cpp:299
+#: engines/snatcher/metaengine.cpp:301
 msgid "Controller Down Left"
 msgstr ""
 
-#: engines/snatcher/metaengine.cpp:300
+#: engines/snatcher/metaengine.cpp:302
 #, fuzzy
 #| msgid "Control Mouse"
 msgid "Controller Down Right"
