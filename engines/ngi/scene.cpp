@@ -329,8 +329,11 @@ Scene::~Scene() {
 
 	_messageQueues.clear();
 
-	for (uint i = 0; i < _aniObjects.size(); i++)
-		delete _aniObjects[i];
+	// an animation of another scene put in here (ANI_REACT, CFPController::OnSceneInit) is not ours
+	for (uint i = 0; i < _aniObjects.size(); i++) {
+		if (g_ngi->_gameVersion < 201509 || _aniObjects[i]->_sceneId == _sceneId || _aniObjects[i]->_copyId)
+			delete _aniObjects[i];
+	}
 
 	_aniObjects.clear();
 
