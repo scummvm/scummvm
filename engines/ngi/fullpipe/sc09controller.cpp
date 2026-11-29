@@ -38,6 +38,7 @@
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/controllerhelpers.h"
 #include "ngi/fullpipe/exitmanager.h"
+#include "ngi/fullpipe/hintmanager.h"
 #include "ngi/fullpipe/lift.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/sc09controller.h"
@@ -416,7 +417,7 @@ bool Sc09Controller::canShowHelp() {
 // CSc09Controller::DoStopShoot (171A04)
 void Sc09Controller::doStopShoot() {
 	if (!_scene->_motionController->_isEnabled) {
-		warnOnce("CHintManager::HideHint is not ported");
+		g_ngi->_hintManager->hideHint(_scene);
 		hero()->setStatic(ST_MAN9_SHOOT);
 		hero()->startMovement(MV_MAN9_ENDSHOOT, 0, -1);
 		_shootIdle = 0;
@@ -440,7 +441,7 @@ void Sc09Controller::doFlyAway() {
 	_gulper->startMovement(MV_GLT_FLYAWAY, 0, -1);
 	g_ngi->setState(sO_Jug, g_ngi->getStateValue(sO_Jug, sO_Unblocked));
 	g_ngi->setState(sO_RightStairs_9, g_ngi->getStateValue(sO_RightStairs_9, sO_IsOpened));
-	warnOnce("CHintManager::HideHint is not ported");
+	g_ngi->_hintManager->hideHint(_scene);
 	_gulperPresent = false;
 	doStopShoot();
 	doUpdatePath();
@@ -457,7 +458,7 @@ void Sc09Controller::doWinArcade() {
 		g_ngi->setState(sO_RightStairs_9, g_ngi->getStateValue(sO_RightStairs_9, sO_IsOpened));
 		_gulperPresent = false;
 		doUpdatePath();
-		warnOnce("CHintManager::HideHint is not ported");
+		g_ngi->_hintManager->hideHint(_scene);
 	}
 }
 
@@ -491,7 +492,7 @@ void Sc09Controller::skipArcade() {
 	}
 	g_ngi->setState(sO_Jug, g_ngi->getStateValue(sO_Jug, sO_Unblocked));
 	g_ngi->setState(sO_RightStairs_9, g_ngi->getStateValue(sO_RightStairs_9, sO_IsOpened));
-	warnOnce("CHintManager::HideHint is not ported");
+	g_ngi->_hintManager->hideHint(_scene);
 	_gulperPresent = false;
 	_skipArcade = false;
 	_arcadeStarted = false;
@@ -522,7 +523,7 @@ void Sc09Controller::countBallFlight(uint32 elapsed) {
 						}
 					}
 					if (i != 0)
-						warnOnce("CHintManager::SetHideCondition is not ported");
+						g_ngi->_hintManager->setHideCondition(_scene, 0);
 				}
 			} else {
 				explode = true;
@@ -566,7 +567,7 @@ void Sc09Controller::doStartShoot() {
 			g_ngi->arcadeInterface().init(132.0f, -100.0f, 64.0f, 0.0f, 3, 0, true);
 			g_ngi->arcadeInterface().setCounter(_numSwallowed);
 			g_ngi->arcadeInterface().scrollIn();
-			warnOnce("CHintManager::ShowHint is not ported");
+			g_ngi->_hintManager->showHint(_scene, 0, 0);
 		}
 	}
 }
@@ -965,7 +966,7 @@ void Sc09Controller::onHide() {
 	hideAction(_scene, ANI_TIOTIA, 0);
 	if (g_ngi->arcadeInterface().getState() != ArcadeInterface::kHidden)
 		doStopShoot();
-	warnOnce("CHintManager::HideHint is not ported");
+	g_ngi->_hintManager->hideHint(_scene);
 	for (uint i = 0; i < _hangers.size(); i++) {
 		AniObject *ani = _hangers[i].ani;
 		if (ani->_copyId != 0)

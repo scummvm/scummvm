@@ -38,6 +38,7 @@
 #include "ngi/fullpipe/taskmanager.h"
 #include "ngi/fullpipe/fpcontroller.h"
 #include "ngi/fullpipe/exitmanager.h"
+#include "ngi/fullpipe/hintmanager.h"
 #include "ngi/fullpipe/objhelper.h"
 #include "ngi/fullpipe/lift.h"
 #include "ngi/fullpipe/map.h"
@@ -522,6 +523,8 @@ void FPController::testScroll() {
 
 // CFPController::OnUpdate, the camera part: every 10 ms UpdateScroll, TestScroll unless touching
 void FPController::onUpdate(uint32 elapsed) {
+	// the time restarts while the hero cannot be swiped (CanSwipeMan(0, 0) is false)
+	g_ngi->_hintManager->onUpdate(elapsed);
 	checkTutorial();
 	checkQueues();
 	_elapsed += elapsed;

@@ -40,6 +40,7 @@
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/controllerhelpers.h"
 #include "ngi/fullpipe/exitmanager.h"
+#include "ngi/fullpipe/hintmanager.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/sc04controller.h"
 #include "ngi/fullpipe/scenes.h"
@@ -554,7 +555,7 @@ void Sc04Controller::doStopArcade() {
 	_cameraLocked = false;
 	_musicStopped = false;
 	_hintPending = false;
-	warnOnce("CHintManager::HideHint (hint glow)");
+	g_ngi->_hintManager->hideHint(_scene);
 	g_ngi->setState(sO_Hint_1_05, 0);
 	_lamps->_flags &= ~4;
 }
@@ -957,7 +958,7 @@ void Sc04Controller::doShootKozawka() {
 		_lastKozaw = kozaw;
 		if (queue)
 			_scene->runQueueObject(queue, kozaw, 3);
-		warnOnce("CHintManager::SetHideCondition");
+		g_ngi->_hintManager->setHideCondition(_scene, 0);
 	}
 	_kozawShot = true;
 }
@@ -1376,7 +1377,7 @@ void Sc04Controller::onHide() {
 	_clock->setStatic(ST_CLK_CLOSED);
 	_lamps->_flags &= ~4;
 	FPController::onHide();
-	warnOnce("CHintManager::HideHint (hint glow)");
+	g_ngi->_hintManager->hideHint(_scene);
 	g_ngi->setState(sO_Hint_1_05, 0);
 	g_ngi->_exitManager->resetExitIntersect(PIC_SC4_LTRUBA, false);
 	// analytics lose_count_ANI_KOZAWKA, game_ANI_KOZAWKA_lose: not ported
@@ -1722,7 +1723,7 @@ void Sc04Controller::onMessage(const Common::String &message, const Common::Stri
 	}
 	if (message == "MSG_SC4_SHOW_HINT") {
 		_hintPending = false;
-		warnOnce("CHintManager::ShowHint (MSG_SC4_SHOW_HINT)");
+		g_ngi->_hintManager->showHint(_scene, 0, 0);
 		g_ngi->arcadeInterface().init(400, -100, -64, 0, 3, 0, true);
 		g_ngi->arcadeInterface().scrollIn();
 		return;

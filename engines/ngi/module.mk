@@ -88,6 +88,7 @@ MODULE_OBJS = \
 	fullpipe/floaters.o \
 	fullpipe/fpcontroller.o \
 	fullpipe/fpguicontroller.o \
+	fullpipe/hintmanager.o \
 	fullpipe/inventorycontroller.o \
 	fullpipe/lift.o \
 	fullpipe/liftcontroller.o \

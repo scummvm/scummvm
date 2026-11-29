@@ -37,6 +37,7 @@
 #include "ngi/fullpipe/chaptermanager.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/controllerhelpers.h"
+#include "ngi/fullpipe/hintmanager.h"
 #include "ngi/fullpipe/lift.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/sc06controller.h"
@@ -331,7 +332,7 @@ void Sc06Controller::doManShoot() {
 	_powerArrow->_scaleX = _aimScale;
 	_powerArrow->_scaleY = 1.0f;
 	_aiming = false;
-	setHideHintCondition();
+	g_ngi->_hintManager->setHideCondition(_scene, 0);
 }
 
 // CSc06Controller::GetCursorTypeTop (16B980): the cursor over Mumsy in the arcade
@@ -391,7 +392,7 @@ void Sc06Controller::onUTrubaClick() {
 // CSc06Controller::DoTakeBall (16BAF8): the hero takes the ball, interaction and walking off
 void Sc06Controller::doTakeBall() {
 	if (_dropsShown == 1) {
-		showHint();
+		g_ngi->_hintManager->showHint(_scene, 0, 0);
 		// CFPController::FlurryArcadeStart("ANI_MAMASHA"): analytics not ported
 	}
 	_holdingBall = true;
@@ -500,7 +501,7 @@ void Sc06Controller::doStopArcade() {
 	_ballsCaught = 0;
 	_arcadeRunning = false;
 	_follow = nullptr;
-	hideHint();
+	g_ngi->_hintManager->hideHint(_scene);
 	g_ngi->setState(sO_Hint_2_02, 0);
 	setSaving(true);
 }
@@ -597,7 +598,7 @@ void Sc06Controller::skipArcade() {
 	_ballsCaught = 0;
 	_arcadeRunning = false;
 	_follow = nullptr;
-	hideHint();
+	g_ngi->_hintManager->hideHint(_scene);
 	g_ngi->setState(sO_Hint_2_02, 0);
 	setSaving(true);
 }
@@ -724,7 +725,7 @@ void Sc06Controller::doWinArcade() {
 	_scene->_motionController->activate();
 	getGameLoaderInteractionController()->enable();
 	_scene->_behaviorController->enableAllQueuesForAni(hero(), true);
-	hideHint();
+	g_ngi->_hintManager->hideHint(_scene);
 	g_ngi->setState(sO_Hint_2_02, 0);
 	g_ngi->_taskManager->deactivateTask("GET_DEVICE_SC6");
 	setSaving(true);
@@ -854,7 +855,7 @@ void Sc06Controller::onHide() {
 	g_ngi->setState(sO_Hint_2_02, 0);
 	_dropsShown = -1;
 	moveLiquid();
-	hideHint();
+	g_ngi->_hintManager->hideHint(_scene);
 	if (_arcadeRunning) {
 		// CFlurryEventManager lose_count/game_..._lose: analytics not ported
 	}

@@ -49,9 +49,6 @@ int projectId(const char *name);
 // placeholders of subsystems that are not ported
 void warnOnce(const char *what);
 void setSaving(bool allowed); // CBaseSettings::SetSaving
-void showHint(); // CHintManager::ShowHint
-void hideHint(); // CHintManager::HideHint
-void setHideHintCondition(); // CHintManager::SetHideCondition
 void enableSound(int soundId, bool enable); // CBehaviorController::EnableSound
 void blockActivatingCounter(); // CAchievementsManager::BlockActivatingCounter
 void addActivatingCounter(); // CAchievementsManager::AddActivatingCounter

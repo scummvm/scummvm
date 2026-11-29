@@ -38,6 +38,7 @@
 #include "ngi/fullpipe/arcadeinterface.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/controllerhelpers.h"
+#include "ngi/fullpipe/hintmanager.h"
 #include "ngi/fullpipe/exitmanager.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/sc29controller.h"
@@ -276,7 +277,7 @@ void Sc29Controller::doJumpfromR() {
 		warning("sc29::DoJumpFromR: m_scene->RunQueue() returned false!");
 	_arcadeIsOn = false;
 	_rideBackEnabled = false;
-	warnOnce("CHintManager::HideHint (CSc29Controller)");
+	g_ngi->_hintManager->hideHint(_scene);
 	warnOnce("CBaseSettings::SetSaving (the saves are not blocked during the arcade, CSc29Controller)");
 }
 
@@ -394,7 +395,8 @@ void Sc29Controller::doJumptoL() {
 		warning("sc29::DoJumptoL: m_scene->RunQueue() returned false!");
 	_arcadeIsOn = true;
 	if (g_ngi->getStateId(sO_LeftPipe_29) != g_ngi->getStateValue(sO_LeftPipe_29, sO_IsOpened)) {
-		warnOnce("CHintManager::ShowHint, SetHideCondition (CSc29Controller::DoJumptoL)");
+		g_ngi->_hintManager->showHint(_scene, 0, 0);
+		g_ngi->_hintManager->setHideCondition(_scene, 0);
 		// CFPController::FlurryArcadeStart (the analytics event of the start of the arcade) is not ported
 		if (g_ngi->arcadeInterface().getState() == ArcadeInterface::kHidden) {
 			g_ngi->arcadeInterface().init(155.0f, -100.0f, 64.0f, 0.0f, 7, 0, true);
@@ -755,7 +757,7 @@ void Sc29Controller::onHide() {
 		warnOnce("CBaseSettings::SetSaving (the saves are not blocked during the arcade, CSc29Controller)");
 		// the analytics event of a lost arcade is not ported
 		removeCopies();
-		warnOnce("CHintManager::HideHint (CSc29Controller)");
+		g_ngi->_hintManager->hideHint(_scene);
 	}
 	FPController::onHide();
 }
@@ -862,7 +864,7 @@ void Sc29Controller::onMessage(const Common::String &message, const Common::Stri
 		_rideBackEnabled = false;
 		_scene->_motionController->activate();
 		getGameLoaderInteractionController()->enable();
-		warnOnce("CHintManager::HideHint (CSc29Controller)");
+		g_ngi->_hintManager->hideHint(_scene);
 		warnOnce("CBaseSettings::SetSaving (the saves are not blocked during the arcade, CSc29Controller)");
 	} else if (message == "MSG_SC29_SHOOTGREEN") {
 		doShootGreen();

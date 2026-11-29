@@ -40,6 +40,7 @@
 #include "ngi/fullpipe/arcadeinterface.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/controllerhelpers.h"
+#include "ngi/fullpipe/hintmanager.h"
 #include "ngi/fullpipe/exitmanager.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/sc11controller.h"
@@ -466,7 +467,7 @@ void Sc11Controller::doRetire() {
 	hero()->setPosition(Common::Point(685, 373));
 	hero()->startMovement(MV_MAN11_JUMPFROMSWING, 0, -1);
 	_follow = hero();
-	warnOnce("CHintManager::HideHint (CSc11Controller::DoRetire, DoWinArcade, OnRButtonDown, SkipArcade, OnHide): the hints are not ported");
+	g_ngi->_hintManager->hideHint(_scene);
 	warnOnce("CBaseSettings::SetSaving (CSc11Controller): saving is not switched off and on during the arcade");
 }
 
@@ -476,7 +477,7 @@ void Sc11Controller::doWinArcade() {
 		_arcadeRunning = false;
 		leaveSwing();
 		g_ngi->_gameLoader->setScene(SC_5, TrubaUp);
-		warnOnce("CHintManager::HideHint (CSc11Controller::DoRetire, DoWinArcade, OnRButtonDown, SkipArcade, OnHide): the hints are not ported");
+		g_ngi->_hintManager->hideHint(_scene);
 		warnOnce("CBaseSettings::SetSaving (CSc11Controller): saving is not switched off and on during the arcade");
 	}
 }
@@ -507,7 +508,8 @@ void Sc11Controller::startArcade() {
 	_swingMan->_rotation = kRotationDown;
 	_targetX = (1150.0f - ((float)_scene->_x + (float)g_ngi->gameWidth())) + renderMargin();
 	g_ngi->_aniHandler->detachAllObjects();
-	warnOnce("CHintManager::ShowHint / SetHideCondition (CSc11Controller::StartArcade): the hints are not ported");
+	g_ngi->_hintManager->showHint(_scene, 0, 0);
+	g_ngi->_hintManager->setHideCondition(_scene, 0);
 }
 
 // CSc11Controller::DoJumpToTruba (175308): the man jumps over the pipe, then SC_5
@@ -578,7 +580,7 @@ void Sc11Controller::skipArcade() {
 		doJumpToTruba();
 		_arcadeRunning = false;
 		_hint->_flags &= ~4;
-		warnOnce("CHintManager::HideHint (CSc11Controller::DoRetire, DoWinArcade, OnRButtonDown, SkipArcade, OnHide): the hints are not ported");
+		g_ngi->_hintManager->hideHint(_scene);
 		_scene->_behaviorController->disableAllMusic();
 		warnOnce("CBehaviorController::EnableSound (CSc11Controller): SND_MUS_7 / SND_MUS_11 are not switched on");
 		warnOnce("CBaseSettings::SetSaving (CSc11Controller): saving is not switched off and on during the arcade");
@@ -689,7 +691,7 @@ void Sc11Controller::onRButtonDown() {
 	}
 	_arcadeRunning = false;
 	_hint->_flags &= ~4;
-	warnOnce("CHintManager::HideHint (CSc11Controller::DoRetire, DoWinArcade, OnRButtonDown, SkipArcade, OnHide): the hints are not ported");
+	g_ngi->_hintManager->hideHint(_scene);
 	_scene->_behaviorController->disableAllMusic();
 	warnOnce("CBehaviorController::EnableSound (CSc11Controller): SND_MUS_7 / SND_MUS_11 are not switched on");
 	warnOnce("CBaseSettings::SetSaving (CSc11Controller): saving is not switched off and on during the arcade");
@@ -886,7 +888,7 @@ void Sc11Controller::onHide() {
 	if (logic) {
 		g_ngi->_exitManager->resetExitIntersect(PIC_SC11_LTRUBA, false);
 		warnOnce("CAniObject::UnloadMovement / CPreloadManager::OnUnloadMove (CSc11Controller::OnHide): MV_KCH_MOVE2 is not unloaded");
-		warnOnce("CHintManager::HideHint (CSc11Controller::DoRetire, DoWinArcade, OnRButtonDown, SkipArcade, OnHide): the hints are not ported");
+		g_ngi->_hintManager->hideHint(_scene);
 	}
 }
 

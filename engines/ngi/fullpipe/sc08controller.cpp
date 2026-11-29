@@ -37,6 +37,7 @@
 #include "ngi/fullpipe/arcadeinterface.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/controllerhelpers.h"
+#include "ngi/fullpipe/hintmanager.h"
 #include "ngi/fullpipe/exitmanager.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/sc08controller.h"
@@ -264,7 +265,7 @@ void Sc08Controller::doWinArcade() {
 	_scene->_y = 0;
 	_targetY = 0;
 	doStep2();
-	hideHint();
+	g_ngi->_hintManager->hideHint(_scene);
 	g_ngi->_taskManager->deactivateTask("FIND_EXIT_BATUTA_SC8");
 	setSaving(true);
 }
@@ -291,7 +292,7 @@ void Sc08Controller::endBatut() {
 	_scene->_behaviorController->enableAllQueuesForAni(_scene->findAniObjectById(ANI_MAN, 0), 1);
 	_scene->_behaviorController->enableAllQueuesForAni(_batuta, 1);
 	setSaving(true);
-	hideHint();
+	g_ngi->_hintManager->hideHint(_scene);
 }
 
 // CSc08Controller::DoJumpoff (16F258)
@@ -339,7 +340,7 @@ void Sc08Controller::startBatut() {
 	_targetY = 0;
 	_scene->_behaviorController->enableAllQueuesForAni(_scene->findAniObjectById(ANI_MAN, 0), 0);
 	_scene->_behaviorController->enableAllQueuesForAni(_batuta, 0);
-	showHint();
+	g_ngi->_hintManager->showHint(_scene, 0, 0);
 	if (g_ngi->getStateId(sO_WarmUp) == g_ngi->getStateValue(sO_WarmUp, sO_Fast))
 		_step = (int)_stepSpeeds.size();
 	else
@@ -552,7 +553,7 @@ void Sc08Controller::onHide() {
 		setSaving(true);
 	_flyPack->deleteAllFlies();
 	if (controllerRunsSceneLogic()) {
-		hideHint();
+		g_ngi->_hintManager->hideHint(_scene);
 		// the analytics event game_ANI_BATUTA_lose is not ported
 	}
 	FPController::onHide();
@@ -782,7 +783,7 @@ void Sc08Controller::onGuiEvent(const Common::String &id, const Common::String &
 			}
 			_stepGrace = 1;
 			// the analytics parameter first_move_ANI_BATUTA (CFlurryEventManager) is not ported
-			setHideHintCondition();
+			g_ngi->_hintManager->setHideCondition(_scene, 0);
 		} else {
 			// the analytics parameters first_move and failcount are not ported
 		}

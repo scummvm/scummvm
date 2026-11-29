@@ -93,6 +93,7 @@ class Command;
 class FlyPack;
 class TaskManager;
 class TutorialManager;
+class HintManager;
 class ObjHelperManager;
 class ObjHelperHint;
 class ExitManager;
@@ -307,6 +308,8 @@ public:
 	Common::ScopedPtr<TaskManager> _taskManager;
 	/** CSingleton<CTutorialManager>: the tutorials of tutorials.xml (Android) */
 	Common::ScopedPtr<TutorialManager> _tutorialManager;
+	/** CSingleton<CHintManager> (hints.xml), <CHelp> (help.xml), <CNoActionLogger> */
+	Common::ScopedPtr<HintManager> _hintManager;
 	/** CSingleton<CObjHelperManager> (objhelpers.xml), CSingleton<CObjHelperHint> (objhints.xml) */
 	Common::ScopedPtr<ObjHelperManager> _objHelperManager;
 	Common::ScopedPtr<ObjHelperHint> _objHelperHint;

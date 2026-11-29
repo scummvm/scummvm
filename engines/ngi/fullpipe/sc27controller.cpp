@@ -37,6 +37,7 @@
 #include "ngi/fullpipe/arcadeinterface.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/controllerhelpers.h"
+#include "ngi/fullpipe/hintmanager.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/sc27controller.h"
 #include "ngi/fullpipe/taskmanager.h"
@@ -375,7 +376,7 @@ void Sc27Controller::stopDrag() {
 	_powerArrow->_scaleX = 0.7f;
 	_powerArrow->_scaleY = 1.0f;
 	hero()->setCurFrame(throwFrame, true);
-	warnOnce("CHintManager::SetHideCondition (CSc27Controller::StopDrag)");
+	g_ngi->_hintManager->setHideCondition(_scene, 0);
 }
 
 // CSc27Controller::ShowNextBet (188F88)
@@ -407,7 +408,7 @@ void Sc27Controller::doWin() {
 	_scene->_motionController->activate();
 	getGameLoaderInteractionController()->enable();
 	_scene->_behaviorController->enableAllQueuesForAni(hero(), 1);
-	warnOnce("CHintManager::HideHint (CSc27Controller)");
+	g_ngi->_hintManager->hideHint(_scene);
 	warnOnce("CBaseSettings::SetSaving (the saves are not blocked during the arcade, CSc27Controller)");
 }
 
@@ -428,7 +429,7 @@ void Sc27Controller::doTakeBet(MessageQueue *queue) {
 		// CFPController::FlurryArcadeStart "ANI_BET": analytics, not ported
 	}
 	if (!_arcadeRunning)
-		warnOnce("CHintManager::ShowHint (CSc27Controller::DoTakeBet)");
+		g_ngi->_hintManager->showHint(_scene, 0, 0);
 	_startEvent = false;
 	warnOnce("CBaseSettings::SetSaving (the saves are not blocked during the arcade, CSc27Controller)");
 	hero()->startMovement(MV_MAN27_THROWBET, 0, -1);
@@ -469,7 +470,7 @@ void Sc27Controller::skipArcade() {
 		_scene->_motionController->activate();
 		getGameLoaderInteractionController()->enable();
 		_scene->_behaviorController->enableAllQueuesForAni(hero(), 1);
-		warnOnce("CHintManager::HideHint (CSc27Controller)");
+		g_ngi->_hintManager->hideHint(_scene);
 		warnOnce("CBaseSettings::SetSaving (the saves are not blocked during the arcade, CSc27Controller)");
 		// CFPController::FlurryArcadeSkip "ANI_BET": analytics, not ported
 		_startEvent = true;
@@ -508,7 +509,7 @@ void Sc27Controller::prepareNextBet(int highlighted) {
 		getGameLoaderInteractionController()->enable();
 		_scene->_behaviorController->enableAllQueuesForAni(hero(), 1);
 		_arcadeRunning = false;
-		warnOnce("CHintManager::HideHint (CSc27Controller)");
+		g_ngi->_hintManager->hideHint(_scene);
 		warnOnce("CBaseSettings::SetSaving (the saves are not blocked during the arcade, CSc27Controller)");
 		// Flurry events (analytics) are not ported
 	}
@@ -834,7 +835,7 @@ void Sc27Controller::onHide() {
 		g_ngi->arcadeInterface().scrollOut();
 	warnOnce("CBaseSettings::SetSaving (the saves are not blocked during the arcade, CSc27Controller)");
 	removeCopies();
-	warnOnce("CHintManager::HideHint (CSc27Controller)");
+	g_ngi->_hintManager->hideHint(_scene);
 	FPController::onHide();
 }
 

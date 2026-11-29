@@ -120,18 +120,6 @@ void setSaving(bool) {
 	warnOnce("CBaseSettings::SetSaving (the saves are not blocked while the arcade runs)");
 }
 
-void showHint() {
-	warnOnce("CHintManager::ShowHint (the hint of the arcade is not shown)");
-}
-
-void hideHint() {
-	warnOnce("CHintManager::HideHint (the hint of the arcade is not shown)");
-}
-
-void setHideHintCondition() {
-	warnOnce("CHintManager::SetHideCondition (the hint of the arcade is not shown)");
-}
-
 void enableSound(int, bool) {
 	warnOnce("CBehaviorController::EnableSound is not ported");
 }

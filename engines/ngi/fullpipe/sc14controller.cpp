@@ -36,6 +36,7 @@
 #include "ngi/fullpipe/arcadeinterface.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/controllerhelpers.h"
+#include "ngi/fullpipe/hintmanager.h"
 #include "ngi/fullpipe/lift.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/sc14controller.h"
@@ -310,7 +311,7 @@ void Sc14Controller::stopArcade() {
 	_sceneOffsetY = 300.0f;
 	_sceneOffsetX = 400.0f;
 	_follow = hero();
-	hideHint();
+	g_ngi->_hintManager->hideHint(_scene);
 	setSaving(true);
 }
 
@@ -367,7 +368,7 @@ void Sc14Controller::startArcade() {
 	_sceneOffsetX = 100.0f;
 	_hitsLeft = 4;
 	_scene->runQueue(QU_SC14_STARTARCADE, 2);
-	showHint();
+	g_ngi->_hintManager->showHint(_scene, 0, 0);
 }
 
 // CSc14Controller::OnLButtonUp (178F7C): button let go while dragged: he kicks, hits a near ball
@@ -389,7 +390,7 @@ bool Sc14Controller::onLButtonUp() {
 		_flyingBall->_flags &= ~4;
 		if (_hitsLeft == 1)
 			g_ngi->arcadeInterface().scrollOut();
-		setHideHintCondition();
+		g_ngi->_hintManager->setHideCondition(_scene, 0);
 	} else {
 		// analytics first_move_ANI_GRANDMA = 0, failcount_ANI_GRANDMA: not ported
 		hero()->stopMovement();
@@ -410,7 +411,7 @@ void Sc14Controller::doManSurrender() {
 	_grandma->setStatic(ST_GMA_SIT, false);
 	_scene->runQueue(QU_SC14_ENDARCADE, 2);
 	getGameLoaderInteractionController()->disable();
-	hideHint();
+	g_ngi->_hintManager->hideHint(_scene);
 	runInteraction(PIC_SC14_RTRUBA);
 	setSaving(true);
 }
@@ -931,7 +932,7 @@ void Sc14Controller::onHide() {
 		_pink->_flags &= ~4;
 	if (_flyingBall && (_flyingBall->_flags & 4))
 		_flyingBall->_flags &= ~4;
-	hideHint();
+	g_ngi->_hintManager->hideHint(_scene);
 	FPController::onHide();
 }
 

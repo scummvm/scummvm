@@ -40,6 +40,8 @@ class PictureObject;
 class GuiElement {
 public:
 	GuiElement(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids);
+	/** CGuiElement::CGuiElement(): an element made by code (CHintManager::ShowHint) */
+	explicit GuiElement(Scene &scene);
 	virtual ~GuiElement() {}
 	virtual void load(GameProject &project);
 	virtual void unload() { _picture = nullptr; }
@@ -103,9 +105,19 @@ class BitmapFont;
 class GuiText : public GuiElement {
 public:
 	GuiText(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids);
+	/** CGuiText::CGuiText(): left, top, no font, the text wrapped into the box (+88) */
+	explicit GuiText(Scene &scene);
 	void render(Graphics::ManagedSurface &target) const override;
 	/** CGuiText::SetText: the id of a text of the game, or a string that is shown as it is */
 	void setText(const Common::String &id);
+	/** CGuiText::SetFont, SetAlign (vtable 47), SetVerticalAlign (48) */
+	void setFont(const BitmapFont *font) { _font = font; }
+	void setAlign(int align) { _align = align; }
+	void setVerticalAlign(int align) { _verticalAlign = align; }
+	void setSize(float width, float height) {
+		_width = width;
+		_height = height;
+	}
 
 private:
 	Common::String _text;

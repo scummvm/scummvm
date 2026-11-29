@@ -24,6 +24,7 @@
 #include "ngi/ngi.h"
 #include "ngi/input.h"
 #include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/hintmanager.h"
 #include "ngi/fullpipe/lift.h"
 #include "ngi/fullpipe/liftcontroller.h"
 #include "ngi/scene.h"
@@ -109,15 +110,15 @@ void LiftController::sortButtons(const Common::Array<AniObject *> &buttons) {
 		warnOnce("CLiftController::SortButtons: the additional lift tutorials are not ported");
 }
 
-// CLiftController::OnHide: CScene::RemoveCopies removes the big buttons, the map is cleared. CInventory::SetItemsState(0) and the hint of the scene 3
-// (CHintManager::HideHint) are not ported.
+// CLiftController::OnHide: RemoveCopies, clears the map, hides the scene 3 hint
+// (CHintManager::HideHint); CInventory::SetItemsState(0) is not ported
 void LiftController::onHide() {
 	_scene->removeCopies();
 	_buttons.clear();
 	_selected = nullptr;
 	_time = 0;
 	if (g_ngi->getSceneInStack(0)->_sceneId == SC_3)
-		warnOnce("CHintManager::HideHint (the scene 3 hint) is not ported");
+		g_ngi->_hintManager->hideHint(g_ngi->getSceneInStack(0));
 }
 
 // CLiftController::OnUpdate: the scene below goes on (CScene::Update); 100 ms after a button

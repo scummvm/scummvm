@@ -72,6 +72,20 @@ GuiElement::GuiElement(Scene &scene, const Common::StringMap &attrs, const Objec
 	_pictureId = resourceId(attrs, "texture", ids);
 }
 
+GuiElement::GuiElement(Scene &scene) :
+		_scene(scene) {
+	_id = "error";
+	_cursor = 1;
+	_z = 0;
+	_active = false;
+	_visible = false;
+	_scrolling = false;
+	_hasX = true;
+	_hasY = true;
+	_sourceScene = scene._sceneId;
+	_pictureId = 0;
+}
+
 void GuiElement::load(GameProject &project) {
 	Scene *source = guiSourceScene(project, _sourceScene);
 	_picture = source && _pictureId ? source->findPictureObjectById(_pictureId, 0) : nullptr;
@@ -268,6 +282,16 @@ GuiText::GuiText(Scene &scene, const Common::StringMap &attrs, const ObjectIdLis
 	const Common::String vertical = attrs.getValOrDefault("vertical_align", "TOP");
 	_verticalAlign = vertical == "CENTER" ? BitmapFont::kVerticalCenter : vertical == "BOTTOM" ? BitmapFont::kVerticalBottom : BitmapFont::kVerticalTop;
 	guiWarnColor(attrs, _id);
+}
+
+GuiText::GuiText(Scene &scene) :
+		GuiElement(scene) {
+	_font = nullptr;
+	_width = 0;
+	_height = 0;
+	_align = BitmapFont::kAlignLeft;
+	_verticalAlign = BitmapFont::kVerticalTop;
+	_separate = true;
 }
 
 void GuiText::setText(const Common::String &id) {
