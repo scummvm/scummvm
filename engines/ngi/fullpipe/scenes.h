@@ -38,7 +38,6 @@ struct WalkingBearder;
 int defaultUpdateCursor();
 void sceneTutorial_check();
 class BaseModalObject;
-BaseModalObject *sceneNotebook_create();
 void sceneNotebook_show();
 void sceneController_initInventory();
 bool sceneTutorial_isCompleted();

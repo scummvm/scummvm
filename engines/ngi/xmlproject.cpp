@@ -28,6 +28,7 @@
 #include "common/tokenizer.h"
 
 #include "ngi/ngi.h"
+#include "ngi/fullpipe/fpcontroller.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/gameloader.h"
 #include "ngi/behavior.h"
@@ -1744,6 +1745,7 @@ Common::Error GameLoader::loadXML(const Common::Path &projectPath, const SceneTa
 
 	_gameProject.reset(new GameProject());
 	GameProject &project = *_gameProject;
+	g_ngi->_gameProject = _gameProject.get(); // the controllers find their scenes while the data loads
 	XMLTextureSizeParser(project).loadSizes();
 	if (!project._objectIds.load("data/obj.h"))
 		return Common::Error(Common::kNoGameDataFoundError, "Could not read the Full Pipe object IDs");
@@ -1784,7 +1786,7 @@ Common::Error GameLoader::loadXML(const Common::Path &projectPath, const SceneTa
 		if (!g_ngi->_chapterManager->init("data/chapter.xml"))
 			return Common::Error(Common::kNoGameDataFoundError, "Could not read the chapters");
 		g_ngi->_taskManager.reset(new TaskManager);
-		g_ngi->_notebook.reset(new Notebook);
+		createSceneController(SC_NOTEBOOK); // CNotebookController
 		if (!g_ngi->_taskManager->init("data/tasks.xml", project._objectIds))
 			return Common::Error(Common::kNoGameDataFoundError, "Could not read the tasks");
 		g_ngi->_taskManager->onShow();

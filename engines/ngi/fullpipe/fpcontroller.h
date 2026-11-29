@@ -47,6 +47,8 @@ public:
 	bool onMouseLKeyUp(uint32 id, float x, float y) override;
 	void executeUserCmd(Command *cmd, MessageQueue *queue) override;
 	bool updateUserCmd(Command *cmd, uint32 elapsed) override;
+	bool isInventoryEnabled() override { return true; }
+	bool isInventoryRendered() override { return true; }
 	/** The tap of CFPController::OnMouseLKeyUp (position in scene coordinates): an interaction of the object under the finger, else the hero walks to the point */
 	bool onTap(float x, float y);
 

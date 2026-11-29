@@ -149,7 +149,7 @@ private:
 // CScene::Message to the notebook scene: its controller (CNotebookController::OnMessage) keeps the task list
 void notifyNotebook(const char *message, const Common::String &param) {
 	if (g_ngi->_notebook)
-		g_ngi->_notebook->onMessage(message, param);
+		g_ngi->_notebook->onMessage(message, param, nullptr);
 }
 
 // CTask::LoadParam

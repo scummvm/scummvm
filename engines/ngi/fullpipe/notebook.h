@@ -27,9 +27,11 @@
 #include "common/rect.h"
 #include "common/str.h"
 
+#include "ngi/font.h"
+#include "ngi/scenecontroller.h"
+
 namespace NGI {
 
-class Scene;
 class Task;
 
 // A cover over a hint that is scratched off with the pointer (CFoil): a grid of 18 pixel pieces. The hint counts as
@@ -73,30 +75,30 @@ private:
 	int _timer = -410;
 };
 
-// The logic of the notebook (CNotebookController): the tasks of the active chapter, the page that is shown, the
-// hints with their foils and the hint bonuses and timer. The pages are drawn by the dialog (fullpipe/sceneNotebook.cpp).
-class Notebook {
+/** CNotebookController: SC_NOTEBOOK (0x2715), pushed over the game by CGame::PushScene */
+class Notebook : public ISceneController {
 public:
 	enum Page { kPageTask = 0, kPageBuy = 1, kPageCatalog = 2 };
 
-	Notebook();
-	~Notebook();
+	explicit Notebook(int sceneId);
+	~Notebook() override;
 
-	// The scene of the notebook (SC_NOTEBOOK); the GUI elements of its GUIMNGR are switched from here
-	void onSceneInit(Scene &scene);
-	void onShow();
-	void onHide();
-	void onUpdate(uint32 elapsed);
-	void onMessage(const Common::String &name, const Common::String &param);
-	void onGuiEvent(const Common::String &id, const Common::String &event);
-	void onMouseLKeyDown(Common::Point pos);
-	void onMouseLKeyUp(Common::Point pos);
-	void onMouseMove(Common::Point pos);
+	void onSceneInit() override;
+	void onShow() override;
+	void onHide() override;
+	void onUpdate(uint32 elapsed) override;
+	void onRender(Common::Point scroll) override;
+	void onRenderTop(Common::Point scroll) override;
+	void onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) override;
+	void onGuiEvent(const Common::String &id, const Common::String &event) override;
+	bool onMouseLKeyDown(uint32 id, float x, float y) override;
+	bool onMouseLKeyUp(uint32 id, float x, float y) override;
+	bool onMouseMove(uint32 id, float x, float y) override;
+	void onKeyUp(uint32 key) override;
+	bool isInventoryRendered() override { return true; }
+	bool isInventoryEnabled() override { return true; }
 
 	void setTutorial(bool tutorial) { _tutorial = tutorial; }
-	void setOpen(bool open) { _open = open; }
-	bool isOpen() const { return _open; }
-	bool wantsClose() const { return _closeRequested; }
 
 	// Task lists
 	void sortTasks();
@@ -134,11 +136,8 @@ public:
 	Common::Array<Common::Rect> _bookmarks; // hit areas of the bookmarks (60, 117 + 45 * i)
 
 private:
-	Scene *_scene = nullptr;
-	bool _open = false;
 	bool _tutorial = false;
 	bool _pressed = false;
-	bool _closeRequested = false;
 	bool _autoFoil = false;
 	int _autoFoilHint = -1;
 	int _pulseWait = 0;
@@ -150,6 +149,20 @@ private:
 	void updateBonusCount();
 	void setBonusVisible(bool visible);
 	void play(int soundId);
+
+	// CNotebookController::OnRender / OnRenderTop and what they call
+	void blit(int id, int x, int y, int angle = 0) const;
+	Dims size(int id) const;
+	void text(const BitmapFont &font, const Common::Rect &bounds, const Common::String &string) const;
+	void renderBookmarks() const;
+	void renderTaskPage() const;
+	void renderFoils() const;
+
+	TextContainer _texts;
+	BitmapFont _headingFont; // task_dlg_29.fnt
+	BitmapFont _font; // task_dlg_25.fnt
+	BitmapFont _hintFont; // task_dlg_19.fnt (ru) or task_dlg_17_smile.fnt
+	bool _russian = false;
 };
 
 } // End of namespace NGI

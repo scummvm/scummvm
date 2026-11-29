@@ -60,6 +60,11 @@ void Sc03Controller::onShow() {
 	_offsetY = 300;
 }
 
+// CSc03Controller::IsInventoryEnabled: CTutorialManager::IsTutorialCompleted
+bool Sc03Controller::isInventoryEnabled() {
+	return sceneTutorial_isCompleted();
+}
+
 // CSc03Controller::OnRender: a cloud with the text at a fixed place of the screen
 void Sc03Controller::onRender(Common::Point) {
 	if (g_vars->scene03_hintTimer <= 0 || !g_vars->scene03_hintFont)

@@ -33,6 +33,7 @@ public:
 
 	void onShow() override;
 	void onRender(Common::Point scroll) override;
+	bool isInventoryEnabled() override;
 };
 
 } // End of namespace NGI

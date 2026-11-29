@@ -287,14 +287,13 @@ void showTutorial(TutorialStep step) {
 
 } // End of anonymous namespace
 
+// CTaskManager::ShowActiveTaskDialog: CGame::PushScene(SC_NOTEBOOK)
 void sceneNotebook_show() {
-	BaseModalObject *notebook = sceneNotebook_create();
-	if (notebook) {
-		notebook->_parentObj = g_ngi->_modalObject;
-		g_ngi->_modalObject = notebook;
-		if (g_ngi->getGameLoaderGameVar()->getSubVarAsInt("TutorialStep") == kUseTask)
-			showTutorial(kUseTask);
-	}
+	if (!g_ngi->_notebook)
+		return;
+	g_ngi->pushScene(SC_NOTEBOOK);
+	if (g_ngi->getGameLoaderGameVar()->getSubVarAsInt("TutorialStep") == kUseTask)
+		showTutorial(kUseTask);
 }
 
 // CTutorialManager::IsTutorialCompleted

@@ -29,6 +29,7 @@
 #include "ngi/anihandler.h"
 #include "ngi/fullpipe/chaptermanager.h"
 #include "ngi/guimanager.h"
+#include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/notebook.h"
 #include "ngi/scene.h"
 #include "ngi/fullpipe/scenes.h"
@@ -56,6 +57,27 @@ enum {
 	kPicBookmarkActive = 23245, // PIC_INV_BOOKMARK_ACT
 	kPicBookmark = 23246       // PIC_INV_BOOKMARK_L
 };
+
+enum {
+	kPicStamp = 23244,        // PIC_INV_COMPL_TASK_P: the "completed" stamp, tilted
+	kPicCheck = 23243,        // PIC_INV_COMPL_TASK: the check mark on the bookmark of a closed task
+	kPicBookmarkGreen = 23247, // PIC_INV_BOOKMARK_G
+	kPicScratchText = 23261,  // PIC_FOLGA_TEXT
+	kPicScratchAlpha = 23262, // PIC_FOLGA_TEXT_ALPHA
+	kPicBlocked = 23263,      // PIC_HINT_BLOCKED
+	kPicFoil = 23265,         // PIC_TASK_FOIL
+	kPicFoilBack = 23266,     // PIC_TASK_FOIL_BACK
+	kPicLine = 23271          // PIC_TASK_LINE
+};
+
+// CHyperText marks the words that open the catalog with [command]; the links are not ported
+Common::String plainText(Common::String text) {
+	while (text.contains("[command]")) {
+		const uint at = text.find("[command]");
+		text.erase(at, 9);
+	}
+	return text;
+}
 
 void warnOnce(const char *what) {
 	static Common::HashMap<Common::String, bool> reported;
@@ -145,15 +167,19 @@ bool Foil::nextPoint(uint32 elapsed) {
 	return getCleanPercent() < 1.0f;
 }
 
-Notebook::Notebook() {
+// CNotebookController::CNotebookController: the controller is also the notebook of the engine
+Notebook::Notebook(int sceneId) : ISceneController(sceneId) {
+	g_ngi->_notebook = this;
 }
 
 Notebook::~Notebook() {
 	clearHints();
+	if (g_ngi->_notebook == this)
+		g_ngi->_notebook = nullptr;
 }
 
-void Notebook::onSceneInit(Scene &scene) {
-	_scene = &scene;
+// CNotebookController::OnSceneInit
+void Notebook::onSceneInit() {
 }
 
 void Notebook::play(int soundId) {
@@ -435,13 +461,20 @@ void Notebook::updateBuyPage(int page) {
 }
 
 void Notebook::onShow() {
+	// the texts and the fonts (CFontController::GetFont, CTextContainer)
+	_russian = g_ngi->getResourceLocale() == Common::String("ru");
+	const Common::Path directory(Common::String("data/res_") + g_ngi->getResourceLocale());
+	const Common::Path fonts = directory.join("Fonts");
+	if (!_texts.load(directory) || !_headingFont.load(fonts.join("task_dlg_29.fnt")) || !_font.load(fonts.join("task_dlg_25.fnt")) ||
+			!_hintFont.load(fonts.join(_russian ? "task_dlg_19.fnt" : "task_dlg_17_smile.fnt")))
+		warning("Could not load the texts or fonts of the notebook");
+
 	// (the original scrolls the inventory out of the way here, CInventoryController::ScrollOut)
 	_current = -1;
 	_pressed = false;
 	_blinkTimer = -1;
 	_pulse = _pulseStep = _pulseWait = 0;
 	_blinkStep = 0;
-	_closeRequested = false;
 	_autoFoil = false;
 	_autoFoilHint = -1;
 
@@ -513,14 +546,14 @@ void Notebook::removeFoil(uint32 elapsed) {
 	_autoFoil = false;
 }
 
-void Notebook::onMessage(const Common::String &name, const Common::String &param) {
+void Notebook::onMessage(const Common::String &name, const Common::String &param, MessageQueue *queue) {
 	if (name == "TASK_STATE_CHANGED") {
 		showGiveButtonHint(isTimerShowing());
 		updateChapterTasks(param);
 		updateCurrentTask();
 		if (isTimerShowing() && !_tasks.empty())
 			blockHints();
-		if (_open) {
+		if (g_ngi->isSceneInStack(SC_NOTEBOOK)) {
 			updateBookMarks();
 			updateHints();
 		}
@@ -535,25 +568,28 @@ void Notebook::onMessage(const Common::String &name, const Common::String &param
 	}
 }
 
-void Notebook::onMouseLKeyDown(Common::Point pos) {
+bool Notebook::onMouseLKeyDown(uint32 id, float x, float y) {
+	const Common::Point pos(x, y);
 	_pressed = true;
 	const Task *task = currentTask();
 	if (!task || _page == kPageCatalog)
-		return;
+		return false;
 	if (g_ngi->_taskManager->getTime() != -1 && task->_state != Task::kStateClosed)
-		return;
+		return false;
 	for (uint i = 0; i < _foils.size(); i++) {
 		if (_foils[i]->hit(pos) && !task->isHintShowing(_foilHints[i]) && !task->isHintBlocked(_foilHints[i])) {
 			_foils[i]->onMouseLKeyDown(pos);
-			return;
+			return false;
 		}
 	}
+	return false;
 }
 
-void Notebook::onMouseMove(Common::Point pos) {
+bool Notebook::onMouseMove(uint32 id, float x, float y) {
+	const Common::Point pos(x, y);
 	const Task *task = currentTask();
 	if (!task || _page == kPageCatalog)
-		return;
+		return false;
 	for (uint i = 0; i < _foils.size(); i++) {
 		if (!_foils[i]->hit(pos) || task->isHintBlocked(_foilHints[i]))
 			continue;
@@ -561,11 +597,13 @@ void Notebook::onMouseMove(Common::Point pos) {
 		if (_pressed && (g_ngi->_taskManager->getTime() == -1 || task->_state == Task::kStateClosed) &&
 				_foils[i]->isEnd() && !task->isHintShowing(_foilHints[i]))
 			showHint(_foilHints[i]);
-		return;
+		return false;
 	}
+	return false;
 }
 
-void Notebook::onMouseLKeyUp(Common::Point pos) {
+bool Notebook::onMouseLKeyUp(uint32 id, float x, float y) {
+	const Common::Point pos(x, y);
 	// A click outside of the book closes it
 	bool onBook = false;
 	if (_scene) {
@@ -576,8 +614,8 @@ void Notebook::onMouseLKeyUp(Common::Point pos) {
 		onBook |= _bookmarks[i].contains(pos);
 	if (!onBook) {
 		updateBuyPage(kPageTask);
-		_closeRequested = true;
-		return;
+		g_ngi->popScene(); // CGame::PopScene
+		return true;
 	}
 
 	for (uint i = 0; i < _bookmarks.size(); i++) {
@@ -592,7 +630,7 @@ void Notebook::onMouseLKeyUp(Common::Point pos) {
 			updateBookMarks();
 		}
 		_pressed = false;
-		return;
+		return true;
 	}
 
 	if (_page != kPageCatalog) {
@@ -611,6 +649,26 @@ void Notebook::onMouseLKeyUp(Common::Point pos) {
 		}
 	}
 	_pressed = false;
+	return true;
+}
+
+// CNotebookController::OnKeyUp: the back button presses the button of the page that is shown
+void Notebook::onKeyUp(uint32 key) {
+	if (key != 4)
+		return;
+	switch (_page) {
+	case kPageTask:
+		onGuiEvent("BTN_SC_NOTEBOOK_CLOSE", "unpress");
+		break;
+	case kPageBuy:
+		onGuiEvent("BTN_MENU_BAY_BACK", "unpress");
+		break;
+	case kPageCatalog:
+		onGuiEvent("BTN_MARK_CATALOG", "unpress");
+		break;
+	default:
+		break;
+	}
 }
 
 // CNotebookController::OnGuiEvent: the buttons of the notebook
@@ -641,8 +699,151 @@ void Notebook::onGuiEvent(const Common::String &id, const Common::String &event)
 		updateBuyPage(kPageCatalog);
 	} else if (id == "BTN_SC_NOTEBOOK_CLOSE") {
 		updateBuyPage(kPageTask);
-		_closeRequested = true;
+		g_ngi->popScene(); // CGame::PopScene
 	}
+}
+
+void Notebook::blit(int id, int x, int y, int angle) const {
+	PictureObject *picture = _scene->findPictureObjectById(id, 0);
+	if (picture && picture->_picture)
+		picture->_picture->blitTo(g_ngi->_backgroundSurface, Common::Point(x, y), false, angle);
+}
+
+Dims Notebook::size(int id) const {
+	PictureObject *picture = _scene->findPictureObjectById(id, 0);
+	return picture ? picture->getFullSize() : Dims();
+}
+
+void Notebook::text(const BitmapFont &font, const Common::Rect &bounds, const Common::String &string) const {
+	font.drawCentered(g_ngi->_backgroundSurface, bounds, string);
+}
+
+
+// CNotebookController::RenderBookMarks. The labels of the tabs are printed rotated by a quarter turn in the original;
+// they are not drawn here, only the numbers (horizontally).
+void Notebook::renderBookmarks() const {
+	const Notebook &notebook = *this;
+	bool green = false;
+	for (int pass = 0; pass < 2; pass++) { // the tab that is open on top
+		for (uint i = 0; i < notebook._tasks.size(); i++) {
+			const bool selected = (int)i == notebook._current && notebook._page == Notebook::kPageTask;
+			if (selected != (pass == 1))
+				continue;
+			int picture = kPicBookmark;
+			if (selected) {
+				picture = kPicBookmarkActive;
+			} else if (notebook._page == Notebook::kPageTask && green) {
+				picture = kPicBookmarkGreen;
+			}
+			if (!selected && notebook._page == Notebook::kPageTask)
+				green = !green;
+			const int x = 60;
+			const int y = 117 + 45 * i;
+			blit(picture, x, y);
+			if (notebook._tasks[i]->_state == Task::kStateClosed) {
+				const int offset = selected ? 8 : ((notebook._current == -1 || (int)i <= notebook._current) ? 6 : 75);
+				blit(kPicCheck, x + 8, y + offset);
+			}
+			const Dims bookmark = size(picture);
+			text(_font, Common::Rect(x, y, x + bookmark.x, y + bookmark.y), Common::String::format("%d", i + 1));
+		}
+	}
+}
+
+
+// CNotebookController::OnRenderMenuTask
+void Notebook::renderTaskPage() const {
+	const Notebook &notebook = *this;
+	const Task *task = notebook.currentTask();
+	if (!task) {
+		text(_font, Common::Rect(130, 210, 380, 360), _texts.getText("STR_TASK_CONTROLLER_NO_TASK"));
+		return;
+	}
+
+	// Headings: the task, and the hints while the task is open
+	text(_headingFont, Common::Rect(177, 121, 327, 151), _texts.getText("STR_TASK_CONTROLLER_QUESTION"));
+	if (task->_state != Task::kStateClosed && sceneTutorial_isCompleted())
+		text(_headingFont, Common::Rect(507, 121, 657, 151), _texts.getText("STR_TASK_CONTROLLER_HINT"));
+
+	text(_font, Common::Rect(130, 240, 380, 360), plainText(_texts.getText(task->_textId)));
+	if (task->_state == Task::kStateClosed) {
+		const int angle = notebook._current < (int)notebook._angles.size() ? (int)notebook._angles[notebook._current] : 0;
+		blit(kPicStamp, 180, 380, angle);
+	}
+	blit(kPicLine, 130, 185);
+
+	if (notebook.isTimerShowing() && task->_state != Task::kStateClosed && notebook._blinkTimer + 199 <= 398) {
+		const int time = g_ngi->_taskManager->getTime();
+		const Common::String clock = Common::String::format("%02d : %02d", time / 60000, (time - 60000 * (time / 60000)) / 1000);
+		const int top = 490 - (_russian ? 5 : 0);
+		text(_russian ? _headingFont : _font, Common::Rect(455, top, 680, top + 74), clock);
+	}
+
+	if (task->_state != Task::kStateClosed) {
+		for (uint i = 0; i < notebook._foils.size(); i++) {
+			text(_font, Common::Rect(438, 200 + 110 * i - 15, 478, 200 + 110 * i + 15), Common::String::format("%d", i + 1));
+			text(_hintFont, Common::Rect(479, 180 + 110 * i, 479 + 221, 180 + 110 * i + 90),
+				plainText(_texts.getText(task->getHintText(notebook._foilHints[i]))));
+		}
+	}
+}
+
+
+// CNotebookController::OnRenderTopMenuTask and CFoil::Render
+void Notebook::renderFoils() const {
+	const Notebook &notebook = *this;
+	const Task *task = notebook.currentTask();
+	if (!task || notebook._page != Notebook::kPageTask || task->_state == Task::kStateClosed)
+		return;
+
+	const Dims piece = size(kPicFoil);
+	for (uint i = 0; i < notebook._foils.size(); i++) {
+		const Foil &foil = *notebook._foils[i];
+		blit(kPicFoilBack, foil._area.left + 4, foil._area.top + 4);
+		for (int column = 0; column < foil._columns; column++) {
+			for (int row = 0; row < foil._rows; row++) {
+				const int index = column + row * foil._columns;
+				if (foil._covered[index])
+					blit(kPicFoil, foil._x + column * Foil::kPiece - piece.x / 2, foil._y + row * Foil::kPiece - piece.y / 2, foil._angles[index]);
+			}
+		}
+	}
+	for (uint i = 0; i < notebook._foils.size(); i++) {
+		const Foil &foil = *notebook._foils[i];
+		if (!foil.isStart())
+			continue;
+		const int centerX = (foil._area.left + foil._area.right) / 2;
+		const int centerY = (foil._area.top + foil._area.bottom) / 2;
+		int picture = kPicBlocked;
+		if (!task->isHintBlocked(notebook._foilHints[i]))
+			picture = notebook._pulse <= 499 ? kPicScratchAlpha : kPicScratchText; // flashes
+		const Dims marker = size(picture);
+		blit(picture, centerX - marker.x / 2, centerY - marker.y / 2);
+	}
+}
+
+// CNotebookController::OnRender: the page that is shown, then the bookmarks
+void Notebook::onRender(Common::Point) {
+	switch (_page) {
+	case kPageBuy:
+		warnOnce("CNotebookController::OnRenderMenuBuy is not ported");
+		break;
+	case kPageCatalog:
+		warnOnce("CCatalogManager::OnRenderCatalogInfo is not ported");
+		break;
+	case kPageTask:
+		renderTaskPage();
+		break;
+	default:
+		break;
+	}
+	renderBookmarks();
+}
+
+// CNotebookController::OnRenderTop: the foils over the hints of the task page
+void Notebook::onRenderTop(Common::Point) {
+	if (_page == kPageTask)
+		renderFoils();
 }
 
 } // End of namespace NGI

@@ -300,7 +300,8 @@ public:
 	Common::ScopedPtr<Tremble> _tremble;
 	Common::ScopedPtr<ArcadeInterface> _arcadeInterface;
 	Common::ScopedPtr<ChapterManager> _chapterManager;
-	Common::ScopedPtr<Notebook> _notebook;
+	/** CNotebookController, owned by its scene (SC_NOTEBOOK) */
+	Notebook *_notebook = nullptr;
 	Common::ScopedPtr<AniHandler> _aniHandler;
 
 	Common::Array<Common::Point> _arcadeKeys;

@@ -240,7 +240,11 @@ namespace NGI {
 #define SC_36 2070
 #define SC_37 2071
 #define SC_38 2072
+#define SC_HELP 10002 // Android
+#define SC_LIFT 10003 // Android
+#define SC_NOTEBOOK 10005 // Android
 #define SC_CHAPTER 10006 // Android
+#define SC_TUTORIAL 11000 // Android
 #define SC_COMMON 321
 #define SC_DBGMENU 726
 #define SC_FINAL1 4999

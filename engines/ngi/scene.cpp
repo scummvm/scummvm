@@ -37,6 +37,7 @@
 #include "ngi/gameloader.h"
 #include "ngi/sound.h"
 #include "ngi/guimanager.h"
+#include "ngi/inventory.h"
 #include "backends/keymapper/keymapper.h"
 
 #include "ngi/fullpipe/constants.h"
@@ -170,6 +171,32 @@ bool NGIEngine::handleSceneStackEvent(const Common::Event &event) {
 	Scene *scene = getCurrentScene();
 	if (!scene)
 		return false;
+
+	// CGame::OnMouse*: the inventory goes first when the controller of the scene enables it (CInventory::Hit)
+	if (isInventoryEnabled() && _inventoryScene) {
+		if (event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_LBUTTONUP) {
+			Common::Point pos = event.mouse;
+			if (const int item = getGameLoaderInventory()->getItemAtPos(&pos)) {
+				if (event.type == Common::EVENT_LBUTTONDOWN)
+					getGameLoaderInventory()->putOnCursor(item);
+				return true;
+			}
+		}
+		GuiManager *gui = _inventoryScene->_guiManager.get();
+		if (gui && gui->hit(event.mouse)) {
+			gui->onMouseMove(event.mouse);
+			if (event.type == Common::EVENT_LBUTTONDOWN)
+				gui->onMouseLKeyDown(event.mouse);
+			else if (event.type == Common::EVENT_LBUTTONUP)
+				gui->onMouseLKeyUp(event.mouse);
+			else if (event.type == Common::EVENT_RBUTTONDOWN)
+				gui->onMouseRKeyDown(event.mouse);
+			else if (event.type == Common::EVENT_RBUTTONUP)
+				gui->onMouseRKeyUp(event.mouse);
+			return true;
+		}
+	}
+
 	switch (event.type) {
 	case Common::EVENT_LBUTTONDOWN:
 		return scene->onMouseLKeyDown(0, event.mouse.x, event.mouse.y);
@@ -391,6 +418,8 @@ void Scene::updateExitInput(Common::Point pos, Common::EventType type) {
 }
 
 void Scene::onGuiEvent(const Common::String &id, const Common::String &event) {
+	if (_controller)
+		_controller->onGuiEvent(id, event);
 	if (_guiEventHandler)
 		_guiEventHandler(*this, id, event);
 }
