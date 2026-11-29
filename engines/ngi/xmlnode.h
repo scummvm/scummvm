@@ -23,6 +23,7 @@
 #define NGI_XMLNODE_H
 
 #include "common/array.h"
+#include "common/path.h"
 #include "common/str.h"
 
 namespace NGI {
@@ -87,6 +88,9 @@ private:
 
 	const Common::String *findAttr(const char *name) const;
 };
+
+/** CXmlDocument::ParseFile: the file as a tree, the document node has the root as its only child */
+XmlNode *loadXmlDocument(const Common::Path &path);
 
 } // End of namespace NGI
 

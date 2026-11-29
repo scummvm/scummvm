@@ -40,6 +40,7 @@
 #include "ngi/fullpipe/chaptermanager.h"
 #include "ngi/fullpipe/notebook.h"
 #include "ngi/fullpipe/taskmanager.h"
+#include "ngi/fullpipe/tutorialmanager.h"
 #include "ngi/fullpipe/testmode.h"
 #include "ngi/debugger/debugtools.h"
 #include "ngi/fullpipe/tremble.h"

@@ -133,7 +133,8 @@ MODULE_OBJS = \
 	fullpipe/scenes.o \
 	fullpipe/taskmanager.o \
 	fullpipe/testmode.o \
-	fullpipe/tremble.o
+	fullpipe/tremble.o \
+	fullpipe/tutorialmanager.o
 
 ifdef USE_IMGUI
 MODULE_OBJS += \

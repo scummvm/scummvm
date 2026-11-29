@@ -50,6 +50,7 @@
 #include "ngi/fullpipe/chaptermanager.h"
 #include "ngi/fullpipe/notebook.h"
 #include "ngi/fullpipe/taskmanager.h"
+#include "ngi/fullpipe/tutorialmanager.h"
 
 namespace NGI {
 
@@ -1842,6 +1843,8 @@ Common::Error GameLoader::loadXML(const Common::Path &projectPath, const SceneTa
 		if (!g_ngi->_taskManager->init("data/tasks.xml", project._objectIds))
 			return Common::Error(Common::kNoGameDataFoundError, "Could not read the tasks");
 		g_ngi->_taskManager->onShow();
+		g_ngi->_tutorialManager.reset(new TutorialManager);
+		g_ngi->_tutorialManager->init("data/tutorials.xml");
 		g_ngi->_tremble.reset(new Tremble);
 		if (!g_ngi->_tremble->init("data/tremble.xml", project._objectIds))
 			return Common::Error(Common::kNoGameDataFoundError, "Could not read the tremble objects");

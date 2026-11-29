@@ -19,6 +19,8 @@
  *
  */
 
+#include "common/formats/xmlparser.h"
+#include "common/ptr.h"
 #include "common/tokenizer.h"
 
 #include "ngi/xmlnode.h"
@@ -148,6 +150,41 @@ XmlNode *XmlNode::append(const Common::String &name) {
 void XmlNode::appendAttr(const Common::String &name, const Common::String &value) {
 	_attrNames.push_back(name);
 	_attrValues.push_back(value);
+}
+
+// Every node and attribute of the file goes into the tree
+class XmlDocumentParser : public Common::XMLParser {
+public:
+	explicit XmlDocumentParser(XmlNode &document) {
+		_nodes.push_back(&document);
+	}
+
+private:
+	Common::Array<XmlNode *> _nodes;
+
+	CUSTOM_XML_PARSER(XmlDocumentParser) {
+	} PARSER_END()
+
+	bool handleUnknownKey(ParserNode *node) override {
+		node->layout = _XMLkeys;
+		if (node->depth >= _nodes.size())
+			return false;
+		XmlNode *child = _nodes[node->depth]->append(node->name);
+		for (const auto &attribute : node->values)
+			child->appendAttr(attribute._key, attribute._value);
+		_nodes.resize(node->depth + 1);
+		_nodes.push_back(child);
+		node->ignore = true;
+		return true;
+	}
+};
+
+XmlNode *loadXmlDocument(const Common::Path &path) {
+	Common::ScopedPtr<XmlNode> document(new XmlNode(""));
+	XmlDocumentParser parser(*document);
+	if (!parser.loadFile(path) || !parser.parse())
+		return nullptr;
+	return document.release();
 }
 
 } // End of namespace NGI

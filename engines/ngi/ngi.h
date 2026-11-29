@@ -92,6 +92,7 @@ struct Entrance;
 class Command;
 class FlyPack;
 class TaskManager;
+class TutorialManager;
 class Tremble;
 class ArcadeInterface;
 class BitmapFont;
@@ -300,6 +301,8 @@ public:
 	Common::ScopedPtr<FlyPack> _floaters;
 	// 2015 revision (CSingleton<CTaskManager>, CSingleton<CChapterManager>); null in older builds
 	Common::ScopedPtr<TaskManager> _taskManager;
+	/** CSingleton<CTutorialManager>: the tutorials of tutorials.xml (Android) */
+	Common::ScopedPtr<TutorialManager> _tutorialManager;
 	Common::ScopedPtr<Tremble> _tremble;
 	Common::ScopedPtr<ArcadeInterface> _arcadeInterface;
 	Common::ScopedPtr<ChapterManager> _chapterManager;
