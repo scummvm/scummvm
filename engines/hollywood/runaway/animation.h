@@ -29,6 +29,7 @@
 namespace Hollywood {
 
 class RunawayActor;
+class RunawayAudio;
 
 // The room actor, inventory portrait and other speakers share the original
 // text-derived mouth shapes (0..5), with a closed-eye set at 6..11.
@@ -113,6 +114,19 @@ private:
 	uint32 _tick = 0;
 	uint _step = 0, _wait = 0;
 	bool _hasDrunk = false;
+};
+
+class RunawayAntennaAnimation {
+public:
+	void resetTimer(uint32 now) { _tick = now; }
+	void update(uint32 now, Common::RandomSource &random, RunawayAudio &audio);
+	void resumeAudio(RunawayAudio &audio) const;
+	byte frame() const { return _frame; }
+
+private:
+	uint32 _tick = 0;
+	byte _frame = 0, _target = 0;
+	bool _moving = false;
 };
 
 } // End of namespace Hollywood

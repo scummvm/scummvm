@@ -22,6 +22,7 @@
 #include "common/file.h"
 #include "common/util.h"
 #include "hollywood/runaway/animation.h"
+#include "hollywood/runaway/audio.h"
 #include "hollywood/runaway/graphics.h"
 
 namespace Hollywood {
@@ -423,6 +424,32 @@ uint RunawayCarlaAnimation::frame(byte mouth) const {
 		return _step < 25 ? 24 + _step : _step < 35 ? 49 : 83 - _step;
 	}
 	return _step;
+}
+
+void RunawayAntennaAnimation::update(uint32 now, Common::RandomSource &random, RunawayAudio &audio) {
+	// Both hotel views pause at frames 0, 47 and 96, reversing between them.
+	while (now - _tick >= 80) {
+		_tick += 80;
+		if (_moving) {
+			if (_frame == _target) {
+				_moving = false;
+				audio.stopEffect(1);
+			} else {
+				_frame += _frame < _target ? 1 : -1;
+			}
+		} else if (!random.getRandomNumber(99)) {
+			_target = _frame == 47 ? (random.getRandomBit() ? 0 : 96) : 47;
+			_frame += _frame < _target ? 1 : -1;
+			_moving = true;
+			resumeAudio(audio);
+		}
+	}
+}
+
+void RunawayAntennaAnimation::resumeAudio(RunawayAudio &audio) const {
+	if (_moving && !audio.effectPlaying(1)) {
+		audio.playEffectAt(55, Common::Point(30, 200), 3, 1, true);
+	}
 }
 
 } // End of namespace Hollywood

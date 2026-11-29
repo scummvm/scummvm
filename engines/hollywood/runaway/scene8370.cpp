@@ -121,13 +121,12 @@ void Scene8370::applyCustomHotspotState() {
 
 void Scene8370::prepareCustomGameplayLoop() {
 	_sushiTick = _now;
-	_dishTick = _now;
+	_antennaMovement.resetTimer(_now);
 }
 
 void Scene8370::resumeAmbientAudio(bool entering) {
 	_audio.playEffect(39, 30, 2, true);
-	if (_dishMoving)
-		_audio.playEffectAt(55, Common::Point(30, 200), 3, 1, true);
+	_antennaMovement.resumeAudio(_audio);
 	if (entering || !_audio.musicPlaying()) {
 		_audio.playMusic(12 + _random.getRandomNumber(4), false);
 	}
@@ -182,7 +181,7 @@ void Scene8370::runCustomEntrySequence() {
 
 void Scene8370::advanceCustomGameplayLoop(uint32 delta) {
 	updateOutdoorMusic(5);
-	updateSatelliteDish();
+	_antennaMovement.update(_now, _random, _audio);
 	if (_sushiCalling) {
 		_sushiTick = _now;
 		return;
@@ -235,28 +234,8 @@ void Scene8370::advanceCustomGameplayLoop(uint32 delta) {
 	}
 }
 
-void Scene8370::updateSatelliteDish() {
-	// Native 0x55dd50 uses an 80 ms timer and pauses at each end or the midpoint.
-	while (_now - _dishTick >= 80) {
-		_dishTick += 80;
-		if (_dishMoving) {
-			if (_dishFrame == _dishTarget) {
-				_dishMoving = false;
-				_audio.stopEffect(1);
-			} else {
-				_dishFrame += _dishFrame < _dishTarget ? 1 : -1;
-			}
-		} else if (!_random.getRandomNumber(99)) {
-			_dishTarget = _dishFrame == 47 ? (_random.getRandomBit() ? 0 : 96) : 47;
-			_dishFrame += _dishFrame < _dishTarget ? 1 : -1;
-			_dishMoving = true;
-			_audio.playEffectAt(55, Common::Point(30, 200), 3, 1, true);
-		}
-	}
-}
-
 void Scene8370::drawCustomBackgroundComposite(Graphics::ManagedSurface &viewport) {
-	_dish.draw(viewport, _dishFrame, _camera.x, -_camera.y);
+	_dish.draw(viewport, _antennaMovement.frame(), _camera.x, -_camera.y);
 	_fire.draw(viewport, (_now / 80) % 20, _camera.x, -_camera.y);
 	const uint frame = _sushiCalling ? (speaker() ? speechFrame() % 6 : 0) : kSushiFrames[_sushiStep];
 	_sushi.draw(viewport, frame, _camera.x, -_camera.y);

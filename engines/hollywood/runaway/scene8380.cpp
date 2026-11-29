@@ -135,10 +135,12 @@ void Scene8380::applyCustomHotspotState() {
 
 void Scene8380::prepareCustomGameplayLoop() {
 	_sushiTick = _now;
+	_antennaMovement.resetTimer(_now);
 }
 
 void Scene8380::resumeAmbientAudio(bool entering) {
 	_audio.stopEffect(2);
+	_antennaMovement.resumeAudio(_audio);
 	if (entering || !_audio.musicPlaying()) {
 		_audio.playMusic(21);
 	}
@@ -224,7 +226,7 @@ void Scene8380::advanceSushi() {
 	case kTyping:
 		if (_sushiStep < 36) {
 			if (++_sushiStep == 12) {
-				_audio.playEffect(44, 70, 1);
+				_audio.playEffect(44, 70);
 			}
 		} else if (_waitingForSushi) {
 			_sushiState = _sushiGoal == kTalking ? kTurnToBrian : kUseMicrophone;
@@ -297,6 +299,7 @@ void Scene8380::advanceCustomGameplayLoop(uint32 delta) {
 	if (!_audio.musicPlaying()) {
 		resumeAmbientAudio(false);
 	}
+	_antennaMovement.update(_now, _random, _audio);
 	while (_now - _sushiTick >= 80) {
 		_sushiTick += 80;
 		advanceSushi();
@@ -331,7 +334,7 @@ void Scene8380::drawCustomBackgroundComposite(Graphics::ManagedSurface &viewport
 	}
 	_monitor.draw(viewport, monitorFrame, 0, 0);
 	drawAmbientAnimations(viewport, _equipment, ARRAYSIZE(_equipment));
-	_antenna.draw(viewport, (_now / 80) % 97, 0, 0);
+	_antenna.draw(viewport, _antennaMovement.frame(), 0, 0);
 	const bool talking = (_sushiState == kTalking || _sushiState == kMicrophoneSpeech) && speaker() == 1;
 	const uint step = _sushiStep + (talking ? speechFrame() : 0);
 	_sushi.draw(viewport, kSushiFrames[step], 0, 0);

@@ -65,6 +65,7 @@ private:
 	void beginPhoneRange(uint first, uint last, uint16 nextAction);
 
 	RunawayAnimation _sushi, _antenna, _monitor, _equipment[16];
+	RunawayAntennaAnimation _antennaMovement;
 	SushiState _sushiState = kTyping, _sushiGoal = kTalking;
 	uint _sushiStep = 10;
 	uint32 _sushiTick = 0;
