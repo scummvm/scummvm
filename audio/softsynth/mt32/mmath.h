@@ -22,13 +22,6 @@
 
 namespace MT32Emu {
 
-using ::std::fmod;
-using ::std::exp;
-using ::std::log;
-using ::std::log10;
-using ::std::sin;
-using ::std::cos;
-
 // Mathematical constants
 const float FLOAT_PI = 3.1415927f;
 const float FLOAT_2PI = 6.2831853f;
