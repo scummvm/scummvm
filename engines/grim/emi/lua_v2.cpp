@@ -528,6 +528,22 @@ void Lua_V2::ThumbnailFromFile() {
 	pushbool(true);
 }
 
+void Lua_V2::JustLoaded() {
+	if (g_grim->getGamePlatform() != Common::kPlatformPS2) {
+		Lua_V1::JustLoaded();
+		return;
+	}
+	if (g_grim->getJustSaveLoaded()) {
+		Common::String name = g_grim->getSavegameFileName();
+		if (name.hasSuffix(".ps2"))
+			name.erase(name.size() - 4);
+		lua_pushstring(name.c_str());
+	} else {
+		lua_pushnil();
+	}
+	g_grim->setJustSaveLoaded(false);
+}
+
 void Lua_V2::GetMemoryCardId() {
 	// 0 - No mem card
 	// 1 - Not formatted
