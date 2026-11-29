@@ -1423,6 +1423,23 @@ void NGIEngine::drawAlphaRectangle(int x1, int y1, int x2, int y2, int alpha) {
 	}
 }
 
+// CRender::DrawWidescreenOfs: with a horizontal margin (CRender +24 > 0) two opaque black quads, translated by the margin like every quad:
+// from x -2 * margin and from x 800 (the width of the game area), each 2 * margin wide and as high as the game area. The margin is
+// only horizontal here (+28, the vertical one, is 0 with adjust="height"), so there is no top and bottom pair.
+void NGIEngine::drawWidescreenBars() {
+	if (_wideOfs <= 0)
+		return;
+
+	const Common::Rect screen(_backgroundSurface.w, _backgroundSurface.h);
+	const int width = 2 * _wideOfs;
+	Common::Rect left(-width + _wideOfs, 0, _wideOfs, _backgroundSurface.h);
+	Common::Rect right(gameWidth() + _wideOfs, 0, gameWidth() + _wideOfs + width, _backgroundSurface.h);
+	left.clip(screen);
+	right.clip(screen);
+	_backgroundSurface.fillRect(left, 0);
+	_backgroundSurface.fillRect(right, 0);
+}
+
 void NGIEngine::sceneFade(Scene *sc, bool direction) {
 	for (int dim = 0; dim < 255; dim += 20) {
 		int ticks = g_ngi->_system->getMillis();

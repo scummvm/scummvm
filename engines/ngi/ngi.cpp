@@ -770,8 +770,10 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 	}
 
 	if (timedUpdates) {
-		if (redraw)
+		if (redraw) {
+			drawWidescreenBars();
 			_system->copyRectToScreen(_backgroundSurface.getPixels(), _backgroundSurface.pitch, 0, 0, _backgroundSurface.w, _backgroundSurface.h);
+		}
 	} else {
 		_inputController->render(_mouseScreenPos.x, _mouseScreenPos.y);
 	}
