@@ -505,15 +505,15 @@ void renderSceneTop(Scene &scene) {
 		warning("STUB/untested: CAchievementsManager::OnRender (the achievement banner) is not drawn");
 	}
 
-	// The bars start at the scene's edges (translated by the widescreen margin) and end at the edge of the screen
+	// two DrawQuad calls: [0, -scroll] and [sceneWidth - scroll, scroll], shifted by the margin
 	Graphics::ManagedSurface &target = g_ngi->_backgroundSurface;
 	const float scroll = scene._x;
 	const int ofs = g_ngi->_wideOfs;
 	if (scroll < 0.0f)
-		target.fillRect(Common::Rect(0, 0, MIN<int>(ofs - scroll, target.w), target.h), 0);
+		target.fillRect(Common::Rect(ofs, 0, ofs + static_cast<int>(-scroll), target.h), 0);
 	const int sceneWidth = scene._dims.x; // CScene::GetSceneDims
 	if (static_cast<float>(sceneWidth - g_ngi->gameWidth()) < scroll)
-		target.fillRect(Common::Rect(MAX<int>(ofs + sceneWidth - static_cast<int>(scroll), 0), 0, target.w, target.h), 0);
+		target.fillRect(Common::Rect(ofs + sceneWidth - static_cast<int>(scroll), 0, ofs + sceneWidth, target.h), 0);
 
 	if (g_ngi->_tremble)
 		g_ngi->_tremble->postRender();
