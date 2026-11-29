@@ -110,6 +110,8 @@ class Scene : public Background {
 	bool onMouseRKeyUp(uint32 id, float x, float y);
 	bool onMouseMove(uint32 id, float x, float y);
 	void onKeyUp(uint32 key);
+	/** CScene::Message: the controller gets the message by its name */
+	void message(const Common::String &name, const Common::String &param, MessageQueue *queue);
 	bool isInventoryRendered() const;
 	bool isInventoryEnabled() const;
 	void (*_guiEventHandler)(Scene &, const Common::String &, const Common::String &) = nullptr;
@@ -153,6 +155,8 @@ class Scene : public Background {
 	MessageQueue *getMessageQueueByName(const Common::String &name);
 
 	void removeAni(AniObject *obj);
+	/** CScene::RemoveCopies: the copies of the objects (copy id != 0) are removed and destroyed */
+	void removeCopies();
 	/** takes ownership of the passed obj */
 	void addAni(AniObject *obj, bool addList2);
 

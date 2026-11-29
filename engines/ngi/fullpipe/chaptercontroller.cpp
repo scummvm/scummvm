@@ -216,9 +216,9 @@ void ChapterController::onKeyUp(uint32 key) {
 		trySkip();
 }
 
-// CChapterController::OnMessage: the messages go to the first scene of the stack (CScene::Message); the messages of this build are
-// delivered to the scene handlers directly, there is nothing to forward
+// CChapterController::OnMessage (147B44)
 void ChapterController::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
+	g_ngi->getSceneInStack(0)->message(message, param, queue);
 }
 
 } // End of namespace NGI

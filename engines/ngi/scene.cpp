@@ -627,6 +627,28 @@ void Scene::removeAni(AniObject *obj) {
 		}
 }
 
+// CScene::RemoveCopies (the roaming parameters of the copies are not ported)
+void Scene::removeCopies() {
+	Common::Array<AniObject *> copies;
+	for (AniObject *ani : _aniObjects) {
+		if (ani->_copyId != 0)
+			copies.push_back(ani);
+	}
+	for (AniObject *ani : copies) {
+		removeAni(ani);
+		delete ani;
+	}
+	if (!copies.empty()) {
+		static bool warned = false;
+		if (!warned) {
+			warned = true;
+			warning("STUB/untested: CScene::RemoveRoamingObjectAnyCopes (the roaming parameters of the removed copies)");
+		}
+	}
+	if (_controller)
+		_controller->onRemoveCopies();
+}
+
 void Scene::addAni(AniObject *obj, bool addList2) {
 	// WORKAROUND: This is used for making sure that the objects
 	// with same priority do not get swapped during drawing
@@ -977,6 +999,20 @@ bool Scene::onMouseMove(uint32 id, float x, float y) {
 			_controller->onMouseMove(id, sceneX, sceneY);
 	}
 	return false;
+}
+
+// CScene::Message (120BA4): the controller's OnMessage (slot +112), then INTERACT_ENDED clears the flag (+104) of the interaction that ends, found by
+// CInteractionController::FindInteraction(param). The interactions of this engine do not have that flag yet: STUB.
+void Scene::message(const Common::String &name, const Common::String &param, MessageQueue *queue) {
+	if (_controller)
+		_controller->onMessage(name, param, queue);
+	if (name == "INTERACT_ENDED") {
+		static bool warned = false;
+		if (!warned) {
+			warned = true;
+			warning("STUB/untested: CScene::Message INTERACT_ENDED (the flag of the interaction is not ported)");
+		}
+	}
 }
 
 // CScene::OnKeyUp: the controller

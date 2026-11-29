@@ -150,10 +150,19 @@ bool Command::handleMessage() {
 	for (MessageHandler *m = g_ngi->_messageHandlers; m; m = m->nextItem)
 		cnt += m->callback(this);
 
-	// CMessageQueue::ExecuteCmdMsg: a message of the Android build goes by its name to the controller of the scene (CScene::Message). ADAPTATION: the scene
-	// is the current one, the original sends it to the first scene of the stack.
-	if (_cmd == kCmdMessage && !_messageName.empty() && g_ngi->_gameVersion >= 201509 && g_ngi->_currentScene && g_ngi->_currentScene->_controller)
-		g_ngi->_currentScene->_controller->onMessage(_messageName, Common::String(), g_ngi->_globalMessageQueueList->getMessageQueueById(_parId));
+	// CMessageQueue::ExecuteCmdMsg: goes by name to the "scene" parameter, else to the top scene
+	if (_cmd == kCmdMessage && !_messageName.empty() && g_ngi->_gameVersion >= 201509) {
+		Scene *scene = nullptr;
+		uint32 sceneId = 0;
+		if (_args.contains("scene") && g_ngi->_gameProject->_objectIds.findId(_args["scene"], sceneId))
+			scene = g_ngi->findScene(sceneId);
+		else
+			scene = g_ngi->getCurrentScene();
+		if (scene)
+			scene->message(_messageName, _args.getValOrDefault("param"), g_ngi->_globalMessageQueueList->getMessageQueueById(_parId));
+		else
+			warning("Error during CMD_MESSAGE, scene not found.");
+	}
 
 	if (_cmd == kCmdMessage || (_excFlags & 1)) {
 		if (_parId) {

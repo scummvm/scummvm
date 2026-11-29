@@ -82,21 +82,26 @@ static void execSetActiveInteraction(Command *cmd) {
 		findId(cmd->_args.getValOrDefault("obj")), floatArg(cmd, "act", 1.0f), floatArg(cmd, "add", 0.0f));
 }
 
-// CMessageQueue::ExecuteUserCmd: the scene of the command (parameter "sc", else the scene of the queue) and its controller run it.
-// ADAPTATIONS: there is no scene stack ("sceneInStack") and the queue does not know its scene, the current scene is taken instead; the
-// original executes SET_ACTIVE_INTERACTION (kind 0xB) as a command kind of its own, ScummVM maps it to the user commands.
+// CMessageQueue::ExecuteUserCmd (10E68C): the scene is the one of the parameter "sc"; the parameter "sceneInStack" (default -1, clamped to the last scene of the
+// stack) replaces it with that scene of the stack; without any the scene of the queue (+20) is taken, then its controller runs the command. OPEN QUESTION:
+// MessageQueue does not know its scene (+20) yet, the current scene is used for that case.
 void executeUserCommand(Command *cmd, MessageQueue *queue) {
 	if (cmd->_messageName == "SET_ACTIVE_INTERACTION") {
 		execSetActiveInteraction(cmd);
 		return;
 	}
 
-	Scene *scene = g_ngi->_currentScene;
+	Scene *scene = nullptr;
 	const Common::String sceneName = cmd->_args.getValOrDefault("sc");
-	if (!sceneName.empty()) {
-		if (Scene *target = g_ngi->findScene(findId(sceneName)))
-			scene = target;
-	}
+	if (!sceneName.empty())
+		scene = g_ngi->findScene(findId(sceneName));
+	int sceneInStack = cmd->_args.contains("sceneInStack") ? atoi(cmd->_args["sceneInStack"].c_str()) : -1;
+	if ((int)g_ngi->_sceneStack.size() <= sceneInStack)
+		sceneInStack = (int)g_ngi->_sceneStack.size() - 1;
+	if (sceneInStack >= 0 && (int)g_ngi->_sceneStack.size() > sceneInStack)
+		scene = g_ngi->getSceneInStack(sceneInStack);
+	if (!scene)
+		scene = g_ngi->getCurrentScene();
 	if (scene && scene->_controller)
 		scene->_controller->executeUserCmd(cmd, queue);
 }

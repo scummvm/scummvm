@@ -140,6 +140,9 @@ AniObject::AniObject(AniObject *src) : GameObject(src) {
 
 	_movement = nullptr;
 	_statics = nullptr;
+	// F2818: the copy keeps the statics of the source
+	if (g_ngi->_gameVersion >= 201509 && src->_statics)
+		_statics = getStatic(src->_statics->_staticsId);
 
 	for (uint i = 0; i < src->_movements.size(); i++) {
 		Movement *newmov;
@@ -1129,16 +1132,42 @@ MessageQueue *AniObject::moveToStatic(int msgNum) {
 }
 
 void AniObject::setStatic(int objId) {
-	_animExFlag = 0;
+	if (g_ngi->_gameVersion < 201509) {
+		_animExFlag = 0;
 
-	stopQueue();
+		stopQueue();
+	}
 
 	if (g_ngi->_gameVersion >= 201509) {
-		// CAniObject::SetStatic: a running movement is rewound to its previous statics, then the statics is exchanged and the anchor
-		// (_x, _y) stays; there is no transition offset (the handler's putObjectToStatic has no callers in the original)
+		// CAniObject::SetStatic (F22BC): a running movement is rewound to its previous statics, then, when the statics changes, the anchor moves by the
+		// difference of the offsets of the two statics (the x, y of their phases, scaled), around the center of the object (rotated by its angle).
+		// The mirror argument (+64) of the original is not modelled: ScummVM objects have no mirror flag.
 		stopMovementToPrev(false);
-		if (Statics *statics = getStatic(objId)) {
-			_statics = statics;
+		Statics *statics = getStatic(objId);
+		if (statics) {
+			if (statics != _statics) {
+				const float oldX = _x;
+				const float oldY = _y;
+				const Dims oldSize = _statics ? _statics->getDimensions() : Dims();
+				const float centerX = oldX + oldSize.x * 0.5f * _scaleX;
+				const float centerY = oldY + oldSize.y * 0.5f * _scaleY;
+				const float oldOffsetX = _statics ? _statics->_x * _scaleX : 0.0f;
+				const float oldOffsetY = _statics ? _statics->_y * _scaleY : 0.0f;
+
+				_statics = statics;
+
+				const float newX = oldX + statics->_x * _scaleX - oldOffsetX;
+				const float newY = oldY + statics->_y * _scaleY - oldOffsetY;
+				const Dims newSize = statics->getDimensions();
+				const float halfWidth = newSize.x * 0.5f * _scaleX;
+				const float halfHeight = newSize.y * 0.5f * _scaleY;
+				const float dx = newX + halfWidth - centerX;
+				const float dy = newY + halfHeight - centerY;
+				const float c = cosf(_rotation);
+				const float sn = sinf(_rotation);
+				_x = (centerX + (dx * c - dy * sn)) - halfWidth;
+				_y = (centerY + (dx * sn + dy * c)) - halfHeight;
+			}
 			if (_movement) // not rewound (no running flag): drop it
 				_movement = nullptr;
 		}
@@ -1147,6 +1176,11 @@ void AniObject::setStatic(int objId) {
 		g_ngi->_aniHandler->putObjectToStatic(this, objId);
 	} else {
 		_statics = getStatic(objId);
+	}
+
+	if (g_ngi->_gameVersion >= 201509) {
+		_animExFlag = 0; // as CAniObject::SetStatic: the queue is not touched
+		return;
 	}
 
 	if (_messageQueueId) {

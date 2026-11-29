@@ -86,13 +86,13 @@ void LiftController::sortButtons(const Common::Array<AniObject *> &buttons) {
 
 	for (uint i = 0; i < buttons.size(); ++i) {
 		AniObject *big = new AniObject(original);
+		big->assignCopyId(&_scene->_aniObjects); // CScene::AddAni(big, 0): copy number
 		_scene->addAni(big, true);
 		big->_flags |= 4; // CVisibleObject +8 |= 1: visible
 		const float x = background->_x + 52.0f + (i & 1) * 65.0f;
 		const float y = background->_y + 64.0f + (i >> 1) * 85.0f;
-		// ADAPTATION: the center depends on the size of the statics here, so the statics comes first (the original sets the center first)
-		big->_statics = big->getStatic(buttons[i]->_statics->_staticsId - 30);
 		big->setCenter(Common::Point(x, y));
+		big->setStatic(buttons[i]->_statics->_staticsId - 30);
 		if (i + 1 == buttons.size() && buttons[i]->_x > buttons[0]->_x)
 			big->setCenter(Common::Point(background->_x + 52 + 65, y));
 
@@ -108,13 +108,10 @@ void LiftController::sortButtons(const Common::Array<AniObject *> &buttons) {
 		warnOnce("CLiftController::SortButtons: the additional lift tutorials are not ported");
 }
 
-// CLiftController::OnHide: the big buttons go away. ADAPTATION: CScene::RemoveCopies removes every copy of the scene, these are the ones that
-// SortButtons made. CInventory::SetItemsState(0) and the hint of the scene 3 (CHintManager::HideHint) are not ported.
+// CLiftController::OnHide: CScene::RemoveCopies removes the big buttons, the map is cleared. CInventory::SetItemsState(0) and the hint of the scene 3
+// (CHintManager::HideHint) are not ported.
 void LiftController::onHide() {
-	for (const Button &button : _buttons) {
-		_scene->removeAni(button.big);
-		delete button.big;
-	}
+	_scene->removeCopies();
 	_buttons.clear();
 	_selected = nullptr;
 	_time = 0;
@@ -146,7 +143,7 @@ bool LiftController::onMouseLKeyUp(uint32 id, float x, float y) {
 	if (hit && hit->_id == kAniLiftButtonBig && hit->_statics && isStaticsNormal(hit->_statics->_staticsId, true)) {
 		_selected = hit;
 		g_ngi->playSound(SND_CMN_032, 0); // CSoundManager::Play(0xDBD)
-		_selected->_statics = _selected->getStatic(getStaticsHilite(_selected->_statics->_staticsId, true));
+		_selected->setStatic(getStaticsHilite(_selected->_statics->_staticsId, true));
 	} else {
 		g_ngi->popScene();
 	}

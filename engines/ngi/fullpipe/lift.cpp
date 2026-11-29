@@ -708,7 +708,7 @@ void Lift::initLift(Scene *scene, AniObject *hero, int enterQueueId, int exitQue
 	// the buttons are the copies 1, 2 ... of ANI_LIFTBUTTON (ADDANI of SC_COMMON), all start pushed
 	_buttons.clear();
 	for (int copy = 1; AniObject *button = scene->findAniObjectById(ANI_LIFTBUTTON, copy); ++copy) {
-		button->_statics = button->getStatic(_controller->getStaticsPushed(button->_statics->_staticsId, false));
+		button->setStatic(_controller->getStaticsPushed(button->_statics->_staticsId, false));
 		_buttons[button->_statics->_staticsId] = button;
 	}
 
@@ -721,25 +721,21 @@ void Lift::initLift(Scene *scene, AniObject *hero, int enterQueueId, int exitQue
 	for (GameVar *state = states->_subVars; state; state = state->_nextVarObj) {
 		for (int copy = 1; AniObject *button = scene->findAniObjectById(ANI_LIFTBUTTON, copy); ++copy) {
 			if (_controller->getStaticsNormal(button->_statics->_staticsId, false) == state->_value.intValue)
-				button->_statics = button->getStatic(state->_value.intValue);
+				button->setStatic(state->_value.intValue);
 		}
 	}
 }
 
-// CLift::OpenDoor. The original starts the opening from the frame that mirrors the closing one (the start frame argument of StartMovement), here the frame
-// is set after the start like the Windows game does.
+// CLift::OpenDoor (153990): a closing door opens from the mirrored frame; another movement
+// is replaced by the closed statics and the opening; a door at rest in ST_LFT_OPEN_NEW likewise
 void Lift::openDoor() {
 	if (_lift->_movement) {
 		if (_lift->_movement->_id == MV_LFT_OPEN)
 			return;
 		if (_lift->_movement->_id == MV_LFT_CLOSE) {
-			const int frame = _lift->_movement->_curFrame;
-			_lift->setStatic(ST_LFT_CLOSED);
-			_lift->startMovement(MV_LFT_OPEN, 0, -1);
-			if (_lift->_movement->_currMovement)
-				_lift->_movement->setCurFrame(_lift->_movement->_currMovement->_phases.size() - frame);
-			else
-				_lift->_movement->setCurFrame(_lift->_movement->_phases.size() - frame);
+			const Movement *movement = _lift->_movement->_currMovement ? _lift->_movement->_currMovement : _lift->_movement;
+			const int startFrame = movement->_phases.size() - _lift->_movement->_curFrame;
+			_lift->startMovement(MV_LFT_OPEN, 0, startFrame);
 		} else {
 			_lift->setStatic(ST_LFT_CLOSED);
 			_lift->startMovement(MV_LFT_OPEN, 0, -1);
@@ -756,7 +752,7 @@ void Lift::enableButton(Scene *scene, int staticsId) {
 	for (int copy = 1; copy <= 10; ++copy) {
 		AniObject *button = scene->findAniObjectById(ANI_LIFTBUTTON, copy);
 		if (button && _controller->getStaticsNormal(button->_statics->_staticsId, false) == staticsId)
-			button->_statics = button->getStatic(staticsId);
+			button->setStatic(staticsId);
 	}
 }
 
@@ -794,7 +790,7 @@ void Lift::resetButtons() {
 // CLift::OnResetDest: the walk to the lift was interrupted, the button comes up
 void Lift::onResetDest(MessageQueue *queue) {
 	if (_selected && queue && queue->_title == "lift_mctl_queue") {
-		_selected->_statics = _selected->getStatic(_controller->getStaticsNormal(_selected->_statics->_staticsId, false));
+		_selected->setStatic(_controller->getStaticsNormal(_selected->_statics->_staticsId, false));
 		_selected = nullptr;
 	}
 }
@@ -854,18 +850,18 @@ bool Lift::onButtonUpBig(AniObject *button) {
 	if (_selected) {
 		const int normal = _controller->getStaticsNormal(_selected->_statics->_staticsId, false);
 		if (normal)
-			_selected->_statics = _selected->getStatic(normal);
+			_selected->setStatic(normal);
 		_selected = nullptr;
 	}
 	if (!_controller->canInterruptManQueue())
 		return false;
 
 	_selected = button;
-	button->_statics = button->getStatic(pushed);
+	button->setStatic(pushed);
 	const int hilite = _controller->getStaticsHilite(_selected->_statics->_staticsId, false);
 	if (!hilite)
 		return false;
-	_selected->_statics = _selected->getStatic(hilite);
+	_selected->setStatic(hilite);
 	enterLift();
 	return true;
 }
@@ -984,7 +980,7 @@ void Lift::onGo() {
 
 	exitLift(nullptr);
 	if (_selected) {
-		_selected->_statics = _selected->getStatic(_controller->getStaticsNormal(_selected->_statics->_staticsId, false));
+		_selected->setStatic(_controller->getStaticsNormal(_selected->_statics->_staticsId, false));
 		_selected = nullptr;
 	}
 }
