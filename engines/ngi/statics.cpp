@@ -941,6 +941,14 @@ void AniObject::stopMovement() {
 	Common::Point point;
 
 	if (_movement) {
+		if (g_ngi->_gameVersion >= 201509 && !(_flags & 0x40)) {
+			// CAniObject::StopMovement plays the rest of the movement (CMovement::SetCurFrame to the end frame, running the phase commands
+			// unless the sounds are kept) before CMovement::Stop; here the object stops where it is
+			const int endFrame = _targetFrame >= 0 ? _targetFrame : (int)_movement->_phases.size() - 1;
+			if (_movement->_curFrame < endFrame)
+				warning("STUB/untested: AniObject::stopMovement(%d) before the end of the movement %d (frame %d of %d)", _id, _movement->_id, _movement->_curFrame, endFrame);
+		}
+
 		setPos(_movement->_x, _movement->_y);
 
 		if (_flags & 0x40) {
