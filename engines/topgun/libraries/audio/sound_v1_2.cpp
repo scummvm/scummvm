@@ -161,6 +161,13 @@ uint16 AudioLibrary_v1_2::audioSetWaveSoundVolume(uint16 handle, uint32 volume) 
 	return 1;
 }
 
+void AudioLibrary_v1_2::audioSetWaveSoundPriority(uint16 handle, int16 priority) {
+	SoundObject *sound = findWaveObject(handle);
+
+	if (sound)
+		sound->priority = priority;
+}
+
 void AudioLibrary_v1_2::audioBreakWaveLoops(uint16 handle) {
 	if (_noWaveDevice)
 		return;

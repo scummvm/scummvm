@@ -353,10 +353,16 @@ uint16 TopgunEngine_v1_2::movieReadNextBlock(Movie_v1_2 *movie) {
 
 	PrefetchBuffer_v1_2 &buffer = movie->buffers[movie->fillBuffer];
 	uint32 streamBase = (_version >= kVersionV1_2_3_1) ? movie->streamBase : 0;
+	uint16 streamId = movie->id;
 	uint32 read;
 
+	if (_version >= kVersionV2_0_3) {
+		streamId = (uint16)(movie->id + TG_MOVIE_V1_2_4_STREAM_RESOURCE_OFFSET);
+		streamBase = 0;
+	}
+
 	if (_version >= kVersionV2_0)
-		read = static_cast<ResourceLibrary_v1_2_4 *>(resourceLib())->resReadResourceData(_file, movie->id, buffer.data + buffer.filled, movie->runSize, streamBase + movie->runOffset);
+		read = static_cast<ResourceLibrary_v1_2_4 *>(resourceLib())->resReadResourceData(_file, streamId, buffer.data + buffer.filled, movie->runSize, streamBase + movie->runOffset);
 	else
 		read = resourceLib()->resReadData(_file, buffer.data + buffer.filled, movie->runSize, streamBase + movie->runOffset);
 

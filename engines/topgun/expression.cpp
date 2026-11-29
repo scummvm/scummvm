@@ -312,7 +312,9 @@ void TopgunEngine_v1_2::exprCallBuiltinFunction(const byte *token) {
 	uint16 code = _expressionStack[_expressionStackPointer - count - 1];
 
 	uint16 lastBuiltinCode = TG_SCRIPT_V1_2_4_LAST_BUILTIN_CODE;
-	if (_version == kVersionV2_0_2)
+	if (_version >= kVersionV2_0_3)
+		lastBuiltinCode = TG_SCRIPT_V2_0_3_LAST_BUILTIN_CODE;
+	else if (_version == kVersionV2_0_2)
 		lastBuiltinCode = TG_SCRIPT_V2_0_2_LAST_BUILTIN_CODE;
 	else if (_version >= kVersionV2_0_1)
 		lastBuiltinCode = TG_SCRIPT_V2_0_1_LAST_BUILTIN_CODE;
@@ -561,7 +563,7 @@ void TopgunEngine_v1_2::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 	}
 }
 
-static const byte kBuiltinCodesV2_0[] = {
+static const uint16 kBuiltinCodesV2_0[] = {
 	  0,   0,   0,  98,   0, 142, 121, 218, 219, 217, 220,  49, 118,  25,   0, 111,
 	  0,   0, 124,   0,   0, 206, 125,   0, 134, 101,  65,  31,   0, 115,  27, 185,
 	184, 188, 102,   0, 191, 233, 234, 196, 199, 126, 123,   0,   0, 227, 190, 187,
@@ -577,7 +579,8 @@ static const byte kBuiltinCodesV2_0[] = {
 	  0, 159,   0,   0,   0, 205,   0, 182, 120,   0,  66, 197, 131,  91,  90, 132,
 	222, 128,  14,  81,  15,  57,  58,  99, 100,   0,   0,   0,   0, 209,   0,   3,
 	 50,  68, 154,   0,   0, 156,   0, 237, 238, 239, 240, 241, 242, 243, 244, 245,
-	246,   0, 247, 248, 249, 155, 250, 156
+	246,   0, 247, 248, 249, 155, 250, 156, 251, 251, 252, 251, 253, 254, 255, 256,
+	257, 258, 259
 };
 
 void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
@@ -585,12 +588,22 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		uint16 numCodes = ARRAYSIZE(kBuiltinCodesV2_0);
 		if (_version < kVersionV2_0_2)
 			numCodes = TG_SCRIPT_V2_0_2_FIRST_NEW_BUILTIN_CODE;
+		else if (_version < kVersionV2_0_3)
+			numCodes = TG_SCRIPT_V2_0_2_LAST_BUILTIN_CODE;
 
 		if (code >= numCodes)
 			return;
 
 		if (_version >= kVersionV2_0_2 && code == 107)
 			code = 105;
+
+		if (_version >= kVersionV2_0_3) {
+			if (code == 63)
+				return;
+
+			if (code == 241)
+				code = 63;
+		}
 
 		code = kBuiltinCodesV2_0[code];
 	}
@@ -1199,7 +1212,7 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 
 		spriteLib()->spritePause(handle, value);
 
-		if (_version >= kVersionV1_2_9)
+		if (_version >= kVersionV1_2_9 && (_version < kVersionV2_0_3 || handle == 0))
 			setMoviesPaused((byte)value != 0);
 
 		break;
@@ -1893,6 +1906,9 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		_expressionStackPointer -= 3;
 		uint16 id = _expressionStack[_expressionStackPointer + 2];
 
+		if (_version >= kVersionV2_0_3)
+			break;
+
 		// Constant strings are left alone
 		if ((id & TG_HOST_V1_2_STRING_ID_CONSTANT) != 0)
 			break;
@@ -2372,6 +2388,11 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 				WRITE_LE_UINT16(record + 0x0C, (uint16)(_expressionStack[_expressionStackPointer] - literalBias));
 				_expressionStackPointer--;
 				WRITE_LE_UINT16(record + 0x0A, (uint16)(_expressionStack[_expressionStackPointer] - literalBias));
+
+				if (_version >= kVersionV2_0_3) {
+					WRITE_LE_UINT16(record + 0x0E, READ_LE_UINT16(record + 0x0A));
+					WRITE_LE_UINT16(record + 0x10, READ_LE_UINT16(record + 0x0C));
+				}
 			}
 
 			_expressionStackPointer--;
@@ -2997,6 +3018,9 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		WRITE_LE_UINT16(record + 4, (uint16)(_expressionStack[_expressionStackPointer] - literalBias));
 		record[8] = (READ_LE_UINT16(record + 4) == 0xFFFF) ? 1 : 0;
 
+		if (_version >= kVersionV2_0_3)
+			record[8] = (READ_LE_UINT16(record + 4) != 0) ? 1 : 0;
+
 		if (_version < kVersionV2_0_2) {
 			_expressionStackPointer--;
 			WRITE_LE_UINT16(record + 2, (uint16)(_expressionStack[_expressionStackPointer] - literalBias));
@@ -3019,6 +3043,10 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		}
 
 		o_listRunScript(record);
+
+		if (_version >= kVersionV2_0_3)
+			_expressionStack[_expressionStackPointer - 1] = READ_LE_UINT16(record + 6);
+
 		break;
 	}
 
@@ -3278,16 +3306,143 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 	}
 
 	case 249:
-		if (_version == kVersionV2_0_2)
+		if (_version == kVersionV2_0_2) {
 			_expressionStackPointer -= 4;
+		} else if (_version >= kVersionV2_0_3) {
+			if (argc > 3)
+				_expressionStackPointer--;
+
+			_expressionStackPointer -= 3;
+		}
 
 		break;
 
 	case 250:
-		if (_version == kVersionV2_0_2)
+		if (_version == kVersionV2_0_2) {
 			_expressionStackPointer -= 5;
+		} else if (_version >= kVersionV2_0_3) {
+			if (argc > 4)
+				_expressionStackPointer--;
+
+			if (argc > 3)
+				_expressionStackPointer--;
+
+			_expressionStackPointer -= 3;
+		}
 
 		break;
+
+	case 251:
+		if (_version < kVersionV2_0_3)
+			break;
+
+		if (argc > 5)
+			_expressionStackPointer--;
+
+		_expressionStackPointer -= 5;
+		break;
+
+	case 252:
+		if (_version < kVersionV2_0_3)
+			break;
+
+		if (argc > 4)
+			_expressionStackPointer--;
+
+		if (argc > 3)
+			_expressionStackPointer--;
+
+		_expressionStackPointer -= 5;
+		break;
+
+	case 253:
+	case 254:
+	case 255:
+	case 256: {
+		if (_version < kVersionV2_0_3)
+			break;
+
+		_expressionStackPointer--;
+		byte obfuscation = (_expressionStack[_expressionStackPointer] != 0) ? 1 : 0;
+		_expressionStackPointer--;
+		uint16 value = _expressionStack[_expressionStackPointer];
+		_expressionStackPointer--;
+		const char *key = getStringFromId(_expressionStack[_expressionStackPointer]);
+		_expressionStackPointer--;
+		const char *section = getStringFromId(_expressionStack[_expressionStackPointer]);
+		_expressionStackPointer--;
+		const char *file = getStringFromId(_expressionStack[_expressionStackPointer]);
+
+		if (!file || !key)
+			break;
+
+		if (!section) {
+			if (code == 255)
+				warning("TopgunEngine_v1_2_4::evaluateBuiltinFunction(): a string is read without a section name");
+
+			break;
+		}
+
+		if (code == 253) {
+			uint16 number;
+
+			if (value != 0 && iniReadInt(obfuscation, number, key, section))
+				writeAddress(value, number);
+		} else if (code == 254) {
+			iniWriteInt(obfuscation, value, key, section);
+		} else if (code == 255) {
+			iniReadString(obfuscation, value, key, section);
+		} else {
+			iniWriteStringEncoded(obfuscation, value, key, section);
+		}
+
+		break;
+	}
+
+	case 257: {
+		if (_version < kVersionV2_0_3)
+			break;
+
+		_expressionStackPointer--;
+		int16 priority = (int16)_expressionStack[_expressionStackPointer];
+		_expressionStackPointer--;
+		uint16 wave = _expressionStack[_expressionStackPointer];
+
+		if (validateAndGetResourceByType(wave, kResV2_0_1Wave) && isRecordIndexValid(wave, "evaluateBuiltinFunction"))
+			audioLib()->audioSetWaveSoundPriority(_records[wave].handle, priority);
+
+		break;
+	}
+
+	case 258: {
+		if (_version < kVersionV2_0_3)
+			break;
+
+		_expressionStackPointer--;
+		const char *key = getStringFromId(_expressionStack[_expressionStackPointer]);
+		_expressionStackPointer--;
+		const char *section = getStringFromId(_expressionStack[_expressionStackPointer]);
+		_expressionStackPointer--;
+
+		if (section)
+			writePrivateProfileString(section, key, nullptr);
+
+		break;
+	}
+
+	case 259: {
+		if (_version < kVersionV2_0_3)
+			break;
+
+		_expressionStackPointer--;
+		const char *section = getStringFromId(_expressionStack[_expressionStackPointer]);
+		_expressionStackPointer--;
+
+		if (section)
+			writePrivateProfileString(section, nullptr, nullptr);
+
+		break;
+	}
 
 	default:
 		break;

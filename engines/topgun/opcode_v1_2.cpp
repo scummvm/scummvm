@@ -123,6 +123,9 @@ bool TopgunEngine_v1_2::o_setSpriteQueue(uint16 sprite, uint16 data, bool flag) 
 		queueType = kResV1_2_1SpriteQueueData;
 	}
 
+	if (_version >= kVersionV2_0_3 && sprite == 0)
+		return false;
+
 	if (data == 0) {
 		bool loaded;
 
@@ -706,11 +709,28 @@ void TopgunEngine_v1_2::o_formatString(const byte *record) {
 	if (!destination || !format)
 		return;
 
-	uint16 count = READ_LE_UINT16(record + 6);
+	uint16 countOffset = 6;
+	uint16 argumentsOffset = TG_SCRIPT_V1_2_FORMAT_ARGUMENTS_OFFSET;
+
+	if (_version >= kVersionV2_0_3) {
+		countOffset = TG_SCRIPT_V2_0_3_FORMAT_COUNT;
+		argumentsOffset = TG_SCRIPT_V2_0_3_FORMAT_ARGUMENTS_OFFSET;
+	}
+
+	uint16 count = READ_LE_UINT16(record + countOffset);
 
 	if (count == 0) {
 		Common::strlcpy(destination, format, TG_SCRIPT_V1_2_STRING_COPY_SIZE);
 		return;
+	}
+
+	if (_version >= kVersionV2_0_3 && (READ_LE_UINT16(record + 4) & TG_HOST_V1_2_STRING_ID_CONSTANT) != 0) {
+		uint16 specifiers = countFormatSpecifiers(format);
+
+		if (specifiers != count || specifiers == 0xFFFF) {
+			fatalError(115, "Script command failed.");
+			return;
+		}
 	}
 
 	if (count > TG_SCRIPT_V1_2_FORMAT_MAX_ARGUMENTS) {
@@ -722,7 +742,7 @@ void TopgunEngine_v1_2::o_formatString(const byte *record) {
 
 	for (uint16 i = 0; i < count; i++) {
 		uint16 argumentSize = (_version >= kVersionV1_2_3_2) ? TG_STRING_V1_2_4_FORMAT_ARGUMENT_SIZE : TG_SCRIPT_V1_2_FORMAT_ARGUMENT_SIZE;
-		const byte *entry = record + TG_SCRIPT_V1_2_FORMAT_ARGUMENTS_OFFSET + argumentSize * i;
+		const byte *entry = record + argumentsOffset + argumentSize * i;
 		uint16 word = READ_LE_UINT16(entry);
 
 		if (entry[2] != 0) {
@@ -737,6 +757,26 @@ void TopgunEngine_v1_2::o_formatString(const byte *record) {
 
 	Common::String text = formatWindowsString(format, arguments, count);
 	Common::strlcpy(destination, text.c_str(), TG_SCRIPT_V1_2_STRING_COPY_SIZE);
+}
+
+uint16 TopgunEngine_v1_2::countFormatSpecifiers(const char *format) {
+	uint16 length = (uint16)strlen(format);
+	uint16 count = 0;
+
+	for (uint16 i = 0; i < length; i++) {
+		if (format[i] != '%')
+			continue;
+
+		if (i == length - 1)
+			return 0xFFFF;
+
+		if (format[i + 1] == '%')
+			i++;
+		else
+			count++;
+	}
+
+	return count;
 }
 
 void TopgunEngine_v1_2::o_compareStrings(const byte *record) {
@@ -1030,7 +1070,9 @@ void TopgunEngine_v1_2::o_setVolume(const byte *record) {
 		set = (record[2] == TG_SCRIPT_V2_0_2_VOLUME_SET);
 
 		if (set) {
-			volume = static_cast<TopgunEngine_v2_0 *>(this)->resolveScriptOperand(READ_LE_UINT16(record + 5), record[4]);
+			uint16 valueOffset = (_version >= kVersionV2_0_3) ? 6 : 5;
+
+			volume = static_cast<TopgunEngine_v2_0 *>(this)->resolveScriptOperand(READ_LE_UINT16(record + valueOffset), record[4]);
 
 			if (volume > TG_SCRIPT_V2_0_2_MAX_VOLUME)
 				volume = TG_SCRIPT_V2_0_2_MAX_VOLUME;

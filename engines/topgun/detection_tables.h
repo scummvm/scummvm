@@ -30,6 +30,7 @@ const PlainGameDescriptor topgunGames[] = {
 	{ "aceventura", "Ace Ventura: The CD-Rom Game" },
 	{ "greatword", "Howie's Great Word Adventure" },
 	{ "greatreading", "Howie's Great Reading Adventure" },
+	{ "greatmath", "Howie's Great Math Adventure" },
 	{ "bestshot", "Bill Plympton's Take Your Best Shot" },
 	{ "headshot", "Bill Plympton's Take Your Best Shot: Head Shot" },
 	{ "hotshot", "Bill Plympton's Take Your Best Shot: Hot Shot" },
@@ -80,6 +81,7 @@ const char *const directoryGlobs[] = {
 	"WORD_AR",
 	"WORD_NR",
 	"GRA",
+	"MATH",
 	nullptr
 };
 
@@ -680,6 +682,28 @@ const ADGameDescription gameDescriptions[] = {
 		"greatreading",
 		"",
 		AD_ENTRY1s("READING.BIN", "e8668341694c1b3432453888be67bb4d", 83627),
+		Common::EN_ANY,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
+		GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+	},
+
+	{
+		"greatmath",
+		"",
+		AD_ENTRY2s("MATH.BIN", "b33fa8429ce42ac8577241696609b831", 94802,
+			"MATHTIME.BIN", "49bcb88be6b154f82951bd356188769f", 788924),
+		Common::EN_ANY,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
+		GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+	},
+
+	{
+		"greatword",
+		"1997",
+		AD_ENTRY2s("WORD.BIN", "98677f7a91c39d38ccd45f98f47fad87", 87171,
+			"WORDATTC.BIN", "c16a4882d6d83d4c53cef21e679a8120", 491172),
 		Common::EN_ANY,
 		Common::kPlatformWindows,
 		ADGF_UNSTABLE,

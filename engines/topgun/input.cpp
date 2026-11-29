@@ -815,8 +815,12 @@ void TopgunEngine_v1_2::handleMouseMoveMessage(const Message &message) {
 	if (_mouseEventScript != 0 && postMouseEventScript(TG_HOST_V1_2_MOUSE_EVENT_MOVE) == 0)
 		return;
 
-	if (_version >= kVersionV1_2_9 && _cursorMode == TG_HOST_V1_2_CURSOR_MODE_HIDDEN)
+	if (_version >= kVersionV1_2_9 && _cursorMode == TG_HOST_V1_2_CURSOR_MODE_HIDDEN) {
+		if (_version >= kVersionV2_0_3 && _hoverSprite != 0)
+			static_cast<TopgunEngine_v1_2_4 *>(this)->postSpriteLeaveScript();
+
 		return;
+	}
 
 	if (_dragSpriteId != 0) {
 		uint16 index = operandValue(_dragSpriteId);

@@ -128,6 +128,11 @@ Common::Error TopgunMetaEngine::createInstance(OSystem *syst, Engine **engine, c
 		return Common::kNoError;
 	}
 
+	if (gameId == "greatmath" || (gameId == "greatword" && Common::String(desc->extra) == "1997")) {
+		*engine = new Topgun::TopgunEngine_v2_0(syst, desc, Topgun::kVersionV2_0_3);
+		return Common::kNoError;
+	}
+
 	if (gameId == "bestshot" || gameId == "headshot" || gameId == "hotshot" || gameId == "lineshot" || gameId == "virgilreality") {
 		*engine = new Topgun::TopgunEngine_v1_2(syst, desc, Topgun::kVersionV1_2_1);
 		return Common::kNoError;

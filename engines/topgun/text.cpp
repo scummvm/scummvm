@@ -40,7 +40,7 @@
 namespace Topgun {
 
 TextObject_v1_2::TextObject_v1_2() : handle(0), id(0), font(nullptr), fontOwned(false), fontHandle(0), color(0), leadByteBuffered(false), leadByte(0) {
-	for (uint16 i = 0; i < TG_TEXT_V2_0_2_EDIT_RECORD_SIZE; i++)
+	for (uint16 i = 0; i < TG_TEXT_V2_0_3_EDIT_RECORD_SIZE; i++)
 		edit[i] = 0;
 
 	for (uint16 i = 0; i < TG_TEXT_V1_2_1_HEADER_SIZE; i++)
@@ -537,6 +537,9 @@ Graphics::ManagedSurface *TopgunEngine_v1_2::renderTextToBitmap(const TextObject
 				flags |= TG_TEXT_V1_2_4_FLAG_NO_PREFIX;
 		}
 
+		if (_version >= kVersionV2_0_3)
+			flags |= TG_TEXT_V1_2_4_FLAG_NO_PREFIX;
+
 		boxWidth = (int16)READ_LE_UINT16(object->data + TG_TEXT_V1_2_4_HEADER_BOX_WIDTH);
 		boxHeight = (int16)READ_LE_UINT16(object->data + TG_TEXT_V1_2_4_HEADER_BOX_HEIGHT);
 	} else {
@@ -794,7 +797,9 @@ bool TopgunEngine_v1_2::beginTextEdit(const byte *record) {
 		return false;
 
 	uint16 editSize = (_version >= kVersionV1_2_3_2) ? TG_TEXT_V1_2_4_EDIT_RECORD_SIZE : TG_TEXT_V1_2_EDIT_RECORD_SIZE;
-	if (_version >= kVersionV2_0_2)
+	if (_version >= kVersionV2_0_3)
+		editSize = TG_TEXT_V2_0_3_EDIT_RECORD_SIZE;
+	else if (_version >= kVersionV2_0_2)
 		editSize = TG_TEXT_V2_0_2_EDIT_RECORD_SIZE;
 
 	memcpy(object->edit, record, editSize);
@@ -1099,11 +1104,18 @@ bool TopgunEngine_v1_2::o_formatTextObject(const byte *record) {
 		return false;
 	}
 
-	FormatArgument_v1_2 argument;
-	argument.value = operandValue(READ_LE_UINT16(record + valueOffset));
+	if (_version >= kVersionV2_0_3 && record[TG_SCRIPT_V2_0_3_TEXT_FORMAT_FLAG] == 0) {
+		if (strlen(format) >= TG_TEXT_V1_2_TEXT_SIZE)
+			warning("TopgunEngine_v1_2::o_formatTextObject(): the text does not fit in the object");
 
-	Common::String text = formatWindowsString(format, &argument, 1);
-	Common::strlcpy(object->text, text.c_str(), TG_TEXT_V1_2_TEXT_SIZE);
+		Common::strlcpy(object->text, format, TG_TEXT_V1_2_TEXT_SIZE);
+	} else {
+		FormatArgument_v1_2 argument;
+		argument.value = operandValue(READ_LE_UINT16(record + valueOffset));
+
+		Common::String text = formatWindowsString(format, &argument, 1);
+		Common::strlcpy(object->text, text.c_str(), TG_TEXT_V1_2_TEXT_SIZE);
+	}
 
 	return refreshTextObjectBitmap(object->handle);
 }

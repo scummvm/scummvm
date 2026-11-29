@@ -258,12 +258,21 @@ bool TopgunEngine_v1_2_4::rtStartup(bool runChecks) {
 		return runStartup("Die Abenteuerwelt der W\xF6rter", "WORD.BIN");
 	}
 
-	if (getGameId() == "greatword")
+	if (getGameId() == "greatword") {
+		if (_version >= kVersionV2_0_3)
+			addGameSubDirectory("WORD");
+
 		return runStartup("Howie's Great Word Adventure", "WORD.BIN");
+	}
 
 	if (getGameId() == "greatreading") {
 		addGameSubDirectory("GRA");
 		return runStartup("Howie's Great Reading Adventure", "READING.BIN");
+	}
+
+	if (getGameId() == "greatmath") {
+		addGameSubDirectory("MATH");
+		return runStartup("Howie's Great Math Adventure", "MATH.BIN");
 	}
 
 	return runStartup("Battle Beast", "BEAST.BIN");

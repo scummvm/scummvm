@@ -324,14 +324,14 @@ bool TopgunEngine_v1_2_4::o_roundRobinRunScript(byte *record) {
 	return runScriptResource(id);
 }
 
-void TopgunEngine_v1_2_4::o_listRunScript(const byte *record) {
+void TopgunEngine_v1_2_4::o_listRunScript(byte *record) {
 	uint16 listId = READ_LE_UINT16(record + 2);
 	uint16 count = countScriptListEntries(listId);
 	if (count == 0)
 		return;
 
 	uint16 indexVariable = READ_LE_UINT16(record + 6);
-	uint16 index = readVariable(indexVariable);
+	uint16 index = (_version >= kVersionV2_0_3) ? indexVariable : readVariable(indexVariable);
 	bool runFailScript = (record[8] != 0);
 	bool advanceIndex = (record[9] != 0);
 
@@ -348,6 +348,11 @@ void TopgunEngine_v1_2_4::o_listRunScript(const byte *record) {
 	}
 
 	if (advanceIndex) {
+		if (_version >= kVersionV2_0_3) {
+			WRITE_LE_UINT16(record + 6, (uint16)(index + 1) % count);
+			return;
+		}
+
 		index++;
 
 		if (index >= count)

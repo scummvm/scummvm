@@ -510,7 +510,7 @@ protected:
 	bool o_randomRunScript(byte *record) override; // 22
 	bool o_roundRobinRunScript(byte *record) override; // 23
 	void o_setCursorMode(const byte *record); // 31
-	void o_listRunScript(const byte *record); // 34
+	void o_listRunScript(byte *record); // 34
 	uint16 o_conditionalSkip(const byte *record); // 38
 	void o_getSpritePosition(const byte *record); // 40
 	void o_getKeyState(const byte *record); // 47

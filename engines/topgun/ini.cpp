@@ -39,6 +39,9 @@ Common::String TopgunEngine_v1_2::getReleaseName() const {
 	if (getGameId() == "aceventura" && (_gameDescription->flags & ADGF_DEMO))
 		releaseName += "-demo";
 
+	if (getGameId() == "greatword" && Common::String(_gameDescription->extra) == "1997")
+		releaseName += "-1997";
+
 	return releaseName;
 }
 
@@ -370,19 +373,27 @@ void TopgunEngine_v1_2::iniReadString(byte obfuscation, uint16 stringId, const c
 	if (obfuscation != 0)
 		decodeIniString((byte)key[0], buffer);
 
-	Common::strlcpy(destination, buffer, TG_INI_V1_2_COPY_SIZE);
+	uint32 size = TG_INI_V1_2_COPY_SIZE;
+
+	if ((stringId & TG_HOST_V1_2_STRING_ID_CONSTANT) != 0 && strlen(buffer) >= getStringRoom(stringId) && getStringRoom(stringId) < size) {
+		warning("TopgunEngine_v1_2::iniReadString(): the value does not fit in the string %d", stringId);
+		size = getStringRoom(stringId);
+	}
+
+	Common::strlcpy(destination, buffer, size);
 }
 
-void TopgunEngine_v1_2::iniReadInt(byte obfuscation, uint16 variable, const char *key, const char *section) {
+bool TopgunEngine_v1_2::iniReadInt(byte obfuscation, uint16 &number, const char *key, const char *section) {
 	char buffer[TG_INI_V1_2_BUFFER_SIZE];
 
 	if (getPrivateProfileString(section, key, buffer, TG_INI_V1_2_BUFFER_SIZE) == 0)
-		return;
+		return false;
 
 	if (obfuscation != 0)
 		decodeIniString((byte)key[0], buffer);
 
-	writeVariable(variable, parseIniInteger(buffer));
+	number = parseIniInteger(buffer);
+	return true;
 }
 
 void TopgunEngine_v1_2::iniWriteStringEncoded(byte obfuscation, uint16 stringId, const char *key, const char *section) {
@@ -419,8 +430,8 @@ void TopgunEngine_v1_2::iniWriteStringEncoded(byte obfuscation, uint16 stringId,
 	writePrivateProfileString(section, key, value);
 }
 
-void TopgunEngine_v1_2::iniWriteInt(byte obfuscation, uint16 variable, const char *key, const char *section) {
-	Common::String number = Common::String::format("%d", (int16)readVariable(variable));
+void TopgunEngine_v1_2::iniWriteInt(byte obfuscation, uint16 value, const char *key, const char *section) {
+	Common::String number = Common::String::format("%d", (int16)value);
 
 	char buffer[TG_INI_V1_2_BUFFER_SIZE];
 	Common::strlcpy(buffer, number.c_str(), TG_INI_V1_2_BUFFER_SIZE);
@@ -454,9 +465,12 @@ void TopgunEngine_v1_2::o_iniAccess(const byte *record) {
 		if (record[TG_INI_V1_2_RECORD_STRING_MODE] != 0)
 			iniWriteStringEncoded(obfuscation, value, key, section);
 		else
-			iniWriteInt(obfuscation, value, key, section);
+			iniWriteInt(obfuscation, readVariable(value), key, section);
 	} else if (record[TG_INI_V1_2_RECORD_STRING_MODE] == 0) {
-		iniReadInt(obfuscation, value, key, section);
+		uint16 number;
+
+		if (iniReadInt(obfuscation, number, key, section))
+			writeVariable(value, number);
 	} else if ((record[TG_INI_V1_2_RECORD_VALUE + 1] & 0x80) == 0) {
 		iniReadString(obfuscation, value, key, section);
 	}

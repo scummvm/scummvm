@@ -120,6 +120,10 @@ bool TopgunEngine_v2_0::executeScriptOp(byte *ip, uint16 *advance) {
 	case kOpV2_0BeginTextEdit:
 		result = o2_beginTextEdit(ip);
 		size = (_version >= kVersionV2_0_2) ? 14 : 12;
+
+		if (_version >= kVersionV2_0_3)
+			size = TG_TEXT_V2_0_3_EDIT_RECORD_SIZE;
+
 		break;
 
 	case kOpV2_0GotoScene:
@@ -391,12 +395,12 @@ bool TopgunEngine_v2_0::executeScriptOp(byte *ip, uint16 *advance) {
 
 	case kOpV2_0FormatString:
 		o2_formatString(ip);
-		size = 32;
+		size = (_version >= kVersionV2_0_3) ? TG_SCRIPT_V2_0_3_FORMAT_STRING_SIZE : 32;
 		break;
 
 	case kOpV2_0FormatTextObject:
 		result = o2_formatTextObject(ip);
-		size = 10;
+		size = (_version >= kVersionV2_0_3) ? 12 : 10;
 		break;
 
 	case kOpV2_0SetTextParam:
@@ -412,6 +416,10 @@ bool TopgunEngine_v2_0::executeScriptOp(byte *ip, uint16 *advance) {
 	case kOpV2_0SetVolume:
 		o_setVolume(ip);
 		size = (_version >= kVersionV2_0_2) ? 7 : 4;
+
+		if (_version >= kVersionV2_0_3)
+			size = 8;
+
 		break;
 
 	case kOpV2_0StopCD:
@@ -487,6 +495,25 @@ bool TopgunEngine_v2_0::executeScriptOp(byte *ip, uint16 *advance) {
 }
 
 uint16 TopgunEngine_v2_0::getScriptOpSize(const byte *ip) {
+	if (_version >= kVersionV2_0_3) {
+		switch (READ_LE_UINT16(ip)) {
+		case kOpV2_0SetVolume:
+			return 8;
+
+		case kOpV2_0FormatTextObject:
+			return 12;
+
+		case kOpV2_0BeginTextEdit:
+			return TG_TEXT_V2_0_3_EDIT_RECORD_SIZE;
+
+		case kOpV2_0FormatString:
+			return TG_SCRIPT_V2_0_3_FORMAT_STRING_SIZE;
+
+		default:
+			break;
+		}
+	}
+
 	if (_version >= kVersionV2_0_2) {
 		switch (READ_LE_UINT16(ip)) {
 		case kOpV2_0SetVolume:

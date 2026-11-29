@@ -72,12 +72,18 @@
 #define TG_SCRIPT_V2_0_2_VOLUME_SET                2
 #define TG_SCRIPT_V2_0_2_MAX_VOLUME                0x7F
 #define TG_SCRIPT_V2_0_2_VOLUME_SHIFT              9
+#define TG_SCRIPT_V2_0_3_FORMAT_STRING_SIZE        34
+#define TG_SCRIPT_V2_0_3_FORMAT_FLAG               7
+#define TG_SCRIPT_V2_0_3_FORMAT_COUNT              8
+#define TG_SCRIPT_V2_0_3_FORMAT_ARGUMENTS_OFFSET   0x0A
+#define TG_SCRIPT_V2_0_3_TEXT_FORMAT_FLAG          0x0B
 
 // Built-ins
 #define TG_SCRIPT_V2_0_LAST_BUILTIN_CODE           0x12C
 #define TG_SCRIPT_V2_0_1_LAST_BUILTIN_CODE         0xEB
 #define TG_SCRIPT_V2_0_2_FIRST_NEW_BUILTIN_CODE    0xEB
 #define TG_SCRIPT_V2_0_2_LAST_BUILTIN_CODE         0xF8
+#define TG_SCRIPT_V2_0_3_LAST_BUILTIN_CODE         0x103
 #define TG_SCRIPT_V2_0_WAVE_HAS_VOLUME             0x01
 #define TG_SCRIPT_V2_0_WAVE_NOTIFY                 0x02
 #define TG_SCRIPT_V2_0_WAVE_NO_FLUSH               0x04
@@ -118,6 +124,7 @@ namespace Topgun {
 
 enum ResourceType_v2_0_1 {
 	kResV2_0_1Bitmap = 1,
+	kResV2_0_3Data = 2,
 	kResV2_0_1Midi = 6,
 	kResV2_0_1Table = 11,
 	kResV2_0_1Wave = 12,

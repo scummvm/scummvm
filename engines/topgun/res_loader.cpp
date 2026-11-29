@@ -950,6 +950,14 @@ bool TopgunEngine_v1_2::destroyResourceObjectByType(uint16 id, uint16 type) {
 	if (_version >= kVersionV1_2_3_1) {
 		// The later numbering is the earlier one shifted by two from the wave on; the two numbers it leaves free are not types
 		if (_version >= kVersionV2_0_1) {
+			if (_version >= kVersionV2_0_3 && type == kResV2_0_3Data) {
+				uint16 index = operandValue(id);
+				if (isRecordIndexValid(index, "destroyResourceObjectByType"))
+					destroyDataResourceObject(index);
+
+				return true;
+			}
+
 			if (type == kResV2_0_1Table) {
 				static_cast<TopgunEngine_v1_2_4 *>(this)->destroyTableResourceObject(id);
 				return true;
@@ -1180,6 +1188,9 @@ bool TopgunEngine_v1_2::validateAndGetResourceByType(uint16 id, uint16 type) {
 			return false;
 
 		if (_version >= kVersionV2_0_1) {
+			if (_version >= kVersionV2_0_3 && type == kResV2_0_3Data)
+				return loadOrGetResourceData(id);
+
 			if (type == kResV2_0_1Table)
 				return static_cast<TopgunEngine_v1_2_4 *>(this)->ensureTableResourceLoaded(id);
 

@@ -287,6 +287,7 @@
 #define TG_TEXT_V1_2_4_SHORT_HEADER_SIZE         18
 #define TG_TEXT_V1_2_4_EDIT_RECORD_SIZE          12
 #define TG_TEXT_V2_0_2_EDIT_RECORD_SIZE          14
+#define TG_TEXT_V2_0_3_EDIT_RECORD_SIZE          16
 #define TG_TEXT_V1_2_4_FACE_SIZE                 32
 
 // INI file
@@ -628,7 +629,7 @@ struct TextObject_v1_2 {
 	bool fontOwned;
 	uint16 fontHandle;
 	uint16 color;
-	byte edit[TG_TEXT_V2_0_2_EDIT_RECORD_SIZE];
+	byte edit[TG_TEXT_V2_0_3_EDIT_RECORD_SIZE];
 	bool leadByteBuffered;
 	byte leadByte;
 	byte data[TG_TEXT_V1_2_1_HEADER_SIZE];
@@ -1065,6 +1066,7 @@ protected:
 	bool o_beginTextEdit(const byte *record); // 54
 	void o_getSpriteRect(const byte *record); // 55
 	void o_formatString(const byte *record); // 56
+	static uint16 countFormatSpecifiers(const char *format);
 	void o_compareStrings(const byte *record); // 57, 58
 	void o_iniAccess(const byte *record); // 59, 60
 	bool o_setHoverRegion(const byte *record); // 61
@@ -1224,9 +1226,9 @@ protected:
 	static void unescapeIniString(char *destination, const char *source);
 	static void escapeIniString(char *destination, uint16 size, const char *source);
 	void iniReadString(byte obfuscation, uint16 stringId, const char *key, const char *section);
-	void iniReadInt(byte obfuscation, uint16 variable, const char *key, const char *section);
+	bool iniReadInt(byte obfuscation, uint16 &number, const char *key, const char *section);
 	void iniWriteStringEncoded(byte obfuscation, uint16 stringId, const char *key, const char *section);
-	void iniWriteInt(byte obfuscation, uint16 variable, const char *key, const char *section);
+	void iniWriteInt(byte obfuscation, uint16 value, const char *key, const char *section);
 
 	// Variables and scenes
 	uint16 _variableTable[TG_HOST_V1_2_TABLE_SIZE] = {};

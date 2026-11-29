@@ -235,6 +235,7 @@ public:
 	uint16 audioStopWave(uint16 sound, const byte *params);
 	uint16 audioGetWaveSoundInfo(uint16 sound, byte *info);
 	uint16 audioSetWaveSoundVolume(uint16 sound, uint32 volume);
+	void audioSetWaveSoundPriority(uint16 sound, int16 priority);
 	void audioBreakWaveLoops(uint16 sound);
 	void audioClearNotifications();
 
