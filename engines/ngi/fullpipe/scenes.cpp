@@ -703,8 +703,10 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		_sceneStack.push_back(scene);
 		scene->_currentEntranceId = entrance._id;
 		FPController &controller = sceneController(*scene);
-		if (scene->_sceneId != SC_INTRO1)
+		if (scene->_sceneId != SC_INTRO1) {
+			controller.initScene();
 			controller.onShow();
+		}
 		if (_aniMan && scene->_motionController) {
 			scene->_motionController->attachObject(_aniMan);
 			scene->_motionController->activate();

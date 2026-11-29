@@ -321,18 +321,9 @@ void TutorialController::finish() {
 	}
 }
 
-// CMessageQueue::Run of a queue of this scene: a copy of the template runs
+// CScene::RunQueue of the scene of the controller
 bool TutorialController::runSceneQueue(int queueId) {
-	MessageQueue *queue = _scene->findMessageQueue(queueId);
-	if (!queue)
-		return false;
-	MessageQueue *copy = new MessageQueue(queue, 0, 0);
-	copy->_scene = _scene;
-	if (!copy->run(nullptr)) {
-		g_ngi->_globalMessageQueueList->deleteQueueById(copy->_id);
-		return false;
-	}
-	return true;
+	return _scene->runQueue(queueId);
 }
 
 // CTutorialController::OnShow (1A46C8)
@@ -693,7 +684,7 @@ int TutorialController::getCursorType(float x, float y) {
 // CTutorialController::PassMouseActions (1A4854): whether the touch goes on to the scene below. The action is 1 for a move, 2 for the finger down and 3 for
 // the finger up; every tutorial has its own zone, a touch in it can finish the tutorial. Read in the disassembly (the decompiler fails on the jump table):
 // the tutorials without zone are FIRST, SEE_TASK and USE_TASK (the touch does not pass), SEE_ALL_TASKS, SEE_EGGEATER and LAST (it passes). Not ported:
-// the arcade tutorials, EXTRA_TUTORIAL_SEE_EXTRA_HELP and TUTORIAL_USE_MAP (their tutorials are not started yet), they let the touch pass.
+// EXTRA_TUTORIAL_SEE_EXTRA_HELP and TUTORIAL_USE_MAP (their tutorials are not started yet), they let the touch pass.
 bool TutorialController::passMouseActions(float x, float y, int action) {
 	const bool pass = passMouseActionsZone(x, y, action);
 	debugC(2, kDebugEvents, "TutorialController::passMouseActions(%g, %g, %d) = %d", x, y, action, pass);
@@ -776,8 +767,25 @@ bool TutorialController::passMouseActionsZone(float x, float y, int action) {
 			finish();
 		return true;
 	}
-	if (id.hasPrefix("ARCADE_TUTORIAL_") || id == "EXTRA_TUTORIAL_SEE_EXTRA_HELP" || id == "TUTORIAL_USE_MAP")
-		warnOnce("CTutorialController::PassMouseActions: the zones of the arcade tutorials, SEE_EXTRA_HELP and USE_MAP are not ported");
+	// arcade tutorials: a touch on the arcade object (ladder, ball ...) finishes; returns MouseActions
+	if (id == "ARCADE_TUTORIAL_04")
+		return mouseActions(x, y, action, PIC_SC4_LADDER);
+	if (id == "ARCADE_TUTORIAL_06")
+		return mouseActions(x, y, action, ANI_NEWBALL);
+	if (id == "ARCADE_TUTORIAL_08")
+		return mouseActions(x, y, action, ANI_BATUTA);
+	if (id == "ARCADE_TUTORIAL_09")
+		return mouseActions(x, y, action, ANI_PLEVATEL);
+	if (id == "ARCADE_TUTORIAL_11")
+		return mouseActions(x, y, action, ANI_KACHELI);
+	if (id == "ARCADE_TUTORIAL_14")
+		return mouseActionsZone(x, y, action, Common::Rect(1100, 480, 1260, 580));
+	if (id == "ARCADE_TUTORIAL_27")
+		return mouseActions(x, y, action, ANI_BITA);
+	if (id == "ARCADE_TUTORIAL_29")
+		return mouseActions(x, y, action, ANI_PORTER);
+	if (id == "EXTRA_TUTORIAL_SEE_EXTRA_HELP" || id == "TUTORIAL_USE_MAP")
+		warnOnce("STUB/untested: CTutorialController::PassMouseActions: the zones of EXTRA_TUTORIAL_SEE_EXTRA_HELP and TUTORIAL_USE_MAP are not ported");
 	return true;
 }
 

@@ -845,6 +845,26 @@ bool FPController::updateUserCmd(Command *cmd, uint32 elapsed) {
 // CFPController::OnMouseLKeyUp (a tap) of every scene of an XML project: an interaction of the object under the finger, else the hero
 // walks to the point. The scene 1 queue and the upper pipe of scene 1 are the only scene specific parts. ADAPTATION: the original finds
 // the interaction with CInteractionController::FindInteraction and starts it with CInteract::Run (RunInteractionWithMouse).
+uint32 random31() {
+	return g_ngi->_rnd.getRandomNumber(0x7FFFFFFF);
+}
+
+int scaledRandom(int n) {
+	const int32 product = (int32)((uint32)n * random31());
+	return product / 0x7FFFFFFF;
+}
+
+// CFPController::GetCursorType (14EAC0): the object helpers (CObjHelperManager::IsHitObjHelper), the cursor of the object under the finger (map +100) and CheckBorders;
+// the cursor is chosen by the input code (D11)
+int FPController::getCursorType(float x, float y) {
+	static bool reported = false;
+	if (!reported) {
+		reported = true;
+		warning("STUB/untested: CFPController::GetCursorType (D11: the cursor of the scene is chosen by the input code)");
+	}
+	return -1;
+}
+
 bool FPController::onTap(float tapX, float tapY) {
 	Scene &scene = *_scene;
 	AniObject *hero = g_ngi->_aniMan;

@@ -68,6 +68,20 @@ public:
 	virtual bool isNeedReact(float x, float y);
 	/** CFPController::CheckTutorial (slot 70): empty here, scenes with a tutorial override it */
 	virtual void checkTutorial() {}
+	/** While false the ported controller methods only call the base (sceneHandlerNN runs it, D02) */
+	virtual bool controllerRunsSceneLogic() const { return false; }
+	/** CGObject::CleanXml (slot 5): resets the state; not called yet, CGame::CleanXml is not ported */
+	virtual void cleanXml() {}
+	/** CFPController::GetCursorType (14EAC0): the cursor of the scene; not ported (D11), the cursor is chosen by the input code */
+	int getCursorType(float x, float y) override;
+	/** CScene init: OnSceneInit once before the first OnShow */
+	void initScene() {
+		if (!_sceneInitDone) {
+			_sceneInitDone = true;
+			onSceneInit();
+		}
+	}
+	bool _sceneInitDone = false;
 	/** +208: ANI_REACT of SC_COMMON (CFPController::OnSceneInit puts it into the scene) */
 	AniObject *_react = nullptr;
 	virtual void updateScroll();
@@ -156,9 +170,16 @@ protected:
 	bool _smooth = false; // +188: a SET_SCROLL command with scroll=1 is moving the camera
 	bool _swipeWalking = false; // +189: the hero walks to the end of the scene
 	int _swipeDirection = 0; // +192: -1 left, 1 right, 0 none
+	bool _arcadeRunning = false; // +148: set by the arcade scenes
+	bool _field149 = true; // +149
 	bool _swiped = false; // +212: a swipe was made, the tap is not handled
 	bool _skipArcade = false; // +213
 };
+
+/** lrand48() of the Android code: 0 .. 0x7FFFFFFF */
+uint32 random31();
+/** `n * lrand48() / 0x7FFFFFFF` as the original: the int product wraps for n > 1, as shipped */
+int scaledRandom(int n);
 
 /** CSplashScreenController::CreateControllers for one scene */
 void createSceneController(int sceneId);
