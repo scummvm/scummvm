@@ -902,8 +902,41 @@ bool FPController::onMouseMove(uint32 id, float x, float y) {
 	return false;
 }
 
-// CFPController::OnMouseLKeyUpTop: the part of the exits (the marker of the tap and the object helper are not ported)
+// CFPController::IsNeedReact (14B538). Not ported: CFPController::GetCursorType (D11), the second way of the original to say that the point reacts
+// (cursor type 1), and CScene::GetVisObjVHitInteract (the first of the hit objects stands for it)
+bool FPController::isNeedReact(float x, float y) {
+	if (g_ngi->_inputController->getObject() || !canInterruptManQueue())
+		return false;
+	const Common::Array<GameObject *> &hits = g_ngi->_inputController->getHitObjects(_scene);
+	const int hitId = hits.empty() ? 0 : hits.back()->_id;
+	if (_interactObjectId == hitId)
+		return false;
+	for (GameObject *object : hits) {
+		if (canInteractAny(hero(), object, 0))
+			return true;
+	}
+	return false;
+}
+
+// CFPController::OnMouseLKeyUpTop: the shine of ANI_REACT where the finger was lifted over something that reacts, then the exits (the object helper
+// and the achievements are not ported). CFPController::OnSceneInit puts ANI_REACT into every scene; here it is done at the first use. CAniObject::MoveToStatic is SetStatic.
 bool FPController::onMouseLKeyUpTop(uint32 id, float x, float y) {
+	if (g_ngi->_exitManager->getState() != 2 && !_dragged && isNeedReact(x, y)) {
+		if (!_react) {
+			if (Scene *common = g_ngi->findScene(SC_COMMON))
+				_react = common->findAniObjectById(ANI_REACT, 0);
+			if (_react)
+				_scene->addAni(_react, true);
+		}
+		if (_react) {
+			if (_react->_movement)
+				_react->stopMovementToPrev(true);
+			_react->setStatic(ST_REACT);
+			_react->setCenter(Common::Point((int)x, (int)y));
+			_react->_flags |= 4;
+			_react->startMovement(MV_REACT, 0, -1);
+		}
+	}
 	g_ngi->_exitManager->onMouseLKeyUp(x, y);
 	return false;
 }

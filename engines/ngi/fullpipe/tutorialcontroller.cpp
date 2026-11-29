@@ -309,6 +309,10 @@ void TutorialController::finish() {
 	Tutorial *tutorial = g_ngi->_tutorialManager->findActiveTutorial();
 	const int queueId = tutorial && tutorial->_isMirror ? QU_SC_TUTORIAL_BEARDED_RISE_MIRROR : QU_SC_TUTORIAL_BEARDED_RISE;
 	if (!queueIsRunning(queueId)) {
+		// CAniObject::StartMovement takes the man from whatever he does (the rotation of his behavior): it rewinds the movement and clears his queue
+		if (_man->_movement)
+			_man->stopMovementToPrev(false);
+		_man->_messageQueueId = 0;
 		Movement *fall = _man->getMovement(MOV_SC_TUTORIAL_BEARDED_FALL);
 		fall->_loopDelay = 60;
 		fall->_phases[0]->_delayMs = 0;
@@ -401,7 +405,10 @@ void TutorialController::onUpdate(uint32 elapsed) {
 	if (_arrowTime != -1.0f)
 		_arrowTime += (float)elapsed / 1000.0f;
 	if (g_ngi->_sceneStack.size() > 1) {
+		// CScene::Update of the scene below; it is not current, so the early return part is done by hand
 		Scene *below = sceneBelow();
+		if (below->_behaviorController)
+			below->_behaviorController->update(elapsed);
 		below->updateObjects(elapsed);
 		if (below->_controller)
 			below->_controller->onUpdate(elapsed);
@@ -556,7 +563,7 @@ void TutorialController::loadLayout() {
 			// CAniObject::StartMovement rewinds a running movement first (the arrow of the scene still runs the one of the tutorial before)
 			if (ani->_movement)
 				ani->stopMovementToPrev(false);
-			ani->startMovement(MV_SC_TUTORIAL_ARROW, 0, -1);
+			ani->startMovement(MV_SC_TUTORIAL_ARROW, 0, -1, false, true);
 			_arrows.push_back(ani);
 		}
 	}

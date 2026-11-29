@@ -42,6 +42,7 @@ Command::Command(Command *src) : Message(*src) {
 	_messageName = src->_messageName;
 	_args = src->_args;
 	_mirror = src->_mirror;
+	_reverse = src->_reverse;
 	_field_3C = 1;
 	_messageNum = src->_messageNum;
 	_excFlags = src->_excFlags;

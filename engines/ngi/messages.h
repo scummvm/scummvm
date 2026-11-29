@@ -136,6 +136,8 @@ class Command : public Message {
 	// Android: every attribute of the XML command (the original keeps them as named parameters).
 	Common::StringMap _args;
 	bool _mirror = false;
+	/** START_MOVEMENT "reverse": the movement plays backwards (CAniObject::StartMovement a6) */
+	bool _reverse = false;
 	int _messageNum;
 	int _field_3C;
 	int _excFlags;

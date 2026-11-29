@@ -814,9 +814,25 @@ bool AniObject::update(int counterdiff) {
 					return true;
 			}
 
+			// a movement that plays backwards (START_MOVEMENT reverse) ends at its first frame
+			if (timedMovement && (_flags & 0x40)) {
+				if (!_movement->_curFrame || !_movement->gotoPrevFrame(_flags & 8)) {
+					stopMovement();
+				} else {
+					setPos(_movement->_x, _movement->_y);
+					_counter = _initialCounter;
+					_movement->_curPhase->enter(_id);
+				}
 			// Android ends the movement as soon as the next statics takes over.
-			if (!_movement->setNext(_callback1, _callback2, timedMovement && (_flags & 8)) || (timedMovement && _movement->_curPhase == _movement->_nextStatic)) {
-				stopMovement();
+			} else if (!_movement->setNext(_callback1, _callback2, timedMovement && (_flags & 8)) || (timedMovement && _movement->_curPhase == _movement->_nextStatic)) {
+				if (timedMovement && _cycled) {
+					// the cycled movement starts again
+					_movement->gotoFirstFrame();
+					setPos(_movement->_x, _movement->_y);
+					_movement->_curPhase->enter(_id);
+				} else {
+					stopMovement();
+				}
 			} else {
 				setPos(_movement->_x, _movement->_y);
 				_counter = _initialCounter;
@@ -995,6 +1011,8 @@ L12:
 			_movement->unload();
 			for (int i = 0; i < g_ngi->_currSoundListCount; ++i)
 				g_ngi->_currSoundList1[i]->stopByCreator(_id);
+			_flags &= ~0x40; // a backward movement (START_MOVEMENT reverse) is over
+			_cycled = false;
 		}
 		_movement = nullptr;
 
@@ -1391,7 +1409,7 @@ bool AniObject::startAnimEx(int movid, int parId, int flag1, int flag2) {
 	return res;
 }
 
-bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseIdx, bool mirror) {
+bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseIdx, bool mirror, bool cycled) {
 	if (_flags & 0x80)
 		return false;
 
@@ -1424,14 +1442,17 @@ bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseId
 	int newy = _y;
 	Common::Point point;
 
+	// a movement that plays backwards starts from its next statics (the flag 0x40, CAniObject::StartMovement with reverse)
+	const bool reverse = timedMovement && (_flags & 0x40);
 	if (timedMovement && !_movement) {
 		// SetStatic reflects a change of facing about the old texture's center.
-		const bool prevMirror = mirror != mov->_mirrorPrev;
+		const bool startMirror = reverse ? mov->_mirrorNext : mov->_mirrorPrev;
+		const bool prevMirror = mirror != startMirror;
 		if (_statics && prevMirror != ((_flags & 8) != 0)) {
 			const int shift = _statics->getDimensions().x - 2 * _statics->_someX;
 			newx += prevMirror ? shift : -shift;
 		}
-		_statics = mov->_prevStatic;
+		_statics = reverse ? mov->_nextStatic : mov->_prevStatic;
 	}
 	if (mirror)
 		newx = -newx;
@@ -1444,7 +1465,7 @@ bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseId
 
 	} else if (_statics) {
 		point = _statics->getSomeXY();
-		if (mov->_mirrorPrev)
+		if (reverse ? mov->_mirrorNext : mov->_mirrorPrev)
 			point.x = _statics->getDimensions().x - point.x;
 
 		newx -= point.x;
@@ -1489,6 +1510,7 @@ bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseId
 		_flags &= 0xFFF7;
 
 	_flags |= 1;
+	_cycled = cycled;
 
 	_messageQueueId = messageQueueId;
 	_movement->_curPhase->_countdown = _movement->_curPhase->_delay;
@@ -2232,13 +2254,15 @@ bool Movement::setNext(void (*callback1)(int, Common::Point *point, int, int), v
 	return result;
 }
 
-bool Movement::gotoPrevFrame() {
+bool Movement::gotoPrevFrame(bool mirror) {
 	debugC(8, kDebugAnimation, "Movement::gotoPrevFrame()");
 
 	if (!_curFrame) {
 		setLast();
 		return false;
 	}
+
+	const int oldX = _x;
 
 	Common::Point point = getCurrDynamicPhaseXY();
 
@@ -2273,6 +2297,10 @@ bool Movement::gotoPrevFrame() {
 
 	_x += point.x;
 	_y += point.y;
+
+	// mirrored: the other way (as in setNext)
+	if (mirror)
+		_x = oldX - (_x - oldX);
 
 	return true;
 }

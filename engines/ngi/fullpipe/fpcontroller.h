@@ -64,8 +64,12 @@ public:
 	/** CFPController::SkipArcade clears +213; the controllers of the arcade scenes override it */
 	virtual void skipArcade() { _skipArcade = false; }
 	virtual bool canSwipeMan(float x, float y) { return true; }
+	/** CFPController::IsNeedReact (slot 73): tap on something that reacts, ANI_REACT shines there */
+	virtual bool isNeedReact(float x, float y);
 	/** CFPController::CheckTutorial (slot 70): empty here, scenes with a tutorial override it */
 	virtual void checkTutorial() {}
+	/** +208: ANI_REACT of SC_COMMON (CFPController::OnSceneInit puts it into the scene) */
+	AniObject *_react = nullptr;
 	virtual void updateScroll();
 	virtual void limitScroll();
 	virtual void defaultScroll();

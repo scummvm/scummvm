@@ -1423,6 +1423,7 @@ private:
 		} else if (kind == "START_MOVEMENT" || kind == "3") {
 			cmd->_cmd = kCmdStartMovement;
 			cmd->_mirror = boolProperty(*node, "mirror");
+			cmd->_reverse = boolProperty(*node, "reverse");
 			if (!readId(node->values.getValOrDefault("ani"), cmd->_parentId))
 				return parserError("Unknown animation in START_MOVEMENT");
 			idProperty = "mov";
