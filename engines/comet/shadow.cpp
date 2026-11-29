@@ -84,7 +84,7 @@ void CometEngine::initSceneBackground(bool loadingGame) {
 	// NOTE: Unused in Comet CD
 	//if (screenCopyFlag != 0)
 	//	screen_c_1();
-	
+
 	if (!loadingGame)
 		_scene->initBlockingRectsFromAnimation(_sceneDecorationSprite);
 }
@@ -150,7 +150,7 @@ void CometEngine::initAndLoadGlobalData() {
 	loadGlobalTextData();
 
 	setModuleAndScene(_startupModuleNumber, _startupSceneNumber);
-	
+
 }
 
 void CometEngine::loadGlobalTextData() {
@@ -796,7 +796,7 @@ void CometEngine::handleSceneChange(int sceneNumber, int moduleNumber) {
 			// First draw the current scene incl. sprites the last time to
 			// a temporary buffer, then actually scroll it.
 			_screen->copyFromScreenResource(_sceneBackgroundResource);
-			buildSpriteDrawQueue();		
+			buildSpriteDrawQueue();
 			drawSpriteQueue();
 			_screen->copyToScreen(_tempScreen);
 			if (direction == 2) {
@@ -841,7 +841,7 @@ void CometEngine::playSample(int sampleIndex, int loopCount) {
 
 void CometEngine::drawTextIllsmouth() {
 	byte *text = _textReader->getString(2, 36);
-	_screen->drawTextOutlined((320 - _screen->getTextWidth(text)) / 2, 180, text, 7, 0); 
+	_screen->drawTextOutlined((320 - _screen->getTextWidth(text)) / 2, 180, text, 7, 0);
 	_scriptVars[11]++;
 }
 
@@ -1118,16 +1118,24 @@ void CometEngine::cometMainLoop() {
 
 		updateGame();
 
-		if (_loadgameRequested) {
-			// TODO:
-			//	while (savegame_load() == 0);
-			//	savegame_load
-
-			_loadgameRequested = false;
-		}
+		if (_loadgameRequested)
+			runLoadScreenRequest();
 
 		checkCurrentInventoryItem();
 	}
+}
+
+// the load screen repeats until a game was loaded or the start state was restored
+void CometEngine::runLoadScreenRequest() {
+	int result;
+	do {
+		result = _gui->runTitleLoadMenu();
+	} while (result == 0 && !shouldQuit());
+	if (result == 3)
+		restartGame();
+	if (!shouldQuit())
+		_music->stopMusic();
+	_loadgameRequested = false;
 }
 
 void CometEngine::museumMainLoop() {
@@ -1143,12 +1151,8 @@ void CometEngine::museumMainLoop() {
 
 		updateGame();
 
-		if (_loadgameRequested) {
-			// TODO:
-			//	while (savegame_load() == 0);
-			//	savegame_load
-			_loadgameRequested = false;
-		}
+		if (_loadgameRequested)
+			runLoadScreenRequest();
 	}
 }
 
@@ -1176,7 +1180,7 @@ int CometEngine::handleMap() {
 
 		setMouseCursor(-1);
 
-		if (_currentModuleNumber == 0 && 
+		if (_currentModuleNumber == 0 &&
 			((_currentSceneNumber >= 0 && _currentSceneNumber <= 22) ||
 			(_currentSceneNumber >= 30 && _currentSceneNumber <= 52) ||
 			(_currentSceneNumber >= 60 && _currentSceneNumber <= 82))) {
@@ -1188,7 +1192,7 @@ int CometEngine::handleMap() {
 			mapResult = _gui->run(kGuiTownMap);
 			_inventory.setStatus(0, 1);
 		}
-		
+
 	}
 
 	return mapResult;
