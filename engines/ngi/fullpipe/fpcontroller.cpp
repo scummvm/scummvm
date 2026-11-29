@@ -401,11 +401,12 @@ void testScroll(Scene &scene) {
 
 } // End of anonymous namespace
 
-// CFPController::OnShow, the camera part: a scene entered through an entrance starts at its top left corner
+// CFPController::OnShow, the camera part: a scene entered through an entrance starts at its top left corner, a scene wider than the game
+// area at the widescreen margin (CRender +24, +28), so the whole screen is inside the scene
 void sceneCamera_onShow(Scene &scene, int entranceId) {
 	g_camera = Camera();
 	if (entranceId) {
-		scene._x = 0;
+		scene._x = cameraMarginX(scene);
 		scene._y = 0;
 	}
 	g_ngi->_sceneRect.moveTo(scene._x, scene._y);
@@ -435,8 +436,10 @@ void sceneCamera_update(Scene &scene, uint32 elapsed) {
 			sceneCamera_updateScroll(scene);
 		testScroll(scene);
 	}
-	if (scene._x != oldX || scene._y != oldY)
+	if (scene._x != oldX || scene._y != oldY) {
+		debugC(2, kDebugSceneLogic, "camera %d -> %d (target %g, follow %d)", oldX, scene._x, g_camera.targetX, g_camera.followHero);
 		g_ngi->_sceneRect.moveTo(scene._x, scene._y);
+	}
 }
 
 // CFPController::OnMouseLKeyUp (a tap) of every scene of an XML project: an interaction of the object under the finger, else the hero
