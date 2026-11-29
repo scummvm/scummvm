@@ -49,6 +49,10 @@ private:
 	const char *actionCaptionVariant(byte id, bool look, byte item) const override;
 	bool shouldDrawActor() const override { return !_cinematic; }
 	bool shouldUpdateActor() const override { return !_cinematic; }
+	bool shouldFollowCamera() const override {
+		// Keep the camera at the trailer while Brian walks into hiding.
+		return _roomAction != 433 && RunawayRoomScene::shouldFollowCamera();
+	}
 	bool updateCustomSequence() override;
 	ActionResult dispatchCustomSceneAction(uint16 action) override;
 	void handleAnimationFrameHook() override;
