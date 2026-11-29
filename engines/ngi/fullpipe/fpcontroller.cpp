@@ -39,6 +39,7 @@
 #include "ngi/fullpipe/fpcontroller.h"
 #include "ngi/fullpipe/exitmanager.h"
 #include "ngi/fullpipe/lift.h"
+#include "ngi/fullpipe/map.h"
 #include "ngi/guimanager.h"
 #include "ngi/inventory.h"
 #include "ngi/fullpipe/tremble.h"
@@ -199,6 +200,9 @@ bool FPController::isScrollYScene() const {
 
 // CFPController::OnShow, camera part; not ported: ResetSwipeParams, flurry, hints, GUI helpers
 void FPController::onShow() {
+	// CMap::Update: the scene and the entrance it was entered through appear on the map
+	if (g_ngi->_map)
+		g_ngi->_map->update(_scene->_sceneId, _scene->_currentEntranceId);
 	_follow = hero();
 	if (_scene->_currentEntranceId) { // CScene::GetCurrentEntranceId
 		_scene->_x = marginX();

@@ -95,6 +95,7 @@ class TaskManager;
 class TutorialManager;
 class ExitManager;
 class Tremble;
+class Map;
 class ArcadeInterface;
 class BitmapFont;
 class TextContainer;
@@ -307,6 +308,8 @@ public:
 	/** CSingleton<CExitManager>: the exits of the scenes (Android) */
 	Common::ScopedPtr<ExitManager> _exitManager;
 	Common::ScopedPtr<Tremble> _tremble;
+	/** CSingleton<CMap>: the state of the map of the game (Android) */
+	Common::ScopedPtr<Map> _map;
 	Common::ScopedPtr<ArcadeInterface> _arcadeInterface;
 	Common::ScopedPtr<ChapterManager> _chapterManager;
 	/** CNotebookController, owned by its scene (SC_NOTEBOOK) */

@@ -29,6 +29,7 @@
 
 #include "ngi/ngi.h"
 #include "ngi/fullpipe/fpcontroller.h"
+#include "ngi/fullpipe/map.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/gameloader.h"
 #include "ngi/inventory.h"
@@ -1828,6 +1829,9 @@ Common::Error GameLoader::loadXML(const Common::Path &projectPath, const SceneTa
 		g_ngi->_tutorialManager.reset(new TutorialManager);
 		g_ngi->_tutorialManager->init("data/tutorials.xml");
 		createSceneController(SC_TUTORIAL); // CTutorialController
+		createSceneController(SC_MAP); // CMapWindow
+		g_ngi->_map.reset(new Map); // CMap, CMap::Reset
+		g_ngi->_map->reset();
 		g_ngi->_tremble.reset(new Tremble);
 		if (!g_ngi->_tremble->init("data/tremble.xml", project._objectIds))
 			return Common::Error(Common::kNoGameDataFoundError, "Could not read the tremble objects");

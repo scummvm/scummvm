@@ -1873,4 +1873,14 @@ namespace NGI {
 #define ST_SC6_ARROW_3 23492
 #define ST_SC6_ARROW_4 23493
 
+// Android: names of obj.h that the ported controllers use
+#define TrubaUp1 10004
+#define TrubaUp10 10005
+#define TrubaUp15 10006
+#define TrubaUp19 10007
+#define ENT_SC19_RTRUBA3 20005
+#define ENT_SC18_RTRUBA 20007
+#define PIC_MAP_SEL 10003
+#define PIC_MAP_STOP 23001
+#define TrubaLeft_fin 23274
 #endif /* NGI_CONSTANTS_H */

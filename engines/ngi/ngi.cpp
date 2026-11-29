@@ -37,6 +37,7 @@
 #include "ngi/fullpipe/lift.h"
 #include "ngi/fullpipe/arcadeinterface.h"
 #include "ngi/fullpipe/fpcontroller.h"
+#include "ngi/fullpipe/map.h"
 #include "ngi/fullpipe/chaptermanager.h"
 #include "ngi/fullpipe/notebook.h"
 #include "ngi/fullpipe/taskmanager.h"
