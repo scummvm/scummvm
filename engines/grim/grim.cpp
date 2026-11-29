@@ -152,6 +152,8 @@ GrimEngine::GrimEngine(OSystem *syst, uint32 gameFlags, GrimGameType gameType, C
 	_justSaveLoaded = false;
 
 	Color c(0, 0, 0);
+	if (getGameType() == GType_MONKEY4)
+		c = Color(255, 255, 255);
 
 	_printLineDefaults.setX(0);
 	_printLineDefaults.setY(100);
