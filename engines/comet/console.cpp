@@ -50,6 +50,8 @@ CometConsole::CometConsole(CometEngine *vm) : GUI::Debugger(), _vm(vm) {
 	registerCmd("testPuzzle", WRAP_METHOD(CometConsole, Cmd_TestPuzzle));
 	registerCmd("puzzleCheat", WRAP_METHOD(CometConsole, Cmd_PuzzleCheat));
 	registerCmd("viewCursor", WRAP_METHOD(CometConsole, Cmd_ViewCursor));
+	registerCmd("giveItem", WRAP_METHOD(CometConsole, Cmd_GiveItem));
+	registerCmd("takeItem", WRAP_METHOD(CometConsole, Cmd_TakeItem));
 
 	debugRectangles = false;
 	debugWalkBoxes = false;
@@ -155,6 +157,37 @@ bool CometConsole::Cmd_Var(int argc, const char **argv) {
 	if (argc == 3)
 		_vm->_scriptVars[index] = (int16)atoi(argv[2]);
 	debugPrintf("Story variable %d = %d\n", index, (int)(uint16)_vm->_scriptVars[index]);
+	return true;
+}
+
+bool CometConsole::Cmd_GiveItem(int argc, const char **argv) {
+	if (argc != 2) {
+		debugPrintf("Usage: giveItem <item 0-255>\n");
+		return true;
+	}
+	const int index = atoi(argv[1]);
+	if (index < 0 || index > 255) {
+		debugPrintf("The item must be 0 to 255\n");
+		return true;
+	}
+	_vm->_inventory.requestGetItem(index);
+	debugPrintf("Item %d added\n", index);
+	return true;
+}
+
+bool CometConsole::Cmd_TakeItem(int argc, const char **argv) {
+	if (argc != 2) {
+		debugPrintf("Usage: takeItem <item 0-255>\n");
+		return true;
+	}
+	const int index = atoi(argv[1]);
+	if (index < 0 || index > 255) {
+		debugPrintf("The item must be 0 to 255\n");
+		return true;
+	}
+	_vm->_inventory.setStatus(index, 0);
+	_vm->_inventory.testSelectedItemRemoved();
+	debugPrintf("Item %d removed\n", index);
 	return true;
 }
 

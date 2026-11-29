@@ -54,6 +54,8 @@ private:
 	bool Cmd_TestPuzzle(int argc, const char **argv);
 	bool Cmd_PuzzleCheat(int argc, const char **argv);
 	bool Cmd_ViewCursor(int argc, const char **argv);
+	bool Cmd_GiveItem(int argc, const char **argv);
+	bool Cmd_TakeItem(int argc, const char **argv);
 };
 
 } // End of namespace Comet
