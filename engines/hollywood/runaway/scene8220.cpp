@@ -349,6 +349,10 @@ RunawayRoomScene::ActionResult Scene8220::dispatchCustomSceneAction(uint16 actio
 		say(14, _finale.sheriffThanked ? 7 : 0);
 		deferAction(400);
 		break;
+	case 324: // Wait for Oscar to finish chewing before offering tobacco leaves.
+		_waitingForOscar = true;
+		deferAction(430);
+		break;
 	case 400: // Let Oscar finish his idle gesture before answering.
 		_waitingForOscar = true;
 		deferAction(401);
@@ -439,6 +443,22 @@ RunawayRoomScene::ActionResult Scene8220::dispatchCustomSceneAction(uint16 actio
 		break;
 	case 420: // Oscar has parked and locked up the prisoners; return to Sushi.
 		leaveRoom(8375);
+		break;
+	case 430: { // Reuse the leaf-refusal exchange from Mama Dorita's doorway.
+		SceneTextStore text;
+		if (text.loadStage("RESOURCE.003", "Runaway Oscar tobacco", 609)) {
+			say(text, text.stageCue(12, 0), false);
+			say(text, text.stageCue(12, 1), false, 1);
+			_town.rawTobaccoRefused = 1;
+		} else {
+			executeItemAction(1);
+		}
+		deferAction(431);
+		break;
+	}
+	case 431: // Resume Oscar's idle animation after refusing the leaves.
+		_oscarTalking = false;
+		_oscar.startIdle();
 		break;
 	default:
 		return kUnhandled;

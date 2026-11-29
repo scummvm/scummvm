@@ -55,7 +55,7 @@ const RunawayResponse kGlobalResponses[] = {
 	{0, 31, 25, 0},
 };
 
-// New bindings for the original, unused response handlers.
+// Additional item interactions enabled by restored content.
 const RunawayItemAction kRestoredItemActions[] = {
 	{kHospitalStoreroom, 2, 8, 9, 0}, // Try the car keys in the left file cabinet.
 	{kHospitalStoreroom, 2, 9, 9, 0}, // Try the car keys in the right file cabinet.
@@ -72,6 +72,7 @@ const RunawayItemAction kRestoredItemActions[] = {
 	{kMuseumLaboratory, 9, 7, 12, 0}, // Discard the varnish in the wastepaper basket.
 	{kMuseumLaboratory, 9, 12, 26, 0}, // Return the varnish to the briefcase.
 	{6190, 20, 4, 27, 0}, // Return the ancient stapler to the bank shelves.
+	{8220, 22, 9, 324}, // Offer tobacco leaves to Oscar outside the sheriff's office.
 };
 
 } // End of anonymous namespace
