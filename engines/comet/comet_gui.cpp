@@ -1692,7 +1692,7 @@ void GuiJournal::bookTurnPage(bool turnDirection) {
 void GuiJournal::bookTurnPageTextEffect(bool turnDirection, int pageTextIndex, int pageTextMaxIndex) {
 	const byte firstColor = turnDirection ? 64 : 72;
 	const byte lastColor = turnDirection ? 72 : 64;
-	const int incr = turnDirection ? +1 : -1;
+	const int incr = turnDirection ? +2 : -2;
 	for (byte fontColor = firstColor; fontColor != lastColor; fontColor += incr) {
 		drawBookPage(pageTextIndex, pageTextMaxIndex, fontColor);
 		_vm->syncUpdate();
