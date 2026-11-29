@@ -37,6 +37,7 @@
 #include "ngi/xmlnode.h"
 #include "ngi/fullpipe/arcadeinterface.h"
 #include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/controllerhelpers.h"
 #include "ngi/fullpipe/exitmanager.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/sc29controller.h"
@@ -46,73 +47,6 @@
 namespace NGI {
 
 namespace {
-
-// the marks of the subsystems that are not ported: once per kind
-void warnOnce(const char *what) {
-	static Common::HashMap<Common::String, bool> reported;
-	if (!reported.contains(what)) {
-		reported[what] = true;
-		warning("STUB/untested: %s", what);
-	}
-}
-
-// CAniObject::SetStatic(id, mirror) (F22BC): the mirror argument is stored in +64 of the object (flags 8 here). The correction of the position that the
-// original makes for a changed mirror is the one of AniObject::setStatic (it does not model the argument)
-void setStaticMirror(AniObject *ani, int staticsId, bool mirror) {
-	ani->setStatic(staticsId);
-	if (mirror)
-		ani->_flags |= 8;
-	else
-		ani->_flags &= ~8;
-}
-
-// CAniObject::MoveToStatic (F1B0C) is not ported (the instant chain of linked movements, tracking/entities.csv "pending"); like the other ported controllers
-// the object is put into the statics (SetStatic)
-void moveToStatic(AniObject *ani, int staticsId) {
-	warnOnce("CAniObject::MoveToStatic (CSc29Controller: SetStatic is used)");
-	ani->setStatic(staticsId);
-}
-
-// a message of the queue (CCommand(5) with the parameter "msg"): its name goes to the controllers (CScene::Message), its id to the scene handlers
-Command *messageCommand(const char *name) {
-	uint32 id = 0;
-	g_ngi->_gameProject->_objectIds.findId(name, id);
-	Command *command = new Command(0, kCmdMessage, id, 0, 0, 0, 0, 0, 0, 0);
-	command->_messageName = name;
-	command->_excFlags |= 3;
-	return command;
-}
-
-// CCommand(3, 1) with the parameters aniId, moveId and copy: START_MOVEMENT that waits
-Command *movementCommand(const AniObject *ani, int movementId) {
-	Command *command = new Command(ani->_id, kCmdStartMovement, movementId, 0, 0, 0, 1, 0, 0, 0);
-	command->_param = ani->_copyId;
-	command->_excFlags |= 2;
-	return command;
-}
-
-// CCommand::SetParamFloat(command, "x", value): the attribute of the XML command and, for SHOW, the field that the handler of the command reads
-void setParamX(Command *command, float value) {
-	command->_args["x"] = Common::String::format("%f", value);
-	command->_x = (int)value;
-}
-
-// CMessageQueue::SetObjectCopy: every command of the queue gets the copy of the object ("copy" is 0 in the commands of the XML queues)
-void setObjectCopy(MessageQueue *queue, int copyId) {
-	queue->setObjectCopy(0, copyId);
-}
-
-// CScene::RunQueue(scene, queue, state, ani) (12287E, 1228AE): the queue gets the scene and the interrupt state and runs; the object (when given) owns it
-bool runQueueObject(Scene *scene, MessageQueue *queue, AniObject *ani, int interruptState) {
-	queue->_scene = scene;
-	if (interruptState != 4)
-		queue->_interruptState = interruptState;
-	if (!queue->run(ani)) {
-		g_ngi->_globalMessageQueueList->deleteQueueById(queue->_id);
-		return false;
-	}
-	return true;
-}
 
 // CMessageQueue +56 (the number of the command that runs) is not -1: the queue is running, i.e. it is still in the global list
 bool isQueueRunning(MessageQueue *queue) {
@@ -159,7 +93,7 @@ bool Sc29Controller::doJump() {
 		_rideBackEnabled = false;
 		_manIsHit = false;
 		_reachedFarRight = true;
-		moveToStatic(man, ST_MAN29_RUNR);
+		man->moveToStaticChain(ST_MAN29_RUNR);
 		man->startMovement(MV_MAN29_JUMP, 0, -1);
 	} else {
 		result = false;
@@ -179,7 +113,7 @@ bool Sc29Controller::doBend() {
 		_rideBackEnabled = false;
 		_manIsHit = false;
 		_reachedFarRight = true;
-		moveToStatic(man, ST_MAN29_RUNR);
+		man->moveToStaticChain(ST_MAN29_RUNR);
 		man->startMovement(MV_MAN29_BEND, 0, -1);
 	} else {
 		result = false;
@@ -216,7 +150,7 @@ void Sc29Controller::tryShoot() {
 // CSc29Controller::HitAssGreen (18CC1C)
 void Sc29Controller::hitAssGreen() {
 	if (_ass->_statics->_staticsId == ST_ASS_NORM) {
-		setStaticMirror(_ass, ST_ASS_NORM, false);
+		_ass->setStatic(ST_ASS_NORM, false);
 		_ass->startMovement(MV_ASS_HITGREEN, 0, -1);
 	}
 }
@@ -224,7 +158,7 @@ void Sc29Controller::hitAssGreen() {
 // CSc29Controller::HitAssRed (18CC60)
 void Sc29Controller::hitAssRed() {
 	if (_ass->_statics->_staticsId == ST_ASS_NORM) {
-		setStaticMirror(_ass, ST_ASS_NORM, false);
+		_ass->setStatic(ST_ASS_NORM, false);
 		_ass->startMovement(MV_ASS_HITRED, 0, -1);
 	}
 }
@@ -322,7 +256,7 @@ void Sc29Controller::doJumpfromL() {
 	_scene->_motionController->activate();
 	getGameLoaderInteractionController()->enable();
 	hero()->_flags |= 8; // +64
-	setStaticMirror(hero(), ST_MAN_RIGHT, false);
+	hero()->setStatic(ST_MAN_RIGHT, false);
 	if (!_scene->runQueue(QU_SC29_MANFROM_L, 2))
 		warning("sc29::DoJumpFromL: m_scene->RunQueue() returned false!");
 	_scrollingDisabled = true;
@@ -384,17 +318,17 @@ void Sc29Controller::countLoopBeardeds(uint32 elapsed) {
 			if (_arcadeIsOn && (uint)_bearders[i]._counter > 0x9BA) {
 				if (random31() > 0x3FFFFFFF && _manX > 700.0f && _manX < 1100.0f) {
 					MessageQueue *queue = new MessageQueue(_scene->findMessageQueue(QU_SC29_BRD1), 0, 0);
-					setParamX(queue->getCommandByIndex(0), _manX + 350.0f);
-					setObjectCopy(queue, _bearders[i]._ani->_copyId);
-					if (!runQueueObject(_scene, queue, nullptr, 4))
+					queue->getCommandByIndex(0)->setParamFloat("x", _manX + 350.0f);
+					queue->setObjectCopyAll(_bearders[i]._ani->_copyId);
+					if (!_scene->runQueueObject(queue, nullptr, 4))
 						warning("sc29::CountLoopBeardeds: m_scene->RunQueue() returned false!");
 					_bearders[i]._walking = true;
 					_bearders[i]._counter = 0;
 				} else if (_manX > 700.0f && _manX < 1350.0f) {
 					MessageQueue *queue = new MessageQueue(_scene->findMessageQueue(QU_SC29_BRD2), 0, 0);
-					setParamX(queue->getCommandByIndex(0), _manX - 200.0f);
-					setObjectCopy(queue, _bearders[i]._ani->_copyId);
-					if (!runQueueObject(_scene, queue, nullptr, 4))
+					queue->getCommandByIndex(0)->setParamFloat("x", _manX - 200.0f);
+					queue->setObjectCopyAll(_bearders[i]._ani->_copyId);
+					if (!_scene->runQueueObject(queue, nullptr, 4))
 						warning("sc29::CountLoopBeardeds: m_scene->RunQueue() returned false!");
 					_bearders[i]._walking = true;
 					_bearders[i]._counter = 0;
@@ -412,8 +346,8 @@ void Sc29Controller::countLoopBeardeds(uint32 elapsed) {
 			x = x - (float)elapsed * 0.092f;
 			if ((x - _manX) < 100.0f || !_arcadeIsOn) {
 				MessageQueue *queue = new MessageQueue(_scene->findMessageQueue(QU_SC29_BRDOUT1), 0, 0);
-				setObjectCopy(queue, _bearders[i]._ani->_copyId);
-				if (!runQueueObject(_scene, queue, nullptr, 4))
+				queue->setObjectCopyAll(_bearders[i]._ani->_copyId);
+				if (!_scene->runQueueObject(queue, nullptr, 4))
 					warning("sc29::CountLoopBeardeds: m_scene->RunQueue() returned false!");
 				_bearders[i]._walking = false;
 				_bearders[i]._counter = 0;
@@ -426,10 +360,10 @@ void Sc29Controller::countLoopBeardeds(uint32 elapsed) {
 			const float manX = _manX;
 			x = x - (float)elapsed * 0.048f;
 			if ((manX - x) < 60.0f || (x - manX) < -260.0f || !_arcadeIsOn) {
-				setStaticMirror(ani, ST_BRDCMN_RIGHT, false);
+				ani->setStatic(ST_BRDCMN_RIGHT, false);
 				MessageQueue *queue = new MessageQueue(_scene->findMessageQueue(QU_SC29_BRDOUT2), 0, 0);
-				setObjectCopy(queue, _bearders[i]._ani->_copyId);
-				if (!runQueueObject(_scene, queue, nullptr, 4))
+				queue->setObjectCopyAll(_bearders[i]._ani->_copyId);
+				if (!_scene->runQueueObject(queue, nullptr, 4))
 					warning("sc29::CountLoopBeardeds: m_scene->RunQueue() returned false!");
 				_bearders[i]._walking = false;
 				_bearders[i]._counter = 0;
@@ -473,8 +407,8 @@ void Sc29Controller::doJumptoL() {
 void Sc29Controller::tryEscapeShooters() {
 	if (!_shooter1->_movement && !_shooter2->_movement && _shooter1->_statics->_staticsId == ST_STR1_RIGHT) {
 		_shootCountdown = 0;
-		setStaticMirror(_shooter1, ST_STR1_STAND, false);
-		setStaticMirror(_shooter2, ST_STR2_STAND, false);
+		_shooter1->setStatic(ST_STR1_STAND, false);
+		_shooter2->setStatic(ST_STR2_STAND, false);
 		_scene->runQueue(QU_SC29_ESCAPE, 2);
 		_ass->_flags &= ~4;
 		g_ngi->arcadeInterface().scrollOut();
@@ -516,7 +450,7 @@ void Sc29Controller::onClickPorter() {
 		if (_manX != 351.0f || _manY != 443.0f) {
 			MessageQueue *queue = mctlStartMove(351, 443, true, ST_MAN_RIGHT, false);
 			if (queue)
-				queue->addCommandToEnd(messageCommand("MSG_SC29_PORTER_CLICK"));
+				queue->addCommandToEnd(messageCommand("MSG_SC29_PORTER_CLICK", 0, 3));
 		}
 	} else {
 		Common::Point center = man->getCenter();
@@ -531,7 +465,7 @@ void Sc29Controller::onClickPorter() {
 		if (_manX != 1582.0f || _manY != 445.0f) {
 			MessageQueue *queue = mctlStartMove(1582, 445, true, ST_MAN_RIGHT, true);
 			if (queue)
-				queue->addCommandToEnd(messageCommand("MSG_SC29_PORTER_CLICK"));
+				queue->addCommandToEnd(messageCommand("MSG_SC29_PORTER_CLICK", 0, 3));
 		}
 	}
 }
@@ -540,7 +474,7 @@ void Sc29Controller::onClickPorter() {
 void Sc29Controller::doHitMan() {
 	AniObject *man = hero();
 	_manIsHit = true;
-	moveToStatic(man, ST_MAN29_RUNR);
+	man->moveToStaticChain(ST_MAN29_RUNR);
 	man->setCenter(Common::Point((int)_manX, (int)_manY));
 
 	MakeQueueStruct make;
@@ -560,7 +494,7 @@ void Sc29Controller::doHitMan() {
 			g_ngi->arcadeInterface().scrollOut();
 			warnOnce("CAchievementsManager::BlockActivatingCounter ACHIEVEMENT_ARCADE_29 (CSc29Controller::DoHitMan)");
 			queue->addCommandToEnd(movementCommand(man, MV_MAN29_STANDUP_NORM));
-			queue->addCommandToEnd(messageCommand("MSG_SC29_STOPRIDE"));
+			queue->addCommandToEnd(messageCommand("MSG_SC29_STOPRIDE", 0, 3));
 			_manIsRiding = false;
 			_arcadeIsOn = false;
 			_reachedFarRight = false;
@@ -569,8 +503,8 @@ void Sc29Controller::doHitMan() {
 		} else {
 			queue->addCommandToEnd(movementCommand(man, MV_MAN29_STANDUP));
 		}
-		queue->addCommandToEnd(messageCommand("MSG_SC29_STOP_HITQUEUE"));
-		runQueueObject(_scene, queue, man, 2);
+		queue->addCommandToEnd(messageCommand("MSG_SC29_STOP_HITQUEUE", 0, 3));
+		_scene->runQueueObject(queue, man, 2);
 		_hitQueue = queue;
 	}
 }
@@ -608,8 +542,8 @@ void Sc29Controller::removeCopies() {
 void Sc29Controller::doWinArcadeNow() {
 	if (_shooter2->_flags & 4) {
 		_shootCountdown = 0;
-		setStaticMirror(_shooter1, ST_STR1_STAND, false);
-		setStaticMirror(_shooter2, ST_STR2_STAND, false);
+		_shooter1->setStatic(ST_STR1_STAND, false);
+		_shooter2->setStatic(ST_STR2_STAND, false);
 		_shooter2->_flags &= ~4;
 		while (!_flyingGreenBalls.empty()) {
 			AniObject *ball = _flyingGreenBalls[0];
@@ -708,7 +642,7 @@ void Sc29Controller::doShootGreen() {
 		const float y = center.y - 48.0f;
 		AniObject *ball = _greenBalls.front();
 		_greenBalls.pop_front();
-		setStaticMirror(ball, ST_SHG_NORM, false);
+		ball->setStatic(ST_SHG_NORM, false);
 		ball->_flags |= 4;
 		ball->setCenter(Common::Point((int)x, (int)y));
 		_flyingGreenBalls.push_back(ball);
@@ -723,7 +657,7 @@ void Sc29Controller::doShootRed() {
 		const float y = center.y - 14.0f;
 		AniObject *ball = _redBalls.front();
 		_redBalls.pop_front();
-		setStaticMirror(ball, ST_SHR_NORM, false);
+		ball->setStatic(ST_SHR_NORM, false);
 		ball->_flags |= 4;
 		ball->setCenter(Common::Point((int)x, (int)y));
 		_flyingRedBalls.push_back(ball);
@@ -796,7 +730,7 @@ void Sc29Controller::onShow() {
 	_bearders.clear();
 	AniObject *bearded = g_ngi->findScene(SC_COMMON)->findAniObjectById(ANI_BEARDED_CMN, 0);
 	AniObject *copy = new AniObject(bearded);
-	setStaticMirror(copy, ST_BRDCMN_EMPTY, false);
+	copy->setStatic(ST_BRDCMN_EMPTY, false);
 	_scene->addAni(copy, true);
 	Bearded entry;
 	entry._ani = copy;
