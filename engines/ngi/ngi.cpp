@@ -42,6 +42,7 @@
 #include "ngi/fullpipe/notebook.h"
 #include "ngi/fullpipe/taskmanager.h"
 #include "ngi/fullpipe/exitmanager.h"
+#include "ngi/fullpipe/objhelper.h"
 #include "ngi/fullpipe/tutorialmanager.h"
 #include "ngi/debugger/testmode.h"
 #include "ngi/debugger/debugtools.h"

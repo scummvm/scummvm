@@ -52,6 +52,7 @@
 #include "ngi/fullpipe/exitmanager.h"
 #include "ngi/fullpipe/notebook.h"
 #include "ngi/fullpipe/taskmanager.h"
+#include "ngi/fullpipe/objhelper.h"
 #include "ngi/fullpipe/tutorialmanager.h"
 
 namespace NGI {
@@ -1821,6 +1822,11 @@ Common::Error GameLoader::loadXML(const Common::Path &projectPath, const SceneTa
 		g_ngi->_chapterManager.reset(new ChapterManager);
 		if (!g_ngi->_chapterManager->init("data/chapter.xml"))
 			return Common::Error(Common::kNoGameDataFoundError, "Could not read the chapters");
+		// CSplashScreenController::CreateControllers (1A6B8C): objhelpers.xml, objhints.xml
+		g_ngi->_objHelperManager.reset(new ObjHelperManager);
+		g_ngi->_objHelperManager->init("data/objhelpers.xml");
+		g_ngi->_objHelperHint.reset(new ObjHelperHint);
+		g_ngi->_objHelperHint->init("data/objhints.xml");
 		g_ngi->_taskManager.reset(new TaskManager);
 		createSceneController(SC_NOTEBOOK); // CNotebookController
 		if (!g_ngi->_taskManager->init("data/tasks.xml", project._objectIds))

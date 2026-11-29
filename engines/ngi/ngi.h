@@ -93,6 +93,8 @@ class Command;
 class FlyPack;
 class TaskManager;
 class TutorialManager;
+class ObjHelperManager;
+class ObjHelperHint;
 class ExitManager;
 class Tremble;
 class Map;
@@ -305,6 +307,9 @@ public:
 	Common::ScopedPtr<TaskManager> _taskManager;
 	/** CSingleton<CTutorialManager>: the tutorials of tutorials.xml (Android) */
 	Common::ScopedPtr<TutorialManager> _tutorialManager;
+	/** CSingleton<CObjHelperManager> (objhelpers.xml), CSingleton<CObjHelperHint> (objhints.xml) */
+	Common::ScopedPtr<ObjHelperManager> _objHelperManager;
+	Common::ScopedPtr<ObjHelperHint> _objHelperHint;
 	/** CSingleton<CExitManager>: the exits of the scenes (Android) */
 	Common::ScopedPtr<ExitManager> _exitManager;
 	Common::ScopedPtr<Tremble> _tremble;

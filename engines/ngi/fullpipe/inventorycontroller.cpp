@@ -25,6 +25,7 @@
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/arcadeinterface.h"
 #include "ngi/fullpipe/inventorycontroller.h"
+#include "ngi/fullpipe/objhelper.h"
 #include "ngi/fullpipe/taskmanager.h"
 #include "ngi/fullpipe/tutorialcontroller.h"
 #include "ngi/fullpipe/tutorialmanager.h"
@@ -214,7 +215,8 @@ void InventoryController::onGuiEvent(const Common::String &id, const Common::Str
 		return;
 	}
 	if (id == "PIC_INV_HELPER_ACTIONS" || id == "PIC_INV_HELPER_BUBBLE") {
-		warnOnce("CObjHelperManager::ShowObjHelperActionMessage: the object helper is not ported");
+		if (g_ngi->_objHelperManager)
+			g_ngi->_objHelperManager->showObjHelperActionMessage();
 		return;
 	}
 	if (id == "PIC_INV_TASK" || id == "PIC_INV_TASK_PRESSED") {

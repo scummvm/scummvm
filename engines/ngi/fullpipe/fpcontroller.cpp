@@ -38,6 +38,7 @@
 #include "ngi/fullpipe/taskmanager.h"
 #include "ngi/fullpipe/fpcontroller.h"
 #include "ngi/fullpipe/exitmanager.h"
+#include "ngi/fullpipe/objhelper.h"
 #include "ngi/fullpipe/lift.h"
 #include "ngi/fullpipe/map.h"
 #include "ngi/guimanager.h"
@@ -533,6 +534,9 @@ void FPController::onUpdate(uint32 elapsed) {
 			testScroll();
 	}
 	testSwipe();
+	// CObjHelperHint::CheckObjHelperHint
+	if (g_ngi->_objHelperHint)
+		g_ngi->_objHelperHint->checkObjHelperHint(_scene);
 	// CExitManager::OnUpdate; the original has no test for a missing hero
 	g_ngi->_exitManager->onUpdate(elapsed, hero() ? hero()->_z : -1000.0f);
 	if (_scene->_x != oldX || _scene->_y != oldY) {
@@ -942,8 +946,8 @@ bool FPController::isNeedReact(float x, float y) {
 	return false;
 }
 
-// CFPController::OnMouseLKeyUpTop: the shine of ANI_REACT where the finger was lifted over something that reacts, then the exits (the object helper
-// and the achievements are not ported). CFPController::OnSceneInit puts ANI_REACT into every scene; here it is done at the first use. CAniObject::MoveToStatic is SetStatic.
+// CFPController::OnMouseLKeyUpTop: the shine of ANI_REACT where the finger was lifted over something that reacts, then the exits and the object helper (the
+// achievements are not ported). CFPController::OnSceneInit puts ANI_REACT into every scene; here it is done at the first use. CAniObject::MoveToStatic is SetStatic.
 bool FPController::onMouseLKeyUpTop(uint32 id, float x, float y) {
 	if (g_ngi->_exitManager->getState() != 2 && !_dragged && isNeedReact(x, y)) {
 		if (!_react) {
@@ -962,7 +966,13 @@ bool FPController::onMouseLKeyUpTop(uint32 id, float x, float y) {
 		}
 	}
 	g_ngi->_exitManager->onMouseLKeyUp(x, y);
-	return false;
+	// CObjHelperManager::CatchObjHelper: a tap on the glow that falls into the scene; CAchievementsManager::OnMouseLKeyUp is not ported
+	bool caught = false;
+	if (g_ngi->_objHelperManager)
+		caught = g_ngi->_objHelperManager->catchObjHelper(_scene, x, y);
+	if (caught)
+		resetSwipeParams();
+	return caught;
 }
 
 void FPController::onRenderTop(Common::Point scroll) {

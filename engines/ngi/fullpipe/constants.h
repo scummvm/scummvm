@@ -1874,6 +1874,14 @@ namespace NGI {
 #define ST_SC6_ARROW_4 23493
 
 // Android: names of obj.h that the ported controllers use
+#define ANI_OBJHELPER 23027
+#define ST_OBJHELPER_EMPTY 23029
+#define QU_OBJHELPER_STARTBEARDED 23142
+#define QU_OBJHELPER_STARTBEARDED_MIRROR 23143
+#define QU_OBJHELPER_STARTBEARDED_UPDOWN 23144
+#define QU_OBJHELPER_STARTBEARDED_UPDOWN_MIRROR 23145
+
+// Android: names of obj.h that the ported controllers use
 #define TrubaUp1 10004
 #define TrubaUp10 10005
 #define TrubaUp15 10006
