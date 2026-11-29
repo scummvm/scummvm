@@ -25,6 +25,7 @@
 #include "ngi/box2d/Box2D.h"
 #include "ngi/objects.h"
 #include "ngi/gfx.h"
+#include "ngi/vector2.h"
 
 namespace NGI {
 
@@ -41,11 +42,6 @@ struct GeomParams {
 /** Android SPhysObjParams: the layout is not known yet. */
 struct PhysObjParams {
 	int _unused = 0;
-};
-
-struct Vector2 {
-	float x;
-	float y;
 };
 
 class PhysListener;
