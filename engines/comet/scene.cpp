@@ -343,6 +343,23 @@ void Scene::drawExits() {
 	}
 }
 
+// Debug overlay: floor limit (the actors cannot walk above this line), blocking rectangles and exits
+void Scene::drawDebugWalkBoxes() {
+	const byte colorFloor = 120, colorBlock = 220, colorExit = 100;
+	for (int x = 0; x < 319; x++)
+		_vm->_screen->drawLine(x, _boundsMap[x], x + 1, _boundsMap[x + 1], colorFloor);
+	for (uint i = 0; i < _blockingRects.size(); i++) {
+		const Common::Rect &r = _blockingRects[i];
+		if (r.left != r.right)
+			_vm->_screen->frameRect(r.left, r.top, r.right, r.bottom, colorBlock);
+	}
+	for (uint i = 0; i < _exits.size(); i++) {
+		int x1, y1, x2, y2;
+		getExitRect(i, x1, y1, x2, y2);
+		_vm->_screen->frameRect(x1, y1, MAX(x2, x1 + 1), MAX(y2, y1 + 1), colorExit);
+	}
+}
+
 void Scene::sync(Common::Serializer &s) {
 	syncExits(s);
 	syncBounds(s);

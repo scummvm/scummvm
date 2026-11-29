@@ -69,6 +69,7 @@ public:
 	void clear();
     void initBlockingRectsFromAnimation(AnimationResource *animation);
 	void drawExits();
+	void drawDebugWalkBoxes();
 	void loadOriginalTables(const byte *exitRows, int exitCount, const byte *rectRows, int rectCount, const byte *floorTable);
     void sync(Common::Serializer &s);
 protected:

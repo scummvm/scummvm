@@ -30,6 +30,7 @@ namespace Comet {
 class CometEngine;
 
 extern bool debugRectangles;
+extern bool debugWalkBoxes;
 extern bool debugShowActorNum;
 extern bool debugTestPuzzle;
 extern bool debugPuzzleCheat;
@@ -43,6 +44,7 @@ private:
 	CometEngine *_vm;
 
 	bool Cmd_ToggleDebugRectangles(int argc, const char **argv);
+	bool Cmd_ToggleWalkBoxes(int argc, const char **argv);
 	bool Cmd_ShowActorNum(int argc, const char **argv);
 	bool Cmd_DumpResource(int argc, const char **argv);
 	bool Cmd_Module(int argc, const char **argv);
