@@ -122,6 +122,9 @@ class Movement : public GameObject {
 	Statics *_nextStatic;
 	bool _mirrorPrev = false;
 	bool _mirrorNext = false;
+	/** CMovement +60, +61: starts again when over, plays backwards */
+	bool _cycled = false;
+	bool _reverse = false;
 	int _prevStepX;
 	int _prevStepY;
 	int _nextStepX;
@@ -173,6 +176,8 @@ class Movement : public GameObject {
 	void removeFirstPhase();
 	bool setNext(void (*_callback1)(int, Common::Point *point, int, int), void (*callback2)(int *), bool mirror = false);
 	bool gotoPrevFrame(bool mirror = false);
+	/** CMovement::SetFrame (EF8B8) */
+	void setFrame(int frame, bool mirror);
 	void gotoFirstFrame();
 	void setLast();
 
@@ -191,7 +196,6 @@ class AniObject : public GameObject {
 	int16 _field_32;
 	int _field_34;
 	int _initialCounter;
-	bool _cycled = false;
 	void (*_callback1)(int, Common::Point *point, int, int);
 	void (*_callback2)(int *);
 	/** list items are owned */
@@ -248,8 +252,8 @@ public:
 	void stopCutMovement(const Common::Point &pending);
 	void stopMovementToPrev(bool keepSounds);
 
-	/** cycled: Android CAniObject::StartMovement a3, the movement starts again when it is over (START_MOVEMENT "cycled") */
-	bool startMovement(int movementId, int messageQueueId, int dynPhaseIdx, bool mirror = false, bool cycled = false);
+	/** CAniObject::StartMovement (F0D46); cycled, reverse, startFrame are START_MOVEMENT attributes */
+	bool startMovement(int movementId, int messageQueueId, int dynPhaseIdx, bool mirror = false, bool cycled = false, bool reverse = false, int startFrame = -1);
 	bool startAnimEx(int movid, int parId, int flag1, int flag2);
 	void startSliding(int movementId, int messageQueueId, int x, int y, const PointList &points, int someDynamicPhaseIndex, bool mirror);
 

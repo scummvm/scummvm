@@ -577,13 +577,10 @@ int global_messageHandler4(Command *cmd) {
 		if (flags <= 0)
 			flags = -1;
 
-		// the Android movements can play backwards (the flag 0x40 of the object, see AniObject::update)
-		const bool timed = g_ngi->_gameVersion >= 201509;
-		if (timed)
-			ani->setFlags40(cmd->_reverse);
 		const Common::String cycled = cmd->_args.getValOrDefault("cycled");
-		if (!ani->startMovement(cmd->_messageNum, (cmd->_excFlags & 1) ? 0 : cmd->_parId, flags, cmd->_mirror, cycled == "1" || cycled.equalsIgnoreCase("true")) && timed)
-			ani->setFlags40(false);
+		const Common::String startFrame = cmd->_args.getValOrDefault("startFrame");
+		ani->startMovement(cmd->_messageNum, (cmd->_excFlags & 1) ? 0 : cmd->_parId, flags, cmd->_mirror, cycled == "1" || cycled.equalsIgnoreCase("true"), cmd->_reverse,
+			startFrame.empty() ? -1 : atoi(startFrame.c_str()));
 
 		break;
 	}

@@ -815,24 +815,28 @@ bool AniObject::update(int counterdiff) {
 			}
 
 			// a movement that plays backwards (START_MOVEMENT reverse) ends at its first frame
-			if (timedMovement && (_flags & 0x40)) {
-				if (!_movement->_curFrame || !_movement->gotoPrevFrame(_flags & 8)) {
-					stopMovement();
+			// CMovement::SetNext (EFB8E)
+			const int lastFrame = (int)_movement->_phases.size() - 2; // last phase; the next statics follows
+			if (timedMovement && _movement->_reverse) {
+				if (_movement->_curFrame > 0) {
+					_movement->gotoPrevFrame(_flags & 8);
+				} else if (_movement->_cycled) {
+					_movement->setFrame(lastFrame, _flags & 8);
 				} else {
-					setPos(_movement->_x, _movement->_y);
-					_counter = _initialCounter;
-					_movement->_curPhase->enter(_id);
+					stopMovement();
+					return true;
 				}
+				setPos(_movement->_x, _movement->_y);
+				_counter = _initialCounter;
+				_movement->_curPhase->enter(_id);
 			// Android ends the movement as soon as the next statics takes over.
+			} else if (timedMovement && _movement->_cycled && _movement->_curFrame >= lastFrame) {
+				_movement->setFrame(0, _flags & 8);
+				setPos(_movement->_x, _movement->_y);
+				_counter = _initialCounter;
+				_movement->_curPhase->enter(_id);
 			} else if (!_movement->setNext(_callback1, _callback2, timedMovement && (_flags & 8)) || (timedMovement && _movement->_curPhase == _movement->_nextStatic)) {
-				if (timedMovement && _cycled) {
-					// the cycled movement starts again
-					_movement->gotoFirstFrame();
-					setPos(_movement->_x, _movement->_y);
-					_movement->_curPhase->enter(_id);
-				} else {
-					stopMovement();
-				}
+				stopMovement();
 			} else {
 				setPos(_movement->_x, _movement->_y);
 				_counter = _initialCounter;
@@ -960,21 +964,52 @@ void AniObject::stopMovement() {
 	Common::Point point;
 
 	if (_movement) {
-		if (g_ngi->_gameVersion >= 201509 && !(_flags & 0x40)) {
-			// CAniObject::StopMovement plays the rest of the movement (CMovement::SetCurFrame to the end frame, running the phase commands
-			// unless the sounds are kept) before CMovement::Stop; here the object stops where it is
-			const int endFrame = _targetFrame >= 0 ? _targetFrame : (int)_movement->_phases.size() - 1;
-			if (_movement->_curFrame < endFrame)
-				warning("STUB/untested: AniObject::stopMovement(%d) before the end of the movement %d (frame %d of %d)", _id, _movement->_id, _movement->_curFrame, endFrame);
+		const bool reversed = g_ngi->_gameVersion >= 201509 ? _movement->_reverse : (_flags & 0x40) != 0;
+		if (g_ngi->_gameVersion >= 201509) {
+			// CAniObject::StopMovement plays the rest of the movement before CMovement::Stop;
+			// a walk cut at a frame goes through stopCutMovement
+			const bool mirror = (_flags & 8) != 0;
+			if (reversed) {
+				while (_movement->_curFrame > 0) {
+					_movement->gotoPrevFrame(mirror);
+					_movement->_curPhase->enter(_id);
+				}
+			} else if (_targetFrame < 0) {
+				const int endFrame = (int)_movement->_phases.size() - 1;
+				while (_movement->_curFrame < endFrame && _movement->setNext(nullptr, nullptr, mirror))
+					_movement->_curPhase->enter(_id);
+			} else if (_movement->_curFrame < _targetFrame) {
+				warning("STUB/untested: AniObject::stopMovement(%d) before the stop frame of the movement %d (frame %d of %d)", _id, _movement->_id, _movement->_curFrame, _targetFrame);
+			}
 		}
 
 		setPos(_movement->_x, _movement->_y);
 
-		if (_flags & 0x40) {
+		if (reversed) {
 			if (!_movement->_currMovement) {
 				if (_movement->_curFrame)
 					goto L11;
 L8:
+				if (g_ngi->_gameVersion >= 201509) {
+					// CMovement::Stop with reverse: first frame position minus the previous step;
+					// mirrored: the other way about the center
+					Statics *previous = _movement->_prevStatic;
+					const Common::Point oldTopLeft = getPosition();
+					const int oldWidth = _movement->_curPhase->getDimensions().x;
+					const int newWidth = previous->getDimensions().x;
+					const bool mirrored = (_flags & 8) != 0;
+					const Common::Point newTopLeft(mirrored ? oldTopLeft.x + _movement->_prevStepX + oldWidth - newWidth : oldTopLeft.x - _movement->_prevStepX,
+						oldTopLeft.y - _movement->_prevStepY);
+					_statics = previous;
+					if (_movement->_mirrorPrev)
+						_flags ^= 8;
+					Common::Point anchor = previous->getSomeXY();
+					if (_flags & 8)
+						anchor.x = newWidth - anchor.x;
+					_x = newTopLeft.x + anchor.x;
+					_y = newTopLeft.y + anchor.y;
+					goto L12;
+				}
 				_statics = _movement->_prevStatic;
 				point = _movement->getCurrDynamicPhaseXY();
 				_x -= point.x;
@@ -1011,11 +1046,13 @@ L12:
 			_movement->unload();
 			for (int i = 0; i < g_ngi->_currSoundListCount; ++i)
 				g_ngi->_currSoundList1[i]->stopByCreator(_id);
-			_flags &= ~0x40; // a backward movement (START_MOVEMENT reverse) is over
-			_cycled = false;
+			_movement->_reverse = false;
+			_movement->_cycled = false;
 		}
 		_movement = nullptr;
 
+		debugC(1, kDebugAnimation, "movement stop: ani %d copy %d movement %d pos %d,%d topleft %d,%d flags %x statics %d", _id, _copyId, oid, _x, _y, getPosition().x,
+			getPosition().y, _flags, _statics ? _statics->_staticsId : -1);
 		Command *ex = new Command(_id, kCmdMessage, kMsgAniMovementEnded, 0, 0, 0, 1, 0, 0, 0);
 		ex->_param = _copyId;
 		ex->_excFlags = 2;
@@ -1409,18 +1446,19 @@ bool AniObject::startAnimEx(int movid, int parId, int flag1, int flag2) {
 	return res;
 }
 
-bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseIdx, bool mirror, bool cycled) {
+bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseIdx, bool mirror, bool cycled, bool reverse, int startFrame) {
 	if (_flags & 0x80)
 		return false;
 
 	debugC(4, kDebugAnimation, "AniObject::startMovement(%d, %d, %d) (%s [%d]) [%d, %d]", movementId, messageQueueId, dynPhaseIdx, transCyrillic(_title), _id, _x, _y);
 
-	if (_messageQueueId) {
+	const bool timedMovement = g_ngi->_gameVersion >= 201509;
+	// the Android StartMovement ignores the queue of the object
+	if (_messageQueueId && !timedMovement) {
 		updateGlobalMessageQueue(messageQueueId, _id);
 		return false;
 	}
 
-	const bool timedMovement = g_ngi->_gameVersion >= 201509;
 	Movement *mov = getMovement(movementId);
 	// An XML movement without any PHASE elements contains only its end pose.
 	if (!mov || (timedMovement && !mov->getPhase(1))) {
@@ -1428,7 +1466,7 @@ bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseId
 		return false;
 	}
 
-	if (timedMovement && _movement && _movement != mov && (_flags & 1))
+	if (timedMovement && _movement && (_flags & 1))
 		stopMovementToPrev(false); // CAniObject::StartMovement: a running movement is rewound to its previous statics first
 
 	if (mov == _movement) {
@@ -1442,8 +1480,9 @@ bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseId
 	int newy = _y;
 	Common::Point point;
 
-	// a movement that plays backwards starts from its next statics (the flag 0x40, CAniObject::StartMovement with reverse)
-	const bool reverse = timedMovement && (_flags & 0x40);
+	// a reverse movement starts from its next statics
+	if (!timedMovement)
+		reverse = (_flags & 0x40) != 0;
 	if (timedMovement && !_movement) {
 		// SetStatic reflects a change of facing about the old texture's center.
 		const bool startMirror = reverse ? mov->_mirrorNext : mov->_mirrorPrev;
@@ -1476,12 +1515,17 @@ bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseId
 
 	_stepArray.clear();
 
-	if (_flags & 0x40)
+	if (timedMovement && reverse) {
+		// the object stands in its next statics (last frame); the first one shown is the one before
+		_movement->_curFrame = (int)_movement->_phases.size() - 1;
+		_movement->updateCurrDynamicPhase();
+	} else if (reverse) {
 		_movement->setLast();
-	else
+	} else {
 		_movement->gotoFirstFrame();
+	}
 
-	if (!(_flags & 0x40)) {
+	if (!reverse) {
 		if (!_movement->_curFrame) {
 			point = _stepArray.getCurrPoint();
 			newx += point.x + _movement->_prevStepX;
@@ -1510,16 +1554,32 @@ bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseId
 		_flags &= 0xFFF7;
 
 	_flags |= 1;
-	_cycled = cycled;
+	if (timedMovement) {
+		_movement->_cycled = cycled;
+		_movement->_reverse = reverse;
+		if (reverse) {
+			_movement->gotoPrevFrame(mirror);
+			setPos(_movement->_x, _movement->_y);
+		}
+	}
 
 	_messageQueueId = messageQueueId;
 	_movement->_curPhase->_countdown = _movement->_curPhase->_delay;
 	_movement->_counter = 0;
 
 	_counter = _initialCounter;
-	_targetFrame = dynPhaseIdx;
+	_targetFrame = reverse ? -1 : dynPhaseIdx;
+
+	if (timedMovement && startFrame != -1) {
+		// CAniObject::SetCurFrame
+		_movement->setCurFrame(startFrame);
+		setPos(_movement->_x, _movement->_y);
+	}
 
 	_stepArray.clear();
+
+	debugC(1, kDebugAnimation, "movement start: ani %d copy %d movement %d pos %d,%d topleft %d,%d flags %x mirror %d frame %d", _id, _copyId, movementId, _x, _y,
+		getPosition().x, getPosition().y, _flags, mirror, _movement->_curFrame);
 
 	Command *newex = new Command(_id, kCmdMessage, kMsgAniMovementStarted, 0, 0, movementId, 1, 0, 0, 0);
 
@@ -2303,6 +2363,32 @@ bool Movement::gotoPrevFrame(bool mirror) {
 		_x = oldX - (_x - oldX);
 
 	return true;
+}
+
+void Movement::setFrame(int frame, bool mirror) {
+	const int oldX = _x;
+	Common::Point point = getCurrDynamicPhaseXY();
+	_x -= point.x;
+	_y -= point.y;
+
+	if (_curFrame >= frame) {
+		if (_curFrame >= 0 && (uint)_curFrame < _framePosOffsets.size()) {
+			_x -= _framePosOffsets[_curFrame].x;
+			_y -= _framePosOffsets[_curFrame].y;
+		}
+	} else if ((uint)frame < _framePosOffsets.size()) {
+		_x += _framePosOffsets[frame].x;
+		_y += _framePosOffsets[frame].y;
+	}
+	_curFrame = frame;
+
+	updateCurrDynamicPhase();
+	point = getCurrDynamicPhaseXY();
+	_x += point.x;
+	_y += point.y;
+
+	if (mirror)
+		_x = oldX - (_x - oldX);
 }
 
 void Movement::gotoFirstFrame() {
