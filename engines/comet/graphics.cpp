@@ -921,6 +921,11 @@ void CometSurface::drawFilledPolygonBody(Common::Array<Common::Point> &poly, byt
 			if (pt.y < minY) minY = pt.y;
 			if (pt.y > maxY) maxY = pt.y;
 		}
+		// Clipping can flatten the polygon onto one row, which the original does not draw
+		if (minY == maxY) {
+			delete workPoints;
+			return;
+		}
 	}
 
 	x1dst = x1buffer;
