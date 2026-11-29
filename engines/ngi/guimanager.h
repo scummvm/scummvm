@@ -58,6 +58,10 @@ public:
 	virtual void activate() { _active = true; }
 	void showAndActivate() { _visible = true; activate(); }
 	void hideAndDeactivate() { _visible = _active = _selected = false; }
+	// CGuiElement::Deactivate, Show and Hide (the flags separately)
+	void deactivate() { _active = _selected = false; }
+	void show() { _visible = true; }
+	void hide() { _visible = _selected = false; }
 	void setPos(Common::Point pos) { _pos = pos; }
 
 	Common::String _id;

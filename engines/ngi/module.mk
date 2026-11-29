@@ -75,6 +75,7 @@ MODULE_OBJS = \
 	box2d/Dynamics/b2WorldCallbacks.o \
 	box2d/Rope/b2Rope.o \
 	fullpipe/achievements.o \
+	fullpipe/arcadeinterface.o \
 	fullpipe/chaptermanager.o \
 	fullpipe/floaters.o \
 	fullpipe/fpcontroller.o \

@@ -32,6 +32,7 @@
 #include "graphics/surface.h"
 
 #include "ngi/ngi.h"
+#include "ngi/fullpipe/arcadeinterface.h"
 #include "ngi/fullpipe/chaptermanager.h"
 #include "ngi/fullpipe/notebook.h"
 #include "ngi/fullpipe/taskmanager.h"
@@ -619,9 +620,16 @@ bool NGIEngine::updateEvents() {
 	return redraw;
 }
 
+ArcadeInterface &NGIEngine::arcadeInterface() {
+	if (!_arcadeInterface)
+		_arcadeInterface.reset(new ArcadeInterface());
+	return *_arcadeInterface;
+}
+
 void NGIEngine::freeGameLoader() {
 	// the effects of the tremble items belong to the scenes that are destroyed with the loader
 	_tremble.reset();
+	_arcadeInterface.reset();
 	setCursor(0);
 	_floaters->deleteAllFlies();
 	_gameLoader.reset();

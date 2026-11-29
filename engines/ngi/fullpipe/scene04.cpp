@@ -21,6 +21,7 @@
 
 #include "ngi/ngi.h"
 
+#include "ngi/fullpipe/arcadeinterface.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/utils.h"
@@ -46,6 +47,7 @@ static const int scene04_speakerPhases[] = {
 
 void sceneHandler04_putKozyawkaBack(AniObject *ani);
 static bool scene04_click(Common::Point pos);
+static void scene04_render(Scene &scene);
 
 void scene04_speakerCallback(int *phase) {
 	if (g_vars->scene04_soundPlaying) {
@@ -222,8 +224,15 @@ void scene04_initScene(Scene *sc) {
 
 	g_ngi->initArcadeKeys("SC_4");
 
-	if (g_ngi->isAndroidFullPipe())
+	if (g_ngi->isAndroidFullPipe()) {
 		sc->_clickHook = scene04_click;
+		sc->_renderHook = scene04_render;
+	}
+}
+
+// CSc04Controller::OnRender: the arcade interface over the scene
+static void scene04_render(Scene &scene) {
+	g_ngi->arcadeInterface().render();
 }
 
 bool sceneHandler04_friesAreWalking() {

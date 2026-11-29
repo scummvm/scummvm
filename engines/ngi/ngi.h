@@ -87,6 +87,7 @@ class Command;
 class FlyPack;
 class TaskManager;
 class Tremble;
+class ArcadeInterface;
 class BitmapFont;
 class TextContainer;
 class ChapterManager;
@@ -175,6 +176,8 @@ public:
 	bool isDemo();
 	Common::Language getLanguage() const;
 	const char *getResourceLocale() const;
+	/** CSingleton<CArcadeInterface>::GetInst: created when first needed */
+	ArcadeInterface &arcadeInterface();
 	/** CTextContainer::GetText: the string of the game language (empty when there is none) */
 	Common::String getText(const Common::String &id);
 	/** CFontController::GetFont: the font file of res_<locale>/Fonts, loaded once; null on failure */
@@ -290,6 +293,7 @@ public:
 	// 2015 revision (CSingleton<CTaskManager>, CSingleton<CChapterManager>); null in older builds
 	Common::ScopedPtr<TaskManager> _taskManager;
 	Common::ScopedPtr<Tremble> _tremble;
+	Common::ScopedPtr<ArcadeInterface> _arcadeInterface;
 	Common::ScopedPtr<ChapterManager> _chapterManager;
 	Common::ScopedPtr<Notebook> _notebook;
 	Common::ScopedPtr<AniHandler> _aniHandler;
