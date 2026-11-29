@@ -41,6 +41,9 @@ struct BehaviorMove {
 	bool _mirror = false;
 
 	bool canStart(uint32 elapsed, uint32 randomMax) const;
+	/** +24 of CBehaviorQueue (EnableMove): bit 1 of _flags, set when the queue is disabled */
+	bool isEnabled() const { return !(_flags & 1); }
+	void setEnabled(bool enabled) { if (enabled) _flags &= ~1; else _flags |= 1; }
 	BehaviorMove() = default;
 	BehaviorMove(GameVar *subvar, Scene *sc, int *delay);
 };

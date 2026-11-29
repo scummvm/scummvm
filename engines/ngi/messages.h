@@ -152,6 +152,9 @@ class Command : public Message {
 
 	virtual Command *createClone();
 
+	/** CCommand::GetParamFloat: the attribute of the XML command, the default when it has none */
+	float getParamFloat(const char *name, float defaultValue) const;
+
 	bool handleMessage();
 	void sendMessage();
 	void postMessage();
@@ -251,6 +254,8 @@ class MessageQueue : public CObject {
 	int calcDuration(AniObject *obj);
 	/** CMessageQueue::GetCommandNumByType: the index of the first command of this kind, -1 when there is none */
 	int getCommandNumByType(int kind);
+	/** CMessageQueue::CanInterrupt (10C7A0): state 0 allows it, 1 while no START_MOVEMENT is left */
+	bool canInterrupt();
 	void setObjectCopyForId(int objId, int oldCopyId, int newCopyId);
 
 	int activateExCommandsByKind(int kind);

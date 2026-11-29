@@ -136,6 +136,13 @@ class Scene : public Background {
 	AniObject *findAniObjectById(int obj, int a3);
 	AniObject *getStaticANIObject1ByName(const Common::String &name, int a3);
 	MessageQueue *findMessageQueue(int messageId);
+	/**
+	 * CScene::RunQueue (1225A4) without the object that gets the queue (a4): the queue of the scene runs (a copy of the template here, in the scene), false when there
+	 * is none or it does not start. interruptState is the argument of CMessageQueue::Run (InteruptState): 4 keeps the one of the queue.
+	 */
+	bool runQueue(int queueId, int interruptState = 4);
+	/** CScene::RunQueueByIdWithAni (12263E), RunQueueWithAni (1228AE): the object gets the queue */
+	bool runQueueWithAni(int queueId, AniObject *ani, int interruptState = 4);
 	/** CScene::IsQueuesProcessed (11FB98): copies of the template queues run in the global list */
 	bool isQueuesProcessed(bool ignoreInterruptState3) const;
 	MessageQueue *getMessageQueueByName(const Common::String &name);

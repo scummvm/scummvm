@@ -626,6 +626,27 @@ MessageQueue *Scene::findMessageQueue(int messageId) {
 	return _commonQueueScene ? _commonQueueScene->findMessageQueue(messageId) : nullptr;
 }
 
+// CScene::RunQueue (1225A4)
+bool Scene::runQueue(int queueId, int interruptState) {
+	return runQueueWithAni(queueId, nullptr, interruptState);
+}
+
+// CScene::RunQueueByIdWithAni (12263E) / RunQueueWithAni (1228AE): Run(interruptState) unless 4
+bool Scene::runQueueWithAni(int queueId, AniObject *ani, int interruptState) {
+	MessageQueue *queue = findMessageQueue(queueId);
+	if (!queue)
+		return false;
+	MessageQueue *copy = new MessageQueue(queue, 0, 0);
+	copy->_scene = this;
+	if (interruptState != 4)
+		copy->_interruptState = interruptState;
+	if (!copy->run(ani)) {
+		g_ngi->_globalMessageQueueList->deleteQueueById(copy->_id);
+		return false;
+	}
+	return true;
+}
+
 MessageQueue *Scene::getMessageQueueByName(const Common::String &name) {
 	for (uint i = 0; i < _messageQueues.size(); i++)
 		if (_messageQueues[i]->_title == name)

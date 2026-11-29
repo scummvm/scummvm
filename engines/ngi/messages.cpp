@@ -146,6 +146,12 @@ bool Command::load(MfcArchive &file) {
 	return true;
 }
 
+float Command::getParamFloat(const char *name, float defaultValue) const {
+	if (!_args.contains(name))
+		return defaultValue;
+	return (float)atof(_args.getVal(name).c_str());
+}
+
 bool Command::handleMessage() {
 	int cnt = 0;
 	for (MessageHandler *m = g_ngi->_messageHandlers; m; m = m->nextItem)
@@ -407,6 +413,14 @@ bool MessageQueue::load(MfcArchive &file) {
 	_isFinished = 0;
 
 	return true;
+}
+
+bool MessageQueue::canInterrupt() {
+	if (_interruptState == 0)
+		return true;
+	if (_interruptState == 1)
+		return getCommandNumByType(kCmdStartMovement) == -1;
+	return false;
 }
 
 bool MessageQueue::run(AniObject *ani) {
