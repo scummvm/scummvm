@@ -472,7 +472,15 @@ void TutorialController::loadLayout() {
 		_state = 2;
 		return;
 	}
-	const Common::Point manPos(_man->_x, _man->_y);
+	// CVisibleObject::GetPosition is the top left of the picture; the position of an animation here is its pivot (the one that AniObject::render subtracts,
+	// mirrored for an object that faces the other way)
+	Common::Point manPos(_man->_x, _man->_y);
+	if (const Phase *phase = _man->_movement ? _man->_movement->_curPhase : _man->_statics) {
+		Common::Point anchor = _man->getSomeXY();
+		if (_man->_flags & 8)
+			anchor.x = phase->getDimensions().x - anchor.x;
+		manPos -= anchor;
+	}
 	const Common::Point manSize = _man->getSize();
 	const Common::Point cloudSize = _cloud->getSize();
 	float cloudY = manPos.y + manSize.y;
