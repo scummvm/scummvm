@@ -228,8 +228,10 @@ RunawayRoomScene::ActionResult Scene6263::dispatchCustomSceneAction(uint16 actio
 	case 1306: // Show the steam burst outside, or explain why it did not dislodge the key.
 		if (_town.boiler == 3 && !_town.locomotiveKey) {
 			leaveTownRoom(6262);
+		} else if (_town.boiler == 3) {
+			say(26, _restoredContent ? 3 + _random.getRandomBit() : 3);
 		} else {
-			say(26, _town.boiler < 2 ? 0 : _town.boiler == 2 ? 1 : 3);
+			say(26, _town.boiler < 2 ? 0 : 1);
 		}
 		break;
 	case 307: // Identify the pressure wheel.
