@@ -98,6 +98,7 @@ MODULE_OBJS = \
 	fullpipe/sc17controller.o \
 	fullpipe/sc27controller.o \
 	fullpipe/sc29controller.o \
+	fullpipe/sc38controller.o \
 	fullpipe/scene01.o \
 	fullpipe/scene02.o \
 	fullpipe/scene03.o \
