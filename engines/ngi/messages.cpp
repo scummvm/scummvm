@@ -152,6 +152,21 @@ float Command::getParamFloat(const char *name, float defaultValue) const {
 	return (float)atof(_args.getVal(name).c_str());
 }
 
+void Command::setParamFloat(const char *name, float value) {
+	_args[name] = Common::String::format("%f", value);
+	if (!strcmp(name, "x"))
+		_x = (int)value;
+	else if (!strcmp(name, "y"))
+		_y = (int)value;
+	else if (!strcmp(name, "z"))
+		_z = (int)value;
+}
+
+void Command::setObjectCopy(int copyId) {
+	_args["copy"] = Common::String::format("%d", copyId);
+	_param = copyId;
+}
+
 bool Command::handleMessage() {
 	int cnt = 0;
 	for (MessageHandler *m = g_ngi->_messageHandlers; m; m = m->nextItem)
@@ -413,6 +428,24 @@ bool MessageQueue::load(MfcArchive &file) {
 	_isFinished = 0;
 
 	return true;
+}
+
+void MessageQueue::stop(bool) {
+	static bool reported = false;
+	if (!reported) {
+		reported = true;
+		warning("STUB/untested: CMessageQueue::Stop: the queue is emptied and finished (no current command number, no OnStopQueue, no DeleteObjAfter)");
+	}
+	_flag1 = 0;
+	while (getCount())
+		removeCommand(0, true);
+	_counter = 0;
+	_isFinished = 1;
+}
+
+void MessageQueue::setObjectCopyAll(int copyId) {
+	for (uint i = 0; i < getCount(); i++)
+		getCommandByIndex(i)->setObjectCopy(copyId);
 }
 
 bool MessageQueue::canInterrupt() {

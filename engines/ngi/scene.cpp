@@ -631,6 +631,28 @@ bool Scene::runQueue(int queueId, int interruptState) {
 	return runQueueWithAni(queueId, nullptr, interruptState);
 }
 
+bool Scene::runQueueObject(MessageQueue *queue, AniObject *ani, int interruptState) {
+	queue->_scene = this;
+	if (interruptState != 4)
+		queue->_interruptState = interruptState;
+	if (!queue->run(ani)) {
+		g_ngi->_globalMessageQueueList->deleteQueueById(queue->_id);
+		return false;
+	}
+	return true;
+}
+
+void Scene::stopAllQueues() {
+	Common::Array<MessageQueue *> running;
+	for (MessageQueue *queue : *g_ngi->_globalMessageQueueList) {
+		if (queue->_scene == this && !queue->_isFinished)
+			running.push_back(queue);
+	}
+	for (MessageQueue *queue : running)
+		queue->stop(false);
+	warning("STUB/untested: CInteractionController::StoppedAllInteractions (CScene::StopAllQueues)");
+}
+
 // CScene::RunQueueByIdWithAni (12263E) / RunQueueWithAni (1228AE): Run(interruptState) unless 4
 bool Scene::runQueueWithAni(int queueId, AniObject *ani, int interruptState) {
 	MessageQueue *queue = findMessageQueue(queueId);

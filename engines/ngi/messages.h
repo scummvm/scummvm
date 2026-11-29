@@ -154,6 +154,10 @@ class Command : public Message {
 
 	/** CCommand::GetParamFloat: the attribute of the XML command, the default when it has none */
 	float getParamFloat(const char *name, float defaultValue) const;
+	/** CCommand::SetParamFloat (10F494): sets the attribute and keeps the x, y, z fields in step */
+	void setParamFloat(const char *name, float value);
+	/** CCommand::SetObjectCopy (10F45C): the parameter "copy", and the field of the copy */
+	void setObjectCopy(int copyId);
 
 	bool handleMessage();
 	void sendMessage();
@@ -256,6 +260,12 @@ class MessageQueue : public CObject {
 	int getCommandNumByType(int kind);
 	/** CMessageQueue::CanInterrupt (10C7A0): state 0 allows it, 1 while no START_MOVEMENT is left */
 	bool canInterrupt();
+	/** CMessageQueue::Stop (10C838) / Interrupt (10C882): the remaining commands are dropped and
+	    the queue ends; CGame::OnStopQueue and CScene::DeleteObjAfter are not called */
+	void stop(bool silent);
+	void interrupt(bool silent) { stop(silent); }
+	/** CMessageQueue::SetObjectCopy (10F470): the copy of every command, or of those with the key */
+	void setObjectCopyAll(int copyId);
 	void setObjectCopyForId(int objId, int oldCopyId, int newCopyId);
 
 	int activateExCommandsByKind(int kind);

@@ -143,6 +143,10 @@ class Scene : public Background {
 	bool runQueue(int queueId, int interruptState = 4);
 	/** CScene::RunQueueByIdWithAni (12263E), RunQueueWithAni (1228AE): the object gets the queue */
 	bool runQueueWithAni(int queueId, AniObject *ani, int interruptState = 4);
+	/** CScene::RunQueue / RunQueueWithAni with a queue of the caller; deleted if it does not start */
+	bool runQueueObject(MessageQueue *queue, AniObject *ani, int interruptState = 4);
+	/** CScene::StopAllQueues (120C40); StoppedAllInteractions is not ported */
+	void stopAllQueues();
 	/** CScene::IsQueuesProcessed (11FB98): copies of the template queues run in the global list */
 	bool isQueuesProcessed(bool ignoreInterruptState3) const;
 	MessageQueue *getMessageQueueByName(const Common::String &name);
