@@ -139,29 +139,58 @@ void GuiPage::drawAnimatedIconSprite(AnimationResource *animation, uint frameLis
 
 // GuiInventory
 
-int GuiInventory::run() {
-	const int kIANone		= -1;
-	const int kIAUp			= -2;
-	const int kIADown		= -3;
-	const int kIAUse		= -4;
-	const int kIASelect		= -5;
-	const int kIAExit		= -6;
-	const int kMaxItemsOnScreen = 10;
+static const int kIANone		= -1;
+static const int kIAUp			= -2;
+static const int kIADown		= -3;
+static const int kIAUse			= -4;
+static const int kIASelect		= -5;
+static const int kIAExit		= -6;
+static const int kMaxItemsOnScreen = 10;
 
-	static const GuiRectangle inventorySlotRects[] = {
-		{160, 182, 170, 190, kIADown},
-		{160,  53, 170,  61, kIAUp},
-		{ 74,  62, 253,  73,  0},
-		{ 74,  74, 253,  85,  1},
-		{ 74,  86, 253,  97,  2},
-		{ 74,  98, 253, 109,  3},
-		{ 74, 110, 253, 121,  4},
-		{ 74, 122, 253, 133,  5},
-		{ 74, 134, 253, 145,  6},
-		{ 74, 146, 253, 157,  7},
-		{ 74, 158, 253, 169,  8},
-		{ 74, 170, 253, 181,  9}
-	};
+static const GuiRectangle inventorySlotRects[] = {
+	{160, 182, 170, 190, kIADown},
+	{160,  53, 170,  61, kIAUp},
+	{ 74,  62, 253,  73,  0},
+	{ 74,  74, 253,  85,  1},
+	{ 74,  86, 253,  97,  2},
+	{ 74,  98, 253, 109,  3},
+	{ 74, 110, 253, 121,  4},
+	{ 74, 122, 253, 133,  5},
+	{ 74, 134, 253, 145,  6},
+	{ 74, 146, 253, 157,  7},
+	{ 74, 158, 253, 169,  8},
+	{ 74, 170, 253, 181,  9},
+	{ 93,  62, 232,  73,  0},
+	{ 93,  74, 232,  85,  1}
+};
+
+static int rectIdAt(const GuiRectangle *rects, int count, int x, int y, int defaultId) {
+	for (int i = 0; i < count; i++) {
+		if (x >= rects[i].x && x <= rects[i].x2 && y >= rects[i].y && y <= rects[i].y2)
+			return rects[i].id;
+	}
+	return defaultId;
+}
+
+bool GuiInventory::canStepSelection(bool down, int selected, int first, int itemCount) {
+	return down ? (selected - first + 1 < kMaxItemsOnScreen && selected + 1 < itemCount) : selected > first;
+}
+
+bool GuiInventory::arrowPointer(bool down, int selected, int first, int itemCount, int x, int y, int &newX, int &newY) {
+	newX = x;
+	newY = y;
+	if (!canStepSelection(down, selected, first, itemCount))
+		return false;
+	const int row = rectIdAt(inventorySlotRects, MIN<int>(itemCount - first, kMaxItemsOnScreen) + 2, x, y, kIANone);
+	if (row < 0 || first + row != selected)
+		return false;
+	// Both keys use the distance between the rows after the one the pointer is on, so the pointer jumps from the last slot on the page
+	const int rowDistance = inventorySlotRects[row + 3].y - inventorySlotRects[row + 2].y;
+	newY = y + (down ? rowDistance : -rowDistance);
+	return true;
+}
+
+int GuiInventory::run() {
 
 	Common::Array<uint16> items;
 	int firstItem = 0, currentItem = 0;
@@ -175,7 +204,7 @@ int GuiInventory::run() {
 	_vm->_inventory.buildItems(items, firstItem, currentItem);
 
 	while (inventoryStatus == 0 && !_vm->shouldQuit()) {
-		int inventoryAction = kIANone, mouseSelectedItem;
+		int inventoryAction = kIANone, mouseSelectedItem, warpX = 0, warpY = 0;
 		bool doWarpMouse = false;
 
 		_vm->_input->handleEvents();
@@ -225,8 +254,8 @@ int GuiInventory::run() {
 		case kIANone:
 			break;
 		case kIADown:
-			if ((currentItem - firstItem + 1 < kMaxItemsOnScreen) && currentItem + 1 < itemsSize) {
-				doWarpMouse = mouseSelectedItem == (currentItem - firstItem);
+			if (canStepSelection(true, currentItem, firstItem, itemsSize)) {
+				doWarpMouse = arrowPointer(true, currentItem, firstItem, itemsSize, _vm->_input->getMouseX(), _vm->_input->getMouseY(), warpX, warpY);
 				currentItem++;
 			} else if (firstItem + kMaxItemsOnScreen < itemsSize) {
 				firstItem++;
@@ -234,8 +263,8 @@ int GuiInventory::run() {
 			}
 			break;
 		case kIAUp:
-			if (currentItem > firstItem) {
-				doWarpMouse = mouseSelectedItem == (currentItem - firstItem);
+			if (canStepSelection(false, currentItem, firstItem, itemsSize)) {
+				doWarpMouse = arrowPointer(false, currentItem, firstItem, itemsSize, _vm->_input->getMouseX(), _vm->_input->getMouseY(), warpX, warpY);
 				currentItem--;
 			} else if (firstItem > 0) {
 				firstItem--;
@@ -259,7 +288,7 @@ int GuiInventory::run() {
 		}
 
 		if (doWarpMouse) {
-			_vm->warpMouseToRect(inventorySlotRects[currentItem - firstItem + 2]);
+			_vm->warpMouseTo(warpX, warpY);
 			doWarpMouse = false;
 		}
 
@@ -367,15 +396,26 @@ int GuiCommandBar::keyAction(bool floppy, Common::KeyCode keyCode, int &selected
 	return verb;
 }
 
+static const GuiRectangle commandBarRects[] = {
+	{  6, 4,  41, 34, GuiCommandBar::kCBAVerbTalk},
+	{ 51, 4,  86, 34, GuiCommandBar::kCBAVerbGet},
+	{ 96, 4, 131, 34, GuiCommandBar::kCBAUseItem},
+	{141, 4, 176, 34, GuiCommandBar::kCBAVerbLook},
+	{186, 4, 221, 34, GuiCommandBar::kCBAInventory},
+	{231, 4, 266, 34, GuiCommandBar::kCBAMapOrJournal},
+	{276, 4, 311, 34, GuiCommandBar::kCBAMenu}};
+
+bool GuiCommandBar::arrowPointer(int selected, int direction, int x, int y, int &newX, int &newY) {
+	newX = x;
+	newY = y;
+	if (rectIdAt(commandBarRects, 7, x, y, kCBANone) != selected)
+		return false;
+	// The pointer keeps its place on the verb: it moves by the distance between the two verbs, and so jumps across the bar when the selection wraps
+	newX = x + commandBarRects[moveSelection(selected, direction)].x - commandBarRects[selected].x;
+	return true;
+}
+
 int GuiCommandBar::handleCommandBar() {
-	static const GuiRectangle commandBarRects[] = {
-		{  6, 4,  41, 34, kCBAVerbTalk},
-		{ 51, 4,  86, 34, kCBAVerbGet},
-		{ 96, 4, 131, 34, kCBAUseItem},
-		{141, 4, 176, 34, kCBAVerbLook},
-		{186, 4, 221, 34, kCBAInventory},
-		{231, 4, 266, 34, kCBAMapOrJournal},
-		{276, 4, 311, 34, kCBAMenu}};
 	const int commandBarItemCount = 6; // Intentionally doesn't match actual count!
 
     // The Lovecraft Museum that comes with the CD version needs some special handling
@@ -391,7 +431,7 @@ int GuiCommandBar::handleCommandBar() {
 		_commandBarSelectedItem = kCBAVerbLook;
 
 	while (commandBarStatus == 0 && !_vm->shouldQuit()) {
-		int mouseSelectedItem, commandBarAction = kCBANone;
+		int mouseSelectedItem, commandBarAction = kCBANone, warpX = 0, warpY = 0;
 		bool doWarpMouse = false;
 
 		mouseSelectedItem = _vm->findRect(commandBarRects, _vm->_input->getMouseX(), _vm->_input->getMouseY(), commandBarItemCount + 1, kCBANone);
@@ -425,11 +465,11 @@ int GuiCommandBar::handleCommandBar() {
 
 		switch (_vm->_input->getKeyCode()) {
 		case Common::KEYCODE_RIGHT:
-			doWarpMouse = mouseSelectedItem == _commandBarSelectedItem;
+			doWarpMouse = arrowPointer(_commandBarSelectedItem, +1, _vm->_input->getMouseX(), _vm->_input->getMouseY(), warpX, warpY);
 			_commandBarSelectedItem = moveSelection(_commandBarSelectedItem, +1);
 			break;
 		case Common::KEYCODE_LEFT:
-			doWarpMouse = mouseSelectedItem == _commandBarSelectedItem;
+			doWarpMouse = arrowPointer(_commandBarSelectedItem, -1, _vm->_input->getMouseX(), _vm->_input->getMouseY(), warpX, warpY);
 			_commandBarSelectedItem = moveSelection(_commandBarSelectedItem, -1);
 			break;
 		default: {
@@ -441,7 +481,7 @@ int GuiCommandBar::handleCommandBar() {
 		}
 
 		if (doWarpMouse) {
-			_vm->warpMouseToRect(commandBarRects[_commandBarSelectedItem]);
+			_vm->warpMouseTo(warpX, warpY);
 			doWarpMouse = false;
 		}
 
@@ -493,6 +533,23 @@ int GuiCommandBar::handleCommandBar() {
 
 // GuiMainMenu
 
+static const GuiRectangle mainMenuRects[] = {
+	{136,  64, 184,  80, 0},
+	{136,  87, 184, 103, 1},
+	{136, 110, 184, 126, 2},
+	{136, 133, 184, 149, 3}};
+
+bool GuiMainMenu::arrowPointer(int selected, bool down, int x, int y, int &newX, int &newY) {
+	newX = x;
+	newY = y;
+	if (rectIdAt(mainMenuRects, 4, x, y, -1) != selected)
+		return false;
+	// The pointer keeps its place on the entry; the wrap from the last entry to the first (and back) moves it across the whole menu
+	const int next = down ? (selected + 1) % 4 : (selected + 3) % 4;
+	newY = y + mainMenuRects[next].y - mainMenuRects[selected].y;
+	return true;
+}
+
 int GuiMainMenu::run() {
 	const int kMMANone		= -1;
 	const int kMMAExit		= -2;
@@ -501,19 +558,13 @@ int GuiMainMenu::run() {
 	const int kMMAOptions	= 2;
 	const int kMMAQuit		= 3;
 
-	static const GuiRectangle mainMenuRects[] = {
-		{136,  64, 184,  80, kMMASave},
-		{136,  87, 184, 103, kMMALoad},
-		{136, 110, 184, 126, kMMAOptions},
-		{136, 133, 184, 149, kMMAQuit}};
-
 	int mainMenuStatus = 0;
 
 	_vm->_input->waitForKeys();
 	_vm->setMouseCursor(-1);
 
 	while (mainMenuStatus == 0 && !_vm->shouldQuit()) {
-		int mouseSelectedItem, mainMenuAction = kMMANone;
+		int mouseSelectedItem, mainMenuAction = kMMANone, warpX = 0, warpY = 0;
 		bool doWarpMouse = false;
 
 		mouseSelectedItem = _vm->findRect(mainMenuRects, _vm->_input->getMouseX(), _vm->_input->getMouseY(), 4, kMMANone);
@@ -537,7 +588,7 @@ int GuiMainMenu::run() {
 
 		switch (_vm->_input->getKeyCode()) {
 		case Common::KEYCODE_DOWN:
-			doWarpMouse = mouseSelectedItem == _mainMenuSelectedItem;
+			doWarpMouse = arrowPointer(_mainMenuSelectedItem, true, _vm->_input->getMouseX(), _vm->_input->getMouseY(), warpX, warpY);
 			if (_mainMenuSelectedItem == 3) {
 				_mainMenuSelectedItem = 0;
 			} else {
@@ -545,7 +596,7 @@ int GuiMainMenu::run() {
 			}
 			break;
 		case Common::KEYCODE_UP:
-			doWarpMouse = mouseSelectedItem == _mainMenuSelectedItem;
+			doWarpMouse = arrowPointer(_mainMenuSelectedItem, false, _vm->_input->getMouseX(), _vm->_input->getMouseY(), warpX, warpY);
 			if (_mainMenuSelectedItem == 0) {
 				_mainMenuSelectedItem = 3;
 			} else {
@@ -575,7 +626,7 @@ int GuiMainMenu::run() {
 		}
 
 		if (doWarpMouse) {
-			_vm->warpMouseToRect(mainMenuRects[_mainMenuSelectedItem]);
+			_vm->warpMouseTo(warpX, warpY);
 			doWarpMouse = false;
 		}
 

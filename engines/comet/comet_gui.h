@@ -60,6 +60,9 @@ class GuiInventory : public GuiPage {
 public:
 	GuiInventory(CometEngine *vm) : GuiPage(vm) {};
 	int run();
+	// Whether Down / Up moves the selection within the page (false: the list scrolls or stays), and where the pointer goes when it is on the selected slot
+	static bool canStepSelection(bool down, int selected, int first, int itemCount);
+	static bool arrowPointer(bool down, int selected, int first, int itemCount, int x, int y, int &newX, int &newY);
 protected:
 	byte _selectionColor;
 	void drawInventory(Common::Array<uint16> &items, uint firstItem, uint currentItem, uint animFrameCounter);
@@ -97,6 +100,8 @@ public:
 		kCBAMenu		= 6
 	};
 	static int moveSelection(int selectedItem, int direction);
+	// Where the pointer goes when Left / Right moves the selection (true: it was on the selected verb and moves with it)
+	static bool arrowPointer(int selected, int direction, int x, int y, int &newX, int &newY);
 	static int keyAction(bool floppy, Common::KeyCode keyCode, int &selectedItem);
 protected:
 	int _commandBarSelectedItem;
@@ -143,6 +148,8 @@ public:
 	int run();
 	void draw();
 	static bool isQuitYesKey(Common::Language language, Common::KeyCode keyCode);
+	// Where the pointer goes when Down / Up moves the selection (true: it was on the selected entry and moves with it)
+	static bool arrowPointer(int selected, bool down, int x, int y, int &newX, int &newY);
 	// The quit question of the version being played: true when the player answered yes
 	bool askQuit();
 protected:

@@ -627,6 +627,10 @@ void CometEngine::warpMouseToRect(const GuiRectangle &rect) {
 		rect.y + (rect.y2 - rect.y) / 2);
 }
 
+void CometEngine::warpMouseTo(int x, int y) {
+	_system->warpMouse(CLIP(x, 0, 319), CLIP(y, 0, 199));
+}
+
 void CometEngine::handleKeyInput() {
 	switch (_input->getKeyCode()) {
 	case Common::KEYCODE_t:
