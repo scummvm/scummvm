@@ -22,6 +22,7 @@
 #include "math/utils.h"
 
 #include "ngi/ngi.h"
+#include "ngi/fullpipe/fpcontroller.h"
 
 #include "ngi/objects.h"
 #include "ngi/behavior.h"
@@ -252,6 +253,8 @@ void Scene::onGuiEvent(const Common::String &id, const Common::String &event) {
 }
 
 Scene::~Scene() {
+	delete _fpController;
+
 	if (_guiManager)
 		_guiManager->unload();
 

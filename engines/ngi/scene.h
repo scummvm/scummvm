@@ -99,6 +99,10 @@ class Scene : public Background {
 	bool (*_clickHook)(Common::Point) = nullptr;
 	/** CScNNController::UpdateScroll: replaces the default scroll of CFPController, it ends with sceneCamera_updateScroll() */
 	void (*_scrollHook)(Scene &) = nullptr;
+	/** CScNNController::CanSwipeMan: false while the scene controller does not want the touch to scroll or swipe */
+	bool (*_canSwipeManHook)() = nullptr;
+	/** CFPController, created by sceneController() */
+	class FPController *_fpController = nullptr;
 	void (*_guiEventHandler)(Scene &, const Common::String &, const Common::String &) = nullptr;
 	void onGuiEvent(const Common::String &id, const Common::String &event);
 	Common::Array<MessageQueue *> _messageQueues;

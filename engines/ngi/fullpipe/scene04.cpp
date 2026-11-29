@@ -53,6 +53,7 @@ void sceneHandler04_putKozyawkaBack(AniObject *ani);
 static bool scene04_click(Common::Point pos);
 static void scene04_render(Scene &scene);
 static void scene04_updateScroll(Scene &scene);
+static bool scene04_canSwipeMan();
 static void scene04_startArcade();
 static void scene04_stopArcade();
 static void scene04_winArcade();
@@ -282,6 +283,7 @@ void scene04_initScene(Scene *sc) {
 		sc->_clickHook = scene04_click;
 		sc->_renderHook = scene04_render;
 		sc->_scrollHook = scene04_updateScroll;
+		sc->_canSwipeManHook = scene04_canSwipeMan;
 		g_vars->scene04_cameraLocked = false;
 		g_vars->scene04_demoScroll = false;
 		g_vars->scene04_hintPending = false;
@@ -304,6 +306,11 @@ void scene04_initScene(Scene *sc) {
 // CSc04Controller::OnRender: the arcade interface over the scene
 static void scene04_render(Scene &scene) {
 	g_ngi->arcadeInterface().render();
+}
+
+// CSc04Controller::CanSwipeMan: not while the camera is held
+static bool scene04_canSwipeMan() {
+	return !g_vars->scene04_cameraLocked;
 }
 
 // CSc04Controller::UpdateScroll: while the arcade runs or the hand moves, the camera is held at x 380 (the jar, the plank and the ladder

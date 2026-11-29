@@ -302,6 +302,7 @@ public:
 	int _mouseVirtX;
 	int _mouseVirtY;
 	Common::Point _mouseScreenPos;
+	bool _touchDown = false; // Android: the left button is down (the touch)
 
 	Common::ScopedPtr<BehaviorController> _behaviorManager;
 

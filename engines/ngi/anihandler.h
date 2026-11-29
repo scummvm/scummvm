@@ -97,6 +97,8 @@ public:
 	void attachObject(int objId);
 	void resetData(int objId);
 	int getIndex(int objId);
+	/** CAniHandler::IsObjectAttached */
+	bool isObjectAttached(int objId) { return getIndex(objId) >= 0; }
 
 	MessageQueue *makeRunQueue(MakeQueueStruct *mkQueue);
 	void putObjectToStatic(AniObject *ani, int staticsId);

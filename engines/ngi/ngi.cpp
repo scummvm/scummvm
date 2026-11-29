@@ -34,6 +34,7 @@
 
 #include "ngi/ngi.h"
 #include "ngi/fullpipe/arcadeinterface.h"
+#include "ngi/fullpipe/fpcontroller.h"
 #include "ngi/fullpipe/chaptermanager.h"
 #include "ngi/fullpipe/notebook.h"
 #include "ngi/fullpipe/taskmanager.h"
@@ -300,6 +301,15 @@ Common::Error NGIEngine::initGame() {
 }
 
 bool NGIEngine::handleGuiEvent(const Common::Event &event) {
+	// CCursorController::OnMouseMove: the cursor is the last touch (no hover on the device),
+	// updated while the button is down; the scene controllers read it
+	if (event.type == Common::EVENT_LBUTTONDOWN)
+		_touchDown = true;
+	if (event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_LBUTTONUP || event.type == Common::EVENT_RBUTTONDOWN ||
+			event.type == Common::EVENT_RBUTTONUP || (event.type == Common::EVENT_MOUSEMOVE && _touchDown))
+		_mouseScreenPos = event.mouse;
+	if (event.type == Common::EVENT_LBUTTONUP)
+		_touchDown = false;
 	if (event.type == Common::EVENT_SCREEN_CHANGED) {
 		return true;
 	} else if (_modalObject) {
@@ -345,9 +355,15 @@ bool NGIEngine::handleGuiEvent(const Common::Event &event) {
 				}
 			}
 		}
-		if (event.type == Common::EVENT_LBUTTONUP && (!manager || !manager->hit(event.mouse)) &&
-				usesXMLProject() && _currentScene->_sceneId != SC_INTRO1)
-			return sceneController_click(event.mouse);
+		// CFPController::OnMouseLKeyDown/Up: the touch scrolls the scene or sends the hero to its end
+		const bool sceneTouch = usesXMLProject() && _currentScene->_sceneId != SC_INTRO1;
+		if (sceneTouch && event.type == Common::EVENT_LBUTTONDOWN && (!manager || !manager->hit(event.mouse)))
+			sceneController(*_currentScene).onMouseLKeyDown(event.mouse.x + _currentScene->_x, event.mouse.y + _currentScene->_y);
+		bool swiped = false;
+		if (sceneTouch && event.type == Common::EVENT_LBUTTONUP)
+			swiped = sceneController(*_currentScene).onMouseLKeyUpSwipe(event.mouse.x + _currentScene->_x, event.mouse.y + _currentScene->_y);
+		if (event.type == Common::EVENT_LBUTTONUP && (!manager || !manager->hit(event.mouse)) && sceneTouch)
+			return !swiped && sceneController_click(event.mouse);
 		if (!manager)
 			return false;
 		GuiManager &gui = *manager;

@@ -1,0 +1,142 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#ifndef NGI_FULLPIPE_FPCONTROLLER_H
+#define NGI_FULLPIPE_FPCONTROLLER_H
+
+#include "common/scummsys.h"
+
+namespace NGI {
+
+class AniObject;
+class Command;
+class MessageQueue;
+class Scene;
+
+/** CFPController: base of the scene controllers; offsets in the comments are the original's */
+class FPController {
+public:
+	explicit FPController(Scene &scene);
+	virtual ~FPController() {}
+
+	// CFPController::OnShow, the camera part, and EnableArcadeButton
+	void onShow(int entranceId);
+	// CFPController::OnUpdate, the camera loop: UpdateScroll, TestScroll every 10 ms, then TestSwipe
+	void updateCamera(uint32 elapsed);
+
+	// the camera
+	void updateScroll();
+	void defaultScroll();
+	bool touchScroll();
+	void testScroll();
+	void limitScroll();
+	int checkBorders(float cursorX, float cursorY) const;
+	bool isScrollXScene() const;
+	bool isScrollYScene() const;
+	/** CFPController::ExecCmdScroll */
+	void execCmdScroll(Command *cmd);
+	/** CFPController::UpdateCmdScroll: true while the camera moves to the command's point */
+	bool updateCmdScroll(const Command *cmd);
+
+	// swipe walking (touch)
+	void resetSwipeParams();
+	void testSwipe();
+	bool trySwipeMan(float x, float y, bool nearest);
+	bool tryStartInteractMan();
+	bool checkTry() const;
+	/** CFPController::CheckQueues: forgets targets and interaction when the hero has no queue */
+	void checkQueues();
+	bool canInterruptManQueue() const;
+	bool moveBorders(float x, float y);
+	void calcFinPoint(float &x, float &y);
+	void initBorders();
+	/** CFPController::MctlStartMove */
+	MessageQueue *mctlStartMove(int x, int y, bool fuzzy, int staticsId, bool mirror);
+
+	// mouse (the touch of the original: the position is in scene coordinates)
+	bool onMouseLKeyDown(float x, float y);
+	/** The swipe part of CFPController::OnMouseLKeyUp; true when the touch was a swipe or a scroll and must not be handled as a tap */
+	bool onMouseLKeyUpSwipe(float x, float y);
+	/** The last part of CFPController::OnMouseLKeyUp: the tap walks the hero */
+	bool onTapWalk(float x, float y);
+
+	/** The camera fields that a scene controller changes (CSc04Controller::UpdateScroll ...) */
+	void setFollowHero(bool follow);
+	void setScrollTarget(float dx) { _smooth = true; _targetX = dx; }
+	void scrollTo(float dx, float dy) { _targetX = dx; _targetY = dy; _smooth = true; }
+	bool isTouching() const { return _touching; }
+	bool wasDragged() const { return _dragged; }
+
+private:
+	AniObject *hero() const;
+	float cursorX() const;
+	float cursorY() const;
+	float marginX() const;
+
+	Scene &_scene;
+
+	float _heroCenterX = 0; // +28
+	float _heroCenterY = 0; // +32
+	// +36..+48: margins and offsets set by the scene controllers, 0 in the base
+	float _marginX = 0;
+	float _marginY = 0;
+	float _offsetX = 0;
+	float _offsetY = 0;
+	float _targetX = 0; // +52: the scroll target, relative to the camera
+	float _targetY = 0; // +56
+	AniObject *_follow = nullptr; // +60: camera target (the hero), 0 when a scene moves the camera
+	bool _scrollX = true; // +64
+	bool _scrollY = true; // +65
+	uint32 _elapsed = 0; // +68: the time that is not used yet, 10 ms per step
+	float _lastTargetX = 0; // +72: where the hero was sent last
+	float _lastTargetY = 0; // +76
+	float _failedTargetX = 0; // +80: where the hero could not be sent
+	float _failedTargetY = 0; // +84
+	int _interactObjectId = 0; // +88: the object of the interaction under the cursor
+	bool _hasLeftBorder = false; // +120: swipe target points of the borders (key -1 left, 1 right)
+	bool _hasRightBorder = false;
+	float _leftBorderX = 0;
+	float _leftBorderY = 0;
+	float _rightBorderX = 0;
+	float _rightBorderY = 0;
+	bool _touching = false; // +150: the button is down
+	bool _dragged = false; // +151: the camera was moved while the button was down
+	float _touchOffsetX = -1; // +152, +156: the touch relative to the camera
+	float _touchOffsetY = -1;
+	float _touchCameraX = -1; // +160, +164: the camera when the button went down
+	float _touchCameraY = -1;
+	float _touchX = -1; // +168, +172: the touch (scene coordinates)
+	float _touchY = -1;
+	float _touchStartCameraX = -1; // +176, +180
+	float _touchStartCameraY = -1;
+	float _swipeThreshold = 310; // +184
+	bool _smooth = false; // +188: a SET_SCROLL command with scroll=1 is moving the camera
+	bool _swipeWalking = false; // +189: the hero walks to the end of the scene
+	int _swipeDirection = 0; // +192: -1 left, 1 right, 0 none
+	bool _swiped = false; // +212: a swipe was made, the tap is not handled
+};
+
+/** The controller of the scene (created when needed) */
+FPController &sceneController(Scene &scene);
+
+} // End of namespace NGI
+
+#endif // NGI_FULLPIPE_FPCONTROLLER_H

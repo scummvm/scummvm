@@ -35,6 +35,7 @@
 #include "ngi/scene.h"
 #include "ngi/fullpipe/scenes.h"
 #include "ngi/fullpipe/taskmanager.h"
+#include "ngi/fullpipe/fpcontroller.h"
 #include "ngi/guimanager.h"
 #include "ngi/inventory.h"
 #include "ngi/fullpipe/tremble.h"
@@ -102,46 +103,6 @@ static bool boolArg(const Command *cmd, const char *name) {
 	return value == "1" || value.equalsIgnoreCase("true");
 }
 
-static void cameraScrollTo(float dx, float dy);
-
-// CFPController::ExecCmdScroll
-static void execScroll(Scene *scene, Command *cmd) {
-	if (scene->_pictureObjects.empty())
-		return;
-
-	float x = floatArg(cmd, "x", 0.0f);
-	float y = floatArg(cmd, "y", 0.0f);
-	const Dims sceneSize = scene->_dims;
-	const int viewWidth = g_ngi->gameWidth();
-	const int viewHeight = g_ngi->_backgroundSurface.h;
-
-	// Same order as the original. The widescreen margin (CRender +24, vertical +28 is 0) keeps the whole screen inside the scene
-	if (viewWidth < sceneSize.x) {
-		const float marginX = g_ngi->_wideOfs;
-		if (x < marginX)
-			x = marginX;
-		if (y < 0.0f)
-			y = 0.0f;
-		if (x > sceneSize.x - viewWidth - marginX)
-			x = sceneSize.x - viewWidth - marginX;
-		if (y > sceneSize.y - viewHeight)
-			y = sceneSize.y - viewHeight;
-	}
-
-	if (boolArg(cmd, "scroll") && scene == g_ngi->_currentScene) {
-		// the camera moves towards the point (CFPController +52/+56), 3 pixels every 10 ms, see sceneCamera_update
-		cameraScrollTo(x - scene->_x, y - scene->_y);
-	} else {
-		scene->_x = (int)x;
-		scene->_y = (int)y;
-		if (scene == g_ngi->_currentScene)
-			g_ngi->_sceneRect.moveTo((int)x, (int)y);
-	}
-
-	cmd->_args["x"] = Common::String::format("%d", (int)x);
-	cmd->_args["y"] = Common::String::format("%d", (int)y);
-}
-
 // CMessageQueue::ExecuteCmdSetActiveInteraction
 static void execSetActiveInteraction(Command *cmd) {
 	getGameLoaderInteractionController()->setActive(cmd->_args.getValOrDefault("int"), findId(cmd->_args.getValOrDefault("sc")),
@@ -167,7 +128,7 @@ void executeUserCommand(Command *cmd) {
 		return;
 
 	if (type == "SET_SCROLL") {
-		execScroll(scene, cmd);
+		sceneController(*scene).execCmdScroll(cmd);
 	} else if (type == "SET_EXIT_STATE") {
 		const int id = findId(cmd->_args.getValOrDefault("picId"));
 		if (id)
@@ -196,250 +157,683 @@ void executeUserCommand(Command *cmd) {
 	}
 }
 
-// The camera of the Android scenes (CFPController::OnUpdate/UpdateScroll/DefaultScroll/LimitScroll/TestScroll/CheckBorders). The scene
-// position (CScene +40/+44, Scene::_x/_y) is the camera. DefaultScroll sets a scroll target (CFPController +52/+56) from the hero and
-// the cursor, TestScroll moves the camera towards it by 3 pixels every 10 ms. The touch variants (TouchScroll, MoveBorders: dragging the
-// scene, tapping a border to walk) are not ported. The widescreen margin of CRender (+24, the vertical +28 is 0) is added where the original
-// does: a scrolling scene keeps the whole screen inside the scene, the camera is the position of the middle 800x600 area.
+// the camera is the scene position (CScene +40/+44), widescreen margin as in CRender +24
+
 namespace {
 
-struct Camera {
-	float targetX = 0; // CFPController +52
-	float targetY = 0; // +56
-	uint32 elapsed = 0; // CFPController +68: the time that is not used yet, 10 ms per step
-	bool scrollX = true; // +64
-	bool scrollY = true; // +65
-	bool followHero = true; // +60: the object the camera follows (the hero), 0 while a scene controller moves the camera itself
-	bool smooth = false; // +188: a SET_SCROLL command with scroll=1 is moving the camera
-	// the margins of the scene controllers (CSc02Controller::CSc02Controller ...): +36, +40, +44, +48
-	float marginX = 300;
-	float marginY = 200;
-	float offsetX = 400;
-	float offsetY = 300;
+// The scenes whose controllers set the margins and offsets of the camera in their constructors (CSc02Controller::CSc02Controller ...): 300, 200, 400, 300
+const int kScrollingControllers[] = {
+	SC_2, SC_3, SC_4, SC_6, SC_9, SC_11, SC_13, SC_16, SC_18, SC_19, SC_21, SC_22, SC_27, SC_28, SC_29, SC_32, SC_33, SC_34, SC_35, SC_37, SC_38
 };
 
-Camera g_camera;
+// CFPController::ExecCmdScroll helper
+float floatParam(const Command *cmd, const char *name, float defaultValue) {
+	return cmd->_args.contains(name) ? strtof(cmd->_args[name].c_str(), nullptr) : defaultValue;
+}
+
+bool boolParam(const Command *cmd, const char *name) {
+	const Common::String value = cmd->_args.getValOrDefault(name);
+	return value == "1" || value.equalsIgnoreCase("true");
+}
 
 } // End of anonymous namespace
 
-static void cameraScrollTo(float dx, float dy) {
-	g_camera.targetX = dx;
-	g_camera.targetY = dy;
-	g_camera.smooth = true;
+FPController &sceneController(Scene &scene) {
+	if (!scene._fpController)
+		scene._fpController = new FPController(scene);
+	return *scene._fpController;
 }
 
-void sceneCamera_setFollowHero(bool follow) {
-	g_camera.followHero = follow;
+FPController::FPController(Scene &scene) : _scene(scene) {
+	for (int id : kScrollingControllers) {
+		if (id == scene._sceneId) {
+			_marginX = 300;
+			_marginY = 200;
+			_offsetX = 400;
+			_offsetY = 300;
+		}
+	}
+	initBorders();
 }
 
-void sceneCamera_setScrollTarget(float dx) {
-	g_camera.smooth = true;
-	g_camera.targetX = dx;
+AniObject *FPController::hero() const {
+	return g_ngi->_aniMan;
 }
 
-// CFPController::UpdateCmdScroll: true while the camera is still on its way to the point of the SET_SCROLL command
-bool sceneCamera_updateCmdScroll(const Command *cmd) {
-	const Scene *scene = g_ngi->_currentScene;
-	if (fabsf(scene->_x - floatArg(cmd, "x", 0.0f)) >= 3.0f || fabsf(scene->_y - floatArg(cmd, "y", 0.0f)) >= 3.0f)
+// CCursorController +72, +76: the position of the cursor in scene coordinates
+float FPController::cursorX() const {
+	return g_ngi->_mouseScreenPos.x + _scene._x;
+}
+
+float FPController::cursorY() const {
+	return g_ngi->_mouseScreenPos.y + _scene._y;
+}
+
+// CRender +24 as the scroll functions read it: only a scene wider than the game area scrolls
+float FPController::marginX() const {
+	return _scene._dims.x > g_ngi->gameWidth() ? static_cast<float>(g_ngi->_wideOfs) : 0.0f;
+}
+
+bool FPController::isScrollXScene() const {
+	return _scene._dims.x > g_ngi->gameWidth();
+}
+
+bool FPController::isScrollYScene() const {
+	return _scene._dims.y > g_ngi->_backgroundSurface.h;
+}
+
+// CFPController::OnShow, camera part; not ported: ResetSwipeParams, flurry, hints, GUI helpers
+void FPController::onShow(int entranceId) {
+	_follow = hero();
+	if (entranceId) {
+		_scene._x = marginX();
+		_scene._y = 0;
+	}
+	_targetX = 0;
+	_targetY = 0;
+	_smooth = false;
+	_touching = false;
+	_dragged = false;
+	resetSwipeParams();
+	g_ngi->_sceneRect.moveTo(_scene._x, _scene._y);
+
+	if (PictureObject *button = _scene.findPictureObjectById(PIC_SC8_ARCADENOW, 0))
+		button->_flags &= ~4;
+}
+
+// CFPController::ResetSwipeParams
+void FPController::resetSwipeParams() {
+	_touching = false;
+	_dragged = false;
+	_touchOffsetX = _touchOffsetY = -1;
+	_touchCameraX = _touchCameraY = -1;
+	_touchStartCameraX = _touchStartCameraY = -1;
+	_touchX = _touchY = -1;
+}
+
+// CFPController::InitBorders: the points of the BORDER of the scene in data.xml
+void FPController::initBorders() {
+	_hasLeftBorder = _hasRightBorder = false;
+	GameVar *scenes = g_ngi->getGameLoaderGameVar();
+	GameVar *sceneVar = scenes ? scenes->getSubVarByName(g_ngi->gameIdToStr(_scene._sceneId)) : nullptr;
+	GameVar *border = sceneVar ? sceneVar->getSubVarByName("BORDER") : nullptr;
+	if (!border)
+		return;
+	for (GameVar *item = border->_subVars; item; item = item->_nextVarObj) {
+		const int x = item->getSubVarAsInt("x");
+		const int y = item->getSubVarAsInt("y");
+		if (item->_varName == "LeftBorder") {
+			_hasLeftBorder = true;
+			_leftBorderX = x;
+			_leftBorderY = y;
+		} else if (item->_varName == "RightBorder") {
+			_hasRightBorder = true;
+			_rightBorderX = x;
+			_rightBorderY = y;
+		}
+	}
+}
+
+// CFPController::ExecCmdScroll
+void FPController::execCmdScroll(Command *cmd) {
+	if (_scene._pictureObjects.empty())
+		return;
+
+	float x = floatParam(cmd, "x", 0.0f);
+	float y = floatParam(cmd, "y", 0.0f);
+	const Dims sceneSize = _scene._dims;
+	const int viewWidth = g_ngi->gameWidth();
+	const int viewHeight = g_ngi->_backgroundSurface.h;
+
+	// same order as the original; the widescreen margin keeps the whole screen inside the scene
+	if (viewWidth < sceneSize.x) {
+		const float margin = g_ngi->_wideOfs;
+		if (x < margin)
+			x = margin;
+		if (y < 0.0f)
+			y = 0.0f;
+		if (x > sceneSize.x - viewWidth - margin)
+			x = sceneSize.x - viewWidth - margin;
+		if (y > sceneSize.y - viewHeight)
+			y = sceneSize.y - viewHeight;
+	}
+
+	if (boolParam(cmd, "scroll") && &_scene == g_ngi->_currentScene) {
+		// the camera moves towards the point (+52/+56), 3 pixels every 10 ms, see updateCamera
+		scrollTo(x - _scene._x, y - _scene._y);
+	} else {
+		_scene._x = (int)x;
+		_scene._y = (int)y;
+		if (&_scene == g_ngi->_currentScene)
+			g_ngi->_sceneRect.moveTo((int)x, (int)y);
+	}
+
+	cmd->_args["x"] = Common::String::format("%d", (int)x);
+	cmd->_args["y"] = Common::String::format("%d", (int)y);
+}
+
+// CFPController::UpdateCmdScroll
+bool FPController::updateCmdScroll(const Command *cmd) {
+	if (fabsf(_scene._x - floatParam(cmd, "x", 0.0f)) >= 3.0f || fabsf(_scene._y - floatParam(cmd, "y", 0.0f)) >= 3.0f)
 		return true;
-	g_camera.smooth = false;
+	_smooth = false;
 	return false;
 }
 
-namespace {
-
-float cameraViewWidth() { return g_ngi->gameWidth(); }
-float cameraViewHeight() { return g_ngi->_backgroundSurface.h; }
-
-// CRender +24 as the scroll functions read it: only a scene wider than the game area scrolls
-float cameraMarginX(const Scene &scene) { return scene._dims.x > g_ngi->gameWidth() ? static_cast<float>(g_ngi->_wideOfs) : 0.0f; }
-
-bool isScrollXScene(const Scene &scene) { return scene._dims.x > g_ngi->gameWidth(); }
-bool isScrollYScene(const Scene &scene) { return scene._dims.y > g_ngi->_backgroundSurface.h; }
-
 // CFPController::LimitScroll
-void limitScroll(Scene &scene) {
-	const float marginX = cameraMarginX(scene);
-	if (scene._x < marginX) {
-		scene._x = marginX;
-		g_camera.targetX = 0;
+void FPController::limitScroll() {
+	const float margin = marginX();
+	if (_scene._x < margin) {
+		_scene._x = margin;
+		_targetX = 0;
 	}
-	if (scene._y < 0) {
-		scene._y = 0;
-		g_camera.targetY = 0;
+	if (_scene._y < 0) {
+		_scene._y = 0;
+		_targetY = 0;
 	}
-	if (scene._x > scene._dims.x - cameraViewWidth() - marginX) {
-		scene._x = scene._dims.x - cameraViewWidth() - marginX;
-		g_camera.targetX = 0;
+	if (_scene._x > _scene._dims.x - g_ngi->gameWidth() - margin) {
+		_scene._x = _scene._dims.x - g_ngi->gameWidth() - margin;
+		_targetX = 0;
 	}
-	if (scene._y > scene._dims.y - cameraViewHeight()) {
-		scene._y = scene._dims.y - cameraViewHeight();
-		g_camera.targetY = 0;
+	if (_scene._y > _scene._dims.y - g_ngi->_backgroundSurface.h) {
+		_scene._y = _scene._dims.y - g_ngi->_backgroundSurface.h;
+		_targetY = 0;
 	}
 }
 
 // CFPController::CheckBorders: 1 when the cursor is at the right edge and the scene goes on, -1 at the left edge (not on the top bar)
-int checkBorders(const Scene &scene, float cursorX, float cursorY) {
-	const float marginX = cameraMarginX(scene);
-	if (scene._x + cameraViewWidth() - cursorX < 47.0f && scene._x + cameraViewWidth() + marginX < scene._dims.x - 1)
+int FPController::checkBorders(float cursorX, float cursorY) const {
+	if (_swiped)
+		return 0;
+	const float margin = marginX();
+	if (_scene._x + g_ngi->gameWidth() - cursorX < 47.0f && _scene._x + g_ngi->gameWidth() + margin < _scene._dims.x - 1)
 		return 1;
-	if (cursorX - scene._x < 47.0f && scene._x - marginX > 0.0f)
+	if (cursorX - _scene._x < 47.0f && _scene._x - margin > 0.0f)
 		return cursorY > 60.0f ? -1 : 0;
 	return 0;
 }
 
+// CFPController::UpdateScroll (virtual, the scene controllers call it at their end)
+void FPController::updateScroll() {
+	if (_follow && (_follow != hero() || _smooth || !touchScroll()) && !_touching && !_swiped)
+		defaultScroll();
+}
+
 // CFPController::DefaultScroll
-void defaultScroll(Scene &scene) {
-	const AniObject *hero = g_ngi->_aniMan;
-	if (!hero) {
-		limitScroll(scene);
+void FPController::defaultScroll() {
+	if (!_follow) {
+		limitScroll();
 		return;
 	}
 
-	const Common::Point center = hero->getCenter();
-	const float cursorX = g_ngi->_mouseScreenPos.x + scene._x;
-	const float cursorY = g_ngi->_mouseScreenPos.y + scene._y;
-	const bool free = scene._motionController && !g_ngi->_currSelectedInventoryItemId;
-	const float marginX = cameraMarginX(scene);
+	const float margin = marginX();
+	const Common::Point center = _follow->getCenter();
+	_heroCenterX = center.x;
+	_heroCenterY = center.y;
+	const float cx = cursorX();
+	const float cy = cursorY();
+	const bool free = _scene._motionController && !g_ngi->_currSelectedInventoryItemId;
 	bool edge = false;
+	const int viewWidth = g_ngi->gameWidth();
+	const int viewHeight = g_ngi->_backgroundSurface.h;
 
-	const int border = checkBorders(scene, cursorX, cursorY);
+	const int border = checkBorders(cx, cy);
 	if (border == 1) {
-		if (scene._x + cameraViewWidth() - marginX - center.x < 500.0f && free) {
-			g_camera.targetX += 3.0f;
-			if (g_camera.targetX + scene._x + cameraViewWidth() + marginX >= scene._dims.x)
-				g_camera.targetX = 0;
+		if (_scene._x + viewWidth - margin - _heroCenterX < 500.0f && free) {
+			_targetX += 3.0f;
+			if (_targetX + _scene._x + viewWidth + margin >= _scene._dims.x)
+				_targetX = 0;
 		}
 		edge = true;
 	}
 	if (border == -1) {
-		if (center.x - scene._x + marginX < 500.0f && free) {
-			g_camera.targetX -= 3.0f;
-			if (g_camera.targetX + scene._x <= marginX)
-				g_camera.targetX = 0;
+		if (_heroCenterX - _scene._x + margin < 500.0f && free) {
+			_targetX -= 3.0f;
+			if (_targetX + _scene._x <= margin)
+				_targetX = 0;
 		}
-		limitScroll(scene);
+		limitScroll();
 		return;
 	}
 	if (edge) {
-		limitScroll(scene);
+		limitScroll();
 		return;
 	}
 
-	if (g_camera.scrollX && isScrollXScene(scene)) {
-		if (center.x >= scene._x - marginX + g_camera.marginX) {
-			if (center.x > scene._x + cameraViewWidth() + marginX - g_camera.marginX)
-				g_camera.targetX = center.x - (scene._x + cameraViewWidth() + marginX) + g_camera.offsetX;
+	if (_scrollX && isScrollXScene()) {
+		if (_heroCenterX >= _scene._x - margin + _marginX) {
+			if (_heroCenterX > _scene._x + viewWidth + margin - _marginX)
+				_targetX = _heroCenterX - (_scene._x + viewWidth + margin) + _offsetX;
 		} else {
-			g_camera.targetX = center.x - scene._x + marginX - g_camera.offsetX;
+			_targetX = _heroCenterX - _scene._x + margin - _offsetX;
 		}
 	}
-	if (g_camera.scrollY && isScrollYScene(scene)) {
-		if (center.y >= scene._y + g_camera.marginY) {
-			if (center.y > scene._y + cameraViewHeight() - g_camera.marginY)
-				g_camera.targetY = center.y - (scene._y + cameraViewHeight()) + g_camera.offsetY;
+	if (_scrollY && isScrollYScene()) {
+		if (_heroCenterY >= _scene._y + _marginY) {
+			if (_heroCenterY > _scene._y + viewHeight - _marginY)
+				_targetY = _heroCenterY - (_scene._y + viewHeight) + _offsetY;
 		} else {
-			g_camera.targetY = center.y - scene._y - g_camera.offsetY;
+			_targetY = _heroCenterY - _scene._y - _offsetY;
 		}
 	}
-	limitScroll(scene);
+	limitScroll();
+}
+
+// CFPController::TouchScroll
+bool FPController::touchScroll() {
+	if (_touching) {
+		_targetX = _scene._x;
+		_targetY = _scene._y;
+		const float screenX = cursorX() - _scene._x;
+		const float screenY = cursorY() - _scene._y;
+		if (isScrollXScene()) {
+			const float dx = screenX - _touchOffsetX;
+			if (fabsf(dx) > fabsf(screenY - _touchOffsetY))
+				_targetX = _touchCameraX - dx;
+		}
+		if (fabsf(_scene._x - _targetX) > 0.0f)
+			_dragged = true;
+		if (_targetX >= 0.0f && !(_scene._dims.x < _targetX + g_ngi->gameWidth())) {
+			_scene._x = (int)_targetX;
+			_scene._y = (int)_targetY;
+		} else {
+			const float dx = _targetX - _scene._x;
+			const float dy = _targetY - _scene._y;
+			_targetX = _scene._x + dx / (g_ngi->gameWidth() / 102.0f);
+			_targetY = dy + _scene._y;
+			_scene._x = (int)_targetX;
+			_scene._y = (int)_targetY;
+			_touchOffsetX = screenX;
+			_touchOffsetY = screenY;
+			_touchCameraX = _scene._x;
+			_touchCameraY = _scene._y;
+		}
+		_targetX = 0;
+		_targetY = 0;
+		return true;
+	}
+
+	float limit = _scene._dims.x;
+	float lowest = 0;
+	if (g_ngi->gameWidth() < _scene._dims.x) {
+		lowest = g_ngi->_wideOfs + 0.0f;
+		limit -= g_ngi->_wideOfs;
+	}
+	if (limit < _scene._x + g_ngi->gameWidth()) {
+		float step = (fabsf(_scene._x - limit + g_ngi->gameWidth()) * 5.0f) / 102.0f;
+		if (step < 0.5f)
+			step = 0.5f;
+		_scene._x = (int)(_scene._x - step);
+		_targetX = 0;
+		if (_scene._x < limit - g_ngi->gameWidth())
+			_scene._x = (int)(limit - g_ngi->gameWidth());
+		return true;
+	}
+	if (_scene._x < lowest) {
+		float step = (fabsf(_scene._x - lowest) * 5.0f) / 102.0f;
+		if (step < 0.5f)
+			step = 0.5f;
+		_scene._x = (int)(_scene._x + step);
+		_targetX = 0;
+		if (_scene._x > lowest)
+			_scene._x = (int)lowest;
+		return true;
+	}
+	return false;
 }
 
 // CFPController::TestScroll: at most 3 pixels towards the target, the camera stops at the ends of the scene
-void testScroll(Scene &scene) {
-	if (g_camera.targetX == 0.0f && g_camera.targetY == 0.0f)
+void FPController::testScroll() {
+	if (_targetX == 0.0f && _targetY == 0.0f)
 		return;
 
 	float dx = 0.0f;
 	float dy = 0.0f;
-	const float marginX = cameraMarginX(scene);
-	if (g_camera.targetX > 0.0f) {
-		if (scene._x + cameraViewWidth() + marginX == scene._dims.x)
-			g_camera.targetX = 0;
-		dx = g_camera.targetX;
+	const float margin = marginX();
+	if (_targetX > 0.0f) {
+		if (_scene._x + g_ngi->gameWidth() + margin == _scene._dims.x)
+			_targetX = 0;
+		dx = _targetX;
 		if (dx >= 3.0f) {
 			dx = 3.0f;
-			g_camera.targetX -= 3.0f;
+			_targetX -= 3.0f;
 		} else {
-			g_camera.targetX = 0;
+			_targetX = 0;
 		}
-	} else if (g_camera.targetX < 0.0f) {
-		if (scene._x == marginX)
-			g_camera.targetX = 0;
-		dx = g_camera.targetX;
+	} else if (_targetX < 0.0f) {
+		if (_scene._x == margin)
+			_targetX = 0;
+		dx = _targetX;
 		if (dx <= -3.0f) {
 			dx = -3.0f;
-			g_camera.targetX += 3.0f;
+			_targetX += 3.0f;
 		} else {
-			g_camera.targetX = 0;
+			_targetX = 0;
 		}
 	}
 
-	if (g_camera.targetY > 0.0f) {
-		if (scene._y + cameraViewHeight() == scene._dims.y)
-			g_camera.targetY = 0;
-		if (g_camera.targetY >= 3.0f) {
+	if (_targetY > 0.0f) {
+		if (_scene._y + g_ngi->_backgroundSurface.h == _scene._dims.y)
+			_targetY = 0;
+		if (_targetY >= 3.0f) {
 			dy = 3.0f;
-			g_camera.targetY -= 3.0f;
+			_targetY -= 3.0f;
 		} else {
-			g_camera.targetY = 0;
+			_targetY = 0;
 		}
-	} else if (g_camera.targetY < 0.0f) {
-		if (scene._y == 0)
-			g_camera.targetY = 0;
-		if (g_camera.targetY <= -3.0f) {
+	} else if (_targetY < 0.0f) {
+		if (_scene._y == 0)
+			_targetY = 0;
+		if (_targetY <= -3.0f) {
 			dy = -3.0f;
-			g_camera.targetY += 3.0f;
+			_targetY += 3.0f;
 		} else {
-			g_camera.targetY = 0;
+			_targetY = 0;
 		}
 	}
 
-	scene._x += static_cast<int>(dx);
-	scene._y += static_cast<int>(dy);
+	_scene._x += static_cast<int>(dx);
+	_scene._y += static_cast<int>(dy);
 }
 
-} // End of anonymous namespace
-
-// CFPController::OnShow, the camera part: a scene entered through an entrance starts at its top left corner, a scene wider than the game
-// area at the widescreen margin (CRender +24, +28), so the whole screen is inside the scene
-void sceneCamera_onShow(Scene &scene, int entranceId) {
-	g_camera = Camera();
-	if (entranceId) {
-		scene._x = cameraMarginX(scene);
-		scene._y = 0;
-	}
-	g_ngi->_sceneRect.moveTo(scene._x, scene._y);
-
-	// CFPController::EnableArcadeButton(IsCheater): the "Arcade" button of scenes 4, 8 and 11 is only there for a cheater (there is no cheat mode here)
-	if (PictureObject *button = scene.findPictureObjectById(PIC_SC8_ARCADENOW, 0))
-		button->_flags &= ~4;
-}
-
-// CFPController::UpdateScroll: the camera follows the hero unless a scene controller took it over (no tutorial or dragging here)
-void sceneCamera_updateScroll(Scene &scene) {
-	if (g_camera.followHero)
-		defaultScroll(scene);
-}
-
-// CFPController::OnUpdate, the camera part
-void sceneCamera_update(Scene &scene, uint32 elapsed) {
-	g_camera.elapsed += elapsed;
-	const int oldX = scene._x;
-	const int oldY = scene._y;
-	while (g_camera.elapsed > 10) {
-		g_camera.elapsed -= 10;
-		// CFPController::UpdateScroll (virtual: CSc04Controller::UpdateScroll ...), then TestScroll
-		if (scene._scrollHook)
-			scene._scrollHook(scene);
+// CFPController::OnUpdate, the camera part: every 10 ms UpdateScroll, TestScroll unless touching
+void FPController::updateCamera(uint32 elapsed) {
+	checkQueues();
+	_elapsed += elapsed;
+	const int oldX = _scene._x;
+	const int oldY = _scene._y;
+	while (_elapsed > 10) {
+		_elapsed -= 10;
+		// virtual UpdateScroll of the scene controller
+		if (_scene._scrollHook)
+			_scene._scrollHook(_scene);
 		else
-			sceneCamera_updateScroll(scene);
-		testScroll(scene);
+			updateScroll();
+		if (_follow != hero() || _smooth || (!_touching && !_swiped))
+			testScroll();
 	}
-	if (scene._x != oldX || scene._y != oldY) {
-		debugC(2, kDebugSceneLogic, "camera %d -> %d (target %g, follow %d)", oldX, scene._x, g_camera.targetX, g_camera.followHero);
-		g_ngi->_sceneRect.moveTo(scene._x, scene._y);
+	testSwipe();
+	if (_scene._x != oldX || _scene._y != oldY) {
+		debugC(2, kDebugSceneLogic, "camera %d -> %d (target %g, follow %d)", oldX, _scene._x, _targetX, _follow != nullptr);
+		g_ngi->_sceneRect.moveTo(_scene._x, _scene._y);
 	}
+}
+
+// CFPController::CanInterruptManQueue; not ported: CMessageQueue::CanInterrupt (interrupt state)
+bool FPController::canInterruptManQueue() const {
+	return hero() && !hero()->_messageQueueId;
+}
+
+// CFPController::CheckQueues (hero's queue part: +72, +76, +88, +192) and the swipe flag (+212)
+void FPController::checkQueues() {
+	if (hero() && !hero()->_messageQueueId) {
+		_lastTargetX = 0;
+		_lastTargetY = 0;
+		_interactObjectId = 0;
+		_swipeDirection = 0;
+		_swiped = false;
+	}
+}
+
+// CFPController::CheckTry
+bool FPController::checkTry() const {
+	return !g_ngi->_currSelectedInventoryItemId && hero() && g_ngi->_aniHandler->isObjectAttached(hero()->_id) && canInterruptManQueue();
+}
+
+// CFPController::MctlStartMove
+MessageQueue *FPController::mctlStartMove(int x, int y, bool fuzzy, int staticsId, bool mirror) {
+	checkQueues();
+	MotionController *controller = _scene._motionController.get();
+	if (controller && (fuzzy || controller->_isEnabled) && canInterruptManQueue()) {
+		MessageQueue *queue = controller->startMove(hero(), x, y, fuzzy, staticsId, mirror);
+		if (queue) {
+			_lastTargetX = x;
+			_lastTargetY = y;
+			return queue;
+		}
+		_failedTargetX = x;
+		_failedTargetY = y;
+	}
+	return nullptr;
+}
+
+// CFPController::TrySwipeMan: when the point is not reachable, goes to the nearest one on the graph
+bool FPController::trySwipeMan(float x, float y, bool nearest) {
+	if ((x != _lastTargetX || y != _lastTargetY) && checkTry()) {
+		const Common::Point center = hero()->getCenter();
+		if (_scene._motionController->checkPoint(center.x, center.y)) {
+			if (mctlStartMove((int)x, (int)y, false, 0, false))
+				return true;
+			if (nearest) {
+				const Common::Point point = _scene._motionController->getNearestWalkPoint((int)x, (int)y);
+				if (point.x != -1 && point.y != -1)
+					return mctlStartMove(point.x, point.y, false, 0, false) != nullptr;
+			}
+		}
+	}
+	return false;
+}
+
+// CFPController::CalcFinPoint
+void FPController::calcFinPoint(float &outX, float &outY) {
+	MotionController *controller = _scene._motionController.get();
+	float x = 0;
+	float y = 0;
+	float px = 0;
+	const int viewWidth = g_ngi->gameWidth();
+	const int viewHeight = g_ngi->_backgroundSurface.h;
+	auto nearestPoint = [&](float nx, float ny) {
+		const Common::Point point = controller->getNearestWalkPoint((int)nx, (int)ny);
+		return point;
+	};
+
+	if (_scene._x >= 0.0f) {
+		if (_scene._dims.x >= _scene._x + viewWidth) {
+			// the scene is not at its right end: the middle of the screen
+			const Common::Point point = nearestPoint(_scene._x + viewWidth * 0.5f, _scene._y + viewHeight * 0.5f);
+			px = point.x;
+			y = point.y;
+			_swipeDirection = 0;
+		} else {
+			if (!_hasRightBorder) {
+				const Common::Point point = nearestPoint(_scene._dims.x, _scene._y + viewHeight * 0.5f);
+				px = point.x;
+				y = point.y;
+			} else {
+				x = _rightBorderX;
+				y = _rightBorderY;
+				px = x - 1.0f;
+			}
+			_swipeDirection = 1;
+		}
+	} else {
+		if (!_hasLeftBorder) {
+			const Common::Point point = nearestPoint(0, _scene._y + viewHeight * 0.5f);
+			px = point.x;
+			y = point.y;
+		} else {
+			x = _leftBorderX;
+			y = _leftBorderY;
+			px = x + 1.0f;
+		}
+		_swipeDirection = -1;
+	}
+	const Common::Point point = nearestPoint(px, y);
+	outX = point.x;
+	outY = point.y;
+}
+
+// CFPController::MoveBorders
+bool FPController::moveBorders(float x, float y) {
+	if (!_follow)
+		return false;
+	const Common::Point center = _follow->getCenter();
+	_heroCenterX = center.x;
+	_heroCenterY = center.y;
+	MotionController *controller = _scene._motionController.get();
+	const bool active = controller && controller->_isEnabled && !g_ngi->_currSelectedInventoryItemId;
+	if (x <= _heroCenterX) {
+		if (_leftBorderX < x || _leftBorderX < _heroCenterX) {
+			if (y > 60.0f && active)
+				return mctlStartMove((int)_leftBorderX, (int)_leftBorderY, false, 0, false) != nullptr;
+		}
+		return false;
+	}
+	if (!(_rightBorderX > x) && !(_rightBorderX > _heroCenterX))
+		return false;
+	if (!active)
+		return false;
+	return mctlStartMove((int)_rightBorderX, (int)_rightBorderY, false, 0, false) != nullptr;
+}
+
+// CFPController::TryStartInteractMan (SwipeState)
+bool FPController::tryStartInteractMan() {
+	const float margin = marginX();
+	if (!checkTry())
+		return false;
+	if (_swipeDirection == -1) {
+		if (!(margin > _scene._x))
+			return false;
+	} else if (_swipeDirection == 1) {
+		if (!(_scene._x + g_ngi->gameWidth() > _scene._dims.x - margin))
+			return false;
+	} else {
+		return false;
+	}
+	const Common::Point center = hero()->getCenter();
+	const float x = _swipeDirection == -1 ? 2.0f : _scene._dims.x - 2.0f;
+	// CInteractionController::FindInteraction(x, y), CInteract::Run: the object at the edge is handled like a tap on it
+	GameObject *target = _scene.findPictureObjectAtPos((int)x, center.y);
+	AniObject *actor = _scene.findAniObjectAtPos((int)x, center.y);
+	if (actor && (!target || actor->_z < target->_z))
+		target = actor;
+	if (!target || !canInteractAny(hero(), target, 0))
+		return false;
+	if (target->_id != _interactObjectId)
+		handleObjectInteraction(hero(), target, 0);
+	_interactObjectId = target->_id;
+	_swipeDirection = _swipeDirection == -1 ? -2 : 2;
+	_swipeWalking = true;
+	return true;
+}
+
+// CFPController::TestSwipe
+void FPController::testSwipe() {
+	if (_scene._sceneId != g_ngi->_currentScene->_sceneId)
+		return;
+	// CanSwipeMan (virtual, true in the base class)
+	if (_scene._canSwipeManHook && !_scene._canSwipeManHook())
+		return;
+	if (!hero())
+		return;
+	if (_swipeDirection >= -1 && _swipeDirection <= 1) {
+		const Common::Point center = hero()->getCenter();
+		if (_swipeThreshold > fabsf(static_cast<float>(center.x)))
+			_swipeDirection = -1;
+		else if (_swipeThreshold > fabsf(static_cast<float>(_scene._dims.x - center.x)))
+			_swipeDirection = 1;
+		else
+			_swipeDirection = 0;
+	}
+	if (_swipeDirection == 0) {
+		if (_scene._x < 0.0f || _scene._dims.x < _scene._x + g_ngi->gameWidth())
+			_swipeWalking = false;
+	}
+	if (!_swipeWalking && _touching) {
+		if (fabsf(_touchX - cursorX()) > 5.0f || fabsf(_touchStartCameraX - _scene._x) > 5.0f)
+			tryStartInteractMan();
+	}
+}
+
+// CFPController::OnMouseLKeyDown, the part after the exit manager and the achievements: the touch starts (CanSwipeMan)
+bool FPController::onMouseLKeyDown(float x, float y) {
+	if (_scene._canSwipeManHook && !_scene._canSwipeManHook())
+		return false;
+	_touching = true;
+	_swipeWalking = false;
+	_touchOffsetX = x - _scene._x;
+	_touchOffsetY = y - _scene._y;
+	_touchCameraX = _scene._x;
+	_touchCameraY = _scene._y;
+	_touchX = x;
+	_touchY = y;
+	_touchStartCameraX = _scene._x;
+	_touchStartCameraY = _scene._y;
+	return true;
+}
+
+// CFPController::OnMouseLKeyUp, the last part: a tap on the scene when no interaction is under the cursor and no item is on the cursor. At the
+// edge of the screen the hero goes to the border of the scene (CheckBorders, MoveBorders), else to the point, when it is more than 30 pixels
+// from the last target (CFPController::MctlStartMove with fuzzy 0, the motion controller decides what is reachable).
+bool FPController::onTapWalk(float x, float y) {
+	MotionController *controller = _scene._motionController.get();
+	if (_swiped || !controller || !controller->_isEnabled || g_ngi->_currSelectedInventoryItemId || _interactObjectId)
+		return false;
+	if (checkBorders(x, y) != 0)
+		return moveBorders(x, y);
+	if (fabsf(x - _lastTargetX) > 30.0f || fabsf(y - _lastTargetY) > 30.0f)
+		return mctlStartMove((int)x, (int)y, false, 0, false) != nullptr;
+	return false;
+}
+
+// CFPController::OnMouseLKeyUp, the first part: after a drag of the scene beyond 5 pixels the hero is sent to the point at the end of the scene
+// (CalcFinPoint, TrySwipeMan); the touch is over. The result is true when the touch was a scroll or a swipe, so no tap follows.
+bool FPController::onMouseLKeyUpSwipe(float x, float y) {
+	bool handled = false;
+	if (!_scene._canSwipeManHook || _scene._canSwipeManHook()) {
+		if (_follow != hero() || _smooth || g_ngi->_currSelectedInventoryItemId) {
+			handled = false;
+		} else {
+			if (fabsf(_touchStartCameraX - _scene._x) > 5.0f && !_interactObjectId) {
+				if (g_ngi->gameWidth() < _scene._dims.x) {
+					_swiped = true;
+					// CTutorialManager::FinishTutorial("EXTRA_TUTORIAL_USE_SWIPE") is not ported
+					float px = 0;
+					float py = 0;
+					calcFinPoint(px, py);
+					if (fabsf(px - _lastTargetX) > 50.0f)
+						_swipeWalking = trySwipeMan(px, py, true);
+				}
+			}
+			handled = _dragged;
+		}
+		_touchOffsetX = _touchOffsetY = -1;
+		_touchCameraX = _touchCameraY = -1;
+		_touchStartCameraX = _touchStartCameraY = -1;
+		_touchX = _touchY = -1;
+	}
+	_touching = false;
+	_dragged = false;
+	return handled;
+}
+
+void FPController::setFollowHero(bool follow) {
+	_follow = follow ? hero() : nullptr;
+}
+
+// the functions of the scene controllers and the engine, for the current scene
+void sceneCamera_onShow(Scene &scene, int entranceId) {
+	sceneController(scene).onShow(entranceId);
+}
+
+void sceneCamera_update(Scene &scene, uint32 elapsed) {
+	sceneController(scene).updateCamera(elapsed);
+}
+
+void sceneCamera_updateScroll(Scene &scene) {
+	sceneController(scene).updateScroll();
+}
+
+void sceneCamera_setFollowHero(bool follow) {
+	sceneController(*g_ngi->_currentScene).setFollowHero(follow);
+}
+
+void sceneCamera_setScrollTarget(float dx) {
+	sceneController(*g_ngi->_currentScene).setScrollTarget(dx);
+}
+
+bool sceneCamera_updateCmdScroll(const Command *cmd) {
+	return sceneController(*g_ngi->_currentScene).updateCmdScroll(cmd);
 }
 
 // CFPController::OnMouseLKeyUp (a tap) of every scene of an XML project: an interaction of the object under the finger, else the hero
@@ -454,6 +848,7 @@ bool sceneController_click(Common::Point pos) {
 			return false;
 	if (scene._clickHook && scene._clickHook(pos))
 		return true;
+	FPController &fp = sceneController(scene);
 	pos += Common::Point(scene._x, scene._y);
 	PictureObject *picture = scene.findPictureObjectAtPos(pos.x, pos.y);
 	AniObject *actor = scene.findAniObjectAtPos(pos.x, pos.y);
@@ -477,19 +872,7 @@ bool sceneController_click(Common::Point pos) {
 			return handleObjectInteraction(hero, target, item);
 		}
 	}
-	// CFPController::TrySwipeMan (a tap): only while the hero is on the graph; when the point cannot be walked to, the nearest
-	// point of the graph is tried
-	MotionController *controller = scene._motionController.get();
-	if (g_ngi->_gameVersion >= 201509 && !controller->checkPoint(hero->_x, hero->_y))
-		return false;
-	if (controller->startMove(hero, pos.x, pos.y, 0, 0))
-		return true;
-	if (g_ngi->_gameVersion < 201509)
-		return false;
-	const Common::Point nearest = controller->getNearestWalkPoint(pos.x, pos.y);
-	if (nearest.x == -1 && nearest.y == -1)
-		return false;
-	return controller->startMove(hero, nearest.x, nearest.y, 0, 0) != nullptr;
+	return fp.onTapWalk(pos.x, pos.y);
 }
 
 // CFPController::OnRenderBottom
