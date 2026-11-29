@@ -291,7 +291,7 @@ void clearGlobalMessageQueueList();
 void clearGlobalMessageQueueList1();
 
 bool runQueue(int queueId, int flags);
-bool runQueueByIdWithAni(AniObject *obj, int queueId, int flags);
+bool runQueueByIdWithAni(AniObject *obj, int queueId, int flags, Scene *scene = nullptr);
 void postExCommand(int parentId, int keyCode, int x, int y, int f20, int f16);
 
 } // End of namespace NGI

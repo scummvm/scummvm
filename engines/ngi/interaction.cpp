@@ -43,8 +43,12 @@ bool canInteractAny(GameObject *obj1, GameObject *obj2, int invId) {
 	for (InteractionController::InteractionList::iterator i = intC->_interactions.begin(); i != intC->_interactions.end(); ++i) {
 		Interact *intr = *i;
 
-		if (intr->_sceneId > 0 && intr->_sceneId != sceneId)
+		if (intr->_sceneId > 0 && intr->_sceneId != sceneId) {
+			// the Windows list is sorted by scene, the Android interactions are looked up by scene
+			if (g_ngi->usesXMLProject())
+				continue;
 			break;
+		}
 
 		if (invId == -3) {
 			invId = g_ngi->usesXMLProject() ? g_ngi->_inputController->getObjectId() : getGameLoaderInventory()->getSelectedItemId();

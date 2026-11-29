@@ -72,7 +72,7 @@ struct BehaviorAni {
 
 	void clear();
 	BehaviorMove &addMove(int16 staticsId);
-	bool update(uint32 elapsed);
+	bool update(uint32 elapsed, Scene *scene);
 	void initAmbientBehavior(GameVar *var, Scene *sc);
 	void initObjectBehavior(GameVar *var, Scene *sc, AniObject *ani);
 };

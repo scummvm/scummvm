@@ -1036,8 +1036,8 @@ bool runQueue(int queueId, int flags) {
 	return true;
 }
 
-bool runQueueByIdWithAni(AniObject *obj, int queueId, int flags) {
-	MessageQueue *mq = g_ngi->_currentScene->findMessageQueue(queueId);
+bool runQueueByIdWithAni(AniObject *obj, int queueId, int flags, Scene *scene) {
+	MessageQueue *mq = (scene ? scene : g_ngi->_currentScene)->findMessageQueue(queueId);
 
 	if (!mq)
 		return false;

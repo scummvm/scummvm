@@ -81,6 +81,7 @@ BehaviorMove &BehaviorAni::addMove(int16 staticsId) {
 }
 
 void BehaviorController::onShow(Scene &scene) {
+	_scene = &scene;
 	for (BehaviorAni &behavior : _behaviors) {
 		AniObject *ani = scene.findAniObjectById(behavior._objectId, 0);
 		if (ani && ani->_sceneId != behavior._sourceSceneId)
@@ -112,7 +113,8 @@ bool BehaviorMove::canStart(uint32 elapsed, uint32 randomMax) const {
 	return !(_flags & 1) && (_delay <= 0 || elapsed >= (uint32)_delay) && _percent && g_ngi->_rnd.getRandomNumber(randomMax) <= _percent;
 }
 
-bool BehaviorAni::update(uint32 elapsed) {
+// CBehaviorAni::Update: the move queue runs in the behavior's scene (not the current one)
+bool BehaviorAni::update(uint32 elapsed, Scene *scene) {
 	if (!_ani)
 		return false;
 	if (_activeMove) {
@@ -143,7 +145,7 @@ bool BehaviorAni::update(uint32 elapsed) {
 			if (move._mirror != ((_ani->_flags & 8) != 0) || !move.canStart(_elapsed, 99))
 				continue;
 			const bool started = move._movementId ? _ani->startMovement(move._movementId, 0, -1) :
-					runQueueByIdWithAni(_ani, move._queueId, kBehaviorQueue);
+					runQueueByIdWithAni(_ani, move._queueId, kBehaviorQueue, scene);
 			if (started) {
 				_elapsed = 0;
 				_activeMove = &move;
@@ -231,7 +233,7 @@ bool BehaviorController::update(uint32 elapsed) {
 	debugC(6, kDebugBehavior, "BehaviorController::update()");
 	for (BehaviorAni &beh : _behaviors) {
 		if (timedBehaviors) {
-			changed |= beh.update(elapsed);
+			changed |= beh.update(elapsed, _scene);
 			continue;
 		}
 

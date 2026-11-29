@@ -439,8 +439,13 @@ void TutorialController::onRenderAfterInventory() {
 		_buttonNo->render(g_ngi->_backgroundSurface);
 	Tutorial *tutorial = g_ngi->_tutorialManager->findActiveTutorial();
 	for (uint i = 0; i < _arrows.size(); i++) {
-		if (tutorial && tutorial->getArrowData(i).shown)
+		if (tutorial && tutorial->getArrowData(i).shown) {
+			// CVisibleObject::Render ignores the visible flag (the scene checks it); the arrow was hidden
+			const int flags = _arrows[i]->_flags;
+			_arrows[i]->_flags |= 4;
 			_arrows[i]->render(Common::Point());
+			_arrows[i]->_flags = flags;
+		}
 	}
 	if (_font)
 		_font->print(g_ngi->_backgroundSurface, _text, _textLeft, _textTop, _textRight - _textLeft, _textBottom - _textTop, BitmapFont::kAlignCenter, BitmapFont::kVerticalCenter);
@@ -548,6 +553,9 @@ void TutorialController::loadLayout() {
 		if (ani) {
 			ani->setPos(arrow.x, arrow.y);
 			ani->_rotation = Math::deg2rad((float)arrow.angle);
+			// CAniObject::StartMovement rewinds a running movement first (the arrow of the scene still runs the one of the tutorial before)
+			if (ani->_movement)
+				ani->stopMovementToPrev(false);
 			ani->startMovement(MV_SC_TUTORIAL_ARROW, 0, -1);
 			_arrows.push_back(ani);
 		}
