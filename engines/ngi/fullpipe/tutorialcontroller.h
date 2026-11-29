@@ -75,6 +75,7 @@ public:
 	bool mouseActions(float x, float y, int action, uint pictureId);
 	bool mouseActionsZone(float x, float y, int action, const Common::Rect &zone);
 	bool passMouseActions(float x, float y, int action);
+	bool passMouseActionsZone(float x, float y, int action);
 
 	void setInventoryItemsActivity();
 	void resetInventoryItemsActivity();

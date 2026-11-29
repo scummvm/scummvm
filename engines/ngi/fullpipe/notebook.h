@@ -54,6 +54,8 @@ public:
 	float getCleanPercent() const;
 	bool isStart() const { return getCleanPercent() == 0.0f; }
 	bool isEnd() const { return getCleanPercent() >= 0.1f; }
+	// CFoil::IsStopped: nothing is scratched, or everything
+	bool isStopped() const { return getCleanPercent() == 0.0f || getCleanPercent() == 1.0f; }
 	// CFoil::NextPoint(uint): the zigzag; false when nothing is left
 	bool nextPoint(uint32 elapsed);
 
@@ -98,7 +100,10 @@ public:
 	bool isInventoryRendered() override { return true; }
 	bool isInventoryEnabled() override { return true; }
 
+	/** CNotebookController::SetTutorial */
 	void setTutorial(bool tutorial) { _tutorial = tutorial; }
+	/** CNotebookController::CheckTutorial */
+	void checkTutorial();
 
 	// Task lists
 	void sortTasks();
@@ -117,6 +122,8 @@ public:
 	bool checkAutoFoil() const;
 	bool isTimerShowing() const;
 	bool isFoilHit(Common::Point pos) const;
+	/** CNotebookController::IsBookMarksHit */
+	bool isBookMarksHit(Common::Point pos) const;
 	void clearHints();
 
 	void updateBookMarks();
@@ -137,6 +144,9 @@ public:
 	Common::Array<Common::Rect> _bookmarks; // hit areas of the bookmarks (60, 117 + 45 * i)
 
 private:
+	/** +12: the next tutorial of the notebook, "UNDEF" when there is none */
+	Common::String _tutorialId = "TUTORIAL_USE_TASK";
+	/** +112 (SetTutorial) */
 	bool _tutorial = false;
 	bool _pressed = false;
 	bool _autoFoil = false;

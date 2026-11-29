@@ -64,6 +64,8 @@ public:
 	/** CFPController::SkipArcade clears +213; the controllers of the arcade scenes override it */
 	virtual void skipArcade() { _skipArcade = false; }
 	virtual bool canSwipeMan(float x, float y) { return true; }
+	/** CFPController::CheckTutorial (slot 70): empty here, scenes with a tutorial override it */
+	virtual void checkTutorial() {}
 	virtual void updateScroll();
 	virtual void limitScroll();
 	virtual void defaultScroll();

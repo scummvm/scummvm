@@ -392,6 +392,22 @@ BehaviorMove *BehaviorController::getAniQueue(AniObject *ani, int id1, int id2) 
 	return nullptr;
 }
 
+BehaviorMove *BehaviorController::getAniQueue(int aniId, int queueId) {
+	for (BehaviorAni &behavior : _behaviors) {
+		if (!behavior._ani || behavior._ani->_id != aniId)
+			continue;
+		for (BehaviorAnim &anim : behavior._behaviorAnims) {
+			for (BehaviorMove &move : anim._behaviorMoves) {
+				if (move._queueId == queueId)
+					return &move;
+			}
+		}
+		return nullptr;
+	}
+
+	return nullptr;
+}
+
 void BehaviorAni::clear() {
 	_ani = nullptr;
 	_staticsId = 0;

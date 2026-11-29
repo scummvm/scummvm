@@ -31,16 +31,34 @@ namespace NGI {
 
 class Sc01Controller : public FPController {
 public:
-	explicit Sc01Controller(int sceneId) : FPController(sceneId) {}
+	explicit Sc01Controller(int sceneId) : FPController(sceneId), _tutorial("TUTORIAL_FIRST") {}
 	void onShow() override;
 	void onGuiEvent(const Common::String &id, const Common::String &event) override;
 	bool isInventoryEnabled() override;
+	void checkTutorial() override;
+
+private:
+	/** +216: the next tutorial of the scene, "UNDEF" when there is none */
+	Common::String _tutorial;
+
+	/** CFindQueue(QU_SC1_ENTER)->+56 != -1: the queue of the entrance runs */
+	bool isEntranceQueueRunning() const;
 };
 
 class Sc02Controller : public FPController {
 public:
 	explicit Sc02Controller(int sceneId) : FPController(sceneId) {}
 	void onShow() override;
+	void onHide() override;
+	void onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) override;
+	bool onMouseLKeyUp(uint32 id, float x, float y) override;
+	void checkTutorial() override;
+
+private:
+	/** +216: the next tutorial of the scene, set to TUTORIAL_DO_EGG by OnShow */
+	Common::String _tutorial;
+	/** +236: the egg interaction INT_418 was started and has not ended (MSG_SC2_END_INTER) */
+	bool _eggInteracting = false;
 };
 
 class Sc05Controller : public FPController {

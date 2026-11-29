@@ -1746,9 +1746,9 @@ static bool createInventory(GameProject &project) {
 	XMLSceneParser parser(project, *inventory, g_ngi->getResourceLocale(), inventory.get());
 	if (!parser.loadFile("data/res/inventory.xml") || !parser.parse())
 		return false;
-	if (inventory->_guiManager)
-		inventory->_guiManager->load(project);
-	g_ngi->_inventory = inventory.release();
+	g_ngi->_inventory = inventory.release(); // the pictures of the buttons without a scene are in it
+	if (g_ngi->_inventory->_guiManager)
+		g_ngi->_inventory->_guiManager->load(project);
 	g_ngi->_inventory->init();
 	createSceneController(0); // CInventoryController: CGame::FindScene(0) is the inventory
 	return true;
@@ -1826,6 +1826,7 @@ Common::Error GameLoader::loadXML(const Common::Path &projectPath, const SceneTa
 		g_ngi->_taskManager->onShow();
 		g_ngi->_tutorialManager.reset(new TutorialManager);
 		g_ngi->_tutorialManager->init("data/tutorials.xml");
+		createSceneController(SC_TUTORIAL); // CTutorialController
 		g_ngi->_tremble.reset(new Tremble);
 		if (!g_ngi->_tremble->init("data/tremble.xml", project._objectIds))
 			return Common::Error(Common::kNoGameDataFoundError, "Could not read the tremble objects");

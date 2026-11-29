@@ -517,6 +517,7 @@ void FPController::testScroll() {
 
 // CFPController::OnUpdate, the camera part: every 10 ms UpdateScroll, TestScroll unless touching
 void FPController::onUpdate(uint32 elapsed) {
+	checkTutorial();
 	checkQueues();
 	_elapsed += elapsed;
 	const int oldX = _scene->_x;
@@ -862,6 +863,18 @@ bool FPController::onTap(float tapX, float tapY) {
 	if (target && g_ngi->isAndroidFullPipe() && (target->_id == ANI_LIFT || (target->_id >= 23116 && target->_id <= 23125)) && g_ngi->lift().onButtonUp(target))
 		return true;
 
+	// CInteractionController::FindInteractionUnderCursor looks at the objects under the finger that take hits (the flag 2), the lowest z first: the pressed
+	// arrow of an exit is not one of them, the object below it is
+	{
+		const int heldItem = g_ngi->_inputController->getObjectId();
+		for (GameObject *object : g_ngi->_inputController->getHitObjects(&scene)) {
+			if (canInteractAny(hero, object, heldItem)) {
+				target = object;
+				break;
+			}
+		}
+	}
+
 	if (target) {
 		uint32 upperPipe;
 		if (g_ngi->_gameProject->_objectIds.findId("PIC_SC1_UTRUBA", upperPipe) && upperPipe == (uint16)target->_id)
@@ -869,8 +882,6 @@ bool FPController::onTap(float tapX, float tapY) {
 		const int item = g_ngi->_inputController->getObjectId();
 		debugC(2, kDebugSceneLogic, "FPController::onTap: target %d item %d can interact %d", target ? target->_id : 0, item, target ? canInteractAny(hero, target, item) : 0);
 		if (target && canInteractAny(hero, target, item)) {
-			if (target->_objtype == kObjTypePictureObject && g_ngi->getGameLoaderGameVar()->getSubVarAsInt("Scene1ExitsDisabled"))
-				return false;
 			return handleObjectInteraction(hero, target, item);
 		}
 	}

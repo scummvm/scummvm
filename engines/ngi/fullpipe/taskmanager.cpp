@@ -31,6 +31,7 @@
 #include "ngi/objects.h"
 #include "ngi/anihandler.h"
 #include "ngi/fullpipe/chaptermanager.h"
+#include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/notebook.h"
 #include "ngi/fullpipe/scenes.h"
 #include "ngi/fullpipe/taskmanager.h"
@@ -526,9 +527,8 @@ int TaskManager::getHintUsedNumItem(int chapter, const Common::String &itemFind,
 
 // CTaskManager::ShowActiveTaskDialog: the notebook, with the tutorial flag of CNotebookController::SetTutorial
 void TaskManager::showActiveTaskDialog(bool tutorial) {
-	if (tutorial)
-		warnOnce("CNotebookController::SetTutorial is not ported");
-	sceneNotebook_show();
+	g_ngi->_notebook->setTutorial(tutorial);
+	g_ngi->pushScene(SC_NOTEBOOK);
 }
 
 // CTaskManager::GetXmlData / SetXmlData (tasks.sav of the original)

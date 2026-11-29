@@ -129,7 +129,6 @@ MODULE_OBJS = \
 	fullpipe/sceneFinal.o \
 	fullpipe/sceneIntro.o \
 	fullpipe/sceneIntroDemo.o \
-	fullpipe/sceneTutorial.o \
 	fullpipe/scenecontrollers.o \
 	fullpipe/scenes.o \
 	fullpipe/taskmanager.o \

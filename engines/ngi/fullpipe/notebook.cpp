@@ -27,6 +27,7 @@
 #include "ngi/gameloader.h"
 #include "ngi/objects.h"
 #include "ngi/anihandler.h"
+#include "ngi/statics.h"
 #include "ngi/fullpipe/chaptermanager.h"
 #include "ngi/guimanager.h"
 #include "ngi/fullpipe/constants.h"
@@ -35,6 +36,7 @@
 #include "ngi/fullpipe/scenes.h"
 #include "ngi/sound.h"
 #include "ngi/fullpipe/taskmanager.h"
+#include "ngi/fullpipe/tutorialmanager.h"
 
 namespace NGI {
 
@@ -320,7 +322,7 @@ void Notebook::clearHints() {
 void Notebook::updateHints() {
 	clearHints();
 
-	if (!sceneTutorial_isCompleted() || _current == -1)
+	if (!g_ngi->_tutorialManager->isTutorialCompleted() || _current == -1)
 		return;
 
 	const Task *task = currentTask();
@@ -437,7 +439,7 @@ void Notebook::updateBookMarks() {
 
 	const Task *task = currentTask();
 	if (!_tasks.empty() && _page == kPageTask && _current != -1) {
-		const bool showBonuses = g_ngi->_taskManager->getBonuses() > 0 && task && task->_state <= Task::kStateSeen && sceneTutorial_isCompleted();
+		const bool showBonuses = g_ngi->_taskManager->getBonuses() > 0 && task && task->_state <= Task::kStateSeen && g_ngi->_tutorialManager->isTutorialCompleted();
 		setBonusesVisible(showBonuses);
 		setElementVisible("BTN_TASK_PREV", true);
 		setElementVisible("BTN_TASK_NEXT", true);
@@ -491,8 +493,76 @@ void Notebook::onShow() {
 	showGiveButtonHint(isTimerShowing());
 	checkAngles();
 
-	// The flashing bookmark of the catalog and the tutorial of the notebook (CheckTutorial, 126 lines) are not ported
-	warnOnce("CNotebookController::CheckTutorial and the catalog bookmark are not ported");
+	// CSettings::GetIsCompleted is not ported, the catalog bookmark follows the tutorials
+	warnOnce("CSettings::GetIsCompleted: the settings are not ported (the catalog bookmark follows the tutorials)");
+	if (AniObject *catalog = _scene->findAniObjectById(ANI_MARK_CATALOG, 0)) {
+		if (g_ngi->_tutorialManager->isTutorialCompleted())
+			catalog->_flags |= 4; // the visible flag (+8 & 1 of the original)
+		else
+			catalog->_flags &= ~4;
+	}
+	// ("1st_run_press_note" is an event of the analytics of the original)
+	if (!g_ngi->_tutorialManager->isActive() && _tutorialId != "EXTRA_TUTORIAL_SEE_HELP" && _tutorialId != "EXTRA_TUTORIAL_SEE_EXTRA_HELP" && _tutorialId != "UNDEF")
+		_tutorialId = "AFTER_TUTORIAL_SEE_ALL_TASKS";
+	checkTutorial();
+}
+
+// CNotebookController::CheckTutorial (15B604)
+void Notebook::checkTutorial() {
+	TutorialManager *manager = g_ngi->_tutorialManager.get();
+	const bool running = manager->isActive() || _tutorialId == "EXTRA_TUTORIAL_SEE_HELP" || _tutorialId == "AFTER_TUTORIAL_SEE_ALL_TASKS" ||
+		_tutorialId == "EXTRA_TUTORIAL_SEE_EXTRA_HELP";
+	if (!running || _tutorialId == "UNDEF" || g_ngi->_sceneStack.size() != 2)
+		return;
+	if (manager->activateTutorial(_tutorialId))
+		return;
+	const Common::String previous = _tutorialId;
+	if (_tutorialId == "TUTORIAL_USE_TASK") {
+		_tutorialId = "AFTER_TUTORIAL_USE_TASK";
+		g_ngi->popScene();
+	} else if (_tutorialId == "AFTER_TUTORIAL_USE_TASK") {
+		_tutorialId = "TUTORIAL_SEE_COMPLETE_TASK";
+	} else if (_tutorialId == "TUTORIAL_SEE_COMPLETE_TASK") {
+		_tutorialId = "TUTORIAL_SEE_ALL_TASKS";
+	} else if (_tutorialId == "TUTORIAL_SEE_ALL_TASKS") {
+		_tutorialId = "AFTER_TUTORIAL_SEE_ALL_TASKS";
+		g_ngi->popScene();
+	} else if (_tutorialId == "AFTER_TUTORIAL_SEE_ALL_TASKS") {
+		// a hint is not scratched yet: the player is shown where the help is
+		if (_current != -1 && _tasks[_current]->_state != Task::kStateClosed) {
+			for (Foil *foil : _foils) {
+				if (!foil->isEnd())
+					_tutorialId = "EXTRA_TUTORIAL_SEE_HELP";
+			}
+		}
+	} else if (_tutorialId == "EXTRA_TUTORIAL_SEE_HELP") {
+		if (_current == -1 || !isTimerShowing())
+			return;
+		if (_tasks[_current]->_state != Task::kStateClosed) {
+			bool stopped = true;
+			for (Foil *foil : _foils)
+				stopped = stopped && foil->isStopped();
+			if (!stopped)
+				return;
+		}
+		const Sound *sound = g_ngi->findSound(SND_CMN_082);
+		if (sound && sound->isPlaying())
+			return;
+		_tutorialId = "EXTRA_TUTORIAL_SEE_EXTRA_HELP";
+	} else {
+		_tutorialId = "UNDEF";
+	}
+	if (previous != _tutorialId)
+		checkTutorial();
+}
+
+// CNotebookController::IsBookMarksHit (158FD4): hit test on the bookmark pictures
+bool Notebook::isBookMarksHit(Common::Point pos) const {
+	for (const Common::Rect &bookmark : _bookmarks) {
+		if (bookmark.contains(pos))
+			return true;
+	}
+	return false;
 }
 
 void Notebook::onHide() {
@@ -537,6 +607,8 @@ void Notebook::onUpdate(uint32 elapsed) {
 
 	if (_autoFoil)
 		removeFoil(elapsed);
+	else
+		checkTutorial();
 }
 
 // CNotebookController::RemoveFoil: the hint is revealed by itself
@@ -769,7 +841,7 @@ void Notebook::renderTaskPage() const {
 
 	// Headings: the task, and the hints while the task is open
 	text(_headingFont, Common::Rect(177, 121, 327, 151), _texts.getText("STR_TASK_CONTROLLER_QUESTION"));
-	if (task->_state != Task::kStateClosed && sceneTutorial_isCompleted())
+	if (task->_state != Task::kStateClosed && g_ngi->_tutorialManager->isTutorialCompleted())
 		text(_headingFont, Common::Rect(507, 121, 657, 151), _texts.getText("STR_TASK_CONTROLLER_HINT"));
 
 	text(_font, Common::Rect(130, 240, 380, 360), plainText(_texts.getText(task->_textId)));

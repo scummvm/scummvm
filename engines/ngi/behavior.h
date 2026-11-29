@@ -122,6 +122,8 @@ class BehaviorController : public CObject {
 	void enableAllQueuesForAni(AniObject *ani, int flag);
 
 	BehaviorMove *getAniQueue(AniObject *ani, int id1, int id2);
+	/** CBehaviorController::GetAniQueue (F362C) */
+	BehaviorMove *getAniQueue(int aniId, int queueId);
 };
 
 } // End of namespace NGI

@@ -29,25 +29,98 @@
 #include "ngi/fullpipe/inventorycontroller.h"
 #include "ngi/fullpipe/liftcontroller.h"
 #include "ngi/fullpipe/tutorialcontroller.h"
+#include "ngi/fullpipe/tutorialmanager.h"
+#include "ngi/inventory.h"
 
 namespace NGI {
 
-// CSc01Controller::OnShow: after CFPController::OnShow the margins and offsets of the camera
+// CSc01Controller::OnShow: after CFPController::OnShow the margins and offsets of the camera (the rest is in scene01_initScene), and the tutorial
+// that is active when the scene is shown again through the entrance 0 (TUTORIAL_LAST is the one of the way back)
 void Sc01Controller::onShow() {
 	FPController::onShow();
 	_marginX = 300;
 	_marginY = 200;
 	_offsetX = 400;
 	_offsetY = 300;
+
+	if (const Tutorial *active = g_ngi->_tutorialManager->findActiveTutorial()) {
+		if (_scene->_currentEntranceId == 0 && active->_id == "TUTORIAL_LAST")
+			_tutorial = "TUTORIAL_LAST";
+	}
+	if (_tutorial == "AFTER_TUTORIAL_USE_TRANSITION")
+		_tutorial = "TUTORIAL_LAST";
 }
 
-// CSc02Controller::OnShow: after CFPController::OnShow the margins and offsets of the camera
+// CSc02Controller::OnShow: after CFPController::OnShow the margins and offsets of the camera, the tutorial of the egg (the one of the ladder is over)
 void Sc02Controller::onShow() {
 	FPController::onShow();
 	_marginX = 300;
 	_marginY = 200;
 	_offsetX = 400;
 	_offsetY = 300;
+	_eggInteracting = false;
+	_tutorial = "TUTORIAL_DO_EGG";
+	g_ngi->_tutorialManager->findTutorial("TUTORIAL_USE_LADDER")->setState(4);
+}
+
+// CSc02Controller::OnHide
+void Sc02Controller::onHide() {
+	FPController::onHide();
+	_eggInteracting = false;
+}
+
+// CSc02Controller::OnMessage: the end of the egg interaction (the other messages are in the scene handler, sceneHandler02)
+void Sc02Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
+	if (message == "MSG_SC2_END_INTER")
+		_eggInteracting = false;
+	else
+		FPController::onMessage(message, param, queue);
+}
+
+// CSc02Controller::OnMouseLKeyUp: while the egg interaction INT_418 runs the touches are ignored, and after the tutorial of the egg the touch
+// goes nowhere. Not ported: CInteractionController::FindInteractionUnderCursor (the interaction INT_418 never starts the flag here)
+bool Sc02Controller::onMouseLKeyUp(uint32 id, float x, float y) {
+	static bool reported = false;
+	if (!reported) {
+		reported = true;
+		warning("STUB/untested: CSc02Controller::OnMouseLKeyUp: CInteractionController::FindInteractionUnderCursor (INT_418) is not ported");
+	}
+	if (_eggInteracting)
+		return true;
+	if (_tutorial == "AFTER_TUTORIAL_DO_EGG")
+		return true;
+	return FPController::onMouseLKeyUp(id, x, y);
+}
+
+// CSc02Controller::CheckTutorial (162F24): the tutorial of the egg (DO_EGG), then the one of the map once the egg boot is taken
+void Sc02Controller::checkTutorial() {
+	TutorialManager *manager = g_ngi->_tutorialManager.get();
+	if (!manager->isActive()) {
+		if (_tutorial != "UNDEF")
+			_tutorial = "UNDEF";
+		return;
+	}
+	if (!canInterruptManQueue() || _tutorial == "UNDEF" || g_ngi->_sceneStack.size() != 1)
+		return;
+	if (manager->activateTutorial(_tutorial))
+		return;
+	const Common::String previous = _tutorial;
+	if (_tutorial == "TUTORIAL_DO_EGG") {
+		_tutorial = "AFTER_TUTORIAL_DO_EGG";
+	} else if (_tutorial == "AFTER_TUTORIAL_DO_EGG") {
+		if (g_ngi->_inventory->getItemByName("ANI_INV_EGGBOOT")->_counter > 0) {
+			manager->findTutorial("TUTORIAL_DO_EGG")->setState(4);
+			manager->finishTutorial("TUTORIAL_USE_CONTINUE_BUTTON");
+			_tutorial = "TUTORIAL_SEE_MAP";
+		}
+	} else if (_tutorial == "TUTORIAL_SEE_MAP" && manager->findTutorial("TUTORIAL_SEE_MAP")->_state == 4) {
+		manager->finishTutorial("TUTORIAL_USE_MAP");
+		_tutorial = "UNDEF";
+	}
+	if (manager->isTutorialCompleted())
+		_tutorial = "UNDEF";
+	if (previous != _tutorial)
+		checkTutorial();
 }
 
 // CSc05Controller::OnShow: after CFPController::OnShow the margins and offsets of the camera

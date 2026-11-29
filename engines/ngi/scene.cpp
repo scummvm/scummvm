@@ -1100,6 +1100,14 @@ bool Scene::update(int counterdiff) {
 
 // The part of CScene::Update that is the scene itself: the GUI and the objects, then the physics and the z controller (the updates of the global queues
 // above are those of CGame in the original)
+bool Scene::isQueuesProcessed(bool ignoreInterruptState3) const {
+	for (const MessageQueue *queue : *g_ngi->_globalMessageQueueList) {
+		if (queue->_scene == this && !queue->_isFinished && (!ignoreInterruptState3 || queue->_interruptState != 3))
+			return true;
+	}
+	return false;
+}
+
 bool Scene::updateObjects(int counterdiff) {
 	bool changed = false;
 	if (_guiManager)

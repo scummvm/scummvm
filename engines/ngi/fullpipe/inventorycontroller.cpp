@@ -26,6 +26,8 @@
 #include "ngi/fullpipe/arcadeinterface.h"
 #include "ngi/fullpipe/inventorycontroller.h"
 #include "ngi/fullpipe/taskmanager.h"
+#include "ngi/fullpipe/tutorialcontroller.h"
+#include "ngi/fullpipe/tutorialmanager.h"
 #include "ngi/gfx.h"
 #include "ngi/guimanager.h"
 #include "ngi/input.h"
@@ -103,7 +105,7 @@ void InventoryController::onRenderBottom(Common::Point scroll) {
 // CInventoryController::OnRenderTop (199E48)
 void InventoryController::onRenderTop(Common::Point scroll) {
 	if (g_ngi->getCurrentScene()->_sceneId == SC_TUTORIAL)
-		warnOnce("CTutorialController::OnRenderAfterInventory: the tutorial scene is not ported");
+		static_cast<TutorialController *>(g_ngi->getCurrentScene()->_controller.get())->onRenderAfterInventory();
 	if (!_helperPicture)
 		_helperPicture = _scene->findPictureObjectById(PIC_SC_TUTORIAL_MARKER, 0);
 	if (_helperVisible && _helperPicture)
@@ -117,13 +119,12 @@ void InventoryController::onUpdate(uint32 elapsed) {
 	if (inventory->getItemByName("ANI_INV_COIN")->_counter > 0 && _stateHintNotebook == 0)
 		_stateHintNotebook = 1;
 	Scene *firstScene = g_ngi->getSceneInStack(0);
-	if (firstScene->_sceneId == SC_5) {
-		warnOnce("CScene::IsQueuesProcessed: the hint of the map in the scene 305 is not started");
-	}
+	if (firstScene->_sceneId == SC_5 && !firstScene->isQueuesProcessed(true) && _stateHintMap == 0)
+		_stateHintMap = 1;
 	if (_stateHintMap == 1)
-		warnOnce("CTutorialManager::ActivateTutorial ADDITIONAL_TUTORIAL_MAP is not ported");
+		g_ngi->_tutorialManager->activateTutorial("ADDITIONAL_TUTORIAL_MAP");
 	else if (_stateHintNotebook == 1)
-		warnOnce("CTutorialManager::ActivateTutorial ADDITIONAL_TUTORIAL_NOTEBOOK is not ported");
+		g_ngi->_tutorialManager->activateTutorial("ADDITIONAL_TUTORIAL_NOTEBOOK");
 
 	g_ngi->arcadeInterface().update(elapsed);
 
@@ -201,9 +202,10 @@ void InventoryController::onShow() {
 	}
 }
 
-// CInventoryController::OnGuiEvent. The map (SC_MAP), the main menu (SC_MAINMENU) and the hint helper are not ported (STUB warnings), the
-// tutorial is not a scene on the stack yet (the case of SC_TUTORIAL in the original pops it first).
+// CInventoryController::OnGuiEvent. The map (SC_MAP), the main menu (SC_MAINMENU) and the hint helper are not ported (STUB warnings). The tutorial
+// scene on the stack is popped first by the buttons that leave it.
 void InventoryController::onGuiEvent(const Common::String &id, const Common::String &event) {
+	debugC(2, kDebugEvents, "InventoryController::onGuiEvent(%s, %s)", id.c_str(), event.c_str());
 	if (event != "unpress")
 		return;
 
@@ -211,6 +213,7 @@ void InventoryController::onGuiEvent(const Common::String &id, const Common::Str
 	if (id == "PIC_INV_MAP") {
 		if (current->_sceneId == SC_TUTORIAL)
 			g_ngi->popScene();
+		_stateHintMap = 3;
 		current = g_ngi->getCurrentScene();
 		if (current->_sceneId == SC_NOTEBOOK)
 			g_ngi->popScene();
@@ -228,7 +231,15 @@ void InventoryController::onGuiEvent(const Common::String &id, const Common::Str
 		return;
 	}
 	if (id == "PIC_INV_TASK" || id == "PIC_INV_TASK_PRESSED") {
-		// the active tutorial (CTutorialManager::FindActiveTutorial) is not a scene yet: only the notebook toggles
+		// a shown extra tutorial goes back to waiting; the notebook hint ends without one
+		Tutorial *active = g_ngi->_tutorialManager->findActiveTutorial();
+		if (current->_sceneId == SC_TUTORIAL) {
+			if (active && active->_isExtra)
+				active->setState(1);
+			g_ngi->popScene();
+		}
+		if (!active || active->_isExtra)
+			_stateHintNotebook = 3;
 		current = g_ngi->getCurrentScene();
 		if (current->_sceneId == SC_NOTEBOOK)
 			g_ngi->popScene();

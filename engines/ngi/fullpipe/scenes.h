@@ -36,11 +36,8 @@ struct Swinger;
 struct WalkingBearder;
 
 int defaultUpdateCursor();
-void sceneTutorial_check();
 class BaseModalObject;
-void sceneNotebook_show();
 void sceneController_initInventory();
-bool sceneTutorial_isCompleted();
 class Chapter;
 
 int sceneIntro_updateCursor();

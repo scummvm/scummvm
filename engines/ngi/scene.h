@@ -136,6 +136,8 @@ class Scene : public Background {
 	AniObject *findAniObjectById(int obj, int a3);
 	AniObject *getStaticANIObject1ByName(const Common::String &name, int a3);
 	MessageQueue *findMessageQueue(int messageId);
+	/** CScene::IsQueuesProcessed (11FB98): copies of the template queues run in the global list */
+	bool isQueuesProcessed(bool ignoreInterruptState3) const;
 	MessageQueue *getMessageQueueByName(const Common::String &name);
 
 	void removeAni(AniObject *obj);

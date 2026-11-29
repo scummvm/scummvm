@@ -19,6 +19,7 @@
  *
  */
 
+#include "common/debug.h"
 #include "math/utils.h"
 
 #include "ngi/ngi.h"
@@ -39,6 +40,7 @@
 #include "ngi/fullpipe/notebook.h"
 #include "ngi/fullpipe/taskmanager.h"
 #include "ngi/fullpipe/tutorialcontroller.h"
+#include "ngi/motion.h"
 #include "ngi/fullpipe/tutorialmanager.h"
 
 namespace NGI {
@@ -227,9 +229,9 @@ void TutorialController::setExitManagerActivity() {
 			exits.getExitNum(i)->setState(0);
 	}
 	if (tutorial->_id == "TUTORIAL_USE_TRANSITION")
-		exits.find(PIC_SC1_RTRUBA)->setState(1);
+		exits.setExitState(PIC_SC1_RTRUBA, 1);
 	else if (tutorial->_id == "TUTORIAL_USE_LADDER")
-		exits.find(PIC_SC3_LADDER)->setState(1);
+		exits.setExitState(PIC_SC3_LADDER, 1);
 }
 
 // CTutorialController::ResetExitManagerActivity (1A4140)
@@ -261,7 +263,7 @@ void TutorialController::setInventoryItemsActivity() {
 			inventoryButton("PIC_INV_TASK")->deactivate();
 		}
 	}
-	g_ngi->_exitManager->find(PIC_SC1_RTRUBA)->setState(0);
+	g_ngi->_exitManager->setExitState(PIC_SC1_RTRUBA, 0);
 }
 
 // CTutorialController::ResetInventoryItemsActivity (1A45FC)
@@ -296,8 +298,8 @@ void TutorialController::start() {
 		inventoryController()->setHelperVisible(true);
 	}
 	// the man does not rotate while he falls
-	_scene->_behaviorController->getAniQueue(_man, ANI_SC_TUTORIAL_BEARDED, QU_SC_TUTORIAL_BEARDED_ROTATE)->_flags |= 1;
-	_scene->_behaviorController->getAniQueue(_man, ANI_SC_TUTORIAL_BEARDED, QU_SC_TUTORIAL_BEARDED_ROTATE_MIRROR)->_flags |= 1;
+	_scene->_behaviorController->getAniQueue(ANI_SC_TUTORIAL_BEARDED, QU_SC_TUTORIAL_BEARDED_ROTATE)->_flags |= 1;
+	_scene->_behaviorController->getAniQueue(ANI_SC_TUTORIAL_BEARDED, QU_SC_TUTORIAL_BEARDED_ROTATE_MIRROR)->_flags |= 1;
 }
 
 // CTutorialController::Finish (1A32BC): the man rises
@@ -555,8 +557,8 @@ void TutorialController::loadLayout() {
 		tutorial->_arrows[0].shown = false;
 	}
 	// the man rotates now
-	_scene->_behaviorController->getAniQueue(_man, ANI_SC_TUTORIAL_BEARDED, QU_SC_TUTORIAL_BEARDED_ROTATE)->_flags &= ~1;
-	_scene->_behaviorController->getAniQueue(_man, ANI_SC_TUTORIAL_BEARDED, QU_SC_TUTORIAL_BEARDED_ROTATE_MIRROR)->_flags &= ~1;
+	_scene->_behaviorController->getAniQueue(ANI_SC_TUTORIAL_BEARDED, QU_SC_TUTORIAL_BEARDED_ROTATE)->_flags &= ~1;
+	_scene->_behaviorController->getAniQueue(ANI_SC_TUTORIAL_BEARDED, QU_SC_TUTORIAL_BEARDED_ROTATE_MIRROR)->_flags &= ~1;
 	_state = 2;
 }
 
@@ -569,8 +571,11 @@ void TutorialController::addContinueBtnIfNeed(float x, float y, int action) {
 	if (!_button->_visible) {
 		if (!tutorial)
 			return;
-		if (tutorial->_id == "TUTORIAL_MOVE_MAN" && action == 3 && g_ngi->_sceneStack.size() == 2)
-			warnOnce("CTutorialController::AddContinueBtnIfNeed: the MOVE_MAN test of the controller of the scene below is not ported");
+		// finger up on the motion graph of the scene below: the man was sent there
+		if (tutorial->_id == "TUTORIAL_MOVE_MAN" && action == 3 && g_ngi->_sceneStack.size() == 2) {
+			if (sceneBelow()->_motionController->checkPoint((int)x, (int)y))
+				finish();
+		}
 	} else if (!tutorial) {
 		return;
 	}
@@ -682,6 +687,12 @@ int TutorialController::getCursorType(float x, float y) {
 // the tutorials without zone are FIRST, SEE_TASK and USE_TASK (the touch does not pass), SEE_ALL_TASKS, SEE_EGGEATER and LAST (it passes). Not ported:
 // the arcade tutorials, EXTRA_TUTORIAL_SEE_EXTRA_HELP and TUTORIAL_USE_MAP (their tutorials are not started yet), they let the touch pass.
 bool TutorialController::passMouseActions(float x, float y, int action) {
+	const bool pass = passMouseActionsZone(x, y, action);
+	debugC(2, kDebugEvents, "TutorialController::passMouseActions(%g, %g, %d) = %d", x, y, action, pass);
+	return pass;
+}
+
+bool TutorialController::passMouseActionsZone(float x, float y, int action) {
 	if (_state == 1)
 		return false;
 	Tutorial *tutorial = g_ngi->_tutorialManager->findActiveTutorial();
@@ -696,12 +707,18 @@ bool TutorialController::passMouseActions(float x, float y, int action) {
 		return true;
 
 	Scene *scene = g_ngi->getSceneInStack(0);
-	if (id == "TUTORIAL_MOVE_MAN")
-		return g_ngi->_sceneStack.size() >= 2;
+	if (id == "TUTORIAL_MOVE_MAN") {
+		// passes when no interaction is under the finger and it is on the motion graph of the scene below
+		if (g_ngi->_sceneStack.size() < 2)
+			return false;
+		warnOnce("STUB/untested: CTutorialController::PassMouseActions: CInteractionController::FindInteractionUnderCursor is not ported");
+		return sceneBelow()->_motionController->checkPoint((int)x, (int)y);
+	}
 	// object hit: finger up finishes (CTutorialController::Finish), a touch in the zone passes
 	if (id == "TUTORIAL_USE_TRANSITION" || id == "TUTORIAL_USE_LADDER") {
 		Exit *exit = g_ngi->_exitManager->find(id == "TUTORIAL_USE_TRANSITION" ? PIC_SC1_RTRUBA : PIC_SC3_LADDER);
-		if (!exit->hitPicture(x, y))
+		// (the exits of a scene that was not visited are not made yet, see ExitManager::init)
+		if (!exit || !exit->hitPicture(x, y))
 			return false;
 		if (_state == 3)
 			return false;
@@ -714,8 +731,12 @@ bool TutorialController::passMouseActions(float x, float y, int action) {
 		return boot && boot->hit(x, y);
 	}
 	if (id == "TUTORIAL_SEE_COMPLETE_TASK") {
-		warnOnce("CNotebookController::IsBookMarksHit: the bookmarks of the notebook are not tested");
-		return false;
+		// the bookmarks of the notebook, the scene over the one of the game
+		if (!g_ngi->getSceneInStack(1)->_controller || !static_cast<Notebook *>(g_ngi->getSceneInStack(1)->_controller.get())->isBookMarksHit(Common::Point((int)x, (int)y)))
+			return false;
+		if (action == 3)
+			finish();
+		return true;
 	}
 	if (id == "TUTORIAL_DO_EGG" || id == "TUTORIAL_GIVE_EGG") {
 		if (g_ngi->_inputController->getObject())
@@ -723,7 +744,7 @@ bool TutorialController::passMouseActions(float x, float y, int action) {
 		return false;
 	}
 	if (id == "TUTORIAL_USE_CONTINUE_BUTTON") {
-		PictureObject *continueButton = scene->findPictureObjectById(PIC_MNU_CONTINUE, 0);
+		PictureObject *continueButton = g_ngi->getSceneInStack(1)->findPictureObjectById(PIC_MNU_CONTINUE, 0);
 		if (!continueButton || !continueButton->hit(x, y))
 			return false;
 		if (action == 3)

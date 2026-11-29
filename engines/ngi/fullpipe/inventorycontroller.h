@@ -32,12 +32,8 @@ class GuiElement;
 class PictureObject;
 class XmlNode;
 
-/**
- * Android: CInventoryController (ISceneController), the controller of the inventory scene (the scene 0, CInventory): the bar over the game scenes with
- * the items and the buttons of the map, the menu, the notebook and the skip buttons. It scrolls the bar out of the screen for an arcade (ScrollOut,
- * ScrollIn, OnUpdate), darkens the bar (OnRenderBottom) and keeps the buttons of the tasks. The comments give the offsets of the fields in the original.
- * Not ported: the tutorials that OnUpdate starts (CTutorialManager::ActivateTutorial), the tutorial scene in OnRenderTop and the hint helper.
- */
+/** CInventoryController, the controller of the inventory scene 0 (CInventory): the bar with items
+    and buttons; scrolls out for an arcade, darkens the bar. Not ported: CObjHelperManager */
 class InventoryController : public ISceneController {
 public:
 	explicit InventoryController(int sceneId);

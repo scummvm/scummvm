@@ -39,6 +39,7 @@
 #include "ngi/fullpipe/fpcontroller.h"
 #include "ngi/font.h"
 #include "ngi/fullpipe/tremble.h"
+#include "ngi/fullpipe/tutorialmanager.h"
 #include "ngi/interaction.h"
 
 namespace NGI {
@@ -580,7 +581,7 @@ void NGIEngine::updateSceneLogic(uint32 elapsed) {
 	// CFPController::OnUpdate
 	if (_tremble && _currentScene) {
 		// the hint only shakes when nothing else is going on: the tutorial is completed and none is shown
-		const bool idle = sceneTutorial_isCompleted() && !isDialogShown();
+		const bool idle = _tutorialManager->isTutorialCompleted() && !isDialogShown();
 		_tremble->onUpdate(elapsed, idle);
 	}
 	if (_taskManager)

@@ -762,7 +762,6 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 			processMessages();
 		if (usesXMLProject() && !isDialogShown() && !_gameLoader->_preloadSceneId) {
 			updateSceneLogic(elapsed);
-			sceneTutorial_check();
 		}
 	}
 	const bool renderScene = !_modalObject;

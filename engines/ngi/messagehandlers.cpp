@@ -518,12 +518,23 @@ int global_messageHandler3(Command *cmd) {
 	}
 }
 
+// Android dialogs run queues of their own scenes over the scene below; Windows queues have none
+static Scene *queueScene(const Command *cmd) {
+	if (g_ngi->_gameVersion >= 201509 && cmd->_parId) {
+		const MessageQueue *queue = g_ngi->_globalMessageQueueList->getMessageQueueById(cmd->_parId);
+		if (queue && queue->_scene)
+			return queue->_scene;
+	}
+	return g_ngi->_currentScene;
+}
+
 int global_messageHandler4(Command *cmd) {
 	AniObject *ani = nullptr;
+	Scene *scene = queueScene(cmd);
 
 	switch (cmd->_cmd) {
 	case kCmdQueue: {
-		MessageQueue *source = g_ngi->_currentScene ? g_ngi->_currentScene->findMessageQueue(cmd->_messageNum) : nullptr;
+		MessageQueue *source = scene ? scene->findMessageQueue(cmd->_messageNum) : nullptr;
 		if (!source) {
 			warning("Could not find message queue %d", cmd->_messageNum);
 			if (!(cmd->_excFlags & 1))
@@ -544,10 +555,10 @@ int global_messageHandler4(Command *cmd) {
 		break;
 	}
 	case kCmdSetAniQueue:
-		if (!g_ngi->_currentScene)
+		if (!scene)
 			break;
 
-		ani = g_ngi->_currentScene->findAniObjectById(cmd->_parentId, cmd->_param);
+		ani = scene->findAniObjectById(cmd->_parentId, cmd->_param);
 		if (!ani)
 			break;
 
@@ -555,10 +566,10 @@ int global_messageHandler4(Command *cmd) {
 		break;
 
 	case kCmdStartMovement: {
-		if (!g_ngi->_currentScene)
+		if (!scene)
 			break;
 
-		ani = g_ngi->_currentScene->findAniObjectById(cmd->_parentId, cmd->_param);
+		ani = scene->findAniObjectById(cmd->_parentId, cmd->_param);
 		if (!ani)
 			break;
 
@@ -571,10 +582,10 @@ int global_messageHandler4(Command *cmd) {
 		break;
 	}
 	case kCmdStartAnimEx:
-		if (!g_ngi->_currentScene)
+		if (!scene)
 			break;
 
-		ani = g_ngi->_currentScene->findAniObjectById(cmd->_parentId, cmd->_param);
+		ani = scene->findAniObjectById(cmd->_parentId, cmd->_param);
 		if (!ani)
 			break;
 
@@ -582,10 +593,10 @@ int global_messageHandler4(Command *cmd) {
 		break;
 
 	case kCmdStartSliding: {
-		if (!g_ngi->_currentScene)
+		if (!scene)
 			break;
 
-		ani = g_ngi->_currentScene->findAniObjectById(cmd->_parentId, cmd->_param);
+		ani = scene->findAniObjectById(cmd->_parentId, cmd->_param);
 		if (!ani)
 			break;
 
@@ -605,10 +616,10 @@ int global_messageHandler4(Command *cmd) {
 		break;
 	}
 	case kCmdPlayIdle:
-		if (!g_ngi->_currentScene)
+		if (!scene)
 			break;
 
-		ani = g_ngi->_currentScene->findAniObjectById(cmd->_parentId, cmd->_param);
+		ani = scene->findAniObjectById(cmd->_parentId, cmd->_param);
 		if (!ani)
 			break;
 
@@ -619,17 +630,17 @@ int global_messageHandler4(Command *cmd) {
 		// Nop in original
 		break;
 	case kCmdSetSceneY:
-		g_ngi->_currentScene->_y = cmd->_messageNum - cmd->_messageNum % g_ngi->_scrollSpeed;
+		scene->_y = cmd->_messageNum - cmd->_messageNum % g_ngi->_scrollSpeed;
 		break;
 
 	case kCmdSetSceneX:
-		g_ngi->_currentScene->_x = cmd->_messageNum - cmd->_messageNum % g_ngi->_scrollSpeed;
+		scene->_x = cmd->_messageNum - cmd->_messageNum % g_ngi->_scrollSpeed;
 		break;
 
 	case kCmdMoveToStatic: {
-		if (!g_ngi->_currentScene)
+		if (!scene)
 			break;
-		ani = g_ngi->_currentScene->findAniObjectById(cmd->_parentId, cmd->_param);
+		ani = scene->findAniObjectById(cmd->_parentId, cmd->_param);
 		if (!ani)
 			break;
 
@@ -650,10 +661,10 @@ int global_messageHandler4(Command *cmd) {
 		break;
 	}
 	case kCmdSetStatic:
-		if (!g_ngi->_currentScene)
+		if (!scene)
 			break;
 
-		ani = g_ngi->_currentScene->findAniObjectById(cmd->_parentId, cmd->_param);
+		ani = scene->findAniObjectById(cmd->_parentId, cmd->_param);
 		if (!ani)
 			break;
 
@@ -662,10 +673,10 @@ int global_messageHandler4(Command *cmd) {
 		break;
 
 	case kCmdHide:
-		if (!g_ngi->_currentScene)
+		if (!scene)
 			break;
 
-		ani = g_ngi->_currentScene->findAniObjectById(cmd->_parentId, cmd->_param);
+		ani = scene->findAniObjectById(cmd->_parentId, cmd->_param);
 		if (!ani)
 			break;
 
@@ -673,18 +684,18 @@ int global_messageHandler4(Command *cmd) {
 		break;
 
 	case kCmdShowFromScene:
-		if (!g_ngi->_currentScene || g_ngi->_currentScene->findAniObjectById(cmd->_parentId, cmd->_param) == nullptr) {
+		if (!scene || scene->findAniObjectById(cmd->_parentId, cmd->_param) == nullptr) {
 			ani = g_ngi->findScene(cmd->_invId)->findAniObjectById(cmd->_parentId, -1);
 			if (ani) {
 				ani = new AniObject(ani);
-				g_ngi->_currentScene->addAni(ani, 1);
+				scene->addAni(ani, 1);
 			}
 		}
 
 		// fall through
 	case kCmdShow:
-		if (g_ngi->_currentScene)
-			ani = g_ngi->_currentScene->findAniObjectById(cmd->_parentId, cmd->_param);
+		if (scene)
+			ani = scene->findAniObjectById(cmd->_parentId, cmd->_param);
 
 		if (!ani)
 			break;
@@ -702,10 +713,10 @@ int global_messageHandler4(Command *cmd) {
 		break;
 
 	case kCmdShow2:
-		if (!g_ngi->_currentScene)
+		if (!scene)
 			break;
 
-		ani = g_ngi->_currentScene->findAniObjectById(cmd->_parentId, cmd->_param);
+		ani = scene->findAniObjectById(cmd->_parentId, cmd->_param);
 		if (!ani)
 			break;
 
@@ -716,34 +727,34 @@ int global_messageHandler4(Command *cmd) {
 		break;
 
 	case kCmdScrollScene: {
-		if (!g_ngi->_currentScene->_pictureObjects.size())
+		if (!scene->_pictureObjects.size())
 			break;
 
 		int offX = g_ngi->_scrollSpeed * (cmd->_x / g_ngi->_scrollSpeed);
 		int offY = g_ngi->_scrollSpeed * (cmd->_y / g_ngi->_scrollSpeed);
 
 		if (cmd->_messageNum) {
-			g_ngi->_currentScene->_x = offX - g_ngi->_sceneRect.left;
-			g_ngi->_currentScene->_y = offY - g_ngi->_sceneRect.top;
+			scene->_x = offX - g_ngi->_sceneRect.left;
+			scene->_y = offY - g_ngi->_sceneRect.top;
 
 			if (cmd->_wait) {
-				g_ngi->_currentScene->_messageQueueId = cmd->_parId;
+				scene->_messageQueueId = cmd->_parId;
 			}
 		} else {
 			g_ngi->_sceneRect.translate(offX - g_ngi->_sceneRect.left, offY - g_ngi->_sceneRect.top);
 
-			g_ngi->_currentScene->_x = 0;
-			g_ngi->_currentScene->_y = 0;
+			scene->_x = 0;
+			scene->_y = 0;
 
-			g_ngi->_currentScene->updateScrolling2();
+			scene->updateScrolling2();
 		}
 		break;
 	}
 	case kCmdSetFlags:
-		if (!g_ngi->_currentScene)
+		if (!scene)
 			break;
 
-		ani = g_ngi->_currentScene->findAniObjectById(cmd->_parentId, cmd->_param);
+		ani = scene->findAniObjectById(cmd->_parentId, cmd->_param);
 		if (!ani)
 			break;
 

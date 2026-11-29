@@ -75,15 +75,11 @@ void scene01_initObjects(Scene *sc, int entrance, bool eggUncracked) {
 }
 
 // CSc01Controller::OnGuiEvent: the skip button of the tutorial (BTN_SKIP of the inventory) deactivates the tutorials, hides the helper of the inventory
-// and itself and shows the exits of the scenes 1 and 3. The two variables are what the tutorial of ModalTutorial (sceneTutorial.cpp) reads, until the
-// controller of the tutorials replaces it (D05/D19).
+// and itself and shows the exits of the scenes 1 and 3.
 void Sc01Controller::onGuiEvent(const Common::String &id, const Common::String &event) {
 	FPController::onGuiEvent(id, event);
 	if (event != "unpress" || id != "BTN_SKIP")
 		return;
-	GameVar *root = g_ngi->getGameLoaderGameVar();
-	root->setSubVarAsInt("TutorialDisabled", 1);
-	root->setSubVarAsInt("Scene1ExitsDisabled", 0);
 	g_ngi->_tutorialManager->deactivate();
 	static_cast<InventoryController *>(g_ngi->_inventory->_controller.get())->setHelperVisible(false);
 	if (GuiElement *button = g_ngi->_inventory->_guiManager->getElement("BTN_SKIP"))
@@ -99,10 +95,47 @@ void Sc01Controller::onGuiEvent(const Common::String &id, const Common::String &
 bool Sc01Controller::isInventoryEnabled() {
 	GuiElement *skip = g_ngi->_inventory->_guiManager ? g_ngi->_inventory->_guiManager->getElement("BTN_SKIP") : nullptr;
 	CursorController *cursor = g_ngi->_inputController;
-	bool running = false;
-	for (const MessageQueue *queue : *g_ngi->_globalMessageQueueList)
-		running = running || (queue->_queueId == QU_SC1_ENTER && !queue->_isFinished);
-	return !running || (skip && skip->hit(Common::Point(cursor->_hotSceneX, cursor->_hotSceneY)));
+	return !isEntranceQueueRunning() || (skip && skip->hit(Common::Point(cursor->_hotSceneX, cursor->_hotSceneY)));
+}
+
+bool Sc01Controller::isEntranceQueueRunning() const {
+	for (const MessageQueue *queue : *g_ngi->_globalMessageQueueList) {
+		if (queue->_queueId == QU_SC1_ENTER && !queue->_isFinished)
+			return true;
+	}
+	return false;
+}
+
+// CSc01Controller::CheckTutorial (1625D8): the tutorials of the first scene follow each other, FIRST, MOVE_MAN, SEE_TASK, USE_TRANSITION; the next one
+// is activated when the one before has ended (ActivateTutorial fails then, as it is not waiting or active any more)
+void Sc01Controller::checkTutorial() {
+	TutorialManager *manager = g_ngi->_tutorialManager.get();
+	if (!manager->isActive()) {
+		if (_tutorial != "UNDEF")
+			_tutorial = "UNDEF";
+		return;
+	}
+	if (isEntranceQueueRunning())
+		return;
+	if (_tutorial == "AFTER_TUTORIAL_USE_TRANSITION" || _tutorial == "UNDEF")
+		return;
+	if (g_ngi->_sceneStack.size() != 1)
+		return;
+	if (manager->activateTutorial(_tutorial))
+		return;
+	const Common::String previous = _tutorial;
+	if (_tutorial == "TUTORIAL_FIRST")
+		_tutorial = "TUTORIAL_MOVE_MAN";
+	else if (_tutorial == "TUTORIAL_MOVE_MAN")
+		_tutorial = "TUTORIAL_SEE_TASK";
+	else if (_tutorial == "TUTORIAL_SEE_TASK")
+		_tutorial = "TUTORIAL_USE_TRANSITION";
+	else if (_tutorial == "TUTORIAL_USE_TRANSITION")
+		_tutorial = "AFTER_TUTORIAL_USE_TRANSITION";
+	else if (_tutorial != "AFTER_TUTORIAL_USE_TRANSITION")
+		_tutorial = "UNDEF";
+	if (previous != _tutorial)
+		checkTutorial();
 }
 
 void scene01_initScene(Scene *sc, int entrance) {
@@ -129,13 +162,15 @@ int sceneHandler01(Command *cmd) {
 		return 0;
 
 	if (g_ngi->isAndroidFullPipe() && !cmd->_messageName.empty()) {
+		// a named message goes to the scene on top of the stack (CMessageQueue::ExecuteCmdMsg)
+		if (g_ngi->getCurrentScene() != g_ngi->_currentScene)
+			return 0;
 		if (cmd->_messageName == "MSG_ENABLE_BHV_SOUND") {
 			if (g_ngi->_currentScene->_behaviorController)
 				g_ngi->_currentScene->_behaviorController->enableAllMusic();
 			return 0;
 		}
 		if (cmd->_messageName == "MSG_DISABLE_EXIT_MANAGER") {
-			g_ngi->getGameLoaderGameVar()->setSubVarAsInt("Scene1ExitsDisabled", 1);
 			// CSc01Controller::OnMessage: the helper of the inventory, the exits of the scene are hidden, the skip button shows
 			static_cast<InventoryController *>(g_ngi->_inventory->_controller.get())->setHelperVisible(true);
 			for (uint i = 0; i < g_ngi->_exitManager->getNumExits(); i++) {

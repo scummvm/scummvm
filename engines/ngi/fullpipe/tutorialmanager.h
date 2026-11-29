@@ -85,6 +85,7 @@ public:
 	/** CTutorialManager::Init: reads the file */
 	void init(const char *path);
 	void activate() { _active = true; }
+	bool isActive() const { return _active; }
 	/** CTutorialManager::Deactivate: the tutorials that are not extra and not arcade finish */
 	void deactivate();
 	Tutorial *findTutorial(const Common::String &id) const;

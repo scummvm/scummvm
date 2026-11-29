@@ -24,6 +24,7 @@
 #include "ngi/guimanager.h"
 #include "ngi/font.h"
 #include "ngi/ngi.h"
+#include "ngi/inventory.h"
 #include "ngi/scene.h"
 
 namespace NGI {
@@ -36,6 +37,11 @@ static int resourceId(const Common::StringMap &attrs, const char *key, const Obj
 static bool guiFlag(const Common::StringMap &attrs, const char *key, bool fallback) {
 	const Common::String value = attrs.getValOrDefault(key, fallback ? "1" : "0");
 	return value == "1" || value == "true" || value == "yes";
+}
+
+// CGame::FindScene for the element pictures: scene 0 is the inventory, not in the project
+static Scene *guiSourceScene(GameProject &project, int sceneId) {
+	return sceneId == 0 && g_ngi->_inventory ? static_cast<Scene *>(g_ngi->_inventory) : project.findScene(sceneId);
 }
 
 GuiElement::GuiElement(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids) :
@@ -67,7 +73,7 @@ GuiElement::GuiElement(Scene &scene, const Common::StringMap &attrs, const Objec
 }
 
 void GuiElement::load(GameProject &project) {
-	Scene *source = project.findScene(_sourceScene);
+	Scene *source = guiSourceScene(project, _sourceScene);
 	_picture = source && _pictureId ? source->findPictureObjectById(_pictureId, 0) : nullptr;
 	if (_picture) {
 		if (!_hasX)
@@ -109,7 +115,7 @@ GuiProgressBar::GuiProgressBar(Scene &scene, const Common::StringMap &attrs, con
 
 void GuiProgressBar::load(GameProject &project) {
 	GuiElement::load(project);
-	Scene *source = project.findScene(_sourceScene);
+	Scene *source = guiSourceScene(project, _sourceScene);
 	_vis = source && _visId ? source->findPictureObjectById(_visId, 0) : nullptr;
 	if (_vis) {
 		if (!_hasX)
@@ -192,7 +198,7 @@ GuiButton::GuiButton(Scene &scene, const Common::StringMap &attrs, const ObjectI
 
 void GuiButton::load(GameProject &project) {
 	GuiElement::load(project);
-	Scene *source = project.findScene(_sourceScene);
+	Scene *source = guiSourceScene(project, _sourceScene);
 	PictureObject *first = _picture;
 	for (int i = 0; source && i < kNumStates; ++i) {
 		if (_pictureIds[i])

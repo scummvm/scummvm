@@ -35,6 +35,9 @@
 #include "ngi/font.h"
 #include "ngi/fullpipe/taskmanager.h"
 #include "ngi/fullpipe/sc03controller.h"
+#include "ngi/fullpipe/tutorialmanager.h"
+#include "ngi/inventory.h"
+#include "ngi/input.h"
 
 namespace NGI {
 
@@ -58,11 +61,82 @@ void Sc03Controller::onShow() {
 	_marginY = 200;
 	_offsetX = 400;
 	_offsetY = 300;
+	_boot = _scene->findAniObjectById(ANI_SC4_BOOT, 0);
 }
 
 // CSc03Controller::IsInventoryEnabled: CTutorialManager::IsTutorialCompleted
 bool Sc03Controller::isInventoryEnabled() {
-	return sceneTutorial_isCompleted();
+	return g_ngi->_tutorialManager->isTutorialCompleted();
+}
+
+// CSc03Controller::OnMouseLKeyDown and OnMouseLKeyUp (1644A0, 164518): after the tutorial of the ladder or of the egg the touch goes nowhere, and
+// after the tutorial of the boot only a touch on the boot counts. Then the base class, then CLift::OnButtonDown / OnButtonUp (they stay in
+// FPController::onTap and the lift code of the scene, D02/D17).
+bool Sc03Controller::tutorialBlocksTouch() const {
+	if (_tutorial == "AFTER_TUTORIAL_USE_LADDER" || _tutorial == "AFTER_TUTORIAL_GIVE_EGG")
+		return true;
+	return _tutorial == "AFTER_TUTORIAL_MAKE_TASK_BOOT" && _boot != g_ngi->_inputController->getHitObject();
+}
+
+bool Sc03Controller::onMouseLKeyDown(uint32 id, float x, float y) {
+	if (tutorialBlocksTouch())
+		return true;
+	return FPController::onMouseLKeyDown(id, x, y);
+}
+
+bool Sc03Controller::onMouseLKeyUp(uint32 id, float x, float y) {
+	if (tutorialBlocksTouch())
+		return true;
+	return FPController::onMouseLKeyUp(id, x, y);
+}
+
+bool Sc03Controller::hasEggBootOrEaten() const {
+	return g_ngi->_inventory->getItemByName("ANI_INV_EGGBOOT")->_counter > 0 || g_vars->swallowedEgg1->_value.intValue != 0;
+}
+
+// CSc03Controller::CheckTutorial (163834): the tutorials of the third scene, MAKE_TASK_BOOT, SEE_INVENTORY, USE_LADDER, GIVE_EGG, LAST: each is
+// followed by "AFTER_...", that waits for what the player has to do (the boot, an egg) before the next one is activated
+void Sc03Controller::checkTutorial() {
+	TutorialManager *manager = g_ngi->_tutorialManager.get();
+	if (!manager->isActive()) {
+		if (_tutorial != "UNDEF")
+			_tutorial = "UNDEF";
+		return;
+	}
+	if (!canInterruptManQueue() || _tutorial == "UNDEF" || g_ngi->_sceneStack.size() != 1)
+		return;
+	if (manager->activateTutorial(_tutorial))
+		return;
+	const Common::String previous = _tutorial;
+	if (_tutorial == "TUTORIAL_MAKE_TASK_BOOT") {
+		_tutorial = "AFTER_TUTORIAL_MAKE_TASK_BOOT";
+	} else if (_tutorial == "AFTER_TUTORIAL_MAKE_TASK_BOOT") {
+		if (g_ngi->_inventory->getItemByName("ANI_INV_BOOT")->_counter > 0 || hasEggBootOrEaten()) {
+			manager->findTutorial("TUTORIAL_MAKE_TASK_BOOT")->setState(4);
+			_tutorial = "TUTORIAL_SEE_INVENTORY";
+		}
+	} else if (_tutorial == "TUTORIAL_SEE_INVENTORY") {
+		_tutorial = "AFTER_TUTORIAL_SEE_INVENTORY";
+	} else if (_tutorial == "AFTER_TUTORIAL_SEE_INVENTORY") {
+		g_ngi->_taskManager->showActiveTaskDialog(true);
+		_tutorial = "TUTORIAL_USE_LADDER";
+	} else if (_tutorial == "TUTORIAL_USE_LADDER") {
+		_tutorial = "AFTER_TUTORIAL_USE_LADDER";
+	} else if (_tutorial == "AFTER_TUTORIAL_USE_LADDER") {
+		if (hasEggBootOrEaten())
+			_tutorial = "TUTORIAL_GIVE_EGG";
+	} else if (_tutorial == "TUTORIAL_GIVE_EGG") {
+		_tutorial = "AFTER_TUTORIAL_GIVE_EGG";
+	} else if (_tutorial == "AFTER_TUTORIAL_GIVE_EGG") {
+		if (g_ngi->_inventory->getItemByName("ANI_INV_EGGBOOT")->_counter == 0) {
+			manager->findTutorial("TUTORIAL_GIVE_EGG")->setState(4);
+			_tutorial = "TUTORIAL_LAST";
+		}
+	} else {
+		_tutorial = "UNDEF";
+	}
+	if (previous != _tutorial)
+		checkTutorial();
 }
 
 // CSc03Controller::OnRender: a cloud with the text at a fixed place of the screen
@@ -431,7 +505,7 @@ int sceneHandler03(Command *ex) {
 
 			// Android: CFPController scrolls, Scene::update runs behaviors; CSc03Controller::OnUpdate: hint
 			if (g_ngi->isAndroidFullPipe()) {
-				if (g_vars->scene03_hintTimer != -1 && sceneTutorial_isCompleted()) {
+				if (g_vars->scene03_hintTimer != -1 && g_ngi->_tutorialManager->isTutorialCompleted()) {
 					const int time = g_vars->scene03_hintTimer + (int)ex->_param;
 					g_vars->scene03_hintTimer = time < kEatenHintDuration ? time : -1;
 				}

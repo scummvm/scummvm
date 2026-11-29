@@ -26,14 +26,30 @@
 
 namespace NGI {
 
-/** Android: CSc03Controller. Only the parts that are ported: OnShow (the camera margins) and OnRender (the hint over the scene) */
+class AniObject;
+
+/** Android: CSc03Controller. Only the parts that are ported: OnShow (the camera margins), OnRender (the hint over the scene) and the tutorials */
 class Sc03Controller : public FPController {
 public:
-	explicit Sc03Controller(int sceneId) : FPController(sceneId) {}
+	explicit Sc03Controller(int sceneId) : FPController(sceneId), _tutorial("TUTORIAL_MAKE_TASK_BOOT") {}
 
 	void onShow() override;
 	void onRender(Common::Point scroll) override;
 	bool isInventoryEnabled() override;
+	bool onMouseLKeyDown(uint32 id, float x, float y) override;
+	bool onMouseLKeyUp(uint32 id, float x, float y) override;
+	void checkTutorial() override;
+
+private:
+	/** +216: the next tutorial of the scene, "UNDEF" when there is none */
+	Common::String _tutorial;
+	/** +220: ANI_SC3_BOOT of the scene (found by OnShow) */
+	AniObject *_boot = nullptr;
+
+	/** the part of OnMouseLKeyDown and OnMouseLKeyUp that the tutorials decide */
+	bool tutorialBlocksTouch() const;
+	/** The egg boot of the inventory is there, or an egg was swallowed */
+	bool hasEggBootOrEaten() const;
 };
 
 } // End of namespace NGI
