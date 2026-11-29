@@ -102,6 +102,8 @@ static bool boolArg(const Command *cmd, const char *name) {
 	return value == "1" || value.equalsIgnoreCase("true");
 }
 
+static void cameraScrollTo(float dx, float dy);
+
 // CFPController::ExecCmdScroll
 static void execScroll(Scene *scene, Command *cmd) {
 	if (scene->_pictureObjects.empty())
@@ -126,11 +128,15 @@ static void execScroll(Scene *scene, Command *cmd) {
 			y = sceneSize.y - viewHeight;
 	}
 
-	// With scroll=1 the original scrolls smoothly (CFPController::UpdateScroll); the camera jumps here
-	scene->_x = (int)x;
-	scene->_y = (int)y;
-	if (scene == g_ngi->_currentScene)
-		g_ngi->_sceneRect.moveTo((int)x, (int)y);
+	if (boolArg(cmd, "scroll") && scene == g_ngi->_currentScene) {
+		// the camera moves towards the point (CFPController +52/+56), 3 pixels every 10 ms, see sceneCamera_update
+		cameraScrollTo(x - scene->_x, y - scene->_y);
+	} else {
+		scene->_x = (int)x;
+		scene->_y = (int)y;
+		if (scene == g_ngi->_currentScene)
+			g_ngi->_sceneRect.moveTo((int)x, (int)y);
+	}
 
 	cmd->_args["x"] = Common::String::format("%d", (int)x);
 	cmd->_args["y"] = Common::String::format("%d", (int)y);
@@ -203,6 +209,8 @@ struct Camera {
 	uint32 elapsed = 0; // CFPController +68: the time that is not used yet, 10 ms per step
 	bool scrollX = true; // +64
 	bool scrollY = true; // +65
+	bool followHero = true; // +60: the object the camera follows (the hero), 0 while a scene controller moves the camera itself
+	bool smooth = false; // +188: a SET_SCROLL command with scroll=1 is moving the camera
 	// the margins of the scene controllers (CSc02Controller::CSc02Controller ...): +36, +40, +44, +48
 	float marginX = 300;
 	float marginY = 200;
@@ -211,6 +219,34 @@ struct Camera {
 };
 
 Camera g_camera;
+
+} // End of anonymous namespace
+
+static void cameraScrollTo(float dx, float dy) {
+	g_camera.targetX = dx;
+	g_camera.targetY = dy;
+	g_camera.smooth = true;
+}
+
+void sceneCamera_setFollowHero(bool follow) {
+	g_camera.followHero = follow;
+}
+
+void sceneCamera_setScrollTarget(float dx) {
+	g_camera.smooth = true;
+	g_camera.targetX = dx;
+}
+
+// CFPController::UpdateCmdScroll: true while the camera is still on its way to the point of the SET_SCROLL command
+bool sceneCamera_updateCmdScroll(const Command *cmd) {
+	const Scene *scene = g_ngi->_currentScene;
+	if (fabsf(scene->_x - floatArg(cmd, "x", 0.0f)) >= 3.0f || fabsf(scene->_y - floatArg(cmd, "y", 0.0f)) >= 3.0f)
+		return true;
+	g_camera.smooth = false;
+	return false;
+}
+
+namespace {
 
 float cameraViewWidth() { return g_ngi->gameWidth(); }
 float cameraViewHeight() { return g_ngi->_backgroundSurface.h; }
@@ -373,6 +409,16 @@ void sceneCamera_onShow(Scene &scene, int entranceId) {
 		scene._y = 0;
 	}
 	g_ngi->_sceneRect.moveTo(scene._x, scene._y);
+
+	// CFPController::EnableArcadeButton(IsCheater): the "Arcade" button of scenes 4, 8 and 11 is only there for a cheater (there is no cheat mode here)
+	if (PictureObject *button = scene.findPictureObjectById(PIC_SC8_ARCADENOW, 0))
+		button->_flags &= ~4;
+}
+
+// CFPController::UpdateScroll: the camera follows the hero unless a scene controller took it over (no tutorial or dragging here)
+void sceneCamera_updateScroll(Scene &scene) {
+	if (g_camera.followHero)
+		defaultScroll(scene);
 }
 
 // CFPController::OnUpdate, the camera part
@@ -382,7 +428,11 @@ void sceneCamera_update(Scene &scene, uint32 elapsed) {
 	const int oldY = scene._y;
 	while (g_camera.elapsed > 10) {
 		g_camera.elapsed -= 10;
-		defaultScroll(scene); // UpdateScroll: the default scroll when no scroll command and no dragging is active
+		// CFPController::UpdateScroll (virtual: CSc04Controller::UpdateScroll ...), then TestScroll
+		if (scene._scrollHook)
+			scene._scrollHook(scene);
+		else
+			sceneCamera_updateScroll(scene);
 		testScroll(scene);
 	}
 	if (scene._x != oldX || scene._y != oldY)

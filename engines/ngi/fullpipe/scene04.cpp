@@ -52,6 +52,7 @@ static const int scene04_speakerPhases[] = {
 void sceneHandler04_putKozyawkaBack(AniObject *ani);
 static bool scene04_click(Common::Point pos);
 static void scene04_render(Scene &scene);
+static void scene04_updateScroll(Scene &scene);
 static void scene04_startArcade();
 static void scene04_stopArcade();
 static void scene04_winArcade();
@@ -280,6 +281,16 @@ void scene04_initScene(Scene *sc) {
 	if (g_ngi->isAndroidFullPipe()) {
 		sc->_clickHook = scene04_click;
 		sc->_renderHook = scene04_render;
+		sc->_scrollHook = scene04_updateScroll;
+		g_vars->scene04_cameraLocked = false;
+		g_vars->scene04_demoScroll = false;
+		g_vars->scene04_hintPending = false;
+		g_vars->scene04_kozawInBottle = false;
+		g_vars->scene04_ladderActed = false;
+		g_vars->scene04_ladderArrow = sc->findPictureObjectById(PIC_SC_4_ARROW_1, 0);
+		g_vars->scene04_ladderTimer = -1;
+		g_vars->scene04_blinkTimer = -1;
+		g_vars->scene04_blinkToggle = false;
 		g_vars->scene04_lamps = sc->findAniObjectById(kAniLamps, 0);
 		g_vars->scene04_musicStopped = false;
 		g_vars->scene04_ballFromRight = false;
@@ -293,6 +304,28 @@ void scene04_initScene(Scene *sc) {
 // CSc04Controller::OnRender: the arcade interface over the scene
 static void scene04_render(Scene &scene) {
 	g_ngi->arcadeInterface().render();
+}
+
+// CSc04Controller::UpdateScroll: while the arcade runs or the hand moves, the camera is held at x 380 (the jar, the plank and the ladder
+// are in view); the camera follows the hero again when neither the ladder nor the arcade are used and no demo scroll is running
+static void scene04_updateScroll(Scene &scene) {
+	if (!g_vars->scene04_dudeOnLadder && !g_vars->scene04_soundPlaying)
+		g_vars->scene04_cameraLocked = false;
+
+	const bool handMoves = g_vars->scene04_hand && (g_vars->scene04_hand->_flags & 4) && g_vars->scene04_hand->_movement;
+	if (handMoves)
+		g_vars->scene04_cameraLocked = true;
+
+	if (g_vars->scene04_cameraLocked) {
+		if (handMoves || (g_vars->scene04_soundPlaying && g_ngi->_aniMan)) {
+			sceneCamera_setFollowHero(false);
+			if (fabsf(scene._x - 380.0f) > 3.0f)
+				sceneCamera_setScrollTarget(380.0f - scene._x);
+		}
+	} else if (!g_vars->scene04_demoScroll) {
+		sceneCamera_setFollowHero(true);
+	}
+	sceneCamera_updateScroll(scene);
 }
 
 bool sceneHandler04_friesAreWalking() {
@@ -374,8 +407,38 @@ void sceneHandler04_clickButton() {
 	}
 }
 
+static Command *scene04_addCommand(MessageQueue *mq, const char *name, bool user) {
+	Command *cmd = new Command();
+	cmd->_cmd = user ? kCmdUser : kCmdMessage;
+	cmd->_messageName = name;
+	cmd->_wait = 0;
+	cmd->_excFlags = 2;
+	mq->addCommandToEnd(cmd);
+	return cmd;
+}
+
+// CSc04Controller::DoWalkLadder
 void sceneHandler04_downLadder(int x, int y) {
-	g_vars->scene04_ladder->startMove(g_ngi->_aniMan, x + g_vars->scene04_ladder->_entryOffsetX, y + g_vars->scene04_ladder->_entryOffsetY, 0, 0);
+	if (!g_ngi->isAndroidFullPipe()) {
+		g_vars->scene04_ladder->startMove(g_ngi->_aniMan, x + g_vars->scene04_ladder->_entryOffsetX, y + g_vars->scene04_ladder->_entryOffsetY, 0, 0);
+		return;
+	}
+
+	g_vars->scene04_cameraLocked = true;
+	MessageQueue *mq = g_vars->scene04_ladder->startMove(g_ngi->_aniMan, x + g_vars->scene04_ladder->_entryOffsetX, y + g_vars->scene04_ladder->_entryOffsetY, 0, 0);
+	if (!mq)
+		return; // the original lets the hero jump here (ManCanJump, DoManJump): not ported
+
+	if (g_vars->scene04_kozawInBottle) {
+		g_vars->scene04_kozawInBottle = false;
+		scene04_addCommand(mq, "MSG_KOZAWRESTART", false);
+	}
+	Command *rotate = scene04_addCommand(mq, "EXIT_ROTATE", true);
+	rotate->_args["picId"] = "GD_SC4_LADDER";
+	rotate->_args["where"] = "MSG_TOLADDER";
+	if (g_vars->scene04_hintPending)
+		scene04_addCommand(mq, "MSG_SC4_SHOW_HINT", false);
+	scene04_addCommand(mq, "MSG_SC4_START_LADDER_TIMER", false);
 }
 
 void sceneHandler04_walkClimbLadder(Command *ex) {
@@ -1317,8 +1380,10 @@ void sceneHandler04_putKozyawkaBack(AniObject *ani) {
 	debugC(2, kDebugSceneLogic, "scene04: putKozyawkaBack");
 
 	// CSc04Controller::PutKozawToBottle
-	if (g_ngi->isAndroidFullPipe())
+	if (g_ngi->isAndroidFullPipe()) {
 		g_ngi->arcadeInterface().incCounter();
+		g_vars->scene04_kozawInBottle = true;
+	}
 
 	g_vars->scene04_bottleObjList.push_back(ani);
 	g_vars->scene04_kozyawkiAni.push_back(ani);
@@ -1564,6 +1629,9 @@ static void scene04_startArcade() {
 
 	g_vars->scene04_soundPlaying = true;
 	g_vars->scene04_coinPut = false;
+	g_vars->scene04_kozawInBottle = false;
+	g_vars->scene04_hintPending = true;
+	g_vars->scene04_ladderActed = false;
 
 	if (g_ngi->_currentScene->_behaviorController)
 		g_ngi->_currentScene->_behaviorController->disableAllMusic();
@@ -1581,8 +1649,10 @@ static void scene04_stopArcade() {
 		warning("STUB/untested: CSc04Controller::DoStopArcade: the kozawka on the plank is not stopped");
 
 	g_vars->scene04_soundPlaying = false;
-	g_vars->scene04_musicStopped = false;
+	g_vars->scene04_cameraLocked = false;
+	g_vars->scene04_hintPending = false;
 	g_ngi->setState(SC4_HINT_STATE, 0);
+	g_vars->scene04_musicStopped = false;
 	if (g_vars->scene04_lamps)
 		g_vars->scene04_lamps->_flags &= ~4;
 }
@@ -1612,6 +1682,7 @@ static void scene04_winArcade() {
 
 	g_vars->scene04_objectIsTaken = false;
 	g_vars->scene04_soundPlaying = false;
+	g_vars->scene04_cameraLocked = false;
 	getGameLoaderInteractionController()->enable();
 	scene04_finishArcadeTask();
 }
@@ -1682,10 +1753,31 @@ static void scene04_updateArcade(uint32 elapsed) {
 		if (g_vars->scene04_bigBallCounter > 24600)
 			scene04_tryBall();
 	}
+
+	// the arrow of the ladder: shown after 5 seconds, then it wiggles every 174 ms
+	if (g_vars->scene04_ladderTimer != -1) {
+		g_vars->scene04_ladderTimer += elapsed;
+		if (g_vars->scene04_ladderTimer > 4999) {
+			g_vars->scene04_ladderTimer = -1;
+			if (g_vars->scene04_ladderArrow)
+				g_vars->scene04_ladderArrow->_flags |= 4;
+			g_vars->scene04_blinkTimer = 0;
+		}
+	}
+	if (g_vars->scene04_blinkTimer != -1 && g_vars->scene04_ladderArrow) {
+		g_vars->scene04_blinkTimer += elapsed;
+		if (g_vars->scene04_blinkTimer > 174) {
+			g_vars->scene04_blinkTimer = 0;
+			g_vars->scene04_blinkToggle = !g_vars->scene04_blinkToggle;
+			const int dir = g_vars->scene04_blinkToggle ? 1 : -1;
+			g_vars->scene04_ladderArrow->_x -= dir;
+			g_vars->scene04_ladderArrow->_y += 2 * dir;
+		}
+	}
 }
 
 // The messages that the Android scene 4 identifies by name (CSc04Controller::OnMessage)
-static bool sceneHandler04_namedMessage(const Common::String &name) {
+static bool sceneHandler04_namedMessage(const Common::String &name, Command *ex) {
 	if (name == "MSG_STOP_MUS") {
 		g_vars->scene04_musicStopped = true;
 		scene04_stopSoundById(kSoundLoop);
@@ -1708,8 +1800,53 @@ static bool sceneHandler04_namedMessage(const Common::String &name) {
 			lamps->_movement->setCurFrame(lamps->_movement->_curFrame + 1);
 		return true;
 	}
+	if (name == "MSG_SC4_DEMO_SCROLL") {
+		// end of QU_SC4_ENTER: on the first visit the camera shows the scene, right end and back
+		MessageQueue *queue = g_ngi->_globalMessageQueueList->getMessageQueueById(ex->_parId);
+		if (g_ngi->getStateId(SC4_DEMO_SCROLL_STATE) == g_ngi->getStateValue(SC4_DEMO_SCROLL_STATE, SC4_DEMO_SCROLL_DONE)) {
+			g_vars->scene04_demoScroll = false;
+			sceneCamera_setFollowHero(true);
+			while (queue && queue->getCount())
+				queue->removeCommand(queue->getCount() - 1, true);
+		} else {
+			g_vars->scene04_demoScroll = true;
+			sceneCamera_setFollowHero(false);
+			g_ngi->setState(SC4_DEMO_SCROLL_STATE, g_ngi->getStateValue(SC4_DEMO_SCROLL_STATE, SC4_DEMO_SCROLL_DONE));
+			if (queue) {
+				for (const char *x : { "800", "0" }) {
+					Command *scroll = new Command();
+					scroll->_cmd = kCmdUser;
+					scroll->_messageName = "SET_SCROLL";
+					scroll->_args["x"] = x;
+					scroll->_args["y"] = "0";
+					scroll->_args["scroll"] = "1";
+					scroll->_wait = 1;
+					scroll->_excFlags = 2;
+					queue->addCommandToEnd(scroll);
+				}
+				Command *end = new Command();
+				end->_cmd = kCmdMessage;
+				end->_messageName = "MSG_SC4_DEMO_SCROLL_END";
+				end->_excFlags = 2;
+				queue->addCommandToEnd(end);
+			}
+		}
+		return true;
+	}
+	if (name == "MSG_SC4_START_LADDER_TIMER") {
+		// the arrow of the ladder shows up when the hero stays on it for 5 seconds while the arcade runs
+		if (g_vars->scene04_ladderTimer == -1 && g_vars->scene04_dudeOnLadder && g_vars->scene04_soundPlaying && !g_vars->scene04_ladderActed)
+			g_vars->scene04_ladderTimer = 0;
+		return true;
+	}
+	if (name == "MSG_SC4_DEMO_SCROLL_END") {
+		g_vars->scene04_demoScroll = false;
+		sceneCamera_setFollowHero(true);
+		return true;
+	}
 	if (name == "MSG_SC4_SHOW_HINT") {
 		// the three icons of the arcade; the hint of the hint manager is not ported
+		g_vars->scene04_hintPending = false;
 		warning("STUB/untested: CHintManager::ShowHint (MSG_SC4_SHOW_HINT)");
 		g_ngi->arcadeInterface().init(400, -100, -64, 0, 3, 0, true);
 		g_ngi->arcadeInterface().scrollIn();
@@ -1722,7 +1859,7 @@ int sceneHandler04(Command *ex) {
 	if (ex->_cmd != kCmdMessage)
 		return 0;
 
-	if (g_ngi->isAndroidFullPipe() && !ex->_messageName.empty() && sceneHandler04_namedMessage(ex->_messageName))
+	if (g_ngi->isAndroidFullPipe() && !ex->_messageName.empty() && sceneHandler04_namedMessage(ex->_messageName, ex))
 		return 0;
 
 	switch (ex->_messageNum) {
@@ -1746,6 +1883,14 @@ int sceneHandler04(Command *ex) {
 	case MSG_STARTHAND:
 		g_vars->scene04_handIsDown = true;
 		g_vars->scene04_coinPut = false;
+
+		if (g_ngi->isAndroidFullPipe() && g_vars->scene04_ladderArrow) {
+			// CSc04Controller::DoStartHand: the arrow of the ladder is not needed any more
+			g_vars->scene04_ladderArrow->_flags &= ~4;
+			g_vars->scene04_ladderTimer = -1;
+			g_vars->scene04_blinkTimer = -1;
+			g_vars->scene04_ladderActed = true;
+		}
 
 		if (g_vars->scene04_dudeInBottle)
 			sceneHandler04_animOutOfBottle(nullptr);

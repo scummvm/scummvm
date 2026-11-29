@@ -496,7 +496,10 @@ void MessageQueue::next() {
 		_flags |= 4;
 		if (ex->_cmd == kCmdPause && ex->_wait && g_ngi->_gameVersion >= 201509)
 			_pauseCommand.reset(ex);
-		else
+		else if (ex->_cmd == kCmdUser && ex->_wait && ex->_messageName == "SET_SCROLL" && g_ngi->_gameVersion >= 201509) {
+			executeUserCommand(ex);
+			_userCommand.reset(ex);
+		} else
 			ex->sendMessage();
 	} else if (_counter <= 0) {
 		_isFinished = 1;
@@ -514,6 +517,15 @@ bool MessageQueue::updateCmdPause(uint32 elapsed) {
 	}
 	_pauseCommand->_excFlags |= 1;
 	_pauseCommand.release()->postMessage();
+	return true;
+}
+
+// CFPController::UpdateUserCmd: the queue goes on when the camera has reached the point
+bool MessageQueue::updateCmdUser() {
+	if (!_userCommand || sceneCamera_updateCmdScroll(_userCommand.get()))
+		return false;
+	_userCommand.reset();
+	update();
 	return true;
 }
 

@@ -26,6 +26,7 @@
 #include "ngi/ngi.h"
 #include "ngi/gameloader.h"
 #include "ngi/gfx.h"
+#include "ngi/inventory.h"
 #include "ngi/messages.h"
 #include "ngi/motion.h"
 #include "ngi/objects.h"
@@ -46,12 +47,14 @@ struct Spot {
 	int y;
 	int cameraX; // the camera: the exit that is tested has to be on the screen
 	const char *name;
+	int item; // an inventory item that Dude gets (0: none)
 };
 
 const Spot kSpots[] = {
-	{ SC_4, 1, 1150, 476, 800, "scene 4: before the right tube" },
-	{ SC_4, 2, 260, 476, 0, "scene 4: before the left tube" },
-	{ SC_3, 1, 450, 440, 0, "scene 3: in front of the lift" },
+	{ SC_4, 1, 1150, 476, 800, "scene 4: before the right tube", 0 },
+	{ SC_4, 2, 260, 476, 0, "scene 4: before the left tube", 0 },
+	{ SC_3, 1, 450, 440, 0, "scene 3: in front of the lift", 0 },
+	{ SC_4, 3, 1150, 476, 800, "scene 4: with the coin for the horn", ANI_INV_COIN },
 };
 
 int g_frame = 0;
@@ -194,6 +197,14 @@ void testmode_update(uint32 elapsed) {
 		scene._x = CLIP(spot->cameraX, margin, MAX(margin, scene._dims.x - g_ngi->gameWidth() - margin));
 		scene._y = 0;
 		g_ngi->_sceneRect.moveTo(scene._x, scene._y);
+		// a test run does not wait for the demo scroll of scene 4
+		if (spot->sceneId == SC_4)
+			g_ngi->setState(SC4_DEMO_SCROLL_STATE, g_ngi->getStateValue(SC4_DEMO_SCROLL_STATE, SC4_DEMO_SCROLL_DONE));
+		if (spot->item) {
+			Inventory *inventory = getGameLoaderInventory();
+			inventory->addItem(spot->item, 1);
+			inventory->recalcItemPos();
+		}
 	}
 	g_spot = 0;
 }

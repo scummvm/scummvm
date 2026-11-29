@@ -510,6 +510,7 @@ namespace NGI {
 #define PIC_SC4_BOTTLE2 2936
 #define PIC_SC4_DOWNTRUBA 619
 #define PIC_SC4_LADDER 1438
+#define PIC_SC_4_ARROW_1 23534
 #define PIC_SC4_LRTRUBA 616
 #define PIC_SC4_MASK 585
 #define PIC_SC4_PLANK 5183
@@ -1737,5 +1738,9 @@ namespace NGI {
 #define PIC_SCD_SEL 734
 
 } // End of namespace NGI
+
+// scene 4: the object state "Demo-scroll" (cp1251) is "Byl" (was) once the camera has shown the scene
+#define SC4_DEMO_SCROLL_STATE "\xc4\xe5\xec\xee\x2d\xf1\xea\xf0\xee\xeb\xeb"
+#define SC4_DEMO_SCROLL_DONE "\xc1\xfb\xeb"
 
 #endif /* NGI_CONSTANTS_H */

@@ -298,6 +298,15 @@ public:
 	bool scene04_coinPut;
 	bool scene04_soundPlaying;
 	bool scene04_dudeOnLadder;
+	bool scene04_cameraLocked; // CSc04Controller +581: camera held at x 380 (arcade or hand)
+	bool scene04_demoScroll; // +764: the camera shows the scene when it is entered the first time
+	bool scene04_hintPending; // +741: show the three arcade icons when the hero climbs the ladder
+	bool scene04_kozawInBottle; // +740: a kozawka was put into the bottle
+	bool scene04_ladderActed; // +757: the hero jumped or the hand started, no more ladder arrow
+	PictureObject *scene04_ladderArrow; // +744: PIC_SC_4_ARROW_1, hero idle on the ladder
+	int scene04_ladderTimer; // +748: milliseconds since the hero stopped on the ladder, -1 stopped
+	int scene04_blinkTimer; // +752: the arrow wiggles every 174 ms, -1 stopped
+	bool scene04_blinkToggle; // +756
 
 	int scene04_dynamicPhaseIndex;
 	int scene04_sceneClickX;

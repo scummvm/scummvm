@@ -865,6 +865,8 @@ bool Scene::update(int counterdiff) {
 			changed |= _behaviorController->update(counterdiff);
 		for (MessageQueue *queue : *g_ngi->_globalMessageQueueList)
 			changed |= queue->updateCmdPause(counterdiff);
+		for (MessageQueue *queue : *g_ngi->_globalMessageQueueList)
+			changed |= queue->updateCmdUser();
 		processMessages();
 		if (g_ngi->_modalObject || this != g_ngi->_currentScene)
 			return true;

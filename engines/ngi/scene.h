@@ -93,6 +93,8 @@ class Scene : public Background {
 	void (*_renderHook)(Scene &) = nullptr;
 	/** CScNNController::OnMouseLKeyUp before the tap handler of CFPController: true when the scene handled the tap (position in screen coordinates) */
 	bool (*_clickHook)(Common::Point) = nullptr;
+	/** CScNNController::UpdateScroll: replaces the default scroll of CFPController, it ends with sceneCamera_updateScroll() */
+	void (*_scrollHook)(Scene &) = nullptr;
 	void (*_guiEventHandler)(Scene &, const Common::String &, const Common::String &) = nullptr;
 	void onGuiEvent(const Common::String &id, const Common::String &event);
 	Common::Array<MessageQueue *> _messageQueues;

@@ -199,6 +199,8 @@ class MessageQueue : public CObject {
   private:
 	Common::List<Command *> _commands;
 	Common::ScopedPtr<Command> _pauseCommand;
+	/** CMessageQueue::UpdateUserCmd: a user command that the queue waits for (SET_SCROLL with wait) */
+	Common::ScopedPtr<Command> _userCommand;
 
  public:
 	MessageQueue();
@@ -228,6 +230,7 @@ class MessageQueue : public CObject {
 	void update();
 	void next();
 	bool updateCmdPause(uint32 elapsed);
+	bool updateCmdUser();
 	void finish();
 
 	void messageQueueCallback1(int par);
