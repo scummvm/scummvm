@@ -25,6 +25,7 @@
 #include "ngi/fullpipe/sc08controller.h"
 #include "ngi/fullpipe/sc09controller.h"
 #include "ngi/fullpipe/sc11controller.h"
+#include "ngi/fullpipe/sc14controller.h"
 #include "ngi/fullpipe/scenecontrollers.h"
 #include "ngi/fullpipe/sc03controller.h"
 #include "ngi/fullpipe/sc04controller.h"
@@ -430,6 +431,9 @@ void createSceneController(int sceneId) {
 		break;
 	case SC_13:
 		new Sc13Controller(sceneId);
+		break;
+	case SC_14:
+		new Sc14Controller(sceneId);
 		break;
 	case SC_15:
 		new Sc15Controller(sceneId);

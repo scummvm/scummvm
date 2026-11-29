@@ -94,6 +94,7 @@ MODULE_OBJS = \
 	fullpipe/sc08controller.o \
 	fullpipe/sc09controller.o \
 	fullpipe/sc11controller.o \
+	fullpipe/sc14controller.o \
 	fullpipe/scene01.o \
 	fullpipe/scene02.o \
 	fullpipe/scene03.o \
