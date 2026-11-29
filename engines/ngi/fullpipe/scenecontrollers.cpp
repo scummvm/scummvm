@@ -23,6 +23,7 @@
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/sc06controller.h"
 #include "ngi/fullpipe/sc08controller.h"
+#include "ngi/fullpipe/sc09controller.h"
 #include "ngi/fullpipe/scenecontrollers.h"
 #include "ngi/fullpipe/sc03controller.h"
 #include "ngi/fullpipe/sc04controller.h"
@@ -136,15 +137,6 @@ void Sc05Controller::onShow() {
 
 // CSc07Controller::OnShow: after CFPController::OnShow the margins and offsets of the camera
 void Sc07Controller::onShow() {
-	FPController::onShow();
-	_marginX = 300;
-	_marginY = 200;
-	_offsetX = 400;
-	_offsetY = 300;
-}
-
-// CSc09Controller::OnShow: after CFPController::OnShow the margins and offsets of the camera
-void Sc09Controller::onShow() {
 	FPController::onShow();
 	_marginX = 300;
 	_marginY = 200;
