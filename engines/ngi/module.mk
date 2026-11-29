@@ -91,6 +91,7 @@ MODULE_OBJS = \
 	fullpipe/inventorycontroller.o \
 	fullpipe/lift.o \
 	fullpipe/liftcontroller.o \
+	fullpipe/mainmenucontroller.o \
 	fullpipe/map.o \
 	fullpipe/notebook.o \
 	fullpipe/sc01controller.o \

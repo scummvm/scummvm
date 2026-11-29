@@ -36,18 +36,6 @@
 
 namespace NGI {
 
-namespace {
-
-void warnOnce(const char *what) {
-	static Common::HashMap<Common::String, bool> reported;
-	if (!reported.contains(what)) {
-		reported[what] = true;
-		warning("STUB/untested: %s", what);
-	}
-}
-
-} // End of anonymous namespace
-
 // CInventoryController::CInventoryController
 InventoryController::InventoryController(int sceneId) : ISceneController(sceneId) {
 }
@@ -202,8 +190,7 @@ void InventoryController::onShow() {
 	}
 }
 
-// CInventoryController::OnGuiEvent. The map (SC_MAP), the main menu (SC_MAINMENU) and the hint helper are not ported (STUB warnings). The tutorial
-// scene on the stack is popped first by the buttons that leave it.
+// CInventoryController::OnGuiEvent: the buttons that leave pop the tutorial scene first
 void InventoryController::onGuiEvent(const Common::String &id, const Common::String &event) {
 	debugC(2, kDebugEvents, "InventoryController::onGuiEvent(%s, %s)", id.c_str(), event.c_str());
 	if (event != "unpress")
@@ -223,7 +210,7 @@ void InventoryController::onGuiEvent(const Common::String &id, const Common::Str
 	if (id == "PIC_INV_ESC") {
 		if (current->_sceneId == SC_TUTORIAL)
 			g_ngi->popScene();
-		warnOnce("CGame::PushScene(SC_MAINMENU): the main menu of the Android build is not ported");
+		g_ngi->pushScene(SC_MAINMENU);
 		return;
 	}
 	if (id == "PIC_INV_HELPER_ACTIONS" || id == "PIC_INV_HELPER_BUBBLE") {

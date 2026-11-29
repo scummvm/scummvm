@@ -1829,6 +1829,7 @@ Common::Error GameLoader::loadXML(const Common::Path &projectPath, const SceneTa
 		g_ngi->_tutorialManager.reset(new TutorialManager);
 		g_ngi->_tutorialManager->init("data/tutorials.xml");
 		createSceneController(SC_TUTORIAL); // CTutorialController
+		createSceneController(SC_MAINMENU); // CMainMenu
 		createSceneController(SC_MAP); // CMapWindow
 		g_ngi->_map.reset(new Map); // CMap, CMap::Reset
 		g_ngi->_map->reset();

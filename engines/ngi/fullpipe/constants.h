@@ -1882,5 +1882,11 @@ namespace NGI {
 #define ENT_SC18_RTRUBA 20007
 #define PIC_MAP_SEL 10003
 #define PIC_MAP_STOP 23001
+#define GD_MNU_DEBUG1 28123
+#define GD_MNU_DEBUG2 28124
+#define GD_MNU_DEBUG3 28125
 #define TrubaLeft_fin 23274
+#define SC_CONFIRMATION 23496
+#define SC_OPTIONS 10009
+
 #endif /* NGI_CONSTANTS_H */
