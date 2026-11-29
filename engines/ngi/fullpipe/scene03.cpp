@@ -105,7 +105,7 @@ void scene03_initScene(Scene *sc) {
 	debugC(1, kDebugSceneLogic, "scene03_initScene()");
 
 #if 0
-	Inventory *inv = getGameLoaderInventory();
+	Inventory2 *inv = getGameLoaderInventory();
 	inv->addItem(ANI_INV_EGGAPL, 1);
 	inv->addItem(ANI_INV_EGGDOM, 1);
 	inv->addItem(ANI_INV_EGGCOIN, 1);

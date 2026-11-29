@@ -33,7 +33,7 @@
 
 namespace NGI {
 
-Inventory *getGameLoaderInventory() {
+Inventory2 *getGameLoaderInventory() {
 	return &g_ngi->_gameLoader->_inventory;
 }
 

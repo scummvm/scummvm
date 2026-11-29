@@ -126,7 +126,7 @@ int sceneHandler01(Command *cmd) {
 			return 0;
 		}
 		if (cmd->_messageName == "MSG_DEACT_OBJ_SC1") {
-			Inventory *inventory = getGameLoaderInventory();
+			Inventory2 *inventory = getGameLoaderInventory();
 			uint32 blackEgg, coinEgg;
 			const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
 			if (ids.findId("ANI_INV_EGGBLACK", blackEgg) && ids.findId("ANI_INV_EGGCOIN", coinEgg) &&

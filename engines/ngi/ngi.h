@@ -84,7 +84,7 @@ class BaseModalObject;
 class GameLoader;
 class GameVar;
 class CursorController;
-class Inventory;
+class Inventory2;
 struct Cursor;
 struct Entrance;
 class Command;
@@ -338,7 +338,7 @@ public:
 	int32 _mapTable[200];
 
 	Scene *_inventoryScene;
-	Inventory *_inventory;
+	Inventory2 *_inventory;
 	int _currSelectedInventoryItemId;
 
 	int32 _updateTicks;

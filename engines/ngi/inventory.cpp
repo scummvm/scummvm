@@ -60,7 +60,7 @@ int InventoryData::getInventoryPoolItemIndexById(int itemId) {
 	return -1;
 }
 
-int Inventory::getCursorPictureId() {
+int Inventory2::getCursorPictureId() {
 	int index = getInventoryPoolItemIndexById(getSelectedItemId());
 	return index >= 0 ? _itemsPool[index].pictureObjectNormal : 0;
 }
@@ -76,7 +76,7 @@ bool InventoryData::setItemFlags(int itemId, int flags) {
 	return true;
 }
 
-Inventory::Inventory() {
+Inventory2::Inventory2() {
 	_selectedId = -1;
 	_field_48 = -1;
 	_scene = nullptr;
@@ -86,11 +86,11 @@ Inventory::Inventory() {
 	_topOffset = -65;
 }
 
-Inventory::~Inventory() {
+Inventory2::~Inventory2() {
 	removeMessageHandler(125, -1);
 }
 
-bool Inventory::loadPartial(MfcArchive &file) { // Inventory2_SerializePartially
+bool Inventory2::loadPartial(MfcArchive &file) { // Inventory2_SerializePartially
 	_inventoryItems.clear();
 
 	int numInvs = file.readUint32LE();
@@ -98,13 +98,13 @@ bool Inventory::loadPartial(MfcArchive &file) { // Inventory2_SerializePartially
 	for (int i = 0; i < numInvs; i++) {
 		int16 itemId = file.readUint16LE();
 		int16 count = file.readUint16LE();
-		_inventoryItems.push_back(InventoryItem(itemId, count));
+		_inventoryItems.push_back(InventoryEntry(itemId, count));
 	}
 
 	return true;
 }
 
-bool Inventory::savePartial(MfcArchive &file) {
+bool Inventory2::savePartial(MfcArchive &file) {
 	file.writeUint32LE(_inventoryItems.size());
 
 	for (uint i = 0; i < _inventoryItems.size(); i++) {
@@ -115,25 +115,25 @@ bool Inventory::savePartial(MfcArchive &file) {
 	return true;
 }
 
-void Inventory::addItem(int itemId, int count) {
+void Inventory2::addItem(int itemId, int count) {
 	if (getInventoryPoolItemIndexById(itemId) >= 0)
-		_inventoryItems.push_back(InventoryItem(itemId, count));
+		_inventoryItems.push_back(InventoryEntry(itemId, count));
 }
 
-void Inventory::addItem2(AniObject *obj) {
+void Inventory2::addItem2(AniObject *obj) {
 	if (getInventoryPoolItemIndexById(obj->_id) >= 0 && getInventoryPoolItemFieldCById(obj->_id) != 2) {
 		addItem(obj->_id, 1);
 		obj->hide();
 	}
 }
 
-void Inventory::removeItem(int itemId, int count) {
-	debugC(2, kDebugInventory, "Inventory::removeItem(%d, %d)", itemId, count);
+void Inventory2::removeItem(int itemId, int count) {
+	debugC(2, kDebugInventory, "Inventory2::removeItem(%d, %d)", itemId, count);
 
 	while (count > 0) {
 		int i;
 		for (i = _inventoryItems.size() - 1; i >= 0; i--) {
-			InventoryItem &item = _inventoryItems[i];
+			InventoryEntry &item = _inventoryItems[i];
 			if (item.itemId == itemId) {
 				if (_selectedId == itemId)
 					unselectItem(false);
@@ -157,7 +157,7 @@ void Inventory::removeItem(int itemId, int count) {
 	}
 }
 
-void Inventory::removeItem2(Scene *sceneObj, int itemId, int x, int y, int priority) {
+void Inventory2::removeItem2(Scene *sceneObj, int itemId, int x, int y, int priority) {
 	int idx = getInventoryItemIndexById(itemId);
 
 	debugC(2, kDebugInventory, "removeItem2(*, %d, %d, %d, %d)", itemId, x, y, priority);
@@ -181,7 +181,7 @@ void Inventory::removeItem2(Scene *sceneObj, int itemId, int x, int y, int prior
 	}
 }
 
-int Inventory::getCountItemsWithId(int itemId) {
+int Inventory2::getCountItemsWithId(int itemId) {
 	int res = 0;
 
 	for (uint i = 0; i < _inventoryItems.size(); i++) {
@@ -192,7 +192,7 @@ int Inventory::getCountItemsWithId(int itemId) {
 	return res;
 }
 
-int Inventory::getInventoryItemIndexById(int itemId) {
+int Inventory2::getInventoryItemIndexById(int itemId) {
 	for (uint i = 0; i < _inventoryItems.size(); i++) {
 		if (_inventoryItems[i].itemId == itemId)
 			return i;
@@ -201,11 +201,11 @@ int Inventory::getInventoryItemIndexById(int itemId) {
 	return -1;
 }
 
-int Inventory::getInventoryPoolItemIdAtIndex(int itemId) {
+int Inventory2::getInventoryPoolItemIdAtIndex(int itemId) {
 	return _itemsPool[itemId].id;
 }
 
-int Inventory::getInventoryPoolItemFieldCById(int itemId) {
+int Inventory2::getInventoryPoolItemFieldCById(int itemId) {
 	for (uint i = 0; i < _itemsPool.size(); i++) {
 		if (_itemsPool[i].id == itemId)
 			return _itemsPool[i].field_C;
@@ -214,7 +214,7 @@ int Inventory::getInventoryPoolItemFieldCById(int itemId) {
 	return 0;
 }
 
-int Inventory::getItemFlags(int itemId) {
+int Inventory2::getItemFlags(int itemId) {
 	int idx = getInventoryPoolItemIndexById(itemId);
 
 	if (idx < 0)
@@ -223,13 +223,13 @@ int Inventory::getItemFlags(int itemId) {
 	return _itemsPool[idx].flags;
 }
 
-void Inventory::setItemArea(int16 sceneId, const Common::Rect &area, int interval) {
+void Inventory2::setItemArea(int16 sceneId, const Common::Rect &area, int interval) {
 	_sceneId = sceneId;
 	_itemArea = area;
 	_itemInterval = interval;
 }
 
-void Inventory::recalcItemPos() {
+void Inventory2::recalcItemPos() {
 	debugC(2, kDebugInventory, "recalcItemPos()");
 
 	_scene = g_ngi->findScene(_sceneId);
@@ -240,7 +240,7 @@ void Inventory::recalcItemPos() {
 	_inventoryIcons.clear();
 
 	if (g_ngi->usesXMLProject()) {
-		for (const InventoryItem &item : _inventoryItems) {
+		for (const InventoryEntry &item : _inventoryItems) {
 			const int idx = getInventoryPoolItemIndexById(item.itemId);
 			if (idx < 0)
 				continue;
@@ -316,7 +316,7 @@ void Inventory::recalcItemPos() {
 	}
 }
 
-void Inventory::render() {
+void Inventory2::render() {
 	if (!_scene)
 		return;
 
@@ -398,7 +398,7 @@ reset:
 
 }
 
-void Inventory::slideIn() {
+void Inventory2::slideIn() {
 	_isInventoryOut = false;
 
 	Command *ex = new Command(0, kCmdMessage, kMsgInventory, 0, 0, 0, 1, 0, 0, 0);
@@ -410,7 +410,7 @@ void Inventory::slideIn() {
 	ex->postMessage();
 }
 
-void Inventory::slideOut() {
+void Inventory2::slideOut() {
 	_isInventoryOut = true;
 
 	Command *ex = new Command(0, kCmdMessage, kMsgInventory, 0, 0, 0, 1, 0, 0, 0);
@@ -423,15 +423,15 @@ void Inventory::slideOut() {
 }
 
 // CInventoryController::ScrollOut and ScrollIn: its state machine moves the bar (1.5 pixels per millisecond, up to 100) and the items
-void Inventory::scrollOut() {
+void Inventory2::scrollOut() {
 	warning("STUB/untested: CInventoryController::ScrollOut: the inventory bar does not leave the screen");
 }
 
-void Inventory::scrollIn() {
+void Inventory2::scrollIn() {
 	warning("STUB/untested: CInventoryController::ScrollIn: the inventory bar does not come back");
 }
 
-bool Inventory::onMouseLKeyDown(Command *cmd) {
+bool Inventory2::onMouseLKeyDown(Command *cmd) {
 	if (!_isInventoryOut)
 		return false;
 
@@ -466,7 +466,7 @@ bool Inventory::onMouseLKeyDown(Command *cmd) {
 	return res;
 }
 
-int Inventory::putOnCursor(int itemId) {
+int Inventory2::putOnCursor(int itemId) {
 	if (getInventoryItemIndexById(itemId) < 0)
 		return -1;
 
@@ -484,7 +484,7 @@ int Inventory::putOnCursor(int itemId) {
 	return _selectedId;
 }
 
-bool Inventory::unselectItem(bool flag) {
+bool Inventory2::unselectItem(bool flag) {
 	if (_selectedId < 0)
 		return false;
 
@@ -500,7 +500,7 @@ bool Inventory::unselectItem(bool flag) {
 	return true;
 }
 
-int Inventory::getItemAtPos(Common::Point *point) {
+int Inventory2::getItemAtPos(Common::Point *point) {
 	if (g_ngi->usesXMLProject()) {
 		for (const InventoryIcon &icon : _inventoryIcons)
 			if (Common::Rect(icon.x1, icon.y1, icon.x2, icon.y2).contains(*point))
@@ -542,7 +542,7 @@ int Inventory::getItemAtPos(Common::Point *point) {
 	return res;
 }
 
-void Inventory::removeAllItems() {
+void Inventory2::removeAllItems() {
 	unselectItem(0);
 
 	for (uint i = 0; i < _inventoryItems.size(); i++)
@@ -552,7 +552,7 @@ void Inventory::removeAllItems() {
 }
 
 void NGIEngine::getAllInventory() {
-	Inventory *inv = getGameLoaderInventory();
+	Inventory2 *inv = getGameLoaderInventory();
 
 	for (uint i = 0; i < inv->getItemsPoolCount(); ++i ) {
 		int id = inv->getInventoryPoolItemIdAtIndex(i);

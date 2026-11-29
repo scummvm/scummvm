@@ -343,7 +343,7 @@ bool NGIEngine::handleGuiEvent(const Common::Event &event) {
 		GuiManager *manager = _currentScene->_guiManager.get();
 		if (_inventoryScene && (event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_LBUTTONUP)) {
 			Common::Point pos = event.mouse;
-			Inventory *inventory = getGameLoaderInventory();
+			Inventory2 *inventory = getGameLoaderInventory();
 			const int item = inventory->getItemAtPos(&pos);
 			if (item) {
 				for (const MessageQueue *queue : *_globalMessageQueueList)

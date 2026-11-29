@@ -56,12 +56,12 @@ class InventoryData : public CObject {
 	bool setItemFlags(int itemId, int flags);
 };
 
-struct InventoryItem {
+struct InventoryEntry {
 	int16 itemId;
 	int16 count;
 
-	InventoryItem() { itemId = count = 0; }
-	InventoryItem(int id, int cnt) : itemId(id), count(cnt) {}
+	InventoryEntry() { itemId = count = 0; }
+	InventoryEntry(int id, int cnt) : itemId(id), count(cnt) {}
 };
 
 class PictureObject;
@@ -79,8 +79,8 @@ struct InventoryIcon {
 	bool isMouseHover;
 };
 
-class Inventory : public InventoryData {
-	Common::Array<InventoryItem> _inventoryItems;
+class Inventory2 : public InventoryData {
+	Common::Array<InventoryEntry> _inventoryItems;
 	Common::Array<InventoryIcon> _inventoryIcons;
 	int _selectedId;
 	int _field_48;
@@ -93,8 +93,8 @@ class Inventory : public InventoryData {
 	int _itemInterval = 10;
 
  public:
-	Inventory();
-	~Inventory() override;
+	Inventory2();
+	~Inventory2() override;
 
 	void addPoolItem(const InventoryPoolItem &item) { _itemsPool.push_back(item); }
 	bool loadPartial(MfcArchive &file);
