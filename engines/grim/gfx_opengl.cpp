@@ -1850,6 +1850,14 @@ void GfxOpenGL::drawLine(const PrimitiveObject *primitive) {
 void GfxOpenGL::drawDimPlane() {
 	if (_dimLevel == 0.0f)
 		return;
+	drawDimRect(-1.0f, -1.0f, 1.0f, 1.0f, _dimLevel);
+}
+
+void GfxOpenGL::drawDimRect(float left, float bottom, float right, float top, float level) {
+	float x1 = (left + 1.0f) / 2.0f;
+	float x2 = (right + 1.0f) / 2.0f;
+	float y1 = (1.0f - top) / 2.0f;
+	float y2 = (1.0f - bottom) / 2.0f;
 
 	glMatrixMode(GL_PROJECTION);
 	glLoadIdentity();
@@ -1864,13 +1872,13 @@ void GfxOpenGL::drawDimPlane() {
 	glEnable(GL_BLEND);
 	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-	glColor4f(0.0f, 0.0f, 0.0f, _dimLevel);
+	glColor4f(0.0f, 0.0f, 0.0f, level);
 
 	glBegin(GL_QUADS);
-	glVertex2f(0, 0);
-	glVertex2f(1.0, 0);
-	glVertex2f(1.0, 1.0);
-	glVertex2f(0, 1.0);
+	glVertex2f(x1, y1);
+	glVertex2f(x2, y1);
+	glVertex2f(x2, y2);
+	glVertex2f(x1, y2);
 	glEnd();
 
 	glColor4f(1.0f, 1.0f, 1.0f, 1.0f);

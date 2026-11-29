@@ -41,7 +41,16 @@ namespace Grim {
 
 void Lua_V2::UndimAll() {
 	g_driver->setDimLevel(0);
-	warning("Lua_V2::UndimAll: stub");
+	g_emi->clearDimRegions();
+}
+
+void Lua_V2::DimRegion() {
+	float x = lua_getnumber(lua_getparam(1));
+	float y = lua_getnumber(lua_getparam(2));
+	float w = lua_getnumber(lua_getparam(3));
+	float h = lua_getnumber(lua_getparam(4));
+	float level = lua_getnumber(lua_getparam(5));
+	lua_pushnumber(g_emi->addDimRegion(x, y, w, h, level));
 }
 
 void Lua_V2::UndimRegion() {
@@ -49,8 +58,8 @@ void Lua_V2::UndimRegion() {
 
 	if (lua_isnumber(regionObj)) {
 		int region = (int)lua_getnumber(regionObj);
-		// FIXME func(region);
-		warning("Lua_V2::UndimRegion: region: %d", region);
+		if (!g_emi->removeDimRegion(region))
+			warning("Lua_V2::UndimRegion: no region %d", region);
 	} else {
 		lua_pushnil();
 		// HACK: The demo uses this to undim the intro-screen.

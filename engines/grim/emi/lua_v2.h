@@ -41,6 +41,7 @@ protected:
 	DECLARE_LUA_OPCODE(UndimAll);
 	DECLARE_LUA_OPCODE(SetActorLocalAlpha);
 	DECLARE_LUA_OPCODE(UndimRegion);
+	DECLARE_LUA_OPCODE(DimRegion) override;
 	DECLARE_LUA_OPCODE(DimScreen) override;
 	DECLARE_LUA_OPCODE(MakeCurrentSetup) override;
 	DECLARE_LUA_OPCODE(SetActorGlobalAlpha);

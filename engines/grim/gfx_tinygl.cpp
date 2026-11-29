@@ -1227,6 +1227,14 @@ void GfxTinyGL::drawLine(const PrimitiveObject *primitive) {
 
 void GfxTinyGL::drawDimPlane() {
 	if (_dimLevel == 0.0f) return;
+	drawDimRect(-1.0f, -1.0f, 1.0f, 1.0f, _dimLevel);
+}
+
+void GfxTinyGL::drawDimRect(float left, float bottom, float right, float top, float level) {
+	float x1 = (left + 1.0f) / 2.0f;
+	float x2 = (right + 1.0f) / 2.0f;
+	float y1 = (1.0f - top) / 2.0f;
+	float y2 = (1.0f - bottom) / 2.0f;
 
 	tglMatrixMode(TGL_PROJECTION);
 	tglLoadIdentity();
@@ -1241,13 +1249,13 @@ void GfxTinyGL::drawDimPlane() {
 	tglEnable(TGL_BLEND);
 	tglBlendFunc(TGL_SRC_ALPHA, TGL_ONE_MINUS_SRC_ALPHA);
 
-	tglColor4f(0.0f, 0.0f, 0.0f, _dimLevel);
+	tglColor4f(0.0f, 0.0f, 0.0f, level);
 
 	tglBegin(TGL_QUADS);
-	tglVertex2f(-1, -1);
-	tglVertex2f(1.0, -1);
-	tglVertex2f(1.0, 1.0);
-	tglVertex2f(-1, 1.0);
+	tglVertex2f(x1, y1);
+	tglVertex2f(x2, y1);
+	tglVertex2f(x2, y2);
+	tglVertex2f(x1, y2);
 	tglEnd();
 
 	tglColor4f(1.0f, 1.0f, 1.0f, 1.0f);

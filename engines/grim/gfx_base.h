@@ -212,6 +212,7 @@ public:
 	virtual void drawLine(const PrimitiveObject *primitive) = 0;
 	virtual void drawPolygon(const PrimitiveObject *primitive) = 0;
 	virtual void drawDimPlane() {};
+	virtual void drawDimRect(float left, float bottom, float right, float top, float level) {};
 
 	virtual const Graphics::PixelFormat getMovieFormat() const = 0;
 
