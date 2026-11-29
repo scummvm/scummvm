@@ -132,9 +132,6 @@ class Inventory2 : public InventoryData {
 	int getItemAtPos(Common::Point *point);
 	void slideIn();
 	void slideOut();
-	/** CInventoryController::ScrollOut / ScrollIn (Android): the bar leaves the screen for an arcade and comes back */
-	void scrollOut();
-	void scrollIn();
 
 	bool onMouseLKeyDown(Command *cmd);
 	int putOnCursor(int itemId);

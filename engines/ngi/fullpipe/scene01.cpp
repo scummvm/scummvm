@@ -24,6 +24,8 @@
 #include "ngi/fullpipe/taskmanager.h"
 #include "ngi/fullpipe/scenecontrollers.h"
 #include "ngi/guimanager.h"
+#include "ngi/input.h"
+#include "ngi/inventory.h"
 
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/constants.h"
@@ -84,6 +86,16 @@ void Sc01Controller::onGuiEvent(const Common::String &id, const Common::String &
 			button->hideAndDeactivate();
 	}
 	_scene->setExitState(0, 1);
+}
+
+// CSc01Controller::IsInventoryEnabled: the inventory works when the entrance queue of the scene has finished, and while it runs only the skip button does
+bool Sc01Controller::isInventoryEnabled() {
+	GuiElement *skip = g_ngi->_inventory->_guiManager ? g_ngi->_inventory->_guiManager->getElement("BTN_SKIP") : nullptr;
+	CursorController *cursor = g_ngi->_inputController;
+	bool running = false;
+	for (const MessageQueue *queue : *g_ngi->_globalMessageQueueList)
+		running = running || (queue->_queueId == QU_SC1_ENTER && !queue->_isFinished);
+	return !running || (skip && skip->hit(Common::Point(cursor->_hotSceneX, cursor->_hotSceneY)));
 }
 
 void scene01_initScene(Scene *sc, int entrance) {

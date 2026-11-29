@@ -431,15 +431,6 @@ void Inventory2::slideOut() {
 	ex->postMessage();
 }
 
-// CInventoryController::ScrollOut and ScrollIn: its state machine moves the bar (1.5 pixels per millisecond, up to 100) and the items
-void Inventory2::scrollOut() {
-	warning("STUB/untested: CInventoryController::ScrollOut: the inventory bar does not leave the screen");
-}
-
-void Inventory2::scrollIn() {
-	warning("STUB/untested: CInventoryController::ScrollIn: the inventory bar does not come back");
-}
-
 bool Inventory2::onMouseLKeyDown(Command *cmd) {
 	if (!_isInventoryOut)
 		return false;

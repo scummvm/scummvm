@@ -34,6 +34,7 @@ public:
 	explicit Sc01Controller(int sceneId) : FPController(sceneId) {}
 	void onShow() override;
 	void onGuiEvent(const Common::String &id, const Common::String &event) override;
+	bool isInventoryEnabled() override;
 };
 
 class Sc02Controller : public FPController {
