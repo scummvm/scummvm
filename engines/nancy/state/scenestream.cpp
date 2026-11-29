@@ -1004,8 +1004,19 @@ void SceneStreamManager::restore() {
 			continue;
 		}
 
-		// Loading the scene has already started some of them
-		if (find(saved.name) || saved.sceneName.empty()) {
+		// Loading the scene has already started some of them, like the stream of the
+		// environment. The streams that it started before the save still end with it.
+		SceneStream *running = find(saved.name);
+		if (running) {
+			for (const SceneStream::Child &child : saved.children) {
+				bool restartsParent = false;
+				removeChild(running->_children, child.name, restartsParent);
+				running->_children.push_back(child);
+			}
+			continue;
+		}
+
+		if (saved.sceneName.empty()) {
 			continue;
 		}
 

@@ -535,6 +535,8 @@ Common::Error NancyEngine::run() {
 	if (!ConfMan.hasKey("nancy_max_saves", ConfMan.getActiveDomainName())) {
 		if (getGameType() <= kGameTypeNancy7) {
 			ConfMan.setInt("nancy_max_saves", 8, ConfMan.getActiveDomainName());
+		} else {
+			ConfMan.setInt("nancy_max_saves", 999, ConfMan.getActiveDomainName());
 		}
 	}
 
@@ -1259,16 +1261,22 @@ void NancyEngine::populateStaticData() {
 	sci.musicChannels = { 0, 1, 2, 3, 19, 26, 27, 29 };
 	sci.sfxChannels = { 4, 5, 6, 7, 8, 9, 10, 11, 17, 18, 20, 21, 22, 23, 24, 25, 31 };
 
+	if (getGameType() >= kGameTypeNancy17) {
+		// Nancy17 numbers the channels by kind: six for music, eight for ambience,
+		// ten for effects and six for voices
+		sci.musicChannels = { 0, 1, 2, 3, 4, 5 };
+		sci.ambientChannels = { 6, 7, 8, 9, 10, 11, 12, 13 };
+		sci.sfxChannels = { 14, 15, 16, 17, 18, 19, 20, 21, 22, 23 };
+		sci.speechChannels = { 24, 25, 26, 27, 28, 29 };
+	}
+
 	if (getGameType() >= kGameTypeNancy19) {
-		// The scripts of Nancy19 call the channels by name, and number them by
-		// kind: six for music, eight for ambience, ten for effects and six for
-		// voices. No channel belongs to a scene anymore; the scripts stop what
-		// they don't want to keep.
+		// The scripts of Nancy19 call the channels by name. No channel belongs
+		// to a scene anymore; the scripts stop what they don't want to keep.
 		sci.numChannels = 30;
 		sci.numSceneSpecificChannels = 0;
-		sci.musicChannels = { 0, 1, 2, 3, 4, 5 };
+		sci.ambientChannels.clear();
 		sci.sfxChannels = { 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23 };
-		sci.speechChannels = { 24, 25, 26, 27, 28, 29 };
 	}
 
 	if (getGameType() >= kGameTypeNancy22) {

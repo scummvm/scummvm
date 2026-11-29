@@ -103,6 +103,40 @@ static Common::String resolveSoundSubtitle(const Common::String &soundName) {
 	return Common::String();
 }
 
+// From Nancy17 on, the numbers after the last channel stand for every channel of a kind
+enum SoundChannelGroup {
+	kChannelGroupAll		= 33,
+	kChannelGroupMusic		= 34,
+	kChannelGroupFX			= 35,
+	kChannelGroupAmbient	= 36,
+	kChannelGroupVoice		= 37
+};
+
+// The channels that a channel number stands for
+static void getChannels(uint16 channel, Common::Array<byte> &channels) {
+	if (g_nancy->getGameType() < kGameTypeNancy17 || channel < kChannelGroupAll || channel > kChannelGroupVoice) {
+		channels.push_back((byte)channel);
+		return;
+	}
+
+	const SoundChannelInfo &channelInfo = g_nancy->getStaticData().soundChannelInfo;
+	if (channel == kChannelGroupAll || channel == kChannelGroupMusic) {
+		channels.push_back(channelInfo.musicChannels);
+	}
+
+	if (channel == kChannelGroupAll || channel == kChannelGroupAmbient) {
+		channels.push_back(channelInfo.ambientChannels);
+	}
+
+	if (channel == kChannelGroupAll || channel == kChannelGroupFX) {
+		channels.push_back(channelInfo.sfxChannels);
+	}
+
+	if (channel == kChannelGroupAll || channel == kChannelGroupVoice) {
+		channels.push_back(channelInfo.speechChannels);
+	}
+}
+
 void SetVolume::readData(Common::SeekableReadStream &stream) {
 	channel = stream.readUint16LE();
 
@@ -114,7 +148,12 @@ void SetVolume::readData(Common::SeekableReadStream &stream) {
 }
 
 void SetVolume::execute() {
-	g_nancy->_sound->setVolume(channel, volume);
+	Common::Array<byte> channels;
+	getChannels(channel, channels);
+	for (byte id : channels) {
+		g_nancy->_sound->setVolume(id, volume);
+	}
+
 	_isDone = true;
 }
 
@@ -544,7 +583,12 @@ void StopSound::readData(Common::SeekableReadStream &stream) {
 }
 
 void StopSound::execute() {
-	g_nancy->_sound->stopSound(_channelID);
+	Common::Array<byte> channels;
+	getChannels(_channelID, channels);
+	for (byte id : channels) {
+		g_nancy->_sound->stopSound(id);
+	}
+
 	_sceneChange.execute();
 }
 

@@ -898,6 +898,10 @@ void SoundManager::initSoundChannels() {
 	for (const short id : channelInfo.sfxChannels) {
 		_channels[id].type = Audio::Mixer::SoundType::kSFXSoundType;
 	}
+
+	for (const short id : channelInfo.ambientChannels) {
+		_channels[id].type = Audio::Mixer::SoundType::kSFXSoundType;
+	}
 }
 
 SoundManager::Channel::~Channel() {
