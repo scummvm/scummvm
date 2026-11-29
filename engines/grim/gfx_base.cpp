@@ -230,19 +230,49 @@ Bitmap *GfxBase::createScreenshotBitmap(Graphics::Surface *src, int w, int h, bo
 	return screenshot;
 }
 
+struct ScreenTextureRect {
+	int x;
+	int y;
+	int width;
+	int height;
+};
+
+static const ScreenTextureRect screenTexturesPC[] = {
+	{   0,   0, 256, 256 },
+	{ 256,   0, 256, 256 },
+	{ 512,   0, 128, 128 },
+	{ 512, 128, 128, 128 },
+	{   0, 256, 256, 256 },
+	{ 256, 256, 256, 256 },
+	{ 512, 256, 128, 128 },
+	{ 512, 384, 128, 128 }
+};
+
+static const ScreenTextureRect screenTexturesPS2[] = {
+	{   0,   0, 256, 240 },
+	{ 256,   0, 256, 240 },
+	{ 512,   0, 128, 240 },
+	{   0, 240, 256, 240 },
+	{ 256, 240, 256, 240 },
+	{ 512, 240, 128, 240 }
+};
+
 void GfxBase::makeScreenTextures() {
+	const ScreenTextureRect *rects = screenTexturesPC;
+	uint numRects = ARRAYSIZE(screenTexturesPC);
+	if (g_grim->getGamePlatform() == Common::kPlatformPS2) {
+		rects = screenTexturesPS2;
+		numRects = ARRAYSIZE(screenTexturesPS2);
+	}
+
 	// Make a buffer big enough to hold any of the textures
 	uint8 *buffer = new uint8[256 * 256 * 4];
 
 	// TODO: Handle screen resolutions other than 640 x 480
-	createSpecialtyTextureFromScreen(0, buffer, 0, 0, 256, 256);
-	createSpecialtyTextureFromScreen(1, buffer, 256, 0, 256, 256);
-	createSpecialtyTextureFromScreen(2, buffer, 512, 0, 128, 128);
-	createSpecialtyTextureFromScreen(3, buffer, 512, 128, 128, 128);
-	createSpecialtyTextureFromScreen(4, buffer, 0, 256, 256, 256);
-	createSpecialtyTextureFromScreen(5, buffer, 256, 256, 256, 256);
-	createSpecialtyTextureFromScreen(6, buffer, 512, 256, 128, 128);
-	createSpecialtyTextureFromScreen(7, buffer, 512, 384, 128, 128);
+	for (uint i = 0; i < numRects; i++) {
+		const ScreenTextureRect &rect = rects[i];
+		createSpecialtyTextureFromScreen(i, buffer, rect.x, rect.y, rect.width, rect.height);
+	}
 
 	delete[] buffer;
 }
