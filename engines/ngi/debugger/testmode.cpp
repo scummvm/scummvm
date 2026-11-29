@@ -20,11 +20,10 @@
  */
 
 
-#define FORBIDDEN_SYMBOL_EXCEPTION_getenv
-
 #include "common/debug-channels.h"
 #include "common/hash-str.h"
 
+#include "common/config-manager.h"
 #include "common/str-enc.h"
 #include "common/tokenizer.h"
 
@@ -62,7 +61,7 @@ const Spot kSpots[] = {
 	{ SC_4, 3, 1150, 476, 800, "scene 4: with the coin for the horn", ANI_INV_COIN },
 };
 
-// NGI_TEST_SETUP (environment): actions that are done once, when Dude stands after the entrance queue, separated by ";":
+// --start-movie=<actions> (the string is free for the engine; the scripts take it from NGI_TEST_SETUP): actions that are done once, when Dude stands after the entrance queue, separated by ";":
 //   state=Object:Value   the state of an object of the game (UTF-8 names, e.g. state=Мамаша:Играет)
 //   item=ANI_INV_COIN    an inventory item
 //   scroll=x,y           the camera
@@ -73,9 +72,9 @@ Common::String toGameEncoding(const Common::String &utf8) {
 }
 
 void runSetup() {
-	const char *setup = getenv("NGI_TEST_SETUP");
-	if (!setup || !g_ngi->_currentScene)
+	if (!ConfMan.hasKey("start_movie") || !g_ngi->_currentScene)
 		return;
+	const Common::String setup = ConfMan.get("start_movie");
 	Common::StringTokenizer actions(setup, ";");
 	while (!actions.empty()) {
 		const Common::String action = actions.nextToken();
