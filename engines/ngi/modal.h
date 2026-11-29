@@ -260,10 +260,10 @@ public:
 	void launch();
 };
 
-class ModalQuery : public BaseModalObject {
+class QueryDlg : public BaseModalObject {
 public:
-	ModalQuery();
-	~ModalQuery() override;
+	QueryDlg();
+	~QueryDlg() override;
 
 	bool pollEvent() override { return true; }
 	bool handleMessage(Command *message) override;
@@ -272,7 +272,7 @@ public:
 	void saveload() override {}
 
 	bool create(Scene *sc, Scene *bgScene, int picId);
-	int getQueryResult() { return _queryResult; }
+	int getRetVal() { return _queryResult; }
 
 
 private:
@@ -301,7 +301,7 @@ public:
 	void setup(Scene *sc, int mode);
 	void processKey(int action);
 
-	char *getSaveName();
+	char *getRetVal();
 	bool getFileInfo(int slot, SavegameItem *fileinfo);
 
 	Common::Rect _rect;
@@ -317,8 +317,8 @@ public:
 	PictureObject *_fullD;
 	PictureObject *_fullL;
 	Scene *_menuScene;
-	int _mode;
-	ModalQuery *_queryDlg;
+	int _isSaving;
+	QueryDlg *_queryDlg;
 	Common::Array <SavegameItem> _files;
 	Common::Array <PictureObject *> _arrayL;
 	Common::Array <PictureObject *> _arrayD;

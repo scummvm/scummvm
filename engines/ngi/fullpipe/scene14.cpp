@@ -49,7 +49,7 @@ void scene14_initScene(Scene *sc) {
 	g_vars->scene14_flyingBall = nullptr;
 	g_vars->scene14_balls.clear();
 
-	if (g_nmi->getStateId(sO_Grandma) == g_nmi->getStateValue(sO_Grandma, sO_In_14)) {
+	if (g_ngi->getStateId(sO_Grandma) == g_ngi->getStateValue(sO_Grandma, sO_In_14)) {
 		g_vars->scene14_grandmaIsHere = true;
 
 		AniObject *ball = sc->findAniObjectById(ANI_BALL14, -1);
@@ -70,44 +70,44 @@ void scene14_initScene(Scene *sc) {
 		g_vars->scene14_grandma->hide();
 	}
 
-	g_nmi->lift_setButton(sO_Level4, ST_LBN_4N);
-	g_nmi->lift_init(sc, QU_SC14_ENTERLIFT, QU_SC14_EXITLIFT);
+	g_ngi->lift_setButton(sO_Level4, ST_LBN_4N);
+	g_ngi->lift_init(sc, QU_SC14_ENTERLIFT, QU_SC14_EXITLIFT);
 
-	g_nmi->initArcadeKeys("SC_14");
-	g_nmi->setArcadeOverlay(PIC_CSR_ARCADE6);
+	g_ngi->initArcadeKeys("SC_14");
+	g_ngi->setArcadeOverlay(PIC_CSR_ARCADE6);
 }
 
 void scene14_setupMusic() {
 	if (!g_vars->scene14_grandmaIsHere)
-		g_nmi->playTrack(g_nmi->getGameLoaderGameVar()->getSubVarByName("SC_14"), "MUSIC2", 0);
+		g_ngi->playTrack(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_14"), "MUSIC2", 0);
 }
 
 int scene14_updateCursor() {
-	g_nmi->updateCursorCommon();
+	g_ngi->updateCursorCommon();
 
 	if (g_vars->scene14_arcadeIsOn) {
 		if (g_vars->scene14_dudeIsKicking) {
-			g_nmi->_cursorId = PIC_CSR_ARCADE2_D;
+			g_ngi->_cursorId = PIC_CSR_ARCADE2_D;
 		} else {
-			if (g_nmi->_aniMan != g_nmi->_objectAtCursor || g_nmi->_aniMan->_movement || g_nmi->_cursorId != PIC_CSR_DEFAULT) {
-				if (g_nmi->_cursorId != PIC_CSR_DEFAULT_INV && g_nmi->_cursorId != PIC_CSR_ITN_INV) {
-					g_nmi->_cursorId = PIC_CSR_DEFAULT;
+			if (g_ngi->_aniMan != g_ngi->_objectAtCursor || g_ngi->_aniMan->_movement || g_ngi->_cursorId != PIC_CSR_DEFAULT) {
+				if (g_ngi->_cursorId != PIC_CSR_DEFAULT_INV && g_ngi->_cursorId != PIC_CSR_ITN_INV) {
+					g_ngi->_cursorId = PIC_CSR_DEFAULT;
 				}
 			} else {
-				g_nmi->_cursorId = PIC_CSR_ITN;
+				g_ngi->_cursorId = PIC_CSR_ITN;
 			}
 		}
 	}
 
-	return g_nmi->_cursorId;
+	return g_ngi->_cursorId;
 }
 
 int sceneHandler14_updateScreenCallback() {
 	int res;
 
-	res = g_nmi->drawArcadeOverlay(g_vars->scene14_arcadeIsOn);
+	res = g_ngi->drawArcadeOverlay(g_vars->scene14_arcadeIsOn);
 	if (!res)
-		g_nmi->_updateScreenCallback = nullptr;
+		g_ngi->_updateScreenCallback = nullptr;
 
 	return res;
 }
@@ -131,7 +131,7 @@ void sceneHandler14_showBallGrandmaDive() {
 		g_vars->scene14_flyingBall = nullptr;
 	}
 
-	g_nmi->_aniMan2 = g_nmi->_aniMan;
+	g_ngi->_aniMan2 = g_ngi->_aniMan;
 }
 
 void sceneHandler14_showBallGrandmaHit() {
@@ -139,15 +139,15 @@ void sceneHandler14_showBallGrandmaHit() {
 		g_vars->scene14_flyingBall->show1(g_vars->scene14_grandmaX + 190, g_vars->scene14_grandmaY + 56, MV_BAL14_TOGMA, 0);
 		g_vars->scene14_flyingBall->_z = 27;
 
-		MessageQueue *mq = new MessageQueue(g_nmi->_globalMessageQueueList->compact());
-		Command *ex = new Command(ANI_BALL14, 1, MV_BAL14_TOGMA, 0, 0, 0, 1, 0, 0, 0);
+		MessageQueue *mq = new MessageQueue(g_ngi->_globalMessageQueueList->compact());
+		Command *ex = new Command(ANI_BALL14, kCmdStartMovement, MV_BAL14_TOGMA, 0, 0, 0, 1, 0, 0, 0);
 
 		ex->_param = g_vars->scene14_flyingBall->_copyId;
 		ex->_excFlags |= 2;
 		ex->_wait = 1;
 		mq->addCommandToEnd(ex);
 
-		ex = new Command(ANI_BALL14, 6, 0, 0, 0, 0, 1, 0, 0, 0);
+		ex = new Command(ANI_BALL14, kCmdHide, 0, 0, 0, 0, 1, 0, 0, 0);
 		ex->_param = g_vars->scene14_flyingBall->_copyId;
 		ex->_excFlags |= 3;
 		mq->addCommandToEnd(ex);
@@ -161,12 +161,12 @@ void sceneHandler14_showBallGrandmaHit() {
 void sceneHandler14_exitScene() {
 	g_vars->scene14_arcadeIsOn = false;
 
-	if (g_nmi->_aniMan->_movement)
-		g_nmi->_aniMan->_movement->setLast();
+	if (g_ngi->_aniMan->_movement)
+		g_ngi->_aniMan->_movement->setLast();
 
-	g_nmi->_aniMan->stopMovement();
+	g_ngi->_aniMan->stopMovement();
 
-	handleObjectInteraction(g_nmi->_aniMan, g_nmi->_currentScene->findPictureObjectById(PIC_SC14_RTRUBA, 0), 0);
+	handleObjectInteraction(g_ngi->_aniMan, g_ngi->_currentScene->findPictureObjectById(PIC_SC14_RTRUBA, 0), 0);
 
 	g_vars->scene14_grandma->setStatic(ST_GMA_SIT);
 
@@ -181,15 +181,15 @@ void sceneHandler14_showBallMan() {
 		g_vars->scene14_flyingBall->show1(g_vars->scene14_dudeX - 166, g_vars->scene14_dudeY + 40, MV_BAL14_TOGMA, 0);
 		g_vars->scene14_flyingBall->_z = 27;
 
-		MessageQueue *mq = new MessageQueue(g_nmi->_globalMessageQueueList->compact());
-		Command *ex = new Command(ANI_BALL14, 1, MV_BAL14_TOGMA, 0, 0, 0, 1, 0, 0, 0);
+		MessageQueue *mq = new MessageQueue(g_ngi->_globalMessageQueueList->compact());
+		Command *ex = new Command(ANI_BALL14, kCmdStartMovement, MV_BAL14_TOGMA, 0, 0, 0, 1, 0, 0, 0);
 
 		ex->_param = g_vars->scene14_flyingBall->_copyId;
 		ex->_excFlags |= 2;
 		ex->_wait = 1;
 		mq->addCommandToEnd(ex);
 
-		ex = new Command(ANI_BALL14, 6, 0, 0, 0, 0, 1, 0, 0, 0);
+		ex = new Command(ANI_BALL14, kCmdHide, 0, 0, 0, 0, 1, 0, 0, 0);
 		ex->_param = g_vars->scene14_flyingBall->_copyId;
 		ex->_excFlags |= 3;
 		mq->addCommandToEnd(ex);
@@ -265,8 +265,8 @@ void sceneHandler14_showBallFly() {
 }
 
 void sceneHandler14_grandmaJump() {
-	BehaviorMove *beh1 = g_nmi->_behaviorManager->getAniQueue(g_vars->scene14_grandma, ST_GMA_SIT, QU_GMA_JUMPFW);
-	BehaviorMove *beh2 = g_nmi->_behaviorManager->getAniQueue(g_vars->scene14_grandma, ST_GMA_SIT, QU_GMA_JUMPBK);
+	BehaviorMove *beh1 = g_ngi->_behaviorManager->getAniQueue(g_vars->scene14_grandma, ST_GMA_SIT, QU_GMA_JUMPFW);
+	BehaviorMove *beh2 = g_ngi->_behaviorManager->getAniQueue(g_vars->scene14_grandma, ST_GMA_SIT, QU_GMA_JUMPBK);
 
 	if (beh1) {
 		if (beh2) {
@@ -285,18 +285,18 @@ void sceneHandler14_endArcade() {
 	getGameLoaderInteractionController()->enable();
 	getCurrSceneSc2MotionController()->activate();
 
-	BehaviorMove *beh = g_nmi->_behaviorManager->getAniQueue(g_vars->scene14_grandma, ST_GMA_SIT, QU_GMA_BLINK);
+	BehaviorMove *beh = g_ngi->_behaviorManager->getAniQueue(g_vars->scene14_grandma, ST_GMA_SIT, QU_GMA_BLINK);
 	if (beh)
 		beh->_percent = 327;
 
-	beh = g_nmi->_behaviorManager->getAniQueue(g_vars->scene14_grandma, ST_GMA_SIT, QU_GMA_THROW);
+	beh = g_ngi->_behaviorManager->getAniQueue(g_vars->scene14_grandma, ST_GMA_SIT, QU_GMA_THROW);
 	if (beh)
 		beh->_percent = 0;
 
 	g_vars->scene14_sceneDeltaX = 200;
 	g_vars->scene14_sceneDeltaY = 200;
 
-	g_nmi->_aniMan2 = g_nmi->_aniMan;
+	g_ngi->_aniMan2 = g_ngi->_aniMan;
 
 	g_vars->scene14_sceneDiffX = 300;
 	g_vars->scene14_sceneDiffY = 300;
@@ -305,7 +305,7 @@ void sceneHandler14_endArcade() {
 void sceneHandler14_winArcade() {
 	if (g_vars->scene14_arcadeIsOn) {
 		if (g_vars->scene14_dudeIsKicking) {
-			g_nmi->_aniMan->setStatic(ST_MAN_RIGHT | 0x4000);
+			g_ngi->_aniMan->setStatic(ST_MAN_RIGHT | 0x4000);
 
 			g_vars->scene14_dudeIsKicking = false;
 		}
@@ -323,18 +323,18 @@ void sceneHandler14_winArcade() {
 
 		g_vars->scene14_grandmaIsHere = false;
 
-		if (g_nmi->getStateId(sO_Grandma) == g_nmi->getStateValue(sO_Grandma, sO_In_14)) {
-			g_nmi->setState(sO_Grandma, g_nmi->getStateValue(sO_Grandma, sO_In_15));
+		if (g_ngi->getStateId(sO_Grandma) == g_ngi->getStateValue(sO_Grandma, sO_In_14)) {
+			g_ngi->setState(sO_Grandma, g_ngi->getStateValue(sO_Grandma, sO_In_15));
 			g_vars->scene14_grandma->setStatic(ST_GMA_SIT);
 			g_vars->scene14_grandma->_flags &= 0xFFFB;
 		}
 
-		if (g_nmi->_currentScene->_messageQueueId) {
-			MessageQueue *mq = g_nmi->_globalMessageQueueList->getMessageQueueById(g_nmi->_currentScene->_messageQueueId);
+		if (g_ngi->_currentScene->_messageQueueId) {
+			MessageQueue *mq = g_ngi->_globalMessageQueueList->getMessageQueueById(g_ngi->_currentScene->_messageQueueId);
 			if (mq)
 				delete mq;
 
-			g_nmi->_currentScene->_messageQueueId = 0;
+			g_ngi->_currentScene->_messageQueueId = 0;
 		}
 	}
 }
@@ -358,16 +358,16 @@ void sceneHandler14_startArcade() {
 	g_vars->scene14_arcadeIsOn = true;
 	g_vars->scene14_dudeCanKick = true;
 
-	if (g_nmi->_aniMan->_movement) {
-		g_nmi->_aniMan->setStatic(ST_MAN_RIGHT | 0x4000);
-		g_nmi->_aniMan->setPos(1237, 451);
-		g_nmi->_aniMan->_z = 25;
+	if (g_ngi->_aniMan->_movement) {
+		g_ngi->_aniMan->setStatic(ST_MAN_RIGHT | 0x4000);
+		g_ngi->_aniMan->setPos(1237, 451);
+		g_ngi->_aniMan->_z = 25;
 	}
 
 	getCurrSceneSc2MotionController()->deactivate();
 	getGameLoaderInteractionController()->disable();
 
-	g_nmi->_aniMan2 = nullptr;
+	g_ngi->_aniMan2 = nullptr;
 	g_vars->scene14_sceneDeltaX = 50;
 	g_vars->scene14_sceneDiffX = 100;
 	g_vars->scene14_hitsLeft = 4;
@@ -375,39 +375,39 @@ void sceneHandler14_startArcade() {
 
 	runQueue(QU_SC14_STARTARCADE, 0);
 
-	g_nmi->_updateScreenCallback = sceneHandler14_updateScreenCallback;
+	g_ngi->_updateScreenCallback = sceneHandler14_updateScreenCallback;
 }
 
 void sceneHandler14_clearCallback() {
-	g_nmi->_aniMan->_callback2 = nullptr; // Really NULL
+	g_ngi->_aniMan->_callback2 = nullptr; // Really NULL
 	g_vars->scene14_dudeIsKicking = false;
 }
 
 void sceneHandler14_kickAnimation() {
-	if (g_nmi->_aniMan->_movement) {
+	if (g_ngi->_aniMan->_movement) {
 		sceneHandler14_clearCallback();
 
 		if (g_vars->scene14_flyingBall && g_vars->scene14_dudeX - g_vars->scene14_flyingBall->_x < 180) {
-			g_nmi->_aniMan->setStatic(g_nmi->_aniMan->_movement->_nextStatic->_staticsId);
-			g_nmi->_aniMan->startMovement(MV_MAN14_KICK, 0, -1);
+			g_ngi->_aniMan->setStatic(g_ngi->_aniMan->_movement->_nextStatic->_staticsId);
+			g_ngi->_aniMan->startMovement(MV_MAN14_KICK, 0, -1);
 
 			g_vars->scene14_ballIsFlying = false;
 
 			g_vars->scene14_flyingBall->stopMovement();
 			g_vars->scene14_flyingBall->hide();
 		} else {
-			g_nmi->_aniMan->setStatic(g_nmi->_aniMan->_movement->_nextStatic->_staticsId);
-			g_nmi->_aniMan->startMovement(MV_MAN14_KICKAIR, 0, -1);
+			g_ngi->_aniMan->setStatic(g_ngi->_aniMan->_movement->_nextStatic->_staticsId);
+			g_ngi->_aniMan->startMovement(MV_MAN14_KICKAIR, 0, -1);
 		}
 	}
 }
 
 void sceneHandler14_declineCallback(int *arg) {
 	if (g_vars->scene14_dudeIsKicking) {
-		*arg = (int)(sqrt((double)(g_nmi->_mouseVirtY - g_vars->scene14_mouseCursorPos.y)
-							 * (g_nmi->_mouseVirtY - g_vars->scene14_mouseCursorPos.y)
-					+ (g_nmi->_mouseVirtX - g_vars->scene14_mouseCursorPos.x)
-							 * (g_nmi->_mouseVirtX - g_vars->scene14_mouseCursorPos.x)) * 0.1);
+		*arg = (int)(sqrt((double)(g_ngi->_mouseVirtY - g_vars->scene14_mouseCursorPos.y)
+							 * (g_ngi->_mouseVirtY - g_vars->scene14_mouseCursorPos.y)
+					+ (g_ngi->_mouseVirtX - g_vars->scene14_mouseCursorPos.x)
+							 * (g_ngi->_mouseVirtX - g_vars->scene14_mouseCursorPos.x)) * 0.1);
 
 		if (*arg > 11)
 			*arg = 11;
@@ -417,12 +417,12 @@ void sceneHandler14_declineCallback(int *arg) {
 }
 
 void sceneHandler14_dudeDecline() {
-	g_vars->scene14_mouseCursorPos.x = g_nmi->_mouseVirtX;
-	g_vars->scene14_mouseCursorPos.y = g_nmi->_mouseVirtY;
+	g_vars->scene14_mouseCursorPos.x = g_ngi->_mouseVirtX;
+	g_vars->scene14_mouseCursorPos.y = g_ngi->_mouseVirtY;
 
-	g_nmi->_aniMan->_callback2 = sceneHandler14_declineCallback;
-	g_nmi->_aniMan->setStatic(ST_MAN_RIGHT | 0x4000);
-	g_nmi->_aniMan->startMovement(MV_MAN14_DECLINE, 0, -1);
+	g_ngi->_aniMan->_callback2 = sceneHandler14_declineCallback;
+	g_ngi->_aniMan->setStatic(ST_MAN_RIGHT | 0x4000);
+	g_ngi->_aniMan->startMovement(MV_MAN14_DECLINE, 0, -1);
 
 	g_vars->scene14_dudeIsKicking = true;
 }
@@ -436,8 +436,8 @@ bool sceneHandler14_arcadeProcessClick(Command *cmd) {
 			if (g_vars->scene14_pink) {
 				if (g_vars->scene14_pink->_flags & 4) {
 					if (cmd->_sceneClickX < g_vars->scene14_pink->_x + 40) {
-						handleObjectInteraction(g_nmi->_aniMan, g_vars->scene14_pink, 0);
-						cmd->_cmd = 0;
+						handleObjectInteraction(g_ngi->_aniMan, g_vars->scene14_pink, 0);
+						cmd->_cmd = kCmdNone;
 						return true;
 					}
 				}
@@ -455,20 +455,20 @@ bool sceneHandler14_arcadeProcessClick(Command *cmd) {
 	if (cmd->_sceneClickX > 1237)
 		return false;
 
-	MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_nmi->_aniMan, 1237, 451, 1, 0);
+	MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_ngi->_aniMan, 1237, 451, 1, 0);
 
 	if (!mq)
 		return false;
 
-	Command *ex = new Command(0, 17, MSG_SC14_STARTARCADE, 0, 0, 0, 1, 0, 0, 0);
+	Command *ex = new Command(0, kCmdMessage, MSG_SC14_STARTARCADE, 0, 0, 0, 1, 0, 0, 0);
 
 	ex->_excFlags |= 3;
 	mq->addCommandToEnd(ex);
 	mq->setFlags(mq->getFlags() | 1);
 
-	postExCommand(g_nmi->_aniMan->_id, 2, 1237, 451, 0, -1);
+	postExCommand(g_ngi->_aniMan->_id, 2, 1237, 451, 0, -1);
 
-	cmd->_cmd = 0;
+	cmd->_cmd = kCmdNone;
 
 	getCurrSceneSc2MotionController()->deactivate();
 	getGameLoaderInteractionController()->disable();
@@ -479,12 +479,12 @@ void sceneHandler14_grandmaThrow() {
 	g_vars->scene14_grandma->setStatic(ST_GMA_SIT);
 
 	MessageQueue *mq = new MessageQueue(0);
-	Command *ex = new Command(ANI_GRANDMA, 2, 30, 0, 0, 0, 1, 0, 0, 0);
+	Command *ex = new Command(ANI_GRANDMA, kCmdSetAniQueue, 30, 0, 0, 0, 1, 0, 0, 0);
 
 	ex->_excFlags |= 2;
 	mq->addCommandToEnd(ex);
 
-	ex = new Command(ANI_GRANDMA, 1, MV_GMA_THROW, 0, 0, 0, 1, 0, 0, 0);
+	ex = new Command(ANI_GRANDMA, kCmdStartMovement, MV_GMA_THROW, 0, 0, 0, 1, 0, 0, 0);
 	ex->_excFlags |= 2;
 	mq->addCommandToEnd(ex);
 
@@ -495,15 +495,15 @@ void sceneHandler14_passToGrandma() {
 	g_vars->scene14_flyingBall->stopMovement();
 	g_vars->scene14_flyingBall->_z = 27;
 
-	MessageQueue *mq = new MessageQueue(g_nmi->_globalMessageQueueList->compact());
-	Command *ex = new Command(ANI_BALL14, 1, MV_BAL14_FALL, 0, 0, 0, 1, 0, 0, 0);
+	MessageQueue *mq = new MessageQueue(g_ngi->_globalMessageQueueList->compact());
+	Command *ex = new Command(ANI_BALL14, kCmdStartMovement, MV_BAL14_FALL, 0, 0, 0, 1, 0, 0, 0);
 
 	ex->_param = g_vars->scene14_flyingBall->_copyId;
 	ex->_excFlags |= 2;
 	ex->_wait = 1;
 	mq->addCommandToEnd(ex);
 
-	ex = new Command(ANI_BALL14, 6, 0, 0, 0, 0, 1, 0, 0, 0);
+	ex = new Command(ANI_BALL14, kCmdHide, 0, 0, 0, 0, 1, 0, 0, 0);
 	ex->_param = g_vars->scene14_flyingBall->_copyId;
 	ex->_excFlags |= 3;
 	mq->addCommandToEnd(ex);
@@ -519,33 +519,33 @@ void sceneHandler14_grandmaJumpThrow() {
 	g_vars->scene14_grandma->setStatic(ST_GMA_SIT);
 
 	MessageQueue *mq = new MessageQueue(0);
-	Command *ex = new Command(ANI_GRANDMA, 2, 30, 0, 0, 0, 1, 0, 0, 0);
+	Command *ex = new Command(ANI_GRANDMA, kCmdSetAniQueue, 30, 0, 0, 0, 1, 0, 0, 0);
 
 	ex->_excFlags |= 2;
 	mq->addCommandToEnd(ex);
 
-	ex = new Command(ANI_GRANDMA, 1, MV_GMA_JUMPFW, 0, 0, 0, 1, 0, 0, 0);
+	ex = new Command(ANI_GRANDMA, kCmdStartMovement, MV_GMA_JUMPFW, 0, 0, 0, 1, 0, 0, 0);
 	ex->_excFlags |= 2;
 	mq->addCommandToEnd(ex);
 
-	ex = new Command(ANI_GRANDMA, 1, MV_GMA_THROW, 0, 0, 0, 1, 0, 0, 0);
+	ex = new Command(ANI_GRANDMA, kCmdStartMovement, MV_GMA_THROW, 0, 0, 0, 1, 0, 0, 0);
 	ex->_excFlags |= 2;
 	mq->addCommandToEnd(ex);
 
 	mq->run(nullptr);
 
 	g_vars->scene14_dude2X += 71;
-	g_nmi->_currentScene->_x = 71;
+	g_ngi->_currentScene->_x = 71;
 
-	g_nmi->_aniMan2 = g_nmi->_aniMan;
+	g_ngi->_aniMan2 = g_ngi->_aniMan;
 }
 
 void sceneHandler14_dudeFall() {
-	if (!g_nmi->_aniMan->_movement || g_nmi->_aniMan->_movement->_id != MV_MAN14_FALL) {
+	if (!g_ngi->_aniMan->_movement || g_ngi->_aniMan->_movement->_id != MV_MAN14_FALL) {
 		sceneHandler14_clearCallback();
 
-		g_nmi->_aniMan->setStatic(ST_MAN_RIGHT | 0x4000);
-		g_nmi->_aniMan->startMovement(MV_MAN14_FALL, 0, -1);
+		g_ngi->_aniMan->setStatic(ST_MAN_RIGHT | 0x4000);
+		g_ngi->_aniMan->startMovement(MV_MAN14_FALL, 0, -1);
 		g_vars->scene14_flyingBall->stopMovement();
 		g_vars->scene14_flyingBall->hide();
 
@@ -555,13 +555,13 @@ void sceneHandler14_dudeFall() {
 }
 
 void sceneHandler14_grandmaStepForward() {
-	g_nmi->_aniMan->setStatic(ST_MAN_RIGHT | 0x4000);
-	g_nmi->_aniMan->startMovement(MV_MAN14_STEPFW, 0, -1);
+	g_ngi->_aniMan->setStatic(ST_MAN_RIGHT | 0x4000);
+	g_ngi->_aniMan->startMovement(MV_MAN14_STEPFW, 0, -1);
 
 	g_vars->scene14_dude2X -= 71;
 
-	g_nmi->_currentScene->_x = -71;
-	g_nmi->_aniMan2 = g_vars->scene14_grandma;
+	g_ngi->_currentScene->_x = -71;
+	g_ngi->_aniMan2 = g_vars->scene14_grandma;
 }
 
 void sceneHandler14_arcadeLogic() {
@@ -577,7 +577,7 @@ void sceneHandler14_arcadeLogic() {
 		sceneHandler14_clearCallback();
 
 		g_vars->scene14_dudeCanKick = false;
-		g_nmi->_aniMan2 = nullptr;
+		g_ngi->_aniMan2 = nullptr;
 
 		runQueue(QU_SC14_WINARCADE, 1);
 
@@ -588,25 +588,25 @@ void sceneHandler14_arcadeLogic() {
 		g_vars->scene14_grandma->setStatic(ST_GMA_SIT);
 
 		if (g_vars->scene14_hitsLeft != 3 || g_vars->scene14_pink) {
-			MessageQueue *mq = new MessageQueue(g_nmi->_globalMessageQueueList->compact());
+			MessageQueue *mq = new MessageQueue(g_ngi->_globalMessageQueueList->compact());
 
-			ex = new Command(ANI_GRANDMA, 1, MV_GMA_BACKOFF, 0, 0, 0, 1, 0, 0, 0);
+			ex = new Command(ANI_GRANDMA, kCmdStartMovement, MV_GMA_BACKOFF, 0, 0, 0, 1, 0, 0, 0);
 			ex->_excFlags |= 2;
 			mq->addCommandToEnd(ex);
 
-			ex = new Command(ANI_GRANDMA, 1, MV_GMA_THROW, 0, 0, 0, 1, 0, 0, 0);
+			ex = new Command(ANI_GRANDMA, kCmdStartMovement, MV_GMA_THROW, 0, 0, 0, 1, 0, 0, 0);
 			ex->_excFlags |= 2;
 			mq->addCommandToEnd(ex);
 
 			mq->run(nullptr);
 		} else {
-			MessageQueue *mq = new MessageQueue(g_nmi->_globalMessageQueueList->compact());
+			MessageQueue *mq = new MessageQueue(g_ngi->_globalMessageQueueList->compact());
 
-			ex = new Command(ANI_GRANDMA, 1, MV_GMA_BACKOFF2, 0, 0, 0, 1, 0, 0, 0);
+			ex = new Command(ANI_GRANDMA, kCmdStartMovement, MV_GMA_BACKOFF2, 0, 0, 0, 1, 0, 0, 0);
 			ex->_excFlags |= 2;
 			mq->addCommandToEnd(ex);
 
-			ex = new Command(ANI_GRANDMA, 1, MV_GMA_THROW, 0, 0, 0, 1, 0, 0, 0);
+			ex = new Command(ANI_GRANDMA, kCmdStartMovement, MV_GMA_THROW, 0, 0, 0, 1, 0, 0, 0);
 			ex->_excFlags |= 2;
 			mq->addCommandToEnd(ex);
 
@@ -650,7 +650,7 @@ void sceneHandler14_animateBall() {
 }
 
 int sceneHandler14(Command *cmd) {
-	if (cmd->_cmd != 17)
+	if (cmd->_cmd != kCmdMessage)
 		return 0;
 
 	switch(cmd->_messageNum) {
@@ -663,7 +663,7 @@ int sceneHandler14(Command *cmd) {
 		break;
 
 	case MSG_LIFT_CLICKBUTTON:
-		g_nmi->lift_clickButton();
+		g_ngi->lift_clickButton();
 		break;
 
 	case MSG_SC14_SHOWBALLGMAHIT:
@@ -683,7 +683,7 @@ int sceneHandler14(Command *cmd) {
 		break;
 
 	case MSG_LIFT_GO:
-		g_nmi->lift_goAnimation();
+		g_ngi->lift_goAnimation();
 		break;
 
 	case MSG_SC14_GMAJUMP:
@@ -691,20 +691,20 @@ int sceneHandler14(Command *cmd) {
 		break;
 
 	case MSG_LIFT_CLOSEDOOR:
-		g_nmi->lift_closedoorSeq();
+		g_ngi->lift_closedoorSeq();
 		break;
 
 	case MSG_LIFT_EXITLIFT:
-		g_nmi->lift_exitSeq(cmd);
+		g_ngi->lift_exitSeq(cmd);
 		break;
 
 	case MSG_LIFT_STARTEXITQUEUE:
-		g_nmi->lift_startExitQueue();
+		g_ngi->lift_startExitQueue();
 		break;
 
 	case MSG_SC14_RESTORESCROLL:
-		g_nmi->_aniMan2 = g_nmi->_aniMan;
-		g_nmi->_scrollSpeed = 8;
+		g_ngi->_aniMan2 = g_ngi->_aniMan;
+		g_ngi->_scrollSpeed = 8;
 		break;
 
 	case MSG_CMN_WINARCADE:
@@ -712,9 +712,9 @@ int sceneHandler14(Command *cmd) {
 		break;
 
 	case MSG_SC14_SCROLLLEFT:
-		g_nmi->_aniMan2 = nullptr;
-		g_nmi->_currentScene->_x = -g_nmi->_sceneRect.left;
-		g_nmi->_scrollSpeed = 24;
+		g_ngi->_aniMan2 = nullptr;
+		g_ngi->_currentScene->_x = -g_ngi->_sceneRect.left;
+		g_ngi->_scrollSpeed = 24;
 		break;
 
 	case MSG_SC14_SHOWBALLLAST:
@@ -732,7 +732,7 @@ int sceneHandler14(Command *cmd) {
 		break;
 
 	case MSG_SC14_GMATOTRUBA:
-		g_nmi->_currentScene->_x = -g_nmi->_sceneRect.left;
+		g_ngi->_currentScene->_x = -g_ngi->_sceneRect.left;
 		break;
 
 	case MSG_SC14_STARTARCADE:
@@ -745,23 +745,23 @@ int sceneHandler14(Command *cmd) {
 		g_vars->scene14_grandmaIsHere = false;
 		break;
 
-	case 64:
-		g_nmi->lift_hoverButton(cmd);
+	case kMsgResetDest:
+		g_ngi->lift_hoverButton(cmd);
 		break;
 
-	case 33:
+	case kMsgUpdate:
 		{
-			Movement *mov = g_nmi->_aniMan->_movement;
+			Movement *mov = g_ngi->_aniMan->_movement;
 
 			if (mov) {
 				g_vars->scene14_dudeX = mov->_x;
 				g_vars->scene14_dudeY = mov->_y;
 
 				if (mov->_id == MV_MAN14_KICK)
-					g_vars->scene14_dudeX = mov->_x + 2 * g_nmi->_aniMan->_movement->_curFrame;
+					g_vars->scene14_dudeX = mov->_x + 2 * g_ngi->_aniMan->_movement->_curFrame;
 			} else {
-				g_vars->scene14_dudeX = g_nmi->_aniMan->_x;
-				g_vars->scene14_dudeY = g_nmi->_aniMan->_y;
+				g_vars->scene14_dudeX = g_ngi->_aniMan->_x;
+				g_vars->scene14_dudeY = g_ngi->_aniMan->_y;
 			}
 
 			mov = g_vars->scene14_grandma->_movement;
@@ -773,30 +773,30 @@ int sceneHandler14(Command *cmd) {
 				g_vars->scene14_grandmaY = g_vars->scene14_grandma->_y;
 			}
 
-			if (g_nmi->_aniMan2) {
-				int x = g_nmi->_aniMan2->_x;
+			if (g_ngi->_aniMan2) {
+				int x = g_ngi->_aniMan2->_x;
 				g_vars->scene14_dude2X = x;
 
-				if (x < g_nmi->_sceneRect.left + g_vars->scene14_sceneDeltaX) {
-					g_nmi->_currentScene->_x = x - g_vars->scene14_sceneDiffX - g_nmi->_sceneRect.left;
+				if (x < g_ngi->_sceneRect.left + g_vars->scene14_sceneDeltaX) {
+					g_ngi->_currentScene->_x = x - g_vars->scene14_sceneDiffX - g_ngi->_sceneRect.left;
 					x = g_vars->scene14_dude2X;
 				}
 
-				if (x > g_nmi->_sceneRect.right - g_vars->scene14_sceneDeltaX)
-					g_nmi->_currentScene->_x = x + g_vars->scene14_sceneDiffX - g_nmi->_sceneRect.right;
+				if (x > g_ngi->_sceneRect.right - g_vars->scene14_sceneDeltaX)
+					g_ngi->_currentScene->_x = x + g_vars->scene14_sceneDiffX - g_ngi->_sceneRect.right;
 
-				g_nmi->sceneAutoScrolling();
+				g_ngi->sceneAutoScrolling();
 			}
 
 			if (g_vars->scene14_ballIsFlying)
 				sceneHandler14_animateBall();
 
-			g_nmi->_behaviorManager->update();
-			g_nmi->startSceneTrack();
+			g_ngi->_behaviorManager->update();
+			g_ngi->startSceneTrack();
 		}
 		break;
 
-	case 30:
+	case kMsgLButtonUp:
 		if (g_vars->scene14_dudeIsKicking) {
 			sceneHandler14_kickAnimation();
 			break;
@@ -807,30 +807,30 @@ int sceneHandler14(Command *cmd) {
 		}
 		break;
 
-	case 29:
+	case kMsgLButtonDown:
 		if (g_vars->scene14_arcadeIsOn) {
-			if (g_vars->scene14_dudeCanKick && g_nmi->_aniMan->hit(cmd->_sceneClickX, cmd->_sceneClickY) && !g_nmi->_aniMan->_movement) {
+			if (g_vars->scene14_dudeCanKick && g_ngi->_aniMan->hit(cmd->_sceneClickX, cmd->_sceneClickY) && !g_ngi->_aniMan->_movement) {
 				sceneHandler14_dudeDecline();
 				break;
 			}
 		} else {
-			AniObject *ani = g_nmi->_currentScene->findAniObjectAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
+			AniObject *ani = g_ngi->_currentScene->findAniObjectAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
 
 			if (ani && ani->_id == ANI_LIFTBUTTON) {
-				g_nmi->lift_animateButton(ani);
-				cmd->_cmd = 0;
+				g_ngi->lift_animateButton(ani);
+				cmd->_cmd = kCmdNone;
 				break;
 			}
 
-			if (!sceneHandler14_arcadeProcessClick(cmd) && (!ani || !canInteractAny(g_nmi->_aniMan, ani, cmd->_param))) {
-				int picId = g_nmi->_currentScene->getPictureObjectIdAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
+			if (!sceneHandler14_arcadeProcessClick(cmd) && (!ani || !canInteractAny(g_ngi->_aniMan, ani, cmd->_param))) {
+				int picId = g_ngi->_currentScene->getPictureObjectIdAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
 
-				PictureObject *pic = g_nmi->_currentScene->findPictureObjectById(picId, 0);
+				PictureObject *pic = g_ngi->_currentScene->findPictureObjectById(picId, 0);
 
-				if (!pic || !canInteractAny(g_nmi->_aniMan, pic, cmd->_param)) {
-					if ((g_nmi->_sceneRect.right - cmd->_sceneClickX < 47 && g_nmi->_sceneRect.right < g_nmi->_sceneWidth - 1)
-							|| (cmd->_sceneClickX - g_nmi->_sceneRect.left < 47 && g_nmi->_sceneRect.left > 0)) {
-						g_nmi->processArcade(cmd);
+				if (!pic || !canInteractAny(g_ngi->_aniMan, pic, cmd->_param)) {
+					if ((g_ngi->_sceneRect.right - cmd->_sceneClickX < 47 && g_ngi->_sceneRect.right < g_ngi->_sceneWidth - 1)
+							|| (cmd->_sceneClickX - g_ngi->_sceneRect.left < 47 && g_ngi->_sceneRect.left > 0)) {
+						g_ngi->processArcade(cmd);
 						sceneHandler14_arcadeProcessClick(cmd);
 						break;
 					}

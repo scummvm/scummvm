@@ -49,7 +49,7 @@ struct GutlFly {
 	int val8;
 	double speed;
 	double maxSpeed;
-	int idleTicks;
+	int idleTicks; // Windows: ticks, Android: milliseconds
 	int countdown;
 	int val15;
 	int flags;
@@ -63,10 +63,12 @@ public:
 	Common::ScopedPtr<ReactPolygonal> _idleRegion;
 	Common::Array<FloaterArray1> _idlePoints;
 	Common::Array<GutlFly> _flies;
+	uint16 _flyCounter = 0; // Android: copy id of the next fly
 
 	void init(GameVar *var);
 	void addFly(Scene *sc, int x, int y, int priority, int flags);
-	void onUpdate();
+	// Windows: one logic tick (elapsed 1). Android (CFlyPack::OnUpdate): elapsed milliseconds.
+	void onUpdate(uint32 elapsed = 1);
 	void deleteAllFlies();
 };
 

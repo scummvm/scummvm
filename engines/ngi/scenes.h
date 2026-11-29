@@ -36,7 +36,7 @@ struct WalkingBearder;
 
 class Fader {
 public:
-	void start(uint32 fadeIn, uint32 hold, uint32 fadeOut);
+	void startFade(uint32 fadeIn, uint32 hold, uint32 fadeOut);
 	void update(uint32 elapsed);
 	void fadeOut();
 	bool active() const { return _stage != kDone; }
@@ -51,18 +51,27 @@ private:
 };
 
 int defaultUpdateCursor();
-void sceneChapter_show(const char *chapterId);
+void sceneTutorial_check();
+class BaseModalObject;
+BaseModalObject *sceneNotebook_create();
+void sceneNotebook_show();
+bool sceneTutorial_isCompleted();
+class Chapter;
+void sceneChapter_show(Chapter &chapter, bool isStart);
 
 int sceneIntro_updateCursor();
 void sceneIntro_initScene(Scene *sc);
 void sceneIntro_initMan(Scene &scene);
 bool sceneIntro_updateAndroid(uint32 elapsed, byte &brightness);
+void sceneIntro_end();
+void sceneIntro_initGui(Scene &first, Scene &second, int width);
 int sceneHandlerIntro(Command *cmd);
 
 int sceneIntroDemo_updateCursor();
 void sceneIntroDemo_initScene(Scene *sc);
 int sceneHandlerIntroDemo(Command *cmd);
 
+bool scene01_click(Common::Point pos);
 void scene01_fixEntrance();
 void scene01_initScene(Scene *sc, int entrance);
 void scene01_initObjects(Scene *sc, int entrance, bool eggUncracked);

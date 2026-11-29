@@ -38,30 +38,30 @@ namespace NGI {
 void scene30_enablePass(Scene *sc) {
 	MovGraphLink *lnk = getSc2MctlCompoundBySceneId(sc->_sceneId)->getGraphLink(sO_WayToPipe);
 
-	if (g_nmi->getStateId(sO_Leg) == g_nmi->getStateValue(sO_Leg, sO_WithAll))
+	if (g_ngi->getStateId(sO_Leg) == g_ngi->getStateValue(sO_Leg, sO_WithAll))
 		lnk->_flags &= 0xDFFFFFFF;
 	else
 		lnk->_flags |= 0x20000000;
 }
 
 void scene30_initScene(Scene *sc, int flag) {
-	Scene *oldsc = g_nmi->_currentScene;
+	Scene *oldsc = g_ngi->_currentScene;
 
 	g_vars->scene30_leg = sc->findAniObjectById(ANI_LEG, -1);
-	g_nmi->_currentScene = sc;
+	g_ngi->_currentScene = sc;
 
-	if (g_nmi->getStateId(sO_Leg) == g_nmi->getStateValue(sO_Leg, sO_ShowingHeel))
+	if (g_ngi->getStateId(sO_Leg) == g_ngi->getStateValue(sO_Leg, sO_ShowingHeel))
 		g_vars->scene30_leg->setStatic(ST_LEG_UP);
-	else if (g_nmi->getStateId(sO_Leg) == g_nmi->getStateValue(sO_Leg, sO_WithoutJugs))
+	else if (g_ngi->getStateId(sO_Leg) == g_ngi->getStateValue(sO_Leg, sO_WithoutJugs))
 		g_vars->scene30_leg->setStatic(ST_LEG_DOWN);
-	else if (g_nmi->getStateId(sO_Leg) == g_nmi->getStateValue(sO_Leg, sO_WithBig))
+	else if (g_ngi->getStateId(sO_Leg) == g_ngi->getStateValue(sO_Leg, sO_WithBig))
 		g_vars->scene30_leg->setStatic(ST_LEG_DOWN1);
-	else if (g_nmi->getStateId(sO_Leg) == g_nmi->getStateValue(sO_Leg, sO_WithSmall))
+	else if (g_ngi->getStateId(sO_Leg) == g_ngi->getStateValue(sO_Leg, sO_WithSmall))
 		g_vars->scene30_leg->setStatic(ST_LEG_DOWN2);
-	else if (g_nmi->getStateId(sO_Leg) == g_nmi->getStateValue(sO_Leg, sO_WithAll))
+	else if (g_ngi->getStateId(sO_Leg) == g_ngi->getStateValue(sO_Leg, sO_WithAll))
 		g_vars->scene30_leg->setStatic(ST_LEG_EMPTY);
 
-	g_nmi->_currentScene = oldsc;
+	g_ngi->_currentScene = oldsc;
 
 	scene30_enablePass(sc);
 
@@ -70,77 +70,77 @@ void scene30_initScene(Scene *sc, int flag) {
 	else
 		g_vars->scene30_liftFlag = 1;
 
-	g_nmi->lift_setButton(sO_Level8, ST_LBN_8N);
+	g_ngi->lift_setButton(sO_Level8, ST_LBN_8N);
 
-	g_nmi->lift_init(sc, QU_SC30_ENTERLIFT, QU_SC30_EXITLIFT);
+	g_ngi->lift_init(sc, QU_SC30_ENTERLIFT, QU_SC30_EXITLIFT);
 }
 
 int scene30_updateCursor() {
-	g_nmi->updateCursorCommon();
+	g_ngi->updateCursorCommon();
 
-	if (g_nmi->_cursorId == PIC_CSR_ITN && g_nmi->_objectIdAtCursor == PIC_SC30_LTRUBA) {
-		g_nmi->_cursorId = PIC_CSR_GOL;
+	if (g_ngi->_cursorId == PIC_CSR_ITN && g_ngi->_objectIdAtCursor == PIC_SC30_LTRUBA) {
+		g_ngi->_cursorId = PIC_CSR_GOL;
 	}
-	return g_nmi->_cursorId;
+	return g_ngi->_cursorId;
 }
 
 int sceneHandler30(Command *cmd) {
-	if (cmd->_cmd != 17)
+	if (cmd->_cmd != kCmdMessage)
 		return 0;
 
 	switch(cmd->_messageNum) {
 	case MSG_LIFT_CLOSEDOOR:
-		g_nmi->lift_closedoorSeq();
+		g_ngi->lift_closedoorSeq();
 		break;
 
 	case MSG_LIFT_EXITLIFT:
-		g_nmi->lift_exitSeq(cmd);
+		g_ngi->lift_exitSeq(cmd);
 		break;
 
 	case MSG_LIFT_STARTEXITQUEUE:
-		g_nmi->lift_startExitQueue();
+		g_ngi->lift_startExitQueue();
 		break;
 
 	case MSG_LIFT_CLICKBUTTON:
-		g_nmi->lift_clickButton();
+		g_ngi->lift_clickButton();
 		break;
 
 	case MSG_SC30_UPDATEPATH:
-		scene30_enablePass(g_nmi->_currentScene);
+		scene30_enablePass(g_ngi->_currentScene);
 		break;
 
-	case 64:
-		g_nmi->lift_hoverButton(cmd);
+	case kMsgResetDest:
+		g_ngi->lift_hoverButton(cmd);
 		break;
 
 	case MSG_LIFT_GO:
-		g_nmi->lift_goAnimation();
+		g_ngi->lift_goAnimation();
 		break;
 
-	case 29:
+	case kMsgLButtonDown:
 		{
-			AniObject *ani = g_nmi->_currentScene->findAniObjectAtPos(g_nmi->_sceneRect.left + cmd->_x, g_nmi->_sceneRect.top + cmd->_y);
+			AniObject *ani = g_ngi->_currentScene->findAniObjectAtPos(g_ngi->_sceneRect.left + cmd->_x, g_ngi->_sceneRect.top + cmd->_y);
 
 			if (ani && ani->_id == ANI_LIFTBUTTON) {
-				g_nmi->lift_animateButton(ani);
+				g_ngi->lift_animateButton(ani);
 
-				cmd->_cmd = 0;
+				cmd->_cmd = kCmdNone;
 			}
 		}
 		break;
 
-	case 33:
-		if (g_nmi->_aniMan2) {
-			int x = g_nmi->_aniMan2->_x;
+	case kMsgUpdate:
+		if (g_ngi->_aniMan2) {
+			int x = g_ngi->_aniMan2->_x;
 
-			if (x < g_nmi->_sceneRect.left + 200)
-				g_nmi->_currentScene->_x = x - 300 - g_nmi->_sceneRect.left;
+			if (x < g_ngi->_sceneRect.left + 200)
+				g_ngi->_currentScene->_x = x - 300 - g_ngi->_sceneRect.left;
 
-			if (x > g_nmi->_sceneRect.right - 200)
-				g_nmi->_currentScene->_x = x + 300 - g_nmi->_sceneRect.right;
+			if (x > g_ngi->_sceneRect.right - 200)
+				g_ngi->_currentScene->_x = x + 300 - g_ngi->_sceneRect.right;
 		}
 
-		g_nmi->_behaviorManager->update();
+		g_ngi->_behaviorManager->update();
 
 		break;
 

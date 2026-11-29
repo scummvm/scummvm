@@ -53,6 +53,7 @@ enum {
 	kDebugSceneLogic,
 	kDebugInteractions,
 	kDebugXML,
+	kDebugBounds,
 };
 
 enum NGIActions {
@@ -84,6 +85,10 @@ struct Cursor;
 struct Entrance;
 class Command;
 class FlyPack;
+class TaskManager;
+class Tremble;
+class ChapterManager;
+class Notebook;
 class GameProject;
 class GameObject;
 class GlobalMessageQueueList;
@@ -123,14 +128,21 @@ int global_messageHandler2(Command *cmd);
 int global_messageHandler3(Command *cmd);
 int global_messageHandler4(Command *cmd);
 void global_messageHandler_handleSound(Command *cmd);
+void executeUserCommand(Command *cmd);
+/** CFPController::OnRenderBottom / OnRenderTop: what every scene draws around its objects */
+void renderSceneBottom(Scene &scene);
+void renderSceneTop(Scene &scene);
+/** The camera of the Android scenes (CFPController::DefaultScroll, TestScroll, LimitScroll, CheckBorders) */
+void sceneCamera_onShow(Scene &scene, int entranceId);
+void sceneCamera_update(Scene &scene, uint32 elapsed);
 
 
 class NGIEngine : public ::Engine {
 protected:
 
 	Common::Error run() override;
-	Common::Error runAndroid();
-	Common::Error enterAndroidScene1();
+	Common::Error initGame();
+	bool handleGuiEvent(const Common::Event &event);
 
 public:
 	NGIEngine(OSystem *syst, const NGIGameDescription *gameDesc);
@@ -144,10 +156,21 @@ public:
 
 	// Detection related functions
 	const NGIGameDescription *_gameDescription;
+	// Engine revision of the game build as YYYYMM (NGIGameDescription::gameVersion, release month of the build; the
+	// engine has no version number of its own). Code that differs between builds compares it with the month of the
+	// first build known to behave that way, like qdEngine does:  if (_gameVersion >= 201509) ...
+	// Known thresholds (details and evidence in NGI_PROJECT_NOTES.md):
+	//   200502  XML game projects (popovich); data and scenes come from XML files and PNG instead of .gam archives
+	//   201509  Full Pipe 2015 (Android): millisecond frame loop, revised motion graph, streamed sound, scene controllers
+	const uint32 _gameVersion;
+	bool usesXMLProject() const { return _gameVersion >= 200502; }
+	// Full Pipe scene logic only (fullpipe/*.cpp): the scenes of the 2015 revision differ from the older ones.
+	// Common engine code must compare _gameVersion instead.
+	bool isAndroidFullPipe() const;
 	uint32 getFeatures() const;
 	bool isDemo();
 	Common::Language getLanguage() const;
-	const char *getAndroidResourceLocale() const;
+	const char *getResourceLocale() const;
 	Common::Platform getPlatform() const;
 	const char *getGameId() const;
 	int getGameGID() const;
@@ -157,7 +180,7 @@ public:
 	Common::KeyCode _keyState;
 	uint16 _buttonState;
 
-	void updateEvents();
+	bool updateEvents();
 
 	Graphics::ManagedSurface _backgroundSurface;
 
@@ -256,6 +279,11 @@ public:
 	Common::ScopedPtr<MovTable> _movTable;
 
 	Common::ScopedPtr<FlyPack> _floaters;
+	// 2015 revision (CSingleton<CTaskManager>, CSingleton<CChapterManager>); null in older builds
+	Common::ScopedPtr<TaskManager> _taskManager;
+	Common::ScopedPtr<Tremble> _tremble;
+	Common::ScopedPtr<ChapterManager> _chapterManager;
+	Common::ScopedPtr<Notebook> _notebook;
 	Common::ScopedPtr<AniHandler> _aniHandler;
 
 	Common::Array<Common::Point> _arcadeKeys;
@@ -265,7 +293,7 @@ public:
 	void initMap();
 	void updateMap(PreloadItem *pre);
 	void updateMapPiece(int mapId, int update);
-	void updateScreen();
+	Common::Error updateScreen(uint32 elapsed, byte &brightness, bool redraw);
 
 	void freeGameLoader();
 	void cleanup();
@@ -321,6 +349,9 @@ public:
 	int getStateValue(const Common::String &name, const char *state);
 
 	void sceneAutoScrolling();
+	// XML projects: runs the shared per-scene logic (initScene, message handler) for scenes that have it.
+	bool initSceneLogic(Scene *scene, int entranceId);
+	void updateSceneLogic(uint32 elapsed);
 	bool doSetScene(const Entrance &entrance);
 	Scene *findScene(int sceneId);
 	void setSceneMusicParameters(GameVar *var);
@@ -391,13 +422,13 @@ public:
 	Common::Error saveGameState(int slot, const Common::String &description, bool isAutosave = false) override;
 	Common::String getSaveStateName(int slot) const override;
 
-	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override { return getPlatform() != Common::kPlatformAndroid; }
+	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override { return !usesXMLProject(); }
 	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override { return _isSaveAllowed; }
 	bool hasFeature(EngineFeature f) const override;
 
 };
 
-extern NGIEngine *g_nmi;
+extern NGIEngine *g_ngi;
 extern Vars *g_vars;
 
 } // End of namespace NGI

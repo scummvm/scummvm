@@ -47,7 +47,7 @@ const byte kVacuumFrames[] = {
 
 const RunawayHotspot kHotspots[] = {
 	{0, 0, 0, {0, 0}, {0, 0}, {0, 0}},
-	{556, 310, 0, {301, 302}, {0, 1}, {566, 252}, 5}, // 1: Front Of The Bus.
+	{556, 310, 0, {301, 302}, {0, 1}, {566, 252}, 5, false, false, true}, // 1: Front Of The Bus.
 	{629, 403, 1, {303, 304}, {0, 0}, {755, 340}}, // 2: Refrigerator.
 	{578, 466, 5, {305, 306}, {0, 1}, {320, 559}, 3}, // 3: Carla.
 	{488, 415, 5, {307, 308}, {0, 0}, {443, 527}}, // 4: Glass.
@@ -56,7 +56,7 @@ const RunawayHotspot kHotspots[] = {
 	{629, 403, 1, {315, 316}, {0, 0}, {755, 340}}, // 7: Bull.
 	{229, 475, 7, {317, 318}, {0, 0}, {171, 422}}, // 8: Painting.
 	{229, 475, 7, {313, 314}, {1, 1}, {171, 422}}, // 9: Needle And Thread.
-	{556, 310, 0, {301, 302}, {0, 1}, {566, 252}, 4}, // 10: Front Of The Bus.
+	{556, 310, 0, {301, 302}, {0, 1}, {566, 252}, 4, false, false, true}, // 10: Front Of The Bus.
 };
 
 const RunawayResponse kResponses[] = {
@@ -173,9 +173,8 @@ RunawayRoomScene::ActionResult Scene5160::dispatchCustomSceneAction(uint16 actio
 			dispatchCustomSceneAction(313);
 		}
 		say(12);
-		_inventory.add(16);
+		pickUp(16, 12, 1);
 		_desert.needle = 2;
-		say(12, 1);
 		return kBackgroundChanged;
 	case 315: // Look at the bull.
 		say(13, _random.getRandomNumber(1));
@@ -189,8 +188,7 @@ RunawayRoomScene::ActionResult Scene5160::dispatchCustomSceneAction(uint16 actio
 	case 1319: // Collect the butter from the refrigerator.
 		if (!_desert.fridgeOpened) {
 			say(17, 1);
-			_inventory.add(4);
-			say(17, 2);
+			pickUp(4, 17, 2);
 		} else {
 			say(17, 4);
 		}
@@ -221,11 +219,9 @@ RunawayRoomScene::ActionResult Scene5160::dispatchCustomSceneAction(uint16 actio
 		}
 		break;
 	case 1320: // Recover the sleeping pill from the vacuum.
-		say(18, 2);
-		_inventory.add(9);
+		pickUp(9, 18, 3, false, 2, 33);
 		_inventory.desert().pill = 1;
 		_desert.ventCleaned = 1;
-		say(18, 3);
 		break;
 	case 322: // Give the refrigerator key to Carla.
 		say(20, _desert.fridgeOpened);

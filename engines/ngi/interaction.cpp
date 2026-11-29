@@ -35,8 +35,8 @@ int handleObjectInteraction(AniObject *subject, GameObject *object, int invId) {
 bool canInteractAny(GameObject *obj1, GameObject *obj2, int invId) {
 	int sceneId = 0;
 
-	if (g_nmi->_currentScene)
-		sceneId = g_nmi->_currentScene->_sceneId;
+	if (g_ngi->_currentScene)
+		sceneId = g_ngi->_currentScene->_sceneId;
 
 	InteractionController *intC = getGameLoaderInteractionController();
 	for (InteractionController::InteractionList::iterator i = intC->_interactions.begin(); i != intC->_interactions.end(); ++i) {
@@ -97,6 +97,48 @@ void InteractionController::sortInteractions(int sceneId) {
 }
 
 bool InteractionController::handleInteraction(AniObject *subj, GameObject *obj, int invId) {
+	if (g_ngi->usesXMLProject()) {
+		if (!_enabled || !subj || !obj || subj->_messageQueueId)
+			return false;
+		Interact *action = nullptr;
+		for (Interact *candidate : _interactions) {
+			if (candidate->canRun(subj, obj, invId) && (!action || candidate->_weight > action->_weight))
+				action = candidate;
+		}
+		if (!action)
+			return false;
+		Common::ScopedPtr<MessageQueue> queue;
+		if (action->_heroId) {
+			int x = obj->_x + action->_heroOffsetX;
+			int y = obj->_y + action->_heroOffsetY;
+			if (obj->_objtype == kObjTypeStaticANIObject) {
+				const AniObject *actor = static_cast<AniObject *>(obj);
+				const Dims size = actor->getFullSize();
+				const Common::Point anchor = actor->getSomeXY();
+				x += (actor->_flags & 8 ? -1 : 1) * (size.x / 2 - anchor.x);
+				y += size.y / 2 - anchor.y;
+			}
+			if (x != subj->_x || y != subj->_y) {
+				queue.reset(getCurrSceneSc2MotionController()->makeQueue(subj, x, y, 0, action->_heroStaticId, action->_heroMirror));
+				if (!queue)
+					return false;
+			}
+		}
+		if (!queue)
+			queue.reset(new MessageQueue(0));
+		if (action->_heroId) {
+			Command *mirror = new Command(subj->_id, kCmdSetFlags, action->_heroMirror ? 8 : 0, 0, 0, 0, 1, 0, 0, 0);
+			mirror->_z = 8;
+			mirror->_excFlags = 3;
+			queue->addCommandToEnd(mirror);
+		}
+		for (uint i = 0; i < action->_messageQueue->getCount(); ++i)
+			queue->addCommandToEnd(action->_messageQueue->getCommandByIndex(i)->createClone());
+		if (!queue->run(action->_heroId ? subj : nullptr))
+			return false;
+		queue.release();
+		return true;
+	}
 	if (subj) {
 		if (!subj->isIdle() || (subj->_flags & 0x100))
 			return false;
@@ -141,7 +183,7 @@ bool InteractionController::handleInteraction(AniObject *subj, GameObject *obj, 
 
 			if (abs(xpos - subj->_x) > 1 || abs(ypos - subj->_y) > 1) {
 				debugC(0, kDebugPathfinding, "Calling makeQueue() at [%d, %d]", xpos, ypos);
-				mq = getSc2MctlCompoundBySceneId(g_nmi->_currentScene->_sceneId)->makeQueue(subj, xpos, ypos, 1, cinter->_heroStaticId);
+				mq = getSc2MctlCompoundBySceneId(g_ngi->_currentScene->_sceneId)->makeQueue(subj, xpos, ypos, 1, cinter->_heroStaticId, cinter->_heroMirror);
 				if (mq) {
 					dur = mq->calcDuration(subj);
 					delete mq;
@@ -182,7 +224,7 @@ bool InteractionController::handleInteraction(AniObject *subj, GameObject *obj, 
 					if (!mq)
 						return false;
 
-					ex = new Command((subj ? subj->_id : 0), 55, 0, 0, 0, 0, 1, 0, 0, 0);
+					ex = new Command((subj ? subj->_id : 0), kCmdObjectInteraction, 0, 0, 0, 0, 1, 0, 0, 0);
 					ex->_x = obj->_id;
 					ex->_y = obj->_copyId;
 					ex->_param = subj ? subj->_copyId : 0;
@@ -258,7 +300,7 @@ bool InteractionController::handleInteraction(AniObject *subj, GameObject *obj, 
 		mq->_flags |= 1;
 
 		if (!(inter->_flags & 0x10000)) {
-			ex = new Command(obj->_id, 34, 0x80, 0, 0, 0, 1, 0, 0, 0);
+			ex = new Command(obj->_id, kCmdSetFlags, 0x80, 0, 0, 0, 1, 0, 0, 0);
 			ex->_param = obj->_copyId;
 			ex->_z = 0x80;
 			ex->_messageNum = 0;
@@ -266,21 +308,21 @@ bool InteractionController::handleInteraction(AniObject *subj, GameObject *obj, 
 			mq->addCommandToEnd(ex);
 		}
 
-		ex = new Command(obj->_id, 34, 0x100, 0, 0, 0, 1, 0, 0, 0);
+		ex = new Command(obj->_id, kCmdSetFlags, 0x100, 0, 0, 0, 1, 0, 0, 0);
 		ex->_param = obj->_copyId;
 		ex->_z = 0x100;
 		ex->_messageNum = 0;
 		ex->_excFlags = 3;
 		mq->addCommandToEnd(ex);
 
-		ex = new Command(subj->_id, 34, 0x100, 0, 0, 0, 1, 0, 0, 0);
+		ex = new Command(subj->_id, kCmdSetFlags, 0x100, 0, 0, 0, 1, 0, 0, 0);
 		ex->_param = subj->_copyId;
 		ex->_z = 0x100;
 		ex->_messageNum = 0;
 		ex->_excFlags = 3;
 		mq->addCommandToEnd(ex);
 
-		ex = new Command(subj->_id, 17, 0x40, 0, 0, 0, 1, 0, 0, 0);
+		ex = new Command(subj->_id, kCmdMessage, kMsgResetDest, 0, 0, 0, 1, 0, 0, 0);
 		ex->_excFlags |= 3;
 		ex->_param = 0;
 		mq->addCommandToEnd(ex);
@@ -313,12 +355,12 @@ bool InteractionController::handleInteraction(AniObject *subj, GameObject *obj, 
 
 		if (abs(xpos - subj->_x) > 1 || abs(ypos - subj->_y) > 1
 				|| (inter->_heroStaticId != 0 && (subj->_statics == nullptr || subj->_statics->_staticsId != inter->_heroStaticId))) {
-			mq = getSc2MctlCompoundBySceneId(g_nmi->_currentScene->_sceneId)->startMove(subj, xpos, ypos, 1, inter->_heroStaticId);
+			mq = getSc2MctlCompoundBySceneId(g_ngi->_currentScene->_sceneId)->startMove(subj, xpos, ypos, 1, inter->_heroStaticId, inter->_heroMirror);
 
 			if (!mq)
 				return false;
 
-			ex = new Command(subj->_id, 55, 0, 0, 0, 0, 1, 0, 0, 0);
+			ex = new Command(subj->_id, kCmdObjectInteraction, 0, 0, 0, 0, 1, 0, 0, 0);
 			ex->_x = obj->_id;
 			ex->_y = obj->_copyId;
 			ex->_param = subj->_copyId;
@@ -329,7 +371,7 @@ bool InteractionController::handleInteraction(AniObject *subj, GameObject *obj, 
 
 			someFlag = true;
 
-			ex = new Command(subj->_id, 17, 0x40, 0, 0, 0, 1, 0, 0, 0);
+			ex = new Command(subj->_id, kCmdMessage, kMsgResetDest, 0, 0, 0, 1, 0, 0, 0);
 			ex->_x = xpos;
 			ex->_y = ypos;
 			ex->_excFlags |= 3;
@@ -364,20 +406,20 @@ bool InteractionController::handleInteraction(AniObject *subj, GameObject *obj, 
 					if (mq->_isFinished) {
 						ani->_flags |= 0x80u;
 					} else {
-						ex = new Command(ani->_id, 34, 0x80, 0, 0, 0, 1, 0, 0, 0);
+						ex = new Command(ani->_id, kCmdSetFlags, 0x80, 0, 0, 0, 1, 0, 0, 0);
 						ex->_z = 0x80;
 						ex->_param = ani->_copyId;
 						ex->_excFlags = 3;
 						mq->addCommandToEnd(ex);
 					}
 				}
-				ex = new Command(ani->_id, 34, 0x100, 0, 0, 0, 1, 0, 0, 0);
+				ex = new Command(ani->_id, kCmdSetFlags, 0x100, 0, 0, 0, 1, 0, 0, 0);
 				ex->_param = ani->_copyId;
 				ex->_z = 0x100;
 				ex->_excFlags = 3;
 				mq->addCommandToEnd(ex);
 			} else {
-				ex = new Command(subj->_id, 55, 0, 0, 0, 0, 1, 0, 0, 0);
+				ex = new Command(subj->_id, kCmdObjectInteraction, 0, 0, 0, 0, 1, 0, 0, 0);
 				ex->_x = ani->_id;
 				ex->_y = ani->_copyId;
 				ex->_param = subj->_copyId;
@@ -428,7 +470,7 @@ Interact::Interact() {
 	_heroOffsetY = 0;
 	_heroOffsetX = 0;
 	_heroStaticId = 0;
-	_field_28 = 0;
+	_weight = 0;
 	_sceneId = -1;
 }
 
@@ -463,7 +505,10 @@ bool Interact::load(MfcArchive &file) {
 }
 
 bool Interact::canRun(GameObject *obj1, GameObject *obj2, int invId) {
-	if (_sceneId > 0 && g_nmi->_currentScene && g_nmi->_currentScene->_sceneId != _sceneId)
+	if (_activity < 0.9999f)
+		return false;
+
+	if (_sceneId > 0 && g_ngi->_currentScene && g_ngi->_currentScene->_sceneId != _sceneId)
 		return false;
 
 	if (_flags & 0x20000)
@@ -495,20 +540,20 @@ bool Interact::canRun(GameObject *obj1, GameObject *obj2, int invId) {
 
 	if (_objectState1) {
 		if (_flags & 0x10) {
-			if ((g_nmi->getStateId(obj1->getName()) & _objectState1) == 0)
+			if ((g_ngi->getStateId(obj1->getName()) & _objectState1) == 0)
 				return false;
 		} else {
-			if (g_nmi->getStateId(obj1->getName()) != _objectState1)
+			if (g_ngi->getStateId(obj1->getName()) != _objectState1)
 				return false;
 		}
 	}
 
 	if (_objectState2) {
 		if (_flags & 0x10) {
-			if ((g_nmi->getStateId(obj2->getName()) & _objectState2) == 0)
+			if ((g_ngi->getStateId(obj2->getName()) & _objectState2) == 0)
 				return false;
 		} else {
-			if (g_nmi->getStateId(obj2->getName()) != _objectState2)
+			if (g_ngi->getStateId(obj2->getName()) != _objectState2)
 				return false;
 		}
 	}
@@ -543,9 +588,72 @@ bool Entrance::load(MfcArchive &file) {
 	_id = file.readUint32LE();
 	_queueId = file.readUint32LE();
 	file.skip(292); // FIXME: Ugh
-	_field_130 = file.readUint32LE();
+	_heroId = file.readUint32LE();
 
 	return true;
+}
+
+GameObject *Interact::getObject() const {
+	Scene *scene = g_ngi->findScene(_sceneId);
+	if (!scene)
+		return nullptr;
+	if (GameObject *picture = scene->findPictureObjectById(_objectId, 0))
+		return picture;
+	return scene->findAniObjectById(_objectId, 0);
+}
+
+bool Interact::canBeRunNow() const {
+	if (_activity < 0.9999f)
+		return false;
+
+	GameObject *object = getObject();
+	if (!object || !(object->_flags & 4))
+		return false;
+
+	if (_objectStaticId && (_flags & 1) && object->_objtype == kObjTypeStaticANIObject) {
+		const AniObject *ani = static_cast<AniObject *>(object);
+		if (!ani->_statics || ani->_statics->_staticsId != _objectStaticId)
+			return false;
+	}
+
+	return true;
+}
+
+void InteractionController::getAllRunnableInteractions(Scene *scene, Common::Array<Interact *> &result) {
+	result.clear();
+
+	Common::Array<GameObject *> objects;
+	for (PictureObject *picture : scene->_pictureObjects)
+		objects.push_back(picture);
+	for (AniObject *ani : scene->_renderableAnis)
+		objects.push_back(ani);
+
+	for (GameObject *object : objects) {
+		// visible and not blocked (flag 4 of the object flags)
+		if (!(object->_flags & 4) || (object->_objectFlags & 4))
+			continue;
+		for (Interact *interaction : _interactions) {
+			if (interaction->_sceneId == scene->_sceneId && interaction->_objectId == object->_id && interaction->canBeRunNow())
+				result.push_back(interaction);
+		}
+	}
+}
+
+bool InteractionController::setActive(const Common::String &name, int sceneId, int objectId, float act, float add) {
+	for (Interact *interaction : _interactions) {
+		if ((sceneId && interaction->_sceneId != sceneId) || (objectId && interaction->_objectId != objectId))
+			continue;
+		if (interaction->_actionName != name)
+			continue;
+
+		if (add == 0.0f)
+			interaction->_activity = act;
+		else
+			interaction->_activity += add;
+		return true;
+	}
+
+	return false;
 }
 
 } // End of namespace NGI

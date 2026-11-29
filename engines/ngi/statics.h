@@ -43,6 +43,7 @@ class StepArray : public CObject {
 	Common::Point getCurrPoint() const;
 	Common::Point getPoint(int index, int offset) const;
 	bool gotoNextPoint();
+	bool isEndOfSteps() const { return _isEos; }
 	void insertPoints(const PointList &points);
 };
 
@@ -154,6 +155,9 @@ class Movement : public GameObject {
 	Dims getPhaseSize(int phaseIndex) const;
 
 	Common::Point getMovementSize(int idx, int dynidx);
+	// 2015 revision (CMovement::GetMovementSize): displacement of the sprite center, used to plan walks
+	Common::Point getCenterMovementSize(int idx, int dynidx);
+	void getCenterDisplacement(float &dx, float &dy) const;
 
 	void initStatics(AniObject *ani);
 	void updateCurrDynamicPhase();
@@ -240,10 +244,12 @@ public:
 
 	void setTargetFrame(int val) { _targetFrame = val; }
 	void adjustSomeXY();
+	void stopCutMovement(const Common::Point &pending);
+	void stopMovementToPrev(bool keepSounds);
 
 	bool startMovement(int movementId, int messageQueueId, int dynPhaseIdx, bool mirror = false);
 	bool startAnimEx(int movid, int parId, int flag1, int flag2);
-	void startSliding(int movementId, int messageQueueId, int x, int y, const PointList &points, int someDynamicPhaseIndex);
+	void startSliding(int movementId, int messageQueueId, int x, int y, const PointList &points, int someDynamicPhaseIndex, bool mirror);
 
 	void hide();
 	void show1(int x, int y, int movementId, int mqId);
@@ -252,7 +258,7 @@ public:
 	bool update(int counterdiff);
 
 	Statics *addReverseStatics(Statics *ani);
-	void render();
+	void render(Common::Point scroll = Common::Point());
 	void draw2();
 
 	/** ownership of returned object is transferred to caller */

@@ -54,15 +54,18 @@ public:
 	virtual void detachAllObjects() {}
 	virtual Common::Array<PathDesc *> *getPaths(AniObject *ani, int x, int y, int flag1, int *rescount) { return 0; }
 	virtual bool setPosImmediate(AniObject *obj, int x, int y) { return false; }
+	// Android CMotionController::StartMove(CAniObject *, ulong): empty stub, never overridden
 	virtual int method30() { return 0; }
-	virtual MessageQueue *startMove(AniObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId) { return 0; }
+	virtual MessageQueue *startMove(AniObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId, bool mirror = false) { return 0; }
 	virtual void setSelFunc(GrPathDesc *(*_callback1)(AniObject *ani, Common::Array<PathDesc *> *items, signed int counter)) {}
 	virtual bool resetPosition(AniObject *ani, int flag) { return 0; }
 	virtual int checkCurrentPath() { return 0; }
 	virtual bool canDropInventory(AniObject *ani, int x, int y) { return false; }
 	virtual bool checkPoint(int x, int y) { return false; }
+	// CMovGraph/CMctlCompound::GetNearestPoint(vector2): the nearest point of the graph to (x, y), (-1, -1) when there is none
+	virtual Common::Point getNearestWalkPoint(int x, int y) { return Common::Point(-1, -1); }
 	virtual int getStopStatics() { return -1; }
-	virtual MessageQueue *makeQueue(AniObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId) { return 0; }
+	virtual MessageQueue *makeQueue(AniObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId, bool mirror = false) { return 0; }
 
 	void lockLink(const char *linkName, bool enable);
 	MovGraphLink *getGraphLink(const char *name);
@@ -102,12 +105,13 @@ public:
 
 	bool load(MfcArchive &file) override;
 	bool checkPoint(int x, int y) override;
+	Common::Point getNearestWalkPoint(int x, int y) override;
 
 	void attachObject(AniObject *obj) override;
 	int detachObject(AniObject *obj) override;
 	void detachAllObjects() override;
-	MessageQueue *startMove(AniObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId) override;
-	MessageQueue *makeQueue(AniObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId) override;
+	MessageQueue *startMove(AniObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId, bool mirror = false) override;
+	MessageQueue *makeQueue(AniObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId, bool mirror = false) override;
 
 	void initMctlGraph();
 	MctlConnectionPoint *getNextPoint(int ox, int oy, int destIndex, int connectionX, int connectionY, int sourceIndex, double *minDistancePtr);
@@ -153,8 +157,8 @@ public:
 	void attachObject(AniObject *obj) override;
 	int detachObject(AniObject *obj) override { return 1; }
 	void detachAllObjects() override;
-	MessageQueue *startMove(AniObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId) override;
-	MessageQueue *makeQueue(AniObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId) override;
+	MessageQueue *startMove(AniObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId, bool mirror = false) override;
+	MessageQueue *makeQueue(AniObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId, bool mirror = false) override;
 
 	MessageQueue *makeQueue(AniObject *ani, int off);
 
@@ -297,17 +301,18 @@ public:
 
 	bool load(MfcArchive &file) override;
 
+	Common::Point getNearestWalkPoint(int x, int y) override;
 	void attachObject(AniObject *obj) override;
 	int detachObject(AniObject *obj) override;
 	void detachAllObjects() override;
 	Common::Array<PathDesc *> *getPaths(AniObject *ani, int x, int y, int flag1, int *rescount) override;
 	bool setPosImmediate(AniObject *obj, int x, int y) override;
-	MessageQueue *startMove(AniObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId) override;
+	MessageQueue *startMove(AniObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId, bool mirror = false) override;
 	void setSelFunc(GrPathDesc *(*_selFunc)(AniObject *ani, Common::Array<PathDesc *> *items, signed int counter)) override;
 	bool resetPosition(AniObject *ani, int flag) override;
 	bool canDropInventory(AniObject *ani, int x, int y) override;
-	MessageQueue *makeQueue(AniObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId) override;
-	virtual MessageQueue *method50(AniObject *ani, GrPathDesc *movarr, int staticsId);
+	MessageQueue *makeQueue(AniObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId, bool mirror = false) override;
+	virtual MessageQueue *startMove(AniObject *ani, GrPathDesc *movarr, int staticsId);
 
 	double putToLink(Common::Point *point, MovGraphLink *link, int fuzzyMatch);
 	void recalcLinkParams();
@@ -326,12 +331,16 @@ public:
 };
 
 class Movement;
+class ObjectIdList;
 
 struct MG2I {
 	int _movementId;
 	Movement *_movement;
-	int _deltaX;
-	int _deltaY;
+	float _deltaX;
+	float _deltaY;
+	bool _mirror;
+
+	bool setMovement(AniObject *ani, int id, const ObjectIdList *ids);
 };
 
 struct MctlAniSub {
@@ -384,12 +393,14 @@ public:
 	void attachObject(AniObject *obj) override;
 	int detachObject(AniObject *obj) override;
 	void detachAllObjects() override;
-	MessageQueue *startMove(AniObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId) override;
-	MessageQueue *makeQueue(AniObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId) override;
+	using MovGraph::startMove;
+	MessageQueue *startMove(AniObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId, bool mirror = false) override;
+	MessageQueue *makeQueue(AniObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId, bool mirror = false) override;
 
 	int getObjIndex(int objectId);
-	int getDirByStatics(int index, int staticsId);
-	int getDirByMovement(int index, int movId);
+	int getDirByStatics(int index, int staticsId, bool mirror = false);
+	int getDirByMovement(int index, int movId, bool mirror = false);
+	int getDirByTurn(int index, int movId, bool mirror = false);
 	int getDirByPoint(int idx, AniObject *ani);
 
 	int getDirBySize(MovGraphLink *lnk, int x, int y);

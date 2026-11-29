@@ -33,9 +33,9 @@ const Common::Point kDoor(1104, 377);
 
 const RunawayHotspot kHotspots[] = {
 	{0, 0, 0, {0, 0}, {0, 0}, {0, 0}},
-	{2591, 229, 0, {301, 302}, {0, 0}, {2662, 186}, 5}, // 1: Path to the trailer.
+	{2591, 229, 0, {301, 302}, {0, 0}, {2662, 186}, 5, false, false, true}, // 1: Path to the trailer.
 	{0, 0, 0, {303, 304}, {0, 0}, {1063, 351}}, // 2: Trailer.
-	{1104, 377, 7, {305, 306}, {0, -1}, {1063, 351}}, // 3: Door.
+	{1104, 377, 7, {305, 306}, {0, -1}, {1063, 351}, 0, false, false, true}, // 3: Door.
 	{1138, 373, 0, {308, 309}, {1, 1}, {1138, 357}}, // 4: Tray.
 	{0, 0, 0, {310, 311}, {0, 0}, {0, 0}} // 5: Wooden bridge.
 };
@@ -209,8 +209,13 @@ float Scene8400::actorHeight() const {
 }
 
 void Scene8400::setupActorDepth(RunawayActor::RenderParams &params) const {
+	// Rounded steps can miss the one-pixel trail. An empty mask pixel must
+	// not put Brian behind the rocks when he is on the path in front of them.
+	Common::Point floor = _position;
+	RunawayWalkMap(_background.w, _background.h, _mask, _originalMaps).projectToFloor(floor);
+	const byte zone = _originalMaps[_mask[floor.y * _background.w + floor.x]];
 	params.depthY[1] = 599;
-	params.depthY[2] = walkZone() < 8 ? 599 : 0;
+	params.depthY[2] = zone < 8 ? 599 : 0;
 }
 
 void Scene8400::findWalkPath(Common::Point target) {
@@ -237,8 +242,12 @@ const char *Scene8400::actionCaptionVariant(byte id, bool look, byte item) const
 }
 
 void Scene8400::enterTrailer() {
-	walkTo(kDoor, 7, false, true);
-	beginRoomAnimation(307, 5, 37);
+	if (_skippingExit) {
+		leaveRoom(8410);
+	} else {
+		walkTo(kDoor, 7, false, true);
+		beginRoomAnimation(307, 5, 37);
+	}
 }
 
 void Scene8400::withdraw(uint16 action) {
@@ -290,8 +299,12 @@ RunawayRoomScene::ActionResult Scene8400::dispatchCustomSceneAction(uint16 actio
 		}
 		break;
 	case 302: // Walk back to the path toward Douglasville.
-		walkTo(kTrailEnd, 1, false, true);
-		deferAction(401);
+		if (_skippingExit) {
+			leaveRoom(8350);
+		} else {
+			walkTo(kTrailEnd, 1, false, true);
+			deferAction(401);
+		}
 		break;
 	case 401: // Continue beyond the right edge of the scene.
 		walkTo(kTrail, 1, true);
@@ -338,7 +351,10 @@ RunawayRoomScene::ActionResult Scene8400::dispatchCustomSceneAction(uint16 actio
 		_finale.trailerDoor = 1;
 		_doorFrame = 2;
 		updateMaps();
-		_facing = 0;
+		walkTo(_position, 0, true);
+		deferAction(406);
+		break;
+	case 406: // Comment after turning, then enter the trailer.
 		say(10, 1);
 		deferAction(307);
 		break;
@@ -362,8 +378,7 @@ RunawayRoomScene::ActionResult Scene8400::dispatchCustomSceneAction(uint16 actio
 	case 1403: // Put the brochure in the inventory.
 		if (!_finale.bankBrochureTaken) {
 			_finale.bankBrochureTaken = 1;
-			_inventory.add(14);
-			say(7, 2);
+			pickUp(14, 7, 2);
 		}
 		holdRoomAnimation(405, 14, 42, 22);
 		break;

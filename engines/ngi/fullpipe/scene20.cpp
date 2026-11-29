@@ -38,11 +38,11 @@ namespace NGI {
 void scene20_setExits(Scene *sc) {
 	int thingpar;
 
-	if (g_nmi->getStateId(sO_Grandma) == g_nmi->getStateValue(sO_Grandma, sO_OnStool)
-		|| g_nmi->getStateId(sO_Grandma) == g_nmi->getStateValue(sO_Grandma, sO_OnTheFloor))
+	if (g_ngi->getStateId(sO_Grandma) == g_ngi->getStateValue(sO_Grandma, sO_OnStool)
+		|| g_ngi->getStateId(sO_Grandma) == g_ngi->getStateValue(sO_Grandma, sO_OnTheFloor))
 		thingpar = 1;
-	else if (g_nmi->getStateId(sO_Grandma) == g_nmi->getStateValue(sO_Grandma, sO_NearPipe)
-			 || g_nmi->getStateId(sO_Grandma) == g_nmi->getStateValue(sO_Grandma, sO_NearPipeWithStool)) {
+	else if (g_ngi->getStateId(sO_Grandma) == g_ngi->getStateValue(sO_Grandma, sO_NearPipe)
+			 || g_ngi->getStateId(sO_Grandma) == g_ngi->getStateValue(sO_Grandma, sO_NearPipeWithStool)) {
 		getSc2MctlCompoundBySceneId(sc->_sceneId)->lockLink(sO_CloseThing, true);
 		getSc2MctlCompoundBySceneId(sc->_sceneId)->lockLink(sO_CloseThing2, true);
 		getSc2MctlCompoundBySceneId(sc->_sceneId)->lockLink(sO_CloseThing3, false);
@@ -58,21 +58,21 @@ void scene20_setExits(Scene *sc) {
 }
 
 void scene20_initScene(Scene *sc) {
-	Scene *oldsc = g_nmi->_currentScene;
+	Scene *oldsc = g_ngi->_currentScene;
 
 	g_vars->scene20_grandma = sc->findAniObjectById(ANI_GRANDMA_20, -1);
 
-	g_nmi->_currentScene = sc;
+	g_ngi->_currentScene = sc;
 
-	if (g_nmi->getStateId(sO_Grandma) == g_nmi->getStateValue(sO_Grandma, sO_OnTheFloor))
-		g_nmi->setState(sO_Grandma, g_nmi->getStateValue(sO_Grandma, sO_NearPipe));
+	if (g_ngi->getStateId(sO_Grandma) == g_ngi->getStateValue(sO_Grandma, sO_OnTheFloor))
+		g_ngi->setState(sO_Grandma, g_ngi->getStateValue(sO_Grandma, sO_NearPipe));
 
-	if (g_nmi->getStateId(sO_Grandma) == g_nmi->getStateValue(sO_Grandma, sO_OnStool)) {
+	if (g_ngi->getStateId(sO_Grandma) == g_ngi->getStateValue(sO_Grandma, sO_OnStool)) {
 		g_vars->scene20_grandma->setStatic(ST_GMA20_STOOL);
-	} else if (g_nmi->getStateId(sO_Grandma) == g_nmi->getStateValue(sO_Grandma, sO_OnTheFloor)) {
+	} else if (g_ngi->getStateId(sO_Grandma) == g_ngi->getStateValue(sO_Grandma, sO_OnTheFloor)) {
 		g_vars->scene20_grandma->setStatic(ST_GMA20_FLOOR);
-	} else if (g_nmi->getStateId(sO_Grandma) == g_nmi->getStateValue(sO_Grandma, sO_NearPipe)
-				|| g_nmi->getStateId(sO_Grandma) == g_nmi->getStateValue(sO_Grandma, sO_NearPipeWithStool)) {
+	} else if (g_ngi->getStateId(sO_Grandma) == g_ngi->getStateValue(sO_Grandma, sO_NearPipe)
+				|| g_ngi->getStateId(sO_Grandma) == g_ngi->getStateValue(sO_Grandma, sO_NearPipeWithStool)) {
 		g_vars->scene20_grandma->setStatic(ST_GMA20_STAND);
 	} else {
 		g_vars->scene20_grandma->hide();
@@ -80,58 +80,58 @@ void scene20_initScene(Scene *sc) {
 
 	scene20_setExits(sc);
 
-	g_nmi->_floaters->init(g_nmi->getGameLoaderGameVar()->getSubVarByName("SC_20"));
+	g_ngi->_floaters->init(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_20"));
 
 	for (int i = 0; i < 3; i++) {
-		g_nmi->_floaters->addFly(sc, g_nmi->_rnd.getRandomNumber(101) + 70, g_nmi->_rnd.getRandomNumber(51) + 175, 100, 0);
-		g_nmi->_floaters->_flies[g_nmi->_floaters->_flies.size() - 1].idleTicks = g_nmi->_rnd.getRandomNumber(9);
+		g_ngi->_floaters->addFly(sc, g_ngi->_rnd.getRandomNumber(101) + 70, g_ngi->_rnd.getRandomNumber(51) + 175, 100, 0);
+		g_ngi->_floaters->_flies[g_ngi->_floaters->_flies.size() - 1].idleTicks = g_ngi->_rnd.getRandomNumber(9);
 	}
 
-	g_nmi->_currentScene = oldsc;
+	g_ngi->_currentScene = oldsc;
 
-	g_vars->scene20_fliesCountdown = g_nmi->_rnd.getRandomNumber(200) + 400;
+	g_vars->scene20_fliesCountdown = g_ngi->_rnd.getRandomNumber(200) + 400;
 }
 
 void sceneHandler20_updateFlies() {
-	int sz = g_nmi->_floaters->_flies.size();
+	int sz = g_ngi->_floaters->_flies.size();
 
 	if (sz < 3) {
-		g_nmi->_floaters->addFly(g_nmi->_currentScene, 253, 650, 200, 0);
-		g_nmi->_floaters->_flies[sz - 1].targetX = 250;
-		g_nmi->_floaters->_flies[sz - 1].targetY = 200;
+		g_ngi->_floaters->addFly(g_ngi->_currentScene, 253, 650, 200, 0);
+		g_ngi->_floaters->_flies[sz - 1].targetX = 250;
+		g_ngi->_floaters->_flies[sz - 1].targetY = 200;
 	} else {
-		int idx = g_nmi->_rnd.getRandomNumber(sz);
+		int idx = g_ngi->_rnd.getRandomNumber(sz);
 
-		g_nmi->_floaters->_flies[idx].countdown = 0;
-		g_nmi->_floaters->_flies[idx].flags |= 4u;
-		g_nmi->_floaters->_flies[idx].targetX = 250;
-		g_nmi->_floaters->_flies[idx].targetY = 200;
-		g_nmi->_floaters->_flies[idx].exitX = 253;
-		g_nmi->_floaters->_flies[idx].exitY = 650;
-		g_nmi->_floaters->_flies[idx].ani->_z = 200;
+		g_ngi->_floaters->_flies[idx].countdown = 0;
+		g_ngi->_floaters->_flies[idx].flags |= 4u;
+		g_ngi->_floaters->_flies[idx].targetX = 250;
+		g_ngi->_floaters->_flies[idx].targetY = 200;
+		g_ngi->_floaters->_flies[idx].exitX = 253;
+		g_ngi->_floaters->_flies[idx].exitY = 650;
+		g_ngi->_floaters->_flies[idx].ani->_z = 200;
 	}
 
-	g_vars->scene20_fliesCountdown = g_nmi->_rnd.getRandomNumber(200) + 400;
+	g_vars->scene20_fliesCountdown = g_ngi->_rnd.getRandomNumber(200) + 400;
 }
 
 int sceneHandler20(Command *cmd) {
-	if (cmd->_cmd != 17)
+	if (cmd->_cmd != kCmdMessage)
 		return 0;
 
 	switch (cmd->_messageNum) {
 	case MSG_SC20_UPDATELOCKABLE:
-		scene20_setExits(g_nmi->_currentScene);
+		scene20_setExits(g_ngi->_currentScene);
 		break;
 
-	case 33:
-		if (g_nmi->_aniMan2) {
-			int x = g_nmi->_aniMan2->_x;
+	case kMsgUpdate:
+		if (g_ngi->_aniMan2) {
+			int x = g_ngi->_aniMan2->_x;
 
-			if (x < g_nmi->_sceneRect.left + 200)
-				g_nmi->_currentScene->_x = x - 300 - g_nmi->_sceneRect.left;
+			if (x < g_ngi->_sceneRect.left + 200)
+				g_ngi->_currentScene->_x = x - 300 - g_ngi->_sceneRect.left;
 
-			if (x > g_nmi->_sceneRect.right - 200)
-				g_nmi->_currentScene->_x = x + 300 - g_nmi->_sceneRect.right;
+			if (x > g_ngi->_sceneRect.right - 200)
+				g_ngi->_currentScene->_x = x + 300 - g_ngi->_sceneRect.right;
 		}
 
 		--g_vars->scene20_fliesCountdown;
@@ -139,11 +139,11 @@ int sceneHandler20(Command *cmd) {
 		if (g_vars->scene20_fliesCountdown <= 0)
 			sceneHandler20_updateFlies();
 
-		g_nmi->_floaters->onUpdate();
+		g_ngi->_floaters->onUpdate();
 
-		g_nmi->_behaviorManager->update();
+		g_ngi->_behaviorManager->update();
 
-		g_nmi->startSceneTrack();
+		g_ngi->startSceneTrack();
 
 		break;
 

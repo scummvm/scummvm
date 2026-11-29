@@ -38,6 +38,25 @@
 
 namespace NGI {
 
+// Frees a GameVar tree that was loaded from a savegame. Only the links to the children (_subVars, _nextVarObj)
+// can be trusted: the links back to the parent and the previous sibling of savegames written by ScummVM point to
+// the wrong objects (see MfcArchive::writeObject), so the destructor must not follow them.
+static void deleteLoadedVars(GameVar *var) {
+	GameVar *child = var->_subVars;
+
+	var->_subVars = nullptr;
+	var->_firstChild = nullptr;
+	var->_parentVarObj = var->_prevVarObj = var->_nextVarObj = nullptr;
+
+	while (child) {
+		GameVar *next = child->_nextVarObj;
+		deleteLoadedVars(child);
+		child = next;
+	}
+
+	delete var;
+}
+
 bool GameLoader::readSavegame(const char *fname) {
 	SaveHeader header;
 	Common::ScopedPtr<Common::InSaveFile> saveFile(g_system->getSavefileManager()->openForLoading(fname));
@@ -69,7 +88,7 @@ bool GameLoader::readSavegame(const char *fname) {
 
 	ExtendedSavegameHeader header2;
 	if (MetaEngine::readSavegameHeader(saveFile.get(), &header2)) {
-		g_nmi->setTotalPlayTime(header2.playtime * 1000);
+		g_ngi->setTotalPlayTime(header2.playtime * 1000);
 	}
 
 	{
@@ -102,6 +121,9 @@ bool GameLoader::readSavegame(const char *fname) {
 	}
 
 	addVar(var, v);
+	// The values are merged into the live tree, the loaded one is not needed any more (the original frees it too)
+	if (var)
+		deleteLoadedVars(var);
 
 	getGameLoaderInventory()->loadPartial(archive);
 
@@ -132,8 +154,8 @@ bool GameLoader::readSavegame(const char *fname) {
 	v = _gameVar->getSubVarByName("OBJSTATES")->getSubVarByName("SAVEGAME");
 
 	if (v) {
-		if (g_nmi->_currentScene)
-			preloadItem.preloadId1 = g_nmi->_currentScene->_sceneId & 0xffff;
+		if (g_ngi->_currentScene)
+			preloadItem.preloadId1 = g_ngi->_currentScene->_sceneId & 0xffff;
 		else
 			preloadItem.preloadId1 = 0;
 
@@ -148,17 +170,17 @@ bool GameLoader::readSavegame(const char *fname) {
 
 		clearGlobalMessageQueueList1();
 
-		if (g_nmi->_currentScene)
-			unloadScene(g_nmi->_currentScene->_sceneId);
+		if (g_ngi->_currentScene)
+			unloadScene(g_ngi->_currentScene->_sceneId);
 
-		g_nmi->_currentScene = nullptr;
+		g_ngi->_currentScene = nullptr;
 
 		if (_preloadCallback)
 			_preloadCallback(preloadItem, 50);
 
 		loadScene(preloadItem.sceneId);
 
-		Command *ex = new Command(preloadItem.sceneId, 17, 62, 0, 0, 0, 1, 0, 0, 0);
+		Command *ex = new Command(preloadItem.sceneId, kCmdMessage, kMsgSetScene, 0, 0, 0, 1, 0, 0, 0);
 		ex->_excFlags = 2;
 		ex->_param = preloadItem.param;
 
@@ -195,10 +217,10 @@ void GameLoader::addVar(GameVar *var, GameVar *subvar) {
 void gameLoaderSavegameCallback(MfcArchive *archive, bool mode) {
 	if (mode)
 		for (int i = 0; i < 200; i++)
-			archive->writeUint32LE(g_nmi->_mapTable[i]);
+			archive->writeUint32LE(g_ngi->_mapTable[i]);
 	else
 		for (int i = 0; i < 200; i++)
-			g_nmi->_mapTable[i] = archive->readUint32LE();
+			g_ngi->_mapTable[i] = archive->readUint32LE();
 }
 
 bool NGIEngine::loadGam(const char *fname, int scene) {
@@ -264,7 +286,7 @@ bool NGIEngine::loadGam(const char *fname, int scene) {
 			_gameLoader->loadScene(SC_INTRO1);
 			_gameLoader->setScene(SC_INTRO1, TrubaUp);
 		} else {
-			if (g_nmi->isDemo() && g_nmi->getLanguage() == Common::RU_RUS) {
+			if (g_ngi->isDemo() && g_ngi->getLanguage() == Common::RU_RUS) {
 				_gameLoader->loadScene(SC_9);
 				_gameLoader->setScene(SC_9, TrubaDown);
 			} else {
@@ -291,29 +313,29 @@ bool GameProject::load(MfcArchive &file) {
 	_field_4 = 0;
 	_field_10 = 12;
 
-	if (g_nmi->getGameGID() == GID_MDREAM)
-		g_nmi->_gameProjectVersion = 1;
+	if (g_ngi->getGameGID() == GID_MDREAM)
+		g_ngi->_gameProjectVersion = 1;
 	else
-		g_nmi->_gameProjectVersion = file.readUint32LE();
+		g_ngi->_gameProjectVersion = file.readUint32LE();
 
-	g_nmi->_pictureScale = file.readUint16LE();
-	g_nmi->_scrollSpeed = file.readUint32LE();
+	g_ngi->_pictureScale = file.readUint16LE();
+	g_ngi->_scrollSpeed = file.readUint32LE();
 
 	_headerFilename = file.readPascalString();
 
-	debugC(1, kDebugLoading, "_gameProjectVersion = %d", g_nmi->_gameProjectVersion);
-	debugC(1, kDebugLoading, "_pictureScale = %d", g_nmi->_pictureScale);
-	debugC(1, kDebugLoading, "_scrollSpeed = %d", g_nmi->_scrollSpeed);
+	debugC(1, kDebugLoading, "_gameProjectVersion = %d", g_ngi->_gameProjectVersion);
+	debugC(1, kDebugLoading, "_pictureScale = %d", g_ngi->_pictureScale);
+	debugC(1, kDebugLoading, "_scrollSpeed = %d", g_ngi->_scrollSpeed);
 	debugC(1, kDebugLoading, "_headerFilename = %s", _headerFilename.c_str());
 
 	_sceneTagList.reset(new SceneTagList());
 
 	_sceneTagList->load(file);
 
-	if (g_nmi->_gameProjectVersion >= 3)
+	if (g_ngi->_gameProjectVersion >= 3)
 		_field_4 = file.readUint32LE();
 
-	if (g_nmi->_gameProjectVersion >= 5) {
+	if (g_ngi->_gameProjectVersion >= 5) {
 		file.readUint32LE();
 		file.readUint32LE();
 	}
@@ -517,10 +539,10 @@ bool PicAniInfo::load(MfcArchive &file) {
 
 	type = file.readUint32LE();
 	objectId = file.readUint16LE();
-	field_6 = file.readUint16LE();
+	padding6 = file.readUint16LE();
 	copyId = file.readUint32LE();
 	sceneId = file.readUint16LE();
-	field_E = file.readUint16LE();
+	paddingE = file.readUint16LE();
 	ox = file.readSint32LE();
 	oy = file.readSint32LE();
 	priority = file.readUint32LE();

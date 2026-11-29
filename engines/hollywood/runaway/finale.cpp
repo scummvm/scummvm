@@ -24,6 +24,20 @@
 
 namespace Hollywood {
 
+byte RunawayRoomScene::pendingGinaUpdate() const {
+	// Story updates are narrated outside after an offscreen visit.
+	byte variation = 0;
+	if (_finale.moneyFound >= 3) {
+		variation = _finale.nunsHabit >= 2 ? 2 : 1;
+	} else if (_finale.trailerFound) {
+		variation = 3;
+	}
+	if (variation && (_finale.ginaUpdates & (1 << (variation - 1)))) {
+		return 0;
+	}
+	return variation;
+}
+
 void RunawayRoomScene::resumeFinaleOutdoorAudio(bool entering, uint16 windCue, byte windVolume) {
 	_finaleAmbientTick = _now;
 	if (!_audio.effectPlaying(2)) {
@@ -68,19 +82,8 @@ bool RunawayRoomScene::sayFinaleInventory(const RunawayInventory::Reply &reply) 
 		say(302, 0, true);
 		return true;
 	}
-	if (reply.cue == 306) {
-		say(306, 0, true);
-		say(306, 1, true);
-		return true;
-	}
 	if (reply.cue == 309) {
 		say(309, _finale.recordings, true);
-		return true;
-	}
-	if (reply.cue == 313 && reply.variation < 6) {
-		say(313, reply.variation, true);
-		_audio.playEffect(reply.variation == 4 ? 40 : 41);
-		say(313, reply.variation + 1, true);
 		return true;
 	}
 	return false;

@@ -36,12 +36,12 @@
 namespace NGI {
 
 void scene21_initScene(Scene *sc) {
-	Scene *oldsc = g_nmi->_currentScene;
+	Scene *oldsc = g_ngi->_currentScene;
 
 	g_vars->scene21_giraffeBottom = sc->findAniObjectById(ANI_GIRAFFE_BOTTOM, -1);
-	g_nmi->_currentScene = sc;
+	g_ngi->_currentScene = sc;
 
-	if (g_nmi->getStateId(sO_LowerPipe_21) == g_nmi->getStateValue(sO_LowerPipe_21, sO_IsOpened)) {
+	if (g_ngi->getStateId(sO_LowerPipe_21) == g_ngi->getStateValue(sO_LowerPipe_21, sO_IsOpened)) {
 		g_vars->scene21_giraffeBottom->setStatic(ST_GRFB_HANG);
 		g_vars->scene21_pipeIsOpen = true;
 		g_vars->scene21_wigglePos = 0.0;
@@ -51,18 +51,18 @@ void scene21_initScene(Scene *sc) {
 	} else {
 		g_vars->scene21_pipeIsOpen = false;
 	}
-	g_nmi->_currentScene = oldsc;
-	g_nmi->initArcadeKeys("SC_21");
+	g_ngi->_currentScene = oldsc;
+	g_ngi->initArcadeKeys("SC_21");
 }
 
 int scene21_updateCursor() {
-	g_nmi->updateCursorCommon();
+	g_ngi->updateCursorCommon();
 
-	if (g_nmi->_cursorId == PIC_CSR_ITN && g_nmi->_objectIdAtCursor == PIC_SC21_DTRUBA)
+	if (g_ngi->_cursorId == PIC_CSR_ITN && g_ngi->_objectIdAtCursor == PIC_SC21_DTRUBA)
 
-		g_nmi->_cursorId = PIC_CSR_GOD;
+		g_ngi->_cursorId = PIC_CSR_GOD;
 
-	return g_nmi->_cursorId;
+	return g_ngi->_cursorId;
 }
 
 void sceneHandler21_doWiggle() {
@@ -80,55 +80,55 @@ void sceneHandler21_doWiggle() {
 }
 
 int sceneHandler21(Command *cmd) {
-	if (cmd->_cmd != 17)
+	if (cmd->_cmd != kCmdMessage)
 		return 0;
 
 	switch (cmd->_messageNum) {
 	case MSG_SC21_UPDATEASS:
-		if (g_nmi->getStateId(sO_LowerPipe_21) == g_nmi->getStateValue(sO_LowerPipe_21, sO_IsOpened)) {
+		if (g_ngi->getStateId(sO_LowerPipe_21) == g_ngi->getStateValue(sO_LowerPipe_21, sO_IsOpened)) {
 			g_vars->scene21_giraffeBottom->setStatic(ST_GRFB_HANG);
 			g_vars->scene21_giraffeBottom->setPos(g_vars->scene21_giraffeBottomX, g_vars->scene21_giraffeBottomY);
 			g_vars->scene21_giraffeBottom->setStatic(ST_GRFB_SIT);
 
 			g_vars->scene21_pipeIsOpen = false;
 
-			g_nmi->setState(sO_LowerPipe_21, g_nmi->getStateValue(sO_LowerPipe_21, sO_IsClosed));
+			g_ngi->setState(sO_LowerPipe_21, g_ngi->getStateValue(sO_LowerPipe_21, sO_IsClosed));
 		}
 
 		break;
 
-	case 29:
+	case kMsgLButtonDown:
 		{
-			AniObject *ani = g_nmi->_currentScene->findAniObjectAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
-			if (!ani || !canInteractAny(g_nmi->_aniMan, ani, cmd->_param)) {
-				int picId = g_nmi->_currentScene->getPictureObjectIdAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
+			AniObject *ani = g_ngi->_currentScene->findAniObjectAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
+			if (!ani || !canInteractAny(g_ngi->_aniMan, ani, cmd->_param)) {
+				int picId = g_ngi->_currentScene->getPictureObjectIdAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
 
-				PictureObject *pic = g_nmi->_currentScene->findPictureObjectById(picId, 0);
+				PictureObject *pic = g_ngi->_currentScene->findPictureObjectById(picId, 0);
 
-				if (!pic || !canInteractAny(g_nmi->_aniMan, pic, cmd->_param) ) {
-					if ((g_nmi->_sceneRect.right - cmd->_sceneClickX < 47 && g_nmi->_sceneRect.right < g_nmi->_sceneWidth - 1)
-						|| (cmd->_sceneClickX - g_nmi->_sceneRect.left < 47 && g_nmi->_sceneRect.left > 0))
-						g_nmi->processArcade(cmd);
+				if (!pic || !canInteractAny(g_ngi->_aniMan, pic, cmd->_param) ) {
+					if ((g_ngi->_sceneRect.right - cmd->_sceneClickX < 47 && g_ngi->_sceneRect.right < g_ngi->_sceneWidth - 1)
+						|| (cmd->_sceneClickX - g_ngi->_sceneRect.left < 47 && g_ngi->_sceneRect.left > 0))
+						g_ngi->processArcade(cmd);
 				}
 			}
 		}
 		break;
 
-	case 33:
-		if (g_nmi->_aniMan2) {
-			int x = g_nmi->_aniMan2->_x;
+	case kMsgUpdate:
+		if (g_ngi->_aniMan2) {
+			int x = g_ngi->_aniMan2->_x;
 
-			if (x <= g_nmi->_sceneWidth - 460) {
-				if (x < g_nmi->_sceneRect.left + 200)
-					g_nmi->_currentScene->_x = x - 300 - g_nmi->_sceneRect.left;
+			if (x <= g_ngi->_sceneWidth - 460) {
+				if (x < g_ngi->_sceneRect.left + 200)
+					g_ngi->_currentScene->_x = x - 300 - g_ngi->_sceneRect.left;
 			} else {
-				g_nmi->_currentScene->_x = g_nmi->_sceneWidth - x;
+				g_ngi->_currentScene->_x = g_ngi->_sceneWidth - x;
 			}
 
-			if (x > g_nmi->_sceneRect.right - 200)
-				g_nmi->_currentScene->_x = x + 300 - g_nmi->_sceneRect.right;
+			if (x > g_ngi->_sceneRect.right - 200)
+				g_ngi->_currentScene->_x = x + 300 - g_ngi->_sceneRect.right;
 
-			g_nmi->sceneAutoScrolling();
+			g_ngi->sceneAutoScrolling();
 		}
 
 		if (g_vars->scene21_pipeIsOpen && !g_vars->scene21_wiggleTrigger)
@@ -136,8 +136,8 @@ int sceneHandler21(Command *cmd) {
 
 		g_vars->scene21_wiggleTrigger = !g_vars->scene21_wiggleTrigger;
 
-		g_nmi->_behaviorManager->update();
-		g_nmi->startSceneTrack();
+		g_ngi->_behaviorManager->update();
+		g_ngi->startSceneTrack();
 
 		break;
 

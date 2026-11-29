@@ -55,21 +55,21 @@ void scene32_initScene(Scene *sc) {
 	g_vars->scene32_massGreen->startMovement(MV_TSTG_FLOW, 0, -1);
 	g_vars->scene32_massGreen->_movement->setCurFrame(26);
 
-	Scene *oldsc = g_nmi->_currentScene;
+	Scene *oldsc = g_ngi->_currentScene;
 	AniObject *ani;
 
-	if (g_nmi->getStateId(sO_ClockHandle) == g_nmi->getStateValue(sO_ClockHandle, sO_In_32_Lies)) {
+	if (g_ngi->getStateId(sO_ClockHandle) == g_ngi->getStateValue(sO_ClockHandle, sO_In_32_Lies)) {
 		ani = sc->findAniObjectById(ANI_INV_HANDLE, -1);
 		if (ani) {
-			g_nmi->_currentScene = sc;
+			g_ngi->_currentScene = sc;
 
 			ani->setStatic(ST_HDL_LAID);
 		}
 	} else {
-		if (g_nmi->getStateId(sO_ClockHandle) == g_nmi->getStateValue(sO_ClockHandle, sO_In_32_Sticks)) {
+		if (g_ngi->getStateId(sO_ClockHandle) == g_ngi->getStateValue(sO_ClockHandle, sO_In_32_Sticks)) {
 			ani = sc->findAniObjectById(ANI_INV_HANDLE, -1);
 
-			g_nmi->_currentScene = sc;
+			g_ngi->_currentScene = sc;
 
 			if (ani)
 				ani->setStatic(ST_HDL_PLUGGED);
@@ -78,45 +78,45 @@ void scene32_initScene(Scene *sc) {
 		}
 	}
 
-	g_nmi->_currentScene = oldsc;
+	g_ngi->_currentScene = oldsc;
 
-	if (g_nmi->getStateId(sO_Cube) == g_nmi->getStateValue(sO_Cube, sO_In_32)) {
+	if (g_ngi->getStateId(sO_Cube) == g_ngi->getStateValue(sO_Cube, sO_In_32)) {
 		MessageQueue *mq = new MessageQueue(sc->findMessageQueue(QU_KBK32_START), 0, 0);
 
 		mq->next();
 	}
 
-	g_nmi->lift_setButton(sO_Level9, ST_LBN_9N);
-	g_nmi->lift_init(sc, QU_SC32_ENTERLIFT, QU_SC32_EXITLIFT);
+	g_ngi->lift_setButton(sO_Level9, ST_LBN_9N);
+	g_ngi->lift_init(sc, QU_SC32_ENTERLIFT, QU_SC32_EXITLIFT);
 
-	g_nmi->initArcadeKeys("SC_32");
+	g_ngi->initArcadeKeys("SC_32");
 
-	if (g_nmi->getStateId(sO_Cactus) == g_nmi->getStateValue(sO_Cactus, sO_HasGrown)) {
-		g_nmi->_currentScene = sc;
+	if (g_ngi->getStateId(sO_Cactus) == g_ngi->getStateValue(sO_Cactus, sO_HasGrown)) {
+		g_ngi->_currentScene = sc;
 
 		g_vars->scene32_cactus->setStatic(ST_CTS_GROWUP);
 		g_vars->scene32_cactus->_z = 22;
 
-		g_nmi->_currentScene = oldsc;
+		g_ngi->_currentScene = oldsc;
 	}
 }
 
 void scene32_setupMusic() {
-	if (g_nmi->lift_checkButton(sO_Level6))
-		g_nmi->playTrack(g_nmi->getGameLoaderGameVar()->getSubVarByName("SC_32"), "MUSIC2", 1);
+	if (g_ngi->lift_checkButton(sO_Level6))
+		g_ngi->playTrack(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_32"), "MUSIC2", 1);
 }
 
 int scene32_updateCursor() {
-	g_nmi->updateCursorCommon();
+	g_ngi->updateCursorCommon();
 
-	if (g_nmi->_objectIdAtCursor == PIC_SC32_LADDER && g_nmi->_cursorId == PIC_CSR_ITN)
-		g_nmi->_cursorId = g_vars->scene32_dudeOnLadder ? PIC_CSR_GOD : PIC_CSR_GOU;
+	if (g_ngi->_objectIdAtCursor == PIC_SC32_LADDER && g_ngi->_cursorId == PIC_CSR_ITN)
+		g_ngi->_cursorId = g_vars->scene32_dudeOnLadder ? PIC_CSR_GOD : PIC_CSR_GOU;
 
-	return g_nmi->_cursorId;
+	return g_ngi->_cursorId;
 }
 
 void sceneHandler32_tryCube() {
-	if (g_nmi->getStateId(sO_Cube) == g_nmi->getStateValue(sO_Cube, sO_In_33))
+	if (g_ngi->getStateId(sO_Cube) == g_ngi->getStateValue(sO_Cube, sO_In_33))
 		runQueue(QU_KBK32_GO, 0);
 }
 
@@ -126,7 +126,7 @@ void sceneHandler32_startCactus() {
 }
 
 void sceneHandler32_spin(Command *cmd) {
-	MessageQueue *mq = g_nmi->_globalMessageQueueList->getMessageQueueById(cmd->_parId);
+	MessageQueue *mq = g_ngi->_globalMessageQueueList->getMessageQueueById(cmd->_parId);
 
 	if (!mq || mq->getCount() == 0)
 		return;
@@ -177,7 +177,7 @@ void sceneHandler32_startFlagRight() {
 }
 
 void sceneHandler32_trySit(Command *cmd) {
-	MessageQueue *mq = g_nmi->_globalMessageQueueList->getMessageQueueById(cmd->_parId);
+	MessageQueue *mq = g_ngi->_globalMessageQueueList->getMessageQueueById(cmd->_parId);
 
 	if (!mq || mq->getCount() == 0)
 		return;
@@ -187,13 +187,13 @@ void sceneHandler32_trySit(Command *cmd) {
 	if (g_vars->scene32_cactusIsGrowing || g_vars->scene32_cactus->_movement
 		|| g_vars->scene32_cactus->_statics->_staticsId != ST_CTS_EMPTY
 		|| (g_vars->scene32_cactusCounter >= 0 && g_vars->scene32_cactusCounter <= 20)) {
-		ex->_cmd = 0;
+		ex->_cmd = kCmdNone;
 		ex->_excFlags |= 1;
 	} else {
 		ex->_parentId = ANI_MAN;
-		ex->_cmd = 1;
+		ex->_cmd = kCmdStartMovement;
 		ex->_messageNum = MV_MAN32_SITDOWN;
-		ex->_param = g_nmi->_aniMan->_copyId;
+		ex->_param = g_ngi->_aniMan->_copyId;
 
 		g_vars->scene32_dudeIsSitting = true;
 
@@ -203,8 +203,8 @@ void sceneHandler32_trySit(Command *cmd) {
 }
 
 void sceneHandler32_buttonPush() {
-	if (g_nmi->getStateId(sO_ClockHandle) == g_nmi->getStateValue(sO_ClockHandle, sO_In_32_Sticks)) {
-		AniObject *ani = g_nmi->_currentScene->findAniObjectById(ANI_INV_HANDLE, -1);
+	if (g_ngi->getStateId(sO_ClockHandle) == g_ngi->getStateValue(sO_ClockHandle, sO_In_32_Sticks)) {
+		AniObject *ani = g_ngi->_currentScene->findAniObjectById(ANI_INV_HANDLE, -1);
 		if (ani)
 			ani->setStatic(ST_HDL_PLUGGED);
 
@@ -221,7 +221,7 @@ void sceneHandler32_installHandle() {
 }
 
 void sceneHandler32_animateCactus() {
-	if (g_nmi->_aniMan->_statics->_staticsId != ST_MAN32_SIT)
+	if (g_ngi->_aniMan->_statics->_staticsId != ST_MAN32_SIT)
 		runQueue(QU_CTS_GROW, 1);
 	else
 		runQueue(QU_CTS_GROWMAN, 1);
@@ -231,15 +231,15 @@ void sceneHandler32_animateCactus() {
 }
 
 void sceneHandler32_ladderLogic(Command *cmd) {
-	MessageQueue *mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(QU_SC32_FROMLADDER), 0, 0);
+	MessageQueue *mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_SC32_FROMLADDER), 0, 0);
 
-	if (g_nmi->_currentScene->getPictureObjectIdAtPos(cmd->_sceneClickX, cmd->_sceneClickY) != PIC_SC32_LADDER)
+	if (g_ngi->_currentScene->getPictureObjectIdAtPos(cmd->_sceneClickX, cmd->_sceneClickY) != PIC_SC32_LADDER)
 		mq->addCommandToEnd(cmd->createClone());
 
 	mq->setFlags(mq->getFlags() | 1);
 
-	g_nmi->_aniMan->setStatic(ST_MAN_STANDLADDER);
-	if (!mq->run(g_nmi->_aniMan))
+	g_ngi->_aniMan->setStatic(ST_MAN_STANDLADDER);
+	if (!mq->run(g_ngi->_aniMan))
 		delete mq;
 
 	g_vars->scene32_dudeOnLadder = false;
@@ -250,15 +250,15 @@ void sceneHandler32_ladderLogic(Command *cmd) {
 
 void sceneHandler32_potLogic(Command *cmd) {
 	if (g_vars->scene32_cactusCounter < 0 || g_vars->scene32_cactusCounter > 20) {
-		MessageQueue *mq = new MessageQueue(g_nmi->_globalMessageQueueList->compact());
+		MessageQueue *mq = new MessageQueue(g_ngi->_globalMessageQueueList->compact());
 
-		Command *ex = new Command(ANI_MAN, 1, MV_MAN32_STANDUP, 0, 0, 0, 1, 0, 0, 0);
+		Command *ex = new Command(ANI_MAN, kCmdStartMovement, MV_MAN32_STANDUP, 0, 0, 0, 1, 0, 0, 0);
 
 		ex->_excFlags |= 2;
 
 		mq->addCommandToEnd(ex);
 
-		AniObject *ani = g_nmi->_currentScene->findAniObjectAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
+		AniObject *ani = g_ngi->_currentScene->findAniObjectAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
 
 		if (!ani || ani->_id != ANI_KADKA)
 			mq->addCommandToEnd(cmd->createClone());
@@ -274,32 +274,32 @@ void sceneHandler32_potLogic(Command *cmd) {
 }
 
 int sceneHandler32(Command *cmd) {
-	if (cmd->_cmd != 17)
+	if (cmd->_cmd != kCmdMessage)
 		return 0;
 
 	switch (cmd->_messageNum) {
 	case MSG_LIFT_CLOSEDOOR:
-		g_nmi->lift_closedoorSeq();
+		g_ngi->lift_closedoorSeq();
 		break;
 
 	case MSG_LIFT_EXITLIFT:
-		g_nmi->lift_exitSeq(cmd);
+		g_ngi->lift_exitSeq(cmd);
 		break;
 
 	case MSG_LIFT_STARTEXITQUEUE:
-		g_nmi->lift_startExitQueue();
+		g_ngi->lift_startExitQueue();
 		break;
 
 	case MSG_SC32_TRUBATOBACK:
-		g_nmi->_currentScene->findPictureObjectById(PIC_SC32_RTRUBA, 0)->_z = 20;
+		g_ngi->_currentScene->findPictureObjectById(PIC_SC32_RTRUBA, 0)->_z = 20;
 		break;
 
 	case MSG_SC32_TRUBATOFRONT:
-		g_nmi->_currentScene->findPictureObjectById(PIC_SC32_RTRUBA, 0)->_z = 0;
+		g_ngi->_currentScene->findPictureObjectById(PIC_SC32_RTRUBA, 0)->_z = 0;
 		break;
 
 	case MSG_LIFT_CLICKBUTTON:
-		g_nmi->lift_clickButton();
+		g_ngi->lift_clickButton();
 		break;
 
 	case MSG_SC33_TRYKUBIK:
@@ -332,7 +332,7 @@ int sceneHandler32(Command *cmd) {
 		break;
 
 	case MSG_LIFT_GO:
-		g_nmi->lift_goAnimation();
+		g_ngi->lift_goAnimation();
 		break;
 
 	case MSG_SC32_ONLADDER:
@@ -346,25 +346,25 @@ int sceneHandler32(Command *cmd) {
 		sceneHandler32_buttonPush();
 		break;
 
-	case 64:
-		g_nmi->lift_hoverButton(cmd);
+	case kMsgResetDest:
+		g_ngi->lift_hoverButton(cmd);
 		break;
 
 	case MSG_SC6_INSTHANDLE:
 		sceneHandler32_installHandle();
 		break;
 
-	case 33:
-		if (g_nmi->_aniMan2) {
-			int x = g_nmi->_aniMan2->_x;
+	case kMsgUpdate:
+		if (g_ngi->_aniMan2) {
+			int x = g_ngi->_aniMan2->_x;
 
-			if (x < g_nmi->_sceneRect.left + 200)
-				g_nmi->_currentScene->_x = x - 300 - g_nmi->_sceneRect.left;
+			if (x < g_ngi->_sceneRect.left + 200)
+				g_ngi->_currentScene->_x = x - 300 - g_ngi->_sceneRect.left;
 
-			if (x > g_nmi->_sceneRect.right - 200)
-				g_nmi->_currentScene->_x = x + 300 - g_nmi->_sceneRect.right;
+			if (x > g_ngi->_sceneRect.right - 200)
+				g_ngi->_currentScene->_x = x + 300 - g_ngi->_sceneRect.right;
 
-			g_nmi->sceneAutoScrolling();
+			g_ngi->sceneAutoScrolling();
 		}
 
 		if (!g_vars->scene32_flag->_movement) {
@@ -389,40 +389,40 @@ int sceneHandler32(Command *cmd) {
 			if (g_vars->scene32_cactusCounter > 0)
 				--g_vars->scene32_cactusCounter;
 
-			g_nmi->_behaviorManager->update();
+			g_ngi->_behaviorManager->update();
 
-			g_nmi->startSceneTrack();
+			g_ngi->startSceneTrack();
 		} else {
 			sceneHandler32_animateCactus();
 
-			g_nmi->_behaviorManager->update();
+			g_ngi->_behaviorManager->update();
 
-			g_nmi->startSceneTrack();
+			g_ngi->startSceneTrack();
 
 		}
 		break;
 
-	case 29:
+	case kMsgLButtonDown:
 		if (g_vars->scene32_dudeOnLadder) {
 			sceneHandler32_ladderLogic(cmd);
-			cmd->_cmd = 0;
+			cmd->_cmd = kCmdNone;
 			break;
 		}
 
-		if (!g_vars->scene32_dudeIsSitting || g_nmi->_aniMan->_movement) {
-			AniObject *ani = g_nmi->_currentScene->findAniObjectAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
+		if (!g_vars->scene32_dudeIsSitting || g_ngi->_aniMan->_movement) {
+			AniObject *ani = g_ngi->_currentScene->findAniObjectAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
 
 			if (ani && ani->_id == ANI_LIFTBUTTON) {
-				g_nmi->lift_animateButton(ani);
+				g_ngi->lift_animateButton(ani);
 
-				cmd->_cmd = 0;
+				cmd->_cmd = kCmdNone;
 				break;
 			}
 
-			if (g_nmi->_cursorId == PIC_CSR_GOFAR_R || g_nmi->_cursorId == PIC_CSR_GOFAR_L) {
-				if ((g_nmi->_sceneRect.right - cmd->_sceneClickX < 47 && g_nmi->_sceneRect.right < g_nmi->_sceneWidth - 1)
-					|| (cmd->_sceneClickX - g_nmi->_sceneRect.left < 47 && g_nmi->_sceneRect.left > 0))
-					g_nmi->processArcade(cmd);
+			if (g_ngi->_cursorId == PIC_CSR_GOFAR_R || g_ngi->_cursorId == PIC_CSR_GOFAR_L) {
+				if ((g_ngi->_sceneRect.right - cmd->_sceneClickX < 47 && g_ngi->_sceneRect.right < g_ngi->_sceneWidth - 1)
+					|| (cmd->_sceneClickX - g_ngi->_sceneRect.left < 47 && g_ngi->_sceneRect.left > 0))
+					g_ngi->processArcade(cmd);
 			}
 			break;
 		}
@@ -430,7 +430,7 @@ int sceneHandler32(Command *cmd) {
 		if (!g_vars->scene32_cactusIsGrowing)
 			sceneHandler32_potLogic(cmd);
 
-		cmd->_cmd = 0;
+		cmd->_cmd = kCmdNone;
 
 		break;
 

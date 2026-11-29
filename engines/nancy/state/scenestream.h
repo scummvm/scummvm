@@ -313,8 +313,12 @@ public:
 	int32 getFrontZOffset() const;
 	int32 getRunningZOffset() const { return _running ? _running->getZOffset() : 0; }
 
-	// Numbers the records of every stream in the order they are made
-	uint32 takeRecordOrder() { return ++_numRecordsMade; }
+	// Numbers the records of every stream in the order they draw in at the same
+	// z. The games keep their records sorted by z with a stable sort, so a record
+	// that is made, or moved back to a z, goes after the ones already there, and
+	// one moved forward goes before them.
+	uint32 takeRecordOrder() { return ++_lastRecordOrder; }
+	uint32 takeFrontRecordOrder() { return --_firstRecordOrder; }
 
 	// Keeps the streams in the saved game, and starts them again after loading
 	void store();
@@ -335,7 +339,8 @@ private:
 	Common::Array<SceneStream *> _streams;
 	Common::Array<SceneStream::Child> _mainStreamChildren;
 	SceneStream *_running = nullptr;
-	uint32 _numRecordsMade = 0;
+	uint32 _firstRecordOrder = 0x80000000;
+	uint32 _lastRecordOrder = 0x80000000;
 	Common::String _environment;
 
 #ifdef ENABLE_NANCY_V4

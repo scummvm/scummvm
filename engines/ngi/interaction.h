@@ -45,11 +45,13 @@ class Interact : public CObject {
 	int _objectState2;
 	int _heroOffsetX;
 	int _heroOffsetY;
+	bool _heroMirror = false;
 	MessageQueue *_messageQueue;
 	int _sceneId;
-	int _field_28;
+	int _weight;
 	uint _flags;
 	Common::String _actionName;
+	float _activity = 1.0f; // Android CInteract act: below 0.9999 the interaction cannot run (SET_ACTIVE_INTERACTION)
 
  public:
 	Interact();
@@ -58,6 +60,10 @@ class Interact : public CObject {
 	bool load(MfcArchive &file) override;
 	bool canRun(GameObject *obj1, GameObject *obj2, int invId);
 	bool isOverlapping(AniObject *subj, GameObject *obj);
+	/** CInteract::GetObject: the object of the interaction, looked up in its scene */
+	GameObject *getObject() const;
+	/** CInteract::CanBeRunnedNow(false): active, the object is visible and in the static the interaction needs */
+	bool canBeRunNow() const;
 };
 
 class InteractionController : public CObject {
@@ -77,6 +83,7 @@ public:
 
 	bool load(MfcArchive &file) override;
 
+	void addInteract(Interact *interaction) { _interactions.push_back(interaction); }
 	void enable() { _enabled = true; }
 	void disable() { _enabled = false; }
 
@@ -85,13 +92,20 @@ public:
 	bool handleInteraction(AniObject *subj, GameObject *obj, int invId);
 
 	Interact *findInteraction(int obId, int obId2, int obId3);
+
+	// CInteractionController::SetActive: the first interaction with this name (in the scene and for the object,
+	// when given) gets its activity set to act, or increased by add when add is not 0
+	bool setActive(const Common::String &name, int sceneId, int objectId, float act, float add);
+
+	/** CInteractionController::GetAllRunableInteractions: the interactions of the visible objects of the scene that can run now */
+	void getAllRunnableInteractions(Scene *scene, Common::Array<Interact *> &result);
 };
 
 struct Entrance {
 	int32 _sceneId;
 	int32 _id;
 	int32 _queueId;
-	int32 _field_130;
+	int32 _heroId;
 
 	bool load(MfcArchive &file);
 };

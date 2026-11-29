@@ -36,15 +36,21 @@
 
 namespace NGI {
 
+// Android timers are milliseconds, 83 ms per Windows tick (CSc02Controller: 8300 * rand + 12450 and 41500 * rand + 83000).
+static int scene02_randomDelay(int rangeTicks, int baseTicks) {
+	const int scale = g_ngi->isAndroidFullPipe() ? 83 : 1;
+	return rangeTicks * scale * g_ngi->_rnd.getRandomNumber(32767) / 32767 + baseTicks * scale;
+}
+
 void scene02_initScene(Scene *sc) {
 	g_vars->scene02_guvTheDrawer = sc->findAniObjectById(ANI_DADAYASHIK, -1);
 
-	if (g_nmi->getStateId(sO_GuvTheDrawer) == g_nmi->getStateValue(sO_GuvTheDrawer, sO_IsSleeping)) {
-		Scene *s = g_nmi->_currentScene;
+	if (g_ngi->getStateId(sO_GuvTheDrawer) == g_ngi->getStateValue(sO_GuvTheDrawer, sO_IsSleeping)) {
+		Scene *s = g_ngi->_currentScene;
 
-		g_nmi->_currentScene = sc;
+		g_ngi->_currentScene = sc;
 		g_vars->scene02_guvTheDrawer->setStatic(ST_DYAS_LIES);
-		g_nmi->_currentScene = s;
+		g_ngi->_currentScene = s;
 	}
 
 	g_vars->scene02_boxDelay = 0;
@@ -55,29 +61,29 @@ void scene02_initScene(Scene *sc) {
 		g_vars->scene02_boxOpen = false;
 	} else {
 		g_vars->scene02_boxOpen = true;
-		g_vars->scene02_boxDelay = 100 * g_nmi->_rnd.getRandomNumber(32767) + 150;
+		g_vars->scene02_boxDelay = scene02_randomDelay(100, 150);
 	}
 
-	g_nmi->_floaters->init(g_nmi->_gameLoader->_gameVar->getSubVarByName("SC_2"));
+	g_ngi->_floaters->init(g_ngi->_gameLoader->_gameVar->getSubVarByName("SC_2"));
 }
 
 void sceneHandler02_ladderClick() {
-	handleObjectInteraction(g_nmi->_aniMan2, g_nmi->_currentScene->findPictureObjectById(PIC_SC2_DTRUBA, 0), 0);
+	handleObjectInteraction(g_ngi->_aniMan2, g_ngi->_currentScene->findPictureObjectById(PIC_SC2_DTRUBA, 0), 0);
 }
 
 void sceneHandler02_onShowLadder() {
-	g_nmi->_currentScene->findPictureObjectById(PIC_SC2_LADDER, 0)->_flags |= 4;
+	g_ngi->_currentScene->findPictureObjectById(PIC_SC2_LADDER, 0)->_flags |= 4;
 }
 
 void sceneHandler02_onHideLadder() {
-	g_nmi->_currentScene->findPictureObjectById(PIC_SC2_LADDER, 0)->_flags &= 0xfffb;
-	g_nmi->_aniMan2->_z = 25;
+	g_ngi->_currentScene->findPictureObjectById(PIC_SC2_LADDER, 0)->_flags &= 0xfffb;
+	g_ngi->_aniMan2->_z = 25;
 }
 
 int sceneHandler02(Command *ex) {
 	int res = 0;
 
-	if (ex->_cmd != 17)
+	if (ex->_cmd != kCmdMessage)
 		return 0;
 
 	switch(ex->_messageNum) {
@@ -90,45 +96,48 @@ int sceneHandler02(Command *ex) {
 		break;
 
 	case MSG_SC2_PUTMANUP:
-		g_nmi->_aniMan2->_z = 0;
+		g_ngi->_aniMan2->_z = 0;
 		break;
 
 	case MSG_SC2_HIDELADDER:
 		sceneHandler02_onHideLadder();
 		break;
 
-	case 33:
-		if (g_nmi->_aniMan2) {
-			if (g_nmi->_aniMan2->_x < g_nmi->_sceneRect.left + 200)
-				g_nmi->_currentScene->_x = g_nmi->_aniMan2->_x - g_nmi->_sceneRect.left - 300;
+	case kMsgUpdate:
+		// Android: CFPController scrolls, Scene::update drives behaviors and audio.
+		if (g_ngi->_aniMan2 && !g_ngi->isAndroidFullPipe()) {
+			if (g_ngi->_aniMan2->_x < g_ngi->_sceneRect.left + 200)
+				g_ngi->_currentScene->_x = g_ngi->_aniMan2->_x - g_ngi->_sceneRect.left - 300;
 
-			if (g_nmi->_aniMan2->_x > g_nmi->_sceneRect.right - 200)
-				g_nmi->_currentScene->_x = g_nmi->_aniMan2->_x - g_nmi->_sceneRect.right + 300;
+			if (g_ngi->_aniMan2->_x > g_ngi->_sceneRect.right - 200)
+				g_ngi->_currentScene->_x = g_ngi->_aniMan2->_x - g_ngi->_sceneRect.right + 300;
 
 			res = 1;
 		}
 
 		if (g_vars->scene02_boxOpen) {
 			if (g_vars->scene02_boxDelay >= 1) {
-				--g_vars->scene02_boxDelay;
-			} else if (g_nmi->_floaters->_flies.size() >= 1) {
-				if (g_nmi->_floaters->_flies[0].y == -50) {
-					g_nmi->_floaters->deleteAllFlies();
+				g_vars->scene02_boxDelay -= g_ngi->isAndroidFullPipe() ? ex->_param : 1;
+			} else if (g_ngi->_floaters->_flies.size() >= 1) {
+				if (g_ngi->_floaters->_flies[0].y == -50) {
+					g_ngi->_floaters->deleteAllFlies();
 					g_vars->scene02_boxOpen = false;
-					g_vars->scene02_boxDelay = 100 * g_nmi->_rnd.getRandomNumber(32767) + 150;
+					g_vars->scene02_boxDelay = scene02_randomDelay(100, 150);
 				} else {
-					g_nmi->_floaters->_flies[0].targetY = -50;
+					g_ngi->_floaters->_flies[0].targetY = -50;
 				}
 			} else {
-				g_nmi->_floaters->addFly(g_nmi->_currentScene, g_nmi->_rnd.getRandomNumber(700) + 100, -50, 0, 0);
-				g_vars->scene02_boxDelay = 500 * g_nmi->_rnd.getRandomNumber(32767) + 1000;
+				g_ngi->_floaters->addFly(g_ngi->_currentScene, g_ngi->_rnd.getRandomNumber(700) + 100, -50, 0, 0);
+				g_vars->scene02_boxDelay = scene02_randomDelay(500, 1000);
 			}
 		}
 
-		g_nmi->_floaters->onUpdate();
-		g_nmi->_behaviorManager->update();
+		g_ngi->_floaters->onUpdate(g_ngi->isAndroidFullPipe() ? ex->_param : 1);
+		if (!g_ngi->isAndroidFullPipe()) {
+			g_ngi->_behaviorManager->update();
 
-		g_nmi->startSceneTrack();
+			g_ngi->startSceneTrack();
+		}
 		break;
 
 	default:

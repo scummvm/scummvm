@@ -34,8 +34,8 @@ const Common::Point kMotorcycleSoundPosition(1081, 200);
 
 const RunawayHotspot kHotspots[] = {
 	{0, 0, 0, {0, 0}, {0, 0}, {0, 0}},
-	{0, 537, 5, {301, 302}, {0, 3}, {-100, 537}, 7}, // 1: Crater.
-	{1739, 442, 3, {303, 304}, {0, 3}, {1839, 442}, 5}, // 2: Trail.
+	{0, 537, 5, {301, 302}, {0, 3}, {-100, 537}, 7, false, false, true}, // 1: Crater.
+	{1739, 442, 3, {303, 304}, {0, 3}, {1839, 442}, 5, false, false, true}, // 2: Trail.
 	{440, 556, 7, {305, 306}, {0, 1}, {479, 468}}, // 3: Panel of buttons.
 	{607, 549, 7, {307, 308}, {0, 0}, {612, 506}}, // 4: Switch.
 	{1133, 434, 0, {309, 310}, {0, 0}, {1068, 422}}, // 5: Motorcycle.
@@ -514,10 +514,9 @@ RunawayRoomScene::ActionResult Scene6290::dispatchCustomSceneAction(uint16 actio
 	case 1470: // Find the mining light and rope in the tent.
 		if (!_town.campingGearTaken) {
 			say(10, 2);
-			_inventory.add(18);
-			_inventory.add(19);
+			addInventoryItem(18);
+			pickUp(19, 10, 3);
 			_town.campingGearTaken = 1;
-			say(10, 3);
 		} else {
 			say(10, 5);
 		}

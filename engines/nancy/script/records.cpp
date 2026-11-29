@@ -205,6 +205,15 @@ static bool hasStreamLayers() {
 	return g_nancy->getGameType() < kGameTypeNancyDossier2;
 }
 
+// Resorting to Danger to Nancy25 put the summary, and with it the background,
+// at -1: the nearest z to the middle that is still behind every record. The
+// help of Dossier2's note decoding game (scene 7001) is a stream in front of
+// the game, and its background has to be drawn over the game's records.
+static double getBackgroundScriptZ() {
+	const GameType gameType = g_nancy->getGameType();
+	return gameType >= kGameTypeNancyDossier2 && gameType < kGameTypeNancy26 ? -1.0 : kBackgroundScriptZ;
+}
+
 int32 RecordGraphic::getScriptLayer(int32 zOffset) {
 	return hasStreamLayers() ? zOffset : 0;
 }
@@ -235,7 +244,7 @@ uint16 RecordGraphic::getBackgroundZOrder(int32 zOffset) {
 	}
 #endif
 
-	return getScriptZOrder(kBackgroundScriptZ, zOffset);
+	return getScriptZOrder(getBackgroundScriptZ(), zOffset);
 }
 
 bool RecordGraphic::isViewportRelative() const {
@@ -542,7 +551,7 @@ void SummaryRecord::readTable(int tableIndex) {
 	readField(L, tableIndex, "facade", _isFacade);
 
 	// The background is behind everything else
-	limitZ(kBackgroundScriptZ);
+	limitZ(getBackgroundScriptZ());
 }
 
 // The channel and the volume of the themes
@@ -627,7 +636,7 @@ void SummaryRecord::showFacade() {
 	_facade.init();
 	_facade.moveTo(Common::Rect(area.width(), area.height()));
 	_facade.setTransparent(false);
-	_facade.setScriptZ(kBackgroundScriptZ, getContext());
+	_facade.setScriptZ(getBackgroundScriptZ(), getContext());
 	_facade.setVisible(true);
 	_facade.registerGraphics();
 }
@@ -1219,7 +1228,7 @@ void OverrideRecord::registerGraphics() {
 
 void OverrideRecord::onZChanged() {
 	if (_canvas) {
-		_canvas->setScriptZ(getZ(), getContext(), getCreationOrder());
+		_canvas->setScriptZ(getZ(), getContext(), getDrawOrder());
 	}
 }
 
@@ -1291,7 +1300,7 @@ void OverrideRecord::updateGraphics() {
 		_canvas->_drawSurface.create(bounds.width(), bounds.height(), g_nancy->_graphics->getTransparentPixelFormat());
 		_canvas->_drawSurface.clear(0);
 		_canvas->moveTo(bounds);
-		_canvas->setScriptZ(getZ(), getContext(), getCreationOrder());
+		_canvas->setScriptZ(getZ(), getContext(), getDrawOrder());
 		_canvas->registerGraphics();
 		_renderSurface.create(bounds.width(), bounds.height(), _canvas->_drawSurface.format);
 	}
@@ -1687,7 +1696,7 @@ void FlashlightRecord::applyRects() {
 }
 
 void FlashlightRecord::onZChanged() {
-	_graphic.setScriptZ(getZ(), getContext(), getCreationOrder());
+	_graphic.setScriptZ(getZ(), getContext(), getDrawOrder());
 }
 
 void FlashlightRecord::registerGraphics() {
@@ -1754,10 +1763,10 @@ bool FlashlightRecord::setField(const Common::String &key) {
 }
 
 void OverlayRecord::onZChanged() {
-	_graphic.setScriptZ(getZ(), getContext(), getCreationOrder());
+	_graphic.setScriptZ(getZ(), getContext(), getDrawOrder());
 #ifdef ENABLE_NANCY_V5
 	if (_hasCopyGraphic) {
-		_copyGraphic.setScriptZ(getZ(), getContext(), getCreationOrder());
+		_copyGraphic.setScriptZ(getZ(), getContext(), getDrawOrder());
 	}
 #endif
 }
@@ -1957,7 +1966,7 @@ int OverlayRecord::addCopy() {
 		_hasCopyGraphic = true;
 		_copyGraphic.init();
 		_copyGraphic.setVisible(false);
-		_copyGraphic.setScriptZ(getZ(), getContext(), getCreationOrder());
+		_copyGraphic.setScriptZ(getZ(), getContext(), getDrawOrder());
 		_copyGraphic.registerGraphics();
 	}
 
@@ -2309,9 +2318,33 @@ void AnimOverlayRecord::applyFrame() {
 void AnimOverlayRecord::beginLoop() {
 	_progress = 0.0;
 	setFrame(getFirstFrame());
+	updateEndTime();
+}
 
+// Nancy19 and Dossier1 split the loop into the steps between the frames, so the
+// last frame shows only as the loop ends. Nancy20 gives every frame an equal
+// part of the loop, and ends the loop 1/1000 of a second early.
+static bool hasEqualFrameTimes() {
+	return g_nancy->getGameType() >= kGameTypeNancy20;
+}
+
+int AnimOverlayRecord::getNumSteps() const {
 	const int numSteps = getLastFrame() - getFirstFrame();
-	_endTime = getContext().getTime() + (_framesPerSecond > 0.0 ? numSteps / _framesPerSecond : 0.0);
+	return hasEqualFrameTimes() ? numSteps + 1 : numSteps;
+}
+
+// How far through the frames the one shown is
+void AnimOverlayRecord::updateProgress() {
+	const int numSteps = getNumSteps();
+	_progress = numSteps > 0 ? CLIP((double)(_frame - getFirstFrame()) / numSteps, 0.0, 1.0) : 0.0;
+}
+
+// The loop ends once the frames left have been shown at the rate. The scripts
+// change the rate as they go: Dossier2's garden (scene 3000) makes Nancy's walk
+// at a rate of 0, which holds the frame until she moves.
+void AnimOverlayRecord::updateEndTime() {
+	_isHeld = _framesPerSecond == 0.0;
+	_endTime = getContext().getTime() + (_isHeld ? 0.0 : getNumSteps() * (1.0 - _progress) / _framesPerSecond);
 }
 
 void AnimOverlayRecord::runOnce() {
@@ -2324,13 +2357,16 @@ void AnimOverlayRecord::run(double sceneTime, double elapsedTime) {
 		return;
 	}
 
-	const int numSteps = getLastFrame() - getFirstFrame();
+	const int numSteps = getNumSteps();
 	if (numSteps > 0) {
 		_progress = CLIP(_progress + _framesPerSecond * elapsedTime / numSteps, 0.0, 1.0);
-		setFrame(getFirstFrame() + (int)floor(_progress * numSteps));
+		setFrame(MIN(getFirstFrame() + (int)floor(_progress * numSteps), getLastFrame()));
 	}
 
-	if (_endTime >= sceneTime) {
+	// Dossier2's walks (scene 3020) set the rate every frame, which puts the end
+	// of the loop at the current time. Only the margin lets them loop.
+	const double margin = hasEqualFrameTimes() ? 0.001 : 0.0;
+	if (_isHeld || _endTime - margin >= sceneTime) {
 		return;
 	}
 
@@ -2354,7 +2390,7 @@ bool AnimOverlayRecord::prepareReset() {
 }
 
 void AnimOverlayRecord::onZChanged() {
-	_graphic.setScriptZ(getZ(), getContext(), getCreationOrder());
+	_graphic.setScriptZ(getZ(), getContext(), getDrawOrder());
 }
 
 void AnimOverlayRecord::registerGraphics() {
@@ -2447,9 +2483,13 @@ bool AnimOverlayRecord::setField(const Common::String &key) {
 	} else if (key == "visible") {
 		_isVisible = lua_toboolean(L, 3) != 0;
 	} else if (key == "frame") {
+		// The animation goes on from the frame
 		setFrame(luaL_checkint(L, 3));
+		updateProgress();
+		updateEndTime();
 	} else if (key == "fps") {
 		_framesPerSecond = luaL_checknumber(L, 3);
+		updateEndTime();
 	} else {
 		return false;
 	}
@@ -3019,7 +3059,7 @@ void TextRecord::run(double sceneTime, double elapsedTime) {
 }
 
 void TextRecord::onZChanged() {
-	_graphic.setScriptZ(getZ(), getContext(), getCreationOrder());
+	_graphic.setScriptZ(getZ(), getContext(), getDrawOrder());
 }
 
 void TextRecord::registerGraphics() {
@@ -3169,9 +3209,11 @@ void MovieRecord::readTable(int tableIndex) {
 	}
 
 	_firstFrame = 0;
-	_lastFrame = _player.getFrameCount() - 1;
+	_lastFrame = kLastMovieFrame;
 	readField(L, tableIndex, "firstFrame", _firstFrame);
 	readField(L, tableIndex, "lastFrame", _lastFrame);
+	_firstFrame = clipFrame(_firstFrame);
+	_lastFrame = clipFrame(_lastFrame);
 	readField(L, tableIndex, "pauseOnLastFrame", _pausesOnLastFrame);
 	readField(L, tableIndex, "visible", _isVisible);
 
@@ -3227,6 +3269,13 @@ void MovieRecord::readTable(int tableIndex) {
 	drawFrame();
 }
 
+// The games keep the frames that scripts ask for within the movie. -2 is the
+// last frame. The credits of Dossier2 start a movie of one frame at frame 1.
+int MovieRecord::clipFrame(int frame) const {
+	const int lastFrame = MAX<int>(_player.getFrameCount() - 1, 0);
+	return frame == kLastMovieFrame ? lastFrame : CLIP<int>(frame, 0, lastFrame);
+}
+
 // Scripts hide a movie that keeps playing with a color without any alpha
 bool MovieRecord::isSeeThrough() const {
 	return (applyAlpha(_modColor) >> 24) == 0;
@@ -3234,6 +3283,7 @@ bool MovieRecord::isSeeThrough() const {
 
 void MovieRecord::drawFrame() {
 	_hasFrame = false;
+	_isFrameDrawn = false;
 	applyPosition();
 }
 
@@ -3247,14 +3297,20 @@ void MovieRecord::applyPosition() {
 	const uint32 modColor = takeModColor(_modColor);
 
 	if (transform.isTranslation() && modColor == kNoModColor) {
-		Graphics::ManagedSurface &surface = _graphic._drawSurface;
-		if (surface.w != source.width() || surface.h != source.height() || !surface.getPixels()) {
-			surface.create(MAX<int>(source.width(), 1), MAX<int>(source.height(), 1), g_nancy->_graphics->getScreenPixelFormat());
+		// A frame that is only moved isn't drawn again. The camera of Dossier2's
+		// garden (scene 3000) moves a background of 2000x1300 every frame.
+		if (!_isFrameDrawn) {
+			Graphics::ManagedSurface &surface = _graphic._drawSurface;
+			if (surface.w != source.width() || surface.h != source.height() || !surface.getPixels()) {
+				surface.create(MAX<int>(source.width(), 1), MAX<int>(source.height(), 1), g_nancy->_graphics->getScreenPixelFormat());
+			}
+
+			// A frame with see-through parts would let the one before it show
+			surface.clear(0);
+			_player.drawFrame(surface, source, Common::Point(0, 0));
+			_isFrameDrawn = true;
 		}
 
-		// A frame with see-through parts would let the one before it show
-		surface.clear(0);
-		_player.drawFrame(surface, source, Common::Point(0, 0));
 		_graphic.setTransparent(false);
 		_graphic.moveTo(getTransformedDest(_dest, transform, source.width(), source.height()));
 		_graphic.setNeedsRedraw(true);
@@ -3262,6 +3318,7 @@ void MovieRecord::applyPosition() {
 	}
 
 	// Turned, resized or colored frames get drawn anew, the way overlays are
+	_isFrameDrawn = false;
 	if (!_hasFrame || _frame.w != _player.getWidth() || _frame.h != _player.getHeight()) {
 		if (_frame.w != _player.getWidth() || _frame.h != _player.getHeight()) {
 			_frame.create(_player.getWidth(), _player.getHeight(), g_nancy->_graphics->getScreenPixelFormat());
@@ -3409,7 +3466,7 @@ void MovieRecord::registerGraphics() {
 }
 
 void MovieRecord::onZChanged() {
-	_graphic.setScriptZ(getZ(), getContext(), getCreationOrder());
+	_graphic.setScriptZ(getZ(), getContext(), getDrawOrder());
 }
 
 void MovieRecord::updateGraphics() {
@@ -3537,7 +3594,7 @@ bool MovieRecord::setField(const Common::String &key) {
 	} else if (key == "visible") {
 		_isVisible = lua_toboolean(L, 3) != 0;
 	} else if (key == "frame") {
-		_player.goToFrame(luaL_checkint(L, 3));
+		_player.goToFrame(clipFrame(luaL_checkint(L, 3)));
 		drawFrame();
 	} else {
 		return false;

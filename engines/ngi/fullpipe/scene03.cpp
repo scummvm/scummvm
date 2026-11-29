@@ -62,37 +62,37 @@ void scene03_initScene(Scene *sc) {
 	g_vars->scene03_eggeater = sc->findAniObjectById(ANI_EGGEATER, -1);
 	g_vars->scene03_domino = sc->findAniObjectById(ANI_DOMINO_3, -1);
 
-	GameVar *v = g_nmi->_gameLoader->_gameVar->getSubVarByName("OBJSTATES")->getSubVarByName(sO_GulpedEggs);
+	GameVar *v = g_ngi->_gameLoader->_gameVar->getSubVarByName("OBJSTATES")->getSubVarByName(sO_GulpedEggs);
 
 	g_vars->swallowedEgg1 = v->getSubVarByName(sO_Egg1);
 	g_vars->swallowedEgg2 = v->getSubVarByName(sO_Egg2);
 	g_vars->swallowedEgg3 = v->getSubVarByName(sO_Egg3);
 
-	g_nmi->lift_setButton(sO_Level2, ST_LBN_2N);
+	g_ngi->lift_setButton(sO_Level2, ST_LBN_2N);
 
-	g_nmi->lift_init(sc, QU_SC3_ENTERLIFT, QU_SC3_EXITLIFT);
+	g_ngi->lift_init(sc, QU_SC3_ENTERLIFT, QU_SC3_EXITLIFT);
 
 	debugC(2, kDebugSceneLogic, "scene03: egg1: %d egg2: %d egg3: %d", g_vars->swallowedEgg1->_value.intValue,
 		g_vars->swallowedEgg2->_value.intValue, g_vars->swallowedEgg3->_value.intValue);
 }
 
 void scene03_setEaterState() {
-	if (g_nmi->getStateId(sO_EggGulperGaveCoin) == g_nmi->getStateValue(sO_EggGulperGaveCoin, sO_Yes)) {
-		g_nmi->_behaviorManager->enableAni(g_vars->scene03_eggeater, ST_EGTR_SLIM, QU_EGTR_SLIMSHOW, 0);
-		g_nmi->_behaviorManager->enableAni(g_vars->scene03_eggeater, ST_EGTR_MID1, QU_EGTR_MD1_SHOW, 0);
-		g_nmi->_behaviorManager->enableAni(g_vars->scene03_eggeater, ST_EGTR_MID2, QU_EGTR_MD2_SHOW, 0);
+	if (g_ngi->getStateId(sO_EggGulperGaveCoin) == g_ngi->getStateValue(sO_EggGulperGaveCoin, sO_Yes)) {
+		g_ngi->_behaviorManager->enableAni(g_vars->scene03_eggeater, ST_EGTR_SLIM, QU_EGTR_SLIMSHOW, 0);
+		g_ngi->_behaviorManager->enableAni(g_vars->scene03_eggeater, ST_EGTR_MID1, QU_EGTR_MD1_SHOW, 0);
+		g_ngi->_behaviorManager->enableAni(g_vars->scene03_eggeater, ST_EGTR_MID2, QU_EGTR_MD2_SHOW, 0);
 	}
 }
 
 int scene03_updateCursor() {
-	g_nmi->updateCursorCommon();
+	g_ngi->updateCursorCommon();
 
-	if (g_nmi->_cursorId == PIC_CSR_DEFAULT && g_nmi->_objectIdAtCursor == PIC_SC3_DOMIN && g_vars->scene03_domino) {
+	if (g_ngi->_cursorId == PIC_CSR_DEFAULT && g_ngi->_objectIdAtCursor == PIC_SC3_DOMIN && g_vars->scene03_domino) {
 		if (g_vars->scene03_domino->_flags & 4)
-			g_nmi->_cursorId = PIC_CSR_ITN;
+			g_ngi->_cursorId = PIC_CSR_ITN;
 	}
 
-	return g_nmi->_cursorId;
+	return g_ngi->_cursorId;
 }
 
 void sceneHandler03_eaterFat() {
@@ -116,7 +116,7 @@ void sceneHandler03_addLastEaten(int item) {
 		g_vars->swallowedEgg3->_value.intValue = item;
 		debugC(2, kDebugSceneLogic, "scene03: setting egg3: %d", g_vars->swallowedEgg3->_value.intValue);
 
-		g_nmi->setState(sO_EggGulperGaveCoin, g_nmi->getStateValue(sO_EggGulperGaveCoin, sO_Yes));
+		g_ngi->setState(sO_EggGulperGaveCoin, g_ngi->getStateValue(sO_EggGulperGaveCoin, sO_Yes));
 
 		scene03_setEaterState();
 	}
@@ -138,22 +138,22 @@ int sceneHandler03_swallowedEgg1State() {
 void sceneHandler03_giveCoin(Command *ex) {
 	debugC(2, kDebugSceneLogic, "scene03: giveCoin");
 
-	MessageQueue *mq = g_nmi->_globalMessageQueueList->getMessageQueueById(ex->_parId);
+	MessageQueue *mq = g_ngi->_globalMessageQueueList->getMessageQueueById(ex->_parId);
 
 	if (mq && mq->getCount() > 0) {
 		Command *ex0 = mq->getCommandByIndex(0);
 		Command *ex1 = mq->getCommandByIndex(1);
 
 		if (sceneHandler03_swallowedEgg1State()) {
-			ex0->_cmd = 1;
-			ex1->_cmd = 1;
+			ex0->_cmd = kCmdStartMovement;
+			ex1->_cmd = kCmdStartMovement;
 
 			getGameLoaderInventory()->removeItem(ANI_INV_COIN, 1);
 		} else {
-			ex0->_cmd = 0;
+			ex0->_cmd = kCmdNone;
 			ex0->_excFlags |= 1;
 
-			ex1->_cmd = 0;
+			ex1->_cmd = kCmdNone;
 			ex1->_excFlags |= 1;
 
 			g_vars->scene03_eggeater->_flags &= 0xFF7Fu;
@@ -162,7 +162,7 @@ void sceneHandler03_giveCoin(Command *ex) {
 }
 
 void sceneHandler03_goLadder() {
-	handleObjectInteraction(g_nmi->_aniMan, g_nmi->_currentScene->findPictureObjectById(PIC_SC3_LADDER, 0), 0);
+	handleObjectInteraction(g_ngi->_aniMan, g_ngi->_currentScene->findPictureObjectById(PIC_SC3_LADDER, 0), 0);
 }
 
 void sceneHandler03_pushEggStack() {
@@ -190,7 +190,7 @@ void sceneHandler03_releaseEgg() {
 void sceneHandler03_doTakeEgg(Command *ex) {
 	debugC(2, kDebugSceneLogic, "scene03: taking egg");
 
-	MessageQueue *mq = g_nmi->_globalMessageQueueList->getMessageQueueById(ex->_parId);
+	MessageQueue *mq = g_ngi->_globalMessageQueueList->getMessageQueueById(ex->_parId);
 
 	if (mq && mq->getCount() > 0) {
 		Command *ex0 = mq->getCommandByIndex(0);
@@ -211,29 +211,29 @@ void sceneHandler03_doTakeEgg(Command *ex) {
 			if (ex1->_objtype == kObjTypeObjstateCommand) {
 				ObjstateCommand *com = static_cast<ObjstateCommand *>(ex1);
 
-				com->_value = g_nmi->getStateValue(sO_EggGulper, sO_WantsNothing);
+				com->_value = g_ngi->getStateValue(sO_EggGulper, sO_WantsNothing);
 			}
 		}
 	}
 }
 
 int sceneHandler03(Command *ex) {
-	if (ex->_cmd != 17 && ex->_messageNum != 33)
+	if (ex->_cmd != kCmdMessage && ex->_messageNum != kMsgUpdate)
 		debugC(3, kDebugSceneLogic, "scene03: got message: kind %d, num: %d", ex->_cmd, ex->_messageNum);
 
-	if (ex->_cmd != 17) {
-		if (ex->_cmd == 57)
+	if (ex->_cmd != kCmdMessage) {
+		if (ex->_cmd == kCmdRemoveInvItem)
 			sceneHandler03_giveItem(ex);
 		return 0;
 	}
 
 	switch (ex->_messageNum) {
 	case MSG_LIFT_EXITLIFT:
-		g_nmi->lift_exitSeq(ex);
+		g_ngi->lift_exitSeq(ex);
 		break;
 
 	case MSG_LIFT_CLOSEDOOR:
-		g_nmi->lift_closedoorSeq();
+		g_ngi->lift_closedoorSeq();
 		break;
 
 	case MSG_SC3_ONTAKECOIN:
@@ -241,7 +241,7 @@ int sceneHandler03(Command *ex) {
 		break;
 
 	case MSG_LIFT_STARTEXITQUEUE:
-		g_nmi->lift_startExitQueue();
+		g_ngi->lift_startExitQueue();
 		break;
 
 	case MSG_SC3_RELEASEEGG:
@@ -249,7 +249,7 @@ int sceneHandler03(Command *ex) {
 		break;
 
 	case MSG_LIFT_CLICKBUTTON:
-		g_nmi->lift_clickButton();
+		g_ngi->lift_clickButton();
 		break;
 
 	case MSG_SC3_HIDEDOMINO:
@@ -261,7 +261,7 @@ int sceneHandler03(Command *ex) {
 		break;
 
 	case MSG_LIFT_GO:
-		g_nmi->lift_goAnimation();
+		g_ngi->lift_goAnimation();
 		break;
 
 	case MSG_SC3_UTRUBACLICK:
@@ -272,27 +272,27 @@ int sceneHandler03(Command *ex) {
 		sceneHandler03_giveCoin(ex);
 		break;
 
-	case 64:
-		g_nmi->lift_hoverButton(ex);
+	case kMsgResetDest:
+		g_ngi->lift_hoverButton(ex);
 		break;
 
-	case 29:
+	case kMsgLButtonDown:
 		{
-			AniObject *ani = g_nmi->_currentScene->findAniObjectAtPos(ex->_sceneClickX, ex->_sceneClickY);
+			AniObject *ani = g_ngi->_currentScene->findAniObjectAtPos(ex->_sceneClickX, ex->_sceneClickY);
 			if (ani && ani->_id == ANI_LIFTBUTTON) {
-				g_nmi->lift_animateButton(ani);
-				ex->_cmd = 0;
+				g_ngi->lift_animateButton(ani);
+				ex->_cmd = kCmdNone;
 
 				return 0;
 			}
 
-			if (g_nmi->_currentScene->getPictureObjectIdAtPos(ex->_sceneClickX, ex->_sceneClickY) == PIC_SC3_DOMIN) {
+			if (g_ngi->_currentScene->getPictureObjectIdAtPos(ex->_sceneClickX, ex->_sceneClickY) == PIC_SC3_DOMIN) {
 				if (g_vars->scene03_domino)
 					if (g_vars->scene03_domino->_flags & 4)
-						if (g_nmi->_aniMan->isIdle())
-							if (!(g_nmi->_aniMan->_flags & 0x100) && g_nmi->_msgObjectId2 != g_vars->scene03_domino->_id) {
-								handleObjectInteraction(g_nmi->_aniMan, g_vars->scene03_domino, ex->_param);
-								ex->_cmd = 0;
+						if (g_ngi->_aniMan->isIdle())
+							if (!(g_ngi->_aniMan->_flags & 0x100) && g_ngi->_msgObjectId2 != g_vars->scene03_domino->_id) {
+								handleObjectInteraction(g_ngi->_aniMan, g_vars->scene03_domino, ex->_param);
+								ex->_cmd = kCmdNone;
 
 								return 0;
 							}
@@ -300,23 +300,23 @@ int sceneHandler03(Command *ex) {
 		}
 		break;
 
-	case 33:
+	case kMsgUpdate:
 		{
 			int res = 0;
 
-			if (g_nmi->_aniMan2) {
-				if (g_nmi->_aniMan2->_x < g_nmi->_sceneRect.left + 200)
-					g_nmi->_currentScene->_x = g_nmi->_aniMan2->_x - g_nmi->_sceneRect.left - 300;
+			if (g_ngi->_aniMan2) {
+				if (g_ngi->_aniMan2->_x < g_ngi->_sceneRect.left + 200)
+					g_ngi->_currentScene->_x = g_ngi->_aniMan2->_x - g_ngi->_sceneRect.left - 300;
 
-				if (g_nmi->_aniMan2->_x > g_nmi->_sceneRect.right - 200)
-					g_nmi->_currentScene->_x = g_nmi->_aniMan2->_x - g_nmi->_sceneRect.right + 300;
+				if (g_ngi->_aniMan2->_x > g_ngi->_sceneRect.right - 200)
+					g_ngi->_currentScene->_x = g_ngi->_aniMan2->_x - g_ngi->_sceneRect.right + 300;
 
 				res = 1;
 			}
 
-			g_nmi->_behaviorManager->update();
+			g_ngi->_behaviorManager->update();
 
-			g_nmi->startSceneTrack();
+			g_ngi->startSceneTrack();
 
 			return res;
 		}

@@ -43,7 +43,7 @@ class MovGraph;
 class Sc2 : public CObject {
  public:
 	int16 _sceneId;
-	int16 _field_2;
+	int16 _padding2;
 	Scene *_scene;
 	/** owned */
 	MotionController *_motionController;
@@ -91,13 +91,14 @@ class GameLoader : public CObject {
 
 	bool load(MfcArchive &file) override;
 	bool loadScene(int sceneId);
+	Common::Error loadXML(const Common::Path &projectPath, const SceneTag *&start, int &width, int &height);
 	bool setScene(int sceneId, int entranceId);
 	bool preloadScene(int sceneId, int entranceId);
 	bool unloadScene(int sceneId);
 
 	void addPreloadItem(const PreloadItem &item);
 
-	void updateContent(int counterdiff);
+	bool updateContent(int counterdiff);
 
 	int getSceneTagBySceneId(int sceneId, SceneTag **st);
 	void applyPicAniInfos(Scene *sc, const PicAniInfoList &picAniInfo);

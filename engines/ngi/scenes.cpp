@@ -28,15 +28,18 @@
 #include "ngi/motion.h"
 #include "ngi/input.h"
 #include "ngi/behavior.h"
+#include "ngi/floaters.h"
+#include "ngi/taskmanager.h"
 
 #include "ngi/constants.h"
 #include "ngi/objectnames.h"
 #include "ngi/scenes.h"
+#include "ngi/tremble.h"
 #include "ngi/interaction.h"
 
 namespace NGI {
 
-void Fader::start(uint32 fadeIn, uint32 hold, uint32 fadeOut) {
+void Fader::startFade(uint32 fadeIn, uint32 hold, uint32 fadeOut) {
 	_durations[kFadeIn] = fadeIn;
 	_durations[kHold] = hold;
 	_durations[kFadeOut] = fadeOut;
@@ -566,6 +569,46 @@ void NGIEngine::sceneAutoScrolling() {
 	}
 }
 
+bool NGIEngine::initSceneLogic(Scene *scene, int entranceId) {
+	_floaters->deleteAllFlies();
+	switch (scene->_sceneId) {
+	case SC_1:
+		scene01_initScene(scene, entranceId);
+		addMessageHandler(sceneHandler01, 2);
+		return true;
+	case SC_2:
+		scene02_initScene(scene);
+		addMessageHandler(sceneHandler02, 2);
+		return true;
+	default:
+		return false;
+	}
+}
+
+// Android calls the scene controller's OnUpdate(ms) every frame; the shared scene handler gets the same as kMsgUpdate
+// with the elapsed milliseconds in _param.
+void NGIEngine::updateSceneLogic(uint32 elapsed) {
+	// CFPController::OnUpdate
+	if (_tremble && _currentScene) {
+		// the hint only shakes when nothing else is going on: the tutorial is completed and none is shown
+		const bool idle = sceneTutorial_isCompleted() && !_modalObject;
+		_tremble->onUpdate(elapsed, idle);
+	}
+	if (_taskManager)
+		_taskManager->onUpdate(elapsed);
+
+	if (_currentScene && _currentScene->_sceneId != SC_INTRO1)
+		sceneCamera_update(*_currentScene, elapsed);
+
+	const MessageHandler *handler = getMessageHandlerById(2);
+	if (!handler || !_currentScene || _currentScene->_sceneId == SC_INTRO1)
+		return;
+
+	Command update(0, kCmdMessage, kMsgUpdate, 0, 0, 0, 1, 0, 0, 0);
+	update._param = elapsed;
+	handler->callback(&update);
+}
+
 bool NGIEngine::doSetScene(const Entrance &entrance) {
 	GameVar *sceneVar;
 	Common::Point sceneDim;
@@ -574,6 +617,114 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 
 	if (!scene)
 		return 0;
+
+	if (usesXMLProject()) {
+		_inventoryScene = nullptr;
+		Scene *common = findScene(SC_COMMON);
+		Scene *intro2 = scene->_sceneId == SC_INTRO1 ? findScene(SC_INTRO2) : nullptr;
+		if (scene->_sceneId == SC_INTRO1 && (!common || !intro2))
+			return false;
+		scene->_commonQueueScene = common == scene ? nullptr : common;
+		scene->_roamingPictures.clear();
+		for (const PicAniInfo &ref : scene->_roamingObjects) {
+			Scene *source = findScene(ref.sceneId);
+			if (!source)
+				return false;
+			if (ref.type & 2) {
+				// ADDPIC: the picture of this scene, else the one of the source scene, else a copy of it that the source scene owns
+				PictureObject *picture = scene->findPictureObjectById(ref.objectId, ref.copyId);
+				if (!picture) {
+					picture = source->findPictureObjectById(ref.objectId, ref.copyId);
+					if (!picture) {
+						PictureObject *original = source->findPictureObjectById(ref.objectId, 0);
+						if (!original)
+							return false;
+						picture = new PictureObject(original);
+						source->addPicture(picture);
+					}
+					scene->_roamingPictures.push_back(picture);
+				}
+				picture->setPos(ref.ox == -1 ? picture->_x : ref.ox, ref.oy == -1 ? picture->_y : ref.oy);
+				if (ref.priority != -1)
+					picture->_z = ref.priority;
+				if (ref.objectFlags != -1) {
+					picture->_objectFlags = ref.objectFlags;
+					picture->_flags = (picture->_flags & ~4) | ((ref.objectFlags & 1) << 2);
+				}
+				continue;
+			}
+			AniObject *actor = nullptr;
+			for (AniObject *owned : source->_aniObjects) {
+				if (owned->_id == ref.objectId && owned->_copyId == ref.copyId)
+					actor = owned;
+			}
+			if (!actor && ref.copyId) {
+				AniObject *original = source->findAniObjectById(ref.objectId, 0);
+				if (original) {
+					actor = new AniObject(original);
+					source->addAni(actor, false);
+					actor->_copyId = ref.copyId;
+				}
+			}
+			if (!actor)
+				return false;
+			if (!scene->findAniObjectById(ref.objectId, ref.copyId))
+				scene->_renderableAnis.push_back(actor);
+			if (ref.staticsId)
+				actor->_statics = actor->getStatic(ref.staticsId);
+			actor->setPos(ref.ox == -1 ? actor->_x : ref.ox, ref.oy == -1 ? actor->_y : ref.oy);
+			if (ref.priority != -1)
+				actor->_z = ref.priority;
+			if (ref.objectFlags != -1) {
+				actor->_objectFlags = ref.objectFlags;
+				actor->_flags = (actor->_flags & ~4) | ((ref.objectFlags & 1) << 2);
+			}
+			if (ref.flags != -1)
+				actor->_flags = (actor->_flags & ~8) | (ref.flags ? 8 : 0);
+		}
+		_aniMan = scene->findAniObjectById(scene->_heroId, 0);
+		_aniMan2 = _aniMan;
+		if (scene->_heroId && !_aniMan)
+			return false;
+
+		clearGlobalMessageQueueList1();
+		removeMessageHandler(2, -1);
+		stopAllSounds(Sound::kSpeech);
+		stopAllSounds(Sound::kEffect);
+		if (scene->_behaviorController)
+			scene->_behaviorController->onShow(*scene);
+		_currSoundListCount = 0;
+		if (scene->_soundList)
+			_currSoundList1[_currSoundListCount++] = scene->_soundList.get();
+		if (intro2 && intro2->_soundList)
+			_currSoundList1[_currSoundListCount++] = intro2->_soundList.get();
+		if (scene->_commonQueueScene && common->_soundList)
+			_currSoundList1[_currSoundListCount++] = common->_soundList.get();
+
+		if (_currentScene && _currentScene->_guiManager)
+			_currentScene->_guiManager->onHide();
+		_currentScene = scene;
+		if (scene->_sceneId != SC_INTRO1)
+			sceneCamera_onShow(*scene, entrance._id);
+		if (_aniMan && scene->_motionController) {
+			scene->_motionController->attachObject(_aniMan);
+			scene->_motionController->activate();
+		}
+		if (common && !scene->_exits.empty())
+			scene->initExits(*common);
+		if (intro2) {
+			sceneIntro_initGui(*scene, *intro2, _backgroundSurface.w);
+			sceneIntro_initMan(*scene);
+			addMessageHandler(sceneHandlerIntro, 2);
+		} else {
+			if (!initSceneLogic(scene, entrance._id))
+				debugC(1, kDebugLoading, "Scene %d has no scene logic yet", scene->_sceneId);
+			// Every scene controller of the original ends its OnShow with CTaskManager::VisitScene
+			if (_taskManager)
+				_taskManager->visitScene(scene->_sceneId);
+		}
+		return true;
+	}
 
 	sceneDim = scene->_pictureObjects.front()->getFullSize();
 	_sceneWidth = sceneDim.x;
@@ -653,7 +804,7 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_INTRO1");
 		scene->preloadMovements(sceneVar);
 
-		if (!(g_nmi->isDemo() && g_nmi->getLanguage() == Common::RU_RUS))
+		if (!(g_ngi->isDemo() && g_ngi->getLanguage() == Common::RU_RUS))
 			sceneIntro_initScene(scene);
 		else
 			sceneIntroDemo_initScene(scene);
@@ -662,7 +813,7 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		scene->initObjectCursors("SC_INTRO1");
 		setSceneMusicParameters(sceneVar);
 
-		if (!(g_nmi->isDemo() && g_nmi->getLanguage() == Common::RU_RUS)) {
+		if (!(g_ngi->isDemo() && g_ngi->getLanguage() == Common::RU_RUS)) {
 			addMessageHandler(sceneHandlerIntro, 2);
 			_updateCursorCallback = sceneIntro_updateCursor;
 		} else {
@@ -869,7 +1020,7 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		scene18_setupEntrance();
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_18");
 		scene->preloadMovements(sceneVar);
-		g_nmi->stopAllSounds();
+		g_ngi->stopAllSounds();
 
 		if (g_vars->scene18_inScene18p1)
 			scene18_initScene1(scene);
@@ -884,13 +1035,13 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		break;
 
 	case SC_19:
-		if (!g_nmi->_scene3) {
-			g_nmi->_scene3 = findScene(SC_18);
-			g_nmi->_gameLoader->loadScene(SC_18);
+		if (!g_ngi->_scene3) {
+			g_ngi->_scene3 = findScene(SC_18);
+			g_ngi->_gameLoader->loadScene(SC_18);
 
-			scene18_initScene2(g_nmi->_scene3);
+			scene18_initScene2(g_ngi->_scene3);
 			scene18_preload();
-			scene19_setMovements(g_nmi->_scene3, entrance._id);
+			scene19_setMovements(g_ngi->_scene3, entrance._id);
 
 			g_vars->scene18_inScene18p1 = true;
 		}
@@ -898,7 +1049,7 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		scene19_preload();
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_19");
 		scene->preloadMovements(sceneVar);
-		g_nmi->stopAllSounds();
+		g_ngi->stopAllSounds();
 
 		if (g_vars->scene18_inScene18p1)
 			scene18_initScene1(scene);
@@ -1159,9 +1310,9 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 }
 
 int defaultUpdateCursor() {
-	g_nmi->updateCursorCommon();
+	g_ngi->updateCursorCommon();
 
-	return g_nmi->_cursorId;
+	return g_ngi->_cursorId;
 }
 
 void NGIEngine::updateMapPiece(int mapId, int update) {

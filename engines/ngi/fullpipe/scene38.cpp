@@ -39,13 +39,13 @@ void scene38_setBottleState(Scene *sc) {
 	Command *ex = sc->findMessageQueue(QU_SC38_SHOWBOTTLE_ONTABLE)->getCommandByIndex(0);
 
 	if (g_vars->scene38_bottle->_x == ex->_x && g_vars->scene38_bottle->_y == ex->_y) {
-		if (g_nmi->lift_checkButton(sO_Level5) ) {
+		if (g_ngi->lift_checkButton(sO_Level5) ) {
 			ex = sc->findMessageQueue(QU_SC38_SHOWBOTTLE)->getCommandByIndex(0);
 
 			g_vars->scene38_bottle->setPos(ex->_x, ex->_y);
 			g_vars->scene38_bottle->_z = ex->_z;
 
-			g_nmi->setState(sO_Bottle_38, g_nmi->getStateValue(sO_Bottle_38, sO_Blocked));
+			g_ngi->setState(sO_Bottle_38, g_ngi->getStateValue(sO_Bottle_38, sO_Blocked));
 		}
 	}
 }
@@ -70,7 +70,7 @@ void scene38_initScene(Scene *sc) {
 
 	scene38_setBottleState(sc);
 
-	if (g_nmi->getStateId(sO_Boss) == g_nmi->getStateValue(sO_Boss, sO_IsSleeping)) {
+	if (g_ngi->getStateId(sO_Boss) == g_ngi->getStateValue(sO_Boss, sO_IsSleeping)) {
 		g_vars->scene38_shorty->_flags &= 0xFFFB;
 
 		g_vars->scene38_tally->stopMovement();
@@ -81,8 +81,8 @@ void scene38_initScene(Scene *sc) {
 		g_vars->scene38_domino1->_flags &= 0xFFFB;
 	}
 
-	g_nmi->lift_init(sc, QU_SC38_ENTERLIFT, QU_SC38_EXITLIFT);
-	g_nmi->lift_setButtonStatics(sc, ST_LBN_0N);
+	g_ngi->lift_init(sc, QU_SC38_ENTERLIFT, QU_SC38_EXITLIFT);
+	g_ngi->lift_setButtonStatics(sc, ST_LBN_0N);
 }
 
 void sceneHandler38_tryTakeBottle() {
@@ -100,7 +100,7 @@ void sceneHandler38_onPropose() {
 	if (!g_vars->scene38_tally->_movement) {
 		if (g_vars->scene38_tally->_flags & 4) {
 			if (!(g_vars->scene38_tally->_flags & 2) && g_vars->scene38_tallyCounter > 0
-				&& g_nmi->_rnd.getRandomNumber(32767) < 32767) {
+				&& g_ngi->_rnd.getRandomNumber(32767) < 32767) {
 				runQueue(QU_DLD_DENY, 0);
 				g_vars->scene38_tallyCounter = 0;
 			}
@@ -111,7 +111,7 @@ void sceneHandler38_onPropose() {
 void sceneHandler38_point() {
 	if ((!g_vars->scene38_boss->_movement && ((g_vars->scene38_boss->_flags & 4) || !(g_vars->scene38_boss->_flags & 2)))
 		&& g_vars->scene38_bossCounter > 0
-		&& g_nmi->_rnd.getRandomNumber(32767) < 32767) {
+		&& g_ngi->_rnd.getRandomNumber(32767) < 32767) {
 		if (g_vars->scene38_boss->_statics->_staticsId == ST_GLV_HAMMER) {
 			runQueue(QU_GLV_TOSMALL, 0);
 			g_vars->scene38_bossCounter = 0;
@@ -129,7 +129,7 @@ void sceneHandler38_hammerKick() {
 		if (g_vars->scene38_shorty->_flags & 4) {
 			if (!(g_vars->scene38_shorty->_flags & 2) && g_vars->scene38_shortyCounter > 1
 				&& g_vars->scene38_shorty->_statics->_staticsId == ST_MLS_LEFT2
-				&& g_nmi->_rnd.getRandomNumber(32767) < 3276) {
+				&& g_ngi->_rnd.getRandomNumber(32767) < 3276) {
 				runQueue(QU_MLS_TURNR, 0);
 				g_vars->scene38_shortyCounter = 0;
 			}
@@ -149,7 +149,7 @@ void sceneHandler38_drink() {
 		if (g_vars->scene38_shorty->_flags & 4) {
 			if (!(g_vars->scene38_shorty->_flags & 2) && g_vars->scene38_shortyCounter > 0
 				&& g_vars->scene38_shorty->_statics->_staticsId == ST_MLS_LEFT2
-				&& g_nmi->_rnd.getRandomNumber(32767) < 3276) {
+				&& g_ngi->_rnd.getRandomNumber(32767) < 3276) {
 				runQueue(QU_MLS_TURNR, 0);
 				g_vars->scene38_shortyCounter = 0;
 			}
@@ -188,9 +188,9 @@ void sceneHandler38_animateAlcoholics() {
 			} else {
 				int bossAnim = 0;
 
-				if (g_nmi->_rnd.getRandomNumber(32767) >= 1310 || g_vars->scene38_boss->_statics->_staticsId != ST_GLV_HAMMER) {
-					if (g_nmi->_rnd.getRandomNumber(32767) >= 1310) {
-						if (g_nmi->_rnd.getRandomNumber(32767) < 1310) {
+				if (g_ngi->_rnd.getRandomNumber(32767) >= 1310 || g_vars->scene38_boss->_statics->_staticsId != ST_GLV_HAMMER) {
+					if (g_ngi->_rnd.getRandomNumber(32767) >= 1310) {
+						if (g_ngi->_rnd.getRandomNumber(32767) < 1310) {
 							if (bossSt == ST_GLV_HAMMER)
 								bossAnim = QU_GLV_DRINK;
 							else if (bossSt == ST_GLV_NOHAMMER)
@@ -217,7 +217,7 @@ void sceneHandler38_animateAlcoholics() {
 				}
 
 				if (bossAnim > 0) {
-					mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(bossAnim), 0, 0);
+					mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(bossAnim), 0, 0);
 
 					mq->run(nullptr);
 
@@ -236,10 +236,10 @@ void sceneHandler38_animateAlcoholics() {
 	if (g_vars->scene38_tallyCounter >= 50) {
 		int tallyAnim = 0;
 
-		if (g_nmi->_rnd.getRandomNumber(32767) >= 1310) {
-			if (g_nmi->_rnd.getRandomNumber(32767) >= 1310) {
-				if (g_nmi->_rnd.getRandomNumber(32767) >= 1310) {
-					if (g_nmi->_rnd.getRandomNumber(32767) < 1310)
+		if (g_ngi->_rnd.getRandomNumber(32767) >= 1310) {
+			if (g_ngi->_rnd.getRandomNumber(32767) >= 1310) {
+				if (g_ngi->_rnd.getRandomNumber(32767) >= 1310) {
+					if (g_ngi->_rnd.getRandomNumber(32767) < 1310)
 						tallyAnim = QU_DLD_ICK;
 				} else {
 					tallyAnim = QU_DLD_GLOT;
@@ -265,7 +265,7 @@ void sceneHandler38_animateAlcoholics() {
 			g_vars->scene38_tallyAnimCounter = 1;
 		}
 		if (tallyAnim > 0) {
-			mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(tallyAnim), 0, 0);
+			mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(tallyAnim), 0, 0);
 
 			mq->run(nullptr);
 			g_vars->scene38_tallyCounter = 0;
@@ -284,9 +284,9 @@ void sceneHandler38_animateAlcoholics() {
 
 	int shortyAnim = 0;
 
-	if (g_nmi->_rnd.getRandomNumber(32767) >= 1310) {
-		if (g_nmi->_rnd.getRandomNumber(32767) >= 1310 || g_vars->scene38_shorty->_statics->_staticsId != ST_MLS_LEFT2) {
-			if (g_vars->scene38_boss->_statics->_staticsId != ST_GLV_SLEEP2 && g_vars->scene38_bossCounter > 30 && g_nmi->_rnd.getRandomNumber(32767) < 0x3FFF && g_vars->scene38_shorty->_statics->_staticsId == ST_MLS_LEFT2)
+	if (g_ngi->_rnd.getRandomNumber(32767) >= 1310) {
+		if (g_ngi->_rnd.getRandomNumber(32767) >= 1310 || g_vars->scene38_shorty->_statics->_staticsId != ST_MLS_LEFT2) {
+			if (g_vars->scene38_boss->_statics->_staticsId != ST_GLV_SLEEP2 && g_vars->scene38_bossCounter > 30 && g_ngi->_rnd.getRandomNumber(32767) < 0x3FFF && g_vars->scene38_shorty->_statics->_staticsId == ST_MLS_LEFT2)
 				shortyAnim = QU_MLS_HAND;
 		} else {
 			shortyAnim = QU_MLS_BLINK;
@@ -309,7 +309,7 @@ void sceneHandler38_animateAlcoholics() {
 	}
 
 	if (shortyAnim > 0) {
-		mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(shortyAnim), 0, 0);
+		mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(shortyAnim), 0, 0);
 
 		mq->run(nullptr);
 
@@ -318,20 +318,20 @@ void sceneHandler38_animateAlcoholics() {
 }
 
 int sceneHandler38(Command *cmd) {
-	if (cmd->_cmd != 17)
+	if (cmd->_cmd != kCmdMessage)
 		return 0;
 
 	switch (cmd->_messageNum) {
 	case MSG_LIFT_EXITLIFT:
-		g_nmi->lift_exitSeq(cmd);
+		g_ngi->lift_exitSeq(cmd);
 		break;
 
 	case MSG_LIFT_CLOSEDOOR:
-		g_nmi->lift_closedoorSeq();
+		g_ngi->lift_closedoorSeq();
 		break;
 
 	case MSG_LIFT_STARTEXITQUEUE:
-		g_nmi->lift_startExitQueue();
+		g_ngi->lift_startExitQueue();
 		break;
 
 	case MSG_SC38_TRYTAKEBOTTLE:
@@ -347,7 +347,7 @@ int sceneHandler38(Command *cmd) {
 		break;
 
 	case MSG_LIFT_CLICKBUTTON:
-		g_nmi->lift_clickButton();
+		g_ngi->lift_clickButton();
 		break;
 
 	case MSG_SC38_POINT:
@@ -355,7 +355,7 @@ int sceneHandler38(Command *cmd) {
 		break;
 
 	case MSG_LIFT_GO:
-		g_nmi->lift_goAnimation();
+		g_ngi->lift_goAnimation();
 		break;
 
 	case MSG_SC38_HMRKICK:
@@ -366,38 +366,38 @@ int sceneHandler38(Command *cmd) {
 		sceneHandler38_drink();
 		break;
 
-	case 64:
-		g_nmi->lift_hoverButton(cmd);
+	case kMsgResetDest:
+		g_ngi->lift_hoverButton(cmd);
 		break;
 
-	case 29:
+	case kMsgLButtonDown:
 		{
-			AniObject *ani = g_nmi->_currentScene->findAniObjectAtPos(g_nmi->_sceneRect.left + cmd->_x, g_nmi->_sceneRect.top + cmd->_y);
+			AniObject *ani = g_ngi->_currentScene->findAniObjectAtPos(g_ngi->_sceneRect.left + cmd->_x, g_ngi->_sceneRect.top + cmd->_y);
 
 			if (ani && ani->_id == ANI_LIFTBUTTON) {
-				g_nmi->lift_animateButton(ani);
+				g_ngi->lift_animateButton(ani);
 
-				cmd->_cmd = 0;
+				cmd->_cmd = kCmdNone;
 			}
 		}
 		break;
 
-	case 33:
-		if (g_nmi->_aniMan2) {
-			int x = g_nmi->_aniMan2->_x;
+	case kMsgUpdate:
+		if (g_ngi->_aniMan2) {
+			int x = g_ngi->_aniMan2->_x;
 
-			if (x < g_nmi->_sceneRect.left + 200)
-				g_nmi->_currentScene->_x = x - 300 - g_nmi->_sceneRect.left;
+			if (x < g_ngi->_sceneRect.left + 200)
+				g_ngi->_currentScene->_x = x - 300 - g_ngi->_sceneRect.left;
 
-			if (x > g_nmi->_sceneRect.right - 200)
-				g_nmi->_currentScene->_x = x + 300 - g_nmi->_sceneRect.right;
+			if (x > g_ngi->_sceneRect.right - 200)
+				g_ngi->_currentScene->_x = x + 300 - g_ngi->_sceneRect.right;
 		}
 
 		sceneHandler38_animateAlcoholics();
 
-		g_nmi->_behaviorManager->update();
+		g_ngi->_behaviorManager->update();
 
-		g_nmi->startSceneTrack();
+		g_ngi->startSceneTrack();
 
 		break;
 

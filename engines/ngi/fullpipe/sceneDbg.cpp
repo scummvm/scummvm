@@ -40,11 +40,11 @@ void sceneDbgMenu_initScene(Scene *sc) {
 }
 
 GameObject *sceneHandlerDbgMenu_getObjectAtXY(int x, int y) {
-	if (!g_nmi->_currentScene)
+	if (!g_ngi->_currentScene)
 		return nullptr;
 
-	for (uint i = 1; i < g_nmi->_currentScene->_pictureObjects.size(); i++) {
-		PictureObject *pic = g_nmi->_currentScene->_pictureObjects[i];
+	for (uint i = 1; i < g_ngi->_currentScene->_pictureObjects.size(); i++) {
+		PictureObject *pic = g_ngi->_currentScene->_pictureObjects[i];
 
 		if (x >= pic->_x && y >= pic->_y) {
 			const Dims dims = pic->getFullSize();
@@ -57,13 +57,13 @@ GameObject *sceneHandlerDbgMenu_getObjectAtXY(int x, int y) {
 }
 
 int sceneHandlerDbgMenu(Command *ex) {
-	if (ex->_cmd != 17)
+	if (ex->_cmd != kCmdMessage)
 		return 0;
 
-	int mx = g_nmi->_mouseScreenPos.x + g_nmi->_sceneRect.left;
-	int my = g_nmi->_mouseScreenPos.y + g_nmi->_sceneRect.top;
+	int mx = g_ngi->_mouseScreenPos.x + g_ngi->_sceneRect.left;
+	int my = g_ngi->_mouseScreenPos.y + g_ngi->_sceneRect.top;
 
-	if (ex->_messageNum == 29) {
+	if (ex->_messageNum == kMsgLButtonDown) {
 		GameObject *obj = sceneHandlerDbgMenu_getObjectAtXY(mx, my);
 		if (obj && canInteractAny(nullptr, obj, -3) ) {
 			getGameLoaderInteractionController()->enable();
@@ -71,20 +71,20 @@ int sceneHandlerDbgMenu(Command *ex) {
 		}
 		return 0;
 	}
-	if (ex->_messageNum != 33) {
+	if (ex->_messageNum != kMsgUpdate) {
 		if (ex->_messageNum == MSG_RESTARTGAME) {
-			g_nmi->_needRestart = true;
+			g_ngi->_needRestart = true;
 			return 0;
 		}
 		return 0;
 	}
 
-	g_nmi->_cursorId = PIC_CSR_DEFAULT;
-	GameObject *obj = g_nmi->_currentScene->findAniObjectAtPos(mx, my);
+	g_ngi->_cursorId = PIC_CSR_DEFAULT;
+	GameObject *obj = g_ngi->_currentScene->findAniObjectAtPos(mx, my);
 	if (obj) {
 		if (canInteractAny(nullptr, obj, -3)) {
-			g_nmi->_cursorId = PIC_CSR_DEFAULT;
-			g_nmi->setCursor(PIC_CSR_DEFAULT);
+			g_ngi->_cursorId = PIC_CSR_DEFAULT;
+			g_ngi->setCursor(PIC_CSR_DEFAULT);
 			return 0;
 		}
 	} else {
@@ -92,13 +92,13 @@ int sceneHandlerDbgMenu(Command *ex) {
 		if (obj && canInteractAny(nullptr, obj, -3) ) {
 			g_vars->selector->_flags |= 4;
 			g_vars->selector->setPos(obj->_x, obj->_y);
-			g_nmi->_cursorId = PIC_CSR_DEFAULT;
-			g_nmi->setCursor(PIC_CSR_DEFAULT);
+			g_ngi->_cursorId = PIC_CSR_DEFAULT;
+			g_ngi->setCursor(PIC_CSR_DEFAULT);
 			return 0;
 		}
 		g_vars->selector->_flags &= 0xFFFB;
 	}
-	g_nmi->setCursor(g_nmi->_cursorId);
+	g_ngi->setCursor(g_ngi->_cursorId);
 
 	return 0;
 }

@@ -29,14 +29,14 @@ namespace {
 
 const RunawayHotspot kHotspots[] = {
 	{0, 0, 0, {0, 0}, {0, 0}, {0, 0}},
-	{910, 599, 3, {301, 302}, {0, 3}, {1023, 599}, 6}, // 1: Oil well area.
-	{696, 510, 0, {303, 304}, {0, 0}, {668, 390}, 4}, // 2: Entrance to the house.
+	{910, 599, 3, {301, 302}, {0, 3}, {1023, 599}, 6, false, false, true}, // 1: Oil well area.
+	{696, 510, 0, {303, 304}, {0, 0}, {668, 390}, 4, false, false, true}, // 2: Entrance to the house.
 	{846, 509, 0, {305, 306}, {0, 0}, {837, 455}}, // 3: Sign.
 	{676, 510, 7, {307, 308}, {0, 1}, {517, 463}, 3}, // 4: Oscar.
 	{244, 416, 7, {309, 310}, {0, 0}, {216, 394}}, // 5: Ladder.
-	{696, 510, 0, {312, 313}, {0, 1}, {668, 390}, 5}, // 6: Entrance to the house.
+	{696, 510, 0, {312, 313}, {0, 1}, {668, 390}, 5, false, false, true}, // 6: Entrance to the house.
 	{0, 0, 0, {0, 0}, {0, 0}, {0, 0}},
-	{50, 599, 5, {326, 327}, {0, 3}, {0, 599}, 7} // 8: Path.
+	{50, 599, 5, {326, 327}, {0, 3}, {0, 599}, 7, false, false, true} // 8: Path.
 };
 
 const RunawayResponse kResponses[] = {
@@ -355,16 +355,17 @@ RunawayRoomScene::ActionResult Scene8090::dispatchCustomSceneAction(uint16 actio
 		_oscar.startIdle();
 		break;
 	case 401: // Oscar opens the curtain for Brian.
+		// The animation supplies the moving curtain over the cleared doorway.
+		_curtainOpen = true;
 		_animatesOscar = true;
 		_audio.stopEffect(1);
 		beginRoomAnimationRange(401, 11, 33, 0, 32, false);
-		break;
+		return kBackgroundChanged;
 	case 1401: // Keep the curtain open while Brian goes inside.
-		_curtainOpen = true;
 		setOscarPose(11, 33, 32);
 		_animatesOscar = false;
 		deferAction(402);
-		return kBackgroundChanged;
+		break;
 	case 402: // Brian steps through the doorway.
 		beginRoomAnimationRange(402, 8, 15, 0, 14);
 		break;
@@ -494,7 +495,7 @@ void Scene8090::enterHouse(bool visitGina) {
 		if (_finale.mediumTests < 3) {
 			_houseDestination = 8420;
 		} else if (!_finale.recordingPlan) {
-			_houseDestination = _restoredContent ? 8420 : 0;
+			_houseDestination = _restoredContent && !pendingGinaUpdate() ? 8420 : 0;
 		} else if (_finale.recordings == 0 || _finale.recordings == 2) {
 			_houseDestination = 8422;
 		} else {
@@ -505,6 +506,14 @@ void Scene8090::enterHouse(bool visitGina) {
 	}
 	if (_houseDestination && !findRunawayRoom(_houseDestination)) {
 		leaveRoom(_houseDestination);
+		return;
+	}
+	if (_skippingExit) {
+		if (_houseDestination) {
+			leaveRoom(_houseDestination);
+		} else {
+			returnFromHouse();
+		}
 		return;
 	}
 	walkTo(Common::Point(696, 510), 0);
@@ -536,18 +545,10 @@ void Scene8090::describeGinaVisit() {
 		say(40, _finale.recordings < 2 ? 4 : 5);
 		return;
 	}
-	byte variation = 0, bit = 0;
-	if (_finale.moneyFound >= 3) {
-		variation = _finale.nunsHabit >= 2 ? 2 : 1;
-		bit = 1 << (variation - 1);
-	} else if (_finale.trailerFound) {
-		variation = 3;
-		bit = 4;
+	const byte variation = pendingGinaUpdate();
+	if (variation) {
+		_finale.ginaUpdates |= 1 << (variation - 1);
 	}
-	if (_finale.ginaUpdates & bit) {
-		variation = 0;
-	}
-	_finale.ginaUpdates |= bit;
 	say(40, variation);
 }
 

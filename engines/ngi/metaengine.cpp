@@ -51,6 +51,11 @@ Common::Language NGIEngine::getLanguage() const {
 	return _gameDescription->desc.language;
 }
 
+bool NGIEngine::isAndroidFullPipe() const {
+	// Only for the Full Pipe scene logic: the 2015 revision is the one where its scenes differ (see ngi.h)
+	return getGameGID() == GID_FULLPIPE && _gameVersion >= 201509;
+}
+
 Common::Platform NGIEngine::getPlatform() const {
 	return _gameDescription->desc.platform;
 }

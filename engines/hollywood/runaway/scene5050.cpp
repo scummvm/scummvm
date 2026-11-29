@@ -48,7 +48,7 @@ const byte kLoadGunFrames[] = {
 
 const RunawayHotspot kHotspots[] = {
 	{0, 0, 0, {0, 0}, {0, 0}, {0, 0}},
-	{-100, 510, 0, {302, 301}, {0, 1}, {0, 495}, 7}, // 1: Path.
+	{-100, 510, 0, {302, 301}, {0, 1}, {0, 495}, 7, false, false, true}, // 1: Path.
 	{303, 534, 1, {303, 304}, {0, 1}, {341, 510}}, // 2: Helmet.
 	{251, 420, 1, {305, 306}, {0, 1}, {276, 406}}, // 3: Hanging Bullet Belt.
 	{251, 420, 1, {307, 308}, {0, 1}, {336, 337}}, // 4: Machine Gun.
@@ -139,13 +139,19 @@ int8 Scene5050::customizeSceneActionApproach(byte id, bool use, byte item, int8 
 RunawayRoomScene::ActionResult Scene5050::dispatchCustomSceneAction(uint16 action) {
 	RunawaySaveState::DesertItems &items = _inventory.desert();
 	switch (action) {
+	case 400: // Turn towards the wreck before looking around.
+		walkTo(_position, 3);
+		deferDesertAction(401);
+		break;
+	case 401:
+		say(0, 1);
+		break;
 	case 301: // Go to the desert overview.
 		leaveDesertRoom(5010);
 		break;
 	case 304: // Take the helmet.
 		_desert.helmetTaken = 1;
-		_inventory.add(6);
-		say(3);
+		pickUp(6, 3);
 		return kBackgroundChanged;
 	case 305: // Look at the ammunition belt.
 		say(4, _desert.beltSeen != 0);
@@ -153,8 +159,7 @@ RunawayRoomScene::ActionResult Scene5050::dispatchCustomSceneAction(uint16 actio
 		break;
 	case 306: // Take the ammunition belt.
 		_desert.beltTaken = 1;
-		_inventory.add(14);
-		say(5);
+		pickUp(14, 5);
 		return kBackgroundChanged;
 	case 307: // Look at the machine gun.
 		say(6, _desert.gun);
@@ -239,7 +244,10 @@ RunawayRoomScene::ActionResult Scene5050::dispatchCustomSceneAction(uint16 actio
 }
 
 void Scene5050::runCustomEntrySequence() {
-	visitDesertRoom(2, 2);
+	if (!_desert.visited[2]) {
+		visitDesertRoom(2, 1);
+		deferDesertAction(400);
+	}
 }
 
 void Scene5050::finishCustomFilm() {

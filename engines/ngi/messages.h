@@ -35,6 +35,79 @@ enum QueueFlags {
 	kBehaviorQueue = 8
 };
 
+/**
+ * Kinds of commands (Message::_cmd), in the numbering of the Windows engine.
+ *
+ * The Android build numbers its command types differently (CMessageQueue::Execute: SHOW is 1,
+ * HIDE 2, START_MOVEMENT 3, ...): the XML loader translates them. Names with an Android
+ * counterpart use its command names, the others are named after what their handler does.
+ */
+enum CommandKind {
+	kCmdNone = 0,
+	kCmdStartMovement = 1,        // Android START_MOVEMENT
+	kCmdSetAniQueue = 2,
+	kCmdSetSceneY = 3,
+	kCmdSetSceneX = 4,
+	kCmdShow = 5,                 // Android SHOW
+	kCmdHide = 6,                 // Android HIDE
+	kCmdScrollScene = 7,
+	kCmdStartAnimEx = 8,
+	kCmdUnused9 = 9,              // no-op in the original
+	kCmdShow2 = 10,
+	kCmdUnused11 = 11,            // no-op
+	kCmdUnused12 = 12,            // no-op
+	kCmdMessage = 17,             // Android MESSAGE, _messageNum selects the message
+	kCmdQueue = 18,               // Android QUEUE
+	kCmdMoveToStatic = 19,
+	kCmdStartSliding = 20,        // Android START_SLIDING
+	kCmdPlayIdle = 21,
+	kCmdSetStatic = 22,           // Android STATIC
+	kCmdShowFromScene = 27,
+	kCmdSetFlags = 34,            // Android SET_FLAGS
+	kCmdSound = 35,               // Android SOUND
+	kCmdStartWalkTo = 51,
+	kCmdDoSomeAnimation = 52,
+	kCmdDoSomeAnimation2 = 53,
+	kCmdObjectInteraction = 55,
+	kCmdAddInvItem = 56,          // Android ADD_INV_ITEM
+	kCmdRemoveInvItem = 57,       // Android REMOVE_INV_ITEM
+	kCmdSetCursor = 58,
+	kCmdDisableInput = 59,
+	kCmdEnableInput = 60,
+	kCmdUser = 63,                // Android USER
+	// Only produced by the XML loader, not present in the Windows engine
+	kCmdPause = 64,               // Android PAUSE
+	kCmdSetScene = 65,            // Android SETSC
+	kCmdSetLogic = 66
+};
+
+/**
+ * Messages of the kCmdMessage command (_messageNum) that the engine itself posts or handles,
+ * as opposed to the per-scene MSG_* ids of the id list (constants.h).
+ *
+ * Android has no numbers for them: input arrives through the On* handlers of the controllers,
+ * and the few named ones are strings handled by CFPController::OnMessage. Only kMsgResetDest
+ * has an original name (MSG_RESETDEST), the others are named after what they do.
+ */
+enum MessageKind {
+	kMsgAniMovementStarted = 23,  // posted by AniObject::startMovement / startSliding
+	kMsgAniMovementEnded = 24,    // posted by AniObject::stopMovement
+	kMsgSetAniCallback = 25,
+	kMsgClearPhaseMessage = 26,
+	kMsgSetAniZ = 28,
+	kMsgLButtonDown = 29,
+	kMsgLButtonUp = 30,
+	kMsgMouseMove = 31,
+	kMsgUpdate = 33,              // Windows: once per frame to all handlers; Android: scene handler only, _param is the elapsed ms (OnUpdate(dt))
+	kMsgKeyDown = 36,             // also keymapper actions, _param is the action or key
+	kMsgKeyUp = 37,
+	kMsgPreloadScene = 61,
+	kMsgSetScene = 62,
+	kMsgResetDest = 64,           // Android MSG_RESETDEST
+	kMsgInventory = 65,           // _auxParam selects slide (10) or item click (11)
+	kMsgRButtonDown = 107
+};
+
 class Message : public CObject {
  public:
 	int _cmd;
@@ -59,8 +132,9 @@ class Message : public CObject {
 
 class Command : public Message {
  public:
-	enum { kCmdPause = 64 }; // Timed pause in XML queues.
 	Common::String _messageName;
+	// Android: every attribute of the XML command (the original keeps them as named parameters).
+	Common::StringMap _args;
 	bool _mirror = false;
 	int _messageNum;
 	int _field_3C;
@@ -153,7 +227,7 @@ class MessageQueue : public CObject {
 	bool run(AniObject *ani);
 	void update();
 	void next();
-	bool updatePause(uint32 elapsed);
+	bool updateCmdPause(uint32 elapsed);
 	void finish();
 
 	void messageQueueCallback1(int par);
@@ -162,6 +236,8 @@ class MessageQueue : public CObject {
 	bool checkGlobalExCommandList2();
 
 	int calcDuration(AniObject *obj);
+	/** CMessageQueue::GetCommandNumByType: the index of the first command of this kind, -1 when there is none */
+	int getCommandNumByType(int kind);
 	void setObjectCopyForId(int objId, int oldCopyId, int newCopyId);
 
 	int activateExCommandsByKind(int kind);
@@ -183,7 +259,7 @@ public:
 struct MessageHandler {
 	int (*callback)(Command *cmd);
 	int16 id;
-	int16 field_6;
+	int16 padding6;
 	int index;
 	MessageHandler *nextItem;
 };

@@ -47,7 +47,7 @@ void scene16_initScene(Scene *sc) {
 	g_vars->scene16_girlIsLaughing = false;
 	g_vars->scene16_sound = SND_16_034;
 
-	if (g_nmi->getStateId(sO_Bridge) == g_nmi->getStateValue(sO_Bridge, sO_Convoluted)) {
+	if (g_ngi->getStateId(sO_Bridge) == g_ngi->getStateValue(sO_Bridge, sO_Convoluted)) {
 		g_vars->scene16_placeIsOccupied = true;
 
 		AniObject *boy[2];
@@ -79,24 +79,24 @@ void scene16_initScene(Scene *sc) {
 				idx = 0;
 		}
 	} else {
-		g_nmi->setState(sO_Girl, g_nmi->getStateValue(sO_Girl, sO_IsSwinging));
+		g_ngi->setState(sO_Girl, g_ngi->getStateValue(sO_Girl, sO_IsSwinging));
 
 		g_vars->scene16_placeIsOccupied = false;
 
-		AniObject *ani = new AniObject(g_nmi->findScene(SC_COMMON)->findAniObjectById(ANI_BEARDED_CMN, -1));
+		AniObject *ani = new AniObject(g_ngi->findScene(SC_COMMON)->findAniObjectById(ANI_BEARDED_CMN, -1));
 		ani->_movement = nullptr;
 		ani->_statics = ani->_staticsList[0];
 		sc->addAni(ani, 1);
 	}
 
-	if (g_nmi->getStateId(sO_Girl) == g_nmi->getStateValue(sO_Girl, sO_IsLaughing)) {
+	if (g_ngi->getStateId(sO_Girl) == g_ngi->getStateValue(sO_Girl, sO_IsLaughing)) {
 		AniObject *girl = sc->findAniObjectById(ANI_GIRL, -1);
 
 		girl->show1(554, 432, MV_GRL_LAUGH_POPA, 0);
 		girl->_z = 20;
 	}
 
-	if (g_nmi->getStateId(sO_Cup) == g_nmi->getStateValue(sO_Cup, sO_In_16)) {
+	if (g_ngi->getStateId(sO_Cup) == g_ngi->getStateValue(sO_Cup, sO_In_16)) {
 		g_vars->scene16_mug->_statics = g_vars->scene16_mug->getStatic(ST_MUG_EMPTY);
 		g_vars->scene16_mug->_movement = nullptr;
 		g_vars->scene16_mug->setPos(409, 459);
@@ -106,17 +106,17 @@ void scene16_initScene(Scene *sc) {
 }
 
 int scene16_updateCursor() {
-	g_nmi->updateCursorCommon();
+	g_ngi->updateCursorCommon();
 
-	if (g_nmi->_objectIdAtCursor == PIC_SC16_TUMBA) {
-		if (g_nmi->_cursorId == PIC_CSR_DEFAULT)
-			g_nmi->_cursorId = PIC_CSR_ITN;
+	if (g_ngi->_objectIdAtCursor == PIC_SC16_TUMBA) {
+		if (g_ngi->_cursorId == PIC_CSR_DEFAULT)
+			g_ngi->_cursorId = PIC_CSR_ITN;
 	} else {
-		if (g_nmi->_objectIdAtCursor == ANI_MUG && g_nmi->_cursorId == PIC_CSR_ITN && g_vars->scene16_mug->_statics->_staticsId == ST_MUG_FULL)
-			g_nmi->_cursorId = PIC_CSR_ITN_GREEN;
+		if (g_ngi->_objectIdAtCursor == ANI_MUG && g_ngi->_cursorId == PIC_CSR_ITN && g_vars->scene16_mug->_statics->_staticsId == ST_MUG_FULL)
+			g_ngi->_cursorId = PIC_CSR_ITN_GREEN;
 	}
 
-	return g_nmi->_cursorId;
+	return g_ngi->_cursorId;
 }
 
 void sceneHandler16_makeLaughSound() {
@@ -139,12 +139,12 @@ void sceneHandler16_makeLaughSound() {
 
 	g_vars->scene16_sound = snd;
 
-	g_nmi->playSound(snd, 0);
+	g_ngi->playSound(snd, 0);
 }
 
 void sceneHandler16_showBearded() {
-	if (g_nmi->getStateId(sO_Bridge) == g_nmi->getStateValue(sO_Bridge, sO_Unconvoluted)) {
-		AniObject *brd = g_nmi->_currentScene->findAniObjectById(ANI_BEARDED_CMN, -1);
+	if (g_ngi->getStateId(sO_Bridge) == g_ngi->getStateValue(sO_Bridge, sO_Unconvoluted)) {
+		AniObject *brd = g_ngi->_currentScene->findAniObjectById(ANI_BEARDED_CMN, -1);
 
 		if (!brd || !(brd->_flags & 4))
 			runQueue(QU_BRD16_STARTBEARDED, 0);
@@ -160,13 +160,13 @@ void sceneHandler16_fillMug() {
 		g_vars->scene16_jettie->_z = 2;
 		g_vars->scene16_jettie->startMovement(MV_JTI_FLOWIN, 0, -1);
 
-		if (g_nmi->_aniMan->_movement) {
-			if (g_nmi->_aniMan->_movement->_id == MV_MAN16_TAKEMUG) {
-				g_nmi->_aniMan->setStatic(ST_MAN_RIGHT);
+		if (g_ngi->_aniMan->_movement) {
+			if (g_ngi->_aniMan->_movement->_id == MV_MAN16_TAKEMUG) {
+				g_ngi->_aniMan->setStatic(ST_MAN_RIGHT);
 
 				g_vars->scene16_mug->show1(-1, -1, -1, 0);
 
-				g_nmi->setState(sO_Cup, g_nmi->getStateValue(sO_Cup, sO_DudeHas));
+				g_ngi->setState(sO_Cup, g_ngi->getStateValue(sO_Cup, sO_DudeHas));
 			}
 		}
 		return;
@@ -179,7 +179,7 @@ void sceneHandler16_fillMug() {
 		g_vars->scene16_jettie->startMovement(MV_JTI_FLOWBY, 0, -1);
 
 		if (g_vars->scene16_walkingBoy) {
-			mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(QU_SC16_BOYOUT), 0, 1);
+			mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_SC16_BOYOUT), 0, 1);
 
 			mq->setObjectCopy(-1, g_vars->scene16_walkingBoy->_copyId);
 			if (mq->run(g_vars->scene16_walkingBoy))
@@ -188,7 +188,7 @@ void sceneHandler16_fillMug() {
 			if (!g_vars->scene16_walkingGirl)
 				return;
 
-			mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(QU_SC16_GIRLOUT), 0, 1);
+			mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_SC16_GIRLOUT), 0, 1);
 
 			mq->setObjectCopy(-1, g_vars->scene16_walkingGirl->_copyId);
 			if (mq->run(g_vars->scene16_walkingGirl))
@@ -206,7 +206,7 @@ void sceneHandler16_fillMug() {
 	AniObject *ani;
 
 	if (g_vars->scene16_walkingBoy) {
-		mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(QU_SC16_BOYOUT), 0, 1);
+		mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_SC16_BOYOUT), 0, 1);
 
 		mq->setObjectCopy(-1, g_vars->scene16_walkingBoy->_copyId);
 
@@ -215,7 +215,7 @@ void sceneHandler16_fillMug() {
 		if (!g_vars->scene16_walkingGirl)
 			return;
 
-		mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(QU_SC16_GIRLOUT), 0, 1);
+		mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_SC16_GIRLOUT), 0, 1);
 
 		mq->setObjectCopy(-1, g_vars->scene16_walkingGirl->_copyId);
 		ani = g_vars->scene16_walkingGirl;
@@ -226,17 +226,17 @@ void sceneHandler16_fillMug() {
 }
 
 void sceneHandler16_startLaugh() {
-	AniObject *girl = g_nmi->_currentScene->findAniObjectById(ANI_GIRL, -1);
+	AniObject *girl = g_ngi->_currentScene->findAniObjectById(ANI_GIRL, -1);
 
 	girl->setStatic(ST_GRL_STAND);
 
-	MessageQueue *mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(QU_SC16_GIRLLAUGH), 0, 1);
+	MessageQueue *mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_SC16_GIRLLAUGH), 0, 1);
 
 	mq->setObjectCopy(-1, girl->_copyId);
 	mq->setFlags(mq->getFlags() | 1);
 	mq->run(nullptr);
 
-	g_nmi->getGameLoaderGameVar()->getSubVarByName("OBJSTATES")->setSubVarAsInt(sO_DudeSwinged, 0);
+	g_ngi->getGameLoaderGameVar()->getSubVarByName("OBJSTATES")->setSubVarAsInt(sO_DudeSwinged, 0);
 
 	g_vars->scene16_girlIsLaughing = true;
 }
@@ -251,16 +251,16 @@ void sceneHandler16_drink() {
 						Command *ex;
 
 						if (g_vars->scene16_walkingBoy) {
-							g_nmi->_aniMan->_flags |= 0x180;
+							g_ngi->_aniMan->_flags |= 0x180;
 
 							g_vars->scene16_walkingBoy->setStatic(ST_BOY_STAND);
 							g_vars->scene16_walkingBoy->setQueue(nullptr);
 
-							mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(QU_SC16_BOYKICK), 0, 1);
+							mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_SC16_BOYKICK), 0, 1);
 
 							mq->setObjectCopy(-1, g_vars->scene16_walkingBoy->_copyId);
 
-							ex = new Command(ANI_MAN, 34, 384, 0, 0, 0, 1, 0, 0, 0);
+							ex = new Command(ANI_MAN, kCmdSetFlags, 384, 0, 0, 0, 1, 0, 0, 0);
 							ex->_excFlags |= 3u;
 							ex->_z = 384;
 							ex->_messageNum = 0;
@@ -269,11 +269,11 @@ void sceneHandler16_drink() {
 							mq->setFlags(mq->getFlags() | 1);
 							mq->run(nullptr);
 						} else {
-							g_nmi->_aniMan->_flags |= 0x100;
+							g_ngi->_aniMan->_flags |= 0x100;
 
-							mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(QU_SC16_MANDRINK), 0, 1);
+							mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_SC16_MANDRINK), 0, 1);
 
-							ex = new Command(ANI_MAN, 34, 256, 0, 0, 0, 1, 0, 0, 0);
+							ex = new Command(ANI_MAN, kCmdSetFlags, 256, 0, 0, 0, 1, 0, 0, 0);
 							ex->_excFlags |= 3u;
 							ex->_z = 256;
 							ex->_messageNum = 0;
@@ -282,12 +282,12 @@ void sceneHandler16_drink() {
 							mq->setFlags(mq->getFlags() | 1);
 							mq->run(nullptr);
 
-							g_nmi->_currentScene->findAniObjectById(ANI_GIRL, -1)->setStatic(ST_GRL_STAND);
+							g_ngi->_currentScene->findAniObjectById(ANI_GIRL, -1)->setStatic(ST_GRL_STAND);
 						}
 
-						g_nmi->_currentScene->findAniObjectById(ANI_WIRE16, -1)->show1(-1, -1, -1, 0);
+						g_ngi->_currentScene->findAniObjectById(ANI_WIRE16, -1)->show1(-1, -1, -1, 0);
 					} else {
-						runQueueByIdWithAni(g_nmi->_aniMan, QU_SC16_TAKEMUG, 1);
+						runQueueByIdWithAni(g_ngi->_aniMan, QU_SC16_TAKEMUG, 1);
 					}
 				}
 			}
@@ -296,16 +296,16 @@ void sceneHandler16_drink() {
 }
 
 void sceneHandler16_onMugClick() {
-	if (abs(310 - g_nmi->_aniMan->_x) >= 1 || abs(449 - g_nmi->_aniMan->_y) >= 1
-		|| g_nmi->_aniMan->_movement || g_nmi->_aniMan->_statics->_staticsId != ST_MAN_RIGHT) {
-		MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_nmi->_aniMan, 310, 449, 1, ST_MAN_RIGHT);
+	if (abs(310 - g_ngi->_aniMan->_x) >= 1 || abs(449 - g_ngi->_aniMan->_y) >= 1
+		|| g_ngi->_aniMan->_movement || g_ngi->_aniMan->_statics->_staticsId != ST_MAN_RIGHT) {
+		MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_ngi->_aniMan, 310, 449, 1, ST_MAN_RIGHT);
 
 		if (mq) {
-			Command *ex = new Command(0, 17, MSG_SC16_MUGCLICK, 0, 0, 0, 1, 0, 0, 0);
+			Command *ex = new Command(0, kCmdMessage, MSG_SC16_MUGCLICK, 0, 0, 0, 1, 0, 0, 0);
 			ex->_excFlags = 2;
 			mq->addCommandToEnd(ex);
 
-			postExCommand(g_nmi->_aniMan->_id, 2, 310, 449, 0, -1);
+			postExCommand(g_ngi->_aniMan->_id, 2, 310, 449, 0, -1);
 		}
 	} else {
 		sceneHandler16_drink();
@@ -313,8 +313,8 @@ void sceneHandler16_onMugClick() {
 }
 
 void sceneHandler16_showMan() {
-	g_nmi->_aniMan->setStatic(ST_MAN_RIGHT);
-	g_nmi->_aniMan->show1(-1, -1, -1, 0);
+	g_ngi->_aniMan->setStatic(ST_MAN_RIGHT);
+	g_ngi->_aniMan->show1(-1, -1, -1, 0);
 
 	g_vars->scene16_mug->show1(-1, -1, -1, 0);
 }
@@ -324,8 +324,8 @@ void sceneHandler16_showMug() {
 }
 
 void sceneHandler16_hideMan() {
-	g_nmi->_aniMan->setStatic(ST_MAN_RIGHT);
-	g_nmi->_aniMan->hide();
+	g_ngi->_aniMan->setStatic(ST_MAN_RIGHT);
+	g_ngi->_aniMan->hide();
 
 	g_vars->scene16_mug->hide();
 }
@@ -359,7 +359,7 @@ void sceneHandler16_putOnWheel() {
 		MessageQueue *mq;
 
 		if (ani->_id == ANI_BOY) {
-			mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(QU_SC16_GOBOY), 0, 1);
+			mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_SC16_GOBOY), 0, 1);
 
 			mq->setObjectCopy(-1, ani->_copyId);
 			mq->run(nullptr);
@@ -367,8 +367,8 @@ void sceneHandler16_putOnWheel() {
 			g_vars->scene16_walkingBoy = ani;
 			g_vars->scene16_walkingGirl = nullptr;
 		} else if (ani->_id == ANI_GIRL) {
-			if (g_nmi->getStateId(sO_Girl) == g_nmi->getStateValue(sO_Girl, sO_IsSwinging)) {
-				mq = new MessageQueue(g_nmi->_currentScene->findMessageQueue(QU_SC16_GOGIRL), 0, 1);
+			if (g_ngi->getStateId(sO_Girl) == g_ngi->getStateValue(sO_Girl, sO_IsSwinging)) {
+				mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_SC16_GOGIRL), 0, 1);
 
 				mq->setObjectCopy(-1, ani->_copyId);
 				mq->run(nullptr);
@@ -381,7 +381,7 @@ void sceneHandler16_putOnWheel() {
 }
 
 void sceneHandler16_girlROTFL() {
-	AniObject *girl = g_nmi->_currentScene->findAniObjectById(ANI_GIRL, -1);
+	AniObject *girl = g_ngi->_currentScene->findAniObjectById(ANI_GIRL, -1);
 
 	girl->setStatic(ST_GRL_LAUGH);
 	girl->startMovement(MV_GRL_FALL, 0, -1);
@@ -390,7 +390,7 @@ void sceneHandler16_girlROTFL() {
 }
 
 int sceneHandler16(Command *cmd) {
-	if (cmd->_cmd != 17)
+	if (cmd->_cmd != kCmdMessage)
 		return 0;
 
 	switch(cmd->_messageNum) {
@@ -415,8 +415,8 @@ int sceneHandler16(Command *cmd) {
 		break;
 
 	case MSG_SC16_MUGCLICK:
-		if (!g_nmi->_aniMan->isIdle() || g_nmi->_aniMan->_flags & 0x100) {
-			cmd->_cmd = 0;
+		if (!g_ngi->_aniMan->isIdle() || g_ngi->_aniMan->_flags & 0x100) {
+			cmd->_cmd = kCmdNone;
 		} else {
 			sceneHandler16_onMugClick();
 		}
@@ -446,15 +446,15 @@ int sceneHandler16(Command *cmd) {
 		sceneHandler16_showWire();
 		break;
 
-	case 33:
-		if (g_nmi->_aniMan2) {
-			int x = g_nmi->_aniMan2->_x;
+	case kMsgUpdate:
+		if (g_ngi->_aniMan2) {
+			int x = g_ngi->_aniMan2->_x;
 
-			if (x < g_nmi->_sceneRect.left + 200)
-				g_nmi->_currentScene->_x = x - 300 - g_nmi->_sceneRect.left;
+			if (x < g_ngi->_sceneRect.left + 200)
+				g_ngi->_currentScene->_x = x - 300 - g_ngi->_sceneRect.left;
 
-			if (x > g_nmi->_sceneRect.right - 200)
-				g_nmi->_currentScene->_x = x + 300 - g_nmi->_sceneRect.right;
+			if (x > g_ngi->_sceneRect.right - 200)
+				g_ngi->_currentScene->_x = x + 300 - g_ngi->_sceneRect.right;
 		}
 
 		if (g_vars->scene16_placeIsOccupied) {
@@ -468,13 +468,13 @@ int sceneHandler16(Command *cmd) {
 		}
 
 		if (g_vars->scene16_girlIsLaughing) {
-			if (g_nmi->_aniMan->_movement)
-				if (g_nmi->_aniMan->_movement->_id == MV_MAN_TURN_RL)
+			if (g_ngi->_aniMan->_movement)
+				if (g_ngi->_aniMan->_movement->_id == MV_MAN_TURN_RL)
 					sceneHandler16_girlROTFL();
 		}
 
-		g_nmi->_behaviorManager->update();
-		g_nmi->startSceneTrack();
+		g_ngi->_behaviorManager->update();
+		g_ngi->startSceneTrack();
 
 		break;
 

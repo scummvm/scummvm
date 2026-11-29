@@ -109,8 +109,11 @@ public:
 
 	const char *getTypeName() const { return _typeName; }
 
-	// Counts up as records are made, for the order of what they draw
-	uint32 getCreationOrder() const { return _creationOrder; }
+	// Where what the record draws goes among the things at the same z
+	uint32 getDrawOrder() const { return _drawOrder; }
+
+	// Once a frame, the records made since the last one join the others
+	void join() { _hasJoined = true; }
 
 	// Which of the types above the record is
 	virtual RecordType getType() const = 0;
@@ -391,7 +394,8 @@ private:
 
 	SceneContext &_context;
 	const char *_typeName;
-	uint32 _creationOrder;
+	uint32 _drawOrder;
+	bool _hasJoined = false;
 
 	double _z = 0.0;
 	ScriptMatrix _transform;

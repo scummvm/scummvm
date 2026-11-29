@@ -1157,7 +1157,7 @@ void ParticleRecord::dropOldestBatch() {
 
 void ParticleRecord::onZChanged() {
 	if (_canvas) {
-		_canvas->setScriptZ(getZ(), getContext(), getCreationOrder());
+		_canvas->setScriptZ(getZ(), getContext(), getDrawOrder());
 	}
 }
 
@@ -1332,7 +1332,7 @@ void ParticleRecord::updateGraphics() {
 		_canvas->init();
 		_canvas->_drawSurface.create(bounds.width(), bounds.height(), g_nancy->_graphics->getTransparentPixelFormat());
 		_canvas->moveTo(bounds);
-		_canvas->setScriptZ(getZ(), getContext(), getCreationOrder());
+		_canvas->setScriptZ(getZ(), getContext(), getDrawOrder());
 		_canvas->registerGraphics();
 
 		// Reading the image is quicker in the format of the picture
@@ -1729,7 +1729,7 @@ void ParticleEmitterRecord::run(double sceneTime, double elapsedTime) {
 
 void ParticleEmitterRecord::onZChanged() {
 	if (_canvas) {
-		_canvas->setScriptZ(getZ(), getContext(), getCreationOrder());
+		_canvas->setScriptZ(getZ(), getContext(), getDrawOrder());
 	}
 }
 
@@ -1765,7 +1765,7 @@ void ParticleEmitterRecord::updateGraphics() {
 		_canvas->_drawSurface.create(bounds.width(), bounds.height(), g_nancy->_graphics->getTransparentPixelFormat());
 		_canvas->_drawSurface.clear(0);
 		_canvas->moveTo(bounds);
-		_canvas->setScriptZ(getZ(), getContext(), getCreationOrder());
+		_canvas->setScriptZ(getZ(), getContext(), getDrawOrder());
 		_canvas->registerGraphics();
 
 		// Reading the image is quicker in the format of the picture
