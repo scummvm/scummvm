@@ -38,6 +38,7 @@
 #include "ngi/fullpipe/arcadeinterface.h"
 #include "ngi/fullpipe/chaptermanager.h"
 #include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/controllerhelpers.h"
 #include "ngi/fullpipe/exitmanager.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/sc04controller.h"
@@ -55,19 +56,6 @@ const int kSpeakerPhases[] = {
 	0, 2, -1, -1, -1, -1
 };
 
-void warnOnce(const char *what) {
-	static Common::HashMap<Common::String, bool> reported;
-	if (!reported.contains(what)) {
-		reported[what] = true;
-		warning("STUB/untested: %s", what);
-	}
-}
-
-// CBaseSettings::SetSaving (sub_164860 gets the settings of CGame): not ported
-void setSaving(bool allowed) {
-	warnOnce(allowed ? "CBaseSettings::SetSaving(true)" : "CBaseSettings::SetSaving(false)");
-}
-
 bool isState(const char *object, const char *state) {
 	return g_ngi->getStateId(object) == g_ngi->getStateValue(object, state);
 }
@@ -78,19 +66,6 @@ bool isSoundPlayed(int soundId) {
 	return sound && sound->isPlaying();
 }
 
-// CScene::RunQueueWithAni (1228AE) with a queue that was made here: CVisibleObject::SetQueue, then CScene::RunQueue(queue, state)
-void runQueueWithAni(Scene *scene, MessageQueue *queue, AniObject *ani, int state) {
-	queue->_scene = scene;
-	if (state != 4)
-		queue->_interruptState = state;
-	if (!queue->run(ani)) {
-		if (queue->getFlags() & kInGlobalQueue)
-			g_ngi->_globalMessageQueueList->deleteQueueById(queue->_id);
-		else
-			delete queue;
-	}
-}
-
 // FindQueue + CMessageQueue::CMessageQueue(CMessageQueue *): the copy of the queue of the scene
 MessageQueue *copyQueue(Scene *scene, int queueId) {
 	MessageQueue *queue = scene->findMessageQueue(queueId);
@@ -99,43 +74,6 @@ MessageQueue *copyQueue(Scene *scene, int queueId) {
 	MessageQueue *copy = new MessageQueue(queue, 0, 0);
 	copy->_scene = scene;
 	return copy;
-}
-
-// CMessageQueue::SetObjectCopy: CCommand::SetObjectCopy (SetParamInt "copy") for every command of the queue
-void setObjectCopy(MessageQueue *queue, int copyId) {
-	for (uint i = 0; i < queue->getCount(); i++) {
-		Command *command = queue->getCommandByIndex(i);
-		command->_param = copyId;
-		command->_args["copy"] = Common::String::format("%d", copyId);
-	}
-}
-
-// CCommand(START_MOVEMENT, wait) with the parameters aniId, moveId, copy (and mirror)
-Command *movementCommand(int aniId, int movementId, int copyId, bool mirror = false) {
-	Command *command = new Command(aniId, kCmdStartMovement, movementId, 0, 0, 0, 1, 0, 0, 0);
-	command->_param = copyId;
-	command->_mirror = mirror;
-	command->_excFlags |= 2;
-	return command;
-}
-
-// CCommand(MESSAGE, wait): the name goes to the controllers (CScene::Message), its id to the scene handlers
-Command *messageCommand(const char *name, int wait = 0) {
-	uint32 id = 0;
-	g_ngi->_gameProject->_objectIds.findId(name, id);
-	Command *command = new Command(0, kCmdMessage, id, 0, 0, 0, wait, 0, 0, 0);
-	command->_messageName = name;
-	command->_args["msg"] = name;
-	command->_excFlags |= 2;
-	return command;
-}
-
-// CCommand(HIDE) with the parameters objId, copy
-Command *hideCommand(int objectId, int copyId) {
-	Command *command = new Command(objectId, kCmdHide, 0, 0, 0, 0, 0, 0, 0, 0);
-	command->_param = copyId;
-	command->_excFlags |= 2;
-	return command;
 }
 
 // CCommand(USER) type EXIT_ROTATE with the parameters picId and where
@@ -149,34 +87,6 @@ Command *exitRotateCommand(const char *where) {
 	return command;
 }
 
-// CFPController::CreateMouseCommand (148FB4): the user command MOUSE (CFPController::ExecuteUserCmd does not handle it yet, see executeUserCmd)
-Command *createMouseCommand(Scene *scene, float x, float y, int objectId) {
-	Command *command = new Command(0, kCmdUser, 0, 0, 0, 0, 0, 0, 0, 0);
-	command->_messageName = "MOUSE";
-	command->_args["type"] = "MOUSE";
-	command->_args["key"] = "100";
-	command->_args["obj"] = Common::String::format("%d", objectId);
-	command->_args["x"] = Common::String::format("%f", x - scene->_x);
-	command->_args["y"] = Common::String::format("%f", y - scene->_y);
-	command->_args["scroll_x"] = Common::String::format("%f", (float)scene->_x);
-	command->_args["scroll_y"] = Common::String::format("%f", (float)scene->_y);
-	command->_excFlags |= 2;
-	return command;
-}
-
-// CFPController::HideAction (1490B0): the copies of the object from the given one on stop and hide
-void hideAction(Scene *scene, int objectId, int copyId) {
-	AniObject *ani;
-	do {
-		ani = scene->findAniObjectById(objectId, copyId);
-		if (ani) {
-			ani->stopMovement();
-			ani->_flags &= ~4;
-		}
-		copyId++;
-	} while (ani);
-}
-
 // CScene::GetObjectsAmount (1224D8)
 int objectsAmount(Scene *scene, int objectId) {
 	int amount = -1;
@@ -184,19 +94,6 @@ int objectsAmount(Scene *scene, int objectId) {
 		amount++;
 	} while (scene->findVisibleObject(objectId, amount));
 	return amount;
-}
-
-// CVisibleObject::IsOnScreenEntirely (127682): every corner of the rect of the object is inside the visible part of the scene (the widescreen margin
-// is on both sides; CRender +8 and the vertical margins +12, +28 are taken as 0)
-bool isOnScreenEntirely(const Scene *scene, const GameObject *object) {
-	const float margin = g_ngi->_wideOfs;
-	const float left = scene->_x - margin;
-	const float right = scene->_x + margin + g_ngi->gameWidth();
-	const float top = scene->_y;
-	const float bottom = scene->_y + g_ngi->_backgroundSurface.h;
-	const Common::Rect rect = object->getBounds();
-	return rect.left > left && rect.left < right && rect.top > top && rect.top < bottom &&
-			rect.right > left && rect.right < right && rect.bottom > top && rect.bottom < bottom;
 }
 
 // CMessageQueue::Stop of the running copies of a queue of the scene (the queues of the scene are templates here)
@@ -320,7 +217,7 @@ void Sc04Controller::checkTutorial() {
 		if (coin && coin->_counter > 0) {
 			// CVisibleObject::IsOnScreenEntirely (vtable slot 132) of the picture of the slot
 			PictureObject *slot = _scene->findPictureObjectById(PIC_SC4_MONETOPR, 0);
-			visible = slot && isOnScreenEntirely(_scene, slot);
+			visible = slot && slot->isOnScreenEntirely(_scene);
 		}
 		if (visible)
 			_tutorial = "EXTRA_TUTORIAL_USE_DEVICES";
@@ -387,13 +284,13 @@ void Sc04Controller::startKozawka(bool first) {
 
 	MessageQueue *queue = copyQueue(_scene, QU_KOZAW_WALK);
 	if (queue) {
-		setObjectCopy(queue, kozaw->_copyId);
+		queue->setObjectCopyAll(kozaw->_copyId);
 		if (!first) {
 			Command *pause = queue->getCommandByIndex(0);
 			pause->_messageNum = (int)(_kozawStartDelay * 1000);
 			pause->_args["delay"] = Common::String::format("%d", pause->_messageNum);
 		}
-		runQueueWithAni(_scene, queue, _walkingKozaw, 3);
+		_scene->runQueueObject(queue, _walkingKozaw, 3);
 	}
 
 	const uint32 delay = (uint32)(_kozawDelayK * 83.0);
@@ -506,7 +403,7 @@ void Sc04Controller::recalcSpring(uint32 elapsed) {
 			_spring->startMovement(MV_SPR_LOWER, 0, -1);
 		if (previous != _springPos && _spring->_movement) {
 			// CAniObject::SetCurFrame (F0C76): CMovement::SetCurFrame of the running movement
-			_spring->_movement->setCurFrame(_springPos);
+			_spring->setCurFrame(_springPos);
 		}
 	} else {
 		_spring->setStatic(ST_SPR_UP);
@@ -591,7 +488,7 @@ void Sc04Controller::gramoNextFunc(uint32 elapsed) {
 			_speaker->startMovement(MV_SPK4_PLAY, 0, -1);
 		// CAniObject::SetCurFrame (F0C76)
 		if (_speaker->_movement)
-			_speaker->_movement->setCurFrame(frame);
+			_speaker->setCurFrame(frame);
 	}
 }
 
@@ -626,7 +523,7 @@ void Sc04Controller::doManFall() {
 			show->_y = (int)y;
 			show->_args["y"] = Common::String::format("%f", y);
 		}
-		runQueueWithAni(_scene, queue, hero(), 4);
+		_scene->runQueueObject(queue, hero(), 4);
 	}
 	_manFalls = false;
 	heroOnLadder() = false;
@@ -849,7 +746,7 @@ MessageQueue *Sc04Controller::doManJump() {
 	MessageQueue *queue = g_ngi->_aniHandler->makeRunQueue(&queueInfo);
 	if (queue) {
 		queue->_interruptState = 2;
-		runQueueWithAni(_scene, queue, man, 2);
+		_scene->runQueueObject(queue, man, 2);
 		man->_z = 10;
 		queue->addCommandToEnd(exitRotateCommand("MSG_FROMLADDER"));
 	}
@@ -897,7 +794,7 @@ void Sc04Controller::doGotoLadder(MessageQueue *queue) {
 			made->addCommandToEnd(messageCommand("MSG_DOWALKLADDER_MAX"));
 			hero()->_z = 12;
 		}
-		runQueueWithAni(_scene, made, hero(), 2);
+		_scene->runQueueObject(made, hero(), 2);
 	}
 	_kozawShot = false;
 }
@@ -1057,7 +954,7 @@ void Sc04Controller::doShootKozawka() {
 		// analytics total_moves, first_move, failcount of ANI_KOZAWKA: not ported
 		_lastKozaw = kozaw;
 		if (queue)
-			runQueueWithAni(_scene, queue, kozaw, 3);
+			_scene->runQueueObject(queue, kozaw, 3);
 		warnOnce("CHintManager::SetHideCondition");
 	}
 	_kozawShot = true;
@@ -1073,7 +970,7 @@ void Sc04Controller::doStandLadder(MessageQueue *queue) {
 	standQueue->addCommandToEnd(movementCommand(ANI_MAN, MV_MAN_TOLADDER, hero()->_copyId));
 	standQueue->addCommandToEnd(movementCommand(ANI_MAN, MV_MAN_STOPLADDER, hero()->_copyId));
 	standQueue->addCommandToEnd(messageCommand("MSG_SC4_CLICKLADDER"));
-	runQueueWithAni(_scene, standQueue, hero(), 4);
+	_scene->runQueueObject(standQueue, hero(), 4);
 	heroOnLadder() = true;
 
 	_ladder = new MctlLadder();
@@ -1120,7 +1017,7 @@ void Sc04Controller::tryLeaveLadder(uint32 id, float x, float y) {
 		MessageQueue *queue = _ladder->makeQueue(man, 0);
 		if (queue) {
 			queue->addCommandToEnd(createMouseCommand(_scene, x, y, g_ngi->_inputController->getObjectId()));
-			runQueueWithAni(_scene, queue, man, 2);
+			_scene->runQueueObject(queue, man, 2);
 			if (_ballSlow)
 				speedUpBall();
 		}
@@ -1132,7 +1029,7 @@ void Sc04Controller::tryLeaveLadder(uint32 id, float x, float y) {
 		queue->addCommandToEnd(movementCommand(ANI_MAN, MV_MAN_FROMLADDER, man->_copyId));
 		queue->addCommandToEnd(createMouseCommand(_scene, x, y, g_ngi->_inputController->getObjectId()));
 		queue->addCommandToEnd(messageCommand("MSG_AFTERLADDER"));
-		runQueueWithAni(_scene, queue, man, 2);
+		_scene->runQueueObject(queue, man, 2);
 	}
 }
 
@@ -1184,7 +1081,7 @@ void Sc04Controller::onUtrubaClick(MessageQueue *queue) {
 		if (_ladder->getCurrentStep(hero()) <= 5) {
 			MessageQueue *up = _ladder->makeQueue(hero(), 6);
 			if (up)
-				runQueueWithAni(_scene, up, hero(), 2);
+				_scene->runQueueObject(up, hero(), 2);
 		}
 	} else if (fabsf(1095.0f - _clickHeroX) > 10.0f || fabsf(434.0f - _clickHeroY) > 10.0f) {
 		MessageQueue *started = mctlStartMove(1095, 434, true, ST_MAN_UP, false);
@@ -1203,7 +1100,7 @@ void Sc04Controller::doJumpFromBottle(MessageQueue *queue) {
 	MessageQueue *jump = copyQueue(_scene, QU_SC4_MANFROMBOTTLE);
 	if (jump) {
 		jump->_interruptState = 2;
-		runQueueWithAni(_scene, jump, hero(), 4);
+		_scene->runQueueObject(jump, hero(), 4);
 	}
 	_dudeInBottle = false;
 	_scene->_behaviorController->enableAllQueuesForAni(hero(), 1);
@@ -1412,7 +1309,7 @@ void Sc04Controller::onShowScene() {
 		_waitingKozaws.clear();
 		_spring->startMovement(MV_SPR_LOWER, 0, -1);
 		if (_spring->_movement)
-			_spring->_movement->setCurFrame(8);
+			_spring->setCurFrame(8);
 		_spring->setCenter(Common::Point(433, 238));
 	}
 
@@ -1654,7 +1551,7 @@ void Sc04Controller::onMessage(const Common::String &message, const Common::Stri
 		const int frame = _lamps->_movement->_curFrame;
 		if (frame >= (int)_lamps->_movement->_phases.size() - 1)
 			return;
-		_lamps->_movement->setCurFrame(frame + 1);
+		_lamps->setCurFrame(frame + 1);
 		return;
 	}
 	if (message == "MSG_TESTPLANK") {
