@@ -158,7 +158,11 @@ public:
 
 	uint32 getGameID() const;
 	uint32 getFeatures() const;
-	Common::Language getLanguage() const;
+
+	Common::Language getLanguage() const { return _language; }
+	void setLanguage(Common::Language language);
+	// The letter of a language's text file (T French, E English, S Spanish, D German, I Italian)
+	static char languageLetter(Common::Language language);
 	const Common::String& getTargetName() const { return _targetName; }
 	bool isFloppy() const { return getFeatures() & GF_FLOPPY; }
 
@@ -190,6 +194,7 @@ public:
 	byte *_tempScreen;
 
 	TextReader *_textReader;
+	Common::Language _language;
 	TextResource *_globalStrings, *_inventoryItemNames;
 
 	Gui *_gui;
@@ -311,7 +316,7 @@ public:
 	void updateMouseCursor();
 
 	int16 randomValue(int maxValue);
-	
+
 	void drawBubble(int x1, int y1, int x2, int y2);
 	void setText(byte *text);
 	void resetTextValues();
@@ -331,9 +336,9 @@ public:
 	void handleSceneChange(int sceneNumber, int moduleNumber);
 
 	void drawLineOfSight();
-	
+
 	void moveActorAroundBounds(int index, Actor *actor);
-	
+
 	void blockInput(int flagIndex);
 	void unblockInput();
 
@@ -368,10 +373,10 @@ public:
 	void loadAndRunScript(bool loadingGame = false);
 
 	bool rectCompare(const Common::Rect &rect1, const Common::Rect &rect2);
-	
+
 	int findRect(const GuiRectangle *rects, int x, int y, int count, int defaultId);
 	void warpMouseToRect(const GuiRectangle &rect);
-	
+
 	bool isActorNearActor(int actorIndex1, int actorIndex2, int x, int y);
 	bool isPlayerInZone(int x1, int y1, int x2, int y2);
 
@@ -422,12 +427,12 @@ public:
 
 	void playMusic(int musicNumber);
 	void playSample(int sampleNumber, int loopCount);
-	
+
 	void playCutscene(int fileIndex, int frameListIndex, int backgroundIndex, int loopCount, int soundFramesCount, byte *soundFramesData);
 
 	// Beams
 	Common::Array<Beam> _beams;
-	
+
 	// Unused in Comet CD
 	//byte _beamColor;
 	//int _beamColorIncr;
@@ -435,7 +440,7 @@ public:
 	void addBeam(int x1, int y1, int x2, int y2);
 	void drawBeam(int x1, int y1, int x2, int y2);
 	void drawBeams();
-	
+
 	void initSystemVars();
 
 	void introMainLoop();

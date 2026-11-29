@@ -34,6 +34,7 @@
 #include "audio/mixer.h"
 
 #include "comet/comet.h"
+#include "comet/comet_gui.h"
 #include "comet/actor.h"
 #include "comet/animationmgr.h"
 #include "comet/input.h"
@@ -137,7 +138,8 @@ void CometEngine::savegame(const char *filename, const char *description) {
 
 	// Not used yet, reserved for future usage
 	out->writeByte(0); // gameID
-	out->writeUint32LE(0); // flags
+	// The language the game was saved in, as its index + 1 (the original's save carries it too); 0 in older saves
+	out->writeUint32LE(GuiOptionsMenu::languageIndexOf(getLanguage()) + 1); // flags
 
 	Common::Serializer s(0, out);
 	sync(s);
@@ -170,6 +172,16 @@ void CometEngine::loadgame(const char *filename) {
 	sync(s);
 
 	delete in;
+
+	// the language the game was saved in, if this install has its text file
+	if (!isFloppy() && header.flags >= 1 && header.flags <= 5 && GuiOptionsMenu::languageOfIndex(header.flags - 1) != getLanguage()) {
+		bool available[5];
+		GuiOptionsMenu::languagesAvailable(available);
+		if (available[header.flags - 1])
+			setLanguage(GuiOptionsMenu::languageOfIndex(header.flags - 1));
+		else
+			warning("The saved game's language has no text file here, keeping the current language");
+	}
 
 	finishLoadedState();
 

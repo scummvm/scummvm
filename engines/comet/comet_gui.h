@@ -161,7 +161,14 @@ public:
 	};
 	static void applyFloppyKeys(FloppyOptions &options, int bits, const bool languageAvailable[5]);
 	static int textSpeedOfPosition(int position);
-	static int floppyLanguageIndex(Common::Language language);
+	static int languageIndexOf(Common::Language language);
+	// The CD's language row: the index (0 French, 1 English, 2 Spanish, 3 German, 4 Italian) after a click, Right (only below 4) or Left (only above 0)
+	enum { kLanguageClick, kLanguageRight, kLanguageLeft };
+	// Next language in the options menu, skips unavailable.
+	static int nextLanguage(int index, int action, const bool available[5]);
+	// A language is available when its text file is in the game folder
+	static void languagesAvailable(bool available[5]);
+	static Common::Language languageOfIndex(int index);
 	// The CD's voice mode row: 0, 1, 2 and round to 0
 	static int nextVoiceMode(int mode);
 protected:

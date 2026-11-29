@@ -63,6 +63,7 @@ enum {
 
 CometEngine::CometEngine(OSystem *syst, const CometGameDescription *gameDesc) : Engine(syst), _gameDescription(gameDesc) {
 	_rnd = new Common::RandomSource("comet");
+	_language = gameDesc->desc.language;
 
 	_console = 0;
 
@@ -117,8 +118,35 @@ uint32 CometEngine::getFeatures() const {
 	return _gameDescription->features;
 }
 
-Common::Language CometEngine::getLanguage() const {
-	return _gameDescription->desc.language;
+char CometEngine::languageLetter(Common::Language language) {
+	switch (language) {
+	case Common::EN_ANY:
+		return 'E';
+	case Common::DE_DEU:
+		return 'D';
+	case Common::IT_ITA:
+		return 'I';
+	case Common::ES_ESP:
+		return 'S';
+	case Common::FR_FRA:
+		return 'T';
+	default:
+		warning("Unknown Text Language - Defaulting to English");
+		return 'E';
+	}
+}
+
+// The text file and the two global tables (messages, object names) of a language, as the original's language select loads them
+void CometEngine::setLanguage(Common::Language language) {
+	_language = language;
+	Common::String file;
+	file += languageLetter(language);
+	file += ".cc4";
+	_textReader->setTextFilename(file.c_str());
+	delete _globalStrings;
+	delete _inventoryItemNames;
+	_globalStrings = _textReader->loadTextResource(0);
+	_inventoryItemNames = _textReader->loadTextResource(1);
 }
 
 bool CometEngine::hasFeature(EngineFeature f) const {
@@ -206,29 +234,9 @@ Common::Error CometEngine::run() {
 
 	_textReader = new TextReader(this);
 	Common::String langText;
-	switch (getLanguage()) {
-		case Common::EN_ANY: // English
-			langText += "E";
-			break;
-		case Common::DE_DEU: // German
-			langText += "D";
-			break;
-		case Common::IT_ITA: // Italian
-			langText += "I";
-			break;
-		case Common::ES_ESP: // Spanish
-			langText += "S";
-			break;
-		case Common::FR_FRA: // French
-			langText += "T";
-			break;
-		default:
-			warning("Unknown Text Language - Defaulting to English");
-			langText += "E";
-			break;
-	}
+	langText += languageLetter(getLanguage());
 	langText += ".cc4";
-	_textReader->setTextFilename(langText.c_str());  
+	_textReader->setTextFilename(langText.c_str());
 
 	_gui = new Gui(this);
 

@@ -20,6 +20,7 @@
  *
  */
 
+#include "common/file.h"
 #include "graphics/cursorman.h"
 
 #include "comet/comet.h"
@@ -723,7 +724,7 @@ bool GuiQuitQuestion::ask() {
 	while (!done && !_vm->shouldQuit()) {
 		_vm->_input->handleEvents();
 		_vm->_screen->copyFromScreen(savedScreen);
-		drawIcon(0x5E + GuiOptionsMenu::floppyLanguageIndex(language));
+		drawIcon(0x5E + GuiOptionsMenu::languageIndexOf(language));
 		_vm->_screen->setFontColor(120);
 		_vm->_screen->drawText(textX + 1, textY + 1, text);
 		_vm->_screen->setFontColor(119);
@@ -809,7 +810,7 @@ int GuiOptionsMenu::textSpeedOfPosition(int position) {
 	return 2 - position;
 }
 
-int GuiOptionsMenu::floppyLanguageIndex(Common::Language language) {
+int GuiOptionsMenu::languageIndexOf(Common::Language language) {
 	switch (language) {
 	case Common::FR_FRA: return 0;
 	case Common::ES_ESP: return 2;
@@ -882,7 +883,7 @@ int GuiOptionsMenu::runFloppy() {
 	o.textPosition = CLIP(2 - ConfMan.getInt("text_speed"), 0, 2);
 	o.speed = CLIP(ConfMan.getInt("game_speed"), 0, 15);
 	o.drive = _driveLetter;
-	o.language = floppyLanguageIndex(_vm->getLanguage());
+	o.language = languageIndexOf(_vm->getLanguage());
 	// Only the language of the installed game can be chosen
 	bool languageAvailable[5] = { false, false, false, false, false };
 	languageAvailable[o.language] = true;
@@ -934,6 +935,37 @@ int GuiOptionsMenu::runFloppy() {
 		_vm->syncSoundSettings();
 	}
 	return 0;
+}
+
+int GuiOptionsMenu::nextLanguage(int index, int action, const bool available[5]) {
+	if (action == kLanguageRight && index >= 4)
+		return index;
+	if (action == kLanguageLeft && index <= 0)
+		return index;
+	int next = index;
+	for (int tries = 0; tries < 5; tries++) {
+		if (action == kLanguageLeft)
+			next = next == 0 ? 4 : next - 1;
+		else
+			next = next == 4 ? 0 : next + 1;
+		if (available[next])
+			return next;
+	}
+	return index;
+}
+
+void GuiOptionsMenu::languagesAvailable(bool available[5]) {
+	for (int i = 0; i < 5; i++) {
+		Common::String file;
+		file += CometEngine::languageLetter(languageOfIndex(i));
+		file += ".cc4";
+		available[i] = Common::File::exists(Common::Path(file));
+	}
+}
+
+Common::Language GuiOptionsMenu::languageOfIndex(int index) {
+	static const Common::Language languages[] = { Common::FR_FRA, Common::EN_ANY, Common::ES_ESP, Common::DE_DEU, Common::IT_ITA };
+	return languages[CLIP(index, 0, 4)];
 }
 
 int GuiOptionsMenu::nextVoiceMode(int mode) {
@@ -988,7 +1020,9 @@ int GuiOptionsMenu::run() {
 	currMusicVolumeDiv = musicVolumeDiv;
 	textSpeed = ConfMan.getInt("text_speed");
 	gameSpeed = ConfMan.getInt("game_speed");
-	language = 1;
+	language = languageIndexOf(_vm->getLanguage());
+	bool languageAvailable[5];
+	languagesAvailable(languageAvailable);
 
 	_vm->_input->waitForKeys();
 
@@ -1125,12 +1159,7 @@ int GuiOptionsMenu::run() {
 			// Nothing/not supported
 			break;
 		case kOMALanguage:
-			if (optionIncr != 0)
-				language = CLIP(language + optionIncr, 0, 4);
-			else if (language < 4)
-				language++;
-			else
-				language = 0;
+			language = nextLanguage(language, optionIncr > 0 ? kLanguageRight : optionIncr < 0 ? kLanguageLeft : kLanguageClick, languageAvailable);
 			break;
 		case kOMAOk:
 			optionsMenuStatus = 1;
@@ -1162,6 +1191,8 @@ int GuiOptionsMenu::run() {
 		ConfMan.setInt("sfx_volume", digiVolumeDiv * kVolumeConversionFactor);
 		ConfMan.flushToDisk();
 		_vm->syncSoundSettings();
+		if (languageOfIndex(language) != _vm->getLanguage())
+			_vm->setLanguage(languageOfIndex(language));
 	}
 
 	return 0;
