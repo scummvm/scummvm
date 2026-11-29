@@ -26,6 +26,7 @@
 
 namespace NGI {
 
+class Scene;
 class PictureObject;
 class Texture;
 class Sound;
@@ -58,6 +59,9 @@ class BaseModalObject {
 	virtual void update() = 0;
 
 	virtual void saveload() = 0;
+
+	/** The scene of a dialog that is a scene of the original (CGame::PushScene), else null */
+	virtual const Scene *getScene() const { return nullptr; }
 };
 
 class ModalIntro : public BaseModalObject {

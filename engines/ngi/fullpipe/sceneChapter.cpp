@@ -119,6 +119,8 @@ class ModalChapter : public BaseModalObject {
 public:
 	ModalChapter(Scene &scene, const Chapter &chapter) : _scene(scene), _chapter(chapter), _settings(chapter) {}
 
+	const Scene *getScene() const override { return &_scene; }
+
 	~ModalChapter() override {
 		if (_shown) {
 			if (_scene._soundList)

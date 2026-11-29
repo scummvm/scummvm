@@ -23,6 +23,7 @@
 
 #include "ngi/objects.h"
 #include "ngi/gfx.h"
+#include "ngi/modal.h"
 #include "ngi/statics.h"
 #include "ngi/scene.h"
 #include "ngi/interaction.h"
@@ -1423,11 +1424,15 @@ void NGIEngine::drawAlphaRectangle(int x1, int y1, int x2, int y2, int alpha) {
 	}
 }
 
-// CRender::DrawWidescreenOfs: with a horizontal margin (CRender +24 > 0) two opaque black quads, translated by the margin like every quad:
-// from x -2 * margin and from x 800 (the width of the game area), each 2 * margin wide and as high as the game area. The margin is
-// only horizontal here (+28, the vertical one, is 0 with adjust="height"), so there is no top and bottom pair.
+// CRender::DrawWidescreenOfs (flag from Scene::hasWidescreenBars): with a margin (+24 > 0) two
+// black quads, from x -2 * margin and x 800, 2 * margin wide, as high as the game area. No top and
+// bottom pair: the vertical margin (+28) is 0 with adjust="height"
 void NGIEngine::drawWidescreenBars() {
-	if (_wideOfs <= 0)
+	// the flag belongs to the scene shown last (DoSetScene, PushScene, PopScene: CRender::SetSrcRect)
+	const Scene *scene = _modalObject ? _modalObject->getScene() : nullptr;
+	if (!scene)
+		scene = _currentScene;
+	if (_wideOfs <= 0 || !scene || !scene->hasWidescreenBars())
 		return;
 
 	const Common::Rect screen(_backgroundSurface.w, _backgroundSurface.h);

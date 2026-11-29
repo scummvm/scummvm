@@ -104,6 +104,8 @@ private:
 
 class ModalTutorial : public BaseModalObject {
 public:
+	const Scene *getScene() const override { return &_scene; }
+
 	ModalTutorial(Scene &scene, TutorialStep step) : _scene(scene), _step(step), _layout(tutorialIds[step]) {}
 
 	bool open() {

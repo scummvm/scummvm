@@ -213,6 +213,8 @@ class ModalLiftView : public BaseModalObject {
 public:
 	explicit ModalLiftView(Scene &view) : _view(view) {}
 
+	const Scene *getScene() const override { return &_view; }
+
 	~ModalLiftView() override {
 		for (const Button &button : _buttons) {
 			_view.removeAni(button.big);

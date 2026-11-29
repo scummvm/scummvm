@@ -63,6 +63,8 @@ class ModalNotebook : public BaseModalObject {
 public:
 	explicit ModalNotebook(Scene &scene) : _scene(scene) {}
 
+	const Scene *getScene() const override { return &_scene; }
+
 	~ModalNotebook() override {
 		if (_opened) {
 			_scene._guiEventHandler = nullptr;

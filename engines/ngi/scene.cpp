@@ -613,6 +613,19 @@ void Scene::sortRenderables(Common::Array<T *> &list, uint startIndex) {
 	}
 }
 
+// CRender::SetSrcRect (widescreen flag, CRender +32): a horizontal margin (+24 > 0) turns it on,
+// a wider scene turns it off; the scene's drawOffset decides if given (0: no bars)
+bool Scene::hasWidescreenBars() const {
+	if (g_ngi->_wideOfs <= 0)
+		return false;
+	bool bars = true;
+	if (_dims.x > g_ngi->gameWidth())
+		bars = false;
+	if (_drawOffset != -1)
+		bars = _drawOffset != 0;
+	return bars;
+}
+
 void Scene::render(bool clear) {
 	debugC(6, kDebugDrawing, ">>>>> Scene::render()");
 	if (clear)

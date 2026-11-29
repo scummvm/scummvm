@@ -917,6 +917,7 @@ private:
 		if (node->values.contains("hero") && !node->values["hero"].empty() && !readId(node->values["hero"], _scene._heroId))
 			return parserError("Unknown scene hero");
 		_scene._sceneName = node->values.getValOrDefault("title");
+		_scene._drawOffset = node->values.contains("drawOffset") ? atoi(node->values["drawOffset"].c_str()) : -1;
 		_scene._dims = Dims(atoi(node->values.getValOrDefault("width", Common::String::format("%d", g_ngi->gameWidth())).c_str()),
 			atoi(node->values.getValOrDefault("height", Common::String::format("%d", g_ngi->_backgroundSurface.h)).c_str()));
 		_scene._x = strtod(node->values.getValOrDefault("scrollX").c_str(), nullptr);
