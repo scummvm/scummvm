@@ -127,7 +127,13 @@ MODULE_OBJS = \
 	fullpipe/sceneTutorial.o \
 	fullpipe/scenes.o \
 	fullpipe/taskmanager.o \
+	fullpipe/testmode.o \
 	fullpipe/tremble.o
+
+ifdef USE_IMGUI
+MODULE_OBJS += \
+	debugger/debugtools.o
+endif
 
 # This module can be built as a plugin
 ifeq ($(ENABLE_NGI), DYNAMIC_PLUGIN)

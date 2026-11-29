@@ -54,6 +54,8 @@ enum {
 	kDebugInteractions,
 	kDebugXML,
 	kDebugBounds,
+	kDebugInfo,
+	kDebugFast,
 };
 
 enum NGIActions {

@@ -1,0 +1,200 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+
+#include "common/debug-channels.h"
+#include "common/hash-str.h"
+
+#include "ngi/ngi.h"
+#include "ngi/gameloader.h"
+#include "ngi/gfx.h"
+#include "ngi/messages.h"
+#include "ngi/motion.h"
+#include "ngi/objects.h"
+#include "ngi/scene.h"
+#include "ngi/statics.h"
+#include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/testmode.h"
+
+namespace NGI {
+
+namespace {
+
+// Places for Dude (scene id, spot, x, y): the spot 1 and the following are near the exits of the scene
+struct Spot {
+	int sceneId;
+	int spot;
+	int x;
+	int y;
+	int cameraX; // the camera: the exit that is tested has to be on the screen
+	const char *name;
+};
+
+const Spot kSpots[] = {
+	{ SC_4, 1, 1150, 476, 800, "scene 4: before the right tube" },
+	{ SC_4, 2, 260, 476, 0, "scene 4: before the left tube" },
+	{ SC_3, 1, 450, 440, 0, "scene 3: in front of the lift" },
+};
+
+int g_frame = 0;
+int g_spot = 0;
+int g_idleFrames = 0;
+uint32 g_elapsed = 0;
+uint g_lastHeroState = 0;
+
+const Spot *findSpot(int sceneId, int spot) {
+	for (const Spot &candidate : kSpots) {
+		if (candidate.sceneId == sceneId && candidate.spot == spot)
+			return &candidate;
+	}
+	return nullptr;
+}
+
+Common::String name(int id) {
+	if (!g_ngi->_gameProject)
+		return Common::String::format("%d", id);
+	Common::String symbol = g_ngi->_gameProject->_objectIds.findName(id);
+	return symbol.empty() ? Common::String::format("%d", id) : Common::String::format("%d %s", id, symbol.c_str());
+}
+
+Common::String heroState(const TestInfo &info) {
+	if (!info.hero)
+		return "no hero";
+	Common::String state = Common::String::format("hero %d,%d z %d flags %02x%s | %s %s", info.heroPos.x, info.heroPos.y, info.heroZ, info.heroFlags,
+		info.heroMirror ? " MIRROR" : "", info.heroMoving ? "movement" : "statics", info.heroAction.c_str());
+	if (info.heroMoving)
+		state += Common::String::format(" phase %d/%d mov xy %d,%d", info.phase, info.phases, info.movementPos.x, info.movementPos.y);
+	state += Common::String::format(" size %dx%d anchor %d,%d | quad %d,%d - %d,%d", info.size.x, info.size.y, info.anchor.x, info.anchor.y,
+		info.quad.left, info.quad.top, info.quad.right, info.quad.bottom);
+	return state;
+}
+
+} // End of anonymous namespace
+
+bool testmode_active() {
+	return g_spot || testmode_updatesPerFrame() > 1;
+}
+
+int testmode_updatesPerFrame() {
+	return DebugMan.isDebugChannelEnabled(kDebugFast) ? 6 : 1;
+}
+
+void testmode_setSpot(int spot) {
+	g_spot = spot;
+	g_idleFrames = 0;
+}
+
+void testmode_getInfo(TestInfo &info) {
+	info.frame = g_frame;
+	info.step = g_elapsed;
+	info.fast = testmode_updatesPerFrame() > 1;
+	if (g_spot && g_ngi->_currentScene) {
+		const Spot *spot = findSpot(g_ngi->_currentScene->_sceneId, g_spot);
+		info.pendingSpot = spot ? spot->name : Common::String::format("no spot %d", g_spot);
+	}
+
+	Scene *scene = g_ngi->_currentScene;
+	if (!scene)
+		return;
+	info.sceneId = scene->_sceneId;
+	info.sceneName = name(scene->_sceneId);
+	info.camera = Common::Point(scene->_x, scene->_y);
+	info.mouse = g_ngi->_mouseScreenPos;
+	info.mouseInScene = info.mouse + info.camera;
+
+	for (const MessageQueue *queue : *g_ngi->_globalMessageQueueList) {
+		if (!queue->_isFinished)
+			info.queues.push_back(name(queue->_queueId));
+	}
+
+	AniObject *hero = g_ngi->_aniMan;
+	if (!hero)
+		return;
+	info.hero = true;
+	info.heroPos = Common::Point(hero->_x, hero->_y);
+	info.heroZ = hero->_z;
+	info.heroFlags = hero->_flags;
+	info.heroMirror = (hero->_flags & 8) != 0;
+	if (hero->_movement) {
+		const Movement *movement = hero->_movement;
+		info.heroMoving = true;
+		info.heroAction = name(movement->_id);
+		info.phase = movement->_curFrame;
+		info.phases = movement->_phases.size();
+		info.loopDelay = movement->_loopDelay;
+		info.movementPos = Common::Point(movement->_x, movement->_y);
+		if (movement->_curPhase) {
+			const Dims size = movement->_curPhase->getDimensions();
+			info.size = Common::Point(size.x, size.y);
+			info.anchor = Common::Point(movement->_curPhase->_someX, movement->_curPhase->_someY);
+		}
+	} else if (hero->_statics) {
+		info.heroAction = name(hero->_statics->_staticsId);
+		const Dims size = hero->_statics->getDimensions();
+		info.size = Common::Point(size.x, size.y);
+		info.anchor = Common::Point(hero->_statics->_someX, hero->_statics->_someY);
+	}
+	info.quad = hero->getBounds();
+}
+
+void testmode_update(uint32 elapsed) {
+	g_frame++;
+	g_elapsed = elapsed;
+
+	AniObject *hero = g_ngi->_aniMan;
+
+	// --debugflags=info: a log line whenever Dude's movement or phase changes
+	if (DebugMan.isDebugChannelEnabled(kDebugInfo) && g_ngi->_currentScene) {
+		TestInfo info;
+		testmode_getInfo(info);
+		const Common::String state = heroState(info);
+		const uint stateHash = Common::hashit(state.c_str());
+		if (stateHash != g_lastHeroState) {
+			g_lastHeroState = stateHash;
+			debugC(1, kDebugInfo, "INFO f %d scene %d %s", g_frame, info.sceneId, state.c_str());
+		}
+	}
+
+	if (!g_spot || !hero || !g_ngi->_currentScene)
+		return;
+
+	// Dude has to stand after the entrance queue
+	g_idleFrames = hero->_movement || hero->_messageQueueId ? 0 : g_idleFrames + 1;
+	if (g_idleFrames < 10)
+		return;
+
+	const Spot *spot = findSpot(g_ngi->_currentScene->_sceneId, g_spot);
+	if (!spot) {
+		warning("TESTMODE: no spot %d in scene %d", g_spot, g_ngi->_currentScene->_sceneId);
+	} else {
+		warning("TESTMODE: Dude goes to %s (%d, %d)", spot->name, spot->x, spot->y);
+		Scene &scene = *g_ngi->_currentScene;
+		// the motion controller must know where Dude is
+		if (!scene._motionController || !scene._motionController->setPosImmediate(hero, spot->x, spot->y))
+			hero->setPos(spot->x, spot->y);
+		scene._x = CLIP(spot->cameraX, 0, MAX(0, scene._dims.x - 800));
+		scene._y = 0;
+		g_ngi->_sceneRect.moveTo(scene._x, scene._y);
+	}
+	g_spot = 0;
+}
+
+} // End of namespace NGI

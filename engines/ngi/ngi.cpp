@@ -20,6 +20,7 @@
  */
 
 #include "base/plugins.h"
+#include "backends/imgui/imgui.h"
 #include "backends/keymapper/keymapper.h"
 
 #include "common/archive.h"
@@ -36,6 +37,8 @@
 #include "ngi/fullpipe/chaptermanager.h"
 #include "ngi/fullpipe/notebook.h"
 #include "ngi/fullpipe/taskmanager.h"
+#include "ngi/fullpipe/testmode.h"
+#include "ngi/debugger/debugtools.h"
 #include "ngi/fullpipe/tremble.h"
 #include "ngi/detection.h"
 #include "ngi/gameloader.h"
@@ -414,7 +417,9 @@ Common::Error NGIEngine::run() {
 		int startEntranceId = 0;
 		startSceneId = start->_sceneId;
 		if (ConfMan.getInt("boot_param")) {
-			startSceneId = convertScene(ConfMan.getInt("boot_param"));
+			// scene + 100 * spot: testmode.h
+			testmode_setSpot(ConfMan.getInt("boot_param") / 100);
+			startSceneId = convertScene(ConfMan.getInt("boot_param") % 100);
 			const Scene *bootScene = _gameProject->findScene(startSceneId);
 			if (bootScene && !bootScene->_entrances.empty())
 				startEntranceId = bootScene->_entrances.front()._id;
@@ -439,8 +444,25 @@ Common::Error NGIEngine::run() {
 		debugC(1, kDebugDrawing, "Presented first Full Pipe frame for %s", start->_tag.c_str());
 	}
 
+#ifdef USE_IMGUI
+	ImGuiCallbacks callbacks;
+	bool drawImGui = debugChannelSet(-1, kDebugImGui);
+	callbacks.init = DT::onImGuiInit;
+	callbacks.render = drawImGui ? DT::onImGuiRender : nullptr;
+	callbacks.cleanup = DT::onImGuiCleanup;
+	_system->setImGuiCallbacks(callbacks);
+#endif
+
 	uint32 lastUpdate = _system->getMillis();
 	while (!shouldQuit()) {
+#ifdef USE_IMGUI
+		// For performance reasons, disable the renderer callback if the ImGui debug flag isn't set
+		if (debugChannelSet(-1, kDebugImGui) != drawImGui) {
+			drawImGui = !drawImGui;
+			callbacks.render = drawImGui ? DT::onImGuiRender : nullptr;
+			_system->setImGuiCallbacks(callbacks);
+		}
+#endif
 		const bool redraw = updateEvents();
 		if (shouldQuit())
 			break;
@@ -453,6 +475,14 @@ Common::Error NGIEngine::run() {
 			if (timedUpdates)
 				step = elapsed > 350 ? 15 : elapsed;
 			result = updateScreen(step, brightness, redraw);
+			if (result.getCode() != Common::kNoError)
+				break;
+			// --debugflags=fast: more updates per frame (movements advance one phase per update)
+			for (int i = 1; usesXMLProject() && i < testmode_updatesPerFrame(); i++) {
+				result = updateScreen(42, brightness, false);
+				if (result.getCode() != Common::kNoError)
+					break;
+			}
 			if (result.getCode() != Common::kNoError)
 				break;
 		}
@@ -468,8 +498,12 @@ Common::Error NGIEngine::run() {
 		}
 
 		_system->updateScreen();
-		_system->delayMillis(timedUpdates ? 10 : 5);
+		_system->delayMillis(testmode_updatesPerFrame() > 1 ? 1 : timedUpdates ? 10 : 5);
 	}
+
+#ifdef USE_IMGUI
+	_system->setImGuiCallbacks(ImGuiCallbacks());
+#endif
 
 	if (usesXMLProject()) {
 		deleteModalObject();

@@ -31,6 +31,7 @@
 #include "ngi/fullpipe/arcadeinterface.h"
 #include "ngi/fullpipe/floaters.h"
 #include "ngi/fullpipe/taskmanager.h"
+#include "ngi/fullpipe/testmode.h"
 
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/objectnames.h"
@@ -620,6 +621,7 @@ void NGIEngine::updateSceneLogic(uint32 elapsed) {
 	}
 	if (_taskManager)
 		_taskManager->onUpdate(elapsed);
+	testmode_update(elapsed);
 	// CInventoryController::OnUpdate runs the arcade interface
 	if (_arcadeInterface)
 		_arcadeInterface->update(elapsed);

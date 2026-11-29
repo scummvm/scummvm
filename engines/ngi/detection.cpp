@@ -40,6 +40,8 @@ static const DebugChannelDef debugFlagList[] = {
 	{NGI::kDebugInteractions, "interactions", "Interactions"},
 	{NGI::kDebugXML, "xml", "XML"},
 	{NGI::kDebugBounds, "bounds", "Outlines of the objects, hit regions and z controller"},
+	{NGI::kDebugInfo, "info", "Log the state of Dude (movement, phase, position) whenever it changes"},
+	{NGI::kDebugFast, "fast", "Six times faster game, for test runs"},
 	DEBUG_CHANNEL_END
 };
 
