@@ -593,9 +593,12 @@ void Scene8090::describeGinaVisit() {
 		return;
 	}
 	const byte variation = pendingGinaUpdate();
-	if (variation) {
-		_finale.ginaUpdates |= 1 << (variation - 1);
+	// Story updates use bits 0..2; the general recovery comment uses bit 3.
+	const byte updateMask = 1 << (variation ? variation - 1 : 3);
+	if (_finale.ginaUpdates & updateMask) {
+		return;
 	}
+	_finale.ginaUpdates |= updateMask;
 	say(40, variation);
 }
 
