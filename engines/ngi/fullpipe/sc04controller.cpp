@@ -42,6 +42,7 @@
 #include "ngi/fullpipe/exitmanager.h"
 #include "ngi/fullpipe/hintmanager.h"
 #include "ngi/fullpipe/objectnames.h"
+#include "ngi/fullpipe/map.h"
 #include "ngi/fullpipe/sc04controller.h"
 #include "ngi/fullpipe/scenes.h"
 #include "ngi/fullpipe/taskmanager.h"
@@ -531,7 +532,7 @@ void Sc04Controller::doManFall() {
 	_manFalls = false;
 	heroOnLadder() = false;
 	_scene->_behaviorController->enableAllQueuesForAni(hero(), 0);
-	warnOnce("CMap::SetObjState(PIC_MAP_P03, 1) (the map of the game is not ported)");
+	g_ngi->_map->setObjState(PIC_MAP_P03, 1);
 	setSaving(true);
 }
 
