@@ -34,6 +34,7 @@
 #include "ngi/fullpipe/chaptermanager.h"
 #include "ngi/font.h"
 #include "ngi/fullpipe/taskmanager.h"
+#include "ngi/fullpipe/sc03controller.h"
 
 namespace NGI {
 
@@ -50,12 +51,21 @@ static GameVar *scene03_eggVariable(const char *name) {
 // Android: hint over the scene with the eggs still needed (CSc03Controller +244 time, +248 text)
 static const int kEatenHintDuration = 4000;
 
+// CSc03Controller::OnShow: after CFPController::OnShow the margins and offsets of the camera (the rest is in scene03_initScene)
+void Sc03Controller::onShow() {
+	FPController::onShow();
+	_marginX = 300;
+	_marginY = 200;
+	_offsetX = 400;
+	_offsetY = 300;
+}
+
 // CSc03Controller::OnRender: a cloud with the text at a fixed place of the screen
-static void scene03_render(Scene &scene) {
+void Sc03Controller::onRender(Common::Point) {
 	if (g_vars->scene03_hintTimer <= 0 || !g_vars->scene03_hintFont)
 		return;
 
-	if (PictureObject *cloud = scene.findPictureObjectById(23509, 0)) // 0x5BD5
+	if (PictureObject *cloud = _scene->findPictureObjectById(23509, 0)) // 0x5BD5
 		cloud->_picture->blitTo(g_ngi->_backgroundSurface, Common::Point(500, 200));
 	g_vars->scene03_hintFont->drawCentered(g_ngi->_backgroundSurface, Common::Rect(520, 215, 520 + 113, 215 + 71), g_vars->scene03_hintText);
 }
@@ -113,7 +123,6 @@ void scene03_initScene(Scene *sc) {
 		// CSc03Controller::OnShow: the hint over the scene is hidden
 		g_vars->scene03_hintTimer = -1;
 		g_vars->scene03_hintText.clear();
-		sc->_renderHook = scene03_render;
 	} else {
 		g_ngi->lift_setButton(sO_Level2, ST_LBN_2N);
 	}

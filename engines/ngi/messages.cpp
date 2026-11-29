@@ -24,6 +24,8 @@
 #include "ngi/objects.h"
 #include "ngi/messages.h"
 #include "ngi/modal.h"
+#include "ngi/scene.h"
+#include "ngi/scenecontroller.h"
 #include "ngi/statics.h"
 #include "ngi/gameloader.h"
 
@@ -522,7 +524,8 @@ bool MessageQueue::updateCmdPause(uint32 elapsed) {
 
 // CFPController::UpdateUserCmd: the queue goes on when the camera has reached the point
 bool MessageQueue::updateCmdUser() {
-	if (!_userCommand || sceneCamera_updateCmdScroll(_userCommand.get()))
+	if (!_userCommand || !g_ngi->_currentScene || !g_ngi->_currentScene->_controller ||
+			g_ngi->_currentScene->_controller->updateUserCmd(_userCommand.get(), 0))
 		return false;
 	_userCommand.reset();
 	update();

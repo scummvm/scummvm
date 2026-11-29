@@ -36,6 +36,7 @@
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/scenes.h"
+#include "ngi/fullpipe/fpcontroller.h"
 #include "ngi/font.h"
 #include "ngi/fullpipe/tremble.h"
 #include "ngi/interaction.h"
@@ -627,7 +628,7 @@ void NGIEngine::updateSceneLogic(uint32 elapsed) {
 		_arcadeInterface->update(elapsed);
 
 	if (_currentScene && _currentScene->_sceneId != SC_INTRO1)
-		sceneCamera_update(*_currentScene, elapsed);
+		sceneController(*_currentScene).onUpdate(elapsed);
 
 	const MessageHandler *handler = getMessageHandlerById(2);
 	if (!handler || !_currentScene || _currentScene->_sceneId == SC_INTRO1)
@@ -733,8 +734,10 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		if (_currentScene && _currentScene->_guiManager)
 			_currentScene->_guiManager->onHide();
 		_currentScene = scene;
+		scene->_currentEntranceId = entrance._id;
+		FPController &controller = sceneController(*scene);
 		if (scene->_sceneId != SC_INTRO1)
-			sceneCamera_onShow(*scene, entrance._id);
+			controller.onShow();
 		if (_aniMan && scene->_motionController) {
 			scene->_motionController->attachObject(_aniMan);
 			scene->_motionController->activate();

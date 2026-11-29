@@ -35,6 +35,7 @@
 #include "ngi/gameloader.h"
 #include "ngi/behavior.h"
 #include "ngi/fullpipe/taskmanager.h"
+#include "ngi/fullpipe/sc04controller.h"
 #include "ngi/sound.h"
 
 #include "common/formats/xmlparser.h"
@@ -51,9 +52,12 @@ static const int scene04_speakerPhases[] = {
 
 void sceneHandler04_putKozyawkaBack(AniObject *ani);
 static bool scene04_click(Common::Point pos);
-static void scene04_render(Scene &scene);
-static void scene04_updateScroll(Scene &scene);
-static bool scene04_canSwipeMan();
+
+// the camera follows the hero (CFPController +60) or not
+static void scene04_followHero(bool follow) {
+	sceneController(*g_ngi->_currentScene).setFollowHero(follow);
+}
+
 static void scene04_startArcade();
 static void scene04_stopArcade();
 static void scene04_winArcade();
@@ -280,10 +284,6 @@ void scene04_initScene(Scene *sc) {
 	g_ngi->initArcadeKeys("SC_4");
 
 	if (g_ngi->isAndroidFullPipe()) {
-		sc->_clickHook = scene04_click;
-		sc->_renderHook = scene04_render;
-		sc->_scrollHook = scene04_updateScroll;
-		sc->_canSwipeManHook = scene04_canSwipeMan;
 		g_vars->scene04_cameraLocked = false;
 		g_vars->scene04_demoScroll = false;
 		g_vars->scene04_hintPending = false;
@@ -303,19 +303,38 @@ void scene04_initScene(Scene *sc) {
 	}
 }
 
+// CSc04Controller::OnShow: after CFPController::OnShow the margins and offsets of the camera (the rest is in scene04_initScene)
+void Sc04Controller::onShow() {
+	FPController::onShow();
+	_marginX = 300;
+	_marginY = 200;
+	_offsetX = 400;
+	_offsetY = 300;
+}
+
 // CSc04Controller::OnRender: the arcade interface over the scene
-static void scene04_render(Scene &scene) {
+void Sc04Controller::onRender(Common::Point) {
 	g_ngi->arcadeInterface().render();
 }
 
 // CSc04Controller::CanSwipeMan: not while the camera is held
-static bool scene04_canSwipeMan() {
+bool Sc04Controller::canSwipeMan(float, float) {
 	return !g_vars->scene04_cameraLocked;
+}
+
+// CSc04Controller::OnMouseLKeyUp: the ladder, the plank and the hero on the ladder, between the swipe and the tap of the base class
+// (ADAPTATION: in the original the base call comes first and includes the tap, see FPController::onMouseLKeyUp)
+bool Sc04Controller::onMouseLKeyUp(uint32 id, float x, float y) {
+	if (onMouseLKeyUpSwipe(x, y))
+		return true;
+	if (scene04_click(Common::Point(x - _scene->_x, y - _scene->_y)))
+		return true;
+	return onTap(x, y);
 }
 
 // CSc04Controller::UpdateScroll: while the arcade runs or the hand moves, the camera is held at x 380 (the jar, the plank and the ladder
 // are in view); the camera follows the hero again when neither the ladder nor the arcade are used and no demo scroll is running
-static void scene04_updateScroll(Scene &scene) {
+void Sc04Controller::updateScroll() {
 	if (!g_vars->scene04_dudeOnLadder && !g_vars->scene04_soundPlaying)
 		g_vars->scene04_cameraLocked = false;
 
@@ -325,14 +344,14 @@ static void scene04_updateScroll(Scene &scene) {
 
 	if (g_vars->scene04_cameraLocked) {
 		if (handMoves || (g_vars->scene04_soundPlaying && g_ngi->_aniMan)) {
-			sceneCamera_setFollowHero(false);
-			if (fabsf(scene._x - 380.0f) > 3.0f)
-				sceneCamera_setScrollTarget(380.0f - scene._x);
+			setFollowHero(false);
+			if (fabsf(_scene->_x - 380.0f) > 3.0f)
+				setScrollTarget(380.0f - _scene->_x);
 		}
 	} else if (!g_vars->scene04_demoScroll) {
-		sceneCamera_setFollowHero(true);
+		setFollowHero(true);
 	}
-	sceneCamera_updateScroll(scene);
+	FPController::updateScroll();
 }
 
 bool sceneHandler04_friesAreWalking() {
@@ -1812,12 +1831,12 @@ static bool sceneHandler04_namedMessage(const Common::String &name, Command *ex)
 		MessageQueue *queue = g_ngi->_globalMessageQueueList->getMessageQueueById(ex->_parId);
 		if (g_ngi->getStateId(SC4_DEMO_SCROLL_STATE) == g_ngi->getStateValue(SC4_DEMO_SCROLL_STATE, SC4_DEMO_SCROLL_DONE)) {
 			g_vars->scene04_demoScroll = false;
-			sceneCamera_setFollowHero(true);
+			scene04_followHero(true);
 			while (queue && queue->getCount())
 				queue->removeCommand(queue->getCount() - 1, true);
 		} else {
 			g_vars->scene04_demoScroll = true;
-			sceneCamera_setFollowHero(false);
+			scene04_followHero(false);
 			g_ngi->setState(SC4_DEMO_SCROLL_STATE, g_ngi->getStateValue(SC4_DEMO_SCROLL_STATE, SC4_DEMO_SCROLL_DONE));
 			if (queue) {
 				for (const char *x : { "800", "0" }) {
@@ -1848,7 +1867,7 @@ static bool sceneHandler04_namedMessage(const Common::String &name, Command *ex)
 	}
 	if (name == "MSG_SC4_DEMO_SCROLL_END") {
 		g_vars->scene04_demoScroll = false;
-		sceneCamera_setFollowHero(true);
+		scene04_followHero(true);
 		return true;
 	}
 	if (name == "MSG_SC4_SHOW_HINT") {

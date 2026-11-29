@@ -134,21 +134,6 @@ int global_messageHandler3(Command *cmd);
 int global_messageHandler4(Command *cmd);
 void global_messageHandler_handleSound(Command *cmd);
 void executeUserCommand(Command *cmd);
-/** CFPController::OnRenderBottom / OnRenderTop: what every scene draws around its objects */
-void renderSceneBottom(Scene &scene);
-void renderSceneTop(Scene &scene);
-/** The camera of the Android scenes (CFPController::DefaultScroll, TestScroll, LimitScroll, CheckBorders) */
-void sceneCamera_onShow(Scene &scene, int entranceId);
-void sceneCamera_update(Scene &scene, uint32 elapsed);
-/** CFPController::UpdateScroll, what the UpdateScroll of a scene controller calls at its end */
-void sceneCamera_updateScroll(Scene &scene);
-/** The camera fields of CFPController that the scene controllers change: +60 (follow the hero), +52 (the scroll target) */
-void sceneCamera_setFollowHero(bool follow);
-void sceneCamera_setScrollTarget(float dx);
-/** CFPController::UpdateCmdScroll: true while the camera has not reached the point of the SET_SCROLL command yet */
-bool sceneCamera_updateCmdScroll(const Command *cmd);
-/** CFPController::OnMouseLKeyUp: a tap on the scene (interaction or walking), true when it was handled */
-bool sceneController_click(Common::Point pos);
 
 
 /** Pixels beyond each side of the 800x600 area on a 16:9 screen (CRender::AdjustSize) */

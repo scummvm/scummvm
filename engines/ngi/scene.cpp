@@ -22,6 +22,7 @@
 #include "math/utils.h"
 
 #include "ngi/ngi.h"
+#include "ngi/scenecontroller.h"
 #include "ngi/fullpipe/fpcontroller.h"
 
 #include "ngi/objects.h"
@@ -253,8 +254,6 @@ void Scene::onGuiEvent(const Common::String &id, const Common::String &event) {
 }
 
 Scene::~Scene() {
-	delete _fpController;
-
 	if (_guiManager)
 		_guiManager->unload();
 
@@ -652,7 +651,8 @@ void Scene::render(bool clear) {
 
 		// CScene::Render: the controller draws its bottom layer, then come the objects with z >= 0 (sorted from the back to the
 		// front), the scene hook (OnRender), the GUI, the physics, the objects with z < 0 and the top layer of the controller
-		renderSceneBottom(*this);
+		if (_controller)
+			_controller->onRenderBottom(Common::Point(_x, _y));
 		bool renderedLayer = false;
 		for (GameObject *object : visibleObjects) {
 			if (!renderedLayer && object->_z < 0) {
@@ -666,7 +666,8 @@ void Scene::render(bool clear) {
 		}
 		if (!renderedLayer)
 			renderMiddleLayer();
-		renderSceneTop(*this);
+		if (_controller)
+			_controller->onRenderTop(Common::Point(_x, _y));
 		if (DebugMan.isDebugChannelEnabled(kDebugBounds))
 			renderDebug();
 		return;
@@ -727,9 +728,15 @@ void Scene::renderDebug() {
 	// CMotion8Controller::RenderDbg (the grid) has no counterpart yet
 }
 
+// CScene::SetController: the scene keeps the controller, the controller its scene
+void Scene::setController(ISceneController *controller) {
+	_controller.reset(controller);
+	controller->_scene = this;
+}
+
 void Scene::renderMiddleLayer() {
-	if (_renderHook)
-		_renderHook(*this);
+	if (_controller)
+		_controller->onRender(Common::Point(_x, _y));
 	if (_guiManager)
 		_guiManager->render(g_ngi->_backgroundSurface);
 	if (_physListener)

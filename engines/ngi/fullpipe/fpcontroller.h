@@ -24,30 +24,39 @@
 
 #include "common/scummsys.h"
 
+#include "ngi/scenecontroller.h"
+
 namespace NGI {
 
 class AniObject;
-class Command;
-class MessageQueue;
-class Scene;
 
 /** CFPController: base of the scene controllers; offsets in the comments are the original's */
-class FPController {
+class FPController : public ISceneController {
 public:
-	explicit FPController(Scene &scene);
-	virtual ~FPController() {}
+	explicit FPController(int sceneId);
 
-	// CFPController::OnShow, the camera part, and EnableArcadeButton
-	void onShow(int entranceId);
-	// CFPController::OnUpdate, the camera loop: UpdateScroll, TestScroll every 10 ms, then TestSwipe
-	void updateCamera(uint32 elapsed);
+	// ISceneController overrides of CFPController
+	/** CFPController::OnShow (camera part), EnableArcadeButton */
+	void onShow() override;
+	/** CFPController::OnUpdate: UpdateScroll, TestScroll every 10 ms, TestSwipe */
+	void onUpdate(uint32 elapsed) override;
+	void onRenderBottom(Common::Point scroll) override;
+	void onRenderTop(Common::Point scroll) override;
+	bool onMouseLKeyDown(uint32 id, float x, float y) override;
+	/** The swipe part of CFPController::OnMouseLKeyUp, then the tap (onTap) unless the touch was a swipe or a scroll */
+	bool onMouseLKeyUp(uint32 id, float x, float y) override;
+	bool updateUserCmd(Command *cmd, uint32 elapsed) override;
+	/** The tap of CFPController::OnMouseLKeyUp (position in scene coordinates): an interaction of the object under the finger, else the hero walks to the point */
+	bool onTap(float x, float y);
 
-	// the camera
-	void updateScroll();
-	void defaultScroll();
-	bool touchScroll();
+	// virtual methods that CFPController adds (vtable slots from 0x2DE258)
+	virtual bool canSwipeMan(float x, float y) { return true; }
+	virtual void updateScroll();
+	virtual void limitScroll();
+	virtual void defaultScroll();
+	virtual bool touchScroll();
+
 	void testScroll();
-	void limitScroll();
 	int checkBorders(float cursorX, float cursorY) const;
 	bool isScrollXScene() const;
 	bool isScrollYScene() const;
@@ -71,12 +80,6 @@ public:
 	/** CFPController::MctlStartMove */
 	MessageQueue *mctlStartMove(int x, int y, bool fuzzy, int staticsId, bool mirror);
 
-	// mouse (the touch of the original: the position is in scene coordinates)
-	bool onMouseLKeyDown(float x, float y);
-	/** The swipe part of CFPController::OnMouseLKeyUp; true when the touch was a swipe or a scroll and must not be handled as a tap */
-	bool onMouseLKeyUpSwipe(float x, float y);
-	/** The last part of CFPController::OnMouseLKeyUp: the tap walks the hero */
-	bool onTapWalk(float x, float y);
 
 	/** The camera fields that a scene controller changes (CSc04Controller::UpdateScroll ...) */
 	void setFollowHero(bool follow);
@@ -85,13 +88,16 @@ public:
 	bool isTouching() const { return _touching; }
 	bool wasDragged() const { return _dragged; }
 
-private:
+protected:
+	/** The swipe part of CFPController::OnMouseLKeyUp: true when the touch was a swipe or a scroll and must not be handled as a tap */
+	bool onMouseLKeyUpSwipe(float x, float y);
+	/** The last part of the tap: the hero walks */
+	bool onTapWalk(float x, float y);
+
 	AniObject *hero() const;
 	float cursorX() const;
 	float cursorY() const;
 	float marginX() const;
-
-	Scene &_scene;
 
 	float _heroCenterX = 0; // +28
 	float _heroCenterY = 0; // +32
@@ -134,7 +140,10 @@ private:
 	bool _swiped = false; // +212: a swipe was made, the tap is not handled
 };
 
-/** The controller of the scene (created when needed) */
+/** CSplashScreenController::CreateControllers for one scene */
+void createSceneController(int sceneId);
+
+/** CGame::AssignController: the controller of the scene, CFPController for the others */
 FPController &sceneController(Scene &scene);
 
 } // End of namespace NGI

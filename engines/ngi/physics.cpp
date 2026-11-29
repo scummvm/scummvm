@@ -830,7 +830,6 @@ void PhysDebugDraw::drawAABB(float *arg2, int *arg3) {
 }
 
 PhysController::PhysController() {
-	stub("PhysController::PhysController");
 }
 
 PhysRegistrator::PhysRegistrator() {

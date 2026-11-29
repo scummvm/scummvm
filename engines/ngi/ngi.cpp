@@ -357,13 +357,18 @@ bool NGIEngine::handleGuiEvent(const Common::Event &event) {
 		}
 		// CFPController::OnMouseLKeyDown/Up: the touch scrolls the scene or sends the hero to its end
 		const bool sceneTouch = usesXMLProject() && _currentScene->_sceneId != SC_INTRO1;
-		if (sceneTouch && event.type == Common::EVENT_LBUTTONDOWN && (!manager || !manager->hit(event.mouse)))
-			sceneController(*_currentScene).onMouseLKeyDown(event.mouse.x + _currentScene->_x, event.mouse.y + _currentScene->_y);
-		bool swiped = false;
-		if (sceneTouch && event.type == Common::EVENT_LBUTTONUP)
-			swiped = sceneController(*_currentScene).onMouseLKeyUpSwipe(event.mouse.x + _currentScene->_x, event.mouse.y + _currentScene->_y);
-		if (event.type == Common::EVENT_LBUTTONUP && (!manager || !manager->hit(event.mouse)) && sceneTouch)
-			return !swiped && sceneController_click(event.mouse);
+		const bool onGui = manager && manager->hit(event.mouse);
+		FPController &controller = sceneController(*_currentScene);
+		const float sceneX = event.mouse.x + _currentScene->_x;
+		const float sceneY = event.mouse.y + _currentScene->_y;
+		if (sceneTouch && event.type == Common::EVENT_LBUTTONDOWN && !onGui)
+			controller.onMouseLKeyDown(0, sceneX, sceneY);
+		if (sceneTouch && event.type == Common::EVENT_LBUTTONUP) {
+			if (onGui)
+				controller.resetSwipeParams(); // the touch started on the scene and ended over a button
+			else
+				return controller.onMouseLKeyUp(0, sceneX, sceneY);
+		}
 		if (!manager)
 			return false;
 		GuiManager &gui = *manager;

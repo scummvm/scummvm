@@ -28,6 +28,7 @@
 #include "ngi/modal.h"
 #include "ngi/motion.h"
 #include "ngi/fullpipe/scenes.h"
+#include "ngi/fullpipe/fpcontroller.h"
 #include "ngi/statics.h"
 #include "common/formats/xmlparser.h"
 
@@ -240,7 +241,8 @@ public:
 			if (!picture || picture->_id != pipe)
 				return false;
 			root->setSubVarAsInt("Scene1ExitsDisabled", 0);
-			if (!sceneController_click(pos)) {
+			Scene &scene = *g_ngi->_currentScene;
+			if (!sceneController(scene).onTap(pos.x + scene._x, pos.y + scene._y)) {
 				root->setSubVarAsInt("Scene1ExitsDisabled", 1);
 				return false;
 			}

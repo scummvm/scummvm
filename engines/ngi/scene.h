@@ -93,16 +93,11 @@ class Scene : public Background {
 	Common::ScopedPtr<Motion8Controller> _motion8Controller;
 	/** XML ZCONTROLLER (CScene+72) */
 	Common::ScopedPtr<ZController> _zController;
-	/** CScNNController::OnRender: what the logic of the scene draws between the layers (CScene::Render, controller slot 25) */
-	void (*_renderHook)(Scene &) = nullptr;
-	/** CScNNController::OnMouseLKeyUp before the tap handler of CFPController: true when the scene handled the tap (position in screen coordinates) */
-	bool (*_clickHook)(Common::Point) = nullptr;
-	/** CScNNController::UpdateScroll: replaces the default scroll of CFPController, it ends with sceneCamera_updateScroll() */
-	void (*_scrollHook)(Scene &) = nullptr;
-	/** CScNNController::CanSwipeMan: false while the scene controller does not want the touch to scroll or swipe */
-	bool (*_canSwipeManHook)() = nullptr;
-	/** CFPController, created by sceneController() */
-	class FPController *_fpController = nullptr;
+	/** CScene +48 (SetController): the logic of the scene, owned here */
+	Common::ScopedPtr<class ISceneController> _controller;
+	void setController(ISceneController *controller);
+	/** CScene +392 (GetCurrentEntranceId): the entrance the scene was shown through, 0 if none */
+	int _currentEntranceId = 0;
 	void (*_guiEventHandler)(Scene &, const Common::String &, const Common::String &) = nullptr;
 	void onGuiEvent(const Common::String &id, const Common::String &event);
 	Common::Array<MessageQueue *> _messageQueues;
