@@ -148,6 +148,7 @@ Vars::Vars() {
 	scene04_springOffset = 0;
 	scene04_lastKozyawka = nullptr;
 	scene04_springDelay = 0;
+	scene04_tickTime = 0;
 	scene04_bottleY = 0;
 	scene04_ladderOffset = 0;
 

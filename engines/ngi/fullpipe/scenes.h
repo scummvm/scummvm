@@ -325,6 +325,7 @@ public:
 	int scene04_springOffset;
 	AniObject *scene04_lastKozyawka;
 	int scene04_springDelay;
+	uint32 scene04_tickTime; // Android: milliseconds not yet used by a Windows tick (83 ms)
 	int scene04_musicStage;
 
 

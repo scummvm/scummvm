@@ -1480,7 +1480,13 @@ int sceneHandler04(Command *ex) {
 
 			// Android: CFPController scrolls (UpdateScroll for the ladder), Scene::update drives behaviors
 			if (g_ngi->isAndroidFullPipe()) {
-				sceneHandler04_springWobble();
+				// CSc04Controller::RecalcSpring: one tick per update when 83 ms have passed, jar on the spring
+				g_vars->scene04_tickTime += ex->_param;
+				if (g_vars->scene04_tickTime > 83) {
+					g_vars->scene04_tickTime -= 83;
+					if (!g_vars->scene04_bottleIsDropped && g_ngi->getStateId(sO_Jar_4) == g_ngi->getStateValue(sO_Jar_4, sO_OnTheSpring))
+						sceneHandler04_springWobble();
+				}
 
 				if (g_vars->scene04_var07 && !g_vars->scene04_handIsDown)
 					sceneHandler04_leaveScene();
