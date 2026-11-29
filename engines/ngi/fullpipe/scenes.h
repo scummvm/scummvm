@@ -66,6 +66,10 @@ void scene03_initScene(Scene *sc);
 int sceneHandler03(Command *cmd);
 
 int scene04_updateCursor();
+/** CSc04Controller::OnMouseLKeyUp: click on the ladder, the plank or the hero on the ladder */
+bool scene04_click(Common::Point pos);
+/** CSc04Controller::SkipArcade */
+void scene04_skipArcade();
 void scene04_initScene(Scene *sc);
 int sceneHandler04(Command *cmd);
 

@@ -51,7 +51,6 @@ static const int scene04_speakerPhases[] = {
 };
 
 void sceneHandler04_putKozyawkaBack(AniObject *ani);
-static bool scene04_click(Common::Point pos);
 
 // the camera follows the hero (CFPController +60) or not
 static void scene04_followHero(bool follow) {
@@ -301,57 +300,6 @@ void scene04_initScene(Scene *sc) {
 		if (!settings.loadFile("data/sc_4_settings.xml") || !settings.parse())
 			warning("Could not read sc_4_settings.xml");
 	}
-}
-
-// CSc04Controller::OnShow: after CFPController::OnShow the margins and offsets of the camera (the rest is in scene04_initScene)
-void Sc04Controller::onShow() {
-	FPController::onShow();
-	_marginX = 300;
-	_marginY = 200;
-	_offsetX = 400;
-	_offsetY = 300;
-}
-
-// CSc04Controller::OnRender: the arcade interface over the scene
-void Sc04Controller::onRender(Common::Point) {
-	g_ngi->arcadeInterface().render();
-}
-
-// CSc04Controller::CanSwipeMan: not while the camera is held
-bool Sc04Controller::canSwipeMan(float, float) {
-	return !g_vars->scene04_cameraLocked;
-}
-
-// CSc04Controller::OnMouseLKeyUp: the ladder, the plank and the hero on the ladder, between the swipe and the tap of the base class
-// (ADAPTATION: in the original the base call comes first and includes the tap, see FPController::onMouseLKeyUp)
-bool Sc04Controller::onMouseLKeyUp(uint32 id, float x, float y) {
-	if (onMouseLKeyUpSwipe(x, y))
-		return true;
-	if (scene04_click(Common::Point(x - _scene->_x, y - _scene->_y)))
-		return true;
-	return onTap(x, y);
-}
-
-// CSc04Controller::UpdateScroll: while the arcade runs or the hand moves, the camera is held at x 380 (the jar, the plank and the ladder
-// are in view); the camera follows the hero again when neither the ladder nor the arcade are used and no demo scroll is running
-void Sc04Controller::updateScroll() {
-	if (!g_vars->scene04_dudeOnLadder && !g_vars->scene04_soundPlaying)
-		g_vars->scene04_cameraLocked = false;
-
-	const bool handMoves = g_vars->scene04_hand && (g_vars->scene04_hand->_flags & 4) && g_vars->scene04_hand->_movement;
-	if (handMoves)
-		g_vars->scene04_cameraLocked = true;
-
-	if (g_vars->scene04_cameraLocked) {
-		if (handMoves || (g_vars->scene04_soundPlaying && g_ngi->_aniMan)) {
-			setFollowHero(false);
-			if (fabsf(_scene->_x - 380.0f) > 3.0f)
-				setScrollTarget(380.0f - _scene->_x);
-		}
-	} else if (!g_vars->scene04_demoScroll) {
-		setFollowHero(true);
-	}
-	FPController::updateScroll();
 }
 
 bool sceneHandler04_friesAreWalking() {
@@ -1555,7 +1503,7 @@ void sceneHandler04_doWinArcade() {
 }
 
 // CSc04Controller::OnMouseLKeyUp: the ladder, the plank, the hero on the ladder
-static bool scene04_click(Common::Point pos) {
+bool scene04_click(Common::Point pos) {
 	Scene &scene = *g_ngi->_currentScene;
 	const int x = pos.x + scene._x;
 	const int y = pos.y + scene._y;
@@ -1713,8 +1661,8 @@ static void scene04_winArcade() {
 	scene04_finishArcadeTask();
 }
 
-// CSc04Controller::SkipArcade (the skip button): the clock closes, the hand takes the bottle and the arcade stops
-void Sc04Controller::skipArcade() {
+// CSc04Controller::SkipArcade (skip button): the clock closes, the hand takes the bottle
+void scene04_skipArcade() {
 	g_ngi->arcadeInterface().scrollOut();
 	g_vars->scene04_clock->setStatic(ST_CLK_CLOSED);
 	scene04_stopQueue(QU_SC4_GOCLOCK);

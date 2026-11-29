@@ -42,6 +42,7 @@
 #include "ngi/fullpipe/exitmanager.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/sc04controller.h"
+#include "ngi/fullpipe/scenes.h"
 #include "ngi/fullpipe/taskmanager.h"
 #include "ngi/fullpipe/tutorialmanager.h"
 
@@ -1776,6 +1777,62 @@ void Sc04Controller::onMessage(const Common::String &message, const Common::Stri
 		return;
 	}
 	FPController::onMessage(message, param, queue);
+}
+
+// CSc04Controller::OnShow: after CFPController::OnShow the camera margins and offsets
+void Sc04Controller::onShow() {
+	FPController::onShow();
+	_marginX = 300;
+	_marginY = 200;
+	_offsetX = 400;
+	_offsetY = 300;
+}
+
+// CSc04Controller::OnRender: the arcade interface over the scene
+void Sc04Controller::onRender(Common::Point) {
+	g_ngi->arcadeInterface().render();
+}
+
+// CSc04Controller::CanSwipeMan: not while the camera is held
+bool Sc04Controller::canSwipeMan(float, float) {
+	return !g_vars->scene04_cameraLocked;
+}
+
+// CSc04Controller::UpdateScroll: camera held at x 380 while the arcade runs or the hand moves;
+// follows the hero again when no ladder, arcade or demo scroll is active
+void Sc04Controller::updateScroll() {
+	if (!g_vars->scene04_dudeOnLadder && !g_vars->scene04_soundPlaying)
+		g_vars->scene04_cameraLocked = false;
+
+	const bool handMoves = g_vars->scene04_hand && (g_vars->scene04_hand->_flags & 4) && g_vars->scene04_hand->_movement;
+	if (handMoves)
+		g_vars->scene04_cameraLocked = true;
+
+	if (g_vars->scene04_cameraLocked) {
+		if (handMoves || (g_vars->scene04_soundPlaying && g_ngi->_aniMan)) {
+			setFollowHero(false);
+			if (fabsf(_scene->_x - 380.0f) > 3.0f)
+				setScrollTarget(380.0f - _scene->_x);
+		}
+	} else if (!g_vars->scene04_demoScroll) {
+		setFollowHero(true);
+	}
+	FPController::updateScroll();
+}
+
+// CSc04Controller::OnMouseLKeyUp: the ladder, the plank and the hero on the ladder, between the swipe and the tap of the base class
+// (ADAPTATION: in the original the base call comes first and includes the tap, see FPController::onMouseLKeyUp)
+bool Sc04Controller::onMouseLKeyUp(uint32 id, float x, float y) {
+	if (onMouseLKeyUpSwipe(x, y))
+		return true;
+	if (scene04_click(Common::Point(x - _scene->_x, y - _scene->_y)))
+		return true;
+	return onTap(x, y);
+}
+
+// CSc04Controller::SkipArcade (skip button): the Windows handler logic (scene04_skipArcade)
+void Sc04Controller::skipArcade() {
+	scene04_skipArcade();
 }
 
 } // End of namespace NGI
