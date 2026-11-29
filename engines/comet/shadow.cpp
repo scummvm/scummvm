@@ -846,7 +846,11 @@ void CometEngine::playSample(int sampleIndex, int loopCount) {
 
 void CometEngine::drawTextIllsmouth() {
 	byte *text = _textReader->getString(2, 36);
-	_screen->drawTextOutlined((320 - _screen->getTextWidth(text)) / 2, 180, text, 7, 0);
+	int width = _screen->getTextWidth(text);
+	// The CD measures the string from its leading '*' marker (the text reader skips it) but draws from the next character
+	if (!isFloppy())
+		width += _screen->getTextWidth((const byte *)"*");
+	_screen->drawTextOutlined((320 - width) / 2, 180, text, 7, 0);
 	_scriptVars[11]++;
 }
 
