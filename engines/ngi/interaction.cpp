@@ -119,7 +119,12 @@ bool InteractionController::handleInteraction(AniObject *subj, GameObject *obj, 
 				y += size.y / 2 - anchor.y;
 			}
 			if (x != subj->_x || y != subj->_y) {
-				queue.reset(getCurrSceneSc2MotionController()->makeQueue(subj, x, y, 0, action->_heroStaticId, action->_heroMirror));
+				// CFPController::ExecCmdMctl (the GO_MCTL command of the interaction) walks with the fuzzy flag set: the point has to be on the
+				// graph (within 3 pixels of a link) and Dude arrives exactly there, the last walk is stretched to it
+				MotionController *controller = getCurrSceneSc2MotionController();
+				queue.reset(controller->makeQueue(subj, x, y, 1, action->_heroStaticId, action->_heroMirror));
+				if (!queue)
+					queue.reset(controller->makeQueue(subj, x, y, 0, action->_heroStaticId, action->_heroMirror));
 				if (!queue)
 					return false;
 			}
