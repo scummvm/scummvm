@@ -1406,6 +1406,17 @@ void sceneHandler04_testPlank(Command *ex) {
 }
 
 void sceneHandler04_updateBottle() {
+	if (g_ngi->isAndroidFullPipe()) {
+		// CSc04Controller::DoUpdateBottlePosition: the spring center is 108 px under the hand frame
+		const Common::Rect hand = g_vars->scene04_hand->getBounds();
+		const Common::Rect spring = g_vars->scene04_spring->getBounds();
+		const int delta = hand.bottom + 108 - (spring.top + spring.height() / 2);
+
+		sceneHandler04_bottleUpdateObjects(delta);
+		g_vars->scene04_spring->setPos(g_vars->scene04_spring->_x, g_vars->scene04_spring->_y + delta);
+		return;
+	}
+
 	int yoff;
 
 	if (g_vars->scene04_hand->_movement)
