@@ -1082,6 +1082,14 @@ void Scene::updateScrolling2() {
 	}
 }
 
+GameObject *Scene::findGameObjectAtPos(int x, int y) {
+	PictureObject *picture = findPictureObjectAtPos(x, y);
+	AniObject *actor = findAniObjectAtPos(x, y);
+	if (actor && (!picture || actor->_z < picture->_z))
+		return actor;
+	return picture;
+}
+
 AniObject *Scene::findAniObjectAtPos(int x, int y) {
 	AniObject *res = nullptr;
 

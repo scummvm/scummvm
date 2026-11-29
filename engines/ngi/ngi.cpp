@@ -34,6 +34,7 @@
 
 #include "ngi/ngi.h"
 #include "ngi/scenecontroller.h"
+#include "ngi/fullpipe/lift.h"
 #include "ngi/fullpipe/arcadeinterface.h"
 #include "ngi/fullpipe/fpcontroller.h"
 #include "ngi/fullpipe/chaptermanager.h"

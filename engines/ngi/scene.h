@@ -165,6 +165,8 @@ class Scene : public Background {
 	AniObject *findAniObjectAtPos(int x, int y);
 	PictureObject *findPictureObjectAtPos(int x, int y);
 	int getPictureObjectIdAtPos(int x, int y);
+	/** The object under a point: the animation unless a picture is in front of it */
+	GameObject *findGameObjectAtPos(int x, int y);
 
 	void initObjectCursors(const char *name);
 

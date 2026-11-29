@@ -422,6 +422,7 @@ public:
 
 	void getAllInventory();
 
+	Common::ScopedPtr<class Lift> _liftManager;
 	AniObject *_lastLiftButton;
 	MessageQueue *_liftEnterMQ;
 	MessageQueue *_liftExitMQ;
@@ -435,7 +436,8 @@ public:
 	void lift_setButton(const char *name, int state);
 	void lift_resetButtons();
 	/** Android: opens the panel with the buttons of the lift of the scene (CLift::SwitchToBigView) */
-	bool lift_switchToBigView();
+	/** CSingleton<CLift>::GetInst (Android; the Windows game has the lift_ functions) */
+	class Lift &lift();
 	void lift_init(Scene *sc, int qu1, int qu2);
 	void lift_setButtonStatics(Scene *sc, int buttonId);
 	void lift_exitSeq(Command *ex);

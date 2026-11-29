@@ -40,6 +40,8 @@ public:
 	void onShow() override;
 	/** CFPController::OnUpdate: UpdateScroll, TestScroll every 10 ms, TestSwipe */
 	void onUpdate(uint32 elapsed) override;
+	/** CFPController::OnMessage: lift messages, MSG_SET_SAVING, MSG_RESETDEST only */
+	void onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) override;
 	/** CFPController::OnGuiEvent: BTN_SKIP_ARCADE skips the arcade and hides the button */
 	void onGuiEvent(const Common::String &id, const Common::String &event) override;
 	void onRenderBottom(Common::Point scroll) override;

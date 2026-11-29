@@ -84,6 +84,7 @@ MODULE_OBJS = \
 	fullpipe/fpcontroller.o \
 	fullpipe/inventorycontroller.o \
 	fullpipe/lift.o \
+	fullpipe/liftcontroller.o \
 	fullpipe/notebook.o \
 	fullpipe/scene01.o \
 	fullpipe/scene02.o \

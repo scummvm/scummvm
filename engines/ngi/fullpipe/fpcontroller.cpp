@@ -36,6 +36,7 @@
 #include "ngi/fullpipe/scenes.h"
 #include "ngi/fullpipe/taskmanager.h"
 #include "ngi/fullpipe/fpcontroller.h"
+#include "ngi/fullpipe/lift.h"
 #include "ngi/guimanager.h"
 #include "ngi/inventory.h"
 #include "ngi/fullpipe/tremble.h"
@@ -781,6 +782,30 @@ bool FPController::onMouseLKeyUp(uint32 id, float x, float y) {
 	return onTap(x, y);
 }
 
+// CFPController::OnMessage. Ported: the messages of the lift (CLift), MSG_SET_SAVING (CBaseSettings::SetSaving is a STUB) and the lift part of MSG_RESETDEST.
+// Not ported: the rest of MSG_RESETDEST (the hero's queue), INVENTORY_ITEM_*, INTERACT_*, CHEATER_*, the tutorial and the other messages.
+void FPController::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
+	if (message == "MSG_LIFT_CLICKBUTTON") {
+		g_ngi->lift().onClickButton();
+	} else if (message == "MSG_LIFT_CLOSEDOOR") {
+		g_ngi->lift().closeDoorAndGo();
+	} else if (message == "MSG_LIFT_GO") {
+		g_ngi->lift().onGo();
+	} else if (message == "MSG_LIFT_EXITLIFT") {
+		g_ngi->lift().exitLift(queue);
+	} else if (message == "MSG_LIFT_STARTEXITQUEUE") {
+		g_ngi->lift().startExitQueue();
+	} else if (message == "MSG_SET_SAVING") {
+		static bool warned = false;
+		if (!warned) {
+			warned = true;
+			warning("STUB/untested: CBaseSettings::SetSaving (the saves are not blocked while the lift moves)");
+		}
+	} else if (message == "MSG_RESETDEST") {
+		g_ngi->lift().onResetDest(queue);
+	}
+}
+
 // CFPController::OnGuiEvent
 void FPController::onGuiEvent(const Common::String &id, const Common::String &event) {
 	if (event == "unpress" && id == "BTN_SKIP_ARCADE") {
@@ -816,13 +841,11 @@ bool FPController::onTap(float tapX, float tapY) {
 	const Common::Point pos(tapX, tapY);
 	PictureObject *picture = scene.findPictureObjectAtPos(pos.x, pos.y);
 	AniObject *actor = scene.findAniObjectAtPos(pos.x, pos.y);
-	GameObject *target = picture;
-	if (actor && (!picture || actor->_z < picture->_z))
-		target = actor;
+	GameObject *target = scene.findGameObjectAtPos(pos.x, pos.y);
 	debugC(2, kDebugSceneLogic, "FPController::onTap: %d,%d picture %d (z %d) actor %d (z %d)", pos.x, pos.y, picture ? picture->_id : 0, picture ? picture->_z : 0,
 		actor ? actor->_id : 0, actor ? actor->_z : 0);
 	// CLift::OnButtonUp: the lift door and the areas GD_SC3_LIFT ... GD_SC38_LIFT open the panel of the lift buttons
-	if (target && g_ngi->isAndroidFullPipe() && (target->_id == ANI_LIFT || (target->_id >= 23116 && target->_id <= 23125)) && g_ngi->lift_switchToBigView())
+	if (target && g_ngi->isAndroidFullPipe() && (target->_id == ANI_LIFT || (target->_id >= 23116 && target->_id <= 23125)) && g_ngi->lift().onButtonUp(target))
 		return true;
 
 	if (target) {
