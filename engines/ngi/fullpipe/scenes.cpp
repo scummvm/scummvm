@@ -31,7 +31,7 @@
 #include "ngi/fullpipe/arcadeinterface.h"
 #include "ngi/fullpipe/floaters.h"
 #include "ngi/fullpipe/taskmanager.h"
-#include "ngi/fullpipe/testmode.h"
+#include "ngi/debugger/testmode.h"
 
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/objectnames.h"

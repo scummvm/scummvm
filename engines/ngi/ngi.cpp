@@ -42,7 +42,7 @@
 #include "ngi/fullpipe/taskmanager.h"
 #include "ngi/fullpipe/exitmanager.h"
 #include "ngi/fullpipe/tutorialmanager.h"
-#include "ngi/fullpipe/testmode.h"
+#include "ngi/debugger/testmode.h"
 #include "ngi/debugger/debugtools.h"
 #include "ngi/fullpipe/tremble.h"
 #include "ngi/detection.h"

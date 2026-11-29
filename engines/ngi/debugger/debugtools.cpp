@@ -26,7 +26,7 @@
 #include "common/system.h"
 
 #include "ngi/ngi.h"
-#include "ngi/fullpipe/testmode.h"
+#include "ngi/debugger/testmode.h"
 
 #include "ngi/debugger/debugtools.h"
 #include "ngi/debugger/dt-internal.h"

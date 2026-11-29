@@ -33,13 +33,13 @@
 #include "ngi/scene.h"
 #include "ngi/statics.h"
 #include "ngi/fullpipe/constants.h"
-#include "ngi/fullpipe/testmode.h"
+#include "ngi/debugger/testmode.h"
 
 namespace NGI {
 
 namespace {
 
-// Places for Dude (scene id, spot, x, y): the spot 1 and the following are near the exits of the scene
+// Places for Dude (scene id, spot, x, y); spot 1 and up are near the exits
 struct Spot {
 	int sceneId;
 	int spot;

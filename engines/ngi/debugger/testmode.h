@@ -29,15 +29,8 @@
 
 namespace NGI {
 
-/**
- * Troubleshooting aids of the Android game, all switched on from the command line (docs/test-mode.md):
- *  --debugflags=imgui    the ImGui debugger (debugger/debugtools.cpp), with the Info window: the state of the game
- *  --debugflags=info     the state of Dude is logged as INFO lines (with -d1) whenever his movement or phase changes, no ImGui needed
- *  --debugflags=fast     the game runs six times faster (six updates of 42 ms per frame, no waiting), for test runs
- *  --boot-param=N        N = scene + 100 * spot: the scene N % 100, and Dude is moved to the spot (see testmode.cpp) as soon as he stands
- *                        after the entrance queue, with the camera on the spot: the walk to a place that is tested is skipped
- * In the test mode (the fast flag or a spot) the Info window of the ImGui debugger is open from the start.
- */
+/** Troubleshooting aids switched on from the command line: --debugflags=imgui, info, fast and
+ *  --boot-param=N (N = scene + 100 * spot), see docs/test-mode.md */
 struct TestInfo {
 	int frame = 0;
 	uint32 step = 0;

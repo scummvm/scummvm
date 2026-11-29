@@ -78,6 +78,7 @@ MODULE_OBJS = \
 	box2d/Dynamics/b2World.o \
 	box2d/Dynamics/b2WorldCallbacks.o \
 	box2d/Rope/b2Rope.o \
+	debugger/testmode.o \
 	fullpipe/achievements.o \
 	fullpipe/arcadeinterface.o \
 	fullpipe/chaptercontroller.o \
@@ -147,7 +148,6 @@ MODULE_OBJS = \
 	fullpipe/scenecontrollers.o \
 	fullpipe/scenes.o \
 	fullpipe/taskmanager.o \
-	fullpipe/testmode.o \
 	fullpipe/tremble.o \
 	fullpipe/tutorialcontroller.o \
 	fullpipe/tutorialmanager.o
