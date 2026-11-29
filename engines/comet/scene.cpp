@@ -446,6 +446,9 @@ void Scene::initBoundsMap() {
 					}
 				}
 			}
+		} else {
+			// a vertical segment writes nothing and leaves the segment's x in the register the final write reads
+			errorY = x1;
 		}
 	}
 
