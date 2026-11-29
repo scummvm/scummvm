@@ -118,6 +118,19 @@ private:
 
 	CUSTOM_XML_PARSER(Loader) {
 		XML_KEY(font)
+			// older CFont::CFont format (dlg.xml, dbg.xml, root Font): one texture, glyphs by rectangles
+			XML_PROP(texture, false)
+			XML_PROP(width, false)
+			XML_PROP(height, false)
+			XML_KEY(Char)
+				XML_PROP(char, true)
+				XML_PROP(tu, false)
+				XML_PROP(tv, false)
+				XML_PROP(tw, false)
+				XML_PROP(th, false)
+				XML_PROP(a, false)
+				XML_PROP(c, false)
+			KEY_END()
 			XML_KEY(info)
 				XML_PROP(face, false)
 				XML_PROP(size, false)
@@ -178,7 +191,37 @@ private:
 		KEY_END()
 	} PARSER_END()
 
-	bool parserCallback_font(ParserNode *) { return true; }
+	bool parserCallback_font(ParserNode *node) {
+		if (!node->values.contains("texture"))
+			return true;
+		Common::SharedPtr<Texture> page(new Texture());
+		page->loadPNG(_directory.join(node->values["texture"]), Dims());
+		if (page->getDimensions().x == 0)
+			return parserError("Missing bitmap font page");
+		_font._pages.push_back(page);
+		return true;
+	}
+
+	// CFont::CFont: glyph rect is (tu, tv, tw, th), no offset, advances by width; "a", "c" unused
+	bool parserCallback_Char(ParserNode *node) {
+		const int id = atoi(node->values["char"].c_str());
+		if (_font._glyphs.contains(id))
+			return true;
+		Glyph &g = _font._glyphs[id];
+		g.page = 0;
+		const int x = atoi(node->values.getValOrDefault("tu").c_str());
+		const int y = atoi(node->values.getValOrDefault("tv").c_str());
+		const int w = atoi(node->values.getValOrDefault("tw").c_str());
+		const int h = atoi(node->values.getValOrDefault("th").c_str());
+		const Dims size = _font._pages[0]->getDimensions();
+		if (x < 0 || y < 0 || w < 0 || h < 0 || x > size.x - w || y > size.y - h)
+			return parserError("Glyph outside bitmap font page");
+		g.source = Common::Rect(x, y, x + w, y + h);
+		g.advance = w;
+		_font._lineHeight = MAX(_font._lineHeight, h);
+		_font._maxWidth = MAX(_font._maxWidth, _font.getCharWidth(id));
+		return true;
+	}
 	bool parserCallback_pages(ParserNode *) { return true; }
 	bool parserCallback_chars(ParserNode *) { return true; }
 	bool parserCallback_kernings(ParserNode *) { return true; }
