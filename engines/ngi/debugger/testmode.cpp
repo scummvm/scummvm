@@ -20,8 +20,13 @@
  */
 
 
+#define FORBIDDEN_SYMBOL_EXCEPTION_getenv
+
 #include "common/debug-channels.h"
 #include "common/hash-str.h"
+
+#include "common/str-enc.h"
+#include "common/tokenizer.h"
 
 #include "ngi/ngi.h"
 #include "ngi/gameloader.h"
@@ -56,6 +61,52 @@ const Spot kSpots[] = {
 	{ SC_3, 1, 450, 440, 0, "scene 3: in front of the lift", 0 },
 	{ SC_4, 3, 1150, 476, 800, "scene 4: with the coin for the horn", ANI_INV_COIN },
 };
+
+// NGI_TEST_SETUP (environment): actions that are done once, when Dude stands after the entrance queue, separated by ";":
+//   state=Object:Value   the state of an object of the game (UTF-8 names, e.g. state=Мамаша:Играет)
+//   item=ANI_INV_COIN    an inventory item
+//   scroll=x,y           the camera
+bool g_setupDone = false;
+
+Common::String toGameEncoding(const Common::String &utf8) {
+	return Common::U32String(utf8, Common::kUtf8).encode(Common::kWindows1251);
+}
+
+void runSetup() {
+	const char *setup = getenv("NGI_TEST_SETUP");
+	if (!setup || !g_ngi->_currentScene)
+		return;
+	Common::StringTokenizer actions(setup, ";");
+	while (!actions.empty()) {
+		const Common::String action = actions.nextToken();
+		const int equals = action.findFirstOf('=');
+		if (equals == (int)Common::String::npos)
+			continue;
+		const Common::String key = action.substr(0, equals);
+		const Common::String value = action.substr(equals + 1);
+		if (key == "state") {
+			const int colon = value.findFirstOf(':');
+			if (colon == (int)Common::String::npos)
+				continue;
+			const Common::String object = toGameEncoding(value.substr(0, colon));
+			const Common::String state = toGameEncoding(value.substr(colon + 1));
+			warning("TESTMODE: state %s = %s", value.substr(0, colon).c_str(), value.substr(colon + 1).c_str());
+			g_ngi->setState(object, g_ngi->getStateValue(object, state.c_str()));
+		} else if (key == "item") {
+			warning("TESTMODE: item %s", value.c_str());
+			g_ngi->_inventory->addItem(value, 1);
+		} else if (key == "scroll") {
+			int x = 0;
+			int y = 0;
+			if (sscanf(value.c_str(), "%d,%d", &x, &y) == 2) {
+				warning("TESTMODE: camera %d, %d", x, y);
+				g_ngi->_currentScene->_x = x;
+				g_ngi->_currentScene->_y = y;
+				g_ngi->_sceneRect.moveTo(x, y);
+			}
+		}
+	}
+}
 
 int g_frame = 0;
 int g_spot = 0;
@@ -176,12 +227,19 @@ void testmode_update(uint32 elapsed) {
 		}
 	}
 
-	if (!g_spot || !hero || !g_ngi->_currentScene)
+	if ((g_setupDone && !g_spot) || !hero || !g_ngi->_currentScene)
 		return;
 
 	// Dude has to stand after the entrance queue
 	g_idleFrames = hero->_movement || hero->_messageQueueId ? 0 : g_idleFrames + 1;
 	if (g_idleFrames < 10)
+		return;
+
+	if (!g_setupDone) {
+		g_setupDone = true;
+		runSetup();
+	}
+	if (!g_spot)
 		return;
 
 	const Spot *spot = findSpot(g_ngi->_currentScene->_sceneId, g_spot);
