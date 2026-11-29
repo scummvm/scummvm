@@ -75,8 +75,11 @@ private:
 	RunawayAnimation _keyboardBrian, _keyboardButtons, _keyboardPlatform;
 	Common::Array<byte> _keyboardMask, _keyboardMaps;
 	RunawayAnimation _machineAmbientAnimation, _machineOverlayAnimation, _machineIndicator;
+	RunawayAnimation _portalAnimation;
 	byte _joshuaFrame = 0;
 	uint32 _joshuaTick = 0;
+	uint32 _portalStarted = 0;
+	bool _portalActive = false;
 	bool _joshuaTalking = false, _joshuaAnimating = false, _joshuaDown = false;
 	bool _keyboard = false, _reviewingMelody = false;
 	bool _noteSoundPlayed = false;

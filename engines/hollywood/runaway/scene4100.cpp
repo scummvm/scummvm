@@ -31,6 +31,8 @@ const byte kPressButtonFrames[] = {
 	0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0
 };
 
+const byte kDoorButtonFrames[] = {0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0};
+
 const byte kFreezeBatteryFrames[] = {
 	0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
 	19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38,
@@ -115,9 +117,15 @@ const char *Scene4100::actionCaptionVariant(byte id, bool look, byte item) const
 }
 
 bool Scene4100::loadCustomResources() {
-	return !museumChapter() || (_ambientAnimation.load(_archive, 4, 121) && _overlayAnimation.load(_archive, 5, 121) &&
+	if (!museumChapter()) {
+		return true;
+	}
+	Graphics::ManagedSurface scratch(1, 1, _screen.format);
+	return _archive.readVariableChunk(6, _foregroundPatch) && applyRunawayPatch(_foregroundPatch, scratch) &&
+		_ambientAnimation.load(_archive, 4, 121) && _overlayAnimation.load(_archive, 5, 121) &&
 		_leftMachineAnimation.load(_archive, 12, 42) && _rightMachineAnimation.load(_archive, 20, 45) &&
-		_computerAnimation.load(_archive, 9, 49) && _rejectionLight.load(_archive, 11, 7));
+		_computerAnimation.load(_archive, 9, 49) && _rejectionLight.load(_archive, 11, 7) &&
+		_monitorAnimation.load(_archive, 30, 5);
 }
 
 bool Scene4100::applyCustomBackgroundPatches() {
@@ -175,6 +183,9 @@ void Scene4100::advanceCustomGameplayLoop(uint32 delta) {
 	if (_now - _machineTick >= 80) {
 		_machineTick = _now;
 		_computerFrame = speaker() && !_cliveVisible ? _random.getRandomNumber(48) : 48;
+		if (_monitorActive) {
+			_monitorFrame = _random.getRandomNumber(4);
+		}
 		for (uint i = 0; i < 2; ++i) {
 			if (_museum.chamberOpen) {
 				_machinePosition[i] = MIN<uint>(i ? 405 : 512, _machinePosition[i] + 1);
@@ -218,6 +229,9 @@ void Scene4100::drawCustomBackgroundComposite(Graphics::ManagedSurface &viewport
 		}
 		(machine ? _rightMachineAnimation : _leftMachineAnimation).draw(viewport, index, _camera.x, 0);
 	}
+	if (_monitorActive) {
+		_monitorAnimation.draw(viewport, _monitorFrame, _camera.x, 0);
+	}
 	if (_cliveVisible) {
 		_cliveAnimation.draw(viewport, 17 + (speaker() ? speechFrame() : 0), _camera.x, 0);
 	}
@@ -230,6 +244,13 @@ void Scene4100::drawCustomBackgroundComposite(Graphics::ManagedSurface &viewport
 	}
 }
 
+void Scene4100::drawCustomForegroundComposite(Graphics::ManagedSurface &viewport) {
+	if (museumChapter()) {
+		// Native placement is 580 - cameraX in the room buffer, before viewport clipping.
+		applyRunawayPatch(_foregroundPatch, viewport, 0, 580 - 2 * _camera.x);
+	}
+}
+
 RunawayRoomScene::ActionResult Scene4100::dispatchCustomSceneAction(uint16 action) {
 	if (!museumChapter()) {
 		return kUnhandled;
@@ -239,8 +260,7 @@ RunawayRoomScene::ActionResult Scene4100::dispatchCustomSceneAction(uint16 actio
 		if (_skippingExit) {
 			finishCustomAnimation(451);
 		} else {
-			beginRoomAnimation(450, 21, 13, nullptr, 0, false);
-			_audio.playEffectAt(32, Common::Point(43, 200));
+			beginRoomAnimation(452, 31, 10, kDoorButtonFrames, ARRAYSIZE(kDoorButtonFrames), true, 60);
 		}
 		return kHandled;
 	case 305: // Look inside the thermal chamber.
@@ -338,6 +358,11 @@ RunawayRoomScene::ActionResult Scene4100::dispatchCustomSceneAction(uint16 actio
 
 void Scene4100::finishCustomAnimation(uint16 action) {
 	switch (action) {
+	case 452: // Open the door after Brian presses its control.
+		beginRoomAnimation(450, 21, 13, nullptr, 0, false);
+		_actionFrames.insert_at(0, 0);
+		_audio.playEffectAt(32, Common::Point(0, 200));
+		break;
 	case 450: // Keep the security door open while Brian leaves.
 		_actionAnimation.draw(_background, 12, 0, 0);
 		walkTo(Common::Point(0, 465), 0xff, true);
@@ -469,6 +494,9 @@ void Scene4100::finishCustomAnimation(uint16 action) {
 }
 
 void Scene4100::handleAnimationFrameHook() {
+	if (_roomAction == 452 && _actionStep == 10) {
+		_audio.playEffectAt(34, Common::Point(0, 200), 90);
+	}
 	if ((_roomAction == 308 || _roomAction == 340) && _actionStep == 12) {
 		_audio.playEffect(34, 90);
 	}
@@ -495,6 +523,8 @@ void Scene4100::finishCustomFilm() {
 		if (!applyPatch(28)) {
 			error("Cannot update Runaway scanner");
 		}
+		_monitorActive = true;
+		_monitorFrame = 0;
 		walkTo(Common::Point(915, 547), 4, true);
 		deferMuseumAction(413);
 		break;

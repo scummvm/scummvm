@@ -354,7 +354,7 @@ void RunawayRoomScene::startMuseumFilm(MuseumFilm film) {
 	if (film == kPhoneFilm) {
 		draw();
 	}
-	_sequence.start(_filmCommands.data(), _filmText, _now, 'D');
+	_sequence.start(_filmCommands.data(), _filmText, _now, 'D', film == kPhoneFilm);
 	if (film == kPhoneFilm) {
 		_sequence.setBackground(_screen, demo ? Common::Rect(106, 316, 394, 604) :
 			Common::Rect(116, kRunawayViewportTop + 320, 396, kRunawayViewportTop + 600));

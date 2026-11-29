@@ -36,7 +36,7 @@ public:
 	Common::U32String actionCaption(byte id, RunawayVerb verb, byte item) const override;
 	void update(uint32 now, int scrollDirection, bool inventoryOpen) override;
 	bool canSave() const override;
-	bool busy() const override { return _pressedKey != 0 || RunawayRoomScene::busy(); }
+	bool busy() const override { return _pressedKey != 0 || showingResult() || RunawayRoomScene::busy(); }
 
 private:
 	Common::U32String hotspotName(byte id) const override;
@@ -46,10 +46,12 @@ private:
 	void finishCustomAnimation(uint16 action) override;
 	bool shouldUpdateActor() const override;
 	bool isValidHotspot(byte id) const override;
+	bool showingResult() const { return _keyResult && (int32)(_now - _resultUntil) < 0; }
 
 	Common::Array<byte> _keyPatches[25];
+	RunawayAnimation _resultLights[2];
 	byte _pressedKey = 0, _keyResult = 0;
-	uint32 _keyUntil = 0;
+	uint32 _keyUntil = 0, _resultUntil = 0;
 };
 
 } // End of namespace Runaway

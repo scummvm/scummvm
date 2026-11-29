@@ -49,7 +49,9 @@ private:
 	void playLulaFootstep(uint frame);
 
 	RunawayAnimation _ambientAnimations[4];
-	RunawayAnimation _mariolaAnimation, _lulaAnimation;
+	RunawayAnimation _mariolaAnimation, _lulaAnimation, _basketball;
+	Common::Array<byte> _foregroundTree;
+	bool _darkGlasses = false;
 };
 
 } // End of namespace Runaway

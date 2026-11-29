@@ -99,16 +99,26 @@ Scene5060::Scene5060(RunawayAudio &audio, RunawayInventory &inventory, const Run
 }
 
 bool Scene5060::loadCustomResources() {
-	return _ambientAnimations[0].load(_archive, 15, 543) &&
+	_darkGlasses = false;
+	Graphics::ManagedSurface scratch(1, 1, _screen.format);
+	return _archive.readVariableChunk(4, _foregroundTree) && applyRunawayPatch(_foregroundTree, scratch) &&
+		_ambientAnimations[0].load(_archive, 15, 543) &&
 		_ambientAnimations[1].load(_archive, 16, 411) &&
 		_ambientAnimations[2].load(_archive, 17, 791) &&
 		_ambientAnimations[3].load(_archive, 18, 769) &&
 		loadForeground(0, 8) &&
 		_mariolaAnimation.load(_archive, 7, 201) &&
-		_lulaAnimation.load(_archive, 12, 195);
+		_lulaAnimation.load(_archive, 12, 195) && _basketball.load(_archive, 14, 6);
 }
 
 bool Scene5060::applyCustomBackgroundPatches() {
+	const bool darkGlasses = _desert.mariolaHelped != 0;
+	if (_darkGlasses != darkGlasses) {
+		if (!_mariolaAnimation.load(_archive, darkGlasses ? 20 : 7, 201)) {
+			return false;
+		}
+		_darkGlasses = darkGlasses;
+	}
 	return _desert.tanningOil != 2 || applyPatch(9);
 }
 
@@ -311,7 +321,7 @@ RunawayRoomScene::ActionResult Scene5060::dispatchCustomSceneAction(uint16 actio
 		deferDesertAction(412);
 		break;
 	case 412: // Let Mariola turn toward Brian.
-		beginRoomAnimation(action, 7, 201, kMariolaTurnFrames, ARRAYSIZE(kMariolaTurnFrames), false);
+		beginRoomAnimation(action, _desert.mariolaHelped ? 20 : 7, 201, kMariolaTurnFrames, ARRAYSIZE(kMariolaTurnFrames), false);
 		break;
 	case 1412: // Listen to Mariola's answer about the oil.
 		say(9, _desert.mariolaHelped != 0, false, 1);
@@ -321,7 +331,7 @@ RunawayRoomScene::ActionResult Scene5060::dispatchCustomSceneAction(uint16 actio
 		deferDesertAction(422);
 		break;
 	case 422: // Take the oil if Mariola agrees.
-		beginRoomAnimation(432, 7, 201, kMariolaRestFrames, ARRAYSIZE(kMariolaRestFrames), false);
+		beginRoomAnimation(432, _desert.mariolaHelped ? 20 : 7, 201, kMariolaRestFrames, ARRAYSIZE(kMariolaRestFrames), false);
 		if (_desert.mariolaHelped) {
 			_desert.tanningOil = 2;
 			pickUp(12, 8, 2);
@@ -364,7 +374,7 @@ RunawayRoomScene::ActionResult Scene5060::dispatchCustomSceneAction(uint16 actio
 		for (uint i = 0; i < ARRAYSIZE(lula); ++i) {
 			lula[i] = i == ARRAYSIZE(lula) - 1 ? 5 : MIN<uint>(i, 4);
 		}
-		beginRoomAnimationRange(439, 13, 62, 42, 61);
+		beginRoomAnimationRange(439, 13, 62, 42, 61, true, 60);
 		setRoomAnimationOverlay(21, 102, lula, ARRAYSIZE(lula));
 		break;
 	}
@@ -405,7 +415,7 @@ RunawayRoomScene::ActionResult Scene5060::dispatchCustomSceneAction(uint16 actio
 		_desert.mariolaHelped = 1;
 		_inventory.desert().glasses = 2;
 		say(16, 2);
-		break;
+		return kBackgroundChanged;
 	default:
 		return kUnhandled;
 	}
@@ -508,8 +518,15 @@ void Scene5060::drawCustomBackgroundComposite(Graphics::ManagedSurface &viewport
 }
 
 void Scene5060::drawCustomForegroundComposite(Graphics::ManagedSurface &viewport) {
+	if (drawingRoomAnimation() && _roomAction == 439 && _actionStep >= 15 && _actionStep < 19) {
+		// Native 0x5a956c releases the ball at Brian's frame 57. Lula's catch cel already contains it.
+		_basketball.draw(viewport, _actionStep - 14, _camera.x, -_camera.y);
+	}
 	if (_position.x < 670) {
 		drawForeground(viewport, 0);
+	}
+	if (_camera.x > 100) {
+		applyRunawayPatch(_foregroundTree, viewport, 0, 1200 - _camera.x / 2 - _camera.x);
 	}
 }
 

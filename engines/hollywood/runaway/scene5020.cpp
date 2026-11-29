@@ -133,7 +133,16 @@ RunawayRoomScene::ActionResult Scene5020::dispatchCustomSceneAction(uint16 actio
 		if (!_desert.hatchSeen) {
 			_desert.hatchSeen = 1;
 			say(8);
+		} else if (_skippingExit) {
+			leaveDesertRoom(5031);
+			break;
 		}
+		beginRoomAnimation(309, 11, 39, nullptr, 0, true, 60);
+		_actionFrames.insert_at(0, 0);
+		// The original repeats frame 29 in place of frame 28.
+		_actionFrames[29] = 29;
+		break;
+	case 1309: // Finish descending before changing to the cabin interior.
 		leaveDesertRoom(5031);
 		break;
 	case 313: // Take the bucket.

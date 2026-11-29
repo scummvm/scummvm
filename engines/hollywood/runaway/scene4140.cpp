@@ -48,7 +48,7 @@ void Scene4140::click(Common::Point mouse, RunawayVerb verb, byte item) {
 		return;
 	}
 	_pressedKey = id;
-	_keyUntil = _now + 180;
+	_keyUntil = _now + 480;
 	_keyResult = 0;
 	if (!id) { // Leave the keypad close-up.
 		leaveMuseumRoom(4063, Common::Point(1153, 297), 7);
@@ -71,9 +71,7 @@ void Scene4140::click(Common::Point mouse, RunawayVerb verb, byte item) {
 				say(3, _museum.keypad == 4 ? 4 : 2);
 			}
 		}
-		_keyUntil = _now + 500;
-		_keyCount = 0;
-		_museum.keypadDigits = 0;
+		_resultUntil = _now + 720;
 	} else { // Enter a digit; button 11 is zero.
 		const byte digit = id == 11 ? 0 : id;
 		_audio.playEffect(18 + digit);
@@ -98,11 +96,15 @@ void Scene4140::update(uint32 now, int scrollDirection, bool inventoryOpen) {
 	if (_pressedKey && (int32)(now - _keyUntil) >= 0) {
 		_pressedKey = 0;
 	}
+	if (_keyResult && (int32)(now - _resultUntil) >= 0) {
+		_keyCount = 0;
+		_museum.keypadDigits = 0;
+	}
 	RunawayRoomScene::update(now, scrollDirection, inventoryOpen);
 }
 
 bool Scene4140::canSave() const {
-	return RunawayRoomScene::canSave() && !_pressedKey;
+	return RunawayRoomScene::canSave() && !_pressedKey && !showingResult();
 }
 
 bool Scene4140::loadCustomResources() {
@@ -111,7 +113,7 @@ bool Scene4140::loadCustomResources() {
 			return false;
 		}
 	}
-	return true;
+	return _resultLights[0].load(_archive, 25, 13) && _resultLights[1].load(_archive, 26, 13);
 }
 
 void Scene4140::runCustomEntrySequence() {
@@ -139,8 +141,11 @@ bool Scene4140::drawCustomComposite(Graphics::ManagedSurface &viewport) {
 	if (valid && _pressedKey && (int32)(_now - _keyUntil) < 0) {
 		valid = applyRunawayPatch(_keyPatches[2 + _pressedKey], viewport);
 	}
-	if (valid && _keyResult && (int32)(_now - _keyUntil) < 0) {
-		valid = applyRunawayPatch(_keyPatches[18 + _keyResult], viewport);
+	if (valid && showingResult()) {
+		// Native 0x478e70: 72 steps at 10 ms, rising to frame 12 and fading back to 0.
+		const uint step = (_now - (_resultUntil - 720)) / 10;
+		const uint frame = MIN<uint>(12, MIN<uint>(step + 1, 71 - step));
+		_resultLights[_keyResult - 1].draw(viewport, frame, 0, 0);
 	}
 	if (!valid) {
 		error("Invalid museum keypad image");
@@ -150,6 +155,10 @@ bool Scene4140::drawCustomComposite(Graphics::ManagedSurface &viewport) {
 
 void Scene4140::finishCustomAnimation(uint16 action) {
 	if (action == 414) {
+		if (showingResult()) {
+			deferMuseumAction(action);
+			return;
+		}
 		if (_keyResult == 2 && _museum.keypad != 4) {
 			_museum.keypad = 4;
 			if (museumChapter()) {

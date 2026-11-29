@@ -269,6 +269,11 @@ void Scene6290::drawCustomForegroundComposite(Graphics::ManagedSurface &viewport
 }
 
 void Scene6290::drawCustomBackgroundComposite(Graphics::ManagedSurface &viewport) {
+	if (_portalActive) {
+		const uint step = (_now - _portalStarted) / 80;
+		// Native 0x4fb4e0 opens once, then repeats frames 17 through 82.
+		_portalAnimation.draw(viewport, step < 83 ? step : 17 + (step - 83) % 66, _camera.x, 0);
+	}
 	// Native 0x4e4ad0 draws Joshua before the machine and its drive belt.
 	if (_joshuaAnimating && !_actionHidesActor && drawingRoomAnimation()) {
 		RunawayRoomScene::drawRoomAnimation(viewport);
@@ -793,6 +798,10 @@ RunawayRoomScene::ActionResult Scene6290::dispatchCustomSceneAction(uint16 actio
 		}
 		break;
 	case 460: // Approach the crater as the dimensional door opens.
+		if (!_portalAnimation.load(_archive, 31, 83))
+			error("Cannot load Runaway dimensional door animation");
+		_portalStarted = _now;
+		_portalActive = true;
 		_audio.playMusic(23, false);
 		walkTo(Common::Point(212, 471), 0, true);
 		deferTownAction(461);
@@ -909,6 +918,7 @@ RunawayRoomScene::ActionResult Scene6290::dispatchCustomSceneAction(uint16 actio
 }
 
 void Scene6290::finishCustomFilm() {
+	_portalActive = false;
 	deferTownAction(463);
 }
 

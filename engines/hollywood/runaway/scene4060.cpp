@@ -35,6 +35,15 @@ const byte kCoffeeCupFrames[] = {
 	48,
 };
 
+const byte kKeypadHandlingFrames[] = {0, 0, 1, 2, 3, 4, 5, 6};
+const byte kPhoneDialFrames[] = {
+	0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,
+	14, 15, 16, 17, 14, 15, 16, 17, 14, 15, 16, 17,
+	14, 15, 16, 17, 14, 15, 16, 17, 14, 15, 16, 17,
+	18, 19, 20, 21, 22, 23, 24, 25, 26
+};
+const byte kPhoneHangupFrames[] = {11, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0};
+
 const RunawayHotspot kHotspots[] = {
 	{0, 0, 0, {0, 0}, {0, 0}, {0, 0}},
 	{-25, 319, 7, {301, 302}, {0, 1}, {68, 371}, 7, false, false, true}, // 1: Stairs.
@@ -416,7 +425,7 @@ RunawayRoomScene::ActionResult Scene4060::dispatchCustomSceneAction(uint16 actio
 				say(15, 3);
 			} else {
 				say(15, _museum.phoneUsed ? 2 : 1);
-				beginRoomAnimation(325, 13, 27);
+				deferMuseumAction(450);
 			}
 			return kHandled;
 		case 334: // Show the tape recorder to Willy.
@@ -434,7 +443,7 @@ RunawayRoomScene::ActionResult Scene4060::dispatchCustomSceneAction(uint16 actio
 				say(26, 3);
 			} else {
 				say(26, 1);
-				deferMuseumAction(337);
+				beginRoomAnimation(337, 12, 7, kKeypadHandlingFrames, ARRAYSIZE(kKeypadHandlingFrames), true, 60);
 			}
 			return kHandled;
 		case 338: // Dust the keypad with talcum powder.
@@ -448,7 +457,7 @@ RunawayRoomScene::ActionResult Scene4060::dispatchCustomSceneAction(uint16 actio
 				say(26, 3);
 			} else {
 				say(27, 2);
-				deferMuseumAction(338);
+				beginRoomAnimation(338, 12, 7, kKeypadHandlingFrames, ARRAYSIZE(kKeypadHandlingFrames), true, 60);
 			}
 			return kHandled;
 		case 342: // Give the bowl of coffee to Willy.
@@ -651,10 +660,21 @@ void Scene4060::finishCustomAnimation(uint16 action) {
 		_museum.coffeeMachine = 2;
 		pickUp(15, 12, 2);
 		break;
+	case 450: // Lift the receiver after the introductory line.
+		if (!applyPatch(15)) {
+			error("Cannot update Runaway telephone background");
+		}
+		beginRoomAnimation(325, 13, 27, kPhoneDialFrames, ARRAYSIZE(kPhoneDialFrames), true, 60);
+		break;
 	case 325: // Start the telephone conversation.
+		holdRoomAnimation(325, 13, 27, 26);
+		_audio.playEffectAt(15, Common::Point(807, 200), 70);
 		startMuseumFilm(kPhoneFilm);
 		break;
 	case 474: // Hide after putting down the telephone.
+		if (!applyPatch(14)) {
+			error("Cannot restore Runaway telephone background");
+		}
 		say(15, 4);
 		walkTo(Common::Point(1440, 271), 7, true);
 		deferMuseumAction(460);
@@ -671,6 +691,9 @@ void Scene4060::finishCustomAnimation(uint16 action) {
 }
 
 void Scene4060::handleAnimationFrameHook() {
+	if ((_roomAction == 325 && _actionStep == 8) || (_roomAction == 474 && _actionStep == 6)) {
+		_audio.playEffectAt(_roomAction == 325 ? 16 : 17, Common::Point(1439, 200), 70);
+	}
 	if (_roomAction == 476) {
 		if (_actionStep <= 18) {
 			setCameraX(_entranceCameraX * (18 - _actionStep) / 18);
@@ -708,13 +731,14 @@ void Scene4060::finishCustomFilm() {
 		_audio.playMusic(13, false);
 		break;
 	case kPhoneFilm:
+		_audio.stopEffect();
 		_museum.phoneUsed = 1;
 		_museum.willyInLab = 1;
 		_museum.sawCode = 2;
 		if (_museum.keypad == 1) {
 			_museum.keypad = 2;
 		}
-		beginRoomAnimationRange(474, 13, 27, 26, 0);
+		beginRoomAnimation(474, 13, 27, kPhoneHangupFrames, ARRAYSIZE(kPhoneHangupFrames), true, 60);
 		break;
 	case kMuseumExitFilm:
 		leaveMuseumRoom(4100, Common::Point(141, 468));
