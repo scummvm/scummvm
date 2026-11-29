@@ -451,7 +451,8 @@ int Screen::drawAnimation(AnimationResource *animation, AnimationFrameList *fram
 
 		InterpolatedAnimationElement interElem;
 		interElem.build(elem1, elem2);
-		interElem.draw(this, drawX, drawY, maxInterpolationStep == 0 ? 1 : maxInterpolationStep);
+		// The blend is the share of the morph done so far, in 256ths
+		interElem.draw(this, drawX, drawY, ((interpolationStep << 8) & 0xFFFF) / MAX<int>(maxInterpolationStep, 1));
 
 		++interpolationStep;
 		if (interpolationStep >= maxInterpolationStep)

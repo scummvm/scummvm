@@ -988,13 +988,13 @@ InterpolatedAnimationCommand::InterpolatedAnimationCommand(byte cmd, byte aarg1,
 	: _cmd(cmd), _aarg1(aarg1), _aarg2(aarg2), _barg1(barg1), _barg2(barg2) {
 }
 
-void InterpolatedAnimationCommand::draw(CometSurface *destSurface, int16 x, int16 y, int mulValue) {
+void InterpolatedAnimationCommand::draw(CometSurface *destSurface, int16 x, int16 y, int mulValue, bool useSecondColors) {
 
 	debug(8, "Screen::drawInterpolatedAnimationCommand() cmd = %d; points = %d", _cmd, _points.size());
 
 	byte color1, color2;
-	color1 = _aarg1;
-	color2 = _aarg2;
+	color1 = useSecondColors ? _barg1 : _aarg1;
+	color2 = useSecondColors ? _barg2 : _aarg2;
 
 	Common::Array<Common::Point> points;
 
@@ -1004,8 +1004,8 @@ void InterpolatedAnimationCommand::draw(CometSurface *destSurface, int16 x, int1
 		int x1, y1;
 		Common::Point *pt1 = &_points[pointIndex + 0];
 		Common::Point *pt2 = &_points[pointIndex + 1];
-		x1 = x + pt1->x + ((pt2->x - pt1->x) * mulValue) / 256;
-		y1 = y + pt1->y + ((pt2->y - pt1->y) * mulValue) / 256;
+		x1 = x + pt1->x + (((pt2->x - pt1->x) * mulValue) >> 8);
+		y1 = y + pt1->y + (((pt2->y - pt1->y) * mulValue) >> 8);
 		points.push_back(Common::Point(x1, y1));
 	}
 
@@ -1072,11 +1072,9 @@ void InterpolatedAnimationElement::build(AnimationElement *elem1, AnimationEleme
 		if (cmdIndex < elem2->_commands.size())
 			cmd2 = elem2->_commands[cmdIndex];
 
-		if (!cmd1 || !cmd2)
-			continue;
-
-		minPointsCount = MIN(cmd1->_points.size(), cmd2->_points.size());
-		maxPointsCount = MAX(cmd1->_points.size(), cmd2->_points.size());
+		// Past the end of the shorter element the other one's commands morph alone, so a command may be missing on one side
+		minPointsCount = cmd1 && cmd2 ? MIN(cmd1->_points.size(), cmd2->_points.size()) : 0;
+		maxPointsCount = cmd1 && cmd2 ? MAX(cmd1->_points.size(), cmd2->_points.size()) : 0;
 
 		if (cmdIndex < minCmdCount) {
 			if (cmd1->_cmd == cmd2->_cmd) {
@@ -1098,7 +1096,7 @@ void InterpolatedAnimationElement::build(AnimationElement *elem1, AnimationEleme
 				_commands.push_back(interCmd);
 			} else {
 				interCmd = new InterpolatedAnimationCommand(cmd1->_cmd,
-					cmd1->_arg1, cmd1->_arg2, cmd2->_arg1, cmd2->_arg2);
+					cmd1->_arg1, cmd1->_arg2, cmd1->_arg1, cmd1->_arg2);
 				interCmd->_points.reserve(cmd1->_points.size() * 2);
 				for (uint currPointIndex = 0; currPointIndex < cmd1->_points.size(); ++currPointIndex) {
 					interCmd->_points.push_back(cmd1->_points[currPointIndex]);
@@ -1139,10 +1137,11 @@ void InterpolatedAnimationElement::build(AnimationElement *elem1, AnimationEleme
 }
 
 void InterpolatedAnimationElement::draw(CometSurface *destSurface, int16 x, int16 y, int mulValue) {
-	for (Common::Array<InterpolatedAnimationCommand*>::iterator iter = _commands.begin(); iter != _commands.end(); ++iter) {
-		InterpolatedAnimationCommand *interCmd = *iter;
-		interCmd->draw(destSurface, x, y, mulValue);
-	}
+	// The commands from this one on, counted from the last, switch to the second element's colours once the blend has passed their share
+	const int commandCount = _commands.size();
+	const int16 threshold = (int16)((mulValue * commandCount) >> 8);
+	for (int commandIndex = 0; commandIndex < commandCount; commandIndex++)
+		_commands[commandIndex]->draw(destSurface, x, y, mulValue, commandCount - commandIndex < threshold);
 }
 
 // BaseMouseCursor

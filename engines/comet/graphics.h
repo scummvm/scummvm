@@ -70,7 +70,7 @@ class InterpolatedAnimationCommand {
 public:
 	Common::Array<Common::Point> _points;
 	InterpolatedAnimationCommand(byte cmd, byte aarg1, byte aarg2, byte barg1, byte barg2);
-	void draw(CometSurface *destSurface, int16 x, int16 y, int mulValue);
+	void draw(CometSurface *destSurface, int16 x, int16 y, int mulValue, bool useSecondColors);
 protected:
 	byte _cmd;
 	byte _aarg1, _aarg2, _barg1, _barg2;
