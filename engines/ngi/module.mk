@@ -81,6 +81,7 @@ MODULE_OBJS = \
 	fullpipe/arcadeinterface.o \
 	fullpipe/chaptercontroller.o \
 	fullpipe/chaptermanager.o \
+	fullpipe/exitmanager.o \
 	fullpipe/floaters.o \
 	fullpipe/fpcontroller.o \
 	fullpipe/inventorycontroller.o \

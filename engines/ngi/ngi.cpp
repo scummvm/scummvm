@@ -40,6 +40,7 @@
 #include "ngi/fullpipe/chaptermanager.h"
 #include "ngi/fullpipe/notebook.h"
 #include "ngi/fullpipe/taskmanager.h"
+#include "ngi/fullpipe/exitmanager.h"
 #include "ngi/fullpipe/tutorialmanager.h"
 #include "ngi/fullpipe/testmode.h"
 #include "ngi/debugger/debugtools.h"
@@ -344,8 +345,6 @@ bool NGIEngine::handleGuiEvent(const Common::Event &event) {
 			_modalObject->handleMessage(&cmd);
 		}
 	} else {
-		if (event.type == Common::EVENT_LBUTTONUP || event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_MOUSEMOVE)
-			_currentScene->updateExitInput(event.mouse, event.type);
 		GuiManager *manager = _currentScene->_guiManager.get();
 		// CGame::OnMouse*: a hit inventory handles the event alone, else the scene and then the inventory
 		if (inventoryHitByMouseEvent(event)) {
@@ -372,6 +371,10 @@ bool NGIEngine::handleSceneEvent(const Common::Event &event, GuiManager *manager
 		const float sceneY = event.mouse.y + _currentScene->_y;
 		if (sceneTouch && event.type == Common::EVENT_LBUTTONDOWN && !onGui)
 			controller.onMouseLKeyDown(0, sceneX, sceneY);
+		if (sceneTouch && event.type == Common::EVENT_MOUSEMOVE)
+			controller.onMouseMove(0, sceneX, sceneY);
+		if (sceneTouch && event.type == Common::EVENT_LBUTTONUP)
+			controller.onMouseLKeyUpTop(0, sceneX, sceneY);
 		if (sceneTouch && event.type == Common::EVENT_LBUTTONUP) {
 			if (onGui)
 				controller.resetSwipeParams(); // the touch started on the scene and ended over a button

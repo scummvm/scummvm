@@ -24,6 +24,9 @@
 #include "ngi/fullpipe/taskmanager.h"
 #include "ngi/fullpipe/scenecontrollers.h"
 #include "ngi/guimanager.h"
+#include "ngi/fullpipe/exitmanager.h"
+#include "ngi/fullpipe/inventorycontroller.h"
+#include "ngi/fullpipe/tutorialmanager.h"
 #include "ngi/input.h"
 #include "ngi/inventory.h"
 
@@ -71,9 +74,9 @@ void scene01_initObjects(Scene *sc, int entrance, bool eggUncracked) {
 	}
 }
 
-// CSc01Controller::OnGuiEvent: the skip button of the tutorial (BTN_SKIP of the inventory) deactivates the tutorial, hides itself and opens the exits
-// of the scenes 1 and 3. ADAPTATIONS: CTutorialManager::Deactivate is the TutorialDisabled variable, the exits are the ones of Scene::_exits
-// (D10, CExitManager) and the flag that the original clears in the inventory controller (+12) is not ported.
+// CSc01Controller::OnGuiEvent: the skip button of the tutorial (BTN_SKIP of the inventory) deactivates the tutorials, hides the helper of the inventory
+// and itself and shows the exits of the scenes 1 and 3. The two variables are what the tutorial of ModalTutorial (sceneTutorial.cpp) reads, until the
+// controller of the tutorials replaces it (D05/D19).
 void Sc01Controller::onGuiEvent(const Common::String &id, const Common::String &event) {
 	FPController::onGuiEvent(id, event);
 	if (event != "unpress" || id != "BTN_SKIP")
@@ -81,11 +84,15 @@ void Sc01Controller::onGuiEvent(const Common::String &id, const Common::String &
 	GameVar *root = g_ngi->getGameLoaderGameVar();
 	root->setSubVarAsInt("TutorialDisabled", 1);
 	root->setSubVarAsInt("Scene1ExitsDisabled", 0);
-	if (g_ngi->_inventoryScene && g_ngi->_inventoryScene->_guiManager) {
-		if (GuiElement *button = g_ngi->_inventoryScene->_guiManager->getElement(id))
-			button->hideAndDeactivate();
+	g_ngi->_tutorialManager->deactivate();
+	static_cast<InventoryController *>(g_ngi->_inventory->_controller.get())->setHelperVisible(false);
+	if (GuiElement *button = g_ngi->_inventory->_guiManager->getElement("BTN_SKIP"))
+		button->hideAndDeactivate();
+	for (uint i = 0; i < g_ngi->_exitManager->getNumExits(); i++) {
+		Exit *exit = g_ngi->_exitManager->getExitNum(i);
+		if (exit->getSceneId() == SC_1 || exit->getSceneId() == SC_3)
+			exit->setState(1);
 	}
-	_scene->setExitState(0, 1);
 }
 
 // CSc01Controller::IsInventoryEnabled: the inventory works when the entrance queue of the scene has finished, and while it runs only the skip button does
@@ -129,12 +136,15 @@ int sceneHandler01(Command *cmd) {
 		}
 		if (cmd->_messageName == "MSG_DISABLE_EXIT_MANAGER") {
 			g_ngi->getGameLoaderGameVar()->setSubVarAsInt("Scene1ExitsDisabled", 1);
-			g_ngi->_currentScene->setExitState(0, 0);
-			Scene *inventory = g_ngi->_inventoryScene;
-			if (inventory && inventory->_guiManager) {
-				if (GuiElement *skip = inventory->_guiManager->getElement("BTN_SKIP"))
-					skip->showAndActivate();
+			// CSc01Controller::OnMessage: the helper of the inventory, the exits of the scene are hidden, the skip button shows
+			static_cast<InventoryController *>(g_ngi->_inventory->_controller.get())->setHelperVisible(true);
+			for (uint i = 0; i < g_ngi->_exitManager->getNumExits(); i++) {
+				Exit *exit = g_ngi->_exitManager->getExitNum(i);
+				if (exit->getSceneId() == g_ngi->_currentScene->_sceneId)
+					exit->setState(0);
 			}
+			if (GuiElement *skip = g_ngi->_inventory->_guiManager->getElement("BTN_SKIP"))
+				skip->showAndActivate();
 			return 0;
 		}
 		if (cmd->_messageName == "MSG_DEACT_OBJ_SC1") {

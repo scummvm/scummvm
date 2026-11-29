@@ -42,22 +42,6 @@ class Selection;
 class Motion8Controller;
 class ZController;
 
-struct Exit {
-	PictureObject *destination = nullptr;
-	AniObject *arrow = nullptr;
-	PictureObject *pressed = nullptr;
-	Common::Point offset;
-	// CExit: state 0 hidden, 1 shown, 2 pressed, 3 rotating the arrow to newAngle (degrees, 0.4 per millisecond)
-	float angle = 0, newAngle = 0;
-	int state = 1, releaseTime = -1;
-	int movementId = 0;
-	bool intersect = false; // the arrow is drawn behind the destination picture when they overlap
-	void setState(int newState);
-	void setAngle(float degrees);
-	void rotateTo(const Common::String &where);
-	void updateRotation(uint32 elapsed);
-};
-
 class Scene : public Background {
  public:
 	/** list items are owned */
@@ -69,12 +53,6 @@ class Scene : public Background {
 	Common::Array<PictureObject *> _roamingPictures;
 	PicAniInfoList _roamingObjects;
 	Common::Array<Entrance> _entrances;
-	Common::Array<Exit> _exits;
-	void initExits(Scene &common);
-	void setExitState(int pictureId, int state);
-	void rotateExit(int pictureId, const Common::String &where);
-	void resetExitIntersect(int pictureId, bool intersect);
-	void updateExitInput(Common::Point pos, Common::EventType type);
 	int16 _heroId = 0;
 	/** CScene::GetSceneDims (CScene+312): the SCENE attributes width and height, the screen size when missing (Android) */
 	Dims _dims;

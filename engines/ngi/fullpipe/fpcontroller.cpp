@@ -37,6 +37,7 @@
 #include "ngi/fullpipe/scenes.h"
 #include "ngi/fullpipe/taskmanager.h"
 #include "ngi/fullpipe/fpcontroller.h"
+#include "ngi/fullpipe/exitmanager.h"
 #include "ngi/fullpipe/lift.h"
 #include "ngi/guimanager.h"
 #include "ngi/inventory.h"
@@ -117,11 +118,11 @@ void FPController::executeUserCmd(Command *cmd, MessageQueue *queue) {
 	} else if (type == "SET_EXIT_STATE") {
 		const int id = findId(cmd->_args.getValOrDefault("picId"));
 		if (id)
-			scene->setExitState(id, atoi(cmd->_args.getValOrDefault("state").c_str()));
+			g_ngi->_exitManager->setExitState(id, atoi(cmd->_args.getValOrDefault("state").c_str()));
 	} else if (type == "EXIT_ROTATE") {
-		scene->rotateExit(findId(cmd->_args.getValOrDefault("picId")), cmd->_args.getValOrDefault("where"));
+		g_ngi->_exitManager->rotateArrow(findId(cmd->_args.getValOrDefault("picId")), cmd->_args.getValOrDefault("where"));
 	} else if (type == "EXIT_RESET_INTERSECT") {
-		scene->resetExitIntersect(findId(cmd->_args.getValOrDefault("picId")), boolArg(cmd, "intersect"));
+		g_ngi->_exitManager->resetExitIntersect(findId(cmd->_args.getValOrDefault("picId")), boolArg(cmd, "intersect"));
 	} else if (type == "TASK_ACTIVATE") {
 		const Common::String taskId = cmd->_args.getValOrDefault("taskId");
 		if (g_ngi->_taskManager && !(boolArg(cmd, "check_closed") && g_ngi->_taskManager->isTaskClosed(taskId)))
@@ -213,6 +214,10 @@ void FPController::onShow() {
 
 	if (PictureObject *button = _scene->findPictureObjectById(PIC_SC8_ARCADENOW, 0))
 		button->_flags &= ~4;
+
+	// CExitManager::OnShow: the exits of a scene that does not lie over another one
+	if (!_scene->_putPrev)
+		g_ngi->_exitManager->onShow(_scene->_sceneId);
 }
 
 // CFPController::ResetSwipeParams
@@ -523,6 +528,8 @@ void FPController::onUpdate(uint32 elapsed) {
 			testScroll();
 	}
 	testSwipe();
+	// CExitManager::OnUpdate; the original has no test for a missing hero
+	g_ngi->_exitManager->onUpdate(elapsed, hero() ? hero()->_z : -1000.0f);
 	if (_scene->_x != oldX || _scene->_y != oldY) {
 		debugC(2, kDebugSceneLogic, "camera %d -> %d (target %g, follow %d)", oldX, _scene->_x, _targetX, _follow != nullptr);
 		g_ngi->_sceneRect.moveTo(_scene->_x, _scene->_y);
@@ -716,6 +723,7 @@ void FPController::testSwipe() {
 
 // CFPController::OnMouseLKeyDown, the part after the exit manager and the achievements: the touch starts (CanSwipeMan)
 bool FPController::onMouseLKeyDown(uint32 id, float x, float y) {
+	g_ngi->_exitManager->onMouseLKeyDown(x, y);
 	if (!canSwipeMan(x, y))
 		return false;
 	_touching = true;
@@ -877,8 +885,20 @@ void FPController::onRenderBottom(Common::Point) {
 
 // CFPController::OnRenderTop: the exit labels and the achievements (not implemented), black bars where the camera leaves the scene,
 // then the tremble effect
+// CFPController::OnMouseMove: the pressed exits follow the finger (the achievements are not ported)
+bool FPController::onMouseMove(uint32 id, float x, float y) {
+	g_ngi->_exitManager->onMouseMove(x, y);
+	return false;
+}
+
+// CFPController::OnMouseLKeyUpTop: the part of the exits (the marker of the tap and the object helper are not ported)
+bool FPController::onMouseLKeyUpTop(uint32 id, float x, float y) {
+	g_ngi->_exitManager->onMouseLKeyUp(x, y);
+	return false;
+}
+
 void FPController::onRenderTop(Common::Point scroll) {
-	// CExitManager::OnRender draws the title of every exit that has one (CExit +64), none of the 2015 data sets it
+	g_ngi->_exitManager->onRender(scroll.x, scroll.y);
 	static bool warned = false;
 	if (!warned) {
 		warned = true;

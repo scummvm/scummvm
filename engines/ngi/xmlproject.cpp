@@ -48,6 +48,7 @@
 #include "ngi/scene.h"
 #include "ngi/statics.h"
 #include "ngi/fullpipe/chaptermanager.h"
+#include "ngi/fullpipe/exitmanager.h"
 #include "ngi/fullpipe/notebook.h"
 #include "ngi/fullpipe/taskmanager.h"
 #include "ngi/fullpipe/tutorialmanager.h"
@@ -904,8 +905,6 @@ private:
 			KEY_END()
 			layout.top()->children["ANI"] = layout.top()->children["OLDANI"];
 		KEY_END()
-		XML_KEY(EXITMANAGER)
-		KEY_END()
 		XML_KEY(INTERACTIONS)
 		KEY_END()
 		XML_KEY(INVENTORY)
@@ -944,8 +943,6 @@ private:
 		_scene._y = strtod(node->values.getValOrDefault("scrollY").c_str(), nullptr);
 		return true;
 	}
-
-	bool parserCallback_EXITMANAGER(ParserNode *) { return true; }
 
 	bool parserCallback_INTERACTIONS(ParserNode *) { return true; }
 
@@ -1645,21 +1642,6 @@ private:
 			node->layout = _XMLkeys;
 			return true;
 		}
-		if (parent->name == "EXITMANAGER") {
-			node->layout = _XMLkeys;
-			int16 id = 0;
-			if (node->name == "EXIT" && readId(node->values.getValOrDefault("vis_dst"), id)) {
-				if (PictureObject *object = _scene.findPictureObjectById(id, 0)) {
-					Exit exit;
-					exit.destination = object;
-					exit.angle = strtof(node->values.getValOrDefault("angle").c_str(), nullptr);
-					exit.offset = Common::Point(intProperty(*node, "offsetX"), intProperty(*node, "offsetY"));
-					exit.state = atoi(node->values.getValOrDefault("state", "1").c_str());
-					_scene._exits.push_back(exit);
-				}
-			}
-			return true;
-		}
 		if (parent->name == "INTERACTIONS") {
 			node->layout = _XMLkeys;
 			_interaction = nullptr;
@@ -1743,13 +1725,7 @@ void SceneTag::loadSceneXML(const GameProject &project) {
 		return;
 	}
 
-	// Both files list every scene, the parsers pick the entries of this one.
-	// exits.xml is known from the 2015 revision on
-	if (g_ngi->_gameVersion >= 201509) {
-		parser.close();
-		if (!parser.loadFile("data/exits.xml") || !parser.parse())
-			return;
-	}
+	// The file lists every scene, the parser picks the entries of this one.
 	parser.close();
 	if (!parser.loadFile("data/interactions.xml") || !parser.parse())
 		return;
@@ -1759,6 +1735,9 @@ void SceneTag::loadSceneXML(const GameProject &project) {
 		_tag.c_str(), scene->_pictureObjects.size(), scene->_aniObjects.size());
 	delete _scene;
 	_scene = scene.release();
+	// exits.xml exists from the 2015 revision on (the original reads all scenes at once)
+	if (g_ngi->_exitManager)
+		g_ngi->_exitManager->init("data/exits.xml", _scene);
 }
 
 // CGame::CreateContent: the inventory is the scene 0, read from inventory.xml for create_inv
@@ -1797,6 +1776,8 @@ Common::Error GameLoader::loadXML(const Common::Path &projectPath, const SceneTa
 	_gameProject.reset(new GameProject());
 	GameProject &project = *_gameProject;
 	g_ngi->_gameProject = _gameProject.get(); // the controllers find their scenes while the data loads
+	if (g_ngi->_gameVersion >= 201509)
+		g_ngi->_exitManager.reset(new ExitManager); // before the scenes: they ask it for their exits when they load
 	XMLTextureSizeParser(project).loadSizes();
 	if (!project._objectIds.load("data/obj.h"))
 		return Common::Error(Common::kNoGameDataFoundError, "Could not read the Full Pipe object IDs");

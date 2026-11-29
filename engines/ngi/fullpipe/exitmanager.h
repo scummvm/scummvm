@@ -1,0 +1,141 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#ifndef NGI_FULLPIPE_EXITMANAGER_H
+#define NGI_FULLPIPE_EXITMANAGER_H
+
+#include "common/array.h"
+#include "common/ptr.h"
+#include "common/rect.h"
+#include "common/str.h"
+
+#include "ngi/xmlnode.h"
+
+namespace NGI {
+
+class AniObject;
+class PictureObject;
+class Scene;
+
+/** CExit, the arrow over a picture that leads into another scene (exits.xml EXIT); states:
+    0 hidden, 1 shown, 2 pressed, 3 turning to a new angle (0.4 degree per ms) */
+class Exit {
+public:
+	Exit();
+	~Exit();
+
+	/** CExit::Init: false when the picture is not in a scene that is loaded */
+	bool init(const XmlNode &node, Scene &scene);
+	/** CExit::LoadParam: reads the parameters of an exit that exists */
+	void loadParam(const XmlNode &node, Scene &scene);
+	void onHide();
+	void onShow();
+	void onRender(float scrollX, float scrollY);
+	void onUpdate(uint32 elapsed, float heroZ);
+	void onMouseLKeyDown(float x, float y);
+	void onMouseLKeyUp(float x, float y);
+	void onMouseMove(float x, float y);
+	int getSceneId() const;
+	int getState() const { return _state; }
+	void setState(int state);
+	void setAngle(float angle);
+	float getAngle() const { return _angle; }
+	float getDestAngle() const { return _state == 3 ? _newAngle : _angle; }
+	void setNewAngle(float angle);
+	void removeFromScene();
+	void deleteArrow();
+	int getVisId() const;
+	void resetIntersect(bool intersect) { _intersect = intersect; }
+	void initPicPressed();
+	void stopRotate();
+	void setOffset(float x, float y);
+	void setFixedZ(bool fixedZ) { _fixedZ = fixedZ; }
+
+private:
+	AniObject *_arrow = nullptr; // +0
+	PictureObject *_picture = nullptr; // +4: "vis_dst"
+	PictureObject *_pressed = nullptr; // +8: the arrow when it is pressed
+	Scene *_scene = nullptr; // +12
+	float _centerX = 0; // +16: the center of the picture
+	float _centerY = 0; // +20
+	float _offsetX = 0; // +24
+	float _offsetY = 0; // +28
+	float _angle = 0; // +32
+	float _newAngle = 0; // +36
+	float _turnAngle = 0; // +40: the angle while it turns
+	int _state = 0; // +44
+	bool _intersect = false; // +48
+	bool _fixedZ = false; // +49: "z" is given
+	int _arrowCopyId = 0; // +52
+	int _type = 0; // +56: 0 the arrow, 1 the arrow of a new level
+	int _releaseTime = -1; // +60
+	Common::String _hint; // +64
+	int _hintTime = -1; // +68
+
+	void createAndAddInScene();
+	Common::Point pictureCenter() const;
+};
+
+/** CExitManager (CSingleton, NGIEngine::_exitManager): the exits of all scenes */
+class ExitManager {
+public:
+	ExitManager();
+	~ExitManager();
+
+	/** CExitManager::Init: the original loads all exits.xml scenes; here the exits of the scene just
+	    loaded are made (`scene`), existing ones stay */
+	void init(const char *path, Scene *scene);
+	void onUpdate(uint32 elapsed, float heroZ);
+	int getState() const;
+	void onRender(float scrollX, float scrollY);
+	void onMouseLKeyDown(float x, float y);
+	void onMouseLKeyUp(float x, float y);
+	void onMouseMove(float x, float y);
+	void clear();
+	Exit *find(uint pictureId) const;
+	int getExitState(uint pictureId) const;
+	float getExitAngle(uint pictureId) const;
+	float getExitDestAngle(uint pictureId) const;
+	void resetExitIntersect(uint pictureId, bool intersect);
+	void setExitState(uint pictureId, int state);
+	void setExitAngle(uint pictureId, float angle);
+	void setExitOffset(uint pictureId, float x, float y);
+	void setFixedZ(uint pictureId, bool fixedZ);
+	void rotateArrow(uint pictureId, const Common::String &where);
+	/** CExitManager::OnShow: the exits of the scene are the ones of the controller */
+	void onShow(int sceneId);
+	void reLoad(int sceneId);
+	Exit *getExitNum(int index) const;
+	uint getNumExits() const { return _exits.size(); }
+	/** CExitManager::SetXmlData and CleanXml: the saved state */
+	void setXmlData(const XmlNode &node);
+	void cleanXml();
+
+private:
+	Common::Array<Exit *> _exits; // +8
+	Common::Array<Exit *> _sceneExits; // +20
+	bool _pressed = false; // +32
+	Common::ScopedPtr<XmlNode> _document; // exits.xml
+};
+
+} // End of namespace NGI
+
+#endif // NGI_FULLPIPE_EXITMANAGER_H

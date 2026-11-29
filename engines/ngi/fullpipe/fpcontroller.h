@@ -49,6 +49,9 @@ public:
 	bool onMouseLKeyDown(uint32 id, float x, float y) override;
 	/** The swipe part of CFPController::OnMouseLKeyUp, then the tap (onTap) unless the touch was a swipe or a scroll */
 	bool onMouseLKeyUp(uint32 id, float x, float y) override;
+	/** CFPController::OnMouseMove and OnMouseLKeyUpTop: the exits */
+	bool onMouseMove(uint32 id, float x, float y) override;
+	bool onMouseLKeyUpTop(uint32 id, float x, float y) override;
 	void executeUserCmd(Command *cmd, MessageQueue *queue) override;
 	bool updateUserCmd(Command *cmd, uint32 elapsed) override;
 	bool isInventoryEnabled() override { return true; }

@@ -59,6 +59,8 @@ public:
 	/** HideTaskButtons, RemoveTaskButtons, UpdateTaskButtons: slide out right, forget, add/remove */
 	void hideTaskButtons() { _hideTaskButtons = true; }
 	void removeTaskButtons() { _taskButtons.clear(); }
+	/** CInventoryController +12: the marker of the tutorial skip button is drawn (OnRenderTop) */
+	void setHelperVisible(bool visible) { _helperVisible = visible; }
 	void updateTaskButtons(GuiElement *button, bool add);
 
 private:

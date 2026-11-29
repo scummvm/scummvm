@@ -106,7 +106,7 @@ void InventoryController::onRenderTop(Common::Point scroll) {
 		warnOnce("CTutorialController::OnRenderAfterInventory: the tutorial scene is not ported");
 	if (!_helperPicture)
 		_helperPicture = _scene->findPictureObjectById(11028, 0);
-	if (_helperVisible)
+	if (_helperVisible && _helperPicture)
 		_helperPicture->render(Common::Point());
 }
 

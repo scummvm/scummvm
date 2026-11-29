@@ -29,6 +29,7 @@
 #include "ngi/motion.h"
 #include "ngi/fullpipe/scenes.h"
 #include "ngi/fullpipe/fpcontroller.h"
+#include "ngi/fullpipe/exitmanager.h"
 #include "ngi/statics.h"
 #include "common/formats/xmlparser.h"
 
@@ -42,6 +43,15 @@ const char *const tutorialIds[] = { "TUTORIAL_FIRST", "TUTORIAL_MOVE_MAN", "TUTO
 int resourceId(const Common::String &name) {
 	uint32 id;
 	return g_ngi->_gameProject->_objectIds.findId(name, id) ? id : 0;
+}
+
+// The exits of the current scene (the tutorial of this file does it for all of them, the controller of the original by scene number, see CTutorialController::SetExitManagerActivity)
+void setSceneExits(int state) {
+	for (uint i = 0; i < g_ngi->_exitManager->getNumExits(); i++) {
+		Exit *exit = g_ngi->_exitManager->getExitNum(i);
+		if (exit->getSceneId() == g_ngi->_currentScene->_sceneId)
+			exit->setState(state);
+	}
 }
 
 class Tutorial : public Common::XMLParser {
@@ -129,9 +139,9 @@ public:
 		_man->_statics = _man->getStatic(resourceId("ST_SC_TUTORIAL_BEARDED_UP"));
 		_man->_flags = 4 | (_layout._mirror ? 8 : 0);
 		_man->startMovement(resourceId("MOV_SC_TUTORIAL_BEARDED_FALL"), 0, -1, _layout._mirror);
-		g_ngi->_currentScene->setExitState(0, 0);
+		setSceneExits(0);
 		if (_step == kUseTransition)
-			g_ngi->_currentScene->setExitState(resourceId("PIC_SC1_RTRUBA"), 1);
+			g_ngi->_exitManager->setExitState(resourceId("PIC_SC1_RTRUBA"), 1);
 		debugC(1, kDebugSceneLogic, "Started %s", tutorialIds[_step]);
 		return true;
 	}
@@ -248,7 +258,7 @@ public:
 			}
 		}
 		root->setSubVarAsInt("TutorialStep", _step + 1);
-		g_ngi->_currentScene->setExitState(0, 1);
+		setSceneExits(1);
 		_finished = true;
 		debugC(1, kDebugSceneLogic, "Finished %s", tutorialIds[_step]);
 		return true;

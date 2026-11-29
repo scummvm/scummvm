@@ -93,6 +93,7 @@ class Command;
 class FlyPack;
 class TaskManager;
 class TutorialManager;
+class ExitManager;
 class Tremble;
 class ArcadeInterface;
 class BitmapFont;
@@ -303,6 +304,8 @@ public:
 	Common::ScopedPtr<TaskManager> _taskManager;
 	/** CSingleton<CTutorialManager>: the tutorials of tutorials.xml (Android) */
 	Common::ScopedPtr<TutorialManager> _tutorialManager;
+	/** CSingleton<CExitManager>: the exits of the scenes (Android) */
+	Common::ScopedPtr<ExitManager> _exitManager;
 	Common::ScopedPtr<Tremble> _tremble;
 	Common::ScopedPtr<ArcadeInterface> _arcadeInterface;
 	Common::ScopedPtr<ChapterManager> _chapterManager;
