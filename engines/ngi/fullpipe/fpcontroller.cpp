@@ -348,6 +348,8 @@ bool sceneController_click(Common::Point pos) {
 	for (const MessageQueue *queue : *g_ngi->_globalMessageQueueList)
 		if (queue->_queueId == QU_SC1_ENTER && !queue->_isFinished)
 			return false;
+	if (scene._clickHook && scene._clickHook(pos))
+		return true;
 	pos += Common::Point(scene._x, scene._y);
 	PictureObject *picture = scene.findPictureObjectAtPos(pos.x, pos.y);
 	AniObject *actor = scene.findAniObjectAtPos(pos.x, pos.y);

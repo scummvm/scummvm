@@ -45,6 +45,7 @@ static const int scene04_speakerPhases[] = {
 };
 
 void sceneHandler04_putKozyawkaBack(AniObject *ani);
+static bool scene04_click(Common::Point pos);
 
 void scene04_speakerCallback(int *phase) {
 	if (g_vars->scene04_soundPlaying) {
@@ -157,7 +158,9 @@ void scene04_initScene(Scene *sc) {
 		if (koz) {
 			debugC(2, kDebugSceneLogic, "scene04: We're in koz");
 
-			koz->loadMovements();
+			// Android: the PNG phases are loaded with the scene
+			if (!g_ngi->isAndroidFullPipe())
+				koz->loadMovements();
 
 			koz->_statics = koz->getStatic(ST_KZW_EMPTY);
 			koz->setPos(0, 0);
@@ -218,6 +221,9 @@ void scene04_initScene(Scene *sc) {
 	g_vars->scene04_musicStage = 0;
 
 	g_ngi->initArcadeKeys("SC_4");
+
+	if (g_ngi->isAndroidFullPipe())
+		sc->_clickHook = scene04_click;
 }
 
 bool sceneHandler04_friesAreWalking() {
@@ -1356,6 +1362,44 @@ void sceneHandler04_doWinArcade() {
 	}
 }
 
+// CSc04Controller::OnMouseLKeyUp: the ladder, the plank, the hero on the ladder
+static bool scene04_click(Common::Point pos) {
+	Scene &scene = *g_ngi->_currentScene;
+	const int x = pos.x + scene._x;
+	const int y = pos.y + scene._y;
+	const int picid = scene.getPictureObjectIdAtPos(x, y);
+
+	if (g_vars->scene04_dudeInBottle) {
+		sceneHandler04_animOutOfBottle(nullptr);
+		return true;
+	}
+
+	if (picid == PIC_SC4_LADDER) {
+		if (!g_vars->scene04_kozyawkaOnLadder) {
+			g_vars->scene04_sceneClickX = x;
+			g_vars->scene04_sceneClickY = y;
+			sceneHandler04_clickLadder();
+		} else {
+			sceneHandler04_gotoLadder(nullptr);
+		}
+		return true;
+	}
+
+	AniObject *ani = scene.findAniObjectAtPos(x, y);
+	if ((ani && ani->_id == ANI_PLANK) || picid == PIC_SC4_PLANK) {
+		sceneHandler04_clickPlank();
+		return true;
+	}
+
+	if (g_vars->scene04_dudeOnLadder) {
+		Command click(0, kCmdMessage, kMsgLButtonDown, pos.x, pos.y, 0, 1, x, y, 0);
+		sceneHandler04_leaveLadder(&click);
+		return click._cmd == kCmdNone;
+	}
+
+	return false;
+}
+
 int sceneHandler04(Command *ex) {
 	if (ex->_cmd != kCmdMessage)
 		return 0;
@@ -1433,6 +1477,25 @@ int sceneHandler04(Command *ex) {
 			g_vars->scene04_dudePosY = g_ngi->_aniMan->_y;
 
 			int res = 0;
+
+			// Android: CFPController scrolls (UpdateScroll for the ladder), Scene::update drives behaviors
+			if (g_ngi->isAndroidFullPipe()) {
+				sceneHandler04_springWobble();
+
+				if (g_vars->scene04_var07 && !g_vars->scene04_handIsDown)
+					sceneHandler04_leaveScene();
+
+				if (g_vars->scene04_bottleIsDropped)
+					sceneHandler04_liftBottle();
+
+				if (g_vars->scene04_dudeInBottle && g_vars->scene04_hand->_movement)
+					sceneHandler04_animOutOfBottle(nullptr);
+
+				if (g_vars->scene04_coinPut && g_vars->scene04_clockCanGo && !g_vars->scene04_handIsDown && !g_vars->scene04_soundPlaying)
+					sceneHandler04_goClock();
+
+				break;
+			}
 
 			if (g_ngi->_aniMan2) {
 				if (g_ngi->_aniMan->_x < g_ngi->_sceneRect.left + 200) {

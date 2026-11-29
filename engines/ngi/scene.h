@@ -91,6 +91,8 @@ class Scene : public Background {
 	Common::ScopedPtr<ZController> _zController;
 	/** CScNNController::OnRender: what the logic of the scene draws between the layers (CScene::Render, controller slot 25) */
 	void (*_renderHook)(Scene &) = nullptr;
+	/** CScNNController::OnMouseLKeyUp before the tap handler of CFPController: true when the scene handled the tap (position in screen coordinates) */
+	bool (*_clickHook)(Common::Point) = nullptr;
 	void (*_guiEventHandler)(Scene &, const Common::String &, const Common::String &) = nullptr;
 	void onGuiEvent(const Common::String &id, const Common::String &event);
 	Common::Array<MessageQueue *> _messageQueues;
