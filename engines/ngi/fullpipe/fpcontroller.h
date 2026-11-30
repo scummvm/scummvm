@@ -44,6 +44,8 @@ public:
 	void onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) override;
 	/** CFPController::OnGuiEvent: BTN_SKIP_ARCADE skips the arcade and hides the button */
 	void onGuiEvent(const Common::String &id, const Common::String &event) override;
+	/** CFPController::OnRender (14B704): CheckInvItem */
+	void onRender(Common::Point scroll) override;
 	void onRenderBottom(Common::Point scroll) override;
 	void onRenderTop(Common::Point scroll) override;
 	bool onMouseLKeyDown(uint32 id, float x, float y) override;
@@ -72,7 +74,7 @@ public:
 	virtual bool controllerRunsSceneLogic() const { return false; }
 	/** CGObject::CleanXml (slot 5): resets the state; not called yet, CGame::CleanXml is not ported */
 	virtual void cleanXml() {}
-	/** CFPController::GetCursorType (14EAC0): the cursor of the scene; not ported (D11), the cursor is chosen by the input code */
+	/** CFPController::GetCursorType (14EAC0): only the item-in-cursor part (D11) */
 	int getCursorType(float x, float y) override;
 	/** CScene init: OnSceneInit once before the first OnShow */
 	void initScene() {
@@ -84,6 +86,20 @@ public:
 	bool _sceneInitDone = false;
 	/** +208: ANI_REACT of SC_COMMON (CFPController::OnSceneInit puts it into the scene) */
 	AniObject *_react = nullptr;
+	/** CFPController::CheckInvItem (14B5B8): the "<item>_H" outline where the cursor item fits */
+	void checkInvItem();
+	/** CInteractionController::FindInteractionUnderCursor (106D94): an interaction of the hero, the item of the cursor and one of the objects under it */
+	bool hasInteractionUnderCursor() const;
+	/** CFPController::OnItemInCursor (149478): the bar item goes to state 1 */
+	void onItemInCursor(const Common::String &itemId);
+	/** INVENTORY_ITEM_FROM_CURSOR (CFPController::OnItemFromCursor, 149BD8) */
+	void onItemFromCursor(const Common::String &itemId);
+	/** CFPController::OnInteractPrestart (14B500), OnInteractEnded (14BAFC) */
+	void onInteractPrestart();
+	void onInteractEnded(const Common::String &interactionId, MessageQueue *queue);
+	uint _hintedItemId = 0; // +196: item whose outline was shown last
+	uint _itemInCursorId = 0; // +200: picture id of the cursor item
+	uint _interactItemId = 0; // +204: item of the running interaction
 	virtual void updateScroll();
 	virtual void limitScroll();
 	virtual void defaultScroll();

@@ -1792,8 +1792,9 @@ void Sc04Controller::onShow() {
 	_offsetY = 300;
 }
 
-// CSc04Controller::OnRender: the arcade interface over the scene
-void Sc04Controller::onRender(Common::Point) {
+// CSc04Controller::OnRender: CFPController::OnRender, then the arcade interface over the scene
+void Sc04Controller::onRender(Common::Point scroll) {
+	FPController::onRender(scroll);
 	g_ngi->arcadeInterface().render();
 }
 

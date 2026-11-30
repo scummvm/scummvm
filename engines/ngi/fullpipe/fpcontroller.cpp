@@ -824,7 +824,8 @@ bool FPController::onMouseLKeyUp(uint32 id, float x, float y) {
 }
 
 // CFPController::OnMessage. Ported: the messages of the lift (CLift), MSG_SET_SAVING (CBaseSettings::SetSaving is a STUB) and the lift part of MSG_RESETDEST.
-// Not ported: the rest of MSG_RESETDEST (the hero's queue), INVENTORY_ITEM_*, INTERACT_*, CHEATER_*, the tutorial and the other messages.
+// Ported: INVENTORY_ITEM_IN_CURSOR / FROM_CURSOR, INTERACT_PRESTART / ENDED. Not ported: the rest of MSG_RESETDEST (the hero's queue), INVENTORY_ITEM_INC / DEC_COUNTER,
+// INTERACT_STARTED, CHEATER_*, the tutorial and the other messages.
 void FPController::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
 	if (message == "MSG_LIFT_CLICKBUTTON") {
 		g_ngi->lift().onClickButton();
@@ -844,7 +845,110 @@ void FPController::onMessage(const Common::String &message, const Common::String
 		}
 	} else if (message == "MSG_RESETDEST") {
 		g_ngi->lift().onResetDest(queue);
+	} else if (message == "INVENTORY_ITEM_IN_CURSOR") {
+		onItemInCursor(param);
+	} else if (message == "INVENTORY_ITEM_FROM_CURSOR") {
+		onItemFromCursor(param);
+	} else if (message == "INTERACT_PRESTART") {
+		onInteractPrestart();
+	} else if (message == "INTERACT_ENDED") {
+		onInteractEnded(param, queue);
 	}
+}
+
+// CFPController::OnItemInCursor (149478)
+void FPController::onItemInCursor(const Common::String &itemId) {
+	InventoryItem *item = g_ngi->_inventory->getItemByName(itemId);
+	if (!item)
+		return;
+	item->setState(1);
+	g_ngi->_inventory->renewVisibleItem(item);
+	_itemInCursorId = (uint16)item->_picture->_id;
+}
+
+// CFPController::OnItemFromCursor (149BD8): the item shows again, unless an interaction that started with it is still running (INTERACT_PRESTART).
+// The analytics counter "failcount" (CFlurryEventManager::IncAdditonalParam) is not ported.
+void FPController::onItemFromCursor(const Common::String &itemId) {
+	InventoryItem *item = g_ngi->_inventory->getItemByName(itemId);
+	if (_itemInCursorId != _interactItemId) {
+		if (item)
+			item->setState(0);
+		_itemInCursorId = _interactItemId;
+	}
+	static bool warned = false;
+	if (!warned) {
+		warned = true;
+		warning("STUB/untested: INTERACT_PRESTART and INTERACT_ENDED are not posted by the interactions (CInteract::Run, the end of its queue): the item shows in the bar again as soon as it leaves the cursor");
+	}
+}
+
+// CFPController::OnInteractPrestart (14B500)
+void FPController::onInteractPrestart() {
+	const int id = g_ngi->_inputController->getObjectId();
+	if (!id)
+		return;
+	InventoryItem *item = g_ngi->_inventory->getItem(id);
+	if (!item)
+		return;
+	item->setState(1);
+	g_ngi->_inventory->renewVisibleItem(item);
+	_interactItemId = id;
+}
+
+// CFPController::OnInteractEnded (14BAFC); the analytics event "item found" is not ported
+void FPController::onInteractEnded(const Common::String &interactionId, MessageQueue *queue) {
+	if (_interactItemId) {
+		if (InventoryItem *item = g_ngi->_inventory->getItem(_interactItemId))
+			item->setState(0);
+		_interactItemId = 0;
+	}
+}
+
+// CInteractionController::FindInteractionUnderCursor (106D94): FindInteraction over the objects under the cursor (the lowest z first) with the item that it holds
+bool FPController::hasInteractionUnderCursor() const {
+	CursorController *cursor = g_ngi->_inputController;
+	Scene *scene = g_ngi->getSceneInStack(0);
+	const int heldItem = cursor->getObjectId();
+	for (GameObject *object : cursor->getHitObjects(scene)) {
+		if (canInteractAny(g_ngi->_aniMan, object, heldItem))
+			return true;
+	}
+	return false;
+}
+
+// CFPController::OnRender (14B704)
+void FPController::onRender(Common::Point) {
+	checkInvItem();
+}
+
+// CFPController::CheckInvItem (14B5B8): type 102 means the item of the cursor can be used here
+void FPController::checkInvItem() {
+	CursorController *cursor = g_ngi->_inputController;
+	Scene *current = g_ngi->getCurrentScene();
+	int type = -1;
+	if (current && current->_controller)
+		type = current->_controller->getCursorType(cursor->_hotSceneX, cursor->_hotSceneY);
+	if (type != 102) {
+		_hintedItemId = 0;
+		return;
+	}
+	const uint itemId = cursor->getObjectId();
+	if (!itemId)
+		return;
+	if (itemId != _hintedItemId) {
+		if (Sound *sound = g_ngi->findSound(23131)) // 0x5A5B
+			sound->play(0, 0);
+		_hintedItemId = itemId;
+	}
+	uint32 pictureId;
+	if (!g_ngi->_gameProject->_objectIds.findId(g_ngi->_gameProject->_objectIds.findName(_hintedItemId) + "_H", pictureId))
+		return;
+	Scene *inventoryScene = g_ngi->findScene(SC_INV);
+	PictureObject *outline = inventoryScene ? inventoryScene->findPictureObjectById(pictureId, 0) : nullptr;
+	if (!outline || !cursor->getObject())
+		return;
+	const Common::Point pos = cursor->getObjectPos(*cursor->getObject());
+	outline->renderAtPos(pos.x - 4, pos.y - 4);
 }
 
 // CFPController::OnGuiEvent
@@ -880,9 +984,11 @@ int scaledRandom(int n) {
 	return product / 0x7FFFFFFF;
 }
 
-// CFPController::GetCursorType (14EAC0): the object helpers (CObjHelperManager::IsHitObjHelper), the cursor of the object under the finger (map +100) and CheckBorders;
-// the cursor is chosen by the input code (D11)
+// CFPController::GetCursorType (14EAC0); only the end: 101 with an item, 102 when usable
 int FPController::getCursorType(float x, float y) {
+	// the original's end replaces what the borders and object helpers said before
+	if (g_ngi->_inputController->getObject())
+		return hasInteractionUnderCursor() ? 102 : 101;
 	static bool reported = false;
 	if (!reported) {
 		reported = true;
