@@ -95,4 +95,6 @@ struct PatchAssociation {
 	Common::Array<const char *> fileIDs;
 };
 
+void NORETURN_PRE error(const char *s, ...) NORETURN_POST;
+
 #endif // CREATE_NANCY_TYPES_H

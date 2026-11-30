@@ -57,7 +57,9 @@ byte *createCifTree(uint16 gameVersion, Common::Array<const char *> filenames, c
 		strcpy(path, folderName);
 		strcat(path, "/");
 		strcat(path, filenames[i]);
-		f.open(path, kFileReadMode);
+		if (!f.open(path, kFileReadMode)) {
+			error("Unable to open %s", path);
+		}
 		delete[] path;
 
 		const char *c = filenames[i];
