@@ -181,7 +181,12 @@ public:
 	virtual bool scriptHook(uint16 script, const uint16 *arguments) { return false; }
 };
 
-Plugin *createPlugin(const Common::String &name, PluginHost *host, const TopgunEngine *engine);
+class Plugin32 : public PluginBase {
+public:
+	virtual int32 callFunction(int function, const int32 *arguments, uint32 count) = 0;
+};
+
+PluginBase *createPlugin(const Common::String &name, PluginHost *host, const TopgunEngine *engine);
 
 } // End of namespace Topgun
 

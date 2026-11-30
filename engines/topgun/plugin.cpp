@@ -876,7 +876,7 @@ void EnginePluginHost::repostMessage(uint16 message, uint16 wParam, uint16 lPara
 	_engine->postMessage(message, wParam, ((uint32)lParamHigh << 16) | lParamLow);
 }
 
-Plugin *createPlugin(const Common::String &name, PluginHost *host, const TopgunEngine *engine) {
+PluginBase *createPlugin(const Common::String &name, PluginHost *host, const TopgunEngine *engine) {
 	if (name.equalsIgnoreCase("BATTLE.DLL"))
 		return new BattlePlugin(host);
 
@@ -926,7 +926,7 @@ bool TopgunEngine_v1_2::loadPluginLibrary(const Common::String &name) {
 	if (!_pluginHost)
 		_pluginHost = new EnginePluginHost(this);
 
-	_plugin = createPlugin(name, _pluginHost, this);
+	_plugin = static_cast<Plugin *>(createPlugin(name, _pluginHost, this));
 	if (!_plugin)
 		return false;
 
@@ -995,17 +995,20 @@ bool TopgunEngine_v1_2::loadPluginFunctionTable() {
 		PluginBase *plugin = _plugin;
 
 		if (_version >= kVersionV1_2_12) {
-			if (2 * (uint32)index + 2 > librariesSize) {
+			uint32 indexSize = is32Bit() ? 4 : 2;
+
+			if (indexSize * (index + 1) > librariesSize) {
 				warning("TopgunEngine_v1_2::loadPluginFunctionTable(): function %d has no library", index);
 				break;
 			}
 
-			entry.library = READ_LE_UINT16(libraries + 2 * index);
-			if (entry.library >= _pluginLibraries.size()) {
-				warning("TopgunEngine_v1_2::loadPluginFunctionTable(): library %d does not exist", entry.library);
+			uint32 libraryIndex = readResourceField(libraries + indexSize * index);
+			if (libraryIndex >= _pluginLibraries.size()) {
+				warning("TopgunEngine_v1_2::loadPluginFunctionTable(): library %u does not exist", libraryIndex);
 				break;
 			}
 
+			entry.library = (uint16)libraryIndex;
 			plugin = _pluginLibraries[entry.library]->plugin;
 		}
 
@@ -1033,10 +1036,10 @@ bool TopgunEngine_v1_2::loadPluginFunctionTable() {
 void TopgunEngine_v1_2::exprCallPluginFunction(uint16 function, uint16 count) {
 	_expressionStackPointer -= count;
 
-	Plugin *plugin = _plugin;
+	PluginBase *plugin = _plugin;
 
 	if (_version >= kVersionV1_2_12 && function < _pluginFunctions.size())
-		plugin = static_cast<Plugin *>(_pluginLibraries[_pluginFunctions[function].library]->plugin);
+		plugin = _pluginLibraries[_pluginFunctions[function].library]->plugin;
 
 	if (!plugin || function >= _pluginFunctions.size()) {
 		warning("TopgunEngine_v1_2::exprCallPluginFunction(): plug-in function %d does not exist", function);
@@ -1044,9 +1047,18 @@ void TopgunEngine_v1_2::exprCallPluginFunction(uint16 function, uint16 count) {
 		return;
 	}
 
+	if (is32Bit()) {
+		int32 arguments[TG_SCRIPT_V2_0_6_EXPRESSION_STACK_SIZE] = {};
+		for (uint16 i = 0; i < count; i++)
+			arguments[i] = _expressionStack[_expressionStackPointer + i];
+
+		_expressionStack[_expressionStackPointer - 1] = static_cast<Plugin32 *>(plugin)->callFunction(_pluginFunctions[function].function, arguments, count);
+		return;
+	}
+
 	uint16 words[TG_SCRIPT_V1_2_EXPRESSION_STACK_SIZE];
 	copyStackWords(_expressionStackPointer, words);
-	_expressionStack[_expressionStackPointer - 1] = plugin->callFunction(_pluginFunctions[function].function, words, count);
+	_expressionStack[_expressionStackPointer - 1] = static_cast<Plugin *>(plugin)->callFunction(_pluginFunctions[function].function, words, count);
 }
 
 bool TopgunEngine_v1_2::callMessageFilter(uint16 message, uint16 wParam, uint16 lParamLow, uint16 lParamHigh) {
@@ -1081,7 +1093,7 @@ bool TopgunEngine_v1_2_4::loadAndRegisterLibraries() {
 		while (consumed + length < size && names[consumed + length] != 0)
 			length++;
 
-		Common::String fileName = Common::String((const char *)names + consumed, length) + ".r16";
+		Common::String fileName = Common::String((const char *)names + consumed, length) + (is32Bit() ? ".r32" : ".r16");
 
 		PluginModule_v1_2_12 *module = loadPluginModule(fileName);
 		if (!module) {
@@ -1097,7 +1109,7 @@ bool TopgunEngine_v1_2_4::loadAndRegisterLibraries() {
 	}
 
 	if (ok && !loadPluginFunctionTable()) {
-		fatalError(100, "Not enough memory to run program. Please\nrefer to the trouble shooting instructions.");
+		fatalError(100, "Not enough memory to run program.");
 		ok = false;
 	}
 
@@ -1117,7 +1129,7 @@ PluginModule_v1_2_12 *TopgunEngine_v1_2_4::loadPluginModule(const Common::String
 	if (!_pluginHost)
 		_pluginHost = new EnginePluginHost(this);
 
-	Plugin *plugin = createPlugin(fileName, _pluginHost, this);
+	PluginBase *plugin = createPlugin(fileName, _pluginHost, this);
 	if (!plugin)
 		return nullptr;
 

@@ -365,9 +365,9 @@ bool TopgunEngine_v1_2::loadSceneContainerAndRunEntryScript(const Common::String
 
 	if (!findOrCreateSceneEntry(name)) {
 		if (_version >= kVersionV1_2_1)
-			fatalError(100, "Not enough memory to run program. Please\nrefer to the trouble shooting instructions.");
+			fatalError(100, "Not enough memory to run program.");
 		else
-			fatalError("Not enough memory to run program. Please\nrefer to the trouble shooting instructions.");
+			fatalError("Not enough memory to run program.");
 
 		return false;
 	}

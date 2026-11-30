@@ -861,7 +861,7 @@ void TopgunEngine_v1_2::handleAppShutdown() {
 			showShutdownErrorBox();
 	} else if (_memoryError) {
 		fillBackground();
-		GUIErrorMessage("Not enough memory to run program. Please\nrefer to the trouble shooting instructions.");
+		GUIErrorMessage("Not enough memory to run program.");
 	}
 
 	clearMessages();
@@ -874,7 +874,7 @@ void TopgunEngine_v1_2::showShutdownErrorBox() {
 	if (_fatalCode == kMsgV1_2_1IoError)
 		GUIErrorMessage("A file I/O error has occurred.");
 	else
-		GUIErrorMessage("Not enough memory to run program. Please\nrefer to the trouble shooting instructions.");
+		GUIErrorMessage("Not enough memory to run program.");
 }
 
 void TopgunEngine_v1_2::handleActivateMessage(uint16 param) {
@@ -1012,7 +1012,7 @@ bool TopgunEngine_v1_2::fatalError(uint16 code, const Common::String &message) {
 }
 
 bool TopgunEngine_v1_2::showFatalErrorCodeBox(uint16 code) {
-	return fatalError(code, Common::String::format("Internal program error %d [%d].  Close all programs and turn off your computer.  Then restart your computer and try again.", code, _currentScriptId));
+	return fatalError(code, Common::String::format("Internal program error %d [%d].", code, _currentScriptId));
 }
 
 } // End of namespace Topgun
