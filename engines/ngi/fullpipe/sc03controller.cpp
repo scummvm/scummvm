@@ -321,8 +321,9 @@ void Sc03Controller::onMessage(const Common::String &message, const Common::Stri
 			onInvDrop(param);
 		FPController::onMessage(message, param, queue);
 	} else if (message == "MSG_SC3_MOVEEGGEATER") {
-		// CVisibleObject::SetPos(vector3) (vtable slot 20): the position is the top left of the picture, as in the XML
-		_eggeater->setPosition(Common::Point(609, 424));
+		// CVisibleObject::SetPos (vtable slot 20): the position sc_3.xml gives the egg eater (609, 425),
+		// not the picture corner (setPosition put him 70 px right and 86 down)
+		_eggeater->setPos(609, 424);
 		_eggeater->_z = 60;
 	} else if (message == "MSG_SC4_HIDEBOOT") {
 		_boot->_flags &= ~4;
