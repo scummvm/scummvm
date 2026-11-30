@@ -716,6 +716,9 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 					_waitScreen->onShow();
 				}
 				_preloadManager->setScene(scene->_sceneId);
+				// the second intro scene is shown by the first one's handler (sceneHandlerIntro_part2)
+				if (intro2)
+					_preloadManager->loadScene(SC_INTRO2);
 				if (_waitScreen)
 					_preloadManager->unloadScene(1);
 			}
