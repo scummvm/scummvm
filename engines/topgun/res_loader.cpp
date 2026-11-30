@@ -37,7 +37,7 @@
 
 namespace Topgun {
 
-void TopgunEngine_v1_0::freeBitmapBlobIfUnreferenced(uint16 id) {
+void TopgunEngine_v1_0::freeBitmapBlobIfUnreferenced(int32 id) {
 	ResourceRecord &record = _records[id];
 
 	if (record.data && record.refCount == 0) {
@@ -52,7 +52,7 @@ void TopgunEngine_v1_0::freeBitmapBlobIfUnreferenced(uint16 id) {
 	}
 }
 
-void TopgunEngine_v1_0::destroyDataResourceObject(uint16 id) {
+void TopgunEngine_v1_0::destroyDataResourceObject(int32 id) {
 	ResourceRecord &record = _records[id];
 
 	if (record.data)
@@ -61,7 +61,7 @@ void TopgunEngine_v1_0::destroyDataResourceObject(uint16 id) {
 	record.data = nullptr;
 }
 
-bool TopgunEngine_v1_0::destroyGroupResourceObject(uint16 id) {
+bool TopgunEngine_v1_0::destroyGroupResourceObject(int32 id) {
 	ResourceRecord &record = _records[id];
 
 	if (!record.data) {
@@ -73,7 +73,7 @@ bool TopgunEngine_v1_0::destroyGroupResourceObject(uint16 id) {
 	uint16 count = (uint16)(record.size >> 1);
 
 	for (uint16 i = 0; i < count; i++) {
-		uint16 member = READ_LE_UINT16(list + 2 * i);
+		int32 member = READ_LE_UINT16(list + 2 * i);
 		destroyResourceObjectByType(member, resourceLibrary()->resGetType(_file, member));
 	}
 
@@ -85,7 +85,7 @@ bool TopgunEngine_v1_0::destroyGroupResourceObject(uint16 id) {
 	return true;
 }
 
-bool TopgunEngine_v1_0::destroySpriteResourceObject(uint16 id) {
+bool TopgunEngine_v1_0::destroySpriteResourceObject(int32 id) {
 	ResourceRecord &record = _records[id];
 
 	uint16 sprite = record.handle;
@@ -105,7 +105,7 @@ bool TopgunEngine_v1_0::destroySpriteResourceObject(uint16 id) {
 
 	uint16 count = record.numMembers;
 	for (uint16 i = 0; i < count; i++) {
-		uint16 member = READ_LE_UINT16(list + 2 * i);
+		int32 member = READ_LE_UINT16(list + 2 * i);
 		uint16 type = resourceLibrary()->resGetType(_file, member);
 
 		if (type == kResourceBitmap && _records[member].refCount != 0)
@@ -121,7 +121,7 @@ bool TopgunEngine_v1_0::destroySpriteResourceObject(uint16 id) {
 	return true;
 }
 
-void TopgunEngine_v1_0::destroyWaveResourceObject(uint16 id) {
+void TopgunEngine_v1_0::destroyWaveResourceObject(int32 id) {
 	ResourceRecord &record = _records[id];
 
 	if (_freeingAll && record.handle == _sceneSpriteWave)
@@ -136,7 +136,7 @@ void TopgunEngine_v1_0::destroyWaveResourceObject(uint16 id) {
 	record.handle = 0;
 }
 
-bool TopgunEngine_v1_0::ensureBitmapResourceLoaded(uint16 id) {
+bool TopgunEngine_v1_0::ensureBitmapResourceLoaded(int32 id) {
 	ResourceRecord &record = _records[id];
 
 	if (record.data)
@@ -151,7 +151,7 @@ bool TopgunEngine_v1_0::ensureBitmapResourceLoaded(uint16 id) {
 	return true;
 }
 
-bool TopgunEngine_v1_0::loadOrGetResourceData(uint16 id) {
+bool TopgunEngine_v1_0::loadOrGetResourceData(int32 id) {
 	ResourceRecord &record = _records[id];
 
 	if (record.data)
@@ -167,7 +167,7 @@ bool TopgunEngine_v1_0::loadOrGetResourceData(uint16 id) {
 	return true;
 }
 
-bool TopgunEngine_v1_0::ensureGroupResourceLoaded(uint16 id) {
+bool TopgunEngine_v1_0::ensureGroupResourceLoaded(int32 id) {
 	uint32 size = 0;
 	byte *list = loadResourceWithProcessingPause(id, &size);
 	if (!list)
@@ -177,7 +177,7 @@ bool TopgunEngine_v1_0::ensureGroupResourceLoaded(uint16 id) {
 	uint16 loaded = 0;
 
 	while (loaded < count) {
-		uint16 member = READ_LE_UINT16(list + 2 * loaded);
+		int32 member = READ_LE_UINT16(list + 2 * loaded);
 		if (!validateAndGetResourceByType(member, resourceLibrary()->resGetType(_file, member)))
 			break;
 
@@ -191,7 +191,7 @@ bool TopgunEngine_v1_0::ensureGroupResourceLoaded(uint16 id) {
 	return loaded == count;
 }
 
-bool TopgunEngine_v1_0::loadTransPaletteResource(uint16 id) {
+bool TopgunEngine_v1_0::loadTransPaletteResource(int32 id) {
 	if (!loadOrGetResourceData(id))
 		return false;
 
@@ -200,7 +200,7 @@ bool TopgunEngine_v1_0::loadTransPaletteResource(uint16 id) {
 	return true;
 }
 
-byte *TopgunEngine_v1_0::loadResourceWithProcessingPause(uint16 id, uint32 *sizeOut) {
+byte *TopgunEngine_v1_0::loadResourceWithProcessingPause(int32 id, uint32 *sizeOut) {
 	uint16 type = resourceLibrary()->resGetType(_file, id);
 	if (type == kResourceScript)
 		return resourceLibrary()->resLoadResource(_file, id, sizeOut);
@@ -215,7 +215,7 @@ byte *TopgunEngine_v1_0::loadResourceWithProcessingPause(uint16 id, uint32 *size
 	bool previousCallback = resourceLibrary()->resSetCallback(_file, true, TG_HOST_PROGRESS_INTERVAL);
 	bool savedLoading = _loading;
 	_loading = true;
-	uint16 savedId = _loadingResourceId;
+	int32 savedId = _loadingResourceId;
 	_loadingResourceId = id;
 
 	byte *block = resourceLibrary()->resLoadResource(_file, id, sizeOut);
@@ -226,7 +226,7 @@ byte *TopgunEngine_v1_0::loadResourceWithProcessingPause(uint16 id, uint32 *size
 	return block;
 }
 
-bool TopgunEngine_v1_0::ensureSpriteResourceLoaded(uint16 id) {
+bool TopgunEngine_v1_0::ensureSpriteResourceLoaded(int32 id) {
 	ResourceRecord &record = _records[id];
 
 	if (record.handle != 0)
@@ -269,7 +269,7 @@ bool TopgunEngine_v1_0::attachResourceListToSprite(uint16 spriteHandle, const by
 	uint16 index = 0;
 
 	while (index < count) {
-		uint16 member = READ_LE_UINT16(idList + 2 * index);
+		int32 member = READ_LE_UINT16(idList + 2 * index);
 		uint16 type = resourceLibrary()->resGetType(_file, member);
 
 		if (!validateAndGetResourceByType(member, type))
@@ -309,7 +309,7 @@ bool TopgunEngine_v1_0::attachResourceListToSprite(uint16 spriteHandle, const by
 	return true;
 }
 
-bool TopgunEngine_v1_0::ensureWaveResourceLoaded(uint16 id) {
+bool TopgunEngine_v1_0::ensureWaveResourceLoaded(int32 id) {
 	ResourceRecord &record = _records[id];
 
 	if (record.handle != 0)
@@ -324,8 +324,8 @@ bool TopgunEngine_v1_0::ensureWaveResourceLoaded(uint16 id) {
 	return record.handle != 0;
 }
 
-bool TopgunEngine_v1_0::destroyResourceObjectByType(uint16 id, uint16 type) {
-	if (!_records || id >= _numResources) {
+bool TopgunEngine_v1_0::destroyResourceObjectByType(int32 id, uint16 type) {
+	if (!_records || (uint32)id >= (uint32)_numResources) {
 		warning("TopgunEngine_v1_0::destroyResourceObjectByType(): resource id %d is out of range", id);
 		return true;
 	}
@@ -359,7 +359,7 @@ bool TopgunEngine_v1_0::destroyResourceObjectByType(uint16 id, uint16 type) {
 void TopgunEngine_v1_0::resetResourcesAndTransientState() {
 	_freeingAll = true;
 
-	for (uint16 id = 0; id < _numResources; id++)
+	for (int32 id = 0; id < _numResources; id++)
 		destroyResourceObjectByType(id, resourceLibrary()->resGetType(_file, id));
 
 	_freeingAll = false;
@@ -367,7 +367,7 @@ void TopgunEngine_v1_0::resetResourcesAndTransientState() {
 	_numHotspots = 0;
 	_numTimers = 0;
 
-	for (uint16 id = 0; id < _numResources; id++) {
+	for (int32 id = 0; id < _numResources; id++) {
 		utilsLibrary()->tgFree(_records[id].idList);
 		_records[id].idList = nullptr;
 	}
@@ -391,8 +391,8 @@ void TopgunEngine_v1_0::destroySceneMainObjects() {
 	_sceneSpriteWave = 0;
 }
 
-bool TopgunEngine_v1_0::validateAndGetResourceByType(uint16 id, uint16 type) {
-	if (!_records || id >= _numResources) {
+bool TopgunEngine_v1_0::validateAndGetResourceByType(int32 id, uint16 type) {
+	if (!_records || (uint32)id >= (uint32)_numResources) {
 		warning("TopgunEngine_v1_0::validateAndGetResourceByType(): resource id %d is out of range", id);
 		return false;
 	}
@@ -416,7 +416,7 @@ bool TopgunEngine_v1_0::validateAndGetResourceByType(uint16 id, uint16 type) {
 	}
 }
 
-bool TopgunEngine_v1_0::isResourceObjectLoaded(uint16 id) {
+bool TopgunEngine_v1_0::isResourceObjectLoaded(int32 id) {
 	uint16 type = resourceLibrary()->resGetType(_file, id);
 
 	if (type == kResourceBitmap || type == kResourceBlob || type == kResourceScript)
@@ -428,8 +428,8 @@ bool TopgunEngine_v1_0::isResourceObjectLoaded(uint16 id) {
 	return false;
 }
 
-void TopgunEngine_v1_0::decrementResourceRefCountAndMaybeDestroy(uint16 bitmapId) {
-	if (!_records || bitmapId >= _numResources) {
+void TopgunEngine_v1_0::decrementResourceRefCountAndMaybeDestroy(int32 bitmapId) {
+	if (!_records || (uint32)bitmapId >= (uint32)_numResources) {
 		warning("TopgunEngine_v1_0::decrementResourceRefCountAndMaybeDestroy(): resource id %d is out of range", bitmapId);
 		return;
 	}
@@ -465,8 +465,8 @@ bool TopgunEngine_v1_0::openResourceFileAndInit(const Common::String &name) {
 	return true;
 }
 
-void TopgunEngine_v1_2::freeBitmapBlobIfUnreferenced(uint16 id) {
-	uint16 index = operandValue(id);
+void TopgunEngine_v1_2::freeBitmapBlobIfUnreferenced(int32 id) {
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "freeBitmapBlobIfUnreferenced"))
 		return;
 
@@ -474,7 +474,7 @@ void TopgunEngine_v1_2::freeBitmapBlobIfUnreferenced(uint16 id) {
 
 	if (record.data && record.refCount == 0) {
 		// The demo keeps the index of the background resource, the other versions keep its operand
-		uint16 backgroundKey = (_version >= kVersionV1_2_3_1) ? index : id;
+		int32 backgroundKey = (_version >= kVersionV1_2_3_1) ? index : id;
 
 		if (_version < kVersionV1_2_3_2 && backgroundKey == _backgroundId) {
 			_backgroundBitmap = nullptr;
@@ -489,8 +489,8 @@ void TopgunEngine_v1_2::freeBitmapBlobIfUnreferenced(uint16 id) {
 	}
 }
 
-bool TopgunEngine_v1_2::destroyGroupResourceObject(uint16 id) {
-	uint16 index = operandValue(id);
+bool TopgunEngine_v1_2::destroyGroupResourceObject(int32 id) {
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "destroyGroupResourceObject"))
 		return false;
 
@@ -505,7 +505,7 @@ bool TopgunEngine_v1_2::destroyGroupResourceObject(uint16 id) {
 	uint16 count = (uint16)(record.size >> 1);
 
 	for (uint16 i = 0; i < count; i++) {
-		uint16 member = READ_LE_UINT16(list + 2 * i);
+		int32 member = READ_LE_UINT16(list + 2 * i);
 		destroyResourceObjectByType(member, resourceLib()->resGetType(_file, operandValue(member)));
 	}
 
@@ -513,11 +513,11 @@ bool TopgunEngine_v1_2::destroyGroupResourceObject(uint16 id) {
 	return true;
 }
 
-bool TopgunEngine_v1_2::destroySpriteResourceObject(uint16 id) {
+bool TopgunEngine_v1_2::destroySpriteResourceObject(int32 id) {
 	if (_dragSpriteId == id)
 		_dragSpriteId = 0;
 
-	uint16 index = operandValue(id);
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "destroySpriteResourceObject"))
 		return true;
 
@@ -554,8 +554,8 @@ bool TopgunEngine_v1_2::destroySpriteResourceObject(uint16 id) {
 				membersOffset = TG_HOST_V1_2_12_SPRITE_DATA_MEMBERS;
 
 			for (uint16 i = 0; i < count; i++) {
-				uint16 member = READ_LE_UINT16(data + membersOffset + 2 * i);
-				uint16 memberIndex = operandValue(member);
+				int32 member = READ_LE_UINT16(data + membersOffset + 2 * i);
+				int32 memberIndex = operandValue(member);
 				if (!isRecordIndexValid(memberIndex, "destroySpriteResourceObject"))
 					continue;
 
@@ -603,8 +603,8 @@ bool TopgunEngine_v1_2::destroySpriteResourceObject(uint16 id) {
 	return true;
 }
 
-bool TopgunEngine_v1_2::releaseSceneSpriteRecord(uint16 id) {
-	uint16 index = operandValue(id);
+bool TopgunEngine_v1_2::releaseSceneSpriteRecord(int32 id) {
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "releaseSceneSpriteRecord"))
 		return true;
 
@@ -613,8 +613,8 @@ bool TopgunEngine_v1_2::releaseSceneSpriteRecord(uint16 id) {
 	return true;
 }
 
-void TopgunEngine_v1_2::destroyWaveResourceObject(uint16 id) {
-	uint16 index = operandValue(id);
+void TopgunEngine_v1_2::destroyWaveResourceObject(int32 id) {
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "destroyWaveResourceObject"))
 		return;
 
@@ -632,8 +632,8 @@ void TopgunEngine_v1_2::destroyWaveResourceObject(uint16 id) {
 	record.handle = 0;
 }
 
-bool TopgunEngine_v1_2::ensureBitmapResourceLoaded(uint16 id) {
-	uint16 index = operandValue(id);
+bool TopgunEngine_v1_2::ensureBitmapResourceLoaded(int32 id) {
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "ensureBitmapResourceLoaded"))
 		return false;
 
@@ -651,8 +651,8 @@ bool TopgunEngine_v1_2::ensureBitmapResourceLoaded(uint16 id) {
 	return true;
 }
 
-bool TopgunEngine_v1_2::loadOrGetResourceData(uint16 id) {
-	uint16 index = operandValue(id);
+bool TopgunEngine_v1_2::loadOrGetResourceData(int32 id) {
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "loadOrGetResourceData"))
 		return false;
 
@@ -671,7 +671,7 @@ bool TopgunEngine_v1_2::loadOrGetResourceData(uint16 id) {
 	return true;
 }
 
-bool TopgunEngine_v1_2::ensureGroupResourceLoaded(uint16 id) {
+bool TopgunEngine_v1_2::ensureGroupResourceLoaded(int32 id) {
 	uint32 size = 0;
 	byte *list = loadResourceWithProcessingPause(id, &size);
 
@@ -680,7 +680,7 @@ bool TopgunEngine_v1_2::ensureGroupResourceLoaded(uint16 id) {
 
 	if (list) {
 		while (loaded < count) {
-			uint16 member = READ_LE_UINT16(list + 2 * loaded);
+			int32 member = READ_LE_UINT16(list + 2 * loaded);
 			if (!validateAndGetResourceByType(member, resourceLib()->resGetType(_file, operandValue(member))))
 				break;
 
@@ -691,7 +691,7 @@ bool TopgunEngine_v1_2::ensureGroupResourceLoaded(uint16 id) {
 	return count == loaded;
 }
 
-bool TopgunEngine_v1_2::loadTransPaletteResource(uint16 id) {
+bool TopgunEngine_v1_2::loadTransPaletteResource(int32 id) {
 	destroySceneMainObjects(_releaseOnPalette);
 
 	if (!loadOrGetResourceData(id))
@@ -704,8 +704,8 @@ bool TopgunEngine_v1_2::loadTransPaletteResource(uint16 id) {
 	return true;
 }
 
-bool TopgunEngine_v1_2::ensureSpriteResourceLoaded(uint16 id) {
-	uint16 index = operandValue(id);
+bool TopgunEngine_v1_2::ensureSpriteResourceLoaded(int32 id) {
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "ensureSpriteResourceLoaded"))
 		return false;
 
@@ -804,8 +804,8 @@ bool TopgunEngine_v1_2::attachResourceListToSprite(uint16 spriteHandle, const by
 	uint16 index = 0;
 
 	while (index < count) {
-		uint16 member = READ_LE_UINT16(idList + 2 * index);
-		uint16 memberIndex = operandValue(member);
+		int32 member = READ_LE_UINT16(idList + 2 * index);
+		int32 memberIndex = operandValue(member);
 		uint16 type = resourceLib()->resGetType(_file, memberIndex);
 		bool isBitmap;
 		bool isText;
@@ -927,8 +927,8 @@ bool TopgunEngine_v1_2::attachResourceListToSprite(uint16 spriteHandle, const by
 	return true;
 }
 
-bool TopgunEngine_v1_2::ensureWaveResourceLoaded(uint16 id) {
-	uint16 index = operandValue(id);
+bool TopgunEngine_v1_2::ensureWaveResourceLoaded(int32 id) {
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "ensureWaveResourceLoaded"))
 		return false;
 
@@ -944,14 +944,14 @@ bool TopgunEngine_v1_2::ensureWaveResourceLoaded(uint16 id) {
 	return true;
 }
 
-bool TopgunEngine_v1_2::destroyResourceObjectByType(uint16 id, uint16 type) {
+bool TopgunEngine_v1_2::destroyResourceObjectByType(int32 id, uint16 type) {
 	bool result = true;
 
 	if (_version >= kVersionV1_2_3_1) {
 		// The later numbering is the earlier one shifted by two from the wave on; the two numbers it leaves free are not types
 		if (_version >= kVersionV2_0_1) {
 			if (_version >= kVersionV2_0_3 && type == kResV2_0_3Data) {
-				uint16 index = operandValue(id);
+				int32 index = operandValue(id);
 				if (isRecordIndexValid(index, "destroyResourceObjectByType"))
 					destroyDataResourceObject(index);
 
@@ -1126,10 +1126,10 @@ void TopgunEngine_v1_2::resetResourcesAndTransientState() {
 	if (_version >= kVersionV2_0)
 		literalBias = 0;
 
-	for (uint16 index = 0; index < _numResources; index++) {
-		destroyResourceObjectByType((uint16)(index - literalBias), resourceLib()->resGetType(_file, index));
+	for (int32 index = 0; index < _numResources; index++) {
+		destroyResourceObjectByType(wrapValue(index - literalBias), resourceLib()->resGetType(_file, index));
 
-		if (_version >= kVersionV1_2_3_2 && index >= static_cast<TopgunEngine_v1_2_4 *>(this)->_numFileResources)
+		if (_version >= kVersionV1_2_3_2 && (uint32)index >= (uint32)static_cast<TopgunEngine_v1_2_4 *>(this)->_numFileResources)
 			static_cast<ResourceLibrary_v1_2_4 *>(resourceLib())->resDeleteResource(_file, index);
 	}
 
@@ -1173,7 +1173,7 @@ void TopgunEngine_v1_2::destroySceneMainObjects(bool release) {
 	_releaseOnPalette = false;
 }
 
-bool TopgunEngine_v1_2::validateResourceType(uint16 id, uint16 type) {
+bool TopgunEngine_v1_2::validateResourceType(int32 id, uint16 type) {
 	if (resourceLib()->resGetType(_file, operandValue(id)) != type) {
 		fatalError(108, "Invalid resource.");
 		return false;
@@ -1182,7 +1182,7 @@ bool TopgunEngine_v1_2::validateResourceType(uint16 id, uint16 type) {
 	return true;
 }
 
-bool TopgunEngine_v1_2::validateAndGetResourceByType(uint16 id, uint16 type) {
+bool TopgunEngine_v1_2::validateAndGetResourceByType(int32 id, uint16 type) {
 	if (_version >= kVersionV1_2_3_1) {
 		if (!validateResourceType(id, type))
 			return false;
@@ -1352,8 +1352,8 @@ bool TopgunEngine_v1_2::validateAndGetResourceByType(uint16 id, uint16 type) {
 	}
 }
 
-bool TopgunEngine_v1_2::isResourceObjectLoaded(uint16 id) {
-	uint16 index = operandValue(id);
+bool TopgunEngine_v1_2::isResourceObjectLoaded(int32 id) {
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "isResourceObjectLoaded"))
 		return false;
 
@@ -1415,8 +1415,8 @@ bool TopgunEngine_v1_2::isResourceObjectLoaded(uint16 id) {
 	}
 }
 
-byte *TopgunEngine_v1_2::loadResourceWithProcessingPause(uint16 id, uint32 *sizeOut) {
-	uint16 index = operandValue(id);
+byte *TopgunEngine_v1_2::loadResourceWithProcessingPause(int32 id, uint32 *sizeOut) {
+	int32 index = operandValue(id);
 	uint16 type = resourceLib()->resGetType(_file, index);
 
 	if (_version >= kVersionV2_0_1) {
@@ -1458,7 +1458,7 @@ byte *TopgunEngine_v1_2::loadResourceWithProcessingPause(uint16 id, uint32 *size
 	bool previousCallback = resourceLib()->resSetCallback(_file, true, TG_HOST_PROGRESS_INTERVAL);
 	bool savedLoading = _loading;
 	_loading = true;
-	uint16 savedId = _loadingResourceId;
+	int32 savedId = _loadingResourceId;
 	_loadingResourceId = id;
 
 	byte *block = resourceLib()->resLoadResource(_file, index, sizeOut);
@@ -1470,8 +1470,8 @@ byte *TopgunEngine_v1_2::loadResourceWithProcessingPause(uint16 id, uint32 *size
 	return block;
 }
 
-bool TopgunEngine_v1_2::ensureResourceDataLoaded(uint16 id) {
-	uint16 index = operandValue(id);
+bool TopgunEngine_v1_2::ensureResourceDataLoaded(int32 id) {
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "ensureResourceDataLoaded"))
 		return false;
 
@@ -1497,8 +1497,8 @@ bool TopgunEngine_v1_2::ensureResourceDataLoaded(uint16 id) {
 	return true;
 }
 
-void TopgunEngine_v1_2::destroyBitmapGroupResourceObject(uint16 id) {
-	uint16 index = operandValue(id);
+void TopgunEngine_v1_2::destroyBitmapGroupResourceObject(int32 id) {
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "destroyBitmapGroupResourceObject"))
 		return;
 
@@ -1508,7 +1508,7 @@ void TopgunEngine_v1_2::destroyBitmapGroupResourceObject(uint16 id) {
 		return;
 
 	if (record.object != 0) {
-		uint16 memberIndex = operandValue(record.object);
+		int32 memberIndex = operandValue(record.object);
 		if (isRecordIndexValid(memberIndex, "destroyBitmapGroupResourceObject"))
 			_records[memberIndex].refCount--;
 
@@ -1520,8 +1520,8 @@ void TopgunEngine_v1_2::destroyBitmapGroupResourceObject(uint16 id) {
 	record.data = nullptr;
 }
 
-void TopgunEngine_v1_2::destroyMidiResourceObject(uint16 id) {
-	uint16 index = operandValue(id);
+void TopgunEngine_v1_2::destroyMidiResourceObject(int32 id) {
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "destroyMidiResourceObject"))
 		return;
 
@@ -1539,7 +1539,7 @@ void TopgunEngine_v1_2::destroyMidiResourceObject(uint16 id) {
 	record.handle = 0;
 }
 
-bool TopgunEngine_v1_2::ensureBitmapOrGroupResourceLoaded(uint16 id) {
+bool TopgunEngine_v1_2::ensureBitmapOrGroupResourceLoaded(int32 id) {
 	uint16 type = resourceLib()->resGetType(_file, operandValue(id));
 
 	if (type == kResV1_2_4Bitmap)
@@ -1552,8 +1552,8 @@ bool TopgunEngine_v1_2::ensureBitmapOrGroupResourceLoaded(uint16 id) {
 	return false;
 }
 
-bool TopgunEngine_v1_2::ensureBitmapGroupResourceLoaded(uint16 id) {
-	uint16 index = operandValue(id);
+bool TopgunEngine_v1_2::ensureBitmapGroupResourceLoaded(int32 id) {
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "ensureBitmapGroupResourceLoaded"))
 		return false;
 
@@ -1566,12 +1566,12 @@ bool TopgunEngine_v1_2::ensureBitmapGroupResourceLoaded(uint16 id) {
 	if (!list)
 		return false;
 
-	uint16 member = READ_LE_UINT16(list);
+	int32 member = READ_LE_UINT16(list);
 
 	if (!ensureBitmapResourceLoaded(member))
 		return false;
 
-	uint16 memberIndex = operandValue(member);
+	int32 memberIndex = operandValue(member);
 	if (!isRecordIndexValid(memberIndex, "ensureBitmapGroupResourceLoaded"))
 		return false;
 
@@ -1627,8 +1627,8 @@ bool TopgunEngine_v1_2::ensureBitmapGroupResourceLoaded(uint16 id) {
 	return true;
 }
 
-bool TopgunEngine_v1_2::ensureMidiResourceLoaded(uint16 id) {
-	uint16 index = operandValue(id);
+bool TopgunEngine_v1_2::ensureMidiResourceLoaded(int32 id) {
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "ensureMidiResourceLoaded"))
 		return false;
 
@@ -1670,8 +1670,8 @@ void TopgunEngine_v1_2::applySpritePaletteExtension(const byte *header) {
 	spriteLib()->spriteChangePalette(TG_HOST_V1_2_4_PALETTE_EXTENSION_END - _maxTransColors, READ_LE_UINT16(header + shift + TG_HOST_V1_2_4_SPRITE_DATA_PALETTE_COUNT), entries, true, false);
 }
 
-bool TopgunEngine_v1_2_4::ensureTableResourceLoaded(uint16 id) {
-	uint16 index = operandValue(id);
+bool TopgunEngine_v1_2_4::ensureTableResourceLoaded(int32 id) {
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "ensureTableResourceLoaded"))
 		return false;
 
@@ -1696,8 +1696,8 @@ bool TopgunEngine_v1_2_4::ensureTableResourceLoaded(uint16 id) {
 	return true;
 }
 
-void TopgunEngine_v1_2_4::destroyTableResourceObject(uint16 id) {
-	uint16 index = operandValue(id);
+void TopgunEngine_v1_2_4::destroyTableResourceObject(int32 id) {
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "destroyTableResourceObject"))
 		return;
 
@@ -1717,10 +1717,10 @@ bool TopgunEngine_v1_2_4::loadBitmapListToPointers(uint16 count, const byte *lis
 	uint16 loaded = 0;
 
 	while (loaded < count) {
-		uint16 id = READ_LE_UINT16(list + 2 * loaded);
+		int32 id = READ_LE_UINT16(list + 2 * loaded);
 
 		if (id != 0) {
-			uint16 index = operandValue(id);
+			int32 index = operandValue(id);
 			if (!isRecordIndexValid(index, "loadBitmapListToPointers"))
 				break;
 
@@ -1748,11 +1748,11 @@ bool TopgunEngine_v1_2_4::loadBitmapListToPointers(uint16 count, const byte *lis
 
 void TopgunEngine_v1_2_4::releaseTileResourceCells(uint16 count, const byte *list) {
 	for (uint16 i = 0; i < count; i++) {
-		uint16 id = READ_LE_UINT16(list + 2 * i);
+		int32 id = READ_LE_UINT16(list + 2 * i);
 		if (id == 0)
 			continue;
 
-		uint16 index = operandValue(id);
+		int32 index = operandValue(id);
 		if (!isRecordIndexValid(index, "releaseTileResourceCells"))
 			continue;
 
@@ -1766,8 +1766,8 @@ void TopgunEngine_v1_2_4::releaseTileResourceCells(uint16 count, const byte *lis
 	}
 }
 
-bool TopgunEngine_v1_2_4::ensureTileResourceLoaded(uint16 id) {
-	uint16 index = operandValue(id);
+bool TopgunEngine_v1_2_4::ensureTileResourceLoaded(int32 id) {
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "ensureTileResourceLoaded"))
 		return false;
 
@@ -1820,8 +1820,8 @@ bool TopgunEngine_v1_2_4::ensureTileResourceLoaded(uint16 id) {
 	return true;
 }
 
-void TopgunEngine_v1_2_4::destroyTileResourceObject(uint16 id) {
-	uint16 index = operandValue(id);
+void TopgunEngine_v1_2_4::destroyTileResourceObject(int32 id) {
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "destroyTileResourceObject"))
 		return;
 
@@ -1855,8 +1855,8 @@ void TopgunEngine_v1_2_4::destroyTileResourceObject(uint16 id) {
 	record.data = nullptr;
 }
 
-bool TopgunEngine_v1_2::isResourceObjectLoaded(uint16 id, uint16 type) {
-	uint16 index = operandValue(id);
+bool TopgunEngine_v1_2::isResourceObjectLoaded(int32 id, uint16 type) {
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "isResourceObjectLoaded"))
 		return false;
 
@@ -1936,7 +1936,7 @@ bool TopgunEngine_v1_2::isResourceObjectLoaded(uint16 id, uint16 type) {
 	}
 }
 
-bool TopgunEngine_v2_0::collectPreloadResources(uint16 id, uint16 type, Common::Array<uint16> &ids) {
+bool TopgunEngine_v2_0::collectPreloadResources(int32 id, uint16 type, Common::Array<int32> &ids) {
 	if (type != kResV2_0_1Bitmap && type != kResV2_0_1Cell && type != kResV2_0_1Group && type != kResV2_0_1Sprite)
 		return true;
 
@@ -1982,7 +1982,7 @@ bool TopgunEngine_v2_0::collectPreloadResources(uint16 id, uint16 type, Common::
 	uint16 count = (uint16)(size >> 1);
 
 	for (uint16 i = 0; i < count; i++) {
-		uint16 member = READ_LE_UINT16(list + 2 * i);
+		int32 member = READ_LE_UINT16(list + 2 * i);
 		if (!collectPreloadResources(member, resourceLib()->resGetType(_file, member), ids))
 			return false;
 	}
@@ -1990,25 +1990,25 @@ bool TopgunEngine_v2_0::collectPreloadResources(uint16 id, uint16 type, Common::
 	return true;
 }
 
-bool TopgunEngine_v2_0::preloadGroupResources(uint16 id) {
-	Common::Array<uint16> ids;
+bool TopgunEngine_v2_0::preloadGroupResources(int32 id) {
+	Common::Array<int32> ids;
 
 	if (collectPreloadResources(id, kResV2_0_1Group, ids) && ids.size() > 1)
-		static_cast<ResourceLibrary_v1_2_4 *>(resourceLib())->resLoadResources(_file, ids.data(), (uint16)ids.size());
+		static_cast<ResourceLibrary_v1_2_4 *>(resourceLib())->resLoadResources(_file, ids.data(), wrapValue((int32)ids.size()));
 
 	return ensureGroupResourceLoaded(id);
 }
 
-bool TopgunEngine_v2_0::preloadSpriteResources(uint16 id) {
-	Common::Array<uint16> ids;
+bool TopgunEngine_v2_0::preloadSpriteResources(int32 id) {
+	Common::Array<int32> ids;
 
 	if (collectPreloadResources(id, kResV2_0_1Sprite, ids) && ids.size() > 1)
-		static_cast<ResourceLibrary_v1_2_4 *>(resourceLib())->resLoadResources(_file, ids.data(), (uint16)ids.size());
+		static_cast<ResourceLibrary_v1_2_4 *>(resourceLib())->resLoadResources(_file, ids.data(), wrapValue((int32)ids.size()));
 
 	return ensureSpriteResourceLoaded(id);
 }
 
-void TopgunEngine_v2_0::resourceBatchLoadCallback(byte *bitmap, uint16 id) {
+void TopgunEngine_v2_0::resourceBatchLoadCallback(byte *bitmap, int32 id) {
 	if (!isRecordIndexValid(id, "resourceBatchLoadCallback")) {
 		utilsLibrary()->tgFree(bitmap);
 		return;

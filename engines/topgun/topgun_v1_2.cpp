@@ -380,7 +380,7 @@ void TopgunEngine_v1_2::spriteServiceProc(uint16 word) {
 }
 
 byte *TopgunEngine_v1_2::spriteBitmapProvider(uint16 id, bool release) {
-	uint16 index = operandValue(id);
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "spriteBitmapProvider"))
 		return nullptr;
 

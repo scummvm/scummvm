@@ -53,18 +53,18 @@ public:
 	virtual ~ResourceLibrary();
 
 	virtual uint16 resCloseFile(uint16 file);
-	uint16 resCountResources(uint16 file);
+	int32 resCountResources(uint16 file);
 	uint16 resCountVariables(uint16 file);
-	virtual uint16 resCreateWaveEvent(uint16 file, uint16 index);
-	uint32 resGetSize(uint16 file, uint16 index);
-	uint16 resGetType(uint16 file, uint16 index);
+	virtual uint16 resCreateWaveEvent(uint16 file, int32 index);
+	uint32 resGetSize(uint16 file, int32 index);
+	uint16 resGetType(uint16 file, int32 index);
 	virtual byte *resLoadNameTable(uint16 file, uint32 *outSize);
 	virtual uint16 resLoadPalette(uint16 file, byte *buffer);
-	virtual byte *resLoadResource(uint16 file, uint16 index, uint32 *outSize);
+	virtual byte *resLoadResource(uint16 file, int32 index, uint32 *outSize);
 	virtual uint16 resOpenFile(const Common::String &path);
 	uint32 resRead(uint16 file, byte *buffer, uint32 count);
 	uint32 resSeek(uint16 file, int32 offset, int16 origin);
-	virtual uint32 resSeekResource(uint16 file, uint16 index);
+	virtual uint32 resSeekResource(uint16 file, int32 index);
 	bool resSetCallback(uint16 file, bool callbackActive, uint32 interval);
 	void waveDone(uint16 waveInfo, uint16 flag);
 	virtual int32 waveRead(uint16 waveInfo, byte *buffer, int32 count);
@@ -87,7 +87,7 @@ protected:
 		byte *extra;
 		uint16 magic;
 		uint16 version;
-		uint32 entryCount;
+		int32 entryCount;
 		uint16 dwordCount;
 		uint16 nameBlockSize;
 		uint32 variableCount;
@@ -136,7 +136,7 @@ protected:
 	void resetAdpcmState(WaveStreamInfo *info);
 	void decodeAdpcm(WaveStreamInfo *info, byte *destination, const byte *source, uint32 inputBytes);
 	int32 readCompressedWave(ResourceFile *file, WaveStreamInfo *info, byte *buffer, int32 count);
-	void readEntry(const ResourceFile *file, uint16 index, ResourceEntry &entry) const;
+	void readEntry(const ResourceFile *file, int32 index, ResourceEntry &entry) const;
 
 	TopgunEngine *_engine;
 	FileMap _files;

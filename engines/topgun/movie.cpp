@@ -28,8 +28,8 @@
 
 namespace Topgun {
 
-bool TopgunEngine_v1_2::ensureMovieResourceLoaded(uint16 id) {
-	uint16 index = operandValue(id);
+bool TopgunEngine_v1_2::ensureMovieResourceLoaded(int32 id) {
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "ensureMovieResourceLoaded"))
 		return false;
 
@@ -47,8 +47,8 @@ bool TopgunEngine_v1_2::ensureMovieResourceLoaded(uint16 id) {
 	return handle != 0;
 }
 
-bool TopgunEngine_v1_2::destroyMovieResourceObject(uint16 id) {
-	uint16 index = operandValue(id);
+bool TopgunEngine_v1_2::destroyMovieResourceObject(int32 id) {
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "destroyMovieResourceObject"))
 		return true;
 

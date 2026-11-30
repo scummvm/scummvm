@@ -60,8 +60,8 @@ TextObject_v1_2::~TextObject_v1_2() {
 		delete font;
 }
 
-bool TopgunEngine_v1_2::ensureTextObjectResourceLoaded(uint16 id) {
-	uint16 index = operandValue(id);
+bool TopgunEngine_v1_2::ensureTextObjectResourceLoaded(int32 id) {
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "ensureTextObjectResourceLoaded"))
 		return false;
 
@@ -78,8 +78,8 @@ bool TopgunEngine_v1_2::ensureTextObjectResourceLoaded(uint16 id) {
 	return handle != 0;
 }
 
-bool TopgunEngine_v1_2::destroyTextObjectResource(uint16 id) {
-	uint16 index = operandValue(id);
+bool TopgunEngine_v1_2::destroyTextObjectResource(int32 id) {
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "destroyTextObjectResource"))
 		return true;
 

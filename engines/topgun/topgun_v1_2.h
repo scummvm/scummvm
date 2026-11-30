@@ -852,8 +852,8 @@ protected:
 	void setVariableSlot(uint16 index, int32 value);
 	int32 wrapValue(int32 value) const;
 
-	bool isRecordIndexValid(uint16 index, const char *caller) const {
-		if (!_records || index >= _numResources) {
+	bool isRecordIndexValid(int32 index, const char *caller) const {
+		if (!_records || (uint32)index >= (uint32)_numResources) {
 			warning("TopgunEngine_v1_2::%s(): resource id %d is out of range", caller, index);
 			return false;
 		}
@@ -945,48 +945,48 @@ protected:
 	uint32 getStringRoom(uint16 id);
 
 	// Resources
-	void freeBitmapBlobIfUnreferenced(uint16 id) override;
-	bool destroyGroupResourceObject(uint16 id) override;
-	bool destroyMovieResourceObject(uint16 id);
-	void destroyMidiResourceObject(uint16 id);
-	bool ensureMidiResourceLoaded(uint16 id);
-	bool isResourceObjectLoaded(uint16 id, uint16 type);
-	bool destroySpriteResourceObject(uint16 id) override;
-	bool releaseSceneSpriteRecord(uint16 id);
-	bool destroyTextObjectResource(uint16 id);
-	void destroyWaveResourceObject(uint16 id) override;
-	bool ensureBitmapResourceLoaded(uint16 id) override;
-	bool loadOrGetResourceData(uint16 id) override;
-	bool ensureGroupResourceLoaded(uint16 id) override;
-	bool ensureMovieResourceLoaded(uint16 id);
-	bool loadTransPaletteResource(uint16 id) override;
-	bool ensureSpriteResourceLoaded(uint16 id) override;
+	void freeBitmapBlobIfUnreferenced(int32 id) override;
+	bool destroyGroupResourceObject(int32 id) override;
+	bool destroyMovieResourceObject(int32 id);
+	void destroyMidiResourceObject(int32 id);
+	bool ensureMidiResourceLoaded(int32 id);
+	bool isResourceObjectLoaded(int32 id, uint16 type);
+	bool destroySpriteResourceObject(int32 id) override;
+	bool releaseSceneSpriteRecord(int32 id);
+	bool destroyTextObjectResource(int32 id);
+	void destroyWaveResourceObject(int32 id) override;
+	bool ensureBitmapResourceLoaded(int32 id) override;
+	bool loadOrGetResourceData(int32 id) override;
+	bool ensureGroupResourceLoaded(int32 id) override;
+	bool ensureMovieResourceLoaded(int32 id);
+	bool loadTransPaletteResource(int32 id) override;
+	bool ensureSpriteResourceLoaded(int32 id) override;
 	bool attachResourceListToSprite(uint16 spriteHandle, const byte *idList, uint16 count, bool deferBitmaps);
-	bool ensureTextObjectResourceLoaded(uint16 id);
-	bool ensureWaveResourceLoaded(uint16 id) override;
-	bool destroyResourceObjectByType(uint16 id, uint16 type) override;
-	bool validateResourceType(uint16 id, uint16 type);
-	void destroyBitmapGroupResourceObject(uint16 id);
-	bool ensureBitmapGroupResourceLoaded(uint16 id);
-	bool ensureBitmapOrGroupResourceLoaded(uint16 id);
+	bool ensureTextObjectResourceLoaded(int32 id);
+	bool ensureWaveResourceLoaded(int32 id) override;
+	bool destroyResourceObjectByType(int32 id, uint16 type) override;
+	bool validateResourceType(int32 id, uint16 type);
+	void destroyBitmapGroupResourceObject(int32 id);
+	bool ensureBitmapGroupResourceLoaded(int32 id);
+	bool ensureBitmapOrGroupResourceLoaded(int32 id);
 	void applySpritePaletteExtension(const byte *header);
 	void resetResourcesAndTransientState() override;
 	void destroySceneMainObjects(bool release) override;
-	bool validateAndGetResourceByType(uint16 id, uint16 type) override;
-	bool isResourceObjectLoaded(uint16 id) override;
-	byte *loadResourceWithProcessingPause(uint16 id, uint32 *sizeOut) override;
-	virtual bool ensureResourceDataLoaded(uint16 id);
+	bool validateAndGetResourceByType(int32 id, uint16 type) override;
+	bool isResourceObjectLoaded(int32 id) override;
+	byte *loadResourceWithProcessingPause(int32 id, uint32 *sizeOut) override;
+	virtual bool ensureResourceDataLoaded(int32 id);
 	bool registerTextObjectSpriteUse(uint16 object, uint16 sprite);
 	void unregisterTextObjectSpriteUse(uint16 object, uint16 sprite);
 	void stopMovieByHandle(uint16 object);
 
 	// Sprite transfer
-	bool transferSpriteContents(uint16 sourceId, uint16 destinationId, bool freeSource);
-	void hideSourceSpriteAndAddFrameRefs(const SpriteInfo_v1_2 &info, uint16 sourceId);
-	void destroySourceSpriteAfterTransfer(const SpriteInfo_v1_2 &info, uint16 sourceId);
-	void decrementResourceRefCountAndMaybeDestroy(uint16 id) override;
-	bool appendQueueBitmapsToSprite(const SpriteInfo_v1_2 &info, uint16 destinationId);
-	void trimSpriteQueueBitmaps(uint16 id);
+	bool transferSpriteContents(int32 sourceId, int32 destinationId, bool freeSource);
+	void hideSourceSpriteAndAddFrameRefs(const SpriteInfo_v1_2 &info, int32 sourceId);
+	void destroySourceSpriteAfterTransfer(const SpriteInfo_v1_2 &info, int32 sourceId);
+	void decrementResourceRefCountAndMaybeDestroy(int32 id) override;
+	bool appendQueueBitmapsToSprite(const SpriteInfo_v1_2 &info, int32 destinationId);
+	void trimSpriteQueueBitmaps(int32 id);
 
 	// Backgrounds
 	void syncBackgroundDimensions(const byte *bitmap);
@@ -1013,8 +1013,8 @@ protected:
 	void sceneTransitionOut(uint16 steps);
 
 	// Scripts
-	bool runScriptResource(uint16 scriptId) override;
-	bool runScriptBytecodeLoop(uint16 scriptId) override;
+	bool runScriptResource(int32 scriptId) override;
+	bool runScriptBytecodeLoop(int32 scriptId) override;
 	virtual bool executeScriptOp(byte *ip, uint16 *advance);
 	virtual uint16 getScriptOpSize(const byte *ip);
 	bool runPostedScriptRecord(const byte *record);
@@ -1260,7 +1260,7 @@ protected:
 	uint16 _currentSceneIndex = 0;
 	uint16 _previousSceneIndex = 0;
 	Common::String _containerTitle;
-	uint16 _entryScriptId = 0;
+	int32 _entryScriptId = 0;
 	uint32 _lastBuiltinCode = 0;
 	byte *_resourceNameOffsets = nullptr;
 	bool _debugNameTable = false;

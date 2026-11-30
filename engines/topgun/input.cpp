@@ -264,7 +264,7 @@ void TopgunEngine_v1_0::runClickScriptAt(int16 x, int16 y) {
 	uint16 sprite = spriteLibrary()->spritePicked(x, y);
 	if (sprite != 0) {
 		uint16 id = spriteLibrary()->spriteGetId(sprite);
-		if (_records && id < _numResources)
+		if (_records && (uint32)id < (uint32)_numResources)
 			script = _records[id].clickScript;
 		else
 			warning("TopgunEngine_v1_0::handleMouseButtonDown(): resource id %d is out of range", id);
@@ -1280,7 +1280,7 @@ void TopgunEngine_v1_2::setAllSpriteObjectsCursor(uint16 value) {
 		spriteType = kResV1_2_3Sprite;
 	uint16 clickScriptOffset = (_version >= kVersionV1_2_3_1) ? TG_INPUT_V1_2_4_OBJECT_CLICK_SCRIPT : TG_HOST_V1_2_SPRITE_DATA_CLICK_SCRIPT;
 
-	for (uint16 i = 0; i < _numResources; i++) {
+	for (int32 i = 0; i < _numResources; i++) {
 		if (resourceLib()->resGetType(_file, i) == spriteType && _records[i].data)
 			WRITE_LE_UINT16(_records[i].data + clickScriptOffset, value);
 	}
@@ -1308,7 +1308,7 @@ void TopgunEngine_v1_2::setAllClickRegionsAndSpriteObjectsEnabled(byte disabled)
 	if (_version >= kVersionV1_2_7_1)
 		disabledOffset = TG_INPUT_V1_2_7_1_OBJECT_DISABLED;
 
-	for (uint16 i = 0; i < _numResources; i++) {
+	for (int32 i = 0; i < _numResources; i++) {
 		if (resourceLib()->resGetType(_file, i) == spriteType && _records[i].data)
 			_records[i].data[disabledOffset] = disabled;
 	}

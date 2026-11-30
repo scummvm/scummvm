@@ -383,7 +383,7 @@ bool TopgunEngine_v1_2::loadSceneContainerAndRunEntryScript(const Common::String
 	_entryScriptRunning = true;
 
 	// The entry script is the immediate operand 0 in the later version
-	uint16 entryScript = (_version >= kVersionV1_2_3_2) ? (uint16)(0 - TG_HOST_V1_2_4_LITERAL_BIAS) : TG_HOST_V1_2_ENTRY_SCRIPT;
+	int32 entryScript = (_version >= kVersionV1_2_3_2) ? (uint16)(0 - TG_HOST_V1_2_4_LITERAL_BIAS) : TG_HOST_V1_2_ENTRY_SCRIPT;
 	if (_version >= kVersionV2_0)
 		entryScript = 0;
 
@@ -903,7 +903,7 @@ void TopgunEngine_v1_2::buildResourceNameOffsetTable() {
 	uint32 offset = 0;
 	const byte *name = _resourceNamesTable;
 
-	for (uint16 i = 0; i < _numResources; i++) {
+	for (int32 i = 0; i < _numResources; i++) {
 		uint16 length;
 
 		if (_version >= kVersionV1_2_3_2) {
@@ -923,7 +923,7 @@ void TopgunEngine_v1_2::releaseCurrentBackgroundRecord() {
 	if (_backgroundId == 0)
 		return;
 
-	uint16 index = (_version >= kVersionV1_2_3_1) ? _backgroundId : operandValue(_backgroundId);
+	int32 index = (_version >= kVersionV1_2_3_1) ? _backgroundId : operandValue(_backgroundId);
 	if (!isRecordIndexValid(index, "releaseCurrentBackgroundRecord"))
 		return;
 

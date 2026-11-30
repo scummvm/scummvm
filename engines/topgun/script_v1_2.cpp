@@ -37,7 +37,7 @@ static const byte kScriptOpSizes[] = {
 	10, 4, 6, 6
 };
 
-bool TopgunEngine_v1_2::runScriptResource(uint16 scriptId) {
+bool TopgunEngine_v1_2::runScriptResource(int32 scriptId) {
 	if (_version >= kVersionV1_2_3_2) {
 		if (static_cast<TopgunEngine_v1_2_4 *>(this)->_fatalCode != 0)
 			return false;
@@ -85,8 +85,8 @@ bool TopgunEngine_v1_2::runScriptResource(uint16 scriptId) {
 	return result;
 }
 
-bool TopgunEngine_v1_2::runScriptBytecodeLoop(uint16 scriptId) {
-	uint16 index = operandValue(scriptId);
+bool TopgunEngine_v1_2::runScriptBytecodeLoop(int32 scriptId) {
+	int32 index = operandValue(scriptId);
 	if (!isRecordIndexValid(index, "runScriptBytecodeLoop"))
 		return false;
 

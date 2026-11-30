@@ -182,22 +182,22 @@ public:
 
 	// Exports with the same role as the base library ones
 	uint16 resCloseFile(uint16 file) override;
-	uint16 resCreateWaveEvent(uint16 file, uint16 index) override;
+	uint16 resCreateWaveEvent(uint16 file, int32 index) override;
 	byte *resLoadNameTable(uint16 file, uint32 *outSize) override;
 	uint16 resLoadPalette(uint16 file, byte *buffer) override;
-	byte *resLoadResource(uint16 file, uint16 index, uint32 *outSize) override;
+	byte *resLoadResource(uint16 file, int32 index, uint32 *outSize) override;
 	uint16 resOpenFile(const Common::String &path) override;
-	uint32 resSeekResource(uint16 file, uint16 index) override;
+	uint32 resSeekResource(uint16 file, int32 index) override;
 	int32 waveRead(uint16 waveInfo, byte *buffer, int32 count) override;
 
 	// New exports
 	virtual byte *resExpandBitmap(uint16 file, byte *bitmap);
 	uint32 resReadData(uint16 file, byte *buffer, uint32 count, uint32 offset);
-	virtual bool resExtractFile(uint16 file, uint16 index, Common::WriteStream *output);
+	virtual bool resExtractFile(uint16 file, int32 index, Common::WriteStream *output);
 	uint16 resEnumResources(uint16 file);
 	virtual uint16 resEnumVariables(uint16 file);
 	bool resSetVariable(uint16 file, const char *name, uint16 value);
-	virtual uint16 resGetIndex(uint16 file, const char *name);
+	virtual int32 resGetIndex(uint16 file, const char *name);
 	bool resGetVariable(uint16 file, const char *name, uint16 *value);
 	uint16 resGetTitle(uint16 file, byte *destination, uint16 count);
 	uint16 resGetHeaderRec(uint16 file, byte *destination, uint16 count);
@@ -205,7 +205,7 @@ public:
 	virtual uint32 resGetConstStrRoom(uint16 file, uint16 offset);
 	uint32 resCountStrings(uint16 file);
 	void resSetNotify(uint16 file, uint16 window);
-	uint16 resCreateMidiEvent(uint16 file, uint16 index);
+	uint16 resCreateMidiEvent(uint16 file, int32 index);
 	uint32 resTell(uint16 file);
 	uint16 resGetLibraryName(uint16 file, char *destination, uint16 count);
 	uint16 resGetMaxFadeColors(uint16 file);
@@ -298,13 +298,13 @@ protected:
 		uint32 chunkCount;
 		uint32 maxFadeColors;
 		uint32 maxTransparentColors;
-		uint32 extraSlots;
+		int32 extraSlots;
 		uint32 maxScriptMessage;
 		uint16 buildType;
-		uint32 indexCount;
+		int32 indexCount;
 		uint32 variablePairCount;
 		uint16 notifyWindow;
-		Common::HashMap<uint16, byte *> dynamicResident;
+		Common::HashMap<int32, byte *> dynamicResident;
 
 		ResourceFile() : recordCount(0), paletteCount(0), nameTableSize(0), chained(false), variableTableCount(0), stringCount(0),
 			stringPoolSize(0), residentSplit(0), residentSize(0), residentChunk1(nullptr), residentChunk2(nullptr),
@@ -357,7 +357,7 @@ protected:
 	bool readChunkedWithCallback(ResourceFile *file, Common::File *stream, byte *buffer, uint32 count);
 
 	// Wave streams
-	uint16 createWaveStreamInfo(uint16 file, ResourceFile *record, uint16 index, byte *header, uint16 headerSize);
+	uint16 createWaveStreamInfo(uint16 file, ResourceFile *record, int32 index, byte *header, uint16 headerSize);
 	uint16 registerWaveInfo(WaveStreamInfo *info);
 
 	// Bitmaps

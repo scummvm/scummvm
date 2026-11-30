@@ -56,7 +56,7 @@ bool Console::Cmd_listResources(int argc, const char **argv) {
 		return true;
 	}
 
-	uint16 entryCount = library->resCountResources(file);
+	int32 entryCount = library->resCountResources(file);
 	debugPrintf("Entries: %d\n", entryCount);
 	debugPrintf("Variables: %d\n", library->resCountVariables(file));
 
@@ -69,7 +69,7 @@ bool Console::Cmd_listResources(int argc, const char **argv) {
 		typeCounts[i] = 0;
 
 	uint32 otherTypes = 0;
-	for (uint16 i = 0; i < entryCount; i++) {
+	for (int32 i = 0; i < entryCount; i++) {
 		uint16 type = library->resGetType(file, i);
 		if (type < TG_CONSOLE_MAX_LISTED_TYPES)
 			typeCounts[type]++;
@@ -86,7 +86,7 @@ bool Console::Cmd_listResources(int argc, const char **argv) {
 		debugPrintf("Other types: %u\n", otherTypes);
 
 	debugPrintf("Index Type Size\n");
-	for (uint16 i = 0; i < entryCount && i < TG_CONSOLE_MAX_LISTED_ENTRIES; i++)
+	for (int32 i = 0; i < entryCount && i < TG_CONSOLE_MAX_LISTED_ENTRIES; i++)
 		debugPrintf("%5d %4d %u\n", i, library->resGetType(file, i), library->resGetSize(file, i));
 
 	library->resCloseFile(file);

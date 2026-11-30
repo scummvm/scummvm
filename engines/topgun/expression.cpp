@@ -3091,7 +3091,7 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		if (!_records)
 			break;
 
-		for (uint16 i = 0; i < _numResources; i++) {
+		for (int32 i = 0; i < _numResources; i++) {
 			if (resourceLib()->resGetType(_file, i) == spriteType && _records[i].data)
 				WRITE_LE_UINT16(_records[i].data + TG_INPUT_V1_2_4_OBJECT_CLICK_SCRIPT, script);
 		}

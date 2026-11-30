@@ -30,7 +30,7 @@
 
 namespace Topgun {
 
-bool TopgunEngine_v1_1::runScriptResource(uint16 scriptId) {
+bool TopgunEngine_v1_1::runScriptResource(int32 scriptId) {
 	if (_scriptsDisabled)
 		return false;
 
@@ -53,7 +53,7 @@ bool TopgunEngine_v1_1::runScriptResource(uint16 scriptId) {
 	return result;
 }
 
-bool TopgunEngine_v1_1::runScriptBytecodeLoop(uint16 scriptId) {
+bool TopgunEngine_v1_1::runScriptBytecodeLoop(int32 scriptId) {
 	const ResourceRecord &script = _records[scriptId];
 	byte *ip = script.data;
 	int16 left = (int16)(script.size & 0xFFFF);
@@ -216,7 +216,7 @@ bool TopgunEngine_v1_1::runOpcode(byte *ip, uint16 &size) {
 	case kOpBreakSpriteLoops: {
 		uint16 id = READ_LE_UINT16(ip + 2);
 
-		if (!_records || id >= _numResources)
+		if (!_records || (uint32)id >= (uint32)_numResources)
 			warning("TopgunEngine_v1_1::runOpcode(): resource id %d is out of range", id);
 		else if (_records[id].handle != 0)
 			spriteLibrary()->spriteBreakLoops(_records[id].handle);
@@ -228,7 +228,7 @@ bool TopgunEngine_v1_1::runOpcode(byte *ip, uint16 &size) {
 	case kOpSetSpriteQueueIfLoaded: {
 		uint16 id = READ_LE_UINT16(ip + 2);
 
-		if (!_records || id >= _numResources)
+		if (!_records || (uint32)id >= (uint32)_numResources)
 			warning("TopgunEngine_v1_1::runOpcode(): resource id %d is out of range", id);
 		else if (_records[id].handle != 0)
 			result = o_setSpriteQueue(id, READ_LE_UINT16(ip + 4));

@@ -84,7 +84,7 @@ void TopgunEngine_v1_0::removeScheduledTimer(uint16 index) {
 		memmove(&_timers[index], &_timers[index + 1], count * sizeof(ScheduledTimerRecord));
 }
 
-bool TopgunEngine_v1_0::runScriptBytecodeLoop(uint16 scriptId) {
+bool TopgunEngine_v1_0::runScriptBytecodeLoop(int32 scriptId) {
 	if (_scriptDepth >= TG_HOST_MAX_SCRIPT_DEPTH) {
 		warning("TopgunEngine_v1_0::runScriptBytecodeLoop(): script nesting too deep");
 		return true;
@@ -303,7 +303,7 @@ bool TopgunEngine_v1_0::runScriptBytecodeLoop(uint16 scriptId) {
 		case kOpBreakSpriteLoops: {
 			uint16 id = READ_LE_UINT16(ip + 2);
 
-			if (!_records || id >= _numResources)
+			if (!_records || (uint32)id >= (uint32)_numResources)
 				warning("TopgunEngine_v1_0::runScriptBytecodeLoop(): resource id %d is out of range", id);
 			else if (_records[id].handle != 0)
 				spriteLibrary()->spriteBreakLoops(_records[id].handle);
@@ -316,7 +316,7 @@ bool TopgunEngine_v1_0::runScriptBytecodeLoop(uint16 scriptId) {
 		case kOpSetSpriteQueueIfLoaded: {
 			uint16 id = READ_LE_UINT16(ip + 2);
 
-			if (!_records || id >= _numResources)
+			if (!_records || (uint32)id >= (uint32)_numResources)
 				warning("TopgunEngine_v1_0::runScriptBytecodeLoop(): resource id %d is out of range", id);
 			else if (_records[id].handle != 0)
 				keepGoing = o_setSpriteQueue(id, READ_LE_UINT16(ip + 4));
@@ -438,7 +438,7 @@ void TopgunEngine_v1_0::spriteMessageService(byte *record) {
 	case kEventBreakLoops: {
 		uint16 id = READ_LE_UINT16(record + 2);
 
-		if (!_records || id >= _numResources)
+		if (!_records || (uint32)id >= (uint32)_numResources)
 			warning("TopgunEngine_v1_0::spriteMessageService(): resource id %d is out of range", id);
 		else if (_records[id].handle != 0)
 			spriteLibrary()->spriteBreakLoops(_records[id].handle);
@@ -498,7 +498,7 @@ void TopgunEngine_v1_0::spriteMessageService(byte *record) {
 	}
 }
 
-bool TopgunEngine_v1_0::runScriptResource(uint16 scriptId) {
+bool TopgunEngine_v1_0::runScriptResource(int32 scriptId) {
 	if (!validateAndGetResourceByType(scriptId, kResourceScript))
 		return false;
 

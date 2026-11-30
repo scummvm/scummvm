@@ -153,7 +153,7 @@ struct ResourceRecord {
 	uint16 refCount;
 	uint16 numMembers;
 	byte *idList;
-	uint16 object;
+	int32 object;
 
 	ResourceRecord() : data(nullptr), handle(0), clickScript(0), size(0), refCount(0),
 		numMembers(0), idList(nullptr), object(0) {}
@@ -245,32 +245,32 @@ protected:
 	virtual void cleanupCurrentSceneAndContainer();
 
 	// Resources
-	virtual void freeBitmapBlobIfUnreferenced(uint16 id);
-	void destroyDataResourceObject(uint16 id);
-	virtual bool destroyGroupResourceObject(uint16 id);
-	virtual bool destroySpriteResourceObject(uint16 id);
-	virtual void destroyWaveResourceObject(uint16 id);
-	virtual bool ensureBitmapResourceLoaded(uint16 id);
-	virtual bool loadOrGetResourceData(uint16 id);
-	virtual bool ensureGroupResourceLoaded(uint16 id);
-	virtual bool loadTransPaletteResource(uint16 id);
-	virtual byte *loadResourceWithProcessingPause(uint16 id, uint32 *sizeOut);
-	virtual bool ensureSpriteResourceLoaded(uint16 id);
+	virtual void freeBitmapBlobIfUnreferenced(int32 id);
+	void destroyDataResourceObject(int32 id);
+	virtual bool destroyGroupResourceObject(int32 id);
+	virtual bool destroySpriteResourceObject(int32 id);
+	virtual void destroyWaveResourceObject(int32 id);
+	virtual bool ensureBitmapResourceLoaded(int32 id);
+	virtual bool loadOrGetResourceData(int32 id);
+	virtual bool ensureGroupResourceLoaded(int32 id);
+	virtual bool loadTransPaletteResource(int32 id);
+	virtual byte *loadResourceWithProcessingPause(int32 id, uint32 *sizeOut);
+	virtual bool ensureSpriteResourceLoaded(int32 id);
 	bool attachResourceListToSprite(uint16 spriteHandle, const byte *idList, uint16 count);
-	virtual bool ensureWaveResourceLoaded(uint16 id);
-	virtual bool destroyResourceObjectByType(uint16 id, uint16 type);
+	virtual bool ensureWaveResourceLoaded(int32 id);
+	virtual bool destroyResourceObjectByType(int32 id, uint16 type);
 	virtual void resetResourcesAndTransientState();
 	void destroySceneMainObjects();
-	virtual bool validateAndGetResourceByType(uint16 id, uint16 type);
-	virtual bool isResourceObjectLoaded(uint16 id);
-	virtual void decrementResourceRefCountAndMaybeDestroy(uint16 bitmapId);
+	virtual bool validateAndGetResourceByType(int32 id, uint16 type);
+	virtual bool isResourceObjectLoaded(int32 id);
+	virtual void decrementResourceRefCountAndMaybeDestroy(int32 bitmapId);
 	void refreshGamePalette(byte *buffer);
 	virtual bool openResourceFileAndInit(const Common::String &name);
 
 	// Scripts
-	virtual bool runScriptBytecodeLoop(uint16 scriptId);
+	virtual bool runScriptBytecodeLoop(int32 scriptId);
 	void spriteMessageService(byte *record) override;
-	virtual bool runScriptResource(uint16 scriptId);
+	virtual bool runScriptResource(int32 scriptId);
 	void printDebugString(const byte *text, uint16 value);
 
 	// Opcodes
@@ -288,11 +288,11 @@ protected:
 	virtual bool o_roundRobinRunScript(byte *record); // 23
 	bool o_transferSprite(uint16 sourceSpriteId, uint16 destinationSpriteId, uint16 dataId, bool freeSource); // 24
 	void o_setSpriteLevel(uint16 spriteId, uint16 level); // 28
-	bool transferSpriteContents(uint16 sourceSpriteId, uint16 destinationSpriteId, bool freeSource);
-	bool appendQueueBitmapsToSprite(uint16 destinationSpriteId, const SpriteInfo &sourceInfo);
-	void releaseSourceSpriteFrameRefs(uint16 spriteId);
-	void destroySourceSpriteAfterTransfer(uint16 sourceSpriteId, const SpriteInfo &sourceInfo);
-	void trimSpriteQueueBitmaps(uint16 spriteId);
+	bool transferSpriteContents(int32 sourceSpriteId, int32 destinationSpriteId, bool freeSource);
+	bool appendQueueBitmapsToSprite(int32 destinationSpriteId, const SpriteInfo &sourceInfo);
+	void releaseSourceSpriteFrameRefs(int32 spriteId);
+	void destroySourceSpriteAfterTransfer(int32 sourceSpriteId, const SpriteInfo &sourceInfo);
+	void trimSpriteQueueBitmaps(int32 spriteId);
 
 	// Backgrounds
 	void syncBackgroundDimensions(uint16 bitmapId);
@@ -349,11 +349,11 @@ protected:
 	// Resources
 	uint16 _file = 0;
 	ResourceRecord *_records = nullptr;
-	uint16 _numResources = 0;
+	int32 _numResources = 0;
 	bool _freeingAll = false;
 	uint16 _sceneSprite = 0;
 	uint16 _sceneSpriteWave = 0;
-	uint16 _loadingResourceId = 0;
+	int32 _loadingResourceId = 0;
 	bool _loading = false;
 	byte *_resourceNamesTable = nullptr;
 

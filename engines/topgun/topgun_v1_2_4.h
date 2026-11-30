@@ -458,15 +458,15 @@ protected:
 	void flushPostedScriptMessages();
 
 	// Resources
-	bool ensureTableResourceLoaded(uint16 id);
-	void destroyTableResourceObject(uint16 id);
-	bool ensureTileResourceLoaded(uint16 id);
-	void destroyTileResourceObject(uint16 id);
+	bool ensureTableResourceLoaded(int32 id);
+	void destroyTableResourceObject(int32 id);
+	bool ensureTileResourceLoaded(int32 id);
+	void destroyTileResourceObject(int32 id);
 	bool loadBitmapListToPointers(uint16 count, const byte *list, byte **cells);
 	void releaseTileResourceCells(uint16 count, const byte *list);
 
 	// Backgrounds
-	byte *loadBitmapResourceCopy(uint16 id);
+	byte *loadBitmapResourceCopy(int32 id);
 	void setBackgroundByMode(const byte *record);
 	void setTileScreenRegion(bool repaint, TileBackground *tileMap);
 	void setScrollBox(const Common::Rect &box);
@@ -569,7 +569,7 @@ protected:
 	uint16 _numPostedScriptRuns = 0;
 
 	// Scene state
-	uint16 _numFileResources = 0;
+	int32 _numFileResources = 0;
 	uint16 _driveType = 0;
 
 	// Input state
@@ -578,7 +578,7 @@ protected:
 	// Interpreter state
 	uint16 _reservedScriptWord = 0;
 	Common::Array<ScriptCursor_v1_2_12> _scriptCursors;
-	Common::HashMap<uint16, TileBackground *> _tileBackgrounds;
+	Common::HashMap<int32, TileBackground *> _tileBackgrounds;
 	uint16 _waveStartedScript = 0;
 	uint16 _idleScript = 0;
 	uint32 _idleDelay = 0;

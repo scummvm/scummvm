@@ -67,12 +67,12 @@ protected:
 	virtual void destroySceneMainObjects(bool release);
 
 	// Resources
-	void freeBitmapBlobIfUnreferenced(uint16 id) override;
-	bool destroySpriteResourceObject(uint16 id) override;
-	bool loadTransPaletteResource(uint16 id) override;
-	byte *loadResourceWithProcessingPause(uint16 id, uint32 *sizeOut) override;
-	bool validateAndGetResourceByType(uint16 id, uint16 type) override;
-	bool isResourceObjectLoaded(uint16 id) override;
+	void freeBitmapBlobIfUnreferenced(int32 id) override;
+	bool destroySpriteResourceObject(int32 id) override;
+	bool loadTransPaletteResource(int32 id) override;
+	byte *loadResourceWithProcessingPause(int32 id, uint32 *sizeOut) override;
+	bool validateAndGetResourceByType(int32 id, uint16 type) override;
+	bool isResourceObjectLoaded(int32 id) override;
 
 	// Transitions
 	void paintFrameBandsTopBottom(const Common::Rect &outer, const Common::Rect &inner) override;
@@ -81,8 +81,8 @@ protected:
 	void sceneTransitionOut() override;
 
 	// Scripts
-	bool runScriptBytecodeLoop(uint16 scriptId) override;
-	bool runScriptResource(uint16 scriptId) override;
+	bool runScriptBytecodeLoop(int32 scriptId) override;
+	bool runScriptResource(int32 scriptId) override;
 	bool runOpcode(byte *ip, uint16 &size);
 	uint16 *flagSlot(uint16 flag);
 	uint16 readFlag(uint16 flag);

@@ -26,8 +26,8 @@
 
 namespace Topgun {
 
-bool TopgunEngine_v1_2::transferSpriteContents(uint16 sourceId, uint16 destinationId, bool freeSource) {
-	uint16 sourceIndex = operandValue(sourceId);
+bool TopgunEngine_v1_2::transferSpriteContents(int32 sourceId, int32 destinationId, bool freeSource) {
+	int32 sourceIndex = operandValue(sourceId);
 	if (!isRecordIndexValid(sourceIndex, "transferSpriteContents"))
 		return false;
 
@@ -41,7 +41,7 @@ bool TopgunEngine_v1_2::transferSpriteContents(uint16 sourceId, uint16 destinati
 	if (freeSource)
 		hideSourceSpriteAndAddFrameRefs(sourceInfo, sourceId);
 
-	uint16 destinationIndex = operandValue(destinationId);
+	int32 destinationIndex = operandValue(destinationId);
 	if (!isRecordIndexValid(destinationIndex, "transferSpriteContents"))
 		return false;
 
@@ -88,8 +88,8 @@ bool TopgunEngine_v1_2::transferSpriteContents(uint16 sourceId, uint16 destinati
 	return true;
 }
 
-void TopgunEngine_v1_2::hideSourceSpriteAndAddFrameRefs(const SpriteInfo_v1_2 &info, uint16 sourceId) {
-	uint16 sourceIndex = operandValue(sourceId);
+void TopgunEngine_v1_2::hideSourceSpriteAndAddFrameRefs(const SpriteInfo_v1_2 &info, int32 sourceId) {
+	int32 sourceIndex = operandValue(sourceId);
 	if (!isRecordIndexValid(sourceIndex, "hideSourceSpriteAndAddFrameRefs"))
 		return;
 
@@ -101,7 +101,7 @@ void TopgunEngine_v1_2::hideSourceSpriteAndAddFrameRefs(const SpriteInfo_v1_2 &i
 			continue;
 		}
 
-		uint16 frameIndex = operandValue(READ_LE_UINT16(info.frames[i] + ((_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_BITMAP_RESOURCE_ID : TG_HOST_V1_2_BITMAP_RESOURCE_ID)));
+		int32 frameIndex = operandValue(READ_LE_UINT16(info.frames[i] + ((_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_BITMAP_RESOURCE_ID : TG_HOST_V1_2_BITMAP_RESOURCE_ID)));
 		if (isRecordIndexValid(frameIndex, "hideSourceSpriteAndAddFrameRefs"))
 			_records[frameIndex].refCount++;
 	}
@@ -129,7 +129,7 @@ void TopgunEngine_v1_2::hideSourceSpriteAndAddFrameRefs(const SpriteInfo_v1_2 &i
 		deferBitmaps = (data[TG_HOST_V1_2_SPRITE_DATA_DEFER_FLAG] != 0);
 
 	for (uint16 i = 0; i < count; i++) {
-		uint16 member = READ_LE_UINT16(data + membersOffset + 2 * i);
+		int32 member = READ_LE_UINT16(data + membersOffset + 2 * i);
 		uint16 type = resourceLib()->resGetType(_file, operandValue(member));
 		bool referenceCounted;
 
@@ -167,8 +167,8 @@ void TopgunEngine_v1_2::hideSourceSpriteAndAddFrameRefs(const SpriteInfo_v1_2 &i
 	}
 }
 
-void TopgunEngine_v1_2::destroySourceSpriteAfterTransfer(const SpriteInfo_v1_2 &info, uint16 sourceId) {
-	uint16 sourceIndex = operandValue(sourceId);
+void TopgunEngine_v1_2::destroySourceSpriteAfterTransfer(const SpriteInfo_v1_2 &info, int32 sourceId) {
+	int32 sourceIndex = operandValue(sourceId);
 	if (!isRecordIndexValid(sourceIndex, "destroySourceSpriteAfterTransfer"))
 		return;
 
@@ -193,8 +193,8 @@ void TopgunEngine_v1_2::destroySourceSpriteAfterTransfer(const SpriteInfo_v1_2 &
 	}
 }
 
-void TopgunEngine_v1_2::decrementResourceRefCountAndMaybeDestroy(uint16 id) {
-	uint16 index = operandValue(id);
+void TopgunEngine_v1_2::decrementResourceRefCountAndMaybeDestroy(int32 id) {
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "decrementResourceRefCountAndMaybeDestroy"))
 		return;
 
@@ -218,13 +218,13 @@ void TopgunEngine_v1_2::decrementResourceRefCountAndMaybeDestroy(uint16 id) {
 		destroyResourceObjectByType(id, resourceLib()->resGetType(_file, index));
 }
 
-bool TopgunEngine_v1_2::appendQueueBitmapsToSprite(const SpriteInfo_v1_2 &info, uint16 destinationId) {
+bool TopgunEngine_v1_2::appendQueueBitmapsToSprite(const SpriteInfo_v1_2 &info, int32 destinationId) {
 	trimSpriteQueueBitmaps(destinationId);
 
 	if (info.frameCount == 0)
 		return true;
 
-	uint16 index = operandValue(destinationId);
+	int32 index = operandValue(destinationId);
 	if (!isRecordIndexValid(index, "appendQueueBitmapsToSprite"))
 		return false;
 
@@ -278,10 +278,10 @@ bool TopgunEngine_v1_2::appendQueueBitmapsToSprite(const SpriteInfo_v1_2 &info, 
 			return false;
 		}
 
-		uint16 id = READ_LE_UINT16(frame + bitmapResourceIdOffset);
+		int32 id = READ_LE_UINT16(frame + bitmapResourceIdOffset);
 		WRITE_LE_UINT16(slot, id);
 
-		uint16 frameIndex = operandValue(id);
+		int32 frameIndex = operandValue(id);
 		if (isRecordIndexValid(frameIndex, "appendQueueBitmapsToSprite")) {
 			_records[frameIndex].refCount++;
 
@@ -305,8 +305,8 @@ bool TopgunEngine_v1_2::appendQueueBitmapsToSprite(const SpriteInfo_v1_2 &info, 
 	return true;
 }
 
-void TopgunEngine_v1_2::trimSpriteQueueBitmaps(uint16 id) {
-	uint16 index = operandValue(id);
+void TopgunEngine_v1_2::trimSpriteQueueBitmaps(int32 id) {
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "trimSpriteQueueBitmaps"))
 		return;
 

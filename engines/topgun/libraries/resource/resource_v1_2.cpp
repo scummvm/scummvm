@@ -437,7 +437,7 @@ uint16 ResourceLibrary_v1_2::resCloseFile(uint16 file) {
 	for (uint16 i = 0; i < maxChunks; i++)
 		utilsLibrary->tgFree(record->residentChunks[i]);
 
-	for (Common::HashMap<uint16, byte *>::iterator i = record->dynamicResident.begin(); i != record->dynamicResident.end(); ++i)
+	for (Common::HashMap<int32, byte *>::iterator i = record->dynamicResident.begin(); i != record->dynamicResident.end(); ++i)
 		utilsLibrary->tgFree(i->_value);
 
 	utilsLibrary->tgFree(record->variablePairs);
@@ -519,12 +519,12 @@ uint16 ResourceLibrary_v1_2::resLoadPalette(uint16 file, byte *buffer) {
 	return record->paletteCount;
 }
 
-byte *ResourceLibrary_v1_2::resLoadResource(uint16 file, uint16 index, uint32 *outSize) {
+byte *ResourceLibrary_v1_2::resLoadResource(uint16 file, int32 index, uint32 *outSize) {
 	ResourceFile *record = findFile(file, "resLoadResource");
 	if (!record)
 		return nullptr;
 
-	if (record->entryCount <= index)
+	if ((uint32)record->entryCount <= (uint32)index)
 		return nullptr;
 
 	ResourceEntry entry;
@@ -610,12 +610,12 @@ byte *ResourceLibrary_v1_2::resLoadResource(uint16 file, uint16 index, uint32 *o
 	return buffer;
 }
 
-uint32 ResourceLibrary_v1_2::resSeekResource(uint16 file, uint16 index) {
+uint32 ResourceLibrary_v1_2::resSeekResource(uint16 file, int32 index) {
 	ResourceFile *record = findFile(file, "resSeekResource");
 	if (!record)
 		return 0;
 
-	if (record->entryCount <= index)
+	if ((uint32)record->entryCount <= (uint32)index)
 		return 0;
 
 	ResourceEntry entry;
@@ -764,7 +764,7 @@ bool ResourceLibrary_v1_2::extractCompressedResourceToFile(Common::File *stream,
 	return result;
 }
 
-bool ResourceLibrary_v1_2::resExtractFile(uint16 file, uint16 index, Common::WriteStream *output) {
+bool ResourceLibrary_v1_2::resExtractFile(uint16 file, int32 index, Common::WriteStream *output) {
 	if (_engine->_version < kVersionV2_0_2 && resSeekResource(file, index) == 0xFFFFFFFF)
 		return false;
 
@@ -777,7 +777,7 @@ bool ResourceLibrary_v1_2::resExtractFile(uint16 file, uint16 index, Common::Wri
 	uint32 blockSize = TG_RES_V1_2_EXTRACT_BLOCK_SIZE;
 
 	if (_engine->_version >= kVersionV2_0_2) {
-		if (record->entryCount <= index)
+		if ((uint32)record->entryCount <= (uint32)index)
 			return false;
 
 		ResourceEntry entry;
@@ -856,7 +856,7 @@ uint16 ResourceLibrary_v1_2::resEnumResources(uint16 file) {
 	if (!record)
 		return 0;
 
-	for (uint16 i = 0; i < record->entryCount; i++) {
+	for (int32 i = 0; i < record->entryCount; i++) {
 		ResourceEntry entry;
 		readEntry(record, i, entry);
 
@@ -946,7 +946,7 @@ bool ResourceLibrary_v1_2::resSetVariable(uint16 file, const char *name, uint16 
 	return false;
 }
 
-uint16 ResourceLibrary_v1_2::resGetIndex(uint16 file, const char *name) {
+int32 ResourceLibrary_v1_2::resGetIndex(uint16 file, const char *name) {
 	ResourceFile *record = findFile(file, "resGetIndex");
 	if (!record)
 		return 0xFFFF;
@@ -1167,12 +1167,12 @@ uint16 ResourceLibrary_v1_2::registerWaveInfo(WaveStreamInfo *info) {
 	return 0;
 }
 
-uint16 ResourceLibrary_v1_2::createWaveStreamInfo(uint16 file, ResourceFile *record, uint16 index, byte *header, uint16 headerSize) {
+uint16 ResourceLibrary_v1_2::createWaveStreamInfo(uint16 file, ResourceFile *record, int32 index, byte *header, uint16 headerSize) {
 	Common::File *stream = record->stream;
 	byte segment = 0;
 
 	if (_engine->_version >= kVersionV2_0) {
-		if (record->entryCount <= index) {
+		if ((uint32)record->entryCount <= (uint32)index) {
 			warning("ResourceLibrary_v1_2::createWaveStreamInfo(): invalid resource %d", index);
 			return 0;
 		}
@@ -1212,7 +1212,7 @@ uint16 ResourceLibrary_v1_2::createWaveStreamInfo(uint16 file, ResourceFile *rec
 	return waveInfo;
 }
 
-uint16 ResourceLibrary_v1_2::resCreateWaveEvent(uint16 file, uint16 index) {
+uint16 ResourceLibrary_v1_2::resCreateWaveEvent(uint16 file, int32 index) {
 	if (_engine->_version < kVersionV2_0 && resSeekResource(file, index) == 0)
 		return 0;
 
@@ -1243,7 +1243,7 @@ uint16 ResourceLibrary_v1_2::resCreateWaveEvent(uint16 file, uint16 index) {
 	return engine()->audioCreateWave(header, waveInfo);
 }
 
-uint16 ResourceLibrary_v1_2::resCreateMidiEvent(uint16 file, uint16 index) {
+uint16 ResourceLibrary_v1_2::resCreateMidiEvent(uint16 file, int32 index) {
 	if (_engine->_version < kVersionV2_0 && resSeekResource(file, index) == 0)
 		return 0;
 
@@ -1460,11 +1460,11 @@ bool ResourceLibrary_v1_2_4::openSegmentFiles(ResourceFile *record, const Common
 	Common::String baseName = path.substr(0, dot);
 
 	// The header is not read yet, so only the first segment is opened
-	uint16 count = (uint16)(record->fullHeader[TG_RES_V2_0_HEADER_LAST_SEGMENT_OFFSET] + 1);
+	int32 count = (uint16)(record->fullHeader[TG_RES_V2_0_HEADER_LAST_SEGMENT_OFFSET] + 1);
 	if (_engine->_version >= kVersionV2_0_1)
 		count = record->entryCount;
 
-	for (uint16 i = 0; i < count; i++) {
+	for (int32 i = 0; i < count; i++) {
 		uint16 segment = i;
 
 		if (_engine->_version >= kVersionV2_0_1) {
@@ -1856,7 +1856,7 @@ bool ResourceLibrary_v1_2_4::loadConstStringPool(uint16 file, ResourceFile *reco
 	return record->stringPool != nullptr;
 }
 
-byte *ResourceLibrary_v1_2_4::getIndexEntry(ResourceFile *file, uint16 index) {
+byte *ResourceLibrary_v1_2_4::getIndexEntry(ResourceFile *file, int32 index) {
 	return file->index + (uint32)index * TG_RES_INDEX_ENTRY_SIZE;
 }
 
@@ -1933,12 +1933,12 @@ uint16 ResourceLibrary_v1_2_4::resLoadPalette(uint16 file, byte *buffer) {
 	return (uint16)(size / TG_RES_V1_2_3_1_PALETTE_ENTRY_SIZE);
 }
 
-byte *ResourceLibrary_v1_2_4::resLoadResource(uint16 file, uint16 index, uint32 *outSize) {
+byte *ResourceLibrary_v1_2_4::resLoadResource(uint16 file, int32 index, uint32 *outSize) {
 	ResourceFile *record = findFile(file, "resLoadResource");
 	if (!record)
 		return nullptr;
 
-	if (record->entryCount <= index)
+	if ((uint32)record->entryCount <= (uint32)index)
 		return nullptr;
 
 	ResourceEntry entry;
@@ -1969,7 +1969,7 @@ byte *ResourceLibrary_v1_2_4::resLoadResource(uint16 file, uint16 index, uint32 
 			*outSize = entry.size;
 
 		// The slots after the entries of the file hold copies made in memory
-		if (record->indexCount <= index) {
+		if ((uint32)record->indexCount <= (uint32)index) {
 			if (!record->dynamicResident.contains(index)) {
 				warning("ResourceLibrary_v1_2_4::resLoadResource(): resource %d has no copy in memory", index);
 				return nullptr;
@@ -2075,13 +2075,17 @@ byte *ResourceLibrary_v1_2_4::resLoadResource(uint16 file, uint16 index, uint32 
 	return buffer;
 }
 
-uint16 ResourceLibrary_v1_2_4::resCountResources(uint16 file, uint16 *outCount) {
+int32 ResourceLibrary_v1_2_4::resCountResources(uint16 file, int32 *outCount) {
 	ResourceFile *record = findFile(file, "resCountResources");
 	if (!record)
 		return 0;
 
-	if (outCount)
-		*outCount = (uint16)(record->entryCount - record->extraSlots);
+	if (outCount) {
+		if (_engine->is32Bit())
+			*outCount = record->entryCount - record->extraSlots;
+		else
+			*outCount = (uint16)(record->entryCount - record->extraSlots);
+	}
 
 	return record->entryCount;
 }
@@ -2116,12 +2120,12 @@ byte ResourceLibrary_v1_2_4::resGetBuildType(uint16 file) {
 	return (byte)record->buildType;
 }
 
-uint16 ResourceLibrary_v1_2_4::resCopyResource(uint16 file, uint16 index) {
+int32 ResourceLibrary_v1_2_4::resCopyResource(uint16 file, int32 index) {
 	ResourceFile *record = findFile(file, "resCopyResource");
 	if (!record)
 		return 0;
 
-	if (record->entryCount <= index)
+	if ((uint32)record->entryCount <= (uint32)index)
 		return 0;
 
 	byte *entry = getIndexEntry(record, index);
@@ -2133,8 +2137,8 @@ uint16 ResourceLibrary_v1_2_4::resCopyResource(uint16 file, uint16 index) {
 	if (type == 0)
 		return 0;
 
-	uint16 slot = record->indexCount;
-	while (slot < record->entryCount) {
+	int32 slot = record->indexCount;
+	while ((uint32)slot < (uint32)record->entryCount) {
 		ResourceEntry candidate;
 		readEntry(record, slot, candidate);
 
@@ -2144,7 +2148,7 @@ uint16 ResourceLibrary_v1_2_4::resCopyResource(uint16 file, uint16 index) {
 		slot++;
 	}
 
-	if (record->entryCount <= slot)
+	if ((uint32)record->entryCount <= (uint32)slot)
 		return 0;
 
 	byte *slotEntry = getIndexEntry(record, slot);
@@ -2226,15 +2230,15 @@ uint16 ResourceLibrary_v1_2_4::resCopyResource(uint16 file, uint16 index) {
 	return slot;
 }
 
-bool ResourceLibrary_v1_2_4::resDeleteResource(uint16 file, uint16 index) {
+bool ResourceLibrary_v1_2_4::resDeleteResource(uint16 file, int32 index) {
 	ResourceFile *record = findFile(file, "resDeleteResource");
 	if (!record)
 		return false;
 
-	if (record->entryCount <= index)
+	if ((uint32)record->entryCount <= (uint32)index)
 		return false;
 
-	if (record->indexCount > index)
+	if ((uint32)record->indexCount > (uint32)index)
 		return false;
 
 	byte *entry = getIndexEntry(record, index);
@@ -2272,12 +2276,12 @@ void ResourceLibrary_v1_2_4::resCacheSegment(uint16 file, uint16 segment) {
 void ResourceLibrary_v1_2_4::resDeleteSegment(uint16 file, uint16 segment) {
 }
 
-uint32 ResourceLibrary_v1_2_4::resGetOffset(uint16 file, uint16 index) {
+uint32 ResourceLibrary_v1_2_4::resGetOffset(uint16 file, int32 index) {
 	ResourceFile *record = findFile(file, "resGetOffset");
 	if (!record)
 		return 0;
 
-	if (record->entryCount <= index)
+	if ((uint32)record->entryCount <= (uint32)index)
 		return 0;
 
 	ResourceEntry entry;
@@ -2285,12 +2289,12 @@ uint32 ResourceLibrary_v1_2_4::resGetOffset(uint16 file, uint16 index) {
 	return entry.offset;
 }
 
-uint32 ResourceLibrary_v1_2_4::resReadResourceData(uint16 file, uint16 index, byte *buffer, uint32 count, uint32 offset) {
+uint32 ResourceLibrary_v1_2_4::resReadResourceData(uint16 file, int32 index, byte *buffer, uint32 count, uint32 offset) {
 	ResourceFile *record = findFile(file, "resReadResourceData");
 	if (!record)
 		return 0;
 
-	if (record->entryCount <= index) {
+	if ((uint32)record->entryCount <= (uint32)index) {
 		warning("ResourceLibrary_v1_2_4::resReadResourceData(): invalid resource %d", index);
 		return 0;
 	}
@@ -2324,10 +2328,13 @@ uint32 ResourceLibrary_v1_2_4::resReadResourceData(uint16 file, uint16 index, by
 	return success ? count : 0;
 }
 
-uint16 ResourceLibrary_v1_2_4::resGetEntryId(uint16 file) {
+int32 ResourceLibrary_v1_2_4::resGetEntryId(uint16 file) {
 	ResourceFile *record = findFile(file, "resGetEntryId");
 	if (!record)
 		return 0;
+
+	if (_engine->is32Bit())
+		return (int32)READ_LE_UINT32(record->fullHeader + TG_RES_V2_0_2_HEADER_ENTRY_ID_OFFSET);
 
 	return READ_LE_UINT16(record->fullHeader + TG_RES_V2_0_2_HEADER_ENTRY_ID_OFFSET);
 }
@@ -2407,11 +2414,11 @@ byte *ResourceLibrary_v1_2_4::resExpandBitmapRec(uint16 file, const byte *header
 	return expandCelBitmapRecord(record, bitmap, TG_RES_V1_2_SIZE_UNKNOWN, nullptr, data);
 }
 
-uint16 ResourceLibrary_v1_2_4::countContiguousEntries(const byte *entries, uint16 count, uint32 *outSize) {
+int32 ResourceLibrary_v1_2_4::countContiguousEntries(const byte *entries, int32 count, uint32 *outSize) {
 	byte segment = entries[1];
 	uint32 offset = READ_LE_UINT32(entries + 2);
 	uint32 total = READ_LE_UINT32(entries + 6);
-	uint16 run = 1;
+	int32 run = 1;
 
 	while (run < count) {
 		const byte *entry = entries + (uint32)TG_RES_INDEX_ENTRY_SIZE * run;
@@ -2467,10 +2474,10 @@ byte *ResourceLibrary_v1_2_4::expandBatchBitmapRecord(ResourceFile *record, cons
 	return expanded;
 }
 
-uint16 ResourceLibrary_v1_2_4::loadBatchRuns(ResourceFile *record, byte *&buffer, const byte *entries, const uint16 *ids, uint16 count) {
+int32 ResourceLibrary_v1_2_4::loadBatchRuns(ResourceFile *record, byte *&buffer, const byte *entries, const int32 *ids, int32 count) {
 	while (count != 0) {
 		uint32 size = 0;
-		uint16 run = countContiguousEntries(entries, count, &size);
+		int32 run = countContiguousEntries(entries, count, &size);
 
 		if (size > TG_RES_V2_0_2_BATCH_BUFFER_SIZE) {
 			byte *larger = engine()->utilsLibrary()->tgRealloc(buffer, size, 0);
@@ -2496,7 +2503,7 @@ uint16 ResourceLibrary_v1_2_4::loadBatchRuns(ResourceFile *record, byte *&buffer
 
 		uint32 position = 0;
 
-		for (uint16 i = 0; i < run; i++) {
+		for (int32 i = 0; i < run; i++) {
 			uint32 bitmapSize = 0;
 			byte *bitmap = expandBatchBitmapRecord(record, buffer + position, entries, &bitmapSize);
 			if (bitmap)
@@ -2513,8 +2520,8 @@ uint16 ResourceLibrary_v1_2_4::loadBatchRuns(ResourceFile *record, byte *&buffer
 	return count;
 }
 
-void ResourceLibrary_v1_2_4::sortBatchEntries(byte *entries, uint16 *ids, uint16 count) {
-	for (uint16 i = 1; i < count; i++) {
+void ResourceLibrary_v1_2_4::sortBatchEntries(byte *entries, int32 *ids, int32 count) {
+	for (int32 i = 1; i < count; i++) {
 		byte *current = entries + (uint32)TG_RES_INDEX_ENTRY_SIZE * i;
 		const byte *previous = current - TG_RES_INDEX_ENTRY_SIZE;
 		byte segment = current[1];
@@ -2523,7 +2530,7 @@ void ResourceLibrary_v1_2_4::sortBatchEntries(byte *entries, uint16 *ids, uint16
 		if (previous[1] == segment && READ_LE_UINT32(previous + 2) <= offset)
 			continue;
 
-		uint16 position = 0;
+		int32 position = 0;
 
 		while (position < i) {
 			const byte *entry = entries + (uint32)TG_RES_INDEX_ENTRY_SIZE * position;
@@ -2538,18 +2545,18 @@ void ResourceLibrary_v1_2_4::sortBatchEntries(byte *entries, uint16 *ids, uint16
 
 		byte moved[TG_RES_INDEX_ENTRY_SIZE];
 		memcpy(moved, current, TG_RES_INDEX_ENTRY_SIZE);
-		uint16 movedId = ids[i];
+		int32 movedId = ids[i];
 
 		byte *destination = entries + (uint32)TG_RES_INDEX_ENTRY_SIZE * position;
 		memmove(destination + TG_RES_INDEX_ENTRY_SIZE, destination, (uint32)TG_RES_INDEX_ENTRY_SIZE * (i - position));
-		memmove(ids + position + 1, ids + position, sizeof(uint16) * (i - position));
+		memmove(ids + position + 1, ids + position, sizeof(int32) * (i - position));
 
 		memcpy(destination, moved, TG_RES_INDEX_ENTRY_SIZE);
 		ids[position] = movedId;
 	}
 }
 
-uint16 ResourceLibrary_v1_2_4::resLoadResources(uint16 file, uint16 *ids, uint16 count) {
+uint16 ResourceLibrary_v1_2_4::resLoadResources(uint16 file, int32 *ids, int32 count) {
 	ResourceFile *record = findFile(file, "resLoadResources");
 	if (!record)
 		return 0;
@@ -2566,8 +2573,8 @@ uint16 ResourceLibrary_v1_2_4::resLoadResources(uint16 file, uint16 *ids, uint16
 	if (!entries)
 		return 0;
 
-	for (uint16 i = 0; i < count; i++) {
-		if (record->entryCount <= ids[i]) {
+	for (int32 i = 0; i < count; i++) {
+		if ((uint32)record->entryCount <= (uint32)ids[i]) {
 			warning("ResourceLibrary_v1_2_4::resLoadResources(): invalid resource %d", ids[i]);
 			utilsLibrary->tgFree(entries);
 			return 1;

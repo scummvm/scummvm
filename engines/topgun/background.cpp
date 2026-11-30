@@ -51,7 +51,7 @@ void TopgunEngine_v1_0::syncBackgroundDimensions(uint16 bitmapId) {
 	if (bitmapId == 0)
 		return;
 
-	if (!_records || bitmapId >= _numResources || !_records[bitmapId].data) {
+	if (!_records || (uint32)bitmapId >= (uint32)_numResources || !_records[bitmapId].data) {
 		warning("TopgunEngine_v1_0::syncBackgroundDimensions(): record index out of range");
 		return;
 	}
@@ -93,7 +93,7 @@ void TopgunEngine_v1_0::applyBackgroundToSpriteLib(uint16 bitmapId, Common::Rect
 
 		spriteLibrary()->spriteSetBackground(_buffer1, rectOut);
 	} else {
-		if (!_records || bitmapId >= _numResources) {
+		if (!_records || (uint32)bitmapId >= (uint32)_numResources) {
 			warning("TopgunEngine_v1_0::applyBackgroundToSpriteLib(): record index out of range");
 			return;
 		}
@@ -106,7 +106,7 @@ void TopgunEngine_v1_0::clearBackground() {
 	if (_backgroundId == 0)
 		return;
 
-	if (!_records || _backgroundId >= _numResources) {
+	if (!_records || (uint32)_backgroundId >= (uint32)_numResources) {
 		warning("TopgunEngine_v1_0::clearBackground(): record index out of range");
 		return;
 	}
@@ -269,7 +269,7 @@ void TopgunEngine_v1_0::sceneTransitionIn() {
 
 	_buffer2 = nullptr;
 	if (_backgroundId != 0) {
-		if (!_records || _backgroundId >= _numResources)
+		if (!_records || (uint32)_backgroundId >= (uint32)_numResources)
 			warning("TopgunEngine_v1_0::sceneTransitionIn(): record index out of range");
 		else
 			_buffer2 = _records[_backgroundId].data;
@@ -362,7 +362,7 @@ void TopgunEngine_v1_1::sceneTransitionIn() {
 
 	_buffer2 = nullptr;
 	if (_backgroundId != 0) {
-		if (!_records || _backgroundId >= _numResources)
+		if (!_records || (uint32)_backgroundId >= (uint32)_numResources)
 			warning("TopgunEngine_v1_1::sceneTransitionIn(): record index out of range");
 		else
 			_buffer2 = _records[_backgroundId].data;
@@ -984,7 +984,7 @@ void TopgunEngine_v1_2::o_fadeInOut(const byte *record) {
 	sceneTransitionOut(steps);
 }
 
-byte *TopgunEngine_v1_2_4::loadBitmapResourceCopy(uint16 id) {
+byte *TopgunEngine_v1_2_4::loadBitmapResourceCopy(int32 id) {
 	if (id == 0)
 		return nullptr;
 
@@ -1008,7 +1008,7 @@ byte *TopgunEngine_v1_2_4::loadBitmapResourceCopy(uint16 id) {
 	byte *copy = nullptr;
 
 	if (isResourceObjectLoaded(id, kResV1_2_4Bitmap)) {
-		uint16 index = operandValue(id);
+		int32 index = operandValue(id);
 		if (!isRecordIndexValid(index, "loadBitmapResourceCopy"))
 			return nullptr;
 

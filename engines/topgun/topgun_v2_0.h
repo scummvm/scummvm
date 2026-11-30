@@ -244,10 +244,10 @@ public:
 
 protected:
 	// Resources
-	bool collectPreloadResources(uint16 id, uint16 type, Common::Array<uint16> &ids);
-	bool preloadGroupResources(uint16 id);
-	bool preloadSpriteResources(uint16 id);
-	void resourceBatchLoadCallback(byte *bitmap, uint16 id);
+	bool collectPreloadResources(int32 id, uint16 type, Common::Array<int32> &ids);
+	bool preloadGroupResources(int32 id);
+	bool preloadSpriteResources(int32 id);
+	void resourceBatchLoadCallback(byte *bitmap, int32 id);
 
 	// Interpreter
 	bool executeScriptOp(byte *ip, uint16 *advance) override;

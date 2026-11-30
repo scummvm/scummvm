@@ -337,7 +337,7 @@ int32 ResourceLibrary::readCompressedWave(ResourceFile *file, WaveStreamInfo *in
 	}
 }
 
-void ResourceLibrary::readEntry(const ResourceFile *file, uint16 index, ResourceEntry &entry) const {
+void ResourceLibrary::readEntry(const ResourceFile *file, int32 index, ResourceEntry &entry) const {
 	const byte *data = file->index + (uint32)index * TG_RES_INDEX_ENTRY_SIZE;
 
 	if (_engine->_version >= kVersionV2_0) {
@@ -367,7 +367,7 @@ uint16 ResourceLibrary::resCloseFile(uint16 file) {
 	return 0;
 }
 
-uint16 ResourceLibrary::resCountResources(uint16 file) {
+int32 ResourceLibrary::resCountResources(uint16 file) {
 	ResourceFile *record = findFile(file, "resCountResources");
 	if (!record)
 		return 0;
@@ -383,7 +383,7 @@ uint16 ResourceLibrary::resCountVariables(uint16 file) {
 	return record->variableCount;
 }
 
-uint16 ResourceLibrary::resCreateWaveEvent(uint16 file, uint16 index) {
+uint16 ResourceLibrary::resCreateWaveEvent(uint16 file, int32 index) {
 	if (resSeekResource(file, index) == 0)
 		return 0;
 
@@ -417,12 +417,12 @@ uint16 ResourceLibrary::resCreateWaveEvent(uint16 file, uint16 index) {
 	return (uint16)_engine->audioLibrary()->audioCommand(TG_RES_CREATE_SOUND_COMMAND, READ_LE_UINT16(header), 0, &createInfo);
 }
 
-uint32 ResourceLibrary::resGetSize(uint16 file, uint16 index) {
+uint32 ResourceLibrary::resGetSize(uint16 file, int32 index) {
 	ResourceFile *record = findFile(file, "resGetSize");
 	if (!record)
 		return 0;
 
-	if (record->entryCount <= index)
+	if ((uint32)record->entryCount <= (uint32)index)
 		return 0;
 
 	ResourceEntry entry;
@@ -430,12 +430,12 @@ uint32 ResourceLibrary::resGetSize(uint16 file, uint16 index) {
 	return entry.size;
 }
 
-uint16 ResourceLibrary::resGetType(uint16 file, uint16 index) {
+uint16 ResourceLibrary::resGetType(uint16 file, int32 index) {
 	ResourceFile *record = findFile(file, "resGetType");
 	if (!record)
 		return 0;
 
-	if (record->entryCount <= index)
+	if ((uint32)record->entryCount <= (uint32)index)
 		return 0;
 
 	ResourceEntry entry;
@@ -493,12 +493,12 @@ uint16 ResourceLibrary::resLoadPalette(uint16 file, byte *buffer) {
 	return record->dwordCount;
 }
 
-byte *ResourceLibrary::resLoadResource(uint16 file, uint16 index, uint32 *outSize) {
+byte *ResourceLibrary::resLoadResource(uint16 file, int32 index, uint32 *outSize) {
 	ResourceFile *record = findFile(file, "resLoadResource");
 	if (!record)
 		return nullptr;
 
-	if (record->entryCount <= index)
+	if ((uint32)record->entryCount <= (uint32)index)
 		return nullptr;
 
 	ResourceEntry entry;
@@ -620,12 +620,12 @@ uint32 ResourceLibrary::resSeek(uint16 file, int32 offset, int16 origin) {
 	return (uint32)record->stream->pos();
 }
 
-uint32 ResourceLibrary::resSeekResource(uint16 file, uint16 index) {
+uint32 ResourceLibrary::resSeekResource(uint16 file, int32 index) {
 	ResourceFile *record = findFile(file, "resSeekResource");
 	if (!record)
 		return 0;
 
-	if (record->entryCount <= index)
+	if ((uint32)record->entryCount <= (uint32)index)
 		return 0;
 
 	ResourceEntry entry;

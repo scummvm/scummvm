@@ -38,7 +38,7 @@ bool TopgunEngine_v1_0::o_setClickScript(const byte *record) {
 	uint16 id = READ_LE_UINT16(record + 2);
 
 	if (id != 0) {
-		if (!_records || id >= _numResources)
+		if (!_records || (uint32)id >= (uint32)_numResources)
 			warning("TopgunEngine_v1_0::o_setClickScript(): resource id %d is out of range", id);
 		else
 			_records[id].clickScript = READ_LE_UINT16(record + 4);
@@ -136,7 +136,7 @@ void TopgunEngine_v1_0::o_stopCD() {
 bool TopgunEngine_v1_0::o_stopWave(uint16 waveId, byte *block) {
 	if (waveId == 0) {
 		audioLibrary()->audioCommand(kStopWavesCommand, 0, 0, block);
-	} else if (!_records || waveId >= _numResources) {
+	} else if (!_records || (uint32)waveId >= (uint32)_numResources) {
 		warning("TopgunEngine_v1_0::o_stopWave(): resource id %d is out of range", waveId);
 	} else if (_records[waveId].handle != 0) {
 		audioLibrary()->audioCommand(kStopSoundCommand, _records[waveId].handle, 0, block);
@@ -223,7 +223,7 @@ bool TopgunEngine_v1_0::o_roundRobinRunScript(byte *record) {
 }
 
 bool TopgunEngine_v1_0::o_transferSprite(uint16 sourceSpriteId, uint16 destinationSpriteId, uint16 dataId, bool freeSource) {
-	if (!_records || sourceSpriteId >= _numResources) {
+	if (!_records || (uint32)sourceSpriteId >= (uint32)_numResources) {
 		warning("TopgunEngine_v1_0::o_transferSprite(): resource id %d is out of range", sourceSpriteId);
 		return true;
 	}
@@ -247,8 +247,8 @@ void TopgunEngine_v1_0::o_setSpriteLevel(uint16 spriteId, uint16 level) {
 		spriteLibrary()->spriteSetTopMost(_records[spriteId].handle);
 }
 
-bool TopgunEngine_v1_0::transferSpriteContents(uint16 sourceSpriteId, uint16 destinationSpriteId, bool freeSource) {
-	if (!_records || sourceSpriteId >= _numResources || destinationSpriteId >= _numResources) {
+bool TopgunEngine_v1_0::transferSpriteContents(int32 sourceSpriteId, int32 destinationSpriteId, bool freeSource) {
+	if (!_records || (uint32)sourceSpriteId >= (uint32)_numResources || (uint32)destinationSpriteId >= (uint32)_numResources) {
 		warning("TopgunEngine_v1_0::transferSpriteContents(): resource id %d or %d is out of range", sourceSpriteId, destinationSpriteId);
 		return false;
 	}
@@ -270,9 +270,9 @@ bool TopgunEngine_v1_0::transferSpriteContents(uint16 sourceSpriteId, uint16 des
 				continue;
 			}
 
-			uint16 bitmapId = READ_LE_UINT16(sourceInfo.frames[i] + TG_OPCODE_BITMAP_ID_OFFSET);
+			int32 bitmapId = READ_LE_UINT16(sourceInfo.frames[i] + TG_OPCODE_BITMAP_ID_OFFSET);
 
-			if (bitmapId >= _numResources) {
+			if ((uint32)bitmapId >= (uint32)_numResources) {
 				warning("TopgunEngine_v1_0::transferSpriteContents(): bitmap id %d is out of range", bitmapId);
 				continue;
 			}
@@ -313,8 +313,8 @@ bool TopgunEngine_v1_0::transferSpriteContents(uint16 sourceSpriteId, uint16 des
 	return true;
 }
 
-bool TopgunEngine_v1_0::appendQueueBitmapsToSprite(uint16 destinationSpriteId, const SpriteInfo &sourceInfo) {
-	if (!_records || destinationSpriteId >= _numResources) {
+bool TopgunEngine_v1_0::appendQueueBitmapsToSprite(int32 destinationSpriteId, const SpriteInfo &sourceInfo) {
+	if (!_records || (uint32)destinationSpriteId >= (uint32)_numResources) {
 		warning("TopgunEngine_v1_0::appendQueueBitmapsToSprite(): resource id %d is out of range", destinationSpriteId);
 		return false;
 	}
@@ -340,10 +340,10 @@ bool TopgunEngine_v1_0::appendQueueBitmapsToSprite(uint16 destinationSpriteId, c
 			continue;
 		}
 
-		uint16 bitmapId = READ_LE_UINT16(sourceInfo.frames[i] + TG_OPCODE_BITMAP_ID_OFFSET);
+		int32 bitmapId = READ_LE_UINT16(sourceInfo.frames[i] + TG_OPCODE_BITMAP_ID_OFFSET);
 		WRITE_LE_UINT16(write, bitmapId);
 
-		if (bitmapId >= _numResources)
+		if ((uint32)bitmapId >= (uint32)_numResources)
 			warning("TopgunEngine_v1_0::appendQueueBitmapsToSprite(): bitmap id %d is out of range", bitmapId);
 		else
 			_records[bitmapId].refCount++;
@@ -361,8 +361,8 @@ bool TopgunEngine_v1_0::appendQueueBitmapsToSprite(uint16 destinationSpriteId, c
 	return true;
 }
 
-void TopgunEngine_v1_0::releaseSourceSpriteFrameRefs(uint16 spriteId) {
-	if (!_records || spriteId >= _numResources) {
+void TopgunEngine_v1_0::releaseSourceSpriteFrameRefs(int32 spriteId) {
+	if (!_records || (uint32)spriteId >= (uint32)_numResources) {
 		warning("TopgunEngine_v1_0::releaseSourceSpriteFrameRefs(): resource id %d is out of range", spriteId);
 		return;
 	}
@@ -373,7 +373,7 @@ void TopgunEngine_v1_0::releaseSourceSpriteFrameRefs(uint16 spriteId) {
 		return;
 
 	for (uint16 i = 0; i < record.numMembers; i++) {
-		uint16 member = READ_LE_UINT16(record.idList + i * sizeof(uint16));
+		int32 member = READ_LE_UINT16(record.idList + i * sizeof(uint16));
 		uint16 type = resourceLibrary()->resGetType(_file, member);
 
 		if (type == kResourceBitmap)
@@ -383,8 +383,8 @@ void TopgunEngine_v1_0::releaseSourceSpriteFrameRefs(uint16 spriteId) {
 	}
 }
 
-void TopgunEngine_v1_0::destroySourceSpriteAfterTransfer(uint16 sourceSpriteId, const SpriteInfo &sourceInfo) {
-	if (!_records || sourceSpriteId >= _numResources) {
+void TopgunEngine_v1_0::destroySourceSpriteAfterTransfer(int32 sourceSpriteId, const SpriteInfo &sourceInfo) {
+	if (!_records || (uint32)sourceSpriteId >= (uint32)_numResources) {
 		warning("TopgunEngine_v1_0::destroySourceSpriteAfterTransfer(): resource id %d is out of range", sourceSpriteId);
 		return;
 	}
@@ -406,8 +406,8 @@ void TopgunEngine_v1_0::destroySourceSpriteAfterTransfer(uint16 sourceSpriteId, 
 	}
 }
 
-void TopgunEngine_v1_0::trimSpriteQueueBitmaps(uint16 spriteId) {
-	if (!_records || spriteId >= _numResources) {
+void TopgunEngine_v1_0::trimSpriteQueueBitmaps(int32 spriteId) {
+	if (!_records || (uint32)spriteId >= (uint32)_numResources) {
 		warning("TopgunEngine_v1_0::trimSpriteQueueBitmaps(): resource id %d is out of range", spriteId);
 		return;
 	}
