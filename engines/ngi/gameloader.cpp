@@ -231,7 +231,8 @@ bool GameLoader::setScene(int sceneId, int entranceId) {
 
 	g_ngi->_currentScene = scene;
 	if (xmlEntrances) {
-		if (entrance->_queueId && !runQueue(entrance->_queueId, 0))
+		// CScene::Entrance (1225FA)
+		if (entrance->_queueId && !scene->runQueue(entrance->_queueId, 2, true))
 			return false;
 		debugC(1, kDebugSceneLogic, "Entered scene %d through entrance %d, queue %d", sceneId, entranceId, entrance->_queueId);
 		return true;

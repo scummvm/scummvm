@@ -764,6 +764,36 @@ void NGIEngine::deleteModalObject() {
 	_modalObject = tmp;
 }
 
+// CGame::OnStartQueue (FCD3C). CGame +4 (game is saved) is taken as set, +5 is the state the next
+// queue finds. The XML save (CGame::SaveXml(true)) when it goes up is not ported
+void NGIEngine::onStartQueue(uint32 queueId, uint32 sceneId) {
+	if (!_queueStarted) {
+		static bool reported = false;
+		if (!reported) {
+			reported = true;
+			warning("STUB/untested: CGame::SaveXml(true) (CGame::OnStartQueue) is not ported");
+		}
+	}
+	_queueStarted = true;
+	if (_gameLoader && _gameLoader->_interactionController)
+		_gameLoader->_interactionController->onStartQueue();
+	if (_inventory)
+		_inventory->onStartQueue();
+	for (uint i = 0; i < _sceneStack.size(); i++)
+		_sceneStack[i]->onStartQueue(queueId, sceneId);
+}
+
+// CGame::OnStopQueue (FCD96)
+void NGIEngine::onStopQueue() {
+	_queueStarted = false;
+	if (_gameLoader && _gameLoader->_interactionController)
+		_gameLoader->_interactionController->onStopQueue();
+	if (_inventory)
+		_inventory->onStopQueue();
+	for (uint i = 0; i < _sceneStack.size(); i++)
+		_sceneStack[i]->onStopQueue();
+}
+
 Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool redraw) {
 	const bool timedUpdates = _gameVersion >= 201509;
 	_mouseVirtX = _mouseScreenPos.x + _sceneRect.left;

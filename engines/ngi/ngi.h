@@ -150,6 +150,8 @@ int global_messageHandler3(Command *cmd);
 int global_messageHandler4(Command *cmd);
 void global_messageHandler_handleSound(Command *cmd);
 void executeUserCommand(Command *cmd, MessageQueue *queue = nullptr);
+/** CMessageQueue::ExecuteUserCmd / UpdateUserCmd: the scene whose controller runs a USER command */
+Scene *getUserCommandScene(const Command *cmd, const MessageQueue *queue);
 
 
 /** Pixels beyond each side of the 800x600 area on a 16:9 screen (CRender::AdjustSize) */
@@ -430,6 +432,11 @@ public:
 	/** CGame::IsInventoryRendered / IsInventoryEnabled: asked of the current scene controller */
 	bool isInventoryRendered();
 	bool isInventoryEnabled();
+	/** CGame::OnStartQueue (FCD3C) / OnStopQueue (FCD96) */
+	void onStartQueue(uint32 queueId, uint32 sceneId);
+	void onStopQueue();
+	/** CGame +5 */
+	bool _queueStarted = false;
 	/** The event handling of the current scene: its controller, then its GUI */
 	bool handleSceneEvent(const Common::Event &event, GuiManager *manager);
 	/** CGame::OnMouse*: the mouse event goes to the inventory scene */

@@ -1343,6 +1343,7 @@ private:
 	bool parserCallback_QUEUE(ParserNode *node) {
 		Common::ScopedPtr<MessageQueue> queue(new MessageQueue());
 		queue->_scene = &_scene;
+		queue->_interruptState = -1; // CMessageQueue::Init: CheckInterruptable() at the first Run
 		if (!readId(node->values["id"], queue->_queueId))
 			return parserError("Unknown queue ID " + node->values["id"]);
 		queue->_title = node->values.getValOrDefault("title");
