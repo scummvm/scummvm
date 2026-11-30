@@ -143,6 +143,9 @@ bool gClipToBlitterViewport(int *sposx, int *sposy, int *sdimx, int *sdimy,
 
 void renderTexture(WGame &game, gTexture &bitmap, Common::Rect srcRect, Common::Rect dstRect) {
 	checkGlError("Entering renderTexture");
+	glPushAttrib(GL_ENABLE_BIT | GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT | GL_TEXTURE_BIT);
+	glMatrixMode(GL_MODELVIEW);
+	glPushMatrix();
 	glEnable(GL_TEXTURE_2D);
 	glEnable(GL_ALPHA_TEST);
 	glDisable(GL_DEPTH_TEST);
@@ -182,6 +185,8 @@ void renderTexture(WGame &game, gTexture &bitmap, Common::Rect srcRect, Common::
 
 	glEnd();
 	glFlush();
+	glPopMatrix();
+	glPopAttrib();
 	checkGlError("Exiting renderTexture");
 }
 
