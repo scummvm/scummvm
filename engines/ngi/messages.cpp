@@ -863,6 +863,17 @@ void clearGlobalMessageQueueList1() {
 	clearMessages();
 
 	g_ngi->_globalMessageQueueList->clear();
+
+	// D30: no queue is left, so no animation can wait for one. The scenes stay loaded here (the original has no queue ids in its animations at all): an animation that goes on
+	// with a movement in a scene that is left would advance a new queue that gets its id (the ids are reused) when its movement ends
+	if (g_ngi->_gameVersion >= 201509 && g_ngi->_gameProject && g_ngi->_gameProject->_sceneTagList) {
+		for (SceneTag &tag : *g_ngi->_gameProject->_sceneTagList) {
+			if (!tag._scene)
+				continue;
+			for (AniObject *ani : tag._scene->_aniObjects)
+				ani->_messageQueueId = 0;
+		}
+	}
 }
 
 void clearMessages() {
