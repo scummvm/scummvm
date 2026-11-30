@@ -20,6 +20,8 @@
  *
  */
 
+#include "common/config-manager.h"
+
 #include "comet/talktext.h"
 #include "comet/actor.h"
 #include "comet/animationmgr.h"
@@ -34,6 +36,8 @@ TalkText::TalkText(CometEngine *vm)
 	: _vm(vm), _textActive(false),	_textBubbleActive(false), _talkieSpeechPlaying(false), _talkAnimIndex(-1) {
 
 	_talkieMode = _vm->isFloppy() ? 0 : 1;
+	// The text speed of the options screen (the original starts with its default, 1); it was only set once the options screen had been closed with OK
+	_textSpeed = ConfMan.hasKey("text_speed") ? CLIP(ConfMan.getInt("text_speed"), 0, 2) : 1;
 }
 
 TalkText::~TalkText() {
