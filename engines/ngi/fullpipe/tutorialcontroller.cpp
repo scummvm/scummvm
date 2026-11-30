@@ -561,6 +561,8 @@ void TutorialController::loadLayout() {
 	_scene->_behaviorController->getAniQueue(ANI_SC_TUTORIAL_BEARDED, QU_SC_TUTORIAL_BEARDED_ROTATE)->_flags &= ~1;
 	_scene->_behaviorController->getAniQueue(ANI_SC_TUTORIAL_BEARDED, QU_SC_TUTORIAL_BEARDED_ROTATE_MIRROR)->_flags &= ~1;
 	_state = 2;
+	// the scripted playthroughs (scripts/ngi_play_actions.sh, `waittut`) tap a second after this line
+	debugC(1, kDebugEvents, "TUTORIAL ready: %s", tutorial->_id.c_str());
 }
 
 // CTutorialController::AddContinueBtnIfNeed (1A34C0): MAKE_TASK_BOOT shows its arrow after 5 s;
