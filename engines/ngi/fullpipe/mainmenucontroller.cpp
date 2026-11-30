@@ -29,6 +29,7 @@
 #include "ngi/statics.h"
 #include "ngi/fullpipe/arcadeinterface.h"
 #include "ngi/fullpipe/chaptermanager.h"
+#include "ngi/fullpipe/achievements.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/controllerhelpers.h"
 #include "ngi/fullpipe/exitmanager.h"
@@ -151,7 +152,8 @@ void MainMenuController::restartGame() {
 		g_ngi->_taskManager->cleanXml();
 	if (g_ngi->_tutorialManager)
 		g_ngi->_tutorialManager->cleanXml();
-	warnOnce("CAchievementsManager::CleanXml: the achievements manager is not a singleton here");
+	if (g_ngi->_achievementsManager)
+		g_ngi->_achievementsManager->cleanXml();
 	if (g_ngi->_chapterManager)
 		g_ngi->_chapterManager->cleanXml();
 	warnOnce("CCatalogManager::CleanXml: the catalog is not ported");

@@ -96,6 +96,7 @@ class TutorialManager;
 class HintManager;
 class Help;
 class NoActionLogger;
+class AchievementsManager;
 class ObjHelperManager;
 class ObjHelperHint;
 class ExitManager;
@@ -324,6 +325,8 @@ public:
 	Common::ScopedPtr<Map> _map;
 	Common::ScopedPtr<ArcadeInterface> _arcadeInterface;
 	Common::ScopedPtr<ChapterManager> _chapterManager;
+	/** CSingleton<CAchievementsManager>: the achievements and their banners (achievements.xml) */
+	Common::ScopedPtr<AchievementsManager> _achievementsManager;
 	/** CNotebookController, owned by its scene (SC_NOTEBOOK) */
 	Notebook *_notebook = nullptr;
 	Common::ScopedPtr<AniHandler> _aniHandler;

@@ -30,6 +30,7 @@
 #include "ngi/gameloader.h"
 #include "ngi/objects.h"
 #include "ngi/anihandler.h"
+#include "ngi/fullpipe/achievements.h"
 #include "ngi/fullpipe/chaptermanager.h"
 #include "ngi/fullpipe/chaptercontroller.h"
 #include "ngi/fullpipe/constants.h"
@@ -191,8 +192,11 @@ void ChapterManager::setActiveChapter(int chapter) {
 	if (_activeChapter >= chapter)
 		return;
 
-	// The chapter that ends gets its achievement counters (ACHIEVEMENT_CHAPTER_n, ACHIEVEMENT_HELPLESS_CHAPTER_n)
-	warning("STUB: CAchievementsManager::AddActivatingCounter for chapter %d: achievements are not ported", _activeChapter);
+	// the ending chapter gets its counters (ACHIEVEMENT_CHAPTER_n, ACHIEVEMENT_HELPLESS_CHAPTER_n)
+	if (g_ngi->_achievementsManager) { // the chapter is set while loading, before the manager exists
+		g_ngi->_achievementsManager->addActivatingCounter(Common::String::format("ACHIEVEMENT_CHAPTER_%d", _activeChapter), 100, "UNDEF");
+		g_ngi->_achievementsManager->addActivatingCounter(Common::String::format("ACHIEVEMENT_HELPLESS_CHAPTER_%d", _activeChapter), 100, "UNDEF");
+	}
 
 	if (_activeChapter != 0) {
 		// (the original reports the time spent and the hints used to its analytics here)

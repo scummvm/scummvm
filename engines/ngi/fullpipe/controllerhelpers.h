@@ -50,8 +50,6 @@ int projectId(const char *name);
 void warnOnce(const char *what);
 void setSaving(bool allowed); // CBaseSettings::SetSaving
 void enableSound(int soundId, bool enable); // CBehaviorController::EnableSound
-void blockActivatingCounter(); // CAchievementsManager::BlockActivatingCounter
-void addActivatingCounter(); // CAchievementsManager::AddActivatingCounter
 Interact *findInteractionUnderCursor(); // CInteractionController (106D94)
 void runInteractionWithMouse(const char *name, float x, float y); // CFPController (14D5E0)
 void setInteractionWeight(const char *name, int weight); // CInteractionController::SetVes (106DC8)

@@ -37,6 +37,7 @@
 #include "ngi/anihandler.h"
 #include "ngi/fullpipe/arcadeinterface.h"
 #include "ngi/fullpipe/chaptermanager.h"
+#include "ngi/fullpipe/achievements.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/controllerhelpers.h"
 #include "ngi/fullpipe/exitmanager.h"
@@ -692,7 +693,7 @@ void Sc04Controller::doStartHand() {
 	const uint count = _bottleKozaws.size();
 	if (count < 3) {
 		activateTasks();
-		warnOnce("CAchievementsManager::BlockActivatingCounter (ACHIEVEMENT_ARCADE_4)");
+		g_ngi->_achievementsManager->blockActivatingCounter("ACHIEVEMENT_ARCADE_4", 100);
 		if (count == 0)
 			queueId = QU_HND_TAKE0;
 		else if (count == 1)
@@ -705,7 +706,7 @@ void Sc04Controller::doStartHand() {
 		stopQueueCopies(QU_SC4_GOCLOCK);
 		onMessage("MSG_STOP_MUS", "", nullptr);
 		g_ngi->_taskManager->deactivateTask("FIND_EXIT_BOTLE_SC4");
-		warnOnce("CAchievementsManager::AddActivatingCounter (ACHIEVEMENT_ARCADE_4)");
+		g_ngi->_achievementsManager->addActivatingCounter("ACHIEVEMENT_ARCADE_4", 100, "UNDEF");
 		getGameLoaderInteractionController()->setActive("INT_019", SC_4, PIC_SC4_MASK, 0.0f, 0.0f);
 		// CFPController::FlurryArcadeEnd (analytics): not ported
 		queueId = QU_HND_TAKEBOTTLE;

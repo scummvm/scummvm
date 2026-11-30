@@ -38,6 +38,7 @@
 #include "ngi/sound.h"
 #include "ngi/statics.h"
 #include "ngi/fullpipe/arcadeinterface.h"
+#include "ngi/fullpipe/achievements.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/controllerhelpers.h"
 #include "ngi/fullpipe/hintmanager.h"
@@ -676,7 +677,7 @@ void Sc11Controller::onRButtonDown() {
 	}
 
 	if (angle < _minAngle || angle > _maxAngle || _swingSpeed > (double)_minSpeed) {
-		warnOnce("CSc11Controller::OnRButtonDown: CAchievementsManager::BlockActivatingCounter for ACHIEVEMENT_ARCADE_11, the achievements are not ported");
+		g_ngi->_achievementsManager->blockActivatingCounter("ACHIEVEMENT_ARCADE_11", 100);
 		if (angle >= _minAngle || _swingSpeed < (double)_minSpeed) {
 			doMissTruba((double)(float)(angle / _minAngle) * _swingSpeed / (double)_minSpeed);
 		} else {
@@ -684,7 +685,7 @@ void Sc11Controller::onRButtonDown() {
 		}
 		g_ngi->arcadeInterface().scrollOut();
 	} else {
-		warnOnce("CSc11Controller::OnRButtonDown: CAchievementsManager::AddActivatingCounter for ACHIEVEMENT_ARCADE_11, the achievements are not ported");
+		g_ngi->_achievementsManager->addActivatingCounter("ACHIEVEMENT_ARCADE_11", 100, "UNDEF");
 		g_ngi->arcadeInterface().incCounter();
 		doJumpToTruba();
 		g_ngi->arcadeInterface().incCounter();

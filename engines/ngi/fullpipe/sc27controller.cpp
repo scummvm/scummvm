@@ -35,6 +35,7 @@
 #include "ngi/scene.h"
 #include "ngi/statics.h"
 #include "ngi/fullpipe/arcadeinterface.h"
+#include "ngi/fullpipe/achievements.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/controllerhelpers.h"
 #include "ngi/fullpipe/hintmanager.h"
@@ -538,14 +539,14 @@ void Sc27Controller::onStopAll() {
 			if (highlighted >= _numBetsToWin) {
 				if (g_ngi->getStateId(sO_Driver) == g_ngi->getStateValue(sO_Driver, sO_WithSteering)) {
 					doWin();
-					warnOnce("CAchievementsManager::AddActivatingCounter ACHIEVEMENT_ARCADE_27 (CSc27Controller::OnStopAll)");
+					g_ngi->_achievementsManager->addActivatingCounter("ACHIEVEMENT_ARCADE_27", 100, "UNDEF");
 					switchMaidBack();
 					return;
 				}
 			}
 			if (_spareBets.empty()) {
 				doPushButton();
-				warnOnce("CAchievementsManager::BlockActivatingCounter ACHIEVEMENT_ARCADE_27 (CSc27Controller::OnStopAll)");
+				g_ngi->_achievementsManager->blockActivatingCounter("ACHIEVEMENT_ARCADE_27", 100);
 				// Flurry events (analytics) are not ported
 				switchMaidBack();
 				return;

@@ -55,6 +55,7 @@ namespace NGI {
 #define ANI_ARROW_CHAPTER 23401
 #define PIC_ARROW_RED 23237
 #define PIC_ARROW_CHAPTER_PRESS 23404
+#define PIC_ACHIEVEMENTS_BGR 23408 // Android: the banner of an achievement
 #define MOV_ARROW_UP 23236
 #define MOV_ARROW_CHAPTER 23403
 #define SND_CMN_080 23238

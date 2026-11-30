@@ -35,6 +35,7 @@
 #include "ngi/scene.h"
 #include "ngi/statics.h"
 #include "ngi/behavior.h"
+#include "ngi/fullpipe/achievements.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/exitmanager.h"
 #include "ngi/fullpipe/inventorycontroller.h"
@@ -349,7 +350,7 @@ void TutorialController::onHide() {
 	Tutorial *tutorial = g_ngi->_tutorialManager->findActiveTutorial();
 	if (tutorial) {
 		if (tutorial->_id == "TUTORIAL_LAST")
-			warning("STUB: CAchievementsManager::AddActivatingCounter ACHIEVEMENT_TUTORIAL: achievements are not ported!");
+			g_ngi->_achievementsManager->addActivatingCounter("ACHIEVEMENT_TUTORIAL", 100, "UNDEF");
 		if (tutorial->_id == "TUTORIAL_USE_MAP")
 			g_ngi->_tutorialManager->finishTutorial("EXTRA_TUTORIAL_USE_MAP");
 	}

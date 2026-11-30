@@ -28,6 +28,7 @@
 #include "ngi/motion.h"
 #include "ngi/input.h"
 #include "ngi/behavior.h"
+#include "ngi/fullpipe/achievements.h"
 #include "ngi/fullpipe/arcadeinterface.h"
 #include "ngi/fullpipe/floaters.h"
 #include "ngi/fullpipe/taskmanager.h"
@@ -586,6 +587,8 @@ void NGIEngine::updateSceneLogic(uint32 elapsed) {
 	}
 	if (_taskManager)
 		_taskManager->onUpdate(elapsed);
+	if (_achievementsManager)
+		_achievementsManager->onUpdate(elapsed);
 	testmode_update(elapsed);
 	// CInventoryController::OnUpdate runs the arcade interface
 	if (_arcadeInterface)

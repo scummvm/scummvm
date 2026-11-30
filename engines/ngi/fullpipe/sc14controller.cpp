@@ -34,6 +34,7 @@
 #include "ngi/scene.h"
 #include "ngi/statics.h"
 #include "ngi/fullpipe/arcadeinterface.h"
+#include "ngi/fullpipe/achievements.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/controllerhelpers.h"
 #include "ngi/fullpipe/hintmanager.h"
@@ -403,7 +404,7 @@ bool Sc14Controller::onLButtonUp() {
 // CSc14Controller::DoManSurrender (179158): the ball passed the hero at the end, arcade lost
 void Sc14Controller::doManSurrender() {
 	// analytics lose_count_ANI_GRANDMA, game_ANI_GRANDMA_lose, FlurryArcadeClean: not ported
-	blockActivatingCounter();
+	g_ngi->_achievementsManager->blockActivatingCounter("ACHIEVEMENT_ARCADE_14", 100);
 	g_ngi->arcadeInterface().scrollOut();
 	_arcadeRunning = false;
 	if (hero()->_movement)
@@ -499,7 +500,7 @@ void Sc14Controller::doGrandmaHit() {
 		g_ngi->lift().enableButton(sO_Level4, ST_LBN_4N);
 		g_ngi->lift().initLift(_scene, hero(), QU_SC14_ENTERLIFT, QU_SC14_EXITLIFT);
 		// CFPController::FlurryArcadeEnd("ANI_GRANDMA"): the analytics event is not ported
-		addActivatingCounter();
+		g_ngi->_achievementsManager->addActivatingCounter("ACHIEVEMENT_ARCADE_14", 100, "UNDEF");
 		hero()->moveToStaticChain(ST_MAN_RIGHT);
 		hero()->setPosition(Common::Point(1020, 454));
 		stopDragging();

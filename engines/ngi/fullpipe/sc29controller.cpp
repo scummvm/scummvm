@@ -36,6 +36,7 @@
 #include "ngi/statics.h"
 #include "ngi/xmlnode.h"
 #include "ngi/fullpipe/arcadeinterface.h"
+#include "ngi/fullpipe/achievements.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/controllerhelpers.h"
 #include "ngi/fullpipe/hintmanager.h"
@@ -414,7 +415,7 @@ void Sc29Controller::tryEscapeShooters() {
 		_scene->runQueue(QU_SC29_ESCAPE, 2);
 		_ass->_flags &= ~4;
 		g_ngi->arcadeInterface().scrollOut();
-		warnOnce("CAchievementsManager::AddActivatingCounter ACHIEVEMENT_ARCADE_29 (CSc29Controller::TryEscapeShooters)");
+		g_ngi->_achievementsManager->addActivatingCounter("ACHIEVEMENT_ARCADE_29", 100, "UNDEF");
 		// CFPController::FlurryArcadeEnd is not ported
 	}
 	g_ngi->_taskManager->deactivateTask("FIND_EXIT_PORTER_SC29");
@@ -494,7 +495,7 @@ void Sc29Controller::doHitMan() {
 		if (_manX <= 638.0f) {
 			// the analytics events (lose_count_ANI_PORTER ...) and FlurryArcadeClean are not ported
 			g_ngi->arcadeInterface().scrollOut();
-			warnOnce("CAchievementsManager::BlockActivatingCounter ACHIEVEMENT_ARCADE_29 (CSc29Controller::DoHitMan)");
+			g_ngi->_achievementsManager->blockActivatingCounter("ACHIEVEMENT_ARCADE_29", 100);
 			queue->addCommandToEnd(movementCommand(man, MV_MAN29_STANDUP_NORM));
 			queue->addCommandToEnd(messageCommand("MSG_SC29_STOPRIDE", 0, 3));
 			_manIsRiding = false;

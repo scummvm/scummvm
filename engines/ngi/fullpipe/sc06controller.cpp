@@ -35,6 +35,7 @@
 #include "ngi/statics.h"
 #include "ngi/fullpipe/arcadeinterface.h"
 #include "ngi/fullpipe/chaptermanager.h"
+#include "ngi/fullpipe/achievements.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/controllerhelpers.h"
 #include "ngi/fullpipe/help.h"
@@ -462,7 +463,7 @@ void Sc06Controller::doStopArcade() {
 	MessageQueue *queue = new MessageQueue(_scene, true, 1);
 	queue->addCommandToEnd(pauseCommand(50));
 	if (_ballsCaught < _numDropsToWin) {
-		warnOnce("CAchievementsManager::BlockActivatingCounter ACHIEVEMENT_ARCADE_6 (achievements are not ported)");
+		g_ngi->_achievementsManager->blockActivatingCounter("ACHIEVEMENT_ARCADE_6", 100);
 		if (takeMovement != 0)
 			queue->addCommandToEnd(movementCommand(ANI_MAMASHA, takeMovement));
 		if (_momPos <= 0) {
@@ -480,7 +481,7 @@ void Sc06Controller::doStopArcade() {
 		queue->addCommandToEnd(queueCommand(QU_MOM_SITDOWN, "QU_MOM_SITDOWN", nullptr));
 		// CFlurryEventManager lose_count/game_..._lose, FlurryArcadeClean: analytics not ported
 	} else {
-		warnOnce("CAchievementsManager::AddActivatingCounter ACHIEVEMENT_ARCADE_6 (achievements are not ported)");
+		g_ngi->_achievementsManager->addActivatingCounter("ACHIEVEMENT_ARCADE_6", 100, "UNDEF");
 		g_ngi->setState(sO_BigMumsy, g_ngi->getStateValue(sO_BigMumsy, sO_IsGone));
 		if (g_ngi->getStateId(sO_ClockAxis) == g_ngi->getStateValue(sO_ClockAxis, sO_IsNotAvailable))
 			g_ngi->setState(sO_ClockAxis, g_ngi->getStateValue(sO_ClockAxis, sO_WithoutHandle));

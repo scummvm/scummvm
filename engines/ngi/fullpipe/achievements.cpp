@@ -20,188 +20,414 @@
  */
 
 #include "common/debug.h"
-#include "common/hashmap.h"
+
+#include "engines/achievements.h"
 
 #include "ngi/ngi.h"
+#include "ngi/font.h"
+#include "ngi/gameloader.h"
+#include "ngi/gfx.h"
+#include "ngi/scene.h"
 #include "ngi/fullpipe/achievements.h"
+#include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/controllerhelpers.h"
 
 namespace NGI {
 
-static void stub(const char *name) {
-	static Common::HashMap<Common::String, bool> reported;
-	if (reported.contains(name))
-		return;
-	reported[name] = true;
-	warning("STUB/untested: %s", name);
+namespace {
+
+// CIDList::FindId: 0 for an unknown name
+int findId(const Common::String &name) {
+	uint32 id = 0;
+	if (!name.empty())
+		g_ngi->_gameProject->_objectIds.findId(name, id);
+	return id;
 }
 
-AchievementsManager::AchievementsManager() {
-	stub("AchievementsManager::AchievementsManager");
+// FindPicture(0x141, id, 0): the pictures of the achievements are in SC_COMMON
+PictureObject *findCommonPicture(int id) {
+	Scene *common = g_ngi->findScene(SC_COMMON);
+	return common ? common->findPictureObjectById(id, 0) : nullptr;
 }
 
-void AchievementsManager::getXmlData(int *arg2) {
-	stub("AchievementsManager::getXmlData");
+// the banner slides in and out in 0.6 seconds and stays 3 seconds
+const float kSlideTime = 0.6f;
+const float kShowTime = 3.0f;
+
+} // End of anonymous namespace
+
+// CAchievement::CAchievement (1462F0)
+Achievement::Achievement() : _curActivatingCounter(-100), _curBlockingCounter(-100), _parentId("UNDEF"), _id("UNDEF"), _banner(nullptr), _icon(nullptr),
+		_state(0), _bannerState(0), _timer(0), _textLeft(0), _textTop(0), _textRight(0), _textBottom(0), _isFB(false) {
+	_font = g_ngi->getFont("impact_17.fnt");
 }
 
-uint32 AchievementsManager::setXmlData(void *arg2) {
-	stub("AchievementsManager::setXmlData");
-	return 0;
+Achievement::~Achievement() {
+	delete _banner;
 }
 
-float AchievementsManager::onUpdate(uint32 arg2) {
-	stub("AchievementsManager::onUpdate");
-	return 0.0f;
+// name_id, description_id, fb_description_id and description_id_no_reach (CTextContainer::GetText)
+void Achievement::loadTexts(const XmlNode &node) {
+	_name = g_ngi->getText(node.attrStr("name_id", ""));
+	_description = g_ngi->getText(node.attrStr("description_id", ""));
+	_descriptionNoReach = g_ngi->getText(node.attrStr("description_id_no_reach", ""));
+	_fbDescription = g_ngi->getText(node.attrStr("fb_description_id", ""));
 }
 
-void AchievementsManager::onRender(uint32 arg2, uint32 arg3) {
-	stub("AchievementsManager::onRender");
+// CAchievement::Init (1456BC)
+bool Achievement::init(const XmlNode &node) {
+	_id = node.attrStr("id", "");
+	if (node.checkChild("google_play"))
+		_googlePlayId = node.child("google_play").attrStr("id", "");
+	_fbLink = "http://apps.absolutist.com/full-pipe/achievements/";
+	_fbLink += node.attrStr("fb_pic_name", "");
+	_icon = findCommonPicture(findId(node.attrStr("pic_id", "")));
+	loadTexts(node);
+	_parentId = node.attrStr("parent_id", "UNDEF");
+	if (_id == "UNDEF")
+		return false;
+	_curActivatingCounter = 0;
+	_curBlockingCounter = 0;
+	_state = kNotReached;
+	_bannerState = kBannerHidden;
+	_isFB = false;
+	return true;
 }
 
-int AchievementsManager::onMouseLKeyDown(float arg2, float arg3) {
-	stub("AchievementsManager::onMouseLKeyDown");
-	return 0;
+// CAchievement::LoadParam (145958)
+bool Achievement::loadParam(const XmlNode &node) {
+	_id = node.attrStr("id", "UNDEF");
+	_icon = findCommonPicture(findId(node.attrStr("pic_id", "")));
+	loadTexts(node);
+	_parentId = node.attrStr("parent_id", "UNDEF");
+	return _id != "UNDEF";
 }
 
-int AchievementsManager::onMouseMove(float arg2, float arg3) {
-	stub("AchievementsManager::onMouseMove");
-	return 0;
+// CAchievement::GetXmlData (145054)
+void Achievement::getXmlData() {
+	warnOnce("CAchievement::GetXmlData: the XML serializer of CGObject::SaveXml is not ported, achievements.sav is not written");
 }
 
-int AchievementsManager::getNumVisibleAchievements() {
-	stub("AchievementsManager::getNumVisibleAchievements");
-	return 0;
+// CAchievement::SetXmlData (1451B0)
+bool Achievement::setXmlData(const XmlNode &node) {
+	_state = node.attrInt("curState", 0);
+	_curActivatingCounter = node.attrInt("curActivatingCounter", 0);
+	_curBlockingCounter = node.attrInt("curBlokingCounter", 0);
+	_isFB = node.attrBool("isFB", false);
+	return _isFB;
 }
 
-float AchievementsManager::onMouseLKeyUp(float arg2, float arg3) {
-	stub("AchievementsManager::onMouseLKeyUp");
-	return 0.0f;
-}
-
-int AchievementsManager::findAchievement(void **arg2) {
-	stub("AchievementsManager::findAchievement");
-	return 0;
-}
-
-void AchievementsManager::blockActivatingCounter(int *arg2, int arg3) {
-	stub("AchievementsManager::blockActivatingCounter");
-}
-
-int AchievementsManager::isActivatingItem(void *arg2, int *arg3) {
-	stub("AchievementsManager::isActivatingItem");
-	return 0;
-}
-
-AchievementsManager *AchievementsManager::getSavePath(int arg2, int arg3) {
-	stub("AchievementsManager::getSavePath");
-	return nullptr;
-}
-
-int AchievementsManager::addActivatingCounter(int *arg2, int arg3, int *arg4) {
-	stub("AchievementsManager::addActivatingCounter");
-	return 0;
-}
-
-int AchievementsManager::cheatAchievements(uint32 arg2) {
-	stub("AchievementsManager::cheatAchievements");
-	return 0;
-}
-
-void AchievementsManager::cleanXml() {
-	stub("AchievementsManager::cleanXml");
-}
-
-void AchievementsManager::init(char **arg2) {
-	stub("AchievementsManager::init");
-}
-
-Achievement::Achievement() {
-	stub("Achievement::Achievement");
-}
-
-void Achievement::getXmlData(int *arg2, int arg3) {
-	stub("Achievement::getXmlData");
-}
-
-bool Achievement::setXmlData(void *arg2) {
-	stub("Achievement::setXmlData");
-	return false;
-}
-
-bool Achievement::isVisible() {
-	stub("Achievement::isVisible");
-	return false;
-}
-
-int Achievement::onHide() {
-	stub("Achievement::onHide");
-	return 0;
-}
-
-float Achievement::onUpdate(uint32 arg2) {
-	stub("Achievement::onUpdate");
-	return 0.0f;
-}
-
-void Achievement::onRender(float arg2, float arg3) {
-	stub("Achievement::onRender");
-}
-
-int Achievement::blockActivatingCounter(int arg2) {
-	stub("Achievement::blockActivatingCounter");
-	return 0;
-}
-
-float Achievement::onMouseLKeyUp(float arg2, float arg3) {
-	stub("Achievement::onMouseLKeyUp");
-	return 0.0f;
-}
-
-void Achievement::fBPublish(int arg2, int arg3, char *arg4) {
-	stub("Achievement::fBPublish");
-}
-
-int Achievement::init(void *arg2) {
-	stub("Achievement::init");
-	return 0;
-}
-
-bool Achievement::loadParam(void *arg2) {
-	stub("Achievement::loadParam");
-	return false;
-}
-
-float Achievement::onShow() {
-	stub("Achievement::onShow");
-	return 0.0f;
-}
-
-bool Achievement::isActivatingItem(void **arg2) {
-	stub("Achievement::isActivatingItem");
-	return false;
-}
-
-int Achievement::getParentAchievement(void *arg2) {
-	stub("Achievement::getParentAchievement");
-	return 0;
-}
-
-int Achievement::getChildAchievement() {
-	stub("Achievement::getChildAchievement");
-	return 0;
-}
-
-Achievement *Achievement::isAnyChildReached() {
-	stub("Achievement::isAnyChildReached");
-	return nullptr;
-}
-
-int Achievement::addActivatingCounter(int arg2, int *arg3) {
-	stub("Achievement::addActivatingCounter");
-	return 0;
-}
-
+// CAchievement::CleanXml (1461E8)
 void Achievement::cleanXml() {
-	stub("Achievement::cleanXml");
+	_state = kNotReached;
+	_bannerState = kBannerHidden;
+	_curActivatingCounter = 0;
+	_curBlockingCounter = 0;
+	_isFB = false;
+	_activatingItems.clear();
+}
+
+// CAchievement::IsVisible (1452E0): the mask ~4 leaves the banner states 1, 2 and 3
+bool Achievement::isVisible() const {
+	return _state == kReached && (_bannerState & ~4) != 0;
+}
+
+// CAchievement::OnHide (1452F8): the icon is unloaded; the textures load when drawn here
+void Achievement::onHide() {
+	_bannerState = kBannerHidden;
+	delete _banner;
+	_banner = nullptr;
+}
+
+// CAchievement::OnUpdate (145320)
+void Achievement::onUpdate(uint32 elapsed) {
+	if (!isVisible())
+		return;
+	_timer += (float)elapsed / 1000.0f;
+	switch (_bannerState) {
+	case kBannerAppearing:
+		if (_timer >= kSlideTime) {
+			_bannerState = kBannerShown;
+			_timer = 0;
+		}
+		break;
+	case kBannerShown:
+		if (_timer >= kShowTime) {
+			_bannerState = kBannerDisappearing;
+			_timer = 0;
+		}
+		break;
+	case kBannerDisappearing:
+		if (_timer >= kSlideTime)
+			onHide();
+		break;
+	default:
+		break;
+	}
+}
+
+// CAchievement::OnRender (1453C8): the caller's shift is not used (Render subtracts it)
+void Achievement::onRender(float x, float y) {
+	if (!isVisible())
+		return;
+	if (_bannerState == kBannerShown) {
+		x = 0;
+		y = 0;
+	} else if (_bannerState == kBannerAppearing || _bannerState == kBannerDisappearing) {
+		const float part = (_bannerState == kBannerAppearing ? kSlideTime - _timer : _timer) / kSlideTime;
+		x = part * (float)_banner->getSize().x;
+		y = 0;
+	}
+	_banner->render(Common::Point((int)x, (int)y));
+	_icon->render(Common::Point((int)x, (int)y));
+	if (_font)
+		_font->print(g_ngi->_backgroundSurface, _name, _textLeft - x, _textTop - y, _textRight - _textLeft, _textBottom - _textTop, BitmapFont::kAlignCenter,
+			BitmapFont::kVerticalCenter);
+}
+
+// CAchievement::OnMouseLKeyUp (1455C8): a tap on a banner that is not sliding out starts to hide it
+void Achievement::onMouseLKeyUp(float x, float y) {
+	if (!isVisible())
+		return;
+	const Scene *scene = g_ngi->getCurrentScene();
+	const float sceneX = scene->_x;
+	const float sceneY = scene->_y;
+	if (_bannerState == kBannerDisappearing)
+		return;
+	if (_banner->hit((int)(x - sceneX), (int)(y - sceneY))) {
+		if (_bannerState == kBannerAppearing)
+			_timer = kSlideTime - _timer;
+		else
+			_timer = 0;
+		_bannerState = kBannerDisappearing;
+	}
+}
+
+// CAchievement::FBPublish (145678): PP_FB_achievementsPublish with the description and the link
+void Achievement::fbPublish(int, int, const char *) {
+	warnOnce("CAchievement::FBPublish: PP_FB_achievementsPublish (Facebook) is not ported");
+}
+
+// CAchievement::OnShow (145B7C)
+void Achievement::onShow() {
+	if (_state != kReached)
+		return;
+	PictureObject *picture = findCommonPicture(PIC_ACHIEVEMENTS_BGR);
+	if (!picture || !_icon) {
+		warning("Achievement::onShow: the pictures of the achievement %s are missing", _id.c_str());
+		return;
+	}
+	_bannerState = kBannerAppearing;
+	_timer = 0;
+	delete _banner;
+	_banner = new PictureObject(picture);
+	const float wide = (float)g_ngi->_wideOfs; // CRender +24, the widescreen offset
+	const int visible = g_ngi->_achievementsManager->getNumVisibleAchievements();
+	const float bannerY = (float)(visible - 1) * (float)_banner->getSize().y + 60.0f;
+	_banner->setPos(-g_ngi->_wideOfs, (int)bannerY);
+	_icon->_scaleX = 0.5f;
+	_icon->_scaleY = 0.5f;
+	const float bannerHeight = (float)_banner->getSize().y;
+	_icon->setPos((int)(15.0f - wide), (int)(bannerY + (bannerHeight - (float)_icon->getSize().y) * 0.5f));
+	_textLeft = (15.0f - wide) + (float)_icon->getSize().x - 6.0f;
+	_textRight = ((float)_banner->getSize().x - wide) - 5.0f;
+	_textTop = bannerY + 20.0f;
+	_textBottom = bannerY + (float)_banner->getSize().y;
+}
+
+// CAchievement::IsActivatingItem (145CF4)
+bool Achievement::isActivatingItem(const Common::String &item) const {
+	for (const Common::String &counted : _activatingItems) {
+		if (counted == item)
+			return true;
+	}
+	return false;
+}
+
+// CAchievement::GetParentAchievement (145DEC)
+Achievement *Achievement::getParentAchievement() const {
+	if (_parentId == "UNDEF")
+		return nullptr;
+	return g_ngi->_achievementsManager->findAchievement(_parentId);
+}
+
+// CAchievement::GetChildAchievement (145E38): the first achievement that has this one as its parent
+Achievement *Achievement::getChildAchievement() const {
+	for (Achievement *achievement : g_ngi->_achievementsManager->_achievements) {
+		if (achievement && achievement->_parentId == _id)
+			return achievement;
+	}
+	return nullptr;
+}
+
+// CAchievement::IsAnyChildReached (145E96): follows the children down, one after the other
+bool Achievement::isAnyChildReached() const {
+	const Achievement *achievement = this;
+	while ((achievement = achievement->getChildAchievement()) != nullptr) {
+		if (achievement->_state == kReached)
+			return true;
+	}
+	return false;
+}
+
+// CAchievement::AddActivatingCounter (145FA8): the platform report goes to ScummVM's achievements
+bool Achievement::addActivatingCounter(int count, const Common::String &item) {
+	if (_state != kNotReached || _curBlockingCounter > 99)
+		return false;
+	if (item != "UNDEF") {
+		if (isActivatingItem(item))
+			return false;
+		_activatingItems.push_back(item);
+	}
+	_curActivatingCounter += count;
+	if (_curActivatingCounter <= 99)
+		return false;
+	if (_parentId == "UNDEF" || !getParentAchievement() || getParentAchievement()->_state == kReached) {
+		_state = kReached;
+		warnOnce("PP_GC_ReportAchievement (Google Play, Game Center): only the achievements of ScummVM (AchMan) get the achievement, its titles are not in achievements.dat");
+		AchMan.setAchievement(_id);
+		onShow();
+		return true;
+	}
+	return false;
+}
+
+// CAchievementsManager::CAchievementsManager (1454D4)
+AchievementsManager::AchievementsManager() {
+}
+
+AchievementsManager::~AchievementsManager() {
+	for (Achievement *achievement : _achievements)
+		delete achievement;
+}
+
+// CAchievementsManager::Init (146488): an achievement that exists reloads its parameters
+void AchievementsManager::init(const char *path) {
+	Common::ScopedPtr<XmlNode> document(loadXmlDocument(path));
+	if (!document)
+		return;
+	const XmlNode &root = document->first();
+	for (uint i = 0; i < root.childCount(); i++) {
+		const XmlNode &node = root[i];
+		if (node.name() != "ACHIEVEMENT")
+			continue;
+		const Common::String id = node.attrStr("id", "");
+		if (Achievement *existing = findAchievement(id)) {
+			existing->loadParam(node);
+			continue;
+		}
+		Achievement *achievement = new Achievement();
+		if (achievement->init(node))
+			_achievements.push_back(achievement);
+		else
+			delete achievement;
+	}
+}
+
+// CAchievementsManager::GetSavePath (145EAC)
+Common::String AchievementsManager::getSavePath() const {
+	warnOnce("CAchievementsManager::GetSavePath: CPathManager is not ported, only the file name is given");
+	return "achievements.sav";
+}
+
+// CAchievementsManager::GetXmlData (145130)
+void AchievementsManager::getXmlData() {
+	for (Achievement *achievement : _achievements)
+		achievement->getXmlData();
+}
+
+// CAchievementsManager::SetXmlData (145204): the children are in the order of the file
+void AchievementsManager::setXmlData(const XmlNode &node) {
+	for (uint i = 0; i < node.childCount(); i++) {
+		if (_achievements.size() > i && node[i].name() == "ACHIEVEMENT")
+			_achievements[i]->setXmlData(node[i]);
+	}
+}
+
+// CAchievementsManager::CleanXml (14620E)
+void AchievementsManager::cleanXml() {
+	for (Achievement *achievement : _achievements)
+		achievement->cleanXml();
+}
+
+// CAchievementsManager::OnUpdate (145500)
+void AchievementsManager::onUpdate(uint32 elapsed) {
+	for (Achievement *achievement : _achievements)
+		achievement->onUpdate(elapsed);
+}
+
+// CAchievementsManager::OnRender (145524)
+void AchievementsManager::onRender(float x, float y) {
+	for (Achievement *achievement : _achievements)
+		achievement->onRender(x, y);
+}
+
+// CAchievementsManager::OnMouseLKeyDown (14554E)
+void AchievementsManager::onMouseLKeyDown(float x, float y) {
+	for (Achievement *achievement : _achievements)
+		achievement->onMouseLKeyDown(x, y);
+}
+
+// CAchievementsManager::OnMouseMove (145576)
+void AchievementsManager::onMouseMove(float x, float y) {
+	for (Achievement *achievement : _achievements)
+		achievement->onMouseMove(x, y);
+}
+
+// CAchievementsManager::OnMouseLKeyUp (145650)
+void AchievementsManager::onMouseLKeyUp(float x, float y) {
+	for (Achievement *achievement : _achievements)
+		achievement->onMouseLKeyUp(x, y);
+}
+
+// CAchievementsManager::GetNumVisibleAchievements (14559E)
+int AchievementsManager::getNumVisibleAchievements() const {
+	int count = 0;
+	for (const Achievement *achievement : _achievements)
+		count += achievement->isVisible() ? 1 : 0;
+	return count;
+}
+
+// CAchievementsManager::FindAchievement (145D1C)
+Achievement *AchievementsManager::findAchievement(const Common::String &id) const {
+	for (Achievement *achievement : _achievements) {
+		if (achievement->_id == id)
+			return achievement;
+	}
+	return nullptr;
+}
+
+// CAchievementsManager::BlockActivatingCounter (145D66)
+void AchievementsManager::blockActivatingCounter(const Common::String &id, int count) {
+	if (Achievement *achievement = findAchievement(id))
+		achievement->blockActivatingCounter(count);
+}
+
+// CAchievementsManager::IsActivatingItem (145D9E)
+bool AchievementsManager::isActivatingItem(const Common::String &id, const Common::String &item) const {
+	const Achievement *achievement = findAchievement(id);
+	return achievement && achievement->isActivatingItem(item);
+}
+
+// CAchievementsManager::AddActivatingCounter (146110)
+bool AchievementsManager::addActivatingCounter(const Common::String &id, int count, const Common::String &item) {
+	Achievement *achievement = findAchievement(id);
+	return achievement && achievement->addActivatingCounter(count, item);
+}
+
+// CAchievementsManager::CheatAchievements (146160): 1.99999f of the decompile is 0x3FFFFFFE
+void AchievementsManager::cheatAchievements(uint32 key) {
+	warnOnce("CAchievementsManager::CheatAchievements has no caller in the Android build, untested");
+	if (getNumVisibleAchievements() > 1)
+		return;
+	int limit = (int)key - 48;
+	for (uint n = 0; n < _achievements.size() / 10 && limit < (int)_achievements.size(); n++, limit += 10) {
+		const int index = 10 * (int)n + (int)key - 2;
+		if (index < 0 || index >= (int)_achievements.size())
+			break;
+		if (_achievements[index]->addActivatingCounter(100, "UNDEF"))
+			break;
+	}
 }
 
 } // End of namespace NGI

@@ -35,6 +35,7 @@
 #include "ngi/statics.h"
 #include "ngi/xmlnode.h"
 #include "ngi/fullpipe/arcadeinterface.h"
+#include "ngi/fullpipe/achievements.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/controllerhelpers.h"
 #include "ngi/fullpipe/hintmanager.h"
@@ -251,7 +252,7 @@ void Sc08Controller::doStep2() {
 	_scene->runQueue(QU_SC8_FINISH, 2);
 	_inAir = false;
 	if (!_skipped)
-		warnOnce("CAchievementsManager::AddActivatingCounter ACHIEVEMENT_ARCADE_8: achievements are not ported");
+		g_ngi->_achievementsManager->addActivatingCounter("ACHIEVEMENT_ARCADE_8", 100, "UNDEF");
 	g_ngi->arcadeInterface().scrollOut();
 }
 

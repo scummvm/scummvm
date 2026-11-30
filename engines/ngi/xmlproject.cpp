@@ -52,8 +52,10 @@
 #include "ngi/fullpipe/exitmanager.h"
 #include "ngi/fullpipe/notebook.h"
 #include "ngi/fullpipe/taskmanager.h"
+#include "ngi/fullpipe/achievements.h"
 #include "ngi/fullpipe/objhelper.h"
 #include "ngi/fullpipe/tutorialmanager.h"
+#include "ngi/fullpipe/waitscreen.h"
 #include "ngi/fullpipe/hintmanager.h"
 #include "ngi/fullpipe/help.h"
 #include "ngi/fullpipe/noactionlogger.h"
@@ -1837,6 +1839,9 @@ Common::Error GameLoader::loadXML(const Common::Path &projectPath, const SceneTa
 		g_ngi->_taskManager->onShow();
 		g_ngi->_tutorialManager.reset(new TutorialManager);
 		g_ngi->_tutorialManager->init("data/tutorials.xml");
+		// CAchievementsManager::Init (after CCatalogManager::Init): achievements.xml
+		g_ngi->_achievementsManager.reset(new AchievementsManager);
+		g_ngi->_achievementsManager->init("data/achievements.xml");
 		createSceneController(SC_TUTORIAL); // CTutorialController
 		createSceneController(SC_MAINMENU); // CMainMenu
 		createSceneController(SC_MAP); // CMapWindow

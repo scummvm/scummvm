@@ -28,6 +28,7 @@
 #include "common/debug-channels.h"
 #include "audio/mixer.h"
 
+#include "engines/achievements.h"
 #include "engines/metaengine.h"
 #include "engines/util.h"
 #include "graphics/surface.h"
@@ -42,6 +43,7 @@
 #include "ngi/fullpipe/notebook.h"
 #include "ngi/fullpipe/taskmanager.h"
 #include "ngi/fullpipe/exitmanager.h"
+#include "ngi/fullpipe/achievements.h"
 #include "ngi/fullpipe/objhelper.h"
 #include "ngi/fullpipe/tutorialmanager.h"
 #include "ngi/fullpipe/hintmanager.h"
@@ -439,6 +441,9 @@ Common::Error NGIEngine::run() {
 		if (result.getCode() != Common::kNoError)
 			return result;
 		_gameProject = _gameLoader->_gameProject.get();
+		// the achievements of ScummVM stand in for Google Play (CAchievement::AddActivatingCounter)
+		if (_gameVersion >= 201509)
+			AchMan.setActiveDomain(getMetaEngine()->getAchievementsInfo(ConfMan.getActiveDomainName()));
 	}
 
 	// The Android revision shows a wide screen: the 800x600 area stays in the middle, the margins

@@ -124,14 +124,6 @@ void enableSound(int, bool) {
 	warnOnce("CBehaviorController::EnableSound is not ported");
 }
 
-void blockActivatingCounter() {
-	warnOnce("CAchievementsManager::BlockActivatingCounter is not ported");
-}
-
-void addActivatingCounter() {
-	warnOnce("CAchievementsManager::AddActivatingCounter is not ported");
-}
-
 Interact *findInteractionUnderCursor() {
 	warnOnce("CInteractionController::FindInteractionUnderCursor is not ported (D17)");
 	return nullptr;

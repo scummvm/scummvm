@@ -35,6 +35,7 @@
 #include "ngi/statics.h"
 #include "ngi/fullpipe/arcadeinterface.h"
 #include "ngi/fullpipe/chaptermanager.h"
+#include "ngi/fullpipe/achievements.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/controllerhelpers.h"
 #include "ngi/fullpipe/exitmanager.h"
@@ -435,7 +436,7 @@ void Sc09Controller::doStopShoot() {
 // CSc09Controller::DoFlyAway (171A98): the gulper has eaten enough, it flies away
 void Sc09Controller::doFlyAway() {
 	g_ngi->arcadeInterface().scrollOut();
-	warnOnce("CAchievementsManager::AddActivatingCounter for ACHIEVEMENT_ARCADE_9 is not ported");
+	g_ngi->_achievementsManager->addActivatingCounter("ACHIEVEMENT_ARCADE_9", 100, "UNDEF");
 	_flyAway = false;
 	_gulper->stopMovement();
 	_gulper->moveToStaticChain(ST_GLT_SIT);

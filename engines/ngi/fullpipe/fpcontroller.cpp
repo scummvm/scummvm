@@ -32,8 +32,10 @@
 #include "ngi/interaction.h"
 #include "ngi/objects.h"
 #include "ngi/gfx.h"
+#include "ngi/sound.h"
 #include "ngi/statics.h"
 #include "ngi/scene.h"
+#include "ngi/fullpipe/achievements.h"
 #include "ngi/fullpipe/scenes.h"
 #include "ngi/fullpipe/taskmanager.h"
 #include "ngi/fullpipe/fpcontroller.h"
@@ -135,8 +137,12 @@ void FPController::executeUserCmd(Command *cmd, MessageQueue *queue) {
 	} else if (type == "TASK_DEACTIVATE") {
 		if (g_ngi->_taskManager)
 			g_ngi->_taskManager->deactivateTask(cmd->_args.getValOrDefault("taskId"));
+	} else if (type == "ADD_ACHIEVEMENT_ACTIVITY") {
+		// CAchievementsManager::AddActivatingCounter
+		g_ngi->_achievementsManager->addActivatingCounter(cmd->_args.getValOrDefault("achievementId"), atoi(cmd->_args.getValOrDefault("procent").c_str()),
+			cmd->_args.getValOrDefault("item", "UNDEF"));
 	} else if (type == "GO_MCTL" || type == "MOUSE" || type == "SET_CENTER" || type == "TUTORIAL_ACTIVATE" || type == "SHOW_CHAPTER_DIALOG" || type == "CATALOG" ||
-			type == "ENABLE_CHARACTER" || type == "HINT_ENABLE" || type == "ADD_ACHIEVEMENT_ACTIVITY" || type == "SHOW_REVIEW") {
+			type == "ENABLE_CHARACTER" || type == "HINT_ENABLE" || type == "SHOW_REVIEW") {
 		// Handled by CFPController::ExecuteUserCmd, waiting for the subsystems they belong to (TASK_* are in taskmanager.cpp)
 		static Common::HashMap<Common::String, bool> reported;
 		if (!reported.contains(type)) {
@@ -741,9 +747,10 @@ void FPController::testSwipe() {
 	}
 }
 
-// CFPController::OnMouseLKeyDown, the part after the exit manager and the achievements: the touch starts (CanSwipeMan)
+// CFPController::OnMouseLKeyDown
 bool FPController::onMouseLKeyDown(uint32 id, float x, float y) {
 	g_ngi->_exitManager->onMouseLKeyDown(x, y);
+	g_ngi->_achievementsManager->onMouseLKeyDown(x, y);
 	if (!canSwipeMan(x, y))
 		return false;
 	_touching = true;
@@ -933,11 +940,10 @@ void FPController::onRenderBottom(Common::Point) {
 		g_ngi->_tremble->preRender();
 }
 
-// CFPController::OnRenderTop: the exit labels and the achievements (not implemented), black bars where the camera leaves the scene,
-// then the tremble effect
-// CFPController::OnMouseMove: the pressed exits follow the finger (the achievements are not ported)
+// CFPController::OnMouseMove: the pressed exits follow the finger, then the achievements
 bool FPController::onMouseMove(uint32 id, float x, float y) {
 	g_ngi->_exitManager->onMouseMove(x, y);
+	g_ngi->_achievementsManager->onMouseMove(x, y);
 	return false;
 }
 
@@ -957,8 +963,7 @@ bool FPController::isNeedReact(float x, float y) {
 	return false;
 }
 
-// CFPController::OnMouseLKeyUpTop: the shine of ANI_REACT where the finger was lifted over something that reacts, then the exits and the object helper (the
-// achievements are not ported). CFPController::OnSceneInit puts ANI_REACT into every scene; here it is done at the first use. CAniObject::MoveToStatic is SetStatic.
+// CFPController::OnMouseLKeyUpTop; ANI_REACT is added at first use (original: OnSceneInit)
 bool FPController::onMouseLKeyUpTop(uint32 id, float x, float y) {
 	if (g_ngi->_exitManager->getState() != 2 && !_dragged && isNeedReact(x, y)) {
 		if (!_react) {
@@ -977,7 +982,8 @@ bool FPController::onMouseLKeyUpTop(uint32 id, float x, float y) {
 		}
 	}
 	g_ngi->_exitManager->onMouseLKeyUp(x, y);
-	// CObjHelperManager::CatchObjHelper: a tap on the glow that falls into the scene; CAchievementsManager::OnMouseLKeyUp is not ported
+	g_ngi->_achievementsManager->onMouseLKeyUp(x, y);
+	// CObjHelperManager::CatchObjHelper: a tap on the glow that falls into the scene
 	bool caught = false;
 	if (g_ngi->_objHelperManager)
 		caught = g_ngi->_objHelperManager->catchObjHelper(_scene, x, y);
@@ -986,13 +992,10 @@ bool FPController::onMouseLKeyUpTop(uint32 id, float x, float y) {
 	return caught;
 }
 
+// CFPController::OnRenderTop
 void FPController::onRenderTop(Common::Point scroll) {
 	g_ngi->_exitManager->onRender(scroll.x, scroll.y);
-	static bool warned = false;
-	if (!warned) {
-		warned = true;
-		warning("STUB/untested: CAchievementsManager::OnRender (the achievement banner) is not drawn");
-	}
+	g_ngi->_achievementsManager->onRender(scroll.x, scroll.y);
 
 	// two DrawQuad calls: [0, -scroll] and [sceneWidth - scroll, scroll], shifted by the margin
 	Graphics::ManagedSurface &target = g_ngi->_backgroundSurface;

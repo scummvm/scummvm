@@ -27,6 +27,7 @@
 
 #include "graphics/surface.h"
 
+#include "ngi/achievements_tables.h"
 #include "ngi/ngi.h"
 #include "ngi/detection.h"
 #include "ngi/gameloader.h"
@@ -102,6 +103,10 @@ public:
 	bool hasFeature(MetaEngineFeature f) const override;
 
 	int getMaximumSaveSlot() const override { return 99; }
+
+	const Common::AchievementDescriptionList *getAchievementDescriptionList() const override {
+		return NGI::achievementDescriptionList;
+	}
 
 	Common::Error createInstance(OSystem *syst, Engine **engine, const NGI::NGIGameDescription *desc) const override;
 
