@@ -78,14 +78,13 @@ void Sc02Controller::onClickLadder() {
 		warnOnce("CSc02Controller::OnClickLadder: CInteractionController::FindInteraction(scene, PIC_SC2_DTRUBA, -1) and CInteract::Run are not ported");
 }
 
-// CSc02Controller::OnShow (1631A0): after CFPController::OnShow the scene is visited, the margins and offsets of the camera, the sleeping Guv the Drawer lies, the
-// ladder shows, the box opens after a time when it is closed, the flies of the scene (SC_2) are made; the tutorial of the egg is next (the one of the ladder is over).
-// Scene logic that sceneHandler02 does too (scene02_initScene) waits for controllerRunsSceneLogic().
+// CSc02Controller::OnShow (1631A0): visit the scene, camera, Guv, ladder, box, flies, then the
+// egg tutorial. The logic of scene02_initScene waits for controllerRunsSceneLogic();
+// VisitScene is unguarded (it adds the scene once)
 void Sc02Controller::onShow() {
 	FPController::onShow();
 	const bool sceneLogic = controllerRunsSceneLogic();
-	if (sceneLogic)
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_marginX = 300;
 	_marginY = 200;
 	_offsetX = 400;
@@ -93,7 +92,7 @@ void Sc02Controller::onShow() {
 	_guvTheDrawer = _scene->findAniObjectById(ANI_DADAYASHIK, 0);
 	if (sceneLogic) {
 		if (g_ngi->getStateId(sO_GuvTheDrawer) == g_ngi->getStateValue(sO_GuvTheDrawer, sO_IsSleeping))
-			_guvTheDrawer->setStatic(ST_DYAS_LIES);
+			_guvTheDrawer->setStatic(ST_DYAS_LIES, false); // the original passes mirror 0 (163238: R2 = 0)
 		_scene->findPictureObjectById(PIC_SC2_LADDER, 0)->_flags |= 4;
 		_boxDelay = 0;
 		AniObject *box = _scene->findAniObjectById(ANI_SC2_BOX, 0);

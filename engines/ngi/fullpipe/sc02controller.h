@@ -30,15 +30,14 @@
 
 namespace NGI {
 
-/**
- * Android: CSc02Controller. The tutorials, the camera margins, the constructor, CleanXml, IsInventoryEnabled and the helpers are active; OnShow beyond the
- * margins and the tutorial, OnUpdate, OnMessage and the touch are ported but wait for controllerRunsSceneLogic() (the scene runs with sceneHandler02 of
- * scene02.cpp until D02).
- */
+/** CSc02Controller: tutorials, VisitScene, margins and helpers are active; the rest waits for
+    controllerRunsSceneLogic() (docs/android-sc02-switch-notes.md) */
 class Sc02Controller : public FPController {
 public:
 	explicit Sc02Controller(int sceneId);
 	void cleanXml() override;
+	/** The scene logic is this controller's (D02): scenes.cpp does not hook sceneHandler0N */
+	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	int getCursorType(float x, float y) override;
