@@ -82,9 +82,6 @@ class Phase : public StaticPhase {
   public:
 	Phase();
 	Phase(Phase *src, bool reverse);
-	void setPNG(const Common::Path &path, const Dims &size);
-	/** the texture of the phase is loaded now, not when the phase is entered the first time */
-	void loadTexture();
 	void enter(int objectId);
 
 	bool load(MfcArchive &file) override;
@@ -124,6 +121,8 @@ class Movement : public GameObject {
 	Statics *_nextStatic;
 	bool _mirrorPrev = false;
 	bool _mirrorNext = false;
+	/** CMovement +62, XML "dxt": compressed textures, sizes count a quarter */
+	bool _dxt = false;
 	/** CMovement +60, +61: starts again when over, plays backwards */
 	bool _cycled = false;
 	bool _reverse = false;
@@ -183,8 +182,11 @@ class Movement : public GameObject {
 	void gotoFirstFrame();
 	void setLast();
 
-	void load();
-	void unload();
+	/** CMovement::Load and Unload (Android): returns the size loaded / freed (a quarter for "dxt") */
+	uint load();
+	uint unload();
+	/** CMovement::IsTextureLoaded: the texture of the current phase is there */
+	bool isTextureLoaded() const;
 
 	void draw(bool flipFlag, int angle);
 };
@@ -245,8 +247,19 @@ public:
 	void startMQIfIdle(int qId, int flag);
 
 	void initMovements();
-	void loadMovements();
-	void unloadMovements();
+	/** CAniObject::LoadMovements and UnloadMovements (Android), Windows: 0 */
+	uint loadMovements();
+	uint unloadMovements();
+	/** CAniObject::LoadMovement and UnloadMovement: one movement by id */
+	uint loadMovement(int movementId);
+	uint unloadMovement(int movementId);
+	/** CAniObject::Load and Unload (Android): all statics, the current movement if not preloaded */
+	uint load();
+	uint unload();
+	/** CAniObject::IsTextureLoaded */
+	bool isTextureLoaded();
+	/** CAniObject::PushToPreload: copies the movements the scene lacks into it, preloads them */
+	void pushToPreload(Scene *scene);
 	void preloadMovements(MovTable *mt);
 
 	void setTargetFrame(int val) { _targetFrame = val; }

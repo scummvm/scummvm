@@ -26,6 +26,7 @@
 #include "ngi/objects.h"
 #include "ngi/ngiarchive.h"
 #include "ngi/statics.h"
+#include "ngi/preloadmanager.h"
 #include "ngi/messages.h"
 #include "ngi/interaction.h"
 #include "ngi/motion.h"
@@ -541,14 +542,70 @@ void Movement::draw(bool flipFlag, int angle) {
 	}
 }
 
-void AniObject::loadMovements() {
+uint AniObject::loadMovements() {
+	uint size = 0;
 	for (uint i = 0; i < _movements.size(); i++)
-		_movements[i]->load();
+		size += _movements[i]->load();
+	return size;
 }
 
-void AniObject::unloadMovements() {
+uint AniObject::unloadMovements() {
+	uint size = 0;
 	for (uint i = 0; i < _movements.size(); i++)
-		_movements[i]->unload();
+		size += _movements[i]->unload();
+	return size;
+}
+
+// CAniObject::LoadMovement (F0BD2)
+uint AniObject::loadMovement(int movementId) {
+	Movement *movement = getMovement(movementId);
+	return movement ? movement->load() : 0;
+}
+
+// CAniObject::UnloadMovement (F0C00)
+uint AniObject::unloadMovement(int movementId) {
+	Movement *movement = getMovement(movementId);
+	return movement ? movement->unload() : 0;
+}
+
+// CAniObject::Load (F0A1A)
+uint AniObject::load() {
+	uint size = 0;
+	for (Statics *statics : _staticsList)
+		size += statics->loadTexture();
+	if (_movement && !g_ngi->_preloadManager->isPreloaded(_movement->_id))
+		g_ngi->_preloadManager->onLoadMove(_movement->load());
+	return size;
+}
+
+// CAniObject::Unload (F0A82)
+uint AniObject::unload() {
+	uint size = 0;
+	for (Statics *statics : _staticsList)
+		size += statics->unloadTexture();
+	if (_movement && !g_ngi->_preloadManager->isPreloaded(_movement->_id))
+		g_ngi->_preloadManager->onUnloadMove(_movement->unload());
+	return size;
+}
+
+// CAniObject::IsTextureLoaded (F14D2)
+bool AniObject::isTextureLoaded() {
+	if (_movement)
+		return _movement->isTextureLoaded();
+	return _statics && _statics->isTextureLoaded();
+}
+
+// CAniObject::PushToPreload (F2980)
+void AniObject::pushToPreload(Scene *scene) {
+	// the original never makes the copy: it looks the movement up in this very animation
+	for (uint i = 0; i < _movements.size(); i++) {
+		Movement *source = _movements[i];
+		if (!source || getMovement(source->_id))
+			continue;
+		Movement *copy = new Movement(source, this);
+		_movements.push_back(copy);
+		g_ngi->_preloadManager->pushToPreload(scene, _id, copy->_id);
+	}
 }
 
 Statics *AniObject::addReverseStatics(Statics *st) {
@@ -1045,7 +1102,9 @@ L12:
 		_statics->_y = _y - point.y;
 		oid = _movement->_id;
 		if (g_ngi->_gameVersion >= 201509) {
-			_movement->unload();
+			// CAniObject::StopMovement: the movement is unloaded unless the preload manager keeps it
+			if (!g_ngi->_preloadManager->isPreloaded(_movement->_id))
+				g_ngi->_preloadManager->onUnloadMove(_movement->unload());
 			for (int i = 0; i < g_ngi->_currSoundListCount; ++i)
 				g_ngi->_currSoundList1[i]->stopByCreator(_id);
 			_movement->_reverse = false;
@@ -1069,8 +1128,10 @@ L12:
 	} else {
 		if (_messageQueueId == oldmqid) {
 			_messageQueueId = 0;
-			if (_field_34 == 1)
+			if (_field_34 == 1) {
+				debugC(1, kDebugInfo, "INFO t %u the movement of %d (%s) ends and goes on with the queue %d", g_system->getMillis(), _id, transCyrillic(_title), mqid);
 				updateGlobalMessageQueue(mqid, _id);
+			}
 		}
 	}
 }
@@ -1130,7 +1191,8 @@ void AniObject::stopMovementToPrev(bool keepSounds) {
 	setPos(nowMirrored ? centerX + previous.x / 2 - some.x : centerX - previous.x / 2 + some.x, originY + some.y);
 
 	if (!keepSounds && g_ngi->_gameVersion >= 201509) {
-		mov->unload();
+		if (!g_ngi->_preloadManager->isPreloaded(mov->_id))
+			g_ngi->_preloadManager->onUnloadMove(mov->unload());
 		for (int i = 0; i < g_ngi->_currSoundListCount; ++i)
 			g_ngi->_currSoundList1[i]->stopByCreator(_id);
 	}
@@ -1653,8 +1715,11 @@ bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseId
 		return false;
 	}
 
-	if (timedMovement && _movement && (_flags & 1))
+	if (timedMovement && _movement && (_flags & 1)) {
+		debugC(1, kDebugInfo, "INFO t %u movement %d of %d is started while %d runs (frame %d of %d, queue %d, new queue %d)", g_system->getMillis(), movementId, _id,
+			_movement->_id, _movement->_curFrame, (int)_movement->_phases.size(), _messageQueueId, messageQueueId);
 		stopMovementToPrev(false); // CAniObject::StartMovement: a running movement is rewound to its previous statics first
+	}
 
 	if (mov == _movement) {
 		_flags |= 1;
@@ -2330,7 +2395,15 @@ Phase *Movement::getPhase(int idx) {
 	}
 }
 
-void Movement::load() {
+uint Movement::load() {
+	if (g_ngi->_gameVersion >= 201509) {
+		// CMovement::Load (EF448): the last phase of an XML movement is the statics of the animation
+		uint size = 0;
+		for (uint i = 0; i + 1 < _phases.size(); ++i)
+			size += _phases[i]->loadTexture();
+		return _dxt ? size >> 2 : size;
+	}
+
 	Movement *mov = this;
 	while (mov->_currMovement)
 		mov = mov->_currMovement;
@@ -2342,14 +2415,16 @@ void Movement::load() {
 
 	if (!(mov->_prevStatic->_staticsId & 0x4000))
 		mov->_prevStatic->getPixelData();
+	return 0;
 }
 
-void Movement::unload() {
+uint Movement::unload() {
 	if (g_ngi->_gameVersion >= 201509) {
-		// XML movements borrow their last phase from the actor's statics.
+		// CMovement::Unload (EF4B0)
+		uint size = 0;
 		for (uint i = 0; i + 1 < _phases.size(); ++i)
-			_phases[i]->unload();
-		return;
+			size += _phases[i]->unloadTexture();
+		return _dxt ? size >> 2 : size;
 	}
 	if (!_currMovement)
 		for (uint i = 0; i < _phases.size(); i++)
@@ -2357,6 +2432,12 @@ void Movement::unload() {
 
 	if (_prevStatic)
 		_prevStatic->unload();
+	return 0;
+}
+
+// CMovement::IsTextureLoaded (EEAEE): the current phase
+bool Movement::isTextureLoaded() const {
+	return _curPhase && _curPhase->isTextureLoaded();
 }
 
 void Movement::removeFirstPhase() {
@@ -2693,19 +2774,8 @@ Common::String Phase::toXML() {
 			StaticPhase::toXML().c_str());
 }
 
-void Phase::setPNG(const Common::Path &path, const Dims &size) {
-	_memfilename = path;
-	_width = size.x;
-	_height = size.y;
-}
-
-void Phase::loadTexture() {
-	if (!_bitmap && !_memfilename.empty())
-		loadPNG(_memfilename, getDimensions());
-}
-
 void Phase::enter(int objectId) {
-	loadTexture();
+	loadIfNeeded();
 	if (_soundId && g_ngi->_soundEnabled)
 		g_ngi->playSound(_soundId, _loopSound, objectId);
 	if (_command) {
