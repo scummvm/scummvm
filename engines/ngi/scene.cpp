@@ -22,6 +22,7 @@
 #include "math/utils.h"
 
 #include "ngi/ngi.h"
+#include "ngi/fullpipe/waitscreen.h"
 #include "ngi/scenecontroller.h"
 #include "ngi/fullpipe/fpcontroller.h"
 
@@ -242,6 +243,10 @@ Scene *GameProject::findScene(int sceneId) {
 			continue;
 		if (!tag._scene) {
 			if (g_ngi->usesXMLProject()) {
+				// CGame::DoSetScene: CPreloadManager::LoadScene(1) and the OnShow of the wait screen (the bar starts at the first dot) come before the scene is
+				// loaded, which the lookup does here
+				if (g_ngi->_gameVersion >= 201509)
+					showWaitScreen();
 				tag.loadSceneXML(*this);
 				if (tag._scene && tag._scene->_guiManager)
 					tag._scene->_guiManager->load(*this);
