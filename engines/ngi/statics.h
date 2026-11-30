@@ -229,7 +229,7 @@ public:
 
 	bool load(MfcArchive &file) override;
 
-	void setPos(int x, int y);
+	void setPos(int x, int y) override;
 	Statics *getStatic(int id);
 	Statics *getStaticsByName(const Common::String &name);
 	Movement *getMovement(int id);

@@ -111,6 +111,7 @@ public:
 	PhysicalObject(char **arg2);
 	~PhysicalObject() override {}
 	int processMessage(Command *arg2); // 116DC4
+	using GameObject::setPos;
 	void setPos(uint32 arg2); // 116DD2
 	void clearPhysics(); // 116DE8
 	int removeThis(); // 116E06

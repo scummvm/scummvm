@@ -205,7 +205,7 @@ class GameObject : public CObject {
 
 	virtual Common::String toXML();
 	bool load(MfcArchive &file) override;
-	void setPos(int x, int y);
+	virtual void setPos(int x, int y); // CVisibleObject::SetPos (vtable slot 80)
 	void assignCopyId(Common::Array<AniObject *> *lst);
 	void assignCopyId(Common::Array<PictureObject *> *lst);
 	void setFlags(int16 flags) { _flags = flags; }
