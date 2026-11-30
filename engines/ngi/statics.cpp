@@ -1442,7 +1442,8 @@ void AniObject::hide() {
 void AniObject::show1(int x, int y, int movId, int mqId) {
 	debugC(6, kDebugAnimation, "AniObject::show1(%d, %d, %d, %d)", x, y, movId, mqId);
 
-	if (_messageQueueId)
+	// CMessageQueue::ExecuteCmdShow (10CE00): the object is shown whatever its queue does
+	if (_messageQueueId && g_ngi->_gameVersion < 201509)
 		return;
 
 	if (movId == -1) {
