@@ -52,6 +52,28 @@ class Scene : public Background {
 	// Non-owning references to pictures of other scenes (XML ADDPIC, CScene roaming pictures).
 	Common::Array<PictureObject *> _roamingPictures;
 	PicAniInfoList _roamingObjects;
+	/** Non-owning: animations of other scenes that this scene shows (ADDANI), CScene +156 */
+	Common::Array<AniObject *> _roamingAnis;
+	/** CScene +309, the attribute "picNotLoad": the pictures are not loaded with the scene */
+	bool _picNotLoad = false;
+	/** CScene +356, +360: the objects a load goes through and how many are done */
+	uint _loadingTotal = 0;
+	uint _loadingCurrent = 0;
+	void updateLoadingTotal();
+	void resetCurrLoadingObj() { _loadingCurrent = 0; }
+	uint getLoadingPercent();
+	// CScene::LoadPictures ... UnloadAdditonal (CPreloadManager calls them), each returns the size;
+	// the wait screen runs after each object ("waitscreen"); "all" adds the roamings of scenes below
+	uint loadPictures();
+	uint unloadPictures();
+	uint loadAnis();
+	uint unloadAnis();
+	uint loadRoamings(bool all);
+	uint unloadRoamings(bool all);
+	uint loadMovement(int aniId, int movementId);
+	uint unloadMovement(int aniId, int movementId);
+	uint loadAdditional();
+	uint unloadAdditional();
 	Common::Array<Entrance> _entrances;
 	int16 _heroId = 0;
 	/** CScene::GetSceneDims (CScene+312): the SCENE attributes width and height, the screen size when missing (Android) */

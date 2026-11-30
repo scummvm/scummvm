@@ -74,8 +74,9 @@ public:
 	virtual void executeUserCmd(Command *cmd, MessageQueue *queue) {}
 	/** True while the command still waits (CMessageQueue::UpdateUserCmd goes on when it returns 0) */
 	virtual bool updateUserCmd(Command *cmd, uint32 elapsed) { return false; }
-	virtual bool loadAdditional() { return false; }
-	virtual bool unloadAdditional() { return false; }
+	/** True while the command still waits (CMessageQueue::UpdateUserCmd goes on at 0) */
+	virtual uint loadAdditional() { return 0; }
+	virtual uint unloadAdditional() { return 0; }
 	virtual bool isInventoryEnabled() { return false; }
 	virtual bool isInventoryRendered() { return false; }
 	virtual Common::String getInventorySavePath() { return Common::String(); }
