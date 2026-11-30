@@ -76,6 +76,8 @@ struct BehaviorAni {
 	void clear();
 	BehaviorMove &addMove(int16 staticsId);
 	bool update(uint32 elapsed, Scene *scene);
+	/** CBehaviorAni::Stop(scene, flag) (F2F08) */
+	void stop(Scene *scene, bool stopQueues);
 	void initAmbientBehavior(GameVar *var, Scene *sc);
 	void initObjectBehavior(GameVar *var, Scene *sc, AniObject *ani);
 };
@@ -115,6 +117,9 @@ class BehaviorController : public CObject {
 	BehaviorAni &addAni(int16 objectId, int16 sceneId, int flags);
 	void onShow(Scene &scene);
 	bool update(uint32 elapsed = 1);
+	/** CBehaviorController::OnSetQueue (F3774) and OnStartQueue (F3564) */
+	void onSetQueue(int aniId);
+	void onStartQueue();
 	void updateBehavior(BehaviorAni &behaviorInfo, BehaviorAnim &entry);
 	void updateStaticAniBehavior(AniObject &ani, int delay, const BehaviorAnim &beh);
 

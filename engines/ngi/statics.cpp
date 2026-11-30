@@ -26,6 +26,7 @@
 #include "ngi/objects.h"
 #include "ngi/ngiarchive.h"
 #include "ngi/statics.h"
+#include "ngi/behavior.h"
 #include "ngi/preloadmanager.h"
 #include "ngi/messages.h"
 #include "ngi/interaction.h"
@@ -223,6 +224,7 @@ void AniObject::clearFlags() {
 	_flags = 0;
 
 	stopQueue();
+	_queue = nullptr;
 	_messageQueueId = 0;
 	_movement = nullptr;
 	_statics = nullptr;
@@ -241,7 +243,13 @@ void AniObject::setFlags40(bool state) {
 	}
 }
 
+// CVisibleObject::StopQueue (EF19A)
 void AniObject::stopQueue() {
+	if (g_ngi->_gameVersion >= 201509) {
+		if (_queue)
+			_queue->stop(false);
+		return;
+	}
 	while (_messageQueueId) {
 		if (g_ngi->_globalMessageQueueList->getMessageQueueById(_messageQueueId)) {
 			if (!isIdle())
@@ -254,7 +262,16 @@ void AniObject::stopQueue() {
 	}
 }
 
+// CVisibleObject::SetQueue (126E70): the behavior controller stops what it started
 bool AniObject::setQueue(MessageQueue *mq) {
+	if (g_ngi->_gameVersion >= 201509) {
+		_queue = mq;
+		Scene *scene = g_ngi->getCurrentScene();
+		if (scene && scene->_behaviorController)
+			scene->_behaviorController->onSetQueue(_id);
+		return true;
+	}
+
 	if (_flags & 0x80)
 		return false;
 
@@ -281,6 +298,10 @@ bool AniObject::setQueue(MessageQueue *mq) {
 }
 
 void AniObject::restartMessageQueue(MessageQueue *mq) {
+	if (g_ngi->_gameVersion >= 201509) {
+		warning("STUB/untested: AniObject::restartMessageQueue is a function of the Windows scene code (scene 25)");
+		return;
+	}
 	Command *ex = mq->getCommandByIndex(0);
 	if (ex) {
 		while (ex->_cmd != kCmdStartMovement || ex->_parentId != _id) {
@@ -304,6 +325,9 @@ void AniObject::restartMessageQueue(MessageQueue *mq) {
 }
 
 MessageQueue *AniObject::getMessageQueue() {
+	if (g_ngi->_gameVersion >= 201509)
+		return _queue; // CVisibleObject +104
+
 	if (this->_messageQueueId <= 0)
 		return nullptr;
 
@@ -320,12 +344,17 @@ bool AniObject::canInterruptQueue() {
 void AniObject::interruptQueue() {
 	MessageQueue *queue = getMessageQueue();
 	if (queue) {
-		queue->stop(false);
+		queue->interrupt(false);
+		_queue = nullptr;
 		_messageQueueId = 0;
 	}
 }
 
 bool AniObject::trySetMessageQueue(int msgNum, int qId) {
+	if (g_ngi->_gameVersion >= 201509) {
+		warning("STUB/untested: SET_ANI_QUEUE (AniObject::trySetMessageQueue) is a command of the Windows scene code: the queue would wait for a tick counter that the Android build does not have");
+		return false;
+	}
 	if (_messageQueueId || !msgNum) {
 		updateGlobalMessageQueue(qId, _id);
 		return false;
@@ -340,6 +369,12 @@ bool AniObject::trySetMessageQueue(int msgNum, int qId) {
 }
 
 void AniObject::startMQIfIdle(int qId, int flag) {
+	if (g_ngi->_gameVersion >= 201509) {
+		// the queue of the scene runs for the object when it is not busy (CScene::RunQueueByIdWithAni)
+		if (isIdle() && !(_flags & 0x100))
+			g_ngi->_currentScene->runQueueWithAni(qId, this, 4);
+		return;
+	}
 	MessageQueue *msg = g_ngi->_currentScene->findMessageQueue(qId);
 
 	if (msg && isIdle() && !(_flags & 0x100)) {
@@ -373,6 +408,9 @@ void AniObject::startMQIfIdle(int qId, int flag) {
 
 bool AniObject::isIdle() {
 	assert(_objtype == kObjTypeStaticANIObject);
+
+	if (g_ngi->_gameVersion >= 201509)
+		return !_queue || _queue->_state == 0;
 
 	if (_messageQueueId) {
 		MessageQueue *m = g_ngi->_globalMessageQueueList->getMessageQueueById(_messageQueueId);
@@ -818,12 +856,20 @@ Common::Point AniObject::getSomeXY() const {
 	error("No someXY found");
 }
 
+// CAniObject::Update (F2D7C): afterwards the object lets go of a stopped queue
 bool AniObject::update(int counterdiff) {
+	const bool changed = updateAnimation(counterdiff);
+	if (g_ngi->_gameVersion >= 201509 && _queue && _queue->_state == 0)
+		setQueue(nullptr);
+	return changed;
+}
+
+bool AniObject::updateAnimation(int counterdiff) {
 	int mqid;
 
 	debugC(6, kDebugAnimation, "AniObject::update() (%s) [%d] [%d, %d] fl: %x", transCyrillic(_title), _id, _x, _y, _flags);
 
-	if (_flags & 2) {
+	if ((_flags & 2) && g_ngi->_gameVersion < 201509) {
 		_messageNum--;
 		if (_messageNum)
 			return false;
@@ -1135,6 +1181,10 @@ L12:
 		ex->postMessage();
 	}
 
+	// nobody is told: the queue sees that the object stands (CMessageQueue::UpdateCmdStartMove)
+	if (g_ngi->_gameVersion >= 201509)
+		return;
+
 	int mqid = _messageQueueId;
 
 	if (_animExFlag) {
@@ -1166,6 +1216,14 @@ void AniObject::stopCutMovement(const Common::Point &pending) {
 	_targetFrame = -1;
 	// A statics is placed by its anchor: mirrored, the sprite extends to the right of the anchor by the some-offset
 	setPos(mirrored ? originX - some.x : originX + some.x, originY + some.y);
+}
+
+bool AniObject::isSlidingEnd(float endX, float endY) const {
+	if (!_movement)
+		return true;
+	if (_movement->_cycled && (endX != 0.0f || endY != 0.0f))
+		warning("STUB/untested: CMovement::IsSlidingEnd of a cycled slide with an end point (%f, %f)", endX, endY);
+	return _movement->_cycled;
 }
 
 // CAniObject::StopMovementToPrev (movement stopped by a new walk or a script): the object goes back to the previous statics of the
@@ -1513,7 +1571,8 @@ void AniObject::moveToStaticChain(int staticsId) {
 }
 
 void AniObject::hide() {
-	if (!_messageQueueId) {
+	// CMessageQueue::ExecuteCmdHide hides the object whatever it does
+	if (g_ngi->_gameVersion >= 201509 || !_messageQueueId) {
 		if (_flags & 4)
 			_flags ^= 4;
 	}
@@ -1564,7 +1623,9 @@ void AniObject::show1(int x, int y, int movId, int mqId) {
 	if (_flags & 1)
 		_flags ^= 1;
 
-	_messageQueueId = mqId;
+	// ExecuteCmdShow does not tie the object to a queue
+	if (g_ngi->_gameVersion < 201509)
+		_messageQueueId = mqId;
 }
 
 void AniObject::show2(int x, int y, int movementId, int mqId) {
@@ -1729,19 +1790,21 @@ bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseId
 	Movement *mov = getMovement(movementId);
 	// An XML movement without any PHASE elements contains only its end pose.
 	if (!mov || (timedMovement && !mov->getPhase(1))) {
-		updateGlobalMessageQueue(messageQueueId, _id);
+		if (!timedMovement) // the queue sees that the object stands
+			updateGlobalMessageQueue(messageQueueId, _id);
 		return false;
 	}
 
 	if (timedMovement && _movement && (_flags & 1)) {
 		debugC(1, kDebugInfo, "INFO t %u movement %d of %d is started while %d runs (frame %d of %d, queue %d, new queue %d)", g_system->getMillis(), movementId, _id,
-			_movement->_id, _movement->_curFrame, (int)_movement->_phases.size(), _messageQueueId, messageQueueId);
+			_movement->_id, _movement->_curFrame, (int)_movement->_phases.size(), _queue ? _queue->_id : 0, messageQueueId);
 		stopMovementToPrev(false); // CAniObject::StartMovement: a running movement is rewound to its previous statics first
 	}
 
 	if (mov == _movement) {
 		_flags |= 1;
-		_messageQueueId = messageQueueId;
+		if (!timedMovement)
+			_messageQueueId = messageQueueId;
 
 		return true;
 	}
@@ -1833,7 +1896,8 @@ bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseId
 		}
 	}
 
-	_messageQueueId = messageQueueId;
+	if (!timedMovement) // no queue started the movement (CAniObject::StartMovement has none)
+		_messageQueueId = messageQueueId;
 	_movement->_curPhase->_countdown = _movement->_curPhase->_delay;
 	_movement->_counter = 0;
 

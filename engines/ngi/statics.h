@@ -208,7 +208,10 @@ class AniObject : public GameObject {
 	Common::Array<Statics *> _staticsList;
 	StepArray _stepArray;
 	int16 _field_96;
+	/** the Windows queue id; 0 for _gameVersion >= 201509 (see _queue) */
 	int _messageQueueId;
+	/** CVisibleObject +104 (>= 201509): the queue that moves the object, owned by its scene */
+	MessageQueue *_queue = nullptr;
 	int _messageNum;
 	int _animExFlag;
 	int _counter;
@@ -240,6 +243,9 @@ public:
 	void setAlpha(int alpha);
 
 	void stopQueue();
+	/** the Windows scene code writes _messageQueueId = 0 to free the object */
+	void resetQueue() { _messageQueueId = 0; _queue = nullptr; }
+	/** CVisibleObject::SetQueue (126E70) */
 	bool setQueue(MessageQueue *msg);
 	void restartMessageQueue(MessageQueue *msg);
 	MessageQueue *getMessageQueue();
@@ -280,7 +286,10 @@ public:
 	void show1(int x, int y, int movementId, int mqId);
 	void show2(int x, int y, int movementId, int mqId);
 	void playIdle();
+	/** CAniObject::Update (F2D7C) */
 	bool update(int counterdiff);
+	/** The movement of the object (update without the queue pointer) */
+	bool updateAnimation(int counterdiff);
 
 	Statics *addReverseStatics(Statics *ani);
 	void render(Common::Point scroll = Common::Point());
@@ -293,6 +302,8 @@ public:
 
 	void updateStepPos();
 	void stopMovement();
+	/** CAniObject::IsSlidingEnd (F0EEE); the end point test for cycled movements is not ported */
+	bool isSlidingEnd(float endX, float endY) const;
 	Common::Point *calcNextStep(Common::Point *point);
 
 	MessageQueue *moveToStatic(int msgNum);

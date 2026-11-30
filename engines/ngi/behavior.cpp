@@ -113,6 +113,24 @@ bool BehaviorMove::canStart(uint32 elapsed, uint32 randomMax) const {
 	return !(_flags & 1) && (_delay <= 0 || elapsed >= (uint32)_delay) && _percent && g_ngi->_rnd.getRandomNumber(randomMax) <= _percent;
 }
 
+// CBehaviorAni::Stop(scene, flag) (F2F08): stops the movement and, if the flag allows, the queue
+void BehaviorAni::stop(Scene *scene, bool stopQueues) {
+	if (!_activeMove)
+		return;
+	if (_activeMove->_movementId) {
+		if (_ani && _ani->_movement && _ani->_movement->_id == _activeMove->_movementId)
+			_ani->stopMovement();
+	} else if (_activeMove->_queueId != 0 && stopQueues) {
+		MessageQueue *queue = scene ? scene->findMessageQueue(_activeMove->_queueId) : nullptr;
+		if (queue)
+			queue->stop(false);
+	} else {
+		return;
+	}
+	_activeMove = nullptr;
+	_elapsed = 0; // CBehaviorAni::ResetTimerForItem
+}
+
 // CBehaviorAni::Update: the move queue runs in the behavior's scene (not the current one)
 bool BehaviorAni::update(uint32 elapsed, Scene *scene) {
 	if (!_ani)
@@ -122,20 +140,19 @@ bool BehaviorAni::update(uint32 elapsed, Scene *scene) {
 			if (_ani->_movement && _ani->_movement->_id == _activeMove->_movementId)
 				return false;
 		} else {
-			for (const MessageQueue *queue : *g_ngi->_globalMessageQueueList)
-				if (queue->_queueId == _activeMove->_queueId && !queue->_isFinished)
-					return false;
+			// the queue of the move is a queue of the scene: the move is over when it is stopped
+			const MessageQueue *queue = scene->findMessageQueue(_activeMove->_queueId);
+			if (queue && queue->_state != 0)
+				return false;
 		}
 		_activeMove = nullptr;
 		return false;
 	}
-	if (_ani->_movement || !_ani->_statics || !(_ani->_flags & 4) || _ani->_messageQueueId)
+	// CBehaviorAni::CanMove (F2FC4): standing, visible, no queue; the behavior flags add conditions
+	if (_ani->_movement || !_ani->_statics || !(_ani->_flags & 4) || _ani->_queue)
 		return false;
-	if (_flags & 1) {
-		for (const MessageQueue *queue : *g_ngi->_globalMessageQueueList)
-			if (!queue->_isFinished && !(queue->_flags & kBehaviorQueue))
-				return false;
-	}
+	if ((_flags & 1) && scene->isQueuesProcessed(true))
+		return false;
 
 	_elapsed += elapsed;
 	for (const BehaviorAnim &anim : _behaviorAnims) {
@@ -221,6 +238,22 @@ void BehaviorController::initBehavior(Scene *sc, GameVar *var) {
 				}
 			}
 		}
+	}
+}
+
+// CBehaviorController::OnSetQueue (F3774): a new queue stops what its behavior started
+void BehaviorController::onSetQueue(int aniId) {
+	for (BehaviorAni &beh : _behaviors) {
+		if (beh._ani && beh._ani->_id == aniId)
+			beh.stop(_scene, true);
+	}
+}
+
+// CBehaviorController::OnStartQueue (F3564), CBehaviorAni::OnStartQueue (F305C): flag 1 stops
+void BehaviorController::onStartQueue() {
+	for (BehaviorAni &beh : _behaviors) {
+		if (beh._flags & 1)
+			beh.stop(_scene, true);
 	}
 }
 
