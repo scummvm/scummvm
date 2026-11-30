@@ -666,8 +666,20 @@ void Texture::blitTo(Graphics::ManagedSurface &target, const Common::Point &posi
 	origin.x += static_cast<int>(window.left * params.scaleX);
 	origin.y += static_cast<int>(window.top * params.scaleY);
 
+	if (full.format.isCLUT8() && !full.hasPalette()) {
+		// a texture that could not be loaded is an empty 8 bit surface
+		warning("Texture::blitTo: the 8 bit texture %s has no palette and is not drawn", _memfilename.toString().c_str());
+		return;
+	}
+
 	Graphics::ManagedSurface part(const_cast<Graphics::ManagedSurface &>(full), window);
 	const bool scaled = params.scaleX != 1.0f || params.scaleY != 1.0f;
+	// a window of an 8 bit texture does not have the palette of the texture
+	const Graphics::Palette *palette = full.format.isCLUT8() && full.hasPalette() ? full.grabPalette() : nullptr;
+	if (palette && !scaled && params.rotation == 0.0f && !params.mirror) {
+		target.blitFrom(part.rawSurface(), origin, palette);
+		return;
+	}
 	if (!scaled && params.rotation == 0.0f) {
 		if (params.mirror)
 			target.simpleBlitFrom(part, origin, Graphics::FLIP_H, true);
@@ -676,17 +688,29 @@ void Texture::blitTo(Graphics::ManagedSurface &target, const Common::Point &posi
 		return;
 	}
 
-	if (params.rotation == 0.0f && part.format.bytesPerPixel > 1) {
+	// a rotation of less than a degree is none (rotoscale() asserts on the angle 0)
+	const int angle = static_cast<int>(Math::rad2deg(params.rotation));
+	if (angle == 0) {
 		// only the scale: the quad is the size of the window times the scale, from the top left corner
 		const int width = MAX(1, static_cast<int>(part.w * params.scaleX));
 		const int height = MAX(1, static_cast<int>(part.h * params.scaleY));
-		Common::ScopedPtr<Graphics::Surface> scaledPart(part.rawSurface().scale(width, height, true));
+		Common::ScopedPtr<Graphics::Surface> scaledPart(part.rawSurface().scale(width, height, part.format.bytesPerPixel > 1));
 		if (!scaledPart)
 			return;
 		Graphics::ManagedSurface result(width, height, part.format);
 		if (part.hasTransparentColor())
 			result.setTransparentColor(part.getTransparentColor());
 		result.copyFrom(*scaledPart);
+		if (part.format.isCLUT8()) {
+			// (copyFrom drops the palette: it is set after it)
+			if (!palette) {
+				warning("Texture::blitTo: an 8 bit texture without a palette is not drawn scaled");
+				return;
+			}
+			byte colors[256 * 3];
+			full.grabPalette(colors, 0, 256);
+			result.setPalette(colors, 0, 256);
+		}
 		if (params.mirror)
 			target.simpleBlitFrom(result, origin, Graphics::FLIP_H, true);
 		else
