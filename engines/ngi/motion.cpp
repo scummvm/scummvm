@@ -534,7 +534,7 @@ MessageQueue *MctlLadder::makeQueue(AniObject *ani, int xpos, int ypos, int fuzz
 	static bool reported = false;
 	if (revised && !reported) {
 		reported = true;
-		warning("STUB/untested: CMctlLadder::MakeQueue / StartMove (the ladder of scene 4) are ported from the decompile (heights from the center, top left for the stop movements, RunQueue(q, 2, 1)) and not played");
+		warning("STUB/untested: CMctlLadder::MakeQueue / StartMove (the ladder of scene 4): played up and down from the foot, from ST_MAN_STANDLADDER and from the idle ST_MAN_LADDERDOWN with the scene 4 controller running the scene (not the shipped state, D02); not played: the cases of the idle statics ST_MAN_GOLADDER / ST_MAN_GOLADDERD and a call while a movement runs");
 	}
 	// CMctlLadder::MakeQueue (1AD110): every height is the y of the center of the object
 	const int aniY = revised ? ani->getCenter().y : ani->_y;
