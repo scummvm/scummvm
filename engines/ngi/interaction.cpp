@@ -104,15 +104,27 @@ void InteractionController::sortInteractions(int sceneId) {
 
 bool InteractionController::handleInteraction(AniObject *subj, GameObject *obj, int invId) {
 	if (g_ngi->usesXMLProject()) {
-		if (!_enabled || !subj || !obj || subj->_messageQueueId)
+		if (!_enabled || !subj || !obj || subj->_messageQueueId) {
+			debugC(1, kDebugInfo, "INFO t %u INTERACTION refused: enabled %d subject %p object %p subject queue %d", g_system->getMillis(), _enabled, (void *)subj, (void *)obj,
+				subj ? subj->_messageQueueId : -1);
 			return false;
+		}
 		Interact *action = nullptr;
 		for (Interact *candidate : _interactions) {
 			if (candidate->canRun(subj, obj, invId) && (!action || candidate->_weight > action->_weight))
 				action = candidate;
 		}
-		if (!action)
+		if (!action) {
+			// --debugflags=info: why nothing can run (the statics of an animation has to be the one that the interaction wants)
+			const AniObject *ani = obj->_objtype == kObjTypeStaticANIObject ? static_cast<const AniObject *>(obj) : nullptr;
+			debugC(1, kDebugInfo, "INFO t %u INTERACTION refused: object %d item %d, its statics %d%s", g_system->getMillis(), obj->_id, invId, ani && ani->_statics ? ani->_statics->_staticsId : -1,
+				ani && ani->_movement ? " (a movement runs)" : "");
+			for (const Interact *candidate : _interactions) {
+				if (candidate->_objectId == obj->_id)
+					debugC(1, kDebugInfo, "INFO   candidate: item %d statics %d flags %x activity %f scene %d", candidate->_cursorObjectId, candidate->_objectStaticId, candidate->_flags, candidate->_activity, candidate->_sceneId);
+			}
 			return false;
+		}
 		Common::ScopedPtr<MessageQueue> queue;
 		if (action->_heroId) {
 			int x = obj->_x + action->_heroOffsetX;
