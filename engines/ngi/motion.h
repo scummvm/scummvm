@@ -396,6 +396,7 @@ public:
 	using MovGraph::startMove;
 	MessageQueue *startMove(AniObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId, bool mirror = false) override;
 	MessageQueue *makeQueue(AniObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId, bool mirror = false) override;
+	void resetObjMove(AniObject *ani, int movementId, Common::Point center, int frame);
 
 	int getObjIndex(int objectId);
 	int getDirByStatics(int index, int staticsId, bool mirror = false);

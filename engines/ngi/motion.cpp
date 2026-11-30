@@ -2315,6 +2315,19 @@ static MessageQueue *newWalkQueue() {
 	return new MessageQueue(g_ngi->_globalMessageQueueList->compact());
 }
 
+// CMctlGraph::ResetObjMove (1AA3C2): after a failed MakeQueue the stopped movement restarts
+// at its frame and center; nothing when no movement ran (id 0)
+void MctlGraph::resetObjMove(AniObject *ani, int movementId, Common::Point center, int frame) {
+	if (movementId == 0)
+		return;
+
+	debugC(1, kDebugInfo, "INFO t %u WALK reset: the movement %d of %d goes back to frame %d at the center %d,%d", g_system->getMillis(), movementId, ani->_id, frame, center.x, center.y);
+
+	ani->startMovement(movementId, 0, -1, false, false, false, -1);
+	ani->setCurFrame(frame, true, false);
+	ani->setCenter(center);
+}
+
 MessageQueue *MctlGraph::makeQueue(AniObject *obj, int xpos, int ypos, int fuzzyMatch, int staticsId, bool mirror) {
 	LinkOrNode linkInfoDest;
 	LinkOrNode linkInfoSource;
@@ -2379,9 +2392,19 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, int xpos, int ypos, int fuzzy
 		}
 	}
 
+	// CMctlGraph::MakeQueue keeps id (+168), center and frame for ResetObjMove
+	int resetMovementId = 0;
+	int resetFrame = 0;
+	Common::Point resetCenter(-1, -1);
+
 	if (obj->_movement && revised) {
-		// CAniObject::StopMovementToPrev: back to the previous statics, the x of the center stays
+		resetMovementId = obj->_movement->_id; // +168 is the running movement while one runs
+		resetCenter = obj->getCenter();
+		resetFrame = obj->getCurFrame();
+
+		// CAniObject::StopMovementToPrev, then SetCenter(x before, y now)
 		obj->stopMovementToPrev(true);
+		obj->setCenter(Common::Point(resetCenter.x, obj->getCenter().y));
 	} else if (obj->_movement) {
 		int newx, newy;
 
@@ -2415,7 +2438,10 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, int xpos, int ypos, int fuzzy
 		if (staticsId && obj->_statics->_staticsId != staticsId) {
 			int idxwalk = getDirByStatics(idx, staticsId, mirror);
 			if (idxwalk == -1 || (revised && !_aniData[idx]._directions[idxsub]._turnS[idxwalk]._movementId)) {
-				obj->setPicAniInfo(picAniInfo);
+				if (revised)
+					resetObjMove(obj, resetMovementId, resetCenter, resetFrame);
+				else
+					obj->setPicAniInfo(picAniInfo);
 
 				delete mq;
 
@@ -2463,7 +2489,10 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, int xpos, int ypos, int fuzzy
 
 			if (!linkInfoSource.link) {
 				debugC(1, kDebugInfo, "INFO t %u WALK refused: no link near the start %d,%d", g_system->getMillis(), obj->_x, obj->_y);
-				obj->setPicAniInfo(picAniInfo);
+				if (revised)
+					resetObjMove(obj, resetMovementId, resetCenter, resetFrame);
+				else
+					obj->setPicAniInfo(picAniInfo);
 
 				return nullptr;
 			}
@@ -2477,7 +2506,10 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, int xpos, int ypos, int fuzzy
 
 		if (!linkInfoDest.link) {
 			debugC(1, kDebugInfo, "INFO t %u WALK refused: the target %d,%d is on no node or link", g_system->getMillis(), xpos, ypos);
-			obj->setPicAniInfo(picAniInfo);
+			if (revised)
+				resetObjMove(obj, resetMovementId, resetCenter, resetFrame);
+			else
+				obj->setPicAniInfo(picAniInfo);
 
 			return nullptr;
 		}
@@ -2491,7 +2523,7 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, int xpos, int ypos, int fuzzy
 	if (minPath < 0.0 || ((linkInfoSource.node != linkInfoDest.node || !linkInfoSource.node) && !tempLinkList.size())) {
 		debugC(1, kDebugInfo, "INFO t %u WALK refused: no path (%g)", g_system->getMillis(), minPath);
 		if (revised)
-			obj->setPicAniInfo(picAniInfo);
+			resetObjMove(obj, resetMovementId, resetCenter, resetFrame);
 		return nullptr;
 	}
 
@@ -2589,8 +2621,10 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, int xpos, int ypos, int fuzzy
 	}
 
 	// 2015: on success the object stays stopped (the queue starts from there); on failure ResetObjMove restores it
-	if (!revised || !mq)
+	if (!revised)
 		obj->setPicAniInfo(picAniInfo);
+	else if (!mq)
+		resetObjMove(obj, resetMovementId, resetCenter, resetFrame);
 
 	return mq;
 }
