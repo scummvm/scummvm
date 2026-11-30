@@ -348,7 +348,7 @@ void RunawayRoomScene::startMuseumFilm(MuseumFilm film) {
 			}
 			commands.push_back(command);
 		}
-		_filmCommands = commands;
+		_filmCommands.swap(commands);
 	}
 	_filmCommands.push_back(S::Command(S::kEnd));
 	if (film == kPhoneFilm) {
