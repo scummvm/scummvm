@@ -385,7 +385,8 @@ int Screen::drawText3(int x, int y, const byte *text, byte color, int flag) {
 			if (tw > 316)
 				textX -= tw - 316;
 		} else {
-			textWidth2 = 1;//HACK
+			// not centred: always draw the line
+			textWidth2 = 1;
 		}
 		if (textWidth2 != 0) {
 			debugC(kDebugText, "\tdrawText(textX: %d, textY: %d, text: \"%s\"", textX, textY, text);

@@ -1216,7 +1216,6 @@ int GuiOptionsMenu::run() {
 	_vm->_input->waitForKeys();
 
 	if (optionsMenuStatus == 1) {
-		// TODO Also save game speed, text speed
 		_vm->_talkText->setTextSpeed(textSpeed);
 		_vm->_gameSpeed = options.speed;
 		ConfMan.setInt("text_speed", textSpeed);
@@ -2352,11 +2351,11 @@ int GuiSaveLoadMenu::run() {
 
 	if (saveLoadMenuStatus == 1) {
 		if (_asSaveMenu) {
-			debug("Save: %d", selectedItem);
+			debugC(kDebugSaveLoad, "Save: %d", selectedItem);
 			_savegames[selectedItem].filename = Common::String::format("%s.%03d", _vm->getTargetName().c_str(), selectedItem);
 			_vm->savegame(_savegames[selectedItem].filename.c_str(), _savegames[selectedItem].description.c_str());
 		} else {
-			debug("Load: %d", selectedItem);
+			debugC(kDebugSaveLoad, "Load: %d", selectedItem);
 			_vm->loadgame(_savegames[selectedItem].filename.c_str());
 		}
 	}
@@ -2378,7 +2377,7 @@ void GuiSaveLoadMenu::drawSaveLoadMenu(int selectedItem) {
 }
 
 void GuiSaveLoadMenu::loadSavegamesList() {
-	debug("GuiSaveLoadMenu::loadSavegamesList()");
+	debugC(kDebugSaveLoad, "GuiSaveLoadMenu::loadSavegamesList()");
 
 	// Row n is file number n: an empty row is a file that does not exist
 	Common::SaveFileManager *saveFileMan = g_system->getSavefileManager();

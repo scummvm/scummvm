@@ -50,9 +50,6 @@ void Dialog::start(Script *script) {
 
 	_introTextIndex = script->readInt16();
 
-	if (_introTextIndex != -1) {
-		//textOfs += _vm->loadString(_vm->_narFileIndex + 3, _introTextIndex, _vm->_tempTextBuffer + textOfs);
-	}
 
 	_textX = script->readByte() * 2;
 	_textY = script->readByte();

@@ -33,7 +33,7 @@ namespace Comet {
 // GenericResource
 
 void GenericResource::internalLoad(Common::MemoryReadStream &stream) {
-	debug("GenericResource::internalLoad() stream.size = %d", (int)stream.size());
+	debugC(kDebugResource, "GenericResource::internalLoad() stream.size = %d", (int)stream.size());
 }
 
 // TextResource

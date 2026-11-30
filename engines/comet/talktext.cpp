@@ -262,7 +262,7 @@ void TalkText::playVoice(int voiceIndex) {
 		_textActive = true;
 		_talkieSpeechPlaying = true;
 		_voiceStartTime = _vm->_system->getMillis();
-		// TODO FIXME This is ugly
+		// The sample that was loaded before is replaced
 		_vm->_currSoundResourceIndex = -1;
 		_vm->_res->loadFromNar(_vm->_soundResource, _narFilename.c_str(), voiceIndex);
 
