@@ -32,8 +32,8 @@ class Archive;
 
 namespace Hollywood {
 
-// Original executable labels are compiled from PO catalogs into hollywood.dat.
-// Dialogue and subtitles remain in RESOURCE.003.
+// Original executable labels and teaser captions are compiled from PO catalogs
+// into hollywood.dat. Dialogue remains in RESOURCE.003.
 class RunawayStrings {
 public:
 	enum TextId {
@@ -57,7 +57,7 @@ public:
 		kMendedStrap, kBottleWithWater, kBottleWithGasoline, kFilledMeasuringTube,
 		kPolishedStone, kStoneOfLight, kMakeshiftMortar, kSteamOutletLever, kPressureWheel,
 		kMakeshiftMiningTool, kHotScalpel, kOpenPods, kPutPlanIntoAction, kGoTo,
-		kVideoDefinition, kHigh, kLow, kTextCount
+		kVideoDefinition, kHigh, kLow, kTeaserBrianReturns, kTeaserComingSoon, kTextCount
 	};
 	explicit RunawayStrings(Common::Language language) : _language(language) {}
 	Common::Language language() const { return _language; }

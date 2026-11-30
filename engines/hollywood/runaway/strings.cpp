@@ -63,7 +63,8 @@ const char *const kTextKeys[] = {
 	"interface.stoneOfLight", "interface.makeshiftMortar", "interface.steamOutletLever",
 	"interface.pressureWheel", "interface.makeshiftMiningTool", "interface.hotScalpel",
 	"interface.openPods", "interface.putPlanIntoAction", "interface.goTo",
-	"interface.videoDefinition", "interface.high", "interface.low"
+	"interface.videoDefinition", "interface.high", "interface.low",
+	"teaser.brianReturns", "teaser.comingSoon"
 };
 static_assert(ARRAYSIZE(kTextKeys) == RunawayStrings::kTextCount, "Runaway text keys must match TextId");
 

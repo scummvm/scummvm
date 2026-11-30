@@ -26,6 +26,7 @@
 #include "common/util.h"
 #include "hollywood/debug.h"
 #include "hollywood/runaway/scene9030.h"
+#include "hollywood/runaway/strings.h"
 
 namespace Hollywood {
 namespace {
@@ -45,8 +46,9 @@ const S::Command kTeaserCommands[] = {
 	{S::kPlay, 0, 588}, {S::kFadeMusic, 7500, 100}, {S::kEnd}
 };
 
-const S::Command kSilentTeaserCommands[] = {
-	{S::kOpen, 5}, {S::kPlay, 0, 588}, {S::kEnd}
+const S::Command kRestoredTeaserCommands[] = {
+	{S::kOpen, 5}, {S::kMusic, 23, 100},
+	{S::kPlay, 0, 588}, {S::kFadeMusic, 2500, 100}, {S::kEnd}
 };
 
 bool hasTeaserMusic() {
@@ -68,8 +70,26 @@ const RunawayRoom kRunawayScene9030 = {
 
 namespace Runaway {
 
-Scene9030::Scene9030(RunawayAudio &audio, RunawayInventory &, const RunawayStrings &, RunawayGameType) :
-	_audio(audio), _random("runawayEpilogue"), _speech(audio, _random), _teaser(audio) {}
+Scene9030::Scene9030(RunawayAudio &audio, RunawayInventory &, const RunawayStrings &strings, RunawayGameType) :
+	_audio(audio), _random("runawayEpilogue"), _speech(audio, _random), _teaser(audio) {
+	if (strings.language() != Common::DE_DEU) {
+		_teaserSubtitles[0] = strings.text(RunawayStrings::kTeaserBrianReturns);
+		_teaserSubtitles[1] = _teaserSubtitles[0];
+		_teaserSubtitles[1] += '\n';
+		_teaserSubtitles[1] += strings.text(RunawayStrings::kTeaserComingSoon);
+	}
+}
+
+const Common::U32String &Scene9030::subtitle() const {
+	if (_step == kTeaser && _teaser.active() && !_teaser.skipped()) {
+		// Translate the German title card when its two captions fade into view.
+		const uint frame = _teaser.movieFrame();
+		if (frame >= 320 && frame < 548) {
+			return _teaserSubtitles[frame >= 340];
+		}
+	}
+	return _speech.subtitle();
+}
 
 bool Scene9030::load(uint16 entryScene) {
 	_entryScene = entryScene;
@@ -183,10 +203,10 @@ void Scene9030::enter(Step step) {
 		_audio.stopEffect();
 		_audio.stopMusic();
 		const bool video = Common::File::exists("DATAVI05.001");
-		const bool music = video && hasTeaserMusic();
-		if (video && (music || _restoredContent)) {
-			debugC(1, kDebugScene, "Runaway: playing the Runaway 2 teaser%s", music ? "" : " without music");
-			_teaser.start(music ? kTeaserCommands : kSilentTeaserCommands, _text, _now, 'I');
+		const bool originalMusic = video && hasTeaserMusic();
+		if (video && (originalMusic || _restoredContent)) {
+			debugC(1, kDebugScene, "Runaway: playing the Runaway 2 teaser with %s music", originalMusic ? "original" : "beach epilogue");
+			_teaser.start(originalMusic ? kTeaserCommands : kRestoredTeaserCommands, _text, _now, 'I');
 		} else {
 			enter(kFinished);
 		}

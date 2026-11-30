@@ -12050,3 +12050,15 @@ msgstr ""
 msgctxt "menu.help.confirmDelete"
 msgid "ERASE GAME"
 msgstr ""
+
+#. Translation of the German teaser title card: BRIAN KEHRT ZURÜCK!
+#: engines/hollywood/runaway/scene9030.cpp
+msgctxt "teaser.brianReturns"
+msgid "Brian is back!"
+msgstr ""
+
+#. Translation of the German teaser title card: DEMNÄCHST AUF DEINEM PC
+#: engines/hollywood/runaway/scene9030.cpp
+msgctxt "teaser.comingSoon"
+msgid "Coming soon to your PC."
+msgstr ""

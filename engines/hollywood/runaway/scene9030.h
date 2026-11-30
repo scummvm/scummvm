@@ -36,8 +36,9 @@ public:
 	void resume() override;
 	void update(uint32 now, int scrollDirection, bool inventoryOpen) override;
 	void draw() override;
-	const Common::U32String &subtitle() const override { return _speech.subtitle(); }
-	byte subtitleColor() const override { return _speech.subtitleColor(); }
+	const Common::U32String &subtitle() const override;
+	byte subtitleColor() const override { return _step == kTeaser ? 11 : _speech.subtitleColor(); }
+	bool speaking() const override { return !_speech.subtitle().empty(); }
 	void skipSpeech() override;
 	void skipVideo() override;
 	bool escaped() const override { return _step == kFinished; }
@@ -58,6 +59,7 @@ private:
 	Common::RandomSource _random;
 	RunawaySpeech _speech;
 	RunawaySequence _teaser;
+	Common::U32String _teaserSubtitles[2];
 	SceneTextStore _text;
 	SceneSpeechCue _cue;
 	RunawayAnimation _layers[11];
