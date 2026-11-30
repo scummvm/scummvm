@@ -31,6 +31,9 @@
 #include "m4/riddle/rooms/section7/section7.h"
 #include "m4/riddle/rooms/section8/section8.h"
 #include "m4/riddle/rooms/section9/section9.h"
+#include "m4/riddle/rooms/demo/demo_section2.h"
+#include "m4/riddle/rooms/demo/demo_section4.h"
+#include "m4/riddle/rooms/demo/demo_section9.h"
 #include "m4/riddle/gui/gui_messages.h"
 
 namespace M4 {
@@ -47,6 +50,9 @@ private:
 	Rooms::Section7 _section7;
 	Rooms::Section8 _section8;
 	Rooms::Section9 _section9;
+	Rooms::Demo::Section2 _demoSection2;
+	Rooms::Demo::Section4 _demoSection4;
+	Rooms::Demo::Section9 _demoSection9;
 	int _ripAction = 0;
 	int _savedFacing = 0;
 

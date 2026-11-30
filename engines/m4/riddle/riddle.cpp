@@ -65,15 +65,29 @@ static const MessageLog MESSAGE_OPTIONS[] = {
 
 RiddleEngine::RiddleEngine(OSystem *syst, const M4GameDescription *gameDesc) :
 		M4Engine(syst, gameDesc) {
-	_sections.push_back(&_section1);
-	_sections.push_back(&_section2);
-	_sections.push_back(&_section3);
-	_sections.push_back(&_section4);
-	_sections.push_back(&_section5);
-	_sections.push_back(&_section6);
-	_sections.push_back(&_section7);
-	_sections.push_back(&_section8);
-	_sections.push_back(&_section9);
+	if (isDemo() == kFeaturesDemo) {
+		// Basic demo with previews of Riddle and Orion Burgers
+		_sections.push_back(&_section1);
+		_sections.push_back(&_demoSection2);
+		_sections.push_back(&_section1);
+		_sections.push_back(&_demoSection4);
+		_sections.push_back(&_section1);
+		_sections.push_back(&_section1);
+		_sections.push_back(&_section1);
+		_sections.push_back(&_section1);
+		_sections.push_back(&_demoSection9);
+	} else {
+		// Full game
+		_sections.push_back(&_section1);
+		_sections.push_back(&_section2);
+		_sections.push_back(&_section3);
+		_sections.push_back(&_section4);
+		_sections.push_back(&_section5);
+		_sections.push_back(&_section6);
+		_sections.push_back(&_section7);
+		_sections.push_back(&_section8);
+		_sections.push_back(&_section9);
+	}
 }
 
 void RiddleEngine::initializePath(const Common::FSNode &gamePath) {

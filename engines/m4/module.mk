@@ -314,6 +314,21 @@ MODULE_OBJS = \
 	riddle/rooms/section9/room917.o \
 	riddle/rooms/section9/room918.o \
 	riddle/rooms/section9/room996.o \
+	riddle/rooms/demo/demo_section2.o \
+	riddle/rooms/demo/room202.o \
+	riddle/rooms/demo/room203.o \
+	riddle/rooms/demo/room204.o \
+	riddle/rooms/demo/room207.o \
+	riddle/rooms/demo/demo_section4.o \
+	riddle/rooms/demo/room413.o \
+	riddle/rooms/demo/room497.o \
+	riddle/rooms/demo/demo_section9.o \
+	riddle/rooms/demo/room901.o \
+	riddle/rooms/demo/room902.o \
+	riddle/rooms/demo/room903.o \
+	riddle/rooms/demo/room905.o \
+	riddle/rooms/demo/room906.o \
+	riddle/rooms/demo/room951.o \
 	riddle/riddle.o \
 	riddle/console.o \
 	riddle/flags.o \
