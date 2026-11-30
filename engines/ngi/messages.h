@@ -158,8 +158,15 @@ class Command : public Message {
 	void setParamFloat(const char *name, float value);
 	/** CCommand::SetObjectCopy (10F45C): the parameter "copy", and the field of the copy */
 	void setObjectCopy(int copyId);
+	/** Command parameters as CMessageQueue::UpdateCmd* read them: ani, copy (-1 = all), mov */
+	int getAniId() const { return _parentId; }
+	int getCopy() const { return _param; }
+	int getMovementId() const { return _messageNum; }
 
 	bool handleMessage();
+	/** CMessageQueue::Execute: the handlers get the command, a scene message goes to its controller
+	    by name (ExecuteCmdMsg); the queue polls it, the command is not deleted (>= 201509) */
+	int dispatch();
 	void sendMessage();
 	void postMessage();
 	void handle();
@@ -208,14 +215,15 @@ class MessageQueue : public CObject {
 	Scene *_scene = nullptr;
 	/** +60: CScene::DeleteObjAfter when the queue stops */
 	bool _deleteAfter = false;
-	/** +64: the interrupt state (CMessageQueue::CanInterrupt, SetIntState) */
+	/** +64: the interrupt state (CanInterrupt, SetIntState); -1 until the first Run of an XML queue */
 	int _interruptState = 0;
+	/** +52: 0 stopped, 1 running (in Next), 2 waiting for the command, 3 paused (>= 201509) */
+	int _state = 0;
+	/** +56: the current command, -1 when not running; the commands stay in the queue */
+	int _curIndex = -1;
 
   private:
 	Common::List<Command *> _commands;
-	Common::ScopedPtr<Command> _pauseCommand;
-	/** CMessageQueue::UpdateUserCmd: a user command that the queue waits for (SET_SCROLL with wait) */
-	Common::ScopedPtr<Command> _userCommand;
 
  public:
 	MessageQueue();
@@ -226,6 +234,8 @@ class MessageQueue : public CObject {
 	~MessageQueue() override;
 
 	bool load(MfcArchive &file) override;
+	/** Android model: the state +52 is not 0 */
+	bool isRunning() const { return _state != 0; }
 
 	int getFlags() { return _flags; }
 	void setFlags(int flags) { _flags = flags; }
@@ -242,12 +252,50 @@ class MessageQueue : public CObject {
 
 	void setObjectCopy(int key1, int key2);
 
-	/** `ani` will own `this` if `run` returns true */
+	/** `ani` will own `this` if `run` returns true; from _gameVersion >= 201509 the scene owns the
+	    queue (Scene::runQueueObject) and polls it in CScene::Update */
 	bool run(AniObject *ani);
 	void update();
 	void next();
-	bool updateCmdPause(uint32 elapsed);
-	bool updateCmdUser();
+
+	/** The Android queue (>= 201509): Run (10F6F4) starts at the first command, Next (10F690) runs
+	    them (Execute 10F59C) up to one that waits, Update (10FD44) polls it (UpdateCmd*) */
+	void run(int interruptState);
+	/** CMessageQueue::Next (10F690) */
+	void nextCommand();
+	/** CMessageQueue::Execute (10F59C) */
+	void execute(Command *cmd);
+	/** CMessageQueue::Update (10FD44) */
+	void update(uint32 elapsed);
+	/** CMessageQueue::UpdateCmdStartMove (10F740): the animation (all copies: one of them) stands */
+	void updateCmdStartMove(Command *cmd);
+	/** CMessageQueue::UpdateCmdStartSliding (10F81C) */
+	void updateCmdStartSliding(Command *cmd);
+	/** CMessageQueue::UpdateCmdQueue (10FBD8): the other queue is stopped */
+	void updateCmdQueue(Command *cmd);
+	/** CMessageQueue::UpdateCmdPause (10FCF8): the timer counts down by the elapsed ms */
+	void updateCmdPause(Command *cmd, uint32 elapsed);
+	/** CMessageQueue::UpdateCmdSnd (10F984): the sound is not played any more */
+	void updateCmdSnd(Command *cmd);
+	/** CMessageQueue::UpdateUserCmd (10FA14): the controller says that the command is done */
+	void updateUserCmd(Command *cmd, uint32 elapsed);
+	/** CMessageQueue::ExecuteCmdPause (10F574): the timer starts at the delay */
+	void executeCmdPause(Command *cmd);
+	/** CMessageQueue::ExecuteCmdQueue (10E390): CScene::RunQueue(scene, id, state, setHero) */
+	static void executeCmdQueue(Command *cmd, Scene *queueScene);
+	void pause();
+	void resume();
+	void finishNow();
+	void tryInterrupt();
+	bool isNeedSave();
+	void setIntState(int state);
+	int getCurCommandNum() const { return _curIndex; }
+	Command *getCurCommand();
+	/** CMessageQueue::IsCommand (10C76E): a command of this kind from the start (or current) on */
+	bool isCommand(int kind, bool fromCurrent);
+	/** CMessageQueue::CheckInterruptable (10C73A): every command that waits is a sound */
+	bool checkInterruptable();
+
 	void finish();
 
 	void messageQueueCallback1(int par);
@@ -263,12 +311,20 @@ class MessageQueue : public CObject {
 	/** CMessageQueue::Stop (10C838) / Interrupt (10C882): the remaining commands are dropped and
 	    the queue ends; CGame::OnStopQueue and CScene::DeleteObjAfter are not called */
 	void stop(bool silent);
-	void interrupt(bool silent) { stop(silent); }
+	virtual void interrupt(bool silent) { stop(silent); }
 	/** CMessageQueue::SetObjectCopy (10F470): the copy of every command, or of those with the key */
 	void setObjectCopyAll(int copyId);
 	void setObjectCopyForId(int objId, int oldCopyId, int newCopyId);
 
 	int activateExCommandsByKind(int kind);
+};
+
+/** CMctrlMessageQueue (1AD824): queue of a motion controller walk, interrupt sends MSG_RESETDEST */
+class MctrlMessageQueue : public MessageQueue {
+public:
+	MctrlMessageQueue(Scene *scene, bool deleteAfter, int interruptState) : MessageQueue(scene, deleteAfter, interruptState) {}
+
+	void interrupt(bool silent) override;
 };
 
 class GlobalMessageQueueList : public Common::Array<MessageQueue *> {
@@ -306,6 +362,8 @@ void updateGlobalMessageQueue(int id, int objid);
 void clearMessages();
 void clearGlobalMessageQueueList();
 void clearGlobalMessageQueueList1();
+/** Id of a queue of the Android build (_gameVersion >= 201509); never given twice */
+int newQueueId();
 
 bool runQueue(int queueId, int flags);
 bool runQueueByIdWithAni(AniObject *obj, int queueId, int flags, Scene *scene = nullptr);

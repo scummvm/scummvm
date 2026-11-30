@@ -534,6 +534,11 @@ int global_messageHandler4(Command *cmd) {
 
 	switch (cmd->_cmd) {
 	case kCmdQueue: {
+		if (g_ngi->_gameVersion >= 201509) {
+			// CScene::RunQueue; the queue of this command polls it (UpdateCmdQueue) while the command waits
+			MessageQueue::executeCmdQueue(cmd, scene);
+			break;
+		}
 		MessageQueue *source = scene ? scene->findMessageQueue(cmd->_messageNum) : nullptr;
 		if (!source) {
 			warning("Could not find message queue %d", cmd->_messageNum);
@@ -647,6 +652,14 @@ int global_messageHandler4(Command *cmd) {
 		if (!ani)
 			break;
 
+		if (g_ngi->_gameVersion >= 201509) {
+			// CFPController::ExecCmdToStatic (14917C)
+			if (cmd->_messageNum)
+				ani->moveToStaticChain(cmd->_messageNum);
+			if (cmd->_auxParam)
+				ani->_flags |= 4;
+			break;
+		}
 		if (g_ngi->usesXMLProject()) {
 			if (cmd->_auxParam)
 				ani->_flags |= 4;

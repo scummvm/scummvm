@@ -19,6 +19,8 @@
  *
  */
 
+#include "common/algorithm.h"
+
 #include "ngi/ngi.h"
 
 #include "ngi/objects.h"
@@ -30,6 +32,9 @@
 #include "ngi/gameloader.h"
 
 namespace NGI {
+
+// The queue whose command runs: the scene handlers look it up by id (getMessageQueueById)
+static MessageQueue *s_executingQueue = nullptr;
 
 Command::Command() {
 	_field_3C = 1;
@@ -167,7 +172,7 @@ void Command::setObjectCopy(int copyId) {
 	_param = copyId;
 }
 
-bool Command::handleMessage() {
+int Command::dispatch() {
 	int cnt = 0;
 	for (MessageHandler *m = g_ngi->_messageHandlers; m; m = m->nextItem)
 		cnt += m->callback(this);
@@ -186,7 +191,14 @@ bool Command::handleMessage() {
 			warning("Error during CMD_MESSAGE, scene not found.");
 	}
 
-	if (_cmd == kCmdMessage || (_excFlags & 1)) {
+	return cnt;
+}
+
+bool Command::handleMessage() {
+	const int cnt = dispatch();
+
+	// the queues of the Android build poll their commands, they are not told that one is done
+	if (g_ngi->_gameVersion < 201509 && (_cmd == kCmdMessage || (_excFlags & 1))) {
 		if (_parId) {
 			MessageQueue *mq = g_ngi->_globalMessageQueueList->getMessageQueueById(_parId);
 			if (mq)
@@ -316,11 +328,17 @@ ObjstateCommand *ObjstateCommand::createClone() {
 	return new ObjstateCommand(this);
 }
 
+static int s_lastQueueId = 0;
+
+int newQueueId() {
+	return ++s_lastQueueId;
+}
+
 MessageQueue::MessageQueue() {
 	_field_14 = nullptr;
 	_parId = 0;
 	_queueId = 0;
-	_id = 0;
+	_id = g_ngi->_gameVersion >= 201509 ? newQueueId() : 0;
 	_isFinished = 0;
 	_flags = 0;
 	_counter = 0;
@@ -333,6 +351,8 @@ MessageQueue::MessageQueue(int dataId) {
 	_parId = 0;
 	_queueId = dataId;
 	_id = g_ngi->_globalMessageQueueList->compact();
+	// a one-run queue made by the code: the scene deletes it after it stops
+	_deleteAfter = g_ngi->_gameVersion >= 201509;
 	_isFinished = 0;
 	_flags = 0;
 	_counter = 0;
@@ -371,6 +391,18 @@ MessageQueue::MessageQueue(MessageQueue *src, int parId, int field_38) {
 	}
 	_field_14 = src->_field_14;
 
+	if (g_ngi->_gameVersion >= 201509) {
+		// state 0, index -1; the copy belongs to no scene yet (CScene::RunQueue / AddQueue)
+		_parId = 0;
+		_id = newQueueId();
+		_queueId = src->_queueId;
+		_flags = src->_flags & ~kInGlobalQueue;
+		_title = src->_title;
+		_isFinished = 0;
+		_flag1 = 0;
+		return;
+	}
+
 	if (parId)
 		_parId = parId;
 	else
@@ -402,6 +434,10 @@ MessageQueue::~MessageQueue() {
 		g_ngi->_globalMessageQueueList->removeQueueById(_id);
 	}
 
+	// CScene::RemoveQueue
+	if (_scene && g_ngi->_gameVersion >= 201509)
+		_scene->forgetQueue(this);
+
 	finish();
 }
 
@@ -430,7 +466,23 @@ bool MessageQueue::load(MfcArchive &file) {
 	return true;
 }
 
-void MessageQueue::stop(bool) {
+// CMessageQueue::Stop (10C838): a2 is "silent", CGame::OnStopQueue is not called
+void MessageQueue::stop(bool silent) {
+	if (g_ngi->_gameVersion >= 201509) {
+		const int index = _curIndex;
+		_state = 0;
+		if (index != -1) {
+			// CMessageQueue::IsCommand(this, 9, 0) of the original has no effect
+			if (isNeedSave() && !silent)
+				g_ngi->onStopQueue();
+			_curIndex = -1;
+			debugC(2, kDebugInfo, "INFO t %u queue %d (%s) stops after the command %d", g_system->getMillis(), _id, _title.c_str(), index);
+			if (_deleteAfter && _scene)
+				_scene->deleteObjAfter(this);
+		}
+		return;
+	}
+
 	static bool reported = false;
 	if (!reported) {
 		reported = true;
@@ -443,12 +495,27 @@ void MessageQueue::stop(bool) {
 	_isFinished = 1;
 }
 
+// CMctrlMessageQueue::Interrupt (1AD848)
+void MctrlMessageQueue::interrupt(bool silent) {
+	if (_scene)
+		_scene->message("MSG_RESETDEST", "", this);
+	MessageQueue::interrupt(silent);
+}
+
 void MessageQueue::setObjectCopyAll(int copyId) {
 	for (uint i = 0; i < getCount(); i++)
 		getCommandByIndex(i)->setObjectCopy(copyId);
 }
 
 bool MessageQueue::canInterrupt() {
+	if (g_ngi->_gameVersion >= 201509) {
+		// CMessageQueue::CanInterrupt (10C7A0)
+		if (_interruptState == 0)
+			return true;
+		if (_interruptState == 1)
+			return !isCommand(kCmdStartMovement, true);
+		return false;
+	}
 	if (_interruptState == 0)
 		return true;
 	if (_interruptState == 1)
@@ -457,6 +524,21 @@ bool MessageQueue::canInterrupt() {
 }
 
 bool MessageQueue::run(AniObject *ani) {
+	if (g_ngi->_gameVersion >= 201509) {
+		// CScene::RunQueueWithAni / RunQueue: a queue without a scene takes the scene of the animation
+		Scene *scene = _scene;
+		if (!scene && ani) {
+			for (int i = (int)g_ngi->_sceneStack.size() - 1; i >= 0 && !scene; i--) {
+				const Scene *candidate = g_ngi->_sceneStack[i];
+				if (Common::find(candidate->_renderableAnis.begin(), candidate->_renderableAnis.end(), ani) != candidate->_renderableAnis.end() ||
+						Common::find(candidate->_aniObjects.begin(), candidate->_aniObjects.end(), ani) != candidate->_aniObjects.end())
+					scene = g_ngi->_sceneStack[i];
+			}
+		}
+		if (!scene)
+			scene = g_ngi->getCurrentScene();
+		return scene && scene->runQueueObject(this, ani, 4);
+	}
 	if (checkGlobalExCommandList1() && checkGlobalExCommandList2()) {
 		if (!(getFlags() & kInGlobalQueue)) {
 			g_ngi->_globalMessageQueueList->addMessageQueue(this);
@@ -472,6 +554,15 @@ bool MessageQueue::run(AniObject *ani) {
 }
 
 void MessageQueue::update() {
+	if (g_ngi->_gameVersion >= 201509) {
+		// the Android queues poll their commands (update(elapsed))
+		static bool reported = false;
+		if (!reported) {
+			reported = true;
+			warning("STUB/untested: MessageQueue::update() is the event of the Windows queues and does nothing for _gameVersion >= 201509");
+		}
+		return;
+	}
 	if (_counter > 0)
 		_counter--;
 
@@ -564,6 +655,10 @@ void MessageQueue::mergeQueue(MessageQueue *mq) { // Original belongs to AniHand
 }
 
 void MessageQueue::next() {
+	if (g_ngi->_gameVersion >= 201509) {
+		nextCommand();
+		return;
+	}
 	if (getCount()) {
 		if (!(_flags & 4) && (_flags & 1)) {
 			messageQueueCallback1(16);
@@ -577,39 +672,278 @@ void MessageQueue::next() {
 		ex->_excFlags |= (ex->_wait == 0 ? 1 : 0) | (ex->_field_3C != 0 ? 2 : 0);
 
 		_flags |= 4;
-		if (ex->_cmd == kCmdPause && ex->_wait && g_ngi->_gameVersion >= 201509)
-			_pauseCommand.reset(ex);
-		else if (ex->_cmd == kCmdUser && ex->_wait && ex->_messageName == "SET_SCROLL" && g_ngi->_gameVersion >= 201509) {
-			executeUserCommand(ex, this);
-			_userCommand.reset(ex);
-		} else
-			ex->sendMessage();
+		ex->sendMessage();
 	} else if (_counter <= 0) {
 		_isFinished = 1;
 		finish();
 	}
 }
 
-bool MessageQueue::updateCmdPause(uint32 elapsed) {
-	if (!_pauseCommand)
-		return false;
-
-	if (elapsed < (uint32)_pauseCommand->_messageNum) {
-		_pauseCommand->_messageNum -= elapsed;
-		return false;
+// CMessageQueue::Next (10F690)
+void MessageQueue::nextCommand() {
+	_curIndex++;
+	int index = _curIndex;
+	// the waiting commands, mask 0x282673 of the original
+	for (;; index++) {
+		if (index >= (int)getCount())
+			break;
+		if (_curIndex == -1)
+			return;
+		Command *cmd = getCommandByIndex(index);
+		execute(cmd);
+		if (_curIndex == -1)
+			return;
+		if (cmd->_wait) {
+			switch (cmd->_cmd) {
+			case kCmdStartMovement:
+			case kCmdStartSliding:
+			case kCmdUser:
+			case kCmdPause:
+			case kCmdQueue:
+			case kCmdSound:
+				_state = 2;
+				_curIndex = index;
+				return;
+			default:
+				break;
+			}
+		}
 	}
-	_pauseCommand->_excFlags |= 1;
-	_pauseCommand.release()->postMessage();
-	return true;
+	stop(false);
 }
 
-// CFPController::UpdateUserCmd: the queue goes on when the camera has reached the point
-bool MessageQueue::updateCmdUser() {
-	if (!_userCommand || !g_ngi->_currentScene || !g_ngi->_currentScene->_controller ||
-			g_ngi->_currentScene->_controller->updateUserCmd(_userCommand.get(), 0))
+// CMessageQueue::Run (10F6F4)
+void MessageQueue::run(int interruptState) {
+	_state = 1;
+	if (interruptState != 4)
+		_interruptState = interruptState;
+	else if (_interruptState < 0)
+		_interruptState = checkInterruptable(); // CMessageQueue::Init
+	if (isNeedSave())
+		g_ngi->onStartQueue(_queueId, _scene ? _scene->_sceneId : 0);
+	_curIndex = -1;
+	debugC(2, kDebugInfo, "INFO t %u queue %d (%s) runs in scene %d, interrupt state %d, %d commands", g_system->getMillis(), _id, _title.c_str(), _scene ? _scene->_sceneId : 0, _interruptState,
+		(int)getCount());
+	nextCommand();
+}
+
+// CMessageQueue::Execute (10F59C): the queue polls (Update), the handlers do not report back
+void MessageQueue::execute(Command *cmd) {
+	// the Windows scene code finds the queue of a command by this number (getMessageQueueById)
+	cmd->_parId = _id;
+	if (cmd->_cmd == kCmdPause) {
+		executeCmdPause(cmd);
+		return;
+	}
+	MessageQueue *outer = s_executingQueue;
+	s_executingQueue = this;
+	cmd->dispatch();
+	s_executingQueue = outer;
+}
+
+// CMessageQueue::ExecuteCmdPause (10F574)
+void MessageQueue::executeCmdPause(Command *cmd) {
+	cmd->setParamFloat("timer", cmd->getParamFloat("delay", 0.0f));
+}
+
+// The scene of the command: the parameter "scene", else the scene of the queue
+static Scene *commandScene(Scene *queueScene, const Command *cmd) {
+	Scene *scene = queueScene ? queueScene : g_ngi->getCurrentScene();
+	uint32 sceneId = 0;
+	if (cmd->_args.contains("scene") && g_ngi->_gameProject->_objectIds.findId(cmd->_args["scene"], sceneId))
+		scene = g_ngi->findScene(sceneId);
+	return scene;
+}
+
+// CMessageQueue::ExecuteCmdQueue (10E390): "interupt" 0 ... 3, else the queue state (4)
+void MessageQueue::executeCmdQueue(Command *cmd, Scene *queueScene) {
+	Scene *scene = commandScene(queueScene, cmd);
+	const Common::String interrupt = cmd->_args.getValOrDefault("interupt");
+	int state = 4;
+	if (interrupt == "always")
+		state = 0;
+	else if (interrupt == "nomove")
+		state = 1;
+	else if (interrupt == "never")
+		state = 2;
+	else if (interrupt == "background")
+		state = 3;
+	const Common::String setHero = cmd->_args.getValOrDefault("setHero");
+	if (scene)
+		scene->runQueue(cmd->getMovementId(), state, setHero == "1" || setHero.equalsIgnoreCase("true"));
+}
+
+// CMessageQueue::Update (10FD44): only a queue that waits (state 2) polls its current command
+void MessageQueue::update(uint32 elapsed) {
+	if (_state != 2)
+		return;
+	Command *cmd = getCommandByIndex(_curIndex);
+	if (!cmd)
+		return;
+	switch (cmd->_cmd) {
+	case kCmdStartMovement:
+		updateCmdStartMove(cmd);
+		break;
+	case kCmdSound:
+		updateCmdSnd(cmd);
+		break;
+	case kCmdStartSliding:
+		updateCmdStartSliding(cmd);
+		break;
+	case kCmdUser:
+		updateUserCmd(cmd, elapsed);
+		break;
+	case kCmdPause:
+		updateCmdPause(cmd, elapsed);
+		break;
+	case kCmdQueue:
+		updateCmdQueue(cmd);
+		break;
+	default:
+		// TALK, MOVIE, MOVE_TO and FADE have no command kind here: the loader does not make them
+		break;
+	}
+}
+
+// CMessageQueue::UpdateCmdStartMove (10F740): the original crashes on a missing object
+void MessageQueue::updateCmdStartMove(Command *cmd) {
+	Scene *scene = _scene ? _scene : g_ngi->getCurrentScene();
+	if (!scene) {
+		nextCommand();
+		return;
+	}
+	if (cmd->getCopy() == -1) {
+		for (int copy = 0;; copy++) {
+			AniObject *ani = scene->findAniObjectById(cmd->getAniId(), copy);
+			if (!ani)
+				break;
+			if (!ani->_movement) {
+				nextCommand();
+				return;
+			}
+		}
+		return;
+	}
+	AniObject *ani = scene->findAniObjectById(cmd->getAniId(), cmd->getCopy());
+	if (!ani || !ani->_movement)
+		nextCommand();
+}
+
+// CMessageQueue::UpdateCmdStartSliding (10F81C)
+void MessageQueue::updateCmdStartSliding(Command *cmd) {
+	Scene *scene = _scene ? _scene : g_ngi->getCurrentScene();
+	AniObject *ani = scene ? scene->findAniObjectById(cmd->getAniId(), cmd->getCopy()) : nullptr;
+	if (!ani || ani->isSlidingEnd(cmd->getParamFloat("endX", 0.0f), cmd->getParamFloat("endY", 0.0f))) {
+		if (ani)
+			ani->stopMovement();
+		nextCommand();
+	}
+}
+
+// CMessageQueue::UpdateCmdQueue (10FBD8): the queue that the command started is stopped
+void MessageQueue::updateCmdQueue(Command *cmd) {
+	Scene *scene = commandScene(_scene, cmd);
+	MessageQueue *other = scene ? scene->findMessageQueue(cmd->getMovementId()) : nullptr;
+	if (!other || other->_state == 0)
+		nextCommand();
+}
+
+// CMessageQueue::UpdateCmdPause (10FCF8)
+void MessageQueue::updateCmdPause(Command *cmd, uint32 elapsed) {
+	const float timer = cmd->getParamFloat("timer", 0.0f) - (float)elapsed;
+	if (timer <= 0.0f)
+		nextCommand();
+	else
+		cmd->setParamFloat("timer", timer);
+}
+
+// CMessageQueue::UpdateCmdSnd (10F984): CSoundManager::IsPlayed
+void MessageQueue::updateCmdSnd(Command *cmd) {
+	Sound *sound = g_ngi->findSound(cmd->_messageNum);
+	if (!sound || !sound->isPlaying())
+		nextCommand();
+}
+
+// CMessageQueue::UpdateUserCmd (10FA14)
+void MessageQueue::updateUserCmd(Command *cmd, uint32 elapsed) {
+	Scene *scene = getUserCommandScene(cmd, this);
+	if (!scene || !scene->_controller || !scene->_controller->updateUserCmd(cmd, elapsed))
+		nextCommand();
+}
+
+void MessageQueue::pause() {
+	_state = 3;
+}
+
+// CMessageQueue::Resume (10F728): the current command is executed again
+void MessageQueue::resume() {
+	_state = 0;
+	if (_curIndex != -1) {
+		_curIndex--;
+		nextCommand();
+	}
+}
+
+// CMessageQueue::FinishNow (10FCBC): the commands that do not wait run, then the queue stops
+void MessageQueue::finishNow() {
+	if (_state == 0)
+		return;
+	for (int index = _curIndex + 1; index < (int)getCount(); index++) {
+		Command *cmd = getCommandByIndex(index);
+		if (!cmd->_wait)
+			execute(cmd);
+	}
+	stop(false);
+}
+
+// CMessageQueue::TryInterrupt (10FDCA): stopping a TALK (StopCurrent) is not ported
+void MessageQueue::tryInterrupt() {
+	if (_state != 0 && canInterrupt())
+		interrupt(false);
+}
+
+// CMessageQueue::IsNeedSave (10C7C4)
+bool MessageQueue::isNeedSave() {
+	if (_interruptState == 1)
+		return isCommand(kCmdStartMovement, true);
+	if (_interruptState == 3)
 		return false;
-	_userCommand.reset();
-	update();
+	return _interruptState != 0;
+}
+
+// CMessageQueue::SetIntState (10C88A)
+void MessageQueue::setIntState(int state) {
+	const bool needed = isNeedSave();
+	_interruptState = state;
+	if (_curIndex != -1 && needed != isNeedSave()) {
+		if (needed)
+			g_ngi->onStopQueue();
+		else
+			g_ngi->onStartQueue(_queueId, _scene ? _scene->_sceneId : 0);
+	}
+}
+
+// CMessageQueue::GetCurCommand (164888)
+Command *MessageQueue::getCurCommand() {
+	return _curIndex == -1 ? nullptr : getCommandByIndex(_curIndex);
+}
+
+// CMessageQueue::IsCommand (10C76E)
+bool MessageQueue::isCommand(int kind, bool fromCurrent) {
+	for (int index = fromCurrent ? MAX(_curIndex, 0) : 0; index < (int)getCount(); index++) {
+		if (getCommandByIndex(index)->_cmd == kind)
+			return true;
+	}
+	return false;
+}
+
+// CMessageQueue::CheckInterruptable (10C73A)
+bool MessageQueue::checkInterruptable() {
+	for (uint i = 0; i < getCount(); i++) {
+		const Command *cmd = getCommandByIndex(i);
+		if (cmd->_wait && cmd->_cmd != kCmdSound)
+			return false;
+	}
 	return true;
 }
 
@@ -775,6 +1109,20 @@ int MessageQueue::activateExCommandsByKind(int kind) {
 }
 
 MessageQueue *GlobalMessageQueueList::getMessageQueueById(int id) {
+	if (g_ngi->_gameVersion >= 201509) {
+		// the queues belong to their scenes (CScene +212 / +236), ids are never reused
+		if (s_executingQueue && s_executingQueue->_id == id)
+			return s_executingQueue;
+		if (id <= 0 || !g_ngi->_gameProject || !g_ngi->_gameProject->_sceneTagList)
+			return nullptr;
+		for (SceneTag &tag : *g_ngi->_gameProject->_sceneTagList) {
+			if (tag._scene) {
+				if (MessageQueue *queue = tag._scene->findQueueById(id))
+					return queue;
+			}
+		}
+		return nullptr;
+	}
 	for (Common::Array<MessageQueue *>::iterator s = begin(); s != end(); ++s) {
 		if ((*s)->_id == id)
 			return *s;
@@ -811,6 +1159,9 @@ void GlobalMessageQueueList::disableQueueById(int id) {
 }
 
 int GlobalMessageQueueList::compact() {
+	if (g_ngi->_gameVersion >= 201509)
+		return newQueueId();
+
 	Common::Array<bool> useList(size() + 2);
 
 	for (uint i = 0; i < size();) {
@@ -862,18 +1213,11 @@ void clearGlobalMessageQueueList() {
 void clearGlobalMessageQueueList1() {
 	clearMessages();
 
-	g_ngi->_globalMessageQueueList->clear();
+	// 201509: queues stay with their scenes (CGame::DoSetScene); stopAllQueues stops them
+	if (g_ngi->_gameVersion >= 201509)
+		return;
 
-	// D30: no queue is left, so no animation can wait for one. The scenes stay loaded here (the original has no queue ids in its animations at all): an animation that goes on
-	// with a movement in a scene that is left would advance a new queue that gets its id (the ids are reused) when its movement ends
-	if (g_ngi->_gameVersion >= 201509 && g_ngi->_gameProject && g_ngi->_gameProject->_sceneTagList) {
-		for (SceneTag &tag : *g_ngi->_gameProject->_sceneTagList) {
-			if (!tag._scene)
-				continue;
-			for (AniObject *ani : tag._scene->_aniObjects)
-				ani->_messageQueueId = 0;
-		}
-	}
+	g_ngi->_globalMessageQueueList->clear();
 }
 
 void clearMessages() {
@@ -1078,6 +1422,11 @@ void updateGlobalMessageQueue(int id, int objid) {
 }
 
 bool runQueue(int queueId, int flags) {
+	if (g_ngi->_gameVersion >= 201509) {
+		// CScene::RunQueue(scene, id, 4, 0): own interrupt state, not the Windows flags
+		return g_ngi->_currentScene && g_ngi->_currentScene->runQueue(queueId, 4);
+	}
+
 	MessageQueue *mq = g_ngi->_currentScene->findMessageQueue(queueId);
 
 	if (!mq)
@@ -1096,6 +1445,12 @@ bool runQueue(int queueId, int flags) {
 }
 
 bool runQueueByIdWithAni(AniObject *obj, int queueId, int flags, Scene *scene) {
+	if (g_ngi->_gameVersion >= 201509) {
+		// CScene::RunQueueByIdWithAni (12263E): kBehaviorQueue (8) is interrupt state 3
+		Scene *where = scene ? scene : g_ngi->_currentScene;
+		return where && where->runQueueWithAni(queueId, obj, flags == kBehaviorQueue ? 3 : 4);
+	}
+
 	MessageQueue *mq = (scene ? scene : g_ngi->_currentScene)->findMessageQueue(queueId);
 
 	if (!mq)
