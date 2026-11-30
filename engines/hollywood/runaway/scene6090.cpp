@@ -88,6 +88,10 @@ void Scene6090::prepareCustomGameplayLoop() {
 }
 
 void Scene6090::runCustomEntrySequence() {
+	// Continue the walking pose from the wide view.
+	_facing = 7;
+	_walkPath.reset(_position, 5);
+	_actor.setFrame(_facing, 5);
 	if (!_town.oscarMet) {
 		walkTo(Common::Point(676, 510), 7);
 		deferTownAction(400);

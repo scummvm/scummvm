@@ -87,7 +87,9 @@ void Scene8130::runCustomEntrySequence() {
 	switch (_entryScene) {
 	case 8131: // Return from Mama Dorita's doorway.
 		_position = Common::Point(402, 374);
-		_walkPath.reset(_position);
+		_facing = 5;
+		_walkPath.reset(_position, 5);
+		_actor.setFrame(_facing, 5);
 		walkTo(Common::Point(401, 375), 5);
 		break;
 	case 8132: // See Oscar off on his mission to confront the gangsters.

@@ -34,6 +34,7 @@ public:
 protected:
 	bool loadCustomResources() override;
 	void handleAnimationFrameHook() override;
+	void enterFromStairs();
 	bool removeWateringCan();
 	RunawayAnimation _plantAnimation;
 

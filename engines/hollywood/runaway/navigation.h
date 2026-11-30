@@ -52,16 +52,17 @@ class RunawayWalkPath {
 public:
 	static const uint kFrameDuration = 60;
 	explicit RunawayWalkPath(Common::Point position = Common::Point()) : _position(position) {}
-	void reset(Common::Point position);
+	void reset(Common::Point position, byte frame = 0);
 	void clear();
 	void findPath(const RunawayWalkMap &map, Common::Point target);
 	void setTarget(Common::Point target);
 	const Common::Array<Common::Point> &points() const { return _points; }
 	// Perspective scales at the starting position and each waypoint.
-	void start(byte facing, byte arrivalFacing, const Common::Array<float> &scales, bool museum = false);
+	void start(byte facing, byte arrivalFacing, const Common::Array<float> &scales, bool museum = false, bool stop = true);
 	// Advance the original 60 ms cels and return the number of foot contacts.
 	uint advance(uint elapsed, Common::Point &position, byte &facing);
 	bool active() const { return _index < _steps.size(); }
+	bool isSingleStep() const;
 	byte frame() const { return _frame; }
 	uint timeToNextFrame() const { return kFrameDuration - _elapsed; }
 

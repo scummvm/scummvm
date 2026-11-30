@@ -118,6 +118,8 @@ bool RunawayWalkMap::findZonePath(Common::Point position, Common::Point target, 
 		return false;
 	byte zone = nearestZone(position);
 	const byte targetZone = nearestZone(target);
+	debugC(2, kDebugPath, "Runaway zones: (%d,%d) zone %u -> (%d,%d) zone %u",
+		position.x, position.y, zone, target.x, target.y, targetZone);
 	if (!zone || zone >= kWalkZoneCount || !targetZone || targetZone >= kWalkZoneCount)
 		return false;
 	const byte *route = _routes->data() + kZonePointBytes + (zone * kWalkZoneCount + targetZone) * kZoneRouteLength;
@@ -146,6 +148,8 @@ bool RunawayWalkMap::findZonePath(Common::Point position, Common::Point target, 
 		}
 		if (bestDistance == 0x7fffffff)
 			return false;
+		debugC(2, kDebugPath, "Runaway boundary %u: zone %u -> %u at (%d,%d)",
+			step, zone, nextZone, next.x, next.y);
 		path.push_back(next);
 		position = next;
 		zone = nextZone;
@@ -209,13 +213,15 @@ void RunawayWalkMap::findPath(Common::Point position, Common::Point target, Comm
 		path.push_back(previous);
 		i = next - 1;
 	}
-	debugC(1, kDebugScene, "Runaway: walk to %d,%d, reachable %d,%d, %u waypoints",
+	debugC(1, kDebugPath, "Runaway floor search: walk to %d,%d, reachable %d,%d, %u waypoints",
 		target.x, target.y, closest % _width, closest / _width, path.size());
 }
 
-void RunawayWalkPath::reset(Common::Point position) {
+void RunawayWalkPath::reset(Common::Point position, byte frame) {
+	assert(frame < 19);
 	clear();
 	_position = position;
+	_frame = frame;
 }
 
 void RunawayWalkPath::clear() {
@@ -250,18 +256,22 @@ void RunawayWalkPath::appendTurn(Step &step, byte facing) {
 	}
 }
 
-void RunawayWalkPath::start(byte facing, byte arrivalFacing, const Common::Array<float> &scales, bool museum) {
+void RunawayWalkPath::start(byte facing, byte arrivalFacing, const Common::Array<float> &scales, bool museum, bool stop) {
 	assert(facing < 8 && (arrivalFacing < 8 || arrivalFacing == 0xff));
 	assert(scales.size() == _points.size() + 1);
 	_steps.clear();
 	_index = _elapsed = 0;
 	Step step(_position, facing, _frame);
+	debugC(2, kDebugPath, "Runaway walk: from (%d,%d), facing %u, frame %u, arrival facing %u, stop %u, %u waypoints",
+		_position.x, _position.y, facing, _frame, arrivalFacing, stop, _points.size());
 	// Native strides per animation cel, clockwise from north (full game 0x40eac0).
 	static const byte strides[] = {8, 11, 19, 11, 8, 11, 19, 11};
 	for (uint i = 0; i < _points.size(); ++i) {
 		const Common::Point from = step.position, target = _points[i];
 		const bool last = i + 1 == _points.size();
 		const float dx = target.x - from.x, dy = target.y - from.y;
+		debugC(2, kDebugPath, "Runaway waypoint %u: (%d,%d) -> (%d,%d), scale %.3f -> %.3f",
+			i, from.x, from.y, target.x, target.y, scales[i], scales[i + 1]);
 		if (from == target) {
 			if (!last)
 				continue;
@@ -284,21 +294,22 @@ void RunawayWalkPath::start(byte facing, byte arrivalFacing, const Common::Array
 		else if (dx || dy)
 			direction = dy > 0 ? (dx > 0 ? 3 : 5) : (dx > 0 ? 1 : 7);
 
-		// Native 0x42f4e0 also joins a new path from an interrupted transition.
-		if (!step.frame) {
+		// Native 0x42f4e0 starts with the next queued cel, then joins any
+		// interrupted startup or stopping transition before turning.
+		const byte previousFrame = step.frame;
+		step.frame = previousFrame == 12 ? 1 : previousFrame + 1;
+		if (!previousFrame) {
 			appendFrame(step, 13);
 			appendFrame(step, 14);
 			appendFrame(step, 11);
-		} else if (step.frame == 13 || step.frame == 14) {
-			if (step.frame == 13)
-				appendFrame(step, 14);
+		} else if (previousFrame == 13 || previousFrame == 14) {
 			appendFrame(step, 11);
-		} else if (step.frame == 15 || step.frame == 16) {
-			if (step.frame == 16)
+		} else if (previousFrame == 15 || previousFrame == 16) {
+			if (previousFrame == 15)
 				appendFrame(step, 15);
 			appendFrame(step, 3);
-		} else if (step.frame == 17 || step.frame == 18) {
-			if (step.frame == 18)
+		} else if (previousFrame == 17 || previousFrame == 18) {
+			if (previousFrame == 17)
 				appendFrame(step, 17);
 			appendFrame(step, 9);
 		}
@@ -312,15 +323,19 @@ void RunawayWalkPath::start(byte facing, byte arrivalFacing, const Common::Array
 		int frames = (int)count;
 		if (count - frames > 0.5f)
 			++frames;
-		frames = MAX(1, frames);
-		if (last) {
-			// Finish on gait cel 3 or 9, which joins the two stopping poses.
-			const byte endFrame = 1 + (step.frame + frames - 1) % 12;
+		if (last && stop) {
+			// Native stopping alignment also accepts a rounded count of zero.
+			// Clamping it first adds an extra gait cel to very short walks.
+			const byte endFrame = 1 + (step.frame + MAX(1, frames) - 1) % 12;
 			int adjustment = 3 - endFrame % 6;
-			if (frames + adjustment <= 0)
+			if (frames + adjustment < 0)
 				adjustment += 6;
 			frames += adjustment;
 		}
+		// The native builder always appends the destination, even at zero.
+		frames = MAX(1, frames);
+		debugC(2, kDebugPath, "Runaway segment %u: facing %u, distance %.3f, stride %u, requested frames %.3f, movement frames %d",
+			i, direction, distance, strides[direction], count, frames);
 		for (int j = 1; j <= frames; ++j) {
 			step.position = Common::Point(from.x + (int)(dx * j / frames), from.y + (int)(dy * j / frames));
 			appendFrame(step, 1 + step.frame % 12);
@@ -329,6 +344,8 @@ void RunawayWalkPath::start(byte facing, byte arrivalFacing, const Common::Array
 			continue;
 		if (arrivalFacing != 0xff)
 			appendTurn(step, arrivalFacing);
+		if (!stop)
+			continue;
 		const byte stopFrame = step.frame == 3 ? 15 : 17;
 		appendFrame(step, stopFrame);
 		appendFrame(step, stopFrame + 1);
@@ -338,6 +355,22 @@ void RunawayWalkPath::start(byte facing, byte arrivalFacing, const Common::Array
 	}
 	if (_steps.empty())
 		_frame = 0;
+	debugC(2, kDebugPath, "Runaway walk queued: %u frames", _steps.size());
+}
+
+bool RunawayWalkPath::isSingleStep() const {
+	if (_points.size() != 1)
+		return false;
+	Common::Point position = _position;
+	uint movements = 0;
+	for (uint i = 0; i < _steps.size(); ++i) {
+		if (_steps[i].position != position) {
+			if (++movements > 1)
+				return false;
+			position = _steps[i].position;
+		}
+	}
+	return true;
 }
 
 uint RunawayWalkPath::advance(uint elapsed, Common::Point &position, byte &facing) {
@@ -346,6 +379,9 @@ uint RunawayWalkPath::advance(uint elapsed, Common::Point &position, byte &facin
 	while (_elapsed >= kFrameDuration && active()) {
 		_elapsed -= kFrameDuration;
 		const Step &step = _steps[_index++];
+		debugC(3, kDebugPath, "Runaway step %u/%u: (%d,%d) facing %u frame %u -> (%d,%d) facing %u frame %u",
+			_index, _steps.size(), _position.x, _position.y, facing, _frame,
+			step.position.x, step.position.y, step.facing, step.frame);
 		if (step.position != _position || step.facing != facing || step.frame != _frame) {
 			// Native 0x431950 sounds cels 6, 12 and 0, suppressing adjacent contacts.
 			if (!_footContact && (step.frame == 6 || step.frame == 12 || step.frame == 0)) {

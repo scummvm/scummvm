@@ -48,7 +48,7 @@ struct RunawayHotspot {
 	int16 x, y;
 	byte facing;
 	uint16 action[2]; // Look, use (or walk); IDs from the original room's action table.
-	int8 approach[2]; // -1: keep facing; 0: face lookPosition; 1: walk and turn; 2/3: walk without turning.
+	int8 approach[2]; // -1: keep facing; 0: face lookPosition; 1: walk and turn; 2: walk and stop; 3: walk through.
 	Common::Point lookPosition;
 	byte actionCursor; // 0: ordinary hotspot; 3: talk; 4..7: northwest, northeast, southeast, southwest.
 	bool preferLook; // Start with look even when the hotspot has a special action cursor.

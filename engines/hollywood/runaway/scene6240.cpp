@@ -134,15 +134,24 @@ void Scene6240::applyCustomHotspotState() {
 
 void Scene6240::runCustomEntrySequence() {
 	if (_entryScene == 6241) {
-		_position = Common::Point(782, 408);
-		_walkPath.reset(_position);
-		walkTo(Common::Point(783, 408), 3, false, true);
+		enterFromStairs();
 	} else {
 		walkTo(Common::Point(88, 403), _town.saloonVisited ? 1 : 3);
 		if (!_town.saloonVisited) {
 			deferTownAction(400);
 		}
 	}
+}
+
+void Scene6240::enterFromStairs() {
+	// WORKAROUND: The original's one-pixel horizontal walk turns Brian
+	// sideways before stopping. Settle the entry pose at its destination.
+	_position = Common::Point(783, 408);
+	_facing = 3;
+	_walkPath.reset(_position, 5);
+	_actor.setFrame(_facing, 5);
+	updateCamera();
+	walkTo(_position, _facing, true);
 }
 
 void Scene6240::drawCustomBackgroundComposite(Graphics::ManagedSurface &viewport) {

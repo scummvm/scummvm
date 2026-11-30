@@ -220,7 +220,7 @@ protected:
 	bool rebuildBackground();
 	bool applyPatch(uint chunk);
 	void updateMaps();
-	void walkTo(Common::Point target, byte facing = 0xff, bool scripted = false, bool reserved = false);
+	void walkTo(Common::Point target, byte facing = 0xff, bool scripted = false, bool reserved = false, bool stop = true);
 	void arrive();
 	void execute(uint16 action, bool headMoved = false);
 	bool beginActionHeadMovement(uint16 action);

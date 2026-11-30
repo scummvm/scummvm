@@ -136,9 +136,7 @@ void Scene8240::runExitSideEffectsAfterLoop() {
 void Scene8240::runCustomEntrySequence() {
 	switch (_entryScene) {
 	case 8241: // Return down the stairs from Saturn's workshop.
-		_position = Common::Point(782, 408);
-		_walkPath.reset(_position);
-		walkTo(Common::Point(783, 408), 3, false, true);
+		enterFromStairs();
 		break;
 	case 8242: // Return from talking to Rutger; inspect the branch if he mentioned yawaskel.
 		_position = Common::Point(395, 402);

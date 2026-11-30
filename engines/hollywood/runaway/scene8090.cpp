@@ -143,6 +143,10 @@ void Scene8090::runCustomEntrySequence() {
 		deferAction(434);
 		break;
 	default:
+		// Continue the walking pose from the wide view.
+		_facing = 7;
+		_walkPath.reset(_position, 5);
+		_actor.setFrame(_facing, 5);
 		walkTo(Common::Point(837, 550), 7);
 		break;
 	}
