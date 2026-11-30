@@ -21,6 +21,7 @@ MODULE_OBJS = \
 	ngi.o \
 	ngiarchive.o \
 	physics.o \
+	preloadmanager.o \
 	region.o \
 	scene.o \
 	scenecontroller.o \
