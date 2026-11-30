@@ -1,0 +1,146 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "common/endian.h"
+#include "common/printman.h"
+#include "common/system.h"
+#include "common/textconsole.h"
+
+#include "graphics/managed_surface.h"
+#include "graphics/palette.h"
+
+#include "gui/gui-manager.h"
+
+#include "topgun/display.h"
+#include "topgun/libraries/resource/resource_v1_2_4.h"
+#include "topgun/libraries/sprite/sprite_v1_2.h"
+#include "topgun/libraries/utils/utils.h"
+#include "topgun/printing.h"
+#include "topgun/topgun_v1_2_4.h"
+
+namespace Topgun {
+
+Graphics::ManagedSurface *createPrintSurface(const byte *bitmap, const byte *palette) {
+	uint16 width = READ_LE_UINT16(bitmap + TG_SPR_BITMAP_WIDTH_OFFSET);
+	uint16 pitch = READ_LE_UINT16(bitmap + TG_SPR_V1_2_BITMAP_PITCH_OFFSET);
+	uint16 height = READ_LE_UINT16(bitmap + TG_SPR_BITMAP_HEIGHT_OFFSET);
+
+	if (width == 0 || height == 0 || width > pitch) {
+		warning("createPrintSurface(): invalid bitmap size %dx%d", width, height);
+		return nullptr;
+	}
+
+	Graphics::ManagedSurface *surface = new Graphics::ManagedSurface(width, height, Graphics::PixelFormat::createFormatCLUT8());
+	const byte *pixels = bitmap + READ_LE_UINT16(bitmap);
+
+	for (uint16 y = 0; y < height; y++)
+		memcpy(surface->getBasePtr(0, y), pixels + (uint32)(height - 1 - y) * pitch, width);
+
+	byte colors[Graphics::PALETTE_SIZE];
+
+	for (uint16 i = 0; i < Graphics::PALETTE_COUNT; i++)
+		memcpy(colors + i * 3, palette + i * TG_DISPLAY_PALETTE_ENTRY_SIZE, 3);
+
+	surface->setPalette(colors, 0, Graphics::PALETTE_COUNT);
+
+	return surface;
+}
+
+void TopgunEngine_v1_2::showPrintDialog(const Graphics::ManagedSurface &page, const Common::String &jobName, bool landscape) {
+	PauseToken token = pauseEngine();
+
+	g_system->getPrintingManager()->setJobName(jobName);
+	g_gui.printImage(page, true, true, landscape ? kPageOrientationLandscape : kPageOrientationPortrait);
+}
+
+uint16 TopgunEngine_v1_2_4::builtinPrintBitmapResource(uint16 id, uint16 orientation) {
+	if (resourceLib()->resGetType(_file, id) != kResV1_2_4Bitmap)
+		return 0;
+
+	return printBitmapResource(id, orientation != 0);
+}
+
+uint16 TopgunEngine_v1_2_4::printBitmapResource(uint16 id, bool landscape) {
+	uint16 literalBias = TG_HOST_V1_2_4_LITERAL_BIAS;
+	if (_version >= kVersionV2_0)
+		literalBias = 0;
+
+	uint16 index = (uint16)(id - literalBias);
+	if (!validateAndGetResourceByType(index, kResV1_2_4Bitmap) || !isRecordIndexValid(index, "printBitmapResource"))
+		return 0;
+
+	_records[index].refCount++;
+
+	byte *bitmap = _records[index].data;
+	byte *expanded = nullptr;
+
+	uint16 flagsOffset = TG_RES_V1_2_3_1_BITMAP_FLAGS_BYTE_OFFSET;
+	if (_version >= kVersionV1_2_6)
+		flagsOffset = TG_RES_V1_2_6_BITMAP_FLAGS_BYTE_OFFSET;
+
+	if (bitmap && (bitmap[flagsOffset] & TG_RES_V1_2_3_1_BITMAP_COMPRESSED_MASK) != 0) {
+		expanded = resourceLib()->resExpandBitmap(_file, bitmap);
+		bitmap = expanded;
+	}
+
+	uint16 result = 0;
+
+	if (bitmap)
+		result = printDibToDevice(bitmap, landscape);
+
+	if (expanded)
+		utilsLibrary()->tgFree(expanded);
+
+	_records[index].refCount--;
+
+	bool destroy = (_records[index].refCount != 0);
+	if (_version >= kVersionV2_0)
+		destroy = (_records[index].refCount == 0);
+
+	if (destroy)
+		destroyResourceObjectByType(index, kResV1_2_4Bitmap);
+
+	return result;
+}
+
+uint16 TopgunEngine_v1_2_4::printDibToDevice(const byte *bitmap, bool landscape) {
+	byte palette[TG_HOST_V1_2_4_PALETTE_SIZE];
+
+	memcpy(palette, _palette, sizeof(palette));
+
+	if (_version >= kVersionV2_0_1)
+		memset(palette, 0xFF, 3);
+
+	Graphics::ManagedSurface *page = createPrintSurface(bitmap, palette);
+	if (!page)
+		return 0;
+
+	Common::String jobName = _appTitle;
+	if (_version >= kVersionV2_0_2 && !_containerTitle.empty())
+		jobName = _containerTitle;
+
+	showPrintDialog(*page, jobName, landscape);
+	delete page;
+
+	return 1;
+}
+
+} // End of namespace Topgun

@@ -83,6 +83,7 @@ MODULE_OBJS = \
 	opcode_v1_2_4.o \
 	opcode_v2_0.o \
 	plugin.o \
+	printing.o \
 	res_loader.o \
 	scene.o \
 	script.o \

@@ -104,8 +104,8 @@ struct ScrollTextRect {
 struct ScrollTextContext {
 	Graphics::ManagedSurface *surface = nullptr;
 	ScrollTextFont font;
-	byte textColor = 0;
-	byte backColor = kScrollTextWhite;
+	uint32 textColor = 0;
+	uint32 backColor = kScrollTextWhite;
 	int16 originY = 0;
 };
 
@@ -158,9 +158,14 @@ protected:
 	bool initDisplayObjects(bool &initialized);
 	void freeDisplayObjects(bool &initialized);
 	void releaseDisplayObjects();
-	uint16 createArticleFonts();
+	uint16 createArticleFonts(uint16 dpi = kScrollTextScreenDpi);
+	void deleteArticleFonts();
 	void createArticlePalette();
 	void setArticleTextColor(ScrollTextContext &context, byte red, byte green, byte blue, bool highlight = false) const;
+
+	// Printing
+	Graphics::ManagedSurface *createPrintBitmap(uint16 resource);
+	int16 stretchBitmapToPage(const Graphics::ManagedSurface &bitmap, Graphics::ManagedSurface &page, int16 offset) const;
 
 	// Scroll text
 	void deleteScrollText();
@@ -187,10 +192,8 @@ private:
 	int16 _layoutY = 0;
 	int16 _layoutX = 0;
 
-	void deleteArticleFonts();
-
 	// Drawing
-	static void fillSurface(Graphics::ManagedSurface *surface, int left, int top, int right, int bottom, byte color);
+	static void fillSurface(Graphics::ManagedSurface *surface, int left, int top, int right, int bottom, uint32 color);
 	int16 textExtent(const ScrollTextContext &context, const byte *text, uint16 length) const;
 	void textOut(ScrollTextContext &context, int16 x, int16 y, const byte *text, uint16 length) const;
 

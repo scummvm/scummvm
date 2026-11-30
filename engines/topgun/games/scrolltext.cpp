@@ -28,7 +28,9 @@
 #include "graphics/managed_surface.h"
 
 #include "topgun/games/scrolltext.h"
+#include "topgun/libraries/resource/resource_v1_2_4.h"
 #include "topgun/libraries/sprite/sprite_v1_2.h"
+#include "topgun/printing.h"
 #include "topgun/topgun_v1_2_4.h"
 
 namespace Topgun {
@@ -87,7 +89,7 @@ int16 ScrollTextWindow::textExtent(const ScrollTextContext &context, const byte 
 	return width;
 }
 
-void ScrollTextWindow::fillSurface(Graphics::ManagedSurface *surface, int left, int top, int right, int bottom, byte color) {
+void ScrollTextWindow::fillSurface(Graphics::ManagedSurface *surface, int left, int top, int right, int bottom, uint32 color) {
 	left = MAX(left, 0);
 	top = MAX(top, 0);
 	right = MIN<int>(right, surface->w);
@@ -362,7 +364,7 @@ void ScrollTextWindow::deleteArticleFonts() {
 	}
 }
 
-uint16 ScrollTextWindow::createArticleFonts() {
+uint16 ScrollTextWindow::createArticleFonts(uint16 dpi) {
 	for (uint16 i = 0; i < _fontCount; i++) {
 		const ScrollTextFontDescription &description = _fontDescriptions[i];
 
@@ -372,7 +374,7 @@ uint16 ScrollTextWindow::createArticleFonts() {
 		if (description.italic)
 			face += " Italic";
 
-		int16 height = (int16)-((description.size * kScrollTextScreenDpi + kScrollTextPointsPerInch / 2) / kScrollTextPointsPerInch);
+		int16 height = (int16)-((description.size * dpi + kScrollTextPointsPerInch / 2) / kScrollTextPointsPerInch);
 
 		if (i == _windowFontSlot)
 			deleteScrollText();
@@ -411,14 +413,70 @@ void ScrollTextWindow::createArticlePalette() {
 }
 
 void ScrollTextWindow::setArticleTextColor(ScrollTextContext &context, byte red, byte green, byte blue, bool highlight) const {
-	if (_paletteDevice)
+	if (_paletteDevice && !_printing)
 		context.textColor = getNearestPaletteIndex(red, green, blue);
 	else if (!_printing && highlight)
 		context.textColor = kScrollTextHighlight;
 	else if (!_printing)
 		context.textColor = kScrollTextWhite;
-	else
-		context.textColor = 0;
+	else if (context.surface)
+		context.textColor = context.surface->format.RGBToColor(0, 0, 0);
+}
+
+Graphics::ManagedSurface *ScrollTextWindow::createPrintBitmap(uint16 resource) {
+	_windowHost->loadResource(resource);
+
+	ResourceRecord *record = _windowHost->getResource(resource);
+	if (!record || !record->data)
+		return nullptr;
+
+	record->refCount++;
+
+	byte *bitmap = record->data;
+	byte *expanded = nullptr;
+
+	if ((bitmap[TG_RES_V1_2_6_BITMAP_FLAGS_BYTE_OFFSET] & TG_RES_V1_2_3_1_BITMAP_COMPRESSED_MASK) != 0) {
+		expanded = _windowHost->expandBitmap(bitmap);
+		bitmap = expanded;
+	}
+
+	Graphics::ManagedSurface *surface = nullptr;
+
+	if (bitmap) {
+		byte palette[Graphics::PALETTE_COUNT * 4] = {};
+		_windowHost->getPalette(palette, 0, Graphics::PALETTE_COUNT);
+		memset(palette, kScrollTextWhite, 3);
+		surface = createPrintSurface(bitmap, palette);
+	}
+
+	if (expanded)
+		_windowHost->tgFree(expanded);
+
+	record->refCount--;
+
+	if (record->refCount == 0)
+		_windowHost->unloadResource(resource);
+
+	return surface;
+}
+
+int16 ScrollTextWindow::stretchBitmapToPage(const Graphics::ManagedSurface &bitmap, Graphics::ManagedSurface &page, int16 offset) const {
+	int16 width = (int16)(page.w - 2 * offset);
+	int16 height = (int16)(page.h - 2 * offset);
+	int32 scaledByWidth = (int32)width * bitmap.h;
+	int32 scaledByHeight = (int32)height * bitmap.w;
+
+	int16 destWidth = width;
+	if (scaledByWidth > scaledByHeight)
+		destWidth = (int16)(scaledByHeight / bitmap.h);
+
+	int16 destHeight = height;
+	if (scaledByWidth < scaledByHeight)
+		destHeight = (int16)(scaledByWidth / bitmap.w);
+
+	page.blitFrom(bitmap, Common::Rect(bitmap.w, bitmap.h), Common::Rect(offset, offset, offset + destWidth, offset + destHeight));
+
+	return destHeight;
 }
 
 void ScrollTextWindow::adjustBitmapHotSpot(const ScrollText *scrollText, byte *bitmap) const {

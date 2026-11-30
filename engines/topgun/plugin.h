@@ -112,6 +112,8 @@ public:
 	virtual void replaceSpriteBitmap(uint16 sprite, byte *oldBitmap, byte *newBitmap) = 0;
 	virtual byte *deviceBitmapToDibData(const Graphics::ManagedSurface *bitmap, bool remap, byte color) = 0;
 	virtual void mapBytes(byte *buffer, uint32 count, const byte *table) = 0;
+	virtual byte *expandBitmap(byte *bitmap) = 0;
+	virtual void showPrintDialog(const Graphics::ManagedSurface &page, const Common::String &jobName, bool landscape) = 0;
 	virtual uint16 createFont(int16 height, const char *face) = 0;
 	virtual void deleteFont(uint16 font) = 0;
 	virtual const Graphics::Font *getFont(uint16 font) = 0;

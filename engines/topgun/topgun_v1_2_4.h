@@ -525,6 +525,7 @@ protected:
 	uint16 builtinSetDraggedSpriteId(uint16 id); // 95
 	uint16 builtinCopyResource(uint16 id); // 101
 	uint16 builtinDeleteResource(uint16 id); // 102
+	uint16 builtinPrintBitmapResource(uint16 id, uint16 orientation); // 104
 	uint16 builtinSetKeyHookScript(uint16 script); // 105
 	uint16 builtinSetKeyboardSetKey(uint16 set, uint16 kind, uint16 vk); // 107
 	uint16 builtinPauseTimers(uint16 flag); // 109
@@ -534,6 +535,10 @@ protected:
 	uint16 builtinGetMouseEventScript(); // 129
 	uint16 builtinSetJoystickButtonOffsetMode(uint16 value); // 130
 	uint16 builtinReattachDeviceGroup(uint16 group, uint16 flag); // 137
+
+	// Printing
+	uint16 printBitmapResource(uint16 id, bool landscape);
+	uint16 printDibToDevice(const byte *bitmap, bool landscape);
 
 	// Input messages
 	uint16 postKeyHookScript(uint16 vk);

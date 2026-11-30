@@ -102,6 +102,8 @@ public:
 	void replaceSpriteBitmap(uint16 sprite, byte *oldBitmap, byte *newBitmap) override;
 	byte *deviceBitmapToDibData(const Graphics::ManagedSurface *bitmap, bool remap, byte color) override;
 	void mapBytes(byte *buffer, uint32 count, const byte *table) override;
+	byte *expandBitmap(byte *bitmap) override;
+	void showPrintDialog(const Graphics::ManagedSurface &page, const Common::String &jobName, bool landscape) override;
 	uint16 createFont(int16 height, const char *face) override;
 	void deleteFont(uint16 font) override;
 	const Graphics::Font *getFont(uint16 font) override;
@@ -587,6 +589,14 @@ byte *EnginePluginHost::deviceBitmapToDibData(const Graphics::ManagedSurface *bi
 
 void EnginePluginHost::mapBytes(byte *buffer, uint32 count, const byte *table) {
 	_engine->utilsLibrary()->mapBytes(buffer, count, table);
+}
+
+byte *EnginePluginHost::expandBitmap(byte *bitmap) {
+	return _engine->resourceLib()->resExpandBitmap(_engine->_file, bitmap);
+}
+
+void EnginePluginHost::showPrintDialog(const Graphics::ManagedSurface &page, const Common::String &jobName, bool landscape) {
+	_engine->showPrintDialog(page, jobName, landscape);
 }
 
 uint16 EnginePluginHost::createFont(int16 height, const char *face) {

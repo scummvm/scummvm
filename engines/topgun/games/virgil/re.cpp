@@ -25,6 +25,8 @@
 #include "common/ustr.h"
 #include "common/util.h"
 
+#include "graphics/managed_surface.h"
+
 #include "gui/message.h"
 
 #include "topgun/games/virgil/re.h"
@@ -210,8 +212,25 @@ uint16 RePlugin::rePrint(uint16 resource, uint16 bitmapOnly, uint16 orientation)
 	if (bitmapOnly == 0 && (!_open || _article.empty()))
 		return 0;
 
-	warning("RePlugin::rePrint(): printing is UNIMPLEMENTED");
-	return 0;
+	if (bitmapOnly == 0) {
+		warning("RePlugin::rePrint(): printing an article is UNIMPLEMENTED");
+		return 0;
+	}
+
+	Common::String jobName = _resources.loadString(kReStringTitle);
+	if (jobName.size() >= kReTitleSize)
+		jobName = jobName.substr(0, kReTitleSize - 1);
+
+	_printing = true;
+
+	Graphics::ManagedSurface *bitmap = createPrintBitmap(resource);
+	if (bitmap)
+		_host->showPrintDialog(*bitmap, jobName, orientation != 0);
+
+	delete bitmap;
+	_printing = false;
+
+	return 1;
 }
 
 void RePlugin::showEncyclopediaLoadError() {

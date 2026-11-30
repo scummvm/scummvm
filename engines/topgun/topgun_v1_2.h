@@ -1212,6 +1212,9 @@ protected:
 	bool textEditAppendChar(uint16 object, byte character);
 	bool refreshTextObjectBitmap(uint16 object);
 
+	// Printing
+	void showPrintDialog(const Graphics::ManagedSurface &page, const Common::String &jobName, bool landscape);
+
 	// INI file
 	Common::String getReleaseName() const;
 	Common::String getPluginSaveFileName(const Common::String &fileName) const;

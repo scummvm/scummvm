@@ -1156,17 +1156,22 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		_expressionStack[_expressionStackPointer - 1] = builtinDeleteResource(_expressionStack[_expressionStackPointer]);
 		break;
 
-	case 104:
-		if (_version >= kVersionV2_0_1 && argc > 1)
+	case 104: {
+		uint16 orientation = 0;
+
+		if (_version >= kVersionV2_0_1 && argc > 1) {
 			_expressionStackPointer--;
+			orientation = _expressionStack[_expressionStackPointer];
+		}
 
 		_expressionStackPointer--;
-		warning("builtinPrintBitmapResource UNIMPLEMENTED");
+		uint16 result = builtinPrintBitmapResource(_expressionStack[_expressionStackPointer], orientation);
 
 		if (_version >= kVersionV1_2_4)
-			_expressionStack[_expressionStackPointer - 1] = 0;
+			_expressionStack[_expressionStackPointer - 1] = result;
 
 		break;
+	}
 
 	case 105: {
 		uint16 previous = _keyHookScript;
