@@ -2221,7 +2221,9 @@ void MctlGraph::detachAllObjects() {
 MessageQueue *MctlGraph::startMove(AniObject *ani, int xpos, int ypos, int fuzzyMatch, int staticsId, bool mirror) {
 	debugC(4, kDebugPathfinding, "MctlGraph::startMove(*%d, %d, %d, %d, %d)", ani->_id, xpos, ypos, fuzzyMatch, staticsId);
 
-	if (!ani->isIdle())
+	// CFPController::MctlStartMove: CanInterruptManQueue, InterruptManQueue, RunQueueWithAni
+	const bool interrupting = g_ngi->_gameVersion >= 201509;
+	if (interrupting ? !ani->canInterruptQueue() : !ani->isIdle())
 		return nullptr;
 
 	if (ani->_flags & 0x100)
@@ -2232,6 +2234,8 @@ MessageQueue *MctlGraph::startMove(AniObject *ani, int xpos, int ypos, int fuzzy
 
 	if (!mq)
 		return nullptr;
+	if (interrupting)
+		ani->interruptQueue();
 
 	// CMctlGraph::StartMove is MakeQueue + RunQueueWithAni: MakeQueue stops a running movement itself (stopMovementToPrev)
 	if (ani->_movement && g_ngi->_gameVersion < 201509) {

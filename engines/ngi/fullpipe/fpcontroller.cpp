@@ -564,7 +564,7 @@ void FPController::onUpdate(uint32 elapsed) {
 
 // CFPController::CanInterruptManQueue; not ported: CMessageQueue::CanInterrupt (interrupt state)
 bool FPController::canInterruptManQueue() const {
-	return hero() && !hero()->_messageQueueId;
+	return hero() && (g_ngi->_gameVersion >= 201509 ? hero()->canInterruptQueue() : !hero()->_messageQueueId);
 }
 
 // CFPController::CheckQueues (hero's queue part: +72, +76, +88, +192) and the swipe flag (+212)
@@ -930,11 +930,18 @@ void FPController::checkInvItem() {
 	int type = -1;
 	if (current && current->_controller)
 		type = current->_controller->getCursorType(cursor->_hotSceneX, cursor->_hotSceneY);
+	const uint itemId = cursor->getObjectId();
+	// --debugflags=info: the item outline on the cursor comes and goes
+	static bool outlineShown = false;
+	const bool outlineOn = type == 102 && itemId;
+	if (outlineOn != outlineShown) {
+		outlineShown = outlineOn;
+		debugC(1, kDebugInfo, "INFO t %u HIGHLIGHT %s item %d at the scene point %d,%d", g_system->getMillis(), outlineOn ? "on" : "off", itemId, (int)cursor->_hotSceneX, (int)cursor->_hotSceneY);
+	}
 	if (type != 102) {
 		_hintedItemId = 0;
 		return;
 	}
-	const uint itemId = cursor->getObjectId();
 	if (!itemId)
 		return;
 	if (itemId != _hintedItemId) {
@@ -1002,11 +1009,11 @@ int FPController::getCursorType(float x, float y) {
 bool FPController::onTap(float tapX, float tapY) {
 	Scene &scene = *_scene;
 	AniObject *hero = g_ngi->_aniMan;
-	if (!hero || hero->_messageQueueId || !scene._motionController)
+	// CFPController::OnMouseLKeyUp does not look at the queue of the hero: the walk interrupts it when it can be interrupted (MctlStartMove, CanInterruptManQueue)
+	if (!hero || !scene._motionController) {
+		debugC(1, kDebugInfo, "INFO t %u TAP %d,%d ignored: hero %p motion controller %p", g_system->getMillis(), (int)tapX, (int)tapY, (void *)hero, (void *)scene._motionController.get());
 		return false;
-	for (const MessageQueue *queue : *g_ngi->_globalMessageQueueList)
-		if (queue->_queueId == QU_SC1_ENTER && !queue->_isFinished)
-			return false;
+	}
 	const Common::Point pos(tapX, tapY);
 	PictureObject *picture = scene.findPictureObjectAtPos(pos.x, pos.y);
 	AniObject *actor = scene.findAniObjectAtPos(pos.x, pos.y);

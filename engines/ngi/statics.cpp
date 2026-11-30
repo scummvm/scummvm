@@ -310,6 +310,21 @@ MessageQueue *AniObject::getMessageQueue() {
 	return g_ngi->_globalMessageQueueList->getMessageQueueById(_messageQueueId);
 }
 
+// CFPController::CanInterruptManQueue (14A0F8)
+bool AniObject::canInterruptQueue() {
+	MessageQueue *queue = getMessageQueue();
+	return !queue || queue->canInterrupt() || queue->_interruptState == 3;
+}
+
+// CFPController::InterruptManQueue: CMessageQueue::Stop, then SetQueue(nullptr)
+void AniObject::interruptQueue() {
+	MessageQueue *queue = getMessageQueue();
+	if (queue) {
+		queue->stop(false);
+		_messageQueueId = 0;
+	}
+}
+
 bool AniObject::trySetMessageQueue(int msgNum, int qId) {
 	if (_messageQueueId || !msgNum) {
 		updateGlobalMessageQueue(qId, _id);

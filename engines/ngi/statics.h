@@ -243,6 +243,10 @@ public:
 	bool setQueue(MessageQueue *msg);
 	void restartMessageQueue(MessageQueue *msg);
 	MessageQueue *getMessageQueue();
+	/** CFPController::CanInterruptManQueue */
+	bool canInterruptQueue();
+	/** CFPController::InterruptManQueue (the part of the hero's queue) */
+	void interruptQueue();
 	bool trySetMessageQueue(int msgNum, int qId);
 	void startMQIfIdle(int qId, int flag);
 
