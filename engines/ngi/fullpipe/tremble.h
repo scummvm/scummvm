@@ -36,13 +36,13 @@ class Interact;
 class ObjectIdList;
 class Scene;
 
-/** CTrembleItem: the shaking effect of one object (an ANI_TREMBLE_EFFECT copy that is drawn over the object). */
+/** CTrembleItem: the shaking effect of one object (an ANI_TREMBLE_EFFECT copy over it) */
 class TrembleItem {
 public:
 	TrembleItem(Scene &scene, GameObject *object, AniObject *effect, int offsetX, int offsetY);
 	~TrembleItem();
 
-	/** the scene owns the effect (Scene::addAni) and removes it when it is destroyed: forget it, used when the scene may be gone */
+	/** the scene owns the effect (Scene::addAni): forget it when the scene may be gone */
 	void detach() { _effect = nullptr; }
 	void setDelay(int delay) { _delay = delay; }
 	/** the effect runs from the delay 0 on and the item is visible until 4000 ms */
@@ -61,11 +61,8 @@ private:
 	int _offsetY;
 };
 
-/**
- * CTremble (the tutorial hint "tap what can be taken"): the objects whose interaction adds an inventory item and the
- * objects listed in tremble.xml shake one after another. tremble.xml: TREMBLES > INT_OBJ / VIS_OBJ with id, scene and
- * offset (a vector).
- */
+/** CTremble (tutorial hint: tap what can be taken): objects with an item interaction and those of
+    tremble.xml (INT_OBJ / VIS_OBJ: id, scene, offset) shake one after another */
 class Tremble {
 public:
 	Tremble();
@@ -73,16 +70,16 @@ public:
 
 	bool init(const Common::Path &path, const ObjectIdList &ids);
 
-	/** CFPController::OnUpdate; idle: the tutorial is completed, none is shown and the scene lets the hero be moved */
+	/** CFPController::OnUpdate; idle: no tutorial is shown and the hero can be moved */
 	void onUpdate(uint32 elapsed, bool idle);
-	/** CFPController::OnHide: forgets the items of the scene that is left (the destructor only forgets them, the scenes may be gone) */
+	/** CFPController::OnHide: forgets the items of the scene that is left */
 	void onHide();
 	/** CFPController::OnRenderBottom / OnRenderTop */
 	void preRender();
 	void postRender();
 
 	// the XML data
-	Common::Array<uint16> _interactionObjects; // INT_OBJ: always shake when the object has any runnable interaction
+	Common::Array<uint16> _interactionObjects; // INT_OBJ: always shake
 	Common::Array<uint16> _visibleObjects;     // VIS_OBJ: shake while visible
 	Common::HashMap<uint16, int> _visibleScene; // VIS_OBJ scene
 	Common::HashMap<uint16, Common::Point> _offsets;

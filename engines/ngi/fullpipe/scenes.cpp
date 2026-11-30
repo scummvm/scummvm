@@ -566,7 +566,7 @@ bool NGIEngine::initSceneLogic(Scene *scene, int entranceId) {
 	}
 }
 
-// Android calls the scene controller's OnUpdate(ms) every frame; the shared scene handler gets the same as kMsgUpdate
+// Android calls the controller's OnUpdate(ms) every frame; the scene handler gets kMsgUpdate
 // with the elapsed milliseconds in _param.
 void NGIEngine::updateSceneLogic(uint32 elapsed) {
 	// CFPController::OnUpdate
@@ -619,7 +619,7 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 			if (!source)
 				return false;
 			if (ref.type & 2) {
-				// ADDPIC: the picture of this scene, else the one of the source scene, else a copy of it that the source scene owns
+				// ADDPIC: the picture of this scene, else the source scene's, else a copy it owns
 				PictureObject *picture = scene->findPictureObjectById(ref.objectId, ref.copyId);
 				if (!picture) {
 					picture = source->findPictureObjectById(ref.objectId, ref.copyId);

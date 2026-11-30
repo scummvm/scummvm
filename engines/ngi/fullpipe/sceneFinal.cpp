@@ -127,7 +127,7 @@ void sceneHandlerFinal_fallCoin() {
 }
 
 void updateMusic() {
-	if (g_vars->sceneFinal_trackHasStarted && !g_ngi->_mixer->isSoundHandleActive(g_ngi->_soundStream1)) { // loop music
+	if (g_vars->sceneFinal_trackHasStarted && !g_ngi->_mixer->isSoundHandleActive(g_ngi->_soundStream1)) {
 		sceneHandlerFinal_startMusic("track16.ogg");
 	}
 }

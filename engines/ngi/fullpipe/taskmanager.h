@@ -36,9 +36,8 @@ namespace NGI {
 
 class ObjectIdList;
 
-// The task list of the 2015 revision (CTask, CTaskManager, data/tasks.xml): what the player has to find, the hints
-// of each task and the hint timer. The task and hint texts (CHyperText) and the notebook that shows them
-// (CNotebookController) are not ported yet, see the warnings.
+// The task list of 2015 (CTask, CTaskManager, data/tasks.xml): tasks, hints and the hint timer.
+// Texts (CHyperText) and the notebook (CNotebookController) are not ported yet, see the warnings
 
 // CTask::HINT
 struct TaskHint {

@@ -287,8 +287,8 @@ GameObject::GameObject(GameObject *src) {
 	_filter = src->_filter;
 }
 
-// The top left corner and the size of the texture of a picture or the current phase of an animation, drawn as in
-// PictureObject::render and AniObject::render. false when there is nothing to draw.
+// Top left and size of the texture of a picture or the current animation phase, as in
+// PictureObject::render and AniObject::render; false when there is nothing to draw
 static bool textureQuad(const GameObject *object, Common::Point &topLeft, Dims &size, Common::Point &anchor) {
 	anchor = Common::Point();
 	if (object->_objtype == kObjTypePictureObject) {
@@ -688,8 +688,8 @@ void Texture::blitTo(Graphics::ManagedSurface &target, const Common::Point &posi
 		target.blitFrom(*_bitmap->_surface, origin);
 }
 
-// CTexture::Render (no rotation) and CTexture::RenderRotate: the quad is texture size times the scale, positioned by its top left
-// corner, and the rotation turns it about its center. The window (u0, v0, u1, v1) selects the part of the texture that is drawn.
+// CTexture::Render (no rotation) and RenderRotate: texture size times the scale at the top left,
+// rotation about the center; the window (u0, v0, u1, v1) picks the drawn part of the texture
 void Texture::blitTo(Graphics::ManagedSurface &target, const Common::Point &position, const RenderParams &params) const {
 	if (!_bitmap || !_bitmap->_surface)
 		return;

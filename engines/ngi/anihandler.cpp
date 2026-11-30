@@ -30,8 +30,8 @@
 
 namespace NGI {
 
-// CMovement::GetMovementSize of the 2015 revision measures from sprite center to sprite center (Movement::getCenterMovementSize).
-// The plan of a walk must use one unit: the cycles, the transitions of seekWay and the offsets of makeRunQueue.
+// CMovement::GetMovementSize of 2015 measures center to center (Movement::getCenterMovementSize);
+// a walk plan (cycles, seekWay transitions, makeRunQueue offsets) must use one unit
 static Common::Point moveSize(Movement *mov, int idx, int dynidx) {
 	return g_ngi->_gameVersion >= 201509 ? mov->getCenterMovementSize(idx, dynidx) : mov->getMovementSize(idx, dynidx);
 }
@@ -187,8 +187,8 @@ void AniHandler::resetData(int objId) {
 	Common::Array<Statics *> staticsList(obj->_staticsList);
 	Common::Array<Movement *> movements(obj->_movements);
 	if (g_ngi->_gameVersion >= 201509) {
-		// CAniObject keeps both in a std::map<id, ...> and CAniHandler::ResetData walks them with FindStatic/FindMovement: ascending
-		// id order. seekWay keeps the first of two equal chains, so the order decides which movements are used.
+		// CAniObject keeps both in a std::map<id, ...> and CAniHandler::ResetData walks them in id order;
+		// seekWay keeps the first of two equal chains, so the order decides which movements are used
 		Common::sort(staticsList.begin(), staticsList.end(), [](Statics *a, Statics *b) { return (uint16)a->_staticsId < (uint16)b->_staticsId; });
 		Common::sort(movements.begin(), movements.end(), [](Movement *a, Movement *b) { return (uint16)a->_id < (uint16)b->_id; });
 	}
@@ -653,7 +653,7 @@ int AniHandler::getNumMovements(int objectId, int idx1, int idx2) {
 }
 
 Common::Point AniHandler::getNumCycles(Movement *mov, int x, int y, int *mult, int *len, int flag) {
-	// CAniHandler::GetNumCycles measures with CMovement::GetMovementSize, the center displacement of the 2015 revision
+	// CAniHandler::GetNumCycles measures with CMovement::GetMovementSize (center displacement, 2015)
 	const bool centered = g_ngi->_gameVersion >= 201509;
 	auto size = [&](int idx, int dynidx) {
 		return moveSize(mov, idx, dynidx);

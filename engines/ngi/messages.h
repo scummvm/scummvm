@@ -37,13 +37,7 @@ enum QueueFlags {
 	kBehaviorQueue = 8
 };
 
-/**
- * Kinds of commands (Message::_cmd), in the numbering of the Windows engine.
- *
- * The Android build numbers its command types differently (CMessageQueue::Execute: SHOW is 1,
- * HIDE 2, START_MOVEMENT 3, ...): the XML loader translates them. Names with an Android
- * counterpart use its command names, the others are named after what their handler does.
- */
+/** Kinds of commands (Message::_cmd), Windows numbering; the loader translates Android ones */
 enum CommandKind {
 	kCmdNone = 0,
 	kCmdStartMovement = 1,        // Android START_MOVEMENT
@@ -83,14 +77,7 @@ enum CommandKind {
 	kCmdSetLogic = 66
 };
 
-/**
- * Messages of the kCmdMessage command (_messageNum) that the engine itself posts or handles,
- * as opposed to the per-scene MSG_* ids of the id list (constants.h).
- *
- * Android has no numbers for them: input arrives through the On* handlers of the controllers,
- * and the few named ones are strings handled by CFPController::OnMessage. Only kMsgResetDest
- * has an original name (MSG_RESETDEST), the others are named after what they do.
- */
+/** Messages of kCmdMessage (_messageNum) that the engine handles itself, not the scene MSG_* ids */
 enum MessageKind {
 	kMsgAniMovementStarted = 23,  // posted by AniObject::startMovement / startSliding
 	kMsgAniMovementEnded = 24,    // posted by AniObject::stopMovement
@@ -100,7 +87,7 @@ enum MessageKind {
 	kMsgLButtonDown = 29,
 	kMsgLButtonUp = 30,
 	kMsgMouseMove = 31,
-	kMsgUpdate = 33,              // Windows: once per frame to all handlers; Android: scene handler only, _param is the elapsed ms (OnUpdate(dt))
+	kMsgUpdate = 33,              // Windows: all handlers; Android: scene handler only, _param in ms
 	kMsgKeyDown = 36,             // also keymapper actions, _param is the action or key
 	kMsgKeyUp = 37,
 	kMsgPreloadScene = 61,
@@ -308,7 +295,7 @@ class MessageQueue : public CObject {
 	bool checkGlobalExCommandList2();
 
 	int calcDuration(AniObject *obj);
-	/** CMessageQueue::GetCommandNumByType: the index of the first command of this kind, -1 when there is none */
+	/** CMessageQueue::GetCommandNumByType: index of the first command of this kind, -1 if none */
 	int getCommandNumByType(int kind);
 	/** CMessageQueue::CanInterrupt (10C7A0): state 0 allows it, 1 while no START_MOVEMENT is left */
 	bool canInterrupt();

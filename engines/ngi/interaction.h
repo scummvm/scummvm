@@ -55,7 +55,7 @@ class Interact : public CObject {
 	int _weight;
 	uint _flags;
 	Common::String _actionName;
-	float _activity = 1.0f; // Android CInteract act: below 0.9999 the interaction cannot run (SET_ACTIVE_INTERACTION)
+	float _activity = 1.0f; // CInteract act: below 0.9999 the interaction cannot run
 
 	// CInteract fields at _gameVersion >= 201509; _messageQueue (+24) belongs to the scene
 	/** +12: child DESCRIPTION of the XML node */
@@ -189,13 +189,12 @@ public:
 	/** CInteractionController::Init (108054): restores ves, act and importance */
 	void init();
 
-	// CInteractionController::SetActive: the first interaction with this name (in the scene and for the object,
-	// when given) gets its activity set to act, or increased by add when add is not 0
+	// CInteractionController::SetActive: the first interaction with this name sets act, or adds it
 	bool setActive(const Common::String &name, int sceneId, int objectId, float act, float add);
 	/** CInteractionController::SetVes (106DC8) */
 	bool setVes(const Common::String &name, int sceneId, int objectId, int weight);
 
-	/** CInteractionController::GetAllRunableInteractions: the interactions of the visible objects of the scene that can run now */
+	/** CInteractionController::GetAllRunableInteractions: those of visible objects that can run */
 	void getAllRunnableInteractions(Scene *scene, Common::Array<Interact *> &result);
 };
 

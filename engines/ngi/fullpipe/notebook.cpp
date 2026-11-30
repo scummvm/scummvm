@@ -103,7 +103,7 @@ Foil::Foil(int x, int y, int width, int height) : _x(x), _y(y) {
 		_covered.push_back(true);
 		_angles.push_back(g_ngi->_rnd.getRandomNumber(180)); // CFoil: a random angle up to pi
 	}
-	// The picture of a piece is centered on its cell: the area starts half a piece before the first one
+	// the piece picture is centered on its cell
 	_area = Common::Rect(x - kPiece / 2, y - kPiece / 2, x + _columns * kPiece + 1, y + _rows * kPiece + 1);
 }
 
@@ -223,7 +223,7 @@ bool Notebook::isTimerShowing() const {
 	return g_ngi->_taskManager->getTime() != -1;
 }
 
-// CNotebookController::SortTasks: the tasks of the active chapter that were started, by their number
+// CNotebookController::SortTasks: started tasks of the active chapter, by number
 void Notebook::sortTasks() {
 	_tasks.clear();
 	const int chapter = g_ngi->_chapterManager->getActiveChapter();
@@ -285,7 +285,7 @@ bool Notebook::isAllTasksClosed() const {
 	return true;
 }
 
-// CNotebookController::CheckAngles: the stamp of a closed task is tilted by a random angle that is not close to 0
+// CNotebookController::CheckAngles: a closed task's stamp gets a random tilt away from 0
 // and differs by more than 10 degrees from the one before when they lean the same way
 void Notebook::checkAngles() {
 	if (_tasks.size() < _angles.size())
@@ -347,7 +347,7 @@ void Notebook::blockHints() {
 	}
 }
 
-// CNotebookController::UnblockNextHint: the timer is over, the next hint of every open task can be shown
+// CNotebookController::UnblockNextHint: timer over, the next hint of every open task is allowed
 void Notebook::unblockNextHint() {
 	for (Task *task : _tasks) {
 		if (task->_state == Task::kStateClosed)
@@ -388,8 +388,7 @@ void Notebook::showHint(int index) {
 	if (!task)
 		return;
 
-	// The hints cost the achievements ACHIEVEMENT_HELPLESS_CHAPTER_n and ACHIEVEMENT_HELPLESS_FINISH points
-	// (CAchievementsManager::BlockActivatingCounter, 50 in chapter 1 and 100 later)
+	// the hints cost ACHIEVEMENT_HELPLESS_CHAPTER_n / _FINISH points (50 or 100)
 	const int chapter = g_ngi->_chapterManager->getActiveChapter();
 	const int blocked = chapter == 1 ? 50 : 100;
 	g_ngi->_achievementsManager->blockActivatingCounter(Common::String::format("ACHIEVEMENT_HELPLESS_CHAPTER_%d", chapter), blocked);
@@ -415,7 +414,7 @@ void Notebook::showHint(int index) {
 	}
 }
 
-// CNotebookController::ShowGiveButtonHint: the button for more hints is offered while the timer runs
+// CNotebookController::ShowGiveButtonHint: the more-hints button is offered while the timer runs
 void Notebook::showGiveButtonHint(bool timerShowing) {
 	const Task *task = currentTask();
 	if (!timerShowing || isAllTasksClosed() || !task || task->_state == Task::kStateClosed) {
@@ -425,7 +424,7 @@ void Notebook::showGiveButtonHint(bool timerShowing) {
 	}
 }
 
-// CNotebookController::UpdateBookMarks: the tabs on the left (the dialog draws them) and the buttons
+// CNotebookController::UpdateBookMarks: the left tabs (drawn by the dialog) and the buttons
 void Notebook::updateBookMarks() {
 	// The tabs (PIC_INV_BOOKMARK_L / _ACT) are at x 60 and y 117 + 45 * i
 	_bookmarks.clear();
@@ -450,7 +449,7 @@ void Notebook::updateBookMarks() {
 	} else {
 		setElementVisible("GIVE_HINT", false);
 		setBonusesVisible(false);
-		const bool paged = _page == kPageCatalog; // the pages of the catalog (CCatalogManager is not ported)
+		const bool paged = _page == kPageCatalog; // CCatalogManager is not ported
 		setElementVisible("BTN_TASK_PREV", paged);
 		setElementVisible("BTN_TASK_NEXT", paged);
 	}

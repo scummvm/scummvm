@@ -64,7 +64,7 @@ public:
 	int getFontHeight() const override { return _lineHeight; }
 	int getMaxCharWidth() const override { return _maxWidth; }
 	int getCharWidth(uint32 chr) const override;
-	// CFont::GetSize: the outline ("0.5" in many fonts) makes the width fractional, the text is laid out with it
+	// CFont::GetSize: the outline makes the width fractional
 	float getCharAdvance(uint32 chr) const;
 	int getKerningOffset(uint32 left, uint32 right) const override;
 	Common::Rect getBoundingBox(uint32 chr) const override;

@@ -147,7 +147,7 @@ private:
 
 } // End of anonymous namespace
 
-// CScene::Message to the notebook scene: its controller (CNotebookController::OnMessage) keeps the task list
+// CScene::Message to the notebook scene (CNotebookController::OnMessage)
 void notifyNotebook(const char *message, const Common::String &param) {
 	if (g_ngi->_notebook)
 		g_ngi->_notebook->onMessage(message, param, nullptr);
@@ -221,7 +221,7 @@ void Task::unblockHint(int index) {
 		_hints[index].blocked = false;
 }
 
-// The original also writes for a closed task when the index is out of range, which is a bug: ignored
+// the original writes out of range for a closed task (a bug): ignored
 void Task::blockHint(int index) {
 	if (index >= 0 && index < (int)_hints.size())
 		_hints[index].blocked = true;
@@ -310,7 +310,7 @@ bool TaskManager::init(const Common::Path &path, const ObjectIdList &objectIds) 
 	}
 
 	if (g_ngi->_notebook)
-		g_ngi->_notebook->sortTasks(); // the original ends CTaskManager's xml loading with CNotebookController::SortTasks
+		g_ngi->_notebook->sortTasks(); // ends the xml loading in the original
 	return true;
 }
 
@@ -361,7 +361,7 @@ void TaskManager::activateTask(Task *task) {
 		return;
 
 	if (isTaskActivated(task->_id)) {
-		// The original tells the notebook again when its list lacks the task (CNotebookController::IsExistTask)
+		// the original tells the notebook again when it lacks the task (IsExistTask)
 		warnOnce("CTaskManager::ActivateTask of an activated task: notebook list is not ported");
 		return;
 	}
@@ -449,7 +449,7 @@ void TaskManager::stopTimer() {
 	_timer = -1;
 }
 
-// CTaskManager::GetSystemTimeInMSeconds uses the wall clock; the monotonic clock does the same job in a session
+// CTaskManager::GetSystemTimeInMSeconds (wall clock there)
 uint32 TaskManager::getSystemTimeMs() const {
 	return g_system->getMillis();
 }
@@ -525,7 +525,7 @@ int TaskManager::getHintUsedNumItem(int chapter, const Common::String &itemFind,
 	return count;
 }
 
-// CTaskManager::ShowActiveTaskDialog: the notebook, with the tutorial flag of CNotebookController::SetTutorial
+// CTaskManager::ShowActiveTaskDialog
 void TaskManager::showActiveTaskDialog(bool tutorial) {
 	g_ngi->_notebook->setTutorial(tutorial);
 	g_ngi->pushScene(SC_NOTEBOOK);

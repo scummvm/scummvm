@@ -136,7 +136,7 @@ private:
 			return true;
 
 		if (node->depth == 2 && (node->name == "Test_walk" || node->name == "Test_Ladder")) {
-			// One variable per object: ANI_MAN has Test_Ladder (CMctlLadder::FillData) and then Test_walk (CMctlGraph::FillData)
+			// One variable per object: ANI_MAN has Test_Ladder (CMctlLadder) and then Test_walk (CMctlGraph)
 			GameVar *object = _walkData.getSubVarByName(parent->name);
 			if (!object)
 				object = _walkData.addSubVarAsInt(parent->name, 0);
@@ -213,8 +213,7 @@ private:
 	}
 };
 
-// data.xml: per-scene data (flies, cursors, scroll borders). It is stored in the layout of the Windows game
-// variables (SC_N / Fliers / flyIdleRegion ...) so the shared scene code reads it unchanged.
+// data.xml: per-scene data (flies, cursors, scroll borders), in the Windows variable layout
 class XMLSceneDataParser : public Common::XMLParser {
 public:
 	explicit XMLSceneDataParser(GameVar &root) : _root(root) {}
@@ -1030,8 +1029,7 @@ private:
 		_inventoryNodes.push_back(child);
 	}
 
-	// CScene::SetXmlData ADDPIC: a picture of another scene (usually SC_COMMON) shown in this one; the attributes that are given
-	// replace its position, z and flags when the scene is entered (see GameLoader::doSetScene, like ADDANI)
+	// CScene::SetXmlData ADDPIC: a picture of another scene; given attributes override on entry
 	bool parserCallback_ADDPIC(ParserNode *node) {
 		PicAniInfo ref;
 		ref.type = 2;
@@ -1144,8 +1142,7 @@ private:
 		return true;
 	}
 
-	// ITEM of ZCONTROLLER (CZController::CZController): IdScene names the scene of an object that is not in this one.
-	// The ITEM of PRELOAD is skipped with its parent.
+	// ITEM of ZCONTROLLER (CZController::CZController); the ITEM of PRELOAD is skipped with its parent
 	bool parserCallback_ITEM(ParserNode *node) {
 		if (getParentNode(node)->name == "PRELOAD") {
 			// CPreloadManager::AddItems (11AB0C): the scene, the animation and the movement
@@ -1326,7 +1323,7 @@ private:
 			return false;
 
 		picture->_picture = new Texture();
-		// CPictureObject ignores a "scene" attribute (sc_19 has one that names scene 18 while the texture is in scene 19).
+		// CPictureObject ignores a "scene" attribute (sc_19 names scene 18 while the texture is in 19)
 		const Common::String resource = Common::String::format("%08hu/%08hu",
 			getParentNode(node)->name == "INVENTORY" ? 0 : static_cast<uint16>(_scene._sceneId), static_cast<uint16>(picture->_id));
 		loadTexture(*picture->_picture, resource, isLocalized(*node));
@@ -1509,8 +1506,7 @@ private:
 		if (idProperty) {
 			int16 id;
 			if (!readId(node->values.getValOrDefault(idProperty), id)) {
-				// The shipped data names a few movements that exist nowhere (MV_MAN6_PUSHBUTTON, ...). The original
-				// resolves them to id 0 and does nothing, so the command is dropped.
+				// the data names movements that exist nowhere (MV_MAN6_PUSHBUTTON ...); the original uses id 0
 				warning("Dropping %s command with unknown %s '%s'", kind.c_str(), idProperty, node->values.getValOrDefault(idProperty).c_str());
 				return true;
 			}
@@ -1557,7 +1553,7 @@ private:
 		// XML bit 0 and NGI runtime bit 2 both mean visible.
 		object._flags = (object._objectFlags & 1) ? 4 : 0;
 		object._cnum = _objectOrder++;
-		// CVisibleObject::Init. fitTo shifts the object by the widescreen offsets of CRender, which are 0 at the base size.
+		// CVisibleObject::Init: fitTo shifts by the CRender widescreen offsets (0 at the base size)
 		object._rotation = strtof(node.values.getValOrDefault("rot").c_str(), nullptr);
 		object._hitAlpha = atoi(node.values.getValOrDefault("hitAlpha", "128").c_str());
 		object._filter = atoi(node.values.getValOrDefault("filter").c_str());
@@ -1859,8 +1855,7 @@ static void setManSpeed(GameVar *gameVar, float speed) {
 }
 
 Common::Error GameLoader::loadXML(const Common::Path &projectPath, const SceneTag *&start, int &width, int &height) {
-	// XML projects may ship in zip containers (the 2015 build: an APK and an OBB), later entries win, so the
-	// containers are added in reverse order of the detection entry. Loose files in the game directory also work.
+	// XML projects may ship in zip containers (APK and OBB), later entries win: added in reverse order
 	const auto &files = g_ngi->_gameDescription->desc.filesDescriptions;
 	const Common::FSNode gameDirectory(ConfMan.getPath("path"));
 	int fileCount = 0;

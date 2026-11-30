@@ -29,10 +29,7 @@ namespace NGI {
 
 class GameObject;
 
-/**
- * CZController (XML ZCONTROLLER of a scene): keeps the objects in front of or behind each other by the bottom edge of
- * their pictures (the one lower on the screen is drawn in front). Not used by the 2015 data, so it is untested.
- */
+/** CZController (XML ZCONTROLLER): orders objects by bottom edge. Untested */
 class ZController {
 public:
 	struct Item {
@@ -40,7 +37,7 @@ public:
 		int startY;     // the bottom edge, recomputed every update when changeY
 		bool changeZ;   // the object gets its z from the order
 		bool changeY;   // the bottom edge follows the object
-		bool pending;   // startY is taken from the object at the first update (its texture is not known when the XML is read)
+		bool pending;   // startY is read from the object at the first update (no texture yet at XML load)
 	};
 
 	/** CZController::CZController, one ITEM */

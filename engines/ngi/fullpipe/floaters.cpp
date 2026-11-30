@@ -114,8 +114,8 @@ void FlyPack::addFly(Scene *sc, int x, int y, int priority, int flags) {
 }
 
 void FlyPack::onUpdate(uint32 elapsed) {
-	// Android (CFlyPack::OnUpdate) keeps the Windows logic but runs on milliseconds: the idle time and the step
-	// (speed * elapsed) scale with the frame time, 83 ms per Windows tick (16600 = 200 * 83, 1660 = 20 * 83).
+	// CFlyPack::OnUpdate runs on milliseconds: idle time and step scale with the frame time,
+	// 83 ms per Windows tick (16600 = 200 * 83, 1660 = 20 * 83)
 	const bool android = g_ngi->_gameVersion >= 201509; // millisecond timers, see CFlyPack::OnUpdate
 	const double minSpeed = android ? 0.02 : 2.0;
 

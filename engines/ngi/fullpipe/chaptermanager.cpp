@@ -44,7 +44,7 @@ namespace NGI {
 
 namespace {
 
-// chapter.xml: CHAPTERS / CHAPTER (START, FINISH, CHARACTERS / CHARACTER); CHAPTER_CONTROLLER is read by the dialog
+// chapter.xml: CHAPTERS / CHAPTER (START, FINISH, CHARACTERS); CHAPTER_CONTROLLER is for the dialog
 class ChapterXmlParser : public Common::XMLParser {
 public:
 	Common::Array<Chapter> _chapters;
@@ -68,7 +68,7 @@ private:
 				KEY_END()
 			KEY_END()
 		KEY_END()
-		// a second top-level element after CHAPTERS, read by the dialog (CChapterController::ReadSettingsXml)
+		// read by the dialog (CChapterController::ReadSettingsXml)
 		XML_KEY(CHAPTER_CONTROLLER)
 			XML_PROP(text_appearance, false)
 			XML_PROP(char_delay, false)
@@ -84,8 +84,7 @@ private:
 	bool parserCallback_CHAPTER(ParserNode *node) {
 		Chapter chapter;
 		chapter._id = node->values["id"];
-		// countShow of the XML is kept here: CChapterManager::Init reads "m_countShow", which no data has (0), and only
-		// CChapter::LoadParam reads "countShow"
+		// CChapterManager::Init reads "m_countShow" (no data has it), CChapter::LoadParam "countShow"
 		chapter._countShow = atoi(node->values.getValOrDefault("countShow").c_str());
 		_chapters.push_back(chapter);
 		return true;

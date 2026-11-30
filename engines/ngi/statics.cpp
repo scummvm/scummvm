@@ -154,7 +154,6 @@ AniObject::AniObject(AniObject *src) : GameObject(src) {
 
 		if (src->_movements[i]->_currMovement) {
 			// This is weird code. Logically it should be
-			// newmov = new Movement(src->getMovement(src->getMovementIdById(src->_movements[i]->_id)), this);
 			newmov = new Movement(getMovement(src->getMovementIdById(src->_movements[i]->_id)), this);
 			newmov->_id = src->_movements[i]->_id;
 		} else {
@@ -950,7 +949,6 @@ bool AniObject::updateAnimation(int counterdiff) {
 				setPos(_movement->_x, _movement->_y);
 				_counter = _initialCounter;
 				_movement->_curPhase->enter(_id);
-			// Android ends the movement as soon as the next statics takes over.
 			} else if (timedMovement && _movement->_cycled && _movement->_curFrame >= lastFrame) {
 				_movement->setFrame(0, _flags & 8);
 				setPos(_movement->_x, _movement->_y);
@@ -1207,9 +1205,8 @@ L12:
 	}
 }
 
-// CMovement::Stop of a movement that is cut before its last phase (a walk after a partial cycle): the ending statics
-// goes to the origin of the current phase plus the last step of the movement (mirrored: backwards). Nothing of the
-// unplayed phases is added. A statics is placed by its anchor, the origin plus its some-offset.
+// CMovement::Stop of a movement cut before its last phase (a walk): the end statics goes to
+// the phase origin plus the last step (mirrored: backwards)
 void AniObject::stopCutMovement(const Common::Point &pending) {
 	Statics *statics = _movement->_nextStatic;
 	const bool mirrored = (_flags & 8) != 0;
@@ -1220,7 +1217,7 @@ void AniObject::stopCutMovement(const Common::Point &pending) {
 	_statics = statics;
 	_movement = nullptr;
 	_targetFrame = -1;
-	// A statics is placed by its anchor: mirrored, the sprite extends to the right of the anchor by the some-offset
+	// the statics is placed by its anchor; mirrored, the sprite extends right of it by the some-offset
 	setPos(mirrored ? originX - some.x : originX + some.x, originY + some.y);
 }
 
@@ -1232,9 +1229,8 @@ bool AniObject::isSlidingEnd(float endX, float endY) const {
 	return _movement->_cycled;
 }
 
-// CAniObject::StopMovementToPrev (movement stopped by a new walk or a script): the object goes back to the previous statics of the
-// running movement, keeping the horizontal center of the sprite; the vertical position is that of the statics at the start of the
-// movement (the movement origin minus the steps taken since: the phase offsets and the sliding steps).
+// CAniObject::StopMovementToPrev: back to the previous statics, same horizontal center; the y is
+// that of the movement start minus the steps taken since
 void AniObject::stopMovementToPrev(bool keepSounds, bool exact) {
 	if (!_movement || !(_flags & 1))
 		return;
@@ -1273,7 +1269,7 @@ void AniObject::stopMovementToPrev(bool keepSounds, bool exact) {
 	if (mov->_mirrorPrev)
 		_flags ^= 8;
 
-	// Anchor of the statics for the kept center: left edge + some-offset, mirrored right edge - some-offset
+	// anchor for the kept center: left + some-offset, mirrored right - some-offset
 	const bool nowMirrored = (_flags & 8) != 0;
 	setPos(nowMirrored ? centerX + previous.x / 2 - some.x : centerX - previous.x / 2 + some.x, originY + some.y);
 
@@ -1903,7 +1899,7 @@ bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseId
 	if (timedMovement && _movement && (_flags & 1)) {
 		debugC(1, kDebugInfo, "INFO t %u movement %d of %d is started while %d runs (frame %d of %d, queue %d, new queue %d)", g_system->getMillis(), movementId, _id,
 			_movement->_id, _movement->_curFrame, (int)_movement->_phases.size(), _queue ? _queue->_id : 0, messageQueueId);
-		stopMovementToPrev(false); // CAniObject::StartMovement: a running movement is rewound to its previous statics first
+		stopMovementToPrev(false); // CAniObject::StartMovement: rewind a running movement first
 	}
 
 	if (mov == _movement) {
@@ -1922,7 +1918,6 @@ bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseId
 	if (!timedMovement)
 		reverse = (_flags & 0x40) != 0;
 	if (timedMovement && !_movement) {
-		// SetStatic reflects a change of facing about the old texture's center.
 		const bool startMirror = reverse ? mov->_mirrorNext : mov->_mirrorPrev;
 		const bool prevMirror = mirror != startMirror;
 		if (_statics && prevMirror != ((_flags & 8) != 0)) {
@@ -2378,8 +2373,8 @@ Common::Point Movement::getCurrDynamicPhaseXY() const {
 }
 
 Common::Point Movement::getCenterMovementSize(int idx, int dynidx) {
-	// CMovement::GetMovementSize: the displacement of the sprite center, from the start (idx 0: the previous
-	// statics, idx 1: the current phase) to the phase dynidx (-1: the end). Same terms as getCenterDisplacement.
+	// CMovement::GetMovementSize: displacement of the sprite center from the start (idx 0:
+	// previous statics, idx 1: current phase) to the phase dynidx (-1: the end)
 	const int last = (int)_phases.size() - 1;
 	const int target = dynidx < 0 || dynidx > last ? last : dynidx;
 	Dims startSize;
@@ -2437,13 +2432,13 @@ Common::Point Movement::getMovementSize(int idx, int dynidx) {
 }
 
 void Movement::getCenterDisplacement(float &dx, float &dy) const {
-	// XML steps move texture origins. The Android motion graph measures center to center.
+	// XML steps move texture origins, the Android motion graph measures center to center
 	const Dims prev = _prevStatic->getDimensions();
 	const Dims next = _nextStatic->getDimensions();
 	dx = _prevStepX + (next.x - prev.x) * 0.5f;
 	dy = _prevStepY + (next.y - prev.y) * 0.5f;
-	// Starting the movement uses the previous step in place of frame zero's offset.
-	// The last offset in the engine's phase list is the step into the ending statics.
+	// the start uses the previous step instead of frame zero's offset; the last offset
+	// is the step into the end statics
 	for (uint i = 1; i < _framePosOffsets.size(); ++i) {
 		dx += _framePosOffsets[i].x;
 		dy += _framePosOffsets[i].y;

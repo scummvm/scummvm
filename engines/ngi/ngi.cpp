@@ -467,8 +467,7 @@ Common::Error NGIEngine::run() {
 		Common::Keymapper *mapper = _system->getEventManager()->getKeymapper();
 		mapper->disableAllGameKeymaps();
 		mapper->setGameKeymapState("ngi-default", true);
-		// Debugging aid: --boot-param=N starts in scene N (1 to 38) instead of the intro.
-		// The scene is entered through its first entrance, so the hero is placed and the entry queue runs.
+		// Debugging aid: --boot-param=N starts in scene N (1 to 38) through its first entrance
 		int startEntranceId = 0;
 		startSceneId = start->_sceneId;
 		if (ConfMan.getInt("boot_param")) {

@@ -968,8 +968,8 @@ void Scene::render(bool clear) {
 
 		sortRenderables(visibleObjects);
 
-		// CScene::Render: the controller draws its bottom layer, then come the objects with z >= 0 (sorted from the back to the
-		// front), the scene hook (OnRender), the GUI, the physics, the objects with z < 0 and the top layer of the controller
+		// CScene::Render: controller bottom layer, objects with z >= 0, OnRender hook, GUI, physics,
+		// objects with z < 0, controller top layer
 		if (_controller)
 			_controller->onRenderBottom(Common::Point(_x, _y));
 		bool renderedLayer = false;
@@ -1014,8 +1014,8 @@ void Scene::render(bool clear) {
 	drawContent(-1, priority, false);
 }
 
-// CScene::RenderDbg, CVisibleObject::RenderDbg (a red outline of the quad), CHitregionObject::RenderDbg (a green outline of the region),
-// CZController::RenderDbg
+// CScene::RenderDbg, CVisibleObject::RenderDbg (red quad outline),
+// CHitregionObject::RenderDbg (green region outline), CZController::RenderDbg
 void Scene::renderDebug() {
 	Graphics::ManagedSurface &target = g_ngi->_backgroundSurface;
 	const uint32 red = target.format.RGBToColor(255, 0, 0);
@@ -1336,7 +1336,7 @@ void Scene::renderMiddleLayer() {
 	if (_guiManager)
 		_guiManager->render(g_ngi->_backgroundSurface);
 	if (_physListener)
-		_physListener->render(); // CPhysListener::Render does nothing, the physical objects are drawn as objects
+		_physListener->render(); // CPhysListener::Render does nothing, objects draw themselves
 }
 
 void Scene::updateScrolling() {
@@ -1636,7 +1636,7 @@ bool Scene::updateObjects(int counterdiff) {
 		changed |= _guiManager->update(counterdiff);
 	for (uint i = 0; i < _renderableAnis.size(); i++)
 		changed |= _renderableAnis[i]->update(counterdiff);
-	// CScene::Update: after the objects and the GUI come the physics, the 8 direction controller and the z controller
+	// CScene::Update: after the objects and the GUI: physics, 8 direction controller, z controller
 	if (_physListener)
 		_physListener->update(counterdiff);
 	if (_zController)

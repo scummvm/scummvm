@@ -34,9 +34,8 @@ namespace NGI {
 
 class Task;
 
-// A cover over a hint that is scratched off with the pointer (CFoil): a grid of 18 pixel pieces. The hint counts as
-// revealed when a tenth of the pieces is gone; the same grid is cleaned in a zigzag when the hint is revealed for the
-// player (CFoil::NextPoint).
+// CFoil: a cover over a hint, scratched off with the pointer; a grid of 18 pixel pieces,
+// the hint counts as revealed when a tenth of them is gone
 class Foil {
 public:
 	static const int kPiece = 18;

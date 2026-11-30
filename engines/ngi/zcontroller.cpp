@@ -35,7 +35,7 @@ void ZController::addItem(GameObject *object, int startY, bool changeZ, bool cha
 	item.startY = startY;
 	item.changeZ = changeZ;
 	item.changeY = changeY;
-	// the original takes the bottom edge when the object has neither a start value nor follows its position
+	// the original takes the bottom edge if there is no start value and no follow
 	item.pending = !changeY && startY == 0;
 	_items.push_back(item);
 }

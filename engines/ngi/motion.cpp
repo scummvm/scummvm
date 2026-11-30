@@ -38,8 +38,8 @@ bool MotionController::load(MfcArchive &file) {
 
 void MotionController::lockLink(const char *linkName, bool enable) {
 	if (g_ngi->_gameVersion >= 201509) {
-		// CMctlCompound/CMctlGraph::LockLink: GetGraphLink(name) returns the FIRST link with this title and only that one is
-		// (un)locked (CMovGraphLink::Lock: flag 0x20000000). Scenes 6, 11, 20 and 35 have duplicate titles.
+		// LockLink takes the FIRST link of the title (CMovGraphLink::Lock, 0x20000000);
+		// scenes 6, 11, 20 and 35 have duplicate titles
 		if (MovGraphLink *lnk = getGraphLink(linkName)) {
 			if (enable)
 				lnk->_flags |= 0x20000000;
@@ -116,7 +116,7 @@ MovGraphLink *MotionController::getGraphLink(const char *name) {
 	return nullptr;
 }
 
-// CMctlCompound::GetNearestPoint: the nearest of the points of the graphs (squared distance), (-1, -1) when there is none
+// CMctlCompound::GetNearestPoint: nearest of the graph points, (-1, -1) when none
 Common::Point MctlCompound::getNearestWalkPoint(int x, int y) {
 	Common::Point best(-1, -1);
 	float bestDistance = 0.0f;
@@ -443,7 +443,7 @@ bool MctlLadder::fillData(AniObject *ani, LmctlAni *movement) {
 	movement->staticIds = nullptr;
 
 	GameVar *v;
-	if (g_ngi->_gameVersion >= 201509) // CMctlLadder::FillData: the root data of the ani name, as MctlGraph::fillData
+	if (g_ngi->_gameVersion >= 201509) // CMctlLadder::FillData: as MctlGraph::fillData
 		v = g_ngi->_gameProject->_walkData.getSubVarByName(g_ngi->_gameProject->_objectIds.findName(static_cast<uint16>(ani->_id)));
 	else
 		v = g_ngi->getGameLoaderGameVar()->getSubVarByName(ani->getName());
@@ -624,7 +624,8 @@ MessageQueue *MctlLadder::makeQueue(AniObject *ani, int xpos, int ypos, int fuzz
 		int oy = topLeft.y;
 
 		Movement *upStop = ani->getMovement(_ladmovements[pos]->movementIds->upStopId);
-		point = g_ngi->_gameVersion >= 201509 ? upStop->getCenterMovementSize(0, -1) : upStop->getMovementSize(0, -1); // CMovement::GetMovementSize
+		// CMovement::GetMovementSize
+		point = g_ngi->_gameVersion >= 201509 ? upStop->getCenterMovementSize(0, -1) : upStop->getMovementSize(0, -1);
 
 		mkQueue.ani = ani;
 
@@ -1056,8 +1057,8 @@ Common::Array<PathDesc *> *MovGraph::getPaths(AniObject *ani, int x, int y, int 
 	return nullptr;
 }
 
-// CMovGraph::GetNearestPoint(vector2) (@1AD998): for every link the projection of (x, y) on its line (the link ends are
-// not clamped, the reaction region decides), the nearest accepted one wins; without a link hit the nearest node
+// CMovGraph::GetNearestPoint(vector2) (1AD998): projection on every link (ends not clamped),
+// the nearest accepted wins, else the nearest node
 Common::Point MovGraph::getNearestWalkPoint(int x, int y) {
 	float bestX = -1.0f, bestY = -1.0f, best = 0.0f;
 	const float px = x, py = y;
@@ -2276,7 +2277,7 @@ MessageQueue *MctlGraph::makeWholeQueue(GmctlMqStruct &mctlMQ) {
 int MctlGraph::detachObject(AniObject *obj) {
 	debugC(4, kDebugPathfinding, "MctlGraph::detachObject(%d)", obj->_id);
 
-	// CMctlGraph::DetachObject: CMovGraph::DetachObject, then the entry of the object in the walk table
+	// CMctlGraph::DetachObject: CMovGraph::DetachObject, then the walk table entry
 	MovGraph::detachObject(obj);
 	const int idx = getObjIndex(obj->_id);
 	if (idx < 0)
@@ -2313,7 +2314,7 @@ MessageQueue *MctlGraph::startMove(AniObject *ani, int xpos, int ypos, int fuzzy
 	if (interrupting)
 		ani->interruptQueue();
 
-	// CMctlGraph::StartMove is MakeQueue + RunQueueWithAni: MakeQueue stops a running movement itself (stopMovementToPrev)
+	// CMctlGraph::StartMove = MakeQueue + RunQueueWithAni; MakeQueue stops a running movement itself
 	if (ani->_movement && g_ngi->_gameVersion < 201509) {
 		if (mq->getCount() <= 1 || mq->getCommandByIndex(0)->_cmd != kCmdSetStatic) {
 			PicAniInfo picAniInfo;
@@ -2394,8 +2395,8 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, int xpos, int ypos, int fuzzy
 
 	const bool revised = g_ngi->_gameVersion >= 201509;
 	if (revised && (staticsId & 0x4000)) {
-		// The scene code of the Windows games writes the facing of the target statics as 0x4000 | id; the 2015 build
-		// passes it as a separate argument (CMctlGraph::MakeQueue a7)
+		// Windows scene code passes the facing as 0x4000 | id, the 2015 build as a separate argument
+		// (CMctlGraph::MakeQueue a7)
 		mirror = true;
 		staticsId &= ~0x4000;
 	}
@@ -2507,7 +2508,7 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, int xpos, int ypos, int fuzzy
 			mq->addCommandToEnd(ex);
 		}
 
-		// 2015: nothing to run, the object stays where the movement was stopped (the original returns the empty queue)
+		// 2015: the object stays where the movement stopped (the original returns the empty queue)
 		if (!revised)
 			obj->setPicAniInfo(picAniInfo);
 
@@ -2655,7 +2656,7 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, int xpos, int ypos, int fuzzy
 		mq = nullptr;
 	}
 
-	// 2015: on success the object stays stopped (the queue starts from there); on failure ResetObjMove restores it
+	// 2015: on success the object stays stopped; on failure ResetObjMove restores it
 	if (!revised)
 		obj->setPicAniInfo(picAniInfo);
 	else if (!mq)
@@ -2873,7 +2874,8 @@ MessageQueue *MctlGraph::makeLineQueue(GmctlMqStruct *info) {
 		ex->_param = _aniData[info->objectIndex]._ani->_copyId;
 		ex->_wait = 1;
 		ex->_excFlags |= 2;
-		if (g_ngi->_gameVersion >= 201509) // CMctlGraph::MakeLineQueue: the Show command carries the "mirror" of its movement
+		// CMctlGraph::MakeLineQueue: Show carries the mirror of its movement
+		if (g_ngi->_gameVersion >= 201509)
 			ex->_auxParam = walk[1]._mirror;
 	} else {
 		ex = new Command(
@@ -2950,9 +2952,8 @@ MessageQueue *MctlGraph::makeLineQueue(GmctlMqStruct *info) {
 		mq->addCommandToEnd(ex);
 	}
 
-	// The final Show puts the object on the exact destination. The 2015 revision adds it only for an exact destination
-	// (flags & 1) and with the "mirror" of the stop movement: without it the command has no facing and the object
-	// turns to face right after walking left.
+	// The final Show puts the object on the exact destination; the 2015 build only for an exact
+	// one (flags & 1), with the stop movement's mirror, else it faces right after walking left
 	if (g_ngi->_gameVersion < 201509 || (info->flags & 1)) {
 		ex = new Command(_aniData[info->objectIndex]._objectId, kCmdShow, -1, info->destPos.x, info->destPos.y, 0, 1, 0, 0, 0);
 		ex->_z = info->destZ;

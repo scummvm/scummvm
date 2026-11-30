@@ -34,8 +34,7 @@ class Serializer;
 
 namespace NGI {
 
-// A chapter of the 2015 revision (CChapter, data/chapter.xml): the texts of its start and finish dialogs, the
-// characters that become available in the catalog when it ends, and how often its dialogs were shown.
+// A chapter of the 2015 revision (CChapter, data/chapter.xml): dialog texts, catalog characters
 class Chapter {
 public:
 	Common::String _id;

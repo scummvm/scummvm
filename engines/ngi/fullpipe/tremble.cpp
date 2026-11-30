@@ -256,7 +256,7 @@ void Tremble::repopulateItems() {
 
 	getGameLoaderInteractionController()->getAllRunnableInteractions(scene, _interactions);
 
-	// an item that has neither an interaction that makes it shake nor a listed object goes away, one per call
+	// an item with no interaction and no listed object goes away, one per call
 	for (TrembleItem *item : _items) {
 		bool noInteraction = true;
 		for (Interact *interaction : _interactions) {

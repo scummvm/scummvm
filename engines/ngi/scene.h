@@ -77,14 +77,14 @@ class Scene : public Background {
 	uint unloadAdditional();
 	Common::Array<Entrance> _entrances;
 	int16 _heroId = 0;
-	/** CScene::GetSceneDims (CScene+312): the SCENE attributes width and height, the screen size when missing (Android) */
+	/** CScene::GetSceneDims (+312): SCENE width and height, the screen size when missing */
 	Dims _dims;
 	/** +348 (drawOffset): 0 draws into the widescreen margins, else black bars; -1 decides by width */
 	int _drawOffset = -1;
 	/** The widescreen flag of CRender::SetSrcRect (CRender +32): black bars over the margins */
 	bool hasWidescreenBars() const;
 	Common::ScopedPtr<GuiManager> _guiManager;
-	/** XML PHYSICS (CScene+56): the Box2D world, drawn between the layers; not implemented yet (physics.h) */
+	/** XML PHYSICS (+56): the Box2D world, not implemented yet (physics.h) */
 	Common::ScopedPtr<PhysListener> _physListener;
 	/** XML PHYSOBJ / PHYSGROUND, owned (stubs, physics.h) */
 	Common::Array<PhysicalObject *> _physicalObjects;
@@ -167,7 +167,7 @@ class Scene : public Background {
 	void init();
 	virtual void render(bool clear = true);
 	void renderMiddleLayer();
-	/** CScene::RenderDbg (nothing in the original calls it): outlines, enabled with --debugflags=bounds */
+	/** CScene::RenderDbg: outlines, enabled with --debugflags=bounds */
 	void renderDebug();
 	void drawContent(int minPri, int maxPri, bool drawBG);
 	void updateScrolling();

@@ -64,10 +64,6 @@ void sceneController_initInventory() {
 	}
 }
 
-// The Android scene controllers (CFPController, the base class of all CScNNController) execute the USER commands
-// of the message queues: CMessageQueue::ExecuteUserCmd picks the scene (parameter "sc", else the scene of the
-// queue) and calls its controller, CFPController::ExecuteUserCmd dispatches on the "type" parameter. SET_LOGIC and
-// MOVE_TO_STATIC have their own command kinds in the loader and do not come here.
 
 // CIDList::FindId: 0 for an unknown name
 static int findId(const Common::String &name) {
@@ -152,7 +148,7 @@ void FPController::executeUserCmd(Command *cmd, MessageQueue *queue) {
 		execCmdMouse(cmd, queue);
 	} else if (type == "SET_CENTER" || type == "TUTORIAL_ACTIVATE" || type == "SHOW_CHAPTER_DIALOG" || type == "CATALOG" ||
 			type == "ENABLE_CHARACTER" || type == "HINT_ENABLE" || type == "SHOW_REVIEW") {
-		// Handled by CFPController::ExecuteUserCmd, waiting for the subsystems they belong to (TASK_* are in taskmanager.cpp)
+		// handled by CFPController::ExecuteUserCmd, waiting for their subsystems
 		static Common::HashMap<Common::String, bool> reported;
 		if (!reported.contains(type)) {
 			reported[type] = true;
@@ -346,7 +342,7 @@ void FPController::limitScroll() {
 	}
 }
 
-// CFPController::CheckBorders: 1 when the cursor is at the right edge and the scene goes on, -1 at the left edge (not on the top bar)
+// CFPController::CheckBorders: 1 at the right edge, -1 at the left (not on the top bar)
 int FPController::checkBorders(float cursorX, float cursorY) const {
 	if (_swiped)
 		return 0;
@@ -488,7 +484,7 @@ bool FPController::touchScroll() {
 	return false;
 }
 
-// CFPController::TestScroll: at most 3 pixels towards the target, the camera stops at the ends of the scene
+// CFPController::TestScroll: at most 3 pixels towards the target
 void FPController::testScroll() {
 	if (_targetX == 0.0f && _targetY == 0.0f)
 		return;

@@ -80,7 +80,7 @@ private:
 	Bitmap operator=(const Bitmap &);
 };
 
-/** The drawing state of the Android CVisibleObject (+60 rot, +64 mirror, +52/+56 scale, +80..+92 window). */
+/** CVisibleObject drawing state (+60 rot, +64 mirror, +52/+56 scale, +80..+92 window) */
 struct RenderParams {
 	bool mirror = false;
 	float rotation = 0.0f; // radians, as the XML attribute rot
@@ -120,7 +120,7 @@ public:
 	/** CVisibleObject::Render: a texture that is not loaded is loaded before it is drawn */
 	void loadIfNeeded();
 	void blitTo(Graphics::ManagedSurface &target, const Common::Point &position, bool mirror = false, int angle = 0) const;
-	/** CTexture::Render / RenderRotate: scale, rotation about the center, mirror and the visible part of the texture. */
+	/** CTexture::Render / RenderRotate */
 	void blitTo(Graphics::ManagedSurface &target, const Common::Point &position, const struct RenderParams &params) const;
 	void blitTo(Graphics::ManagedSurface &target, const Common::Rect &source, const Common::Point &position) const;
 	void setAOIDs();
@@ -137,7 +137,7 @@ public:
 	/** a texture without pixels that only has a size (CGridObject) */
 	void setDimensions(const Dims &size) { _width = size.x; _height = size.y; }
 	bool isPointInside(int x, int y);
-	/** minAlpha: the XML projects (CTexture::Hit) hit a pixel from this alpha on, 0 = any visible pixel */
+	/** minAlpha: XML projects (CTexture::Hit) hit a pixel from this alpha on, 0 = any visible */
 	bool hit(int x, int y, int minAlpha = 0);
 	int getColor(int x, int y);
 	int getPixelAtPosEx(int x, int y);
@@ -197,7 +197,7 @@ class GameObject : public CObject {
 	float _windowRight = 1.0f;
 	float _windowBottom = 1.0f;
 	int _hitAlpha = 128; // XML hitAlpha: the alpha above which a pixel counts as hit
-	int _filter = 0;     // XML filter: the texture filter of the GPU (0 nearest, 2 linear), no meaning for the software renderer
+	int _filter = 0; // XML filter (0 nearest, 2 linear), no meaning for the software renderer
 
   public:
 	GameObject();
@@ -218,7 +218,7 @@ class GameObject : public CObject {
 	void setPosition(Common::Point topLeft);
 	/** CVisibleObject::GetSize: the size of the drawn part of the texture, scale not applied */
 	Common::Point getSize() const;
-	/** CVisibleObject::GetCenter / SetCenter: the center of the window of the texture (the whole texture by default) */
+	/** CVisibleObject::GetCenter / SetCenter: the center of the texture window */
 	Common::Point getCenter() const;
 	void setCenter(Common::Point center);
 	/** CVisibleObject::IsOnScreenEntirely (127682) / IsOnScreen (12755E) */
@@ -264,10 +264,7 @@ private:
 	int _oy2;
 };
 
-/**
- * CGridObject (XML GRIDOBJECT): an invisible rectangle (x, y, width, height) that can be hit, found by id and used as the
- * object of an interaction or by the scene logic (GD_SC3_LIFT, ...). A picture without pixels whose hit region is the rectangle.
- */
+/** CGridObject (XML GRIDOBJECT): an invisible hit rectangle, found by id (GD_SC3_LIFT, ...) */
 class GridObject : public PictureObject {
 public:
 	GridObject(int width, int height);
