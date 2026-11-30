@@ -590,7 +590,7 @@ bool ListWidget::handleKeyDown(Common::KeyState state) {
 		} else {
 			_quickSelectStr += (char)state.ascii;
 		}
-		_quickSelectTime = time + 300;	// TODO: Turn this into a proper constant (kQuickSelectDelay ?)
+		_quickSelectTime = time + kQuickSelectDelay;
 
 		if (_quickSelect) {
 			clearSelection();
