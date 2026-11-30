@@ -30,6 +30,7 @@
 #include "audio/softsynth/pcspk.h"
 
 #include "comet/comet.h"
+#include "common/config-manager.h"
 #include "comet/pacing.h"
 #include "comet/actor.h"
 #include "comet/animationmgr.h"
@@ -842,6 +843,8 @@ void CometEngine::playSample(int sampleIndex, int loopCount) {
 			_res->loadFromPak(_soundResource, "SMP.PAK", sampleIndex);
 			_currSoundResourceIndex = sampleIndex;
 		}
+		if (ConfMan.getInt("sfx_volume") / 17 == 0)
+			return;
 		_mixer->playStream(Audio::Mixer::kSFXSoundType, &_sampleHandle, loopCount > 1
 			? makeLoopingAudioStream(_soundResource->makeAudioStream(), loopCount)
 			: _soundResource->makeAudioStream());
