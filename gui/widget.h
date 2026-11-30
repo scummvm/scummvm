@@ -72,7 +72,8 @@ enum {
 };
 
 enum {
-	kCaretBlinkTime = 300
+	kCaretBlinkTime = 300,
+	kQuickSelectDelay = 300
 };
 
 enum {
