@@ -1826,6 +1826,40 @@ bool AniObject::startAnimEx(int movid, int parId, int flag1, int flag2) {
 	return res;
 }
 
+// CAniObject::StartMovement (F0D46) of a movement without phases (MV_EGTR_0_1): it stops at
+// once, only the end statics and the facing are set (CAniObject::StopMovement F0F28)
+void AniObject::startMovementWithoutPhases(Movement *movement, bool mirror, bool reverse, int startFrame) {
+	if (_movement && (_flags & 1))
+		stopMovementToPrev(false);
+
+	Statics *start = reverse ? movement->_nextStatic : movement->_prevStatic;
+	Statics *end = reverse ? movement->_prevStatic : movement->_nextStatic;
+	const bool startMirror = (reverse ? movement->_mirrorNext : movement->_mirrorPrev) != mirror;
+	if (startFrame == -1 && (_statics != start || ((_flags & 8) != 0) != startMirror))
+		setStatic(start->_staticsId, startMirror);
+	_flags = (_flags & ~8) | (mirror ? 8 : 0);
+
+	// CMovement::Start: the top left moves by the previous step (reverse: the next, negated),
+	// mirrored: x negated, then rotated about the object
+	float dx = reverse ? -movement->_nextStepX * _scaleX : movement->_prevStepX * _scaleX;
+	const float dy = reverse ? -movement->_nextStepY * _scaleY : movement->_prevStepY * _scaleY;
+	if (mirror)
+		dx = -dx;
+	const float c = cosf(_rotation);
+	const float sn = sinf(_rotation);
+	const Common::Point topLeft = getPosition();
+
+	// CAniObject::StopMovement: the end statics and the facing
+	_movement = nullptr;
+	_flags &= ~1;
+	_statics = end;
+	bool endMirror = reverse ? movement->_mirrorPrev : movement->_mirrorNext;
+	if (_flags & 8)
+		endMirror = !endMirror;
+	_flags = (_flags & ~8) | (endMirror ? 8 : 0);
+	setPosition(Common::Point(topLeft.x + (int)(dx * c - dy * sn), topLeft.y + (int)(dx * sn + dy * c)));
+}
+
 bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseIdx, bool mirror, bool cycled, bool reverse, int startFrame) {
 	if (_flags & 0x80)
 		return false;
@@ -1840,8 +1874,12 @@ bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseId
 	}
 
 	Movement *mov = getMovement(movementId);
-	// An XML movement without any PHASE elements contains only its end pose.
-	if (!mov || (timedMovement && !mov->getPhase(1))) {
+	if (mov && timedMovement && !mov->getPhase(1)) {
+		// a movement without PHASE elements holds only its end pose, StartMovement still runs it
+		startMovementWithoutPhases(mov, mirror, reverse, startFrame);
+		return false;
+	}
+	if (!mov) {
 		if (!timedMovement) // the queue sees that the object stands
 			updateGlobalMessageQueue(messageQueueId, _id);
 		return false;

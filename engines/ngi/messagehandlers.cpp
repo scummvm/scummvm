@@ -654,8 +654,10 @@ int global_messageHandler4(Command *cmd) {
 
 		if (g_ngi->_gameVersion >= 201509) {
 			// CFPController::ExecCmdToStatic (14917C)
+			debugC(1, kDebugInfo, "INFO t %u MOVE_TO_STATIC %d: the object %d is in the statics %d, goes to %d", g_system->getMillis(), cmd->_messageNum, ani->_id, ani->_statics ? ani->_statics->_staticsId : 0, cmd->_messageNum);
 			if (cmd->_messageNum)
 				ani->moveToStaticChain(cmd->_messageNum);
+			debugC(1, kDebugInfo, "INFO t %u MOVE_TO_STATIC: the object %d is now in the statics %d (movement %d)", g_system->getMillis(), ani->_id, ani->_statics ? ani->_statics->_staticsId : 0, ani->_movement ? ani->_movement->_id : 0);
 			if (cmd->_auxParam)
 				ani->_flags |= 4;
 			break;
