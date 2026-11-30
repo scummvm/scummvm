@@ -122,6 +122,9 @@ public:
 	void audioSetWaveVolume(uint32 volume) override;
 	uint32 audioGetWaveSoundTime(uint16 sound);
 
+	// MIDI device
+	MidiSequencer *audioOpenMidiDevice(bool &remapDrums);
+
 protected:
 	// Library
 	bool allocAudioContext();

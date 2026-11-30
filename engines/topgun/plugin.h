@@ -36,6 +36,7 @@ class ManagedSurface;
 
 namespace Topgun {
 
+class MidiSequencer;
 class TopgunEngine;
 struct ResourceRecord;
 struct SpriteInfo_v1_2_4;
@@ -181,12 +182,27 @@ public:
 	virtual bool scriptHook(uint16 script, const uint16 *arguments) { return false; }
 };
 
+class PluginServices32 {
+public:
+	virtual ~PluginServices32() {}
+
+	virtual MidiSequencer *audioOpenMidiDevice(bool &remapDrums) = 0;
+	virtual uint32 audioGetWaveVolume() = 0;
+	virtual void audioSetWaveVolume(uint32 volume) = 0;
+	virtual uint32 audioGetMidiVolume() = 0;
+	virtual void audioSetMidiVolume(uint32 volume) = 0;
+
+	virtual void addModuleReference(PluginBase *plugin) = 0;
+	virtual void releaseModuleReference(PluginBase *plugin) = 0;
+};
+
 class Plugin32 : public PluginBase {
 public:
 	virtual int32 callFunction(int function, const int32 *arguments, uint32 count) = 0;
 };
 
 PluginBase *createPlugin(const Common::String &name, PluginHost *host, const TopgunEngine *engine);
+Plugin32 *createPlugin32(const Common::String &name, PluginServices32 *host);
 
 } // End of namespace Topgun
 

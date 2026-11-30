@@ -470,6 +470,15 @@ void AudioLibrary_v1_2::closeMidiOutDevice() {
 	_midiOut = nullptr;
 }
 
+MidiSequencer *AudioLibrary_v1_2_4::audioOpenMidiDevice(bool &remapDrums) {
+	remapDrums = _remapMidiDrums;
+
+	if (!openMidiOutDevice())
+		return nullptr;
+
+	return _midiOut;
+}
+
 void AudioLibrary_v1_2_4::muteMidiOutput() {
 	if (_mute) {
 		_midiMuteSavedVolume = audioGetMidiVolume();

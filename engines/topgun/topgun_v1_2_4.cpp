@@ -63,6 +63,8 @@ TopgunEngine_v1_2_4::~TopgunEngine_v1_2_4() {
 
 	delete _pluginHost;
 	_pluginHost = nullptr;
+	delete _pluginHost32;
+	_pluginHost32 = nullptr;
 
 	destroyAllMovieObjects();
 	destroyAllTextObjects();

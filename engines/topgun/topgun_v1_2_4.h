@@ -421,6 +421,7 @@ struct ScriptCursor_v1_2_12 {
 class TopgunEngine_v1_2_4 : public TopgunEngine_v1_2 {
 	friend class AudioLibrary_v1_2_4;
 	friend class EnginePluginHost;
+	friend class EnginePluginHost32;
 	friend class ResourceLibrary_v1_2;
 	friend class ResourceLibrary_v1_2_4;
 	friend class SpriteLibrary_v1_2_4;
@@ -598,6 +599,7 @@ protected:
 	uint16 _freeMemoryHigh = 0x7FFF;
 
 	// Plug-in state
+	PluginServices32 *_pluginHost32 = nullptr;
 	Common::Array<PluginModule_v1_2_12 *> _pluginModules;
 	Common::Array<PluginModule_v1_2_12 *> _pluginsPendingFree;
 	uint16 _pluginTickProcCount = 0;

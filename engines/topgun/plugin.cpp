@@ -38,6 +38,7 @@
 #include "topgun/games/reading/readdbfg.h"
 #include "topgun/games/reading/readdbhr.h"
 #include "topgun/games/reading/readdbms.h"
+#include "topgun/games/tama/tama7th.h"
 #include "topgun/games/virgil/re.h"
 #include "topgun/games/virgil/wordlist.h"
 #include "topgun/libraries/resource/resource_v1_2_4.h"
@@ -136,6 +137,60 @@ private:
 	Common::Array<MmioFile> _files;
 	Common::Array<Common::Array<byte> *> _globalBlocks;
 };
+
+class EnginePluginHost32 : public PluginServices32 {
+public:
+	EnginePluginHost32(TopgunEngine_v1_2_4 *engine) : _engine(engine) {}
+
+	MidiSequencer *audioOpenMidiDevice(bool &remapDrums) override;
+	uint32 audioGetWaveVolume() override;
+	void audioSetWaveVolume(uint32 volume) override;
+	uint32 audioGetMidiVolume() override;
+	void audioSetMidiVolume(uint32 volume) override;
+	void addModuleReference(PluginBase *plugin) override;
+	void releaseModuleReference(PluginBase *plugin) override;
+
+private:
+	TopgunEngine_v1_2_4 *_engine;
+};
+
+MidiSequencer *EnginePluginHost32::audioOpenMidiDevice(bool &remapDrums) {
+	return _engine->audioLib()->audioOpenMidiDevice(remapDrums);
+}
+
+uint32 EnginePluginHost32::audioGetWaveVolume() {
+	return _engine->audioLib()->audioGetWaveVolume();
+}
+
+void EnginePluginHost32::audioSetWaveVolume(uint32 volume) {
+	_engine->audioLib()->audioSetWaveVolume(volume);
+}
+
+uint32 EnginePluginHost32::audioGetMidiVolume() {
+	return _engine->audioLib()->audioGetMidiVolume();
+}
+
+void EnginePluginHost32::audioSetMidiVolume(uint32 volume) {
+	_engine->audioLib()->audioSetMidiVolume(volume);
+}
+
+void EnginePluginHost32::addModuleReference(PluginBase *plugin) {
+	for (uint32 i = 0; i < _engine->_pluginModules.size(); i++) {
+		if (_engine->_pluginModules[i]->plugin == plugin) {
+			_engine->_pluginModules[i]->refCount++;
+			return;
+		}
+	}
+}
+
+void EnginePluginHost32::releaseModuleReference(PluginBase *plugin) {
+	for (uint32 i = 0; i < _engine->_pluginModules.size(); i++) {
+		if (_engine->_pluginModules[i]->plugin == plugin) {
+			_engine->freePluginModule(_engine->_pluginModules[i]);
+			return;
+		}
+	}
+}
 
 EnginePluginHost::~EnginePluginHost() {
 	for (uint16 i = 0; i < _files.size(); i++) {
@@ -919,6 +974,13 @@ PluginBase *createPlugin(const Common::String &name, PluginHost *host, const Top
 	return nullptr;
 }
 
+Plugin32 *createPlugin32(const Common::String &name, PluginServices32 *host) {
+	if (name.equalsIgnoreCase("TAMA7TH.R32"))
+		return new Tama7thPlugin(host);
+
+	return nullptr;
+}
+
 bool TopgunEngine_v1_2::loadPluginLibrary(const Common::String &name) {
 	if (_plugin)
 		unloadPluginLibrary();
@@ -1126,10 +1188,20 @@ PluginModule_v1_2_12 *TopgunEngine_v1_2_4::loadPluginModule(const Common::String
 		}
 	}
 
-	if (!_pluginHost)
-		_pluginHost = new EnginePluginHost(this);
+	PluginBase *plugin;
 
-	PluginBase *plugin = createPlugin(fileName, _pluginHost, this);
+	if (is32Bit()) {
+		if (!_pluginHost32)
+			_pluginHost32 = new EnginePluginHost32(this);
+
+		plugin = createPlugin32(fileName, _pluginHost32);
+	} else {
+		if (!_pluginHost)
+			_pluginHost = new EnginePluginHost(this);
+
+		plugin = createPlugin(fileName, _pluginHost, this);
+	}
+
 	if (!plugin)
 		return nullptr;
 

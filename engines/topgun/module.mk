@@ -47,6 +47,8 @@ MODULE_OBJS = \
 	games/reading/readdbhr.o \
 	games/reading/readdbms.o \
 	games/scrolltext.o \
+	games/tama/tama7th.o \
+	games/tama/tama7th_midi.o \
 	games/virgil/re.o \
 	games/virgil/refengine.o \
 	games/virgil/wordlist.o \
