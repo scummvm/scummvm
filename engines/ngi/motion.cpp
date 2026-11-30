@@ -2064,6 +2064,8 @@ void MctlGraph::generateList(GmctlMqStruct &movinfo, MovGraphLinkList *linkList,
 	}
 }
 
+static MessageQueue *newWalkQueue();
+
 MessageQueue *MctlGraph::makeWholeQueue(GmctlMqStruct &mctlMQ) {
 	debugC(4, kDebugPathfinding, "MctlGraph::makeWholeQueue(...)");
 
@@ -2073,7 +2075,7 @@ MessageQueue *MctlGraph::makeWholeQueue(GmctlMqStruct &mctlMQ) {
 	int curY = mctlMQ.sourcePos.y;
 	int curDistance = mctlMQ.sourceZ;
 
-	MessageQueue *mq = new MessageQueue(g_ngi->_globalMessageQueueList->compact());
+	MessageQueue *mq = newWalkQueue();
 
 	int numItems = mctlMQ.items.size();
 
@@ -2267,6 +2269,13 @@ MessageQueue *MctlGraph::startMove(AniObject *ani, int xpos, int ypos, int fuzzy
 	return mq;
 }
 
+// CMctlGraph::MakeQueue: CMctrlMessageQueue(scene, 1, 1), interrupt state 1
+static MessageQueue *newWalkQueue() {
+	if (g_ngi->_gameVersion >= 201509)
+		return new MctrlMessageQueue(nullptr, true, 1); // Scene::addQueue gives it its scene
+	return new MessageQueue(g_ngi->_globalMessageQueueList->compact());
+}
+
 MessageQueue *MctlGraph::makeQueue(AniObject *obj, int xpos, int ypos, int fuzzyMatch, int staticsId, bool mirror) {
 	LinkOrNode linkInfoDest;
 	LinkOrNode linkInfoSource;
@@ -2361,7 +2370,7 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, int xpos, int ypos, int fuzzy
 	// CMctlGraph::MakeQueue: already there within one pixel (of the sprite center)
 	const bool near = revised ? (abs(obj->_x - xpos) <= 1 && abs(obj->_y - ypos) <= 1) : (obj->_x == xpos && obj->_y == ypos);
 	if (near) {
-		MessageQueue *mq = new MessageQueue(g_ngi->_globalMessageQueueList->compact());
+		MessageQueue *mq = newWalkQueue();
 
 		if (staticsId && obj->_statics->_staticsId != staticsId) {
 			int idxwalk = getDirByStatics(idx, staticsId, mirror);
