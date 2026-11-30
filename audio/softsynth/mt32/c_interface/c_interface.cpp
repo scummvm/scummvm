@@ -1017,17 +1017,3 @@ mt32emu_boolean MT32EMU_C_CALL mt32emu_is_default_display_old_mt32_compatible(mt
 }
 
 } // extern "C"
-
-#ifdef MT32EMU_WITH_TESTING
-
-#include "../test/TestAccessors.h"
-
-const MachineConfiguration *Test::findMachineConfiguration(const char *machineID) {
-	return MT32Emu::findMachineConfiguration(machineID);
-}
-
-ReportHandler3 *Test::getReportHandlerDelegate(const mt32emu_data *context) {
-	return context->reportHandler;
-}
-
-#endif // #ifdef MT32EMU_WITH_TESTING

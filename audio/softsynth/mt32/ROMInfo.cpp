@@ -389,15 +389,3 @@ const ROMInfo * const *MachineConfiguration::getCompatibleROMInfos(Bit32u *itemC
 }
 
 } // namespace MT32Emu
-
-#ifdef MT32EMU_WITH_TESTING
-
-#include "test/TestAccessors.h"
-
-using namespace MT32Emu;
-
-File *Test::mergePartialROMs(const ROMImage *romImage1, const ROMImage *romImage2) {
-	return MT32Emu::mergePartialROMs(romImage1, romImage2);
-}
-
-#endif // #ifdef MT32EMU_WITH_TESTING
