@@ -201,6 +201,7 @@ void Font::readSystemFont(Common::SeekableReadStream &stream, bool bold) {
 
 void Font::setSystemFont(const Common::String &name, const Common::String &faceName, int32 height, int32 weight, const Common::Path &fileName) {
 	_description = name;
+	_widthScale = 1.0f;
 
 #ifdef USE_FREETYPE2
 	// A font file that comes with the game takes the place of the Windows font
@@ -230,6 +231,12 @@ void Font::setSystemFont(const Common::String &name, const Common::String &faceN
 	const Common::String substitute = Common::String::format("Liberation%s-%s.ttf",
 		faceName.hasPrefixIgnoreCase("Courier") ? "Mono" : "Sans", style);
 	_systemFont.reset(Graphics::loadTTFFontFromArchive(substitute, height, Graphics::kTTFSizeModeCell), DisposeAfterUse::YES);
+
+	// Tahoma is narrower than Liberation Sans of the same height, by about 8% in
+	// regular and 2% in bold
+	if (_systemFont && faceName.hasPrefixIgnoreCase("Tahoma")) {
+		_widthScale = isBold ? 0.98f : 0.92f;
+	}
 #endif
 
 	if (!_systemFont) {

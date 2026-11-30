@@ -47,14 +47,14 @@ public:
 	void render(const Common::String &text, uint width, uint fontID, uint colorID, Graphics::ManagedSurface &image);
 };
 
-// The lines of the text aren't wrapped; one that is too long goes past the right
-// of the rect, and is aligned in the rect otherwise
+// The lines are wrapped between words only; a word too long for the rect goes
+// past its right
 void AutotextScrollRenderer::render(const Common::String &text, uint width, uint fontID, uint colorID, Graphics::ManagedSurface &image) {
 	const uint surfaceWidth = MAX(width, kMaxLineWidth);
 	_fullSurface.create(surfaceWidth, kMaxTextHeight, g_nancy->_graphics->getInputPixelFormat());
 	_fullSurface.clear(g_nancy->_graphics->getTransColor());
 	_defaultTextColor = colorID;
-	_wrapsLines = false;
+	_keepsWordsWhole = true;
 
 	addTextLine(text);
 	drawAllText(Common::Rect(width, kMaxTextHeight), 0, fontID, fontID);
@@ -115,8 +115,14 @@ void AutotextScroll::startText(const Common::String &key) {
 	assert(autotext);
 
 	ScrollingText *text = new ScrollingText();
+	// The width of the data rect, which Nancy18 makes one pixel narrower
+	int width = _bounds.width() - 1;
+	if (g_nancy->getGameType() >= kGameTypeNancy18) {
+		--width;
+	}
+
 	AutotextScrollRenderer renderer;
-	renderer.render(autotext->texts[key], _bounds.width(), _fontID, _colorID, text->image);
+	renderer.render(autotext->texts[key], MAX(width, 1), _fontID, _colorID, text->image);
 	text->offset = _bounds.top - _startDepth;
 	_texts.push_back(text);
 }

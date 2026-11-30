@@ -101,8 +101,9 @@ protected:
 	uint16 _lastLineStep;	// How far apart the lines of the font drawn last are
 	bool _needsTextRedraw;
 
-	// Otherwise a line is as long as its text, and may run past the right of the bounds
-	bool _wrapsLines = true;
+	// Otherwise words too long for a line get split. A whole word may run past the
+	// right of the bounds.
+	bool _keepsWordsWhole = false;
 
 private:
 	// Color IDs are font color IDs, or this for the color given to setDefaultTextRGB()

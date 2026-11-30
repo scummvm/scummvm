@@ -101,6 +101,42 @@ static uint lineStep(const Font *font) {
 	return font->getFontHeight();
 }
 
+// Breaks the lines only between words; a word too long for the width stays whole
+// and runs past it. The lines are measured in the widths of the font the game
+// asked for, so they break where they do in the game.
+static void wrapWholeWords(const Font *font, const Common::String &text, int maxWidth, Common::Array<Common::String> &lines) {
+	Common::String line;
+	uint pos = 0;
+	while (pos < text.size()) {
+		if (text[pos] == '\n') {
+			lines.push_back(line);
+			line.clear();
+			++pos;
+			continue;
+		}
+
+		// The spaces before a word go with it
+		uint end = pos;
+		while (end < text.size() && text[end] == ' ') {
+			++end;
+		}
+		while (end < text.size() && text[end] != ' ' && text[end] != '\n') {
+			++end;
+		}
+
+		Common::String word = text.substr(pos, end - pos);
+		if (!line.empty() && font->getStringWidth(line + word) * font->getWidthScale() > maxWidth) {
+			lines.push_back(line);
+			line.clear();
+		}
+
+		line += word;
+		pos = end;
+	}
+
+	lines.push_back(line);
+}
+
 void HypertextParser::drawAllText(const Common::Rect &textBounds, uint leftOffsetNonNewline, uint fontID, uint highlightFontID) {
 	using namespace Common;
 
@@ -329,13 +365,18 @@ void HypertextParser::drawAllText(const Common::Rect &textBounds, uint leftOffse
 		// Do word wrapping on the text, sans tokens. This assumes
 		// all text uses fonts of the same width
 		Array<Common::String> wrappedLines;
-		int maxWidth = _wrapsLines ? textBounds.width() : _fullSurface.w;
+		int maxWidth = textBounds.width();
 		if (hasMark) {
 			auto *mark = GetEngineData(MARK);
 			assert(mark);
 			maxWidth -= mark->_markSrcs[0].width();
 		}
-		font->wordWrap(currentLine, maxWidth, wrappedLines, 0);
+
+		if (_keepsWordsWhole) {
+			wrapWholeWords(font, currentLine, maxWidth, wrappedLines);
+		} else {
+			font->wordWrap(currentLine, maxWidth, wrappedLines, 0);
+		}
 
 		// Setup most of the hotspot; textbox
 		if (hasHotspot) {
@@ -532,7 +573,7 @@ void HypertextParser::drawAllText(const Common::Rect &textBounds, uint leftOffse
 				// Draw the normal text
 				const int drawX = textBounds.left + horizontalOffset + (newLineStart ? 0 : leftOffsetNonNewline);
 				const int drawY = textBounds.top + _numDrawnLines * lineStep(font) + _imageVerticalOffset;
-				drawTextRun(_fullSurface, font, stringToDraw, drawX, drawY, _wrapsLines ? textBounds.width() : _fullSurface.w - drawX, colorID);
+				drawTextRun(_fullSurface, font, stringToDraw, drawX, drawY, _keepsWordsWhole ? _fullSurface.w - drawX : textBounds.width(), colorID);
 
 				// Underline the segment (the <u> markup toggle) in the text color.
 				if (underline && !stringToDraw.empty()) {

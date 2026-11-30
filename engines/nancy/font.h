@@ -54,6 +54,8 @@ public:
 	const Common::String &getName() const { return _description; }
 	// Nancy16+: the substitute font, for drawing with an explicit color instead of a color ID
 	const Graphics::Font *getSystemFont() const { return _systemFont.get(); }
+	// How wide the Windows font is compared to its substitute, for breaking lines where the game does
+	float getWidthScale() const { return _widthScale; }
 
 	int getFontHeight() const override { return _systemFont ? _systemFont->getFontHeight() : _fontHeight - 1; }
 
@@ -169,6 +171,7 @@ private:
 	const struct TBOX *_textboxData = nullptr;
 
 	Common::DisposablePtr<const Graphics::Font> _systemFont{nullptr, DisposeAfterUse::NO};
+	float _widthScale = 1.0f;
 
 	int _fontHeight = 0;
 	int _maxCharWidth = 0;
