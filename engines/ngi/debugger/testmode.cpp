@@ -118,6 +118,7 @@ int g_spot = 0;
 int g_idleFrames = 0;
 uint32 g_elapsed = 0;
 uint g_lastHeroState = 0;
+uint g_lastEaterState = 0;
 
 const Spot *findSpot(int sceneId, int spot) {
 	for (const Spot &candidate : kSpots) {
@@ -242,6 +243,22 @@ void testmode_update(uint32 elapsed) {
 		if (stateHash != g_lastHeroState) {
 			g_lastHeroState = stateHash;
 			debugC(1, kDebugInfo, "INFO f %d t %u scene %d %s", g_frame, g_system->getMillis(), info.sceneId, state.c_str());
+		}
+
+		// follow the statics of Egggulper: after each egg it must be MID1, MID2, FAT
+		uint32 eaterId = 0;
+		if (g_ngi->_gameProject && g_ngi->_gameProject->_objectIds.findId("ANI_EGGEATER", eaterId)) {
+			const AniObject *eater = g_ngi->_currentScene->findAniObjectById(eaterId, 0);
+			if (eater) {
+				const Common::String eaterState = eater->_movement ? Common::String::format("movement %d %s", eater->_movement->_id, name(eater->_movement->_id).c_str()) :
+					eater->_statics ? Common::String::format("statics %d %s", eater->_statics->_staticsId, name(eater->_statics->_staticsId).c_str()) : Common::String("none");
+				const Common::String line = Common::String::format("%s flags %02x z %d center %d,%d", eaterState.c_str(), eater->_flags, eater->_z, eater->getCenter().x, eater->getCenter().y);
+				const uint eaterHash = Common::hashit(Common::String::format("%s %02x %d", eaterState.c_str(), eater->_flags, eater->_z).c_str());
+				if (eaterHash != g_lastEaterState) {
+					g_lastEaterState = eaterHash;
+					debugC(1, kDebugInfo, "INFO f %d t %u EGGEATER %s", g_frame, g_system->getMillis(), line.c_str());
+				}
+			}
 		}
 	}
 
