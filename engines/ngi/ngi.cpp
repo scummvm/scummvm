@@ -34,6 +34,7 @@
 #include "graphics/surface.h"
 
 #include "ngi/ngi.h"
+#include "ngi/determinism.h"
 #include "ngi/scenecontroller.h"
 #include "ngi/fullpipe/lift.h"
 #include "ngi/fullpipe/arcadeinterface.h"
@@ -519,6 +520,9 @@ Common::Error NGIEngine::run() {
 #endif
 
 	uint32 lastUpdate = _system->getMillis();
+	const bool deterministic = determinismActive();
+	if (deterministic)
+		determinismStart();
 	while (!shouldQuit()) {
 #ifdef USE_IMGUI
 		// For performance reasons, disable the renderer callback if the ImGui debug flag isn't set
@@ -533,17 +537,25 @@ Common::Error NGIEngine::run() {
 			break;
 		const uint32 now = _system->getMillis();
 		const uint32 elapsed = now - lastUpdate;
-		if (timedUpdates || elapsed >= 33 || !_normalSpeed) {
+		if (deterministic || timedUpdates || elapsed >= 33 || !_normalSpeed) {
 			lastUpdate = now;
 			// CGame::Update discounts long stalls on Android.
 			uint32 step = 42;
-			if (timedUpdates)
+			if (timedUpdates && !deterministic)
 				step = elapsed > 350 ? 15 : elapsed;
+			// --debugflags=noRandom: a fixed step, and freeze=N stops the updates
+			if (deterministic && !determinismAllowUpdate()) {
+				_system->updateScreen();
+				_system->delayMillis(5);
+				continue;
+			}
 			result = updateScreen(step, brightness, redraw);
 			if (result.getCode() != Common::kNoError)
 				break;
 			// --debugflags=fast: more updates per frame (movements advance one phase per update)
 			for (int i = 1; usesXMLProject() && i < testmode_updatesPerFrame(); i++) {
+				if (deterministic && !determinismAllowUpdate())
+					break;
 				result = updateScreen(42, brightness, false);
 				if (result.getCode() != Common::kNoError)
 					break;
@@ -668,6 +680,9 @@ bool NGIEngine::updateEvents() {
 			_keyState = Common::KEYCODE_INVALID;
 			break;
 		case Common::EVENT_MOUSEMOVE:
+			// --debugflags=noRandom: the pointer over the window does not count (top hover shows the map)
+			if (determinismActive())
+				break;
 			if (_recordEvents) {
 				ex = new Command(0, kCmdMessage, kMsgMouseMove, event.mouse.x, event.mouse.y, 0, 1, 0, 0, 0);
 				ex->_excFlags |= 3;
@@ -877,12 +892,13 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 		if (redraw) {
 			drawWidescreenBars();
 			// CCursorController::Render comes after CGame::Render
-			if (usesXMLProject() && _inputController)
+			if (usesXMLProject() && _inputController && !determinismActive())
 				_inputController->render();
 			_system->copyRectToScreen(_backgroundSurface.getPixels(), _backgroundSurface.pitch, 0, 0, _backgroundSurface.w, _backgroundSurface.h);
 		}
 	} else {
-		_inputController->render(_mouseScreenPos.x, _mouseScreenPos.y);
+		if (!determinismActive())
+			_inputController->render(_mouseScreenPos.x, _mouseScreenPos.y);
 	}
 	++_updateTicks;
 	return Common::kNoError;

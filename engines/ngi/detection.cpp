@@ -43,6 +43,7 @@ static const DebugChannelDef debugFlagList[] = {
 	{NGI::kDebugInfo, "info", "Log the state of Dude (movement, phase, position) whenever it changes"},
 	{NGI::kDebugFast, "fast", "Six times faster game, for test runs"},
 	{NGI::kDebugSkipIntro, "skipIntro", "Starts without the initial tutorial (the Skip button of it is pressed at the start)"},
+	{NGI::kDebugNoRandom, "noRandom", "Repeatable runs for tests: fixed random seed, fixed update steps, no cursor, --start-movie=freeze=N stops the updates"},
 	DEBUG_CHANNEL_END
 };
 

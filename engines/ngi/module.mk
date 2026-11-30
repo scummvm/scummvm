@@ -4,6 +4,7 @@ MODULE_OBJS = \
 	anihandler.o \
 	behavior.o \
 	console.o \
+	determinism.o \
 	fader.o \
 	font.o \
 	gameloader.o \
