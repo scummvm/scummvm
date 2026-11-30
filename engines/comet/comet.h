@@ -319,6 +319,7 @@ public:
 
 	void drawBubble(int x1, int y1, int x2, int y2);
 	void beep();
+	void exitGame();
 	int _beepCount;
 	void setText(byte *text);
 	void resetTextValues();

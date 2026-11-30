@@ -653,7 +653,7 @@ int GuiMainMenu::run() {
 			break;
 		case kMMAQuit:
 			if (askQuit())
-				_vm->quitGame();
+				_vm->exitGame();
 			else
 				drawMainMenu(_mainMenuSelectedItem);
 			mainMenuStatus = 0;
@@ -2302,7 +2302,7 @@ int GuiSaveLoadMenu::run() {
 			if (_titleMode && !_asSaveMenu) {
 				GuiMainMenu quitQuestion(_vm);
 				if (quitQuestion.askQuit())
-					_vm->quitGame();
+					_vm->exitGame();
 			} else {
 				saveLoadMenuStatus = 2;
 			}

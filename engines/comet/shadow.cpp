@@ -938,7 +938,7 @@ void CometEngine::playCutscene(int fileIndex, int frameListIndex, int background
 			if (_input->getKeyCode() == Common::KEYCODE_ESCAPE) {
 				GuiMainMenu quitQuestion(this);
 				if (quitQuestion.askQuit())
-					quitGame();
+					exitGame();
 			} else if (_input->getKeyCode() == Common::KEYCODE_RETURN) {
 				animFrameIndex = animFrameCount;
 				loopIndex = loopCount;
@@ -1227,6 +1227,32 @@ void CometEngine::beep() {
 	_system->delayMillis(333);
 	if (sounding)
 		speaker.quit();
+}
+
+void CometEngine::exitGame() {
+	// Before it leaves, the original blacks the displayed picture out:
+	// 30 passes of slanted spans over all rows, each wider than the last.
+	const int kPassesPerRefresh = 5;
+	_screen->setClipRect(0, 0, 320, 200);
+	const int a = randomValue(180) + 70;
+	const int b = randomValue(180) + 70;
+	for (int pass = 0; pass < 30; pass++) {
+		for (int y = 0; y < 200; y++) {
+			const int centre = (a * 200 + y * (b - a)) / 200;
+			const int ry = (ABS(y - 100) / 10);
+			const int t = ry * ry + pass * pass + randomValue(20);
+			const int x1 = MAX(0, centre - t / 2);
+			const int x2 = MIN(320, centre + t / 2);
+			if (x2 > x1) {
+				_screen->drawLine(x1, y, x2, y, 0);
+				_screen->drawLine(x1 - 2, y, x1 - 1, y, 0x87);
+				_screen->drawLine(x2 + 1, y, x2, y, 0x87);
+			}
+		}
+		if ((pass + 1) % kPassesPerRefresh == 0)
+			_screen->update();
+	}
+	quitGame();
 }
 
 void CometEngine::delayMillis(int ms) {
