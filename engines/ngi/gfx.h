@@ -107,6 +107,18 @@ public:
 
 	bool load(MfcArchive &file) override;
 	void loadPNG(const Common::Path &path, const Dims &sizeHint);
+	/** file and size of the texture of an XML project, the pixels are read by loadTexture */
+	void setPNG(const Common::Path &path, const Dims &size);
+	/** CRender::LoadTexture: reads the pixels if needed, returns the memory size at count 1 */
+	uint loadTexture();
+	/** CRender::UnloadTexture: frees the pixels when the load count reaches 0 */
+	uint unloadTexture();
+	/** CTexture::GetSizeInMemory: 4 bytes of every pixel */
+	uint getSizeInMemory() const { return 4 * _width * _height; }
+	/** The pixels are there (CPhase::IsTextureLoaded / CPictureObject::IsTextureLoaded) */
+	bool isTextureLoaded() const { return _bitmap != nullptr; }
+	/** CVisibleObject::Render: a texture that is not loaded is loaded before it is drawn */
+	void loadIfNeeded();
 	void blitTo(Graphics::ManagedSurface &target, const Common::Point &position, bool mirror = false, int angle = 0) const;
 	/** CTexture::Render / RenderRotate: scale, rotation about the center, mirror and the visible part of the texture. */
 	void blitTo(Graphics::ManagedSurface &target, const Common::Point &position, const struct RenderParams &params) const;
@@ -145,6 +157,8 @@ protected:
 	int _width;
 	int _height;
 	Common::ScopedPtr<Bitmap> _bitmap;
+	int _loadCount = 0; // CTexture +28
+	bool _fileMissing = false; // the file of an XML texture is not there: it is not asked for again
 	int _hasMirroredBitmap;
 	Common::ScopedPtr<MemoryObject2> _memoryObject2;
 	int _alpha;
@@ -226,6 +240,10 @@ public:
 
 	virtual bool load(MfcArchive &file, bool bigPicture);
 	bool load(MfcArchive &file) override { assert(0); return false; } // Disable base class
+	/** CPictureObject::Load / Unload (Android): the result is the size loaded / freed */
+	uint load();
+	uint unload();
+	bool isTextureLoaded() const { return _picture && _picture->isTextureLoaded(); }
 
 	Dims getFullSize() const { return _picture->getDimensions(); }
 	void render(Common::Point scroll = Common::Point());

@@ -154,8 +154,18 @@ bool PictureObject::load(MfcArchive &file, bool bigPicture) {
 	return true;
 }
 
+// CPictureObject::Load (119CAC) and Unload (119CBC)
+uint PictureObject::load() {
+	return _picture->loadTexture();
+}
+
+uint PictureObject::unload() {
+	return _picture->unloadTexture();
+}
+
 void PictureObject::render(Common::Point scroll) {
 	if (g_ngi->_gameVersion >= 201509) {
+		_picture->loadIfNeeded();
 		_picture->blitTo(g_ngi->_backgroundSurface, Common::Point(_x, _y) - scroll, getRenderParams());
 		return;
 	}
@@ -169,6 +179,7 @@ void PictureObject::render(Common::Point scroll) {
 void PictureObject::renderAtPos(int x, int y) {
 	if (g_ngi->_gameVersion >= 201509) {
 		// CVisibleObject::RenderAtPos: texture at the position with the object's scale, window, rotation
+		_picture->loadIfNeeded();
 		_picture->blitTo(g_ngi->_backgroundSurface, Common::Point(x, y), getRenderParams());
 		return;
 	}
@@ -602,6 +613,7 @@ void Texture::loadPNG(const Common::Path &path, const Dims &sizeHint) {
 	Image::PNGDecoder png;
 	if (!file.open(path) || !png.loadStream(file)) {
 		warning("Could not load scene texture %s (%d x %d)", path.toString().c_str(), _width, _height);
+		_fileMissing = true;
 		return;
 	}
 
@@ -619,6 +631,39 @@ void Texture::loadPNG(const Common::Path &path, const Dims &sizeHint) {
 	if (png.hasTransparentColor())
 		_bitmap->_surface->setTransparentColor(png.getTransparentColor());
 	debugC(2, kDebugLoading, "Loaded scene texture %s (%d x %d)", path.toString().c_str(), _width, _height);
+}
+
+void Texture::setPNG(const Common::Path &path, const Dims &size) {
+	_memfilename = path;
+	_width = size.x;
+	_height = size.y;
+	_fileMissing = false;
+}
+
+// CRenderResources::LoadTexture
+uint Texture::loadTexture() {
+	if (!_bitmap && !_fileMissing && !_memfilename.empty())
+		loadPNG(_memfilename, getDimensions());
+	if (++_loadCount == 1)
+		return getSizeInMemory();
+	return 0;
+}
+
+// CRenderResources::UnloadTexture
+uint Texture::unloadTexture() {
+	if (!_bitmap)
+		return 0;
+	if (--_loadCount != 0)
+		return 0;
+	const uint size = getSizeInMemory();
+	freePicture();
+	return size;
+}
+
+// CVisibleObject::Render, RenderAtPos: LoadTexture when the texture is not there
+void Texture::loadIfNeeded() {
+	if (!_bitmap && !_fileMissing)
+		loadTexture();
 }
 
 // the game is drawn shifted by the widescreen margin (CRender::DrawTexQuad adds the CRender offset)
