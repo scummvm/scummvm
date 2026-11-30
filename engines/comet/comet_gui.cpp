@@ -303,11 +303,12 @@ void GuiInventory::drawInventory(Common::Array<uint16> &items, uint firstItem, u
 	const uint xadd = 74, yadd = 64, itemHeight = 12;
 
 	drawIcon(16);
-	// Inventory arrows.
+	// Inventory arrows. The original draws the down arrow when items are hidden above and the up arrow when more follow; the option swaps them.
+	const bool intuitiveArrows = ConfMan.hasKey("invert_inventory_arrows") && ConfMan.getBool("invert_inventory_arrows");
 	if (firstItem > 0)
-		drawIcon(52);
+		drawIcon(intuitiveArrows ? 53 : 52);
 	if (firstItem + kMaxItemsOnScreen < items.size())
-		drawIcon(53);
+		drawIcon(intuitiveArrows ? 52 : 53);
 
 	for (uint itemIndex = 0; (itemIndex < kMaxItemsOnScreen) && (firstItem + itemIndex < items.size()); itemIndex++) {
 		byte *itemName = _vm->_inventoryItemNames->getString(items[firstItem + itemIndex]);

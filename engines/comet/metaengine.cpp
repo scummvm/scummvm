@@ -40,6 +40,17 @@ static const ADExtraGuiOptionsMap optionsList[] = {
 			0
 		}
 	},
+	{
+		GAMEOPTION_INVERT_INVENTORY_ARROWS,
+		{
+			_s("Intuitive inventory arrows"),
+			_s("Show the up arrow when items are hidden above and the down arrow when more follow (the original game draws them the other way round)"),
+			"invert_inventory_arrows",
+			false,
+			0,
+			0
+		}
+	},
 	AD_EXTRA_GUI_OPTIONS_TERMINATOR
 };
 

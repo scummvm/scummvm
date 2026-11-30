@@ -26,6 +26,7 @@
 #include "engines/advancedDetector.h"
 
 #define GAMEOPTION_COPY_PROTECTION GUIO_GAMEOPTIONS1
+#define GAMEOPTION_INVERT_INVENTORY_ARROWS GUIO_GAMEOPTIONS2
 
 namespace Comet {
 
