@@ -682,7 +682,21 @@ Common::Point AniHandler::getNumCycles(Movement *mov, int x, int y, int *mult, i
 	int phase = 1;
 	int sz;
 
-	if (flag) {
+	if (flag && centered) {
+		// CAniHandler::GetNumCycles (1A816E): stops at the first frame where the center displacement plus
+		// that of the whole cycles (absolute values) reaches the distance; stop = frame before
+		// without the end statics that this engine's movement holds
+		const int phases = (int)(mov->_currMovement ? mov->_currMovement->_phases.size() : mov->_phases.size()) - 1;
+		const bool vertical = abs(p1y) > abs(p1x);
+		int frame = 0;
+		for (;; frame++) {
+			const Common::Point step = size(0, frame);
+			const int part = vertical ? abs(step.y) + abs(p1y * newmult) : abs(step.x) + abs(p1x * newmult);
+			if (part >= (vertical ? abs(y) : abs(x)) || frame >= phases)
+				break;
+		}
+		*len = frame - 1;
+	} else if (flag) {
 		if (abs(p1y) > abs(p1x)) {
 			while (abs(p1y * newmult + size(0, phase).y) < abs(y)) {
 				sz = mov->_currMovement ? mov->_currMovement->_phases.size() : mov->_phases.size();
