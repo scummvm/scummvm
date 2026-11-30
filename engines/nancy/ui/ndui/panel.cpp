@@ -599,7 +599,7 @@ void Panel::finishBlending() {
 	_isDirty = true;
 }
 
-// Before Nancy19, every show needs a matching hide before the panel goes away
+// In Nancy16, every show needs a matching hide before the panel goes away
 void Panel::show() {
 	++_showCount;
 	if (_isCollapsed) {
@@ -630,10 +630,10 @@ void Panel::setCollapsed(bool isCollapsed) {
 	}
 }
 
-// Nancy19 and up don't count: a hide always hides, and tells the scripts. Nancy25
-// opens the phone without showing its panel, and closes it by hiding that.
+// Only Nancy16 counts: from Nancy17 on a hide always hides, and tells the scripts.
+// Nancy25 opens the phone without showing its panel, and closes it by hiding that.
 void Panel::hide() {
-	if (g_nancy->getGameType() < kGameTypeNancy19) {
+	if (g_nancy->getGameType() == kGameTypeNancy16) {
 		--_showCount;
 		if (_showCount < 0) {
 			_showCount = 0;
