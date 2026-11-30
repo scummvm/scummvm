@@ -85,7 +85,7 @@ void Dialog::start(Script *script) {
 			dialogItem.rect.x = _textX - 4;
 			dialogItem.rect.y = y - 4 - _vm->_talkText->getTextMaxTextHeight();
 			dialogItem.rect.x2 = _textX + _vm->_talkText->getTextMaxTextWidth() * 2 + 4;
-			dialogItem.rect.y2 = y;
+			dialogItem.rect.y2 = y + 3;
 			y += 8;
 		} else if (_vm->_talkText->getTalkieMode() == 2) {
 			// Dialog bubbles containing letters only
