@@ -41,6 +41,7 @@
 #define TG_TUNES_CLIENT_TOP     21
 #define TG_TUNES_NUM_TUNES      43
 #define TG_TUNES_NUM_JUKEBOX_TUNES 41
+#define TG_TUNES_NUM_PETER_TUNES 8
 #define TG_TUNES_NUM_BITMAPS    7
 #define TG_TUNES_FIRST_BITMAP   11
 #define TG_TUNES_NUM_BUTTONS    12
@@ -118,6 +119,7 @@ private:
 
 	static const Tune kTunes[TG_TUNES_NUM_TUNES];
 	static const JukeboxTune kJukeboxTunes[TG_TUNES_NUM_JUKEBOX_TUNES];
+	static const JukeboxTune kPeterTunes[TG_TUNES_NUM_PETER_TUNES];
 
 	// Resources
 	bool loadWindowStrings();
@@ -166,6 +168,13 @@ private:
 	void closePlayer();
 
 	bool _jukebox = false;
+	bool _peterPlayer = false;
+	const JukeboxTune *_jukeboxTunes = kJukeboxTunes;
+	int _numJukeboxTunes = TG_TUNES_NUM_JUKEBOX_TUNES;
+	byte _firstTuneTrack = 0;
+	byte _lastTuneTrack = 0;
+	uint16 _numStartupTracks = 0;
+	uint16 _numGoodbyeWaves = 0;
 	const char *_programName = "TUNES.EXE";
 	Common::String _title{"TuneLand Tunes Player"};
 	Common::String _helpFileName{"TUNES.HLP"};

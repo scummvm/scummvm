@@ -36,6 +36,7 @@ const PlainGameDescriptor topgunGames[] = {
 	{ "hotshot", "Bill Plympton's Take Your Best Shot: Hot Shot" },
 	{ "lineshot", "Bill Plympton's Take Your Best Shot: Line Shot" },
 	{ "peterwolf", "Peter and the Wolf" },
+	{ "peterwolftunes", "Peter and the Wolf Tunes Player" },
 	{ "arcadeamerica", "Arcade America" },
 	{ "holygrail", "Monty Python & the Quest for the Holy Grail" },
 	{ "coldblooded", "Cold Blooded" },
@@ -174,6 +175,16 @@ const ADGameDescription gameDescriptions[] = {
 		"",
 		AD_ENTRY1s("JUKEFREN.EXE", "fb1ceed8f72fe9afbf32dae2647b8680", 307472),
 		Common::FR_FRA,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
+		GUIO1(GUIO_NONE)
+	},
+
+	{
+		"peterwolftunes",
+		"",
+		AD_ENTRY1s("TUNES.EXE", "bcb5b08388f6d6303ab3c29bdf39c998", 221952),
+		Common::EN_ANY,
 		Common::kPlatformWindows,
 		ADGF_UNSTABLE,
 		GUIO1(GUIO_NONE)

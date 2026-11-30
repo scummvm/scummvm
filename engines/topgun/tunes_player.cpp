@@ -65,6 +65,9 @@
 #define TG_TUNES_FIRST_TUNE_TRACK     3
 #define TG_TUNES_LAST_JUKEBOX_TRACK   45
 #define TG_TUNES_NUM_JUKEBOX_LENGTHS  43
+#define TG_TUNES_FIRST_PETER_TRACK    2
+#define TG_TUNES_LAST_PETER_TRACK     9
+#define TG_TUNES_NUM_PETER_TRACKS     9
 #define TG_TUNES_STRING_TITLE         50
 #define TG_TUNES_STRING_HELP_FILE     51
 #define TG_TUNES_STRING_INSERT_CD     52
@@ -161,9 +164,34 @@ const TunesPlayerEngine::JukeboxTune TunesPlayerEngine::kJukeboxTunes[TG_TUNES_N
 	{ 45, 141 }
 };
 
+const TunesPlayerEngine::JukeboxTune TunesPlayerEngine::kPeterTunes[TG_TUNES_NUM_PETER_TUNES] = {
+	{ 2, 100 },
+	{ 3, 101 },
+	{ 4, 102 },
+	{ 5, 103 },
+	{ 6, 104 },
+	{ 7, 105 },
+	{ 8, 106 },
+	{ 9, 107 }
+};
+
 TunesPlayerEngine::TunesPlayerEngine(OSystem *syst, const ADGameDescription *gameDesc) :
 	TopgunEngine(syst, gameDesc, kVersionV1_0) {
-	if (gameDesc->language == Common::DE_DEU) {
+	_firstTuneTrack = TG_TUNES_FIRST_TUNE_TRACK;
+	_lastTuneTrack = TG_TUNES_LAST_JUKEBOX_TRACK;
+	_numStartupTracks = TG_TUNES_NUM_DISC_TRACKS;
+	_numGoodbyeWaves = TG_TUNES_NUM_GOODBYE_WAVES;
+
+	if (Common::String(gameDesc->gameId) == "peterwolftunes") {
+		_jukebox = true;
+		_peterPlayer = true;
+		_jukeboxTunes = kPeterTunes;
+		_numJukeboxTunes = TG_TUNES_NUM_PETER_TUNES;
+		_firstTuneTrack = TG_TUNES_FIRST_PETER_TRACK;
+		_lastTuneTrack = TG_TUNES_LAST_PETER_TRACK;
+		_numStartupTracks = TG_TUNES_NUM_PETER_TRACKS;
+		_numGoodbyeWaves = 1;
+	} else if (gameDesc->language == Common::DE_DEU) {
 		_jukebox = true;
 		_programName = "JUKEGERM.EXE";
 	} else if (gameDesc->language == Common::FR_FRA) {
@@ -196,7 +224,7 @@ Common::Error TunesPlayerEngine::run() {
 }
 
 bool TunesPlayerEngine::rtStartup(bool runChecks) {
-	if (!existExtractedCDAudioFiles(TG_TUNES_FIRST_TUNE_TRACK) && !isDataAndCDAudioReadFromSameCD())
+	if (!existExtractedCDAudioFiles(_firstTuneTrack) && !isDataAndCDAudioReadFromSameCD())
 		warnMissingExtractedCDAudio();
 
 	g_system->getAudioCDManager()->open();
@@ -234,7 +262,7 @@ bool TunesPlayerEngine::rtStartup(bool runChecks) {
 	fillTuneCombo();
 
 	if (_jukebox)
-		_numTunes = TG_TUNES_NUM_JUKEBOX_TUNES;
+		_numTunes = _numJukeboxTunes;
 	else
 		_numTunes = TG_TUNES_NUM_TUNES;
 
@@ -419,6 +447,11 @@ void TunesPlayerEngine::createControls() {
 		button.displayOnly = layouts[i].displayOnly;
 	}
 
+	if (_peterPlayer) {
+		_buttons[kButtonMascot].rect = Common::Rect(4, 10, 66, 78);
+		_buttons[kButtonHelp].rect = Common::Rect();
+	}
+
 	_combo.closedRect = Common::Rect(TG_TUNES_COMBO_X, TG_TUNES_COMBO_Y, TG_TUNES_COMBO_X + TG_TUNES_COMBO_WIDTH,
 	                                 TG_TUNES_COMBO_Y + TG_TUNES_COMBO_CLOSED_HEIGHT);
 	_combo.listRect = Common::Rect(TG_TUNES_COMBO_X, _combo.closedRect.bottom, TG_TUNES_COMBO_X + TG_TUNES_COMBO_WIDTH,
@@ -429,9 +462,9 @@ void TunesPlayerEngine::createControls() {
 
 void TunesPlayerEngine::fillTuneCombo() {
 	if (_jukebox) {
-		for (int i = 0; i < TG_TUNES_NUM_JUKEBOX_TUNES; i++) {
-			_jukeboxNames[i] = _resources.loadString(kJukeboxTunes[i].nameString);
-			_tunes[i].track = kJukeboxTunes[i].track;
+		for (int i = 0; i < _numJukeboxTunes; i++) {
+			_jukeboxNames[i] = _resources.loadString(_jukeboxTunes[i].nameString);
+			_tunes[i].track = _jukeboxTunes[i].track;
 			_tunes[i].name = _jukeboxNames[i].c_str();
 		}
 	} else {
@@ -564,7 +597,7 @@ void TunesPlayerEngine::drawButton(Button &button, bool force) {
 	Common::Rect source(button.rect.width() * frame, button.row * button.rect.height(),
 	                    button.rect.width() * (frame + 1), (button.row + 1) * button.rect.height());
 
-	if (source.right <= bitmap.w && source.bottom <= bitmap.h)
+	if (!source.isEmpty() && source.right <= bitmap.w && source.bottom <= bitmap.h)
 		_window.blitFrom(bitmap, source, Common::Point(button.rect.left, button.rect.top));
 
 	button.frame = frame;
@@ -882,7 +915,7 @@ void TunesPlayerEngine::onButtonClick(int index) {
 	switch (index) {
 	case kButtonGoodbye:
 		audioLibrary()->audioCommand(TG_TUNES_COMMAND_STOP_CD, 0, 0, nullptr);
-		playWaveResource(TG_TUNES_FIRST_GOODBYE_WAVE + getRandom15Bit() %TG_TUNES_NUM_GOODBYE_WAVES);
+		playWaveResource(TG_TUNES_FIRST_GOODBYE_WAVE + getRandom15Bit() % _numGoodbyeWaves);
 		closePlayer();
 		break;
 
@@ -1061,7 +1094,7 @@ bool TunesPlayerEngine::checkCdAndReadTrackLengths() {
 		return false;
 
 	while (!shouldQuit()) {
-		if (audioLibrary()->audioCommand(TG_TUNES_COMMAND_GET_TRACKS, 0, 0, nullptr) == TG_TUNES_NUM_DISC_TRACKS && readCdTrackLengths())
+		if (audioLibrary()->audioCommand(TG_TUNES_COMMAND_GET_TRACKS, 0, 0, nullptr) == _numStartupTracks && readCdTrackLengths())
 			return true;
 
 		GUI::MessageDialog dialog(Common::U32String(_cdMessage, Common::kWindows1252), _("OK"), _("Cancel"));
@@ -1075,15 +1108,16 @@ bool TunesPlayerEngine::checkCdAndReadTrackLengths() {
 
 bool TunesPlayerEngine::readCdTrackLengths() {
 	uint32 lengths[TG_TUNES_NUM_JUKEBOX_LENGTHS];
+	int numLengths = _lastTuneTrack - _firstTuneTrack + 1;
 
-	if (audioLibrary()->audioGetCdTrackLengths(TG_TUNES_FIRST_TUNE_TRACK, TG_TUNES_LAST_JUKEBOX_TRACK, lengths) != TG_TUNES_NUM_JUKEBOX_LENGTHS)
+	if (audioLibrary()->audioGetCdTrackLengths(_firstTuneTrack, _lastTuneTrack, lengths) != numLengths)
 		return false;
 
 	int tune = 0;
 
 	// The tunes are in track order, some tracks have no tune
-	for (int i = 0; i < TG_TUNES_NUM_JUKEBOX_LENGTHS; i++) {
-		if (_tunes[tune].track - i == TG_TUNES_FIRST_TUNE_TRACK) {
+	for (int i = 0; i < numLengths; i++) {
+		if (_tunes[tune].track - i == _firstTuneTrack) {
 			_tunes[tune].lengthMs = lengths[i];
 			tune++;
 		}
