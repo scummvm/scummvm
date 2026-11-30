@@ -43,6 +43,11 @@
 namespace Nancy {
 namespace Action {
 
+enum ConversationChannel {
+	kConversationLineChannel		= 24,
+	kConversationResponseChannel	= 25
+};
+
 ConversationSound::ConversationSound() :
 		RenderActionRecord(8),
 		_noResponse(g_nancy->getGameType() <= kGameTypeNancy2 ||
@@ -196,6 +201,13 @@ void ConversationSound::readDataNancy13(Common::SeekableReadStream &stream) {
 
 	_sound.channelID = 12;	// hardcoded, as in the terse variants
 	_sound.numLoops = 1;
+
+	// Nancy17 plays the line and the response on the first two voice channels, which
+	// the records that turn down the other sounds during conversations leave alone
+	if (g_nancy->getGameType() >= kGameTypeNancy17) {
+		_sound.channelID = kConversationLineChannel;
+		_responseGenericSound.channelID = kConversationResponseChannel;
+	}
 
 	// A sound name of "CONCAT" (Nancy14+) means the line is split across several
 	// sound files, which follow after their count. The original allows 5 at most.
