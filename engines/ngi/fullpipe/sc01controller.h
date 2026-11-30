@@ -26,19 +26,47 @@
 
 namespace NGI {
 
-/** Android: CSc01Controller. Only the parts that are ported: the camera margins and the tutorials; the rest of the scene logic is in scene01.cpp */
+class MctlLadder;
+class PictureObject;
+
+/** CSc01Controller: the first scene (tutorial, exits, skip button) */
 class Sc01Controller : public FPController {
 public:
-	explicit Sc01Controller(int sceneId) : FPController(sceneId), _tutorial("TUTORIAL_FIRST") {}
+	explicit Sc01Controller(int sceneId);
+
+	void cleanXml() override;
 	void onShow() override;
 	void onGuiEvent(const Common::String &id, const Common::String &event) override;
 	bool isInventoryEnabled() override;
 	void checkTutorial() override;
+	int getCursorType(float x, float y) override;
+	void onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) override;
+	void onKeyUp(uint32 key) override;
+	void onRender(Common::Point scroll) override;
+
+	/** CSc01Controller::CreateLadder (162510): no method of the class or of the game calls it */
+	void createLadder();
+	/** CSc01Controller::OnUTrubaClick (162574): runs the ladder interaction */
+	void onUTrubaClick();
 
 private:
 	/** +216: the next tutorial of the scene, "UNDEF" when there is none */
 	Common::String _tutorial;
+	PictureObject *_osk = nullptr; // +220: PIC_SC1_OSK, shown by MSG_SC1_SHOWOSK
+	PictureObject *_osk2 = nullptr; // +224: PIC_SC1_OSK2
+	MctlLadder *_ladder = nullptr; // +228: made by CreateLadder, not deleted by the original
+	bool _field232 = false; // +232: cleared by the constructor and OnShow, never read
 
+protected:
+	// +236 .. +248: the constructor sets them (491, 214, 591, 441), no method of the class reads them
+	float _zoneLeft = 491;
+	float _zoneTop = 214;
+	float _zoneRight = 591;
+	float _zoneBottom = 441;
+	int _field252 = 0; // +252
+	int _field256 = 0; // +256
+
+private:
 	/** CFindQueue(QU_SC1_ENTER)->+56 != -1: the queue of the entrance runs */
 	bool isEntranceQueueRunning() const;
 };

@@ -103,30 +103,9 @@ int sceneHandler01(Command *cmd) {
 		// a named message goes to the scene on top of the stack (CMessageQueue::ExecuteCmdMsg)
 		if (g_ngi->getCurrentScene() != g_ngi->_currentScene)
 			return 0;
-		if (cmd->_messageName == "MSG_ENABLE_BHV_SOUND") {
-			if (g_ngi->_currentScene->_behaviorController)
-				g_ngi->_currentScene->_behaviorController->enableAllMusic();
+		// CSc01Controller::OnMessage handles these (the chapter dialog passes it to the scene below)
+		if (cmd->_messageName == "MSG_ENABLE_BHV_SOUND" || cmd->_messageName == "MSG_DISABLE_EXIT_MANAGER" || cmd->_messageName == "MSG_DEACT_OBJ_SC1")
 			return 0;
-		}
-		if (cmd->_messageName == "MSG_DISABLE_EXIT_MANAGER") {
-			// CSc01Controller::OnMessage: the helper of the inventory, the exits of the scene are hidden, the skip button shows
-			static_cast<InventoryController *>(g_ngi->_inventory->_controller.get())->setHelperVisible(true);
-			for (uint i = 0; i < g_ngi->_exitManager->getNumExits(); i++) {
-				Exit *exit = g_ngi->_exitManager->getExitNum(i);
-				if (exit->getSceneId() == g_ngi->_currentScene->_sceneId)
-					exit->setState(0);
-			}
-			if (GuiElement *skip = g_ngi->_inventory->_guiManager->getElement("BTN_SKIP"))
-				skip->showAndActivate();
-			return 0;
-		}
-		if (cmd->_messageName == "MSG_DEACT_OBJ_SC1") {
-			const InventoryItem *blackEgg = g_ngi->_inventory->getItemByName("ANI_INV_EGGBLACK");
-			const InventoryItem *coinEgg = g_ngi->_inventory->getItemByName("ANI_INV_EGGCOIN");
-			if (blackEgg && coinEgg && !blackEgg->_counter && !coinEgg->_counter)
-				g_ngi->_taskManager->deactivateTask("GET_OBJECT_SC1");
-			return 0;
-		}
 		if (!cmd->_messageNum) {
 			warning("STUB: %s", cmd->_messageName.c_str());
 			return 0;

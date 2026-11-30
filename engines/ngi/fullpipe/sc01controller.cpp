@@ -33,7 +33,9 @@
 #include "ngi/fullpipe/chaptermanager.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/exitmanager.h"
+#include "ngi/fullpipe/help.h"
 #include "ngi/fullpipe/inventorycontroller.h"
+#include "ngi/fullpipe/lift.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/sc01controller.h"
 #include "ngi/fullpipe/scenes.h"
@@ -42,14 +44,76 @@
 
 namespace NGI {
 
-// CSc01Controller::OnShow: after CFPController::OnShow the margins and offsets of the camera (the rest is in scene01_initScene), and the tutorial
-// that is active when the scene is shown again through the entrance 0 (TUTORIAL_LAST is the one of the way back)
+// CSc01Controller::CSc01Controller (162484)
+Sc01Controller::Sc01Controller(int sceneId) : FPController(sceneId), _tutorial("TUTORIAL_FIRST") {
+}
+
+// CSc01Controller::CleanXml (1623F0)
+void Sc01Controller::cleanXml() {
+	_tutorial = "TUTORIAL_FIRST";
+}
+
+// CSc01Controller::CreateLadder (162510): no caller; the original does not delete the ladder either
+void Sc01Controller::createLadder() {
+	_ladder = new MctlLadder();
+	_ladder->_x = 543;
+	_ladder->_y = 442;
+	_ladder->_z = 10;
+	_ladder->_stepX = 0;
+	_ladder->_stepY = -40;
+	_ladder->_entryOffsetX = 0;
+	_ladder->_entryOffsetY = -60;
+	_ladder->attachObject(hero());
+}
+
+// CSc01Controller::OnUTrubaClick (162574): runs the ladder interaction (PIC_SC1_LADDER)
+void Sc01Controller::onUTrubaClick() {
+	if (!controllerRunsSceneLogic())
+		return;
+	if (!canInterruptManQueue())
+		return;
+	if (_interactObjectId == 0 || _interactObjectId != PIC_SC1_LADDER) {
+		warning("STUB/untested: CSc01Controller::OnUTrubaClick: CInteractionController::FindInteraction(scene, object, -1) and CInteract::Run are not ported (D17)");
+	}
+}
+
+// CSc01Controller::OnShow (1627F8): also done by scene01_initScene until D02
 void Sc01Controller::onShow() {
 	FPController::onShow();
+	if (controllerRunsSceneLogic()) {
+		g_ngi->_help->setChapter(1);
+		g_ngi->_chapterManager->setActiveChapter(1);
+		// the byte +13 of the CBaseSettings of CGame (+112) is cleared when it is set
+		warning("STUB/untested: CSc01Controller::OnShow: the byte +13 of CBaseSettings is not ported (the settings are not ported)");
+		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
+			g_ngi->_chapterManager->showChapterDialog("CHAPTER_1", true);
+			g_ngi->_taskManager->activateTask("FIND_BOOT_SC4");
+		}
+		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	}
 	_marginX = 300;
 	_marginY = 200;
 	_offsetX = 400;
 	_offsetY = 300;
+	if (controllerRunsSceneLogic()) {
+		_field232 = false;
+		_osk = _scene->findPictureObjectById(PIC_SC1_OSK, 0);
+		_osk->_flags &= ~4;
+		_osk2 = _scene->findPictureObjectById(PIC_SC1_OSK2, 0);
+		_osk2->_flags &= ~4;
+		if (PictureObject *heap = _scene->findPictureObjectById(PIC_SC1_KUCHKA, 0)) {
+			if (g_ngi->getStateId(sO_EggCracker) == g_ngi->getStateValue(sO_EggCracker, sO_DidNotCrackEgg))
+				heap->_flags &= ~4;
+			else
+				heap->_flags |= 4;
+		}
+		if (_scene->_currentEntranceId != TrubaLeft) {
+			if (AniObject *boot = _scene->findAniObjectById(ANI_BOOT_1, 0))
+				boot->_flags &= ~4;
+		}
+		// Android button statics, numbered from 23070
+		g_ngi->lift().enableButton(sO_Level2, 23073);
+	}
 
 	if (const Tutorial *active = g_ngi->_tutorialManager->findActiveTutorial()) {
 		if (_scene->_currentEntranceId == 0 && active->_id == "TUTORIAL_LAST")
@@ -120,5 +184,68 @@ void Sc01Controller::checkTutorial() {
 	if (previous != _tutorial)
 		checkTutorial();
 }
+
+// CSc01Controller::GetCursorType (162BB8)
+int Sc01Controller::getCursorType(float x, float y) {
+	return FPController::getCursorType(x, y);
+}
+
+// CSc01Controller::OnMessage (162BC0): the rest is CFPController's
+void Sc01Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
+	if (message == "MSG_SC1_SHOWOSK") {
+		if (!controllerRunsSceneLogic())
+			return FPController::onMessage(message, param, queue);
+		_osk->_flags |= 4;
+		_osk->_z = 20;
+		_osk2->_z = 21;
+		return;
+	}
+	if (message == "MSG_SC1_SHOWOSK2") {
+		if (!controllerRunsSceneLogic())
+			return FPController::onMessage(message, param, queue);
+		_osk2->_flags |= 4;
+		_osk2->_z = 20;
+		_osk->_z = 21;
+		return;
+	}
+	if (message == "MSG_SC1_UTRUBACLICK") {
+		onUTrubaClick();
+		return;
+	}
+	if (message == "MSG_ENABLE_BHV_SOUND") {
+		_scene->_behaviorController->enableAllMusic();
+		return;
+	}
+	if (message == "MSG_DISABLE_EXIT_MANAGER") {
+		static_cast<InventoryController *>(g_ngi->_inventory->_controller.get())->setHelperVisible(true);
+		for (uint i = 0; i < g_ngi->_exitManager->getNumExits(); i++) {
+			Exit *exit = g_ngi->_exitManager->getExitNum(i);
+			if (exit->getSceneId() == _scene->_sceneId)
+				exit->setState(0);
+		}
+		g_ngi->_inventory->_guiManager->getElement("BTN_SKIP")->showAndActivate();
+		return;
+	}
+	if (message == "MSG_DEACT_OBJ_SC1") {
+		const InventoryItem *blackEgg = g_ngi->_inventory->getItemByName("ANI_INV_EGGBLACK");
+		const InventoryItem *coinEgg = g_ngi->_inventory->getItemByName("ANI_INV_EGGCOIN");
+		if (blackEgg->_counter != 0 || coinEgg->_counter != 0)
+			return;
+		g_ngi->_taskManager->deactivateTask("GET_OBJECT_SC1");
+		return;
+	}
+	FPController::onMessage(message, param, queue);
+}
+
+// CSc01Controller::OnKeyUp (162DC0)
+void Sc01Controller::onKeyUp(uint32 key) {
+	FPController::onKeyUp(key);
+}
+
+// CSc01Controller::OnRender (162DC8)
+void Sc01Controller::onRender(Common::Point scroll) {
+	FPController::onRender(scroll);
+}
+
 
 } // End of namespace NGI
