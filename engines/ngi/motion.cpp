@@ -647,6 +647,8 @@ MessageQueue *MctlLadder::makeQueue(AniObject *ani, int xpos, int ypos, int fuzz
 		ex = new Command(ani->_id, kCmdStartMovement, _ladmovements[pos]->movementIds->upStopId, 0, 0, 0, 1, 0, 0, 0);
 		ex->_param = ani->_copyId;
 		ex->_excFlags |= 2;
+		if (revised)
+			ex->_wait = 1; // CCommand(START_MOVEMENT, wait 1)
 
 		mq->addCommand(0, ex);
 
@@ -732,6 +734,8 @@ MessageQueue *MctlLadder::makeQueue(AniObject *ani, int xpos, int ypos, int fuzz
 		ex = new Command(ani->_id, kCmdStartMovement, _ladmovements[pos]->movementIds->downStopId, 0, 0, 0, 1, 0, 0, 0);
 		ex->_param = ani->_copyId;
 		ex->_excFlags |= 2;
+		if (revised)
+			ex->_wait = 1; // CCommand(START_MOVEMENT, wait 1)
 
 		mq->addCommand(0, ex);
 
