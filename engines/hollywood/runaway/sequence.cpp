@@ -48,6 +48,7 @@ void RunawaySequence::start(const Command *commands, const SceneTextStore &text,
 	_line = 0;
 	_commands = commands;
 	_index = 0;
+	_movieFrame = 0;
 	_entered = _showPortrait = false;
 	_skipFilm = false;
 	_skipSpeechPending = false;
@@ -225,6 +226,7 @@ void RunawaySequence::update(uint32 now) {
 					error("Cannot load Runaway film %s", name.c_str());
 				cacheRevisitedFrames();
 				_movie = command.a;
+				_movieFrame = 0;
 				_stills.close();
 				_useStill = false;
 				_showPortrait = false;
@@ -259,6 +261,7 @@ void RunawaySequence::update(uint32 now) {
 				if (status == RunawayVideo::kFramePending) {
 					return;
 				}
+				_movieFrame = command.a;
 				break;
 			}
 			case kTalk:
@@ -352,6 +355,7 @@ void RunawaySequence::update(uint32 now) {
 				return;
 			}
 			finishPreparation();
+			_movieFrame = frame;
 			if (frameReady) {
 				// Use updates between movie frames to prepare the next speakers.
 				prefetch();

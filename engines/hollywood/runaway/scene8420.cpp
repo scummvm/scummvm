@@ -94,7 +94,16 @@ void Scene8420::update(uint32 now, int scrollDirection, bool inventoryOpen) {
 }
 
 void Scene8420::updateNightmareAudio() {
-	if (!_screaming || _audio.effectPlaying(1)) {
+	if (!_screaming) {
+		return;
+	}
+	// Gina closes her mouth once Brian has woken her and let go of her arms.
+	if (_film == kNightmare && _sequence.movieFrame() >= 145) {
+		_screaming = false;
+		_audio.stopEffect(1);
+		return;
+	}
+	if (_audio.effectPlaying(1)) {
 		return;
 	}
 	byte variation;
@@ -290,7 +299,7 @@ RunawayRoomScene::ActionResult Scene8420::dispatchCustomSceneAction(uint16 actio
 			{S::kMusic, 16, 100, 1}, {S::kEnd}
 		};
 		_film = kNightmare;
-		_sequence.start(nightmare, _text, _now, 'H');
+		_sequence.start(nightmare, _text, _now, 'H', true);
 		break;
 	}
 	case 423: // Reassure Gina, explain the recording, and rehearse her accusation.

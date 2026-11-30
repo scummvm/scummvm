@@ -80,6 +80,7 @@ public:
 	const Common::U32String &subtitle() const { return _speech.subtitle(); }
 	byte subtitleColor() const { return _speech.subtitleColor(); }
 	byte speechFrame() const { return _speech.frame(_now); }
+	uint movieFrame() const { return _movieFrame; }
 
 private:
 	void advance();
@@ -103,6 +104,7 @@ private:
 	const Command *_commands = nullptr;
 	uint _index = 0;
 	uint _movie = 0;
+	uint _movieFrame = 0;
 	uint32 _now = 0, _started = 0;
 	uint32 _repeatAt = 0;
 	bool _entered = false, _showPortrait = false, _silentPortrait = false;
