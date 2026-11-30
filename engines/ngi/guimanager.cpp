@@ -112,8 +112,13 @@ public:
 class GuiPicture : public GuiElement {
 public:
 	GuiPicture(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids) : GuiElement(scene, attrs, ids) {}
-	// CGuiPicture::Load and Unload
-	uint loadTexture() override { return _picture ? _picture->load() : 0; }
+	// CGuiPicture::Load and Unload: the size of the element is the one of the texture that was loaded
+	uint loadTexture() override {
+		const uint size = _picture ? _picture->load() : 0;
+		if (_picture)
+			_size = _picture->getFullSize();
+		return size;
+	}
 	uint unloadTexture() override { return _picture ? _picture->unload() : 0; }
 	void render(Graphics::ManagedSurface &target) const override {
 		if (_visible && _picture)
@@ -260,6 +265,9 @@ uint GuiButton::loadTexture() {
 		if (picture)
 			size += picture->load();
 	}
+	// the size of the first texture present: picture, disabled, pressed, selected
+	PictureObject *sized = _picture ? _picture : _pictures[kDisabled] ? _pictures[kDisabled] : _pictures[kPressed] ? _pictures[kPressed] : _pictures[kSelected];
+	_size = sized ? sized->getFullSize() : Common::Point();
 	return size;
 }
 
