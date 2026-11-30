@@ -363,7 +363,7 @@ uint RunawayInventory::icon(byte item) const {
 			38 + _desert.gunReady + _desert.bombReady + _desert.helicopterReady : 23;
 	if (item == 25 && _desert.bucket == 1)
 		return 42;
-	return item == 15 ? 29 : item;
+	return item;
 }
 
 uint RunawayInventory::cursor(byte item) const {
