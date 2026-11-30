@@ -137,6 +137,7 @@
 #define TG_SCRIPT_V1_2_4_MAX_POSTED_RUNS           40
 #define TG_SCRIPT_V1_2_4_POSTED_RUN_SIZE           18
 #define TG_SCRIPT_V2_0_POSTED_RUN_SIZE             20
+#define TG_SCRIPT_V2_0_6_POSTED_RUN_SIZE           34
 #define TG_SCRIPT_V1_2_3_2_LAST_OPCODE             106
 #define TG_SCRIPT_V1_2_3_3_LAST_OPCODE             120
 #define TG_SCRIPT_V1_2_4_LAST_OPCODE               119
@@ -210,8 +211,8 @@
 #define TG_SCRIPT_V1_2_4_PALETTE_ENTRIES_OFFSET    8
 
 // Transitions
-#define TG_HOST_V1_2_7_WIPE_PARAMETER_COUNT        2
-#define TG_HOST_V1_2_7_WIPE_PARAMETER_DURATION     4
+#define TG_HOST_V1_2_7_WIPE_PARAMETER_COUNT        1
+#define TG_HOST_V1_2_7_WIPE_PARAMETER_DURATION     2
 #define TG_HOST_V1_2_7_WIPE_ROWS_DEFAULT_COUNT     10
 #define TG_HOST_V1_2_7_WIPE_SLIDE_DEFAULT_STEPS    0x3C
 
@@ -410,7 +411,7 @@ enum ScriptOpcode_v1_2_6 {
 };
 
 struct ScriptCursor_v1_2_12 {
-	uint16 id;
+	int32 id;
 	uint16 sequentialIndex;
 	uint16 randomIndex;
 
@@ -436,9 +437,9 @@ protected:
 	SpriteLibrary_v1_2_4 *spriteLib() { return static_cast<SpriteLibrary_v1_2_4 *>(spriteLibrary()); }
 
 	// Hooks of the libraries
-	bool postMessage(uint16 id, uint16 param, uint32 data) override;
+	bool postMessage(uint16 id, uint32 param, uint32 data) override;
 	uint16 audioCreateWaveEvent(const byte *header, uint16 waveInfo);
-	void spriteMessageService(byte *record, uint16 spriteId) override;
+	void spriteMessageService(byte *record, int32 spriteId) override;
 
 	// Startup
 	bool rtStartup(bool runChecks) override;
@@ -469,21 +470,21 @@ protected:
 	byte *loadBitmapResourceCopy(int32 id);
 	void setBackgroundByMode(const byte *record);
 	void setTileScreenRegion(bool repaint, TileBackground *tileMap);
-	void setScrollBox(const Common::Rect &box);
+	void setScrollBox(const Common::Rect32 &box);
 
 	// Transitions
-	void wipeEffectIrisRings(uint16 rings);
-	void wipeEffectInterlacedRows(uint16 duration, uint16 count);
-	void wipeEffectSlideColumns(int16 direction, uint16 duration, uint16 steps);
-	void wipeEffectSlideRows(int16 direction, uint16 duration, uint16 steps);
+	void wipeEffectIrisRings(uint32 rings);
+	void wipeEffectInterlacedRows(uint32 duration, uint32 count);
+	void wipeEffectSlideColumns(int16 direction, uint32 duration, uint32 steps);
+	void wipeEffectSlideRows(int16 direction, uint32 duration, uint32 steps);
 
 	// Interpreter
-	bool executeScriptOp(byte *ip, uint16 *advance) override;
-	uint16 getScriptOpSize(const byte *ip) override;
-	bool enqueuePostedScriptRun(uint16 script, uint16 argument1, uint16 argument2);
+	bool executeScriptOp(byte *ip, int32 *advance) override;
+	int32 getScriptOpSize(const byte *ip) override;
+	bool enqueuePostedScriptRun(int32 script, int32 argument1, int32 argument2);
 	void servicePostedRunQueue();
 	int32 applyArithmeticOperand(int32 accumulator, const byte *operand);
-	uint16 evaluateCondition(byte condition, uint16 operandA, uint16 operandB);
+	int32 evaluateCondition(byte condition, int32 operandA, int32 operandB);
 
 	// Plug-ins
 	bool loadAndRegisterLibraries();
@@ -496,22 +497,22 @@ protected:
 	void notifyServicePause(bool paused);
 	void notifyPluginsLifecycleEvent(uint16 mode, const char *name);
 	void runRegisteredServiceCallbacks();
-	uint16 runScriptHookWithArg(uint16 script, uint16 argument);
+	int32 runScriptHookWithArg(int32 script, int32 argument);
 
 	// Expressions
 	void evaluateBuiltinFunction(uint16 code, uint16 argc) override;
 
 	// Opcodes
 	void o_setBackground(const byte *record); // 6
-	bool o_playWave(uint16 waveId, const byte *params); // 8
+	bool o_playWave(int32 waveId, const byte *params); // 8
 	void o_arithmetic(const byte *record); // 16
-	bool o_conditionalRunScript(const byte *record, uint16 &size); // 17
+	bool o_conditionalRunScript(const byte *record, int32 &size); // 17
 	void o_gotoScene(const byte *record); // 18
 	bool o_randomRunScript(byte *record) override; // 22
 	bool o_roundRobinRunScript(byte *record) override; // 23
 	void o_setCursorMode(const byte *record); // 31
 	void o_listRunScript(byte *record); // 34
-	uint16 o_conditionalSkip(const byte *record); // 38
+	int32 o_conditionalSkip(const byte *record); // 38
 	void o_getSpritePosition(const byte *record); // 40
 	void o_getKeyState(const byte *record); // 47
 	void o_setMouseEventScript(const byte *record); // 64
@@ -521,35 +522,39 @@ protected:
 	void o_setQueueDoneScript(const byte *record); // 120
 
 	// Builtins
-	uint16 builtinGetKeyState(uint16 vk); // 47
-	uint16 builtinSetDraggedSpriteId(uint16 id); // 95
-	uint16 builtinCopyResource(uint16 id); // 101
-	uint16 builtinDeleteResource(uint16 id); // 102
-	uint16 builtinPrintBitmapResource(uint16 id, uint16 orientation); // 104
-	uint16 builtinSetKeyHookScript(uint16 script); // 105
+	uint16 builtinGetKeyState(int32 vk); // 47
+	void builtinGetRayRectExitPoint(); // 50
+	void builtinGetLineIntersection(); // 62
+	void builtinGetTime(); // 70
+	uint16 builtinSetDraggedSpriteId(int32 id); // 95
+	int32 builtinCopyResource(int32 id); // 101
+	uint16 builtinDeleteResource(int32 id); // 102
+	uint16 builtinPrintBitmapResource(int32 id, int32 orientation); // 104
+	int32 builtinSetKeyHookScript(int32 script); // 105
 	uint16 builtinSetKeyboardSetKey(uint16 set, uint16 kind, uint16 vk); // 107
 	uint16 builtinPauseTimers(uint16 flag); // 109
-	uint16 builtinSetJoystickDistanceMode(uint16 value); // 110
-	uint16 builtinSetSpriteHoverScript(uint16 script); // 111
-	uint16 builtinBlitBitmapOverlap(uint16 first, uint16 second, int16 deltaX, int16 deltaY); // 125, 206
-	uint16 builtinGetMouseEventScript(); // 129
-	uint16 builtinSetJoystickButtonOffsetMode(uint16 value); // 130
-	uint16 builtinReattachDeviceGroup(uint16 group, uint16 flag); // 137
+	uint16 builtinSetJoystickDistanceMode(int32 value); // 110
+	int32 builtinSetSpriteHoverScript(int32 script); // 111
+	uint16 builtinBlitBitmapOverlap(int32 first, int32 second, int32 deltaX, int32 deltaY, bool erase); // 125, 206, 271
+	int32 builtinGetMouseEventScript(); // 129
+	uint16 builtinSetJoystickButtonOffsetMode(int32 value); // 130
+	uint16 builtinReattachDeviceGroup(int32 group, int32 flag); // 137
+	void builtinGetDate(); // 207
 
 	// Printing
-	uint16 printBitmapResource(uint16 id, bool landscape);
+	uint16 printBitmapResource(int32 id, bool landscape);
 	uint16 printDibToDevice(const byte *bitmap, bool landscape);
 
 	// Input messages
-	uint16 postKeyHookScript(uint16 vk);
+	int32 postKeyHookScript(uint16 vk);
 
 	// Click, hover and drag regions
-	bool postRunScript(uint16 script, uint16 argument1, uint16 argument2) override;
+	bool postRunScript(int32 script, int32 argument1, int32 argument2) override;
 	void cancelMouseCapture();
 	void idleRearm();
 	void idleCheck();
 	void callRubberBandScript();
-	bool updateSpriteHoverFromPoint(int16 x, int16 y);
+	bool updateSpriteHoverFromPoint(int32 x, int32 y);
 	void postSpriteLeaveScript();
 
 	// Timers and collisions
@@ -559,12 +564,12 @@ protected:
 	void fireDeviceGroupStateScript(byte group);
 	void releaseOrRestoreDeviceGroups(bool release);
 	void resetDeviceGroup(byte value, byte group);
-	bool mouseAsStickMessage(Common::Point point, uint16 message);
+	bool mouseAsStickMessage(Common::Point32 point, uint16 message);
 	void resetMouseStick(byte value);
 
 	// Startup state
 	bool _debugMode = false;
-	uint16 _activateScript = 0;
+	int32 _activateScript = 0;
 	bool _activateState = false;
 	uint16 _numPostedScriptRuns = 0;
 
@@ -576,18 +581,19 @@ protected:
 	uint32 _timersPausedAt = 0;
 
 	// Interpreter state
-	uint16 _reservedScriptWord = 0;
+	int32 _reservedScriptWord = 0;
 	Common::Array<ScriptCursor_v1_2_12> _scriptCursors;
 	Common::HashMap<int32, TileBackground *> _tileBackgrounds;
-	uint16 _waveStartedScript = 0;
-	uint16 _idleScript = 0;
+	int32 _waveStartedScript = 0;
+	int32 _idleScript = 0;
 	uint32 _idleDelay = 0;
 	uint32 _idleDeadline = 0;
+	uint32 _lastInputTime = 0;
 	uint16 _rubberBandScript = 0;
 	bool _wallpaperSelectionEnabled = true;
-	byte _postedRuns[TG_SCRIPT_V1_2_4_MAX_POSTED_RUNS * TG_SCRIPT_V2_0_POSTED_RUN_SIZE] = {};
-	char _quitSceneName[TG_HOST_V1_2_6_SCENE_NAME_SIZE] = {};
-	char _gotoSceneName[TG_HOST_V1_2_6_SCENE_NAME_SIZE] = {};
+	byte _postedRuns[TG_SCRIPT_V1_2_4_MAX_POSTED_RUNS * TG_SCRIPT_V2_0_6_POSTED_RUN_SIZE] = {};
+	char _quitSceneName[TG_HOST_V2_0_6_SCENE_NAME_SIZE] = {};
+	char _gotoSceneName[TG_HOST_V2_0_6_SCENE_NAME_SIZE] = {};
 	// The memory check is not emulated; the scripts compare this value with 53 as a signed number (53 * 65536 is about 3.4 MB), so it stands for plenty of memory
 	uint16 _freeMemoryHigh = 0x7FFF;
 

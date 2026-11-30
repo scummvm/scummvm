@@ -23,7 +23,6 @@
 #define TOPGUN_TOPGUN_V1_2_H
 
 #include "common/array.h"
-#include "common/formats/ini-file.h"
 #include "common/hashmap.h"
 #include "common/hash-str.h"
 #include "common/path.h"
@@ -137,6 +136,8 @@
 #define TG_HOST_V1_2_MAX_HOVER_REGIONS           40
 #define TG_HOST_V1_2_12_MAX_HOVER_REGIONS        80
 #define TG_HOST_V1_2_MAX_SCHEDULED_TIMERS        20
+#define TG_INPUT_V2_0_6_MAX_CLICK_REGIONS          2600
+#define TG_INPUT_V2_0_6_MAX_COLLISION_PAIRS        2700
 #define TG_HOST_V1_2_MAX_COLLISION_PAIRS         50
 #define TG_HOST_V1_2_1_MAX_COLLISION_PAIRS       100
 #define TG_HOST_V1_2_MAX_MOVIES                  4
@@ -258,6 +259,18 @@
 #define TG_MOVIE_V1_2_COMMAND_FRAME_READY        0x0A
 #define TG_MOVIE_V1_2_6_COMMAND_FRAME_READY      6
 #define TG_MOVIE_V1_2_7_2_DEFAULT_SPEED          100
+#define TG_MOVIE_V2_0_6_FRAME_ENTRY_SIZE         10
+#define TG_MOVIE_V2_0_6_FRAME_ENTRY_FILE_OFFSET  6
+#define TG_MOVIE_V2_0_6_CHUNK_DATA_OFFSET        0x18
+#define TG_MOVIE_V2_0_6_TIMELINE_COUNTER         6
+#define TG_MOVIE_V2_0_6_TIMELINE_DELAY           0x0A
+#define TG_MOVIE_V2_0_6_TIMELINE_BITMAP_SIZE     14
+#define TG_MOVIE_V2_0_6_TIMELINE_WAIT_SIZE       6
+#define TG_MOVIE_V2_0_6_TIMELINE_AUDIO_SIZE      0x22
+#define TG_MOVIE_V2_0_6_TIMELINE_STATE_SIZE      6
+#define TG_MOVIE_V2_0_6_COMMAND_INDEX            6
+#define TG_MOVIE_V2_0_6_COMMAND_FRAME_READY      0x0A
+#define TG_MOVIE_V2_0_6_DEFAULT_DROP_FRAMES      1
 
 // Text objects
 #define TG_TEXT_V1_2_FONT_FULL_NAME              4
@@ -292,6 +305,27 @@
 #define TG_TEXT_V1_2_4_EDIT_RECORD_SIZE          12
 #define TG_TEXT_V2_0_2_EDIT_RECORD_SIZE          14
 #define TG_TEXT_V2_0_3_EDIT_RECORD_SIZE          16
+#define TG_TEXT_V2_0_6_EDIT_RECORD_SIZE          24
+#define TG_TEXT_V2_0_6_EDIT_SCRIPT               6
+#define TG_TEXT_V2_0_6_EDIT_STRING               0x0A
+#define TG_TEXT_V2_0_6_EDIT_MAX_LENGTH           0x12
+#define TG_TEXT_V2_0_6_EDIT_NUMERIC              0x13
+#define TG_TEXT_V2_0_6_DEFAULT_MAX_LENGTH        0xFF
+#define TG_TEXT_V2_0_6_TEXT_SIZE                 0x100
+#define TG_TEXT_V2_0_6_HEADER_COLOR              0
+#define TG_TEXT_V2_0_6_HEADER_FACE               4
+#define TG_TEXT_V2_0_6_HEADER_TEXT               8
+#define TG_TEXT_V2_0_6_HEADER_HEIGHT             0x0C
+#define TG_TEXT_V2_0_6_HEADER_HOT_X              0x10
+#define TG_TEXT_V2_0_6_HEADER_HOT_Y              0x14
+#define TG_TEXT_V2_0_6_HEADER_BOX_WIDTH          0x18
+#define TG_TEXT_V2_0_6_HEADER_BOX_HEIGHT         0x1C
+#define TG_TEXT_V2_0_6_HEADER_FLAGS              0x20
+#define TG_TEXT_V2_0_6_HEADER_HEIGHT_VARIABLE    0x25
+#define TG_TEXT_V2_0_6_HEADER_NO_WORD_BREAK      0x26
+#define TG_TEXT_V2_0_6_HEADER_MASK               0x27
+#define TG_TEXT_V2_0_6_HEADER_SIZE               0x28
+#define TG_TEXT_V2_0_6_MAX_SURFACE_SIZE          0x7FFF
 #define TG_TEXT_V1_2_4_FACE_SIZE                 32
 
 // INI file
@@ -308,6 +342,22 @@
 #define TG_INI_V1_2_RECORD_SECTION               6
 #define TG_INI_V1_2_RECORD_OBFUSCATION           8
 #define TG_INI_V1_2_RECORD_STRING_MODE           9
+#define TG_INI_V2_0_6_BUFFER_SIZE                512
+#define TG_INI_V2_0_6_READ_SIZE                  511
+#define TG_INI_V2_0_6_COPY_SIZE                  255
+#define TG_INI_V2_0_6_RECORD_KEY                 6
+#define TG_INI_V2_0_6_RECORD_SECTION             0x0A
+#define TG_INI_V2_0_6_RECORD_OBFUSCATION         0x0E
+#define TG_INI_V2_0_6_RECORD_STRING_MODE         0x0F
+
+// Registry
+#define TG_REGISTRY_V2_0_6_COMPANY_KEY           "Software\\7th Level, Inc."
+#define TG_REGISTRY_V2_0_6_MESSAGES_KEY          "Messages"
+#define TG_REGISTRY_V2_0_6_DATA_SIZE             255
+#define TG_REGISTRY_V2_0_6_ENCODED_SIZE          512
+#define TG_REGISTRY_V2_0_6_DWORD_BIAS            200000005
+#define TG_REGISTRY_CONFIG_PREFIX                "registry_"
+#define TG_REGISTRY_CONFIG_MESSAGES_PREFIX       "Messages_"
 
 // Interpreter
 #define TG_SCRIPT_V1_2_MAX_DEPTH                 30
@@ -325,6 +375,7 @@
 #define TG_SCRIPT_V1_2_3_1_POSTED_RECORD_BUFFER_SIZE 20
 #define TG_SCRIPT_V1_2_3_1_MIDI_PARAMETERS_SIZE  10
 #define TG_SCRIPT_V1_2_EXPRESSION_STACK_SIZE     100 // (0x7D6 - 0x70E) / 2
+#define TG_SCRIPT_V2_0_6_EXPRESSION_STACK_SIZE   111
 #define TG_SCRIPT_V1_2_NUM_ELEMENT_VARIABLES     4
 #define TG_SCRIPT_V1_2_7_1_NUM_ELEMENT_VARIABLES 10
 #define TG_SCRIPT_V1_2_3_SWITCH_ENTRY_SIZE       4
@@ -550,7 +601,7 @@ enum ScriptOpcode_v1_2 {
 };
 
 struct FormatArgument_v1_2 {
-	uint16 value;
+	uint32 value;
 	const char *text;
 
 	FormatArgument_v1_2() : value(0), text(nullptr) {}
@@ -572,9 +623,9 @@ enum MovieTimeline_v1_2 {
 
 struct PrefetchBuffer_v1_2 {
 	byte *data;
-	uint16 filled;
-	uint16 cursor;
-	uint16 count;
+	uint32 filled;
+	uint32 cursor;
+	uint32 count;
 	bool ready;
 
 	PrefetchBuffer_v1_2() : data(nullptr), filled(0), cursor(0), count(0), ready(false) {}
@@ -591,19 +642,19 @@ struct Movie_v1_2 {
 	uint32 deadline;
 	uint32 runOffset;
 	uint32 audioBuffered;
-	uint16 timelineSize;
-	uint16 frameCount;
+	uint32 timelineSize;
+	uint32 frameCount;
 	uint32 frameTableOffset;
 	uint32 streamBase;
 	uint16 audioStream;
-	uint16 delay;
-	uint16 prefetchFrame;
-	uint16 runSize;
-	uint16 frame;
-	uint16 id;
-	uint16 index;
-	uint16 sprite;
-	uint16 timelineRemaining;
+	uint32 delay;
+	uint32 prefetchFrame;
+	uint32 runSize;
+	uint32 frame;
+	int32 id;
+	int32 index;
+	int32 sprite;
+	uint32 timelineRemaining;
 	bool frameUpdated;
 	bool prefetchDone;
 	bool stalled;
@@ -615,7 +666,7 @@ struct Movie_v1_2 {
 	uint16 numBuffers;
 	uint16 fillBuffer;
 	uint16 consumeBuffer;
-	uint16 speed;
+	uint32 speed;
 	PrefetchBuffer_v1_2 buffers[TG_MOVIE_V1_2_NUM_PREFETCH_BUFFERS];
 
 	Movie_v1_2() : handle(0), timeline(nullptr), frameTable(nullptr), frameTableBlock(nullptr), bitmap(nullptr), audioBuffer(nullptr), data(nullptr),
@@ -628,17 +679,18 @@ struct Movie_v1_2 {
 
 struct TextObject_v1_2 {
 	uint16 handle;
-	uint16 id;
+	int32 id;
 	const Graphics::Font *font;
 	bool fontOwned;
 	uint16 fontHandle;
-	uint16 color;
-	byte edit[TG_TEXT_V2_0_3_EDIT_RECORD_SIZE];
+	int32 color;
+	byte edit[TG_TEXT_V2_0_6_EDIT_RECORD_SIZE];
 	bool leadByteBuffered;
 	byte leadByte;
-	byte data[TG_TEXT_V1_2_1_HEADER_SIZE];
-	char text[TG_TEXT_V1_2_TEXT_SIZE];
-	char undo[TG_TEXT_V1_2_TEXT_SIZE];
+	bool revealLastChar;
+	byte data[TG_TEXT_V2_0_6_HEADER_SIZE];
+	char text[TG_TEXT_V2_0_6_TEXT_SIZE];
+	char undo[TG_TEXT_V2_0_6_TEXT_SIZE];
 	uint16 sprites[TG_TEXT_V1_2_NUM_SPRITES];
 
 	TextObject_v1_2();
@@ -651,7 +703,7 @@ struct TextFont_v1_2 {
 	bool owned;
 	bool symbol;
 	uint16 refCount;
-	int16 height;
+	int32 height;
 	char face[TG_TEXT_V1_2_4_FACE_SIZE];
 
 	// Set for a substitute with other metrics; a zero line height stands for the height of the font
@@ -690,38 +742,38 @@ struct SceneEntry_v1_2 {
 };
 
 struct KeyEntry_v1_2 {
-	uint16 plain;
-	uint16 shift;
-	uint16 ctrl;
-	uint16 ctrlShift;
-	uint16 keyUp;
+	int32 plain;
+	int32 shift;
+	int32 ctrl;
+	int32 ctrlShift;
+	int32 keyUp;
 	byte disabled;
 
 	KeyEntry_v1_2() : plain(0), shift(0), ctrl(0), ctrlShift(0), keyUp(0), disabled(0) {}
 };
 
 struct ClickRegion_v1_2 {
-	int16 left;
-	int16 top;
-	int16 right;
-	int16 bottom;
-	uint16 script;
-	uint16 argument;
+	int32 left;
+	int32 top;
+	int32 right;
+	int32 bottom;
+	int32 script;
+	int32 argument;
 	byte disabled;
 
 	ClickRegion_v1_2() : left(0), top(0), right(0), bottom(0), script(0), argument(0), disabled(0) {}
 };
 
 struct HoverRegion_v1_2 {
-	int16 left;
-	int16 top;
-	int16 right;
-	int16 bottom;
-	uint16 enterScript;
-	uint16 leaveScript;
-	uint16 enterArgument;
-	uint16 leaveArgument;
-	uint16 sprite;
+	int32 left;
+	int32 top;
+	int32 right;
+	int32 bottom;
+	int32 enterScript;
+	int32 leaveScript;
+	int32 enterArgument;
+	int32 leaveArgument;
+	int32 sprite;
 
 	HoverRegion_v1_2() : left(0), top(0), right(0), bottom(0), enterScript(0), leaveScript(0),
 		enterArgument(0), leaveArgument(0), sprite(0) {}
@@ -730,19 +782,19 @@ struct HoverRegion_v1_2 {
 struct ScheduledTimer_v1_2 {
 	uint32 expiry;
 	uint32 delay;
-	uint16 id;
-	uint16 script;
+	int32 id;
+	int32 script;
 	byte repeat;
 
 	ScheduledTimer_v1_2() : expiry(0), delay(0), id(0), script(0), repeat(0) {}
 };
 
 struct CollisionPair_v1_2 {
-	uint16 first;
-	uint16 second;
-	uint16 script;
-	uint16 argument1;
-	uint16 argument2;
+	int32 first;
+	int32 second;
+	int32 script;
+	int32 argument1;
+	int32 argument2;
 	uint16 repeat;
 	byte sameLevelOnly;
 	byte allowInvisibleFirst;
@@ -766,10 +818,10 @@ struct KeyRoute_v1_2_4 {
 };
 
 struct DeviceBinding_v1_2_4 {
-	uint16 id;
-	uint16 script;
-	uint16 priority;
-	uint16 mask;
+	int32 id;
+	int32 script;
+	int32 priority;
+	int32 mask;
 	byte active;
 
 	DeviceBinding_v1_2_4() : id(0), script(0), priority(0), mask(0), active(0) {}
@@ -779,7 +831,7 @@ struct DeviceGroup_v1_2_4 {
 	uint16 history;
 	uint16 lastCode;
 	uint16 pressedMask;
-	uint16 stateScript;
+	int32 stateScript;
 	uint16 numBindingsA;
 	uint16 numBindingsB;
 	DeviceBinding_v1_2_4 bindingsA[TG_DEVICE_V1_2_3_MAX_BINDINGS_A];
@@ -841,16 +893,20 @@ protected:
 	void syncSoundSettings() override;
 
 	// Operands
-	uint16 variableIndex(uint16 operand) const;
-	int32 operandValue(uint16 operand) const;
-	int32 readVariable(uint16 index) const;
-	void writeVariable(uint16 index, int32 value);
-	uint16 operandAddress(uint16 operand) const;
-	int32 readAddress(uint16 address) const;
-	void writeAddress(uint16 address, int32 value);
+	uint16 variableIndex(int32 operand) const;
+	int32 operandValue(int32 operand) const;
+	int32 readVariable(int32 index) const;
+	void writeVariable(int32 index, int32 value);
+	int32 operandAddress(int32 operand) const;
+	int32 readAddress(int32 address) const;
+	void writeAddress(int32 address, int32 value);
 	int32 variableSlot(uint16 index) const;
 	void setVariableSlot(uint16 index, int32 value);
 	int32 wrapValue(int32 value) const;
+	int32 signedValue(int32 value) const;
+	uint16 scriptFieldSize() const;
+	uint16 callCountOffset() const;
+	uint16 callHeaderSize() const;
 
 	bool isRecordIndexValid(int32 index, const char *caller) const {
 		if (!_records || (uint32)index >= (uint32)_numResources) {
@@ -862,7 +918,7 @@ protected:
 	}
 
 	// Hooks of the libraries
-	bool postMessage(uint16 id, uint16 param, uint32 data) override;
+	bool postMessage(uint16 id, uint32 param, uint32 data) override;
 	void resourceLoadProgressCallback() override;
 	uint16 audioCreateWave(const byte *header, uint16 waveInfo);
 	uint16 audioCreateMidiEvent(const byte *header, uint16 midiInfo);
@@ -874,10 +930,10 @@ protected:
 	bool resourceVariableCallback(uint16 id, uint16 value, const char *name);
 	bool resourceVariablePairCallback(uint32 id, uint32 value);
 	void spriteServiceProc(uint16 word);
-	byte *spriteBitmapProvider(uint16 id, bool release);
+	byte *spriteBitmapProvider(int32 id, bool release);
 	void spriteMessageService(byte *record) override;
-	virtual void spriteMessageService(byte *record, uint16 spriteId);
-	void spriteQueueDoneService(uint16 sprite, uint16 tag);
+	virtual void spriteMessageService(byte *record, int32 spriteId);
+	void spriteQueueDoneService(int32 sprite, uint16 tag);
 	uint16 spriteMovieService(uint16 sprite, byte *command, byte **frame);
 	uint32 movieAudioFill(uint16 movie, byte *destination, uint32 count);
 
@@ -891,7 +947,6 @@ protected:
 	bool applyLaunchModeSetup();
 	void notifyPythonizerWindow();
 	bool locateResourceFile(const Common::String &name);
-	uint16 getPrivateProfileInt(const char *section, const char *key, uint16 defaultValue);
 	void saveScreenSaverTimes();
 	bool loadCursorResources();
 	void destroyCursorResources();
@@ -923,10 +978,11 @@ protected:
 	void drainMessage(uint16 id);
 	bool fatalError(const Common::String &message);
 	bool fatalError(uint16 code, const Common::String &message);
+	bool showFatalErrorCodeBox(uint16 code);
 	void showShutdownErrorBox();
 
 	// Cursor
-	void setCursorMode(uint16 mode) override;
+	void setCursorMode(int32 mode) override;
 	void applyCursorFromRegister() override;
 	void forceShowOrHideCursor(bool show);
 
@@ -992,8 +1048,8 @@ protected:
 
 	// Backgrounds
 	void syncBackgroundDimensions(const byte *bitmap);
-	void commitBackgroundChangeAndRepaint(const Common::Rect &rect) override;
-	void applyBackgroundToSpriteLib(Common::Rect *rectOut);
+	void commitBackgroundChangeAndRepaint(const Common::Rect32 &rect) override;
+	void applyBackgroundToSpriteLib(Common::Rect32 *rectOut);
 	void clearBackground() override;
 	void setBackgroundFromBitmapResource(const byte *record);
 	void setSolidBackgroundColorPalette(uint32 color);
@@ -1017,18 +1073,19 @@ protected:
 	// Scripts
 	bool runScriptResource(int32 scriptId) override;
 	bool runScriptBytecodeLoop(int32 scriptId) override;
-	virtual bool executeScriptOp(byte *ip, uint16 *advance);
-	virtual uint16 getScriptOpSize(const byte *ip);
+	virtual bool executeScriptOp(byte *ip, int32 *advance);
+	virtual int32 getScriptOpSize(const byte *ip);
 	bool runPostedScriptRecord(const byte *record);
 	bool callScriptHook(uint16 script);
 	bool pushScriptArguments(uint16 count, const byte *arguments);
 	void popScriptArguments();
-	uint16 countScriptListEntries(uint16 listId);
-	bool runScriptListEntry(uint16 listId, int16 index);
+	int32 countScriptListEntries(int32 listId);
+	bool runScriptListEntry(int32 listId, int32 index);
 	bool evaluateCondition(byte condition, uint16 operandA, uint16 operandB);
 	int32 applyArithmeticOperand(int32 accumulator, const byte *operand);
-	uint16 lookupSwitchOffset(const byte *record);
+	int32 lookupSwitchOffset(const byte *record);
 	int32 evaluateExpression(const byte *expression);
+	uint16 expressionStackSize() const;
 	void pushExpressionValue(int32 value);
 	void copyStackWords(uint32 first, uint16 *words) const;
 	bool exprCallScript(const byte *token);
@@ -1036,8 +1093,8 @@ protected:
 	virtual void evaluateBuiltinFunction(uint16 code, uint16 argc);
 	static int32 divideSigned32(int32 dividend, int32 divisor);
 	static int32 roundedDivideBy10000(int32 value);
-	Common::Point computeRayRectIntersection(int16 angle, int16 x, int16 y, int16 left, int16 top, int16 right, int16 bottom);
-	static Common::String formatWindowsString(const char *format, const FormatArgument_v1_2 *arguments, uint16 count);
+	Common::Point32 computeRayRectIntersection(int32 angle, int32 x, int32 y, int32 left, int32 top, int32 right, int32 bottom);
+	Common::String formatWindowsString(const char *format, const FormatArgument_v1_2 *arguments, uint16 count) const;
 	static int16 compareStringsCustom(const char *first, const char *second, bool caseSensitive);
 	static uint16 getCustomCharacterWeight(byte character, byte &caseWeight);
 
@@ -1051,17 +1108,17 @@ protected:
 	// Opcodes
 	virtual bool o_callScript(const byte *record); // 1
 	bool o_setClickScript(const byte *record); // 4
-	bool o_setSpriteQueue(uint16 sprite, uint16 data, bool flag); // 5
+	bool o_setSpriteQueue(int32 sprite, int32 data, bool flag); // 5
 	void o_setBackground(const byte *record); // 6
 	bool o_setSpriteObjectProperties(const byte *record); // 7
-	bool o_playWave(uint16 waveId, const byte *params); // 8
+	bool o_playWave(int32 waveId, const byte *params); // 8
 	void o_playCDTrack(uint16 track) override; // 9
 	void o_fadeInOut(const byte *record); // 10, 11
 	void o_bindKeyScript(const byte *record); // 12
 	void o_stopCD(); // 14
-	void o_stopWave(uint16 waveId, const byte *block); // 15
+	void o_stopWave(int32 waveId, const byte *block); // 15
 	void o_arithmetic(const byte *record); // 16
-	bool o_conditionalRunScript(const byte *record, uint16 &size); // 17
+	bool o_conditionalRunScript(const byte *record, int32 &size); // 17
 	void o_gotoScene(const byte *record); // 18
 	void o_setScriptTimer(const byte *record); // 19
 	void o_cancelScriptTimer(const byte *record); // 20
@@ -1070,11 +1127,11 @@ protected:
 	bool o_transferSprite(const byte *record); // 24
 	void o_stopSprite(const byte *record); // 25
 	void o_debugString(const byte *record); // 27
-	void o_setSpriteLevel(uint16 spriteId, uint16 level); // 28
+	void o_setSpriteLevel(int32 spriteId, int32 level); // 28
 	bool o_addCollisionPair(const byte *record); // 33
 	bool o_listRunScript(const byte *record); // 34
 	void o_moveSprite(const byte *record); // 36
-	uint16 o_conditionalSkip(const byte *record); // 38
+	int32 o_conditionalSkip(const byte *record); // 38
 	void o_setDisplayZoom(const byte *record); // 39
 	void o_getSpriteInfo(const byte *record); // 40
 	bool o_formatTextObject(const byte *record); // 41
@@ -1102,14 +1159,14 @@ protected:
 	void o_setJoystickScript(const byte *record); // 72
 	void o_setCursorPosition(const byte *record); // 73
 	void o_getSpriteElementIds(const byte *record); // 75
-	uint16 o_conditionalJumpExpr(const byte *record); // 77
-	uint16 o_switchExpression(const byte *record); // 78
-	uint16 o_conditionalJumpExprCopy(const byte *record); // 79
+	int32 o_conditionalJumpExpr(const byte *record); // 77
+	int32 o_switchExpression(const byte *record); // 78
+	int32 o_conditionalJumpExprCopy(const byte *record); // 79
 	void o_playMidi(const byte *record); // 80
 	void o_stopMidi(const byte *record); // 81
 	void o_setDeviceGroupBinding(const byte *record); // 82
 	void o_deviceGroupButtonState(const byte *record); // 83
-	uint16 o_setDeviceGroupScript(const byte *record); // 84
+	int32 o_setDeviceGroupScript(const byte *record); // 84
 	void o_deviceGroupLatch(const byte *record); // 85
 	void o_setDeviceGroupBindingB(const byte *record); // 86
 	void o_setDeviceGroupFlag(const byte *record); // 87
@@ -1120,13 +1177,13 @@ protected:
 	// Device groups
 	void clearDeviceState();
 	uint16 insertDeviceBindingSorted(uint16 count, DeviceBinding_v1_2_4 *list, const byte *record);
-	void setAllBindingScripts(uint16 script, uint16 count, DeviceBinding_v1_2_4 *list);
+	void setAllBindingScripts(int32 script, uint16 count, DeviceBinding_v1_2_4 *list);
 	void setAllBindingActive(byte active, uint16 count, DeviceBinding_v1_2_4 *list);
 	void fillJoystickStateBytes(byte value, byte stick);
 	uint16 deleteDeviceBinding(uint16 index, uint16 count, DeviceBinding_v1_2_4 *list);
 	uint16 updateDeviceBindingList(uint16 maxEntries, uint16 count, DeviceBinding_v1_2_4 *list, const byte *record);
 	void comboHistoryTimeoutCallback(byte timerId);
-	void callDeviceGroupScript(uint16 group, uint16 argument, uint16 script);
+	void callDeviceGroupScript(uint16 group, int32 argument, int32 script);
 	void scanDeviceBindingsListB(byte group);
 	void deviceGroupInputEvent(byte code, byte device);
 	bool keyboardRoutedKeyDown(uint16 vk);
@@ -1139,28 +1196,28 @@ protected:
 	bool peekInputMessage(Message &message) override;
 	uint16 keyCodeToScriptKey(Common::KeyCode keycode);
 	void adjustMasterVolumeByKey(Common::KeyCode keycode) override;
-	void transformPointForDisplayZoom(Common::Point &point);
-	virtual bool postRunScript(uint16 script, uint16 argument1, uint16 argument2);
-	uint16 postMouseEventScript(uint16 code);
+	void transformPointForDisplayZoom(Common::Point32 &point);
+	virtual bool postRunScript(int32 script, int32 argument1, int32 argument2);
+	int32 postMouseEventScript(uint16 code);
 	bool appendClickRegion();
 	void addOrUpdateClickRegion(const byte *record);
-	void setAllSpriteObjectsCursor(uint16 value);
+	void setAllSpriteObjectsCursor(int32 value);
 	void setAllClickRegionsAndSpriteObjectsEnabled(byte disabled);
 	bool addHoverRegion(const byte *record);
 	bool removeHoverRegion(const byte *record);
-	void updateHoverRegionFromPoint(int16 x, int16 y);
-	void dropDraggedSprite(int16 x, int16 y);
-	uint16 getTextObjectFromId(uint16 id);
+	void updateHoverRegionFromPoint(int32 x, int32 y);
+	void dropDraggedSprite(int32 x, int32 y);
+	uint16 getTextObjectFromId(int32 id);
 	void togglePauseState();
 
 	// Joystick
 	void clearJoystickScripts();
-	uint16 joystickGetScriptForDirectionCode(uint16 offset, uint16 flags);
+	int32 joystickGetScriptForDirectionCode(uint16 offset, uint16 flags);
 	uint16 joystickButtonIndex(uint16 flags);
 	uint16 joystickDirectionIndex(uint16 offset, const uint16 *center, uint16 x, uint16 y);
 	uint16 joystickDirectionByDistance(const uint16 *center, uint16 x, uint16 y);
 	uint16 joystickDirection8Way(const uint16 *center, uint16 x, uint16 y);
-	uint16 joystickGetScriptForPosition(uint16 offset, const uint16 *center, uint16 x, uint16 y);
+	int32 joystickGetScriptForPosition(uint16 offset, const uint16 *center, uint16 x, uint16 y);
 	void handleJoystickMessage(const Message &message);
 	void handleJoystickButtonMessage(const Message &message);
 	uint16 joystickMessageToIndex(const Message &message);
@@ -1178,38 +1235,40 @@ protected:
 	uint16 removeCollisionPair(uint16 index);
 
 	// Movies
-	uint16 createMovieObject(uint16 id, uint16 argument, byte *data);
+	uint16 createMovieObject(int32 id, uint32 argument, byte *data);
 	uint16 destroyMovieObject(uint16 handle);
 	Movie_v1_2 *movieFromHandle(uint16 handle);
 	bool movieBegin(byte *command, uint16 sprite);
 	bool movieCheckStartLeadIn(Movie_v1_2 *movie, uint32 now);
 	void setMoviesPaused(bool paused);
-	void movieMarkFramesSkippable(Movie_v1_2 *movie, uint16 count, uint16 step);
+	void movieMarkFramesSkippable(Movie_v1_2 *movie, uint32 count, uint16 step);
 	void movieBlitDeltaRect(byte *movieBitmap, byte *frame);
-	static void movieComputeFrameRect(const byte *bitmap, Common::Rect &rect);
+	void movieComputeFrameRect(const byte *bitmap, Common::Rect32 &rect) const;
 	void movieFreePrefetchBuffers(Movie_v1_2 *movie);
-	uint16 movieCountContiguousChunks(Movie_v1_2 *movie);
+	uint32 movieFrameEntrySize() const;
+	uint32 movieChunkSize(const byte *entry) const;
+	uint32 movieCountContiguousChunks(Movie_v1_2 *movie);
 	bool moviePrefetchGroup(Movie_v1_2 *movie);
 	bool movieAllocPrefetchBuffers(Movie_v1_2 *movie);
 	bool movieLoadFrameTable(Movie_v1_2 *movie);
-	bool movieDecodeBitmapFrame(Movie_v1_2 *movie, uint16 *advance);
+	bool movieDecodeBitmapFrame(Movie_v1_2 *movie, int32 *advance);
 	bool movieStartAudioStream(Movie_v1_2 *movie);
-	bool movieRunScriptEvent(Movie_v1_2 *movie, uint16 *advance);
-	void movieAdvanceTimelinePtr(Movie_v1_2 *movie, uint16 advance);
+	bool movieRunScriptEvent(Movie_v1_2 *movie, int32 *advance);
+	void movieAdvanceTimelinePtr(Movie_v1_2 *movie, int32 advance);
 	bool movieStepFrame(Movie_v1_2 *movie);
 	bool movieCopyAudioChunk(Movie_v1_2 *movie);
-	uint16 movieReadNextBlock(Movie_v1_2 *movie);
+	uint32 movieReadNextBlock(Movie_v1_2 *movie);
 	void movieResetPlaybackState(Movie_v1_2 *movie);
 	bool movieRestart(Movie_v1_2 *movie);
 	uint16 movieStop(Movie_v1_2 *movie);
 	void destroyAllMovieObjects();
 
 	// Text objects and their edit
-	uint16 createTextObject(uint16 id, const byte *data);
+	uint16 createTextObject(int32 id, const byte *data);
 	uint16 destroyTextObject(uint16 handle);
 	TextObject_v1_2 *textObjectFromHandle(uint16 handle);
 	void createTextObjectFont(TextObject_v1_2 *object);
-	uint16 createTextObjectFont(int16 height, const char *face);
+	uint16 createTextObjectFont(int32 height, const char *face);
 	void deleteTextObjectFont(uint16 font);
 	void refreshTextObjectFont(TextObject_v1_2 *object);
 	void loadGameFonts();
@@ -1222,6 +1281,7 @@ protected:
 	void positionTextObject(byte *bitmap, const TextObject_v1_2 *object);
 	void replaceTextBitmapInSprites(byte *oldBitmap, byte *newBitmap, const TextObject_v1_2 *object);
 	void destroyAllTextObjects();
+	uint16 textBufferSize() const;
 	bool beginTextEdit(const byte *record);
 	void commitTextEdit(uint16 id);
 	void textEditAppendCaret(uint16 object);
@@ -1234,25 +1294,32 @@ protected:
 	void showPrintDialog(const Graphics::ManagedSurface &page, const Common::String &jobName, bool landscape);
 
 	// INI file
-	Common::String getReleaseName() const;
 	Common::String getPluginSaveFileName(const Common::String &fileName) const;
-	Common::String getIniFileName() const;
-	void loadIniFile();
-	void saveIniFile();
 	Common::String makeUniqueBackupFileName() const;
 	static bool copyFileBlocks(Common::SeekableReadStream *source, Common::WriteStream *destination);
 	uint16 getPrivateProfileString(const char *section, const char *key, char *buffer, uint16 size);
-	void writePrivateProfileString(const char *section, const char *key, const char *value);
 	static void decodeIniString(byte key, char *string);
 	static void encodeIniString(byte key, char *string);
-	static uint16 parseIniInteger(const char *text);
 	static bool parseIniHexadecimal(const char *text, uint32 &value);
-	static void unescapeIniString(char *destination, const char *source);
+	static void unescapeIniString(char *destination, uint16 size, const char *source);
 	static void escapeIniString(char *destination, uint16 size, const char *source);
 	void iniReadString(byte obfuscation, uint16 stringId, const char *key, const char *section);
-	bool iniReadInt(byte obfuscation, uint16 &number, const char *key, const char *section);
+	bool iniReadInt(byte obfuscation, int32 &number, const char *key, const char *section);
 	void iniWriteStringEncoded(byte obfuscation, uint16 stringId, const char *key, const char *section);
-	void iniWriteInt(byte obfuscation, uint16 value, const char *key, const char *section);
+	void iniWriteInt(byte obfuscation, int32 value, const char *key, const char *section);
+
+	// Registry
+	static byte decodeRegistryByte(byte value);
+	static byte encodeRegistryByte(byte value);
+	static uint32 decodeRegistryDword(uint32 value);
+	static uint32 encodeRegistryDword(uint32 value);
+	static Common::String escapeRegistryText(const char *text);
+	static Common::String unescapeRegistryText(const char *text);
+	static Common::String makeRegistryConfigName(const char *key, const char *valueName);
+	void registryReadString(const char *subKey, const char *key, const char *valueName, char *destination, int32 obfuscation);
+	void registryReadDword(const char *subKey, const char *key, const char *valueName, int32 address, int32 obfuscation);
+	void registryWriteString(const char *subKey, const char *key, const char *valueName, const char *value, int32 obfuscation);
+	void registryWriteDword(const char *subKey, const char *key, const char *valueName, uint32 value, int32 removeValue, int32 obfuscation);
 
 	// Variables and scenes
 	VariableTable_v1_2 _variableTable;
@@ -1282,7 +1349,7 @@ protected:
 	bool _entryScriptRunning = false;
 	bool _deferBitmapLoading = false;
 	bool _postSceneEndEnabled = false;
-	uint16 _savedCursorMode = 0;
+	int32 _savedCursorMode = 0;
 	uint32 _startTick = 0;
 	Common::Rect _windowRect;
 	Common::String _appTitle;
@@ -1292,8 +1359,8 @@ protected:
 	byte *_backgroundBitmap = nullptr;
 	uint32 _backgroundColor = 0;
 	bool _solidBackground = false;
-	uint16 _maxFadeColors = 0;
-	uint16 _maxTransColors = 0;
+	uint32 _maxFadeColors = 0;
+	uint32 _maxTransColors = 0;
 	uint16 _solidColorEntry = TG_HOST_V1_2_SOLID_COLOR_ENTRY;
 	uint16 _sceneSpriteMidi = 0;
 	bool _wipeEffectActive = false;
@@ -1307,15 +1374,15 @@ protected:
 	// Script state
 	uint16 _scriptArgStackOffset = 0;
 	uint16 _scriptArgCount = 0;
-	int32 _expressionStack[TG_SCRIPT_V1_2_EXPRESSION_STACK_SIZE] = {};
+	int32 _expressionStack[TG_SCRIPT_V2_0_6_EXPRESSION_STACK_SIZE] = {};
 	uint16 _expressionStackPointer = 0;
-	uint16 _currentScriptId = 0;
-	uint16 _mouseEventScript = 0;
-	uint16 _sceneCloseScript = 0;
+	int32 _currentScriptId = 0;
+	int32 _mouseEventScript = 0;
+	int32 _sceneCloseScript = 0;
 	uint16 _queueDoneScript = 0;
-	uint16 _textEditObjectId = 0;
-	uint16 _dragSpriteId = 0;
-	uint16 _displayZoomMode = 0;
+	int32 _textEditObjectId = 0;
+	int32 _dragSpriteId = 0;
+	int32 _displayZoomMode = 0;
 	bool _displayZoomActive = false;
 	bool _leftButtonDown = false;
 	bool _rightButtonDown = false;
@@ -1327,11 +1394,11 @@ protected:
 	bool _gamePaused = false;
 	bool _keyboardRouted = false;
 	bool _mouseAsStick = false;
-	uint16 _hoverSpriteScript = 0;
-	uint16 _hoverSprite = 0;
-	uint16 _keyHookScript = 0;
+	int32 _hoverSpriteScript = 0;
+	int32 _hoverSprite = 0;
+	int32 _keyHookScript = 0;
 	int32 _scriptResult = 0;
-	uint16 _pauseScript = 0;
+	int32 _pauseScript = 0;
 	bool _joystickCaptured = false;
 	bool _joystickRouted = false;
 	bool _joystickDirectionFlag = false;
@@ -1340,7 +1407,7 @@ protected:
 	uint16 _joystickX = TG_JOYSTICK_V1_2_1_AXIS_CENTER;
 	uint16 _joystickY = TG_JOYSTICK_V1_2_1_AXIS_CENTER;
 	byte _joystickButtons = 0;
-	uint16 _joystickScripts[TG_JOYSTICK_V1_2_1_NUM_SCRIPTS] = {};
+	int32 _joystickScripts[TG_JOYSTICK_V1_2_1_NUM_SCRIPTS] = {};
 	HoverRegion_v1_2 _hoverRegions[TG_HOST_V1_2_12_MAX_HOVER_REGIONS];
 	uint16 _numHoverRegions = 0;
 	uint16 _hoverRegionCurrent = 0;
@@ -1353,10 +1420,10 @@ protected:
 	bool _moviesPaused = false;
 	uint32 _moviePauseStartTime = 0;
 	uint16 _numMovies = 0;
-	uint16 _displayZoomX = 0;
-	uint16 _displayZoomY = 0;
-	int16 _dragStartX = 0;
-	int16 _dragStartY = 0;
+	int32 _displayZoomX = 0;
+	int32 _displayZoomY = 0;
+	int32 _dragStartX = 0;
+	int32 _dragStartY = 0;
 	uint16 _lastRandom = 0;
 	bool _rubberBandMode = false;
 	bool _captureDrag = false;
@@ -1368,16 +1435,16 @@ protected:
 
 	// Movie, text object and INI state
 	Common::Array<Movie_v1_2 *> _movieObjects;
-	uint16 _movieList[TG_HOST_V1_2_MAX_MOVIES] = {};
+	int32 _movieList[TG_HOST_V1_2_MAX_MOVIES] = {};
+	uint32 _maxDropFrames = TG_MOVIE_V2_0_6_DEFAULT_DROP_FRAMES;
+	bool _printInProgress = false;
 	Common::Array<TextObject_v1_2 *> _textObjects;
 	Common::Array<TextFont_v1_2> _textFonts;
 	Common::HashMap<Common::String, Common::Path, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> _gameFonts;
 	Common::HashMap<Common::String, bool, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> _symbolGameFonts;
 	bool _gameFontsLoaded = false;
 	uint16 _nextTextFontHandle = 1;
-	char _textEditUndo[TG_TEXT_V1_2_TEXT_SIZE] = {};
-	Common::INIFile _iniFile;
-	bool _iniFileLoaded = false;
+	char _textEditUndo[TG_TEXT_V2_0_6_TEXT_SIZE] = {};
 
 	// Native timers and device groups
 	NativeTimer_v1_2_4 _nativeTimers[TG_INPUT_V1_2_3_MAX_NATIVE_TIMERS];
@@ -1412,7 +1479,7 @@ protected:
 	Plugin *_windowMessageCallback = nullptr;
 	Plugin *_scriptHook = nullptr;
 	Common::Array<PluginModule_v1_2_12 *> _pluginLibraries;
-	uint16 _debugScriptId = 0;
+	int32 _debugScriptId = 0;
 
 	// Cursor state
 	Graphics::Cursor *_cursorImages[TG_HOST_V1_2_4_NUM_CURSOR_IMAGES] = {};

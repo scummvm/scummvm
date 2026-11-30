@@ -138,7 +138,7 @@ void TopgunEngine_v1_2::hideSourceSpriteAndAddFrameRefs(const SpriteInfo_v1_2 &i
 	if (_version >= kVersionV1_2_1 && _version < kVersionV1_2_3_1)
 		deferBitmaps = (data[TG_HOST_V1_2_SPRITE_DATA_DEFER_FLAG] != 0);
 
-	for (int32 i = 0; i < count; i++) {
+	for (int32 i = 0; (uint32)i < (uint32)count; i++) {
 		int32 member = readResourceField(data + membersOffset + entrySize * i);
 		uint16 type = resourceLib()->resGetType(_file, operandValue(member));
 		bool referenceCounted;
@@ -373,8 +373,8 @@ void TopgunEngine_v1_2::trimSpriteQueueBitmaps(int32 id) {
 
 	int32 count = readResourceField(data + memberCountOffset);
 
-	if (count > capacity) {
-		for (int32 i = capacity; i < count; i++)
+	if ((uint32)count > (uint32)capacity) {
+		for (int32 i = capacity; (uint32)i < (uint32)count; i++)
 			decrementResourceRefCountAndMaybeDestroy(readResourceField(data + membersOffset + entrySize * i));
 
 		writeResourceField(data + memberCountOffset, capacity);
@@ -382,16 +382,16 @@ void TopgunEngine_v1_2::trimSpriteQueueBitmaps(int32 id) {
 }
 
 bool TopgunEngine_v1_2::o_transferSprite(const byte *record) {
-	uint16 sourceId = READ_LE_UINT16(record + 2);
-	uint16 destinationId = READ_LE_UINT16(record + 4);
-	uint16 dataId = READ_LE_UINT16(record + 6);
-	uint16 script = READ_LE_UINT16(record + 8);
+	int32 sourceId = readResourceField(record + 2);
+	int32 destinationId = readResourceField(record + 2 + scriptFieldSize());
+	int32 dataId = readResourceField(record + 2 + 2 * scriptFieldSize());
+	int32 script = readResourceField(record + 2 + 3 * scriptFieldSize());
 	bool freeSource = (record[0x0A] != 0);
 	bool flag = (record[0x0B] != 0);
 
 	if (_version >= kVersionV2_0) {
 		script = 0;
-		freeSource = (record[8] != 0);
+		freeSource = (record[2 + 3 * scriptFieldSize()] != 0);
 		flag = false;
 	}
 
@@ -415,7 +415,7 @@ bool TopgunEngine_v1_2::o_transferSprite(const byte *record) {
 			return false;
 	}
 
-	uint16 sourceIndex = operandValue(sourceId);
+	int32 sourceIndex = operandValue(sourceId);
 	if (!isRecordIndexValid(sourceIndex, "o_transferSprite"))
 		return true;
 

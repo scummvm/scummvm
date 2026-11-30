@@ -146,6 +146,7 @@ bool AudioLibrary_v1_2::allocAudioContext() {
 	_userFormatMask = 0;
 	_userVolumeSet = false;
 	_userVolume = 0;
+	_pauseStartTime = 0;
 	_waveVolumeLeft = 0;
 	_waveVolumeRight = 0;
 	_savedWaveVolumeLeft = 0;
@@ -193,14 +194,23 @@ void AudioLibrary_v1_2::freeAudioContext() {
 	_contextCreated = false;
 }
 
-uint16 AudioLibrary_v1_2::readAudioIniInt(const char *key, uint16 defaultValue) {
-	return engine()->getPrivateProfileInt("audio", key, defaultValue);
+uint32 AudioLibrary_v1_2::readAudioIniInt(const char *key, uint16 defaultValue) {
+	uint32 value = engine()->getPrivateProfileInt("audio", key, defaultValue);
+
+	if (_engine->is32Bit()) {
+		char buffer[TG_INI_V1_2_BUFFER_SIZE];
+
+		if (engine()->getPrivateProfileString("audio", key, buffer, TG_INI_V1_2_BUFFER_SIZE) != 0)
+			value = (uint32)strtoul(buffer, nullptr, 10);
+	}
+
+	return value;
 }
 
 void AudioLibrary_v1_2::readAudioIniSettings() {
-	_iniWaveFormatMask = readAudioIniInt("WaveFormatMask", TG_AUDIO_V1_2_DEFAULT_FORMAT_MASK);
+	_iniWaveFormatMask = (uint16)readAudioIniInt("WaveFormatMask", TG_AUDIO_V1_2_DEFAULT_FORMAT_MASK);
 	_disableWaveVolume = (readAudioIniInt("DisableWaveVolume", 0) != 0);
-	_maxWaveBuffers = readAudioIniInt("MaxWaveBuffers", TG_AUDIO_V1_2_DEFAULT_WAVE_BUFFERS);
+	_maxWaveBuffers = (uint16)readAudioIniInt("MaxWaveBuffers", TG_AUDIO_V1_2_DEFAULT_WAVE_BUFFERS);
 
 	if (_maxWaveBuffers > TG_AUDIO_V1_2_MAX_WAVE_BUFFERS)
 		_maxWaveBuffers = TG_AUDIO_V1_2_MAX_WAVE_BUFFERS;
@@ -547,20 +557,32 @@ void AudioLibrary_v1_2_4::readAudioIniSettings() {
 	AudioLibrary_v1_2::readAudioIniSettings();
 
 	if (_engine->_version >= kVersionV1_2_7) {
-		_iniCdVolume = readAudioIniInt("CdVolume", 0);
-		_iniWaveVolume = readAudioIniInt("WaveVolume", 0);
+		uint16 defaultVolume = 0;
+
+		if (_engine->_version >= kVersionV2_0_6)
+			defaultVolume = TG_AUDIO_V2_0_6_INI_DEFAULT_VOLUME;
+
+		_iniCdVolume = (uint16)readAudioIniInt("CdVolume", defaultVolume);
+		_iniWaveVolume = (uint16)readAudioIniInt("WaveVolume", defaultVolume);
 	}
 
-	if (_engine->_version >= kVersionV1_2_10 && _engine->_version <= kVersionV1_2_11)
-		_iniMidiVolume = readAudioIniInt("MidiVolume", TG_AUDIO_V1_2_10_INI_MIDI_VOLUME_UNSET);
+	if (_engine->_version >= kVersionV2_0_6)
+		_iniMidiVolume = (uint16)readAudioIniInt("MidiVolume", TG_AUDIO_V2_0_6_INI_DEFAULT_VOLUME);
+	else if (_engine->_version >= kVersionV1_2_10 && _engine->_version <= kVersionV1_2_11)
+		_iniMidiVolume = (uint16)readAudioIniInt("MidiVolume", TG_AUDIO_V1_2_10_INI_MIDI_VOLUME_UNSET);
 	else if (_engine->_version >= kVersionV1_2_4)
-		_iniMidiVolume = readAudioIniInt("MidiVolume", TG_AUDIO_V1_2_4_INI_MIDI_VOLUME_UNSET);
+		_iniMidiVolume = (uint16)readAudioIniInt("MidiVolume", TG_AUDIO_V1_2_4_INI_MIDI_VOLUME_UNSET);
 
 	_remapMidiDrums = (readAudioIniInt("RemapMidiDrums", 0) != 0);
 }
 
 void AudioLibrary_v1_2_4::writeAudioIniInt(const char *key, uint16 value) {
-	writeAudioIniString(key, Common::String::format("%i", (int16)value).c_str());
+	int number = (int16)value;
+
+	if (_engine->_version >= kVersionV2_0_6)
+		number = value;
+
+	writeAudioIniString(key, Common::String::format("%i", number).c_str());
 }
 
 void AudioLibrary_v1_2_4::writeAudioIniString(const char *key, const char *value) {

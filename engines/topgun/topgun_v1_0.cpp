@@ -137,7 +137,7 @@ void TopgunEngine_v1_0::requestClose() {
 	postMessage(kMsgClose, 0, 0);
 }
 
-bool TopgunEngine_v1_0::postMessage(uint16 id, uint16 param, uint32 data) {
+bool TopgunEngine_v1_0::postMessage(uint16 id, uint32 param, uint32 data) {
 	if (_numMsgsPosted >= TG_HOST_MAX_POSTED_MESSAGES)
 		return false;
 

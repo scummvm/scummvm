@@ -75,7 +75,7 @@ TopgunEngine_v1_2_4::~TopgunEngine_v1_2_4() {
 	setResourceLibrary(nullptr);
 }
 
-bool TopgunEngine_v1_2_4::postMessage(uint16 id, uint16 param, uint32 data) {
+bool TopgunEngine_v1_2_4::postMessage(uint16 id, uint32 param, uint32 data) {
 	if (id == kMsgV1_2MemoryError || id == kMsgV1_2_1IoError) {
 		// The fatal quit messages are handled synchronously
 		flushPostedScriptMessages();
@@ -92,7 +92,9 @@ uint16 TopgunEngine_v1_2_4::audioCreateWaveEvent(const byte *header, uint16 wave
 	SoundCreateInfo_v1_2 info;
 
 	uint16 headerSize = TG_AUDIO_V1_2_4_CREATE_HEADER_SIZE;
-	if (_version < kVersionV1_2_4)
+	if (is32Bit())
+		headerSize = TG_AUDIO_V2_0_6_CREATE_HEADER_SIZE;
+	else if (_version < kVersionV1_2_4)
 		headerSize = TG_AUDIO_V1_2_3_2_CREATE_HEADER_SIZE;
 
 	memcpy(info.header, header, headerSize);
@@ -104,11 +106,11 @@ uint16 TopgunEngine_v1_2_4::audioCreateWaveEvent(const byte *header, uint16 wave
 	return audioLib()->audioCreateWave(&info);
 }
 
-void TopgunEngine_v1_2_4::spriteMessageService(byte *record, uint16 spriteId) {
+void TopgunEngine_v1_2_4::spriteMessageService(byte *record, int32 spriteId) {
 	if (_fatalCode != 0)
 		return;
 
-	setVariableSlot(TG_HOST_V1_2_4_VARIABLE_EVENT_PARAMETER, operandValue(spriteId));
+	setVariableSlot(TG_HOST_V1_2_4_VARIABLE_EVENT_PARAMETER, is32Bit() ? spriteId : operandValue(spriteId));
 
 	uint16 message = READ_LE_UINT16(record);
 	if (_version >= kVersionV1_2_7)
@@ -116,7 +118,7 @@ void TopgunEngine_v1_2_4::spriteMessageService(byte *record, uint16 spriteId) {
 
 	switch (message) {
 	case 0x12:
-		trimSpriteQueueBitmaps(READ_LE_UINT16(record + 2));
+		trimSpriteQueueBitmaps(readResourceField(record + 2));
 		break;
 
 	case 0x13:
@@ -124,7 +126,7 @@ void TopgunEngine_v1_2_4::spriteMessageService(byte *record, uint16 spriteId) {
 		break;
 
 	case 0x14:
-		executeScriptOp(record + 4, nullptr);
+		executeScriptOp(record + 2 + scriptFieldSize(), nullptr);
 		break;
 
 	case 0x15:
@@ -309,6 +311,9 @@ bool TopgunEngine_v1_2_4::runStartup(const Common::String &title, const Common::
 		return false;
 	}
 
+	if (getGameId() == "tamagotchi")
+		audioLib()->audioSetWaveFormats(TG_WAVEOUT_V1_2_ALL_FORMATS);
+
 	bool ok = checkDisplayCapabilities();
 
 	if (ok)
@@ -343,6 +348,9 @@ bool TopgunEngine_v1_2_4::initApplication(const Common::String &title) {
 			_debugMode = ((byte)getPrivateProfileInt(title.c_str(), "Debug", 0) != 0);
 
 		_maxJoySticks = getPrivateProfileInt(title.c_str(), "MaxJoySticks", 2);
+		if (_version >= kVersionV2_0_6)
+			_maxDropFrames = getPrivateProfileInt(title.c_str(), "MaxDropFrames", TG_MOVIE_V2_0_6_DEFAULT_DROP_FRAMES);
+
 		_cursorMode = 1;
 		if (_version >= kVersionV2_0_2)
 			_screenSaverOption = 0;
@@ -435,23 +443,26 @@ uint16 TopgunEngine_v1_2_4::mainLoop() {
 }
 
 void TopgunEngine_v1_2_4::dispatchMessage(const Message &message) {
-	if (_version >= kVersionV1_2_7_2 && _idleScript != 0) {
-		switch (message.id) {
-		case kMsgKeyDown:
-		case kMsgV1_2_4KeyUp:
-		case kMsgV1_2Char:
-		case kMsgV1_2SysKeyDown:
-		case kMsgV1_2MouseMove:
-		case kMsgLButtonDown:
-		case kMsgRButtonDown:
-		case kMsgV1_2LButtonUp:
-		case kMsgV1_2RButtonUp:
-			idleRearm();
-			break;
+	switch (message.id) {
+	case kMsgKeyDown:
+	case kMsgV1_2_4KeyUp:
+	case kMsgV1_2Char:
+	case kMsgV1_2SysKeyDown:
+	case kMsgV1_2MouseMove:
+	case kMsgLButtonDown:
+	case kMsgRButtonDown:
+	case kMsgV1_2LButtonUp:
+	case kMsgV1_2RButtonUp:
+		if (_version >= kVersionV2_0_6)
+			_lastInputTime = getEngineMillis();
 
-		default:
-			break;
-		}
+		if (_version >= kVersionV1_2_7_2 && _idleScript != 0)
+			idleRearm();
+
+		break;
+
+	default:
+		break;
 	}
 
 	switch (message.id) {
@@ -584,9 +595,9 @@ void TopgunEngine_v1_2_4::handleAppShutdown() {
 		return;
 
 	if (_version >= kVersionV2_0_1 && _sceneCloseScript != 0) {
-		byte record[TG_SCRIPT_V2_0_POSTED_RUN_SIZE] = {};
+		byte record[TG_SCRIPT_V2_0_6_POSTED_RUN_SIZE] = {};
 
-		WRITE_LE_UINT16(record + 2, _sceneCloseScript);
+		writeResourceField(record + 2, _sceneCloseScript);
 		_sceneCloseScript = 0;
 		static_cast<TopgunEngine_v2_0 *>(this)->callScriptWithArguments(record);
 	}
@@ -652,14 +663,14 @@ void TopgunEngine_v1_2_4::handleActivateMessage(uint16 param) {
 		}
 
 		if (_activateScript != 0) {
-			byte record[TG_SCRIPT_V2_0_POSTED_RUN_SIZE];
+			byte record[TG_SCRIPT_V2_0_6_POSTED_RUN_SIZE];
 			memset(record, 0, sizeof(record));
 
-			WRITE_LE_UINT16(record + 2, _activateScript);
+			writeResourceField(record + 2, _activateScript);
 
 			if (_version >= kVersionV2_0) {
-				record[TG_SCRIPT_V2_0_CALL_COUNT] = 1;
-				WRITE_LE_UINT16(record + TG_SCRIPT_V2_0_CALL_HEADER_SIZE, active ? 1 : 0);
+				record[callCountOffset()] = 1;
+				writeResourceField(record + callHeaderSize(), active ? 1 : 0);
 				static_cast<TopgunEngine_v2_0 *>(this)->callScriptWithArguments(record);
 			} else {
 				record[5] = 1;

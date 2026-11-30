@@ -32,14 +32,14 @@ namespace Topgun {
 
 // Unlike Common::Rect::findIntersectingRect() this ACCEPTS inverted rectangles :P
 // This mirrors the original IntersectRect call...
-bool SpriteLibrary::intersectRects(const Common::Rect &first, const Common::Rect &second, Common::Rect &result) {
-	int16 left = MAX(first.left, second.left);
-	int16 top = MAX(first.top, second.top);
-	int16 right = MIN(first.right, second.right);
-	int16 bottom = MIN(first.bottom, second.bottom);
+bool SpriteLibrary::intersectRects(const Common::Rect32 &first, const Common::Rect32 &second, Common::Rect32 &result) {
+	int32 left = MAX(first.left, second.left);
+	int32 top = MAX(first.top, second.top);
+	int32 right = MIN(first.right, second.right);
+	int32 bottom = MIN(first.bottom, second.bottom);
 
 	if (left >= right || top >= bottom) {
-		result = Common::Rect();
+		result = Common::Rect32();
 		return false;
 	}
 
@@ -48,9 +48,9 @@ bool SpriteLibrary::intersectRects(const Common::Rect &first, const Common::Rect
 }
 
 // And this, unlike Common::Rect::extend() doesn't ignore empty rectangles, mirroring the original UnionRect call...
-Common::Rect SpriteLibrary::unionRects(const Common::Rect &first, const Common::Rect &second) {
+Common::Rect32 SpriteLibrary::unionRects(const Common::Rect32 &first, const Common::Rect32 &second) {
 	if (first.isEmpty() && second.isEmpty())
-		return Common::Rect();
+		return Common::Rect32();
 
 	if (first.isEmpty())
 		return second;
@@ -58,8 +58,20 @@ Common::Rect SpriteLibrary::unionRects(const Common::Rect &first, const Common::
 	if (second.isEmpty())
 		return first;
 
-	Common::Rect result;
+	Common::Rect32 result;
 	result.setRect(MIN(first.left, second.left), MIN(first.top, second.top), MAX(first.right, second.right), MAX(first.bottom, second.bottom));
+	return result;
+}
+
+Common::Rect SpriteLibrary::narrowRect(const Common::Rect32 &rect) {
+	Common::Rect result;
+	result.setRect((int16)rect.left, (int16)rect.top, (int16)rect.right, (int16)rect.bottom);
+	return result;
+}
+
+Common::Rect32 SpriteLibrary::widenRect(const Common::Rect &rect) {
+	Common::Rect32 result;
+	result.setRect(rect.left, rect.top, rect.right, rect.bottom);
 	return result;
 }
 
@@ -70,27 +82,29 @@ void SpriteLibrary::spritePaint(uint16 sprite) {
 	}
 
 	if (_engine->_version >= kVersionV1_2_12 && renderRect(_clipRect)) {
-		spriteResetComposeBuffer();
+		if (_engine->_version < kVersionV2_0_6)
+			spriteResetComposeBuffer();
+
 		return;
 	}
 
 	if (_backgroundBitmap)
-		blitSpriteToScreen((int16)(_scrollPosX - _scrollX), (int16)(_scrollPosY - _scrollY), _backgroundBitmap);
+		blitSpriteToScreen(_engine->wrapCoordinate(_scrollPosX - _scrollX), _engine->wrapCoordinate(_scrollPosY - _scrollY), _backgroundBitmap);
 
 	for (uint16 i = 0; i < _spriteCount; i++)
 		renderSpriteToSurface(_spriteTable[i]);
 }
 
-void SpriteLibrary::spritePaintRect(const Common::Rect &rect, bool backgroundCoordinates) {
-	Common::Rect local = rect;
+void SpriteLibrary::spritePaintRect(const Common::Rect32 &rect, bool backgroundCoordinates) {
+	Common::Rect32 local = rect;
 
 	if (backgroundCoordinates)
-		local.translate(-_scrollX, -_scrollY);
+		translateRect(local, -_scrollX, -_scrollY);
 
 	renderRect(local);
 }
 
-void SpriteLibrary::spriteSetBackground(byte *background, Common::Rect *outClipRect) {
+void SpriteLibrary::spriteSetBackground(byte *background, Common::Rect32 *outClipRect) {
 	_clipRect.left = 0;
 	_clipRect.top = 0;
 	_backgroundBitmap = background;
@@ -99,13 +113,13 @@ void SpriteLibrary::spriteSetBackground(byte *background, Common::Rect *outClipR
 		_clipRect.right = (int16)READ_LE_UINT16(background + TG_SPR_BITMAP_WIDTH_OFFSET);
 		_clipRect.bottom = (int16)READ_LE_UINT16(background + TG_SPR_BITMAP_HEIGHT_OFFSET);
 	} else {
-		_clipRect.right = _engine->display()->width();
-		_clipRect.bottom = _engine->display()->height();
+		_clipRect.right = _engine->wrapCoordinate(_engine->display()->width());
+		_clipRect.bottom = _engine->wrapCoordinate(_engine->display()->height());
 	}
 
-	_scrollY = (_clipRect.bottom - 1) / 2;
-	_scrollX = (_clipRect.right - 1) / 2;
-	_clipRect.translate(-_scrollX, -_scrollY);
+	_scrollY = _engine->wrapCoordinate((_clipRect.bottom - 1) / 2);
+	_scrollX = _engine->wrapCoordinate((_clipRect.right - 1) / 2);
+	translateRect(_clipRect, -_scrollX, -_scrollY);
 
 	if (outClipRect)
 		*outClipRect = _clipRect;
@@ -115,7 +129,7 @@ void SpriteLibrary::spriteSetBkgTransparent(bool flag) {
 	_bkgTransparent = flag;
 }
 
-uint16 SpriteLibrary::spritePicked(int16 x, int16 y) {
+uint16 SpriteLibrary::spritePicked(int32 x, int32 y) {
 	if (_clipRect.left > x || _clipRect.right <= x || _clipRect.top > y || _clipRect.bottom <= y)
 		return 0;
 
@@ -125,7 +139,7 @@ uint16 SpriteLibrary::spritePicked(int16 x, int16 y) {
 		if (!object || !object->visible)
 			continue;
 
-		const Common::Rect &box = object->boundingBox;
+		const Common::Rect32 &box = object->boundingBox;
 		if (box.left > x || box.right <= x || y < box.top || y >= box.bottom)
 			continue;
 
@@ -145,7 +159,7 @@ uint16 SpriteLibrary::spritePicked(int16 x, int16 y) {
 					continue;
 				}
 
-				if (getBitmapPixel(spritePart.frame, (int16)(x - spritePart.box.left), (int16)(y - spritePart.box.top)) != 0)
+				if (getBitmapPixel(spritePart.frame, _engine->wrapCoordinate(x - spritePart.box.left), _engine->wrapCoordinate(y - spritePart.box.top)) != 0)
 					return handle;
 			}
 		} else {
@@ -154,7 +168,7 @@ uint16 SpriteLibrary::spritePicked(int16 x, int16 y) {
 				continue;
 			}
 
-			if (getBitmapPixel(object->currentFrame, (int16)(x - box.left), (int16)(y - box.top)) != 0)
+			if (getBitmapPixel(object->currentFrame, _engine->wrapCoordinate(x - box.left), _engine->wrapCoordinate(y - box.top)) != 0)
 				return handle;
 		}
 	}
@@ -162,12 +176,12 @@ uint16 SpriteLibrary::spritePicked(int16 x, int16 y) {
 	return 0;
 }
 
-void SpriteLibrary::spriteCopyRect(Common::Rect &rect, const byte *source, byte *destination) {
+void SpriteLibrary::spriteCopyRect(Common::Rect32 &rect, const byte *source, byte *destination) {
 	if (!source || !destination)
 		return;
 
-	int16 sourceWidth = (int16)READ_LE_UINT16(source + TG_SPR_BITMAP_WIDTH_OFFSET);
-	int16 sourceHeight = (int16)READ_LE_UINT16(source + TG_SPR_BITMAP_HEIGHT_OFFSET);
+	int32 sourceWidth = (int16)READ_LE_UINT16(source + TG_SPR_BITMAP_WIDTH_OFFSET);
+	int32 sourceHeight = (int16)READ_LE_UINT16(source + TG_SPR_BITMAP_HEIGHT_OFFSET);
 
 	if (sourceWidth < rect.right)
 		rect.right = sourceWidth;
@@ -175,8 +189,8 @@ void SpriteLibrary::spriteCopyRect(Common::Rect &rect, const byte *source, byte 
 	if (sourceHeight < rect.bottom)
 		rect.bottom = sourceHeight;
 
-	int16 width = (int16)(rect.right - rect.left);
-	int16 height = (int16)(rect.bottom - rect.top);
+	int32 width = _engine->wrapCoordinate(rect.right - rect.left);
+	int32 height = _engine->wrapCoordinate(rect.bottom - rect.top);
 	if (width <= 0 || height <= 0)
 		return;
 
@@ -187,8 +201,8 @@ void SpriteLibrary::spriteDibFree(byte *bitmap) {
 	_engine->utilsLibrary()->tgFree(bitmap);
 }
 
-bool SpriteLibrary::renderRect(const Common::Rect &rect) {
-	Common::Rect visible;
+bool SpriteLibrary::renderRect(const Common::Rect32 &rect) {
+	Common::Rect32 visible;
 	if (!intersectRects(rect, _clipRect, visible))
 		return true;
 
@@ -197,13 +211,13 @@ bool SpriteLibrary::renderRect(const Common::Rect &rect) {
 		return false;
 	}
 
-	uint16 width = visible.width();
-	uint16 height = visible.height();
+	int32 width = _engine->wrapSize(visible.width());
+	int32 height = _engine->wrapSize(visible.height());
 	if (!ensureComposeBufferSize(width, height))
 		return false;
 
 	if (_backgroundBitmap)
-		blitOpaqueRect(_composeBuffer, _backgroundBitmap, width, height, 0, 0, (int16)(visible.left + _scrollX), (int16)(visible.top + _scrollY));
+		blitOpaqueRect(_composeBuffer, _backgroundBitmap, width, height, 0, 0, _engine->wrapCoordinate(visible.left + _scrollX), _engine->wrapCoordinate(visible.top + _scrollY));
 	else
 		fillBitmapByte(_composeBuffer, 0);
 
@@ -230,7 +244,7 @@ void SpriteLibrary::repaintPreviousRect(uint16 sprite, bool excludeCurrent) {
 
 	if (excludeCurrent) {
 		savedState = display->saveClipState();
-		display->excludeClipRect(object->boundingBox);
+		display->excludeClipRect(narrowRect(object->boundingBox));
 	}
 
 	bool wasVisible = object->visible;
@@ -270,14 +284,14 @@ void SpriteLibrary::renderSpriteToSurface(uint16 sprite) {
 	object->previousValid = true;
 }
 
-void SpriteLibrary::compositeSpritesInRect(const Common::Rect &rect) {
+void SpriteLibrary::compositeSpritesInRect(const Common::Rect32 &rect) {
 	for (uint16 i = 0; i < _spriteCount; i++) {
 		uint16 handle = _spriteTable[i];
 		SpriteObject *object = findSprite(handle, "compositeSpritesInRect");
 		if (!object || !object->visible)
 			continue;
 
-		Common::Rect common;
+		Common::Rect32 common;
 		if (!intersectRects(rect, object->boundingBox, common))
 			continue;
 
@@ -299,12 +313,12 @@ void SpriteLibrary::compositeSpritesInRect(const Common::Rect &rect) {
 			continue;
 		}
 
-		uint16 width = common.width();
-		uint16 height = common.height();
-		int16 destinationX = (int16)(common.left - rect.left);
-		int16 destinationY = (int16)(common.top - rect.top);
-		int16 sourceX = (int16)(common.left - object->boundingBox.left);
-		int16 sourceY = (int16)(common.top - object->boundingBox.top);
+		int32 width = _engine->wrapSize(common.width());
+		int32 height = _engine->wrapSize(common.height());
+		int32 destinationX = _engine->wrapCoordinate(common.left - rect.left);
+		int32 destinationY = _engine->wrapCoordinate(common.top - rect.top);
+		int32 sourceX = _engine->wrapCoordinate(common.left - object->boundingBox.left);
+		int32 sourceY = _engine->wrapCoordinate(common.top - object->boundingBox.top);
 
 		if (_bkgTransparent && handle != _topmostSprite)
 			blitMaskedRect(_composeBuffer, object->currentFrame, width, height, destinationX, destinationY, sourceX, sourceY);
@@ -330,7 +344,7 @@ void SpriteLibrary::checkCollision(uint16 sprite) {
 	if (!target || object->frames.empty() || target->frames.empty() || !target->visible)
 		return;
 
-	Common::Rect overlap;
+	Common::Rect32 overlap;
 	if (!intersectRects(target->boundingBox, object->boundingBox, overlap))
 		return;
 
@@ -339,10 +353,10 @@ void SpriteLibrary::checkCollision(uint16 sprite) {
 		return;
 	}
 
-	for (int16 y = overlap.top; y < overlap.bottom; y++) {
-		for (int16 x = overlap.left; x < overlap.right; x++) {
-			if (getBitmapPixel(target->currentFrame, x - target->boundingBox.left, y - target->boundingBox.top) != 0 &&
-				getBitmapPixel(object->currentFrame, x - object->boundingBox.left, y - object->boundingBox.top) != 0) {
+	for (int32 y = overlap.top; y < overlap.bottom; y++) {
+		for (int32 x = overlap.left; x < overlap.right; x++) {
+			if (getBitmapPixel(target->currentFrame, _engine->wrapCoordinate(x - target->boundingBox.left), _engine->wrapCoordinate(y - target->boundingBox.top)) != 0 &&
+				getBitmapPixel(object->currentFrame, _engine->wrapCoordinate(x - object->boundingBox.left), _engine->wrapCoordinate(y - object->boundingBox.top)) != 0) {
 				_engine->postMessage(kMsgRunScript, object->collisionValue, 0);
 				return;
 			}
@@ -371,17 +385,17 @@ void SpriteLibrary::recomputeCelBoxArray(uint16 sprite, const byte *command) {
 		}
 
 		byte *frame = object->frames[index];
-		int16 width = (int16)READ_LE_UINT16(frame + TG_SPR_BITMAP_WIDTH_OFFSET);
-		int16 height = (int16)READ_LE_UINT16(frame + TG_SPR_BITMAP_HEIGHT_OFFSET);
-		int16 widthMinusOne = (int16)(width - 1);
-		int16 heightMinusOne = (int16)(height - 1);
+		int32 width = (int16)READ_LE_UINT16(frame + TG_SPR_BITMAP_WIDTH_OFFSET);
+		int32 height = (int16)READ_LE_UINT16(frame + TG_SPR_BITMAP_HEIGHT_OFFSET);
+		int32 widthMinusOne = _engine->wrapCoordinate(width - 1);
+		int32 heightMinusOne = _engine->wrapCoordinate(height - 1);
 
 		SpritePart &part = object->parts->parts[i];
 		part.frame = frame;
-		part.box.left = (int16)(object->x + READ_LE_INT16(frame + TG_SPR_BITMAP_HOT_X_OFFSET) - widthMinusOne / 2);
-		part.box.right = (int16)(width + part.box.left);
-		part.box.top = (int16)(object->y + READ_LE_INT16(frame + TG_SPR_BITMAP_HOT_Y_OFFSET) - heightMinusOne / 2);
-		part.box.bottom = (int16)(height + part.box.top);
+		part.box.left = _engine->wrapCoordinate(object->x + READ_LE_INT16(frame + TG_SPR_BITMAP_HOT_X_OFFSET) - widthMinusOne / 2);
+		part.box.right = _engine->wrapCoordinate(width + part.box.left);
+		part.box.top = _engine->wrapCoordinate(object->y + READ_LE_INT16(frame + TG_SPR_BITMAP_HOT_Y_OFFSET) - heightMinusOne / 2);
+		part.box.bottom = _engine->wrapCoordinate(height + part.box.top);
 
 		if (i == 0)
 			object->boundingBox = part.box;
@@ -390,11 +404,11 @@ void SpriteLibrary::recomputeCelBoxArray(uint16 sprite, const byte *command) {
 	}
 }
 
-void SpriteLibrary::compositeSpritePartsIntoBuffer(uint16 sprite, uint16 count, const SpritePart *parts, const Common::Rect &rect) {
+void SpriteLibrary::compositeSpritePartsIntoBuffer(uint16 sprite, uint16 count, const SpritePart *parts, const Common::Rect32 &rect) {
 	for (uint16 i = 0; i < count; i++) {
 		const SpritePart &part = parts[i];
 
-		Common::Rect common;
+		Common::Rect32 common;
 		if (!intersectRects(rect, part.box, common))
 			continue;
 
@@ -403,12 +417,12 @@ void SpriteLibrary::compositeSpritePartsIntoBuffer(uint16 sprite, uint16 count, 
 			continue;
 		}
 
-		uint16 width = common.width();
-		uint16 height = common.height();
-		int16 destinationX = (int16)(common.left - rect.left);
-		int16 destinationY = (int16)(common.top - rect.top);
-		int16 sourceX = (int16)(common.left - part.box.left);
-		int16 sourceY = (int16)(common.top - part.box.top);
+		int32 width = _engine->wrapSize(common.width());
+		int32 height = _engine->wrapSize(common.height());
+		int32 destinationX = _engine->wrapCoordinate(common.left - rect.left);
+		int32 destinationY = _engine->wrapCoordinate(common.top - rect.top);
+		int32 sourceX = _engine->wrapCoordinate(common.left - part.box.left);
+		int32 sourceY = _engine->wrapCoordinate(common.top - part.box.top);
 
 		if (_bkgTransparent && sprite != _topmostSprite)
 			blitMaskedRect(_composeBuffer, part.frame, width, height, destinationX, destinationY, sourceX, sourceY);
@@ -417,23 +431,23 @@ void SpriteLibrary::compositeSpritePartsIntoBuffer(uint16 sprite, uint16 count, 
 	}
 }
 
-void SpriteLibrary::blitSpriteToScreen(int16 x, int16 y, const byte *bitmap) {
-	uint16 dataOffset = READ_LE_UINT16(bitmap);
-	uint16 width = READ_LE_UINT16(bitmap + TG_SPR_BITMAP_WIDTH_OFFSET);
-	uint16 pitch = READ_LE_UINT16(bitmap + 4);
-	uint16 height = READ_LE_UINT16(bitmap + TG_SPR_BITMAP_HEIGHT_OFFSET);
+void SpriteLibrary::blitSpriteToScreen(int32 x, int32 y, const byte *bitmap) {
+	int32 dataOffset = READ_LE_UINT16(bitmap);
+	int32 width = READ_LE_UINT16(bitmap + TG_SPR_BITMAP_WIDTH_OFFSET);
+	int32 pitch = READ_LE_UINT16(bitmap + 4);
+	int32 height = READ_LE_UINT16(bitmap + TG_SPR_BITMAP_HEIGHT_OFFSET);
 
-	_engine->display()->putBitmapRows(x, y, width, height, bitmap + dataOffset, pitch, &_colorTable[0][0]);
+	_engine->display()->putBitmapRows((int16)x, (int16)y, (uint16)width, (uint16)height, bitmap + dataOffset, (uint16)pitch, &_colorTable[0][0]);
 }
 
-bool SpriteLibrary::ensureComposeBufferSize(uint16 width, uint16 height) {
-	uint16 pitch = (uint16)(width + 3) & 0xFFFC;
+bool SpriteLibrary::ensureComposeBufferSize(int32 width, int32 height) {
+	int32 pitch = _engine->wrapSize(width + 3) & ~3;
 	uint32 size = (uint32)pitch * height + bitmapHeaderSize();
 
 	WRITE_LE_UINT16(_composeBuffer + 8, size > 0xFDE8 ? 1 : 0);
-	WRITE_LE_UINT16(_composeBuffer + TG_SPR_BITMAP_WIDTH_OFFSET, width);
-	WRITE_LE_UINT16(_composeBuffer + 4, pitch);
-	WRITE_LE_UINT16(_composeBuffer + TG_SPR_BITMAP_HEIGHT_OFFSET, height);
+	WRITE_LE_UINT16(_composeBuffer + TG_SPR_BITMAP_WIDTH_OFFSET, (uint16)width);
+	WRITE_LE_UINT16(_composeBuffer + 4, (uint16)pitch);
+	WRITE_LE_UINT16(_composeBuffer + TG_SPR_BITMAP_HEIGHT_OFFSET, (uint16)height);
 
 	if (size > _composeBufferCapacity) {
 		byte *grown = _engine->utilsLibrary()->tgRealloc(_composeBuffer, size, 0);
@@ -447,15 +461,15 @@ bool SpriteLibrary::ensureComposeBufferSize(uint16 width, uint16 height) {
 	return true;
 }
 
-bool SpriteLibrary::blitSetupRaw(byte *destination, const byte *source, uint16 &width, uint16 &height, int16 destinationX, int16 destinationY, int16 sourceX, int16 sourceY, BlitSetup &setup) {
-	uint16 sourceOffset = READ_LE_UINT16(source);
-	uint16 sourceWidth = READ_LE_UINT16(source + TG_SPR_BITMAP_WIDTH_OFFSET);
-	uint16 sourcePitch = READ_LE_UINT16(source + 4);
-	uint16 sourceHeight = READ_LE_UINT16(source + TG_SPR_BITMAP_HEIGHT_OFFSET);
-	uint16 destinationOffset = READ_LE_UINT16(destination);
-	uint16 destinationWidth = READ_LE_UINT16(destination + TG_SPR_BITMAP_WIDTH_OFFSET);
-	uint16 destinationPitch = READ_LE_UINT16(destination + 4);
-	uint16 destinationHeight = READ_LE_UINT16(destination + TG_SPR_BITMAP_HEIGHT_OFFSET);
+bool SpriteLibrary::blitSetupRaw(byte *destination, const byte *source, int32 &width, int32 &height, int32 destinationX, int32 destinationY, int32 sourceX, int32 sourceY, BlitSetup &setup) {
+	int32 sourceOffset = READ_LE_UINT16(source);
+	int32 sourceWidth = READ_LE_UINT16(source + TG_SPR_BITMAP_WIDTH_OFFSET);
+	int32 sourcePitch = READ_LE_UINT16(source + 4);
+	int32 sourceHeight = READ_LE_UINT16(source + TG_SPR_BITMAP_HEIGHT_OFFSET);
+	int32 destinationOffset = READ_LE_UINT16(destination);
+	int32 destinationWidth = READ_LE_UINT16(destination + TG_SPR_BITMAP_WIDTH_OFFSET);
+	int32 destinationPitch = READ_LE_UINT16(destination + 4);
+	int32 destinationHeight = READ_LE_UINT16(destination + TG_SPR_BITMAP_HEIGHT_OFFSET);
 
 	bool inside = (destinationX >= 0 && destinationY >= 0 && sourceX >= 0 && sourceY >= 0 &&
 	               destinationX + width <= destinationWidth && destinationY + height <= destinationHeight &&
@@ -476,16 +490,16 @@ bool SpriteLibrary::blitSetupRaw(byte *destination, const byte *source, uint16 &
 		height = MIN((int)height, availableHeight);
 	}
 
-	uint16 sourceRow = (uint16)(sourceHeight - sourceY - height);
+	int32 sourceRow = _engine->wrapSize(sourceHeight - sourceY - height);
 	setup.source = source + sourceOffset + (uint32)sourceRow * sourcePitch + sourceX;
-	uint16 destinationRow = (uint16)(destinationHeight - destinationY - height);
+	int32 destinationRow = _engine->wrapSize(destinationHeight - destinationY - height);
 	setup.destination = destination + destinationOffset + (uint32)destinationRow * destinationPitch + destinationX;
 	setup.sourceSkip = sourcePitch - width;
 	setup.destinationSkip = destinationPitch - width;
 	return true;
 }
 
-void SpriteLibrary::blitOpaqueRect(byte *destination, const byte *source, uint16 width, uint16 height, int16 destinationX, int16 destinationY, int16 sourceX, int16 sourceY) {
+void SpriteLibrary::blitOpaqueRect(byte *destination, const byte *source, int32 width, int32 height, int32 destinationX, int32 destinationY, int32 sourceX, int32 sourceY) {
 	if (width == 0 || height == 0)
 		return;
 
@@ -493,14 +507,14 @@ void SpriteLibrary::blitOpaqueRect(byte *destination, const byte *source, uint16
 	if (!blitSetupRaw(destination, source, width, height, destinationX, destinationY, sourceX, sourceY, setup))
 		return;
 
-	for (uint16 row = 0; row < height; row++) {
+	for (int32 row = 0; row < height; row++) {
 		memmove(setup.destination, setup.source, width);
 		setup.destination += width + setup.destinationSkip;
 		setup.source += width + setup.sourceSkip;
 	}
 }
 
-void SpriteLibrary::blitTransparentRect(byte *destination, const byte *source, uint16 width, uint16 height, int16 destinationX, int16 destinationY, int16 sourceX, int16 sourceY) {
+void SpriteLibrary::blitTransparentRect(byte *destination, const byte *source, int32 width, int32 height, int32 destinationX, int32 destinationY, int32 sourceX, int32 sourceY) {
 	if (width == 0 || height == 0)
 		return;
 
@@ -508,8 +522,8 @@ void SpriteLibrary::blitTransparentRect(byte *destination, const byte *source, u
 	if (!blitSetupRaw(destination, source, width, height, destinationX, destinationY, sourceX, sourceY, setup))
 		return;
 
-	for (uint16 row = 0; row < height; row++) {
-		for (uint16 column = 0; column < width; column++) {
+	for (int32 row = 0; row < height; row++) {
+		for (int32 column = 0; column < width; column++) {
 			byte pixel = setup.source[column];
 			if (pixel != 0)
 				setup.destination[column] = pixel;
@@ -520,7 +534,7 @@ void SpriteLibrary::blitTransparentRect(byte *destination, const byte *source, u
 	}
 }
 
-void SpriteLibrary::blitMaskedRect(byte *destination, const byte *source, uint16 width, uint16 height, int16 destinationX, int16 destinationY, int16 sourceX, int16 sourceY) {
+void SpriteLibrary::blitMaskedRect(byte *destination, const byte *source, int32 width, int32 height, int32 destinationX, int32 destinationY, int32 sourceX, int32 sourceY) {
 	if (width == 0 || height == 0)
 		return;
 
@@ -528,8 +542,8 @@ void SpriteLibrary::blitMaskedRect(byte *destination, const byte *source, uint16
 	if (!blitSetupRaw(destination, source, width, height, destinationX, destinationY, sourceX, sourceY, setup))
 		return;
 
-	for (uint16 row = 0; row < height; row++) {
-		for (uint16 column = 0; column < width; column++) {
+	for (int32 row = 0; row < height; row++) {
+		for (int32 column = 0; column < width; column++) {
 			byte pixel = setup.source[column];
 			if (pixel != 0 && setup.destination[column] != 0)
 				setup.destination[column] = pixel;
@@ -540,25 +554,25 @@ void SpriteLibrary::blitMaskedRect(byte *destination, const byte *source, uint16
 	}
 }
 
-uint16 SpriteLibrary::getBitmapPixel(const byte *bitmap, int16 x, int16 y) {
-	uint16 dataOffset = READ_LE_UINT16(bitmap);
-	uint16 width = READ_LE_UINT16(bitmap + TG_SPR_BITMAP_WIDTH_OFFSET);
-	uint16 pitch = READ_LE_UINT16(bitmap + 4);
-	uint16 height = READ_LE_UINT16(bitmap + TG_SPR_BITMAP_HEIGHT_OFFSET);
+uint16 SpriteLibrary::getBitmapPixel(const byte *bitmap, int32 x, int32 y) {
+	int32 dataOffset = READ_LE_UINT16(bitmap);
+	int32 width = READ_LE_UINT16(bitmap + TG_SPR_BITMAP_WIDTH_OFFSET);
+	int32 pitch = READ_LE_UINT16(bitmap + 4);
+	int32 height = READ_LE_UINT16(bitmap + TG_SPR_BITMAP_HEIGHT_OFFSET);
 
 	if (x < 0 || x >= width || y < 0 || y >= height) {
 		warning("SpriteLibrary::getBitmapPixel(): the pixel is outside the bitmap");
 		return 0;
 	}
 
-	uint16 row = (uint16)(height - y - 1);
+	int32 row = _engine->wrapSize(height - y - 1);
 	return bitmap[dataOffset + (uint32)row * pitch + x];
 }
 
 void SpriteLibrary::fillBitmapByte(byte *bitmap, uint16 color) {
-	uint16 dataOffset = READ_LE_UINT16(bitmap);
-	uint16 pitch = READ_LE_UINT16(bitmap + 4);
-	uint16 height = READ_LE_UINT16(bitmap + TG_SPR_BITMAP_HEIGHT_OFFSET);
+	int32 dataOffset = READ_LE_UINT16(bitmap);
+	int32 pitch = READ_LE_UINT16(bitmap + 4);
+	int32 height = READ_LE_UINT16(bitmap + TG_SPR_BITMAP_HEIGHT_OFFSET);
 
 	memset(bitmap + dataOffset, color & 0xFF, (uint32)height * pitch);
 }

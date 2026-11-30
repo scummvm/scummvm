@@ -204,6 +204,10 @@
 #define TG_RES_V2_0_6_TABLE_HEADER_SIZE              0x3C
 #define TG_RES_V2_0_6_TABLE_OWNED_OFFSET             8
 
+// Name table records of runtime 2.0.6
+#define TG_RES_V2_0_6_NAME_RECORD_SIZE               0x2C
+#define TG_RES_V2_0_6_NAME_RECORD_NAME_OFFSET        4
+
 // Bitmap records of runtime 2.0.6
 #define TG_RES_V2_0_6_BITMAP_HEADER_SIZE             0x24
 #define TG_RES_V2_0_6_BITMAP_WIDTH_OFFSET            4

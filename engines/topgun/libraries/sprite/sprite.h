@@ -33,9 +33,20 @@
 #define TG_SPR_BITMAP_HEADER_SIZE     16
 #define TG_SPR_BITMAP_HEADER_SIZE_V1_1 20
 #define TG_SPR_BITMAP_WIDTH_OFFSET    2
+#define TG_SPR_BITMAP_PITCH_OFFSET    4
 #define TG_SPR_BITMAP_HEIGHT_OFFSET   6
 #define TG_SPR_BITMAP_HOT_X_OFFSET    10
 #define TG_SPR_BITMAP_HOT_Y_OFFSET    12
+
+// Bitmap header of the 32 bit versions
+#define TG_SPR_V2_0_6_BITMAP_HEADER_SIZE   0x24
+#define TG_SPR_V2_0_6_BITMAP_WIDTH_OFFSET  4
+#define TG_SPR_V2_0_6_BITMAP_PITCH_OFFSET  8
+#define TG_SPR_V2_0_6_BITMAP_HEIGHT_OFFSET 0x0C
+#define TG_SPR_V2_0_6_BITMAP_FLAGS_OFFSET  0x10
+#define TG_SPR_V2_0_6_BITMAP_HOT_X_OFFSET  0x14
+#define TG_SPR_V2_0_6_BITMAP_HOT_Y_OFFSET  0x18
+
 #define TG_SPR_COMPOSE_BUFFER_WIDTH   256
 #define TG_SPR_COMPOSE_BUFFER_HEIGHT  254
 #define TG_SPR_MAX_SPRITES            50
@@ -43,7 +54,7 @@
 #define TG_SPR_NUM_QUEUE_COMMANDS     29
 #define TG_SPR_QUEUE_RECORD_COPY_SIZE 18
 #define TG_SPR_FRAME_NOTIFICATION     28
-#define TG_SPR_TABLE_SIZE             400
+#define TG_SPR_TABLE_SIZE             1000
 #define TG_SPR_PART_BLOCK_SIZE        10
 
 namespace Topgun {
@@ -56,10 +67,10 @@ struct SpriteInfo {
 	uint16 scriptActive;
 	uint16 visible;
 	uint16 frameCount;
-	uint16 id;
-	int16 x;
-	int16 y;
-	Common::Rect boundingBox;
+	int32 id;
+	int32 x;
+	int32 y;
+	Common::Rect32 boundingBox;
 
 	SpriteInfo() : currentCommand(nullptr), scriptActive(0), visible(0), frameCount(0), id(0), x(0), y(0) {
 		frames[0] = nullptr;
@@ -80,9 +91,9 @@ public:
 	bool spriteChangePalette(uint16 first, uint16 count, const byte *entries);
 	void spriteClearUpdate(uint16 sprite);
 	virtual uint16 spriteCopy(uint16 sprite);
-	void spriteCopyRect(Common::Rect &rect, const byte *source, byte *destination);
+	void spriteCopyRect(Common::Rect32 &rect, const byte *source, byte *destination);
 	uint16 spriteCreate(byte *frame);
-	virtual byte *spriteDibCreate(uint16 width, uint16 height, uint16 flags);
+	virtual byte *spriteDibCreate(int32 width, int32 height, uint16 flags);
 	virtual void spriteEmptyQueue(uint16 sprite);
 	void spriteEnable(uint16 sprite, uint16 enable);
 	void spriteExitLibrary();
@@ -90,36 +101,38 @@ public:
 	void spriteDestroyAll(bool hideRefresh);
 	bool spriteFadePalette(uint16 mult, uint16 divisor, uint16 first, uint16 count);
 	void spriteDibFree(byte *bitmap);
-	uint16 spriteGetId(uint16 sprite);
+	int32 spriteGetId(uint16 sprite);
 	void spriteGetInfo(uint16 sprite, SpriteInfo &info);
 	void spriteGetPalette(byte *destination, uint16 first, uint16 count);
 	virtual void spriteHide(uint16 sprite, bool refresh);
 	virtual bool spriteInitLibrary(uint16 mode = 0);
 	void spritePaint(uint16 sprite);
-	void spritePaintRect(const Common::Rect &rect, bool backgroundCoordinates);
-	virtual uint16 spritePicked(int16 x, int16 y);
+	void spritePaintRect(const Common::Rect32 &rect, bool backgroundCoordinates);
+	virtual uint16 spritePicked(int32 x, int32 y);
 	bool spriteRealizePalette();
-	void spriteSetBackground(byte *background, Common::Rect *outClipRect);
+	void spriteSetBackground(byte *background, Common::Rect32 *outClipRect);
 	void spriteSetBkgTransparent(bool flag);
 	void spriteSetCollision(uint16 sprite, uint16 targetId, uint16 notifyValue);
 	bool spriteResetComposeBuffer();
 	void spriteSetDebugProc(uint32 value);
-	void spriteSetId(uint16 sprite, uint16 id);
+	void spriteSetId(uint16 sprite, int32 id);
 	void spriteSetMessageProc();
 	void spriteSetMotion(uint16 sprite, uint32 milliseconds);
 	bool spriteSetPalette(const byte *entries);
-	void spriteSetPosition(uint16 sprite, int16 x, int16 y);
-	bool spriteSetQueue(uint16 sprite, const byte *queue, uint16 size, uint16 tag = 0);
+	void spriteSetPosition(uint16 sprite, int32 x, int32 y);
+	bool spriteSetQueue(uint16 sprite, const byte *queue, uint32 size, uint16 tag = 0);
 	void spriteSetServiceProc();
 	void spriteSetSpeed(uint16 sprite, uint32 milliseconds);
 	virtual void spriteSetTopMost(uint16 sprite);
-	virtual void spriteShow(uint16 sprite, uint16 frame, bool refresh);
+	virtual void spriteShow(uint16 sprite, int32 frame, bool refresh);
 	virtual bool spriteSwapOrder(uint16 spriteA, uint16 spriteB, bool onlyIfBAbove, bool refresh);
 	virtual void spriteTransfer(uint16 source, uint16 destination);
 	void spriteCallback(uint16 sprite, bool notifyOnFrame);
 
-	static bool intersectRects(const Common::Rect &first, const Common::Rect &second, Common::Rect &result);
-	static Common::Rect unionRects(const Common::Rect &first, const Common::Rect &second);
+	static bool intersectRects(const Common::Rect32 &first, const Common::Rect32 &second, Common::Rect32 &result);
+	static Common::Rect32 unionRects(const Common::Rect32 &first, const Common::Rect32 &second);
+	static Common::Rect narrowRect(const Common::Rect32 &rect);
+	static Common::Rect32 widenRect(const Common::Rect &rect);
 
 protected:
 	struct BlitSetup {
@@ -133,7 +146,7 @@ protected:
 
 	struct SpritePart {
 		byte *frame;
-		Common::Rect box;
+		Common::Rect32 box;
 
 		SpritePart() : frame(nullptr) {}
 	};
@@ -144,10 +157,10 @@ protected:
 	typedef Common::SharedPtr<SpritePartBlock> SpritePartBlockPtr;
 
 	struct SpriteObject {
-		int16 x;
-		int16 y;
-		Common::Rect boundingBox;
-		Common::Rect previousBox;
+		int32 x;
+		int32 y;
+		Common::Rect32 boundingBox;
+		Common::Rect32 previousBox;
 		uint32 moveDue;
 		uint32 frameDue;
 		uint32 moveInterval;
@@ -158,7 +171,7 @@ protected:
 		byte *queueStart;
 		byte *queueCurrent;
 		byte *queueEnd;
-		uint16 id;
+		int32 id;
 		uint16 currentFrameIndex;
 		uint16 nextFrameIndex;
 		uint16 rangeStart;
@@ -195,6 +208,14 @@ protected:
 	// Library
 	virtual void initQueueRecordSizeTable();
 	uint16 bitmapHeaderSize() const;
+	void translateRect(Common::Rect32 &rect, int32 deltaX, int32 deltaY) const;
+
+	// Bitmap headers
+	int32 bitmapWidth(const byte *bitmap) const;
+	int32 bitmapHeight(const byte *bitmap) const;
+	int32 bitmapPitch(const byte *bitmap) const;
+	int32 bitmapHotX(const byte *bitmap) const;
+	int32 bitmapHotY(const byte *bitmap) const;
 
 	// Sprite objects
 	uint16 spriteObjectAlloc();
@@ -203,7 +224,7 @@ protected:
 	void initSpriteFromFirstCel(uint16 sprite);
 	bool duplicateSpriteData(const Common::Array<byte *> &frames, Common::Array<byte *> &duplicate);
 	int16 findSpriteIndex(uint16 sprite);
-	virtual uint16 spriteObjectSetCelRange(uint16 sprite, uint16 startFrame, uint16 first, uint16 last);
+	virtual int32 spriteObjectSetCelRange(uint16 sprite, int32 startFrame, int32 first, int32 last);
 	virtual SpriteObject *findSprite(uint16 sprite, const char *caller);
 	uint16 registerSprite(SpriteObject *object);
 
@@ -222,29 +243,29 @@ protected:
 	bool tickWaitRecord(uint16 sprite);
 	bool stepQuadPath(uint16 sprite);
 	bool stepLinearMove(uint16 sprite);
-	Common::Point computeQuadCurvePoint(uint16 step, uint16 steps, int16 x0, int16 y0, int16 viaX, int16 viaY, int16 endX, int16 endY);
-	Common::Point computeLinePoint(uint16 step, uint16 total, int16 x0, int16 y0, int16 x1, int16 y1);
+	Common::Point32 computeQuadCurvePoint(int32 step, int32 steps, int32 x0, int32 y0, int32 viaX, int32 viaY, int32 endX, int32 endY);
+	Common::Point32 computeLinePoint(int32 step, int32 total, int32 x0, int32 y0, int32 x1, int32 y1);
 	virtual void applyFrameChange(uint16 sprite);
 	uint16 tickCursorSprite();
 
 	// Rendering
-	virtual bool renderRect(const Common::Rect &rect);
+	virtual bool renderRect(const Common::Rect32 &rect);
 	virtual bool repaintUnionOfCurrentAndPreviousRect(uint16 sprite);
 	void repaintPreviousRect(uint16 sprite, bool excludeCurrent);
 	virtual void renderSpriteToSurface(uint16 sprite);
-	void compositeSpritesInRect(const Common::Rect &rect);
+	void compositeSpritesInRect(const Common::Rect32 &rect);
 	void checkCollision(uint16 sprite);
 	void recomputeCelBoxArray(uint16 sprite, const byte *command);
-	void compositeSpritePartsIntoBuffer(uint16 sprite, uint16 count, const SpritePart *parts, const Common::Rect &rect);
-	virtual void blitSpriteToScreen(int16 x, int16 y, const byte *bitmap);
-	virtual bool ensureComposeBufferSize(uint16 width, uint16 height);
+	void compositeSpritePartsIntoBuffer(uint16 sprite, uint16 count, const SpritePart *parts, const Common::Rect32 &rect);
+	virtual void blitSpriteToScreen(int32 x, int32 y, const byte *bitmap);
+	virtual bool ensureComposeBufferSize(int32 width, int32 height);
 
 	// Blitters
-	bool blitSetupRaw(byte *destination, const byte *source, uint16 &width, uint16 &height, int16 destinationX, int16 destinationY, int16 sourceX, int16 sourceY, BlitSetup &setup);
-	void blitOpaqueRect(byte *destination, const byte *source, uint16 width, uint16 height, int16 destinationX, int16 destinationY, int16 sourceX, int16 sourceY);
-	void blitTransparentRect(byte *destination, const byte *source, uint16 width, uint16 height, int16 destinationX, int16 destinationY, int16 sourceX, int16 sourceY);
-	void blitMaskedRect(byte *destination, const byte *source, uint16 width, uint16 height, int16 destinationX, int16 destinationY, int16 sourceX, int16 sourceY);
-	uint16 getBitmapPixel(const byte *bitmap, int16 x, int16 y);
+	bool blitSetupRaw(byte *destination, const byte *source, int32 &width, int32 &height, int32 destinationX, int32 destinationY, int32 sourceX, int32 sourceY, BlitSetup &setup);
+	void blitOpaqueRect(byte *destination, const byte *source, int32 width, int32 height, int32 destinationX, int32 destinationY, int32 sourceX, int32 sourceY);
+	void blitTransparentRect(byte *destination, const byte *source, int32 width, int32 height, int32 destinationX, int32 destinationY, int32 sourceX, int32 sourceY);
+	void blitMaskedRect(byte *destination, const byte *source, int32 width, int32 height, int32 destinationX, int32 destinationY, int32 sourceX, int32 sourceY);
+	uint16 getBitmapPixel(const byte *bitmap, int32 x, int32 y);
 	void fillBitmapByte(byte *bitmap, uint16 color);
 
 	// Palette
@@ -266,13 +287,13 @@ protected:
 	uint16 _topmostSprite = 0;
 	uint16 _spriteCount = 0;
 	int _tickCursor = 0;
-	Common::Rect _clipRect;
+	Common::Rect32 _clipRect;
 	// Origin of the background coordinates
-	int16 _scrollX = 0;
-	int16 _scrollY = 0;
+	int32 _scrollX = 0;
+	int32 _scrollY = 0;
 	// Scroll position of the scrollable background
-	int16 _scrollPosX = 0;
-	int16 _scrollPosY = 0;
+	int32 _scrollPosX = 0;
+	int32 _scrollPosY = 0;
 	bool _hasLogicalPalette = false;
 	uint16 _dibColorUsage = 0;
 	byte _paletteCopy[TG_DISPLAY_NUM_PALETTE_ENTRIES][TG_DISPLAY_PALETTE_ENTRY_SIZE];

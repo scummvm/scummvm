@@ -101,6 +101,7 @@ class TopgunEngine : public Engine {
 	friend class SpriteLibrary;
 	friend class SpriteLibrary_v1_2;
 	friend class SpriteLibrary_v1_2_4;
+	friend class TopgunEngine_v1_0;
 	friend class TopgunEngine_v1_2;
 	friend class TopgunEngine_v1_2_4;
 	friend class TopgunEngine_v2_0;
@@ -136,6 +137,8 @@ protected:
 
 	// Version
 	bool is32Bit() const { return _version >= kVersionV2_0_4; }
+	int32 wrapCoordinate(int32 value) const { return is32Bit() ? value : (int16)value; }
+	int32 wrapSize(int32 value) const { return is32Bit() ? value : (uint16)value; }
 
 	// Files
 	void addDemoDirectory(const char *folder);
@@ -146,7 +149,7 @@ protected:
 	virtual bool rtStartup(bool runChecks) = 0;
 	virtual uint16 mainLoop() = 0;
 	virtual void requestClose() { quitGame(); }
-	virtual bool postMessage(uint16 id, uint16 param, uint32 data) { return false; }
+	virtual bool postMessage(uint16 id, uint32 param, uint32 data) { return false; }
 	virtual void resourceLoadProgressCallback() {}
 
 	// Scripts

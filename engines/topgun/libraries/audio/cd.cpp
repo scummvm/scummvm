@@ -385,7 +385,7 @@ uint16 AudioLibrary::findCdAuxDevice() {
 	}
 
 	if (_engine->_version >= kVersionV1_2)
-		_cdProfileFirst = static_cast<TopgunEngine_v1_2 *>(_engine)->getPrivateProfileInt("audio", "ProfileCD", 1) != 0;
+		_cdProfileFirst = static_cast<AudioLibrary_v1_2 *>(this)->readAudioIniInt("ProfileCD", 1) != 0;
 	else if (_engine->_version >= kVersionV1_1)
 		_cdProfileFirst = !ConfMan.hasKey("profilecd") || ConfMan.getInt("profilecd") != 0;
 

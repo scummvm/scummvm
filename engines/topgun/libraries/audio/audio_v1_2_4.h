@@ -31,6 +31,9 @@
 #define TG_AUDIO_V1_2_4_INI_MIDI_VOLUME_UNSET     0
 #define TG_AUDIO_V1_2_10_INI_MIDI_VOLUME_UNSET    1
 
+// Default of the three INI volumes
+#define TG_AUDIO_V2_0_6_INI_DEFAULT_VOLUME        0x7FFF
+
 // Source procedures
 #define TG_AUDIO_V1_2_3_2_PROC_NONE               0
 #define TG_AUDIO_V1_2_3_2_PROC_RESOURCE_WAVE      1

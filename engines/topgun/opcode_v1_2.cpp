@@ -100,7 +100,10 @@ bool TopgunEngine_v1_2::o_callScript(const byte *record) {
 	return result;
 }
 
-bool TopgunEngine_v1_2::o_setSpriteQueue(uint16 sprite, uint16 data, bool flag) {
+bool TopgunEngine_v1_2::o_setSpriteQueue(int32 sprite, int32 data, bool flag) {
+	sprite = wrapValue(sprite);
+	data = wrapValue(data);
+
 	uint16 spriteType = kResV1_2Sprite;
 	uint16 queueType = kResV1_2SpriteQueue;
 
@@ -141,7 +144,7 @@ bool TopgunEngine_v1_2::o_setSpriteQueue(uint16 sprite, uint16 data, bool flag) 
 	if (!validateAndGetResourceByType(sprite, spriteType))
 		return false;
 
-	uint16 index = operandValue(sprite);
+	int32 index = operandValue(sprite);
 	if (!isRecordIndexValid(index, "o_setSpriteQueue"))
 		return false;
 
@@ -158,7 +161,7 @@ bool TopgunEngine_v1_2::o_setSpriteQueue(uint16 sprite, uint16 data, bool flag) 
 	if (!validateAndGetResourceByType(data, queueType))
 		return false;
 
-	uint16 dataIndex = operandValue(data);
+	int32 dataIndex = operandValue(data);
 	if (!isRecordIndexValid(dataIndex, "o_setSpriteQueue"))
 		return false;
 
@@ -166,11 +169,11 @@ bool TopgunEngine_v1_2::o_setSpriteQueue(uint16 sprite, uint16 data, bool flag) 
 	if (_version == kVersionV1_2_3_3)
 		tag = (uint16)(dataIndex - TG_HOST_V1_2_4_LITERAL_BIAS);
 
-	spriteLib()->spriteSetQueue(handle, _records[dataIndex].data, (uint16)(_records[dataIndex].size & 0xFFFF), tag);
+	spriteLib()->spriteSetQueue(handle, _records[dataIndex].data, wrapValue(_records[dataIndex].size), tag);
 	return true;
 }
 
-bool TopgunEngine_v1_2::o_playWave(uint16 waveId, const byte *params) {
+bool TopgunEngine_v1_2::o_playWave(int32 waveId, const byte *params) {
 	uint16 waveType = kResV1_2Wave;
 	if (_version >= kVersionV1_2_3_1)
 		waveType = kResV1_2_4Wave;
@@ -178,7 +181,7 @@ bool TopgunEngine_v1_2::o_playWave(uint16 waveId, const byte *params) {
 		waveType = kResV1_2_1Wave;
 
 	if (validateAndGetResourceByType(waveId, waveType)) {
-		uint16 index = operandValue(waveId);
+		int32 index = operandValue(waveId);
 
 		if (isRecordIndexValid(index, "o_playWave"))
 			audioLib()->audioPlayWave(_records[index].handle, params);
@@ -196,7 +199,7 @@ void TopgunEngine_v1_2::o_stopCD() {
 		_cdAudioPlaying = ((byte)audioLib()->audioStopCd() != 0);
 }
 
-void TopgunEngine_v1_2::o_stopWave(uint16 waveId, const byte *block) {
+void TopgunEngine_v1_2::o_stopWave(int32 waveId, const byte *block) {
 	if (waveId == 0) {
 		if (_version >= kVersionV1_2_3_1)
 			audioLib()->audioStopWave(0, block);
@@ -217,7 +220,7 @@ void TopgunEngine_v1_2::o_stopWave(uint16 waveId, const byte *block) {
 			return;
 	}
 
-	uint16 index = operandValue(waveId);
+	int32 index = operandValue(waveId);
 	if (!isRecordIndexValid(index, "o_stopWave"))
 		return;
 
@@ -237,7 +240,7 @@ void TopgunEngine_v1_2::o_arithmetic(const byte *record) {
 	writeVariable(destination, (uint16)accumulator);
 }
 
-bool TopgunEngine_v1_2::o_conditionalRunScript(const byte *record, uint16 &size) {
+bool TopgunEngine_v1_2::o_conditionalRunScript(const byte *record, int32 &size) {
 	uint16 operandA = operandValue(READ_LE_UINT16(record + 7));
 	uint16 operandB = operandValue(READ_LE_UINT16(record + 9));
 	bool hit = evaluateCondition(record[0x0B], operandA, operandB);
@@ -262,7 +265,7 @@ bool TopgunEngine_v1_2::o_conditionalRunScript(const byte *record, uint16 &size)
 	return runScriptResource(script);
 }
 
-uint16 TopgunEngine_v1_2::o_conditionalSkip(const byte *record) {
+int32 TopgunEngine_v1_2::o_conditionalSkip(const byte *record) {
 	uint16 operandA = operandValue(READ_LE_UINT16(record + 4));
 	uint16 operandB = operandValue(READ_LE_UINT16(record + 6));
 
@@ -396,7 +399,7 @@ bool TopgunEngine_v1_2::o_roundRobinRunScript(byte *record) {
 }
 
 void TopgunEngine_v1_2::o_stopSprite(const byte *record) {
-	uint16 index = operandValue(READ_LE_UINT16(record + 2));
+	int32 index = operandValue(readResourceField(record + 2));
 	if (!isRecordIndexValid(index, "o_stopSprite"))
 		return;
 
@@ -405,23 +408,26 @@ void TopgunEngine_v1_2::o_stopSprite(const byte *record) {
 		return;
 
 	if (_version >= kVersionV1_2_4)
-		static_cast<SpriteLibrary_v1_2_4 *>(spriteLib())->spriteBreakLoops(sprite, record[4]);
+		static_cast<SpriteLibrary_v1_2_4 *>(spriteLib())->spriteBreakLoops(sprite, record[2 + scriptFieldSize()]);
 	else
 		spriteLib()->spriteBreakLoops(sprite);
 }
 
 void TopgunEngine_v1_2::o_debugString(const byte *record) {
-	const char *text = getStringFromId(READ_LE_UINT16(record + 4));
+	const char *text = getStringFromId(readResourceField(record + 2 + scriptFieldSize()));
 	if (!text)
 		return;
 
 	FormatArgument_v1_2 argument;
-	argument.value = operandValue(READ_LE_UINT16(record + 2));
+	argument.value = operandValue(readResourceField(record + 2));
 
 	debug("%s", formatWindowsString(text, &argument, 1).c_str());
 }
 
-void TopgunEngine_v1_2::o_setSpriteLevel(uint16 spriteId, uint16 level) {
+void TopgunEngine_v1_2::o_setSpriteLevel(int32 spriteId, int32 level) {
+	spriteId = wrapValue(spriteId);
+	level = wrapValue(level);
+
 	if (_version >= kVersionV1_2_1) {
 		bool loaded;
 
@@ -444,14 +450,14 @@ void TopgunEngine_v1_2::o_setSpriteLevel(uint16 spriteId, uint16 level) {
 		if (!loaded)
 			return;
 
-		uint16 loadedIndex = operandValue(spriteId);
+		int32 loadedIndex = operandValue(spriteId);
 		if (!isRecordIndexValid(loadedIndex, "o_setSpriteLevel"))
 			return;
 
 		if (_version >= kVersionV1_2_3_1)
 			level = operandValue(level);
 
-		spriteLib()->spriteSetLevel(_records[loadedIndex].handle, (int16)level);
+		spriteLib()->spriteSetLevel(_records[loadedIndex].handle, signedValue(level));
 		return;
 	}
 
@@ -508,7 +514,7 @@ void TopgunEngine_v1_2::o_moveSprite(const byte *record) {
 		else if (_version >= kVersionV1_2_6)
 			spriteType = kResV1_2_6Sprite;
 
-		loaded = isResourceObjectLoaded(READ_LE_UINT16(record + 2), spriteType);
+		loaded = isResourceObjectLoaded(readResourceField(record + 2), spriteType);
 	} else if (_version == kVersionV1_2_2) {
 		loaded = isResourceObjectLoaded(READ_LE_UINT16(record + 2), kResV1_2_1Sprite);
 	} else {
@@ -518,9 +524,9 @@ void TopgunEngine_v1_2::o_moveSprite(const byte *record) {
 	if (!loaded)
 		return;
 
-	int16 deltaX = (int16)operandValue(READ_LE_UINT16(record + 4));
-	int16 deltaY = (int16)operandValue(READ_LE_UINT16(record + 6));
-	uint16 index = operandValue(READ_LE_UINT16(record + 2));
+	int32 deltaX = signedValue(operandValue(readResourceField(record + 2 + scriptFieldSize())));
+	int32 deltaY = signedValue(operandValue(readResourceField(record + 2 + 2 * scriptFieldSize())));
+	int32 index = operandValue(readResourceField(record + 2));
 	if (!isRecordIndexValid(index, "o_moveSprite"))
 		return;
 
@@ -528,17 +534,17 @@ void TopgunEngine_v1_2::o_moveSprite(const byte *record) {
 }
 
 void TopgunEngine_v1_2::o_setDisplayZoom(const byte *record) {
-	_displayZoomMode = operandValue(READ_LE_UINT16(record + 2));
+	_displayZoomMode = operandValue(readResourceField(record + 2));
 
-	if ((int16)_displayZoomMode < 0 || (int16)_displayZoomMode > TG_SCRIPT_V1_2_MAX_ZOOM_MODE)
+	if (signedValue(_displayZoomMode) < 0 || signedValue(_displayZoomMode) > TG_SCRIPT_V1_2_MAX_ZOOM_MODE)
 		_displayZoomMode = 0;
 
-	_displayZoomX = operandValue(READ_LE_UINT16(record + 4));
-	_displayZoomY = operandValue(READ_LE_UINT16(record + 6));
+	_displayZoomX = operandValue(readResourceField(record + 2 + scriptFieldSize()));
+	_displayZoomY = operandValue(readResourceField(record + 2 + 2 * scriptFieldSize()));
 
 	_displayZoomActive = (_displayZoomMode != 0 && !(_displayZoomMode == 1 && _displayZoomX == 0 && _displayZoomY == 0));
 
-	if (spriteLib()->spriteSetZoom(_displayZoomMode, (int16)_displayZoomX, (int16)_displayZoomY)) {
+	if (spriteLib()->spriteSetZoom(_displayZoomMode, signedValue(_displayZoomX), signedValue(_displayZoomY))) {
 		if (_screenBox)
 			fillBackground();
 
@@ -553,28 +559,52 @@ void TopgunEngine_v1_2::o_getSpriteInfo(const byte *record) {
 	if (isRecordIndexValid(index, "o_getSpriteInfo"))
 		sprite = _records[index].handle;
 
-	int16 x = 0;
-	int16 y = 0;
+	int32 x = 0;
+	int32 y = 0;
 
 	if (sprite != 0)
 		spriteLib()->spriteGetPosition(sprite, x, y);
 
-	writeVariable(READ_LE_UINT16(record + 4), (uint16)x);
-	writeVariable(READ_LE_UINT16(record + 6), (uint16)y);
+	writeVariable(READ_LE_UINT16(record + 4), wrapValue(x));
+	writeVariable(READ_LE_UINT16(record + 6), wrapValue(y));
 }
 
 void TopgunEngine_v1_2::o_setSpriteRect(const byte *record) {
-	Common::Rect rect;
+	Common::Rect32 rect;
 
-	rect.left = (int16)operandValue(READ_LE_UINT16(record + 2));
-	rect.top = (int16)operandValue(READ_LE_UINT16(record + 4));
-	rect.right = (int16)operandValue(READ_LE_UINT16(record + 6));
-	rect.bottom = (int16)operandValue(READ_LE_UINT16(record + 8));
+	rect.left = signedValue(operandValue(readResourceField(record + 2)));
+	rect.top = signedValue(operandValue(readResourceField(record + 2 + scriptFieldSize())));
+	rect.right = signedValue(operandValue(readResourceField(record + 2 + 2 * scriptFieldSize())));
+	rect.bottom = signedValue(operandValue(readResourceField(record + 2 + 3 * scriptFieldSize())));
 
 	spriteLib()->spriteSetClipBox(&rect);
 }
 
 void TopgunEngine_v1_2::o_random(const byte *record) {
+	if (is32Bit()) {
+		int32 first = operandValue(READ_LE_UINT32(record + 6));
+		int32 second = operandValue(READ_LE_UINT32(record + 10));
+
+		if (second < first)
+			SWAP(first, second);
+
+		uint32 numbers = (uint32)second - (uint32)first + 1;
+
+		if (numbers == 0) {
+			warning("TopgunEngine_v1_2::o_random(): the range holds every number");
+			return;
+		}
+
+		uint32 choice = getRandom15Bit() % numbers;
+
+		if (choice == _lastRandom)
+			choice = (choice + 1) % numbers;
+
+		_lastRandom = (uint16)choice;
+		writeVariable(READ_LE_UINT32(record + 2), (int32)((uint32)first + choice));
+		return;
+	}
+
 	int16 low = (int16)operandValue(READ_LE_UINT16(record + 4));
 	int16 high = (int16)operandValue(READ_LE_UINT16(record + 6));
 
@@ -613,21 +643,27 @@ void TopgunEngine_v1_2::o_getDate(const byte *record) {
 	TimeDate date;
 	g_system->getTimeAndDate(date);
 
-	if (READ_LE_UINT16(record + 8) != 0)
-		writeVariable(READ_LE_UINT16(record + 8), (uint16)(date.tm_year + 1900));
+	uint16 fieldSize = scriptFieldSize();
+	int32 variables[4];
 
-	if (READ_LE_UINT16(record + 6) != 0)
-		writeVariable(READ_LE_UINT16(record + 6), (uint16)date.tm_mday);
+	for (uint16 i = 0; i < 4; i++)
+		variables[i] = readResourceField(record + 2 + i * fieldSize);
 
-	if (READ_LE_UINT16(record + 4) != 0)
-		writeVariable(READ_LE_UINT16(record + 4), (uint16)(date.tm_mon + 1));
+	if (variables[3] != 0)
+		writeVariable(variables[3], (uint16)(date.tm_year + 1900));
 
-	if (READ_LE_UINT16(record + 2) != 0)
-		writeVariable(READ_LE_UINT16(record + 2), (uint16)date.tm_wday);
+	if (variables[2] != 0)
+		writeVariable(variables[2], (uint16)date.tm_mday);
+
+	if (variables[1] != 0)
+		writeVariable(variables[1], (uint16)(date.tm_mon + 1));
+
+	if (variables[0] != 0)
+		writeVariable(variables[0], (uint16)date.tm_wday);
 }
 
 bool TopgunEngine_v1_2::o_beginTextEdit(const byte *record) {
-	uint16 id = READ_LE_UINT16(record + 2);
+	int32 id = readResourceField(record + 2);
 
 	if (_version >= kVersionV1_2_1) {
 		uint16 type = kResV1_2_1Text;
@@ -670,7 +706,7 @@ bool TopgunEngine_v1_2::o_beginTextEdit(const byte *record) {
 
 void TopgunEngine_v1_2::o_getSpriteRect(const byte *record) {
 	if (_version >= kVersionV2_0_1) {
-		if (!validateResourceType(READ_LE_UINT16(record + 2), kResV2_0_1Sprite))
+		if (!validateResourceType(readResourceField(record + 2), kResV2_0_1Sprite))
 			return;
 	} else if (_version >= kVersionV1_2_12) {
 		if (!validateResourceType(READ_LE_UINT16(record + 2), kResV1_2_12Sprite))
@@ -679,7 +715,7 @@ void TopgunEngine_v1_2::o_getSpriteRect(const byte *record) {
 		return;
 	}
 
-	uint16 index = operandValue(READ_LE_UINT16(record + 2));
+	int32 index = operandValue(readResourceField(record + 2));
 	if (!isRecordIndexValid(index, "o_getSpriteRect"))
 		return;
 
@@ -687,65 +723,88 @@ void TopgunEngine_v1_2::o_getSpriteRect(const byte *record) {
 	if (sprite == 0)
 		return;
 
-	Common::Rect bounds;
+	Common::Rect32 bounds;
 	spriteLib()->spriteGetBounds(sprite, bounds);
 
 	uint16 destinations = 4;
 	if (_version >= kVersionV2_0)
 		destinations = 6;
+	if (is32Bit())
+		destinations = 8;
 
-	writeVariable(READ_LE_UINT16(record + destinations), (uint16)bounds.left);
-	writeVariable(READ_LE_UINT16(record + destinations + 2), (uint16)bounds.top);
-	writeVariable(READ_LE_UINT16(record + destinations + 4), (uint16)bounds.right);
-	writeVariable(READ_LE_UINT16(record + destinations + 6), (uint16)bounds.bottom);
+	writeVariable(readResourceField(record + destinations), wrapValue(bounds.left));
+	writeVariable(readResourceField(record + destinations + scriptFieldSize()), wrapValue(bounds.top));
+	writeVariable(readResourceField(record + destinations + 2 * scriptFieldSize()), wrapValue(bounds.right));
+	writeVariable(readResourceField(record + destinations + 3 * scriptFieldSize()), wrapValue(bounds.bottom));
 }
 
 void TopgunEngine_v1_2::o_formatString(const byte *record) {
 	if ((READ_LE_UINT16(record + 2) & TG_HOST_V1_2_STRING_ID_CONSTANT) != 0)
 		return;
 
-	char *destination = getStringFromId(READ_LE_UINT16(record + 2));
-	char *format = getStringFromId(READ_LE_UINT16(record + 4));
+	uint16 formatOffset = 2 + scriptFieldSize();
+
+	char *destination = getStringFromId(readResourceField(record + 2));
+	char *format = getStringFromId(readResourceField(record + formatOffset));
 	if (!destination || !format)
 		return;
 
 	uint16 countOffset = 6;
 	uint16 argumentsOffset = TG_SCRIPT_V1_2_FORMAT_ARGUMENTS_OFFSET;
+	uint16 copySize = TG_SCRIPT_V1_2_STRING_COPY_SIZE;
 
 	if (_version >= kVersionV2_0_3) {
 		countOffset = TG_SCRIPT_V2_0_3_FORMAT_COUNT;
 		argumentsOffset = TG_SCRIPT_V2_0_3_FORMAT_ARGUMENTS_OFFSET;
 	}
 
-	uint16 count = READ_LE_UINT16(record + countOffset);
+	if (is32Bit()) {
+		countOffset = TG_SCRIPT_V2_0_6_FORMAT_COUNT;
+		argumentsOffset = TG_SCRIPT_V2_0_6_FORMAT_ARGUMENTS_OFFSET;
+		copySize = TG_SCRIPT_V2_0_6_STRING_COPY_SIZE;
+	}
+
+	uint32 count = readResourceField(record + countOffset);
 
 	if (count == 0) {
-		Common::strlcpy(destination, format, TG_SCRIPT_V1_2_STRING_COPY_SIZE);
+		Common::strlcpy(destination, format, copySize);
 		return;
 	}
 
-	if (_version >= kVersionV2_0_3 && (READ_LE_UINT16(record + 4) & TG_HOST_V1_2_STRING_ID_CONSTANT) != 0) {
+	if (_version >= kVersionV2_0_3 && (READ_LE_UINT16(record + formatOffset) & TG_HOST_V1_2_STRING_ID_CONSTANT) != 0) {
 		uint16 specifiers = countFormatSpecifiers(format);
 
-		if (specifiers != count || specifiers == 0xFFFF) {
-			fatalError(115, "Script command failed.");
-			return;
+		if ((uint32)specifiers != count || specifiers == 0xFFFF) {
+			if (!is32Bit()) {
+				fatalError(115, "Script command failed.");
+				return;
+			}
+
+			if (static_cast<TopgunEngine_v1_2_4 *>(this)->_debugMode) {
+				fatalError(115, "Internal program error: Script command failed.");
+			} else {
+				showFatalErrorCodeBox(1008);
+				return;
+			}
 		}
 	}
 
 	if (count > TG_SCRIPT_V1_2_FORMAT_MAX_ARGUMENTS) {
-		warning("TopgunEngine_v1_2::o_formatString(): %d arguments do not fit in the operation", count);
+		warning("TopgunEngine_v1_2::o_formatString(): %u arguments do not fit in the operation", count);
 		count = TG_SCRIPT_V1_2_FORMAT_MAX_ARGUMENTS;
 	}
 
 	FormatArgument_v1_2 arguments[TG_SCRIPT_V1_2_FORMAT_MAX_ARGUMENTS];
 
-	for (uint16 i = 0; i < count; i++) {
+	for (uint32 i = 0; i < count; i++) {
 		uint16 argumentSize = (_version >= kVersionV1_2_3_2) ? TG_STRING_V1_2_4_FORMAT_ARGUMENT_SIZE : TG_SCRIPT_V1_2_FORMAT_ARGUMENT_SIZE;
-		const byte *entry = record + argumentsOffset + argumentSize * i;
-		uint16 word = READ_LE_UINT16(entry);
+		if (is32Bit())
+			argumentSize = TG_SCRIPT_V2_0_6_FORMAT_ARGUMENT_SIZE;
 
-		if (entry[2] != 0) {
+		const byte *entry = record + argumentsOffset + argumentSize * i;
+		int32 word = readResourceField(entry);
+
+		if (entry[scriptFieldSize()] != 0) {
 			arguments[i].value = operandValue(word);
 		} else {
 			arguments[i].text = getStringFromId(word);
@@ -756,7 +815,7 @@ void TopgunEngine_v1_2::o_formatString(const byte *record) {
 	}
 
 	Common::String text = formatWindowsString(format, arguments, count);
-	Common::strlcpy(destination, text.c_str(), TG_SCRIPT_V1_2_STRING_COPY_SIZE);
+	Common::strlcpy(destination, text.c_str(), copySize);
 }
 
 uint16 TopgunEngine_v1_2::countFormatSpecifiers(const char *format) {
@@ -780,8 +839,8 @@ uint16 TopgunEngine_v1_2::countFormatSpecifiers(const char *format) {
 }
 
 void TopgunEngine_v1_2::o_compareStrings(const byte *record) {
-	const char *first = getStringFromId(READ_LE_UINT16(record + 4));
-	const char *second = getStringFromId(READ_LE_UINT16(record + 6));
+	const char *first = getStringFromId(readResourceField(record + 2 + scriptFieldSize()));
+	const char *second = getStringFromId(readResourceField(record + 2 + 2 * scriptFieldSize()));
 	if (!first || !second)
 		return;
 
@@ -791,7 +850,7 @@ void TopgunEngine_v1_2::o_compareStrings(const byte *record) {
 
 	bool caseSensitive = (READ_LE_UINT16(record) != ignoreCaseOpcode);
 
-	writeVariable(READ_LE_UINT16(record + 2), (uint16)compareStringsCustom(first, second, caseSensitive));
+	writeVariable(readResourceField(record + 2), wrapValue(compareStringsCustom(first, second, caseSensitive)));
 }
 
 // Unlike strcmp(), which compares byte values, this compares characters by a custom weight: accented letters come after
@@ -870,7 +929,7 @@ uint16 TopgunEngine_v1_2::getCustomCharacterWeight(byte character, byte &caseWei
 }
 
 bool TopgunEngine_v1_2::o_setSpritePosition(const byte *record) {
-	uint16 id = READ_LE_UINT16(record + 2);
+	int32 id = readResourceField(record + 2);
 
 	uint16 spriteType = kResV1_2Sprite;
 	if (_version >= kVersionV2_0_1)
@@ -887,15 +946,15 @@ bool TopgunEngine_v1_2::o_setSpritePosition(const byte *record) {
 	if (!validateAndGetResourceByType(id, spriteType))
 		return false;
 
-	uint16 index = operandValue(id);
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "o_setSpritePosition"))
 		return false;
 
 	uint16 sprite = _records[index].handle;
 
 	if (sprite != 0) {
-		int16 x = (int16)operandValue(READ_LE_UINT16(record + 4));
-		int16 y = (int16)operandValue(READ_LE_UINT16(record + 6));
+		int32 x = signedValue(operandValue(readResourceField(record + 2 + scriptFieldSize())));
+		int32 y = signedValue(operandValue(readResourceField(record + 2 + 2 * scriptFieldSize())));
 
 		spriteLib()->spriteSetPosition(sprite, x, y, 0);
 	}
@@ -904,7 +963,8 @@ bool TopgunEngine_v1_2::o_setSpritePosition(const byte *record) {
 }
 
 void TopgunEngine_v1_2::o_isSpriteBusy(const byte *record) {
-	uint16 index = operandValue(READ_LE_UINT16(record + 4));
+	int32 id = readResourceField(record + 2 + scriptFieldSize());
+	int32 index = operandValue(id);
 	uint16 busy = 0;
 
 	uint16 spriteType = kResV1_2_12Sprite;
@@ -913,20 +973,22 @@ void TopgunEngine_v1_2::o_isSpriteBusy(const byte *record) {
 
 	bool loaded = true;
 	if (_version >= kVersionV2_0)
-		loaded = isResourceObjectLoaded(READ_LE_UINT16(record + 4), spriteType);
+		loaded = isResourceObjectLoaded(id, spriteType);
 
 	if (loaded && isRecordIndexValid(index, "o_isSpriteBusy") && _records[index].handle != 0 && spriteLib()->spriteIsVisible(_records[index].handle) != 0)
 		busy = 1;
 
-	writeVariable(READ_LE_UINT16(record + 2), busy);
+	writeVariable(readResourceField(record + 2), busy);
 }
 
 void TopgunEngine_v1_2::o_getSpriteElementIds(const byte *record) {
 	uint16 variables = 4;
 	if (_version >= kVersionV2_0)
 		variables = 6;
+	if (is32Bit())
+		variables = 8;
 
-	uint16 firstVariable = READ_LE_UINT16(record + variables);
+	int32 firstVariable = readResourceField(record + variables);
 	uint16 spriteType = kResV1_2_3Sprite;
 	if (_version >= kVersionV2_0_1)
 		spriteType = kResV2_0_1Sprite;
@@ -941,18 +1003,18 @@ void TopgunEngine_v1_2::o_getSpriteElementIds(const byte *record) {
 	if (_version >= kVersionV2_0)
 		bias = 0;
 
-	if (_version >= kVersionV1_2_6 && !validateResourceType(READ_LE_UINT16(record + 2), spriteType))
+	if (_version >= kVersionV1_2_6 && !validateResourceType(readResourceField(record + 2), spriteType))
 		return;
 
-	if (firstVariable >= TG_HOST_V1_2_TABLE_SIZE)
+	if ((uint32)firstVariable >= TG_HOST_V1_2_TABLE_SIZE)
 		warning("TopgunEngine_v1_2::o_getSpriteElementIds(): variable %d is out of range", firstVariable);
 	else
-		setVariableSlot(firstVariable, 0);
+		setVariableSlot((uint16)firstVariable, 0);
 
-	if (!isResourceObjectLoaded(READ_LE_UINT16(record + 2), spriteType))
+	if (!isResourceObjectLoaded(readResourceField(record + 2), spriteType))
 		return;
 
-	uint16 index = operandValue(READ_LE_UINT16(record + 2));
+	int32 index = operandValue(readResourceField(record + 2));
 	if (!isRecordIndexValid(index, "o_getSpriteElementIds"))
 		return;
 
@@ -976,7 +1038,7 @@ void TopgunEngine_v1_2::o_getSpriteElementIds(const byte *record) {
 		idOffset = TG_HOST_V2_0_6_BITMAP_RESOURCE_ID;
 
 	for (uint16 i = 0; i < count; i++) {
-		uint16 variable = READ_LE_UINT16(record + variables + 2 * i);
+		int32 variable = readResourceField(record + variables + i * scriptFieldSize());
 
 		if (variable != 0 && info.frames[i])
 			writeVariable(variable, wrapValue(readResourceField(info.frames[i] + idOffset) + bias));
@@ -990,10 +1052,11 @@ void TopgunEngine_v1_2::o_playMidi(const byte *record) {
 	else if (_version >= kVersionV1_2_3_1)
 		midiType = kResV1_2_4Midi;
 
-	if (!validateAndGetResourceByType(READ_LE_UINT16(record + 2), midiType))
+	if (!validateAndGetResourceByType(readResourceField(record + 2), midiType))
 		return;
 
-	byte parameters[TG_AUDIO_V1_2_3_1_MIDI_PLAY_RECORD_SIZE];
+	byte parameters[TG_AUDIO_V1_2_3_1_MIDI_PLAY_PARAMS_SIZE] = {};
+	uint16 parametersSize = TG_AUDIO_V1_2_3_1_MIDI_PLAY_RECORD_SIZE;
 	uint16 blockOffset = 4;
 	uint16 literalBias = TG_HOST_V1_2_4_LITERAL_BIAS;
 
@@ -1002,10 +1065,15 @@ void TopgunEngine_v1_2::o_playMidi(const byte *record) {
 		literalBias = 0;
 	}
 
-	if (_version >= kVersionV1_2_3_1)
-		memcpy(parameters, record + blockOffset, sizeof(parameters));
+	if (is32Bit()) {
+		parametersSize = TG_AUDIO_V1_2_3_1_MIDI_PLAY_PARAMS_SIZE;
+		blockOffset = 8;
+	}
 
-	if (_version >= kVersionV1_2_4) {
+	if (_version >= kVersionV1_2_3_1)
+		memcpy(parameters, record + blockOffset, parametersSize);
+
+	if (_version >= kVersionV1_2_4 && !is32Bit()) {
 		uint16 notifyValue = operandValue(READ_LE_UINT16(record + blockOffset + TG_AUDIO_V1_2_3_1_MIDI_PLAY_OFFSET_PARAM));
 		uint16 notifyScript = 0;
 
@@ -1015,7 +1083,7 @@ void TopgunEngine_v1_2::o_playMidi(const byte *record) {
 		WRITE_LE_UINT16(parameters + TG_AUDIO_V1_2_3_1_MIDI_PLAY_OFFSET_PARAM, notifyScript);
 	}
 
-	uint16 index = operandValue(READ_LE_UINT16(record + 2));
+	int32 index = operandValue(readResourceField(record + 2));
 	if (!isRecordIndexValid(index, "o_playMidi"))
 		return;
 
@@ -1026,8 +1094,8 @@ void TopgunEngine_v1_2::o_stopMidi(const byte *record) {
 	uint16 handle = 0;
 
 	if (_version >= kVersionV1_2_3_1) {
-		if (READ_LE_UINT16(record + 2) != 0) {
-			uint16 index = operandValue(READ_LE_UINT16(record + 2));
+		if (readResourceField(record + 2) != 0) {
+			int32 index = operandValue(readResourceField(record + 2));
 			if (!isRecordIndexValid(index, "o_stopMidi"))
 				return;
 
@@ -1038,7 +1106,7 @@ void TopgunEngine_v1_2::o_stopMidi(const byte *record) {
 		return;
 	}
 
-	uint16 index = operandValue(READ_LE_UINT16(record + 2));
+	int32 index = operandValue(readResourceField(record + 2));
 	if (!isRecordIndexValid(index, "o_stopMidi"))
 		return;
 
@@ -1076,12 +1144,12 @@ void TopgunEngine_v1_2::o_setVolume(const byte *record) {
 		if (set) {
 			uint16 valueOffset = (_version >= kVersionV2_0_3) ? 6 : 5;
 
-			volume = static_cast<TopgunEngine_v2_0 *>(this)->resolveScriptOperand(READ_LE_UINT16(record + valueOffset), record[4]);
+			uint32 level = wrapValue(static_cast<TopgunEngine_v2_0 *>(this)->resolveScriptOperand(readResourceField(record + valueOffset), record[4]));
 
-			if (volume > TG_SCRIPT_V2_0_2_MAX_VOLUME)
-				volume = TG_SCRIPT_V2_0_2_MAX_VOLUME;
+			if (level > TG_SCRIPT_V2_0_2_MAX_VOLUME)
+				level = TG_SCRIPT_V2_0_2_MAX_VOLUME;
 
-			volume <<= TG_SCRIPT_V2_0_2_VOLUME_SHIFT;
+			volume = level << TG_SCRIPT_V2_0_2_VOLUME_SHIFT;
 		}
 	}
 
@@ -1095,7 +1163,7 @@ void TopgunEngine_v1_2::o_setVolume(const byte *record) {
 		audioLib()->audioSetWaveVolume(set ? volume : stepVolumeLevels5Bit(audioLib()->audioGetWaveVolume(), up));
 }
 
-Common::String TopgunEngine_v1_2::formatWindowsString(const char *format, const FormatArgument_v1_2 *arguments, uint16 count) {
+Common::String TopgunEngine_v1_2::formatWindowsString(const char *format, const FormatArgument_v1_2 *arguments, uint16 count) const {
 	Common::String result;
 	FormatArgument_v1_2 missing;
 	uint16 next = 0;
@@ -1116,7 +1184,24 @@ Common::String TopgunEngine_v1_2::formatWindowsString(const char *format, const 
 		bool zeroPad = false;
 		bool prefix = false;
 
-		while (*c == '-' || *c == '0' || *c == '#') {
+		if (is32Bit()) {
+			if (*c == '-') {
+				leftAlign = true;
+				c++;
+			}
+
+			if (*c == '#') {
+				prefix = true;
+				c++;
+			}
+
+			if (*c == '0') {
+				zeroPad = true;
+				c++;
+			}
+		}
+
+		while (!is32Bit() && (*c == '-' || *c == '0' || *c == '#')) {
 			if (*c == '-')
 				leftAlign = true;
 			else if (*c == '0')
@@ -1129,7 +1214,7 @@ Common::String TopgunEngine_v1_2::formatWindowsString(const char *format, const 
 
 		int width = 0;
 
-		if (*c == '*') {
+		if (*c == '*' && !is32Bit()) {
 			const FormatArgument_v1_2 &argument = (next < count) ? arguments[next] : missing;
 
 			next++;
@@ -1153,7 +1238,7 @@ Common::String TopgunEngine_v1_2::formatWindowsString(const char *format, const 
 			c++;
 			precision = 0;
 
-			if (*c == '*') {
+			if (*c == '*' && !is32Bit()) {
 				const FormatArgument_v1_2 &argument = (next < count) ? arguments[next] : missing;
 
 				next++;
@@ -1168,11 +1253,13 @@ Common::String TopgunEngine_v1_2::formatWindowsString(const char *format, const 
 		}
 
 		bool isLong = false;
+		bool isShort = false;
 
-		if (*c == 'l' || *c == 'L') {
+		if (*c == 'l' || (*c == 'L' && !is32Bit())) {
 			isLong = true;
 			c++;
 		} else if (*c == 'h') {
+			isShort = true;
 			c++;
 		}
 
@@ -1191,7 +1278,7 @@ Common::String TopgunEngine_v1_2::formatWindowsString(const char *format, const 
 
 			next++;
 
-			if (isLong) {
+			if (isLong && !is32Bit()) {
 				const FormatArgument_v1_2 &second = (next < count) ? arguments[next] : missing;
 
 				number |= (uint32)second.value << 16;
@@ -1199,7 +1286,8 @@ Common::String TopgunEngine_v1_2::formatWindowsString(const char *format, const 
 			}
 
 			if (type == 'd' || type == 'i') {
-				int32 signedNumber = isLong ? (int32)number : (int16)number;
+				bool wholeNumber = is32Bit() ? !isShort : isLong;
+				int32 signedNumber = wholeNumber ? (int32)number : (int16)number;
 
 				if (signedNumber < 0) {
 					sign = "-";
@@ -1216,8 +1304,12 @@ Common::String TopgunEngine_v1_2::formatWindowsString(const char *format, const 
 			else
 				body = Common::String::format("%u", number);
 
-			if (prefix && (type == 'x' || type == 'X') && number != 0)
+			if (prefix && (type == 'x' || type == 'X') && (number != 0 || is32Bit())) {
 				sign = (type == 'x') ? "0x" : "0X";
+
+				if (is32Bit())
+					width += 2;
+			}
 
 			while (precision >= 0 && (int)body.size() < precision)
 				body = "0" + body;
@@ -1236,19 +1328,26 @@ Common::String TopgunEngine_v1_2::formatWindowsString(const char *format, const 
 				body = Common::String(body.c_str(), precision);
 		} else {
 			body = Common::String(type);
+
+			if (is32Bit())
+				width = 0;
 		}
 
 		int length = (int)(sign.size() + body.size());
 
 		if (length < width) {
 			int padding = width - length;
+			char fill = ' ';
+
+			if (is32Bit() && zeroPad && (type == 's' || type == 'c'))
+				fill = '0';
 
 			if (leftAlign) {
-				result += sign + body + Common::String((size_t)padding, ' ');
+				result += sign + body + Common::String((size_t)padding, fill);
 			} else if (zeroPad && precision < 0 && type != 's' && type != 'c') {
 				result += sign + Common::String((size_t)padding, '0') + body;
 			} else {
-				result += Common::String((size_t)padding, ' ') + sign + body;
+				result += Common::String((size_t)padding, fill) + sign + body;
 			}
 		} else {
 			result += sign + body;
@@ -1260,109 +1359,116 @@ Common::String TopgunEngine_v1_2::formatWindowsString(const char *format, const 
 
 int32 TopgunEngine_v1_2::roundedDivideBy10000(int32 value) {
 	if (value > 0)
-		return divideSigned32(value + TG_SCRIPT_V1_2_ANGLE_ROUNDING, TG_SCRIPT_V1_2_ANGLE_RESULT_SCALE);
+		return divideSigned32((int32)((uint32)value + TG_SCRIPT_V1_2_ANGLE_ROUNDING), TG_SCRIPT_V1_2_ANGLE_RESULT_SCALE);
 
-	return divideSigned32(value - TG_SCRIPT_V1_2_ANGLE_ROUNDING, TG_SCRIPT_V1_2_ANGLE_RESULT_SCALE);
+	return divideSigned32((int32)((uint32)value - TG_SCRIPT_V1_2_ANGLE_ROUNDING), TG_SCRIPT_V1_2_ANGLE_RESULT_SCALE);
 }
 
-Common::Point TopgunEngine_v1_2::computeRayRectIntersection(int16 angle, int16 x, int16 y, int16 left, int16 top, int16 right, int16 bottom) {
+Common::Point32 TopgunEngine_v1_2::computeRayRectIntersection(int32 angle, int32 x, int32 y, int32 left, int32 top, int32 right, int32 bottom) {
+	angle = wrapCoordinate(angle);
+	x = wrapCoordinate(x);
+	y = wrapCoordinate(y);
+	left = wrapCoordinate(left);
+	top = wrapCoordinate(top);
+	right = wrapCoordinate(right);
+	bottom = wrapCoordinate(bottom);
+
 	if (angle == 0)
-		return Common::Point(x, bottom);
+		return Common::Point32(x, bottom);
 
 	if (angle == TG_UTILS_ANGLE_QUARTER_TURN)
-		return Common::Point(right, y);
+		return Common::Point32(right, y);
 
 	if (angle == TG_UTILS_ANGLE_HALF_TURN)
-		return Common::Point(x, top);
+		return Common::Point32(x, top);
 
 	if (angle == TG_UTILS_ANGLE_THREE_QUARTER_TURN)
-		return Common::Point(left, y);
+		return Common::Point32(left, y);
 
-	int16 quadrant = utilsLibrary()->getQuadrant(angle);
-	int16 edgeX = (quadrant > 1) ? left : right;
-	int16 edgeY = (quadrant == 1 || quadrant == 2) ? top : bottom;
-	int16 deltaY = (int16)(edgeY - y);
-	int16 deltaX = (int16)(edgeX - x);
+	int32 quadrant = utilsLibrary()->getQuadrant(angle);
+	int32 edgeX = (quadrant > 1) ? left : right;
+	int32 edgeY = (quadrant == 1 || quadrant == 2) ? top : bottom;
+	int32 deltaY = wrapCoordinate((int32)((uint32)edgeY - (uint32)y));
+	int32 deltaX = wrapCoordinate((int32)((uint32)edgeX - (uint32)x));
 
 	if (deltaX == 0 && deltaY == 0)
-		return Common::Point(x, y);
+		return Common::Point32(x, y);
 
-	int16 cornerAngle = utilsLibrary()->getAngle(deltaX, deltaY);
+	int32 cornerAngle = utilsLibrary()->getAngle(deltaX, deltaY);
 
 	if (cornerAngle == angle)
-		return Common::Point(edgeX, edgeY);
+		return Common::Point32(edgeX, edgeY);
 
 	bool verticalEdge = (cornerAngle < angle);
-	int16 reducedAngle = (int16)(angle % TG_UTILS_ANGLE_QUARTER_TURN);
-	int16 remainder = reducedAngle;
+	int32 reducedAngle = angle % TG_UTILS_ANGLE_QUARTER_TURN;
+	int32 remainder = reducedAngle;
 
 	if (quadrant == 1 || quadrant == 3) {
 		verticalEdge = !verticalEdge;
 
 		if (!verticalEdge)
-			reducedAngle = (int16)(TG_UTILS_ANGLE_QUARTER_TURN - remainder);
+			reducedAngle = TG_UTILS_ANGLE_QUARTER_TURN - remainder;
 
-		deltaY = (int16)-deltaY;
-		deltaX = (int16)-deltaX;
+		deltaY = wrapCoordinate((int32)((uint32)0 - (uint32)deltaY));
+		deltaX = wrapCoordinate((int32)((uint32)0 - (uint32)deltaX));
 	} else if (verticalEdge) {
-		reducedAngle = (int16)(TG_UTILS_ANGLE_QUARTER_TURN - remainder);
+		reducedAngle = TG_UTILS_ANGLE_QUARTER_TURN - remainder;
 	}
 
 	int32 tangent = utilsLibrary()->tangent(reducedAngle);
 
 	if (verticalEdge) {
-		int32 offset = roundedDivideBy10000((int32)((uint32)(int32)deltaX * (uint32)tangent));
+		int32 offset = roundedDivideBy10000((int32)((uint32)deltaX * (uint32)tangent));
 
-		return Common::Point(edgeX, (int16)(offset + y));
+		return Common::Point32(edgeX, wrapCoordinate((int32)((uint32)offset + (uint32)y)));
 	}
 
-	int32 offset = roundedDivideBy10000((int32)((uint32)(int32)deltaY * (uint32)tangent));
+	int32 offset = roundedDivideBy10000((int32)((uint32)deltaY * (uint32)tangent));
 
-	return Common::Point((int16)(offset + x), edgeY);
+	return Common::Point32(wrapCoordinate((int32)((uint32)offset + (uint32)x)), edgeY);
 }
 
 void TopgunEngine_v1_2::o_getAngle(const byte *record) {
-	int16 firstX = (int16)operandValue(READ_LE_UINT16(record + 4));
-	int16 firstY = (int16)operandValue(READ_LE_UINT16(record + 6));
-	int16 secondX = (int16)operandValue(READ_LE_UINT16(record + 8));
-	int16 secondY = (int16)operandValue(READ_LE_UINT16(record + 10));
+	uint16 fieldSize = scriptFieldSize();
+	const byte *operands = record + 2 + fieldSize;
+	int32 firstX = signedValue(operandValue(readResourceField(operands)));
+	int32 firstY = signedValue(operandValue(readResourceField(operands + fieldSize)));
+	int32 secondX = signedValue(operandValue(readResourceField(operands + 2 * fieldSize)));
+	int32 secondY = signedValue(operandValue(readResourceField(operands + 3 * fieldSize)));
+	int32 angle = utilsLibrary()->getAngle((int32)((uint32)secondX - (uint32)firstX), (int32)((uint32)secondY - (uint32)firstY));
 
-	writeVariable(READ_LE_UINT16(record + 2), (uint16)utilsLibrary()->getAngle((int16)(secondX - firstX), (int16)(secondY - firstY)));
+	writeVariable(readResourceField(record + 2), wrapValue(angle));
 }
 
 void TopgunEngine_v1_2::o_clipLineToRect(const byte *record) {
-	int16 left = (int16)operandValue(READ_LE_UINT16(record + 12));
-	int16 right = (int16)operandValue(READ_LE_UINT16(record + 16));
+	uint16 fieldSize = scriptFieldSize();
+	const byte *operands = record + 2 + 2 * fieldSize;
+	int32 left = signedValue(operandValue(readResourceField(operands + 3 * fieldSize)));
+	int32 right = signedValue(operandValue(readResourceField(operands + 5 * fieldSize)));
 
-	if (right < left) {
-		int16 swap = left;
-		left = right;
-		right = swap;
-	}
+	if (right < left)
+		SWAP(left, right);
 
-	int16 top = (int16)operandValue(READ_LE_UINT16(record + 14));
-	int16 bottom = (int16)operandValue(READ_LE_UINT16(record + 18));
+	int32 top = signedValue(operandValue(readResourceField(operands + 4 * fieldSize)));
+	int32 bottom = signedValue(operandValue(readResourceField(operands + 6 * fieldSize)));
 
-	if (bottom < top) {
-		int16 swap = top;
-		top = bottom;
-		bottom = swap;
-	}
+	if (bottom < top)
+		SWAP(top, bottom);
 
-	int16 x = (int16)operandValue(READ_LE_UINT16(record + 6));
+	int32 x = signedValue(operandValue(readResourceField(operands)));
 	if (x < left)
 		x = left;
 	else if (x > right)
 		x = right;
 
-	int16 y = (int16)operandValue(READ_LE_UINT16(record + 8));
+	int32 y = signedValue(operandValue(readResourceField(operands + fieldSize)));
 	if (y < top)
 		y = top;
 	else if (y > bottom)
 		y = bottom;
 
-	int16 angle = utilsLibrary()->normalizeAngle((int16)operandValue(READ_LE_UINT16(record + 10)));
-	Common::Point end = computeRayRectIntersection(angle, x, y, left, top, right, bottom);
+	int32 angle = utilsLibrary()->normalizeAngle(signedValue(operandValue(readResourceField(operands + 2 * fieldSize))));
+	Common::Point32 end = computeRayRectIntersection(angle, x, y, left, top, right, bottom);
 
 	if (end.x < left)
 		end.x = left;
@@ -1374,30 +1480,27 @@ void TopgunEngine_v1_2::o_clipLineToRect(const byte *record) {
 	else if (end.y > bottom)
 		end.y = bottom;
 
-	writeVariable(READ_LE_UINT16(record + 2), (uint16)end.x);
-	writeVariable(READ_LE_UINT16(record + 4), (uint16)end.y);
+	writeVariable(readResourceField(record + 2), wrapValue(end.x));
+	writeVariable(readResourceField(record + 2 + fieldSize), wrapValue(end.y));
 }
 
 void TopgunEngine_v1_2::o_getIntersect(const byte *record) {
-	int16 x1 = (int16)operandValue(READ_LE_UINT16(record + 6));
-	int16 y1 = (int16)operandValue(READ_LE_UINT16(record + 8));
-	int16 x2 = (int16)operandValue(READ_LE_UINT16(record + 10));
-	int16 y2 = (int16)operandValue(READ_LE_UINT16(record + 12));
-	int16 x3 = (int16)operandValue(READ_LE_UINT16(record + 14));
-	int16 y3 = (int16)operandValue(READ_LE_UINT16(record + 16));
-	int16 x4 = (int16)operandValue(READ_LE_UINT16(record + 18));
-	int16 y4 = (int16)operandValue(READ_LE_UINT16(record + 20));
-	Common::Point intersection;
+	uint16 fieldSize = scriptFieldSize();
+	int32 coordinates[8];
+	Common::Point32 intersection;
 
-	if (utilsLibrary()->getIntersect(&intersection, x1, y1, x2, y2, x3, y3, x4, y4) != 0) {
-		writeVariable(READ_LE_UINT16(record + 2), (uint16)intersection.x);
-		writeVariable(READ_LE_UINT16(record + 4), (uint16)intersection.y);
+	for (uint16 i = 0; i < 8; i++)
+		coordinates[i] = signedValue(operandValue(readResourceField(record + 2 + (2 + i) * fieldSize)));
+
+	if (utilsLibrary()->getIntersect(&intersection, coordinates[0], coordinates[1], coordinates[2], coordinates[3], coordinates[4], coordinates[5], coordinates[6], coordinates[7]) != 0) {
+		writeVariable(readResourceField(record + 2), wrapValue(intersection.x));
+		writeVariable(readResourceField(record + 2 + fieldSize), wrapValue(intersection.y));
 	}
 }
 
 void TopgunEngine_v1_2::o_sineCosine(const byte *record) {
-	int16 angle = (int16)operandValue(READ_LE_UINT16(record + 4));
-	int16 result;
+	int32 angle = signedValue(operandValue(readResourceField(record + 2 + scriptFieldSize())));
+	int32 result;
 
 	uint16 sineOpcode = kOpV1_2Sine;
 	if (_version >= kVersionV2_0)
@@ -1408,32 +1511,38 @@ void TopgunEngine_v1_2::o_sineCosine(const byte *record) {
 	else
 		result = utilsLibrary()->cosine(angle);
 
-	writeVariable(READ_LE_UINT16(record + 2), (uint16)result);
+	writeVariable(readResourceField(record + 2), wrapValue(result));
 }
 
 void TopgunEngine_v1_2::o_getTime(const byte *record) {
 	TimeDate time;
 	g_system->getTimeAndDate(time);
 
-	if (READ_LE_UINT16(record + 2) != 0)
-		writeVariable(READ_LE_UINT16(record + 2), (uint16)time.tm_hour);
+	uint16 fieldSize = scriptFieldSize();
+	int32 variables[4];
 
-	if (READ_LE_UINT16(record + 4) != 0)
-		writeVariable(READ_LE_UINT16(record + 4), (uint16)time.tm_min);
+	for (uint16 i = 0; i < 4; i++)
+		variables[i] = readResourceField(record + 2 + i * fieldSize);
 
-	if (READ_LE_UINT16(record + 6) != 0)
-		writeVariable(READ_LE_UINT16(record + 6), (uint16)time.tm_sec);
+	if (variables[0] != 0)
+		writeVariable(variables[0], (uint16)time.tm_hour);
+
+	if (variables[1] != 0)
+		writeVariable(variables[1], (uint16)time.tm_min);
+
+	if (variables[2] != 0)
+		writeVariable(variables[2], (uint16)time.tm_sec);
 
 	// TimeDate has no sub-second field: the hundredths come from the millisecond counter
-	if (READ_LE_UINT16(record + 8) != 0)
-		writeVariable(READ_LE_UINT16(record + 8), (uint16)((g_system->getMillis() / 10) % 100));
+	if (variables[3] != 0)
+		writeVariable(variables[3], (uint16)((g_system->getMillis() / 10) % 100));
 }
 
 void TopgunEngine_v1_2::o_spriteCompositeToBackground(const byte *record) {
 	uint16 sprite = 0;
 
-	if (READ_LE_UINT16(record + 2) != 0) {
-		uint16 index = operandValue(READ_LE_UINT16(record + 2));
+	if (readResourceField(record + 2) != 0) {
+		int32 index = operandValue(readResourceField(record + 2));
 		if (!isRecordIndexValid(index, "o_spriteCompositeToBackground"))
 			return;
 
@@ -1442,12 +1551,12 @@ void TopgunEngine_v1_2::o_spriteCompositeToBackground(const byte *record) {
 			return;
 	}
 
-	spriteLib()->spriteCompToBackground(sprite, (_version >= kVersionV1_2_3_2) ? record[4] : 0);
+	spriteLib()->spriteCompToBackground(sprite, (_version >= kVersionV1_2_3_2) ? record[2 + scriptFieldSize()] : 0);
 }
 
 void TopgunEngine_v1_2::o_setCursorPosition(const byte *record) {
-	uint16 x = operandValue(READ_LE_UINT16(record + 2));
-	uint16 y = operandValue(READ_LE_UINT16(record + 4));
+	int32 x = operandValue(readResourceField(record + 2));
+	int32 y = operandValue(readResourceField(record + 2 + scriptFieldSize()));
 
 	if (_version >= kVersionV1_2_3_2) {
 		writeVariable(TG_HOST_V1_2_4_VARIABLE_MOUSE_X, x);
@@ -1457,7 +1566,7 @@ void TopgunEngine_v1_2::o_setCursorPosition(const byte *record) {
 		writeVariable(TG_HOST_V1_2_3_VARIABLE_MOUSE_Y, y);
 	}
 
-	g_system->warpMouse(display()->viewportOrigin().x + (int16)x, display()->viewportOrigin().y + (int16)y);
+	g_system->warpMouse(display()->viewportOrigin().x + signedValue(x), display()->viewportOrigin().y + signedValue(y));
 }
 
 } // End of namespace Topgun

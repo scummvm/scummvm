@@ -133,7 +133,7 @@ bool TopgunEngine_v1_0::loadInitialScene(const Common::String &name) {
 	_gotoRecord = GotoSceneRecord();
 	memset(_globalFlags, 0, sizeof(_globalFlags));
 
-	_globalFlags[8] = (byte)(ConfMan.hasKey("howie") ? ConfMan.getInt("howie") : 1);
+	_globalFlags[8] = (byte)getPrivateProfileInt(TG_INI_V1_0_SECTION, TG_INI_V1_0_KEY_HOWIE, 1);
 
 	if (ConfMan.hasKey("mode640"))
 		_flagMode640 = ((byte)ConfMan.getInt("mode640") != 0);
@@ -247,7 +247,7 @@ SceneEntry_v1_2 *TopgunEngine_v1_2::findOrCreateSceneEntry(const Common::String 
 
 	memmove(_currentSceneName, current.name, nameSize);
 	memmove(&_variableTable, &current.variables, variablesSize);
-	spriteLib()->spriteSetVarTable(_variableTable.words);
+	spriteLib()->spriteSetVarTable(&_variableTable);
 	return &current;
 }
 
@@ -703,9 +703,9 @@ bool TopgunEngine_v1_2::loadInitialScene(const Common::String &name) {
 
 void TopgunEngine_v1_2::cleanupCurrentSceneAndContainer() {
 	if (_version >= kVersionV2_0_1 && _sceneCloseScript != 0) {
-		byte record[TG_SCRIPT_V2_0_POSTED_RUN_SIZE] = {};
+		byte record[TG_SCRIPT_V2_0_6_POSTED_RUN_SIZE] = {};
 
-		WRITE_LE_UINT16(record + 2, _sceneCloseScript);
+		writeResourceField(record + 2, _sceneCloseScript);
 		_sceneCloseScript = 0;
 		static_cast<TopgunEngine_v2_0 *>(this)->callScriptWithArguments(record);
 	}
@@ -943,7 +943,7 @@ void TopgunEngine_v1_2::refreshGamePalette() {
 
 	if (_version >= kVersionV1_2_1) {
 		if (_maxTransColors > TG_HOST_V1_2_1_PALETTE_LAST_COLOR) {
-			warning("TopgunEngine_v1_2::refreshGamePalette(): %d transparent colors are too many", _maxTransColors);
+			warning("TopgunEngine_v1_2::refreshGamePalette(): %u transparent colors are too many", _maxTransColors);
 			return;
 		}
 

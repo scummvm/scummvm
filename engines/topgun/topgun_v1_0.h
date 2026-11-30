@@ -23,6 +23,7 @@
 #define TOPGUN_TOPGUN_V1_0_H
 
 #include "common/events.h"
+#include "common/formats/ini-file.h"
 #include "common/hashmap.h"
 #include "common/keyboard.h"
 #include "common/path.h"
@@ -45,6 +46,10 @@
 #define TG_HOST_MAX_SCRIPT_DEPTH      256
 #define TG_HOST_NUM_SCRIPT_CHOICES    6
 #define TG_HOST_FIRST_AUDIO_TRACK     2
+
+// INI file
+#define TG_INI_V1_0_SECTION           "TuneLand"
+#define TG_INI_V1_0_KEY_HOWIE         "HOWIE"
 
 namespace Topgun {
 
@@ -96,7 +101,7 @@ enum ScriptOpcode {
 
 struct Message {
 	uint16 id;
-	uint16 param;
+	uint32 param;
 	uint32 data;
 	bool shift;
 	bool ctrl;
@@ -200,7 +205,7 @@ protected:
 
 	// Messages
 	void requestClose() override;
-	bool postMessage(uint16 id, uint16 param, uint32 data) override;
+	bool postMessage(uint16 id, uint32 param, uint32 data) override;
 	bool peekMessage(Message &message);
 	void removeMessages(uint16 id);
 	void clearMessages();
@@ -296,8 +301,8 @@ protected:
 
 	// Backgrounds
 	void syncBackgroundDimensions(uint16 bitmapId);
-	virtual void commitBackgroundChangeAndRepaint(const Common::Rect &rect);
-	void applyBackgroundToSpriteLib(uint16 bitmapId, Common::Rect *rectOut);
+	virtual void commitBackgroundChangeAndRepaint(const Common::Rect32 &rect);
+	void applyBackgroundToSpriteLib(uint16 bitmapId, Common::Rect32 *rectOut);
 	virtual void clearBackground();
 	bool setBackgroundFromBitmapResource(uint16 bitmapId);
 
@@ -312,6 +317,15 @@ protected:
 	virtual void advanceSceneFadeStep();
 	virtual void sceneTransitionIn();
 	virtual void sceneTransitionOut();
+
+	// INI file
+	Common::String getReleaseName() const;
+	Common::String getIniFileName() const;
+	void loadIniFile();
+	void saveIniFile();
+	uint16 getPrivateProfileInt(const char *section, const char *key, uint16 defaultValue);
+	void writePrivateProfileString(const char *section, const char *key, const char *value);
+	static uint32 parseIniInteger(const char *text);
 
 	// Main loop
 	bool _shuttingDown = false;
@@ -336,8 +350,8 @@ protected:
 	uint16 _numHotspots = 0;
 	ScheduledTimerRecord _timers[TG_HOST_MAX_TIMERS];
 	uint16 _numTimers = 0;
-	uint16 _sceneEndScript = 0;
-	uint16 _activationScript = 0;
+	int32 _sceneEndScript = 0;
+	int32 _activationScript = 0;
 	uint16 _scriptDepth = 0;
 
 	// Scenes
@@ -371,6 +385,10 @@ protected:
 	uint16 _tileSize = 0;
 	uint16 _tileOrder[TG_HOST_NUM_DISSOLVE_TILES];
 	bool _screenBox = false;
+
+	// INI file
+	Common::INIFile _iniFile;
+	bool _iniFileLoaded = false;
 };
 
 } // End of namespace Topgun

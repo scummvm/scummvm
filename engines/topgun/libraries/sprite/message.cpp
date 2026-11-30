@@ -29,7 +29,7 @@
 
 namespace Topgun {
 
-bool SpriteLibrary_v1_2::spriteSendMessage(uint16 sprite, uint16 count, const uint16 *words) {
+bool SpriteLibrary_v1_2::spriteSendMessage(uint16 sprite, uint16 count, const int32 *words) {
 	if (!words) {
 		warning("SpriteLibrary_v1_2::spriteSendMessage(): the message has no words");
 		return false;
@@ -37,7 +37,7 @@ bool SpriteLibrary_v1_2::spriteSendMessage(uint16 sprite, uint16 count, const ui
 
 	spriteEmptyQueue(sprite);
 
-	const uint16 *params = words + 1;
+	const int32 *params = words + 1;
 	bool result = true;
 
 	switch (words[0]) {
@@ -62,7 +62,7 @@ bool SpriteLibrary_v1_2::spriteSendMessage(uint16 sprite, uint16 count, const ui
 		break;
 
 	case kSprV1_2OpSetPosition:
-		updateSpritePosition(sprite, (int16)params[0], (int16)params[1], params[2]);
+		updateSpritePosition(sprite, _engine->wrapCoordinate(params[0]), _engine->wrapCoordinate(params[1]), params[2]);
 		break;
 
 	case kSprV1_2OpTimingMode: {
@@ -92,22 +92,25 @@ bool SpriteLibrary_v1_2::spriteSendMessage(uint16 sprite, uint16 count, const ui
 	return result;
 }
 
-bool SpriteLibrary_v1_2_4::spritePostMessage(uint16 sprite, uint16 count, const uint16 *words) {
+bool SpriteLibrary_v1_2_4::spritePostMessage(uint16 sprite, uint16 count, const int32 *words) {
 	return dispatchSpriteMessage(0, count, words, sprite);
 }
 
-bool SpriteLibrary_v1_2_4::spriteSendMessage(uint16 sprite, uint16 count, const uint16 *words) {
+bool SpriteLibrary_v1_2_4::spriteSendMessage(uint16 sprite, uint16 count, const int32 *words) {
 	return dispatchSpriteMessage(1, count, words, sprite);
 }
 
-bool SpriteLibrary_v1_2_4::dispatchSpriteMessage(uint16 mode, uint16 count, const uint16 *words, uint16 sprite) {
+bool SpriteLibrary_v1_2_4::dispatchSpriteMessage(uint16 mode, uint16 count, const int32 *words, uint16 sprite) {
 	if (!words) {
 		warning("SpriteLibrary_v1_2_4::dispatchSpriteMessage(): the message has no words");
 		return false;
 	}
 
-	const uint16 *params = words + 1;
-	uint16 message = words[0];
+	const int32 *params = words + 1;
+	int32 message = words[0];
+
+	if (_engine->_version >= kVersionV2_0_6 && message == kSprV2_0_6MsgSwapOrder)
+		return buildSwapOrderMessage(mode, params, sprite);
 
 	if (_engine->_version >= kVersionV1_2_12) {
 		if (message == kSprV1_2_12MsgMarkLoopStart)
@@ -152,6 +155,11 @@ bool SpriteLibrary_v1_2_4::dispatchSpriteMessage(uint16 mode, uint16 count, cons
 		return buildFlipMessage(mode, params, sprite);
 
 	case kSprV1_2_4MsgHide:
+		if (_engine->_version >= kVersionV2_0_6) {
+			buildHideMessage(mode, sprite);
+			return true;
+		}
+
 		return buildHideMessage(mode, sprite);
 
 	case kSprV1_2_4MsgLinearMove:
@@ -199,8 +207,11 @@ byte *SpriteLibrary_v1_2::allocQueueRecord(uint16 explicitSize, uint16 opcode, u
 		size = explicitSize;
 
 	uint16 slack = TG_SPR_V1_2_QUEUE_BLOCK_SLACK;
-	uint16 rounding = TG_SPR_V1_2_QUEUE_BLOCK_ROUNDING;
-	if (_engine->_version >= kVersionV2_0_1) {
+	uint32 rounding = TG_SPR_V1_2_QUEUE_BLOCK_ROUNDING;
+	if (_engine->_version >= kVersionV2_0_6) {
+		slack = TG_SPR_V2_0_6_QUEUE_BLOCK_SLACK;
+		rounding = TG_SPR_V2_0_6_QUEUE_BLOCK_ROUNDING;
+	} else if (_engine->_version >= kVersionV2_0_1) {
 		slack = TG_SPR_V2_0_1_QUEUE_BLOCK_SLACK;
 		rounding = TG_SPR_V2_0_1_QUEUE_BLOCK_ROUNDING;
 	} else if (_engine->_version >= kVersionV2_0) {
@@ -211,7 +222,7 @@ byte *SpriteLibrary_v1_2::allocQueueRecord(uint16 explicitSize, uint16 opcode, u
 		rounding = TG_SPR_V1_2_12_QUEUE_BLOCK_ROUNDING;
 	}
 
-	uint32 capacity = (uint16)(size + slack) & rounding;
+	uint32 capacity = _engine->wrapSize(size + slack) & rounding;
 
 	// Below kVersionV1_2_12 the original leaves the bytes of a new block uninitialized
 	byte *block = engine()->utilsLibrary()->tgMalloc(capacity, 1);
@@ -245,8 +256,11 @@ byte *SpriteLibrary_v1_2::growQueueForRecord(uint16 explicitSize, uint16 opcode,
 
 	if (needed > capacity) {
 		uint16 slack = TG_SPR_V1_2_QUEUE_BLOCK_SLACK;
-		uint16 rounding = TG_SPR_V1_2_QUEUE_BLOCK_ROUNDING;
-		if (_engine->_version >= kVersionV2_0_1) {
+		uint32 rounding = TG_SPR_V1_2_QUEUE_BLOCK_ROUNDING;
+		if (_engine->_version >= kVersionV2_0_6) {
+			slack = TG_SPR_V2_0_6_QUEUE_BLOCK_SLACK;
+			rounding = TG_SPR_V2_0_6_QUEUE_BLOCK_ROUNDING;
+		} else if (_engine->_version >= kVersionV2_0_1) {
 			slack = TG_SPR_V2_0_1_QUEUE_BLOCK_SLACK;
 			rounding = TG_SPR_V2_0_1_QUEUE_BLOCK_ROUNDING;
 		} else if (_engine->_version >= kVersionV2_0) {
@@ -257,7 +271,7 @@ byte *SpriteLibrary_v1_2::growQueueForRecord(uint16 explicitSize, uint16 opcode,
 			rounding = TG_SPR_V1_2_12_QUEUE_BLOCK_ROUNDING;
 		}
 
-		uint32 newCapacity = (uint16)(needed + slack) & rounding;
+		uint32 newCapacity = _engine->wrapSize(needed + slack) & rounding;
 
 		int32 currentOffset = -1;
 		if (object->queueCurrent)
@@ -303,7 +317,7 @@ void SpriteLibrary_v1_2::runImmediateRecord(byte *record, uint16 sprite) {
 		spriteEmptyQueue(sprite);
 }
 
-bool SpriteLibrary_v1_2::buildPlayRangeMessage(uint16 mode, const uint16 *params, uint16 sprite) {
+bool SpriteLibrary_v1_2::buildPlayRangeMessage(uint16 mode, const int32 *params, uint16 sprite) {
 	if (mode != 0 && _engine->_version >= kVersionV1_2_3_1)
 		resetQueueForImmediate(sprite);
 
@@ -311,19 +325,28 @@ bool SpriteLibrary_v1_2::buildPlayRangeMessage(uint16 mode, const uint16 *params
 	if (!record)
 		return false;
 
-	WRITE_LE_UINT16(record + 2, params[0]);
-	WRITE_LE_UINT16(record + 4, params[1]);
-	WRITE_LE_UINT16(record + 8, params[2]);
+	uint16 lastOffset = 4;
+	uint16 remainingOffset = 6;
+	uint16 intervalOffset = 8;
+	if (_engine->is32Bit()) {
+		lastOffset = 6;
+		remainingOffset = 0x0A;
+		intervalOffset = 0x0E;
+	}
+
+	writeQueueField(record + 2, params[0]);
+	writeQueueField(record + lastOffset, params[1]);
+	writeQueueField(record + intervalOffset, params[2]);
 
 	if (mode != 0) {
-		uint16 remaining = spriteObjectSetCelRange(sprite, READ_LE_UINT16(record + 2), READ_LE_UINT16(record + 2), READ_LE_UINT16(record + 4));
-		WRITE_LE_UINT16(record + 6, remaining);
+		int32 remaining = spriteObjectSetCelRange(sprite, readQueueField(record + 2), readQueueField(record + 2), readQueueField(record + lastOffset));
+		writeQueueField(record + remainingOffset, remaining);
 		runImmediateRecord(record, sprite);
 	} else {
-		WRITE_LE_UINT16(record + 2, (uint16)(READ_LE_UINT16(record + 2) - _literalBias));
-		WRITE_LE_UINT16(record + 4, (uint16)(READ_LE_UINT16(record + 4) - _literalBias));
+		addQueueField(record + 2, -_literalBias);
+		addQueueField(record + lastOffset, -_literalBias);
 		if (_engine->_version >= kVersionV1_2_4)
-			WRITE_LE_UINT16(record + 8, (uint16)(READ_LE_UINT16(record + 8) - _literalBias));
+			addQueueField(record + intervalOffset, -_literalBias);
 
 		SpriteObject_v1_2 *object = findSprite(sprite, "buildPlayRangeMessage");
 		if (object && !object->queueCurrent)
@@ -333,7 +356,7 @@ bool SpriteLibrary_v1_2::buildPlayRangeMessage(uint16 mode, const uint16 *params
 	return true;
 }
 
-bool SpriteLibrary_v1_2_4::buildMultiCelMessage(uint16 mode, uint16 count, const uint16 *params, uint16 sprite) {
+bool SpriteLibrary_v1_2_4::buildMultiCelMessage(uint16 mode, uint16 count, const int32 *params, uint16 sprite) {
 	uint16 paramCount = (uint16)(count - 2);
 	uint16 maxParamCount = (_engine->_version >= kVersionV1_2_7_1) ? 11 : 5;
 	if (_engine->_version >= kVersionV2_0)
@@ -361,6 +384,11 @@ bool SpriteLibrary_v1_2_4::buildMultiCelMessage(uint16 mode, uint16 count, const
 		celsOffset = 0x0A;
 	}
 
+	if (_engine->is32Bit()) {
+		explicitSize = (uint16)(0x0E + 4 * (paramCount - 1));
+		celsOffset = 0x0E;
+	}
+
 	byte *record = allocQueueRecord(explicitSize, kSprV1_2_4OpMultiCel, sprite);
 	if (!record)
 		return false;
@@ -377,14 +405,18 @@ bool SpriteLibrary_v1_2_4::buildMultiCelMessage(uint16 mode, uint16 count, const
 	}
 
 	for (uint16 i = 0; i < frames; i++) {
-		uint16 cel = params[i];
+		int32 cel = params[i];
 		if (_engine->_version != kVersionV1_2_3_2)
-			cel = (uint16)(cel - _literalBias);
+			cel = _engine->wrapSize(cel - _literalBias);
 
-		WRITE_LE_UINT16(record + celsOffset + 2 * i, cel);
+		writeQueueField(record + celsOffset + queueFieldSize() * i, cel);
 	}
 
-	if (_engine->_version >= kVersionV2_0) {
+	if (_engine->is32Bit()) {
+		writeQueueField(record + 2, params[frames]);
+		writeQueueField(record + 6, frames);
+		record[0x0A] = 0;
+	} else if (_engine->_version >= kVersionV2_0) {
 		WRITE_LE_UINT16(record + 2, params[frames]);
 		WRITE_LE_UINT16(record + 4, frames);
 		if (_engine->_version >= kVersionV2_0_2)
@@ -427,11 +459,11 @@ bool SpriteLibrary_v1_2_4::markQueueLoopStart(uint16 mode, uint16 sprite) {
 	if (!object)
 		return false;
 
-	object->queueLoopStart = (uint16)(object->queueEnd - object->queueStart);
+	object->queueLoopStart = _engine->wrapSize((int32)(object->queueEnd - object->queueStart));
 	return true;
 }
 
-bool SpriteLibrary_v1_2_4::buildQueueLoopJumpMessage(uint16 mode, uint16 count, const uint16 *params, uint16 sprite) {
+bool SpriteLibrary_v1_2_4::buildQueueLoopJumpMessage(uint16 mode, uint16 count, const int32 *params, uint16 sprite) {
 	if (mode != 0)
 		return true;
 
@@ -440,17 +472,17 @@ bool SpriteLibrary_v1_2_4::buildQueueLoopJumpMessage(uint16 mode, uint16 count, 
 		return false;
 
 	if (count != 0)
-		WRITE_LE_UINT16(record + 2, params[0]);
+		writeQueueField(record + 2, params[0]);
 	else
-		WRITE_LE_UINT16(record + 2, 0);
+		writeQueueField(record + 2, 0);
 
-	WRITE_LE_UINT16(record + 4, READ_LE_UINT16(record + 2));
+	writeQueueField(record + (_engine->is32Bit() ? 6 : 4), readQueueField(record + 2));
 
 	SpriteObject_v1_2 *object = findSprite(sprite, "buildQueueLoopJumpMessage");
 	if (!object)
 		return false;
 
-	WRITE_LE_UINT16(record + 6, object->queueLoopStart);
+	writeQueueField(record + (_engine->is32Bit() ? 0x0A : 6), object->queueLoopStart);
 
 	if (!object->queueCurrent)
 		processSpriteQueueCommand(sprite);
@@ -477,7 +509,7 @@ bool SpriteLibrary_v1_2_4::buildCompositeMessage(uint16 mode, uint16 sprite) {
 	return true;
 }
 
-bool SpriteLibrary_v1_2::buildQuadPathMessage(uint16 mode, const uint16 *params, uint16 sprite) {
+bool SpriteLibrary_v1_2::buildQuadPathMessage(uint16 mode, const int32 *params, uint16 sprite) {
 	if (mode != 0 && _engine->_version >= kVersionV1_2_3_1)
 		resetQueueForImmediate(sprite);
 
@@ -489,40 +521,55 @@ bool SpriteLibrary_v1_2::buildQuadPathMessage(uint16 mode, const uint16 *params,
 	if (!object)
 		return false;
 
+	uint16 size = queueFieldSize();
+
 	if (mode != 0) {
 		uint16 shift = (_engine->_version >= kVersionV1_2_3_1) ? 1 : 0;
 		if (_engine->_version >= kVersionV2_0_2)
 			shift = 5;
 
-		WRITE_LE_INT16(record + 0x0D + shift, object->x);
-		WRITE_LE_INT16(record + 0x0F + shift, object->y);
-		WRITE_LE_UINT16(record + 0x11 + shift, params[0]);
-		WRITE_LE_UINT16(record + 0x13 + shift, params[1]);
-		WRITE_LE_UINT16(record + 0x15 + shift, params[2]);
-		WRITE_LE_UINT16(record + 0x17 + shift, params[3]);
-		WRITE_LE_UINT16(record + 0x1B + shift, params[4]);
-
-		if (params[5] != 0) {
-			WRITE_LE_UINT16(record + 0x11 + shift, (uint16)(READ_LE_UINT16(record + 0x11 + shift) + object->x));
-			WRITE_LE_UINT16(record + 0x13 + shift, (uint16)(READ_LE_UINT16(record + 0x13 + shift) + object->y));
-			WRITE_LE_UINT16(record + 0x15 + shift, (uint16)(READ_LE_UINT16(record + 0x15 + shift) + object->x));
-			WRITE_LE_UINT16(record + 0x17 + shift, (uint16)(READ_LE_UINT16(record + 0x17 + shift) + object->y));
+		uint16 startOffset = 0x0D + shift;
+		uint16 pointsOffset = 0x11 + shift;
+		uint16 stepOffset = 0x19 + shift;
+		uint16 stepsOffset = 0x1B + shift;
+		if (_engine->is32Bit()) {
+			startOffset = 0x1C;
+			pointsOffset = 0x24;
+			stepOffset = 0x34;
+			stepsOffset = 0x38;
 		}
 
-		WRITE_LE_UINT16(record + 0x19 + shift, 0);
+		writeQueueField(record + startOffset, object->x);
+		writeQueueField(record + startOffset + size, object->y);
+		writeQueueField(record + pointsOffset, params[0]);
+		writeQueueField(record + pointsOffset + size, params[1]);
+		writeQueueField(record + pointsOffset + 2 * size, params[2]);
+		writeQueueField(record + pointsOffset + 3 * size, params[3]);
+		writeQueueField(record + stepsOffset, params[4]);
+
+		if (params[5] != 0) {
+			addQueueField(record + pointsOffset, object->x);
+			addQueueField(record + pointsOffset + size, object->y);
+			addQueueField(record + pointsOffset + 2 * size, object->x);
+			addQueueField(record + pointsOffset + 3 * size, object->y);
+		}
+
+		writeQueueField(record + stepOffset, 0);
 		runImmediateRecord(record, sprite);
 	} else {
 		uint16 inputOffset = (_engine->_version >= kVersionV2_0_2) ? 0x0A : 6;
+		if (_engine->is32Bit())
+			inputOffset = 0x0C;
 
-		WRITE_LE_UINT16(record + inputOffset, (uint16)(params[0] - _literalBias));
-		WRITE_LE_UINT16(record + inputOffset + 2, (uint16)(params[1] - _literalBias));
-		WRITE_LE_UINT16(record + inputOffset + 4, (uint16)(params[2] - _literalBias));
-		WRITE_LE_UINT16(record + inputOffset + 6, (uint16)(params[3] - _literalBias));
-		WRITE_LE_UINT16(record + 2, (uint16)(params[4] - _literalBias));
+		writeQueueField(record + inputOffset, params[0] - _literalBias);
+		writeQueueField(record + inputOffset + size, params[1] - _literalBias);
+		writeQueueField(record + inputOffset + 2 * size, params[2] - _literalBias);
+		writeQueueField(record + inputOffset + 3 * size, params[3] - _literalBias);
+		writeQueueField(record + 2, params[4] - _literalBias);
 		if (_engine->_version >= kVersionV1_2_6 && _engine->_version < kVersionV2_0)
 			WRITE_LE_UINT16(record + 4, (params[5] != 0) ? 1 : 0);
 		else
-			record[4] = (params[5] != 0) ? 1 : 0;
+			record[_engine->is32Bit() ? 6 : 4] = (params[5] != 0) ? 1 : 0;
 
 		if (!object->queueCurrent)
 			processSpriteQueueCommand(sprite);
@@ -531,7 +578,7 @@ bool SpriteLibrary_v1_2::buildQuadPathMessage(uint16 mode, const uint16 *params,
 	return true;
 }
 
-bool SpriteLibrary_v1_2_4::buildFlipMessage(uint16 mode, const uint16 *params, uint16 sprite) {
+bool SpriteLibrary_v1_2_4::buildFlipMessage(uint16 mode, const int32 *params, uint16 sprite) {
 	if (mode != 0 && _engine->_version >= kVersionV1_2_4) {
 		SpriteObject_v1_2 *object = findSprite(sprite, "buildFlipMessage");
 		if (!object)
@@ -567,9 +614,12 @@ bool SpriteLibrary_v1_2_4::buildFlipMessage(uint16 mode, const uint16 *params, u
 	if (!record)
 		return false;
 
-	WRITE_LE_UINT16(record + 2, (uint16)(((params[0] != 0) ? 1 : 0) - _literalBias));
-	WRITE_LE_UINT16(record + 4, (uint16)(((params[1] != 0) ? 1 : 0) - _literalBias));
-	if (_engine->_version >= kVersionV2_0_2) {
+	writeQueueField(record + 2, ((params[0] != 0) ? 1 : 0) - _literalBias);
+	writeQueueField(record + 2 + queueFieldSize(), ((params[1] != 0) ? 1 : 0) - _literalBias);
+	if (_engine->is32Bit()) {
+		WRITE_LE_UINT32(record + 0x12, 0);
+		WRITE_LE_UINT32(record + 0x0E, 0);
+	} else if (_engine->_version >= kVersionV2_0_2) {
 		WRITE_LE_UINT16(record + 0x0C, 0);
 		WRITE_LE_UINT16(record + 0x0A, 0);
 	} else if (_engine->_version >= kVersionV2_0) {
@@ -610,7 +660,7 @@ bool SpriteLibrary_v1_2_4::buildHideMessage(uint16 mode, uint16 sprite) {
 	return true;
 }
 
-bool SpriteLibrary_v1_2::buildLinearMoveMessage(uint16 mode, const uint16 *params, uint16 sprite) {
+bool SpriteLibrary_v1_2::buildLinearMoveMessage(uint16 mode, const int32 *params, uint16 sprite) {
 	if (mode != 0 && _engine->_version >= kVersionV1_2_3_1)
 		resetQueueForImmediate(sprite);
 
@@ -626,29 +676,47 @@ bool SpriteLibrary_v1_2::buildLinearMoveMessage(uint16 mode, const uint16 *param
 	if (_engine->_version >= kVersionV2_0_2)
 		shift = 4;
 
+	uint16 size = queueFieldSize();
+
 	if (mode != 0) {
-		WRITE_LE_INT16(record + 0x0A + shift, object->x);
-		WRITE_LE_INT16(record + 0x0C + shift, object->y);
-		WRITE_LE_UINT16(record + 0x0E + shift, params[0]);
-		WRITE_LE_UINT16(record + 0x10 + shift, params[1]);
-		WRITE_LE_UINT16(record + 0x14 + shift, params[2]);
+		uint16 startOffset = 0x0A + shift;
+		uint16 endOffset = 0x0E + shift;
+		uint16 stepOffset = 0x12 + shift;
+		uint16 totalOffset = 0x14 + shift;
+		if (_engine->is32Bit()) {
+			startOffset = 0x14;
+			endOffset = 0x1C;
+			stepOffset = 0x24;
+			totalOffset = 0x28;
+		}
+
+		writeQueueField(record + startOffset, object->x);
+		writeQueueField(record + startOffset + size, object->y);
+		writeQueueField(record + endOffset, params[0]);
+		writeQueueField(record + endOffset + size, params[1]);
+		writeQueueField(record + totalOffset, params[2]);
 
 		if (params[4] != 0) {
-			WRITE_LE_UINT16(record + 0x0E + shift, (uint16)(READ_LE_UINT16(record + 0x0E + shift) + object->x));
-			WRITE_LE_UINT16(record + 0x10 + shift, (uint16)(READ_LE_UINT16(record + 0x10 + shift) + object->y));
+			addQueueField(record + endOffset, object->x);
+			addQueueField(record + endOffset + size, object->y);
 		}
 
 		if (params[3] != 0)
 			computeInterpolatedMoveSteps(record);
 
-		WRITE_LE_UINT16(record + 0x12 + shift, 0);
+		writeQueueField(record + stepOffset, 0);
 		runImmediateRecord(record, sprite);
 	} else {
-		WRITE_LE_UINT16(record + 6 + shift, (uint16)(params[0] - _literalBias));
-		WRITE_LE_UINT16(record + 8 + shift, (uint16)(params[1] - _literalBias));
-		WRITE_LE_UINT16(record + 2, (uint16)(params[2] - _literalBias));
+		uint16 inputOffset = _engine->is32Bit() ? 0x0C : 6 + shift;
 
-		if (_engine->_version >= kVersionV2_0_2) {
+		writeQueueField(record + inputOffset, params[0] - _literalBias);
+		writeQueueField(record + inputOffset + size, params[1] - _literalBias);
+		writeQueueField(record + 2, params[2] - _literalBias);
+
+		if (_engine->is32Bit()) {
+			record[7] = (params[3] != 0) ? 1 : 0;
+			record[6] = (params[4] != 0) ? 1 : 0;
+		} else if (_engine->_version >= kVersionV2_0_2) {
 			record[5] = (params[3] != 0) ? 1 : 0;
 			record[4] = (params[4] != 0) ? 1 : 0;
 		} else if (_engine->_version >= kVersionV2_0) {
@@ -669,7 +737,7 @@ bool SpriteLibrary_v1_2::buildLinearMoveMessage(uint16 mode, const uint16 *param
 	return true;
 }
 
-bool SpriteLibrary_v1_2_4::buildHostEventMessage(uint16 mode, uint16 count, const uint16 *params, uint16 sprite) {
+bool SpriteLibrary_v1_2_4::buildHostEventMessage(uint16 mode, uint16 count, const int32 *params, uint16 sprite) {
 	if (_engine->_version < kVersionV1_2_3_3) {
 		uint16 maxCount = TG_SPR_V1_2_3_2_MAX_HOST_EVENT_COUNT;
 		if (_engine->_version == kVersionV1_2_3_1)
@@ -692,7 +760,7 @@ bool SpriteLibrary_v1_2_4::buildHostEventMessage(uint16 mode, uint16 count, cons
 	if (!record)
 		return false;
 
-	WRITE_LE_UINT16(record + 2, (uint16)(params[0] - _literalBias));
+	writeQueueField(record + 2, params[0] - _literalBias);
 
 	uint16 extraWords = (uint16)(count - 3);
 	// Bug in the original: this count reads past the end of the parameters
@@ -706,15 +774,18 @@ bool SpriteLibrary_v1_2_4::buildHostEventMessage(uint16 mode, uint16 count, cons
 		copiedWords = maxExtraWords;
 	}
 
+	uint16 wordsOffset = _engine->is32Bit() ? 0x0A : 6;
+	uint16 countOffset = _engine->is32Bit() ? 6 : 4;
+
 	for (uint16 i = 0; i < copiedWords; i++)
-		WRITE_LE_UINT16(record + 6 + 2 * i, (uint16)(params[1 + i] - _literalBias));
+		writeQueueField(record + wordsOffset + queueFieldSize() * i, params[1 + i] - _literalBias);
 
 	if (_engine->_version < kVersionV1_2_3_3) {
-		WRITE_LE_UINT16(record + 4, extraWords);
+		WRITE_LE_UINT16(record + countOffset, extraWords);
 		return true;
 	}
 
-	WRITE_LE_UINT16(record + 4, copiedWords);
+	writeQueueField(record + countOffset, copiedWords);
 
 	SpriteObject_v1_2 *object = findSprite(sprite, "buildHostEventMessage");
 	if (object && !object->queueCurrent)
@@ -723,7 +794,7 @@ bool SpriteLibrary_v1_2_4::buildHostEventMessage(uint16 mode, uint16 count, cons
 	return true;
 }
 
-bool SpriteLibrary_v1_2_4::buildWaitMessage(uint16 mode, const uint16 *params, uint16 sprite) {
+bool SpriteLibrary_v1_2_4::buildWaitMessage(uint16 mode, const int32 *params, uint16 sprite) {
 	if (mode != 0)
 		return true;
 
@@ -731,8 +802,10 @@ bool SpriteLibrary_v1_2_4::buildWaitMessage(uint16 mode, const uint16 *params, u
 	if (!record)
 		return false;
 
-	WRITE_LE_UINT16(record + 2, (uint16)(params[0] - _literalBias));
-	if (_engine->_version >= kVersionV2_0)
+	writeQueueField(record + 2, params[0] - _literalBias);
+	if (_engine->is32Bit())
+		record[6] = 0;
+	else if (_engine->_version >= kVersionV2_0)
 		record[4] = 0;
 	else
 		WRITE_LE_UINT16(record + 4, 0);
@@ -744,7 +817,7 @@ bool SpriteLibrary_v1_2_4::buildWaitMessage(uint16 mode, const uint16 *params, u
 	return true;
 }
 
-bool SpriteLibrary_v1_2_4::buildDelayedMoveMessage(uint16 mode, uint16 count, const uint16 *params, uint16 sprite) {
+bool SpriteLibrary_v1_2_4::buildDelayedMoveMessage(uint16 mode, uint16 count, const int32 *params, uint16 sprite) {
 	if (count != 5)
 		return false;
 
@@ -756,10 +829,11 @@ bool SpriteLibrary_v1_2_4::buildDelayedMoveMessage(uint16 mode, uint16 count, co
 		return false;
 
 	uint16 xOffset = (_engine->_version >= kVersionV2_0_2) ? 6 : 4;
+	uint16 yOffset = xOffset + queueFieldSize();
 
 	if (mode != 0) {
-		WRITE_LE_UINT16(record + xOffset, params[0]);
-		WRITE_LE_UINT16(record + xOffset + 2, params[1]);
+		writeQueueField(record + xOffset, params[0]);
+		writeQueueField(record + yOffset, params[1]);
 		if (_engine->_version >= kVersionV2_0)
 			record[2] = (params[2] != 0) ? 1 : 0;
 		else
@@ -767,8 +841,8 @@ bool SpriteLibrary_v1_2_4::buildDelayedMoveMessage(uint16 mode, uint16 count, co
 
 		runImmediateRecord(record, sprite);
 	} else {
-		WRITE_LE_UINT16(record + xOffset, (uint16)(params[0] - _literalBias));
-		WRITE_LE_UINT16(record + xOffset + 2, (uint16)(params[1] - _literalBias));
+		writeQueueField(record + xOffset, params[0] - _literalBias);
+		writeQueueField(record + yOffset, params[1] - _literalBias);
 		if (_engine->_version >= kVersionV2_0)
 			record[2] = (params[2] != 0) ? 1 : 0;
 		else
@@ -782,7 +856,7 @@ bool SpriteLibrary_v1_2_4::buildDelayedMoveMessage(uint16 mode, uint16 count, co
 	return true;
 }
 
-bool SpriteLibrary_v1_2_4::buildSetActiveMessage(uint16 mode, const uint16 *params, uint16 sprite) {
+bool SpriteLibrary_v1_2_4::buildSetActiveMessage(uint16 mode, const int32 *params, uint16 sprite) {
 	if (mode != 0) {
 		setSpriteActive(sprite, params[0], true);
 		return true;
@@ -792,7 +866,7 @@ bool SpriteLibrary_v1_2_4::buildSetActiveMessage(uint16 mode, const uint16 *para
 	if (!record)
 		return false;
 
-	WRITE_LE_UINT16(record + 2, (params[0] != 0) ? 1 : 0);
+	writeQueueField(record + 2, (params[0] != 0) ? 1 : 0);
 
 	SpriteObject_v1_2 *object = findSprite(sprite, "buildSetActiveMessage");
 	if (object && !object->queueCurrent)
@@ -801,14 +875,18 @@ bool SpriteLibrary_v1_2_4::buildSetActiveMessage(uint16 mode, const uint16 *para
 	return true;
 }
 
-bool SpriteLibrary_v1_2_4::buildSetPositionMessage(uint16 mode, uint16 count, const uint16 *params, uint16 sprite) {
+bool SpriteLibrary_v1_2_4::buildSetPositionMessage(uint16 mode, uint16 count, const int32 *params, uint16 sprite) {
 	uint16 paramCount = (uint16)(count - 2);
 	if (_engine->_version >= kVersionV1_2_4 && paramCount < 2)
 		return false;
 
-	int16 x = (int16)params[0];
-	int16 y = (int16)params[1];
-	uint16 relative = (_engine->_version < kVersionV1_2_4 || paramCount > 2) ? params[2] : 0;
+	int32 x = _engine->wrapCoordinate(params[0]);
+	int32 y = _engine->wrapCoordinate(params[1]);
+	int32 relativeWord = (_engine->_version < kVersionV1_2_4 || paramCount > 2) ? params[2] : 0;
+	if (_engine->is32Bit())
+		relativeWord = (relativeWord != 0) ? 1 : 0;
+
+	uint16 relative = relativeWord;
 
 	if (mode != 0) {
 		updateSpritePosition(sprite, x, y, relative, true);
@@ -819,10 +897,12 @@ bool SpriteLibrary_v1_2_4::buildSetPositionMessage(uint16 mode, uint16 count, co
 	if (!record)
 		return false;
 
-	WRITE_LE_UINT16(record + 2, (uint16)(params[0] - _literalBias));
-	WRITE_LE_UINT16(record + 4, (uint16)(params[1] - _literalBias));
+	writeQueueField(record + 2, params[0] - _literalBias);
+	writeQueueField(record + 2 + queueFieldSize(), params[1] - _literalBias);
 	if (_engine->_version >= kVersionV1_2_6) {
-		if (_engine->_version >= kVersionV2_0)
+		if (_engine->is32Bit())
+			record[0x0A] = (relative != 0) ? 1 : 0;
+		else if (_engine->_version >= kVersionV2_0)
 			record[6] = (relative != 0) ? 1 : 0;
 		else
 			WRITE_LE_UINT16(record + 6, (relative != 0) ? 1 : 0);
@@ -837,7 +917,7 @@ bool SpriteLibrary_v1_2_4::buildSetPositionMessage(uint16 mode, uint16 count, co
 	return true;
 }
 
-bool SpriteLibrary_v1_2_4::buildTimingModeMessage(uint16 mode, const uint16 *params, uint16 sprite) {
+bool SpriteLibrary_v1_2_4::buildTimingModeMessage(uint16 mode, const int32 *params, uint16 sprite) {
 	if (mode != 0) {
 		SpriteObject_v1_2 *object = findSprite(sprite, "buildTimingModeMessage");
 		if (!object)
@@ -854,7 +934,7 @@ bool SpriteLibrary_v1_2_4::buildTimingModeMessage(uint16 mode, const uint16 *par
 		return false;
 
 	if (_engine->_version >= kVersionV1_2_6) {
-		WRITE_LE_UINT16(record + 2, (params[0] != 0) ? 1 : 0);
+		writeQueueField(record + 2, (params[0] != 0) ? 1 : 0);
 
 		SpriteObject_v1_2 *object = findSprite(sprite, "buildTimingModeMessage");
 		if (object && !object->queueCurrent)
@@ -866,7 +946,7 @@ bool SpriteLibrary_v1_2_4::buildTimingModeMessage(uint16 mode, const uint16 *par
 	return true;
 }
 
-bool SpriteLibrary_v1_2_4::buildSetRangeMessage(uint16 mode, const uint16 *params, uint16 sprite) {
+bool SpriteLibrary_v1_2_4::buildSetRangeMessage(uint16 mode, const int32 *params, uint16 sprite) {
 	if (mode != 0) {
 		spriteObjectSetCelRange(sprite, params[0], params[1], params[2]);
 		return true;
@@ -880,9 +960,9 @@ bool SpriteLibrary_v1_2_4::buildSetRangeMessage(uint16 mode, const uint16 *param
 	if (!record)
 		return false;
 
-	WRITE_LE_UINT16(record + 2, (uint16)(params[0] - _literalBias));
-	WRITE_LE_UINT16(record + 4, (uint16)(params[1] - _literalBias));
-	WRITE_LE_UINT16(record + 6, (uint16)(params[2] - _literalBias));
+	writeQueueField(record + 2, params[0] - _literalBias);
+	writeQueueField(record + 2 + queueFieldSize(), params[1] - _literalBias);
+	writeQueueField(record + 2 + 2 * queueFieldSize(), params[2] - _literalBias);
 
 	if (_engine->_version >= kVersionV1_2_6) {
 		SpriteObject_v1_2 *object = findSprite(sprite, "buildSetRangeMessage");
@@ -893,7 +973,7 @@ bool SpriteLibrary_v1_2_4::buildSetRangeMessage(uint16 mode, const uint16 *param
 	return true;
 }
 
-bool SpriteLibrary_v1_2_4::buildFrameIntervalMessage(uint16 mode, const uint16 *params, uint16 sprite) {
+bool SpriteLibrary_v1_2_4::buildFrameIntervalMessage(uint16 mode, const int32 *params, uint16 sprite) {
 	if (mode != 0) {
 		SpriteObject_v1_2 *object = findSprite(sprite, "buildFrameIntervalMessage");
 		if (!object)
@@ -901,7 +981,7 @@ bool SpriteLibrary_v1_2_4::buildFrameIntervalMessage(uint16 mode, const uint16 *
 
 		uint32 interval = params[0];
 		if (_engine->_version >= kVersionV1_2_6)
-			interval = (uint32)(int32)(int16)params[0];
+			interval = (uint32)_engine->wrapCoordinate(params[0]);
 
 		if (object->queueStart) {
 			object->frameDue -= object->frameInterval;
@@ -922,11 +1002,11 @@ bool SpriteLibrary_v1_2_4::buildFrameIntervalMessage(uint16 mode, const uint16 *
 	if (!record)
 		return false;
 
-	uint16 value = params[0];
+	int32 value = params[0];
 	if (_engine->_version >= kVersionV1_2_4)
-		value = (uint16)(value - _literalBias);
+		value -= _literalBias;
 
-	WRITE_LE_UINT16(record + 2, value);
+	writeQueueField(record + 2, value);
 
 	if (_engine->_version >= kVersionV1_2_6) {
 		SpriteObject_v1_2 *object = findSprite(sprite, "buildFrameIntervalMessage");
@@ -937,7 +1017,7 @@ bool SpriteLibrary_v1_2_4::buildFrameIntervalMessage(uint16 mode, const uint16 *
 	return true;
 }
 
-bool SpriteLibrary_v1_2_4::buildMoveIntervalMessage(uint16 mode, uint16 count, const uint16 *params, uint16 sprite) {
+bool SpriteLibrary_v1_2_4::buildMoveIntervalMessage(uint16 mode, uint16 count, const int32 *params, uint16 sprite) {
 	if (mode != 0) {
 		SpriteObject_v1_2 *object = findSprite(sprite, "buildMoveIntervalMessage");
 		if (!object)
@@ -945,7 +1025,7 @@ bool SpriteLibrary_v1_2_4::buildMoveIntervalMessage(uint16 mode, uint16 count, c
 
 		uint32 interval = params[0];
 		if (_engine->_version >= kVersionV1_2_6)
-			interval = (uint32)(int32)(int16)params[0];
+			interval = (uint32)_engine->wrapCoordinate(params[0]);
 
 		if (object->queueStart) {
 			object->moveDue -= object->moveInterval;
@@ -969,9 +1049,9 @@ bool SpriteLibrary_v1_2_4::buildMoveIntervalMessage(uint16 mode, uint16 count, c
 	if (!record)
 		return false;
 
-	WRITE_LE_UINT16(record + 2, (uint16)(params[0] - _literalBias));
+	writeQueueField(record + 2, params[0] - _literalBias);
 	if (count > 1)
-		WRITE_LE_UINT16(record + 4, (uint16)(params[1] - _literalBias));
+		writeQueueField(record + 2 + queueFieldSize(), params[1] - _literalBias);
 
 	if (_engine->_version >= kVersionV1_2_6) {
 		SpriteObject_v1_2 *object = findSprite(sprite, "buildMoveIntervalMessage");
@@ -982,8 +1062,8 @@ bool SpriteLibrary_v1_2_4::buildMoveIntervalMessage(uint16 mode, uint16 count, c
 	return true;
 }
 
-bool SpriteLibrary_v1_2_4::buildShowFrameMessage(uint16 mode, uint16 count, const uint16 *params, uint16 sprite) {
-	uint16 frame = (count != 0 || _engine->_version == kVersionV1_2_3_1) ? params[0] : 0xFFFF;
+bool SpriteLibrary_v1_2_4::buildShowFrameMessage(uint16 mode, uint16 count, const int32 *params, uint16 sprite) {
+	int32 frame = (count != 0 || _engine->_version == kVersionV1_2_3_1) ? params[0] : _engine->wrapSize(-1);
 
 	if (mode != 0) {
 		spriteShow(sprite, frame, true);
@@ -998,13 +1078,40 @@ bool SpriteLibrary_v1_2_4::buildShowFrameMessage(uint16 mode, uint16 count, cons
 	if (!record)
 		return false;
 
-	WRITE_LE_UINT16(record + 2, frame);
+	writeQueueField(record + 2, frame);
 
 	if (_engine->_version >= kVersionV1_2_6) {
 		SpriteObject_v1_2 *object = findSprite(sprite, "buildShowFrameMessage");
 		if (object && !object->queueCurrent)
 			processSpriteQueueCommand(sprite);
 	}
+
+	return true;
+}
+
+bool SpriteLibrary_v1_2_4::buildSwapOrderMessage(uint16 mode, const int32 *params, uint16 sprite) {
+	int32 id = params[0];
+	int32 above = params[1];
+
+	if (mode != 0) {
+		uint16 other = 0;
+		if (id != 0)
+			other = findSpriteById(id);
+
+		moveSpriteInOrder(sprite, other, above);
+		return true;
+	}
+
+	byte *record = allocQueueRecord(0, kSprV2_0_6OpSwapOrder, sprite);
+	if (!record)
+		return false;
+
+	writeQueueField(record + 2, id);
+	writeQueueField(record + 6, above);
+
+	SpriteObject_v1_2 *object = findSprite(sprite, "buildSwapOrderMessage");
+	if (object && !object->queueCurrent)
+		processSpriteQueueCommand(sprite);
 
 	return true;
 }

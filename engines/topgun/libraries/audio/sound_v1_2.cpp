@@ -77,7 +77,7 @@ uint16 AudioLibrary_v1_2::audioPlayWave(uint16 handle, const byte *params) {
 	if (!sound)
 		return 0;
 
-	byte defaultParams[TG_AUDIO_V2_0_2_PLAY_PARAMS_SIZE] = {};
+	byte defaultParams[TG_AUDIO_V2_0_6_PLAY_PARAMS_SIZE] = {};
 
 	if (!params)
 		params = defaultParams;
@@ -354,7 +354,12 @@ void AudioLibrary_v1_2::setupWaveFadeOut(SoundObject *sound, uint32 milliseconds
 	if (!_waveOut8Bit)
 		total >>= 1;
 
-	total *= (uint32)(int32)(int16)(sound->loops + 1);
+	int32 playCount = (int16)(sound->loops + 1);
+
+	if (_engine->_version >= kVersionV2_0_6)
+		playCount = sound->loops + 1;
+
+	total *= (uint32)playCount;
 
 	if (sound->fadingIn)
 		total -= sound->fadeInCount * sound->volume;
@@ -653,6 +658,9 @@ uint16 AudioLibrary_v1_2::compactAndRefillSoundBuffer(SoundObject *sound) {
 	if (delivered != wanted)
 		return 0;
 
+	if (_engine->_version >= kVersionV2_0_6 && delivered == 0)
+		return 0;
+
 	sound->available += wanted;
 	sound->readFromSource += wanted;
 
@@ -687,12 +695,19 @@ bool AudioLibrary_v1_2_4::initWaveObjectFromDescriptor(const SoundCreateInfo_v1_
 	uint16 notifyOffset = TG_AUDIO_V1_2_3_2_INFO_OFFSET_NOTIFY;
 	uint16 formatOffset = TG_AUDIO_V1_2_3_2_INFO_OFFSET_FORMAT;
 
-	if (_engine->_version >= kVersionV1_2_4) {
+	if (_engine->is32Bit()) {
+		notifyOffset = TG_AUDIO_V2_0_6_INFO_OFFSET_NOTIFY;
+		formatOffset = TG_AUDIO_V2_0_6_INFO_OFFSET_FORMAT;
+	} else if (_engine->_version >= kVersionV1_2_4) {
 		notifyOffset = TG_AUDIO_V1_2_4_INFO_OFFSET_NOTIFY;
 		formatOffset = TG_AUDIO_V1_2_4_INFO_OFFSET_FORMAT;
 	}
 
-	sound->notifyWParam = READ_LE_UINT16(info->header + notifyOffset);
+	if (_engine->is32Bit())
+		sound->notifyWParam = READ_LE_UINT32(info->header + notifyOffset);
+	else
+		sound->notifyWParam = READ_LE_UINT16(info->header + notifyOffset);
+
 	sound->sourceLength = READ_LE_UINT32(info->header + TG_AUDIO_V1_2_3_2_INFO_OFFSET_LENGTH);
 	readWaveFormat(info->header + formatOffset, sound->format);
 	sound->volume = TG_AUDIO_MAX_VOLUME_LEVEL;
@@ -770,7 +785,17 @@ bool AudioLibrary_v1_2_4::startWavePlayback(SoundObject *sound, const byte *para
 	uint16 notifyParamOffset = TG_AUDIO_V1_2_3_2_PLAY_OFFSET_NOTIFY_PARAM;
 	uint16 loopsOffset = TG_AUDIO_V1_2_3_2_PLAY_OFFSET_LOOPS;
 
-	if (_engine->_version >= kVersionV2_0_2) {
+	if (_engine->is32Bit()) {
+		setVolume = (params[TG_AUDIO_V2_0_6_PLAY_OFFSET_SET_VOLUME] != 0);
+		noFlush = (params[TG_AUDIO_V2_0_6_PLAY_OFFSET_NO_FLUSH] != 0);
+		notify = (params[TG_AUDIO_V2_0_6_PLAY_OFFSET_NOTIFY] != 0);
+		volumeOffset = TG_AUDIO_V2_0_6_PLAY_OFFSET_VOLUME;
+		fadeInOffset = TG_AUDIO_V2_0_2_PLAY_OFFSET_FADE_IN;
+		fadeOutOffset = TG_AUDIO_V2_0_2_PLAY_OFFSET_FADE_OUT;
+		minimumOffset = TG_AUDIO_V2_0_2_PLAY_OFFSET_RANDOM_MIN;
+		notifyParamOffset = TG_AUDIO_V2_0_6_PLAY_OFFSET_NOTIFY_PARAM;
+		loopsOffset = TG_AUDIO_V2_0_2_PLAY_OFFSET_LOOPS;
+	} else if (_engine->_version >= kVersionV2_0_2) {
 		setVolume = (params[TG_AUDIO_V2_0_2_PLAY_OFFSET_SET_VOLUME] != 0);
 		noFlush = (params[TG_AUDIO_V2_0_2_PLAY_OFFSET_NO_FLUSH] != 0);
 		notify = (params[TG_AUDIO_V2_0_2_PLAY_OFFSET_NOTIFY] != 0);
@@ -848,7 +873,9 @@ bool AudioLibrary_v1_2_4::startWavePlayback(SoundObject *sound, const byte *para
 	activateWaveObject(sound);
 	sound->notifyArmed = notify;
 
-	if (sound->notifyArmed)
+	if (sound->notifyArmed && _engine->is32Bit())
+		sound->notifyLParam = READ_LE_UINT32(params + notifyParamOffset);
+	else if (sound->notifyArmed)
 		sound->notifyLParam = READ_LE_UINT16(params + notifyParamOffset);
 	else
 		sound->notifyLParam = 0;

@@ -68,7 +68,7 @@ uint16 SpriteLibrary::tickCursorSprite() {
 	return _spriteTable[_tickCursor];
 }
 
-bool SpriteLibrary::spriteSetQueue(uint16 sprite, const byte *queue, uint16 size, uint16 tag) {
+bool SpriteLibrary::spriteSetQueue(uint16 sprite, const byte *queue, uint32 size, uint16 tag) {
 	if (!queue || size == 0)
 		return false;
 
@@ -148,14 +148,14 @@ bool SpriteLibrary::processSpriteQueueCommand(uint16 sprite) {
 		break;
 
 	case 3:
-		WRITE_LE_INT16(command + 0xC, object->x);
-		WRITE_LE_INT16(command + 0xE, object->y);
+		WRITE_LE_INT16(command + 0xC, (int16)object->x);
+		WRITE_LE_INT16(command + 0xE, (int16)object->y);
 		WRITE_LE_UINT16(command + 0x10, 0);
 		break;
 
 	case 5:
-		WRITE_LE_INT16(command + 0xA, object->x);
-		WRITE_LE_INT16(command + 0xC, object->y);
+		WRITE_LE_INT16(command + 0xA, (int16)object->x);
+		WRITE_LE_INT16(command + 0xC, (int16)object->y);
 		WRITE_LE_UINT16(command + 0xE, 0);
 		if (READ_LE_UINT16(command + 4) != 0)
 			computeInterpolatedMoveSteps(command);
@@ -310,14 +310,14 @@ byte *SpriteLibrary::nextQueueRecordWithLoops(uint16 sprite) {
 }
 
 void SpriteLibrary::computeInterpolatedMoveSteps(byte *command) {
-	int16 startX = READ_LE_INT16(command + 0xA);
-	int16 startY = READ_LE_INT16(command + 0xC);
-	int16 endX = READ_LE_INT16(command + 6);
-	int16 endY = READ_LE_INT16(command + 8);
+	int32 startX = READ_LE_INT16(command + 0xA);
+	int32 startY = READ_LE_INT16(command + 0xC);
+	int32 endX = READ_LE_INT16(command + 6);
+	int32 endY = READ_LE_INT16(command + 8);
 
-	uint16 distanceX = (endX > startX) ? (uint16)(endX - startX) : (uint16)(startX - endX);
-	uint16 distanceY = (endY > startY) ? (uint16)(endY - startY) : (uint16)(startY - endY);
-	uint16 longest = (distanceX >= distanceY) ? distanceX : distanceY;
+	int32 distanceX = _engine->wrapSize((endX > startX) ? endX - startX : startX - endX);
+	int32 distanceY = _engine->wrapSize((endY > startY) ? endY - startY : startY - endY);
+	int32 longest = (distanceX >= distanceY) ? distanceX : distanceY;
 	uint16 speed = READ_LE_UINT16(command + 2);
 
 	if (speed == 0) {
@@ -326,8 +326,8 @@ void SpriteLibrary::computeInterpolatedMoveSteps(byte *command) {
 		return;
 	}
 
-	uint16 rounded = (uint16)(longest + (speed >> 1));
-	WRITE_LE_UINT16(command + 0x10, rounded / speed);
+	int32 rounded = _engine->wrapSize(longest + (speed >> 1));
+	WRITE_LE_UINT16(command + 0x10, (uint16)(rounded / speed));
 }
 
 void SpriteLibrary::fireSpriteQueueCallbackMsg(uint16 sprite) {
@@ -433,7 +433,7 @@ bool SpriteLibrary::tickMultiCelRecord(uint16 sprite) {
 
 	object->frameDue += object->frameInterval;
 
-	Common::Rect oldBox = object->boundingBox;
+	Common::Rect32 oldBox = object->boundingBox;
 	if (!object->parts)
 		object->parts = SpritePartBlockPtr(new SpritePartBlock());
 
@@ -582,9 +582,9 @@ bool SpriteLibrary::stepQuadPath(uint16 sprite) {
 	uint16 steps = READ_LE_UINT16(command + 2);
 
 	if (steps >= step) {
-		Common::Point point = computeQuadCurvePoint(step, steps, READ_LE_INT16(command + 0xC), READ_LE_INT16(command + 0xE),
-		                                            READ_LE_INT16(command + 4), READ_LE_INT16(command + 6),
-		                                            READ_LE_INT16(command + 8), READ_LE_INT16(command + 0xA));
+		Common::Point32 point = computeQuadCurvePoint(step, steps, READ_LE_INT16(command + 0xC), READ_LE_INT16(command + 0xE),
+		                                              READ_LE_INT16(command + 4), READ_LE_INT16(command + 6),
+		                                              READ_LE_INT16(command + 8), READ_LE_INT16(command + 0xA));
 		spriteSetPosition(sprite, point.x, point.y);
 	}
 
@@ -602,74 +602,98 @@ bool SpriteLibrary::stepLinearMove(uint16 sprite) {
 	uint16 total = READ_LE_UINT16(command + 0x10);
 
 	if (step <= total) {
-		Common::Point point = computeLinePoint(step, total, READ_LE_INT16(command + 0xA), READ_LE_INT16(command + 0xC),
-		                                       READ_LE_INT16(command + 6), READ_LE_INT16(command + 8));
+		Common::Point32 point = computeLinePoint(step, total, READ_LE_INT16(command + 0xA), READ_LE_INT16(command + 0xC),
+		                                         READ_LE_INT16(command + 6), READ_LE_INT16(command + 8));
 		spriteSetPosition(sprite, point.x, point.y);
 	}
 
 	return step >= total;
 }
 
-Common::Point SpriteLibrary::computeQuadCurvePoint(uint16 step, uint16 steps, int16 x0, int16 y0, int16 viaX, int16 viaY, int16 endX, int16 endY) {
-	int16 viaRelativeX = (int16)(viaX - x0);
-	int16 endRelativeX = (int16)(endX - x0);
-	int16 viaRelativeY = (int16)(viaY - y0);
-	int16 endRelativeY = (int16)(endY - y0);
+Common::Point32 SpriteLibrary::computeQuadCurvePoint(int32 step, int32 steps, int32 x0, int32 y0, int32 viaX, int32 viaY, int32 endX, int32 endY) {
+	int32 viaRelativeX = _engine->wrapCoordinate(viaX - x0);
+	int32 endRelativeX = _engine->wrapCoordinate(endX - x0);
+	int32 viaRelativeY = _engine->wrapCoordinate(viaY - y0);
+	int32 endRelativeY = _engine->wrapCoordinate(endY - y0);
 
-	if (steps == 0) {
+	uint32 position = _engine->wrapSize(step);
+	uint32 count = _engine->wrapSize(steps);
+
+	if (count == 0) {
 		warning("SpriteLibrary::computeQuadCurvePoint(): the step count is zero");
-		Common::Point start;
+		Common::Point32 start;
 		start.x = x0;
 		start.y = y0;
 		return start;
 	}
 
-	uint32 fraction = (((uint32)step << 10) + (steps >> 1)) / steps;
-	uint16 u = (uint16)fraction;
-	uint32 weight = (uint32)u * (uint16)(0x400 - u);
+	uint32 fraction = ((position << 10) + (count >> 1)) / count;
+	uint32 u = _engine->wrapSize(fraction);
+	uint32 weight = u * (uint32)_engine->wrapSize(0x400 - u);
 
-	int16 controlX = (int16)((uint16)(viaRelativeX * 4) - (uint16)endRelativeX);
-	int64 sumX = (int64)(int32)weight * controlX + (int64)((uint32)u * u) * endRelativeX;
+	int64 square = (int64)(u * u);
+	if (_engine->is32Bit())
+		square = (int32)(u * u);
+
+	int32 controlX = _engine->wrapCoordinate(viaRelativeX * 4 - endRelativeX);
+	int64 sumX = (int64)(int32)weight * controlX + square * endRelativeX;
 	if (_engine->_version < kVersionV1_2_4)
 		sumX += (sumX < 0) ? -0x80000 : 0x80000;
 
-	int16 controlY = (int16)((uint16)(viaRelativeY * 4) - (uint16)endRelativeY);
-	int64 sumY = (int64)(int32)weight * controlY + (int64)((uint32)u * u) * endRelativeY;
+	int32 controlY = _engine->wrapCoordinate(viaRelativeY * 4 - endRelativeY);
+	int64 sumY = (int64)(int32)weight * controlY + square * endRelativeY;
 	if (_engine->_version < kVersionV1_2_4)
 		sumY += (sumY < 0) ? -0x80000 : 0x80000;
 
-	Common::Point point;
-	point.x = (int16)((uint16)(sumX >> 20) + (uint16)x0);
-	point.y = (int16)((uint16)(sumY >> 20) + (uint16)y0);
+	Common::Point32 point;
+	point.x = _engine->wrapCoordinate((int32)(sumX >> 20) + x0);
+	point.y = _engine->wrapCoordinate((int32)(sumY >> 20) + y0);
 	return point;
 }
 
-Common::Point SpriteLibrary::computeLinePoint(uint16 step, uint16 total, int16 x0, int16 y0, int16 x1, int16 y1) {
-	if (total == 0) {
+Common::Point32 SpriteLibrary::computeLinePoint(int32 step, int32 total, int32 x0, int32 y0, int32 x1, int32 y1) {
+	uint32 position = _engine->wrapSize(step);
+	uint32 count = _engine->wrapSize(total);
+
+	if (count == 0) {
 		warning("SpriteLibrary::computeLinePoint(): the step count is zero");
-		Common::Point start;
+		Common::Point32 start;
 		start.x = x0;
 		start.y = y0;
 		return start;
 	}
 
-	int16 deltaY = (int16)(y1 - y0);
-	int16 quotientY;
-	if (deltaY >= 0)
-		quotientY = (int16)(((uint32)(uint16)deltaY * step + (total >> 1)) / total);
-	else
-		quotientY = (int16)(((int32)deltaY * (int16)step - (total >> 1)) / (int16)total);
+	int32 half = (int32)(count >> 1);
 
-	int16 deltaX = (int16)(x1 - x0);
-	int16 quotientX;
-	if (deltaX >= 0)
-		quotientX = (int16)(((uint32)(uint16)deltaX * step + (total >> 1)) / total);
-	else
-		quotientX = (int16)(((int32)deltaX * (int16)step - (total >> 1)) / (int16)total);
+	int32 deltaY = _engine->wrapCoordinate(y1 - y0);
+	int32 quotientY;
+	if (_engine->is32Bit()) {
+		if (deltaY >= 0)
+			quotientY = (int32)(uint32)(((uint64)(uint32)deltaY * position + (uint32)half) / count);
+		else
+			quotientY = (int32)(((int64)deltaY * (int32)position - (int64)(uint32)half) / (int32)count);
+	} else if (deltaY >= 0) {
+		quotientY = _engine->wrapCoordinate((int32)(((uint32)deltaY * position + half) / count));
+	} else {
+		quotientY = _engine->wrapCoordinate((deltaY * _engine->wrapCoordinate(position) - half) / _engine->wrapCoordinate(count));
+	}
 
-	Common::Point point;
-	point.x = (int16)(quotientX + x0);
-	point.y = (int16)(quotientY + y0);
+	int32 deltaX = _engine->wrapCoordinate(x1 - x0);
+	int32 quotientX;
+	if (_engine->is32Bit()) {
+		if (deltaX >= 0)
+			quotientX = (int32)(uint32)(((uint64)(uint32)deltaX * position + (uint32)half) / count);
+		else
+			quotientX = (int32)(((int64)deltaX * (int32)position - (int64)(uint32)half) / (int32)count);
+	} else if (deltaX >= 0) {
+		quotientX = _engine->wrapCoordinate((int32)(((uint32)deltaX * position + half) / count));
+	} else {
+		quotientX = _engine->wrapCoordinate((deltaX * _engine->wrapCoordinate(position) - half) / _engine->wrapCoordinate(count));
+	}
+
+	Common::Point32 point;
+	point.x = _engine->wrapCoordinate(quotientX + x0);
+	point.y = _engine->wrapCoordinate(quotientY + y0);
 	return point;
 }
 
@@ -699,17 +723,17 @@ void SpriteLibrary::applyFrameChange(uint16 sprite) {
 	}
 
 	byte *frame = object->frames[object->currentFrameIndex];
-	int16 width = (int16)READ_LE_UINT16(frame + TG_SPR_BITMAP_WIDTH_OFFSET);
-	int16 height = (int16)READ_LE_UINT16(frame + TG_SPR_BITMAP_HEIGHT_OFFSET);
-	int16 widthMinusOne = (int16)(width - 1);
-	int16 heightMinusOne = (int16)(height - 1);
+	int32 width = (int16)READ_LE_UINT16(frame + TG_SPR_BITMAP_WIDTH_OFFSET);
+	int32 height = (int16)READ_LE_UINT16(frame + TG_SPR_BITMAP_HEIGHT_OFFSET);
+	int32 widthMinusOne = _engine->wrapCoordinate(width - 1);
+	int32 heightMinusOne = _engine->wrapCoordinate(height - 1);
 
-	Common::Rect oldBox = object->boundingBox;
+	Common::Rect32 oldBox = object->boundingBox;
 
-	object->boundingBox.left = (int16)(object->x + READ_LE_INT16(frame + TG_SPR_BITMAP_HOT_X_OFFSET) - widthMinusOne / 2);
-	object->boundingBox.right = (int16)(width + object->boundingBox.left);
-	object->boundingBox.top = (int16)(object->y + READ_LE_INT16(frame + TG_SPR_BITMAP_HOT_Y_OFFSET) - heightMinusOne / 2);
-	object->boundingBox.bottom = (int16)(height + object->boundingBox.top);
+	object->boundingBox.left = _engine->wrapCoordinate(object->x + READ_LE_INT16(frame + TG_SPR_BITMAP_HOT_X_OFFSET) - widthMinusOne / 2);
+	object->boundingBox.right = _engine->wrapCoordinate(width + object->boundingBox.left);
+	object->boundingBox.top = _engine->wrapCoordinate(object->y + READ_LE_INT16(frame + TG_SPR_BITMAP_HOT_Y_OFFSET) - heightMinusOne / 2);
+	object->boundingBox.bottom = _engine->wrapCoordinate(height + object->boundingBox.top);
 
 	object->useUnionRefresh = !oldBox.findIntersectingRect(object->boundingBox).isEmpty();
 	object->currentFrame = frame;

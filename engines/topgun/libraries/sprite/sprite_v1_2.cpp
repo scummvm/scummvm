@@ -63,15 +63,19 @@ uint16 SpriteLibrary_v1_2::currentTickSprite() const {
 	return _spriteTable[_tickCursor];
 }
 
-void SpriteLibrary_v1_2::setSpriteActive(uint16 sprite, uint16 mode, bool refresh) {
+void SpriteLibrary_v1_2::setSpriteActive(uint16 sprite, int32 mode, bool refresh) {
 	SpriteObject_v1_2 *object = findSprite(sprite, "setSpriteActive");
 	if (!object)
 		return;
 
+	mode = _engine->wrapSize(mode);
+
 	if (object->active == mode)
 		return;
 
-	if (_engine->_version >= kVersionV1_2_12)
+	if (_engine->is32Bit())
+		object->active = mode;
+	else if (_engine->_version >= kVersionV1_2_12)
 		object->active = (byte)(mode & 1);
 	else
 		object->active = (byte)mode;
@@ -103,7 +107,7 @@ void SpriteLibrary_v1_2::appendFrame(SpriteObject_v1_2 *object, const CelReferen
 	object->frameIds.push_back(cel.id);
 }
 
-uint16 SpriteLibrary_v1_2::decodeOperand(uint16 raw, byte variableFlag) const {
+int32 SpriteLibrary_v1_2::decodeOperand(int32 raw, byte variableFlag) const {
 	if (!_variableTable)
 		return raw;
 
@@ -111,7 +115,7 @@ uint16 SpriteLibrary_v1_2::decodeOperand(uint16 raw, byte variableFlag) const {
 		if (variableFlag == 0)
 			return raw;
 
-		if (raw > TG_SPR_V1_2_3_2_VARIABLE_LAST_INDEX) {
+		if ((uint32)raw > TG_SPR_V1_2_3_2_VARIABLE_LAST_INDEX) {
 			warning("SpriteLibrary_v1_2::decodeOperand(): variable %d is out of range", raw);
 			return 0;
 		}
@@ -122,12 +126,17 @@ uint16 SpriteLibrary_v1_2::decodeOperand(uint16 raw, byte variableFlag) const {
 		return (uint16)(raw + TG_SPR_V1_2_LITERAL_BIAS);
 	}
 
-	return _variableTable[raw];
+	if (_engine->is32Bit())
+		return (int32)_variableTable->longs[raw];
+
+	return _variableTable->words[raw];
 }
 
-uint16 SpriteLibrary_v1_2::spriteObjectAlloc(int16 level) {
+uint16 SpriteLibrary_v1_2::spriteObjectAlloc(int32 level) {
 	uint16 maxSprites = TG_SPR_V1_2_MAX_SPRITES;
-	if (_engine->_version >= kVersionV1_2_12)
+	if (_engine->_version >= kVersionV2_0_6)
+		maxSprites = TG_SPR_V2_0_6_MAX_SPRITES;
+	else if (_engine->_version >= kVersionV1_2_12)
 		maxSprites = TG_SPR_V1_2_12_MAX_SPRITES;
 	else if (_engine->_version >= kVersionV1_2_4)
 		maxSprites = TG_SPR_V1_2_4_MAX_SPRITES;
@@ -186,7 +195,7 @@ void SpriteLibrary_v1_2::freeDistinctCelBitmaps(uint16 sprite) {
 	for (uint16 i = 0; i < object->frames.size(); i++) {
 		bool distinct = true;
 		for (uint16 j = 0; j < i; j++) {
-			if (object->frames[j] == object->frames[i] && object->frameIds[j] == object->frameIds[i]) {
+			if (object->frames[j] == object->frames[i] && (_engine->is32Bit() || object->frameIds[j] == object->frameIds[i])) {
 				distinct = false;
 				break;
 			}
@@ -224,52 +233,52 @@ bool SpriteLibrary_v1_2::initSpriteFromFirstCel(uint16 sprite) {
 
 	object->currentFrame = frame;
 
-	int16 width = (int16)READ_LE_UINT16(frame + TG_SPR_BITMAP_WIDTH_OFFSET);
-	int16 height = (int16)READ_LE_UINT16(frame + TG_SPR_BITMAP_HEIGHT_OFFSET);
-	int16 hotX = READ_LE_INT16(frame + TG_SPR_BITMAP_HOT_X_OFFSET);
-	int16 hotY = READ_LE_INT16(frame + TG_SPR_BITMAP_HOT_Y_OFFSET);
-	int16 heightMinusOne = (int16)(height - 1);
+	int32 width = _engine->wrapCoordinate(bitmapWidth(frame));
+	int32 height = _engine->wrapCoordinate(bitmapHeight(frame));
+	int32 hotX = bitmapHotX(frame);
+	int32 hotY = bitmapHotY(frame);
+	int32 heightMinusOne = _engine->wrapCoordinate(height - 1);
 
 	if (_engine->_version >= kVersionV1_2_2 && _engine->_version <= kVersionV1_2_3) {
 		if (object->anchorX)
-			hotX = (int16)(object->pivotX - hotX);
+			hotX = _engine->wrapCoordinate(object->pivotX - hotX);
 
 		if (object->anchorY)
-			hotY = (int16)(object->pivotY - hotY);
+			hotY = _engine->wrapCoordinate(object->pivotY - hotY);
 	}
 
-	object->boundingBox.left = (int16)((int16)(1 - width) / 2 + hotX + object->x);
-	object->boundingBox.right = (int16)(width + object->boundingBox.left);
-	object->boundingBox.top = (int16)(object->y + hotY - heightMinusOne / 2);
-	object->boundingBox.bottom = (int16)(height + object->boundingBox.top);
+	object->boundingBox.left = _engine->wrapCoordinate(_engine->wrapCoordinate(1 - width) / 2 + hotX + object->x);
+	object->boundingBox.right = _engine->wrapCoordinate(width + object->boundingBox.left);
+	object->boundingBox.top = _engine->wrapCoordinate(object->y + hotY - heightMinusOne / 2);
+	object->boundingBox.bottom = _engine->wrapCoordinate(height + object->boundingBox.top);
 
 	if (_engine->_version >= kVersionV1_2_12 && object->scrollable)
-		object->boundingBox.translate(_scrollPosX, _scrollPosY);
+		translateRect(object->boundingBox, _scrollPosX, _scrollPosY);
 
 	return true;
 }
 
-uint16 SpriteLibrary_v1_2::spriteObjectSetCelRange(uint16 sprite, uint16 startFrame, uint16 first, uint16 last) {
+int32 SpriteLibrary_v1_2::spriteObjectSetCelRange(uint16 sprite, int32 startFrame, int32 first, int32 last) {
 	if (_engine->_version >= kVersionV1_2_3) {
-		uint16 result = SpriteLibrary::spriteObjectSetCelRange(sprite, startFrame, first, last);
+		int32 result = SpriteLibrary::spriteObjectSetCelRange(sprite, startFrame, first, last);
 		if (result == 0)
 			return 0;
 
 		SpriteObject_v1_2 *object = findSprite(sprite, "spriteObjectSetCelRange");
 		if (object)
-			object->animates = (last != first);
+			object->animates = (_engine->wrapSize(last) != _engine->wrapSize(first));
 
 		return result;
 	}
 
-	if (first == 0)
+	if (_engine->wrapSize(first) == 0)
 		return 1;
 
-	uint16 decodedStart = decodeOperand(startFrame);
-	uint16 decodedFirst = decodeOperand(first);
-	uint16 decodedLast = decodeOperand(last);
+	uint16 decodedStart = decodeOperand(_engine->wrapSize(startFrame));
+	uint16 decodedFirst = decodeOperand(_engine->wrapSize(first));
+	uint16 decodedLast = decodeOperand(_engine->wrapSize(last));
 
-	uint16 result = SpriteLibrary::spriteObjectSetCelRange(sprite, decodedStart, decodedFirst, decodedLast);
+	int32 result = SpriteLibrary::spriteObjectSetCelRange(sprite, decodedStart, decodedFirst, decodedLast);
 	if (result == 0)
 		return 0;
 
@@ -294,37 +303,37 @@ void SpriteLibrary_v1_2::recomputeSpriteBoundingBox(uint16 sprite) {
 		return;
 	}
 
-	int16 width = (int16)READ_LE_UINT16(frame + TG_SPR_BITMAP_WIDTH_OFFSET);
-	int16 height = (int16)READ_LE_UINT16(frame + TG_SPR_BITMAP_HEIGHT_OFFSET);
-	int16 widthMinusOne = (int16)(width - 1);
-	int16 heightMinusOne = (int16)(height - 1);
+	int32 width = _engine->wrapCoordinate(bitmapWidth(frame));
+	int32 height = _engine->wrapCoordinate(bitmapHeight(frame));
+	int32 widthMinusOne = _engine->wrapCoordinate(width - 1);
+	int32 heightMinusOne = _engine->wrapCoordinate(height - 1);
 
-	Common::Rect oldBox = object->boundingBox;
+	Common::Rect32 oldBox = object->boundingBox;
 
-	int16 hotX = READ_LE_INT16(frame + TG_SPR_BITMAP_HOT_X_OFFSET);
-	int16 hotY = READ_LE_INT16(frame + TG_SPR_BITMAP_HOT_Y_OFFSET);
+	int32 hotX = bitmapHotX(frame);
+	int32 hotY = bitmapHotY(frame);
 
 	if (_engine->_version >= kVersionV1_2_3_2) {
 		if (object->mirrorX)
-			hotX = (int16)-hotX;
+			hotX = _engine->wrapCoordinate(-hotX);
 
 		if (object->flipY)
-			hotY = (int16)-hotY;
+			hotY = _engine->wrapCoordinate(-hotY);
 	} else if (_engine->_version >= kVersionV1_2_2 && _engine->_version <= kVersionV1_2_3) {
 		if (object->anchorX)
-			hotX = (int16)(object->pivotX - hotX);
+			hotX = _engine->wrapCoordinate(object->pivotX - hotX);
 
 		if (object->anchorY)
-			hotY = (int16)(object->pivotY - hotY);
+			hotY = _engine->wrapCoordinate(object->pivotY - hotY);
 	}
 
-	object->boundingBox.left = (int16)(object->x + hotX - widthMinusOne / 2);
-	object->boundingBox.right = (int16)(width + object->boundingBox.left);
-	object->boundingBox.top = (int16)(object->y + hotY - heightMinusOne / 2);
-	object->boundingBox.bottom = (int16)(height + object->boundingBox.top);
+	object->boundingBox.left = _engine->wrapCoordinate(object->x + hotX - widthMinusOne / 2);
+	object->boundingBox.right = _engine->wrapCoordinate(width + object->boundingBox.left);
+	object->boundingBox.top = _engine->wrapCoordinate(object->y + hotY - heightMinusOne / 2);
+	object->boundingBox.bottom = _engine->wrapCoordinate(height + object->boundingBox.top);
 
 	if (_engine->_version >= kVersionV1_2_12 && object->scrollable)
-		object->boundingBox.translate(_scrollPosX, _scrollPosY);
+		translateRect(object->boundingBox, _scrollPosX, _scrollPosY);
 
 	object->useUnionRefresh = intersectRectLocal(oldBox, object->boundingBox, oldBox);
 }
@@ -350,34 +359,34 @@ void SpriteLibrary_v1_2::recomputeCelBoxArray(uint16 sprite) {
 			continue;
 		}
 
-		int16 width = (int16)READ_LE_UINT16(frame + TG_SPR_BITMAP_WIDTH_OFFSET);
-		int16 height = (int16)READ_LE_UINT16(frame + TG_SPR_BITMAP_HEIGHT_OFFSET);
-		int16 heightMinusOne = (int16)(height - 1);
-		int16 hotX = READ_LE_INT16(frame + TG_SPR_BITMAP_HOT_X_OFFSET);
-		int16 hotY = READ_LE_INT16(frame + TG_SPR_BITMAP_HOT_Y_OFFSET);
+		int32 width = _engine->wrapCoordinate(bitmapWidth(frame));
+		int32 height = _engine->wrapCoordinate(bitmapHeight(frame));
+		int32 heightMinusOne = _engine->wrapCoordinate(height - 1);
+		int32 hotX = bitmapHotX(frame);
+		int32 hotY = bitmapHotY(frame);
 
 		// The anchors are applied before the mirroring
 		if (_engine->_version == kVersionV1_2_2) {
 			if (object->anchorX)
-				hotX = (int16)(object->pivotX - hotX);
+				hotX = _engine->wrapCoordinate(object->pivotX - hotX);
 
 			if (object->anchorY)
-				hotY = (int16)(object->pivotY - hotY);
+				hotY = _engine->wrapCoordinate(object->pivotY - hotY);
 		}
 
 		if (_engine->_version >= kVersionV1_2_1 && _engine->_version != kVersionV1_2_3 && object->mirrorX)
-			hotX = (int16)-hotX;
+			hotX = _engine->wrapCoordinate(-hotX);
 
 		if (_engine->_version >= kVersionV1_2_1 && _engine->_version != kVersionV1_2_3 && object->flipY)
-			hotY = (int16)-hotY;
+			hotY = _engine->wrapCoordinate(-hotY);
 
-		part.box.left = (int16)((int16)(1 - width) / 2 + hotX + object->x);
-		part.box.right = (int16)(width + part.box.left);
-		part.box.top = (int16)(hotY + object->y - heightMinusOne / 2);
-		part.box.bottom = (int16)(height + part.box.top);
+		part.box.left = _engine->wrapCoordinate(_engine->wrapCoordinate(1 - width) / 2 + hotX + object->x);
+		part.box.right = _engine->wrapCoordinate(width + part.box.left);
+		part.box.top = _engine->wrapCoordinate(hotY + object->y - heightMinusOne / 2);
+		part.box.bottom = _engine->wrapCoordinate(height + part.box.top);
 
 		if (_engine->_version >= kVersionV1_2_12 && object->scrollable)
-			part.box.translate(_scrollPosX, _scrollPosY);
+			translateRect(part.box, _scrollPosX, _scrollPosY);
 
 		if (i == 0)
 			object->boundingBox = part.box;
@@ -388,57 +397,57 @@ void SpriteLibrary_v1_2::recomputeCelBoxArray(uint16 sprite) {
 	if (_engine->_version != kVersionV1_2_3 || (!object->mirrorX && !object->flipY && !object->anchorX && !object->anchorY))
 		return;
 
-	int16 sumX = (int16)(object->boundingBox.left + object->boundingBox.right);
-	int16 sumY = (int16)(object->boundingBox.top + object->boundingBox.bottom);
-	int16 shiftX = 0;
-	int16 shiftY = 0;
+	int32 sumX = _engine->wrapCoordinate(object->boundingBox.left + object->boundingBox.right);
+	int32 sumY = _engine->wrapCoordinate(object->boundingBox.top + object->boundingBox.bottom);
+	int32 shiftX = 0;
+	int32 shiftY = 0;
 
 	if (object->anchorX)
-		shiftX = (int16)(object->x * 2 + object->pivotX - sumX);
+		shiftX = _engine->wrapCoordinate(object->x * 2 + object->pivotX - sumX);
 
 	if (object->anchorY)
-		shiftY = (int16)(object->y * 2 + object->pivotY - sumY);
+		shiftY = _engine->wrapCoordinate(object->y * 2 + object->pivotY - sumY);
 
 	for (uint16 i = 0; i < object->partCount && i < TG_SPR_V1_2_NUM_SPRITE_PARTS; i++) {
 		SpritePart &part = object->parts->parts[i];
 		if (!part.frame)
 			continue;
 
-		int16 width = (int16)READ_LE_UINT16(part.frame + TG_SPR_BITMAP_WIDTH_OFFSET);
-		int16 height = (int16)READ_LE_UINT16(part.frame + TG_SPR_BITMAP_HEIGHT_OFFSET);
+		int32 width = (int16)READ_LE_UINT16(part.frame + TG_SPR_BITMAP_WIDTH_OFFSET);
+		int32 height = (int16)READ_LE_UINT16(part.frame + TG_SPR_BITMAP_HEIGHT_OFFSET);
 
 		if (object->mirrorX)
-			part.box.left = (int16)(shiftX - part.box.right + sumX);
+			part.box.left = _engine->wrapCoordinate(shiftX - part.box.right + sumX);
 		else if (object->anchorX)
-			part.box.left = (int16)(part.box.left + shiftX);
+			part.box.left = _engine->wrapCoordinate(part.box.left + shiftX);
 
-		part.box.right = (int16)(width + part.box.left);
+		part.box.right = _engine->wrapCoordinate(width + part.box.left);
 
 		if (object->flipY)
-			part.box.top = (int16)(shiftY - part.box.bottom + sumY);
+			part.box.top = _engine->wrapCoordinate(shiftY - part.box.bottom + sumY);
 		else if (object->anchorY)
-			part.box.top = (int16)(part.box.top + shiftY);
+			part.box.top = _engine->wrapCoordinate(part.box.top + shiftY);
 
-		part.box.bottom = (int16)(height + part.box.top);
+		part.box.bottom = _engine->wrapCoordinate(height + part.box.top);
 	}
 
 	if (object->anchorX) {
-		object->boundingBox.left = (int16)(object->boundingBox.left + shiftX);
-		object->boundingBox.right = (int16)(object->boundingBox.right + shiftX);
+		object->boundingBox.left = _engine->wrapCoordinate(object->boundingBox.left + shiftX);
+		object->boundingBox.right = _engine->wrapCoordinate(object->boundingBox.right + shiftX);
 	}
 
 	if (object->anchorY) {
-		object->boundingBox.top = (int16)(object->boundingBox.top + shiftY);
-		object->boundingBox.bottom = (int16)(object->boundingBox.bottom + shiftY);
+		object->boundingBox.top = _engine->wrapCoordinate(object->boundingBox.top + shiftY);
+		object->boundingBox.bottom = _engine->wrapCoordinate(object->boundingBox.bottom + shiftY);
 	}
 }
 
-void SpriteLibrary_v1_2::updateSpritePosition(uint16 sprite, int16 x, int16 y, uint16 relative, bool refresh) {
+void SpriteLibrary_v1_2::updateSpritePosition(uint16 sprite, int32 x, int32 y, uint16 relative, bool refresh) {
 	SpriteObject_v1_2 *object = findSprite(sprite, "updateSpritePosition");
 	if (!object)
 		return;
 
-	Common::Rect oldBox = object->boundingBox;
+	Common::Rect32 oldBox = object->boundingBox;
 
 	if (_engine->_version >= kVersionV1_2_1 && object->framePending && (_engine->_version < kVersionV1_2_7 || object->active)) {
 		applyFrameChange(sprite);
@@ -449,20 +458,20 @@ void SpriteLibrary_v1_2::updateSpritePosition(uint16 sprite, int16 x, int16 y, u
 	}
 
 	bool shadow = (_engine->_version >= kVersionV1_2_7 && !object->active);
-	int16 positionX = object->x;
-	int16 positionY = object->y;
+	int32 positionX = object->x;
+	int32 positionY = object->y;
 	if (shadow) {
 		positionX = object->shadowX;
 		positionY = object->shadowY;
 	}
 
 	if (relative != 0) {
-		x = (int16)(x + positionX);
-		y = (int16)(y + positionY);
+		x = _engine->wrapCoordinate(x + positionX);
+		y = _engine->wrapCoordinate(y + positionY);
 	}
 
-	int16 deltaX = (int16)(x - positionX);
-	int16 deltaY = (int16)(y - positionY);
+	int32 deltaX = _engine->wrapCoordinate(x - positionX);
+	int32 deltaY = _engine->wrapCoordinate(y - positionY);
 
 	if (shadow) {
 		object->shadowX = x;
@@ -473,10 +482,7 @@ void SpriteLibrary_v1_2::updateSpritePosition(uint16 sprite, int16 x, int16 y, u
 	object->x = x;
 	object->y = y;
 
-	object->boundingBox.left = (int16)(object->boundingBox.left + deltaX);
-	object->boundingBox.top = (int16)(object->boundingBox.top + deltaY);
-	object->boundingBox.right = (int16)(object->boundingBox.right + deltaX);
-	object->boundingBox.bottom = (int16)(object->boundingBox.bottom + deltaY);
+	translateRect(object->boundingBox, deltaX, deltaY);
 
 	if (_engine->_version >= kVersionV1_2_1) {
 		if (_engine->_version >= kVersionV1_2_4)
@@ -490,7 +496,7 @@ void SpriteLibrary_v1_2::updateSpritePosition(uint16 sprite, int16 x, int16 y, u
 
 	if (object->parts) {
 		for (uint16 i = 0; i < object->partCount && i < TG_SPR_V1_2_NUM_SPRITE_PARTS; i++)
-			object->parts->parts[i].box.translate(deltaX, deltaY);
+			translateRect(object->parts->parts[i].box, deltaX, deltaY);
 	}
 
 	if (refresh)
@@ -501,7 +507,7 @@ bool SpriteLibrary_v1_2::spriteInitLibrary(uint16 mode) {
 	if (mode > 4)
 		mode = 0;
 
-	_directMode = (mode != 0);
+	_directMode = (mode != 0 && _engine->_version < kVersionV2_0_6);
 	_tickNesting = 0;
 	_bkgTransparent = false;
 	_debugProcSet = false;
@@ -528,7 +534,7 @@ bool SpriteLibrary_v1_2::spriteInitLibrary(uint16 mode) {
 	_zoomOffsetX = 0;
 	_zoomOffsetY = 0;
 	_rubberBandActive = false;
-	_userClipBox = Common::Rect();
+	_userClipBox = Common::Rect32();
 	_fillColor = 0;
 	_composeBuffer = nullptr;
 	_composeBufferCapacity = 0;
@@ -536,12 +542,12 @@ bool SpriteLibrary_v1_2::spriteInitLibrary(uint16 mode) {
 	_topmostSprite = 0;
 	_tickCursor = 0;
 	_spriteCount = 0;
-	_clipRect = Common::Rect();
+	_clipRect = Common::Rect32();
 	_scrollX = 0;
 	_scrollY = 0;
 	_scrollPosX = 0;
 	_scrollPosY = 0;
-	_scrollBox = Common::Rect();
+	_scrollBox = Common::Rect32();
 	_scrollSurface = nullptr;
 	_tileBackground = nullptr;
 	_hasLogicalPalette = false;
@@ -555,24 +561,24 @@ bool SpriteLibrary_v1_2::spriteInitLibrary(uint16 mode) {
 	_initialized = true;
 
 	Display *display = engine()->display();
-	int16 screenWidth = display->width();
-	int16 screenHeight = display->height();
+	int32 screenWidth = _engine->wrapCoordinate(display->width());
+	int32 screenHeight = _engine->wrapCoordinate(display->height());
 
-	display->setViewportOrigin(screenWidth / 2, screenHeight / 2);
+	display->setViewportOrigin((int16)(screenWidth / 2), (int16)(screenHeight / 2));
 
 	if (_engine->_version >= kVersionV1_2_12) {
-		_screenRect.left = (int16)((1 - screenWidth) / 2);
-		_screenRect.top = (int16)((1 - screenHeight) / 2);
-		_screenRect.right = (int16)(_screenRect.left + screenWidth);
-		_screenRect.bottom = (int16)(_screenRect.top + screenHeight);
+		_screenRect.left = _engine->wrapCoordinate((1 - screenWidth) / 2);
+		_screenRect.top = _engine->wrapCoordinate((1 - screenHeight) / 2);
+		_screenRect.right = _engine->wrapCoordinate(_screenRect.left + screenWidth);
+		_screenRect.bottom = _engine->wrapCoordinate(_screenRect.top + screenHeight);
 		_scrollRegion = _screenRect;
 		spriteSetBackground(nullptr, false, 0, nullptr);
 	} else {
 		_clipRect.right = screenWidth;
 		_clipRect.bottom = screenHeight;
-		_scrollX = (screenWidth - 1) / 2;
-		_scrollY = (screenHeight - 1) / 2;
-		_clipRect.translate(-_scrollX, -_scrollY);
+		_scrollX = _engine->wrapCoordinate((screenWidth - 1) / 2);
+		_scrollY = _engine->wrapCoordinate((screenHeight - 1) / 2);
+		translateRect(_clipRect, -_scrollX, -_scrollY);
 	}
 
 	initQueueRecordSizeTable();
@@ -585,7 +591,7 @@ bool SpriteLibrary_v1_2::createComposeBuffer() {
 	if (!_composeBuffer)
 		return false;
 
-	_composeBufferCapacity = (uint32)READ_LE_UINT16(_composeBuffer + TG_SPR_V1_2_BITMAP_PITCH_OFFSET) * READ_LE_UINT16(_composeBuffer + TG_SPR_BITMAP_HEIGHT_OFFSET) + TG_SPR_V1_2_BITMAP_HEADER_SIZE;
+	_composeBufferCapacity = (uint32)bitmapPitch(_composeBuffer) * bitmapHeight(_composeBuffer) + bitmapHeaderSize();
 	return true;
 }
 
@@ -599,16 +605,16 @@ void SpriteLibrary_v1_2::computeClipRect() {
 	_clipRect.left = 0;
 
 	if (_backgroundBitmap) {
-		_clipRect.right = (int16)READ_LE_UINT16(_backgroundBitmap + TG_SPR_BITMAP_WIDTH_OFFSET);
-		_clipRect.bottom = (int16)READ_LE_UINT16(_backgroundBitmap + TG_SPR_BITMAP_HEIGHT_OFFSET);
+		_clipRect.right = _engine->wrapCoordinate(bitmapWidth(_backgroundBitmap));
+		_clipRect.bottom = _engine->wrapCoordinate(bitmapHeight(_backgroundBitmap));
 	} else {
-		_clipRect.right = engine()->display()->width();
-		_clipRect.bottom = engine()->display()->height();
+		_clipRect.right = _engine->wrapCoordinate(engine()->display()->width());
+		_clipRect.bottom = _engine->wrapCoordinate(engine()->display()->height());
 	}
 
-	_scrollX = (_clipRect.right - 1) / 2;
-	_scrollY = (_clipRect.bottom - 1) / 2;
-	_clipRect.translate(-_scrollX, -_scrollY);
+	_scrollX = _engine->wrapCoordinate((_clipRect.right - 1) / 2);
+	_scrollY = _engine->wrapCoordinate((_clipRect.bottom - 1) / 2);
+	translateRect(_clipRect, -_scrollX, -_scrollY);
 
 	if (_engine->_version >= kVersionV1_2_12)
 		_backupRect = _clipRect;
@@ -621,7 +627,7 @@ void SpriteLibrary_v1_2::computeClipRect() {
 		if (_engine->_version >= kVersionV2_0_1) {
 			intersectRectLocal(_clipRect, _userClipBox, _clipRect);
 		} else {
-			Common::Rect intersection;
+			Common::Rect32 intersection;
 			intersectRects(_clipRect, _userClipBox, intersection);
 			_clipRect = intersection;
 		}
@@ -634,7 +640,7 @@ void SpriteLibrary_v1_2::computeClipRect() {
 		setScrollRegion(_scrollBox);
 }
 
-void SpriteLibrary_v1_2::setScrollRegion(const Common::Rect &box) {
+void SpriteLibrary_v1_2::setScrollRegion(const Common::Rect32 &box) {
 	if (box.right > box.left && box.bottom > box.top) {
 		intersectRectLocal(_screenRect, box, _scrollRegion);
 		intersectRectLocal(_scrollRegion, _clipRect, _scrollRegion);
@@ -730,6 +736,30 @@ void SpriteLibrary_v1_2::initQueueRecordSizeTable() {
 		_queueCommandSizeTable[kSprV1_2OpSetPosition] = 0x0A;
 		_queueCommandSizeTable[kSprV1_2_7OpSetRange] = 0x0C;
 	}
+
+	if (_engine->is32Bit()) {
+		_queueCommandSizeTable[kSprV1_2OpPlayRange] = 0x16;
+		_queueCommandSizeTable[kSprV1_2OpMultiCel] = 0x2E;
+		_queueCommandSizeTable[kSprV1_2OpQuadPath] = 0x3C;
+		_queueCommandSizeTable[kSprV1_2OpLoop] = 0x0E;
+		_queueCommandSizeTable[kSprV1_2OpFlip] = 0x16;
+		_queueCommandSizeTable[kSprV1_2OpLinearMove] = 0x2C;
+		_queueCommandSizeTable[kSprV1_2OpDelayedMove] = 0x0E;
+		_queueCommandSizeTable[kSprV1_2OpWait] = 8;
+		_queueCommandSizeTable[kSprV1_2OpSetPosition] = 0x0E;
+		_queueCommandSizeTable[kSprV1_2OpTimingMode] = 6;
+		_queueCommandSizeTable[kSprV1_2_7OpSetActive] = 6;
+		_queueCommandSizeTable[kSprV1_2_7OpFrameInterval] = 8;
+		_queueCommandSizeTable[kSprV1_2_7OpSetRange] = 0x12;
+		_queueCommandSizeTable[kSprV1_2_7OpMoveInterval] = 0x0C;
+		_queueCommandSizeTable[kSprV1_2_7OpShowFrame] = 6;
+		_queueCommandSizeTable[kSprV1_2_7OpReserved19] = 6;
+		_queueCommandSizeTable[kSprV1_2_7OpHostEvent] = 2;
+		_queueCommandSizeTable[kSprV1_2_7OpHostEventPayload] = 6;
+		_queueCommandSizeTable[kSprV1_2_7OpHostEventFixed] = 0x22;
+		_queueCommandSizeTable[kSprV1_2_7OpMovieFrame] = 0x10;
+		_queueCommandSizeTable[kSprV2_0_6OpSwapOrder] = 0x0C;
+	}
 }
 
 void SpriteLibrary_v1_2::spriteResetLibrary() {
@@ -747,10 +777,10 @@ void SpriteLibrary_v1_2::spriteResetLibrary() {
 		_scrollPosY = 0;
 	}
 
-	_userClipBox = Common::Rect();
+	_userClipBox = Common::Rect32();
 
 	if (_engine->_version >= kVersionV1_2_12) {
-		_scrollBox = Common::Rect();
+		_scrollBox = Common::Rect32();
 		_scrollRegion = _screenRect;
 		_backupRect = _screenRect;
 	}
@@ -793,8 +823,8 @@ uint16 SpriteLibrary_v1_2::callDebugProc(uint16 sprite) {
 	return 0;
 }
 
-uint16 SpriteLibrary_v1_2::spriteCreate(int16 level, const CelReference &cel) {
-	uint16 sprite = spriteObjectAlloc(level);
+uint16 SpriteLibrary_v1_2::spriteCreate(int32 level, const CelReference &cel) {
+	uint16 sprite = spriteObjectAlloc(_engine->wrapCoordinate(level));
 	if (sprite == 0)
 		return 0;
 
@@ -804,7 +834,7 @@ uint16 SpriteLibrary_v1_2::spriteCreate(int16 level, const CelReference &cel) {
 			created->active = 1;
 	}
 
-	if (!cel.bitmap && cel.id == 0)
+	if (!cel.bitmap && (cel.id == 0 || _engine->is32Bit()))
 		return sprite;
 
 	SpriteObject_v1_2 *object = findSprite(sprite, "spriteCreate");
@@ -848,7 +878,7 @@ uint16 SpriteLibrary_v1_2::spriteCopy(uint16 sprite) {
 	object->queueEnd = nullptr;
 
 	if (source->queueStart) {
-		if (!spriteSetQueue(copy, source->queueStart, (uint16)(source->queueEnd - source->queueStart), source->queueTag)) {
+		if (!spriteSetQueue(copy, source->queueStart, _engine->wrapSize((int32)(source->queueEnd - source->queueStart)), source->queueTag)) {
 			spriteDestroy(copy, false, false);
 			return 0;
 		}
@@ -989,7 +1019,7 @@ void SpriteLibrary_v1_2::spriteReplaceBitmap(uint16 sprite, const CelReference &
 	bool replaced = false;
 	for (uint16 i = 0; i < object->frames.size(); i++) {
 		bool same;
-		if (oldCel.bitmap)
+		if (oldCel.bitmap || _engine->is32Bit())
 			same = (object->frames[i] == oldCel.bitmap);
 		else
 			same = (!object->frames[i] && object->frameIds[i] == oldCel.id);
@@ -1039,12 +1069,13 @@ void SpriteLibrary_v1_2::spriteReplaceBitmap(uint16 sprite, const CelReference &
 	renderSpriteToSurface(sprite);
 }
 
-void SpriteLibrary_v1_2::spriteShow(uint16 sprite, uint16 frame, bool refresh) {
+void SpriteLibrary_v1_2::spriteShow(uint16 sprite, int32 frame, bool refresh) {
 	SpriteObject_v1_2 *object = findSprite(sprite, "spriteShow");
 	if (!object)
 		return;
 
-	if (object->visible && object->currentFrameIndex == frame)
+	uint32 index = _engine->wrapSize(frame);
+	if (object->visible && object->currentFrameIndex == index)
 		return;
 
 	if (_engine->_version >= kVersionV1_2_7)
@@ -1055,8 +1086,8 @@ void SpriteLibrary_v1_2::spriteShow(uint16 sprite, uint16 frame, bool refresh) {
 	if (_engine->_version >= kVersionV1_2_3_1)
 		object->multipartValid = false;
 
-	if (object->frames.size() > frame) {
-		object->nextFrameIndex = frame;
+	if (object->frames.size() > index) {
+		object->nextFrameIndex = index;
 		object->framePending = true;
 	} else if (_engine->_version >= kVersionV1_2_3_2 && !object->currentFrame) {
 		object->nextFrameIndex = object->currentFrameIndex;
@@ -1067,11 +1098,11 @@ void SpriteLibrary_v1_2::spriteShow(uint16 sprite, uint16 frame, bool refresh) {
 		renderSpriteToSurface(sprite);
 }
 
-void SpriteLibrary_v1_2::spriteSetPosition(uint16 sprite, int16 x, int16 y, uint16 relative) {
-	updateSpritePosition(sprite, x, y, relative);
+void SpriteLibrary_v1_2::spriteSetPosition(uint16 sprite, int32 x, int32 y, int32 relative) {
+	updateSpritePosition(sprite, x, y, (_engine->wrapSize(relative) != 0) ? 1 : 0);
 }
 
-void SpriteLibrary_v1_2::spriteOffset(uint16 sprite, int16 deltaX, int16 deltaY) {
+void SpriteLibrary_v1_2::spriteOffset(uint16 sprite, int32 deltaX, int32 deltaY) {
 	updateSpritePosition(sprite, deltaX, deltaY, 1);
 
 	SpriteObject_v1_2 *object = findSprite(sprite, "spriteOffset");
@@ -1087,17 +1118,24 @@ void SpriteLibrary_v1_2::spriteOffset(uint16 sprite, int16 deltaX, int16 deltaY)
 		linearMoveOffset = 0x12;
 	}
 
+	if (_engine->is32Bit()) {
+		quadPathOffset = 0x24;
+		linearMoveOffset = 0x1C;
+	}
+
+	uint16 size = queueFieldSize();
+
 	switch (READ_LE_UINT16(command)) {
 	case kSprV1_2OpQuadPath:
-		WRITE_LE_UINT16(command + quadPathOffset, (uint16)(READ_LE_UINT16(command + quadPathOffset) + deltaX));
-		WRITE_LE_UINT16(command + quadPathOffset + 2, (uint16)(READ_LE_UINT16(command + quadPathOffset + 2) + deltaY));
-		WRITE_LE_UINT16(command + quadPathOffset + 4, (uint16)(READ_LE_UINT16(command + quadPathOffset + 4) + deltaX));
-		WRITE_LE_UINT16(command + quadPathOffset + 6, (uint16)(READ_LE_UINT16(command + quadPathOffset + 6) + deltaY));
+		addQueueField(command + quadPathOffset, deltaX);
+		addQueueField(command + quadPathOffset + size, deltaY);
+		addQueueField(command + quadPathOffset + 2 * size, deltaX);
+		addQueueField(command + quadPathOffset + 3 * size, deltaY);
 		break;
 
 	case kSprV1_2OpLinearMove:
-		WRITE_LE_UINT16(command + linearMoveOffset, (uint16)(READ_LE_UINT16(command + linearMoveOffset) + deltaX));
-		WRITE_LE_UINT16(command + linearMoveOffset + 2, (uint16)(READ_LE_UINT16(command + linearMoveOffset + 2) + deltaY));
+		addQueueField(command + linearMoveOffset, deltaX);
+		addQueueField(command + linearMoveOffset + size, deltaY);
 		break;
 
 	default:
@@ -1110,7 +1148,9 @@ void SpriteLibrary_v1_2::spriteSetPriority(uint16 sprite, uint16 mode) {
 	if (!object)
 		return;
 
-	if (_engine->_version >= kVersionV1_2_12)
+	if (_engine->is32Bit())
+		object->timingMode = (mode != 0) ? 1 : 0;
+	else if (_engine->_version >= kVersionV1_2_12)
 		object->timingMode = (byte)(mode & 1);
 	else
 		object->timingMode = (byte)mode;
@@ -1159,7 +1199,9 @@ void SpriteLibrary_v1_2::spriteSetTopMost(uint16 sprite) {
 		object->framePending = framePending;
 }
 
-void SpriteLibrary_v1_2::spriteSetLevel(uint16 sprite, int16 level) {
+void SpriteLibrary_v1_2::spriteSetLevel(uint16 sprite, int32 level) {
+	level = _engine->wrapCoordinate(level);
+
 	int16 index = findSpriteIndex(sprite);
 	if (index < 0)
 		return;
@@ -1288,7 +1330,7 @@ void SpriteLibrary_v1_2::spriteGetInfo(uint16 sprite, SpriteInfo_v1_2 &info) {
 	info.currentCommand = object->queueCurrent;
 }
 
-bool SpriteLibrary_v1_2::spriteGetBounds(uint16 sprite, Common::Rect &bounds) {
+bool SpriteLibrary_v1_2::spriteGetBounds(uint16 sprite, Common::Rect32 &bounds) {
 	if (sprite == 0)
 		return false;
 
@@ -1299,12 +1341,12 @@ bool SpriteLibrary_v1_2::spriteGetBounds(uint16 sprite, Common::Rect &bounds) {
 	bounds = object->boundingBox;
 
 	if (_engine->_version >= kVersionV1_2_12 && object->scrollable)
-		bounds.translate(-_scrollPosX, -_scrollPosY);
+		translateRect(bounds, -_scrollPosX, -_scrollPosY);
 
 	return true;
 }
 
-bool SpriteLibrary_v1_2::spriteGetPosition(uint16 sprite, int16 &x, int16 &y) {
+bool SpriteLibrary_v1_2::spriteGetPosition(uint16 sprite, int32 &x, int32 &y) {
 	if (sprite == 0)
 		return false;
 
@@ -1325,7 +1367,7 @@ uint16 SpriteLibrary_v1_2::spriteIsVisible(uint16 sprite) {
 	return object->visible ? 1 : 0;
 }
 
-void SpriteLibrary_v1_2::spriteSetBackground(byte *background, bool noClear, uint16 colorWord, Common::Rect *outClipRect) {
+void SpriteLibrary_v1_2::spriteSetBackground(byte *background, bool noClear, uint16 colorWord, Common::Rect32 *outClipRect) {
 	_backgroundBitmap = nullptr;
 
 	if (_engine->_version >= kVersionV1_2_12) {
@@ -1357,30 +1399,30 @@ void SpriteLibrary_v1_2::spriteSetBackground(byte *background, bool noClear, uin
 		*outClipRect = _clipRect;
 }
 
-void SpriteLibrary_v1_2::spriteSetClipBox(const Common::Rect *box) {
+void SpriteLibrary_v1_2::spriteSetClipBox(const Common::Rect32 *box) {
 	if (box) {
 		_userClipBox = *box;
 
 		if (_engine->_version >= kVersionV1_2_7_3 && _engine->_version != kVersionV1_2_8) {
 			if (_userClipBox.left < _userClipBox.right && _userClipBox.top < _userClipBox.bottom) {
-				_userClipBox.right++;
-				_userClipBox.bottom++;
+				_userClipBox.right = _engine->wrapCoordinate(_userClipBox.right + 1);
+				_userClipBox.bottom = _engine->wrapCoordinate(_userClipBox.bottom + 1);
 			}
 		} else {
 			_clipRect = _userClipBox;
 		}
 	} else {
-		_userClipBox = Common::Rect();
+		_userClipBox = Common::Rect32();
 	}
 
 	computeClipRect();
 }
 
-bool SpriteLibrary_v1_2::spriteSetZoom(uint16 factor, int16 panX, int16 panY) {
+bool SpriteLibrary_v1_2::spriteSetZoom(uint16 factor, int32 panX, int32 panY) {
 	bool previous = _zoomActive;
 
-	_zoomOffsetX = (int16)((int32)panX * (int16)factor - 1);
-	_zoomOffsetY = (int16)((int32)panY * (int16)factor - 1);
+	_zoomOffsetX = _engine->wrapCoordinate(panX * _engine->wrapCoordinate(factor) - 1);
+	_zoomOffsetY = _engine->wrapCoordinate(panY * _engine->wrapCoordinate(factor) - 1);
 	_zoomFactor = factor;
 
 	_zoomActive = (factor != 0 && (factor != 1 || panX != 0 || panY != 0));
@@ -1394,8 +1436,11 @@ bool SpriteLibrary_v1_2::spriteSetZoom(uint16 factor, int16 panX, int16 panY) {
 	return _zoomActive != previous;
 }
 
-void SpriteLibrary_v1_2::spriteSetStretch(uint16 flag) {
-	_stretch = ((flag & 0xFF) != 0);
+void SpriteLibrary_v1_2::spriteSetStretch(int32 flag) {
+	if (_engine->is32Bit())
+		_stretch = (flag != 0);
+	else
+		_stretch = ((flag & 0xFF) != 0);
 }
 
 void SpriteLibrary_v1_2::spriteSetMessageProc(bool set) {
@@ -1423,17 +1468,19 @@ void SpriteLibrary_v1_2::spriteSetQueueDoneProc(bool enabled) {
 	_queueDoneProcSet = enabled;
 }
 
-uint16 SpriteLibrary_v1_2::spriteSetSendMsg(uint16 flag) {
+uint16 SpriteLibrary_v1_2::spriteSetSendMsg(int32 flag) {
 	uint16 previous = _hostEventsSuppressed ? 0 : 1;
-	_hostEventsSuppressed = (flag == 0);
+	_hostEventsSuppressed = (_engine->wrapSize(flag) == 0);
 	return previous;
 }
 
-void SpriteLibrary_v1_2::spriteSetVarTable(const uint16 *table) {
+void SpriteLibrary_v1_2::spriteSetVarTable(const VariableTable_v1_2 *table) {
 	_variableTable = table;
 }
 
-void SpriteLibrary_v1_2::spriteSetSync(uint16 flag) {
+void SpriteLibrary_v1_2::spriteSetSync(int32 flag) {
+	flag = _engine->wrapSize(flag);
+
 	if (flag == 0 && _syncFlag == 0)
 		return;
 
@@ -1443,7 +1490,7 @@ void SpriteLibrary_v1_2::spriteSetSync(uint16 flag) {
 		renderRect(_clipRect);
 }
 
-byte *SpriteLibrary_v1_2::callStreamProc(uint16 sprite, uint16 id, uint16 release) {
+byte *SpriteLibrary_v1_2::callStreamProc(uint16 sprite, int32 id, uint16 release) {
 	if (!_streamProcSet)
 		return nullptr;
 
@@ -1474,7 +1521,7 @@ byte *SpriteLibrary_v1_2::callStreamProc(uint16 sprite, uint16 id, uint16 releas
 	return result;
 }
 
-byte *SpriteLibrary_v1_2::getCelBitmap(uint16 id, uint16 sprite) {
+byte *SpriteLibrary_v1_2::getCelBitmap(int32 id, uint16 sprite) {
 	byte *bitmap = findBitmapInCelCache(id, sprite);
 	if (bitmap)
 		return bitmap;
@@ -1490,7 +1537,7 @@ byte *SpriteLibrary_v1_2::getCelBitmap(uint16 id, uint16 sprite) {
 	return nullptr;
 }
 
-byte *SpriteLibrary_v1_2::findBitmapInCelCache(uint16 id, uint16 sprite) {
+byte *SpriteLibrary_v1_2::findBitmapInCelCache(int32 id, uint16 sprite) {
 	SpriteObject_v1_2 *object = findSprite(sprite, "findBitmapInCelCache");
 	if (!object || object->celCacheCount == 0 || !object->celCache)
 		return nullptr;
@@ -1511,7 +1558,7 @@ byte *SpriteLibrary_v1_2::findBitmapInCelCache(uint16 id, uint16 sprite) {
 	return nullptr;
 }
 
-bool SpriteLibrary_v1_2::addBitmapToCelCache(uint16 sprite, byte *bitmap, uint16 id) {
+bool SpriteLibrary_v1_2::addBitmapToCelCache(uint16 sprite, byte *bitmap, int32 id) {
 	SpriteObject_v1_2 *object = findSprite(sprite, "addBitmapToCelCache");
 	if (!object)
 		return false;
@@ -1542,7 +1589,7 @@ bool SpriteLibrary_v1_2::addBitmapToCelCache(uint16 sprite, byte *bitmap, uint16
 	return true;
 }
 
-void SpriteLibrary_v1_2::releaseCachedBitmap(uint16 sprite, uint16 id) {
+void SpriteLibrary_v1_2::releaseCachedBitmap(uint16 sprite, int32 id) {
 	callStreamProc(sprite, id, 1);
 }
 
@@ -1566,6 +1613,10 @@ void SpriteLibrary_v1_2::releaseAllCachedBitmaps(uint16 sprite) {
 }
 
 SpriteLibrary_v1_2_4::SpriteLibrary_v1_2_4(TopgunEngine_v1_2 *engine) : SpriteLibrary_v1_2(engine) {
+	for (int i = 0; i < TG_DISPLAY_NUM_PALETTE_ENTRIES; i++) {
+		_shadowColorTable[i] = (byte)i;
+		_hiliteColorTable[i] = (byte)i;
+	}
 }
 
 SpriteLibrary_v1_2_4::~SpriteLibrary_v1_2_4() {
@@ -1586,6 +1637,8 @@ void SpriteLibrary_v1_2_4::spriteBreakLoops(uint16 sprite, uint16 flag) {
 
 	if (_engine->_version < kVersionV1_2_4)
 		object->loopsDisabled = true;
+	else if (_engine->is32Bit())
+		object->loopsDisabled = (flag != 0);
 	else if (_engine->_version >= kVersionV1_2_12)
 		object->loopsDisabled = ((flag & 1) != 0);
 	else
@@ -1597,7 +1650,9 @@ void SpriteLibrary_v1_2_4::spriteSetPickMode(uint16 sprite, uint16 wholeBox, uin
 	if (!object)
 		return;
 
-	if (_engine->_version >= kVersionV1_2_12)
+	if (_engine->is32Bit())
+		object->pickWholeBox = (wholeBox != 0);
+	else if (_engine->_version >= kVersionV1_2_12)
 		object->pickWholeBox = ((wholeBox & 1) != 0);
 	else
 		object->pickWholeBox = ((wholeBox & 0xFF) != 0);
@@ -1651,7 +1706,7 @@ void SpriteLibrary_v1_2_4::spriteSkipMessage(uint16 sprite, uint16 count) {
 	}
 }
 
-uint16 SpriteLibrary_v1_2_4::spriteGetExtraId(uint16 sprite) {
+int32 SpriteLibrary_v1_2_4::spriteGetExtraId(uint16 sprite) {
 	SpriteObject_v1_2 *object = findSprite(sprite, "spriteGetExtraId");
 	if (!object)
 		return 0;
@@ -1659,7 +1714,7 @@ uint16 SpriteLibrary_v1_2_4::spriteGetExtraId(uint16 sprite) {
 	return object->extraId;
 }
 
-void SpriteLibrary_v1_2_4::spriteSetExtraId(uint16 sprite, uint16 extraId) {
+void SpriteLibrary_v1_2_4::spriteSetExtraId(uint16 sprite, int32 extraId) {
 	SpriteObject_v1_2 *object = findSprite(sprite, "spriteSetExtraId");
 	if (!object)
 		return;
@@ -1667,15 +1722,15 @@ void SpriteLibrary_v1_2_4::spriteSetExtraId(uint16 sprite, uint16 extraId) {
 	object->extraId = extraId;
 }
 
-uint16 SpriteLibrary_v1_2_4::spriteGetNumCels(uint16 sprite) {
+int32 SpriteLibrary_v1_2_4::spriteGetNumCels(uint16 sprite) {
 	SpriteObject_v1_2 *object = findSprite(sprite, "spriteGetNumCels");
 	if (!object)
 		return 0;
 
-	return (uint16)object->frames.size();
+	return _engine->wrapSize(object->frames.size());
 }
 
-void SpriteLibrary_v1_2_4::spriteSetSpriteClipBox(uint16 sprite, const Common::Rect *box) {
+void SpriteLibrary_v1_2_4::spriteSetSpriteClipBox(uint16 sprite, const Common::Rect32 *box) {
 	SpriteObject_v1_2 *object = findSprite(sprite, "spriteSetSpriteClipBox");
 	if (!object)
 		return;
@@ -1685,7 +1740,7 @@ void SpriteLibrary_v1_2_4::spriteSetSpriteClipBox(uint16 sprite, const Common::R
 		object->clipBox = *box;
 	} else {
 		object->hasClipBox = false;
-		object->clipBox = Common::Rect();
+		object->clipBox = Common::Rect32();
 	}
 }
 
@@ -1706,12 +1761,89 @@ uint16 SpriteLibrary_v1_2_4::spriteIsValid(uint16 sprite) {
 	return (findSpriteIndex(sprite) >= 0) ? 1 : 0;
 }
 
-Common::Point SpriteLibrary_v1_2_4::spriteLinePoint(uint16 step, uint16 total, int16 x0, int16 y0, int16 x1, int16 y1) {
+Common::Point32 SpriteLibrary_v1_2_4::spriteLinePoint(int32 step, int32 total, int32 x0, int32 y0, int32 x1, int32 y1) {
 	return computeLinePoint(step, total, x0, y0, x1, y1);
 }
 
-Common::Point SpriteLibrary_v1_2_4::spriteCurvePoint(uint16 step, uint16 steps, int16 x0, int16 y0, int16 viaX, int16 viaY, int16 endX, int16 endY) {
+Common::Point32 SpriteLibrary_v1_2_4::spriteCurvePoint(int32 step, int32 steps, int32 x0, int32 y0, int32 viaX, int32 viaY, int32 endX, int32 endY) {
 	return computeQuadCurvePoint(step, steps, x0, y0, viaX, viaY, endX, endY);
+}
+
+void SpriteLibrary_v1_2_4::spriteSetColorMap(uint16 sprite, const byte *colorMap) {
+	SpriteObject_v1_2 *object = findSprite(sprite, "spriteSetColorMap");
+	if (!object)
+		return;
+
+	object->colorMap = colorMap;
+}
+
+void SpriteLibrary_v1_2_4::spriteSetSpotColor(byte color) {
+	_spotColor = color;
+}
+
+uint16 SpriteLibrary_v1_2_4::findSpriteById(int32 id) {
+	for (uint16 i = 0; i < _spriteCount; i++) {
+		SpriteObject_v1_2 *object = lookupSprite(_spriteTable[i]);
+		if (object && object->id == id)
+			return _spriteTable[i];
+	}
+
+	return 0;
+}
+
+void SpriteLibrary_v1_2_4::moveSpriteInOrder(uint16 sprite, uint16 other, int32 above) {
+	int16 index = findSpriteIndex(sprite);
+	if (index < 0)
+		return;
+
+	SpriteObject_v1_2 *object = findSprite(sprite, "moveSpriteInOrder");
+	if (!object)
+		return;
+
+	int32 slot;
+	if (other != 0) {
+		slot = findSpriteIndex(other);
+		if (slot < 0)
+			return;
+
+		if (above != 0 && slot < index)
+			slot++;
+		else if (above == 0 && slot > index)
+			slot--;
+	} else if (above != 0) {
+		if (_spriteCount - 1 == index)
+			return;
+
+		slot = index + 1;
+	} else {
+		if (index == 0)
+			return;
+
+		slot = index - 1;
+	}
+
+	SpriteObject_v1_2 *occupant = findSprite(_spriteTable[slot], "moveSpriteInOrder");
+	if (!occupant)
+		return;
+
+	if (above != 0 && _topmostSprite == _spriteTable[slot])
+		_topmostSprite = sprite;
+
+	object->level = occupant->level;
+
+	if (slot >= index) {
+		if (_tickNesting != 0 && _tickCursor > index && _tickCursor <= slot)
+			_tickCursor--;
+
+		memmove(&_spriteTable[index], &_spriteTable[index + 1], (slot - index) * sizeof(uint16));
+	} else {
+		if (_tickNesting != 0 && _tickCursor >= slot && _tickCursor < index)
+			_tickCursor++;
+
+		memmove(&_spriteTable[slot + 1], &_spriteTable[slot], (index - slot) * sizeof(uint16));
+	}
+
+	_spriteTable[slot] = sprite;
 }
 
 } // End of namespace Topgun

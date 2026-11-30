@@ -248,15 +248,17 @@ uint8 UtilsLibrary::detectProcessorType() {
 	return 4;
 }
 
-int16 UtilsLibrary::normalizeAngle(int16 angle) {
-	int16 result = angle % TG_UTILS_ANGLE_FULL_TURN;
+int32 UtilsLibrary::normalizeAngle(int32 angle) {
+	int32 result = _engine->wrapCoordinate(angle) % TG_UTILS_ANGLE_FULL_TURN;
 	if (result < 0)
 		result += TG_UTILS_ANGLE_FULL_TURN;
 
 	return result;
 }
 
-int16 UtilsLibrary::getQuadrant(int16 angle) {
+int32 UtilsLibrary::getQuadrant(int32 angle) {
+	angle = _engine->wrapCoordinate(angle);
+
 	if (angle < TG_UTILS_ANGLE_QUARTER_TURN)
 		return 0;
 
@@ -269,13 +271,13 @@ int16 UtilsLibrary::getQuadrant(int16 angle) {
 	return 3;
 }
 
-int16 UtilsLibrary::sine(int16 angle) {
+int32 UtilsLibrary::sine(int32 angle) {
 	angle = normalizeAngle(angle);
 	bool negative = (angle >= TG_UTILS_ANGLE_HALF_TURN);
 	if (negative)
 		angle -= TG_UTILS_ANGLE_HALF_TURN;
 
-	int16 index = angle % TG_UTILS_ANGLE_QUARTER_TURN;
+	int32 index = angle % TG_UTILS_ANGLE_QUARTER_TURN;
 	if (angle >= TG_UTILS_ANGLE_QUARTER_TURN)
 		index = TG_UTILS_ANGLE_QUARTER_TURN - index;
 
@@ -283,9 +285,9 @@ int16 UtilsLibrary::sine(int16 angle) {
 	return negative ? -value : value;
 }
 
-int16 UtilsLibrary::cosine(int16 angle) {
-	angle = normalizeAngle(angle - TG_UTILS_ANGLE_QUARTER_TURN);
-	int16 index = angle % TG_UTILS_ANGLE_QUARTER_TURN;
+int32 UtilsLibrary::cosine(int32 angle) {
+	angle = normalizeAngle((int32)((uint32)angle - TG_UTILS_ANGLE_QUARTER_TURN));
+	int32 index = angle % TG_UTILS_ANGLE_QUARTER_TURN;
 	bool negative = (angle < TG_UTILS_ANGLE_HALF_TURN);
 	if (!negative)
 		angle -= TG_UTILS_ANGLE_HALF_TURN;
@@ -297,14 +299,16 @@ int16 UtilsLibrary::cosine(int16 angle) {
 	return negative ? -value : value;
 }
 
-int32 UtilsLibrary::tangent(int16 angle) {
+int32 UtilsLibrary::tangent(int32 angle) {
 	angle = normalizeAngle(angle);
 	bool negative = (angle > TG_UTILS_ANGLE_HALF_TURN);
 	if (negative)
 		angle -= TG_UTILS_ANGLE_HALF_TURN;
 
 	int32 value;
-	if (angle == TG_UTILS_ANGLE_HALF_TURN) {
+	if (angle == TG_UTILS_ANGLE_HALF_TURN && _engine->is32Bit()) {
+		value = TG_UTILS_V2_0_6_TANGENT_PAST_END;
+	} else if (angle == TG_UTILS_ANGLE_HALF_TURN) {
 		// One entry past the end of the tangent table: Monty Python, Ace Ventura and Virgil Reality read the first two
 		// sine table values, the other games read out of bounds data
 		if (_engine->_version >= kVersionV1_2_3_2 && _engine->_version < kVersionV1_2_12)
@@ -318,12 +322,12 @@ int32 UtilsLibrary::tangent(int16 angle) {
 	return negative ? -value : value;
 }
 
-int16 UtilsLibrary::getAngle(int16 y, int16 x) {
-	long double radians = atan2((long double)y, (long double)x);
+int32 UtilsLibrary::getAngle(int32 y, int32 x) {
+	long double radians = atan2((long double)_engine->wrapCoordinate(y), (long double)_engine->wrapCoordinate(x));
 	long double scaled = radians * (long double)TG_UTILS_ANGLE_SCALE;
-	int16 angle = 0;
+	int32 angle = 0;
 	if (scaled >= (long double)INT64_MIN && scaled < (long double)INT64_MAX + 1)
-		angle = (int16)(int64)scaled;
+		angle = _engine->wrapCoordinate((int32)(int64)scaled);
 	else
 		warning("UtilsLibrary::getAngle(): the angle is out of range");
 
@@ -333,7 +337,16 @@ int16 UtilsLibrary::getAngle(int16 y, int16 x) {
 	return angle;
 }
 
-uint16 UtilsLibrary::getIntersect(Common::Point *intersection, int16 x1, int16 y1, int16 x2, int16 y2, int16 x3, int16 y3, int16 x4, int16 y4) {
+uint16 UtilsLibrary::getIntersect(Common::Point32 *intersection, int32 x1, int32 y1, int32 x2, int32 y2, int32 x3, int32 y3, int32 x4, int32 y4) {
+	x1 = _engine->wrapCoordinate(x1);
+	y1 = _engine->wrapCoordinate(y1);
+	x2 = _engine->wrapCoordinate(x2);
+	y2 = _engine->wrapCoordinate(y2);
+	x3 = _engine->wrapCoordinate(x3);
+	y3 = _engine->wrapCoordinate(y3);
+	x4 = _engine->wrapCoordinate(x4);
+	y4 = _engine->wrapCoordinate(y4);
+
 	int16 kindA = (x2 == x1) ? -1 : ((y2 == y1) ? 1 : 0);
 	int16 kindB = (x4 == x3) ? -1 : ((y4 == y3) ? 1 : 0);
 	if (kindA == kindB && kindB != 0)
@@ -341,13 +354,13 @@ uint16 UtilsLibrary::getIntersect(Common::Point *intersection, int16 x1, int16 y
 
 	long double slopeAExtended = 0.0L;
 	if (kindA == 0)
-		slopeAExtended = (long double)(int16)(y1 - y2) / (long double)(int16)(x1 - x2);
+		slopeAExtended = (long double)_engine->wrapCoordinate((int32)((uint32)y1 - (uint32)y2)) / (long double)_engine->wrapCoordinate((int32)((uint32)x1 - (uint32)x2));
 
 	double slopeA = (double)slopeAExtended;
 
 	long double slopeBExtended = 0.0L;
 	if (kindB == 0)
-		slopeBExtended = (long double)(int16)(y3 - y4) / (long double)(int16)(x3 - x4);
+		slopeBExtended = (long double)_engine->wrapCoordinate((int32)((uint32)y3 - (uint32)y4)) / (long double)_engine->wrapCoordinate((int32)((uint32)x3 - (uint32)x4));
 
 	double slopeB = (double)slopeBExtended;
 
@@ -373,8 +386,8 @@ uint16 UtilsLibrary::getIntersect(Common::Point *intersection, int16 x1, int16 y
 	double interceptA = (double)((long double)y1 - (long double)x1 * (long double)slopeA);
 	double interceptB = (double)((long double)y3 - (long double)x3 * (long double)slopeB);
 
-	int16 resultX = 0;
-	int16 resultY = 0;
+	int32 resultX = 0;
+	int32 resultY = 0;
 	long double valueX = 0.0L;
 	long double valueY = 0.0L;
 	bool computeX = false;
@@ -409,7 +422,7 @@ uint16 UtilsLibrary::getIntersect(Common::Point *intersection, int16 x1, int16 y
 	// NaN and values that do not fit in 64 bits give 0
 	if (computeX) {
 		if (valueX >= (long double)INT64_MIN && valueX < (long double)INT64_MAX + 1)
-			resultX = (int16)(int64)valueX;
+			resultX = _engine->wrapCoordinate((int32)(int64)valueX);
 		else
 			warning("UtilsLibrary::getIntersect(): the X coordinate is out of range");
 	}
@@ -428,7 +441,7 @@ uint16 UtilsLibrary::getIntersect(Common::Point *intersection, int16 x1, int16 y
 
 	if (computeY) {
 		if (valueY >= (long double)INT64_MIN && valueY < (long double)INT64_MAX + 1)
-			resultY = (int16)(int64)valueY;
+			resultY = _engine->wrapCoordinate((int32)(int64)valueY);
 		else
 			warning("UtilsLibrary::getIntersect(): the Y coordinate is out of range");
 	}
@@ -438,29 +451,29 @@ uint16 UtilsLibrary::getIntersect(Common::Point *intersection, int16 x1, int16 y
 	return 1;
 }
 
-void UtilsLibrary::collide(int16 x1, int16 y1, int16 x2, int16 y2, int16 *speed1, int16 *angle1, int16 *speed2, int16 *angle2) {
+void UtilsLibrary::collide(int32 x1, int32 y1, int32 x2, int32 y2, int32 *speed1, int32 *angle1, int32 *speed2, int32 *angle2) {
 	if (*speed1 == 0 && *speed2 == 0)
 		return;
 
-	int16 axis;
+	int32 axis;
 	if (y1 == TG_UTILS_COLLIDE_AXIS_MARKER)
 		axis = x1;
 	else
-		axis = normalizeAngle(getAngle((int16)(x2 - x1), (int16)(y2 - y1)));
+		axis = normalizeAngle(getAngle((int32)((uint32)x2 - (uint32)x1), (int32)((uint32)y2 - (uint32)y1)));
 
-	*angle1 = (int16)(*angle1 - axis);
-	*angle2 = (int16)(*angle2 - axis);
+	*angle1 = _engine->wrapCoordinate((int32)((uint32)*angle1 - (uint32)axis));
+	*angle2 = _engine->wrapCoordinate((int32)((uint32)*angle2 - (uint32)axis));
 
-	int32 first = (int32)cosine(*angle1) * (int32)*speed1 / TG_UTILS_TRIG_SCALE;
-	int32 second = (int32)sine(*angle1) * (int32)*speed1 / TG_UTILS_TRIG_SCALE;
-	int32 third = (int32)cosine(*angle2) * (int32)*speed2 / TG_UTILS_TRIG_SCALE;
-	int32 fourth = (int32)sine(*angle2) * (int32)*speed2 / TG_UTILS_TRIG_SCALE;
+	int32 first = (int32)((uint32)cosine(*angle1) * (uint32)*speed1) / TG_UTILS_TRIG_SCALE;
+	int32 second = (int32)((uint32)sine(*angle1) * (uint32)*speed1) / TG_UTILS_TRIG_SCALE;
+	int32 third = (int32)((uint32)cosine(*angle2) * (uint32)*speed2) / TG_UTILS_TRIG_SCALE;
+	int32 fourth = (int32)((uint32)sine(*angle2) * (uint32)*speed2) / TG_UTILS_TRIG_SCALE;
 
 	int32 sum = (int32)((uint32)third * (uint32)third + (uint32)second * (uint32)second);
 	long double root = sqrt((long double)sum);
 	*speed1 = 0;
 	if (root >= (long double)INT64_MIN && root < (long double)INT64_MAX + 1)
-		*speed1 = (int16)(int64)root;
+		*speed1 = _engine->wrapCoordinate((int32)(int64)root);
 	else
 		warning("UtilsLibrary::collide(): the first speed is out of range");
 
@@ -468,32 +481,42 @@ void UtilsLibrary::collide(int16 x1, int16 y1, int16 x2, int16 y2, int16 *speed1
 	root = sqrt((long double)sum);
 	*speed2 = 0;
 	if (root >= (long double)INT64_MIN && root < (long double)INT64_MAX + 1)
-		*speed2 = (int16)(int64)root;
+		*speed2 = _engine->wrapCoordinate((int32)(int64)root);
 	else
 		warning("UtilsLibrary::collide(): the second speed is out of range");
 
-	long double radians = atan2((long double)second, (long double)third) * (long double)TG_UTILS_ANGLE_SCALE;
-	int16 newAngle = 0;
+	long double radians = atan2((long double)second, (long double)third);
+	if (_engine->is32Bit())
+		radians = radians * (long double)TG_UTILS_ANGLE_HALF_TURN / (long double)TG_UTILS_V2_0_6_COLLIDE_PI;
+	else
+		radians *= (long double)TG_UTILS_ANGLE_SCALE;
+
+	int32 newAngle = 0;
 	if (radians >= (long double)INT64_MIN && radians < (long double)INT64_MAX + 1)
-		newAngle = (int16)(int64)radians;
+		newAngle = _engine->wrapCoordinate((int32)(int64)radians);
 	else
 		warning("UtilsLibrary::collide(): the first angle is out of range");
 
-	*angle1 = normalizeAngle((int16)(newAngle + axis));
+	*angle1 = normalizeAngle((int32)((uint32)newAngle + (uint32)axis));
 
-	radians = atan2((long double)fourth, (long double)first) * (long double)TG_UTILS_ANGLE_SCALE;
+	radians = atan2((long double)fourth, (long double)first);
+	if (_engine->is32Bit())
+		radians = radians * (long double)TG_UTILS_ANGLE_HALF_TURN / (long double)TG_UTILS_V2_0_6_COLLIDE_PI;
+	else
+		radians *= (long double)TG_UTILS_ANGLE_SCALE;
+
 	newAngle = 0;
 	if (radians >= (long double)INT64_MIN && radians < (long double)INT64_MAX + 1)
-		newAngle = (int16)(int64)radians;
+		newAngle = _engine->wrapCoordinate((int32)(int64)radians);
 	else
 		warning("UtilsLibrary::collide(): the second angle is out of range");
 
-	*angle2 = normalizeAngle((int16)(newAngle + axis));
+	*angle2 = normalizeAngle((int32)((uint32)newAngle + (uint32)axis));
 }
 
-int32 UtilsLibrary::distance(int16 x1, int16 y1, int16 x2, int16 y2) {
-	int32 deltaX = (int16)(x2 - x1);
-	int32 deltaY = (int16)(y2 - y1);
+int32 UtilsLibrary::distance(int32 x1, int32 y1, int32 x2, int32 y2) {
+	int32 deltaX = _engine->wrapCoordinate((int32)((uint32)x2 - (uint32)x1));
+	int32 deltaY = _engine->wrapCoordinate((int32)((uint32)y2 - (uint32)y1));
 	int32 sum = (int32)((uint32)deltaX * (uint32)deltaX + (uint32)deltaY * (uint32)deltaY);
 	long double root = sqrt((long double)sum);
 	if (root >= (long double)INT64_MIN && root < (long double)INT64_MAX + 1)
@@ -504,7 +527,7 @@ int32 UtilsLibrary::distance(int16 x1, int16 y1, int16 x2, int16 y2) {
 	return 0;
 }
 
-int32 UtilsLibrary::squareRoot(int16 value) {
+int32 UtilsLibrary::squareRoot(int32 value) {
 	long double root = sqrt((long double)value);
 	if (root >= (long double)INT64_MIN && root < (long double)INT64_MAX + 1)
 		return (int32)(int64)root;
@@ -513,8 +536,8 @@ int32 UtilsLibrary::squareRoot(int16 value) {
 	return 0;
 }
 
-int16 UtilsLibrary::reflectAngle(int16 angle, int16 axis) {
-	return normalizeAngle((int16)(2 * axis - angle));
+int32 UtilsLibrary::reflectAngle(int32 angle, int32 axis) {
+	return normalizeAngle((int32)(2 * (uint32)axis - (uint32)angle));
 }
 
 void UtilsLibrary::copyHugeStr(char *destination, const char *source) {

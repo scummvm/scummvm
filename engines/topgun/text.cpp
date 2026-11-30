@@ -39,14 +39,14 @@
 
 namespace Topgun {
 
-TextObject_v1_2::TextObject_v1_2() : handle(0), id(0), font(nullptr), fontOwned(false), fontHandle(0), color(0), leadByteBuffered(false), leadByte(0) {
-	for (uint16 i = 0; i < TG_TEXT_V2_0_3_EDIT_RECORD_SIZE; i++)
+TextObject_v1_2::TextObject_v1_2() : handle(0), id(0), font(nullptr), fontOwned(false), fontHandle(0), color(0), leadByteBuffered(false), leadByte(0), revealLastChar(false) {
+	for (uint16 i = 0; i < TG_TEXT_V2_0_6_EDIT_RECORD_SIZE; i++)
 		edit[i] = 0;
 
-	for (uint16 i = 0; i < TG_TEXT_V1_2_1_HEADER_SIZE; i++)
+	for (uint16 i = 0; i < TG_TEXT_V2_0_6_HEADER_SIZE; i++)
 		data[i] = 0;
 
-	for (uint16 i = 0; i < TG_TEXT_V1_2_TEXT_SIZE; i++) {
+	for (uint16 i = 0; i < TG_TEXT_V2_0_6_TEXT_SIZE; i++) {
 		text[i] = 0;
 		undo[i] = 0;
 	}
@@ -102,7 +102,7 @@ TextObject_v1_2 *TopgunEngine_v1_2::textObjectFromHandle(uint16 handle) {
 	return _textObjects[handle - 1];
 }
 
-uint16 TopgunEngine_v1_2::createTextObject(uint16 id, const byte *data) {
+uint16 TopgunEngine_v1_2::createTextObject(int32 id, const byte *data) {
 	TextObject_v1_2 *object = new TextObject_v1_2();
 
 	uint16 handle = 0;
@@ -120,9 +120,11 @@ uint16 TopgunEngine_v1_2::createTextObject(uint16 id, const byte *data) {
 	}
 
 	object->handle = handle;
-	object->id = id;
+	object->id = wrapValue(id);
 	uint16 headerSize = TG_TEXT_V1_2_DATA_SIZE;
-	if (_version >= kVersionV2_0_2)
+	if (is32Bit())
+		headerSize = TG_TEXT_V2_0_6_HEADER_SIZE;
+	else if (_version >= kVersionV2_0_2)
 		headerSize = TG_TEXT_V2_0_2_HEADER_SIZE;
 	else if (_version >= kVersionV1_2_5)
 		headerSize = TG_TEXT_V1_2_4_HEADER_SIZE;
@@ -133,14 +135,24 @@ uint16 TopgunEngine_v1_2::createTextObject(uint16 id, const byte *data) {
 
 	memcpy(object->data, data, headerSize);
 
-	if (_version >= kVersionV1_2_3_2)
+	if (is32Bit())
+		object->color = (int32)READ_LE_UINT32(object->data + TG_TEXT_V2_0_6_HEADER_COLOR);
+	else if (_version >= kVersionV1_2_3_2)
 		object->color = READ_LE_UINT16(object->data + TG_TEXT_V1_2_4_HEADER_COLOR);
 	else if (_version >= kVersionV1_2_1)
 		object->color = READ_LE_UINT16(object->data + TG_TEXT_V1_2_DATA_COLOR);
 
-	const char *initialText = getStringFromId(READ_LE_UINT16(data + ((_version >= kVersionV1_2_3_2) ? TG_TEXT_V1_2_4_HEADER_TEXT : TG_TEXT_V1_2_DATA_TEXT)));
-	if (initialText)
-		Common::strlcpy(object->text, initialText, TG_TEXT_V1_2_TEXT_SIZE);
+	uint16 textOffset = (_version >= kVersionV1_2_3_2) ? TG_TEXT_V1_2_4_HEADER_TEXT : TG_TEXT_V1_2_DATA_TEXT;
+	if (is32Bit())
+		textOffset = TG_TEXT_V2_0_6_HEADER_TEXT;
+
+	const char *initialText = getStringFromId(readResourceField(data + textOffset));
+	if (initialText) {
+		if (is32Bit() && strlen(initialText) >= textBufferSize())
+			warning("TopgunEngine_v1_2::createTextObject(): the text does not fit in the object");
+
+		Common::strlcpy(object->text, initialText, textBufferSize());
+	}
 
 	if (_version >= kVersionV1_2_1)
 		refreshTextObjectFont(object);
@@ -163,7 +175,7 @@ uint16 TopgunEngine_v1_2::destroyTextObject(uint16 handle) {
 		object->fontHandle = 0;
 	}
 
-	uint16 index = operandValue(object->id);
+	int32 index = operandValue(object->id);
 	if (isRecordIndexValid(index, "destroyTextObject")) {
 		if (_records[index].data) {
 			// The record must not keep the freed block
@@ -399,7 +411,7 @@ void TopgunEngine_v1_2::createTextObjectFont(TextObject_v1_2 *object) {
 	}
 }
 
-uint16 TopgunEngine_v1_2::createTextObjectFont(int16 height, const char *face) {
+uint16 TopgunEngine_v1_2::createTextObjectFont(int32 height, const char *face) {
 	for (uint32 i = 0; i < _textFonts.size(); i++) {
 		if (_textFonts[i].height == height && scumm_stricmp(_textFonts[i].face, face) == 0) {
 			_textFonts[i].refCount++;
@@ -494,8 +506,15 @@ void TopgunEngine_v1_2::deleteTextObjectFont(uint16 font) {
 void TopgunEngine_v1_2::refreshTextObjectFont(TextObject_v1_2 *object) {
 	uint16 faceOffset = (_version >= kVersionV1_2_3_2) ? TG_TEXT_V1_2_4_HEADER_FACE : TG_TEXT_V1_2_DATA_FACE;
 	uint16 heightOffset = (_version >= kVersionV1_2_3_2) ? TG_TEXT_V1_2_4_HEADER_HEIGHT : TG_TEXT_V1_2_DATA_HEIGHT;
+	uint16 variableOffset = TG_TEXT_V2_0_HEADER_HEIGHT_VARIABLE;
 
-	const char *face = getStringFromId(READ_LE_UINT16(object->data + faceOffset));
+	if (is32Bit()) {
+		faceOffset = TG_TEXT_V2_0_6_HEADER_FACE;
+		heightOffset = TG_TEXT_V2_0_6_HEADER_HEIGHT;
+		variableOffset = TG_TEXT_V2_0_6_HEADER_HEIGHT_VARIABLE;
+	}
+
+	const char *face = getStringFromId(readResourceField(object->data + faceOffset));
 	if (!face)
 		return;
 
@@ -504,12 +523,12 @@ void TopgunEngine_v1_2::refreshTextObjectFont(TextObject_v1_2 *object) {
 		object->fontHandle = 0;
 	}
 
-	uint16 height = operandValue(READ_LE_UINT16(object->data + heightOffset));
+	int32 height = operandValue(readResourceField(object->data + heightOffset));
 
 	if (_version >= kVersionV2_0)
-		height = static_cast<TopgunEngine_v2_0 *>(this)->resolveScriptOperand(height, object->data[TG_TEXT_V2_0_HEADER_HEIGHT_VARIABLE]);
+		height = static_cast<TopgunEngine_v2_0 *>(this)->resolveScriptOperand(height, object->data[variableOffset]);
 
-	object->fontHandle = createTextObjectFont((int16)height, face);
+	object->fontHandle = createTextObjectFont(signedValue(height), face);
 }
 
 Graphics::ManagedSurface *TopgunEngine_v1_2::renderTextToBitmap(uint16 color, const char *text, const Graphics::Font *font) {
@@ -560,11 +579,15 @@ Graphics::ManagedSurface *TopgunEngine_v1_2::renderTextToBitmap(const TextObject
 	if (!font)
 		font = FontMan.getFontByUsage(Graphics::FontManager::kBigGUIFont);
 
-	uint16 flags;
-	int16 boxWidth;
-	int16 boxHeight;
+	uint32 flags;
+	int32 boxWidth;
+	int32 boxHeight;
 
-	if (_version >= kVersionV1_2_3_2) {
+	if (is32Bit()) {
+		flags = READ_LE_UINT32(object->data + TG_TEXT_V2_0_6_HEADER_FLAGS) | TG_TEXT_V1_2_4_FLAG_NO_PREFIX;
+		boxWidth = (int32)READ_LE_UINT32(object->data + TG_TEXT_V2_0_6_HEADER_BOX_WIDTH);
+		boxHeight = (int32)READ_LE_UINT32(object->data + TG_TEXT_V2_0_6_HEADER_BOX_HEIGHT);
+	} else if (_version >= kVersionV1_2_3_2) {
 		flags = READ_LE_UINT16(object->data + TG_TEXT_V1_2_4_HEADER_FLAGS);
 		if (_version < kVersionV1_2_5) {
 			flags &= 0xFF;
@@ -587,13 +610,32 @@ Graphics::ManagedSurface *TopgunEngine_v1_2::renderTextToBitmap(const TextObject
 	bool hasBox = (boxWidth != 0 && boxHeight != 0);
 	bool wordBreak = hasBox;
 
-	if (_version >= kVersionV2_0_2)
-		wordBreak = (object->data[TG_TEXT_V2_0_2_HEADER_NO_WORD_BREAK] == 0);
+	if (_version >= kVersionV2_0_2) {
+		uint16 noWordBreakOffset = TG_TEXT_V2_0_2_HEADER_NO_WORD_BREAK;
+		if (is32Bit())
+			noWordBreakOffset = TG_TEXT_V2_0_6_HEADER_NO_WORD_BREAK;
+
+		wordBreak = (object->data[noWordBreakOffset] == 0);
+	}
 
 	if (wordBreak)
 		flags |= TG_TEXT_V1_2_4_FLAG_WORD_BREAK;
 
 	const char *text = (object->text[0] != '\0') ? object->text : " ";
+
+	Common::String masked;
+	if (is32Bit() && object->text[0] != '\0' && object->data[TG_TEXT_V2_0_6_HEADER_MASK] != 0) {
+		masked = object->text;
+
+		uint32 hidden = masked.size();
+		if (hidden != 0 && object->revealLastChar)
+			hidden--;
+
+		for (uint32 i = 0; i < hidden; i++)
+			masked.setChar('*', i);
+
+		text = masked.c_str();
+	}
 
 	Common::String visible;
 	for (const char *c = text; *c != '\0'; c++) {
@@ -638,6 +680,11 @@ Graphics::ManagedSurface *TopgunEngine_v1_2::renderTextToBitmap(const TextObject
 
 	int surfaceWidth = width + 1;
 	int surfaceHeight = height + 1;
+
+	if (is32Bit() && (surfaceWidth <= 0 || surfaceHeight <= 0 || surfaceWidth > TG_TEXT_V2_0_6_MAX_SURFACE_SIZE || surfaceHeight > TG_TEXT_V2_0_6_MAX_SURFACE_SIZE)) {
+		warning("TopgunEngine_v1_2::renderTextToBitmap(): cannot create a %dx%d bitmap", surfaceWidth, surfaceHeight);
+		return nullptr;
+	}
 
 	Graphics::ManagedSurface *surface = new Graphics::ManagedSurface(surfaceWidth, surfaceHeight, Graphics::PixelFormat::createFormatCLUT8());
 
@@ -685,14 +732,18 @@ byte *TopgunEngine_v1_2::createDIBFromBitmapHandle(const Graphics::ManagedSurfac
 		return nullptr;
 
 	byte *pixels = dib + READ_LE_UINT16(dib);
-	uint16 pitch = READ_LE_UINT16(dib + TG_SPR_V1_2_BITMAP_PITCH_OFFSET);
+	uint16 pitchOffset = TG_SPR_V1_2_BITMAP_PITCH_OFFSET;
+	if (is32Bit())
+		pitchOffset = TG_HOST_V2_0_6_BITMAP_PITCH;
+
+	uint32 pitch = readResourceField(dib + pitchOffset);
 
 	for (uint16 y = 0; y < height; y++) {
 		byte *row = pixels + (uint32)(height - 1 - y) * pitch;
 
 		memcpy(row, bitmap->getBasePtr(0, y), width);
 
-		for (uint16 x = width; x < pitch; x++)
+		for (uint32 x = width; x < pitch; x++)
 			row[x] = 0;
 	}
 
@@ -727,7 +778,18 @@ byte *TopgunEngine_v1_2::buildTextObjectBitmap(TextObject_v1_2 *object) {
 
 		table[TG_TEXT_V1_2_SOLID_COLOR] = (byte)color;
 
-		uint32 count = (uint32)READ_LE_UINT16(bitmap + TG_SPR_V1_2_BITMAP_PITCH_OFFSET) * READ_LE_UINT16(bitmap + TG_SPR_BITMAP_HEIGHT_OFFSET);
+		uint16 pitchOffset = TG_SPR_V1_2_BITMAP_PITCH_OFFSET;
+		uint16 heightOffset = TG_SPR_BITMAP_HEIGHT_OFFSET;
+
+		if (is32Bit()) {
+			for (uint16 i = 1; i < 256; i++)
+				table[i] = (byte)color;
+
+			pitchOffset = TG_HOST_V2_0_6_BITMAP_PITCH;
+			heightOffset = TG_HOST_V2_0_6_BITMAP_HEIGHT;
+		}
+
+		uint32 count = (uint32)readResourceField(bitmap + pitchOffset) * (uint32)readResourceField(bitmap + heightOffset);
 		utilsLibrary()->mapBytes(bitmap + READ_LE_UINT16(bitmap), count, table);
 	}
 
@@ -736,15 +798,27 @@ byte *TopgunEngine_v1_2::buildTextObjectBitmap(TextObject_v1_2 *object) {
 }
 
 void TopgunEngine_v1_2::positionTextObject(byte *bitmap, const TextObject_v1_2 *object) {
-	uint16 hotX;
-	uint16 hotY;
-	uint16 width = READ_LE_UINT16(bitmap + TG_SPR_BITMAP_WIDTH_OFFSET);
+	uint32 hotX;
+	uint32 hotY;
+	uint16 widthOffset = TG_SPR_BITMAP_WIDTH_OFFSET;
+	uint16 heightOffset = TG_SPR_BITMAP_HEIGHT_OFFSET;
+
+	if (is32Bit()) {
+		widthOffset = TG_HOST_V2_0_6_BITMAP_WIDTH;
+		heightOffset = TG_HOST_V2_0_6_BITMAP_HEIGHT;
+	}
+
+	uint32 width = readResourceField(bitmap + widthOffset);
 
 	if (_version >= kVersionV1_2_1) {
-		uint16 height = READ_LE_UINT16(bitmap + TG_SPR_BITMAP_HEIGHT_OFFSET);
+		uint32 height = readResourceField(bitmap + heightOffset);
 		byte flags;
 
-		if (_version >= kVersionV1_2_3_2) {
+		if (is32Bit()) {
+			flags = object->data[TG_TEXT_V2_0_6_HEADER_FLAGS];
+			hotX = READ_LE_UINT32(object->data + TG_TEXT_V2_0_6_HEADER_HOT_X);
+			hotY = READ_LE_UINT32(object->data + TG_TEXT_V2_0_6_HEADER_HOT_Y);
+		} else if (_version >= kVersionV1_2_3_2) {
 			flags = object->data[TG_TEXT_V1_2_4_HEADER_FLAGS];
 			hotX = READ_LE_UINT16(object->data + TG_TEXT_V1_2_4_HEADER_HOT_X);
 			hotY = READ_LE_UINT16(object->data + TG_TEXT_V1_2_4_HEADER_HOT_Y);
@@ -755,14 +829,14 @@ void TopgunEngine_v1_2::positionTextObject(byte *bitmap, const TextObject_v1_2 *
 		}
 
 		if ((flags & TG_TEXT_V1_2_4_FLAG_RIGHT) != 0)
-			hotX = (uint16)(hotX - (width >> 1));
+			hotX -= width >> 1;
 		else if ((flags & TG_TEXT_V1_2_4_FLAG_CENTER) == 0)
-			hotX = (uint16)(hotX + ((uint16)(width - 1) >> 1));
+			hotX += (uint32)wrapSize(width - 1) >> 1;
 
 		if ((flags & TG_TEXT_V1_2_4_FLAG_BOTTOM) != 0)
-			hotY = (uint16)(hotY - (height >> 1));
+			hotY -= height >> 1;
 		else if ((flags & TG_TEXT_V1_2_4_FLAG_VERTICAL_CENTER) == 0)
-			hotY = (uint16)(hotY + ((uint16)(height - 1) >> 1));
+			hotY += (uint32)wrapSize(height - 1) >> 1;
 	} else {
 		byte alignment = object->data[TG_TEXT_V1_2_DATA_ALIGNMENT];
 
@@ -770,13 +844,21 @@ void TopgunEngine_v1_2::positionTextObject(byte *bitmap, const TextObject_v1_2 *
 		hotY = READ_LE_UINT16(object->data + TG_TEXT_V1_2_DATA_Y);
 
 		if (alignment == TG_TEXT_V1_2_ALIGN_CENTER)
-			hotX = (uint16)(hotX + ((uint16)(width - 1) >> 1));
+			hotX += (uint32)wrapSize(width - 1) >> 1;
 		else if (alignment == TG_TEXT_V1_2_ALIGN_RIGHT)
-			hotX = (uint16)(hotX - (width >> 1));
+			hotX -= width >> 1;
 	}
 
-	WRITE_LE_UINT16(bitmap + TG_SPR_BITMAP_HOT_X_OFFSET, hotX);
-	WRITE_LE_UINT16(bitmap + TG_SPR_BITMAP_HOT_Y_OFFSET, hotY);
+	uint16 hotXOffset = TG_SPR_BITMAP_HOT_X_OFFSET;
+	uint16 hotYOffset = TG_SPR_BITMAP_HOT_Y_OFFSET;
+
+	if (is32Bit()) {
+		hotXOffset = TG_HOST_V2_0_6_BITMAP_HOT_X;
+		hotYOffset = TG_HOST_V2_0_6_BITMAP_HOT_Y;
+	}
+
+	writeResourceField(bitmap + hotXOffset, hotX);
+	writeResourceField(bitmap + hotYOffset, hotY);
 }
 
 void TopgunEngine_v1_2::replaceTextBitmapInSprites(byte *oldBitmap, byte *newBitmap, const TextObject_v1_2 *object) {
@@ -784,9 +866,11 @@ void TopgunEngine_v1_2::replaceTextBitmapInSprites(byte *oldBitmap, byte *newBit
 		return;
 
 	uint16 bitmapResourceIdOffset = (_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_BITMAP_RESOURCE_ID : TG_HOST_V1_2_BITMAP_RESOURCE_ID;
+	if (is32Bit())
+		bitmapResourceIdOffset = TG_HOST_V2_0_6_BITMAP_RESOURCE_ID;
 
-	CelReference oldCel(oldBitmap, READ_LE_UINT16(oldBitmap + bitmapResourceIdOffset));
-	CelReference newCel(newBitmap, READ_LE_UINT16(newBitmap + bitmapResourceIdOffset));
+	CelReference oldCel(oldBitmap, readResourceField(oldBitmap + bitmapResourceIdOffset));
+	CelReference newCel(newBitmap, readResourceField(newBitmap + bitmapResourceIdOffset));
 
 	for (uint16 i = 0; i < TG_TEXT_V1_2_NUM_SPRITES; i++) {
 		if (object->sprites[i] != 0)
@@ -807,10 +891,14 @@ bool TopgunEngine_v1_2::refreshTextObjectBitmap(uint16 handle) {
 	if (!bitmap)
 		return false;
 
-	WRITE_LE_UINT16(bitmap + ((_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_BITMAP_RESOURCE_ID : TG_HOST_V1_2_BITMAP_RESOURCE_ID), object->id);
+	uint16 bitmapResourceIdOffset = (_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_BITMAP_RESOURCE_ID : TG_HOST_V1_2_BITMAP_RESOURCE_ID;
+	if (is32Bit())
+		bitmapResourceIdOffset = TG_HOST_V2_0_6_BITMAP_RESOURCE_ID;
+
+	writeResourceField(bitmap + bitmapResourceIdOffset, object->id);
 	positionTextObject(bitmap, object);
 
-	uint16 index = operandValue(object->id);
+	int32 index = operandValue(object->id);
 	if (!isRecordIndexValid(index, "refreshTextObjectBitmap")) {
 		utilsLibrary()->tgFree(bitmap);
 		return false;
@@ -823,11 +911,15 @@ bool TopgunEngine_v1_2::refreshTextObjectBitmap(uint16 handle) {
 	return true;
 }
 
+uint16 TopgunEngine_v1_2::textBufferSize() const {
+	return is32Bit() ? TG_TEXT_V2_0_6_TEXT_SIZE : TG_TEXT_V1_2_TEXT_SIZE;
+}
+
 bool TopgunEngine_v1_2::beginTextEdit(const byte *record) {
 	if (_version >= kVersionV1_2_7)
 		_hasPendingChar = false;
 
-	uint16 handle = getTextObjectFromId(READ_LE_UINT16(record + 2));
+	uint16 handle = getTextObjectFromId(readResourceField(record + 2));
 	TextObject_v1_2 *object = textObjectFromHandle(handle);
 	if (!object)
 		return false;
@@ -838,20 +930,29 @@ bool TopgunEngine_v1_2::beginTextEdit(const byte *record) {
 	else if (_version >= kVersionV2_0_2)
 		editSize = TG_TEXT_V2_0_2_EDIT_RECORD_SIZE;
 
+	uint16 maxLengthOffset = TG_TEXT_V1_2_EDIT_MAX_LENGTH;
+	byte defaultMaxLength = TG_TEXT_V1_2_DEFAULT_MAX_LENGTH;
+
+	if (is32Bit()) {
+		editSize = TG_TEXT_V2_0_6_EDIT_RECORD_SIZE;
+		maxLengthOffset = TG_TEXT_V2_0_6_EDIT_MAX_LENGTH;
+		defaultMaxLength = TG_TEXT_V2_0_6_DEFAULT_MAX_LENGTH;
+	}
+
 	memcpy(object->edit, record, editSize);
 
-	if (object->edit[TG_TEXT_V1_2_EDIT_MAX_LENGTH] == 0)
-		object->edit[TG_TEXT_V1_2_EDIT_MAX_LENGTH] = TG_TEXT_V1_2_DEFAULT_MAX_LENGTH;
+	if (object->edit[maxLengthOffset] == 0)
+		object->edit[maxLengthOffset] = defaultMaxLength;
 
 	if (_version >= kVersionV1_2_3_2)
-		Common::strlcpy(_textEditUndo, object->text, TG_TEXT_V1_2_TEXT_SIZE);
+		Common::strlcpy(_textEditUndo, object->text, textBufferSize());
 	else
 		memcpy(object->undo, object->text, strlen(object->text) + 1);
 
 	if (_version >= kVersionV1_2_1)
 		textEditAppendCaret(handle);
 
-	_textEditObjectId = READ_LE_UINT16(record + 2);
+	_textEditObjectId = readResourceField(record + 2);
 	return true;
 }
 
@@ -879,9 +980,11 @@ void TopgunEngine_v1_2::textEditAppendCaret(uint16 handle) {
 	if (!object)
 		return;
 
+	object->revealLastChar = true;
+
 	uint16 length = (uint16)strlen(object->text);
 
-	if (length + 1 >= TG_TEXT_V1_2_TEXT_SIZE) {
+	if (length + 1 >= textBufferSize()) {
 		warning("TopgunEngine_v1_2::textEditAppendCaret(): the text does not fit in the object");
 		return;
 	}
@@ -895,9 +998,14 @@ bool TopgunEngine_v1_2::endTextEdit(uint16 handle, bool cancel) {
 	if (!object)
 		return false;
 
+	if (is32Bit())
+		object->leadByteBuffered = false;
+
+	object->revealLastChar = false;
+
 	if (cancel) {
 		if (_version >= kVersionV1_2_3_2)
-			Common::strlcpy(object->text, _textEditUndo, TG_TEXT_V1_2_TEXT_SIZE);
+			Common::strlcpy(object->text, _textEditUndo, textBufferSize());
 		else
 			memcpy(object->text, object->undo, strlen(object->undo) + 1);
 	} else if (_version >= kVersionV1_2_1) {
@@ -917,14 +1025,22 @@ bool TopgunEngine_v1_2::endTextEdit(uint16 handle, bool cancel) {
 		scriptOffset = TG_TEXT_V2_0_EDIT_SCRIPT;
 	}
 
-	uint16 stringId = READ_LE_UINT16(object->edit + stringOffset);
+	uint16 slotSize = TG_HOST_V1_2_STRING_SLOT_SIZE;
+
+	if (is32Bit()) {
+		stringOffset = TG_TEXT_V2_0_6_EDIT_STRING;
+		scriptOffset = TG_TEXT_V2_0_6_EDIT_SCRIPT;
+		slotSize = TG_HOST_V2_0_6_STRING_SLOT_SIZE;
+	}
+
+	int32 stringId = readResourceField(object->edit + stringOffset);
 
 	char *destination = nullptr;
 	if ((stringId & TG_HOST_V1_2_STRING_ID_CONSTANT) == 0)
 		destination = getStringFromId(stringId);
 
 	if (destination)
-		Common::strlcpy(destination, object->text, TG_HOST_V1_2_STRING_SLOT_SIZE);
+		Common::strlcpy(destination, object->text, slotSize);
 
 	uint16 accepted = 0;
 	if (_version >= kVersionV2_0)
@@ -932,7 +1048,7 @@ bool TopgunEngine_v1_2::endTextEdit(uint16 handle, bool cancel) {
 	else if (_version >= kVersionV1_2_12)
 		accepted = (uint16)((cancel ? 0 : 1) - TG_HOST_V1_2_4_LITERAL_BIAS);
 
-	uint16 script = READ_LE_UINT16(object->edit + scriptOffset);
+	int32 script = readResourceField(object->edit + scriptOffset);
 	if (script != 0)
 		postRunScript(script, accepted, 0);
 
@@ -977,7 +1093,7 @@ bool TopgunEngine_v1_2::textEditBackspace(uint16 handle, bool clearAll) {
 		}
 
 		object->text[position] = '\0';
-		Common::strlcat(object->text, "_", TG_TEXT_V1_2_TEXT_SIZE);
+		Common::strlcat(object->text, "_", textBufferSize());
 		return true;
 	}
 
@@ -1018,10 +1134,16 @@ bool TopgunEngine_v1_2::textEditAppendChar(uint16 handle, byte character) {
 			return false;
 		}
 
+		uint16 maxLengthOffset = TG_TEXT_V1_2_EDIT_MAX_LENGTH;
 		bool numeric = (object->edit[TG_TEXT_V1_2_4_EDIT_NUMERIC] != 0);
 
 		if (_version >= kVersionV2_0 && _version < kVersionV2_0_2)
 			numeric = ((object->edit[TG_TEXT_V1_2_4_EDIT_NUMERIC] & TG_TEXT_V2_0_EDIT_FLAG_NUMERIC) != 0);
+
+		if (is32Bit()) {
+			maxLengthOffset = TG_TEXT_V2_0_6_EDIT_MAX_LENGTH;
+			numeric = (object->edit[TG_TEXT_V2_0_6_EDIT_NUMERIC] != 0);
+		}
 
 		if (numeric && (value < '0' || value > '9')) {
 			warning("textEditBeep UNIMPLEMENTED");
@@ -1037,12 +1159,16 @@ bool TopgunEngine_v1_2::textEditAppendChar(uint16 handle, byte character) {
 
 		uint16 position = length - 1;
 
-		if ((int16)object->edit[TG_TEXT_V1_2_EDIT_MAX_LENGTH] <= (int16)position) {
+		if ((int16)object->edit[maxLengthOffset] <= (int16)position) {
 			warning("textEditBeep UNIMPLEMENTED");
 			return false;
 		}
 
-		if (position + 4 > TG_TEXT_V1_2_TEXT_SIZE) {
+		uint16 needed = 4;
+		if (is32Bit() && !object->leadByteBuffered)
+			needed = 3;
+
+		if (position + needed > textBufferSize()) {
 			warning("TopgunEngine_v1_2::textEditAppendChar(): the text does not fit in the object");
 			return false;
 		}
@@ -1055,7 +1181,7 @@ bool TopgunEngine_v1_2::textEditAppendChar(uint16 handle, byte character) {
 
 		object->text[position] = (char)(value & 0xFF);
 		object->text[position + 1] = '\0';
-		Common::strlcat(object->text, "_", TG_TEXT_V1_2_TEXT_SIZE);
+		Common::strlcat(object->text, "_", textBufferSize());
 		return true;
 	}
 
@@ -1114,10 +1240,10 @@ bool TopgunEngine_v1_2::o_formatTextObject(const byte *record) {
 	else if (_version >= kVersionV1_2_1)
 		type = kResV1_2_1Text;
 
-	if (!validateAndGetResourceByType(READ_LE_UINT16(record + 2), type))
+	if (!validateAndGetResourceByType(readResourceField(record + 2), type))
 		return false;
 
-	uint16 index = operandValue(READ_LE_UINT16(record + 2));
+	int32 index = operandValue(readResourceField(record + 2));
 	if (!isRecordIndexValid(index, "o_formatTextObject"))
 		return false;
 
@@ -1125,13 +1251,20 @@ bool TopgunEngine_v1_2::o_formatTextObject(const byte *record) {
 
 	uint16 formatOffset = 4;
 	uint16 valueOffset = 6;
+	uint16 flagOffset = TG_SCRIPT_V2_0_3_TEXT_FORMAT_FLAG;
 
 	if (_version >= kVersionV2_0) {
 		formatOffset = 6;
 		valueOffset = 4;
 	}
 
-	const char *format = getStringFromId(READ_LE_UINT16(record + formatOffset));
+	if (is32Bit()) {
+		formatOffset = 0x0A;
+		valueOffset = 6;
+		flagOffset = TG_SCRIPT_V2_0_6_TEXT_FORMAT_FLAG;
+	}
+
+	const char *format = getStringFromId(readResourceField(record + formatOffset));
 	if (!format)
 		return false;
 
@@ -1140,17 +1273,17 @@ bool TopgunEngine_v1_2::o_formatTextObject(const byte *record) {
 		return false;
 	}
 
-	if (_version >= kVersionV2_0_3 && record[TG_SCRIPT_V2_0_3_TEXT_FORMAT_FLAG] == 0) {
-		if (strlen(format) >= TG_TEXT_V1_2_TEXT_SIZE)
+	if (_version >= kVersionV2_0_3 && record[flagOffset] == 0) {
+		if (strlen(format) >= textBufferSize())
 			warning("TopgunEngine_v1_2::o_formatTextObject(): the text does not fit in the object");
 
-		Common::strlcpy(object->text, format, TG_TEXT_V1_2_TEXT_SIZE);
+		Common::strlcpy(object->text, format, textBufferSize());
 	} else {
 		FormatArgument_v1_2 argument;
-		argument.value = operandValue(READ_LE_UINT16(record + valueOffset));
+		argument.value = operandValue(readResourceField(record + valueOffset));
 
 		Common::String text = formatWindowsString(format, &argument, 1);
-		Common::strlcpy(object->text, text.c_str(), TG_TEXT_V1_2_TEXT_SIZE);
+		Common::strlcpy(object->text, text.c_str(), textBufferSize());
 	}
 
 	return refreshTextObjectBitmap(object->handle);
@@ -1165,10 +1298,10 @@ void TopgunEngine_v1_2_4::o_setTextParam(const byte *record) {
 	else if (_version >= kVersionV1_2_6)
 		textType = kResV1_2_6Text;
 
-	if (!validateAndGetResourceByType(READ_LE_UINT16(record + 2), textType))
+	if (!validateAndGetResourceByType(readResourceField(record + 2), textType))
 		return;
 
-	uint16 index = operandValue(READ_LE_UINT16(record + 2));
+	int32 index = operandValue(readResourceField(record + 2));
 	if (!isRecordIndexValid(index, "o_setTextParam"))
 		return;
 
@@ -1178,7 +1311,7 @@ void TopgunEngine_v1_2_4::o_setTextParam(const byte *record) {
 		return;
 	}
 
-	object->color = READ_LE_UINT16(record + 4);
+	object->color = readResourceField(record + 2 + scriptFieldSize());
 	refreshTextObjectBitmap(object->handle);
 }
 

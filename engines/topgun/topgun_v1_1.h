@@ -58,7 +58,7 @@ protected:
 
 	// Cursor
 	void applyCursorFromRegister() override;
-	virtual void setCursorMode(uint16 mode);
+	virtual void setCursorMode(int32 mode);
 
 	// Scenes
 	void switchToNextScene(const char *name) override;
@@ -97,7 +97,7 @@ protected:
 	bool o_runListEntry(const byte *record); // 35
 	void o_iniVariable(const byte *record); // 36
 
-	uint16 _cursorMode = 1;
+	int32 _cursorMode = 1;
 	bool _scriptsDisabled = false;
 	bool _releaseOnPalette = false;
 	bool _altTab = false;

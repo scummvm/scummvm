@@ -142,15 +142,15 @@ void SpriteLibrary::initSpriteFromFirstCel(uint16 sprite) {
 	byte *frame = object->frames[0];
 	object->currentFrame = frame;
 
-	int16 width = (int16)READ_LE_UINT16(frame + TG_SPR_BITMAP_WIDTH_OFFSET);
-	int16 height = (int16)READ_LE_UINT16(frame + TG_SPR_BITMAP_HEIGHT_OFFSET);
-	int16 hotX = READ_LE_INT16(frame + TG_SPR_BITMAP_HOT_X_OFFSET);
-	int16 hotY = READ_LE_INT16(frame + TG_SPR_BITMAP_HOT_Y_OFFSET);
+	int32 width = (int16)READ_LE_UINT16(frame + TG_SPR_BITMAP_WIDTH_OFFSET);
+	int32 height = (int16)READ_LE_UINT16(frame + TG_SPR_BITMAP_HEIGHT_OFFSET);
+	int32 hotX = READ_LE_INT16(frame + TG_SPR_BITMAP_HOT_X_OFFSET);
+	int32 hotY = READ_LE_INT16(frame + TG_SPR_BITMAP_HOT_Y_OFFSET);
 
-	object->boundingBox.left = (int16)((int16)(1 - width) / 2 + hotX + object->x);
-	object->boundingBox.right = (int16)(object->boundingBox.left + width);
-	object->boundingBox.top = (int16)(object->y + hotY - (int16)(height - 1) / 2);
-	object->boundingBox.bottom = (int16)(object->boundingBox.top + height);
+	object->boundingBox.left = _engine->wrapCoordinate(_engine->wrapCoordinate(1 - width) / 2 + hotX + object->x);
+	object->boundingBox.right = _engine->wrapCoordinate(object->boundingBox.left + width);
+	object->boundingBox.top = _engine->wrapCoordinate(object->y + hotY - _engine->wrapCoordinate(height - 1) / 2);
+	object->boundingBox.bottom = _engine->wrapCoordinate(object->boundingBox.top + height);
 }
 
 bool SpriteLibrary::duplicateSpriteData(const Common::Array<byte *> &frames, Common::Array<byte *> &duplicate) {
@@ -170,35 +170,39 @@ int16 SpriteLibrary::findSpriteIndex(uint16 sprite) {
 	return -1;
 }
 
-uint16 SpriteLibrary::spriteObjectSetCelRange(uint16 sprite, uint16 startFrame, uint16 first, uint16 last) {
+int32 SpriteLibrary::spriteObjectSetCelRange(uint16 sprite, int32 startFrame, int32 first, int32 last) {
 	SpriteObject *object = findSprite(sprite, "spriteObjectSetCelRange");
 	if (!object)
 		return 0;
 
-	uint16 count = object->frames.size();
-	if (count <= first || count <= last)
+	uint32 start = _engine->wrapSize(startFrame);
+	uint32 rangeFirst = _engine->wrapSize(first);
+	uint32 rangeLast = _engine->wrapSize(last);
+
+	uint32 count = _engine->wrapSize(object->frames.size());
+	if (count <= rangeFirst || count <= rangeLast)
 		return 0;
 
-	object->rangeStart = first;
-	object->rangeEnd = last;
+	object->rangeStart = rangeFirst;
+	object->rangeEnd = rangeLast;
 	object->framePending = true;
-	object->forward = (last >= first);
+	object->forward = (rangeLast >= rangeFirst);
 
 	if (object->forward) {
-		if (startFrame >= first && startFrame <= last)
-			object->nextFrameIndex = startFrame;
+		if (start >= rangeFirst && start <= rangeLast)
+			object->nextFrameIndex = start;
 		else
-			object->nextFrameIndex = first;
+			object->nextFrameIndex = rangeFirst;
 
-		return (uint16)(last - first + 1);
+		return _engine->wrapSize(rangeLast - rangeFirst + 1);
 	}
 
-	if (startFrame <= first && startFrame >= last)
-		object->nextFrameIndex = startFrame;
+	if (start <= rangeFirst && start >= rangeLast)
+		object->nextFrameIndex = start;
 	else
-		object->nextFrameIndex = first;
+		object->nextFrameIndex = rangeFirst;
 
-	return (uint16)(first - last + 1);
+	return _engine->wrapSize(rangeFirst - rangeLast + 1);
 }
 
 bool SpriteLibrary::spriteAppendBitmap(uint16 sprite, byte *frame) {
@@ -316,23 +320,68 @@ uint16 SpriteLibrary::spriteCreate(byte *frame) {
 	object->frames.push_back(frame);
 	object->forward = true;
 
-	int16 width = (int16)READ_LE_UINT16(frame + TG_SPR_BITMAP_WIDTH_OFFSET);
-	int16 height = (int16)READ_LE_UINT16(frame + TG_SPR_BITMAP_HEIGHT_OFFSET);
+	int32 width = (int16)READ_LE_UINT16(frame + TG_SPR_BITMAP_WIDTH_OFFSET);
+	int32 height = (int16)READ_LE_UINT16(frame + TG_SPR_BITMAP_HEIGHT_OFFSET);
 
-	object->boundingBox.left = (int16)(object->x + READ_LE_INT16(frame + TG_SPR_BITMAP_HOT_X_OFFSET) - width / 2);
-	object->boundingBox.right = (int16)(object->boundingBox.left + width);
-	object->boundingBox.top = (int16)(object->y + READ_LE_INT16(frame + TG_SPR_BITMAP_HOT_Y_OFFSET) - height / 2);
-	object->boundingBox.bottom = (int16)(object->boundingBox.top + height);
+	object->boundingBox.left = _engine->wrapCoordinate(object->x + READ_LE_INT16(frame + TG_SPR_BITMAP_HOT_X_OFFSET) - width / 2);
+	object->boundingBox.right = _engine->wrapCoordinate(object->boundingBox.left + width);
+	object->boundingBox.top = _engine->wrapCoordinate(object->y + READ_LE_INT16(frame + TG_SPR_BITMAP_HOT_Y_OFFSET) - height / 2);
+	object->boundingBox.bottom = _engine->wrapCoordinate(object->boundingBox.top + height);
 	return sprite;
 }
 
 uint16 SpriteLibrary::bitmapHeaderSize() const {
+	if (_engine->is32Bit())
+		return TG_SPR_V2_0_6_BITMAP_HEADER_SIZE;
+
 	return (_engine->_version >= kVersionV1_1) ? TG_SPR_BITMAP_HEADER_SIZE_V1_1 : TG_SPR_BITMAP_HEADER_SIZE;
 }
 
-byte *SpriteLibrary::spriteDibCreate(uint16 width, uint16 height, uint16 flags) {
+int32 SpriteLibrary::bitmapWidth(const byte *bitmap) const {
+	if (_engine->is32Bit())
+		return (int32)READ_LE_UINT32(bitmap + TG_SPR_V2_0_6_BITMAP_WIDTH_OFFSET);
+
+	return READ_LE_UINT16(bitmap + TG_SPR_BITMAP_WIDTH_OFFSET);
+}
+
+int32 SpriteLibrary::bitmapHeight(const byte *bitmap) const {
+	if (_engine->is32Bit())
+		return (int32)READ_LE_UINT32(bitmap + TG_SPR_V2_0_6_BITMAP_HEIGHT_OFFSET);
+
+	return READ_LE_UINT16(bitmap + TG_SPR_BITMAP_HEIGHT_OFFSET);
+}
+
+int32 SpriteLibrary::bitmapPitch(const byte *bitmap) const {
+	if (_engine->is32Bit())
+		return (int32)READ_LE_UINT32(bitmap + TG_SPR_V2_0_6_BITMAP_PITCH_OFFSET);
+
+	return READ_LE_UINT16(bitmap + TG_SPR_BITMAP_PITCH_OFFSET);
+}
+
+int32 SpriteLibrary::bitmapHotX(const byte *bitmap) const {
+	if (_engine->is32Bit())
+		return READ_LE_INT32(bitmap + TG_SPR_V2_0_6_BITMAP_HOT_X_OFFSET);
+
+	return READ_LE_INT16(bitmap + TG_SPR_BITMAP_HOT_X_OFFSET);
+}
+
+int32 SpriteLibrary::bitmapHotY(const byte *bitmap) const {
+	if (_engine->is32Bit())
+		return READ_LE_INT32(bitmap + TG_SPR_V2_0_6_BITMAP_HOT_Y_OFFSET);
+
+	return READ_LE_INT16(bitmap + TG_SPR_BITMAP_HOT_Y_OFFSET);
+}
+
+void SpriteLibrary::translateRect(Common::Rect32 &rect, int32 deltaX, int32 deltaY) const {
+	rect.left = _engine->wrapCoordinate(rect.left + deltaX);
+	rect.top = _engine->wrapCoordinate(rect.top + deltaY);
+	rect.right = _engine->wrapCoordinate(rect.right + deltaX);
+	rect.bottom = _engine->wrapCoordinate(rect.bottom + deltaY);
+}
+
+byte *SpriteLibrary::spriteDibCreate(int32 width, int32 height, uint16 flags) {
 	uint16 headerSize = bitmapHeaderSize();
-	uint16 pitch = (uint16)(width + 3) & 0xFFFC;
+	int32 pitch = _engine->wrapSize(width + 3) & ~3;
 	uint32 size = (uint32)pitch * height + headerSize;
 
 	byte *bitmap = _engine->utilsLibrary()->tgMalloc(size, flags);
@@ -342,9 +391,9 @@ byte *SpriteLibrary::spriteDibCreate(uint16 width, uint16 height, uint16 flags) 
 	memset(bitmap, 0, headerSize);
 	WRITE_LE_UINT16(bitmap, headerSize);
 	WRITE_LE_UINT16(bitmap + 8, (size >> 16) != 0 ? 1 : 0);
-	WRITE_LE_UINT16(bitmap + 2, width);
-	WRITE_LE_UINT16(bitmap + 4, pitch);
-	WRITE_LE_UINT16(bitmap + 6, height);
+	WRITE_LE_UINT16(bitmap + 2, (uint16)width);
+	WRITE_LE_UINT16(bitmap + 4, (uint16)pitch);
+	WRITE_LE_UINT16(bitmap + 6, (uint16)height);
 	return bitmap;
 }
 
@@ -353,7 +402,9 @@ void SpriteLibrary::spriteEnable(uint16 sprite, uint16 enable) {
 	if (!object)
 		return;
 
-	if (_engine->_version >= kVersionV1_2_12)
+	if (_engine->is32Bit())
+		object->scriptActive = (enable != 0) ? 1 : 0;
+	else if (_engine->_version >= kVersionV1_2_12)
 		object->scriptActive = (byte)(enable & 1);
 	else
 		object->scriptActive = (byte)enable;
@@ -419,7 +470,7 @@ void SpriteLibrary::spriteDestroyAll(bool hideRefresh) {
 	_tickCursor = 0;
 }
 
-uint16 SpriteLibrary::spriteGetId(uint16 sprite) {
+int32 SpriteLibrary::spriteGetId(uint16 sprite) {
 	SpriteObject *object = findSprite(sprite, "spriteGetId");
 	if (!object)
 		return 0;
@@ -479,7 +530,7 @@ bool SpriteLibrary::spriteInitLibrary(uint16 mode) {
 	_topmostSprite = 0;
 	_tickCursor = 0;
 	_spriteCount = 0;
-	_clipRect = Common::Rect();
+	_clipRect = Common::Rect32();
 	_scrollX = 0;
 	_scrollY = 0;
 	_hasLogicalPalette = false;
@@ -494,15 +545,15 @@ bool SpriteLibrary::spriteInitLibrary(uint16 mode) {
 	_composeBufferCapacity = (uint32)READ_LE_UINT16(_composeBuffer + 4) * READ_LE_UINT16(_composeBuffer + 6) + bitmapHeaderSize();
 
 	Display *display = _engine->display();
-	int16 screenWidth = display->width();
-	int16 screenHeight = display->height();
+	int32 screenWidth = _engine->wrapCoordinate(display->width());
+	int32 screenHeight = _engine->wrapCoordinate(display->height());
 
-	display->setViewportOrigin(screenWidth / 2, screenHeight / 2);
+	display->setViewportOrigin((int16)(screenWidth / 2), (int16)(screenHeight / 2));
 	_clipRect.right = screenWidth;
 	_clipRect.bottom = screenHeight;
-	_scrollX = (screenWidth - 1) / 2;
-	_scrollY = (screenHeight - 1) / 2;
-	_clipRect.translate(-_scrollX, -_scrollY);
+	_scrollX = _engine->wrapCoordinate((screenWidth - 1) / 2);
+	_scrollY = _engine->wrapCoordinate((screenHeight - 1) / 2);
+	translateRect(_clipRect, -_scrollX, -_scrollY);
 
 	initQueueRecordSizeTable();
 	return true;
@@ -539,7 +590,7 @@ void SpriteLibrary::initQueueRecordSizeTable() {
 	_queueCommandSizeTable[28] = 4;
 }
 
-void SpriteLibrary::spriteSetId(uint16 sprite, uint16 id) {
+void SpriteLibrary::spriteSetId(uint16 sprite, int32 id) {
 	SpriteObject *object = findSprite(sprite, "spriteSetId");
 	if (!object)
 		return;
@@ -559,26 +610,23 @@ void SpriteLibrary::spriteSetMotion(uint16 sprite, uint32 milliseconds) {
 	object->frameDue = now + milliseconds;
 }
 
-void SpriteLibrary::spriteSetPosition(uint16 sprite, int16 x, int16 y) {
+void SpriteLibrary::spriteSetPosition(uint16 sprite, int32 x, int32 y) {
 	SpriteObject *object = findSprite(sprite, "spriteSetPosition");
 	if (!object)
 		return;
 
-	int16 deltaX = (int16)(x - object->x);
-	int16 deltaY = (int16)(y - object->y);
+	int32 deltaX = _engine->wrapCoordinate(x - object->x);
+	int32 deltaY = _engine->wrapCoordinate(y - object->y);
 	object->x = x;
 	object->y = y;
 
-	object->boundingBox.left = (int16)(object->boundingBox.left + deltaX);
-	object->boundingBox.top = (int16)(object->boundingBox.top + deltaY);
-	object->boundingBox.right = (int16)(object->boundingBox.right + deltaX);
-	object->boundingBox.bottom = (int16)(object->boundingBox.bottom + deltaY);
+	translateRect(object->boundingBox, deltaX, deltaY);
 
 	object->useUnionRefresh = (deltaX > -32 && deltaX < 32 && deltaY > -32 && deltaY < 32);
 
 	if (_engine->_version >= kVersionV1_1 && object->parts) {
 		for (uint16 i = 0; i < object->partCount; i++)
-			object->parts->parts[i].box.translate(deltaX, deltaY);
+			translateRect(object->parts->parts[i].box, deltaX, deltaY);
 	}
 
 	renderSpriteToSurface(sprite);
@@ -606,7 +654,7 @@ bool SpriteLibrary::spriteResetComposeBuffer() {
 	if (!_composeBuffer)
 		return false;
 
-	_composeBufferCapacity = (uint32)READ_LE_UINT16(_composeBuffer + 4) * READ_LE_UINT16(_composeBuffer + 6) + bitmapHeaderSize();
+	_composeBufferCapacity = (uint32)bitmapPitch(_composeBuffer) * bitmapHeight(_composeBuffer) + bitmapHeaderSize();
 	return true;
 }
 
@@ -646,17 +694,18 @@ void SpriteLibrary::spriteSetTopMost(uint16 sprite) {
 	object->framePending = framePending;
 }
 
-void SpriteLibrary::spriteShow(uint16 sprite, uint16 frame, bool refresh) {
+void SpriteLibrary::spriteShow(uint16 sprite, int32 frame, bool refresh) {
 	SpriteObject *object = findSprite(sprite, "spriteShow");
 	if (!object)
 		return;
 
-	if (object->visible && object->currentFrameIndex == frame)
+	uint32 index = _engine->wrapSize(frame);
+	if (object->visible && object->currentFrameIndex == index)
 		return;
 
 	object->visible = true;
-	if (object->frames.size() > frame) {
-		object->nextFrameIndex = frame;
+	if (object->frames.size() > index) {
+		object->nextFrameIndex = index;
 		object->framePending = true;
 	}
 

@@ -28,17 +28,19 @@
 
 namespace Topgun {
 
-bool TopgunEngine_v1_2_4::o_playWave(uint16 waveId, const byte *params) {
+bool TopgunEngine_v1_2_4::o_playWave(int32 waveId, const byte *params) {
 	if (_version < kVersionV1_2_4)
 		return TopgunEngine_v1_2::o_playWave(waveId, params);
 
 	uint16 parametersSize = TG_AUDIO_V1_2_4_PLAY_PARAMS_SIZE;
-	if (_version >= kVersionV2_0_2)
+	if (is32Bit())
+		parametersSize = TG_AUDIO_V2_0_6_PLAY_PARAMS_SIZE;
+	else if (_version >= kVersionV2_0_2)
 		parametersSize = TG_SCRIPT_V2_0_2_WAVE_BLOCK_SIZE;
 	else if (_version >= kVersionV2_0)
 		parametersSize = TG_SCRIPT_V2_0_WAVE_BLOCK_SIZE;
 
-	byte parameters[TG_SCRIPT_V2_0_2_WAVE_BLOCK_SIZE] = {};
+	byte parameters[TG_AUDIO_V2_0_6_PLAY_PARAMS_SIZE] = {};
 	memcpy(parameters, params, parametersSize);
 
 	uint16 notifyValue = 0;
@@ -64,7 +66,7 @@ bool TopgunEngine_v1_2_4::o_playWave(uint16 waveId, const byte *params) {
 		return false;
 
 	if (isResourceObjectLoaded(waveId, waveType)) {
-		uint16 index = operandValue(waveId);
+		int32 index = operandValue(waveId);
 
 		if (isRecordIndexValid(index, "o_playWave"))
 			audioLib()->audioPlayWave(_records[index].handle, parameters);
@@ -84,29 +86,44 @@ void TopgunEngine_v1_2_4::o_arithmetic(const byte *record) {
 		return;
 	}
 
-	uint16 destination = READ_LE_UINT16(record + 2);
+	int32 destination = readResourceField(record + 2);
 	int32 accumulator;
 
 	if (_version >= kVersionV2_0)
-		accumulator = (int16)readVariable(destination);
+		accumulator = signedValue(readVariable(destination));
 	else
-		accumulator = (int16)operandValue(destination);
+		accumulator = signedValue(operandValue(destination));
 
-	uint16 count = READ_LE_UINT16(record + 4);
+	uint32 count = readResourceField(record + 2 + scriptFieldSize());
+	uint16 operandsOffset = TG_SCRIPT_V1_2_4_ARITHMETIC_OPERANDS_OFFSET;
+	uint16 operandSize = TG_SCRIPT_V1_2_4_ARITHMETIC_OPERAND_SIZE;
 
-	for (uint16 i = 0; i < count; i++)
-		accumulator = applyArithmeticOperand(accumulator, record + TG_SCRIPT_V1_2_4_ARITHMETIC_OPERANDS_OFFSET + i * TG_SCRIPT_V1_2_4_ARITHMETIC_OPERAND_SIZE);
+	if (is32Bit()) {
+		operandsOffset = TG_SCRIPT_V2_0_6_ARITHMETIC_OPERANDS_OFFSET;
+		operandSize = TG_SCRIPT_V2_0_6_ARITHMETIC_OPERAND_SIZE;
+	}
 
-	writeVariable(destination, (uint16)accumulator);
+	for (uint32 i = 0; i < count; i++)
+		accumulator = applyArithmeticOperand(accumulator, record + operandsOffset + i * operandSize);
+
+	writeVariable(destination, wrapValue(accumulator));
 }
 
 int32 TopgunEngine_v1_2_4::applyArithmeticOperand(int32 accumulator, const byte *operand) {
-	int32 value = (int16)operandValue(READ_LE_UINT16(operand));
+	uint16 operationOffset = TG_SCRIPT_V1_2_4_ARITHMETIC_OPERATION;
+	uint16 negateOffset = TG_SCRIPT_V1_2_4_ARITHMETIC_NEGATE;
 
-	if (operand[TG_SCRIPT_V1_2_4_ARITHMETIC_NEGATE] != 0)
+	if (is32Bit()) {
+		operationOffset = TG_SCRIPT_V2_0_6_ARITHMETIC_OPERATION;
+		negateOffset = TG_SCRIPT_V2_0_6_ARITHMETIC_NEGATE;
+	}
+
+	int32 value = signedValue(operandValue(readResourceField(operand)));
+
+	if (operand[negateOffset] != 0)
 		value = (int32)((uint32)0 - (uint32)value);
 
-	switch (operand[TG_SCRIPT_V1_2_4_ARITHMETIC_OPERATION]) {
+	switch (operand[operationOffset]) {
 	case 0:
 		return value;
 
@@ -149,7 +166,7 @@ int32 TopgunEngine_v1_2_4::applyArithmeticOperand(int32 accumulator, const byte 
 	}
 }
 
-bool TopgunEngine_v1_2_4::o_conditionalRunScript(const byte *record, uint16 &size) {
+bool TopgunEngine_v1_2_4::o_conditionalRunScript(const byte *record, int32 &size) {
 	uint16 operands = 8;
 	uint16 conditionalSize = TG_SCRIPT_V1_2_4_CONDITIONAL_SIZE;
 
@@ -158,20 +175,25 @@ bool TopgunEngine_v1_2_4::o_conditionalRunScript(const byte *record, uint16 &siz
 		conditionalSize = TG_SCRIPT_V2_0_2_CONDITIONAL_SIZE;
 	}
 
-	uint16 operandA = operandValue(READ_LE_UINT16(record + operands));
-	uint16 operandB = operandValue(READ_LE_UINT16(record + operands + 2));
-	uint16 hit = evaluateCondition(record[operands + 4], operandA, operandB);
-	uint16 script;
+	if (is32Bit()) {
+		operands = 14;
+		conditionalSize = TG_SCRIPT_V2_0_6_CONDITIONAL_SIZE;
+	}
+
+	int32 operandA = operandValue(readResourceField(record + operands));
+	int32 operandB = operandValue(readResourceField(record + operands + scriptFieldSize()));
+	int32 hit = evaluateCondition(record[operands + 2 * scriptFieldSize()], operandA, operandB);
+	int32 script;
 
 	size = conditionalSize;
 
 	if (hit != 0) {
-		script = READ_LE_UINT16(record + 2);
+		script = readResourceField(record + 2);
 	} else {
-		if (record[6] == 0)
+		if (record[2 + 2 * scriptFieldSize()] == 0)
 			return true;
 
-		script = READ_LE_UINT16(record + 4);
+		script = readResourceField(record + 2 + scriptFieldSize());
 	}
 
 	if (script == 0) {
@@ -182,15 +204,15 @@ bool TopgunEngine_v1_2_4::o_conditionalRunScript(const byte *record, uint16 &siz
 	return runScriptResource(script);
 }
 
-uint16 TopgunEngine_v1_2_4::evaluateCondition(byte condition, uint16 operandA, uint16 operandB) {
-	uint16 result;
+int32 TopgunEngine_v1_2_4::evaluateCondition(byte condition, int32 operandA, int32 operandB) {
+	int32 result;
 
 	if ((condition & TG_SCRIPT_V1_2_4_CONDITION_EQUAL) != 0) {
 		result = (operandB == operandA) ? 1 : 0;
 	} else if ((condition & TG_SCRIPT_V1_2_4_CONDITION_LESS) != 0) {
-		result = ((int16)operandB < (int16)operandA) ? 1 : 0;
+		result = (signedValue(operandB) < signedValue(operandA)) ? 1 : 0;
 	} else if ((condition & TG_SCRIPT_V1_2_4_CONDITION_GREATER) != 0) {
-		result = ((int16)operandB > (int16)operandA) ? 1 : 0;
+		result = (signedValue(operandB) > signedValue(operandA)) ? 1 : 0;
 	} else if ((condition & TG_SCRIPT_V1_2_4_CONDITION_OR) != 0) {
 		result = operandB | operandA;
 	} else if ((condition & TG_SCRIPT_V1_2_4_CONDITION_AND) != 0) {
@@ -199,8 +221,11 @@ uint16 TopgunEngine_v1_2_4::evaluateCondition(byte condition, uint16 operandA, u
 		if (operandB == 0) {
 			warning("TopgunEngine_v1_2_4::evaluateCondition(): division by zero");
 			result = 0;
+		} else if (signedValue(operandB) == -1 && signedValue(operandA) == (int32)0x80000000) {
+			warning("TopgunEngine_v1_2_4::evaluateCondition(): the quotient does not fit in 32 bits");
+			result = 0;
 		} else {
-			result = (uint16)((int16)operandA % (int16)operandB);
+			result = wrapValue(signedValue(operandA) % signedValue(operandB));
 		}
 	} else {
 		result = (operandA != 0) ? 1 : 0;
@@ -222,8 +247,8 @@ bool TopgunEngine_v1_2_4::o_randomRunScript(byte *record) {
 	}
 
 	if (record[listFlag] != 0) {
-		uint16 listId = READ_LE_UINT16(record + scripts);
-		uint16 count = countScriptListEntries(listId);
+		int32 listId = readResourceField(record + scripts);
+		int32 count = countScriptListEntries(listId);
 		if (count == 0)
 			return false;
 
@@ -262,7 +287,7 @@ bool TopgunEngine_v1_2_4::o_randomRunScript(byte *record) {
 		return true;
 	}
 
-	return runScriptResource(READ_LE_UINT16(record + scripts + 2 * pick));
+	return runScriptResource(readResourceField(record + scripts + scriptFieldSize() * pick));
 }
 
 bool TopgunEngine_v1_2_4::o_roundRobinRunScript(byte *record) {
@@ -277,8 +302,8 @@ bool TopgunEngine_v1_2_4::o_roundRobinRunScript(byte *record) {
 	}
 
 	if (record[listFlag] != 0) {
-		uint16 listId = READ_LE_UINT16(record + scripts);
-		uint16 count = countScriptListEntries(listId);
+		int32 listId = readResourceField(record + scripts);
+		int32 count = countScriptListEntries(listId);
 		if (count == 0)
 			return false;
 
@@ -299,7 +324,7 @@ bool TopgunEngine_v1_2_4::o_roundRobinRunScript(byte *record) {
 		return false;
 	}
 
-	uint16 id = READ_LE_UINT16(record + scripts + 2 * record[3]);
+	int32 id = readResourceField(record + scripts + scriptFieldSize() * record[3]);
 
 	uint16 scriptType = kResV1_2_4Script;
 	if (_version >= kVersionV2_0_1)
@@ -312,7 +337,7 @@ bool TopgunEngine_v1_2_4::o_roundRobinRunScript(byte *record) {
 	if (!validateAndGetResourceByType(id, scriptType))
 		return false;
 
-	uint16 index = operandValue(id);
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "o_roundRobinRunScript"))
 		return false;
 
@@ -325,31 +350,46 @@ bool TopgunEngine_v1_2_4::o_roundRobinRunScript(byte *record) {
 }
 
 void TopgunEngine_v1_2_4::o_listRunScript(byte *record) {
-	uint16 listId = READ_LE_UINT16(record + 2);
-	uint16 count = countScriptListEntries(listId);
+	int32 listId = readResourceField(record + 2);
+	int32 count = countScriptListEntries(listId);
 	if (count == 0)
 		return;
 
-	uint16 indexVariable = READ_LE_UINT16(record + 6);
-	uint16 index = (_version >= kVersionV2_0_3) ? indexVariable : readVariable(indexVariable);
-	bool runFailScript = (record[8] != 0);
-	bool advanceIndex = (record[9] != 0);
+	uint16 indexOffset = 6;
+	uint16 failFlagOffset = 8;
+	uint16 advanceFlagOffset = 9;
+
+	if (is32Bit()) {
+		indexOffset = 10;
+		failFlagOffset = 14;
+		advanceFlagOffset = 15;
+	}
+
+	int32 indexVariable = readResourceField(record + indexOffset);
+	int32 index = (_version >= kVersionV2_0_3) ? indexVariable : readVariable(indexVariable);
+	bool runFailScript = (record[failFlagOffset] != 0);
+	bool advanceIndex = (record[advanceFlagOffset] != 0);
 
 	if (_version >= kVersionV2_0 && _version < kVersionV2_0_2) {
 		runFailScript = ((record[8] & TG_SCRIPT_V2_0_LIST_RUN_FAIL_SCRIPT) != 0);
 		advanceIndex = ((record[8] & TG_SCRIPT_V2_0_LIST_ADVANCE) != 0);
 	}
 
-	if (index >= count) {
+	if ((uint32)index >= (uint32)count) {
 		if (runFailScript)
-			runScriptResource(READ_LE_UINT16(record + 4));
+			runScriptResource(readResourceField(record + 2 + scriptFieldSize()));
 	} else {
-		runScriptListEntry(listId, (int16)index);
+		runScriptListEntry(listId, is32Bit() ? index : (int16)index);
 	}
 
 	if (advanceIndex) {
+		if (is32Bit()) {
+			writeResourceField(record + indexOffset, (int32)(((uint32)index + 1) % (uint32)count));
+			return;
+		}
+
 		if (_version >= kVersionV2_0_3) {
-			WRITE_LE_UINT16(record + 6, (uint16)(index + 1) % count);
+			WRITE_LE_UINT16(record + indexOffset, (uint16)(index + 1) % count);
 			return;
 		}
 
@@ -362,18 +402,22 @@ void TopgunEngine_v1_2_4::o_listRunScript(byte *record) {
 	}
 }
 
-uint16 TopgunEngine_v1_2_4::o_conditionalSkip(const byte *record) {
-	uint16 operandA = operandValue(READ_LE_UINT16(record + 4));
-	uint16 operandB = operandValue(READ_LE_UINT16(record + 6));
+int32 TopgunEngine_v1_2_4::o_conditionalSkip(const byte *record) {
+	uint16 operands = 2 + scriptFieldSize();
+	int32 operandA = operandValue(readResourceField(record + operands));
+	int32 operandB = operandValue(readResourceField(record + operands + scriptFieldSize()));
 
-	if (evaluateCondition(record[8], operandA, operandB) != 0) {
+	if (evaluateCondition(record[operands + 2 * scriptFieldSize()], operandA, operandB) != 0) {
+		if (is32Bit())
+			return TG_SCRIPT_V2_0_6_SKIP_TAKEN_SIZE;
+
 		if (_version >= kVersionV2_0_2)
 			return TG_SCRIPT_V2_0_2_SKIP_TAKEN_SIZE;
 
 		return TG_SCRIPT_V1_2_4_SKIP_TAKEN_SIZE;
 	}
 
-	return READ_LE_UINT16(record + 2);
+	return readResourceField(record + 2);
 }
 
 void TopgunEngine_v1_2_4::o_getSpritePosition(const byte *record) {
@@ -385,16 +429,16 @@ void TopgunEngine_v1_2_4::o_getSpritePosition(const byte *record) {
 	else if (_version >= kVersionV1_2_6)
 		spriteType = kResV1_2_6Sprite;
 
-	if (_version >= kVersionV1_2_4 && !validateResourceType(READ_LE_UINT16(record + 2), spriteType))
+	if (_version >= kVersionV1_2_4 && !validateResourceType(readResourceField(record + 2), spriteType))
 		return;
 
-	uint16 index = operandValue(READ_LE_UINT16(record + 2));
+	int32 index = operandValue(readResourceField(record + 2));
 	if (!isRecordIndexValid(index, "o_getSpritePosition"))
 		return;
 
 	uint16 sprite = _records[index].handle;
-	int16 x = 0;
-	int16 y = 0;
+	int32 x = 0;
+	int32 y = 0;
 
 	if (sprite != 0)
 		spriteLib()->spriteGetPosition(sprite, x, y);
@@ -402,9 +446,11 @@ void TopgunEngine_v1_2_4::o_getSpritePosition(const byte *record) {
 	uint16 destinations = 4;
 	if (_version >= kVersionV2_0)
 		destinations = 6;
+	if (is32Bit())
+		destinations = 8;
 
-	writeVariable(READ_LE_UINT16(record + destinations), (uint16)x);
-	writeVariable(READ_LE_UINT16(record + destinations + 2), (uint16)y);
+	writeVariable(readResourceField(record + destinations), wrapValue(x));
+	writeVariable(readResourceField(record + destinations + scriptFieldSize()), wrapValue(y));
 }
 
 void TopgunEngine_v1_2_4::o_loadPaletteResource(const byte *record) {
@@ -416,10 +462,10 @@ void TopgunEngine_v1_2_4::o_loadPaletteResource(const byte *record) {
 	else if (_version >= kVersionV1_2_6)
 		paletteType = kResV1_2_6Palette;
 
-	if (!validateAndGetResourceByType(READ_LE_UINT16(record + 2), paletteType))
+	if (!validateAndGetResourceByType(readResourceField(record + 2), paletteType))
 		return;
 
-	uint16 index = operandValue(READ_LE_UINT16(record + 2));
+	int32 index = operandValue(readResourceField(record + 2));
 	if (!isRecordIndexValid(index, "o_loadPaletteResource"))
 		return;
 
@@ -443,17 +489,20 @@ void TopgunEngine_v1_2_4::o_setPaletteEntries(const byte *record) {
 	if (!display()->hasPalette())
 		return;
 
-	uint16 first = operandValue(READ_LE_UINT16(record + 2));
-	if (first < TG_SCRIPT_V1_2_4_FIRST_PALETTE_ENTRY)
+	int32 first = operandValue(readResourceField(record + 2));
+	if ((uint32)first < TG_SCRIPT_V1_2_4_FIRST_PALETTE_ENTRY)
 		return;
 
-	uint16 count = operandValue(READ_LE_UINT16(record + 4));
-	if (count > TG_SCRIPT_V1_2_4_MAX_PALETTE_ENTRIES)
+	int32 count = operandValue(readResourceField(record + 2 + scriptFieldSize()));
+	if ((uint32)count > TG_SCRIPT_V1_2_4_MAX_PALETTE_ENTRIES)
 		count = TG_SCRIPT_V1_2_4_MAX_PALETTE_ENTRIES;
+
+	if (is32Bit() && (uint32)first > TG_DISPLAY_NUM_PALETTE_ENTRIES)
+		return;
 
 	bool animate = (_fadeIn && !_entryScriptRunning);
 
-	if (record[6] != 0) {
+	if (record[2 + 2 * scriptFieldSize()] != 0) {
 		if ((uint32)(first + count) * TG_DISPLAY_PALETTE_ENTRY_SIZE > TG_HOST_V1_2_4_PALETTE_SIZE) {
 			warning("TopgunEngine_v1_2_4::o_setPaletteEntries(): the entries %d..%d are out of the palette", first, first + count);
 			return;
@@ -464,6 +513,8 @@ void TopgunEngine_v1_2_4::o_setPaletteEntries(const byte *record) {
 		uint16 entriesOffset = TG_SCRIPT_V1_2_4_PALETTE_ENTRIES_OFFSET;
 		if (_version >= kVersionV2_0_2)
 			entriesOffset = TG_SCRIPT_V2_0_2_PALETTE_ENTRIES_OFFSET;
+		if (is32Bit())
+			entriesOffset = TG_SCRIPT_V2_0_6_PALETTE_ENTRIES_OFFSET;
 
 		spriteLib()->spriteChangePalette(first, count, record + entriesOffset, animate, true);
 	}

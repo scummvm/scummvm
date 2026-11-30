@@ -281,7 +281,10 @@ bool AudioLibrary_v1_2::initMidiObjectDataSource(const MidiCreateInfo_v1_2_4 *in
 
 	uint32 size;
 
-	if (_engine->_version >= kVersionV1_2_7) {
+	if (_engine->is32Bit()) {
+		midi->notifyWParam = READ_LE_UINT32(info->header + TG_AUDIO_V1_2_3_MIDI_HEADER_OFFSET_NOTIFY);
+		size = READ_LE_UINT32(info->header + TG_AUDIO_V1_2_3_MIDI_HEADER_OFFSET_SIZE);
+	} else if (_engine->_version >= kVersionV1_2_7) {
 		midi->notifyWParam = READ_LE_UINT16(info->header + TG_AUDIO_V1_2_3_MIDI_HEADER_OFFSET_NOTIFY);
 		size = READ_LE_UINT32(info->header + TG_AUDIO_V1_2_3_MIDI_HEADER_OFFSET_SIZE);
 	} else {
@@ -500,7 +503,7 @@ bool AudioLibrary_v1_2::openAndConfigureMidiOut() {
 
 		uint16 iniVolume = static_cast<AudioLibrary_v1_2_4 *>(this)->_iniMidiVolume;
 
-		if (iniVolume != unsetVolume) {
+		if (iniVolume != unsetVolume || _engine->_version >= kVersionV2_0_6) {
 			_midiUserVolume = ((uint32)iniVolume << 16) | iniVolume;
 			_midiUserVolumeSet = true;
 		}
@@ -804,7 +807,9 @@ bool AudioLibrary_v1_2::startMidiSequence(const byte *params, MidiObject *midi) 
 	else
 		midi->notifyArmed = (params[TG_AUDIO_V1_2_3_1_MIDI_PLAY_OFFSET_NOTIFY] != 0);
 
-	if (midi->notifyArmed)
+	if (midi->notifyArmed && _engine->is32Bit())
+		midi->notifyLParam = READ_LE_UINT32(params + TG_AUDIO_V1_2_3_1_MIDI_PLAY_OFFSET_PARAM);
+	else if (midi->notifyArmed)
 		midi->notifyLParam = READ_LE_UINT16(params + TG_AUDIO_V1_2_3_1_MIDI_PLAY_OFFSET_PARAM);
 	else
 		midi->notifyLParam = 0;
@@ -991,22 +996,22 @@ void AudioLibrary_v1_2_4::midiSequencerStep(MidiObject *midi) {
 			if (midi->tempoDenominator != 0)
 				delay = (delay * midi->tempoNumerator) / midi->tempoDenominator;
 
-			uint16 timerDelay = (uint16)delay;
-			uint16 highWord = (uint16)(delay >> 16);
-
-			if (highWord == 0 && timerDelay == 0)
+			if (delay == 0)
 				continue;
 
-			if (_engine->_version >= kVersionV1_2_3_3 && highWord == 0 && timerDelay < TG_AUDIO_V1_2_3_3_MIDI_MIN_DELAY)
-				timerDelay = TG_AUDIO_V1_2_3_3_MIDI_MIN_DELAY;
+			if (_engine->_version >= kVersionV1_2_3_3 && delay < TG_AUDIO_V1_2_3_3_MIDI_MIN_DELAY)
+				delay = TG_AUDIO_V1_2_3_3_MIDI_MIN_DELAY;
+
+			if (!_engine->is32Bit())
+				delay = (uint16)delay;
 
 			uint32 now = _midiCatchUp ? _midiCatchUpTime : _engine->getEngineMillis();
 
-			if (_midiTimerArmed && _engine->_version < kVersionV1_2_4)
+			if (_midiTimerArmed && (_engine->_version < kVersionV1_2_4 || _engine->_version >= kVersionV2_0_6))
 				_midiLostTimers.push_back(_midiTimerExpiry);
 
 			_midiTimerArmed = true;
-			_midiTimerExpiry = now + timerDelay;
+			_midiTimerExpiry = now + delay;
 			return;
 		}
 

@@ -789,11 +789,11 @@ bool TopgunEngine_v1_2::ensureSpriteResourceLoaded(int32 id) {
 	if (is32Bit())
 		levelOffset = TG_HOST_V2_0_6_SPRITE_DATA_LEVEL;
 
-	uint16 level = READ_LE_UINT16(data + levelOffset);
-	if (_version >= kVersionV1_2_3_1)
+	int32 level = readResourceField(data + levelOffset);
+	if (_version >= kVersionV1_2_3_1 && !is32Bit())
 		level = operandValue(level);
 
-	uint16 sprite = spriteLib()->spriteCreate((int16)level, CelReference());
+	uint16 sprite = spriteLib()->spriteCreate(wrapCoordinate(level), CelReference());
 	if (sprite == 0)
 		return false;
 
@@ -801,7 +801,7 @@ bool TopgunEngine_v1_2::ensureSpriteResourceLoaded(int32 id) {
 	if (_version >= kVersionV2_0)
 		literalBias = 0;
 
-	spriteLib()->spriteSetId(sprite, (uint16)(index - literalBias));
+	spriteLib()->spriteSetId(sprite, wrapValue(index - literalBias));
 
 	bool deferBitmaps;
 
@@ -956,7 +956,7 @@ bool TopgunEngine_v1_2::attachResourceListToSprite(uint16 spriteHandle, const by
 				if (is32Bit())
 					idOffset = TG_HOST_V2_0_6_BITMAP_RESOURCE_ID;
 
-				frames[numFrames] = CelReference(record.data, READ_LE_UINT16(record.data + idOffset));
+				frames[numFrames] = CelReference(record.data, readResourceField(record.data + idOffset));
 				record.refCount++;
 			}
 
@@ -1250,7 +1250,13 @@ void TopgunEngine_v1_2::destroySceneMainObjects(bool release) {
 
 bool TopgunEngine_v1_2::validateResourceType(int32 id, uint16 type) {
 	if (resourceLib()->resGetType(_file, operandValue(id)) != type) {
-		fatalError(108, "Invalid resource.");
+		if (_version < kVersionV2_0_6)
+			fatalError(108, "Invalid resource.");
+		else if (static_cast<TopgunEngine_v1_2_4 *>(this)->_debugMode)
+			fatalError(108, "Internal program error: Invalid resource.");
+		else
+			showFatalErrorCodeBox(1001);
+
 		return false;
 	}
 
@@ -1767,8 +1773,12 @@ void TopgunEngine_v1_2::applySpritePaletteExtension(const byte *header) {
 
 	destroySceneMainObjects(_releaseOnPalette);
 
+	uint32 paletteCount = readResourceField(header + paletteCountOffset);
+	if (paletteCount > 0xFFFF)
+		return;
+
 	// The entries sit just below the static colours, after the transparent ones of the file
-	spriteLib()->spriteChangePalette(TG_HOST_V1_2_4_PALETTE_EXTENSION_END - _maxTransColors, READ_LE_UINT16(header + paletteCountOffset), entries, true, false);
+	spriteLib()->spriteChangePalette(TG_HOST_V1_2_4_PALETTE_EXTENSION_END - _maxTransColors, paletteCount, entries, true, false);
 }
 
 bool TopgunEngine_v1_2_4::ensureTableResourceLoaded(int32 id) {
@@ -1925,16 +1935,16 @@ bool TopgunEngine_v1_2_4::ensureTileResourceLoaded(int32 id) {
 		return false;
 	}
 
-	tile->tileWidth = READ_LE_UINT16(data + TG_HOST_V1_2_12_TILE_WIDTH);
-	tile->tileHeight = READ_LE_UINT16(data + heightOffset);
-	tile->columns = READ_LE_UINT16(data + columnsOffset);
-	tile->rows = READ_LE_UINT16(data + rowsOffset);
+	tile->tileWidth = readResourceField(data + TG_HOST_V1_2_12_TILE_WIDTH);
+	tile->tileHeight = readResourceField(data + heightOffset);
+	tile->columns = readResourceField(data + columnsOffset);
+	tile->rows = readResourceField(data + rowsOffset);
 	tile->layout = READ_LE_UINT16(data + layoutOffset);
 	uint16 literalBias = TG_HOST_V1_2_4_LITERAL_BIAS;
 	if (_version >= kVersionV2_0)
 		literalBias = 0;
 
-	tile->id = (uint16)(index - literalBias);
+	tile->id = wrapValue(index - literalBias);
 	tile->cellCount = count;
 
 	_tileBackgrounds[index] = tile;
@@ -1961,7 +1971,7 @@ void TopgunEngine_v1_2_4::destroyTileResourceObject(int32 id) {
 	if (_tileBackgrounds.contains(index))
 		tile = _tileBackgrounds[index];
 
-	uint16 count = 0;
+	int32 count = 0;
 	if (tile)
 		count = tile->cellCount;
 
@@ -1988,10 +1998,13 @@ void TopgunEngine_v1_2_4::destroyTileResourceObject(int32 id) {
 
 bool TopgunEngine_v1_2::isResourceObjectLoaded(int32 id, uint16 type) {
 	int32 index = operandValue(id);
-	if (!isRecordIndexValid(index, "isResourceObjectLoaded"))
+	if (_version < kVersionV2_0_6 && !isRecordIndexValid(index, "isResourceObjectLoaded"))
 		return false;
 
 	if (!validateResourceType(id, type))
+		return false;
+
+	if (!isRecordIndexValid(index, "isResourceObjectLoaded"))
 		return false;
 
 	const ResourceRecord &record = _records[index];

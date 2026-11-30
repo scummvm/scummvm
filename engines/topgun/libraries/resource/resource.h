@@ -54,7 +54,7 @@ public:
 
 	virtual uint16 resCloseFile(uint16 file);
 	int32 resCountResources(uint16 file);
-	uint16 resCountVariables(uint16 file);
+	uint32 resCountVariables(uint16 file);
 	virtual uint16 resCreateWaveEvent(uint16 file, int32 index);
 	uint32 resGetSize(uint16 file, int32 index);
 	uint16 resGetType(uint16 file, int32 index);

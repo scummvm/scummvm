@@ -150,6 +150,22 @@
 #define TG_AUDIO_V2_0_2_PLAY_OFFSET_SET_VOLUME   0x16
 #define TG_AUDIO_V2_0_2_PLAY_OFFSET_VOLUME       0x18
 
+// 32 bit sound creation header
+#define TG_AUDIO_V2_0_6_CREATE_HEADER_SIZE       0x20
+#define TG_AUDIO_V2_0_6_INFO_OFFSET_NOTIFY       0x0C
+#define TG_AUDIO_V2_0_6_INFO_OFFSET_FORMAT       0x10
+
+// 32 bit play parameters block (0x1E bytes)
+#define TG_AUDIO_V2_0_6_PLAY_PARAMS_SIZE         0x1E
+#define TG_AUDIO_V2_0_6_PLAY_OFFSET_NOTIFY_PARAM 0x14
+#define TG_AUDIO_V2_0_6_PLAY_OFFSET_NO_FLUSH     0x18
+#define TG_AUDIO_V2_0_6_PLAY_OFFSET_NOTIFY       0x19
+#define TG_AUDIO_V2_0_6_PLAY_OFFSET_SET_VOLUME   0x1A
+#define TG_AUDIO_V2_0_6_PLAY_OFFSET_VOLUME       0x1C
+
+// 32 bit MIDI creation header
+#define TG_AUDIO_V2_0_6_MIDI_HEADER_SIZE         8
+
 namespace Topgun {
 
 class TopgunEngine_v1_2;
@@ -164,14 +180,14 @@ struct AdpcmState {
 };
 
 struct SoundCreateInfo_v1_2 {
-	byte header[TG_AUDIO_V1_2_4_CREATE_HEADER_SIZE];
+	byte header[TG_AUDIO_V2_0_6_CREATE_HEADER_SIZE];
 	uint16 readProc;
 	uint16 rewindProc;
 	uint16 closeProc;
 	uint16 handle;
 
 	SoundCreateInfo_v1_2() : readProc(0), rewindProc(0), closeProc(0), handle(0) {
-		for (uint32 i = 0; i < TG_AUDIO_V1_2_4_CREATE_HEADER_SIZE; i++)
+		for (uint32 i = 0; i < TG_AUDIO_V2_0_6_CREATE_HEADER_SIZE; i++)
 			header[i] = 0;
 	}
 };
@@ -190,6 +206,8 @@ struct MidiCreateInfo_v1_2_4 {
 };
 
 class AudioLibrary_v1_2 : public AudioLibrary {
+	friend class AudioLibrary;
+
 public:
 	AudioLibrary_v1_2(TopgunEngine_v1_2 *engine);
 	~AudioLibrary_v1_2() override;
@@ -275,8 +293,8 @@ protected:
 		WaveFormat format;
 		AdpcmState adpcm;
 		uint16 callbackHandle;
-		uint16 notifyWParam;
-		uint16 notifyLParam;
+		uint32 notifyWParam;
+		uint32 notifyLParam;
 		int16 loops;
 		bool enabled;
 		bool notifyArmed;
@@ -325,8 +343,8 @@ protected:
 		uint16 rewindProc;
 		uint16 closeProc;
 		uint16 callbackHandle;
-		uint16 notifyWParam;
-		uint16 notifyLParam;
+		uint32 notifyWParam;
+		uint32 notifyLParam;
 		uint16 tempoNumerator;
 		uint16 tempoDenominator;
 		int16 loops;
@@ -358,7 +376,7 @@ protected:
 	uint16 libMain();
 	bool allocAudioContext();
 	void freeAudioContext();
-	uint16 readAudioIniInt(const char *key, uint16 defaultValue);
+	uint32 readAudioIniInt(const char *key, uint16 defaultValue);
 	void readAudioIniSettings();
 
 	// MIDI objects
@@ -476,6 +494,7 @@ protected:
 	uint32 _adpcmScratchSize = 0;
 	byte *_resampleScratch = nullptr;
 	uint32 _resampleScratchSize = 0;
+	uint32 _pauseStartTime = 0;
 
 	// Wave sounds
 	SoundObject *_sounds[TG_AUDIO_V1_2_SOUND_TABLE_SIZE] = {};

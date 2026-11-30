@@ -206,8 +206,12 @@ void EnginePluginHost::getSpriteRect(uint16 sprite, Common::Rect &rect) {
 		return;
 
 	uint16 handle = _engine->_records[index].handle;
-	if (handle != 0)
-		_engine->spriteLib()->spriteGetBounds(handle, rect);
+	if (handle != 0) {
+		Common::Rect32 bounds;
+
+		if (_engine->spriteLib()->spriteGetBounds(handle, bounds))
+			rect = SpriteLibrary::narrowRect(bounds);
+	}
 }
 
 void EnginePluginHost::setSpriteLevel(uint16 sprite, uint16 level) {
@@ -334,7 +338,7 @@ uint16 EnginePluginHost::spritesCollide(uint16 first, uint16 second, const Commo
 		return 0;
 
 	if (rect)
-		return static_cast<SpriteLibrary_v1_2_4 *>(_engine->spriteLib())->spriteHitDetectRect(firstHandle, secondHandle, *rect);
+		return static_cast<SpriteLibrary_v1_2_4 *>(_engine->spriteLib())->spriteHitDetectRect(firstHandle, secondHandle, SpriteLibrary::widenRect(*rect));
 
 	return static_cast<SpriteLibrary_v1_2_4 *>(_engine->spriteLib())->spriteHitDetect(firstHandle, secondHandle, 0, 0, 0);
 }
@@ -391,12 +395,12 @@ void EnginePluginHost::getSpritePosition(uint16 sprite, Common::Point &position)
 	uint16 handle = _engine->_records[index].handle;
 
 	if (handle != 0) {
-		int16 x = 0;
-		int16 y = 0;
+		int32 x = 0;
+		int32 y = 0;
 
 		if (_engine->spriteLib()->spriteGetPosition(handle, x, y)) {
-			position.x = x;
-			position.y = y;
+			position.x = (int16)x;
+			position.y = (int16)y;
 		}
 	}
 }
@@ -500,11 +504,11 @@ uint16 EnginePluginHost::setText(uint16 id, const char *text) {
 	if (strchr(text, '%'))
 		warning("EnginePluginHost::setText(): the string '%s' is a format without arguments", text);
 
-	Common::String formatted = TopgunEngine_v1_2::formatWindowsString(text, nullptr, 0);
-	if (formatted.size() >= TG_TEXT_V1_2_TEXT_SIZE)
+	Common::String formatted = _engine->formatWindowsString(text, nullptr, 0);
+	if (formatted.size() >= _engine->textBufferSize())
 		warning("EnginePluginHost::setText(): the string '%s' does not fit in the text object", text);
 
-	Common::strlcpy(object->text, formatted.c_str(), TG_TEXT_V1_2_TEXT_SIZE);
+	Common::strlcpy(object->text, formatted.c_str(), _engine->textBufferSize());
 
 	return _engine->refreshTextObjectBitmap(object->handle) ? 1 : 0;
 }

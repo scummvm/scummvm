@@ -375,7 +375,7 @@ int32 ResourceLibrary::resCountResources(uint16 file) {
 	return record->entryCount;
 }
 
-uint16 ResourceLibrary::resCountVariables(uint16 file) {
+uint32 ResourceLibrary::resCountVariables(uint16 file) {
 	ResourceFile *record = findFile(file, "resCountVariables");
 	if (!record)
 		return 0;

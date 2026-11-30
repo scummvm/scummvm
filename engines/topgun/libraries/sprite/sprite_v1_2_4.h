@@ -91,10 +91,24 @@ enum SpriteMessage_v1_2_12 {
 	kSprV1_2_12MsgLoopJump = 6
 };
 
+enum SpriteQueueOpcode_v2_0_6 {
+	kSprV2_0_6OpSwapOrder = 24
+};
+
+enum SpriteMessage_v2_0_6 {
+	kSprV2_0_6MsgSwapOrder = 24
+};
+
 enum RleBlitMode_v1_2_4 {
 	kSprV1_2_4BlitCopy,
 	kSprV1_2_4BlitTransparent,
 	kSprV1_2_4BlitMasked
+};
+
+enum RleSegment_v2_0_6 {
+	kSprV2_0_6SegmentRun,
+	kSprV2_0_6SegmentLiteral,
+	kSprV2_0_6SegmentCoded
 };
 
 struct SpriteInfo_v1_2_4 : public SpriteInfo_v1_2 {
@@ -112,16 +126,16 @@ public:
 	~SpriteLibrary_v1_2_4() override;
 
 	// Library
-	void spriteScreenShake(int16 deltaX, int16 deltaY);
-	void spriteScrollScreen(int16 deltaX, int16 deltaY);
-	void spriteRubberBand(bool enable, int16 x, int16 y, bool move);
-	void spriteSetScrollPos(int16 x, int16 y);
-	Common::Point spriteGetScrollPos();
-	void spriteScroll(int16 deltaX, int16 deltaY, bool useScrollDevice);
-	void spriteSetScrollBox(const Common::Rect *box);
-	Common::Rect spriteGetScrollBox();
+	void spriteScreenShake(int32 deltaX, int32 deltaY);
+	void spriteScrollScreen(int32 deltaX, int32 deltaY);
+	void spriteRubberBand(bool enable, int32 x, int32 y, bool move);
+	void spriteSetScrollPos(int32 x, int32 y);
+	Common::Point32 spriteGetScrollPos();
+	void spriteScroll(int32 deltaX, int32 deltaY, bool useScrollDevice);
+	void spriteSetScrollBox(const Common::Rect32 *box);
+	Common::Rect32 spriteGetScrollBox();
 	void spriteSetScrollable(uint16 sprite, uint16 flag);
-	bool spriteSetTileBackground(TileBackground *tile, Common::Rect *outClipRect);
+	bool spriteSetTileBackground(TileBackground *tile, Common::Rect32 *outClipRect);
 	void spriteBoxInBackground(byte *bitmap, uint16 steps, bool insetBoth);
 	void spriteBoxOutBackground(byte *bitmap, uint16 steps, bool insetBoth);
 
@@ -131,34 +145,43 @@ public:
 	void spriteSetPickMode(uint16 sprite, uint16 wholeBox, uint16 pickInvisible);
 	void spritePause(uint16 sprite, uint16 flag);
 	void spriteSkipMessage(uint16 sprite, uint16 count);
-	uint16 spriteGetExtraId(uint16 sprite);
-	void spriteSetExtraId(uint16 sprite, uint16 extraId);
-	uint16 spriteGetNumCels(uint16 sprite);
-	void spriteSetSpriteClipBox(uint16 sprite, const Common::Rect *box);
+	int32 spriteGetExtraId(uint16 sprite);
+	void spriteSetExtraId(uint16 sprite, int32 extraId);
+	int32 spriteGetNumCels(uint16 sprite);
+	void spriteSetSpriteClipBox(uint16 sprite, const Common::Rect32 *box);
+	void spriteSetColorMap(uint16 sprite, const byte *colorMap);
+	void spriteSetSpotColor(byte color);
+	void spriteCompToSprite(uint16 sprite, uint16 other);
+
+	// Z order
+	void moveSpriteInOrder(uint16 sprite, uint16 other, int32 above);
 
 	// Messages
-	bool spritePostMessage(uint16 sprite, uint16 count, const uint16 *words);
-	bool spriteSendMessage(uint16 sprite, uint16 count, const uint16 *words) override;
+	bool spritePostMessage(uint16 sprite, uint16 count, const int32 *words);
+	bool spriteSendMessage(uint16 sprite, uint16 count, const int32 *words) override;
 
 	// Paths
-	Common::Point spriteLinePoint(uint16 step, uint16 total, int16 x0, int16 y0, int16 x1, int16 y1);
-	Common::Point spriteCurvePoint(uint16 step, uint16 steps, int16 x0, int16 y0, int16 viaX, int16 viaY, int16 endX, int16 endY);
+	Common::Point32 spriteLinePoint(int32 step, int32 total, int32 x0, int32 y0, int32 x1, int32 y1);
+	Common::Point32 spriteCurvePoint(int32 step, int32 steps, int32 x0, int32 y0, int32 viaX, int32 viaY, int32 endX, int32 endY);
 
 	// Sprite information
 	void spriteGetInfo(uint16 sprite, SpriteInfo_v1_2_4 &info);
 	uint16 spriteHitDetect(uint16 spriteA, uint16 spriteB, uint16 allowInvisibleA, uint16 allowInvisibleB, uint16 sameLevelOnly);
-	uint16 spriteHitDetectRect(uint16 spriteA, uint16 spriteB, const Common::Rect &rect);
+	uint16 spriteHitDetectRect(uint16 spriteA, uint16 spriteB, const Common::Rect32 &rect);
 	uint16 spriteIsValid(uint16 sprite);
 
 	// Bitmaps
-	void spriteDibGetBox(const byte *bitmap, Common::Rect &box);
+	void spriteDibGetBox(const byte *bitmap, Common::Rect32 &box);
+	void spriteDibErase(byte *destination, const byte *source, int32 width, int32 height, int32 destinationX, int32 destinationY, int32 sourceX, int32 sourceY);
 
 protected:
+	friend class SpriteLibrary_v1_2;
+
 	struct RleBlitSetup {
 		byte *destination;
 		int32 destinationStride;
 		int32 firstRow;
-		uint16 firstColumn;
+		int32 firstColumn;
 
 		RleBlitSetup() : destination(nullptr), destinationStride(0), firstRow(0), firstColumn(0) {}
 	};
@@ -181,47 +204,56 @@ protected:
 
 	// Sprite objects
 	void pauseResumeSprite(uint16 sprite, bool pause);
-	void scrollSprite(uint16 sprite, int16 deltaX, int16 deltaY);
+	void scrollSprite(uint16 sprite, int32 deltaX, int32 deltaY);
 
 	// Library
-	bool clampScrollOffsetToBounds(Common::Point &delta, Common::Rect &outRect);
-	void repaintScrollBoxRevealedColumn(int16 deltaX, Common::Rect rect);
-	void repaintScrollBoxRevealedRow(int16 deltaY, Common::Rect rect);
-	void performScrollOperation(byte *surface, int16 deltaX, int16 deltaY, const Common::Rect &rect);
+	bool clampScrollOffsetToBounds(Common::Point32 &delta, Common::Rect32 &outRect);
+	void repaintScrollBoxRevealedColumn(int32 deltaX, Common::Rect32 rect);
+	void repaintScrollBoxRevealedRow(int32 deltaY, Common::Rect32 rect);
+	void performScrollOperation(byte *surface, int32 deltaX, int32 deltaY, const Common::Rect32 &rect);
 	byte *initTileBackgroundLayout(TileBackground *tile);
-	void renderTileBackgroundRect(const Common::Rect *rect);
+	void renderTileBackgroundRect(const Common::Rect32 *rect);
 	void renderStaggeredTileRows();
-	void renderStaggeredTileRow(uint32 cellIndex, int16 column, int16 y, int16 sourceX, int16 sourceY, int16 visibleWidth, int16 height, bool shifted);
+	void renderStaggeredTileRow(uint32 cellIndex, int32 column, int32 y, int32 sourceX, int32 sourceY, int32 visibleWidth, int32 height, bool shifted);
 	void renderGridTiles();
-	void computeWipeStepRect(bool insetBoth, uint16 steps, uint16 step, Common::Rect &out);
+	void computeWipeStepRect(bool insetBoth, uint16 steps, uint16 step, Common::Rect32 &out);
 	void wipeBoxFromCenter(bool insetBoth, uint16 steps);
 	void wipeBoxToCenter(bool insetBoth, uint16 steps);
-	void drawWipeStepAndRepaint(Common::Rect rect);
-	void drawWipeSideStrips(const Common::Rect &outer, const Common::Rect &inner);
-	void drawWipeTopBottomStrips(const Common::Rect &outer, const Common::Rect &inner);
+	void drawWipeStepAndRepaint(Common::Rect32 rect);
+	void drawWipeSideStrips(const Common::Rect32 &outer, const Common::Rect32 &inner);
+	void drawWipeTopBottomStrips(const Common::Rect32 &outer, const Common::Rect32 &inner);
 	// Queue interpreter
 	bool processSpriteQueueCommand(uint16 sprite) override;
 	bool processSpriteAnimationStep(uint16 sprite) override;
 	bool tickMultiCelRecord(uint16 sprite);
+	void tickSwapOrderRecord(uint16 sprite, const byte *command);
+
+	// Z order
+	uint16 findSpriteById(int32 id);
+
+	// Compositing
+	void compositeSpriteIntoSprite(uint16 sprite, uint16 other);
+	void compositeMultipartIntoSprite(uint16 sprite, uint16 other, const Common::Rect32 &rect);
 
 	// Message builders
-	bool dispatchSpriteMessage(uint16 mode, uint16 count, const uint16 *words, uint16 sprite);
-	bool buildMultiCelMessage(uint16 mode, uint16 count, const uint16 *params, uint16 sprite);
+	bool dispatchSpriteMessage(uint16 mode, uint16 count, const int32 *words, uint16 sprite);
+	bool buildMultiCelMessage(uint16 mode, uint16 count, const int32 *params, uint16 sprite);
 	bool markQueueLoopStart(uint16 mode, uint16 sprite);
-	bool buildQueueLoopJumpMessage(uint16 mode, uint16 count, const uint16 *params, uint16 sprite);
+	bool buildQueueLoopJumpMessage(uint16 mode, uint16 count, const int32 *params, uint16 sprite);
 	bool buildCompositeMessage(uint16 mode, uint16 sprite);
-	bool buildFlipMessage(uint16 mode, const uint16 *params, uint16 sprite);
+	bool buildFlipMessage(uint16 mode, const int32 *params, uint16 sprite);
 	bool buildHideMessage(uint16 mode, uint16 sprite);
-	bool buildHostEventMessage(uint16 mode, uint16 count, const uint16 *params, uint16 sprite);
-	bool buildWaitMessage(uint16 mode, const uint16 *params, uint16 sprite);
-	bool buildDelayedMoveMessage(uint16 mode, uint16 count, const uint16 *params, uint16 sprite);
-	bool buildSetActiveMessage(uint16 mode, const uint16 *params, uint16 sprite);
-	bool buildSetPositionMessage(uint16 mode, uint16 count, const uint16 *params, uint16 sprite);
-	bool buildTimingModeMessage(uint16 mode, const uint16 *params, uint16 sprite);
-	bool buildSetRangeMessage(uint16 mode, const uint16 *params, uint16 sprite);
-	bool buildFrameIntervalMessage(uint16 mode, const uint16 *params, uint16 sprite);
-	bool buildMoveIntervalMessage(uint16 mode, uint16 count, const uint16 *params, uint16 sprite);
-	bool buildShowFrameMessage(uint16 mode, uint16 count, const uint16 *params, uint16 sprite);
+	bool buildHostEventMessage(uint16 mode, uint16 count, const int32 *params, uint16 sprite);
+	bool buildWaitMessage(uint16 mode, const int32 *params, uint16 sprite);
+	bool buildDelayedMoveMessage(uint16 mode, uint16 count, const int32 *params, uint16 sprite);
+	bool buildSetActiveMessage(uint16 mode, const int32 *params, uint16 sprite);
+	bool buildSetPositionMessage(uint16 mode, uint16 count, const int32 *params, uint16 sprite);
+	bool buildTimingModeMessage(uint16 mode, const int32 *params, uint16 sprite);
+	bool buildSetRangeMessage(uint16 mode, const int32 *params, uint16 sprite);
+	bool buildFrameIntervalMessage(uint16 mode, const int32 *params, uint16 sprite);
+	bool buildMoveIntervalMessage(uint16 mode, uint16 count, const int32 *params, uint16 sprite);
+	bool buildShowFrameMessage(uint16 mode, uint16 count, const int32 *params, uint16 sprite);
+	bool buildSwapOrderMessage(uint16 mode, const int32 *params, uint16 sprite);
 
 	// Hit tests
 	uint16 hitTestMultipartDispatch(const SpriteObject_v1_2 *first, const SpriteObject_v1_2 *second);
@@ -230,30 +262,44 @@ protected:
 
 	// Blitters
 	uint32 rleDataSize(const byte *bitmap) const;
-	void decodeRleRow(const byte *bitmap, uint16 row, uint16 firstColumn, uint16 count, byte *values, byte *forced) const;
-	bool blitSetupRleSource(byte *destination, const byte *source, uint16 &width, uint16 &height, int16 destinationX, int16 destinationY, int16 sourceX, int16 sourceY, uint16 flags, RleBlitSetup &setup);
-	void blitOpaqueRect(byte *destination, const byte *source, uint16 width, uint16 height, int16 destinationX, int16 destinationY, int16 sourceX, int16 sourceY, uint16 flags) override;
-	void blitTransparentRect(byte *destination, const byte *source, uint16 width, uint16 height, int16 destinationX, int16 destinationY, int16 sourceX, int16 sourceY, uint16 flags) override;
-	void blitMaskedRect(byte *destination, const byte *source, uint16 width, uint16 height, int16 destinationX, int16 destinationY, int16 sourceX, int16 sourceY, uint16 flags) override;
-	void blitRleRect(byte *destination, const byte *source, uint16 width, uint16 height, int16 destinationX, int16 destinationY, int16 sourceX, int16 sourceY, uint16 flags, RleBlitMode_v1_2_4 mode);
-	void fetchBitmapRow(const byte *bitmap, int32 row, int32 firstColumn, uint16 count, byte *values) const;
-	uint16 blitPixelOverlapTest(const byte *first, const byte *second, uint16 width, uint16 height, int16 firstX, int16 firstY, int16 secondX, int16 secondY, uint16 firstFlags, uint16 secondFlags);
-	uint16 getBitmapPixel(const byte *bitmap, int16 x, int16 y, uint16 flags) override;
+	void decodeRleRow(const byte *bitmap, int32 row, int32 firstColumn, int32 count, byte *values, byte *forced) const;
+	bool blitSetupRleSource(byte *destination, const byte *source, int32 &width, int32 &height, int32 destinationX, int32 destinationY, int32 sourceX, int32 sourceY, uint16 flags, RleBlitSetup &setup);
+	void blitOpaqueRect(byte *destination, const byte *source, int32 width, int32 height, int32 destinationX, int32 destinationY, int32 sourceX, int32 sourceY, uint16 flags) override;
+	void blitTransparentRect(byte *destination, const byte *source, int32 width, int32 height, int32 destinationX, int32 destinationY, int32 sourceX, int32 sourceY, uint16 flags) override;
+	void blitMaskedRect(byte *destination, const byte *source, int32 width, int32 height, int32 destinationX, int32 destinationY, int32 sourceX, int32 sourceY, uint16 flags) override;
+	void blitRleRect(byte *destination, const byte *source, int32 width, int32 height, int32 destinationX, int32 destinationY, int32 sourceX, int32 sourceY, uint16 flags, RleBlitMode_v1_2_4 mode);
+	void blitColorMapTransparentRect(byte *destination, const byte *source, int32 width, int32 height, int32 destinationX, int32 destinationY, int32 sourceX, int32 sourceY, uint16 flags, const byte *colorMap);
+	void blitColorMapMaskedRect(byte *destination, const byte *source, int32 width, int32 height, int32 destinationX, int32 destinationY, int32 sourceX, int32 sourceY, uint16 flags, const byte *colorMap);
+	bool skipRleColumns(const byte *pixels, uint32 size, uint32 &position, int32 columns, RleSegment_v2_0_6 &segment, int32 &length) const;
+	void loadRleSegment(const byte *pixels, uint32 size, uint32 &position, byte code, RleSegment_v2_0_6 &segment, int32 &length) const;
+	void blitCopyRleRect(byte *destination, const byte *source, int32 width, int32 height, int32 destinationX, int32 destinationY, int32 sourceX, int32 sourceY, uint16 flags);
+	void blitCodedRleRect(byte *destination, const byte *source, int32 width, int32 height, int32 destinationX, int32 destinationY, int32 sourceX, int32 sourceY, uint16 flags, const byte *colorMap, bool masked);
+	void blitCodedRawRect(byte *destination, const byte *source, int32 width, int32 height, int32 destinationX, int32 destinationY, int32 sourceX, int32 sourceY, uint16 flags, const byte *colorMap, bool masked);
+	void blitEraseRect(byte *destination, const byte *source, int32 width, int32 height, int32 destinationX, int32 destinationY, int32 sourceX, int32 sourceY, uint16 flags);
+	byte applyPixelCode(byte value, byte under) const;
+	void fetchBitmapRow(const byte *bitmap, int32 row, int32 firstColumn, int32 count, byte *values) const;
+	uint16 blitPixelOverlapTest(const byte *first, const byte *second, int32 width, int32 height, int32 firstX, int32 firstY, int32 secondX, int32 secondY, uint16 firstFlags, uint16 secondFlags);
+	uint16 getBitmapPixel(const byte *bitmap, int32 x, int32 y, uint16 flags) override;
 
-	Common::Rect _oldPartBoxes[TG_SPR_V1_2_NUM_SPRITE_PARTS];
+	Common::Rect32 _oldPartBoxes[TG_SPR_V1_2_NUM_SPRITE_PARTS];
+
+	// Colors of the pixel codes
+	byte _shadowColorTable[TG_DISPLAY_NUM_PALETTE_ENTRIES];
+	byte _hiliteColorTable[TG_DISPLAY_NUM_PALETTE_ENTRIES];
+	byte _spotColor = 0;
 
 	// State shared by the tile background renderers
-	Common::Rect _tileClip;
+	Common::Rect32 _tileClip;
 	byte *_tileSurface = nullptr;
-	int16 _tileDestOriginX = 0;
-	int16 _tileDestOriginY = 0;
-	uint16 _tileCountX = 0;
-	uint16 _tileWidth = 0;
-	int16 _tileHalfWidth = 0;
+	int32 _tileDestOriginX = 0;
+	int32 _tileDestOriginY = 0;
+	int32 _tileCountX = 0;
+	int32 _tileWidth = 0;
+	int32 _tileHalfWidth = 0;
 
 	// State shared by the box wipes
-	uint16 _wipeExtentX = 0;
-	uint16 _wipeExtentY = 0;
+	int32 _wipeExtentX = 0;
+	int32 _wipeExtentY = 0;
 	byte *_wipeNewBitmap = nullptr;
 	bool _wipeDrawFromNew = false;
 };

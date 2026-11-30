@@ -81,19 +81,31 @@ void TopgunEngine_v1_2::showPrintDialog(const Graphics::ManagedSurface &page, co
 	g_gui.printImage(page, true, true, landscape ? kPageOrientationLandscape : kPageOrientationPortrait);
 }
 
-uint16 TopgunEngine_v1_2_4::builtinPrintBitmapResource(uint16 id, uint16 orientation) {
-	if (resourceLib()->resGetType(_file, id) != kResV1_2_4Bitmap)
+uint16 TopgunEngine_v1_2_4::builtinPrintBitmapResource(int32 id, int32 orientation) {
+	bool holdMessages = (_version >= kVersionV2_0_6);
+	if (holdMessages && _printInProgress)
 		return 0;
 
-	return printBitmapResource(id, orientation != 0);
+	uint16 sendMessage = 0;
+	if (holdMessages)
+		sendMessage = spriteLib()->spriteSetSendMsg(0);
+
+	uint16 result = 0;
+	if (resourceLib()->resGetType(_file, id) == kResV1_2_4Bitmap)
+		result = printBitmapResource(id, orientation != 0);
+
+	if (holdMessages)
+		spriteLib()->spriteSetSendMsg(sendMessage);
+
+	return result;
 }
 
-uint16 TopgunEngine_v1_2_4::printBitmapResource(uint16 id, bool landscape) {
+uint16 TopgunEngine_v1_2_4::printBitmapResource(int32 id, bool landscape) {
 	uint16 literalBias = TG_HOST_V1_2_4_LITERAL_BIAS;
 	if (_version >= kVersionV2_0)
 		literalBias = 0;
 
-	uint16 index = (uint16)(id - literalBias);
+	int32 index = wrapValue(id - literalBias);
 	if (!validateAndGetResourceByType(index, kResV1_2_4Bitmap) || !isRecordIndexValid(index, "printBitmapResource"))
 		return 0;
 
@@ -149,7 +161,9 @@ uint16 TopgunEngine_v1_2_4::printDibToDevice(const byte *bitmap, bool landscape)
 	if (_version >= kVersionV2_0_2 && !_containerTitle.empty())
 		jobName = _containerTitle;
 
+	_printInProgress = true;
 	showPrintDialog(*page, jobName, landscape);
+	_printInProgress = false;
 	delete page;
 
 	return 1;

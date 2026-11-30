@@ -62,6 +62,13 @@ bool TopgunEngine_v1_2::runScriptResource(int32 scriptId) {
 	_scriptDepth++;
 
 	if (_scriptDepth >= ((_version >= kVersionV1_2_3_2) ? TG_SCRIPT_V1_2_4_MAX_DEPTH : TG_SCRIPT_V1_2_MAX_DEPTH)) {
+		if (is32Bit()) {
+			if (static_cast<TopgunEngine_v1_2_4 *>(this)->_debugMode)
+				return fatalError(106, "Internal program error: Script nesting overflow.");
+
+			return showFatalErrorCodeBox(1002);
+		}
+
 		if (_version >= kVersionV1_2_1)
 			return fatalError(106, "Stack overflow.");
 
@@ -71,8 +78,8 @@ bool TopgunEngine_v1_2::runScriptResource(int32 scriptId) {
 	if (_version >= kVersionV1_2_6)
 		_debugScriptId = 0;
 
-	uint16 previousScriptId = _currentScriptId;
-	_currentScriptId = scriptId;
+	int32 previousScriptId = _currentScriptId;
+	_currentScriptId = wrapValue(scriptId);
 
 	bool result = true;
 	if (_version >= kVersionV1_2_6 || !_scriptHook || !callScriptHook(scriptId))
@@ -97,12 +104,15 @@ bool TopgunEngine_v1_2::runScriptBytecodeLoop(int32 scriptId) {
 	}
 
 	byte *ip = start;
-	int16 remaining = (int16)(_records[index].size & 0xFFFF);
+	int32 remaining = (int32)_records[index].size;
+	if (!is32Bit())
+		remaining = (int16)(remaining & 0xFFFF);
+
 	bool result;
 
 	// The first operation runs even when the script is empty
 	while (true) {
-		uint16 advance = 0;
+		int32 advance = 0;
 		result = executeScriptOp(ip, &advance);
 		if (!result)
 			break;
@@ -110,11 +120,17 @@ bool TopgunEngine_v1_2::runScriptBytecodeLoop(int32 scriptId) {
 		if (advance == 0)
 			break;
 
-		remaining = (int16)(remaining - advance);
+		remaining -= advance;
+		if (!is32Bit())
+			remaining = (int16)remaining;
+
 		if (remaining <= 0)
 			break;
 
-		ip += (int16)advance;
+		if (!is32Bit())
+			advance = (int16)advance;
+
+		ip += advance;
 
 		if (ip < start || ip >= start + _records[index].size) {
 			warning("TopgunEngine_v1_2::runScriptBytecodeLoop(): the script %d runs out of its data", index);
@@ -125,9 +141,9 @@ bool TopgunEngine_v1_2::runScriptBytecodeLoop(int32 scriptId) {
 	return result;
 }
 
-bool TopgunEngine_v1_2::executeScriptOp(byte *ip, uint16 *advance) {
+bool TopgunEngine_v1_2::executeScriptOp(byte *ip, int32 *advance) {
 	bool result = true;
-	uint16 size = 0;
+	int32 size = 0;
 	uint16 opcode = READ_LE_UINT16(ip);
 
 	// The operations after the last one of the oldest version are not recognised there
@@ -635,7 +651,7 @@ bool TopgunEngine_v1_2::executeScriptOp(byte *ip, uint16 *advance) {
 	return result && !_scriptsDisabled;
 }
 
-uint16 TopgunEngine_v1_2::getScriptOpSize(const byte *ip) {
+int32 TopgunEngine_v1_2::getScriptOpSize(const byte *ip) {
 	uint16 opcode = READ_LE_UINT16(ip);
 
 	if (_version >= kVersionV1_2_3_1) {
@@ -764,7 +780,7 @@ void TopgunEngine_v1_2::popScriptArguments() {
 	memmove(&_variableTable.words[TG_SCRIPT_V1_2_ARGUMENT_FRAME_VARIABLE], &_variableTable.words[TG_SCRIPT_V1_2_ARGUMENT_STACK_VARIABLE + _scriptArgStackOffset], _scriptArgCount * sizeof(uint16));
 }
 
-uint16 TopgunEngine_v1_2::countScriptListEntries(uint16 listId) {
+int32 TopgunEngine_v1_2::countScriptListEntries(int32 listId) {
 	uint16 listType = kResV1_2OpList;
 	if (_version >= kVersionV2_0_1)
 		listType = kResV2_0_1OpList;
@@ -781,28 +797,38 @@ uint16 TopgunEngine_v1_2::countScriptListEntries(uint16 listId) {
 	if (!validateAndGetResourceByType(listId, listType))
 		return 0;
 
-	uint16 index = operandValue(listId);
+	int32 index = operandValue(listId);
 	if (!isRecordIndexValid(index, "countScriptListEntries"))
 		return 0;
 
 	const byte *ip = _records[index].data;
-	int16 remaining = (int16)(_records[index].size & 0xFFFF);
-	uint16 count = 0;
+	int32 remaining = (int32)_records[index].size;
+	if (!is32Bit())
+		remaining = (int16)(remaining & 0xFFFF);
+
+	int32 count = 0;
 
 	while (remaining > 0) {
-		uint16 size = getScriptOpSize(ip);
+		int32 size = getScriptOpSize(ip);
 		if (size == 0)
 			return 0;
 
+		if (size < 0 && size < _records[index].data - ip) {
+			warning("TopgunEngine_v1_2::countScriptListEntries(): the list %d runs out of its data", index);
+			return 0;
+		}
+
 		ip += size;
 		count++;
-		remaining = (int16)(remaining - size);
+		remaining -= size;
+		if (!is32Bit())
+			remaining = (int16)remaining;
 	}
 
-	return count;
+	return wrapValue(count);
 }
 
-bool TopgunEngine_v1_2::runScriptListEntry(uint16 listId, int16 index) {
+bool TopgunEngine_v1_2::runScriptListEntry(int32 listId, int32 index) {
 	uint16 listType = kResV1_2OpList;
 	if (_version >= kVersionV2_0_1)
 		listType = kResV2_0_1OpList;
@@ -819,12 +845,14 @@ bool TopgunEngine_v1_2::runScriptListEntry(uint16 listId, int16 index) {
 	if (!validateAndGetResourceByType(listId, listType))
 		return false;
 
-	uint16 recordIndex = operandValue(listId);
+	int32 recordIndex = operandValue(listId);
 	if (!isRecordIndexValid(recordIndex, "runScriptListEntry"))
 		return false;
 
 	byte *ip = _records[recordIndex].data;
-	int16 remaining = (int16)(_records[recordIndex].size & 0xFFFF);
+	int32 remaining = (int32)_records[recordIndex].size;
+	if (!is32Bit())
+		remaining = (int16)(remaining & 0xFFFF);
 
 	while (index > 0) {
 		index--;
@@ -832,21 +860,36 @@ bool TopgunEngine_v1_2::runScriptListEntry(uint16 listId, int16 index) {
 		if (remaining <= 0)
 			return false;
 
-		uint16 size = getScriptOpSize(ip);
+		int32 size = getScriptOpSize(ip);
 		if (size == 0)
 			return false;
 
-		remaining = (int16)(remaining - size);
+		if (size < 0 && size < _records[recordIndex].data - ip) {
+			warning("TopgunEngine_v1_2::runScriptListEntry(): the list %d runs out of its data", recordIndex);
+			return false;
+		}
+
+		remaining -= size;
+		if (!is32Bit())
+			remaining = (int16)remaining;
+
 		ip += size;
 	}
 
 	if (remaining <= 0)
 		return false;
 
-	_currentScriptId = listId;
+	_currentScriptId = wrapValue(listId);
 	_scriptDepth++;
 
 	if (_scriptDepth >= ((_version >= kVersionV1_2_3_2) ? TG_SCRIPT_V1_2_4_MAX_DEPTH : TG_SCRIPT_V1_2_MAX_DEPTH)) {
+		if (is32Bit()) {
+			if (static_cast<TopgunEngine_v1_2_4 *>(this)->_debugMode)
+				return fatalError(106, "Internal program error: Script nesting overflow.");
+
+			return showFatalErrorCodeBox(1002);
+		}
+
 		if (_version >= kVersionV1_2_1)
 			return fatalError(106, "Stack overflow.");
 
@@ -962,7 +1005,23 @@ int32 TopgunEngine_v1_2::applyArithmeticOperand(int32 accumulator, const byte *o
 	}
 }
 
-uint16 TopgunEngine_v1_2::lookupSwitchOffset(const byte *record) {
+int32 TopgunEngine_v1_2::lookupSwitchOffset(const byte *record) {
+	if (is32Bit()) {
+		TopgunEngine_v2_0 *engine = static_cast<TopgunEngine_v2_0 *>(this);
+		uint16 caseCount = READ_LE_UINT16(record + 0x0E);
+		const byte *cases = record + (int32)READ_LE_UINT32(record + 6);
+		int32 switchValue = engine->resolveScriptOperand(READ_LE_UINT32(record + 2), record[0x11]);
+
+		for (uint16 i = 0; i < caseCount; i++) {
+			const byte *entry = cases + TG_SCRIPT_V2_0_6_SWITCH_ENTRY_SIZE * i;
+
+			if (engine->resolveScriptOperand(READ_LE_UINT32(entry + 2), entry[TG_SCRIPT_V2_0_6_SWITCH_ENTRY_VARIABLE]) == switchValue)
+				return READ_LE_UINT32(entry + 6);
+		}
+
+		return READ_LE_UINT32(record + 0x0A);
+	}
+
 	uint16 count = record[8];
 	const byte *table = record + READ_LE_UINT16(record + 4);
 	uint16 defaultAdvance = READ_LE_UINT16(record + 6);
@@ -991,7 +1050,22 @@ uint16 TopgunEngine_v1_2::lookupSwitchOffset(const byte *record) {
 	return defaultAdvance;
 }
 
-uint16 TopgunEngine_v1_2::o_switchExpression(const byte *record) {
+int32 TopgunEngine_v1_2::o_switchExpression(const byte *record) {
+	if (is32Bit()) {
+		uint16 caseCount = READ_LE_UINT16(record + 0x0E);
+		const byte *cases = record + (int32)READ_LE_UINT32(record + 6);
+		int32 switchValue = evaluateExpression(record + 0x10);
+
+		for (uint16 i = 0; i < caseCount; i++) {
+			const byte *entry = cases + TG_SCRIPT_V2_0_6_SWITCH_ENTRY_SIZE * i;
+
+			if (static_cast<TopgunEngine_v2_0 *>(this)->resolveScriptOperand(READ_LE_UINT32(entry + 2), entry[TG_SCRIPT_V2_0_6_SWITCH_ENTRY_VARIABLE]) == switchValue)
+				return READ_LE_UINT32(entry + 6);
+		}
+
+		return READ_LE_UINT32(record + 0x0A);
+	}
+
 	uint16 count = record[8];
 	const byte *table = record + READ_LE_UINT16(record + 4);
 	uint16 defaultAdvance = READ_LE_UINT16(record + 6);
@@ -1018,18 +1092,18 @@ uint16 TopgunEngine_v1_2::o_switchExpression(const byte *record) {
 	return defaultAdvance;
 }
 
-uint16 TopgunEngine_v1_2::o_conditionalJumpExpr(const byte *record) {
-	if (evaluateExpression(record + 6) != 0)
-		return READ_LE_UINT16(record + 4);
+int32 TopgunEngine_v1_2::o_conditionalJumpExpr(const byte *record) {
+	if (evaluateExpression(record + 2 + 2 * scriptFieldSize()) != 0)
+		return readResourceField(record + 2 + scriptFieldSize());
 
-	return READ_LE_UINT16(record + 2);
+	return readResourceField(record + 2);
 }
 
-uint16 TopgunEngine_v1_2::o_conditionalJumpExprCopy(const byte *record) {
-	if (evaluateExpression(record + 6) != 0)
-		return READ_LE_UINT16(record + 4);
+int32 TopgunEngine_v1_2::o_conditionalJumpExprCopy(const byte *record) {
+	if (evaluateExpression(record + 2 + 2 * scriptFieldSize()) != 0)
+		return readResourceField(record + 2 + scriptFieldSize());
 
-	return READ_LE_UINT16(record + 2);
+	return readResourceField(record + 2);
 }
 
 void TopgunEngine_v1_2::spriteMessageService(byte *record) {
@@ -1066,6 +1140,25 @@ void TopgunEngine_v1_2::spriteMessageService(byte *record) {
 }
 
 bool TopgunEngine_v1_2::runPostedScriptRecord(const byte *record) {
+	if (is32Bit()) {
+		byte forwarded[TG_SCRIPT_V2_0_6_POSTED_RUN_SIZE] = {};
+		uint32 argumentCount = READ_LE_UINT32(record + 6);
+
+		WRITE_LE_UINT32(forwarded + 2, READ_LE_UINT32(record + 2));
+
+		if (argumentCount > TG_SCRIPT_V2_0_6_CALL_MAX_ARGUMENTS) {
+			warning("TopgunEngine_v1_2::runPostedScriptRecord(): %u arguments do not fit in the record", argumentCount);
+			argumentCount = TG_SCRIPT_V2_0_6_CALL_MAX_ARGUMENTS;
+		}
+
+		forwarded[TG_SCRIPT_V2_0_6_CALL_COUNT] = (byte)argumentCount;
+
+		for (uint32 i = 0; i < argumentCount; i++)
+			WRITE_LE_UINT32(forwarded + TG_SCRIPT_V2_0_6_CALL_HEADER_SIZE + 4 * i, READ_LE_UINT32(record + TG_SCRIPT_V2_0_6_CALL_HEADER_SIZE + 4 * i));
+
+		return static_cast<TopgunEngine_v2_0 *>(this)->callScriptWithArguments(forwarded);
+	}
+
 	byte local[TG_SCRIPT_V2_0_FORWARDED_RECORD_SIZE] = {};
 	uint16 count = READ_LE_UINT16(record + 4);
 	uint16 headerSize = TG_SCRIPT_V1_2_3_CALL_HEADER_SIZE;

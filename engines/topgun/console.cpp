@@ -58,7 +58,7 @@ bool Console::Cmd_listResources(int argc, const char **argv) {
 
 	int32 entryCount = library->resCountResources(file);
 	debugPrintf("Entries: %d\n", entryCount);
-	debugPrintf("Variables: %d\n", library->resCountVariables(file));
+	debugPrintf("Variables: %u\n", library->resCountVariables(file));
 
 	byte *palette = new byte[TG_CONSOLE_MAX_PALETTE_BYTES];
 	debugPrintf("Palette colors (nDwords): %d\n", library->resLoadPalette(file, palette));

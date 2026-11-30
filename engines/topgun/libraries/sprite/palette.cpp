@@ -202,7 +202,7 @@ bool SpriteLibrary_v1_2::createIdentityLogicalPalette() {
 }
 
 uint16 SpriteLibrary_v1_2::spriteGetRgbPalette(byte *destination, uint16 first, uint16 count) {
-	uint32 entrySize = _hasLogicalPalette ? 2 : 4;
+	uint32 entrySize = (_hasLogicalPalette && _engine->_version < kVersionV2_0_6) ? 2 : 4;
 	uint32 size = entrySize * count;
 	uint32 offset = (uint32)first * TG_DISPLAY_PALETTE_ENTRY_SIZE;
 	uint32 tableSize = sizeof(_colorTable);

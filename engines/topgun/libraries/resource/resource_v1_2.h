@@ -208,8 +208,8 @@ public:
 	uint16 resCreateMidiEvent(uint16 file, int32 index);
 	uint32 resTell(uint16 file);
 	uint16 resGetLibraryName(uint16 file, char *destination, uint16 count);
-	uint16 resGetMaxFadeColors(uint16 file);
-	uint16 resGetMaxTransColors(uint16 file);
+	uint32 resGetMaxFadeColors(uint16 file);
+	uint32 resGetMaxTransColors(uint16 file);
 
 	// Wave stream callbacks
 	void waveDone(uint16 waveInfo);
@@ -273,7 +273,7 @@ protected:
 		uint16 paletteCount;
 		uint16 nameTableSize;
 		bool chained;
-		uint16 variableTableCount;
+		uint32 variableTableCount;
 		uint32 stringCount;
 		uint16 stringPoolSize;
 		uint32 residentSplit;

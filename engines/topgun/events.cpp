@@ -40,12 +40,16 @@ void TopgunEngine_v1_2::o_setScriptTimer(const byte *record) {
 	if (_version >= kVersionV2_0_2)
 		repeatOffset = 0x0D;
 
-	if (wordDelay)
+	if (is32Bit()) {
+		repeatOffset = 0x11;
+		delay = READ_LE_UINT32(record + 0x0A);
+	} else if (wordDelay) {
 		delay = operandValue(READ_LE_UINT16(record + 6));
-	else
+	} else {
 		delay = READ_LE_UINT32(record + 6);
+	}
 
-	uint16 id = READ_LE_UINT16(record + 2);
+	int32 id = readResourceField(record + 2);
 	uint16 index = 0;
 
 	if (_numScheduledTimers != 0) {
@@ -58,8 +62,16 @@ void TopgunEngine_v1_2::o_setScriptTimer(const byte *record) {
 	}
 
 	if (index >= TG_HOST_V1_2_MAX_SCHEDULED_TIMERS) {
-		if (_version >= kVersionV1_2_6)
+		if (is32Bit()) {
+			if (static_cast<TopgunEngine_v1_2_4 *>(this)->_debugMode) {
+				warning("TopgunEngine_v1_2::o_setScriptTimer(): there is no room for the timer %d", id);
+				fatalError(116, "Internal program error: Out of timers.");
+			} else {
+				showFatalErrorCodeBox(1003);
+			}
+		} else if (_version >= kVersionV1_2_6) {
 			fatalError(116, "Out of timers.");
+		}
 
 		return;
 	}
@@ -72,17 +84,17 @@ void TopgunEngine_v1_2::o_setScriptTimer(const byte *record) {
 	timer.id = id;
 	timer.delay = delay;
 	timer.expiry = getEngineMillis() + delay;
-	timer.script = READ_LE_UINT16(record + 4);
+	timer.script = readResourceField(record + 2 + scriptFieldSize());
 	timer.repeat = record[repeatOffset];
 }
 
 void TopgunEngine_v1_2::o_cancelScriptTimer(const byte *record) {
-	if (_version >= kVersionV1_2_3_1 && record[4] != 0) {
+	if (_version >= kVersionV1_2_3_1 && record[2 + scriptFieldSize()] != 0) {
 		_numScheduledTimers = 0;
 		return;
 	}
 
-	uint16 id = READ_LE_UINT16(record + 2);
+	int32 id = readResourceField(record + 2);
 	uint16 index = 0;
 
 	if (_numScheduledTimers != 0) {
@@ -137,7 +149,7 @@ void TopgunEngine_v1_2::serviceScheduledMsgTimerQueue() {
 		ScheduledTimer_v1_2 &timer = _scheduledTimers[index];
 
 		if (timer.expiry <= getEngineMillis()) {
-			uint16 script = timer.script;
+			int32 script = timer.script;
 
 			if (timer.repeat != 0)
 				timer.expiry = getEngineMillis() + timer.delay;
@@ -170,6 +182,9 @@ bool TopgunEngine_v1_2::appendCollisionPair() {
 	else if (_version >= kVersionV1_2_1)
 		maxPairs = TG_HOST_V1_2_1_MAX_COLLISION_PAIRS;
 
+	if (is32Bit())
+		maxPairs = TG_INPUT_V2_0_6_MAX_COLLISION_PAIRS;
+
 	if (_numCollisionPairs >= maxPairs)
 		return false;
 
@@ -199,6 +214,15 @@ bool TopgunEngine_v1_2::addCollisionPair(const byte *record) {
 		sameLevelOffset = 0x0F;
 	}
 
+	if (is32Bit()) {
+		clearOffset = 0x16;
+		repeatOffset = 0x1A;
+		invisibleOffset = 0x17;
+		sameLevelOffset = 0x19;
+	}
+
+	uint16 fieldSize = scriptFieldSize();
+
 	if (_version >= kVersionV1_2_3_1 && record[clearOffset] != 0) {
 		_numCollisionPairs = 0;
 		return true;
@@ -215,15 +239,15 @@ bool TopgunEngine_v1_2::addCollisionPair(const byte *record) {
 		else if (_version >= kVersionV1_2_6)
 			spriteType = kResV1_2_6Sprite;
 
-		if (!newer->validateResourceType(READ_LE_UINT16(record + 2), spriteType))
+		if (!newer->validateResourceType(readResourceField(record + 2), spriteType))
 			return false;
 
-		if (!newer->validateResourceType(READ_LE_UINT16(record + 4), spriteType))
+		if (!newer->validateResourceType(readResourceField(record + 2 + fieldSize), spriteType))
 			return false;
 	}
 
-	uint16 first = (uint16)(operandValue(READ_LE_UINT16(record + 2)) - literalBias);
-	uint16 second = (uint16)(operandValue(READ_LE_UINT16(record + 4)) - literalBias);
+	int32 first = wrapValue(operandValue(readResourceField(record + 2)) - literalBias);
+	int32 second = wrapValue(operandValue(readResourceField(record + 2 + fieldSize)) - literalBias);
 	byte allowInvisibleFirst = 0;
 	byte allowInvisibleSecond = 0;
 
@@ -232,8 +256,8 @@ bool TopgunEngine_v1_2::addCollisionPair(const byte *record) {
 		allowInvisibleSecond = record[invisibleOffset + 1];
 	}
 
-	if (_version >= kVersionV1_2_3_1 && second < first) {
-		uint16 swap = first;
+	if (_version >= kVersionV1_2_3_1 && (uint32)second < (uint32)first) {
+		int32 swap = first;
 		first = second;
 		second = swap;
 
@@ -260,9 +284,9 @@ bool TopgunEngine_v1_2::addCollisionPair(const byte *record) {
 		index = _numCollisionPairs - 1;
 	}
 
-	uint16 script = 0;
-	if (READ_LE_UINT16(record + 6) != 0)
-		script = operandValue(READ_LE_UINT16(record + 6));
+	int32 script = 0;
+	if (readResourceField(record + 2 + 2 * fieldSize) != 0)
+		script = operandValue(readResourceField(record + 2 + 2 * fieldSize));
 
 	if (script == 0) {
 		removeCollisionPair(index);
@@ -273,15 +297,15 @@ bool TopgunEngine_v1_2::addCollisionPair(const byte *record) {
 
 	pair.first = first;
 	pair.second = second;
-	pair.script = (uint16)(script - literalBias);
+	pair.script = wrapValue(script - literalBias);
 
-	if (READ_LE_UINT16(record + 8) != 0)
-		pair.argument1 = (uint16)(operandValue(READ_LE_UINT16(record + 8)) - literalBias);
+	if (readResourceField(record + 2 + 3 * fieldSize) != 0)
+		pair.argument1 = wrapValue(operandValue(readResourceField(record + 2 + 3 * fieldSize)) - literalBias);
 	else
 		pair.argument1 = 0;
 
-	if (READ_LE_UINT16(record + 10) != 0)
-		pair.argument2 = (uint16)(operandValue(READ_LE_UINT16(record + 10)) - literalBias);
+	if (readResourceField(record + 2 + 4 * fieldSize) != 0)
+		pair.argument2 = wrapValue(operandValue(readResourceField(record + 2 + 4 * fieldSize)) - literalBias);
 	else
 		pair.argument2 = 0;
 
@@ -321,8 +345,8 @@ void TopgunEngine_v1_2::serviceCollisionPairs() {
 
 	do {
 		const CollisionPair_v1_2 &pair = _collisionPairs[index];
-		uint16 firstIndex = operandValue(pair.first);
-		uint16 secondIndex = operandValue(pair.second);
+		int32 firstIndex = operandValue(pair.first);
+		int32 secondIndex = operandValue(pair.second);
 
 		if (isRecordIndexValid(firstIndex, "serviceCollisionPairs") && isRecordIndexValid(secondIndex, "serviceCollisionPairs")) {
 			uint16 firstSprite = _records[firstIndex].handle;
@@ -337,9 +361,9 @@ void TopgunEngine_v1_2::serviceCollisionPairs() {
 			}
 
 			if (hit) {
-				uint16 script = pair.script;
-				uint16 argument1 = pair.argument1;
-				uint16 argument2 = pair.argument2;
+				int32 script = pair.script;
+				int32 argument1 = pair.argument1;
+				int32 argument2 = pair.argument2;
 
 				if (pair.repeat == 0)
 					index = removeCollisionPair(index);
@@ -393,8 +417,16 @@ void TopgunEngine_v1_2::addNativeTimer(uint16 id, uint32 interval, uint16 proc, 
 	}
 
 	if (index >= TG_INPUT_V1_2_3_MAX_NATIVE_TIMERS) {
-		if (_version >= kVersionV1_2_6)
+		if (is32Bit()) {
+			if (static_cast<TopgunEngine_v1_2_4 *>(this)->_debugMode) {
+				warning("TopgunEngine_v1_2::addNativeTimer(): there is no room for the timer %d", id);
+				fatalError(116, "Internal program error: Out of timers.");
+			} else {
+				showFatalErrorCodeBox(1003);
+			}
+		} else if (_version >= kVersionV1_2_6) {
 			fatalError(116, "Out of timers.");
+		}
 
 		return;
 	}
@@ -488,17 +520,17 @@ void TopgunEngine_v1_2_4::serviceCollisionPairs() {
 
 		if (pairIndex < _numCollisionPairs) {
 			const CollisionPair_v1_2 &pair = _collisionPairs[pairIndex];
-			uint16 firstIndex = operandValue(pair.first);
-			uint16 secondIndex = operandValue(pair.second);
+			int32 firstIndex = operandValue(pair.first);
+			int32 secondIndex = operandValue(pair.second);
 
 			if (isRecordIndexValid(firstIndex, "serviceCollisionPairs") && isRecordIndexValid(secondIndex, "serviceCollisionPairs")) {
 				uint16 firstSprite = _records[firstIndex].handle;
 				uint16 secondSprite = _records[secondIndex].handle;
 
 				if (firstSprite != 0 && secondSprite != 0 && spriteLib()->spriteHitDetect(firstSprite, secondSprite, pair.allowInvisibleFirst, pair.allowInvisibleSecond, pair.sameLevelOnly) != 0) {
-					uint16 script = pair.script;
-					uint16 argument1 = pair.argument1;
-					uint16 argument2 = pair.argument2;
+					int32 script = pair.script;
+					int32 argument1 = pair.argument1;
+					int32 argument2 = pair.argument2;
 
 					if (pair.repeat == 0)
 						index = removeCollisionPair(index);

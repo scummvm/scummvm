@@ -41,9 +41,9 @@ static const byte kScriptOpSizes[] = {
 	0, 0, 0, 0, 0, 0, 0, 0, 0, 16
 };
 
-bool TopgunEngine_v1_2_4::executeScriptOp(byte *ip, uint16 *advance) {
+bool TopgunEngine_v1_2_4::executeScriptOp(byte *ip, int32 *advance) {
 	bool result = true;
-	uint16 size = 0;
+	int32 size = 0;
 	uint16 opcode = READ_LE_UINT16(ip);
 
 	if (_version == kVersionV1_2_3_2 && opcode > TG_SCRIPT_V1_2_3_2_LAST_OPCODE)
@@ -616,7 +616,7 @@ bool TopgunEngine_v1_2_4::executeScriptOp(byte *ip, uint16 *advance) {
 	return result && _fatalCode == 0;
 }
 
-uint16 TopgunEngine_v1_2_4::getScriptOpSize(const byte *ip) {
+int32 TopgunEngine_v1_2_4::getScriptOpSize(const byte *ip) {
 	uint16 opcode = READ_LE_UINT16(ip);
 	uint16 lastOpcode = TG_SCRIPT_V1_2_4_LAST_OPCODE;
 
@@ -691,27 +691,40 @@ uint16 TopgunEngine_v1_2_4::getScriptOpSize(const byte *ip) {
 	return kScriptOpSizes[opcode];
 }
 
-bool TopgunEngine_v1_2_4::enqueuePostedScriptRun(uint16 script, uint16 argument1, uint16 argument2) {
+bool TopgunEngine_v1_2_4::enqueuePostedScriptRun(int32 script, int32 argument1, int32 argument2) {
+	script = wrapValue(script);
+	argument1 = wrapValue(argument1);
+	argument2 = wrapValue(argument2);
+
 	uint16 maxRuns = TG_SCRIPT_V1_2_4_MAX_POSTED_RUNS;
 	if (_version < kVersionV1_2_3_3)
 		maxRuns = TG_SCRIPT_V1_2_3_2_MAX_POSTED_RUNS;
 
-	if (_numPostedScriptRuns >= maxRuns)
-		return fatalError(112, "Too many 'run' messages attempted.");
+	if (_numPostedScriptRuns >= maxRuns) {
+		if (!is32Bit())
+			return fatalError(112, "Too many 'run' messages attempted.");
+
+		if (_debugMode)
+			return fatalError(112, "Internal program error: Too many run messages.");
+
+		return showFatalErrorCodeBox(1004);
+	}
 
 	uint16 recordSize = TG_SCRIPT_V1_2_4_POSTED_RUN_SIZE;
-	if (_version >= kVersionV2_0)
+	if (is32Bit())
+		recordSize = TG_SCRIPT_V2_0_6_POSTED_RUN_SIZE;
+	else if (_version >= kVersionV2_0)
 		recordSize = TG_SCRIPT_V2_0_POSTED_RUN_SIZE;
 
 	byte *record = _postedRuns + recordSize * _numPostedScriptRuns;
 
 	memset(record, 0, recordSize);
-	WRITE_LE_UINT16(record + 2, script);
+	writeResourceField(record + 2, script);
 
 	if (_version >= kVersionV2_0) {
-		record[TG_SCRIPT_V2_0_CALL_COUNT] = 2;
-		WRITE_LE_UINT16(record + TG_SCRIPT_V2_0_CALL_HEADER_SIZE, argument1);
-		WRITE_LE_UINT16(record + TG_SCRIPT_V2_0_CALL_HEADER_SIZE + 2, argument2);
+		record[callCountOffset()] = 2;
+		writeResourceField(record + callHeaderSize(), argument1);
+		writeResourceField(record + callHeaderSize() + scriptFieldSize(), argument2);
 	} else {
 		WRITE_LE_UINT16(record + 6, argument1);
 
@@ -735,7 +748,9 @@ void TopgunEngine_v1_2_4::servicePostedRunQueue() {
 	if (_version >= kVersionV1_2_12) {
 		uint16 count = _numPostedScriptRuns;
 		uint16 recordSize = TG_SCRIPT_V1_2_4_POSTED_RUN_SIZE;
-		if (_version >= kVersionV2_0)
+		if (is32Bit())
+			recordSize = TG_SCRIPT_V2_0_6_POSTED_RUN_SIZE;
+		else if (_version >= kVersionV2_0)
 			recordSize = TG_SCRIPT_V2_0_POSTED_RUN_SIZE;
 
 		while (index < count) {
@@ -775,8 +790,10 @@ void TopgunEngine_v1_2_4::o_setBackground(const byte *record) {
 	uint16 wipeOffset = 0x0A;
 	if (_version >= kVersionV2_0_2)
 		wipeOffset = 0x0C;
+	if (is32Bit())
+		wipeOffset = 0x12;
 
-	if (READ_LE_UINT16(record + wipeOffset) != 0) {
+	if (readResourceField(record + wipeOffset) != 0) {
 		if (setBackgroundWithWipeEffect(record))
 			return;
 	}
@@ -793,6 +810,12 @@ void TopgunEngine_v1_2_4::o_gotoScene(const byte *record) {
 		releaseOffset = TG_SCRIPT_V1_2_6_GOTO_RELEASE_OFFSET;
 		backOffset = TG_SCRIPT_V1_2_6_GOTO_BACK_OFFSET;
 		nameSize = TG_HOST_V1_2_6_SCENE_NAME_SIZE;
+	}
+
+	if (is32Bit()) {
+		releaseOffset = TG_SCRIPT_V2_0_6_GOTO_RELEASE_OFFSET;
+		backOffset = TG_SCRIPT_V2_0_6_GOTO_BACK_OFFSET;
+		nameSize = TG_HOST_V2_0_6_SCENE_NAME_SIZE;
 	}
 
 	if (record[backOffset] != 0 && _previousSceneIndex == _currentSceneIndex) {
@@ -822,6 +845,9 @@ void TopgunEngine_v1_2_4::o_gotoScene(const byte *record) {
 
 	if (_version >= kVersionV1_2_7_2)
 		_activationScript = 0;
+
+	if (_version >= kVersionV2_0_6)
+		_activateScript = 0;
 
 	_dragSpriteId = 0;
 }

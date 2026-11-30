@@ -30,6 +30,7 @@
 // Interpreter
 #define TG_SCRIPT_V2_0_TABLE_ADDRESS               0x1328
 #define TG_SCRIPT_V2_0_1_TABLE_ADDRESS             0x1350
+#define TG_SCRIPT_V2_0_6_TABLE_ADDRESS             0x10000000
 
 // Devices
 #define TG_DEVICE_V2_0_1_STICK_DEAD_INFLATE        0x28
@@ -46,6 +47,35 @@
 #define TG_SCRIPT_V2_0_CALL_MASK_BIT               0x17
 #define TG_SCRIPT_V2_0_FORWARDED_RECORD_SIZE       0x16
 #define TG_SCRIPT_V2_0_HOST_FRAME_SLOTS            0x20
+
+// Call record of runtime 2.0.6
+#define TG_SCRIPT_V2_0_6_CALL_SCRIPT_FLAG          6
+#define TG_SCRIPT_V2_0_6_CALL_ARGUMENT_FLAGS       7
+#define TG_SCRIPT_V2_0_6_CALL_FRAME_SLOTS          8
+#define TG_SCRIPT_V2_0_6_CALL_COUNT                9
+#define TG_SCRIPT_V2_0_6_CALL_HEADER_SIZE          0x0A
+#define TG_SCRIPT_V2_0_6_CALL_MAX_ARGUMENTS        6
+
+// Operation records of runtime 2.0.6
+#define TG_SCRIPT_V2_0_6_GOTO_RECORD_SIZE          260
+#define TG_SCRIPT_V2_0_6_GOTO_RELEASE_OFFSET       0x102
+#define TG_SCRIPT_V2_0_6_GOTO_BACK_OFFSET          0x103
+#define TG_SCRIPT_V2_0_6_QUIT_SCENE_RECORD_SIZE    258
+#define TG_SCRIPT_V2_0_6_CONDITIONAL_SIZE          26
+#define TG_SCRIPT_V2_0_6_SKIP_TAKEN_SIZE           18
+#define TG_SCRIPT_V2_0_6_ARITHMETIC_OPERANDS_OFFSET 0x0A
+#define TG_SCRIPT_V2_0_6_ARITHMETIC_OPERAND_SIZE   8
+#define TG_SCRIPT_V2_0_6_ARITHMETIC_OPERATION      4
+#define TG_SCRIPT_V2_0_6_ARITHMETIC_NEGATE         6
+#define TG_SCRIPT_V2_0_6_ARITHMETIC_VARIABLE       7
+#define TG_SCRIPT_V2_0_6_SWITCH_ENTRY_SIZE         12
+#define TG_SCRIPT_V2_0_6_SWITCH_ENTRY_VARIABLE     0x0A
+#define TG_SCRIPT_V2_0_6_FORMAT_COUNT              0x0C
+#define TG_SCRIPT_V2_0_6_FORMAT_ARGUMENTS_OFFSET   0x10
+#define TG_SCRIPT_V2_0_6_FORMAT_ARGUMENT_SIZE      6
+#define TG_SCRIPT_V2_0_6_STRING_COPY_SIZE          255
+#define TG_SCRIPT_V2_0_6_PALETTE_ENTRIES_OFFSET    0x0E
+#define TG_SCRIPT_V2_0_6_TEXT_FORMAT_FLAG          0x11
 
 // Interpreter operations
 #define TG_SCRIPT_V2_0_NUM_ELEMENT_VARIABLES       8
@@ -84,6 +114,15 @@
 #define TG_SCRIPT_V2_0_2_FIRST_NEW_BUILTIN_CODE    0xEB
 #define TG_SCRIPT_V2_0_2_LAST_BUILTIN_CODE         0xF8
 #define TG_SCRIPT_V2_0_3_LAST_BUILTIN_CODE         0x103
+#define TG_SCRIPT_V2_0_6_FIRST_NEW_BUILTIN_CODE    0x103
+#define TG_BUILTIN_V2_0_6_MAX_STRING_INDEX         0xFF
+#define TG_BUILTIN_V2_0_6_REGISTRY_NUMBER_CODE     248
+#define TG_BUILTIN_V2_0_6_REGISTRY_STRING_CODE     249
+#define TG_BUILTIN_V2_0_6_NUM_ELEMENT_ADDRESSES    4
+#define TG_BUILTIN_V2_0_6_TABLE_DATA_SIZE          4
+#define TG_BUILTIN_V2_0_6_TABLE_DIMENSIONS         0x10
+#define TG_BUILTIN_V2_0_6_TABLE_STRIDES            0x14
+#define TG_BUILTIN_V2_0_6_TABLE_SIZES              0x28
 #define TG_SCRIPT_V2_0_WAVE_HAS_VOLUME             0x01
 #define TG_SCRIPT_V2_0_WAVE_NOTIFY                 0x02
 #define TG_SCRIPT_V2_0_WAVE_NO_FLUSH               0x04
@@ -152,6 +191,8 @@
 
 // Movies
 #define TG_MOVIE_V2_0_COMMAND_RESOLVE_SIZE         8
+#define TG_MOVIE_V2_0_6_COMMAND_RESOLVE_SIZE       0x10
+#define TG_MOVIE_V2_0_6_COMMAND_RESOURCE_VARIABLE  0x0B
 #define TG_MOVIE_V2_0_2_CHUNK_DATA_OFFSET          0x0C
 
 namespace Topgun {
@@ -284,10 +325,11 @@ protected:
 	void resourceBatchLoadCallback(byte *bitmap, int32 id);
 
 	// Interpreter
-	bool executeScriptOp(byte *ip, uint16 *advance) override;
-	uint16 getScriptOpSize(const byte *ip) override;
+	bool executeScriptOp(byte *ip, int32 *advance) override;
+	int32 getScriptOpSize(const byte *ip) override;
 	bool callScriptWithArguments(const byte *record);
-	uint16 resolveScriptOperand(uint16 value, byte flag) const;
+	int32 resolveScriptOperand(int32 value, byte flag) const;
+	void resolveRecordOperand(byte *field, byte flag) const;
 	void resolveScriptRect(byte *rect, byte flags) const;
 	void resolveRecordOperandWord2(byte *record) const;
 
@@ -310,8 +352,8 @@ protected:
 	void o2_getSpriteElementIds(const byte *record); // 64
 	void o2_getIntersect(const byte *record); // 72
 	void o2_getSpritePosition(const byte *record); // 77
-	bool o2_conditionalRunScript(const byte *record, uint16 &size); // 89
-	uint16 o2_conditionalSkip(const byte *record); // 90
+	bool o2_conditionalRunScript(const byte *record, int32 &size); // 89
+	int32 o2_conditionalSkip(const byte *record); // 90
 	bool o2_runScriptIfLoaded(const byte *record); // 92
 	void o2_setDeviceGroupBinding(const byte *record); // 94
 	void o2_deviceGroupButtonState(const byte *record); // 96

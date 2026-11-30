@@ -41,7 +41,7 @@ bool TopgunEngine_v1_2::ensureMovieResourceLoaded(int32 id) {
 	if (!data)
 		return false;
 
-	uint16 handle = createMovieObject(id, (uint16)size, data);
+	uint16 handle = createMovieObject(wrapValue(id), wrapValue(size), data);
 	_records[index].object = handle;
 
 	return handle != 0;
@@ -79,11 +79,11 @@ Movie_v1_2 *TopgunEngine_v1_2::movieFromHandle(uint16 handle) {
 }
 
 // The argument is the size of the timeline and it is only used by the later version
-uint16 TopgunEngine_v1_2::createMovieObject(uint16 id, uint16 argument, byte *data) {
+uint16 TopgunEngine_v1_2::createMovieObject(int32 id, uint32 argument, byte *data) {
 	if (_numMovies >= TG_HOST_V1_2_MAX_MOVIES)
 		return 0;
 
-	uint16 index = operandValue(id);
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "createMovieObject"))
 		return 0;
 
@@ -126,7 +126,11 @@ uint16 TopgunEngine_v1_2::createMovieObject(uint16 id, uint16 argument, byte *da
 	if (!movie->bitmap)
 		return destroyMovieObject(handle);
 
-	WRITE_LE_UINT16(movie->bitmap + ((_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_BITMAP_RESOURCE_ID : TG_HOST_V1_2_BITMAP_RESOURCE_ID), id);
+	uint16 bitmapResourceIdOffset = (_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_BITMAP_RESOURCE_ID : TG_HOST_V1_2_BITMAP_RESOURCE_ID;
+	if (is32Bit())
+		bitmapResourceIdOffset = TG_HOST_V2_0_6_BITMAP_RESOURCE_ID;
+
+	writeResourceField(movie->bitmap + bitmapResourceIdOffset, id);
 	_records[movie->index].data = movie->bitmap;
 
 	if (!movieLoadFrameTable(movie))
@@ -192,20 +196,26 @@ bool TopgunEngine_v1_2::movieLoadFrameTable(Movie_v1_2 *movie) {
 	if (_version >= kVersionV1_2_3) {
 		uint32 size = 0;
 
-		movie->frameTable = resourceLib()->resLoadResource(_file, (uint16)(movie->index + ((_version >= kVersionV1_2_3_2) ? TG_MOVIE_V1_2_4_FRAME_TABLE_RESOURCE_OFFSET : TG_MOVIE_V1_2_3_FRAME_TABLE_RESOURCE_OFFSET)), &size);
+		movie->frameTable = resourceLib()->resLoadResource(_file, wrapValue(movie->index + ((_version >= kVersionV1_2_3_2) ? TG_MOVIE_V1_2_4_FRAME_TABLE_RESOURCE_OFFSET : TG_MOVIE_V1_2_3_FRAME_TABLE_RESOURCE_OFFSET)), &size);
 		if (!movie->frameTable)
 			return false;
 
 		if (_version >= kVersionV1_2_7_1) {
 			movie->frameTableBlock = movie->frameTable;
 			movie->frameTable = movie->frameTableBlock + 2;
-			movie->frameCount = (uint16)((size - 2) / TG_MOVIE_V1_2_FRAME_ENTRY_SIZE);
+
+			if (is32Bit() && size < 2) {
+				warning("TopgunEngine_v1_2::movieLoadFrameTable(): the frame table is too short");
+				return false;
+			}
+
+			movie->frameCount = wrapValue((size - 2) / movieFrameEntrySize());
 		} else {
-			movie->frameCount = (uint16)(size / TG_MOVIE_V1_2_FRAME_ENTRY_SIZE);
+			movie->frameCount = wrapValue(size / movieFrameEntrySize());
 		}
 
 		if (_version >= kVersionV2_0) {
-			movie->streamBase = static_cast<ResourceLibrary_v1_2_4 *>(resourceLib())->resGetOffset(_file, (uint16)(movie->index + TG_MOVIE_V1_2_4_STREAM_RESOURCE_OFFSET));
+			movie->streamBase = static_cast<ResourceLibrary_v1_2_4 *>(resourceLib())->resGetOffset(_file, wrapValue(movie->index + TG_MOVIE_V1_2_4_STREAM_RESOURCE_OFFSET));
 		} else if (_version >= kVersionV1_2_3_1) {
 			if (static_cast<ResourceLibrary_v1_2_4 *>(resourceLib())->resSeekResource(_file, (uint16)(movie->index + TG_MOVIE_V1_2_4_STREAM_RESOURCE_OFFSET)) == 0)
 				return false;
@@ -280,8 +290,8 @@ bool TopgunEngine_v1_2::movieRestart(Movie_v1_2 *movie) {
 
 	movie->prefetchFrame = 0;
 
-	for (uint16 i = 0; i < movie->frameCount; i++)
-		movie->frameTable[i * TG_MOVIE_V1_2_FRAME_ENTRY_SIZE + TG_MOVIE_V1_2_FRAME_ENTRY_STATE] = 0;
+	for (uint32 i = 0; i < movie->frameCount; i++)
+		movie->frameTable[i * movieFrameEntrySize() + TG_MOVIE_V1_2_FRAME_ENTRY_STATE] = 0;
 
 	movie->fillBuffer = 0;
 	movie->prefetchDone = false;
@@ -310,17 +320,28 @@ uint16 TopgunEngine_v1_2::movieStop(Movie_v1_2 *movie) {
 	return 0;
 }
 
-uint16 TopgunEngine_v1_2::movieCountContiguousChunks(Movie_v1_2 *movie) {
-	byte *entry = movie->frameTable + movie->prefetchFrame * TG_MOVIE_V1_2_FRAME_ENTRY_SIZE;
-	uint16 room = (uint16)(TG_MOVIE_V1_2_PREFETCH_BUFFER_SIZE - movie->buffers[movie->fillBuffer].filled);
+uint32 TopgunEngine_v1_2::movieFrameEntrySize() const {
+	return is32Bit() ? TG_MOVIE_V2_0_6_FRAME_ENTRY_SIZE : TG_MOVIE_V1_2_FRAME_ENTRY_SIZE;
+}
 
-	if (READ_LE_UINT16(entry + TG_MOVIE_V1_2_FRAME_ENTRY_CHUNK_SIZE) > room)
+uint32 TopgunEngine_v1_2::movieChunkSize(const byte *entry) const {
+	return readResourceField(entry + TG_MOVIE_V1_2_FRAME_ENTRY_CHUNK_SIZE);
+}
+
+uint32 TopgunEngine_v1_2::movieCountContiguousChunks(Movie_v1_2 *movie) {
+	byte *entry = movie->frameTable + movie->prefetchFrame * movieFrameEntrySize();
+	uint32 room = wrapValue(TG_MOVIE_V1_2_PREFETCH_BUFFER_SIZE - movie->buffers[movie->fillBuffer].filled);
+
+	if (movieChunkSize(entry) > room)
 		return 0;
 
-	uint16 first = movie->prefetchFrame;
+	uint32 first = movie->prefetchFrame;
+	uint16 offsetOffset = TG_MOVIE_V1_2_FRAME_ENTRY_FILE_OFFSET;
+	if (is32Bit())
+		offsetOffset = TG_MOVIE_V2_0_6_FRAME_ENTRY_FILE_OFFSET;
 
-	movie->runOffset = READ_LE_UINT32(entry + TG_MOVIE_V1_2_FRAME_ENTRY_FILE_OFFSET);
-	movie->runSize = READ_LE_UINT16(entry + TG_MOVIE_V1_2_FRAME_ENTRY_CHUNK_SIZE);
+	movie->runOffset = READ_LE_UINT32(entry + offsetOffset);
+	movie->runSize = movieChunkSize(entry);
 
 	if (_version == kVersionV2_0_2)
 		movie->runOffset -= static_cast<ResourceLibrary_v1_2_4 *>(resourceLib())->resGetOffset(_file, movie->id);
@@ -330,34 +351,34 @@ uint16 TopgunEngine_v1_2::movieCountContiguousChunks(Movie_v1_2 *movie) {
 		if (movie->frameCount <= movie->prefetchFrame)
 			break;
 
-		entry += TG_MOVIE_V1_2_FRAME_ENTRY_SIZE;
+		entry += movieFrameEntrySize();
 		if (entry[TG_MOVIE_V1_2_FRAME_ENTRY_STATE] != 0)
 			break;
 
-		uint32 total = (uint32)movie->runSize + READ_LE_UINT16(entry + TG_MOVIE_V1_2_FRAME_ENTRY_CHUNK_SIZE);
+		uint32 total = movie->runSize + movieChunkSize(entry);
 		if (total > room)
 			break;
 
-		if ((uint32)(movie->runSize + movie->runOffset) != READ_LE_UINT32(entry + TG_MOVIE_V1_2_FRAME_ENTRY_FILE_OFFSET))
+		if (movie->runSize + movie->runOffset != READ_LE_UINT32(entry + offsetOffset))
 			break;
 
-		movie->runSize = (uint16)total;
+		movie->runSize = total;
 	}
 
-	return (uint16)(movie->prefetchFrame - first);
+	return wrapValue(movie->prefetchFrame - first);
 }
 
-uint16 TopgunEngine_v1_2::movieReadNextBlock(Movie_v1_2 *movie) {
+uint32 TopgunEngine_v1_2::movieReadNextBlock(Movie_v1_2 *movie) {
 	spriteLib()->spriteSetSendMsg(0);
 	bool previousCallback = resourceLib()->resSetCallback(_file, true, TG_HOST_PROGRESS_INTERVAL);
 
 	PrefetchBuffer_v1_2 &buffer = movie->buffers[movie->fillBuffer];
 	uint32 streamBase = (_version >= kVersionV1_2_3_1) ? movie->streamBase : 0;
-	uint16 streamId = movie->id;
+	int32 streamId = movie->id;
 	uint32 read;
 
 	if (_version >= kVersionV2_0_3) {
-		streamId = (uint16)(movie->id + TG_MOVIE_V1_2_4_STREAM_RESOURCE_OFFSET);
+		streamId = wrapValue(movie->id + TG_MOVIE_V1_2_4_STREAM_RESOURCE_OFFSET);
 		streamBase = 0;
 	}
 
@@ -366,12 +387,12 @@ uint16 TopgunEngine_v1_2::movieReadNextBlock(Movie_v1_2 *movie) {
 	else
 		read = resourceLib()->resReadData(_file, buffer.data + buffer.filled, movie->runSize, streamBase + movie->runOffset);
 
-	buffer.filled = (uint16)(buffer.filled + movie->runSize);
+	buffer.filled = wrapValue(buffer.filled + movie->runSize);
 
 	resourceLib()->resSetCallback(_file, previousCallback, TG_HOST_PROGRESS_INTERVAL);
 	spriteLib()->spriteSetSendMsg(1);
 
-	return (uint16)read;
+	return wrapValue(read);
 }
 
 bool TopgunEngine_v1_2::moviePrefetchGroup(Movie_v1_2 *movie) {
@@ -385,19 +406,19 @@ bool TopgunEngine_v1_2::moviePrefetchGroup(Movie_v1_2 *movie) {
 	buffer.filled = buffer.count;
 
 	while (movie->frameCount > movie->prefetchFrame) {
-		byte *entry = movie->frameTable + movie->prefetchFrame * TG_MOVIE_V1_2_FRAME_ENTRY_SIZE;
+		byte *entry = movie->frameTable + movie->prefetchFrame * movieFrameEntrySize();
 
 		if (entry[TG_MOVIE_V1_2_FRAME_ENTRY_STATE] != 0) {
 			movie->prefetchFrame++;
 		} else {
-			uint16 chunks = movieCountContiguousChunks(movie);
+			uint32 chunks = movieCountContiguousChunks(movie);
 			if (chunks == 0)
 				break;
 
 			if (movieReadNextBlock(movie) == 0)
 				return false;
 
-			buffer.count = (uint16)(buffer.count + chunks);
+			buffer.count = wrapValue(buffer.count + chunks);
 		}
 	}
 
@@ -419,7 +440,7 @@ bool TopgunEngine_v1_2::moviePrefetchGroup(Movie_v1_2 *movie) {
 
 void TopgunEngine_v1_2::serviceMovies() {
 	for (uint16 i = 0; i < _numMovies; i++) {
-		uint16 index = _movieList[i];
+		int32 index = _movieList[i];
 		if (!isRecordIndexValid(index, "serviceMovies"))
 			continue;
 
@@ -443,7 +464,7 @@ void TopgunEngine_v1_2::setMoviesPaused(bool paused) {
 	now -= _moviePauseStartTime;
 
 	for (uint16 i = 0; i < _numMovies; i++) {
-		uint16 index = _movieList[i];
+		int32 index = _movieList[i];
 		if (!isRecordIndexValid(index, "setMoviesPaused"))
 			continue;
 
@@ -454,12 +475,12 @@ void TopgunEngine_v1_2::setMoviesPaused(bool paused) {
 	}
 }
 
-void TopgunEngine_v1_2::movieMarkFramesSkippable(Movie_v1_2 *movie, uint16 count, uint16 step) {
+void TopgunEngine_v1_2::movieMarkFramesSkippable(Movie_v1_2 *movie, uint32 count, uint16 step) {
 	uint16 counter = step;
-	uint16 frame = movie->prefetchFrame;
+	uint32 frame = movie->prefetchFrame;
 
 	if (movie->frameCount > frame) {
-		byte *entry = movie->frameTable + frame * TG_MOVIE_V1_2_FRAME_ENTRY_SIZE;
+		byte *entry = movie->frameTable + frame * movieFrameEntrySize();
 
 		while (count != 0) {
 			if (entry[TG_MOVIE_V1_2_FRAME_ENTRY_STATE] == 0 && entry[0] == kMovieChunkDeltaFrame) {
@@ -472,7 +493,7 @@ void TopgunEngine_v1_2::movieMarkFramesSkippable(Movie_v1_2 *movie, uint16 count
 				}
 			}
 
-			entry += TG_MOVIE_V1_2_FRAME_ENTRY_SIZE;
+			entry += movieFrameEntrySize();
 			frame++;
 
 			if (movie->frameCount <= frame)
@@ -488,14 +509,31 @@ bool TopgunEngine_v1_2::movieCheckStartLeadIn(Movie_v1_2 *movie, uint32 now) {
 	if (movie->deadline + TG_MOVIE_V1_2_LATE_THRESHOLD > now)
 		return false;
 
+	uint32 count = TG_MOVIE_V1_2_SKIPPED_FRAMES;
+	if (_version >= kVersionV2_0_6)
+		count = _maxDropFrames;
+
 	if (!movie->prefetchExhausted)
-		movieMarkFramesSkippable(movie, TG_MOVIE_V1_2_SKIPPED_FRAMES, TG_MOVIE_V1_2_SKIP_STEP);
+		movieMarkFramesSkippable(movie, count, TG_MOVIE_V1_2_SKIP_STEP);
 
 	movie->late = true;
 	return true;
 }
 
-void TopgunEngine_v1_2::movieComputeFrameRect(const byte *bitmap, Common::Rect &rect) {
+void TopgunEngine_v1_2::movieComputeFrameRect(const byte *bitmap, Common::Rect32 &rect) const {
+	if (is32Bit()) {
+		int32 width = (int32)READ_LE_UINT32(bitmap + TG_HOST_V2_0_6_BITMAP_WIDTH);
+		int32 height = (int32)READ_LE_UINT32(bitmap + TG_HOST_V2_0_6_BITMAP_HEIGHT);
+		int32 hotX = (int32)READ_LE_UINT32(bitmap + TG_HOST_V2_0_6_BITMAP_HOT_X);
+		int32 hotY = (int32)READ_LE_UINT32(bitmap + TG_HOST_V2_0_6_BITMAP_HOT_Y);
+
+		rect.left = (int32)((uint32)hotX - (uint32)((int32)((uint32)width - 1) / 2));
+		rect.right = (int32)((uint32)width + (uint32)rect.left);
+		rect.top = (int32)((uint32)hotY - (uint32)((int32)((uint32)height - 1) / 2));
+		rect.bottom = (int32)((uint32)height + (uint32)rect.top);
+		return;
+	}
+
 	int16 width = (int16)READ_LE_UINT16(bitmap + TG_SPR_BITMAP_WIDTH_OFFSET);
 	int16 height = (int16)READ_LE_UINT16(bitmap + TG_SPR_BITMAP_HEIGHT_OFFSET);
 	int16 hotX = (int16)READ_LE_UINT16(bitmap + TG_SPR_BITMAP_HOT_X_OFFSET);
@@ -508,32 +546,32 @@ void TopgunEngine_v1_2::movieComputeFrameRect(const byte *bitmap, Common::Rect &
 }
 
 void TopgunEngine_v1_2::movieBlitDeltaRect(byte *movieBitmap, byte *frame) {
-	Common::Rect movieRect;
-	Common::Rect frameRect;
+	Common::Rect32 movieRect;
+	Common::Rect32 frameRect;
 
 	movieComputeFrameRect(movieBitmap, movieRect);
 	movieComputeFrameRect(frame, frameRect);
 
-	int16 left = MAX(movieRect.left, frameRect.left);
-	int16 top = MAX(movieRect.top, frameRect.top);
-	int16 right = MIN(movieRect.right, frameRect.right);
-	int16 bottom = MIN(movieRect.bottom, frameRect.bottom);
+	int32 left = MAX(movieRect.left, frameRect.left);
+	int32 top = MAX(movieRect.top, frameRect.top);
+	int32 right = MIN(movieRect.right, frameRect.right);
+	int32 bottom = MIN(movieRect.bottom, frameRect.bottom);
 
 	if (left >= right || top >= bottom)
 		return;
 
-	spriteLib()->spriteDibBlit(frame, movieBitmap, (uint16)(right - left), (uint16)(bottom - top),
-		(int16)(left - frameRect.left), (int16)(top - frameRect.top),
-		(int16)(left - movieRect.left), (int16)(top - movieRect.top), TG_MOVIE_V1_2_BITMAP_BLIT_DIFF);
+	spriteLib()->spriteDibBlit(frame, movieBitmap, wrapSize(right - left), wrapSize(bottom - top),
+		wrapCoordinate(left - frameRect.left), wrapCoordinate(top - frameRect.top),
+		wrapCoordinate(left - movieRect.left), wrapCoordinate(top - movieRect.top), TG_MOVIE_V1_2_BITMAP_BLIT_DIFF);
 }
 
-bool TopgunEngine_v1_2::movieDecodeBitmapFrame(Movie_v1_2 *movie, uint16 *advance) {
+bool TopgunEngine_v1_2::movieDecodeBitmapFrame(Movie_v1_2 *movie, int32 *advance) {
 	if (movie->frame >= movie->frameCount) {
 		warning("TopgunEngine_v1_2::movieDecodeBitmapFrame(): the frame %d is past the end of the frame table", movie->frame);
 		return false;
 	}
 
-	byte *entry = movie->frameTable + movie->frame * TG_MOVIE_V1_2_FRAME_ENTRY_SIZE;
+	byte *entry = movie->frameTable + movie->frame * movieFrameEntrySize();
 
 	if (entry[0] == kMovieChunkAudio)
 		return movieCopyAudioChunk(movie);
@@ -556,31 +594,51 @@ bool TopgunEngine_v1_2::movieDecodeBitmapFrame(Movie_v1_2 *movie, uint16 *advanc
 		if (decode) {
 			// The pixel pointer of the compressed record is not stored: the pixels are at the start of the record plus its header size
 			byte *bitmap;
+			uint16 chunkDataOffset = TG_MOVIE_V2_0_2_CHUNK_DATA_OFFSET;
+			if (is32Bit())
+				chunkDataOffset = TG_MOVIE_V2_0_6_CHUNK_DATA_OFFSET;
+
 			if (_version >= kVersionV2_0_2)
-				bitmap = static_cast<ResourceLibrary_v1_2_4 *>(resourceLib())->resExpandBitmapRec(_file, buffer.data + buffer.cursor, buffer.data + buffer.cursor + TG_MOVIE_V2_0_2_CHUNK_DATA_OFFSET);
+				bitmap = static_cast<ResourceLibrary_v1_2_4 *>(resourceLib())->resExpandBitmapRec(_file, buffer.data + buffer.cursor, buffer.data + buffer.cursor + chunkDataOffset);
 			else
 				bitmap = resourceLib()->resExpandBitmap(_file, buffer.data + buffer.cursor);
 
 			if (!bitmap)
 				return false;
 
-			WRITE_LE_UINT16(bitmap + ((_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_BITMAP_RESOURCE_ID : TG_HOST_V1_2_BITMAP_RESOURCE_ID), movie->id);
+			uint16 bitmapResourceIdOffset = (_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_BITMAP_RESOURCE_ID : TG_HOST_V1_2_BITMAP_RESOURCE_ID;
+			if (is32Bit())
+				bitmapResourceIdOffset = TG_HOST_V2_0_6_BITMAP_RESOURCE_ID;
+
+			writeResourceField(bitmap + bitmapResourceIdOffset, movie->id);
 
 			bool merge;
 			bool delta;
 
 			// The later version keeps the kind in another byte and tests it as flags
 			if (_version >= kVersionV1_2_6) {
-				merge = ((bitmap[TG_MOVIE_V1_2_6_BITMAP_KIND] & TG_MOVIE_V1_2_BITMAP_KIND_MERGE) != 0);
-				delta = ((bitmap[TG_MOVIE_V1_2_6_BITMAP_KIND] & TG_MOVIE_V1_2_BITMAP_KIND_DELTA) != 0);
+				uint16 kindOffset = TG_MOVIE_V1_2_6_BITMAP_KIND;
+				if (is32Bit())
+					kindOffset = TG_HOST_V2_0_6_BITMAP_FLAGS;
+
+				merge = ((bitmap[kindOffset] & TG_MOVIE_V1_2_BITMAP_KIND_MERGE) != 0);
+				delta = ((bitmap[kindOffset] & TG_MOVIE_V1_2_BITMAP_KIND_DELTA) != 0);
 			} else {
 				merge = (bitmap[TG_MOVIE_V1_2_BITMAP_KIND] == TG_MOVIE_V1_2_BITMAP_KIND_MERGE);
 				delta = (bitmap[TG_MOVIE_V1_2_BITMAP_KIND] == TG_MOVIE_V1_2_BITMAP_KIND_DELTA);
 			}
 
 			if (merge) {
-				spriteLib()->spriteDibBlit(movie->bitmap, bitmap, READ_LE_UINT16(bitmap + TG_SPR_BITMAP_WIDTH_OFFSET),
-					READ_LE_UINT16(bitmap + TG_SPR_BITMAP_HEIGHT_OFFSET), 0, 0, 0, 0, TG_MOVIE_V1_2_BITMAP_BLIT_MERGE);
+				uint16 widthOffset = TG_SPR_BITMAP_WIDTH_OFFSET;
+				uint16 heightOffset = TG_SPR_BITMAP_HEIGHT_OFFSET;
+
+				if (is32Bit()) {
+					widthOffset = TG_HOST_V2_0_6_BITMAP_WIDTH;
+					heightOffset = TG_HOST_V2_0_6_BITMAP_HEIGHT;
+				}
+
+				spriteLib()->spriteDibBlit(movie->bitmap, bitmap, readResourceField(bitmap + widthOffset),
+					readResourceField(bitmap + heightOffset), 0, 0, 0, 0, TG_MOVIE_V1_2_BITMAP_BLIT_MERGE);
 				utilsLibrary()->tgFree(bitmap);
 			} else {
 				if (delta)
@@ -595,8 +653,8 @@ bool TopgunEngine_v1_2::movieDecodeBitmapFrame(Movie_v1_2 *movie, uint16 *advanc
 			movie->late = false;
 		}
 
-		buffer.cursor = (uint16)(buffer.cursor + READ_LE_UINT16(entry + TG_MOVIE_V1_2_FRAME_ENTRY_CHUNK_SIZE));
-		buffer.count--;
+		buffer.cursor = wrapValue(buffer.cursor + movieChunkSize(entry));
+		buffer.count = wrapValue(buffer.count - 1);
 
 		if (buffer.count == 0) {
 			buffer.ready = false;
@@ -607,13 +665,23 @@ bool TopgunEngine_v1_2::movieDecodeBitmapFrame(Movie_v1_2 *movie, uint16 *advanc
 		}
 	}
 
-	movie->delay = READ_LE_UINT16(movie->timeline + TG_MOVIE_V1_2_TIMELINE_DELAY);
+	uint16 delayOffset = TG_MOVIE_V1_2_TIMELINE_DELAY;
+	uint16 counterOffset = TG_MOVIE_V1_2_TIMELINE_COUNTER;
+	uint16 bitmapEventSize = TG_MOVIE_V1_2_TIMELINE_BITMAP_SIZE;
 
-	uint16 counter = (uint16)(READ_LE_UINT16(movie->timeline + TG_MOVIE_V1_2_TIMELINE_COUNTER) - 1);
-	WRITE_LE_UINT16(movie->timeline + TG_MOVIE_V1_2_TIMELINE_COUNTER, counter);
+	if (is32Bit()) {
+		delayOffset = TG_MOVIE_V2_0_6_TIMELINE_DELAY;
+		counterOffset = TG_MOVIE_V2_0_6_TIMELINE_COUNTER;
+		bitmapEventSize = TG_MOVIE_V2_0_6_TIMELINE_BITMAP_SIZE;
+	}
+
+	movie->delay = readResourceField(movie->timeline + delayOffset);
+
+	int32 counter = wrapValue((uint32)readResourceField(movie->timeline + counterOffset) - 1);
+	writeResourceField(movie->timeline + counterOffset, counter);
 
 	if (counter == 0)
-		*advance = TG_MOVIE_V1_2_TIMELINE_BITMAP_SIZE;
+		*advance = bitmapEventSize;
 
 	movie->frame++;
 	return true;
@@ -632,14 +700,19 @@ bool TopgunEngine_v1_2::movieCopyAudioChunk(Movie_v1_2 *movie) {
 		return false;
 	}
 
-	byte *entry = movie->frameTable + movie->frame * TG_MOVIE_V1_2_FRAME_ENTRY_SIZE;
-	uint16 size = READ_LE_UINT16(entry + TG_MOVIE_V1_2_FRAME_ENTRY_CHUNK_SIZE);
+	byte *entry = movie->frameTable + movie->frame * movieFrameEntrySize();
+	uint32 size = movieChunkSize(entry);
 
 	if (_audioPresent != 0) {
 		if (!movie->audioBuffer) {
 			movie->audioBuffer = utilsLibrary()->tgMalloc(TG_MOVIE_V1_2_AUDIO_BUFFER_SIZE, 0);
 			if (!movie->audioBuffer)
 				return false;
+		}
+
+		if (size > TG_MOVIE_V1_2_AUDIO_BUFFER_SIZE) {
+			warning("TopgunEngine_v1_2::movieCopyAudioChunk(): the chunk of %u bytes does not fit in the audio buffer", size);
+			return false;
 		}
 
 		if (movie->audioBuffered + size > TG_MOVIE_V1_2_AUDIO_BUFFER_SIZE)
@@ -649,9 +722,9 @@ bool TopgunEngine_v1_2::movieCopyAudioChunk(Movie_v1_2 *movie) {
 		movie->audioBuffered += size;
 	}
 
-	buffer.cursor = (uint16)(buffer.cursor + size);
+	buffer.cursor = wrapValue(buffer.cursor + size);
 	movie->frame++;
-	buffer.count--;
+	buffer.count = wrapValue(buffer.count - 1);
 
 	if (buffer.count == 0) {
 		buffer.ready = false;
@@ -670,7 +743,7 @@ bool TopgunEngine_v1_2::movieStartAudioStream(Movie_v1_2 *movie) {
 		return false;
 	}
 
-	const byte *entry = movie->frameTable + movie->frame * TG_MOVIE_V1_2_FRAME_ENTRY_SIZE;
+	const byte *entry = movie->frameTable + movie->frame * movieFrameEntrySize();
 
 	if (entry[0] == kMovieChunkAudio)
 		movieCopyAudioChunk(movie);
@@ -680,7 +753,9 @@ bool TopgunEngine_v1_2::movieStartAudioStream(Movie_v1_2 *movie) {
 
 	SoundCreateInfo_v1_2 info;
 	uint32 headerSize = TG_AUDIO_V1_2_CREATE_HEADER_SIZE;
-	if (_version >= kVersionV1_2_4)
+	if (is32Bit())
+		headerSize = TG_AUDIO_V2_0_6_CREATE_HEADER_SIZE;
+	else if (_version >= kVersionV1_2_4)
 		headerSize = TG_AUDIO_V1_2_4_CREATE_HEADER_SIZE;
 	else if (_version >= kVersionV1_2_3_2)
 		headerSize = TG_AUDIO_V1_2_3_2_CREATE_HEADER_SIZE;
@@ -697,21 +772,30 @@ bool TopgunEngine_v1_2::movieStartAudioStream(Movie_v1_2 *movie) {
 	return audioLib()->audioPlayWave(movie->audioStream, nullptr) != 0;
 }
 
-bool TopgunEngine_v1_2::movieRunScriptEvent(Movie_v1_2 *movie, uint16 *advance) {
-	executeScriptOp(movie->timeline + TG_MOVIE_V1_2_TIMELINE_SCRIPT_PREFIX, advance);
+bool TopgunEngine_v1_2::movieRunScriptEvent(Movie_v1_2 *movie, int32 *advance) {
+	int32 size = 0;
+
+	executeScriptOp(movie->timeline + TG_MOVIE_V1_2_TIMELINE_SCRIPT_PREFIX, &size);
+	*advance = wrapValue(size);
 
 	return _records[movie->index].object == movie->handle;
 }
 
-void TopgunEngine_v1_2::movieAdvanceTimelinePtr(Movie_v1_2 *movie, uint16 advance) {
+void TopgunEngine_v1_2::movieAdvanceTimelinePtr(Movie_v1_2 *movie, int32 advance) {
 	movie->timeline += advance;
 
-	if (READ_LE_UINT16(movie->timeline) == kMovieTimelineBitmap)
-		WRITE_LE_UINT16(movie->timeline + TG_MOVIE_V1_2_TIMELINE_COUNTER, READ_LE_UINT16(movie->timeline + TG_MOVIE_V1_2_TIMELINE_REPEAT));
+	if (READ_LE_UINT16(movie->timeline) != kMovieTimelineBitmap)
+		return;
+
+	uint16 counterOffset = TG_MOVIE_V1_2_TIMELINE_COUNTER;
+	if (is32Bit())
+		counterOffset = TG_MOVIE_V2_0_6_TIMELINE_COUNTER;
+
+	writeResourceField(movie->timeline + counterOffset, readResourceField(movie->timeline + TG_MOVIE_V1_2_TIMELINE_REPEAT));
 }
 
 bool TopgunEngine_v1_2::movieStepFrame(Movie_v1_2 *movie) {
-	uint16 advance = 0;
+	int32 advance = 0;
 	bool ok = true;
 
 	movie->delay = 0;
@@ -722,8 +806,8 @@ bool TopgunEngine_v1_2::movieStepFrame(Movie_v1_2 *movie) {
 		break;
 
 	case kMovieTimelineWait:
-		movie->delay = READ_LE_UINT16(movie->timeline + TG_MOVIE_V1_2_TIMELINE_REPEAT);
-		advance = TG_MOVIE_V1_2_TIMELINE_WAIT_SIZE;
+		movie->delay = readResourceField(movie->timeline + TG_MOVIE_V1_2_TIMELINE_REPEAT);
+		advance = is32Bit() ? TG_MOVIE_V2_0_6_TIMELINE_WAIT_SIZE : TG_MOVIE_V1_2_TIMELINE_WAIT_SIZE;
 		break;
 
 	case kMovieTimelineAudio:
@@ -732,7 +816,9 @@ bool TopgunEngine_v1_2::movieStepFrame(Movie_v1_2 *movie) {
 		movie->deadline = getEngineMillis();
 		advance = TG_MOVIE_V1_2_TIMELINE_AUDIO_SIZE;
 
-		if (_version >= kVersionV1_2_4)
+		if (is32Bit())
+			advance = TG_MOVIE_V2_0_6_TIMELINE_AUDIO_SIZE;
+		else if (_version >= kVersionV1_2_4)
 			advance = TG_MOVIE_V1_2_4_TIMELINE_AUDIO_SIZE;
 		else if (_version >= kVersionV1_2_3_2)
 			advance = TG_MOVIE_V1_2_3_2_TIMELINE_AUDIO_SIZE;
@@ -742,9 +828,9 @@ bool TopgunEngine_v1_2::movieStepFrame(Movie_v1_2 *movie) {
 	case kMovieTimelineSkip:
 		if (_version >= kVersionV1_2_3_2) {
 			// The same code of the timeline holds the audio state in the later version
-			movie->audioStarted = (READ_LE_UINT16(movie->timeline + TG_MOVIE_V1_2_4_TIMELINE_AUDIO_STATE) != 0);
+			movie->audioStarted = (readResourceField(movie->timeline + TG_MOVIE_V1_2_4_TIMELINE_AUDIO_STATE) != 0);
 			movie->deadline = getEngineMillis();
-			advance = TG_MOVIE_V1_2_4_TIMELINE_AUDIO_STATE_SIZE;
+			advance = is32Bit() ? TG_MOVIE_V2_0_6_TIMELINE_STATE_SIZE : TG_MOVIE_V1_2_4_TIMELINE_AUDIO_STATE_SIZE;
 		} else {
 			advance = TG_MOVIE_V1_2_TIMELINE_SKIP_SIZE;
 		}
@@ -755,7 +841,7 @@ bool TopgunEngine_v1_2::movieStepFrame(Movie_v1_2 *movie) {
 		if (!movieRunScriptEvent(movie, &advance))
 			return false;
 
-		advance += TG_MOVIE_V1_2_TIMELINE_SCRIPT_PREFIX;
+		advance = wrapValue(advance + TG_MOVIE_V1_2_TIMELINE_SCRIPT_PREFIX);
 		break;
 
 	default:
@@ -767,7 +853,7 @@ bool TopgunEngine_v1_2::movieStepFrame(Movie_v1_2 *movie) {
 		return movieStop(movie) != 0;
 
 	if (advance != 0) {
-		movie->timelineRemaining -= advance;
+		movie->timelineRemaining = wrapValue(movie->timelineRemaining - advance);
 
 		if (movie->timelineRemaining != 0)
 			movieAdvanceTimelinePtr(movie, advance);
@@ -777,16 +863,20 @@ bool TopgunEngine_v1_2::movieStepFrame(Movie_v1_2 *movie) {
 }
 
 bool TopgunEngine_v1_2::movieBegin(byte *command, uint16 sprite) {
-	uint16 resource = READ_LE_UINT16(command + TG_MOVIE_V1_2_COMMAND_RESOURCE);
+	int32 resource = readResourceField(command + TG_MOVIE_V1_2_COMMAND_RESOURCE);
 
 	if (_version >= kVersionV2_0) {
-		byte copy[TG_MOVIE_V2_0_COMMAND_RESOLVE_SIZE];
-		memcpy(copy, command, sizeof(copy));
+		byte copy[TG_MOVIE_V2_0_6_COMMAND_RESOLVE_SIZE];
+		uint16 copySize = TG_MOVIE_V2_0_COMMAND_RESOLVE_SIZE;
+		if (is32Bit())
+			copySize = TG_MOVIE_V2_0_6_COMMAND_RESOLVE_SIZE;
+
+		memcpy(copy, command, copySize);
 		static_cast<TopgunEngine_v2_0 *>(this)->resolveRecordOperandWord2(copy);
-		resource = READ_LE_UINT16(copy + TG_MOVIE_V1_2_COMMAND_RESOURCE);
+		resource = readResourceField(copy + TG_MOVIE_V1_2_COMMAND_RESOURCE);
 	}
 
-	uint16 index = operandValue(resource);
+	int32 index = operandValue(resource);
 	if (!isRecordIndexValid(index, "movieBegin"))
 		return false;
 
@@ -794,9 +884,13 @@ bool TopgunEngine_v1_2::movieBegin(byte *command, uint16 sprite) {
 	if (!movie)
 		return false;
 
-	WRITE_LE_UINT16(command + TG_MOVIE_V1_2_COMMAND_INDEX, movie->index);
+	uint16 indexOffset = TG_MOVIE_V1_2_COMMAND_INDEX;
+	if (is32Bit())
+		indexOffset = TG_MOVIE_V2_0_6_COMMAND_INDEX;
 
-	uint16 spriteId = spriteLib()->spriteGetId(sprite);
+	writeResourceField(command + indexOffset, movie->index);
+
+	int32 spriteId = wrapValue(spriteLib()->spriteGetId(sprite));
 
 	if (movie->sprite != 0 && movie->sprite != spriteId)
 		return false;
@@ -818,12 +912,20 @@ bool TopgunEngine_v1_2::movieBegin(byte *command, uint16 sprite) {
 }
 
 uint16 TopgunEngine_v1_2::spriteMovieService(uint16 sprite, byte *command, byte **frame) {
-	if (READ_LE_UINT16(command + TG_MOVIE_V1_2_COMMAND_INDEX) == 0) {
+	uint16 indexOffset = TG_MOVIE_V1_2_COMMAND_INDEX;
+	uint16 readyOffset = TG_MOVIE_V1_2_6_COMMAND_FRAME_READY;
+
+	if (is32Bit()) {
+		indexOffset = TG_MOVIE_V2_0_6_COMMAND_INDEX;
+		readyOffset = TG_MOVIE_V2_0_6_COMMAND_FRAME_READY;
+	}
+
+	if (readResourceField(command + indexOffset) == 0) {
 		if (!movieBegin(command, sprite))
 			return 0;
 	}
 
-	uint16 index = READ_LE_UINT16(command + TG_MOVIE_V1_2_COMMAND_INDEX);
+	int32 index = readResourceField(command + indexOffset);
 	if (!isRecordIndexValid(index, "spriteMovieService"))
 		return 0;
 
@@ -832,7 +934,7 @@ uint16 TopgunEngine_v1_2::spriteMovieService(uint16 sprite, byte *command, byte 
 		return 0;
 
 	if (_version >= kVersionV2_0)
-		command[TG_MOVIE_V1_2_6_COMMAND_FRAME_READY] = 0;
+		command[readyOffset] = 0;
 	else if (_version >= kVersionV1_2_6)
 		WRITE_LE_UINT16(command + TG_MOVIE_V1_2_6_COMMAND_FRAME_READY, 0);
 	else
@@ -862,7 +964,7 @@ uint16 TopgunEngine_v1_2::spriteMovieService(uint16 sprite, byte *command, byte 
 			return 0;
 
 		if (_version >= kVersionV2_0)
-			command[TG_MOVIE_V1_2_6_COMMAND_FRAME_READY] = movie->frameUpdated ? 1 : 0;
+			command[readyOffset] = movie->frameUpdated ? 1 : 0;
 		else if (_version >= kVersionV1_2_6)
 			WRITE_LE_UINT16(command + TG_MOVIE_V1_2_6_COMMAND_FRAME_READY, movie->frameUpdated ? 1 : 0);
 		else
@@ -875,7 +977,7 @@ uint16 TopgunEngine_v1_2::spriteMovieService(uint16 sprite, byte *command, byte 
 			movie->deadline = now;
 
 		if (_version >= kVersionV1_2_7_2 && movie->delay != 0 && movie->speed != 0)
-			movie->delay = (uint16)((uint32)TG_MOVIE_V1_2_7_2_DEFAULT_SPEED * movie->delay / movie->speed);
+			movie->delay = wrapValue((uint32)TG_MOVIE_V1_2_7_2_DEFAULT_SPEED * movie->delay / movie->speed);
 
 		movie->deadline += movie->delay;
 
@@ -896,7 +998,7 @@ uint32 TopgunEngine_v1_2::movieAudioFill(uint16 movieHandle, byte *destination, 
 		return 0;
 
 	if (movie->frame < movie->frameCount) {
-		const byte *entry = movie->frameTable + movie->frame * TG_MOVIE_V1_2_FRAME_ENTRY_SIZE;
+		const byte *entry = movie->frameTable + movie->frame * movieFrameEntrySize();
 
 		if (entry[0] == kMovieChunkAudio)
 			movieCopyAudioChunk(movie);

@@ -19,7 +19,6 @@
  *
  */
 
-#include "common/config-manager.h"
 #include "common/endian.h"
 #include "common/textconsole.h"
 
@@ -524,19 +523,16 @@ void TopgunEngine_v1_1::o_iniVariable(const byte *record) {
 	memcpy(text, record + 5, sizeof(text) - 1);
 	text[sizeof(text) - 1] = '\0';
 
-	Common::String key(text);
-	key.toLowercase();
-
-	if (key.empty()) {
+	if (text[0] == '\0') {
 		warning("TopgunEngine_v1_1::o_iniVariable(): the key name is empty");
 		return;
 	}
 
 	if (record[4] != 0) {
-		*variable = (uint16)(ConfMan.hasKey(key) ? ConfMan.getInt(key) : 0);
+		*variable = getPrivateProfileInt(TG_INI_V1_0_SECTION, text, 0);
 	} else {
-		ConfMan.setInt(key, (int16)*variable);
-		ConfMan.flushToDisk();
+		Common::String value = Common::String::format("%d", (int16)*variable);
+		writePrivateProfileString(TG_INI_V1_0_SECTION, text, value.c_str());
 	}
 }
 

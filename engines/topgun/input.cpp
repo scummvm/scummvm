@@ -215,8 +215,7 @@ uint16 TopgunEngine_v1_0::scriptKeyToKeyCodes(uint16 scriptKey, Common::KeyCode 
 void TopgunEngine_v1_0::handleKeyDownMessage(Common::KeyCode keycode, bool shift, bool ctrl) {
 	if (keycode == Common::KEYCODE_F2) {
 		_globalFlags[8] = (_globalFlags[8] == 0) ? 1 : 0;
-		ConfMan.setInt("howie", _globalFlags[8]);
-		ConfMan.flushToDisk();
+		writePrivateProfileString(TG_INI_V1_0_SECTION, TG_INI_V1_0_KEY_HOWIE, (_globalFlags[8] != 0) ? "1" : "0");
 	}
 
 	runKeyScript(keycode, shift, ctrl);
@@ -263,7 +262,7 @@ void TopgunEngine_v1_0::runClickScriptAt(int16 x, int16 y) {
 
 	uint16 sprite = spriteLibrary()->spritePicked(x, y);
 	if (sprite != 0) {
-		uint16 id = spriteLibrary()->spriteGetId(sprite);
+		int32 id = spriteLibrary()->spriteGetId(sprite);
 		if (_records && (uint32)id < (uint32)_numResources)
 			script = _records[id].clickScript;
 		else
@@ -561,24 +560,27 @@ void TopgunEngine_v1_2::adjustMasterVolumeByKey(Common::KeyCode keycode) {
 	audioLib()->audioSetMasterVolume(stepped);
 }
 
-void TopgunEngine_v1_2::transformPointForDisplayZoom(Common::Point &point) {
-	point.x -= display()->viewportOrigin().x;
-	point.y -= display()->viewportOrigin().y;
+void TopgunEngine_v1_2::transformPointForDisplayZoom(Common::Point32 &point) {
+	point.x = wrapCoordinate(point.x - display()->viewportOrigin().x);
+	point.y = wrapCoordinate(point.y - display()->viewportOrigin().y);
 
 	if (_displayZoomActive && _displayZoomMode != 0) {
-		int16 half = (int16)(_displayZoomMode / 2);
+		int32 mode = signedValue(_displayZoomMode);
+		int32 half = mode / 2;
+		int32 scaledX = (int32)((uint32)point.x + (uint32)half) / mode;
+		int32 scaledY = (int32)((uint32)point.y + (uint32)half) / mode;
 
-		point.x = (int16)((point.x + half) / (int16)_displayZoomMode + (int16)_displayZoomX);
-		point.y = (int16)((point.y + half) / (int16)_displayZoomMode + (int16)_displayZoomY);
+		point.x = wrapCoordinate((int32)((uint32)scaledX + (uint32)signedValue(_displayZoomX)));
+		point.y = wrapCoordinate((int32)((uint32)scaledY + (uint32)signedValue(_displayZoomY)));
 	}
 }
 
-bool TopgunEngine_v1_2::postRunScript(uint16 script, uint16 argument1, uint16 argument2) {
-	postMessage(kMsgV1_2RunScript, script, ((uint32)argument2 << 16) | argument1);
+bool TopgunEngine_v1_2::postRunScript(int32 script, int32 argument1, int32 argument2) {
+	postMessage(kMsgV1_2RunScript, (uint16)script, ((uint32)(uint16)argument2 << 16) | (uint16)argument1);
 	return true;
 }
 
-uint16 TopgunEngine_v1_2::postMouseEventScript(uint16 code) {
+int32 TopgunEngine_v1_2::postMouseEventScript(uint16 code) {
 	if (_version >= kVersionV2_0)
 		return static_cast<TopgunEngine_v1_2_4 *>(this)->runScriptHookWithArg(_mouseEventScript, code);
 
@@ -609,7 +611,7 @@ uint16 TopgunEngine_v1_2::postMouseEventScript(uint16 code) {
 
 void TopgunEngine_v1_2::handleMouseButtonMessage(const Message &message) {
 	bool left = (message.id == kMsgLButtonDown);
-	Common::Point point((int16)(message.data & 0xFFFF), (int16)(message.data >> 16));
+	Common::Point32 point((int16)(message.data & 0xFFFF), (int16)(message.data >> 16));
 
 	if (_version >= kVersionV1_2_4 && _mouseAsStick && _flagActivated && static_cast<TopgunEngine_v1_2_4 *>(this)->mouseAsStickMessage(point, message.id))
 		return;
@@ -635,8 +637,8 @@ void TopgunEngine_v1_2::handleMouseButtonMessage(const Message &message) {
 		_rubberBandMode = true;
 		static_cast<SpriteLibrary_v1_2_4 *>(spriteLib())->spriteRubberBand(true, point.x, point.y, false);
 
-		_captureDragStart = point;
-		_captureDragEnd = point;
+		_captureDragStart = Common::Point((int16)point.x, (int16)point.y);
+		_captureDragEnd = _captureDragStart;
 		return;
 	}
 
@@ -653,29 +655,29 @@ void TopgunEngine_v1_2::handleMouseButtonMessage(const Message &message) {
 
 	if (_version >= kVersionV1_2_3_2) {
 		writeVariable(TG_HOST_V1_2_4_VARIABLE_MOUSE_BUTTON, left ? TG_HOST_V1_2_MOUSE_BUTTON_LEFT : TG_HOST_V1_2_MOUSE_BUTTON_RIGHT);
-		writeVariable(TG_HOST_V1_2_4_VARIABLE_CLICK_X, (uint16)point.x);
-		writeVariable(TG_HOST_V1_2_4_VARIABLE_CLICK_Y, (uint16)point.y);
+		writeVariable(TG_HOST_V1_2_4_VARIABLE_CLICK_X, wrapValue(point.x));
+		writeVariable(TG_HOST_V1_2_4_VARIABLE_CLICK_Y, wrapValue(point.y));
 	} else if (_version >= kVersionV1_2_3) {
 		writeVariable(TG_HOST_V1_2_3_VARIABLE_MOUSE_BUTTON, left ? TG_HOST_V1_2_MOUSE_BUTTON_LEFT : TG_HOST_V1_2_MOUSE_BUTTON_RIGHT);
-		writeVariable(TG_HOST_V1_2_3_VARIABLE_CLICK_X, (uint16)point.x);
-		writeVariable(TG_HOST_V1_2_3_VARIABLE_CLICK_Y, (uint16)point.y);
+		writeVariable(TG_HOST_V1_2_3_VARIABLE_CLICK_X, wrapValue(point.x));
+		writeVariable(TG_HOST_V1_2_3_VARIABLE_CLICK_Y, wrapValue(point.y));
 	} else {
 		writeVariable(TG_HOST_V1_2_VARIABLE_MOUSE_BUTTON, left ? TG_HOST_V1_2_MOUSE_BUTTON_LEFT : TG_HOST_V1_2_MOUSE_BUTTON_RIGHT);
-		writeVariable(TG_HOST_V1_2_VARIABLE_CLICK_X, (uint16)point.x);
-		writeVariable(TG_HOST_V1_2_VARIABLE_CLICK_Y, (uint16)point.y);
+		writeVariable(TG_HOST_V1_2_VARIABLE_CLICK_X, wrapValue(point.x));
+		writeVariable(TG_HOST_V1_2_VARIABLE_CLICK_Y, wrapValue(point.y));
 	}
 
 	if (_mouseEventScript != 0 && postMouseEventScript(TG_HOST_V1_2_MOUSE_EVENT_DOWN) == 0)
 		return;
 
-	uint16 script = 0;
-	uint16 argument = 0;
-	uint16 clickedId = 0;
+	int32 script = 0;
+	int32 argument = 0;
+	int32 clickedId = 0;
 	uint16 sprite = spriteLib()->spritePicked(point.x, point.y);
 
 	if (sprite != 0) {
-		clickedId = spriteLib()->spriteGetId(sprite);
-		uint16 index = operandValue(clickedId);
+		clickedId = wrapValue(spriteLib()->spriteGetId(sprite));
+		int32 index = operandValue(clickedId);
 
 		if (isRecordIndexValid(index, "handleMouseButtonMessage") && _records[index].data) {
 			const byte *object = _records[index].data;
@@ -706,12 +708,12 @@ void TopgunEngine_v1_2::handleMouseButtonMessage(const Message &message) {
 				_dragSpriteId = clickedId;
 				_dragStartX = point.x;
 				_dragStartY = point.y;
-				script = READ_LE_UINT16(object + dragScriptOffset);
+				script = readResourceField(object + dragScriptOffset);
 			} else if (object[disabledOffset] == 0) {
-				script = READ_LE_UINT16(object + clickScriptOffset);
+				script = readResourceField(object + clickScriptOffset);
 
 				if (_version >= kVersionV1_2_7_1)
-					argument = READ_LE_UINT16(object + argumentOffset);
+					argument = readResourceField(object + argumentOffset);
 			}
 		}
 	}
@@ -747,7 +749,7 @@ void TopgunEngine_v1_2::handleMouseButtonMessage(const Message &message) {
 
 void TopgunEngine_v1_2::handleMouseButtonUpMessage(const Message &message) {
 	bool left = (message.id == kMsgV1_2LButtonUp);
-	Common::Point point((int16)(message.data & 0xFFFF), (int16)(message.data >> 16));
+	Common::Point32 point((int16)(message.data & 0xFFFF), (int16)(message.data >> 16));
 
 	if (_version >= kVersionV1_2_4 && _mouseAsStick && (_flagActivated || _version >= kVersionV1_2_7_1) && static_cast<TopgunEngine_v1_2_4 *>(this)->mouseAsStickMessage(point, message.id))
 		return;
@@ -783,7 +785,7 @@ void TopgunEngine_v1_2::handleMouseButtonUpMessage(const Message &message) {
 }
 
 void TopgunEngine_v1_2::handleMouseMoveMessage(const Message &message) {
-	Common::Point point((int16)(message.data & 0xFFFF), (int16)(message.data >> 16));
+	Common::Point32 point((int16)(message.data & 0xFFFF), (int16)(message.data >> 16));
 
 	if (_version >= kVersionV1_2_4) {
 		if (!_flagActivated)
@@ -797,7 +799,7 @@ void TopgunEngine_v1_2::handleMouseMoveMessage(const Message &message) {
 		if (_captureDrag) {
 			transformPointForDisplayZoom(point);
 			static_cast<SpriteLibrary_v1_2_4 *>(spriteLib())->spriteRubberBand(true, point.x, point.y, _rightButtonDown);
-			_captureDragEnd = point;
+			_captureDragEnd = Common::Point((int16)point.x, (int16)point.y);
 		} else {
 			warning("updateRubberBand UNIMPLEMENTED");
 		}
@@ -808,14 +810,14 @@ void TopgunEngine_v1_2::handleMouseMoveMessage(const Message &message) {
 	transformPointForDisplayZoom(point);
 
 	if (_version >= kVersionV1_2_3_2) {
-		writeVariable(TG_HOST_V1_2_4_VARIABLE_MOUSE_X, (uint16)point.x);
-		writeVariable(TG_HOST_V1_2_4_VARIABLE_MOUSE_Y, (uint16)point.y);
+		writeVariable(TG_HOST_V1_2_4_VARIABLE_MOUSE_X, wrapValue(point.x));
+		writeVariable(TG_HOST_V1_2_4_VARIABLE_MOUSE_Y, wrapValue(point.y));
 	} else if (_version >= kVersionV1_2_3) {
-		writeVariable(TG_HOST_V1_2_3_VARIABLE_MOUSE_X, (uint16)point.x);
-		writeVariable(TG_HOST_V1_2_3_VARIABLE_MOUSE_Y, (uint16)point.y);
+		writeVariable(TG_HOST_V1_2_3_VARIABLE_MOUSE_X, wrapValue(point.x));
+		writeVariable(TG_HOST_V1_2_3_VARIABLE_MOUSE_Y, wrapValue(point.y));
 	} else {
-		writeVariable(TG_HOST_V1_2_VARIABLE_MOUSE_X, (uint16)point.x);
-		writeVariable(TG_HOST_V1_2_VARIABLE_MOUSE_Y, (uint16)point.y);
+		writeVariable(TG_HOST_V1_2_VARIABLE_MOUSE_X, wrapValue(point.x));
+		writeVariable(TG_HOST_V1_2_VARIABLE_MOUSE_Y, wrapValue(point.y));
 	}
 
 	if (_gamePaused)
@@ -832,10 +834,10 @@ void TopgunEngine_v1_2::handleMouseMoveMessage(const Message &message) {
 	}
 
 	if (_dragSpriteId != 0) {
-		uint16 index = operandValue(_dragSpriteId);
+		int32 index = operandValue(_dragSpriteId);
 
 		if (isRecordIndexValid(index, "handleMouseMoveMessage"))
-			spriteLib()->spriteOffset(_records[index].handle, (int16)(point.x - _dragStartX), (int16)(point.y - _dragStartY));
+			spriteLib()->spriteOffset(_records[index].handle, wrapCoordinate((int32)((uint32)point.x - (uint32)_dragStartX)), wrapCoordinate((int32)((uint32)point.y - (uint32)_dragStartY)));
 
 		_dragStartX = point.x;
 		_dragStartY = point.y;
@@ -850,19 +852,19 @@ void TopgunEngine_v1_2::handleMouseMoveMessage(const Message &message) {
 		updateHoverRegionFromPoint(point.x, point.y);
 }
 
-void TopgunEngine_v1_2::dropDraggedSprite(int16 x, int16 y) {
+void TopgunEngine_v1_2::dropDraggedSprite(int32 x, int32 y) {
 	if (_version >= kVersionV1_2_3_2) {
-		writeVariable(TG_HOST_V1_2_4_VARIABLE_DROP_X, (uint16)x);
-		writeVariable(TG_HOST_V1_2_4_VARIABLE_DROP_Y, (uint16)y);
+		writeVariable(TG_HOST_V1_2_4_VARIABLE_DROP_X, wrapValue(x));
+		writeVariable(TG_HOST_V1_2_4_VARIABLE_DROP_Y, wrapValue(y));
 	} else if (_version >= kVersionV1_2_3) {
-		writeVariable(TG_HOST_V1_2_3_VARIABLE_DROP_X, (uint16)x);
-		writeVariable(TG_HOST_V1_2_3_VARIABLE_DROP_Y, (uint16)y);
+		writeVariable(TG_HOST_V1_2_3_VARIABLE_DROP_X, wrapValue(x));
+		writeVariable(TG_HOST_V1_2_3_VARIABLE_DROP_Y, wrapValue(y));
 	} else {
-		writeVariable(TG_HOST_V1_2_VARIABLE_DROP_X, (uint16)x);
-		writeVariable(TG_HOST_V1_2_VARIABLE_DROP_Y, (uint16)y);
+		writeVariable(TG_HOST_V1_2_VARIABLE_DROP_X, wrapValue(x));
+		writeVariable(TG_HOST_V1_2_VARIABLE_DROP_Y, wrapValue(y));
 	}
 
-	uint16 index = operandValue(_dragSpriteId);
+	int32 index = operandValue(_dragSpriteId);
 
 	if (isRecordIndexValid(index, "dropDraggedSprite") && _records[index].data) {
 		uint16 dropScriptOffset = (_version >= kVersionV1_2_3_1) ? TG_INPUT_V1_2_4_OBJECT_DROP_SCRIPT : TG_HOST_V1_2_SPRITE_DATA_DROP_SCRIPT;
@@ -871,7 +873,7 @@ void TopgunEngine_v1_2::dropDraggedSprite(int16 x, int16 y) {
 		if (is32Bit())
 			dropScriptOffset = TG_INPUT_V2_0_6_OBJECT_DROP_SCRIPT;
 
-		uint16 script = READ_LE_UINT16(_records[index].data + dropScriptOffset);
+		int32 script = readResourceField(_records[index].data + dropScriptOffset);
 
 		if (script != 0)
 			postRunScript(script, (_version >= kVersionV1_2_3_1) ? _dragSpriteId : 0, 0);
@@ -936,7 +938,7 @@ void TopgunEngine_v1_2::handleKeyDownMessage(Common::KeyCode keycode, bool shift
 	if (entry.disabled != 0)
 		return;
 
-	uint16 script;
+	int32 script;
 
 	if (_version >= kVersionV2_0_2 && shift && ctrl)
 		script = entry.ctrlShift;
@@ -1010,8 +1012,8 @@ void TopgunEngine_v1_2::handleSysKeyDownAltTab(const Message &message) {
 	}
 }
 
-uint16 TopgunEngine_v1_2::getTextObjectFromId(uint16 id) {
-	uint16 index = operandValue(id);
+uint16 TopgunEngine_v1_2::getTextObjectFromId(int32 id) {
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "getTextObjectFromId"))
 		return 0;
 
@@ -1019,7 +1021,7 @@ uint16 TopgunEngine_v1_2::getTextObjectFromId(uint16 id) {
 }
 
 void TopgunEngine_v1_2::o_bindKeyScript(const byte *record) {
-	uint16 key = READ_LE_UINT16(record + 2);
+	int32 key = readResourceField(record + 2);
 	if (_version >= kVersionV1_2_8)
 		key = operandValue(key);
 
@@ -1028,14 +1030,19 @@ void TopgunEngine_v1_2::o_bindKeyScript(const byte *record) {
 	uint16 last = keyTableSize - 1;
 
 	if (key != 0) {
-		if (key >= keyTableSize) {
+		if ((uint32)key >= keyTableSize) {
 			warning("TopgunEngine_v1_2::o_bindKeyScript(): key %d is out of range", key);
 			return;
 		}
 
-		first = key;
-		last = key;
+		first = (uint16)key;
+		last = (uint16)key;
 	}
+
+	uint16 scriptOffset = 2 + scriptFieldSize();
+	uint16 flagsOffset = 8;
+	if (is32Bit())
+		flagsOffset = 0x0C;
 
 	bool ctrlShiftFlag = false;
 	bool ctrlFlag;
@@ -1045,12 +1052,12 @@ void TopgunEngine_v1_2::o_bindKeyScript(const byte *record) {
 	bool keyUpFlag;
 
 	if (_version >= kVersionV2_0_2) {
-		ctrlShiftFlag = (record[8] != 0 && record[9] != 0);
-		ctrlFlag = (record[8] != 0);
-		shiftFlag = (record[9] != 0);
-		enableFlag = (record[0x0A] != 0);
-		disableFlag = (record[0x0B] != 0);
-		keyUpFlag = (record[0x0C] != 0);
+		ctrlShiftFlag = (record[flagsOffset] != 0 && record[flagsOffset + 1] != 0);
+		ctrlFlag = (record[flagsOffset] != 0);
+		shiftFlag = (record[flagsOffset + 1] != 0);
+		enableFlag = (record[flagsOffset + 2] != 0);
+		disableFlag = (record[flagsOffset + 3] != 0);
+		keyUpFlag = (record[flagsOffset + 4] != 0);
 	} else if (_version >= kVersionV2_0) {
 		ctrlFlag = ((record[6] & TG_SCRIPT_V2_0_KEY_CTRL) != 0);
 		shiftFlag = ((record[6] & TG_SCRIPT_V2_0_KEY_SHIFT) != 0);
@@ -1074,15 +1081,15 @@ void TopgunEngine_v1_2::o_bindKeyScript(const byte *record) {
 			entry.disabled = 1;
 		} else {
 			if (ctrlShiftFlag)
-				entry.ctrlShift = READ_LE_UINT16(record + 4);
+				entry.ctrlShift = readResourceField(record + scriptOffset);
 			else if (ctrlFlag)
-				entry.ctrl = READ_LE_UINT16(record + 4);
+				entry.ctrl = readResourceField(record + scriptOffset);
 			else if (shiftFlag)
-				entry.shift = READ_LE_UINT16(record + 4);
+				entry.shift = readResourceField(record + scriptOffset);
 			else if (keyUpFlag)
-				entry.keyUp = READ_LE_UINT16(record + 4);
+				entry.keyUp = readResourceField(record + scriptOffset);
 			else
-				entry.plain = READ_LE_UINT16(record + 4);
+				entry.plain = readResourceField(record + scriptOffset);
 
 			entry.disabled = 0;
 		}
@@ -1106,18 +1113,26 @@ bool TopgunEngine_v1_2::o_setClickScript(const byte *record) {
 		disableFlag = record[0x10] & TG_SCRIPT_V2_0_CLICK_DISABLE;
 	}
 
+	uint16 scriptOffset = 2 + scriptFieldSize();
+
+	if (is32Bit()) {
+		allFlag = record[0x1E];
+		enableFlag = record[0x1F];
+		disableFlag = record[0x20];
+	}
+
 	if (allFlag != 0) {
 		if (enableFlag != 0)
 			setAllClickRegionsAndSpriteObjectsEnabled(0);
 		else if (disableFlag != 0)
 			setAllClickRegionsAndSpriteObjectsEnabled(1);
 		else
-			setAllSpriteObjectsCursor(READ_LE_UINT16(record + 4));
+			setAllSpriteObjectsCursor(readResourceField(record + scriptOffset));
 
 		return true;
 	}
 
-	uint16 id = READ_LE_UINT16(record + 2);
+	int32 id = readResourceField(record + 2);
 
 	if (id == 0) {
 		addOrUpdateClickRegion(record);
@@ -1126,7 +1141,7 @@ bool TopgunEngine_v1_2::o_setClickScript(const byte *record) {
 
 	ensureResourceDataLoaded(id);
 
-	uint16 index = operandValue(id);
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "o_setClickScript") || !_records[index].data) {
 		warning("TopgunEngine_v1_2::o_setClickScript(): the sprite %d has no data", index);
 		return true;
@@ -1149,12 +1164,13 @@ bool TopgunEngine_v1_2::o_setClickScript(const byte *record) {
 
 		uint16 objectArgumentOffset = TG_INPUT_V1_2_7_1_OBJECT_CLICK_ARGUMENT;
 		if (is32Bit()) {
+			argumentOffset = 0x0A;
 			disabledOffset = TG_INPUT_V2_0_6_OBJECT_DISABLED;
 			objectArgumentOffset = TG_INPUT_V2_0_6_OBJECT_CLICK_ARGUMENT;
 		}
 
-		if (READ_LE_UINT16(record + argumentOffset) != 0)
-			writeResourceField(object + objectArgumentOffset, (uint16)(operandValue(READ_LE_UINT16(record + argumentOffset)) - literalBias));
+		if (readResourceField(record + argumentOffset) != 0)
+			writeResourceField(object + objectArgumentOffset, wrapValue(operandValue(readResourceField(record + argumentOffset)) - literalBias));
 		else
 			writeResourceField(object + objectArgumentOffset, 0);
 	}
@@ -1166,7 +1182,7 @@ bool TopgunEngine_v1_2::o_setClickScript(const byte *record) {
 	else if (enableFlag != 0)
 		object[disabledOffset] = 0;
 	else
-		writeResourceField(object + clickScriptOffset, READ_LE_UINT16(record + 4));
+		writeResourceField(object + clickScriptOffset, readResourceField(record + scriptOffset));
 
 	return true;
 }
@@ -1182,10 +1198,16 @@ void TopgunEngine_v1_2::addOrUpdateClickRegion(const byte *record) {
 		literalBias = 0;
 	}
 
-	int16 left = (int16)operandValue(READ_LE_UINT16(record + rectOffset));
-	int16 top = (int16)operandValue(READ_LE_UINT16(record + rectOffset + 2));
-	int16 right = (int16)operandValue(READ_LE_UINT16(record + rectOffset + 4));
-	int16 bottom = (int16)operandValue(READ_LE_UINT16(record + rectOffset + 6));
+	if (is32Bit()) {
+		rectOffset = 0x0E;
+		argumentOffset = 0x0A;
+	}
+
+	uint16 scriptOffset = 2 + scriptFieldSize();
+	int32 left = signedValue(operandValue(readResourceField(record + rectOffset)));
+	int32 top = signedValue(operandValue(readResourceField(record + rectOffset + scriptFieldSize())));
+	int32 right = signedValue(operandValue(readResourceField(record + rectOffset + 2 * scriptFieldSize())));
+	int32 bottom = signedValue(operandValue(readResourceField(record + rectOffset + 3 * scriptFieldSize())));
 	uint16 index = 0;
 
 	if (_numClickRegions != 0) {
@@ -1220,11 +1242,16 @@ void TopgunEngine_v1_2::addOrUpdateClickRegion(const byte *record) {
 		disableFlag = record[0x10] & TG_SCRIPT_V2_0_CLICK_DISABLE;
 	}
 
+	if (is32Bit()) {
+		enableFlag = record[0x1F];
+		disableFlag = record[0x20];
+	}
+
 	if (disableFlag != 0) {
 		region.disabled = 1;
 	} else if (enableFlag != 0) {
 		region.disabled = 0;
-	} else if (_version >= kVersionV1_2_12 && READ_LE_UINT16(record + 4) == 0) {
+	} else if (_version >= kVersionV1_2_12 && readResourceField(record + scriptOffset) == 0) {
 		_numClickRegions--;
 
 		for (uint16 i = index; i < _numClickRegions; i++)
@@ -1234,16 +1261,16 @@ void TopgunEngine_v1_2::addOrUpdateClickRegion(const byte *record) {
 		region.top = top;
 		region.right = right;
 		region.bottom = bottom;
-		region.script = READ_LE_UINT16(record + 4);
+		region.script = readResourceField(record + scriptOffset);
 
 		if (_version >= kVersionV1_2_3 && region.script != 0)
-			region.script = (uint16)(operandValue(region.script) - literalBias);
+			region.script = wrapValue(operandValue(region.script) - literalBias);
 
 		if (_version >= kVersionV1_2_7_1) {
-			region.argument = READ_LE_UINT16(record + argumentOffset);
+			region.argument = readResourceField(record + argumentOffset);
 
 			if (region.argument != 0)
-				region.argument = (uint16)(operandValue(region.argument) - literalBias);
+				region.argument = wrapValue(operandValue(region.argument) - literalBias);
 		}
 
 		region.disabled = 0;
@@ -1259,6 +1286,9 @@ bool TopgunEngine_v1_2::appendClickRegion() {
 	else if (_version >= kVersionV1_2_4)
 		maxRegions = TG_INPUT_V1_2_4_MAX_CLICK_REGIONS;
 
+	if (is32Bit())
+		maxRegions = TG_INPUT_V2_0_6_MAX_CLICK_REGIONS;
+
 	if (_numClickRegions >= maxRegions)
 		return false;
 
@@ -1271,7 +1301,7 @@ bool TopgunEngine_v1_2::appendClickRegion() {
 	return true;
 }
 
-void TopgunEngine_v1_2::setAllSpriteObjectsCursor(uint16 value) {
+void TopgunEngine_v1_2::setAllSpriteObjectsCursor(int32 value) {
 	if (value == 0) {
 		_numClickRegions = 0;
 	} else {
@@ -1334,11 +1364,11 @@ void TopgunEngine_v1_2::setAllClickRegionsAndSpriteObjectsEnabled(byte disabled)
 }
 
 bool TopgunEngine_v1_2::o_setSpriteObjectProperties(const byte *record) {
-	uint16 id = READ_LE_UINT16(record + 2);
+	int32 id = readResourceField(record + 2);
 
 	ensureResourceDataLoaded(id);
 
-	uint16 index = operandValue(id);
+	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "o_setSpriteObjectProperties") || !_records[index].data) {
 		warning("TopgunEngine_v1_2::o_setSpriteObjectProperties(): the sprite %d has no data", index);
 		return true;
@@ -1364,11 +1394,13 @@ bool TopgunEngine_v1_2::o_setSpriteObjectProperties(const byte *record) {
 		draggableOffset = TG_INPUT_V2_0_6_OBJECT_DRAGGABLE;
 	}
 
-	writeResourceField(object + dropScriptOffset, READ_LE_UINT16(record + 6));
-	writeResourceField(object + dragScriptOffset, READ_LE_UINT16(record + 4));
-	object[draggableOffset] = (record[8] == 0) ? 1 : 0;
+	byte releaseFlag = record[2 + 3 * scriptFieldSize()];
 
-	if (_dragSpriteId == id && record[8] != 0) {
+	writeResourceField(object + dropScriptOffset, readResourceField(record + 2 + 2 * scriptFieldSize()));
+	writeResourceField(object + dragScriptOffset, readResourceField(record + 2 + scriptFieldSize()));
+	object[draggableOffset] = (releaseFlag == 0) ? 1 : 0;
+
+	if (_dragSpriteId == id && releaseFlag != 0) {
 		Common::Point cursor = g_system->getEventManager()->getMousePos();
 
 		dropDraggedSprite(cursor.x, cursor.y);
@@ -1387,6 +1419,9 @@ bool TopgunEngine_v1_2::o_setHoverRegion(const byte *record) {
 	if (_version >= kVersionV2_0 && _version < kVersionV2_0_2)
 		clearFlag &= TG_SCRIPT_V2_0_HOVER_CLEAR;
 
+	if (is32Bit())
+		clearFlag = record[0x26];
+
 	if (_version >= kVersionV1_2_3 && clearFlag != 0) {
 		if (_version >= kVersionV1_2_3_2)
 			_hoverRegionCurrent = 0;
@@ -1395,26 +1430,27 @@ bool TopgunEngine_v1_2::o_setHoverRegion(const byte *record) {
 		return true;
 	}
 
-	if (READ_LE_UINT16(record + 0x0A) == 0)
+	if (readResourceField(record + 2 + 4 * scriptFieldSize()) == 0)
 		return removeHoverRegion(record);
 
 	return addHoverRegion(record);
 }
 
 bool TopgunEngine_v1_2::addHoverRegion(const byte *record) {
-	int16 left = (int16)operandValue(READ_LE_UINT16(record + 2));
-	int16 top = (int16)operandValue(READ_LE_UINT16(record + 4));
-	int16 right = (int16)operandValue(READ_LE_UINT16(record + 6));
-	int16 bottom = (int16)operandValue(READ_LE_UINT16(record + 8));
-	uint16 sprite = 0;
+	uint16 fieldSize = scriptFieldSize();
+	int32 left = signedValue(operandValue(readResourceField(record + 2)));
+	int32 top = signedValue(operandValue(readResourceField(record + 2 + fieldSize)));
+	int32 right = signedValue(operandValue(readResourceField(record + 2 + 2 * fieldSize)));
+	int32 bottom = signedValue(operandValue(readResourceField(record + 2 + 3 * fieldSize)));
+	int32 sprite = 0;
 	uint16 index = 0;
 
 	uint16 literalBias = TG_HOST_V1_2_4_LITERAL_BIAS;
 	if (_version >= kVersionV2_0)
 		literalBias = 0;
 
-	if (_version >= kVersionV1_2_9 && READ_LE_UINT16(record + 0x12) != 0)
-		sprite = (uint16)(operandValue(READ_LE_UINT16(record + 0x12)) - literalBias);
+	if (_version >= kVersionV1_2_9 && readResourceField(record + 2 + 8 * fieldSize) != 0)
+		sprite = wrapValue(operandValue(readResourceField(record + 2 + 8 * fieldSize)) - literalBias);
 
 	if (_numHoverRegions != 0) {
 		do {
@@ -1451,15 +1487,15 @@ bool TopgunEngine_v1_2::addHoverRegion(const byte *record) {
 	region.bottom = bottom;
 
 	if (_version >= kVersionV1_2_7_1) {
-		uint16 enterScript = READ_LE_UINT16(record + 0x0A);
-		uint16 enterArgument = READ_LE_UINT16(record + 0x0C);
-		uint16 leaveScript = READ_LE_UINT16(record + 0x0E);
-		uint16 leaveArgument = READ_LE_UINT16(record + 0x10);
+		int32 enterScript = readResourceField(record + 2 + 4 * fieldSize);
+		int32 enterArgument = readResourceField(record + 2 + 5 * fieldSize);
+		int32 leaveScript = readResourceField(record + 2 + 6 * fieldSize);
+		int32 leaveArgument = readResourceField(record + 2 + 7 * fieldSize);
 
-		region.enterScript = (enterScript != 0) ? (uint16)(operandValue(enterScript) - literalBias) : 0;
-		region.enterArgument = (enterArgument != 0) ? (uint16)(operandValue(enterArgument) - literalBias) : 0;
-		region.leaveScript = (leaveScript != 0) ? (uint16)(operandValue(leaveScript) - literalBias) : 0;
-		region.leaveArgument = (leaveArgument != 0) ? (uint16)(operandValue(leaveArgument) - literalBias) : 0;
+		region.enterScript = (enterScript != 0) ? wrapValue(operandValue(enterScript) - literalBias) : 0;
+		region.enterArgument = (enterArgument != 0) ? wrapValue(operandValue(enterArgument) - literalBias) : 0;
+		region.leaveScript = (leaveScript != 0) ? wrapValue(operandValue(leaveScript) - literalBias) : 0;
+		region.leaveArgument = (leaveArgument != 0) ? wrapValue(operandValue(leaveArgument) - literalBias) : 0;
 		region.sprite = sprite;
 	} else {
 		region.enterScript = READ_LE_UINT16(record + 0x0A);
@@ -1476,7 +1512,7 @@ bool TopgunEngine_v1_2::addHoverRegion(const byte *record) {
 		}
 	}
 
-	Common::Point cursor = g_system->getEventManager()->getMousePos();
+	Common::Point32 cursor = g_system->getEventManager()->getMousePos();
 	transformPointForDisplayZoom(cursor);
 
 	if (_version >= kVersionV1_2_9 || (region.left <= cursor.x && region.right > cursor.x && region.top <= cursor.y && region.bottom > cursor.y))
@@ -1486,19 +1522,20 @@ bool TopgunEngine_v1_2::addHoverRegion(const byte *record) {
 }
 
 bool TopgunEngine_v1_2::removeHoverRegion(const byte *record) {
-	int16 left = (int16)operandValue(READ_LE_UINT16(record + 2));
-	int16 top = (int16)operandValue(READ_LE_UINT16(record + 4));
-	int16 right = (int16)operandValue(READ_LE_UINT16(record + 6));
-	int16 bottom = (int16)operandValue(READ_LE_UINT16(record + 8));
-	uint16 sprite = 0;
+	uint16 fieldSize = scriptFieldSize();
+	int32 left = signedValue(operandValue(readResourceField(record + 2)));
+	int32 top = signedValue(operandValue(readResourceField(record + 2 + fieldSize)));
+	int32 right = signedValue(operandValue(readResourceField(record + 2 + 2 * fieldSize)));
+	int32 bottom = signedValue(operandValue(readResourceField(record + 2 + 3 * fieldSize)));
+	int32 sprite = 0;
 	uint16 index = 0;
 
 	uint16 literalBias = TG_HOST_V1_2_4_LITERAL_BIAS;
 	if (_version >= kVersionV2_0)
 		literalBias = 0;
 
-	if (_version >= kVersionV1_2_9 && READ_LE_UINT16(record + 0x12) != 0)
-		sprite = (uint16)(operandValue(READ_LE_UINT16(record + 0x12)) - literalBias);
+	if (_version >= kVersionV1_2_9 && readResourceField(record + 2 + 8 * fieldSize) != 0)
+		sprite = wrapValue(operandValue(readResourceField(record + 2 + 8 * fieldSize)) - literalBias);
 
 	if (_numHoverRegions != 0) {
 		do {
@@ -1534,14 +1571,14 @@ bool TopgunEngine_v1_2::removeHoverRegion(const byte *record) {
 	return true;
 }
 
-void TopgunEngine_v1_2::updateHoverRegionFromPoint(int16 x, int16 y) {
+void TopgunEngine_v1_2::updateHoverRegionFromPoint(int32 x, int32 y) {
 	int16 found = (int16)_numHoverRegions - 1;
 
 	while (found >= 0) {
 		const HoverRegion_v1_2 &region = _hoverRegions[found];
 
 		if (_version >= kVersionV1_2_9 && region.sprite != 0) {
-			uint16 index = operandValue(region.sprite);
+			int32 index = operandValue(region.sprite);
 
 			if (isRecordIndexValid(index, "updateHoverRegionFromPoint") && _records[index].handle != 0 && spriteLib()->spriteIsPicked(_records[index].handle, x, y))
 				break;
@@ -1570,7 +1607,7 @@ void TopgunEngine_v1_2::updateHoverRegionFromPoint(int16 x, int16 y) {
 
 	if (current != found) {
 		if (current >= 0) {
-			uint16 script = _hoverRegions[current].leaveScript;
+			int32 script = _hoverRegions[current].leaveScript;
 
 			if (script != 0 && !postRunScript(script, leaveArgument, _hoverRegions[current].leaveArgument))
 				return;
@@ -1582,7 +1619,7 @@ void TopgunEngine_v1_2::updateHoverRegionFromPoint(int16 x, int16 y) {
 	if (found < 0 || current == found)
 		return;
 
-	uint16 script = _hoverRegions[found].enterScript;
+	int32 script = _hoverRegions[found].enterScript;
 
 	if (script != 0 && !postRunScript(script, enterArgument, _hoverRegions[found].enterArgument))
 		return;
@@ -1612,7 +1649,7 @@ void TopgunEngine_v1_2::handleKeyUpMessage(Common::KeyCode keycode) {
 	if (key >= keyTableSize)
 		return;
 
-	uint16 script = _keyTable[key].keyUp;
+	int32 script = _keyTable[key].keyUp;
 
 	if (script != 0) {
 		if (_version >= kVersionV1_2_12)
@@ -1629,7 +1666,7 @@ void TopgunEngine_v1_2::togglePauseState() {
 		audioLib()->audioPause(_gamePaused ? 0 : 1);
 
 	if (_pauseScript != 0) {
-		uint16 hookResult;
+		int32 hookResult;
 
 		if (_version >= kVersionV2_0) {
 			hookResult = static_cast<TopgunEngine_v1_2_4 *>(this)->runScriptHookWithArg(_pauseScript, _gamePaused ? 0 : 1);
@@ -1677,7 +1714,7 @@ void TopgunEngine_v1_2::togglePauseState() {
 		static_cast<TopgunEngine_v1_2_4 *>(this)->releaseOrRestoreDeviceGroups(_gamePaused);
 }
 
-uint16 TopgunEngine_v1_2_4::postKeyHookScript(uint16 vk) {
+int32 TopgunEngine_v1_2_4::postKeyHookScript(uint16 vk) {
 	if (_version >= kVersionV2_0)
 		return runScriptHookWithArg(_keyHookScript, vk);
 
@@ -1697,15 +1734,15 @@ uint16 TopgunEngine_v1_2_4::postKeyHookScript(uint16 vk) {
 	return result;
 }
 
-uint16 TopgunEngine_v1_2_4::runScriptHookWithArg(uint16 script, uint16 argument) {
-	byte record[TG_SCRIPT_V2_0_POSTED_RUN_SIZE];
+int32 TopgunEngine_v1_2_4::runScriptHookWithArg(int32 script, int32 argument) {
+	byte record[TG_SCRIPT_V2_0_6_POSTED_RUN_SIZE];
 
 	memset(record, 0, sizeof(record));
-	WRITE_LE_UINT16(record + 2, script);
+	writeResourceField(record + 2, script);
 
 	if (_version >= kVersionV2_0) {
-		WRITE_LE_UINT16(record + TG_SCRIPT_V2_0_CALL_HEADER_SIZE, argument);
-		record[TG_SCRIPT_V2_0_CALL_COUNT] = 1;
+		writeResourceField(record + callHeaderSize(), argument);
+		record[callCountOffset()] = 1;
 	} else {
 		WRITE_LE_UINT16(record + 6, (uint16)(argument - TG_HOST_V1_2_4_LITERAL_BIAS));
 		record[5] = 1;
@@ -1719,12 +1756,12 @@ uint16 TopgunEngine_v1_2_4::runScriptHookWithArg(uint16 script, uint16 argument)
 	else
 		o_callScript(record);
 
-	uint16 result = _scriptResult;
+	int32 result = _scriptResult;
 	_scriptResult = saved;
 	return result;
 }
 
-bool TopgunEngine_v1_2_4::postRunScript(uint16 script, uint16 argument1, uint16 argument2) {
+bool TopgunEngine_v1_2_4::postRunScript(int32 script, int32 argument1, int32 argument2) {
 	return enqueuePostedScriptRun(script, argument1, argument2);
 }
 
@@ -1755,7 +1792,11 @@ void TopgunEngine_v1_2_4::callRubberBandScript() {
 }
 
 void TopgunEngine_v1_2_4::idleRearm() {
-	_idleDeadline = getEngineMillis() + _idleDelay;
+	uint32 start = getEngineMillis();
+	if (_version >= kVersionV2_0_6)
+		start = _lastInputTime;
+
+	_idleDeadline = start + _idleDelay;
 }
 
 void TopgunEngine_v1_2_4::idleCheck() {
@@ -1769,7 +1810,7 @@ void TopgunEngine_v1_2_4::idleCheck() {
 	_idleScript = 0;
 }
 
-bool TopgunEngine_v1_2_4::updateSpriteHoverFromPoint(int16 x, int16 y) {
+bool TopgunEngine_v1_2_4::updateSpriteHoverFromPoint(int32 x, int32 y) {
 	uint16 sprite = spriteLib()->spritePicked(x, y);
 
 	if (sprite == 0) {
@@ -1779,7 +1820,7 @@ bool TopgunEngine_v1_2_4::updateSpriteHoverFromPoint(int16 x, int16 y) {
 		return false;
 	}
 
-	uint16 id = spriteLib()->spriteGetId(sprite);
+	int32 id = wrapValue(spriteLib()->spriteGetId(sprite));
 
 	if (_hoverSprite == id)
 		return true;
@@ -1831,20 +1872,20 @@ void TopgunEngine_v1_2_4::postSpriteLeaveScript() {
 }
 
 void TopgunEngine_v1_2_4::o_getKeyState(const byte *record) {
-	uint16 key = READ_LE_UINT16(record + 4);
+	int32 key = readResourceField(record + 2 + scriptFieldSize());
 
 	if (_version >= kVersionV1_2_8) {
 		key = operandValue(key);
 
-		if (key >= TG_HOST_V1_2_KEY_STATE_SIZE)
+		if ((uint32)key >= TG_HOST_V1_2_KEY_STATE_SIZE)
 			return;
 	}
 
-	writeVariable(READ_LE_UINT16(record + 2), builtinGetKeyState(key));
+	writeVariable(readResourceField(record + 2), builtinGetKeyState((uint16)key));
 }
 
 void TopgunEngine_v1_2_4::o_setMouseEventScript(const byte *record) {
-	uint16 script = READ_LE_UINT16(record + 2);
+	int32 script = readResourceField(record + 2);
 
 	if (_version >= kVersionV1_2_9 && _version < kVersionV2_0 && script != 0)
 		script = (uint16)(operandValue(script) - TG_HOST_V1_2_4_LITERAL_BIAS);
@@ -1853,29 +1894,29 @@ void TopgunEngine_v1_2_4::o_setMouseEventScript(const byte *record) {
 }
 
 void TopgunEngine_v1_2::o_setJoystickScript(const byte *record) {
-	uint16 index = READ_LE_UINT16(record + 2);
+	int32 index = readResourceField(record + 2);
 
-	if (index >= TG_JOYSTICK_V1_2_1_NUM_SCRIPTS) {
+	if ((uint32)index >= TG_JOYSTICK_V1_2_1_NUM_SCRIPTS) {
 		warning("TopgunEngine_v1_2::o_setJoystickScript(): slot %d is out of range", index);
 		return;
 	}
 
-	_joystickScripts[index] = READ_LE_UINT16(record + 4);
+	_joystickScripts[index] = readResourceField(record + 2 + scriptFieldSize());
 }
 
-uint16 TopgunEngine_v1_2_4::builtinGetKeyState(uint16 vk) {
-	if (vk < TG_HOST_V1_2_KEY_STATE_SIZE && _keyStates[vk])
+uint16 TopgunEngine_v1_2_4::builtinGetKeyState(int32 vk) {
+	if ((uint32)vk < TG_HOST_V1_2_KEY_STATE_SIZE && _keyStates[vk])
 		return 1;
 
 	return 0;
 }
 
-uint16 TopgunEngine_v1_2_4::builtinSetDraggedSpriteId(uint16 id) {
+uint16 TopgunEngine_v1_2_4::builtinSetDraggedSpriteId(int32 id) {
 	uint16 literalBias = TG_HOST_V1_2_4_LITERAL_BIAS;
 	if (_version >= kVersionV2_0)
 		literalBias = 0;
 
-	uint16 raw = (uint16)(id - literalBias);
+	int32 raw = wrapValue(id - literalBias);
 	uint16 spriteType = kResV1_2_4Sprite;
 	if (_version >= kVersionV2_0_1)
 		spriteType = kResV2_0_1Sprite;
@@ -1890,26 +1931,29 @@ uint16 TopgunEngine_v1_2_4::builtinSetDraggedSpriteId(uint16 id) {
 	_dragSpriteId = raw;
 
 	if (_version >= kVersionV2_0) {
-		_dragStartX = (int16)readVariable(TG_HOST_V1_2_4_VARIABLE_MOUSE_X);
-		_dragStartY = (int16)readVariable(TG_HOST_V1_2_4_VARIABLE_MOUSE_Y);
+		_dragStartX = signedValue(readVariable(TG_HOST_V1_2_4_VARIABLE_MOUSE_X));
+		_dragStartY = signedValue(readVariable(TG_HOST_V1_2_4_VARIABLE_MOUSE_Y));
 	}
 
 	return 1;
 }
 
-uint16 TopgunEngine_v1_2_4::builtinSetKeyHookScript(uint16 script) {
-	uint16 previous = _keyHookScript;
+int32 TopgunEngine_v1_2_4::builtinSetKeyHookScript(int32 script) {
+	int32 previous = _keyHookScript;
 
 	uint16 literalBias = TG_HOST_V1_2_4_LITERAL_BIAS;
 	if (_version >= kVersionV2_0)
 		literalBias = 0;
 
-	_keyHookScript = script != 0 ? (uint16)(script - literalBias) : 0;
+	script = wrapValue(script);
+	_keyHookScript = script != 0 ? wrapValue(script - literalBias) : 0;
 	return operandValue(previous);
 }
 
-uint16 TopgunEngine_v1_2_4::builtinSetSpriteHoverScript(uint16 script) {
-	uint16 previous = _hoverSpriteScript;
+int32 TopgunEngine_v1_2_4::builtinSetSpriteHoverScript(int32 script) {
+	script = wrapValue(script);
+
+	int32 previous = _hoverSpriteScript;
 	uint16 scriptType = kResV1_2_4Script;
 	if (_version >= kVersionV2_0_1)
 		scriptType = kResV2_0_1Script;
@@ -1926,10 +1970,10 @@ uint16 TopgunEngine_v1_2_4::builtinSetSpriteHoverScript(uint16 script) {
 		if (_version >= kVersionV2_0)
 			literalBias = 0;
 
-		_hoverSpriteScript = script != 0 ? (uint16)(script - literalBias) : 0;
+		_hoverSpriteScript = script != 0 ? wrapValue(script - literalBias) : 0;
 
 		if (script != 0) {
-			Common::Point cursor = g_system->getEventManager()->getMousePos();
+			Common::Point32 cursor = g_system->getEventManager()->getMousePos();
 
 			transformPointForDisplayZoom(cursor);
 			updateSpriteHoverFromPoint(cursor.x, cursor.y);
@@ -1939,16 +1983,16 @@ uint16 TopgunEngine_v1_2_4::builtinSetSpriteHoverScript(uint16 script) {
 	return operandValue(previous);
 }
 
-uint16 TopgunEngine_v1_2_4::builtinGetMouseEventScript() {
+int32 TopgunEngine_v1_2_4::builtinGetMouseEventScript() {
 	return operandValue(_mouseEventScript);
 }
 
-uint16 TopgunEngine_v1_2_4::builtinSetJoystickDistanceMode(uint16 value) {
+uint16 TopgunEngine_v1_2_4::builtinSetJoystickDistanceMode(int32 value) {
 	_joystickDirectionFlag = (value != 0);
 	return 110;
 }
 
-uint16 TopgunEngine_v1_2_4::builtinSetJoystickButtonOffsetMode(uint16 value) {
+uint16 TopgunEngine_v1_2_4::builtinSetJoystickButtonOffsetMode(int32 value) {
 	_joystickButtonFlag = (value != 0);
 	return 130;
 }
@@ -1997,10 +2041,10 @@ uint16 TopgunEngine_v1_2::insertDeviceBindingSorted(uint16 count, DeviceBinding_
 	uint16 position = 0;
 
 	if (count != 0) {
-		uint16 priority = READ_LE_UINT16(record + 8);
+		int32 priority = readResourceField(record + 2 + 3 * scriptFieldSize());
 
 		do {
-			if (priority >= list[position].priority)
+			if ((uint32)priority >= (uint32)list[position].priority)
 				break;
 
 			position++;
@@ -2010,15 +2054,15 @@ uint16 TopgunEngine_v1_2::insertDeviceBindingSorted(uint16 count, DeviceBinding_
 	for (uint16 i = count; i > position; i--)
 		list[i] = list[i - 1];
 
-	list[position].id = READ_LE_UINT16(record + 4);
-	list[position].script = READ_LE_UINT16(record + 6);
-	list[position].priority = READ_LE_UINT16(record + 8);
-	list[position].mask = READ_LE_UINT16(record + 10);
+	list[position].id = readResourceField(record + 2 + scriptFieldSize());
+	list[position].script = readResourceField(record + 2 + 2 * scriptFieldSize());
+	list[position].priority = readResourceField(record + 2 + 3 * scriptFieldSize());
+	list[position].mask = readResourceField(record + 2 + 4 * scriptFieldSize());
 	list[position].active = 1;
 	return count + 1;
 }
 
-void TopgunEngine_v1_2::setAllBindingScripts(uint16 script, uint16 count, DeviceBinding_v1_2_4 *list) {
+void TopgunEngine_v1_2::setAllBindingScripts(int32 script, uint16 count, DeviceBinding_v1_2_4 *list) {
 	for (uint16 i = 0; i < count; i++)
 		list[i].script = script;
 }
@@ -2060,7 +2104,7 @@ uint16 TopgunEngine_v1_2::updateDeviceBindingList(uint16 maxEntries, uint16 coun
 	uint16 index = 0;
 
 	if (count != 0) {
-		uint16 id = READ_LE_UINT16(record + 4);
+		int32 id = readResourceField(record + 2 + scriptFieldSize());
 
 		do {
 			if (id == list[index].id)
@@ -2073,22 +2117,24 @@ uint16 TopgunEngine_v1_2::updateDeviceBindingList(uint16 maxEntries, uint16 coun
 	if (maxEntries <= index)
 		return maxEntries;
 
-	if (record[0x0D] != 0) {
+	uint16 flagsOffset = 2 + 5 * scriptFieldSize();
+
+	if (record[flagsOffset + 1] != 0) {
 		list[index].active = 1;
 		return count;
 	}
 
-	if (record[0x0E] != 0) {
+	if (record[flagsOffset + 2] != 0) {
 		list[index].active = 0;
 		return count;
 	}
 
-	if (READ_LE_UINT16(record + 6) == 0)
+	if (readResourceField(record + 2 + 2 * scriptFieldSize()) == 0)
 		return deleteDeviceBinding(index, count, list);
 
-	if (READ_LE_UINT16(record + 8) == 0) {
-		list[index].script = READ_LE_UINT16(record + 6);
-		list[index].id = READ_LE_UINT16(record + 4);
+	if (readResourceField(record + 2 + 3 * scriptFieldSize()) == 0) {
+		list[index].script = readResourceField(record + 2 + 2 * scriptFieldSize());
+		list[index].id = readResourceField(record + 2 + scriptFieldSize());
 		return count;
 	}
 
@@ -2166,7 +2212,7 @@ void TopgunEngine_v1_2_4::resetDeviceGroup(byte value, byte group) {
 	}
 }
 
-void TopgunEngine_v1_2::callDeviceGroupScript(uint16 group, uint16 argument, uint16 script) {
+void TopgunEngine_v1_2::callDeviceGroupScript(uint16 group, int32 argument, int32 script) {
 	byte record[18];
 	uint16 literalBias = (_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_LITERAL_BIAS : TG_HOST_V1_2_LITERAL_BIAS;
 
@@ -2203,7 +2249,7 @@ void TopgunEngine_v1_2::comboHistoryTimeoutCallback(byte timerId) {
 	for (uint16 i = 0; i < group.numBindingsA; i++) {
 		const DeviceBinding_v1_2_4 &entry = group.bindingsA[i];
 
-		if ((uint16)(entry.mask & history) == entry.priority && entry.active != 0 && entry.script != 0) {
+		if (wrapValue(entry.mask & history) == entry.priority && entry.active != 0 && entry.script != 0) {
 			if (group.latchMode != 0)
 				group.latch = entry;
 			else if (_version < kVersionV1_2_4)
@@ -2234,7 +2280,7 @@ void TopgunEngine_v1_2::scanDeviceBindingsListB(byte group) {
 	for (uint16 i = 0; i < state.numBindingsB; i++) {
 		const DeviceBinding_v1_2_4 &entry = state.bindingsB[i];
 
-		if ((uint16)(entry.mask & history) == entry.priority && entry.active != 0 && entry.script != 0) {
+		if (wrapValue(entry.mask & history) == entry.priority && entry.active != 0 && entry.script != 0) {
 			if (state.latchMode != 0)
 				state.latch = entry;
 			else if (_version < kVersionV1_2_4)
@@ -2480,7 +2526,7 @@ void TopgunEngine_v1_2::bindKeyboardSetToDevice(byte device, byte value) {
 	}
 }
 
-bool TopgunEngine_v1_2_4::mouseAsStickMessage(Common::Point point, uint16 message) {
+bool TopgunEngine_v1_2_4::mouseAsStickMessage(Common::Point32 point, uint16 message) {
 	if (_gamePaused)
 		return true;
 
@@ -2488,24 +2534,24 @@ bool TopgunEngine_v1_2_4::mouseAsStickMessage(Common::Point point, uint16 messag
 
 	if (message == kMsgV1_2MouseMove) {
 		transformPointForDisplayZoom(point);
-		setVariableSlot(TG_HOST_V1_2_4_VARIABLE_MOUSE_X, (uint16)point.x);
-		setVariableSlot(TG_HOST_V1_2_4_VARIABLE_MOUSE_Y, (uint16)point.y);
+		setVariableSlot(TG_HOST_V1_2_4_VARIABLE_MOUSE_X, wrapValue(point.x));
+		setVariableSlot(TG_HOST_V1_2_4_VARIABLE_MOUSE_Y, wrapValue(point.y));
 
-		if (_mouseStickDeadRect.contains(point.x, point.y)) {
+		if (_mouseStickDeadRect.left <= point.x && _mouseStickDeadRect.right > point.x && _mouseStickDeadRect.top <= point.y && _mouseStickDeadRect.bottom > point.y) {
 			code = 0;
 		} else {
-			int16 angle = utilsLibrary()->getAngle(point.x, point.y);
+			int32 angle = utilsLibrary()->getAngle(point.x, point.y);
 
-			if (!_mouseStickOuterRect.contains(point.x, point.y)) {
+			if (_mouseStickOuterRect.left > point.x || _mouseStickOuterRect.right <= point.x || _mouseStickOuterRect.top > point.y || _mouseStickOuterRect.bottom <= point.y) {
 				point = computeRayRectIntersection(angle, 0, 0,
 					_mouseStickOuterRect.left + TG_DEVICE_V1_2_4_STICK_RAY_MARGIN, _mouseStickOuterRect.top + TG_DEVICE_V1_2_4_STICK_RAY_MARGIN,
 					_mouseStickOuterRect.right - TG_DEVICE_V1_2_4_STICK_RAY_MARGIN, _mouseStickOuterRect.bottom - TG_DEVICE_V1_2_4_STICK_RAY_MARGIN);
-				setVariableSlot(TG_HOST_V1_2_4_VARIABLE_MOUSE_X, (uint16)point.x);
-				setVariableSlot(TG_HOST_V1_2_4_VARIABLE_MOUSE_Y, (uint16)point.y);
+				setVariableSlot(TG_HOST_V1_2_4_VARIABLE_MOUSE_X, wrapValue(point.x));
+				setVariableSlot(TG_HOST_V1_2_4_VARIABLE_MOUSE_Y, wrapValue(point.y));
 				g_system->warpMouse(point.x + display()->viewportOrigin().x, point.y + display()->viewportOrigin().y);
 			}
 
-			int16 quadrant = utilsLibrary()->getQuadrant((int16)((angle + TG_DEVICE_V1_2_4_STICK_ANGLE_ROTATION) % TG_DEVICE_V1_2_4_STICK_FULL_TURN));
+			int32 quadrant = utilsLibrary()->getQuadrant((angle + TG_DEVICE_V1_2_4_STICK_ANGLE_ROTATION) % TG_DEVICE_V1_2_4_STICK_FULL_TURN);
 			code = kMouseStickCodes[quadrant];
 		}
 
@@ -2552,24 +2598,26 @@ void TopgunEngine_v1_2_4::resetMouseStick(byte value) {
 }
 
 void TopgunEngine_v1_2::o_setDeviceGroupBinding(const byte *record) {
-	uint16 groupIndex = operandValue(READ_LE_UINT16(record + 2));
+	int32 groupIndex = operandValue(readResourceField(record + 2));
 
-	if (groupIndex >= TG_DEVICE_V1_2_3_NUM_GROUPS) {
+	if ((uint32)groupIndex >= TG_DEVICE_V1_2_3_NUM_GROUPS) {
 		warning("TopgunEngine_v1_2::o_setDeviceGroupBinding(): group %d is out of range", groupIndex);
 		return;
 	}
 
 	DeviceGroup_v1_2_4 &group = _deviceGroups[groupIndex];
+	uint16 flagsOffset = 2 + 5 * scriptFieldSize();
+	uint16 scriptOffset = 2 + 2 * scriptFieldSize();
 
-	if (record[0x0C] != 0) {
-		if (record[0x0D] != 0)
+	if (record[flagsOffset] != 0) {
+		if (record[flagsOffset + 1] != 0)
 			setAllBindingActive(1, group.numBindingsA, group.bindingsA);
-		else if (record[0x0E] != 0)
+		else if (record[flagsOffset + 2] != 0)
 			setAllBindingActive(0, group.numBindingsA, group.bindingsA);
-		else if (READ_LE_UINT16(record + 6) == 0)
+		else if (readResourceField(record + scriptOffset) == 0)
 			group.numBindingsA = 0;
 		else
-			setAllBindingScripts(READ_LE_UINT16(record + 6), group.numBindingsA, group.bindingsA);
+			setAllBindingScripts(readResourceField(record + scriptOffset), group.numBindingsA, group.bindingsA);
 	} else {
 		group.numBindingsA = updateDeviceBindingList(TG_DEVICE_V1_2_3_MAX_BINDINGS_A, group.numBindingsA, group.bindingsA, record);
 	}
@@ -2600,9 +2648,9 @@ void TopgunEngine_v1_2::o_setDeviceGroupBindingB(const byte *record) {
 }
 
 void TopgunEngine_v1_2::o_getDeviceGroupState(const byte *record) {
-	uint16 groupIndex = operandValue(READ_LE_UINT16(record + 2));
+	int32 groupIndex = operandValue(readResourceField(record + 2));
 
-	if (groupIndex >= TG_DEVICE_V1_2_3_NUM_GROUPS) {
+	if ((uint32)groupIndex >= TG_DEVICE_V1_2_3_NUM_GROUPS) {
 		warning("TopgunEngine_v1_2::o_getDeviceGroupState(): group %d is out of range", groupIndex);
 		return;
 	}
@@ -2617,9 +2665,9 @@ void TopgunEngine_v1_2::o_getDeviceGroupState(const byte *record) {
 			warning("TopgunEngine_v1_2::o_getDeviceGroupState(): code %d is out of range", code);
 	}
 
-	writeVariable(READ_LE_UINT16(record + 4), code);
-	writeVariable(READ_LE_UINT16(record + 6), group.pressedMask);
-	writeVariable(READ_LE_UINT16(record + 8), (group.latchMode != 0 && group.latch.script != 0) ? 1 : 0);
+	writeVariable(readResourceField(record + 2 + scriptFieldSize()), code);
+	writeVariable(readResourceField(record + 2 + 2 * scriptFieldSize()), group.pressedMask);
+	writeVariable(readResourceField(record + 2 + 3 * scriptFieldSize()), (group.latchMode != 0 && group.latch.script != 0) ? 1 : 0);
 }
 
 void TopgunEngine_v1_2::o_deviceGroupLatch(const byte *record) {
@@ -2659,24 +2707,25 @@ void TopgunEngine_v1_2::o_setDeviceGroupFlag(const byte *record) {
 	_deviceGroups[groupIndex].remap = (operandValue(READ_LE_UINT16(record + 4)) != 0) ? 1 : 0;
 }
 
-uint16 TopgunEngine_v1_2::o_setDeviceGroupScript(const byte *record) {
-	uint16 groupIndex = operandValue(READ_LE_UINT16(record + 2));
+int32 TopgunEngine_v1_2::o_setDeviceGroupScript(const byte *record) {
+	int32 groupIndex = operandValue(readResourceField(record + 2));
 
-	if (groupIndex >= TG_DEVICE_V1_2_3_NUM_GROUPS) {
+	if ((uint32)groupIndex >= TG_DEVICE_V1_2_3_NUM_GROUPS) {
 		warning("TopgunEngine_v1_2::o_setDeviceGroupScript(): group %d is out of range", groupIndex);
 		return 0;
 	}
 
-	uint16 previous = _deviceGroups[groupIndex].stateScript;
+	int32 previous = _deviceGroups[groupIndex].stateScript;
+	int32 script = readResourceField(record + 2 + scriptFieldSize());
 
 	uint16 literalBias = TG_HOST_V1_2_4_LITERAL_BIAS;
 	if (_version >= kVersionV2_0)
 		literalBias = 0;
 
 	if (_version < kVersionV1_2_4)
-		_deviceGroups[groupIndex].stateScript = READ_LE_UINT16(record + 4);
-	else if (READ_LE_UINT16(record + 4) != 0)
-		_deviceGroups[groupIndex].stateScript = (uint16)(operandValue(READ_LE_UINT16(record + 4)) - literalBias);
+		_deviceGroups[groupIndex].stateScript = script;
+	else if (script != 0)
+		_deviceGroups[groupIndex].stateScript = wrapValue(operandValue(script) - literalBias);
 	else
 		_deviceGroups[groupIndex].stateScript = 0;
 
@@ -2684,12 +2733,12 @@ uint16 TopgunEngine_v1_2::o_setDeviceGroupScript(const byte *record) {
 }
 
 void TopgunEngine_v1_2::o_deviceGroupButtonState(const byte *record) {
-	uint16 groupIndex = operandValue(READ_LE_UINT16(record + 2));
+	int32 groupIndex = operandValue(readResourceField(record + 2));
 
 	if (_version >= kVersionV2_0)
 		groupIndex = (byte)groupIndex;
 
-	if (groupIndex >= TG_DEVICE_V1_2_3_NUM_GROUPS) {
+	if ((uint32)groupIndex >= TG_DEVICE_V1_2_3_NUM_GROUPS) {
 		warning("TopgunEngine_v1_2::o_deviceGroupButtonState(): group %d is out of range", groupIndex);
 		return;
 	}
@@ -2718,28 +2767,32 @@ void TopgunEngine_v1_2::o_deviceGroupButtonState(const byte *record) {
 	}
 
 	TopgunEngine_v1_2_4 *newer = static_cast<TopgunEngine_v1_2_4 *>(this);
+	uint16 typeOffset = 2 + 2 * scriptFieldSize();
+	byte attachFlag = record[typeOffset + 1];
+	byte releaseFlag = record[typeOffset + 2];
+	int32 deviceOperand = readResourceField(record + 2 + scriptFieldSize());
 
 	if (state.device != 0 && state.device < TG_DEVICE_V1_2_3_NUM_DEVICES && _deviceOwners[state.device] == group) {
 		if (_version >= kVersionV1_2_7) {
-			newer->resetDeviceGroup(record[7], group);
+			newer->resetDeviceGroup(attachFlag, group);
 
 			if (state.type == TG_DEVICE_V1_2_4_TYPE_MOUSE)
-				_mouseAsStick = (record[7] != 0);
+				_mouseAsStick = (attachFlag != 0);
 
-			state.attached = record[7];
+			state.attached = attachFlag;
 		} else {
 			switch (state.type) {
 			case TG_DEVICE_V1_2_3_TYPE_JOYSTICK:
-				fillJoystickStateBytes(record[7], state.device - TG_DEVICE_V1_2_4_JOYSTICK_BASE);
+				fillJoystickStateBytes(attachFlag, state.device - TG_DEVICE_V1_2_4_JOYSTICK_BASE);
 				break;
 
 			case TG_DEVICE_V1_2_3_TYPE_KEYBOARD:
-				bindKeyboardSetToDevice(state.device - TG_DEVICE_V1_2_4_KEYBOARD_BASE, record[7]);
+				bindKeyboardSetToDevice(state.device - TG_DEVICE_V1_2_4_KEYBOARD_BASE, attachFlag);
 				break;
 
 			case TG_DEVICE_V1_2_4_TYPE_MOUSE:
-				newer->resetMouseStick(record[7]);
-				_mouseAsStick = (record[7] != 0);
+				newer->resetMouseStick(attachFlag);
+				_mouseAsStick = (attachFlag != 0);
 				break;
 
 			default:
@@ -2748,15 +2801,15 @@ void TopgunEngine_v1_2::o_deviceGroupButtonState(const byte *record) {
 		}
 	}
 
-	if (record[8] != 0)
+	if (releaseFlag != 0)
 		newer->fireDeviceGroupStateScript(group);
 
-	if (record[7] != 0 || record[8] != 0)
+	if (attachFlag != 0 || releaseFlag != 0)
 		return;
 
-	switch (record[6]) {
+	switch (record[typeOffset]) {
 	case TG_DEVICE_V1_2_3_TYPE_JOYSTICK: {
-		uint16 device = operandValue(READ_LE_UINT16(record + 4));
+		uint16 device = operandValue(deviceOperand);
 
 		state.device = (byte)(device + TG_DEVICE_V1_2_4_JOYSTICK_BASE);
 
@@ -2767,7 +2820,7 @@ void TopgunEngine_v1_2::o_deviceGroupButtonState(const byte *record) {
 	}
 
 	case TG_DEVICE_V1_2_3_TYPE_KEYBOARD: {
-		uint16 device = operandValue(READ_LE_UINT16(record + 4));
+		uint16 device = operandValue(deviceOperand);
 
 		state.device = (byte)(device + TG_DEVICE_V1_2_4_KEYBOARD_BASE);
 
@@ -2790,7 +2843,7 @@ void TopgunEngine_v1_2::o_deviceGroupButtonState(const byte *record) {
 		break;
 	}
 
-	state.type = record[6];
+	state.type = record[typeOffset];
 
 	if (state.device >= TG_DEVICE_V1_2_3_NUM_DEVICES) {
 		warning("TopgunEngine_v1_2::o_deviceGroupButtonState(): device %d is out of range", state.device);
@@ -2863,8 +2916,8 @@ uint16 TopgunEngine_v1_2_4::builtinSetKeyboardSetKey(uint16 set, uint16 kind, ui
 	return 107;
 }
 
-uint16 TopgunEngine_v1_2_4::builtinReattachDeviceGroup(uint16 group, uint16 flag) {
-	if (group >= TG_DEVICE_V1_2_3_NUM_GROUPS) {
+uint16 TopgunEngine_v1_2_4::builtinReattachDeviceGroup(int32 group, int32 flag) {
+	if ((uint32)group >= TG_DEVICE_V1_2_3_NUM_GROUPS) {
 		warning("TopgunEngine_v1_2_4::builtinReattachDeviceGroup(): group %d is out of range", group);
 		return 137;
 	}
@@ -2943,7 +2996,7 @@ uint16 TopgunEngine_v1_2_4::builtinReattachDeviceGroup(uint16 group, uint16 flag
 	return 137;
 }
 
-uint16 TopgunEngine_v1_2::joystickGetScriptForDirectionCode(uint16 offset, uint16 flags) {
+int32 TopgunEngine_v1_2::joystickGetScriptForDirectionCode(uint16 offset, uint16 flags) {
 	uint16 index = joystickButtonIndex(flags);
 
 	if (index == TG_JOYSTICK_V1_2_1_NO_INDEX)
@@ -3018,7 +3071,7 @@ uint16 TopgunEngine_v1_2::joystickDirection8Way(const uint16 *center, uint16 x, 
 	return code;
 }
 
-uint16 TopgunEngine_v1_2::joystickGetScriptForPosition(uint16 offset, const uint16 *center, uint16 x, uint16 y) {
+int32 TopgunEngine_v1_2::joystickGetScriptForPosition(uint16 offset, const uint16 *center, uint16 x, uint16 y) {
 	return _joystickScripts[joystickDirectionIndex(offset, center, x, y)];
 }
 
@@ -3113,7 +3166,7 @@ void TopgunEngine_v1_2::handleJoystickMessage(const Message &message) {
 
 	uint16 x = (uint16)(message.data & 0xFFFF);
 	uint16 y = (uint16)(message.data >> 16);
-	uint16 script = 0;
+	int32 script = 0;
 
 	switch (message.id) {
 	case kMsgV1_2_1Joystick1Move:

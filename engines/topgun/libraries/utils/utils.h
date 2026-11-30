@@ -42,6 +42,8 @@
 #define TG_UTILS_ANGLE_THREE_QUARTER_TURN   2700
 // Radians to tenths of a degree, a bit above 1800 / pi
 #define TG_UTILS_ANGLE_SCALE                572.9746936176986
+#define TG_UTILS_V2_0_6_TANGENT_PAST_END    0x5C
+#define TG_UTILS_V2_0_6_COLLIDE_PI          3.1415
 
 // The second coordinate of the collision function holds this number when the first one is the axis angle
 #define TG_UTILS_COLLIDE_AXIS_MARKER        0x7530
@@ -82,17 +84,17 @@ public:
 	uint8 getProcessorType();
 
 	// Math
-	int16 normalizeAngle(int16 angle);
-	int16 getQuadrant(int16 angle);
-	int16 sine(int16 angle);
-	int16 cosine(int16 angle);
-	int32 tangent(int16 angle);
-	int16 getAngle(int16 y, int16 x);
-	uint16 getIntersect(Common::Point *intersection, int16 x1, int16 y1, int16 x2, int16 y2, int16 x3, int16 y3, int16 x4, int16 y4);
-	void collide(int16 x1, int16 y1, int16 x2, int16 y2, int16 *speed1, int16 *angle1, int16 *speed2, int16 *angle2);
-	int32 distance(int16 x1, int16 y1, int16 x2, int16 y2);
-	int32 squareRoot(int16 value);
-	int16 reflectAngle(int16 angle, int16 axis);
+	int32 normalizeAngle(int32 angle);
+	int32 getQuadrant(int32 angle);
+	int32 sine(int32 angle);
+	int32 cosine(int32 angle);
+	int32 tangent(int32 angle);
+	int32 getAngle(int32 y, int32 x);
+	uint16 getIntersect(Common::Point32 *intersection, int32 x1, int32 y1, int32 x2, int32 y2, int32 x3, int32 y3, int32 x4, int32 y4);
+	void collide(int32 x1, int32 y1, int32 x2, int32 y2, int32 *speed1, int32 *angle1, int32 *speed2, int32 *angle2);
+	int32 distance(int32 x1, int32 y1, int32 x2, int32 y2);
+	int32 squareRoot(int32 value);
+	int32 reflectAngle(int32 angle, int32 axis);
 
 	// Strings
 	void copyHugeStr(char *destination, const char *source);

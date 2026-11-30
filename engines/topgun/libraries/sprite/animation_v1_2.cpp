@@ -75,6 +75,28 @@ void SpriteLibrary_v1_2::spriteAnimate() {
 	_tickNesting--;
 }
 
+uint16 SpriteLibrary_v1_2::queueFieldSize() const {
+	return _engine->is32Bit() ? 4 : 2;
+}
+
+int32 SpriteLibrary_v1_2::readQueueField(const byte *field) const {
+	if (_engine->is32Bit())
+		return (int32)READ_LE_UINT32(field);
+
+	return READ_LE_UINT16(field);
+}
+
+void SpriteLibrary_v1_2::writeQueueField(byte *field, int32 value) const {
+	if (_engine->is32Bit())
+		WRITE_LE_UINT32(field, (uint32)value);
+	else
+		WRITE_LE_UINT16(field, (uint16)value);
+}
+
+void SpriteLibrary_v1_2::addQueueField(byte *field, int32 delta) const {
+	writeQueueField(field, (int32)((uint32)readQueueField(field) + (uint32)delta));
+}
+
 bool SpriteLibrary_v1_2::processSpriteQueueCommand(uint16 sprite) {
 	SpriteObject_v1_2 *object = findSprite(sprite, "processSpriteQueueCommand");
 	if (!object)
@@ -108,8 +130,8 @@ bool SpriteLibrary_v1_2::processSpriteQueueCommand(uint16 sprite) {
 		break;
 
 	case kSprV1_2OpQuadPath:
-		WRITE_LE_INT16(command + 0x0D, object->x);
-		WRITE_LE_INT16(command + 0x0F, object->y);
+		WRITE_LE_INT16(command + 0x0D, (int16)object->x);
+		WRITE_LE_INT16(command + 0x0F, (int16)object->y);
 		WRITE_LE_UINT16(command + 0x11, decodeOperand(READ_LE_UINT16(command + 5)));
 		WRITE_LE_UINT16(command + 0x13, decodeOperand(READ_LE_UINT16(command + 7)));
 		WRITE_LE_UINT16(command + 0x15, decodeOperand(READ_LE_UINT16(command + 9)));
@@ -127,8 +149,8 @@ bool SpriteLibrary_v1_2::processSpriteQueueCommand(uint16 sprite) {
 		break;
 
 	case kSprV1_2OpLinearMove:
-		WRITE_LE_INT16(command + 0x0A, object->x);
-		WRITE_LE_INT16(command + 0x0C, object->y);
+		WRITE_LE_INT16(command + 0x0A, (int16)object->x);
+		WRITE_LE_INT16(command + 0x0C, (int16)object->y);
 		WRITE_LE_UINT16(command + 0x0E, decodeOperand(READ_LE_UINT16(command + 6)));
 		WRITE_LE_UINT16(command + 0x10, decodeOperand(READ_LE_UINT16(command + 8)));
 
@@ -309,7 +331,19 @@ byte *SpriteLibrary_v1_2::nextQueueRecordWithLoops(uint16 sprite) {
 			lastOpcode = TG_SPR_V1_2_2_LAST_QUEUE_OPCODE;
 		}
 
-		if (_engine->_version >= kVersionV1_2_7_1 && opcode == kSprV1_2OpMultiCel) {
+		if (_engine->_version >= kVersionV2_0_6)
+			lastOpcode = kSprV2_0_6OpSwapOrder;
+
+		if (_engine->is32Bit() && (opcode == kSprV1_2OpMultiCel || opcode == payloadOpcode)) {
+			uint32 size = READ_LE_UINT32(record + 2);
+			if (opcode == kSprV1_2OpMultiCel)
+				size = 0x2E - 4 * (8 - READ_LE_UINT32(record + 6));
+
+			if (record >= object->queueEnd || size > (uint32)(object->queueEnd - record))
+				record = object->queueEnd;
+			else
+				record += size;
+		} else if (_engine->_version >= kVersionV1_2_7_1 && opcode == kSprV1_2OpMultiCel) {
 			uint16 countOffset = (_engine->_version >= kVersionV2_0) ? 4 : 6;
 			uint16 headerWords = (_engine->_version >= kVersionV2_0_2) ? 5 : 4;
 			record += (READ_LE_UINT16(record + countOffset) + headerWords) * 2;
@@ -325,6 +359,9 @@ byte *SpriteLibrary_v1_2::nextQueueRecordWithLoops(uint16 sprite) {
 		}
 	}
 
+	uint16 initialOffset = _engine->is32Bit() ? 6 : 4;
+	uint16 targetOffset = _engine->is32Bit() ? 0x0A : 6;
+
 	for (;;) {
 		if (record >= object->queueEnd)
 			return nullptr;
@@ -333,18 +370,20 @@ byte *SpriteLibrary_v1_2::nextQueueRecordWithLoops(uint16 sprite) {
 			if (READ_LE_UINT16(record) != kSprV1_2OpLoop)
 				return record;
 
-			if (!object->loopsDisabled && READ_LE_UINT16(record + 2) != 1) {
-				uint16 remaining = READ_LE_UINT16(record + 2);
+			if (!object->loopsDisabled && readQueueField(record + 2) != 1) {
+				int32 remaining = readQueueField(record + 2);
 				if (remaining != 0)
-					WRITE_LE_UINT16(record + 2, remaining - 1);
+					addQueueField(record + 2, -1);
 
-				record = object->queueStart + READ_LE_UINT16(record + 6);
-				if (record >= object->queueEnd) {
+				uint32 target = readQueueField(record + targetOffset);
+				if (target >= (uint32)(object->queueEnd - object->queueStart)) {
 					warning("SpriteLibrary_v1_2::nextQueueRecordWithLoops(): loop target is beyond the end of the queue");
 					return nullptr;
 				}
+
+				record = object->queueStart + target;
 			} else {
-				WRITE_LE_UINT16(record + 2, READ_LE_UINT16(record + 4));
+				writeQueueField(record + 2, readQueueField(record + initialOffset));
 				record += _queueCommandSizeTable[kSprV1_2OpLoop];
 				break;
 			}
@@ -357,32 +396,40 @@ void SpriteLibrary_v1_2::computeInterpolatedMoveSteps(byte *command) {
 	if (_engine->_version >= kVersionV2_0_2)
 		shift = 4;
 
-	int16 startX = READ_LE_INT16(command + 0x0A + shift);
-	int16 startY = READ_LE_INT16(command + 0x0C + shift);
-	int16 endX = READ_LE_INT16(command + 0x0E + shift);
-	int16 endY = READ_LE_INT16(command + 0x10 + shift);
+	uint16 pointsOffset = 0x0A + shift;
+	uint16 totalOffset = 0x14 + shift;
+	if (_engine->is32Bit()) {
+		pointsOffset = 0x14;
+		totalOffset = 0x28;
+	}
 
-	uint16 distanceX = (startX < endX) ? (uint16)(endX - startX) : (uint16)(startX - endX);
-	uint16 distanceY = (startY < endY) ? (uint16)(endY - startY) : (uint16)(startY - endY);
-	uint16 longest = (distanceY >= distanceX) ? distanceY : distanceX;
+	uint16 size = queueFieldSize();
+	int32 startX = _engine->wrapCoordinate(readQueueField(command + pointsOffset));
+	int32 startY = _engine->wrapCoordinate(readQueueField(command + pointsOffset + size));
+	int32 endX = _engine->wrapCoordinate(readQueueField(command + pointsOffset + 2 * size));
+	int32 endY = _engine->wrapCoordinate(readQueueField(command + pointsOffset + 3 * size));
 
-	uint16 speed;
+	uint32 distanceX = _engine->wrapSize((startX < endX) ? endX - startX : startX - endX);
+	uint32 distanceY = _engine->wrapSize((startY < endY) ? endY - startY : startY - endY);
+	uint32 longest = (distanceY >= distanceX) ? distanceY : distanceX;
+
+	uint32 speed;
 	if (_engine->_version >= kVersionV1_2_3)
-		speed = READ_LE_UINT16(command + 0x14 + shift);
+		speed = readQueueField(command + totalOffset);
 	else
-		speed = decodeOperand(READ_LE_UINT16(command + 2));
+		speed = decodeOperand(readQueueField(command + 2));
 
 	if (speed == 0)
 		speed = 1;
 
-	uint16 steps = (uint16)(longest / speed);
+	uint32 steps = longest / speed;
 	if (longest % speed != 0)
 		steps++;
 
-	WRITE_LE_UINT16(command + 0x14 + shift, steps);
+	writeQueueField(command + totalOffset, steps);
 }
 
-bool SpriteLibrary_v1_2::fireSpriteQueueCallbackMsg(uint16 sprite, uint16 size) {
+bool SpriteLibrary_v1_2::fireSpriteQueueCallbackMsg(uint16 sprite, uint32 size) {
 	if (!_messageProcSet)
 		return true;
 
@@ -398,15 +445,15 @@ bool SpriteLibrary_v1_2::fireSpriteQueueCallbackMsg(uint16 sprite, uint16 size) 
 
 	_inHostCallback = true;
 
-	uint16 copySize = size;
+	uint32 copySize = size;
 	if (copySize > TG_SPR_V1_2_EVENT_RECORD_SIZE) {
 		warning("SpriteLibrary_v1_2::fireSpriteQueueCallbackMsg(): the host event record is larger than the %d byte buffer", TG_SPR_V1_2_EVENT_RECORD_SIZE);
 		copySize = TG_SPR_V1_2_EVENT_RECORD_SIZE;
 	}
 
-	if (object->queueCurrent + copySize > object->queueEnd) {
+	if (copySize > (uint32)(object->queueEnd - object->queueCurrent)) {
 		warning("SpriteLibrary_v1_2::fireSpriteQueueCallbackMsg(): the host event record is beyond the end of the queue");
-		copySize = (uint16)(object->queueEnd - object->queueCurrent);
+		copySize = (uint32)(object->queueEnd - object->queueCurrent);
 	}
 
 	memcpy(_eventRecord, object->queueCurrent, copySize);
@@ -450,7 +497,7 @@ void SpriteLibrary_v1_2::notifySpriteFrameChange(uint16 sprite) {
 	byte message[TG_SPR_V1_2_NOTIFICATION_RECORD_SIZE];
 	memset(message, 0, sizeof(message));
 	WRITE_LE_UINT16(message, (_engine->_version == kVersionV1_2_2 || _engine->_version >= kVersionV1_2_7) ? TG_SPR_V1_2_2_FRAME_NOTIFICATION : TG_SPR_V1_2_FRAME_NOTIFICATION);
-	WRITE_LE_UINT16(message + 2, object->id);
+	writeQueueField(message + 2, object->id);
 
 	object->scriptActive = 0;
 	object->notifyOnFrame = false;
@@ -507,7 +554,10 @@ bool SpriteLibrary_v1_2::tickMovieFrameRecord(uint16 sprite) {
 	if (!object || !object->queueCurrent)
 		return false;
 
-	if (_engine->_version >= kVersionV2_0) {
+	if (_engine->is32Bit()) {
+		if (object->queueCurrent[0x0A] == 0)
+			return false;
+	} else if (_engine->_version >= kVersionV2_0) {
 		if (object->queueCurrent[6] == 0)
 			return false;
 	} else if (_engine->_version >= kVersionV1_2_6) {
@@ -523,20 +573,20 @@ bool SpriteLibrary_v1_2::tickMovieFrameRecord(uint16 sprite) {
 
 	object->currentFrame = frame;
 
-	int16 width = (int16)READ_LE_UINT16(frame + TG_SPR_BITMAP_WIDTH_OFFSET);
-	int16 height = (int16)READ_LE_UINT16(frame + TG_SPR_BITMAP_HEIGHT_OFFSET);
-	int16 widthMinusOne = (int16)(width - 1);
-	int16 heightMinusOne = (int16)(height - 1);
+	int32 width = _engine->wrapCoordinate(bitmapWidth(frame));
+	int32 height = _engine->wrapCoordinate(bitmapHeight(frame));
+	int32 widthMinusOne = _engine->wrapCoordinate(width - 1);
+	int32 heightMinusOne = _engine->wrapCoordinate(height - 1);
 
-	Common::Rect oldBox = object->boundingBox;
+	Common::Rect32 oldBox = object->boundingBox;
 
-	object->boundingBox.left = (int16)(object->x + READ_LE_INT16(frame + TG_SPR_BITMAP_HOT_X_OFFSET) - widthMinusOne / 2);
-	object->boundingBox.right = (int16)(width + object->boundingBox.left);
-	object->boundingBox.top = (int16)(object->y + READ_LE_INT16(frame + TG_SPR_BITMAP_HOT_Y_OFFSET) - heightMinusOne / 2);
-	object->boundingBox.bottom = (int16)(height + object->boundingBox.top);
+	object->boundingBox.left = _engine->wrapCoordinate(object->x + bitmapHotX(frame) - widthMinusOne / 2);
+	object->boundingBox.right = _engine->wrapCoordinate(width + object->boundingBox.left);
+	object->boundingBox.top = _engine->wrapCoordinate(object->y + bitmapHotY(frame) - heightMinusOne / 2);
+	object->boundingBox.bottom = _engine->wrapCoordinate(height + object->boundingBox.top);
 
 	if (_engine->_version >= kVersionV1_2_12 && object->scrollable)
-		object->boundingBox.translate(_scrollPosX, _scrollPosY);
+		translateRect(object->boundingBox, _scrollPosX, _scrollPosY);
 
 	object->useUnionRefresh = intersectRectLocal(oldBox, object->boundingBox, oldBox);
 	object->framePending = false;
@@ -559,14 +609,17 @@ bool SpriteLibrary_v1_2::tickPlayRangeRecord(uint16 sprite) {
 		return false;
 
 	byte *command = object->queueCurrent;
-	uint16 remaining = READ_LE_UINT16(command + 6);
+	uint16 remainingOffset = _engine->is32Bit() ? 0x0A : 6;
+	int32 remaining = readQueueField(command + remainingOffset);
 	if (remaining == 0)
 		return true;
 
-	uint16 interval = READ_LE_UINT16(command + 8);
-	if (interval != TG_SPR_V1_2_INTERVAL_KEEP) {
+	int32 interval = readQueueField(command + (_engine->is32Bit() ? 0x0E : 8));
+	if (interval != (_engine->is32Bit() ? TG_SPR_V2_0_6_INTERVAL_KEEP : TG_SPR_V1_2_INTERVAL_KEEP)) {
 		byte intervalVariable = 0;
-		if (_engine->_version >= kVersionV2_0_2)
+		if (_engine->is32Bit())
+			intervalVariable = command[0x14];
+		else if (_engine->_version >= kVersionV2_0_2)
 			intervalVariable = command[0x0C];
 		else if (_engine->_version >= kVersionV2_0)
 			intervalVariable = command[0x0A] & 0x04;
@@ -593,7 +646,7 @@ bool SpriteLibrary_v1_2::tickPlayRangeRecord(uint16 sprite) {
 		return false;
 
 	if (object->queueCurrent == command)
-		WRITE_LE_UINT16(command + 6, remaining);
+		writeQueueField(command + remainingOffset, remaining);
 
 	if (remaining != 0)
 		return false;
@@ -623,7 +676,7 @@ bool SpriteLibrary_v1_2::tickMultiCelRecord(uint16 sprite) {
 
 	object->frameDue += object->frameInterval;
 
-	Common::Rect oldBox = object->boundingBox;
+	Common::Rect32 oldBox = object->boundingBox;
 	if (!object->parts)
 		object->parts = SpritePartBlockPtr(new SpritePartBlock());
 
@@ -784,16 +837,16 @@ bool SpriteLibrary_v1_2::tickDelayedMoveRecord(uint16 sprite) {
 				yVariable = command[4];
 			}
 
-			int16 x = (int16)decodeOperand(READ_LE_UINT16(command + xOffset), xVariable);
-			int16 y = (int16)decodeOperand(READ_LE_UINT16(command + xOffset + 2), yVariable);
+			int32 x = _engine->wrapCoordinate(decodeOperand(readQueueField(command + xOffset), xVariable));
+			int32 y = _engine->wrapCoordinate(decodeOperand(readQueueField(command + xOffset + queueFieldSize()), yVariable));
 			updateSpritePosition(sprite, x, y, command[2], true);
 		} else if (_engine->_version >= kVersionV1_2_3_1) {
-			int16 x = (int16)decodeOperand(READ_LE_UINT16(command + 4));
-			int16 y = (int16)decodeOperand(READ_LE_UINT16(command + 6));
+			int32 x = _engine->wrapCoordinate(decodeOperand(READ_LE_UINT16(command + 4)));
+			int32 y = _engine->wrapCoordinate(decodeOperand(READ_LE_UINT16(command + 6)));
 			updateSpritePosition(sprite, x, y, READ_LE_UINT16(command + 2), true);
 		} else {
-			int16 x = (int16)decodeOperand(READ_LE_UINT16(command + 3));
-			int16 y = (int16)decodeOperand(READ_LE_UINT16(command + 5));
+			int32 x = _engine->wrapCoordinate(decodeOperand(READ_LE_UINT16(command + 3)));
+			int32 y = _engine->wrapCoordinate(decodeOperand(READ_LE_UINT16(command + 5)));
 			updateSpritePosition(sprite, x, y, command[2]);
 		}
 
@@ -812,18 +865,19 @@ bool SpriteLibrary_v1_2::tickWaitRecord(uint16 sprite) {
 
 	uint32 now = engine()->getEngineMillis();
 	byte *command = object->queueCurrent;
-	if (command[4] != 0)
+	uint16 startedOffset = _engine->is32Bit() ? 6 : 4;
+	if (command[startedOffset] != 0)
 		return now >= object->frameDue;
 
-	command[4] = 1;
+	command[startedOffset] = 1;
 	if (object->timingMode == 0 || object->frameDue == 0)
 		object->frameDue = now;
 
 	byte flags = 0;
 	if (_engine->_version >= kVersionV2_0)
-		flags = command[5];
+		flags = command[startedOffset + 1];
 
-	object->frameDue += decodeOperand(READ_LE_UINT16(command + 2), flags);
+	object->frameDue += decodeOperand(readQueueField(command + 2), flags);
 	return false;
 }
 
@@ -846,7 +900,12 @@ void SpriteLibrary_v1_2::tickFlipRecord(uint16 sprite) {
 	byte deltaYVariable = 0;
 	byte mirrorVariable = 0;
 	byte flipVariable = 0;
-	if (_engine->_version >= kVersionV2_0_2) {
+	if (_engine->is32Bit()) {
+		deltaXVariable = command[0x0A];
+		deltaYVariable = command[0x0B];
+		mirrorVariable = command[0x0C];
+		flipVariable = command[0x0D];
+	} else if (_engine->_version >= kVersionV2_0_2) {
 		deltaXVariable = command[6];
 		deltaYVariable = command[7];
 		mirrorVariable = command[8];
@@ -858,13 +917,13 @@ void SpriteLibrary_v1_2::tickFlipRecord(uint16 sprite) {
 		flipVariable = command[6] & 0x08;
 	}
 
-	*mirrorFlag = (decodeOperand(READ_LE_UINT16(command + 2), mirrorVariable) != 0);
-	*flipFlag = (decodeOperand(READ_LE_UINT16(command + 4), flipVariable) != 0);
+	*mirrorFlag = (decodeOperand(readQueueField(command + 2), mirrorVariable) != 0);
+	*flipFlag = (decodeOperand(readQueueField(command + 2 + queueFieldSize()), flipVariable) != 0);
 	uint16 current = (uint16)((*mirrorFlag ? 1 : 0) | (*flipFlag ? 0x100 : 0));
 
 	if (_engine->_version == kVersionV1_2_3) {
-		object->pivotX = (int16)(decodeOperand(READ_LE_UINT16(command + 6)) * 2);
-		object->pivotY = (int16)(decodeOperand(READ_LE_UINT16(command + 8)) * 2);
+		object->pivotX = _engine->wrapCoordinate(decodeOperand(READ_LE_UINT16(command + 6)) * 2);
+		object->pivotY = _engine->wrapCoordinate(decodeOperand(READ_LE_UINT16(command + 8)) * 2);
 		object->anchorX = (command[0x0A] != 0);
 		object->anchorY = (command[0x0B] != 0);
 
@@ -890,8 +949,11 @@ void SpriteLibrary_v1_2::tickFlipRecord(uint16 sprite) {
 	if (_engine->_version >= kVersionV2_0_2)
 		deltaOffset = 0x0A;
 
-	int16 deltaX = (int16)decodeOperand(READ_LE_UINT16(command + deltaOffset), deltaXVariable);
-	int16 deltaY = (int16)decodeOperand(READ_LE_UINT16(command + deltaOffset + 2), deltaYVariable);
+	if (_engine->is32Bit())
+		deltaOffset = 0x0E;
+
+	int32 deltaX = _engine->wrapCoordinate(decodeOperand(readQueueField(command + deltaOffset), deltaXVariable));
+	int32 deltaY = _engine->wrapCoordinate(decodeOperand(readQueueField(command + deltaOffset + queueFieldSize()), deltaYVariable));
 
 	if (deltaX == 0 && deltaY == 0) {
 		if (current == previous)
@@ -907,13 +969,19 @@ void SpriteLibrary_v1_2::tickFlipRecord(uint16 sprite) {
 	if (object->partCount != 0)
 		recomputeCelBoxArray(sprite);
 
+	if (_engine->_version >= kVersionV2_0_6)
+		object->multipartValid = false;
+
 	object->renderPending = true;
 }
 
 void SpriteLibrary_v1_2::tickSetPositionRecord(uint16 sprite, const byte *command) {
 	byte xVariable = 0;
 	byte yVariable = 0;
-	if (_engine->_version >= kVersionV2_0_2) {
+	if (_engine->is32Bit()) {
+		xVariable = command[0x0B];
+		yVariable = command[0x0C];
+	} else if (_engine->_version >= kVersionV2_0_2) {
 		xVariable = command[7];
 		yVariable = command[8];
 	} else if (_engine->_version >= kVersionV2_0) {
@@ -921,11 +989,11 @@ void SpriteLibrary_v1_2::tickSetPositionRecord(uint16 sprite, const byte *comman
 		yVariable = command[7] & 0x02;
 	}
 
-	int16 x = (int16)decodeOperand(READ_LE_UINT16(command + 2), xVariable);
-	int16 y = (int16)decodeOperand(READ_LE_UINT16(command + 4), yVariable);
+	int32 x = _engine->wrapCoordinate(decodeOperand(readQueueField(command + 2), xVariable));
+	int32 y = _engine->wrapCoordinate(decodeOperand(readQueueField(command + 2 + queueFieldSize()), yVariable));
 
 	if (_engine->_version >= kVersionV1_2_4) {
-		uint16 relative = (_engine->_version >= kVersionV1_2_6 && _engine->_version < kVersionV2_0) ? READ_LE_UINT16(command + 6) : command[6];
+		uint16 relative = (_engine->_version >= kVersionV1_2_6 && _engine->_version < kVersionV2_0) ? READ_LE_UINT16(command + 6) : command[_engine->is32Bit() ? 0x0A : 6];
 		updateSpritePosition(sprite, x, y, relative, false);
 
 		SpriteObject_v1_2 *object = findSprite(sprite, "tickSetPositionRecord");
@@ -943,8 +1011,8 @@ void SpriteLibrary_v1_2::tickSetAnchorRecord(uint16 sprite, const byte *command)
 
 	object->anchorX = (command[6] != 0);
 	object->anchorY = (command[7] != 0);
-	object->pivotX = (int16)(decodeOperand(READ_LE_UINT16(command + 2)) * 2);
-	object->pivotY = (int16)(decodeOperand(READ_LE_UINT16(command + 4)) * 2);
+	object->pivotX = _engine->wrapCoordinate(decodeOperand(READ_LE_UINT16(command + 2)) * 2);
+	object->pivotY = _engine->wrapCoordinate(decodeOperand(READ_LE_UINT16(command + 4)) * 2);
 
 	if (object->partCount != 0)
 		recomputeCelBoxArray(sprite);
@@ -962,14 +1030,26 @@ bool SpriteLibrary_v1_2::stepQuadPath(uint16 sprite) {
 	if (_engine->_version >= kVersionV2_0_2)
 		shift = 5;
 
-	uint16 step = (uint16)(READ_LE_UINT16(command + 0x19 + shift) + 1);
-	WRITE_LE_UINT16(command + 0x19 + shift, step);
-	uint16 steps = READ_LE_UINT16(command + 0x1B + shift);
+	uint16 pointsOffset = 0x0D + shift;
+	uint16 stepOffset = 0x19 + shift;
+	uint16 stepsOffset = 0x1B + shift;
+	if (_engine->is32Bit()) {
+		pointsOffset = 0x1C;
+		stepOffset = 0x34;
+		stepsOffset = 0x38;
+	}
+
+	uint32 step = _engine->wrapSize(readQueueField(command + stepOffset) + 1);
+	writeQueueField(command + stepOffset, step);
+	uint32 steps = readQueueField(command + stepsOffset);
 
 	if (step <= steps) {
-		Common::Point point = computeQuadCurvePoint(step, steps, READ_LE_INT16(command + 0x0D + shift), READ_LE_INT16(command + 0x0F + shift),
-		                                            READ_LE_INT16(command + 0x11 + shift), READ_LE_INT16(command + 0x13 + shift),
-		                                            READ_LE_INT16(command + 0x15 + shift), READ_LE_INT16(command + 0x17 + shift));
+		uint16 size = queueFieldSize();
+		int32 points[6];
+		for (int i = 0; i < 6; i++)
+			points[i] = _engine->wrapCoordinate(readQueueField(command + pointsOffset + i * size));
+
+		Common::Point32 point = computeQuadCurvePoint(step, steps, points[0], points[1], points[2], points[3], points[4], points[5]);
 		updateSpritePosition(sprite, point.x, point.y, 0);
 	}
 
@@ -986,13 +1066,26 @@ bool SpriteLibrary_v1_2::stepLinearMove(uint16 sprite) {
 	if (_engine->_version >= kVersionV2_0_2)
 		shift = 4;
 
-	uint16 step = (uint16)(READ_LE_UINT16(command + 0x12 + shift) + 1);
-	WRITE_LE_UINT16(command + 0x12 + shift, step);
-	uint16 total = READ_LE_UINT16(command + 0x14 + shift);
+	uint16 pointsOffset = 0x0A + shift;
+	uint16 stepOffset = 0x12 + shift;
+	uint16 totalOffset = 0x14 + shift;
+	if (_engine->is32Bit()) {
+		pointsOffset = 0x14;
+		stepOffset = 0x24;
+		totalOffset = 0x28;
+	}
+
+	uint32 step = _engine->wrapSize(readQueueField(command + stepOffset) + 1);
+	writeQueueField(command + stepOffset, step);
+	uint32 total = readQueueField(command + totalOffset);
 
 	if (step <= total) {
-		Common::Point point = computeLinePoint(step, total, READ_LE_INT16(command + 0x0A + shift), READ_LE_INT16(command + 0x0C + shift),
-		                                       READ_LE_INT16(command + 0x0E + shift), READ_LE_INT16(command + 0x10 + shift));
+		uint16 size = queueFieldSize();
+		int32 points[4];
+		for (int i = 0; i < 4; i++)
+			points[i] = _engine->wrapCoordinate(readQueueField(command + pointsOffset + i * size));
+
+		Common::Point32 point = computeLinePoint(step, total, points[0], points[1], points[2], points[3]);
 		updateSpritePosition(sprite, point.x, point.y, 0);
 	}
 
@@ -1049,30 +1142,39 @@ void SpriteLibrary_v1_2::applyFrameChange(uint16 sprite) {
 		return;
 	}
 
-	int16 width = (int16)READ_LE_UINT16(frame + TG_SPR_BITMAP_WIDTH_OFFSET);
-	int16 height = (int16)READ_LE_UINT16(frame + TG_SPR_BITMAP_HEIGHT_OFFSET);
-	int16 widthMinusOne = (int16)(width - 1);
-	int16 heightMinusOne = (int16)(height - 1);
-	int16 hotX = READ_LE_INT16(frame + TG_SPR_BITMAP_HOT_X_OFFSET);
-	int16 hotY = READ_LE_INT16(frame + TG_SPR_BITMAP_HOT_Y_OFFSET);
+	int32 width = (int16)READ_LE_UINT16(frame + TG_SPR_BITMAP_WIDTH_OFFSET);
+	int32 height = (int16)READ_LE_UINT16(frame + TG_SPR_BITMAP_HEIGHT_OFFSET);
+	int32 widthMinusOne = _engine->wrapCoordinate(width - 1);
+	int32 heightMinusOne = _engine->wrapCoordinate(height - 1);
+	int32 hotX = READ_LE_INT16(frame + TG_SPR_BITMAP_HOT_X_OFFSET);
+	int32 hotY = READ_LE_INT16(frame + TG_SPR_BITMAP_HOT_Y_OFFSET);
 
 	if (_engine->_version == kVersionV1_2_3_1) {
 		if (object->mirrorX)
-			hotX = (int16)-hotX;
+			hotX = _engine->wrapCoordinate(-hotX);
 
 		if (object->flipY)
-			hotY = (int16)-hotY;
+			hotY = _engine->wrapCoordinate(-hotY);
 	}
 
-	Common::Rect oldBox = object->boundingBox;
+	Common::Rect32 oldBox = object->boundingBox;
 
-	object->boundingBox.left = (int16)(object->x + hotX - widthMinusOne / 2);
-	object->boundingBox.right = (int16)(width + object->boundingBox.left);
-	object->boundingBox.top = (int16)(object->y + hotY - heightMinusOne / 2);
-	object->boundingBox.bottom = (int16)(height + object->boundingBox.top);
+	object->boundingBox.left = _engine->wrapCoordinate(object->x + hotX - widthMinusOne / 2);
+	object->boundingBox.right = _engine->wrapCoordinate(width + object->boundingBox.left);
+	object->boundingBox.top = _engine->wrapCoordinate(object->y + hotY - heightMinusOne / 2);
+	object->boundingBox.bottom = _engine->wrapCoordinate(height + object->boundingBox.top);
 
 	object->useUnionRefresh = intersectRectLocal(oldBox, object->boundingBox, oldBox);
 	object->framePending = false;
+}
+
+void SpriteLibrary_v1_2_4::tickSwapOrderRecord(uint16 sprite, const byte *command) {
+	int32 id = decodeOperand(readQueueField(command + 2), command[0x0A]);
+	uint16 other = 0;
+	if (id != 0)
+		other = findSpriteById(id);
+
+	moveSpriteInOrder(sprite, other, decodeOperand(readQueueField(command + 6), command[0x0B]));
 }
 
 bool SpriteLibrary_v1_2_4::processSpriteQueueCommand(uint16 sprite) {
@@ -1108,7 +1210,12 @@ bool SpriteLibrary_v1_2_4::processSpriteQueueCommand(uint16 sprite) {
 	case kSprV1_2_4OpPlayRange: {
 		byte startVariable = 0;
 		byte lastVariable = 0;
-		if (_engine->_version >= kVersionV2_0_2) {
+		uint16 resultOffset = 6;
+		if (_engine->is32Bit()) {
+			startVariable = command[0x12];
+			lastVariable = command[0x13];
+			resultOffset = 0x0A;
+		} else if (_engine->_version >= kVersionV2_0_2) {
 			startVariable = command[0x0A];
 			lastVariable = command[0x0B];
 		} else if (_engine->_version >= kVersionV2_0) {
@@ -1116,17 +1223,19 @@ bool SpriteLibrary_v1_2_4::processSpriteQueueCommand(uint16 sprite) {
 			lastVariable = command[0x0A] & 0x02;
 		}
 
-		uint16 start = decodeOperand(READ_LE_UINT16(command + 2), startVariable);
-		uint16 first = decodeOperand(READ_LE_UINT16(command + 2), startVariable);
-		uint16 last = decodeOperand(READ_LE_UINT16(command + 4), lastVariable);
-		WRITE_LE_UINT16(command + 6, spriteObjectSetCelRange(sprite, start, first, last));
+		int32 start = decodeOperand(readQueueField(command + 2), startVariable);
+		int32 first = decodeOperand(readQueueField(command + 2), startVariable);
+		int32 last = decodeOperand(readQueueField(command + 2 + queueFieldSize()), lastVariable);
+		writeQueueField(command + resultOffset, spriteObjectSetCelRange(sprite, start, first, last));
 		object->renderPending = false;
 		break;
 	}
 
 	case kSprV1_2_4OpMultiCel:
 		object->renderPending = false;
-		if (_engine->_version >= kVersionV2_0_2)
+		if (_engine->is32Bit())
+			command[0x0A] = 0;
+		else if (_engine->_version >= kVersionV2_0_2)
 			command[6] = 0;
 		else if (_engine->_version >= kVersionV2_0)
 			command[6] &= 0xFE;
@@ -1146,7 +1255,13 @@ bool SpriteLibrary_v1_2_4::processSpriteQueueCommand(uint16 sprite) {
 		byte endXVariable = 0;
 		byte endYVariable = 0;
 		byte stepsVariable = 0;
-		if (_engine->_version >= kVersionV2_0_2) {
+		if (_engine->is32Bit()) {
+			viaXVariable = command[7];
+			viaYVariable = command[8];
+			endXVariable = command[9];
+			endYVariable = command[0x0A];
+			stepsVariable = command[0x0B];
+		} else if (_engine->_version >= kVersionV2_0_2) {
 			shift = 4;
 			viaXVariable = command[5];
 			viaYVariable = command[6];
@@ -1161,28 +1276,44 @@ bool SpriteLibrary_v1_2_4::processSpriteQueueCommand(uint16 sprite) {
 			stepsVariable = command[5] & 0x10;
 		}
 
-		WRITE_LE_INT16(command + 0x0E + shift, object->x);
-		WRITE_LE_INT16(command + 0x10 + shift, object->y);
-		WRITE_LE_UINT16(command + 0x12 + shift, decodeOperand(READ_LE_UINT16(command + 6 + shift), viaXVariable));
-		WRITE_LE_UINT16(command + 0x14 + shift, decodeOperand(READ_LE_UINT16(command + 8 + shift), viaYVariable));
-		WRITE_LE_UINT16(command + 0x16 + shift, decodeOperand(READ_LE_UINT16(command + 0x0A + shift), endXVariable));
-		WRITE_LE_UINT16(command + 0x18 + shift, decodeOperand(READ_LE_UINT16(command + 0x0C + shift), endYVariable));
+		uint16 inputOffset = 6 + shift;
+		uint16 startOffset = 0x0E + shift;
+		uint16 pointsOffset = 0x12 + shift;
+		uint16 stepOffset = 0x1A + shift;
+		uint16 stepsOffset = 0x1C + shift;
+		if (_engine->is32Bit()) {
+			inputOffset = 0x0C;
+			startOffset = 0x1C;
+			pointsOffset = 0x24;
+			stepOffset = 0x34;
+			stepsOffset = 0x38;
+		}
+
+		uint16 size = queueFieldSize();
+		writeQueueField(command + startOffset, object->x);
+		writeQueueField(command + startOffset + size, object->y);
+		writeQueueField(command + pointsOffset, decodeOperand(readQueueField(command + inputOffset), viaXVariable));
+		writeQueueField(command + pointsOffset + size, decodeOperand(readQueueField(command + inputOffset + size), viaYVariable));
+		writeQueueField(command + pointsOffset + 2 * size, decodeOperand(readQueueField(command + inputOffset + 2 * size), endXVariable));
+		writeQueueField(command + pointsOffset + 3 * size, decodeOperand(readQueueField(command + inputOffset + 3 * size), endYVariable));
 
 		bool relative;
-		if (_engine->_version >= kVersionV1_2_6 && _engine->_version < kVersionV2_0)
+		if (_engine->is32Bit())
+			relative = (command[6] != 0);
+		else if (_engine->_version >= kVersionV1_2_6 && _engine->_version < kVersionV2_0)
 			relative = (READ_LE_UINT16(command + 4) != 0);
 		else
 			relative = (command[4] != 0);
 
 		if (relative) {
-			WRITE_LE_UINT16(command + 0x12 + shift, (uint16)(READ_LE_UINT16(command + 0x12 + shift) + object->x));
-			WRITE_LE_UINT16(command + 0x14 + shift, (uint16)(READ_LE_UINT16(command + 0x14 + shift) + object->y));
-			WRITE_LE_UINT16(command + 0x16 + shift, (uint16)(READ_LE_UINT16(command + 0x16 + shift) + object->x));
-			WRITE_LE_UINT16(command + 0x18 + shift, (uint16)(READ_LE_UINT16(command + 0x18 + shift) + object->y));
+			addQueueField(command + pointsOffset, object->x);
+			addQueueField(command + pointsOffset + size, object->y);
+			addQueueField(command + pointsOffset + 2 * size, object->x);
+			addQueueField(command + pointsOffset + 3 * size, object->y);
 		}
 
-		WRITE_LE_UINT16(command + 0x1A + shift, 0);
-		WRITE_LE_UINT16(command + 0x1C + shift, decodeOperand(READ_LE_UINT16(command + 2), stepsVariable));
+		writeQueueField(command + stepOffset, 0);
+		writeQueueField(command + stepsOffset, decodeOperand(readQueueField(command + 2), stepsVariable));
 		break;
 	}
 
@@ -1220,7 +1351,13 @@ bool SpriteLibrary_v1_2_4::processSpriteQueueCommand(uint16 sprite) {
 		byte stepsVariable = 0;
 		bool relative;
 		bool interpolate;
-		if (_engine->_version >= kVersionV2_0_2) {
+		if (_engine->is32Bit()) {
+			xVariable = command[8];
+			yVariable = command[9];
+			stepsVariable = command[0x0A];
+			relative = (command[6] != 0);
+			interpolate = (command[7] != 0);
+		} else if (_engine->_version >= kVersionV2_0_2) {
 			shift = 4;
 			xVariable = command[6];
 			yVariable = command[7];
@@ -1241,18 +1378,32 @@ bool SpriteLibrary_v1_2_4::processSpriteQueueCommand(uint16 sprite) {
 			interpolate = (command[4] != 0);
 		}
 
-		WRITE_LE_INT16(command + 0x0A + shift, object->x);
-		WRITE_LE_INT16(command + 0x0C + shift, object->y);
-		WRITE_LE_UINT16(command + 0x0E + shift, decodeOperand(READ_LE_UINT16(command + 6 + shift), xVariable));
-		WRITE_LE_UINT16(command + 0x10 + shift, decodeOperand(READ_LE_UINT16(command + 8 + shift), yVariable));
-
-		if (relative) {
-			WRITE_LE_UINT16(command + 0x0E + shift, (uint16)(READ_LE_UINT16(command + 0x0E + shift) + object->x));
-			WRITE_LE_UINT16(command + 0x10 + shift, (uint16)(READ_LE_UINT16(command + 0x10 + shift) + object->y));
+		uint16 inputOffset = 6 + shift;
+		uint16 startOffset = 0x0A + shift;
+		uint16 endOffset = 0x0E + shift;
+		uint16 stepOffset = 0x12 + shift;
+		uint16 totalOffset = 0x14 + shift;
+		if (_engine->is32Bit()) {
+			inputOffset = 0x0C;
+			startOffset = 0x14;
+			endOffset = 0x1C;
+			stepOffset = 0x24;
+			totalOffset = 0x28;
 		}
 
-		WRITE_LE_UINT16(command + 0x12 + shift, 0);
-		WRITE_LE_UINT16(command + 0x14 + shift, decodeOperand(READ_LE_UINT16(command + 2), stepsVariable));
+		uint16 size = queueFieldSize();
+		writeQueueField(command + startOffset, object->x);
+		writeQueueField(command + startOffset + size, object->y);
+		writeQueueField(command + endOffset, decodeOperand(readQueueField(command + inputOffset), xVariable));
+		writeQueueField(command + endOffset + size, decodeOperand(readQueueField(command + inputOffset + size), yVariable));
+
+		if (relative) {
+			addQueueField(command + endOffset, object->x);
+			addQueueField(command + endOffset + size, object->y);
+		}
+
+		writeQueueField(command + stepOffset, 0);
+		writeQueueField(command + totalOffset, decodeOperand(readQueueField(command + 2), stepsVariable));
 		if (interpolate)
 			computeInterpolatedMoveSteps(command);
 
@@ -1260,7 +1411,9 @@ bool SpriteLibrary_v1_2_4::processSpriteQueueCommand(uint16 sprite) {
 	}
 
 	case kSprV1_2_4OpWait:
-		if (_engine->_version >= kVersionV2_0)
+		if (_engine->is32Bit())
+			command[6] = 0;
+		else if (_engine->_version >= kVersionV2_0)
 			command[4] = 0;
 		else
 			WRITE_LE_UINT16(command + 4, 0);
@@ -1268,7 +1421,9 @@ bool SpriteLibrary_v1_2_4::processSpriteQueueCommand(uint16 sprite) {
 		break;
 
 	case kSprV1_2_4OpMovieFrame:
-		if (_engine->_version >= kVersionV1_2_7_1)
+		if (_engine->is32Bit())
+			WRITE_LE_UINT32(command + 6, 0);
+		else if (_engine->_version >= kVersionV1_2_7_1)
 			WRITE_LE_UINT16(command + 4, 0);
 
 		break;
@@ -1332,9 +1487,18 @@ bool SpriteLibrary_v1_2_4::processSpriteAnimationStep(uint16 sprite) {
 	uint16 opcode = recordOpcode;
 	bool finished = true;
 
+	if (_engine->_version >= kVersionV2_0_6 && opcode == kSprV2_0_6OpSwapOrder) {
+		tickSwapOrderRecord(sprite, command);
+
+		if (!processSpriteQueueCommand(sprite))
+			return true;
+
+		return processSpriteAnimationStep(sprite);
+	}
+
 	if (_engine->_version >= kVersionV1_2_7) {
 		if (opcode == kSprV1_2_7OpSetActive) {
-			setSpriteActive(sprite, READ_LE_UINT16(command + 2), true);
+			setSpriteActive(sprite, readQueueField(command + 2), true);
 			return true;
 		}
 
@@ -1415,23 +1579,33 @@ bool SpriteLibrary_v1_2_4::processSpriteAnimationStep(uint16 sprite) {
 			break;
 
 		if (opcode == kSprV1_2_4OpTimingMode) {
-			object->timingMode = (byte)READ_LE_UINT16(command + 2);
-			if (_engine->_version >= kVersionV1_2_12)
-				object->timingMode &= 1;
+			if (_engine->is32Bit()) {
+				object->timingMode = (readQueueField(command + 2) != 0) ? 1 : 0;
+			} else {
+				object->timingMode = (byte)READ_LE_UINT16(command + 2);
+				if (_engine->_version >= kVersionV1_2_12)
+					object->timingMode &= 1;
+			}
 
 			object->moveDue = 0;
 			object->frameDue = 0;
 		} else if (opcode == kSprV1_2_4OpFrameInterval) {
 			byte flags = 0;
-			if (_engine->_version >= kVersionV2_0)
+			if (_engine->is32Bit())
+				flags = command[6];
+			else if (_engine->_version >= kVersionV2_0)
 				flags = command[4];
 
-			spriteSetMotion(sprite, decodeOperand(READ_LE_UINT16(command + 2), flags));
+			spriteSetMotion(sprite, decodeOperand(readQueueField(command + 2), flags));
 		} else if (opcode == kSprV1_2_4OpSetRange) {
 			byte startVariable = 0;
 			byte firstVariable = 0;
 			byte lastVariable = 0;
-			if (_engine->_version >= kVersionV2_0_2) {
+			if (_engine->is32Bit()) {
+				startVariable = command[0x0E];
+				firstVariable = command[0x0F];
+				lastVariable = command[0x10];
+			} else if (_engine->_version >= kVersionV2_0_2) {
 				startVariable = command[8];
 				firstVariable = command[9];
 				lastVariable = command[0x0A];
@@ -1441,21 +1615,26 @@ bool SpriteLibrary_v1_2_4::processSpriteAnimationStep(uint16 sprite) {
 				lastVariable = command[8] & 0x04;
 			}
 
-			uint16 start = decodeOperand(READ_LE_UINT16(command + 2), startVariable);
-			uint16 first = decodeOperand(READ_LE_UINT16(command + 4), firstVariable);
-			uint16 last = decodeOperand(READ_LE_UINT16(command + 6), lastVariable);
+			uint16 size = queueFieldSize();
+			int32 start = decodeOperand(readQueueField(command + 2), startVariable);
+			int32 first = decodeOperand(readQueueField(command + 2 + size), firstVariable);
+			int32 last = decodeOperand(readQueueField(command + 2 + 2 * size), lastVariable);
 			spriteObjectSetCelRange(sprite, start, first, last);
 		} else {
 			byte speedFlag = 0;
 			byte motionFlag = 0;
-			if (_engine->_version >= kVersionV2_0) {
+			if (_engine->is32Bit()) {
+				speedFlag = command[0x0A];
+				motionFlag = command[0x0B];
+			} else if (_engine->_version >= kVersionV2_0) {
 				speedFlag = command[6];
 				motionFlag = command[7];
 			}
 
-			spriteSetSpeed(sprite, decodeOperand(READ_LE_UINT16(command + 2), speedFlag));
-			if (READ_LE_UINT16(command + 4) != 0)
-				spriteSetMotion(sprite, decodeOperand(READ_LE_UINT16(command + 4), motionFlag));
+			uint16 motionOffset = 2 + queueFieldSize();
+			spriteSetSpeed(sprite, decodeOperand(readQueueField(command + 2), speedFlag));
+			if (readQueueField(command + motionOffset) != 0)
+				spriteSetMotion(sprite, decodeOperand(readQueueField(command + motionOffset), motionFlag));
 		}
 
 		if (!processSpriteQueueCommand(sprite))
@@ -1486,7 +1665,7 @@ bool SpriteLibrary_v1_2_4::processSpriteAnimationStep(uint16 sprite) {
 		break;
 
 	case kSprV1_2_4OpShowFrame:
-		spriteShow(sprite, READ_LE_UINT16(command + 2), true);
+		spriteShow(sprite, readQueueField(command + 2), true);
 		break;
 
 	case kSprV1_2_4OpHostEvent:
@@ -1498,7 +1677,7 @@ bool SpriteLibrary_v1_2_4::processSpriteAnimationStep(uint16 sprite) {
 		break;
 
 	case kSprV1_2_4OpHostEventPayload:
-		finished = fireSpriteQueueCallbackMsg(sprite, READ_LE_UINT16(command + 2));
+		finished = fireSpriteQueueCallbackMsg(sprite, readQueueField(command + 2));
 		break;
 
 	case kSprV1_2_4OpMovieFrame:
@@ -1542,6 +1721,12 @@ bool SpriteLibrary_v1_2_4::tickMultiCelRecord(uint16 sprite) {
 		celsOffset = 8;
 	}
 
+	if (_engine->is32Bit()) {
+		doneOffset = 0x0A;
+		countOffset = 6;
+		celsOffset = 0x0E;
+	}
+
 	bool done;
 	if (_engine->_version >= kVersionV2_0_2)
 		done = (command[doneOffset] != 0);
@@ -1555,10 +1740,12 @@ bool SpriteLibrary_v1_2_4::tickMultiCelRecord(uint16 sprite) {
 	if (done)
 		return true;
 
-	uint16 interval = READ_LE_UINT16(command + intervalOffset);
-	if (interval != TG_SPR_V1_2_INTERVAL_KEEP) {
+	int32 interval = readQueueField(command + intervalOffset);
+	if (interval != (_engine->is32Bit() ? TG_SPR_V2_0_6_INTERVAL_KEEP : TG_SPR_V1_2_INTERVAL_KEEP)) {
 		byte intervalVariable = 0;
-		if (_engine->_version >= kVersionV2_0_2)
+		if (_engine->is32Bit())
+			intervalVariable = command[0x0B];
+		else if (_engine->_version >= kVersionV2_0_2)
 			intervalVariable = command[7];
 		else if (_engine->_version >= kVersionV2_0)
 			intervalVariable = command[doneOffset] & 0x02;
@@ -1571,41 +1758,49 @@ bool SpriteLibrary_v1_2_4::tickMultiCelRecord(uint16 sprite) {
 
 	object->frameDue += object->frameInterval;
 
-	Common::Rect refreshBox = object->boundingBox;
+	Common::Rect32 refreshBox = object->boundingBox;
 	if (!object->parts)
 		object->parts = SpritePartBlockPtr(new SpritePartBlock());
 
-	uint16 count;
+	uint32 count;
 	if (_engine->_version >= kVersionV1_2_6)
-		count = READ_LE_UINT16(command + countOffset);
+		count = readQueueField(command + countOffset);
 	else
 		count = command[0x0D];
 
 	byte variableMask = 0;
 	if (_engine->_version >= kVersionV2_0) {
-		variableMask = (_engine->_version >= kVersionV2_0_2) ? command[9] : command[7];
+		if (_engine->is32Bit())
+			variableMask = command[0x0D];
+		else
+			variableMask = (_engine->_version >= kVersionV2_0_2) ? command[9] : command[7];
 
-		uint16 available = (uint16)((object->queueEnd - command - celsOffset) / 2);
+		int32 room = (int32)((object->queueEnd - command - celsOffset) / queueFieldSize());
+		if (_engine->is32Bit() && room < 0)
+			room = 0;
+
+		uint32 available = _engine->wrapSize(room);
 		if (count > available) {
-			warning("SpriteLibrary_v1_2_4::tickMultiCelRecord(): %d cels are beyond the end of the queue", count);
+			warning("SpriteLibrary_v1_2_4::tickMultiCelRecord(): %u cels are beyond the end of the queue", count);
 			count = available;
 		}
 	} else if (count > TG_SPR_V1_2_NUM_SPRITE_PARTS) {
-		warning("SpriteLibrary_v1_2_4::tickMultiCelRecord(): %d parts do not fit in the part block", count);
+		warning("SpriteLibrary_v1_2_4::tickMultiCelRecord(): %u parts do not fit in the part block", count);
 		count = TG_SPR_V1_2_NUM_SPRITE_PARTS;
 	}
 
 	byte *newFrames[TG_SPR_V1_2_NUM_SPRITE_PARTS];
 	uint16 newCount = 0;
 
-	for (uint16 i = 0; i < count; i++) {
-		uint16 index = READ_LE_UINT16(command + celsOffset + 2 * i);
+	for (uint32 i = 0; i < count; i++) {
+		int32 value = readQueueField(command + celsOffset + queueFieldSize() * i);
 		if (_engine->_version != kVersionV1_2_3_2)
-			index = decodeOperand(index, variableMask & 0x01);
+			value = decodeOperand(value, variableMask & 0x01);
 
 		variableMask >>= 1;
 
-		if (_engine->_version >= kVersionV1_2_4 && index == 0xFFFF)
+		uint32 index = _engine->wrapSize(value);
+		if (_engine->_version >= kVersionV1_2_4 && index == (uint32)_engine->wrapSize(-1))
 			continue;
 
 		if (object->frames.size() <= index)

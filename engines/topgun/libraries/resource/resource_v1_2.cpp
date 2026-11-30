@@ -961,19 +961,34 @@ bool ResourceLibrary_v1_2::resSetVariable(uint16 file, const char *name, uint16 
 }
 
 int32 ResourceLibrary_v1_2::resGetIndex(uint16 file, const char *name) {
+	int32 notFound = 0xFFFF;
+	if (_engine->is32Bit())
+		notFound = -1;
+
 	ResourceFile *record = findFile(file, "resGetIndex");
 	if (!record)
-		return 0xFFFF;
+		return notFound;
 
 	if (record->variableTableCount == 0)
-		return 0xFFFF;
+		return notFound;
 
 	if (!name)
-		return 0xFFFF;
+		return notFound;
 
 	size_t nameLength = strlen(name);
 	if (nameLength == 0)
 		return 0;
+
+	if (_engine->is32Bit()) {
+		for (uint32 i = 0; i < record->variableTableCount; i++) {
+			const byte *entry = record->variables + (uint32)TG_RES_V2_0_6_NAME_RECORD_SIZE * i;
+
+			if (strcmp((const char *)entry + TG_RES_V2_0_6_NAME_RECORD_NAME_OFFSET, name) == 0)
+				return (int32)READ_LE_UINT32(entry);
+		}
+
+		return notFound;
+	}
 
 	if (nameLength >= TG_RES_V1_2_VARIABLE_NAME_SIZE)
 		return 0xFFFF;
@@ -1151,7 +1166,7 @@ uint16 ResourceLibrary_v1_2::resGetLibraryName(uint16 file, char *destination, u
 	return count;
 }
 
-uint16 ResourceLibrary_v1_2::resGetMaxFadeColors(uint16 file) {
+uint32 ResourceLibrary_v1_2::resGetMaxFadeColors(uint16 file) {
 	ResourceFile *record = findFile(file, "resGetMaxFadeColors");
 	if (!record)
 		return 0;
@@ -1159,7 +1174,7 @@ uint16 ResourceLibrary_v1_2::resGetMaxFadeColors(uint16 file) {
 	return record->maxFadeColors;
 }
 
-uint16 ResourceLibrary_v1_2::resGetMaxTransColors(uint16 file) {
+uint32 ResourceLibrary_v1_2::resGetMaxTransColors(uint16 file) {
 	ResourceFile *record = findFile(file, "resGetMaxTransColors");
 	if (!record)
 		return 0;
@@ -1805,7 +1820,11 @@ bool ResourceLibrary_v1_2_4::loadNameTableKeyResource(uint16 file, ResourceFile 
 	if (!record->variables)
 		return false;
 
-	record->variableTableCount = (uint16)(size / TG_RES_V1_2_3_VARIABLE_RECORD_SIZE);
+	if (_engine->is32Bit())
+		record->variableTableCount = size / TG_RES_V2_0_6_NAME_RECORD_SIZE;
+	else
+		record->variableTableCount = (uint16)(size / TG_RES_V1_2_3_VARIABLE_RECORD_SIZE);
+
 	return true;
 }
 

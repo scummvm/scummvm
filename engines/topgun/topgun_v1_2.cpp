@@ -101,12 +101,12 @@ void TopgunEngine_v1_2::syncSoundSettings() {
 		audioLib()->applyMidiDeviceVolume();
 }
 
-void TopgunEngine_v1_2::spriteQueueDoneService(uint16 sprite, uint16 tag) {
+void TopgunEngine_v1_2::spriteQueueDoneService(int32 sprite, uint16 tag) {
 	if (_queueDoneScript != 0)
 		static_cast<TopgunEngine_v1_2_4 *>(this)->enqueuePostedScriptRun((uint16)(_queueDoneScript - TG_HOST_V1_2_4_LITERAL_BIAS), sprite, tag);
 }
 
-void TopgunEngine_v1_2::spriteMessageService(byte *record, uint16 spriteId) {
+void TopgunEngine_v1_2::spriteMessageService(byte *record, int32 spriteId) {
 	if (_version >= kVersionV1_2_2) {
 		if (_scriptsDisabled)
 			return;
@@ -121,19 +121,19 @@ void TopgunEngine_v1_2::spriteMessageService(byte *record, uint16 spriteId) {
 	spriteMessageService(record);
 }
 
-uint16 TopgunEngine_v1_2::variableIndex(uint16 operand) const {
+uint16 TopgunEngine_v1_2::variableIndex(int32 operand) const {
 	uint16 firstArgumentSlot = (_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_FIRST_ARGUMENT_SLOT : TG_HOST_V1_2_3_FIRST_ARGUMENT_SLOT;
+	uint32 slot = (uint32)wrapValue(operand);
 
-	if (_version < kVersionV1_2_3 || operand < firstArgumentSlot)
-		return operand;
+	if (_version < kVersionV1_2_3 || slot < firstArgumentSlot)
+		return (uint16)slot;
 
-	int32 index = (int32)_argumentFrame - (operand - firstArgumentSlot);
-	if (index < 0) {
-		warning("TopgunEngine_v1_2::variableIndex(): argument slot %d is out of range", operand);
+	if (slot - firstArgumentSlot > _argumentFrame) {
+		warning("TopgunEngine_v1_2::variableIndex(): argument slot %u is out of range", slot);
 		return 0;
 	}
 
-	return (uint16)index;
+	return (uint16)(_argumentFrame - (slot - firstArgumentSlot));
 }
 
 int32 TopgunEngine_v1_2::variableSlot(uint16 index) const {
@@ -157,47 +157,74 @@ int32 TopgunEngine_v1_2::wrapValue(int32 value) const {
 	return (uint16)value;
 }
 
-int32 TopgunEngine_v1_2::operandValue(uint16 operand) const {
-	if (_version >= kVersionV2_0)
+int32 TopgunEngine_v1_2::signedValue(int32 value) const {
+	if (is32Bit())
+		return value;
+
+	return (int16)value;
+}
+
+uint16 TopgunEngine_v1_2::scriptFieldSize() const {
+	return is32Bit() ? 4 : 2;
+}
+
+uint16 TopgunEngine_v1_2::callCountOffset() const {
+	return is32Bit() ? TG_SCRIPT_V2_0_6_CALL_COUNT : TG_SCRIPT_V2_0_CALL_COUNT;
+}
+
+uint16 TopgunEngine_v1_2::callHeaderSize() const {
+	return is32Bit() ? TG_SCRIPT_V2_0_6_CALL_HEADER_SIZE : TG_SCRIPT_V2_0_CALL_HEADER_SIZE;
+}
+
+int32 TopgunEngine_v1_2::operandValue(int32 operand) const {
+	if (is32Bit())
 		return operand;
+
+	uint16 shortOperand = (uint16)operand;
+
+	if (_version >= kVersionV2_0)
+		return shortOperand;
 
 	uint16 lastOperand = (_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_LAST_OPERAND_INDEX : TG_HOST_V1_2_VARIABLE_LAST_INDEX;
 
-	if (operand > lastOperand)
-		return (uint16)(operand + ((_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_LITERAL_BIAS : TG_HOST_V1_2_LITERAL_BIAS));
+	if (shortOperand > lastOperand)
+		return (uint16)(shortOperand + ((_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_LITERAL_BIAS : TG_HOST_V1_2_LITERAL_BIAS));
 
-	return _variableTable.words[variableIndex(operand)];
+	return _variableTable.words[variableIndex(shortOperand)];
 }
 
-int32 TopgunEngine_v1_2::readVariable(uint16 index) const {
+int32 TopgunEngine_v1_2::readVariable(int32 index) const {
 	uint16 lastOperand = (_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_LAST_OPERAND_INDEX : TG_HOST_V1_2_VARIABLE_LAST_INDEX;
 
 	if (_version >= kVersionV2_0)
 		lastOperand = (uint16)(TG_HOST_V1_2_4_FIRST_ARGUMENT_SLOT + _argumentFrame);
 
-	if (index > lastOperand) {
-		warning("TopgunEngine_v1_2::readVariable(): variable %d is out of range", index);
+	if ((uint32)wrapValue(index) > lastOperand) {
+		warning("TopgunEngine_v1_2::readVariable(): variable %d is out of range", wrapValue(index));
 		return 0;
 	}
 
 	return variableSlot(variableIndex(index));
 }
 
-void TopgunEngine_v1_2::writeVariable(uint16 index, int32 value) {
+void TopgunEngine_v1_2::writeVariable(int32 index, int32 value) {
 	uint16 lastOperand = (_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_LAST_OPERAND_INDEX : TG_HOST_V1_2_VARIABLE_LAST_INDEX;
 
 	if (_version >= kVersionV2_0)
 		lastOperand = (uint16)(TG_HOST_V1_2_4_FIRST_ARGUMENT_SLOT + _argumentFrame);
 
-	if (index > lastOperand) {
-		warning("TopgunEngine_v1_2::writeVariable(): variable %d is out of range", index);
+	if ((uint32)wrapValue(index) > lastOperand) {
+		warning("TopgunEngine_v1_2::writeVariable(): variable %d is out of range", wrapValue(index));
 		return;
 	}
 
 	setVariableSlot(variableIndex(index), value);
 }
 
-uint16 TopgunEngine_v1_2::operandAddress(uint16 operand) const {
+int32 TopgunEngine_v1_2::operandAddress(int32 operand) const {
+	if (is32Bit())
+		return TG_SCRIPT_V2_0_6_TABLE_ADDRESS + 4 * variableIndex(operand);
+
 	uint16 tableAddress = TG_SCRIPT_V1_2_3_TABLE_ADDRESS;
 	if (_version >= kVersionV2_0_1)
 		tableAddress = TG_SCRIPT_V2_0_1_TABLE_ADDRESS;
@@ -213,7 +240,19 @@ uint16 TopgunEngine_v1_2::operandAddress(uint16 operand) const {
 	return (uint16)(tableAddress + 2 * variableIndex(operand));
 }
 
-int32 TopgunEngine_v1_2::readAddress(uint16 address) const {
+int32 TopgunEngine_v1_2::readAddress(int32 address) const {
+	if (is32Bit()) {
+		uint32 offset = (uint32)address - TG_SCRIPT_V2_0_6_TABLE_ADDRESS;
+
+		if ((offset & 3) != 0 || offset / 4 >= TG_HOST_V1_2_TABLE_SIZE) {
+			warning("TopgunEngine_v1_2::readAddress(): address 0x%X is not inside the variable table", address);
+			return 0;
+		}
+
+		return variableSlot((uint16)(offset / 4));
+	}
+
+	uint16 shortAddress = (uint16)address;
 	uint16 tableAddress = TG_SCRIPT_V1_2_3_TABLE_ADDRESS;
 	if (_version >= kVersionV2_0_1)
 		tableAddress = TG_SCRIPT_V2_0_1_TABLE_ADDRESS;
@@ -226,17 +265,30 @@ int32 TopgunEngine_v1_2::readAddress(uint16 address) const {
 	else if (_version >= kVersionV1_2_3_1)
 		tableAddress = TG_SCRIPT_V1_2_3_1_TABLE_ADDRESS;
 
-	uint16 index = (uint16)((address - tableAddress) / 2);
+	uint16 index = (uint16)((shortAddress - tableAddress) / 2);
 
-	if (address < tableAddress || ((address - tableAddress) & 1) != 0 || index >= TG_HOST_V1_2_TABLE_SIZE) {
-		warning("TopgunEngine_v1_2::readAddress(): address 0x%X is not inside the variable table", address);
+	if (shortAddress < tableAddress || ((shortAddress - tableAddress) & 1) != 0 || index >= TG_HOST_V1_2_TABLE_SIZE) {
+		warning("TopgunEngine_v1_2::readAddress(): address 0x%X is not inside the variable table", shortAddress);
 		return 0;
 	}
 
 	return variableSlot(index);
 }
 
-void TopgunEngine_v1_2::writeAddress(uint16 address, int32 value) {
+void TopgunEngine_v1_2::writeAddress(int32 address, int32 value) {
+	if (is32Bit()) {
+		uint32 offset = (uint32)address - TG_SCRIPT_V2_0_6_TABLE_ADDRESS;
+
+		if ((offset & 3) != 0 || offset / 4 >= TG_HOST_V1_2_TABLE_SIZE) {
+			warning("TopgunEngine_v1_2::writeAddress(): address 0x%X is not inside the variable table", address);
+			return;
+		}
+
+		setVariableSlot((uint16)(offset / 4), value);
+		return;
+	}
+
+	uint16 shortAddress = (uint16)address;
 	uint16 tableAddress = TG_SCRIPT_V1_2_3_TABLE_ADDRESS;
 	if (_version >= kVersionV2_0_1)
 		tableAddress = TG_SCRIPT_V2_0_1_TABLE_ADDRESS;
@@ -249,17 +301,17 @@ void TopgunEngine_v1_2::writeAddress(uint16 address, int32 value) {
 	else if (_version >= kVersionV1_2_3_1)
 		tableAddress = TG_SCRIPT_V1_2_3_1_TABLE_ADDRESS;
 
-	uint16 index = (uint16)((address - tableAddress) / 2);
+	uint16 index = (uint16)((shortAddress - tableAddress) / 2);
 
-	if (address < tableAddress || ((address - tableAddress) & 1) != 0 || index >= TG_HOST_V1_2_TABLE_SIZE) {
-		warning("TopgunEngine_v1_2::writeAddress(): address 0x%X is not inside the variable table", address);
+	if (shortAddress < tableAddress || ((shortAddress - tableAddress) & 1) != 0 || index >= TG_HOST_V1_2_TABLE_SIZE) {
+		warning("TopgunEngine_v1_2::writeAddress(): address 0x%X is not inside the variable table", shortAddress);
 		return;
 	}
 
 	setVariableSlot(index, value);
 }
 
-bool TopgunEngine_v1_2::postMessage(uint16 id, uint16 param, uint32 data) {
+bool TopgunEngine_v1_2::postMessage(uint16 id, uint32 param, uint32 data) {
 	if (id == kMsgV1_2MemoryError || (_version >= kVersionV1_2_1 && id == kMsgV1_2_1IoError)) {
 		// The fatal quit messages are handled synchronously
 		flushPostedScriptMessages();
@@ -301,7 +353,9 @@ uint16 TopgunEngine_v1_2::audioCreateMidiEvent(const byte *header, uint16 midiIn
 	MidiCreateInfo_v1_2_4 info;
 
 	uint16 headerSize = TG_AUDIO_V1_2_3_MIDI_HEADER_SIZE;
-	if (_version >= kVersionV1_2_3_2 && _version <= kVersionV1_2_6)
+	if (is32Bit())
+		headerSize = TG_AUDIO_V2_0_6_MIDI_HEADER_SIZE;
+	else if (_version >= kVersionV1_2_3_2 && _version <= kVersionV1_2_6)
 		headerSize = TG_AUDIO_V1_2_3_2_MIDI_HEADER_SIZE;
 	else if (_version == kVersionV1_2_3_1)
 		headerSize = TG_AUDIO_V1_2_3_1_MIDI_HEADER_SIZE;
@@ -379,7 +433,7 @@ void TopgunEngine_v1_2::spriteServiceProc(uint16 word) {
 	audioLib()->audioService();
 }
 
-byte *TopgunEngine_v1_2::spriteBitmapProvider(uint16 id, bool release) {
+byte *TopgunEngine_v1_2::spriteBitmapProvider(int32 id, bool release) {
 	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "spriteBitmapProvider"))
 		return nullptr;
@@ -534,16 +588,6 @@ bool TopgunEngine_v1_2::initApplication(const Common::String &title) {
 	}
 
 	return ok;
-}
-
-uint16 TopgunEngine_v1_2::getPrivateProfileInt(const char *section, const char *key, uint16 defaultValue) {
-	loadIniFile();
-
-	Common::String value;
-	if (!_iniFile.getKey(key, section, value))
-		return defaultValue;
-
-	return parseIniInteger(value.c_str());
 }
 
 bool TopgunEngine_v1_2::registerViewClassAndCreateMainWindow() {
@@ -931,7 +975,7 @@ void TopgunEngine_v1_2::drainMessage(uint16 id) {
 	_numMsgsPosted = kept;
 }
 
-void TopgunEngine_v1_2::setCursorMode(uint16 mode) {
+void TopgunEngine_v1_2::setCursorMode(int32 mode) {
 	if (_cursorMode == 3 || _cursorMode == 4)
 		removeMessages(kMsgLButtonDown);
 
@@ -965,6 +1009,10 @@ bool TopgunEngine_v1_2::fatalError(uint16 code, const Common::String &message) {
 	flushPostedScriptMessages();
 	postMessage(kMsgClose, 0, 0);
 	return false;
+}
+
+bool TopgunEngine_v1_2::showFatalErrorCodeBox(uint16 code) {
+	return fatalError(code, Common::String::format("Internal program error %d [%d].  Close all programs and turn off your computer.  Then restart your computer and try again.", code, _currentScriptId));
 }
 
 } // End of namespace Topgun

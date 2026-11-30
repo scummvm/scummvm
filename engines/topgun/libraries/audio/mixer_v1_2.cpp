@@ -473,6 +473,21 @@ void AudioLibrary_v1_2::pauseAllPlayback(uint16 paused) {
 	if (_engine->_version < kVersionV1_2_3_2 && _buffersInFlight == 0)
 		return;
 
+	if (_engine->_version >= kVersionV2_0_6) {
+		uint32 now = _engine->getEngineMillis();
+
+		if (paused != 0) {
+			_pauseStartTime = now;
+		} else {
+			uint32 pausedTime = now - _pauseStartTime;
+
+			for (uint16 i = 0; i < _soundCount; i++) {
+				if (_sounds[i]->notifyEndTime != 0)
+					_sounds[i]->notifyEndTime += pausedTime;
+			}
+		}
+	}
+
 	// The mixer counts pauses but the original device does not, and the game can pause twice in a row
 	if (_engine->_version >= kVersionV1_2_3_1 && _engine->_version < kVersionV1_2_4 && paused != 0)
 		g_system->getMixer()->pauseHandle(_waveOutHandle, false);
@@ -717,7 +732,7 @@ bool AudioLibrary_v1_2_4::finishWaveOutOpen() {
 	if (!AudioLibrary_v1_2::finishWaveOutOpen())
 		return false;
 
-	if (_engine->_version >= kVersionV1_2_7 && _iniWaveVolume != 0) {
+	if (_engine->_version >= kVersionV1_2_7 && (_iniWaveVolume != 0 || _engine->_version >= kVersionV2_0_6)) {
 		_userVolume = ((uint32)_iniWaveVolume << 16) | _iniWaveVolume;
 		setWaveOutVolume(_userVolume);
 	}
@@ -812,6 +827,12 @@ void AudioLibrary_v1_2_4::pumpAudioPlayback() {
 	if (_cdDeviceId != 0 && _engine->_version < kVersionV1_2_7)
 		return;
 
+	bool singleClockRead = (_engine->_version >= kVersionV2_0_6);
+	uint32 serviceTime = 0;
+
+	if (singleClockRead)
+		serviceTime = _engine->getEngineMillis();
+
 	for (uint16 i = 0; i < _soundCount; i++) {
 		SoundObject *sound = _sounds[i];
 
@@ -819,10 +840,10 @@ void AudioLibrary_v1_2_4::pumpAudioPlayback() {
 			continue;
 
 		if (_engine->_version >= kVersionV1_2_7) {
-			if (_engine->getEngineMillis() < sound->notifyEndTime && _maxPriority < sound->priority)
+			if ((singleClockRead ? serviceTime : _engine->getEngineMillis()) < sound->notifyEndTime && _maxPriority < sound->priority)
 				_maxPriority = sound->priority;
 
-			if (sound->notifyPending && _engine->getEngineMillis() > sound->notifyEndTime) {
+			if (sound->notifyPending && (singleClockRead ? serviceTime : _engine->getEngineMillis()) > sound->notifyEndTime) {
 				engine()->postMessage(TG_AUDIO_V1_2_NOTIFY_MESSAGE, sound->notifyWParam, sound->notifyLParam);
 				sound->notifyPending = false;
 			}
@@ -839,7 +860,7 @@ void AudioLibrary_v1_2_4::pumpAudioPlayback() {
 			sound->notifyPending = false;
 		}
 
-		if (sound->randomMode && !sound->active && _engine->getEngineMillis() >= sound->nextTrigger) {
+		if (sound->randomMode && !sound->active && (singleClockRead ? serviceTime : _engine->getEngineMillis()) >= sound->nextTrigger) {
 			rewindSound(sound);
 			activateWaveObject(sound);
 		}

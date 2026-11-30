@@ -62,14 +62,14 @@ void TopgunEngine_v1_0::syncBackgroundDimensions(uint16 bitmapId) {
 	_screenBox = (screenWidth > _width) || (_height < screenHeight);
 }
 
-void TopgunEngine_v1_0::commitBackgroundChangeAndRepaint(const Common::Rect &rect) {
+void TopgunEngine_v1_0::commitBackgroundChangeAndRepaint(const Common::Rect32 &rect) {
 	if (_sceneSprite != 0) {
 		SpriteInfo info;
 		spriteLibrary()->spriteGetInfo(_sceneSprite, info);
 
-		Common::Rect area;
+		Common::Rect32 area;
 		if (info.visible != 0 && SpriteLibrary::intersectRects(info.boundingBox, rect, area)) {
-			display()->excludeClipRect(area);
+			display()->excludeClipRect(SpriteLibrary::narrowRect(area));
 			handlePaintMessage();
 			display()->resetClipRegion();
 			spriteLibrary()->spritePaint(_sceneSprite);
@@ -80,7 +80,7 @@ void TopgunEngine_v1_0::commitBackgroundChangeAndRepaint(const Common::Rect &rec
 	handlePaintMessage();
 }
 
-void TopgunEngine_v1_0::applyBackgroundToSpriteLib(uint16 bitmapId, Common::Rect *rectOut) {
+void TopgunEngine_v1_0::applyBackgroundToSpriteLib(uint16 bitmapId, Common::Rect32 *rectOut) {
 	_backgroundId = bitmapId;
 
 	if (bitmapId == 0) {
@@ -124,19 +124,22 @@ bool TopgunEngine_v1_0::setBackgroundFromBitmapResource(uint16 bitmapId) {
 	_screenBox = true;
 	syncBackgroundDimensions(bitmapId);
 
-	Common::Rect rect;
+	Common::Rect32 rect;
 	applyBackgroundToSpriteLib(bitmapId, &rect);
 	commitBackgroundChangeAndRepaint(rect);
 	return true;
 }
 
 void TopgunEngine_v1_0::copyAndPaintBackgroundRect(Common::Rect &rect) {
-	if (_fadeIn)
-		spriteLibrary()->spriteCopyRect(rect, _buffer2, _buffer1);
-	else
-		spriteLibrary()->spriteCopyRect(rect, _buffer1, _buffer2);
+	Common::Rect32 area = SpriteLibrary::widenRect(rect);
 
-	spriteLibrary()->spritePaintRect(rect, true);
+	if (_fadeIn)
+		spriteLibrary()->spriteCopyRect(area, _buffer2, _buffer1);
+	else
+		spriteLibrary()->spriteCopyRect(area, _buffer1, _buffer2);
+
+	rect = SpriteLibrary::narrowRect(area);
+	spriteLibrary()->spritePaintRect(area, true);
 }
 
 void TopgunEngine_v1_0::initDissolve() {
@@ -432,14 +435,14 @@ void TopgunEngine_v1_2::syncBackgroundDimensions(const byte *bitmap) {
 		_screenBox = true;
 }
 
-void TopgunEngine_v1_2::commitBackgroundChangeAndRepaint(const Common::Rect &rect) {
+void TopgunEngine_v1_2::commitBackgroundChangeAndRepaint(const Common::Rect32 &rect) {
 	if (_sceneSprite != 0 && _faded) {
 		SpriteInfo_v1_2 info;
 		spriteLib()->spriteGetInfo(_sceneSprite, info);
 
-		Common::Rect area;
+		Common::Rect32 area;
 		if (info.visible != 0 && SpriteLibrary::intersectRects(info.boundingBox, rect, area)) {
-			display()->excludeClipRect(area);
+			display()->excludeClipRect(SpriteLibrary::narrowRect(area));
 			handlePaintMessage();
 			display()->resetClipRegion();
 			spriteLib()->spritePaint(_sceneSprite);
@@ -452,7 +455,7 @@ void TopgunEngine_v1_2::commitBackgroundChangeAndRepaint(const Common::Rect &rec
 	handlePaintMessage();
 }
 
-void TopgunEngine_v1_2::applyBackgroundToSpriteLib(Common::Rect *rectOut) {
+void TopgunEngine_v1_2::applyBackgroundToSpriteLib(Common::Rect32 *rectOut) {
 	if (!display()->hasPalette() && _faded) {
 		if (_buffer1)
 			_buffer1 = utilsLibrary()->tgFree(_buffer1);
@@ -471,7 +474,7 @@ void TopgunEngine_v1_2::applyBackgroundToSpriteLib(Common::Rect *rectOut) {
 
 void TopgunEngine_v1_2::clearBackground() {
 	if (_version >= kVersionV1_2_12 && _tileMap) {
-		uint16 tileId = _tileMap->id;
+		int32 tileId = _tileMap->id;
 		uint16 tileType = kResV1_2_12Tile;
 		if (_version >= kVersionV2_0_1)
 			tileType = kResV2_0_1Tile;
@@ -493,8 +496,8 @@ void TopgunEngine_v1_2::clearBackground() {
 }
 
 void TopgunEngine_v1_2::setBackgroundFromBitmapResource(const byte *record) {
-	uint16 bitmapId = READ_LE_UINT16(record + 4);
-	uint16 alternativeId = READ_LE_UINT16(record + 6);
+	int32 bitmapId = readResourceField(record + 2 + scriptFieldSize());
+	int32 alternativeId = readResourceField(record + 2 + 2 * scriptFieldSize());
 
 	bool lowMemory = (_version >= kVersionV1_2_4) ? (readVariable(TG_HOST_V1_2_4_VARIABLE_LOMEM) != 0) : _flagLoMem;
 
@@ -556,7 +559,7 @@ void TopgunEngine_v1_2::setBackgroundFromBitmapResource(const byte *record) {
 	if (_version != kVersionV1_2_3_1)
 		syncBackgroundDimensions(_backgroundBitmap);
 
-	Common::Rect rect;
+	Common::Rect32 rect;
 	applyBackgroundToSpriteLib(&rect);
 	commitBackgroundChangeAndRepaint(rect);
 }
@@ -564,7 +567,7 @@ void TopgunEngine_v1_2::setBackgroundFromBitmapResource(const byte *record) {
 void TopgunEngine_v1_2::setSolidBackgroundColorPalette(uint32 color) {
 	syncBackgroundDimensions(nullptr);
 
-	Common::Rect rect;
+	Common::Rect32 rect;
 
 	spriteLib()->spriteSetBackground(nullptr, false, (_version >= kVersionV1_2_3_2) ? color : _solidColorEntry, &rect);
 
@@ -628,18 +631,18 @@ void TopgunEngine_v1_2::setSolidBackgroundColorBitmap(uint32 color) {
 
 	syncBackgroundDimensions(_backgroundBitmap);
 
-	Common::Rect rect;
+	Common::Rect32 rect;
 	applyBackgroundToSpriteLib(&rect);
 	commitBackgroundChangeAndRepaint(rect);
 }
 
 bool TopgunEngine_v1_2::setBackgroundWithWipeEffect(const byte *record) {
-	if (!_backgroundBitmap || READ_LE_UINT16(record + 2) != 0)
+	if (!_backgroundBitmap || readResourceField(record + 2) != 0)
 		return false;
 
-	uint16 bitmapId = READ_LE_UINT16(record + 4);
-	if ((_flagLoMem || _flagMode640) && READ_LE_UINT16(record + 6) != 0)
-		bitmapId = READ_LE_UINT16(record + 6);
+	int32 bitmapId = readResourceField(record + 2 + scriptFieldSize());
+	if ((_flagLoMem || _flagMode640) && readResourceField(record + 2 + 2 * scriptFieldSize()) != 0)
+		bitmapId = readResourceField(record + 2 + 2 * scriptFieldSize());
 
 	if (_version >= kVersionV1_2_3_2) {
 		byte *bitmap = static_cast<TopgunEngine_v1_2_4 *>(this)->loadBitmapResourceCopy(bitmapId);
@@ -649,6 +652,8 @@ bool TopgunEngine_v1_2::setBackgroundWithWipeEffect(const byte *record) {
 		uint16 paramsOffset = 0x0A;
 		if (_version >= kVersionV2_0_2)
 			paramsOffset = 0x0C;
+		if (is32Bit())
+			paramsOffset = 0x12;
 
 		executeWipeEffect(record + paramsOffset, bitmap, _backgroundBitmap);
 		utilsLibrary()->tgFree(bitmap);
@@ -727,16 +732,19 @@ void TopgunEngine_v1_2::o_setBackground(const byte *record) {
 }
 
 void TopgunEngine_v1_2::copyAndPaintBackgroundRect(Common::Rect &rect) {
+	Common::Rect32 area = SpriteLibrary::widenRect(rect);
+
 	if (_wipeEffectActive)
-		spriteLib()->spriteCopyRect(rect, _wipeOldBitmap, _wipeNewBitmap);
+		spriteLib()->spriteCopyRect(area, _wipeOldBitmap, _wipeNewBitmap);
 	else if (_fadeIn)
-		spriteLib()->spriteCopyRect(rect, _buffer1, _backgroundBitmap);
+		spriteLib()->spriteCopyRect(area, _buffer1, _backgroundBitmap);
 	else if (_version >= kVersionV1_2_1)
 		spriteLib()->spriteDibSet(_buffer1, rect.left, rect.top, (uint16)(rect.right - rect.left), (uint16)(rect.bottom - rect.top), 0);
 	else
-		spriteLib()->spriteCopyRect(rect, _backgroundBitmap, _buffer1);
+		spriteLib()->spriteCopyRect(area, _backgroundBitmap, _buffer1);
 
-	spriteLib()->spritePaintRect(rect, true);
+	rect = SpriteLibrary::narrowRect(area);
+	spriteLib()->spritePaintRect(area, true);
 }
 
 void TopgunEngine_v1_2::paintFrameBandsLeftRight(const Common::Rect &outer, const Common::Rect &inner) {
@@ -977,8 +985,8 @@ void TopgunEngine_v1_2::o_fadeInOut(const byte *record) {
 	if (!display()->hasPalette())
 		spriteLib()->spriteSetBkgTransparent(true);
 
-	uint16 steps = READ_LE_UINT16(record + 2);
-	if (steps < 1 || steps > TG_HOST_V1_2_FADE_STEPS)
+	int32 steps = readResourceField(record + 2);
+	if (steps == 0 || (uint32)steps > TG_HOST_V1_2_FADE_STEPS)
 		steps = TG_HOST_V1_2_FADE_STEPS;
 
 	uint16 fadeInOpcode = kOpV1_2FadeIn;
@@ -1062,19 +1070,19 @@ void TopgunEngine_v1_2_4::setBackgroundByMode(const byte *record) {
 	if (_version >= kVersionV1_2_9)
 		_solidBackground = false;
 
-	uint16 mode = READ_LE_UINT16(record + 2);
+	int32 mode = readResourceField(record + 2);
 
 	bool tileMode = false;
 
 	if (_version >= kVersionV1_2_12) {
 		if (mode == 3)
 			tileMode = true;
-		else if (mode == 0 && resourceLib()->resGetType(_file, operandValue(READ_LE_UINT16(record + 4))) != kResV1_2_12Bitmap)
+		else if (mode == 0 && resourceLib()->resGetType(_file, operandValue(readResourceField(record + 2 + scriptFieldSize()))) != kResV1_2_12Bitmap)
 			tileMode = true;
 	}
 
 	if (tileMode) {
-		uint16 tileId = READ_LE_UINT16(record + 4);
+		int32 tileId = readResourceField(record + 2 + scriptFieldSize());
 		uint16 tileType = kResV1_2_12Tile;
 		if (_version >= kVersionV2_0_1)
 			tileType = kResV2_0_1Tile;
@@ -1082,7 +1090,7 @@ void TopgunEngine_v1_2_4::setBackgroundByMode(const byte *record) {
 		if (!validateAndGetResourceByType(tileId, tileType))
 			return;
 
-		uint16 index = operandValue(tileId);
+		int32 index = operandValue(tileId);
 		if (!isRecordIndexValid(index, "setBackgroundByMode"))
 			return;
 
@@ -1108,6 +1116,9 @@ void TopgunEngine_v1_2_4::setBackgroundByMode(const byte *record) {
 
 		if (_version >= kVersionV2_0_2)
 			color = record[0x0A];
+
+		if (is32Bit())
+			color = record[0x10];
 
 		clearBackground();
 
@@ -1137,7 +1148,7 @@ void TopgunEngine_v1_2_4::setTileScreenRegion(bool repaint, TileBackground *tile
 	syncBackgroundDimensions(nullptr);
 	_screenBox = _scrollBoxWindowBox;
 
-	Common::Rect rect;
+	Common::Rect32 rect;
 
 	applyBackgroundToSpriteLib(&rect);
 
@@ -1145,35 +1156,35 @@ void TopgunEngine_v1_2_4::setTileScreenRegion(bool repaint, TileBackground *tile
 		commitBackgroundChangeAndRepaint(rect);
 }
 
-void TopgunEngine_v1_2_4::setScrollBox(const Common::Rect &box) {
+void TopgunEngine_v1_2_4::setScrollBox(const Common::Rect32 &box) {
 	spriteLib()->spriteSetScrollBox(&box);
 
 	_scrollBoxWindowBox = (box.right > box.left) || (box.top < box.bottom);
 	_screenBox = _scrollBoxWindowBox;
 }
 
-void TopgunEngine_v1_2_4::wipeEffectIrisRings(uint16 rings) {
+void TopgunEngine_v1_2_4::wipeEffectIrisRings(uint32 rings) {
 	if (rings == 0)
 		rings = 10;
 
-	uint16 rowsPerPass = (uint16)((_height + rings - 1) / rings);
+	uint32 rowsPerPass = (_height + rings - 1) / rings;
 
 	Common::Rect rect;
 	rect.left = 0;
 	rect.right = _width;
 
-	for (uint16 pass = 0; pass < rings; pass++) {
-		uint16 top = pass;
+	for (uint32 pass = 0; pass < rings; pass++) {
+		uint32 top = pass;
 
-		for (uint16 row = 0; row < rowsPerPass; row++) {
-			if (top > _height)
+		for (uint32 row = 0; row < rowsPerPass; row++) {
+			if ((int32)top > (int32)_height)
 				break;
 
-			rect.top = top;
+			rect.top = (int16)top;
 			rect.bottom = (int16)(top + 1);
 			copyAndPaintBackgroundRect(rect);
 
-			top = (uint16)(top + rings);
+			top = (uint32)wrapSize((int32)(top + rings));
 			spriteLib()->spriteAnimate();
 		}
 
@@ -1181,8 +1192,8 @@ void TopgunEngine_v1_2_4::wipeEffectIrisRings(uint16 rings) {
 	}
 }
 
-void TopgunEngine_v1_2_4::wipeEffectInterlacedRows(uint16 duration, uint16 count) {
-	uint16 stride = TG_HOST_V1_2_7_WIPE_ROWS_DEFAULT_COUNT;
+void TopgunEngine_v1_2_4::wipeEffectInterlacedRows(uint32 duration, uint32 count) {
+	uint32 stride = TG_HOST_V1_2_7_WIPE_ROWS_DEFAULT_COUNT;
 
 	if (count != 0)
 		stride = (_height >= count) ? count : _height;
@@ -1192,10 +1203,10 @@ void TopgunEngine_v1_2_4::wipeEffectInterlacedRows(uint16 duration, uint16 count
 		return;
 	}
 
-	uint16 step = (stride == 1) ? 1 : (uint16)(stride - 1);
-	uint16 phase = 0;
-	uint16 end = step;
-	uint16 interval = (uint16)(duration / (uint16)(_height / stride + stride - 1));
+	uint32 step = (stride == 1) ? 1 : stride - 1;
+	uint32 phase = 0;
+	uint32 end = step;
+	uint32 interval = duration / (_height / stride + stride - 1);
 	uint32 deadline = getEngineMillis();
 
 	Common::Rect rect;
@@ -1211,8 +1222,8 @@ void TopgunEngine_v1_2_4::wipeEffectInterlacedRows(uint16 duration, uint16 count
 
 		deadline += interval;
 
-		for (uint16 row = phase; row < end; row = (uint16)(row + step)) {
-			rect.top = row;
+		for (uint32 row = phase; row < end; row += step) {
+			rect.top = (int16)row;
 			rect.bottom = (int16)(row + 1);
 			copyAndPaintBackgroundRect(rect);
 			spriteLib()->spriteAnimate();
@@ -1223,15 +1234,15 @@ void TopgunEngine_v1_2_4::wipeEffectInterlacedRows(uint16 duration, uint16 count
 		if (phase < step)
 			phase++;
 		else
-			phase = (uint16)(phase + stride);
+			phase += stride;
 
-		uint16 sum = (uint16)(stride + end);
+		uint32 sum = stride + end;
 		end = (sum < _height) ? sum : _height;
 	}
 }
 
-void TopgunEngine_v1_2_4::wipeEffectSlideColumns(int16 direction, uint16 duration, uint16 steps) {
-	uint16 count = TG_HOST_V1_2_7_WIPE_SLIDE_DEFAULT_STEPS;
+void TopgunEngine_v1_2_4::wipeEffectSlideColumns(int16 direction, uint32 duration, uint32 steps) {
+	uint32 count = TG_HOST_V1_2_7_WIPE_SLIDE_DEFAULT_STEPS;
 
 	if (steps != 0)
 		count = (_width >= steps) ? steps : _width;
@@ -1241,16 +1252,16 @@ void TopgunEngine_v1_2_4::wipeEffectSlideColumns(int16 direction, uint16 duratio
 		return;
 	}
 
-	int16 stride = (int16)((_width / count) * direction);
-	uint16 left = 0;
-	int16 right = _width;
+	int32 stride = (int32)(_width / count) * direction;
+	uint32 left = 0;
+	int32 right = _width;
 
 	if (stride < 0)
-		left = (uint16)(_width + stride);
+		left = (uint32)wrapSize(_width + stride);
 	else
 		right = stride;
 
-	uint16 interval = duration / count;
+	uint32 interval = duration / count;
 	uint32 deadline = getEngineMillis();
 
 	Common::Rect rect;
@@ -1263,18 +1274,18 @@ void TopgunEngine_v1_2_4::wipeEffectSlideColumns(int16 direction, uint16 duratio
 		if (getEngineMillis() >= deadline) {
 			deadline += interval;
 			rect.left = (int16)left;
-			rect.right = right;
+			rect.right = (int16)right;
 			copyAndPaintBackgroundRect(rect);
-			left = (uint16)(left + stride);
-			right = (int16)(right + stride);
+			left = (uint32)wrapSize((int32)(left + stride));
+			right = wrapCoordinate(right + stride);
 		}
 
 		presentScreenAndWait();
 	}
 }
 
-void TopgunEngine_v1_2_4::wipeEffectSlideRows(int16 direction, uint16 duration, uint16 steps) {
-	uint16 count = TG_HOST_V1_2_7_WIPE_SLIDE_DEFAULT_STEPS;
+void TopgunEngine_v1_2_4::wipeEffectSlideRows(int16 direction, uint32 duration, uint32 steps) {
+	uint32 count = TG_HOST_V1_2_7_WIPE_SLIDE_DEFAULT_STEPS;
 
 	if (steps != 0)
 		count = (_height >= steps) ? steps : _height;
@@ -1284,16 +1295,16 @@ void TopgunEngine_v1_2_4::wipeEffectSlideRows(int16 direction, uint16 duration, 
 		return;
 	}
 
-	int16 stride = (int16)((_height / count) * direction);
-	uint16 top = 0;
-	int16 bottom = _height;
+	int32 stride = (int32)(_height / count) * direction;
+	uint32 top = 0;
+	int32 bottom = _height;
 
 	if (stride < 0)
-		top = (uint16)(_height + stride);
+		top = (uint32)wrapSize(_height + stride);
 	else
 		bottom = stride;
 
-	uint16 interval = duration / count;
+	uint32 interval = duration / count;
 	uint32 deadline = getEngineMillis();
 
 	Common::Rect rect;
@@ -1306,10 +1317,10 @@ void TopgunEngine_v1_2_4::wipeEffectSlideRows(int16 direction, uint16 duration, 
 		if (getEngineMillis() >= deadline) {
 			deadline += interval;
 			rect.top = (int16)top;
-			rect.bottom = bottom;
+			rect.bottom = (int16)bottom;
 			copyAndPaintBackgroundRect(rect);
-			top = (uint16)(top + stride);
-			bottom = (int16)(bottom + stride);
+			top = (uint32)wrapSize((int32)(top + stride));
+			bottom = wrapCoordinate(bottom + stride);
 		}
 
 		presentScreenAndWait();
@@ -1326,10 +1337,12 @@ void TopgunEngine_v1_2::executeWipeEffect(const byte *params, byte *newBitmap, b
 	if (_version >= kVersionV1_2_3_2)
 		sendMessage = spriteLib()->spriteSetSendMsg(0);
 
-	switch (READ_LE_UINT16(params)) {
+	int32 effect = readResourceField(params);
+
+	switch (effect) {
 	case 1:
 		if (_version >= kVersionV1_2_3_2)
-			static_cast<TopgunEngine_v1_2_4 *>(this)->wipeEffectIrisRings(READ_LE_UINT16(params + 2));
+			static_cast<TopgunEngine_v1_2_4 *>(this)->wipeEffectIrisRings(readResourceField(params + scriptFieldSize()));
 		break;
 
 	case 2:
@@ -1350,21 +1363,21 @@ void TopgunEngine_v1_2::executeWipeEffect(const byte *params, byte *newBitmap, b
 
 	case 6:
 		if (_version >= kVersionV1_2_7)
-			static_cast<TopgunEngine_v1_2_4 *>(this)->wipeEffectInterlacedRows(READ_LE_UINT16(params + TG_HOST_V1_2_7_WIPE_PARAMETER_DURATION), READ_LE_UINT16(params + TG_HOST_V1_2_7_WIPE_PARAMETER_COUNT));
+			static_cast<TopgunEngine_v1_2_4 *>(this)->wipeEffectInterlacedRows(readResourceField(params + TG_HOST_V1_2_7_WIPE_PARAMETER_DURATION * scriptFieldSize()), readResourceField(params + TG_HOST_V1_2_7_WIPE_PARAMETER_COUNT * scriptFieldSize()));
 
 		break;
 
 	case 7:
 	case 8:
 		if (_version >= kVersionV1_2_7)
-			static_cast<TopgunEngine_v1_2_4 *>(this)->wipeEffectSlideColumns((READ_LE_UINT16(params) == 7) ? -1 : 1, READ_LE_UINT16(params + TG_HOST_V1_2_7_WIPE_PARAMETER_DURATION), READ_LE_UINT16(params + TG_HOST_V1_2_7_WIPE_PARAMETER_COUNT));
+			static_cast<TopgunEngine_v1_2_4 *>(this)->wipeEffectSlideColumns((effect == 7) ? -1 : 1, readResourceField(params + TG_HOST_V1_2_7_WIPE_PARAMETER_DURATION * scriptFieldSize()), readResourceField(params + TG_HOST_V1_2_7_WIPE_PARAMETER_COUNT * scriptFieldSize()));
 
 		break;
 
 	case 9:
 	case 10:
 		if (_version >= kVersionV1_2_7)
-			static_cast<TopgunEngine_v1_2_4 *>(this)->wipeEffectSlideRows((READ_LE_UINT16(params) == 9) ? -1 : 1, READ_LE_UINT16(params + TG_HOST_V1_2_7_WIPE_PARAMETER_DURATION), READ_LE_UINT16(params + TG_HOST_V1_2_7_WIPE_PARAMETER_COUNT));
+			static_cast<TopgunEngine_v1_2_4 *>(this)->wipeEffectSlideRows((effect == 9) ? -1 : 1, readResourceField(params + TG_HOST_V1_2_7_WIPE_PARAMETER_DURATION * scriptFieldSize()), readResourceField(params + TG_HOST_V1_2_7_WIPE_PARAMETER_COUNT * scriptFieldSize()));
 
 		break;
 
