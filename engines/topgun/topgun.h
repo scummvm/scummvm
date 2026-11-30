@@ -134,6 +134,7 @@ protected:
 	ResourceLibrary *resourceLibrary() { return _resourceLibrary; }
 	SpriteLibrary *spriteLibrary() { return _spriteLibrary; }
 	Display *display() { return _display; }
+	void setScreenSize(uint16 width, uint16 height);
 
 	// Version
 	bool is32Bit() const { return _version >= kVersionV2_0_4; }

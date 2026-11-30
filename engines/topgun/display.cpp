@@ -34,12 +34,39 @@ static const byte kStaticColors[2 * TG_DISPLAY_NUM_STATIC_COLORS_PER_END][3] = {
 	{ 255, 255,   0 }, {   0,   0, 255 }, { 255,   0, 255 }, {   0, 255, 255 }, { 255, 255, 255 }
 };
 
-Display::Display(uint16 width, uint16 height) : _width(width), _height(height) {
+Display::Display(uint16 width, uint16 height) : _width(width), _height(height), _clientWidth(width), _clientHeight(height) {
 	memset(_logicalPalette, 0, sizeof(_logicalPalette));
 	memset(_screenPalette, 0, sizeof(_screenPalette));
 }
 
 Display::~Display() {
+}
+
+void Display::setExtents(int32 windowWidth, int32 windowHeight, int32 viewportWidth, int32 viewportHeight) {
+	if (windowWidth <= 0 || windowHeight <= 0 || viewportWidth <= 0 || viewportHeight <= 0) {
+		warning("Display::setExtents(): invalid extents %dx%d and %dx%d", windowWidth, windowHeight, viewportWidth, viewportHeight);
+		return;
+	}
+
+	_windowExtent = Common::Point32(windowWidth, windowHeight);
+	_viewportExtent = Common::Point32(viewportWidth, viewportHeight);
+}
+
+int32 Display::scaleValue(int32 value, int32 numerator, int32 denominator) {
+	int32 product = value * numerator;
+
+	if (product < 0)
+		return -((-product + denominator / 2) / denominator);
+
+	return (product + denominator / 2) / denominator;
+}
+
+Common::Point32 Display::scaleToViewport(const Common::Point32 &point) const {
+	return Common::Point32(scaleValue(point.x, _viewportExtent.x, _windowExtent.x), scaleValue(point.y, _viewportExtent.y, _windowExtent.y));
+}
+
+Common::Point32 Display::scaleToLogical(const Common::Point32 &point) const {
+	return Common::Point32(scaleValue(point.x, _windowExtent.x, _viewportExtent.x), scaleValue(point.y, _windowExtent.y, _viewportExtent.y));
 }
 
 void Display::getSystemPaletteEntries(byte *destination, uint16 first, uint16 count) const {
@@ -89,7 +116,9 @@ void Display::excludeClipRect(const Common::Rect &rect) {
 	if (rect.isEmpty())
 		return;
 
-	Common::Rect deviceRect = rect;
+	Common::Point32 topLeft = scaleToViewport(Common::Point32(rect.left, rect.top));
+	Common::Point32 bottomRight = scaleToViewport(Common::Point32(rect.right, rect.bottom));
+	Common::Rect deviceRect((int16)topLeft.x, (int16)topLeft.y, (int16)bottomRight.x, (int16)bottomRight.y);
 	deviceRect.translate(_viewportOrigin.x, _viewportOrigin.y);
 	_excludedRects.push_back(deviceRect);
 }
@@ -128,12 +157,13 @@ void Display::getVisibleRects(const Common::Rect &area, RectArray &visible) cons
 }
 
 void Display::putBitmapRows(int16 x, int16 y, uint16 width, uint16 height, const byte *pixels, uint16 pitch, const byte *colorTable) {
-	int originX = x + _viewportOrigin.x;
-	int originY = y + _viewportOrigin.y;
+	Common::Point32 origin = scaleToViewport(Common::Point32(x, y));
+	int originX = origin.x + _viewportOrigin.x;
+	int originY = origin.y + _viewportOrigin.y;
 	int left = MAX(originX, 0);
 	int top = MAX(originY, 0);
-	int right = MIN(originX + (int)width, (int)_width);
-	int bottom = MIN(originY + (int)height, (int)_height);
+	int right = MIN(originX + (int)width, (int)_clientWidth);
+	int bottom = MIN(originY + (int)height, (int)_clientHeight);
 
 	if (left >= right || top >= bottom)
 		return;
@@ -174,12 +204,16 @@ void Display::putBitmapRowsStretched(int16 x, int16 y, uint16 destinationWidth, 
 	if (destinationWidth == 0 || destinationHeight == 0 || sourceWidth == 0 || sourceHeight == 0)
 		return;
 
-	int originX = x + _viewportOrigin.x;
-	int originY = y + _viewportOrigin.y;
+	Common::Point32 first = scaleToViewport(Common::Point32(x, y));
+	Common::Point32 last = scaleToViewport(Common::Point32(x + destinationWidth, y + destinationHeight));
+	int width = last.x - first.x;
+	int height = last.y - first.y;
+	int originX = first.x + _viewportOrigin.x;
+	int originY = first.y + _viewportOrigin.y;
 	int left = MAX(originX, 0);
 	int top = MAX(originY, 0);
-	int right = MIN(originX + (int)destinationWidth, (int)_width);
-	int bottom = MIN(originY + (int)destinationHeight, (int)_height);
+	int right = MIN(originX + width, (int)_clientWidth);
+	int bottom = MIN(originY + height, (int)_clientHeight);
 
 	if (left >= right || top >= bottom)
 		return;
@@ -201,17 +235,17 @@ void Display::putBitmapRowsStretched(int16 x, int16 y, uint16 destinationWidth, 
 		const Common::Rect &piece = visible[i];
 
 		for (int row = piece.top; row < piece.bottom; row++) {
-			uint32 rowFromTop = (uint32)(row - originY) * sourceHeight / destinationHeight;
+			uint32 rowFromTop = (uint32)(row - originY) * sourceHeight / height;
 			const byte *source = pixels + (uint32)(sourceHeight - 1 - rowFromTop) * pitch;
 
 			if (singleByte) {
 				byte *destination = (byte *)_screen->getBasePtr(piece.left, row);
 				for (int column = 0; column < piece.width(); column++)
-					destination[column] = source[(uint32)(piece.left + column - originX) * sourceWidth / destinationWidth];
+					destination[column] = source[(uint32)(piece.left + column - originX) * sourceWidth / width];
 			} else {
 				uint32 *destination = (uint32 *)_screen->getBasePtr(piece.left, row);
 				for (int column = 0; column < piece.width(); column++)
-					destination[column] = colors[source[(uint32)(piece.left + column - originX) * sourceWidth / destinationWidth]];
+					destination[column] = colors[source[(uint32)(piece.left + column - originX) * sourceWidth / width]];
 			}
 		}
 
@@ -220,10 +254,16 @@ void Display::putBitmapRowsStretched(int16 x, int16 y, uint16 destinationWidth, 
 }
 
 void Display::scrollDevice(const Common::Rect &area, int16 deltaX, int16 deltaY) {
-	int left = MAX(area.left + _viewportOrigin.x, 0);
-	int top = MAX(area.top + _viewportOrigin.y, 0);
-	int right = MIN(area.right + _viewportOrigin.x, (int)_width);
-	int bottom = MIN(area.bottom + _viewportOrigin.y, (int)_height);
+	Common::Point32 topLeft = scaleToViewport(Common::Point32(area.left, area.top));
+	Common::Point32 bottomRight = scaleToViewport(Common::Point32(area.right, area.bottom));
+	Common::Point32 delta = scaleToViewport(Common::Point32(deltaX, deltaY));
+	deltaX = (int16)delta.x;
+	deltaY = (int16)delta.y;
+
+	int left = MAX((int)(topLeft.x + _viewportOrigin.x), 0);
+	int top = MAX((int)(topLeft.y + _viewportOrigin.y), 0);
+	int right = MIN((int)(bottomRight.x + _viewportOrigin.x), (int)_clientWidth);
+	int bottom = MIN((int)(bottomRight.y + _viewportOrigin.y), (int)_clientHeight);
 	if (left >= right || top >= bottom || (deltaX == 0 && deltaY == 0))
 		return;
 
@@ -247,7 +287,7 @@ void Display::scrollDevice(const Common::Rect &area, int16 deltaX, int16 deltaY)
 
 void Display::clearScreen() {
 	RectArray visible;
-	getVisibleRects(Common::Rect(0, 0, _width, _height), visible);
+	getVisibleRects(Common::Rect(0, 0, _clientWidth, _clientHeight), visible);
 
 	uint32 black = 0;
 	if (_screen->format.bytesPerPixel != 1)
@@ -259,7 +299,7 @@ void Display::clearScreen() {
 
 void Display::fillScreen(uint32 color) {
 	RectArray visible;
-	getVisibleRects(Common::Rect(0, 0, _width, _height), visible);
+	getVisibleRects(Common::Rect(0, 0, _clientWidth, _clientHeight), visible);
 
 	// The color is a palette index on a palette screen and a 0x00BBGGRR value otherwise
 	uint32 pixel = color;
@@ -351,6 +391,14 @@ void Display::selectDefaultPalette() {
 	_screen->setPalette(&_screenPalette[0][0], 0, TG_DISPLAY_NUM_STATIC_COLORS_PER_END);
 	_screen->setPalette(&_screenPalette[upperFirst][0], upperFirst, TG_DISPLAY_NUM_STATIC_COLORS_PER_END);
 	_logicalPaletteRealized = false;
+	_paletteChanged = true;
+}
+
+void Display::applyScreenPalette() {
+	if (_screen->format.bytesPerPixel != 1)
+		return;
+
+	_screen->setPalette(&_screenPalette[0][0], 0, TG_DISPLAY_NUM_PALETTE_ENTRIES);
 	_paletteChanged = true;
 }
 

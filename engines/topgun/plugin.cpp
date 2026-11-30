@@ -20,10 +20,13 @@
  */
 
 #include "common/archive.h"
+#include "common/config-manager.h"
 #include "common/endian.h"
+#include "common/events.h"
 #include "common/savefile.h"
 #include "common/system.h"
 #include "common/textconsole.h"
+#include "common/ustr.h"
 #include "common/util.h"
 
 #include "topgun/display.h"
@@ -149,9 +152,28 @@ public:
 	void audioSetMidiVolume(uint32 volume) override;
 	void addModuleReference(PluginBase *plugin) override;
 	void releaseModuleReference(PluginBase *plugin) override;
+	void windowSetCallback(Plugin32 *plugin) override;
+	bool windowIsZoomed() override;
+	void windowGetScreenSize(uint32 &width, uint32 &height) override;
+	void windowGetClientSize(uint32 &width, uint32 &height) override;
+	void windowSetPlacement(uint32 width, uint32 height, bool resizable) override;
+	void windowSetExtents(int32 windowWidth, int32 windowHeight, int32 viewportWidth, int32 viewportHeight) override;
+	void windowSetViewportOrigin(int32 x, int32 y) override;
+	void windowSetCaption(const Common::String &caption) override;
+	void windowClose() override;
+	void windowGenerateMouseMove() override;
+	void spriteSetStretch(int32 flag) override;
+	void setWindowBox(bool windowBox) override;
+	void updateBrowse() override;
+	void runScript(int32 script, int32 argument1, int32 argument2) override;
+	const char *getString(int32 id) override;
 
 private:
 	TopgunEngine_v1_2_4 *_engine;
+	Plugin32 *_windowPlugin = nullptr;
+	uint32 _windowWidth = 0;
+	uint32 _windowHeight = 0;
+	bool _windowZoomed = false;
 };
 
 MidiSequencer *EnginePluginHost32::audioOpenMidiDevice(bool &remapDrums) {
@@ -190,6 +212,94 @@ void EnginePluginHost32::releaseModuleReference(PluginBase *plugin) {
 			return;
 		}
 	}
+}
+
+void EnginePluginHost32::windowSetCallback(Plugin32 *plugin) {
+	_windowPlugin = plugin;
+}
+
+bool EnginePluginHost32::windowIsZoomed() {
+	return _windowZoomed;
+}
+
+void EnginePluginHost32::windowGetScreenSize(uint32 &width, uint32 &height) {
+	width = _engine->display()->width();
+	height = _engine->display()->height();
+}
+
+void EnginePluginHost32::windowGetClientSize(uint32 &width, uint32 &height) {
+	width = _windowWidth;
+	height = _windowHeight;
+}
+
+void EnginePluginHost32::windowSetPlacement(uint32 width, uint32 height, bool resizable) {
+	if (_windowZoomed)
+		return;
+
+	if (resizable && ConfMan.hasKey("maximized_window") && ConfMan.getBool("maximized_window")) {
+		_windowZoomed = true;
+		windowGetScreenSize(width, height);
+	} else if (width == 0 || height == 0 || (width == _windowWidth && height == _windowHeight)) {
+		return;
+	}
+
+	_windowWidth = width;
+	_windowHeight = height;
+	_engine->setScreenSize((uint16)width, (uint16)height);
+	_engine->invalidateScreen();
+
+	if (_windowPlugin)
+		_windowPlugin->hostWindowCallback(kPluginWindowSize, 0, (height << 16) | (width & 0xFFFF));
+}
+
+void EnginePluginHost32::windowSetExtents(int32 windowWidth, int32 windowHeight, int32 viewportWidth, int32 viewportHeight) {
+	_engine->display()->setExtents(windowWidth, windowHeight, viewportWidth, viewportHeight);
+}
+
+void EnginePluginHost32::windowSetViewportOrigin(int32 x, int32 y) {
+	_engine->display()->setViewportOrigin((int16)x, (int16)y);
+}
+
+void EnginePluginHost32::windowSetCaption(const Common::String &caption) {
+	g_system->setWindowCaption(Common::U32String(caption.c_str(), _engine->getTextCodePage()));
+}
+
+void EnginePluginHost32::windowClose() {
+	_engine->requestClose();
+}
+
+void EnginePluginHost32::windowGenerateMouseMove() {
+	Common::Point position = g_system->getEventManager()->getMousePos();
+
+	_engine->postMessage(kMsgV1_2MouseMove, 0, ((uint32)(uint16)position.y << 16) | (uint16)position.x);
+}
+
+void EnginePluginHost32::spriteSetStretch(int32 flag) {
+	_engine->spriteLib()->spriteSetStretch(flag);
+}
+
+void EnginePluginHost32::setWindowBox(bool windowBox) {
+	_engine->_screenBox = windowBox;
+}
+
+void EnginePluginHost32::updateBrowse() {
+	_engine->refreshHoverAtCursor();
+}
+
+void EnginePluginHost32::runScript(int32 script, int32 argument1, int32 argument2) {
+	byte record[TG_SCRIPT_V2_0_6_POSTED_RUN_SIZE] = {};
+
+	WRITE_LE_UINT32(record + 2, (uint32)script);
+	record[TG_SCRIPT_V2_0_6_CALL_FRAME_SLOTS] = TG_SCRIPT_V2_0_HOST_FRAME_SLOTS;
+	record[TG_SCRIPT_V2_0_6_CALL_COUNT] = 2;
+	WRITE_LE_UINT32(record + TG_SCRIPT_V2_0_6_CALL_HEADER_SIZE, (uint32)argument1);
+	WRITE_LE_UINT32(record + TG_SCRIPT_V2_0_6_CALL_HEADER_SIZE + 4, (uint32)argument2);
+
+	static_cast<TopgunEngine_v2_0 *>(_engine)->callScriptWithArguments(record);
+}
+
+const char *EnginePluginHost32::getString(int32 id) {
+	return _engine->getStringFromId((uint16)id);
 }
 
 EnginePluginHost::~EnginePluginHost() {
@@ -976,7 +1086,7 @@ PluginBase *createPlugin(const Common::String &name, PluginHost *host, const Top
 
 Plugin32 *createPlugin32(const Common::String &name, PluginServices32 *host) {
 	if (name.equalsIgnoreCase("TAMA7TH.R32"))
-		return new Tama7thPlugin(host);
+		return new Tama7thPlugin(host, name);
 
 	return nullptr;
 }

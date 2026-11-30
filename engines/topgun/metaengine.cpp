@@ -66,6 +66,17 @@ static const ADExtraGuiOptionsMap optionsList[] = {
 			0
 		}
 	},
+	{
+		GAMEOPTION_MAXIMIZED_WINDOW,
+		{
+			_s("Play in a maximized window"),
+			_s("Show the resizable window of the game maximized on an 800x600 screen instead of at its small size"),
+			"maximized_window",
+			false,
+			0,
+			0
+		}
+	},
 	AD_EXTRA_GUI_OPTIONS_TERMINATOR
 };
 

@@ -182,6 +182,12 @@ public:
 	virtual bool scriptHook(uint16 script, const uint16 *arguments) { return false; }
 };
 
+class Plugin32;
+
+enum PluginWindowMessage {
+	kPluginWindowSize = 5
+};
+
 class PluginServices32 {
 public:
 	virtual ~PluginServices32() {}
@@ -194,11 +200,29 @@ public:
 
 	virtual void addModuleReference(PluginBase *plugin) = 0;
 	virtual void releaseModuleReference(PluginBase *plugin) = 0;
+
+	virtual void windowSetCallback(Plugin32 *plugin) = 0;
+	virtual bool windowIsZoomed() = 0;
+	virtual void windowGetScreenSize(uint32 &width, uint32 &height) = 0;
+	virtual void windowGetClientSize(uint32 &width, uint32 &height) = 0;
+	virtual void windowSetPlacement(uint32 width, uint32 height, bool resizable) = 0;
+	virtual void windowSetExtents(int32 windowWidth, int32 windowHeight, int32 viewportWidth, int32 viewportHeight) = 0;
+	virtual void windowSetViewportOrigin(int32 x, int32 y) = 0;
+	virtual void windowSetCaption(const Common::String &caption) = 0;
+	virtual void windowClose() = 0;
+	virtual void windowGenerateMouseMove() = 0;
+
+	virtual void spriteSetStretch(int32 flag) = 0;
+	virtual void setWindowBox(bool windowBox) = 0;
+	virtual void updateBrowse() = 0;
+	virtual void runScript(int32 script, int32 argument1, int32 argument2) = 0;
+	virtual const char *getString(int32 id) = 0;
 };
 
 class Plugin32 : public PluginBase {
 public:
 	virtual int32 callFunction(int function, const int32 *arguments, uint32 count) = 0;
+	virtual int32 hostWindowCallback(uint32 message, uint32 wParam, uint32 lParam) { return 0; }
 };
 
 PluginBase *createPlugin(const Common::String &name, PluginHost *host, const TopgunEngine *engine);

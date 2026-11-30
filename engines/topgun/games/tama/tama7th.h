@@ -22,6 +22,7 @@
 #ifndef TOPGUN_GAMES_TAMA_TAMA7TH_H
 #define TOPGUN_GAMES_TAMA_TAMA7TH_H
 
+#include "common/formats/winexe_pe.h"
 #include "common/scummsys.h"
 #include "common/str.h"
 
@@ -30,7 +31,10 @@
 namespace Topgun {
 
 enum {
-	kTama7thMaxArguments = 5,
+	kTama7thMaxArguments = 6,
+	kTama7thStringTitle = 0x2010,
+	kTama7thMaxTitleLength = 255,
+	kTama7thMessageZoomed = 1,
 	kTama7thMaxIdleCallbacks = 2,
 	kTama7thMidiChannelCount = 16,
 	kTama7thMidiVoiceCount = 24,
@@ -83,11 +87,21 @@ struct Tama7thContext {
 
 	TamaIdleCallback idleCallbacks[kTama7thMaxIdleCallbacks] = {};
 	uint32 idleCallbackCount = 0;
+
+	bool windowAttached = false;
+	int32 activeScriptId = 0;
+	bool sizeMismatch = false;
+	uint32 canvasWidth = 0;
+	uint32 canvasHeight = 0;
+	uint32 maxViewportWidth = 0;
+	uint32 maxViewportHeight = 0;
+	bool lastZoomed = false;
+	uint32 dialogLanguage = 0;
 };
 
 class Tama7thPlugin : public Plugin32 {
 public:
-	Tama7thPlugin(PluginServices32 *host);
+	Tama7thPlugin(PluginServices32 *host, const Common::String &fileName);
 	~Tama7thPlugin() override;
 
 	bool init() override;
@@ -95,9 +109,12 @@ public:
 	int findFunction(const Common::String &name) const override;
 	int32 callFunction(int function, const int32 *arguments, uint32 count) override;
 	void tick() override;
+	int32 hostWindowCallback(uint32 message, uint32 wParam, uint32 lParam) override;
 
 private:
 	PluginServices32 *_host;
+	Common::String _fileName;
+	Common::PEResources _resources;
 	Tama7thContext *_context = nullptr;
 
 	// Lifecycle
@@ -138,6 +155,22 @@ private:
 	int32 volumeSetMidiVolume(int32 level);
 	int32 volumeGetMidiVolume();
 	int32 volumeGetMidiIncrements() const;
+
+	// Window
+	bool attachToParentWindow();
+	void detachFromParentWindow();
+	int32 windowShow(uint32 normalWidth, uint32 normalHeight, uint32 maxWidth, uint32 maxHeight, int32 script);
+	int32 windowShowFullScreen(int32 script);
+	void windowEnterFullScreen(int32 script);
+	void computeAspectConstrainedWindowSize(uint32 &width, uint32 &height) const;
+	void saveOrRestoreWindowPlacement(uint32 width, uint32 height);
+	void windowSetupNormalViewport();
+	void windowSetupStretchedViewport();
+	int32 windowClose();
+	int32 windowFlashTitleBar() const;
+	int32 windowGenerateMouseMove();
+	int32 windowRestore() const;
+	int32 windowSetName(int32 name);
 };
 
 } // End of namespace Topgun

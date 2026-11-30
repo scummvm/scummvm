@@ -51,6 +51,13 @@ public:
 	uint16 width() const { return _width; }
 	uint16 height() const { return _height; }
 
+	uint16 clientWidth() const { return _clientWidth; }
+	uint16 clientHeight() const { return _clientHeight; }
+	void setClientSize(uint16 width, uint16 height) {
+		_clientWidth = width;
+		_clientHeight = height;
+	}
+
 	bool hasPalette() const { return _hasPalette; }
 	void setHasPalette(bool hasPalette) { _hasPalette = hasPalette; }
 	void getSystemPaletteEntries(byte *destination, uint16 first, uint16 count) const;
@@ -69,6 +76,10 @@ public:
 		_windowOrigin.y = y;
 		setViewportOrigin(_clientViewportOrigin.x, _clientViewportOrigin.y);
 	}
+
+	void setExtents(int32 windowWidth, int32 windowHeight, int32 viewportWidth, int32 viewportHeight);
+	Common::Point32 scaleToViewport(const Common::Point32 &point) const;
+	Common::Point32 scaleToLogical(const Common::Point32 &point) const;
 
 	// Clip region
 	int saveClipState();
@@ -89,6 +100,7 @@ public:
 	void animateLogicalPalette(uint16 first, uint16 count, const byte *entries);
 	bool realizeLogicalPalette();
 	void selectDefaultPalette();
+	void applyScreenPalette();
 	bool isPaletteChanged() const { return _paletteChanged; }
 	void clearPaletteChanged() { _paletteChanged = false; }
 
@@ -96,14 +108,19 @@ private:
 	typedef Common::Array<Common::Rect> RectArray;
 
 	void getVisibleRects(const Common::Rect &area, RectArray &visible) const;
+	static int32 scaleValue(int32 value, int32 numerator, int32 denominator);
 
 	Graphics::Screen *_screen = nullptr;
 	uint16 _width;
 	uint16 _height;
+	uint16 _clientWidth;
+	uint16 _clientHeight;
 	bool _hasPalette = false;
 	Common::Point _viewportOrigin;
 	Common::Point _clientViewportOrigin;
 	Common::Point _windowOrigin;
+	Common::Point32 _windowExtent = Common::Point32(1, 1);
+	Common::Point32 _viewportExtent = Common::Point32(1, 1);
 	RectArray _excludedRects;
 	Common::Array<RectArray> _savedClipStates;
 	byte _logicalPalette[TG_DISPLAY_NUM_PALETTE_ENTRIES][TG_DISPLAY_PALETTE_ENTRY_SIZE];

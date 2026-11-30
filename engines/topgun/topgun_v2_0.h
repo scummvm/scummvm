@@ -310,6 +310,7 @@ enum ScriptOpcode_v2_0 {
 
 class TopgunEngine_v2_0 : public TopgunEngine_v1_2_4 {
 	friend class EnginePluginHost;
+	friend class EnginePluginHost32;
 	friend class ResourceLibrary_v1_2_4;
 	friend class TopgunEngine_v1_2;
 	friend class TopgunEngine_v1_2_4;

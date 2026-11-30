@@ -557,6 +557,7 @@ protected:
 	void callRubberBandScript();
 	bool updateSpriteHoverFromPoint(int32 x, int32 y);
 	void postSpriteLeaveScript();
+	void refreshHoverAtCursor();
 
 	// Timers and collisions
 	void serviceCollisionPairs();

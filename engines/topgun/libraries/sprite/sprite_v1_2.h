@@ -250,6 +250,7 @@ public:
 	void spriteSetClipBox(const Common::Rect32 *box);
 	virtual bool spriteSetZoom(uint16 factor, int32 panX, int32 panY);
 	void spriteSetStretch(int32 flag);
+	bool getSpriteStretchEnabled() const { return _stretch; }
 
 	// Messages
 	virtual bool spriteSendMessage(uint16 sprite, uint16 count, const int32 *words);

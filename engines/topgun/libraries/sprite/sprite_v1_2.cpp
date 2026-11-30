@@ -530,7 +530,7 @@ bool SpriteLibrary_v1_2::spriteInitLibrary(uint16 mode) {
 	_syncFlag = 0;
 	_zoomActive = false;
 	_stretch = false;
-	_zoomFactor = 0;
+	_zoomFactor = (_engine->_version >= kVersionV2_0_6) ? 1 : 0;
 	_zoomOffsetX = 0;
 	_zoomOffsetY = 0;
 	_rubberBandActive = false;

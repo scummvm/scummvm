@@ -564,6 +564,9 @@ void TopgunEngine_v1_2::transformPointForDisplayZoom(Common::Point32 &point) {
 	point.x = wrapCoordinate(point.x - display()->viewportOrigin().x);
 	point.y = wrapCoordinate(point.y - display()->viewportOrigin().y);
 
+	if (_version >= kVersionV2_0_6 && spriteLib()->getSpriteStretchEnabled())
+		point = display()->scaleToLogical(point);
+
 	if (_displayZoomActive && _displayZoomMode != 0) {
 		int32 mode = signedValue(_displayZoomMode);
 		int32 half = mode / 2;
@@ -1869,6 +1872,24 @@ void TopgunEngine_v1_2_4::postSpriteLeaveScript() {
 	}
 
 	_hoverSprite = 0;
+}
+
+void TopgunEngine_v1_2_4::refreshHoverAtCursor() {
+	if (_cursorMode == TG_HOST_V1_2_CURSOR_MODE_HIDDEN) {
+		if (_hoverSprite != 0)
+			postSpriteLeaveScript();
+
+		return;
+	}
+
+	Common::Point32 cursor = g_system->getEventManager()->getMousePos();
+	transformPointForDisplayZoom(cursor);
+
+	if (_hoverSpriteScript != 0)
+		updateSpriteHoverFromPoint(cursor.x, cursor.y);
+
+	if (_numHoverRegions != 0)
+		updateHoverRegionFromPoint(cursor.x, cursor.y);
 }
 
 void TopgunEngine_v1_2_4::o_getKeyState(const byte *record) {

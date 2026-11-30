@@ -49,6 +49,7 @@ MODULE_OBJS = \
 	games/scrolltext.o \
 	games/tama/tama7th.o \
 	games/tama/tama7th_midi.o \
+	games/tama/tama7th_window.o \
 	games/virgil/re.o \
 	games/virgil/refengine.o \
 	games/virgil/wordlist.o \

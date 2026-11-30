@@ -19,6 +19,7 @@
  *
  */
 
+#include "common/path.h"
 #include "common/textconsole.h"
 
 #include "topgun/games/tama/tama7th.h"
@@ -154,7 +155,7 @@ static const char *const kTama7thFunctionNames[kFunctionCount] = {
 	"Window_ShowFullScreen"
 };
 
-Tama7thPlugin::Tama7thPlugin(PluginServices32 *host) : _host(host) {
+Tama7thPlugin::Tama7thPlugin(PluginServices32 *host, const Common::String &fileName) : _host(host), _fileName(fileName) {
 }
 
 Tama7thPlugin::~Tama7thPlugin() {
@@ -166,6 +167,9 @@ bool Tama7thPlugin::init() {
 		addOrReleaseSelfReference(false);
 		return true;
 	}
+
+	if (!_resources.loadFromEXE(Common::Path(_fileName)))
+		return false;
 
 	_context = new Tama7thContext();
 
@@ -203,11 +207,14 @@ int32 Tama7thPlugin::callFunction(int function, const int32 *arguments, uint32 c
 	switch (function) {
 	case kFunctionVolumeSetWaveVolume:
 	case kFunctionVolumeSetMidiVolume:
+	case kFunctionWindowFlashTitleBar:
+	case kFunctionWindowSetName:
 		expected = 1;
 		break;
 	case kFunctionMidiStopNote:
 	case kFunctionMidiPlayPitchBend:
 	case kFunctionMidiPlaySetChannels:
+	case kFunctionWindowShowFullScreen:
 		expected = 2;
 		break;
 	case kFunctionMidiPlayController:
@@ -215,6 +222,9 @@ int32 Tama7thPlugin::callFunction(int function, const int32 *arguments, uint32 c
 		break;
 	case kFunctionMidiPlayNote:
 		expected = 5;
+		break;
+	case kFunctionWindowShow:
+		expected = 6;
 		break;
 	}
 
@@ -253,6 +263,20 @@ int32 Tama7thPlugin::callFunction(int function, const int32 *arguments, uint32 c
 		return volumeGetMidiVolume();
 	case kFunctionVolumeGetMidiIncrements:
 		return volumeGetMidiIncrements();
+	case kFunctionWindowClose:
+		return windowClose();
+	case kFunctionWindowFlashTitleBar:
+		return windowFlashTitleBar();
+	case kFunctionWindowGenerateMouseMove:
+		return windowGenerateMouseMove();
+	case kFunctionWindowRestore:
+		return windowRestore();
+	case kFunctionWindowSetName:
+		return windowSetName(values[0]);
+	case kFunctionWindowShow:
+		return windowShow(values[0], values[1], values[2], values[3], values[5]);
+	case kFunctionWindowShowFullScreen:
+		return windowShowFullScreen(values[1]);
 	}
 
 	warning("Tama7thPlugin::callFunction(): the function '%s' is not implemented", kTama7thFunctionNames[function]);
@@ -274,7 +298,7 @@ bool Tama7thPlugin::initializeContext() {
 	if (_context->initialized)
 		return true;
 
-	_context->initialized = midiInit();
+	_context->initialized = midiInit() && attachToParentWindow();
 
 	return _context->initialized;
 }
@@ -295,6 +319,7 @@ void Tama7thPlugin::shutdownContext() {
 		return;
 
 	midiShutdown();
+	detachFromParentWindow();
 
 	_context->initialized = false;
 }

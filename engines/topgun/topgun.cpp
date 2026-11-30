@@ -46,6 +46,9 @@ TopgunEngine::TopgunEngine(OSystem *syst, const ADGameDescription *gameDesc, int
 
 	bool hiRes = ConfMan.hasKey("screen_800x600") && ConfMan.getBool("screen_800x600");
 
+	if (getGameId() == "tamagotchi")
+		hiRes = true;
+
 	_utilsLibrary = new UtilsLibrary(this);
 
 	// The engines from version 2 on create their own libraries
@@ -151,6 +154,19 @@ Common::Error TopgunEngine::run() {
 		mainLoop();
 
 	return Common::kNoError;
+}
+
+void TopgunEngine::setScreenSize(uint16 width, uint16 height) {
+	if (width == _screen->w && height == _screen->h)
+		return;
+
+	Graphics::PixelFormat format = _screen->format;
+	initGraphics(width, height, &format);
+
+	_screen->clearDirtyRects();
+	_screen->create(width, height, format);
+	_display->setClientSize(width, height);
+	_display->applyScreenPalette();
 }
 
 Common::Error TopgunEngine::syncGame(Common::Serializer &s) {

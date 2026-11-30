@@ -1085,8 +1085,14 @@ void SpriteLibrary_v1_2_4::compositeMultipartIntoSprite(uint16 sprite, uint16 ot
 void SpriteLibrary_v1_2_4::spriteScreenShake(int32 deltaX, int32 deltaY) {
 	Display *display = engine()->display();
 
-	int32 clientWidth = _engine->wrapCoordinate(display->width());
-	int32 clientHeight = _engine->wrapCoordinate(display->height());
+	int32 clientWidth = _engine->wrapCoordinate(display->clientWidth());
+	int32 clientHeight = _engine->wrapCoordinate(display->clientHeight());
+
+	if (_engine->_version >= kVersionV2_0_6) {
+		clientWidth++;
+		clientHeight++;
+	}
+
 	int32 widthDifference = _engine->wrapCoordinate(clientWidth - _clipRect.right + _clipRect.left - 1);
 	int32 heightDifference = _engine->wrapCoordinate(clientHeight - _clipRect.bottom + _clipRect.top - 1);
 
