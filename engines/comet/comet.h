@@ -318,6 +318,8 @@ public:
 	int16 randomValue(int maxValue);
 
 	void drawBubble(int x1, int y1, int x2, int y2);
+	void beep();
+	int _beepCount;
 	void setText(byte *text);
 	void resetTextValues();
 	void drawDialogTextBubbles();

@@ -2324,9 +2324,12 @@ int GuiSaveLoadMenu::run() {
 			break;
 		}
 
-		// When loading only allow to select entries which are actually occupied...
-		if (saveLoadMenuStatus == 1 && !_asSaveMenu && _savegames[selectedItem].description.size() == 0)
+		// An empty slot cannot be loaded and a save needs a name (the original beeps)
+		if (saveLoadMenuStatus == 1 && _savegames[selectedItem].description.size() == 0) {
 			saveLoadMenuStatus = 0;
+			if (_asSaveMenu)
+				_vm->beep();
+		}
 
 		_vm->_input->waitForKeys();
 

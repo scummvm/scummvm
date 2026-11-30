@@ -246,6 +246,7 @@ Common::Error CometEngine::run() {
 
 	// Init vars
 	_gameLoopCounter = 0;
+	_beepCount = 0;
 	_textColorFlag = 0;
 
 	_prevModuleNumber = -1;

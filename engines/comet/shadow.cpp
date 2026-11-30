@@ -28,6 +28,8 @@
 #include "graphics/primitives.h"
 #include "graphics/surface.h"
 
+#include "audio/softsynth/pcspk.h"
+
 #include "comet/comet.h"
 #include "comet/pacing.h"
 #include "comet/actor.h"
@@ -1213,6 +1215,18 @@ int CometEngine::handleMap() {
 void CometEngine::openConsole() {
 	_console->attach();
 	_console->onFrame();
+}
+
+void CometEngine::beep() {
+	// The original prints the bell character: DOS sounds the PC speaker at about 904 Hz for a third of a second and the game waits for it
+	++_beepCount;
+	Audio::PCSpeaker speaker;
+	const bool sounding = speaker.init();
+	if (sounding)
+		speaker.play(Audio::PCSpeaker::kWaveFormSquare, 904, 333);
+	_system->delayMillis(333);
+	if (sounding)
+		speaker.quit();
 }
 
 void CometEngine::delayMillis(int ms) {
