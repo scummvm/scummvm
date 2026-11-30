@@ -27,6 +27,7 @@
 #include "ngi/gameloader.h"
 #include "ngi/objects.h"
 #include "ngi/anihandler.h"
+#include "ngi/fullpipe/achievements.h"
 #include "ngi/statics.h"
 #include "ngi/fullpipe/chaptermanager.h"
 #include "ngi/guimanager.h"
@@ -389,7 +390,10 @@ void Notebook::showHint(int index) {
 
 	// The hints cost the achievements ACHIEVEMENT_HELPLESS_CHAPTER_n and ACHIEVEMENT_HELPLESS_FINISH points
 	// (CAchievementsManager::BlockActivatingCounter, 50 in chapter 1 and 100 later)
-	warnOnce("CAchievementsManager::BlockActivatingCounter: achievements are not ported");
+	const int chapter = g_ngi->_chapterManager->getActiveChapter();
+	const int blocked = chapter == 1 ? 50 : 100;
+	g_ngi->_achievementsManager->blockActivatingCounter(Common::String::format("ACHIEVEMENT_HELPLESS_CHAPTER_%d", chapter), blocked);
+	g_ngi->_achievementsManager->blockActivatingCounter("ACHIEVEMENT_HELPLESS_FINISH", blocked);
 	// (and reports the hint to its analytics)
 
 	task->showHint(index);
@@ -470,6 +474,8 @@ void Notebook::onShow() {
 	if (!_texts.load(directory) || !_headingFont.load(fonts.join("task_dlg_29.fnt")) || !_font.load(fonts.join("task_dlg_25.fnt")) ||
 			!_hintFont.load(fonts.join(_russian ? "task_dlg_19.fnt" : "task_dlg_17_smile.fnt")))
 		warning("Could not load the texts or fonts of the notebook");
+	if (!_bookmarkFont.load(fonts.join("task_dlg_17.fnt")) || !_bookmarkLabelFont.load(fonts.join("task_dlg_16.fnt")))
+		warning("Could not load the fonts of the bookmarks of the notebook");
 
 	// (the original scrolls the inventory out of the way here, CInventoryController::ScrollOut)
 	_current = -1;
@@ -798,34 +804,69 @@ void Notebook::text(const BitmapFont &font, const Common::Rect &bounds, const Co
 }
 
 
-// CNotebookController::RenderBookMarks. The labels of the tabs are printed rotated by a quarter turn in the original;
-// they are not drawn here, only the numbers (horizontally).
+// CNotebookController::RenderBookMarks (159DC4): task numbers, "Task" label, check marks
 void Notebook::renderBookmarks() const {
-	const Notebook &notebook = *this;
-	bool green = false;
-	for (int pass = 0; pass < 2; pass++) { // the tab that is open on top
-		for (uint i = 0; i < notebook._tasks.size(); i++) {
-			const bool selected = (int)i == notebook._current && notebook._page == Notebook::kPageTask;
-			if (selected != (pass == 1))
-				continue;
-			int picture = kPicBookmark;
-			if (selected) {
-				picture = kPicBookmarkActive;
-			} else if (notebook._page == Notebook::kPageTask && green) {
-				picture = kPicBookmarkGreen;
-			}
-			if (!selected && notebook._page == Notebook::kPageTask)
-				green = !green;
-			const int x = 60;
-			const int y = 117 + 45 * i;
-			blit(picture, x, y);
-			if (notebook._tasks[i]->_state == Task::kStateClosed) {
-				const int offset = selected ? 8 : ((notebook._current == -1 || (int)i <= notebook._current) ? 6 : 75);
-				blit(kPicCheck, x + 8, y + offset);
-			}
-			const Dims bookmark = size(picture);
-			text(_font, Common::Rect(x, y, x + bookmark.x, y + bookmark.y), Common::String::format("%d", i + 1));
+	const int count = (int)_tasks.size();
+	const bool plain = _page == kPageBuy || _page == kPageCatalog; // pages without an open tab
+
+	// the pictures of the bookmarks: the tabs that are not open alternate between the two pictures
+	int pictures[64];
+	int depth[64];
+	if (count > 64)
+		return;
+	bool alternate = false;
+	for (int i = 0; i < count; i++) {
+		if (i == _current) {
+			pictures[i] = plain ? kPicBookmark : kPicBookmarkActive;
+		} else {
+			pictures[i] = (alternate && !plain) ? kPicBookmarkGreen : kPicBookmark;
+			alternate = !alternate;
 		}
+		depth[i] = _current == -1 ? 0 : (i >= _current ? i - _current : _current - i);
+	}
+	for (int z = count; z >= 0; z--) { // the scene draws the greater z first
+		for (int i = 0; i < count; i++) {
+			if (depth[i] == z)
+				blit(pictures[i], kBookmarkX, kBookmarkY + kBookmarkStep * i);
+		}
+	}
+
+	const Dims check = size(kPicCheck);
+	const bool german = g_ngi->getResourceLocale() == Common::String("de");
+	const bool russian = _russian;
+	const BitmapFont &labelFont = german ? _bookmarkLabelFont : _bookmarkFont;
+	for (int i = 0; i < count; i++) {
+		const float x = kBookmarkX;
+		const float y = kBookmarkY + kBookmarkStep * i;
+		Common::String label;
+		float offset;
+		if ((_current == -1 && i == count - 1) || _current == i) {
+			label = _texts.getText("STR_TASK_CONTROLLER");
+			offset = 8.0f;
+		} else if (i <= _current || _current == -1) {
+			offset = 6.0f;
+		} else {
+			offset = 75.0f;
+		}
+		const float checkX = x + 8.0f;
+		const float checkY = y + offset;
+		const int labelGap = i == 0 ? 5 : (russian ? 5 : 0);
+
+		float numberWidth;
+		float numberHeight;
+		const Common::String number = Common::String::format("%d", i + 1);
+		_bookmarkFont.getTextSize(number, numberWidth, numberHeight);
+		const float numberX = (checkX + check.x * 0.5f) - numberHeight * 0.5f - (russian ? 4 : 0);
+		const float numberY = (checkY + check.y * 0.5f) + numberWidth * 0.5f;
+		float labelWidth;
+		float labelHeight;
+		labelFont.getTextSize(label, labelWidth, labelHeight);
+		const float labelY = (numberY + labelGap) + labelWidth;
+		const float quarterTurn = -1.5707964f;
+		_bookmarkFont.printRotate(g_ngi->_backgroundSurface, number, numberX, numberY, quarterTurn);
+		labelFont.printRotate(g_ngi->_backgroundSurface, label, x + 12.0f, labelY, quarterTurn);
+		if (_tasks[i]->_state == Task::kStateClosed)
+			blit(kPicCheck, (int)checkX, (int)checkY);
 	}
 }
 

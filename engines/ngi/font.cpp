@@ -385,6 +385,98 @@ void BitmapFont::printLine(Graphics::ManagedSurface &target, const Common::Strin
 	}
 }
 
+// CFont::GetTextSize (F9CCC): width = advances + kerning to the next letter, height = tallest
+void BitmapFont::getTextSize(const Common::String &text, float &width, float &height) const {
+	width = 0;
+	height = 0;
+	for (uint i = 0; i < text.size(); i++) {
+		width += getCharAdvance((byte)text[i]) + (i + 1 < text.size() ? getKerningOffset((byte)text[i], (byte)text[i + 1]) : 0);
+		height = MAX<float>(height, getBoundingBox((byte)text[i]).bottom + 2 * _outline + _spacing.y);
+	}
+}
+
+static int roundAwayFromZero(float value) {
+	return (int)(value + (value < 0.0f ? -0.5f : 0.5f));
+}
+
+// CFont::PrintRotate (FA358), PrintCharRotate (F9880), CRender::DrawFontQuadRotate (11E16C):
+// glyph quad corners turned about the text start (CalcRotatePoints), plain 2D rotation + pivot
+void BitmapFont::printRotate(Graphics::ManagedSurface &target, const Common::String &text, float x, float y, float angle) const {
+	const float cosine = cosf(angle);
+	const float sine = sinf(angle);
+	const Common::Point wide = &target == &g_ngi->_backgroundSurface ? Common::Point(g_ngi->_wideOfs, 0) : Common::Point();
+	float advance = 0;
+	for (uint i = 0; i < text.size(); i++) {
+		const int kerning = i ? getKerningOffset((byte)text[i - 1], (byte)text[i]) : 0;
+		const Glyph &g = glyph((byte)text[i]);
+		const Bitmap *bitmap = g.source.isEmpty() ? nullptr : _pages[g.page]->getPixelData();
+		if (bitmap && bitmap->_surface) {
+			const Graphics::ManagedSurface &page = *bitmap->_surface;
+			const int left = roundAwayFromZero(x + advance + g.offset.x + kerning);
+			const int top = roundAwayFromZero(y + g.offset.y);
+			const int width = g.source.width();
+			const int height = g.source.height();
+
+			// the bounding box of the turned quad
+			float minX = 1e9f;
+			float minY = 1e9f;
+			float maxX = -1e9f;
+			float maxY = -1e9f;
+			for (int corner = 0; corner < 4; corner++) {
+				const float dx = left + (corner & 1 ? width : 0) - x;
+				const float dy = top + (corner & 2 ? height : 0) - y;
+				const float rx = dx * cosine - dy * sine + x;
+				const float ry = dx * sine + dy * cosine + y;
+				minX = MIN(minX, rx);
+				maxX = MAX(maxX, rx);
+				minY = MIN(minY, ry);
+				maxY = MAX(maxY, ry);
+			}
+			const int boxLeft = (int)floorf(minX);
+			const int boxTop = (int)floorf(minY);
+			const int boxWidth = (int)ceilf(maxX) - boxLeft;
+			const int boxHeight = (int)ceilf(maxY) - boxTop;
+			if (boxWidth > 0 && boxHeight > 0) {
+				Graphics::ManagedSurface turned(boxWidth, boxHeight, Graphics::PixelFormat::createFormatARGB32());
+				turned.fillRect(Common::Rect(boxWidth, boxHeight), 0);
+				byte palette[256 * 3];
+				if (page.format.isCLUT8())
+					page.grabPalette(palette, 0, 256);
+				for (int v = 0; v < boxHeight; v++) {
+					for (int u = 0; u < boxWidth; u++) {
+						// the pixel of the glyph that lands on the center of this one
+						const float dx = boxLeft + u + 0.5f - x;
+						const float dy = boxTop + v + 0.5f - y;
+						const int sx = (int)floorf(dx * cosine + dy * sine + x - left);
+						const int sy = (int)floorf(-dx * sine + dy * cosine + y - top);
+						if (sx < 0 || sy < 0 || sx >= width || sy >= height)
+							continue;
+						const int px = g.source.left + sx;
+						const int py = g.source.top + sy;
+						byte a = 255, r, gr, b;
+						if (page.format.isCLUT8()) {
+							const byte index = *(const byte *)page.getBasePtr(px, py);
+							if (page.hasTransparentColor() && index == page.getTransparentColor())
+								continue;
+							r = palette[index * 3];
+							gr = palette[index * 3 + 1];
+							b = palette[index * 3 + 2];
+						} else {
+							uint32 pixel = page.format.bytesPerPixel == 4 ? *(const uint32 *)page.getBasePtr(px, py) : *(const uint16 *)page.getBasePtr(px, py);
+							page.format.colorToARGB(pixel, a, r, gr, b);
+						}
+						if (!a)
+							continue;
+						*(uint32 *)turned.getBasePtr(u, v) = turned.format.ARGBToColor(a, r, gr, b);
+					}
+				}
+				target.blitFrom(turned, Common::Point(boxLeft, boxTop) + wide);
+			}
+		}
+		advance += getCharAdvance((byte)text[i]) + kerning;
+	}
+}
+
 void BitmapFont::printAligned(Graphics::ManagedSurface &target, const Common::String &line, float x, float y, int align, float width) const {
 	const float lineSize = lineWidth(line);
 	float spaceExtra = 0;

@@ -54,6 +54,10 @@ public:
 	void drawCentered(Graphics::ManagedSurface &target, const Common::Rect &bounds, const Common::String &text) const;
 	/** CFont::Print with the vertical alignment */
 	void print(Graphics::ManagedSurface &target, const Common::String &text, float x, float y, float width, float height, int align, int verticalAlign) const;
+	/** CFont::GetTextSize (one line, extra spacing 0) */
+	void getTextSize(const Common::String &text, float &width, float &height) const;
+	/** CFont::PrintRotate: one line, turned by the angle (radians) about (x, y) */
+	void printRotate(Graphics::ManagedSurface &target, const Common::String &text, float x, float y, float angle) const;
 	/** CFont::PrintAligned: one line, x is its left, right or center */
 	void printAligned(Graphics::ManagedSurface &target, const Common::String &line, float x, float y, int align, float width) const;
 
