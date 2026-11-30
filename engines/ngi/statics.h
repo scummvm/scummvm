@@ -275,7 +275,9 @@ public:
 	void setTargetFrame(int val) { _targetFrame = val; }
 	void adjustSomeXY();
 	void stopCutMovement(const Common::Point &pending);
-	void stopMovementToPrev(bool keepSounds);
+	/** CAniObject::StopMovementToPrev (F10F4); `exact` is the original way, not the default:
+	 *  it moved the tutorial man by 440 pixels (movement 11015) */
+	void stopMovementToPrev(bool keepSounds, bool exact = false);
 
 	/** CAniObject::StartMovement (F0D46); cycled, reverse, startFrame are START_MOVEMENT attributes */
 	bool startMovement(int movementId, int messageQueueId, int dynPhaseIdx, bool mirror = false, bool cycled = false, bool reverse = false, int startFrame = -1);
@@ -301,7 +303,8 @@ public:
 	void setSpeed(int speed);
 
 	void updateStepPos();
-	void stopMovement();
+	/** CAniObject::StopMovement(bool) (F0F28); keepSounds skips sounds and phase commands */
+	void stopMovement(bool keepSounds = false);
 	/** CAniObject::IsSlidingEnd (F0EEE); the end point test for cycled movements is not ported */
 	bool isSlidingEnd(float endX, float endY) const;
 	Common::Point *calcNextStep(Common::Point *point);
@@ -321,6 +324,12 @@ public:
 	bool fastStartMovement(int movementId, bool reverse);
 	/** CAniObject::MoveToStatic (F1B0C), Android; moveToStatic(int) is the Windows version */
 	void moveToStaticChain(int staticsId);
+	/** CAniObject::GetLinkedMovements (F1770): a new queue (caller owns it), null while moving */
+	MessageQueue *getLinkedMovements(int fromStaticsId, int toStaticsId);
+	/** CAniObject::IsExistLinkedMovements (F1ED8) */
+	bool isExistLinkedMovements(int fromStaticsId, int toStaticsId);
+	/** the search of GetLinkedMovements, IsExistLinkedMovements and MoveToStatic */
+	bool findLinkedChain(int fromStaticsId, int toStaticsId, Common::Array<Movement *> &chain);
 	/** CAniObject::FindMovementsBeginStatic (F15EC) */
 	Common::Array<Movement *> findMovementsBeginStatic(int excludedMovementId, int fromStaticsId, int toStaticsId, Common::Array<Movement *> visited, bool ignoreLink);
 

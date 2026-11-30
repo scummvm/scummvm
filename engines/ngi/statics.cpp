@@ -1071,7 +1071,7 @@ Common::Point *AniObject::calcNextStep(Common::Point *pRes) {
 	return pRes;
 }
 
-void AniObject::stopMovement() {
+void AniObject::stopMovement(bool keepSounds) {
 	debugC(2, kDebugAnimation, "AniObject::stopMovement()");
 
 	if (!(_flags & 1))
@@ -1092,12 +1092,15 @@ void AniObject::stopMovement() {
 			if (reversed) {
 				while (_movement->_curFrame > 0) {
 					_movement->gotoPrevFrame(mirror);
-					_movement->_curPhase->enter(_id);
+					if (!keepSounds)
+						_movement->_curPhase->enter(_id);
 				}
 			} else if (_targetFrame < 0) {
 				const int endFrame = (int)_movement->_phases.size() - 1;
-				while (_movement->_curFrame < endFrame && _movement->setNext(nullptr, nullptr, mirror))
-					_movement->_curPhase->enter(_id);
+				while (_movement->_curFrame < endFrame && _movement->setNext(nullptr, nullptr, mirror)) {
+					if (!keepSounds)
+						_movement->_curPhase->enter(_id);
+				}
 			} else if (_movement->_curFrame < _targetFrame) {
 				warning("STUB/untested: AniObject::stopMovement(%d) before the stop frame of the movement %d (frame %d of %d)", _id, _movement->_id, _movement->_curFrame, _targetFrame);
 			}
@@ -1163,11 +1166,13 @@ L12:
 		_statics->_y = _y - point.y;
 		oid = _movement->_id;
 		if (g_ngi->_gameVersion >= 201509) {
-			// CAniObject::StopMovement: the movement is unloaded unless the preload manager keeps it
-			if (!g_ngi->_preloadManager->isPreloaded(_movement->_id))
-				g_ngi->_preloadManager->onUnloadMove(_movement->unload());
-			for (int i = 0; i < g_ngi->_currSoundListCount; ++i)
-				g_ngi->_currSoundList1[i]->stopByCreator(_id);
+			// unload the movement unless the preload manager keeps it; the sounds stop (not with keepSounds)
+			if (!keepSounds) {
+				if (!g_ngi->_preloadManager->isPreloaded(_movement->_id))
+					g_ngi->_preloadManager->onUnloadMove(_movement->unload());
+				for (int i = 0; i < g_ngi->_currSoundListCount; ++i)
+					g_ngi->_currSoundList1[i]->stopByCreator(_id);
+			}
 			_movement->_reverse = false;
 			_movement->_cycled = false;
 		}
@@ -1229,9 +1234,17 @@ bool AniObject::isSlidingEnd(float endX, float endY) const {
 // CAniObject::StopMovementToPrev (movement stopped by a new walk or a script): the object goes back to the previous statics of the
 // running movement, keeping the horizontal center of the sprite; the vertical position is that of the statics at the start of the
 // movement (the movement origin minus the steps taken since: the phase offsets and the sliding steps).
-void AniObject::stopMovementToPrev(bool keepSounds) {
+void AniObject::stopMovementToPrev(bool keepSounds, bool exact) {
 	if (!_movement || !(_flags & 1))
 		return;
+
+	if (exact && g_ngi->_gameVersion >= 201509 && !_stepArray.getPointsCount() && !_movement->_currMovement) {
+		// CAniObject::StopMovementToPrev (F10F4): turn the movement round, StopMovement rewinds it;
+		// slides and mirrored movements keep the reconstruction below
+		_movement->_reverse = !_movement->_reverse;
+		stopMovement(keepSounds);
+		return;
+	}
 
 	Movement *mov = _movement;
 	Statics *prev = mov->_prevStatic;
@@ -1496,6 +1509,68 @@ Common::Array<Movement *> AniObject::findMovementsBeginStatic(int excludedMoveme
 	return result;
 }
 
+// the search of GetLinkedMovements (F1770), IsExistLinkedMovements (F1ED8), MoveToStatic (F1B0C):
+// linked movements first, then all of them as the first step
+bool AniObject::findLinkedChain(int fromStaticsId, int toStaticsId, Common::Array<Movement *> &chain) {
+	chain.clear();
+	Common::Array<Movement *> sorted = _movements;
+	Common::sort(sorted.begin(), sorted.end(), movementIdLess);
+
+	for (int pass = 0; pass < 2; pass++) {
+		Common::Array<Movement *> candidates;
+		for (Movement *movement : sorted) {
+			if (pass == 0 && !movement->_link)
+				continue;
+			const int start = movement->_prevStatic->_staticsId;
+			const int end = movement->_nextStatic->_staticsId;
+			if (end == toStaticsId) {
+				if (start == fromStaticsId) {
+					chain.push_back(movement);
+					return true;
+				}
+			} else if (start == fromStaticsId && end != fromStaticsId) {
+				candidates.push_back(movement);
+			}
+		}
+		for (Movement *candidate : candidates) {
+			Common::Array<Movement *> path = findMovementsBeginStatic(candidate->_id, candidate->_nextStatic->_staticsId, toStaticsId, candidates, false);
+			if (!path.empty()) {
+				chain.push_back(candidate);
+				for (Movement *step : path)
+					chain.push_back(step);
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+// CAniObject::GetLinkedMovements (F1770)
+MessageQueue *AniObject::getLinkedMovements(int fromStaticsId, int toStaticsId) {
+	if (_movement)
+		return nullptr;
+	MessageQueue *queue = new MessageQueue(nullptr, false, 1);
+	if (toStaticsId == fromStaticsId)
+		return queue;
+	Common::Array<Movement *> chain;
+	if (findLinkedChain(fromStaticsId, toStaticsId, chain)) {
+		for (Movement *movement : chain) {
+			Command *command = new Command(_id, kCmdStartMovement, movement->_id, 0, 0, 0, 1, 0, 0, 0);
+			command->_excFlags = 2;
+			queue->addCommandToEnd(command);
+		}
+	}
+	return queue;
+}
+
+// CAniObject::IsExistLinkedMovements (F1ED8)
+bool AniObject::isExistLinkedMovements(int fromStaticsId, int toStaticsId) {
+	if (fromStaticsId == toStaticsId)
+		return true;
+	Common::Array<Movement *> chain;
+	return findLinkedChain(fromStaticsId, toStaticsId, chain);
+}
+
 // CAniObject::MoveToStatic (F1B0C)
 void AniObject::moveToStaticChain(int staticsId) {
 	if (_movement)
@@ -1507,33 +1582,10 @@ void AniObject::moveToStaticChain(int staticsId) {
 	Common::Array<Movement *> sorted = _movements;
 	Common::sort(sorted.begin(), sorted.end(), movementIdLess);
 
-	// forwards: a linked movement that leads to the statics, or the linked ones that begin at the current one and the path from their end
+	// forwards: linked movements that lead to the statics, else from any movement
 	Common::Array<Movement *> candidates;
-	for (Movement *movement : sorted) {
-		if (!movement->_link)
-			continue;
-		const int start = movement->_prevStatic->_staticsId;
-		const int end = movement->_nextStatic->_staticsId;
-		if (end == staticsId) {
-			if (start == current) {
-				fastStartMovement(movement->_id, false);
-				return;
-			}
-		} else if (start == current && end != start) {
-			candidates.push_back(movement);
-		}
-	}
 	Common::Array<Movement *> chain;
-	for (Movement *candidate : candidates) {
-		Common::Array<Movement *> path = findMovementsBeginStatic(candidate->_id, candidate->_nextStatic->_staticsId, staticsId, candidates, false);
-		if (!path.empty()) {
-			chain.push_back(candidate);
-			for (Movement *step : path)
-				chain.push_back(step);
-			break;
-		}
-	}
-	if (!chain.empty()) {
+	if (findLinkedChain(current, staticsId, chain)) {
 		for (Movement *step : chain)
 			fastStartMovement(step->_id, false);
 		return;
