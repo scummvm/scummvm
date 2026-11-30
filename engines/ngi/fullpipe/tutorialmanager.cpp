@@ -196,13 +196,14 @@ bool TutorialManager::showTutorial(Tutorial *tutorial) {
 }
 
 // CTutorialManager::Deactivate (1A2FD8)
-void TutorialManager::deactivate() {
+void TutorialManager::deactivate(bool sendMessage) {
 	_active = false;
 	for (uint i = 0; i < _tutorials.size(); i++) {
 		if (!_tutorials[i]->_isExtra && !_tutorials[i]->_isArcade)
 			_tutorials[i]->setState(4);
 	}
-	g_ngi->getSceneInStack(0)->message("MSG_GAMECENTER_TRY", "", nullptr);
+	if (sendMessage)
+		g_ngi->getSceneInStack(0)->message("MSG_GAMECENTER_TRY", "", nullptr);
 }
 
 // CTutorialManager::ActivateTutorialAnyScene (1A3064): when the scene stack has only one scene

@@ -86,8 +86,8 @@ public:
 	void init(const char *path);
 	void activate() { _active = true; }
 	bool isActive() const { return _active; }
-	/** CTutorialManager::Deactivate: the tutorials that are not extra and not arcade finish */
-	void deactivate();
+	/** CTutorialManager::Deactivate: non-extra, non-arcade tutorials finish; no message if no scene */
+	void deactivate(bool sendMessage = true);
 	Tutorial *findTutorial(const Common::String &id) const;
 	Tutorial *findActiveTutorial() const;
 	void finishTutorial(const Common::String &id);

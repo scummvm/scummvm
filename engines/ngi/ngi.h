@@ -58,6 +58,7 @@ enum {
 	kDebugBounds,
 	kDebugInfo,
 	kDebugFast,
+	kDebugSkipIntro,
 };
 
 enum NGIActions {
@@ -97,6 +98,7 @@ class HintManager;
 class Help;
 class NoActionLogger;
 class AchievementsManager;
+class PreloadManager;
 class ObjHelperManager;
 class ObjHelperHint;
 class ExitManager;
@@ -318,6 +320,8 @@ public:
 	/** CSingleton<CObjHelperManager> (objhelpers.xml), CSingleton<CObjHelperHint> (objhints.xml) */
 	Common::ScopedPtr<ObjHelperManager> _objHelperManager;
 	Common::ScopedPtr<ObjHelperHint> _objHelperHint;
+	/** CSingleton<CPreloadManager>: the loading and freeing of the textures of the scenes (Android) */
+	Common::ScopedPtr<PreloadManager> _preloadManager;
 	/** CSingleton<CExitManager>: the exits of the scenes (Android) */
 	Common::ScopedPtr<ExitManager> _exitManager;
 	Common::ScopedPtr<Tremble> _tremble;

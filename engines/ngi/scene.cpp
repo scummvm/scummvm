@@ -23,6 +23,7 @@
 
 #include "ngi/ngi.h"
 #include "ngi/fullpipe/waitscreen.h"
+#include "ngi/preloadmanager.h"
 #include "ngi/scenecontroller.h"
 #include "ngi/fullpipe/fpcontroller.h"
 
@@ -105,10 +106,15 @@ void NGIEngine::pushScene(int sceneId) {
 		warning("Can't find scene");
 		return;
 	}
+	debugC(1, kDebugInfo, "INFO t %u scene %d is pushed", g_system->getMillis(), sceneId);
 	if (_sceneStack.empty() && _currentScene)
 		_sceneStack.push_back(_currentScene);
+	if (_preloadManager) {
+		// CScene::ResetCurrLoadingObj, CPreloadManager::PushScene: the textures load before the push
+		scene->resetCurrLoadingObj();
+		_preloadManager->pushScene(sceneId);
+	}
 	_sceneStack.push_back(scene);
-	// CPreloadManager::PushScene and CScene::ResetCurrLoadingObj (the loading of the scenes) do not exist here
 	// CGame::PushScene (FE1D0): without putPrev all sounds pause, else those not music and not looped
 	if (!getCurrentScene()->_putPrev)
 		_soundManager.pauseAll();
@@ -121,17 +127,20 @@ void NGIEngine::pushScene(int sceneId) {
 	scene->onShow();
 }
 
-// CGame::PopScene (FCBAC): the current scene is hidden, the sounds that were started in it stop, it is removed; the sounds of the scene below resume unless it has
-// its sound paused (CScene::IsSoundPaused). CPreloadManager::PopScene, CGame::OnMouseMove with the cursor and CRender::SetSrcRect are not ported.
+// CGame::PopScene (FCBAC): CGame::OnMouseMove with the cursor, CRender::SetSrcRect are not ported
 void NGIEngine::popScene() {
 	Scene *scene = getCurrentScene();
 	if (!scene || _sceneStack.size() < 2) {
 		warning("No scene to pop");
 		return;
 	}
+	debugC(1, kDebugInfo, "INFO t %u scene %d is popped", g_system->getMillis(), scene->_sceneId);
+	if (_preloadManager)
+		_preloadManager->popScene(); // the textures of the scene that goes
 	scene->onHide();
 	_soundManager.stopInScene(scene->_sceneId);
 	_sceneStack.pop_back();
+	getCurrentScene()->resetCurrLoadingObj();
 	if (!getCurrentScene()->isSoundPaused())
 		_soundManager.resumeInScene(getCurrentScene()->_sceneId);
 	if (_sceneStack.size() < 2) {
@@ -243,10 +252,6 @@ Scene *GameProject::findScene(int sceneId) {
 			continue;
 		if (!tag._scene) {
 			if (g_ngi->usesXMLProject()) {
-				// CGame::DoSetScene: CPreloadManager::LoadScene(1) and the OnShow of the wait screen (the bar starts at the first dot) come before the scene is
-				// loaded, which the lookup does here
-				if (g_ngi->_gameVersion >= 201509)
-					showWaitScreen();
 				tag.loadSceneXML(*this);
 				if (tag._scene && tag._scene->_guiManager)
 					tag._scene->_guiManager->load(*this);
@@ -874,6 +879,137 @@ void Scene::renderDebug() {
 	if (_zController)
 		_zController->renderDebug();
 	// CMotion8Controller::RenderDbg (the grid) has no counterpart yet
+}
+
+// CScene::Init (sum at +356): the objects that LoadPictures, LoadAnis and LoadRoamings go through
+void Scene::updateLoadingTotal() {
+	_loadingTotal = _aniObjects.size() + _pictureObjects.size() + _roamingPictures.size() + _roamingAnis.size();
+}
+
+// CScene::GetLoadingPercent (11FF90): one more object done, the share of all in thousandths
+uint Scene::getLoadingPercent() {
+	_loadingCurrent++;
+	if (!_loadingTotal)
+		return 1000;
+	return MIN<uint>(1000, (uint)((float)_loadingCurrent / (float)_loadingTotal * 1000.0f));
+}
+
+// CScene::LoadPictures (120ED4)
+uint Scene::loadPictures() {
+	uint size = 0;
+	if (!_picNotLoad) {
+		for (PictureObject *picture : _pictureObjects) {
+			size += picture->load();
+			if (_waitscreen)
+				callWaitScreen(getLoadingPercent());
+		}
+		for (PictureObject *picture : _roamingPictures) {
+			size += picture->load();
+			if (_waitscreen)
+				callWaitScreen(getLoadingPercent());
+		}
+	}
+	if (_guiManager)
+		size += _guiManager->loadTextures();
+	return size;
+}
+
+// CScene::UnloadPictures (120F74): the wait screen bar is at its start while textures are freed
+uint Scene::unloadPictures() {
+	uint size = 0;
+	if (_guiManager)
+		size += _guiManager->unloadTextures();
+	for (PictureObject *picture : _pictureObjects) {
+		size += picture->unload();
+		if (_waitscreen)
+			callWaitScreen(0);
+	}
+	for (PictureObject *picture : _roamingPictures) {
+		size += picture->unload();
+		if (_waitscreen)
+			callWaitScreen(0);
+	}
+	return size;
+}
+
+// CScene::LoadAnis (120FF4)
+uint Scene::loadAnis() {
+	uint size = 0;
+	for (AniObject *ani : _aniObjects) {
+		size += ani->load();
+		if (_waitscreen)
+			callWaitScreen(getLoadingPercent());
+	}
+	return size;
+}
+
+// CScene::UnloadAnis (12103C)
+uint Scene::unloadAnis() {
+	uint size = 0;
+	for (AniObject *ani : _aniObjects) {
+		size += ani->unload();
+		if (_waitscreen)
+			callWaitScreen(0);
+	}
+	return size;
+}
+
+// roaming animations that no scene below in the stack owns (CScene::LoadRoamings, "all" 0)
+static bool roamingIsFree(const AniObject *ani) {
+	for (uint i = 0; i + 1 < g_ngi->_sceneStack.size(); i++) {
+		if (g_ngi->_sceneStack[i]->_sceneId == ani->_sceneId)
+			return false;
+	}
+	return true;
+}
+
+// CScene::LoadRoamings (12107C)
+uint Scene::loadRoamings(bool all) {
+	uint size = 0;
+	for (AniObject *ani : _roamingAnis) {
+		debugC(4, kDebugLoading, "TryLoadRoamings, id = %s", g_ngi->gameIdToStr(ani->_id).c_str());
+		if (all || roamingIsFree(ani)) {
+			size += ani->load();
+			debugC(4, kDebugLoading, "LoadRoamings, id = %s", g_ngi->gameIdToStr(ani->_id).c_str());
+			if (_waitscreen && all)
+				callWaitScreen(getLoadingPercent());
+		}
+	}
+	return size;
+}
+
+// CScene::UnloadRoamings (1211B4)
+uint Scene::unloadRoamings(bool all) {
+	uint size = 0;
+	for (AniObject *ani : _roamingAnis) {
+		if (all || roamingIsFree(ani)) {
+			size += ani->unload();
+			debugC(4, kDebugLoading, "UnloadRoamings, id = %s", g_ngi->gameIdToStr(ani->_id).c_str());
+			if (_waitscreen)
+				callWaitScreen(0);
+		}
+	}
+	return size;
+}
+
+// CScene::LoadMovement (121FA0) and UnloadMovement (121FB6)
+uint Scene::loadMovement(int aniId, int movementId) {
+	AniObject *ani = findAniObjectById(aniId, 0);
+	return ani ? ani->loadMovement(movementId) : 0;
+}
+
+uint Scene::unloadMovement(int aniId, int movementId) {
+	AniObject *ani = findAniObjectById(aniId, 0);
+	return ani ? ani->unloadMovement(movementId) : 0;
+}
+
+// CScene::LoadAdditonal (11F484) and UnloadAdditonal (11F496): the controller
+uint Scene::loadAdditional() {
+	return _controller ? _controller->loadAdditional() : 0;
+}
+
+uint Scene::unloadAdditional() {
+	return _controller ? _controller->unloadAdditional() : 0;
 }
 
 // CScene::OnShow (the parts that are ported): the controller, the behaviors

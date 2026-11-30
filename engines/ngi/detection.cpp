@@ -42,6 +42,7 @@ static const DebugChannelDef debugFlagList[] = {
 	{NGI::kDebugBounds, "bounds", "Outlines of the objects, hit regions and z controller"},
 	{NGI::kDebugInfo, "info", "Log the state of Dude (movement, phase, position) whenever it changes"},
 	{NGI::kDebugFast, "fast", "Six times faster game, for test runs"},
+	{NGI::kDebugSkipIntro, "skipIntro", "Starts without the initial tutorial (the Skip button of it is pressed at the start)"},
 	DEBUG_CHANNEL_END
 };
 

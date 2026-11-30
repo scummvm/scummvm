@@ -43,6 +43,7 @@
 #include "ngi/fullpipe/notebook.h"
 #include "ngi/fullpipe/taskmanager.h"
 #include "ngi/fullpipe/exitmanager.h"
+#include "ngi/preloadmanager.h"
 #include "ngi/fullpipe/achievements.h"
 #include "ngi/fullpipe/objhelper.h"
 #include "ngi/fullpipe/tutorialmanager.h"
@@ -474,6 +475,17 @@ Common::Error NGIEngine::run() {
 			if (bootScene && !bootScene->_entrances.empty())
 				startEntranceId = bootScene->_entrances.front()._id;
 		}
+		if (DebugMan.isDebugChannelEnabled(kDebugSkipIntro) && _tutorialManager && _taskManager) {
+			// --debugflags=skipIntro: what BTN_SKIP does (CTutorialController::OnGuiEvent), no tutorial
+			_tutorialManager->deactivate(false);
+			if (!_taskManager->isTaskClosed("FIND_DOMINO_SC3"))
+				_taskManager->activateTask("FIND_DOMINO_SC3");
+			if (!_taskManager->isTaskClosed("FIND_APPLE_SC4"))
+				_taskManager->activateTask("FIND_APPLE_SC4");
+		}
+		if (_preloadManager)
+			// CGame::OnShow: the inventory (cursors, buttons) is loaded before the first scene
+			_preloadManager->startGame();
 		if (!_gameLoader->setScene(startSceneId, startEntranceId))
 			return Common::Error(Common::kNoGameDataFoundError, "Could not load the Full Pipe start scene");
 	} else {
@@ -713,6 +725,7 @@ ArcadeInterface &NGIEngine::arcadeInterface() {
 }
 
 void NGIEngine::freeGameLoader() {
+	_preloadManager.reset();
 	// the effects of the tremble items belong to the scenes that are destroyed with the loader
 	_tremble.reset();
 	// the help items point into the scene SC_HELP and the interactions of the loader

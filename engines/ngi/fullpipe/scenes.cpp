@@ -20,6 +20,7 @@
  */
 
 #include "ngi/ngi.h"
+#include "ngi/preloadmanager.h"
 
 #include "ngi/utils.h"
 #include "ngi/objects.h"
@@ -623,6 +624,7 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 			return false;
 		scene->_commonQueueScene = common == scene ? nullptr : common;
 		scene->_roamingPictures.clear();
+		scene->_roamingAnis.clear();
 		for (const PicAniInfo &ref : scene->_roamingObjects) {
 			Scene *source = findScene(ref.sceneId);
 			if (!source)
@@ -665,8 +667,10 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 			}
 			if (!actor)
 				return false;
-			if (!scene->findAniObjectById(ref.objectId, ref.copyId))
+			if (!scene->findAniObjectById(ref.objectId, ref.copyId)) {
 				scene->_renderableAnis.push_back(actor);
+				scene->_roamingAnis.push_back(actor);
+			}
 			if (ref.staticsId)
 				actor->_statics = actor->getStatic(ref.staticsId);
 			actor->setPos(ref.ox == -1 ? actor->_x : ref.ox, ref.oy == -1 ? actor->_y : ref.oy);
@@ -684,6 +688,8 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		if (scene->_heroId && !_aniMan)
 			return false;
 
+		scene->updateLoadingTotal(); // CScene::Init sums the objects after AddRoamingObjects
+
 		clearGlobalMessageQueueList1();
 		removeMessageHandler(2, -1);
 		stopAllSounds(Sound::kSpeech);
@@ -700,8 +706,19 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 
 		if (usesXMLProject()) {
 			// CGame::DoSetScene: every scene of the stack is hidden (CScene::OnHide), bottom first
+			scene->resetCurrLoadingObj();
 			for (uint i = 0; i < _sceneStack.size(); i++)
 				_sceneStack[i]->onHide();
+			if (_preloadManager) {
+				// the wait screen shows while textures of the left scenes are freed and the new scene's loaded
+				if (_waitScreen) {
+					_preloadManager->loadScene(1);
+					_waitScreen->onShow();
+				}
+				_preloadManager->setScene(scene->_sceneId);
+				if (_waitScreen)
+					_preloadManager->unloadScene(1);
+			}
 		} else if (_currentScene && _currentScene->_guiManager) {
 			_currentScene->_guiManager->onHide();
 		}
