@@ -1785,24 +1785,20 @@ static bool createWaitScreen(GameProject &project) {
 	return true;
 }
 
-// CScene::LoadPictures and LoadAnis: the textures of the scene are loaded one after the other, and while that is done the wait screen shows the part that is
-// loaded (CScene::GetLoadingPercent, in thousandths). The pictures and the poses are loaded by the parser already, so the percent counts the phases of the
-// movements (the original has a preload manager that loads and frees the textures of the scenes, it is not ported).
+// CScene::LoadPictures and LoadAnis: the pictures and then the animations of the scene are loaded one after the other (CAniObject::LoadMovements loads the phases of all
+// its movements), and after each object the wait screen shows the part that is loaded (CScene::GetLoadingPercent, in thousandths). The pictures and the poses are loaded
+// by the parser already, so their step only reports the percent (the original has a preload manager that loads and frees the textures of the scenes, it is not ported).
 static void loadSceneTextures(Scene &scene) {
-	uint total = 0;
-	for (const AniObject *ani : scene._aniObjects) {
-		for (const Movement *movement : ani->_movements)
-			total += movement->_phases.size();
-	}
+	const uint total = scene._pictureObjects.size() + scene._aniObjects.size();
 	uint loaded = 0;
+	for (uint i = 0; i < scene._pictureObjects.size(); i++)
+		callWaitScreen(MIN<uint>(1000, ++loaded * 1000 / MAX<uint>(1, total)));
 	for (AniObject *ani : scene._aniObjects) {
 		for (Movement *movement : ani->_movements) {
-			for (Phase *phase : movement->_phases) {
-				loaded++;
+			for (Phase *phase : movement->_phases)
 				phase->loadTexture();
-				callWaitScreen(MIN<uint>(1000, loaded * 1000 / MAX<uint>(1, total)));
-			}
 		}
+		callWaitScreen(MIN<uint>(1000, ++loaded * 1000 / MAX<uint>(1, total)));
 	}
 }
 
