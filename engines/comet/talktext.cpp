@@ -244,7 +244,10 @@ void TalkText::playVoice(int voiceIndex) {
 		// TODO FIXME This is ugly
 		_vm->_currSoundResourceIndex = -1;
 		_vm->_res->loadFromNar(_vm->_soundResource, _narFilename.c_str(), voiceIndex);
-		_vm->_mixer->playStream(Audio::Mixer::kSpeechSoundType, &_vm->_sampleHandle, _vm->_soundResource->makeAudioStream());
+
+		Audio::SeekableAudioStream *stream = _vm->_soundResource->makeAudioStream();
+		if (stream)
+			_vm->_mixer->playStream(Audio::Mixer::kSpeechSoundType, &_vm->_sampleHandle, stream);
 	}
 }
 

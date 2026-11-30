@@ -148,6 +148,7 @@ byte *NarResourceLoader::load(const char *filename, int index, uint32 &dataSize)
 	Common::File fd;
 	uint32 offset, nextOffset = 0, firstOffset;
 	byte *data = NULL;
+	dataSize = 0;
 	
 	if (!fd.open(filename))
 		error("NarResourceLoader::load() Could not open %s", filename);

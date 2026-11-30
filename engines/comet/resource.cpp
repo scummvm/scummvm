@@ -244,7 +244,7 @@ void AnimationCommand::draw(CometSurface *destSurface, AnimationResource *animat
 		break;
 
 	case kActPixels:
-		destSurface->drawPixels(points, _arg2); 
+		destSurface->drawPixels(points, _arg2);
 		break;
 
 	case kActCelRle:
@@ -411,7 +411,7 @@ void AnimationResource::internalLoad(Common::MemoryReadStream &stream) {
 		animationElement->loadFromStream(stream);
 		_elements.push_back(animationElement);
 	}
-	
+
 	// Load animation cels
 	stream.seek(sectionOffsets[1]);
 	loadOffsets(stream, offsets);
@@ -485,7 +485,7 @@ void PaletteResource::internalLoad(Common::MemoryReadStream &stream) {
 	if (stream.size() != 768)
 		error("PaletteResource::internalLoad() Unexpected data size (%d)", (int)stream.size());
 	_palette = new byte[stream.size()];
-	stream.read(_palette, stream.size());	
+	stream.read(_palette, stream.size());
 }
 
 // SoundResource
@@ -499,10 +499,13 @@ SoundResource::~SoundResource() {
 
 void SoundResource::free() {
 	delete[] _data;
+	_data = NULL;
 }
-	
+
 void SoundResource::internalLoad(Common::MemoryReadStream &stream) {
 	_dataSize = stream.size();
+	if (_dataSize == 0)
+		return;
 	_data = new byte[_dataSize];
 	stream.read(_data, _dataSize);
 	// For speech sounds, the VOC header's first byte is '\0' instead of 'C' so we have to work around it
@@ -510,6 +513,36 @@ void SoundResource::internalLoad(Common::MemoryReadStream &stream) {
 }
 
 Audio::SeekableAudioStream *SoundResource::makeAudioStream() {
+	// A spoken line can be several VOC files one after the other, they are joined into one sample here.
+	if (!_data)
+		return NULL;
+	const uint kHeaderSize = 26, kBlockHeaderSize = 4;
+	if (_dataSize > (int32)(kHeaderSize + kBlockHeaderSize + 2) && _data[0] == 'C' && _data[kHeaderSize] == 1) {
+		uint pos = 0, pieces = 0, pcmSize = 0;
+		int rate = 0;
+
+		while (pos + kHeaderSize + kBlockHeaderSize + 2 <= (uint)_dataSize && _data[pos + kHeaderSize] == 1) {
+			const uint blockSize = READ_LE_UINT24(_data + pos + kHeaderSize + 1);
+			const byte divisor = _data[pos + kHeaderSize + kBlockHeaderSize];
+			if (pieces == 0)
+				rate = 1000000 / (256 - divisor);
+			pcmSize += blockSize - 2;
+			pieces++;
+			pos += kHeaderSize + kBlockHeaderSize + blockSize + 1;
+		}
+		if (pieces > 1) { // merge the multiple VOC pieces into one PCM stream
+			byte *pcm = (byte *)malloc(pcmSize);
+			uint out = 0;
+			pos = 0;
+			for (uint piece = 0; piece < pieces; piece++) {
+				const uint blockSize = READ_LE_UINT24(_data + pos + kHeaderSize + 1);
+				memcpy(pcm + out, _data + pos + kHeaderSize + kBlockHeaderSize + 2, MIN<uint>(blockSize - 2, _dataSize - (pos + kHeaderSize + kBlockHeaderSize + 2)));
+				out += blockSize - 2;
+				pos += kHeaderSize + kBlockHeaderSize + blockSize + 1;
+			}
+			return Audio::makeRawStream(pcm, pcmSize, rate, Audio::FLAG_UNSIGNED, DisposeAfterUse::YES);
+		}
+	}
 	Common::MemoryReadStream *vocStream = new Common::MemoryReadStream(_data, _dataSize, DisposeAfterUse::NO);
 	return Audio::makeVOCStream(vocStream, Audio::FLAG_UNSIGNED, DisposeAfterUse::YES);
 }
