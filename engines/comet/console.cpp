@@ -27,6 +27,7 @@
 #include "comet/input.h"
 #include "comet/resourcemgr.h"
 #include "comet/screen.h"
+#include "comet/talktext.h"
 
 #include "gui/debugger.h"
 
@@ -52,6 +53,7 @@ CometConsole::CometConsole(CometEngine *vm) : GUI::Debugger(), _vm(vm) {
 	registerCmd("viewCursor", WRAP_METHOD(CometConsole, Cmd_ViewCursor));
 	registerCmd("giveItem", WRAP_METHOD(CometConsole, Cmd_GiveItem));
 	registerCmd("takeItem", WRAP_METHOD(CometConsole, Cmd_TakeItem));
+	registerCmd("voice", WRAP_METHOD(CometConsole, Cmd_Voice));
 
 	debugRectangles = false;
 	debugWalkBoxes = false;
@@ -172,6 +174,33 @@ bool CometConsole::Cmd_GiveItem(int argc, const char **argv) {
 	}
 	_vm->_inventory.requestGetItem(index);
 	debugPrintf("Item %d added\n", index);
+	return true;
+}
+
+bool CometConsole::Cmd_Voice(int argc, const char **argv) {
+	if (argc != 3 || _vm->isFloppy()) {
+		debugPrintf("Usage: voice <speech file 0-7> <line>   (CD only; plays line <line> of D0<file>.NAR)\n");
+		return true;
+	}
+	const int file = atoi(argv[1]), line = atoi(argv[2]);
+	if (file < 0 || file > 7 || line < 1) {
+		debugPrintf("The speech file must be 0 to 7 and the line 1 or more\n");
+		return true;
+	}
+	// Spoken like a script does it: the text of the line is shown (the talk text must be set, or drawing it crashes) and the speech plays in modes 1 and 2
+	TextResource *table = _vm->_textReader->loadTextResource(file + 3);
+	const uint lineCount = table->count();
+	delete table;
+	if ((uint)line >= lineCount) {
+		debugPrintf("D%02d has no line %d\n", file, line);
+		return true;
+	}
+	_vm->_talkText->setTextTableIndex(file);
+	_vm->_talkText->setVoiceFileIndex(file);
+	if (_vm->_talkText->getTalkieMode() == 0)
+		_vm->_talkText->setTalkieMode(1);
+	_vm->_talkText->actorTalk(0, line, 21);
+	debugPrintf("Playing line %d of D%02d.NAR (speech mode %d)\n", line, file, _vm->_talkText->getTalkieMode());
 	return true;
 }
 

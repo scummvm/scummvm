@@ -56,6 +56,7 @@ private:
 	bool Cmd_ViewCursor(int argc, const char **argv);
 	bool Cmd_GiveItem(int argc, const char **argv);
 	bool Cmd_TakeItem(int argc, const char **argv);
+	bool Cmd_Voice(int argc, const char **argv);
 };
 
 } // End of namespace Comet
