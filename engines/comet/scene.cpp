@@ -88,7 +88,14 @@ void Scene::getExitLink(int index, int &moduleNumber, int &sceneNumber) {
 }
 
 void Scene::addBlockingRect(int x1, int y1, int x2, int y2) {
-	_blockingRects.push_back(Common::Rect(x1, y1, x2, y2));
+	// The edges are stored as given: the original's overlap test is a plain comparison of the four edges, and a box that starts
+	// left of the screen wraps to an inverted rectangle (left past right), which Common::Rect's constructor does not accept.
+	Common::Rect rect(0, 0, 0, 0);
+	rect.left = x1;
+	rect.top = y1;
+	rect.right = x2;
+	rect.bottom = y2;
+	_blockingRects.push_back(rect);
 }
 
 void Scene::removeBlockingRect(int x, int y) {
@@ -302,7 +309,8 @@ void Scene::initBlockingRectsFromAnimation(AnimationResource *animation) {
 	for (uint i = 0; i < element->getCommandCount(); ++i) {
 		AnimationCommand *cmd = element->getCommand(i);
 		if (cmd->getBlockingRect(animation, blockingRect)) {
-			addBlockingRect(blockingRect.left * 2, blockingRect.top, blockingRect.right * 2, blockingRect.bottom);
+			// The original keeps the four edges in bytes (x in half pixels)
+			addBlockingRect((blockingRect.left & 0xFF) * 2, blockingRect.top & 0xFF, (blockingRect.right & 0xFF) * 2, blockingRect.bottom & 0xFF);
 		}
 	}
 }
@@ -350,7 +358,8 @@ void Scene::drawDebugWalkBoxes() {
 		_vm->_screen->drawLine(x, _boundsMap[x], x + 1, _boundsMap[x + 1], colorFloor);
 	for (uint i = 0; i < _blockingRects.size(); i++) {
 		const Common::Rect &r = _blockingRects[i];
-		if (r.left != r.right)
+		// An inverted box (left edge past the right edge, as the original's byte wrap makes of a piece that starts left of the screen) has no frame
+		if (r.left < r.right && r.top <= r.bottom)
 			_vm->_screen->frameRect(r.left, r.top, r.right, r.bottom, colorBlock);
 	}
 	for (uint i = 0; i < _exits.size(); i++) {
