@@ -22,6 +22,9 @@
 #ifndef NGI_INTERACTION_H
 #define NGI_INTERACTION_H
 
+#include "common/array.h"
+#include "common/str.h"
+
 #include "ngi/utils.h"
 
 namespace NGI {
@@ -29,6 +32,7 @@ namespace NGI {
 class GameObject;
 class MessageQueue;
 class AniObject;
+class Scene;
 
 int handleObjectInteraction(AniObject *subject, GameObject *object, int invId);
 bool canInteractAny(GameObject *obj1, GameObject *obj2, int invId);
@@ -53,20 +57,67 @@ class Interact : public CObject {
 	Common::String _actionName;
 	float _activity = 1.0f; // Android CInteract act: below 0.9999 the interaction cannot run (SET_ACTIVE_INTERACTION)
 
+	// CInteract fields at _gameVersion >= 201509; _messageQueue (+24) belongs to the scene
+	/** +12: child DESCRIPTION of the XML node */
+	Common::String _description;
+	/** +20: cursor type (attribute "cursor", else the controller's) */
+	int _cursor = 0;
+	/** +56: copy of the object (attribute "copy") */
+	int _copy = 0;
+	/** attribute "heroScene": where the hero is looked for, 0 = the interaction's scene */
+	int16 _heroSceneId = 0;
+	/** +76, +84, +88, +92: originals restored by Init (ves, act), importance and its original */
+	int _weightOriginal = 0;
+	float _activityOriginal = 1.0f;
+	float _importance = 0.0f;
+	float _importanceOriginal = 0.0f;
+	/** +100: milliseconds the interaction could run (OnUpdate) */
+	uint _runnableTime = 0;
+	/** +104: Run started it and its queue has not ended */
+	bool _running = false;
+
  public:
 	Interact();
 	~Interact() override;
 
 	bool load(MfcArchive &file) override;
 	bool canRun(GameObject *obj1, GameObject *obj2, int invId);
+	/** CInteract::CanRun (105E48), _gameVersion >= 201509: the item is the cursor controller's */
+	bool canRun();
 	bool isOverlapping(AniObject *subj, GameObject *obj);
-	/** CInteract::GetObject: the object of the interaction, looked up in its scene */
+	/** CInteract::GetObject: the object, looked up in its scene (FindVis) */
 	GameObject *getObject() const;
-	/**
-	 * CInteract::CanBeRunnedNow: active, the object is visible and in the static the interaction needs; with checkItem (CHelpItem::TryShow passes 1) the
-	 * item of the cursor that the interaction needs must be in the inventory
-	 */
+	/** CInteract::GetObjectId (105A6E): the copy and the id of the object */
+	int getObjectId() const { return (_copy << 16) | (uint16)_objectId; }
+	/** CInteract::GetObjectOriginal (105A7A) and GetSceneId (105A7E) */
+	int getObjectOriginal() const { return _objectId; }
+	int getSceneId() const { return _sceneId; }
+	/** +28: the hero (CAniObject of scene "heroScene"), looked up on demand */
+	AniObject *getHero() const;
+	/** CInteract::GetHeroPos (105A9E): the hero's center in the interaction statics; (0, 0) if none */
+	Common::Point getHeroPos();
+	/** CInteract::Run (106468): INTERACT_PRESTART, movements to the statics, INTERACT_STARTED */
+	void run(Scene *scene);
+	/** CInteract::Stop (105A5A) and Init (105A4C) */
+	void stop();
+	void init();
+	/** CInteract::OnUpdate (105D00): counts the time the interaction could run */
+	bool onUpdate(uint elapsed);
+	/** CInteract::GetXmlData / SetXmlData / CleanXml (savegames): STUBs, see InteractionController */
+	/** CInteract::CanBeRunnedNow: active, object visible, needed static; checkItem: inventory item */
 	bool canBeRunNow(bool checkItem = false) const;
+};
+
+/** The interactions of one object (key = object id and copy), in XML order */
+struct ObjectInteractions {
+	int _key;
+	Common::Array<Interact *> _interacts;
+};
+
+/** The interactions of a scene, objects ordered by key (std::map) */
+struct SceneInteractions {
+	int _sceneId;
+	Common::Array<ObjectInteractions> _objects;
 };
 
 class InteractionController : public CObject {
@@ -79,6 +130,10 @@ public:
  private:
 	InteractionList _interactions;
 	static bool compareInteractions(const Interact *i1, const Interact *i2);
+	/** CInteractionController +8 (_gameVersion >= 201509): map<scene, map<object key, vector>> */
+	Common::Array<SceneInteractions> _scenes;
+	SceneInteractions *findSceneInteractions(int sceneId);
+	ObjectInteractions *findObjectInteractions(int sceneId, int objectKey);
 
  public:
 	InteractionController() : _enabled(true) {}
@@ -86,9 +141,12 @@ public:
 
 	bool load(MfcArchive &file) override;
 
-	void addInteract(Interact *interaction) { _interactions.push_back(interaction); }
+	/** CInteractionController::AddInteract (107988): into the map of its scene and object */
+	void addInteract(Interact *interaction);
 	void enable() { _enabled = true; }
 	void disable() { _enabled = false; }
+	/** +40: cursor type of an interaction whose XML node has none (root attribute "cursor", 1) */
+	int _cursor = 1;
 
 	void sortInteractions(int sceneId);
 
@@ -97,15 +155,45 @@ public:
 	void onStopQueue() { _queueRunning = false; }
 	bool _queueRunning = false;
 
+	/** _gameVersion >= 201509: FindInteraction(objects) plus TryStartInteract; not in the original */
 	bool handleInteraction(AniObject *subj, GameObject *obj, int invId);
 
 	Interact *findInteraction(int obId, int obId2, int obId3);
 	/** CInteractionController::FindInteraction(name, 0, 0): the first interaction with that name */
 	Interact *findInteractionByName(const Common::String &name);
+	/** CInteractionController::FindInteraction(scene, object key, a4) (106AE8): best of the object */
+	Interact *findInteraction(Scene *scene, int objectKey, int a4);
+	/** CInteractionController::FindInteractionQueue (106C30) */
+	MessageQueue *findInteractionQueue(Scene *scene, int objectKey);
+	/** CInteractionController::IsAnyInteraction (106C48): the object has an active interaction */
+	bool isAnyInteraction(Scene *scene, int objectKey);
+	/** CInteractionController::FindInteraction(objects) (106CD0): lowest z first, first that runs */
+	Interact *findInteraction(const Common::Array<GameObject *> &objects);
+	/** CInteractionController::FindInteraction(x, y) (1072AC): the objects at the point */
+	Interact *findInteraction(float x, float y);
+	/** CInteractionController::FindInteractionUnderCursor (106D94) and GetCursorType (106DBA) */
+	Interact *findInteractionUnderCursor();
+	int getCursorType();
+	/** CInteractionController::TryStartInteract (106780) */
+	bool tryStartInteract(Scene *scene, Interact *interact);
+	/** CInteractionController::FindImportantInteraction (107330), GetAllImportant... (107508) */
+	Interact *findImportantInteraction(Scene *scene);
+	void getAllImportantInteractions(Scene *scene, Common::Array<Interact *> &result);
+	/** CInteractionController::GetCurrentInteract (106898) / GetCurrentInteractVisObjId (106842) */
+	Interact *getCurrentInteract(Scene *scene);
+	int getCurrentInteractObjectKey(Scene *scene);
+	/** CInteractionController::OnUpdate (105D24), StopAll... (105C36), StoppedAll... (1068EA) */
+	void onUpdate(uint elapsed);
+	void stopAllInteractions();
+	void stoppedAllInteractions(Scene *scene);
+	/** CInteractionController::Init (108054): restores ves, act and importance */
+	void init();
 
 	// CInteractionController::SetActive: the first interaction with this name (in the scene and for the object,
 	// when given) gets its activity set to act, or increased by add when add is not 0
 	bool setActive(const Common::String &name, int sceneId, int objectId, float act, float add);
+	/** CInteractionController::SetVes (106DC8) */
+	bool setVes(const Common::String &name, int sceneId, int objectId, int weight);
 
 	/** CInteractionController::GetAllRunableInteractions: the interactions of the visible objects of the scene that can run now */
 	void getAllRunnableInteractions(Scene *scene, Common::Array<Interact *> &result);

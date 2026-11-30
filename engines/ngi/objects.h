@@ -117,6 +117,7 @@ class GameProject : public CObject {
 	GameProject();
 	bool load(MfcArchive &file) override;
 	Scene *findScene(int sceneId);
+	Scene *findLoadedScene(int sceneId);
 };
 
 } // End of namespace NGI
