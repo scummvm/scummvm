@@ -1575,7 +1575,7 @@ int GuiJournal::handleReadBook() {
 		do {
 			// Play page speech
 			if (talkPageNumber != pageNumber) {
-				if (pageNumber > 0)
+				if (pageNumber > 0 && _vm->_talkText->getTalkieMode() != 0)
 					_vm->_talkText->playVoice(pageNumber);
 				else
 					_vm->_talkText->stopVoice();
