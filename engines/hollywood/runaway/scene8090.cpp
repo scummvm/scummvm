@@ -572,7 +572,8 @@ void Scene8090::enterHouse(bool visitGina) {
 }
 
 void Scene8090::returnFromHouse() {
-	_curtainOpen = true;
+	// Only Oscar's closing animation supplies a moving curtain.
+	_curtainOpen = !_finale.oscarAway;
 	if (!rebuildBackground()) {
 		error("Cannot restore Runaway house entrance");
 	}
