@@ -2317,8 +2317,9 @@ int GuiSaveLoadMenu::run() {
 				selectedItem = 9;
 			break;
 		default:
-			if (_asSaveMenu && _vm->_input->getKeyCode() >= Common::KEYCODE_SPACE && _vm->_input->getKeyCode() <= Common::KEYCODE_z) {
-				if (handleEditSavegameDescription(selectedItem) == 1)
+			// Only a letter starts the name editor
+			if (_asSaveMenu && _vm->_input->getKeyCode() >= Common::KEYCODE_a && _vm->_input->getKeyCode() <= Common::KEYCODE_z) {
+				if (handleEditSavegameDescription(selectedItem, _vm->_input->getKeyCode()) == 1)
 					saveLoadMenuStatus = 1;
 			}
 			break;
@@ -2394,55 +2395,46 @@ void GuiSaveLoadMenu::loadSavegamesList() {
 	}
 }
 
-int GuiSaveLoadMenu::handleEditSavegameDescription(int savegameIndex) {
+int GuiSaveLoadMenu::handleEditSavegameDescription(int savegameIndex, Common::KeyCode firstKey) {
 	int editSavegameDescriptionStatus = 0;
-	Common::String description = _savegames[savegameIndex].description;
-	bool redrawSavegameDescription = true;
+	Common::String description;
+	Common::KeyCode key = firstKey;
 
 	while (editSavegameDescriptionStatus == 0 && !_vm->shouldQuit()) {
-		Common::Event event;
+		const int width = _vm->_screen->getTextWidth((const byte*)description.c_str());
+		bool edited = true;
 
-		if (redrawSavegameDescription) {
-			_vm->_screen->fillRect(94, 63 + savegameIndex * 12, 231, 71 + savegameIndex * 12, 19);
-			drawSavegameDescription(description, savegameIndex);
-			redrawSavegameDescription = false;
+		if (key == Common::KEYCODE_RETURN || _vm->_input->leftButton()) {
+			editSavegameDescriptionStatus = 1;
+		} else if (key == Common::KEYCODE_ESCAPE || _vm->_input->rightButton()) {
+			editSavegameDescriptionStatus = 2;
+		} else if (key == Common::KEYCODE_BACKSPACE) {
+			description.deleteLastChar();
+		} else if (key == Common::KEYCODE_SPACE) {
+			if (width < 130 && description.size() < 29)
+				description += ' ';
+		} else if (key >= Common::KEYCODE_a && key <= Common::KEYCODE_z) {
+			if (description.size() < 29 && width < 128)
+				description += (char)('A' + key - Common::KEYCODE_a);
+		} else if (key >= Common::KEYCODE_0 && key <= Common::KEYCODE_9) {
+			if (description.size() < 29 && width < 128)
+				description += (char)('0' + key - Common::KEYCODE_0);
+		} else {
+			edited = false;
 		}
+
+		if (editSavegameDescriptionStatus != 0)
+			break;
+
+		_vm->_screen->fillRect(94, 63 + savegameIndex * 12, 231, 71 + savegameIndex * 12, 19);
+		drawSavegameDescription(description, savegameIndex);
+
+		// Every edit waits until the key is released
+		if (edited)
+			_vm->_input->waitForKeys();
 
 		_vm->syncUpdate();
-
-		if (_vm->_input->leftButton())
-			editSavegameDescriptionStatus = 1;
-		else if (_vm->_input->rightButton())
-			editSavegameDescriptionStatus = 2;
-
-		// Local event polling since handleEvents seems to drop characters for some reason...
-		while (g_system->getEventManager()->pollEvent(event)) {
-			switch (event.type) {
-			case Common::EVENT_KEYDOWN:
-				switch (event.kbd.keycode) {
-				case Common::KEYCODE_ESCAPE:
-					editSavegameDescriptionStatus = 2;
-					break;
-				case Common::KEYCODE_RETURN:
-					editSavegameDescriptionStatus = 1;
-					break;
-				case Common::KEYCODE_BACKSPACE:
-					description.deleteLastChar();
-					redrawSavegameDescription = true;
-					break;
-				default:
-					if (event.kbd.keycode >= Common::KEYCODE_SPACE && event.kbd.keycode <= Common::KEYCODE_z &&
-						description.size() < 29 && _vm->_screen->getTextWidth((const byte*)description.c_str()) < 130) {
-						description += event.kbd.ascii;
-						redrawSavegameDescription = true;
-					}
-					break;
-				}
-			default:
-				_vm->_input->handleMouseEvent(event);
-				break;
-			}
-		}
+		key = _vm->_input->getKeyCode();
 	}
 
 	if (editSavegameDescriptionStatus == 1)

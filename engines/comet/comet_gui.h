@@ -271,7 +271,7 @@ protected:
 	bool _titleMode;
 	void drawSaveLoadMenu(int selectedItem);
 	void loadSavegamesList();
-	int handleEditSavegameDescription(int savegameIndex);
+	int handleEditSavegameDescription(int savegameIndex, Common::KeyCode firstKey);
 	void drawSavegameDescription(Common::String &description, int savegameIndex);
 };
 
