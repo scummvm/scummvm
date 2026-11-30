@@ -27,6 +27,7 @@
 #include "graphics/cursorman.h"
 #include "graphics/screen.h"
 
+#include "topgun/child_windows.h"
 #include "topgun/display.h"
 #include "topgun/libraries/audio/audio.h"
 #include "topgun/libraries/sprite/sprite.h"
@@ -123,12 +124,18 @@ uint16 TopgunEngine_v1_0::mainLoop() {
 }
 
 void TopgunEngine_v1_0::presentScreenAndWait() {
+	if (_childWindowList)
+		_childWindowList->paint(screen());
+
 	if (screen()->isDirty() || display()->isPaletteChanged()) {
 		screen()->update();
 		display()->clearPaletteChanged();
 	} else {
 		g_system->updateScreen();
 	}
+
+	if (_childWindowList)
+		_childWindowList->restore(screen());
 
 	g_system->delayMillis(TG_HOST_LOOP_DELAY);
 }

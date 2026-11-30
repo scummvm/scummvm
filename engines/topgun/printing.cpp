@@ -74,11 +74,53 @@ Graphics::ManagedSurface *createPrintSurface(const byte *bitmap, const byte *pal
 	return surface;
 }
 
-void TopgunEngine_v1_2::showPrintDialog(const Graphics::ManagedSurface &page, const Common::String &jobName, bool landscape) {
+void createPrintPage(Graphics::ManagedSurface &page, bool landscape) {
+	int16 width = landscape ? TG_PRINT_PAGE_LONG_SIDE : TG_PRINT_PAGE_SHORT_SIDE;
+	int16 height = landscape ? TG_PRINT_PAGE_SHORT_SIDE : TG_PRINT_PAGE_LONG_SIDE;
+
+	page.create(width, height, Graphics::PixelFormat(4, 8, 8, 8, 8, 16, 8, 0, 24));
+	page.fillRect(page.getBounds(), page.format.RGBToColor(0xFF, 0xFF, 0xFF));
+}
+
+int16 stretchBitmapToPage(const Graphics::ManagedSurface &bitmap, Graphics::ManagedSurface &page, int16 offset) {
+	int16 width = (int16)(page.w - 2 * offset);
+	int16 height = (int16)(page.h - 2 * offset);
+	int32 scaledByWidth = (int32)width * bitmap.h;
+	int32 scaledByHeight = (int32)height * bitmap.w;
+
+	int16 destWidth = width;
+	if (scaledByWidth > scaledByHeight)
+		destWidth = (int16)(scaledByHeight / bitmap.h);
+
+	int16 destHeight = height;
+	if (scaledByWidth < scaledByHeight)
+		destHeight = (int16)(scaledByWidth / bitmap.w);
+
+	page.blitFrom(bitmap, Common::Rect(bitmap.w, bitmap.h), Common::Rect(offset, offset, offset + destWidth, offset + destHeight));
+
+	return destHeight;
+}
+
+TopgunPrintingDialog::TopgunPrintingDialog(const Graphics::ManagedSurface &surface, bool defaultFitToPage, bool defaultCenter, PageOrientation defaultOrientation)
+		: GUI::PrintingDialog(surface, defaultFitToPage, defaultCenter, defaultOrientation) {
+}
+
+void TopgunPrintingDialog::handleCommand(GUI::CommandSender *sender, uint32 command, uint32 data) {
+	if (command == kCmdPrint)
+		_printRequested = true;
+
+	GUI::PrintingDialog::handleCommand(sender, command, data);
+}
+
+bool TopgunEngine_v1_2::showPrintDialog(const Graphics::ManagedSurface &page, const Common::String &jobName, bool landscape) {
 	PauseToken token = pauseEngine();
 
 	g_system->getPrintingManager()->setJobName(jobName);
-	g_gui.printImage(page, true, true, landscape ? kPageOrientationLandscape : kPageOrientationPortrait);
+
+	TopgunPrintingDialog dialog(page, true, true, landscape ? kPageOrientationLandscape : kPageOrientationPortrait);
+	dialog.runModal();
+
+	return dialog.isPrintRequested();
 }
 
 uint16 TopgunEngine_v1_2_4::builtinPrintBitmapResource(int32 id, int32 orientation) {

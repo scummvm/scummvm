@@ -30,6 +30,7 @@
 
 #include "topgun/games/reading/readbook.h"
 #include "topgun/games/reading/readdatabase.h"
+#include "topgun/printing.h"
 
 namespace Topgun {
 
@@ -422,32 +423,28 @@ uint16 ReadBookPlugin::readBookPrint(uint16 resource, uint16 bitmapOnly, uint16 
 		if (bitmap)
 			_host->showPrintDialog(*bitmap, jobName, landscape);
 	} else {
-		int16 pageWidth = landscape ? kReadBookPageLongSide : kReadBookPageShortSide;
-		int16 pageHeight = landscape ? kReadBookPageShortSide : kReadBookPageLongSide;
-
-		Graphics::PixelFormat format(4, 8, 8, 8, 8, 16, 8, 0, 24);
-		Graphics::ManagedSurface page(pageWidth, pageHeight, format);
-		uint32 white = format.RGBToColor(0xFF, 0xFF, 0xFF);
-		page.fillRect(page.getBounds(), white);
+		Graphics::ManagedSurface page;
+		createPrintPage(page, landscape);
+		uint32 white = page.format.RGBToColor(0xFF, 0xFF, 0xFF);
 
 		int16 bitmapHeight = 0;
 		if (bitmap)
-			bitmapHeight = stretchBitmapToPage(*bitmap, page, kReadBookPageOffset);
+			bitmapHeight = stretchBitmapToPage(*bitmap, page, TG_PRINT_PAGE_OFFSET);
 
-		int16 margin = (int16)((kReadBookPageMarginPoints * kReadBookPrinterDpi + kScrollTextPointsPerInch / 2) / kScrollTextPointsPerInch);
-		int16 textTop = (int16)(margin + kReadBookPageOffset + bitmapHeight);
-		int16 pageBottom = (int16)(pageHeight - kReadBookPageOffset);
+		int16 margin = (int16)((kReadBookPageMarginPoints * TG_PRINT_PAGE_DPI + kScrollTextPointsPerInch / 2) / kScrollTextPointsPerInch);
+		int16 textTop = (int16)(margin + TG_PRINT_PAGE_OFFSET + bitmapHeight);
+		int16 pageBottom = (int16)(page.h - TG_PRINT_PAGE_OFFSET);
 
 		deleteArticleFonts();
-		createArticleFonts(kReadBookPrinterDpi);
+		createArticleFonts(TG_PRINT_PAGE_DPI);
 
 		ScrollTextContext context;
 		context.surface = &page;
 		context.backColor = white;
 
 		ScrollTextRect rect;
-		rect.left = kReadBookPageOffset;
-		rect.right = (int16)(pageWidth - kReadBookPageOffset);
+		rect.left = TG_PRINT_PAGE_OFFSET;
+		rect.right = (int16)(page.w - TG_PRINT_PAGE_OFFSET);
 		rect.bottom = kScrollTextUnboundedBottom;
 
 		formatText(context, rect, kScrollTextDrawNothing, Common::Point(0, kScrollTextUnboundedBottom));
@@ -464,7 +461,7 @@ uint16 ReadBookPlugin::readBookPrint(uint16 resource, uint16 bitmapOnly, uint16 
 				limits.y = (int16)(drawn - textTop + pageBottom);
 			} else {
 				page.fillRect(page.getBounds(), white);
-				limits.y = (int16)(drawn - kReadBookPageOffset + pageBottom);
+				limits.y = (int16)(drawn - TG_PRINT_PAGE_OFFSET + pageBottom);
 			}
 
 			rect.bottom = kScrollTextUnboundedBottom;
@@ -474,7 +471,7 @@ uint16 ReadBookPlugin::readBookPrint(uint16 resource, uint16 bitmapOnly, uint16 
 
 			_host->showPrintDialog(page, jobName, landscape);
 
-			originY = (int16)(originY + pageBottom - kReadBookPageOffset);
+			originY = (int16)(originY + pageBottom - TG_PRINT_PAGE_OFFSET);
 			pageNumber++;
 		} while (pageNumber <= kReadBookMaxPrintPages && total > drawn);
 

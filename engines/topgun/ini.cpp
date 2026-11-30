@@ -19,6 +19,8 @@
  *
  */
 
+#include "common/algorithm.h"
+#include "common/base64.h"
 #include "common/config-manager.h"
 #include "common/endian.h"
 #include "common/language.h"
@@ -28,6 +30,7 @@
 #include "common/textconsole.h"
 #include "common/util.h"
 
+#include "topgun/plugin.h"
 #include "topgun/topgun_v2_0.h"
 
 namespace Topgun {
@@ -651,6 +654,10 @@ Common::String TopgunEngine_v1_2::makeRegistryConfigName(const char *key, const 
 
 	if (scumm_stricmp(key, TG_REGISTRY_V2_0_6_MESSAGES_KEY) == 0)
 		name += TG_REGISTRY_CONFIG_MESSAGES_PREFIX;
+	else if (scumm_stricmp(key, TG_REGISTRY_PLUGIN_ACTIVE_KEY) == 0)
+		name += TG_REGISTRY_CONFIG_ACTIVE_PREFIX;
+	else if (scumm_stricmp(key, TG_REGISTRY_PLUGIN_SCRAPBOOK_KEY) == 0)
+		name += TG_REGISTRY_CONFIG_SCRAPBOOK_PREFIX;
 
 	return name + escapeRegistryText(valueName);
 }
@@ -765,6 +772,95 @@ void TopgunEngine_v1_2::registryWriteDword(const char *subKey, const char *key, 
 	}
 
 	ConfMan.flushToDisk();
+}
+
+bool TopgunEngine_v1_2::registryReadBinary(const char *key, const char *valueName, Common::Array<byte> &data) {
+	data.clear();
+
+	Common::String stored;
+	if (!ConfMan.getActiveDomain()->tryGetVal(makeRegistryConfigName(key, valueName), stored))
+		return false;
+
+	if (!Common::b64Validate(stored)) {
+		warning("TopgunEngine_v1_2::registryReadBinary(): the stored value of '%s' is not valid", valueName);
+		return false;
+	}
+
+	uint32 characters = 0;
+	for (uint32 i = 0; i < stored.size(); i++) {
+		if (stored[i] != '=')
+			characters++;
+	}
+
+	data.resize(characters * 3 / 4);
+
+	if (!data.empty())
+		Common::b64DecodeData(stored, &data[0]);
+
+	return true;
+}
+
+void TopgunEngine_v1_2::registryWriteBinary(const char *key, const char *valueName, const byte *data, uint32 size) {
+	ConfMan.getActiveDomain()->setVal(makeRegistryConfigName(key, valueName), Common::b64EncodeData(const_cast<byte *>(data), size));
+	ConfMan.flushToDisk();
+}
+
+void TopgunEngine_v1_2::registryDeleteValue(const char *key, const char *valueName) {
+	ConfMan.getActiveDomain()->erase(makeRegistryConfigName(key, valueName));
+	ConfMan.flushToDisk();
+}
+
+bool TopgunEngine_v1_2::compareRegistryValueNames(const Common::String &first, const Common::String &second) {
+	return first.compareToIgnoreCase(second) < 0;
+}
+
+void TopgunEngine_v1_2::registryListValueNames(const char *key, Common::StringArray &names) {
+	Common::String prefix = makeRegistryConfigName(key, "");
+	const Common::ConfigManager::Domain *domain = ConfMan.getActiveDomain();
+
+	names.clear();
+
+	for (Common::ConfigManager::Domain::const_iterator entry = domain->begin(); entry != domain->end(); ++entry) {
+		if (entry->_key.hasPrefixIgnoreCase(prefix))
+			names.push_back(unescapeRegistryText(entry->_key.c_str() + prefix.size()));
+	}
+
+	Common::sort(names.begin(), names.end(), compareRegistryValueNames);
+}
+
+bool TopgunEngine_v1_2::registryEnumValue(const char *key, uint32 index, Common::String &valueName) {
+	Common::StringArray names;
+	registryListValueNames(key, names);
+
+	if (index >= names.size())
+		return false;
+
+	valueName = names[index];
+
+	return true;
+}
+
+uint32 TopgunEngine_v1_2::registryGetValueCount(const char *key) {
+	Common::StringArray names;
+	registryListValueNames(key, names);
+
+	return names.size();
+}
+
+uint32 TopgunEngine_v1_2::registryGetMaxValueSize(const char *key) {
+	Common::StringArray names;
+	registryListValueNames(key, names);
+
+	uint32 maxSize = 0;
+
+	for (uint32 i = 0; i < names.size(); i++) {
+		Common::Array<byte> data;
+
+		if (registryReadBinary(key, names[i].c_str(), data))
+			maxSize = MAX<uint32>(maxSize, data.size());
+	}
+
+	return maxSize;
 }
 
 } // End of namespace Topgun

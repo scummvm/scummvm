@@ -26,6 +26,7 @@
 #include "common/hashmap.h"
 #include "common/hash-str.h"
 #include "common/path.h"
+#include "common/str-array.h"
 #include "common/stream.h"
 #include "common/textconsole.h"
 
@@ -358,6 +359,8 @@
 #define TG_REGISTRY_V2_0_6_DWORD_BIAS            200000005
 #define TG_REGISTRY_CONFIG_PREFIX                "registry_"
 #define TG_REGISTRY_CONFIG_MESSAGES_PREFIX       "Messages_"
+#define TG_REGISTRY_CONFIG_ACTIVE_PREFIX         "Active_"
+#define TG_REGISTRY_CONFIG_SCRAPBOOK_PREFIX      "Scrapbook_"
 
 // Interpreter
 #define TG_SCRIPT_V1_2_MAX_DEPTH                 30
@@ -1270,6 +1273,7 @@ protected:
 	TextObject_v1_2 *textObjectFromHandle(uint16 handle);
 	void createTextObjectFont(TextObject_v1_2 *object);
 	uint16 createTextObjectFont(int32 height, const char *face);
+	const Graphics::Font *getTextFont(uint16 font) const;
 	void deleteTextObjectFont(uint16 font);
 	void refreshTextObjectFont(TextObject_v1_2 *object);
 	void loadGameFonts();
@@ -1290,9 +1294,11 @@ protected:
 	bool textEditBackspace(uint16 object, bool clearAll);
 	bool textEditAppendChar(uint16 object, byte character);
 	bool refreshTextObjectBitmap(uint16 object);
+	bool setTextResourceString(int32 id, const char *text);
+	void setStringSlot(uint32 id, const char *text);
 
 	// Printing
-	void showPrintDialog(const Graphics::ManagedSurface &page, const Common::String &jobName, bool landscape);
+	bool showPrintDialog(const Graphics::ManagedSurface &page, const Common::String &jobName, bool landscape);
 
 	// INI file
 	Common::String getPluginSaveFileName(const Common::String &fileName) const;
@@ -1321,6 +1327,14 @@ protected:
 	void registryReadDword(const char *subKey, const char *key, const char *valueName, int32 address, int32 obfuscation);
 	void registryWriteString(const char *subKey, const char *key, const char *valueName, const char *value, int32 obfuscation);
 	void registryWriteDword(const char *subKey, const char *key, const char *valueName, uint32 value, int32 removeValue, int32 obfuscation);
+	bool registryReadBinary(const char *key, const char *valueName, Common::Array<byte> &data);
+	void registryWriteBinary(const char *key, const char *valueName, const byte *data, uint32 size);
+	void registryDeleteValue(const char *key, const char *valueName);
+	static bool compareRegistryValueNames(const Common::String &first, const Common::String &second);
+	static void registryListValueNames(const char *key, Common::StringArray &names);
+	bool registryEnumValue(const char *key, uint32 index, Common::String &valueName);
+	uint32 registryGetValueCount(const char *key);
+	uint32 registryGetMaxValueSize(const char *key);
 
 	// Variables and scenes
 	VariableTable_v1_2 _variableTable;

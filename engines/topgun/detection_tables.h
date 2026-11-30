@@ -787,7 +787,7 @@ const ADGameDescription gameDescriptions[] = {
 		AD_ENTRY1s("TAMA.BIN", "903ca3bedb95a703a1b67d069fe62977", 180505),
 		Common::EN_ANY,
 		Common::kPlatformWindows,
-		ADGF_UNSUPPORTED,
+		ADGF_UNSTABLE,
 		GUIO2(GAMEOPTION_MAXIMIZED_WINDOW, GAMEOPTION_HIGH_BIT_DEPTH)
 	},
 

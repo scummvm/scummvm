@@ -486,6 +486,15 @@ uint16 TopgunEngine_v1_2::createTextObjectFont(int32 height, const char *face) {
 	return entry.handle;
 }
 
+const Graphics::Font *TopgunEngine_v1_2::getTextFont(uint16 font) const {
+	for (uint32 i = 0; i < _textFonts.size(); i++) {
+		if (_textFonts[i].handle == font)
+			return _textFonts[i].font;
+	}
+
+	return nullptr;
+}
+
 void TopgunEngine_v1_2::deleteTextObjectFont(uint16 font) {
 	for (uint32 i = 0; i < _textFonts.size(); i++) {
 		if (_textFonts[i].handle != font)

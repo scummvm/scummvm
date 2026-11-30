@@ -205,25 +205,57 @@ int32 Tama7thPlugin::callFunction(int function, const int32 *arguments, uint32 c
 
 	uint32 expected = 0;
 	switch (function) {
+	case kFunctionTamagoClose:
+	case kFunctionTamagoCloseScrap:
+	case kFunctionTamagoEnumScrap:
+	case kFunctionTamagoSave:
 	case kFunctionVolumeSetWaveVolume:
 	case kFunctionVolumeSetMidiVolume:
 	case kFunctionWindowFlashTitleBar:
 	case kFunctionWindowSetName:
+	case kFunctionDialogSetLanguage:
+	case kFunctionEditCtrlDestroy:
+	case kFunctionEditCtrlHasFocus:
+	case kFunctionEditCtrlSetFocus:
+	case kFunctionEditCtrlUpdateWindow:
+	case kFunctionEMailIsAvailable:
+	case kFunctionTamagoMakeScreenSaver:
+	case kFunctionInternetOpenURL:
+	case kFunctionHelpShow:
 		expected = 1;
 		break;
 	case kFunctionMidiStopNote:
 	case kFunctionMidiPlayPitchBend:
 	case kFunctionMidiPlaySetChannels:
+	case kFunctionTamagoEnumActive:
+	case kFunctionTamagoGoHome:
+	case kFunctionTamagoSaveAs:
 	case kFunctionWindowShowFullScreen:
+	case kFunctionEditCtrlSetText:
+	case kFunctionEditCtrlGetText:
+	case kFunctionEditCtrlShow:
+	case kFunctionPrintDIB:
 		expected = 2;
 		break;
 	case kFunctionMidiPlayController:
+	case kFunctionTamagoOpen:
+	case kFunctionTamagoQuery:
+	case kFunctionTamagoQueryScrap:
+	case kFunctionTamagoToScrapBook:
+	case kFunctionMessageFormat:
+	case kFunctionDialogHatchSequence:
+	case kFunctionDialogPrompt:
 		expected = 3;
+		break;
+	case kFunctionTamagoAction:
+	case kFunctionTamagoNew:
+		expected = 4;
 		break;
 	case kFunctionMidiPlayNote:
 		expected = 5;
 		break;
 	case kFunctionWindowShow:
+	case kFunctionEditCtrlCreate:
 		expected = 6;
 		break;
 	}
@@ -251,6 +283,46 @@ int32 Tama7thPlugin::callFunction(int function, const int32 *arguments, uint32 c
 		return midiPlayController(values[0], values[1], values[2]);
 	case kFunctionMidiPlaySetChannels:
 		return midiPlaySetChannels(values[0], values[1]);
+	case kFunctionTamagoAction:
+		return tamagoAction(findPet(values[0]), values[1], values[2], values[3]);
+	case kFunctionTamagoClose:
+		return tamagoClose(findPet(values[0]));
+	case kFunctionTamagoNew:
+		return tamagoNew(values[0], values[1], values[2], values[3]);
+	case kFunctionTamagoOpen:
+		return tamagoOpen(values[0], values[1], values[2]);
+	case kFunctionTamagoQuery:
+		return tamagoQuery(findPet(values[0]), values[1], values[2]);
+	case kFunctionTamagoQueryScrap:
+		return tamagoQueryScrap(findScrapRecord(values[0]), values[1], values[2]);
+	case kFunctionTamagoGoHome:
+		return tamagoGoHome(findPet(values[0]), values[1]);
+	case kFunctionMessageFormat:
+		return messageFormat(values[0], values[1], values[2]);
+	case kFunctionTamagoCloseScrap:
+		return tamagoCloseScrap(values[0]);
+	case kFunctionTamagoGetNumActive:
+		return tamagoGetNumActive();
+	case kFunctionTamagoGetNumScrap:
+		return tamagoGetNumScrap();
+	case kFunctionTamagoEnumActive:
+		return tamagoEnumActive(values[0], values[1]);
+	case kFunctionTamagoEnumScrap:
+		return tamagoEnumScrap(values[0]);
+	case kFunctionTamagoSave:
+		return tamagoSave(findPet(values[0]));
+	case kFunctionTamagoSaveAs:
+		return tamagoSaveAs(findPet(values[0]), values[1]);
+	case kFunctionDialogHatchSequence:
+		return dialogHatchSequence(values[0], values[1], values[2]);
+	case kFunctionDialogPrompt:
+		return dialogPrompt(values[0], values[1], values[2]);
+	case kFunctionDialogSetLanguage:
+		return dialogSetLanguage(values[0]);
+	case kFunctionDialogSignalAttention:
+		return dialogSignalAttention();
+	case kFunctionTamagoToScrapBook:
+		return tamagoToScrapBook(findPet(values[0]), values[1], values[2]);
 	case kFunctionVolumeSetWaveVolume:
 		return volumeSetWaveVolume(values[0]);
 	case kFunctionVolumeGetWaveVolume:
@@ -277,6 +349,36 @@ int32 Tama7thPlugin::callFunction(int function, const int32 *arguments, uint32 c
 		return windowShow(values[0], values[1], values[2], values[3], values[5]);
 	case kFunctionWindowShowFullScreen:
 		return windowShowFullScreen(values[1]);
+	case kFunctionEditCtrlCreate:
+		return editCtrlCreate(values[0], values[1], values[2], values[3], values[4], values[5]);
+	case kFunctionEditCtrlDestroy:
+		return editCtrlDestroy(values[0]);
+	case kFunctionEditCtrlHasFocus:
+		return editCtrlHasFocus(values[0]);
+	case kFunctionEditCtrlKillFocus:
+		return editCtrlKillFocus();
+	case kFunctionEditCtrlSetFocus:
+		return editCtrlSetFocus(values[0]);
+	case kFunctionEditCtrlSetText:
+		return editCtrlSetText(values[0], values[1]);
+	case kFunctionEditCtrlGetText:
+		return editCtrlGetText(values[0], values[1]);
+	case kFunctionEditCtrlShow:
+		return editCtrlShow(values[0], values[1]);
+	case kFunctionEditCtrlUpdateWindow:
+		return editCtrlUpdateWindow(values[0]);
+	case kFunctionEMailIsAvailable:
+		return eMailIsAvailable(values[0]);
+	case kFunctionTamagoIsScreenSaver:
+		return tamagoIsScreenSaver();
+	case kFunctionTamagoMakeScreenSaver:
+		return tamagoMakeScreenSaver(values[0]);
+	case kFunctionInternetOpenURL:
+		return internetOpenUrl(values[0]);
+	case kFunctionPrintDIB:
+		return printDib(values[0], values[1]);
+	case kFunctionHelpShow:
+		return helpShow();
 	}
 
 	warning("Tama7thPlugin::callFunction(): the function '%s' is not implemented", kTama7thFunctionNames[function]);
@@ -286,6 +388,53 @@ int32 Tama7thPlugin::callFunction(int function, const int32 *arguments, uint32 c
 void Tama7thPlugin::tick() {
 	for (uint32 i = 0; i < _context->idleCallbackCount; i++)
 		(this->*_context->idleCallbacks[i])();
+}
+
+int32 Tama7thPlugin::messageFormat(int32 text, int32 resource, int32 line) {
+	_host->setText(text, "");
+
+	if (!_host->loadResource(resource))
+		return 0;
+
+	uint32 size = 0;
+	const byte *data = _host->getResourceData(resource, size);
+	if (!data)
+		return 0;
+
+	uint32 start = 0;
+
+	while (line != 0) {
+		while (start < size && data[start] != '\r' && data[start] != '\n')
+			start++;
+
+		while (start < size && (data[start] == '\r' || data[start] == '\n'))
+			start++;
+
+		if (start >= size)
+			break;
+
+		line--;
+	}
+
+	start += kTama7thMessagePrefixLength;
+
+	if (line != 0 || start >= size) {
+		warning("Tama7thPlugin::messageFormat(): the line is past the end of the resource %d", resource);
+		return 0;
+	}
+
+	uint32 end = start;
+	while (end < size && data[end] != '\r' && data[end] != '\n')
+		end++;
+
+	if (end - start >= kTama7thMaxMessageLength)
+		end = start + kTama7thMaxMessageLength;
+	else if (end >= size)
+		warning("Tama7thPlugin::messageFormat(): the last line of the resource %d has no end", resource);
+
+	Common::String message((const char *)data + start, end - start);
+
+	return _host->setText(text, message.c_str());
 }
 
 bool Tama7thPlugin::createContext() {
@@ -298,7 +447,7 @@ bool Tama7thPlugin::initializeContext() {
 	if (_context->initialized)
 		return true;
 
-	_context->initialized = midiInit() && attachToParentWindow();
+	_context->initialized = midiInit() && registerEditCtrlHooks() && initPetManager() && attachToParentWindow();
 
 	return _context->initialized;
 }
@@ -318,7 +467,9 @@ void Tama7thPlugin::shutdownContext() {
 	if (!_context->initialized)
 		return;
 
+	unregisterEditCtrlHooks();
 	midiShutdown();
+	shutdownPetManager();
 	detachFromParentWindow();
 
 	_context->initialized = false;

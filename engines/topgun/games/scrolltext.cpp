@@ -460,25 +460,6 @@ Graphics::ManagedSurface *ScrollTextWindow::createPrintBitmap(uint16 resource) {
 	return surface;
 }
 
-int16 ScrollTextWindow::stretchBitmapToPage(const Graphics::ManagedSurface &bitmap, Graphics::ManagedSurface &page, int16 offset) const {
-	int16 width = (int16)(page.w - 2 * offset);
-	int16 height = (int16)(page.h - 2 * offset);
-	int32 scaledByWidth = (int32)width * bitmap.h;
-	int32 scaledByHeight = (int32)height * bitmap.w;
-
-	int16 destWidth = width;
-	if (scaledByWidth > scaledByHeight)
-		destWidth = (int16)(scaledByHeight / bitmap.h);
-
-	int16 destHeight = height;
-	if (scaledByWidth < scaledByHeight)
-		destHeight = (int16)(scaledByWidth / bitmap.w);
-
-	page.blitFrom(bitmap, Common::Rect(bitmap.w, bitmap.h), Common::Rect(offset, offset, offset + destWidth, offset + destHeight));
-
-	return destHeight;
-}
-
 void ScrollTextWindow::adjustBitmapHotSpot(const ScrollText *scrollText, byte *bitmap) const {
 	uint16 width = READ_LE_UINT16(bitmap + TG_SPR_BITMAP_WIDTH_OFFSET);
 	uint16 height = READ_LE_UINT16(bitmap + TG_SPR_BITMAP_HEIGHT_OFFSET);

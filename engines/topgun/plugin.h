@@ -22,10 +22,15 @@
 #ifndef TOPGUN_PLUGIN_H
 #define TOPGUN_PLUGIN_H
 
+#include "common/array.h"
 #include "common/rect.h"
 #include "common/scummsys.h"
 #include "common/str.h"
 #include "common/str-array.h"
+
+#define TG_REGISTRY_PLUGIN_ACTIVE_KEY            "Tamagotchi\\Active"
+#define TG_REGISTRY_PLUGIN_SCRAPBOOK_KEY         "Tamagotchi\\Scrapbook"
+#define TG_REGISTRY_PLUGIN_DESKTOP_KEY           "Control Panel\\Desktop"
 
 namespace Graphics {
 
@@ -34,8 +39,15 @@ class ManagedSurface;
 
 } // End of namespace Graphics
 
+namespace GUI {
+
+class Dialog;
+
+} // End of namespace GUI
+
 namespace Topgun {
 
+class ChildWindowList;
 class MidiSequencer;
 class TopgunEngine;
 struct ResourceRecord;
@@ -185,7 +197,9 @@ public:
 class Plugin32;
 
 enum PluginWindowMessage {
-	kPluginWindowSize = 5
+	kPluginWindowSize = 5,
+	kPluginWindowQueryClose = 0x11,
+	kPluginWindowChar = 0x102
 };
 
 class PluginServices32 {
@@ -211,18 +225,48 @@ public:
 	virtual void windowSetCaption(const Common::String &caption) = 0;
 	virtual void windowClose() = 0;
 	virtual void windowGenerateMouseMove() = 0;
+	virtual ChildWindowList *childWindowList() = 0;
 
 	virtual void spriteSetStretch(int32 flag) = 0;
 	virtual void setWindowBox(bool windowBox) = 0;
 	virtual void updateBrowse() = 0;
 	virtual void runScript(int32 script, int32 argument1, int32 argument2) = 0;
+	virtual int32 runMessage(int32 script, const int32 *arguments, uint32 count) = 0;
 	virtual const char *getString(int32 id) = 0;
+	virtual void setString(int32 id, const char *text) = 0;
+	virtual bool setText(int32 id, const char *text) = 0;
+	virtual bool loadResource(int32 id) = 0;
+	virtual void unloadResource(int32 id) = 0;
+	virtual ResourceRecord *getResource(int32 id) = 0;
+	virtual const byte *getResourceData(int32 id, uint32 &size) = 0;
+	virtual byte *expandBitmap(byte *bitmap) = 0;
+	virtual byte *tgFree(byte *block) = 0;
+	virtual void getPalette(byte *entries, uint16 first, uint16 count) = 0;
+	virtual uint16 spriteSetSendMsg(uint16 enabled) = 0;
+	virtual uint16 createFont(int16 height, const char *face) = 0;
+	virtual void deleteFont(uint16 font) = 0;
+	virtual const Graphics::Font *getFont(uint16 font) = 0;
+	virtual bool showPrintDialog(const Graphics::ManagedSurface &page, const Common::String &jobName, bool landscape) = 0;
+	virtual bool openUrl(const Common::String &url) = 0;
+	virtual uint16 random15Bit() = 0;
+	virtual int runModalDialog(GUI::Dialog &dialog) = 0;
+	virtual void serviceModalDialog() = 0;
+
+	virtual bool registryReadBinary(const char *key, const char *valueName, Common::Array<byte> &data) = 0;
+	virtual void registryWriteBinary(const char *key, const char *valueName, const byte *data, uint32 size) = 0;
+	virtual void registryDeleteValue(const char *key, const char *valueName) = 0;
+	virtual bool registryEnumValue(const char *key, uint32 index, Common::String &valueName) = 0;
+	virtual uint32 registryGetValueCount(const char *key) = 0;
+	virtual uint32 registryGetMaxValueSize(const char *key) = 0;
+	virtual void registryReadString(const char *key, const char *valueName, char *destination) = 0;
+	virtual void registryWriteString(const char *key, const char *valueName, const char *value) = 0;
 };
 
 class Plugin32 : public PluginBase {
 public:
 	virtual int32 callFunction(int function, const int32 *arguments, uint32 count) = 0;
 	virtual int32 hostWindowCallback(uint32 message, uint32 wParam, uint32 lParam) { return 0; }
+	virtual bool editCtrlSubclassProc(uint32 window, uint32 message, uint32 wParam) { return false; }
 };
 
 PluginBase *createPlugin(const Common::String &name, PluginHost *host, const TopgunEngine *engine);

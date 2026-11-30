@@ -71,6 +71,7 @@ public:
 		_viewportOrigin.y = y + _windowOrigin.y;
 	}
 
+	const Common::Point &windowOrigin() const { return _windowOrigin; }
 	void setWindowOrigin(int16 x, int16 y) {
 		_windowOrigin.x = x;
 		_windowOrigin.y = y;

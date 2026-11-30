@@ -44,10 +44,6 @@ enum {
 	kReadBookMaxTextSize = 0xFFFE,
 	kReadBookClipboardMargin = 0x400,
 	kReadBookClipboardColumns = 72,
-	kReadBookPrinterDpi = 300,
-	kReadBookPageShortSide = 2330,
-	kReadBookPageLongSide = 3358,
-	kReadBookPageOffset = 75,
 	kReadBookPageMarginPoints = 20,
 	kReadBookMaxPrintPages = 5
 };

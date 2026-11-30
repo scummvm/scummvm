@@ -42,16 +42,21 @@ void Tama7thPlugin::detachFromParentWindow() {
 }
 
 int32 Tama7thPlugin::hostWindowCallback(uint32 message, uint32 wParam, uint32 lParam) {
+	if (message == kPluginWindowQueryClose)
+		return confirmCloseWithScript();
+
 	if (message != kPluginWindowSize)
 		return 0;
 
 	uint32 width = lParam & 0xFFFF;
 	uint32 height = lParam >> 16;
 
-	if (!_context->sizeMismatch || (width == _context->canvasWidth && height == _context->canvasHeight))
+	if (!_context->sizeMismatch || (width == _context->canvasWidth && height == _context->canvasHeight)) {
 		windowSetupNormalViewport();
-	else
+		repositionEditCtrlChildren();
+	} else {
 		windowSetupStretchedViewport();
+	}
 
 	bool wasZoomed = _context->lastZoomed;
 	_context->lastZoomed = _host->windowIsZoomed();
@@ -180,7 +185,7 @@ int32 Tama7thPlugin::windowSetName(int32 name) {
 	if (!_context->windowAttached)
 		return 1;
 
-	Common::String title = _resources.loadString(_context->dialogLanguage + kTama7thStringTitle);
+	Common::String title = _resources.loadString(kTama7thStringTitle);
 
 	if (name != 0) {
 		title += ": ";
@@ -198,6 +203,25 @@ int32 Tama7thPlugin::windowSetName(int32 name) {
 	_host->windowSetCaption(title);
 
 	return 1;
+}
+
+int32 Tama7thPlugin::confirmCloseWithScript() {
+	if (_context->activeScriptId == 0)
+		return 1;
+
+	int32 arguments[2] = { kTama7thMessageQueryClose, 0 };
+
+	if (_host->runMessage(_context->activeScriptId, arguments, 2) == 0)
+		return 1;
+
+	int32 answer = messageBoxScriptStringArg(kTama7thStringTitle, kTama7thStringCareCenterBeforeLeaving, 0, kTama7thBoxYesNoCancel, false);
+
+	if (answer == kTama7thResultYes) {
+		_host->runScript(_context->activeScriptId, kTama7thMessageCareCenter, 0);
+		return 1;
+	}
+
+	return (answer != kTama7thResultCancel) ? 1 : 0;
 }
 
 } // End of namespace Topgun

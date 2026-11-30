@@ -53,6 +53,7 @@
 
 namespace Topgun {
 
+class ChildWindowList;
 struct SpriteInfo;
 
 enum AudioCommand {
@@ -385,6 +386,7 @@ protected:
 	uint16 _tileSize = 0;
 	uint16 _tileOrder[TG_HOST_NUM_DISSOLVE_TILES];
 	bool _screenBox = false;
+	ChildWindowList *_childWindowList = nullptr;
 
 	// INI file
 	Common::INIFile _iniFile;

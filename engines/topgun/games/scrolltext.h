@@ -165,7 +165,6 @@ protected:
 
 	// Printing
 	Graphics::ManagedSurface *createPrintBitmap(uint16 resource);
-	int16 stretchBitmapToPage(const Graphics::ManagedSurface &bitmap, Graphics::ManagedSurface &page, int16 offset) const;
 
 	// Scroll text
 	void deleteScrollText();

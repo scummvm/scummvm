@@ -2,6 +2,7 @@ MODULE := engines/topgun
 
 MODULE_OBJS = \
 	background.o \
+	child_windows.o \
 	console.o \
 	cursor.o \
 	display.o \
@@ -48,7 +49,14 @@ MODULE_OBJS = \
 	games/reading/readdbms.o \
 	games/scrolltext.o \
 	games/tama/tama7th.o \
+	games/tama/tama7th_datetime.o \
+	games/tama/tama7th_dialogs.o \
+	games/tama/tama7th_edit.o \
 	games/tama/tama7th_midi.o \
+	games/tama/tama7th_pet.o \
+	games/tama/tama7th_script.o \
+	games/tama/tama7th_services.o \
+	games/tama/tama7th_storage.o \
 	games/tama/tama7th_window.o \
 	games/virgil/re.o \
 	games/virgil/refengine.o \

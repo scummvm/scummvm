@@ -26,6 +26,7 @@
 #include "common/system.h"
 #include "common/textconsole.h"
 
+#include "topgun/child_windows.h"
 #include "topgun/display.h"
 #include "topgun/libraries/audio/audio.h"
 #include "topgun/libraries/sprite/sprite.h"
@@ -386,6 +387,10 @@ bool TopgunEngine_v1_2::translate(const Common::Event &event, Message &message) 
 		message.data = ((uint32)(uint16)event.mouse.y << 16) | (uint16)event.mouse.x;
 		message.shift = (modifiers & Common::KBD_SHIFT) != 0;
 		message.ctrl = (modifiers & Common::KBD_CTRL) != 0;
+
+		if (_childWindowList)
+			_childWindowList->routeMouse(message);
+
 		return true;
 	}
 
@@ -393,6 +398,9 @@ bool TopgunEngine_v1_2::translate(const Common::Event &event, Message &message) 
 		uint16 key = keyCodeToScriptKey(event.kbd.keycode);
 		if (key != TG_HOST_V1_2_NO_KEY)
 			_keyStates[key] = true;
+
+		if (_childWindowList && _childWindowList->routeKey(event.kbd, message))
+			return true;
 
 		// Of the keys with Alt only the one that switches the application is handled
 		if ((event.kbd.flags & Common::KBD_ALT) != 0) {
@@ -428,6 +436,9 @@ bool TopgunEngine_v1_2::translate(const Common::Event &event, Message &message) 
 			_keyStates[key] = false;
 
 		if (_version < kVersionV1_2_2)
+			return false;
+
+		if (_childWindowList && _childWindowList->getFocus() != kChildWindowGame)
 			return false;
 
 		if ((event.kbd.flags & Common::KBD_ALT) != 0 || event.kbd.keycode == Common::KEYCODE_F10)

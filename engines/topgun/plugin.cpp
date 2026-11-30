@@ -28,7 +28,9 @@
 #include "common/textconsole.h"
 #include "common/ustr.h"
 #include "common/util.h"
+#include "gui/dialog.h"
 
+#include "topgun/child_windows.h"
 #include "topgun/display.h"
 #include "topgun/games/ace/ace1util.h"
 #include "topgun/games/ace/dynalloc.h"
@@ -162,15 +164,42 @@ public:
 	void windowSetCaption(const Common::String &caption) override;
 	void windowClose() override;
 	void windowGenerateMouseMove() override;
+	ChildWindowList *childWindowList() override;
 	void spriteSetStretch(int32 flag) override;
 	void setWindowBox(bool windowBox) override;
 	void updateBrowse() override;
 	void runScript(int32 script, int32 argument1, int32 argument2) override;
+	int32 runMessage(int32 script, const int32 *arguments, uint32 count) override;
 	const char *getString(int32 id) override;
+	void setString(int32 id, const char *text) override;
+	bool setText(int32 id, const char *text) override;
+	bool loadResource(int32 id) override;
+	void unloadResource(int32 id) override;
+	ResourceRecord *getResource(int32 id) override;
+	const byte *getResourceData(int32 id, uint32 &size) override;
+	byte *expandBitmap(byte *bitmap) override;
+	byte *tgFree(byte *block) override;
+	void getPalette(byte *entries, uint16 first, uint16 count) override;
+	uint16 spriteSetSendMsg(uint16 enabled) override;
+	uint16 createFont(int16 height, const char *face) override;
+	void deleteFont(uint16 font) override;
+	const Graphics::Font *getFont(uint16 font) override;
+	bool showPrintDialog(const Graphics::ManagedSurface &page, const Common::String &jobName, bool landscape) override;
+	bool openUrl(const Common::String &url) override;
+	uint16 random15Bit() override;
+	int runModalDialog(GUI::Dialog &dialog) override;
+	void serviceModalDialog() override;
+	bool registryReadBinary(const char *key, const char *valueName, Common::Array<byte> &data) override;
+	void registryWriteBinary(const char *key, const char *valueName, const byte *data, uint32 size) override;
+	void registryDeleteValue(const char *key, const char *valueName) override;
+	bool registryEnumValue(const char *key, uint32 index, Common::String &valueName) override;
+	uint32 registryGetValueCount(const char *key) override;
+	uint32 registryGetMaxValueSize(const char *key) override;
+	void registryReadString(const char *key, const char *valueName, char *destination) override;
+	void registryWriteString(const char *key, const char *valueName, const char *value) override;
 
 private:
 	TopgunEngine_v1_2_4 *_engine;
-	Plugin32 *_windowPlugin = nullptr;
 	uint32 _windowWidth = 0;
 	uint32 _windowHeight = 0;
 	bool _windowZoomed = false;
@@ -215,7 +244,7 @@ void EnginePluginHost32::releaseModuleReference(PluginBase *plugin) {
 }
 
 void EnginePluginHost32::windowSetCallback(Plugin32 *plugin) {
-	_windowPlugin = plugin;
+	_engine->_hostWindowPlugin = plugin;
 }
 
 bool EnginePluginHost32::windowIsZoomed() {
@@ -248,8 +277,8 @@ void EnginePluginHost32::windowSetPlacement(uint32 width, uint32 height, bool re
 	_engine->setScreenSize((uint16)width, (uint16)height);
 	_engine->invalidateScreen();
 
-	if (_windowPlugin)
-		_windowPlugin->hostWindowCallback(kPluginWindowSize, 0, (height << 16) | (width & 0xFFFF));
+	if (_engine->_hostWindowPlugin)
+		_engine->_hostWindowPlugin->hostWindowCallback(kPluginWindowSize, 0, (height << 16) | (width & 0xFFFF));
 }
 
 void EnginePluginHost32::windowSetExtents(int32 windowWidth, int32 windowHeight, int32 viewportWidth, int32 viewportHeight) {
@@ -265,13 +294,22 @@ void EnginePluginHost32::windowSetCaption(const Common::String &caption) {
 }
 
 void EnginePluginHost32::windowClose() {
-	_engine->requestClose();
+	_engine->postMessage(kMsgV2_0_6HostWindowClose, 0, 0);
 }
 
 void EnginePluginHost32::windowGenerateMouseMove() {
 	Common::Point position = g_system->getEventManager()->getMousePos();
 
-	_engine->postMessage(kMsgV1_2MouseMove, 0, ((uint32)(uint16)position.y << 16) | (uint16)position.x);
+	Message message;
+	message.id = kMsgV1_2MouseMove;
+	message.data = ((uint32)(uint16)position.y << 16) | (uint16)position.x;
+
+	_engine->_childWindowList->routeMouse(message);
+	_engine->postMessage(message.id, message.param, message.data);
+}
+
+ChildWindowList *EnginePluginHost32::childWindowList() {
+	return _engine->_childWindowList;
 }
 
 void EnginePluginHost32::spriteSetStretch(int32 flag) {
@@ -298,8 +336,163 @@ void EnginePluginHost32::runScript(int32 script, int32 argument1, int32 argument
 	static_cast<TopgunEngine_v2_0 *>(_engine)->callScriptWithArguments(record);
 }
 
+int32 EnginePluginHost32::runMessage(int32 script, const int32 *arguments, uint32 count) {
+	byte record[TG_SCRIPT_V2_0_6_POSTED_RUN_SIZE] = {};
+
+	if (count > TG_SCRIPT_V2_0_6_CALL_MAX_ARGUMENTS) {
+		warning("EnginePluginHost32::runMessage(): %u arguments are too many", count);
+		count = TG_SCRIPT_V2_0_6_CALL_MAX_ARGUMENTS;
+	}
+
+	WRITE_LE_UINT32(record + 2, (uint32)script);
+	record[TG_SCRIPT_V2_0_6_CALL_FRAME_SLOTS] = TG_SCRIPT_V2_0_HOST_FRAME_SLOTS;
+	record[TG_SCRIPT_V2_0_6_CALL_COUNT] = (byte)count;
+
+	for (uint32 i = 0; i < count; i++)
+		WRITE_LE_UINT32(record + TG_SCRIPT_V2_0_6_CALL_HEADER_SIZE + 4 * i, (uint32)arguments[i]);
+
+	_engine->_scriptResult = 1;
+	static_cast<TopgunEngine_v2_0 *>(_engine)->callScriptWithArguments(record);
+
+	return _engine->_scriptResult;
+}
+
 const char *EnginePluginHost32::getString(int32 id) {
 	return _engine->getStringFromId((uint16)id);
+}
+
+void EnginePluginHost32::setString(int32 id, const char *text) {
+	_engine->setStringSlot((uint32)id, text);
+}
+
+bool EnginePluginHost32::setText(int32 id, const char *text) {
+	return _engine->setTextResourceString(id, text);
+}
+
+bool EnginePluginHost32::loadResource(int32 id) {
+	return _engine->validateAndGetResourceByType(id, _engine->resourceLib()->resGetType(_engine->_file, id));
+}
+
+void EnginePluginHost32::unloadResource(int32 id) {
+	if ((uint32)id >= (uint32)_engine->_numFileResources)
+		_engine->builtinDeleteResource(id);
+	else
+		_engine->destroyResourceObjectByType(id, _engine->resourceLib()->resGetType(_engine->_file, id));
+}
+
+ResourceRecord *EnginePluginHost32::getResource(int32 id) {
+	if (!_engine->isRecordIndexValid(id, "getResource"))
+		return nullptr;
+
+	return &_engine->_records[id];
+}
+
+const byte *EnginePluginHost32::getResourceData(int32 id, uint32 &size) {
+	size = 0;
+
+	if (!_engine->isRecordIndexValid(id, "getResourceData"))
+		return nullptr;
+
+	if (!_engine->_records[id].data) {
+		warning("EnginePluginHost32::getResourceData(): the resource %d has no data", id);
+		return nullptr;
+	}
+
+	size = _engine->_records[id].size;
+	return _engine->_records[id].data;
+}
+
+byte *EnginePluginHost32::expandBitmap(byte *bitmap) {
+	return _engine->resourceLib()->resExpandBitmap(_engine->_file, bitmap);
+}
+
+byte *EnginePluginHost32::tgFree(byte *block) {
+	return _engine->utilsLibrary()->tgFree(block);
+}
+
+void EnginePluginHost32::getPalette(byte *entries, uint16 first, uint16 count) {
+	_engine->spriteLib()->spriteGetPalette(entries, first, count);
+}
+
+uint16 EnginePluginHost32::spriteSetSendMsg(uint16 enabled) {
+	return _engine->spriteLib()->spriteSetSendMsg(enabled);
+}
+
+uint16 EnginePluginHost32::createFont(int16 height, const char *face) {
+	return _engine->createTextObjectFont(height, face);
+}
+
+void EnginePluginHost32::deleteFont(uint16 font) {
+	_engine->deleteTextObjectFont(font);
+}
+
+const Graphics::Font *EnginePluginHost32::getFont(uint16 font) {
+	return _engine->getTextFont(font);
+}
+
+bool EnginePluginHost32::showPrintDialog(const Graphics::ManagedSurface &page, const Common::String &jobName, bool landscape) {
+	return _engine->showPrintDialog(page, jobName, landscape);
+}
+
+bool EnginePluginHost32::openUrl(const Common::String &url) {
+	return g_system->openUrl(url);
+}
+
+uint16 EnginePluginHost32::random15Bit() {
+	return _engine->getRandom15Bit();
+}
+
+int EnginePluginHost32::runModalDialog(GUI::Dialog &dialog) {
+	_engine->_childWindowList->setFocus(kChildWindowGame);
+	_engine->_childWindowList->releaseCapture();
+
+	if (_engine->_paintPending)
+		_engine->handlePaintMessage();
+
+	_engine->presentScreenAndWait();
+
+	int result = dialog.runModal();
+
+	if (Engine::shouldQuit())
+		return -1;
+
+	return result;
+}
+
+void EnginePluginHost32::serviceModalDialog() {
+	_engine->audioLib()->midiServiceTick();
+}
+
+bool EnginePluginHost32::registryReadBinary(const char *key, const char *valueName, Common::Array<byte> &data) {
+	return _engine->registryReadBinary(key, valueName, data);
+}
+
+void EnginePluginHost32::registryWriteBinary(const char *key, const char *valueName, const byte *data, uint32 size) {
+	_engine->registryWriteBinary(key, valueName, data, size);
+}
+
+void EnginePluginHost32::registryDeleteValue(const char *key, const char *valueName) {
+	_engine->registryDeleteValue(key, valueName);
+}
+
+bool EnginePluginHost32::registryEnumValue(const char *key, uint32 index, Common::String &valueName) {
+	return _engine->registryEnumValue(key, index, valueName);
+}
+
+uint32 EnginePluginHost32::registryGetValueCount(const char *key) {
+	return _engine->registryGetValueCount(key);
+}
+
+uint32 EnginePluginHost32::registryGetMaxValueSize(const char *key) {
+	return _engine->registryGetMaxValueSize(key);
+}
+
+void EnginePluginHost32::registryReadString(const char *key, const char *valueName, char *destination) {
+	_engine->registryReadString(key, key, valueName, destination, 0);
+}
+
+void EnginePluginHost32::registryWriteString(const char *key, const char *valueName, const char *value) {
+	_engine->registryWriteString(key, key, valueName, value, 0);
 }
 
 EnginePluginHost::~EnginePluginHost() {
@@ -635,47 +828,11 @@ char *EnginePluginHost::getString(uint16 id) {
 }
 
 void EnginePluginHost::setString(uint16 id, const char *text) {
-	if (id == 0 || _engine->_currentSceneIndex >= _engine->_sceneEntries.size())
-		return;
-
-	const SceneEntry_v1_2 &entry = _engine->_sceneEntries[_engine->_currentSceneIndex];
-	if (entry.stringCount < id)
-		return;
-
-	Common::strlcpy((char *)entry.strings + (id - 1) * TG_HOST_V1_2_STRING_SLOT_SIZE, text, TG_PLUGIN_V1_2_4_STRING_COPY_SIZE);
+	_engine->setStringSlot(id, text);
 }
 
 uint16 EnginePluginHost::setText(uint16 id, const char *text) {
-	uint16 textType = kResV1_2_12Text;
-	if (_engine->_version >= kVersionV2_0_1)
-		textType = kResV2_0_1Text;
-
-	if (!_engine->validateAndGetResourceByType(id, textType))
-		return 0;
-
-	uint16 index = _engine->operandValue(id);
-	if (!_engine->isRecordIndexValid(index, "setText"))
-		return 0;
-
-	if (!text)
-		return 0;
-
-	TextObject_v1_2 *object = _engine->textObjectFromHandle(_engine->_records[index].object);
-	if (!object) {
-		warning("EnginePluginHost::setText(): the text object %d does not exist", _engine->_records[index].object);
-		return 0;
-	}
-
-	if (strchr(text, '%'))
-		warning("EnginePluginHost::setText(): the string '%s' is a format without arguments", text);
-
-	Common::String formatted = _engine->formatWindowsString(text, nullptr, 0);
-	if (formatted.size() >= _engine->textBufferSize())
-		warning("EnginePluginHost::setText(): the string '%s' does not fit in the text object", text);
-
-	Common::strlcpy(object->text, formatted.c_str(), _engine->textBufferSize());
-
-	return _engine->refreshTextObjectBitmap(object->handle) ? 1 : 0;
+	return _engine->setTextResourceString(id, text) ? 1 : 0;
 }
 
 int16 EnginePluginHost::compareStringsIgnoreCase(const char *first, const char *second) {
@@ -777,12 +934,7 @@ void EnginePluginHost::deleteFont(uint16 font) {
 }
 
 const Graphics::Font *EnginePluginHost::getFont(uint16 font) {
-	for (uint32 i = 0; i < _engine->_textFonts.size(); i++) {
-		if (_engine->_textFonts[i].handle == font)
-			return _engine->_textFonts[i].font;
-	}
-
-	return nullptr;
+	return _engine->getTextFont(font);
 }
 
 void EnginePluginHost::copyStringVariable(uint16 index, char *destination) {
@@ -1091,6 +1243,61 @@ Plugin32 *createPlugin32(const Common::String &name, PluginServices32 *host) {
 	return nullptr;
 }
 
+void TopgunEngine_v1_2::setStringSlot(uint32 id, const char *text) {
+	if (id == 0 || _currentSceneIndex >= _sceneEntries.size())
+		return;
+
+	const SceneEntry_v1_2 &entry = _sceneEntries[_currentSceneIndex];
+	if (entry.stringCount < id)
+		return;
+
+	uint32 slotSize = TG_HOST_V1_2_STRING_SLOT_SIZE;
+	uint32 copySize = TG_PLUGIN_V1_2_4_STRING_COPY_SIZE;
+
+	if (is32Bit()) {
+		slotSize = TG_HOST_V2_0_6_STRING_SLOT_SIZE;
+		copySize = TG_SCRIPT_V2_0_6_STRING_COPY_SIZE;
+	}
+
+	Common::strlcpy((char *)entry.strings + (id - 1) * slotSize, text, copySize);
+}
+
+bool TopgunEngine_v1_2::setTextResourceString(int32 id, const char *text) {
+	uint16 textType = kResV1_2_12Text;
+	if (_version >= kVersionV2_0_1)
+		textType = kResV2_0_1Text;
+
+	if (!validateAndGetResourceByType(id, textType))
+		return false;
+
+	int32 index = operandValue(id);
+	if (!is32Bit())
+		index = (uint16)index;
+
+	if (!isRecordIndexValid(index, "setTextResourceString"))
+		return false;
+
+	if (!text)
+		return false;
+
+	TextObject_v1_2 *object = textObjectFromHandle(_records[index].object);
+	if (!object) {
+		warning("TopgunEngine_v1_2::setTextResourceString(): the text object %d does not exist", _records[index].object);
+		return false;
+	}
+
+	if (strchr(text, '%'))
+		warning("TopgunEngine_v1_2::setTextResourceString(): the string '%s' is a format without arguments", text);
+
+	Common::String formatted = formatWindowsString(text, nullptr, 0);
+	if (formatted.size() >= textBufferSize())
+		warning("TopgunEngine_v1_2::setTextResourceString(): the string '%s' does not fit in the text object", text);
+
+	Common::strlcpy(object->text, formatted.c_str(), textBufferSize());
+
+	return refreshTextObjectBitmap(object->handle);
+}
+
 bool TopgunEngine_v1_2::loadPluginLibrary(const Common::String &name) {
 	if (_plugin)
 		unloadPluginLibrary();
@@ -1301,8 +1508,10 @@ PluginModule_v1_2_12 *TopgunEngine_v1_2_4::loadPluginModule(const Common::String
 	PluginBase *plugin;
 
 	if (is32Bit()) {
-		if (!_pluginHost32)
+		if (!_pluginHost32) {
+			_childWindowList = new ChildWindowList(this);
 			_pluginHost32 = new EnginePluginHost32(this);
+		}
 
 		plugin = createPlugin32(fileName, _pluginHost32);
 	} else {
@@ -1336,6 +1545,9 @@ void TopgunEngine_v1_2_4::freePluginModule(PluginModule_v1_2_12 *module) {
 			break;
 		}
 	}
+
+	if (_childWindowList)
+		_childWindowList->removeWindowProc(module->plugin);
 
 	delete module->plugin;
 	delete module;

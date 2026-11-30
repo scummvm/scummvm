@@ -21,9 +21,11 @@
 
 #include "common/config-manager.h"
 #include "common/endian.h"
+#include "common/events.h"
 #include "common/file.h"
 #include "common/textconsole.h"
 
+#include "topgun/child_windows.h"
 #include "topgun/display.h"
 #include "topgun/libraries/utils/utils.h"
 #include "topgun/topgun_v2_0.h"
@@ -65,6 +67,8 @@ TopgunEngine_v1_2_4::~TopgunEngine_v1_2_4() {
 	_pluginHost = nullptr;
 	delete _pluginHost32;
 	_pluginHost32 = nullptr;
+	delete _childWindowList;
+	_childWindowList = nullptr;
 
 	destroyAllMovieObjects();
 	destroyAllTextObjects();
@@ -399,7 +403,7 @@ bool TopgunEngine_v1_2_4::initEngineLibraries() {
 uint16 TopgunEngine_v1_2_4::mainLoop() {
 	Message message;
 
-	while (!shouldQuit()) {
+	while (!shouldQuit() || !confirmQuit()) {
 		if (peekMessage(message)) {
 			if (message.id == kMsgQuit)
 				return message.param;
@@ -444,7 +448,48 @@ uint16 TopgunEngine_v1_2_4::mainLoop() {
 	return 0;
 }
 
+bool TopgunEngine_v1_2_4::queryHostWindowClose() {
+	if (!_hostWindowPlugin || _shuttingDown)
+		return true;
+
+	return _hostWindowPlugin->hostWindowCallback(kPluginWindowQueryClose, 0, 0) != 0;
+}
+
+bool TopgunEngine_v1_2_4::confirmQuit() {
+	if (!_hostWindowPlugin || _shuttingDown)
+		return true;
+
+	Common::EventManager *eventManager = g_system->getEventManager();
+	bool returnToLauncher = (eventManager->shouldReturnToLauncher() != 0);
+
+	discardPendingInput(0);
+
+	eventManager->resetQuit();
+	eventManager->resetReturnToLauncher();
+
+	if (!queryHostWindowClose())
+		return false;
+
+	if (shouldQuit())
+		return true;
+
+	Common::Event event;
+	event.type = Common::EVENT_QUIT;
+	if (returnToLauncher)
+		event.type = Common::EVENT_RETURN_TO_LAUNCHER;
+
+	eventManager->pushEvent(event);
+
+	while (!shouldQuit() && eventManager->pollEvent(event)) {
+	}
+
+	return true;
+}
+
 void TopgunEngine_v1_2_4::dispatchMessage(const Message &message) {
+	if (_childWindowList && _childWindowList->handleMessage(message))
+		return;
+
 	switch (message.id) {
 	case kMsgKeyDown:
 	case kMsgV1_2_4KeyUp:
@@ -474,6 +519,12 @@ void TopgunEngine_v1_2_4::dispatchMessage(const Message &message) {
 
 	case kMsgClose:
 		handleAppShutdown();
+		break;
+
+	case kMsgV2_0_6HostWindowClose:
+		if (queryHostWindowClose())
+			handleAppShutdown();
+
 		break;
 
 	case kMsgV1_2ActivateApp:
@@ -521,11 +572,17 @@ void TopgunEngine_v1_2_4::dispatchMessage(const Message &message) {
 
 	case kMsgLButtonDown:
 	case kMsgRButtonDown:
+		if (_childWindowList)
+			_childWindowList->setGameCapture(true);
+
 		handleMouseButtonMessage(message);
 		break;
 
 	case kMsgV1_2LButtonUp:
 	case kMsgV1_2RButtonUp:
+		if (_childWindowList)
+			_childWindowList->setGameCapture(false);
+
 		handleMouseButtonUpMessage(message);
 		break;
 

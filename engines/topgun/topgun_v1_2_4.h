@@ -272,6 +272,10 @@ enum MessageId_v1_2_12 {
 	kMsgV1_2_12FreePluginModules = 0x5F4
 };
 
+enum MessageId_v2_0_6 {
+	kMsgV2_0_6HostWindowClose = 0x900
+};
+
 // The later numbering of the types from the wave on; the bitmap and the midi keep the numbers above
 enum ResourceType_v1_2_6 {
 	kResV1_2_6Wave = 9,
@@ -420,6 +424,7 @@ struct ScriptCursor_v1_2_12 {
 
 class TopgunEngine_v1_2_4 : public TopgunEngine_v1_2 {
 	friend class AudioLibrary_v1_2_4;
+	friend class ChildWindowList;
 	friend class EnginePluginHost;
 	friend class EnginePluginHost32;
 	friend class ResourceLibrary_v1_2;
@@ -430,6 +435,10 @@ class TopgunEngine_v1_2_4 : public TopgunEngine_v1_2 {
 public:
 	TopgunEngine_v1_2_4(OSystem *syst, const ADGameDescription *gameDesc, EngineVersion version);
 	~TopgunEngine_v1_2_4() override;
+
+	bool hasFeature(EngineFeature f) const override {
+		return (f == kSupportsQuitDialogOverride && getGameId() == "tamagotchi") || TopgunEngine_v1_2::hasFeature(f);
+	}
 
 protected:
 	// Libraries
@@ -451,6 +460,8 @@ protected:
 
 	// Main loop
 	uint16 mainLoop() override;
+	bool queryHostWindowClose();
+	bool confirmQuit();
 
 	// Messages
 	void dispatchMessage(const Message &message) override;
@@ -601,6 +612,7 @@ protected:
 
 	// Plug-in state
 	PluginServices32 *_pluginHost32 = nullptr;
+	Plugin32 *_hostWindowPlugin = nullptr;
 	Common::Array<PluginModule_v1_2_12 *> _pluginModules;
 	Common::Array<PluginModule_v1_2_12 *> _pluginsPendingFree;
 	uint16 _pluginTickProcCount = 0;

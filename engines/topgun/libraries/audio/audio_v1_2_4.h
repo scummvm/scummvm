@@ -99,6 +99,7 @@ class TopgunEngine_v1_2_4;
 
 class AudioLibrary_v1_2_4 : public AudioLibrary_v1_2 {
 	friend class AudioLibrary_v1_2;
+	friend class EnginePluginHost32;
 
 public:
 	AudioLibrary_v1_2_4(TopgunEngine_v1_2_4 *engine);
