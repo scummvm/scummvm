@@ -178,9 +178,8 @@ void Sc03Controller::onUTrubaClick() {
 		return;
 	if (_interactObjectId == PIC_SC3_LADDER)
 		return;
-	// CInteractionController::FindInteraction(scene, PIC_SC3_LADDER, -1) and CInteract::Run are done by handleObjectInteraction of the Windows-derived engine
-	warnOnce("CSc03Controller::OnUTrubaClick: the interaction with the ladder is run by handleObjectInteraction (CInteractionController::FindInteraction, CInteract::Run) (D17)");
-	handleObjectInteraction(hero(), _scene->findPictureObjectById(PIC_SC3_LADDER, 0), 0);
+	if (Interact *interact = getGameLoaderInteractionController()->findInteraction(_scene, PIC_SC3_LADDER, -1))
+		interact->run(_scene);
 }
 
 // CSc03Controller::GetFirstEaten (163768)

@@ -68,11 +68,9 @@ int getCurCommandNum(const MessageQueue *queue) {
 	return -1;
 }
 
-// CInteractionController::FindInteraction(name) and CMessageQueue +56 of its queue (the number of the command that runs, -1 before the interaction starts):
-// the engine has no interactions by name and runs copies of their queues
+// CInteractionController::FindInteraction(name), CMessageQueue +56 (current command)
 int getInteractionCurCommandNum(const char *name) {
-	warnOnce("CSc06Controller::OnMessage MSG_BREAK_GRIT: CInteractionController::FindInteraction by name (INT_277, INT_229) and the command number of its queue");
-	return -1;
+	return interactionCommandNum(name);
 }
 
 // sc_6_settings.xml (CSc06Controller::ReadSettingsXml)
@@ -386,8 +384,8 @@ void Sc06Controller::onUTrubaClick() {
 	if (_interactObjectId == PIC_SC6_LADDER)
 		return;
 	if (getGameLoaderInteractionController()->_enabled) {
-		// CInteractionController::FindInteraction(scene, PIC_SC6_LADDER, -1) and CInteract::Run(scene)
-		warnOnce("CSc06Controller::OnUTrubaClick: CInteract::Run (the interaction with the ladder PIC_SC6_LADDER is not run)");
+		if (Interact *interact = getGameLoaderInteractionController()->findInteraction(_scene, PIC_SC6_LADDER, -1))
+			interact->run(_scene);
 	}
 }
 

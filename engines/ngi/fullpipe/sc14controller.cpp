@@ -53,20 +53,18 @@ void stopQueue(MessageQueue *) {
 	warnOnce("CMessageQueue::Stop: the queue is not stopped (CSc14Controller::DoWinArcade, CSc14Controller::DoManSurrender)");
 }
 
-// CInteractionController::FindInteraction(scene, objectId, -1) and CInteract::Run(scene): the engine finds the interaction with the object, it has no
-// CInteract::Run (handleObjectInteraction also walks the hero, which Run does not do), so it is not run. True when the interaction was found.
-bool runInteraction(int objectId) {
-	Interact *interaction = getGameLoaderInteractionController()->findInteraction(objectId, 0, 0);
+// CInteractionController::FindInteraction(scene, objectId, -1) + CInteract::Run: true if found
+bool runInteraction(Scene *scene, int objectId) {
+	Interact *interaction = getGameLoaderInteractionController()->findInteraction(scene, objectId, -1);
 	if (!interaction)
 		return false;
-	warnOnce("CInteract::Run: the interaction of the object is found but not run (CSc14Controller)");
+	interaction->run(scene);
 	return true;
 }
 
 // CInteractionController::FindInteraction(name, 0, 0): queue of interaction INT_239 has started
-bool isInteractionQueueRunning(const char *) {
-	warnOnce("CSc14Controller::OnMessage MSG_BREAK_GRIT: the state of the queue of the interaction INT_239 is not known");
-	return false;
+bool isInteractionQueueRunning(const char *name) {
+	return interactionCommandNum(name) != -1;
 }
 
 // sc_14_settings.xml (CSc14Controller::ReadSettingsXml)
@@ -413,7 +411,7 @@ void Sc14Controller::doManSurrender() {
 	_scene->runQueue(QU_SC14_ENDARCADE, 2);
 	getGameLoaderInteractionController()->disable();
 	g_ngi->_hintManager->hideHint(_scene);
-	runInteraction(PIC_SC14_RTRUBA);
+	runInteraction(_scene, PIC_SC14_RTRUBA);
 	setSaving(true);
 }
 
@@ -827,7 +825,7 @@ bool Sc14Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 							ball->setStatic(ball->_statics->_staticsId, false);
 						center = _pink->getCenter();
 						ball->setCenter(center);
-						if (runInteraction(_pink->_id))
+						if (runInteraction(_scene, _pink->_id))
 							return canInterrupt;
 						return true;
 					}

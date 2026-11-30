@@ -49,7 +49,7 @@ public:
 	void onRenderBottom(Common::Point scroll) override;
 	void onRenderTop(Common::Point scroll) override;
 	bool onMouseLKeyDown(uint32 id, float x, float y) override;
-	/** The swipe part of CFPController::OnMouseLKeyUp, then the tap (onTap) unless the touch was a swipe or a scroll */
+	/** CFPController::OnMouseLKeyUp (14F08C): swipe, then the tap; true when handled */
 	bool onMouseLKeyUp(uint32 id, float x, float y) override;
 	/** CFPController::OnMouseMove and OnMouseLKeyUpTop: the exits */
 	bool onMouseMove(uint32 id, float x, float y) override;
@@ -58,8 +58,6 @@ public:
 	bool updateUserCmd(Command *cmd, uint32 elapsed) override;
 	bool isInventoryEnabled() override { return true; }
 	bool isInventoryRendered() override { return true; }
-	/** The tap of CFPController::OnMouseLKeyUp (position in scene coordinates): an interaction of the object under the finger, else the hero walks to the point */
-	bool onTap(float x, float y);
 
 	// virtual methods that CFPController adds (vtable slots from 0x2DE258)
 	virtual bool canShowHelp() { return true; }
@@ -88,8 +86,14 @@ public:
 	AniObject *_react = nullptr;
 	/** CFPController::CheckInvItem (14B5B8): the "<item>_H" outline where the cursor item fits */
 	void checkInvItem();
-	/** CInteractionController::FindInteractionUnderCursor (106D94): an interaction of the hero, the item of the cursor and one of the objects under it */
-	bool hasInteractionUnderCursor() const;
+	/** CFPController::OnInteractStarted (14CA94): puts GO_MCTL into the queue */
+	void onInteractStarted(const Common::String &interactionId, MessageQueue *queue);
+	/** CFPController::ExecCmdMctl (14936C), UpdateCmdMctl (148EC8): GO_MCTL walks the hero */
+	void execCmdMctl(Command *cmd, MessageQueue *queue);
+	bool updateCmdMctl();
+	/** CFPController::ExecCmdMouse (14B3C0), RunInteractionWithMouse (14D5E0) */
+	void execCmdMouse(Command *cmd, MessageQueue *queue);
+	void runInteractionWithMouse(const Common::String &interactionId, float x, float y);
 	/** CFPController::OnItemInCursor (149478): the bar item goes to state 1 */
 	void onItemInCursor(const Common::String &itemId);
 	/** INVENTORY_ITEM_FROM_CURSOR (CFPController::OnItemFromCursor, 149BD8) */
@@ -124,6 +128,8 @@ public:
 	void checkQueues();
 	bool canInterruptManQueue() const;
 	bool moveBorders(float x, float y);
+	/** Tap on the lift door or its areas opens the button panel (CLift::OnButtonUp in the original) */
+	bool tapOnLift(float x, float y);
 	void calcFinPoint(float &x, float &y);
 	void initBorders();
 	/** CFPController::MctlStartMove */
@@ -141,11 +147,6 @@ public:
 	bool wasDragged() const { return _dragged; }
 
 protected:
-	/** The swipe part of CFPController::OnMouseLKeyUp: true when the touch was a swipe or a scroll and must not be handled as a tap */
-	bool onMouseLKeyUpSwipe(float x, float y);
-	/** The last part of the tap: the hero walks */
-	bool onTapWalk(float x, float y);
-
 	AniObject *hero() const;
 	float cursorX() const;
 	float cursorY() const;

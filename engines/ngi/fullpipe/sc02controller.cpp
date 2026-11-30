@@ -23,6 +23,7 @@
 #include "ngi/behavior.h"
 #include "ngi/gfx.h"
 #include "ngi/guimanager.h"
+#include "ngi/gameloader.h"
 #include "ngi/input.h"
 #include "ngi/interaction.h"
 #include "ngi/inventory.h"
@@ -68,14 +69,15 @@ bool Sc02Controller::isInventoryEnabled() {
 	return g_ngi->_tutorialManager->isTutorialCompleted();
 }
 
-// CSc02Controller::OnClickLadder (163168): when the hero can take a new queue and the interaction under the cursor is not the one of the lower pipe, the
-// interaction of the lower pipe (CInteractionController::FindInteraction(scene, PIC_SC2_DTRUBA, -1)) runs (CInteract::Run). Not ported: running an interaction by
-// its object (the engine starts them through handleObjectInteraction by the tap)
+// CSc02Controller::OnClickLadder (163168): runs the lower pipe interaction (PIC_SC2_DTRUBA)
+// when the hero can take a queue and the interaction under the cursor is not it
 void Sc02Controller::onClickLadder() {
 	if (!canInterruptManQueue())
 		return;
-	if (_interactObjectId == 0 || _interactObjectId != PIC_SC2_DTRUBA)
-		warnOnce("CSc02Controller::OnClickLadder: CInteractionController::FindInteraction(scene, PIC_SC2_DTRUBA, -1) and CInteract::Run are not ported");
+	if (_interactObjectId == 0 || _interactObjectId != PIC_SC2_DTRUBA) {
+		if (Interact *interact = getGameLoaderInteractionController()->findInteraction(_scene, PIC_SC2_DTRUBA, -1))
+			interact->run(_scene);
+	}
 }
 
 // CSc02Controller::OnShow (1631A0): visit the scene, camera, Guv, ladder, box, flies, then the
@@ -185,11 +187,10 @@ void Sc02Controller::onMessage(const Common::String &message, const Common::Stri
 	}
 }
 
-// CSc02Controller::OnMouseLKeyUp (1635A8): while the egg interaction INT_418 runs the touches are ignored (it starts when the interaction under the cursor is
-// INT_418), and after the tutorial of the egg the touch goes nowhere. Not ported: CInteractionController::FindInteractionUnderCursor (the interaction INT_418
-// never starts the flag here)
+// CSc02Controller::OnMouseLKeyUp (1635A8): touches are ignored while the egg interaction
+// INT_418 runs, and after the egg tutorial the touch goes nowhere
 bool Sc02Controller::onMouseLKeyUp(uint32 id, float x, float y) {
-	Interact *underCursor = NGI::findInteractionUnderCursor();
+	Interact *underCursor = getGameLoaderInteractionController()->findInteractionUnderCursor();
 	if (_eggInteracting)
 		return true;
 	if (underCursor && underCursor->_actionName == "INT_418")

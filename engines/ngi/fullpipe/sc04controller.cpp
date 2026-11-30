@@ -1806,14 +1806,12 @@ void Sc04Controller::updateScroll() {
 	FPController::updateScroll();
 }
 
-// CSc04Controller::OnMouseLKeyUp: the ladder, the plank and the hero on the ladder, between the swipe and the tap of the base class
-// (ADAPTATION: in the original the base call comes first and includes the tap, see FPController::onMouseLKeyUp)
+// CSc04Controller::OnMouseLKeyUp: base first, then ladder, plank, hero on the ladder. Not ported:
+// jump from the bottle (+654), exit 0x59E at 180 degrees (Windows scene04_click does them)
 bool Sc04Controller::onMouseLKeyUp(uint32 id, float x, float y) {
-	if (onMouseLKeyUpSwipe(x, y))
+	if (FPController::onMouseLKeyUp(id, x, y))
 		return true;
-	if (scene04_click(Common::Point(x - _scene->_x, y - _scene->_y)))
-		return true;
-	return onTap(x, y);
+	return scene04_click(Common::Point(x - _scene->_x, y - _scene->_y));
 }
 
 // CSc04Controller::SkipArcade (skip button): the Windows handler logic (scene04_skipArcade)

@@ -22,10 +22,13 @@
 #include "common/hashmap.h"
 
 #include "ngi/ngi.h"
+#include "ngi/gameloader.h"
+#include "ngi/interaction.h"
 #include "ngi/messages.h"
 #include "ngi/scene.h"
 #include "ngi/statics.h"
 #include "ngi/fullpipe/controllerhelpers.h"
+#include "ngi/fullpipe/fpcontroller.h"
 
 namespace NGI {
 
@@ -125,21 +128,24 @@ void enableSound(int, bool) {
 }
 
 Interact *findInteractionUnderCursor() {
-	warnOnce("CInteractionController::FindInteractionUnderCursor is not ported (D17)");
-	return nullptr;
+	return getGameLoaderInteractionController()->findInteractionUnderCursor();
 }
 
-void runInteractionWithMouse(const char *, float, float) {
-	warnOnce("CFPController::RunInteractionWithMouse is not ported (the tap of FPController::onTap starts the interactions by the object, not by the name)");
+// CFPController::RunInteractionWithMouse of the controller of the scene of the interaction
+void runInteractionWithMouse(const char *name, float x, float y) {
+	Interact *interact = getGameLoaderInteractionController()->findInteractionByName(name);
+	Scene *scene = interact ? g_ngi->findScene(interact->_sceneId) : nullptr;
+	if (scene)
+		sceneController(*scene).runInteractionWithMouse(name, x, y);
 }
 
-void setInteractionWeight(const char *, int) {
-	warnOnce("CInteractionController::SetVes is not ported: the weights of the interactions are not changed");
+void setInteractionWeight(const char *name, int weight) {
+	getGameLoaderInteractionController()->setVes(name, 0, 0, weight);
 }
 
-int interactionCommandNum(const char *) {
-	warnOnce("CInteractionController::FindInteraction by name is not ported (the number of the current command of the queue of an interaction)");
-	return -1;
+int interactionCommandNum(const char *name) {
+	Interact *interact = getGameLoaderInteractionController()->findInteractionByName(name);
+	return interact && interact->_messageQueue ? interact->_messageQueue->getCurCommandNum() : -1;
 }
 
 } // End of namespace NGI

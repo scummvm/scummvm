@@ -747,10 +747,8 @@ void Sc08Controller::onMessage(const Common::String &message, const Common::Stri
 		if (box)
 			box->_flags &= ~4;
 	} else if (message == "MSG_BREAK_GRIT") {
-		// the grit breaks once the queue of INT_299 has started: CInteractionController::FindInteraction("INT_299")'s queue +56 (CMessageQueue::GetCurCommandNum) != -1.
-		// The interaction is not found by name here and the queue has no command number, so the condition is false.
-		warnOnce("CSc08Controller::OnMessage MSG_BREAK_GRIT: FindInteraction of INT_299 and the command number of its queue are not ported");
-		const bool queueStarted = false;
+		// the grit breaks once the queue of INT_299 has started (its CMessageQueue +56 is not -1)
+		const bool queueStarted = interactionCommandNum("INT_299") != -1;
 		if (queueStarted) {
 			AniObject *grit = _scene->findAniObjectById(ANI_GRIT2, 0);
 			if (grit->_movement)

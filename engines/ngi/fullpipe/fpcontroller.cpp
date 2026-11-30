@@ -39,6 +39,7 @@
 #include "ngi/fullpipe/scenes.h"
 #include "ngi/fullpipe/taskmanager.h"
 #include "ngi/fullpipe/fpcontroller.h"
+#include "ngi/fullpipe/controllerhelpers.h"
 #include "ngi/fullpipe/exitmanager.h"
 #include "ngi/fullpipe/help.h"
 #include "ngi/fullpipe/hintmanager.h"
@@ -146,7 +147,11 @@ void FPController::executeUserCmd(Command *cmd, MessageQueue *queue) {
 		// CAchievementsManager::AddActivatingCounter
 		g_ngi->_achievementsManager->addActivatingCounter(cmd->_args.getValOrDefault("achievementId"), atoi(cmd->_args.getValOrDefault("procent").c_str()),
 			cmd->_args.getValOrDefault("item", "UNDEF"));
-	} else if (type == "GO_MCTL" || type == "MOUSE" || type == "SET_CENTER" || type == "TUTORIAL_ACTIVATE" || type == "SHOW_CHAPTER_DIALOG" || type == "CATALOG" ||
+	} else if (type == "GO_MCTL") {
+		execCmdMctl(cmd, queue);
+	} else if (type == "MOUSE") {
+		execCmdMouse(cmd, queue);
+	} else if (type == "SET_CENTER" || type == "TUTORIAL_ACTIVATE" || type == "SHOW_CHAPTER_DIALOG" || type == "CATALOG" ||
 			type == "ENABLE_CHARACTER" || type == "HINT_ENABLE" || type == "SHOW_REVIEW") {
 		// Handled by CFPController::ExecuteUserCmd, waiting for the subsystems they belong to (TASK_* are in taskmanager.cpp)
 		static Common::HashMap<Common::String, bool> reported;
@@ -373,7 +378,8 @@ void FPController::defaultScroll() {
 	_heroCenterY = center.y;
 	const float cx = cursorX();
 	const float cy = cursorY();
-	const bool free = _scene->_motionController && !g_ngi->_currSelectedInventoryItemId;
+	// CCursorController +88
+	const bool free = _scene->_motionController && !g_ngi->_inputController->getObject();
 	bool edge = false;
 	const int viewWidth = g_ngi->gameWidth();
 	const int viewHeight = g_ngi->_backgroundSurface.h;
@@ -582,6 +588,12 @@ void FPController::checkQueues() {
 		_interactObjectId = 0;
 		_swipeDirection = 0;
 		_swiped = false;
+		// the item that INTERACT_PRESTART kept in the state 1 shows again (+204)
+		if (_interactItemId) {
+			if (InventoryItem *item = g_ngi->_inventory->getItem(_interactItemId))
+				item->setState(0);
+			_interactItemId = 0;
+		}
 	}
 }
 
@@ -614,7 +626,7 @@ void FPController::forgetQueue(MessageQueue *queue) {
 
 // CFPController::CheckTry
 bool FPController::checkTry() const {
-	return !g_ngi->_currSelectedInventoryItemId && hero() && g_ngi->_aniHandler->isObjectAttached(hero()->_id) && canInterruptManQueue();
+	return !g_ngi->_inputController->getObjectId() && hero() && g_ngi->_aniHandler->isObjectAttached(hero()->_id) && canInterruptManQueue();
 }
 
 // CFPController::MctlStartMove
@@ -726,7 +738,7 @@ bool FPController::moveBorders(float x, float y) {
 	_heroCenterX = center.x;
 	_heroCenterY = center.y;
 	MotionController *controller = _scene->_motionController.get();
-	const bool active = controller && controller->_isEnabled && !g_ngi->_currSelectedInventoryItemId;
+	const bool active = controller && controller->_isEnabled && !g_ngi->_inputController->getObject();
 	if (x <= _heroCenterX) {
 		if (_leftBorderX < x || _leftBorderX < _heroCenterX) {
 			if (y > 60.0f && active)
@@ -757,16 +769,15 @@ bool FPController::tryStartInteractMan() {
 	}
 	const Common::Point center = hero()->getCenter();
 	const float x = _swipeDirection == -1 ? 2.0f : _scene->_dims.x - 2.0f;
-	// CInteractionController::FindInteraction(x, y), CInteract::Run: the object at the edge is handled like a tap on it
-	GameObject *target = _scene->findPictureObjectAtPos((int)x, center.y);
-	AniObject *actor = _scene->findAniObjectAtPos((int)x, center.y);
-	if (actor && (!target || actor->_z < target->_z))
-		target = actor;
-	if (!target || !canInteractAny(hero(), target, 0))
+	// runs unless its object is the one of the interaction that runs
+	Interact *interact = getGameLoaderInteractionController()->findInteraction(x, (float)center.y);
+	if (!interact)
 		return false;
-	if (target->_id != _interactObjectId)
-		handleObjectInteraction(hero(), target, 0);
-	_interactObjectId = target->_id;
+	GameObject *object = interact->getObject();
+	if ((object ? object->_id : 0) != _interactObjectId)
+		interact->run(_scene);
+	object = interact->getObject();
+	_interactObjectId = object ? object->_id : 0;
 	_swipeDirection = _swipeDirection == -1 ? -2 : 2;
 	_swipeWalking = true;
 	return true;
@@ -818,28 +829,17 @@ bool FPController::onMouseLKeyDown(uint32 id, float x, float y) {
 	return true;
 }
 
-// CFPController::OnMouseLKeyUp, the last part: a tap on the scene when no interaction is under the cursor and no item is on the cursor. At the
-// edge of the screen the hero goes to the border of the scene (CheckBorders, MoveBorders), else to the point, when it is more than 30 pixels
-// from the last target (CFPController::MctlStartMove with fuzzy 0, the motion controller decides what is reachable).
-bool FPController::onTapWalk(float x, float y) {
-	MotionController *controller = _scene->_motionController.get();
-	// CFPController::OnMouseLKeyUp: the walk to the touch point is only done when no object is in the cursor (CCursorController +88); the item of a drop that is
-	// refused goes back to the bar and Dude stays
-	if (_swiped || !controller || !controller->_isEnabled || g_ngi->_inputController->getObjectId() || _interactObjectId)
-		return false;
-	if (checkBorders(x, y) != 0)
-		return moveBorders(x, y);
-	if (fabsf(x - _lastTargetX) > 30.0f || fabsf(y - _lastTargetY) > 30.0f)
-		return mctlStartMove((int)x, (int)y, false, 0, false) != nullptr;
-	return false;
+void FPController::setFollowHero(bool follow) {
+	_follow = follow ? hero() : nullptr;
 }
 
-// CFPController::OnMouseLKeyUp, the first part: after a drag of the scene beyond 5 pixels the hero is sent to the point at the end of the scene
-// (CalcFinPoint, TrySwipeMan); the touch is over. The result is true when the touch was a scroll or a swipe, so no tap follows.
-bool FPController::onMouseLKeyUpSwipe(float x, float y) {
+// CFPController::OnMouseLKeyUp (14F08C); the item_*_fail_used analytics events are not ported
+bool FPController::onMouseLKeyUp(uint32 id, float x, float y) {
+	CursorController *cursor = g_ngi->_inputController;
+	InteractionController *interactions = getGameLoaderInteractionController();
 	bool handled = false;
 	if (canSwipeMan(x, y)) {
-		if (_follow != hero() || _smooth || g_ngi->_currSelectedInventoryItemId) {
+		if (id == 100 || _follow != hero() || _smooth || cursor->getObject()) {
 			handled = false;
 		} else {
 			if (fabsf(_touchStartCameraX - _scene->_x) > 5.0f && !_interactObjectId) {
@@ -862,24 +862,47 @@ bool FPController::onMouseLKeyUpSwipe(float x, float y) {
 	}
 	_touching = false;
 	_dragged = false;
+
+	// the lift panel (the original: in the controllers of the scenes with a lift, after this)
+	if (!_swiped && !handled && tapOnLift(x, y))
+		return true;
+
+	MotionController *controller = _scene->_motionController.get();
+	if (!_swiped && !handled && controller && controller->_isEnabled) {
+		if (!cursor->getObject()) {
+			Interact *underCursor = interactions->findInteractionUnderCursor();
+			if (!underCursor && !_interactObjectId) {
+				if (checkBorders(x, y) != 0) {
+					handled = moveBorders(x, y);
+				} else if (fabsf(x - _lastTargetX) > 30.0f || fabsf(y - _lastTargetY) > 30.0f) {
+					handled = mctlStartMove((int)x, (int)y, false, 0, false) != nullptr;
+				}
+			}
+			debugC(1, kDebugInfo, "INFO t %u TAP %d,%d: interaction under the cursor %s, the interaction that runs %d, handled %d", g_system->getMillis(), (int)x, (int)y,
+				underCursor ? underCursor->_actionName.c_str() : "none", _interactObjectId, handled);
+		}
+	}
+
+	GameObject *interactHit = cursor->getInteractHitObject();
+	if ((interactHit ? interactHit->_id : 0) == _interactObjectId)
+		handled = true;
+
+	if (GameObject *hit = cursor->getHitObject()) {
+		if (interactions->isAnyInteraction(_scene, (uint16)hit->_id) && !interactions->findInteractionUnderCursor()) {
+			debugC(1, kDebugInfo, "INFO t %u INTERACTION refused: item %d at %d,%d, the object %d has interactions but none runs with it (statistics of the original not ported)",
+				g_system->getMillis(), cursor->getObjectId(), (int)x, (int)y, hit->_id);
+		}
+	}
 	return handled;
 }
 
-void FPController::setFollowHero(bool follow) {
-	_follow = follow ? hero() : nullptr;
+// CLift::OnButtonUp for all scenes (the original: the controllers of the scenes with a lift)
+bool FPController::tapOnLift(float x, float y) {
+	GameObject *target = _scene->findGameObjectAtPos((int)x, (int)y);
+	return target && g_ngi->isAndroidFullPipe() && (target->_id == ANI_LIFT || (target->_id >= 23116 && target->_id <= 23125)) && g_ngi->lift().onButtonUp(target);
 }
 
-// CFPController::OnMouseLKeyUp: the swipe part, then the tap (the scene controllers that react to the tap before the hero walks do so between
-// the two: ADAPTATION, in the original the tap is a part of this function and the scene controller runs after the base call)
-bool FPController::onMouseLKeyUp(uint32 id, float x, float y) {
-	if (onMouseLKeyUpSwipe(x, y))
-		return true;
-	return onTap(x, y);
-}
-
-// CFPController::OnMessage. Ported: the messages of the lift (CLift), MSG_SET_SAVING (CBaseSettings::SetSaving is a STUB) and the lift part of MSG_RESETDEST.
-// Ported: INVENTORY_ITEM_IN_CURSOR / FROM_CURSOR, INTERACT_PRESTART / ENDED. Not ported: the rest of MSG_RESETDEST (the hero's queue), INVENTORY_ITEM_INC / DEC_COUNTER,
-// INTERACT_STARTED, CHEATER_*, the tutorial and the other messages.
+// CFPController::OnMessage; not ported: INVENTORY_ITEM_INC / DEC_COUNTER, CHEATER_*, the tutorial
 void FPController::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
 	if (message == "MSG_LIFT_CLICKBUTTON") {
 		g_ngi->lift().onClickButton();
@@ -917,6 +940,8 @@ void FPController::onMessage(const Common::String &message, const Common::String
 		onItemInCursor(param);
 	} else if (message == "INVENTORY_ITEM_FROM_CURSOR") {
 		onItemFromCursor(param);
+	} else if (message == "INTERACT_STARTED") {
+		onInteractStarted(param, queue);
 	} else if (message == "INTERACT_PRESTART") {
 		onInteractPrestart();
 	} else if (message == "INTERACT_ENDED") {
@@ -934,19 +959,13 @@ void FPController::onItemInCursor(const Common::String &itemId) {
 	_itemInCursorId = (uint16)item->_picture->_id;
 }
 
-// CFPController::OnItemFromCursor (149BD8): the item shows again, unless an interaction that started with it is still running (INTERACT_PRESTART).
-// The analytics counter "failcount" (CFlurryEventManager::IncAdditonalParam) is not ported.
+// CFPController::OnItemFromCursor (149BD8); the analytics counter "failcount" is not ported
 void FPController::onItemFromCursor(const Common::String &itemId) {
 	InventoryItem *item = g_ngi->_inventory->getItemByName(itemId);
 	if (_itemInCursorId != _interactItemId) {
 		if (item)
 			item->setState(0);
 		_itemInCursorId = _interactItemId;
-	}
-	static bool warned = false;
-	if (!warned) {
-		warned = true;
-		warning("STUB/untested: INTERACT_PRESTART and INTERACT_ENDED are not posted by the interactions (CInteract::Run, the end of its queue): the item shows in the bar again as soon as it leaves the cursor");
 	}
 }
 
@@ -972,16 +991,137 @@ void FPController::onInteractEnded(const Common::String &interactionId, MessageQ
 	}
 }
 
-// CInteractionController::FindInteractionUnderCursor (106D94): FindInteraction over the objects under the cursor (the lowest z first) with the item that it holds
-bool FPController::hasInteractionUnderCursor() const {
-	CursorController *cursor = g_ngi->_inputController;
-	Scene *scene = g_ngi->getSceneInStack(0);
-	const int heldItem = cursor->getObjectId();
-	for (GameObject *object : cursor->getHitObjects(scene)) {
-		if (canInteractAny(g_ngi->_aniMan, object, heldItem))
-			return true;
+// CFPController::OnInteractStarted (14CA94); the analytics parameter "action_time" is not ported
+void FPController::onInteractStarted(const Common::String &interactionId, MessageQueue *queue) {
+	Interact *interact = getGameLoaderInteractionController()->findInteractionByName(interactionId);
+	if (!interact || !queue || !interact->_heroId)
+		return;
+
+	int nextIndex = queue->getCurCommandNum() + 1;
+	if (nextIndex > 0) {
+		const Command *current = queue->getCurCommand();
+		if (current && current->_args.getValOrDefault("type") == "GO_MCTL")
+			nextIndex = queue->getCurCommandNum();
 	}
-	return false;
+	Command *goMctl = nextIndex < (int)queue->getCount() ? queue->getCommandByIndex(nextIndex) : nullptr;
+	const Common::Point heroPos = interact->getHeroPos();
+	if (!goMctl || goMctl->_args.getValOrDefault("type") != "GO_MCTL") {
+		goMctl = new Command(0, kCmdUser, 0, 0, 0, 0, 1, 0, 0, 0);
+		goMctl->_messageName = "GO_MCTL";
+		goMctl->_args["type"] = "GO_MCTL";
+		goMctl->_excFlags = 2;
+		queue->addCommand(nextIndex, goMctl);
+	}
+	goMctl->setParamFloat("x", heroPos.x);
+	goMctl->setParamFloat("y", heroPos.y);
+	goMctl->_args["stat"] = Common::String::format("%d", interact->_heroStaticId);
+	goMctl->_args["mirror"] = interact->_heroMirror ? "true" : "false";
+
+	if (_interactionQueue)
+		_interactionQueue->interrupt(false);
+	_interactionQueue = queue;
+	GameObject *object = interact->getObject();
+	_interactObjectId = object ? object->_id : 0;
+	g_ngi->_noActionLogger->_time = 0;
+	debugC(1, kDebugInfo, "INFO t %u INTERACTION %s started: the hero goes to %d,%d (statics %d), queue %d", g_system->getMillis(), interactionId.c_str(), heroPos.x, heroPos.y,
+		interact->_heroStaticId, queue->_id);
+}
+
+// CFPController::ExecCmdMctl (14936C)
+void FPController::execCmdMctl(Command *cmd, MessageQueue *queue) {
+	const float x = cmd->getParamFloat("x", 0.0f);
+	const float y = cmd->getParamFloat("y", 0.0f);
+	AniObject *man = hero();
+	if (!(x == _lastTargetX && y == _lastTargetY)) {
+		if (man->_queue)
+			man->_queue->setIntState(0);
+		const int staticsId = atoi(cmd->_args.getValOrDefault("stat", "0").c_str());
+		const bool mirror = boolParam(cmd, "mirror");
+		MessageQueue *started = mctlStartMove((int)x, (int)y, true, staticsId, mirror);
+		if (started) {
+			if (started->getCurCommandNum() + 1 != 0)
+				return;
+		} else {
+			if (fabsf(x - man->getCenter().x) > 1.0f) {
+				queue->stop(false);
+				return;
+			}
+			if (fabsf(y - man->getCenter().y) > 1.0f) {
+				queue->stop(false);
+				return;
+			}
+		}
+	}
+	man->setQueue(_interactionQueue);
+	if (man->_queue)
+		man->_queue->setIntState(2);
+	_walkQueue = nullptr;
+}
+
+// CFPController::UpdateCmdMctl (148EC8)
+bool FPController::updateCmdMctl() {
+	if (!_walkQueue)
+		return false;
+	if (_walkQueue->getCurCommandNum() == -1) {
+		hero()->setQueue(_interactionQueue);
+		if (_interactionQueue && hero()->_queue)
+			hero()->_queue->setIntState(2);
+		return false;
+	}
+	return true;
+}
+
+// CFPController::ExecCmdMouse (14B3C0)
+void FPController::execCmdMouse(Command *cmd, MessageQueue *queue) {
+	CursorController *cursor = g_ngi->_inputController;
+	GameObject *oldObject = cursor->getObject();
+	const float oldX = cursor->_hotSceneX;
+	const float oldY = cursor->_hotSceneY;
+	const int oldScrollX = _scene->_x;
+	const int oldScrollY = _scene->_y;
+
+	Scene *inventoryScene = g_ngi->findScene(SC_INV);
+	PictureObject *picture = inventoryScene ? inventoryScene->findPictureObjectById(atoi(cmd->_args.getValOrDefault("obj", "0").c_str()), 0) : nullptr;
+	cursor->setObject(picture, 0, 0);
+	if (hero()->_queue)
+		hero()->_queue->setIntState(1);
+	_walkQueue = nullptr;
+	_scene->_x = (int)cmd->getParamFloat("scroll_x", 0.0f);
+	_scene->_y = (int)cmd->getParamFloat("scroll_y", 0.0f);
+	const float x = cmd->getParamFloat("x", 0.0f);
+	const float y = cmd->getParamFloat("y", 0.0f);
+	cursor->setCursorPos(x, y);
+	_scene->onMouseLKeyUp(atoi(cmd->_args.getValOrDefault("key", "0").c_str()), x, y);
+	cursor->setObject(oldObject, 0, 0);
+	cursor->setCursorPos(oldX, oldY);
+	_scene->_x = oldScrollX;
+	_scene->_y = oldScrollY;
+}
+
+// CFPController::RunInteractionWithMouse (14D5E0)
+void FPController::runInteractionWithMouse(const Common::String &interactionId, float x, float y) {
+	Interact *interact = getGameLoaderInteractionController()->findInteractionByName(interactionId);
+	if (!interact)
+		return;
+	GameObject *object = interact->getObject();
+	const int objectId = object ? object->_id : 0;
+	if (objectId == _interactObjectId)
+		return;
+	_interactObjectId = objectId;
+	if (hero()->_queue)
+		hero()->_queue->stop(false);
+	hero()->stopMovement();
+	MessageQueue *queue = _scene->addInteractionQueue(interact->_messageQueue, interact);
+	Command *started = new Command(0, kCmdMessage, 0, 0, 0, 0, 0, 0, 0, 0);
+	started->_messageName = "INTERACT_STARTED";
+	started->_args["msg"] = "INTERACT_STARTED";
+	started->_args["param"] = interactionId;
+	started->_excFlags = 2;
+	queue->addCommand(0, started);
+	// CFPController::CreateMouseCommand
+	queue->addCommandToEnd(createMouseCommand(_scene, x, y, g_ngi->_inputController->getObjectId()));
+	hero()->setQueue(queue);
+	queue->run(2);
 }
 
 // CFPController::OnRender (14B704)
@@ -1037,19 +1177,16 @@ void FPController::onGuiEvent(const Common::String &id, const Common::String &ev
 	}
 }
 
-// CFPController::UpdateUserCmd: SET_SCROLL waits until the camera is there; GO_MCTL (UpdateCmdMctl) is not ported yet
+// CFPController::UpdateUserCmd
 bool FPController::updateUserCmd(Command *cmd, uint32 elapsed) {
 	const Common::String type = cmd->_args.getValOrDefault("type");
 	if (type == "GO_MCTL")
-		warning("STUB/untested: CFPController::UpdateCmdMctl");
+		return updateCmdMctl();
 	if (type == "SET_SCROLL")
 		return updateCmdScroll(cmd);
 	return false;
 }
 
-// CFPController::OnMouseLKeyUp (a tap) of every scene of an XML project: an interaction of the object under the finger, else the hero
-// walks to the point. The scene 1 queue and the upper pipe of scene 1 are the only scene specific parts. ADAPTATION: the original finds
-// the interaction with CInteractionController::FindInteraction and starts it with CInteract::Run (RunInteractionWithMouse).
 uint32 random31() {
 	return g_ngi->_rnd.getRandomNumber(0x7FFFFFFF);
 }
@@ -1063,65 +1200,13 @@ int scaledRandom(int n) {
 int FPController::getCursorType(float x, float y) {
 	// the original's end replaces what the borders and object helpers said before
 	if (g_ngi->_inputController->getObject())
-		return hasInteractionUnderCursor() ? 102 : 101;
+		return getGameLoaderInteractionController()->findInteractionUnderCursor() ? 102 : 101;
 	static bool reported = false;
 	if (!reported) {
 		reported = true;
 		warning("STUB/untested: CFPController::GetCursorType (D11: the cursor of the scene is chosen by the input code)");
 	}
 	return -1;
-}
-
-bool FPController::onTap(float tapX, float tapY) {
-	Scene &scene = *_scene;
-	AniObject *hero = g_ngi->_aniMan;
-	// CFPController::OnMouseLKeyUp does not look at the queue of the hero: the walk interrupts it when it can be interrupted (MctlStartMove, CanInterruptManQueue)
-	if (!hero || !scene._motionController) {
-		debugC(1, kDebugInfo, "INFO t %u TAP %d,%d ignored: hero %p motion controller %p", g_system->getMillis(), (int)tapX, (int)tapY, (void *)hero, (void *)scene._motionController.get());
-		return false;
-	}
-	const Common::Point pos(tapX, tapY);
-	PictureObject *picture = scene.findPictureObjectAtPos(pos.x, pos.y);
-	AniObject *actor = scene.findAniObjectAtPos(pos.x, pos.y);
-	GameObject *target = scene.findGameObjectAtPos(pos.x, pos.y);
-	debugC(2, kDebugSceneLogic, "FPController::onTap: %d,%d picture %d (z %d) actor %d (z %d)", pos.x, pos.y, picture ? picture->_id : 0, picture ? picture->_z : 0,
-		actor ? actor->_id : 0, actor ? actor->_z : 0);
-	// CLift::OnButtonUp: the lift door and the areas GD_SC3_LIFT ... GD_SC38_LIFT open the panel of the lift buttons
-	if (target && g_ngi->isAndroidFullPipe() && (target->_id == ANI_LIFT || (target->_id >= 23116 && target->_id <= 23125)) && g_ngi->lift().onButtonUp(target))
-		return true;
-
-	const int exactId = target ? target->_id : 0;
-	// CInteractionController::FindInteractionUnderCursor looks at the objects under the finger that take hits (the flag 2), the lowest z first: the pressed
-	// arrow of an exit is not one of them, the object below it is
-	{
-		const int heldItem = g_ngi->_inputController->getObjectId();
-		Common::String hits;
-		for (GameObject *object : g_ngi->_inputController->getHitObjects(&scene)) {
-			const bool can = canInteractAny(hero, object, heldItem);
-			if (heldItem)
-				hits += Common::String::format(" %d(z %d%s)", object->_id, object->_z, can ? " can" : "");
-			if (can) {
-				target = object;
-				break;
-			}
-		}
-		// --debugflags=info: what a drop of an item meets (the objects at the hot spot of the cursor, the object at the exact point)
-		if (heldItem)
-			debugC(1, kDebugInfo, "INFO t %u TAP %d,%d with item %d: the object at the point %d, the hit objects:%s, the target %d", g_system->getMillis(), pos.x, pos.y, heldItem, exactId,
-				hits.c_str(), target ? target->_id : 0);
-	}
-
-	if (target) {
-		uint32 upperPipe;
-		if (g_ngi->_gameProject->_objectIds.findId("PIC_SC1_UTRUBA", upperPipe) && upperPipe == (uint16)target->_id)
-			target = scene.findPictureObjectById(PIC_SC1_LADDER, 0);
-		const int item = g_ngi->_inputController->getObjectId();
-		debugC(2, kDebugSceneLogic, "FPController::onTap: target %d item %d can interact %d", target ? target->_id : 0, item, target ? canInteractAny(hero, target, item) : 0);
-		if (target && canInteractAny(hero, target, item)) {
-			return handleObjectInteraction(hero, target, item);
-		}
-	}
-	return onTapWalk(pos.x, pos.y);
 }
 
 // CFPController::OnRenderBottom
@@ -1137,20 +1222,16 @@ bool FPController::onMouseMove(uint32 id, float x, float y) {
 	return false;
 }
 
-// CFPController::IsNeedReact (14B538). Not ported: CFPController::GetCursorType (D11), the second way of the original to say that the point reacts
-// (cursor type 1), and CScene::GetVisObjVHitInteract (the first of the hit objects stands for it)
+// CFPController::IsNeedReact (14B538); the cursor type map of the objects is not ported (D11)
 bool FPController::isNeedReact(float x, float y) {
 	if (g_ngi->_inputController->getObject() || !canInterruptManQueue())
 		return false;
-	const Common::Array<GameObject *> &hits = g_ngi->_inputController->getHitObjects(_scene);
-	const int hitId = hits.empty() ? 0 : hits.back()->_id;
-	if (_interactObjectId == hitId)
+	GameObject *hit = _scene->getVisObjVHitInteract(x, y);
+	if (_interactObjectId == (hit ? hit->_id : 0))
 		return false;
-	for (GameObject *object : hits) {
-		if (canInteractAny(hero(), object, 0))
-			return true;
-	}
-	return false;
+	if (!getGameLoaderInteractionController()->findInteraction(x, y) && getCursorType(x, y) != 1)
+		return false;
+	return getCursorTypeTop(x, y) != 0;
 }
 
 // CFPController::OnMouseLKeyUpTop; ANI_REACT is added at first use (original: OnSceneInit)

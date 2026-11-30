@@ -23,6 +23,7 @@
 #include "ngi/behavior.h"
 #include "ngi/gfx.h"
 #include "ngi/guimanager.h"
+#include "ngi/gameloader.h"
 #include "ngi/input.h"
 #include "ngi/interaction.h"
 #include "ngi/inventory.h"
@@ -73,7 +74,8 @@ void Sc01Controller::onUTrubaClick() {
 	if (!canInterruptManQueue())
 		return;
 	if (_interactObjectId == 0 || _interactObjectId != PIC_SC1_LADDER) {
-		warning("STUB/untested: CSc01Controller::OnUTrubaClick: CInteractionController::FindInteraction(scene, object, -1) and CInteract::Run are not ported (D17)");
+		if (Interact *interact = getGameLoaderInteractionController()->findInteraction(_scene, PIC_SC1_LADDER, -1))
+			interact->run(_scene);
 	}
 }
 
