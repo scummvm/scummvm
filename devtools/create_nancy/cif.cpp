@@ -199,7 +199,9 @@ byte *createCifTree(uint16 gameVersion, Common::Array<const char *> filenames, c
 			WRITE_LE_UINT32(ret + retPos + 8, fileSizes[i]);
 			retPos += 12;
 
-			*(ret + retPos) = 3; // data type
+			// The engine ignores the compression type (above) in Nancy 4+,
+			// so this must be a type that is treated as uncompressed
+			*(ret + retPos) = 1; // data type
 			++retPos;
 		}
 
