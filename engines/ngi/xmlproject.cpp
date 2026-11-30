@@ -56,6 +56,7 @@
 #include "ngi/fullpipe/objhelper.h"
 #include "ngi/fullpipe/tutorialmanager.h"
 #include "ngi/fullpipe/waitscreen.h"
+#include "ngi/preloadmanager.h"
 #include "ngi/fullpipe/hintmanager.h"
 #include "ngi/fullpipe/help.h"
 #include "ngi/fullpipe/noactionlogger.h"
@@ -522,7 +523,10 @@ private:
 
 	void loadTexture(Texture &texture, const Common::String &resource, bool localized) {
 		const Common::Path path = texturePath(resource, localized);
-		texture.loadPNG(path, _project._textureSizes.getValOrDefault(path));
+		if (g_ngi->_gameVersion >= 201509)
+			texture.setPNG(path, _project._textureSizes.getValOrDefault(path)); // CPreloadManager loads it
+		else
+			texture.loadPNG(path, _project._textureSizes.getValOrDefault(path));
 	}
 
 	CUSTOM_XML_PARSER(XMLSceneParser) {
@@ -1098,10 +1102,8 @@ private:
 		return true;
 	}
 
-	// CPreloadManager::AddItems: the list of the animations and movements that the scene loads into GPU memory before it is
-	// shown. The software renderer decodes the textures when they are first drawn, so the list is not needed.
+	// CPreloadManager::AddItems: its ITEMs are read in parserCallback_ITEM
 	bool parserCallback_PRELOAD(ParserNode *node) {
-		node->ignore = true;
 		return true;
 	}
 
@@ -1130,6 +1132,16 @@ private:
 	// ITEM of ZCONTROLLER (CZController::CZController): IdScene names the scene of an object that is not in this one.
 	// The ITEM of PRELOAD is skipped with its parent.
 	bool parserCallback_ITEM(ParserNode *node) {
+		if (getParentNode(node)->name == "PRELOAD") {
+			// CPreloadManager::AddItems (11AB0C): the scene, the animation and the movement
+			int16 aniId = 0;
+			int16 movementId = 0;
+			if (!readId(node->values["ani"], aniId) || !readId(node->values["move"], movementId))
+				return parserError("Unknown preloaded movement " + node->values["ani"] + " " + node->values["move"]);
+			if (g_ngi->_preloadManager)
+				g_ngi->_preloadManager->addItem(static_cast<uint16>(_scene._sceneId), static_cast<uint16>(aniId), static_cast<uint16>(movementId));
+			return true;
+		}
 		if (getParentNode(node)->name != "ZCONTROLLER") {
 			warning("STUB: XML <ITEM>");
 			node->ignore = true;
@@ -1739,8 +1751,6 @@ const char *NGIEngine::getResourceLocale() const {
 	}
 }
 
-static void loadSceneTextures(Scene &scene);
-
 void SceneTag::loadSceneXML(const GameProject &project) {
 	Common::ScopedPtr<Scene> scene(new Scene());
 	scene->_sceneId = _sceneId;
@@ -1759,9 +1769,7 @@ void SceneTag::loadSceneXML(const GameProject &project) {
 
 	debugC(1, kDebugXML, "Loaded Full Pipe scene %s with %u pictures and %u animations",
 		_tag.c_str(), scene->_pictureObjects.size(), scene->_aniObjects.size());
-	// the wait screen shows how far the textures of the scene are loaded (CScene::LoadPictures)
-	if (g_ngi->_waitScreen && scene->_waitscreen && g_ngi->_gameVersion >= 201509)
-		loadSceneTextures(*scene);
+	scene->updateLoadingTotal();
 	delete _scene;
 	_scene = scene.release();
 	// exits.xml exists from the 2015 revision on (the original reads all scenes at once)
@@ -1783,23 +1791,6 @@ static bool createWaitScreen(GameProject &project) {
 	g_ngi->_waitScreen = tag._scene;
 	new WaitScreenController(1);
 	return true;
-}
-
-// CScene::LoadPictures and LoadAnis: the pictures and then the animations of the scene are loaded one after the other (CAniObject::LoadMovements loads the phases of all
-// its movements), and after each object the wait screen shows the part that is loaded (CScene::GetLoadingPercent, in thousandths). The pictures and the poses are loaded
-// by the parser already, so their step only reports the percent (the original has a preload manager that loads and frees the textures of the scenes, it is not ported).
-static void loadSceneTextures(Scene &scene) {
-	const uint total = scene._pictureObjects.size() + scene._aniObjects.size();
-	uint loaded = 0;
-	for (uint i = 0; i < scene._pictureObjects.size(); i++)
-		callWaitScreen(MIN<uint>(1000, ++loaded * 1000 / MAX<uint>(1, total)));
-	for (AniObject *ani : scene._aniObjects) {
-		for (Movement *movement : ani->_movements) {
-			for (Phase *phase : movement->_phases)
-				phase->loadTexture();
-		}
-		callWaitScreen(MIN<uint>(1000, ++loaded * 1000 / MAX<uint>(1, total)));
-	}
 }
 
 // CGame::CreateContent: the inventory is the scene 0, read from inventory.xml for create_inv
@@ -1859,8 +1850,10 @@ Common::Error GameLoader::loadXML(const Common::Path &projectPath, const SceneTa
 	_gameProject.reset(new GameProject());
 	GameProject &project = *_gameProject;
 	g_ngi->_gameProject = _gameProject.get(); // the controllers find their scenes while the data loads
-	if (g_ngi->_gameVersion >= 201509)
-		g_ngi->_exitManager.reset(new ExitManager); // before the scenes: they ask it for their exits when they load
+	if (g_ngi->_gameVersion >= 201509) {
+		g_ngi->_preloadManager.reset(new PreloadManager); // before the scenes
+		g_ngi->_exitManager.reset(new ExitManager); // before the scenes
+	}
 	XMLTextureSizeParser(project).loadSizes();
 	if (!project._objectIds.load("data/obj.h"))
 		return Common::Error(Common::kNoGameDataFoundError, "Could not read the Full Pipe object IDs");
