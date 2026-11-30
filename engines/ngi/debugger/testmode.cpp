@@ -61,11 +61,12 @@ const Spot kSpots[] = {
 	{ SC_4, 3, 1150, 476, 800, "scene 4: with the coin for the horn", ANI_INV_COIN },
 };
 
-// --start-movie=<actions> (the string is free for the engine; the scripts take it from NGI_TEST_SETUP): actions that are done once, when Dude stands after the entrance queue, separated by ";":
-//   state=Object:Value   the state of an object of the game (UTF-8 names, e.g. state=Мамаша:Играет)
-//   item=ANI_INV_COIN    an inventory item
-//   scroll=x,y           the camera
+// --start-movie=<actions> (NGI_TEST_SETUP): ';' separated, done once after the entrance queue:
+//   state=Object:Value, item=ANI_INV_COIN, scroll=x,y, visit=1,2,1,3 (scenes in turn, 7 s each)
 bool g_setupDone = false;
+Common::Array<int> g_visits;
+uint g_nextVisit = 0;
+uint32 g_visitTimer = 0;
 
 Common::String toGameEncoding(const Common::String &utf8) {
 	return Common::U32String(utf8, Common::kUtf8).encode(Common::kWindows1251);
@@ -103,6 +104,11 @@ void runSetup() {
 				g_ngi->_currentScene->_y = y;
 				g_ngi->_sceneRect.moveTo(x, y);
 			}
+		} else if (key == "visit") {
+			Common::StringTokenizer scenes(value, ",");
+			while (!scenes.empty())
+				g_visits.push_back(atoi(scenes.nextToken().c_str()));
+			g_visitTimer = 7000;
 		}
 	}
 }
@@ -224,6 +230,17 @@ void testmode_update(uint32 elapsed) {
 		if (stateHash != g_lastHeroState) {
 			g_lastHeroState = stateHash;
 			debugC(1, kDebugInfo, "INFO f %d t %u scene %d %s", g_frame, g_system->getMillis(), info.sceneId, state.c_str());
+		}
+	}
+
+	if (g_setupDone && g_nextVisit < g_visits.size()) {
+		g_visitTimer += elapsed;
+		if (g_visitTimer >= 7000) {
+			g_visitTimer = 0;
+			const int sceneId = g_ngi->convertScene(g_visits[g_nextVisit++]);
+			warning("TESTMODE: visit scene %d", sceneId);
+			g_ngi->_gameLoader->setScene(sceneId, 0);
+			return;
 		}
 	}
 

@@ -309,6 +309,9 @@ MessageQueue *MctlCompound::makeQueue(AniObject *subj, int xpos, int ypos, int f
 	if (!subj)
 		return nullptr;
 
+	// --debugflags=info: logged walks (scripts/ngi_play_actions.sh keeps them)
+	debugC(1, kDebugInfo, "INFO t %u WALK of %d from %d,%d to %d,%d fuzzy %d statics %d", g_system->getMillis(), subj->_id, subj->_x, subj->_y, xpos, ypos, fuzzyMatch, staticsId);
+
 	for (uint i = 0; i < _motionControllers.size(); i++) {
 		if (_motionControllers[i]->_movGraphReactObj) {
 			if (_motionControllers[i]->_movGraphReactObj->hitTest(subj->_x, subj->_y)) {
@@ -318,8 +321,10 @@ MessageQueue *MctlCompound::makeQueue(AniObject *subj, int xpos, int ypos, int f
 		}
 	}
 
-	if (match1 == -1)
+	if (match1 == -1) {
+		debugC(1, kDebugInfo, "INFO t %u WALK refused: the start %d,%d is on no motion controller", g_system->getMillis(), subj->_x, subj->_y);
 		return nullptr;
+	}
 
 	for (uint i = 0; i < _motionControllers.size(); i++) {
 		if (_motionControllers[i]->_movGraphReactObj) {
@@ -330,11 +335,16 @@ MessageQueue *MctlCompound::makeQueue(AniObject *subj, int xpos, int ypos, int f
 		}
 	}
 
-	if (match2 == -1)
+	if (match2 == -1) {
+		debugC(1, kDebugInfo, "INFO t %u WALK refused: the target %d,%d is on no motion controller", g_system->getMillis(), xpos, ypos);
 		return nullptr;
+	}
 
-	if (match1 == match2)
-		return _motionControllers[match1]->_motionControllerObj->makeQueue(subj, xpos, ypos, fuzzyMatch, staticsId, mirror);
+	if (match1 == match2) {
+		MessageQueue *queue = _motionControllers[match1]->_motionControllerObj->makeQueue(subj, xpos, ypos, fuzzyMatch, staticsId, mirror);
+		debugC(1, kDebugInfo, "INFO t %u WALK %s", g_system->getMillis(), queue ? "queue made" : "refused: no path on the graph");
+		return queue;
+	}
 
 	double dist;
 	MctlConnectionPoint *closestP = getNextPoint(subj->_x, subj->_y, match1, xpos, ypos, match2, &dist);
@@ -2261,11 +2271,16 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, int xpos, int ypos, int fuzzy
 	Common::Point point;
 
 	debugC(1, kDebugPathfinding, "MctlGraph::makeQueue(%d, %d, %d, %d, %d)", obj->_id, xpos, ypos, fuzzyMatch, staticsId);
+	// --debugflags=info: walks asked for and refusals
+	debugC(1, kDebugInfo, "INFO t %u WALK of %d from %d,%d to %d,%d fuzzy %d statics %d%s", g_system->getMillis(), obj->_id, obj->_x, obj->_y, xpos, ypos, fuzzyMatch, staticsId,
+		obj->_movement ? " (while a movement runs)" : "");
 
 	int idx = getObjIndex(obj->_id);
 
-	if (idx < 0)
+	if (idx < 0) {
+		debugC(1, kDebugInfo, "INFO t %u WALK refused: the object %d is not in this graph", g_system->getMillis(), obj->_id);
 		return nullptr;
+	}
 
 	linkInfoSource.link = nullptr;
 	linkInfoSource.node = nullptr;
@@ -2305,8 +2320,10 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, int xpos, int ypos, int fuzzy
 		idxsub = getDirByPoint(idx, obj);
 		subMgm = true;
 
-		if (idxsub == -1)
+		if (idxsub == -1) {
+			debugC(1, kDebugInfo, "INFO t %u WALK refused: no direction for the statics of the object", g_system->getMillis());
 			return nullptr;
+		}
 	}
 
 	if (obj->_movement && revised) {
@@ -2392,6 +2409,7 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, int xpos, int ypos, int fuzzy
 			linkInfoSource.link = getNearestLink(obj->_x, obj->_y);
 
 			if (!linkInfoSource.link) {
+				debugC(1, kDebugInfo, "INFO t %u WALK refused: no link near the start %d,%d", g_system->getMillis(), obj->_x, obj->_y);
 				obj->setPicAniInfo(picAniInfo);
 
 				return nullptr;
@@ -2405,6 +2423,7 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, int xpos, int ypos, int fuzzy
 		linkInfoDest.link = getHitLink(xpos, ypos, idxsub, fuzzyMatch);
 
 		if (!linkInfoDest.link) {
+			debugC(1, kDebugInfo, "INFO t %u WALK refused: the target %d,%d is on no node or link", g_system->getMillis(), xpos, ypos);
 			obj->setPicAniInfo(picAniInfo);
 
 			return nullptr;
@@ -2417,6 +2436,7 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, int xpos, int ypos, int fuzzy
 	debugC(0, kDebugPathfinding, "MctlGraph::makeQueue(): path: %g  parts: %d", minPath, tempLinkList.size());
 
 	if (minPath < 0.0 || ((linkInfoSource.node != linkInfoDest.node || !linkInfoSource.node) && !tempLinkList.size())) {
+		debugC(1, kDebugInfo, "INFO t %u WALK refused: no path (%g)", g_system->getMillis(), minPath);
 		if (revised)
 			obj->setPicAniInfo(picAniInfo);
 		return nullptr;
