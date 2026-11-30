@@ -1905,4 +1905,8 @@ namespace NGI {
 #define SC_CONFIRMATION 23496
 #define SC_OPTIONS 10009
 
+// Android: names of obj.h that the ported controllers use
+#define QU_EGTR_FATASK 5334
+#define PIC_SC3_CLOUD_1 23509
+
 #endif /* NGI_CONSTANTS_H */
