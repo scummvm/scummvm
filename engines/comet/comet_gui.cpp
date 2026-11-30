@@ -2275,7 +2275,9 @@ int GuiSaveLoadMenu::run() {
 	while (saveLoadMenuStatus == 0 && !_vm->shouldQuit()) {
 		int mouseSelectedItem;
 
-		mouseSelectedItem = _vm->findRect(saveLoadMenuRects, _vm->_input->getMouseX(), _vm->_input->getMouseY(), 10, -1);
+		const int pointerRow = _vm->findRect(saveLoadMenuRects, _vm->_input->getMouseX(), _vm->_input->getMouseY(), 10, -1);
+		// The load screen ignores the pointer over an empty row
+		mouseSelectedItem = (pointerRow != -1 && (_asSaveMenu || _savegames[pointerRow].description.size() > 0)) ? pointerRow : -1;
 		if (mouseSelectedItem != -1)
 			selectedItem = mouseSelectedItem;
 
@@ -2305,17 +2307,26 @@ int GuiSaveLoadMenu::run() {
 			}
 			break;
 		case Common::KEYCODE_DOWN:
-			if (selectedItem < 9)
-				selectedItem++;
-			else
-				selectedItem = 0;
+		case Common::KEYCODE_UP: {
+			// The load screen skips the empty rows.
+			bool anySaved = false;
+			for (int i = 0; i < 10; i++)
+				anySaved = anySaved || _savegames[i].description.size() > 0;
+			int hitRow = pointerRow, pointerDeltaY = 0;
+			do {
+				const int oldItem = selectedItem;
+				if (_vm->_input->getKeyCode() == Common::KEYCODE_DOWN)
+					selectedItem = selectedItem < 9 ? selectedItem + 1 : 0;
+				else
+					selectedItem = selectedItem > 0 ? selectedItem - 1 : 9;
+				if (oldItem == hitRow)
+					pointerDeltaY += (selectedItem - oldItem) * 12;
+				hitRow = selectedItem;
+			} while (!_asSaveMenu && anySaved && _savegames[selectedItem].description.size() == 0);
+			if (pointerDeltaY != 0)
+				_vm->warpMouseTo(_vm->_input->getMouseX(), _vm->_input->getMouseY() + pointerDeltaY);
 			break;
-		case Common::KEYCODE_UP:
-			if (selectedItem > 0)
-				selectedItem--;
-			else
-				selectedItem = 9;
-			break;
+		}
 		default:
 			// Only a letter starts the name editor
 			if (_asSaveMenu && _vm->_input->getKeyCode() >= Common::KEYCODE_a && _vm->_input->getKeyCode() <= Common::KEYCODE_z) {
@@ -2339,8 +2350,7 @@ int GuiSaveLoadMenu::run() {
 	if (saveLoadMenuStatus == 1) {
 		if (_asSaveMenu) {
 			debug("Save: %d", selectedItem);
-			if (_savegames[selectedItem].filename.size() == 0)
-				_savegames[selectedItem].filename = Common::String::format("%s.%03d", _vm->getTargetName().c_str(), selectedItem);
+			_savegames[selectedItem].filename = Common::String::format("%s.%03d", _vm->getTargetName().c_str(), selectedItem);
 			_vm->savegame(_savegames[selectedItem].filename.c_str(), _savegames[selectedItem].description.c_str());
 		} else {
 			debug("Load: %d", selectedItem);
@@ -2367,28 +2377,19 @@ void GuiSaveLoadMenu::drawSaveLoadMenu(int selectedItem) {
 void GuiSaveLoadMenu::loadSavegamesList() {
 	debug("GuiSaveLoadMenu::loadSavegamesList()");
 
+	// Row n is file number n: an empty row is a file that does not exist
+	Common::SaveFileManager *saveFileMan = g_system->getSavefileManager();
+	Common::StringArray existing = saveFileMan->listSavefiles(_vm->getTargetName() + ".???");
 	for (int i = 0; i < 10; i++) {
 		_savegames[i].description.clear();
 		_savegames[i].filename.clear();
-	}
-
-	Common::SaveFileManager *saveFileMan = g_system->getSavefileManager();
-	Comet::CometEngine::SaveHeader header;
-	Common::String pattern = _vm->getTargetName();
-	pattern += ".???";
-
-	Common::StringArray filenames;
-	filenames = saveFileMan->listSavefiles(pattern.c_str());
-	Common::sort(filenames.begin(), filenames.end()); // Sort (hopefully ensuring we are sorted numerically..)
-
-	int savegameCount = 0;
-	for (Common::StringArray::const_iterator file = filenames.begin(); file != filenames.end() && savegameCount < 10; file++) {
-		Common::InSaveFile *in = saveFileMan->openForLoading(file->c_str());
+		Common::String filename = Common::String::format("%s.%03d", _vm->getTargetName().c_str(), i);
+		Common::InSaveFile *in = Common::find(existing.begin(), existing.end(), filename) != existing.end() ? saveFileMan->openForLoading(filename.c_str()) : 0;
 		if (in) {
+			Comet::CometEngine::SaveHeader header;
 			if (_vm->readSaveHeader(in, false, header) == Comet::CometEngine::kRSHENoError) {
-				_savegames[savegameCount].description = header.description;
-				_savegames[savegameCount].filename = *file;
-				savegameCount++;
+				_savegames[i].description = header.description;
+				_savegames[i].filename = filename;
 			}
 			delete in;
 		}
