@@ -771,7 +771,9 @@ bool FPController::onMouseLKeyDown(uint32 id, float x, float y) {
 // from the last target (CFPController::MctlStartMove with fuzzy 0, the motion controller decides what is reachable).
 bool FPController::onTapWalk(float x, float y) {
 	MotionController *controller = _scene->_motionController.get();
-	if (_swiped || !controller || !controller->_isEnabled || g_ngi->_currSelectedInventoryItemId || _interactObjectId)
+	// CFPController::OnMouseLKeyUp: the walk to the touch point is only done when no object is in the cursor (CCursorController +88); the item of a drop that is
+	// refused goes back to the bar and Dude stays
+	if (_swiped || !controller || !controller->_isEnabled || g_ngi->_inputController->getObjectId() || _interactObjectId)
 		return false;
 	if (checkBorders(x, y) != 0)
 		return moveBorders(x, y);
@@ -1015,16 +1017,25 @@ bool FPController::onTap(float tapX, float tapY) {
 	if (target && g_ngi->isAndroidFullPipe() && (target->_id == ANI_LIFT || (target->_id >= 23116 && target->_id <= 23125)) && g_ngi->lift().onButtonUp(target))
 		return true;
 
+	const int exactId = target ? target->_id : 0;
 	// CInteractionController::FindInteractionUnderCursor looks at the objects under the finger that take hits (the flag 2), the lowest z first: the pressed
 	// arrow of an exit is not one of them, the object below it is
 	{
 		const int heldItem = g_ngi->_inputController->getObjectId();
+		Common::String hits;
 		for (GameObject *object : g_ngi->_inputController->getHitObjects(&scene)) {
-			if (canInteractAny(hero, object, heldItem)) {
+			const bool can = canInteractAny(hero, object, heldItem);
+			if (heldItem)
+				hits += Common::String::format(" %d(z %d%s)", object->_id, object->_z, can ? " can" : "");
+			if (can) {
 				target = object;
 				break;
 			}
 		}
+		// --debugflags=info: what a drop of an item meets (the objects at the hot spot of the cursor, the object at the exact point)
+		if (heldItem)
+			debugC(1, kDebugInfo, "INFO t %u TAP %d,%d with item %d: the object at the point %d, the hit objects:%s, the target %d", g_system->getMillis(), pos.x, pos.y, heldItem, exactId,
+				hits.c_str(), target ? target->_id : 0);
 	}
 
 	if (target) {
