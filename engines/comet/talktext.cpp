@@ -33,7 +33,7 @@
 namespace Comet {
 
 TalkText::TalkText(CometEngine *vm)
-	: _vm(vm), _textActive(false),	_textBubbleActive(false), _talkieSpeechPlaying(false), _talkAnimIndex(-1) {
+	: _vm(vm), _textActive(false),	_textBubbleActive(false), _talkieSpeechPlaying(false), _talkAnimIndex(-1), _portraitTalkCounter(0), _portraitTalkAnimNumber(0), _voiceStartTime(0) {
 
 	_talkieMode = _vm->isFloppy() ? 0 : 1;
 	// The text speed of the options screen (the original starts with its default, 1); it was only set once the options screen had been closed with OK
@@ -109,7 +109,27 @@ void TalkText::updateTalkAnims() {
 	if (!_vm->_mixer->isSoundHandleActive(_vm->_sampleHandle))
 		stopVoice();
 
-	// TODO: Update talk anim
+	// In the voice modes the portrait's mouth closes while the voice is silent
+	Actor *portraitActor = _vm->_actors->getActor(kActorPortrait);
+	if (_talkieMode != 0 && _talkieSpeechPlaying && portraitActor->_life != 0 && portraitActor->_animationSlot >= 0) {
+		if (isVoiceSilent(_vm->_soundResource->getData(), _vm->_soundResource->getSize(), _vm->_system->getMillis() - _voiceStartTime))
+			portraitActor->setAnimationIndex(0);
+	}
+}
+
+bool TalkText::isVoiceSilent(const byte *data, int32 size, uint32 elapsedMs) {
+	const uint32 headerSize = 0x20, pieceSize = 0xFFDF;
+	if (size <= (int32)headerSize)
+		return false;
+	const uint32 sampleRate = 1000000 / (256 - data[0x1E]);
+	const uint32 piece = (uint64)elapsedMs * sampleRate / 1000 / pieceSize;
+	const uint64 pieceMs = (uint64)piece * pieceSize * 1000 / sampleRate;
+	const uint32 ticks = (uint64)(elapsedMs - pieceMs) * 1193182 / 79544000;
+	const uint32 position = ticks ? (ticks * 870 - 1) % 0x8000 + 1 : 0;
+	if (position < headerSize)
+		return false;
+	const uint32 offset = piece * pieceSize + position;
+	return offset < (uint32)size && data[offset] >= 0x7E && data[offset] <= 0x80;
 }
 
 int TalkText::getPortraitTalkAnimNumber() {
@@ -241,6 +261,7 @@ void TalkText::playVoice(int voiceIndex) {
 		stopVoice();
 		_textActive = true;
 		_talkieSpeechPlaying = true;
+		_voiceStartTime = _vm->_system->getMillis();
 		// TODO FIXME This is ugly
 		_vm->_currSoundResourceIndex = -1;
 		_vm->_res->loadFromNar(_vm->_soundResource, _narFilename.c_str(), voiceIndex);

@@ -66,6 +66,7 @@ public:
 	bool isBubbleActive() const { return _textBubbleActive; }
 	bool isSpeechPlaying() const { return _talkieSpeechPlaying; }
 	uint getTextTableIndex() const { return _textTableIndex; }
+	static bool isVoiceSilent(const byte *data, int32 size, uint32 elapsedMs);
 protected:
 	CometEngine *_vm;
 	int _talkieMode;
@@ -82,6 +83,7 @@ protected:
 	Common::String _narFilename;
 	uint _textTableIndex;
 	bool _talkieSpeechPlaying;
+	uint32 _voiceStartTime;
 };
 
 } // End of namespace Comet

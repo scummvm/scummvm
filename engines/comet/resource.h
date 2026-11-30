@@ -233,6 +233,8 @@ public:
 	~SoundResource();
 
 	Audio::SeekableAudioStream *makeAudioStream();
+	const byte *getData() const { return _data; }
+	int32 getSize() const { return _dataSize; }
 protected:
 	byte *_data;
 	int32 _dataSize;
