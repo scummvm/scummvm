@@ -1226,7 +1226,7 @@ int GuiOptionsMenu::run() {
 			_vm->setLanguage(languageOfIndex(options.language));
 	}
 
-	return 0;
+	return optionsMenuStatus == 1 ? 1 : 0;
 }
 
 void GuiOptionsMenu::draw() {
