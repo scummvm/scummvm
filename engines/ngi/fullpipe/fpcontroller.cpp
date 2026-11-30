@@ -124,7 +124,6 @@ void executeUserCommand(Command *cmd, MessageQueue *queue) {
 // CFPController::ExecuteUserCmd
 void FPController::executeUserCmd(Command *cmd, MessageQueue *queue) {
 	const Common::String &type = cmd->_messageName;
-	Scene *scene = _scene;
 
 	if (type == "SET_SCROLL") {
 		execCmdScroll(cmd);

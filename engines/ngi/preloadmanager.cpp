@@ -175,7 +175,7 @@ void PreloadManager::popScene() {
 	_roamings -= current->unloadRoamings(false);
 	_additional -= current->unloadAdditional();
 	for (uint i = 0; i < _loaded.size(); i++) {
-		if (current->_sceneId == _loaded[i].sceneId) {
+		if (static_cast<uint>(current->_sceneId) == _loaded[i].sceneId) {
 			_preloaded -= current->unloadMovement(_loaded[i].aniId, _loaded[i].movementId);
 			_loaded.remove_at(i);
 			i++;
@@ -200,7 +200,7 @@ void PreloadManager::loadAll() {
 	for (uint i = 0; i < g_ngi->_sceneStack.size(); i++) {
 		Scene *scene = g_ngi->getSceneInStack(i);
 		for (uint j = 0; j < _items.size(); j++) {
-			if (scene->_sceneId == _items[j].sceneId) {
+			if (static_cast<uint>(scene->_sceneId) == _items[j].sceneId) {
 				const uint size = scene->loadMovement(_items[j].aniId, _items[j].movementId);
 				if (size) {
 					debugC(4, kDebugLoading, "CPreloadManager::LoadAll(), move = %s", g_ngi->gameIdToStr(_items[j].movementId).c_str());

@@ -66,14 +66,21 @@ const Spot kSpots[] = {
 // --start-movie=<actions> (NGI_TEST_SETUP): ';' separated, done once after the entrance queue:
 //   state=Object:Value, item=ANI_INV_COIN, scroll=x,y, visit=1,2,1,3 (scenes in turn, 7 s each)
 bool g_setupDone = false;
-Common::Array<int> g_visits;
+Common::Array<int> &visits() { // function-local statics: no global destructors
+	static Common::Array<int> list;
+	return list;
+}
 uint g_nextVisit = 0;
 uint32 g_visitTimer = 0;
 struct LadderStep {
 	int step;
 	uint32 delay;
 };
-Common::Array<LadderStep> g_ladderSteps; // ladder=STEP@MS: the ladder of scene 4 goes to the step MS ms after the previous action
+// ladder=STEP@MS: the ladder of scene 4 goes to the step MS ms after the previous action
+Common::Array<LadderStep> &ladderSteps() {
+	static Common::Array<LadderStep> list;
+	return list;
+}
 uint g_nextLadderStep = 0;
 uint32 g_ladderTimer = 0;
 
@@ -118,11 +125,11 @@ void runSetup() {
 			ladder.step = atoi(value.c_str());
 			const int at = value.findFirstOf('@');
 			ladder.delay = at == (int)Common::String::npos ? 0 : atoi(value.substr(at + 1).c_str());
-			g_ladderSteps.push_back(ladder);
+			ladderSteps().push_back(ladder);
 		} else if (key == "visit") {
 			Common::StringTokenizer scenes(value, ",");
 			while (!scenes.empty())
-				g_visits.push_back(atoi(scenes.nextToken().c_str()));
+				visits().push_back(atoi(scenes.nextToken().c_str()));
 			g_visitTimer = 7000;
 		}
 	}
@@ -277,25 +284,25 @@ void testmode_update(uint32 elapsed) {
 		}
 	}
 
-	if (g_setupDone && g_nextVisit < g_visits.size()) {
+	if (g_setupDone && g_nextVisit < visits().size()) {
 		g_visitTimer += elapsed;
 		if (g_visitTimer >= 7000) {
 			g_visitTimer = 0;
-			const int sceneId = g_ngi->convertScene(g_visits[g_nextVisit++]);
+			const int sceneId = g_ngi->convertScene(visits()[g_nextVisit++]);
 			warning("TESTMODE: visit scene %d", sceneId);
 			g_ngi->_gameLoader->setScene(sceneId, 0);
 			return;
 		}
 	}
 
-	if (g_setupDone && g_nextLadderStep < g_ladderSteps.size() && g_ngi->_currentScene && g_ngi->_currentScene->_sceneId == SC_4) {
+	if (g_setupDone && g_nextLadderStep < ladderSteps().size() && g_ngi->_currentScene && g_ngi->_currentScene->_sceneId == SC_4) {
 		Sc04Controller &controller = static_cast<Sc04Controller &>(sceneController(*g_ngi->_currentScene));
 		// the delay runs while the hero stands on the ladder without a queue
 		if (controller.testLadderReady()) {
 			g_ladderTimer += elapsed;
-			if (g_ladderTimer >= g_ladderSteps[g_nextLadderStep].delay) {
+			if (g_ladderTimer >= ladderSteps()[g_nextLadderStep].delay) {
 				g_ladderTimer = 0;
-				const int step = g_ladderSteps[g_nextLadderStep++].step;
+				const int step = ladderSteps()[g_nextLadderStep++].step;
 				warning("TESTMODE: ladder step %d", step);
 				controller.testLadderStep(step);
 			}

@@ -29,7 +29,11 @@ namespace NGI {
 
 namespace {
 
-const XmlNode emptyNode;
+// a function-local static: no global destructor
+const XmlNode &emptyNode() {
+	static const XmlNode node;
+	return node;
+}
 
 // PP_Split(string, 32): the numbers of the attribute, a missing one is 0 (CXmlNode::AttrVector2)
 Common::Array<Common::String> splitBySpace(const Common::String &text) {
@@ -78,11 +82,11 @@ const XmlNode &XmlNode::child(const char *name) const {
 		if (_children[i]->_name == name)
 			return *_children[i];
 	}
-	return emptyNode;
+	return emptyNode();
 }
 
 const XmlNode &XmlNode::first() const {
-	return _children.empty() ? emptyNode : *_children[0];
+	return _children.empty() ? emptyNode() : *_children[0];
 }
 
 const char *XmlNode::attrStr(const char *name, const char *defaultValue) const {
@@ -163,11 +167,12 @@ private:
 	Common::Array<XmlNode *> _nodes;
 
 	CUSTOM_XML_PARSER(XmlDocumentParser) {
+		(void)lay; // no known keys: every key goes to handleUnknownKey
 	} PARSER_END()
 
 	bool handleUnknownKey(ParserNode *node) override {
 		node->layout = _XMLkeys;
-		if (node->depth >= _nodes.size())
+		if (static_cast<uint>(node->depth) >= _nodes.size())
 			return false;
 		XmlNode *child = _nodes[node->depth]->append(node->name);
 		for (const auto &attribute : node->values)

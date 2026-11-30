@@ -167,7 +167,7 @@ private:
 	int _bottleFallSpeed = 0; // +668: the speed of the fall
 	int _bottleWeight = 2; // +672: the weight on the spring
 	int _kozawWeight = 2; // +676: the weight of a kozawka
-	int _springField680 = 10; // +680: set by the constructor, not read in this class
+	// +680: an int the constructor sets to 10, nothing reads it
 	int _springOffset = 0; // +684: the speed of the spring (clicks add to it)
 	int _springStep = 1; // +688: the damping step
 	int _springCounter = 0; // +692: the crossings of the weight

@@ -82,7 +82,7 @@ void HintManager::init(const char *path) {
 		const uint32 sceneId = findId(root[i].attrStr("scene", ""));
 		_hints[sceneId].push_back(info);
 	}
-	debugC(1, kDebugXML, "Loaded the hints of %u scenes from %s", _hints.size(), path);
+	debugC(1, kDebugXML, "Loaded the hints of %u scenes from %s", (uint)_hints.size(), path);
 }
 
 // CHintManager::CleanXml (1525BA)
