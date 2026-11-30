@@ -2908,15 +2908,3 @@ void MemoryRegion::write(unsigned int entry, unsigned int off, const Bit8u *src,
 }
 
 } // namespace MT32Emu
-
-#ifdef MT32EMU_WITH_TESTING
-
-#include "test/TestAccessors.h"
-
-using namespace MT32Emu;
-
-const ControlROMMap *Test::getControlROMMap(const char *shortName) {
-	return MT32Emu::getControlROMMap(shortName);
-}
-
-#endif // #ifdef MT32EMU_WITH_TESTING
