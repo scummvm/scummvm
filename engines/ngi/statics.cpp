@@ -144,6 +144,7 @@ AniObject::AniObject(AniObject *src) : GameObject(src) {
 
 	_movement = nullptr;
 	_statics = nullptr;
+	_lastMovementId = src->_lastMovementId; // F2818 copies +168
 	// F2818: the copy keeps the statics of the source
 	if (g_ngi->_gameVersion >= 201509 && src->_statics)
 		_statics = getStatic(src->_statics->_staticsId);
@@ -1411,6 +1412,18 @@ void AniObject::setStatic(int objId, bool mirror, bool useMirror) {
 	}
 }
 
+// CAniObject +168: the last started movement, also when over (first: the lowest id)
+int AniObject::getLastMovementId() const {
+	if (_lastMovementId)
+		return _lastMovementId;
+	int first = 0;
+	for (const Movement *movement : _movements) {
+		if (!first || movement->_id < first)
+			first = movement->_id;
+	}
+	return first;
+}
+
 // CAniObject::GetCurFrame (F112C)
 int AniObject::getCurFrame() const {
 	return _movement ? _movement->_curFrame : -1;
@@ -1874,6 +1887,8 @@ bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseId
 	}
 
 	Movement *mov = getMovement(movementId);
+	if (mov && timedMovement)
+		_lastMovementId = movementId; // CAniObject::StartMovement: +168 = the movement
 	if (mov && timedMovement && !mov->getPhase(1)) {
 		// a movement without PHASE elements holds only its end pose, StartMovement still runs it
 		startMovementWithoutPhases(mov, mirror, reverse, startFrame);

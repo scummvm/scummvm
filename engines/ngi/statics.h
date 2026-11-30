@@ -214,6 +214,8 @@ class AniObject : public GameObject {
 	MessageQueue *_queue = nullptr;
 	int _messageNum;
 	int _animExFlag;
+	/** CAniObject +168 (_gameVersion >= 201509): the movement started last, kept when it stops */
+	int _lastMovementId = 0;
 	int _counter;
 	int _targetFrame;
 
@@ -317,6 +319,7 @@ public:
 	void setStatic(int objId, bool mirror, bool useMirror);
 	/** CAniObject +164: the id of the statics (0 without one) */
 	int getStaticsId() const { return _statics ? _statics->_staticsId : 0; }
+	int getLastMovementId() const;
 	/** CAniObject::GetCurFrame (F112C): the frame of the running movement, -1 without one */
 	int getCurFrame() const;
 	/** CAniObject::SetCurFrame (F0C76); not modelled: keepPhaseTimer, commands of skipped phases */
