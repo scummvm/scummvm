@@ -556,18 +556,7 @@ void NGIEngine::sceneAutoScrolling() {
 bool NGIEngine::initSceneLogic(Scene *scene, int entranceId) {
 	_floaters->deleteAllFlies();
 	switch (scene->_sceneId) {
-	case SC_1:
-		scene01_initScene(scene, entranceId);
-		addMessageHandler(sceneHandler01, 2);
-		return true;
-	case SC_2:
-		scene02_initScene(scene);
-		addMessageHandler(sceneHandler02, 2);
-		return true;
-	case SC_3:
-		scene03_initScene(scene);
-		addMessageHandler(sceneHandler03, 2);
-		return true;
+	// scenes 1, 2 and 3 run from their controllers (controllerRunsSceneLogic())
 	case SC_4:
 		scene04_initScene(scene);
 		addMessageHandler(sceneHandler04, 2);
