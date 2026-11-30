@@ -396,12 +396,15 @@ int MctlLadder::getCurrentStep(AniObject *man) {
 
 	double delta;
 
-	if ((double)(man->_y - _y) / (double)_stepY < 0.0)
+	// CMctlLadder::GetCurrentStep (1AD008): the height is the y of the center
+	const int manY = g_ngi->_gameVersion >= 201509 ? man->getCenter().y : man->_y;
+
+	if ((double)(manY - _y) / (double)_stepY < 0.0)
 		delta = -0.5;
 	else
 		delta = 0.5;
 
-	int res = (int)((double)(man->_y - _y) / (double)_stepY + delta);
+	int res = (int)((double)(manY - _y) / (double)_stepY + delta);
 
 	if (res < 0)
 		return 0;
@@ -502,7 +505,14 @@ void MctlLadder::detachAllObjects() {
 MessageQueue *MctlLadder::startMove(AniObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId, bool mirror) {
 	debugC(4, kDebugPathfinding, "MctlLadder::startMove(*%d, %d, %d, %d, %d)", (subj ? subj->_id : -1), xpos, ypos, fuzzyMatch, staticsId);
 
-	MessageQueue *mq = makeQueue(subj, xpos, ypos, fuzzyMatch, staticsId);
+	MessageQueue *mq = makeQueue(subj, xpos, ypos, fuzzyMatch, staticsId, mirror);
+
+	if (g_ngi->_gameVersion >= 201509) {
+		// CMctlLadder::StartMove (1ACC56): CScene::RunQueue(scene, queue, 2, 1), never interrupted
+		if (mq)
+			g_ngi->getCurrentScene()->runQueueObject(mq, subj, 2);
+		return mq;
+	}
 
 	if (mq) {
 		if (mq->run(subj))
@@ -520,8 +530,16 @@ MessageQueue *MctlLadder::makeQueue(AniObject *ani, int xpos, int ypos, int fuzz
 	if (pos < 0)
 		return nullptr;
 
+	const bool revised = g_ngi->_gameVersion >= 201509;
+	static bool reported = false;
+	if (revised && !reported) {
+		reported = true;
+		warning("STUB/untested: CMctlLadder::MakeQueue / StartMove (the ladder of scene 4) are ported from the decompile (heights from the center, top left for the stop movements, RunQueue(q, 2, 1)) and not played");
+	}
+	// CMctlLadder::MakeQueue (1AD110): every height is the y of the center of the object
+	const int aniY = revised ? ani->getCenter().y : ani->_y;
 	double dh = _stepY;
-	double corr = (double)(ani->_y - _y) / dh;
+	double corr = (double)(aniY - _y) / dh;
 	int dl = (int)(corr + (corr < 0.0 ? -0.5 : 0.5));
 
 	corr = (double)(ypos - _y) / dh;
@@ -533,7 +551,7 @@ MessageQueue *MctlLadder::makeQueue(AniObject *ani, int xpos, int ypos, int fuzz
 	if (dl == dl2 || dl2 < 0)
 		return nullptr;
 
-	int direction = (normy - ani->_y) < 0 ? 0 : 1;
+	int direction = (normy - aniY) < 0 ? 0 : 1;
 
 	MakeQueueStruct mkQueue;
 	PicAniInfo picinfo;
@@ -544,9 +562,10 @@ MessageQueue *MctlLadder::makeQueue(AniObject *ani, int xpos, int ypos, int fuzz
 	if (ani->_movement) {
 		ani->getPicAniInfo(picinfo);
 
-		if (g_ngi->_gameVersion >= 201509) {
-			// CMctlLadder::MakeQueue: CAniObject::StopMovement(false), the movement is cut at its current phase
-			ani->updateStepPos();
+		if (revised) {
+			// CMctlLadder::MakeQueue: StopMovement(false) again for the ladder step, no restore
+			ani->stopMovement(false);
+			return makeQueue(ani, normx, normy, fuzzyMatch, staticsId, mirror);
 		} else {
 			int ox = ani->_x;
 			int oy = ani->_y;
@@ -599,8 +618,10 @@ MessageQueue *MctlLadder::makeQueue(AniObject *ani, int xpos, int ypos, int fuzz
 			return _aniHandler.makeRunQueue(&mkQueue);
 		}
 
-		int ox = ani->_x;
-		int oy = ani->_y;
+		// CMctlLadder::MakeQueue reads +40, +44 (top left), not the center
+		const Common::Point topLeft = revised ? ani->getPosition() : Common::Point(ani->_x, ani->_y);
+		int ox = topLeft.x;
+		int oy = topLeft.y;
 
 		Movement *upStop = ani->getMovement(_ladmovements[pos]->movementIds->upStopId);
 		point = g_ngi->_gameVersion >= 201509 ? upStop->getCenterMovementSize(0, -1) : upStop->getMovementSize(0, -1); // CMovement::GetMovementSize
@@ -638,6 +659,22 @@ MessageQueue *MctlLadder::makeQueue(AniObject *ani, int xpos, int ypos, int fuzz
 		if (!mq)
 			return nullptr;
 
+		if (revised) {
+			// ladder statics: StopMovement(false), SetStatic(statics, 0), step queue, MergeQueue, restore
+			ani->stopMovement(false);
+			const Common::Point center = ani->getCenter();
+			const int oldStatics = ani->getStaticsId();
+			ani->setStatic(_ladmovements[pos]->staticIds[0], false);
+			MessageQueue *next = makeQueue(ani, normx, normy, fuzzyMatch, staticsId, mirror);
+			if (next) {
+				mq->mergeQueue(next);
+				delete next;
+			}
+			ani->setStatic(oldStatics, false);
+			ani->setCenter(center);
+			return mq;
+		}
+
 		int nx = ani->_x;
 		int ny = ani->_y;
 
@@ -664,8 +701,10 @@ MessageQueue *MctlLadder::makeQueue(AniObject *ani, int xpos, int ypos, int fuzz
 	}
 
 	if (!direction) {
-		int nx = ani->_x;
-		int ny = ani->_y;
+		// +40, +44
+		const Common::Point topLeft = revised ? ani->getPosition() : Common::Point(ani->_x, ani->_y);
+		int nx = topLeft.x;
+		int ny = topLeft.y;
 
 		Movement *downStop = ani->getMovement(_ladmovements[pos]->movementIds->downStopId);
 		point = g_ngi->_gameVersion >= 201509 ? downStop->getCenterMovementSize(0, -1) : downStop->getMovementSize(0, -1);
@@ -2324,8 +2363,9 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, int xpos, int ypos, int fuzzy
 	bool subMgm = false;
 
 	if (idxsub == -1 && revised) {
-		// CMctlGraph::MakeQueue: GetDirByTurn, then the facing of the object (GetDirByPoint never finds anything there)
-		idxsub = obj->_movement ? getDirByTurn(idx, obj->_movement->_id, objMirror) : -1;
+		// CMctlGraph::MakeQueue: GetDirByTurn, then the facing of the object
+		// +168, also when the object stands
+		idxsub = getDirByTurn(idx, obj->_movement ? obj->_movement->_id : obj->getLastMovementId(), objMirror);
 		if (idxsub == -1)
 			idxsub = objMirror ? 1 : 0;
 	} else if (idxsub == -1) {
