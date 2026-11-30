@@ -30,6 +30,8 @@
 
 namespace NGI {
 
+class Interact;
+
 enum QueueFlags {
 	kInGlobalQueue = 2,
 	kBehaviorQueue = 8
@@ -213,6 +215,8 @@ class MessageQueue : public CObject {
 	int _flag1;
 	/** CMessageQueue +20: the scene of the queue (null for Windows queues made without one) */
 	Scene *_scene = nullptr;
+	/** +68: the interaction of the queue (CScene::AddInteractionQueue), else null */
+	Interact *_interact = nullptr;
 	/** +60: CScene::DeleteObjAfter when the queue stops */
 	bool _deleteAfter = false;
 	/** +64: the interrupt state (CanInterrupt, SetIntState); -1 until the first Run of an XML queue */

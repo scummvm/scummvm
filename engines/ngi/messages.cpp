@@ -398,6 +398,7 @@ MessageQueue::MessageQueue(MessageQueue *src, int parId, int field_38) {
 		_queueId = src->_queueId;
 		_flags = src->_flags & ~kInGlobalQueue;
 		_title = src->_title;
+		_interact = src->_interact; // +68 (110108)
 		_isFinished = 0;
 		_flag1 = 0;
 		return;
@@ -898,8 +899,10 @@ void MessageQueue::finishNow() {
 
 // CMessageQueue::TryInterrupt (10FDCA): stopping a TALK (StopCurrent) is not ported
 void MessageQueue::tryInterrupt() {
-	if (_state != 0 && canInterrupt())
+	if (_state != 0 && canInterrupt()) {
+		debugC(1, kDebugInfo, "INFO t %u queue %d (scene %d) is interrupted (TryInterrupt, state %d)", g_system->getMillis(), _id, _scene ? _scene->_sceneId : 0, _interruptState);
 		interrupt(false);
+	}
 }
 
 // CMessageQueue::IsNeedSave (10C7C4)
