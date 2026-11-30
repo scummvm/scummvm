@@ -33,6 +33,7 @@
 namespace NGI {
 
 class MessageQueue;
+class Interact;
 class GameProject;
 class BehaviorController;
 class MctlCompound;
@@ -136,6 +137,12 @@ class Scene : public Background {
 	Scene *_commonQueueScene = nullptr;
 	/** Queues made by the code (CScene::AddQueue), owned, polled like _messageQueues (>= 201509) */
 	Common::Array<MessageQueue *> _madeQueues;
+	/** CScene +236 (>= 201509): the interaction queues (AddInteractionQueue), owned, polled too */
+	Common::Array<MessageQueue *> _interactionQueues;
+	/** CScene::AddInteractionQueue(CXmlNode &, CInteract *) (1227AE) */
+	MessageQueue *addInteractionQueue(Interact *interact);
+	/** CScene::AddInteractionQueue(CMessageQueue *, CInteract *) (12280A): the scene keeps a copy */
+	MessageQueue *addInteractionQueue(MessageQueue *source, Interact *interact);
 	/** CScene +292: DeleteObjAfter queues, deleted by RemoveObjectSafe at the end of the update */
 	Common::Array<MessageQueue *> _deleteAfterQueues;
 	/** The scene is being deleted: its queues do not look for animations pointing to them */
@@ -221,6 +228,10 @@ class Scene : public Background {
 	void removePicture(PictureObject *obj);
 	void preloadMovements(GameVar *var);
 
+	/** CScene::GetVisObjsVHitInteract (122A9C): hit objects without flag 8, lowest z first */
+	void getVisObjsVHitInteract(Common::Array<GameObject *> &result, float x, float y);
+	/** CScene::GetVisObjVHitInteract (11FE6C): the first of them */
+	GameObject *getVisObjVHitInteract(float x, float y);
 	AniObject *findAniObjectAtPos(int x, int y);
 	PictureObject *findPictureObjectAtPos(int x, int y);
 	int getPictureObjectIdAtPos(int x, int y);

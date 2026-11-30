@@ -57,6 +57,12 @@ Scene *NGIEngine::findScene(int sceneId) {
 	return _gameProject->findScene(sceneId);
 }
 
+Scene *NGIEngine::findLoadedScene(int sceneId) {
+	if (sceneId == 0 && _inventory)
+		return _inventory;
+	return _gameProject->findLoadedScene(sceneId);
+}
+
 // CGame::GetCurrentScene: the last scene of the stack
 Scene *NGIEngine::getCurrentScene() {
 	return _sceneStack.empty() ? _currentScene : _sceneStack.back();
@@ -264,6 +270,14 @@ Scene *GameProject::findScene(int sceneId) {
 	return nullptr;
 }
 
+Scene *GameProject::findLoadedScene(int sceneId) {
+	for (SceneTag &tag : *_sceneTagList) {
+		if (tag._sceneId == sceneId)
+			return tag._scene;
+	}
+	return nullptr;
+}
+
 bool SceneTagList::load(MfcArchive &file) {
 	debugC(5, kDebugLoading, "SceneTagList::load()");
 
@@ -342,6 +356,9 @@ Scene::~Scene() {
 	for (uint i = 0; i < _madeQueues.size(); i++)
 		delete _madeQueues[i];
 	_madeQueues.clear();
+	for (uint i = 0; i < _interactionQueues.size(); i++)
+		delete _interactionQueues[i];
+	_interactionQueues.clear();
 	_deleteAfterQueues.clear();
 
 	// an animation of another scene put in here (ANI_REACT, CFPController::OnSceneInit) is not ours
@@ -698,7 +715,9 @@ void Scene::stopAllQueues() {
 			_messageQueues[i]->stop(false);
 		for (uint i = 0; i < _madeQueues.size(); i++)
 			_madeQueues[i]->stop(false);
-		warning("STUB/untested: CInteractionController::StoppedAllInteractions (CScene::StopAllQueues)");
+		for (uint i = 0; i < _interactionQueues.size(); i++)
+			_interactionQueues[i]->stop(false);
+		getGameLoaderInteractionController()->stoppedAllInteractions(this);
 		return;
 	}
 	Common::Array<MessageQueue *> running;
@@ -766,6 +785,12 @@ void Scene::forgetQueue(MessageQueue *queue) {
 			break;
 		}
 	}
+	for (uint i = 0; i < _interactionQueues.size(); i++) {
+		if (_interactionQueues[i] == queue) {
+			_interactionQueues.remove_at(i);
+			break;
+		}
+	}
 	for (uint i = 0; i < _deleteAfterQueues.size(); i++) {
 		if (_deleteAfterQueues[i] == queue) {
 			_deleteAfterQueues.remove_at(i);
@@ -795,7 +820,29 @@ MessageQueue *Scene::findQueueById(int id) {
 		if (_madeQueues[i]->_id == id)
 			return _madeQueues[i];
 	}
+	for (uint i = 0; i < _interactionQueues.size(); i++) {
+		if (_interactionQueues[i]->_id == id)
+			return _interactionQueues[i];
+	}
 	return nullptr;
+}
+
+// CScene::AddInteractionQueue(CXmlNode &, CInteract *) (1227AE): CMessageQueue(scene, false, 1),
+// id = scene counter (CheckId); the interrupt state is set when the node is complete
+MessageQueue *Scene::addInteractionQueue(Interact *interact) {
+	MessageQueue *queue = new MessageQueue(this, false, -1);
+	queue->_interact = interact;
+	_interactionQueues.push_back(queue);
+	return queue;
+}
+
+// CScene::AddInteractionQueue(CMessageQueue *, CInteract *) (12280A)
+MessageQueue *Scene::addInteractionQueue(MessageQueue *source, Interact *interact) {
+	MessageQueue *queue = new MessageQueue(source, 0, 0);
+	queue->_scene = this;
+	queue->_interact = interact;
+	_interactionQueues.push_back(queue);
+	return queue;
 }
 
 MessageQueue *Scene::getMessageQueueByName(const Common::String &name) {
@@ -1161,15 +1208,24 @@ bool Scene::onMouseLKeyDown(uint32 id, float x, float y) {
 	return false;
 }
 
-// CScene::OnMouseLKeyUp: the same order; when none of them handles it the interaction under the cursor starts (CInteractionController::FindInteraction
-// and TryStartInteract: not ported here, the controllers of the scenes do it, see FPController::onTap)
+// CScene::OnMouseLKeyUp (120980): controller (Top), GUI, controller; if none handles it the
+// interaction at the point starts (FindInteraction(x, y), TryStartInteract).
+// CDialogController::OnMouseLKeyUp and CPhysListener::OnMouseLUp are not ported
 bool Scene::onMouseLKeyUp(uint32 id, float x, float y) {
 	const float sceneX = x + _x;
 	const float sceneY = y + _y;
 	if (!_controller || !_controller->onMouseLKeyUpTop(id, sceneX, sceneY)) {
 		if (!_guiManager || !_guiManager->onMouseLKeyUp(Common::Point(x, y))) {
-			if (_controller)
-				_controller->onMouseLKeyUp(id, sceneX, sceneY);
+			if (!_controller || !_controller->onMouseLKeyUp(id, sceneX, sceneY)) {
+				if (g_ngi->_gameVersion >= 201509) {
+					InteractionController *interactions = getGameLoaderInteractionController();
+					if (Interact *interact = interactions->findInteraction(sceneX, sceneY)) {
+						debugC(1, kDebugInfo, "INFO t %u INTERACTION %s at %d,%d starts (object %d)", g_system->getMillis(), interact->_actionName.c_str(), (int)sceneX, (int)sceneY,
+							interact->_objectId);
+						interactions->tryStartInteract(this, interact);
+					}
+				}
+			}
 		}
 	}
 	return false;
@@ -1242,17 +1298,14 @@ bool Scene::isEntranceQueue(uint32 queueId) const {
 	return false;
 }
 
-// CScene::Message (120BA4): the controller's OnMessage (slot +112), then INTERACT_ENDED clears the flag (+104) of the interaction that ends, found by
-// CInteractionController::FindInteraction(param). The interactions of this engine do not have that flag yet: STUB.
+// CScene::Message (120BA4): the controller's OnMessage (slot +112), then INTERACT_ENDED clears
+// the flag (+104) of the interaction found by FindInteraction(param, 0, 0)
 void Scene::message(const Common::String &name, const Common::String &param, MessageQueue *queue) {
 	if (_controller)
 		_controller->onMessage(name, param, queue);
-	if (name == "INTERACT_ENDED") {
-		static bool warned = false;
-		if (!warned) {
-			warned = true;
-			warning("STUB/untested: CScene::Message INTERACT_ENDED (the flag of the interaction is not ported)");
-		}
+	if (name == "INTERACT_ENDED" && g_ngi->_gameVersion >= 201509) {
+		if (Interact *interact = getGameLoaderInteractionController()->findInteractionByName(param))
+			interact->_running = false;
 	}
 }
 
@@ -1417,6 +1470,41 @@ int Scene::getPictureObjectIdAtPos(int x, int y) {
 	return res;
 }
 
+// CScene::GetVisObjsVHitInteract (122A9C): the shown objects hit with 0x100 (XML flag 2, as in
+// RepopulateHitObjects) without flag 8 go into a set ordered by z (equal ones by insertion)
+void Scene::getVisObjsVHitInteract(Common::Array<GameObject *> &result, float x, float y) {
+	result.clear();
+	Common::Array<GameObject *> hit;
+	for (int i = (int)_renderableAnis.size() - 1; i >= 0; i--) {
+		AniObject *ani = _renderableAnis[i];
+		if ((ani->_flags & 4) && (ani->_objectFlags & 2) && ani->hit(x, y) && !(ani->_objectFlags & 8))
+			hit.push_back(ani);
+	}
+	for (int i = (int)_roamingPictures.size() - 1; i >= 0; i--) {
+		PictureObject *picture = _roamingPictures[i];
+		if ((picture->_flags & 4) && (picture->_objectFlags & 2) && picture->hit(x, y) && !(picture->_objectFlags & 8))
+			hit.push_back(picture);
+	}
+	for (int i = (int)_pictureObjects.size() - 1; i >= 0; i--) {
+		PictureObject *picture = _pictureObjects[i];
+		if ((picture->_flags & 4) && (picture->_objectFlags & 2) && picture->hit(x, y) && !(picture->_objectFlags & 8))
+			hit.push_back(picture);
+	}
+	for (GameObject *object : hit) {
+		uint position = result.size();
+		while (position > 0 && result[position - 1]->_z > object->_z)
+			position--;
+		result.insert_at(position, object);
+	}
+}
+
+// CScene::GetVisObjVHitInteract (11FE6C)
+GameObject *Scene::getVisObjVHitInteract(float x, float y) {
+	Common::Array<GameObject *> objects;
+	getVisObjsVHitInteract(objects, x, y);
+	return objects.empty() ? nullptr : objects.front();
+}
+
 bool Scene::update(int counterdiff) {
 	debugC(6, kDebugDrawing, "Scene::update(%d)", counterdiff);
 
@@ -1429,12 +1517,16 @@ bool Scene::update(int counterdiff) {
 			_messageQueues[i]->update(counterdiff);
 		for (uint i = 0; i < _madeQueues.size(); i++)
 			_madeQueues[i]->update(counterdiff);
+		for (uint i = 0; i < _interactionQueues.size(); i++)
+			_interactionQueues[i]->update(counterdiff);
 		processMessages();
 		if (g_ngi->_modalObject || this != g_ngi->getCurrentScene()) {
+			getGameLoaderInteractionController()->onUpdate(counterdiff);
 			removeObjectSafe();
 			return true;
 		}
 		changed |= updateObjects(counterdiff);
+		getGameLoaderInteractionController()->onUpdate(counterdiff);
 		removeObjectSafe();
 		return changed;
 	}
@@ -1444,6 +1536,11 @@ bool Scene::update(int counterdiff) {
 // CScene::IsQueuesProcessed (11FB98): a queue that is not stopped (interaction queues first)
 bool Scene::isQueuesProcessed(bool ignoreInterruptState3) const {
 	if (g_ngi->_gameVersion >= 201509) {
+		for (uint i = 0; i < _interactionQueues.size(); i++) {
+			const MessageQueue *queue = _interactionQueues[i];
+			if (queue->_state != 0 && (!ignoreInterruptState3 || queue->_interruptState != 3))
+				return true;
+		}
 		for (uint i = 0; i < _madeQueues.size(); i++) {
 			const MessageQueue *queue = _madeQueues[i];
 			if (queue->_state != 0 && (!ignoreInterruptState3 || queue->_interruptState != 3))
@@ -1480,12 +1577,15 @@ void Scene::stopQueue(int queueId) {
 
 bool Scene::ownsQueue(const MessageQueue *queue) const {
 	return Common::find(_messageQueues.begin(), _messageQueues.end(), queue) != _messageQueues.end() ||
-		Common::find(_madeQueues.begin(), _madeQueues.end(), queue) != _madeQueues.end();
+		Common::find(_madeQueues.begin(), _madeQueues.end(), queue) != _madeQueues.end() ||
+		Common::find(_interactionQueues.begin(), _interactionQueues.end(), queue) != _interactionQueues.end();
 }
 
 // CScene::HowManyQueuesProcessed (11FBFE)
 int Scene::howManyQueuesProcessed() const {
 	int count = 0;
+	for (uint i = 0; i < _interactionQueues.size(); i++)
+		count += _interactionQueues[i]->_state != 0;
 	for (uint i = 0; i < _madeQueues.size(); i++)
 		count += _madeQueues[i]->_state != 0;
 	for (uint i = 0; i < _messageQueues.size(); i++)
@@ -1495,6 +1595,10 @@ int Scene::howManyQueuesProcessed() const {
 
 // CScene::TryInterruptQueues (11FC50): true when no queue is left (interrupt state 3 aside)
 bool Scene::tryInterruptQueues() {
+	for (uint i = 0; i < _interactionQueues.size(); i++) {
+		if (_interactionQueues[i]->_state != 0)
+			_interactionQueues[i]->tryInterrupt();
+	}
 	for (uint i = 0; i < _madeQueues.size(); i++) {
 		if (_madeQueues[i]->_state != 0)
 			_madeQueues[i]->tryInterrupt();
@@ -1508,6 +1612,11 @@ bool Scene::tryInterruptQueues() {
 
 // CScene::CanInterruptQueues (11FCB2)
 bool Scene::canInterruptQueues() const {
+	for (uint i = 0; i < _interactionQueues.size(); i++) {
+		MessageQueue *queue = _interactionQueues[i];
+		if (queue->_state != 0 && !queue->canInterrupt() && queue->_interruptState != 3)
+			return false;
+	}
 	for (uint i = 0; i < _madeQueues.size(); i++) {
 		MessageQueue *queue = _madeQueues[i];
 		if (queue->_state != 0 && !queue->canInterrupt() && queue->_interruptState != 3)
