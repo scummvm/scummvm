@@ -969,6 +969,8 @@ void ScriptInterpreter::o1_initActor(Script *script) {
 
 void ScriptInterpreter::o1_loadActorSprite(Script *script) {
 	ARG_BYTE(fileIndex);
+	// The actor's old resource is released before the new one is requested: when it is the same resource and the actor is idle it would be freed again
+	script->actor()->unloadSprite();
 	int animationSlot = _vm->_animationMan->getAnimationResource(_vm->_animationType, fileIndex);
 	script->actor()->loadSprite(animationSlot);
 	_vm->_animationType = 0;
