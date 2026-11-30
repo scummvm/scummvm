@@ -417,6 +417,7 @@ namespace Topgun {
 
 class EnginePluginHost;
 class Plugin;
+class PluginBase;
 class PluginHost;
 
 enum MessageId_v1_2 {
@@ -859,7 +860,7 @@ struct NativeTimer_v1_2_4 {
 
 struct PluginModule_v1_2_12 {
 	Common::String name;
-	Plugin *plugin;
+	PluginBase *plugin;
 	uint16 refCount;
 
 	PluginModule_v1_2_12() : plugin(nullptr), refCount(0) {}

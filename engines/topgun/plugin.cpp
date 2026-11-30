@@ -992,7 +992,7 @@ bool TopgunEngine_v1_2::loadPluginFunctionTable() {
 			length++;
 
 		PluginFunction_v1_2_4 entry;
-		Plugin *plugin = _plugin;
+		PluginBase *plugin = _plugin;
 
 		if (_version >= kVersionV1_2_12) {
 			if (2 * (uint32)index + 2 > librariesSize) {
@@ -1036,7 +1036,7 @@ void TopgunEngine_v1_2::exprCallPluginFunction(uint16 function, uint16 count) {
 	Plugin *plugin = _plugin;
 
 	if (_version >= kVersionV1_2_12 && function < _pluginFunctions.size())
-		plugin = _pluginLibraries[_pluginFunctions[function].library]->plugin;
+		plugin = static_cast<Plugin *>(_pluginLibraries[_pluginFunctions[function].library]->plugin);
 
 	if (!plugin || function >= _pluginFunctions.size()) {
 		warning("TopgunEngine_v1_2::exprCallPluginFunction(): plug-in function %d does not exist", function);

@@ -139,19 +139,13 @@ public:
 	virtual void repostMessage(uint16 message, uint16 wParam, uint16 lParamLow, uint16 lParamHigh) = 0;
 };
 
-class Plugin {
+class PluginBase {
 public:
-	virtual ~Plugin() {}
+	virtual ~PluginBase() {}
 
 	virtual bool init() { return true; }
 	virtual void free() = 0;
 	virtual int findFunction(const Common::String &name) const = 0;
-	virtual uint16 callFunction(int function, const uint16 *arguments, uint16 count) = 0;
-	virtual uint16 messageFilter(uint16 message, uint16 wParam, uint16 lParamLow, uint16 lParamHigh) { return 0; }
-	virtual uint32 windowMessage(uint16 message, uint16 wParam, uint16 lParamLow, uint16 lParamHigh) { return 0; }
-
-	// Called before a script; returning true skips it. The arguments are stored at decreasing addresses
-	virtual bool scriptHook(uint16 script, const uint16 *arguments) { return false; }
 
 	virtual void tick() {}
 	virtual void focusChanged(bool active) {}
@@ -175,6 +169,16 @@ protected:
 	bool _hasFocusCallback = false;
 	bool _hasPauseCallback = false;
 	bool _hasSceneCallback = false;
+};
+
+class Plugin : public PluginBase {
+public:
+	virtual uint16 callFunction(int function, const uint16 *arguments, uint16 count) = 0;
+	virtual uint16 messageFilter(uint16 message, uint16 wParam, uint16 lParamLow, uint16 lParamHigh) { return 0; }
+	virtual uint32 windowMessage(uint16 message, uint16 wParam, uint16 lParamLow, uint16 lParamHigh) { return 0; }
+
+	// Called before a script; returning true skips it. The arguments are stored at decreasing addresses
+	virtual bool scriptHook(uint16 script, const uint16 *arguments) { return false; }
 };
 
 Plugin *createPlugin(const Common::String &name, PluginHost *host, const TopgunEngine *engine);
