@@ -179,9 +179,21 @@ void testmode_getInfo(TestInfo &info) {
 	info.mouse = g_ngi->_mouseScreenPos;
 	info.mouseInScene = info.mouse + info.camera;
 
-	for (const MessageQueue *queue : *g_ngi->_globalMessageQueueList) {
-		if (!queue->_isFinished)
-			info.queues.push_back(name(queue->_queueId));
+	if (g_ngi->_gameVersion >= 201509) {
+		// the queues belong to the scene: the ones that run (the made ones have no name)
+		for (const MessageQueue *queue : scene->_messageQueues) {
+			if (queue->_state != 0)
+				info.queues.push_back(name(queue->_queueId));
+		}
+		for (const MessageQueue *queue : scene->_madeQueues) {
+			if (queue->_state != 0)
+				info.queues.push_back(name(queue->_queueId));
+		}
+	} else {
+		for (const MessageQueue *queue : *g_ngi->_globalMessageQueueList) {
+			if (!queue->_isFinished)
+				info.queues.push_back(name(queue->_queueId));
+		}
 	}
 
 	AniObject *hero = g_ngi->_aniMan;
@@ -191,7 +203,7 @@ void testmode_getInfo(TestInfo &info) {
 	info.heroPos = Common::Point(hero->_x, hero->_y);
 	info.heroZ = hero->_z;
 	info.heroFlags = hero->_flags;
-	info.heroQueue = hero->_messageQueueId;
+	info.heroQueue = hero->_queue ? hero->_queue->_id : hero->_messageQueueId;
 	info.heroMirror = (hero->_flags & 8) != 0;
 	if (hero->_movement) {
 		const Movement *movement = hero->_movement;
@@ -248,7 +260,7 @@ void testmode_update(uint32 elapsed) {
 		return;
 
 	// Dude has to stand after the entrance queue
-	g_idleFrames = hero->_movement || hero->_messageQueueId ? 0 : g_idleFrames + 1;
+	g_idleFrames = hero->_movement || hero->_messageQueueId || hero->_queue ? 0 : g_idleFrames + 1;
 	if (g_idleFrames < 10)
 		return;
 
