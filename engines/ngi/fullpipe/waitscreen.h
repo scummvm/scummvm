@@ -47,12 +47,6 @@ private:
 /** CGame::CallWaitScreen: percent in thousandths */
 void callWaitScreen(uint percent);
 
-/**
- * The start of CGame::DoSetScene before a scene is loaded: CPreloadManager::LoadScene(1) loads the PRELOAD item of the wait screen (the phases of MV_PBAR_RUN),
- * then the OnShow of the scene.
- */
-void showWaitScreen();
-
 } // End of namespace NGI
 
 #endif // NGI_FULLPIPE_WAITSCREEN_H

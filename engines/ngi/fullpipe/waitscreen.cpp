@@ -48,21 +48,6 @@ void WaitScreenController::onUpdate(uint32 percent) {
 		_bar->setCurFrame(_lastFrame * (int)percent / 1000, false, false);
 }
 
-// CGame::DoSetScene: CPreloadManager::LoadScene(1) (the PRELOAD item is ANI_PBAR with MV_PBAR_RUN) and the OnShow of the wait screen. The phases are loaded after
-// the OnShow here: the StartMovement of a bar that is shown the second time rewinds it, which frees its phases (the original has the preload manager do it).
-void showWaitScreen() {
-	Scene *scene = g_ngi->_waitScreen;
-	if (!scene)
-		return;
-	scene->onShow();
-	for (const AniObject *ani : scene->_aniObjects) {
-		for (const Movement *movement : ani->_movements) {
-			for (Phase *phase : movement->_phases)
-				phase->loadTexture();
-		}
-	}
-}
-
 // CGame::CallWaitScreen (FC1F0), CWaitScreen::Update (128448), CWaitScreen::Render (128568)
 void callWaitScreen(uint percent) {
 	static bool rendering = false;
