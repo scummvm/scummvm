@@ -100,25 +100,6 @@ int objectsAmount(Scene *scene, int objectId) {
 	return amount;
 }
 
-// CMessageQueue::Stop of the running copies of a queue of the scene (the queues of the scene are templates here)
-void stopQueueCopies(int queueId) {
-	GlobalMessageQueueList &queues = *g_ngi->_globalMessageQueueList;
-	for (uint i = 0; i < queues.size(); i++) {
-		if (queues[i]->_queueId == queueId)
-			queues.disableQueueById(queues[i]->_id);
-	}
-}
-
-// the queue of the scene has been started (CMessageQueue +56, the number of the current command, is not -1 any more)
-bool isQueueStarted(int queueId) {
-	const GlobalMessageQueueList &queues = *g_ngi->_globalMessageQueueList;
-	for (uint i = 0; i < queues.size(); i++) {
-		if (queues[i]->_queueId == queueId)
-			return true;
-	}
-	return false;
-}
-
 // CAniObject::GetMovement(id)->+96 = delay: the frame delay of the movement
 void setLoopDelay(AniObject *ani, int movementId, uint32 delay) {
 	Movement *movement = ani ? ani->getMovement(movementId) : nullptr;
@@ -566,7 +547,7 @@ void Sc04Controller::doStopArcade() {
 void Sc04Controller::skipArcadeController() {
 	g_ngi->arcadeInterface().scrollOut();
 	_clock->setStatic(ST_CLK_CLOSED);
-	stopQueueCopies(QU_SC4_GOCLOCK);
+	_scene->stopQueue(QU_SC4_GOCLOCK);
 	onMessage("MSG_STOP_MUS", "", nullptr);
 	g_ngi->_taskManager->deactivateTask("FIND_EXIT_BOTLE_SC4");
 	getGameLoaderInteractionController()->setActive("INT_019", SC_4, PIC_SC4_MASK, 0.0f, 0.0f);
@@ -703,7 +684,7 @@ void Sc04Controller::doStartHand() {
 		// analytics lose_count_ANI_KOZAWKA, game_ANI_KOZAWKA_lose: not ported
 	} else {
 		_clock->setStatic(ST_CLK_CLOSED);
-		stopQueueCopies(QU_SC4_GOCLOCK);
+		_scene->stopQueue(QU_SC4_GOCLOCK);
 		onMessage("MSG_STOP_MUS", "", nullptr);
 		g_ngi->_taskManager->deactivateTask("FIND_EXIT_BOTLE_SC4");
 		g_ngi->_achievementsManager->addActivatingCounter("ACHIEVEMENT_ARCADE_4", 100, "UNDEF");
@@ -1385,7 +1366,7 @@ void Sc04Controller::onHide() {
 	// analytics lose_count_ANI_KOZAWKA, game_ANI_KOZAWKA_lose: not ported
 	if (_clockCanGo && _arcade)
 		activateTasks();
-	if (isQueueStarted(QU_HND_TAKEBOTTLE) && !isState(sO_Jar_4, sO_UpsideDown)) {
+	if (_scene->isQueueStarted(QU_HND_TAKEBOTTLE) && !isState(sO_Jar_4, sO_UpsideDown)) {
 		activateTasks();
 		g_ngi->_exitManager->setExitState(PIC_SC4_DOWNTRUBA, 0);
 	}

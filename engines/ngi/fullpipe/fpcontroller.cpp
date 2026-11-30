@@ -92,12 +92,7 @@ static void execSetActiveInteraction(Command *cmd) {
 }
 
 // CMessageQueue::ExecuteUserCmd (10E68C); Windows queues without a scene use the current one
-void executeUserCommand(Command *cmd, MessageQueue *queue) {
-	if (cmd->_messageName == "SET_ACTIVE_INTERACTION") {
-		execSetActiveInteraction(cmd);
-		return;
-	}
-
+Scene *getUserCommandScene(const Command *cmd, const MessageQueue *queue) {
 	Scene *scene = nullptr;
 	const Common::String sceneName = cmd->_args.getValOrDefault("sc");
 	if (!sceneName.empty())
@@ -111,6 +106,16 @@ void executeUserCommand(Command *cmd, MessageQueue *queue) {
 		scene = queue->_scene;
 	if (!scene)
 		scene = g_ngi->getCurrentScene();
+	return scene;
+}
+
+void executeUserCommand(Command *cmd, MessageQueue *queue) {
+	if (cmd->_messageName == "SET_ACTIVE_INTERACTION") {
+		execSetActiveInteraction(cmd);
+		return;
+	}
+
+	Scene *scene = getUserCommandScene(cmd, queue);
 	if (scene && scene->_controller)
 		scene->_controller->executeUserCmd(cmd, queue);
 }
@@ -569,13 +574,42 @@ bool FPController::canInterruptManQueue() const {
 
 // CFPController::CheckQueues (hero's queue part: +72, +76, +88, +192) and the swipe flag (+212)
 void FPController::checkQueues() {
-	if (hero() && !hero()->_messageQueueId) {
+	if (hero() && !hero()->getMessageQueue() && !hero()->_messageQueueId) {
+		_walkQueue = nullptr;
+		_interactionQueue = nullptr;
 		_lastTargetX = 0;
 		_lastTargetY = 0;
 		_interactObjectId = 0;
 		_swipeDirection = 0;
 		_swiped = false;
 	}
+}
+
+// CFPController::InterruptManQueue (148DFE)
+void FPController::interruptManQueue() {
+	MessageQueue *queue = hero()->getMessageQueue();
+	if (!queue)
+		return;
+	if (_interactionQueue != queue) {
+		queue->interrupt(false);
+		hero()->setQueue(nullptr);
+	}
+	if (_walkQueue) {
+		_walkQueue->interrupt(false);
+		if (_interactionQueue && _interactionQueue != hero()->getMessageQueue()) {
+			_interactionQueue->interrupt(false);
+			_interactionQueue = nullptr;
+			_interactObjectId = 0;
+		}
+	}
+}
+
+// A queue that goes away: the controller does not keep it
+void FPController::forgetQueue(MessageQueue *queue) {
+	if (_walkQueue == queue)
+		_walkQueue = nullptr;
+	if (_interactionQueue == queue)
+		_interactionQueue = nullptr;
 }
 
 // CFPController::CheckTry
@@ -588,6 +622,24 @@ MessageQueue *FPController::mctlStartMove(int x, int y, bool fuzzy, int staticsI
 	checkQueues();
 	MotionController *controller = _scene->_motionController.get();
 	if (controller && (fuzzy || controller->_isEnabled) && canInterruptManQueue()) {
+		if (g_ngi->_gameVersion >= 201509) {
+			// MakeQueue (slot 72), the hero's queue stops, the walk runs with the hero as owner (state 0)
+			MessageQueue *queue = controller->makeQueue(hero(), x, y, fuzzy, staticsId, mirror);
+			if (queue) {
+				if (queue->getCount()) {
+					interruptManQueue();
+					_scene->runQueueObject(queue, hero(), 0);
+					_walkQueue = queue;
+					_lastTargetX = x;
+					_lastTargetY = y;
+					return queue;
+				}
+				delete queue;
+			}
+			_failedTargetX = x;
+			_failedTargetY = y;
+			return nullptr;
+		}
 		MessageQueue *queue = controller->startMove(hero(), x, y, fuzzy, staticsId, mirror);
 		if (queue) {
 			_lastTargetX = x;
@@ -846,6 +898,20 @@ void FPController::onMessage(const Common::String &message, const Common::String
 			warning("STUB/untested: CBaseSettings::SetSaving (the saves are not blocked while the lift moves)");
 		}
 	} else if (message == "MSG_RESETDEST") {
+		// the hero's walk queue was interrupted: forget it, the following interaction queue stops
+		if (g_ngi->_gameVersion >= 201509 && queue && queue == _walkQueue) {
+			if (queue == hero()->getMessageQueue())
+				hero()->setQueue(nullptr);
+			MessageQueue *interactionQueue = _interactionQueue;
+			_walkQueue = nullptr;
+			_lastTargetX = 0;
+			_lastTargetY = 0;
+			if (interactionQueue && interactionQueue->_curIndex != -1) {
+				interactionQueue->interrupt(false);
+				_interactionQueue = nullptr;
+				_interactObjectId = 0;
+			}
+		}
 		g_ngi->lift().onResetDest(queue);
 	} else if (message == "INVENTORY_ITEM_IN_CURSOR") {
 		onItemInCursor(param);

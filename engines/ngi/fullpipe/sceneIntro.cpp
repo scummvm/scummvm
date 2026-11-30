@@ -45,6 +45,8 @@ static void sceneIntro_onGuiEvent(Scene &scene, const Common::String &id, const 
 			button->hideAndDeactivate();
 	}
 	clearGlobalMessageQueueList1();
+	for (int sceneId : {SC_INTRO1, SC_INTRO2})
+		g_ngi->findScene(sceneId)->stopAllQueues();
 	if (scene._soundList)
 		scene.stopAllSounds();
 	g_ngi->stopAllSounds(Sound::kSpeech);

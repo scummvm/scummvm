@@ -147,11 +147,7 @@ bool Sc01Controller::isInventoryEnabled() {
 }
 
 bool Sc01Controller::isEntranceQueueRunning() const {
-	for (const MessageQueue *queue : *g_ngi->_globalMessageQueueList) {
-		if (queue->_queueId == QU_SC1_ENTER && !queue->_isFinished)
-			return true;
-	}
-	return false;
+	return _scene->isQueueRunning(QU_SC1_ENTER);
 }
 
 // CSc01Controller::CheckTutorial (1625D8): FIRST, MOVE_MAN, SEE_TASK, USE_TRANSITION in turn

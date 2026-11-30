@@ -164,7 +164,7 @@ void sceneHandler25_enterTruba() {
 	PicAniInfo info;
 
 	g_ngi->_aniMan->getPicAniInfo(info);
-	g_ngi->_aniMan->_messageQueueId = 0;
+	g_ngi->_aniMan->resetQueue();
 	g_ngi->_aniMan->setStatic(g_ngi->_aniMan->_statics->_staticsId);
 
 	int x = g_ngi->_aniMan->_x;
@@ -199,7 +199,7 @@ void sceneHandler25_toLadder() {
 	PicAniInfo info;
 
 	g_ngi->_aniMan->getPicAniInfo(info);
-	g_ngi->_aniMan->_messageQueueId = 0;
+	g_ngi->_aniMan->resetQueue();
 	g_ngi->_aniMan->setStatic(g_ngi->_aniMan->_statics->_staticsId);
 
 	int x = g_ngi->_aniMan->_x;
@@ -278,7 +278,7 @@ void sceneHandler25_rowShovel() {
 	PicAniInfo info;
 
 	g_ngi->_aniMan->getPicAniInfo(info);
-	g_ngi->_aniMan->_messageQueueId = 0;
+	g_ngi->_aniMan->resetQueue();
 	g_ngi->_aniMan->setStatic(g_ngi->_aniMan->_statics->_staticsId);
 
 	int x = g_ngi->_aniMan->_x;
@@ -312,7 +312,7 @@ void sceneHandler25_rowHand() {
 	PicAniInfo info;
 
 	g_ngi->_aniMan->getPicAniInfo(info);
-	g_ngi->_aniMan->_messageQueueId = 0;
+	g_ngi->_aniMan->resetQueue();
 	g_ngi->_aniMan->setStatic(g_ngi->_aniMan->_statics->_staticsId);
 
 	int x = g_ngi->_aniMan->_x;
@@ -366,7 +366,7 @@ void sceneHandler25_tryRow(int obj) {
 	PicAniInfo info;
 
 	g_ngi->_aniMan->getPicAniInfo(info);
-	g_ngi->_aniMan->_messageQueueId = 0;
+	g_ngi->_aniMan->resetQueue();
 	g_ngi->_aniMan->setStatic(ST_MAN_RIGHT | 0x4000);
 
 	int x = g_ngi->_aniMan->_x;

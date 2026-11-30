@@ -50,13 +50,9 @@ namespace NGI {
 
 namespace {
 
-// CMessageQueue +56 (the number of the command that runs) is not -1: the queue is running, i.e. it is still in the global list
-bool isQueueRunning(MessageQueue *queue) {
-	for (uint i = 0; i < g_ngi->_globalMessageQueueList->size(); i++) {
-		if ((*g_ngi->_globalMessageQueueList)[i] == queue)
-			return true;
-	}
-	return false;
+// CMessageQueue +56 (running command index) is not -1: the queue is running
+bool isQueueRunning(Scene *scene, MessageQueue *queue) {
+	return scene->ownsQueue(queue) && queue->_curIndex != -1;
 }
 
 } // End of anonymous namespace
@@ -796,7 +792,7 @@ void Sc29Controller::onUpdate(uint32 elapsed) {
 	FPController::onUpdate(elapsed);
 	// with a dialog over the scene and the hit queue running, the hero gives the position
 	if (g_ngi->_sceneStack.size() > 1) {
-		if (_hitQueue && isQueueRunning(_hitQueue)) {
+		if (_hitQueue && isQueueRunning(_scene, _hitQueue)) {
 			const Common::Point center = hero()->getCenter();
 			_manX = center.x;
 			_manY = center.y;

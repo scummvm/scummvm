@@ -128,6 +128,9 @@ public:
 	void initBorders();
 	/** CFPController::MctlStartMove */
 	MessageQueue *mctlStartMove(int x, int y, bool fuzzy, int staticsId, bool mirror);
+	/** CFPController::InterruptManQueue (148DFE) */
+	void interruptManQueue();
+	void forgetQueue(MessageQueue *queue) override;
 
 
 	/** The camera fields that a scene controller changes (CSc04Controller::UpdateScroll ...) */
@@ -165,6 +168,9 @@ protected:
 	float _lastTargetY = 0; // +76
 	float _failedTargetX = 0; // +80: where the hero could not be sent
 	float _failedTargetY = 0; // +84
+	/** +20: walk queue, +24: interaction queue; the hero holds one (_gameVersion >= 201509) */
+	MessageQueue *_walkQueue = nullptr;
+	MessageQueue *_interactionQueue = nullptr;
 	int _interactObjectId = 0; // +88: the object of the interaction under the cursor
 	bool _hasLeftBorder = false; // +120: swipe target points of the borders (key -1 left, 1 right)
 	bool _hasRightBorder = false;

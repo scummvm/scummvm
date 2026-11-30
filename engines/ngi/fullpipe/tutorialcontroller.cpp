@@ -71,15 +71,6 @@ Scene *sceneBelow() {
 	return g_ngi->getSceneInStack(g_ngi->_sceneStack.size() - 2);
 }
 
-// The CMessageQueue::Run of a queue of the scene: a copy runs (D03)
-bool queueIsRunning(int queueId) {
-	for (const MessageQueue *queue : *g_ngi->_globalMessageQueueList) {
-		if (queue->_queueId == queueId && !queue->_isFinished)
-			return true;
-	}
-	return false;
-}
-
 } // End of anonymous namespace
 
 // CTutorialController::CTutorialController
@@ -311,7 +302,7 @@ void TutorialController::finish() {
 	unloadLayout();
 	Tutorial *tutorial = g_ngi->_tutorialManager->findActiveTutorial();
 	const int queueId = tutorial && tutorial->_isMirror ? QU_SC_TUTORIAL_BEARDED_RISE_MIRROR : QU_SC_TUTORIAL_BEARDED_RISE;
-	if (!queueIsRunning(queueId)) {
+	if (!_scene->isQueueRunning(queueId)) {
 		Movement *fall = _man->getMovement(MOV_SC_TUTORIAL_BEARDED_FALL);
 		fall->_loopDelay = 60;
 		fall->_phases[0]->_delayMs = 0;

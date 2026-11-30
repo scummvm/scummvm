@@ -188,7 +188,7 @@ void sceneHandler09_spitterClick() {
 		PicAniInfo info;
 
 		g_vars->scene09_spitter->getPicAniInfo(info);
-		g_vars->scene09_spitter->_messageQueueId = 0;
+		g_vars->scene09_spitter->resetQueue();
 		g_vars->scene09_spitter->setStatic(ST_PLV_SIT);
 
 		int x = g_vars->scene09_spitter->_x - 10;
