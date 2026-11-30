@@ -943,7 +943,7 @@ bool InventoryItem::runQueue() {
 	if (!_queue)
 		return false;
 	_queue->_scene = g_ngi->getCurrentScene();
-	warning("STUB/untested: CMessageQueue::Run(4) of the queue of the inventory item %s", _id.c_str());
+	_queue->run(4);
 	return true;
 }
 
@@ -1127,7 +1127,11 @@ void Inventory::cleanXml() {
 
 // CGObject::SaveXml(bool) (FE8D8): saves the XML state to GetSavePath (inventory.sav)
 void Inventory::saveXml(bool flag) {
-	warning("STUB/untested: CGObject::SaveXml of the inventory (inventory.sav is not written, the state is in the savegames)");
+	static bool reported = false;
+	if (!reported) {
+		reported = true;
+		warning("STUB/untested: CGObject::SaveXml of the inventory (inventory.sav is not written, the state is in the savegames)");
+	}
 }
 
 // CInventory::Update (10BCE8)

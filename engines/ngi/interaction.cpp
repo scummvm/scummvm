@@ -96,6 +96,17 @@ bool InteractionController::compareInteractions(const Interact *i1, const Intera
 	return true;
 }
 
+void InteractionController::onStartQueue() {
+	if (!_queueRunning) {
+		static bool reported = false;
+		if (!reported) {
+			reported = true;
+			warning("STUB/untested: CGObject::SaveXml of the interaction controller (CInteractionController::OnStartQueue)");
+		}
+	}
+	_queueRunning = true;
+}
+
 void InteractionController::sortInteractions(int sceneId) {
 	static_compSceneId = sceneId;
 
@@ -104,9 +115,11 @@ void InteractionController::sortInteractions(int sceneId) {
 
 bool InteractionController::handleInteraction(AniObject *subj, GameObject *obj, int invId) {
 	if (g_ngi->usesXMLProject()) {
-		if (!_enabled || !subj || !obj || subj->_messageQueueId) {
+		// the subject is busy while its queue runs (the Android build has its pointer, the Windows engine an id)
+		const bool busy = subj && (g_ngi->_gameVersion >= 201509 ? !subj->isIdle() : subj->_messageQueueId != 0);
+		if (!_enabled || !subj || !obj || busy) {
 			debugC(1, kDebugInfo, "INFO t %u INTERACTION refused: enabled %d subject %p object %p subject queue %d", g_system->getMillis(), _enabled, (void *)subj, (void *)obj,
-				subj ? subj->_messageQueueId : -1);
+				!subj ? -1 : (subj->_queue ? subj->_queue->_id : subj->_messageQueueId));
 			return false;
 		}
 		Interact *action = nullptr;

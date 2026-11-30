@@ -92,6 +92,11 @@ public:
 
 	void sortInteractions(int sceneId);
 
+	/** CInteractionController::OnStartQueue (105C18) / OnStopQueue (105C30): flag +5 */
+	void onStartQueue();
+	void onStopQueue() { _queueRunning = false; }
+	bool _queueRunning = false;
+
 	bool handleInteraction(AniObject *subj, GameObject *obj, int invId);
 
 	Interact *findInteraction(int obId, int obId2, int obId3);
