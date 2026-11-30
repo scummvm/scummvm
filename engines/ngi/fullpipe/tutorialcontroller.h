@@ -104,7 +104,7 @@ private:
 	float _transmitY = -1; // +84
 	GameObject *_transmitObject = nullptr; // +88
 
-	bool runSceneQueue(int queueId);
+	bool runSceneQueue(int queueId, int interruptState = 4);
 };
 
 } // End of namespace NGI

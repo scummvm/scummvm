@@ -306,7 +306,8 @@ void TutorialController::finish() {
 		Movement *fall = _man->getMovement(MOV_SC_TUTORIAL_BEARDED_FALL);
 		fall->_loopDelay = 60;
 		fall->_phases[0]->_delayMs = 0;
-		runSceneQueue(queueId);
+		// CMessageQueue::Run(queue, 3): background queue, interactions starting meanwhile do not stop it
+		runSceneQueue(queueId, 3);
 	}
 	if (tutorial && tutorial->_id == "TUTORIAL_LAST") {
 		inventoryController()->setHelperVisible(false);
@@ -316,8 +317,8 @@ void TutorialController::finish() {
 }
 
 // CScene::RunQueue of the scene of the controller
-bool TutorialController::runSceneQueue(int queueId) {
-	return _scene->runQueue(queueId);
+bool TutorialController::runSceneQueue(int queueId, int interruptState) {
+	return _scene->runQueue(queueId, interruptState);
 }
 
 // CTutorialController::OnShow (1A46C8)
@@ -705,7 +706,8 @@ bool TutorialController::passMouseActionsZone(float x, float y, int action) {
 		// passes when no interaction is under the finger and it is on the motion graph of the scene below
 		if (g_ngi->_sceneStack.size() < 2)
 			return false;
-		warnOnce("STUB/untested: CTutorialController::PassMouseActions: CInteractionController::FindInteractionUnderCursor is not ported");
+		if (getGameLoaderInteractionController()->findInteractionUnderCursor())
+			return false;
 		return sceneBelow()->_motionController->checkPoint((int)x, (int)y);
 	}
 	// object hit: finger up finishes (CTutorialController::Finish), a touch in the zone passes
