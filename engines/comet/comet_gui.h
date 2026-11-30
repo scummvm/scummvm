@@ -144,7 +144,7 @@ public:
 
 class GuiMainMenu : public GuiPage {
 public:
-	GuiMainMenu(CometEngine *vm) : GuiPage(vm) {};
+	GuiMainMenu(CometEngine *vm) : GuiPage(vm), _mainMenuSelectedItem(0) {};
 	int run();
 	void draw();
 	static bool isQuitYesKey(Common::Language language, Common::KeyCode keyCode);

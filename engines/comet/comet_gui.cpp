@@ -611,16 +611,16 @@ int GuiMainMenu::run() {
 			mainMenuAction = _mainMenuSelectedItem;
 			break;
 		case Common::KEYCODE_s:
-			mainMenuAction = kMMASave;
+			mainMenuAction = _mainMenuSelectedItem = kMMASave;
 			break;
 		case Common::KEYCODE_l:
-			mainMenuAction = kMMALoad;
+			mainMenuAction = _mainMenuSelectedItem = kMMALoad;
 			break;
 		case Common::KEYCODE_t:
-			mainMenuAction = kMMAOptions;
+			mainMenuAction = _mainMenuSelectedItem = kMMAOptions;
 			break;
 		case Common::KEYCODE_x:
-			mainMenuAction = kMMAQuit;
+			mainMenuAction = _mainMenuSelectedItem = kMMAQuit;
 			break;
 		default:
 			break;
@@ -666,7 +666,8 @@ int GuiMainMenu::run() {
 
 	_vm->_input->waitForKeys();
 
-	return 0;
+	// 1 when a sub-screen finished (the verb popup that opened the menu closes), 0 on Esc
+	return 2 - mainMenuStatus;
 }
 
 void GuiMainMenu::draw() {
