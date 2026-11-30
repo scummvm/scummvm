@@ -82,6 +82,8 @@ class Scene : public Background {
 	void setSoundPause(bool paused) { _soundPaused = paused; }
 	/** CScene +37 (SCENE putPrev): the scene is drawn over the one below it instead of replacing it */
 	bool _putPrev = false;
+	/** CScene +352 ("waitscreen", default true): show the wait screen while the textures load */
+	bool _waitscreen = true;
 	/** CScene::OnShow / OnHide: the parts that the controllers, the behaviors and the GUI need */
 	virtual void onShow();
 	virtual void onHide();

@@ -376,6 +376,10 @@ private:
 			const char first = node->values["create_inv"].firstChar();
 			_project._createInventory = first == '1' || first == 't' || first == 'T' || first == 'y' || first == 'Y';
 		}
+		if (node->values.contains("create_waitscreen")) {
+			const char first = node->values["create_waitscreen"].firstChar();
+			_project._createWaitScreen = first == '1' || first == 't' || first == 'T' || first == 'y' || first == 'Y';
+		}
 		if (node->values.contains("width"))
 			_width = atoi(node->values["width"].c_str());
 		if (node->values.contains("height"))
@@ -944,6 +948,8 @@ private:
 		_scene._sceneName = node->values.getValOrDefault("title");
 		_scene._drawOffset = node->values.contains("drawOffset") ? atoi(node->values["drawOffset"].c_str()) : -1;
 		_scene._putPrev = node->values.getValOrDefault("putPrev") == "true" || node->values.getValOrDefault("putPrev") == "1";
+		if (node->values.contains("waitscreen"))
+			_scene._waitscreen = node->values["waitscreen"] == "true" || node->values["waitscreen"] == "1";
 		_scene._dims = Dims(atoi(node->values.getValOrDefault("width", Common::String::format("%d", g_ngi->gameWidth())).c_str()),
 			atoi(node->values.getValOrDefault("height", Common::String::format("%d", g_ngi->_backgroundSurface.h)).c_str()));
 		_scene._x = strtod(node->values.getValOrDefault("scrollX").c_str(), nullptr);
@@ -1723,6 +1729,8 @@ const char *NGIEngine::getResourceLocale() const {
 	}
 }
 
+static void loadSceneTextures(Scene &scene);
+
 void SceneTag::loadSceneXML(const GameProject &project) {
 	Common::ScopedPtr<Scene> scene(new Scene());
 	scene->_sceneId = _sceneId;
@@ -1741,11 +1749,51 @@ void SceneTag::loadSceneXML(const GameProject &project) {
 
 	debugC(1, kDebugXML, "Loaded Full Pipe scene %s with %u pictures and %u animations",
 		_tag.c_str(), scene->_pictureObjects.size(), scene->_aniObjects.size());
+	// the wait screen shows how far the textures of the scene are loaded (CScene::LoadPictures)
+	if (g_ngi->_waitScreen && scene->_waitscreen && g_ngi->_gameVersion >= 201509)
+		loadSceneTextures(*scene);
 	delete _scene;
 	_scene = scene.release();
 	// exits.xml exists from the 2015 revision on (the original reads all scenes at once)
 	if (g_ngi->_exitManager)
 		g_ngi->_exitManager->init("data/exits.xml", _scene);
+}
+
+// CGame::CreateContent "create_waitscreen": scene id 1, its controller is kept in +120
+static bool createWaitScreen(GameProject &project) {
+	Common::ScopedPtr<Scene> scene(new Scene());
+	scene->_sceneId = SC_LDR;
+	XMLSceneParser parser(project, *scene, g_ngi->getResourceLocale());
+	if (!parser.loadFile("data/res/sc_waitscreen.xml") || !parser.parse())
+		return false;
+	project._sceneTagList->emplace_back();
+	SceneTag &tag = project._sceneTagList->back();
+	tag._sceneId = 1;
+	tag._scene = scene.release();
+	g_ngi->_waitScreen = tag._scene;
+	new WaitScreenController(1);
+	return true;
+}
+
+// CScene::LoadPictures and LoadAnis: the textures of the scene are loaded one after the other, and while that is done the wait screen shows the part that is
+// loaded (CScene::GetLoadingPercent, in thousandths). The pictures and the poses are loaded by the parser already, so the percent counts the phases of the
+// movements (the original has a preload manager that loads and frees the textures of the scenes, it is not ported).
+static void loadSceneTextures(Scene &scene) {
+	uint total = 0;
+	for (const AniObject *ani : scene._aniObjects) {
+		for (const Movement *movement : ani->_movements)
+			total += movement->_phases.size();
+	}
+	uint loaded = 0;
+	for (AniObject *ani : scene._aniObjects) {
+		for (Movement *movement : ani->_movements) {
+			for (Phase *phase : movement->_phases) {
+				loaded++;
+				phase->loadTexture();
+				callWaitScreen(MIN<uint>(1000, loaded * 1000 / MAX<uint>(1, total)));
+			}
+		}
+	}
 }
 
 // CGame::CreateContent: the inventory is the scene 0, read from inventory.xml for create_inv
@@ -1820,8 +1868,12 @@ Common::Error GameLoader::loadXML(const Common::Path &projectPath, const SceneTa
 			return Common::Error(Common::kNoGameDataFoundError, "Could not read the lift passages");
 	}
 	g_ngi->lift_resetButtons();
+	if (g_ngi->_gameVersion >= 201509)
+		setManSpeed(_gameVar, 4.0f); // CSplashScreenController::CreateControllers
 	if (project._createInventory && !createInventory(project))
 		return Common::Error(Common::kNoGameDataFoundError, "Could not read the inventory");
+	if (g_ngi->_gameVersion >= 201509 && project._createWaitScreen && !createWaitScreen(project))
+		return Common::Error(Common::kNoGameDataFoundError, "Could not read the wait screen");
 	_gameVar->addSubVarAsInt("CHAPTERS", 0);
 	if (g_ngi->_gameVersion >= 201509) { // tasks.xml is known from the 2015 revision on
 		g_ngi->_chapterManager.reset(new ChapterManager);

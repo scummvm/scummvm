@@ -83,6 +83,8 @@ class Phase : public StaticPhase {
 	Phase();
 	Phase(Phase *src, bool reverse);
 	void setPNG(const Common::Path &path, const Dims &size);
+	/** the texture of the phase is loaded now, not when the phase is entered the first time */
+	void loadTexture();
 	void enter(int objectId);
 
 	bool load(MfcArchive &file) override;

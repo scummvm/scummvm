@@ -367,6 +367,8 @@ public:
 	Inventory2 *_inventory2;
 	/** CGame +116: the Android inventory (scene 0 made by inventory.xml), 0 if create_inv is off */
 	Inventory *_inventory = nullptr;
+	/** CGame +120: the scene of the wait screen (SC_LDR), owned by the scene list under the id 1 */
+	Scene *_waitScreen = nullptr;
 	int _currSelectedInventoryItemId;
 
 	int32 _updateTicks;

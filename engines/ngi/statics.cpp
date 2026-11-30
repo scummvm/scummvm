@@ -2699,9 +2699,13 @@ void Phase::setPNG(const Common::Path &path, const Dims &size) {
 	_height = size.y;
 }
 
-void Phase::enter(int objectId) {
+void Phase::loadTexture() {
 	if (!_bitmap && !_memfilename.empty())
 		loadPNG(_memfilename, getDimensions());
+}
+
+void Phase::enter(int objectId) {
+	loadTexture();
 	if (_soundId && g_ngi->_soundEnabled)
 		g_ngi->playSound(_soundId, _loopSound, objectId);
 	if (_command) {

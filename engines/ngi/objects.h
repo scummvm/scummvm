@@ -110,6 +110,8 @@ class GameProject : public CObject {
 	int _field_10;
 	/** PROJECT create_inv (CGame::CreateContent): the inventory scene is made from inventory.xml */
 	bool _createInventory = true;
+	/** create_waitscreen of the project: the scene SC_LDR of sc_waitscreen.xml (the Android build) */
+	bool _createWaitScreen = true;
 
  public:
 	GameProject();
