@@ -695,8 +695,13 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		if (scene->_commonQueueScene && common->_soundList)
 			_currSoundList1[_currSoundListCount++] = common->_soundList.get();
 
-		if (_currentScene && _currentScene->_guiManager)
+		if (usesXMLProject()) {
+			// CGame::DoSetScene: every scene of the stack is hidden (CScene::OnHide), bottom first
+			for (uint i = 0; i < _sceneStack.size(); i++)
+				_sceneStack[i]->onHide();
+		} else if (_currentScene && _currentScene->_guiManager) {
 			_currentScene->_guiManager->onHide();
+		}
 		_currentScene = scene;
 		// CGame::DoSetScene: the stack holds the scene only
 		_sceneStack.clear();
