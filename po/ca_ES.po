@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 1.6.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-11-29 01:21+0000\n"
+"POT-Creation-Date: 2026-11-30 04:29+0000\n"
 "PO-Revision-Date: 2026-11-25 13:39+0000\n"
 "Last-Translator: Xaviu <xaviu@xaviu.com>\n"
 "Language-Team: Catalan <https://translations.scummvm.org/projects/scummvm/"
@@ -341,7 +341,7 @@ msgstr "Un altre Emmagatzematge està actiu ara mateix. Voleu interrompre'l?"
 #: engines/chamber/metaengine.cpp:95 engines/colony/intro.cpp:248
 #: engines/director/events.cpp:122
 #: engines/director/lingo/xlibs/j/jitdraw3.cpp:139
-#: engines/efh/metaengine.cpp:362 engines/grim/grim.cpp:368
+#: engines/efh/metaengine.cpp:362 engines/grim/grim.cpp:370
 #: engines/hypno/metaengine.cpp:249 engines/kyra/gui/saveload_eob.cpp:633
 #: engines/kyra/gui/saveload_eob.cpp:666 engines/lab/metaengine.cpp:197
 #: engines/mm/mm1/metaengine.cpp:54 engines/mm/mm1/metaengine.cpp:76
@@ -362,7 +362,7 @@ msgstr "Sí"
 #: engines/chamber/metaengine.cpp:101 engines/colony/intro.cpp:249
 #: engines/director/events.cpp:122
 #: engines/director/lingo/xlibs/j/jitdraw3.cpp:139
-#: engines/efh/metaengine.cpp:368 engines/grim/grim.cpp:368
+#: engines/efh/metaengine.cpp:368 engines/grim/grim.cpp:370
 #: engines/hypno/metaengine.cpp:255 engines/kyra/gui/saveload_eob.cpp:633
 #: engines/kyra/gui/saveload_eob.cpp:666 engines/lab/metaengine.cpp:204
 #: engines/mm/mm1/metaengine.cpp:52 engines/mm/mm1/metaengine.cpp:74
@@ -1117,8 +1117,8 @@ msgstr "Interaccionar"
 #: engines/crab/input/input.cpp:95 engines/crab/input/input.cpp:145
 #: engines/dragons/metaengine.cpp:158 engines/fool/metaengine.cpp:159
 #: engines/freescape/movement.cpp:36 engines/got/metaengine.cpp:70
-#: engines/griffon/metaengine.cpp:121 engines/grim/grim.cpp:502
-#: engines/grim/grim.cpp:584 engines/icb/icb.cpp:68 engines/icb/icb.cpp:152
+#: engines/griffon/metaengine.cpp:121 engines/grim/grim.cpp:504
+#: engines/grim/grim.cpp:586 engines/icb/icb.cpp:68 engines/icb/icb.cpp:152
 #: engines/igor/metaengine.cpp:122 engines/scumm/metaengine.cpp:1249
 #: engines/scumm/insane/mortimer/mortimer.cpp:94
 #: engines/supernova/metaengine.cpp:273 engines/twine/metaengine.cpp:430
@@ -1145,8 +1145,8 @@ msgstr "Amunt"
 #: engines/crab/input/input.cpp:101 engines/crab/input/input.cpp:151
 #: engines/dragons/metaengine.cpp:164 engines/fool/metaengine.cpp:165
 #: engines/freescape/movement.cpp:45 engines/got/metaengine.cpp:71
-#: engines/griffon/metaengine.cpp:127 engines/grim/grim.cpp:507
-#: engines/grim/grim.cpp:589 engines/icb/icb.cpp:73 engines/icb/icb.cpp:157
+#: engines/griffon/metaengine.cpp:127 engines/grim/grim.cpp:509
+#: engines/grim/grim.cpp:591 engines/icb/icb.cpp:73 engines/icb/icb.cpp:157
 #: engines/igor/metaengine.cpp:123 engines/scumm/metaengine.cpp:1216
 #: engines/scumm/insane/mortimer/mortimer.cpp:94
 #: engines/supernova/metaengine.cpp:279 engines/twine/metaengine.cpp:437
@@ -1173,8 +1173,8 @@ msgstr "Avall"
 #: engines/crab/input/input.cpp:107 engines/crab/input/input.cpp:157
 #: engines/dragons/metaengine.cpp:170 engines/fool/metaengine.cpp:171
 #: engines/glk/dialogs.cpp:371 engines/got/metaengine.cpp:72
-#: engines/griffon/metaengine.cpp:133 engines/grim/grim.cpp:512
-#: engines/grim/grim.cpp:594 engines/icb/icb.cpp:78 engines/icb/icb.cpp:162
+#: engines/griffon/metaengine.cpp:133 engines/grim/grim.cpp:514
+#: engines/grim/grim.cpp:596 engines/icb/icb.cpp:78 engines/icb/icb.cpp:162
 #: engines/igor/metaengine.cpp:124 engines/scumm/metaengine.cpp:1229
 #: engines/scumm/insane/mortimer/mortimer.cpp:94
 #: engines/twine/metaengine.cpp:452 engines/twine/metaengine.cpp:520
@@ -1200,8 +1200,8 @@ msgstr "Esquerra"
 #: engines/crab/input/input.cpp:113 engines/crab/input/input.cpp:163
 #: engines/dragons/metaengine.cpp:176 engines/fool/metaengine.cpp:177
 #: engines/glk/dialogs.cpp:373 engines/got/metaengine.cpp:73
-#: engines/griffon/metaengine.cpp:139 engines/grim/grim.cpp:517
-#: engines/grim/grim.cpp:599 engines/icb/icb.cpp:83 engines/icb/icb.cpp:167
+#: engines/griffon/metaengine.cpp:139 engines/grim/grim.cpp:519
+#: engines/grim/grim.cpp:601 engines/icb/icb.cpp:83 engines/icb/icb.cpp:167
 #: engines/igor/metaengine.cpp:125 engines/scumm/metaengine.cpp:1236
 #: engines/scumm/insane/mortimer/mortimer.cpp:94
 #: engines/twine/metaengine.cpp:444 engines/twine/metaengine.cpp:513
@@ -4029,7 +4029,7 @@ msgstr "Clic dret"
 #: engines/metaengine.cpp:114 engines/agos/metaengine.cpp:178
 #: engines/buried/metaengine.cpp:167 engines/crab/input/input.cpp:261
 #: engines/cruise/metaengine.cpp:217 engines/dm/metaengine.cpp:126
-#: engines/grim/grim.cpp:571 engines/hdb/metaengine.cpp:258
+#: engines/grim/grim.cpp:573 engines/hdb/metaengine.cpp:258
 #: engines/hypno/metaengine.cpp:243 engines/hypno/metaengine.cpp:339
 #: engines/hypno/metaengine.cpp:456 engines/icb/icb.cpp:137
 #: engines/icb/icb.cpp:203 engines/igor/metaengine.cpp:119
@@ -4058,7 +4058,7 @@ msgstr "Menú del joc"
 #: engines/metaengine.cpp:127 engines/access/metaengine.cpp:252
 #: engines/composer/metaengine.cpp:126 engines/drascula/metaengine.cpp:224
 #: engines/efh/metaengine.cpp:379 engines/freescape/movement.cpp:94
-#: engines/grim/grim.cpp:554 engines/grim/grim.cpp:654
+#: engines/grim/grim.cpp:556 engines/grim/grim.cpp:656
 #: engines/illusions/metaengine.cpp:142 engines/macs2/metaengine.cpp:58
 #: engines/made/metaengine.cpp:155 engines/mohawk/myst.cpp:566
 #: engines/mohawk/riven.cpp:847 engines/prince/metaengine.cpp:269
@@ -4085,8 +4085,8 @@ msgstr "Diàleg d'entrada predictiu"
 #. and allows confirming popup dialog prompts (eg. for save game deletion or overwriting)
 #. and also submitting a new save game name, or choosing an existing save game for overwriting.
 #: engines/metaengine.cpp:146 engines/bladerunner/metaengine.cpp:273
-#: engines/griffon/metaengine.cpp:115 engines/grim/grim.cpp:560
-#: engines/grim/grim.cpp:660 engines/igor/metaengine.cpp:117
+#: engines/griffon/metaengine.cpp:115 engines/grim/grim.cpp:562
+#: engines/grim/grim.cpp:662 engines/igor/metaengine.cpp:117
 #: engines/sky/metaengine.cpp:101 engines/wintermute/keymapper_tables.h:57
 msgid "Confirm"
 msgstr "Confirma"
@@ -5969,8 +5969,8 @@ msgstr "R2"
 #. I18N: Hardware key
 #: backends/platform/sdl/miyoo/miyoo.cpp:83
 #: backends/platform/sdl/miyoo/miyoo.cpp:114
-#: engines/alcachofa/metaengine.cpp:110 engines/grim/grim.cpp:566
-#: engines/grim/grim.cpp:666 engines/hdb/metaengine.cpp:264
+#: engines/alcachofa/metaengine.cpp:110 engines/grim/grim.cpp:568
+#: engines/grim/grim.cpp:668 engines/hdb/metaengine.cpp:264
 #: engines/macs2/metaengine.cpp:70 engines/made/metaengine.cpp:190
 #: engines/phoenixvr/metaengine.cpp:110 engines/scumm/metaengine.cpp:1357
 #: engines/toltecs/metaengine.cpp:252
@@ -6354,8 +6354,8 @@ msgstr "Agafa"
 #: engines/cine/metaengine.cpp:337 engines/crab/input/input.cpp:251
 #: engines/cruise/metaengine.cpp:192 engines/draci/metaengine.cpp:237
 #: engines/dragons/metaengine.cpp:147 engines/drascula/metaengine.cpp:218
-#: engines/griffon/metaengine.cpp:152 engines/grim/grim.cpp:542
-#: engines/grim/grim.cpp:642 engines/harvester/metaengine.cpp:92
+#: engines/griffon/metaengine.cpp:152 engines/grim/grim.cpp:544
+#: engines/grim/grim.cpp:644 engines/harvester/metaengine.cpp:92
 #: engines/hdb/metaengine.cpp:251 engines/hollywood/runaway/engine.cpp:908
 #: engines/hpl1/metaengine.cpp:94 engines/icb/icb.cpp:101
 #: engines/icb/icb.cpp:179 engines/macs2/metaengine.cpp:64
@@ -8004,7 +8004,7 @@ msgstr "Velocitat de joc més lenta"
 msgid "Faster game speed"
 msgstr "Velocitat de joc més ràpida"
 
-#: engines/cine/metaengine.cpp:327 engines/grim/grim.cpp:527
+#: engines/cine/metaengine.cpp:327 engines/grim/grim.cpp:529
 #: engines/hpl1/metaengine.cpp:90 engines/scumm/help.cpp:242
 #: engines/scumm/help.cpp:250 engines/sludge/keymapper_tables.h:316
 msgid "Examine"
@@ -8997,7 +8997,7 @@ msgstr "Defensa"
 #. I18N: Run is a movement type
 #. I18N: Action in In Cold Blood
 #: engines/efh/metaengine.cpp:530 engines/freescape/games/castle/castle.cpp:572
-#: engines/grim/grim.cpp:522 engines/grim/grim.cpp:617
+#: engines/grim/grim.cpp:524 engines/grim/grim.cpp:619
 #: engines/hpl1/metaengine.cpp:82 engines/icb/icb.cpp:131
 #: engines/icb/icb.cpp:197 engines/ultima/ultima8/metaengine.cpp:56
 msgid "Run"
@@ -9957,7 +9957,7 @@ msgstr "Menú / Omet"
 msgid "Speed up cutscene"
 msgstr "Acceleració de l'escena"
 
-#: engines/grim/grim.cpp:363
+#: engines/grim/grim.cpp:365
 #, c-format
 msgid ""
 "ScummVM found some problems with your game data files.\n"
@@ -9969,37 +9969,37 @@ msgstr ""
 "i tot fallades.\n"
 "Encara voleu executar %s?"
 
-#: engines/grim/grim.cpp:532 engines/grim/grim.cpp:632
+#: engines/grim/grim.cpp:534 engines/grim/grim.cpp:634
 msgid "Use / Talk"
 msgstr "Utilitza / Parla"
 
-#: engines/grim/grim.cpp:537 engines/grim/grim.cpp:637
+#: engines/grim/grim.cpp:539 engines/grim/grim.cpp:639
 msgid "Pick up / Put away"
 msgstr "Agafa / Deixa"
 
-#: engines/grim/grim.cpp:547 engines/grim/grim.cpp:647
+#: engines/grim/grim.cpp:549 engines/grim/grim.cpp:649
 msgid "Skip dialog lines"
 msgstr "Omet les línies de diàleg"
 
 #. I18N: Cycle means rotate through
-#: engines/grim/grim.cpp:605
+#: engines/grim/grim.cpp:607
 msgid "Cycle objects up"
 msgstr "Recorre els objectes cap amunt"
 
 #. I18N: Cycle means rotate through
-#: engines/grim/grim.cpp:611
+#: engines/grim/grim.cpp:613
 msgid "Cycle objects down"
 msgstr "Recorre els objectes cap avall"
 
-#: engines/grim/grim.cpp:622
+#: engines/grim/grim.cpp:624
 msgid "Quick room exit"
 msgstr "Sortida ràpida de la sala"
 
-#: engines/grim/grim.cpp:627
+#: engines/grim/grim.cpp:629
 msgid "Examine / Look"
 msgstr "Examina / Mira"
 
-#: engines/grim/grim.cpp:1405
+#: engines/grim/grim.cpp:1407
 msgid "Error: the game could not be saved."
 msgstr "Error: no s'ha pogut desar la partida."
 
