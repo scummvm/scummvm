@@ -95,8 +95,8 @@ void Sc01Controller::onShow() {
 	_marginY = 200;
 	_offsetX = 400;
 	_offsetY = 300;
+	_field232 = false;
 	if (controllerRunsSceneLogic()) {
-		_field232 = false;
 		_osk = _scene->findPictureObjectById(PIC_SC1_OSK, 0);
 		_osk->_flags &= ~4;
 		_osk2 = _scene->findPictureObjectById(PIC_SC1_OSK2, 0);
