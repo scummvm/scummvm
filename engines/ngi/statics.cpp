@@ -1340,6 +1340,9 @@ void AniObject::setCurFrame(int frame, bool keepPhaseTimer, bool silent) {
 		warning("STUB/untested: CAniObject::SetCurFrame: the commands and sounds of the phases that are stepped over are not run, the flag +63 is not kept");
 	}
 	_movement->setCurFrame(frame);
+	// CMovement::SetFrame: the texture is loaded unless the preload manager keeps the movement (D27)
+	if (g_ngi->_gameVersion >= 201509 && g_ngi->_preloadManager && !g_ngi->_preloadManager->isPreloaded(_movement->_id))
+		_movement->_curPhase->loadIfNeeded();
 	setPos(_movement->_x, _movement->_y);
 }
 
