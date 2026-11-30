@@ -222,6 +222,8 @@ private:
 	GameVar *_scene = nullptr;
 	GameVar *_group = nullptr;
 	Common::String _section;
+	/** the node ANI_MAN: the movement lists that CUtils::SetManSpeed speeds up */
+	bool _isMan = false;
 
 	CUSTOM_XML_PARSER(XMLSceneDataParser) {
 		XML_KEY(DATA)
@@ -254,7 +256,8 @@ private:
 			return true;
 
 		if (node->depth == 1) {
-			if (!node->name.hasPrefix("SC_")) {
+			_isMan = node->name == "ANI_MAN";
+			if (!_isMan && !node->name.hasPrefix("SC_")) {
 				node->ignore = true;
 				return true;
 			}
@@ -263,10 +266,17 @@ private:
 		}
 		if (node->depth == 2) {
 			_section = node->name;
-			node->ignore = _section != "FLIES" && _section != "CURSORS" && _section != "BORDER";
+			if (_isMan)
+				node->ignore = _section != "SpeedUp" && _section != "SpeedUpDouble" && _section != "SpeedUpHalf";
+			else
+				node->ignore = _section != "FLIES" && _section != "CURSORS" && _section != "BORDER";
 			return true;
 		}
 		if (node->depth == 3) {
+			if (_isMan) {
+				addVar(*findOrAddVar(*_scene, _section), node->name, atoi(node->values.getValOrDefault("id").c_str()));
+				return true;
+			}
 			if (_section == "FLIES") {
 				const bool region = node->name == "FlyIdleRegion";
 				if (!region && node->name != "FlyPoints") {
@@ -1808,6 +1818,27 @@ static bool createInventory(GameProject &project) {
 	g_ngi->_inventory->init();
 	createSceneController(0); // CInventoryController: CGame::FindScene(0) is the inventory
 	return true;
+}
+
+// CUtils::SetManSpeed (14FD94): the hero is the ANI_MAN of SC_COMMON
+static void setManSpeed(GameVar *gameVar, float speed) {
+	Scene *common = g_ngi->findScene(SC_COMMON);
+	AniObject *hero = common ? common->findAniObjectById(ANI_MAN, 0) : nullptr;
+	GameVar *data = gameVar->getSubVarByName("ANI_MAN");
+	if (!hero || !data)
+		return;
+	static const char *const lists[] = { "SpeedUp", "SpeedUpDouble", "SpeedUpHalf" };
+	for (int i = 0; i < 3; i++) {
+		const GameVar *list = data->getSubVarByName(lists[i]);
+		if (!list)
+			continue;
+		for (const GameVar *item = list->_subVars; item; item = item->_nextVarObj) {
+			Movement *movement = hero->getMovement(item->_value.intValue);
+			if (!movement)
+				continue;
+			movement->_loopDelay = i == 0 ? (int)(83.0f / speed) : (i == 1 ? 20 : 41);
+		}
+	}
 }
 
 Common::Error GameLoader::loadXML(const Common::Path &projectPath, const SceneTag *&start, int &width, int &height) {
