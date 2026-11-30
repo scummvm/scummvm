@@ -32,14 +32,12 @@ class Command;
 class GameVar;
 class MessageQueue;
 
-/**
- * Android: CSc03Controller (the egg eater: the eggs that it swallowed, the coin, the hint over the scene). Every method is ported; the constructor, CleanXml,
- * CheckTutorial, the touch blocks of the tutorials, the camera margins and the objects that OnShow finds are active, the rest only runs when
- * controllerRunsSceneLogic() is true (the sceneHandler03 code of the Windows engine does it until then).
- */
+/** CSc03Controller: the egg eater; runs the scene logic, see docs/android-sc03-switch-notes.md */
 class Sc03Controller : public FPController {
 public:
 	explicit Sc03Controller(int sceneId);
+
+	bool controllerRunsSceneLogic() const override { return true; }
 
 	void cleanXml() override;
 	void checkTutorial() override;

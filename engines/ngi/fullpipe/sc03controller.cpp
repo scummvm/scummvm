@@ -144,9 +144,8 @@ int Sc03Controller::getCursorType(float x, float y) {
 	return FPController::getCursorType(x, y);
 }
 
-// CSc03Controller::OnMouseLKeyDown and OnMouseLKeyUp (1644A0, 164518): after the tutorial of the ladder or of the egg the touch goes nowhere, and
-// after the tutorial of the boot only a touch on the boot counts. Then the base class, then CLift::OnButtonDown / OnButtonUp (they stay in
-// FPController::onTap and the lift code of the scene, D02/D17).
+// CSc03Controller::OnMouseLKeyDown/Up (1644A0, 164518): after the ladder or egg tutorial the touch
+// goes nowhere, after the boot tutorial only the boot counts; then the base, CLift::OnButtonDown/Up
 bool Sc03Controller::tutorialBlocksTouch() const {
 	if (_tutorial == "AFTER_TUTORIAL_USE_LADDER" || _tutorial == "AFTER_TUTORIAL_GIVE_EGG")
 		return true;
@@ -156,13 +155,17 @@ bool Sc03Controller::tutorialBlocksTouch() const {
 bool Sc03Controller::onMouseLKeyDown(uint32 id, float x, float y) {
 	if (tutorialBlocksTouch())
 		return true;
-	return FPController::onMouseLKeyDown(id, x, y);
+	if (FPController::onMouseLKeyDown(id, x, y))
+		return true;
+	return g_ngi->lift().onButtonDown(x, y);
 }
 
 bool Sc03Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 	if (tutorialBlocksTouch())
 		return true;
-	return FPController::onMouseLKeyUp(id, x, y);
+	if (FPController::onMouseLKeyUp(id, x, y))
+		return true;
+	return g_ngi->lift().onButtonUp(x, y);
 }
 
 bool Sc03Controller::hasEggBootOrEaten() const {
@@ -209,6 +212,8 @@ void Sc03Controller::doTestFat(MessageQueue *queue) {
 		return;
 	Command *first = queue->getCommandByIndex(0);
 	Command *second = queue->getCommandByIndex(1);
+	if (!first || !second)
+		return;
 	if (getFirstEaten()) {
 		first->_cmd = kCmdStartMovement;
 		second->_cmd = kCmdStartMovement;
@@ -316,7 +321,8 @@ void Sc03Controller::onMessage(const Common::String &message, const Common::Stri
 			onInvDrop(param);
 		FPController::onMessage(message, param, queue);
 	} else if (message == "MSG_SC3_MOVEEGGEATER") {
-		_eggeater->setPos(609, 424);
+		// CVisibleObject::SetPos(vector3) (vtable slot 20): the position is the top left of the picture, as in the XML
+		_eggeater->setPosition(Common::Point(609, 424));
 		_eggeater->_z = 60;
 	} else if (message == "MSG_SC4_HIDEBOOT") {
 		_boot->_flags &= ~4;
