@@ -420,6 +420,8 @@ public:
 	void updateSceneLogic(uint32 elapsed);
 	bool doSetScene(const Entrance &entrance);
 	Scene *findScene(int sceneId);
+	/** The scene if it is loaded already (findScene loads it otherwise); the inventory is scene 0 */
+	Scene *findLoadedScene(int sceneId);
 
 	// CGame +72: the stack of scenes; PushScene puts dialogs over it. _currentScene is its first scene
 	Common::Array<Scene *> _sceneStack;

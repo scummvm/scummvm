@@ -382,13 +382,15 @@ bool NGIEngine::handleSceneEvent(const Common::Event &event, GuiManager *manager
 			controller.onMouseLKeyDown(0, sceneX, sceneY);
 		if (sceneTouch && event.type == Common::EVENT_MOUSEMOVE)
 			controller.onMouseMove(0, sceneX, sceneY);
-		if (sceneTouch && event.type == Common::EVENT_LBUTTONUP)
-			controller.onMouseLKeyUpTop(0, sceneX, sceneY);
 		if (sceneTouch && event.type == Common::EVENT_LBUTTONUP) {
-			if (onGui)
+			if (onGui) {
+				controller.onMouseLKeyUpTop(0, sceneX, sceneY);
 				controller.resetSwipeParams(); // the touch started on the scene and ended over a button
-			else
-				return controller.onMouseLKeyUp(0, sceneX, sceneY);
+			} else {
+				// CScene::OnMouseLKeyUp: controller (Top), GUI, controller, then the interaction at the point
+				_currentScene->onMouseLKeyUp(0, event.mouse.x, event.mouse.y);
+				return true;
+			}
 		}
 		if (!manager)
 			return false;

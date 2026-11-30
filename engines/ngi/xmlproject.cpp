@@ -494,14 +494,28 @@ public:
 			delete action;
 	}
 
+	// CInteract::CInteract ends with the queue init and INTERACT_ENDED
 	void registerInteractions() {
-		for (Interact *action : _actions)
+		for (uint i = 0; i < _actions.size(); i++) {
+			Interact *action = _actions[i];
+			MessageQueue *queue = action->_messageQueue;
+			queue->_interruptState = _actionInterruptStates[i] >= 0 ? _actionInterruptStates[i] : queue->checkInterruptable();
+			Command *ended = new Command(0, kCmdMessage, 0, 0, 0, 0, 0, 0, 0, 0);
+			ended->_messageName = "INTERACT_ENDED";
+			ended->_args["msg"] = "INTERACT_ENDED";
+			ended->_args["param"] = action->_actionName;
+			ended->_excFlags = 2;
+			queue->addCommandToEnd(ended);
 			getGameLoaderInteractionController()->addInteract(action);
+		}
 		_actions.clear();
+		_actionInterruptStates.clear();
 	}
 
 private:
 	Common::Array<Interact *> _actions;
+	/** interrupt state of the action queue from its node (-1: decided by the commands) */
+	Common::Array<int> _actionInterruptStates;
 	const GameProject &_project;
 	Scene &_scene;
 	const char *_locale;
@@ -1691,25 +1705,36 @@ private:
 				return parserError("Unknown interaction object");
 			action->_sceneId = sceneId;
 			action->_actionName = node->values.getValOrDefault("id");
+			// CInteract::CInteract: the hero is found in "heroScene", else in the scene of the interaction
 			readId(node->values.getValOrDefault("hero"), action->_heroId);
+			readId(node->values.getValOrDefault("heroScene"), action->_heroSceneId);
 			readId(node->values.getValOrDefault("heroStatic"), action->_heroStaticId);
 			action->_heroOffsetX = intProperty(*node, "x");
 			action->_heroOffsetY = intProperty(*node, "y");
 			action->_heroMirror = boolProperty(*node, "heroMirror");
-			action->_weight = intProperty(*node, "ves");
-			action->_activity = strtof(node->values.getValOrDefault("act", "1.0").c_str(), nullptr);
+			action->_copy = intProperty(*node, "copy");
+			readId(node->values.getValOrDefault("static"), action->_objectStaticId);
+			action->_cursor = node->values.contains("cursor") ? intProperty(*node, "cursor") : getGameLoaderInteractionController()->_cursor;
+			action->_weight = action->_weightOriginal = intProperty(*node, "ves");
+			action->_activity = action->_activityOriginal = strtof(node->values.getValOrDefault("act", "1.0").c_str(), nullptr);
+			action->_importance = action->_importanceOriginal = strtof(node->values.getValOrDefault("importance", "0.0").c_str(), nullptr);
+			action->_flags = intProperty(*node, "flags");
 			const Common::String item = node->values.getValOrDefault("curor_obj_id");
 			if (item == "ANY_OBJECT")
 				action->_cursorObjectId = -2;
 			else if (!item.empty() && item != "0")
 				readId(item, action->_cursorObjectId);
-			action->_messageQueue = new MessageQueue();
+			// CScene::AddInteractionQueue(node, interaction): the queue belongs to the scene
+			action->_messageQueue = _scene.addInteractionQueue(action.get());
+			_actionInterruptStates.push_back(node->values.contains("uninterruptable") ? intProperty(*node, "interupt_state") : -1);
 			_interaction = action.release();
 			_actions.push_back(_interaction);
 			return true;
 		}
 		if (parent->name == "INTERACTION") {
 			node->layout = _XMLkeys;
+			if (_interaction && node->name == "DESCRIPTION")
+				_interaction->_description = node->values.getValOrDefault("str");
 			return !_interaction || node->name != "COMMAND" || parserCallback_COMMAND(node);
 		}
 		if (parent->name == "INVENTORY") {
