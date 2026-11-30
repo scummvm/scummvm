@@ -37,6 +37,8 @@
 #include "ngi/scene.h"
 #include "ngi/statics.h"
 #include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/fpcontroller.h"
+#include "ngi/fullpipe/sc04controller.h"
 #include "ngi/debugger/testmode.h"
 
 namespace NGI {
@@ -67,6 +69,13 @@ bool g_setupDone = false;
 Common::Array<int> g_visits;
 uint g_nextVisit = 0;
 uint32 g_visitTimer = 0;
+struct LadderStep {
+	int step;
+	uint32 delay;
+};
+Common::Array<LadderStep> g_ladderSteps; // ladder=STEP@MS: the ladder of scene 4 goes to the step MS ms after the previous action
+uint g_nextLadderStep = 0;
+uint32 g_ladderTimer = 0;
 
 Common::String toGameEncoding(const Common::String &utf8) {
 	return Common::U32String(utf8, Common::kUtf8).encode(Common::kWindows1251);
@@ -104,6 +113,12 @@ void runSetup() {
 				g_ngi->_currentScene->_y = y;
 				g_ngi->_sceneRect.moveTo(x, y);
 			}
+		} else if (key == "ladder") {
+			LadderStep ladder;
+			ladder.step = atoi(value.c_str());
+			const int at = value.findFirstOf('@');
+			ladder.delay = at == (int)Common::String::npos ? 0 : atoi(value.substr(at + 1).c_str());
+			g_ladderSteps.push_back(ladder);
 		} else if (key == "visit") {
 			Common::StringTokenizer scenes(value, ",");
 			while (!scenes.empty())
@@ -270,6 +285,20 @@ void testmode_update(uint32 elapsed) {
 			warning("TESTMODE: visit scene %d", sceneId);
 			g_ngi->_gameLoader->setScene(sceneId, 0);
 			return;
+		}
+	}
+
+	if (g_setupDone && g_nextLadderStep < g_ladderSteps.size() && g_ngi->_currentScene && g_ngi->_currentScene->_sceneId == SC_4) {
+		Sc04Controller &controller = static_cast<Sc04Controller &>(sceneController(*g_ngi->_currentScene));
+		// the delay runs while the hero stands on the ladder without a queue
+		if (controller.testLadderReady()) {
+			g_ladderTimer += elapsed;
+			if (g_ladderTimer >= g_ladderSteps[g_nextLadderStep].delay) {
+				g_ladderTimer = 0;
+				const int step = g_ladderSteps[g_nextLadderStep++].step;
+				warning("TESTMODE: ladder step %d", step);
+				controller.testLadderStep(step);
+			}
 		}
 	}
 

@@ -113,6 +113,10 @@ public:
 	void doTakeKozaw();
 	void doAttachMan();
 	void putKozawToBottle(AniObject *kozaw, PictureObject *bottle);
+	/** Test mode (--start-movie="ladder=STEP@MS"): ladder queue to the step, like TryLeaveLadder */
+	bool testLadderStep(int step);
+	/** Test mode: the ladder exists and the hero stands on it without a queue */
+	bool testLadderReady();
 
 private:
 	/** +148 of CFPController (arcade flag): set while the hero is on the ladder in this scene */

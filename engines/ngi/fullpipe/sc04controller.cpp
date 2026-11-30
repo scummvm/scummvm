@@ -1019,6 +1019,22 @@ void Sc04Controller::tryLeaveLadder(uint32 id, float x, float y) {
 	}
 }
 
+// Test mode: the queue TryLeaveLadder makes (CMctlLadder::MakeQueue, RunQueue(queue, 2)),
+// reaches the ladder movements that no original click starts (down)
+bool Sc04Controller::testLadderStep(int step) {
+	if (!_ladder)
+		return false;
+	MessageQueue *queue = _ladder->makeQueue(hero(), step);
+	debugC(1, kDebugInfo, "INFO t %u LADDER test: the hero at the step %d goes to the step %d, queue %s", g_system->getMillis(), _ladder->getCurrentStep(hero()), step, queue ? "made" : "none");
+	if (queue)
+		_scene->runQueueObject(queue, hero(), 2);
+	return true;
+}
+
+bool Sc04Controller::testLadderReady() {
+	return _ladder && hero() && !hero()->_movement && !hero()->_queue;
+}
+
 // CSc04Controller::DoWalkLadder (1672C8): hero walks on the ladder to the point
 void Sc04Controller::doWalkLadder(float x, float y) {
 	_cameraLocked = true;
