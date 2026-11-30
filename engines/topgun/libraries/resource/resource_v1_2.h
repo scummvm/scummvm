@@ -161,6 +161,9 @@
 #define TG_RES_V2_0_MAX_SEGMENTS                   16
 #define TG_RES_V2_0_2_MAX_SEGMENTS                 100
 
+// Container header of runtime 2.0.6
+#define TG_RES_V2_0_6_HEADER_SIZE                  0x1DC
+
 // Resource types of runtime 2.0.1
 #define TG_RES_V2_0_1_DISK_LAST_TYPE               12
 #define TG_RES_V2_0_1_TABLE_TYPE                   11
@@ -200,7 +203,7 @@ public:
 	uint16 resGetHeaderRec(uint16 file, byte *destination, uint16 count);
 	virtual const char *resGetConstStr(uint16 file, uint16 offset);
 	virtual uint32 resGetConstStrRoom(uint16 file, uint16 offset);
-	uint16 resCountStrings(uint16 file);
+	uint32 resCountStrings(uint16 file);
 	void resSetNotify(uint16 file, uint16 window);
 	uint16 resCreateMidiEvent(uint16 file, uint16 index);
 	uint32 resTell(uint16 file);
@@ -271,7 +274,7 @@ protected:
 		uint16 nameTableSize;
 		bool chained;
 		uint16 variableTableCount;
-		uint16 stringCount;
+		uint32 stringCount;
 		uint16 stringPoolSize;
 		uint32 residentSplit;
 		uint32 residentSize;
@@ -287,18 +290,19 @@ protected:
 		LzwState *lzwState;
 
 		// Fields of the later version
-		byte fullHeader[TG_RES_V2_0_HEADER_SIZE];
+		byte fullHeader[TG_RES_V2_0_6_HEADER_SIZE];
 		uint32 limits[TG_RES_V2_0_MAX_RESIDENT_CHUNKS + 1];
 		byte *residentChunks[TG_RES_V2_0_MAX_RESIDENT_CHUNKS];
 		Common::File *segments[TG_RES_V2_0_2_MAX_SEGMENTS];
 		byte *variablePairs;
-		uint16 chunkCount;
-		uint16 maxFadeColors;
-		uint16 maxTransparentColors;
-		uint16 extraSlots;
+		uint32 chunkCount;
+		uint32 maxFadeColors;
+		uint32 maxTransparentColors;
+		uint32 extraSlots;
+		uint32 maxScriptMessage;
 		uint16 buildType;
-		uint16 indexCount;
-		uint16 variablePairCount;
+		uint32 indexCount;
+		uint32 variablePairCount;
 		uint16 notifyWindow;
 		Common::HashMap<uint16, byte *> dynamicResident;
 
@@ -307,11 +311,11 @@ protected:
 			movieBuffer(nullptr), variables(nullptr), namedEntries(nullptr), stringPool(nullptr), namedEntryCount(0), chainOffset(0),
 			variablesDirty(false), lzwState(nullptr),
 			variablePairs(nullptr), chunkCount(0), maxFadeColors(0), maxTransparentColors(0), extraSlots(0),
-			buildType(0), indexCount(0), variablePairCount(0), notifyWindow(0) {
+			maxScriptMessage(0), buildType(0), indexCount(0), variablePairCount(0), notifyWindow(0) {
 			for (uint16 i = 0; i < TG_RES_V1_2_3_HEADER_SIZE; i++)
 				header[i] = 0;
 
-			for (uint16 i = 0; i < TG_RES_V2_0_HEADER_SIZE; i++)
+			for (uint16 i = 0; i < TG_RES_V2_0_6_HEADER_SIZE; i++)
 				fullHeader[i] = 0;
 
 			for (uint16 i = 0; i <= TG_RES_V2_0_MAX_RESIDENT_CHUNKS; i++)

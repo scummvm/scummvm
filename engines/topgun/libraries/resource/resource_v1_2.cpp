@@ -873,13 +873,27 @@ uint16 ResourceLibrary_v1_2::resEnumVariables(uint16 file) {
 		return 0;
 
 	if (_engine->_version >= kVersionV1_2_3) {
-		for (uint16 i = 0; i < record->variablePairCount; i++) {
-			const byte *pair = record->variablePairs + (uint32)TG_RES_V1_2_3_VARIABLE_PAIR_SIZE * i;
+		uint32 pairSize = TG_RES_V1_2_3_VARIABLE_PAIR_SIZE;
+		if (_engine->is32Bit())
+			pairSize = TG_RES_V2_0_6_VARIABLE_PAIR_SIZE;
+
+		for (uint32 i = 0; i < record->variablePairCount; i++) {
+			const byte *pair = record->variablePairs + pairSize * i;
+			uint32 id;
+			uint32 value;
+			if (_engine->is32Bit()) {
+				id = READ_LE_UINT32(pair);
+				value = READ_LE_UINT32(pair + 4);
+			} else {
+				id = READ_LE_UINT16(pair);
+				value = READ_LE_UINT16(pair + 2);
+			}
+
 			bool keepGoing;
 			if (_engine->_version >= kVersionV1_2_4)
-				keepGoing = static_cast<TopgunEngine_v1_2_4 *>(engine())->resourceVariablePairCallback(READ_LE_UINT16(pair), READ_LE_UINT16(pair + 2));
+				keepGoing = static_cast<TopgunEngine_v1_2_4 *>(engine())->resourceVariablePairCallback(id, value);
 			else
-				keepGoing = engine()->resourceVariablePairCallback(READ_LE_UINT16(pair), READ_LE_UINT16(pair + 2));
+				keepGoing = engine()->resourceVariablePairCallback(id, value);
 
 			if (!keepGoing)
 				break;
@@ -1077,7 +1091,7 @@ uint32 ResourceLibrary_v1_2::resGetConstStrRoom(uint16 file, uint16 offset) {
 	return record->stringPoolSize - offset;
 }
 
-uint16 ResourceLibrary_v1_2::resCountStrings(uint16 file) {
+uint32 ResourceLibrary_v1_2::resCountStrings(uint16 file) {
 	ResourceFile *record = findFile(file, "resCountStrings");
 	if (!record)
 		return 0;
@@ -1397,7 +1411,9 @@ ResourceLibrary_v1_2_4::ResourceLibrary_v1_2_4(TopgunEngine_v1_2 *engine) : Reso
 
 uint32 ResourceLibrary_v1_2_4::keyOffset(const ResourceFile *file, uint16 key) {
 	uint16 keyTableOffset = TG_RES_V1_2_4_HEADER_KEY_TABLE_OFFSET;
-	if (_engine->_version >= kVersionV2_0_2)
+	if (_engine->is32Bit())
+		keyTableOffset = TG_RES_V2_0_6_HEADER_KEY_TABLE_OFFSET;
+	else if (_engine->_version >= kVersionV2_0_2)
 		keyTableOffset = TG_RES_V2_0_2_HEADER_KEY_TABLE_OFFSET;
 	else if (_engine->_version >= kVersionV2_0)
 		keyTableOffset = TG_RES_V2_0_HEADER_KEY_TABLE_OFFSET;
@@ -1415,7 +1431,9 @@ uint32 ResourceLibrary_v1_2_4::keyOffset(const ResourceFile *file, uint16 key) {
 
 uint32 ResourceLibrary_v1_2_4::keySize(const ResourceFile *file, uint16 key) {
 	uint16 keyTableOffset = TG_RES_V1_2_4_HEADER_KEY_TABLE_OFFSET;
-	if (_engine->_version >= kVersionV2_0_2)
+	if (_engine->is32Bit())
+		keyTableOffset = TG_RES_V2_0_6_HEADER_KEY_TABLE_OFFSET;
+	else if (_engine->_version >= kVersionV2_0_2)
 		keyTableOffset = TG_RES_V2_0_2_HEADER_KEY_TABLE_OFFSET;
 	else if (_engine->_version >= kVersionV2_0)
 		keyTableOffset = TG_RES_V2_0_HEADER_KEY_TABLE_OFFSET;
@@ -1558,6 +1576,18 @@ bool ResourceLibrary_v1_2_4::readResourceFileHeader(ResourceFile *file) {
 		buildTypeOffset = TG_RES_V2_0_2_HEADER_BUILD_TYPE_OFFSET;
 	}
 
+	if (_engine->is32Bit()) {
+		maxHeaderSize = TG_RES_V2_0_6_HEADER_SIZE;
+		limitsOffset = TG_RES_V2_0_6_HEADER_LIMITS_OFFSET;
+		chunkCountOffset = TG_RES_V2_0_6_HEADER_CHUNK_COUNT_OFFSET;
+		maxFadeOffset = TG_RES_V2_0_6_HEADER_MAX_FADE_OFFSET;
+		maxTransOffset = TG_RES_V2_0_6_HEADER_MAX_TRANS_OFFSET;
+		extraSlotsOffset = TG_RES_V2_0_6_HEADER_EXTRA_SLOTS_OFFSET;
+		stringCountOffset = TG_RES_V2_0_6_HEADER_STRING_COUNT_OFFSET;
+		variableCountOffset = TG_RES_V2_0_6_HEADER_VARIABLE_COUNT_OFFSET;
+		buildTypeOffset = TG_RES_V2_0_6_HEADER_BUILD_TYPE_OFFSET;
+	}
+
 	if (_engine->_version < kVersionV1_2_3_2) {
 		maxHeaderSize = TG_RES_V1_2_3_1_HEADER_SIZE;
 		maxFadeOffset = TG_RES_V1_2_3_1_HEADER_MAX_FADE_OFFSET;
@@ -1585,7 +1615,14 @@ bool ResourceLibrary_v1_2_4::readResourceFileHeader(ResourceFile *file) {
 	if (READ_LE_UINT16(header) != TG_RES_HEADER_MAGIC)
 		return false;
 
-	if (READ_LE_UINT16(header + formatOffset) != TG_RES_V1_2_3_1_FORMAT_VERSION)
+	uint16 format = READ_LE_UINT16(header + formatOffset);
+	bool packed = (_engine->is32Bit() && format == TG_RES_V1_2_3_1_FORMAT_VERSION);
+
+	uint16 expectedFormat = TG_RES_V1_2_3_1_FORMAT_VERSION;
+	if (_engine->is32Bit())
+		expectedFormat = TG_RES_V2_0_6_FORMAT_VERSION;
+
+	if (!packed && format != expectedFormat)
 		return false;
 
 	if (_engine->_version >= kVersionV1_2_12 && _engine->_version < kVersionV2_0_2 && READ_LE_UINT16(header + TG_RES_V1_2_12_HEADER_TAG_OFFSET) != TG_RES_V1_2_12_HEADER_TAG_VALUE)
@@ -1595,35 +1632,49 @@ bool ResourceLibrary_v1_2_4::readResourceFileHeader(ResourceFile *file) {
 	if (headerSize < probeSize)
 		return false;
 
-	if (headerSize > maxHeaderSize) {
-		warning("ResourceLibrary_v1_2_4::readResourceFileHeader(): header size %d is too big", headerSize);
-		return false;
+	if (packed) {
+		if (!readPackedResourceHeaderV2(file, (uint16)(headerSize - probeSize)))
+			return false;
+	} else {
+		if (headerSize > maxHeaderSize) {
+			warning("ResourceLibrary_v1_2_4::readResourceFileHeader(): header size %d is too big", headerSize);
+			return false;
+		}
+
+		uint32 remaining = headerSize - probeSize;
+		if (file->stream->read(header + probeSize, remaining) != remaining)
+			return false;
+
+		if (keySize(file, TG_RES_V1_2_3_1_KEY_INDEX) == 0)
+			return false;
+
+		byte sum = 0;
+		for (uint16 i = 0; i < headerSize; i++)
+			sum += header[i];
+
+		WRITE_LE_UINT16(header + TG_RES_V1_2_3_1_HEADER_SIZE_OFFSET, maxHeaderSize);
+
+		if (sum != 0)
+			return false;
 	}
-
-	uint32 remaining = headerSize - probeSize;
-	if (file->stream->read(header + probeSize, remaining) != remaining)
-		return false;
-
-	if (keySize(file, TG_RES_V1_2_3_1_KEY_INDEX) == 0)
-		return false;
-
-	byte sum = 0;
-	for (uint16 i = 0; i < headerSize; i++)
-		sum += header[i];
-
-	WRITE_LE_UINT16(header + TG_RES_V1_2_3_1_HEADER_SIZE_OFFSET, maxHeaderSize);
-
-	if (sum != 0)
-		return false;
 
 	// The title and the inherited accessors work on the first bytes of the header
 	memcpy(file->header, header, TG_RES_V1_2_HEADER_SIZE);
 
 	file->magic = READ_LE_UINT16(header);
-	file->maxFadeColors = READ_LE_UINT16(header + maxFadeOffset);
-	file->maxTransparentColors = READ_LE_UINT16(header + maxTransOffset);
-	file->stringCount = READ_LE_UINT16(header + stringCountOffset);
-	file->variableCount = READ_LE_UINT16(header + variableCountOffset);
+	if (_engine->is32Bit()) {
+		file->maxFadeColors = READ_LE_UINT32(header + maxFadeOffset);
+		file->maxTransparentColors = READ_LE_UINT32(header + maxTransOffset);
+		file->stringCount = READ_LE_UINT32(header + stringCountOffset);
+		file->variableCount = READ_LE_UINT32(header + variableCountOffset);
+		file->maxScriptMessage = READ_LE_UINT32(header + TG_RES_V2_0_6_HEADER_MAX_SCRIPT_MESSAGE_OFFSET);
+	} else {
+		file->maxFadeColors = READ_LE_UINT16(header + maxFadeOffset);
+		file->maxTransparentColors = READ_LE_UINT16(header + maxTransOffset);
+		file->stringCount = READ_LE_UINT16(header + stringCountOffset);
+		file->variableCount = READ_LE_UINT16(header + variableCountOffset);
+	}
+
 	file->buildType = header[buildTypeOffset];
 
 	if (_engine->_version < kVersionV2_0)
@@ -1635,13 +1686,50 @@ bool ResourceLibrary_v1_2_4::readResourceFileHeader(ResourceFile *file) {
 		return true;
 	}
 
-	file->chunkCount = READ_LE_UINT16(header + chunkCountOffset);
-	file->extraSlots = READ_LE_UINT16(header + extraSlotsOffset);
+	if (_engine->is32Bit()) {
+		file->chunkCount = READ_LE_UINT32(header + chunkCountOffset);
+		file->extraSlots = READ_LE_UINT32(header + extraSlotsOffset);
+	} else {
+		file->chunkCount = READ_LE_UINT16(header + chunkCountOffset);
+		file->extraSlots = READ_LE_UINT16(header + extraSlotsOffset);
+	}
 
 	for (uint16 i = firstLimit; i <= maxChunks; i++)
 		file->limits[i] = READ_LE_UINT32(header + limitsOffset + 4 * (i - firstLimit));
 
 	return true;
+}
+
+bool ResourceLibrary_v1_2_4::readPackedResourceHeaderV2(ResourceFile *file, uint16 count) {
+	byte *header = file->fullHeader;
+
+	if (count > TG_RES_V2_0_6_PACKED_HEADER_SIZE - TG_RES_V1_2_6_HEADER_PROBE_SIZE) {
+		warning("ResourceLibrary_v1_2_4::readPackedResourceHeaderV2(): header is too big");
+		return false;
+	}
+
+	byte packed[TG_RES_V2_0_6_PACKED_HEADER_SIZE] = {};
+	memcpy(packed, header, TG_RES_V1_2_6_HEADER_PROBE_SIZE);
+
+	if (file->stream->read(packed + TG_RES_V1_2_6_HEADER_PROBE_SIZE, count) != count)
+		return false;
+
+	memcpy(header + TG_RES_V1_2_6_HEADER_PROBE_SIZE, packed + TG_RES_V1_2_6_HEADER_PROBE_SIZE,
+		TG_RES_V2_0_6_PACKED_HEADER_BUILD_TYPE_OFFSET - TG_RES_V1_2_6_HEADER_PROBE_SIZE);
+	memcpy(header + TG_RES_V2_0_6_HEADER_BUILD_TYPE_OFFSET, packed + TG_RES_V2_0_6_PACKED_HEADER_BUILD_TYPE_OFFSET,
+		TG_RES_V2_0_6_PACKED_HEADER_FLAG_BYTES);
+	memcpy(header + TG_RES_V2_0_6_HEADER_KEY_TABLE_OFFSET, packed + TG_RES_V2_0_6_PACKED_HEADER_KEY_TABLE_OFFSET,
+		TG_RES_V2_0_6_KEY_COUNT * TG_RES_V1_2_3_1_KEY_ENTRY_SIZE);
+
+	if (keySize(file, TG_RES_V1_2_3_1_KEY_INDEX) == 0)
+		return false;
+
+	byte sum = 0;
+	for (uint16 i = 0; i < TG_RES_V1_2_6_HEADER_PROBE_SIZE + count; i++)
+		sum += packed[i];
+
+	WRITE_LE_UINT16(header + TG_RES_V1_2_3_1_HEADER_SIZE_OFFSET, TG_RES_V2_0_6_HEADER_SIZE);
+	return sum == 0;
 }
 
 bool ResourceLibrary_v1_2_4::loadIndexPages(ResourceFile *record) {
@@ -1651,13 +1739,19 @@ bool ResourceLibrary_v1_2_4::loadIndexPages(ResourceFile *record) {
 
 	record->stream->seek(keyOffset(record, TG_RES_V1_2_3_1_KEY_INDEX), SEEK_SET);
 
-	// The game keeps the entry counts in 16 bits
 	uint32 count = size / TG_RES_INDEX_ENTRY_SIZE;
-	if (count > 0xFFFF)
-		warning("ResourceLibrary_v1_2_4::loadIndexPages(): too many entries (%d)", count);
+	if (_engine->is32Bit()) {
+		record->indexCount = count;
+		record->entryCount = record->indexCount + record->extraSlots;
+	} else {
+		// The game keeps the entry counts in 16 bits
+		if (count > 0xFFFF)
+			warning("ResourceLibrary_v1_2_4::loadIndexPages(): too many entries (%d)", count);
 
-	record->indexCount = (uint16)count;
-	record->entryCount = (uint16)(record->indexCount + record->extraSlots);
+		record->indexCount = (uint16)count;
+		record->entryCount = (uint16)(record->indexCount + record->extraSlots);
+	}
+
 	if (record->entryCount == 0)
 		return true;
 
@@ -1706,7 +1800,11 @@ bool ResourceLibrary_v1_2_4::loadKey3Table(uint16 file, ResourceFile *record) {
 	if (!record->variablePairs)
 		return false;
 
-	record->variablePairCount = (uint16)(size / TG_RES_V1_2_3_VARIABLE_PAIR_SIZE);
+	if (_engine->is32Bit())
+		record->variablePairCount = size / TG_RES_V2_0_6_VARIABLE_PAIR_SIZE;
+	else
+		record->variablePairCount = (uint16)(size / TG_RES_V1_2_3_VARIABLE_PAIR_SIZE);
+
 	return true;
 }
 
@@ -1768,7 +1866,9 @@ byte *ResourceLibrary_v1_2_4::resLoadKeyResource(uint16 file, uint16 key, uint32
 		return nullptr;
 
 	uint16 keyCount = TG_RES_V1_2_3_2_KEY_COUNT;
-	if (_engine->_version >= kVersionV1_2_12)
+	if (_engine->is32Bit())
+		keyCount = TG_RES_V2_0_6_KEY_COUNT;
+	else if (_engine->_version >= kVersionV1_2_12)
 		keyCount = TG_RES_V1_2_12_KEY_COUNT;
 	else if (_engine->_version < kVersionV1_2_3_2)
 		keyCount = TG_RES_V1_2_3_1_KEY_COUNT;
@@ -1892,6 +1992,9 @@ byte *ResourceLibrary_v1_2_4::resLoadResource(uint16 file, uint16 index, uint32 
 		if (chunk != 0)
 			entry.offset -= record->limits[chunk];
 
+		if (_engine->is32Bit())
+			return record->residentChunks[chunk] + entry.offset;
+
 		return record->residentChunks[chunk] + (uint16)entry.offset;
 	}
 
@@ -1949,14 +2052,21 @@ byte *ResourceLibrary_v1_2_4::resLoadResource(uint16 file, uint16 index, uint32 
 		tableType = TG_RES_V2_0_1_TABLE_TYPE;
 
 	if (_engine->_version >= kVersionV1_2_12 && entry.type == tableType) {
-		if (entry.size < TG_RES_V1_2_12_TABLE_HEADER_SIZE) {
+		uint32 tableHeaderSize = TG_RES_V1_2_12_TABLE_HEADER_SIZE;
+		if (_engine->is32Bit())
+			tableHeaderSize = TG_RES_V2_0_6_TABLE_HEADER_SIZE;
+
+		if (entry.size < tableHeaderSize) {
 			warning("ResourceLibrary_v1_2_4::resLoadResource(): table record %d is too short", index);
 			return utilsLibrary->tgFree(buffer);
 		}
 
 		// The far pointer to the data is stored as its offset from the start of the block
-		WRITE_LE_UINT32(buffer, TG_RES_V1_2_12_TABLE_HEADER_SIZE);
-		WRITE_LE_UINT16(buffer + TG_RES_V1_2_12_TABLE_OWNED_OFFSET, 1);
+		WRITE_LE_UINT32(buffer, tableHeaderSize);
+		if (_engine->is32Bit())
+			WRITE_LE_UINT32(buffer + TG_RES_V2_0_6_TABLE_OWNED_OFFSET, 1);
+		else
+			WRITE_LE_UINT16(buffer + TG_RES_V1_2_12_TABLE_OWNED_OFFSET, 1);
 	}
 
 	if (outSize)
@@ -2220,6 +2330,17 @@ uint16 ResourceLibrary_v1_2_4::resGetEntryId(uint16 file) {
 		return 0;
 
 	return READ_LE_UINT16(record->fullHeader + TG_RES_V2_0_2_HEADER_ENTRY_ID_OFFSET);
+}
+
+uint32 ResourceLibrary_v1_2_4::resGetMaxScrMsg(uint16 file) {
+	ResourceFile *record = findFile(file, "resGetMaxScrMsg");
+	if (!record)
+		return 0;
+
+	if (record->maxScriptMessage != 0)
+		return record->maxScriptMessage;
+
+	return TG_RES_V2_0_6_DEFAULT_MAX_SCRIPT_MESSAGE;
 }
 
 byte *ResourceLibrary_v1_2_4::loadBitmapRecord(ResourceFile *record, Common::File *stream, uint32 size, uint32 *outSize) {

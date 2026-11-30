@@ -32,7 +32,7 @@
 
 namespace Topgun {
 
-void TopgunEngine_v1_2::pushExpressionValue(uint16 value) {
+void TopgunEngine_v1_2::pushExpressionValue(int32 value) {
 	if (_expressionStackPointer >= TG_SCRIPT_V1_2_EXPRESSION_STACK_SIZE) {
 		warning("TopgunEngine_v1_2::pushExpressionValue(): the expression stack is full");
 		return;
@@ -42,7 +42,12 @@ void TopgunEngine_v1_2::pushExpressionValue(uint16 value) {
 	_expressionStackPointer++;
 }
 
-uint16 TopgunEngine_v1_2::evaluateExpression(const byte *expression) {
+void TopgunEngine_v1_2::copyStackWords(uint32 first, uint16 *words) const {
+	for (uint32 i = 0; i < TG_SCRIPT_V1_2_EXPRESSION_STACK_SIZE; i++)
+		words[i] = (first + i < TG_SCRIPT_V1_2_EXPRESSION_STACK_SIZE) ? (uint16)_expressionStack[first + i] : 0;
+}
+
+int32 TopgunEngine_v1_2::evaluateExpression(const byte *expression) {
 	uint16 base = _expressionStackPointer;
 	const byte *token = expression;
 
@@ -66,7 +71,7 @@ uint16 TopgunEngine_v1_2::evaluateExpression(const byte *expression) {
 			break;
 
 		case 2:
-			pushExpressionValue(_variableTable[variableIndex(READ_LE_UINT16(token))]);
+			pushExpressionValue(variableSlot(variableIndex(READ_LE_UINT16(token))));
 			token += 2;
 			break;
 
@@ -304,7 +309,7 @@ uint16 TopgunEngine_v1_2::evaluateExpression(const byte *expression) {
 	}
 
 	_expressionStackPointer = base;
-	return _expressionStack[base];
+	return wrapValue(_expressionStack[base]);
 }
 
 void TopgunEngine_v1_2::exprCallBuiltinFunction(const byte *token) {
@@ -377,12 +382,12 @@ bool TopgunEngine_v1_2::exprCallScript(const byte *token) {
 			continue;
 		}
 
-		_variableTable[index] = _expressionStack[_expressionStackPointer];
+		setVariableSlot((uint16)index, _expressionStack[_expressionStackPointer]);
 	}
 
 	_argumentFrame -= frameSlots;
 
-	uint16 savedResult = _scriptResult;
+	int32 savedResult = _scriptResult;
 	_scriptResult = 0;
 
 	if (_version >= kVersionV1_2_3_1) {
@@ -532,7 +537,9 @@ void TopgunEngine_v1_2::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		if (!isRecordIndexValid(sprite, "evaluateBuiltinFunction"))
 			break;
 
-		spriteLib()->spriteSendMessage(_records[sprite].handle, argc, &_expressionStack[_expressionStackPointer + 1]);
+		uint16 words[TG_SCRIPT_V1_2_EXPRESSION_STACK_SIZE];
+		copyStackWords(_expressionStackPointer + 1, words);
+		spriteLib()->spriteSendMessage(_records[sprite].handle, argc, words);
 
 		if (_version >= kVersionV1_2_3_1)
 			_expressionStackPointer--;
@@ -553,7 +560,9 @@ void TopgunEngine_v1_2::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		if (!isRecordIndexValid(sprite, "evaluateBuiltinFunction"))
 			break;
 
-		static_cast<SpriteLibrary_v1_2_4 *>(spriteLib())->spritePostMessage(_records[sprite].handle, argc, &_expressionStack[_expressionStackPointer + 1]);
+		uint16 words[TG_SCRIPT_V1_2_EXPRESSION_STACK_SIZE];
+		copyStackWords(_expressionStackPointer + 1, words);
+		static_cast<SpriteLibrary_v1_2_4 *>(spriteLib())->spritePostMessage(_records[sprite].handle, argc, words);
 		_expressionStackPointer--;
 		break;
 	}
@@ -1034,7 +1043,9 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		if (!isRecordIndexValid(sprite, "evaluateBuiltinFunction"))
 			break;
 
-		spriteLib()->spriteSendMessage(_records[sprite].handle, argc, &_expressionStack[_expressionStackPointer + 1]);
+		uint16 words[TG_SCRIPT_V1_2_EXPRESSION_STACK_SIZE];
+		copyStackWords(_expressionStackPointer + 1, words);
+		spriteLib()->spriteSendMessage(_records[sprite].handle, argc, words);
 		_expressionStackPointer--;
 		break;
 	}
@@ -1049,7 +1060,9 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		if (!isRecordIndexValid(sprite, "evaluateBuiltinFunction"))
 			break;
 
-		spriteLib()->spritePostMessage(_records[sprite].handle, argc, &_expressionStack[_expressionStackPointer + 1]);
+		uint16 words[TG_SCRIPT_V1_2_EXPRESSION_STACK_SIZE];
+		copyStackWords(_expressionStackPointer + 1, words);
+		spriteLib()->spritePostMessage(_records[sprite].handle, argc, words);
 		_expressionStackPointer--;
 		break;
 	}

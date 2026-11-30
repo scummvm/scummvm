@@ -148,7 +148,7 @@ EnginePluginHost::~EnginePluginHost() {
 }
 
 uint16 *EnginePluginHost::variableTable() {
-	return _engine->_variableTable;
+	return _engine->_variableTable.words;
 }
 
 void EnginePluginHost::setScriptTimer(uint16 timerId, uint32 delay, uint16 script) {
@@ -1040,7 +1040,9 @@ void TopgunEngine_v1_2::exprCallPluginFunction(uint16 function, uint16 count) {
 		return;
 	}
 
-	_expressionStack[_expressionStackPointer - 1] = plugin->callFunction(_pluginFunctions[function].function, &_expressionStack[_expressionStackPointer], count);
+	uint16 words[TG_SCRIPT_V1_2_EXPRESSION_STACK_SIZE];
+	copyStackWords(_expressionStackPointer, words);
+	_expressionStack[_expressionStackPointer - 1] = plugin->callFunction(_pluginFunctions[function].function, words, count);
 }
 
 bool TopgunEngine_v1_2::callMessageFilter(uint16 message, uint16 wParam, uint16 lParamLow, uint16 lParamHigh) {
@@ -1049,13 +1051,13 @@ bool TopgunEngine_v1_2::callMessageFilter(uint16 message, uint16 wParam, uint16 
 
 bool TopgunEngine_v1_2::callScriptHook(uint16 script) {
 	if (_argumentFrame >= TG_HOST_V1_2_3_1_HOOK_ARGUMENTS - 1)
-		return _scriptHook->scriptHook(script, &_variableTable[_argumentFrame]);
+		return _scriptHook->scriptHook(script, &_variableTable.words[_argumentFrame]);
 
 	warning("TopgunEngine_v1_2::callScriptHook(): the argument frame %d is too close to the first variable", _argumentFrame);
 
 	uint16 arguments[TG_HOST_V1_2_3_1_HOOK_ARGUMENTS] = {};
 	for (uint16 i = 0; i <= _argumentFrame; i++)
-		arguments[TG_HOST_V1_2_3_1_HOOK_ARGUMENTS - 1 - i] = _variableTable[_argumentFrame - i];
+		arguments[TG_HOST_V1_2_3_1_HOOK_ARGUMENTS - 1 - i] = _variableTable.words[_argumentFrame - i];
 
 	return _scriptHook->scriptHook(script, &arguments[TG_HOST_V1_2_3_1_HOOK_ARGUMENTS - 1]);
 }

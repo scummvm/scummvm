@@ -591,7 +591,7 @@ uint16 TopgunEngine_v1_2::postMouseEventScript(uint16 code) {
 		WRITE_LE_UINT16(record + 6, (uint16)(code - ((_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_LITERAL_BIAS : TG_HOST_V1_2_LITERAL_BIAS)));
 		record[5] = 1;
 
-		uint16 saved = _scriptResult;
+		int32 saved = _scriptResult;
 		_scriptResult = 0;
 		o_callScript(record);
 
@@ -1622,7 +1622,7 @@ void TopgunEngine_v1_2::togglePauseState() {
 				WRITE_LE_UINT16(record + 5, (uint16)((_gamePaused ? 0 : 1) - TG_HOST_V1_2_LITERAL_BIAS));
 			}
 
-			uint16 savedResult = _scriptResult;
+			int32 savedResult = _scriptResult;
 
 			if (_version >= kVersionV1_2_7)
 				_scriptResult = 0;
@@ -1663,7 +1663,7 @@ uint16 TopgunEngine_v1_2_4::postKeyHookScript(uint16 vk) {
 	WRITE_LE_UINT16(record + 6, (uint16)(vk - TG_HOST_V1_2_4_LITERAL_BIAS));
 	record[5] = 1;
 
-	uint16 saved = _scriptResult;
+	int32 saved = _scriptResult;
 	_scriptResult = 0;
 	o_callScript(record);
 
@@ -1686,7 +1686,7 @@ uint16 TopgunEngine_v1_2_4::runScriptHookWithArg(uint16 script, uint16 argument)
 		record[5] = 1;
 	}
 
-	uint16 saved = _scriptResult;
+	int32 saved = _scriptResult;
 	_scriptResult = 0;
 
 	if (_version >= kVersionV2_0)
@@ -1723,7 +1723,7 @@ void TopgunEngine_v1_2_4::callRubberBandScript() {
 	WRITE_LE_UINT16(record + 12, (uint16)(_captureDragEnd.y - TG_HOST_V1_2_4_LITERAL_BIAS));
 	record[5] = 4;
 
-	uint16 saved = _scriptResult;
+	int32 saved = _scriptResult;
 	_scriptResult = 0;
 	o_callScript(record);
 	_scriptResult = saved;
@@ -2463,8 +2463,8 @@ bool TopgunEngine_v1_2_4::mouseAsStickMessage(Common::Point point, uint16 messag
 
 	if (message == kMsgV1_2MouseMove) {
 		transformPointForDisplayZoom(point);
-		_variableTable[TG_HOST_V1_2_4_VARIABLE_MOUSE_X] = (uint16)point.x;
-		_variableTable[TG_HOST_V1_2_4_VARIABLE_MOUSE_Y] = (uint16)point.y;
+		setVariableSlot(TG_HOST_V1_2_4_VARIABLE_MOUSE_X, (uint16)point.x);
+		setVariableSlot(TG_HOST_V1_2_4_VARIABLE_MOUSE_Y, (uint16)point.y);
 
 		if (_mouseStickDeadRect.contains(point.x, point.y)) {
 			code = 0;
@@ -2475,8 +2475,8 @@ bool TopgunEngine_v1_2_4::mouseAsStickMessage(Common::Point point, uint16 messag
 				point = computeRayRectIntersection(angle, 0, 0,
 					_mouseStickOuterRect.left + TG_DEVICE_V1_2_4_STICK_RAY_MARGIN, _mouseStickOuterRect.top + TG_DEVICE_V1_2_4_STICK_RAY_MARGIN,
 					_mouseStickOuterRect.right - TG_DEVICE_V1_2_4_STICK_RAY_MARGIN, _mouseStickOuterRect.bottom - TG_DEVICE_V1_2_4_STICK_RAY_MARGIN);
-				_variableTable[TG_HOST_V1_2_4_VARIABLE_MOUSE_X] = (uint16)point.x;
-				_variableTable[TG_HOST_V1_2_4_VARIABLE_MOUSE_Y] = (uint16)point.y;
+				setVariableSlot(TG_HOST_V1_2_4_VARIABLE_MOUSE_X, (uint16)point.x);
+				setVariableSlot(TG_HOST_V1_2_4_VARIABLE_MOUSE_Y, (uint16)point.y);
 				g_system->warpMouse(point.x + display()->viewportOrigin().x, point.y + display()->viewportOrigin().y);
 			}
 
@@ -2521,8 +2521,8 @@ void TopgunEngine_v1_2_4::resetMouseStick(byte value) {
 	_mouseStickDeadRect.grow(deadInflate);
 	_mouseStickOuterRect.grow(outerInflate);
 	_mouseStickCode = 0;
-	_variableTable[TG_HOST_V1_2_4_VARIABLE_MOUSE_X] = 0;
-	_variableTable[TG_HOST_V1_2_4_VARIABLE_MOUSE_Y] = 0;
+	setVariableSlot(TG_HOST_V1_2_4_VARIABLE_MOUSE_X, 0);
+	setVariableSlot(TG_HOST_V1_2_4_VARIABLE_MOUSE_Y, 0);
 	g_system->warpMouse(display()->viewportOrigin().x, display()->viewportOrigin().y);
 }
 

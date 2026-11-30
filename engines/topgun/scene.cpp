@@ -193,6 +193,9 @@ SceneEntry_v1_2 *TopgunEngine_v1_2::findOrCreateSceneEntry(const Common::String 
 	else if (_version >= kVersionV1_2_3_2)
 		nameSize = TG_HOST_V1_2_4_SCENE_NAME_SIZE;
 
+	if (is32Bit())
+		nameSize = TG_HOST_V2_0_6_SCENE_NAME_SIZE;
+
 	_currentSceneIndex = 0;
 
 	if (!_sceneEntries.empty()) {
@@ -209,7 +212,11 @@ SceneEntry_v1_2 *TopgunEngine_v1_2::findOrCreateSceneEntry(const Common::String 
 
 		entry.stringCount = resourceLib()->resCountStrings(_file);
 		if (entry.stringCount != 0) {
-			entry.strings = utilsLibrary()->tgMalloc(entry.stringCount * TG_HOST_V1_2_STRING_SLOT_SIZE, 1);
+			uint32 slotSize = TG_HOST_V1_2_STRING_SLOT_SIZE;
+			if (is32Bit())
+				slotSize = TG_HOST_V2_0_6_STRING_SLOT_SIZE;
+
+			entry.strings = utilsLibrary()->tgMalloc(entry.stringCount * slotSize, 1);
 			if (!entry.strings)
 				return nullptr;
 		}
@@ -233,11 +240,14 @@ SceneEntry_v1_2 *TopgunEngine_v1_2::findOrCreateSceneEntry(const Common::String 
 		numSceneVariables = TG_HOST_V1_2_4_NUM_SCENE_VARIABLES;
 	else if (_version >= kVersionV1_2_3)
 		numSceneVariables = TG_HOST_V1_2_3_NUM_SCENE_VARIABLES;
-	uint32 variablesSize = numSceneVariables * sizeof(uint16);
+	uint32 variableSize = sizeof(uint16);
+	if (is32Bit())
+		variableSize = sizeof(uint32);
+	uint32 variablesSize = numSceneVariables * variableSize;
 
 	memmove(_currentSceneName, current.name, nameSize);
-	memmove(_variableTable, current.variables, variablesSize);
-	spriteLib()->spriteSetVarTable(_variableTable);
+	memmove(&_variableTable, &current.variables, variablesSize);
+	spriteLib()->spriteSetVarTable(_variableTable.words);
 	return &current;
 }
 
@@ -397,12 +407,18 @@ void TopgunEngine_v1_2::switchToNextScene(const char *name) {
 	else if (_version >= kVersionV1_2_3_2)
 		nameSize = TG_HOST_V1_2_4_SCENE_NAME_SIZE;
 
+	if (is32Bit())
+		nameSize = TG_HOST_V2_0_6_SCENE_NAME_SIZE;
+
 	uint32 numSceneVariables = TG_HOST_V1_2_NUM_SCENE_VARIABLES;
 	if (_version >= kVersionV1_2_3_2)
 		numSceneVariables = TG_HOST_V1_2_4_NUM_SCENE_VARIABLES;
 	else if (_version >= kVersionV1_2_3)
 		numSceneVariables = TG_HOST_V1_2_3_NUM_SCENE_VARIABLES;
-	uint32 variablesSize = numSceneVariables * sizeof(uint16);
+	uint32 variableSize = sizeof(uint16);
+	if (is32Bit())
+		variableSize = sizeof(uint32);
+	uint32 variablesSize = numSceneVariables * variableSize;
 
 	if (_version >= kVersionV1_2_12 && _version < kVersionV2_0_1)
 		static_cast<TopgunEngine_v1_2_4 *>(this)->notifyPluginsLifecycleEvent(kPluginSceneSwitching, name);
@@ -413,7 +429,7 @@ void TopgunEngine_v1_2::switchToNextScene(const char *name) {
 	if (_currentSceneIndex < _sceneEntries.size()) {
 		SceneEntry_v1_2 &current = _sceneEntries[_currentSceneIndex];
 		memmove(current.name, _currentSceneName, nameSize);
-		memmove(current.variables, _variableTable, variablesSize);
+		memmove(&current.variables, &_variableTable, variablesSize);
 	} else {
 		warning("TopgunEngine_v1_2::switchToNextScene(): scene index %d is out of range", _currentSceneIndex);
 	}
@@ -587,8 +603,8 @@ bool TopgunEngine_v1_2::loadInitialScene(const Common::String &name) {
 
 	Common::Point cursor = g_system->getEventManager()->getMousePos();
 	if (_version >= kVersionV1_2_3_2) {
-		writeVariable(TG_HOST_V1_2_4_VARIABLE_MOUSE_X, (uint16)(cursor.x - display()->viewportOrigin().x));
-		writeVariable(TG_HOST_V1_2_4_VARIABLE_MOUSE_Y, (uint16)(cursor.y - display()->viewportOrigin().y));
+		writeVariable(TG_HOST_V1_2_4_VARIABLE_MOUSE_X, wrapValue(cursor.x - display()->viewportOrigin().x));
+		writeVariable(TG_HOST_V1_2_4_VARIABLE_MOUSE_Y, wrapValue(cursor.y - display()->viewportOrigin().y));
 	} else if (_version >= kVersionV1_2_3) {
 		writeVariable(TG_HOST_V1_2_3_VARIABLE_MOUSE_X, (uint16)(cursor.x - display()->viewportOrigin().x));
 		writeVariable(TG_HOST_V1_2_3_VARIABLE_MOUSE_Y, (uint16)(cursor.y - display()->viewportOrigin().y));
@@ -786,6 +802,9 @@ bool TopgunEngine_v1_2::openResourceFileAndInit(const Common::String &name) {
 		if (_version >= kVersionV2_0_2)
 			_entryScriptId = library->resGetEntryId(_file);
 
+		if (_version >= kVersionV2_0_6)
+			_lastBuiltinCode = library->resGetMaxScrMsg(_file);
+
 		_numResources = library->resCountResources(_file, &newer->_numFileResources);
 	} else {
 		if (_version >= kVersionV1_2_1)
@@ -974,15 +993,23 @@ char *TopgunEngine_v1_2::getStringFromId(uint16 id) {
 	if (entry.stringCount <= slot)
 		return nullptr;
 
-	return (char *)entry.strings + slot * TG_HOST_V1_2_STRING_SLOT_SIZE;
+	uint32 slotSize = TG_HOST_V1_2_STRING_SLOT_SIZE;
+	if (is32Bit())
+		slotSize = TG_HOST_V2_0_6_STRING_SLOT_SIZE;
+
+	return (char *)entry.strings + slot * slotSize;
 }
 
 uint32 TopgunEngine_v1_2::getStringRoom(uint16 id) {
 	if ((id & TG_HOST_V1_2_STRING_ID_CONSTANT) != 0)
 		return resourceLib()->resGetConstStrRoom(_file, id & TG_HOST_V1_2_STRING_ID_MASK);
 
+	uint32 slotSize = TG_HOST_V1_2_STRING_SLOT_SIZE;
+	if (is32Bit())
+		slotSize = TG_HOST_V2_0_6_STRING_SLOT_SIZE;
+
 	uint16 slot = (id & TG_HOST_V1_2_STRING_ID_MASK) - 1;
-	return (uint32)(_sceneEntries[_currentSceneIndex].stringCount - slot) * TG_HOST_V1_2_STRING_SLOT_SIZE;
+	return (uint32)(_sceneEntries[_currentSceneIndex].stringCount - slot) * slotSize;
 }
 
 } // End of namespace Topgun

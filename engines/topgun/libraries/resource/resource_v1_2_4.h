@@ -178,6 +178,32 @@
 #define TG_RES_V2_0_2_HEADER_BUILD_TYPE_OFFSET      0x126
 #define TG_RES_V2_0_2_HEADER_KEY_TABLE_OFFSET       0x12A
 
+// Container header of runtime 2.0.6
+#define TG_RES_V2_0_6_FORMAT_VERSION                 0x102
+#define TG_RES_V2_0_6_HEADER_LIMITS_OFFSET           0x5C
+#define TG_RES_V2_0_6_HEADER_CHUNK_COUNT_OFFSET      0x11C
+#define TG_RES_V2_0_6_HEADER_MAX_FADE_OFFSET         0x120
+#define TG_RES_V2_0_6_HEADER_MAX_TRANS_OFFSET        0x124
+#define TG_RES_V2_0_6_HEADER_EXTRA_SLOTS_OFFSET      0x128
+#define TG_RES_V2_0_6_HEADER_STRING_COUNT_OFFSET     0x12C
+#define TG_RES_V2_0_6_HEADER_VARIABLE_COUNT_OFFSET   0x130
+#define TG_RES_V2_0_6_HEADER_MAX_SCRIPT_MESSAGE_OFFSET 0x134
+#define TG_RES_V2_0_6_HEADER_BUILD_TYPE_OFFSET       0x158
+#define TG_RES_V2_0_6_HEADER_KEY_TABLE_OFFSET        0x164
+#define TG_RES_V2_0_6_KEY_COUNT                      15
+#define TG_RES_V2_0_6_DEFAULT_MAX_SCRIPT_MESSAGE     268
+
+// Packed container header of format 2
+#define TG_RES_V2_0_6_PACKED_HEADER_SIZE             0x1B0
+#define TG_RES_V2_0_6_PACKED_HEADER_BUILD_TYPE_OFFSET 0x134
+#define TG_RES_V2_0_6_PACKED_HEADER_FLAG_BYTES       4
+#define TG_RES_V2_0_6_PACKED_HEADER_KEY_TABLE_OFFSET 0x138
+
+// Variable pairs and table resources of runtime 2.0.6
+#define TG_RES_V2_0_6_VARIABLE_PAIR_SIZE             8
+#define TG_RES_V2_0_6_TABLE_HEADER_SIZE              0x3C
+#define TG_RES_V2_0_6_TABLE_OWNED_OFFSET             8
+
 // Stored bitmap records of runtime 2.0.2
 #define TG_RES_V2_0_2_STORED_BITMAP_HEADER_SIZE     0x0C
 #define TG_RES_V2_0_2_STORED_BITMAP_HEIGHT_OFFSET   2
@@ -239,6 +265,7 @@ public:
 	uint32 resGetOffset(uint16 file, uint16 index);
 	uint32 resReadResourceData(uint16 file, uint16 index, byte *buffer, uint32 count, uint32 offset);
 	uint16 resGetEntryId(uint16 file);
+	uint32 resGetMaxScrMsg(uint16 file);
 	byte *resExpandBitmapRec(uint16 file, const byte *header, const byte *data);
 	uint16 resLoadResources(uint16 file, uint16 *ids, uint16 count);
 
@@ -256,6 +283,7 @@ protected:
 	bool openSegmentFiles(ResourceFile *record, const Common::String &path);
 	void closeSegmentFiles(ResourceFile *record);
 	bool readResourceFileHeader(ResourceFile *file) override;
+	bool readPackedResourceHeaderV2(ResourceFile *file, uint16 count);
 	bool loadIndexPages(ResourceFile *record);
 	bool loadNamedEntryTableKeyResource(uint16 file, ResourceFile *record);
 	bool loadNameTableKeyResource(uint16 file, ResourceFile *record);

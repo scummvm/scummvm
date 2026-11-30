@@ -87,10 +87,10 @@ protected:
 		byte *extra;
 		uint16 magic;
 		uint16 version;
-		uint16 entryCount;
+		uint32 entryCount;
 		uint16 dwordCount;
 		uint16 nameBlockSize;
-		uint16 variableCount;
+		uint32 variableCount;
 		uint16 extraSize;
 		uint32 callbackCounter;
 		int32 callbackInterval;

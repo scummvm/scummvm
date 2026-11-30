@@ -54,7 +54,7 @@ bool TopgunEngine_v1_2::o_callScript(const byte *record) {
 					continue;
 				}
 
-				_variableTable[destination - i] = value;
+				_variableTable.words[destination - i] = value;
 			}
 		}
 
@@ -72,14 +72,14 @@ bool TopgunEngine_v1_2::o_callScript(const byte *record) {
 		if (_version >= kVersionV1_2_2)
 			frame = TG_SCRIPT_V1_2_2_ARGUMENT_FRAME_VARIABLE;
 
-		memcpy(saved, &_variableTable[frame], sizeof(saved));
+		memcpy(saved, &_variableTable.words[frame], sizeof(saved));
 
 		for (uint16 i = 0; i < record[4]; i++)
-			_variableTable[frame + i] = operandValue(READ_LE_UINT16(record + TG_SCRIPT_V1_2_CALL_HEADER_SIZE + 2 * i));
+			_variableTable.words[frame + i] = operandValue(READ_LE_UINT16(record + TG_SCRIPT_V1_2_CALL_HEADER_SIZE + 2 * i));
 
 		bool result = runScriptResource(READ_LE_UINT16(record + 2));
 
-		memcpy(&_variableTable[frame], saved, sizeof(saved));
+		memcpy(&_variableTable.words[frame], saved, sizeof(saved));
 		return result;
 	}
 
@@ -947,7 +947,7 @@ void TopgunEngine_v1_2::o_getSpriteElementIds(const byte *record) {
 	if (firstVariable >= TG_HOST_V1_2_TABLE_SIZE)
 		warning("TopgunEngine_v1_2::o_getSpriteElementIds(): variable %d is out of range", firstVariable);
 	else
-		_variableTable[firstVariable] = 0;
+		setVariableSlot(firstVariable, 0);
 
 	if (!isResourceObjectLoaded(READ_LE_UINT16(record + 2), spriteType))
 		return;

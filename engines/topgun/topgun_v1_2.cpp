@@ -66,6 +66,7 @@ TopgunEngine_v1_2::TopgunEngine_v1_2(OSystem *syst, const ADGameDescription *gam
 			memcpy(_keyboardSetKeys[i], keys[i], sizeof(keys[i]));
 	}
 
+	memset(&_variableTable, 0, sizeof(_variableTable));
 	memset(_currentSceneName, 0, sizeof(_currentSceneName));
 
 	if (version >= kVersionV1_2_3)
@@ -114,7 +115,7 @@ void TopgunEngine_v1_2::spriteMessageService(byte *record, uint16 spriteId) {
 		if (_version >= kVersionV1_2_3)
 			variable = TG_HOST_V1_2_3_VARIABLE_EVENT_PARAMETER;
 
-		_variableTable[variable] = operandValue(spriteId);
+		_variableTable.words[variable] = operandValue(spriteId);
 	}
 
 	spriteMessageService(record);
@@ -135,7 +136,28 @@ uint16 TopgunEngine_v1_2::variableIndex(uint16 operand) const {
 	return (uint16)index;
 }
 
-uint16 TopgunEngine_v1_2::operandValue(uint16 operand) const {
+int32 TopgunEngine_v1_2::variableSlot(uint16 index) const {
+	if (is32Bit())
+		return (int32)_variableTable.longs[index];
+
+	return _variableTable.words[index];
+}
+
+void TopgunEngine_v1_2::setVariableSlot(uint16 index, int32 value) {
+	if (is32Bit())
+		_variableTable.longs[index] = (uint32)value;
+	else
+		_variableTable.words[index] = (uint16)value;
+}
+
+int32 TopgunEngine_v1_2::wrapValue(int32 value) const {
+	if (is32Bit())
+		return value;
+
+	return (uint16)value;
+}
+
+int32 TopgunEngine_v1_2::operandValue(uint16 operand) const {
 	if (_version >= kVersionV2_0)
 		return operand;
 
@@ -144,10 +166,10 @@ uint16 TopgunEngine_v1_2::operandValue(uint16 operand) const {
 	if (operand > lastOperand)
 		return (uint16)(operand + ((_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_LITERAL_BIAS : TG_HOST_V1_2_LITERAL_BIAS));
 
-	return _variableTable[variableIndex(operand)];
+	return _variableTable.words[variableIndex(operand)];
 }
 
-uint16 TopgunEngine_v1_2::readVariable(uint16 index) const {
+int32 TopgunEngine_v1_2::readVariable(uint16 index) const {
 	uint16 lastOperand = (_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_LAST_OPERAND_INDEX : TG_HOST_V1_2_VARIABLE_LAST_INDEX;
 
 	if (_version >= kVersionV2_0)
@@ -158,10 +180,10 @@ uint16 TopgunEngine_v1_2::readVariable(uint16 index) const {
 		return 0;
 	}
 
-	return _variableTable[variableIndex(index)];
+	return variableSlot(variableIndex(index));
 }
 
-void TopgunEngine_v1_2::writeVariable(uint16 index, uint16 value) {
+void TopgunEngine_v1_2::writeVariable(uint16 index, int32 value) {
 	uint16 lastOperand = (_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_LAST_OPERAND_INDEX : TG_HOST_V1_2_VARIABLE_LAST_INDEX;
 
 	if (_version >= kVersionV2_0)
@@ -172,7 +194,7 @@ void TopgunEngine_v1_2::writeVariable(uint16 index, uint16 value) {
 		return;
 	}
 
-	_variableTable[variableIndex(index)] = value;
+	setVariableSlot(variableIndex(index), value);
 }
 
 uint16 TopgunEngine_v1_2::operandAddress(uint16 operand) const {
@@ -191,7 +213,7 @@ uint16 TopgunEngine_v1_2::operandAddress(uint16 operand) const {
 	return (uint16)(tableAddress + 2 * variableIndex(operand));
 }
 
-uint16 TopgunEngine_v1_2::readAddress(uint16 address) const {
+int32 TopgunEngine_v1_2::readAddress(uint16 address) const {
 	uint16 tableAddress = TG_SCRIPT_V1_2_3_TABLE_ADDRESS;
 	if (_version >= kVersionV2_0_1)
 		tableAddress = TG_SCRIPT_V2_0_1_TABLE_ADDRESS;
@@ -211,10 +233,10 @@ uint16 TopgunEngine_v1_2::readAddress(uint16 address) const {
 		return 0;
 	}
 
-	return _variableTable[index];
+	return variableSlot(index);
 }
 
-void TopgunEngine_v1_2::writeAddress(uint16 address, uint16 value) {
+void TopgunEngine_v1_2::writeAddress(uint16 address, int32 value) {
 	uint16 tableAddress = TG_SCRIPT_V1_2_3_TABLE_ADDRESS;
 	if (_version >= kVersionV2_0_1)
 		tableAddress = TG_SCRIPT_V2_0_1_TABLE_ADDRESS;
@@ -234,7 +256,7 @@ void TopgunEngine_v1_2::writeAddress(uint16 address, uint16 value) {
 		return;
 	}
 
-	_variableTable[index] = value;
+	setVariableSlot(index, value);
 }
 
 bool TopgunEngine_v1_2::postMessage(uint16 id, uint16 param, uint32 data) {
@@ -333,19 +355,23 @@ bool TopgunEngine_v1_2::resourceVariableCallback(uint16 id, uint16 value, const 
 		return true;
 	}
 
-	_sceneEntries[_currentSceneIndex].variables[id] = value;
+	_sceneEntries[_currentSceneIndex].variables.words[id] = value;
 	return true;
 }
 
-bool TopgunEngine_v1_2::resourceVariablePairCallback(uint16 id, uint16 value) {
+bool TopgunEngine_v1_2::resourceVariablePairCallback(uint32 id, uint32 value) {
 	uint16 numSceneVariables = (_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_NUM_SCENE_VARIABLES : TG_HOST_V1_2_3_NUM_SCENE_VARIABLES;
 
 	if (_currentSceneIndex >= _sceneEntries.size() || id >= numSceneVariables) {
-		warning("TopgunEngine_v1_2::resourceVariablePairCallback(): variable %d is out of range", id);
+		warning("TopgunEngine_v1_2::resourceVariablePairCallback(): variable %u is out of range", id);
 		return true;
 	}
 
-	_sceneEntries[_currentSceneIndex].variables[id] = value;
+	if (is32Bit())
+		_sceneEntries[_currentSceneIndex].variables.longs[id] = value;
+	else
+		_sceneEntries[_currentSceneIndex].variables.words[id] = (uint16)value;
+
 	return true;
 }
 

@@ -736,7 +736,7 @@ bool TopgunEngine_v1_2::pushScriptArguments(uint16 count, const byte *arguments)
 			return false;
 		}
 
-		memmove(&_variableTable[TG_SCRIPT_V1_2_ARGUMENT_STACK_VARIABLE + _scriptArgStackOffset], &_variableTable[TG_SCRIPT_V1_2_ARGUMENT_FRAME_VARIABLE], _scriptArgCount * sizeof(uint16));
+		memmove(&_variableTable.words[TG_SCRIPT_V1_2_ARGUMENT_STACK_VARIABLE + _scriptArgStackOffset], &_variableTable.words[TG_SCRIPT_V1_2_ARGUMENT_FRAME_VARIABLE], _scriptArgCount * sizeof(uint16));
 		_scriptArgStackOffset += _scriptArgCount;
 
 		if (_scriptArgStackOffset > TG_SCRIPT_V1_2_ARGUMENT_STACK_SIZE)
@@ -746,7 +746,7 @@ bool TopgunEngine_v1_2::pushScriptArguments(uint16 count, const byte *arguments)
 	_scriptArgCount = count;
 
 	for (uint16 i = 0; i < count; i++)
-		_variableTable[TG_SCRIPT_V1_2_ARGUMENT_FRAME_VARIABLE + i] = operandValue(READ_LE_UINT16(arguments + 2 * i));
+		_variableTable.words[TG_SCRIPT_V1_2_ARGUMENT_FRAME_VARIABLE + i] = operandValue(READ_LE_UINT16(arguments + 2 * i));
 
 	return true;
 }
@@ -761,7 +761,7 @@ void TopgunEngine_v1_2::popScriptArguments() {
 	}
 
 	_scriptArgStackOffset -= _scriptArgCount;
-	memmove(&_variableTable[TG_SCRIPT_V1_2_ARGUMENT_FRAME_VARIABLE], &_variableTable[TG_SCRIPT_V1_2_ARGUMENT_STACK_VARIABLE + _scriptArgStackOffset], _scriptArgCount * sizeof(uint16));
+	memmove(&_variableTable.words[TG_SCRIPT_V1_2_ARGUMENT_FRAME_VARIABLE], &_variableTable.words[TG_SCRIPT_V1_2_ARGUMENT_STACK_VARIABLE + _scriptArgStackOffset], _scriptArgCount * sizeof(uint16));
 }
 
 uint16 TopgunEngine_v1_2::countScriptListEntries(uint16 listId) {

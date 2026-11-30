@@ -44,6 +44,7 @@
 #define TG_HOST_V1_2_4_NUM_SCENE_VARIABLES       5001
 #define TG_HOST_V1_2_4_SCENE_NAME_SIZE           14
 #define TG_HOST_V1_2_6_SCENE_NAME_SIZE           16
+#define TG_HOST_V2_0_6_SCENE_NAME_SIZE           256
 #define TG_HOST_V1_2_FIRST_CLEARED_VARIABLE      401
 #define TG_HOST_V1_2_NUM_CLEARED_VARIABLES       114
 #define TG_HOST_V1_2_VARIABLE_MOUSE_BUTTON       401
@@ -87,6 +88,7 @@
 
 // Scenes and strings
 #define TG_HOST_V1_2_STRING_SLOT_SIZE            128
+#define TG_HOST_V2_0_6_STRING_SLOT_SIZE          256
 #define TG_HOST_V1_2_STRING_ID_MASK              0x7FFF
 #define TG_HOST_V1_2_STRING_ID_CONSTANT          0x8000
 #define TG_HOST_V1_2_CONTAINER_TITLE_SIZE        0x4E
@@ -662,18 +664,28 @@ struct TextFont_v1_2 {
 	}
 };
 
+union VariableTable_v1_2 {
+	uint16 words[TG_HOST_V1_2_TABLE_SIZE];
+	uint32 longs[TG_HOST_V1_2_TABLE_SIZE];
+};
+
+union SceneVariables_v1_2 {
+	uint16 words[TG_HOST_V1_2_4_NUM_SCENE_VARIABLES];
+	uint32 longs[TG_HOST_V1_2_4_NUM_SCENE_VARIABLES];
+};
+
 struct SceneEntry_v1_2 {
-	char name[TG_HOST_V1_2_6_SCENE_NAME_SIZE];
-	uint16 variables[TG_HOST_V1_2_4_NUM_SCENE_VARIABLES];
-	uint16 stringCount;
+	char name[TG_HOST_V2_0_6_SCENE_NAME_SIZE];
+	SceneVariables_v1_2 variables;
+	uint32 stringCount;
 	byte *strings;
 
 	SceneEntry_v1_2() : stringCount(0), strings(nullptr) {
-		for (int i = 0; i < TG_HOST_V1_2_6_SCENE_NAME_SIZE; i++)
+		for (int i = 0; i < TG_HOST_V2_0_6_SCENE_NAME_SIZE; i++)
 			name[i] = 0;
 
 		for (int i = 0; i < TG_HOST_V1_2_4_NUM_SCENE_VARIABLES; i++)
-			variables[i] = 0;
+			variables.longs[i] = 0;
 	}
 };
 
@@ -830,12 +842,15 @@ protected:
 
 	// Operands
 	uint16 variableIndex(uint16 operand) const;
-	uint16 operandValue(uint16 operand) const;
-	uint16 readVariable(uint16 index) const;
-	void writeVariable(uint16 index, uint16 value);
+	int32 operandValue(uint16 operand) const;
+	int32 readVariable(uint16 index) const;
+	void writeVariable(uint16 index, int32 value);
 	uint16 operandAddress(uint16 operand) const;
-	uint16 readAddress(uint16 address) const;
-	void writeAddress(uint16 address, uint16 value);
+	int32 readAddress(uint16 address) const;
+	void writeAddress(uint16 address, int32 value);
+	int32 variableSlot(uint16 index) const;
+	void setVariableSlot(uint16 index, int32 value);
+	int32 wrapValue(int32 value) const;
 
 	bool isRecordIndexValid(uint16 index, const char *caller) const {
 		if (!_records || index >= _numResources) {
@@ -857,7 +872,7 @@ protected:
 	void resourceSendMessage(uint16 window, uint16 message);
 	bool resourceEnumCallback(uint16 type, uint32 offset, uint32 size);
 	bool resourceVariableCallback(uint16 id, uint16 value, const char *name);
-	bool resourceVariablePairCallback(uint16 id, uint16 value);
+	bool resourceVariablePairCallback(uint32 id, uint32 value);
 	void spriteServiceProc(uint16 word);
 	byte *spriteBitmapProvider(uint16 id, bool release);
 	void spriteMessageService(byte *record) override;
@@ -1011,8 +1026,9 @@ protected:
 	bool evaluateCondition(byte condition, uint16 operandA, uint16 operandB);
 	int32 applyArithmeticOperand(int32 accumulator, const byte *operand);
 	uint16 lookupSwitchOffset(const byte *record);
-	uint16 evaluateExpression(const byte *expression);
-	void pushExpressionValue(uint16 value);
+	int32 evaluateExpression(const byte *expression);
+	void pushExpressionValue(int32 value);
+	void copyStackWords(uint32 first, uint16 *words) const;
 	bool exprCallScript(const byte *token);
 	void exprCallBuiltinFunction(const byte *token);
 	virtual void evaluateBuiltinFunction(uint16 code, uint16 argc);
@@ -1237,14 +1253,15 @@ protected:
 	void iniWriteInt(byte obfuscation, uint16 value, const char *key, const char *section);
 
 	// Variables and scenes
-	uint16 _variableTable[TG_HOST_V1_2_TABLE_SIZE] = {};
+	VariableTable_v1_2 _variableTable;
 	uint16 _argumentFrame = 0;
 	Common::Array<SceneEntry_v1_2> _sceneEntries;
-	char _currentSceneName[TG_HOST_V1_2_6_SCENE_NAME_SIZE];
+	char _currentSceneName[TG_HOST_V2_0_6_SCENE_NAME_SIZE];
 	uint16 _currentSceneIndex = 0;
 	uint16 _previousSceneIndex = 0;
 	Common::String _containerTitle;
 	uint16 _entryScriptId = 0;
+	uint32 _lastBuiltinCode = 0;
 	byte *_resourceNameOffsets = nullptr;
 	bool _debugNameTable = false;
 
@@ -1288,7 +1305,7 @@ protected:
 	// Script state
 	uint16 _scriptArgStackOffset = 0;
 	uint16 _scriptArgCount = 0;
-	uint16 _expressionStack[TG_SCRIPT_V1_2_EXPRESSION_STACK_SIZE] = {};
+	int32 _expressionStack[TG_SCRIPT_V1_2_EXPRESSION_STACK_SIZE] = {};
 	uint16 _expressionStackPointer = 0;
 	uint16 _currentScriptId = 0;
 	uint16 _mouseEventScript = 0;
@@ -1311,7 +1328,7 @@ protected:
 	uint16 _hoverSpriteScript = 0;
 	uint16 _hoverSprite = 0;
 	uint16 _keyHookScript = 0;
-	uint16 _scriptResult = 0;
+	int32 _scriptResult = 0;
 	uint16 _pauseScript = 0;
 	bool _joystickCaptured = false;
 	bool _joystickRouted = false;

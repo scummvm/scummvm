@@ -108,7 +108,7 @@ void TopgunEngine_v1_2_4::spriteMessageService(byte *record, uint16 spriteId) {
 	if (_fatalCode != 0)
 		return;
 
-	_variableTable[TG_HOST_V1_2_4_VARIABLE_EVENT_PARAMETER] = operandValue(spriteId);
+	setVariableSlot(TG_HOST_V1_2_4_VARIABLE_EVENT_PARAMETER, operandValue(spriteId));
 
 	uint16 message = READ_LE_UINT16(record);
 	if (_version >= kVersionV1_2_7)
@@ -296,6 +296,9 @@ bool TopgunEngine_v1_2_4::rtStartup(bool runChecks) {
 
 		return runStartup("Howie's Great Math Adventure", "MATH.BIN");
 	}
+
+	if (getGameId() == "tamagotchi")
+		return runStartup("Tamagotchi", "TAMA.BIN");
 
 	return runStartup("Battle Beast", "BEAST.BIN");
 }

@@ -63,7 +63,9 @@ enum EngineVersion {
 	kVersionV2_0 = 2000,
 	kVersionV2_0_1 = 2010,
 	kVersionV2_0_2 = 2020,
-	kVersionV2_0_3 = 2030
+	kVersionV2_0_3 = 2030,
+	kVersionV2_0_4 = 2040,
+	kVersionV2_0_6 = 2060
 };
 
 class AudioLibrary;
@@ -131,6 +133,9 @@ protected:
 	ResourceLibrary *resourceLibrary() { return _resourceLibrary; }
 	SpriteLibrary *spriteLibrary() { return _spriteLibrary; }
 	Display *display() { return _display; }
+
+	// Version
+	bool is32Bit() const { return _version >= kVersionV2_0_4; }
 
 	// Files
 	void addDemoDirectory(const char *folder);

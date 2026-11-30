@@ -51,6 +51,7 @@ const PlainGameDescriptor topgunGames[] = {
 	{ "upsydaisy", "Disney's Hot Shots: Upsy Daisy" },
 	{ "virgilreality", "The Universe According to Virgil Reality" },
 	{ "virgilsexperimenten", "Virgils Experimenten" },
+	{ "tamagotchi", "Tamagotchi CD-ROM" },
 	{ 0, 0 }
 };
 
@@ -86,6 +87,7 @@ const char *const directoryGlobs[] = {
 	"MATH",
 	"HOWIE",
 	"ZAHLEN_D",
+	"TAMA",
 	nullptr
 };
 
@@ -776,6 +778,16 @@ const ADGameDescription gameDescriptions[] = {
 		Common::NL_NLD,
 		Common::kPlatformWindows,
 		ADGF_UNSTABLE,
+		GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+	},
+
+	{
+		"tamagotchi",
+		"",
+		AD_ENTRY1s("TAMA.BIN", "903ca3bedb95a703a1b67d069fe62977", 180505),
+		Common::EN_ANY,
+		Common::kPlatformWindows,
+		ADGF_UNSUPPORTED,
 		GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
 	},
 

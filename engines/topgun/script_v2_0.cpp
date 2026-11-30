@@ -703,7 +703,7 @@ bool TopgunEngine_v2_0::callScriptWithArguments(const byte *record) {
 			break;
 		}
 
-		_variableTable[destination - i] = READ_LE_UINT16(record + TG_SCRIPT_V2_0_CALL_HEADER_SIZE + 2 * i);
+		setVariableSlot((uint16)(destination - i), READ_LE_UINT16(record + TG_SCRIPT_V2_0_CALL_HEADER_SIZE + 2 * i));
 	}
 
 	_argumentFrame -= frameSlots;

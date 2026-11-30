@@ -210,6 +210,11 @@ Common::Error TopgunMetaEngine::createInstance(OSystem *syst, Engine **engine, c
 		return Common::kNoError;
 	}
 
+	if (gameId == "tamagotchi") {
+		*engine = new Topgun::TopgunEngine_v2_0(syst, desc, Topgun::kVersionV2_0_6);
+		return Common::kNoError;
+	}
+
 	if (gameId == "tunesplayer" || gameId == "peterwolftunes") {
 		*engine = new Topgun::TunesPlayerEngine(syst, desc);
 		return Common::kNoError;
