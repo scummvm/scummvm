@@ -303,19 +303,19 @@ void GuiInventory::drawInventory(Common::Array<uint16> &items, uint firstItem, u
 	const uint xadd = 74, yadd = 64, itemHeight = 12;
 
 	drawIcon(16);
-	// Draw up arrow
+	// Inventory arrows.
 	if (firstItem > 0)
-		drawIcon(53);
-	// Draw down arrow
-	if (firstItem + kMaxItemsOnScreen < items.size())
 		drawIcon(52);
+	if (firstItem + kMaxItemsOnScreen < items.size())
+		drawIcon(53);
+
 	for (uint itemIndex = 0; (itemIndex < kMaxItemsOnScreen) && (firstItem + itemIndex < items.size()); itemIndex++) {
 		byte *itemName = _vm->_inventoryItemNames->getString(items[firstItem + itemIndex]);
-		const int itemX = xadd + 21, itemY = yadd + itemHeight * itemIndex;
+		const int itemX = xadd + 21, itemY = yadd + 1 + itemHeight * itemIndex;
 		_vm->_screen->setFontColor(120);
-		_vm->_screen->drawText(itemX, itemY, itemName);
-		_vm->_screen->setFontColor(119);
 		_vm->_screen->drawText(itemX + 1, itemY + 1, itemName);
+		_vm->_screen->setFontColor(119);
+		_vm->_screen->drawText(itemX, itemY, itemName);
 		drawAnimatedInventoryIcon(items[firstItem + itemIndex], xadd, yadd + itemHeight * itemIndex - 3, animFrameCounter);
 	}
 	if (items.size() > 0) {
