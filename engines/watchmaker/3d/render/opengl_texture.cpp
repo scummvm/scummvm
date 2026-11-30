@@ -50,16 +50,27 @@ GLuint dxtCompressionToTextureFormat(DxtCompression compression) {
 class OpenGLTexture : public Texture {
 public:
 	unsigned int _texId;
+	TextureWrapMode _wrapMode = TextureWrapMode::WRAP;
 	OpenGLTexture() {
 		glGenTextures(1, &_texId);
 	}
 	OpenGLTexture(unsigned int texId) : _texId(texId) {}
+	void applyWrapMode() {
+		GLint glWrapMode = (_wrapMode == TextureWrapMode::CLAMP) ? GL_CLAMP_TO_EDGE : GL_REPEAT;
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, glWrapMode);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, glWrapMode);
+	}
+	void setWrapMode(TextureWrapMode mode) override {
+		_wrapMode = mode;
+		glBindTexture(GL_TEXTURE_2D, _texId);
+		applyWrapMode();
+		checkGlError("OpenGLTexture::setWrapMode");
+	}
 	void assignData(const TextureData &data) override {
 		glBindTexture(GL_TEXTURE_2D, _texId);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP);
+		applyWrapMode();
 
 		// TODO: Check both compiletime and runtime for the existence of EXT_texture_compression_s3tc
 		GLuint texFormat = dxtCompressionToTextureFormat(data._compression);

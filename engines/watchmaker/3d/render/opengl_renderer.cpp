@@ -150,22 +150,6 @@ void OpenGLRenderer::popModelView() {
 	glMatrixMode(oldMatrixMode);
 }
 
-void OpenGLRenderer::setTextureWrapMode(int index, TextureWrapMode mode) {
-	GLint openGlWrapMode = 0;
-	switch (mode) {
-	case TextureWrapMode::WRAP:
-		openGlWrapMode = GL_REPEAT;
-		break;
-	case TextureWrapMode::CLAMP:
-		openGlWrapMode = GL_CLAMP;
-		break;
-	default:
-		assert(0);
-	}
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, openGlWrapMode);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, openGlWrapMode);
-}
-
 void OpenGLRenderer::setTexture(int stage, void *texture) {
 	if (texture == nullptr) {
 		glBindTexture(GL_TEXTURE_2D, 0);

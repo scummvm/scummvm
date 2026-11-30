@@ -341,6 +341,7 @@ int rLoadBitmapImage(WGame &game, const char *TextName, unsigned char flags) {
 	applyColorKey(*surface, 0, 0, 0, false);
 	auto texData = createTextureFromSurface(*surface, GL_RGBA);
 	Texture->_texture = createGLTexture();
+	Texture->_texture->setWrapMode(TextureWrapMode::CLAMP);
 	Texture->_texture->assignData(*texData);
 	Texture->name = TextName;
 

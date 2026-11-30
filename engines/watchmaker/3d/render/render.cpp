@@ -135,7 +135,7 @@ void RenderGeometry() {
 	g_renderer->SetTextureStageState(1, D3DTSS_COLOROP,   D3DTOP_DISABLE);
 	g_renderer->SetTextureStageState(1, D3DTSS_ALPHAOP,   D3DTOP_DISABLE);
 #endif
-	g_renderer->setTextureWrapMode(1, TextureWrapMode::CLAMP);
+	// Stage 1 (lightmaps) uses clamping, which is set on the lightmap textures in LoadLightmaps()
 
 	g_renderer->setRenderState(RenderState::TEXTUREFACTOR, 0xFFFFFFFF);
 	g_renderer->setRenderState(RenderState::ALPHAREF, 0x00000000);
@@ -173,7 +173,6 @@ void RenderGeometry() {
 					g_renderer->SetTextureStageState(1, D3DTSS_ALPHAOP,   D3DTOP_SELECTARG2);
 					g_renderer->SetTextureStageState(1, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
 #endif
-					g_renderer->setTextureWrapMode(1, TextureWrapMode::CLAMP);
 				}
 				g_renderer->setTexture(1, gTextureList[bb->Texture2]);
 			} else if (LastTexture2 > 0) {

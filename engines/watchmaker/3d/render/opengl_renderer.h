@@ -57,11 +57,6 @@ enum class BlendFactor {
 	INVDESTCOLOR
 };
 
-enum class TextureWrapMode {
-	WRAP,
-	CLAMP
-};
-
 enum class PrimitiveType {
 	LINE,
 	TRIANGLE
@@ -92,7 +87,6 @@ public:
 	// TODO: This just maps to the D3D way to setting textures
 	void setTexture(int stage, void *texture);
 	void setTexture(int stage, const gTexture &texture);
-	void setTextureWrapMode(int index, TextureWrapMode mode);
 
 	void drawPrimitives(PrimitiveType primitiveType, Vertex *vertices, int numPrimitives);
 	void drawIndexedPrimitivesVBO(PrimitiveType primitiveType, int VBO, int firstVertex, int numVertices, uint16 *faces, uint32 numFaces);

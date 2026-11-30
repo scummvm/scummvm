@@ -337,6 +337,8 @@ void LoadLightmaps(WGame &game, t3dBODY *b) {
 		b->LightmapTable.push_back(mat);
 		if (!game._renderer->addMaterial(*b->LightmapTable[i], Appo, 0, 0))
 			return;
+		// The original clamps texture stage 1, which is only used for lightmaps
+		b->LightmapTable[i]->Texture->_texture->setWrapMode(TextureWrapMode::CLAMP);
 
 		b->LightmapTable[i]->clear();
 	}
