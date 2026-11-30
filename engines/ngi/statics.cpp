@@ -1053,7 +1053,7 @@ L12:
 		}
 		_movement = nullptr;
 
-		debugC(1, kDebugAnimation, "movement stop: ani %d copy %d movement %d pos %d,%d topleft %d,%d flags %x statics %d", _id, _copyId, oid, _x, _y, getPosition().x,
+		debugC(1, kDebugAnimation, "movement stop: t %u ani %d copy %d movement %d pos %d,%d topleft %d,%d flags %x statics %d", g_system->getMillis(), _id, _copyId, oid, _x, _y, getPosition().x,
 			getPosition().y, _flags, _statics ? _statics->_staticsId : -1);
 		Command *ex = new Command(_id, kCmdMessage, kMsgAniMovementEnded, 0, 0, 0, 1, 0, 0, 0);
 		ex->_param = _copyId;
@@ -1765,7 +1765,7 @@ bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseId
 
 	_stepArray.clear();
 
-	debugC(1, kDebugAnimation, "movement start: ani %d copy %d movement %d pos %d,%d topleft %d,%d flags %x mirror %d frame %d", _id, _copyId, movementId, _x, _y,
+	debugC(1, kDebugAnimation, "movement start: t %u ani %d copy %d movement %d pos %d,%d topleft %d,%d flags %x mirror %d frame %d", g_system->getMillis(), _id, _copyId, movementId, _x, _y,
 		getPosition().x, getPosition().y, _flags, mirror, _movement->_curFrame);
 
 	Command *newex = new Command(_id, kCmdMessage, kMsgAniMovementStarted, 0, 0, movementId, 1, 0, 0, 0);

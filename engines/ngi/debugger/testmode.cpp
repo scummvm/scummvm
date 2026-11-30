@@ -223,7 +223,7 @@ void testmode_update(uint32 elapsed) {
 		const uint stateHash = Common::hashit(state.c_str());
 		if (stateHash != g_lastHeroState) {
 			g_lastHeroState = stateHash;
-			debugC(1, kDebugInfo, "INFO f %d scene %d %s", g_frame, info.sceneId, state.c_str());
+			debugC(1, kDebugInfo, "INFO f %d t %u scene %d %s", g_frame, g_system->getMillis(), info.sceneId, state.c_str());
 		}
 	}
 
