@@ -106,6 +106,14 @@ class Scene : public Background {
 	bool _putPrev = false;
 	/** CScene +352 ("waitscreen", default true): show the wait screen while the textures load */
 	bool _waitscreen = true;
+	/** CScene::OnStartQueue (121DB8) / OnStopQueue (11FFF8) */
+	void onStartQueue(uint32 queueId, uint32 sceneId);
+	void onStopQueue();
+	/** CScene::IsEntranceQueue (11FFCC): the queue is the one of an entrance of the scene */
+	bool isEntranceQueue(uint32 queueId) const;
+	/** CScene +5: a queue started and none stopped since; +340: id of the last started queue */
+	bool _queueStarted = false;
+	int _runningQueueId = -1;
 	/** CScene::OnShow / OnHide: the parts that the controllers, the behaviors and the GUI need */
 	virtual void onShow();
 	virtual void onHide();
@@ -122,9 +130,16 @@ class Scene : public Background {
 	bool isInventoryEnabled() const;
 	void (*_guiEventHandler)(Scene &, const Common::String &, const Common::String &) = nullptr;
 	void onGuiEvent(const Common::String &id, const Common::String &event);
+	// CScene +212: the XML queues, owned. From >= 201509 they run in place and Update polls them;
+	// the queues of the common scene (_commonQueueScene) are copied in at first use (findMessageQueue)
 	Common::Array<MessageQueue *> _messageQueues;
-	// XML queue templates are cloned when run and can be shared between scenes.
 	Scene *_commonQueueScene = nullptr;
+	/** Queues made by the code (CScene::AddQueue), owned, polled like _messageQueues (>= 201509) */
+	Common::Array<MessageQueue *> _madeQueues;
+	/** CScene +292: DeleteObjAfter queues, deleted by RemoveObjectSafe at the end of the update */
+	Common::Array<MessageQueue *> _deleteAfterQueues;
+	/** The scene is being deleted: its queues do not look for animations pointing to them */
+	bool _destroying = false;
 	// PtrList _faObjectList; // not used
 	Common::ScopedPtr<Shadows> _shadows;
 	Common::ScopedPtr<SoundList> _soundList;
@@ -160,11 +175,28 @@ class Scene : public Background {
 	AniObject *findAniObjectById(int obj, int a3);
 	AniObject *getStaticANIObject1ByName(const Common::String &name, int a3);
 	MessageQueue *findMessageQueue(int messageId);
-	/**
-	 * CScene::RunQueue (1225A4) without the object that gets the queue (a4): the queue of the scene runs (a copy of the template here, in the scene), false when there
-	 * is none or it does not start. interruptState is the argument of CMessageQueue::Run (InteruptState): 4 keeps the one of the queue.
-	 */
-	bool runQueue(int queueId, int interruptState = 4);
+	// CScene::RunQueue (1225A4): false without such a queue; interruptState 4 keeps the queue's own;
+	// from >= 201509 the queue itself runs (again if running), before that a copy of the template
+	bool runQueue(int queueId, int interruptState = 4, bool setHero = false);
+	/** CScene::AddQueue (12285A): the scene owns the queue from now on and Update polls it */
+	void addQueue(MessageQueue *queue);
+	/** CScene::DeleteObjAfter (122B78), RemoveObjectSafe (11FF24): delete at the end of the update */
+	void deleteObjAfter(MessageQueue *queue);
+	void removeObjectSafe();
+	/** CScene::RemoveQueue (11FDA2), and no animation keeps a pointer to the queue any more */
+	void forgetQueue(MessageQueue *queue);
+	/** The queue of the scene with this id (a template or one the code made) */
+	MessageQueue *findQueueById(int id);
+	/** CScene::HowManyQueuesProcessed (11FBFE), TryInterruptQueues (11FC50), CanInterruptQueues */
+	int howManyQueuesProcessed() const;
+	bool tryInterruptQueues();
+	bool canInterruptQueues() const;
+	/** not stopped (CMessageQueue +52 != 0) / started and not stopped since (+56 != -1) / stop */
+	bool isQueueRunning(int queueId);
+	bool isQueueStarted(int queueId);
+	void stopQueue(int queueId);
+	/** The scene keeps this queue (CScene +212) */
+	bool ownsQueue(const MessageQueue *queue) const;
 	/** CScene::RunQueueByIdWithAni (12263E), RunQueueWithAni (1228AE): the object gets the queue */
 	bool runQueueWithAni(int queueId, AniObject *ani, int interruptState = 4);
 	/** CScene::RunQueue / RunQueueWithAni with a queue of the caller; deleted if it does not start */

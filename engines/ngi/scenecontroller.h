@@ -83,6 +83,8 @@ public:
 	virtual bool hit(uint32 x, uint32 y) { return false; }
 	virtual void onStartQueue(uint32 queueId, uint32 sceneId) {}
 	virtual void onStopQueue() {}
+	/** A queue of the scene is deleted: forget the pointers kept to it (CheckQueues) */
+	virtual void forgetQueue(MessageQueue *queue) {}
 	virtual bool createCustomGui() { return false; }
 	virtual void onRemoveCopies() {}
 

@@ -334,10 +334,15 @@ Scene::~Scene() {
 
 	// _faObjlist is not used
 
+	_destroying = true;
 	for (uint i = 0; i < _messageQueues.size(); i++)
 		delete _messageQueues[i];
 
 	_messageQueues.clear();
+	for (uint i = 0; i < _madeQueues.size(); i++)
+		delete _madeQueues[i];
+	_madeQueues.clear();
+	_deleteAfterQueues.clear();
 
 	// an animation of another scene put in here (ANI_REACT, CFPController::OnSceneInit) is not ours
 	for (uint i = 0; i < _aniObjects.size(); i++) {
@@ -633,15 +638,49 @@ MessageQueue *Scene::findMessageQueue(int messageId) {
 		if (_messageQueues[i]->_queueId == messageId)
 			return _messageQueues[i];
 
-	return _commonQueueScene ? _commonQueueScene->findMessageQueue(messageId) : nullptr;
+	MessageQueue *shared = _commonQueueScene ? _commonQueueScene->findMessageQueue(messageId) : nullptr;
+	if (shared && g_ngi->_gameVersion >= 201509) {
+		// as in the original (CScene::FindMessageQueue): the common queue becomes one of this scene
+		MessageQueue *own = new MessageQueue(shared, 0, 0);
+		own->_scene = this;
+		_messageQueues.push_back(own);
+		return own;
+	}
+	return shared;
 }
 
 // CScene::RunQueue (1225A4)
-bool Scene::runQueue(int queueId, int interruptState) {
+bool Scene::runQueue(int queueId, int interruptState, bool setHero) {
+	if (g_ngi->_gameVersion >= 201509) {
+		MessageQueue *queue = findMessageQueue(queueId);
+		if (!queue)
+			return false;
+		queue->run(interruptState);
+		if (setHero && g_ngi->_aniMan) // CScene +388, the hero
+			g_ngi->_aniMan->setQueue(queue);
+		return true;
+	}
 	return runQueueWithAni(queueId, nullptr, interruptState);
 }
 
+// CScene::AddQueue (12285A)
+void Scene::addQueue(MessageQueue *queue) {
+	queue->_scene = this;
+	if (Common::find(_messageQueues.begin(), _messageQueues.end(), queue) != _messageQueues.end() ||
+			Common::find(_madeQueues.begin(), _madeQueues.end(), queue) != _madeQueues.end())
+		return;
+	_madeQueues.push_back(queue);
+}
+
+// CScene::RunQueue(queue, state, 0) (12287E) / RunQueueWithAni (1228AE): SetQueue, AddQueue, Run
 bool Scene::runQueueObject(MessageQueue *queue, AniObject *ani, int interruptState) {
+	if (g_ngi->_gameVersion >= 201509) {
+		if (ani)
+			ani->setQueue(queue);
+		addQueue(queue);
+		queue->run(interruptState);
+		return true;
+	}
 	queue->_scene = this;
 	if (interruptState != 4)
 		queue->_interruptState = interruptState;
@@ -652,7 +691,16 @@ bool Scene::runQueueObject(MessageQueue *queue, AniObject *ani, int interruptSta
 	return true;
 }
 
+// CScene::StopAllQueues (120C40)
 void Scene::stopAllQueues() {
+	if (g_ngi->_gameVersion >= 201509) {
+		for (uint i = 0; i < _messageQueues.size(); i++)
+			_messageQueues[i]->stop(false);
+		for (uint i = 0; i < _madeQueues.size(); i++)
+			_madeQueues[i]->stop(false);
+		warning("STUB/untested: CInteractionController::StoppedAllInteractions (CScene::StopAllQueues)");
+		return;
+	}
 	Common::Array<MessageQueue *> running;
 	for (MessageQueue *queue : *g_ngi->_globalMessageQueueList) {
 		if (queue->_scene == this && !queue->_isFinished)
@@ -668,6 +716,12 @@ bool Scene::runQueueWithAni(int queueId, AniObject *ani, int interruptState) {
 	MessageQueue *queue = findMessageQueue(queueId);
 	if (!queue)
 		return false;
+	if (g_ngi->_gameVersion >= 201509) {
+		if (ani)
+			ani->setQueue(queue);
+		queue->run(interruptState);
+		return true;
+	}
 	MessageQueue *copy = new MessageQueue(queue, 0, 0);
 	copy->_scene = this;
 	if (interruptState != 4)
@@ -677,6 +731,71 @@ bool Scene::runQueueWithAni(int queueId, AniObject *ani, int interruptState) {
 		return false;
 	}
 	return true;
+}
+
+// CScene::DeleteObjAfter (122B78): the object is listed once
+void Scene::deleteObjAfter(MessageQueue *queue) {
+	if (Common::find(_deleteAfterQueues.begin(), _deleteAfterQueues.end(), queue) == _deleteAfterQueues.end())
+		_deleteAfterQueues.push_back(queue);
+}
+
+// CScene::RemoveObjectSafe (11FF24): RemoveThis of the objects, then the list is empty
+void Scene::removeObjectSafe() {
+	if (_deleteAfterQueues.empty())
+		return;
+	Common::Array<MessageQueue *> doomed = _deleteAfterQueues;
+	_deleteAfterQueues.clear();
+	for (MessageQueue *queue : doomed)
+		delete queue; // CMessageQueue::RemoveThis: CScene::RemoveQueue, then the destructor
+}
+
+// CScene::RemoveQueue (11FDA2): the animations' pointers to the queue are cleared too
+// (the original clears them in CAniObject::Update when the queue stops)
+void Scene::forgetQueue(MessageQueue *queue) {
+	if (_destroying)
+		return;
+	for (uint i = 0; i < _messageQueues.size(); i++) {
+		if (_messageQueues[i] == queue) {
+			_messageQueues.remove_at(i);
+			break;
+		}
+	}
+	for (uint i = 0; i < _madeQueues.size(); i++) {
+		if (_madeQueues[i] == queue) {
+			_madeQueues.remove_at(i);
+			break;
+		}
+	}
+	for (uint i = 0; i < _deleteAfterQueues.size(); i++) {
+		if (_deleteAfterQueues[i] == queue) {
+			_deleteAfterQueues.remove_at(i);
+			break;
+		}
+	}
+	if (g_ngi->_gameProject && g_ngi->_gameProject->_sceneTagList) {
+		for (SceneTag &tag : *g_ngi->_gameProject->_sceneTagList) {
+			if (!tag._scene || tag._scene->_destroying)
+				continue;
+			for (AniObject *ani : tag._scene->_aniObjects) {
+				if (ani->_queue == queue)
+					ani->_queue = nullptr;
+			}
+			if (tag._scene->_controller)
+				tag._scene->_controller->forgetQueue(queue);
+		}
+	}
+}
+
+MessageQueue *Scene::findQueueById(int id) {
+	for (uint i = 0; i < _messageQueues.size(); i++) {
+		if (_messageQueues[i]->_id == id)
+			return _messageQueues[i];
+	}
+	for (uint i = 0; i < _madeQueues.size(); i++) {
+		if (_madeQueues[i]->_id == id)
+			return _madeQueues[i];
+	}
+	return nullptr;
 }
 
 MessageQueue *Scene::getMessageQueueByName(const Common::String &name) {
@@ -1092,6 +1211,37 @@ bool Scene::onMouseMove(uint32 id, float x, float y) {
 	return false;
 }
 
+// CScene::OnStartQueue (121DB8): not ported: RestoreQueue of a savegame, SaveXml(true) when the
+// flag goes up, the update of the roaming objects
+void Scene::onStartQueue(uint32 queueId, uint32 sceneId) {
+	if (_controller)
+		_controller->onStartQueue(queueId, sceneId);
+	if (_sceneId == (int)sceneId) {
+		if (_behaviorController)
+			_behaviorController->onStartQueue();
+		_runningQueueId = queueId;
+	}
+	_queueStarted = true;
+}
+
+// CScene::OnStopQueue (11FFF8): an entrance queue that started last ends the "just entered" state
+void Scene::onStopQueue() {
+	if (_controller)
+		_controller->onStopQueue();
+	if (_runningQueueId != -1 && isEntranceQueue(_runningQueueId))
+		_currentEntranceId = 0;
+	_runningQueueId = -1;
+	_queueStarted = false;
+}
+
+bool Scene::isEntranceQueue(uint32 queueId) const {
+	for (const Entrance &entrance : _entrances) {
+		if ((uint32)entrance._queueId == queueId)
+			return true;
+	}
+	return false;
+}
+
 // CScene::Message (120BA4): the controller's OnMessage (slot +112), then INTERACT_ENDED clears the flag (+104) of the interaction that ends, found by
 // CInteractionController::FindInteraction(param). The interactions of this engine do not have that flag yet: STUB.
 void Scene::message(const Common::String &name, const Common::String &param, MessageQueue *queue) {
@@ -1272,27 +1422,103 @@ bool Scene::update(int counterdiff) {
 
 	bool changed = false;
 	if (g_ngi->_gameVersion >= 201509) {
+		// CScene::Update (120A3E): behaviors, queues check their current command, then objects move
 		if (_behaviorController)
 			changed |= _behaviorController->update(counterdiff);
-		for (MessageQueue *queue : *g_ngi->_globalMessageQueueList)
-			changed |= queue->updateCmdPause(counterdiff);
-		for (MessageQueue *queue : *g_ngi->_globalMessageQueueList)
-			changed |= queue->updateCmdUser();
+		for (uint i = 0; i < _messageQueues.size(); i++)
+			_messageQueues[i]->update(counterdiff);
+		for (uint i = 0; i < _madeQueues.size(); i++)
+			_madeQueues[i]->update(counterdiff);
 		processMessages();
-		if (g_ngi->_modalObject || this != g_ngi->getCurrentScene())
+		if (g_ngi->_modalObject || this != g_ngi->getCurrentScene()) {
+			removeObjectSafe();
 			return true;
+		}
+		changed |= updateObjects(counterdiff);
+		removeObjectSafe();
+		return changed;
 	}
 	return changed | updateObjects(counterdiff);
 }
 
-// The part of CScene::Update that is the scene itself: the GUI and the objects, then the physics and the z controller (the updates of the global queues
-// above are those of CGame in the original)
+// CScene::IsQueuesProcessed (11FB98): a queue that is not stopped (interaction queues first)
 bool Scene::isQueuesProcessed(bool ignoreInterruptState3) const {
+	if (g_ngi->_gameVersion >= 201509) {
+		for (uint i = 0; i < _madeQueues.size(); i++) {
+			const MessageQueue *queue = _madeQueues[i];
+			if (queue->_state != 0 && (!ignoreInterruptState3 || queue->_interruptState != 3))
+				return true;
+		}
+		for (uint i = 0; i < _messageQueues.size(); i++) {
+			const MessageQueue *queue = _messageQueues[i];
+			if (queue->_state != 0 && (!ignoreInterruptState3 || queue->_interruptState != 3))
+				return true;
+		}
+		return false;
+	}
 	for (const MessageQueue *queue : *g_ngi->_globalMessageQueueList) {
 		if (queue->_scene == this && !queue->_isFinished && (!ignoreInterruptState3 || queue->_interruptState != 3))
 			return true;
 	}
 	return false;
+}
+
+bool Scene::isQueueRunning(int queueId) {
+	const MessageQueue *queue = findMessageQueue(queueId);
+	return queue && queue->_state != 0;
+}
+
+bool Scene::isQueueStarted(int queueId) {
+	const MessageQueue *queue = findMessageQueue(queueId);
+	return queue && queue->_curIndex != -1;
+}
+
+void Scene::stopQueue(int queueId) {
+	if (MessageQueue *queue = findMessageQueue(queueId))
+		queue->stop(false);
+}
+
+bool Scene::ownsQueue(const MessageQueue *queue) const {
+	return Common::find(_messageQueues.begin(), _messageQueues.end(), queue) != _messageQueues.end() ||
+		Common::find(_madeQueues.begin(), _madeQueues.end(), queue) != _madeQueues.end();
+}
+
+// CScene::HowManyQueuesProcessed (11FBFE)
+int Scene::howManyQueuesProcessed() const {
+	int count = 0;
+	for (uint i = 0; i < _madeQueues.size(); i++)
+		count += _madeQueues[i]->_state != 0;
+	for (uint i = 0; i < _messageQueues.size(); i++)
+		count += _messageQueues[i]->_state != 0;
+	return count;
+}
+
+// CScene::TryInterruptQueues (11FC50): true when no queue is left (interrupt state 3 aside)
+bool Scene::tryInterruptQueues() {
+	for (uint i = 0; i < _madeQueues.size(); i++) {
+		if (_madeQueues[i]->_state != 0)
+			_madeQueues[i]->tryInterrupt();
+	}
+	for (uint i = 0; i < _messageQueues.size(); i++) {
+		if (_messageQueues[i]->_state != 0)
+			_messageQueues[i]->tryInterrupt();
+	}
+	return !isQueuesProcessed(true);
+}
+
+// CScene::CanInterruptQueues (11FCB2)
+bool Scene::canInterruptQueues() const {
+	for (uint i = 0; i < _madeQueues.size(); i++) {
+		MessageQueue *queue = _madeQueues[i];
+		if (queue->_state != 0 && !queue->canInterrupt() && queue->_interruptState != 3)
+			return false;
+	}
+	for (uint i = 0; i < _messageQueues.size(); i++) {
+		MessageQueue *queue = _messageQueues[i];
+		if (queue->_state != 0 && !queue->canInterrupt() && queue->_interruptState != 3)
+			return false;
+	}
+	return true;
 }
 
 bool Scene::updateObjects(int counterdiff) {
