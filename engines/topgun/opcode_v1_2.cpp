@@ -971,11 +971,15 @@ void TopgunEngine_v1_2::o_getSpriteElementIds(const byte *record) {
 		count = maxCount;
 	}
 
+	uint16 idOffset = TG_HOST_V1_2_BITMAP_RESOURCE_ID;
+	if (is32Bit())
+		idOffset = TG_HOST_V2_0_6_BITMAP_RESOURCE_ID;
+
 	for (uint16 i = 0; i < count; i++) {
 		uint16 variable = READ_LE_UINT16(record + variables + 2 * i);
 
 		if (variable != 0 && info.frames[i])
-			writeVariable(variable, (uint16)(READ_LE_UINT16(info.frames[i] + TG_HOST_V1_2_BITMAP_RESOURCE_ID) + bias));
+			writeVariable(variable, wrapValue(readResourceField(info.frames[i] + idOffset) + bias));
 	}
 }
 

@@ -667,21 +667,33 @@ uint32 ResourceLibrary_v1_2::resReadData(uint16 file, byte *buffer, uint32 count
 }
 
 byte *ResourceLibrary_v1_2::expandCelBitmapRecord(ResourceFile *file, byte *source, uint32 sourceSize, uint32 *outSize, const byte *data) {
-	if (sourceSize < TG_RES_V1_2_BITMAP_HEADER_SIZE) {
+	uint32 fixedHeaderSize = TG_RES_V1_2_BITMAP_HEADER_SIZE;
+	if (_engine->is32Bit())
+		fixedHeaderSize = TG_RES_V2_0_6_BITMAP_HEADER_SIZE;
+
+	if (sourceSize < fixedHeaderSize) {
 		warning("ResourceLibrary_v1_2::expandCelBitmapRecord(): bitmap record is too short");
 		return nullptr;
 	}
 
 	UtilsLibrary *utilsLibrary = engine()->utilsLibrary();
 
-	uint32 headerLength = READ_LE_UINT16(source);
-	uint32 pixelSize = (uint32)READ_LE_UINT16(source + TG_RES_V1_2_BITMAP_PITCH_OFFSET) * READ_LE_UINT16(source + TG_RES_V1_2_BITMAP_HEIGHT_OFFSET);
+	uint32 headerLength;
+	uint32 pixelSize;
+	if (_engine->is32Bit()) {
+		headerLength = READ_LE_UINT32(source);
+		pixelSize = READ_LE_UINT32(source + TG_RES_V2_0_6_BITMAP_PITCH_OFFSET) * READ_LE_UINT32(source + TG_RES_V2_0_6_BITMAP_HEIGHT_OFFSET);
+	} else {
+		headerLength = READ_LE_UINT16(source);
+		pixelSize = (uint32)READ_LE_UINT16(source + TG_RES_V1_2_BITMAP_PITCH_OFFSET) * READ_LE_UINT16(source + TG_RES_V1_2_BITMAP_HEIGHT_OFFSET);
+	}
+
 	uint32 size = pixelSize + headerLength;
 	byte *destination = utilsLibrary->tgMalloc(size, 0);
 	if (!destination)
 		return nullptr;
 
-	if (size < TG_RES_V1_2_BITMAP_HEADER_SIZE) {
+	if (size < fixedHeaderSize) {
 		warning("ResourceLibrary_v1_2::expandCelBitmapRecord(): bitmap size is smaller than its header");
 		return utilsLibrary->tgFree(destination);
 	}
@@ -693,7 +705,9 @@ byte *ResourceLibrary_v1_2::expandCelBitmapRecord(ResourceFile *file, byte *sour
 	}
 
 	uint16 flagsOffset = TG_RES_V1_2_3_1_BITMAP_FLAGS_BYTE_OFFSET;
-	if (_engine->_version >= kVersionV1_2_6)
+	if (_engine->is32Bit())
+		flagsOffset = TG_RES_V2_0_6_BITMAP_FLAGS_BYTE_OFFSET;
+	else if (_engine->_version >= kVersionV1_2_6)
 		flagsOffset = TG_RES_V1_2_6_BITMAP_FLAGS_BYTE_OFFSET;
 
 	const byte *pixels = data;
@@ -706,7 +720,7 @@ byte *ResourceLibrary_v1_2::expandCelBitmapRecord(ResourceFile *file, byte *sour
 	} else if (_engine->_version < kVersionV1_2_4 && !file->lzwState) {
 		decodeRleCelBitmap(source, sourceSize, destination, size);
 	} else {
-		memcpy(destination, source, TG_RES_V1_2_BITMAP_HEADER_SIZE);
+		memcpy(destination, source, fixedHeaderSize);
 
 		if (_engine->_version >= kVersionV1_2_1) {
 			if (!decodeSegmentedBitmapStream(file->lzwState, pixels, destination + headerLength, pixelSize, sourceEnd)) {
@@ -722,7 +736,7 @@ byte *ResourceLibrary_v1_2::expandCelBitmapRecord(ResourceFile *file, byte *sour
 	if (outSize)
 		*outSize = size;
 
-	// The pixel pointer field at +0x10 is not filled
+	// The pixel pointer field of the header is not filled
 	return destination;
 }
 
@@ -808,7 +822,7 @@ bool ResourceLibrary_v1_2::resExtractFile(uint16 file, int32 index, Common::Writ
 	uint32 remaining = resGetSize(file, index) - prefixSize;
 	bool compressed = (prefix[TG_RES_V1_2_EXTRACT_COMPRESSED_OFFSET] != 0);
 
-	if (_engine->_version >= kVersionV2_0_2)
+	if (_engine->_version >= kVersionV2_0_2 && _engine->_version < kVersionV2_0_6)
 		compressed = (READ_LE_UINT16(prefix + TG_RES_V1_2_EXTRACT_COMPRESSED_OFFSET) != 0);
 
 	if (compressed)
@@ -1223,9 +1237,11 @@ uint16 ResourceLibrary_v1_2::resCreateWaveEvent(uint16 file, int32 index) {
 	if (_engine->_version >= kVersionV1_2_3)
 		record->chainOffset = 0;
 
-	byte header[TG_RES_V1_2_4_WAVE_HEADER_SIZE];
+	byte header[TG_RES_V2_0_6_WAVE_HEADER_SIZE];
 	uint16 headerSize = TG_RES_V1_2_WAVE_HEADER_SIZE;
-	if (_engine->_version >= kVersionV1_2_4)
+	if (_engine->is32Bit())
+		headerSize = TG_RES_V2_0_6_WAVE_HEADER_SIZE;
+	else if (_engine->_version >= kVersionV1_2_4)
 		headerSize = TG_RES_V1_2_4_WAVE_HEADER_SIZE;
 	else if (_engine->_version >= kVersionV1_2_3_2)
 		headerSize = TG_RES_V1_2_3_2_WAVE_HEADER_SIZE;
@@ -1253,7 +1269,9 @@ uint16 ResourceLibrary_v1_2::resCreateMidiEvent(uint16 file, int32 index) {
 
 	byte header[TG_RES_V1_2_3_1_MIDI_HEADER_SIZE];
 	uint16 headerSize = TG_RES_V1_2_3_MIDI_HEADER_SIZE;
-	if (_engine->_version >= kVersionV1_2_7)
+	if (_engine->is32Bit())
+		headerSize = TG_RES_V2_0_6_MIDI_HEADER_SIZE;
+	else if (_engine->_version >= kVersionV1_2_7)
 		headerSize = TG_RES_V1_2_7_MIDI_HEADER_SIZE;
 	else if (_engine->_version >= kVersionV1_2_3_2)
 		headerSize = TG_RES_V1_2_3_2_MIDI_HEADER_SIZE;
@@ -2187,24 +2205,38 @@ int32 ResourceLibrary_v1_2_4::resCopyResource(uint16 file, int32 index) {
 			memcpy(copy, source, size);
 
 			if (type == spriteType) {
-				if (size < TG_RES_V1_2_7_1_SPRITE_HEADER_SIZE) {
+				uint32 headerSize = TG_RES_V1_2_7_1_SPRITE_HEADER_SIZE;
+				if (_engine->is32Bit())
+					headerSize = TG_RES_V2_0_6_SPRITE_HEADER_SIZE;
+
+				if (size < headerSize) {
 					warning("ResourceLibrary_v1_2_4::resCopyResource(): sprite record %d is too short", index);
 					utilsLibrary->tgFree(copy);
 					return 0;
 				}
 
-				WRITE_LE_UINT16(copy + TG_RES_V1_2_7_1_SPRITE_CLICK_SCRIPT, 0);
-				WRITE_LE_UINT16(copy + TG_RES_V1_2_7_1_SPRITE_CLICK_ARGUMENT, 0);
-				WRITE_LE_UINT16(copy + TG_RES_V1_2_7_1_SPRITE_DRAG_SCRIPT, 0);
-				WRITE_LE_UINT16(copy + TG_RES_V1_2_7_1_SPRITE_DROP_SCRIPT, 0);
-				WRITE_LE_UINT16(copy + TG_RES_V1_2_7_1_SPRITE_UNK_06, READ_LE_UINT16(copy + TG_RES_V1_2_7_1_SPRITE_UNK_04));
+				if (_engine->is32Bit()) {
+					WRITE_LE_UINT32(copy + TG_RES_V2_0_6_SPRITE_CLICK_SCRIPT, 0);
+					WRITE_LE_UINT32(copy + TG_RES_V2_0_6_SPRITE_CLICK_ARGUMENT, 0);
+					WRITE_LE_UINT32(copy + TG_RES_V2_0_6_SPRITE_DRAG_SCRIPT, 0);
+					WRITE_LE_UINT32(copy + TG_RES_V2_0_6_SPRITE_DROP_SCRIPT, 0);
+					WRITE_LE_UINT32(copy + TG_RES_V2_0_6_SPRITE_MEMBER_COUNT, READ_LE_UINT32(copy + TG_RES_V2_0_6_SPRITE_ORIGINAL_COUNT));
+					copy[TG_RES_V2_0_6_SPRITE_DRAGGABLE] = 0;
+					copy[TG_RES_V2_0_6_SPRITE_DISABLED] = 0;
+				} else {
+					WRITE_LE_UINT16(copy + TG_RES_V1_2_7_1_SPRITE_CLICK_SCRIPT, 0);
+					WRITE_LE_UINT16(copy + TG_RES_V1_2_7_1_SPRITE_CLICK_ARGUMENT, 0);
+					WRITE_LE_UINT16(copy + TG_RES_V1_2_7_1_SPRITE_DRAG_SCRIPT, 0);
+					WRITE_LE_UINT16(copy + TG_RES_V1_2_7_1_SPRITE_DROP_SCRIPT, 0);
+					WRITE_LE_UINT16(copy + TG_RES_V1_2_7_1_SPRITE_UNK_06, READ_LE_UINT16(copy + TG_RES_V1_2_7_1_SPRITE_UNK_04));
 
-				uint16 draggableOffset = TG_RES_V1_2_7_1_SPRITE_DRAGGABLE;
-				if (_engine->_version >= kVersionV2_0_2)
-					draggableOffset = TG_RES_V2_0_2_SPRITE_DRAGGABLE;
+					uint16 draggableOffset = TG_RES_V1_2_7_1_SPRITE_DRAGGABLE;
+					if (_engine->_version >= kVersionV2_0_2)
+						draggableOffset = TG_RES_V2_0_2_SPRITE_DRAGGABLE;
 
-				copy[draggableOffset] = 0;
-				copy[TG_RES_V1_2_7_1_SPRITE_DISABLED] = 0;
+					copy[draggableOffset] = 0;
+					copy[TG_RES_V1_2_7_1_SPRITE_DISABLED] = 0;
+				}
 			}
 		} else {
 			record->stream->seek(keyOffset(record, TG_RES_V1_2_3_1_KEY_RESIDENT) + READ_LE_UINT32(entry + 2), SEEK_SET);
@@ -2353,12 +2385,21 @@ uint32 ResourceLibrary_v1_2_4::resGetMaxScrMsg(uint16 file) {
 byte *ResourceLibrary_v1_2_4::loadBitmapRecord(ResourceFile *record, Common::File *stream, uint32 size, uint32 *outSize) {
 	UtilsLibrary *utilsLibrary = engine()->utilsLibrary();
 
-	uint32 bitmapSize = size + TG_RES_V2_0_2_BITMAP_HEADER_GROWTH;
+	uint32 headerGrowth = TG_RES_V2_0_2_BITMAP_HEADER_GROWTH;
+	uint32 storedHeaderSize = TG_RES_V2_0_2_STORED_BITMAP_HEADER_SIZE;
+	uint16 flagsOffset = TG_RES_V1_2_6_BITMAP_FLAGS_BYTE_OFFSET;
+	if (_engine->is32Bit()) {
+		headerGrowth = TG_RES_V2_0_6_BITMAP_HEADER_GROWTH;
+		storedHeaderSize = TG_RES_V2_0_6_STORED_BITMAP_HEADER_SIZE;
+		flagsOffset = TG_RES_V2_0_6_BITMAP_FLAGS_BYTE_OFFSET;
+	}
+
+	uint32 bitmapSize = size + headerGrowth;
 	byte *bitmap = utilsLibrary->tgMalloc(bitmapSize, 0);
 	if (!bitmap)
 		return nullptr;
 
-	byte *stored = bitmap + TG_RES_V2_0_2_BITMAP_HEADER_GROWTH;
+	byte *stored = bitmap + headerGrowth;
 
 	bool success;
 	if (record->callbackSet)
@@ -2369,23 +2410,33 @@ byte *ResourceLibrary_v1_2_4::loadBitmapRecord(ResourceFile *record, Common::Fil
 	if (!success)
 		return utilsLibrary->tgFree(bitmap);
 
-	if (size < TG_RES_V2_0_2_STORED_BITMAP_HEADER_SIZE) {
+	if (size < storedHeaderSize) {
 		warning("ResourceLibrary_v1_2_4::loadBitmapRecord(): bitmap record is too short");
 		return utilsLibrary->tgFree(bitmap);
 	}
 
-	byte header[TG_RES_V2_0_2_STORED_BITMAP_HEADER_SIZE];
-	memcpy(header, stored, TG_RES_V2_0_2_STORED_BITMAP_HEADER_SIZE);
+	byte header[TG_RES_V2_0_6_STORED_BITMAP_HEADER_SIZE];
+	memcpy(header, stored, storedHeaderSize);
 
-	uint16 width = READ_LE_UINT16(header);
-	WRITE_LE_UINT16(bitmap, TG_RES_V1_2_BITMAP_HEADER_SIZE);
-	WRITE_LE_UINT16(bitmap + TG_RES_V1_2_3_1_BITMAP_WIDTH_OFFSET, width);
-	WRITE_LE_UINT16(bitmap + TG_RES_V1_2_BITMAP_PITCH_OFFSET, (uint16)((width + 3) & ~3));
-	memcpy(bitmap + TG_RES_V1_2_BITMAP_HEIGHT_OFFSET, header + TG_RES_V2_0_2_STORED_BITMAP_HEIGHT_OFFSET,
-		TG_RES_V2_0_2_STORED_BITMAP_HEADER_SIZE - TG_RES_V2_0_2_STORED_BITMAP_HEIGHT_OFFSET);
-	WRITE_LE_UINT32(bitmap + TG_RES_V2_0_2_BITMAP_DATA_POINTER_OFFSET, 0);
+	if (_engine->is32Bit()) {
+		uint32 width = READ_LE_UINT32(header);
+		WRITE_LE_UINT32(bitmap, TG_RES_V2_0_6_BITMAP_HEADER_SIZE);
+		WRITE_LE_UINT32(bitmap + TG_RES_V2_0_6_BITMAP_WIDTH_OFFSET, width);
+		WRITE_LE_UINT32(bitmap + TG_RES_V2_0_6_BITMAP_PITCH_OFFSET, (width + 3) & ~3);
+		memcpy(bitmap + TG_RES_V2_0_6_BITMAP_HEIGHT_OFFSET, header + TG_RES_V2_0_6_STORED_BITMAP_HEIGHT_OFFSET,
+			TG_RES_V2_0_6_STORED_BITMAP_HEADER_SIZE - TG_RES_V2_0_6_STORED_BITMAP_HEIGHT_OFFSET);
+		WRITE_LE_UINT32(bitmap + TG_RES_V2_0_6_BITMAP_DATA_POINTER_OFFSET, 0);
+	} else {
+		uint16 width = READ_LE_UINT16(header);
+		WRITE_LE_UINT16(bitmap, TG_RES_V1_2_BITMAP_HEADER_SIZE);
+		WRITE_LE_UINT16(bitmap + TG_RES_V1_2_3_1_BITMAP_WIDTH_OFFSET, width);
+		WRITE_LE_UINT16(bitmap + TG_RES_V1_2_BITMAP_PITCH_OFFSET, (uint16)((width + 3) & ~3));
+		memcpy(bitmap + TG_RES_V1_2_BITMAP_HEIGHT_OFFSET, header + TG_RES_V2_0_2_STORED_BITMAP_HEIGHT_OFFSET,
+			TG_RES_V2_0_2_STORED_BITMAP_HEADER_SIZE - TG_RES_V2_0_2_STORED_BITMAP_HEIGHT_OFFSET);
+		WRITE_LE_UINT32(bitmap + TG_RES_V2_0_2_BITMAP_DATA_POINTER_OFFSET, 0);
+	}
 
-	if ((bitmap[TG_RES_V1_2_6_BITMAP_FLAGS_BYTE_OFFSET] & TG_RES_V1_2_3_1_BITMAP_COMPRESSED_MASK) != 0) {
+	if ((bitmap[flagsOffset] & TG_RES_V1_2_3_1_BITMAP_COMPRESSED_MASK) != 0) {
 		if (outSize)
 			*outSize = bitmapSize;
 
@@ -2402,14 +2453,24 @@ byte *ResourceLibrary_v1_2_4::resExpandBitmapRec(uint16 file, const byte *header
 	if (!record)
 		return nullptr;
 
-	byte bitmap[TG_RES_V1_2_BITMAP_HEADER_SIZE];
-	uint16 width = READ_LE_UINT16(header);
-	WRITE_LE_UINT16(bitmap, TG_RES_V1_2_BITMAP_HEADER_SIZE);
-	WRITE_LE_UINT16(bitmap + TG_RES_V1_2_3_1_BITMAP_WIDTH_OFFSET, width);
-	WRITE_LE_UINT16(bitmap + TG_RES_V1_2_BITMAP_PITCH_OFFSET, (uint16)((width + 3) & ~3));
-	memcpy(bitmap + TG_RES_V1_2_BITMAP_HEIGHT_OFFSET, header + TG_RES_V2_0_2_STORED_BITMAP_HEIGHT_OFFSET,
-		TG_RES_V2_0_2_STORED_BITMAP_HEADER_SIZE - TG_RES_V2_0_2_STORED_BITMAP_HEIGHT_OFFSET);
-	WRITE_LE_UINT32(bitmap + TG_RES_V2_0_2_BITMAP_DATA_POINTER_OFFSET, 0);
+	byte bitmap[TG_RES_V2_0_6_BITMAP_HEADER_SIZE];
+	if (_engine->is32Bit()) {
+		uint32 width = READ_LE_UINT32(header);
+		WRITE_LE_UINT32(bitmap, TG_RES_V2_0_6_BITMAP_HEADER_SIZE);
+		WRITE_LE_UINT32(bitmap + TG_RES_V2_0_6_BITMAP_WIDTH_OFFSET, width);
+		WRITE_LE_UINT32(bitmap + TG_RES_V2_0_6_BITMAP_PITCH_OFFSET, (width + 3) & ~3);
+		memcpy(bitmap + TG_RES_V2_0_6_BITMAP_HEIGHT_OFFSET, header + TG_RES_V2_0_6_STORED_BITMAP_HEIGHT_OFFSET,
+			TG_RES_V2_0_6_STORED_BITMAP_HEADER_SIZE - TG_RES_V2_0_6_STORED_BITMAP_HEIGHT_OFFSET);
+		WRITE_LE_UINT32(bitmap + TG_RES_V2_0_6_BITMAP_DATA_POINTER_OFFSET, 0);
+	} else {
+		uint16 width = READ_LE_UINT16(header);
+		WRITE_LE_UINT16(bitmap, TG_RES_V1_2_BITMAP_HEADER_SIZE);
+		WRITE_LE_UINT16(bitmap + TG_RES_V1_2_3_1_BITMAP_WIDTH_OFFSET, width);
+		WRITE_LE_UINT16(bitmap + TG_RES_V1_2_BITMAP_PITCH_OFFSET, (uint16)((width + 3) & ~3));
+		memcpy(bitmap + TG_RES_V1_2_BITMAP_HEIGHT_OFFSET, header + TG_RES_V2_0_2_STORED_BITMAP_HEIGHT_OFFSET,
+			TG_RES_V2_0_2_STORED_BITMAP_HEADER_SIZE - TG_RES_V2_0_2_STORED_BITMAP_HEIGHT_OFFSET);
+		WRITE_LE_UINT32(bitmap + TG_RES_V2_0_2_BITMAP_DATA_POINTER_OFFSET, 0);
+	}
 
 	return expandCelBitmapRecord(record, bitmap, TG_RES_V1_2_SIZE_UNKNOWN, nullptr, data);
 }

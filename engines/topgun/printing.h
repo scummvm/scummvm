@@ -32,7 +32,7 @@ class ManagedSurface;
 
 namespace Topgun {
 
-Graphics::ManagedSurface *createPrintSurface(const byte *bitmap, const byte *palette);
+Graphics::ManagedSurface *createPrintSurface(const byte *bitmap, const byte *palette, bool wideHeader = false);
 
 } // End of namespace Topgun
 

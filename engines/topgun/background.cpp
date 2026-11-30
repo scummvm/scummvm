@@ -417,8 +417,15 @@ void TopgunEngine_v1_2::syncBackgroundDimensions(const byte *bitmap) {
 	if (!bitmap)
 		return;
 
-	_width = READ_LE_UINT16(bitmap + TG_SPR_BITMAP_WIDTH_OFFSET);
-	_height = READ_LE_UINT16(bitmap + TG_SPR_BITMAP_HEIGHT_OFFSET);
+	uint16 widthOffset = TG_SPR_BITMAP_WIDTH_OFFSET;
+	uint16 heightOffset = TG_SPR_BITMAP_HEIGHT_OFFSET;
+	if (is32Bit()) {
+		widthOffset = TG_HOST_V2_0_6_BITMAP_WIDTH;
+		heightOffset = TG_HOST_V2_0_6_BITMAP_HEIGHT;
+	}
+
+	_width = (uint16)readResourceField(bitmap + widthOffset);
+	_height = (uint16)readResourceField(bitmap + heightOffset);
 	_screenBox = (screenWidth > _width) || (_height < screenHeight);
 
 	if (_version >= kVersionV1_2_12 && _scrollBoxWindowBox)
@@ -586,8 +593,12 @@ void TopgunEngine_v1_2::setSolidBackgroundColorBitmap(uint32 color) {
 	if (!_backgroundBitmap)
 		return;
 
+	uint16 pitchOffset = TG_SPR_V1_2_BITMAP_PITCH_OFFSET;
+	if (is32Bit())
+		pitchOffset = TG_HOST_V2_0_6_BITMAP_PITCH;
+
 	byte *pixels = _backgroundBitmap + READ_LE_UINT16(_backgroundBitmap);
-	uint32 count = (uint32)READ_LE_UINT16(_backgroundBitmap + TG_SPR_V1_2_BITMAP_PITCH_OFFSET) * _height;
+	uint32 count = (uint32)readResourceField(_backgroundBitmap + pitchOffset) * _height;
 
 	if (_version >= kVersionV1_2_3_2) {
 		memset(pixels, (byte)color, count);
@@ -916,7 +927,14 @@ void TopgunEngine_v1_2::sceneTransitionOut(uint16 steps) {
 
 		if (_buffer1) {
 			if (_version >= kVersionV1_2_1) {
-				uint32 count = (uint32)READ_LE_UINT16(_backgroundBitmap + TG_SPR_V1_2_BITMAP_PITCH_OFFSET) * READ_LE_UINT16(_backgroundBitmap + TG_SPR_BITMAP_HEIGHT_OFFSET);
+				uint16 pitchOffset = TG_SPR_V1_2_BITMAP_PITCH_OFFSET;
+				uint16 heightOffset = TG_SPR_BITMAP_HEIGHT_OFFSET;
+				if (is32Bit()) {
+					pitchOffset = TG_HOST_V2_0_6_BITMAP_PITCH;
+					heightOffset = TG_HOST_V2_0_6_BITMAP_HEIGHT;
+				}
+
+				uint32 count = (uint32)readResourceField(_backgroundBitmap + pitchOffset) * (uint32)readResourceField(_backgroundBitmap + heightOffset);
 				utilsLibrary()->copyHugeBytes(_buffer1 + READ_LE_UINT16(_buffer1), _backgroundBitmap + READ_LE_UINT16(_backgroundBitmap), count);
 			}
 
@@ -999,7 +1017,7 @@ byte *TopgunEngine_v1_2_4::loadBitmapResourceCopy(int32 id) {
 		if (!cell)
 			return nullptr;
 
-		id = READ_LE_UINT16(cell);
+		id = readResourceField(cell);
 	}
 
 	if (!validateResourceType(id, kResV1_2_4Bitmap))
@@ -1028,6 +1046,8 @@ byte *TopgunEngine_v1_2_4::loadBitmapResourceCopy(int32 id) {
 	uint16 flagsOffset = TG_RES_V1_2_3_1_BITMAP_FLAGS_BYTE_OFFSET;
 	if (_version >= kVersionV1_2_6)
 		flagsOffset = TG_RES_V1_2_6_BITMAP_FLAGS_BYTE_OFFSET;
+	if (is32Bit())
+		flagsOffset = TG_HOST_V2_0_6_BITMAP_FLAGS;
 
 	if (copy && (copy[flagsOffset] & TG_RES_V1_2_3_1_BITMAP_COMPRESSED_MASK) != 0) {
 		byte *expanded = resourceLib()->resExpandBitmap(_file, copy);

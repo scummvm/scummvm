@@ -462,8 +462,8 @@ protected:
 	void destroyTableResourceObject(int32 id);
 	bool ensureTileResourceLoaded(int32 id);
 	void destroyTileResourceObject(int32 id);
-	bool loadBitmapListToPointers(uint16 count, const byte *list, byte **cells);
-	void releaseTileResourceCells(uint16 count, const byte *list);
+	bool loadBitmapListToPointers(int32 count, const byte *list, byte **cells);
+	void releaseTileResourceCells(int32 count, const byte *list);
 
 	// Backgrounds
 	byte *loadBitmapResourceCopy(int32 id);

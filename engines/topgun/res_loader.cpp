@@ -465,6 +465,20 @@ bool TopgunEngine_v1_0::openResourceFileAndInit(const Common::String &name) {
 	return true;
 }
 
+int32 TopgunEngine_v1_2::readResourceField(const byte *field) const {
+	if (is32Bit())
+		return (int32)READ_LE_UINT32(field);
+
+	return READ_LE_UINT16(field);
+}
+
+void TopgunEngine_v1_2::writeResourceField(byte *field, int32 value) const {
+	if (is32Bit())
+		WRITE_LE_UINT32(field, value);
+	else
+		WRITE_LE_UINT16(field, (uint16)value);
+}
+
 void TopgunEngine_v1_2::freeBitmapBlobIfUnreferenced(int32 id) {
 	int32 index = operandValue(id);
 	if (!isRecordIndexValid(index, "freeBitmapBlobIfUnreferenced"))
@@ -502,10 +516,13 @@ bool TopgunEngine_v1_2::destroyGroupResourceObject(int32 id) {
 	}
 
 	const byte *list = record.data;
-	uint16 count = (uint16)(record.size >> 1);
+	uint32 entrySize = is32Bit() ? 4 : 2;
+	int32 count = (uint16)(record.size >> 1);
+	if (is32Bit())
+		count = (int32)(record.size >> 2);
 
-	for (uint16 i = 0; i < count; i++) {
-		int32 member = READ_LE_UINT16(list + 2 * i);
+	for (int32 i = 0; i < count; i++) {
+		int32 member = readResourceField(list + entrySize * i);
 		destroyResourceObjectByType(member, resourceLib()->resGetType(_file, operandValue(member)));
 	}
 
@@ -545,16 +562,24 @@ bool TopgunEngine_v1_2::destroySpriteResourceObject(int32 id) {
 			if (_version >= kVersionV1_2_7_1)
 				shift = TG_HOST_V1_2_7_1_SPRITE_DATA_SHIFT;
 
-			uint16 count = READ_LE_UINT16(data + shift + ((_version >= kVersionV1_2_3_1) ? TG_HOST_V1_2_4_SPRITE_DATA_MEMBER_COUNT : TG_HOST_V1_2_SPRITE_DATA_MEMBER_COUNT));
+			uint16 countOffset = shift + ((_version >= kVersionV1_2_3_1) ? TG_HOST_V1_2_4_SPRITE_DATA_MEMBER_COUNT : TG_HOST_V1_2_SPRITE_DATA_MEMBER_COUNT);
+			if (is32Bit())
+				countOffset = TG_HOST_V2_0_6_SPRITE_DATA_MEMBER_COUNT;
+
+			int32 count = readResourceField(data + countOffset);
 
 			uint16 membersOffset = shift + ((_version >= kVersionV1_2_3_1) ? TG_HOST_V1_2_4_SPRITE_DATA_MEMBERS : TG_HOST_V1_2_SPRITE_DATA_MEMBERS);
-			if (_version >= kVersionV2_0_2)
+			if (is32Bit())
+				membersOffset = TG_HOST_V2_0_6_SPRITE_DATA_MEMBERS;
+			else if (_version >= kVersionV2_0_2)
 				membersOffset = TG_HOST_V2_0_2_SPRITE_DATA_MEMBERS;
 			else if (_version >= kVersionV1_2_12)
 				membersOffset = TG_HOST_V1_2_12_SPRITE_DATA_MEMBERS;
 
-			for (uint16 i = 0; i < count; i++) {
-				int32 member = READ_LE_UINT16(data + membersOffset + 2 * i);
+			uint32 entrySize = is32Bit() ? 4 : 2;
+
+			for (int32 i = 0; i < count; i++) {
+				int32 member = readResourceField(data + membersOffset + entrySize * i);
 				int32 memberIndex = operandValue(member);
 				if (!isRecordIndexValid(memberIndex, "destroySpriteResourceObject"))
 					continue;
@@ -672,15 +697,38 @@ bool TopgunEngine_v1_2::loadOrGetResourceData(int32 id) {
 }
 
 bool TopgunEngine_v1_2::ensureGroupResourceLoaded(int32 id) {
+	int32 index = 0;
+
+	if (_version >= kVersionV2_0_6) {
+		index = operandValue(id);
+		if (!isRecordIndexValid(index, "ensureGroupResourceLoaded"))
+			return false;
+
+		if (_records[index].data)
+			return true;
+	}
+
 	uint32 size = 0;
 	byte *list = loadResourceWithProcessingPause(id, &size);
 
-	uint16 count = (uint16)(size >> 1);
-	uint16 loaded = 0;
+	if (_version >= kVersionV2_0_6) {
+		if (!list)
+			return false;
+
+		_records[index].data = list;
+		_records[index].size = size;
+	}
+
+	uint32 entrySize = is32Bit() ? 4 : 2;
+	int32 count = (uint16)(size >> 1);
+	if (is32Bit())
+		count = (int32)(size >> 2);
+
+	int32 loaded = 0;
 
 	if (list) {
 		while (loaded < count) {
-			int32 member = READ_LE_UINT16(list + 2 * loaded);
+			int32 member = readResourceField(list + entrySize * loaded);
 			if (!validateAndGetResourceByType(member, resourceLib()->resGetType(_file, operandValue(member))))
 				break;
 
@@ -726,10 +774,22 @@ bool TopgunEngine_v1_2::ensureSpriteResourceLoaded(int32 id) {
 	if (_version >= kVersionV1_2_7_1)
 		shift = TG_HOST_V1_2_7_1_SPRITE_DATA_SHIFT;
 
-	if (_version >= kVersionV1_2_3_1)
-		WRITE_LE_UINT16(data + shift + TG_HOST_V1_2_4_SPRITE_DATA_MEMBER_COUNT, READ_LE_UINT16(data + shift + TG_HOST_V1_2_4_SPRITE_DATA_ORIGINAL_COUNT));
+	if (_version >= kVersionV1_2_3_1) {
+		uint16 memberCountOffset = shift + TG_HOST_V1_2_4_SPRITE_DATA_MEMBER_COUNT;
+		uint16 originalCountOffset = shift + TG_HOST_V1_2_4_SPRITE_DATA_ORIGINAL_COUNT;
+		if (is32Bit()) {
+			memberCountOffset = TG_HOST_V2_0_6_SPRITE_DATA_MEMBER_COUNT;
+			originalCountOffset = TG_HOST_V2_0_6_SPRITE_DATA_ORIGINAL_COUNT;
+		}
 
-	uint16 level = READ_LE_UINT16(data + shift + ((_version >= kVersionV1_2_3_1) ? TG_HOST_V1_2_4_SPRITE_DATA_LEVEL : TG_HOST_V1_2_SPRITE_DATA_LEVEL));
+		writeResourceField(data + memberCountOffset, readResourceField(data + originalCountOffset));
+	}
+
+	uint16 levelOffset = shift + ((_version >= kVersionV1_2_3_1) ? TG_HOST_V1_2_4_SPRITE_DATA_LEVEL : TG_HOST_V1_2_SPRITE_DATA_LEVEL);
+	if (is32Bit())
+		levelOffset = TG_HOST_V2_0_6_SPRITE_DATA_LEVEL;
+
+	uint16 level = READ_LE_UINT16(data + levelOffset);
 	if (_version >= kVersionV1_2_3_1)
 		level = operandValue(level);
 
@@ -746,19 +806,25 @@ bool TopgunEngine_v1_2::ensureSpriteResourceLoaded(int32 id) {
 	bool deferBitmaps;
 
 	if (_version >= kVersionV1_2_3_1) {
+		uint16 wholeBoxOffset = shift + TG_HOST_V1_2_4_SPRITE_DATA_WHOLE_BOX;
 		uint16 pickInvisibleOffset = shift + TG_HOST_V1_2_4_SPRITE_DATA_PICK_INVISIBLE;
 		uint16 scrollableOffset = TG_HOST_V1_2_12_SPRITE_DATA_SCROLLABLE;
 		uint16 paletteFlagOffset = shift + TG_HOST_V1_2_4_SPRITE_DATA_PALETTE_FLAG;
 
-		if (_version >= kVersionV2_0_2) {
+		if (is32Bit()) {
+			wholeBoxOffset = TG_HOST_V2_0_6_SPRITE_DATA_WHOLE_BOX;
+			pickInvisibleOffset = TG_HOST_V2_0_6_SPRITE_DATA_PICK_INVISIBLE;
+			scrollableOffset = TG_HOST_V2_0_6_SPRITE_DATA_SCROLLABLE;
+			paletteFlagOffset = TG_HOST_V2_0_6_SPRITE_DATA_PALETTE_FLAG;
+		} else if (_version >= kVersionV2_0_2) {
 			pickInvisibleOffset = TG_HOST_V2_0_2_SPRITE_DATA_PICK_INVISIBLE;
 			scrollableOffset = TG_HOST_V2_0_2_SPRITE_DATA_SCROLLABLE;
 			paletteFlagOffset = TG_HOST_V2_0_2_SPRITE_DATA_PALETTE_FLAG;
 		}
 
 		if (_version >= kVersionV1_2_3_3)
-			static_cast<SpriteLibrary_v1_2_4 *>(spriteLib())->spriteSetPickMode(sprite, data[shift + TG_HOST_V1_2_4_SPRITE_DATA_WHOLE_BOX], data[pickInvisibleOffset]);
-		else if (data[shift + TG_HOST_V1_2_4_SPRITE_DATA_WHOLE_BOX] != 0)
+			static_cast<SpriteLibrary_v1_2_4 *>(spriteLib())->spriteSetPickMode(sprite, data[wholeBoxOffset], data[pickInvisibleOffset]);
+		else if (data[wholeBoxOffset] != 0)
 			spriteLib()->spriteSetPickMode(sprite, 1);
 
 		if (_version >= kVersionV1_2_12)
@@ -778,14 +844,18 @@ bool TopgunEngine_v1_2::ensureSpriteResourceLoaded(int32 id) {
 	}
 
 	uint16 membersOffset = shift + ((_version >= kVersionV1_2_3_1) ? TG_HOST_V1_2_4_SPRITE_DATA_MEMBERS : TG_HOST_V1_2_SPRITE_DATA_MEMBERS);
-	if (_version >= kVersionV2_0_2)
+	if (is32Bit())
+		membersOffset = TG_HOST_V2_0_6_SPRITE_DATA_MEMBERS;
+	else if (_version >= kVersionV2_0_2)
 		membersOffset = TG_HOST_V2_0_2_SPRITE_DATA_MEMBERS;
 	else if (_version >= kVersionV1_2_12)
 		membersOffset = TG_HOST_V1_2_12_SPRITE_DATA_MEMBERS;
 
 	uint16 memberCountOffset = shift + ((_version >= kVersionV1_2_3_1) ? TG_HOST_V1_2_4_SPRITE_DATA_MEMBER_COUNT : TG_HOST_V1_2_SPRITE_DATA_MEMBER_COUNT);
+	if (is32Bit())
+		memberCountOffset = TG_HOST_V2_0_6_SPRITE_DATA_MEMBER_COUNT;
 
-	if (!attachResourceListToSprite(sprite, data + membersOffset, READ_LE_UINT16(data + memberCountOffset), deferBitmaps)) {
+	if (!attachResourceListToSprite(sprite, data + membersOffset, readResourceField(data + memberCountOffset), deferBitmaps)) {
 		destroySpriteResourceObject(id);
 		return false;
 	}
@@ -796,15 +866,16 @@ bool TopgunEngine_v1_2::ensureSpriteResourceLoaded(int32 id) {
 	return true;
 }
 
-bool TopgunEngine_v1_2::attachResourceListToSprite(uint16 spriteHandle, const byte *idList, uint16 count, bool deferBitmaps) {
+bool TopgunEngine_v1_2::attachResourceListToSprite(uint16 spriteHandle, const byte *idList, int32 count, bool deferBitmaps) {
 	CelReference frames[TG_HOST_V1_2_MAX_FRAME_BATCH];
 	uint16 numFrames = 0;
 	uint16 waveHandle = 0;
 	uint16 midiHandle = 0;
-	uint16 index = 0;
+	int32 index = 0;
+	uint32 entrySize = is32Bit() ? 4 : 2;
 
 	while (index < count) {
-		int32 member = READ_LE_UINT16(idList + 2 * index);
+		int32 member = readResourceField(idList + entrySize * index);
 		int32 memberIndex = operandValue(member);
 		uint16 type = resourceLib()->resGetType(_file, memberIndex);
 		bool isBitmap;
@@ -881,7 +952,11 @@ bool TopgunEngine_v1_2::attachResourceListToSprite(uint16 spriteHandle, const by
 			if (!record.data) {
 				frames[numFrames] = CelReference(nullptr, member);
 			} else {
-				frames[numFrames] = CelReference(record.data, READ_LE_UINT16(record.data + ((_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_BITMAP_RESOURCE_ID : TG_HOST_V1_2_BITMAP_RESOURCE_ID)));
+				uint16 idOffset = (_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_BITMAP_RESOURCE_ID : TG_HOST_V1_2_BITMAP_RESOURCE_ID;
+				if (is32Bit())
+					idOffset = TG_HOST_V2_0_6_BITMAP_RESOURCE_ID;
+
+				frames[numFrames] = CelReference(record.data, READ_LE_UINT16(record.data + idOffset));
 				record.refCount++;
 			}
 
@@ -1245,12 +1320,12 @@ bool TopgunEngine_v1_2::validateAndGetResourceByType(int32 id, uint16 type) {
 		case kResV1_2_4BitmapGroup:
 			return ensureBitmapGroupResourceLoaded(id);
 		case kResV1_2_4MixedGroup:
-			if (_version >= kVersionV2_0_2)
+			if (_version >= kVersionV2_0_2 && !is32Bit())
 				return static_cast<TopgunEngine_v2_0 *>(this)->preloadGroupResources(id);
 
 			return ensureGroupResourceLoaded(id);
 		case kResV1_2_4Sprite:
-			if (_version >= kVersionV2_0_2)
+			if (_version >= kVersionV2_0_2 && !is32Bit())
 				return static_cast<TopgunEngine_v2_0 *>(this)->preloadSpriteResources(id);
 
 			return ensureSpriteResourceLoaded(id);
@@ -1566,7 +1641,7 @@ bool TopgunEngine_v1_2::ensureBitmapGroupResourceLoaded(int32 id) {
 	if (!list)
 		return false;
 
-	int32 member = READ_LE_UINT16(list);
+	int32 member = readResourceField(list);
 
 	if (!ensureBitmapResourceLoaded(member))
 		return false;
@@ -1580,20 +1655,30 @@ bool TopgunEngine_v1_2::ensureBitmapGroupResourceLoaded(int32 id) {
 
 	// The pixels are not reachable through a pointer stored in the header, so the object is a private copy of the whole bitmap
 	uint16 flagsOffset = TG_RES_V1_2_3_1_BITMAP_FLAGS_BYTE_OFFSET;
-	if (_version >= kVersionV1_2_6)
+	if (is32Bit())
+		flagsOffset = TG_HOST_V2_0_6_BITMAP_FLAGS;
+	else if (_version >= kVersionV1_2_6)
 		flagsOffset = TG_RES_V1_2_6_BITMAP_FLAGS_BYTE_OFFSET;
 
 	uint32 size;
 	if (_version >= kVersionV1_2_3_1 && (bitmap[flagsOffset] & TG_RES_V1_2_3_1_BITMAP_COMPRESSED_MASK) != 0) {
 		size = resourceLib()->resGetSize(_file, memberIndex);
 
-		if (_version >= kVersionV2_0_2)
+		if (is32Bit())
+			size += TG_RES_V2_0_6_BITMAP_HEADER_GROWTH;
+		else if (_version >= kVersionV2_0_2)
 			size += TG_RES_V2_0_2_BITMAP_HEADER_GROWTH;
+	} else if (is32Bit()) {
+		size = READ_LE_UINT32(bitmap) + READ_LE_UINT32(bitmap + TG_HOST_V2_0_6_BITMAP_PITCH) * READ_LE_UINT32(bitmap + TG_HOST_V2_0_6_BITMAP_HEIGHT);
 	} else {
 		size = READ_LE_UINT16(bitmap) + (uint32)READ_LE_UINT16(bitmap + TG_RES_V1_2_BITMAP_PITCH_OFFSET) * READ_LE_UINT16(bitmap + TG_RES_V1_2_BITMAP_HEIGHT_OFFSET);
 	}
 
-	if (size < TG_HOST_V1_2_4_BITMAP_HEADER_SIZE) {
+	uint32 headerSize = TG_HOST_V1_2_4_BITMAP_HEADER_SIZE;
+	if (is32Bit())
+		headerSize = TG_HOST_V2_0_6_BITMAP_HEADER_SIZE;
+
+	if (size < headerSize) {
 		warning("TopgunEngine_v1_2::ensureBitmapGroupResourceLoaded(): bitmap %d is smaller than its header", memberIndex);
 		return false;
 	}
@@ -1608,6 +1693,14 @@ bool TopgunEngine_v1_2::ensureBitmapGroupResourceLoaded(int32 id) {
 	memberRecord.refCount++;
 
 	memcpy(object, bitmap, size);
+
+	if (is32Bit()) {
+		object[TG_HOST_V2_0_6_BITMAP_FLAGS] = (object[TG_HOST_V2_0_6_BITMAP_FLAGS] & TG_HOST_V1_2_12_BITMAP_FLAGS_KEPT_MASK) | (list[TG_HOST_V2_0_6_CELL_FLAGS] & TG_HOST_V1_2_12_CELL_FLAGS_MASK);
+		WRITE_LE_UINT32(object + TG_HOST_V2_0_6_BITMAP_HOT_X, READ_LE_UINT32(list + TG_HOST_V2_0_6_CELL_X));
+		WRITE_LE_UINT32(object + TG_HOST_V2_0_6_BITMAP_HOT_Y, READ_LE_UINT32(list + TG_HOST_V2_0_6_CELL_Y));
+		WRITE_LE_UINT32(object + TG_HOST_V2_0_6_BITMAP_RESOURCE_ID, index);
+		return true;
+	}
 
 	if (_version >= kVersionV1_2_12) {
 		object[TG_RES_V1_2_6_BITMAP_FLAGS_BYTE_OFFSET] = (object[TG_RES_V1_2_6_BITMAP_FLAGS_BYTE_OFFSET] & TG_HOST_V1_2_12_BITMAP_FLAGS_KEPT_MASK) | (list[TG_HOST_V1_2_12_CELL_FLAGS] & TG_HOST_V1_2_12_CELL_FLAGS_MASK);
@@ -1662,12 +1755,20 @@ void TopgunEngine_v1_2::applySpritePaletteExtension(const byte *header) {
 		entriesShift = TG_HOST_V1_2_7_1_SPRITE_DATA_PALETTE_ENTRIES_SHIFT;
 	}
 
-	const byte *entries = header + entriesShift + TG_HOST_V1_2_4_SPRITE_DATA_PALETTE_ENTRIES + 2 * READ_LE_UINT16(header + shift + TG_HOST_V1_2_4_SPRITE_DATA_MEMBER_COUNT);
+	const byte *entries;
+	uint16 paletteCountOffset = shift + TG_HOST_V1_2_4_SPRITE_DATA_PALETTE_COUNT;
+
+	if (is32Bit()) {
+		entries = header + TG_HOST_V2_0_6_SPRITE_DATA_PALETTE_ENTRIES + 4 * READ_LE_UINT32(header + TG_HOST_V2_0_6_SPRITE_DATA_MEMBER_COUNT);
+		paletteCountOffset = TG_HOST_V2_0_6_SPRITE_DATA_PALETTE_COUNT;
+	} else {
+		entries = header + entriesShift + TG_HOST_V1_2_4_SPRITE_DATA_PALETTE_ENTRIES + 2 * READ_LE_UINT16(header + shift + TG_HOST_V1_2_4_SPRITE_DATA_MEMBER_COUNT);
+	}
 
 	destroySceneMainObjects(_releaseOnPalette);
 
 	// The entries sit just below the static colours, after the transparent ones of the file
-	spriteLib()->spriteChangePalette(TG_HOST_V1_2_4_PALETTE_EXTENSION_END - _maxTransColors, READ_LE_UINT16(header + shift + TG_HOST_V1_2_4_SPRITE_DATA_PALETTE_COUNT), entries, true, false);
+	spriteLib()->spriteChangePalette(TG_HOST_V1_2_4_PALETTE_EXTENSION_END - _maxTransColors, READ_LE_UINT16(header + paletteCountOffset), entries, true, false);
 }
 
 bool TopgunEngine_v1_2_4::ensureTableResourceLoaded(int32 id) {
@@ -1689,7 +1790,11 @@ bool TopgunEngine_v1_2_4::ensureTableResourceLoaded(int32 id) {
 	if (_version >= kVersionV2_0)
 		literalBias = 0;
 
-	WRITE_LE_UINT16(block + TG_HOST_V1_2_12_TABLE_RESOURCE_ID, (uint16)(index - literalBias));
+	uint16 idOffset = TG_HOST_V1_2_12_TABLE_RESOURCE_ID;
+	if (is32Bit())
+		idOffset = TG_HOST_V2_0_6_TABLE_RESOURCE_ID;
+
+	writeResourceField(block + idOffset, wrapValue(index - literalBias));
 
 	record.data = block;
 	record.size = size;
@@ -1706,18 +1811,23 @@ void TopgunEngine_v1_2_4::destroyTableResourceObject(int32 id) {
 	if (!record.data)
 		return;
 
-	if (READ_LE_UINT16(record.data + TG_RES_V1_2_12_TABLE_OWNED_OFFSET) == 0)
+	uint16 ownedOffset = TG_RES_V1_2_12_TABLE_OWNED_OFFSET;
+	if (is32Bit())
+		ownedOffset = TG_RES_V2_0_6_TABLE_OWNED_OFFSET;
+
+	if (readResourceField(record.data + ownedOffset) == 0)
 		return;
 
 	utilsLibrary()->tgFree(record.data);
 	record.data = nullptr;
 }
 
-bool TopgunEngine_v1_2_4::loadBitmapListToPointers(uint16 count, const byte *list, byte **cells) {
-	uint16 loaded = 0;
+bool TopgunEngine_v1_2_4::loadBitmapListToPointers(int32 count, const byte *list, byte **cells) {
+	uint32 entrySize = is32Bit() ? 4 : 2;
+	int32 loaded = 0;
 
 	while (loaded < count) {
-		int32 id = READ_LE_UINT16(list + 2 * loaded);
+		int32 id = readResourceField(list + entrySize * loaded);
 
 		if (id != 0) {
 			int32 index = operandValue(id);
@@ -1746,9 +1856,11 @@ bool TopgunEngine_v1_2_4::loadBitmapListToPointers(uint16 count, const byte *lis
 	return loaded >= count;
 }
 
-void TopgunEngine_v1_2_4::releaseTileResourceCells(uint16 count, const byte *list) {
-	for (uint16 i = 0; i < count; i++) {
-		int32 id = READ_LE_UINT16(list + 2 * i);
+void TopgunEngine_v1_2_4::releaseTileResourceCells(int32 count, const byte *list) {
+	uint32 entrySize = is32Bit() ? 4 : 2;
+
+	for (int32 i = 0; i < count; i++) {
+		int32 id = readResourceField(list + entrySize * i);
 		if (id == 0)
 			continue;
 
@@ -1781,14 +1893,29 @@ bool TopgunEngine_v1_2_4::ensureTileResourceLoaded(int32 id) {
 	if (!data)
 		return false;
 
-	if (size < TG_HOST_V1_2_12_TILE_HEADER_SIZE) {
+	uint32 headerSize = TG_HOST_V1_2_12_TILE_HEADER_SIZE;
+	uint16 heightOffset = TG_HOST_V1_2_12_TILE_HEIGHT;
+	uint16 columnsOffset = TG_HOST_V1_2_12_TILE_COLUMNS;
+	uint16 rowsOffset = TG_HOST_V1_2_12_TILE_ROWS;
+	uint16 layoutOffset = TG_HOST_V1_2_12_TILE_LAYOUT;
+	if (is32Bit()) {
+		headerSize = TG_HOST_V2_0_6_TILE_HEADER_SIZE;
+		heightOffset = TG_HOST_V2_0_6_TILE_HEIGHT;
+		columnsOffset = TG_HOST_V2_0_6_TILE_COLUMNS;
+		rowsOffset = TG_HOST_V2_0_6_TILE_ROWS;
+		layoutOffset = TG_HOST_V2_0_6_TILE_LAYOUT;
+	}
+
+	if (size < headerSize) {
 		warning("TopgunEngine_v1_2_4::ensureTileResourceLoaded(): resource %d is smaller than its header", index);
 		return false;
 	}
 
 	record.data = data;
 
-	uint16 count = (uint16)((size - TG_HOST_V1_2_12_TILE_HEADER_SIZE) >> 1);
+	int32 count = (uint16)((size - headerSize) >> 1);
+	if (is32Bit())
+		count = (int32)((size - headerSize) >> 2);
 
 	TileBackground *tile = new TileBackground();
 	tile->cells = reinterpret_cast<byte **>(utilsLibrary()->tgMalloc(count * sizeof(byte *), 1));
@@ -1799,10 +1926,10 @@ bool TopgunEngine_v1_2_4::ensureTileResourceLoaded(int32 id) {
 	}
 
 	tile->tileWidth = READ_LE_UINT16(data + TG_HOST_V1_2_12_TILE_WIDTH);
-	tile->tileHeight = READ_LE_UINT16(data + TG_HOST_V1_2_12_TILE_HEIGHT);
-	tile->columns = READ_LE_UINT16(data + TG_HOST_V1_2_12_TILE_COLUMNS);
-	tile->rows = READ_LE_UINT16(data + TG_HOST_V1_2_12_TILE_ROWS);
-	tile->layout = READ_LE_UINT16(data + TG_HOST_V1_2_12_TILE_LAYOUT);
+	tile->tileHeight = READ_LE_UINT16(data + heightOffset);
+	tile->columns = READ_LE_UINT16(data + columnsOffset);
+	tile->rows = READ_LE_UINT16(data + rowsOffset);
+	tile->layout = READ_LE_UINT16(data + layoutOffset);
 	uint16 literalBias = TG_HOST_V1_2_4_LITERAL_BIAS;
 	if (_version >= kVersionV2_0)
 		literalBias = 0;
@@ -1812,7 +1939,7 @@ bool TopgunEngine_v1_2_4::ensureTileResourceLoaded(int32 id) {
 
 	_tileBackgrounds[index] = tile;
 
-	if (!loadBitmapListToPointers(count, data + TG_HOST_V1_2_12_TILE_HEADER_SIZE, tile->cells)) {
+	if (!loadBitmapListToPointers(count, data + headerSize, tile->cells)) {
 		destroyTileResourceObject(id);
 		return false;
 	}
@@ -1838,8 +1965,12 @@ void TopgunEngine_v1_2_4::destroyTileResourceObject(int32 id) {
 	if (tile)
 		count = tile->cellCount;
 
+	uint32 headerSize = TG_HOST_V1_2_12_TILE_HEADER_SIZE;
+	if (is32Bit())
+		headerSize = TG_HOST_V2_0_6_TILE_HEADER_SIZE;
+
 	if (count != 0)
-		releaseTileResourceCells(count, record.data + TG_HOST_V1_2_12_TILE_HEADER_SIZE);
+		releaseTileResourceCells(count, record.data + headerSize);
 
 	if (tile == _tileMap) {
 		static_cast<SpriteLibrary_v1_2_4 *>(spriteLib())->spriteSetTileBackground(nullptr, nullptr);

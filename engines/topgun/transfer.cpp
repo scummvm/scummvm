@@ -101,7 +101,11 @@ void TopgunEngine_v1_2::hideSourceSpriteAndAddFrameRefs(const SpriteInfo_v1_2 &i
 			continue;
 		}
 
-		int32 frameIndex = operandValue(READ_LE_UINT16(info.frames[i] + ((_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_BITMAP_RESOURCE_ID : TG_HOST_V1_2_BITMAP_RESOURCE_ID)));
+		uint16 idOffset = (_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_BITMAP_RESOURCE_ID : TG_HOST_V1_2_BITMAP_RESOURCE_ID;
+		if (is32Bit())
+			idOffset = TG_HOST_V2_0_6_BITMAP_RESOURCE_ID;
+
+		int32 frameIndex = operandValue(readResourceField(info.frames[i] + idOffset));
 		if (isRecordIndexValid(frameIndex, "hideSourceSpriteAndAddFrameRefs"))
 			_records[frameIndex].refCount++;
 	}
@@ -122,14 +126,20 @@ void TopgunEngine_v1_2::hideSourceSpriteAndAddFrameRefs(const SpriteInfo_v1_2 &i
 	else if (_version >= kVersionV1_2_12)
 		membersOffset = TG_HOST_V1_2_12_SPRITE_DATA_MEMBERS;
 
-	uint16 count = READ_LE_UINT16(data + memberCountOffset);
+	if (is32Bit()) {
+		memberCountOffset = TG_HOST_V2_0_6_SPRITE_DATA_MEMBER_COUNT;
+		membersOffset = TG_HOST_V2_0_6_SPRITE_DATA_MEMBERS;
+	}
+
+	uint32 entrySize = is32Bit() ? 4 : 2;
+	int32 count = readResourceField(data + memberCountOffset);
 	bool deferBitmaps = (_version >= kVersionV1_2_3_1 && _version < kVersionV2_0 && data[shift + TG_HOST_V1_2_4_SPRITE_DATA_DEFER_FLAG] != 0);
 
 	if (_version >= kVersionV1_2_1 && _version < kVersionV1_2_3_1)
 		deferBitmaps = (data[TG_HOST_V1_2_SPRITE_DATA_DEFER_FLAG] != 0);
 
-	for (uint16 i = 0; i < count; i++) {
-		int32 member = READ_LE_UINT16(data + membersOffset + 2 * i);
+	for (int32 i = 0; i < count; i++) {
+		int32 member = readResourceField(data + membersOffset + entrySize * i);
 		uint16 type = resourceLib()->resGetType(_file, operandValue(member));
 		bool referenceCounted;
 
@@ -156,8 +166,8 @@ void TopgunEngine_v1_2::hideSourceSpriteAndAddFrameRefs(const SpriteInfo_v1_2 &i
 		bool release = true;
 
 		if (deferBitmaps) {
-			for (uint16 j = 0; j < i && release; j++) {
-				if (READ_LE_UINT16(data + membersOffset + 2 * j) == member)
+			for (int32 j = 0; j < i && release; j++) {
+				if (readResourceField(data + membersOffset + entrySize * j) == member)
 					release = false;
 			}
 		}
@@ -189,7 +199,18 @@ void TopgunEngine_v1_2::destroySourceSpriteAfterTransfer(const SpriteInfo_v1_2 &
 			continue;
 		}
 
-		decrementResourceRefCountAndMaybeDestroy(READ_LE_UINT16(info.frames[i] + ((_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_BITMAP_RESOURCE_ID : TG_HOST_V1_2_BITMAP_RESOURCE_ID)));
+		uint16 idOffset = (_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_BITMAP_RESOURCE_ID : TG_HOST_V1_2_BITMAP_RESOURCE_ID;
+		if (is32Bit())
+			idOffset = TG_HOST_V2_0_6_BITMAP_RESOURCE_ID;
+
+		decrementResourceRefCountAndMaybeDestroy(readResourceField(info.frames[i] + idOffset));
+	}
+
+	if (_version >= kVersionV2_0_6) {
+		TopgunEngine_v1_2_4 *newer = static_cast<TopgunEngine_v1_2_4 *>(this);
+
+		if ((uint32)sourceId >= (uint32)newer->_numFileResources)
+			newer->builtinDeleteResource(sourceId);
 	}
 }
 
@@ -246,6 +267,14 @@ bool TopgunEngine_v1_2::appendQueueBitmapsToSprite(const SpriteInfo_v1_2 &info, 
 		membersOffset = TG_HOST_V1_2_12_SPRITE_DATA_MEMBERS;
 
 	uint16 bitmapResourceIdOffset = (_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_BITMAP_RESOURCE_ID : TG_HOST_V1_2_BITMAP_RESOURCE_ID;
+
+	if (is32Bit()) {
+		memberCountOffset = TG_HOST_V2_0_6_SPRITE_DATA_MEMBER_COUNT;
+		membersOffset = TG_HOST_V2_0_6_SPRITE_DATA_MEMBERS;
+		bitmapResourceIdOffset = TG_HOST_V2_0_6_BITMAP_RESOURCE_ID;
+	}
+
+	uint32 entrySize = is32Bit() ? 4 : 2;
 	uint16 movieType = kResV1_2Movie;
 	if (_version >= kVersionV2_0_1)
 		movieType = kResV2_0_1Movie;
@@ -260,15 +289,15 @@ bool TopgunEngine_v1_2::appendQueueBitmapsToSprite(const SpriteInfo_v1_2 &info, 
 	else if (_version >= kVersionV1_2_1)
 		movieType = kResV1_2_1Movie;
 
-	uint16 oldCount = READ_LE_UINT16(data + memberCountOffset);
-	uint16 newCount = (uint16)(oldCount + info.frameCount);
+	int32 oldCount = readResourceField(data + memberCountOffset);
+	int32 newCount = wrapValue(oldCount + info.frameCount);
 
-	if (membersOffset + 2 * (uint32)newCount > resourceLib()->resGetSize(_file, index)) {
+	if (membersOffset + entrySize * (uint32)newCount > resourceLib()->resGetSize(_file, index)) {
 		warning("TopgunEngine_v1_2::appendQueueBitmapsToSprite(): the member list of resource %d is too small for %d frames", index, info.frameCount);
 		return false;
 	}
 
-	byte *slot = data + membersOffset + 2 * oldCount;
+	byte *slot = data + membersOffset + entrySize * oldCount;
 	uint16 sprite = record.handle;
 
 	for (uint16 i = 0; i < info.frameCount && i < TG_SPR_V1_2_NUM_SPRITE_PARTS; i++) {
@@ -278,8 +307,8 @@ bool TopgunEngine_v1_2::appendQueueBitmapsToSprite(const SpriteInfo_v1_2 &info, 
 			return false;
 		}
 
-		int32 id = READ_LE_UINT16(frame + bitmapResourceIdOffset);
-		WRITE_LE_UINT16(slot, id);
+		int32 id = readResourceField(frame + bitmapResourceIdOffset);
+		writeResourceField(slot, id);
 
 		int32 frameIndex = operandValue(id);
 		if (isRecordIndexValid(frameIndex, "appendQueueBitmapsToSprite")) {
@@ -294,10 +323,10 @@ bool TopgunEngine_v1_2::appendQueueBitmapsToSprite(const SpriteInfo_v1_2 &info, 
 				return false;
 		}
 
-		slot += 2;
+		slot += entrySize;
 	}
 
-	WRITE_LE_UINT16(data + memberCountOffset, newCount);
+	writeResourceField(data + memberCountOffset, newCount);
 
 	if (_sceneSprite != sprite)
 		spriteLib()->spriteCallback(sprite, true);
@@ -326,20 +355,29 @@ void TopgunEngine_v1_2::trimSpriteQueueBitmaps(int32 id) {
 	else if (_version >= kVersionV1_2_12)
 		membersOffset = TG_HOST_V1_2_12_SPRITE_DATA_MEMBERS;
 
-	uint16 capacity;
+	uint16 originalCountOffset = shift + TG_HOST_V1_2_4_SPRITE_DATA_ORIGINAL_COUNT;
+
+	if (is32Bit()) {
+		memberCountOffset = TG_HOST_V2_0_6_SPRITE_DATA_MEMBER_COUNT;
+		membersOffset = TG_HOST_V2_0_6_SPRITE_DATA_MEMBERS;
+		originalCountOffset = TG_HOST_V2_0_6_SPRITE_DATA_ORIGINAL_COUNT;
+	}
+
+	uint32 entrySize = is32Bit() ? 4 : 2;
+	int32 capacity;
 
 	if (_version >= kVersionV1_2_3_1)
-		capacity = READ_LE_UINT16(data + shift + TG_HOST_V1_2_4_SPRITE_DATA_ORIGINAL_COUNT);
+		capacity = readResourceField(data + originalCountOffset);
 	else
 		capacity = (uint16)((resourceLib()->resGetSize(_file, index) - TG_HOST_V1_2_SPRITE_DATA_MEMBER_BASE) >> 1);
 
-	uint16 count = READ_LE_UINT16(data + memberCountOffset);
+	int32 count = readResourceField(data + memberCountOffset);
 
 	if (count > capacity) {
-		for (uint16 i = capacity; i < count; i++)
-			decrementResourceRefCountAndMaybeDestroy(READ_LE_UINT16(data + membersOffset + 2 * i));
+		for (int32 i = capacity; i < count; i++)
+			decrementResourceRefCountAndMaybeDestroy(readResourceField(data + membersOffset + entrySize * i));
 
-		WRITE_LE_UINT16(data + memberCountOffset, capacity);
+		writeResourceField(data + memberCountOffset, capacity);
 	}
 }
 
@@ -401,7 +439,11 @@ bool TopgunEngine_v1_2::o_transferSprite(const byte *record) {
 				sourceType = kResV1_2_4Sprite;
 			else if (_version >= kVersionV1_2_3)
 				sourceType = kResV1_2_3Sprite;
-			destroyResourceObjectByType(sourceId, sourceType);
+
+			if (_version >= kVersionV2_0_6 && (uint32)sourceId >= (uint32)static_cast<TopgunEngine_v1_2_4 *>(this)->_numFileResources)
+				static_cast<TopgunEngine_v1_2_4 *>(this)->builtinDeleteResource(sourceId);
+			else
+				destroyResourceObjectByType(sourceId, sourceType);
 		}
 	}
 

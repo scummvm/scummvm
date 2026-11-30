@@ -358,11 +358,20 @@ uint32 ResourceLibrary_v1_2::decodeRleSegment(byte *destination, const byte *sou
 }
 
 void ResourceLibrary_v1_2::rleExpandBitmap(byte *destination, uint32 destinationSize, const byte *source, uint32 sourceSize, const byte *data) {
-	uint32 headerLength = READ_LE_UINT16(source);
-	uint32 padding = (uint16)(READ_LE_UINT16(source + TG_RES_V1_2_BITMAP_PITCH_OFFSET) - READ_LE_UINT16(source + TG_RES_V1_2_3_1_BITMAP_WIDTH_OFFSET));
+	uint32 headerLength;
+	uint32 padding;
+	uint32 tableSize;
 
 	// The line offset table is skipped
-	uint32 tableSize = (uint16)(READ_LE_UINT16(source + TG_RES_V1_2_BITMAP_HEIGHT_OFFSET) << 1);
+	if (_engine->is32Bit()) {
+		headerLength = READ_LE_UINT32(source);
+		padding = READ_LE_UINT32(source + TG_RES_V2_0_6_BITMAP_PITCH_OFFSET) - READ_LE_UINT32(source + TG_RES_V2_0_6_BITMAP_WIDTH_OFFSET);
+		tableSize = READ_LE_UINT32(source + TG_RES_V2_0_6_BITMAP_HEIGHT_OFFSET) << 1;
+	} else {
+		headerLength = READ_LE_UINT16(source);
+		padding = (uint16)(READ_LE_UINT16(source + TG_RES_V1_2_BITMAP_PITCH_OFFSET) - READ_LE_UINT16(source + TG_RES_V1_2_3_1_BITMAP_WIDTH_OFFSET));
+		tableSize = (uint16)(READ_LE_UINT16(source + TG_RES_V1_2_BITMAP_HEIGHT_OFFSET) << 1);
+	}
 
 	const byte *sourceEnd = (sourceSize == TG_RES_V1_2_SIZE_UNKNOWN) ? nullptr : source + sourceSize;
 	DecodeLimits limits(sourceEnd, destination + destinationSize);

@@ -108,6 +108,40 @@
 #define TG_HOST_V2_0_2_SPRITE_DATA_PALETTE_ENTRIES_SHIFT 0x0A
 #define TG_INPUT_V2_0_2_OBJECT_DRAGGABLE               0x12
 
+// Resource records of runtime 2.0.6
+#define TG_HOST_V2_0_6_BITMAP_HEADER_SIZE              0x24
+#define TG_HOST_V2_0_6_BITMAP_WIDTH                    4
+#define TG_HOST_V2_0_6_BITMAP_PITCH                    8
+#define TG_HOST_V2_0_6_BITMAP_HEIGHT                   0x0C
+#define TG_HOST_V2_0_6_BITMAP_FLAGS                    0x10
+#define TG_HOST_V2_0_6_BITMAP_HOT_X                    0x14
+#define TG_HOST_V2_0_6_BITMAP_HOT_Y                    0x18
+#define TG_HOST_V2_0_6_BITMAP_RESOURCE_ID              0x1C
+#define TG_HOST_V2_0_6_CELL_FLAGS                      4
+#define TG_HOST_V2_0_6_CELL_X                          8
+#define TG_HOST_V2_0_6_CELL_Y                          0x0C
+#define TG_HOST_V2_0_6_SPRITE_DATA_ORIGINAL_COUNT      8
+#define TG_HOST_V2_0_6_SPRITE_DATA_MEMBER_COUNT        0x0C
+#define TG_HOST_V2_0_6_SPRITE_DATA_PALETTE_COUNT       0x18
+#define TG_HOST_V2_0_6_SPRITE_DATA_LEVEL               0x1C
+#define TG_HOST_V2_0_6_SPRITE_DATA_WHOLE_BOX           0x21
+#define TG_HOST_V2_0_6_SPRITE_DATA_PALETTE_FLAG        0x23
+#define TG_HOST_V2_0_6_SPRITE_DATA_PICK_INVISIBLE      0x24
+#define TG_HOST_V2_0_6_SPRITE_DATA_SCROLLABLE          0x25
+#define TG_HOST_V2_0_6_SPRITE_DATA_MEMBERS             0x26
+#define TG_HOST_V2_0_6_SPRITE_DATA_PALETTE_ENTRIES     0x46
+#define TG_INPUT_V2_0_6_OBJECT_CLICK_ARGUMENT          4
+#define TG_INPUT_V2_0_6_OBJECT_DRAG_SCRIPT             0x10
+#define TG_INPUT_V2_0_6_OBJECT_DROP_SCRIPT             0x14
+#define TG_INPUT_V2_0_6_OBJECT_DISABLED                0x20
+#define TG_INPUT_V2_0_6_OBJECT_DRAGGABLE               0x22
+#define TG_HOST_V2_0_6_TABLE_RESOURCE_ID               0x0C
+#define TG_HOST_V2_0_6_TILE_HEADER_SIZE                0x14
+#define TG_HOST_V2_0_6_TILE_HEIGHT                     4
+#define TG_HOST_V2_0_6_TILE_COLUMNS                    8
+#define TG_HOST_V2_0_6_TILE_ROWS                       0x0C
+#define TG_HOST_V2_0_6_TILE_LAYOUT                     0x10
+
 // Text objects
 #define TG_TEXT_V2_0_HEADER_HEIGHT_VARIABLE        0x13
 #define TG_TEXT_V2_0_EDIT_SCRIPT                   4

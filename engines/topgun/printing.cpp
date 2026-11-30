@@ -34,14 +34,24 @@
 #include "topgun/libraries/sprite/sprite_v1_2.h"
 #include "topgun/libraries/utils/utils.h"
 #include "topgun/printing.h"
-#include "topgun/topgun_v1_2_4.h"
+#include "topgun/topgun_v2_0.h"
 
 namespace Topgun {
 
-Graphics::ManagedSurface *createPrintSurface(const byte *bitmap, const byte *palette) {
-	uint16 width = READ_LE_UINT16(bitmap + TG_SPR_BITMAP_WIDTH_OFFSET);
-	uint16 pitch = READ_LE_UINT16(bitmap + TG_SPR_V1_2_BITMAP_PITCH_OFFSET);
-	uint16 height = READ_LE_UINT16(bitmap + TG_SPR_BITMAP_HEIGHT_OFFSET);
+Graphics::ManagedSurface *createPrintSurface(const byte *bitmap, const byte *palette, bool wideHeader) {
+	uint32 width;
+	uint32 pitch;
+	uint32 height;
+
+	if (wideHeader) {
+		width = READ_LE_UINT32(bitmap + TG_HOST_V2_0_6_BITMAP_WIDTH);
+		pitch = READ_LE_UINT32(bitmap + TG_HOST_V2_0_6_BITMAP_PITCH);
+		height = READ_LE_UINT32(bitmap + TG_HOST_V2_0_6_BITMAP_HEIGHT);
+	} else {
+		width = READ_LE_UINT16(bitmap + TG_SPR_BITMAP_WIDTH_OFFSET);
+		pitch = READ_LE_UINT16(bitmap + TG_SPR_V1_2_BITMAP_PITCH_OFFSET);
+		height = READ_LE_UINT16(bitmap + TG_SPR_BITMAP_HEIGHT_OFFSET);
+	}
 
 	if (width == 0 || height == 0 || width > pitch) {
 		warning("createPrintSurface(): invalid bitmap size %dx%d", width, height);
@@ -51,8 +61,8 @@ Graphics::ManagedSurface *createPrintSurface(const byte *bitmap, const byte *pal
 	Graphics::ManagedSurface *surface = new Graphics::ManagedSurface(width, height, Graphics::PixelFormat::createFormatCLUT8());
 	const byte *pixels = bitmap + READ_LE_UINT16(bitmap);
 
-	for (uint16 y = 0; y < height; y++)
-		memcpy(surface->getBasePtr(0, y), pixels + (uint32)(height - 1 - y) * pitch, width);
+	for (uint32 y = 0; y < height; y++)
+		memcpy(surface->getBasePtr(0, y), pixels + (height - 1 - y) * pitch, width);
 
 	byte colors[Graphics::PALETTE_SIZE];
 
@@ -95,6 +105,8 @@ uint16 TopgunEngine_v1_2_4::printBitmapResource(uint16 id, bool landscape) {
 	uint16 flagsOffset = TG_RES_V1_2_3_1_BITMAP_FLAGS_BYTE_OFFSET;
 	if (_version >= kVersionV1_2_6)
 		flagsOffset = TG_RES_V1_2_6_BITMAP_FLAGS_BYTE_OFFSET;
+	if (is32Bit())
+		flagsOffset = TG_HOST_V2_0_6_BITMAP_FLAGS;
 
 	if (bitmap && (bitmap[flagsOffset] & TG_RES_V1_2_3_1_BITMAP_COMPRESSED_MASK) != 0) {
 		expanded = resourceLib()->resExpandBitmap(_file, bitmap);
@@ -129,7 +141,7 @@ uint16 TopgunEngine_v1_2_4::printDibToDevice(const byte *bitmap, bool landscape)
 	if (_version >= kVersionV2_0_1)
 		memset(palette, 0xFF, 3);
 
-	Graphics::ManagedSurface *page = createPrintSurface(bitmap, palette);
+	Graphics::ManagedSurface *page = createPrintSurface(bitmap, palette, is32Bit());
 	if (!page)
 		return 0;
 

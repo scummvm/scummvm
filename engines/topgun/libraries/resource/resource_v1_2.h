@@ -371,7 +371,7 @@ protected:
 	void lzwFreeState(LzwState *state);
 	static uint32 decodeSegmentedBitmapStream(LzwState *state, const byte *source, byte *destination, DecodeLimits &limits);
 	bool decodeSegmentedBitmapStream(LzwState *state, const byte *source, byte *destination, uint32 remaining, const byte *sourceEnd);
-	static void rleExpandBitmap(byte *destination, uint32 destinationSize, const byte *source, uint32 sourceSize, const byte *data);
+	void rleExpandBitmap(byte *destination, uint32 destinationSize, const byte *source, uint32 sourceSize, const byte *data);
 	static void lzwInitCodeWidth(LzwState *state, uint16 bits);
 	static uint16 lzwReadCode(LzwState *state, const byte *&source, DecodeLimits &limits);
 	static uint16 lzwWriteString(LzwState *state, uint16 code, byte *&output, DecodeLimits &limits);

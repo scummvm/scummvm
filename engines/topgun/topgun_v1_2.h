@@ -961,7 +961,9 @@ protected:
 	bool ensureMovieResourceLoaded(int32 id);
 	bool loadTransPaletteResource(int32 id) override;
 	bool ensureSpriteResourceLoaded(int32 id) override;
-	bool attachResourceListToSprite(uint16 spriteHandle, const byte *idList, uint16 count, bool deferBitmaps);
+	bool attachResourceListToSprite(uint16 spriteHandle, const byte *idList, int32 count, bool deferBitmaps);
+	int32 readResourceField(const byte *field) const;
+	void writeResourceField(byte *field, int32 value) const;
 	bool ensureTextObjectResourceLoaded(int32 id);
 	bool ensureWaveResourceLoaded(int32 id) override;
 	bool destroyResourceObjectByType(int32 id, uint16 type) override;

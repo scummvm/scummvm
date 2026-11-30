@@ -204,6 +204,32 @@
 #define TG_RES_V2_0_6_TABLE_HEADER_SIZE              0x3C
 #define TG_RES_V2_0_6_TABLE_OWNED_OFFSET             8
 
+// Bitmap records of runtime 2.0.6
+#define TG_RES_V2_0_6_BITMAP_HEADER_SIZE             0x24
+#define TG_RES_V2_0_6_BITMAP_WIDTH_OFFSET            4
+#define TG_RES_V2_0_6_BITMAP_PITCH_OFFSET            8
+#define TG_RES_V2_0_6_BITMAP_HEIGHT_OFFSET           0x0C
+#define TG_RES_V2_0_6_BITMAP_FLAGS_BYTE_OFFSET       0x10
+#define TG_RES_V2_0_6_BITMAP_DATA_POINTER_OFFSET     0x20
+#define TG_RES_V2_0_6_STORED_BITMAP_HEADER_SIZE      0x18
+#define TG_RES_V2_0_6_STORED_BITMAP_HEIGHT_OFFSET    4
+#define TG_RES_V2_0_6_BITMAP_HEADER_GROWTH           12
+
+// Wave and MIDI headers of runtime 2.0.6
+#define TG_RES_V2_0_6_WAVE_HEADER_SIZE               0x20
+#define TG_RES_V2_0_6_MIDI_HEADER_SIZE               8
+
+// Sprite data records of runtime 2.0.6
+#define TG_RES_V2_0_6_SPRITE_HEADER_SIZE             0x26
+#define TG_RES_V2_0_6_SPRITE_CLICK_SCRIPT            0
+#define TG_RES_V2_0_6_SPRITE_CLICK_ARGUMENT          4
+#define TG_RES_V2_0_6_SPRITE_ORIGINAL_COUNT          8
+#define TG_RES_V2_0_6_SPRITE_MEMBER_COUNT            0x0C
+#define TG_RES_V2_0_6_SPRITE_DRAG_SCRIPT             0x10
+#define TG_RES_V2_0_6_SPRITE_DROP_SCRIPT             0x14
+#define TG_RES_V2_0_6_SPRITE_DISABLED                0x20
+#define TG_RES_V2_0_6_SPRITE_DRAGGABLE               0x22
+
 // Stored bitmap records of runtime 2.0.2
 #define TG_RES_V2_0_2_STORED_BITMAP_HEADER_SIZE     0x0C
 #define TG_RES_V2_0_2_STORED_BITMAP_HEIGHT_OFFSET   2

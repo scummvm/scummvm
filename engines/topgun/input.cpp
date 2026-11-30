@@ -693,6 +693,15 @@ void TopgunEngine_v1_2::handleMouseButtonMessage(const Message &message) {
 			if (_version >= kVersionV2_0_2)
 				draggableOffset = TG_INPUT_V2_0_2_OBJECT_DRAGGABLE;
 
+			uint16 argumentOffset = TG_INPUT_V1_2_7_1_OBJECT_CLICK_ARGUMENT;
+
+			if (is32Bit()) {
+				draggableOffset = TG_INPUT_V2_0_6_OBJECT_DRAGGABLE;
+				dragScriptOffset = TG_INPUT_V2_0_6_OBJECT_DRAG_SCRIPT;
+				disabledOffset = TG_INPUT_V2_0_6_OBJECT_DISABLED;
+				argumentOffset = TG_INPUT_V2_0_6_OBJECT_CLICK_ARGUMENT;
+			}
+
 			if (object[draggableOffset] != 0) {
 				_dragSpriteId = clickedId;
 				_dragStartX = point.x;
@@ -702,7 +711,7 @@ void TopgunEngine_v1_2::handleMouseButtonMessage(const Message &message) {
 				script = READ_LE_UINT16(object + clickScriptOffset);
 
 				if (_version >= kVersionV1_2_7_1)
-					argument = READ_LE_UINT16(object + TG_INPUT_V1_2_7_1_OBJECT_CLICK_ARGUMENT);
+					argument = READ_LE_UINT16(object + argumentOffset);
 			}
 		}
 	}
@@ -859,6 +868,8 @@ void TopgunEngine_v1_2::dropDraggedSprite(int16 x, int16 y) {
 		uint16 dropScriptOffset = (_version >= kVersionV1_2_3_1) ? TG_INPUT_V1_2_4_OBJECT_DROP_SCRIPT : TG_HOST_V1_2_SPRITE_DATA_DROP_SCRIPT;
 		if (_version >= kVersionV1_2_7_1)
 			dropScriptOffset = TG_INPUT_V1_2_7_1_OBJECT_DROP_SCRIPT;
+		if (is32Bit())
+			dropScriptOffset = TG_INPUT_V2_0_6_OBJECT_DROP_SCRIPT;
 
 		uint16 script = READ_LE_UINT16(_records[index].data + dropScriptOffset);
 
@@ -1136,10 +1147,16 @@ bool TopgunEngine_v1_2::o_setClickScript(const byte *record) {
 			literalBias = 0;
 		}
 
+		uint16 objectArgumentOffset = TG_INPUT_V1_2_7_1_OBJECT_CLICK_ARGUMENT;
+		if (is32Bit()) {
+			disabledOffset = TG_INPUT_V2_0_6_OBJECT_DISABLED;
+			objectArgumentOffset = TG_INPUT_V2_0_6_OBJECT_CLICK_ARGUMENT;
+		}
+
 		if (READ_LE_UINT16(record + argumentOffset) != 0)
-			WRITE_LE_UINT16(object + TG_INPUT_V1_2_7_1_OBJECT_CLICK_ARGUMENT, (uint16)(operandValue(READ_LE_UINT16(record + argumentOffset)) - literalBias));
+			writeResourceField(object + objectArgumentOffset, (uint16)(operandValue(READ_LE_UINT16(record + argumentOffset)) - literalBias));
 		else
-			WRITE_LE_UINT16(object + TG_INPUT_V1_2_7_1_OBJECT_CLICK_ARGUMENT, 0);
+			writeResourceField(object + objectArgumentOffset, 0);
 	}
 
 	object[disabledOffset] = 0;
@@ -1149,7 +1166,7 @@ bool TopgunEngine_v1_2::o_setClickScript(const byte *record) {
 	else if (enableFlag != 0)
 		object[disabledOffset] = 0;
 	else
-		WRITE_LE_UINT16(object + clickScriptOffset, READ_LE_UINT16(record + 4));
+		writeResourceField(object + clickScriptOffset, READ_LE_UINT16(record + 4));
 
 	return true;
 }
@@ -1282,7 +1299,7 @@ void TopgunEngine_v1_2::setAllSpriteObjectsCursor(uint16 value) {
 
 	for (int32 i = 0; i < _numResources; i++) {
 		if (resourceLib()->resGetType(_file, i) == spriteType && _records[i].data)
-			WRITE_LE_UINT16(_records[i].data + clickScriptOffset, value);
+			writeResourceField(_records[i].data + clickScriptOffset, value);
 	}
 }
 
@@ -1307,6 +1324,8 @@ void TopgunEngine_v1_2::setAllClickRegionsAndSpriteObjectsEnabled(byte disabled)
 	uint16 disabledOffset = (_version >= kVersionV1_2_3_1) ? TG_INPUT_V1_2_4_OBJECT_DISABLED : TG_HOST_V1_2_SPRITE_DATA_DISABLED;
 	if (_version >= kVersionV1_2_7_1)
 		disabledOffset = TG_INPUT_V1_2_7_1_OBJECT_DISABLED;
+	if (is32Bit())
+		disabledOffset = TG_INPUT_V2_0_6_OBJECT_DISABLED;
 
 	for (int32 i = 0; i < _numResources; i++) {
 		if (resourceLib()->resGetType(_file, i) == spriteType && _records[i].data)
@@ -1339,8 +1358,14 @@ bool TopgunEngine_v1_2::o_setSpriteObjectProperties(const byte *record) {
 	if (_version >= kVersionV2_0_2)
 		draggableOffset = TG_INPUT_V2_0_2_OBJECT_DRAGGABLE;
 
-	WRITE_LE_UINT16(object + dropScriptOffset, READ_LE_UINT16(record + 6));
-	WRITE_LE_UINT16(object + dragScriptOffset, READ_LE_UINT16(record + 4));
+	if (is32Bit()) {
+		dropScriptOffset = TG_INPUT_V2_0_6_OBJECT_DROP_SCRIPT;
+		dragScriptOffset = TG_INPUT_V2_0_6_OBJECT_DRAG_SCRIPT;
+		draggableOffset = TG_INPUT_V2_0_6_OBJECT_DRAGGABLE;
+	}
+
+	writeResourceField(object + dropScriptOffset, READ_LE_UINT16(record + 6));
+	writeResourceField(object + dragScriptOffset, READ_LE_UINT16(record + 4));
 	object[draggableOffset] = (record[8] == 0) ? 1 : 0;
 
 	if (_dragSpriteId == id && record[8] != 0) {
