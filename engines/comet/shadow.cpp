@@ -862,9 +862,7 @@ void CometEngine::drawTextIllsmouth() {
 }
 
 void CometEngine::playCutscene(int fileIndex, int frameListIndex, int backgroundIndex, int loopCount, int soundFramesCount, byte *soundFramesData) {
-	debug("playCutscene(%d, %d, %d, %d, %d)", fileIndex, frameListIndex, backgroundIndex, loopCount, soundFramesCount);
-
-	int palStatus = 0;
+	debugC(kDebugAnimation, "playCutscene(%d, %d, %d, %d, %d)", fileIndex, frameListIndex, backgroundIndex, loopCount, soundFramesCount);
 	AnimationResource *cutsceneSprite;
 	AnimationFrameList *frameList;
 	int animFrameCount;
@@ -919,11 +917,6 @@ void CometEngine::playCutscene(int fileIndex, int frameListIndex, int background
 
 			_talkText->updateTextDialog();
 
-			if (palStatus == 1) {
-				// TODO: Set the anim palette
-				palStatus = 2;
-			}
-
 			syncUpdate();
 
 			if (workSoundFramesCount > 0 && animFrameIndex == animSoundFrameIndex) {
@@ -954,9 +947,6 @@ void CometEngine::playCutscene(int fileIndex, int frameListIndex, int background
 	}
 
 	delete cutsceneSprite;
-
-	if (palStatus > 0)
-		_screen->setFullPalette(_screenPalette);
 
 	if (_talkText->isActive())
 		_talkText->resetTextValues();
