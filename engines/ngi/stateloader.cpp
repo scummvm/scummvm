@@ -22,6 +22,7 @@
 #include "ngi/ngi.h"
 
 #include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/statemanager.h"
 #include "ngi/detection.h"
 #include "ngi/gameloader.h"
 #include "ngi/interaction.h"
@@ -124,6 +125,10 @@ bool GameLoader::readSavegame(const char *fname) {
 	// The values are merged into the live tree, the loaded one is not needed any more (the original frees it too)
 	if (var)
 		deleteLoadedVars(var);
+
+	// the 2015 build keeps the object states in CStateManager, the savegame has them in the GameVar
+	if (g_ngi->_stateManager)
+		g_ngi->_stateManager->syncFromGameVar(v);
 
 	getGameLoaderInventory()->loadPartial(archive);
 

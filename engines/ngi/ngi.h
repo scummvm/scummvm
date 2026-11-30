@@ -108,6 +108,7 @@ class ArcadeInterface;
 class BitmapFont;
 class TextContainer;
 class ChapterManager;
+class StateManager;
 class Notebook;
 class GameProject;
 class GameObject;
@@ -329,6 +330,8 @@ public:
 	Common::ScopedPtr<Map> _map;
 	Common::ScopedPtr<ArcadeInterface> _arcadeInterface;
 	Common::ScopedPtr<ChapterManager> _chapterManager;
+	/** CSingleton<CStateManager>: objstates.xml (201509 and later), null in older builds */
+	Common::ScopedPtr<StateManager> _stateManager;
 	/** CSingleton<CAchievementsManager>: the achievements and their banners (achievements.xml) */
 	Common::ScopedPtr<AchievementsManager> _achievementsManager;
 	/** CNotebookController, owned by its scene (SC_NOTEBOOK) */
@@ -406,6 +409,8 @@ public:
 	int getStateId(const Common::String &objname);
 	void setState(const Common::String &name, int state);
 	int getStateValue(const Common::String &name, const char *state);
+	/** CStateManager::GetState: the title of the state of the object (empty when it is in none) */
+	Common::String getState(const Common::String &name);
 
 	void sceneAutoScrolling();
 	// XML projects: runs the shared per-scene logic (initScene, message handler) for scenes that have it.

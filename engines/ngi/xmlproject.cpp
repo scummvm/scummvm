@@ -51,6 +51,7 @@
 #include "ngi/fullpipe/chaptermanager.h"
 #include "ngi/fullpipe/exitmanager.h"
 #include "ngi/fullpipe/notebook.h"
+#include "ngi/fullpipe/statemanager.h"
 #include "ngi/fullpipe/taskmanager.h"
 #include "ngi/fullpipe/achievements.h"
 #include "ngi/fullpipe/objhelper.h"
@@ -1766,6 +1767,9 @@ void SceneTag::loadSceneXML(const GameProject &project) {
 	if (!parser.loadFile("data/interactions.xml") || !parser.parse())
 		return;
 	parser.registerInteractions();
+	// CStateManager::Init has resolved the loaded scenes already, this one is new
+	if (g_ngi->_stateManager)
+		g_ngi->_stateManager->resolveInteractions();
 
 	debugC(1, kDebugXML, "Loaded Full Pipe scene %s with %u pictures and %u animations",
 		_tag.c_str(), scene->_pictureObjects.size(), scene->_aniObjects.size());
@@ -1878,7 +1882,16 @@ Common::Error GameLoader::loadXML(const Common::Path &projectPath, const SceneTa
 	XMLObjectStateParser stateParser(*states);
 	if (!stateParser.loadFile("data/objstates.xml") || !stateParser.parse())
 		return Common::Error(Common::kNoGameDataFoundError, "Could not read the object states");
-	g_ngi->setState(sO_EggCracker, g_ngi->getStateValue(sO_EggCracker, sO_DidNotCrackEgg));
+	if (g_ngi->_gameVersion >= 201509) {
+		// CStateManager::Init (objstates.xml), SetStartStates, SetActivity; GameVar stays the save store
+		g_ngi->_stateManager.reset(new StateManager);
+		if (!g_ngi->_stateManager->init("data/objstates.xml"))
+			return Common::Error(Common::kNoGameDataFoundError, "Could not read the object states");
+		g_ngi->_stateManager->setStartStates();
+		g_ngi->_stateManager->setActivity();
+	} else {
+		g_ngi->setState(sO_EggCracker, g_ngi->getStateValue(sO_EggCracker, sO_DidNotCrackEgg));
+	}
 	XMLSceneDataParser sceneDataParser(*_gameVar);
 	if (!sceneDataParser.loadFile("data/data.xml") || !sceneDataParser.parse())
 		return Common::Error(Common::kNoGameDataFoundError, "Could not read the scene data");
@@ -1887,7 +1900,8 @@ Common::Error GameLoader::loadXML(const Common::Path &projectPath, const SceneTa
 		if (!passageParser.loadFile("data/data.xml") || !passageParser.parse())
 			return Common::Error(Common::kNoGameDataFoundError, "Could not read the lift passages");
 	}
-	g_ngi->lift_resetButtons();
+	if (g_ngi->_gameVersion < 201509)
+		g_ngi->lift_resetButtons(); // CStateManager::SetStartStates does it from 201509 on
 	if (g_ngi->_gameVersion >= 201509)
 		setManSpeed(_gameVar, 4.0f); // CSplashScreenController::CreateControllers
 	if (project._createInventory && !createInventory(project))

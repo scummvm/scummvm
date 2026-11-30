@@ -26,6 +26,7 @@
 #include "common/str.h"
 
 #include "ngi/scenecontroller.h"
+#include "ngi/fullpipe/statemanager.h" // LogicState
 
 namespace Common {
 class Serializer;
@@ -37,12 +38,6 @@ class AniObject;
 class GameObject;
 class Interact;
 class XmlNode;
-
-/** Android: CLogicState (8 bytes), a state of an object that makes a help item show: the name of the object and the value of the state */
-struct LogicState {
-	Common::String _name; // +0: "title"
-	int _value = 0; // +4: CStateManager::GetStateValue(title, state)
-};
 
 /** CHelpItem (40 bytes), one HELP of help.xml: a bubble picture of SC_HELP */
 class HelpItem {

@@ -807,7 +807,7 @@ int sceneHandler18(Command *cmd) {
 }
 
 void sceneHandler19_updateNumRides() {
-	int numRides = g_ngi->getGameLoaderGameVar()->getSubVarByName("OBJSTATES")->getSubVarAsInt(sO_DudeSwinged) + 1;
+	int numRides = g_ngi->getStateId(sO_DudeSwinged) + 1;
 
 	if (numRides > 1) {
 		g_ngi->setState(sO_Girl, g_ngi->getStateValue(sO_Girl, sO_IsSwinging));
@@ -818,7 +818,7 @@ void sceneHandler19_updateNumRides() {
 		numRides = 0;
 	}
 
-	g_ngi->getGameLoaderGameVar()->getSubVarByName("OBJSTATES")->setSubVarAsInt(sO_DudeSwinged, numRides);
+	g_ngi->setState(sO_DudeSwinged, numRides);
 }
 
 int sceneHandler19(Command *cmd) {

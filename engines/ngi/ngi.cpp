@@ -40,6 +40,7 @@
 #include "ngi/fullpipe/fpcontroller.h"
 #include "ngi/fullpipe/map.h"
 #include "ngi/fullpipe/chaptermanager.h"
+#include "ngi/fullpipe/statemanager.h"
 #include "ngi/fullpipe/notebook.h"
 #include "ngi/fullpipe/taskmanager.h"
 #include "ngi/fullpipe/exitmanager.h"
@@ -856,6 +857,9 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 }
 
 int NGIEngine::getStateValue(const Common::String &name, const char *state) {
+	if (_stateManager)
+		return _stateManager->getStateValue(name, state);
+
 	GameVar *var = _gameLoader->_gameVar->getSubVarByName("OBJSTATES");
 
 	if (!var) {
@@ -873,6 +877,9 @@ int NGIEngine::getStateValue(const Common::String &name, const char *state) {
 }
 
 int NGIEngine::getStateId(const Common::String &objname) {
+	if (_stateManager)
+		return _stateManager->getStateId(objname);
+
 	GameVar *var = _gameLoader->_gameVar->getSubVarByName("OBJSTATES");
 
 	if (var)
@@ -882,6 +889,12 @@ int NGIEngine::getStateId(const Common::String &objname) {
 }
 
 void NGIEngine::setState(const Common::String &name, int state) {
+	if (_stateManager) {
+		// CStateManager::SetState (it keeps the GameVar in step, see StateManager::mirrorToGameVar)
+		_stateManager->setState(name, state);
+		return;
+	}
+
 	GameVar *var = _gameLoader->_gameVar->getSubVarByName("OBJSTATES");
 
 	if (!var) {
@@ -889,6 +902,23 @@ void NGIEngine::setState(const Common::String &name, int state) {
 	}
 
 	var->setSubVarAsInt(name, state);
+}
+
+Common::String NGIEngine::getState(const Common::String &name) {
+	if (_stateManager)
+		return _stateManager->getState(name);
+
+	// object states are the variables of its ENUMSTATES, the one with the object's number
+	GameVar *states = _gameLoader->_gameVar->getSubVarByName("OBJSTATES");
+	GameVar *object = states ? states->getSubVarByName(name) : nullptr;
+	GameVar *values = object ? object->getSubVarByName("ENUMSTATES") : nullptr;
+	if (!values)
+		return Common::String();
+	for (GameVar *value = values->_subVars; value; value = value->_nextVarObj) {
+		if (value->_value.intValue == object->_value.intValue)
+			return value->_varName;
+	}
+	return Common::String();
 }
 
 void NGIEngine::disableSaves(Command *ex) {

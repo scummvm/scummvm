@@ -156,6 +156,7 @@ MODULE_OBJS = \
 	fullpipe/sceneIntroDemo.o \
 	fullpipe/scenecontrollers.o \
 	fullpipe/scenes.o \
+	fullpipe/statemanager.o \
 	fullpipe/taskmanager.o \
 	fullpipe/tremble.o \
 	fullpipe/tutorialcontroller.o \
