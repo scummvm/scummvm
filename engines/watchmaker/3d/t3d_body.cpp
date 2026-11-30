@@ -135,6 +135,8 @@ void t3dBODY::initNormals(Common::SeekableReadStream &stream) {
 #ifndef WMGEN
 		Mesh.VBptr = Mesh.VertexBuffer;
 #endif
+		// Avoid sharing normals between mesh and body
+		Mesh.NList.clear();
 		Mesh.NList.reserve(Mesh.NumVerts); // Alloca normali mesh
 		for (int k = 0; k < Mesh.NumVerts; k++) {
 			Mesh.NList.push_back(Common::SharedPtr<t3dNORMAL>(new t3dNORMAL()));
