@@ -161,6 +161,7 @@ public:
 	MessageQueue *makeQueue(AniObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId, bool mirror = false) override;
 
 	MessageQueue *makeQueue(AniObject *ani, int off);
+	MessageQueue *makeQueue(AniObject *ani, int index, int from, int to);
 
 private:
 	int findIndex(AniObject *obj);

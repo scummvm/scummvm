@@ -763,6 +763,37 @@ MessageQueue *MctlLadder::makeQueue(AniObject *ani, int off) {
 	return makeQueue(ani, _x + off * _stepX, _y + off * _stepY, 1, 0);
 }
 
+// CMctlLadder::MakeQueue(CAniObject *, int, uint, uint) (1AD5E8): queue from step `from` to `to`
+MessageQueue *MctlLadder::makeQueue(AniObject *ani, int index, int from, int to) {
+	static bool reported = false;
+	if (!reported) {
+		reported = true;
+		warning("STUB/untested: CMctlLadder::MakeQueue(ani, index, from, to): ported from the decompile, the original has no caller");
+	}
+
+	if (from == to)
+		return nullptr;
+
+	// direction index: (to >> 31 logical) + (from >= to unsigned) + (from >> 31 arithmetic)
+	const uint uFrom = (uint)from;
+	const uint uTo = (uint)to;
+	const int dir = (int)(uTo >> 31) + (uFrom >= uTo ? 1 : 0) + (from >> 31);
+
+	MakeQueueStruct mkQueue;
+	mkQueue.ani = ani;
+	mkQueue.staticsId1 = _ladmovements[index]->staticIds[dir];
+	mkQueue.staticsId2 = _ladmovements[index]->staticIds[dir];
+	mkQueue.x2 = (int)(_x + _entryOffsetX * (float)from);
+	mkQueue.y2 = (int)(_y + _entryOffsetY * (float)from);
+	mkQueue.x1 = (int)(_x + _entryOffsetX * (float)to);
+	mkQueue.y1 = (int)(_y + _entryOffsetY * (float)to);
+	mkQueue.destZ = _z;
+	mkQueue.flags = 63;
+	mkQueue.movementId = dir ? _ladmovements[index]->movementIds->downGoId : _ladmovements[index]->movementIds->upGoId;
+
+	return _aniHandler.makeRunQueue(&mkQueue);
+}
+
 MctlConnectionPoint *MctlCompound::getNextPoint(int ox, int oy, int destIndex, int connectionX, int connectionY, int sourceIdx, double *minDistancePtr) {
 	if (destIndex == sourceIdx) {
 		*minDistancePtr = sqrt((double)((oy - connectionY) * (oy - connectionY) + (ox - connectionX) * (ox - connectionX)));
