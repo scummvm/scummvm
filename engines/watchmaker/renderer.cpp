@@ -61,6 +61,14 @@ void Renderer::initGL() {
 	glFrontFace(GL_CCW);
 	//glEnable(GL_CULL_FACE); // TODO
 
+	// Default states, as set by rSetAllStates() in the original
+	glEnable(GL_DEPTH_TEST);
+	glDepthFunc(GL_LEQUAL);
+	glDepthMask(GL_TRUE);
+
+	glEnable(GL_ALPHA_TEST);
+	glAlphaFunc(GL_GREATER, 0.0f);
+
 	glClearColor(0, 0, 0, 0);
 	glViewport(0, 0, windowInfo.width, windowInfo.height);
 
