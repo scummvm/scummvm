@@ -131,8 +131,8 @@ Common::String name(int id) {
 Common::String heroState(const TestInfo &info) {
 	if (!info.hero)
 		return "no hero";
-	Common::String state = Common::String::format("hero %d,%d z %d flags %02x%s | %s %s", info.heroPos.x, info.heroPos.y, info.heroZ, info.heroFlags,
-		info.heroMirror ? " MIRROR" : "", info.heroMoving ? "movement" : "statics", info.heroAction.c_str());
+	Common::String state = Common::String::format("hero %d,%d z %d flags %02x%s mq %d | %s %s", info.heroPos.x, info.heroPos.y, info.heroZ, info.heroFlags,
+		info.heroMirror ? " MIRROR" : "", info.heroQueue, info.heroMoving ? "movement" : "statics", info.heroAction.c_str());
 	if (info.heroMoving)
 		state += Common::String::format(" phase %d/%d mov xy %d,%d", info.phase, info.phases, info.movementPos.x, info.movementPos.y);
 	state += Common::String::format(" size %dx%d anchor %d,%d | quad %d,%d - %d,%d", info.size.x, info.size.y, info.anchor.x, info.anchor.y,
@@ -185,6 +185,7 @@ void testmode_getInfo(TestInfo &info) {
 	info.heroPos = Common::Point(hero->_x, hero->_y);
 	info.heroZ = hero->_z;
 	info.heroFlags = hero->_flags;
+	info.heroQueue = hero->_messageQueueId;
 	info.heroMirror = (hero->_flags & 8) != 0;
 	if (hero->_movement) {
 		const Movement *movement = hero->_movement;

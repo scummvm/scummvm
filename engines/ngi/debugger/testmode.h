@@ -47,6 +47,7 @@ struct TestInfo {
 	Common::Point heroPos;
 	int heroZ = 0;
 	uint heroFlags = 0;
+	int heroQueue = 0;
 	bool heroMirror = false;
 	bool heroMoving = false; // a movement, else statics
 	Common::String heroAction; // the name of the statics or the movement
