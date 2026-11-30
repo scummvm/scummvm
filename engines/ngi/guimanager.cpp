@@ -112,6 +112,9 @@ public:
 class GuiPicture : public GuiElement {
 public:
 	GuiPicture(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids) : GuiElement(scene, attrs, ids) {}
+	// CGuiPicture::Load and Unload
+	uint loadTexture() override { return _picture ? _picture->load() : 0; }
+	uint unloadTexture() override { return _picture ? _picture->unload() : 0; }
 	void render(Graphics::ManagedSurface &target) const override {
 		if (_visible && _picture)
 			_picture->_picture->blitTo(target, screenPos());
@@ -138,6 +141,15 @@ void GuiProgressBar::load(GameProject &project) {
 			_pos.y = _vis->_y;
 		_size = _vis->getFullSize();
 	}
+}
+
+// CGuiProgressBar::Load and Unload: the picture of the bar
+uint GuiProgressBar::loadTexture() {
+	return _vis ? _vis->load() : 0;
+}
+
+uint GuiProgressBar::unloadTexture() {
+	return _vis ? _vis->unload() : 0;
 }
 
 void GuiProgressBar::unload() {
@@ -183,6 +195,8 @@ public:
 	GuiButton(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids);
 	void load(GameProject &project) override;
 	void unload() override;
+	uint loadTexture() override;
+	uint unloadTexture() override;
 	void activate() override;
 	void render(Graphics::ManagedSurface &target) const override;
 	bool hit(Common::Point pos) const override;
@@ -237,6 +251,25 @@ void GuiButton::unload() {
 	GuiElement::unload();
 	for (PictureObject *&picture : _pictures)
 		picture = nullptr;
+}
+
+// CGuiButton::Load and Unload (1010F0): the picture and the pictures of the states
+uint GuiButton::loadTexture() {
+	uint size = _picture ? _picture->load() : 0;
+	for (PictureObject *picture : _pictures) {
+		if (picture)
+			size += picture->load();
+	}
+	return size;
+}
+
+uint GuiButton::unloadTexture() {
+	uint size = _picture ? _picture->unload() : 0;
+	for (PictureObject *picture : _pictures) {
+		if (picture)
+			size += picture->unload();
+	}
+	return size;
 }
 
 void GuiButton::activate() {
@@ -512,6 +545,22 @@ void GuiManager::onChar(uint16 ch) {
 void GuiManager::unload() {
 	for (const auto &entry : _elements)
 		entry.second->unload();
+}
+
+// CGuiManager::Load (100558)
+uint GuiManager::loadTextures() {
+	uint size = 0;
+	for (const auto &entry : _elements)
+		size += entry.second->loadTexture();
+	return size;
+}
+
+// CGuiManager::Unload (100580)
+uint GuiManager::unloadTextures() {
+	uint size = 0;
+	for (const auto &entry : _elements)
+		size += entry.second->unloadTexture();
+	return size;
 }
 
 bool GuiManager::update(uint32 elapsed) {

@@ -45,6 +45,9 @@ public:
 	virtual ~GuiElement() {}
 	virtual void load(GameProject &project);
 	virtual void unload() { _picture = nullptr; }
+	/** CGuiElement::Load and Unload (Android): returns the size, the base has none */
+	virtual uint loadTexture() { return 0; }
+	virtual uint unloadTexture() { return 0; }
 	virtual bool update(uint32 elapsed) { return false; }
 	virtual void onKeyDown(Common::KeyCode key) {}
 	virtual void onKeyUp(Common::KeyCode key) {}
@@ -86,6 +89,8 @@ public:
 	GuiProgressBar(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids);
 	void load(GameProject &project) override;
 	void unload() override;
+	uint loadTexture() override;
+	uint unloadTexture() override;
 	void render(Graphics::ManagedSurface &target) const override;
 	/** CArcadeInterface::Update sets the fraction to this (0..1) */
 	void setFraction(float perc) { _fraction = perc; }
@@ -150,6 +155,9 @@ public:
 	void onChar(uint16 ch);
 	bool update(uint32 elapsed);
 	void unload();
+	/** CGuiManager::Load and Unload: the sum of the elements */
+	uint loadTextures();
+	uint unloadTextures();
 	bool hit(Common::Point pos) const;
 	int getCursorType(Common::Point pos) const;
 	bool isCursorObjectRender(Common::Point pos) const;
