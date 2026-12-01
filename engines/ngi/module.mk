@@ -113,6 +113,7 @@ MODULE_OBJS = \
 	fullpipe/sc09controller.o \
 	fullpipe/sc10controller.o \
 	fullpipe/sc11controller.o \
+	fullpipe/sc12controller.o \
 	fullpipe/sc14controller.o \
 	fullpipe/sc17controller.o \
 	fullpipe/sc27controller.o \
