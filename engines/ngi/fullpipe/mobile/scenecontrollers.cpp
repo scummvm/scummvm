@@ -1,0 +1,226 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "ngi/ngi.h"
+#include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/mobile/sc01controller.h"
+#include "ngi/fullpipe/mobile/sc02controller.h"
+#include "ngi/fullpipe/mobile/sc06controller.h"
+#include "ngi/fullpipe/mobile/sc08controller.h"
+#include "ngi/fullpipe/mobile/sc09controller.h"
+#include "ngi/fullpipe/mobile/sc11controller.h"
+#include "ngi/fullpipe/mobile/sc14controller.h"
+#include "ngi/fullpipe/mobile/sc27controller.h"
+#include "ngi/fullpipe/mobile/sc29controller.h"
+#include "ngi/fullpipe/mobile/sc17controller.h"
+#include "ngi/fullpipe/mobile/sc38controller.h"
+#include "ngi/fullpipe/mobile/sc05controller.h"
+#include "ngi/fullpipe/mobile/sc07controller.h"
+#include "ngi/fullpipe/mobile/sc10controller.h"
+#include "ngi/fullpipe/mobile/sc12controller.h"
+#include "ngi/fullpipe/mobile/sc13controller.h"
+#include "ngi/fullpipe/mobile/sc15controller.h"
+#include "ngi/fullpipe/mobile/sc16controller.h"
+#include "ngi/fullpipe/mobile/sc21controller.h"
+#include "ngi/fullpipe/mobile/sc36controller.h"
+#include "ngi/fullpipe/mobile/sc20controller.h"
+#include "ngi/fullpipe/mobile/sc24controller.h"
+#include "ngi/fullpipe/mobile/sc31controller.h"
+#include "ngi/fullpipe/mobile/sc30controller.h"
+#include "ngi/fullpipe/mobile/sc35controller.h"
+#include "ngi/fullpipe/mobile/sc37controller.h"
+#include "ngi/fullpipe/mobile/sc32controller.h"
+#include "ngi/fullpipe/mobile/sc26controller.h"
+#include "ngi/fullpipe/mobile/sc28controller.h"
+#include "ngi/fullpipe/mobile/sc33controller.h"
+#include "ngi/fullpipe/mobile/sc22controller.h"
+#include "ngi/fullpipe/mobile/sc34controller.h"
+#include "ngi/fullpipe/mobile/sc18controller.h"
+#include "ngi/fullpipe/mobile/sc19controller.h"
+#include "ngi/fullpipe/mobile/sc25controller.h"
+#include "ngi/fullpipe/mobile/sc23controller.h"
+#include "ngi/fullpipe/mobile/scenecontrollers.h"
+#include "ngi/fullpipe/mobile/sc03controller.h"
+#include "ngi/fullpipe/mobile/sc04controller.h"
+#include "ngi/fullpipe/mobile/chaptercontroller.h"
+#include "ngi/fullpipe/mobile/help.h"
+#include "ngi/fullpipe/mobile/notebook.h"
+#include "ngi/fullpipe/mobile/inventorycontroller.h"
+#include "ngi/fullpipe/mobile/liftcontroller.h"
+#include "ngi/fullpipe/mobile/mainmenucontroller.h"
+#include "ngi/fullpipe/mobile/mapwindowcontroller.h"
+#include "ngi/fullpipe/mobile/tutorialcontroller.h"
+#include "ngi/fullpipe/mobile/tutorialmanager.h"
+#include "ngi/inventory.h"
+
+namespace NGI {
+
+// CSplashScreenController::CreateControllers: the class of the scene number, else CFPController
+void createSceneController(int sceneId) {
+	switch (sceneId) {
+	case SC_1:
+		new Sc01Controller(sceneId);
+		break;
+	case SC_2:
+		new Sc02Controller(sceneId);
+		break;
+	case SC_3:
+		new Sc03Controller(sceneId);
+		break;
+	case SC_4:
+		new Sc04Controller(sceneId);
+		break;
+	case SC_5:
+		new Sc05Controller(sceneId);
+		break;
+	case SC_6:
+		new Sc06Controller(sceneId);
+		break;
+	case SC_7:
+		new Sc07Controller(sceneId);
+		break;
+	case SC_8:
+		new Sc08Controller(sceneId);
+		break;
+	case SC_9:
+		new Sc09Controller(sceneId);
+		break;
+	case SC_10:
+		new Sc10Controller(sceneId);
+		break;
+	case SC_11:
+		new Sc11Controller(sceneId);
+		break;
+	case SC_12:
+		new Sc12Controller(sceneId);
+		break;
+	case SC_13:
+		new Sc13Controller(sceneId);
+		break;
+	case SC_14:
+		new Sc14Controller(sceneId);
+		break;
+	case SC_15:
+		new Sc15Controller(sceneId);
+		break;
+	case SC_16:
+		new Sc16Controller(sceneId);
+		break;
+	case SC_17:
+		new Sc17Controller(sceneId);
+		break;
+	case SC_18:
+		new Sc18Controller(sceneId);
+		break;
+	case SC_19:
+		new Sc19Controller(sceneId);
+		break;
+	case SC_20:
+		new Sc20Controller(sceneId);
+		break;
+	case SC_21:
+		new Sc21Controller(sceneId);
+		break;
+	case SC_22:
+		new Sc22Controller(sceneId);
+		break;
+	case SC_23:
+		new Sc23Controller(sceneId);
+		break;
+	case SC_23_MINI:
+		new Sc23MiniController(sceneId);
+		break;
+	case SC_24:
+		new Sc24Controller(sceneId);
+		break;
+	case SC_25:
+		new Sc25Controller(sceneId);
+		break;
+	case SC_26:
+		new Sc26Controller(sceneId);
+		break;
+	case SC_27:
+		new Sc27Controller(sceneId);
+		break;
+	case SC_28:
+		new Sc28Controller(sceneId);
+		break;
+	case SC_29:
+		new Sc29Controller(sceneId);
+		break;
+	case SC_30:
+		new Sc30Controller(sceneId);
+		break;
+	case SC_31:
+		new Sc31Controller(sceneId);
+		break;
+	case SC_32:
+		new Sc32Controller(sceneId);
+		break;
+	case SC_33:
+		new Sc33Controller(sceneId);
+		break;
+	case SC_34:
+		new Sc34Controller(sceneId);
+		break;
+	case SC_35:
+		new Sc35Controller(sceneId);
+		break;
+	case SC_36:
+		new Sc36Controller(sceneId);
+		break;
+	case SC_37:
+		new Sc37Controller(sceneId);
+		break;
+	case SC_38:
+		new Sc38Controller(sceneId);
+		break;
+	case SC_CHAPTER:
+		new ChapterController(sceneId);
+		break;
+	case SC_NOTEBOOK:
+		new Notebook(sceneId);
+		break;
+	case SC_LIFT:
+		new LiftController(sceneId);
+		break;
+	case SC_TUTORIAL:
+		new TutorialController(sceneId);
+		break;
+	case SC_MAINMENU:
+		new MainMenuController(sceneId);
+		break;
+	case SC_MAP:
+		new MapWindowController(sceneId);
+		break;
+	case SC_HELP:
+		new HelpController(sceneId);
+		break;
+	case 0: // the inventory scene (CGame +116)
+		new InventoryController(sceneId);
+		break;
+	default:
+		new FPController(sceneId);
+		break;
+	}
+}
+
+} // End of namespace NGI

@@ -27,7 +27,7 @@
 #include "ngi/input.h"
 
 #include "ngi/fullpipe/constants.h"
-#include "ngi/fullpipe/statemanager.h"
+#include "ngi/fullpipe/mobile/statemanager.h"
 
 namespace NGI {
 

@@ -20,14 +20,14 @@
  */
 
 #include "ngi/ngi.h"
-#include "ngi/fullpipe/chaptermanager.h"
-#include "ngi/fullpipe/taskmanager.h"
-#include "ngi/fullpipe/scenecontrollers.h"
+#include "ngi/fullpipe/mobile/chaptermanager.h"
+#include "ngi/fullpipe/mobile/taskmanager.h"
+#include "ngi/fullpipe/mobile/scenecontrollers.h"
 #include "ngi/guimanager.h"
-#include "ngi/fullpipe/exitmanager.h"
-#include "ngi/fullpipe/help.h"
-#include "ngi/fullpipe/inventorycontroller.h"
-#include "ngi/fullpipe/tutorialmanager.h"
+#include "ngi/fullpipe/mobile/exitmanager.h"
+#include "ngi/fullpipe/mobile/help.h"
+#include "ngi/fullpipe/mobile/inventorycontroller.h"
+#include "ngi/fullpipe/mobile/tutorialmanager.h"
 #include "ngi/input.h"
 #include "ngi/inventory.h"
 

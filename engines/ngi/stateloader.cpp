@@ -22,7 +22,7 @@
 #include "ngi/ngi.h"
 
 #include "ngi/fullpipe/constants.h"
-#include "ngi/fullpipe/statemanager.h"
+#include "ngi/fullpipe/mobile/statemanager.h"
 #include "ngi/detection.h"
 #include "ngi/gameloader.h"
 #include "ngi/interaction.h"

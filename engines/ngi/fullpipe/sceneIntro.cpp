@@ -23,7 +23,7 @@
 
 #include "ngi/fullpipe/constants.h"
 #include "ngi/behavior.h"
-#include "ngi/fullpipe/chaptermanager.h"
+#include "ngi/fullpipe/mobile/chaptermanager.h"
 #include "ngi/gameloader.h"
 #include "ngi/motion.h"
 #include "ngi/fullpipe/scenes.h"

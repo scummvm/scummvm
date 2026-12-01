@@ -22,10 +22,10 @@
 #include "math/utils.h"
 
 #include "ngi/ngi.h"
-#include "ngi/fullpipe/waitscreen.h"
+#include "ngi/fullpipe/mobile/waitscreen.h"
 #include "ngi/preloadmanager.h"
 #include "ngi/scenecontroller.h"
-#include "ngi/fullpipe/fpcontroller.h"
+#include "ngi/fullpipe/mobile/fpcontroller.h"
 
 #include "ngi/objects.h"
 #include "ngi/behavior.h"

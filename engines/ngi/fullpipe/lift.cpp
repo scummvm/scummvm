@@ -32,9 +32,9 @@
 #include "ngi/gameloader.h"
 #include "ngi/modal.h"
 #include "ngi/motion.h"
-#include "ngi/fullpipe/fpcontroller.h"
+#include "ngi/fullpipe/mobile/fpcontroller.h"
 #include "ngi/fullpipe/lift.h"
-#include "ngi/fullpipe/liftcontroller.h"
+#include "ngi/fullpipe/mobile/liftcontroller.h"
 #include "ngi/guimanager.h"
 #include "ngi/interaction.h"
 

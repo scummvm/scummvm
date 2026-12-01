@@ -21,7 +21,7 @@
 
 #include "ngi/ngi.h"
 
-#include "ngi/fullpipe/arcadeinterface.h"
+#include "ngi/fullpipe/mobile/arcadeinterface.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/utils.h"
@@ -34,8 +34,8 @@
 #include "ngi/interaction.h"
 #include "ngi/gameloader.h"
 #include "ngi/behavior.h"
-#include "ngi/fullpipe/taskmanager.h"
-#include "ngi/fullpipe/sc04controller.h"
+#include "ngi/fullpipe/mobile/taskmanager.h"
+#include "ngi/fullpipe/mobile/sc04controller.h"
 #include "ngi/sound.h"
 
 #include "common/formats/xmlparser.h"

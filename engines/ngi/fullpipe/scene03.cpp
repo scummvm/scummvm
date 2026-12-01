@@ -31,11 +31,11 @@
 
 #include "ngi/interaction.h"
 #include "ngi/behavior.h"
-#include "ngi/fullpipe/chaptermanager.h"
+#include "ngi/fullpipe/mobile/chaptermanager.h"
 #include "ngi/font.h"
-#include "ngi/fullpipe/taskmanager.h"
-#include "ngi/fullpipe/sc03controller.h"
-#include "ngi/fullpipe/tutorialmanager.h"
+#include "ngi/fullpipe/mobile/taskmanager.h"
+#include "ngi/fullpipe/mobile/sc03controller.h"
+#include "ngi/fullpipe/mobile/tutorialmanager.h"
 #include "ngi/inventory.h"
 #include "ngi/input.h"
 

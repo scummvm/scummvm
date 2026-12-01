@@ -37,8 +37,8 @@
 #include "ngi/scene.h"
 #include "ngi/statics.h"
 #include "ngi/fullpipe/constants.h"
-#include "ngi/fullpipe/fpcontroller.h"
-#include "ngi/fullpipe/sc04controller.h"
+#include "ngi/fullpipe/mobile/fpcontroller.h"
+#include "ngi/fullpipe/mobile/sc04controller.h"
 #include "ngi/debugger/testmode.h"
 
 namespace NGI {

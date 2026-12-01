@@ -1,0 +1,582 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "math/utils.h"
+
+#include "ngi/ngi.h"
+#include "ngi/utils.h"
+#include "ngi/font.h"
+#include "ngi/objects.h"
+#include "ngi/gfx.h"
+#include "ngi/scene.h"
+#include "ngi/sound.h"
+#include "ngi/statics.h"
+#include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/mobile/exitmanager.h"
+
+namespace NGI {
+
+namespace {
+
+
+// CIDList::FindId: 0 for an unknown name
+int findId(const char *name) {
+	uint32 id = 0;
+	if (name[0])
+		g_ngi->_gameProject->_objectIds.findId(name, id);
+	return id;
+}
+
+// CGame::FindVis for the pictures of the scenes that are loaded
+Scene *findSceneOfPicture(int pictureId) {
+	for (SceneTag &tag : *g_ngi->_gameProject->_sceneTagList) {
+		if (tag._scene && tag._scene->findPictureObjectById(pictureId, 0))
+			return tag._scene;
+	}
+	return nullptr;
+}
+
+} // End of anonymous namespace
+
+// CExit::CExit
+Exit::Exit() {
+}
+
+// CExit::~CExit
+Exit::~Exit() {
+}
+
+// CExit::GetSceneId (143E36)
+int Exit::getSceneId() const {
+	return _scene->_sceneId;
+}
+
+bool Exit::hitPicture(float x, float y) const {
+	return _picture->hit(x, y);
+}
+
+// CExit::GetVisId (143ECE)
+int Exit::getVisId() const {
+	return _picture->_id;
+}
+
+// center of the hit region, else of the picture (CHitregionObject / CVisibleObject::GetCenter)
+Common::Point Exit::pictureCenter() const {
+	if (!_picture->_hitRegion.isEmpty())
+		return _picture->_hitRegion.center() + Common::Point(_picture->_x, _picture->_y);
+	return _picture->getCenter();
+}
+
+// CExit::CreateAndAddInScene (144258): copies of the SC_COMMON arrow and its pressed picture go in
+void Exit::createAndAddInScene() {
+	Scene *common = g_ngi->findScene(SC_COMMON);
+	int arrowId = 0;
+	int pictureId = 0;
+	if (_type == 0) {
+		arrowId = ANI_ARROW;
+		pictureId = PIC_ARROW_RED;
+	} else if (_type == 1) {
+		arrowId = ANI_ARROW_CHAPTER;
+		pictureId = PIC_ARROW_CHAPTER_PRESS;
+	}
+	AniObject *arrow = common->findAniObjectById(arrowId, 0);
+	PictureObject *picture = common->findPictureObjectById(pictureId, 0);
+	if (!arrow || !picture) {
+		warning("Missing Full Pipe exit artwork");
+		return;
+	}
+	_arrow = new AniObject(arrow);
+	_scene->addAni(_arrow, true);
+	_arrowCopyId = _arrow->_copyId;
+	_pressed = new PictureObject(picture);
+	_scene->addPicture(_pressed);
+}
+
+// CExit::Init (144688)
+bool Exit::init(const XmlNode &node, Scene &scene) {
+	_picture = scene.findPictureObjectById(findId(node.attrStr("vis_dst", "")), 0);
+	_angle = node.attrFloat("angle", 0.0f);
+	const int state = node.attrInt("state", 1);
+	_type = node.attrInt("type", 0);
+	_offsetX = node.attrFloat("offsetX", 0.0f);
+	_offsetY = node.attrFloat("offsetY", 0.0f);
+	_intersect = node.attrBool("intersect", false);
+	if (!_picture)
+		return false;
+	_scene = &scene;
+	createAndAddInScene();
+	if (!_arrow)
+		return false;
+	setAngle(_angle);
+	if (node.checkAttr("z")) {
+		_fixedZ = true;
+		_arrow->_z = node.attrFloat("z", 0.0f);
+	} else {
+		_arrow->_z = _picture->_z - 1;
+	}
+	const Common::Point center = pictureCenter();
+	_centerX = center.x;
+	_centerY = center.y;
+	_arrow->setCenter(Common::Point(_centerX + _offsetX, _centerY + _offsetY));
+	setState(state);
+	return true;
+}
+
+// CExit::LoadParam (1447DC)
+void Exit::loadParam(const XmlNode &node, Scene &scene) {
+	_picture = scene.findPictureObjectById(findId(node.attrStr("vis_dst", "")), 0);
+	_angle = node.attrFloat("angle", 0.0f);
+	const int state = node.attrInt("state", 1);
+	_offsetX = node.attrFloat("offsetX", 0.0f);
+	_offsetY = node.attrFloat("offsetY", 0.0f);
+	_type = node.attrInt("type", 0);
+	_intersect = node.attrBool("intersect", false);
+	const Common::Point center = pictureCenter();
+	_centerX = center.x;
+	_centerY = center.y;
+	if (!_scene->findAniObjectById(_type != 0 ? ANI_ARROW_CHAPTER : ANI_ARROW, _arrowCopyId))
+		createAndAddInScene();
+	if (node.checkAttr("z")) {
+		_fixedZ = true;
+		_arrow->_z = node.attrFloat("z", 0.0f);
+	} else {
+		_arrow->_z = _picture->_z - 1;
+	}
+	_arrow->setCenter(Common::Point(_centerX + _offsetX, _centerY + _offsetY));
+	setAngle(_angle);
+	setState(state);
+}
+
+// CExit::OnHide (143C70)
+void Exit::onHide() {
+	_arrow->stopMovement();
+	_arrow->_flags &= ~4;
+	_pressed->_flags &= ~4;
+	_releaseTime = -1;
+	_hint.clear();
+	_hintTime = -1;
+}
+
+// CExit::OnShow (143F6C)
+void Exit::onShow() {
+	if (_state == 1) {
+		_arrow->_flags |= 4;
+		if (_type == 0)
+			_arrow->startMovement(MOV_ARROW_UP, 0, -1);
+		else if (_type == 1)
+			_arrow->startMovement(MOV_ARROW_CHAPTER, 0, -1);
+	} else if (_state == 2) {
+		setState(1);
+		_pressed->_flags &= ~4;
+	}
+}
+
+// CExit::SetState (143F40)
+void Exit::setState(int state) {
+	_state = state;
+	if (state == 1) {
+		onShow();
+	} else if (state == 2) {
+		onHide();
+		initPicPressed();
+	} else if (state == 0) {
+		onHide();
+	}
+}
+
+// CExit::SetAngle (143E40)
+void Exit::setAngle(float angle) {
+	_angle = angle;
+	_arrow->_rotation = Math::deg2rad(angle);
+}
+
+// CExit::SetNewAngle (143E8C)
+void Exit::setNewAngle(float angle) {
+	_newAngle = angle;
+	_turnAngle = _angle;
+}
+
+// CExit::InitPicPressed (143EE0): the pressed arrow is where the arrow is
+void Exit::initPicPressed() {
+	_pressed->setCenter(_arrow->getCenter());
+	_pressed->_rotation = Math::deg2rad(_angle);
+	_pressed->_z = _arrow->_z;
+	_pressed->_flags |= 4;
+}
+
+// CExit::StopRotate (14401C)
+void Exit::stopRotate() {
+	setAngle(_newAngle);
+	setState(1);
+	_newAngle = 0;
+	_turnAngle = 0;
+}
+
+// CExit::SetOffset (1442EC)
+void Exit::setOffset(float x, float y) {
+	_offsetX = x;
+	_offsetY = y;
+	if (_arrow) {
+		const Common::Point center = pictureCenter();
+		_centerX = center.x;
+		_centerY = center.y;
+		_arrow->setCenter(Common::Point(_centerX, _centerY));
+		_arrow->setCenter(Common::Point(_centerX + _offsetX, _centerY + _offsetY));
+	}
+}
+
+// CExit::RemoveFromScene (143E94)
+void Exit::removeFromScene() {
+	_scene->removeAni(_arrow);
+	_scene->removePicture(_pressed);
+}
+
+// CExit::DeleteArrow (143EAA): the objects leave the scene and are not owned any more
+void Exit::deleteArrow() {
+	delete _arrow;
+	_arrow = nullptr;
+	_pressed = nullptr; // Scene::removePicture deleted it
+}
+
+// CExit::OnUpdate (144038)
+void Exit::onUpdate(uint32 elapsed, float heroZ) {
+	if (_state == 3) {
+		bool up;
+		float angle;
+		if (_newAngle <= _turnAngle) {
+			angle = _turnAngle - elapsed * 0.4f;
+			up = false;
+		} else {
+			angle = _turnAngle + elapsed * 0.4f;
+			up = true;
+		}
+		_turnAngle = angle;
+		setAngle(_turnAngle);
+		if (up ? _turnAngle >= _newAngle : _turnAngle <= _newAngle)
+			stopRotate();
+	}
+	if (!_fixedZ) {
+		float z = heroZ + 1.0f;
+		if (_intersect) {
+			const float pictureZ = _picture->_z;
+			if (z >= pictureZ && (_picture->_flags & 4))
+				z = pictureZ - 1.0f;
+		}
+		_arrow->_z = z;
+	}
+	if (_hintTime >= 0)
+		_hintTime += elapsed;
+	if (_hintTime > 1999) {
+		_hintTime = -1;
+		_hint.clear();
+	}
+	if (_releaseTime != -1) {
+		_releaseTime += elapsed;
+		if (_releaseTime > 82) {
+			_releaseTime = -1;
+			setState(1);
+			_pressed->_flags &= ~4;
+		}
+	}
+}
+
+// CExit::OnRender (143CAC): the hint of a new level
+void Exit::onRender(float scrollX, float scrollY) {
+	if (_hint.empty())
+		return;
+	float offsetY = -30.0f;
+	float offsetX = 0;
+	if (_angle == 0.0f || _angle == 180.0f) {
+		offsetY = -45.0f;
+		offsetX = -20.0f;
+	} else if (_angle == -90.0f) {
+		offsetX = -25.0f;
+	}
+	if ((_arrow->_y - scrollY) + offsetY < 50.0f)
+		offsetY = 100.0f;
+	const BitmapFont *font = g_ngi->getFont("impact_20.fnt");
+	if (font)
+		font->print(g_ngi->_backgroundSurface, _hint, (_arrow->_x - scrollX) + offsetX, (_arrow->_y - scrollY) + offsetY, 120.0f, 0, BitmapFont::kAlignCenter, 0);
+}
+
+// CExit::OnMouseLKeyDown (144150)
+void Exit::onMouseLKeyDown(float x, float y) {
+	if (_state == 0)
+		return;
+	if (_state == 3)
+		stopRotate();
+	if (_picture->hit(x, y)) {
+		if (Sound *sound = g_ngi->findSound(SND_CMN_080))
+			sound->play(0, 0);
+		setState(2);
+	}
+	if (_arrow->hit(x, y) && _type == 1) {
+		_hint = g_ngi->_textContainer->getText("STR_HINTS_NEWLEVEL");
+		_hintTime = 0;
+	}
+}
+
+// CExit::OnMouseLKeyUp (143E28)
+void Exit::onMouseLKeyUp(float x, float y) {
+	if (_state == 2)
+		_releaseTime = 0;
+}
+
+// CExit::OnMouseMove (143FE0)
+void Exit::onMouseMove(float x, float y) {
+	if (_state == 0)
+		return;
+	if (_picture->hit(x, y)) {
+		setState(2);
+	} else if (_state == 2) {
+		setState(1);
+		_pressed->_flags &= ~4;
+	}
+}
+
+// CExitManager::CExitManager
+ExitManager::ExitManager() {
+}
+
+// CExitManager::~CExitManager
+ExitManager::~ExitManager() {
+	clear();
+}
+
+// CExitManager::Clear (14448A)
+void ExitManager::clear() {
+	for (uint i = 0; i < _exits.size(); i++)
+		delete _exits[i];
+	_exits.clear();
+	_sceneExits.clear();
+}
+
+// CExitManager::Init (144DBC)
+void ExitManager::init(const char *path, Scene *scene) {
+	if (!_document) {
+		_document.reset(loadXmlDocument(path));
+		if (!_document) {
+			warning("Could not read %s", path);
+			return;
+		}
+	}
+	const XmlNode &root = _document->first();
+	for (uint i = 0; i < root.childCount(); i++) {
+		if (root[i].name() != "EXIT")
+			continue;
+		const int pictureId = findId(root[i].attrStr("vis_dst", ""));
+		Scene *owner = scene;
+		if (owner && !owner->findPictureObjectById(pictureId, 0))
+			continue;
+		if (!owner)
+			owner = findSceneOfPicture(pictureId);
+		Exit *exit = find(pictureId);
+		if (exit) {
+			// the exits of a scene that is loaded again are not changed
+			if (!scene && owner)
+				exit->loadParam(root[i], *owner);
+		} else if (owner) {
+			exit = new Exit();
+			if (exit->init(root[i], *owner))
+				_exits.push_back(exit);
+			else
+				delete exit;
+		}
+	}
+}
+
+// CExitManager::OnUpdate (144388)
+void ExitManager::onUpdate(uint32 elapsed, float heroZ) {
+	for (uint i = 0; i < _sceneExits.size(); i++)
+		_sceneExits[i]->onUpdate(elapsed, heroZ);
+}
+
+// CExitManager::GetState (1443B0): 2 when an exit is pressed
+int ExitManager::getState() const {
+	for (uint i = 0; i < _sceneExits.size(); i++) {
+		if (_sceneExits[i]->getState() == 2)
+			return 2;
+	}
+	return 0;
+}
+
+// CExitManager::OnRender (1443D6)
+void ExitManager::onRender(float scrollX, float scrollY) {
+	for (uint i = 0; i < _sceneExits.size(); i++)
+		_sceneExits[i]->onRender(scrollX, scrollY);
+}
+
+// CExitManager::OnMouseLKeyDown (144400)
+void ExitManager::onMouseLKeyDown(float x, float y) {
+	_pressed = true;
+	for (uint i = 0; i < _sceneExits.size(); i++)
+		_sceneExits[i]->onMouseLKeyDown(x, y);
+}
+
+// CExitManager::OnMouseLKeyUp (14442E)
+void ExitManager::onMouseLKeyUp(float x, float y) {
+	_pressed = false;
+	for (uint i = 0; i < _sceneExits.size(); i++)
+		_sceneExits[i]->onMouseLKeyUp(x, y);
+}
+
+// CExitManager::OnMouseMove (14445A)
+void ExitManager::onMouseMove(float x, float y) {
+	for (uint i = 0; i < _sceneExits.size(); i++) {
+		if (_pressed)
+			_sceneExits[i]->onMouseMove(x, y);
+	}
+}
+
+// CExitManager::Find (14450C)
+Exit *ExitManager::find(uint pictureId) const {
+	for (uint i = 0; i < _exits.size(); i++) {
+		if ((uint)_exits[i]->getVisId() == pictureId)
+			return _exits[i];
+	}
+	return nullptr;
+}
+
+// CExitManager::GetExitState (14453A)
+int ExitManager::getExitState(uint pictureId) const {
+	if (Exit *exit = find(pictureId))
+		return exit->getState();
+	return 0;
+}
+
+// CExitManager::GetExitAngle (14454C)
+float ExitManager::getExitAngle(uint pictureId) const {
+	if (Exit *exit = find(pictureId))
+		return exit->getAngle();
+	return -1.0f;
+}
+
+// CExitManager::GetExitDestAngle (144564)
+float ExitManager::getExitDestAngle(uint pictureId) const {
+	if (Exit *exit = find(pictureId))
+		return exit->getDestAngle();
+	return -1.0f;
+}
+
+// CExitManager::ResetExitIntersect (14457C)
+void ExitManager::resetExitIntersect(uint pictureId, bool intersect) {
+	if (Exit *exit = find(pictureId))
+		exit->resetIntersect(intersect);
+}
+
+// CExitManager::SetExitState (144590)
+void ExitManager::setExitState(uint pictureId, int state) {
+	if (Exit *exit = find(pictureId))
+		exit->setState(state);
+}
+
+// CExitManager::SetExitAngle (1445A4)
+void ExitManager::setExitAngle(uint pictureId, float angle) {
+	if (Exit *exit = find(pictureId))
+		exit->setAngle(angle);
+}
+
+// CExitManager::SetExitOffset (1445B8)
+void ExitManager::setExitOffset(uint pictureId, float x, float y) {
+	if (Exit *exit = find(pictureId))
+		exit->setOffset(x, y);
+}
+
+// CExitManager::SetFixedZ (1445D0)
+void ExitManager::setFixedZ(uint pictureId, bool fixedZ) {
+	if (Exit *exit = find(pictureId))
+		exit->setFixedZ(fixedZ);
+}
+
+// CExitManager::RotateArrow (1445E4): MSG_TOLADDER turns the arrow around, MSG_FROMLADDER back
+void ExitManager::rotateArrow(uint pictureId, const Common::String &where) {
+	Exit *exit = find(pictureId);
+	if (!exit)
+		return;
+	float angle = 0.0f;
+	if (where == "MSG_TOLADDER") {
+		angle = exit->getAngle() + 180.0f;
+		if (angle >= 360.0f)
+			angle -= 360.0f;
+	} else if (where == "MSG_FROMLADDER") {
+		angle = exit->getAngle() - 180.0f;
+		if (angle < 0.0f)
+			angle += 360.0f;
+	}
+	if (angle != exit->getAngle()) {
+		exit->setNewAngle(angle);
+		exit->setState(3);
+	}
+}
+
+// CExitManager::OnShow (144D5C): the exits of the scene
+void ExitManager::onShow(int sceneId) {
+	_pressed = false;
+	for (uint i = 0; i < _sceneExits.size(); i++)
+		_sceneExits[i]->onHide();
+	_sceneExits.clear();
+	for (uint i = 0; i < _exits.size(); i++) {
+		if (_exits[i] && sceneId == _exits[i]->getSceneId()) {
+			_exits[i]->onShow();
+			_sceneExits.push_back(_exits[i]);
+		}
+	}
+}
+
+// CExitManager::ReLoad (144F98)
+void ExitManager::reLoad(int sceneId) {
+	for (uint i = 0; i < _exits.size(); i++) {
+		_exits[i]->removeFromScene();
+		_exits[i]->deleteArrow();
+	}
+	clear();
+	init("data/exits.xml", nullptr);
+	onShow(sceneId);
+}
+
+// CExitManager::GetExitNum (16246A)
+Exit *ExitManager::getExitNum(int index) const {
+	if ((int)_exits.size() <= index)
+		return nullptr;
+	return _exits[index];
+}
+
+// CExitManager::SetXmlData (144AE8)
+void ExitManager::setXmlData(const XmlNode &node) {
+	for (uint i = 0; i < node.childCount(); i++) {
+		if (node[i].name() != "EXIT")
+			continue;
+		const int id = findId(node[i].attrStr("vis_dst", ""));
+		setExitState(id, node[i].attrInt("curState", 1));
+		setExitAngle(id, node[i].attrFloat("angle", 0.0f));
+		resetExitIntersect(id, node[i].attrBool("intersect", false));
+		const XmlVector2 offset = node[i].attrVector2("offset", 0, 0);
+		setExitOffset(id, offset.x, offset.y);
+	}
+}
+
+// CExitManager::CleanXml (144F64): the exits are read again
+void ExitManager::cleanXml() {
+	_sceneExits.clear();
+	init("data/exits.xml", nullptr);
+}
+
+} // End of namespace NGI
