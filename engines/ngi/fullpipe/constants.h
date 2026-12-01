@@ -1947,5 +1947,9 @@ namespace NGI {
 #define ST_BTN_UP 600
 #define ANI_FIREFIGHTER 2229
 #define PIC_HELP_9_01 23231
+#define PIC_HELP_8_01 23226
+#define PIC_KADKA_SEL 28044
+#define MV_MAN32_POUR 2413
+#define MV_MAN32_SPIN 2403
 
 #endif /* NGI_CONSTANTS_H */
