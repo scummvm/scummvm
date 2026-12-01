@@ -652,162 +652,140 @@ int TutorialController::getCursorType(float x, float y) {
 	if (tutorial) {
 		Scene *scene = g_ngi->getSceneInStack(0);
 		if (tutorial->_id == "TUTORIAL_DO_EGG" && g_ngi->_inputController->getObject()) {
-			GameObject *object = scene->findVisibleObject(ANI_DADAYASHIK, 0);
-			if (object && static_cast<AniObject *>(object)->hit(x, y))
+			AniObject *drawer = scene->findAniObjectById(ANI_DADAYASHIK, 0);
+			if (drawer && drawer->hit(x, y))
 				return 102;
 		}
 		if (tutorial->_id == "TUTORIAL_GIVE_EGG" && g_ngi->_inputController->getObject()) {
-			GameObject *object = scene->findVisibleObject(ANI_EGGEATER, 0);
-			if (object && static_cast<AniObject *>(object)->hit(x, y))
+			AniObject *eater = scene->findAniObjectById(ANI_EGGEATER, 0);
+			if (eater && eater->hit(x, y))
 				return 102;
 		}
 	}
 	if (!passMouseActions(x, y, 0) || g_ngi->_sceneStack.size() < 2)
 		return 0;
-	if (ISceneController *controller = sceneBelow()->_controller.get())
-		return controller->getCursorType(x, y);
-	return -1;
+	// CScene::GetCursorType of the scene below
+	return sceneBelow()->getCursorType(x, y);
 }
 
-// CTutorialController::PassMouseActions (1A4854): action 1 move, 2 finger down, 3 finger up
-// no zone, from the disassembly: FIRST, SEE_TASK, USE_TASK, SEE_INVENTORY, SEE_MAP don't pass;
-// SEE_ALL_TASKS, SEE_EGGEATER, LAST pass
+// CTutorialController::PassMouseActions (1A4854): does the touch go on to the scene below;
+// action 0 cursor, 1 move, 2 finger down, 3 finger up (docs/android-tutorial-passmouse.md)
 bool TutorialController::passMouseActions(float x, float y, int action) {
-	const bool pass = passMouseActionsZone(x, y, action);
-	debugC(2, kDebugEvents, "TutorialController::passMouseActions(%g, %g, %d) = %d", x, y, action, pass);
-	return pass;
-}
-
-bool TutorialController::passMouseActionsZone(float x, float y, int action) {
-	if (_state == 1)
-		return false;
-	Tutorial *tutorial = g_ngi->_tutorialManager->findActiveTutorial();
-	if (!tutorial)
-		return false;
-	const Common::String &id = tutorial->_id;
-	if (tutorial->_isExtra && !tutorial->_isArcade && id != "EXTRA_TUTORIAL_SEE_LIFT" && id != "EXTRA_TUTORIAL_SEE_HELP" && id != "EXTRA_TUTORIAL_SEE_EXTRA_HELP")
-		return false;
-	if (id == "TUTORIAL_FIRST" || id == "TUTORIAL_SEE_TASK" || id == "TUTORIAL_USE_TASK")
-		return false;
-	if (id == "TUTORIAL_SEE_ALL_TASKS" || id == "TUTORIAL_SEE_EGGEATER" || id == "TUTORIAL_LAST")
-		return true;
-	// 1A4A7E..1A4B68: both jump to 1A4D64 (return 0), only the bubble button counts
-	if (id == "TUTORIAL_SEE_INVENTORY" || id == "TUTORIAL_SEE_MAP")
-		return false;
-
-	Scene *scene = g_ngi->getSceneInStack(0);
-	if (id == "TUTORIAL_MOVE_MAN") {
-		// passes when no interaction is under the finger and it is on the motion graph of the scene below
-		if (g_ngi->_sceneStack.size() < 2)
-			return false;
-		if (getGameLoaderInteractionController()->findInteractionUnderCursor())
-			return false;
-		return sceneBelow()->_motionController->checkPoint((int)x, (int)y);
-	}
-	// object hit: finger up finishes (CTutorialController::Finish), a touch in the zone passes
-	if (id == "TUTORIAL_USE_TRANSITION" || id == "TUTORIAL_USE_LADDER") {
-		Exit *exit = g_ngi->_exitManager->find(id == "TUTORIAL_USE_TRANSITION" ? PIC_SC1_RTRUBA : PIC_SC3_LADDER);
+	bool pass = false;
+	Tutorial *tutorial = nullptr;
+	if (_state != 1)
+		tutorial = g_ngi->_tutorialManager->findActiveTutorial();
+	const Common::String id = tutorial ? tutorial->_id : Common::String();
+	if (!tutorial || (tutorial->_isExtra && !tutorial->_isArcade && id != "EXTRA_TUTORIAL_SEE_LIFT" && id != "EXTRA_TUTORIAL_SEE_HELP" && id != "EXTRA_TUTORIAL_SEE_EXTRA_HELP") ||
+			id == "TUTORIAL_FIRST" || id == "TUTORIAL_SEE_TASK" || id == "TUTORIAL_USE_TASK" || id == "TUTORIAL_SEE_ALL_TASKS" || id == "TUTORIAL_SEE_EGGEATER" ||
+			id == "TUTORIAL_LAST" || id == "TUTORIAL_SEE_INVENTORY" || id == "TUTORIAL_SEE_MAP") {
+		// the man still falls, or only the bubble and its button take the touch
+		pass = false;
+	} else if (id == "TUTORIAL_MOVE_MAN") {
+		// no interaction under the finger and the point is on the motion graph of the scene below
+		if (g_ngi->_sceneStack.size() >= 2 && !getGameLoaderInteractionController()->findInteractionUnderCursor())
+			pass = sceneBelow()->_motionController->checkPoint((int)x, (int)y);
+	} else if (id == "TUTORIAL_USE_TRANSITION") {
 		// (the exits of a scene that was not visited are not made yet, see ExitManager::init)
-		if (!exit || !exit->hitPicture(x, y))
-			return false;
-		if (_state == 3)
-			return false;
-		if (action == 3)
-			finish();
-		return true;
-	}
-	if (id == "TUTORIAL_MAKE_TASK_BOOT") {
-		AniObject *boot = scene->findAniObjectById(ANI_SC4_BOOT, 0);
-		return boot && boot->hit(x, y);
-	}
-	if (id == "TUTORIAL_SEE_COMPLETE_TASK") {
-		// the bookmarks of the notebook, the scene over the one of the game
-		if (!g_ngi->getSceneInStack(1)->_controller || !static_cast<Notebook *>(g_ngi->getSceneInStack(1)->_controller.get())->isBookMarksHit(Common::Point((int)x, (int)y)))
-			return false;
-		if (action == 3)
-			finish();
-		return true;
-	}
-	if (id == "TUTORIAL_DO_EGG" || id == "TUTORIAL_GIVE_EGG") {
-		if (g_ngi->_inputController->getObject())
-			mouseActions(x, y, action, id == "TUTORIAL_DO_EGG" ? ANI_DADAYASHIK : ANI_EGGEATER);
-		return false;
-	}
-	if (id == "TUTORIAL_USE_CONTINUE_BUTTON") {
-		PictureObject *continueButton = g_ngi->getSceneInStack(1)->findPictureObjectById(PIC_MNU_CONTINUE, 0);
-		if (!continueButton || !continueButton->hit(x, y))
-			return false;
-		if (action == 3)
-			finish();
-		return true;
-	}
-	if (id == "EXTRA_TUTORIAL_SEE_LIFT") {
-		GameObject *lift = scene->findVisibleObject(GD_SC38_LIFT, 0);
-		if (!lift || !static_cast<PictureObject *>(lift)->hit(x, y))
-			return false;
-		if (action == 3) {
-			finish();
-			setTransmitCoord(x, y, nullptr);
+		Exit *exit = g_ngi->_exitManager->find(PIC_SC1_RTRUBA);
+		if (exit && exit->hitPicture(x, y) && _state != 3) {
+			if (action == 3)
+				finish();
+			pass = true;
 		}
-		return true;
-	}
-	if (id == "EXTRA_TUTORIAL_SEE_HELP") {
-		if (!g_ngi->_notebook->isFoilHit(Common::Point(x, y)))
-			return false;
-		if (action == 2)
-			finish();
-		return true;
-	}
-	if (id == "EXTRA_TUTORIAL_SEE_EXTRA_HELP") {
-		// GIVE_HINT of the notebook GUI (scene over the game): finger down finishes the tutorial
-		GuiElement *button = g_ngi->getSceneInStack(1)->_guiManager->getElement("GIVE_HINT");
-		if (!button->hit(Common::Point(x, y)))
-			return false;
-		if (action == 2)
-			finish();
-		return true;
-	}
-	// arcade tutorials: a touch on the arcade object (ladder, ball ...) finishes; returns MouseActions
-	if (id == "ARCADE_TUTORIAL_04")
-		return mouseActions(x, y, action, PIC_SC4_LADDER);
-	if (id == "ARCADE_TUTORIAL_06")
-		return mouseActions(x, y, action, ANI_NEWBALL);
-	if (id == "ARCADE_TUTORIAL_08")
-		return mouseActions(x, y, action, ANI_BATUTA);
-	if (id == "ARCADE_TUTORIAL_09")
-		return mouseActions(x, y, action, ANI_PLEVATEL);
-	if (id == "ARCADE_TUTORIAL_11")
-		return mouseActions(x, y, action, ANI_KACHELI);
-	if (id == "ARCADE_TUTORIAL_14")
-		return mouseActionsZone(x, y, action, Common::Rect(1100, 480, 1260, 580));
-	if (id == "ARCADE_TUTORIAL_27")
-		return mouseActions(x, y, action, ANI_BITA);
-	if (id == "ARCADE_TUTORIAL_29")
-		return mouseActions(x, y, action, ANI_PORTER);
-	if (id == "TUTORIAL_USE_MAP") {
-		// scene 3 picture on the map (scene below): finger up leaves the map for scene 3 and finishes
-		// TUTORIAL_SEE_MAP, the touch never reaches the map; analytics event not ported
+	} else if (id == "TUTORIAL_MAKE_TASK_BOOT") {
+		AniObject *boot = g_ngi->getSceneInStack(0)->findAniObjectById(ANI_SC4_BOOT, 0);
+		pass = boot && boot->hit(x, y);
+	} else if (id == "TUTORIAL_SEE_COMPLETE_TASK") {
+		// the bookmarks of the notebook, the scene over the one of the game
+		ISceneController *notebook = g_ngi->getSceneInStack(1)->_controller.get();
+		if (notebook && static_cast<Notebook *>(notebook)->isBookMarksHit(Common::Point((int)x, (int)y))) {
+			if (action == 3)
+				finish();
+			pass = true;
+		}
+	} else if (id == "TUTORIAL_USE_LADDER") {
+		Exit *exit = g_ngi->_exitManager->find(PIC_SC3_LADDER);
+		if (exit && exit->hitPicture(x, y) && _state != 3) {
+			if (action == 3)
+				finish();
+			pass = true;
+		}
+	} else if (id == "TUTORIAL_DO_EGG") {
+		// the drop finishes the tutorial and is sent on by TransmitCoord, nothing passes here
+		if (g_ngi->_inputController->getObject())
+			mouseActions(x, y, action, ANI_DADAYASHIK);
+	} else if (id == "TUTORIAL_GIVE_EGG") {
+		if (g_ngi->_inputController->getObject())
+			mouseActions(x, y, action, ANI_EGGEATER);
+	} else if (id == "TUTORIAL_USE_CONTINUE_BUTTON") {
+		PictureObject *continueButton = g_ngi->getSceneInStack(1)->findPictureObjectById(PIC_MNU_CONTINUE, 0);
+		if (continueButton && continueButton->hit(x, y)) {
+			if (action == 3)
+				finish();
+			pass = true;
+		}
+	} else if (id == "EXTRA_TUTORIAL_SEE_LIFT") {
+		GameObject *lift = g_ngi->getSceneInStack(0)->findVisibleObject(GD_SC38_LIFT, 0);
+		if (lift && static_cast<PictureObject *>(lift)->hit(x, y)) {
+			if (action == 3) {
+				finish();
+				setTransmitCoord(x, y, nullptr);
+			}
+			pass = true;
+		}
+	} else if (id == "EXTRA_TUTORIAL_SEE_HELP") {
+		// finger down on a foil of the notebook (the scene over the game) finishes
+		Notebook *notebook = static_cast<Notebook *>(g_ngi->getSceneInStack(1)->_controller.get());
+		if (notebook->isFoilHit(Common::Point((int)x, (int)y))) {
+			if (action == 2)
+				finish();
+			pass = true;
+		}
+	} else if (id == "EXTRA_TUTORIAL_SEE_EXTRA_HELP") {
+		// CGuiElement::Hit(x, y, 0, 0) of GIVE_HINT in the notebook GUI
+		GuiElement *hint = g_ngi->getSceneInStack(1)->_guiManager->getElement("GIVE_HINT");
+		if (hint->hit(Common::Point((int)x, (int)y))) {
+			if (action == 2)
+				finish();
+			pass = true;
+		}
+	} else if (id == "ARCADE_TUTORIAL_04") {
+		pass = mouseActions(x, y, action, PIC_SC4_LADDER);
+	} else if (id == "ARCADE_TUTORIAL_06") {
+		pass = mouseActions(x, y, action, ANI_NEWBALL);
+	} else if (id == "ARCADE_TUTORIAL_08") {
+		pass = mouseActions(x, y, action, ANI_BATUTA);
+	} else if (id == "ARCADE_TUTORIAL_09") {
+		pass = mouseActions(x, y, action, ANI_PLEVATEL);
+	} else if (id == "ARCADE_TUTORIAL_11") {
+		pass = mouseActions(x, y, action, ANI_KACHELI);
+	} else if (id == "ARCADE_TUTORIAL_14") {
+		pass = mouseActionsZone(x, y, action, Common::Rect(1100, 480, 1260, 580));
+	} else if (id == "ARCADE_TUTORIAL_27") {
+		pass = mouseActions(x, y, action, ANI_BITA);
+	} else if (id == "ARCADE_TUTORIAL_29") {
+		pass = mouseActions(x, y, action, ANI_PORTER);
+	} else if (id == "TUTORIAL_USE_MAP") {
+		// the picture of scene 3 on the map: finger up leaves the map for scene 3, nothing passes;
+		// analytics event (CFlurryEventManager) not ported
 		Scene *map = g_ngi->getSceneInStack(1);
 		PictureObject *picture = map->findPictureObjectById(PIC_MAP_S03, 0);
-		const float mapX = x + map->_x;
-		const float mapY = y + map->_y;
 		MapWindowController *controller = static_cast<MapWindowController *>(map->_controller.get());
-		if (!picture || !picture->hit((int)mapX, (int)mapY)) {
+		if (!picture || !picture->hit((int)(x + map->_x), (int)(y + map->_y))) {
 			controller->setHitObject(nullptr);
-			return false;
-		}
-		if (action == 2) {
+		} else if (action == 2) {
 			controller->setHitObject(picture);
-			return false;
+		} else if (action == 3) {
+			g_ngi->popScene();
+			g_ngi->_gameLoader->preloadScene(SC_3, TrubaUp); // CGame::SetScene
+			g_ngi->_tutorialManager->findTutorial("TUTORIAL_SEE_MAP")->setState(4);
 		}
-		if (action != 3)
-			return false;
-		g_ngi->popScene();
-		g_ngi->_gameLoader->preloadScene(SC_3, TrubaUp); // CGame::SetScene
-		g_ngi->_tutorialManager->findTutorial("TUTORIAL_SEE_MAP")->setState(4);
-		return false;
+	} else {
+		pass = true;
 	}
-	return true;
+	debugC(2, kDebugEvents, "TutorialController::passMouseActions(%g, %g, %d) = %d (%s, state %d)", x, y, action, pass, id.c_str(), _state);
+	return pass;
 }
 
 } // End of namespace NGI
