@@ -58,9 +58,25 @@ PlaySecondaryMovie::~PlaySecondaryMovie() {
 		g_nancy->setMouseEnabled(true);
 	}
 
-	if (_hasLockedUIMouse && NancySceneState.getNDUI()) {
-		NancySceneState.getNDUI()->unlockMouseInput();
+	setUIMouseLocked(false);
+}
+
+// The UI panels get no mouse input while a Nancy18 random movie that asks for it is on
+// screen. One whose dependencies stopped holding is gone, and gives the UI back, like
+// the talking animations of Nancy18 scene 1301 that end with the line.
+void PlaySecondaryMovie::setUIMouseLocked(bool isLocked) {
+	UI::NDUI::Manager *ndui = NancySceneState.getNDUI();
+	if (!ndui || isLocked == _hasLockedUIMouse) {
+		return;
 	}
+
+	if (isLocked) {
+		ndui->lockMouseInput();
+	} else {
+		ndui->unlockMouseInput();
+	}
+
+	_hasLockedUIMouse = isLocked;
 }
 
 bool PlaySecondaryMovie::survivesSceneChange(bool nextSceneIsNoArt) const {
@@ -1124,6 +1140,7 @@ void PlaySecondaryMovie::updateGraphics() {
 			_isHiddenByDependencies = true;
 			_decoder.pauseVideo(true);
 			setVisible(false);
+			setUIMouseLocked(false);
 		}
 
 		return;
@@ -1258,6 +1275,7 @@ void PlaySecondaryMovie::execute() {
 		_isHiddenByDependencies = false;
 		_decoder.pauseVideo(_randomPaused);
 		setVisible(true);
+		setUIMouseLocked(_locksUIMouse);
 	}
 
 	switch (_state) {
@@ -1289,10 +1307,7 @@ void PlaySecondaryMovie::execute() {
 			g_nancy->setMouseEnabled(false);
 		}
 
-		if (_locksUIMouse && !_hasLockedUIMouse && NancySceneState.getNDUI()) {
-			NancySceneState.getNDUI()->lockMouseInput();
-			_hasLockedUIMouse = true;
-		}
+		setUIMouseLocked(_locksUIMouse);
 
 		NancySceneState.setActiveMovie(this);
 
