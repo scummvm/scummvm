@@ -59,6 +59,8 @@ namespace NGI {
 #define sO_In_32_Lies "\xc2_32 \xeb\xe5\xe6\xe8\xf2"	// "В_32 лежит"
 #define sO_In_32_Sticks "\xc2_32 \xf2\xee\xf0\xf7\xe8\xf2"	// "В_32 торчит"
 #define sO_In_33 "\xc2_33"	// "В_33"
+#define sO_In_33_OnTap "\xc2_33_\xed\xe0 \xea\xf0\xe0\xed\xe5"	// "В_33_на кране"
+#define sO_In_33_OnFloor "\xc2_33_\xed\xe0 \xef\xee\xeb\xf3"	// "В_33_на полу"
 #define sO_In_7 "\xc2_7"	// "В_7"
 #define sO_Together "\xc2\xe4\xe2\xee\xe5\xec"	// "Вдвоем"
 #define sO_Valve1_26 "\xc2\xe5\xed\xf2\xe8\xeb\xfc\x31_26"	// "Вентиль1_26"

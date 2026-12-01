@@ -1969,4 +1969,10 @@ namespace NGI {
 #define SND_MUS_28 63305
 #define SND_MUS_5 63282
 
+// Android: names of obj.h that the ported controllers use
+#define ST_MUG33_FALL 28021
+#define QU_SC33_MUGFALL 28023
+#define ANI_SC33_TUMBA 28066
+#define ST_SC33_TUMBA_STATE1 28067
+
 #endif /* NGI_CONSTANTS_H */
