@@ -38,6 +38,7 @@ public:
 	~Sc10Controller() override;
 
 	void onSceneInit() override;
+	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	int getCursorType(float x, float y) override;
 	bool onMouseLKeyDown(uint32 id, float x, float y) override;
