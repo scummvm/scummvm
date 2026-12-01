@@ -1934,4 +1934,7 @@ namespace NGI {
 // Android: names of obj.h that the ported controllers use
 #define ANI_STOOL_20 2463
 
+// Android: names of obj.h that the ported controllers use
+#define PIC_SC24_LADDERD 1826
+
 #endif /* NGI_CONSTANTS_H */

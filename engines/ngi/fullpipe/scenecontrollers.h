@@ -52,12 +52,6 @@ public:
 	void onShow() override;
 };
 
-class Sc24Controller : public FPController {
-public:
-	explicit Sc24Controller(int sceneId) : FPController(sceneId) {}
-	void onShow() override;
-};
-
 class Sc25Controller : public FPController {
 public:
 	explicit Sc25Controller(int sceneId) : FPController(sceneId) {}
