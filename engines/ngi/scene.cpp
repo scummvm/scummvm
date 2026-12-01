@@ -726,6 +726,14 @@ bool Scene::runQueueObject(MessageQueue *queue, AniObject *ani, int interruptSta
 	return true;
 }
 
+// CScene::ExecCmd (1228CA)
+void Scene::execCmd(Command *cmd, int interruptState) {
+	MessageQueue *queue = new MessageQueue(this, true, interruptState);
+	queue->addCommandToEnd(new Command(cmd));
+	addQueue(queue);
+	queue->run(4);
+}
+
 // CScene::StopAllQueues (120C40)
 void Scene::stopAllQueues() {
 	if (g_ngi->_gameVersion >= 201509) {

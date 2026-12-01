@@ -211,6 +211,8 @@ class Scene : public Background {
 	bool runQueueWithAni(int queueId, AniObject *ani, int interruptState = 4);
 	/** CScene::RunQueue / RunQueueWithAni with a queue of the caller; deleted if it does not start */
 	bool runQueueObject(MessageQueue *queue, AniObject *ani, int interruptState = 4);
+	/** CScene::ExecCmd (1228CA): a copy of the command runs in a queue of its own (Android) */
+	void execCmd(Command *cmd, int interruptState);
 	/** CScene::StopAllQueues (120C40); StoppedAllInteractions is not ported */
 	void stopAllQueues();
 	/** CScene::IsQueuesProcessed (11FB98): copies of the template queues run in the global list */
