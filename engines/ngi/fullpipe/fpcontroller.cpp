@@ -214,7 +214,7 @@ bool FPController::isScrollYScene() const {
 	return _scene->_dims.y > g_ngi->_backgroundSurface.h;
 }
 
-// CFPController::OnShow, camera part; not ported: ResetSwipeParams, flurry, hints, GUI helpers
+// CFPController::OnShow, the camera part and the resets; not ported: flurry, hints
 void FPController::onShow() {
 	// CMap::Update: the scene and the entrance it was entered through appear on the map
 	if (g_ngi->_map)
@@ -230,7 +230,16 @@ void FPController::onShow() {
 	_touching = false;
 	_dragged = false;
 	resetSwipeParams();
+	_lastTargetX = _lastTargetY = 0;
+	_failedTargetX = _failedTargetY = 0;
+	_interactObjectId = 0;
+	_swipeDirection = 0;
 	g_ngi->_sceneRect.moveTo(_scene->_x, _scene->_y);
+
+	// the interactions are on again, the helper pictures of the bar are hidden
+	getGameLoaderInteractionController()->_enabled = true;
+	g_ngi->_inventory->_guiManager->getElement("PIC_INV_HELPER_ACTIONS")->hide();
+	g_ngi->_inventory->_guiManager->getElement("PIC_INV_HELPER_ZONES")->hide();
 
 	if (PictureObject *button = _scene->findPictureObjectById(PIC_SC8_ARCADENOW, 0))
 		button->_flags &= ~4;
@@ -955,6 +964,8 @@ void FPController::onMessage(const Common::String &message, const Common::String
 		onInteractPrestart();
 	} else if (message == "INTERACT_ENDED") {
 		onInteractEnded(param, queue);
+	} else if (message == "REFRESH_INVENTORY") {
+		g_ngi->_inventory->setItemsState(0);
 	}
 }
 
