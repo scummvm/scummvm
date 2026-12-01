@@ -112,6 +112,16 @@ class GameProject : public CObject {
 	bool _createInventory = true;
 	/** create_waitscreen of the project: the scene SC_LDR of sc_waitscreen.xml (the Android build) */
 	bool _createWaitScreen = true;
+	/** CURSORCONTROLLER of the project (CCursor): the picture shown for a cursor type */
+	struct PointerSpec {
+		int type = 0;
+		float offsetX = 0;
+		float offsetY = 0;
+		Common::String scene;
+		Common::String picture;
+		Common::String move;
+	};
+	Common::Array<PointerSpec> _pointers;
 
  public:
 	GameProject();

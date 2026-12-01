@@ -421,6 +421,17 @@ private:
 		if (!parent->ignore && (parent->name != "PROJECT" ||
 				(node->name != "DIALOGCONTROLLER" && node->name != "CURSORCONTROLLER")))
 			return false;
+		if (node->name == "CURSOR" && parent->name == "CURSORCONTROLLER") {
+			// CCursor::CCursor (F5150)
+			GameProject::PointerSpec spec;
+			spec.type = atoi(node->values.getValOrDefault("type", "0").c_str());
+			spec.offsetX = atof(node->values.getValOrDefault("ofsX", "0").c_str());
+			spec.offsetY = atof(node->values.getValOrDefault("ofsY", "0").c_str());
+			spec.scene = node->values.getValOrDefault("scene");
+			spec.picture = node->values.getValOrDefault("id");
+			spec.move = node->values.getValOrDefault("move");
+			_project._pointers.push_back(spec);
+		}
 		node->layout = _XMLkeys;
 		node->ignore = true;
 		return true;
