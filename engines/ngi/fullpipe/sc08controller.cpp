@@ -157,7 +157,7 @@ void Sc08Controller::doManDryg() {
 void Sc08Controller::switchToArcadeNow() {
 	MovGraphLink *link = _scene->_motionController ? _scene->_motionController->getGraphLink(sO_Stairway) : nullptr;
 	g_ngi->setState(sO_TummyTrampie, g_ngi->getStateValue(sO_TummyTrampie, sO_IsSleeping));
-	_batuta->moveToStatic(ST_BTT_SLEEPS);
+	_batuta->moveToStaticChain(ST_BTT_SLEEPS);
 	if (link)
 		link->_flags |= 0x20000000;
 }
@@ -500,17 +500,17 @@ void Sc08Controller::onShow() {
 	MovGraphLink *lock = _scene->_motionController ? _scene->_motionController->getGraphLink(sO_CloseThing) : nullptr;
 	if (lock)
 		lock->_flags &= ~0x20000000;
-	_batuta->moveToStatic(ST_BTT_SLEEPS);
+	_batuta->moveToStaticChain(ST_BTT_SLEEPS);
 	if (tummyState == g_ngi->getStateValue(sO_TummyTrampie, sO_IsEating)) {
-		_batuta->moveToStatic(ST_BTT_SPOON);
+		_batuta->moveToStaticChain(ST_BTT_SPOON);
 		_clock->stopMovement();
 		_clock->setStatic(ST_CLK8_NORM);
 	} else if (tummyState == g_ngi->getStateValue(sO_TummyTrampie, sO_IsDrinking)) {
-		_batuta->moveToStatic(ST_BTT_NOSPOON);
+		_batuta->moveToStaticChain(ST_BTT_NOSPOON);
 		_clock->startMovement(MV_CLK8_GO, 0, -1);
 		_clock->setCurFrame(3);
 	} else if (tummyState == g_ngi->getStateValue(sO_TummyTrampie, sO_IsScratchingBelly)) {
-		_batuta->moveToStatic(ST_BTT_CHESHET);
+		_batuta->moveToStaticChain(ST_BTT_CHESHET);
 		_clock->startMovement(MV_CLK8_GO, 0, -1);
 		_clock->setCurFrame(8);
 	} else if (tummyState == g_ngi->getStateValue(sO_TummyTrampie, sO_IsSleeping)) {

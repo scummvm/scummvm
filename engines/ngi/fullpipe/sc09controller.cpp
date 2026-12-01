@@ -547,7 +547,7 @@ void Sc09Controller::doStartShoot() {
 	if (fabsf(targetX - (float)hero()->getCenter().x) > 3.0f || fabsf(targetY - (float)hero()->getCenter().y) > 3.0f) {
 		MessageQueue *queue = mctlStartMove((int)targetX, (int)targetY, true, ST_MAN_UP, false);
 		if (queue)
-			queue->addCommandToEnd(messageCommand("MSG_SC9_PLVCLICK", 1, 3));
+			queue->addCommandToEnd(messageCommand("MSG_SC9_PLVCLICK"));
 	} else {
 		if (!hero()->_movement) {
 			_spitter->setStatic(ST_PLV_SIT);
