@@ -610,6 +610,8 @@ void Notebook::onUpdate(uint32 elapsed) {
 		}
 	}
 
+	// CNotebookController::OnUpdate (15D7BC): the scene below goes on
+	g_ngi->getSceneInStack(0)->update(elapsed);
 	if (_autoFoil)
 		removeFoil(elapsed);
 	else

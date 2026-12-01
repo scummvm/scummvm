@@ -1523,7 +1523,18 @@ bool Scene::update(int counterdiff) {
 		for (uint i = 0; i < _interactionQueues.size(); i++)
 			_interactionQueues[i]->update(counterdiff);
 		processMessages();
-		changed |= updateObjects(counterdiff);
+		for (uint i = 0; i < _renderableAnis.size(); i++)
+			changed |= _renderableAnis[i]->update(counterdiff);
+		if (_controller)
+			_controller->onUpdate(counterdiff);
+		if (_physListener)
+			_physListener->update(counterdiff);
+		if (_guiManager)
+			changed |= _guiManager->update(counterdiff);
+		if (_zController)
+			_zController->update();
+		if (_controller)
+			_controller->onUpdateTop(counterdiff);
 		getGameLoaderInteractionController()->onUpdate(counterdiff);
 		removeObjectSafe();
 		return changed;

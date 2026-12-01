@@ -584,8 +584,9 @@ void NGIEngine::updateSceneLogic(uint32 elapsed) {
 	if (_arcadeInterface)
 		_arcadeInterface->update(elapsed);
 
+	// the controller is updated by Scene::update; it is made here at the first use of the scene
 	if (_currentScene && _currentScene->_sceneId != SC_INTRO1)
-		sceneController(*_currentScene).onUpdate(elapsed);
+		sceneController(*_currentScene);
 
 	const MessageHandler *handler = getMessageHandlerById(2);
 	if (!handler || !_currentScene || _currentScene->_sceneId == SC_INTRO1)

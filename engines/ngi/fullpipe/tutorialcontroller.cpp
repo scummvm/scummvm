@@ -388,10 +388,7 @@ void TutorialController::onUpdate(uint32 elapsed) {
 		_arrowTime += (float)elapsed / 1000.0f;
 	if (g_ngi->_sceneStack.size() > 1) {
 		// CScene::Update of the scene below
-		Scene *below = sceneBelow();
-		below->update(elapsed);
-		if (below->_controller)
-			below->_controller->onUpdate(elapsed);
+		sceneBelow()->update(elapsed);
 	}
 	checkArrowPos();
 	addContinueBtnIfNeed(-1, -1, 0);

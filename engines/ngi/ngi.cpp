@@ -822,8 +822,6 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 	if (hadDialog) {
 		Scene *top = getCurrentScene();
 		top->update(elapsed);
-		if (top == getCurrentScene() && top->_controller)
-			top->_controller->onUpdate(elapsed);
 		redraw = true;
 	}
 	if (!hadModal && (timedUpdates || _flgGameIsRunning)) {
