@@ -415,8 +415,7 @@ public:
 	Common::String getState(const Common::String &name);
 
 	void sceneAutoScrolling();
-	// XML projects: the shared per-scene logic (initScene, message handler)
-	bool initSceneLogic(Scene *scene, int entranceId);
+	// XML projects: the per-frame update of the scene logic
 	void updateSceneLogic(uint32 elapsed);
 	bool doSetScene(const Entrance &entrance);
 	Scene *findScene(int sceneId);

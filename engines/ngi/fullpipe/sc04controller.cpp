@@ -1767,6 +1767,8 @@ void Sc04Controller::onShow() {
 	_marginY = 200;
 	_offsetX = 400;
 	_offsetY = 300;
+	if (controllerRunsSceneLogic())
+		onShowScene();
 }
 
 // CSc04Controller::OnRender: CFPController::OnRender, then the arcade interface over the scene
@@ -1777,12 +1779,32 @@ void Sc04Controller::onRender(Common::Point scroll) {
 
 // CSc04Controller::CanSwipeMan: not while the camera is held
 bool Sc04Controller::canSwipeMan(float, float) {
+	if (controllerRunsSceneLogic())
+		return !_cameraLocked;
 	return !g_vars->scene04_cameraLocked;
 }
 
 // CSc04Controller::UpdateScroll: camera held at x 380 while the arcade runs or the hand moves;
 // follows the hero again when no ladder, arcade or demo scroll is active
 void Sc04Controller::updateScroll() {
+	if (controllerRunsSceneLogic()) {
+		if (!heroOnLadder() && !_arcade)
+			_cameraLocked = false;
+		const bool moves = _hand && (_hand->_flags & 4) && _hand->_movement;
+		if (moves)
+			_cameraLocked = true;
+		if (_cameraLocked) {
+			if (moves || (_arcade && g_ngi->_aniMan)) {
+				setFollowHero(false);
+				if (fabsf(_scene->_x - 380.0f) > 3.0f)
+					setScrollTarget(380.0f - _scene->_x);
+			}
+		} else if (!_demoScroll) {
+			setFollowHero(true);
+		}
+		FPController::updateScroll();
+		return;
+	}
 	if (!g_vars->scene04_dudeOnLadder && !g_vars->scene04_soundPlaying)
 		g_vars->scene04_cameraLocked = false;
 
@@ -1805,6 +1827,8 @@ void Sc04Controller::updateScroll() {
 // CSc04Controller::OnMouseLKeyUp: base first, then ladder, plank, hero on the ladder. Not ported:
 // jump from the bottle (+654), exit 0x59E at 180 degrees (Windows scene04_click does them)
 bool Sc04Controller::onMouseLKeyUp(uint32 id, float x, float y) {
+	if (controllerRunsSceneLogic())
+		return onMouseLKeyUpController(id, x, y);
 	if (FPController::onMouseLKeyUp(id, x, y))
 		return true;
 	return scene04_click(Common::Point(x - _scene->_x, y - _scene->_y));
@@ -1812,6 +1836,10 @@ bool Sc04Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 
 // CSc04Controller::SkipArcade (skip button): the Windows handler logic (scene04_skipArcade)
 void Sc04Controller::skipArcade() {
+	if (controllerRunsSceneLogic()) {
+		skipArcadeController();
+		return;
+	}
 	scene04_skipArcade();
 }
 

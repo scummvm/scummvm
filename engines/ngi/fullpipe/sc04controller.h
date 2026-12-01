@@ -41,6 +41,7 @@ public:
 	explicit Sc04Controller(int sceneId);
 	~Sc04Controller() override;
 
+	bool controllerRunsSceneLogic() const override { return true; }
 	// the methods that scene04.cpp implements (they work on g_vars->scene04_*)
 	void onShow() override;
 	void onRender(Common::Point scroll) override;

@@ -553,19 +553,6 @@ void NGIEngine::sceneAutoScrolling() {
 	}
 }
 
-bool NGIEngine::initSceneLogic(Scene *scene, int entranceId) {
-	_floaters->deleteAllFlies();
-	switch (scene->_sceneId) {
-	// scenes 1, 2 and 3 run from their controllers (controllerRunsSceneLogic())
-	case SC_4:
-		scene04_initScene(scene);
-		addMessageHandler(sceneHandler04, 2);
-		return true;
-	default:
-		return false;
-	}
-}
-
 // Android calls the controller's OnUpdate(ms) every frame; the scene handler gets kMsgUpdate
 // with the elapsed milliseconds in _param.
 void NGIEngine::updateSceneLogic(uint32 elapsed) {
@@ -730,8 +717,7 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		} else {
 			if (isAndroidFullPipe())
 				sceneController_initInventory();
-			if (!initSceneLogic(scene, entrance._id))
-				debugC(1, kDebugLoading, "Scene %d has no scene logic yet", scene->_sceneId);
+			_floaters->deleteAllFlies();
 			// Every scene controller of the original ends its OnShow with CTaskManager::VisitScene
 			if (_taskManager)
 				_taskManager->visitScene(scene->_sceneId);
