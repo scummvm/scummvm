@@ -58,6 +58,7 @@
 #include "ngi/detection.h"
 #include "ngi/gameloader.h"
 #include "ngi/messages.h"
+#include "ngi/messagequeuebuilder.h"
 #include "ngi/behavior.h"
 #include "ngi/modal.h"
 #include "ngi/input.h"
@@ -740,6 +741,12 @@ ArcadeInterface &NGIEngine::arcadeInterface() {
 	if (!_arcadeInterface)
 		_arcadeInterface.reset(new ArcadeInterface());
 	return *_arcadeInterface;
+}
+
+MessageQueueBuilder &NGIEngine::messageQueueBuilder() {
+	if (!_messageQueueBuilder)
+		_messageQueueBuilder.reset(new MessageQueueBuilder());
+	return *_messageQueueBuilder;
 }
 
 void NGIEngine::freeGameLoader() {

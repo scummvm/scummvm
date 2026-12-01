@@ -106,6 +106,7 @@ class ExitManager;
 class Tremble;
 class Map;
 class ArcadeInterface;
+class MessageQueueBuilder;
 class BitmapFont;
 class TextContainer;
 class ChapterManager;
@@ -191,6 +192,8 @@ public:
 	const char *getResourceLocale() const;
 	/** CSingleton<CArcadeInterface>::GetInst: created when first needed */
 	ArcadeInterface &arcadeInterface();
+	/** CSingleton<CMessageQueueBuilder>::GetInst (191AC8): created when first needed */
+	MessageQueueBuilder &messageQueueBuilder();
 	/** CTextContainer::GetText: the string of the game language (empty when there is none) */
 	Common::String getText(const Common::String &id);
 	/** CFontController::GetFont: the font file of res_<locale>/Fonts, loaded once; null on failure */
@@ -327,6 +330,7 @@ public:
 	/** CSingleton<CMap>: the state of the map of the game (Android) */
 	Common::ScopedPtr<Map> _map;
 	Common::ScopedPtr<ArcadeInterface> _arcadeInterface;
+	Common::ScopedPtr<MessageQueueBuilder> _messageQueueBuilder;
 	Common::ScopedPtr<ChapterManager> _chapterManager;
 	/** CSingleton<CStateManager>: objstates.xml (201509 and later), null in older builds */
 	Common::ScopedPtr<StateManager> _stateManager;

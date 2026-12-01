@@ -27,6 +27,7 @@
 #include "ngi/input.h"
 #include "ngi/interaction.h"
 #include "ngi/messages.h"
+#include "ngi/messagequeuebuilder.h"
 #include "ngi/motion.h"
 #include "ngi/scene.h"
 #include "ngi/sceneobjects.h"
@@ -126,9 +127,11 @@ void Sc33Controller::tryKubik() {
 		_scene->runQueue(QU_KBK33_GO, 3);
 }
 
-// CSc33Controller::OnPour (191AFC): the original builds the queue with CMessageQueueBuilder
+// CSc33Controller::OnPour (191AFC)
 void Sc33Controller::onPour() {
 	MessageQueue *queue = new MessageQueue(_scene, true, 1);
+	MessageQueueBuilder &builder = g_ngi->messageQueueBuilder();
+	builder.setMessageQueue(queue);
 	int movementId = MV_JTI33_FLOW;
 	if (_mug->_flags & 4) {
 		if (_mug->_statics->_staticsId == ST_MUG33_EMPTY) {
@@ -138,7 +141,7 @@ void Sc33Controller::onPour() {
 			movementId = MV_JTI33_POURFULL;
 		}
 	}
-	queue->addCommandToEnd(movementCommand(_jettie->_id, movementId, 0, false));
+	builder.addCmdStartMove(_jettie->_id, movementId, false, false, false, -1, -1, -1, true, 0);
 	_scene->runQueueObject(queue, _jettie, 2);
 }
 

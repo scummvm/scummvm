@@ -15,6 +15,7 @@ MODULE_OBJS = \
 	interaction.o \
 	inventory.o \
 	messagehandlers.o \
+	messagequeuebuilder.o \
 	messages.o \
 	metaengine.o \
 	modal.o \
