@@ -60,26 +60,6 @@ const int kSpeakerPhases[] = {
 	0, 2, -1, -1, -1, -1
 };
 
-bool isState(const char *object, const char *state) {
-	return g_ngi->getStateId(object) == g_ngi->getStateValue(object, state);
-}
-
-// CSoundManager::IsPlayed
-bool isSoundPlayed(int soundId) {
-	const Sound *sound = g_ngi->findSound(soundId);
-	return sound && sound->isPlaying();
-}
-
-// FindQueue + CMessageQueue::CMessageQueue(CMessageQueue *): the copy of the queue of the scene
-MessageQueue *copyQueue(Scene *scene, int queueId) {
-	MessageQueue *queue = scene->findMessageQueue(queueId);
-	if (!queue)
-		return nullptr;
-	MessageQueue *copy = new MessageQueue(queue, 0, 0);
-	copy->_scene = scene;
-	return copy;
-}
-
 // CCommand(USER) type EXIT_ROTATE with the parameters picId and where
 Command *exitRotateCommand(const char *where) {
 	Command *command = new Command(0, kCmdUser, 0, 0, 0, 0, 0, 0, 0, 0);

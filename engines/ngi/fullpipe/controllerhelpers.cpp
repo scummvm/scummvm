@@ -26,6 +26,7 @@
 #include "ngi/interaction.h"
 #include "ngi/messages.h"
 #include "ngi/scene.h"
+#include "ngi/sound.h"
 #include "ngi/statics.h"
 #include "ngi/fullpipe/controllerhelpers.h"
 #include "ngi/fullpipe/fpcontroller.h"
@@ -76,6 +77,39 @@ Command *queueCommand(int queueId, const char *name, const char *interrupt) {
 		command->_args["interupt"] = interrupt;
 	command->_excFlags |= 2;
 	return command;
+}
+
+Command *moveToStaticCommand(int aniId, int copyId, int staticId) {
+	Command *command = new Command(aniId, kCmdMoveToStatic, staticId, 0, 0, 0, 1, 0, 0, 0);
+	command->_param = copyId;
+	command->_excFlags |= 2;
+	return command;
+}
+
+Command *setSceneCommand(int sceneId, int entranceId, const char *scene, const char *entrance) {
+	Command *command = new Command(sceneId, kCmdSetScene, entranceId, 0, 0, 0, 0, 0, 0, 0);
+	command->_args["scene"] = scene;
+	command->_args["entr"] = entrance;
+	command->_excFlags = 2;
+	return command;
+}
+
+bool isState(const char *object, const char *state) {
+	return g_ngi->getStateId(object) == g_ngi->getStateValue(object, state);
+}
+
+bool isSoundPlayed(int soundId) {
+	const Sound *sound = g_ngi->findSound(soundId);
+	return sound && sound->isPlaying();
+}
+
+MessageQueue *copyQueue(Scene *scene, int queueId) {
+	MessageQueue *queue = scene->findMessageQueue(queueId);
+	if (!queue)
+		return nullptr;
+	MessageQueue *copy = new MessageQueue(queue, 0, 0);
+	copy->_scene = scene;
+	return copy;
 }
 
 void hideAction(Scene *scene, int objectId, int copyId) {

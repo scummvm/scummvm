@@ -27,6 +27,7 @@ namespace NGI {
 class AniObject;
 class Command;
 class Interact;
+class MessageQueue;
 class Scene;
 
 /** Helpers shared by the CScNNController ports: queue and mouse commands, STUB placeholders */
@@ -38,6 +39,17 @@ Command *movementCommand(const AniObject *ani, int movementId);
 Command *pauseCommand(int delay);
 Command *hideCommand(int objectId, int copyId);
 Command *queueCommand(int queueId, const char *name, const char *interrupt);
+/** MOVE_TO_STATIC of the copy of the object */
+Command *moveToStaticCommand(int aniId, int copyId, int staticId);
+/** SETSC with the scene and the entrance (the ids of the project) */
+Command *setSceneCommand(int sceneId, int entranceId, const char *scene, const char *entrance);
+
+/** The state of the object is the named one (CStateManager::GetState == string) */
+bool isState(const char *object, const char *state);
+/** CSoundManager::IsPlayed */
+bool isSoundPlayed(int soundId);
+/** FindQueue + CMessageQueue::CMessageQueue(CMessageQueue *): the copy of the queue of the scene */
+MessageQueue *copyQueue(Scene *scene, int queueId);
 
 /** CFPController::HideAction (1490B0): stops and hides the copies from copyId on */
 void hideAction(Scene *scene, int objectId, int copyId);
