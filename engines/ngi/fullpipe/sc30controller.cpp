@@ -146,12 +146,10 @@ void Sc30Controller::onMessage(const Common::String &message, const Common::Stri
 		onLeaveScene();
 	} else if (message == "MSG_SC30_MOVELEG") {
 		AniObject *leg = _scene->findAniObjectById(ANI_LEG, 0);
-		leg->setPosition(Common::Point(183, 488));
-		leg->_z = 30;
+		leg->setOldAniPos(183, 488, 30);
 	} else if (message == "MSG_SC30_MOVELEG1") {
 		AniObject *leg = _scene->findAniObjectById(ANI_LEG, 0);
-		leg->setPosition(Common::Point(183, 486));
-		leg->_z = 30;
+		leg->setOldAniPos(183, 486, 30);
 	} else if (message == "MSG_SC30_MOVE_ARROW") {
 		moveArrowRegion(_scene);
 	} else {
