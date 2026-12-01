@@ -2627,6 +2627,14 @@ void Scene::run() {
 	}
 #endif
 
+	// The hotspots of every stream go on the same picture, which starts out empty
+	const bool showsHotspots = ConfMan.getBool("debug_hotspots", Common::ConfigManager::kTransientDomain);
+	_hotspotDebug.setVisible(showsHotspots);
+	if (showsHotspots) {
+		_hotspotDebug._drawSurface.clear(_hotspotDebug._drawSurface.getTransparentColor());
+		_hotspotDebug.setNeedsRedraw(true);
+	}
+
 	_streams.process();
 
 	// The scenes of a loaded game have all started by now
