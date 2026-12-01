@@ -321,12 +321,12 @@ Common::Error NGIEngine::initGame() {
 }
 
 bool NGIEngine::handleGuiEvent(const Common::Event &event) {
-	// CCursorController::OnMouseMove: the cursor is the last touch (no hover on the device),
-	// updated while the button is down; the scene controllers read it
+	// D47, accepted deviation: the cursor follows the mouse as on Windows, not only a touch
+	// (CCursorController::OnMouseMove). noRandom keeps the device rule for the tests
 	if (event.type == Common::EVENT_LBUTTONDOWN)
 		_touchDown = true;
 	if (event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_LBUTTONUP || event.type == Common::EVENT_RBUTTONDOWN ||
-			event.type == Common::EVENT_RBUTTONUP || (event.type == Common::EVENT_MOUSEMOVE && _touchDown)) {
+			event.type == Common::EVENT_RBUTTONUP || (event.type == Common::EVENT_MOUSEMOVE && (_touchDown || !determinismActive()))) {
 		_mouseScreenPos = event.mouse;
 		// CRender::EventProc: a pointer move goes to CCursorController::OnMouseMove
 		if (_inputController)
