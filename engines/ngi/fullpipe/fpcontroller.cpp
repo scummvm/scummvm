@@ -185,6 +185,7 @@ FPController &sceneController(Scene &scene) {
 
 // CFPController::CFPController; margins and offsets (+36 ... +48) are set by each OnShow
 FPController::FPController(int sceneId) : ISceneController(sceneId) {
+	fillCursorData();
 	initBorders();
 }
 
@@ -1214,17 +1215,37 @@ int scaledRandom(int n) {
 	return product / 0x7FFFFFFF;
 }
 
-// CFPController::GetCursorType (14EAC0); only the end: 101 with an item, 102 when usable
+// CFPController::GetCursorType (14EAC0)
 int FPController::getCursorType(float x, float y) {
-	// the original's end replaces what the borders and object helpers said before
+	int type = -1;
+	if (g_ngi->_objHelperManager && g_ngi->_objHelperManager->isHitObjHelper(_scene, x, y))
+		type = 116;
+	const GameObject *hit = g_ngi->_inputController->getInteractHitObject();
+	const uint id = hit ? (uint16)hit->_id : 0;
+	if (_cursorTypes.contains(id))
+		type = _cursorTypes[id];
+	const int border = checkBorders(x, y);
+	if (border == 1)
+		type = 5;
+	else if (border == -1)
+		type = 3;
 	if (g_ngi->_inputController->getObject())
 		return getGameLoaderInteractionController()->findInteractionUnderCursor() ? 102 : 101;
-	static bool reported = false;
-	if (!reported) {
-		reported = true;
-		warning("STUB/untested: CFPController::GetCursorType (D11: the cursor of the scene is chosen by the input code)");
+	return type;
+}
+
+// CFPController::FillCursorData (14F64C)
+void FPController::fillCursorData() {
+	GameVar *scenes = g_ngi->getGameLoaderGameVar();
+	GameVar *sceneVar = scenes ? scenes->getSubVarByName(g_ngi->gameIdToStr(_scene->_sceneId)) : nullptr;
+	GameVar *cursors = sceneVar ? sceneVar->getSubVarByName("CURSORS") : nullptr;
+	if (!cursors)
+		return;
+	for (GameVar *item = cursors->_subVars; item; item = item->_nextVarObj) {
+		uint32 id;
+		if (g_ngi->_gameProject->_objectIds.findId(item->_varName, id))
+			_cursorTypes[id] = item->_value.intValue;
 	}
-	return -1;
 }
 
 // CFPController::OnRenderBottom
@@ -1240,7 +1261,7 @@ bool FPController::onMouseMove(uint32 id, float x, float y) {
 	return false;
 }
 
-// CFPController::IsNeedReact (14B538); the cursor type map of the objects is not ported (D11)
+// CFPController::IsNeedReact (14B538)
 bool FPController::isNeedReact(float x, float y) {
 	if (g_ngi->_inputController->getObject() || !canInterruptManQueue())
 		return false;

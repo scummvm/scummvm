@@ -23,6 +23,7 @@
 #define NGI_FULLPIPE_FPCONTROLLER_H
 
 #include "common/scummsys.h"
+#include "common/hashmap.h"
 
 #include "ngi/scenecontroller.h"
 
@@ -72,8 +73,10 @@ public:
 	virtual bool controllerRunsSceneLogic() const { return false; }
 	/** CGObject::CleanXml (slot 5): resets the state; not called yet, CGame::CleanXml is not ported */
 	virtual void cleanXml() {}
-	/** CFPController::GetCursorType (14EAC0): only the item-in-cursor part (D11) */
+	/** CFPController::GetCursorType (14EAC0) */
 	int getCursorType(float x, float y) override;
+	/** CFPController::FillCursorData (14F64C): the cursor type of the objects of the scene (+96) */
+	void fillCursorData();
 	/** CScene init: OnSceneInit once before the first OnShow */
 	void initScene() {
 		if (!_sceneInitDone) {
@@ -173,6 +176,7 @@ protected:
 	MessageQueue *_walkQueue = nullptr;
 	MessageQueue *_interactionQueue = nullptr;
 	int _interactObjectId = 0; // +88: the object of the interaction under the cursor
+	Common::HashMap<uint, int> _cursorTypes; // +96: object id -> cursor type of the CURSORS of the scene
 	bool _hasLeftBorder = false; // +120: swipe target points of the borders (key -1 left, 1 right)
 	bool _hasRightBorder = false;
 	float _leftBorderX = 0;
