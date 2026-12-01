@@ -1369,6 +1369,7 @@ private:
 		if (!readId(node->values["id"], queue->_queueId))
 			return parserError("Unknown queue ID " + node->values["id"]);
 		queue->_title = node->values.getValOrDefault("title");
+		queue->_sceneKey = queue->_queueId;
 		_scene._messageQueues.push_back(queue.release());
 		return true;
 	}

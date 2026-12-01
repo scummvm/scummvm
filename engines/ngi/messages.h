@@ -194,6 +194,8 @@ class MessageQueue : public CObject {
 	int _flags;
 	Common::String _title;
 	int16 _queueId;
+	/** key in the queue map of the scene (CScene +212): the queue id, or the counter of AddQueue */
+	uint _sceneKey = 0;
 	CObject *_field_14;
 	int _counter;
 	int _field_38;

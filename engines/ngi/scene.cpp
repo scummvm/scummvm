@@ -374,6 +374,9 @@ Scene::~Scene() {
 	for (uint i = 0; i < _madeQueues.size(); i++)
 		delete _madeQueues[i];
 	_madeQueues.clear();
+	for (uint i = 0; i < _unmappedQueues.size(); i++)
+		delete _unmappedQueues[i];
+	_unmappedQueues.clear();
 	for (uint i = 0; i < _interactionQueues.size(); i++)
 		delete _interactionQueues[i];
 	_interactionQueues.clear();
@@ -443,6 +446,7 @@ bool Scene::load(MfcArchive &file) {
 		MessageQueue *mq = new MessageQueue();
 
 		mq->load(archive);
+		mq->_sceneKey = mq->_queueId;
 
 		_messageQueues.push_back(mq);
 
@@ -670,14 +674,20 @@ void Scene::removePicture(PictureObject *obj) {
 
 MessageQueue *Scene::findMessageQueue(int messageId) {
 	for (uint i = 0; i < _messageQueues.size(); i++)
-		if (_messageQueues[i]->_queueId == messageId)
+		if (_messageQueues[i]->_sceneKey == (uint)messageId)
 			return _messageQueues[i];
+	if (g_ngi->_gameVersion >= 201509) {
+		for (uint i = 0; i < _madeQueues.size(); i++)
+			if (_madeQueues[i]->_sceneKey == (uint)messageId)
+				return _madeQueues[i];
+	}
 
 	MessageQueue *shared = _commonQueueScene ? _commonQueueScene->findMessageQueue(messageId) : nullptr;
 	if (shared && g_ngi->_gameVersion >= 201509) {
 		// as in the original (CScene::FindMessageQueue): the common queue becomes one of this scene
 		MessageQueue *own = new MessageQueue(shared, 0, 0);
 		own->_scene = this;
+		own->_sceneKey = messageId;
 		_messageQueues.push_back(own);
 		return own;
 	}
@@ -704,7 +714,36 @@ void Scene::addQueue(MessageQueue *queue) {
 	if (Common::find(_messageQueues.begin(), _messageQueues.end(), queue) != _messageQueues.end() ||
 			Common::find(_madeQueues.begin(), _madeQueues.end(), queue) != _madeQueues.end())
 		return;
+	if (g_ngi->_gameVersion < 201509) {
+		_madeQueues.push_back(queue);
+		return;
+	}
+	// the map takes a key once (_M_insert_unique); the counter goes on
+	const uint key = _queueCounter++;
+	queue->_sceneKey = key;
+	MessageQueue *taken = nextQueueByKey(true, 0);
+	while (taken && taken->_sceneKey < key)
+		taken = nextQueueByKey(false, taken->_sceneKey);
+	if (taken && taken->_sceneKey == key) {
+		_unmappedQueues.push_back(queue);
+		return;
+	}
 	_madeQueues.push_back(queue);
+}
+
+MessageQueue *Scene::nextQueueByKey(bool first, uint key) const {
+	MessageQueue *next = nullptr;
+	for (uint i = 0; i < _messageQueues.size(); i++) {
+		MessageQueue *queue = _messageQueues[i];
+		if ((first || queue->_sceneKey > key) && (!next || queue->_sceneKey < next->_sceneKey))
+			next = queue;
+	}
+	for (uint i = 0; i < _madeQueues.size(); i++) {
+		MessageQueue *queue = _madeQueues[i];
+		if ((first || queue->_sceneKey > key) && (!next || queue->_sceneKey < next->_sceneKey))
+			next = queue;
+	}
+	return next;
 }
 
 // CScene::RunQueue(queue, state, 0) (12287E) / RunQueueWithAni (1228AE): SetQueue, AddQueue, Run
@@ -808,6 +847,12 @@ void Scene::forgetQueue(MessageQueue *queue) {
 	for (uint i = 0; i < _madeQueues.size(); i++) {
 		if (_madeQueues[i] == queue) {
 			_madeQueues.remove_at(i);
+			break;
+		}
+	}
+	for (uint i = 0; i < _unmappedQueues.size(); i++) {
+		if (_unmappedQueues[i] == queue) {
+			_unmappedQueues.remove_at(i);
 			break;
 		}
 	}
@@ -1209,6 +1254,7 @@ uint Scene::unloadAdditional() {
 
 // CScene::OnShow (the parts that are ported): the controller, the behaviors
 void Scene::onShow() {
+	_shown = true;
 	if (_behaviorController)
 		_behaviorController->attachAnimations(*this);
 	if (_controller)
@@ -1542,27 +1588,32 @@ bool Scene::update(int counterdiff) {
 	bool changed = false;
 	if (g_ngi->_gameVersion >= 201509) {
 		// CScene::Update (120A3E): behaviors, queues check their current command, then objects move
-		if (_behaviorController)
-			changed |= _behaviorController->update(counterdiff);
-		for (uint i = 0; i < _messageQueues.size(); i++)
-			_messageQueues[i]->update(counterdiff);
-		for (uint i = 0; i < _madeQueues.size(); i++)
-			_madeQueues[i]->update(counterdiff);
-		for (uint i = 0; i < _interactionQueues.size(); i++)
-			_interactionQueues[i]->update(counterdiff);
-		processMessages();
-		for (uint i = 0; i < _renderableAnis.size(); i++)
-			changed |= _renderableAnis[i]->update(counterdiff);
-		if (_controller)
-			_controller->onUpdate(counterdiff);
-		if (_physListener)
-			_physListener->update(counterdiff);
-		if (_guiManager)
-			changed |= _guiManager->update(counterdiff);
-		if (_zController)
-			_zController->update();
-		if (_controller)
-			_controller->onUpdateTop(counterdiff);
+		if (_shown) {
+			if (_behaviorController)
+				changed |= _behaviorController->update(counterdiff);
+			bool first = true;
+			uint key = 0;
+			while (MessageQueue *queue = nextQueueByKey(first, key)) {
+				first = false;
+				key = queue->_sceneKey;
+				queue->update(counterdiff);
+			}
+			for (uint i = 0; i < _interactionQueues.size(); i++)
+				_interactionQueues[i]->update(counterdiff);
+			processMessages();
+			for (uint i = 0; i < _renderableAnis.size(); i++)
+				changed |= _renderableAnis[i]->update(counterdiff);
+			if (_controller)
+				_controller->onUpdate(counterdiff);
+			if (_physListener)
+				_physListener->update(counterdiff);
+			if (_guiManager)
+				changed |= _guiManager->update(counterdiff);
+			if (_zController)
+				_zController->update();
+			if (_controller)
+				_controller->onUpdateTop(counterdiff);
+		}
 		getGameLoaderInteractionController()->onUpdate(counterdiff);
 		removeObjectSafe();
 		return changed;

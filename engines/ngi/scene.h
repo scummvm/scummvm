@@ -137,6 +137,14 @@ class Scene : public Background {
 	Scene *_commonQueueScene = nullptr;
 	/** Queues made by the code (CScene::AddQueue), owned, polled like _messageQueues (>= 201509) */
 	Common::Array<MessageQueue *> _madeQueues;
+	/** Made queues whose key was taken: the original's map did not take them, they are never polled */
+	Common::Array<MessageQueue *> _unmappedQueues;
+	/** CScene +264: key of the next made queue; the original never sets it, 0 breaks the tutorial */
+	uint _queueCounter = 0x10000;
+	/** CScene +38: set by OnShow, the objects and queues are updated only after it */
+	bool _shown = false;
+	/** The queue of the map after the key (the map of the original is ordered by key) */
+	MessageQueue *nextQueueByKey(bool first, uint key) const;
 	/** CScene +236 (>= 201509): the interaction queues (AddInteractionQueue), owned, polled too */
 	Common::Array<MessageQueue *> _interactionQueues;
 	/** CScene::AddInteractionQueue(CXmlNode &, CInteract *) (1227AE) */

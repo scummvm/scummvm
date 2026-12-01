@@ -709,6 +709,7 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		_sceneStack.push_back(scene);
 		scene->_currentEntranceId = entrance._id;
 		FPController &controller = sceneController(*scene);
+		scene->_shown = true; // CScene::OnShow
 		if (scene->_behaviorController)
 			scene->_behaviorController->attachAnimations(*scene);
 		if (scene->_sceneId != SC_INTRO1) {
