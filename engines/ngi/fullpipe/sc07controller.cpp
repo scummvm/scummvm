@@ -71,7 +71,7 @@ void Sc07Controller::doOpenLuke() {
 	if (!_hatchQueue)
 		_hatchQueue = _scene->_behaviorController->getAniQueue(ANI_CORNERSITTER, QU_CST_CLOSELUKE);
 	_hatchQueue->_percent = _hatchPercent;
-	warnOnce("CSc07Controller::DoOpenLuke: the timer of the behavior queue (+12) is kept per animation here");
+	_hatchQueue->_timer = 0;
 }
 
 // CSc07Controller::DoCloseLuke (16E3FC)
@@ -80,7 +80,7 @@ void Sc07Controller::doCloseLuke() {
 		_hatchQueue = _scene->_behaviorController->getAniQueue(ANI_CORNERSITTER, QU_CST_CLOSELUKE);
 	_hatchPercent = _hatchQueue->_percent;
 	_hatchQueue->_percent = 0;
-	warnOnce("CSc07Controller::DoCloseLuke: the timer of the behavior queue (+12) of QU_CST_CLOSELUKE and QU_HGN_OPENLUKE is kept per animation here");
+	_scene->_behaviorController->getAniQueue(ANI_HOOLIGAN, QU_HGN_OPENLUKE)->_timer = 0;
 	_hooligan->moveToStaticChain(ST_HGN_LUKE);
 	_hooligan->_flags |= 4;
 }

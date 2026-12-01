@@ -1597,6 +1597,15 @@ bool Scene::isCursorObjectRender(float x, float y) {
 	return true;
 }
 
+// CScene::IsAnyoneMoves (11FD24)
+bool Scene::isAnyoneMoves() const {
+	for (const AniObject *ani : _aniObjects) {
+		if (ani->_movement)
+			return true;
+	}
+	return false;
+}
+
 // CScene::IsQueuesProcessed (11FB98): a queue that is not stopped (interaction queues first)
 bool Scene::isQueuesProcessed(bool ignoreInterruptState3) const {
 	if (g_ngi->_gameVersion >= 201509) {

@@ -941,7 +941,7 @@ void Sc09Controller::onMessage(const Common::String &message, const Common::Stri
 		if (boot)
 			boot->_flags &= ~4;
 	} else if (message == "MSG_SC9_RESETBHVR") {
-		warnOnce("CBehaviorController::ResetTimer is not ported (CSc09Controller::OnMessage MSG_SC9_RESETBHVR)");
+		_scene->_behaviorController->resetTimer(ANI_MAN);
 	} else if (message == "MSG_BREAK_GRIT") {
 		if (interactionCommandNum("INT_238") != -1) {
 			AniObject *grit = _scene->findAniObjectById(ANI_GRIT_9, 0);

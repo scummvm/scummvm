@@ -39,6 +39,8 @@ struct BehaviorMove {
 	int16 _movementId = 0;
 	int16 _queueId = 0;
 	bool _mirror = false;
+	/** +12 of CBehaviorQueue: time since the move was last tried or started */
+	uint32 _timer = 0;
 
 	bool canStart(uint32 elapsed, uint32 randomMax) const;
 	/** +24 of CBehaviorQueue (EnableMove): bit 1 of _flags, set when the queue is disabled */
@@ -68,14 +70,21 @@ struct BehaviorAni {
 	Common::Array<BehaviorAnim> _behaviorAnims;
 	int16 _objectId = 0;
 	int16 _sourceSceneId = 0;
-	uint32 _elapsed = 0;
-	const BehaviorMove *_activeMove = nullptr;
+	BehaviorMove *_activeMove = nullptr;
 
 	BehaviorAni() { clear(); }
 
 	void clear();
 	BehaviorMove &addMove(int16 staticsId);
-	bool update(uint32 elapsed, Scene *scene);
+	bool update(uint32 elapsed, Scene *scene, bool behavered);
+	/** CBehaviorAni::CanMove (F2FC4) */
+	bool canMove(Scene *scene, bool behavered) const;
+	/** CBehaviorAni::TryStartMove (F306E) */
+	bool tryStartMove(int staticsId, const BehaviorMove &move, Scene *scene);
+	/** CBehaviorAni::IsBehavered (F2F88) */
+	bool isBehavered() const;
+	/** CBehaviorAni::ResetTimer (F2DE0), also ResetTimerForItem (F2E40) */
+	void resetTimer();
 	/** CBehaviorAni::Stop(scene, flag) (F2F08) */
 	void stop(Scene *scene, bool stopQueues);
 	void initAmbientBehavior(GameVar *var, Scene *sc);
@@ -121,6 +130,12 @@ class BehaviorController : public CObject {
 	/** CBehaviorController::OnSetQueue (F3774) and OnStartQueue (F3564) */
 	void onSetQueue(int aniId);
 	void onStartQueue();
+	/** CBehaviorController::OnStartTalk (F3542) */
+	void onStartTalk();
+	/** CBehaviorController::IsBehaveredAni (F34E8) */
+	bool isBehaveredAni() const;
+	/** CBehaviorController::ResetTimer (F3586) */
+	void resetTimer(int id);
 	void updateBehavior(BehaviorAni &behaviorInfo, BehaviorAnim &entry);
 	void updateStaticAniBehavior(AniObject &ani, int delay, const BehaviorAnim &beh);
 

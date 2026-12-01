@@ -217,6 +217,8 @@ class Scene : public Background {
 	void stopAllQueues();
 	/** CScene::IsQueuesProcessed (11FB98): copies of the template queues run in the global list */
 	bool isQueuesProcessed(bool ignoreInterruptState3) const;
+	/** CScene::IsAnyoneMoves (11FD24) */
+	bool isAnyoneMoves() const;
 	MessageQueue *getMessageQueueByName(const Common::String &name);
 
 	void removeAni(AniObject *obj);
