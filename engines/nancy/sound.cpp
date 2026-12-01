@@ -363,9 +363,10 @@ void SoundManager::loadSound(const SoundDescription &description, SoundEffectDes
 		return;
 	}
 
-	// Nancy19 and up play nothing for a sound named "silence", which only
-	// stops the channel
-	if (g_nancy->getGameType() >= kGameTypeNancy19 && soundName == "silence") {
+	// Nancy16 and up play nothing for a sound named "silence", which only stops
+	// the channel. Nancy18 has a Silence.HIS that lasts 20 seconds, which would
+	// hold up the records that wait for it, like the dictionary in scene 2017.
+	if (g_nancy->getGameType() >= kGameTypeNancy16 && soundName.equalsIgnoreCase("silence")) {
 		return;
 	}
 
