@@ -81,6 +81,7 @@ private:
 	bool Cmd_getDifficulty(int argc, const char **argv);
 	bool Cmd_setDifficulty(int argc, const char **argv);
 	bool Cmd_soundInfo(int argc, const char **argv);
+	bool Cmd_stopSound(int argc, const char **argv);
 	bool Cmd_showHotspots(int argc, const char **argv);
 	bool Cmd_uiControl(int argc, const char **argv);
 

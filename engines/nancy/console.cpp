@@ -94,6 +94,7 @@ NancyConsole::NancyConsole() : GUI::Debugger() {
 	registerCmd("get_difficulty", WRAP_METHOD(NancyConsole, Cmd_getDifficulty));
 	registerCmd("set_difficulty", WRAP_METHOD(NancyConsole, Cmd_setDifficulty));
 	registerCmd("sound_info", WRAP_METHOD(NancyConsole, Cmd_soundInfo));
+	registerCmd("stop_sound", WRAP_METHOD(NancyConsole, Cmd_stopSound));
 	registerCmd("debug_hotspots", WRAP_METHOD(NancyConsole, Cmd_showHotspots));
 	registerCmd("ui_control", WRAP_METHOD(NancyConsole, Cmd_uiControl));
 }
@@ -1972,6 +1973,33 @@ bool NancyConsole::Cmd_soundInfo(int argc, const char **argv) {
 
 	for (byte channelID : channelIDs) {
 		debugPrintf("%s", g_nancy->_sound->getChannelInfo(channelID).c_str());
+	}
+
+	return true;
+}
+
+bool NancyConsole::Cmd_stopSound(int argc, const char **argv) {
+	if (argc < 2) {
+		debugPrintf("Stops the sounds playing on the given channels; sound_info lists them\n");
+		debugPrintf("Usage: %s <channel>...\n", argv[0]);
+		return true;
+	}
+
+	const uint numChannels = g_nancy->getStaticData().soundChannelInfo.numChannels;
+	for (int i = 1; i < argc; ++i) {
+		const uint channelID = atoi(argv[i]);
+		if (channelID >= numChannels) {
+			debugPrintf("Invalid channel %s, there are %u channels\n", argv[i], numChannels);
+			continue;
+		}
+
+		if (!g_nancy->_sound->isSoundPlaying(channelID)) {
+			debugPrintf("Nothing is playing on channel %u\n", channelID);
+			continue;
+		}
+
+		g_nancy->_sound->stopSound(channelID);
+		debugPrintf("Stopped channel %u\n", channelID);
 	}
 
 	return true;
