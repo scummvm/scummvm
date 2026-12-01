@@ -301,7 +301,7 @@ int GuiInventory::run() {
 }
 
 void GuiInventory::drawInventory(Common::Array<uint16> &items, uint firstItem, uint currentItem, uint animFrameCounter) {
-	const uint kMaxItemsOnScreen = 10;
+	const uint maxItemsOnScreen = kMaxItemsOnScreen;
 	const uint xadd = 74, yadd = 64, itemHeight = 12;
 
 	drawIcon(16);
@@ -309,10 +309,10 @@ void GuiInventory::drawInventory(Common::Array<uint16> &items, uint firstItem, u
 	const bool intuitiveArrows = ConfMan.hasKey("invert_inventory_arrows") && ConfMan.getBool("invert_inventory_arrows");
 	if (firstItem > 0)
 		drawIcon(intuitiveArrows ? 53 : 52);
-	if (firstItem + kMaxItemsOnScreen < items.size())
+	if (firstItem + maxItemsOnScreen < items.size())
 		drawIcon(intuitiveArrows ? 52 : 53);
 
-	for (uint itemIndex = 0; (itemIndex < kMaxItemsOnScreen) && (firstItem + itemIndex < items.size()); itemIndex++) {
+	for (uint itemIndex = 0; (itemIndex < maxItemsOnScreen) && (firstItem + itemIndex < items.size()); itemIndex++) {
 		byte *itemName = _vm->_inventoryItemNames->getString(items[firstItem + itemIndex]);
 		const int itemX = xadd + 21, itemY = yadd + 1 + itemHeight * itemIndex;
 		_vm->_screen->setFontColor(120);
@@ -430,7 +430,7 @@ int GuiCommandBar::handleCommandBar() {
 	_vm->_input->waitForKeys();
 	_vm->setMouseCursor(-1);
 
-	if (isMuseum && (_commandBarSelectedItem != kCBAVerbLook || _commandBarSelectedItem != kCBAMenu))
+	if (isMuseum && (_commandBarSelectedItem != kCBAVerbLook && _commandBarSelectedItem != kCBAMenu))
 		_commandBarSelectedItem = kCBAVerbLook;
 
 	while (commandBarStatus == 0 && !_vm->shouldQuit()) {
@@ -439,7 +439,7 @@ int GuiCommandBar::handleCommandBar() {
 
 		mouseSelectedItem = _vm->findRect(commandBarRects, _vm->_input->getMouseX(), _vm->_input->getMouseY(), commandBarItemCount + 1, kCBANone);
 
-		if (isMuseum && (mouseSelectedItem != kCBAVerbLook || mouseSelectedItem != kCBAMenu))
+		if (isMuseum && (mouseSelectedItem != kCBAVerbLook && mouseSelectedItem != kCBAMenu))
 			mouseSelectedItem = kCBANone;
 
 		if (mouseSelectedItem != kCBANone)
