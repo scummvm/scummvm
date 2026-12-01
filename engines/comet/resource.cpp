@@ -372,6 +372,8 @@ AnimationResource::~AnimationResource() {
 }
 
 void AnimationResource::drawElement(CometSurface *destSurface, int elementIndex, int16 x, int16 y, byte parentFlags) {
+	if(_elements.size() <= elementIndex || _elements[elementIndex] == nullptr)
+		return;
 	_elements[elementIndex]->draw(destSurface, this, x, y, parentFlags);
 }
 
