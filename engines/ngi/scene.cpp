@@ -1542,6 +1542,33 @@ bool Scene::update(int counterdiff) {
 	return changed | updateObjects(counterdiff);
 }
 
+// CScene::GetCursorType (120C94); the object name next to the cursor is not shown
+int Scene::getCursorType(float x, float y) {
+	int type = 0;
+	if (_controller && _controller->getCursorType(x, y) > 0)
+		type = _controller->getCursorType(x, y);
+	const int interactionType = getGameLoaderInteractionController()->getCursorType();
+	if (type < interactionType)
+		type = interactionType;
+	if (_guiManager) {
+		const int guiType = _guiManager->getCursorType(Common::Point(x - _x, y - _y));
+		if (guiType != -1)
+			type = guiType;
+	}
+	if (_controller && _controller->getCursorTypeTop(x, y) != -1)
+		return _controller->getCursorTypeTop(x, y);
+	return type;
+}
+
+// CScene::IsCursorObjectRender (11F6F4)
+bool Scene::isCursorObjectRender(float x, float y) {
+	if (_controller && !_controller->isCursorObjectRender(x, y))
+		return false;
+	if (_guiManager)
+		return _guiManager->isCursorObjectRender(Common::Point(x - _x, y - _y));
+	return true;
+}
+
 // CScene::IsQueuesProcessed (11FB98): a queue that is not stopped (interaction queues first)
 bool Scene::isQueuesProcessed(bool ignoreInterruptState3) const {
 	if (g_ngi->_gameVersion >= 201509) {

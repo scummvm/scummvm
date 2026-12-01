@@ -249,7 +249,7 @@ public:
 	bool onMouseRKeyUp(uint32 id, float x, float y) override;
 	bool onMouseMove(uint32 id, float x, float y) override;
 	/** CInventory::GetCursorType (the position is the one of the screen) */
-	int getCursorType(float x, float y);
+	int getCursorType(float x, float y) override;
 	/** CInventory::Hit */
 	bool hit(float x, float y);
 

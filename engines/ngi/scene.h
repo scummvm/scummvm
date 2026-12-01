@@ -175,6 +175,9 @@ class Scene : public Background {
 
 	/** Returns true if the scene may need redrawing. */
 	virtual bool update(int counterdiff);
+	/** CScene::GetCursorType (120C94) and IsCursorObjectRender (11F6F4); x, y in scene coordinates */
+	virtual int getCursorType(float x, float y);
+	bool isCursorObjectRender(float x, float y);
 	/** The objects and the GUI of CScene::Update (what a scene that is not the current one updates) */
 	bool updateObjects(int counterdiff);
 
