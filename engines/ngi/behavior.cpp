@@ -177,6 +177,12 @@ bool BehaviorAni::canMove(Scene *scene, bool behavered) const {
 			warning("STUB/untested: CScene::IsTalked (CDialogController is not ported), the dialogs do not block the behavior");
 		warned = true;
 	}
+	if (_flags & 12) {
+		static bool warnedUntested = false;
+		if (!warnedUntested)
+			warning("STUB/untested: CBehaviorAni::CanMove flags 4 and 8 (no data of the game uses them)");
+		warnedUntested = true;
+	}
 	if (_flags & 4)
 		result &= !behavered;
 	if (_flags & 8)
