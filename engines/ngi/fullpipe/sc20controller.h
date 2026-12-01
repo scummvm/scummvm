@@ -35,6 +35,7 @@ public:
 	explicit Sc20Controller(int sceneId);
 	~Sc20Controller() override;
 
+	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	void onUpdate(uint32 elapsed) override;
