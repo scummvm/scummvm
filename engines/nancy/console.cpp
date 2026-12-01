@@ -1379,6 +1379,23 @@ bool NancyConsole::Cmd_findInclude(int argc, const char **argv) {
 	return true;
 }
 
+// Nancy3 and later number the event flags from 1000. A number below that is the
+// index of the flag, like it used to be, and any other number is its label, as
+// the flags are listed. Returns -1 for a flag that doesn't exist.
+static int parseEventFlagNumber(const char *arg) {
+	const int baseLabel = g_nancy->getGameType() >= kGameTypeNancy3 ? 1000 : 0;
+	int label = atoi(arg);
+	if (label < baseLabel) {
+		label += baseLabel;
+	}
+
+	if (label - baseLabel >= (int)g_nancy->getStaticData().numEventFlags) {
+		return -1;
+	}
+
+	return label;
+}
+
 bool NancyConsole::Cmd_getEventFlags(int argc, const char **argv) {
 	if (g_nancy->getState() != NancyState::kScene) {
 		debugPrintf("Not in the kScene state\n");
@@ -1404,8 +1421,8 @@ bool NancyConsole::Cmd_getEventFlags(int argc, const char **argv) {
 		}
 	} else {
 		for (int i = 1; i < argc; ++i) {
-			int label = baseLabel + atoi(argv[i]);
-			if (label - baseLabel < 0 || label - baseLabel >= (int)numEventFlags) {
+			int label = parseEventFlagNumber(argv[i]);
+			if (label < 0) {
 				debugPrintf("\nInvalid flag %s", argv[i]);
 				continue;
 			}
@@ -1436,10 +1453,7 @@ bool NancyConsole::Cmd_setEventFlags(int argc, const char **argv) {
 	for (int i = 1; i < argc; i += 2) {
 		int label = -1;
 		if (Common::isDigit(argv[i][0])) {
-			label = baseLabel + atoi(argv[i]);
-			if (label - baseLabel >= (int)g_nancy->getStaticData().numEventFlags) {
-				label = -1;
-			}
+			label = parseEventFlagNumber(argv[i]);
 		} else {
 			// By name. From Nancy12 on, the flags of the game are the ones of the
 			// EVNT chunk, numbered from 2000.
