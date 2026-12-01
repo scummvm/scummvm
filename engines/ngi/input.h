@@ -85,7 +85,6 @@ public:
 		float offsetY = 0;
 	};
 	Common::Array<Pointer> _pointers;
-	bool _pointersMade = false;
 	int _cursorType = 0; // +80
 	bool _pointerShown = true; // +116
 

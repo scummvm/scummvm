@@ -486,8 +486,9 @@ Common::Error NGIEngine::run() {
 			if (!_taskManager->isTaskClosed("FIND_APPLE_SC4"))
 				_taskManager->activateTask("FIND_APPLE_SC4");
 		}
+		// CGame::OnShow: the cursors are initialised, then the inventory (cursors, buttons) is loaded
+		_inputController->initPointers();
 		if (_preloadManager)
-			// CGame::OnShow: the inventory (cursors, buttons) is loaded before the first scene
 			_preloadManager->startGame();
 		if (!_gameLoader->setScene(startSceneId, startEntranceId))
 			return Common::Error(Common::kNoGameDataFoundError, "Could not load the Full Pipe start scene");

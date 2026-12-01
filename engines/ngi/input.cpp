@@ -112,7 +112,6 @@ void CursorController::render() {
 
 void CursorController::initPointers() {
 	_pointers.clear();
-	bool complete = true;
 	for (const GameProject::PointerSpec &spec : g_ngi->_gameProject->_pointers) {
 		Pointer pointer;
 		pointer.type = spec.type;
@@ -125,12 +124,11 @@ void CursorController::initPointers() {
 				pointer.picture = scene->findVisibleObject(pictureId, 0);
 		}
 		if (!pointer.picture)
-			complete = false;
+			warning("CCursor::Init: the picture %s of the pointer %d was not found", spec.picture.c_str(), spec.type);
 		if (!spec.move.empty())
 			warning("STUB/untested: CCursor::Init starts the movement %s of the pointer", spec.move.c_str());
 		_pointers.push_back(pointer);
 	}
-	_pointersMade = complete;
 }
 
 // CGame +28 (a scene is being set: the type 7) is not modelled
@@ -151,8 +149,6 @@ void CursorController::calcCursorType() {
 }
 
 void CursorController::update(uint32 elapsed) {
-	if (!_pointersMade)
-		initPointers();
 	repopulateHitObjects(nullptr);
 	calcCursorType();
 }
