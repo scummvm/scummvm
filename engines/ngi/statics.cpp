@@ -221,6 +221,18 @@ void AniObject::setPos(int x, int y) {
 		_movement->setPos(x, y);
 }
 
+// COldAniObject::SetPos (161924): x, y is the pivot of a standing object, its static is set again
+void AniObject::setOldAniPos(int x, int y, int z) {
+	const Common::Point topLeft = getPosition();
+	_z = z;
+	if (topLeft.x == x && topLeft.y == y)
+		return;
+	if (_movement)
+		setPosition(Common::Point(x, y));
+	else
+		setPos(x, y);
+}
+
 void AniObject::clearFlags() {
 	_flags = 0;
 
