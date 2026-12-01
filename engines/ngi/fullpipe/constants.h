@@ -1912,4 +1912,7 @@ namespace NGI {
 // Android: names of obj.h that the ported controllers use
 #define QU_HGN_OPENLUKE 824
 
+// Android: names of obj.h that the ported controllers use
+#define PIC_GUM_SEL 28048
+
 #endif /* NGI_CONSTANTS_H */

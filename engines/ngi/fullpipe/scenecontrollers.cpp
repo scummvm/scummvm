@@ -34,6 +34,7 @@
 #include "ngi/fullpipe/sc38controller.h"
 #include "ngi/fullpipe/sc05controller.h"
 #include "ngi/fullpipe/sc07controller.h"
+#include "ngi/fullpipe/sc10controller.h"
 #include "ngi/fullpipe/scenecontrollers.h"
 #include "ngi/fullpipe/sc03controller.h"
 #include "ngi/fullpipe/sc04controller.h"
@@ -49,15 +50,6 @@
 #include "ngi/inventory.h"
 
 namespace NGI {
-
-// CSc10Controller::OnShow: after CFPController::OnShow the margins and offsets of the camera
-void Sc10Controller::onShow() {
-	FPController::onShow();
-	_marginX = 300;
-	_marginY = 200;
-	_offsetX = 400;
-	_offsetY = 300;
-}
 
 // CSc12Controller::OnShow: after CFPController::OnShow the margins and offsets of the camera
 void Sc12Controller::onShow() {

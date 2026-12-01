@@ -92,6 +92,7 @@ MODULE_OBJS = \
 	fullpipe/fpguicontroller.o \
 	fullpipe/help.o \
 	fullpipe/hintmanager.o \
+	fullpipe/highlight.o \
 	fullpipe/inventorycontroller.o \
 	fullpipe/lift.o \
 	fullpipe/liftcontroller.o \
@@ -110,6 +111,7 @@ MODULE_OBJS = \
 	fullpipe/sc07controller.o \
 	fullpipe/sc08controller.o \
 	fullpipe/sc09controller.o \
+	fullpipe/sc10controller.o \
 	fullpipe/sc11controller.o \
 	fullpipe/sc14controller.o \
 	fullpipe/sc17controller.o \
