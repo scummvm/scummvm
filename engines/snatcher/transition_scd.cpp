@@ -386,6 +386,8 @@ void TransitionManager_SCD::loadState(Common::SeekableReadStream *in, SaveFlags 
 	if (in->readUint32BE() != MKTAG('S', 'N', 'A', 'T'))
 		error("%s(): Save file invalid or corrupt", __FUNCTION__);
 
+	resetVars(0x7F);
+
 	_extendedRestore = false;
 	uint8 *s = _restoreData;
 	*s++ = in->readByte();
