@@ -131,6 +131,7 @@ protected:
 	Common::Array<Common::Rect> _playerFrameSrcs;
 	Common::Array<Sentry> _sentries;
 	Common::Array<ActionZone> _zones;
+	Common::Array<bool> _isPlayerInZone;
 
 	// -- Runtime --
 	Graphics::ManagedSurface _map;
