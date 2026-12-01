@@ -483,12 +483,22 @@ void BehaviorController::enableAllQueuesForAni(AniObject *ani, int flag) {
 	for (uint i = 0; i < _behaviors.size(); i++) {
 		BehaviorAni &beh = _behaviors[i];
 
-		if (ani == beh._ani) {
-			if (flag)
-				beh._flags &= 0xfffffffe;
-			else
-				beh._flags |= 1;
+		if (ani != beh._ani)
+			continue;
+		if (g_ngi->_gameVersion >= 201509) {
+			// CBehaviorAni::EnableAllQueues (F3314): every move that has a queue
+			for (BehaviorAnim &anim : beh._behaviorAnims) {
+				for (BehaviorMove &move : anim._behaviorMoves) {
+					if (move._queueId)
+						move.setEnabled(flag != 0);
+				}
+			}
+			continue;
 		}
+		if (flag)
+			beh._flags &= 0xfffffffe;
+		else
+			beh._flags |= 1;
 	}
 }
 
