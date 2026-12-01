@@ -120,6 +120,8 @@ public:
 	bool testPlankJump(int frame);
 	/** Test mode: the ladder exists and the hero stands on it without a queue */
 	bool testLadderReady();
+	/** Test mode (shootx=X): the x that DoShootKozawka judges the shot by, -1 = the kozawka's own */
+	int _testShootX = -1;
 
 private:
 	/** +148 of CFPController (arcade flag): set while the hero is on the ladder in this scene */

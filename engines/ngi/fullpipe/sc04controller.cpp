@@ -555,6 +555,7 @@ void Sc04Controller::tryBall() {
 
 // CSc04Controller::DoStartArcade (1656E0): coin in and hand up: clock, lamps and music start
 void Sc04Controller::doStartArcade() {
+	debugC(1, kDebugInfo, "INFO t %u ARCADESTART", g_system->getMillis());
 	// CFPController::FlurryArcadeStart (analytics): not ported
 	startKozawka(true);
 
@@ -652,6 +653,7 @@ void Sc04Controller::doStartHand() {
 
 	int queueId;
 	const uint count = _bottleKozaws.size();
+	debugC(1, kDebugInfo, "INFO t %u HANDSTART kozawkas in the jar %u", g_system->getMillis(), count);
 	if (count < 3) {
 		activateTasks();
 		g_ngi->_achievementsManager->blockActivatingCounter("ACHIEVEMENT_ARCADE_4", 100);
@@ -884,13 +886,13 @@ MessageQueue *Sc04Controller::makeJumpOver(AniObject *kozaw, double factor) {
 // CSc04Controller::DoShootKozawka (166BE0): plank goes down, the kozawka on it flies; by its x it
 // misses short, hits the jar (high or low), gets in or flies over
 void Sc04Controller::doShootKozawka() {
-	warnOnce("CAniObject::MoveToStatic (the chain of movements to ST_PNK_WEIGHTRIGHT of the plank)");
+	_plank->moveToStaticChain(ST_PNK_WEIGHTRIGHT);
 	AniObject *kozaw = _walkingKozaw;
 	if (!kozaw)
 		return;
 
 	if (kozaw->_movement && kozaw->_movement->_id == MV_KZW_WALKPLANK && kozaw->_movement->_curFrame <= 40) {
-		const int x = kozaw->getCenter().x;
+		const int x = _testShootX >= 0 ? _testShootX : kozaw->getCenter().x;
 		int result = 7;
 		if ((uint)(x - 615) > 0x27) {
 			result = 6;
@@ -923,6 +925,8 @@ void Sc04Controller::doShootKozawka() {
 		if (queue)
 			_scene->runQueueObject(queue, kozaw, 3);
 		g_ngi->_hintManager->setHideCondition(_scene, 0);
+	} else {
+		debugC(1, kDebugInfo, "INFO t %u SHOOTKOZAW nothing to shoot: movement %d frame %d", g_system->getMillis(), kozaw->_movement ? kozaw->_movement->_id : -1, kozaw->_movement ? kozaw->_movement->_curFrame : -1);
 	}
 	_kozawShot = true;
 }
@@ -1014,7 +1018,10 @@ bool Sc04Controller::testLadderStep(int step) {
 
 bool Sc04Controller::testPlankJump(int frame) {
 	AniObject *kozaw = _walkingKozaw;
-	if (!kozaw || !kozaw->_movement || kozaw->_movement->_id != MV_KZW_WALKPLANK || kozaw->_movement->_curFrame < frame)
+	// negative frame: still on the way up to the plank (MV_KZW_TOPLANK frame -frame - 1)
+	const int movementId = frame < 0 ? MV_KZW_TOPLANK : MV_KZW_WALKPLANK;
+	const int minFrame = frame < 0 ? -frame - 1 : frame;
+	if (!kozaw || !kozaw->_movement || kozaw->_movement->_id != movementId || kozaw->_movement->_curFrame < minFrame)
 		return false;
 	if (!testLadderReady() || !manCanJump())
 		return false;
@@ -1229,7 +1236,7 @@ void Sc04Controller::onShowScene() {
 	_domino = _scene->findAniObjectById(ANI_DOMINO_3, 0);
 	_ladder = nullptr;
 	_springState = 0;
-	warnOnce("CAniObject::MoveToStatic (the chain of movements to ST_PNK_WEIGHTLEFT of the plank)");
+	_plank->moveToStaticChain(ST_PNK_WEIGHTLEFT);
 
 	AniObject *kozaw = _scene->findAniObjectById(ANI_KOZAWKA, 0);
 	if (kozaw) {

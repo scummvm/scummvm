@@ -70,9 +70,20 @@ Common::Array<int> &visits() { // function-local statics: no global destructors
 	static Common::Array<int> list;
 	return list;
 }
+Common::Array<int> &visitEntrances() {
+	static Common::Array<int> list;
+	return list;
+}
 uint g_nextVisit = 0;
 uint32 g_visitTimer = 0;
 uint32 g_firstVisit = 7000; // visitdelay=MS: the wait before the first visit
+int g_itemAt = -1; // itemat=MS:ITEM: the item is put into the inventory after MS ms
+Common::String &itemAtName() { // function-local static: no global destructor
+	static Common::String name;
+	return name;
+}
+uint32 g_setupTime = 0;
+int g_visitScene = 0; // visitscene=N: the visit timer only runs while scene N is shown
 struct LadderStep {
 	int step;
 	uint32 delay;
@@ -83,7 +94,9 @@ Common::Array<LadderStep> &ladderSteps() {
 	return list;
 }
 uint g_nextLadderStep = 0;
-int g_plankJump = -1; // plankjump=N: the hero jumps when the kozawka walks at its frame N
+int g_shootX = -1; // shootx=X: DoShootKozawka judges the shot by this x
+const int kNoPlankJump = -1000;
+int g_plankJump = kNoPlankJump; // plankjump=N: the hero jumps when the kozawka walks at its frame N (N < 0: on its way up)
 uint32 g_ladderTimer = 0;
 
 Common::String toGameEncoding(const Common::String &utf8) {
@@ -130,12 +143,27 @@ void runSetup() {
 			ladderSteps().push_back(ladder);
 		} else if (key == "plankjump") {
 			g_plankJump = atoi(value.c_str());
+		} else if (key == "shootx") {
+			g_shootX = atoi(value.c_str());
+		} else if (key == "itemat") {
+			// itemat=MS:ITEM
+			g_itemAt = atoi(value.c_str());
+			const int colon = value.findFirstOf(':');
+			if (colon != (int)Common::String::npos)
+				itemAtName() = value.substr(colon + 1);
+		} else if (key == "visitscene") {
+			g_visitScene = atoi(value.c_str());
 		} else if (key == "visitdelay") {
 			g_firstVisit = atoi(value.c_str());
 		} else if (key == "visit") {
 			Common::StringTokenizer scenes(value, ",");
-			while (!scenes.empty())
-				visits().push_back(atoi(scenes.nextToken().c_str()));
+			while (!scenes.empty()) {
+				// SCENE or SCENE/ENTRANCE (4/696 = SC_4 TrubaRight)
+				const Common::String token = scenes.nextToken();
+				const int slash = token.findFirstOf('/');
+				visits().push_back(atoi(token.c_str()));
+				visitEntrances().push_back(slash == (int)Common::String::npos ? 0 : atoi(token.substr(slash + 1).c_str()));
+			}
 			g_visitTimer = 7000;
 		}
 	}
@@ -290,13 +318,27 @@ void testmode_update(uint32 elapsed) {
 		}
 	}
 
-	if (g_setupDone && g_nextVisit < visits().size()) {
+	if (g_setupDone && g_itemAt >= 0) {
+		g_setupTime += elapsed;
+		if (g_setupTime >= (uint32)g_itemAt) {
+			warning("TESTMODE: item %s", itemAtName().c_str());
+			g_ngi->_inventory->addItem(itemAtName(), 1);
+			g_itemAt = -1;
+		}
+	}
+
+	if (g_setupDone && g_nextVisit < visits().size() && (!g_visitScene || (g_ngi->_currentScene && g_ngi->_currentScene->_sceneId == g_ngi->convertScene(g_visitScene)))) {
 		g_visitTimer += elapsed;
 		if (g_visitTimer >= (g_nextVisit == 0 ? g_firstVisit : 7000)) {
 			g_visitTimer = 0;
+			const int entranceId = visitEntrances()[g_nextVisit];
 			const int sceneId = g_ngi->convertScene(visits()[g_nextVisit++]);
-			warning("TESTMODE: visit scene %d", sceneId);
-			g_ngi->_gameLoader->setScene(sceneId, 0);
+			warning("TESTMODE: visit scene %d entrance %d", sceneId, entranceId);
+			// with an entrance it is the SETSCENE command of the game (scene change at the end of the frame)
+			if (entranceId)
+				g_ngi->_gameLoader->preloadScene(sceneId, entranceId);
+			else
+				g_ngi->_gameLoader->setScene(sceneId, 0);
 			return;
 		}
 	}
@@ -315,8 +357,9 @@ void testmode_update(uint32 elapsed) {
 		}
 	}
 
-	if (g_setupDone && g_plankJump >= 0 && g_ngi->_currentScene && g_ngi->_currentScene->_sceneId == SC_4) {
+	if (g_setupDone && g_plankJump != kNoPlankJump && g_ngi->_currentScene && g_ngi->_currentScene->_sceneId == SC_4) {
 		Sc04Controller &controller = static_cast<Sc04Controller &>(sceneController(*g_ngi->_currentScene));
+		controller._testShootX = g_shootX;
 		if (controller.testPlankJump(g_plankJump))
 			warning("TESTMODE: plank jump");
 	}
