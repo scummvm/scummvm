@@ -1909,4 +1909,7 @@ namespace NGI {
 #define QU_EGTR_FATASK 5334
 #define PIC_SC3_CLOUD_1 23509
 
+// Android: names of obj.h that the ported controllers use
+#define QU_HGN_OPENLUKE 824
+
 #endif /* NGI_CONSTANTS_H */

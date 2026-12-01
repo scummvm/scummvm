@@ -61,6 +61,7 @@ int projectId(const char *name);
 // placeholders of subsystems that are not ported
 void warnOnce(const char *what);
 void setSaving(bool allowed); // CBaseSettings::SetSaving
+void unlockCatalogItem(const char *item); // CCatalogManager::UnlockItem
 void enableSound(int soundId, bool enable); // CBehaviorController::EnableSound
 Interact *findInteractionUnderCursor(); // CInteractionController (106D94)
 void runInteractionWithMouse(const char *name, float x, float y); // CFPController (14D5E0)

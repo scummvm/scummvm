@@ -157,6 +157,10 @@ void setSaving(bool) {
 	warnOnce("CBaseSettings::SetSaving (the saves are not blocked while the arcade runs)");
 }
 
+void unlockCatalogItem(const char *) {
+	warnOnce("CCatalogManager::UnlockItem: the catalog is not ported");
+}
+
 void enableSound(int, bool) {
 	warnOnce("CBehaviorController::EnableSound is not ported");
 }
