@@ -1410,21 +1410,15 @@ void AniObject::setCurFrame(int frame, bool keepPhaseTimer, bool silent) {
 		warning("STUB/untested: CAniObject::SetCurFrame: the commands and sounds of the phases that are stepped over are not run, the flag +63 is not kept");
 	}
 	_movement->setCurFrame(frame);
-	// CMovement::SetFrame: the texture is loaded unless the preload manager keeps the movement (D27)
-	if (g_ngi->_gameVersion >= 201509 && g_ngi->_preloadManager && !g_ngi->_preloadManager->isPreloaded(_movement->_id))
+	// CMovement::SetFrame: loads the texture unless preloaded (D27) or silent
+	if (!silent && g_ngi->_gameVersion >= 201509 && g_ngi->_preloadManager && !g_ngi->_preloadManager->isPreloaded(_movement->_id))
 		_movement->_curPhase->loadIfNeeded();
 	setPos(_movement->_x, _movement->_y);
 }
 
-// CAniObject::FastStartMovement (F0CC4): StartMovement, last frame (first if reversed),
-// StopMovement(0); the silent flag (CMovement::SetNext a12) is not modelled
+// CAniObject::FastStartMovement (F0CC4): silent start, last frame (first if reversed), stop
 bool AniObject::fastStartMovement(int movementId, bool reverse) {
-	static bool reported = false;
-	if (!reported) {
-		reported = true;
-		warning("STUB/untested: CAniObject::FastStartMovement: the silent flag of CMovement::Start is not modelled");
-	}
-	if (!startMovement(movementId, 0, -1, (_flags & 8) != 0, false, reverse, -1))
+	if (!startMovement(movementId, 0, -1, (_flags & 8) != 0, false, reverse, -1, true))
 		return false;
 	int frame = 0;
 	if (!reverse) {
@@ -1847,7 +1841,7 @@ void AniObject::startMovementWithoutPhases(Movement *movement, bool mirror, bool
 	setPosition(Common::Point(topLeft.x + (int)(dx * c - dy * sn), topLeft.y + (int)(dx * sn + dy * c)));
 }
 
-bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseIdx, bool mirror, bool cycled, bool reverse, int startFrame) {
+bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseIdx, bool mirror, bool cycled, bool reverse, int startFrame, bool silent) {
 	if (_flags & 0x80)
 		return false;
 
@@ -2000,7 +1994,8 @@ bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseId
 
 	newex->postMessage();
 
-	if (timedMovement)
+	// CMovement::SetFrame (EF8B8): a silent start skips the load, sound and command of the phase
+	if (timedMovement && !silent)
 		mov->_curPhase->enter(_id);
 
 	return true;
