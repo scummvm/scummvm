@@ -77,6 +77,17 @@ public:
 	float _offsetX = 0; // +128
 	float _offsetY = 0; // +132
 	Common::Array<GameObject *> _hitObjects; // +12: objects under the cursor, lowest z first
+	/** CCursor (+36): the picture that is shown for a cursor type */
+	struct Pointer {
+		int type = 0;
+		GameObject *picture = nullptr;
+		float offsetX = 0;
+		float offsetY = 0;
+	};
+	Common::Array<Pointer> _pointers;
+	bool _pointersMade = false;
+	int _cursorType = 0; // +80
+	bool _pointerShown = true; // +116
 
  public:
 	CursorController();
@@ -87,8 +98,14 @@ public:
 	void setCursorMode(bool mode);
 
 	void render(int x, int y);
-	/** CCursorController::Render: draws the held object (no pointer images, no cursor text) */
+	/** CCursorController::Render: the held object and the pointer picture, no cursor text */
 	void render();
+	/** CCursorController::Init (F556C), CCursor::Init (F5258): find the pointer pictures */
+	void initPointers();
+	/** CCursorController::CalcCursorType (F5802) */
+	void calcCursorType();
+	/** CCursorController::Update (F5C6C) */
+	void update(uint32 elapsed);
 	void setCursor(int id);
 
 	void setObject(Texture *pic) { _cursorItemPicture = pic; }

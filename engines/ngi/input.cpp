@@ -97,6 +97,64 @@ void CursorController::render() {
 		else
 			warning("STUB/untested: CCursorController::Render of an object that is not a picture");
 	}
+	if (!_pointerShown)
+		return;
+	for (const Pointer &pointer : _pointers) {
+		if (pointer.type != _cursorType || !pointer.picture)
+			continue;
+		// CCursor::Render (F52FC)
+		if (pointer.picture->_objtype == kObjTypePictureObject)
+			static_cast<PictureObject *>(pointer.picture)->renderAtPos(_screenX - pointer.offsetX, _screenY - pointer.offsetY);
+		else
+			warning("STUB/untested: CCursor::Render of an object that is not a picture");
+	}
+}
+
+void CursorController::initPointers() {
+	_pointers.clear();
+	bool complete = true;
+	for (const GameProject::PointerSpec &spec : g_ngi->_gameProject->_pointers) {
+		Pointer pointer;
+		pointer.type = spec.type;
+		pointer.offsetX = spec.offsetX;
+		pointer.offsetY = spec.offsetY;
+		uint32 sceneId = 0;
+		uint32 pictureId = 0;
+		if (g_ngi->_gameProject->_objectIds.findId(spec.scene, sceneId) && g_ngi->_gameProject->_objectIds.findId(spec.picture, pictureId)) {
+			if (Scene *scene = g_ngi->_gameProject->findLoadedScene(sceneId))
+				pointer.picture = scene->findVisibleObject(pictureId, 0);
+		}
+		if (!pointer.picture)
+			complete = false;
+		if (!spec.move.empty())
+			warning("STUB/untested: CCursor::Init starts the movement %s of the pointer", spec.move.c_str());
+		_pointers.push_back(pointer);
+	}
+	_pointersMade = complete;
+}
+
+// CGame +28 (a scene is being set: the type 7) is not modelled
+void CursorController::calcCursorType() {
+	Scene *scene = g_ngi->getCurrentScene();
+	if (!scene)
+		return;
+	_cursorType = scene->getCursorType(_hotSceneX, _hotSceneY);
+	const bool inventory = g_ngi->isInventoryEnabled();
+	if (inventory) {
+		const int inventoryType = g_ngi->_inventory->getCursorType(_hotScreenX, _hotScreenY);
+		if (inventoryType != -1)
+			_cursorType = inventoryType;
+	}
+	_objectVisible = scene->isCursorObjectRender(_hotSceneX, _hotSceneY);
+	if (inventory)
+		_objectVisible = _objectVisible && g_ngi->_inventory->Scene::isCursorObjectRender(_hotScreenX, _hotScreenY);
+}
+
+void CursorController::update(uint32 elapsed) {
+	if (!_pointersMade)
+		initPointers();
+	repopulateHitObjects(nullptr);
+	calcCursorType();
 }
 
 void CursorController::render(int x, int y) {
