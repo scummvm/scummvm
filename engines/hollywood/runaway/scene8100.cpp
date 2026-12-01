@@ -28,6 +28,8 @@
 namespace Hollywood {
 namespace {
 
+const byte kGinaPostRecordingVisit = 1 << 4;
+
 // Walking sequences alternate with idle, speech and blink poses at 20, 80 and 150.
 const byte kDoritaFrames[] = {
 	0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 15, 15, 15, 15,
@@ -375,6 +377,7 @@ void Scene8100::startDoritaConversation() {
 	memcpy(_dialogue[20], medium, sizeof(medium));
 	_dialogue[0][1].enabled = _finale.mediumTests < 3 && !_finale.mediumDiscussed;
 	_dialogue[0][2].enabled = _finale.mediumTests < 3 && _finale.mediumDiscussed;
+	_dialogue[0][3].enabled = !_restoredContent || !(_finale.ginaUpdates & kGinaPostRecordingVisit);
 	_dialogue[0][5].enabled = _finale.mediumTests >= 3 && !_finale.trailerFound;
 	_dialogue[20][3].enabled = _finale.mediumTests < 2;
 }
@@ -435,6 +438,9 @@ void Scene8100::leaveHouse() {
 	}
 	_finale.doritaMet = 1;
 	_finale.ginaVisitPending = _visitingGina && destination == 8091;
+	if (_restoredContent && _finale.ginaVisitPending && (_finale.recordings & 1)) {
+		_finale.ginaUpdates |= kGinaPostRecordingVisit;
+	}
 	walkTo(Common::Point(0, _visitingGina ? 428 : 599), 5);
 	if (_visitingGina) {
 		moveDorita(40, 70, 80);
