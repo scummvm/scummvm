@@ -1937,4 +1937,7 @@ namespace NGI {
 // Android: names of obj.h that the ported controllers use
 #define PIC_SC24_LADDERD 1826
 
+// Android: names of obj.h that the ported controllers use
+#define PIC_SC31_DTRUBA 2441
+
 #endif /* NGI_CONSTANTS_H */
