@@ -510,7 +510,7 @@ bool TopgunEngine_v1_2::movieCheckStartLeadIn(Movie_v1_2 *movie, uint32 now) {
 		return false;
 
 	uint32 count = TG_MOVIE_V1_2_SKIPPED_FRAMES;
-	if (_version >= kVersionV2_0_6)
+	if (_version >= kVersionV2_0_4)
 		count = _maxDropFrames;
 
 	if (!movie->prefetchExhausted)

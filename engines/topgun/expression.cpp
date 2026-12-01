@@ -672,8 +672,10 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 			numCodes = TG_SCRIPT_V2_0_2_FIRST_NEW_BUILTIN_CODE;
 		else if (_version < kVersionV2_0_3)
 			numCodes = TG_SCRIPT_V2_0_2_LAST_BUILTIN_CODE;
-		else if (_version < kVersionV2_0_6)
+		else if (_version < kVersionV2_0_4)
 			numCodes = TG_SCRIPT_V2_0_6_FIRST_NEW_BUILTIN_CODE;
+		else if (_version < kVersionV2_0_5)
+			numCodes = TG_SCRIPT_V2_0_5_FIRST_NEW_BUILTIN_CODE;
 
 		if (code >= numCodes)
 			return;
@@ -3320,12 +3322,12 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		memset(record, 0, sizeof(record));
 		WRITE_LE_UINT16(record, kOpV1_2_4SetVolume);
 
-		// The wave volume is reached only by the kind 3 that no built-in of the 16 bit libraries selects
+		// The wave volume is reached only by the kind 3 that no built-in of the libraries before 2.0.6 selects
 		if (code == 218)
 			record[3] = 1;
 		else if (code == 219)
 			record[3] = 2;
-		else if (code == 220 && is32Bit())
+		else if (code == 220 && _version >= kVersionV2_0_6)
 			record[3] = 3;
 
 		_expressionStackPointer--;
@@ -3925,7 +3927,7 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 	}
 
 	case 260: {
-		if (_version < kVersionV2_0_6)
+		if (_version < kVersionV2_0_4)
 			break;
 
 		_expressionStackPointer--;
@@ -3942,13 +3944,13 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 	}
 
 	case 261:
-		if (_version >= kVersionV2_0_6)
+		if (_version >= kVersionV2_0_4)
 			_expressionStack[_expressionStackPointer - 1] = 1;
 
 		break;
 
 	case 262: {
-		if (_version < kVersionV2_0_6)
+		if (_version < kVersionV2_0_4)
 			break;
 
 		_expressionStackPointer--;
@@ -3975,7 +3977,7 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 	}
 
 	case 263: {
-		if (_version < kVersionV2_0_6)
+		if (_version < kVersionV2_0_4)
 			break;
 
 		_expressionStackPointer--;
@@ -3994,7 +3996,7 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 	}
 
 	case 264: {
-		if (_version < kVersionV2_0_6)
+		if (_version < kVersionV2_0_4)
 			break;
 
 		_expressionStackPointer--;
@@ -4012,7 +4014,7 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 	}
 
 	case 265: {
-		if (_version < kVersionV2_0_6)
+		if (_version < kVersionV2_0_4)
 			break;
 
 		_expressionStackPointer--;
@@ -4040,7 +4042,7 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 	}
 
 	case 266:
-		if (_version < kVersionV2_0_6)
+		if (_version < kVersionV2_0_4)
 			break;
 
 		_expressionStackPointer--;
@@ -4049,7 +4051,7 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		break;
 
 	case 267: {
-		if (_version < kVersionV2_0_6)
+		if (_version < kVersionV2_0_4)
 			break;
 
 		_expressionStackPointer--;
@@ -4086,7 +4088,7 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 	}
 
 	case 268: {
-		if (_version < kVersionV2_0_6)
+		if (_version < kVersionV2_0_4)
 			break;
 
 		_expressionStackPointer--;
@@ -4108,13 +4110,13 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 	}
 
 	case 269:
-		if (_version >= kVersionV2_0_6)
+		if (_version >= kVersionV2_0_5)
 			_expressionStack[_expressionStackPointer - 1] = (getEngineMillis() - _lastInputTime) / TG_SCRIPT_V1_2_7_2_IDLE_SECONDS_TO_MS;
 
 		break;
 
 	case 270: {
-		if (_version < kVersionV2_0_6)
+		if (_version < kVersionV2_0_5)
 			break;
 
 		_expressionStackPointer--;

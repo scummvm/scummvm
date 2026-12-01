@@ -575,7 +575,7 @@ void TopgunEngine_v1_2::transformPointForDisplayZoom(Common::Point32 &point) {
 	point.x = wrapCoordinate(point.x - display()->viewportOrigin().x);
 	point.y = wrapCoordinate(point.y - display()->viewportOrigin().y);
 
-	if (_version >= kVersionV2_0_6 && spriteLib()->getSpriteStretchEnabled())
+	if (_version >= kVersionV2_0_4 && spriteLib()->getSpriteStretchEnabled())
 		point = display()->scaleToLogical(point);
 
 	if (_displayZoomActive && _displayZoomMode != 0) {
@@ -1807,7 +1807,7 @@ void TopgunEngine_v1_2_4::callRubberBandScript() {
 
 void TopgunEngine_v1_2_4::idleRearm() {
 	uint32 start = getEngineMillis();
-	if (_version >= kVersionV2_0_6)
+	if (_version >= kVersionV2_0_5)
 		start = _lastInputTime;
 
 	_idleDeadline = start + _idleDelay;

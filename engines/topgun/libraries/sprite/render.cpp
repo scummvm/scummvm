@@ -82,7 +82,7 @@ void SpriteLibrary::spritePaint(uint16 sprite) {
 	}
 
 	if (_engine->_version >= kVersionV1_2_12 && renderRect(_clipRect)) {
-		if (_engine->_version < kVersionV2_0_6)
+		if (_engine->_version < kVersionV2_0_4)
 			spriteResetComposeBuffer();
 
 		return;

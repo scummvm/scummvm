@@ -104,11 +104,6 @@ int32 Tama7thPlugin::drawResourceBitmapToDc(Graphics::ManagedSurface &page, int3
 	if (!record || !record->data)
 		return 0;
 
-	if (record->size < TG_HOST_V2_0_6_BITMAP_HEADER_SIZE) {
-		warning("Tama7thPlugin::drawResourceBitmapToDc(): the resource %d is too small for a bitmap", bitmap);
-		return 0;
-	}
-
 	record->refCount++;
 
 	byte *data = record->data;

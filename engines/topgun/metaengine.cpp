@@ -221,6 +221,16 @@ Common::Error TopgunMetaEngine::createInstance(OSystem *syst, Engine **engine, c
 		return Common::kNoError;
 	}
 
+	if (gameId == "barneyisland") {
+		*engine = new Topgun::TopgunEngine_v2_0(syst, desc, Topgun::kVersionV2_0_4);
+		return Common::kNoError;
+	}
+
+	if (gameId == "barneycircus" || gameId == "barneyfarm" || gameId == "barneysea") {
+		*engine = new Topgun::TopgunEngine_v2_0(syst, desc, Topgun::kVersionV2_0_5);
+		return Common::kNoError;
+	}
+
 	if (gameId == "tamagotchi") {
 		*engine = new Topgun::TopgunEngine_v2_0(syst, desc, Topgun::kVersionV2_0_6);
 		return Common::kNoError;

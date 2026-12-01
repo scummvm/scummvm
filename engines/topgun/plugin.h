@@ -32,6 +32,13 @@
 #define TG_REGISTRY_PLUGIN_SCRAPBOOK_KEY         "Tamagotchi\\Scrapbook"
 #define TG_REGISTRY_PLUGIN_DESKTOP_KEY           "Control Panel\\Desktop"
 
+namespace Common {
+
+class INIFile;
+class OutSaveFile;
+
+} // End of namespace Common
+
 namespace Graphics {
 
 class Font;
@@ -232,6 +239,7 @@ public:
 	virtual void updateBrowse() = 0;
 	virtual void runScript(int32 script, int32 argument1, int32 argument2) = 0;
 	virtual int32 runMessage(int32 script, const int32 *arguments, uint32 count) = 0;
+	virtual bool postScript(int32 script, int32 argument1, int32 argument2) = 0;
 	virtual const char *getString(int32 id) = 0;
 	virtual void setString(int32 id, const char *text) = 0;
 	virtual bool setText(int32 id, const char *text) = 0;
@@ -241,6 +249,7 @@ public:
 	virtual const byte *getResourceData(int32 id, uint32 &size) = 0;
 	virtual byte *expandBitmap(byte *bitmap) = 0;
 	virtual byte *tgFree(byte *block) = 0;
+	virtual bool isPaletteDevice() = 0;
 	virtual void getPalette(byte *entries, uint16 first, uint16 count) = 0;
 	virtual uint16 spriteSetSendMsg(uint16 enabled) = 0;
 	virtual uint16 createFont(int16 height, const char *face) = 0;
@@ -251,6 +260,30 @@ public:
 	virtual uint16 random15Bit() = 0;
 	virtual int runModalDialog(GUI::Dialog &dialog) = 0;
 	virtual void serviceModalDialog() = 0;
+	virtual const uint32 *variableTable() = 0;
+	virtual int32 getResourceType(int32 id) = 0;
+	virtual int32 copyResource(int32 id) = 0;
+	virtual void deleteResource(int32 id) = 0;
+	virtual void resourceSetLevel(int32 id, int32 level) = 0;
+	virtual void resourceSetPosition(int32 id, int32 x, int32 y) = 0;
+	virtual void setCursorMode(byte mode) = 0;
+	virtual Common::Point32 getViewportOrigin() = 0;
+	virtual void warpMouse(int32 x, int32 y) = 0;
+	virtual bool isKeyDown(int32 key) = 0;
+	virtual void spriteShow(uint16 sprite, int32 cel, bool refresh) = 0;
+	virtual void spriteHide(uint16 sprite, bool refresh) = 0;
+	virtual void spriteEmptyQueue(uint16 sprite) = 0;
+	virtual void spriteSetQueue(uint16 sprite, const byte *queue, uint32 size) = 0;
+	virtual int32 spriteGetNumCels(uint16 sprite) = 0;
+	virtual void spriteGetInfo(uint16 sprite, SpriteInfo_v1_2_4 &info) = 0;
+	virtual void spriteGetPosition(uint16 sprite, int32 &x, int32 &y) = 0;
+	virtual void spriteSetPosition(uint16 sprite, int32 x, int32 y, int32 relative) = 0;
+	virtual bool spriteIsVisible(uint16 sprite) = 0;
+	virtual void spritePause(uint16 sprite, bool pause) = 0;
+	virtual void spriteSetPickMode(uint16 sprite, uint16 wholeBox, uint16 pickMode) = 0;
+	virtual bool saveFileExists(const Common::String &fileName) = 0;
+	virtual Common::OutSaveFile *openSaveFile(const Common::String &fileName) = 0;
+	virtual void loadSaveProfile(const Common::String &fileName, Common::INIFile &profile) = 0;
 
 	virtual bool registryReadBinary(const char *key, const char *valueName, Common::Array<byte> &data) = 0;
 	virtual void registryWriteBinary(const char *key, const char *valueName, const byte *data, uint32 size) = 0;

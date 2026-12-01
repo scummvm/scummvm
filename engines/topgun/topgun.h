@@ -65,6 +65,7 @@ enum EngineVersion {
 	kVersionV2_0_2 = 2020,
 	kVersionV2_0_3 = 2030,
 	kVersionV2_0_4 = 2040,
+	kVersionV2_0_5 = 2050,
 	kVersionV2_0_6 = 2060
 };
 

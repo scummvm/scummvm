@@ -12,6 +12,20 @@ MODULE_OBJS = \
 	games/ace/dynalloc.o \
 	games/ace/fileio.o \
 	games/ace/pathfind.o \
+	games/barney/barny7th.o \
+	games/barney/barny7th_carry.o \
+	games/barney/barny7th_control.o \
+	games/barney/barny7th_cursor.o \
+	games/barney/barny7th_dialog.o \
+	games/barney/barny7th_fill.o \
+	games/barney/barny7th_grid.o \
+	games/barney/barny7th_input.o \
+	games/barney/barny7th_menu.o \
+	games/barney/barny7th_random.o \
+	games/barney/barny7th_rect.o \
+	games/barney/barny7th_window.o \
+	games/barney/toy7th.o \
+	games/barney/toy7th_gifts.o \
 	games/battle/battle.o \
 	games/battle/battle_ai.o \
 	games/battle/battle_geometry.o \

@@ -1322,7 +1322,7 @@ protected:
 	static uint32 encodeRegistryDword(uint32 value);
 	static Common::String escapeRegistryText(const char *text);
 	static Common::String unescapeRegistryText(const char *text);
-	static Common::String makeRegistryConfigName(const char *key, const char *valueName);
+	Common::String makeRegistryConfigName(const char *key, const char *valueName) const;
 	void registryReadString(const char *subKey, const char *key, const char *valueName, char *destination, int32 obfuscation);
 	void registryReadDword(const char *subKey, const char *key, const char *valueName, int32 address, int32 obfuscation);
 	void registryWriteString(const char *subKey, const char *key, const char *valueName, const char *value, int32 obfuscation);
@@ -1331,7 +1331,7 @@ protected:
 	void registryWriteBinary(const char *key, const char *valueName, const byte *data, uint32 size);
 	void registryDeleteValue(const char *key, const char *valueName);
 	static bool compareRegistryValueNames(const Common::String &first, const Common::String &second);
-	static void registryListValueNames(const char *key, Common::StringArray &names);
+	void registryListValueNames(const char *key, Common::StringArray &names) const;
 	bool registryEnumValue(const char *key, uint32 index, Common::String &valueName);
 	uint32 registryGetValueCount(const char *key);
 	uint32 registryGetMaxValueSize(const char *key);

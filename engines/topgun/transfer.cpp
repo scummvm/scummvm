@@ -206,7 +206,7 @@ void TopgunEngine_v1_2::destroySourceSpriteAfterTransfer(const SpriteInfo_v1_2 &
 		decrementResourceRefCountAndMaybeDestroy(readResourceField(info.frames[i] + idOffset));
 	}
 
-	if (_version >= kVersionV2_0_6) {
+	if (_version >= kVersionV2_0_4) {
 		TopgunEngine_v1_2_4 *newer = static_cast<TopgunEngine_v1_2_4 *>(this);
 
 		if ((uint32)sourceId >= (uint32)newer->_numFileResources)
@@ -440,7 +440,7 @@ bool TopgunEngine_v1_2::o_transferSprite(const byte *record) {
 			else if (_version >= kVersionV1_2_3)
 				sourceType = kResV1_2_3Sprite;
 
-			if (_version >= kVersionV2_0_6 && (uint32)sourceId >= (uint32)static_cast<TopgunEngine_v1_2_4 *>(this)->_numFileResources)
+			if (_version >= kVersionV2_0_4 && (uint32)sourceId >= (uint32)static_cast<TopgunEngine_v1_2_4 *>(this)->_numFileResources)
 				static_cast<TopgunEngine_v1_2_4 *>(this)->builtinDeleteResource(sourceId);
 			else
 				destroyResourceObjectByType(sourceId, sourceType);

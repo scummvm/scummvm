@@ -822,7 +822,7 @@ bool ResourceLibrary_v1_2::resExtractFile(uint16 file, int32 index, Common::Writ
 	uint32 remaining = resGetSize(file, index) - prefixSize;
 	bool compressed = (prefix[TG_RES_V1_2_EXTRACT_COMPRESSED_OFFSET] != 0);
 
-	if (_engine->_version >= kVersionV2_0_2 && _engine->_version < kVersionV2_0_6)
+	if (_engine->_version >= kVersionV2_0_2 && _engine->_version < kVersionV2_0_4)
 		compressed = (READ_LE_UINT16(prefix + TG_RES_V1_2_EXTRACT_COMPRESSED_OFFSET) != 0);
 
 	if (compressed)

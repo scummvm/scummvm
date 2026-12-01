@@ -473,7 +473,7 @@ void AudioLibrary_v1_2::pauseAllPlayback(uint16 paused) {
 	if (_engine->_version < kVersionV1_2_3_2 && _buffersInFlight == 0)
 		return;
 
-	if (_engine->_version >= kVersionV2_0_6) {
+	if (_engine->_version >= kVersionV2_0_5) {
 		uint32 now = _engine->getEngineMillis();
 
 		if (paused != 0) {
@@ -732,7 +732,7 @@ bool AudioLibrary_v1_2_4::finishWaveOutOpen() {
 	if (!AudioLibrary_v1_2::finishWaveOutOpen())
 		return false;
 
-	if (_engine->_version >= kVersionV1_2_7 && (_iniWaveVolume != 0 || _engine->_version >= kVersionV2_0_6)) {
+	if (_engine->_version >= kVersionV1_2_7 && (_iniWaveVolume != 0 || _engine->_version >= kVersionV2_0_4)) {
 		_userVolume = ((uint32)_iniWaveVolume << 16) | _iniWaveVolume;
 		setWaveOutVolume(_userVolume);
 	}
@@ -827,7 +827,7 @@ void AudioLibrary_v1_2_4::pumpAudioPlayback() {
 	if (_cdDeviceId != 0 && _engine->_version < kVersionV1_2_7)
 		return;
 
-	bool singleClockRead = (_engine->_version >= kVersionV2_0_6);
+	bool singleClockRead = (_engine->_version >= kVersionV2_0_4);
 	uint32 serviceTime = 0;
 
 	if (singleClockRead)

@@ -134,7 +134,7 @@ int32 SpriteLibrary_v1_2::decodeOperand(int32 raw, byte variableFlag) const {
 
 uint16 SpriteLibrary_v1_2::spriteObjectAlloc(int32 level) {
 	uint16 maxSprites = TG_SPR_V1_2_MAX_SPRITES;
-	if (_engine->_version >= kVersionV2_0_6)
+	if (_engine->_version >= kVersionV2_0_4)
 		maxSprites = TG_SPR_V2_0_6_MAX_SPRITES;
 	else if (_engine->_version >= kVersionV1_2_12)
 		maxSprites = TG_SPR_V1_2_12_MAX_SPRITES;
@@ -507,7 +507,7 @@ bool SpriteLibrary_v1_2::spriteInitLibrary(uint16 mode) {
 	if (mode > 4)
 		mode = 0;
 
-	_directMode = (mode != 0 && _engine->_version < kVersionV2_0_6);
+	_directMode = (mode != 0 && _engine->_version < kVersionV2_0_4);
 	_tickNesting = 0;
 	_bkgTransparent = false;
 	_debugProcSet = false;
@@ -530,7 +530,7 @@ bool SpriteLibrary_v1_2::spriteInitLibrary(uint16 mode) {
 	_syncFlag = 0;
 	_zoomActive = false;
 	_stretch = false;
-	_zoomFactor = (_engine->_version >= kVersionV2_0_6) ? 1 : 0;
+	_zoomFactor = (_engine->_version >= kVersionV2_0_4) ? 1 : 0;
 	_zoomOffsetX = 0;
 	_zoomOffsetY = 0;
 	_rubberBandActive = false;

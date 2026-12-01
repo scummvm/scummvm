@@ -36,6 +36,8 @@
 #include "topgun/games/ace/dynalloc.h"
 #include "topgun/games/ace/fileio.h"
 #include "topgun/games/ace/pathfind.h"
+#include "topgun/games/barney/barny7th.h"
+#include "topgun/games/barney/toy7th.h"
 #include "topgun/games/battle/battle.h"
 #include "topgun/games/battledemo/battledemo.h"
 #include "topgun/games/reading/readbook.h"
@@ -170,6 +172,7 @@ public:
 	void updateBrowse() override;
 	void runScript(int32 script, int32 argument1, int32 argument2) override;
 	int32 runMessage(int32 script, const int32 *arguments, uint32 count) override;
+	bool postScript(int32 script, int32 argument1, int32 argument2) override;
 	const char *getString(int32 id) override;
 	void setString(int32 id, const char *text) override;
 	bool setText(int32 id, const char *text) override;
@@ -179,6 +182,7 @@ public:
 	const byte *getResourceData(int32 id, uint32 &size) override;
 	byte *expandBitmap(byte *bitmap) override;
 	byte *tgFree(byte *block) override;
+	bool isPaletteDevice() override;
 	void getPalette(byte *entries, uint16 first, uint16 count) override;
 	uint16 spriteSetSendMsg(uint16 enabled) override;
 	uint16 createFont(int16 height, const char *face) override;
@@ -189,6 +193,30 @@ public:
 	uint16 random15Bit() override;
 	int runModalDialog(GUI::Dialog &dialog) override;
 	void serviceModalDialog() override;
+	const uint32 *variableTable() override;
+	int32 getResourceType(int32 id) override;
+	int32 copyResource(int32 id) override;
+	void deleteResource(int32 id) override;
+	void resourceSetLevel(int32 id, int32 level) override;
+	void resourceSetPosition(int32 id, int32 x, int32 y) override;
+	void setCursorMode(byte mode) override;
+	Common::Point32 getViewportOrigin() override;
+	void warpMouse(int32 x, int32 y) override;
+	bool isKeyDown(int32 key) override;
+	void spriteShow(uint16 sprite, int32 cel, bool refresh) override;
+	void spriteHide(uint16 sprite, bool refresh) override;
+	void spriteEmptyQueue(uint16 sprite) override;
+	void spriteSetQueue(uint16 sprite, const byte *queue, uint32 size) override;
+	int32 spriteGetNumCels(uint16 sprite) override;
+	void spriteGetInfo(uint16 sprite, SpriteInfo_v1_2_4 &info) override;
+	void spriteGetPosition(uint16 sprite, int32 &x, int32 &y) override;
+	void spriteSetPosition(uint16 sprite, int32 x, int32 y, int32 relative) override;
+	bool spriteIsVisible(uint16 sprite) override;
+	void spritePause(uint16 sprite, bool pause) override;
+	void spriteSetPickMode(uint16 sprite, uint16 wholeBox, uint16 pickMode) override;
+	bool saveFileExists(const Common::String &fileName) override;
+	Common::OutSaveFile *openSaveFile(const Common::String &fileName) override;
+	void loadSaveProfile(const Common::String &fileName, Common::INIFile &profile) override;
 	bool registryReadBinary(const char *key, const char *valueName, Common::Array<byte> &data) override;
 	void registryWriteBinary(const char *key, const char *valueName, const byte *data, uint32 size) override;
 	void registryDeleteValue(const char *key, const char *valueName) override;
@@ -305,6 +333,7 @@ void EnginePluginHost32::windowGenerateMouseMove() {
 	message.data = ((uint32)(uint16)position.y << 16) | (uint16)position.x;
 
 	_engine->_childWindowList->routeMouse(message);
+	_engine->drainMessage(kMsgV1_2MouseMove);
 	_engine->postMessage(message.id, message.param, message.data);
 }
 
@@ -355,6 +384,10 @@ int32 EnginePluginHost32::runMessage(int32 script, const int32 *arguments, uint3
 	static_cast<TopgunEngine_v2_0 *>(_engine)->callScriptWithArguments(record);
 
 	return _engine->_scriptResult;
+}
+
+bool EnginePluginHost32::postScript(int32 script, int32 argument1, int32 argument2) {
+	return _engine->enqueuePostedScriptRun(script, argument1, argument2);
 }
 
 const char *EnginePluginHost32::getString(int32 id) {
@@ -410,6 +443,10 @@ byte *EnginePluginHost32::tgFree(byte *block) {
 	return _engine->utilsLibrary()->tgFree(block);
 }
 
+bool EnginePluginHost32::isPaletteDevice() {
+	return _engine->display()->hasPalette();
+}
+
 void EnginePluginHost32::getPalette(byte *entries, uint16 first, uint16 count) {
 	_engine->spriteLib()->spriteGetPalette(entries, first, count);
 }
@@ -461,6 +498,122 @@ int EnginePluginHost32::runModalDialog(GUI::Dialog &dialog) {
 
 void EnginePluginHost32::serviceModalDialog() {
 	_engine->audioLib()->midiServiceTick();
+}
+
+const uint32 *EnginePluginHost32::variableTable() {
+	return _engine->_variableTable.longs;
+}
+
+int32 EnginePluginHost32::getResourceType(int32 id) {
+	return _engine->resourceLib()->resGetType(_engine->_file, id);
+}
+
+int32 EnginePluginHost32::copyResource(int32 id) {
+	return _engine->builtinCopyResource(id);
+}
+
+void EnginePluginHost32::deleteResource(int32 id) {
+	unloadResource(id);
+}
+
+void EnginePluginHost32::resourceSetLevel(int32 id, int32 level) {
+	if (!_engine->isResourceObjectLoaded(id, kResV2_0_1Sprite))
+		return;
+
+	_engine->spriteLib()->spriteSetLevel(_engine->_records[id].handle, level);
+}
+
+void EnginePluginHost32::resourceSetPosition(int32 id, int32 x, int32 y) {
+	byte record[18] = {};
+
+	WRITE_LE_UINT16(record, kOpV2_0SetSpritePosition);
+	WRITE_LE_UINT32(record + 2, (uint32)id);
+	WRITE_LE_UINT32(record + 6, (uint32)x);
+	WRITE_LE_UINT32(record + 10, (uint32)y);
+
+	static_cast<TopgunEngine_v2_0 *>(_engine)->o2_setSpritePosition(record);
+}
+
+void EnginePluginHost32::setCursorMode(byte mode) {
+	_engine->setCursorMode(mode);
+}
+
+Common::Point32 EnginePluginHost32::getViewportOrigin() {
+	const Common::Point &origin = _engine->display()->viewportOrigin();
+
+	return Common::Point32(origin.x, origin.y);
+}
+
+void EnginePluginHost32::warpMouse(int32 x, int32 y) {
+	g_system->warpMouse(x, y);
+}
+
+bool EnginePluginHost32::isKeyDown(int32 key) {
+	return _engine->builtinGetKeyState(key) != 0;
+}
+
+void EnginePluginHost32::spriteShow(uint16 sprite, int32 cel, bool refresh) {
+	_engine->spriteLib()->spriteShow(sprite, cel, refresh);
+}
+
+void EnginePluginHost32::spriteHide(uint16 sprite, bool refresh) {
+	_engine->spriteLib()->spriteHide(sprite, refresh);
+}
+
+void EnginePluginHost32::spriteEmptyQueue(uint16 sprite) {
+	_engine->spriteLib()->spriteEmptyQueue(sprite);
+}
+
+void EnginePluginHost32::spriteSetQueue(uint16 sprite, const byte *queue, uint32 size) {
+	_engine->spriteLib()->spriteSetQueue(sprite, queue, size);
+}
+
+int32 EnginePluginHost32::spriteGetNumCels(uint16 sprite) {
+	return static_cast<SpriteLibrary_v1_2_4 *>(_engine->spriteLib())->spriteGetNumCels(sprite);
+}
+
+void EnginePluginHost32::spriteGetInfo(uint16 sprite, SpriteInfo_v1_2_4 &info) {
+	static_cast<SpriteLibrary_v1_2_4 *>(_engine->spriteLib())->spriteGetInfo(sprite, info);
+}
+
+void EnginePluginHost32::spriteGetPosition(uint16 sprite, int32 &x, int32 &y) {
+	_engine->spriteLib()->spriteGetPosition(sprite, x, y);
+}
+
+void EnginePluginHost32::spriteSetPosition(uint16 sprite, int32 x, int32 y, int32 relative) {
+	_engine->spriteLib()->spriteSetPosition(sprite, x, y, relative);
+}
+
+bool EnginePluginHost32::spriteIsVisible(uint16 sprite) {
+	return _engine->spriteLib()->spriteIsVisible(sprite) != 0;
+}
+
+void EnginePluginHost32::spritePause(uint16 sprite, bool pause) {
+	static_cast<SpriteLibrary_v1_2_4 *>(_engine->spriteLib())->spritePause(sprite, pause ? 1 : 0);
+}
+
+void EnginePluginHost32::spriteSetPickMode(uint16 sprite, uint16 wholeBox, uint16 pickMode) {
+	static_cast<SpriteLibrary_v1_2_4 *>(_engine->spriteLib())->spriteSetPickMode(sprite, wholeBox, pickMode);
+}
+
+bool EnginePluginHost32::saveFileExists(const Common::String &fileName) {
+	return g_system->getSavefileManager()->exists(_engine->getPluginSaveFileName(fileName));
+}
+
+Common::OutSaveFile *EnginePluginHost32::openSaveFile(const Common::String &fileName) {
+	return g_system->getSavefileManager()->openForSaving(_engine->getPluginSaveFileName(fileName), false);
+}
+
+void EnginePluginHost32::loadSaveProfile(const Common::String &fileName, Common::INIFile &profile) {
+	profile.allowNonEnglishCharacters();
+	profile.suppressValuelessLineWarning();
+
+	Common::String saveName = _engine->getPluginSaveFileName(fileName);
+
+	if (g_system->getSavefileManager()->exists(saveName) && !profile.loadFromSaveFile(saveName)) {
+		warning("EnginePluginHost32::loadSaveProfile(): cannot read '%s', starting with an empty profile", saveName.c_str());
+		profile.clear();
+	}
 }
 
 bool EnginePluginHost32::registryReadBinary(const char *key, const char *valueName, Common::Array<byte> &data) {
@@ -1239,6 +1392,12 @@ PluginBase *createPlugin(const Common::String &name, PluginHost *host, const Top
 Plugin32 *createPlugin32(const Common::String &name, PluginServices32 *host) {
 	if (name.equalsIgnoreCase("TAMA7TH.R32"))
 		return new Tama7thPlugin(host, name);
+
+	if (name.equalsIgnoreCase("BARNY7TH.R32"))
+		return new Barny7thPlugin(host);
+
+	if (name.equalsIgnoreCase("TOY7TH.R32"))
+		return new Toy7thPlugin(host);
 
 	return nullptr;
 }

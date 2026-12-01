@@ -124,7 +124,7 @@ bool TopgunEngine_v1_2::showPrintDialog(const Graphics::ManagedSurface &page, co
 }
 
 uint16 TopgunEngine_v1_2_4::builtinPrintBitmapResource(int32 id, int32 orientation) {
-	bool holdMessages = (_version >= kVersionV2_0_6);
+	bool holdMessages = (_version >= kVersionV2_0_4);
 	if (holdMessages && _printInProgress)
 		return 0;
 

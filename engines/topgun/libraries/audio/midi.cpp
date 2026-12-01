@@ -512,7 +512,7 @@ bool AudioLibrary_v1_2::openAndConfigureMidiOut() {
 
 		uint16 iniVolume = static_cast<AudioLibrary_v1_2_4 *>(this)->_iniMidiVolume;
 
-		if (iniVolume != unsetVolume || _engine->_version >= kVersionV2_0_6) {
+		if (iniVolume != unsetVolume || _engine->_version >= kVersionV2_0_4) {
 			_midiUserVolume = ((uint32)iniVolume << 16) | iniVolume;
 			_midiUserVolumeSet = true;
 		}
@@ -1016,7 +1016,7 @@ void AudioLibrary_v1_2_4::midiSequencerStep(MidiObject *midi) {
 
 			uint32 now = _midiCatchUp ? _midiCatchUpTime : _engine->getEngineMillis();
 
-			if (_midiTimerArmed && (_engine->_version < kVersionV1_2_4 || _engine->_version >= kVersionV2_0_6))
+			if (_midiTimerArmed && (_engine->_version < kVersionV1_2_4 || _engine->_version >= kVersionV2_0_4))
 				_midiLostTimers.push_back(_midiTimerExpiry);
 
 			_midiTimerArmed = true;

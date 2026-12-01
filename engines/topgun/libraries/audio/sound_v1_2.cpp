@@ -356,7 +356,7 @@ void AudioLibrary_v1_2::setupWaveFadeOut(SoundObject *sound, uint32 milliseconds
 
 	int32 playCount = (int16)(sound->loops + 1);
 
-	if (_engine->_version >= kVersionV2_0_6)
+	if (_engine->_version >= kVersionV2_0_4)
 		playCount = sound->loops + 1;
 
 	total *= (uint32)playCount;
@@ -655,11 +655,14 @@ uint16 AudioLibrary_v1_2::compactAndRefillSoundBuffer(SoundObject *sound) {
 
 	uint32 delivered = engine()->audioSourceRead(sound->readProc, sound->callbackHandle, sound->data + sound->available, wanted);
 
-	if (delivered != wanted)
-		return 0;
+	if (_engine->_version >= kVersionV2_0_4) {
+		if (delivered == 0)
+			return 0;
 
-	if (_engine->_version >= kVersionV2_0_6 && delivered == 0)
+		wanted = delivered;
+	} else if (delivered != wanted) {
 		return 0;
+	}
 
 	sound->available += wanted;
 	sound->readFromSource += wanted;

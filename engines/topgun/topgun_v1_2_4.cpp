@@ -308,6 +308,19 @@ bool TopgunEngine_v1_2_4::rtStartup(bool runChecks) {
 	if (getGameId() == "tamagotchi")
 		return runStartup("Tamagotchi", "TAMA.BIN");
 
+	if (getGameId().hasPrefix("barney")) {
+		const char *container = "ISLAND.BIN";
+		if (getGameId() == "barneycircus")
+			container = "CIRCUS.BIN";
+		else if (getGameId() == "barneyfarm")
+			container = "FARM.BIN";
+		else if (getGameId() == "barneysea")
+			container = "SEA.BIN";
+
+		addGameSubDirectory("TITLE");
+		return runStartup("Barney", container);
+	}
+
 	return runStartup("Battle Beast", "BEAST.BIN");
 }
 
@@ -354,7 +367,7 @@ bool TopgunEngine_v1_2_4::initApplication(const Common::String &title) {
 			_debugMode = ((byte)getPrivateProfileInt(title.c_str(), "Debug", 0) != 0);
 
 		_maxJoySticks = getPrivateProfileInt(title.c_str(), "MaxJoySticks", 2);
-		if (_version >= kVersionV2_0_6)
+		if (_version >= kVersionV2_0_4)
 			_maxDropFrames = getPrivateProfileInt(title.c_str(), "MaxDropFrames", TG_MOVIE_V2_0_6_DEFAULT_DROP_FRAMES);
 
 		_cursorMode = 1;
@@ -500,7 +513,7 @@ void TopgunEngine_v1_2_4::dispatchMessage(const Message &message) {
 	case kMsgRButtonDown:
 	case kMsgV1_2LButtonUp:
 	case kMsgV1_2RButtonUp:
-		if (_version >= kVersionV2_0_6)
+		if (_version >= kVersionV2_0_5)
 			_lastInputTime = getEngineMillis();
 
 		if (_version >= kVersionV1_2_7_2 && _idleScript != 0)

@@ -649,10 +649,16 @@ Common::String TopgunEngine_v1_2::unescapeRegistryText(const char *text) {
 	return result;
 }
 
-Common::String TopgunEngine_v1_2::makeRegistryConfigName(const char *key, const char *valueName) {
+Common::String TopgunEngine_v1_2::makeRegistryConfigName(const char *key, const char *valueName) const {
 	Common::String name = TG_REGISTRY_CONFIG_PREFIX;
+	const char *separator = nullptr;
 
-	if (scumm_stricmp(key, TG_REGISTRY_V2_0_6_MESSAGES_KEY) == 0)
+	if (getGameId().hasPrefix("barney"))
+		separator = strrchr(key, '\\');
+
+	if (separator && separator[1] != '\0')
+		name += escapeRegistryText(separator + 1) + "_";
+	else if (scumm_stricmp(key, TG_REGISTRY_V2_0_6_MESSAGES_KEY) == 0)
 		name += TG_REGISTRY_CONFIG_MESSAGES_PREFIX;
 	else if (scumm_stricmp(key, TG_REGISTRY_PLUGIN_ACTIVE_KEY) == 0)
 		name += TG_REGISTRY_CONFIG_ACTIVE_PREFIX;
@@ -814,7 +820,7 @@ bool TopgunEngine_v1_2::compareRegistryValueNames(const Common::String &first, c
 	return first.compareToIgnoreCase(second) < 0;
 }
 
-void TopgunEngine_v1_2::registryListValueNames(const char *key, Common::StringArray &names) {
+void TopgunEngine_v1_2::registryListValueNames(const char *key, Common::StringArray &names) const {
 	Common::String prefix = makeRegistryConfigName(key, "");
 	const Common::ConfigManager::Domain *domain = ConfMan.getActiveDomain();
 

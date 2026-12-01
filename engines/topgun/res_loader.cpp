@@ -699,7 +699,7 @@ bool TopgunEngine_v1_2::loadOrGetResourceData(int32 id) {
 bool TopgunEngine_v1_2::ensureGroupResourceLoaded(int32 id) {
 	int32 index = 0;
 
-	if (_version >= kVersionV2_0_6) {
+	if (_version >= kVersionV2_0_4) {
 		index = operandValue(id);
 		if (!isRecordIndexValid(index, "ensureGroupResourceLoaded"))
 			return false;
@@ -711,7 +711,7 @@ bool TopgunEngine_v1_2::ensureGroupResourceLoaded(int32 id) {
 	uint32 size = 0;
 	byte *list = loadResourceWithProcessingPause(id, &size);
 
-	if (_version >= kVersionV2_0_6) {
+	if (_version >= kVersionV2_0_4) {
 		if (!list)
 			return false;
 
@@ -1250,7 +1250,7 @@ void TopgunEngine_v1_2::destroySceneMainObjects(bool release) {
 
 bool TopgunEngine_v1_2::validateResourceType(int32 id, uint16 type) {
 	if (resourceLib()->resGetType(_file, operandValue(id)) != type) {
-		if (_version < kVersionV2_0_6)
+		if (_version < kVersionV2_0_4)
 			fatalError(108, "Invalid resource.");
 		else if (static_cast<TopgunEngine_v1_2_4 *>(this)->_debugMode)
 			fatalError(108, "Internal program error: Invalid resource.");
@@ -1998,7 +1998,7 @@ void TopgunEngine_v1_2_4::destroyTileResourceObject(int32 id) {
 
 bool TopgunEngine_v1_2::isResourceObjectLoaded(int32 id, uint16 type) {
 	int32 index = operandValue(id);
-	if (_version < kVersionV2_0_6 && !isRecordIndexValid(index, "isResourceObjectLoaded"))
+	if (_version < kVersionV2_0_4 && !isRecordIndexValid(index, "isResourceObjectLoaded"))
 		return false;
 
 	if (!validateResourceType(id, type))

@@ -109,7 +109,7 @@ bool SpriteLibrary_v1_2_4::dispatchSpriteMessage(uint16 mode, uint16 count, cons
 	const int32 *params = words + 1;
 	int32 message = words[0];
 
-	if (_engine->_version >= kVersionV2_0_6 && message == kSprV2_0_6MsgSwapOrder)
+	if (_engine->_version >= kVersionV2_0_4 && message == kSprV2_0_6MsgSwapOrder)
 		return buildSwapOrderMessage(mode, params, sprite);
 
 	if (_engine->_version >= kVersionV1_2_12) {
@@ -155,7 +155,7 @@ bool SpriteLibrary_v1_2_4::dispatchSpriteMessage(uint16 mode, uint16 count, cons
 		return buildFlipMessage(mode, params, sprite);
 
 	case kSprV1_2_4MsgHide:
-		if (_engine->_version >= kVersionV2_0_6) {
+		if (_engine->_version >= kVersionV2_0_4) {
 			buildHideMessage(mode, sprite);
 			return true;
 		}
@@ -208,7 +208,7 @@ byte *SpriteLibrary_v1_2::allocQueueRecord(uint16 explicitSize, uint16 opcode, u
 
 	uint16 slack = TG_SPR_V1_2_QUEUE_BLOCK_SLACK;
 	uint32 rounding = TG_SPR_V1_2_QUEUE_BLOCK_ROUNDING;
-	if (_engine->_version >= kVersionV2_0_6) {
+	if (_engine->_version >= kVersionV2_0_4) {
 		slack = TG_SPR_V2_0_6_QUEUE_BLOCK_SLACK;
 		rounding = TG_SPR_V2_0_6_QUEUE_BLOCK_ROUNDING;
 	} else if (_engine->_version >= kVersionV2_0_1) {
@@ -257,7 +257,7 @@ byte *SpriteLibrary_v1_2::growQueueForRecord(uint16 explicitSize, uint16 opcode,
 	if (needed > capacity) {
 		uint16 slack = TG_SPR_V1_2_QUEUE_BLOCK_SLACK;
 		uint32 rounding = TG_SPR_V1_2_QUEUE_BLOCK_ROUNDING;
-		if (_engine->_version >= kVersionV2_0_6) {
+		if (_engine->_version >= kVersionV2_0_4) {
 			slack = TG_SPR_V2_0_6_QUEUE_BLOCK_SLACK;
 			rounding = TG_SPR_V2_0_6_QUEUE_BLOCK_ROUNDING;
 		} else if (_engine->_version >= kVersionV2_0_1) {

@@ -559,14 +559,14 @@ void AudioLibrary_v1_2_4::readAudioIniSettings() {
 	if (_engine->_version >= kVersionV1_2_7) {
 		uint16 defaultVolume = 0;
 
-		if (_engine->_version >= kVersionV2_0_6)
+		if (_engine->_version >= kVersionV2_0_4)
 			defaultVolume = TG_AUDIO_V2_0_6_INI_DEFAULT_VOLUME;
 
 		_iniCdVolume = (uint16)readAudioIniInt("CdVolume", defaultVolume);
 		_iniWaveVolume = (uint16)readAudioIniInt("WaveVolume", defaultVolume);
 	}
 
-	if (_engine->_version >= kVersionV2_0_6)
+	if (_engine->_version >= kVersionV2_0_4)
 		_iniMidiVolume = (uint16)readAudioIniInt("MidiVolume", TG_AUDIO_V2_0_6_INI_DEFAULT_VOLUME);
 	else if (_engine->_version >= kVersionV1_2_10 && _engine->_version <= kVersionV1_2_11)
 		_iniMidiVolume = (uint16)readAudioIniInt("MidiVolume", TG_AUDIO_V1_2_10_INI_MIDI_VOLUME_UNSET);
@@ -579,7 +579,7 @@ void AudioLibrary_v1_2_4::readAudioIniSettings() {
 void AudioLibrary_v1_2_4::writeAudioIniInt(const char *key, uint16 value) {
 	int number = (int16)value;
 
-	if (_engine->_version >= kVersionV2_0_6)
+	if (_engine->_version >= kVersionV2_0_4)
 		number = value;
 
 	writeAudioIniString(key, Common::String::format("%i", number).c_str());

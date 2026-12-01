@@ -846,7 +846,7 @@ void TopgunEngine_v1_2_4::o_gotoScene(const byte *record) {
 	if (_version >= kVersionV1_2_7_2)
 		_activationScript = 0;
 
-	if (_version >= kVersionV2_0_6)
+	if (_version >= kVersionV2_0_4)
 		_activateScript = 0;
 
 	_dragSpriteId = 0;

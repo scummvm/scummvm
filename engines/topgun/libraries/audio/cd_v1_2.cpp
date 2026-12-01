@@ -171,7 +171,7 @@ bool AudioLibrary_v1_2_4::openCDAudioDevice() {
 	if (_engine->_version >= kVersionV1_2_7) {
 		_cdAuxSavedVolume = _cdAuxVolume;
 
-		if (_iniCdVolume != 0 || _engine->_version >= kVersionV2_0_6)
+		if (_iniCdVolume != 0 || _engine->_version >= kVersionV2_0_4)
 			setCDAudioVolume(((uint32)_iniCdVolume << 16) | _iniCdVolume);
 
 		if (_mute)

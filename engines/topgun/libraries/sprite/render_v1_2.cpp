@@ -444,7 +444,7 @@ bool SpriteLibrary_v1_2::renderRect(const Common::Rect32 &rect) {
 	if (!intersectRectLocal(rect, _clipRect, visible))
 		return true;
 
-	if (_engine->_version >= kVersionV2_0_6 && _stretch) {
+	if (_engine->_version >= kVersionV2_0_4 && _stretch) {
 		visible.left -= 2;
 		visible.top -= 2;
 		visible.right += 2;
@@ -498,7 +498,7 @@ void SpriteLibrary_v1_2::compositeSpritesInRect(const Common::Rect32 &rect) {
 		if (!object || !object->visible)
 			continue;
 
-		if (_engine->_version >= kVersionV2_0_1 && _engine->_version < kVersionV2_0_6 && object->level < TG_SPR_V2_0_1_LOWEST_DRAWN_LEVEL)
+		if (_engine->_version >= kVersionV2_0_1 && _engine->_version < kVersionV2_0_4 && object->level < TG_SPR_V2_0_1_LOWEST_DRAWN_LEVEL)
 			continue;
 
 		Common::Rect32 common;
@@ -531,7 +531,7 @@ void SpriteLibrary_v1_2::compositeSpritesInRect(const Common::Rect32 &rect) {
 		int32 sourceY = _engine->wrapCoordinate(common.top - object->boundingBox.top);
 
 		bool masked = (_bkgTransparent && handle != _topmostSprite);
-		if (_engine->_version >= kVersionV2_0_6) {
+		if (_engine->_version >= kVersionV2_0_4) {
 			SpriteLibrary_v1_2_4 *library = static_cast<SpriteLibrary_v1_2_4 *>(this);
 			if (masked)
 				library->blitColorMapMaskedRect(_composeBuffer, object->currentFrame, width, height, destinationX, destinationY, sourceX, sourceY, flipFlags(object), object->colorMap);
@@ -583,7 +583,7 @@ void SpriteLibrary_v1_2::compositeSpritePartsIntoBuffer(uint16 sprite, const Com
 		int32 sourceY = _engine->wrapCoordinate(common.top - part.box.top);
 
 		bool masked = (_bkgTransparent && sprite != _topmostSprite);
-		if (_engine->_version >= kVersionV2_0_6) {
+		if (_engine->_version >= kVersionV2_0_4) {
 			SpriteLibrary_v1_2_4 *library = static_cast<SpriteLibrary_v1_2_4 *>(this);
 			if (masked)
 				library->blitColorMapMaskedRect(_composeBuffer, part.frame, width, height, destinationX, destinationY, sourceX, sourceY, flipFlags(object), object->colorMap);
@@ -1088,7 +1088,7 @@ void SpriteLibrary_v1_2_4::spriteScreenShake(int32 deltaX, int32 deltaY) {
 	int32 clientWidth = _engine->wrapCoordinate(display->clientWidth());
 	int32 clientHeight = _engine->wrapCoordinate(display->clientHeight());
 
-	if (_engine->_version >= kVersionV2_0_6) {
+	if (_engine->_version >= kVersionV2_0_4) {
 		clientWidth++;
 		clientHeight++;
 	}
@@ -1113,7 +1113,7 @@ void SpriteLibrary_v1_2_4::spriteScreenShake(int32 deltaX, int32 deltaY) {
 	int32 stripWidth = (deltaX < 0) ? _engine->wrapCoordinate(-deltaX) : deltaX;
 	int32 stripHeight = (deltaY < 0) ? _engine->wrapCoordinate(-deltaY) : deltaY;
 
-	int32 extraPixel = (_engine->_version >= kVersionV2_0_6) ? 1 : 0;
+	int32 extraPixel = (_engine->_version >= kVersionV2_0_4) ? 1 : 0;
 
 	if (stripWidth != 0) {
 		Common::Rect32 strip = area;
@@ -1515,7 +1515,7 @@ void SpriteLibrary_v1_2_4::blitOpaqueRect(byte *destination, const byte *source,
 
 	if (!isRleBitmap(source))
 		SpriteLibrary_v1_2::blitOpaqueRect(destination, source, width, height, destinationX, destinationY, sourceX, sourceY, flags);
-	else if (_engine->_version >= kVersionV2_0_6)
+	else if (_engine->_version >= kVersionV2_0_4)
 		blitCopyRleRect(destination, source, width, height, destinationX, destinationY, sourceX, sourceY, flags);
 	else
 		blitRleRect(destination, source, width, height, destinationX, destinationY, sourceX, sourceY, flags, kSprV1_2_4BlitCopy);
@@ -1525,7 +1525,7 @@ void SpriteLibrary_v1_2_4::blitTransparentRect(byte *destination, const byte *so
 	if (width == 0 || height == 0)
 		return;
 
-	if (_engine->_version >= kVersionV2_0_6) {
+	if (_engine->_version >= kVersionV2_0_4) {
 		if (isRleBitmap(source))
 			blitCodedRleRect(destination, source, width, height, destinationX, destinationY, sourceX, sourceY, flags, nullptr, false);
 		else
@@ -1541,7 +1541,7 @@ void SpriteLibrary_v1_2_4::blitMaskedRect(byte *destination, const byte *source,
 	if (width == 0 || height == 0)
 		return;
 
-	if (_engine->_version >= kVersionV2_0_6) {
+	if (_engine->_version >= kVersionV2_0_4) {
 		if (isRleBitmap(source))
 			blitCodedRleRect(destination, source, width, height, destinationX, destinationY, sourceX, sourceY, flags, nullptr, true);
 		else
@@ -2294,7 +2294,7 @@ void SpriteLibrary_v1_2_4::spriteScroll(int32 deltaX, int32 deltaY, bool useScro
 	if (delta.y != 0)
 		repaintScrollBoxRevealedRow(delta.y, region);
 
-	if (_engine->_version >= kVersionV2_0_6) {
+	if (_engine->_version >= kVersionV2_0_4) {
 		Common::Rect32 update = region;
 		if (delta.y == 0 && delta.x > 0)
 			update.right = MIN(region.left + delta.x, region.right);

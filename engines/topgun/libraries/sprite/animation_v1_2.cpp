@@ -331,7 +331,7 @@ byte *SpriteLibrary_v1_2::nextQueueRecordWithLoops(uint16 sprite) {
 			lastOpcode = TG_SPR_V1_2_2_LAST_QUEUE_OPCODE;
 		}
 
-		if (_engine->_version >= kVersionV2_0_6)
+		if (_engine->_version >= kVersionV2_0_4)
 			lastOpcode = kSprV2_0_6OpSwapOrder;
 
 		if (_engine->is32Bit() && (opcode == kSprV1_2OpMultiCel || opcode == payloadOpcode)) {
@@ -1487,7 +1487,7 @@ bool SpriteLibrary_v1_2_4::processSpriteAnimationStep(uint16 sprite) {
 	uint16 opcode = recordOpcode;
 	bool finished = true;
 
-	if (_engine->_version >= kVersionV2_0_6 && opcode == kSprV2_0_6OpSwapOrder) {
+	if (_engine->_version >= kVersionV2_0_4 && opcode == kSprV2_0_6OpSwapOrder) {
 		tickSwapOrderRecord(sprite, command);
 
 		if (!processSpriteQueueCommand(sprite))

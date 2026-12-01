@@ -52,6 +52,10 @@ const PlainGameDescriptor topgunGames[] = {
 	{ "virgilreality", "The Universe According to Virgil Reality" },
 	{ "virgilsexperimenten", "Virgils Experimenten" },
 	{ "tamagotchi", "Tamagotchi CD-ROM" },
+	{ "barneycircus", "Barney Goes to the Circus" },
+	{ "barneyfarm", "Fun on the Farm with Barney" },
+	{ "barneysea", "Barney Under the Sea" },
+	{ "barneyisland", "Fun on Imagination Island" },
 	{ 0, 0 }
 };
 
@@ -88,6 +92,7 @@ const char *const directoryGlobs[] = {
 	"HOWIE",
 	"ZAHLEN_D",
 	"TAMA",
+	"TITLE",
 	nullptr
 };
 
@@ -789,6 +794,46 @@ const ADGameDescription gameDescriptions[] = {
 		Common::kPlatformWindows,
 		ADGF_UNSTABLE,
 		GUIO2(GAMEOPTION_MAXIMIZED_WINDOW, GAMEOPTION_HIGH_BIT_DEPTH)
+	},
+
+	{
+		"barneycircus",
+		"",
+		AD_ENTRY1s("CIRCUS.BIN", "efa9f038429570741f8669421e9d70e4", 58357),
+		Common::EN_ANY,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
+		GUIO1(GAMEOPTION_HIGH_BIT_DEPTH)
+	},
+
+	{
+		"barneyfarm",
+		"",
+		AD_ENTRY1s("FARM.BIN", "edb0f0b377bd588a956e58a62ee00134", 58365),
+		Common::EN_ANY,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
+		GUIO1(GAMEOPTION_HIGH_BIT_DEPTH)
+	},
+
+	{
+		"barneysea",
+		"",
+		AD_ENTRY1s("SEA.BIN", "c5ed964ef6786f9b19e5e605f97fa8d2", 58312),
+		Common::EN_ANY,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
+		GUIO1(GAMEOPTION_HIGH_BIT_DEPTH)
+	},
+
+	{
+		"barneyisland",
+		"",
+		AD_ENTRY1s("ISLAND.BIN", "15045ee7b0e466669e2f8eba1fb1b453", 56195),
+		Common::EN_ANY,
+		Common::kPlatformWindows,
+		ADGF_UNSUPPORTED,
+		GUIO1(GAMEOPTION_HIGH_BIT_DEPTH)
 	},
 
 	AD_TABLE_END_MARKER

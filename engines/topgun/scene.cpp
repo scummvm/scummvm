@@ -802,7 +802,7 @@ bool TopgunEngine_v1_2::openResourceFileAndInit(const Common::String &name) {
 		if (_version >= kVersionV2_0_2)
 			_entryScriptId = library->resGetEntryId(_file);
 
-		if (_version >= kVersionV2_0_6)
+		if (_version >= kVersionV2_0_4)
 			_lastBuiltinCode = library->resGetMaxScrMsg(_file);
 
 		_numResources = library->resCountResources(_file, &newer->_numFileResources);

@@ -46,7 +46,7 @@ TopgunEngine::TopgunEngine(OSystem *syst, const ADGameDescription *gameDesc, int
 
 	bool hiRes = ConfMan.hasKey("screen_800x600") && ConfMan.getBool("screen_800x600");
 
-	if (getGameId() == "tamagotchi")
+	if (getGameId() == "tamagotchi" || getGameId().hasPrefix("barney"))
 		hiRes = true;
 
 	_utilsLibrary = new UtilsLibrary(this);
