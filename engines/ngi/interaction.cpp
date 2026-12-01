@@ -668,22 +668,26 @@ bool Interact::canBeRunNow(bool checkItem) const {
 	return true;
 }
 
+// CInteractionController::GetAllRunableInteractions (107420)
 void InteractionController::getAllRunnableInteractions(Scene *scene, Common::Array<Interact *> &result) {
 	result.clear();
+	if (!findSceneInteractions(scene->_sceneId))
+		return;
 
-	Common::Array<GameObject *> objects;
-	for (PictureObject *picture : scene->_pictureObjects)
-		objects.push_back(picture);
-	for (AniObject *ani : scene->_renderableAnis)
-		objects.push_back(ani);
-
-	for (GameObject *object : objects) {
+	Common::Array<GameObject *> renderables;
+	scene->getRenderables(renderables);
+	for (GameObject *object : renderables) {
 		// visible and not blocked (flag 4 of the object flags)
 		if (!(object->_flags & 4) || (object->_objectFlags & 4))
 			continue;
-		for (Interact *interaction : _interactions) {
-			if (interaction->_sceneId == scene->_sceneId && interaction->_objectId == object->_id && interaction->canBeRunNow())
-				result.push_back(interaction);
+		ObjectInteractions *entry = findObjectInteractions(scene->_sceneId, (uint16)object->_id);
+		if (!entry)
+			entry = findObjectInteractions(scene->_sceneId, (uint16)object->_id | (object->_copyId << 16));
+		if (!entry)
+			continue;
+		for (Interact *interact : entry->_interacts) {
+			if (interact->canBeRunNow())
+				result.push_back(interact);
 		}
 	}
 }

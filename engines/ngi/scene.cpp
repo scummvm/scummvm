@@ -1597,6 +1597,33 @@ bool Scene::isCursorObjectRender(float x, float y) {
 	return true;
 }
 
+// the original keeps its objects in maps keyed by id | copy << 16
+static bool lessByKey(const GameObject *a, const GameObject *b) {
+	return ((uint16)a->_id | ((uint)a->_copyId << 16)) < ((uint16)b->_id | ((uint)b->_copyId << 16));
+}
+
+// CScene::RepopulateRenderables (123688): pictures, animations, then the roaming objects
+void Scene::getRenderables(Common::Array<GameObject *> &result) const {
+	result.clear();
+	Common::Array<GameObject *> group;
+	for (PictureObject *picture : _pictureObjects)
+		group.push_back(picture);
+	Common::sort(group.begin(), group.end(), lessByKey);
+	result.push_back(group);
+	group.clear();
+	for (AniObject *ani : _aniObjects)
+		group.push_back(ani);
+	Common::sort(group.begin(), group.end(), lessByKey);
+	result.push_back(group);
+	group.clear();
+	for (PictureObject *picture : _roamingPictures)
+		group.push_back(picture);
+	for (AniObject *ani : _roamingAnis)
+		group.push_back(ani);
+	Common::sort(group.begin(), group.end(), lessByKey);
+	result.push_back(group);
+}
+
 // CScene::IsAnyoneMoves (11FD24)
 bool Scene::isAnyoneMoves() const {
 	for (const AniObject *ani : _aniObjects) {
