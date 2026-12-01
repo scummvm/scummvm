@@ -94,6 +94,14 @@ Common::Array<LadderStep> &ladderSteps() {
 	return list;
 }
 uint g_nextLadderStep = 0;
+Common::StringArray &watched() {
+	static Common::StringArray list;
+	return list;
+}
+Common::Array<uint> &watchedHash() {
+	static Common::Array<uint> list;
+	return list;
+}
 int g_shootX = -1; // shootx=X: DoShootKozawka judges the shot by this x
 const int kNoPlankJump = -1000;
 int g_plankJump = kNoPlankJump; // plankjump=N: the hero jumps when the kozawka walks at its frame N (N < 0: on its way up)
@@ -123,6 +131,13 @@ void runSetup() {
 			const Common::String state = toGameEncoding(value.substr(colon + 1));
 			warning("TESTMODE: state %s = %s", value.substr(0, colon).c_str(), value.substr(colon + 1).c_str());
 			g_ngi->setState(object, g_ngi->getStateValue(object, state.c_str()));
+		} else if (key == "watch") {
+			// watch=ANI_NAME: a log line whenever its statics or movement changes
+			watched().push_back(value);
+			watchedHash().push_back(0);
+		} else if (key == "showstate") {
+			// showstate=Object: logs the number of its state
+			warning("TESTMODE: state of %s is %d", value.c_str(), g_ngi->getStateId(toGameEncoding(value)));
 		} else if (key == "item") {
 			warning("TESTMODE: item %s", value.c_str());
 			g_ngi->_inventory->addItem(value, 1);
@@ -315,6 +330,24 @@ void testmode_update(uint32 elapsed) {
 					debugC(1, kDebugInfo, "INFO f %d t %u EGGEATER %s", g_frame, g_system->getMillis(), line.c_str());
 				}
 			}
+		}
+	}
+
+	for (uint i = 0; i < watched().size() && g_ngi->_currentScene && g_ngi->_gameProject; i++) {
+		uint32 id = 0;
+		if (!g_ngi->_gameProject->_objectIds.findId(watched()[i], id))
+			continue;
+		const AniObject *ani = g_ngi->_currentScene->findAniObjectById(id, 0);
+		if (!ani)
+			continue;
+		const Common::String line = ani->_movement ? Common::String::format("movement %s", name(ani->_movement->_id).c_str()) :
+			ani->_statics ? Common::String::format("statics %s", name(ani->_statics->_staticsId).c_str()) : Common::String("none");
+		const Common::String state = Common::String::format("%s flags %02x z %d at %d,%d", line.c_str(), ani->_flags, ani->_z, ani->_x, ani->_y);
+		// the position changes with every frame of a movement: not part of the hash
+		const uint hash = Common::hashit(Common::String::format("%s %02x", line.c_str(), ani->_flags).c_str());
+		if (hash != watchedHash()[i]) {
+			watchedHash()[i] = hash;
+			debugC(1, kDebugInfo, "INFO t %u WATCH %s %s", g_system->getMillis(), watched()[i].c_str(), state.c_str());
 		}
 	}
 
