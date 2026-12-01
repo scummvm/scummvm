@@ -54,6 +54,7 @@
 namespace Nancy {
 
 NancyConsole::NancyConsole() : GUI::Debugger() {
+	registerCmd("help", WRAP_METHOD(NancyConsole, Cmd_help));
 	registerCmd("load_cal", WRAP_METHOD(NancyConsole, Cmd_loadCal));
 	registerCmd("cif_export", WRAP_METHOD(NancyConsole, Cmd_cifExport));
 	registerCmd("ciftree_export", WRAP_METHOD(NancyConsole, Cmd_ciftreeExport));
@@ -100,6 +101,79 @@ NancyConsole::NancyConsole() : GUI::Debugger() {
 }
 
 NancyConsole::~NancyConsole() {}
+
+bool NancyConsole::Cmd_help(int argc, const char **argv) {
+	debugPrintf("Most commands show their usage when run without arguments.\n");
+	debugPrintf("\n");
+	debugPrintf("General\n");
+	debugPrintf("-------\n");
+	debugPrintf(" exit / quit - Closes the console\n");
+	debugPrintf(" clear / cls - Clears the console\n");
+	debugPrintf(" debuglevel - Shows or sets the debug level\n");
+	debugPrintf(" debugflag_list - Lists the debug flags and whether they are on\n");
+	debugPrintf(" debugflag_enable - Turns a debug flag on\n");
+	debugPrintf(" debugflag_disable - Turns a debug flag off\n");
+	debugPrintf("\n");
+	debugPrintf("Resources\n");
+	debugPrintf("---------\n");
+	debugPrintf(" load_cal - Loads a .cal file, so its resources can be used\n");
+	debugPrintf(" cif_list - Lists the resources of a type in a ciftree\n");
+	debugPrintf(" cif_info - Shows information about a resource\n");
+	debugPrintf(" cif_export - Exports a resource to a .cif file\n");
+	debugPrintf(" ciftree_export - Exports resources into a new ciftree\n");
+	debugPrintf(" chunk_list - Lists the chunks of an IFF file\n");
+	debugPrintf(" chunk_export - Exports a chunk of an IFF file\n");
+	debugPrintf(" chunk_hexdump - Shows the bytes of a chunk of an IFF file\n");
+	debugPrintf(" show_image - Draws an image on the screen\n");
+	debugPrintf(" export_image - Exports an image to a file\n");
+	debugPrintf(" play_video - Plays a video\n");
+	debugPrintf(" play_sound - Plays a sound\n");
+	debugPrintf("\n");
+	debugPrintf("Scenes and action records\n");
+	debugPrintf("-------------------------\n");
+	debugPrintf(" scene_id - Shows the current scene and frame\n");
+	debugPrintf(" load_scene - Goes to a scene\n");
+	debugPrintf(" list_actionrecords - Lists the action records of the current or a given scene\n");
+	debugPrintf(" actionrecord_export - Exports an action record to a file\n");
+	debugPrintf(" scan_ar_type - Finds the scenes with action records of a type\n");
+	debugPrintf(" list_includes - Lists the files that a scene includes\n");
+	debugPrintf(" find_include - Lists the scenes that include a file\n");
+	debugPrintf(" debug_hotspots - Shows or hides the outlines of the hotspots\n");
+	debugPrintf("\n");
+	debugPrintf("Game state\n");
+	debugPrintf("----------\n");
+	debugPrintf(" get_eventflags - Shows the event flags, or the given ones\n");
+	debugPrintf(" set_eventflags - Sets event flags, by label or name\n");
+	debugPrintf(" get_inventory - Shows which items the player has\n");
+	debugPrintf(" set_inventory - Gives or takes inventory items\n");
+	debugPrintf(" hold_item - Puts an item in the player's hand, or puts it away\n");
+	debugPrintf(" get_money - Shows the money of the player\n");
+	debugPrintf(" set_money - Sets the money of the player\n");
+	debugPrintf(" get_player_time - Shows the in-game time\n");
+	debugPrintf(" set_player_time - Sets the in-game time\n");
+	debugPrintf(" get_difficulty - Shows the difficulty level\n");
+	debugPrintf(" set_difficulty - Sets the difficulty level\n");
+	debugPrintf("\n");
+	debugPrintf("Sound and UI\n");
+	debugPrintf("------------\n");
+	debugPrintf(" sound_info - Lists the sounds playing on each channel\n");
+	debugPrintf(" stop_sound - Stops the sounds playing on the given channels\n");
+	debugPrintf(" ui_control - Shows, hides, enables or disables a UI control (Nancy16 and later)\n");
+#ifdef ENABLE_NANCY_V4
+	debugPrintf("\n");
+	debugPrintf("Scripts (Nancy19 and later)\n");
+	debugPrintf("---------------------------\n");
+	debugPrintf(" list_records - Lists the records of the scene scripts\n");
+	debugPrintf(" script_export - Exports a script, as compiled Lua\n");
+	debugPrintf(" list_vars - Lists the script variables and their values\n");
+	debugPrintf(" get_var - Shows a script variable\n");
+	debugPrintf(" set_var - Sets a script variable\n");
+	debugPrintf(" cheat_mode - Turns the cheat mode of the scripts on or off (Nancy20 and later)\n");
+	debugPrintf(" list_managers - Lists the managers of the scripts (Nancy22 and later)\n");
+#endif
+	debugPrintf("\n");
+	return true;
+}
 
 void NancyConsole::postEnter() {
 	GUI::Debugger::postEnter();
