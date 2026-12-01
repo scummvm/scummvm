@@ -190,10 +190,10 @@ private:
 		if (!parent)
 			return false;
 		if (node->name == "PASSAGE" && parent->name == "PASSAGES") {
-			uint32 source;
-			uint32 button;
-			uint32 destination;
-			uint32 hint;
+			uint32 source = 0;
+			uint32 button = 0;
+			uint32 destination = 0;
+			uint32 hint = 0;
 			if (_ids.findId(node->values.getValOrDefault("srcScene"), source) && _ids.findId(node->values.getValOrDefault("srcHint"), button) &&
 					_ids.findId(node->values.getValOrDefault("destScene"), destination) && _ids.findId(node->values.getValOrDefault("destHint"), hint)) {
 				PreloadItem item;
