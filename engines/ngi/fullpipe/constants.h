@@ -2003,4 +2003,25 @@ namespace NGI {
 #define PIC_HELP_6_01 23220
 #define SND_MUS_2 63279
 
+// Android: names of obj.h that the ported controllers use
+#define ST_LUK23_CLOSED 1815
+#define SC_23_MINI 10004
+#define GD_SC23_MINI 23126
+
+// Android: names of obj.h that the ported controllers use
+#define PIC_23M_BGR 23090
+#define ANI_23M_BUTTON 23113
+#define MV_23M_BUTTON 23115
+#define ANI_23M_CALENDWHEEL 23116
+#define ST_23M_CND_0 23093
+#define ST_23M_CND_1 23094
+#define ST_23M_CND_2 23095
+#define ST_23M_CND_3 23096
+#define ST_23M_CND_4 23097
+#define ST_23M_CND_5 23098
+#define ST_23M_CND_6 23099
+#define ST_23M_CND_7 23100
+#define ST_23M_CND_8 23101
+#define ST_23M_CND_9 23102
+
 #endif /* NGI_CONSTANTS_H */

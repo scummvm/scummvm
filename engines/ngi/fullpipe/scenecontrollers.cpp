@@ -56,6 +56,7 @@
 #include "ngi/fullpipe/sc18controller.h"
 #include "ngi/fullpipe/sc19controller.h"
 #include "ngi/fullpipe/sc25controller.h"
+#include "ngi/fullpipe/sc23controller.h"
 #include "ngi/fullpipe/scenecontrollers.h"
 #include "ngi/fullpipe/sc03controller.h"
 #include "ngi/fullpipe/sc04controller.h"
@@ -71,15 +72,6 @@
 #include "ngi/inventory.h"
 
 namespace NGI {
-
-// CSc23Controller::OnShow: after CFPController::OnShow the margins and offsets of the camera
-void Sc23Controller::onShow() {
-	FPController::onShow();
-	_marginX = 300;
-	_marginY = 200;
-	_offsetX = 400;
-	_offsetY = 300;
-}
 
 // CSplashScreenController::CreateControllers: the class of the scene number, else CFPController
 void createSceneController(int sceneId) {
@@ -152,6 +144,9 @@ void createSceneController(int sceneId) {
 		break;
 	case SC_23:
 		new Sc23Controller(sceneId);
+		break;
+	case SC_23_MINI:
+		new Sc23MiniController(sceneId);
 		break;
 	case SC_24:
 		new Sc24Controller(sceneId);

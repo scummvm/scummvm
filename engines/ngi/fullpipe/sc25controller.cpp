@@ -87,7 +87,7 @@ void resetManLadderQueue(AniObject *man, float x, float y, MessageQueue *queue) 
 		queue->removeCommand(0, true);
 
 	Command *first = queue->getCommandByIndex(0);
-	if (man->_movement || !first || man->_lastMovementId != first->getMovementId()) {
+	if (man->_movement || !first || man->_lastMovementId != first->_cmd) {
 		man->setCenter(Common::Point((int)bestX, (int)bestY));
 		man->setQueue(nullptr);
 	} else {
