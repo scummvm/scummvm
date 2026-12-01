@@ -1209,15 +1209,15 @@ void PlaySecondaryMovie::applyVideoDesc(int descID) {
 	// The videoDesc's size might be larger than the decoded video (for example, nancy10's
 	// COR_AceFidgetEars_ANIM, and nancy12's PAR_ArcadeAnimationB); clamp here to avoid
 	// reading out-of-bounds during draw. (Adjust destRect too: avoid stretching)
-	const int16 decodedWidth = (int16)_decoder.getWidth();
-	if (srcRect.width() > decodedWidth) {
-		srcRect.setWidth(decodedWidth);
-		destRect.setWidth(decodedWidth);
+	// Clamp to the full frame, not the decoder: TVD's small format videos are
+	// decoded at half size and doubled.
+	if (srcRect.width() > _fullFrame.w) {
+		srcRect.setWidth(_fullFrame.w);
+		destRect.setWidth(_fullFrame.w);
 	}
-	const int16 decodedHeight = (int16)_decoder.getHeight();
-	if (srcRect.height() > decodedHeight) {
-		srcRect.setHeight(decodedHeight);
-		destRect.setHeight(decodedHeight);
+	if (srcRect.height() > _fullFrame.h) {
+		srcRect.setHeight(_fullFrame.h);
+		destRect.setHeight(_fullFrame.h);
 	}
 
 	_drawSurface.create(_fullFrame, srcRect);
