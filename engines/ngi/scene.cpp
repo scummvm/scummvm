@@ -934,6 +934,9 @@ void Scene::sortRenderables(Common::Array<T *> &list, uint startIndex) {
 	}
 }
 
+// Inventory::render uses this one from another file
+template void Scene::sortRenderables<GameObject>(Common::Array<GameObject *> &list, uint startIndex);
+
 // CRender::SetSrcRect (widescreen flag, CRender +32): a horizontal margin (+24 > 0) turns it on,
 // a wider scene turns it off; the scene's drawOffset decides if given (0: no bars)
 bool Scene::hasWidescreenBars() const {
