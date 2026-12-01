@@ -1983,4 +1983,16 @@ namespace NGI {
 #define ANI_BOARD_34 2506
 #define ST_BRD34_RIGHT 2509
 
+// Android: names of obj.h that the ported controllers use
+#define ST_BOY18_FLYFROM 1479
+#define ST_GRL18_FLYFROM 1486
+#define ST_MAN18_JUMP 1512
+#define ENT_SC19_LADDER2 20006
+#define ENT_SC18_UPRIGHT 23002
+#define PIC_SC18_BIGWHEEL 23007
+#define PIC_SC19_BIGWHEEL 23008
+#define ANI_SC18_BOARD 28063
+#define ST_SC18_BOARD_STATE1 28064
+#define ST_CDI_SUGAR 1532
+
 #endif /* NGI_CONSTANTS_H */

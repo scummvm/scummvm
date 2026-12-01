@@ -120,6 +120,8 @@ MODULE_OBJS = \
 	fullpipe/sc15controller.o \
 	fullpipe/sc16controller.o \
 	fullpipe/sc17controller.o \
+	fullpipe/sc18controller.o \
+	fullpipe/sc19controller.o \
 	fullpipe/sc20controller.o \
 	fullpipe/sc21controller.o \
 	fullpipe/sc22controller.o \
