@@ -37,6 +37,7 @@ public:
 
 	void cleanXml() override;
 	void checkTutorial() override;
+	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	int getCursorType(float x, float y) override;

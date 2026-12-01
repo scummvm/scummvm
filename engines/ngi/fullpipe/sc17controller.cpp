@@ -44,9 +44,8 @@ Sc17Controller::Sc17Controller(int sceneId) : FPController(sceneId), _tutorial("
 Sc17Controller::~Sc17Controller() {
 }
 
-// CSc17Controller::CleanXml (17CBD4)
+// CSc17Controller::CleanXml (17CBD4): only compares the tutorial with the PREV_EXTRA name
 void Sc17Controller::cleanXml() {
-	_tutorial = "PREV_EXTRA_TUTORIAL_SEE_HIGHLIGHT";
 }
 
 // CSc17Controller::DoShowSugar (17CC80)
@@ -70,15 +69,15 @@ void Sc17Controller::doShowBottle() {
 // CSc17Controller::DoTakeSugar (17CCD0)
 void Sc17Controller::doTakeSugar() {
 	AniObject *moonshiner = _scene->findAniObjectById(ANI_SAMOGONSHCHIK, 0);
-	moonshiner->setStatic(ST_SMG_SIT);
-	_scene->runQueue(QU_SMG_FILLBOTTLE);
+	moonshiner->setStatic(ST_SMG_SIT, false);
+	_scene->runQueue(QU_SMG_FILLBOTTLE, 2);
 	_sugarShown = false;
 }
 
 // CSc17Controller::DoTestTruba (17CD0C): the hand shows the fig unless it does
 void Sc17Controller::doTestTruba() {
 	if (!_hand->_movement || _hand->_movement->_id != MV_HND17_FIGA) {
-		_hand->setStatic(ST_HND17_EMPTY);
+		_hand->setStatic(ST_HND17_EMPTY, false);
 		_hand->startMovement(MV_HND17_FIGA, 0, -1);
 	}
 }
@@ -88,7 +87,7 @@ void Sc17Controller::doDrop() {
 	AniObject *mug = _scene->findAniObjectById(ANI_MUG_17, 0);
 	AniObject *jet = _scene->findAniObjectById(ANI_JET_17, 0);
 	if (mug && (mug->_flags & 4)) {
-		mug->setStatic(ST_MUG17_EMPTY);
+		mug->setStatic(ST_MUG17_EMPTY, false);
 		_scene->runQueue(QU_SC17_FILLMUG_DROP);
 	} else if (jet) {
 		_scene->runQueue(QU_JET17_DROP);
@@ -130,15 +129,15 @@ void Sc17Controller::doFillBottle() {
 	AniObject *mug = _scene->findAniObjectById(ANI_MUG_17, 0);
 	AniObject *boot = _scene->findAniObjectById(ANI_BOOT_17, 0);
 	if (bottle && (bottle->_flags & 4)) {
-		_scene->runQueue(QU_SC17_FILLBOTTLE);
+		_scene->runQueue(QU_SC17_FILLBOTTLE, 2);
 	} else if (mug && (mug->_flags & 4) && mug->_statics->_staticsId == ST_MUG17_EMPTY) {
-		_scene->runQueue(QU_SC17_FILLMUG);
+		_scene->runQueue(QU_SC17_FILLMUG, 2);
 		g_ngi->_taskManager->activateTask("GET_SUGAR_SC19");
 	} else if (boot && (boot->_flags & 4)) {
-		_scene->runQueue(QU_SC17_FILLBOOT);
+		_scene->runQueue(QU_SC17_FILLBOOT, 2);
 		g_ngi->_taskManager->activateTask("GET_SUGAR_SC19");
 	} else {
-		_scene->runQueue(QU_JET17_FLOW);
+		_scene->runQueue(QU_JET17_FLOW, 2);
 		g_ngi->_taskManager->activateTask("GET_SUGAR_SC19");
 	}
 }
@@ -158,9 +157,8 @@ void Sc17Controller::onShow() {
 	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 
 	AniObject *tumba = _scene->findAniObjectById(ANI_SC17_TUMBA, 0);
-	tumba->setStatic(ST_SC17_TUMBA_STATE1);
-	tumba->setPosition(Common::Point(470, 419));
-	tumba->_z = 40;
+	tumba->setStatic(ST_SC17_TUMBA_STATE1, false);
+	tumba->setOldAniPos(470, 419, 40);
 
 	_sugarShown = false;
 	_heroX = 0;
@@ -174,8 +172,7 @@ void Sc17Controller::onShow() {
 	_handAsks = !withCoin;
 
 	_flyPack->init(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_17"));
-	// the original reads the state "Муха_17" as a number (GetState, atoi); here it is the id
-	_flyState = g_ngi->getStateId(sO_Fly_17);
+	_flyState = atoi(g_ngi->getState(sO_Fly_17).c_str());
 	bool flyPending = false;
 	if (_flyState <= 0) {
 		_flyTimer = scaledRandom(49800) + 49800;
