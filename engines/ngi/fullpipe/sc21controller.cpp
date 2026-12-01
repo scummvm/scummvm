@@ -159,7 +159,8 @@ void Sc21Controller::onMessage(const Common::String &message, const Common::Stri
 
 // CSc21Controller::UpdateScroll (18138C)
 void Sc21Controller::updateScroll() {
-	FPController::updateScroll();
+	if (_follow)
+		FPController::updateScroll();
 }
 
 } // End of namespace NGI
