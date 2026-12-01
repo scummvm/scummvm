@@ -80,7 +80,8 @@ BehaviorMove &BehaviorAni::addMove(int16 staticsId) {
 	return moves.back();
 }
 
-void BehaviorController::onShow(Scene &scene) {
+// The behaviors find their animations by id (the original looks them up when needed)
+void BehaviorController::attachAnimations(Scene &scene) {
 	_scene = &scene;
 	for (BehaviorAni &behavior : _behaviors) {
 		AniObject *ani = scene.findAniObjectById(behavior._objectId, 0);
@@ -92,6 +93,10 @@ void BehaviorController::onShow(Scene &scene) {
 			behavior._elapsed = 0;
 		}
 	}
+}
+
+void BehaviorController::onShow(Scene &scene) {
+	attachAnimations(scene);
 	if (scene._putPrev) // CBehaviorController::OnShow: music only for a replacing scene (+37 == 0)
 		return;
 	for (int i = 0; i < g_ngi->_currSoundListCount; ++i) {

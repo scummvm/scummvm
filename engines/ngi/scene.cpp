@@ -30,6 +30,7 @@
 #include "ngi/objects.h"
 #include "ngi/behavior.h"
 #include "ngi/ngiarchive.h"
+#include "ngi/input.h"
 #include "ngi/statics.h"
 #include "ngi/messages.h"
 #include "ngi/physics.h"
@@ -133,7 +134,7 @@ void NGIEngine::pushScene(int sceneId) {
 	scene->onShow();
 }
 
-// CGame::PopScene (FCBAC): CGame::OnMouseMove with the cursor, CRender::SetSrcRect are not ported
+// CGame::PopScene (FCBAC): CRender::SetSrcRect is not ported
 void NGIEngine::popScene() {
 	Scene *scene = getCurrentScene();
 	if (!scene || _sceneStack.size() < 2) {
@@ -146,6 +147,10 @@ void NGIEngine::popScene() {
 	scene->onHide();
 	_soundManager.stopInScene(scene->_sceneId);
 	_sceneStack.pop_back();
+	// CGame::OnMouseMove with the cursor (the scene position goes in as the screen one)
+	getCurrentScene()->onMouseMove(0, _inputController->_hotSceneX, _inputController->_hotSceneY);
+	if (isInventoryEnabled())
+		_inventory->onMouseMove(0, _inputController->_hotSceneX, _inputController->_hotSceneY);
 	getCurrentScene()->resetCurrLoadingObj();
 	if (!getCurrentScene()->isSoundPaused())
 		_soundManager.resumeInScene(getCurrentScene()->_sceneId);
@@ -1197,9 +1202,11 @@ uint Scene::unloadAdditional() {
 // CScene::OnShow (the parts that are ported): the controller, the behaviors
 void Scene::onShow() {
 	if (_behaviorController)
-		_behaviorController->onShow(*this);
+		_behaviorController->attachAnimations(*this);
 	if (_controller)
 		_controller->onShow();
+	if (_behaviorController)
+		_behaviorController->onShow(*this);
 }
 
 // CScene::OnHide (the parts that are ported): the controller and the GUI

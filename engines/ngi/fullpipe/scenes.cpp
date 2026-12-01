@@ -674,8 +674,6 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		removeMessageHandler(2, -1);
 		stopAllSounds(Sound::kSpeech);
 		stopAllSounds(Sound::kEffect);
-		if (scene->_behaviorController)
-			scene->_behaviorController->onShow(*scene);
 		_currSoundListCount = 0;
 		if (scene->_soundList)
 			_currSoundList1[_currSoundListCount++] = scene->_soundList.get();
@@ -711,10 +709,15 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		_sceneStack.push_back(scene);
 		scene->_currentEntranceId = entrance._id;
 		FPController &controller = sceneController(*scene);
+		if (scene->_behaviorController)
+			scene->_behaviorController->attachAnimations(*scene);
 		if (scene->_sceneId != SC_INTRO1) {
 			controller.initScene();
 			controller.onShow();
 		}
+		// CScene::OnShow: the behaviors after the controller, with the sound lists of the scene
+		if (scene->_behaviorController)
+			scene->_behaviorController->onShow(*scene);
 		if (_aniMan && scene->_motionController) {
 			scene->_motionController->attachObject(_aniMan);
 			scene->_motionController->activate();

@@ -115,6 +115,7 @@ class BehaviorController : public CObject {
 	/** CBehaviorController::DisableAllMusic: stops the tracks and switches them off */
 	void disableAllMusic();
 	BehaviorAni &addAni(int16 objectId, int16 sceneId, int flags);
+	void attachAnimations(Scene &scene);
 	void onShow(Scene &scene);
 	bool update(uint32 elapsed = 1);
 	/** CBehaviorController::OnSetQueue (F3774) and OnStartQueue (F3564) */
