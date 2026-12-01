@@ -1975,4 +1975,8 @@ namespace NGI {
 #define ANI_SC33_TUMBA 28066
 #define ST_SC33_TUMBA_STATE1 28067
 
+// Android: names of obj.h that the ported controllers use
+#define PIC_INV_STOOL 1785
+#define PIC_INV_BOX 866
+
 #endif /* NGI_CONSTANTS_H */
