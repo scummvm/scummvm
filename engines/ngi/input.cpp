@@ -147,7 +147,7 @@ void CursorController::calcCursorType() {
 	}
 	_objectVisible = scene->isCursorObjectRender(_hotSceneX, _hotSceneY);
 	if (inventory)
-		_objectVisible = _objectVisible && g_ngi->_inventory->Scene::isCursorObjectRender(_hotScreenX, _hotScreenY);
+		_objectVisible = _objectVisible && g_ngi->_inventory->Scene::isCursorObjectRender(_hotSceneX, _hotSceneY);
 }
 
 void CursorController::update(uint32 elapsed) {
