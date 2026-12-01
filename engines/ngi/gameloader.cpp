@@ -586,9 +586,10 @@ bool GameLoader::updateContent(int counterdiff) {
 	if (g_ngi->_currentScene) {
 		if (g_ngi->_gameVersion >= 201509)
 			_inputController->update(counterdiff);
-		bool changed = g_ngi->_currentScene->update(counterdiff);
+		// CGame::UpdateContent: the scene on top of the stack
+		bool changed = (g_ngi->_gameVersion >= 201509 ? g_ngi->getCurrentScene() : g_ngi->_currentScene)->update(counterdiff);
 		if (g_ngi->_gameVersion >= 201509) {
-			// CGame::UpdateContent: the inventory is updated when it is enabled
+			// the inventory is updated when it is enabled
 			if (g_ngi->isInventoryEnabled())
 				changed |= g_ngi->_inventory->update(counterdiff);
 			return changed;

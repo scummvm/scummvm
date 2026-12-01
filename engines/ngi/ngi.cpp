@@ -816,22 +816,20 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 	_mouseVirtY = _mouseScreenPos.y + _sceneRect.top;
 
 	Scene *scene = _currentScene;
-	// Android dialogs are scenes on the stack: while one is on top the scene below does not run
+	// Android dialogs are scenes on the stack: only the scene on top is updated (CGame::UpdateContent)
 	const bool hadDialog = timedUpdates && _sceneStack.size() > 1;
 	const bool hadModal = _modalObject != nullptr || hadDialog;
-	if (hadDialog) {
-		Scene *top = getCurrentScene();
-		top->update(elapsed);
+	if (hadDialog)
 		redraw = true;
-	}
-	if (!hadModal && (timedUpdates || _flgGameIsRunning)) {
+	if (!_modalObject && (timedUpdates || _flgGameIsRunning)) {
 		redraw |= _gameLoader->updateContent(elapsed);
-		if (usesXMLProject() && !isDialogShown() && scene == _currentScene && scene->_sceneId == SC_INTRO1)
-			redraw |= sceneIntro_updateAndroid(elapsed, brightness);
-		if (timedUpdates)
-			processMessages();
-		if (usesXMLProject() && !isDialogShown() && !_gameLoader->_preloadSceneId) {
-			updateSceneLogic(elapsed);
+		if (!hadDialog) {
+			if (usesXMLProject() && scene == _currentScene && scene->_sceneId == SC_INTRO1)
+				redraw |= sceneIntro_updateAndroid(elapsed, brightness);
+			if (timedUpdates)
+				processMessages();
+			if (usesXMLProject() && !_gameLoader->_preloadSceneId)
+				updateSceneLogic(elapsed);
 		}
 	}
 	const bool renderScene = !_modalObject;
