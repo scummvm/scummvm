@@ -1628,9 +1628,12 @@ void AniObject::show1(int x, int y, int movId, int mqId) {
 
 	_statics = mov->_prevStatic;
 
-	const Common::Point point = mov->_prevStatic->getSomeXY();
-	_statics->_x = x - point.x;
-	_statics->_y = y - point.y;
+	// the Android SetStatic reads Statics::_x/_y as offsets: ExecuteCmdShow does not write them
+	if (g_ngi->_gameVersion < 201509) {
+		const Common::Point point = mov->_prevStatic->getSomeXY();
+		_statics->_x = x - point.x;
+		_statics->_y = y - point.y;
+	}
 
 	_statics->_countdown = _statics->_delay;
 
