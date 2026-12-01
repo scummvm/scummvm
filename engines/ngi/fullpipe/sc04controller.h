@@ -116,6 +116,8 @@ public:
 	void putKozawToBottle(AniObject *kozaw, PictureObject *bottle);
 	/** Test mode (--start-movie="ladder=STEP@MS"): ladder queue to the step, like TryLeaveLadder */
 	bool testLadderStep(int step);
+	/** Test mode (plankjump=N): click the plank when the kozawka is at its frame N */
+	bool testPlankJump(int frame);
 	/** Test mode: the ladder exists and the hero stands on it without a queue */
 	bool testLadderReady();
 

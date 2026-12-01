@@ -82,6 +82,7 @@ Common::Array<LadderStep> &ladderSteps() {
 	return list;
 }
 uint g_nextLadderStep = 0;
+int g_plankJump = -1; // plankjump=N: the hero jumps when the kozawka walks at its frame N
 uint32 g_ladderTimer = 0;
 
 Common::String toGameEncoding(const Common::String &utf8) {
@@ -126,6 +127,8 @@ void runSetup() {
 			const int at = value.findFirstOf('@');
 			ladder.delay = at == (int)Common::String::npos ? 0 : atoi(value.substr(at + 1).c_str());
 			ladderSteps().push_back(ladder);
+		} else if (key == "plankjump") {
+			g_plankJump = atoi(value.c_str());
 		} else if (key == "visit") {
 			Common::StringTokenizer scenes(value, ",");
 			while (!scenes.empty())
@@ -307,6 +310,12 @@ void testmode_update(uint32 elapsed) {
 				controller.testLadderStep(step);
 			}
 		}
+	}
+
+	if (g_setupDone && g_plankJump >= 0 && g_ngi->_currentScene && g_ngi->_currentScene->_sceneId == SC_4) {
+		Sc04Controller &controller = static_cast<Sc04Controller &>(sceneController(*g_ngi->_currentScene));
+		if (controller.testPlankJump(g_plankJump))
+			warning("TESTMODE: plank jump");
 	}
 
 	if ((g_setupDone && !g_spot) || !hero || !g_ngi->_currentScene)

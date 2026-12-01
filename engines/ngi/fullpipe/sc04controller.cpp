@@ -902,6 +902,7 @@ void Sc04Controller::doShootKozawka() {
 		}
 		if (_handIsDown && result == 6)
 			result = 7;
+		debugC(1, kDebugInfo, "INFO t %u SHOOTKOZAW frame %d x %d result %d", g_system->getMillis(), kozaw->_movement->_curFrame, x, result);
 		kozaw->stopQueue();
 		kozaw->setStatic(ST_KZW_RIGHT);
 		MessageQueue *queue;
@@ -1008,6 +1009,16 @@ bool Sc04Controller::testLadderStep(int step) {
 	debugC(1, kDebugInfo, "INFO t %u LADDER test: the hero at the step %d goes to the step %d, queue %s", g_system->getMillis(), _ladder->getCurrentStep(hero()), step, queue ? "made" : "none");
 	if (queue)
 		_scene->runQueueObject(queue, hero(), 2);
+	return true;
+}
+
+bool Sc04Controller::testPlankJump(int frame) {
+	AniObject *kozaw = _walkingKozaw;
+	if (!kozaw || !kozaw->_movement || kozaw->_movement->_id != MV_KZW_WALKPLANK || kozaw->_movement->_curFrame < frame)
+		return false;
+	if (!testLadderReady() || !manCanJump())
+		return false;
+	onClickPlank();
 	return true;
 }
 
