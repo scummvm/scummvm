@@ -113,6 +113,7 @@ namespace NGI {
 #define sO_LiftButtons "\xca\xed\xee\xef\xea\xe8 \xeb\xe8\xf4\xf2\xe0"	// "Кнопки лифта"
 #define sO_Carpet_35 "\xca\xee\xe2\xf0\xe8\xea_35"	// "Коврик_35"
 #define sO_Valve_35 "\xca\xf0\xe0\xed_35"	// "Кран_35"
+#define sO_Tap_35 "\xca\xf0\xe0\xed_35"	// "Кран_35"
 #define sO_Cup "\xca\xf0\xf3\xe6\xea\xe0"	// "Кружка"
 #define sO_Mug "\xca\xf0\xf3\xe6\xea\xe0"	// "Кружка"
 #define sO_Cube "\xca\xf3\xe1\xe8\xea"	// "Кубик"

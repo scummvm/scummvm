@@ -88,12 +88,6 @@ public:
 	void onShow() override;
 };
 
-class Sc35Controller : public FPController {
-public:
-	explicit Sc35Controller(int sceneId) : FPController(sceneId) {}
-	void onShow() override;
-};
-
 class Sc37Controller : public FPController {
 public:
 	explicit Sc37Controller(int sceneId) : FPController(sceneId) {}

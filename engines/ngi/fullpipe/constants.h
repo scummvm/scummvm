@@ -1943,4 +1943,9 @@ namespace NGI {
 // Android: names of obj.h that the ported controllers use
 #define ST_LEG_DOWN3 2337
 
+// Android: names of obj.h that the ported controllers use
+#define ST_BTN_UP 600
+#define ANI_FIREFIGHTER 2229
+#define PIC_HELP_9_01 23231
+
 #endif /* NGI_CONSTANTS_H */
