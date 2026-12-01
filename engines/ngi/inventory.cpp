@@ -1157,13 +1157,7 @@ bool Inventory::update(int elapsed) {
 	}
 	for (uint i = _firstVisible; i < _items.size(); i++)
 		_items[i]->onUpdate(elapsed);
-	// CScene::Update: the controller after the objects and the queues
-	if (_controller)
-		_controller->onUpdate(elapsed);
-	const bool changed = updateObjects(elapsed);
-	if (_controller)
-		_controller->onUpdateTop(elapsed);
-	return changed;
+	return Scene::update(elapsed);
 }
 
 // CInventory::RenderBottom (108EA4)
