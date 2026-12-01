@@ -569,16 +569,6 @@ bool NGIEngine::initSceneLogic(Scene *scene, int entranceId) {
 // Android calls the controller's OnUpdate(ms) every frame; the scene handler gets kMsgUpdate
 // with the elapsed milliseconds in _param.
 void NGIEngine::updateSceneLogic(uint32 elapsed) {
-	// CFPController::OnUpdate
-	if (_tremble && _currentScene) {
-		// the hint only shakes when nothing else is going on: the tutorial is completed and none is shown
-		const bool idle = _tutorialManager->isTutorialCompleted() && !isDialogShown();
-		_tremble->onUpdate(elapsed, idle);
-	}
-	if (_taskManager)
-		_taskManager->onUpdate(elapsed);
-	if (_achievementsManager)
-		_achievementsManager->onUpdate(elapsed);
 	testmode_update(elapsed);
 	// CInventoryController::OnUpdate runs the arcade interface
 	if (_arcadeInterface)

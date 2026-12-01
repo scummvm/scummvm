@@ -50,6 +50,7 @@
 #include "ngi/guimanager.h"
 #include "ngi/inventory.h"
 #include "ngi/fullpipe/tremble.h"
+#include "ngi/fullpipe/tutorialmanager.h"
 
 namespace NGI {
 
@@ -540,6 +541,10 @@ void FPController::testScroll() {
 
 // CFPController::OnUpdate, the camera part: every 10 ms UpdateScroll, TestScroll unless touching
 void FPController::onUpdate(uint32 elapsed) {
+	// the hint of the bar shakes when the tutorials are over and the hero can be swiped
+	const bool idle = g_ngi->_tutorialManager->isTutorialCompleted() && !g_ngi->_tutorialManager->findActiveTutorial() && canSwipeMan(0.0f, 0.0f);
+	if (g_ngi->_tremble)
+		g_ngi->_tremble->onUpdate(elapsed, idle);
 	// the time restarts while the hero cannot be swiped (CanSwipeMan(0, 0) is false)
 	g_ngi->_hintManager->onUpdate(elapsed);
 	g_ngi->_noActionLogger->onUpdate(elapsed);
@@ -547,7 +552,10 @@ void FPController::onUpdate(uint32 elapsed) {
 		g_ngi->_noActionLogger->_time = 0;
 	checkTutorial();
 	checkQueues();
-	_elapsed += elapsed;
+	if (!_walkQueue)
+		_swiped = false;
+	if (g_ngi->_sceneStack.size() == 1)
+		_elapsed += elapsed;
 	const int oldX = _scene->_x;
 	const int oldY = _scene->_y;
 	while (_elapsed > 10) {
@@ -562,6 +570,13 @@ void FPController::onUpdate(uint32 elapsed) {
 		g_ngi->_objHelperHint->checkObjHelperHint(_scene);
 	// CExitManager::OnUpdate; the original has no test for a missing hero
 	g_ngi->_exitManager->onUpdate(elapsed, hero() ? hero()->_z : -1000.0f);
+	if (g_ngi->_taskManager)
+		g_ngi->_taskManager->onUpdate(elapsed);
+	if (g_ngi->_achievementsManager)
+		g_ngi->_achievementsManager->onUpdate(elapsed);
+	// the pointer reaction hides when its movement is over
+	if (_react && (_react->_flags & 4) && !_react->_movement)
+		_react->_flags &= ~4;
 	if (_scene->_x != oldX || _scene->_y != oldY) {
 		debugC(2, kDebugSceneLogic, "camera %d -> %d (target %g, follow %d)", oldX, _scene->_x, _targetX, _follow != nullptr);
 		g_ngi->_sceneRect.moveTo(_scene->_x, _scene->_y);
@@ -582,7 +597,6 @@ void FPController::checkQueues() {
 		_lastTargetY = 0;
 		_interactObjectId = 0;
 		_swipeDirection = 0;
-		_swiped = false;
 		// the item that INTERACT_PRESTART kept in the state 1 shows again (+204)
 		if (_interactItemId) {
 			if (InventoryItem *item = g_ngi->_inventory->getItem(_interactItemId))
