@@ -678,9 +678,9 @@ int TutorialController::getCursorType(float x, float y) {
 	return -1;
 }
 
-// CTutorialController::PassMouseActions (1A4854): action 1 move, 2 finger down, 3 finger up;
-// every tutorial has a zone, a touch in it can finish it. From the disassembly (jump table):
-// no zone: FIRST, SEE_TASK, USE_TASK (no pass), SEE_ALL_TASKS, SEE_EGGEATER, LAST (pass)
+// CTutorialController::PassMouseActions (1A4854): action 1 move, 2 finger down, 3 finger up
+// no zone, from the disassembly: FIRST, SEE_TASK, USE_TASK, SEE_INVENTORY, SEE_MAP don't pass;
+// SEE_ALL_TASKS, SEE_EGGEATER, LAST pass
 bool TutorialController::passMouseActions(float x, float y, int action) {
 	const bool pass = passMouseActionsZone(x, y, action);
 	debugC(2, kDebugEvents, "TutorialController::passMouseActions(%g, %g, %d) = %d", x, y, action, pass);
@@ -700,6 +700,9 @@ bool TutorialController::passMouseActionsZone(float x, float y, int action) {
 		return false;
 	if (id == "TUTORIAL_SEE_ALL_TASKS" || id == "TUTORIAL_SEE_EGGEATER" || id == "TUTORIAL_LAST")
 		return true;
+	// 1A4A7E..1A4B68: both jump to 1A4D64 (return 0), only the bubble button counts
+	if (id == "TUTORIAL_SEE_INVENTORY" || id == "TUTORIAL_SEE_MAP")
+		return false;
 
 	Scene *scene = g_ngi->getSceneInStack(0);
 	if (id == "TUTORIAL_MOVE_MAN") {
