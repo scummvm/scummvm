@@ -119,10 +119,10 @@ void Sc15Controller::onHide() {
 
 // CSc15Controller::GetCursorType (17B684): the lift buttons, the left pipe
 int Sc15Controller::getCursorType(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	if (g_ngi->lift().getCursorType(x, y))
 		return 116;
+	if (!controllerRunsSceneLogic())
+		return FPController::getCursorType(x, y);
 	if (g_ngi->_inputController->isObjectHit(PIC_SC15_LTRUBA))
 		return 3;
 	return FPController::getCursorType(x, y);
@@ -142,8 +142,6 @@ void Sc15Controller::onUpdate(uint32 elapsed) {
 
 // CSc15Controller::OnMouseLKeyDown (17B72C)
 bool Sc15Controller::onMouseLKeyDown(uint32 id, float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::onMouseLKeyDown(id, x, y);
 	if (FPController::onMouseLKeyDown(id, x, y))
 		return true;
 	return g_ngi->lift().onButtonDown(x, y);
@@ -151,8 +149,6 @@ bool Sc15Controller::onMouseLKeyDown(uint32 id, float x, float y) {
 
 // CSc15Controller::OnMouseLKeyUp (17B748)
 bool Sc15Controller::onMouseLKeyUp(uint32 id, float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::onMouseLKeyUp(id, x, y);
 	if (FPController::onMouseLKeyUp(id, x, y))
 		return true;
 	return g_ngi->lift().onButtonUp(x, y);

@@ -724,10 +724,10 @@ void Sc14Controller::onKeyUp(uint32 key) {
 
 // CSc14Controller::GetCursorType (17A738): the lift; the drag cursor while the arcade runs
 int Sc14Controller::getCursorType(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	if (g_ngi->lift().getCursorType(x, y))
 		return 116;
+	if (!controllerRunsSceneLogic())
+		return FPController::getCursorType(x, y);
 	if (!_arcadeRunning)
 		return FPController::getCursorType(x, y);
 	if (_manKicking)
@@ -764,7 +764,7 @@ void Sc14Controller::onUpdate(uint32 elapsed) {
 // CSc14Controller::OnMouseLKeyDown (17A828): takes the hero; before the arcade: plank (x 1237)
 bool Sc14Controller::onMouseLKeyDown(uint32 id, float x, float y) {
 	if (!controllerRunsSceneLogic())
-		return FPController::onMouseLKeyDown(id, x, y);
+		return g_ngi->lift().onButtonDown(x, y) || FPController::onMouseLKeyDown(id, x, y);
 
 	bool handled = false;
 	if (_arcadeRunning) {
@@ -797,7 +797,7 @@ bool Sc14Controller::onMouseLKeyDown(uint32 id, float x, float y) {
 // a tap at the grandma's ball takes it; lift buttons
 bool Sc14Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 	if (!controllerRunsSceneLogic())
-		return FPController::onMouseLKeyUp(id, x, y);
+		return g_ngi->lift().onButtonUp(x, y) || FPController::onMouseLKeyUp(id, x, y);
 
 	_touching = false;
 	MotionController *motion = _scene->_motionController.get();

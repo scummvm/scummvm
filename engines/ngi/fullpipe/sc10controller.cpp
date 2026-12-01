@@ -138,10 +138,10 @@ void Sc10Controller::onShow() {
 
 // CSc10Controller::GetCursorType (173F0C): the lift buttons, the gum (the blower must be blowing)
 int Sc10Controller::getCursorType(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	if (g_ngi->lift().getCursorType(x, y))
 		return 116;
+	if (!controllerRunsSceneLogic())
+		return FPController::getCursorType(x, y);
 	if ((g_ngi->_inputController->isObjectHit(_gum) || g_ngi->_inputController->isObjectHit(_pack)) && _gumEnabled)
 		return !canTakeGum() + 118;
 	return FPController::getCursorType(x, y);
@@ -149,8 +149,6 @@ int Sc10Controller::getCursorType(float x, float y) {
 
 // CSc10Controller::OnMouseLKeyDown (173F72)
 bool Sc10Controller::onMouseLKeyDown(uint32 id, float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::onMouseLKeyDown(id, x, y);
 	if (FPController::onMouseLKeyDown(id, x, y))
 		return true;
 	return g_ngi->lift().onButtonDown(x, y);
@@ -158,8 +156,6 @@ bool Sc10Controller::onMouseLKeyDown(uint32 id, float x, float y) {
 
 // CSc10Controller::OnMouseLKeyUp (173F8E)
 bool Sc10Controller::onMouseLKeyUp(uint32 id, float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::onMouseLKeyUp(id, x, y);
 	if (FPController::onMouseLKeyUp(id, x, y))
 		return true;
 	return g_ngi->lift().onButtonUp(x, y);

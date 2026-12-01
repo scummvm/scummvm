@@ -131,8 +131,6 @@ public:
 	void checkQueues();
 	bool canInterruptManQueue() const;
 	bool moveBorders(float x, float y);
-	/** Tap on the lift door or its areas opens the button panel (CLift::OnButtonUp in the original) */
-	bool tapOnLift(float x, float y);
 	void calcFinPoint(float &x, float &y);
 	void initBorders();
 	/** CFPController::MctlStartMove */

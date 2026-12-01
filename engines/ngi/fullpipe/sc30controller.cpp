@@ -106,10 +106,10 @@ void Sc30Controller::onShow() {
 
 // CSc30Controller::GetCursorType (18FC50)
 int Sc30Controller::getCursorType(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	if (g_ngi->lift().getCursorType(x, y))
 		return 116;
+	if (!controllerRunsSceneLogic())
+		return FPController::getCursorType(x, y);
 	if (g_ngi->_inputController->isObjectHit(PIC_SC30_LTRUBA))
 		return 3;
 	return FPController::getCursorType(x, y);
@@ -122,8 +122,6 @@ void Sc30Controller::onUpdate(uint32 elapsed) {
 
 // CSc30Controller::OnMouseLKeyDown (18FCC8)
 bool Sc30Controller::onMouseLKeyDown(uint32 id, float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::onMouseLKeyDown(id, x, y);
 	if (FPController::onMouseLKeyDown(id, x, y))
 		return true;
 	return g_ngi->lift().onButtonDown(x, y);
@@ -131,8 +129,6 @@ bool Sc30Controller::onMouseLKeyDown(uint32 id, float x, float y) {
 
 // CSc30Controller::OnMouseLKeyUp (18FCE4)
 bool Sc30Controller::onMouseLKeyUp(uint32 id, float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::onMouseLKeyUp(id, x, y);
 	if (FPController::onMouseLKeyUp(id, x, y))
 		return true;
 	return g_ngi->lift().onButtonUp(x, y);

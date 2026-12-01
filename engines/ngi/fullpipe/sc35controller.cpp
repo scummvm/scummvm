@@ -184,10 +184,10 @@ void Sc35Controller::onHide() {
 
 // CSc35Controller::GetCursorType (1942BA)
 int Sc35Controller::getCursorType(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	if (g_ngi->lift().getCursorType(x, y))
 		return 116;
+	if (!controllerRunsSceneLogic())
+		return FPController::getCursorType(x, y);
 	return FPController::getCursorType(x, y);
 }
 
@@ -229,8 +229,6 @@ void Sc35Controller::onUpdate(uint32 elapsed) {
 
 // CSc35Controller::OnMouseLKeyDown (194440)
 bool Sc35Controller::onMouseLKeyDown(uint32 id, float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::onMouseLKeyDown(id, x, y);
 	if (FPController::onMouseLKeyDown(id, x, y))
 		return true;
 	return g_ngi->lift().onButtonDown(x, y);
@@ -238,8 +236,6 @@ bool Sc35Controller::onMouseLKeyDown(uint32 id, float x, float y) {
 
 // CSc35Controller::OnMouseLKeyUp (19445C)
 bool Sc35Controller::onMouseLKeyUp(uint32 id, float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::onMouseLKeyUp(id, x, y);
 	if (FPController::onMouseLKeyUp(id, x, y))
 		return true;
 	return g_ngi->lift().onButtonUp(x, y);

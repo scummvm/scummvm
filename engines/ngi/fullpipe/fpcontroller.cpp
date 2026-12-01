@@ -880,10 +880,6 @@ bool FPController::onMouseLKeyUp(uint32 id, float x, float y) {
 	_touching = false;
 	_dragged = false;
 
-	// the lift panel (the original: in the controllers of the scenes with a lift, after this)
-	if (!_swiped && !handled && tapOnLift(x, y))
-		return true;
-
 	MotionController *controller = _scene->_motionController.get();
 	if (!_swiped && !handled && controller && controller->_isEnabled) {
 		if (!cursor->getObject()) {
@@ -911,12 +907,6 @@ bool FPController::onMouseLKeyUp(uint32 id, float x, float y) {
 		}
 	}
 	return handled;
-}
-
-// CLift::OnButtonUp for all scenes (the original: the controllers of the scenes with a lift)
-bool FPController::tapOnLift(float x, float y) {
-	GameObject *target = _scene->findGameObjectAtPos((int)x, (int)y);
-	return target && g_ngi->isAndroidFullPipe() && (target->_id == ANI_LIFT || (target->_id >= 23116 && target->_id <= 23125)) && g_ngi->lift().onButtonUp(target);
 }
 
 // CFPController::OnMessage; not ported: INVENTORY_ITEM_INC / DEC_COUNTER, CHEATER_*, the tutorial

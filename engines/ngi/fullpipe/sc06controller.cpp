@@ -893,7 +893,7 @@ bool Sc06Controller::onMouseLKeyDown(uint32 id, float x, float y) {
 // CSc06Controller::OnMouseLKeyUp (16DA4E)
 bool Sc06Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 	if (!controllerRunsSceneLogic())
-		return FPController::onMouseLKeyUp(id, x, y);
+		return g_ngi->lift().onButtonUp(x, y) || FPController::onMouseLKeyUp(id, x, y);
 
 	bool result;
 	bool onBall = false;
@@ -925,10 +925,10 @@ bool Sc06Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 
 // CSc06Controller::GetCursorType (16DAE4): lift, then the aim cursor over hero or ball
 int Sc06Controller::getCursorType(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	if (g_ngi->lift().getCursorType(x, y))
 		return 116;
+	if (!controllerRunsSceneLogic())
+		return FPController::getCursorType(x, y);
 	if (!_arcadeRunning)
 		return FPController::getCursorType(x, y);
 	if (_aiming)

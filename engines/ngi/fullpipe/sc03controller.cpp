@@ -137,10 +137,10 @@ void Sc03Controller::onRender(Common::Point scroll) {
 
 // CSc03Controller::GetCursorType (164474): the lift buttons have their own cursor
 int Sc03Controller::getCursorType(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	if (g_ngi->lift().getCursorType(x, y))
 		return 116;
+	if (!controllerRunsSceneLogic())
+		return FPController::getCursorType(x, y);
 	return FPController::getCursorType(x, y);
 }
 
