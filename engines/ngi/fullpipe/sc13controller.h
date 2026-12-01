@@ -32,6 +32,7 @@ public:
 	explicit Sc13Controller(int sceneId);
 	~Sc13Controller() override;
 
+	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	int getCursorType(float x, float y) override;
 	bool onMouseLKeyUp(uint32 id, float x, float y) override;
