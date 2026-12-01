@@ -1979,4 +1979,8 @@ namespace NGI {
 #define PIC_INV_STOOL 1785
 #define PIC_INV_BOX 866
 
+// Android: names of obj.h that the ported controllers use
+#define ANI_BOARD_34 2506
+#define ST_BRD34_RIGHT 2509
+
 #endif /* NGI_CONSTANTS_H */
