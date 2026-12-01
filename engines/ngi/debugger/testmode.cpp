@@ -72,6 +72,7 @@ Common::Array<int> &visits() { // function-local statics: no global destructors
 }
 uint g_nextVisit = 0;
 uint32 g_visitTimer = 0;
+uint32 g_firstVisit = 7000; // visitdelay=MS: the wait before the first visit
 struct LadderStep {
 	int step;
 	uint32 delay;
@@ -129,6 +130,8 @@ void runSetup() {
 			ladderSteps().push_back(ladder);
 		} else if (key == "plankjump") {
 			g_plankJump = atoi(value.c_str());
+		} else if (key == "visitdelay") {
+			g_firstVisit = atoi(value.c_str());
 		} else if (key == "visit") {
 			Common::StringTokenizer scenes(value, ",");
 			while (!scenes.empty())
@@ -289,7 +292,7 @@ void testmode_update(uint32 elapsed) {
 
 	if (g_setupDone && g_nextVisit < visits().size()) {
 		g_visitTimer += elapsed;
-		if (g_visitTimer >= 7000) {
+		if (g_visitTimer >= (g_nextVisit == 0 ? g_firstVisit : 7000)) {
 			g_visitTimer = 0;
 			const int sceneId = g_ngi->convertScene(visits()[g_nextVisit++]);
 			warning("TESTMODE: visit scene %d", sceneId);
