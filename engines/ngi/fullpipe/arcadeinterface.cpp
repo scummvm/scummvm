@@ -128,11 +128,12 @@ void ArcadeInterface::render(Common::Point scroll) {
 
 	for (int i = 0; i < _total; i++) {
 		PictureObject *icon = i < _active ? _full : _passive;
-		if (!icon || !icon->_picture)
+		if (!icon)
 			continue;
 		const float x = (_x - _offsetX) - scroll.x + i * _stepX;
 		const float y = (_y - _offsetY) - scroll.y + i * _stepY;
-		icon->_picture->blitTo(g_ngi->_backgroundSurface, Common::Point((int)x, (int)y));
+		// CArcadeInterface::Render (146768): CVisibleObject::RenderAtPos loads the texture
+		icon->renderAtPos((int)x, (int)y);
 	}
 }
 
