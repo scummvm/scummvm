@@ -25,6 +25,7 @@
 #include "ngi/objects.h"
 #include "ngi/gfx.h"
 #include "ngi/statics.h"
+#include "ngi/vector2.h"
 
 namespace NGI {
 
@@ -68,18 +69,24 @@ public:
 /** Android CHitregionObject: XML HITREGION: the clickable region of an object */
 class HitregionObject {
 public:
-	HitregionObject();
-	HitregionObject(GameObject *arg2);
-	HitregionObject(HitregionObject *arg2);
+	HitregionObject(GameObject *owner);
+	HitregionObject(HitregionObject *src);
 	virtual ~HitregionObject() {}
 	void setXmlData(void *arg2); // 104B14
 	void getXmlData(int *arg2, int arg3); // 104B88
-	HitregionObject *calcPos(int arg2); // 104CC4
-	HitregionObject *calcSize(float arg2, int arg3); // 104D04
-	bool hit(float arg2, float arg3); // 104D64
-	HitregionObject *getCenter(int arg2); // 104DD4
+	Vector2 calcPos() const; // 104CC4
+	Vector2 calcSize() const; // 104D04
+	bool hit(float x, float y) const; // 104D64
+	Vector2 getCenter() const; // 104DD4
 	void renderDbg(float arg2, float arg3); // 104E1C
-	void init(void *arg2); // 104EDC
+	void init(const Common::StringMap &values); // 104EDC
+
+	GameObject *_owner = nullptr;
+	float _left = 0;
+	float _top = 0;
+	float _right = 0;
+	float _bottom = 0;
+	bool _rect = false; // XML type "rect"
 };
 
 /** Android CVisComposition: several visible objects moved together */

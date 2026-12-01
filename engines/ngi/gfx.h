@@ -176,6 +176,8 @@ class BigPicture : public Texture {
 	void render(int x, int y, int style, int angle) override;
 };
 
+class HitregionObject;
+
 class GameObject : public CObject {
   public:
 	int16 _copyId;
@@ -198,10 +200,12 @@ class GameObject : public CObject {
 	float _windowBottom = 1.0f;
 	int _hitAlpha = 128; // XML hitAlpha: the alpha above which a pixel counts as hit
 	int _filter = 0; // XML filter (0 nearest, 2 linear), no meaning for the software renderer
+	HitregionObject *_hitregion = nullptr; // +108 of CVisibleObject, the XML HITREGION child
 
   public:
 	GameObject();
 	GameObject(GameObject *src);
+	~GameObject() override;
 
 	virtual Common::String toXML();
 	bool load(MfcArchive &file) override;

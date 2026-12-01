@@ -26,6 +26,7 @@
 #include "ngi/modal.h"
 #include "ngi/statics.h"
 #include "ngi/scene.h"
+#include "ngi/sceneobjects.h"
 #include "ngi/interaction.h"
 #include "ngi/gameloader.h"
 
@@ -285,6 +286,14 @@ GameObject::GameObject(GameObject *src) {
 	_windowBottom = src->_windowBottom;
 	_hitAlpha = src->_hitAlpha;
 	_filter = src->_filter;
+	if (src->_hitregion) {
+		_hitregion = new HitregionObject(src->_hitregion);
+		_hitregion->_owner = this;
+	}
+}
+
+GameObject::~GameObject() {
+	delete _hitregion;
 }
 
 // Top left and size of the texture of a picture or the current animation phase, as in

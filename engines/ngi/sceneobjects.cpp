@@ -116,16 +116,18 @@ void *Selection::update(uint32 arg2) {
 	return nullptr;
 }
 
-HitregionObject::HitregionObject() {
-	stub("HitregionObject::HitregionObject");
+HitregionObject::HitregionObject(GameObject *owner) : _owner(owner) {
 }
 
-HitregionObject::HitregionObject(GameObject *arg2) {
-	stub("HitregionObject::HitregionObject");
-}
-
-HitregionObject::HitregionObject(HitregionObject *arg2) {
-	stub("HitregionObject::HitregionObject");
+HitregionObject::HitregionObject(HitregionObject *src) {
+	if (src) {
+		_owner = src->_owner;
+		_left = src->_left;
+		_top = src->_top;
+		_right = src->_right;
+		_bottom = src->_bottom;
+		_rect = src->_rect;
+	}
 }
 
 void HitregionObject::setXmlData(void *arg2) {
@@ -136,32 +138,57 @@ void HitregionObject::getXmlData(int *arg2, int arg3) {
 	stub("HitregionObject::getXmlData");
 }
 
-HitregionObject *HitregionObject::calcPos(int arg2) {
-	stub("HitregionObject::calcPos");
-	return nullptr;
+Vector2 HitregionObject::calcPos() const {
+	Vector2 pos;
+	pos.x = 0;
+	pos.y = 0;
+	if (_owner && _rect) {
+		const Common::Point topLeft = _owner->getPosition();
+		pos.x = (float)topLeft.x + _left * _owner->_scaleX;
+		pos.y = (float)topLeft.y + _top * _owner->_scaleY;
+	}
+	return pos;
 }
 
-HitregionObject *HitregionObject::calcSize(float arg2, int arg3) {
-	stub("HitregionObject::calcSize");
-	return nullptr;
+Vector2 HitregionObject::calcSize() const {
+	Vector2 size;
+	size.x = 0;
+	size.y = 0;
+	if (_owner && _rect) {
+		const Common::Point ownerSize = _owner->getSize();
+		size.x = (float)ownerSize.x + (_right - _left) * _owner->_scaleX;
+		size.y = (float)ownerSize.y + (_bottom - _top) * _owner->_scaleY;
+	}
+	return size;
 }
 
-bool HitregionObject::hit(float arg2, float arg3) {
-	stub("HitregionObject::hit");
-	return false;
+bool HitregionObject::hit(float x, float y) const {
+	const Vector2 pos = calcPos();
+	const Vector2 size = calcSize();
+	const float dx = x - pos.x;
+	const float dy = y - pos.y;
+	return dx >= 0 && dy >= 0 && dx < size.x && dy < size.y;
 }
 
-HitregionObject *HitregionObject::getCenter(int arg2) {
-	stub("HitregionObject::getCenter");
-	return nullptr;
+Vector2 HitregionObject::getCenter() const {
+	const Vector2 pos = calcPos();
+	const Vector2 size = calcSize();
+	Vector2 center;
+	center.x = pos.x + size.x * 0.5f;
+	center.y = pos.y + size.y * 0.5f;
+	return center;
 }
 
 void HitregionObject::renderDbg(float arg2, float arg3) {
 	stub("HitregionObject::renderDbg");
 }
 
-void HitregionObject::init(void *arg2) {
-	stub("HitregionObject::init");
+void HitregionObject::init(const Common::StringMap &values) {
+	_right = strtof(values.getValOrDefault("right").c_str(), nullptr);
+	_left = strtof(values.getValOrDefault("left").c_str(), nullptr);
+	_top = strtof(values.getValOrDefault("top").c_str(), nullptr);
+	_bottom = strtof(values.getValOrDefault("bottom").c_str(), nullptr);
+	_rect = values.getValOrDefault("type") == "rect";
 }
 
 VisComposition::VisComposition() {

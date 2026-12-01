@@ -20,6 +20,7 @@
  */
 
 #include "ngi/ngi.h"
+#include "ngi/sceneobjects.h"
 #include "ngi/behavior.h"
 #include "ngi/input.h"
 #include "ngi/interaction.h"
@@ -221,8 +222,9 @@ void Sc13Controller::onShow() {
 
 	g_ngi->_help->setChapter(4);
 	g_ngi->_chapterManager->setActiveChapter(4);
-	// the hit region of ANI_HANDLE_L (its top is set to -27) is not supported for animations
-	warnOnce("CSc13Controller::OnShow: the hit region (top -27) of ANI_HANDLE_L is not ported");
+	AniObject *handleL = _scene->findAniObjectById(ANI_HANDLE_L, 0);
+	if (handleL && handleL->_hitregion)
+		handleL->_hitregion->_top = -27;
 	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
 		g_ngi->_taskManager->activateTask("OPEN_BRIDGE_SC13");
 		g_ngi->_chapterManager->showChapterDialog("CHAPTER_4", true);

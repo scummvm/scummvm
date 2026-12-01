@@ -1708,6 +1708,14 @@ private:
 			node->layout = _XMLkeys;
 			return true;
 		}
+		if (parent->name == "OLDANI" && node->name == "HITREGION") {
+			// CVisibleObject::Init: CHitregionObject::Init
+			AniObject *animation = _scene._aniObjects.back();
+			animation->_hitregion = new HitregionObject(animation);
+			animation->_hitregion->init(node->values);
+			node->layout = _XMLkeys;
+			return true;
+		}
 		if (parent->name == "INTERACTIONS") {
 			node->layout = _XMLkeys;
 			_interaction = nullptr;

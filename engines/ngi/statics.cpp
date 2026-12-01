@@ -26,6 +26,7 @@
 #include "ngi/objects.h"
 #include "ngi/ngiarchive.h"
 #include "ngi/statics.h"
+#include "ngi/sceneobjects.h"
 #include "ngi/behavior.h"
 #include "ngi/preloadmanager.h"
 #include "ngi/messages.h"
@@ -472,6 +473,8 @@ Movement *AniObject::getMovementByName(const Common::String &name) {
 
 bool AniObject::hit(int x, int y) {
 	if (g_ngi->usesXMLProject()) {
+		if (_hitregion)
+			return _hitregion->hit((float)x, (float)y);
 		Phase *phase = _movement ? _movement->_curPhase : _statics;
 		if (!phase)
 			return false;
