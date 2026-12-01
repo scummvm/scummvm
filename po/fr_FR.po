@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: ScummVM 1.8.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
 "POT-Creation-Date: 2026-12-01 00:03+0000\n"
-"PO-Revision-Date: 2026-11-23 04:39+0000\n"
+"PO-Revision-Date: 2026-12-01 12:39+0000\n"
 "Last-Translator: Purple T <ZEONK@hotmail.com>\n"
 "Language-Team: French <https://translations.scummvm.org/projects/scummvm/"
 "scummvm/fr/>\n"
@@ -13078,8 +13078,6 @@ msgid "Confirm the selected save / new save name"
 msgstr "Valider la sauvegarde sélectionnée / le nouveau nom"
 
 #: engines/ngi/metaengine.cpp:80
-#, fuzzy
-#| msgid "Widescreen mod"
 msgid "Widescreen mode"
 msgstr "Mode Ecran large"
 
@@ -13088,6 +13086,8 @@ msgid ""
 "Show a 16:9 screen with more of the scenery on both sides instead of the 4:3 "
 "game area"
 msgstr ""
+"Affiche un écran 16:9 avec davantage de décor des deux côtés au lieu de "
+"l’aire de jeu en 4:3"
 
 #: engines/ngi/metaengine.cpp:155
 msgid "Credits keymappings"
