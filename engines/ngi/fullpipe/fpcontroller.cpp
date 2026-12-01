@@ -309,7 +309,7 @@ void FPController::execCmdScroll(Command *cmd) {
 			y = sceneSize.y - viewHeight;
 	}
 
-	if (boolParam(cmd, "scroll") && _scene == g_ngi->_currentScene) {
+	if (boolParam(cmd, "scroll")) {
 		// the camera moves towards the point (+52/+56), 3 pixels every 10 ms, see updateCamera
 		scrollTo(x - _scene->_x, y - _scene->_y);
 	} else {
@@ -803,8 +803,6 @@ bool FPController::tryStartInteractMan() {
 
 // CFPController::TestSwipe
 void FPController::testSwipe() {
-	if (_scene->_sceneId != g_ngi->_currentScene->_sceneId)
-		return;
 	if (!canSwipeMan(cursorX(), cursorY()))
 		return;
 	if (!hero())
