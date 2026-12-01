@@ -74,7 +74,7 @@ struct GameIdToType {
 };
 
 static const GameIdToType gameIdToType[] = {
-	{"vampire", kGameTypeVampire },
+	{"vampirediaries", kGameTypeVampire },
 	{ "nancy1", kGameTypeNancy1 },
 	{ "nancy2", kGameTypeNancy2 },
 	{ "nancy3", kGameTypeNancy3 },
