@@ -181,6 +181,8 @@ class Movement : public GameObject {
 	void setFrame(int frame, bool mirror);
 	void gotoFirstFrame();
 	void setLast();
+	/** CMovement::Stop (EEE70); width and height: the size of the end statics */
+	void stop(Common::Point &topLeft, float width, float height, float scaleX, float scaleY, float rotation, bool mirror);
 
 	/** CMovement::Load and Unload (Android): returns the size loaded / freed (a quarter for "dxt") */
 	uint load();
@@ -276,10 +278,10 @@ public:
 
 	void setTargetFrame(int val) { _targetFrame = val; }
 	void adjustSomeXY();
-	void stopCutMovement(const Common::Point &pending);
-	/** CAniObject::StopMovementToPrev (F10F4); `exact` is the original way, not the default:
-	 *  it moved the tutorial man by 440 pixels (movement 11015) */
-	void stopMovementToPrev(bool keepSounds, bool exact = false);
+	/** CAniObject::StopMovementToPrev (F10F4) */
+	void stopMovementToPrev(bool keepSounds);
+	/** CAniObject::SetReverse (F10BE): the stop frame (CMovement +92) is mirrored too */
+	void setReverse(bool reverse);
 
 	/** CAniObject::StartMovement (F0D46); cycled, reverse, startFrame are START_MOVEMENT attributes */
 	bool startMovement(int movementId, int messageQueueId, int dynPhaseIdx, bool mirror = false, bool cycled = false, bool reverse = false, int startFrame = -1);
@@ -308,6 +310,10 @@ public:
 	void updateStepPos();
 	/** CAniObject::StopMovement(bool) (F0F28); keepSounds skips sounds and phase commands */
 	void stopMovement(bool keepSounds = false);
+	/** CAniObject::StopMovement (F0F28), run by stopMovement from the 2015 build on */
+	void stopMovementAndroid(bool keepSounds);
+	/** CMovement +92: the last frame that the running movement shows */
+	int movementStopFrame() const;
 	/** CAniObject::IsSlidingEnd (F0EEE); the end point test for cycled movements is not ported */
 	bool isSlidingEnd(float endX, float endY) const;
 	Common::Point *calcNextStep(Common::Point *point);

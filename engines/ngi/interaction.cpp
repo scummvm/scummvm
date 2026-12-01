@@ -830,9 +830,7 @@ void Interact::run(Scene *scene) {
 				curFrame, (int)movement->_phases.size(), ani->_x, ani->_y, ani->getCenter().x, ani->getCenter().y);
 			fromStatics = movement->_nextStatic->_staticsId;
 			const bool mirror = (ani->_flags & 8) != 0;
-			if (movement->_reverse)
-				warning("STUB/untested: CInteract::Run: a movement that plays backwards is stopped by the engine's StopMovementToPrev (the reverse flag of the original is not toggled)");
-			ani->stopMovementToPrev(false, true);
+			ani->stopMovementToPrev(false);
 			restart = new Command(ani->_id, kCmdStartMovement, movement->_id, 0, 0, 0, 1, 0, 0, 0);
 			restart->_param = ani->_copyId;
 			restart->_mirror = mirror;
