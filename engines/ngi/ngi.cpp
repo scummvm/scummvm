@@ -335,8 +335,8 @@ bool NGIEngine::handleGuiEvent(const Common::Event &event) {
 		_touchDown = false;
 	if (event.type == Common::EVENT_SCREEN_CHANGED) {
 		return true;
-	} else if (_sceneStack.size() > 1) {
-		// the dialogs of the Android build are scenes on the stack (CGame::OnMouse*)
+	} else if (_sceneStack.size() > 1 || (usesXMLProject() && _gameVersion >= 201509 && !_modalObject)) {
+		// CGame::OnMouse*: the current scene gets the event, the dialogs are scenes on the stack too
 		return handleSceneStackEvent(event);
 	} else if (_modalObject) {
 		const bool back = (event.type == Common::EVENT_KEYUP &&

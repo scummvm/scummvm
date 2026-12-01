@@ -206,6 +206,19 @@ bool NGIEngine::handleSceneStackEvent(const Common::Event &event) {
 	case Common::EVENT_MOUSEMOVE:
 		handled = scene->onMouseMove(0, event.mouse.x, event.mouse.y);
 		break;
+	case Common::EVENT_KEYDOWN:
+	case Common::EVENT_KEYUP:
+		// CScene::OnKeyDown / OnKeyUp / OnChar: the GUI elements only
+		if (scene->_guiManager) {
+			if (event.type == Common::EVENT_KEYUP) {
+				scene->_guiManager->onKeyUp(event.kbd.keycode);
+			} else {
+				scene->_guiManager->onKeyDown(event.kbd.keycode);
+				if (event.kbd.ascii)
+					scene->_guiManager->onChar(event.kbd.ascii);
+			}
+		}
+		return false;
 	case Common::EVENT_CUSTOM_ENGINE_ACTION_END:
 		if (event.customType == kActionCloseDialog)
 			scene->onKeyUp(4); // AKEYCODE_BACK
@@ -1264,9 +1277,9 @@ bool Scene::onMouseMove(uint32 id, float x, float y) {
 	if (!_controller || !_controller->onMouseMoveTop(id, sceneX, sceneY)) {
 		if (_guiManager)
 			_guiManager->onMouseMove(Common::Point(x, y));
-		if (_controller)
-			_controller->onMouseMove(id, sceneX, sceneY);
 	}
+	if (_controller)
+		_controller->onMouseMove(id, sceneX, sceneY);
 	return false;
 }
 
