@@ -174,13 +174,13 @@ void Scene5140::updateIntroduction() {
 		intro.frame = intro.lastFrame = kBrianTalkFrames[kBrianMariola];
 	}
 	const bool farewell = intro.phase == BusIntroduction::kFarewell;
-	const bool demoFarewell = farewell && _game == kRunawayCabinDemo;
+	const bool demoFarewell = farewell && _game == kRunawayCabinDemo && !_restoredContent;
 	const IntroductionLine *lines = demoFarewell ? kDemoFarewell : farewell ? kFarewell : kIntroduction;
 	const uint count = demoFarewell ? ARRAYSIZE(kDemoFarewell) : farewell ? ARRAYSIZE(kFarewell) : ARRAYSIZE(kIntroduction);
 	if (intro.nextLine == count) {
 		if (farewell) {
 			_roomAction = 0;
-			if (demoFarewell) {
+			if (_game == kRunawayCabinDemo) {
 				_chapterComplete = true;
 			} else {
 				leaveDesertRoom(5060);
@@ -221,8 +221,8 @@ bool Scene5140::updateCustomSequence() {
 }
 
 void Scene5140::finishCustomFilm() {
-	// The French demo returns with three lines from stage 506, then ends.
-	if (_game == kRunawayCabinDemo && !_text.loadStage("RESOURCE.003", "Runaway demo farewell", 506))
+	// The original French demo replaces the farewell with three lines from stage 506.
+	if (_game == kRunawayCabinDemo && !_restoredContent && !_text.loadStage("RESOURCE.003", "Runaway demo farewell", 506))
 		error("Cannot load Runaway demo farewell");
 	updateIntroduction();
 }
