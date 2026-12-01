@@ -1995,4 +1995,12 @@ namespace NGI {
 #define ST_SC18_BOARD_STATE1 28064
 #define ST_CDI_SUGAR 1532
 
+// Android: names of obj.h that the ported controllers use
+#define PIC_INV_BOARD 1245
+#define PIC_INV_BROOM 1783
+#define PIC_INV_SWAB 1923
+#define PIC_INV_LOPAT 1924
+#define PIC_HELP_6_01 23220
+#define SND_MUS_2 63279
+
 #endif /* NGI_CONSTANTS_H */

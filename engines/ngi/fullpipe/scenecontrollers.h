@@ -34,12 +34,6 @@ public:
 	void onShow() override;
 };
 
-class Sc25Controller : public FPController {
-public:
-	explicit Sc25Controller(int sceneId) : FPController(sceneId) {}
-	void onShow() override;
-};
-
 } // End of namespace NGI
 
 #endif // NGI_FULLPIPE_SCENECONTROLLERS_H
