@@ -1926,4 +1926,9 @@ namespace NGI {
 #define QU_SC16_GIRLDRINK 63314
 #define ST_GRL_POPA 3277
 
+// Android: names of obj.h that the ported controllers use
+#define ANI_CLEANERS 1767
+#define ST_CLN_STAND 1769
+#define ANI_HAMMER38 2194
+
 #endif /* NGI_CONSTANTS_H */
