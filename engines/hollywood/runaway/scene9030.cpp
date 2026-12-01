@@ -71,7 +71,7 @@ const RunawayRoom kRunawayScene9030 = {
 namespace Runaway {
 
 Scene9030::Scene9030(RunawayAudio &audio, RunawayInventory &, const RunawayStrings &strings, RunawayGameType) :
-	_audio(audio), _random("runawayEpilogue"), _speech(audio, _random), _teaser(audio) {
+	_audio(audio), _codePage(strings.codePage()), _random("runawayEpilogue"), _speech(audio, _random), _teaser(audio, strings.codePage()) {
 	if (strings.language() != Common::DE_DEU) {
 		_teaserSubtitles[0] = strings.text(RunawayStrings::kTeaserBrianReturns);
 		_teaserSubtitles[1] = _teaserSubtitles[0];
@@ -144,7 +144,7 @@ void Scene9030::nextLine() {
 	if (!_cue.valid() || _line >= MAX<uint>(1, _cue.continuationCount)) {
 		return;
 	}
-	const Common::U32String text(_text.largeTextRecord(_cue.textRecordId + _line), Common::kDos850);
+	const Common::U32String text(_text.largeTextRecord(_cue.textRecordId + _line), _codePage);
 	const uint16 sample = _cue.voiceSampleId ? _cue.voiceSampleId + _line : 0;
 	++_line;
 	_speech.start(text, sample, true, _now, _step == kGinaRequest ? 14 : 11, 0);

@@ -298,7 +298,7 @@ void RunawayEngine::syncSoundSettings() {
 Common::Error RunawayEngine::playIntro(RunawayMenu &menu, byte chapter, RunawayIntro::Mode mode) {
 	_inPresentation = true;
 	_loadedGame = false;
-	RunawayIntro intro(_mixer);
+	RunawayIntro intro(_mixer, _strings.codePage());
 	if (!intro.load(_game == kRunawayFullGame, chapter, mode, _language)) {
 		_inPresentation = false;
 		return Common::Error(Common::kReadingFailed, "Cannot load the Runaway opening resources");

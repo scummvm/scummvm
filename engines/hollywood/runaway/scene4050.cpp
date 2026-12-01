@@ -318,7 +318,7 @@ void Scene4050::advanceSusanIdle() {
 			if (idle) {
 				const SceneSpeechCue cue = _text.stageCue(33, _random.getRandomNumber(3));
 				if (cue.valid()) {
-					_susanSpeech.start(Common::U32String(_text.largeTextRecord(cue.textRecordId), Common::kDos850), cue.voiceSampleId, false, _now, _speechColors[1]);
+					_susanSpeech.start(Common::U32String(_text.largeTextRecord(cue.textRecordId), _strings.codePage()), cue.voiceSampleId, false, _now, _speechColors[1]);
 					_susanFrame = 52;
 					_susanTalking = true;
 				}

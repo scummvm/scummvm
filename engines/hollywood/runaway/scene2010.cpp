@@ -353,7 +353,7 @@ void RunawayOpening::speak(uint16 cue, byte variation) {
 
 void RunawayOpening::showLine() {
 	// The framing narration belongs to DATAACA0, independently of chapter.
-	_speech.start(Common::U32String(_text.largeTextRecord(_row), Common::kDos850), _sample, _narrating, _now, _speechColor);
+	_speech.start(Common::U32String(_text.largeTextRecord(_row), _codePage), _sample, _narrating, _now, _speechColor);
 }
 
 void RunawayOpening::nextLine() {

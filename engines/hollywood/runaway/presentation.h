@@ -24,6 +24,7 @@
 
 #include "common/random.h"
 #include "common/language.h"
+#include "common/str-enc.h"
 #include "common/ustr.h"
 #include "hollywood/runaway/audio.h"
 #include "hollywood/runaway/graphics.h"
@@ -80,8 +81,8 @@ private:
 
 class RunawayInterrogation {
 public:
-	explicit RunawayInterrogation(Audio::Mixer *mixer) :
-		_audio(mixer), _random("runawayInterrogation"), _speech(_audio, _random, RunawaySpeech::kRecordedLipSync) {}
+	RunawayInterrogation(Audio::Mixer *mixer, Common::CodePage codePage) :
+		_audio(mixer), _codePage(codePage), _random("runawayInterrogation"), _speech(_audio, _random, RunawaySpeech::kRecordedLipSync) {}
 	bool load();
 	void start(uint32 now);
 	void update(uint32 now);
@@ -97,6 +98,7 @@ private:
 	void nextPhrase();
 	void showSpeechRow();
 	RunawayAudio _audio;
+	Common::CodePage _codePage;
 	Common::RandomSource _random;
 	RunawaySpeech _speech;
 	SceneTextStore _text;

@@ -23,6 +23,7 @@
 #include "common/textconsole.h"
 #include "common/util.h"
 #include "hollywood/runaway/scene9020.h"
+#include "hollywood/runaway/strings.h"
 
 namespace Hollywood {
 namespace {
@@ -58,8 +59,8 @@ const RunawayRoom kRunawayScene9020 = {
 
 namespace Runaway {
 
-Scene9020::Scene9020(RunawayAudio &audio, RunawayInventory &, const RunawayStrings &, RunawayGameType) :
-	_sequence(audio), _narrator(audio) {}
+Scene9020::Scene9020(RunawayAudio &audio, RunawayInventory &, const RunawayStrings &strings, RunawayGameType) :
+	_sequence(audio, strings.codePage()), _narrator(audio, strings.codePage()) {}
 
 bool Scene9020::load(uint16 entryScene) {
 	_entryScene = entryScene;
