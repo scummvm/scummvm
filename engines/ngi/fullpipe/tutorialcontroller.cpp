@@ -387,11 +387,9 @@ void TutorialController::onUpdate(uint32 elapsed) {
 	if (_arrowTime != -1.0f)
 		_arrowTime += (float)elapsed / 1000.0f;
 	if (g_ngi->_sceneStack.size() > 1) {
-		// CScene::Update of the scene below; it is not current, so the early return part is done by hand
+		// CScene::Update of the scene below
 		Scene *below = sceneBelow();
-		if (below->_behaviorController)
-			below->_behaviorController->update(elapsed);
-		below->updateObjects(elapsed);
+		below->update(elapsed);
 		if (below->_controller)
 			below->_controller->onUpdate(elapsed);
 	}

@@ -1523,11 +1523,6 @@ bool Scene::update(int counterdiff) {
 		for (uint i = 0; i < _interactionQueues.size(); i++)
 			_interactionQueues[i]->update(counterdiff);
 		processMessages();
-		if (g_ngi->_modalObject || this != g_ngi->getCurrentScene()) {
-			getGameLoaderInteractionController()->onUpdate(counterdiff);
-			removeObjectSafe();
-			return true;
-		}
 		changed |= updateObjects(counterdiff);
 		getGameLoaderInteractionController()->onUpdate(counterdiff);
 		removeObjectSafe();
