@@ -37,6 +37,7 @@ public:
 	~Sc16Controller() override;
 
 	void onSceneInit() override;
+	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	int getCursorType(float x, float y) override;

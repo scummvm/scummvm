@@ -322,8 +322,7 @@ void Sc16Controller::onShow() {
 	if (isState(sO_Mug, sO_In_16)) {
 		_mug->setStatic(ST_MUG_EMPTY, false);
 		_mug->_flags |= 4;
-		_mug->setPosition(Common::Point(409, 459));
-		_mug->_z = 5;
+		_mug->setOldAniPos(409, 459, 5);
 	}
 	_beardedTimer = 0;
 }
