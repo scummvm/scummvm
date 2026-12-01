@@ -686,6 +686,12 @@ int global_messageHandler4(Command *cmd) {
 		if (!ani)
 			break;
 
+		if (g_ngi->_gameVersion >= 201509) {
+			// CMessageQueue::ExecuteCmdStatic (10E514): the mirror stays unless the command gives it
+			ani->setStatic(cmd->_messageNum, cmd->_auxParam < 0 ? (ani->_flags & 8) != 0 : cmd->_auxParam != 0);
+			break;
+		}
+
 		ani->_flags |= 4;
 		ani->setStatic(cmd->_messageNum);
 		break;
@@ -693,6 +699,23 @@ int global_messageHandler4(Command *cmd) {
 	case kCmdHide:
 		if (!scene)
 			break;
+
+		if (g_ngi->_gameVersion >= 201509) {
+			// CMessageQueue::ExecuteCmdHide (10D184): any visible object, a picture too
+			GameObject *object = scene->findVisibleObject(cmd->_parentId, cmd->_param);
+			if (!object && !cmd->_param) {
+				// CScene::FindVisibleObjectAnyCopy
+				for (PictureObject *picture : scene->_pictureObjects) {
+					if (picture->_id == cmd->_parentId)
+						object = picture;
+				}
+				if (!object)
+					object = scene->findAniObjectById(cmd->_parentId, -1);
+			}
+			if (object)
+				object->_flags &= ~4;
+			break;
+		}
 
 		ani = scene->findAniObjectById(cmd->_parentId, cmd->_param);
 		if (!ani)
@@ -799,10 +822,8 @@ int global_messageHandler4(Command *cmd) {
 			const Common::String itemId = g_ngi->_gameProject->_objectIds.findName(cmd->_parentId);
 			if (cmd->_cmd == kCmdAddInvItem)
 				g_ngi->_inventory->addItem(itemId, 1);
-			else if (InventoryItem *item = g_ngi->_inventory->getItemByName(itemId)) {
-				if (item->_counter)
-					g_ngi->_inventory->removeItem(itemId, -1);
-			}
+			else
+				g_ngi->_inventory->removeItem(itemId, -1);
 		}
 		break;
 	case kCmdUser:
