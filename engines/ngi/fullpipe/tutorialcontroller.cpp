@@ -148,7 +148,7 @@ void TutorialController::transmitCoord() {
 	if (_transmitObject)
 		cursor->setObject(_transmitObject, 0, 0);
 	cursor->setCursorPos(_transmitX, _transmitY);
-	warnOnce("CCursorController::Update (the hit objects are repopulated by the next touch)");
+	cursor->update(0);
 	g_ngi->getCurrentScene()->onMouseLKeyUp(0, _transmitX, _transmitY);
 	_transmitObject = nullptr;
 	_transmitX = -1;
@@ -283,7 +283,7 @@ void TutorialController::start() {
 	Movement *fall = _man->getMovement(MOV_SC_TUTORIAL_BEARDED_FALL);
 	fall->_phases[0]->_delayMs = tutorial->_isArcade ? 1000 : 0;
 	fall->_loopDelay = 83;
-	runSceneQueue(tutorial->_isMirror ? QU_SC_TUTORIAL_BEARDED_FALL_MIRROR : QU_SC_TUTORIAL_BEARDED_FALL);
+	_scene->findMessageQueue(tutorial->_isMirror ? QU_SC_TUTORIAL_BEARDED_FALL_MIRROR : QU_SC_TUTORIAL_BEARDED_FALL)->run(4);
 	_skipButton = inventoryButton("BTN_SKIP");
 	if (tutorial->_isExtra) {
 		inventoryController()->setHelperVisible(false);
@@ -302,23 +302,19 @@ void TutorialController::finish() {
 	unloadLayout();
 	Tutorial *tutorial = g_ngi->_tutorialManager->findActiveTutorial();
 	const int queueId = tutorial && tutorial->_isMirror ? QU_SC_TUTORIAL_BEARDED_RISE_MIRROR : QU_SC_TUTORIAL_BEARDED_RISE;
-	if (!_scene->isQueueRunning(queueId)) {
+	MessageQueue *queue = _scene->findMessageQueue(queueId);
+	if (queue->_curIndex == -1) {
 		Movement *fall = _man->getMovement(MOV_SC_TUTORIAL_BEARDED_FALL);
 		fall->_loopDelay = 60;
 		fall->_phases[0]->_delayMs = 0;
 		// CMessageQueue::Run(queue, 3): background queue, interactions starting meanwhile do not stop it
-		runSceneQueue(queueId, 3);
+		queue->run(3);
 	}
 	if (tutorial && tutorial->_id == "TUTORIAL_LAST") {
 		inventoryController()->setHelperVisible(false);
 		_skipButton->hideAndDeactivate();
 		g_ngi->getSceneInStack(0)->message("MSG_GAMECENTER_TRY", "", nullptr);
 	}
-}
-
-// CScene::RunQueue of the scene of the controller
-bool TutorialController::runSceneQueue(int queueId, int interruptState) {
-	return _scene->runQueue(queueId, interruptState);
 }
 
 // CTutorialController::OnShow (1A46C8)
