@@ -68,9 +68,27 @@ void HypertextParser::setDefaultTextRGB(byte r, byte g, byte b) {
 	_hasDefaultTextRGB = true;
 }
 
-void HypertextParser::drawTextRun(Graphics::ManagedSurface &surface, const Font *font, const Common::String &text, int x, int y, int width, int colorID) const {
-	if (font->getSystemFont()) {
-		font->getSystemFont()->drawString(&surface, text, x, y, width, getColorPixel(font, colorID));
+void HypertextParser::drawTextRun(Graphics::ManagedSurface &surface, const Font *font, const Common::String &text, int x, int y, int width, int colorID, float scale) const {
+	const Graphics::Font *systemFont = font->getSystemFont();
+	if (systemFont && scale < 1.0f) {
+		// Drawn at its own width over a copy of what is under it, then squeezed in place
+		const int textWidth = systemFont->getStringWidth(text);
+		const int textHeight = font->getFontHeight();
+		Common::Rect area(x, y, x + textWidth, y + textHeight);
+		area.clip(Common::Rect(surface.w, surface.h));
+		if (area.isEmpty()) {
+			return;
+		}
+
+		Graphics::ManagedSurface unscaled(area.width(), area.height(), surface.format);
+		unscaled.blitFrom(surface, area, Common::Point());
+		systemFont->drawString(&unscaled, text, 0, 0, area.width(), getColorPixel(font, colorID));
+
+		const int scaledWidth = MAX<int>((int)(area.width() * scale), 1);
+		surface.blitFrom(unscaled, Common::Rect(area.width(), area.height()),
+			Common::Rect(area.left, area.top, area.left + scaledWidth, area.bottom));
+	} else if (systemFont) {
+		systemFont->drawString(&surface, text, x, y, width, getColorPixel(font, colorID));
 	} else {
 		font->drawString(&surface, text, x, y, width, colorID);
 	}
@@ -457,6 +475,7 @@ void HypertextParser::drawAllText(const Common::Rect &textBounds, uint leftOffse
 			}
 
 			bool newWrappedLine = true; // Used to ensure color/font changes don't mess up hotspots
+			float lineScale = 1.0f;
 			while (!line.empty()) {
 				Common::String subLine;
 
@@ -548,6 +567,16 @@ void HypertextParser::drawAllText(const Common::Rect &textBounds, uint leftOffse
 					}
 				}
 
+				// The lines are broken where they would end in the narrower font of the
+				// original, so one that is too wide in the substitute font gets squeezed
+				if (newWrappedLine && _keepsWordsWhole && font->getWidthScale() < 1.0f) {
+					const int lineWidth = font->getStringWidth(line);
+					const int roomLeft = textBounds.width() - (int)horizontalOffset;
+					if (lineWidth > roomLeft && roomLeft > 0 && lineWidth * font->getWidthScale() <= roomLeft) {
+						lineScale = (float)roomLeft / lineWidth;
+					}
+				}
+
 				uint lineSizeNoSpace = 0;
 				for (uint i = 0; i < line.size(); ++i) {
 					if (!isSpace(line[i])) {
@@ -573,11 +602,11 @@ void HypertextParser::drawAllText(const Common::Rect &textBounds, uint leftOffse
 				// Draw the normal text
 				const int drawX = textBounds.left + horizontalOffset + (newLineStart ? 0 : leftOffsetNonNewline);
 				const int drawY = textBounds.top + _numDrawnLines * lineStep(font) + _imageVerticalOffset;
-				drawTextRun(_fullSurface, font, stringToDraw, drawX, drawY, _keepsWordsWhole ? _fullSurface.w - drawX : textBounds.width(), colorID);
+				drawTextRun(_fullSurface, font, stringToDraw, drawX, drawY, _keepsWordsWhole ? _fullSurface.w - drawX : textBounds.width(), colorID, lineScale);
 
 				// Underline the segment (the <u> markup toggle) in the text color.
 				if (underline && !stringToDraw.empty()) {
-					const int underlineWidth = font->getStringWidth(stringToDraw);
+					const int underlineWidth = (int)(font->getStringWidth(stringToDraw) * lineScale);
 					const int underlineY = drawY + font->getFontHeight() - 1;
 					_fullSurface.fillRect(Common::Rect(drawX, underlineY, drawX + underlineWidth, underlineY + 1),
 											getColorPixel(font, colorID));
@@ -611,7 +640,7 @@ void HypertextParser::drawAllText(const Common::Rect &textBounds, uint leftOffse
 				newWrappedLine = false;
 
 				if (subLine.size()) {
-					horizontalOffset += font->getStringWidth(subLine);
+					horizontalOffset += (uint)(font->getStringWidth(subLine) * lineScale);
 				} else {
 					break;
 				}

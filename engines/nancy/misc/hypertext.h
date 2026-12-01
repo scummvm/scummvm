@@ -109,7 +109,8 @@ private:
 	// Color IDs are font color IDs, or this for the color given to setDefaultTextRGB()
 	static const int kDefaultRGB = -1;
 
-	void drawTextRun(Graphics::ManagedSurface &surface, const Font *font, const Common::String &text, int x, int y, int width, int colorID) const;
+	// A scale below 1 squeezes the text to that much of its width
+	void drawTextRun(Graphics::ManagedSurface &surface, const Font *font, const Common::String &text, int x, int y, int width, int colorID, float scale = 1.0f) const;
 	uint32 getColorPixel(const Font *font, int colorID) const;
 
 	bool _hasDefaultTextRGB = false;
