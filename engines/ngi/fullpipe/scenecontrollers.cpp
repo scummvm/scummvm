@@ -41,6 +41,7 @@
 #include "ngi/fullpipe/sc16controller.h"
 #include "ngi/fullpipe/sc21controller.h"
 #include "ngi/fullpipe/sc36controller.h"
+#include "ngi/fullpipe/sc20controller.h"
 #include "ngi/fullpipe/scenecontrollers.h"
 #include "ngi/fullpipe/sc03controller.h"
 #include "ngi/fullpipe/sc04controller.h"
@@ -70,15 +71,6 @@ void Sc18Controller::onShow() {
 void Sc19Controller::onShow() {
 	Sc18Controller::onShow();
 	_follow = nullptr; // +60: set by CSc19Controller::OnShow, the camera does not follow the hero
-	_marginX = 300;
-	_marginY = 200;
-	_offsetX = 400;
-	_offsetY = 300;
-}
-
-// CSc20Controller::OnShow: after CFPController::OnShow the margins and offsets of the camera
-void Sc20Controller::onShow() {
-	FPController::onShow();
 	_marginX = 300;
 	_marginY = 200;
 	_offsetX = 400;
