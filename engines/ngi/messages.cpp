@@ -167,6 +167,22 @@ void Command::setParamFloat(const char *name, float value) {
 		_z = (int)value;
 }
 
+int Command::getParamInt(const char *name, int defaultValue) const {
+	return _args.contains(name) ? atoi(_args.getVal(name).c_str()) : defaultValue;
+}
+
+void Command::setParamInt(const char *name, int value) {
+	_args[name] = Common::String::format("%d", value);
+	if (!strcmp(name, "x"))
+		_x = value;
+	else if (!strcmp(name, "y"))
+		_y = value;
+	else if (!strcmp(name, "z"))
+		_z = value;
+	else if (!strcmp(name, "copy"))
+		_param = value;
+}
+
 void Command::setObjectCopy(int copyId) {
 	_args["copy"] = Common::String::format("%d", copyId);
 	_param = copyId;

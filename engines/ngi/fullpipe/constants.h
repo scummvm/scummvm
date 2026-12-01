@@ -1952,4 +1952,21 @@ namespace NGI {
 #define MV_MAN32_POUR 2413
 #define MV_MAN32_SPIN 2403
 
+// Android: names of obj.h that the ported controllers use
+#define ST_LFT28_CLOSED 4240
+#define ST_LFT28_OPEN 4241
+#define QU_WMN_SHOWBEFORE 3450
+#define QU_SC28_ENTERWMN 3451
+#define QU_SC28_WORKINSIDE 3449
+#define QU_SC28_WMN_END 3453
+#define QU_SC28_LIFT1_END 4257
+#define QU_SC28_LIFT0_FINISH 28012
+#define ANI_BIGHEAD 4938
+#define ANI_WOMAN_28 3439
+#define ANI_INV_POT 986
+#define PIC_POT_SEL 28050
+#define PIC_HELP_7_01 23223
+#define SND_MUS_28 63305
+#define SND_MUS_5 63282
+
 #endif /* NGI_CONSTANTS_H */

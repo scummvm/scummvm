@@ -145,6 +145,10 @@ class Command : public Message {
 	float getParamFloat(const char *name, float defaultValue) const;
 	/** CCommand::SetParamFloat (10F494): sets the attribute and keeps the x, y, z fields in step */
 	void setParamFloat(const char *name, float value);
+	/** CCommand::GetParamInt (10CBF0): the attribute, the default when it has none */
+	int getParamInt(const char *name, int defaultValue) const;
+	/** CCommand::SetParamInt (10F384): sets the attribute and the matching fields */
+	void setParamInt(const char *name, int value);
 	/** CCommand::SetObjectCopy (10F45C): the parameter "copy", and the field of the copy */
 	void setObjectCopy(int copyId);
 	/** Command parameters as CMessageQueue::UpdateCmd* read them: ani, copy (-1 = all), mov */
