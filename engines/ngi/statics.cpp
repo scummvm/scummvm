@@ -487,6 +487,8 @@ bool AniObject::hit(int x, int y) {
 	if (g_ngi->usesXMLProject()) {
 		if (_hitregion)
 			return _hitregion->hit((float)x, (float)y);
+		if (g_ngi->_gameVersion >= 201509)
+			return hitTextureRect(x, y);
 		Phase *phase = _movement ? _movement->_curPhase : _statics;
 		if (!phase)
 			return false;

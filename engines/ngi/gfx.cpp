@@ -235,6 +235,8 @@ bool PictureObject::isPointInside(int x, int y) {
 bool PictureObject::hit(int x, int y) {
 	if (!_hitRegion.isEmpty())
 		return _hitRegion.contains(x - _x, y - _y);
+	if (g_ngi->_gameVersion >= 201509)
+		return hitTextureRect(x, y);
 	int oldx = _picture->_x;
 	int oldy = _picture->_y;
 
@@ -339,6 +341,30 @@ Common::Rect GameObject::getBounds() const {
 	if (!textureQuad(this, topLeft, size, anchor))
 		return Common::Rect(_x, _y, _x, _y);
 	return Common::Rect(topLeft.x, topLeft.y, topLeft.x + static_cast<int>(size.x * _scaleX), topLeft.y + static_cast<int>(size.y * _scaleY));
+}
+
+// CVisibleObject::Hit (1277B6) without a hit region: the rectangle of the texture, no alpha test
+bool GameObject::hitTextureRect(float x, float y) const {
+	Common::Point topLeft;
+	Common::Point anchor;
+	Dims size;
+	if (!textureQuad(this, topLeft, size, anchor))
+		return false;
+	float dx = x - topLeft.x;
+	float dy = y - topLeft.y;
+	if (_rotation != 0.0f) {
+		// CRender::CalcRotatePoints (11CFD0): the point is turned back about the middle of the window
+		const float pivotX = size.x * _scaleX * (_windowRight - _windowLeft) * (_windowLeft + _windowRight) * 0.5f;
+		const float pivotY = size.y * _scaleY * (_windowBottom - _windowTop) * (_windowTop + _windowBottom) * 0.5f;
+		const float c = cosf(-_rotation);
+		const float sn = sinf(-_rotation);
+		const float rx = (dx - pivotX) * c - (dy - pivotY) * sn + pivotX;
+		dy = (dx - pivotX) * sn + (dy - pivotY) * c + pivotY;
+		dx = rx;
+	}
+	const float u = dx / _scaleX;
+	const float v = dy / _scaleY;
+	return u >= 0.0f && v >= 0.0f && u < size.x && v < size.y;
 }
 
 Common::Point GameObject::getPosition() const {

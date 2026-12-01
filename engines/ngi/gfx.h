@@ -230,6 +230,8 @@ class GameObject : public CObject {
 	bool isOnScreen(const Scene *scene) const;
 	/** the quad of the texture as drawn (CVisibleObject::GetRect without the rotation) */
 	Common::Rect getBounds() const;
+	/** CVisibleObject::Hit (1277B6) of an object without a hit region */
+	bool hitTextureRect(float x, float y) const;
 
 	bool getPicAniInfo(PicAniInfo &info);
 	bool setPicAniInfo(const PicAniInfo &info);
