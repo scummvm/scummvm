@@ -58,6 +58,7 @@ public:
 	PaletteFadeType getFadeType() const { return _fadeType; }
 	void setFadeStep(int fadeStep);
 	int getZoomFactor() const { return _zoomFactor; }
+	void resetZoom() { _zoomFactor = 0; }
 
 	void screenTransitionEffect();
 	// One of the 7 phases of the dissolve: every 7th byte of the work screen

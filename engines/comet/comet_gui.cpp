@@ -2374,6 +2374,8 @@ int GuiSaveLoadMenu::run() {
 		if (_asSaveMenu) {
 			debugC(kDebugSaveLoad, "Save: %d", selectedItem);
 			_savegames[selectedItem].filename = Common::String::format("%s.%03d", _vm->getTargetName().c_str(), selectedItem);
+			// Saving from this screen ends a zoom
+			_vm->_screen->resetZoom();
 			_vm->savegame(_savegames[selectedItem].filename.c_str(), _savegames[selectedItem].description.c_str());
 		} else {
 			debugC(kDebugSaveLoad, "Load: %d", selectedItem);

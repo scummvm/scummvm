@@ -217,6 +217,7 @@ void CometEngine::loadgame(const char *filename) {
 	// close a choice menu or speech of the game being left
 	_talkText->resetTextValues();
 	_talkText->stopVoice();
+	_screen->resetZoom();
 
 	Common::Serializer s(in, 0);
 	s.setVersion(header.version);
@@ -379,6 +380,7 @@ void CometEngine::restartGame() {
 		return;
 	}
 	initSav.close();
+	_screen->resetZoom();
 	_screen->clear();
 	_screen->update();
 	finishLoadedState();
