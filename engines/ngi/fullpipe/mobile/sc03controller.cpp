@@ -290,6 +290,8 @@ void Sc03Controller::addLastEaten(const Common::String &item) {
 		g_ngi->setState(sO_EggGulperGaveCoin, g_ngi->getStateValue(sO_EggGulperGaveCoin, sO_Yes));
 		updateBehavior();
 	}
+	debugC(1, kDebugInfo, "INFO SC3 egg %s eaten: eggs %d %d %d, hint time %d", item.c_str(), _egg1->_value.intValue, _egg2->_value.intValue,
+		_egg3->_value.intValue, _hintTime);
 }
 
 // CSc03Controller::OnInvDrop (1641F8): an egg that left the inventory (the egg eater swallowed it)
@@ -320,10 +322,7 @@ void Sc03Controller::onMessage(const Common::String &message, const Common::Stri
 			onInvDrop(param);
 		FPController::onMessage(message, param, queue);
 	} else if (message == "MSG_SC3_MOVEEGGEATER") {
-		// CVisibleObject::SetPos (vtable slot 20): the position sc_3.xml gives the egg eater (609, 425),
-		// not the picture corner (setPosition put him 70 px right and 86 down)
-		_eggeater->setPos(609, 424);
-		_eggeater->_z = 60;
+		_eggeater->setOldAniPos(609, 424, 60);
 	} else if (message == "MSG_SC4_HIDEBOOT") {
 		_boot->_flags &= ~4;
 	} else if (message == "MSG_HIDE_BOX") {
