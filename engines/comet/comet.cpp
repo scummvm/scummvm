@@ -308,7 +308,7 @@ Common::Error CometEngine::run() {
 
 	if (ConfMan.hasKey("save_slot")) {
 		int saveSlot = ConfMan.getInt("save_slot");
-		if (saveSlot >= 0 && saveSlot <= 99)
+		if (saveSlot >= 0 && saveSlot <= kAutosaveSlot)
 			loadGameState(saveSlot);
 	} else if (getGameID() == GID_COMET) {
 		if (ConfMan.getInt("boot_param") != 1) {

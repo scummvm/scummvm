@@ -120,6 +120,10 @@ int CometMetaEngine::getMaximumSaveSlot() const {
 	return 999;
 }
 
+int CometMetaEngine::getAutosaveSlot() const {
+	return Comet::CometEngine::kAutosaveSlot;
+}
+
 bool CometMetaEngine::removeSaveState(const char *target, int slot) const {
 	// Slot 0 can't be deleted, it's for restarting the game(s)
 	if (slot == 0)
@@ -170,8 +174,10 @@ SaveStateDescriptor CometMetaEngine::querySaveMetaInfos(const char *target, int 
 		if (error == Comet::CometEngine::kRSHENoError) {
 			SaveStateDescriptor desc(this, slot, header.description);
 
-			desc.setDeletableFlag(false);
-			desc.setWriteProtectedFlag(false);
+			if (slot != getAutosaveSlot()) {
+				desc.setDeletableFlag(false);
+				desc.setWriteProtectedFlag(false);
+			}
 			desc.setThumbnail(header.thumbnail);
 
 			return desc;
