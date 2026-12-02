@@ -240,6 +240,12 @@ void CometEngine::loadgame(const char *filename) {
 
 // Everything needed after loading a loaded state, basically restoring the scene, scripts, background, sprites and palette
 void CometEngine::finishLoadedState() {
+	// Restore the original game palette if it was modified
+	if (_paletteStatus != 0) {
+		memcpy(_gamePalette, _backupPalette, 768);
+		_paletteStatus = 0;
+	}
+
 	setModuleAndScene(_currentModuleNumber, _currentSceneNumber);
 	loadAndRunScript(true);
 	initSceneBackground(true);
@@ -265,7 +271,8 @@ bool CometEngine::importOriginalSave(Common::SeekableReadStream &in) {
 		in.read(settings, 30);
 		stateSize = 3902;
 	} else if (in.size() == 3960) {
-		in.skip(60);
+		in.skip(30);
+		in.read(settings, 30);
 		stateSize = 3900;
 	} else {
 		return false;
@@ -287,11 +294,11 @@ bool CometEngine::importOriginalSave(Common::SeekableReadStream &in) {
 	_backgroundFileIndex = W(0x26);
 	_paletteBrightness = st[0x18];
 	_paletteRedness = st[0x3E];
+	_inventory.selectItem((int16)READ_LE_UINT16(settings + 2));
 	// The death scene leaves the controls blocked, and the CD's new game does not
 	// release them. The floppy needs no such step: its opening scene does that.
 	if (!isFloppy()) {
 		_input->setBlockedInput(st[0x3A]);
-		_inventory.selectItem((int16)READ_LE_UINT16(settings + 2));
 		_talkText->setTalkieMode(settings[12]);
 	}
 	// actors: 11 records of 0x34 bytes at 0x66
