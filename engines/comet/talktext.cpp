@@ -53,12 +53,15 @@ void TalkText::update() {
 	if (_vm->isFloppy()) {
 		updateTextDialog();
 	} else {
-		if (_talkieMode == 0)
+		if (_talkieMode != 2) {
 			updateTextDialog();
-		if ((_talkieMode == 1 && (_textActive || _textBubbleActive)) || (_talkieMode == 2 && _textBubbleActive))
-			updateText();
-		if (_vm->_dialog->isRunning())
-			_vm->_dialog->update();
+		} else {
+			// With voice only, speech is not written out; the item name labels still are
+			if (_textBubbleActive)
+				updateText();
+			if (_vm->_dialog->isRunning())
+				_vm->_dialog->update();
+		}
 		updateTalkAnims();
 	}
 }
@@ -125,7 +128,7 @@ bool TalkText::isVoiceSilent(const byte *data, int32 size, uint32 elapsedMs) {
 	const uint32 piece = (uint64)elapsedMs * sampleRate / 1000 / pieceSize;
 	const uint64 pieceMs = (uint64)piece * pieceSize * 1000 / sampleRate;
 	const uint32 ticks = (uint64)(elapsedMs - pieceMs) * 1193182 / 79544000;
-	const uint32 position = ticks ? (ticks * 870 - 1) % 0x8000 + 1 : 0;
+	const uint32 positi`on = ticks ? (ticks * 870 - 1) % 0x8000 + 1 : 0;
 	if (position < headerSize)
 		return false;
 	const uint32 offset = piece * pieceSize + position;
