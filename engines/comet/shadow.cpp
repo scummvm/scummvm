@@ -284,6 +284,8 @@ void CometEngine::updateGame() {
 
 	if (debugWalkBoxes)
 		_scene->drawDebugWalkBoxes();
+	if (debugZones)
+		_scene->drawDebugZones();
 
 	_talkText->update();
 

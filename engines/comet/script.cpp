@@ -20,6 +20,7 @@
  */
 
 #include "comet/comet.h"
+#include "comet/console.h"
 #include "comet/actor.h"
 #include "comet/animationmgr.h"
 #include "comet/dialog.h"
@@ -523,6 +524,8 @@ void ScriptInterpreter::o1_if(Script *script) {
 }
 
 void ScriptInterpreter::o1_ifHeroInZone(Script *script) {
+	if (debugZones)
+		_vm->_scene->noteScriptZone(ScriptZone::kOther, script->code + script->ip);
 	if (!isHeroInZone(script))
 		script->jump();
 	else
@@ -812,6 +815,8 @@ void ScriptInterpreter::o1_ifSpeakTo(Script *script) {
 }
 
 void ScriptInterpreter::o1_ifSpeakZone(Script *script) {
+	if (debugZones)
+		_vm->_scene->noteScriptZone(ScriptZone::kTalk, script->code + script->ip);
 	if (_vm->_verbs.isTalkRequested()) {
 		if (isHeroInZone(script)) {
 			script->ip += 2;
@@ -857,6 +862,8 @@ void ScriptInterpreter::o1_ifLookAt(Script *script) {
 }
 
 void ScriptInterpreter::o1_ifLookZone(Script *script) {
+	if (debugZones)
+		_vm->_scene->noteScriptZone(ScriptZone::kLook, script->code + script->ip);
 	if (_vm->_verbs.isLookRequested()) {
 		if (isHeroInZone(script)) {
 			script->ip += 2;
