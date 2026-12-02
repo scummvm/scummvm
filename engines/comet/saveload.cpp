@@ -234,6 +234,10 @@ bool CometEngine::importOriginalSave(Common::SeekableReadStream &in) {
 	_backgroundFileIndex = W(0x26);
 	_paletteBrightness = st[0x18];
 	_paletteRedness = st[0x3E];
+	// The death scene leaves the controls blocked, and the CD's new game does not
+	// release them. The floppy needs no such step: its opening scene does that.
+	if (!isFloppy())
+		_input->setBlockedInput(st[0x3A]);
 	// actors: 11 records of 0x34 bytes at 0x66
 	for (uint i = 0; i < kActorsCount; i++) {
 		const byte *a = st + 0x66 + i * 0x34;
