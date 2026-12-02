@@ -465,7 +465,7 @@ byte *TopgunEngine_v1_2::spriteBitmapProvider(int32 id, bool release) {
 		else if (_version >= kVersionV1_2_3)
 			bitmapGroupType = kResV1_2_3BitmapGroup;
 
-		if (type == ((_version >= kVersionV1_2_3_2) ? kResV1_2_4Bitmap : kResV1_2_3Bitmap))
+		if (type == ((_version >= kVersionV1_2_3_2) ? (uint16)kResV1_2_4Bitmap : (uint16)kResV1_2_3Bitmap))
 			loaded = ensureBitmapResourceLoaded(id);
 		else if (type == bitmapGroupType)
 			loaded = ensureBitmapGroupResourceLoaded(id);
@@ -799,7 +799,7 @@ void TopgunEngine_v1_2::dispatchMessage(const Message &message) {
 		else if (_version >= kVersionV1_2_3_1)
 			destroyResourceObjectByType(message.param, resourceLib()->resGetType(_file, operandValue(message.param)));
 		else
-			destroyResourceObjectByType(message.param, (_version >= kVersionV1_2_1) ? kResV1_2_1Wave : kResV1_2Wave);
+			destroyResourceObjectByType(message.param, (_version >= kVersionV1_2_1) ? (uint16)kResV1_2_1Wave : (uint16)kResV1_2Wave);
 		break;
 
 	case kMsgV1_2Mute:

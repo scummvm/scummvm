@@ -57,7 +57,7 @@ const PlainGameDescriptor topgunGames[] = {
 	{ "barneysea", "Barney Under the Sea" },
 	{ "barneyisland", "Fun on Imagination Island" },
 	{ "meaningoflife", "Monty Python's The Meaning of Life" },
-	{ 0, 0 }
+	{ nullptr, nullptr }
 };
 
 const char *const directoryGlobs[] = {

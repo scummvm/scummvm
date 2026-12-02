@@ -19,8 +19,6 @@
  *
  */
 
-#include <math.h>
-
 #include "common/endian.h"
 #include "common/mutex.h"
 #include "common/system.h"
@@ -31,40 +29,46 @@
 
 namespace Topgun {
 
-Common::Array<MolSoundDriverDevice *> MolSoundDriverDevice::_devices;
-int32 MolSoundDriverDevice::_lastObject = 0;
-
-MolSoundDriverDevice *MolSoundDriverDevice::create() {
-	if (!g_system->getMixer()->isReady()) {
-		warning("MolSoundDriverDevice::create(): the mixer is not ready");
-		return nullptr;
-	}
-
-	return new MolSoundDriverDevice();
-}
-
-MolSoundDriverDevice *MolSoundDriverDevice::fromObject(int32 object) {
+MolSoundDriverDevice *MolSoundDriverRegistry::find(int32 object) const {
 	for (uint32 i = 0; i < _devices.size(); i++) {
-		if (_devices[i]->_object == object)
+		if (_devices[i]->object() == object)
 			return _devices[i];
 	}
 
 	return nullptr;
 }
 
-MolSoundDriverDevice::MolSoundDriverDevice() {
+int32 MolSoundDriverRegistry::add(MolSoundDriverDevice *device) {
 	_lastObject++;
-	_object = _lastObject;
-	_devices.push_back(this);
+	_devices.push_back(device);
+
+	return _lastObject;
 }
 
-MolSoundDriverDevice::~MolSoundDriverDevice() {
+void MolSoundDriverRegistry::remove(MolSoundDriverDevice *device) {
 	for (uint32 i = 0; i < _devices.size(); i++) {
-		if (_devices[i] == this) {
+		if (_devices[i] == device) {
 			_devices.remove_at(i);
 			break;
 		}
 	}
+}
+
+MolSoundDriverDevice *MolSoundDriverDevice::create(MolSoundDriverRegistry *registry) {
+	if (!g_system->getMixer()->isReady()) {
+		warning("MolSoundDriverDevice::create(): the mixer is not ready");
+		return nullptr;
+	}
+
+	return new MolSoundDriverDevice(registry);
+}
+
+MolSoundDriverDevice::MolSoundDriverDevice(MolSoundDriverRegistry *registry) : _registry(registry) {
+	_object = _registry->add(this);
+}
+
+MolSoundDriverDevice::~MolSoundDriverDevice() {
+	_registry->remove(this);
 }
 
 void MolSoundDriverDevice::addReference() {

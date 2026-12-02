@@ -202,7 +202,7 @@ void SmackerPlugin::focusChanged(bool active) {
 
 int32 SmackerPlugin::scriptSetupView(int32 useMolSoundDriver, int32 molSoundDriverObject, int32 bufferFlags, int32 zoomWidth, int32 zoomHeight, int32 options) {
 	if (useMolSoundDriver != 0) {
-		MolSoundDriverDevice *device = MolSoundDriverDevice::fromObject(molSoundDriverObject);
+		MolSoundDriverDevice *device = _host->soundDriverRegistry()->find(molSoundDriverObject);
 
 		if (!device && molSoundDriverObject != 0)
 			warning("SmackerPlugin::scriptSetupView(): the object %d is not a sound driver", molSoundDriverObject);

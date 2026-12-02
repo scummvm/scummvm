@@ -85,12 +85,12 @@ byte *UtilsLibrary::tgPtrCpy(const byte *block) {
 	if (!block)
 		return nullptr;
 
-	if (!_blockSizes.contains((byte *)block)) {
+	if (!_blockSizes.contains(block)) {
 		warning("UtilsLibrary::tgPtrCpy(): block was not allocated by tgMalloc");
 		return nullptr;
 	}
 
-	uint32 size = _blockSizes[(byte *)block];
+	uint32 size = _blockSizes[block];
 	byte *copy = tgMalloc(size, 0);
 	memcpy(copy, block, size);
 	return copy;

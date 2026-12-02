@@ -1098,7 +1098,7 @@ void ResourceLibrary_v1_2::notifyHost(uint16 message, ResourceFile *file) {
 		engine()->resourceSendMessage(file->notifyWindow, message);
 }
 
-const char *ResourceLibrary_v1_2::resGetConstStr(uint16 file, uint32 offset) {
+char *ResourceLibrary_v1_2::resGetConstStr(uint16 file, uint32 offset) {
 	ResourceFile *record = findFile(file, "resGetConstStr");
 	if (!record)
 		return nullptr;
@@ -1109,7 +1109,7 @@ const char *ResourceLibrary_v1_2::resGetConstStr(uint16 file, uint32 offset) {
 	if (record->stringPoolSize <= offset)
 		return nullptr;
 
-	return (const char *)record->stringPool + offset;
+	return (char *)record->stringPool + offset;
 }
 
 uint32 ResourceLibrary_v1_2::resGetConstStrRoom(uint16 file, uint32 offset) {
@@ -2127,7 +2127,7 @@ int32 ResourceLibrary_v1_2_4::resCountResources(uint16 file, int32 *outCount) {
 	return record->entryCount;
 }
 
-const char *ResourceLibrary_v1_2_4::resGetConstStr(uint16 file, uint32 offset) {
+char *ResourceLibrary_v1_2_4::resGetConstStr(uint16 file, uint32 offset) {
 	ResourceFile *record = findFile(file, "resGetConstStr");
 	if (!record)
 		return nullptr;
@@ -2138,7 +2138,7 @@ const char *ResourceLibrary_v1_2_4::resGetConstStr(uint16 file, uint32 offset) {
 	if (keySize(record, TG_RES_V1_2_3_1_KEY_STRINGS) <= offset)
 		return nullptr;
 
-	return (const char *)record->stringPool + offset;
+	return (char *)record->stringPool + offset;
 }
 
 uint32 ResourceLibrary_v1_2_4::resGetConstStrRoom(uint16 file, uint32 offset) {

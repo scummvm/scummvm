@@ -609,7 +609,7 @@ void TopgunEngine_v1_2::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		_expressionStackPointer -= argc;
 		uint16 sprite = _expressionStack[_expressionStackPointer];
 
-		if (!validateAndGetResourceByType((uint16)(sprite - TG_HOST_V1_2_LITERAL_BIAS), (_version >= kVersionV1_2_3_1) ? kResV1_2_4Sprite : kResV1_2_3Sprite))
+		if (!validateAndGetResourceByType((uint16)(sprite - TG_HOST_V1_2_LITERAL_BIAS), (_version >= kVersionV1_2_3_1) ? (uint16)kResV1_2_4Sprite : (uint16)kResV1_2_3Sprite))
 			break;
 
 		if (!isRecordIndexValid(sprite, "evaluateBuiltinFunction"))

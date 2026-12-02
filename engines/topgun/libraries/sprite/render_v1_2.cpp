@@ -62,8 +62,12 @@ void SpriteLibrary_v1_2::unionRectLocal(const Common::Rect32 &first, const Commo
 	result.bottom = bottom;
 }
 
-byte *SpriteLibrary_v1_2::bitmapPixels(const byte *bitmap) const {
-	return const_cast<byte *>(bitmap) + READ_LE_UINT16(bitmap);
+const byte *SpriteLibrary_v1_2::bitmapPixels(const byte *bitmap) const {
+	return bitmap + READ_LE_UINT16(bitmap);
+}
+
+byte *SpriteLibrary_v1_2::bitmapPixels(byte *bitmap) const {
+	return bitmap + READ_LE_UINT16(bitmap);
 }
 
 uint32 SpriteLibrary_v1_2::bitmapFlags(const byte *bitmap) const {
@@ -332,12 +336,12 @@ void SpriteLibrary_v1_2::blitMaskedRect(byte *destination, const byte *source, i
 	}
 }
 
-uint16 SpriteLibrary_v1_2::blitPixelOverlapTest(const byte *first, const byte *second, int32 width, int32 height, int32 firstX, int32 firstY, int32 secondX, int32 secondY, uint16 flags) {
+uint16 SpriteLibrary_v1_2::blitPixelOverlapTest(byte *first, const byte *second, int32 width, int32 height, int32 firstX, int32 firstY, int32 secondX, int32 secondY, uint16 flags) {
 	if (width == 0 || height == 0)
 		return 0;
 
 	BlitSetup_v1_2 setup;
-	if (!blitSetupRaw(const_cast<byte *>(first), second, width, height, firstX, firstY, secondX, secondY, flags, setup))
+	if (!blitSetupRaw(first, second, width, height, firstX, firstY, secondX, secondY, flags, setup))
 		return 0;
 
 	bool mirror = ((flags & 1) != 0);

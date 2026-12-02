@@ -281,7 +281,7 @@ public:
 	byte *resLoadNameTable(uint16 file, uint32 *outSize) override;
 	uint16 resLoadPalette(uint16 file, byte *buffer) override;
 	byte *resLoadResource(uint16 file, int32 index, uint32 *outSize) override;
-	const char *resGetConstStr(uint16 file, uint32 offset) override;
+	char *resGetConstStr(uint16 file, uint32 offset) override;
 	uint32 resGetConstStrRoom(uint16 file, uint32 offset) override;
 
 	// New exports

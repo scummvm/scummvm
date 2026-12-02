@@ -101,7 +101,7 @@ public:
 	uint16 hugeStrLen(const char *string);
 
 private:
-	typedef Common::HashMap<byte *, uint32> BlockSizeMap;
+	typedef Common::HashMap<const byte *, uint32> BlockSizeMap;
 
 	struct NotifyEntry {
 		uint16 task;

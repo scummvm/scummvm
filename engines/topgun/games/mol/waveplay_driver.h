@@ -53,6 +53,7 @@ enum {
 };
 
 class MolSoundDriverBuffer;
+class MolSoundDriverRegistry;
 
 class MolSoundDriverFollower {
 public:
@@ -63,8 +64,7 @@ public:
 
 class MolSoundDriverDevice {
 public:
-	static MolSoundDriverDevice *create();
-	static MolSoundDriverDevice *fromObject(int32 object);
+	static MolSoundDriverDevice *create(MolSoundDriverRegistry *registry);
 
 	void addReference();
 	void release();
@@ -79,22 +79,31 @@ public:
 private:
 	friend class MolSoundDriverBuffer;
 
-	MolSoundDriverDevice();
+	MolSoundDriverDevice(MolSoundDriverRegistry *registry);
 	~MolSoundDriverDevice();
 
 	void registerBuffer(MolSoundDriverBuffer *buffer);
 	void unregisterBuffer(MolSoundDriverBuffer *buffer);
 	void updateFollower(MolSoundDriverFollower *follower) const;
 
-	static Common::Array<MolSoundDriverDevice *> _devices;
-	static int32 _lastObject;
-
+	MolSoundDriverRegistry *_registry;
 	int32 _object = 0;
 	uint32 _references = 1;
 	uint32 _cooperativeLevel = 0;
 	MolSoundDriverBuffer *_primary = nullptr;
 	Common::Array<MolSoundDriverBuffer *> _buffers;
 	Common::Array<MolSoundDriverFollower *> _followers;
+};
+
+class MolSoundDriverRegistry {
+public:
+	MolSoundDriverDevice *find(int32 object) const;
+	int32 add(MolSoundDriverDevice *device);
+	void remove(MolSoundDriverDevice *device);
+
+private:
+	Common::Array<MolSoundDriverDevice *> _devices;
+	int32 _lastObject = 0;
 };
 
 class MolSoundDriverBuffer : public Audio::AudioStream {

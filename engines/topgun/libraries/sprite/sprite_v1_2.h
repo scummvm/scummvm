@@ -427,7 +427,8 @@ protected:
 	bool ensureComposeBufferSize(int32 width, int32 height) override;
 
 	// Blitters
-	byte *bitmapPixels(const byte *bitmap) const;
+	const byte *bitmapPixels(const byte *bitmap) const;
+	byte *bitmapPixels(byte *bitmap) const;
 	uint32 bitmapFlags(const byte *bitmap) const;
 	bool isRleBitmap(const byte *bitmap) const;
 	virtual bool blitSetupRaw(byte *destination, const byte *source, int32 &width, int32 &height, int32 destinationX, int32 destinationY, int32 sourceX, int32 sourceY, uint16 flags, BlitSetup_v1_2 &setup);
@@ -435,7 +436,7 @@ protected:
 	void blitDibDiffRect(byte *destination, const byte *source, int32 width, int32 height, int32 destinationX, int32 destinationY, int32 sourceX, int32 sourceY, uint16 flags);
 	virtual void blitTransparentRect(byte *destination, const byte *source, int32 width, int32 height, int32 destinationX, int32 destinationY, int32 sourceX, int32 sourceY, uint16 flags);
 	virtual void blitMaskedRect(byte *destination, const byte *source, int32 width, int32 height, int32 destinationX, int32 destinationY, int32 sourceX, int32 sourceY, uint16 flags);
-	uint16 blitPixelOverlapTest(const byte *first, const byte *second, int32 width, int32 height, int32 firstX, int32 firstY, int32 secondX, int32 secondY, uint16 flags);
+	uint16 blitPixelOverlapTest(byte *first, const byte *second, int32 width, int32 height, int32 firstX, int32 firstY, int32 secondX, int32 secondY, uint16 flags);
 	virtual uint16 getBitmapPixel(const byte *bitmap, int32 x, int32 y, uint16 flip);
 	void fillBitmapByte(byte *bitmap, int32 x, int32 y, int32 width, int32 height, uint16 color);
 

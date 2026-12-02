@@ -295,6 +295,7 @@ public:
 	void offsetAuxiliaryScrollPos(int32 deltaX, int32 deltaY) override;
 	void setResourceLoadProc(Plugin32 *plugin) override;
 	void setResourceUnloadProc(Plugin32 *plugin) override;
+	MolSoundDriverRegistry *soundDriverRegistry() override;
 	const char *getSceneName() override;
 	Common::String getSignonPath() override;
 	bool saveFileExists(const Common::String &fileName) override;
@@ -331,6 +332,7 @@ private:
 
 	TopgunEngine_v1_2_4 *_engine;
 	MmioFiles _files;
+	MolSoundDriverRegistry _soundDriverRegistry;
 	uint32 _windowWidth = 0;
 	uint32 _windowHeight = 0;
 	bool _windowZoomed = false;
@@ -960,6 +962,10 @@ void EnginePluginHost32::setResourceLoadProc(Plugin32 *plugin) {
 
 void EnginePluginHost32::setResourceUnloadProc(Plugin32 *plugin) {
 	_engine->_resourceUnloadPlugin = plugin;
+}
+
+MolSoundDriverRegistry *EnginePluginHost32::soundDriverRegistry() {
+	return &_soundDriverRegistry;
 }
 
 const char *EnginePluginHost32::getSceneName() {

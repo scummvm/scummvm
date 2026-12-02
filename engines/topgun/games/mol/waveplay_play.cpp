@@ -31,7 +31,7 @@ int32 WavePlayPlugin::scriptInitWavePlay() {
 	if (_context->sound)
 		return 1;
 
-	_context->sound = MolSoundDriverDevice::create();
+	_context->sound = MolSoundDriverDevice::create(_host->soundDriverRegistry());
 
 	if (!_context->sound)
 		return 0;

@@ -835,7 +835,9 @@ bool TopgunEngine_v1_2::registryReadBinary(const char *key, const char *valueNam
 }
 
 void TopgunEngine_v1_2::registryWriteBinary(const char *key, const char *valueName, const byte *data, uint32 size) {
-	ConfMan.getActiveDomain()->setVal(makeRegistryConfigName(key, valueName), Common::b64EncodeData(const_cast<byte *>(data), size));
+	Common::Array<byte> copy(data, size);
+
+	ConfMan.getActiveDomain()->setVal(makeRegistryConfigName(key, valueName), Common::b64EncodeData(copy.data(), size));
 	ConfMan.flushToDisk();
 }
 

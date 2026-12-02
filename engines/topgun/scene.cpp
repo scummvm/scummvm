@@ -1014,7 +1014,7 @@ char *TopgunEngine_v1_2::getStringFromId(int32 id) {
 		return nullptr;
 
 	if (isConstantString(id))
-		return const_cast<char *>(resourceLib()->resGetConstStr(_file, id & mask));
+		return resourceLib()->resGetConstStr(_file, id & mask);
 
 	if (_currentSceneIndex >= _sceneEntries.size()) {
 		warning("TopgunEngine_v1_2::getStringFromId(): scene index %d is out of range", _currentSceneIndex);

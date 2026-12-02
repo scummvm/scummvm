@@ -56,6 +56,7 @@ namespace Topgun {
 
 class ChildWindowList;
 class MidiSequencer;
+class MolSoundDriverRegistry;
 class TopgunEngine;
 class SpriteBoundsProcedure;
 struct ResourceRecord;
@@ -334,6 +335,7 @@ public:
 	virtual void offsetAuxiliaryScrollPos(int32 deltaX, int32 deltaY) = 0;
 	virtual void setResourceLoadProc(Plugin32 *plugin) = 0;
 	virtual void setResourceUnloadProc(Plugin32 *plugin) = 0;
+	virtual MolSoundDriverRegistry *soundDriverRegistry() = 0;
 	virtual const char *getSceneName() = 0;
 	virtual Common::String getSignonPath() = 0;
 	virtual bool saveFileExists(const Common::String &fileName) = 0;
