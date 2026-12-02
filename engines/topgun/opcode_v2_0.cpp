@@ -1148,15 +1148,26 @@ bool TopgunEngine_v2_0::o2_setSpriteQueue(const byte *record) {
 
 void TopgunEngine_v2_0::o2_formatString(const byte *record) {
 	if (is32Bit()) {
-		byte copy[52];
-		memcpy(copy, record, sizeof(copy));
+		byte copy[52] = {};
+		uint32 formatSize = sizeof(copy);
+		uint32 formatCount = TG_SCRIPT_V2_0_6_FORMAT_COUNT;
+		uint32 formatArguments = TG_SCRIPT_V2_0_6_FORMAT_ARGUMENTS_OFFSET;
 
-		resolveRecordOperand(copy + 6, copy[11]);
+		if (_version == kVersionV2_0_2_1) {
+			formatSize = TG_SCRIPT_V2_0_2_1_FORMAT_STRING_SIZE;
+			formatCount = TG_SCRIPT_V2_0_2_1_FORMAT_COUNT;
+			formatArguments = TG_SCRIPT_V2_0_2_1_FORMAT_ARGUMENTS_OFFSET;
+		}
 
-		uint32 argumentCount = READ_LE_UINT32(copy + TG_SCRIPT_V2_0_6_FORMAT_COUNT);
+		memcpy(copy, record, formatSize);
+
+		if (_version != kVersionV2_0_2_1)
+			resolveRecordOperand(copy + 6, copy[11]);
+
+		uint32 argumentCount = READ_LE_UINT32(copy + formatCount);
 
 		for (uint32 i = 0; i < argumentCount && i < TG_SCRIPT_V1_2_FORMAT_MAX_ARGUMENTS; i++) {
-			byte *argument = copy + TG_SCRIPT_V2_0_6_FORMAT_ARGUMENTS_OFFSET + TG_SCRIPT_V2_0_6_FORMAT_ARGUMENT_SIZE * i;
+			byte *argument = copy + formatArguments + TG_SCRIPT_V2_0_6_FORMAT_ARGUMENT_SIZE * i;
 
 			if (argument[4] != 0)
 				resolveRecordOperand(argument, argument[5]);

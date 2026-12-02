@@ -379,7 +379,7 @@ public:
 };
 
 PluginBase *createPlugin(const Common::String &name, PluginHost *host, const TopgunEngine *engine);
-Plugin32 *createPlugin32(const Common::String &name, PluginServices32 *host);
+Plugin32 *createPlugin32(const Common::String &name, PluginServices32 *host, bool firstBuild);
 
 } // End of namespace Topgun
 

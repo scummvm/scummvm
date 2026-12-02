@@ -363,6 +363,9 @@ void TopgunEngine_v1_2::exprCallBuiltinFunction(const byte *token) {
 		uint32 frameSlots = READ_LE_UINT32(token);
 		uint32 argumentCount = READ_LE_UINT32(token + 4);
 
+		if (_version == kVersionV2_0_2_1)
+			frameSlots = 0;
+
 		if (argumentCount >= _expressionStackPointer || frameSlots > _argumentFrame) {
 			warning("TopgunEngine_v1_2::exprCallBuiltinFunction(): the call with %u arguments and %u frame slots is out of range", argumentCount, frameSlots);
 			return;

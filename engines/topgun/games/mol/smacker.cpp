@@ -106,7 +106,7 @@ void SmackerContext::detachSoundDevice() {
 	followedDevice = nullptr;
 }
 
-SmackerPlugin::SmackerPlugin(PluginServices32 *host) : _host(host) {
+SmackerPlugin::SmackerPlugin(PluginServices32 *host, bool firstBuild) : _host(host), _firstBuild(firstBuild) {
 }
 
 SmackerPlugin::~SmackerPlugin() {
@@ -132,6 +132,9 @@ void SmackerPlugin::free() {
 
 int SmackerPlugin::findFunction(const Common::String &name) const {
 	for (int i = 0; i < kSmackerFunctionCount; i++) {
+		if (_firstBuild && i == kSmackerFunctionRefresh)
+			continue;
+
 		if (name == kSmackerFunctionNames[i])
 			return i;
 	}
@@ -214,7 +217,9 @@ int32 SmackerPlugin::scriptSetupView(int32 useMolSoundDriver, int32 molSoundDriv
 
 	if ((options & kSmackerOptionInterlace) != 0) {
 		_context->openFlags |= kSmackerOpenInterlace;
-		_context->bufferFlags |= kSmackerBufferInterlace;
+
+		if (!_firstBuild)
+			_context->bufferFlags |= kSmackerBufferInterlace;
 	} else if ((options & kSmackerOptionDouble) != 0) {
 		_context->openFlags |= kSmackerOpenDouble;
 	}
@@ -239,25 +244,32 @@ int32 SmackerPlugin::scriptPlayAnimation(int32 stringId, int32 tracks, int32 ope
 		}
 	}
 
-	_host->audioActivate(false);
+	if (!_firstBuild)
+		_host->audioActivate(false);
 
 	if (!smackOpen(name, trackMask | (uint32)openFlags | (uint32)_context->openFlags)) {
 		_context->playing = false;
 		return 0;
 	}
 
-	fillClientBlack();
+	if (!_firstBuild) {
+		fillClientBlack();
 
-	_context->savedViewportOrigin = _host->windowGetClientViewportOrigin();
-	_host->windowSetViewportOrigin(0, 0);
+		_context->savedViewportOrigin = _host->windowGetClientViewportOrigin();
+		_host->windowSetViewportOrigin(0, 0);
+	}
 
 	_context->buffer = smackBufferOpen(_context->bufferFlags, _context->smack->getWidth(), _context->smackHeight, _context->zoomWidth, _context->zoomHeight);
 
 	if (!_context->buffer) {
 		smackClose();
 		_context->playing = false;
-		_host->windowSetViewportOrigin(_context->savedViewportOrigin.x, _context->savedViewportOrigin.y);
-		_host->audioActivate(true);
+
+		if (!_firstBuild) {
+			_host->windowSetViewportOrigin(_context->savedViewportOrigin.x, _context->savedViewportOrigin.y);
+			_host->audioActivate(true);
+		}
+
 		return 0;
 	}
 
@@ -363,11 +375,18 @@ int32 SmackerPlugin::scriptRefresh() {
 void SmackerPlugin::playNextFrame() {
 	Video::SmackerDecoder *smack = _context->smack;
 	const Graphics::Surface *frame = smack->decodeNextFrame();
+	int32 destinationX = 0;
+	int32 destinationY = 0;
+
+	if (_firstBuild) {
+		destinationX = -(int16)(_context->buffer->zoomWidth >> 1);
+		destinationY = -(int16)(_context->buffer->zoomHeight >> 1);
+	}
 
 	if (frame) {
 		if (smack->hasDirtyPalette()) {
 			smackBufferNewPalette(*frame, smack->getPalette());
-			smackBufferBlit(0, 0, 0, 0, _context->buffer->width, _context->buffer->height);
+			smackBufferBlit(destinationX, destinationY, 0, 0, _context->buffer->width, _context->buffer->height);
 		}
 
 		const Common::Rect *rect = smack->getNextDirtyRect();
@@ -375,7 +394,7 @@ void SmackerPlugin::playNextFrame() {
 		while (rect) {
 			smackToBufferRect(*frame, *rect);
 
-			if (smackBufferBlit(0, 0, rect->left, rect->top * _context->rowStep, rect->width(), rect->height() * _context->rowStep) != 0)
+			if (smackBufferBlit(destinationX, destinationY, rect->left, rect->top * _context->rowStep, rect->width(), rect->height() * _context->rowStep) != 0)
 				break;
 
 			rect = smack->getNextDirtyRect();
@@ -401,9 +420,11 @@ void SmackerPlugin::finishAnimation() {
 	smackClose();
 	_context->playing = false;
 
-	_host->windowSetViewportOrigin(_context->savedViewportOrigin.x, _context->savedViewportOrigin.y);
-	_host->audioActivate(true);
-	_host->windowRealizePalette();
+	if (!_firstBuild) {
+		_host->windowSetViewportOrigin(_context->savedViewportOrigin.x, _context->savedViewportOrigin.y);
+		_host->audioActivate(true);
+		_host->windowRealizePalette();
+	}
 
 	if (_context->completionScript != 0) {
 		int32 argument = _context->completionArgument;
@@ -443,6 +464,11 @@ bool SmackerPlugin::smackOpen(const char *name, uint32 flags) {
 		_context->rowStep = 2;
 
 	_context->smackHeight = smack->getHeight() * _context->rowStep;
+	_context->sourceHeight = smack->getHeight();
+
+	if (((flags & kSmackerOpenInterlace) != 0) != ((flags & kSmackerOpenDouble) != 0))
+		_context->sourceHeight *= 2;
+
 	_context->attachSoundDevice();
 
 	return true;
@@ -458,6 +484,12 @@ void SmackerPlugin::smackClose() {
 SmackerBuffer *SmackerPlugin::smackBufferOpen(int32, int32 width, int32 height, int32 zoomWidth, int32 zoomHeight) {
 	if (width <= 0 || height <= 0)
 		return nullptr;
+
+	if ((uint16)zoomWidth == 0)
+		zoomWidth = width;
+
+	if ((uint16)zoomHeight == 0)
+		zoomHeight = _context->sourceHeight;
 
 	SmackerBuffer *buffer = new SmackerBuffer();
 	buffer->width = width;

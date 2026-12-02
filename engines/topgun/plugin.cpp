@@ -1903,7 +1903,7 @@ PluginBase *createPlugin(const Common::String &name, PluginHost *host, const Top
 	return nullptr;
 }
 
-Plugin32 *createPlugin32(const Common::String &name, PluginServices32 *host) {
+Plugin32 *createPlugin32(const Common::String &name, PluginServices32 *host, bool firstBuild) {
 	if (name.equalsIgnoreCase("TAMA7TH.R32"))
 		return new Tama7thPlugin(host, name);
 
@@ -1935,7 +1935,7 @@ Plugin32 *createPlugin32(const Common::String &name, PluginServices32 *host) {
 		return new WavePlayPlugin(host);
 
 	if (name.equalsIgnoreCase("SMACKER.R32"))
-		return new SmackerPlugin(host);
+		return new SmackerPlugin(host, firstBuild);
 
 	if (name.equalsIgnoreCase("YDKJ.R32"))
 		return new YdkjPlugin(host);
@@ -2212,7 +2212,7 @@ PluginModule_v1_2_12 *TopgunEngine_v1_2_4::loadPluginModule(const Common::String
 			_pluginHost32 = new EnginePluginHost32(this);
 		}
 
-		plugin = createPlugin32(fileName, _pluginHost32);
+		plugin = createPlugin32(fileName, _pluginHost32, _version == kVersionV2_0_2_1);
 	} else {
 		if (!_pluginHost)
 			_pluginHost = new EnginePluginHost(this);

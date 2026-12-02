@@ -484,6 +484,9 @@ bool TopgunEngine_v2_0::executeScriptOp(byte *ip, int32 *advance) {
 		if (is32Bit())
 			size = 52;
 
+		if (_version == kVersionV2_0_2_1)
+			size = TG_SCRIPT_V2_0_2_1_FORMAT_STRING_SIZE;
+
 		break;
 
 	case kOpV2_0FormatTextObject:
@@ -742,6 +745,9 @@ int32 TopgunEngine_v2_0::getScriptOpSize(const byte *ip) {
 			return 50;
 
 		case kOpV2_0FormatString:
+			if (_version == kVersionV2_0_2_1)
+				return TG_SCRIPT_V2_0_2_1_FORMAT_STRING_SIZE;
+
 			return 52;
 
 		case kOpV2_0SetQuitSceneName:

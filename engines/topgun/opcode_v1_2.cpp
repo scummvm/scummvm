@@ -764,6 +764,11 @@ void TopgunEngine_v1_2::o_formatString(const byte *record) {
 		copySize = TG_SCRIPT_V2_0_6_STRING_COPY_SIZE;
 	}
 
+	if (_version == kVersionV2_0_2_1) {
+		countOffset = TG_SCRIPT_V2_0_2_1_FORMAT_COUNT;
+		argumentsOffset = TG_SCRIPT_V2_0_2_1_FORMAT_ARGUMENTS_OFFSET;
+	}
+
 	if (_version >= kVersionV2_0_7)
 		copySize = TG_SCRIPT_V2_0_7_STRING_COPY_SIZE;
 

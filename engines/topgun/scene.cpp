@@ -811,6 +811,8 @@ bool TopgunEngine_v1_2::openResourceFileAndInit(const Common::String &name) {
 
 		if (_version >= kVersionV2_0_4)
 			_lastBuiltinCode = library->resGetMaxScrMsg(_file);
+		else if (_version == kVersionV2_0_2_1)
+			_lastBuiltinCode = TG_SCRIPT_V2_0_2_LAST_BUILTIN_CODE;
 
 		_numResources = library->resCountResources(_file, &newer->_numFileResources);
 	} else {

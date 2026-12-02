@@ -159,6 +159,10 @@ bool TopgunEngine_v1_2_4::rtStartup(bool runChecks) {
 			title = "Cold Blooded Sampler";
 			container = "COLDDEMO.BIN";
 			folder = "CBLOODED";
+		} else if (getGameId() == "dominion" && _version == kVersionV2_0_2_1) {
+			title = "TopGun Player";
+			container = "DOMINION.BIN";
+			folder = "DOMINION";
 		} else if (getGameId() == "dominion") {
 			title = "Dominion Sampler";
 			container = "SCRNDEMO.BIN";
@@ -444,15 +448,20 @@ bool TopgunEngine_v1_2_4::setScreenResolution(int32 width, int32 height, int32 b
 		return false;
 
 	display()->setSize((uint16)width, (uint16)height);
-	writeVariable(TG_HOST_V1_2_4_VARIABLE_SCREEN_WIDTH, display()->width());
-	writeVariable(TG_HOST_V1_2_4_VARIABLE_SCREEN_HEIGHT, display()->height());
+
+	if (_version != kVersionV2_0_2_1) {
+		writeVariable(TG_HOST_V1_2_4_VARIABLE_SCREEN_WIDTH, display()->width());
+		writeVariable(TG_HOST_V1_2_4_VARIABLE_SCREEN_HEIGHT, display()->height());
+	}
 
 	spriteLib()->spriteSetScreenSize();
 	refreshGamePalette();
 
 	_flagMode640 = (display()->width() <= TG_DISPLAY_DEFAULT_WIDTH);
 	_flagOver256Colors = !display()->hasPalette();
-	writeVariable(TG_HOST_V1_2_4_VARIABLE_OVER_256_COLORS, _flagOver256Colors ? 1 : 0);
+
+	if (_version != kVersionV2_0_2_1)
+		writeVariable(TG_HOST_V1_2_4_VARIABLE_OVER_256_COLORS, _flagOver256Colors ? 1 : 0);
 
 	if (display()->width() != previousWidth || display()->height() != previousHeight)
 		invalidateScreen();

@@ -580,6 +580,16 @@ const ADGameDescription gameDescriptions[] = {
 	},
 
 	{
+		"dominion",
+		"Cinematic Demo",
+		AD_ENTRY1s("DOMINION.BIN", "f1c92594411eb1474c4292fe9f517d79", 1760),
+		Common::EN_ANY,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE | ADGF_DEMO,
+		GUIO2(GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_SMACKER_SCANLINES)
+	},
+
+	{
 		"burper",
 		"",
 		AD_ENTRY1s("JUNGBURP.BIN", "9f6e29eb00617f0445a01997f0cf8fad", 5345562),

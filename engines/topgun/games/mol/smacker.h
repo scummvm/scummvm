@@ -102,6 +102,7 @@ struct SmackerContext : public MolSoundDriverFollower {
 	int32 openFlags = 0;
 	int32 loop = 0;
 	int32 smackHeight = 0;
+	int32 sourceHeight = 0;
 	int32 rowStep = 1;
 	bool scanlines = false;
 	Common::Point32 savedViewportOrigin;
@@ -117,7 +118,7 @@ struct SmackerContext : public MolSoundDriverFollower {
 
 class SmackerPlugin : public Plugin32 {
 public:
-	SmackerPlugin(PluginServices32 *host);
+	SmackerPlugin(PluginServices32 *host, bool firstBuild);
 	~SmackerPlugin() override;
 
 	bool init() override;
@@ -129,6 +130,7 @@ public:
 
 private:
 	PluginServices32 *_host;
+	bool _firstBuild;
 	SmackerContext *_context = nullptr;
 
 	// Lifecycle

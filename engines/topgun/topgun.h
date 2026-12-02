@@ -63,6 +63,7 @@ enum EngineVersion {
 	kVersionV2_0 = 2000,
 	kVersionV2_0_1 = 2010,
 	kVersionV2_0_2 = 2020,
+	kVersionV2_0_2_1 = 2021,
 	kVersionV2_0_3 = 2030,
 	kVersionV2_0_4 = 2040,
 	kVersionV2_0_5 = 2050,
@@ -139,7 +140,7 @@ protected:
 	void setScreenSize(uint16 width, uint16 height);
 
 	// Version
-	bool is32Bit() const { return _version >= kVersionV2_0_4; }
+	bool is32Bit() const { return _version >= kVersionV2_0_4 || _version == kVersionV2_0_2_1; }
 	int32 wrapCoordinate(int32 value) const { return is32Bit() ? value : (int16)value; }
 	int32 wrapSize(int32 value) const { return is32Bit() ? value : (uint16)value; }
 

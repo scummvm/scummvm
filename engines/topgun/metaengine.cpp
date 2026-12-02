@@ -129,6 +129,11 @@ Common::Error TopgunMetaEngine::createInstance(OSystem *syst, Engine **engine, c
 		return Common::kNoError;
 	}
 
+	if (gameId == "dominion" && Common::String(desc->extra) == "Cinematic Demo") {
+		*engine = new Topgun::TopgunEngine_v2_0(syst, desc, Topgun::kVersionV2_0_2_1);
+		return Common::kNoError;
+	}
+
 	if (gameId == "dominion" || (gameId == "holygrail" && (desc->flags & ADGF_DEMO)) ||
 		(gameId == "bestshot" && (desc->flags & ADGF_DEMO))) {
 		*engine = new Topgun::TopgunEngine_v1_2_4(syst, desc, Topgun::kVersionV1_2_7_2);
