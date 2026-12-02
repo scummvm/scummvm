@@ -895,7 +895,7 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 		if (redraw) {
 			drawWidescreenBars();
 			// CCursorController::Render comes after CGame::Render
-			if (usesXMLProject() && _inputController && !determinismActive())
+			if (usesXMLProject() && _inputController)
 				_inputController->render();
 			_system->copyRectToScreen(_backgroundSurface.getPixels(), _backgroundSurface.pitch, 0, 0, _backgroundSurface.w, _backgroundSurface.h);
 		}
