@@ -211,12 +211,16 @@ bool GuiInventory::arrowPointer(bool down, int selected, int first, int itemCoun
 	return true;
 }
 
+static const uint32 kArrowRepeatDelay = 400, kArrowRepeatInterval = 150;
+
 int GuiInventory::run() {
 
 	Common::Array<uint16> items;
 	int firstItem = 0, currentItem = 0;
 	uint animFrameCounter = 0;
 	int inventoryStatus = 0;
+	Common::KeyCode heldArrow = Common::KEYCODE_INVALID;
+	uint32 nextRepeat = 0;
 
 	_vm->_input->waitForKeys();
 	_vm->setMouseCursor(-1);
@@ -246,13 +250,23 @@ int GuiInventory::run() {
 				inventoryAction = mouseSelectedItem;
 		}
 
-		switch (_vm->_input->getKeyCode()) {
+		const Common::KeyCode key = _vm->_input->getKeyCode();
+		const bool arrow = key == Common::KEYCODE_DOWN || key == Common::KEYCODE_UP;
+		if (!arrow)
+			heldArrow = Common::KEYCODE_INVALID;
+
+		switch (key) {
 		case Common::KEYCODE_DOWN:
-			inventoryAction = kIADown;
+		case Common::KEYCODE_UP: {
+			// A held arrow repeats after a delay. The original's delay and rate depend on the speed of the machine
+			const uint32 now = _vm->_system->getMillis();
+			if (key != heldArrow || now >= nextRepeat) {
+				nextRepeat = now + (key != heldArrow ? kArrowRepeatDelay : kArrowRepeatInterval);
+				heldArrow = key;
+				inventoryAction = key == Common::KEYCODE_DOWN ? kIADown : kIAUp;
+			}
 			break;
-		case Common::KEYCODE_UP:
-			inventoryAction = kIAUp;
-			break;
+		}
 		case Common::KEYCODE_ESCAPE:
 			inventoryAction = kIAExit;
 			break;
@@ -313,8 +327,9 @@ int GuiInventory::run() {
 			doWarpMouse = false;
 		}
 
-		// One step for each press. The original repeats a held arrow at the speed of the machine
-		_vm->_input->waitForKeys();
+		// The page goes on being drawn while an arrow is held
+		if (!arrow)
+			_vm->_input->waitForKeys();
 	}
 
 	return 2 - inventoryStatus;
