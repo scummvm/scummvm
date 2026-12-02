@@ -578,6 +578,13 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 	GameVar *sceneVar;
 	Common::Point sceneDim;
 
+	// CGame::DoSetScene sets CGame +28 first and clears it at the end
+	struct SceneSetting {
+		bool &_flag;
+		explicit SceneSetting(bool &flag) : _flag(flag) { _flag = true; }
+		~SceneSetting() { _flag = false; }
+	} sceneSetting(_sceneSetting);
+
 	Scene *scene = findScene(entrance._sceneId);
 
 	if (!scene)

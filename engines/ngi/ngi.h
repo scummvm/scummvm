@@ -521,6 +521,7 @@ public:
 public:
 
 	bool _isSaveAllowed;
+	bool _sceneSetting = false; // CGame +28: DoSetScene is running
 
 	Common::Error loadGameState(int slot) override;
 	Common::Error saveGameState(int slot, const Common::String &description, bool isAutosave = false) override;

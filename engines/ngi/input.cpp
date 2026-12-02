@@ -505,20 +505,31 @@ void CursorController::repopulateHitObjects(Scene *scene) {
 		scene = g_ngi->getCurrentScene();
 	}
 
-	if (scene) {
-		// shown and hit objects of the scene (CVisibleObject::Hit(x, y, 256), flag 2 of the XML objects)
+	if (scene && !(g_ngi->_gameVersion >= 201509 && g_ngi->_sceneSetting)) {
 		Common::Array<GameObject *> hit;
-		for (PictureObject *picture : scene->_pictureObjects) {
-			if ((picture->_flags & 4) && (picture->_objectFlags & 2) && picture->hit(_hotSceneX, _hotSceneY))
-				hit.push_back(picture);
-		}
-		for (PictureObject *picture : scene->_roamingPictures) {
-			if ((picture->_flags & 4) && (picture->_objectFlags & 2) && picture->hit(_hotSceneX, _hotSceneY))
-				hit.push_back(picture);
-		}
-		for (AniObject *ani : scene->_renderableAnis) {
-			if ((ani->_flags & 4) && (ani->_objectFlags & 2) && ani->hit(_hotSceneX, _hotSceneY))
-				hit.push_back(ani);
+		if (g_ngi->_gameVersion >= 201509) {
+			// CScene +176 in its list order, CVisibleObject::Hit(x, y, 256)
+			for (GameObject *object : scene->_renderables) {
+				if (!(object->_flags & 4))
+					continue;
+				const bool isPicture = object->_objtype == kObjTypePictureObject;
+				if (isPicture ? static_cast<PictureObject *>(object)->hit(_hotSceneX, _hotSceneY) : static_cast<AniObject *>(object)->hit(_hotSceneX, _hotSceneY))
+					hit.push_back(object);
+			}
+		} else {
+			// shown and hit objects of the scene (flag 2 of the XML objects)
+			for (PictureObject *picture : scene->_pictureObjects) {
+				if ((picture->_flags & 4) && (picture->_objectFlags & 2) && picture->hit(_hotSceneX, _hotSceneY))
+					hit.push_back(picture);
+			}
+			for (PictureObject *picture : scene->_roamingPictures) {
+				if ((picture->_flags & 4) && (picture->_objectFlags & 2) && picture->hit(_hotSceneX, _hotSceneY))
+					hit.push_back(picture);
+			}
+			for (AniObject *ani : scene->_renderableAnis) {
+				if ((ani->_flags & 4) && (ani->_objectFlags & 2) && ani->hit(_hotSceneX, _hotSceneY))
+					hit.push_back(ani);
+			}
 		}
 		// std::multiset with zCompare: ascending z, equal ones in insertion order
 		for (GameObject *object : hit) {
