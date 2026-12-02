@@ -264,6 +264,7 @@ public:
 	void loadGlobalTextData();
 	void initData();
 
+	bool isKeyInputEnabled();
 	void handleKeyInput();
 	void syncUpdate(bool screenUpdate = true);
 	bool isTickDue(uint32 millis);

@@ -264,6 +264,9 @@ void CometEngine::updateGame() {
 	if (_verbs.isGetRequested())
 		getItemInSight();
 
+	// While the key handling is off (text, menu, ...), the key it took last stays
+	if (isKeyInputEnabled())
+		_input->latchDispatchedKey();
 	_input->_scriptKeybFlag = _input->isButtonPressed() ? 1 : 0;
 	updateWalkToDirection(_input->getWalkDirection());
 
@@ -636,6 +639,10 @@ void CometEngine::warpMouseTo(int x, int y) {
 	_system->warpMouse(CLIP(x, 0, 319), CLIP(y, 0, 199));
 }
 
+bool CometEngine::isKeyInputEnabled() {
+	return !_dialog->isRunning() && _currentModuleNumber != 3 && _actors->getActor(0)->_value6 != 4 && !_screen->_palFlag && !_talkText->isActive();
+}
+
 void CometEngine::handleKeyInput() {
 	switch (_input->getKeyCode()) {
 	case Common::KEYCODE_t:
@@ -675,6 +682,7 @@ void CometEngine::handleKeyInput() {
 		_input->waitForKeys();
 		break;
 	case Common::KEYCODE_RETURN:
+		_input->dispatchReturnKey();
 		_talkText->stopText();
 		_input->waitForKeys();
 		break;
@@ -1066,7 +1074,7 @@ void CometEngine::cometMainLoop() {
 			loadSceneBackground();
 		}
 
-		if (!_dialog->isRunning() && _currentModuleNumber != 3 && _actors->getActor(0)->_value6 != 4 && !_screen->_palFlag && !_talkText->isActive()) {
+		if (isKeyInputEnabled()) {
 			handleKeyInput();
 		// Original behavior: } else if (_input->getKeyCode() == Common::KEYCODE_RETURN || (_input->rightButton() && _talkText->isActive())) {
 		} else if ((_input->getKeyCode() == Common::KEYCODE_RETURN || _input->rightButton()) && _talkText->isActive()) {
@@ -1147,7 +1155,7 @@ void CometEngine::runLoadScreenRequest() {
 void CometEngine::museumMainLoop() {
 	while (!shouldQuit()) {
 		_input->handleEvents();
-		if (!_dialog->isRunning() && _currentModuleNumber != 3 && _actors->getActor(0)->_value6 != 4 && !_screen->_palFlag && !_talkText->isActive()) {
+		if (isKeyInputEnabled()) {
 			handleKeyInput();
 		} else if ((_input->getKeyCode() == Common::KEYCODE_RETURN || _input->rightButton()) && _talkText->isActive()) {
 			_talkText->stopText();
