@@ -93,6 +93,8 @@ protected:
 	Common::Array<MGMItem> _items;
 
 public:
+	Scene *_scene = nullptr; // CAniHandler +8, set by CFPController::OnShow
+
 	void detachAllObjects();
 	void attachObject(int objId);
 	void resetData(int objId);
@@ -109,6 +111,7 @@ public:
 	int seekWay(int idx, int st1idx, int st2idx, bool allowReverse, bool linkedOnly);
 	Common::Point getNumCycles(Movement *mov, int x, int y, int *mult, int *len, int flag);
 	ExCommand2 *createCommand(Movement *mov, int objId, int x1, int y1, Common::Point &x2, Common::Point &y2, int len);
+	MessageQueue *newQueue();
 	MessageQueue *makeQueue(AniObject *ani, int staticsIndex, int staticsId, int *resStatId, Common::Point **pointArr);
 	int getFramesCount(int idx, int subIdx, int subOffset, int flag);
 	int getNumMovements(int objectId, int idx1, int idx2);

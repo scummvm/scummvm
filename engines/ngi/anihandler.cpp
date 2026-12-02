@@ -40,7 +40,14 @@ void AniHandler::detachAllObjects() {
 	_items.clear();
 }
 
-MessageQueue *AniHandler::makeQueue(AniObject *ani, int staticsIndex, int, int *, Common::Point **) {
+// CMctrlMessageQueue(scene, 1, 1) in 201509, the Windows queue gets a global id
+MessageQueue *AniHandler::newQueue() {
+	if (g_ngi->_gameVersion >= 201509)
+		return new MctrlMessageQueue(_scene, true, 1);
+	return new MessageQueue(g_ngi->_globalMessageQueueList->compact());
+}
+
+MessageQueue *AniHandler::makeQueue(AniObject *ani, int staticsIndex, int staticsId, int *, Common::Point **) {
 	debugC(4, kDebugPathfinding, "AniHandler::makeQueue(*%d, %d, id, res, point)", ani->_id, staticsIndex);
 
 	int idx = getIndex(ani->_id);
@@ -48,13 +55,9 @@ MessageQueue *AniHandler::makeQueue(AniObject *ani, int staticsIndex, int, int *
 	if (idx == -1)
 		return nullptr;
 
-#if 0
 	int stid = staticsId;
 
 	if (!staticsId) {
-#else
-	int stid;
-#endif
 		if (ani->_movement) {
 			stid = ani->_movement->_nextStatic->_staticsId;
 		} else {
@@ -63,12 +66,10 @@ MessageQueue *AniHandler::makeQueue(AniObject *ani, int staticsIndex, int, int *
 
 			stid = ani->_statics->_staticsId;
 		}
-#if 0
 	}
-#endif
 
 	if (stid == staticsIndex)
-		return new MessageQueue(g_ngi->_globalMessageQueueList->compact());
+		return newQueue();
 
 	int startidx = getStaticIndex(idx, stid);
 	int endidx = getStaticIndex(idx, staticsIndex);
@@ -82,7 +83,7 @@ MessageQueue *AniHandler::makeQueue(AniObject *ani, int staticsIndex, int, int *
 	if (!_items[idx].transitions[subidx].movement)
 		return nullptr;
 
-	MessageQueue *mq = new MessageQueue(g_ngi->_globalMessageQueueList->compact());
+	MessageQueue *mq = newQueue();
 	Common::Point point;
 	Command *ex;
 

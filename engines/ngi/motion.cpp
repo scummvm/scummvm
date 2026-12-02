@@ -375,6 +375,10 @@ MessageQueue *MctlCompound::makeQueue(AniObject *subj, int xpos, int ypos, int f
 	return mq;
 }
 
+AniHandler &sharedAniHandler(AniHandler &own) {
+	return g_ngi->_gameVersion >= 201509 && g_ngi->_aniHandler ? *g_ngi->_aniHandler : own;
+}
+
 MctlLadder::MctlLadder() {
 	_stepX = 0;
 	_x = 0;
@@ -387,7 +391,11 @@ MctlLadder::MctlLadder() {
 }
 
 MctlLadder::~MctlLadder() {
-	detachAllObjects();
+	// CMctlLadder::~CMctlLadder (1ACC98) frees the list only, the shared handler is not touched
+	if (g_ngi->_gameVersion >= 201509)
+		freeMovements();
+	else
+		detachAllObjects();
 }
 
 int MctlLadder::getCurrentStep(AniObject *man) {
@@ -493,7 +501,10 @@ void MctlLadder::detachAllObjects() {
 	debugC(4, kDebugPathfinding, "MctlLadder::detachAllObjects()");
 
 	_aniHandler.detachAllObjects();
+	freeMovements();
+}
 
+void MctlLadder::freeMovements() {
 	for (uint i = 0; i < _ladmovements.size(); i++) {
 		delete _ladmovements[i]->movementIds;
 		delete[] _ladmovements[i]->staticIds;
@@ -2023,6 +2034,14 @@ bool MctlGraph::fillData(AniObject *obj, GmctlAni &item) {
 
 void MctlGraph::attachObject(AniObject *obj) {
 	debugC(4, kDebugPathfinding, "MctlGraph::attachObject(*%d)", obj->_id);
+
+	// CMctlGraph::AttachObject (1ABE24): FillData and push_back, the base class is not called
+	if (g_ngi->_gameVersion >= 201509) {
+		_aniData.push_back(GmctlAni());
+		if (!fillData(obj, _aniData.back()))
+			_aniData.pop_back();
+		return;
+	}
 
 	MovGraph::attachObject(obj);
 
