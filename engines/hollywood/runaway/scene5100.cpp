@@ -24,6 +24,7 @@
 #include "common/textconsole.h"
 #include "common/util.h"
 #include "hollywood/runaway/scene5100.h"
+#include "hollywood/runaway/strings.h"
 
 namespace Hollywood {
 namespace {
@@ -740,7 +741,7 @@ void Scene5100::startHangarSpeech(uint16 cue, byte variation) {
 }
 
 void Scene5100::showHangarSpeechLine() {
-	_hangarSpeech.start(Common::U32String(_text.largeTextRecord(_hangarCue.textRecordId + _hangarLine), Common::kDos850),
+	_hangarSpeech.start(Common::U32String(_text.largeTextRecord(_hangarCue.textRecordId + _hangarLine), _strings.codePage()),
 		_hangarCue.voiceSampleId + _hangarLine, false, _now, _speechColors[1]);
 }
 

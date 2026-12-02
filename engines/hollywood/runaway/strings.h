@@ -24,6 +24,7 @@
 
 #include "common/hash-str.h"
 #include "common/language.h"
+#include "common/str-enc.h"
 #include "common/ustr.h"
 
 namespace Common {
@@ -61,6 +62,8 @@ public:
 	};
 	explicit RunawayStrings(Common::Language language) : _language(language) {}
 	Common::Language language() const { return _language; }
+	Common::CodePage codePage() const { return codePage(_language); }
+	static Common::CodePage codePage(Common::Language language);
 	bool load();
 	Common::U32String text(TextId id) const;
 	Common::U32String menuText(TextId id, bool fullGame) const;

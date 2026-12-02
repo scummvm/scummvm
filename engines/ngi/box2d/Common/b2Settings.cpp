@@ -17,9 +17,9 @@
 */
 
 #include "engines/ngi/box2d/Common/b2Settings.h"
-#include <cstdlib>
-#include <cstdio>
-#include <cstdarg>
+
+#include "common/debug.h"
+#include "common/str.h"
 
 namespace NGI {
 
@@ -41,8 +41,9 @@ void b2Log(const char* string, ...)
 {
 	va_list args;
 	va_start(args, string);
-	vprintf(string, args);
+	const Common::String message = Common::String::vformat(string, args);
 	va_end(args);
+	debugN("%s", message.c_str());
 }
 
 } // End of namespace NGI

@@ -652,7 +652,8 @@ void Scene2020::advanceCustomGameplayLoop(uint32 delta) {
 	if (!speaking() && !_walkPath.active()) {
 		if (_roomAction == 340) {
 			if (!_actionStage) {
-				walkTo(Common::Point(531, 416), 3, true);
+				// Follow the original zone route around the bed.
+				walkTo(Common::Point(531, 416), 3, false, true);
 				_actionStage = 1;
 			} else {
 				startHospitalFilm(kDecoyFilm);
@@ -809,7 +810,7 @@ void Scene2020::finishCustomFilm() {
 			error("Cannot build Runaway hospital decoy");
 		}
 		updateMaps();
-		walkTo(Common::Point(404, 456), 1, true);
+		walkTo(Common::Point(404, 456), 1, false, true);
 		_entryStep = 6;
 		break;
 	case kAmbushFilm:

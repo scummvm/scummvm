@@ -80,7 +80,7 @@ const RunawayItemAction kRestoredItemActions[] = {
 } // End of anonymous namespace
 
 RunawayRoomScene::RunawayRoomScene(RunawayAudio &audio, RunawayInventory &inventory, const RunawayStrings &strings, RunawayGameType game) :
-	_audio(audio), _sequence(audio, game == kRunawayMuseumDemo ? RunawaySpeech::kRandomLipSync : RunawaySpeech::kRecordedLipSync),
+	_audio(audio), _sequence(audio, strings.codePage(), game == kRunawayMuseumDemo ? RunawaySpeech::kRandomLipSync : RunawaySpeech::kRecordedLipSync),
 	_inventory(inventory), _strings(strings), _game(game), _random("runaway"),
 	_speech(audio, _random, game == kRunawayMuseumDemo ? RunawaySpeech::kRandomLipSync : RunawaySpeech::kRecordedLipSync) {}
 
@@ -663,7 +663,7 @@ void RunawayRoomScene::say(const SceneTextStore &text, const SceneSpeechCue &spe
 		return;
 	for (uint i = 0; i < MAX<uint>(1, speech.continuationCount); ++i) {
 		SpeechLine line;
-		line.text = Common::U32String(text.largeTextRecord(speech.textRecordId + i), Common::kDos850);
+		line.text = Common::U32String(text.largeTextRecord(speech.textRecordId + i), _strings.codePage());
 		line.sample = _game != kRunawayMuseumDemo && speech.voiceSampleId ? speech.voiceSampleId + i : 0;
 		line.global = global;
 		line.speaker = speaker;

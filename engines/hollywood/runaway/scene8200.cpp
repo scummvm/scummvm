@@ -21,6 +21,7 @@
 
 #include "common/util.h"
 #include "hollywood/runaway/scene8200.h"
+#include "hollywood/runaway/strings.h"
 
 namespace Hollywood {
 namespace {
@@ -332,7 +333,7 @@ void Scene8200::startTaunt(uint index, byte variation) {
 }
 
 void Scene8200::showTauntLine() {
-	const Common::U32String text(_text.largeTextRecord(_tauntCue.textRecordId + _tauntLine), Common::kDos850);
+	const Common::U32String text(_text.largeTextRecord(_tauntCue.textRecordId + _tauntLine), _strings.codePage());
 	const uint16 sample = _tauntCue.voiceSampleId ? _tauntCue.voiceSampleId + _tauntLine : 0;
 	_tauntSpeech.start(text, sample, false, _now, _speechColors[_tauntSpeaker]);
 }

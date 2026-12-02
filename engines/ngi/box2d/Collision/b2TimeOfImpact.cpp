@@ -22,8 +22,6 @@
 #include "engines/ngi/box2d/Collision/Shapes/b2CircleShape.h"
 #include "engines/ngi/box2d/Collision/Shapes/b2PolygonShape.h"
 
-#include <cstdio>
-
 namespace NGI {
 using namespace std;
 

@@ -579,17 +579,17 @@ void Scene4060::finishCustomAnimation(uint16 action) {
 		_audio.playEffect(32, 80);
 		break;
 	}
-	case 464: { // Willy enters the analysis laboratory.
+	case 464: // Willy enters the analysis laboratory.
+		// Native 0x45b7d6 puts the open door behind Willy's walking frames.
+		_actionAnimation.draw(_background, 12, 0, 0);
 		beginRoomAnimationRange(465, 16, 216, 179, 215, false);
-		const byte door[] = {12};
-		setRoomAnimationOverlay(4, 13, door, ARRAYSIZE(door));
 		break;
-	}
 	case 465: // Close the security door behind Willy.
 		beginRoomAnimationRange(466, 4, 13, 12, 0, false);
 		_audio.playEffect(32, 80);
 		break;
 	case 466: // React to Willy entering the code.
+		_actionAnimation.draw(_background, 0, 0, 0);
 		updateCamera();
 		if (_museum.sawCode == 1) {
 			say(38, 2);

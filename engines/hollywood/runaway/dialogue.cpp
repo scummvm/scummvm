@@ -23,6 +23,7 @@
 #include "common/str-enc.h"
 #include "common/util.h"
 #include "hollywood/runaway/scene.h"
+#include "hollywood/runaway/strings.h"
 
 namespace Hollywood {
 
@@ -48,7 +49,7 @@ void RunawayRoomScene::buildDialogueChoices() {
 			continue;
 		}
 		const SceneSpeechCue cue = _text.stageCue(dialogueCue(i, false), _dialogue[page][i].player);
-		const Common::U32String text(_text.largeTextRecord(cue.textRecordId), Common::kDos850);
+		const Common::U32String text(_text.largeTextRecord(cue.textRecordId), _strings.codePage());
 		if (!text.empty()) {
 			_choices.push_back(text);
 			_choiceIndices.push_back(i);

@@ -339,7 +339,7 @@ void Scene5030::say(uint16 row) {
 
 void Scene5030::showSpeechRow() {
 	const uint16 sample = _globalSpeech ? _speechSample : _voiceSamples[_speechRow - 500];
-	_speech.start(Common::U32String(_text.largeTextRecord(_speechRow), Common::kDos850), sample, _globalSpeech, _now);
+	_speech.start(Common::U32String(_text.largeTextRecord(_speechRow), _strings.codePage()), sample, _globalSpeech, _now);
 	_idleHead.reset(_now);
 	_idleBody.reset(_now);
 	debugC(1, kDebugScene, "Runaway demo: dialogue row %u, voice %u, ends at row %u",

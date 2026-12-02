@@ -70,7 +70,7 @@ private:
 
 	// CTremble::CTremble: a VIS_OBJ with a scene only shakes in that scene
 	bool parserCallback_VIS_OBJ(ParserNode *node) {
-		uint32 id;
+		uint32 id = 0;
 		if (node->values.contains("scene") && _ids.findId(node->values["id"], id)) {
 			uint32 scene;
 			if (_ids.findId(node->values["scene"], scene))

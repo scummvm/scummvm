@@ -96,6 +96,126 @@
 		ADGF_UNSTABLE,
 		GUIO2(GUIO_NOMIDI, GAMEOPTION_RESTORED_CONTENT)
 	},
+	// Polish retail CD release.
+	{
+		"runaway",
+		nullptr,
+		AD_ENTRY3s("RESOURCE.000", "440857f3d74e1c09c0db561c8a34b9e1", 111060677,
+			"RESOURCE.003", "8aa07584175fc9d28c1aff5fa5f93a5f", 7340291,
+			"RESOURCE.B02", "088b730c4be3dfb4ac7c38e1fc215ef7", 8161628),
+		Common::PL_POL,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
+		GUIO2(GUIO_NOMIDI, GAMEOPTION_RESTORED_CONTENT)
+	},
+	// Czech release distributed on the SCORE 136 DVD.
+	{
+		"runaway",
+		nullptr,
+		AD_ENTRY3s("RESOURCE.000", "edc3a80ac660978228500df9b7edac68", 111063766,
+			"RESOURCE.003", "bf2376caa11471261cd4659ffacc6442", 7332908,
+			"RESOURCE.B02", "088b730c4be3dfb4ac7c38e1fc215ef7", 8161628),
+		Common::CS_CZE,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
+		GUIO2(GUIO_NOMIDI, GAMEOPTION_RESTORED_CONTENT)
+	},
+	// Italian FX DVD release, with its cabinet resources extracted.
+	{
+		"runaway",
+		"DVD",
+		AD_ENTRY3s("RESOURCE.000", "f9426272522713e5217e91f78814ca61", 110773701,
+			"RESOURCE.003", "8aa07584175fc9d28c1aff5fa5f93a5f", 7340291,
+			"RESOURCE.B02", "486eace90c76d8772d751a879466cc39", 8352653),
+		Common::IT_ITA,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
+		GUIO2(GUIO_NOMIDI, GAMEOPTION_RESTORED_CONTENT)
+	},
+	// Hungarian DVD release, with Bink movies.
+	{
+		"runaway",
+		"DVD",
+		AD_ENTRY3s("RESOURCE.000", "dc4a6a449ca6db5d2a43e46143790c48", 110463301,
+			"RESOURCE.003", "8aa07584175fc9d28c1aff5fa5f93a5f", 7340291,
+			"RESOURCE.B02", "088b730c4be3dfb4ac7c38e1fc215ef7", 8161628),
+		Common::HU_HUN,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
+		GUIO2(GUIO_NOMIDI, GAMEOPTION_RESTORED_CONTENT)
+	},
+	// Hungarian DVD, read directly from the InstallShield cabinets.
+	{
+		"runaway",
+		"DVD",
+		AD_ENTRY3s("data1.hdr", "09a8771303a33ec34499467b1eb5bb7a", 14101,
+			"data2.ps", "8aa07584175fc9d28c1aff5fa5f93a5f", 7340291,
+			"RESOURCE.B02", "088b730c4be3dfb4ac7c38e1fc215ef7", 8161628),
+		Common::HU_HUN,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
+		GUIO2(GUIO_NOMIDI, GAMEOPTION_RESTORED_CONTENT)
+	},
+	// French CD release.
+	{
+		"runaway",
+		"CD",
+		AD_ENTRY3s("RESOURCE.000", "3613f3f93d3f40713bc0afc9fdc6cb13", 111003860,
+			"RESOURCE.003", "8aa07584175fc9d28c1aff5fa5f93a5f", 7340291,
+			"RESOURCE.B02", "486eace90c76d8772d751a879466cc39", 8352653),
+		Common::FR_FRA,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
+		GUIO2(GUIO_NOMIDI, GAMEOPTION_RESTORED_CONTENT)
+	},
+	// French CD release, read directly from the InstallShield cabinets.
+	{
+		"runaway",
+		"CD",
+		AD_ENTRY3s("data1.hdr", "4fabc95e4fd155bf000fa5899ffb99de", 14481,
+			"data2.ps", "8aa07584175fc9d28c1aff5fa5f93a5f", 7340291,
+			"RESOURCE.B02", "486eace90c76d8772d751a879466cc39", 8352653),
+		Common::FR_FRA,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
+		GUIO2(GUIO_NOMIDI, GAMEOPTION_RESTORED_CONTENT)
+	},
+	// German CD release.
+	{
+		"runaway",
+		"CD",
+		AD_ENTRY3s("RESOURCE.000", "ebdcd69b15e3bd8c630f7cadfb56b8df", 112512486,
+			"RESOURCE.003", "bf2376caa11471261cd4659ffacc6442", 7332908,
+			"RESOURCE.B02", "088b730c4be3dfb4ac7c38e1fc215ef7", 8161628),
+		Common::DE_DEU,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
+		GUIO2(GUIO_NOMIDI, GAMEOPTION_RESTORED_CONTENT)
+	},
+	// German CD release, read directly from the InstallShield cabinets.
+	{
+		"runaway",
+		"CD",
+		AD_ENTRY3s("data1.hdr", "1682be04891cf7b6c5bb843d9c7b78e0", 14296,
+			"data2.ps", "bf2376caa11471261cd4659ffacc6442", 7332908,
+			"RESOURCE.B02", "088b730c4be3dfb4ac7c38e1fc215ef7", 8161628),
+		Common::DE_DEU,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
+		GUIO2(GUIO_NOMIDI, GAMEOPTION_RESTORED_CONTENT)
+	},
+	// German Special Edition DVD with its cabinet resources extracted.
+	{
+		"runaway",
+		"Special Edition",
+		AD_ENTRY3s("RESOURCE.000", "1bbc403be1772ecd7ead4e452d033c5a", 112920901,
+			"RESOURCE.003", "8aa07584175fc9d28c1aff5fa5f93a5f", 7340291,
+			"RESOURCE.B02", "486eace90c76d8772d751a879466cc39", 8352653),
+		Common::DE_DEU,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
+		GUIO2(GUIO_NOMIDI, GAMEOPTION_RESTORED_CONTENT)
+	},
 	// English museum demo (2000), with TM2A movies and text-only dialogue.
 	{
 		"runaway",

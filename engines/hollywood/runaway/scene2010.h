@@ -23,6 +23,7 @@
 #define HOLLYWOOD_RUNAWAY_SCENE2010_H
 
 #include "common/random.h"
+#include "common/str-enc.h"
 #include "hollywood/runaway/audio.h"
 #include "hollywood/runaway/graphics.h"
 #include "hollywood/runaway/speech.h"
@@ -35,7 +36,8 @@ namespace Hollywood {
 // All timing comes from the engine's pause-aware clock.
 class RunawayOpening {
 public:
-	explicit RunawayOpening(RunawayAudio &audio) : _audio(audio), _random("runawayOpening"), _speech(audio, _random) {}
+	RunawayOpening(RunawayAudio &audio, Common::CodePage codePage) :
+		_audio(audio), _codePage(codePage), _random("runawayOpening"), _speech(audio, _random) {}
 	bool load(byte chapter = 0, bool titleMovie = false);
 	bool loadEndingNarration(byte cue);
 	void start(uint32 now);
@@ -71,6 +73,7 @@ private:
 	bool speaking() const { return _row != 0; }
 
 	RunawayAudio &_audio;
+	Common::CodePage _codePage;
 	Common::RandomSource _random;
 	SceneTextStore _text;
 	RunawaySpeech _speech;
