@@ -54,6 +54,9 @@ public:
 	OpenGLTexture() {
 		glGenTextures(1, &_texId);
 	}
+	~OpenGLTexture() override {
+		glDeleteTextures(1, &_texId);
+	}
 	OpenGLTexture(unsigned int texId) : _texId(texId) {}
 	void applyWrapMode() {
 		GLint glWrapMode = (_wrapMode == TextureWrapMode::CLAMP) ? GL_CLAMP_TO_EDGE : GL_REPEAT;
