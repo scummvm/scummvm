@@ -346,7 +346,7 @@ void Actor::updateMovement() {
 
 void Actor::updatePortraitAnimation() {
 	if (_animPlayFrameIndex == -1) {
-		// FIXME: This check is not in the original, find out why it's needed here...
+		// Not in the original: an actor without a sprite has slot -1
 		if (_animationSlot < 0)
 			return;
 		AnimationFrame *frame = _vm->getAnimationFrame(_animationSlot, _animIndex, _animFrameIndex);
@@ -419,7 +419,6 @@ void Actor::loadSprite(int animationSlot) {
 
 void Actor::unloadSprite() {
 	if (_animationSlot != -1) {
-		// TODO Refactor; Try not to access _vm->_actors
 		AnimationSlot *animationSlot = _vm->_animationMan->getAnimationSlot(_animationSlot);
 		if (animationSlot->anim && animationSlot->animationType == 0 && !_vm->_actors->isAnimationSlotUsed(_animationSlot)) {
 			_vm->_actors->clearAnimationSlotByIndex(_animationSlot);

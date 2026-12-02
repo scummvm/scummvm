@@ -96,7 +96,7 @@ public://protected:
 	int16 _savedWalkDestX, _savedWalkDestY;
 	int16 _clipX1, _clipY1, _clipX2, _clipY2;
 	bool _visible;
-public: // TODO Make these protected
+public:
 	int16 _animationSlot;
 	byte _textColor;
 	int16 _life;

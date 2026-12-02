@@ -97,7 +97,6 @@ public:
 	void initScript(int scriptNumber);
 	void runScript(int scriptNumber);
 	void runAllScripts();
-	//TODO: Use something like getGlobalVar(index) and setGlobalVar(index, value) instead?
 	int16 *getVarPointer(int varIndex);
 
 	bool evalBoolOp(int value1, int value2, int boolOp);

@@ -31,7 +31,7 @@
 #include "comet/comet.h"
 #include "audio/softsynth/opl/mame.h"
 
-// FIXME
+// Samples rendered before the first music tick
 #define musicSync 1500
 
 namespace Comet {

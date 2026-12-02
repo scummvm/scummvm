@@ -427,7 +427,6 @@ public:
 	static Common::String getSavegameFilename(const Common::String &target, int num);
 	static kReadSaveHeaderError readSaveHeader(Common::SeekableReadStream *in, bool loadThumbnail, SaveHeader &header);
 
-	// TODO Subclass Serializer and move those two there
 	void syncAsPoint(Common::Serializer &s, Common::Point &point);
 	void syncAsRect(Common::Serializer &s, Common::Rect &rect);
 
@@ -464,7 +463,6 @@ public:
 
 public:
 	// Misc
-	//ALL FIXME
 	int calcDirection(int fromX, int fromY, int toX, int toY);
 	void drawSceneExits();
 

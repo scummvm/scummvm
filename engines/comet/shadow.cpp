@@ -290,7 +290,6 @@ void CometEngine::updateGame() {
 
 	_talkText->update();
 
-	// TODO: Make vars for indices
 	if (_scriptVars[11] < 100 && _scriptVars[10] == 1)
 		drawTextIllsmouth();
 
