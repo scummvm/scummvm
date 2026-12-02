@@ -915,6 +915,9 @@ bool AniObject::updateAnimation(int counterdiff) {
 
 		const bool timedMovement = g_ngi->_gameVersion >= 201509;
 		if (timedMovement) {
+			// CMovement::Update (EFC0E): a held frame does not count its time
+			if (!_movement->_timerRuns)
+				_movement->_counter = 0;
 			const Phase &phase = *_movement->_curPhase;
 			const int delay = _movement->_loopDelay * (1 + phase._delayRelative) + phase._delayMs;
 			if (_movement->_counter <= delay)
