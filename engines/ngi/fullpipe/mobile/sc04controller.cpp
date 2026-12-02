@@ -526,7 +526,7 @@ void Sc04Controller::doStopArcade() {
 // CSc04Controller::SkipArcade (16550C): clock closes, music stops, hand takes the jar, arcade ends
 void Sc04Controller::skipArcadeController() {
 	g_ngi->arcadeInterface().scrollOut();
-	_clock->setStatic(ST_CLK_CLOSED);
+	_clock->setStatic(ST_CLK_CLOSED, false);
 	_scene->stopQueue(QU_SC4_GOCLOCK);
 	onMessage("MSG_STOP_MUS", "", nullptr);
 	g_ngi->_taskManager->deactivateTask("FIND_EXIT_BOTLE_SC4");
@@ -665,7 +665,7 @@ void Sc04Controller::doStartHand() {
 			queueId = QU_HND_TAKE2;
 		// analytics lose_count_ANI_KOZAWKA, game_ANI_KOZAWKA_lose: not ported
 	} else {
-		_clock->setStatic(ST_CLK_CLOSED);
+		_clock->setStatic(ST_CLK_CLOSED, false);
 		_scene->stopQueue(QU_SC4_GOCLOCK);
 		onMessage("MSG_STOP_MUS", "", nullptr);
 		g_ngi->_taskManager->deactivateTask("FIND_EXIT_BOTLE_SC4");
@@ -700,7 +700,7 @@ MessageQueue *Sc04Controller::doManJump() {
 	if (statics != ST_MAN_STANDLADDER && statics != ST_MAN_LADDERDOWN)
 		return nullptr;
 
-	man->setStatic(ST_MAN_LADDERDOWN);
+	man->setStatic(ST_MAN_LADDERDOWN, false);
 	g_ngi->_aniHandler->attachObject(ANI_MAN);
 	MakeQueueStruct queueInfo;
 	queueInfo.ani = man;
@@ -906,7 +906,7 @@ void Sc04Controller::doShootKozawka() {
 			result = 7;
 		debugC(1, kDebugInfo, "INFO t %u SHOOTKOZAW frame %d x %d result %d", g_system->getMillis(), kozaw->_movement->_curFrame, x, result);
 		kozaw->stopQueue();
-		kozaw->setStatic(ST_KZW_RIGHT);
+		kozaw->setStatic(ST_KZW_RIGHT, false);
 		MessageQueue *queue;
 		if (result > 2) {
 			if (result > 5) {
@@ -1094,7 +1094,7 @@ void Sc04Controller::onUtrubaClick(MessageQueue *queue) {
 
 // CSc04Controller::DoJumpFromBottle (1676F4): hero jumps out of the jar (QU_SC4_MANFROMBOTTLE)
 void Sc04Controller::doJumpFromBottle(MessageQueue *queue) {
-	hero()->setStatic(ST_MAN_SIT);
+	hero()->setStatic(ST_MAN_SIT, false);
 	if (queue)
 		warnOnce("CMessageQueue::GetCurCommand (the queue of the engine drops the commands that ran): DoJumpFromBottle does not continue the command");
 	MessageQueue *jump = copyQueue(_scene, QU_SC4_MANFROMBOTTLE);
@@ -1111,12 +1111,12 @@ void Sc04Controller::doWinArcade() {
 	if (!isState(sO_LowerPipe, sO_IsClosed) || !_arcade)
 		return;
 
-	_clock->setStatic(ST_CLK_CLOSED);
-	_hand->setStatic(ST_HND_EMPTY);
+	_clock->setStatic(ST_CLK_CLOSED, false);
+	_hand->setStatic(ST_HND_EMPTY, false);
 	_scene->runQueue(QU_HND_TAKEBOTTLE, 3);
 	if (_walkingKozaw) {
 		_waitingKozaws.push_back(_walkingKozaw);
-		_walkingKozaw->setStatic(ST_KZW_EMPTY);
+		_walkingKozaw->setStatic(ST_KZW_EMPTY, false);
 		_walkingKozaw->_flags &= ~4;
 		_walkingKozaw = nullptr;
 	}
@@ -1160,7 +1160,7 @@ void Sc04Controller::doDropBottle() {
 		kozaw->_flags &= ~4;
 		_waitingKozaws.push_back(kozaw);
 	}
-	_hand->setStatic(ST_HND_EMPTY);
+	_hand->setStatic(ST_HND_EMPTY, false);
 	_hand->setPosition(Common::Point(429, 21));
 	_hand->_z = 15;
 }
@@ -1275,7 +1275,7 @@ void Sc04Controller::onShowScene() {
 		mask->setPosition(Common::Point(mask->getPosition().x, 235));
 		_bottleObjects.push_back(mask);
 		if (kozaw) {
-			kozaw->setStatic(ST_KZW_EMPTY);
+			kozaw->setStatic(ST_KZW_EMPTY, false);
 			kozaw->setPosition(Common::Point(0, 0));
 			kozaw->_flags &= ~4;
 			_waitingKozaws.push_back(kozaw);
@@ -1284,7 +1284,7 @@ void Sc04Controller::onShowScene() {
 				AniObject *copy = new AniObject(last);
 				last = copy;
 				_scene->addAni(copy, true);
-				copy->setStatic(ST_KZW_EMPTY);
+				copy->setStatic(ST_KZW_EMPTY, false);
 				copy->setPosition(Common::Point(0, 0));
 				copy->_flags &= ~4;
 				_waitingKozaws.push_back(copy);
@@ -1371,7 +1371,7 @@ void Sc04Controller::onHide() {
 	}
 	_waitingKozaws.clear();
 	_bottleKozaws.clear();
-	_clock->setStatic(ST_CLK_CLOSED);
+	_clock->setStatic(ST_CLK_CLOSED, false);
 	_lamps->_flags &= ~4;
 	FPController::onHide();
 	g_ngi->_hintManager->hideHint(_scene);
@@ -1549,7 +1549,8 @@ void Sc04Controller::onMessage(const Common::String &message, const Common::Stri
 		if (!_lamps->_movement || _lamps->_movement->_id != MV_SC4_LAMPS_TORED)
 			return;
 		const int frame = _lamps->_movement->_curFrame;
-		if (frame >= (int)_lamps->_movement->_phases.size() - 1)
+		// the last phase: the end statics follows it in _phases
+		if (frame >= (int)_lamps->_movement->_phases.size() - 2)
 			return;
 		_lamps->setCurFrame(frame + 1);
 		return;
@@ -1668,7 +1669,7 @@ void Sc04Controller::onMessage(const Common::String &message, const Common::Stri
 		return;
 	}
 	if (message == "MSG_SC4_COINOUT") {
-		_clock->setStatic(ST_CLK_CLOSED);
+		_clock->setStatic(ST_CLK_CLOSED, false);
 		_coinPut = false;
 		doStopArcade();
 		if (!_bottleKozaws.empty() && !_bottleTaken) {
