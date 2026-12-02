@@ -1092,7 +1092,8 @@ void CometEngine::cometMainLoop() {
 		// Debugging keys
 		switch (_input->getKeyCode()) {
 		case Common::KEYCODE_F7:
-			savegame("comet.000", "Quicksave");
+			if (canSaveGameStateCurrently())
+				savegame("comet.000", "Quicksave");
 			_input->waitForKeys();
 			break;
 		case Common::KEYCODE_F9:
