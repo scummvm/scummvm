@@ -497,6 +497,7 @@ void GameLoader::applyPicAniInfos(Scene *sc, const PicAniInfoList &picAniInfo) {
 				PictureObject *pictNew = new PictureObject(pict);
 
 				sc->_pictureObjects.push_back(pictNew);
+				sc->renderableAdded(pictNew);
 				pictNew->setPicAniInfo(info);
 				continue;
 			}

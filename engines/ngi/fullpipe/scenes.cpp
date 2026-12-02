@@ -655,6 +655,7 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		if (scene->_heroId && !_aniMan)
 			return false;
 
+		scene->repopulateRenderables(); // CScene::AddRoamingObject, once for all (D53)
 		scene->updateLoadingTotal(); // CScene::Init sums the objects after AddRoamingObjects
 
 		clearGlobalMessageQueueList1();

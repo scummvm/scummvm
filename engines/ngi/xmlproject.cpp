@@ -1824,6 +1824,7 @@ void SceneTag::loadSceneXML(const GameProject &project) {
 	debugC(1, kDebugXML, "Loaded Full Pipe scene %s with %u pictures and %u animations",
 		_tag.c_str(), scene->_pictureObjects.size(), scene->_aniObjects.size());
 	scene->updateLoadingTotal();
+	scene->repopulateRenderables(); // CScene::Init
 	delete _scene;
 	_scene = scene.release();
 	// exits.xml exists from the 2015 revision on (the original reads all scenes at once)
@@ -1838,6 +1839,7 @@ static bool createWaitScreen(GameProject &project) {
 	XMLSceneParser parser(project, *scene, g_ngi->getResourceLocale());
 	if (!parser.loadFile("data/res/sc_waitscreen.xml") || !parser.parse())
 		return false;
+	scene->repopulateRenderables(); // CWaitScreen::Init: CScene::Init
 	project._sceneTagList->emplace_back();
 	SceneTag &tag = project._sceneTagList->back();
 	tag._sceneId = 1;

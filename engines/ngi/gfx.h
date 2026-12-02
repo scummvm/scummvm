@@ -299,6 +299,8 @@ public:
 
 	bool load(MfcArchive &file) override;
 	void addPicture(PictureObject *pct);
+	// CScene::AddPicture / AddAni keep the object in the render order list (Scene)
+	virtual void renderableAdded(GameObject *object) {}
 
 	BigPicture *getBigPicture(int x, int y) { return _bigPictureArray[y * _bigPictureXDim + x]; }
 };

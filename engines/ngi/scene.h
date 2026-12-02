@@ -50,6 +50,11 @@ class Scene : public Background {
 
 	// Includes non-owning references to roaming XML actors from other scenes.
 	Common::Array<AniObject *> _renderableAnis;
+	/** CScene +176 (201509): every object in render order, kept between the frames */
+	Common::Array<GameObject *> _renderables;
+	void repopulateRenderables();
+	void sortRenderablesPersistent();
+	void renderableAdded(GameObject *object) override;
 	// Non-owning references to pictures of other scenes (XML ADDPIC, CScene roaming pictures).
 	Common::Array<PictureObject *> _roamingPictures;
 	PicAniInfoList _roamingObjects;

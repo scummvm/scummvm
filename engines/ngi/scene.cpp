@@ -576,6 +576,12 @@ void Scene::removeAni(AniObject *obj) {
 			_renderableAnis.remove_at(i);
 			break;
 		}
+
+	for (uint i = 0; i < _renderables.size(); i++)
+		if (_renderables[i] == obj) {
+			_renderables.remove_at(i);
+			break;
+		}
 }
 
 // CScene::RemoveCopies (the roaming parameters of the copies are not ported)
@@ -596,6 +602,8 @@ void Scene::removeCopies() {
 			warning("STUB/untested: CScene::RemoveRoamingObjectAnyCopes (the roaming parameters of the removed copies)");
 		}
 	}
+	if (g_ngi->_gameVersion >= 201509)
+		repopulateRenderables();
 	if (_controller)
 		_controller->onRemoveCopies();
 }
@@ -609,6 +617,7 @@ void Scene::addAni(AniObject *obj, bool addList2) {
 		obj->assignCopyId(&_aniObjects);
 
 	_aniObjects.push_back(obj);
+	renderableAdded(obj);
 
 	if (addList2) {
 		if (!obj->_copyId)
@@ -665,6 +674,12 @@ void Scene::removePicture(PictureObject *obj) {
 	for (uint i = 0; i < _pictureObjects.size(); i++) {
 		if (_pictureObjects[i] == obj) {
 			_pictureObjects.remove_at(i);
+			for (uint j = 0; j < _renderables.size(); j++) {
+				if (_renderables[j] == obj) {
+					_renderables.remove_at(j);
+					break;
+				}
+			}
 			delete obj;
 
 			return;
@@ -987,6 +1002,60 @@ void Scene::initObjectCursors(const char *varname) {
 	}
 }
 
+// CScene::RepopulateRenderables (123688)
+void Scene::repopulateRenderables() {
+	struct ByKey {
+		static uint key(const GameObject *object) {
+			return ((uint)(uint16)object->_copyId << 16) | (uint16)object->_id;
+		}
+		static bool less(const GameObject *a, const GameObject *b) {
+			return key(a) < key(b);
+		}
+	};
+
+	Common::Array<GameObject *> pictures;
+	for (PictureObject *picture : _pictureObjects)
+		pictures.push_back(picture);
+	Common::sort(pictures.begin(), pictures.end(), ByKey::less);
+
+	Common::Array<GameObject *> anis;
+	for (AniObject *ani : _aniObjects)
+		anis.push_back(ani);
+	Common::sort(anis.begin(), anis.end(), ByKey::less);
+
+	Common::Array<GameObject *> roamings;
+	for (PictureObject *picture : _roamingPictures)
+		roamings.push_back(picture);
+	for (AniObject *ani : _roamingAnis)
+		roamings.push_back(ani);
+	Common::sort(roamings.begin(), roamings.end(), ByKey::less);
+
+	_renderables.clear();
+	_renderables.push_back(pictures);
+	_renderables.push_back(anis);
+	_renderables.push_back(roamings);
+}
+
+// CScene::SortRenderables (11FA20): bubble sort, highest z first, equal z keeps its place
+void Scene::sortRenderablesPersistent() {
+	bool swapped;
+	do {
+		swapped = false;
+		for (uint i = 1; i < _renderables.size(); i++) {
+			if (_renderables[i - 1]->_z < _renderables[i]->_z) {
+				SWAP(_renderables[i - 1], _renderables[i]);
+				swapped = true;
+			}
+		}
+	} while (swapped);
+}
+
+// CScene::AddPicture (122F5C), CScene::AddAni (122E60): the object goes to the end of the list
+void Scene::renderableAdded(GameObject *object) {
+	if (g_ngi->_gameVersion >= 201509)
+		_renderables.push_back(object);
+}
+
 template<typename T>
 void Scene::sortRenderables(Common::Array<T *> &list, uint startIndex) {
 	// The XML loader saves the declaration order across pictures and animations.
@@ -1026,21 +1095,18 @@ void Scene::render(bool clear) {
 	if (clear)
 		g_ngi->_backgroundSurface.clear(0);
 	if (g_ngi->_gameVersion >= 201509) {
+		static bool warned = false;
+		if (!warned && _renderables.size() != _pictureObjects.size() + _aniObjects.size() + _roamingPictures.size() + _roamingAnis.size()) {
+			warned = true;
+			warning("STUB/untested: CScene +176: the render list does not hold every object of the scene %d (%u of %u + %u + %u + %u)", _sceneId, _renderables.size(), _pictureObjects.size(),
+				_aniObjects.size(), _roamingPictures.size(), _roamingAnis.size());
+		}
+		sortRenderablesPersistent();
 		Common::Array<GameObject *> visibleObjects;
-		for (PictureObject *picture : _pictureObjects) {
-			if (picture->_flags & 4)
-				visibleObjects.push_back(picture);
+		for (GameObject *object : _renderables) {
+			if (object->_flags & 4)
+				visibleObjects.push_back(object);
 		}
-		for (PictureObject *picture : _roamingPictures) {
-			if (picture->_flags & 4)
-				visibleObjects.push_back(picture);
-		}
-		for (AniObject *animation : _renderableAnis) {
-			if (animation->_flags & 4)
-				visibleObjects.push_back(animation);
-		}
-
-		sortRenderables(visibleObjects);
 
 		// CScene::Render: controller bottom layer, objects with z >= 0, OnRender hook, GUI, physics,
 		// objects with z < 0, controller top layer

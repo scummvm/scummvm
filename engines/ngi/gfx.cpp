@@ -95,6 +95,8 @@ void Background::addPicture(PictureObject *pct) {
 	if (!inserted) {
 		_pictureObjects.push_back(pct);
 	}
+
+	renderableAdded(pct);
 }
 
 PictureObject::PictureObject() {
