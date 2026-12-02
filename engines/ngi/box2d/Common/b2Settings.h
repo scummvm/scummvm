@@ -19,6 +19,8 @@
 #ifndef B2_SETTINGS_H
 #define B2_SETTINGS_H
 
+#include "common/scummsys.h"
+
 #include <cassert>
 #include <float.h>
 #include <stddef.h>
@@ -28,12 +30,7 @@ namespace NGI {
 #define B2_NOT_USED(x) ((void)(x))
 #define b2Assert(A) assert(A)
 
-typedef signed char	int8;
-typedef signed short int16;
-typedef signed int int32;
-typedef unsigned char uint8;
-typedef unsigned short uint16;
-typedef unsigned int uint32;
+// ScummVM: the integer types come from common/scummsys.h (int32 is long on some ports)
 typedef float float32;
 typedef double float64;
 
