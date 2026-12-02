@@ -47,6 +47,30 @@
 		ADGF_UNSTABLE,
 		GUIO2(GUIO_NOMIDI, GAMEOPTION_RESTORED_CONTENT)
 	},
+	// English CD release
+	{
+		"runaway",
+		"CD",
+		AD_ENTRY3s("data1.hdr", "2e59c0d6f67cf9ae0749a26de6818c75", 14311,
+			"data2.ps", "8aa07584175fc9d28c1aff5fa5f93a5f", 7340291,
+			"RESOURCE.B02", "088b730c4be3dfb4ac7c38e1fc215ef7", 8161628),
+		Common::EN_ANY,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
+		GUIO2(GUIO_NOMIDI, GAMEOPTION_RESTORED_CONTENT)
+	},
+	// English DVD release, with Bink movies
+	{
+		"runaway",
+		"DVD",
+		AD_ENTRY3s("data1.hdr", "e203b65d5b5f10fedb745ae6fa1dfa38", 14414,
+			"data2.ps", "8aa07584175fc9d28c1aff5fa5f93a5f", 7340291,
+			"RESOURCE.B02", "486eace90c76d8772d751a879466cc39", 8352653),
+		Common::EN_ANY,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
+		GUIO2(GUIO_NOMIDI, GAMEOPTION_RESTORED_CONTENT)
+	},
 	// Spanish DVD release, with Bink movies.
 	{
 		"runaway",
