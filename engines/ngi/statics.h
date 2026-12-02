@@ -126,6 +126,8 @@ class Movement : public GameObject {
 	/** CMovement +60, +61: starts again when over, plays backwards */
 	bool _cycled = false;
 	bool _reverse = false;
+	/** CMovement +63: false holds the frame, the phase timer stands (SetCurFrame) */
+	bool _timerRuns = true;
 	int _prevStepX;
 	int _prevStepY;
 	int _nextStepX;
@@ -334,6 +336,7 @@ public:
 	int getCurFrame() const;
 	/** CAniObject::SetCurFrame (F0C76); not modelled: keepPhaseTimer, commands of skipped phases */
 	void setCurFrame(int frame, bool keepPhaseTimer = false, bool silent = false);
+	void stepToFrame(int target, bool silent);
 	/** CAniObject::FastStartMovement (F0CC4) */
 	bool fastStartMovement(int movementId, bool reverse);
 	/** CAniObject::MoveToStatic (F1B0C), Android; moveToStatic(int) is the Windows version */

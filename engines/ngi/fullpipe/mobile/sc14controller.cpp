@@ -892,7 +892,7 @@ void Sc14Controller::onMessage(const Common::String &message, const Common::Stri
 		if (isInteractionQueueRunning("INT_239")) {
 			AniObject *grit = _scene->findAniObjectById(ANI_GRIT_14, 0);
 			if (grit->_movement)
-				grit->setCurFrame(7);
+				grit->setCurFrame(7, true);
 			else
 				grit->startMovement(MV_GRT14_FALL, 0, -1);
 		}

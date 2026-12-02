@@ -752,7 +752,7 @@ void Sc08Controller::onMessage(const Common::String &message, const Common::Stri
 		if (queueStarted) {
 			AniObject *grit = _scene->findAniObjectById(ANI_GRIT2, 0);
 			if (grit->_movement)
-				grit->setCurFrame(9);
+				grit->setCurFrame(9, true);
 			else
 				grit->startMovement(MV_GRIT2_FALL, 0, -1);
 		}

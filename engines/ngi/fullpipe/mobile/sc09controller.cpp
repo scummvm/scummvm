@@ -947,7 +947,7 @@ void Sc09Controller::onMessage(const Common::String &message, const Common::Stri
 			AniObject *grit = _scene->findAniObjectById(ANI_GRIT_9, 0);
 			if (grit) {
 				if (grit->_movement)
-					grit->setCurFrame(9);
+					grit->setCurFrame(9, true);
 				else
 					grit->startMovement(MV_GRT9_FALL, 0, -1);
 			}

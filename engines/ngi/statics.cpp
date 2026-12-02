@@ -1181,6 +1181,29 @@ int AniObject::movementStopFrame() const {
 	return _movement->_reverse ? 0 : last;
 }
 
+// CMovement::SetCurFrame (EFB00): SetFrame frame by frame
+void AniObject::stepToFrame(int target, bool silent) {
+	Movement *mov = _movement;
+	const bool mirror = (_flags & 8) != 0;
+	while (mov->_curFrame != target) {
+		const int frame = mov->_curFrame < target ? mov->_curFrame + 1 : mov->_curFrame - 1;
+		const bool forward = frame > mov->_curFrame;
+		mov->setFrame(frame, mirror);
+		setPos(mov->_x, mov->_y);
+		// the slide of the frames (+80, +84 of the movement): added going forward, taken back going back
+		if (forward) {
+			const Common::Point step = _stepArray.getCurrPoint();
+			setPos(_x + step.x, _y + step.y);
+			_stepArray.gotoNextPoint();
+		} else if (frame < _stepArray.getPointsCount()) {
+			const Common::Point step = _stepArray.getPoint(frame, 1);
+			setPos(_x - step.x, _y - step.y);
+		}
+		if (!silent)
+			mov->_curPhase->enter(_id);
+	}
+}
+
 // CAniObject::StopMovement (F0F28)
 void AniObject::stopMovementAndroid(bool keepSounds) {
 	debugC(2, kDebugAnimation, "AniObject::stopMovementAndroid(%d)", keepSounds);
@@ -1196,25 +1219,7 @@ void AniObject::stopMovementAndroid(bool keepSounds) {
 	const bool reverse = mov->_reverse;
 	const bool mirror = (_flags & 8) != 0;
 
-	// CMovement::SetCurFrame (EFB00): SetFrame frame by frame to the stop frame
-	const int stopFrame = movementStopFrame();
-	while (mov->_curFrame != stopFrame) {
-		const int frame = mov->_curFrame < stopFrame ? mov->_curFrame + 1 : mov->_curFrame - 1;
-		const bool forward = frame > mov->_curFrame;
-		mov->setFrame(frame, mirror);
-		setPos(mov->_x, mov->_y);
-		// the slide of the frames (+80, +84 of the movement): added going forward, taken back going back
-		if (forward) {
-			const Common::Point step = _stepArray.getCurrPoint();
-			setPos(_x + step.x, _y + step.y);
-			_stepArray.gotoNextPoint();
-		} else if (frame < _stepArray.getPointsCount()) {
-			const Common::Point step = _stepArray.getPoint(frame, 1);
-			setPos(_x - step.x, _y - step.y);
-		}
-		if (!keepSounds)
-			mov->_curPhase->enter(_id);
-	}
+	stepToFrame(movementStopFrame(), keepSounds);
 
 	// +164 and +64: the end statics and the facing
 	Statics *end = reverse ? mov->_prevStatic : mov->_nextStatic;
@@ -1411,16 +1416,8 @@ int AniObject::getCurFrame() const {
 void AniObject::setCurFrame(int frame, bool keepPhaseTimer, bool silent) {
 	if (!_movement)
 		return;
-	static bool reported = false;
-	if (!silent && !reported) {
-		reported = true;
-		warning("STUB/untested: CAniObject::SetCurFrame: the commands and sounds of the phases that are stepped over are not run, the flag +63 is not kept");
-	}
-	_movement->setCurFrame(frame);
-	// CMovement::SetFrame: loads the texture unless preloaded (D27) or silent
-	if (!silent && g_ngi->_gameVersion >= 201509 && g_ngi->_preloadManager && !g_ngi->_preloadManager->isPreloaded(_movement->_id))
-		_movement->_curPhase->loadIfNeeded();
-	setPos(_movement->_x, _movement->_y);
+	_movement->_timerRuns = keepPhaseTimer;
+	stepToFrame(frame, silent);
 }
 
 // CAniObject::FastStartMovement (F0CC4): silent start, last frame (first if reversed), stop
@@ -1969,6 +1966,7 @@ bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseId
 	if (timedMovement) {
 		_movement->_cycled = cycled;
 		_movement->_reverse = reverse;
+		_movement->_timerRuns = true;
 		if (reverse) {
 			_movement->gotoPrevFrame(mirror);
 			setPos(_movement->_x, _movement->_y);
@@ -2861,6 +2859,7 @@ void Movement::stop(Common::Point &topLeft, float width, float height, float sca
 
 	_cycled = false;
 	_reverse = false;
+	_timerRuns = true;
 
 	const float halfWidth = width * 0.5f;
 	const float halfHeight = height * 0.5f;
