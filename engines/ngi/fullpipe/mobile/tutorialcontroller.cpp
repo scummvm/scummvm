@@ -387,7 +387,7 @@ void TutorialController::onUpdate(uint32 elapsed) {
 		sceneBelow()->update(elapsed);
 	}
 	checkArrowPos();
-	addContinueBtnIfNeed(-1, -1, 0);
+	addContinueBtnIfNeed(0, 0, 0);
 }
 
 // CTutorialController::OnRender (1A378C)
