@@ -377,7 +377,7 @@ void Sc08Controller::doStep1() {
 	command->_param = hero()->_copyId;
 	command->_excFlags |= 2;
 	queue->addCommandToEnd(command);
-	queue->_interruptState = 2; // CMessageQueue::SetIntState(2)
+	queue->setIntState(2);
 	if (!queue->run(nullptr)) // CScene::RunQueue(queue, 4, 0)
 		delete queue;
 

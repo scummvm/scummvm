@@ -713,7 +713,7 @@ MessageQueue *Sc04Controller::doManJump() {
 	queueInfo.flags = 78;
 	MessageQueue *queue = g_ngi->_aniHandler->makeRunQueue(&queueInfo);
 	if (queue) {
-		queue->_interruptState = 2;
+		queue->setIntState(2);
 		_scene->runQueueObject(queue, man, 2);
 		man->_z = 10;
 		queue->addCommandToEnd(exitRotateCommand("MSG_FROMLADDER"));
@@ -1099,7 +1099,7 @@ void Sc04Controller::doJumpFromBottle(MessageQueue *queue) {
 		warnOnce("CMessageQueue::GetCurCommand (the queue of the engine drops the commands that ran): DoJumpFromBottle does not continue the command");
 	MessageQueue *jump = copyQueue(_scene, QU_SC4_MANFROMBOTTLE);
 	if (jump) {
-		jump->_interruptState = 2;
+		jump->setIntState(2);
 		_scene->runQueueObject(jump, hero(), 4);
 	}
 	_dudeInBottle = false;

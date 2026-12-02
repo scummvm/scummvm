@@ -542,7 +542,7 @@ void Sc11Controller::doJumpToTruba() {
 	mkQueue.flags = 66;
 	MessageQueue *queue = g_ngi->_aniHandler->makeRunQueue(&mkQueue);
 	if (queue) {
-		queue->_interruptState = 2;
+		queue->setIntState(2);
 		_crySound = SND_11_024;
 		Scene *tubeScene = g_ngi->findScene(SC_5);
 		AniObject *biglu = tubeScene ? tubeScene->findAniObjectById(ANI_BIGLUK, 0) : nullptr;
@@ -614,7 +614,7 @@ void Sc11Controller::doBumpTruba(double angle) {
 	mkQueue.flags = 78;
 	MessageQueue *queue = g_ngi->_aniHandler->makeRunQueue(&mkQueue);
 	if (queue) {
-		queue->_interruptState = 2;
+		queue->setIntState(2);
 		_crySound = SND_11_022;
 		queue->addCommandToEnd(messageCommand("MSG_SC11_RESTARTMAN"));
 		_scene->runQueueObject(queue, nullptr, 4);
@@ -650,7 +650,7 @@ void Sc11Controller::doMissTruba(double angle) {
 	mkQueue.flags = 78;
 	MessageQueue *queue = g_ngi->_aniHandler->makeRunQueue(&mkQueue);
 	if (queue) {
-		queue->_interruptState = 2;
+		queue->setIntState(2);
 		_crySound = SND_11_022;
 		queue->addCommandToEnd(messageCommand("MSG_SC11_RESTARTMAN"));
 		_scene->runQueueObject(queue, nullptr, 4);
@@ -731,7 +731,7 @@ void Sc11Controller::doManToPipe() {
 				// CScene::RunQueueWithAni(scene, queue, hero, 2)
 				MessageQueue *queue = new MessageQueue(interaction->_messageQueue, 0, 0);
 				queue->_scene = _scene;
-				queue->_interruptState = 2;
+				queue->setIntState(2);
 				if (!queue->run(hero())) {
 					delete queue;
 				}

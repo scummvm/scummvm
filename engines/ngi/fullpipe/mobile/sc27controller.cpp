@@ -494,7 +494,7 @@ void Sc27Controller::prepareNextBet(int highlighted) {
 	if (rack <= 8 && kRackMovements[rack] != 0) {
 		const int movementId = kRackMovements[rack];
 		MessageQueue *queue = new MessageQueue(_scene, true, 1); // CMessageQueue(scene, 1, 1)
-		queue->_interruptState = 2; // SetIntState(2)
+		queue->setIntState(2);
 		_batHandler->_z = 985;
 		queue->addCommandToEnd(movementCommand(_batHandler, movementId));
 		queue->addCommandToEnd(messageCommand("MSG_SC27_CLICKBET", 0, 3));
