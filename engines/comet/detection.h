@@ -51,7 +51,8 @@ enum CometDebugChannels {
 	kDebugScript	= (1 << 3),
 	kDebugText		= (1 << 4),
 	kDebugCollision	= (1 << 5),
-	kDebugScreen	= (1 << 6)
+	kDebugScreen	= (1 << 6),
+	kDebugSound		= (1 << 7)
 };
 
 struct CometGameDescription {

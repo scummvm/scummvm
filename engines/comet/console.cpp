@@ -286,7 +286,6 @@ bool CometConsole::Cmd_ViewCursor(int argc, const char **argv) {
 		default:
 			break;
 		}
-		debug(0, "celIndex = %d", celIndex);
 		currCel = anim->getCel(celIndex);
 		x = _vm->_input->getMouseX() + 20;
 		y = _vm->_input->getMouseY() + 20;

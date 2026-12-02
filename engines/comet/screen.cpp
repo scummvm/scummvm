@@ -368,7 +368,6 @@ void Screen::drawTextOutlined(int x, int y, const byte *text, byte color1, byte 
 }
 
 int Screen::drawText3(int x, int y, const byte *text, byte color, int flag) {
-	debugC(kDebugText, "Screen::drawText3(x: %d, y: %d, byte *text, color: %d, flag: %d)", x, y, color, flag);
 	int tw = 0, linesDrawn = 0, textX = x, textY = y;
 	if (textY < 3)
 		textY = 3;
@@ -389,13 +388,11 @@ int Screen::drawText3(int x, int y, const byte *text, byte color, int flag) {
 			textWidth2 = 1;
 		}
 		if (textWidth2 != 0) {
-			debugC(kDebugText, "\tdrawText(textX: %d, textY: %d, text: \"%s\"", textX, textY, text);
 			drawText(textX, textY, text);
 			textY += 8;
 		}
 		text += strlen((const char*)text) + 1;
 	}
-	debugC(kDebugText, "End of Screen::drawText3()");
 	return textY;
 }
 
@@ -432,9 +429,6 @@ int Screen::drawAnimation(AnimationResource *animation, AnimationFrameList *fram
 
 	frameList->accumulateDrawOffset(drawX, drawY, frameIndex);
 
-	debug(0, "drawMode = %d; x = %d; y = %d; drawX = %d; drawY = %d; drawMode = %d; maxInterpolationStep = %d",
-		drawMode, x, y, drawX, drawY, drawMode, maxInterpolationStep);
-
 	switch (drawMode) {
 	case 0:
 		// Normal drawing
@@ -468,7 +462,7 @@ int Screen::drawAnimation(AnimationResource *animation, AnimationFrameList *fram
 		animation->getElement(elementIndex)->draw(this, animation, drawX, drawY, 0, true, (int16)maxInterpolationStep);
 		break;
 	default:
-		debug("Screen::drawAnimation() drawMode == %d not yet implemented", drawMode);
+		warning("Screen::drawAnimation() drawMode == %d not yet implemented", drawMode);
 	}
 
 	return result;

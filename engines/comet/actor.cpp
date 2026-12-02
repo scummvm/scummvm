@@ -175,7 +175,7 @@ void Actor::saveWalkDestXY() {
 }
 
 bool Actor::startWalking(int x, int y) {
-	debug(4, "Actor::actorStartWalking() objectIndex = %d; (%d, %d)", _itemIndex, x, y);
+	debugC(1, kDebugCollision, "Actor::startWalking() itemIndex = %d; (%d, %d)", _itemIndex, x, y);
 	if (_collisionType != kCollisionDisabled)
 		_vm->_scene->filterWalkDestXY(x, y, _deltaX, _deltaY);
 	int compareFlags = _vm->comparePointXY(_x, _y, x, y);
@@ -249,8 +249,7 @@ void Actor::moveAroundObstacle(Common::Rect &obstacleRect) {
 }
 
 void Actor::handleCollision(Common::Rect &obstacleRect) {
-	debug(4, "Actor::handleActorCollision() actorIndex = %d", _itemIndex);
-	debug(4, "Actor::handleActorCollision() _collisionType = %d", _collisionType);
+	debugC(1, kDebugCollision, "Actor::handleCollision() itemIndex = %d; collisionType = %d", _itemIndex, _collisionType);
 	if (_collisionType == kCollisionBounds || _collisionType == kCollisionBoundsOff) {
 		moveAroundSceneBounds();
 	} else if (_collisionType == kCollisionActor && _value6 == 6 && _collisionIndex == 0) {

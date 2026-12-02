@@ -33,6 +33,7 @@ const DebugChannelDef CometMetaEngineDetection::debugFlagList[] = {
 	{ Comet::kDebugText, "Text", "Text Debug Flag" },
 	{ Comet::kDebugCollision, "Collision", "Collision Debug Flag" },
 	{ Comet::kDebugScreen, "Screen", "Screen Debug Flag" },
+	{ Comet::kDebugSound, "Sound", "Sound Debug Flag" },
 	DEBUG_CHANNEL_END
 };
 

@@ -390,10 +390,8 @@ void ScriptInterpreter::runScript(int scriptNumber) {
 		// DEBUG: So that o1_nop can print the opcode
 		//	This will be removed again once all opcodes are implemented.
 		script->debugOpcode = opcode;
-		//debugC(2, kDebugScript, "[%02d:%08X] %d", _curScriptNumber, script->ip, opcode);
 		if (opcode >= _opcodes.size())
 			error("CometEngine::runScript() Invalid opcode %d", opcode);
-		//debugC(2, kDebugScript, "%s", _opcodeNames[opcode].c_str());
 		debugC(2, kDebugScript, "[%02d:%08X] %d %s", _curScriptNumber, script->ip, opcode, _opcodeNames[opcode].c_str());
 		(*_opcodes[opcode])(script);
 	}
@@ -401,7 +399,6 @@ void ScriptInterpreter::runScript(int scriptNumber) {
 }
 
 void ScriptInterpreter::runAllScripts() {
-	debugC(2, kDebugScript, "ScriptInterpreter::runAllScripts()");
 	// Run all scripts except the main script
 	for (int scriptNumber = 1; scriptNumber < _scriptCount; scriptNumber++)
 		runScript(scriptNumber);

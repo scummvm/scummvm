@@ -995,8 +995,6 @@ InterpolatedAnimationCommand::InterpolatedAnimationCommand(byte cmd, byte aarg1,
 
 void InterpolatedAnimationCommand::draw(CometSurface *destSurface, int16 x, int16 y, int mulValue, bool useSecondColors) {
 
-	debug(8, "Screen::drawInterpolatedAnimationCommand() cmd = %d; points = %d", _cmd, _points.size());
-
 	byte color1, color2;
 	color1 = useSecondColors ? _barg1 : _aarg1;
 	color2 = useSecondColors ? _barg2 : _aarg2;

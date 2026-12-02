@@ -354,8 +354,6 @@ void CometEngine::updateSceneNumber() {
 }
 
 void CometEngine::getItemInSight() {
-	debug(4, "CometEngine::getItemInSight()");
-
 	Common::Rect sightRect = _actors->getActor(0)->calcSightRect(0, 50);
 	SceneItem *sceneItem = _scene->getSceneItemAt(sightRect);
 	if (sceneItem) {
@@ -844,7 +842,7 @@ void CometEngine::playMusic(int musicIndex) {
 }
 
 void CometEngine::playSample(int sampleIndex, int loopCount) {
-	debug(2, "playSample(%d, %d)", sampleIndex, loopCount);
+	debugC(1, kDebugSound, "playSample(%d, %d)", sampleIndex, loopCount);
 	if (sampleIndex == 255) {
 		if (_mixer->isSoundHandleActive(_sampleHandle))
 			_mixer->stopHandle(_sampleHandle);
@@ -1096,24 +1094,19 @@ void CometEngine::cometMainLoop() {
 		switch (_input->takeDebugAction()) {
 		case 1:
 			_sceneNumber++;
-			debug("## New _sceneNumber = %d", _sceneNumber);
 			break;
 		case 2:
-			if (_sceneNumber > 0) {
+			if (_sceneNumber > 0)
 				_sceneNumber--;
-				debug("## New _sceneNumber = %d", _sceneNumber);
-			}
 			break;
 		case 3:
 			_moduleNumber++;
 			_sceneNumber = 0;
-			debug("## New _moduleNumber = %d", _moduleNumber);
 			break;
 		case 4:
 			if (_moduleNumber > 0) {
 				_moduleNumber--;
 				_sceneNumber = 0;
-				debug("## New _moduleNumber = %d", _moduleNumber);
 			}
 			break;
 		default:

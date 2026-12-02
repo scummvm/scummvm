@@ -193,14 +193,12 @@ void Input::handleEvent(Common::Event &event) {
 		case Common::KEYCODE_f:
 			if (event.kbd.hasFlags(Common::KBD_CTRL)) {
 				_fastMode ^= 1;
-				debug("fastmode = %u", _fastMode);
 				event.kbd.keycode = Common::KEYCODE_INVALID;
 			}
 			break;
 		case Common::KEYCODE_g:
 			if (event.kbd.hasFlags(Common::KBD_CTRL)) {
 				_fastMode ^= 2;
-				debug("fastmode = %u", _fastMode);
 				event.kbd.keycode = Common::KEYCODE_INVALID;
 			}
 			break;

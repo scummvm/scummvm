@@ -33,7 +33,6 @@ namespace Comet {
 // GenericResource
 
 void GenericResource::internalLoad(Common::MemoryReadStream &stream) {
-	debugC(kDebugResource, "GenericResource::internalLoad() stream.size = %d", (int)stream.size());
 }
 
 // TextResource
@@ -165,8 +164,6 @@ void AnimationCommand::loadFromStream(Common::SeekableReadStream &stream, bool p
 	byte pointsCount = stream.readByte();
 	_arg1 = stream.readByte();
 	_arg2 = stream.readByte();
-	debug(8, "AnimationCommand::loadFromStream() cmd = %d; pointsCount = %d; arg1 = %d; arg2 = %d",
-		_cmd, pointsCount, _arg1, _arg2);
 	while (pointsCount--) {
 		Common::Point pt;
 		if (ptAsByte) {
@@ -176,14 +173,11 @@ void AnimationCommand::loadFromStream(Common::SeekableReadStream &stream, bool p
 			pt.x = (int16)stream.readUint16LE();
 			pt.y = (int16)stream.readUint16LE();
 		}
-		debug(8, "AnimationCommand::loadFromStream()	 x = %d; y = %d", pt.x, pt.y);
 		_points.push_back(pt);
 	}
 }
 
 void AnimationCommand::draw(CometSurface *destSurface, AnimationResource *animation, int16 x, int16 y, byte parentFlags, bool scaled, int16 scale) {
-
-	debug(8, "Screen::drawAnimationCommand() cmd = %d; points = %d", _cmd, _points.size());
 
 	Common::Array<Common::Point> points;
 
@@ -293,7 +287,6 @@ void AnimationElement::loadFromStream(Common::SeekableReadStream &stream) {
 	_height = stream.readByte();
 	_flags = stream.readByte();
 	byte cmdCount = stream.readByte();
-	debug(8, "AnimationElement::loadFromStream() cmdCount = %d; flags = %02X", cmdCount, _flags);
 	while (cmdCount--) {
 		AnimationCommand *animationCommand = new AnimationCommand();
 		animationCommand->loadFromStream(stream, _flags & 0x10);
@@ -321,7 +314,6 @@ void AnimationCel::loadFromStream(Common::SeekableReadStream &stream) {
 	byte *data = new byte[_dataSize];
 	stream.read(data, _dataSize);
 	_data = data;
-	debug(8, "AnimationCel::loadFromStream() cel width = %d; height = %d; dataSize = %d", _width, _height, _dataSize);
 }
 
 // AnimationFrame
@@ -331,8 +323,6 @@ void AnimationFrame::loadFromStream(Common::SeekableReadStream &stream) {
 	_flags = stream.readUint16LE();
 	_xOffs = (int16)stream.readUint16LE();
 	_yOffs = (int16)stream.readUint16LE();
-	debug(0, "AnimationFrame::loadFromStream() elementIndex = %d; flags = %04X; xOffs = %d; yOffs = %d",
-		_elementIndex, _flags, _xOffs, _yOffs);
 }
 
 void AnimationFrame::accumulateDrawOffset(int &x, int &y) {
@@ -350,7 +340,6 @@ AnimationFrameList::~AnimationFrameList() {
 void AnimationFrameList::loadFromStream(Common::SeekableReadStream &stream) {
 	_priority = stream.readByte();
 	byte frameCount = stream.readByte();
-	debug(8, "AnimationFrameList::loadFromStream() frameCount = %d", frameCount);
 	while (frameCount--) {
 		AnimationFrame *animationFrame = new AnimationFrame();
 		animationFrame->loadFromStream(stream);
@@ -373,7 +362,7 @@ AnimationResource::~AnimationResource() {
 }
 
 void AnimationResource::drawElement(CometSurface *destSurface, int elementIndex, int16 x, int16 y, byte parentFlags) {
-	if(_elements.size() <= elementIndex || _elements[elementIndex] == nullptr)
+	if (_elements.size() <= (uint)elementIndex || _elements[elementIndex] == nullptr)
 		return;
 	_elements[elementIndex]->draw(destSurface, this, x, y, parentFlags);
 }
@@ -443,7 +432,6 @@ void AnimationResource::loadOffsets(Common::SeekableReadStream &sourceS, OffsetA
 	offsets.clear();
 	uint32 offset = sourceS.readUint32LE();
 	uint count = offset / 4;
-	debug(8, "Animation::loadOffsets() count = %d", count);
 	while (count--) {
 		offsets.push_back(offset);
 		offset = sourceS.readUint32LE();

@@ -2424,8 +2424,6 @@ void GuiSaveLoadMenu::drawSaveLoadMenu(int selectedItem) {
 }
 
 void GuiSaveLoadMenu::loadSavegamesList() {
-	debugC(kDebugSaveLoad, "GuiSaveLoadMenu::loadSavegamesList()");
-
 	// Row n is file number n: an empty row is a file that does not exist
 	Common::SaveFileManager *saveFileMan = g_system->getSavefileManager();
 	Common::StringArray existing = saveFileMan->listSavefiles(_vm->getTargetName() + ".???");
