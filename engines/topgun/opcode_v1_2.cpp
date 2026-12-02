@@ -421,7 +421,7 @@ void TopgunEngine_v1_2::o_debugString(const byte *record) {
 	FormatArgument_v1_2 argument;
 	argument.value = operandValue(readResourceField(record + 2));
 
-	debug("%s", formatWindowsString(text, &argument, 1).c_str());
+	debugC(kDebugScript, "%s", formatWindowsString(text, &argument, 1).c_str());
 }
 
 void TopgunEngine_v1_2::o_setSpriteLevel(int32 spriteId, int32 level) {

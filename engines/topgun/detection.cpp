@@ -20,21 +20,12 @@
  */
 
 #include "base/plugins.h"
-#include "common/config-manager.h"
-#include "common/file.h"
-#include "common/md5.h"
-#include "common/str-array.h"
-#include "common/translation.h"
-#include "common/util.h"
+
 #include "topgun/detection.h"
 #include "topgun/detection_tables.h"
 
 const DebugChannelDef TopgunMetaEngineDetection::debugFlagList[] = {
-	{ Topgun::kDebugGraphics, "Graphics", "Graphics debug level" },
-	{ Topgun::kDebugPath, "Path", "Pathfinding debug level" },
-	{ Topgun::kDebugFilePath, "FilePath", "File path debug level" },
-	{ Topgun::kDebugScan, "Scan", "Scan for unrecognised games" },
-	{ Topgun::kDebugScript, "Script", "Enable debug script dump" },
+	{ Topgun::kDebugScript, "Script", "Print the debug strings of the game scripts" },
 	DEBUG_CHANNEL_END
 };
 

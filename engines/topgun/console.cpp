@@ -30,16 +30,10 @@ namespace Topgun {
 #define TG_CONSOLE_MAX_PALETTE_BYTES  0xFFFF
 
 Console::Console() : GUI::Debugger() {
-	registerCmd("test",   WRAP_METHOD(Console, Cmd_test));
 	registerCmd("listresources", WRAP_METHOD(Console, Cmd_listResources));
 }
 
 Console::~Console() {
-}
-
-bool Console::Cmd_test(int argc, const char **argv) {
-	debugPrintf("Test\n");
-	return true;
 }
 
 bool Console::Cmd_listResources(int argc, const char **argv) {

@@ -19,7 +19,14 @@
  *
  */
 
-#include "topgun/topgun.h"
+#include "common/config-manager.h"
+#include "common/debug-channels.h"
+#include "common/events.h"
+#include "common/scummsys.h"
+#include "common/system.h"
+
+#include "engines/util.h"
+
 #include "topgun/console.h"
 #include "topgun/detection.h"
 #include "topgun/display.h"
@@ -27,14 +34,7 @@
 #include "topgun/libraries/resource/resource.h"
 #include "topgun/libraries/sprite/sprite.h"
 #include "topgun/libraries/utils/utils.h"
-
-#include "common/scummsys.h"
-#include "common/config-manager.h"
-#include "common/debug-channels.h"
-#include "common/events.h"
-#include "common/system.h"
-
-#include "engines/util.h"
+#include "topgun/topgun.h"
 
 namespace Topgun {
 
@@ -148,10 +148,6 @@ Common::Error TopgunEngine::run() {
 
 	setDebugger(new Console());
 
-	int saveSlot = ConfMan.getInt("save_slot");
-	if (saveSlot != -1)
-		(void)loadGameState(saveSlot);
-
 	if (rtStartup(true))
 		mainLoop();
 
@@ -169,13 +165,6 @@ void TopgunEngine::setScreenSize(uint16 width, uint16 height) {
 	_screen->create(width, height, format);
 	_display->setClientSize(width, height);
 	_display->applyScreenPalette();
-}
-
-Common::Error TopgunEngine::syncGame(Common::Serializer &s) {
-	int dummy = 0;
-	s.syncAsUint32LE(dummy);
-
-	return Common::kNoError;
 }
 
 } // End of namespace Topgun

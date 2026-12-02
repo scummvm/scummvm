@@ -26,8 +26,8 @@
 #include "common/textconsole.h"
 #include "common/translation.h"
 #include "common/util.h"
-#include "gui/gui-manager.h"
 #include "gui/ThemeEval.h"
+#include "gui/gui-manager.h"
 #include "gui/widget.h"
 
 #include "topgun/games/tama/tama7th.h"

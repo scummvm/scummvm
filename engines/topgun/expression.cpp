@@ -502,7 +502,7 @@ void TopgunEngine_v1_2::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		for (uint16 i = 0; i < count; i++)
 			arguments[i].value = _expressionStack[_expressionStackPointer + 1 + i];
 
-		debug("%s", formatWindowsString(format, count ? &arguments[0] : nullptr, count).c_str());
+		debugC(kDebugScript, "%s", formatWindowsString(format, count ? &arguments[0] : nullptr, count).c_str());
 
 		if (_version >= kVersionV1_2_3_1)
 			_expressionStackPointer--;
@@ -899,7 +899,7 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		_expressionStackPointer--;
 
 		if (_debugMode || _version == kVersionV1_2_3_2)
-			debug("%s", text.c_str());
+			debugC(kDebugScript, "%s", text.c_str());
 
 		break;
 	}

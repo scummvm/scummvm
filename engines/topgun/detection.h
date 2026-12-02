@@ -27,11 +27,7 @@
 namespace Topgun {
 
 enum TopgunDebugChannels {
-	kDebugGraphics = 1,
-	kDebugPath,
-	kDebugScan,
-	kDebugFilePath,
-	kDebugScript,
+	kDebugScript = 1,
 };
 
 extern const PlainGameDescriptor topgunGames[];
@@ -40,7 +36,6 @@ extern const char *const directoryGlobs[];
 
 extern const ADGameDescription gameDescriptions[];
 
-#define GAMEOPTION_ORIGINAL_SAVELOAD GUIO_GAMEOPTIONS1
 #define GAMEOPTION_SCREEN_800X600 GUIO_GAMEOPTIONS2
 #define GAMEOPTION_HIGH_BIT_DEPTH GUIO_GAMEOPTIONS3
 #define GAMEOPTION_MAXIMIZED_WINDOW GUIO_GAMEOPTIONS4
@@ -64,7 +59,7 @@ public:
 	}
 
 	const char *getOriginalCopyright() const override {
-		return "Topgun (C)";
+		return "Topgun (C) 7th Level, Inc.";
 	}
 
 	const DebugChannelDef *getDebugChannels() const override {

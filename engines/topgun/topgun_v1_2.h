@@ -23,8 +23,8 @@
 #define TOPGUN_TOPGUN_V1_2_H
 
 #include "common/array.h"
-#include "common/hashmap.h"
 #include "common/hash-str.h"
+#include "common/hashmap.h"
 #include "common/path.h"
 #include "common/str-array.h"
 #include "common/stream.h"

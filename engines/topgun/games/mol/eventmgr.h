@@ -28,8 +28,8 @@
 #include "common/scummsys.h"
 #include "common/str.h"
 
-#include "topgun/plugin.h"
 #include "topgun/games/mol/molfileio.h"
+#include "topgun/plugin.h"
 
 namespace Topgun {
 

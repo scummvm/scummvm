@@ -428,9 +428,9 @@ void TopgunEngine_v1_0::printDebugString(const byte *text, uint16 value) {
 	}
 
 	if (validFormat && numConversions <= 1)
-		debug("%s", Common::String::format(message, (int)value).c_str());
+		debugC(kDebugScript, "%s", Common::String::format(message, (int)value).c_str());
 	else
-		debug("%s", message);
+		debugC(kDebugScript, "%s", message);
 }
 
 void TopgunEngine_v1_0::spriteMessageService(byte *record) {

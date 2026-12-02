@@ -25,8 +25,8 @@
 #include "common/array.h"
 #include "common/rect.h"
 #include "common/scummsys.h"
-#include "common/str.h"
 #include "common/str-array.h"
+#include "common/str.h"
 
 #define TG_REGISTRY_PLUGIN_ACTIVE_KEY            "Tamagotchi\\Active"
 #define TG_REGISTRY_PLUGIN_SCRAPBOOK_KEY         "Tamagotchi\\Scrapbook"

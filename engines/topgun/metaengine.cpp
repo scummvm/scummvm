@@ -21,8 +21,8 @@
 
 #include "common/translation.h"
 
-#include "topgun/metaengine.h"
 #include "topgun/detection.h"
+#include "topgun/metaengine.h"
 #include "topgun/topgun_v1_0.h"
 #include "topgun/topgun_v1_1.h"
 #include "topgun/topgun_v1_2.h"
@@ -33,17 +33,6 @@
 namespace Topgun {
 
 static const ADExtraGuiOptionsMap optionsList[] = {
-	{
-		GAMEOPTION_ORIGINAL_SAVELOAD,
-		{
-			_s("Use original save/load screens"),
-			_s("Use the original save/load screens instead of the ScummVM ones"),
-			"original_menus",
-			false,
-			0,
-			0
-		}
-	},
 	{
 		GAMEOPTION_SCREEN_800X600,
 		{

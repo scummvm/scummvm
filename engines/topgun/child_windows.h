@@ -26,8 +26,8 @@
 #include "common/keyboard.h"
 #include "common/rect.h"
 #include "common/scummsys.h"
-#include "common/str.h"
 #include "common/str-enc.h"
+#include "common/str.h"
 
 namespace Graphics {
 
