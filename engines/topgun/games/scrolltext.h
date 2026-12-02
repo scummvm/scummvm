@@ -47,7 +47,9 @@ enum {
 	kScrollTextPaletteMaskedColors = 10,
 	kScrollTextHighlight = 0xFE,
 	kScrollTextWhite = 0xFF,
-	kScrollTextNonZeroResult = 1
+	kScrollTextNonZeroResult = 1,
+	kScrollTextPageMarginPoints = 20,
+	kScrollTextMaxPrintPages = 5
 };
 
 enum ScrollTextDrawFlags {
@@ -165,6 +167,7 @@ protected:
 
 	// Printing
 	Graphics::ManagedSurface *createPrintBitmap(uint16 resource);
+	void printTextPages(const Graphics::ManagedSurface *bitmap, const Common::String &jobName, bool landscape);
 
 	// Scroll text
 	void deleteScrollText();

@@ -28,6 +28,12 @@ namespace Topgun {
 ReferenceEngine::~ReferenceEngine() {
 	for (uint32 i = 0; i < _objects.size(); i++)
 		delete _objects[i];
+
+	for (uint32 i = 0; i < _openElements.size(); i++)
+		delete _openElements[i];
+
+	for (uint32 i = 0; i < _fileElements.size(); i++)
+		delete _fileElements[i];
 }
 
 uint16 ReferenceEngine::reMemory(ReObject *&object, const ReObject *parent, uint16 type, uint16 operation, uint16 count) {
@@ -55,20 +61,63 @@ uint16 ReferenceEngine::reMemory(ReObject *&object, const ReObject *parent, uint
 		break;
 
 	case kReTypeDatabase:
+		if (parent == nullptr || (int16)static_cast<const ReApplication *>(parent)->id <= 0)
+			return kReStatusFailed;
+
 		created = new ReDatabase();
+		static_cast<ReDatabase *>(created)->applicationId = static_cast<const ReApplication *>(parent)->id;
 		break;
 
-	case kReTypeIndexList:
-		created = new ReIndexList();
-		break;
+	case kReTypeIndexList: {
+		if (parent == nullptr || (int16)static_cast<const ReDatabase *>(parent)->id <= 0)
+			return kReStatusFailed;
 
-	case kReTypeEntryList:
-		created = new ReEntryList();
-		break;
+		const ReDatabase *indexDatabase = static_cast<const ReDatabase *>(parent);
+		ReIndexList *indexList = new ReIndexList();
 
-	case kReTypeTokenSet:
-		created = new ReTokenSet();
+		if (count == 0)
+			count = kReDefaultIndexTerms;
+
+		indexList->signature = indexDatabase->signature;
+		indexList->capacity = count;
+		indexList->bufferSize = (uint16)(count * (uint16)(indexDatabase->maxIndexWord + 1));
+		indexList->terms.resize(indexList->bufferSize);
+		created = indexList;
 		break;
+	}
+
+	case kReTypeEntryList: {
+		if (parent == nullptr || (int16)static_cast<const ReDatabase *>(parent)->id <= 0)
+			return kReStatusFailed;
+
+		const ReDatabase *entryDatabase = static_cast<const ReDatabase *>(parent);
+		ReEntryList *entryList = new ReEntryList();
+
+		if (count == 0)
+			count = entryDatabase->maxHits;
+
+		entryList->signature = entryDatabase->signature;
+		entryList->capacity = count;
+		entryList->entries.resize(count);
+		created = entryList;
+		break;
+	}
+
+	case kReTypeTokenSet: {
+		if (parent == nullptr || (int16)static_cast<const ReDatabase *>(parent)->id <= 0)
+			return kReStatusFailed;
+
+		ReTokenSet *tokenSet = new ReTokenSet();
+
+		if (count == 0)
+			count = kReTokenDefaultCapacity;
+
+		tokenSet->capacity = count;
+		tokenSet->textBuffer.resize((uint32)count * 8);
+		tokenSet->tokens.resize(count);
+		created = tokenSet;
+		break;
+	}
 
 	default:
 		return kReStatusFailed;
@@ -78,26 +127,6 @@ uint16 ReferenceEngine::reMemory(ReObject *&object, const ReObject *parent, uint
 	object = created;
 
 	return kReStatusOk;
-}
-
-uint16 ReferenceEngine::reApp(ReApplication *application, uint16 option, uint16 operation) {
-	return kReStatusOk;
-}
-
-uint16 ReferenceEngine::reDb(ReDatabase *database, uint16 option, uint16 operation) {
-	return kReStatusFailed;
-}
-
-uint16 ReferenceEngine::reEntLst(ReEntryList *list, uint16 option, uint16 operation) {
-	return kReStatusFailed;
-}
-
-uint16 ReferenceEngine::reIdxLst(ReIndexList *list, uint16 option, uint16 operation) {
-	return kReStatusFailed;
-}
-
-uint16 ReferenceEngine::reToken(ReTokenSet *tokenSet, uint16 option, uint16 operation) {
-	return kReStatusFailed;
 }
 
 } // End of namespace Topgun

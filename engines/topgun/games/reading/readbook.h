@@ -43,9 +43,7 @@ enum {
 	kReadBookTextSize = 0x80,
 	kReadBookMaxTextSize = 0xFFFE,
 	kReadBookClipboardMargin = 0x400,
-	kReadBookClipboardColumns = 72,
-	kReadBookPageMarginPoints = 20,
-	kReadBookMaxPrintPages = 5
+	kReadBookClipboardColumns = 72
 };
 
 class ReadBookPlugin : public Plugin, public ScrollTextWindow {

@@ -94,6 +94,14 @@ MODULE_OBJS = \
 	games/tama/tama7th_window.o \
 	games/virgil/re.o \
 	games/virgil/refengine.o \
+	games/virgil/refengine_db.o \
+	games/virgil/refengine_decomp.o \
+	games/virgil/refengine_grammar.o \
+	games/virgil/refengine_index.o \
+	games/virgil/refengine_lexer.o \
+	games/virgil/refengine_load.o \
+	games/virgil/refengine_lookup.o \
+	games/virgil/refengine_token.o \
 	games/virgil/wordlist.o \
 	ini.o \
 	input.o \

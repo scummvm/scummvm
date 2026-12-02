@@ -3,3 +3,5 @@ engines/topgun/games/mol/ydkj.cpp
 engines/topgun/games/tama/tama7th_dialogs.cpp
 engines/topgun/games/tama/tama7th_services.cpp
 engines/topgun/metaengine.cpp
+engines/topgun/topgun_v1_2.cpp
+engines/topgun/tunes_player.cpp

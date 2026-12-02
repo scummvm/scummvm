@@ -95,6 +95,9 @@ const char *const directoryGlobs[] = {
 	"TAMA",
 	"TITLE",
 	"BIN",
+	"DEMO",
+	"SETUP",
+	"GAME",
 	nullptr
 };
 

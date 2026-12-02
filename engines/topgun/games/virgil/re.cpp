@@ -30,6 +30,7 @@
 #include "gui/message.h"
 
 #include "topgun/games/virgil/re.h"
+#include "topgun/printing.h"
 #include "topgun/topgun.h"
 
 namespace Topgun {
@@ -212,10 +213,7 @@ uint16 RePlugin::rePrint(uint16 resource, uint16 bitmapOnly, uint16 orientation)
 	if (bitmapOnly == 0 && (!_open || _article.empty()))
 		return 0;
 
-	if (bitmapOnly == 0) {
-		warning("RePlugin::rePrint(): printing an article is UNIMPLEMENTED");
-		return 0;
-	}
+	bool landscape = (orientation != 0);
 
 	Common::String jobName = _resources.loadString(kReStringTitle);
 	if (jobName.size() >= kReTitleSize)
@@ -224,8 +222,31 @@ uint16 RePlugin::rePrint(uint16 resource, uint16 bitmapOnly, uint16 orientation)
 	_printing = true;
 
 	Graphics::ManagedSurface *bitmap = createPrintBitmap(resource);
-	if (bitmap)
-		_host->showPrintDialog(*bitmap, jobName, orientation != 0);
+
+	if (bitmapOnly != 0) {
+		if (bitmap)
+			_host->showPrintDialog(*bitmap, jobName, landscape);
+	} else {
+		ScrollTextFont screenFonts[kReFontCount];
+		for (uint16 i = 0; i < kReFontCount; i++)
+			screenFonts[i] = _fonts[i];
+
+		ScrollText *screenScrollText = _scrollText;
+		_scrollText = nullptr;
+
+		createArticleFonts(TG_PRINT_PAGE_DPI);
+
+		printTextPages(bitmap, jobName, landscape);
+
+		for (uint16 i = 0; i < kReFontCount; i++) {
+			if (_fonts[i].handle != 0)
+				_host->deleteFont(_fonts[i].handle);
+
+			_fonts[i] = screenFonts[i];
+		}
+
+		_scrollText = screenScrollText;
+	}
 
 	delete bitmap;
 	_printing = false;
@@ -283,12 +304,9 @@ uint16 RePlugin::reClosestMatch(uint16 stringId) {
 		word = "";
 	}
 
-	uint16 unk_24 = 0;
-
 	list->word = word;
 	list->database = database->id;
 	list->unk_0D = 0;
-	list->unk_19 = &unk_24;
 
 	if (_referenceEngine->reIdxLst(list, kReOptionIndexList, kReOperationOpen) == kReStatusFailed) {
 		_referenceEngine->reMemory(_indexList, database, kReTypeIndexList, kReOperationClose, 0);
@@ -301,7 +319,7 @@ uint16 RePlugin::reClosestMatch(uint16 stringId) {
 	if (count == 0)
 		return 0;
 
-	const char *terms = list->terms;
+	const char *terms = (const char *)list->terms.data();
 	uint16 half = count >> 1;
 
 	for (uint16 i = 0; i < half; i++)
@@ -371,7 +389,7 @@ uint16 RePlugin::reLookup(uint16 stringId, uint16 unused, uint16 hit) {
 	}
 
 	list->word = word;
-	list->unk_06 = 1;
+	list->mode = 1;
 	list->database = database->id;
 	list->unk_09 = 0;
 
@@ -398,7 +416,7 @@ uint16 RePlugin::reLookup(uint16 stringId, uint16 unused, uint16 hit) {
 
 	tokenSet->entry = address;
 	tokenSet->database = database->id;
-	tokenSet->unk_0B = 0;
+	tokenSet->mode = 0;
 	tokenSet->unk_0E = 0;
 
 	_article.resize(kReArticleGrowSize);
@@ -729,8 +747,9 @@ uint16 RePlugin::openEncyclopedia() {
 	}
 
 	ReDatabase *database = static_cast<ReDatabase *>(_database);
-	database->unk_04 = 0x80;
-	database->unk_06 = 0;
+	database->fileName = kReDatabaseFileName;
+	database->attributes = 0x80;
+	database->cookie = 0;
 
 	if (_referenceEngine->reDb(database, kReOptionDefault, kReOperationOpen) == kReStatusFailed) {
 		showEncyclopediaLoadError();

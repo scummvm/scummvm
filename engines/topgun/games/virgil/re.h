@@ -61,21 +61,6 @@ enum ReMarker {
 	kReMarkerAttribute = 2
 };
 
-enum ReTokenFlags {
-	kReTokenSpace = 0x02,
-	kReTokenNewField = 0x04,
-	kReTokenAttribute = 0x08
-};
-
-enum ReAttribute {
-	kReAttributeMedium = 0x01,
-	kReAttributeItalic = 0x02,
-	kReAttributeUnderline = 0x04,
-	kReAttributeSmall = 0x10,
-	kReAttributeRaised = 0x20,
-	kReAttributeUpperCase = 0x40
-};
-
 class RePlugin : public Plugin, public ScrollTextWindow {
 public:
 	RePlugin(PluginHost *host, const Common::String &fileName, const TopgunEngine *engine);
