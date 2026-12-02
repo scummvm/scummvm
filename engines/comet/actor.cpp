@@ -647,6 +647,14 @@ bool Actors::isAnimationSlotUsed(int16 animationSlot) {
 	return false;
 }
 
+bool Actors::holdsAnimationSlot(int16 animationSlot) {
+	// Alive or not: an actor can hold its sprite before it is switched on
+	for (uint actorIndex = 0; actorIndex < ARRAYSIZE(_actors); ++actorIndex)
+		if (_actors[actorIndex]->_animationSlot == animationSlot)
+			return true;
+	return false;
+}
+
 void Actors::clearAnimationSlotByIndex(int16 animationSlot) {
 	for (uint actorIndex = 0; actorIndex < ARRAYSIZE(_actors); ++actorIndex) {
 		if (_actors[actorIndex]->_animationSlot == animationSlot) {

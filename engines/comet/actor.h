@@ -117,6 +117,7 @@ public:
 	void updateMovement();
 	void enqueueActorsForDrawing();
 	bool isAnimationSlotUsed(int16 animationSlot);
+	bool holdsAnimationSlot(int16 animationSlot);
 	void clearAnimationSlotByIndex(int16 animationSlot);
 	uint16 checkCollisionWithActors(uint selfActorIndex, Common::Rect &testRect, Common::Rect &obstacleRect);
 	void resetHealth();

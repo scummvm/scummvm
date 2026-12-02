@@ -125,7 +125,11 @@ void AnimationManager::restoreAnimationSlots() {
 			_animationSlots[slotIndex].anim = NULL;
 		} else if (_animationSlots[slotIndex].animationType == 0) {
 			delete _animationSlots[slotIndex].anim;
-			_animationSlots[slotIndex].anim = loadAnimationResource(_vm->_animPakName.c_str(), _animationSlots[slotIndex].fileIndex);
+			_animationSlots[slotIndex].anim = NULL;
+			// A released slot keeps its number, which may belong to another module's file: only load what an actor holds,
+			// getAnimationResource loads the others when they are asked for again
+			if (_vm->_actors->holdsAnimationSlot(slotIndex))
+				_animationSlots[slotIndex].anim = loadAnimationResource(_vm->_animPakName.c_str(), _animationSlots[slotIndex].fileIndex);
 		} else {
 			_animationSlots[slotIndex].anim = _vm->getGlobalAnimationResource(_animationSlots[slotIndex].animationType);
 		}
