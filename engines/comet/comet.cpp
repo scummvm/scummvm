@@ -213,6 +213,7 @@ Common::Error CometEngine::run() {
 	ConfMan.registerDefault("text_speed", 1);
 	ConfMan.registerDefault("copy_protection", true);
 	ConfMan.registerDefault("invert_inventory_arrows", false);
+	ConfMan.registerDefault("originalsaveload", false);
 	ConfMan.registerDefault("game_speed", pacingDefaultGameSpeed(isFloppy()));
 	_gameSpeed = CLIP(ConfMan.getInt("game_speed"), 0, 15);
 	

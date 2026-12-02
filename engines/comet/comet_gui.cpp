@@ -20,7 +20,9 @@
  *
  */
 
+#include "common/config-manager.h"
 #include "common/file.h"
+#include "engines/metaengine.h"
 #include "graphics/cursorman.h"
 
 #include "comet/comet.h"
@@ -62,6 +64,12 @@ Gui::~Gui() {
 
 int Gui::run(GuiPageIdent page) {
 	int result;
+	if ((page == kGuiSaveMenu || page == kGuiLoadMenu) && !ConfMan.getBool("originalsaveload")) {
+		// The release of the button that chose the entry must not go to the dialog
+		_vm->_input->waitForKeys();
+		const bool done = page == kGuiSaveMenu ? _vm->saveGameDialog() : _vm->loadGameDialog();
+		return done ? 1 : 0;
+	}
 	if (_currPage)
 		_stack.push_back(_currPage);
 	else
@@ -107,6 +115,19 @@ int Gui::run(GuiPageIdent page) {
 }
 
 int Gui::runTitleLoadMenu() {
+	if (!ConfMan.getBool("originalsaveload")) {
+		// Same results as the original screen: 3 without any save, 0 to be shown again
+		if (_vm->getMetaEngine()->listSaves(_vm->getTargetName().c_str()).empty())
+			return 3;
+		if (run(kGuiLoadMenu) == 1)
+			return 1;
+		if (!_vm->shouldQuit()) {
+			GuiMainMenu quitQuestion(_vm);
+			if (quitQuestion.askQuit())
+				_vm->exitGame();
+		}
+		return 0;
+	}
 	_guiSaveLoadMenu->setTitleMode(true);
 	int result = run(kGuiLoadMenu);
 	_guiSaveLoadMenu->setTitleMode(false);
