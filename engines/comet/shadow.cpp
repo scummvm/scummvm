@@ -870,6 +870,8 @@ void CometEngine::drawTextIllsmouth() {
 }
 
 void CometEngine::playCutscene(int fileIndex, int frameListIndex, int backgroundIndex, int loopCount, int soundFramesCount, byte *soundFramesData) {
+	const bool wasBlocked = _saveBlocked;
+	_saveBlocked = true;
 	debugC(kDebugAnimation, "playCutscene(%d, %d, %d, %d, %d)", fileIndex, frameListIndex, backgroundIndex, loopCount, soundFramesCount);
 	AnimationResource *cutsceneSprite;
 	AnimationFrameList *frameList;
@@ -961,6 +963,7 @@ void CometEngine::playCutscene(int fileIndex, int frameListIndex, int background
 
 	// CHECKME: If this is neccessary (screen is copied in main loop anyways)
 	_screen->copyFromScreenResource(_sceneBackgroundResource);
+	_saveBlocked = wasBlocked;
 }
 
 void CometEngine::addBeam(int x1, int y1, int x2, int y2) {
@@ -1021,6 +1024,8 @@ void CometEngine::checkCurrentInventoryItem() {
 }
 
 void CometEngine::introMainLoop() {
+	const bool wasBlocked = _saveBlocked;
+	_saveBlocked = true;
 	_endIntroLoop = false;
 
 	while (!_endIntroLoop && !shouldQuit()) {
@@ -1046,6 +1051,7 @@ void CometEngine::introMainLoop() {
 		updateGame();
 
 	}
+	_saveBlocked = wasBlocked;
 }
 
 void CometEngine::cometMainLoop() {
@@ -1155,6 +1161,8 @@ void CometEngine::museumMainLoop() {
 void CometEngine::checkPauseGame() {
 	static const byte *pauseText = (const byte*)"Game Paused";
 	if (_input->getKeyCode() == Common::KEYCODE_p) {
+		const bool wasBlocked = _saveBlocked;
+		_saveBlocked = true;
 		int x = (320 - _screen->getTextWidth(pauseText)) / 2;
 		int y = 180;
 		_input->waitForKeys();
@@ -1163,6 +1171,7 @@ void CometEngine::checkPauseGame() {
 		_input->clearKeyDirection();
 		_talkText->stopVoice();
 		_input->waitForKeyPress();
+		_saveBlocked = wasBlocked;
 	}
 }
 
