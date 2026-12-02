@@ -313,9 +313,8 @@ int GuiInventory::run() {
 			doWarpMouse = false;
 		}
 
-		const Common::KeyCode key = _vm->_input->getKeyCode();
-		if (key != Common::KEYCODE_DOWN && key != Common::KEYCODE_UP)
-			_vm->_input->waitForKeys();
+		// One step for each press. The original repeats a held arrow at the speed of the machine
+		_vm->_input->waitForKeys();
 	}
 
 	return 2 - inventoryStatus;
