@@ -2376,7 +2376,9 @@ int GuiSaveLoadMenu::run() {
 			_savegames[selectedItem].filename = Common::String::format("%s.%03d", _vm->getTargetName().c_str(), selectedItem);
 			// Saving from this screen ends a zoom
 			_vm->_screen->resetZoom();
-			_vm->savegame(_savegames[selectedItem].filename.c_str(), _savegames[selectedItem].description.c_str());
+			// The floppy has no text for it and says nothing after saving
+			if (_vm->savegame(_savegames[selectedItem].filename.c_str(), _savegames[selectedItem].description.c_str()) && !_vm->isFloppy())
+				showMessage(_vm->_textReader->getString(0, 19));
 		} else {
 			debugC(kDebugSaveLoad, "Load: %d", selectedItem);
 			_vm->loadgame(_savegames[selectedItem].filename.c_str());
@@ -2384,6 +2386,29 @@ int GuiSaveLoadMenu::run() {
 	}
 
 	return 2 - saveLoadMenuStatus;
+}
+
+// The message box of the save and load screens, centred on the width of the text and left there for a second
+void GuiSaveLoadMenu::showMessage(const byte *text) {
+	const int width = _vm->_screen->getTextWidth(text);
+	const int x1 = (320 - width) / 2 - 10, x2 = x1 + width + 20, y1 = 85, y2 = 115;
+	_vm->_screen->drawLine(x1, y1, x2, y1, 21);
+	_vm->_screen->drawLine(x1, y1, x1, y2, 21);
+	_vm->_screen->drawLine(x2, y1, x2, y2, 17);
+	_vm->_screen->drawLine(x1, y2, x2, y2, 17);
+	_vm->_screen->fillRect(x1 + 1, y1 + 1, x2 - 1, y2 - 1, 19);
+	_vm->_screen->setFontColor(120);
+	_vm->_screen->drawText(x1 + 11, y1 + 11, text);
+	_vm->_screen->setFontColor(119);
+	_vm->_screen->drawText(x1 + 10, y1 + 10, text);
+	_vm->syncUpdate();
+
+	const uint32 end = _vm->_system->getMillis() + 1000;
+	while (_vm->_system->getMillis() < end && !_vm->shouldQuit()) {
+		_vm->_input->handleEvents();
+		_vm->_system->updateScreen();
+		_vm->_system->delayMillis(10);
+	}
 }
 
 void GuiSaveLoadMenu::draw() {

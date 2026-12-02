@@ -412,7 +412,7 @@ public:
 	// The last slot, so that it is not one of the rows of the game's own save screens
 	static const int kAutosaveSlot = 999;
 	int getAutosaveSlot() const override { return kAutosaveSlot; }
-	void savegame(const char *filename, const char *description);
+	bool savegame(const char *filename, const char *description);
 	void saveGameThumbnail(Common::WriteStream &out);
 	void loadgame(const char *filename);
 	void restartGame();
