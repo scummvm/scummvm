@@ -73,6 +73,7 @@ const RunawayItemAction kRestoredItemActions[] = {
 	{kMuseumLaboratory, 6, 7, 25, 0}, // Discard the battery in the wastepaper basket.
 	{kMuseumLaboratory, 9, 7, 12, 0}, // Discard the varnish in the wastepaper basket.
 	{kMuseumLaboratory, 9, 12, 26, 0}, // Return the varnish to the briefcase.
+	{kMuseumHall, 13, 10, 325}, // Use Willy's business card with the telephone.
 	{6190, 20, 4, 27, 0}, // Return the ancient stapler to the bank shelves.
 	{8220, 22, 9, 324}, // Offer tobacco leaves to Oscar outside the sheriff's office.
 };
