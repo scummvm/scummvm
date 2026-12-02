@@ -44,7 +44,7 @@
 namespace Comet {
 
 Input::Input(CometEngine *vm)
-	: _vm(vm), _mouseX(0), _mouseY(0), _keyCode(Common::KEYCODE_INVALID), _lastKey(Common::KEYCODE_INVALID), _spaceDown(false), _debugAction(0),
+	: _vm(vm), _mouseX(0), _mouseY(0), _keyCode(Common::KEYCODE_INVALID), _lastKey(Common::KEYCODE_INVALID), _spaceDown(false), _returnDispatched(false), _returnLatched(false), _debugAction(0),
 	_keyDirection(0), _arrowDirection(0), _scriptKeybFlag(0),
 	_mouseWalking(false), _mouseCursorDirection(0), _leftButton(false), _rightButton(false),
 	_fastMode(0) {
@@ -301,11 +301,10 @@ void Input::waitForKeyPress() {
 }
 
 bool Input::isButtonPressed() {
-	if (_lastKey == Common::KEYCODE_RETURN)
-		return true;
 	if (_vm->isFloppy())
-		return _spaceDown && !isCurrentArrowKeyDirectionBlocked() && !_vm->_dialog->isRunning();
-	return _leftButton || _rightButton;
+		return _lastKey == Common::KEYCODE_RETURN || (_spaceDown && !isCurrentArrowKeyDirectionBlocked() && !_vm->_dialog->isRunning());
+	// On the CD, Return counts if the in-game key handling took it, even when the key has been released since
+	return _returnLatched || _leftButton || _rightButton;
 }
 
 int Input::getWalkDirection() {

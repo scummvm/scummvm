@@ -62,6 +62,8 @@ public:
 	int getMouseCursorDirection() const { return _mouseCursorDirection; }
 	bool isCurrentArrowKeyDirectionBlocked() const { return (_blockedInput & _arrowDirection) != 0; }
 	bool isButtonPressed();
+	void dispatchReturnKey() { _returnDispatched = true; }
+	void latchDispatchedKey() { _returnLatched = _returnDispatched; _returnDispatched = false; }
 	int getWalkDirection();
 	void sync(Common::Serializer &s);
 public:
@@ -73,6 +75,7 @@ protected:
 	Common::KeyCode _keyCode;
 	Common::KeyCode _lastKey;
 	bool _spaceDown;
+	bool _returnDispatched, _returnLatched;
 	int _debugAction;
 	char _keyAscii;
 	int _keyDirection;
