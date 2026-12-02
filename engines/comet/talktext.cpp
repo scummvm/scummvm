@@ -52,12 +52,15 @@ void TalkText::update() {
 	if (_vm->isFloppy()) {
 		updateTextDialog();
 	} else {
-		if (_talkieMode == 0)
+		if (_talkieMode != 2) {
 			updateTextDialog();
-		if ((_talkieMode == 1 && (_textActive || _textBubbleActive)) || (_talkieMode == 2 && _textBubbleActive))
-			updateText();
-		if (_vm->_dialog->isRunning())
-			_vm->_dialog->update();
+		} else {
+			// With voice only, speech is not written out; the item name labels still are
+			if (_textBubbleActive)
+				updateText();
+			if (_vm->_dialog->isRunning())
+				_vm->_dialog->update();
+		}
 		updateTalkAnims();
 	}
 }
