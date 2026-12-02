@@ -300,6 +300,7 @@ void Scene::superFilterWalkDestXY(int &x, int &y, int deltaX, int deltaY) {
 void Scene::clear() {
  	_exits.clear();
 	_sceneItems.clear();
+	_scriptZones.clear();
 }
 
 void Scene::initBlockingRectsFromAnimation(AnimationResource *animation) {
@@ -367,6 +368,40 @@ void Scene::drawDebugWalkBoxes() {
 		getExitRect(i, x1, y1, x2, y2);
 		_vm->_screen->frameRect(x1, y1, MAX(x2, x1 + 1), MAX(y2, y1 + 1), colorExit);
 	}
+}
+
+// The four bytes a zone command carries: the x edges are in half pixels
+void Scene::noteScriptZone(ScriptZone::Kind kind, const byte *args) {
+	ScriptZone zone;
+	zone.kind = kind;
+	zone.rect.left = args[0] * 2;
+	zone.rect.top = args[1];
+	zone.rect.right = args[2] * 2;
+	zone.rect.bottom = args[3];
+	zone.lastSeen = _vm->_gameLoopCounter;
+	for (uint i = 0; i < _scriptZones.size(); i++)
+		if (_scriptZones[i].kind == kind && _scriptZones[i].rect == zone.rect) {
+			_scriptZones[i].lastSeen = zone.lastSeen;
+			return;
+		}
+	_scriptZones.push_back(zone);
+}
+
+// Debug overlay: the zones the scripts tested lately (look, talk, other) and the items
+void Scene::drawDebugZones() {
+	// look: white, talk: orange, other: yellow
+	static const byte kColors[] = { 7, 21, 19 };
+	// Scripts do not reach every test on every tick
+	const int keepTicks = 45;
+	for (uint i = 0; i < _scriptZones.size(); i++) {
+		const ScriptZone &zone = _scriptZones[i];
+		const Common::Rect &r = zone.rect;
+		if (_vm->_gameLoopCounter - zone.lastSeen <= keepTicks && r.left < r.right && r.top <= r.bottom)
+			_vm->_screen->frameRect(r.left, r.top, MIN<int>(r.right, 319), MIN<int>(r.bottom, 199), kColors[zone.kind]);
+	}
+	for (uint i = 0; i < _sceneItems.size(); i++)
+		if (_sceneItems[i].active)
+			_vm->_screen->frameRect(_sceneItems[i].x - 8, _sceneItems[i].y - 8, _sceneItems[i].x + 8, _sceneItems[i].y + 8, 220);
 }
 
 void Scene::sync(Common::Serializer &s) {

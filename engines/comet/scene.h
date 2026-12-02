@@ -45,6 +45,14 @@ struct SceneItem {
 	void sync(Common::Serializer &s);
 };
 
+// A rectangle a script tests the hero against, kept for the debug view
+struct ScriptZone {
+	enum Kind { kLook, kTalk, kOther };
+	Kind kind;
+	Common::Rect rect;
+	int lastSeen;
+};
+
 class Scene {
 public:
 	Scene(CometEngine *vm);
@@ -70,6 +78,8 @@ public:
     void initBlockingRectsFromAnimation(AnimationResource *animation);
 	void drawExits();
 	void drawDebugWalkBoxes();
+	void noteScriptZone(ScriptZone::Kind kind, const byte *args);
+	void drawDebugZones();
 	void loadOriginalTables(const byte *exitRows, int exitCount, const byte *rectRows, int rectCount, const byte *floorTable);
     void sync(Common::Serializer &s);
 protected:
@@ -79,6 +89,7 @@ protected:
 	Common::Array<SceneItem> _sceneItems;
 	PointArray _bounds;
 	byte _boundsMap[320];
+	Common::Array<ScriptZone> _scriptZones;
 	void initBoundsMap();
 	uint16 findSceneItemAt(const Common::Rect &rect);
 	SceneItem *getSceneItem(int itemIndex);
