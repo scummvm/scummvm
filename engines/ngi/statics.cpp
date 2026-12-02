@@ -929,6 +929,12 @@ bool AniObject::updateAnimation(int counterdiff) {
 		_movement->_counter = 0;
 
 		if (_flags & 1) {
+			if (timedMovement) {
+				if (!setNextFrame(false))
+					stopMovement();
+				return true;
+			}
+
 			if (_counter) {
 				_counter--;
 
@@ -936,7 +942,7 @@ bool AniObject::updateAnimation(int counterdiff) {
 			}
 
 			Phase *dyn = _movement->_curPhase;
-			if (!timedMovement && dyn->_delay == dyn->_countdown) {
+			if (dyn->_delay == dyn->_countdown) {
 
 				ex = dyn->getCommand();
 				if (ex && ex->_cmd != kCmdSound) {
@@ -963,38 +969,13 @@ bool AniObject::updateAnimation(int counterdiff) {
 					return true;
 			}
 
-			// a movement that plays backwards (START_MOVEMENT reverse) ends at its first frame
-			// CMovement::SetNext (EFB8E)
-			const int lastFrame = (int)_movement->_phases.size() - 2; // last phase; the next statics follows
-			const int stopFrame = timedMovement ? movementStopFrame() : lastFrame;
-			if (timedMovement && _movement->_reverse) {
-				if (_movement->_curFrame > 0) {
-					_movement->gotoPrevFrame(_flags & 8);
-				} else if (_movement->_cycled) {
-					_movement->setFrame(lastFrame, _flags & 8);
-				} else {
-					stopMovement();
-					return true;
-				}
-				setPos(_movement->_x, _movement->_y);
-				_counter = _initialCounter;
-				_movement->_curPhase->enter(_id);
-			} else if (timedMovement && _movement->_cycled && _movement->_curFrame >= stopFrame) {
-				_movement->setFrame(0, _flags & 8);
-				setPos(_movement->_x, _movement->_y);
-				_counter = _initialCounter;
-				_movement->_curPhase->enter(_id);
-			} else if (timedMovement && _movement->_curFrame >= stopFrame) {
-				stopMovement();
-			} else if (!_movement->setNext(_callback1, _callback2, timedMovement && (_flags & 8))) {
+			if (!_movement->setNext(_callback1, _callback2)) {
 				stopMovement();
 			} else {
 				setPos(_movement->_x, _movement->_y);
 				_counter = _initialCounter;
 
-				if (timedMovement) {
-					_movement->_curPhase->enter(_id);
-				} else if (dyn->_delay == dyn->_countdown) {
+				if (dyn->_delay == dyn->_countdown) {
 					ex = dyn->getCommand();
 					if (ex) {
 						if (ex->_cmd == kCmdSound) {
@@ -1011,7 +992,7 @@ bool AniObject::updateAnimation(int counterdiff) {
 			const Common::Point point = _stepArray.getCurrPoint();
 			setPos(point.x + _x, point.y + _y);
 			_stepArray.gotoNextPoint();
-			if (!timedMovement && _targetFrame == _movement->_curFrame)
+			if (_targetFrame == _movement->_curFrame)
 				adjustSomeXY();
 		} else if (_flags & 0x20) {
 			_flags ^= 0x20;
@@ -1187,24 +1168,63 @@ int AniObject::movementStopFrame() const {
 // CMovement::SetCurFrame (EFB00): SetFrame frame by frame
 void AniObject::stepToFrame(int target, bool silent) {
 	Movement *mov = _movement;
-	const bool mirror = (_flags & 8) != 0;
-	while (mov->_curFrame != target) {
-		const int frame = mov->_curFrame < target ? mov->_curFrame + 1 : mov->_curFrame - 1;
-		const bool forward = frame > mov->_curFrame;
-		mov->setFrame(frame, mirror);
-		setPos(mov->_x, mov->_y);
-		// the slide of the frames (+80, +84 of the movement): added going forward, taken back going back
-		if (forward) {
-			const Common::Point step = _stepArray.getCurrPoint();
-			setPos(_x + step.x, _y + step.y);
-			_stepArray.gotoNextPoint();
-		} else if (frame < _stepArray.getPointsCount()) {
-			const Common::Point step = _stepArray.getPoint(frame, 1);
-			setPos(_x - step.x, _y - step.y);
+	while (mov->_curFrame != target)
+		setMovementFrame(mov, mov->_curFrame < target ? mov->_curFrame + 1 : mov->_curFrame - 1, silent);
+}
+
+// CMovement::SetNext (EFB8E): false when the movement is at its end
+bool AniObject::setNextFrame(bool silent) {
+	Movement *mov = _movement;
+	const int endFrame = movementStopFrame();
+	int next;
+	if (mov->_reverse) {
+		next = mov->_curFrame - 1;
+		if (next < endFrame) {
+			if (!mov->_cycled)
+				return false;
+			next = (int)mov->_phases.size() - 2;
 		}
-		if (!silent)
-			mov->_curPhase->enter(_id);
+	} else {
+		next = mov->_curFrame + 1;
+		if (next > endFrame) {
+			if (!mov->_cycled)
+				return false;
+			next = 0;
+		}
 	}
+	setMovementFrame(mov, next, silent);
+	return true;
+}
+
+// CMovement::SetFrame (EF8B8)
+void AniObject::setMovementFrame(Movement *mov, int frame, bool silent) {
+	const int old = mov->_curFrame;
+	const bool forward = old < frame;
+	const bool load = !g_ngi->_preloadManager->isPreloaded(mov->_id);
+
+	// going back (or wrapping to the first frame) it is the phase that is left
+	if (forward)
+		mov->_phases[frame]->setCurrent(_id, load, silent);
+	else if (old < (int)mov->_phases.size() - 1)
+		mov->_phases[old]->setCurrent(_id, load, silent);
+
+	const Common::Point before(_x, _y);
+	mov->setFrame(frame, (_flags & 8) != 0);
+	setPos(mov->_x, mov->_y);
+	if ((_x != before.x || _y != before.y) && (_scaleX != 1.0f || _scaleY != 1.0f || _rotation != 0.0f))
+		warning("STUB/untested: CMovement::SetFrame of ani %d with scale %f, %f, rotation %f: the step is not scaled or rotated", _id, _scaleX, _scaleY, _rotation);
+	// the slide of the frames (+80, +84 of the movement): added going forward, taken back going back
+	if (forward) {
+		const Common::Point step = _stepArray.getCurrPoint();
+		setPos(_x + step.x, _y + step.y);
+		_stepArray.gotoNextPoint();
+	} else if (frame < _stepArray.getPointsCount()) {
+		const Common::Point step = _stepArray.getPoint(frame, 1);
+		setPos(_x - step.x, _y - step.y);
+	}
+
+	if (!silent)
+		mov->_curPhase->execCmd();
 }
 
 // CAniObject::StopMovement (F0F28)
@@ -1982,13 +2002,7 @@ bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseId
 	_movement->_counter = 0;
 
 	_counter = _initialCounter;
-	_targetFrame = reverse ? -1 : dynPhaseIdx;
-
-	if (timedMovement && startFrame != -1) {
-		// CAniObject::SetCurFrame
-		_movement->setCurFrame(startFrame);
-		setPos(_movement->_x, _movement->_y);
-	}
+	_targetFrame = dynPhaseIdx;
 
 	_stepArray.clear();
 
@@ -2002,9 +2016,16 @@ bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseId
 
 	newex->postMessage();
 
-	// CMovement::SetFrame (EF8B8): a silent start skips the load, sound and command of the phase
-	if (timedMovement && !silent)
-		mov->_curPhase->enter(_id);
+	if (timedMovement) {
+		// CMovement::SetFrame (EF8B8) of the first frame: a reverse start leaves no phase, so no sound
+		if (!reverse)
+			mov->_curPhase->setCurrent(_id, !g_ngi->_preloadManager->isPreloaded(movementId), silent);
+		if (!silent)
+			mov->_curPhase->execCmd();
+		// CAniObject::SetCurFrame (F0C76) of the start frame
+		if (startFrame != -1)
+			setCurFrame(startFrame, true, false);
+	}
 
 	return true;
 }
@@ -2971,15 +2992,29 @@ Common::String Phase::toXML() {
 			StaticPhase::toXML().c_str());
 }
 
-void Phase::enter(int objectId) {
-	loadIfNeeded();
+// CPhase::SetCurrent (EF77C)
+void Phase::setCurrent(int objectId, bool load, bool silent) {
+	if (silent)
+		return;
+	if (load)
+		g_ngi->_preloadManager->onLoadMove(loadTexture());
 	if (_soundId && g_ngi->_soundEnabled)
 		g_ngi->playSound(_soundId, _loopSound, objectId);
-	if (_command) {
-		Command *cmd = _command->createClone();
+}
+
+// CPhase::ExecCmd (EF7D0)
+void Phase::execCmd() {
+	Command *command = getCommand();
+	if (!command)
+		return;
+	if (command->_cmd == kCmdMessage) {
+		// sent, not CScene::Message: the scenes without a controller get it from the handlers
+		Command *cmd = command->createClone();
 		cmd->_excFlags |= 2;
 		cmd->sendMessage();
+		return;
 	}
+	g_ngi->getSceneInStack(0)->execCmd(command, command->getParamInt("interupt", 1));
 }
 
 bool Phase::load(MfcArchive &file) {

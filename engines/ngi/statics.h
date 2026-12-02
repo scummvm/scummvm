@@ -82,7 +82,8 @@ class Phase : public StaticPhase {
   public:
 	Phase();
 	Phase(Phase *src, bool reverse);
-	void enter(int objectId);
+	void setCurrent(int objectId, bool load, bool silent);
+	void execCmd();
 
 	bool load(MfcArchive &file) override;
 
@@ -337,6 +338,8 @@ public:
 	/** CAniObject::SetCurFrame (F0C76); not modelled: keepPhaseTimer, commands of skipped phases */
 	void setCurFrame(int frame, bool keepPhaseTimer = false, bool silent = false);
 	void stepToFrame(int target, bool silent);
+	bool setNextFrame(bool silent);
+	void setMovementFrame(Movement *mov, int frame, bool silent);
 	/** CAniObject::FastStartMovement (F0CC4) */
 	bool fastStartMovement(int movementId, bool reverse);
 	/** CAniObject::MoveToStatic (F1B0C), Android; moveToStatic(int) is the Windows version */
