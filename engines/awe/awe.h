@@ -39,8 +39,8 @@ public:
 	~AweEngine() override;
 
 	Common::Error run() override;
-#ifdef TODO
 	bool hasFeature(EngineFeature f) const override;
+#ifdef TODO
 	bool isDemo() const;
 
 	Common::Error saveGameStream(Common::WriteStream *stream, bool isAutosave = false) override;

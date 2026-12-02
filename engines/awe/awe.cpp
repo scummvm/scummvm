@@ -210,6 +210,10 @@ Common::Error AweEngine::run() {
 	return Common::kNoError;
 }
 
+bool AweEngine::hasFeature(EngineFeature f) const {
+	return f == kSupportsReturnToLauncher;
+}
+
 DataType AweEngine::getDataType() const {
 	return (DataType)_gameDescription->_gameType;
 }
