@@ -43,6 +43,22 @@ bool canInteractAny(GameObject *obj1, GameObject *obj2, int invId) {
 		sceneId = g_ngi->_currentScene->_sceneId;
 
 	InteractionController *intC = getGameLoaderInteractionController();
+
+	if (g_ngi->_gameVersion >= 201509) {
+		// no counterpart in the original: the interactions of the object are looked up by key like
+		// FindInteraction does, CanRun decides (D56, goes away with D02)
+		if (!obj2)
+			return false;
+		ObjectInteractions *entry = intC->findObjectInteractions(sceneId, (uint16)obj2->_id | (obj2->_copyId << 16));
+		if (!entry)
+			return false;
+		for (Interact *interact : entry->_interacts) {
+			if (interact->canRun())
+				return true;
+		}
+		return false;
+	}
+
 	for (InteractionController::InteractionList::iterator i = intC->_interactions.begin(); i != intC->_interactions.end(); ++i) {
 		Interact *intr = *i;
 
