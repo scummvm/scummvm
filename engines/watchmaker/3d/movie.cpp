@@ -123,7 +123,6 @@ void gMovie::buildNewFrame(byte *surf, uint16 frame) {
 }
 
 bool gMovie::setFrame(uint16 newFrame) {
-	warning("Set Frame: %d\t%s", newFrame, _name.c_str());
 	if (_curFrame == newFrame)
 		return true;
 
@@ -182,8 +181,6 @@ bool gMovie::updateMovie() {
 
 	if (_paused)
 		return TRUE;
-
-	warning("Update Movie: %s", _name.c_str());
 
 	if ((_curFrame == 0xFFFF) || (!_startTime)) {
 		_startTime = timeGetTime();

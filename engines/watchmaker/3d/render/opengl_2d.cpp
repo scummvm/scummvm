@@ -217,8 +217,6 @@ void Renderer::clearBitmap(int dst, int dposx, int dposy, int sdimx, int sdimy, 
 void rBlitter(WGame &game, int dst, int src, int dposx, int dposy,
               int sposx, int sposy, int sdimx, int sdimy) {
 	auto &bitmapList = game._renderer->_bitmapList.bitmaps;
-	// TODO: This currently gets called a bit too much.
-	warning("TODO: Stubbed rBlitter(%s, %d, %d, %d, %d, %d, %d, %d, %d)", bitmapList[src].name.c_str(), dst, src, dposx, dposy, sposx, sposy, sdimx, sdimy);
 
 	auto &bitmap = bitmapList[src];
 
