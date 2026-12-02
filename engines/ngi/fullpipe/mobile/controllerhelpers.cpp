@@ -82,6 +82,7 @@ Command *queueCommand(int queueId, const char *name, const char *interrupt) {
 Command *moveToStaticCommand(int aniId, int copyId, int staticId) {
 	Command *command = new Command(aniId, kCmdMoveToStatic, staticId, 0, 0, 0, 1, 0, 0, 0);
 	command->_param = copyId;
+	command->_auxParam = 1; // needShow: ExecCmdToStatic default
 	command->_excFlags |= 2;
 	return command;
 }
