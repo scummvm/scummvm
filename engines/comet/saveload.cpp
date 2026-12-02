@@ -49,7 +49,7 @@
 
 namespace Comet {
 
-const uint SAVEGAME_VERSION = 3;     // < 1000 is dev version until in official SVN
+const uint SAVEGAME_VERSION = 4;     // < 1000 is dev version until in official SVN
 const uint SAVEGAME_VERSION_MIN = 3; // Minimum supported savegame version
 
 CometEngine::kReadSaveHeaderError CometEngine::readSaveHeader(Common::SeekableReadStream *in, bool loadThumbnail, SaveHeader &header) {
@@ -122,6 +122,17 @@ void CometEngine::sync(Common::Serializer &s) {
 	_screen->syncZoom(s);
 	_inventory.sync(s);
 	syncScriptVars(s);
+
+	// older saves lack these, loading one keeps the current values
+	int16 selectedItem = _inventory.getSelectedItem();
+	byte talkieMode = _talkText->getTalkieMode();
+	s.syncAsSint16LE(selectedItem, 4);
+	s.syncAsByte(talkieMode, 4);
+	if (s.isLoading()) {
+		_inventory.selectItem(selectedItem);
+		if (!isFloppy())
+			_talkText->setTalkieMode(talkieMode);
+	}
 }
 
 void CometEngine::saveGameThumbnail(Common::WriteStream &out) {
@@ -176,6 +187,7 @@ void CometEngine::savegame(const char *filename, const char *description) {
 	out->writeUint32LE(GuiOptionsMenu::languageIndexOf(getLanguage()) + 1); // flags
 
 	Common::Serializer s(0, out);
+	s.setVersion(SAVEGAME_VERSION);
 	sync(s);
 
 	delete out;
@@ -207,6 +219,7 @@ void CometEngine::loadgame(const char *filename) {
 	_talkText->stopVoice();
 
 	Common::Serializer s(in, 0);
+	s.setVersion(header.version);
 	sync(s);
 
 	delete in;
@@ -241,13 +254,15 @@ void CometEngine::finishLoadedState() {
 // Reads INIT.SAV of the original game, the state a new game starts from.
 bool CometEngine::importOriginalSave(Common::SeekableReadStream &in) {
 	byte st[3902] = {};
+	byte settings[30] = {};	// the settings saved next to the name and the state
 	uint stateSize;
 	if (in.size() == 3966) {
 		byte head[4];
 		in.read(head, 4);
 		if (memcmp(head, "NED\0", 4) != 0)
 			return false;
-		in.skip(60);
+		in.skip(30);
+		in.read(settings, 30);
 		stateSize = 3902;
 	} else if (in.size() == 3960) {
 		in.skip(60);
@@ -274,8 +289,11 @@ bool CometEngine::importOriginalSave(Common::SeekableReadStream &in) {
 	_paletteRedness = st[0x3E];
 	// The death scene leaves the controls blocked, and the CD's new game does not
 	// release them. The floppy needs no such step: its opening scene does that.
-	if (!isFloppy())
+	if (!isFloppy()) {
 		_input->setBlockedInput(st[0x3A]);
+		_inventory.selectItem((int16)READ_LE_UINT16(settings + 2));
+		_talkText->setTalkieMode(settings[12]);
+	}
 	// actors: 11 records of 0x34 bytes at 0x66
 	for (uint i = 0; i < kActorsCount; i++) {
 		const byte *a = st + 0x66 + i * 0x34;
