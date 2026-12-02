@@ -632,6 +632,7 @@ void ScriptInterpreter::o1_playCutscene(Script *script) {
 	ARG_BYTE(soundFramesCount);
 	_vm->playCutscene(fileIndex, frameListIndex, backgroundIndex, loopCount, soundFramesCount, script->code + script->ip);
 	script->ip += soundFramesCount * 3;
+	_yield = true;
 }
 
 void ScriptInterpreter::o1_setVar(Script *script) {
