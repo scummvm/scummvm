@@ -48,6 +48,7 @@ enum CodePage {
 	kMacCentralEurope,
 	kMacRoman,
 	kDos850,
+	kDos852,
 	kDos862,
 	kDos866,
 	kJohab,

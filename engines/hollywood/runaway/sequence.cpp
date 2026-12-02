@@ -79,7 +79,7 @@ void RunawaySequence::speak(uint cue, uint variation, uint lastVariation, bool g
 			continue;
 		for (uint i = 0; i < MAX<uint>(1, speech.continuationCount); ++i) {
 			Line line;
-			line.text = Common::U32String(_text->largeTextRecord(speech.textRecordId + i), Common::kDos850);
+			line.text = Common::U32String(_text->largeTextRecord(speech.textRecordId + i), _codePage);
 			line.sample = speech.voiceSampleId ? speech.voiceSampleId + i : 0;
 			line.global = global;
 			line.color = color;

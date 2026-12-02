@@ -56,16 +56,17 @@ bool RunawayIntro::load(bool fullGame, byte chapter, Mode mode, Common::Language
 	_fullGame = fullGame;
 	_chapter = chapter;
 	_mode = mode;
-	const bool titleMovie = language == Common::ES_ESP;
+	const bool titleMovie = language == Common::ES_ESP || language == Common::IT_ITA;
 	const Graphics::PixelFormat format(2, 5, 6, 5, 0, 11, 5, 0, 0);
 	_screen.create(kRunawayScreenWidth, kRunawayScreenHeight, format);
 	if (chapter || mode == kOpeningOnly) {
 		return _opening.load(chapter, titleMovie);
 	}
-	// A01 is the Focus logo in French and English GOG, but a story-opening
-	// title in Spanish. The German executable deliberately skips its copy.
+	// A01 is a publisher logo in these releases, but a story-opening title
+	// in Spanish and Italian. German deliberately skips its copy.
 	const bool publisherLogo = language == Common::FR_FRA ||
-		(_fullGame && language == Common::EN_ANY && Common::File::exists("DATAVC00.000"));
+		(_fullGame && (language == Common::CS_CZE || language == Common::HU_HUN || language == Common::PL_POL ||
+			(language == Common::EN_ANY && Common::File::exists("DATAVC00.000"))));
 	if (publisherLogo && !_publisher.load("DATAVA01.001"))
 		return false;
 	ChunkArchive archive;
@@ -75,9 +76,9 @@ bool RunawayIntro::load(bool fullGame, byte chapter, Mode mode, Common::Language
 		if (!_logo[i].load(archive, i, kLogoFrameCounts[i]))
 			return false;
 	}
-	// Spanish and English CD display A02's fourth chunk before Pendulo.
+	// Spanish, Italian and English CD display A02's fourth chunk before Pendulo.
 	// German SE contains a leftover Tri Synergy card that it never loads.
-	if (_fullGame && (language == Common::ES_ESP || (language == Common::EN_ANY && !publisherLogo)) && archive.chunkSize(3)) {
+	if (_fullGame && (titleMovie || (language == Common::EN_ANY && !publisherLogo)) && archive.chunkSize(3)) {
 		if (!archive.readVariableChunk(3, _publisherCard) || !applyRunawayPatch(_publisherCard, _screen, kRunawayViewportTop))
 			return false;
 	}
@@ -188,7 +189,7 @@ void RunawayIntro::update(uint32 now) {
 			return;
 		}
 		case kPublisher: {
-			// Only the French demo fades early; retail plays all 120 frames.
+			// Only the French demo fades early; retail plays the entire movie.
 			const uint lastFrame = _fullGame ? _publisher.frameCount() - 1 : MIN<uint>(90, _publisher.frameCount() - 1);
 			const uint frame = MIN(_publisher.frameAtTime(elapsed), lastFrame);
 			if (!_publisher.decodeToFrame(frame)) {

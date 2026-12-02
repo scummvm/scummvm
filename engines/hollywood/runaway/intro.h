@@ -36,7 +36,7 @@ namespace Hollywood {
 class RunawayIntro : public RunawayPresentation {
 public:
 	enum Mode { kCompleteIntro, kLogoOnly, kOpeningOnly };
-	explicit RunawayIntro(Audio::Mixer *mixer) : _audio(mixer), _opening(_audio) {}
+	RunawayIntro(Audio::Mixer *mixer, Common::CodePage codePage) : _audio(mixer), _opening(_audio, codePage) {}
 	bool load(bool fullGame = false, byte chapter = 0, Mode mode = kCompleteIntro, Common::Language language = Common::EN_ANY);
 	void start(uint32 now);
 	void skip(uint32 now);

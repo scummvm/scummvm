@@ -363,7 +363,7 @@ private:
 	void putPixelNoTexture(int fbOffset, uint *pz, byte *ps, int _a,
 	                       int x, int y, uint &z, int &r, int &g, int &b, int &a,
 	                       int &dzdx, int &drdx, int &dgdx, int &dbdx, int dadx,
-	                       uint &fog, int fog_r, int fog_g, int fog_b, int &dfdx,
+	                       int &fog, int fog_r, int fog_g, int fog_b, int &dfdx,
 						   bool kStippleEnabled);
 
 	enum class ColorMode {
@@ -379,7 +379,7 @@ private:
 	                     int x, int y, uint &z, int &t, int &s,
 	                     int &r, int &g, int &b, int &a,
 	                     int &dzdx, int &dsdx, int &dtdx, int &drdx, int &dgdx, int &dbdx, int dadx,
-	                     uint &fog, int fog_r, int fog_g, int fog_b, int &dfdx);
+	                     int &fog, int fog_r, int fog_g, int fog_b, int &dfdx);
 
 	template <bool kDepthWrite, bool kEnableScissor, bool kStencilEnabled, bool kDepthTestEnabled>
 	void putPixelDepth(uint *pz, byte *ps, int _a, int x, int y, uint &z, int &dzdx,
@@ -435,7 +435,7 @@ private:
 	}
 
 	template <bool kEnableAlphaTest, bool kBlendingEnabled, bool kDepthWrite, bool kFogMode>
-	FORCEINLINE void writePixel(int pixel, byte aSrc, byte rSrc, byte gSrc, byte bSrc, uint z, uint fog, byte fog_r, byte fog_g, byte fog_b) {
+	FORCEINLINE void writePixel(int pixel, byte aSrc, byte rSrc, byte gSrc, byte bSrc, uint z, int fog, byte fog_r, byte fog_g, byte fog_b) {
 		if (kEnableAlphaTest) {
 			if (!checkAlphaTest(aSrc))
 				return;
@@ -446,6 +446,7 @@ private:
 		}
 
 		if (kFogMode) {
+			fog = CLIP(fog, 0, 1 << ZB_FOG_BITS);
 			int oneMinusFog = (1 << ZB_FOG_BITS) - fog;
 			int finalR = (rSrc * fog + fog_r * oneMinusFog) >> ZB_FOG_BITS;
 			int finalG = (gSrc * fog + fog_g * oneMinusFog) >> ZB_FOG_BITS;

@@ -325,6 +325,7 @@ void PlaySound::execute() {
 		// playing restarts from the beginning instead of being left alone
 		g_nancy->_sound->loadSound(_sound, &_soundEffect, true);
 		g_nancy->_sound->playSound(_sound);
+		_channelSerial = g_nancy->_sound->getChannelSerial(_sound.channelID);
 
 		// Nancy13+ shows the sound's subtitle (resolved from its name) in the
 		// game textbox. Earlier games use the explicit PlaySoundCC records instead.
@@ -389,7 +390,10 @@ void PlaySound::execute() {
 			NancySceneState.setEventFlag(_flag);
 		}
 
-		if (!_changeSceneImmediately) {
+		// A record waiting for the end of this sound may already have started its
+		// own sound on the channel, and that one must keep playing (the line that
+		// follows HBL_Bust60ca on channel 24 in Nancy18 scene 5490)
+		if (!_changeSceneImmediately && g_nancy->_sound->getChannelSerial(_sound.channelID) == _channelSerial) {
 			g_nancy->_sound->stopSound(_sound);
 		}
 

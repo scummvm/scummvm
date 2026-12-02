@@ -20,7 +20,6 @@
 #include <cstdlib>
 #include <climits>
 #include <cstring>
-#include <memory>
 
 namespace NGI {
 using namespace std;

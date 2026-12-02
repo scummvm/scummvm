@@ -818,7 +818,7 @@ void Notebook::renderBookmarks() const {
 		if (i == _current) {
 			pictures[i] = plain ? kPicBookmark : kPicBookmarkActive;
 		} else {
-			pictures[i] = (alternate && !plain) ? kPicBookmarkGreen : kPicBookmark;
+			pictures[i] = (alternate && !plain) ? (int)kPicBookmarkGreen : (int)kPicBookmark;
 			alternate = !alternate;
 		}
 		depth[i] = _current == -1 ? 0 : (i >= _current ? i - _current : _current - i);

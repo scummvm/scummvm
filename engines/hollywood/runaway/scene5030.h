@@ -31,6 +31,7 @@
 #include "hollywood/runaway/inventory.h"
 #include "hollywood/runaway/presentation.h"
 #include "hollywood/runaway/scene.h"
+#include "hollywood/runaway/strings.h"
 #include "hollywood/runaway/video.h"
 #include "hollywood/scene_text_store.h"
 
@@ -48,7 +49,8 @@ public:
 
 	Scene5030(Audio::Mixer *mixer, RunawayAudio &audio, RunawayInventory &inventory, const RunawayStrings &strings,
 			RunawayGameType game = kRunawayCabinDemo) :
-		_audio(audio), _inventory(inventory), _strings(strings), _game(game), _interrogation(mixer), _random("runawayShack"), _actor(),
+		_audio(audio), _inventory(inventory), _strings(strings), _game(game),
+		_interrogation(mixer, strings.codePage()), _random("runawayShack"), _actor(),
 		_speech(audio, _random, RunawaySpeech::kRecordedLipSync),
 		_walkPath(Common::Point(623, 447)) {}
 	bool load(uint16 entryScene) override;

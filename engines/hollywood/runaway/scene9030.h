@@ -56,6 +56,7 @@ private:
 	void updateBeach();
 
 	RunawayAudio &_audio;
+	Common::CodePage _codePage;
 	Common::RandomSource _random;
 	RunawaySpeech _speech;
 	RunawaySequence _teaser;
