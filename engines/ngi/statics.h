@@ -223,6 +223,7 @@ class AniObject : public GameObject {
 
 public:
 	int16 _sceneId;
+	bool _oldAni = false; // COldAniObject (XML OLDANI)
 
 public:
 	AniObject();
@@ -233,6 +234,7 @@ public:
 
 	void setPos(int x, int y) override;
 	void setOldAniPos(int x, int y, int z);
+	void setPosition(Common::Point pos) override;
 	Statics *getStatic(int id);
 	Statics *getStaticsByName(const Common::String &name);
 	Movement *getMovement(int id);

@@ -1557,6 +1557,7 @@ private:
 		if (boolProperty(*node, "mirror"))
 			animation->_flags |= 8;
 		animation->_sceneId = _scene._sceneId;
+		animation->_oldAni = node->name == "OLDANI";
 		return true;
 	}
 

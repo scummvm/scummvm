@@ -136,6 +136,7 @@ AniObject::AniObject(AniObject *src) : GameObject(src) {
 	_counter = 0;
 	_targetFrame = -1;
 	_sceneId = src->_sceneId;
+	_oldAni = src->_oldAni;
 	_callback1 = src->_callback1;
 	_callback2 = src->_callback2;
 	_objtype = kObjTypeStaticANIObject;
@@ -228,9 +229,17 @@ void AniObject::setOldAniPos(int x, int y, int z) {
 	if (topLeft.x == x && topLeft.y == y)
 		return;
 	if (_movement)
-		setPosition(Common::Point(x, y));
+		setTopLeft(Common::Point(x, y));
 	else
 		setPos(x, y);
+}
+
+// slot 20 of an OLDANI is COldAniObject::SetPos, of an ANI CVisibleObject::SetPos
+void AniObject::setPosition(Common::Point pos) {
+	if (_oldAni)
+		setOldAniPos(pos.x, pos.y, _z);
+	else
+		setTopLeft(pos);
 }
 
 void AniObject::clearFlags() {
@@ -1221,7 +1230,7 @@ void AniObject::stopMovementAndroid(bool keepSounds) {
 	_movement = nullptr;
 	_targetFrame = -1;
 	_flags = (_flags & ~8) | (endMirror ? 8 : 0);
-	setPosition(topLeft);
+	setTopLeft(topLeft);
 
 	debugC(1, kDebugAnimation, "movement stop: t %u ani %d copy %d movement %d pos %d,%d topleft %d,%d flags %x statics %d", g_system->getMillis(), _id, _copyId, oid, _x, _y, topLeft.x, topLeft.y,
 		_flags, _statics->_staticsId);
@@ -1840,7 +1849,7 @@ void AniObject::startMovementWithoutPhases(Movement *movement, bool mirror, bool
 	if (_flags & 8)
 		endMirror = !endMirror;
 	_flags = (_flags & ~8) | (endMirror ? 8 : 0);
-	setPosition(Common::Point(topLeft.x + (int)(dx * c - dy * sn), topLeft.y + (int)(dx * sn + dy * c)));
+	setTopLeft(Common::Point(topLeft.x + (int)(dx * c - dy * sn), topLeft.y + (int)(dx * sn + dy * c)));
 }
 
 bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseIdx, bool mirror, bool cycled, bool reverse, int startFrame, bool silent) {

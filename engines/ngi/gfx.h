@@ -217,9 +217,11 @@ class GameObject : public CObject {
 	Common::String getName() { return _title; }
 	/** The Android drawing parameters of this object. */
 	RenderParams getRenderParams(bool mirror = false) const;
-	/** CVisibleObject::GetPosition / SetPos: the texture's top left (_x, _y are a pivot) */
+	/** the texture's top left, +40/+44 of CVisibleObject (_x, _y are a pivot) */
 	Common::Point getPosition() const;
-	void setPosition(Common::Point topLeft);
+	void setTopLeft(Common::Point topLeft);
+	/** CVisibleObject::SetPos (11F648): the virtual SetPos (slot 20), the z stays */
+	virtual void setPosition(Common::Point pos);
 	/** CVisibleObject::GetSize: the size of the drawn part of the texture, scale not applied */
 	Common::Point getSize() const;
 	/** CVisibleObject::GetCenter / SetCenter: the center of the texture window */

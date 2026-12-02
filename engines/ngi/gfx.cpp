@@ -376,7 +376,7 @@ Common::Point GameObject::getPosition() const {
 	return topLeft;
 }
 
-void GameObject::setPosition(Common::Point topLeft) {
+void GameObject::setTopLeft(Common::Point topLeft) {
 	Common::Point current;
 	Common::Point anchor;
 	Dims size;
@@ -384,6 +384,11 @@ void GameObject::setPosition(Common::Point topLeft) {
 		setPos(topLeft.x, topLeft.y);
 	else
 		setPos(topLeft.x + anchor.x, topLeft.y + anchor.y);
+}
+
+// CVisibleObject::SetPos(vector3) (EEACC)
+void GameObject::setPosition(Common::Point pos) {
+	setTopLeft(pos);
 }
 
 Common::Point GameObject::getCenter() const {
