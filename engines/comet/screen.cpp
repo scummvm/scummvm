@@ -208,6 +208,8 @@ void Screen::dissolvePhase(byte *display, const byte *work, int phase) {
 }
 
 void Screen::screenTransitionEffect() {
+	const bool wasBlocked = _vm->_saveBlocked;
+	_vm->_saveBlocked = true;
 
 	byte *vgaScreen = new byte[64000];
 
@@ -226,9 +228,12 @@ void Screen::screenTransitionEffect() {
 
 	delete[] vgaScreen;
 
+	_vm->_saveBlocked = wasBlocked;
 }
 
 void Screen::screenScrollEffect(byte *newScreen, int scrollDirection) {
+	const bool wasBlocked = _vm->_saveBlocked;
+	_vm->_saveBlocked = true;
 
 	const int kScrollStripWidth = 40;
 
@@ -256,6 +261,7 @@ void Screen::screenScrollEffect(byte *newScreen, int scrollDirection) {
 		copyOfs += kScrollStripWidth;
 	}
 
+	_vm->_saveBlocked = wasBlocked;
 }
 
 void Screen::buildPalette(byte *sourcePal, byte *destPal, int value) {
@@ -277,20 +283,26 @@ void Screen::buildRedPalette(byte *sourcePal, byte *destPal, int value) {
 }
 
 void Screen::paletteFadeIn() {
+	const bool wasBlocked = _vm->_saveBlocked;
+	_vm->_saveBlocked = true;
 	setFadePalette(0);
 	_vm->_system->copyRectToScreen(getPixels(), 320, 0, 0, 320, 200);
 	paletteFadeCore(_fadeStep);
 	setFadePalette(255);
 	_fadeType = kFadeNone;
 	_palFlag = false;
+	_vm->_saveBlocked = wasBlocked;
 }
 
 void Screen::paletteFadeOut() {
+	const bool wasBlocked = _vm->_saveBlocked;
+	_vm->_saveBlocked = true;
 	setFadePalette(255);
 	paletteFadeCore(-_fadeStep);
 	setFadePalette(0);
 	_fadeType = kFadeNone;
 	_palFlag = true;
+	_vm->_saveBlocked = wasBlocked;
 }
 
 void Screen::paletteFadeCore(int fadeStep) {

@@ -291,11 +291,14 @@ void Input::waitForLastKeyRelease() {
 }
 
 void Input::waitForKeyPress() {
+	const bool wasBlocked = _vm->_saveBlocked;
+	_vm->_saveBlocked = true;
 	waitForKeys();
 	while (_keyCode == Common::KEYCODE_INVALID && _keyDirection == 0 && !_spaceDown && !_leftButton && !_rightButton && !_vm->shouldQuit()) {
 		handleEvents();
 		_vm->delayMillis(20);
 	}
+	_vm->_saveBlocked = wasBlocked;
 }
 
 bool Input::isButtonPressed() {

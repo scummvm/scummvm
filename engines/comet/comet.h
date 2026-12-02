@@ -405,6 +405,10 @@ public:
 	};
 
 	bool _isSaveAllowed;
+	// save is blocked inside a screen or wait with a loop of its own, where the original cannot open its menu.
+	bool _saveBlocked = false;
+	// Set while the game's own menu shows the ScummVM save dialog
+	bool _savingFromGameMenu = false;
 	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override { return _isSaveAllowed; }
 	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override;
 	Common::Error loadGameState(int slot) override;

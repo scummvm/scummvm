@@ -64,10 +64,15 @@ Gui::~Gui() {
 
 int Gui::run(GuiPageIdent page) {
 	int result;
+	const bool wasBlocked = _vm->_saveBlocked;
+	_vm->_saveBlocked = true;
 	if ((page == kGuiSaveMenu || page == kGuiLoadMenu) && !ConfMan.getBool("originalsaveload")) {
 		// The release of the button that chose the entry must not go to the dialog
 		_vm->_input->waitForKeys();
+		_vm->_savingFromGameMenu = page == kGuiSaveMenu;
 		const bool done = page == kGuiSaveMenu ? _vm->saveGameDialog() : _vm->loadGameDialog();
+		_vm->_savingFromGameMenu = false;
+		_vm->_saveBlocked = wasBlocked;
 		return done ? 1 : 0;
 	}
 	if (_currPage)
@@ -111,6 +116,7 @@ int Gui::run(GuiPageIdent page) {
 			(*it)->draw();
 	} else
 		_currPage = NULL;
+	_vm->_saveBlocked = wasBlocked;
 	return result;
 }
 
@@ -860,8 +866,13 @@ bool GuiQuitQuestion::ask() {
 // GuiMainMenu
 
 bool GuiMainMenu::askQuit() {
-	if (!_vm->isFloppy())
-		return GuiQuitQuestion(_vm).ask();
+	const bool wasBlocked = _vm->_saveBlocked;
+	_vm->_saveBlocked = true;
+	if (!_vm->isFloppy()) {
+		const bool quit = GuiQuitQuestion(_vm).ask();
+		_vm->_saveBlocked = wasBlocked;
+		return quit;
+	}
 	const int x1 = 80, y1 = 90, x2 = 240, y2 = 110;
 	byte *text = _vm->_globalStrings->getString(0);
 	const int textX = x1 + (160 - _vm->_screen->getTextWidth(text)) / 2;
@@ -881,6 +892,7 @@ bool GuiMainMenu::askQuit() {
 	_vm->_input->waitForKeyPress();
 	const bool yes = isQuitYesKey(_vm->getLanguage(), _vm->_input->getKeyCode());
 	_vm->_input->waitForKeys();
+	_vm->_saveBlocked = wasBlocked;
 	return yes;
 }
 
@@ -1798,6 +1810,8 @@ bool GuiProtection::run() {
 	delete[] sheetRaw;
 	if (sheet.size() < (uint)(kLetters * kNumbers * kCellWords))
 		return true;
+	const bool wasBlocked = _vm->_saveBlocked;
+	_vm->_saveBlocked = true;
 
 	AnimationResource *sprite = _vm->_animationMan->loadAnimationResource("A05.PAK", 19);
 	Screen *screen = _vm->_screen;
@@ -1867,6 +1881,7 @@ bool GuiProtection::run() {
 	}
 
 	delete sprite;
+	_vm->_saveBlocked = wasBlocked;
 	return wrong == 0 && round >= kRounds;
 }
 

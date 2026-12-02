@@ -162,7 +162,8 @@ bool CometEngine::canSaveGameStateCurrently(Common::U32String *msg) {
 			return false;
 	}
 
-	return true;
+	// The game's menu already passed its own gate before it got here
+	return _savingFromGameMenu || (!_saveBlocked && isKeyInputEnabled());
 }
 
 bool CometEngine::savegame(const char *filename, const char *description) {
