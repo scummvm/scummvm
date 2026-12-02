@@ -384,8 +384,8 @@ void FPController::defaultScroll() {
 	_heroCenterY = center.y;
 	const float cx = cursorX();
 	const float cy = cursorY();
-	// CCursorController +88
-	const bool free = _scene->_motionController && !g_ngi->_inputController->getObject();
+	// the enabled flag of the motion controller (+12), CCursorController +88
+	const bool free = _scene->_motionController && _scene->_motionController->_isEnabled && !g_ngi->_inputController->getObject();
 	bool edge = false;
 	const int viewWidth = g_ngi->gameWidth();
 	const int viewHeight = g_ngi->_backgroundSurface.h;
