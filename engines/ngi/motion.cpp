@@ -2872,7 +2872,7 @@ MessageQueue *MctlGraph::makeLineQueue(GmctlMqStruct *info) {
 		ex->_z = info->sourceZ;
 
 		ex->_param = _aniData[info->objectIndex]._ani->_copyId;
-		ex->_wait = 1;
+		ex->_wait = g_ngi->_gameVersion >= 201509 ? 0 : 1; // CCommand(1) has no wait
 		ex->_excFlags |= 2;
 		// CMctlGraph::MakeLineQueue: Show carries the mirror of its movement
 		if (g_ngi->_gameVersion >= 201509)
@@ -2893,7 +2893,7 @@ MessageQueue *MctlGraph::makeLineQueue(GmctlMqStruct *info) {
 		ex->_z = info->sourceZ;
 
 		ex->_param = _aniData[info->objectIndex]._ani->_copyId;
-		ex->_wait = 1;
+		ex->_wait = g_ngi->_gameVersion >= 201509 ? 0 : 1; // CCommand(1) has no wait
 		ex->_excFlags |= 2;
 		if (g_ngi->_gameVersion >= 201509)
 			ex->_auxParam = walk[0]._mirror;
