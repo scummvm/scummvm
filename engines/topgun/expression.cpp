@@ -1985,7 +1985,7 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 			const char *program = getStringFromId(_expressionStack[_expressionStackPointer]);
 
 			if (program)
-				warning("TopgunEngine_v1_2_4::evaluateBuiltinFunction(): launching the program '%s' is not supported", program);
+				launchProgram(program);
 
 			break;
 		}
@@ -2039,11 +2039,16 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 
 		_expressionStackPointer -= numArguments;
 		const char *file = getStringFromId(_expressionStack[_expressionStackPointer]);
+		bool launched = false;
 
 		if (file)
-			warning("TopgunEngine_v1_2_4::evaluateBuiltinFunction(): launching the program '%s' is not supported", file);
+			launched = launchProgram(file);
 
-		_expressionStack[_expressionStackPointer - 1] = 0;
+		if (file && numArguments == 3 && !is32Bit() && wrapValue(_expressionStack[_expressionStackPointer + 2]) != 0)
+			_expressionStack[_expressionStackPointer - 1] = 1;
+		else
+			_expressionStack[_expressionStackPointer - 1] = launched ? 1 : 0;
+
 		break;
 	}
 

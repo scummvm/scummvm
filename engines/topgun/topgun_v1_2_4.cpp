@@ -23,7 +23,12 @@
 #include "common/endian.h"
 #include "common/events.h"
 #include "common/file.h"
+#include "common/system.h"
 #include "common/textconsole.h"
+#include "common/translation.h"
+#include "common/ustr.h"
+
+#include "gui/message.h"
 
 #include "topgun/child_windows.h"
 #include "topgun/display.h"
@@ -870,6 +875,76 @@ void TopgunEngine_v1_2_4::flushPostedScriptMessages() {
 	drainMessage(kMsgV1_2SoundFinished);
 	drainMessage(kMsgV1_2MemoryError);
 	drainMessage(kMsgV1_2_1IoError);
+}
+
+int TopgunEngine_v1_2_4::runModalDialog(GUI::Dialog &dialog) {
+	if (_childWindowList) {
+		_childWindowList->setFocus(kChildWindowGame);
+		_childWindowList->releaseCapture();
+	}
+
+	if (_paintPending)
+		handlePaintMessage();
+
+	presentScreenAndWait();
+
+	int result = dialog.runModal();
+
+	if (Engine::shouldQuit())
+		return -1;
+
+	return result;
+}
+
+bool TopgunEngine_v1_2_4::openUrl(const Common::String &url) {
+	return g_system->openUrl(url);
+}
+
+bool TopgunEngine_v1_2_4::launchProgram(const char *command) {
+	while (*command == ' ')
+		command++;
+
+	Common::String file(command);
+	size_t space = file.findFirstOf(' ');
+	if (space != Common::String::npos)
+		file = Common::String(command, space);
+
+	Common::String address;
+
+	if (file.hasPrefixIgnoreCase("http://") || file.hasPrefixIgnoreCase("https://")) {
+		address = file;
+	} else if (file.hasSuffixIgnoreCase(".url")) {
+		char value[TG_INI_V2_0_7_BUFFER_SIZE];
+		char unescaped[TG_INI_V2_0_7_BUFFER_SIZE];
+
+		if (getPrivateProfileString("InternetShortcut", "URL", value, TG_INI_V2_0_7_BUFFER_SIZE) != 0) {
+			unescapeIniString(unescaped, TG_INI_V2_0_7_BUFFER_SIZE, value);
+			address = unescaped;
+		}
+	}
+
+	if (address.empty()) {
+		warning("TopgunEngine_v1_2_4::launchProgram(): launching the program '%s' is not supported", command);
+		return false;
+	}
+
+	Common::U32StringArray alternativeButtons;
+	alternativeButtons.push_back(_("Copy to clipboard"));
+	alternativeButtons.push_back(_("Open anyway"));
+
+	GUI::MessageDialog dialog(Common::U32String::format(_("At this point the game would open this web page:\n\n%s\n\nThe site probably no longer exists, so opening it may not be useful."), address.c_str()), _("OK"), alternativeButtons);
+
+	int result = runModalDialog(dialog);
+
+	if (result == GUI::kMessageAlt) {
+		g_system->setTextInClipboard(Common::U32String(address));
+		return false;
+	}
+
+	if (result != GUI::kMessageAlt + 1)
+		return false;
+
+	return openUrl(address);
 }
 
 } // End of namespace Topgun

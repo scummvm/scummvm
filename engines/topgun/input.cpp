@@ -149,10 +149,6 @@ uint16 TopgunEngine_v1_0::scriptKeyToKeyCodes(uint16 scriptKey, Common::KeyCode 
 	}
 
 	if (scriptKey >= 0x30 && scriptKey <= 0x39) {
-		// TODO: On layouts where the top-row digits need Shift (e.g. AZERTY)
-		// we report punctuation keycodes instead of KEYCODE_0..9, while the original
-		// gets the digit key code; a script bound to a digit may not fire there...
-		// Keeping this TODO until every game is implemented and tested...
 		keyCodes[0] = (Common::KeyCode)(Common::KEYCODE_0 + (scriptKey - 0x30));
 		return 1;
 	}

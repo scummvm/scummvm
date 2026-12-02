@@ -919,9 +919,11 @@ void TunesPlayerEngine::onButtonClick(int index) {
 		closePlayer();
 		break;
 
-	case kButtonHelp:
-		warning("TunesPlayerEngine::onButtonClick(): the help file %s is not supported", _helpFileName.c_str());
+	case kButtonHelp: {
+		GUI::MessageDialog dialog(Common::U32String::format(_("The help file %s cannot be shown."), _helpFileName.c_str()));
+		dialog.runModal();
 		break;
+	}
 
 	case kButtonMascot:
 		// The mascot of the jukebox is silent

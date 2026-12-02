@@ -640,7 +640,7 @@ bool EnginePluginHost32::showPrintDialog(const Graphics::ManagedSurface &page, c
 }
 
 bool EnginePluginHost32::openUrl(const Common::String &url) {
-	return g_system->openUrl(url);
+	return _engine->openUrl(url);
 }
 
 uint16 EnginePluginHost32::random15Bit() {
@@ -648,20 +648,7 @@ uint16 EnginePluginHost32::random15Bit() {
 }
 
 int EnginePluginHost32::runModalDialog(GUI::Dialog &dialog) {
-	_engine->_childWindowList->setFocus(kChildWindowGame);
-	_engine->_childWindowList->releaseCapture();
-
-	if (_engine->_paintPending)
-		_engine->handlePaintMessage();
-
-	_engine->presentScreenAndWait();
-
-	int result = dialog.runModal();
-
-	if (Engine::shouldQuit())
-		return -1;
-
-	return result;
+	return _engine->runModalDialog(dialog);
 }
 
 void EnginePluginHost32::serviceModalDialog() {

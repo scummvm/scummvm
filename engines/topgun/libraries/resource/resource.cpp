@@ -566,7 +566,6 @@ uint16 ResourceLibrary::resOpenFile(const Common::String &path) {
 
 	UtilsLibrary *utilsLibrary = _engine->utilsLibrary();
 
-	// TODO: the original computes this size in 16 bits and overflows with 6554 or more entries; check whether any game relies on this overflow
 	uint32 indexSize = (uint32)TG_RES_INDEX_ENTRY_SIZE * record->entryCount;
 	if (indexSize > 0xFFFF)
 		warning("ResourceLibrary::resOpenFile(): too many entries (%d)", record->entryCount);

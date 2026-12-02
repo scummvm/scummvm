@@ -288,14 +288,15 @@ void TopgunEngine_v1_0::handleActivateMessage(uint16 param) {
 	bool active = (param != 0);
 
 	if (_file != 0 && _appActive != active) {
-		// TODO: the original deactivation stops CD audio for good
-		// and closes the wave device, we only pause it...
-		// Keeping an eye on this until we know if this is a TODO or not
+		if (!active)
+			audioLibrary()->audioActivate(0);
 
 		_globalFlags[6] = active ? 1 : 0;
 		_appActive = active;
 
 		if (active) {
+			audioLibrary()->audioActivate(1);
+
 			if (_activationScript != 0)
 				runScriptResource(_activationScript);
 

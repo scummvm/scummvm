@@ -503,6 +503,11 @@ protected:
 	bool setScreenResolution(int32 width, int32 height, int32 bits, bool change);
 	int32 changeDisplayMode(int32 width, int32 height, int32 bits);
 
+	// Dialogs and programs
+	int runModalDialog(GUI::Dialog &dialog);
+	bool openUrl(const Common::String &url);
+	bool launchProgram(const char *command);
+
 	// Plug-ins
 	bool loadAndRegisterLibraries();
 	PluginModule_v1_2_12 *loadPluginModule(const Common::String &fileName);
