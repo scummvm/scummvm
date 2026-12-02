@@ -294,7 +294,7 @@ public:
 		bool silent = false);
 	void startMovementWithoutPhases(Movement *movement, bool mirror, bool reverse, int startFrame);
 	bool startAnimEx(int movid, int parId, int flag1, int flag2);
-	void startSliding(int movementId, int messageQueueId, int x, int y, const PointList &points, int someDynamicPhaseIndex, bool mirror);
+	void startSliding(int movementId, int messageQueueId, int x, int y, const PointList &points, int someDynamicPhaseIndex, bool mirror, bool cycled = false);
 
 	void hide();
 	void show1(int x, int y, int movementId, int mqId);

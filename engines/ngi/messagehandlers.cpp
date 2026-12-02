@@ -615,10 +615,13 @@ int global_messageHandler4(Command *cmd) {
 		if (cmd->_objtype == kObjTypeExCommand2) {
 			ExCommand2 *cmd2 = static_cast<ExCommand2 *>(cmd);
 
+			// CMessageQueue::ExecuteCmdStartSliding (10D49C) reads "cycled" too
+			const Common::String cycled = cmd->_args.getValOrDefault("cycled");
+			const bool isCycled = cycled == "1" || cycled.equalsIgnoreCase("true");
 			if (cmd->_excFlags & 1) {
-				ani->startSliding(cmd->_messageNum, 0, cmd->_x, cmd->_y, cmd2->_points, flags, cmd->_mirror);
+				ani->startSliding(cmd->_messageNum, 0, cmd->_x, cmd->_y, cmd2->_points, flags, cmd->_mirror, isCycled);
 			} else {
-				ani->startSliding(cmd->_messageNum, cmd->_parId, cmd->_x, cmd->_y, cmd2->_points, flags, cmd->_mirror);
+				ani->startSliding(cmd->_messageNum, cmd->_parId, cmd->_x, cmd->_y, cmd2->_points, flags, cmd->_mirror, isCycled);
 			}
 		}
 		break;

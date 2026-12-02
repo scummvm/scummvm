@@ -1735,13 +1735,20 @@ void AniObject::playIdle() {
 		adjustSomeXY();
 }
 
-void AniObject::startSliding(int movementId, int messageQueueId, int x, int y, const PointList &points, int someDynamicPhaseIndex, bool mirror) {
+void AniObject::startSliding(int movementId, int messageQueueId, int x, int y, const PointList &points, int someDynamicPhaseIndex, bool mirror, bool cycled) {
 	if (g_ngi->_gameVersion >= 201509) {
-		if (startMovement(movementId, messageQueueId, someDynamicPhaseIndex, mirror)) {
+		// CAniObject::StartSliding (F0E3C): a running movement is finished, not rewound
+		if (_movement && (_flags & 1))
+			stopMovement(false);
+		if (startMovement(movementId, messageQueueId, someDynamicPhaseIndex, mirror, cycled, false, -1, true)) {
 			_stepArray.insertPoints(points);
 			const Common::Point offset = _stepArray.getCurrPoint();
 			setPos(_x + offset.x, _y + offset.y);
 			_stepArray.gotoNextPoint();
+			// CMovement::SetFrame (EF8B8): the sound and the command of the first frame, after the slide
+			Phase *phase = _movement->_curPhase;
+			phase->setCurrent(_id, !g_ngi->_preloadManager->isPreloaded(movementId), false);
+			phase->execCmd();
 		}
 		return;
 	}
