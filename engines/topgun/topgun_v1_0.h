@@ -46,6 +46,9 @@
 #define TG_HOST_MAX_SCRIPT_DEPTH      256
 #define TG_HOST_NUM_SCRIPT_CHOICES    6
 #define TG_HOST_FIRST_AUDIO_TRACK     2
+#define TG_HOST_DOUBLE_CLICK_TIME     500
+#define TG_HOST_DOUBLE_CLICK_WIDTH    4
+#define TG_HOST_DOUBLE_CLICK_HEIGHT   4
 
 // INI file
 #define TG_INI_V1_0_SECTION           "TuneLand"
@@ -223,6 +226,7 @@ protected:
 	// Input
 	virtual bool peekInputMessage(Message &message);
 	void discardPendingInput(uint16 id);
+	bool isReplacedByDoubleClick(const Common::Event &event);
 	virtual bool translate(const Common::Event &event, Message &message);
 	uint16 scriptKeyToKeyCodes(uint16 scriptKey, Common::KeyCode *keyCodes) const;
 	virtual void handleKeyDownMessage(Common::KeyCode keycode, bool shift, bool ctrl);
@@ -387,6 +391,12 @@ protected:
 	uint16 _tileOrder[TG_HOST_NUM_DISSOLVE_TILES];
 	bool _screenBox = false;
 	ChildWindowList *_childWindowList = nullptr;
+
+	// Double click
+	bool _classDoubleClicks = false;
+	Common::EventType _doubleClickButton = Common::EVENT_INVALID;
+	uint32 _doubleClickTime = 0;
+	Common::Point _doubleClickPoint;
 
 	// INI file
 	Common::INIFile _iniFile;

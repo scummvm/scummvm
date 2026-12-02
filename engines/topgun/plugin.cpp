@@ -184,6 +184,13 @@ public:
 	void audioSetWaveVolume(uint32 volume) override;
 	uint32 audioGetMidiVolume() override;
 	void audioSetMidiVolume(uint32 volume) override;
+	void audioActivate(bool active) override;
+	bool setScreenResolution(int32 width, int32 height, int32 bits, bool change) override;
+	Common::Point32 windowGetClientViewportOrigin() override;
+	void windowFillBlack() override;
+	void windowPutBitmapRows(int32 x, int32 y, int32 destinationWidth, int32 destinationHeight, int32 sourceWidth, int32 sourceHeight, const byte *pixels, uint32 pitch, const byte *colorTable) override;
+	void windowSetVideoPalette(const byte *colors, byte *remap, byte *colorTable) override;
+	void windowRealizePalette() override;
 	void addModuleReference(PluginBase *plugin) override;
 	void releaseModuleReference(PluginBase *plugin) override;
 	void windowSetCallback(Plugin32 *plugin) override;
@@ -196,6 +203,7 @@ public:
 	void windowSetCaption(const Common::String &caption) override;
 	void windowClose() override;
 	void windowGenerateMouseMove() override;
+	void windowAddDoubleClickStyle() override;
 	ChildWindowList *childWindowList() override;
 	void spriteSetStretch(int32 flag) override;
 	void setWindowBox(bool windowBox) override;
@@ -261,14 +269,46 @@ public:
 	uint32 spriteGetNumSprites() override;
 	uint16 spriteGetSprite(uint32 index) override;
 	void spritePaint(uint16 sprite) override;
-	byte *spriteDibCreate(int32 width, int32 height) override;
+	byte *spriteDibCreate(int32 width, int32 height, bool zeroed) override;
 	void spriteDibCopy(byte *destination, const byte *source, int32 width, int32 height, int32 destinationX, int32 destinationY, int32 sourceX, int32 sourceY) override;
 	void spriteReplaceBitmap(uint16 sprite, byte *oldBitmap, byte *newBitmap) override;
+	void spriteDibFree(byte *bitmap) override;
+	uint16 spriteCreate(int32 level, byte *bitmap) override;
+	void spriteDestroy(uint16 sprite, bool hideRefresh, bool freeBitmaps) override;
+	void spriteSetId(uint16 sprite, int32 id) override;
+	bool spriteGetBounds(uint16 sprite, Common::Rect32 &bounds) override;
+	bool spriteGetCell(uint16 sprite, uint32 cel, byte *&bitmap) override;
+	void spriteSetCell(uint16 sprite, uint32 cel) override;
+	bool spriteAppendBitmap(uint16 sprite, byte *bitmap) override;
+	void spriteSetScrollable(uint16 sprite, bool scrollable) override;
+	bool spriteIsScrollable(uint16 sprite) override;
+	void spriteScrollOffset(uint16 sprite, int32 deltaX, int32 deltaY) override;
+	void spriteScrollPosition(uint16 sprite, int32 x, int32 y) override;
+	int32 spriteGetUserData(uint16 sprite) override;
+	int32 spriteSetUserData(uint16 sprite, int32 data) override;
+	void spriteSetBoundsProc(uint16 sprite, SpriteBoundsProcedure *procedure) override;
+	void spriteSetClipBox(const Common::Rect32 *box) override;
+	void spritePaintRect(const Common::Rect32 &rect, bool backgroundCoordinates) override;
+	void spriteAnimate() override;
+	void spriteScrollDC(const Common::Rect32 &area, int32 deltaX, int32 deltaY, Common::Rect32 &update) override;
+	void spriteSetAuxiliaryScrollPos(const Common::Point32 &position) override;
+	void offsetAuxiliaryScrollPos(int32 deltaX, int32 deltaY) override;
+	void setResourceLoadProc(Plugin32 *plugin) override;
+	void setResourceUnloadProc(Plugin32 *plugin) override;
 	const char *getSceneName() override;
 	Common::String getSignonPath() override;
 	bool saveFileExists(const Common::String &fileName) override;
 	Common::OutSaveFile *openSaveFile(const Common::String &fileName) override;
 	void loadSaveProfile(const Common::String &fileName, Common::INIFile &profile) override;
+	uint32 readResourceData(int32 id, byte *buffer, uint32 count, uint32 offset) override;
+	uint32 imaToPcm(byte *state, byte *destination, const byte *source, uint32 count, bool stereo) override;
+	uint32 audioCdTrackCount() override;
+	uint32 audioCdTrackLength(uint32 track) override;
+	uint32 audioCdPosition() override;
+	bool audioCdPlay(uint32 from) override;
+	void audioCdStop() override;
+	uint32 audioCdGetVolume() override;
+	bool audioCdSetVolume(uint32 volume) override;
 	uint32 mmioOpen(const char *name, uint32 flags) override;
 	uint32 mmioClose(uint32 handle) override;
 	int32 mmioRead(uint32 handle, byte *buffer, int32 count) override;
@@ -314,6 +354,36 @@ uint32 EnginePluginHost32::audioGetMidiVolume() {
 
 void EnginePluginHost32::audioSetMidiVolume(uint32 volume) {
 	_engine->audioLib()->audioSetMidiVolume(volume);
+}
+
+void EnginePluginHost32::audioActivate(bool active) {
+	_engine->audioLib()->audioActivate(active ? 1 : 0);
+}
+
+bool EnginePluginHost32::setScreenResolution(int32 width, int32 height, int32 bits, bool change) {
+	return _engine->setScreenResolution(width, height, bits, change);
+}
+
+Common::Point32 EnginePluginHost32::windowGetClientViewportOrigin() {
+	const Common::Point &origin = _engine->display()->clientViewportOrigin();
+
+	return Common::Point32(origin.x, origin.y);
+}
+
+void EnginePluginHost32::windowFillBlack() {
+	_engine->display()->clearScreen();
+}
+
+void EnginePluginHost32::windowPutBitmapRows(int32 x, int32 y, int32 destinationWidth, int32 destinationHeight, int32 sourceWidth, int32 sourceHeight, const byte *pixels, uint32 pitch, const byte *colorTable) {
+	_engine->display()->putBitmapRowsStretched((int16)x, (int16)y, (uint16)destinationWidth, (uint16)destinationHeight, (uint16)sourceWidth, (uint16)sourceHeight, pixels, (uint16)pitch, colorTable);
+}
+
+void EnginePluginHost32::windowSetVideoPalette(const byte *colors, byte *remap, byte *colorTable) {
+	_engine->display()->setVideoPalette(colors, remap, colorTable);
+}
+
+void EnginePluginHost32::windowRealizePalette() {
+	_engine->display()->applyScreenPalette();
 }
 
 void EnginePluginHost32::addModuleReference(PluginBase *plugin) {
@@ -398,6 +468,10 @@ void EnginePluginHost32::windowGenerateMouseMove() {
 	_engine->_childWindowList->routeMouse(message);
 	_engine->drainMessage(kMsgV1_2MouseMove);
 	_engine->postMessage(message.id, message.param, message.data);
+}
+
+void EnginePluginHost32::windowAddDoubleClickStyle() {
+	_engine->_classDoubleClicks = true;
 }
 
 ChildWindowList *EnginePluginHost32::childWindowList() {
@@ -768,8 +842,8 @@ void EnginePluginHost32::spritePaint(uint16 sprite) {
 	_engine->spriteLib()->spritePaint(sprite);
 }
 
-byte *EnginePluginHost32::spriteDibCreate(int32 width, int32 height) {
-	return _engine->spriteLib()->spriteDibCreate(width, height, 0);
+byte *EnginePluginHost32::spriteDibCreate(int32 width, int32 height, bool zeroed) {
+	return _engine->spriteLib()->spriteDibCreate(width, height, zeroed ? 1 : 0);
 }
 
 void EnginePluginHost32::spriteDibCopy(byte *destination, const byte *source, int32 width, int32 height, int32 destinationX, int32 destinationY, int32 sourceX, int32 sourceY) {
@@ -777,10 +851,128 @@ void EnginePluginHost32::spriteDibCopy(byte *destination, const byte *source, in
 }
 
 void EnginePluginHost32::spriteReplaceBitmap(uint16 sprite, byte *oldBitmap, byte *newBitmap) {
-	CelReference oldCel(oldBitmap, READ_LE_INT32(oldBitmap + TG_HOST_V2_0_6_BITMAP_RESOURCE_ID));
+	CelReference oldCel(oldBitmap, 0);
 	CelReference newCel(newBitmap, READ_LE_INT32(newBitmap + TG_HOST_V2_0_6_BITMAP_RESOURCE_ID));
 
 	_engine->spriteLib()->spriteReplaceBitmap(sprite, oldCel, newCel);
+}
+
+void EnginePluginHost32::spriteDibFree(byte *bitmap) {
+	_engine->spriteLib()->spriteDibFree(bitmap);
+}
+
+uint16 EnginePluginHost32::spriteCreate(int32 level, byte *bitmap) {
+	CelReference cel(bitmap, READ_LE_INT32(bitmap + TG_HOST_V2_0_6_BITMAP_RESOURCE_ID));
+
+	return _engine->spriteLib()->spriteCreate(level, cel);
+}
+
+void EnginePluginHost32::spriteDestroy(uint16 sprite, bool hideRefresh, bool freeBitmaps) {
+	_engine->spriteLib()->spriteDestroy(sprite, hideRefresh, freeBitmaps);
+}
+
+void EnginePluginHost32::spriteSetId(uint16 sprite, int32 id) {
+	_engine->spriteLib()->spriteSetId(sprite, id);
+}
+
+bool EnginePluginHost32::spriteGetBounds(uint16 sprite, Common::Rect32 &bounds) {
+	return _engine->spriteLib()->spriteGetBounds(sprite, bounds);
+}
+
+bool EnginePluginHost32::spriteGetCell(uint16 sprite, uint32 cel, byte *&bitmap) {
+	return _engine->spriteLib()->spriteGetCell(sprite, cel, bitmap);
+}
+
+void EnginePluginHost32::spriteSetCell(uint16 sprite, uint32 cel) {
+	_engine->spriteLib()->spriteSetCell(sprite, cel);
+}
+
+bool EnginePluginHost32::spriteAppendBitmap(uint16 sprite, byte *bitmap) {
+	CelReference cel(bitmap, READ_LE_INT32(bitmap + TG_HOST_V2_0_6_BITMAP_RESOURCE_ID));
+
+	return _engine->spriteLib()->spriteAppendBitmap(sprite, cel);
+}
+
+void EnginePluginHost32::spriteSetScrollable(uint16 sprite, bool scrollable) {
+	_engine->spriteLib()->spriteSetScrollable(sprite, scrollable ? 1 : 0);
+}
+
+bool EnginePluginHost32::spriteIsScrollable(uint16 sprite) {
+	return _engine->spriteLib()->spriteIsScrollable(sprite);
+}
+
+void EnginePluginHost32::spriteScrollOffset(uint16 sprite, int32 deltaX, int32 deltaY) {
+	_engine->spriteLib()->spriteScrollOffset(sprite, deltaX, deltaY);
+}
+
+void EnginePluginHost32::spriteScrollPosition(uint16 sprite, int32 x, int32 y) {
+	_engine->spriteLib()->spriteScrollPosition(sprite, x, y);
+}
+
+int32 EnginePluginHost32::spriteGetUserData(uint16 sprite) {
+	return _engine->spriteLib()->spriteGetUserData(sprite);
+}
+
+int32 EnginePluginHost32::spriteSetUserData(uint16 sprite, int32 data) {
+	return _engine->spriteLib()->spriteSetUserData(sprite, data);
+}
+
+void EnginePluginHost32::spriteSetBoundsProc(uint16 sprite, SpriteBoundsProcedure *procedure) {
+	_engine->spriteLib()->spriteSetBoundsProc(sprite, procedure);
+}
+
+void EnginePluginHost32::spriteSetClipBox(const Common::Rect32 *box) {
+	_engine->spriteLib()->spriteSetClipBox(box);
+}
+
+void EnginePluginHost32::spritePaintRect(const Common::Rect32 &rect, bool backgroundCoordinates) {
+	_engine->spriteLib()->spritePaintRect(rect, backgroundCoordinates);
+}
+
+void EnginePluginHost32::spriteAnimate() {
+	_engine->spriteLib()->spriteAnimate();
+}
+
+void EnginePluginHost32::spriteScrollDC(const Common::Rect32 &area, int32 deltaX, int32 deltaY, Common::Rect32 &update) {
+	_engine->display()->scrollDevice(SpriteLibrary::narrowRect(area), (int16)deltaX, (int16)deltaY);
+
+	update = area;
+
+	if (deltaX == 0 && deltaY == 0) {
+		update = Common::Rect32();
+		return;
+	}
+
+	if (ABS(deltaX) >= area.right - area.left || ABS(deltaY) >= area.bottom - area.top)
+		return;
+
+	if (deltaY == 0) {
+		if (deltaX > 0)
+			update.right = area.left + deltaX;
+		else
+			update.left = area.right + deltaX;
+	} else if (deltaX == 0) {
+		if (deltaY > 0)
+			update.bottom = area.top + deltaY;
+		else
+			update.top = area.bottom + deltaY;
+	}
+}
+
+void EnginePluginHost32::spriteSetAuxiliaryScrollPos(const Common::Point32 &position) {
+	_engine->spriteLib()->spriteSetAuxiliaryScrollPos(position);
+}
+
+void EnginePluginHost32::offsetAuxiliaryScrollPos(int32 deltaX, int32 deltaY) {
+	_engine->spriteLib()->spriteOffsetAuxiliaryScrollPos(deltaX, deltaY);
+}
+
+void EnginePluginHost32::setResourceLoadProc(Plugin32 *plugin) {
+	_engine->_resourceLoadPlugin = plugin;
+}
+
+void EnginePluginHost32::setResourceUnloadProc(Plugin32 *plugin) {
+	_engine->_resourceUnloadPlugin = plugin;
 }
 
 const char *EnginePluginHost32::getSceneName() {
@@ -814,6 +1006,53 @@ void EnginePluginHost32::loadSaveProfile(const Common::String &fileName, Common:
 		warning("EnginePluginHost32::loadSaveProfile(): cannot read '%s', starting with an empty profile", saveName.c_str());
 		profile.clear();
 	}
+}
+
+uint32 EnginePluginHost32::readResourceData(int32 id, byte *buffer, uint32 count, uint32 offset) {
+	return static_cast<ResourceLibrary_v1_2_4 *>(_engine->resourceLib())->resReadResourceData(_engine->_file, id, buffer, count, offset);
+}
+
+uint32 EnginePluginHost32::imaToPcm(byte *state, byte *destination, const byte *source, uint32 count, bool stereo) {
+	AdpcmState adpcm;
+
+	memcpy(&adpcm, state, sizeof(adpcm));
+	_engine->audioLib()->decodeImaAdpcm(stereo, count, source, destination, &adpcm);
+	memcpy(state, &adpcm, sizeof(adpcm));
+
+	return count;
+}
+
+uint32 EnginePluginHost32::audioCdTrackCount() {
+	return _engine->audioLib()->audioGetCdTrackCount();
+}
+
+uint32 EnginePluginHost32::audioCdTrackLength(uint32 track) {
+	uint32 length = 0;
+
+	if (_engine->audioLib()->audioGetCdTrackLengths((byte)track, (byte)track, &length) == 0)
+		return 0;
+
+	return length;
+}
+
+uint32 EnginePluginHost32::audioCdPosition() {
+	return _engine->audioLib()->audioGetCdPosition();
+}
+
+bool EnginePluginHost32::audioCdPlay(uint32 from) {
+	return _engine->audioLib()->audioPlayCd(from, 0) != 0;
+}
+
+void EnginePluginHost32::audioCdStop() {
+	_engine->audioLib()->audioStopCd();
+}
+
+uint32 EnginePluginHost32::audioCdGetVolume() {
+	return _engine->audioLib()->audioGetCdVolume();
+}
+
+bool EnginePluginHost32::audioCdSetVolume(uint32 volume) {
+	return _engine->audioLib()->setCDAudioVolume(volume) != 0;
 }
 
 uint32 EnginePluginHost32::mmioOpen(const char *name, uint32 flags) {
@@ -2069,6 +2308,16 @@ void TopgunEngine_v1_2_4::notifyPluginsLifecycleEvent(uint16 mode, const char *n
 		if (_pluginLibraries[i]->plugin->hasSceneCallback())
 			_pluginLibraries[i]->plugin->sceneEvent(mode, name);
 	}
+}
+
+void TopgunEngine_v1_2_4::notifyResourceLoaded(int32 id, uint16 type) {
+	if (_resourceLoadPlugin)
+		_resourceLoadPlugin->resourceLoaded(id, type);
+}
+
+void TopgunEngine_v1_2_4::notifyResourceUnloading(int32 id, uint16 type) {
+	if (_resourceUnloadPlugin)
+		_resourceUnloadPlugin->resourceUnloading(id, type);
 }
 
 void TopgunEngine_v1_2_4::runRegisteredServiceCallbacks() {

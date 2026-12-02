@@ -44,6 +44,7 @@
 #define TG_SPR_V1_2_4_MAX_SPRITES              250
 #define TG_SPR_V1_2_12_MAX_SPRITES             400
 #define TG_SPR_V2_0_6_MAX_SPRITES              1000
+#define TG_SPR_V2_0_7_MAX_SPRITES              2000
 #define TG_SPR_V2_0_6_QUEUE_BLOCK_ROUNDING     0xFFFFFF80
 #define TG_SPR_V2_0_6_QUEUE_BLOCK_SLACK        0x7F
 #define TG_SPR_V1_2_12_QUEUE_BLOCK_ROUNDING    0xFFF0
@@ -201,6 +202,13 @@ struct SpriteInfo_v1_2 {
 	}
 };
 
+class SpriteBoundsProcedure {
+public:
+	virtual ~SpriteBoundsProcedure() {}
+
+	virtual void spriteBoundsProc(uint16 sprite, Common::Rect32 &bounds) = 0;
+};
+
 class SpriteLibrary_v1_2 : public SpriteLibrary {
 public:
 	SpriteLibrary_v1_2(TopgunEngine_v1_2 *engine);
@@ -218,6 +226,8 @@ public:
 	bool spriteAppendBitmap(uint16 sprite, const CelReference &cel);
 	bool spriteAppendBitmaps(uint16 sprite, const CelReference *cels, uint16 count);
 	virtual void spriteReplaceBitmap(uint16 sprite, const CelReference &oldCel, const CelReference &newCel);
+	bool spriteGetCell(uint16 sprite, uint32 cel, byte *&bitmap);
+	void spriteSetCell(uint16 sprite, uint32 cel);
 	void spriteShow(uint16 sprite, int32 frame, bool refresh) override;
 	void spriteSetPosition(uint16 sprite, int32 x, int32 y, int32 relative);
 	virtual void spriteOffset(uint16 sprite, int32 deltaX, int32 deltaY);
@@ -239,6 +249,11 @@ public:
 	bool spriteGetPosition(uint16 sprite, int32 &x, int32 &y);
 	int32 spriteGetLevel(uint16 sprite);
 	Common::Point32 spriteGetAuxiliaryScrollPos() const;
+	void spriteSetAuxiliaryScrollPos(const Common::Point32 &position);
+	void spriteOffsetAuxiliaryScrollPos(int32 deltaX, int32 deltaY);
+	int32 spriteGetUserData(uint16 sprite);
+	int32 spriteSetUserData(uint16 sprite, int32 data);
+	void spriteSetBoundsProc(uint16 sprite, SpriteBoundsProcedure *procedure);
 	uint16 spriteIsVisible(uint16 sprite);
 
 	// Bitmaps and drawing
@@ -249,6 +264,7 @@ public:
 	void spriteDibSet(byte *bitmap, int32 x, int32 y, int32 width, int32 height, uint16 color);
 	void spriteCopyRect(Common::Rect32 &rect, byte *destination, const byte *source);
 	void spriteSetBackground(byte *background, bool noClear, uint16 colorWord, Common::Rect32 *outClipRect);
+	void spriteSetScreenSize();
 	void spriteSetClipBox(const Common::Rect32 *box);
 	virtual bool spriteSetZoom(uint16 factor, int32 panX, int32 panY);
 	void spriteSetStretch(int32 flag);
@@ -321,11 +337,13 @@ protected:
 		Common::Rect32 clipBox;
 		uint32 queueLoopStart;
 		const byte *colorMap;
+		int32 userData;
+		SpriteBoundsProcedure *boundsProc;
 
 		SpriteObject_v1_2() : level(0), mirrorX(false), flipY(false), pickWholeBox(false), advancePending(false),
 			animates(false), pivotX(0), pivotY(0), anchorX(false), anchorY(false), celCacheCount(0), movieFrame(nullptr), pauseTime(0), extraId(0), renderPending(false),
 			multipartValid(false), paused(false), pickInvisible(false), pickMode(0), active(0), shadowX(0), shadowY(0), shadowMirrorX(false), shadowFlipY(false),
-			scrollable(false), hasClipBox(false), queueLoopStart(0), colorMap(nullptr) {}
+			scrollable(false), hasClipBox(false), queueLoopStart(0), colorMap(nullptr), userData(0), boundsProc(nullptr) {}
 	};
 
 	TopgunEngine_v1_2 *engine() const;

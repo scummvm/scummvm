@@ -845,7 +845,7 @@ const ADGameDescription gameDescriptions[] = {
 		Common::EN_ANY,
 		Common::kPlatformWindows,
 		ADGF_UNSTABLE,
-		GUIO1(GAMEOPTION_HIGH_BIT_DEPTH)
+		GUIO2(GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_SMACKER_SCANLINES)
 	},
 
 	{
@@ -855,7 +855,7 @@ const ADGameDescription gameDescriptions[] = {
 		Common::RU_RUS,
 		Common::kPlatformWindows,
 		ADGF_UNSTABLE,
-		GUIO1(GAMEOPTION_HIGH_BIT_DEPTH)
+		GUIO2(GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_SMACKER_SCANLINES)
 	},
 
 	AD_TABLE_END_MARKER

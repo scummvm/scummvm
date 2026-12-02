@@ -135,6 +135,9 @@ public:
 	void spriteSetScrollBox(const Common::Rect32 *box);
 	Common::Rect32 spriteGetScrollBox();
 	void spriteSetScrollable(uint16 sprite, uint16 flag);
+	bool spriteIsScrollable(uint16 sprite);
+	void spriteScrollOffset(uint16 sprite, int32 deltaX, int32 deltaY);
+	void spriteScrollPosition(uint16 sprite, int32 x, int32 y);
 	bool spriteSetTileBackground(TileBackground *tile, Common::Rect32 *outClipRect);
 	void spriteBoxInBackground(byte *bitmap, uint16 steps, bool insetBoth);
 	void spriteBoxOutBackground(byte *bitmap, uint16 steps, bool insetBoth);

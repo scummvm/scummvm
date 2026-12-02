@@ -499,6 +499,10 @@ protected:
 	int32 applyArithmeticOperand(int32 accumulator, const byte *operand);
 	int32 evaluateCondition(byte condition, int32 operandA, int32 operandB);
 
+	// Display mode
+	bool setScreenResolution(int32 width, int32 height, int32 bits, bool change);
+	int32 changeDisplayMode(int32 width, int32 height, int32 bits);
+
 	// Plug-ins
 	bool loadAndRegisterLibraries();
 	PluginModule_v1_2_12 *loadPluginModule(const Common::String &fileName);
@@ -509,6 +513,8 @@ protected:
 	void notifyPluginsFocusChanged(bool active);
 	void notifyServicePause(bool paused);
 	void notifyPluginsLifecycleEvent(uint16 mode, const char *name);
+	void notifyResourceLoaded(int32 id, uint16 type);
+	void notifyResourceUnloading(int32 id, uint16 type);
 	void runRegisteredServiceCallbacks();
 	int32 runScriptHookWithArg(int32 script, int32 argument);
 
@@ -614,6 +620,8 @@ protected:
 	// Plug-in state
 	PluginServices32 *_pluginHost32 = nullptr;
 	Plugin32 *_hostWindowPlugin = nullptr;
+	Plugin32 *_resourceLoadPlugin = nullptr;
+	Plugin32 *_resourceUnloadPlugin = nullptr;
 	Common::Array<PluginModule_v1_2_12 *> _pluginModules;
 	Common::Array<PluginModule_v1_2_12 *> _pluginsPendingFree;
 	uint16 _pluginTickProcCount = 0;

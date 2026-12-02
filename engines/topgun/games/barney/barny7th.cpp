@@ -520,6 +520,8 @@ bool Barny7thPlugin::pluginSubsystemsInit() {
 
 	_context->ready = gridListInit() && randomListInit() && windowSystemInit();
 
+	_host->windowAddDoubleClickStyle();
+
 	return _context->ready;
 }
 

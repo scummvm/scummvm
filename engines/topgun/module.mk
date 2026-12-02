@@ -56,6 +56,8 @@ MODULE_OBJS = \
 	games/battledemo/battledemo_type1.o \
 	games/battledemo/battledemo_weapons.o \
 	games/mol/canvas.o \
+	games/mol/canvas_pan.o \
+	games/mol/canvas_view.o \
 	games/mol/eventmgr.o \
 	games/mol/eventmgr_data.o \
 	games/mol/eventmgr_items.o \
@@ -65,6 +67,10 @@ MODULE_OBJS = \
 	games/mol/molfileio.o \
 	games/mol/smacker.o \
 	games/mol/waveplay.o \
+	games/mol/waveplay_driver.o \
+	games/mol/waveplay_load.o \
+	games/mol/waveplay_play.o \
+	games/mol/waveplay_service.o \
 	games/mol/window7th.o \
 	games/mol/window7th_input.o \
 	games/mol/window7th_rect.o \

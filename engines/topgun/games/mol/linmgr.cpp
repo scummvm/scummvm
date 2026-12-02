@@ -232,6 +232,8 @@ bool LinMgrPlugin::pluginSubsystemsInit() {
 
 	_context->ready = linearStateInit();
 
+	_host->windowAddDoubleClickStyle();
+
 	return _context->ready;
 }
 

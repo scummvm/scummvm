@@ -22,6 +22,7 @@
 #ifndef TOPGUN_GAMES_MOL_YDKJ_H
 #define TOPGUN_GAMES_MOL_YDKJ_H
 
+#include "common/array.h"
 #include "common/scummsys.h"
 #include "common/str.h"
 
@@ -30,11 +31,43 @@
 namespace Topgun {
 
 enum {
-	kYdkjFunctionCount = 11
+	kYdkjFunctionInit = 0,
+	kYdkjFunctionTerm = 1,
+	kYdkjFunctionCreateList = 2,
+	kYdkjFunctionDeleteList = 3,
+	kYdkjFunctionEmptyList = 4,
+	kYdkjFunctionRandomizeList = 5,
+	kYdkjFunctionQuery = 6,
+	kYdkjFunctionGetListEntry = 7,
+	kYdkjFunctionGetListAnswer = 8,
+	kYdkjFunctionGetReplyEntry = 9,
+	kYdkjFunctionGetReplyAnswer = 10,
+	kYdkjFunctionCount = 11,
+	kYdkjMaxArguments = 4,
+	kYdkjFileHeaderSize = 8,
+	kYdkjRecordSize = 56,
+	kYdkjRecordAnswerCount = 1,
+	kYdkjRecordRightAnswer = 2,
+	kYdkjRecordReplyCount = 3,
+	kYdkjRecordEntryText = 4,
+	kYdkjRecordAnswerTexts = 8,
+	kYdkjRecordReplyTexts = 36
+};
+
+struct YdkjList {
+	byte category = 0;
+	bool used = false;
+	Common::Array<uint32> entries;
 };
 
 struct YdkjContext {
 	bool initialized = false;
+	Common::Array<byte> records;
+	Common::Array<byte> strings;
+	uint32 recordCount = 0;
+	Common::Array<YdkjList> lists;
+	uint32 listCount = 0;
+	Common::String databasePath;
 };
 
 class YdkjPlugin : public Plugin32 {
@@ -54,6 +87,26 @@ private:
 	// Lifecycle
 	void freeContext();
 	bool termDatabase();
+	int32 showDatabaseError();
+
+	// Lists
+	bool isValidList(int32 list) const;
+	bool recordMatchesList(const YdkjList &list, uint32 record) const;
+	void addRecordToList(YdkjList &list, uint32 record);
+	void setDatabaseString(int32 stringId, uint32 offset);
+
+	// Functions called by the scripts
+	int32 scriptInit();
+	int32 scriptTerm();
+	int32 scriptCreateList(int32 category);
+	int32 scriptDeleteList(int32 list);
+	int32 scriptEmptyList(int32 list);
+	int32 scriptRandomizeList(int32 list);
+	int32 scriptQuery(int32 list);
+	int32 scriptGetListEntry(int32 list, int32 index, int32 stringId);
+	int32 scriptGetReplyEntry(int32 list, int32 index);
+	int32 scriptGetListAnswer(int32 list, int32 index, int32 number, int32 stringId);
+	int32 scriptGetReplyAnswer(int32 list, int32 index, int32 number, int32 stringId);
 };
 
 } // End of namespace Topgun

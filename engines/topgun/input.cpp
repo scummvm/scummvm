@@ -43,9 +43,47 @@ bool TopgunEngine_v1_0::peekInputMessage(Message &message) {
 		if (!eventManager->pollEvent(event))
 			return false;
 
+		if (isReplacedByDoubleClick(event))
+			continue;
+
 		if (translate(event, message))
 			return true;
 	}
+}
+
+bool TopgunEngine_v1_0::isReplacedByDoubleClick(const Common::Event &event) {
+	if (!_classDoubleClicks)
+		return false;
+
+	switch (event.type) {
+	case Common::EVENT_LBUTTONDOWN:
+	case Common::EVENT_RBUTTONDOWN:
+	case Common::EVENT_MBUTTONDOWN:
+	case Common::EVENT_X1BUTTONDOWN:
+	case Common::EVENT_X2BUTTONDOWN:
+		break;
+
+	default:
+		return false;
+	}
+
+	if (!ConfMan.getBool("original_dbl_click_behavior"))
+		return false;
+
+	uint32 now = g_system->getMillis();
+	Common::Rect area(_doubleClickPoint.x - TG_HOST_DOUBLE_CLICK_WIDTH / 2, _doubleClickPoint.y - TG_HOST_DOUBLE_CLICK_HEIGHT / 2,
+		_doubleClickPoint.x + TG_HOST_DOUBLE_CLICK_WIDTH / 2, _doubleClickPoint.y + TG_HOST_DOUBLE_CLICK_HEIGHT / 2);
+
+	if (_doubleClickButton == event.type && now - _doubleClickTime <= TG_HOST_DOUBLE_CLICK_TIME && area.contains(event.mouse)) {
+		_doubleClickButton = Common::EVENT_INVALID;
+		return true;
+	}
+
+	_doubleClickButton = event.type;
+	_doubleClickTime = now;
+	_doubleClickPoint = event.mouse;
+
+	return false;
 }
 
 void TopgunEngine_v1_0::discardPendingInput(uint16 id) {
@@ -55,11 +93,15 @@ void TopgunEngine_v1_0::discardPendingInput(uint16 id) {
 	Message message;
 
 	while (eventManager->pollEvent(event)) {
-		if (id == 0)
+		if (id == 0) {
+			isReplacedByDoubleClick(event);
 			continue;
+		}
 
-		if (translate(event, message) && message.id == id)
+		if (translate(event, message) && message.id == id) {
+			isReplacedByDoubleClick(event);
 			continue;
+		}
 
 		kept.push_back(event);
 	}

@@ -44,6 +44,8 @@ TopgunEngine::TopgunEngine(OSystem *syst, const ADGameDescription *gameDesc, int
 	_gameDescription(gameDesc), _version(version) {
 	g_engine = this;
 
+	ConfMan.registerDefault("original_dbl_click_behavior", true);
+
 	bool hiRes = ConfMan.hasKey("screen_800x600") && ConfMan.getBool("screen_800x600");
 
 	if (getGameId() == "tamagotchi" || getGameId().hasPrefix("barney") || getGameId() == "meaningoflife")

@@ -2424,6 +2424,57 @@ void SpriteLibrary_v1_2_4::spriteSetScrollable(uint16 sprite, uint16 flag) {
 	object->scrollable = scrollable;
 }
 
+bool SpriteLibrary_v1_2_4::spriteIsScrollable(uint16 sprite) {
+	SpriteObject_v1_2 *object = findSprite(sprite, "spriteIsScrollable");
+	if (!object)
+		return false;
+
+	return object->scrollable;
+}
+
+void SpriteLibrary_v1_2_4::spriteScrollOffset(uint16 sprite, int32 deltaX, int32 deltaY) {
+	SpriteObject_v1_2 *object = findSprite(sprite, "spriteScrollOffset");
+	if (!object)
+		return;
+
+	scrollSprite(sprite, deltaX, deltaY);
+
+	if (_engine->_version >= kVersionV2_0_7) {
+		object->x += deltaX;
+		object->y += deltaY;
+	}
+}
+
+void SpriteLibrary_v1_2_4::spriteScrollPosition(uint16 sprite, int32 x, int32 y) {
+	SpriteObject_v1_2 *object = findSprite(sprite, "spriteScrollPosition");
+	if (!object)
+		return;
+
+	object->x = x;
+	object->y = y;
+
+	byte *frame = nullptr;
+	if (object->currentFrame)
+		frame = object->currentFrame;
+	else if (object->parts)
+		frame = object->parts->parts[0].frame;
+
+	if (!frame)
+		return;
+
+	int32 width = bitmapWidth(frame);
+	int32 height = bitmapHeight(frame);
+	int32 heightMinusOne = height - 1;
+
+	object->boundingBox.left = bitmapHotX(frame) + object->x - (width - 1) / 2;
+	object->boundingBox.right = width + object->boundingBox.left;
+	object->boundingBox.top = bitmapHotY(frame) + object->y - heightMinusOne / 2;
+	object->boundingBox.bottom = height + object->boundingBox.top;
+
+	if (object->scrollable)
+		translateRect(object->boundingBox, _scrollPosX, _scrollPosY);
+}
+
 bool SpriteLibrary_v1_2_4::spriteSetTileBackground(TileBackground *tile, Common::Rect32 *outClipRect) {
 	byte *surface = nullptr;
 	if (tile)

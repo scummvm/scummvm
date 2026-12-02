@@ -134,7 +134,9 @@ int32 SpriteLibrary_v1_2::decodeOperand(int32 raw, byte variableFlag) const {
 
 uint16 SpriteLibrary_v1_2::spriteObjectAlloc(int32 level) {
 	uint16 maxSprites = TG_SPR_V1_2_MAX_SPRITES;
-	if (_engine->_version >= kVersionV2_0_4)
+	if (_engine->_version >= kVersionV2_0_7)
+		maxSprites = TG_SPR_V2_0_7_MAX_SPRITES;
+	else if (_engine->_version >= kVersionV2_0_4)
 		maxSprites = TG_SPR_V2_0_6_MAX_SPRITES;
 	else if (_engine->_version >= kVersionV1_2_12)
 		maxSprites = TG_SPR_V1_2_12_MAX_SPRITES;
@@ -335,6 +337,9 @@ void SpriteLibrary_v1_2::recomputeSpriteBoundingBox(uint16 sprite) {
 	if (_engine->_version >= kVersionV1_2_12 && object->scrollable)
 		translateRect(object->boundingBox, _scrollPosX, _scrollPosY);
 
+	if (_engine->_version >= kVersionV2_0_7 && object->boundsProc)
+		object->boundsProc->spriteBoundsProc(sprite, object->boundingBox);
+
 	object->useUnionRefresh = intersectRectLocal(oldBox, object->boundingBox, oldBox);
 }
 
@@ -387,6 +392,9 @@ void SpriteLibrary_v1_2::recomputeCelBoxArray(uint16 sprite) {
 
 		if (_engine->_version >= kVersionV1_2_12 && object->scrollable)
 			translateRect(part.box, _scrollPosX, _scrollPosY);
+
+		if (_engine->_version >= kVersionV2_0_7 && object->boundsProc)
+			object->boundsProc->spriteBoundsProc(sprite, part.box);
 
 		if (i == 0)
 			object->boundingBox = part.box;
@@ -1073,6 +1081,46 @@ void SpriteLibrary_v1_2::spriteReplaceBitmap(uint16 sprite, const CelReference &
 	renderSpriteToSurface(sprite);
 }
 
+bool SpriteLibrary_v1_2::spriteGetCell(uint16 sprite, uint32 cel, byte *&bitmap) {
+	SpriteObject_v1_2 *object = findSprite(sprite, "spriteGetCell");
+	if (!object)
+		return false;
+
+	if (object->frames.size() <= cel)
+		return false;
+
+	bitmap = object->frames[cel];
+	return true;
+}
+
+void SpriteLibrary_v1_2::spriteSetCell(uint16 sprite, uint32 cel) {
+	SpriteObject_v1_2 *object = findSprite(sprite, "spriteSetCell");
+	if (!object)
+		return;
+
+	if (object->visible && object->currentFrameIndex <= object->frames.size())
+		spriteShow(sprite, cel, true);
+
+	if (object->currentFrameIndex == cel)
+		return;
+
+	setSpriteActive(sprite, 1, false);
+	object->multipartValid = false;
+
+	if (object->frames.size() <= cel) {
+		if (!object->currentFrame) {
+			object->nextFrameIndex = object->currentFrameIndex;
+			object->framePending = true;
+		}
+	} else {
+		object->nextFrameIndex = cel;
+		object->framePending = true;
+	}
+
+	if (object->framePending)
+		applyFrameChange(sprite);
+}
+
 void SpriteLibrary_v1_2::spriteShow(uint16 sprite, int32 frame, bool refresh) {
 	SpriteObject_v1_2 *object = findSprite(sprite, "spriteShow");
 	if (!object)
@@ -1375,6 +1423,41 @@ Common::Point32 SpriteLibrary_v1_2::spriteGetAuxiliaryScrollPos() const {
 	return _auxiliaryScrollPos;
 }
 
+void SpriteLibrary_v1_2::spriteSetAuxiliaryScrollPos(const Common::Point32 &position) {
+	_auxiliaryScrollPos = position;
+}
+
+void SpriteLibrary_v1_2::spriteOffsetAuxiliaryScrollPos(int32 deltaX, int32 deltaY) {
+	_auxiliaryScrollPos.x += deltaX;
+	_auxiliaryScrollPos.y += deltaY;
+}
+
+int32 SpriteLibrary_v1_2::spriteGetUserData(uint16 sprite) {
+	SpriteObject_v1_2 *object = findSprite(sprite, "spriteGetUserData");
+	if (!object)
+		return 0;
+
+	return object->userData;
+}
+
+int32 SpriteLibrary_v1_2::spriteSetUserData(uint16 sprite, int32 data) {
+	SpriteObject_v1_2 *object = findSprite(sprite, "spriteSetUserData");
+	if (!object)
+		return 0;
+
+	int32 previous = object->userData;
+	object->userData = data;
+	return previous;
+}
+
+void SpriteLibrary_v1_2::spriteSetBoundsProc(uint16 sprite, SpriteBoundsProcedure *procedure) {
+	SpriteObject_v1_2 *object = findSprite(sprite, "spriteSetBoundsProc");
+	if (!object)
+		return;
+
+	object->boundsProc = procedure;
+}
+
 uint16 SpriteLibrary_v1_2::spriteIsVisible(uint16 sprite) {
 	SpriteObject_v1_2 *object = findSprite(sprite, "spriteIsVisible");
 	if (!object)
@@ -1413,6 +1496,21 @@ void SpriteLibrary_v1_2::spriteSetBackground(byte *background, bool noClear, uin
 
 	if (outClipRect)
 		*outClipRect = _clipRect;
+}
+
+void SpriteLibrary_v1_2::spriteSetScreenSize() {
+	Display *display = engine()->display();
+	int32 screenWidth = _engine->wrapCoordinate(display->width());
+	int32 screenHeight = _engine->wrapCoordinate(display->height());
+
+	_screenRect.left = _engine->wrapCoordinate((1 - screenWidth) / 2);
+	_screenRect.top = _engine->wrapCoordinate((1 - screenHeight) / 2);
+	_screenRect.right = _engine->wrapCoordinate(_screenRect.left + screenWidth);
+	_screenRect.bottom = _engine->wrapCoordinate(_screenRect.top + screenHeight);
+
+	display->setViewportOrigin((int16)(screenWidth / 2), (int16)(screenHeight / 2));
+
+	spriteSetBackground(nullptr, true, 0, nullptr);
 }
 
 void SpriteLibrary_v1_2::spriteSetClipBox(const Common::Rect32 *box) {

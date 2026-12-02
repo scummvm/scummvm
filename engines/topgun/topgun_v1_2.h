@@ -1370,6 +1370,7 @@ protected:
 	// Startup state
 	uint16 _launchMode = 0;
 	bool _flagOver256Colors = false;
+	bool _flagScreenResolutionSet = false;
 	byte _audioPresent = 0;
 	bool _noFade = false;
 	bool _memoryError = false;

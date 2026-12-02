@@ -309,6 +309,8 @@ bool EventMgrPlugin::initStores() {
 	if (_context->ready)
 		return true;
 
+	_host->windowAddDoubleClickStyle();
+
 	itemStoreConstruct();
 	triggerStoreConstruct();
 	dataSetNotifyHook(kEventMgrNativeTriggerDataNotify, kEventMgrHookNative);

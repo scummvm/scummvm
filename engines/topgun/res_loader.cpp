@@ -1022,6 +1022,9 @@ bool TopgunEngine_v1_2::ensureWaveResourceLoaded(int32 id) {
 bool TopgunEngine_v1_2::destroyResourceObjectByType(int32 id, uint16 type) {
 	bool result = true;
 
+	if (_version >= kVersionV2_0_7)
+		static_cast<TopgunEngine_v1_2_4 *>(this)->notifyResourceUnloading(id, type);
+
 	if (_version >= kVersionV1_2_3_1) {
 		// The later numbering is the earlier one shifted by two from the wave on; the two numbers it leaves free are not types
 		if (_version >= kVersionV2_0_1) {
@@ -1268,35 +1271,41 @@ bool TopgunEngine_v1_2::validateAndGetResourceByType(int32 id, uint16 type) {
 		if (!validateResourceType(id, type))
 			return false;
 
+		uint16 resourceType = type;
+		bool result = false;
+		bool loaded = false;
+
 		if (_version >= kVersionV2_0_1) {
-			if (_version >= kVersionV2_0_3 && type == kResV2_0_3Data)
-				return loadOrGetResourceData(id);
-
-			if (type == kResV2_0_1Table)
-				return static_cast<TopgunEngine_v1_2_4 *>(this)->ensureTableResourceLoaded(id);
-
-			if (type == kResV2_0_1Tile)
-				return static_cast<TopgunEngine_v1_2_4 *>(this)->ensureTileResourceLoaded(id);
-
-			if (type >= kResV2_0_1Wave && type <= kResV2_0_1Text)
+			if (_version >= kVersionV2_0_3 && type == kResV2_0_3Data) {
+				result = loadOrGetResourceData(id);
+				loaded = true;
+			} else if (type == kResV2_0_1Table) {
+				result = static_cast<TopgunEngine_v1_2_4 *>(this)->ensureTableResourceLoaded(id);
+				loaded = true;
+			} else if (type == kResV2_0_1Tile) {
+				result = static_cast<TopgunEngine_v1_2_4 *>(this)->ensureTileResourceLoaded(id);
+				loaded = true;
+			} else if (type >= kResV2_0_1Wave && type <= kResV2_0_1Text) {
 				type -= 5;
-			else if (type == kResV2_0_1Midi)
+			} else if (type == kResV2_0_1Midi) {
 				type = kResV1_2_4Midi;
-			else if (type != kResV2_0_1Bitmap)
+			} else if (type != kResV2_0_1Bitmap) {
 				type = 0;
+			}
 		} else if (_version >= kVersionV1_2_12) {
-			if (type == kResV1_2_12Table)
-				return static_cast<TopgunEngine_v1_2_4 *>(this)->ensureTableResourceLoaded(id);
-
-			if (type == kResV1_2_12Tile)
-				return static_cast<TopgunEngine_v1_2_4 *>(this)->ensureTileResourceLoaded(id);
-
-			if (type == kResV1_2_12Wave)
+			if (type == kResV1_2_12Table) {
+				result = static_cast<TopgunEngine_v1_2_4 *>(this)->ensureTableResourceLoaded(id);
+				loaded = true;
+			} else if (type == kResV1_2_12Tile) {
+				result = static_cast<TopgunEngine_v1_2_4 *>(this)->ensureTileResourceLoaded(id);
+				loaded = true;
+			} else if (type == kResV1_2_12Wave) {
 				type -= 2;
-			else if (type >= kResV1_2_12Movie && type <= kResV1_2_12Text)
+			} else if (type >= kResV1_2_12Movie && type <= kResV1_2_12Text) {
 				type -= 3;
-			else if (type > kResV1_2_4Midi)
+			} else if (type > kResV1_2_4Midi) {
 				type = 0;
+			}
 		} else if (_version >= kVersionV1_2_6) {
 			if (type >= kResV1_2_6Wave)
 				type -= 2;
@@ -1304,42 +1313,60 @@ bool TopgunEngine_v1_2::validateAndGetResourceByType(int32 id, uint16 type) {
 				type = 0;
 		}
 
-		switch (type) {
-		case kResV1_2_4Bitmap:
-			return ensureBitmapResourceLoaded(id);
-		case kResV1_2_4Midi:
-			return ensureMidiResourceLoaded(id);
-		case kResV1_2_4Wave:
-			return ensureWaveResourceLoaded(id);
-		case kResV1_2_4Movie:
-			return ensureMovieResourceLoaded(id);
-		case kResV1_2_4Palette:
-			// The demo does not load palette resources
-			if (_version < kVersionV1_2_3_2)
-				return false;
+		if (!loaded) {
+			switch (type) {
+			case kResV1_2_4Bitmap:
+				result = ensureBitmapResourceLoaded(id);
+				break;
+			case kResV1_2_4Midi:
+				result = ensureMidiResourceLoaded(id);
+				break;
+			case kResV1_2_4Wave:
+				result = ensureWaveResourceLoaded(id);
+				break;
+			case kResV1_2_4Movie:
+				result = ensureMovieResourceLoaded(id);
+				break;
+			case kResV1_2_4Palette:
+				// The demo does not load palette resources
+				if (_version >= kVersionV1_2_3_2)
+					result = loadOrGetResourceData(id);
 
-			return loadOrGetResourceData(id);
-		case kResV1_2_4OpList:
-		case kResV1_2_4SpriteQueueData:
-		case kResV1_2_4Script:
-			return loadOrGetResourceData(id);
-		case kResV1_2_4BitmapGroup:
-			return ensureBitmapGroupResourceLoaded(id);
-		case kResV1_2_4MixedGroup:
-			if (_version >= kVersionV2_0_2 && !is32Bit())
-				return static_cast<TopgunEngine_v2_0 *>(this)->preloadGroupResources(id);
+				break;
+			case kResV1_2_4OpList:
+			case kResV1_2_4SpriteQueueData:
+			case kResV1_2_4Script:
+				result = loadOrGetResourceData(id);
+				break;
+			case kResV1_2_4BitmapGroup:
+				result = ensureBitmapGroupResourceLoaded(id);
+				break;
+			case kResV1_2_4MixedGroup:
+				if (_version >= kVersionV2_0_2 && !is32Bit())
+					result = static_cast<TopgunEngine_v2_0 *>(this)->preloadGroupResources(id);
+				else
+					result = ensureGroupResourceLoaded(id);
 
-			return ensureGroupResourceLoaded(id);
-		case kResV1_2_4Sprite:
-			if (_version >= kVersionV2_0_2 && !is32Bit())
-				return static_cast<TopgunEngine_v2_0 *>(this)->preloadSpriteResources(id);
+				break;
+			case kResV1_2_4Sprite:
+				if (_version >= kVersionV2_0_2 && !is32Bit())
+					result = static_cast<TopgunEngine_v2_0 *>(this)->preloadSpriteResources(id);
+				else
+					result = ensureSpriteResourceLoaded(id);
 
-			return ensureSpriteResourceLoaded(id);
-		case kResV1_2_4Text:
-			return ensureTextObjectResourceLoaded(id);
-		default:
-			return false;
+				break;
+			case kResV1_2_4Text:
+				result = ensureTextObjectResourceLoaded(id);
+				break;
+			default:
+				break;
+			}
 		}
+
+		if (_version >= kVersionV2_0_7)
+			static_cast<TopgunEngine_v1_2_4 *>(this)->notifyResourceLoaded(id, resourceType);
+
+		return result;
 	}
 
 	if (_version >= kVersionV1_2_3) {

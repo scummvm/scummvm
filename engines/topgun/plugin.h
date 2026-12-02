@@ -57,6 +57,7 @@ namespace Topgun {
 class ChildWindowList;
 class MidiSequencer;
 class TopgunEngine;
+class SpriteBoundsProcedure;
 struct ResourceRecord;
 struct SpriteInfo_v1_2_4;
 
@@ -218,6 +219,14 @@ public:
 	virtual void audioSetWaveVolume(uint32 volume) = 0;
 	virtual uint32 audioGetMidiVolume() = 0;
 	virtual void audioSetMidiVolume(uint32 volume) = 0;
+	virtual void audioActivate(bool active) = 0;
+
+	virtual bool setScreenResolution(int32 width, int32 height, int32 bits, bool change) = 0;
+	virtual Common::Point32 windowGetClientViewportOrigin() = 0;
+	virtual void windowFillBlack() = 0;
+	virtual void windowPutBitmapRows(int32 x, int32 y, int32 destinationWidth, int32 destinationHeight, int32 sourceWidth, int32 sourceHeight, const byte *pixels, uint32 pitch, const byte *colorTable) = 0;
+	virtual void windowSetVideoPalette(const byte *colors, byte *remap, byte *colorTable) = 0;
+	virtual void windowRealizePalette() = 0;
 
 	virtual void addModuleReference(PluginBase *plugin) = 0;
 	virtual void releaseModuleReference(PluginBase *plugin) = 0;
@@ -232,6 +241,7 @@ public:
 	virtual void windowSetCaption(const Common::String &caption) = 0;
 	virtual void windowClose() = 0;
 	virtual void windowGenerateMouseMove() = 0;
+	virtual void windowAddDoubleClickStyle() = 0;
 	virtual ChildWindowList *childWindowList() = 0;
 
 	virtual void spriteSetStretch(int32 flag) = 0;
@@ -298,14 +308,47 @@ public:
 	virtual uint32 spriteGetNumSprites() = 0;
 	virtual uint16 spriteGetSprite(uint32 index) = 0;
 	virtual void spritePaint(uint16 sprite) = 0;
-	virtual byte *spriteDibCreate(int32 width, int32 height) = 0;
+	virtual byte *spriteDibCreate(int32 width, int32 height, bool zeroed) = 0;
 	virtual void spriteDibCopy(byte *destination, const byte *source, int32 width, int32 height, int32 destinationX, int32 destinationY, int32 sourceX, int32 sourceY) = 0;
 	virtual void spriteReplaceBitmap(uint16 sprite, byte *oldBitmap, byte *newBitmap) = 0;
+	virtual void spriteDibFree(byte *bitmap) = 0;
+	virtual uint16 spriteCreate(int32 level, byte *bitmap) = 0;
+	virtual void spriteDestroy(uint16 sprite, bool hideRefresh, bool freeBitmaps) = 0;
+	virtual void spriteSetId(uint16 sprite, int32 id) = 0;
+	virtual bool spriteGetBounds(uint16 sprite, Common::Rect32 &bounds) = 0;
+	virtual bool spriteGetCell(uint16 sprite, uint32 cel, byte *&bitmap) = 0;
+	virtual void spriteSetCell(uint16 sprite, uint32 cel) = 0;
+	virtual bool spriteAppendBitmap(uint16 sprite, byte *bitmap) = 0;
+	virtual void spriteSetScrollable(uint16 sprite, bool scrollable) = 0;
+	virtual bool spriteIsScrollable(uint16 sprite) = 0;
+	virtual void spriteScrollOffset(uint16 sprite, int32 deltaX, int32 deltaY) = 0;
+	virtual void spriteScrollPosition(uint16 sprite, int32 x, int32 y) = 0;
+	virtual int32 spriteGetUserData(uint16 sprite) = 0;
+	virtual int32 spriteSetUserData(uint16 sprite, int32 data) = 0;
+	virtual void spriteSetBoundsProc(uint16 sprite, SpriteBoundsProcedure *procedure) = 0;
+	virtual void spriteSetClipBox(const Common::Rect32 *box) = 0;
+	virtual void spritePaintRect(const Common::Rect32 &rect, bool backgroundCoordinates) = 0;
+	virtual void spriteAnimate() = 0;
+	virtual void spriteScrollDC(const Common::Rect32 &area, int32 deltaX, int32 deltaY, Common::Rect32 &update) = 0;
+	virtual void spriteSetAuxiliaryScrollPos(const Common::Point32 &position) = 0;
+	virtual void offsetAuxiliaryScrollPos(int32 deltaX, int32 deltaY) = 0;
+	virtual void setResourceLoadProc(Plugin32 *plugin) = 0;
+	virtual void setResourceUnloadProc(Plugin32 *plugin) = 0;
 	virtual const char *getSceneName() = 0;
 	virtual Common::String getSignonPath() = 0;
 	virtual bool saveFileExists(const Common::String &fileName) = 0;
 	virtual Common::OutSaveFile *openSaveFile(const Common::String &fileName) = 0;
 	virtual void loadSaveProfile(const Common::String &fileName, Common::INIFile &profile) = 0;
+
+	virtual uint32 readResourceData(int32 id, byte *buffer, uint32 count, uint32 offset) = 0;
+	virtual uint32 imaToPcm(byte *state, byte *destination, const byte *source, uint32 count, bool stereo) = 0;
+	virtual uint32 audioCdTrackCount() = 0;
+	virtual uint32 audioCdTrackLength(uint32 track) = 0;
+	virtual uint32 audioCdPosition() = 0;
+	virtual bool audioCdPlay(uint32 from) = 0;
+	virtual void audioCdStop() = 0;
+	virtual uint32 audioCdGetVolume() = 0;
+	virtual bool audioCdSetVolume(uint32 volume) = 0;
 
 	virtual uint32 mmioOpen(const char *name, uint32 flags) = 0;
 	virtual uint32 mmioClose(uint32 handle) = 0;
@@ -331,6 +374,8 @@ public:
 	virtual int32 callFunction(int function, const int32 *arguments, uint32 count) = 0;
 	virtual int32 hostWindowCallback(uint32 message, uint32 wParam, uint32 lParam) { return 0; }
 	virtual bool editCtrlSubclassProc(uint32 window, uint32 message, uint32 wParam) { return false; }
+	virtual void resourceLoaded(int32 id, int32 type) {}
+	virtual void resourceUnloading(int32 id, int32 type) {}
 };
 
 PluginBase *createPlugin(const Common::String &name, PluginHost *host, const TopgunEngine *engine);

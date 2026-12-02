@@ -3591,13 +3591,21 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 
 		break;
 
-	case 241:
+	case 241: {
 		if (_version < kVersionV2_0_2)
 			break;
 
 		_expressionStackPointer -= 3;
+
+		if (_version >= kVersionV2_0_7) {
+			bool changed = setScreenResolution(_expressionStack[_expressionStackPointer], _expressionStack[_expressionStackPointer + 1], _expressionStack[_expressionStackPointer + 2], true);
+			_expressionStack[_expressionStackPointer - 1] = changed ? 1 : 0;
+			break;
+		}
+
 		_expressionStack[_expressionStackPointer - 1] = 0;
 		break;
+	}
 
 	case 242:
 		if (_version < kVersionV2_0_2)

@@ -51,6 +51,13 @@ public:
 	uint16 width() const { return _width; }
 	uint16 height() const { return _height; }
 
+	uint16 startWidth() const { return _startWidth; }
+	uint16 startHeight() const { return _startHeight; }
+	void setSize(uint16 width, uint16 height) {
+		_width = width;
+		_height = height;
+	}
+
 	uint16 clientWidth() const { return _clientWidth; }
 	uint16 clientHeight() const { return _clientHeight; }
 	void setClientSize(uint16 width, uint16 height) {
@@ -64,6 +71,7 @@ public:
 	byte getDeviceColorIndex(byte logicalIndex, const byte *color) const;
 
 	const Common::Point &viewportOrigin() const { return _viewportOrigin; }
+	const Common::Point &clientViewportOrigin() const { return _clientViewportOrigin; }
 	void setViewportOrigin(int16 x, int16 y) {
 		_clientViewportOrigin.x = x;
 		_clientViewportOrigin.y = y;
@@ -102,6 +110,7 @@ public:
 	bool realizeLogicalPalette();
 	void selectDefaultPalette();
 	void applyScreenPalette();
+	void setVideoPalette(const byte *colors, byte *remap, byte *colorTable);
 	bool isPaletteChanged() const { return _paletteChanged; }
 	void clearPaletteChanged() { _paletteChanged = false; }
 
@@ -116,6 +125,8 @@ private:
 	uint16 _height;
 	uint16 _clientWidth;
 	uint16 _clientHeight;
+	uint16 _startWidth;
+	uint16 _startHeight;
 	bool _hasPalette = false;
 	Common::Point _viewportOrigin;
 	Common::Point _clientViewportOrigin;

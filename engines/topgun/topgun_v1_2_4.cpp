@@ -397,6 +397,69 @@ bool TopgunEngine_v1_2_4::registerViewClassAndCreateMainWindow() {
 	return loadCursorResources();
 }
 
+int32 TopgunEngine_v1_2_4::changeDisplayMode(int32 width, int32 height, int32 bits) {
+	int32 currentBits = display()->hasPalette() ? 8 : 32;
+
+	if (width == 0 && height == 0 && bits == 0) {
+		setScreenSize(display()->startWidth(), display()->startHeight());
+		return 0;
+	}
+
+	if (bits == 0)
+		bits = currentBits;
+
+	if (width <= 0 || width > 0xFFFF || height <= 0 || height > 0xFFFF || bits > currentBits) {
+		warning("TopgunEngine_v1_2_4::changeDisplayMode(): the display mode %dx%d with %d bits is not available", width, height, bits);
+		return -1;
+	}
+
+	setScreenSize((uint16)width, (uint16)height);
+	return 0;
+}
+
+bool TopgunEngine_v1_2_4::setScreenResolution(int32 width, int32 height, int32 bits, bool change) {
+	int32 failed = 0;
+	uint16 previousWidth = display()->width();
+	uint16 previousHeight = display()->height();
+
+	_flagScreenResolutionSet = true;
+
+	if (width != 0 || height != 0 || bits != 0) {
+		if (change)
+			failed = changeDisplayMode(width, height, bits);
+	} else {
+		if (change) {
+			failed = changeDisplayMode(0, 0, 0);
+			width = display()->startWidth();
+			height = display()->startHeight();
+		} else {
+			width = display()->width();
+			height = display()->height();
+		}
+
+		_flagScreenResolutionSet = false;
+	}
+
+	if (failed != 0)
+		return false;
+
+	display()->setSize((uint16)width, (uint16)height);
+	writeVariable(TG_HOST_V1_2_4_VARIABLE_SCREEN_WIDTH, display()->width());
+	writeVariable(TG_HOST_V1_2_4_VARIABLE_SCREEN_HEIGHT, display()->height());
+
+	spriteLib()->spriteSetScreenSize();
+	refreshGamePalette();
+
+	_flagMode640 = (display()->width() <= TG_DISPLAY_DEFAULT_WIDTH);
+	_flagOver256Colors = !display()->hasPalette();
+	writeVariable(TG_HOST_V1_2_4_VARIABLE_OVER_256_COLORS, _flagOver256Colors ? 1 : 0);
+
+	if (display()->width() != previousWidth || display()->height() != previousHeight)
+		invalidateScreen();
+
+	return true;
+}
+
 bool TopgunEngine_v1_2_4::initEngineLibraries() {
 	if (audioLib()->audioInitLibrary(1, TG_AUDIO_V1_2_3_2_VERSION) == 0) {
 		warning("TopgunEngine_v1_2_4::initEngineLibraries(): cannot initialize the audio library (version 0x%X)", TG_AUDIO_V1_2_3_2_VERSION);

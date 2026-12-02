@@ -77,6 +77,17 @@ static const ADExtraGuiOptionsMap optionsList[] = {
 			0
 		}
 	},
+	{
+		GAMEOPTION_SMACKER_SCANLINES,
+		{
+			_s("Reproduce the original video scanlines"),
+			_s("Leave every other row of the videos black, as the original does, instead of doubling every row"),
+			"smacker_scanlines",
+			false,
+			0,
+			0
+		}
+	},
 	AD_EXTRA_GUI_OPTIONS_TERMINATOR
 };
 

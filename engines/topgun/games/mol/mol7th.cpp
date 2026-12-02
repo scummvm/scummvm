@@ -333,7 +333,7 @@ int32 Mol7thPlugin::dibCopyRect(int32 sprite, int32 bitmap, int32 source, uint32
 
 	int32 width = right - left + 1;
 	int32 height = bottom - top + 1;
-	byte *newBitmap = _host->spriteDibCreate(width, height);
+	byte *newBitmap = _host->spriteDibCreate(width, height, false);
 
 	if (newBitmap) {
 		_host->spriteDibCopy(newBitmap, sourceBitmap, width, height, 0, 0, left, top);
@@ -388,7 +388,7 @@ int32 Mol7thPlugin::dibScale(int32 sprite, int32 bitmap, int32 source, int32 per
 		height = clipHeight;
 	}
 
-	byte *newBitmap = _host->spriteDibCreate(width, height);
+	byte *newBitmap = _host->spriteDibCreate(width, height, false);
 
 	if (newBitmap) {
 		uint32 pitch = READ_LE_UINT32(newBitmap + kMol7thDibPitchOffset);

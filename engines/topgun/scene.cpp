@@ -716,13 +716,21 @@ void TopgunEngine_v1_2::cleanupCurrentSceneAndContainer() {
 	else if (_launchMode == 0)
 		saveScreenSaverTimes();
 
+	if (_version >= kVersionV2_0_7) {
+		static_cast<TopgunEngine_v1_2_4 *>(this)->notifyPluginsLifecycleEvent(kPluginSceneClosed, nullptr);
+
+		if (_flagScreenResolutionSet)
+			static_cast<TopgunEngine_v1_2_4 *>(this)->setScreenResolution(0, 0, 0, true);
+	}
+
 	destroySceneMainObjects(_releaseOnPalette);
 	resetResourcesAndTransientState();
 
-	if (_version >= kVersionV2_0_1) {
+	if (_version >= kVersionV2_0_1 && _version < kVersionV2_0_7)
 		static_cast<TopgunEngine_v1_2_4 *>(this)->notifyPluginsLifecycleEvent(kPluginSceneClosed, nullptr);
+
+	if (_version >= kVersionV2_0_1)
 		static_cast<TopgunEngine_v1_2_4 *>(this)->unloadAllPluginModules();
-	}
 
 	if (_version >= kVersionV1_2_3_2) {
 		TopgunEngine_v1_2_4 *newer = static_cast<TopgunEngine_v1_2_4 *>(this);
@@ -769,6 +777,9 @@ void TopgunEngine_v1_2::cleanupCurrentSceneAndContainer() {
 
 	if (_version >= kVersionV1_2_4)
 		_mouseAsStick = false;
+
+	if (_version >= kVersionV2_0_7)
+		_flagScreenResolutionSet = false;
 
 	if (_version >= kVersionV1_2_3_2) {
 		static_cast<TopgunEngine_v1_2_4 *>(this)->_messageFilter = nullptr;

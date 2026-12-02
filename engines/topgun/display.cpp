@@ -34,7 +34,7 @@ static const byte kStaticColors[2 * TG_DISPLAY_NUM_STATIC_COLORS_PER_END][3] = {
 	{ 255, 255,   0 }, {   0,   0, 255 }, { 255,   0, 255 }, {   0, 255, 255 }, { 255, 255, 255 }
 };
 
-Display::Display(uint16 width, uint16 height) : _width(width), _height(height), _clientWidth(width), _clientHeight(height) {
+Display::Display(uint16 width, uint16 height) : _width(width), _height(height), _clientWidth(width), _clientHeight(height), _startWidth(width), _startHeight(height) {
 	memset(_logicalPalette, 0, sizeof(_logicalPalette));
 	memset(_screenPalette, 0, sizeof(_screenPalette));
 }
@@ -400,6 +400,54 @@ void Display::applyScreenPalette() {
 
 	_screen->setPalette(&_screenPalette[0][0], 0, TG_DISPLAY_NUM_PALETTE_ENTRIES);
 	_paletteChanged = true;
+}
+
+void Display::setVideoPalette(const byte *colors, byte *remap, byte *colorTable) {
+	const int upperFirst = TG_DISPLAY_NUM_PALETTE_ENTRIES - TG_DISPLAY_NUM_STATIC_COLORS_PER_END;
+	byte device[TG_DISPLAY_NUM_PALETTE_ENTRIES][3];
+
+	memcpy(device, colors, sizeof(device));
+
+	if (_hasPalette) {
+		byte systemColors[TG_DISPLAY_NUM_PALETTE_ENTRIES * TG_DISPLAY_PALETTE_ENTRY_SIZE];
+		getSystemPaletteEntries(systemColors, 0, TG_DISPLAY_NUM_PALETTE_ENTRIES);
+
+		for (int i = 0; i < TG_DISPLAY_NUM_PALETTE_ENTRIES; i++) {
+			if (i < TG_DISPLAY_NUM_STATIC_COLORS_PER_END || i >= upperFirst)
+				memcpy(device[i], systemColors + i * TG_DISPLAY_PALETTE_ENTRY_SIZE, 3);
+		}
+	}
+
+	for (int i = 0; i < TG_DISPLAY_NUM_PALETTE_ENTRIES; i++) {
+		remap[i] = (byte)i;
+
+		if (_hasPalette && (i < TG_DISPLAY_NUM_STATIC_COLORS_PER_END || i >= upperFirst)) {
+			int bestDistance = 0x7FFFFFFF;
+
+			for (int j = 0; j < TG_DISPLAY_NUM_PALETTE_ENTRIES; j++) {
+				int red = (int)device[j][0] - colors[i * 3];
+				int green = (int)device[j][1] - colors[i * 3 + 1];
+				int blue = (int)device[j][2] - colors[i * 3 + 2];
+				int distance = red * red + green * green + blue * blue;
+
+				if (distance < bestDistance) {
+					bestDistance = distance;
+					remap[i] = (byte)j;
+				}
+			}
+		}
+
+		byte *entry = colorTable + i * TG_DISPLAY_PALETTE_ENTRY_SIZE;
+		entry[0] = device[i][2];
+		entry[1] = device[i][1];
+		entry[2] = device[i][0];
+		entry[3] = 0;
+	}
+
+	if (_screen->format.bytesPerPixel == 1) {
+		_screen->setPalette(&device[0][0], 0, TG_DISPLAY_NUM_PALETTE_ENTRIES);
+		_paletteChanged = true;
+	}
 }
 
 } // End of namespace Topgun
