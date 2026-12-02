@@ -723,7 +723,7 @@ void Sc11Controller::doManToPipe() {
 			MessageQueue *started = mctlStartMove(158, 524, true, ST_MAN_RIGHT, true);
 			if (started) {
 				started->addCommandToEnd(messageCommand("MSG_SC11_MAN_TO_PIPE"));
-				started->_interruptState = 2;
+				started->setIntState(2);
 			}
 		} else {
 			Interact *interaction = findInteractionByName("INT_070", PIC_SC11_LTRUBA);

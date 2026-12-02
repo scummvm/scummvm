@@ -75,7 +75,7 @@ void Sc10Controller::doTakeGum() {
 		MessageQueue *queue = mctlStartMove((int)targetX, (int)targetY, true, ST_MAN_RIGHT, false);
 		if (queue) {
 			queue->addCommandToEnd(messageCommand("MSG_SC10_CLICKGUM"));
-			queue->_interruptState = 2; // CMessageQueue::SetIntState(2)
+			queue->setIntState(2);
 		}
 	} else {
 		_gumEnabled = false;
