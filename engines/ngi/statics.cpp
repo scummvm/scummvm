@@ -1335,44 +1335,40 @@ void AniObject::setStatic(int objId, bool mirror, bool useMirror) {
 	}
 
 	if (g_ngi->_gameVersion >= 201509) {
-		// CAniObject::SetStatic (F22BC): rewinds a running movement, then moves the anchor by the offset
-		// difference of the two statics, about the center; the mirror argument is bit 8 of the flags
+		// CAniObject::SetStatic (F22BC): the top left moves by the offset difference of the two
+		// statics, turned and mirrored about the center of the old texture
 		stopMovementToPrev(false);
 		Statics *statics = getStatic(objId);
 		if (statics) {
-			if (statics != _statics || (useMirror && mirror != ((_flags & 8) != 0))) {
-				const float oldX = _x;
-				const float oldY = _y;
+			if (_movement) // not rewound (no running flag): drop it
+				_movement = nullptr;
+			const bool newMirror = useMirror ? mirror : (_flags & 8) != 0;
+			if (statics != _statics || newMirror != ((_flags & 8) != 0)) {
+				const Common::Point topLeft = getPosition();
 				const Dims oldSize = _statics ? _statics->getDimensions() : Dims();
-				const float centerX = oldX + oldSize.x * 0.5f * _scaleX;
-				const float centerY = oldY + oldSize.y * 0.5f * _scaleY;
-				const float oldOffsetX = _statics ? _statics->_x * _scaleX : 0.0f;
-				const float oldOffsetY = _statics ? _statics->_y * _scaleY : 0.0f;
+				const float centerX = topLeft.x + oldSize.x * 0.5f * _scaleX;
+				const float centerY = topLeft.y + oldSize.y * 0.5f * _scaleX;
+				// the offset of a statics (XML x, y) is -someXY
+				const float oldOffsetX = _statics ? -_statics->_someX * _scaleX : 0.0f;
+				const float oldOffsetY = _statics ? -_statics->_someY * _scaleY : 0.0f;
 
 				_statics = statics;
+				_flags = (_flags & ~8) | (newMirror ? 8 : 0);
 
-				const float newX = oldX + statics->_x * _scaleX - oldOffsetX;
-				const float newY = oldY + statics->_y * _scaleY - oldOffsetY;
+				const float newX = topLeft.x - statics->_someX * _scaleX - oldOffsetX;
+				const float newY = topLeft.y - statics->_someY * _scaleY - oldOffsetY;
 				const Dims newSize = statics->getDimensions();
 				const float halfWidth = newSize.x * 0.5f * _scaleX;
-				const float halfHeight = newSize.y * 0.5f * _scaleY;
+				const float halfHeight = newSize.y * 0.5f * _scaleX;
 				float dx = newX + halfWidth - centerX;
 				const float dy = newY + halfHeight - centerY;
-				if (useMirror && mirror)
+				if (newMirror)
 					dx = -dx;
 				const float c = cosf(_rotation);
 				const float sn = sinf(_rotation);
-				_x = (centerX + (dx * c - dy * sn)) - halfWidth;
-				_y = (centerY + (dx * sn + dy * c)) - halfHeight;
+				setTopLeft(Common::Point(static_cast<int>(roundf((centerX + (dx * c - dy * sn)) - halfWidth)),
+					static_cast<int>(roundf((centerY + (dx * sn + dy * c)) - halfHeight))));
 			}
-			if (useMirror) {
-				if (mirror)
-					_flags |= 8;
-				else
-					_flags &= ~8;
-			}
-			if (_movement) // not rewound (no running flag): drop it
-				_movement = nullptr;
 		}
 	} else if (_movement || _statics) {
 		g_ngi->_aniHandler->attachObject(_id);
