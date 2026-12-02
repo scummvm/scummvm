@@ -40,6 +40,7 @@
 #include "comet/comet_gui.h"
 #include "comet/actor.h"
 #include "comet/animationmgr.h"
+#include "comet/dialog.h"
 #include "comet/input.h"
 #include "comet/scene.h"
 #include "comet/screen.h"
@@ -138,6 +139,21 @@ void CometEngine::saveGameThumbnail(Common::WriteStream &out) {
 	Graphics::saveThumbnail(out);
 }
 
+bool CometEngine::canSaveGameStateCurrently(Common::U32String *msg) {
+	if (!_isSaveAllowed || _dialog->isRunning())
+		return false;
+
+	// The choice menu is not part of a save, so no script may be waiting for one.
+	// This also covers the tick between making the choice and the script going on.
+	for (int i = 0; i < _script->_scriptCount; i++) {
+		const uint16 status = _script->_scripts[i]->status;
+		if ((status & kScriptDialogRunning) && !(status & kScriptPaused))
+			return false;
+	}
+
+	return true;
+}
+
 void CometEngine::savegame(const char *filename, const char *description) {
 
 	Common::OutSaveFile *out;
@@ -185,6 +201,10 @@ void CometEngine::loadgame(const char *filename) {
 	}
 
 	_animationMan->purgeAnimationSlots();
+
+	// close a choice menu or speech of the game being left
+	_talkText->resetTextValues();
+	_talkText->stopVoice();
 
 	Common::Serializer s(in, 0);
 	sync(s);
