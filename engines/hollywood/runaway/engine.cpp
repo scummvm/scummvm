@@ -248,9 +248,11 @@ Common::Error RunawayEngine::changeScene() {
 	return Common::kNoError;
 }
 
-bool RunawayEngine::copySaveThumbnail(Graphics::Surface &thumbnail) const {
+bool RunawayEngine::copySaveThumbnail(Graphics::Surface &thumbnail) {
 	if (!_scene)
 		return false;
+	// Inventory and dialogue UI are drawn into the same surface as the room.
+	_scene->draw();
 	const Graphics::ManagedSurface &screen = _scene->screen();
 	thumbnail.create(160, 100, screen.format);
 	for (int y = 0; y < thumbnail.h; ++y) {
@@ -619,6 +621,8 @@ Common::Error RunawayEngine::run() {
 				_pendingExitClick = false;
 				_scene->click(exitClick.mouse, exitClick.verb, 0);
 			}
+			// The menu preview also needs the room without inventory UI.
+			_scene->draw();
 			pauseMenu(menu, _scene->screen());
 			_loadedGame = false;
 			leftPressed = rightPressed = false;
