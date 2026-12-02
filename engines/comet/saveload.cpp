@@ -29,6 +29,9 @@
 #include "base/plugins.h"
 #include "base/version.h"
 
+#include "graphics/paletteman.h"
+#include "graphics/scaler.h"
+#include "graphics/surface.h"
 #include "graphics/thumbnail.h"
 
 #include "audio/mixer.h"
@@ -120,6 +123,21 @@ void CometEngine::sync(Common::Serializer &s) {
 	syncScriptVars(s);
 }
 
+void CometEngine::saveGameThumbnail(Common::WriteStream &out) {
+	const byte *gameScreen = _gui->getGameScreen();
+	if (gameScreen) {
+		byte palette[768];
+		_system->getPaletteManager()->grabPalette(palette, 0, 256);
+		Graphics::Surface thumbnail;
+		if (::createThumbnail(&thumbnail, gameScreen, 320, 200, palette)) {
+			Graphics::saveThumbnail(out, thumbnail);
+			thumbnail.free();
+			return;
+		}
+	}
+	Graphics::saveThumbnail(out);
+}
+
 void CometEngine::savegame(const char *filename, const char *description) {
 
 	Common::OutSaveFile *out;
@@ -134,7 +152,7 @@ void CometEngine::savegame(const char *filename, const char *description) {
 	out->writeByte(descriptionLen);
 	out->write(description, descriptionLen);
 
-	Graphics::saveThumbnail(*out);
+	saveGameThumbnail(*out);
 
 	// Not used yet, reserved for future usage
 	out->writeByte(0); // gameID

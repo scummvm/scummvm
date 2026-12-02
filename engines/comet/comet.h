@@ -410,6 +410,7 @@ public:
 	Common::Error loadGameState(int slot) override;
 	Common::Error saveGameState(int slot, const Common::String &description, bool isAutosave = false) override;
 	void savegame(const char *filename, const char *description);
+	void saveGameThumbnail(Common::WriteStream &out);
 	void loadgame(const char *filename);
 	void restartGame();
 	bool importOriginalSave(Common::SeekableReadStream &in);

@@ -281,6 +281,8 @@ public:
 	~Gui();
 	int run(GuiPageIdent page);
 	int runTitleLoadMenu();
+	// capture the current game screen before opening a menu
+	const byte *getGameScreen() const { return _currPage ? _gameScreen : nullptr; }
 protected:
 	CometEngine *_vm;
 	GuiPage *_currPage;
