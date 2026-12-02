@@ -98,6 +98,11 @@ Common::StringArray &watched() {
 	static Common::StringArray list;
 	return list;
 }
+bool &watchPositions() {
+	static bool positions = false;
+	return positions;
+}
+
 Common::Array<uint> &watchedHash() {
 	static Common::Array<uint> list;
 	return list;
@@ -131,6 +136,8 @@ void runSetup() {
 			const Common::String state = toGameEncoding(value.substr(colon + 1));
 			warning("TESTMODE: state %s = %s", value.substr(0, colon).c_str(), value.substr(colon + 1).c_str());
 			g_ngi->setState(object, g_ngi->getStateValue(object, state.c_str()));
+		} else if (key == "watchpos") {
+			watchPositions() = value != "0";
 		} else if (key == "watch") {
 			// watch=ANI_NAME: a log line whenever its statics or movement changes
 			watched().push_back(value);
@@ -342,9 +349,12 @@ void testmode_update(uint32 elapsed) {
 			continue;
 		const Common::String line = ani->_movement ? Common::String::format("movement %s", name(ani->_movement->_id).c_str()) :
 			ani->_statics ? Common::String::format("statics %s", name(ani->_statics->_staticsId).c_str()) : Common::String("none");
-		const Common::String state = Common::String::format("%s flags %02x z %d at %d,%d", line.c_str(), ani->_flags, ani->_z, ani->_x, ani->_y);
-		// the position changes with every frame of a movement: not part of the hash
-		const uint hash = Common::hashit(Common::String::format("%s %02x", line.c_str(), ani->_flags).c_str());
+		const Common::Point topLeft = ani->getPosition();
+		const int frame = ani->_movement ? ani->_movement->_curFrame : -1;
+		const Common::String state = Common::String::format("%s flags %02x z %d at %d,%d topleft %d,%d frame %d", line.c_str(), ani->_flags, ani->_z, ani->_x, ani->_y,
+			topLeft.x, topLeft.y, frame);
+		// watchpos=1: also a line for every frame and position change
+		const uint hash = watchPositions() ? Common::hashit(state.c_str()) : Common::hashit(Common::String::format("%s %02x", line.c_str(), ani->_flags).c_str());
 		if (hash != watchedHash()[i]) {
 			watchedHash()[i] = hash;
 			debugC(1, kDebugInfo, "INFO t %u WATCH %s %s", g_system->getMillis(), watched()[i].c_str(), state.c_str());
