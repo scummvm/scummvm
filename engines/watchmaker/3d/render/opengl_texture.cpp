@@ -71,8 +71,8 @@ public:
 	}
 	void assignData(const TextureData &data) override {
 		glBindTexture(GL_TEXTURE_2D, _texId);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
 		applyWrapMode();
 
 		// TODO: Check both compiletime and runtime for the existence of EXT_texture_compression_s3tc
