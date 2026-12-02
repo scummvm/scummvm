@@ -594,7 +594,7 @@ void Scene4060::finishCustomAnimation(uint16 action) {
 		if (_museum.sawCode == 1) {
 			say(38, 2);
 		} else {
-			walkTo(Common::Point(1474, 312), 5, true);
+			walkTo(Common::Point(1474, 312), 5, false, true);
 			deferMuseumAction(475);
 		}
 		updateMaps();
@@ -676,7 +676,8 @@ void Scene4060::finishCustomAnimation(uint16 action) {
 			error("Cannot restore Runaway telephone background");
 		}
 		say(15, 4);
-		walkTo(Common::Point(1440, 271), 7, true);
+		// The reserved route goes around the wall to Brian's hiding place.
+		walkTo(Common::Point(1440, 271), 7, false, true);
 		deferMuseumAction(460);
 		break;
 	case 337: // Show the varnished keypad.
