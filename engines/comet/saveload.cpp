@@ -164,12 +164,12 @@ bool CometEngine::canSaveGameStateCurrently(Common::U32String *msg) {
 	return true;
 }
 
-void CometEngine::savegame(const char *filename, const char *description) {
+bool CometEngine::savegame(const char *filename, const char *description) {
 
 	Common::OutSaveFile *out;
 	if (!(out = g_system->getSavefileManager()->openForSaving(filename))) {
 		warning("Can't create file '%s', game not saved", filename);
-		return;
+		return false;
 	}
 
 	out->writeUint32LE(SAVEGAME_VERSION);
@@ -190,7 +190,7 @@ void CometEngine::savegame(const char *filename, const char *description) {
 	sync(s);
 
 	delete out;
-
+	return true;
 }
 
 void CometEngine::loadgame(const char *filename) {
