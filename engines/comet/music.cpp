@@ -598,6 +598,8 @@ void MusicPlayer::loadMusic(char *musicPtr) {
 }
 
 void MusicPlayer::playMusic(int musicNumber) {
+	Common::StackLock slock(_mutex);
+
 	if (musicNumber >= 0) {
 		if (fadeMusic(0,0,0x10) == -1) {
 		  	byte *musicPtr = _vm->_res->loadRawFromPak("MUS.PAK", musicNumber);
@@ -611,7 +613,11 @@ void MusicPlayer::playMusic(int musicNumber) {
 }
 
 void MusicPlayer::stopMusic() {
-	_playing = false;
+	Common::StackLock slock(_mutex);
+
+	// The tracks have to be marked as stopped, or playMusic() ignores the next
+	// song. Ticking goes on so that the notes still sounding are keyed off.
+	fadeMusic(0, 0, 0x40);
 }
 
 } // End of namespace Comet
