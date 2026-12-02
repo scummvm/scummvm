@@ -117,7 +117,7 @@ uint16 TopgunEngine_v1_2_4::audioCreateWaveEvent(const byte *header, uint16 wave
 	return audioLib()->audioCreateWave(&info);
 }
 
-void TopgunEngine_v1_2_4::spriteMessageService(byte *record, int32 spriteId) {
+void TopgunEngine_v1_2_4::spriteMessageServiceForSprite(byte *record, int32 spriteId) {
 	if (_fatalCode != 0)
 		return;
 

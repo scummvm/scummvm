@@ -21,6 +21,7 @@
 
 #include "common/endian.h"
 #include "common/textconsole.h"
+#include "common/translation.h"
 
 #include "topgun/libraries/audio/audio.h"
 #include "topgun/libraries/resource/resource.h"
@@ -41,7 +42,7 @@ bool TopgunEngine_v1_1::runScriptResource(int32 scriptId) {
 	if (_scriptDepth >= TG_HOST_V1_1_MAX_SCRIPT_DEPTH) {
 		_shuttingDown = true;
 		_scriptsDisabled = true;
-		GUIErrorMessage("Stack overflow.");
+		GUIErrorMessage(_("Stack overflow."));
 		postMessage(kMsgClose, 0, 0);
 		return false;
 	}

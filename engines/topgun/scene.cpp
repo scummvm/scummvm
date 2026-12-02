@@ -24,6 +24,7 @@
 #include "common/path.h"
 #include "common/system.h"
 #include "common/textconsole.h"
+#include "common/translation.h"
 #include "graphics/cursorman.h"
 
 #include "topgun/display.h"
@@ -65,7 +66,7 @@ bool TopgunEngine_v1_0::loadSceneContainerAndRunEntryScript(const Common::String
 	_activationScript = 0;
 
 	if (!openResourceFileAndInit(name)) {
-		GUIErrorMessage(Common::String::format("Can't open file '%s'.", name.c_str()));
+		GUIErrorMessageFormat(_("Can't open file '%s'."), name.c_str());
 		postMessage(kMsgClose, 0, 0);
 		return false;
 	}

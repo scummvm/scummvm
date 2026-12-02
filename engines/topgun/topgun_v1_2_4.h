@@ -449,7 +449,7 @@ protected:
 	// Hooks of the libraries
 	bool postMessage(uint16 id, uint32 param, uint32 data) override;
 	uint16 audioCreateWaveEvent(const byte *header, uint16 waveInfo);
-	void spriteMessageService(byte *record, int32 spriteId) override;
+	void spriteMessageServiceForSprite(byte *record, int32 spriteId) override;
 
 	// Startup
 	bool rtStartup(bool runChecks) override;

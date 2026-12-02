@@ -56,7 +56,7 @@ byte *UtilsLibrary::tgMalloc(uint32 size, uint16 zeroInit) {
 		}
 
 		if (_engine->_version >= kVersionV1_1)
-			error("UtilsLibrary::tgMalloc(): invalid zero size");
+			error("UtilsLibrary::tgMalloc(): invalid zero size. Please report this at https://bugs.scummvm.org/");
 
 		return nullptr;
 	}
@@ -115,7 +115,7 @@ byte *UtilsLibrary::tgRealloc(byte *block, uint32 newSize, uint16 zeroInit) {
 			return nullptr;
 		}
 
-		error("UtilsLibrary::tgRealloc(): invalid zero size");
+		error("UtilsLibrary::tgRealloc(): invalid zero size. Please report this at https://bugs.scummvm.org/");
 	}
 
 	uint32 oldSize = _blockSizes[block];

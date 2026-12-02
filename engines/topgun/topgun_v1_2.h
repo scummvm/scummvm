@@ -950,7 +950,7 @@ protected:
 	void spriteServiceProc(uint16 word);
 	byte *spriteBitmapProvider(int32 id, bool release);
 	void spriteMessageService(byte *record) override;
-	virtual void spriteMessageService(byte *record, int32 spriteId);
+	virtual void spriteMessageServiceForSprite(byte *record, int32 spriteId);
 	void spriteQueueDoneService(int32 sprite, uint16 tag);
 	uint16 spriteMovieService(uint16 sprite, byte *command, byte **frame);
 	uint32 movieAudioFill(uint16 movie, byte *destination, uint32 count);

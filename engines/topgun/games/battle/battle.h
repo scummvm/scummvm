@@ -211,6 +211,16 @@ enum AiFlag {
 	kAiFlagImmediateMask = 0x6000
 };
 
+enum AiListChoice {
+	kAiListChoice0472Zero = 0,
+	kAiListChoice0472Two = 1,
+	kAiListChoice0472Three = 2,
+	kAiListChoice01DEOne = 3,
+	kAiListChoice01DEEight = 4,
+	kAiListChoicePickFromOwnList = 5,
+	kAiListChoiceRandomPick = 6
+};
+
 enum InputCode {
 	kDirNone = 0,
 	kDirUp = 3,
@@ -779,6 +789,7 @@ private:
 	virtual void aiEvent(Fighter *f, uint16 event);
 	void aiUpdateStrategy(AiBlock *a);
 	virtual void aiReact(Fighter *self, Fighter *opp);
+	AiRecord *aiListRecord(Fighter *self, AiListChoice choice, uint32 t);
 	virtual void aiStartTimer(Fighter *f);
 	virtual void aiTimerStep(Fighter *f);
 	void aiSelectMove(Fighter *f, AiRecord *rec);

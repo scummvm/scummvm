@@ -203,7 +203,6 @@ void BattlePlugin::aiUpdateStrategy(AiBlock *a) {
 void BattlePlugin::aiReact(Fighter *self, Fighter *opp) {
 	uint32 t = g_system->getMillis();
 	AiRecord *rec = nullptr;
-	int32 best = 0;
 
 	Fighter *other = self->opponent;
 	if (!(other->side == other->facing || opp->move == 0x17))
@@ -220,28 +219,36 @@ void BattlePlugin::aiReact(Fighter *self, Fighter *opp) {
 			return;
 		if (_ctx->centerDistance > 0xB4)
 			return;
-		goto list0472Two;
+		rec = aiListRecord(self, kAiListChoice0472Two, t);
+		break;
 	case 17:
 		if (_ctx->aiEngaged == 0)
 			return;
 		if (_ctx->edgeGap >= 0x96) {
 			switch (t & 3) {
 			case 0:
-				goto list0472Zero;
+				rec = aiListRecord(self, kAiListChoice0472Zero, t);
+				break;
 			case 1:
-				goto list0472Two;
+				rec = aiListRecord(self, kAiListChoice0472Two, t);
+				break;
 			case 2:
-				goto list01DEEight;
+				rec = aiListRecord(self, kAiListChoice01DEEight, t);
+				break;
 			case 3:
-				if (self->level != 1)
-					goto list01DEEight;
+				if (self->level != 1) {
+					rec = aiListRecord(self, kAiListChoice01DEEight, t);
+					break;
+				}
 				rec = &_aiLists01DE[self->player][4];
 				break;
 			}
 			break;
 		}
-		if (t & 1)
-			goto list0472Three;
+		if (t & 1) {
+			rec = aiListRecord(self, kAiListChoice0472Three, t);
+			break;
+		}
 		rec = &_aiLists0472[self->player][1];
 		break;
 	case 19:
@@ -251,14 +258,17 @@ void BattlePlugin::aiReact(Fighter *self, Fighter *opp) {
 			return;
 		switch (t & 3) {
 		case 0:
-			goto list0472Zero;
+			rec = aiListRecord(self, kAiListChoice0472Zero, t);
+			break;
 		case 1:
-			goto list0472Three;
+			rec = aiListRecord(self, kAiListChoice0472Three, t);
+			break;
 		case 2:
 			rec = &_aiLists01DE[self->player][7];
 			break;
 		case 3:
-			goto pickFromOwnList;
+			rec = aiListRecord(self, kAiListChoicePickFromOwnList, t);
+			break;
 		}
 		break;
 	case 21:
@@ -266,16 +276,20 @@ void BattlePlugin::aiReact(Fighter *self, Fighter *opp) {
 			return;
 		if (_ctx->centerDistance > 0x96)
 			return;
-		if (t & 1)
-			goto list0472Two;
-		goto pickFromOwnList;
+		if (t & 1) {
+			rec = aiListRecord(self, kAiListChoice0472Two, t);
+			break;
+		}
+		rec = aiListRecord(self, kAiListChoicePickFromOwnList, t);
+		break;
 	case 22:
 	case 23:
 		if (_ctx->aiEngaged == 0)
 			return;
 		if (_ctx->centerDistance > 0xC8)
 			return;
-		goto randomPick;
+		rec = aiListRecord(self, kAiListChoiceRandomPick, t);
+		break;
 	case 24:
 		switch (other->type) {
 		case kFighterSparky:
@@ -289,9 +303,12 @@ void BattlePlugin::aiReact(Fighter *self, Fighter *opp) {
 		case kFighterNicky:
 			if (_ctx->aiEngaged == 0)
 				return;
-			if (t & 1)
-				goto list0472Three;
-			goto pickFromOwnList;
+			if (t & 1) {
+				rec = aiListRecord(self, kAiListChoice0472Three, t);
+				break;
+			}
+			rec = aiListRecord(self, kAiListChoicePickFromOwnList, t);
+			break;
 		case kFighterTor:
 			if (_ctx->centerDistance > 0xFA)
 				return;
@@ -300,7 +317,8 @@ void BattlePlugin::aiReact(Fighter *self, Fighter *opp) {
 		case kFighterEvilToadMan:
 			if (_ctx->aiEngaged == 0)
 				return;
-			goto randomPick;
+			rec = aiListRecord(self, kAiListChoiceRandomPick, t);
+			break;
 		default:
 			break;
 		}
@@ -314,7 +332,8 @@ void BattlePlugin::aiReact(Fighter *self, Fighter *opp) {
 			rec = &_aiList0436[0];
 			break;
 		}
-		goto list01DEOne;
+		rec = aiListRecord(self, kAiListChoice01DEOne, t);
+		break;
 	case 26:
 		if (_ctx->aiEngaged == 0)
 			return;
@@ -326,9 +345,11 @@ void BattlePlugin::aiReact(Fighter *self, Fighter *opp) {
 			rec = &_aiList0436[1];
 			break;
 		case 2:
-			goto list0472Three;
+			rec = aiListRecord(self, kAiListChoice0472Three, t);
+			break;
 		case 3:
-			goto list0472Zero;
+			rec = aiListRecord(self, kAiListChoice0472Zero, t);
+			break;
 		}
 		break;
 	case 28:
@@ -340,42 +361,43 @@ void BattlePlugin::aiReact(Fighter *self, Fighter *opp) {
 			rec = &_aiList0436[0];
 			break;
 		}
-		goto list01DEOne;
+		rec = aiListRecord(self, kAiListChoice01DEOne, t);
+		break;
 	default:
 		break;
 	}
-	goto selectRecord;
 
-list01DEEight:
-	rec = &_aiLists01DE[self->player][8];
-	goto selectRecord;
-
-pickFromOwnList:
-	rec = aiPickMove(self, self->aiBlock.list, 1, &best);
-	goto selectRecord;
-
-list0472Two:
-	rec = &_aiLists0472[self->player][2];
-	goto selectRecord;
-
-list0472Three:
-	rec = &_aiLists0472[self->player][3];
-	goto selectRecord;
-
-randomPick:
-	if (!(t & 1))
-		goto pickFromOwnList;
-
-list0472Zero:
-	rec = &_aiLists0472[self->player][0];
-	goto selectRecord;
-
-list01DEOne:
-	rec = &_aiLists01DE[self->player][1];
-
-selectRecord:
 	if (rec != nullptr)
 		aiSelectMove(self, rec);
+}
+
+AiRecord *BattlePlugin::aiListRecord(Fighter *self, AiListChoice choice, uint32 t) {
+	int32 best = 0;
+
+	if (choice == kAiListChoiceRandomPick) {
+		if (t & 1)
+			choice = kAiListChoice0472Zero;
+		else
+			choice = kAiListChoicePickFromOwnList;
+	}
+
+	switch (choice) {
+	case kAiListChoice0472Zero:
+		return &_aiLists0472[self->player][0];
+	case kAiListChoice0472Two:
+		return &_aiLists0472[self->player][2];
+	case kAiListChoice0472Three:
+		return &_aiLists0472[self->player][3];
+	case kAiListChoice01DEOne:
+		return &_aiLists01DE[self->player][1];
+	case kAiListChoice01DEEight:
+		return &_aiLists01DE[self->player][8];
+	case kAiListChoicePickFromOwnList:
+		return aiPickMove(self, self->aiBlock.list, 1, &best);
+	default:
+		break;
+	}
+	return nullptr;
 }
 
 void BattlePlugin::aiStartTimer(Fighter *f) {

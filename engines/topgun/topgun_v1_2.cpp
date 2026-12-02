@@ -106,7 +106,7 @@ void TopgunEngine_v1_2::spriteQueueDoneService(int32 sprite, uint16 tag) {
 		static_cast<TopgunEngine_v1_2_4 *>(this)->enqueuePostedScriptRun((uint16)(_queueDoneScript - TG_HOST_V1_2_4_LITERAL_BIAS), sprite, tag);
 }
 
-void TopgunEngine_v1_2::spriteMessageService(byte *record, int32 spriteId) {
+void TopgunEngine_v1_2::spriteMessageServiceForSprite(byte *record, int32 spriteId) {
 	if (_version >= kVersionV1_2_2) {
 		if (_scriptsDisabled)
 			return;
@@ -637,7 +637,7 @@ bool TopgunEngine_v1_2::checkDisplayCapabilities() {
 
 	bool ok = (colors >= TG_HOST_V1_2_MIN_COLORS);
 	if (!ok)
-		GUIErrorMessage("This program requires 256 colors or more to run.");
+		GUIErrorMessage(_("This program requires 256 colors or more to run."));
 
 	return ok;
 }
@@ -659,7 +659,7 @@ bool TopgunEngine_v1_2::locateResourceFile(const Common::String &name) {
 	if (found)
 		_resourcePath = path.getParent();
 	else
-		GUIErrorMessage(Common::String::format("Can't open file '%s'.", name.c_str()));
+		GUIErrorMessageFormat(_("Can't open file '%s'."), name.c_str());
 
 	return found;
 }
@@ -861,7 +861,7 @@ void TopgunEngine_v1_2::handleAppShutdown() {
 			showShutdownErrorBox();
 	} else if (_memoryError) {
 		fillBackground();
-		GUIErrorMessage("Not enough memory to run program.");
+		GUIErrorMessage(_("Not enough memory to run program."));
 	}
 
 	clearMessages();
@@ -872,9 +872,9 @@ void TopgunEngine_v1_2::showShutdownErrorBox() {
 	fillBackground();
 
 	if (_fatalCode == kMsgV1_2_1IoError)
-		GUIErrorMessage("A file I/O error has occurred.");
+		GUIErrorMessage(_("A file I/O error has occurred."));
 	else
-		GUIErrorMessage("Not enough memory to run program.");
+		GUIErrorMessage(_("Not enough memory to run program."));
 }
 
 void TopgunEngine_v1_2::handleActivateMessage(uint16 param) {

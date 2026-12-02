@@ -21,6 +21,7 @@
 
 #include "common/system.h"
 #include "common/textconsole.h"
+#include "common/translation.h"
 #include "engines/engine.h"
 
 #include "topgun/games/battle/battle.h"
@@ -312,7 +313,7 @@ void BattlePlugin::beastEnable(uint16 enable) {
 
 	if (_ctx->networkGame != 0 && !_networkMessageShown) {
 		_networkMessageShown = true;
-		GUIErrorMessage("Network play is not supported.");
+		GUIErrorMessage(_("Network play is not supported."));
 	}
 
 	initInputTimers();
@@ -417,7 +418,7 @@ uint16 BattlePlugin::beastNetwork(uint16 op, uint16 a, uint16 b) {
 		_host->setNetworkMessageCallback(nullptr);
 	} else if (!_networkMessageShown) {
 		_networkMessageShown = true;
-		GUIErrorMessage("Network play is not supported.");
+		GUIErrorMessage(_("Network play is not supported."));
 	}
 
 	_host->setScriptResult(0);

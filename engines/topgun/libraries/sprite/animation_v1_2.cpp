@@ -462,7 +462,7 @@ bool SpriteLibrary_v1_2::fireSpriteQueueCallbackMsg(uint16 sprite, uint32 size) 
 	object->inCallback = true;
 	object->advancePending = true;
 
-	engine()->spriteMessageService(_eventRecord, object->id);
+	engine()->spriteMessageServiceForSprite(_eventRecord, object->id);
 
 	_inHostCallback = false;
 
@@ -503,7 +503,7 @@ void SpriteLibrary_v1_2::notifySpriteFrameChange(uint16 sprite) {
 	object->notifyOnFrame = false;
 	object->inCallback = true;
 
-	engine()->spriteMessageService(message, object->id);
+	engine()->spriteMessageServiceForSprite(message, object->id);
 
 	if (currentTickSprite() != sprite && findSpriteIndex(sprite) == -1)
 		return;

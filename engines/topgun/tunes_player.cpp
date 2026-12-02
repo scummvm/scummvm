@@ -238,7 +238,7 @@ bool TunesPlayerEngine::rtStartup(bool runChecks) {
 	CursorMan.showMouse(true);
 
 	if (!_resources.loadFromEXE(Common::Path(_programName))) {
-		GUIErrorMessage(Common::String::format("Can't open file '%s'.", _programName));
+		GUIErrorMessageFormat(_("Can't open file '%s'."), _programName);
 		return false;
 	}
 

@@ -24,6 +24,7 @@
 #include "common/file.h"
 #include "common/system.h"
 #include "common/textconsole.h"
+#include "common/translation.h"
 #include "graphics/cursorman.h"
 #include "graphics/screen.h"
 
@@ -280,7 +281,7 @@ bool TopgunEngine_v1_0::locateResourceFile(const Common::String &name) {
 	if (Common::File::exists(Common::Path(name)))
 		return true;
 
-	GUIErrorMessage(Common::String::format("Can't open file '%s'.", name.c_str()));
+	GUIErrorMessageFormat(_("Can't open file '%s'."), name.c_str());
 	return false;
 }
 
