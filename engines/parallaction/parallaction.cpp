@@ -1012,7 +1012,8 @@ void CharacterName::bind(const char *name) {
 					end = s;
 				}
 			}
-			if (IS_MINI_CHARACTER(name)) {
+			// BR has no mini characters: its names starting with 'm' (mongolo) are kept as given
+			if (IS_MINI_CHARACTER(name) && g_vm->getGameType() == GType_Nippon) {
 				_prefix = _prefixMini;
 				begin = name + 4;
 			}
