@@ -128,7 +128,7 @@ bool TalkText::isVoiceSilent(const byte *data, int32 size, uint32 elapsedMs) {
 	const uint32 piece = (uint64)elapsedMs * sampleRate / 1000 / pieceSize;
 	const uint64 pieceMs = (uint64)piece * pieceSize * 1000 / sampleRate;
 	const uint32 ticks = (uint64)(elapsedMs - pieceMs) * 1193182 / 79544000;
-	const uint32 positi`on = ticks ? (ticks * 870 - 1) % 0x8000 + 1 : 0;
+	const uint32 position = ticks ? (ticks * 870 - 1) % 0x8000 + 1 : 0;
 	if (position < headerSize)
 		return false;
 	const uint32 offset = piece * pieceSize + position;
