@@ -633,7 +633,7 @@ void RunawayOpening::draw(Graphics::ManagedSurface &screen) {
 	const uint elapsed = _now - _started;
 	if ((_step == kSitDown || _step == kCity || (_step == kChapter && !_chapterVariation)) && elapsed < 500) {
 		dimRunawayViewport(screen, elapsed * 2);
-	} else if ((_step == kLastNarration || (_step == kChapter && _chapterVariation + 1 == narrationVariations())) && _events) {
+	} else if ((_step == kLastNarration || (_step == kChapter && _chapterVariation + 1U == narrationVariations())) && _events) {
 		dimRunawayViewport(screen, MIN<uint>(500, _deadline - _now) * 2);
 	} else if (_step == kCityExit && elapsed > 3280) {
 		dimRunawayViewport(screen, (3780 - MIN<uint>(3780, elapsed)) * 2);

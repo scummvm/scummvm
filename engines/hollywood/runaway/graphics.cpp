@@ -468,7 +468,7 @@ bool RunawayActor::decodeFrame(const Common::Array<byte> &bank, const byte *desc
 			const bool literal = plane == 0 || run[4] != 0;
 			const uint length = READ_LE_UINT16(run + header - 2);
 			cursor += header;
-			if (!length || x + length > _width || y >= (head ? kHeadHeight : _height) ||
+			if (!length || x + length > _width || y >= (head ? (uint)kHeadHeight : _height) ||
 					(literal && length > end - cursor))
 				return false;
 			if (head)

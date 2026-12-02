@@ -124,7 +124,7 @@ void Scene8230::runCustomEntrySequence() {
 }
 
 void Scene8230::moveRutger(uint first, uint last, uint idle) {
-	assert(first <= last && last < (_pipe ? ARRAYSIZE(kPipeFrames) : ARRAYSIZE(kRutgerFrames)));
+	assert(first <= last && last < (uint)(_pipe ? ARRAYSIZE(kPipeFrames) : ARRAYSIZE(kRutgerFrames)));
 	_rutgerStep = first;
 	_rutgerLast = last;
 	_rutgerIdle = idle;

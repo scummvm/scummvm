@@ -140,7 +140,7 @@ bool RunawayVideo::load(const char *name) {
 			// GOG stores named Bink headers, XOR chained with the previous byte.
 			const byte key = codebook.readUint32LE();
 			const uint count = codebook.readUint32LE();
-			if (count > 256 || codebook.size() != 8 + count * (15 + sizeof(entry)))
+			if (count > 256 || codebook.size() != (int64)(8 + count * (15 + sizeof(entry))))
 				return false;
 			for (uint i = 0; i < count; ++i) {
 				byte encodedName[15];
