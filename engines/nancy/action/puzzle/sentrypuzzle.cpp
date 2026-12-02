@@ -159,6 +159,9 @@ void SentryPuzzle::init() {
 		startHeading = values[kSavedHeading];
 	}
 
+	_entryRect = startRect;
+	_entryHeading = startHeading;
+
 	_playerX = _targetX = (startRect.left + startRect.right) / 2;
 	_playerY = _targetY = (startRect.top + startRect.bottom) / 2;
 	_playerHeading = startHeading * M_PI / 180.0;
@@ -527,6 +530,12 @@ void SentryPuzzle::execute() {
 				_isSeen = true;
 				_isPlayerMoving = false;
 				NancySceneState.setEventFlag(_seenFlag, g_nancy->_true);
+
+				// The room keeps the place the player came in at, not the one they were caught
+				// at, which can be on the path of a sentry
+				if (!_name.empty()) {
+					storeSentryPosition(_name, _entryRect, _entryHeading);
+				}
 			}
 		}
 

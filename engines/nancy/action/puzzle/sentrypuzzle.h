@@ -136,6 +136,8 @@ protected:
 	// -- Runtime --
 	Graphics::ManagedSurface _map;
 	Common::Point _playerSize;
+	Common::Rect _entryRect;	// where the player came in, for starting over after being caught
+	int32 _entryHeading = 0;
 	double _playerX = 0;
 	double _playerY = 0;
 	double _playerHeading = 0;	// in radians, counterclockwise
