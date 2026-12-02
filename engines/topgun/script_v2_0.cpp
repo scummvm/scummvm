@@ -30,7 +30,7 @@ bool TopgunEngine_v2_0::executeScriptOp(byte *ip, int32 *advance) {
 	bool result = true;
 	int32 size = 0;
 
-	switch (READ_LE_UINT16(ip)) {
+	switch (scriptOpcode(ip)) {
 	case kOpV2_0CallScript:
 		result = o_callScript(ip);
 		size = (ip[TG_SCRIPT_V2_0_CALL_COUNT] + 4) * 2;
@@ -618,7 +618,7 @@ bool TopgunEngine_v2_0::executeScriptOp(byte *ip, int32 *advance) {
 
 int32 TopgunEngine_v2_0::getScriptOpSize(const byte *ip) {
 	if (is32Bit()) {
-		switch (READ_LE_UINT16(ip)) {
+		switch (scriptOpcode(ip)) {
 		case kOpV2_0CallScript:
 			return 4 * ip[TG_SCRIPT_V2_0_6_CALL_COUNT] + TG_SCRIPT_V2_0_6_CALL_HEADER_SIZE;
 

@@ -175,8 +175,12 @@ Barny7thPlugin::~Barny7thPlugin() {
 	delete _context;
 }
 
+Barny7thContext *Barny7thPlugin::createContext() {
+	return new Barny7thContext();
+}
+
 bool Barny7thPlugin::init() {
-	_context = new Barny7thContext();
+	_context = createContext();
 
 	if (!initPluginContext()) {
 		freePluginContext();
@@ -213,9 +217,17 @@ void Barny7thPlugin::deleteRetiredContexts() {
 	_retiredContexts.clear();
 }
 
+int Barny7thPlugin::functionCount() const {
+	return kBarny7thFunctionCount;
+}
+
+const char *Barny7thPlugin::functionName(int function) const {
+	return kBarny7thFunctionNames[function];
+}
+
 int Barny7thPlugin::findFunction(const Common::String &name) const {
-	for (int i = 0; i < kBarny7thFunctionCount; i++) {
-		if (name == kBarny7thFunctionNames[i])
+	for (int i = 0; i < functionCount(); i++) {
+		if (name == functionName(i))
 			return i;
 	}
 
@@ -223,16 +235,36 @@ int Barny7thPlugin::findFunction(const Common::String &name) const {
 }
 
 int32 Barny7thPlugin::callFunction(int function, const int32 *arguments, uint32 count) {
-	if (function < 0 || function >= kBarny7thFunctionCount) {
+	if (function < 0 || function >= functionCount()) {
 		warning("Barny7thPlugin::callFunction(): invalid function %d", function);
 		return 0;
 	}
 
 	if (!_context) {
-		warning("Barny7thPlugin::callFunction(): the function '%s' is called without a context", kBarny7thFunctionNames[function]);
+		warning("Barny7thPlugin::callFunction(): the function '%s' is called without a context", functionName(function));
 		return 0;
 	}
 
+	uint32 expected = expectedArgumentCount(function);
+
+	if (count < expected)
+		warning("Barny7thPlugin::callFunction(): function %d expects %u arguments, got %u", function, expected, count);
+
+	int32 values[kBarny7thMaxArguments];
+	for (uint32 i = 0; i < kBarny7thMaxArguments; i++)
+		values[i] = (i < count) ? arguments[i] : 0;
+
+	_callDepth++;
+	int32 result = runFunction(function, values);
+	_callDepth--;
+
+	if (_callDepth == 0)
+		deleteRetiredContexts();
+
+	return result;
+}
+
+uint32 Barny7thPlugin::expectedArgumentCount(int function) const {
 	uint32 expected = 0;
 	switch (function) {
 	case kFunctionGridClear:
@@ -317,21 +349,7 @@ int32 Barny7thPlugin::callFunction(int function, const int32 *arguments, uint32 
 		break;
 	}
 
-	if (count < expected)
-		warning("Barny7thPlugin::callFunction(): function %d expects %u arguments, got %u", function, expected, count);
-
-	int32 values[kBarny7thMaxArguments];
-	for (uint32 i = 0; i < kBarny7thMaxArguments; i++)
-		values[i] = (i < count) ? arguments[i] : 0;
-
-	_callDepth++;
-	int32 result = runFunction(function, values);
-	_callDepth--;
-
-	if (_callDepth == 0)
-		deleteRetiredContexts();
-
-	return result;
+	return expected;
 }
 
 int32 Barny7thPlugin::runFunction(int function, const int32 *values) {
@@ -474,7 +492,7 @@ int32 Barny7thPlugin::runFunction(int function, const int32 *values) {
 		return scriptCtrlKeyboard(values[0], values[1]);
 	}
 
-	warning("Barny7thPlugin::callFunction(): the function '%s' is not implemented", kBarny7thFunctionNames[function]);
+	warning("Barny7thPlugin::callFunction(): the function '%s' is not implemented", functionName(function));
 	return 0;
 }
 

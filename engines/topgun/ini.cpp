@@ -183,9 +183,13 @@ bool TopgunEngine_v1_2::copyFileBlocks(Common::SeekableReadStream *source, Commo
 	return result;
 }
 
-void TopgunEngine_v1_2::decodeIniString(byte key, char *string) {
-	char decoded[TG_INI_V1_2_BUFFER_SIZE + 1];
+void TopgunEngine_v1_2::decodeIniString(byte key, char *string) const {
+	char decoded[TG_INI_V2_0_7_DECODE_LIMIT + 1];
+	uint16 limit = TG_INI_V1_2_BUFFER_SIZE;
 	uint16 length = 0;
+
+	if (_version >= kVersionV2_0_7)
+		limit = TG_INI_V2_0_7_DECODE_LIMIT;
 
 	const byte *source = (const byte *)string;
 
@@ -203,20 +207,24 @@ void TopgunEngine_v1_2::decodeIniString(byte key, char *string) {
 			}
 
 			source += 2;
-		} while (*source != 0 && length < TG_INI_V1_2_BUFFER_SIZE);
+		} while (*source != 0 && length < limit);
 	}
 
 	decoded[length] = '\0';
 	memcpy(string, decoded, length + 1);
 }
 
-void TopgunEngine_v1_2::encodeIniString(byte key, char *string) {
-	char encoded[2 * TG_INI_V1_2_BUFFER_SIZE + 1];
+void TopgunEngine_v1_2::encodeIniString(byte key, char *string) const {
+	char encoded[TG_INI_V2_0_7_BUFFER_SIZE];
+	uint16 capacity = 2 * TG_INI_V1_2_BUFFER_SIZE + 1;
 	uint16 length = 0;
+
+	if (_version >= kVersionV2_0_7)
+		capacity = TG_INI_V2_0_7_BUFFER_SIZE;
 
 	const byte *source = (const byte *)string;
 
-	while (*source != 0 && length + 2 < (uint16)sizeof(encoded)) {
+	while (*source != 0 && length + 2 < capacity) {
 		byte shifted = (byte)(*source + key);
 
 		encoded[length] = (char)((shifted & 0x0F) + TG_INI_V1_2_CIPHER_BASE);
@@ -372,16 +380,19 @@ void TopgunEngine_v1_2::escapeIniString(char *destination, uint16 size, const ch
 	destination[length] = '\0';
 }
 
-void TopgunEngine_v1_2::iniReadString(byte obfuscation, uint16 stringId, const char *key, const char *section) {
+void TopgunEngine_v1_2::iniReadString(byte obfuscation, int32 stringId, const char *key, const char *section) {
 	char *destination = getStringFromId(stringId);
 	if (!destination)
 		return;
 
-	char buffer[TG_INI_V2_0_6_BUFFER_SIZE];
+	char buffer[TG_INI_V2_0_7_BUFFER_SIZE];
 	uint16 bufferSize = TG_INI_V1_2_BUFFER_SIZE;
 	uint16 readSize = TG_INI_V1_2_BUFFER_SIZE;
 
-	if (is32Bit()) {
+	if (_version >= kVersionV2_0_7) {
+		bufferSize = TG_INI_V2_0_7_BUFFER_SIZE;
+		readSize = TG_INI_V2_0_7_READ_SIZE;
+	} else if (is32Bit()) {
 		bufferSize = TG_INI_V2_0_6_BUFFER_SIZE;
 		readSize = TG_INI_V2_0_6_READ_SIZE;
 	}
@@ -394,7 +405,7 @@ void TopgunEngine_v1_2::iniReadString(byte obfuscation, uint16 stringId, const c
 	bool gameShots = (getGameId() == "upsydaisy" && Common::String(_gameDescription->extra) == "Game Shots");
 
 	if (_version >= kVersionV1_2_1 && (_version < kVersionV1_2_8 || _version >= kVersionV1_2_12 || getGameId() == "djalibowling" || gameShots)) {
-		char unescaped[TG_INI_V2_0_6_BUFFER_SIZE];
+		char unescaped[TG_INI_V2_0_7_BUFFER_SIZE];
 		unescapeIniString(unescaped, bufferSize, buffer);
 		Common::strlcpy(buffer, unescaped, bufferSize);
 	}
@@ -402,9 +413,14 @@ void TopgunEngine_v1_2::iniReadString(byte obfuscation, uint16 stringId, const c
 	if (obfuscation != 0)
 		decodeIniString((byte)key[0], buffer);
 
-	uint32 size = is32Bit() ? TG_INI_V2_0_6_COPY_SIZE : TG_INI_V1_2_COPY_SIZE;
+	uint32 size = TG_INI_V1_2_COPY_SIZE;
 
-	if ((stringId & TG_HOST_V1_2_STRING_ID_CONSTANT) != 0 && strlen(buffer) >= getStringRoom(stringId) && getStringRoom(stringId) < size) {
+	if (_version >= kVersionV2_0_7)
+		size = TG_INI_V2_0_7_COPY_SIZE;
+	else if (is32Bit())
+		size = TG_INI_V2_0_6_COPY_SIZE;
+
+	if (isConstantString(stringId) && strlen(buffer) >= getStringRoom(stringId) && getStringRoom(stringId) < size) {
 		warning("TopgunEngine_v1_2::iniReadString(): the value does not fit in the string %d", stringId);
 		size = getStringRoom(stringId);
 	}
@@ -413,8 +429,11 @@ void TopgunEngine_v1_2::iniReadString(byte obfuscation, uint16 stringId, const c
 }
 
 bool TopgunEngine_v1_2::iniReadInt(byte obfuscation, int32 &number, const char *key, const char *section) {
-	char buffer[TG_INI_V2_0_6_BUFFER_SIZE];
+	char buffer[TG_INI_V2_0_7_BUFFER_SIZE];
 	uint16 readSize = is32Bit() ? TG_INI_V2_0_6_READ_SIZE : TG_INI_V1_2_BUFFER_SIZE;
+
+	if (_version >= kVersionV2_0_7)
+		readSize = TG_INI_V2_0_7_READ_SIZE;
 
 	if (getPrivateProfileString(section, key, buffer, readSize) == 0)
 		return false;
@@ -426,22 +445,29 @@ bool TopgunEngine_v1_2::iniReadInt(byte obfuscation, int32 &number, const char *
 	return true;
 }
 
-void TopgunEngine_v1_2::iniWriteStringEncoded(byte obfuscation, uint16 stringId, const char *key, const char *section) {
+void TopgunEngine_v1_2::iniWriteStringEncoded(byte obfuscation, int32 stringId, const char *key, const char *section) {
 	const char *value = getStringFromId(stringId);
 	if (!value)
 		return;
 
-	char escaped[TG_INI_V2_0_6_BUFFER_SIZE];
+	char escaped[TG_INI_V2_0_7_BUFFER_SIZE];
+	uint16 escapedSize = is32Bit() ? TG_INI_V2_0_6_BUFFER_SIZE : TG_INI_V1_2_4_STRING_SIZE;
+	uint16 copySize = is32Bit() ? TG_INI_V2_0_6_COPY_SIZE : TG_INI_V1_2_COPY_SIZE;
+
+	if (_version >= kVersionV2_0_7) {
+		escapedSize = TG_INI_V2_0_7_BUFFER_SIZE;
+		copySize = TG_INI_V2_0_7_COPY_SIZE;
+	}
 
 	if (_version >= kVersionV1_2_1) {
-		escapeIniString(escaped, is32Bit() ? TG_INI_V2_0_6_BUFFER_SIZE : TG_INI_V1_2_4_STRING_SIZE, value);
+		escapeIniString(escaped, escapedSize, value);
 		value = escaped;
 	}
 
-	char buffer[TG_INI_V2_0_6_BUFFER_SIZE];
+	char buffer[TG_INI_V2_0_7_BUFFER_SIZE];
 
 	if (obfuscation != 0) {
-		Common::strlcpy(buffer, value, is32Bit() ? TG_INI_V2_0_6_COPY_SIZE : TG_INI_V1_2_COPY_SIZE);
+		Common::strlcpy(buffer, value, copySize);
 		encodeIniString((byte)key[0], buffer);
 		value = buffer;
 	}
@@ -502,7 +528,7 @@ void TopgunEngine_v1_2::o_iniAccess(const byte *record) {
 	if (_version >= kVersionV2_0)
 		writeOpcode = kOpV2_0IniWrite;
 
-	if (READ_LE_UINT16(record) == writeOpcode) {
+	if (scriptOpcode(record) == writeOpcode) {
 		if (record[stringModeOffset] != 0)
 			iniWriteStringEncoded(obfuscation, value, key, section);
 		else
@@ -512,7 +538,7 @@ void TopgunEngine_v1_2::o_iniAccess(const byte *record) {
 
 		if (iniReadInt(obfuscation, number, key, section))
 			writeVariable(value, number);
-	} else if ((record[TG_INI_V1_2_RECORD_VALUE + 1] & 0x80) == 0) {
+	} else if (!isConstantString(value)) {
 		iniReadString(obfuscation, value, key, section);
 	}
 }
@@ -675,20 +701,22 @@ void TopgunEngine_v1_2::registryReadString(const char *subKey, const char *key, 
 	if (!subKey || !key || !valueName || !destination)
 		return;
 
+	uint32 dataSize = (_version >= kVersionV2_0_7) ? TG_REGISTRY_V2_0_7_DATA_SIZE : TG_REGISTRY_V2_0_6_DATA_SIZE;
+
 	Common::String stored;
 	if (valueName[0] != '\0' && ConfMan.getActiveDomain()->tryGetVal(makeRegistryConfigName(key, valueName), stored)) {
 		Common::String text = unescapeRegistryText(stored.c_str());
 
-		if (text.size() < TG_REGISTRY_V2_0_6_DATA_SIZE)
-			Common::strlcpy(destination, text.c_str(), TG_REGISTRY_V2_0_6_DATA_SIZE);
+		if (text.size() < dataSize)
+			Common::strlcpy(destination, text.c_str(), dataSize);
 	}
 
 	if (obfuscation != 0) {
-		char buffer[TG_INI_V1_2_BUFFER_SIZE + 1];
+		char buffer[TG_REGISTRY_V2_0_7_DATA_SIZE + 1];
 
-		Common::strlcpy(buffer, destination, TG_REGISTRY_V2_0_6_DATA_SIZE);
+		Common::strlcpy(buffer, destination, dataSize);
 		decodeIniString((byte)key[0], buffer);
-		Common::strlcpy(destination, buffer, TG_REGISTRY_V2_0_6_DATA_SIZE);
+		Common::strlcpy(destination, buffer, dataSize);
 	}
 }
 
@@ -743,10 +771,10 @@ void TopgunEngine_v1_2::registryWriteString(const char *subKey, const char *key,
 	if (value[0] == '\0') {
 		ConfMan.getActiveDomain()->erase(name);
 	} else {
-		char buffer[TG_REGISTRY_V2_0_6_ENCODED_SIZE];
+		char buffer[TG_REGISTRY_V2_0_7_ENCODED_SIZE];
 
 		if (obfuscation != 0) {
-			Common::strlcpy(buffer, value, TG_REGISTRY_V2_0_6_DATA_SIZE);
+			Common::strlcpy(buffer, value, (_version >= kVersionV2_0_7) ? TG_REGISTRY_V2_0_7_DATA_SIZE : TG_REGISTRY_V2_0_6_DATA_SIZE);
 			encodeIniString((byte)key[0], buffer);
 			value = buffer;
 		}

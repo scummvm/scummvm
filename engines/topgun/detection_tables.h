@@ -56,6 +56,7 @@ const PlainGameDescriptor topgunGames[] = {
 	{ "barneyfarm", "Fun on the Farm with Barney" },
 	{ "barneysea", "Barney Under the Sea" },
 	{ "barneyisland", "Fun on Imagination Island" },
+	{ "meaningoflife", "Monty Python's The Meaning of Life" },
 	{ 0, 0 }
 };
 
@@ -93,6 +94,7 @@ const char *const directoryGlobs[] = {
 	"ZAHLEN_D",
 	"TAMA",
 	"TITLE",
+	"BIN",
 	nullptr
 };
 
@@ -833,6 +835,26 @@ const ADGameDescription gameDescriptions[] = {
 		Common::EN_ANY,
 		Common::kPlatformWindows,
 		ADGF_UNSUPPORTED,
+		GUIO1(GAMEOPTION_HIGH_BIT_DEPTH)
+	},
+
+	{
+		"meaningoflife",
+		"",
+		AD_ENTRY1s("MOL.BIN", "d7cfc16bb381f61a143371c34b3798c4", 277353),
+		Common::EN_ANY,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
+		GUIO1(GAMEOPTION_HIGH_BIT_DEPTH)
+	},
+
+	{
+		"meaningoflife",
+		"",
+		AD_ENTRY1s("MOL.BIN", "cf6efcd02196658931750a498a2529b6", 277353),
+		Common::RU_RUS,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
 		GUIO1(GAMEOPTION_HIGH_BIT_DEPTH)
 	},
 

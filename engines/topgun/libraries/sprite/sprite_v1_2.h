@@ -237,6 +237,8 @@ public:
 	void spriteGetInfo(uint16 sprite, SpriteInfo_v1_2 &info);
 	bool spriteGetBounds(uint16 sprite, Common::Rect32 &bounds);
 	bool spriteGetPosition(uint16 sprite, int32 &x, int32 &y);
+	int32 spriteGetLevel(uint16 sprite);
+	Common::Point32 spriteGetAuxiliaryScrollPos() const;
 	uint16 spriteIsVisible(uint16 sprite);
 
 	// Bitmaps and drawing
@@ -250,6 +252,7 @@ public:
 	void spriteSetClipBox(const Common::Rect32 *box);
 	virtual bool spriteSetZoom(uint16 factor, int32 panX, int32 panY);
 	void spriteSetStretch(int32 flag);
+	void spriteSetNoComposeBackground(bool flag);
 	bool getSpriteStretchEnabled() const { return _stretch; }
 
 	// Messages
@@ -444,9 +447,11 @@ protected:
 	const VariableTable_v1_2 *_variableTable = nullptr;
 	uint16 _literalBias = 0;
 	Common::Rect32 _userClipBox;
+	Common::Point32 _auxiliaryScrollPos;
 	uint16 _fillColor = 0;
 	bool _zoomActive = false;
 	bool _stretch = false;
+	bool _noComposeBackground = false;
 	uint16 _zoomFactor = 0;
 	int32 _zoomOffsetX = 0;
 	int32 _zoomOffsetY = 0;

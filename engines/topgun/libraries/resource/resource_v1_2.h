@@ -201,8 +201,8 @@ public:
 	bool resGetVariable(uint16 file, const char *name, uint16 *value);
 	uint16 resGetTitle(uint16 file, byte *destination, uint16 count);
 	uint16 resGetHeaderRec(uint16 file, byte *destination, uint16 count);
-	virtual const char *resGetConstStr(uint16 file, uint16 offset);
-	virtual uint32 resGetConstStrRoom(uint16 file, uint16 offset);
+	virtual const char *resGetConstStr(uint16 file, uint32 offset);
+	virtual uint32 resGetConstStrRoom(uint16 file, uint32 offset);
 	uint32 resCountStrings(uint16 file);
 	void resSetNotify(uint16 file, uint16 window);
 	uint16 resCreateMidiEvent(uint16 file, int32 index);

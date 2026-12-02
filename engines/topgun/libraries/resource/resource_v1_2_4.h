@@ -281,8 +281,8 @@ public:
 	byte *resLoadNameTable(uint16 file, uint32 *outSize) override;
 	uint16 resLoadPalette(uint16 file, byte *buffer) override;
 	byte *resLoadResource(uint16 file, int32 index, uint32 *outSize) override;
-	const char *resGetConstStr(uint16 file, uint16 offset) override;
-	uint32 resGetConstStrRoom(uint16 file, uint16 offset) override;
+	const char *resGetConstStr(uint16 file, uint32 offset) override;
+	uint32 resGetConstStrRoom(uint16 file, uint32 offset) override;
 
 	// New exports
 	int32 resCountResources(uint16 file, int32 *outCount);
@@ -292,6 +292,7 @@ public:
 	bool resDeleteResource(uint16 file, int32 index);
 	void resCacheSegment(uint16 file, uint16 segment);
 	void resDeleteSegment(uint16 file, uint16 segment);
+	void resCloseSegments(uint16 file);
 	uint32 resGetOffset(uint16 file, int32 index);
 	uint32 resReadResourceData(uint16 file, int32 index, byte *buffer, uint32 count, uint32 offset);
 	int32 resGetEntryId(uint16 file);

@@ -89,8 +89,10 @@
 // Scenes and strings
 #define TG_HOST_V1_2_STRING_SLOT_SIZE            128
 #define TG_HOST_V2_0_6_STRING_SLOT_SIZE          256
+#define TG_HOST_V2_0_7_STRING_SLOT_SIZE          513
 #define TG_HOST_V1_2_STRING_ID_MASK              0x7FFF
 #define TG_HOST_V1_2_STRING_ID_CONSTANT          0x8000
+#define TG_HOST_V2_0_7_STRING_ID_MASK            0x7FFFFFFF
 #define TG_HOST_V1_2_CONTAINER_TITLE_SIZE        0x4E
 #define TG_HOST_V1_2_6_CONTAINER_TITLE_SIZE      0x52
 #define TG_HOST_V1_2_12_CONTAINER_TITLE_SIZE     0x50
@@ -313,6 +315,12 @@
 #define TG_TEXT_V2_0_6_EDIT_NUMERIC              0x13
 #define TG_TEXT_V2_0_6_DEFAULT_MAX_LENGTH        0xFF
 #define TG_TEXT_V2_0_6_TEXT_SIZE                 0x100
+#define TG_TEXT_V2_0_6_EDIT_FLAGS                20
+#define TG_TEXT_V2_0_7_EDIT_FLAGS                21
+#define TG_TEXT_V2_0_7_EDIT_NUMERIC              0x14
+#define TG_TEXT_V2_0_7_DEFAULT_MAX_LENGTH        0x200
+#define TG_TEXT_V2_0_7_TEXT_SIZE                 513
+#define TG_TEXT_V2_0_7_NUM_SPRITES               100
 #define TG_TEXT_V2_0_6_HEADER_COLOR              0
 #define TG_TEXT_V2_0_6_HEADER_FACE               4
 #define TG_TEXT_V2_0_6_HEADER_TEXT               8
@@ -346,6 +354,10 @@
 #define TG_INI_V2_0_6_BUFFER_SIZE                512
 #define TG_INI_V2_0_6_READ_SIZE                  511
 #define TG_INI_V2_0_6_COPY_SIZE                  255
+#define TG_INI_V2_0_7_BUFFER_SIZE                1028
+#define TG_INI_V2_0_7_READ_SIZE                  1025
+#define TG_INI_V2_0_7_COPY_SIZE                  512
+#define TG_INI_V2_0_7_DECODE_LIMIT               512
 #define TG_INI_V2_0_6_RECORD_KEY                 6
 #define TG_INI_V2_0_6_RECORD_SECTION             0x0A
 #define TG_INI_V2_0_6_RECORD_OBFUSCATION         0x0E
@@ -356,6 +368,8 @@
 #define TG_REGISTRY_V2_0_6_MESSAGES_KEY          "Messages"
 #define TG_REGISTRY_V2_0_6_DATA_SIZE             255
 #define TG_REGISTRY_V2_0_6_ENCODED_SIZE          512
+#define TG_REGISTRY_V2_0_7_DATA_SIZE             512
+#define TG_REGISTRY_V2_0_7_ENCODED_SIZE          1028
 #define TG_REGISTRY_V2_0_6_DWORD_BIAS            200000005
 #define TG_REGISTRY_CONFIG_PREFIX                "registry_"
 #define TG_REGISTRY_CONFIG_MESSAGES_PREFIX       "Messages_"
@@ -693,9 +707,9 @@ struct TextObject_v1_2 {
 	byte leadByte;
 	bool revealLastChar;
 	byte data[TG_TEXT_V2_0_6_HEADER_SIZE];
-	char text[TG_TEXT_V2_0_6_TEXT_SIZE];
-	char undo[TG_TEXT_V2_0_6_TEXT_SIZE];
-	uint16 sprites[TG_TEXT_V1_2_NUM_SPRITES];
+	char text[TG_TEXT_V2_0_7_TEXT_SIZE];
+	char undo[TG_TEXT_V2_0_7_TEXT_SIZE];
+	uint16 sprites[TG_TEXT_V2_0_7_NUM_SPRITES];
 
 	TextObject_v1_2();
 	~TextObject_v1_2();
@@ -1001,8 +1015,10 @@ protected:
 	void buildResourceNameOffsetTable();
 	void releaseCurrentBackgroundRecord();
 	void refreshGamePalette();
-	virtual char *getStringFromId(uint16 id);
-	uint32 getStringRoom(uint16 id);
+	virtual char *getStringFromId(int32 id);
+	uint32 getStringRoom(int32 id);
+	bool isConstantString(int32 id) const;
+	uint32 stringSlotSize() const;
 
 	// Resources
 	void freeBitmapBlobIfUnreferenced(int32 id) override;
@@ -1077,6 +1093,7 @@ protected:
 	// Scripts
 	bool runScriptResource(int32 scriptId) override;
 	bool runScriptBytecodeLoop(int32 scriptId) override;
+	uint16 scriptOpcode(const byte *record) const;
 	virtual bool executeScriptOp(byte *ip, int32 *advance);
 	virtual int32 getScriptOpSize(const byte *ip);
 	bool runPostedScriptRecord(const byte *record);
@@ -1287,6 +1304,7 @@ protected:
 	void replaceTextBitmapInSprites(byte *oldBitmap, byte *newBitmap, const TextObject_v1_2 *object);
 	void destroyAllTextObjects();
 	uint16 textBufferSize() const;
+	uint16 textSpriteCount() const;
 	bool beginTextEdit(const byte *record);
 	void commitTextEdit(uint16 id);
 	void textEditAppendCaret(uint16 object);
@@ -1305,14 +1323,14 @@ protected:
 	Common::String makeUniqueBackupFileName() const;
 	static bool copyFileBlocks(Common::SeekableReadStream *source, Common::WriteStream *destination);
 	uint16 getPrivateProfileString(const char *section, const char *key, char *buffer, uint16 size);
-	static void decodeIniString(byte key, char *string);
-	static void encodeIniString(byte key, char *string);
+	void decodeIniString(byte key, char *string) const;
+	void encodeIniString(byte key, char *string) const;
 	static bool parseIniHexadecimal(const char *text, uint32 &value);
 	static void unescapeIniString(char *destination, uint16 size, const char *source);
 	static void escapeIniString(char *destination, uint16 size, const char *source);
-	void iniReadString(byte obfuscation, uint16 stringId, const char *key, const char *section);
+	void iniReadString(byte obfuscation, int32 stringId, const char *key, const char *section);
 	bool iniReadInt(byte obfuscation, int32 &number, const char *key, const char *section);
-	void iniWriteStringEncoded(byte obfuscation, uint16 stringId, const char *key, const char *section);
+	void iniWriteStringEncoded(byte obfuscation, int32 stringId, const char *key, const char *section);
 	void iniWriteInt(byte obfuscation, int32 value, const char *key, const char *section);
 
 	// Registry
@@ -1459,7 +1477,7 @@ protected:
 	Common::HashMap<Common::String, bool, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> _symbolGameFonts;
 	bool _gameFontsLoaded = false;
 	uint16 _nextTextFontHandle = 1;
-	char _textEditUndo[TG_TEXT_V2_0_6_TEXT_SIZE] = {};
+	char _textEditUndo[TG_TEXT_V2_0_7_TEXT_SIZE] = {};
 
 	// Native timers and device groups
 	NativeTimer_v1_2_4 _nativeTimers[TG_INPUT_V1_2_3_MAX_NATIVE_TIMERS];

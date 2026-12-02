@@ -530,6 +530,7 @@ bool SpriteLibrary_v1_2::spriteInitLibrary(uint16 mode) {
 	_syncFlag = 0;
 	_zoomActive = false;
 	_stretch = false;
+	_noComposeBackground = false;
 	_zoomFactor = (_engine->_version >= kVersionV2_0_4) ? 1 : 0;
 	_zoomOffsetX = 0;
 	_zoomOffsetY = 0;
@@ -778,6 +779,9 @@ void SpriteLibrary_v1_2::spriteResetLibrary() {
 	}
 
 	_userClipBox = Common::Rect32();
+
+	if (_engine->_version >= kVersionV2_0_7)
+		_auxiliaryScrollPos = Common::Point32();
 
 	if (_engine->_version >= kVersionV1_2_12) {
 		_scrollBox = Common::Rect32();
@@ -1359,6 +1363,18 @@ bool SpriteLibrary_v1_2::spriteGetPosition(uint16 sprite, int32 &x, int32 &y) {
 	return true;
 }
 
+int32 SpriteLibrary_v1_2::spriteGetLevel(uint16 sprite) {
+	SpriteObject_v1_2 *object = findSprite(sprite, "spriteGetLevel");
+	if (!object)
+		return 0;
+
+	return object->level;
+}
+
+Common::Point32 SpriteLibrary_v1_2::spriteGetAuxiliaryScrollPos() const {
+	return _auxiliaryScrollPos;
+}
+
 uint16 SpriteLibrary_v1_2::spriteIsVisible(uint16 sprite) {
 	SpriteObject_v1_2 *object = findSprite(sprite, "spriteIsVisible");
 	if (!object)
@@ -1441,6 +1457,10 @@ void SpriteLibrary_v1_2::spriteSetStretch(int32 flag) {
 		_stretch = (flag != 0);
 	else
 		_stretch = ((flag & 0xFF) != 0);
+}
+
+void SpriteLibrary_v1_2::spriteSetNoComposeBackground(bool flag) {
+	_noComposeBackground = flag;
 }
 
 void SpriteLibrary_v1_2::spriteSetMessageProc(bool set) {

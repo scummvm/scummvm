@@ -46,12 +46,12 @@ TextObject_v1_2::TextObject_v1_2() : handle(0), id(0), font(nullptr), fontOwned(
 	for (uint16 i = 0; i < TG_TEXT_V2_0_6_HEADER_SIZE; i++)
 		data[i] = 0;
 
-	for (uint16 i = 0; i < TG_TEXT_V2_0_6_TEXT_SIZE; i++) {
+	for (uint16 i = 0; i < TG_TEXT_V2_0_7_TEXT_SIZE; i++) {
 		text[i] = 0;
 		undo[i] = 0;
 	}
 
-	for (uint16 i = 0; i < TG_TEXT_V1_2_NUM_SPRITES; i++)
+	for (uint16 i = 0; i < TG_TEXT_V2_0_7_NUM_SPRITES; i++)
 		sprites[i] = 0;
 }
 
@@ -215,7 +215,7 @@ bool TopgunEngine_v1_2::registerTextObjectSpriteUse(uint16 object, uint16 sprite
 
 	unregisterTextObjectSpriteUse(object, sprite);
 
-	for (uint16 i = 0; i < TG_TEXT_V1_2_NUM_SPRITES; i++) {
+	for (uint16 i = 0; i < textSpriteCount(); i++) {
 		if (textObject->sprites[i] == 0) {
 			textObject->sprites[i] = sprite;
 			return true;
@@ -234,7 +234,7 @@ void TopgunEngine_v1_2::unregisterTextObjectSpriteUse(uint16 object, uint16 spri
 		return;
 	}
 
-	for (uint16 i = 0; i < TG_TEXT_V1_2_NUM_SPRITES; i++) {
+	for (uint16 i = 0; i < textSpriteCount(); i++) {
 		if (textObject->sprites[i] == sprite)
 			textObject->sprites[i] = 0;
 	}
@@ -881,7 +881,7 @@ void TopgunEngine_v1_2::replaceTextBitmapInSprites(byte *oldBitmap, byte *newBit
 	CelReference oldCel(oldBitmap, readResourceField(oldBitmap + bitmapResourceIdOffset));
 	CelReference newCel(newBitmap, readResourceField(newBitmap + bitmapResourceIdOffset));
 
-	for (uint16 i = 0; i < TG_TEXT_V1_2_NUM_SPRITES; i++) {
+	for (uint16 i = 0; i < textSpriteCount(); i++) {
 		if (object->sprites[i] != 0)
 			spriteLib()->spriteReplaceBitmap(object->sprites[i], oldCel, newCel);
 	}
@@ -921,7 +921,17 @@ bool TopgunEngine_v1_2::refreshTextObjectBitmap(uint16 handle) {
 }
 
 uint16 TopgunEngine_v1_2::textBufferSize() const {
+	if (_version >= kVersionV2_0_7)
+		return TG_TEXT_V2_0_7_TEXT_SIZE;
+
 	return is32Bit() ? TG_TEXT_V2_0_6_TEXT_SIZE : TG_TEXT_V1_2_TEXT_SIZE;
+}
+
+uint16 TopgunEngine_v1_2::textSpriteCount() const {
+	if (_version >= kVersionV2_0_7)
+		return TG_TEXT_V2_0_7_NUM_SPRITES;
+
+	return TG_TEXT_V1_2_NUM_SPRITES;
 }
 
 bool TopgunEngine_v1_2::beginTextEdit(const byte *record) {
@@ -950,8 +960,12 @@ bool TopgunEngine_v1_2::beginTextEdit(const byte *record) {
 
 	memcpy(object->edit, record, editSize);
 
-	if (object->edit[maxLengthOffset] == 0)
+	if (_version >= kVersionV2_0_7) {
+		if (READ_LE_UINT16(object->edit + maxLengthOffset) == 0)
+			WRITE_LE_UINT16(object->edit + maxLengthOffset, TG_TEXT_V2_0_7_DEFAULT_MAX_LENGTH);
+	} else if (object->edit[maxLengthOffset] == 0) {
 		object->edit[maxLengthOffset] = defaultMaxLength;
+	}
 
 	if (_version >= kVersionV1_2_3_2)
 		Common::strlcpy(_textEditUndo, object->text, textBufferSize());
@@ -1034,22 +1048,19 @@ bool TopgunEngine_v1_2::endTextEdit(uint16 handle, bool cancel) {
 		scriptOffset = TG_TEXT_V2_0_EDIT_SCRIPT;
 	}
 
-	uint16 slotSize = TG_HOST_V1_2_STRING_SLOT_SIZE;
-
 	if (is32Bit()) {
 		stringOffset = TG_TEXT_V2_0_6_EDIT_STRING;
 		scriptOffset = TG_TEXT_V2_0_6_EDIT_SCRIPT;
-		slotSize = TG_HOST_V2_0_6_STRING_SLOT_SIZE;
 	}
 
 	int32 stringId = readResourceField(object->edit + stringOffset);
 
 	char *destination = nullptr;
-	if ((stringId & TG_HOST_V1_2_STRING_ID_CONSTANT) == 0)
+	if (!isConstantString(stringId))
 		destination = getStringFromId(stringId);
 
 	if (destination)
-		Common::strlcpy(destination, object->text, slotSize);
+		Common::strlcpy(destination, object->text, stringSlotSize());
 
 	uint16 accepted = 0;
 	if (_version >= kVersionV2_0)
@@ -1154,6 +1165,9 @@ bool TopgunEngine_v1_2::textEditAppendChar(uint16 handle, byte character) {
 			numeric = (object->edit[TG_TEXT_V2_0_6_EDIT_NUMERIC] != 0);
 		}
 
+		if (_version >= kVersionV2_0_7)
+			numeric = (object->edit[TG_TEXT_V2_0_7_EDIT_NUMERIC] != 0);
+
 		if (numeric && (value < '0' || value > '9')) {
 			warning("textEditBeep UNIMPLEMENTED");
 			return false;
@@ -1168,7 +1182,11 @@ bool TopgunEngine_v1_2::textEditAppendChar(uint16 handle, byte character) {
 
 		uint16 position = length - 1;
 
-		if ((int16)object->edit[maxLengthOffset] <= (int16)position) {
+		int32 maxLength = (int16)object->edit[maxLengthOffset];
+		if (_version >= kVersionV2_0_7)
+			maxLength = READ_LE_UINT16(object->edit + maxLengthOffset);
+
+		if (maxLength <= (int16)position) {
 			warning("textEditBeep UNIMPLEMENTED");
 			return false;
 		}

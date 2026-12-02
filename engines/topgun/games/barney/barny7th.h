@@ -282,7 +282,7 @@ struct BarnyWindow {
 };
 
 struct Barny7thContext {
-	~Barny7thContext() {
+	virtual ~Barny7thContext() {
 		for (uint32 i = 0; i < windows.size(); i++)
 			delete windows[i];
 	}
@@ -321,18 +321,24 @@ public:
 	int findFunction(const Common::String &name) const override;
 	int32 callFunction(int function, const int32 *arguments, uint32 count) override;
 
-private:
+protected:
 	PluginServices32 *_host;
 	Barny7thContext *_context = nullptr;
 	Common::Array<Barny7thContext *> _retiredContexts;
 	int32 _lastHandle = 0;
 	uint32 _callDepth = 0;
 
+	// Function table
+	virtual int functionCount() const;
+	virtual const char *functionName(int function) const;
+	virtual uint32 expectedArgumentCount(int function) const;
+	virtual int32 runFunction(int function, const int32 *values);
+
 	// Lifecycle
-	int32 runFunction(int function, const int32 *values);
+	virtual Barny7thContext *createContext();
 	void retirePluginContext();
 	void deleteRetiredContexts();
-	bool initPluginContext();
+	virtual bool initPluginContext();
 	void freePluginContext();
 	bool pluginSubsystemsInit();
 	void pluginSubsystemsFree();
@@ -379,8 +385,8 @@ private:
 	BarnyRandomList *findRandomList(int32 handle);
 
 	// Window system
-	bool windowSystemInit();
-	void windowSystemFree();
+	virtual bool windowSystemInit();
+	virtual void windowSystemFree();
 	BarnyWindow *windowCreate(BarnyWindow *parent, int32 sprite, uint32 type, uint32 flags, int32 id, int32 script, int32 level,
 			uint32 extraCount, BarnyWindowProcedure procedure);
 	void windowRemove(BarnyWindow *window);
@@ -398,7 +404,7 @@ private:
 	int32 windowSetSpriteId(BarnyWindow *window, int32 sprite, uint32 flags);
 	void windowReleaseState(BarnyWindow *window);
 	bool windowActivateNext(BarnyWindow *window);
-	bool windowActivate(BarnyWindow *window, bool moveFocus);
+	virtual bool windowActivate(BarnyWindow *window, bool moveFocus);
 	BarnyWindow *windowMoveFocus(BarnyWindow *window);
 	BarnyWindow *windowSetFocus(BarnyWindow *window);
 	BarnyWindow *windowGetFocus() const;
@@ -453,7 +459,7 @@ private:
 	int32 scriptShow(int32 window, int32 show);
 	int32 scriptSystemBeep(uint32 type);
 	int32 scriptRedraw(int32 window, int32 recurse);
-	int32 scriptUpdateBrowse();
+	virtual int32 scriptUpdateBrowse();
 
 	// Controls
 	int32 scriptCreateControl(int32 parent, int32 sprite, uint32 type, uint32 flags, int32 id, int32 mnemonic, uint32 extraCount);
@@ -506,9 +512,11 @@ private:
 	void menuDraw(BarnyWindow *window);
 
 	// Input
-	int32 scriptCtrlMouse(int32 event);
-	int32 scriptCtrlBrowse(int32 sprite, int32 entering);
-	int32 scriptCtrlKeyboard(int32 down, int32 key);
+	virtual int32 scriptCtrlMouse(int32 event);
+	bool windowMouseDown();
+	virtual int32 scriptCtrlBrowse(int32 sprite, int32 entering);
+	bool windowBrowse(BarnyWindow *window, int32 entering);
+	virtual int32 scriptCtrlKeyboard(int32 down, int32 key);
 
 	// Cursors
 	bool cursorStackInit();
@@ -534,10 +542,10 @@ private:
 	int32 carryWndProc(uint32 message, int32 argument);
 
 	// Hot rectangles
-	bool hotRectListInit();
+	virtual bool hotRectListInit();
 	void hotRectListFree();
-	int32 scriptCreateRect(int32 left, int32 top, int32 right, int32 bottom, uint32 flags, int32 id, int32 script, int32 priority);
-	int32 scriptDestroyRect(int32 handle);
+	virtual int32 scriptCreateRect(int32 left, int32 top, int32 right, int32 bottom, uint32 flags, int32 id, int32 script, int32 priority);
+	virtual int32 scriptDestroyRect(int32 handle);
 	int32 hotRectNotifyScript(const BarnyHotRect &rect, int32 code, int32 first, int32 second);
 	int32 scriptDestroyRectRect(int32 left, int32 top, int32 right, int32 bottom);
 	BarnyHotRect *hotRectFindByRect(int32 left, int32 top, int32 right, int32 bottom);
@@ -548,7 +556,7 @@ private:
 	void hotRectOnBrowse(int32 sprite);
 	void hotRectMouseDown();
 	void hotRectMouseUp();
-	void hotRectTrackMouse();
+	virtual void hotRectTrackMouse();
 	BarnyHotRect *findHotRect(int32 handle);
 };
 

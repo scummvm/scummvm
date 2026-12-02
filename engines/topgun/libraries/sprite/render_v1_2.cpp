@@ -465,12 +465,14 @@ bool SpriteLibrary_v1_2::renderRect(const Common::Rect32 &rect) {
 	if (_engine->_version >= kVersionV1_2_7_1 && _engine->_version <= kVersionV1_2_11 && _rubberBandActive)
 		rubberBandRepaint(visible);
 
-	if (_scrollSurface)
-		blitOpaqueRect(_composeBuffer, _scrollSurface, width, height, 0, 0, _engine->wrapCoordinate(visible.left + _scrollX), _engine->wrapCoordinate(visible.top + _scrollY), 0);
-	else if (_backgroundBitmap)
-		blitOpaqueRect(_composeBuffer, _backgroundBitmap, width, height, 0, 0, _engine->wrapCoordinate(visible.left - _scrollPosX + _scrollX), _engine->wrapCoordinate(visible.top - _scrollPosY + _scrollY), 0);
-	else if (_fillColor != TG_SPR_V1_2_FILL_NONE)
-		fillBitmapByte(_composeBuffer, 0, 0, width, height, _fillColor);
+	if (!_noComposeBackground) {
+		if (_scrollSurface)
+			blitOpaqueRect(_composeBuffer, _scrollSurface, width, height, 0, 0, _engine->wrapCoordinate(visible.left + _scrollX), _engine->wrapCoordinate(visible.top + _scrollY), 0);
+		else if (_backgroundBitmap)
+			blitOpaqueRect(_composeBuffer, _backgroundBitmap, width, height, 0, 0, _engine->wrapCoordinate(visible.left - _scrollPosX + _scrollX), _engine->wrapCoordinate(visible.top - _scrollPosY + _scrollY), 0);
+		else if (_fillColor != TG_SPR_V1_2_FILL_NONE)
+			fillBitmapByte(_composeBuffer, 0, 0, width, height, _fillColor);
+	}
 
 	compositeSpritesInRect(visible);
 	blitSpriteToScreen(visible.left, visible.top, _composeBuffer);

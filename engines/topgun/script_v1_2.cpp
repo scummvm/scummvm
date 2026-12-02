@@ -141,6 +141,15 @@ bool TopgunEngine_v1_2::runScriptBytecodeLoop(int32 scriptId) {
 	return result;
 }
 
+uint16 TopgunEngine_v1_2::scriptOpcode(const byte *record) const {
+	uint16 opcode = READ_LE_UINT16(record);
+
+	if (_version >= kVersionV2_0_7 && opcode >= TG_SCRIPT_V2_0_7_FIRST_SHIFTED_OPCODE)
+		opcode--;
+
+	return opcode;
+}
+
 bool TopgunEngine_v1_2::executeScriptOp(byte *ip, int32 *advance) {
 	bool result = true;
 	int32 size = 0;

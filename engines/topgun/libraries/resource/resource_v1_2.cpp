@@ -1098,7 +1098,7 @@ void ResourceLibrary_v1_2::notifyHost(uint16 message, ResourceFile *file) {
 		engine()->resourceSendMessage(file->notifyWindow, message);
 }
 
-const char *ResourceLibrary_v1_2::resGetConstStr(uint16 file, uint16 offset) {
+const char *ResourceLibrary_v1_2::resGetConstStr(uint16 file, uint32 offset) {
 	ResourceFile *record = findFile(file, "resGetConstStr");
 	if (!record)
 		return nullptr;
@@ -1112,7 +1112,7 @@ const char *ResourceLibrary_v1_2::resGetConstStr(uint16 file, uint16 offset) {
 	return (const char *)record->stringPool + offset;
 }
 
-uint32 ResourceLibrary_v1_2::resGetConstStrRoom(uint16 file, uint16 offset) {
+uint32 ResourceLibrary_v1_2::resGetConstStrRoom(uint16 file, uint32 offset) {
 	ResourceFile *record = findFile(file, "resGetConstStrRoom");
 	if (!record || !record->stringPool || record->stringPoolSize <= offset)
 		return 0;
@@ -2127,7 +2127,7 @@ int32 ResourceLibrary_v1_2_4::resCountResources(uint16 file, int32 *outCount) {
 	return record->entryCount;
 }
 
-const char *ResourceLibrary_v1_2_4::resGetConstStr(uint16 file, uint16 offset) {
+const char *ResourceLibrary_v1_2_4::resGetConstStr(uint16 file, uint32 offset) {
 	ResourceFile *record = findFile(file, "resGetConstStr");
 	if (!record)
 		return nullptr;
@@ -2141,7 +2141,7 @@ const char *ResourceLibrary_v1_2_4::resGetConstStr(uint16 file, uint16 offset) {
 	return (const char *)record->stringPool + offset;
 }
 
-uint32 ResourceLibrary_v1_2_4::resGetConstStrRoom(uint16 file, uint16 offset) {
+uint32 ResourceLibrary_v1_2_4::resGetConstStrRoom(uint16 file, uint32 offset) {
 	ResourceFile *record = findFile(file, "resGetConstStrRoom");
 	if (!record || !record->stringPool || keySize(record, TG_RES_V1_2_3_1_KEY_STRINGS) <= offset)
 		return 0;
@@ -2325,6 +2325,14 @@ void ResourceLibrary_v1_2_4::resCacheSegment(uint16 file, uint16 segment) {
 }
 
 void ResourceLibrary_v1_2_4::resDeleteSegment(uint16 file, uint16 segment) {
+}
+
+void ResourceLibrary_v1_2_4::resCloseSegments(uint16 file) {
+	ResourceFile *record = findFile(file, "resCloseSegments");
+	if (!record)
+		return;
+
+	closeSegmentFiles(record);
 }
 
 uint32 ResourceLibrary_v1_2_4::resGetOffset(uint16 file, int32 index) {

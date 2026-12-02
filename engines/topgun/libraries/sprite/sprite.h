@@ -102,6 +102,8 @@ public:
 	bool spriteFadePalette(uint16 mult, uint16 divisor, uint16 first, uint16 count);
 	void spriteDibFree(byte *bitmap);
 	int32 spriteGetId(uint16 sprite);
+	uint16 spriteGetNumSprites() const;
+	uint16 spriteGetSprite(uint32 index) const;
 	void spriteGetInfo(uint16 sprite, SpriteInfo &info);
 	void spriteGetPalette(byte *destination, uint16 first, uint16 count);
 	virtual void spriteHide(uint16 sprite, bool refresh);

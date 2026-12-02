@@ -660,10 +660,18 @@ static const uint16 kBuiltinCodesV2_0[] = {
 	222, 128,  14,  81,  15,  57,  58,  99, 100,   0,   0,   0,   0, 209,   0,   3,
 	 50,  68, 154,   0,   0, 156,   0, 237, 238, 239, 240, 241, 242, 243, 244, 245,
 	246,   0, 247, 248, 249, 155, 250, 156, 251, 251, 252, 251, 253, 254, 255, 256,
-	257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271
+	257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271,
+	272, 273, 274
 };
 
 void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
+	if (_version >= kVersionV2_0_7) {
+		if (code == TG_SCRIPT_V2_0_7_NO_COMPOSE_BUILTIN)
+			code = TG_SCRIPT_V2_0_7_FIRST_NEW_BUILTIN_CODE;
+		else if (code >= TG_SCRIPT_V2_0_7_FIRST_SHIFTED_BUILTIN && code <= TG_SCRIPT_V2_0_7_LAST_SHIFTED_BUILTIN)
+			code--;
+	}
+
 	uint16 libraryCode = code;
 
 	if (_version >= kVersionV2_0) {
@@ -676,6 +684,8 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 			numCodes = TG_SCRIPT_V2_0_6_FIRST_NEW_BUILTIN_CODE;
 		else if (_version < kVersionV2_0_5)
 			numCodes = TG_SCRIPT_V2_0_5_FIRST_NEW_BUILTIN_CODE;
+		else if (_version < kVersionV2_0_7)
+			numCodes = TG_SCRIPT_V2_0_7_FIRST_NEW_BUILTIN_CODE;
 
 		if (code >= numCodes)
 			return;
@@ -1509,9 +1519,9 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		_expressionStackPointer--;
 		int32 index = wrapValue(_expressionStack[_expressionStackPointer]);
 		_expressionStackPointer--;
-		uint16 id = _expressionStack[_expressionStackPointer];
+		int32 id = _expressionStack[_expressionStackPointer];
 
-		if ((id & TG_HOST_V1_2_STRING_ID_CONSTANT) != 0)
+		if (isConstantString(id))
 			break;
 
 		char *text = getStringFromId(id);
@@ -1519,7 +1529,9 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 			break;
 
 		uint32 maximumIndex = TG_BUILTIN_V1_2_4_MAX_STRING_INDEX;
-		if (is32Bit())
+		if (_version >= kVersionV2_0_7)
+			maximumIndex = TG_BUILTIN_V2_0_7_MAX_STRING_INDEX;
+		else if (is32Bit())
 			maximumIndex = TG_BUILTIN_V2_0_6_MAX_STRING_INDEX;
 
 		if ((uint32)index >= maximumIndex)
@@ -1535,12 +1547,9 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		int32 result = 0;
 
 		if (text) {
-			char copy[TG_HOST_V2_0_6_STRING_SLOT_SIZE];
-			uint32 size = TG_HOST_V1_2_STRING_SLOT_SIZE;
-			if (is32Bit())
-				size = TG_HOST_V2_0_6_STRING_SLOT_SIZE;
+			char copy[TG_HOST_V2_0_7_STRING_SLOT_SIZE];
 
-			Common::strlcpy(copy, text, size);
+			Common::strlcpy(copy, text, stringSlotSize());
 
 			if (is32Bit())
 				result = (int32)parseIniInteger(copy);
@@ -1995,9 +2004,9 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		}
 
 		_expressionStackPointer--;
-		uint16 id = _expressionStack[_expressionStackPointer];
+		int32 id = _expressionStack[_expressionStackPointer];
 
-		if ((id & TG_HOST_V1_2_STRING_ID_CONSTANT) != 0)
+		if (isConstantString(id))
 			break;
 
 		char *text = getStringFromId(id);
@@ -2047,9 +2056,9 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 				warning("TopgunEngine_v1_2_4::evaluateBuiltinFunction(): hiding the main window is not supported");
 		} else if (_version >= kVersionV1_2_7_3) {
 			_expressionStackPointer--;
-			uint16 id = _expressionStack[_expressionStackPointer];
+			int32 id = _expressionStack[_expressionStackPointer];
 
-			if ((id & TG_HOST_V1_2_STRING_ID_CONSTANT) != 0)
+			if (isConstantString(id))
 				break;
 
 			char *text = getStringFromId(id);
@@ -2114,14 +2123,14 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		}
 
 		_expressionStackPointer -= 3;
-		uint16 id = _expressionStack[_expressionStackPointer + 2];
+		int32 id = _expressionStack[_expressionStackPointer + 2];
 
 		if (is32Bit()) {
 			const char *key = getStringFromId(_expressionStack[_expressionStackPointer]);
 			const char *valueName = getStringFromId(_expressionStack[_expressionStackPointer + 1]);
 			char *destination = nullptr;
 
-			if ((id & TG_HOST_V1_2_STRING_ID_CONSTANT) == 0)
+			if (!isConstantString(id))
 				destination = getStringFromId(id);
 
 			registryReadString(TG_REGISTRY_V2_0_6_COMPANY_KEY, key, valueName, destination, obfuscation);
@@ -2132,7 +2141,7 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 			break;
 
 		// Constant strings are left alone
-		if ((id & TG_HOST_V1_2_STRING_ID_CONSTANT) != 0)
+		if (isConstantString(id))
 			break;
 
 		char *text = getStringFromId(id);
@@ -3605,7 +3614,7 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		_expressionStackPointer--;
 		const char *source = getStringFromId(_expressionStack[_expressionStackPointer]);
 		_expressionStackPointer--;
-		uint16 id = _expressionStack[_expressionStackPointer];
+		int32 id = _expressionStack[_expressionStackPointer];
 		char *destination = getStringFromId(id);
 
 		if (!destination || !source)
@@ -3645,7 +3654,7 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		_expressionStackPointer--;
 		const char *source = getStringFromId(_expressionStack[_expressionStackPointer]);
 		_expressionStackPointer--;
-		uint16 id = _expressionStack[_expressionStackPointer];
+		int32 id = _expressionStack[_expressionStackPointer];
 		char *destination = getStringFromId(id);
 
 		if (!destination || !source || (code == 245 && limit == 0))
@@ -3672,9 +3681,9 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 			break;
 
 		_expressionStackPointer--;
-		uint16 id = _expressionStack[_expressionStackPointer];
+		int32 id = _expressionStack[_expressionStackPointer];
 
-		if ((id & TG_HOST_V1_2_STRING_ID_CONSTANT) != 0)
+		if (isConstantString(id))
 			break;
 
 		char *destination = getStringFromId(id);
@@ -3792,7 +3801,7 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		} else if (libraryCode == TG_BUILTIN_V2_0_6_REGISTRY_STRING_CODE) {
 			char *destination = nullptr;
 
-			if ((data & TG_HOST_V1_2_STRING_ID_CONSTANT) == 0)
+			if (!isConstantString(data))
 				destination = getStringFromId(data);
 
 			registryReadString(subKey, key, valueName, destination, obfuscation);
@@ -3873,9 +3882,9 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		} else if (code == 254) {
 			iniWriteInt(obfuscation, value, key, section);
 		} else if (code == 255) {
-			iniReadString(obfuscation, (uint16)value, key, section);
+			iniReadString(obfuscation, value, key, section);
 		} else {
-			iniWriteStringEncoded(obfuscation, (uint16)value, key, section);
+			iniWriteStringEncoded(obfuscation, value, key, section);
 		}
 
 		break;
@@ -3931,10 +3940,10 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 			break;
 
 		_expressionStackPointer--;
-		uint16 id = _expressionStack[_expressionStackPointer];
+		int32 id = _expressionStack[_expressionStackPointer];
 		const char *name = nullptr;
 
-		if ((id & TG_HOST_V1_2_STRING_ID_CONSTANT) == 0)
+		if (!isConstantString(id))
 			name = getStringFromId(id);
 
 		bool found = (name && name[0] != '\0' && Common::File::exists(Common::Path(name, '\\')));
@@ -4129,6 +4138,60 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 
 		break;
 	}
+
+	case 272:
+		if (_version < kVersionV2_0_7)
+			break;
+
+		_expressionStackPointer--;
+		spriteLib()->spriteSetNoComposeBackground(_expressionStack[_expressionStackPointer] != 0);
+		break;
+
+	case 273: {
+		if (_version < kVersionV2_0_7)
+			break;
+
+		_expressionStackPointer--;
+		int32 source = _expressionStack[_expressionStackPointer];
+		_expressionStackPointer--;
+		int32 sprite = _expressionStack[_expressionStackPointer];
+		uint16 sourceType = resourceLib()->resGetType(_file, source);
+
+		if ((sourceType != kResV2_0_1Bitmap && sourceType != kResV2_0_1Text) || resourceLib()->resGetType(_file, sprite) != spriteType)
+			break;
+
+		if (!validateAndGetResourceByType(sprite, spriteType))
+			break;
+
+		if (!isRecordIndexValid(sprite, "evaluateBuiltinFunction") || !isRecordIndexValid(source, "evaluateBuiltinFunction"))
+			break;
+
+		if (sourceType == kResV2_0_1Text && _records[source].data == nullptr) {
+			if (!validateAndGetResourceByType(source, kResV2_0_1Text))
+				break;
+
+			if (!refreshTextObjectBitmap(_records[source].object))
+				break;
+		}
+
+		byte *bitmap = _records[source].data;
+		if (!bitmap) {
+			warning("TopgunEngine_v1_2_4::evaluateBuiltinFunction(): the resource %d has no bitmap to append", source);
+			break;
+		}
+
+		_records[source].refCount++;
+
+		CelReference cel(bitmap, readResourceField(bitmap + TG_HOST_V2_0_6_BITMAP_RESOURCE_ID));
+		spriteLib()->spriteAppendBitmaps(_records[sprite].handle, &cel, 1);
+		break;
+	}
+
+	case 274:
+		if (_version >= kVersionV2_0_7)
+			resourceLib()->resCloseSegments(_file);
+
+		break;
 
 	default:
 		break;

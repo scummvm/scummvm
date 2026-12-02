@@ -321,6 +321,14 @@ bool TopgunEngine_v1_2_4::rtStartup(bool runChecks) {
 		return runStartup("Barney", container);
 	}
 
+	if (getGameId() == "meaningoflife") {
+		addGameSubDirectory("Bin");
+		addGameSubDirectory("Resource");
+		addGameSubDirectory("Clips");
+		addGameSubDirectory("Program");
+		return runStartup("The Meaning Of Life", "MOL.BIN");
+	}
+
 	return runStartup("Battle Beast", "BEAST.BIN");
 }
 

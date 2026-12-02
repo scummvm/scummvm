@@ -741,6 +741,20 @@ bool TopgunEngine_v1_2_4::enqueuePostedScriptRun(int32 script, int32 argument1, 
 	return true;
 }
 
+bool TopgunEngine_v1_2_4::enqueuePostedRecord(const byte *record) {
+	if (_numPostedScriptRuns >= TG_SCRIPT_V1_2_4_MAX_POSTED_RUNS) {
+		if (_debugMode)
+			return fatalError(112, "Internal program error: Too many run messages.");
+
+		return showFatalErrorCodeBox(1004);
+	}
+
+	memcpy(_postedRuns + TG_SCRIPT_V2_0_6_POSTED_RUN_SIZE * _numPostedScriptRuns, record, TG_SCRIPT_V2_0_6_POSTED_RUN_SIZE);
+	_numPostedScriptRuns++;
+
+	return true;
+}
+
 void TopgunEngine_v1_2_4::servicePostedRunQueue() {
 	uint16 index = 0;
 

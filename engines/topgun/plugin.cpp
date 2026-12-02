@@ -40,6 +40,15 @@
 #include "topgun/games/barney/toy7th.h"
 #include "topgun/games/battle/battle.h"
 #include "topgun/games/battledemo/battledemo.h"
+#include "topgun/games/mol/canvas.h"
+#include "topgun/games/mol/eventmgr.h"
+#include "topgun/games/mol/linmgr.h"
+#include "topgun/games/mol/mol7th.h"
+#include "topgun/games/mol/molfileio.h"
+#include "topgun/games/mol/smacker.h"
+#include "topgun/games/mol/waveplay.h"
+#include "topgun/games/mol/window7th.h"
+#include "topgun/games/mol/ydkj.h"
 #include "topgun/games/reading/readbook.h"
 #include "topgun/games/reading/readdb.h"
 #include "topgun/games/reading/readdbfg.h"
@@ -67,9 +76,32 @@ struct MmioFile {
 	MmioFile() : open(false), writable(false), modified(false), position(0) {}
 };
 
+class MmioFiles {
+public:
+	MmioFiles(const Common::String &savePrefix, const Common::String &otherReleases) : _savePrefix(savePrefix), _otherReleases(otherReleases) {}
+	~MmioFiles();
+
+	uint32 open(const char *name, uint32 flags);
+	uint32 close(uint32 handle);
+	int32 read(uint32 handle, byte *buffer, int32 count);
+	int32 write(uint32 handle, const byte *buffer, int32 count);
+	int32 seek(uint32 handle, int32 offset, int origin);
+	bool rename(const char *oldName, const char *newName);
+	Common::StringArray listSaveFiles(const Common::String &pattern);
+	bool isSaveFile(const Common::String &fileName);
+
+private:
+	MmioFile *findFile(uint32 handle);
+	Common::String lastComponent(const char *name) const;
+
+	Common::String _savePrefix;
+	Common::String _otherReleases;
+	Common::Array<MmioFile> _files;
+};
+
 class EnginePluginHost : public PluginHost {
 public:
-	EnginePluginHost(TopgunEngine_v1_2 *engine) : _engine(engine) {}
+	EnginePluginHost(TopgunEngine_v1_2 *engine) : _engine(engine), _files(engine->getPluginSaveFileName(Common::String()), engine->getGameId() + "-") {}
 	~EnginePluginHost() override;
 
 	uint16 *variableTable() override;
@@ -138,16 +170,14 @@ public:
 	void repostMessage(uint16 message, uint16 wParam, uint16 lParamLow, uint16 lParamHigh) override;
 
 private:
-	MmioFile *findFile(uint16 handle);
-
 	TopgunEngine_v1_2 *_engine;
-	Common::Array<MmioFile> _files;
+	MmioFiles _files;
 	Common::Array<Common::Array<byte> *> _globalBlocks;
 };
 
 class EnginePluginHost32 : public PluginServices32 {
 public:
-	EnginePluginHost32(TopgunEngine_v1_2_4 *engine) : _engine(engine) {}
+	EnginePluginHost32(TopgunEngine_v1_2_4 *engine) : _engine(engine), _files(engine->getPluginSaveFileName(Common::String()), engine->getGameId() + "-") {}
 
 	MidiSequencer *audioOpenMidiDevice(bool &remapDrums) override;
 	uint32 audioGetWaveVolume() override;
@@ -173,7 +203,10 @@ public:
 	void runScript(int32 script, int32 argument1, int32 argument2) override;
 	int32 runMessage(int32 script, const int32 *arguments, uint32 count) override;
 	bool postScript(int32 script, int32 argument1, int32 argument2) override;
-	const char *getString(int32 id) override;
+	bool postMessage(int32 script, const int32 *arguments, uint32 count) override;
+	char *getString(int32 id) override;
+	char *getVariableString(int32 id) override;
+	uint32 getStringRoom(int32 id) override;
 	void setString(int32 id, const char *text) override;
 	bool setText(int32 id, const char *text) override;
 	bool loadResource(int32 id) override;
@@ -194,7 +227,13 @@ public:
 	int runModalDialog(GUI::Dialog &dialog) override;
 	void serviceModalDialog() override;
 	const uint32 *variableTable() override;
+	int32 readAddress(int32 address) override;
+	void writeAddress(int32 address, int32 value) override;
+	int32 *variableCells(int32 address, uint32 &count) override;
 	int32 getResourceType(int32 id) override;
+	bool isResourceLoaded(int32 id) override;
+	bool setQueue(int32 sprite, int32 queue, bool hide) override;
+	bool spriteTransfer(int32 source, int32 destination, int32 queue, bool deleteSource) override;
 	int32 copyResource(int32 id) override;
 	void deleteResource(int32 id) override;
 	void resourceSetLevel(int32 id, int32 level) override;
@@ -214,9 +253,30 @@ public:
 	bool spriteIsVisible(uint16 sprite) override;
 	void spritePause(uint16 sprite, bool pause) override;
 	void spriteSetPickMode(uint16 sprite, uint16 wholeBox, uint16 pickMode) override;
+	uint16 spritePicked(int32 x, int32 y) override;
+	int32 spriteGetId(uint16 sprite) override;
+	int32 spriteGetLevel(uint16 sprite) override;
+	void spriteSetLevel(uint16 sprite, int32 level) override;
+	Common::Point32 spriteGetAuxiliaryScrollPos() override;
+	uint32 spriteGetNumSprites() override;
+	uint16 spriteGetSprite(uint32 index) override;
+	void spritePaint(uint16 sprite) override;
+	byte *spriteDibCreate(int32 width, int32 height) override;
+	void spriteDibCopy(byte *destination, const byte *source, int32 width, int32 height, int32 destinationX, int32 destinationY, int32 sourceX, int32 sourceY) override;
+	void spriteReplaceBitmap(uint16 sprite, byte *oldBitmap, byte *newBitmap) override;
+	const char *getSceneName() override;
+	Common::String getSignonPath() override;
 	bool saveFileExists(const Common::String &fileName) override;
 	Common::OutSaveFile *openSaveFile(const Common::String &fileName) override;
 	void loadSaveProfile(const Common::String &fileName, Common::INIFile &profile) override;
+	uint32 mmioOpen(const char *name, uint32 flags) override;
+	uint32 mmioClose(uint32 handle) override;
+	int32 mmioRead(uint32 handle, byte *buffer, int32 count) override;
+	int32 mmioWrite(uint32 handle, const byte *buffer, int32 count) override;
+	int32 mmioSeek(uint32 handle, int32 offset, int origin) override;
+	bool mmioRename(const char *oldName, const char *newName) override;
+	Common::StringArray listSaveFiles(const Common::String &pattern) override;
+	bool isSaveFile(const Common::String &fileName) override;
 	bool registryReadBinary(const char *key, const char *valueName, Common::Array<byte> &data) override;
 	void registryWriteBinary(const char *key, const char *valueName, const byte *data, uint32 size) override;
 	void registryDeleteValue(const char *key, const char *valueName) override;
@@ -227,7 +287,10 @@ public:
 	void registryWriteString(const char *key, const char *valueName, const char *value) override;
 
 private:
+	void buildRunRecord(byte *record, int32 script, const int32 *arguments, uint32 count) const;
+
 	TopgunEngine_v1_2_4 *_engine;
+	MmioFiles _files;
 	uint32 _windowWidth = 0;
 	uint32 _windowHeight = 0;
 	bool _windowZoomed = false;
@@ -365,6 +428,15 @@ void EnginePluginHost32::runScript(int32 script, int32 argument1, int32 argument
 	static_cast<TopgunEngine_v2_0 *>(_engine)->callScriptWithArguments(record);
 }
 
+void EnginePluginHost32::buildRunRecord(byte *record, int32 script, const int32 *arguments, uint32 count) const {
+	WRITE_LE_UINT32(record + 2, (uint32)script);
+	record[TG_SCRIPT_V2_0_6_CALL_FRAME_SLOTS] = TG_SCRIPT_V2_0_HOST_FRAME_SLOTS;
+	record[TG_SCRIPT_V2_0_6_CALL_COUNT] = (byte)count;
+
+	for (uint32 i = 0; i < count; i++)
+		WRITE_LE_UINT32(record + TG_SCRIPT_V2_0_6_CALL_HEADER_SIZE + 4 * i, (uint32)arguments[i]);
+}
+
 int32 EnginePluginHost32::runMessage(int32 script, const int32 *arguments, uint32 count) {
 	byte record[TG_SCRIPT_V2_0_6_POSTED_RUN_SIZE] = {};
 
@@ -373,12 +445,7 @@ int32 EnginePluginHost32::runMessage(int32 script, const int32 *arguments, uint3
 		count = TG_SCRIPT_V2_0_6_CALL_MAX_ARGUMENTS;
 	}
 
-	WRITE_LE_UINT32(record + 2, (uint32)script);
-	record[TG_SCRIPT_V2_0_6_CALL_FRAME_SLOTS] = TG_SCRIPT_V2_0_HOST_FRAME_SLOTS;
-	record[TG_SCRIPT_V2_0_6_CALL_COUNT] = (byte)count;
-
-	for (uint32 i = 0; i < count; i++)
-		WRITE_LE_UINT32(record + TG_SCRIPT_V2_0_6_CALL_HEADER_SIZE + 4 * i, (uint32)arguments[i]);
+	buildRunRecord(record, script, arguments, count);
 
 	_engine->_scriptResult = 1;
 	static_cast<TopgunEngine_v2_0 *>(_engine)->callScriptWithArguments(record);
@@ -390,8 +457,35 @@ bool EnginePluginHost32::postScript(int32 script, int32 argument1, int32 argumen
 	return _engine->enqueuePostedScriptRun(script, argument1, argument2);
 }
 
-const char *EnginePluginHost32::getString(int32 id) {
-	return _engine->getStringFromId((uint16)id);
+bool EnginePluginHost32::postMessage(int32 script, const int32 *arguments, uint32 count) {
+	byte record[TG_SCRIPT_V2_0_6_POSTED_RUN_SIZE] = {};
+
+	if (count > TG_SCRIPT_V2_0_6_CALL_MAX_ARGUMENTS) {
+		warning("EnginePluginHost32::postMessage(): %u arguments are too many", count);
+		count = TG_SCRIPT_V2_0_6_CALL_MAX_ARGUMENTS;
+	}
+
+	buildRunRecord(record, script, arguments, count);
+
+	return _engine->enqueuePostedRecord(record);
+}
+
+char *EnginePluginHost32::getString(int32 id) {
+	return _engine->getStringFromId(id);
+}
+
+char *EnginePluginHost32::getVariableString(int32 id) {
+	if (id == 0 || _engine->isConstantString(id))
+		return nullptr;
+
+	return _engine->getStringFromId(id);
+}
+
+uint32 EnginePluginHost32::getStringRoom(int32 id) {
+	if (!_engine->getStringFromId(id))
+		return 0;
+
+	return _engine->getStringRoom(id);
 }
 
 void EnginePluginHost32::setString(int32 id, const char *text) {
@@ -504,8 +598,54 @@ const uint32 *EnginePluginHost32::variableTable() {
 	return _engine->_variableTable.longs;
 }
 
+int32 EnginePluginHost32::readAddress(int32 address) {
+	return _engine->readAddress(address);
+}
+
+void EnginePluginHost32::writeAddress(int32 address, int32 value) {
+	_engine->writeAddress(address, value);
+}
+
+int32 *EnginePluginHost32::variableCells(int32 address, uint32 &count) {
+	uint32 offset = (uint32)address - TG_SCRIPT_V2_0_6_TABLE_ADDRESS;
+
+	if ((offset & 3) != 0 || offset / 4 >= TG_HOST_V1_2_TABLE_SIZE) {
+		warning("EnginePluginHost32::variableCells(): address 0x%X is not inside the variable table", (uint32)address);
+		count = 0;
+		return nullptr;
+	}
+
+	uint32 index = offset / 4;
+
+	if (count > TG_HOST_V1_2_TABLE_SIZE - index) {
+		warning("EnginePluginHost32::variableCells(): %u variables from address 0x%X do not fit in the variable table", count, (uint32)address);
+		count = TG_HOST_V1_2_TABLE_SIZE - index;
+	}
+
+	return reinterpret_cast<int32 *>(&_engine->_variableTable.longs[index]);
+}
+
 int32 EnginePluginHost32::getResourceType(int32 id) {
 	return _engine->resourceLib()->resGetType(_engine->_file, id);
+}
+
+bool EnginePluginHost32::isResourceLoaded(int32 id) {
+	return _engine->isResourceObjectLoaded(id, _engine->resourceLib()->resGetType(_engine->_file, id));
+}
+
+bool EnginePluginHost32::setQueue(int32 sprite, int32 queue, bool hide) {
+	return _engine->o_setSpriteQueue(sprite, queue, hide);
+}
+
+bool EnginePluginHost32::spriteTransfer(int32 source, int32 destination, int32 queue, bool deleteSource) {
+	byte record[18] = {};
+
+	WRITE_LE_UINT32(record + 2, (uint32)source);
+	WRITE_LE_UINT32(record + 6, (uint32)destination);
+	WRITE_LE_UINT32(record + 10, (uint32)queue);
+	record[14] = deleteSource ? 1 : 0;
+
+	return _engine->o_transferSprite(record);
 }
 
 int32 EnginePluginHost32::copyResource(int32 id) {
@@ -596,6 +736,66 @@ void EnginePluginHost32::spriteSetPickMode(uint16 sprite, uint16 wholeBox, uint1
 	static_cast<SpriteLibrary_v1_2_4 *>(_engine->spriteLib())->spriteSetPickMode(sprite, wholeBox, pickMode);
 }
 
+uint16 EnginePluginHost32::spritePicked(int32 x, int32 y) {
+	return _engine->spriteLib()->spritePicked(x, y);
+}
+
+int32 EnginePluginHost32::spriteGetId(uint16 sprite) {
+	return _engine->spriteLib()->spriteGetId(sprite);
+}
+
+int32 EnginePluginHost32::spriteGetLevel(uint16 sprite) {
+	return _engine->spriteLib()->spriteGetLevel(sprite);
+}
+
+void EnginePluginHost32::spriteSetLevel(uint16 sprite, int32 level) {
+	_engine->spriteLib()->spriteSetLevel(sprite, level);
+}
+
+Common::Point32 EnginePluginHost32::spriteGetAuxiliaryScrollPos() {
+	return _engine->spriteLib()->spriteGetAuxiliaryScrollPos();
+}
+
+uint32 EnginePluginHost32::spriteGetNumSprites() {
+	return _engine->spriteLib()->spriteGetNumSprites();
+}
+
+uint16 EnginePluginHost32::spriteGetSprite(uint32 index) {
+	return _engine->spriteLib()->spriteGetSprite(index);
+}
+
+void EnginePluginHost32::spritePaint(uint16 sprite) {
+	_engine->spriteLib()->spritePaint(sprite);
+}
+
+byte *EnginePluginHost32::spriteDibCreate(int32 width, int32 height) {
+	return _engine->spriteLib()->spriteDibCreate(width, height, 0);
+}
+
+void EnginePluginHost32::spriteDibCopy(byte *destination, const byte *source, int32 width, int32 height, int32 destinationX, int32 destinationY, int32 sourceX, int32 sourceY) {
+	_engine->spriteLib()->spriteDibBlit(destination, source, width, height, destinationX, destinationY, sourceX, sourceY, 0);
+}
+
+void EnginePluginHost32::spriteReplaceBitmap(uint16 sprite, byte *oldBitmap, byte *newBitmap) {
+	CelReference oldCel(oldBitmap, READ_LE_INT32(oldBitmap + TG_HOST_V2_0_6_BITMAP_RESOURCE_ID));
+	CelReference newCel(newBitmap, READ_LE_INT32(newBitmap + TG_HOST_V2_0_6_BITMAP_RESOURCE_ID));
+
+	_engine->spriteLib()->spriteReplaceBitmap(sprite, oldCel, newCel);
+}
+
+const char *EnginePluginHost32::getSceneName() {
+	if (_engine->_currentSceneIndex >= _engine->_sceneEntries.size()) {
+		warning("EnginePluginHost32::getSceneName(): scene index %d is out of range", _engine->_currentSceneIndex);
+		return "";
+	}
+
+	return _engine->_sceneEntries[_engine->_currentSceneIndex].name;
+}
+
+Common::String EnginePluginHost32::getSignonPath() {
+	return _engine->_resourcePath.toString('\\');
+}
+
 bool EnginePluginHost32::saveFileExists(const Common::String &fileName) {
 	return g_system->getSavefileManager()->exists(_engine->getPluginSaveFileName(fileName));
 }
@@ -614,6 +814,38 @@ void EnginePluginHost32::loadSaveProfile(const Common::String &fileName, Common:
 		warning("EnginePluginHost32::loadSaveProfile(): cannot read '%s', starting with an empty profile", saveName.c_str());
 		profile.clear();
 	}
+}
+
+uint32 EnginePluginHost32::mmioOpen(const char *name, uint32 flags) {
+	return _files.open(name, flags);
+}
+
+uint32 EnginePluginHost32::mmioClose(uint32 handle) {
+	return _files.close(handle);
+}
+
+int32 EnginePluginHost32::mmioRead(uint32 handle, byte *buffer, int32 count) {
+	return _files.read(handle, buffer, count);
+}
+
+int32 EnginePluginHost32::mmioWrite(uint32 handle, const byte *buffer, int32 count) {
+	return _files.write(handle, buffer, count);
+}
+
+int32 EnginePluginHost32::mmioSeek(uint32 handle, int32 offset, int origin) {
+	return _files.seek(handle, offset, origin);
+}
+
+bool EnginePluginHost32::mmioRename(const char *oldName, const char *newName) {
+	return _files.rename(oldName, newName);
+}
+
+Common::StringArray EnginePluginHost32::listSaveFiles(const Common::String &pattern) {
+	return _files.listSaveFiles(pattern);
+}
+
+bool EnginePluginHost32::isSaveFile(const Common::String &fileName) {
+	return _files.isSaveFile(fileName);
 }
 
 bool EnginePluginHost32::registryReadBinary(const char *key, const char *valueName, Common::Array<byte> &data) {
@@ -648,12 +880,14 @@ void EnginePluginHost32::registryWriteString(const char *key, const char *valueN
 	_engine->registryWriteString(key, key, valueName, value, 0);
 }
 
-EnginePluginHost::~EnginePluginHost() {
-	for (uint16 i = 0; i < _files.size(); i++) {
+MmioFiles::~MmioFiles() {
+	for (uint32 i = 0; i < _files.size(); i++) {
 		if (_files[i].open)
-			mmioClose(i + 1);
+			close(i + 1);
 	}
+}
 
+EnginePluginHost::~EnginePluginHost() {
 	for (uint32 i = 0; i < _globalBlocks.size(); i++)
 		delete _globalBlocks[i];
 }
@@ -1176,17 +1410,49 @@ uint16 EnginePluginHost::getErrorFileHandle() {
 	return static_cast<TopgunEngine_v1_2_4 *>(_engine)->_reservedScriptWord;
 }
 
-MmioFile *EnginePluginHost::findFile(uint16 handle) {
+uint16 EnginePluginHost::mmioOpen(const char *name, uint32 flags) {
+	return (uint16)_files.open(name, flags);
+}
+
+uint16 EnginePluginHost::mmioClose(uint16 handle) {
+	return (uint16)_files.close(handle);
+}
+
+int32 EnginePluginHost::mmioRead(uint16 handle, byte *buffer, int32 count) {
+	return _files.read(handle, buffer, count);
+}
+
+int32 EnginePluginHost::mmioWrite(uint16 handle, const byte *buffer, int32 count) {
+	return _files.write(handle, buffer, count);
+}
+
+int32 EnginePluginHost::mmioSeek(uint16 handle, int32 offset, int origin) {
+	return _files.seek(handle, offset, origin);
+}
+
+Common::StringArray EnginePluginHost::listSaveFiles(const Common::String &pattern) {
+	return _files.listSaveFiles(pattern);
+}
+
+bool EnginePluginHost::isSaveFile(const Common::String &fileName) {
+	return _files.isSaveFile(fileName);
+}
+
+MmioFile *MmioFiles::findFile(uint32 handle) {
 	if (handle == 0 || handle > _files.size() || !_files[handle - 1].open)
 		return nullptr;
 
 	return &_files[handle - 1];
 }
 
-uint16 EnginePluginHost::mmioOpen(const char *name, uint32 flags) {
+Common::String MmioFiles::lastComponent(const char *name) const {
+	return Common::Path(name, '\\').getLastComponent().toString();
+}
+
+uint32 MmioFiles::open(const char *name, uint32 flags) {
 	Common::SaveFileManager *saveFileManager = g_system->getSavefileManager();
-	Common::String fileName = Common::Path(name, '\\').getLastComponent().toString();
-	Common::String saveName = _engine->getPluginSaveFileName(fileName);
+	Common::String fileName = lastComponent(name);
+	Common::String saveName = _savePrefix + fileName;
 
 	if ((flags & kMmioDelete) != 0)
 		return saveFileManager->removeSavefile(saveName) ? 1 : 0;
@@ -1218,7 +1484,7 @@ uint16 EnginePluginHost::mmioOpen(const char *name, uint32 flags) {
 		delete stream;
 	}
 
-	for (uint16 i = 0; i < _files.size(); i++) {
+	for (uint32 i = 0; i < _files.size(); i++) {
 		if (!_files[i].open) {
 			_files[i] = file;
 			return i + 1;
@@ -1229,7 +1495,7 @@ uint16 EnginePluginHost::mmioOpen(const char *name, uint32 flags) {
 	return _files.size();
 }
 
-uint16 EnginePluginHost::mmioClose(uint16 handle) {
+uint32 MmioFiles::close(uint32 handle) {
 	MmioFile *file = findFile(handle);
 	if (!file)
 		return 1;
@@ -1246,7 +1512,7 @@ uint16 EnginePluginHost::mmioClose(uint16 handle) {
 			stream->finalize();
 			delete stream;
 		} else {
-			warning("EnginePluginHost::mmioClose(): cannot write the file '%s'", file->name.c_str());
+			warning("MmioFiles::close(): cannot write the file '%s'", file->name.c_str());
 			saved = false;
 		}
 	}
@@ -1255,7 +1521,7 @@ uint16 EnginePluginHost::mmioClose(uint16 handle) {
 	return saved ? 0 : 1;
 }
 
-int32 EnginePluginHost::mmioRead(uint16 handle, byte *buffer, int32 count) {
+int32 MmioFiles::read(uint32 handle, byte *buffer, int32 count) {
 	MmioFile *file = findFile(handle);
 	if (!file)
 		return -1;
@@ -1270,7 +1536,7 @@ int32 EnginePluginHost::mmioRead(uint16 handle, byte *buffer, int32 count) {
 	return length;
 }
 
-int32 EnginePluginHost::mmioWrite(uint16 handle, const byte *buffer, int32 count) {
+int32 MmioFiles::write(uint32 handle, const byte *buffer, int32 count) {
 	MmioFile *file = findFile(handle);
 	if (!file || !file->writable)
 		return -1;
@@ -1287,7 +1553,7 @@ int32 EnginePluginHost::mmioWrite(uint16 handle, const byte *buffer, int32 count
 	return count;
 }
 
-int32 EnginePluginHost::mmioSeek(uint16 handle, int32 offset, int origin) {
+int32 MmioFiles::seek(uint32 handle, int32 offset, int origin) {
 	MmioFile *file = findFile(handle);
 	if (!file)
 		return -1;
@@ -1310,23 +1576,32 @@ int32 EnginePluginHost::mmioSeek(uint16 handle, int32 offset, int origin) {
 	return (int32)file->position;
 }
 
-Common::StringArray EnginePluginHost::listSaveFiles(const Common::String &pattern) {
-	Common::String prefix = _engine->getPluginSaveFileName(Common::String());
-	Common::String otherReleases = _engine->getGameId() + "-";
-	Common::StringArray found = g_system->getSavefileManager()->listSavefiles(prefix + pattern);
+bool MmioFiles::rename(const char *oldName, const char *newName) {
+	Common::SaveFileManager *saveFileManager = g_system->getSavefileManager();
+	Common::String oldSaveName = _savePrefix + lastComponent(oldName);
+	Common::String newSaveName = _savePrefix + lastComponent(newName);
+
+	if (!saveFileManager->exists(oldSaveName) || saveFileManager->exists(newSaveName))
+		return false;
+
+	return saveFileManager->renameSavefile(oldSaveName, newSaveName, false);
+}
+
+Common::StringArray MmioFiles::listSaveFiles(const Common::String &pattern) {
+	Common::StringArray found = g_system->getSavefileManager()->listSavefiles(_savePrefix + pattern);
 	Common::StringArray names;
 
 	for (uint32 i = 0; i < found.size(); i++) {
-		if (prefix.empty() && found[i].hasPrefixIgnoreCase(otherReleases))
+		if (_savePrefix.empty() && found[i].hasPrefixIgnoreCase(_otherReleases))
 			continue;
 
-		names.push_back(found[i].substr(prefix.size()));
+		names.push_back(found[i].substr(_savePrefix.size()));
 	}
 
 	return names;
 }
 
-bool EnginePluginHost::isSaveFile(const Common::String &fileName) {
+bool MmioFiles::isSaveFile(const Common::String &fileName) {
 	return fileName.hasSuffixIgnoreCase(".sav") || fileName.hasSuffixIgnoreCase(".sv7");
 }
 
@@ -1399,6 +1674,33 @@ Plugin32 *createPlugin32(const Common::String &name, PluginServices32 *host) {
 	if (name.equalsIgnoreCase("TOY7TH.R32"))
 		return new Toy7thPlugin(host);
 
+	if (name.equalsIgnoreCase("WIN7TH.R32"))
+		return new Window7thPlugin(host);
+
+	if (name.equalsIgnoreCase("MOL7TH.R32"))
+		return new Mol7thPlugin(host);
+
+	if (name.equalsIgnoreCase("LINMGR.R32"))
+		return new LinMgrPlugin(host);
+
+	if (name.equalsIgnoreCase("CANVAS.R32"))
+		return new CanvasPlugin(host);
+
+	if (name.equalsIgnoreCase("EVENTMGR.R32"))
+		return new EventMgrPlugin(host);
+
+	if (name.equalsIgnoreCase("FILEIO.R32"))
+		return new MolFileIoPlugin(host);
+
+	if (name.equalsIgnoreCase("WAVEPLAY.R32"))
+		return new WavePlayPlugin(host);
+
+	if (name.equalsIgnoreCase("SMACKER.R32"))
+		return new SmackerPlugin(host);
+
+	if (name.equalsIgnoreCase("YDKJ.R32"))
+		return new YdkjPlugin(host);
+
 	return nullptr;
 }
 
@@ -1410,15 +1712,14 @@ void TopgunEngine_v1_2::setStringSlot(uint32 id, const char *text) {
 	if (entry.stringCount < id)
 		return;
 
-	uint32 slotSize = TG_HOST_V1_2_STRING_SLOT_SIZE;
 	uint32 copySize = TG_PLUGIN_V1_2_4_STRING_COPY_SIZE;
 
-	if (is32Bit()) {
-		slotSize = TG_HOST_V2_0_6_STRING_SLOT_SIZE;
+	if (_version >= kVersionV2_0_7)
+		copySize = TG_SCRIPT_V2_0_7_STRING_COPY_SIZE;
+	else if (is32Bit())
 		copySize = TG_SCRIPT_V2_0_6_STRING_COPY_SIZE;
-	}
 
-	Common::strlcpy((char *)entry.strings + (id - 1) * slotSize, text, copySize);
+	Common::strlcpy((char *)entry.strings + (id - 1) * stringSlotSize(), text, copySize);
 }
 
 bool TopgunEngine_v1_2::setTextResourceString(int32 id, const char *text) {

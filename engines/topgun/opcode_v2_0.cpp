@@ -368,9 +368,11 @@ bool TopgunEngine_v2_0::o2_beginTextEdit(const byte *record) {
 		byte copy[24];
 		memcpy(copy, record, sizeof(copy));
 
-		resolveRecordOperand(copy + 2, copy[20]);
-		resolveRecordOperand(copy + 6, copy[21]);
-		resolveRecordOperand(copy + 10, copy[22]);
+		uint16 flagsOffset = (_version >= kVersionV2_0_7) ? TG_TEXT_V2_0_7_EDIT_FLAGS : TG_TEXT_V2_0_6_EDIT_FLAGS;
+
+		resolveRecordOperand(copy + 2, copy[flagsOffset]);
+		resolveRecordOperand(copy + 6, copy[flagsOffset + 1]);
+		resolveRecordOperand(copy + 10, copy[flagsOffset + 2]);
 
 		return o_beginTextEdit(copy);
 	}

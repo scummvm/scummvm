@@ -240,7 +240,10 @@ public:
 	virtual void runScript(int32 script, int32 argument1, int32 argument2) = 0;
 	virtual int32 runMessage(int32 script, const int32 *arguments, uint32 count) = 0;
 	virtual bool postScript(int32 script, int32 argument1, int32 argument2) = 0;
-	virtual const char *getString(int32 id) = 0;
+	virtual bool postMessage(int32 script, const int32 *arguments, uint32 count) = 0;
+	virtual char *getString(int32 id) = 0;
+	virtual char *getVariableString(int32 id) = 0;
+	virtual uint32 getStringRoom(int32 id) = 0;
 	virtual void setString(int32 id, const char *text) = 0;
 	virtual bool setText(int32 id, const char *text) = 0;
 	virtual bool loadResource(int32 id) = 0;
@@ -261,7 +264,13 @@ public:
 	virtual int runModalDialog(GUI::Dialog &dialog) = 0;
 	virtual void serviceModalDialog() = 0;
 	virtual const uint32 *variableTable() = 0;
+	virtual int32 readAddress(int32 address) = 0;
+	virtual void writeAddress(int32 address, int32 value) = 0;
+	virtual int32 *variableCells(int32 address, uint32 &count) = 0;
 	virtual int32 getResourceType(int32 id) = 0;
+	virtual bool isResourceLoaded(int32 id) = 0;
+	virtual bool setQueue(int32 sprite, int32 queue, bool hide) = 0;
+	virtual bool spriteTransfer(int32 source, int32 destination, int32 queue, bool deleteSource) = 0;
 	virtual int32 copyResource(int32 id) = 0;
 	virtual void deleteResource(int32 id) = 0;
 	virtual void resourceSetLevel(int32 id, int32 level) = 0;
@@ -281,9 +290,31 @@ public:
 	virtual bool spriteIsVisible(uint16 sprite) = 0;
 	virtual void spritePause(uint16 sprite, bool pause) = 0;
 	virtual void spriteSetPickMode(uint16 sprite, uint16 wholeBox, uint16 pickMode) = 0;
+	virtual uint16 spritePicked(int32 x, int32 y) = 0;
+	virtual int32 spriteGetId(uint16 sprite) = 0;
+	virtual int32 spriteGetLevel(uint16 sprite) = 0;
+	virtual void spriteSetLevel(uint16 sprite, int32 level) = 0;
+	virtual Common::Point32 spriteGetAuxiliaryScrollPos() = 0;
+	virtual uint32 spriteGetNumSprites() = 0;
+	virtual uint16 spriteGetSprite(uint32 index) = 0;
+	virtual void spritePaint(uint16 sprite) = 0;
+	virtual byte *spriteDibCreate(int32 width, int32 height) = 0;
+	virtual void spriteDibCopy(byte *destination, const byte *source, int32 width, int32 height, int32 destinationX, int32 destinationY, int32 sourceX, int32 sourceY) = 0;
+	virtual void spriteReplaceBitmap(uint16 sprite, byte *oldBitmap, byte *newBitmap) = 0;
+	virtual const char *getSceneName() = 0;
+	virtual Common::String getSignonPath() = 0;
 	virtual bool saveFileExists(const Common::String &fileName) = 0;
 	virtual Common::OutSaveFile *openSaveFile(const Common::String &fileName) = 0;
 	virtual void loadSaveProfile(const Common::String &fileName, Common::INIFile &profile) = 0;
+
+	virtual uint32 mmioOpen(const char *name, uint32 flags) = 0;
+	virtual uint32 mmioClose(uint32 handle) = 0;
+	virtual int32 mmioRead(uint32 handle, byte *buffer, int32 count) = 0;
+	virtual int32 mmioWrite(uint32 handle, const byte *buffer, int32 count) = 0;
+	virtual int32 mmioSeek(uint32 handle, int32 offset, int origin) = 0;
+	virtual bool mmioRename(const char *oldName, const char *newName) = 0;
+	virtual Common::StringArray listSaveFiles(const Common::String &pattern) = 0;
+	virtual bool isSaveFile(const Common::String &fileName) = 0;
 
 	virtual bool registryReadBinary(const char *key, const char *valueName, Common::Array<byte> &data) = 0;
 	virtual void registryWriteBinary(const char *key, const char *valueName, const byte *data, uint32 size) = 0;

@@ -739,7 +739,7 @@ void TopgunEngine_v1_2::o_getSpriteRect(const byte *record) {
 }
 
 void TopgunEngine_v1_2::o_formatString(const byte *record) {
-	if ((READ_LE_UINT16(record + 2) & TG_HOST_V1_2_STRING_ID_CONSTANT) != 0)
+	if (isConstantString(readResourceField(record + 2)))
 		return;
 
 	uint16 formatOffset = 2 + scriptFieldSize();
@@ -764,6 +764,9 @@ void TopgunEngine_v1_2::o_formatString(const byte *record) {
 		copySize = TG_SCRIPT_V2_0_6_STRING_COPY_SIZE;
 	}
 
+	if (_version >= kVersionV2_0_7)
+		copySize = TG_SCRIPT_V2_0_7_STRING_COPY_SIZE;
+
 	uint32 count = readResourceField(record + countOffset);
 
 	if (count == 0) {
@@ -771,7 +774,7 @@ void TopgunEngine_v1_2::o_formatString(const byte *record) {
 		return;
 	}
 
-	if (_version >= kVersionV2_0_3 && (READ_LE_UINT16(record + formatOffset) & TG_HOST_V1_2_STRING_ID_CONSTANT) != 0) {
+	if (_version >= kVersionV2_0_3 && isConstantString(readResourceField(record + formatOffset))) {
 		uint16 specifiers = countFormatSpecifiers(format);
 
 		if ((uint32)specifiers != count || specifiers == 0xFFFF) {
@@ -848,7 +851,7 @@ void TopgunEngine_v1_2::o_compareStrings(const byte *record) {
 	if (_version >= kVersionV2_0)
 		ignoreCaseOpcode = kOpV2_0CompareStringsIgnoreCase;
 
-	bool caseSensitive = (READ_LE_UINT16(record) != ignoreCaseOpcode);
+	bool caseSensitive = (scriptOpcode(record) != ignoreCaseOpcode);
 
 	writeVariable(readResourceField(record + 2), wrapValue(compareStringsCustom(first, second, caseSensitive)));
 }
@@ -1506,7 +1509,7 @@ void TopgunEngine_v1_2::o_sineCosine(const byte *record) {
 	if (_version >= kVersionV2_0)
 		sineOpcode = kOpV2_0Sine;
 
-	if (READ_LE_UINT16(record) == sineOpcode)
+	if (scriptOpcode(record) == sineOpcode)
 		result = utilsLibrary()->sine(angle);
 	else
 		result = utilsLibrary()->cosine(angle);

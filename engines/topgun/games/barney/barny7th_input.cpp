@@ -34,28 +34,8 @@ int32 Barny7thPlugin::scriptCtrlMouse(int32 event) {
 			return carryWndProc(kBarnyMessageMouseDown, 0);
 
 		if (context->browseWindow) {
-			BarnyWindow *top = context->browseWindow;
-			if (isWindowLost(top, "scriptCtrlMouse"))
-				break;
-
-			if (top->state & kBarnyWindowEffectivelyEnabled) {
-				while (top->parent && top->parent != &context->rootWindow)
-					top = top->parent;
-
-				if (context->activeWindow != top) {
-					windowActivate(top, false);
-
-					if (isContextLost(context, "scriptCtrlMouse"))
-						return 1;
-				}
-			}
-
-			if (!context->browseWindow) {
-				warning("Barny7thPlugin::scriptCtrlMouse(): the browsed window is gone");
-				break;
-			}
-
-			windowSendMessage(context->browseWindow, kBarnyMessageMouseDown, 0, 0);
+			if (windowMouseDown())
+				return 1;
 		} else {
 			windowSetFocus(&context->rootWindow);
 		}
@@ -96,6 +76,35 @@ int32 Barny7thPlugin::scriptCtrlMouse(int32 event) {
 	return 1;
 }
 
+bool Barny7thPlugin::windowMouseDown() {
+	Barny7thContext *context = _context;
+
+	BarnyWindow *top = context->browseWindow;
+	if (isWindowLost(top, "scriptCtrlMouse"))
+		return false;
+
+	if (top->state & kBarnyWindowEffectivelyEnabled) {
+		while (top->parent && top->parent != &context->rootWindow)
+			top = top->parent;
+
+		if (context->activeWindow != top) {
+			windowActivate(top, false);
+
+			if (isContextLost(context, "scriptCtrlMouse"))
+				return true;
+		}
+	}
+
+	if (!context->browseWindow) {
+		warning("Barny7thPlugin::scriptCtrlMouse(): the browsed window is gone");
+		return false;
+	}
+
+	windowSendMessage(context->browseWindow, kBarnyMessageMouseDown, 0, 0);
+
+	return false;
+}
+
 int32 Barny7thPlugin::scriptCtrlBrowse(int32 sprite, int32 entering) {
 	if (sprite == 0)
 		return 0;
@@ -115,49 +124,58 @@ int32 Barny7thPlugin::scriptCtrlBrowse(int32 sprite, int32 entering) {
 	context->browseSprite = (entering != 0) ? sprite : 0;
 
 	if (window && (window->state & kBarnyWindowEffectivelyEnabled)) {
-		if (window->flags & kBarnyFlagNotifiesHover) {
-			BarnyWindow *notified = window;
-			if ((window->flags & kBarnyFlagControl) && window->script == 0)
-				notified = window->parent;
-
-			if (notified)
-				windowNotifyScript(notified, kBarnyNotifyHover, window->id, window->handle, entering);
-
-			if (isContextLost(context, "scriptCtrlBrowse"))
-				return 1;
-		}
-
-		if (!context->carry.active && !isWindowLost(window, "scriptCtrlBrowse")) {
-			if (window->flags & kBarnyFlagSendsHover)
-				windowSendMessage(window, kBarnyMessageHover, entering, 0);
-
-			if (isContextLost(context, "scriptCtrlBrowse"))
-				return 1;
-
-			int32 hot = 0;
-			if (entering != 0)
-				hot = windowSendMessage(window, kBarnyMessageWantsHotCursor, 0, 0);
-
-			scriptSetCursorHot(hot);
-
-			if (isContextLost(context, "scriptCtrlBrowse"))
-				return 1;
-
-			if (entering != 0 && (window->inheritedFlags & kBarnyInheritedHoverFocus) && !context->captureWindow &&
-					(context->activeWindow->type != kBarnyWindowMenu || windowIsDescendant(context->activeWindow, window))) {
-				if (!isWindowLost(window, "scriptCtrlBrowse"))
-					windowSetFocus(window);
-
-				if (isContextLost(context, "scriptCtrlBrowse"))
-					return 1;
-			}
-		}
+		if (windowBrowse(window, entering))
+			return 1;
 	}
 
 	if (entering == 0)
 		hotRectOnBrowse(0);
 
 	return 1;
+}
+
+bool Barny7thPlugin::windowBrowse(BarnyWindow *window, int32 entering) {
+	Barny7thContext *context = _context;
+
+	if (window->flags & kBarnyFlagNotifiesHover) {
+		BarnyWindow *notified = window;
+		if ((window->flags & kBarnyFlagControl) && window->script == 0)
+			notified = window->parent;
+
+		if (notified)
+			windowNotifyScript(notified, kBarnyNotifyHover, window->id, window->handle, entering);
+
+		if (isContextLost(context, "scriptCtrlBrowse"))
+			return true;
+	}
+
+	if (!context->carry.active && !isWindowLost(window, "scriptCtrlBrowse")) {
+		if (window->flags & kBarnyFlagSendsHover)
+			windowSendMessage(window, kBarnyMessageHover, entering, 0);
+
+		if (isContextLost(context, "scriptCtrlBrowse"))
+			return true;
+
+		int32 hot = 0;
+		if (entering != 0)
+			hot = windowSendMessage(window, kBarnyMessageWantsHotCursor, 0, 0);
+
+		scriptSetCursorHot(hot);
+
+		if (isContextLost(context, "scriptCtrlBrowse"))
+			return true;
+
+		if (entering != 0 && (window->inheritedFlags & kBarnyInheritedHoverFocus) && !context->captureWindow &&
+				(context->activeWindow->type != kBarnyWindowMenu || windowIsDescendant(context->activeWindow, window))) {
+			if (!isWindowLost(window, "scriptCtrlBrowse"))
+				windowSetFocus(window);
+
+			if (isContextLost(context, "scriptCtrlBrowse"))
+				return true;
+		}
+	}
+
+	return false;
 }
 
 int32 Barny7thPlugin::scriptCtrlKeyboard(int32 down, int32 key) {

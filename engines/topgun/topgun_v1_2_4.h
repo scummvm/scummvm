@@ -494,6 +494,7 @@ protected:
 	bool executeScriptOp(byte *ip, int32 *advance) override;
 	int32 getScriptOpSize(const byte *ip) override;
 	bool enqueuePostedScriptRun(int32 script, int32 argument1, int32 argument2);
+	bool enqueuePostedRecord(const byte *record);
 	void servicePostedRunQueue();
 	int32 applyArithmeticOperand(int32 accumulator, const byte *operand);
 	int32 evaluateCondition(byte condition, int32 operandA, int32 operandB);

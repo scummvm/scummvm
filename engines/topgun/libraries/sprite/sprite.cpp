@@ -478,6 +478,17 @@ int32 SpriteLibrary::spriteGetId(uint16 sprite) {
 	return object->id;
 }
 
+uint16 SpriteLibrary::spriteGetNumSprites() const {
+	return _spriteCount;
+}
+
+uint16 SpriteLibrary::spriteGetSprite(uint32 index) const {
+	if (index >= _spriteCount)
+		return 0;
+
+	return _spriteTable[index];
+}
+
 void SpriteLibrary::spriteGetInfo(uint16 sprite, SpriteInfo &info) {
 	SpriteObject *object = findSprite(sprite, "spriteGetInfo");
 	if (!object)
