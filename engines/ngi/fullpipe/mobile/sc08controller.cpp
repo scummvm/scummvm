@@ -587,12 +587,12 @@ void Sc08Controller::updateScroll() {
 		}
 		const int renderHeight = g_ngi->_backgroundSurface.h; // CRender +40
 		if ((float)_follow->getCenter().y < (float)_scene->_y + 300.0f) {
-			_scene->_y = (int)((float)_follow->getCenter().y - 300.0f);
+			_scene->_y = (float)_follow->getCenter().y - 300.0f;
 			if ((float)_scene->_y < 0.0f)
 				_scene->_y = 0;
 		}
 		if ((float)_follow->getCenter().y > ((float)renderHeight + (float)_scene->_y) - 350.0f)
-			_scene->_y = (int)(((float)_follow->getCenter().y + 350.0f) - (float)renderHeight);
+			_scene->_y = ((float)_follow->getCenter().y + 350.0f) - (float)renderHeight;
 	}
 	limitScroll();
 	testScroll();

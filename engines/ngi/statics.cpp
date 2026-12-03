@@ -717,7 +717,7 @@ void AniObject::render(Common::Point scroll) {
 	if ((_flags & 4) == 0)
 		return;
 
-	debugC(6, kDebugDrawing, "AniObject::render() (%s) [%d] [%d, %d]", transCyrillic(_title), _id, _x, _y);
+	debugC(6, kDebugDrawing, "AniObject::render() (%s) [%d] [%g, %g]", transCyrillic(_title), _id, _x, _y);
 
 	if (_shadowsOn && g_ngi->_currentScene && g_ngi->_currentScene->_shadows
 		&& (getFullSize().x != 1 || getFullSize().y != 1)) {
@@ -777,7 +777,7 @@ void AniObject::render(Common::Point scroll) {
 }
 
 void AniObject::draw2() {
-	debugC(6, kDebugDrawing, "StatciANIObject::draw2(): id: (%s) %d [%d, %d]", transCyrillic(_title), _id, _x, _y);
+	debugC(6, kDebugDrawing, "StatciANIObject::draw2(): id: (%s) %d [%g, %g]", transCyrillic(_title), _id, _x, _y);
 
 	if ((_flags & 4) && (_flags & 0x10)) {
 		if (_movement) {
@@ -897,7 +897,7 @@ bool AniObject::update(int counterdiff) {
 bool AniObject::updateAnimation(int counterdiff) {
 	int mqid;
 
-	debugC(6, kDebugAnimation, "AniObject::update() (%s) [%d] [%d, %d] fl: %x", transCyrillic(_title), _id, _x, _y, _flags);
+	debugC(6, kDebugAnimation, "AniObject::update() (%s) [%d] [%g, %g] fl: %x", transCyrillic(_title), _id, _x, _y, _flags);
 
 	if ((_flags & 2) && g_ngi->_gameVersion < 201509) {
 		_messageNum--;
@@ -1264,7 +1264,7 @@ void AniObject::stopMovementAndroid(bool keepSounds) {
 	_flags = (_flags & ~8) | (endMirror ? 8 : 0);
 	setTopLeft(topLeft);
 
-	debugC(1, kDebugAnimation, "movement stop: t %u ani %d copy %d movement %d pos %d,%d topleft %d,%d flags %x statics %d", g_system->getMillis(), _id, _copyId, oid, _x, _y, topLeft.x, topLeft.y,
+	debugC(1, kDebugAnimation, "movement stop: t %u ani %d copy %d movement %d pos %g,%g topleft %d,%d flags %x statics %d", g_system->getMillis(), _id, _copyId, oid, _x, _y, topLeft.x, topLeft.y,
 		_flags, _statics->_staticsId);
 
 	if (keepSounds)
@@ -1883,7 +1883,7 @@ bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseId
 	if (_flags & 0x80)
 		return false;
 
-	debugC(4, kDebugAnimation, "AniObject::startMovement(%d, %d, %d) (%s [%d]) [%d, %d]", movementId, messageQueueId, dynPhaseIdx, transCyrillic(_title), _id, _x, _y);
+	debugC(4, kDebugAnimation, "AniObject::startMovement(%d, %d, %d) (%s [%d]) [%g, %g]", movementId, messageQueueId, dynPhaseIdx, transCyrillic(_title), _id, _x, _y);
 
 	const bool timedMovement = g_ngi->_gameVersion >= 201509;
 	// the Android StartMovement ignores the queue of the object
@@ -2017,7 +2017,7 @@ bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseId
 
 	_stepArray.clear();
 
-	debugC(1, kDebugAnimation, "movement start: t %u ani %d copy %d movement %d pos %d,%d topleft %d,%d flags %x mirror %d frame %d", g_system->getMillis(), _id, _copyId, movementId, _x, _y,
+	debugC(1, kDebugAnimation, "movement start: t %u ani %d copy %d movement %d pos %g,%g topleft %d,%d flags %x mirror %d frame %d", g_system->getMillis(), _id, _copyId, movementId, _x, _y,
 		getPosition().x, getPosition().y, _flags, mirror, _movement->_curFrame);
 
 	Command *newex = new Command(_id, kCmdMessage, kMsgAniMovementStarted, 0, 0, movementId, 1, 0, 0, 0);

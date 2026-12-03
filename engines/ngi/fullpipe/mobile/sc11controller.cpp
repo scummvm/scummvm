@@ -1112,7 +1112,7 @@ void Sc11Controller::updateScroll() {
 		if (_scrollToTube) {
 			const int right = width + (int)sceneX;
 			if (_heroCenterX > (float)(right - 300)) {
-				_scene->_x = (int)((float)((_heroCenterX - (float)right) + 300.0f) + (float)_scene->_x);
+				_scene->_x = (float)((_heroCenterX - (float)right) + 300.0f) + _scene->_x;
 			}
 			limitScroll();
 		} else if (!_arcadeRunning) {

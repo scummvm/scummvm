@@ -640,7 +640,7 @@ void FPController::onUpdate(uint32 elapsed) {
 	if (_react && (_react->_flags & 4) && !_react->_movement)
 		_react->_flags &= ~4;
 	if (_scene->_x != oldX || _scene->_y != oldY) {
-		debugC(2, kDebugSceneLogic, "camera %d -> %d (target %g, follow %d)", oldX, _scene->_x, _targetX, _follow != nullptr);
+		debugC(2, kDebugSceneLogic, "camera %d -> %g (target %g, follow %d)", oldX, _scene->_x, _targetX, _follow != nullptr);
 		g_ngi->_sceneRect.moveTo(_scene->_x, _scene->_y);
 	}
 }

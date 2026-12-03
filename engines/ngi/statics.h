@@ -234,8 +234,8 @@ public:
 	AniObject(AniObject *src);
 
 	/** the Windows view of the position (the pivot), docs/float-model-plan.md */
-	int pivotX() const { return _x; }
-	int pivotY() const { return _y; }
+	int pivotX() const { return static_cast<int>(_x); }
+	int pivotY() const { return static_cast<int>(_y); }
 	void setPivotX(int x) { _x = x; }
 	void setPivotY(int y) { _y = y; }
 

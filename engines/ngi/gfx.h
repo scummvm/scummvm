@@ -186,9 +186,9 @@ class GameObject : public CObject {
 	int16 _flags;
 	int16 _id;
 	Common::String _title;
-	int _x;
-	int _y;
-	int _z;
+	float _x;
+	float _y;
+	float _z;
 	int _field_20;
 
 	// Android CVisibleObject drawing state (CTexture::Render parameters), see RenderParams
@@ -290,8 +290,8 @@ public:
 	Common::Array<PictureObject *> _pictureObjects;
 
 	Common::String _bgname;
-	int _x;
-	int _y;
+	float _x;
+	float _y;
 	int16 _messageQueueId;
 	Palette _palette;
 	/** list items are owned */
