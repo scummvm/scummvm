@@ -70,9 +70,9 @@ int Gui::run(GuiPageIdent page) {
 	if ((page == kGuiSaveMenu || page == kGuiLoadMenu) && !ConfMan.getBool("originalsaveload")) {
 		// The release of the button that chose the entry must not go to the dialog
 		_vm->_input->waitForKeys();
-		_vm->_savingFromGameMenu = page == kGuiSaveMenu;
+		_vm->_inGameMenuDialog = true;
 		const bool done = page == kGuiSaveMenu ? _vm->saveGameDialog() : _vm->loadGameDialog();
-		_vm->_savingFromGameMenu = false;
+		_vm->_inGameMenuDialog = false;
 		_vm->_saveBlocked = wasBlocked;
 		return done ? 1 : 0;
 	}
