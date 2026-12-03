@@ -101,7 +101,8 @@ struct ZBufferPoint {
 			r == other.r &&
 			g == other.g &&
 			b == other.b &&
-			a == other.a;
+			a == other.a &&
+			f == other.f;
 	}
 };
 
