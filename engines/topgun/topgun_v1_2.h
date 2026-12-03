@@ -1110,6 +1110,7 @@ protected:
 	void pushExpressionValue(int32 value);
 	void copyStackWords(uint32 first, uint16 *words) const;
 	bool exprCallScript(const byte *token);
+	uint16 expressionTokenOperands(byte code) const;
 	void exprCallBuiltinFunction(const byte *token);
 	virtual void evaluateBuiltinFunction(uint16 code, uint16 argc);
 	static int32 divideSigned32(int32 dividend, int32 divisor);

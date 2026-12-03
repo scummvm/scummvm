@@ -55,6 +55,37 @@ void TopgunEngine_v1_2::copyStackWords(uint32 first, uint16 *words) const {
 		words[i] = (first + i < TG_SCRIPT_V1_2_EXPRESSION_STACK_SIZE) ? (uint16)_expressionStack[first + i] : 0;
 }
 
+uint16 TopgunEngine_v1_2::expressionTokenOperands(byte code) const {
+	if (code >= 17 && code <= 32)
+		return 2;
+
+	if (code >= 33 && code <= 38)
+		return 1;
+
+	switch (code) {
+	case 3:
+	case 6:
+	case 8:
+		return 2;
+
+	case 14:
+	case 15:
+	case 16:
+		return 1;
+
+	case 5:
+	case 39:
+		return (_version >= kVersionV1_2_3_1) ? 1 : 0;
+
+	case 40:
+	case 41:
+		return (_version >= kVersionV2_0_2) ? 2 : 0;
+
+	default:
+		return 0;
+	}
+}
+
 int32 TopgunEngine_v1_2::evaluateExpression(const byte *expression) {
 	uint16 base = _expressionStackPointer;
 	const byte *token = expression;
@@ -70,6 +101,12 @@ int32 TopgunEngine_v1_2::evaluateExpression(const byte *expression) {
 
 			if (code > 12)
 				code--;
+		}
+
+		if (_expressionStackPointer < expressionTokenOperands(code)) {
+			warning("TopgunEngine_v1_2::evaluateExpression(): the expression stack underflows at token %d", code);
+			_expressionStackPointer = base;
+			return 0;
 		}
 
 		switch (code) {
@@ -117,6 +154,8 @@ int32 TopgunEngine_v1_2::evaluateExpression(const byte *expression) {
 			} else {
 				if (READ_LE_UINT16(token) > TG_HOST_V1_2_VARIABLE_LAST_INDEX)
 					exprCallScript(token);
+				else if (READ_LE_UINT16(token + 4) > _expressionStackPointer)
+					warning("TopgunEngine_v1_2::evaluateExpression(): the expression stack underflows in the call of built-in %d with %d arguments", READ_LE_UINT16(token), READ_LE_UINT16(token + 4));
 				else
 					evaluateBuiltinFunction(READ_LE_UINT16(token), READ_LE_UINT16(token + 4));
 
@@ -387,6 +426,12 @@ void TopgunEngine_v1_2::exprCallBuiltinFunction(const byte *token) {
 	}
 
 	uint16 count = READ_LE_UINT16(token + 2);
+
+	if (count >= _expressionStackPointer) {
+		warning("TopgunEngine_v1_2::exprCallBuiltinFunction(): the expression stack underflows in the call with %u arguments", count);
+		return;
+	}
+
 	uint16 code = _expressionStack[_expressionStackPointer - count - 1];
 
 	uint16 lastBuiltinCode = TG_SCRIPT_V1_2_4_LAST_BUILTIN_CODE;
@@ -445,7 +490,11 @@ bool TopgunEngine_v1_2::exprCallScript(const byte *token) {
 		count = READ_LE_UINT16(token + 4);
 	}
 
-	if (is32Bit() && (count >= _expressionStackPointer || frameSlots > _argumentFrame)) {
+	uint32 limit = _expressionStackPointer;
+	if (_version < kVersionV1_2_3_1)
+		limit++;
+
+	if (count >= limit || (is32Bit() && frameSlots > _argumentFrame)) {
 		warning("TopgunEngine_v1_2::exprCallScript(): the call with %u arguments and %u frame slots is out of range", count, frameSlots);
 		return false;
 	}
@@ -2188,6 +2237,13 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 
 	case 158:
 	case 159: {
+		if (argc < ((code == 159) ? 2 : 1)) {
+			warning("TopgunEngine_v1_2_4::evaluateBuiltinFunction(): the expression stack underflows in built-in %d with %d arguments", code, argc);
+			_expressionStackPointer -= argc;
+			_expressionStack[_expressionStackPointer - 1] = 0;
+			break;
+		}
+
 		uint16 numIndices = (uint16)(argc - 1);
 		int32 indices[TG_BUILTIN_V1_2_12_MAX_TABLE_DIMENSIONS] = {};
 		int32 value = 0;
