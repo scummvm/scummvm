@@ -140,7 +140,7 @@ class Scene : public Background {
 	void (*_guiEventHandler)(Scene &, const Common::String &, const Common::String &) = nullptr;
 	void onGuiEvent(const Common::String &id, const Common::String &event);
 	// CScene +212: the XML queues, owned. From >= 201509 they run in place and Update polls them;
-	// the queues of the common scene (_commonQueueScene) are copied in at first use (findMessageQueue)
+	// the queues of SC_COMMON are copied in by CFPController::OnSceneInit (shared before 201509)
 	Common::Array<MessageQueue *> _messageQueues;
 	Scene *_commonQueueScene = nullptr;
 	/** Queues made by the code (CScene::AddQueue), owned, polled like _messageQueues (>= 201509) */
@@ -206,6 +206,8 @@ class Scene : public Background {
 	bool runQueue(int queueId, int interruptState = 4, bool setHero = false);
 	/** CScene::AddQueue (12285A): the scene owns the queue from now on and Update polls it */
 	void addQueue(MessageQueue *queue);
+	/** CScene::AddQueue (122934): with the key of the queue (CFPController::CopyCommonQeueus) */
+	void addQueue(MessageQueue *queue, uint key);
 	/** CScene::DeleteObjAfter (122B78), RemoveObjectSafe (11FF24): delete at the end of the update */
 	void deleteObjAfter(MessageQueue *queue);
 	void removeObjectSafe();

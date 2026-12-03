@@ -205,9 +205,10 @@ FPController::FPController(int sceneId) : ISceneController(sceneId) {
 
 // CFPController::OnSceneInit (14F9C8)
 void FPController::onSceneInit() {
-	// +12 (the hero) is hero(), CopyCommonQeueus is the lazy copy in Scene::findMessageQueue (D35)
+	// +12 (the hero) is hero()
 	fillCursorData();
 	initBorders();
+	copyCommonQueues();
 	if (_scene->_sceneId != SC_INV) {
 		const Common::Array<GameObject *> objects = _scene->_renderables;
 		for (GameObject *object : objects)
@@ -221,6 +222,22 @@ void FPController::onSceneInit() {
 	if (_scene != common)
 		_scene->addAni(_react, true);
 	_react->pushToPreload(_scene);
+}
+
+// CFPController::CopyCommonQeueus (14F584): CheckId is a no-op, the copy has the id of its source
+void FPController::copyCommonQueues() {
+	if (_scene->_sceneId == SC_COMMON)
+		return;
+	Scene *common = g_ngi->findScene(SC_COMMON);
+	if (!common)
+		return;
+	Common::Array<MessageQueue *> sources;
+	for (MessageQueue *queue = common->nextQueueByKey(true, 0); queue; queue = common->nextQueueByKey(false, queue->_sceneKey))
+		sources.push_back(queue);
+	for (MessageQueue *source : sources) {
+		MessageQueue *copy = new MessageQueue(source, 0, 0);
+		_scene->addQueue(copy, copy->_queueId);
+	}
 }
 
 AniObject *FPController::hero() const {

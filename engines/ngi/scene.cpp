@@ -697,16 +697,10 @@ MessageQueue *Scene::findMessageQueue(int messageId) {
 				return _madeQueues[i];
 	}
 
-	MessageQueue *shared = _commonQueueScene ? _commonQueueScene->findMessageQueue(messageId) : nullptr;
-	if (shared && g_ngi->_gameVersion >= 201509) {
-		// as in the original (CScene::FindMessageQueue): the common queue becomes one of this scene
-		MessageQueue *own = new MessageQueue(shared, 0, 0);
-		own->_scene = this;
-		own->_sceneKey = messageId;
-		_messageQueues.push_back(own);
-		return own;
-	}
-	return shared;
+	// from >= 201509 CFPController::OnSceneInit has copied the queues of SC_COMMON into the scene
+	if (g_ngi->_gameVersion >= 201509)
+		return nullptr;
+	return _commonQueueScene ? _commonQueueScene->findMessageQueue(messageId) : nullptr;
 }
 
 // CScene::RunQueue (1225A4)
@@ -744,6 +738,22 @@ void Scene::addQueue(MessageQueue *queue) {
 		return;
 	}
 	_madeQueues.push_back(queue);
+}
+
+// CScene::AddQueue (122934)
+void Scene::addQueue(MessageQueue *queue, uint key) {
+	queue->_scene = this;
+	queue->_sceneKey = key;
+	// the map takes a key once (_M_insert_unique), a queue that is not taken is never found or polled
+	bool taken = false;
+	for (const MessageQueue *other : _messageQueues)
+		taken = taken || other->_sceneKey == key;
+	for (const MessageQueue *other : _madeQueues)
+		taken = taken || other->_sceneKey == key;
+	if (taken)
+		_unmappedQueues.push_back(queue);
+	else
+		_madeQueues.push_back(queue);
 }
 
 MessageQueue *Scene::nextQueueByKey(bool first, uint key) const {
