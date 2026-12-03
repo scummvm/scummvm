@@ -149,6 +149,11 @@ void CometEngine::saveGameThumbnail(Common::WriteStream &out) {
 	Graphics::saveThumbnail(out);
 }
 
+bool CometEngine::canLoadGameStateCurrently(Common::U32String *msg) {
+	// Loading replaces the scripts and resources, so loading must occur at a quiet point similar to saving.
+	return _inGameMenuDialog || canSaveGameStateCurrently(msg);
+}
+
 bool CometEngine::canSaveGameStateCurrently(Common::U32String *msg) {
 	if (!_isSaveAllowed || _dialog->isRunning())
 		return false;
@@ -162,7 +167,7 @@ bool CometEngine::canSaveGameStateCurrently(Common::U32String *msg) {
 	}
 
 	// The game's menu already passed its own gate before it got here
-	return _savingFromGameMenu || (!_saveBlocked && isKeyInputEnabled());
+	return _inGameMenuDialog || (!_saveBlocked && isKeyInputEnabled());
 }
 
 bool CometEngine::savegame(const char *filename, const char *description) {
