@@ -109,6 +109,7 @@ protected:
 	int _currentMusic;
 	unsigned int _musicChrono;
 	unsigned char _musicParam1;
+	byte *_musicData;
 	uint8 *_currentMusicPtr;
 	uint8 *_currentMusicPtr2;
 	uint8 *_currentMusicPtr3;

@@ -98,6 +98,7 @@ MusicPlayer::MusicPlayer(CometEngine *vm) : _vm(vm) {
 	_playing = false;
 
 	_currentMusic = -1;
+	_musicData = NULL;
 
 	_musicVolume = 0x7F;
 	_musicParam1 = 0;
@@ -126,10 +127,10 @@ MusicPlayer::MusicPlayer(CometEngine *vm) : _vm(vm) {
 }
 
 MusicPlayer::~MusicPlayer() {
-	Common::StackLock slock(_mutex);
-
+	// Not under _mutex: the mixer holds its own lock while it calls readBuffer()
 	_vm->_mixer->stopHandle(_handle);
 	OPLDestroy(_opl);
+	free(_musicData);
 }
 
 int MusicPlayer::readBuffer(int16 *buffer, const int numSamples) {
@@ -150,6 +151,8 @@ int MusicPlayer::readBuffer(int16 *buffer, const int numSamples) {
 			_nextUpdateTimer = pacingMusicTickSamples(_rate, _tickCarry);
 		}
 	}
+
+	memset(buffer, 0, samples * sizeof(int16));
 
 	return numSamples;
 }
@@ -283,7 +286,7 @@ int MusicPlayer::musicLoad(void *ptr) {
   	_regBDConf = flag1;
   	for (int i = 0; i < 11; i++) {
 		unsigned long int offset;
-		offset = *((uint32*)(musicPtr + i*4 + 8));
+		offset = READ_LE_UINT32(musicPtr + i*4 + 8);
 		if (offset) {
 	  		_channelTable2[i].dataPtr = musicPtr + offset;
 		} else {
@@ -291,7 +294,7 @@ int MusicPlayer::musicLoad(void *ptr) {
 		}
 		_channelTable2[i].var4 |= 0x40;
   	}
-  	_currentMusicPtr = musicPtr + *((uint16*)(musicPtr + 0x34));
+  	_currentMusicPtr = musicPtr + READ_LE_UINT16(musicPtr + 0x34);
   	return 0;
 }
 
@@ -319,7 +322,7 @@ void MusicPlayer::executeMusicCommand(ChannelTable2Element *entry) {
   	}
 
   	do {
-		opcode = *(uint16*)(entry->commandPtr);
+		opcode = READ_LE_UINT16(entry->commandPtr);
 		entry->commandPtr += 2;
 
 		int param = opcode >> 8;
@@ -335,7 +338,7 @@ void MusicPlayer::executeMusicCommand(ChannelTable2Element *entry) {
   			entry->var2->var4 &= 0xFFFB;
 			break;
 		case 1:
-  			entry->var10 = entry->varE = (*(uint16*)((entry->commandPtr) - 1)) + entry->var13;
+  			entry->var10 = entry->varE = READ_LE_UINT16(entry->commandPtr - 1) + entry->var13;
   			entry->commandPtr++;
   			break;
 		case 2:
@@ -602,6 +605,9 @@ void MusicPlayer::playMusic(int musicNumber) {
 		  	_currentMusic = musicNumber;
 			fadeMusic(0,0,0x40);
 			loadMusic((char*)musicPtr);
+			// All channels point into the new song now
+			free(_musicData);
+			_musicData = musicPtr;
 			fadeMusic(_musicVolume,0,0x80);
 			_playing = true;
 		}
