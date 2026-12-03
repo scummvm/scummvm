@@ -166,6 +166,17 @@ void GuiPage::drawAnimatedIconSprite(AnimationResource *animation, uint frameLis
 
 // GuiInventory
 
+struct MenuColors {
+	byte boxLight, boxDark, boxFill;
+	byte textShadow, text, selectionFrame;
+};
+
+static const MenuColors &menuColors(int gameID) {
+	static const MenuColors comet = { 21, 17, 19, 120, 119, 119 };
+	static const MenuColors museum = { 237, 237, 226, 64, 95, 31 };
+	return gameID == GID_MUSEUM ? museum : comet;
+}
+
 static const int kIANone		= -1;
 static const int kIAUp			= -2;
 static const int kIADown		= -3;
@@ -517,6 +528,11 @@ int GuiCommandBar::handleCommandBar() {
 			_commandBarSelectedItem = moveSelection(_commandBarSelectedItem, -1);
 			break;
 		default: {
+			// The museum's popup has no key for the verbs it lacks
+			const Common::KeyCode keyCode = _vm->_input->getKeyCode();
+			if (isMuseum && keyCode != Common::KEYCODE_RETURN && keyCode != Common::KEYCODE_ESCAPE && keyCode != Common::KEYCODE_TAB &&
+				keyCode != Common::KEYCODE_l && keyCode != Common::KEYCODE_d)
+				break;
 			const int keyAct = keyAction(_vm->isFloppy(), _vm->_input->getKeyCode(), _commandBarSelectedItem);
 			if (keyAct != kCBANone)
 				commandBarAction = keyAct;
@@ -803,6 +819,7 @@ GuiQuitQuestion::Answer GuiQuitQuestion::answer(Common::Language language, int &
 }
 
 bool GuiQuitQuestion::ask() {
+	const MenuColors &colors = menuColors(_vm->getGameID());
 	const int boxX = 0x57, boxY = 0x52, boxX2 = 0xE5, boxY2 = 0x7E;
 	const bool pointer = !_vm->isFloppy();
 	const Common::Language language = _vm->getLanguage();
@@ -821,15 +838,15 @@ bool GuiQuitQuestion::ask() {
 		_vm->_input->handleEvents();
 		_vm->_screen->copyFromScreen(savedScreen);
 		drawIcon(0x5E + GuiOptionsMenu::languageIndexOf(language));
-		_vm->_screen->setFontColor(120);
+		_vm->_screen->setFontColor(colors.textShadow);
 		_vm->_screen->drawText(textX + 1, textY + 1, text);
-		_vm->_screen->setFontColor(119);
+		_vm->_screen->setFontColor(colors.text);
 		_vm->_screen->drawText(textX, textY, text);
 		if (pointer)
 			hit = buttonAt(_vm->_input->getMouseX(), _vm->_input->getMouseY());
 		if (hit != -1)
 			selected = hit;
-		_vm->_screen->frameRect(quitButtons[selected].x, quitButtons[selected].y, quitButtons[selected].x2, quitButtons[selected].y2, 119);
+		_vm->_screen->frameRect(quitButtons[selected].x, quitButtons[selected].y, quitButtons[selected].x2, quitButtons[selected].y2, colors.selectionFrame);
 		_vm->syncUpdate();
 		if (waitRelease) {
 			_vm->_input->waitForKeys();
@@ -1293,7 +1310,7 @@ void GuiOptionsMenu::drawOptionsMenu(int selectedItem, int musicVolumeDiv, int d
 	drawIcon(25);
 
 	if (!_vm->isFloppy() && selectedItem >= 5)
-		_vm->_screen->frameRect(guiRectangles[6].x, guiRectangles[6].y, guiRectangles[6].x2, guiRectangles[6].y2, 119);
+		_vm->_screen->frameRect(guiRectangles[6].x, guiRectangles[6].y, guiRectangles[6].x2, guiRectangles[6].y2, menuColors(_vm->getGameID()).selectionFrame);
 	else
 		drawIcon(28, itemLeftX, selectedItem * itemHeight + itemTopY);
 
@@ -2419,16 +2436,17 @@ int GuiSaveLoadMenu::run() {
 
 // The message box of the save and load screens, centred on the width of the text and left there for a second
 void GuiSaveLoadMenu::showMessage(const byte *text) {
+	const MenuColors &colors = menuColors(_vm->getGameID());
 	const int width = _vm->_screen->getTextWidth(text);
 	const int x1 = (320 - width) / 2 - 10, x2 = x1 + width + 20, y1 = 85, y2 = 115;
-	_vm->_screen->drawLine(x1, y1, x2, y1, 21);
-	_vm->_screen->drawLine(x1, y1, x1, y2, 21);
-	_vm->_screen->drawLine(x2, y1, x2, y2, 17);
-	_vm->_screen->drawLine(x1, y2, x2, y2, 17);
-	_vm->_screen->fillRect(x1 + 1, y1 + 1, x2 - 1, y2 - 1, 19);
-	_vm->_screen->setFontColor(120);
+	_vm->_screen->drawLine(x1, y1, x2, y1, colors.boxLight);
+	_vm->_screen->drawLine(x1, y1, x1, y2, colors.boxLight);
+	_vm->_screen->drawLine(x2, y1, x2, y2, colors.boxDark);
+	_vm->_screen->drawLine(x1, y2, x2, y2, colors.boxDark);
+	_vm->_screen->fillRect(x1 + 1, y1 + 1, x2 - 1, y2 - 1, colors.boxFill);
+	_vm->_screen->setFontColor(colors.textShadow);
 	_vm->_screen->drawText(x1 + 11, y1 + 11, text);
-	_vm->_screen->setFontColor(119);
+	_vm->_screen->setFontColor(colors.text);
 	_vm->_screen->drawText(x1 + 10, y1 + 10, text);
 	_vm->syncUpdate();
 
@@ -2450,7 +2468,7 @@ void GuiSaveLoadMenu::drawSaveLoadMenu(int selectedItem) {
 	drawIcon(_asSaveMenu ? 14 : 15);
 	for (int itemIndex = 0; itemIndex < 10; itemIndex++)
 		drawSavegameDescription(_savegames[itemIndex].description, itemIndex);
-	_vm->_screen->frameRect(x - 2, y + selectedItem * itemHeight - 2, x + 138, y + selectedItem * itemHeight + 9, 119);
+	_vm->_screen->frameRect(x - 2, y + selectedItem * itemHeight - 2, x + 138, y + selectedItem * itemHeight + 9, menuColors(_vm->getGameID()).selectionFrame);
 }
 
 void GuiSaveLoadMenu::loadSavegamesList() {
@@ -2504,7 +2522,7 @@ int GuiSaveLoadMenu::handleEditSavegameDescription(int savegameIndex, Common::Ke
 		if (editSavegameDescriptionStatus != 0)
 			break;
 
-		_vm->_screen->fillRect(94, 63 + savegameIndex * 12, 231, 71 + savegameIndex * 12, 19);
+		_vm->_screen->fillRect(94, 63 + savegameIndex * 12, 231, 71 + savegameIndex * 12, _vm->getGameID() == GID_MUSEUM ? 76 : 19);
 		drawSavegameDescription(description, savegameIndex);
 
 		// Every edit waits until the key is released
@@ -2526,9 +2544,14 @@ void GuiSaveLoadMenu::drawSavegameDescription(Common::String &description, int s
 	const int y = 64;
 	const int itemHeight = 12;
 	int textX = (135 - _vm->_screen->getTextWidth((const byte*)description.c_str())) / 2;
-	_vm->_screen->setFontColor(120);
-	_vm->_screen->drawText(x + textX + 1, y + savegameIndex * itemHeight + 1, (const byte*)description.c_str());
-	_vm->_screen->setFontColor(119);
+	if (_vm->getGameID() == GID_MUSEUM) {
+		// no drop shadow in the museum
+		_vm->_screen->setFontColor(31);
+	} else {
+		_vm->_screen->setFontColor(120);
+		_vm->_screen->drawText(x + textX + 1, y + savegameIndex * itemHeight + 1, (const byte*)description.c_str());
+		_vm->_screen->setFontColor(119);
+	}
 	_vm->_screen->drawText(x + textX, y + savegameIndex * itemHeight, (const byte*)description.c_str());
 }
 
