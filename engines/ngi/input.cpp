@@ -131,6 +131,30 @@ void CursorController::initPointers() {
 	}
 }
 
+// CCursorController::Load (F55FC), CCursor::Load (F5498): loads the picture (virtual there)
+uint CursorController::load() {
+	uint size = 0;
+	for (const Pointer &pointer : _pointers) {
+		if (pointer.picture && pointer.picture->_objtype == kObjTypePictureObject)
+			size += static_cast<PictureObject *>(pointer.picture)->load();
+		else if (pointer.picture && pointer.picture->_objtype == kObjTypeStaticANIObject)
+			size += static_cast<AniObject *>(pointer.picture)->load();
+	}
+	return size;
+}
+
+// CCursorController::Unload (F55D6), CCursor::Unload (F54A8)
+uint CursorController::unload() {
+	uint size = 0;
+	for (const Pointer &pointer : _pointers) {
+		if (pointer.picture && pointer.picture->_objtype == kObjTypePictureObject)
+			size += static_cast<PictureObject *>(pointer.picture)->unload();
+		else if (pointer.picture && pointer.picture->_objtype == kObjTypeStaticANIObject)
+			size += static_cast<AniObject *>(pointer.picture)->unload();
+	}
+	return size;
+}
+
 // CGame +28 (a scene is being set: the type 7) is not modelled
 void CursorController::calcCursorType() {
 	Scene *scene = g_ngi->getCurrentScene();

@@ -101,6 +101,9 @@ public:
 	void render();
 	/** CCursorController::Init (F556C), CCursor::Init (F5258): find the pointer pictures */
 	void initPointers();
+	/** CCursorController::Load (F55FC) / Unload (F55D6): the pictures of the pointers */
+	uint load();
+	uint unload();
 	/** CCursorController::CalcCursorType (F5802) */
 	void calcCursorType();
 	/** CCursorController::Update (F5C6C) */

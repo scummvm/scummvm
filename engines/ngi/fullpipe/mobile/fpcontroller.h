@@ -75,6 +75,8 @@ public:
 	virtual void cleanXml() {}
 	/** CFPController::GetCursorType (14EAC0) */
 	int getCursorType(float x, float y) override;
+	/** CFPController::OnSceneInit (14F9C8) */
+	void onSceneInit() override;
 	/** CFPController::FillCursorData (14F64C): the cursor type of the objects of the scene (+96) */
 	void fillCursorData();
 	/** CScene init: OnSceneInit once before the first OnShow */

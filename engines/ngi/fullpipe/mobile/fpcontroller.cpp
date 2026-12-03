@@ -185,8 +185,26 @@ FPController &sceneController(Scene &scene) {
 
 // CFPController::CFPController; margins and offsets (+36 ... +48) are set by each OnShow
 FPController::FPController(int sceneId) : ISceneController(sceneId) {
+}
+
+// CFPController::OnSceneInit (14F9C8)
+void FPController::onSceneInit() {
+	// +12 (the hero) is hero(), CopyCommonQeueus is the lazy copy in Scene::findMessageQueue (D35)
 	fillCursorData();
 	initBorders();
+	if (_scene->_sceneId != SC_INV) {
+		const Common::Array<GameObject *> objects = _scene->_renderables;
+		for (GameObject *object : objects)
+			object->_hitAlpha = 0;
+	}
+	Scene *common = g_ngi->findScene(SC_COMMON);
+	_react = common ? common->findAniObjectById(ANI_REACT, 0) : nullptr;
+	if (!_react)
+		return;
+	// the original adds it to SC_COMMON once more under a second key; here it is in the list already
+	if (_scene != common)
+		_scene->addAni(_react, true);
+	_react->pushToPreload(_scene);
 }
 
 AniObject *FPController::hero() const {
@@ -1264,15 +1282,9 @@ bool FPController::isNeedReact(float x, float y) {
 	return getCursorTypeTop(x, y) != 0;
 }
 
-// CFPController::OnMouseLKeyUpTop; ANI_REACT is added at first use (original: OnSceneInit)
+// CFPController::OnMouseLKeyUpTop
 bool FPController::onMouseLKeyUpTop(uint32 id, float x, float y) {
 	if (g_ngi->_exitManager->getState() != 2 && !_dragged && isNeedReact(x, y)) {
-		if (!_react) {
-			if (Scene *common = g_ngi->findScene(SC_COMMON))
-				_react = common->findAniObjectById(ANI_REACT, 0);
-			if (_react)
-				_scene->addAni(_react, true);
-		}
 		if (_react) {
 			if (_react->_movement)
 				_react->stopMovementToPrev(true);

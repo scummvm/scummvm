@@ -22,6 +22,7 @@
 #include "common/debug.h"
 
 #include "ngi/ngi.h"
+#include "ngi/input.h"
 #include "ngi/preloadmanager.h"
 #include "ngi/scene.h"
 #include "ngi/scenecontroller.h"
@@ -216,7 +217,7 @@ void PreloadManager::loadAll() {
 		if (scene->_controller)
 			scene->_controller->onResetRender();
 	}
-	warning("STUB/untested: CCursorController::Load: the cursors are pictures of the inventory scene, they are loaded with it");
+	g_ngi->_inputController->load();
 	loadInventory();
 }
 
@@ -238,7 +239,7 @@ void PreloadManager::unloadAll() {
 		if (scene->_controller)
 			scene->_controller->onLostDevice();
 	}
-	warning("STUB/untested: CCursorController::Unload: the cursors are pictures of the inventory scene, they are unloaded with it");
+	g_ngi->_inputController->unload();
 	unloadInventory();
 	unloadFonts();
 }
