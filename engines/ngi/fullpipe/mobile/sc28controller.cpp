@@ -283,23 +283,25 @@ void Sc28Controller::onSceneInit() {
 // CSc28Controller::OnShow (18C1A0)
 void Sc28Controller::onShow() {
 	FPController::onShow();
-	_marginX = 300;
+	if (controllerRunsSceneLogic()) {
+		g_ngi->_help->setChapter(8);
+		g_ngi->_chapterManager->setActiveChapter(8);
+		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
+			g_ngi->_taskManager->activateTask("GET_POT_SC28");
+			g_ngi->_chapterManager->showChapterDialog("CHAPTER_8", true);
+		}
+		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+		_potion = _scene->findAniObjectById(ANI_INV_POT, 0);
+		_potionInteraction = getGameLoaderInteractionController()->findInteractionByName("INT_151_1");
+		_potionInteraction->_activity = 0.0f;
+	}
 	_marginY = 200;
-	_offsetX = 400;
+	_marginX = 300;
 	_offsetY = 300;
+	_offsetX = 400;
 	if (!controllerRunsSceneLogic())
 		return;
 
-	g_ngi->_help->setChapter(8);
-	g_ngi->_chapterManager->setActiveChapter(8);
-	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
-		g_ngi->_taskManager->activateTask("GET_POT_SC28");
-		g_ngi->_chapterManager->showChapterDialog("CHAPTER_8", true);
-	}
-	g_ngi->_taskManager->visitScene(_scene->_sceneId);
-	_potion = _scene->findAniObjectById(ANI_INV_POT, 0);
-	_potionInteraction = getGameLoaderInteractionController()->findInteractionByName("INT_151_1");
-	_potionInteraction->_activity = 0.0f;
 	_flyPending = true;
 	_vtorpersLeft = true;
 	_pictureToHide = nullptr;

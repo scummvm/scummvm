@@ -410,14 +410,16 @@ void Sc25Controller::doStartBeardeds() {
 // CSc25Controller::OnShow (185F08)
 void Sc25Controller::onShow() {
 	FPController::onShow();
-	_marginX = 300;
+	if (controllerRunsSceneLogic()) {
+		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	}
 	_marginY = 200;
-	_offsetX = 400;
+	_marginX = 300;
 	_offsetY = 300;
+	_offsetX = 400;
 	if (!controllerRunsSceneLogic())
 		return;
 
-	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_water = _scene->findAniObjectById(ANI_WATER25, 0);
 	_board = _scene->findAniObjectById(ANI_BOARD25, 0);
 	_board->_flags &= ~4;

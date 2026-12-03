@@ -75,16 +75,18 @@ void Sc30Controller::onLeaveScene() {
 // CSc30Controller::OnShow (18F93C)
 void Sc30Controller::onShow() {
 	FPController::onShow();
-	_marginX = 300;
+	if (controllerRunsSceneLogic()) {
+		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
+			g_ngi->_taskManager->activateTask("USE_POTS_SC30");
+		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	}
 	_marginY = 200;
-	_offsetX = 400;
+	_marginX = 300;
 	_offsetY = 300;
+	_offsetX = 400;
 	if (!controllerRunsSceneLogic())
 		return;
 
-	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
-		g_ngi->_taskManager->activateTask("USE_POTS_SC30");
-	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_leg = _scene->findAniObjectById(ANI_LEG, 0);
 	if (isState(sO_Leg, sO_ShowsHeel)) {
 		_leg->setStatic(ST_LEG_UP, false);

@@ -142,16 +142,18 @@ void Sc05Controller::doOtmFeedback() {
 // CSc05Controller::OnShow (16A29C)
 void Sc05Controller::onShow() {
 	FPController::onShow();
-	_marginX = 300;
+	if (controllerRunsSceneLogic()) {
+		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
+			g_ngi->_taskManager->activateTask("FIND_GLASS_SC5");
+		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	}
 	_marginY = 200;
-	_offsetX = 400;
+	_marginX = 300;
 	_offsetY = 300;
+	_offsetX = 400;
 	if (!controllerRunsSceneLogic())
 		return;
 
-	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
-		g_ngi->_taskManager->activateTask("FIND_GLASS_SC5");
-	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_handle = _scene->findAniObjectById(ANI_HANDLE, 0);
 	_wacko = _scene->findAniObjectById(ANI_OTMOROZ, 0);
 	_hatch = _scene->findAniObjectById(ANI_BIGLUK, 0);

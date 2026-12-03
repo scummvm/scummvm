@@ -213,23 +213,25 @@ void Sc13Controller::doStartWhirlgig() {
 // CSc13Controller::OnShow (177FD0)
 void Sc13Controller::onShow() {
 	FPController::onShow();
-	_marginX = 300;
+	if (controllerRunsSceneLogic()) {
+		g_ngi->_help->setChapter(4);
+		g_ngi->_chapterManager->setActiveChapter(4);
+		AniObject *handleL = _scene->findAniObjectById(ANI_HANDLE_L, 0);
+		if (handleL && handleL->_hitregion)
+			handleL->_hitregion->_top = -27;
+		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
+			g_ngi->_taskManager->activateTask("OPEN_BRIDGE_SC13");
+			g_ngi->_chapterManager->showChapterDialog("CHAPTER_4", true);
+		}
+		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	}
 	_marginY = 200;
-	_offsetX = 400;
+	_marginX = 300;
 	_offsetY = 300;
+	_offsetX = 400;
 	if (!controllerRunsSceneLogic())
 		return;
 
-	g_ngi->_help->setChapter(4);
-	g_ngi->_chapterManager->setActiveChapter(4);
-	AniObject *handleL = _scene->findAniObjectById(ANI_HANDLE_L, 0);
-	if (handleL && handleL->_hitregion)
-		handleL->_hitregion->_top = -27;
-	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
-		g_ngi->_taskManager->activateTask("OPEN_BRIDGE_SC13");
-		g_ngi->_chapterManager->showChapterDialog("CHAPTER_4", true);
-	}
-	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_whirligig = _scene->findAniObjectById(ANI_WHIRLGIG_13, 0);
 	_guard = _scene->findAniObjectById(ANI_STOROZH, 0);
 	_handleR = _scene->findAniObjectById(ANI_HANDLE_R, 0);

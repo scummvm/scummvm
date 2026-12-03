@@ -134,26 +134,28 @@ void Sc35Controller::stopFlow() {
 // CSc35Controller::OnShow (193FB0)
 void Sc35Controller::onShow() {
 	FPController::onShow();
-	_marginX = 300;
+	if (controllerRunsSceneLogic()) {
+		g_ngi->_help->setChapter(11);
+		g_ngi->_chapterManager->setActiveChapter(11);
+		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
+			g_ngi->_taskManager->activateTask("GET_PIPE_SC35");
+			g_ngi->_taskManager->activateTask("GET_COIN_SC35");
+			g_ngi->_chapterManager->showChapterDialog("CHAPTER_11", true);
+		}
+		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+		AniObject *hammer = _scene->findAniObjectById(ANI_HAMMER38, 0);
+		if (g_ngi->_inventory->getItemByName("ANI_INV_HAMMER")->_counter != 0)
+			hammer->_flags &= ~4;
+		else
+			hammer->_flags |= 4;
+	}
 	_marginY = 200;
-	_offsetX = 400;
+	_marginX = 300;
 	_offsetY = 300;
+	_offsetX = 400;
 	if (!controllerRunsSceneLogic())
 		return;
 
-	g_ngi->_help->setChapter(11);
-	g_ngi->_chapterManager->setActiveChapter(11);
-	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
-		g_ngi->_taskManager->activateTask("GET_PIPE_SC35");
-		g_ngi->_taskManager->activateTask("GET_COIN_SC35");
-		g_ngi->_chapterManager->showChapterDialog("CHAPTER_11", true);
-	}
-	g_ngi->_taskManager->visitScene(_scene->_sceneId);
-	AniObject *hammer = _scene->findAniObjectById(ANI_HAMMER38, 0);
-	if (g_ngi->_inventory->getItemByName("ANI_INV_HAMMER")->_counter != 0)
-		hammer->_flags &= ~4;
-	else
-		hammer->_flags |= 4;
 	_flagStarts = false;
 	_flagStops = false;
 	_hose = _scene->findAniObjectById(ANI_HOSE, 0);

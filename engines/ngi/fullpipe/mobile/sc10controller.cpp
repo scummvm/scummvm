@@ -108,14 +108,16 @@ void Sc10Controller::onSceneInit() {
 // CSc10Controller::OnShow (173D20)
 void Sc10Controller::onShow() {
 	FPController::onShow();
-	_marginX = 300;
+	if (controllerRunsSceneLogic()) {
+		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	}
 	_marginY = 200;
-	_offsetX = 400;
+	_marginX = 300;
 	_offsetY = 300;
+	_offsetX = 400;
 	if (!controllerRunsSceneLogic())
 		return;
 
-	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_gum = _scene->findAniObjectById(ANI_GUM, 0);
 	_pack = _scene->findAniObjectById(ANI_PACHKA, 0);
 	_pack2 = _scene->findAniObjectById(ANI_PACHKA2, 0);

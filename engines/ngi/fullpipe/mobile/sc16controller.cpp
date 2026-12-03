@@ -274,14 +274,16 @@ void Sc16Controller::onSceneInit() {
 // CSc16Controller::OnShow (17C4BC)
 void Sc16Controller::onShow() {
 	FPController::onShow();
-	_marginX = 300;
+	if (controllerRunsSceneLogic()) {
+		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	}
 	_marginY = 200;
-	_offsetX = 400;
+	_marginX = 300;
 	_offsetY = 300;
+	_offsetX = 400;
 	if (!controllerRunsSceneLogic())
 		return;
 
-	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_children.clear();
 	_boy = nullptr;
 	_girl = nullptr;

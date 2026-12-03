@@ -220,17 +220,19 @@ void Sc32Controller::onSceneInit() {
 // CSc32Controller::OnShow (190F78)
 void Sc32Controller::onShow() {
 	FPController::onShow();
-	_marginX = 300;
+	if (controllerRunsSceneLogic()) {
+		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+		if (_scene->_currentEntranceId != 0)
+			g_ngi->_exitManager->setExitAngle(PIC_SC32_LADDER, 0.0f);
+		g_ngi->_help->setChapter(9);
+	}
 	_marginY = 200;
-	_offsetX = 400;
+	_marginX = 300;
 	_offsetY = 300;
+	_offsetX = 400;
 	if (!controllerRunsSceneLogic())
 		return;
 
-	g_ngi->_taskManager->visitScene(_scene->_sceneId);
-	if (_scene->_currentEntranceId != 0)
-		g_ngi->_exitManager->setExitAngle(PIC_SC32_LADDER, 0.0f);
-	g_ngi->_help->setChapter(9);
 	if (_sitting || _cactusStarted) {
 		hero()->setStatic(ST_MAN_RIGHT, true);
 		hero()->setCenter(Common::Point(645, 466));

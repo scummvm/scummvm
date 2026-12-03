@@ -50,17 +50,19 @@ Sc15Controller::~Sc15Controller() {
 // CSc15Controller::OnShow (17AFA4)
 void Sc15Controller::onShow() {
 	FPController::onShow();
+	if (controllerRunsSceneLogic()) {
+		g_ngi->_chapterManager->setActiveChapter(5);
+		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
+			g_ngi->_chapterManager->showChapterDialog("CHAPTER_5", true);
+		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	}
 	_marginX = 300;
+	_offsetY = 300;
 	_marginY = 200;
 	_offsetX = 400;
-	_offsetY = 300;
 	if (!controllerRunsSceneLogic())
 		return;
 
-	g_ngi->_chapterManager->setActiveChapter(5);
-	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
-		g_ngi->_chapterManager->showChapterDialog("CHAPTER_5", true);
-	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_chantTimer = 0;
 	g_ngi->_exitManager->setExitState(PIC_SC15_LTRUBA, 0);
 	AniObject *grandma = _scene->findAniObjectById(ANI_GRANDMA_ASS, 0);

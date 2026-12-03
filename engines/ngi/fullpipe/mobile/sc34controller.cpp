@@ -250,20 +250,22 @@ bool Sc34Controller::onBoardMouseDown(float x, float y) {
 // CSc34Controller::OnShow (193180)
 void Sc34Controller::onShow() {
 	FPController::onShow();
-	_marginX = 300;
+	if (controllerRunsSceneLogic()) {
+		g_ngi->_help->setChapter(10);
+		g_ngi->_chapterManager->setActiveChapter(10);
+		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
+			g_ngi->_taskManager->activateTask("USE_VENT_SC34");
+			g_ngi->_chapterManager->showChapterDialog("CHAPTER_10", true);
+		}
+		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	}
 	_marginY = 200;
-	_offsetX = 400;
+	_marginX = 300;
 	_offsetY = 300;
+	_offsetX = 400;
 	if (!controllerRunsSceneLogic())
 		return;
 
-	g_ngi->_help->setChapter(10);
-	g_ngi->_chapterManager->setActiveChapter(10);
-	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
-		g_ngi->_taskManager->activateTask("USE_VENT_SC34");
-		g_ngi->_chapterManager->showChapterDialog("CHAPTER_10", true);
-	}
-	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_cactus = _scene->findAniObjectById(ANI_CACTUS_34, 0);
 	_vent = _scene->findAniObjectById(ANI_VENT_34, 0);
 	_hatch = _scene->findAniObjectById(ANI_LUK_34, 0);

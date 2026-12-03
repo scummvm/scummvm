@@ -361,14 +361,16 @@ bool Sc23Controller::onStoolMouseDown(float x, float y) {
 // CSc23Controller::OnShow (183690)
 void Sc23Controller::onShow() {
 	FPController::onShow();
-	_marginX = 300;
+	if (controllerRunsSceneLogic()) {
+		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	}
 	_marginY = 200;
-	_offsetX = 400;
+	_marginX = 300;
 	_offsetY = 300;
+	_offsetX = 400;
 	if (!controllerRunsSceneLogic())
 		return;
 
-	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	if (_scene->_currentEntranceId != 0)
 		g_ngi->_exitManager->setExitAngle(PIC_SC23_LADDERU, 0.0f);
 	_wheels.clear();

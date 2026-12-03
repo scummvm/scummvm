@@ -606,64 +606,62 @@ void Sc18Controller::initSwitch1819() {
 // CSc18Controller::OnShow (17F1C0)
 void Sc18Controller::onShow() {
 	FPController::onShow();
-	_marginX = 300;
+	if (controllerRunsSceneLogic()) {
+		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+		if (_scene->_sceneId == SC_18) {
+			AniObject *board = _scene->findAniObjectById(ANI_SC18_BOARD, 0);
+			board->setStatic(ST_SC18_BOARD_STATE1, false);
+			setPos(board, 920.0f, 410.0f, 50);
+			if (_scene->_currentEntranceId != 0 && _scene->_currentEntranceId != TrubaUp) {
+				if (_scene->_currentEntranceId != ENT_SC18_UPRIGHT) {
+					g_ngi->_exitManager->setExitAngle(PIC_SC18_LADDER2, 0.0f);
+					g_ngi->_exitManager->setExitAngle(PIC_SC18_LADDER3, 0.0f);
+				}
+			}
+		}
+		_wheelRuns = true;
+		_wheel = nullptr;
+		_angle = 0.0f;
+		_centerX = 0.0f;
+		_centerY = 0.0f;
+		_manRides = 3;
+		_boy = nullptr;
+		_girl = nullptr;
+		_domino = nullptr;
+		_boyCell = 0;
+		_targetCell = 0;
+		_manCell = -1;
+		_manJumpCell = -1;
+		_boyX = 0.0f;
+		_boyY = 0.0f;
+		_girlX = 0.0f;
+		_girlY = 0.0f;
+		_wheelActive = false;
+		_riderKind = -1;
+		_boyRides = 0;
+		_girlRides = 0;
+		_boyWaiting = true;
+		_manReady = false;
+		_manOnWheel = false;
+		_flag303 = false;
+		_manJumpAngle = 13;
+		_flag308 = false;
+		_girlWaiting = true;
+		_lastAngle = 0.0f;
+		if (_scene->_currentEntranceId != 0) {
+			if (_scene->_currentEntranceId == TrubaUp)
+				setLadderVes("INT_103", "INT_108", "MSG_TOLADDER");
+			else
+				setLadderVes("INT_103", "INT_108", "MSG_FROMLADDER");
+		}
+	}
 	_marginY = 200;
-	_offsetX = 400;
+	_marginX = 300;
 	_offsetY = 300;
+	_offsetX = 400;
 	if (!controllerRunsSceneLogic())
 		return;
 
-	g_ngi->_taskManager->visitScene(_scene->_sceneId);
-	if (_scene->_sceneId == SC_18) {
-		AniObject *board = _scene->findAniObjectById(ANI_SC18_BOARD, 0);
-		board->setStatic(ST_SC18_BOARD_STATE1, false);
-		setPos(board, 920.0f, 410.0f, 50);
-		if (_scene->_currentEntranceId != 0 && _scene->_currentEntranceId != TrubaUp) {
-			if (_scene->_currentEntranceId != ENT_SC18_UPRIGHT) {
-				g_ngi->_exitManager->setExitAngle(PIC_SC18_LADDER2, 0.0f);
-				g_ngi->_exitManager->setExitAngle(PIC_SC18_LADDER3, 0.0f);
-			}
-		}
-	}
-	_wheelRuns = true;
-	_wheel = nullptr;
-	_angle = 0.0f;
-	_centerX = 0.0f;
-	_centerY = 0.0f;
-	_manRides = 3;
-	_boy = nullptr;
-	_girl = nullptr;
-	_domino = nullptr;
-	_boyCell = 0;
-	_targetCell = 0;
-	_manCell = -1;
-	_manJumpCell = -1;
-	_boyX = 0.0f;
-	_boyY = 0.0f;
-	_girlX = 0.0f;
-	_girlY = 0.0f;
-	_wheelActive = false;
-	_riderKind = -1;
-	_boyRides = 0;
-	_girlRides = 0;
-	_boyWaiting = true;
-	_manReady = false;
-	_manOnWheel = false;
-	_flag303 = false;
-	_manJumpAngle = 13;
-	_flag308 = false;
-	_girlWaiting = true;
-	_lastAngle = 0.0f;
-	if (_scene->_currentEntranceId != 0) {
-		if (_scene->_currentEntranceId == TrubaUp)
-			setLadderVes("INT_103", "INT_108", "MSG_TOLADDER");
-		else
-			setLadderVes("INT_103", "INT_108", "MSG_FROMLADDER");
-	}
-	_marginY = 200;
-	_marginX = 300;
-	_offsetY = 300;
-	_offsetX = 400;
 	_boyX = 290.0f;
 	_boyY = -363.0f;
 	_girlX = 283.0f;

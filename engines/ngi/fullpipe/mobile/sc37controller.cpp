@@ -111,14 +111,16 @@ void Sc37Controller::testGuards() {
 // CSc37Controller::OnShow (194DEC)
 void Sc37Controller::onShow() {
 	FPController::onShow();
-	_marginX = 300;
+	if (controllerRunsSceneLogic()) {
+		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	}
 	_marginY = 200;
-	_offsetX = 400;
+	_marginX = 300;
 	_offsetY = 300;
+	_offsetX = 400;
 	if (!controllerRunsSceneLogic())
 		return;
 
-	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	for (int i = 0; i <= 12; i++) {
 		_scene->findAniObjectById(ANI_RING, i)->setStatic(ST_RNG_OPEN, false);
 		_scene->findAniObjectById(ANI_RING, i)->setCenter(Common::Point(299 - 20 * i, 444));

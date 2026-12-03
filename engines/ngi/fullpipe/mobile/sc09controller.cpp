@@ -584,27 +584,29 @@ void Sc09Controller::readSettingsXml() {
 // CSc09Controller::OnShow (172604): only the camera margins are active
 void Sc09Controller::onShow() {
 	FPController::onShow();
-	_marginX = 300;
+	if (controllerRunsSceneLogic()) {
+		g_ngi->_help->setChapter(3);
+		g_ngi->_chapterManager->setActiveChapter(3);
+		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
+			g_ngi->_chapterManager->showChapterDialog("CHAPTER_3", true);
+			g_ngi->_taskManager->activateTask("FEED_GLOTATEL_SC9");
+		}
+		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+		if (_scene->_currentEntranceId == 0 && !(_spitter->_flags & 4)) {
+			const float x = (float)_spitter->getCenter().x - 10.0f;
+			const float y = (float)_spitter->getCenter().y + 145.0f;
+			hero()->setCenter(Common::Point((int)x, (int)y));
+			hero()->setStatic(ST_MAN_UP);
+		}
+		_spitter->_flags |= 4;
+	}
 	_marginY = 200;
-	_offsetX = 400;
+	_marginX = 300;
 	_offsetY = 300;
+	_offsetX = 400;
 	if (!controllerRunsSceneLogic())
 		return;
 
-	g_ngi->_help->setChapter(3);
-	g_ngi->_chapterManager->setActiveChapter(3);
-	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
-		g_ngi->_chapterManager->showChapterDialog("CHAPTER_3", true);
-		g_ngi->_taskManager->activateTask("FEED_GLOTATEL_SC9");
-	}
-	g_ngi->_taskManager->visitScene(_scene->_sceneId);
-	if (_scene->_currentEntranceId == 0 && !(_spitter->_flags & 4)) {
-		const float x = (float)_spitter->getCenter().x - 10.0f;
-		const float y = (float)_spitter->getCenter().y + 145.0f;
-		hero()->setCenter(Common::Point((int)x, (int)y));
-		hero()->setStatic(ST_MAN_UP);
-	}
-	_spitter->_flags |= 4;
 	_eatingBall = nullptr;
 	_numSwallowed = 0;
 	_gulperPresent = true;

@@ -764,29 +764,31 @@ void Sc06Controller::readSettingsXml() {
 // CSc06Controller::OnShow (16D2B4): camera margins; the rest is scene logic
 void Sc06Controller::onShow() {
 	FPController::onShow();
-	_marginX = 300;
+	if (controllerRunsSceneLogic()) {
+		g_ngi->_help->setChapter(2);
+		g_ngi->_chapterManager->setActiveChapter(2);
+		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
+			g_ngi->_chapterManager->showChapterDialog("CHAPTER_2", true);
+			g_ngi->_taskManager->activateTask("GET_DEVICE_SC6");
+		}
+		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+		_arrow = _scene->findAniObjectById(ANI_SC6_ARROW, 0);
+		_arrow->_objectFlags |= 8;
+		_numDrops = 15;
+		_numDropsToWin = 5;
+		_momJumpN1 = -3;
+		_momJumpN2 = 4;
+		_momJumpDelay = 2.0f;
+		readSettingsXml();
+		_holdingBall = false;
+	}
 	_marginY = 200;
-	_offsetX = 400;
+	_marginX = 300;
 	_offsetY = 300;
+	_offsetX = 400;
 	if (!controllerRunsSceneLogic())
 		return;
 
-	g_ngi->_help->setChapter(2);
-	g_ngi->_chapterManager->setActiveChapter(2);
-	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
-		g_ngi->_chapterManager->showChapterDialog("CHAPTER_2", true);
-		g_ngi->_taskManager->activateTask("GET_DEVICE_SC6");
-	}
-	g_ngi->_taskManager->visitScene(_scene->_sceneId);
-	_arrow = _scene->findAniObjectById(ANI_SC6_ARROW, 0);
-	_arrow->_objectFlags |= 8;
-	_numDrops = 15;
-	_numDropsToWin = 5;
-	_momJumpN1 = -3;
-	_momJumpN2 = 4;
-	_momJumpDelay = 2.0f;
-	readSettingsXml();
-	_holdingBall = false;
 	_aimAngle = 205.0f;
 	_aimScale = 0.7f;
 	_powerArrow->_rotation = 3.5779249668f;

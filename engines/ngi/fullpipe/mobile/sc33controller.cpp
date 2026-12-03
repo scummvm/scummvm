@@ -152,26 +152,28 @@ void Sc33Controller::doTestMug(MessageQueue *queue) {
 // CSc33Controller::OnShow (191C94)
 void Sc33Controller::onShow() {
 	FPController::onShow();
-	_marginX = 300;
+	if (controllerRunsSceneLogic()) {
+		g_ngi->_help->setChapter(9);
+		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
+			g_ngi->_taskManager->activateTask("GET_MUG_FULL_SC33");
+		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+		HitregionObject *region = _scene->findAniObjectById(ANI_HANDLE_L, 0)->_hitregion;
+		if (region) {
+			region->_top = -47.0f;
+			region->_bottom = 0.0f;
+		}
+		AniObject *tumba = _scene->findAniObjectById(ANI_SC33_TUMBA, 0);
+		tumba->setStatic(ST_SC33_TUMBA_STATE1, false);
+		tumba->setPosition(Common::Point(289, 427));
+		tumba->_z = 40;
+	}
 	_marginY = 200;
-	_offsetX = 400;
+	_marginX = 300;
 	_offsetY = 300;
+	_offsetX = 400;
 	if (!controllerRunsSceneLogic())
 		return;
 
-	g_ngi->_help->setChapter(9);
-	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
-		g_ngi->_taskManager->activateTask("GET_MUG_FULL_SC33");
-	g_ngi->_taskManager->visitScene(_scene->_sceneId);
-	HitregionObject *region = _scene->findAniObjectById(ANI_HANDLE_L, 0)->_hitregion;
-	if (region) {
-		region->_top = -47.0f;
-		region->_bottom = 0.0f;
-	}
-	AniObject *tumba = _scene->findAniObjectById(ANI_SC33_TUMBA, 0);
-	tumba->setStatic(ST_SC33_TUMBA_STATE1, false);
-	tumba->setPosition(Common::Point(289, 427));
-	tumba->_z = 40;
 	_mug = _scene->findAniObjectById(ANI_MUG_33, 0);
 	_jettie = _scene->findAniObjectById(ANI_JETTIE_FLOW, 0);
 	_kubikX = -1;

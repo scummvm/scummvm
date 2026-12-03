@@ -42,15 +42,16 @@ Sc19Controller::~Sc19Controller() {
 void Sc19Controller::onShow() {
 	_keepCells = false;
 	Sc18Controller::onShow();
+	if (controllerRunsSceneLogic())
+		g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_follow = nullptr;
-	_marginX = 300;
 	_marginY = 200;
-	_offsetX = 400;
+	_marginX = 300;
 	_offsetY = 300;
+	_offsetX = 400;
 	if (!controllerRunsSceneLogic())
 		return;
 
-	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	AniObject *cordie = _scene->findAniObjectById(ANI_CORDIE, 0);
 	cordie->stopMovement(false);
 	if (g_ngi->getState(sO_Sugar) == sO_Present) {

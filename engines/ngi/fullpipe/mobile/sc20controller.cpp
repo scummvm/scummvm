@@ -98,14 +98,16 @@ void Sc20Controller::updateLockable() {
 // CSc20Controller::OnShow (1807C0)
 void Sc20Controller::onShow() {
 	FPController::onShow();
-	_marginX = 300;
+	if (controllerRunsSceneLogic()) {
+		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	}
 	_marginY = 200;
-	_offsetX = 400;
+	_marginX = 300;
 	_offsetY = 300;
+	_offsetX = 400;
 	if (!controllerRunsSceneLogic())
 		return;
 
-	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_grandma = _scene->findAniObjectById(ANI_GRANDMA_20, 0);
 	_stool = _scene->findAniObjectById(ANI_STOOL_20, 0);
 	_grandma->_flags |= 4;

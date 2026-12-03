@@ -54,16 +54,18 @@ void Sc12Controller::startFly() {
 // CSc12Controller::OnShow (17757C)
 void Sc12Controller::onShow() {
 	FPController::onShow();
-	_marginX = 300;
+	if (controllerRunsSceneLogic()) {
+		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
+			g_ngi->_taskManager->activateTask("GET_BOOT_SC12");
+		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	}
 	_marginY = 200;
-	_offsetX = 400;
+	_marginX = 300;
 	_offsetY = 300;
+	_offsetX = 400;
 	if (!controllerRunsSceneLogic())
 		return;
 
-	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
-		g_ngi->_taskManager->activateTask("GET_BOOT_SC12");
-	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_flyPack->init(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_12"));
 	_flyPending = g_ngi->getStateId(sO_Fly_12) != 0;
 	if (_flyPending)

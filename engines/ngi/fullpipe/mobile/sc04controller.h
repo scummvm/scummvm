@@ -60,8 +60,9 @@ public:
 	void onUpdate(uint32 elapsed) override;
 	void onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) override;
 
-	/** CSc04Controller::OnShow behind the margins (called when controllerRunsSceneLogic()) */
+	/** CSc04Controller::OnShow before / behind the margins (when controllerRunsSceneLogic()) */
 	void onShowScene();
+	void onShowSceneState();
 	/** CSc04Controller::SkipArcade on the members (scene04.cpp skipArcade works on g_vars) */
 	void skipArcadeController();
 	/** CSc04Controller::OnMouseLKeyUp on the members (scene04.cpp onMouseLKeyUp works on g_vars) */

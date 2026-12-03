@@ -145,20 +145,22 @@ void Sc17Controller::doFillBottle() {
 // CSc17Controller::OnShow (17D094): camera margins; the rest is scene logic
 void Sc17Controller::onShow() {
 	FPController::onShow();
-	_marginX = 300;
+	if (controllerRunsSceneLogic()) {
+		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
+			g_ngi->_taskManager->activateTask("FIND_EXIT_HAND_SC17");
+		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+
+		AniObject *tumba = _scene->findAniObjectById(ANI_SC17_TUMBA, 0);
+		tumba->setStatic(ST_SC17_TUMBA_STATE1, false);
+		tumba->setOldAniPos(470, 419, 40);
+	}
 	_marginY = 200;
-	_offsetX = 400;
+	_marginX = 300;
 	_offsetY = 300;
+	_offsetX = 400;
 	if (!controllerRunsSceneLogic())
 		return;
 
-	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
-		g_ngi->_taskManager->activateTask("FIND_EXIT_HAND_SC17");
-	g_ngi->_taskManager->visitScene(_scene->_sceneId);
-
-	AniObject *tumba = _scene->findAniObjectById(ANI_SC17_TUMBA, 0);
-	tumba->setStatic(ST_SC17_TUMBA_STATE1, false);
-	tumba->setOldAniPos(470, 419, 40);
 
 	_sugarShown = false;
 	_heroX = 0;

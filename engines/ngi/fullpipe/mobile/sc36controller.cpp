@@ -40,16 +40,18 @@ Sc36Controller::~Sc36Controller() {
 // CSc36Controller::OnShow (194834)
 void Sc36Controller::onShow() {
 	FPController::onShow();
-	_marginX = 300;
+	if (controllerRunsSceneLogic()) {
+		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
+			g_ngi->_taskManager->activateTask("USE_ROTOHRUST_SC36");
+		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	}
 	_marginY = 200;
-	_offsetX = 400;
+	_marginX = 300;
 	_offsetY = 300;
+	_offsetX = 400;
 	if (!controllerRunsSceneLogic())
 		return;
 
-	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
-		g_ngi->_taskManager->activateTask("USE_ROTOHRUST_SC36");
-	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_rotohrust = _scene->findAniObjectById(ANI_ROTOHRUST, 0);
 	_scissors = _scene->findAniObjectById(ANI_SCISSORS_36, 0);
 }

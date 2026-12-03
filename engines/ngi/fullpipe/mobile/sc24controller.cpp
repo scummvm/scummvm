@@ -51,20 +51,22 @@ Sc24Controller::~Sc24Controller() {
 // CSc24Controller::OnShow (184800)
 void Sc24Controller::onShow() {
 	FPController::onShow();
-	_marginX = 300;
+	if (controllerRunsSceneLogic()) {
+		g_ngi->_help->setChapter(7);
+		g_ngi->_chapterManager->setActiveChapter(7);
+		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
+			g_ngi->_taskManager->activateTask("FULL_RELEASE_POOL_SC24");
+			g_ngi->_chapterManager->showChapterDialog("CHAPTER_7", true);
+		}
+		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	}
 	_marginY = 200;
-	_offsetX = 400;
+	_marginX = 300;
 	_offsetY = 300;
+	_offsetX = 400;
 	if (!controllerRunsSceneLogic())
 		return;
 
-	g_ngi->_help->setChapter(7);
-	g_ngi->_chapterManager->setActiveChapter(7);
-	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
-		g_ngi->_taskManager->activateTask("FULL_RELEASE_POOL_SC24");
-		g_ngi->_chapterManager->showChapterDialog("CHAPTER_7", true);
-	}
-	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_water = _scene->findAniObjectById(ANI_WATER24, 0);
 	_jet = _scene->findAniObjectById(ANI_JET24, 0);
 	_drop = _scene->findAniObjectById(ANI_DROP_24, 0);

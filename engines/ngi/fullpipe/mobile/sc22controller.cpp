@@ -246,19 +246,21 @@ void Sc22Controller::onClickHandle(bool fromQueue) {
 // CSc22Controller::OnShow (181FD0)
 void Sc22Controller::onShow() {
 	FPController::onShow();
-	_marginX = 300;
+	if (controllerRunsSceneLogic()) {
+		HitregionObject *region = _scene->findAniObjectById(ANI_HANDLE_L, 0)->_hitregion;
+		if (region)
+			region->_bottom = 30.0f;
+		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
+			g_ngi->_taskManager->activateTask("REPAIR_DEVICE_SC22");
+		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	}
 	_marginY = 200;
-	_offsetX = 400;
+	_marginX = 300;
 	_offsetY = 300;
+	_offsetX = 400;
 	if (!controllerRunsSceneLogic())
 		return;
 
-	HitregionObject *region = _scene->findAniObjectById(ANI_HANDLE_L, 0)->_hitregion;
-	if (region)
-		region->_bottom = 30.0f;
-	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
-		g_ngi->_taskManager->activateTask("REPAIR_DEVICE_SC22");
-	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_sack = _scene->findAniObjectById(ANI_MESHOK, 0);
 	_giraffe = _scene->findAniObjectById(ANI_GIRAFFE_MIDDLE, 0);
 	_stool = _scene->findAniObjectById(ANI_TABURETTE, 0);

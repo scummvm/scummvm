@@ -52,18 +52,20 @@ void Sc31Controller::doTestCactus(MessageQueue *queue) {
 // CSc31Controller::OnShow (18FEE4)
 void Sc31Controller::onShow() {
 	FPController::onShow();
-	_marginX = 300;
+	if (controllerRunsSceneLogic()) {
+		g_ngi->_help->setChapter(8);
+		g_ngi->_chapterManager->setActiveChapter(9);
+		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
+			g_ngi->_chapterManager->showChapterDialog("CHAPTER_9", true);
+		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	}
 	_marginY = 200;
-	_offsetX = 400;
+	_marginX = 300;
 	_offsetY = 300;
+	_offsetX = 400;
 	if (!controllerRunsSceneLogic())
 		return;
 
-	g_ngi->_help->setChapter(8);
-	g_ngi->_chapterManager->setActiveChapter(9);
-	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
-		g_ngi->_chapterManager->showChapterDialog("CHAPTER_9", true);
-	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_chantTimer = 0;
 	_cactus = _scene->findAniObjectById(ANI_CACTUS_31, 0);
 	if (!isState(sO_Cactus, sO_HasGrown)) {

@@ -681,16 +681,18 @@ void Sc29Controller::readSettingsXml() {
 // CSc29Controller::OnShow (18EDDC)
 void Sc29Controller::onShow() {
 	FPController::onShow();
-	_marginX = 300;
+	if (controllerRunsSceneLogic()) {
+		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
+			g_ngi->_taskManager->activateTask("FIND_EXIT_PORTER_SC29");
+		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	}
 	_marginY = 200;
-	_offsetX = 400;
+	_marginX = 300;
 	_offsetY = 300;
+	_offsetX = 400;
 	if (!controllerRunsSceneLogic())
 		return;
 
-	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
-		g_ngi->_taskManager->activateTask("FIND_EXIT_PORTER_SC29");
-	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_manSpeed = 0.024f;
 	_shootDelayMin = 2075.0f;
 	_shootDelayMax = 6225.0f;

@@ -88,16 +88,18 @@ void Sc07Controller::doCloseLuke() {
 // CSc07Controller::OnShow (16E458)
 void Sc07Controller::onShow() {
 	FPController::onShow();
-	_marginX = 300;
+	if (controllerRunsSceneLogic()) {
+		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
+			g_ngi->_taskManager->activateTask("GET_HANDLE_SC7");
+		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	}
 	_marginY = 200;
-	_offsetX = 400;
+	_marginX = 300;
 	_offsetY = 300;
+	_offsetX = 400;
 	if (!controllerRunsSceneLogic())
 		return;
 
-	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
-		g_ngi->_taskManager->activateTask("GET_HANDLE_SC7");
-	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_hatchQueue = nullptr;
 	_luke = _scene->findAniObjectById(ANI_LUKE, 0);
 	_box = _scene->findAniObjectById(ANI_SC7_BOX, 0);

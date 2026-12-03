@@ -755,17 +755,19 @@ void Sc27Controller::readSettingsXml() {
 // CSc27Controller::OnShow (18A810): after CFPController::OnShow only the camera margins and offsets
 void Sc27Controller::onShow() {
 	FPController::onShow();
+	if (controllerRunsSceneLogic()) {
+		g_ngi->_taskManager->deactivateTask("GET_TO_CURLING_SC25");
+		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
+			g_ngi->_taskManager->activateTask("GET_VENTIL_SC27");
+		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	}
 	_marginX = 300;
 	_marginY = 200;
-	_offsetX = 400;
 	_offsetY = 300;
+	_offsetX = 400;
 	if (!controllerRunsSceneLogic())
 		return;
 
-	g_ngi->_taskManager->deactivateTask("GET_TO_CURLING_SC25");
-	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
-		g_ngi->_taskManager->activateTask("GET_VENTIL_SC27");
-	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 
 	_shootParamMult = 2.5f;
 	_shootParamAdd = 8.0f;

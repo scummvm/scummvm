@@ -1217,14 +1217,18 @@ void Sc04Controller::putKozawToBottle(AniObject *kozaw, PictureObject *bottle) {
 	}
 }
 
-// CSc04Controller::OnShow (167FE4) behind the margins: objects found, jar, kozawkas and mamasha
-// set by the jar state, arcade sounds stop, ladder exit looks south
+// CSc04Controller::OnShow (167FE4) up to the margins
 void Sc04Controller::onShowScene() {
 	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_kozawDelayK = 1.0f;
 	_kozawStartDelay = 0.0f;
 	_clockDelayK = 1.0f;
 	readSettingsXml();
+}
+
+// CSc04Controller::OnShow (167FE4) behind the margins: objects found, jar, kozawkas and mamasha
+// set by the jar state, arcade sounds stop, ladder exit looks south
+void Sc04Controller::onShowSceneState() {
 	heroOnLadder() = false;
 	_bottle = _scene->findPictureObjectById(PIC_SC4_BOTTLE, 0);
 	_hand = _scene->findAniObjectById(ANI_HAND, 0);
@@ -1783,12 +1787,14 @@ void Sc04Controller::onMessage(const Common::String &message, const Common::Stri
 // CSc04Controller::OnShow: after CFPController::OnShow the camera margins and offsets
 void Sc04Controller::onShow() {
 	FPController::onShow();
-	_marginX = 300;
-	_marginY = 200;
-	_offsetX = 400;
-	_offsetY = 300;
 	if (controllerRunsSceneLogic())
 		onShowScene();
+	_marginY = 200;
+	_marginX = 300;
+	_offsetY = 300;
+	_offsetX = 400;
+	if (controllerRunsSceneLogic())
+		onShowSceneState();
 }
 
 // CSc04Controller::OnRender: CFPController::OnRender, then the arcade interface over the scene
