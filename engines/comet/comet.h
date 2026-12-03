@@ -418,7 +418,7 @@ public:
 	int getAutosaveSlot() const override { return kAutosaveSlot; }
 	bool savegame(const char *filename, const char *description);
 	void saveGameThumbnail(Common::WriteStream &out);
-	void loadgame(const char *filename);
+	bool loadgame(const char *filename);
 	void restartGame();
 	bool importOriginalSave(Common::SeekableReadStream &in);
 	void finishLoadedState();

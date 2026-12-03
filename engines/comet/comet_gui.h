@@ -270,7 +270,7 @@ protected:
 	bool _asSaveMenu;
 	bool _titleMode;
 	void drawSaveLoadMenu(int selectedItem);
-	void showMessage(const byte *text);
+	void showMessage(const byte *text, bool waitForKey = false);
 	void loadSavegamesList();
 	int handleEditSavegameDescription(int savegameIndex, Common::KeyCode firstKey);
 	void drawSavegameDescription(Common::String &description, int savegameIndex);

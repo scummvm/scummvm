@@ -196,16 +196,20 @@ bool CometEngine::savegame(const char *filename, const char *description) {
 	s.setVersion(SAVEGAME_VERSION);
 	sync(s);
 
+	out->finalize();
+	const bool written = !out->err();
 	delete out;
-	return true;
+	if (!written)
+		warning("Error writing '%s', game not saved", filename);
+	return written;
 }
 
-void CometEngine::loadgame(const char *filename) {
+bool CometEngine::loadgame(const char *filename) {
 
 	Common::InSaveFile *in;
 	if (!(in = g_system->getSavefileManager()->openForLoading(filename))) {
 		warning("Can't open file '%s', game not loaded", filename);
-		return;
+		return false;
 	}
 
 	SaveHeader header;
@@ -215,7 +219,7 @@ void CometEngine::loadgame(const char *filename) {
 	if (errorCode != kRSHENoError) {
 		warning("Error loading savegame '%s'", filename);
 		delete in;
-		return;
+		return false;
 	}
 
 	_animationMan->purgeAnimationSlots();
@@ -229,6 +233,10 @@ void CometEngine::loadgame(const char *filename) {
 	s.setVersion(header.version);
 	sync(s);
 
+	// A cut-off file still goes on to finishLoadedState(): the old state is already gone
+	const bool complete = !in->err() && !in->eos();
+	if (!complete)
+		warning("Error reading savegame '%s'", filename);
 	delete in;
 
 	// the language the game was saved in, if this install has its text file
@@ -243,6 +251,7 @@ void CometEngine::loadgame(const char *filename) {
 
 	finishLoadedState();
 
+	return complete;
 }
 
 // Everything needed after loading a loaded state, basically restoring the scene, scripts, background, sprites and palette
@@ -394,14 +403,12 @@ void CometEngine::restartGame() {
 
 Common::Error CometEngine::loadGameState(int slot) {
 	const char *fileName = getSavegameFilename(slot);
-	loadgame(fileName);
-	return Common::kNoError;
+	return loadgame(fileName) ? Common::kNoError : Common::kReadingFailed;
 }
 
 Common::Error CometEngine::saveGameState(int slot, const Common::String &description, bool isAutosave) {
 	const char *fileName = getSavegameFilename(slot);
-	savegame(fileName, description.c_str());
-	return Common::kNoError;
+	return savegame(fileName, description.c_str()) ? Common::kNoError : Common::kWritingFailed;
 }
 
 const char *CometEngine::getSavegameFilename(int num) {

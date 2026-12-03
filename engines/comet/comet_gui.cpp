@@ -2436,20 +2436,27 @@ int GuiSaveLoadMenu::run() {
 			_savegames[selectedItem].filename = Common::String::format("%s.%03d", _vm->getTargetName().c_str(), selectedItem);
 			// Saving from this screen ends a zoom
 			_vm->_screen->resetZoom();
-			// The floppy has no text for it and says nothing after saving
-			if (_vm->savegame(_savegames[selectedItem].filename.c_str(), _savegames[selectedItem].description.c_str()) && !_vm->isFloppy())
+			if (!_vm->savegame(_savegames[selectedItem].filename.c_str(), _savegames[selectedItem].description.c_str()))
+				showMessage(_vm->_textReader->getString(0, 8), true);
+			else if (!_vm->isFloppy()) // The floppy says nothing after saving
 				showMessage(_vm->_textReader->getString(0, 19));
 		} else {
 			debugC(kDebugSaveLoad, "Load: %d", selectedItem);
-			_vm->loadgame(_savegames[selectedItem].filename.c_str());
+			if (!_vm->loadgame(_savegames[selectedItem].filename.c_str())) {
+				// The floppy has no message for a load that fails
+				if (!_vm->isFloppy())
+					showMessage(_vm->_textReader->getString(0, 1), true);
+				return 0;
+			}
 		}
 	}
 
 	return 2 - saveLoadMenuStatus;
 }
 
-// The message box of the save and load screens, centred on the width of the text and left there for a second
-void GuiSaveLoadMenu::showMessage(const byte *text) {
+// The message box of the save and load screens, centred on the width of the text. It is left there for a second,
+// an error until a key is pressed
+void GuiSaveLoadMenu::showMessage(const byte *text, bool waitForKey) {
 	const MenuColors &colors = menuColors(_vm->getGameID());
 	const int width = _vm->_screen->getTextWidth(text);
 	const int x1 = (320 - width) / 2 - 10, x2 = x1 + width + 20, y1 = 85, y2 = 115;
@@ -2463,6 +2470,12 @@ void GuiSaveLoadMenu::showMessage(const byte *text) {
 	_vm->_screen->setFontColor(colors.text);
 	_vm->_screen->drawText(x1 + 10, y1 + 10, text);
 	_vm->syncUpdate();
+
+	if (waitForKey) {
+		_vm->_input->waitForKeyPress();
+		_vm->_input->waitForKeys();
+		return;
+	}
 
 	const uint32 end = _vm->_system->getMillis() + 1000;
 	while (_vm->_system->getMillis() < end && !_vm->shouldQuit()) {
