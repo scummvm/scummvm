@@ -1067,7 +1067,7 @@ void Room207::parser() {
 	} else if (takeFlag && _G(player).click_y <= 374) {
 		static const char *const TAKE_REPLIES[] = { "207r09", "207r10", "207r11", "207r38", "207r39" };
 		digi_play(TAKE_REPLIES[imath_ranged_rand(1, 5) - 1], 1);
-	} else if (player_said("walk to")) {
+	} else if (!player_said("walk to")) {
 		static const char *const WALK_REPLIES[] = { "207r09", "207r12", "207r11", "207r38", "207r39" };
 		digi_play(WALK_REPLIES[imath_ranged_rand(1, 5) - 1], 1);
 	} else {

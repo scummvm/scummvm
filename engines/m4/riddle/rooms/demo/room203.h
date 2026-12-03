@@ -53,7 +53,6 @@ private:
 	machine *_ripley = nullptr;
 	machine *_ripsh1 = nullptr;
 	machine *_stream1 = nullptr;
-	int _ripHeadTurn = 0;
 	int _ripLooksAtHeads = 0;
 	int _ripYouSeeToIt = 0;
 	int _ripLookAtHeadsTalkMei = 0;
@@ -133,10 +132,6 @@ private:
 	int _peasantFromSquat3 = 0;
 	bool _yellThiefFlag = false;
 	bool _flag2 = false;
-	machine *_sg = nullptr;
-	int _203sg01 = 0;
-	machine *_g1 = nullptr;
-	machine *_g2 = nullptr;
 	int _unkShould = 0;
 	int _oneFrameBucket = 0;
 
@@ -173,6 +168,7 @@ public:
 	Room203() : Room() {}
 	~Room203() override {}
 
+	void preload() override;
 	void init() override;
 	void daemon() override;
 	void pre_parser() override;

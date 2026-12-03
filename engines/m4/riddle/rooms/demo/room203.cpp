@@ -27,6 +27,7 @@
 #include "m4/adv_r/other.h"
 #include "m4/graphics/gr_series.h"
 #include "m4/gui/gui_sys.h"
+#include "m4/gui/gui_mouse.h"
 #include "m4/platform/keys.h"
 #include "m4/gui/gui_vmng_screen.h"
 
@@ -40,16 +41,11 @@ const char *OFFICIAL_NORMAL_NAMES[] = { "official walk pos11", "official walk po
 const int16 OFFICIAL_SHADOW_DIRS[] = { 210, 211, 212, -1 };
 const char *OFFICIAL_SHADOW_NAMES[] = { "safari shadow 1", "safari shadow 3", "safari shadow 5" };
 
-const int16 SNORMAL1_DIRS[] = { 200, -1 };
-const char *SNORMAL1_NAMES[] = { "203s01" };
-const int16 SSHADOW1_DIRS[] = { 210, -1 };
-const char *SSHADOW1_NAMES[] = { "203ssh01" };
 
-const int16 SNORMAL2_DIRS[] = { 240, -1 };
-const char *SNORMAL2_NAMES[] = { "203s02" };
-const int16 SSHADOW2_DIRS[] = { 250, -1 };
-const char *SSHADOW2_NAMES[] = { "203ssh02" };
-
+void Room203::preload() {
+	mouse_show();
+	Room::preload();
+}
 
 void Room203::init() {
 	AddSystemHotkey(KEY_ESCAPE, escapePressed);
@@ -2373,7 +2369,7 @@ void Room203::daemon() {
 		ws_demand_facing(_official, 9);
 		setGlobals1(_officialTurn3_7, 1, 27, 27, 27);
 		sendWSMessage_110000(_official, 365);
-		ws_walk(_G(my_walker), 1062, 313, nullptr, 8888, 7);
+		ws_walk(_G(my_walker), 1062, 313, nullptr, -1, 7);
 		break;
 
 	case 365:
@@ -2397,6 +2393,11 @@ void Room203::daemon() {
 			_pigeonsSeries1, 1, 88, 0);
 		break;
 
+	case 391:
+		sendWSMessage_10000(1, _pigeons2, _pigeonsSeries2, 1, 107, -1,
+			_pigeonsSeries2, 1, 107, 0);
+		break;
+
 	case 392:
 		sendWSMessage_10000(1, _pigeons3, _pigeonsSeries3, 1, 93, -1,
 			_pigeonsSeries3, 1, 93, 0);
@@ -2408,107 +2409,6 @@ void Room203::daemon() {
 
 	case 667:
 		digi_unload("203r56");
-		break;
-
-	case 749:
-		midi_stop();
-		break;
-
-	case 6250:
-		series_set_frame_rate(_stream1, 3000);
-		kernel_timing_trigger(60, 81);
-		break;
-
-	case 8888:
-		ws_walk(_G(my_walker), 940, 345, nullptr, -1, 7);
-		break;
-
-	case 9000:
-		setGlobals1(_ripHeadTurn, 1, 4, 4, 4);
-		sendWSMessage_110000(9002);
-		break;
-
-	case 9002:
-		digi_play("203r51", 1, 255, 9004);
-		break;
-
-	case 9004:
-		_g1 = triggerMachineByHash_3000(8, 19, *SNORMAL1_DIRS, *SSHADOW1_DIRS, 660, 360, 9,
-			triggerMachineByHashCallback3000, "g1");
-		_g2 = triggerMachineByHash_3000(8, 20, *SNORMAL2_DIRS, *SSHADOW2_DIRS, 715, 370, 9,
-			triggerMachineByHashCallback3000, "g2");
-		sendWSMessage_10000(_g1, 340, 350, 9, 9040, 0);
-		sendWSMessage_10000(_g2, -30, 360, 9, -1, 1);
-		sendWSMessage_140000(-1);
-		break;
-
-	case 9005:
-		sendWSMessage_10000(_g1, -30, 350, 9, -1, 1);
-		_sg = TriggerMachineByHash(1, 1, 0, 0, 0, 0, 0, 0, 100, 0x500, false,
-			triggerMachineByHashCallback, "sg");
-		sendWSMessage_10000(1, _sg, _203sg01, 1, 1, -1, _203sg01, 1, 1, 0);
-		setGlobals1(_ripHeadTurn, 6, 9, 9, 9);
-		sendWSMessage_110000(9006);
-		break;
-
-	case 9006:
-		kernel_timing_trigger(60, 9007);
-		break;
-
-	case 9007:
-		sendWSMessage_140000(9008);
-		digi_play("com125", 1, 255, 9009);
-		break;
-
-	case 9008:
-		ws_walk(_G(my_walker), 417, 240, nullptr, -1, 1);
-		kernel_timing_trigger(60, 9010);
-		break;
-
-	case 9009:
-		digi_play("203r52", 1);
-		break;
-
-	case 9010:
-		sendWSMessage_10000(_mei, 216, 332, 3, 9011, 0);
-		kernel_timing_trigger(120, 9030);
-		break;
-
-	case 9011:
-		sendWSMessage_10000(_mei, 417, 240, 2, -1, 1);
-		break;
-
-	case 9013:
-		if (g_engine->game_camera_panning()) {
-			kernel_timing_trigger(30, 9013);
-		} else {
-			sendWSMessage_10000(1, _sg, _203sg01, 1, 84, 9014, _203sg01, 84, 84, 0);
-		}
-		break;
-
-	case 9014:
-		digi_play("203_s09", 2);
-		sendWSMessage_10000(1, _sg, _203sg01, 85, 130, 9020, _203sg01, 130, 130, 0);
-		break;
-
-	case 9020:
-		sendWSMessage_10000(1, _sg, _203sg01, 131, 155, -1, _203sg01, 155, 155, 0);
-		fadeOut(9025, 30);
-		break;
-
-	case 9025:
-		_G(game).setRoom(204);
-		break;
-
-	case 9030:
-		_G(camera_reacts_to_player) = false;
-		g_engine->camera_shift_xy(640, 0);
-		kernel_timing_trigger(30, 9013);
-		break;
-
-	case 9040:
-		series_stream("203pu99", 5, 0, -1);
-		sendWSMessage_10000(_g1, 200, 350, 9, 9005, 0);
 		break;
 
 	default:
@@ -2595,16 +2495,12 @@ void Room203::parser() {
 			break;
 		}
 	} else if (player_said("leave")) {
-		switch (_G(kernel).trigger) {
-		case -1:
+		// The demo ships no data for room 201, so the notice is shown and the player stays put
+		if (_G(kernel).trigger == -1) {
 			player_set_commands_allowed(false);
-			fadeOut(1, 30);
-			break;
-		case 1:
-			_G(game).setRoom(201);
-			break;
-		default:
-			break;
+			_G(kernel).trigger_mode = KT_PREPARSE;
+			kernel_timing_trigger(180, 1000);
+			_G(kernel).trigger_mode = KT_PARSE;
 		}
 	} else if (player_said("walk through")) {
 		switch (_G(kernel).trigger) {
@@ -3104,11 +3000,9 @@ void Room203::parser() {
 	} else if (takeFlag && _G(player).click_y <= 374) {
 		static const char *const TAKE_REPLIES[] = { "207r09", "207r10", "207r11", "207r38", "207r39" };
 		digi_play(TAKE_REPLIES[imath_ranged_rand(1, 5) - 1], 1);
-		return;
-	} else if (player_said("walk to")) {
+	} else if (!player_said("walk to")) {
 		static const char *const WALK_REPLIES[] = { "207r09", "207r12", "207r11", "207r38", "207r39" };
 		digi_play(WALK_REPLIES[imath_ranged_rand(1, 5) - 1], 1);
-		return;
 	} else {
 		return;
 	}
