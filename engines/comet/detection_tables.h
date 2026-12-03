@@ -180,7 +180,75 @@ const CometGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformDOS,
 			ADGF_NO_FLAGS,
-			GUIO2(GAMEOPTION_INVERT_INVENTORY_ARROWS, GAMEOPTION_ORIGINAL_SAVELOAD)
+			GUIO1(GAMEOPTION_ORIGINAL_SAVELOAD)
+		},
+		GID_MUSEUM,
+		0
+	},
+
+	// Lovecraft Museum - German Version
+	{
+		{
+			"musee",
+			"German",
+			{{"r00.cc4", 0, "7219f01576e81fc9d5a9330de898b21a", AD_NO_SIZE},
+			 {  "d.cc4", 0, "3177a1820fea95104d54cbe50d263af8", AD_NO_SIZE},
+			 AD_LISTEND},
+			Common::DE_DEU,
+			Common::kPlatformDOS,
+			ADGF_NO_FLAGS,
+			GUIO1(GAMEOPTION_ORIGINAL_SAVELOAD)
+		},
+		GID_MUSEUM,
+		0
+	},
+
+	// Lovecraft Museum - Italian Version
+	{
+		{
+			"musee",
+			"Italian",
+			{{"r00.cc4", 0, "7219f01576e81fc9d5a9330de898b21a", AD_NO_SIZE},
+			 {  "i.cc4", 0, "87ec8323d60e3cec3528129b88f2fea0", AD_NO_SIZE},
+			 AD_LISTEND},
+			Common::IT_ITA,
+			Common::kPlatformDOS,
+			ADGF_NO_FLAGS,
+			GUIO1(GAMEOPTION_ORIGINAL_SAVELOAD)
+		},
+		GID_MUSEUM,
+		0
+	},
+
+	// Lovecraft Museum - Spanish Version
+	{
+		{
+			"musee",
+			"Spanish",
+			{{"r00.cc4", 0, "7219f01576e81fc9d5a9330de898b21a", AD_NO_SIZE},
+			 {  "s.cc4", 0, "cd89e47044b52f59d8d2222a2ccf8a69", AD_NO_SIZE},
+			 AD_LISTEND},
+			Common::ES_ESP,
+			Common::kPlatformDOS,
+			ADGF_NO_FLAGS,
+			GUIO1(GAMEOPTION_ORIGINAL_SAVELOAD)
+		},
+		GID_MUSEUM,
+		0
+	},
+
+	// Lovecraft Museum - French Version
+	{
+		{
+			"musee",
+			"French",
+			{{"r00.cc4", 0, "7219f01576e81fc9d5a9330de898b21a", AD_NO_SIZE},
+			 {  "t.cc4", 0, "96ac6e5da5a2a187f403506ef1f53425", AD_NO_SIZE},
+			 AD_LISTEND},
+			Common::FR_FRA,
+			Common::kPlatformDOS,
+			ADGF_NO_FLAGS,
+			GUIO1(GAMEOPTION_ORIGINAL_SAVELOAD)
 		},
 		GID_MUSEUM,
 		0
