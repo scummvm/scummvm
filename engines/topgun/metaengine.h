@@ -24,11 +24,13 @@
 
 #include "engines/advancedDetector.h"
 
-class TopgunMetaEngine : public AdvancedMetaEngine<ADGameDescription> {
+#include "topgun/detection.h"
+
+class TopgunMetaEngine : public AdvancedMetaEngine<Topgun::TopgunGameDescription> {
 public:
 	const char *getName() const override;
 
-	Common::Error createInstance(OSystem *syst, Engine **engine, const ADGameDescription *desc) const override;
+	Common::Error createInstance(OSystem *syst, Engine **engine, const Topgun::TopgunGameDescription *desc) const override;
 
 	/**
 	 * Determine whether the engine supports the specified MetaEngine feature.

@@ -90,168 +90,31 @@ const ADExtraGuiOptionsMap *TopgunMetaEngine::getAdvancedExtraGuiOptions() const
 	return Topgun::optionsList;
 }
 
-Common::Error TopgunMetaEngine::createInstance(OSystem *syst, Engine **engine, const ADGameDescription *desc) const {
-	Common::String gameId = desc->gameId;
-
-	if (gameId == "tuneland") {
-		if (desc->language == Common::DE_DEU || desc->language == Common::FR_FRA)
-			*engine = new Topgun::TopgunEngine_v1_2(syst, desc, Topgun::kVersionV1_2_2);
-		else if (Common::String(desc->extra) == "1996")
-			*engine = new Topgun::TopgunEngine_v1_2_4(syst, desc, Topgun::kVersionV1_2_6);
-		else if (Common::String(desc->extra) == "Demo 1996")
-			*engine = new Topgun::TopgunEngine_v1_2_4(syst, desc, Topgun::kVersionV1_2_5);
-		else if (desc->flags & ADGF_DEMO)
-			*engine = new Topgun::TopgunEngine_v1_1(syst, desc);
-		else
-			*engine = new Topgun::TopgunEngine_v1_0(syst, desc);
-
-		return Common::kNoError;
+Common::Error TopgunMetaEngine::createInstance(OSystem *syst, Engine **engine, const Topgun::TopgunGameDescription *desc) const {
+	switch (desc->engineClass) {
+	case Topgun::kEngineV1_0:
+		*engine = new Topgun::TopgunEngine_v1_0(syst, &desc->desc, desc->version);
+		break;
+	case Topgun::kEngineV1_1:
+		*engine = new Topgun::TopgunEngine_v1_1(syst, &desc->desc, desc->version);
+		break;
+	case Topgun::kEngineV1_2:
+		*engine = new Topgun::TopgunEngine_v1_2(syst, &desc->desc, desc->version);
+		break;
+	case Topgun::kEngineV1_2_4:
+		*engine = new Topgun::TopgunEngine_v1_2_4(syst, &desc->desc, desc->version);
+		break;
+	case Topgun::kEngineV2_0:
+		*engine = new Topgun::TopgunEngine_v2_0(syst, &desc->desc, desc->version);
+		break;
+	case Topgun::kEngineTunesPlayer:
+		*engine = new Topgun::TunesPlayerEngine(syst, &desc->desc);
+		break;
+	default:
+		return Common::kUnsupportedGameidError;
 	}
 
-	if (gameId == "pythonwaste") {
-		*engine = new Topgun::TopgunEngine_v1_2(syst, desc);
-		return Common::kNoError;
-	}
-
-	if (gameId == "coldblooded") {
-		*engine = new Topgun::TopgunEngine_v1_2_4(syst, desc, Topgun::kVersionV1_2_7_1);
-		return Common::kNoError;
-	}
-
-	if (gameId == "dominion" && Common::String(desc->extra) == "Cinematic Demo") {
-		*engine = new Topgun::TopgunEngine_v2_0(syst, desc, Topgun::kVersionV2_0_2_1);
-		return Common::kNoError;
-	}
-
-	if (gameId == "dominion" || (gameId == "holygrail" && (desc->flags & ADGF_DEMO)) ||
-		(gameId == "bestshot" && (desc->flags & ADGF_DEMO))) {
-		*engine = new Topgun::TopgunEngine_v1_2_4(syst, desc, Topgun::kVersionV1_2_7_2);
-		return Common::kNoError;
-	}
-
-	if (gameId == "aceventura" && (desc->flags & ADGF_DEMO)) {
-		*engine = new Topgun::TopgunEngine_v1_2_4(syst, desc, Topgun::kVersionV1_2_7_3);
-		return Common::kNoError;
-	}
-
-	if (gameId == "virgilreality" && desc->language != Common::NL_NLD && !(desc->flags & ADGF_DEMO)) {
-		*engine = new Topgun::TopgunEngine_v2_0(syst, desc);
-		return Common::kNoError;
-	}
-
-	if (gameId == "greatreading") {
-		*engine = new Topgun::TopgunEngine_v2_0(syst, desc, Topgun::kVersionV2_0_2);
-		return Common::kNoError;
-	}
-
-	if (gameId == "greatmath" || (gameId == "greatword" && Common::String(desc->extra) == "1997") || gameId == "virgilsexperimenten" ||
-			(gameId == "virgilreality" && desc->language == Common::NL_NLD)) {
-		*engine = new Topgun::TopgunEngine_v2_0(syst, desc, Topgun::kVersionV2_0_3);
-		return Common::kNoError;
-	}
-
-	if (gameId == "bestshot" || gameId == "headshot" || gameId == "hotshot" || gameId == "lineshot" || gameId == "virgilreality") {
-		*engine = new Topgun::TopgunEngine_v1_2(syst, desc, Topgun::kVersionV1_2_1);
-		return Common::kNoError;
-	}
-
-	if (gameId == "peterwolf") {
-		*engine = new Topgun::TopgunEngine_v1_2(syst, desc, Topgun::kVersionV1_2_3);
-		return Common::kNoError;
-	}
-
-	if (gameId == "battlebeast" && (desc->flags & ADGF_DEMO)) {
-		*engine = new Topgun::TopgunEngine_v1_2(syst, desc, Topgun::kVersionV1_2_3_1);
-		return Common::kNoError;
-	}
-
-	if (gameId == "7thlevelsamplers" && Common::String(desc->extra) == "Feb 1995") {
-		*engine = new Topgun::TopgunEngine_v1_2(syst, desc, Topgun::kVersionV1_2_1);
-		return Common::kNoError;
-	}
-
-	if (gameId == "7thlevelsamplers") {
-		*engine = new Topgun::TopgunEngine_v1_2_4(syst, desc, Topgun::kVersionV1_2_3_2);
-		return Common::kNoError;
-	}
-
-	if (gameId == "arcadeamerica" && (desc->flags & ADGF_DEMO)) {
-		*engine = new Topgun::TopgunEngine_v1_2_4(syst, desc, Topgun::kVersionV1_2_3_3);
-		return Common::kNoError;
-	}
-
-	if (gameId == "battlebeast") {
-		*engine = new Topgun::TopgunEngine_v1_2_4(syst, desc, Topgun::kVersionV1_2_5);
-		return Common::kNoError;
-	}
-
-	if (gameId == "arcadeamerica") {
-		*engine = new Topgun::TopgunEngine_v1_2_4(syst, desc, Topgun::kVersionV1_2_7);
-		return Common::kNoError;
-	}
-
-	if (gameId == "holygrail" && desc->language == Common::EN_ANY) {
-		*engine = new Topgun::TopgunEngine_v1_2_4(syst, desc, Topgun::kVersionV1_2_9);
-		return Common::kNoError;
-	}
-
-	if (gameId == "topsyturvy" || (gameId == "junglegames" && (desc->flags & ADGF_DEMO))) {
-		*engine = new Topgun::TopgunEngine_v1_2_4(syst, desc, Topgun::kVersionV1_2_10);
-		return Common::kNoError;
-	}
-
-	if (gameId == "aceventura" && desc->language == Common::EN_ANY) {
-		*engine = new Topgun::TopgunEngine_v1_2_4(syst, desc, Topgun::kVersionV1_2_12);
-		return Common::kNoError;
-	}
-
-	if (gameId == "aceventura") {
-		*engine = new Topgun::TopgunEngine_v2_0(syst, desc, Topgun::kVersionV2_0_1);
-		return Common::kNoError;
-	}
-
-	if (((gameId == "junglegames" || gameId == "holygrail") && desc->language == Common::JA_JPN) || gameId == "burper" ||
-			gameId == "bugdrop" || gameId == "hippohop" || gameId == "junglepinball" || gameId == "djalibowling" || gameId == "upsydaisy") {
-		*engine = new Topgun::TopgunEngine_v1_2_4(syst, desc, Topgun::kVersionV1_2_11);
-		return Common::kNoError;
-	}
-
-	if (gameId == "greatword" && (desc->language == Common::NL_NLD || desc->language == Common::DE_DEU)) {
-		*engine = new Topgun::TopgunEngine_v1_2_4(syst, desc, Topgun::kVersionV1_2_8);
-		return Common::kNoError;
-	}
-
-	if (gameId == "junglegames" || gameId == "greatword") {
-		*engine = new Topgun::TopgunEngine_v1_2_4(syst, desc, Topgun::kVersionV1_2_4);
-		return Common::kNoError;
-	}
-
-	if (gameId == "barneyisland") {
-		*engine = new Topgun::TopgunEngine_v2_0(syst, desc, Topgun::kVersionV2_0_4);
-		return Common::kNoError;
-	}
-
-	if (gameId == "barneycircus" || gameId == "barneyfarm" || gameId == "barneysea") {
-		*engine = new Topgun::TopgunEngine_v2_0(syst, desc, Topgun::kVersionV2_0_5);
-		return Common::kNoError;
-	}
-
-	if (gameId == "tamagotchi") {
-		*engine = new Topgun::TopgunEngine_v2_0(syst, desc, Topgun::kVersionV2_0_6);
-		return Common::kNoError;
-	}
-
-	if (gameId == "meaningoflife") {
-		*engine = new Topgun::TopgunEngine_v2_0(syst, desc, Topgun::kVersionV2_0_7);
-		return Common::kNoError;
-	}
-
-	if (gameId == "tunesplayer" || gameId == "peterwolftunes") {
-		*engine = new Topgun::TunesPlayerEngine(syst, desc);
-		return Common::kNoError;
-	}
-
-	return Common::kUnsupportedGameidError;
+	return Common::kNoError;
 }
 
 bool TopgunMetaEngine::hasFeature(MetaEngineFeature f) const {
