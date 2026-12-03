@@ -184,34 +184,7 @@ int CometMetaEngine::getAutosaveSlot() const {
 }
 
 bool CometMetaEngine::removeSaveState(const char *target, int slot) const {
-	// Slot 0 can't be deleted, it's for restarting the game(s)
-	if (slot == 0)
-		return false;
-
-	Common::SaveFileManager *saveFileMan = g_system->getSavefileManager();
-	Common::String filename = Comet::CometEngine::getSavegameFilename(target, slot);
-
-	saveFileMan->removeSavefile(filename.c_str());
-
-	Common::StringArray filenames;
-	Common::String pattern = target;
-	pattern += ".???";
-	filenames = saveFileMan->listSavefiles(pattern.c_str());
-	Common::sort(filenames.begin(), filenames.end());	// Sort (hopefully ensuring we are sorted numerically..)
-
-	for (Common::StringArray::const_iterator file = filenames.begin(); file != filenames.end(); ++file) {
-		// Obtain the last 3 digits of the filename, since they correspond to the save slot
-		int slotNum = atoi(file->c_str() + file->size() - 3);
-
-		// Rename every slot greater than the deleted slot,
-		// Also do not rename quicksaves.
-		if (slotNum > slot && slotNum < 990) {
-			saveFileMan->renameSavefile(file->c_str(), filename.c_str());
-			filename = Comet::CometEngine::getSavegameFilename(target, ++slot);
-		}
-	}
-
-	return true;
+	return g_system->getSavefileManager()->removeSavefile(Comet::CometEngine::getSavegameFilename(target, slot));
 }
 
 SaveStateDescriptor CometMetaEngine::querySaveMetaInfos(const char *target, int slot) const {
