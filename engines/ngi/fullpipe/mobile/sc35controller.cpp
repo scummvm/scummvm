@@ -268,8 +268,7 @@ void Sc35Controller::onMessage(const Common::String &message, const Common::Stri
 		stopFlow();
 	} else if (message == "MSG_SC35_MOVEFIREFIGHTER") {
 		AniObject *firefighter = _scene->findAniObjectById(ANI_FIREFIGHTER, 0);
-		firefighter->setPosition(Common::Point(998, 411));
-		firefighter->_z = 30;
+		firefighter->setOldAniPos(998, 411, 30);
 	} else if (message == "MSG_DISABLE_HELP_9_1") {
 		g_ngi->_help->disableHelpWithId(PIC_HELP_9_01);
 	} else if (message == "MSG_SC35_TASK_ACT_COIN") {
@@ -293,7 +292,8 @@ void Sc35Controller::onMessage(const Common::String &message, const Common::Stri
 
 // CSc35Controller::UpdateScroll (1947C0)
 void Sc35Controller::updateScroll() {
-	FPController::updateScroll();
+	if (_follow)
+		FPController::updateScroll();
 }
 
 } // End of namespace NGI

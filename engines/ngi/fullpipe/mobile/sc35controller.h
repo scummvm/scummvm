@@ -35,6 +35,7 @@ public:
 	explicit Sc35Controller(int sceneId);
 	~Sc35Controller() override;
 
+	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	int getCursorType(float x, float y) override;
