@@ -191,7 +191,7 @@ void PreloadManager::popScene() {
 
 // CPreloadManager::StartGame (11ADDC)
 void PreloadManager::startGame() {
-	warning("STUB/untested: CCursorController::Load: the cursors are pictures of the inventory scene, they are loaded with it");
+	g_ngi->_inputController->load();
 	loadInventory();
 }
 
