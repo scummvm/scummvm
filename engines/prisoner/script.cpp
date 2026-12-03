@@ -313,6 +313,7 @@ void PrisonerEngine::startLocalScript(int16 scriptIndex) {
 void PrisonerEngine::stopLocalScript(int16 scriptIndex) {
 	debug(1, "stopLocalScript(%d)", scriptIndex);
 	stopScript(_currScriptProgramIndex, scriptIndex);
+	// Matches the original, which checks the running script, not the stopped one
 	if (_queuedZoneAction.scriptIndex1 == _currScriptIndex) {
 		_queuedZoneAction.used = 0;
 		_queuedZoneAction.scriptIndex1 = -1;
