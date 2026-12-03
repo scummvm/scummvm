@@ -945,6 +945,7 @@ void Sc04Controller::doStandLadder(MessageQueue *queue) {
 	heroOnLadder() = true;
 
 	_ladder = new MctlLadder();
+	_ladder->_scene = _scene;
 	_ladder->_x = 1089;
 	_ladder->_y = 406;
 	_ladder->_z = 12;

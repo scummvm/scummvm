@@ -39,6 +39,7 @@ bool doSomeAnimation2(int objId, int objKey);
 class MotionController : public CObject {
 public:
 	int _field_4;
+	Scene *_scene = nullptr; // CMotionController +4, set by the Android scene controllers
 	bool _isEnabled;
 
 public:

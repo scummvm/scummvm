@@ -57,6 +57,7 @@ void Sc01Controller::cleanXml() {
 // CSc01Controller::CreateLadder (162510): no caller; the original does not delete the ladder either
 void Sc01Controller::createLadder() {
 	_ladder = new MctlLadder();
+	_ladder->_scene = _scene;
 	_ladder->_x = 543;
 	_ladder->_y = 442;
 	_ladder->_z = 10;
