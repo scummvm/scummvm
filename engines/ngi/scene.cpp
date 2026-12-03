@@ -1096,7 +1096,7 @@ void Scene::render(bool clear) {
 		g_ngi->_backgroundSurface.clear(0);
 	if (g_ngi->_gameVersion >= 201509) {
 		static bool warned = false;
-		if (!warned && _renderables.size() != _pictureObjects.size() + _aniObjects.size() + _roamingPictures.size() + _roamingAnis.size()) {
+		if (!warned && _renderables.size() < _pictureObjects.size() + _aniObjects.size() + _roamingPictures.size() + _roamingAnis.size()) {
 			warned = true;
 			warning("STUB/untested: CScene +176: the render list does not hold every object of the scene %d (%u of %u + %u + %u + %u)", _sceneId, _renderables.size(), _pictureObjects.size(),
 				_aniObjects.size(), _roamingPictures.size(), _roamingAnis.size());
@@ -1296,6 +1296,28 @@ uint Scene::unloadRoamings(bool all) {
 		}
 	}
 	return size;
+}
+
+// CScene::AddRoamingObject (123DF0): the roaming pictures load with the scene here, so only the
+// new one loads (the original calls CPreloadManager::LoadRoamings)
+void Scene::addRoamingObject(PictureObject *picture, bool load) {
+	if (findVisibleObject(picture->_id, picture->_copyId))
+		return;
+	debugC(4, kDebugLoading, "AddRoamingObject, id = %s", g_ngi->gameIdToStr(picture->_id).c_str());
+	_roamingPictures.push_back(picture);
+	if (load)
+		picture->load();
+	repopulateRenderables();
+}
+
+// CScene::RemoveRoamingObject (121E8A): the render list is not rebuilt
+void Scene::removeRoamingObject(int id) {
+	for (uint i = 0; i < _roamingPictures.size(); i++) {
+		if (_roamingPictures[i]->_id == id && !_roamingPictures[i]->_copyId) {
+			_roamingPictures.remove_at(i);
+			return;
+		}
+	}
 }
 
 // CScene::LoadMovement (121FA0) and UnloadMovement (121FB6)

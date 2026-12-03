@@ -198,6 +198,7 @@ void GuiProgressBar::render(Graphics::ManagedSurface &target) const {
 class GuiButton : public GuiElement {
 public:
 	GuiButton(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids);
+	GuiButton(Scene &scene, const GuiButtonInit &init);
 	void load(GameProject &project) override;
 	void unload() override;
 	uint loadTexture() override;
@@ -227,6 +228,21 @@ GuiButton::GuiButton(Scene &scene, const Common::StringMap &attrs, const ObjectI
 	_pressSound = resourceId(attrs, "press", ids);
 	_inactiveSound = resourceId(attrs, "deactive_press", ids);
 	_selectSound = resourceId(attrs, "select", ids);
+}
+
+// CGuiButton::CGuiButton(BUTTON_INIT) (101858): the position is the one of the first picture
+GuiButton::GuiButton(Scene &scene, const GuiButtonInit &init) :
+		GuiElement(scene) {
+	_pictureId = init._texture;
+	_pictureIds[kDisabled] = init._disabled;
+	_pictureIds[kPressed] = init._pressed;
+	_pictureIds[kSelected] = init._selected;
+	_useOffsets = true;
+	_pressSound = init._pressSound;
+	_inactiveSound = init._inactiveSound;
+	_selectSound = init._selectSound;
+	_hasX = false;
+	_hasY = false;
 }
 
 void GuiButton::load(GameProject &project) {
@@ -434,6 +450,18 @@ bool GuiButton::onMouseLKeyUp(Common::Point pos) {
 	}
 	_pressed = false;
 	return handled;
+}
+
+GuiElement *GuiManager::createButton(const GuiButtonInit &init) {
+	GuiButton *button = new GuiButton(_scene, init);
+	button->load(*g_ngi->_gameProject);
+	return button;
+}
+
+// CGuiElement::RemoveThis (104218)
+void GuiElement::removeThis() {
+	_scene._guiManager->removeElement(this);
+	delete this;
 }
 
 GuiManager::~GuiManager() {

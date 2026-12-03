@@ -76,6 +76,9 @@ class Scene : public Background {
 	uint unloadAnis();
 	uint loadRoamings(bool all);
 	uint unloadRoamings(bool all);
+	/** CScene::AddRoamingObject / RemoveRoamingObject: a picture of another scene (CCatalogManager) */
+	void addRoamingObject(PictureObject *picture, bool load);
+	void removeRoamingObject(int id);
 	uint loadMovement(int aniId, int movementId);
 	uint unloadMovement(int aniId, int movementId);
 	uint loadAdditional();

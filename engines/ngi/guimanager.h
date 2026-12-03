@@ -37,6 +37,17 @@ class GameProject;
 class ObjectIdList;
 class PictureObject;
 
+/** BUTTON_INIT of CGuiButton::CGuiButton: the pictures and sounds of a button made by code */
+struct GuiButtonInit {
+	int _texture = 0;
+	int _selected = 0; // tex_selected
+	int _pressed = 0; // tex_pressed
+	int _disabled = 0; // tex_disable
+	int _selectSound = 0;
+	int _pressSound = 0;
+	int _inactiveSound = 0;
+};
+
 class GuiElement {
 public:
 	GuiElement(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids);
@@ -68,6 +79,8 @@ public:
 	void show() { _visible = true; }
 	void hide() { _visible = _selected = false; }
 	void setPos(Common::Point pos) { _pos = pos; }
+	/** CGuiElement::RemoveThis: leaves the GUI manager of its scene and is deleted */
+	void removeThis();
 
 	Common::String _id;
 	Common::Point _pos, _size;
@@ -139,6 +152,8 @@ public:
 	explicit GuiManager(Scene &scene) : _scene(scene) {}
 	~GuiManager();
 	void createElement(const Common::String &type, const Common::StringMap &attrs, const ObjectIdList &ids);
+	/** CGuiButton::CGuiButton(BUTTON_INIT): the caller sets the id and adds it */
+	GuiElement *createButton(const GuiButtonInit &init);
 	// Takes ownership until removeElement() or destruction.
 	void addGuiElement(GuiElement *element);
 	void removeElement(GuiElement *element);
