@@ -226,8 +226,6 @@ void Sc38Controller::onHand() {
 				_scene->runQueue(QU_GLV_TOSMALL);
 			else if (state == ST_GLV_NOHAMMER)
 				_scene->runQueue(QU_GLV_TOSMALL_NOHMR);
-			else
-				return;
 			_bossChatter._counter = 0;
 		}
 	}
@@ -272,8 +270,7 @@ void Sc38Controller::testBottle() {
 		float z = command->getParamFloat("z", 0.0f);
 		if (z < -1000.0f)
 			z = _bottle->_z;
-		_bottle->setPosition(Common::Point((int)x, (int)y));
-		_bottle->_z = (int)z;
+		_bottle->setOldAniPos((int)x, (int)y, (int)z);
 		g_ngi->setState(sO_Bottle_38, g_ngi->getStateValue(sO_Bottle_38, sO_BlockedShe));
 	}
 }
@@ -325,8 +322,7 @@ void Sc38Controller::onShow() {
 		_dominos->_flags &= ~4;
 		_domino1->_flags &= ~4;
 	} else if (g_ngi->getStateId(sO_Boss) == g_ngi->getStateValue(sO_Boss, sO_WithoutHammer)) {
-		_dominos->setPosition(Common::Point(598, 464));
-		_dominos->_z = 21;
+		_dominos->setOldAniPos(598, 464, 21);
 	}
 
 	g_ngi->lift().initLift(_scene, hero(), QU_SC38_ENTERLIFT, QU_SC38_EXITLIFT);
@@ -392,11 +388,9 @@ void Sc38Controller::onMessage(const Common::String &message, const Common::Stri
 	} else if (message == "MSG_HIDE_MUG") {
 		_scene->findAniObjectById(ANI_MUG38, 0)->_flags &= ~4;
 	} else if (message == "MSG_SC38_MOVEDOMINO1") {
-		_domino0->setPosition(Common::Point(539, 482));
-		_domino0->_z = 25;
+		_domino0->setOldAniPos(539, 482, 25);
 	} else if (message == "MSG_SC38_MOVEDOMINO2") {
-		_domino0->setPosition(Common::Point(549, 482));
-		_domino0->_z = 25;
+		_domino0->setOldAniPos(549, 482, 25);
 	} else {
 		FPController::onMessage(message, param, queue);
 	}
