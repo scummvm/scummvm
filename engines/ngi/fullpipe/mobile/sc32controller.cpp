@@ -78,7 +78,7 @@ void Sc32Controller::onSpin(MessageQueue *queue) {
 	if (!queue || queue->getCount() == 0)
 		return;
 	if (queue->getCount() > 6) {
-		while (queue->getCount() > 7)
+		while (queue->getCount() > 6)
 			queue->removeCommand(queue->getCurCommandNum() + 1, true);
 	}
 	Command *next = queue->getCommandByIndex(queue->getCurCommandNum() + 1);
