@@ -70,8 +70,12 @@ protected:
 	/**
 	 * Classify Return, keypad Enter, Escape and their control-character aliases without choosing a button.
 	 * Concrete dialogs retain ownership of action mapping and dialog state.
+	 * @param kbd The keyboard event to classify for this dialog.
 	 */
-	static DialogKeyAction classifyDialogKey(const Common::KeyState &kbd);
+	DialogKeyAction classifyDialogKey(const Common::KeyState &kbd) const;
+
+	/** Return whether this dialog follows the original platform-specific Enter confirmation rules. */
+	virtual bool usesPlatformEnterConfirmation() const { return false; }
 
 	/** Reset every long-button state owned by the active dialog. */
 	void resetLongButtonStates();

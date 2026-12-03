@@ -47,8 +47,12 @@ public:
 		kPickerMode_SelectZoombinis,
 	};
 
-	/** Create the picker page. */
-	ZoombiniShelterPicker(MohawkEngine_Zoombini *vm);
+	/**
+	 * Create the Zoombini Isle page.
+	 * @param vm An engine instance.
+	 * @param enteredFromRodMap Whether the previous page was the map.
+	 */
+	ZoombiniShelterPicker(MohawkEngine_Zoombini *vm, bool enteredFromRodMap);
 	/** Stop pending picker voice and release picker features. */
 	~ZoombiniShelterPicker() override;
 
@@ -238,9 +242,9 @@ protected:
 
 	/** Return whether the current layout can display another Picker voice prompt. */
 	bool hasPickerRoomForVoicePrompt() const;
-	/** Return the voice played after the Picker introductory video. */
-	int16 getAfterVideoVoiceSoundId();
-	/** Return the voice played when departure cannot yet begin. */
+	/** Select the randomized map-entry prompt, or @ref ZmbResource::RESOURCE_NONE for a silent entry. */
+	int16 selectMapEntryVoiceSoundId();
+	/** Select the blocked-departure prompt, or @ref ZmbResource::RESOURCE_NONE if no prompt can play. */
 	int16 getNoDepartureVoiceSoundId();
 	/** Start a Picker voice with its semantic volume category and return its engine-owned sound handle. */
 	Audio::SoundHandle *playPickerVoice(int16 soundId, Audio::Mixer::SoundType soundType);
@@ -572,6 +576,8 @@ protected:
 	bool _diceRapidFillPending = false;
 	/** Whether Dice captured the current right-button press. */
 	bool _diceRightButtonCaptured = false;
+	/** Whether Isle was opened directly from the map. */
+	const bool _enteredFromRodMap;
 	/** True on the first visit to the picker this game session. */
 	bool _isFirstVisit = false;
 	/** Whether Go waits for the last generated Zoombini walk to finish. */
@@ -579,7 +585,7 @@ protected:
 	/** Whether the required final walk completion has been observed. */
 	bool _pendingGoObservedWalkCompletion = false;
 	/** Deferred Picker voice resource ID, or zero when none is queued. */
-	int16 _pendingPickerVoiceSoundId = 0;
+	int16 _pendingPickerVoiceSoundId = ZmbResource::RESOURCE_NONE;
 	/** Whether the deferred Picker voice owns an active sound handle. */
 	bool _pendingPickerVoiceSoundHasHandle = false;
 	/** Whether the standard lifecycle has requested Picker entry narration. */

@@ -77,6 +77,9 @@ public:
 	ZmbEventHandleResult longButtons_onKeyDown(ZmbFeature *feature, const Common::KeyState &kbd, bool kbdRepeat);
 
 protected:
+	/** Use the original platform-specific Enter confirmation in both Save and Load. */
+	bool usesPlatformEnterConfirmation() const override { return true; }
+
 	/** Initialize the title and list layout. */
 	ZoombiniDialogSaveLoad(MohawkEngine_Zoombini *vm, ZoombiniPageType pageType, ZoombiniText::Key titleKey, const Common::Rect &titleRect, ZoombiniText::Key yesKey, ZoombiniText::Key noKey, uint16 saveEntryTop);
 	/**

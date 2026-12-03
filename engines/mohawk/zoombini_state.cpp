@@ -28,6 +28,7 @@
 #include "common/language.h"
 #include "common/memstream.h"
 #include "common/platform.h"
+#include "common/ptr.h"
 #include "common/savefile.h"
 #include "common/serializer.h"
 #include "common/system.h"
@@ -209,7 +210,7 @@ bool ZoombiniGameState::convertStateBytes(const Common::Array<byte> &srcBytes, Z
 	Common::Serializer reader(&input, nullptr);
 	const bool stateSyncSucceeded = state.sync(reader, srcFormat);
 	ZoombiniSaveSummary summary;
-	if (!stateSyncSucceeded || input.err() || !summarizeState(state, summary))
+	if (!stateSyncSucceeded || input.err() || !summarizeState(state, srcFormat, summary))
 		return false;
 	// An unspecified or unchanged destination preserves the entire original payload, including padding.
 	if (destFormat == ZmbSaveFormat::kInvalid || destFormat == srcFormat) {
@@ -539,8 +540,8 @@ void ZoombiniGameState::upgradeStateForVariant(ZmbStateFile &state, ZmbSaveForma
 
 	if (!targetIsTlc) {
 		state.setV1TransitionsDisabled(state.getV2TransitionsDisabled());
-		for (int32 i = 0; i < ARRAYSIZE(state._v1FleensTraitValueRotations); i++)
-			state._v1FleensTraitValueRotations[i] = state._v2FleensTraitValueRotations[i];
+		for (int32 i = 0; i < ARRAYSIZE(state._v1FleensTraitValRotations); i++)
+			state._v1FleensTraitValRotations[i] = state._v2FleensTraitValRotations[i];
 		for (int32 i = 0; i < ARRAYSIZE(state._v1FleensTraitDestSlots); i++)
 			state._v1FleensTraitDestSlots[i] = state._v2FleensTraitDestSlots[i];
 		return;
@@ -552,8 +553,8 @@ void ZoombiniGameState::upgradeStateForVariant(ZmbStateFile &state, ZmbSaveForma
 	state.setTouchSenseEnabled(true);
 	state.setHelpAudioEnabled(true);
 	state.setV2TransitionsDisabled(state.getV1TransitionsDisabled());
-	for (int32 i = 0; i < ARRAYSIZE(state._v2FleensTraitValueRotations); i++)
-		state._v2FleensTraitValueRotations[i] = state._v1FleensTraitValueRotations[i];
+	for (int32 i = 0; i < ARRAYSIZE(state._v2FleensTraitValRotations); i++)
+		state._v2FleensTraitValRotations[i] = state._v1FleensTraitValRotations[i];
 	for (int32 i = 0; i < ARRAYSIZE(state._v2FleensTraitDestSlots); i++)
 		state._v2FleensTraitDestSlots[i] = state._v1FleensTraitDestSlots[i];
 	state._v2PreviousPage = state._currentPage;
@@ -615,27 +616,24 @@ bool ZmbStateFile::isLoadablePage(ZmbDestPageKind page) {
 	return page == ZmbDestPageKind::kMap_01 || (ZmbDestPageKind::kIsle_03 <= page && page <= ZmbDestPageKind::kMaze_18);
 }
 
-bool ZmbStateFile::hasValidSerializedScalars() const {
+bool ZmbStateFile::hasValidSerializedScalars(ZmbSaveFormat format) const {
 	if (1 < _flagSfxEnable || 1 < _flagBgmEnable || 1 < _flagStickyMouseEnable ||
-		1 < _flagCursorVisible || 1 < _flagDebug || 1 < _flagAutoStickyMouse ||
+		1 < _flagHideCursorDuringDrag || 1 < _flagDebug || 1 < _flagAutoStickyMouse ||
 		1 < _v1TransitionsDisable || 1 < _tlcTouchSenseEnable ||
 		1 < _tlcHelpAudioEnable || 1 < _v2TransitionsDisable || 1 < _lessActionFlag)
 		return false;
 
-	for (uint i = 0; i < ARRAYSIZE(_v1FleensTraitValueRotations); i++) {
-		if (5 < _v1FleensTraitValueRotations[i])
-			return false;
+	const byte *traitValRotations;
+	const byte *traitDestSlots;
+	if (isTlcSaveFormat(format)) {
+		traitValRotations = _v2FleensTraitValRotations;
+		traitDestSlots = _v2FleensTraitDestSlots;
+	} else {
+		traitValRotations = _v1FleensTraitValRotations;
+		traitDestSlots = _v1FleensTraitDestSlots;
 	}
-	for (uint i = 0; i < ARRAYSIZE(_v1FleensTraitDestSlots); i++) {
-		if (4 < _v1FleensTraitDestSlots[i])
-			return false;
-	}
-	for (uint i = 0; i < ARRAYSIZE(_v2FleensTraitValueRotations); i++) {
-		if (5 < _v2FleensTraitValueRotations[i])
-			return false;
-	}
-	for (uint i = 0; i < ARRAYSIZE(_v2FleensTraitDestSlots); i++) {
-		if (4 < _v2FleensTraitDestSlots[i])
+	for (int traitKindIdx = ZmbTrait::kTraitHair; traitKindIdx <= ZmbTrait::kTraitFeet; traitKindIdx++) {
+		if (5 < traitValRotations[traitKindIdx] || 4 < traitDestSlots[traitKindIdx])
 			return false;
 	}
 	for (uint i = 0; i < ARRAYSIZE(_bcOneMushroomColors); i++) {
@@ -654,7 +652,7 @@ bool ZmbStateFile::hasValidSerializedScalars() const {
 	return generatedCount == _zmbGeneratedCount && generatedCount <= 625;
 }
 
-void ZmbStateFile::recoverSerializedScalars() {
+void ZmbStateFile::recoverSerializedScalars(ZmbSaveFormat format) {
 	setSfxEnabled(getSfxEnabled());
 	setBgmEnabled(getBgmEnabled());
 	setStickyMouseEnabled(getStickyMouseEnabled());
@@ -667,21 +665,20 @@ void ZmbStateFile::recoverSerializedScalars() {
 	setV2TransitionsDisabled(getV2TransitionsDisabled());
 	setLessActionEnabled(getLessActionEnabled());
 
-	for (uint i = 0; i < ARRAYSIZE(_v1FleensTraitValueRotations); i++) {
-		if (5 < _v1FleensTraitValueRotations[i])
-			_v1FleensTraitValueRotations[i] = 0;
+	byte *traitValRotations;
+	byte *traitDestSlots;
+	if (isTlcSaveFormat(format)) {
+		traitValRotations = _v2FleensTraitValRotations;
+		traitDestSlots = _v2FleensTraitDestSlots;
+	} else {
+		traitValRotations = _v1FleensTraitValRotations;
+		traitDestSlots = _v1FleensTraitDestSlots;
 	}
-	for (uint i = 0; i < ARRAYSIZE(_v1FleensTraitDestSlots); i++) {
-		if (4 < _v1FleensTraitDestSlots[i])
-			_v1FleensTraitDestSlots[i] = 0;
-	}
-	for (uint i = 0; i < ARRAYSIZE(_v2FleensTraitValueRotations); i++) {
-		if (5 < _v2FleensTraitValueRotations[i])
-			_v2FleensTraitValueRotations[i] = 0;
-	}
-	for (uint i = 0; i < ARRAYSIZE(_v2FleensTraitDestSlots); i++) {
-		if (4 < _v2FleensTraitDestSlots[i])
-			_v2FleensTraitDestSlots[i] = 0;
+	for (int traitKindIdx = ZmbTrait::kTraitHair; traitKindIdx <= ZmbTrait::kTraitFeet; traitKindIdx++) {
+		if (5 < traitValRotations[traitKindIdx])
+			traitValRotations[traitKindIdx] = 0;
+		if (4 < traitDestSlots[traitKindIdx])
+			traitDestSlots[traitKindIdx] = 0;
 	}
 	for (uint i = 0; i < ARRAYSIZE(_bcOneMushroomColors); i++) {
 		if (4 < _bcOneMushroomColors[i])
@@ -702,22 +699,30 @@ void ZmbStateFile::recoverSerializedScalars() {
 
 bool ZmbStateFile::hasValidRodMapProgress() const {
 	const byte routeProgress[4][4] = {
-		{static_cast<byte>(_pageLevelFlags[3] & 0x0F),
-		 static_cast<byte>(_pageLevelFlags[4] & 0x0F),
-		 static_cast<byte>(_pageLevelFlags[5] & 0x0F),
-		 static_cast<byte>(_levelFlagRouteBigBadHungry & 0x0F)},
-		{static_cast<byte>(_pageLevelFlags[6] & 0x0F),
-		 static_cast<byte>(_pageLevelFlags[7] & 0x0F),
-		 static_cast<byte>(_pageLevelFlags[8] & 0x0F),
-		 static_cast<byte>(_levelFlagLoWhosBayouHiDeepDarkForest & 0x0F)},
-		{static_cast<byte>(_pageLevelFlags[9] & 0x0F),
-		 static_cast<byte>(_pageLevelFlags[10] & 0x0F),
-		 static_cast<byte>(_pageLevelFlags[11] & 0x0F),
-		 static_cast<byte>((_levelFlagLoWhosBayouHiDeepDarkForest & 0xF0) >> 4)},
-		{static_cast<byte>(_pageLevelFlags[12] & 0x0F),
-		 static_cast<byte>(_pageLevelFlags[13] & 0x0F),
-		 static_cast<byte>(_pageLevelFlags[14] & 0x0F),
-		 static_cast<byte>(_levelFlagRouteMontDespair & 0x0F)},
+		{
+			static_cast<byte>(_pageLevelFlags[3] & 0x0F),
+			static_cast<byte>(_pageLevelFlags[4] & 0x0F),
+			static_cast<byte>(_pageLevelFlags[5] & 0x0F),
+			static_cast<byte>(_levelFlagRouteBigBadHungry & 0x0F),
+		},
+		{
+			static_cast<byte>(_pageLevelFlags[6] & 0x0F),
+			static_cast<byte>(_pageLevelFlags[7] & 0x0F),
+			static_cast<byte>(_pageLevelFlags[8] & 0x0F),
+			static_cast<byte>(_levelFlagLoWhosBayouHiDeepDarkForest & 0x0F),
+		},
+		{
+			static_cast<byte>(_pageLevelFlags[9] & 0x0F),
+			static_cast<byte>(_pageLevelFlags[10] & 0x0F),
+			static_cast<byte>(_pageLevelFlags[11] & 0x0F),
+			static_cast<byte>((_levelFlagLoWhosBayouHiDeepDarkForest & 0xF0) >> 4),
+		},
+		{
+			static_cast<byte>(_pageLevelFlags[12] & 0x0F),
+			static_cast<byte>(_pageLevelFlags[13] & 0x0F),
+			static_cast<byte>(_pageLevelFlags[14] & 0x0F),
+			static_cast<byte>(_levelFlagRouteMontDespair & 0x0F),
+		},
 	};
 
 	for (uint routeIdx = 0; routeIdx < ARRAYSIZE(_routeLevels); routeIdx++) {
@@ -733,22 +738,30 @@ bool ZmbStateFile::hasValidRodMapProgress() const {
 
 void ZmbStateFile::recoverRodMapProgress() {
 	const byte routeProgress[4][4] = {
-		{static_cast<byte>(_pageLevelFlags[3] & 0x0F),
-		 static_cast<byte>(_pageLevelFlags[4] & 0x0F),
-		 static_cast<byte>(_pageLevelFlags[5] & 0x0F),
-		 static_cast<byte>(_levelFlagRouteBigBadHungry & 0x0F)},
-		{static_cast<byte>(_pageLevelFlags[6] & 0x0F),
-		 static_cast<byte>(_pageLevelFlags[7] & 0x0F),
-		 static_cast<byte>(_pageLevelFlags[8] & 0x0F),
-		 static_cast<byte>(_levelFlagLoWhosBayouHiDeepDarkForest & 0x0F)},
-		{static_cast<byte>(_pageLevelFlags[9] & 0x0F),
-		 static_cast<byte>(_pageLevelFlags[10] & 0x0F),
-		 static_cast<byte>(_pageLevelFlags[11] & 0x0F),
-		 static_cast<byte>((_levelFlagLoWhosBayouHiDeepDarkForest & 0xF0) >> 4)},
-		{static_cast<byte>(_pageLevelFlags[12] & 0x0F),
-		 static_cast<byte>(_pageLevelFlags[13] & 0x0F),
-		 static_cast<byte>(_pageLevelFlags[14] & 0x0F),
-		 static_cast<byte>(_levelFlagRouteMontDespair & 0x0F)},
+		{
+			static_cast<byte>(_pageLevelFlags[3] & 0x0F),
+			static_cast<byte>(_pageLevelFlags[4] & 0x0F),
+			static_cast<byte>(_pageLevelFlags[5] & 0x0F),
+			static_cast<byte>(_levelFlagRouteBigBadHungry & 0x0F),
+		},
+		{
+			static_cast<byte>(_pageLevelFlags[6] & 0x0F),
+			static_cast<byte>(_pageLevelFlags[7] & 0x0F),
+			static_cast<byte>(_pageLevelFlags[8] & 0x0F),
+			static_cast<byte>(_levelFlagLoWhosBayouHiDeepDarkForest & 0x0F),
+		},
+		{
+			static_cast<byte>(_pageLevelFlags[9] & 0x0F),
+			static_cast<byte>(_pageLevelFlags[10] & 0x0F),
+			static_cast<byte>(_pageLevelFlags[11] & 0x0F),
+			static_cast<byte>((_levelFlagLoWhosBayouHiDeepDarkForest & 0xF0) >> 4),
+		},
+		{
+			static_cast<byte>(_pageLevelFlags[12] & 0x0F),
+			static_cast<byte>(_pageLevelFlags[13] & 0x0F),
+			static_cast<byte>(_pageLevelFlags[14] & 0x0F),
+			static_cast<byte>(_levelFlagRouteMontDespair & 0x0F),
+		},
 	};
 
 	for (uint routeIdx = 0; routeIdx < ARRAYSIZE(_routeLevels); routeIdx++) {
@@ -872,8 +885,8 @@ void ZoombiniGameState::limitOccupiedSnoidsInPack(ZmbStateActivePack &pack, int1
 	pack = limitedPack;
 }
 
-bool ZoombiniGameState::recoverState(ZmbStateFile &state) {
-	state.recoverSerializedScalars();
+bool ZoombiniGameState::recoverState(ZmbStateFile &state, ZmbSaveFormat format) {
+	state.recoverSerializedScalars(format);
 	state._storedChunkBC1.recoverSerializedState();
 	state._storedChunkBC2.recoverSerializedState();
 	state._storedChunkTown.recoverSerializedState();
@@ -949,10 +962,10 @@ bool ZoombiniGameState::recoverState(ZmbStateFile &state) {
 	state._isDirty = false;
 
 	ZoombiniSaveSummary summary;
-	return summarizeState(state, summary);
+	return summarizeState(state, format, summary);
 }
 
-bool ZoombiniGameState::summarizeState(const ZmbStateFile &state, ZoombiniSaveSummary &summary) {
+bool ZoombiniGameState::summarizeState(const ZmbStateFile &state, ZmbSaveFormat format, ZoombiniSaveSummary &summary) {
 	const auto rejectState = [&summary](ZmbSaveIssue issue, const char *reason) {
 		summary._stateIssue = issue;
 		warning("state: corrupted save state: %s", reason);
@@ -960,7 +973,7 @@ bool ZoombiniGameState::summarizeState(const ZmbStateFile &state, ZoombiniSaveSu
 	};
 	if (!state.hasLoadableCurrentPage() || !state.hasValidV2PreviousPage())
 		return rejectState(ZmbSaveIssue::kPage, "page");
-	if (!state.hasValidSerializedScalars())
+	if (!state.hasValidSerializedScalars(format))
 		return rejectState(ZmbSaveIssue::kScalarFields, "scalar fields");
 	if (!state._storedChunkBC1.isSerializedStateValid())
 		return rejectState(ZmbSaveIssue::kBasecamp1Storage, "Basecamp 1 storage");
@@ -1767,11 +1780,11 @@ Common::Array<ZoombiniSaveSummary> ZoombiniGameState::listSaveSummaries(const Co
 						summary._stateIssue = ZmbSaveIssue::kMagic;
 						warning("state: corrupted save state: magic");
 					}
-					if (hasSyncSucc && summarizeState(state, summary)) {
+					if (hasSyncSucc && summarizeState(state, format, summary)) {
 						summary._stateValid = true;
 					} else {
 						ZmbStateFile recoveredState = state;
-						summary._stateRecoverable = recoverState(recoveredState);
+						summary._stateRecoverable = recoverState(recoveredState, format);
 					}
 				}
 			}
@@ -1872,7 +1885,7 @@ ZoombiniGameState::ZmbSaveRecoverResult ZoombiniGameState::recoverSaveForTarget(
 		return ZmbSaveRecoverResult::kNotRecoverable;
 
 	ZoombiniSaveSummary summary;
-	if ((stateSyncSucceeded && summarizeState(state, summary)) || !recoverState(state))
+	if ((stateSyncSucceeded && summarizeState(state, format, summary)) || !recoverState(state, format))
 		return ZmbSaveRecoverResult::kNotRecoverable;
 	const ZmbSaveFormat writeFormat = ZmbStateFile::getWriteSaveFormat(format);
 	if (format != writeFormat)
@@ -1929,7 +1942,7 @@ ZoombiniGameState::ZmbSaveRecoverResult ZoombiniGameState::recoverSaveForTarget(
 		const bool readSucceeded = candidateFormat == writeFormat && candidateSyncSucceeded && !file->err();
 		delete file;
 		ZoombiniSaveSummary candidateSummary;
-		return readSucceeded && summarizeState(candidateState, candidateSummary);
+		return readSucceeded && summarizeState(candidateState, writeFormat, candidateSummary);
 	};
 	if (!isRecoveredFileValid(temporaryFilename)) {
 		saveFileMan->clearError();
@@ -2056,10 +2069,10 @@ bool ZoombiniGameState::isSaveCompactionNeededForTarget(const Common::String &ta
 	return true;
 }
 
-bool ZoombiniGameState::loadGame(int slot) {
-	if (!loadState(slot)) {
-		return false;
-	}
+ZoombiniGameState::LoadGameResult ZoombiniGameState::loadGame(int slot) {
+	const LoadGameResult result = loadState(slot);
+	if (result != LoadGameResult::kSuccess)
+		return result;
 
 	_gameStateReadyFlag = true;
 	if (_journeyState._isDirty)
@@ -2069,7 +2082,7 @@ bool ZoombiniGameState::loadGame(int slot) {
 	suppressSaveBeforeQuitMarkForLoad();
 	_vm->syncSoundSettings();
 
-	return true;
+	return LoadGameResult::kSuccess;
 }
 
 bool ZoombiniGameState::saveGame(int slot) {
@@ -2077,7 +2090,7 @@ bool ZoombiniGameState::saveGame(int slot) {
 		warning("Cannot save Zoombini game while in practice mode");
 		return false;
 	}
-	if (_debugUnsafeSyntheticStateFlag) {
+	if (_debugStateMutatedSaveHardBlockFlag) {
 		warning("Cannot save synthetic Zoombini debug state");
 		return false;
 	}
@@ -2089,12 +2102,12 @@ bool ZoombiniGameState::saveGame(int slot) {
 		return false;
 	}
 	clearSaveBeforeQuitPending();
-	clearDebugStateMutation();
+	clearDebugStateMutatedSaveSoftBlock();
 	return true;
 }
 
 bool ZoombiniGameState::saveNewGame(const Common::U32String &saveName) {
-	if (_debugUnsafeSyntheticStateFlag) {
+	if (_debugStateMutatedSaveHardBlockFlag) {
 		warning("Cannot save synthetic Zoombini debug state");
 		return false;
 	}
@@ -2129,7 +2142,7 @@ bool ZoombiniGameState::saveNewGame(const Common::U32String &saveName) {
 
 	if (saveRoster()) {
 		clearSaveBeforeQuitPending();
-		clearDebugStateMutation();
+		clearDebugStateMutatedSaveSoftBlock();
 		return true;
 	}
 
@@ -2185,14 +2198,15 @@ bool ZoombiniGameState::moveGame(int slot, int destSlot) {
 	return true;
 }
 
-void ZoombiniGameState::markDebugStateMutation() {
-	_debugStateMutationFlag = true;
+void ZoombiniGameState::markDebugStateMutatedSaveSoftBlock() {
+	_debugStateMutatedSaveSoftBlockFlag = true;
 	_journeyState._isDirty = true;
+	_vm->_system->displayMessageOnOSD(_("Debugger forcibly changed the save state.\nSaving now may corrupt the save file."));
 }
 
-void ZoombiniGameState::markUnsafeSyntheticDebugState() {
-	_debugUnsafeSyntheticStateFlag = true;
-	markDebugStateMutation();
+void ZoombiniGameState::markDebugStateMutatedSaveHardBlock() {
+	_debugStateMutatedSaveHardBlockFlag = true;
+	markDebugStateMutatedSaveSoftBlock();
 }
 
 bool ZoombiniGameState::deleteGameAndShiftRoster(int slot) {
@@ -2228,17 +2242,33 @@ bool ZoombiniGameState::deleteGameAndShiftRoster(int slot) {
 	return true;
 }
 
-bool ZoombiniGameState::loadState(int slot) {
-	_lastLoadCancelledFlag = false;
+ZoombiniGameState::LoadGameResult ZoombiniGameState::loadState(int slot) {
 	if (!_r.isSerializedStateValid() || !_r.hasEntry(slot))
-		return false;
+		return LoadGameResult::kFailed;
 
 	Common::String filename = getSaveFilename(slot);
 	if (filename.empty())
-		return false;
+		return LoadGameResult::kFailed;
 	Common::InSaveFile *loadFile = _saveFileMan->openForLoading(filename);
 	if (!loadFile) {
-		return false;
+		const Common::ErrorCode openError = _saveFileMan->getError().getCode();
+		if (openError == Common::kPathDoesNotExist)
+			return LoadGameResult::kMissingFile;
+		if (openError != Common::kNoError)
+			return LoadGameResult::kFailed;
+		if (!_saveFileMan->exists(filename)) {
+			if (_saveFileMan->getError().getCode() == Common::kNoError)
+				return LoadGameResult::kMissingFile;
+			else
+				return LoadGameResult::kFailed;
+		}
+
+		// The compression probe can reject an empty file or a partial signature before returning a stream.
+		Common::ScopedPtr<Common::InSaveFile> rawFile(_saveFileMan->openRawFile(filename));
+		const int64 rawSize = rawFile ? rawFile->size() : -1;
+		if (0 <= rawSize && rawSize < 2)
+			return LoadGameResult::kInvalidFile;
+		return LoadGameResult::kFailed;
 	}
 
 	debugC(1, MohawkEngine_Zoombini::kDebugSaveLoad01, "state: loading game from '%s'", filename.c_str());
@@ -2253,18 +2283,18 @@ bool ZoombiniGameState::loadState(int slot) {
 		warning("Cannot load Zoombini save file '%s': size %d is incompatible with target format %s",
 				filename.c_str(), size, getSaveFormatName(targetFormat).encode(Common::kUtf8).c_str());
 		delete loadFile;
-		return false;
+		return LoadGameResult::kInvalidFile;
 	}
 
 	if (!hasValidStateFileMagic(*loadFile, srcFormat)) {
 		warning("Cannot load Zoombini save file '%s': invalid state-file magic", filename.c_str());
 		delete loadFile;
-		return false;
+		return LoadGameResult::kInvalidFile;
 	}
 	if (!loadFile->seek(0)) {
 		warning("Cannot load Zoombini save file '%s': could not rewind after checking state-file magic", filename.c_str());
 		delete loadFile;
-		return false;
+		return LoadGameResult::kFailed;
 	}
 
 	// Show one format warning before decoding; a platform change takes precedence over a missing-field warning.
@@ -2276,9 +2306,8 @@ bool ZoombiniGameState::loadState(int slot) {
 		formatWarning = _vm->_text->getLocalizedString(ZoombiniText::kSvmDialogBodyLoadNewerSaveFormat);
 
 	if (!formatWarning.empty() && _vm->openConfirmMsgBoxDialog(formatWarning) != ZoombiniDialogResult::kYes) {
-		_lastLoadCancelledFlag = true;
 		delete loadFile;
-		return false;
+		return LoadGameResult::kCancelled;
 	}
 
 	// Deserialize with the source's layout into a local state; keep the current journey until all checks succeed.
@@ -2289,9 +2318,9 @@ bool ZoombiniGameState::loadState(int slot) {
 	delete loadFile;
 
 	ZoombiniSaveSummary ignoredSummary;
-	if (readFailed || !summarizeState(loadedState, ignoredSummary)) {
+	if (readFailed || !summarizeState(loadedState, srcFormat, ignoredSummary)) {
 		warning("state: corrupted save file '%s'", filename.c_str());
-		return false;
+		return LoadGameResult::kInvalidFile;
 	}
 
 	upgradeStateForVariant(loadedState, srcFormat, targetFormat);
@@ -2307,9 +2336,9 @@ bool ZoombiniGameState::loadState(int slot) {
 	_journeyState = loadedState;
 
 	_currentSaveSlot = slot;
-	clearDebugStateMutation();
-	_debugUnsafeSyntheticStateFlag = false;
-	return true;
+	clearDebugStateMutatedSaveSoftBlock();
+	_debugStateMutatedSaveHardBlockFlag = false;
+	return LoadGameResult::kSuccess;
 }
 
 void ZoombiniGameState::syncGameState(Common::Serializer &s, ZmbSaveFormat format) {
@@ -3232,7 +3261,7 @@ bool ZmbStateFile::sync(Common::Serializer &s, ZmbSaveFormat format) {
 	s.syncAsByte(_flagSfxEnable);
 	s.syncAsByte(_flagBgmEnable);
 	s.syncAsByte(_flagStickyMouseEnable);
-	s.syncAsByte(_flagCursorVisible);
+	s.syncAsByte(_flagHideCursorDuringDrag);
 	s.syncAsByte(_flagDebug);
 	s.syncAsByte(_flagAutoStickyMouse);
 	if (isTlcV20Layout) {
@@ -3241,14 +3270,14 @@ bool ZmbStateFile::sync(Common::Serializer &s, ZmbSaveFormat format) {
 		s.syncAsByte(_tlcTouchSenseEnable);
 		s.syncAsByte(_tlcHelpAudioEnable);
 		s.syncMultipleEndian(isLE, _v2TransitionsDisable);
-		for (int32 i = 0; i < ARRAYSIZE(_v2FleensTraitValueRotations); i++)
-			s.syncAsByte(_v2FleensTraitValueRotations[i]);
+		for (int32 i = 0; i < ARRAYSIZE(_v2FleensTraitValRotations); i++)
+			s.syncAsByte(_v2FleensTraitValRotations[i]);
 		for (int32 i = 0; i < ARRAYSIZE(_v2FleensTraitDestSlots); i++)
 			s.syncAsByte(_v2FleensTraitDestSlots[i]);
 	} else {
 		s.syncMultipleEndian(isLE, _v1TransitionsDisable);
-		for (int32 i = 0; i < ARRAYSIZE(_v1FleensTraitValueRotations); i++)
-			s.syncAsByte(_v1FleensTraitValueRotations[i]);
+		for (int32 i = 0; i < ARRAYSIZE(_v1FleensTraitValRotations); i++)
+			s.syncAsByte(_v1FleensTraitValRotations[i]);
 		for (int32 i = 0; i < ARRAYSIZE(_v1FleensTraitDestSlots); i++)
 			s.syncAsByte(_v1FleensTraitDestSlots[i]);
 	}
@@ -3745,21 +3774,21 @@ bool ZoombiniGameState::advanceRouteLevel(ZmbRouteId routeId) {
 	return true;
 }
 
-bool ZoombiniGameState::setRouteDifficultyLevel(ZmbRouteId routeId, int16 puzzleLevel) {
-	if (ZmbRouteId::kMontDespair < routeId || puzzleLevel < 1 || 4 < puzzleLevel)
+bool ZoombiniGameState::setRouteLevel(ZmbRouteId routeId, int16 routeLevel) {
+	if (ZmbRouteId::kMontDespair < routeId || routeLevel < 1 || 4 < routeLevel)
 		return false;
 
-	// The public puzzle level is one-based, while the stored route level is zero-based.
+	// The save format stores Route Levels as zero-based.
 	const uint routeIndex = static_cast<uint>(routeId);
 	ZmbStateFile &state = getCurrentState();
-	const int16 routeLevel = state._routeLevels[routeIndex];
-	const int16 targetRouteLevel = puzzleLevel - 1;
-	if (routeLevel == targetRouteLevel)
+	const int16 currentRouteLevel = state._routeLevels[routeIndex];
+	const int16 targetRouteLevel = routeLevel - 1;
+	if (currentRouteLevel == targetRouteLevel)
 		return true;
 
-	const bool routeLevelDecreased = targetRouteLevel < routeLevel;
+	const bool routeLevelDecreased = targetRouteLevel < currentRouteLevel;
 	// Raising a level uses ordinary progression; lowering it assigns directly, then reconciles flags and memorials below.
-	if (routeLevel < targetRouteLevel) {
+	if (currentRouteLevel < targetRouteLevel) {
 		while (state._routeLevels[routeIndex] < targetRouteLevel) {
 			if (!advanceRouteLevel(routeId))
 				return false;
@@ -3770,8 +3799,8 @@ bool ZoombiniGameState::setRouteDifficultyLevel(ZmbRouteId routeId, int16 puzzle
 
 	if (hasRoutePerfectClearCounters())
 		state._routePerfectCounters[routeIndex] = 0;
-	syncRouteProgressFlags(routeId, puzzleLevel);
-	syncRouteFirstClearMemorials(routeId, puzzleLevel, routeLevelDecreased);
+	syncRouteProgressFlags(routeId, routeLevel);
+	syncRouteFirstClearMemorials(routeId, routeLevel, routeLevelDecreased);
 
 	// A debugger level change does not sit inside executeDeparture(). Do not
 	// leave its one-shot completion marker for a later real puzzle departure.
@@ -3845,8 +3874,10 @@ void ZoombiniGameState::startNewGame(bool askSaveCurrentGame) {
 		return;
 
 	// Ctrl+N owns the save-current-game preflight. The Options New button does not.
-	if (askSaveCurrentGame && _vm->openMsgBoxDialog(ZoombiniMsgBoxType::kAskSaveCurrentGame) == ZoombiniDialogResult::kYes)
-		_vm->openSaveDialog();
+	if (askSaveCurrentGame && !hasDebugStateMutatedSaveHardBlock()) {
+		if (_vm->openMsgBoxDialog(ZoombiniMsgBoxType::kAskSaveCurrentGame) == ZoombiniDialogResult::kYes)
+			_vm->openSaveDialog();
+	}
 
 	if (inPracticeMode()) {
 		_vm->openMsgBoxDialog(ZoombiniMsgBoxType::kAlertCannotCreateNewInPractice);
@@ -3878,8 +3909,8 @@ void ZoombiniGameState::resetForNewGame() {
 	_journeyState = ZmbStateFile();
 	initVariantDefaults();
 	_journeyState._isDirty = true;
-	clearDebugStateMutation();
-	_debugUnsafeSyntheticStateFlag = false;
+	clearDebugStateMutatedSaveSoftBlock();
+	_debugStateMutatedSaveHardBlockFlag = false;
 	_currentSaveSlot = kUnsavedNewGame;
 	_gameStateReadyFlag = true;
 	markSaveBeforeQuitPending();
@@ -4017,7 +4048,7 @@ void ZoombiniGameState::setLessActionEnabled(bool val) {
 }
 
 void ZoombiniGameState::setCursorVisible(bool val) {
-	_flagCursorVisible = val;
+	getCurrentState().setCursorVisible(val);
 
 	ZoombiniPage *page = _vm->getActivePage();
 	if (page && page->getPageCategory() == ZoombiniPageCategory::kInteractive) {

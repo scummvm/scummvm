@@ -933,7 +933,7 @@ void ZoombiniPuzzleSlides::initGridByDifficulty() {
 			setCellStateData(56, kCellPath, 0);
 			setCellStateData(57, kCellOccupied, _snoidIds[1]);
 			if (checkFirstTraitMatch(_sortedSnoidIndices[1], _sortedSnoidIndices[0]))
-				_cellGrid[56 * kFieldsPerCell + 2] = _currentMatchedTraitIndex + kTraitHair;
+				_cellGrid[56 * kFieldsPerCell + 2] = _currentMatchedTraitKindIdx + kTraitHair;
 			_cellAdjacencyMasks[56] = kAdjWest | kAdjEast;
 			_cellAdjacencyMasks[57] = kAdjWest;
 
@@ -941,7 +941,7 @@ void ZoombiniPuzzleSlides::initGridByDifficulty() {
 				setCellStateData(58, kCellPath, 0);
 				setCellStateData(59, kCellOccupied, _snoidIds[2]);
 				if (checkFirstTraitMatch(_sortedSnoidIndices[2], _sortedSnoidIndices[1]))
-					_cellGrid[58 * kFieldsPerCell + 2] = _currentMatchedTraitIndex + kTraitHair;
+					_cellGrid[58 * kFieldsPerCell + 2] = _currentMatchedTraitKindIdx + kTraitHair;
 				_cellAdjacencyMasks[57] = kAdjWest | kAdjEast;
 				_cellAdjacencyMasks[58] = kAdjWest | kAdjEast;
 				_cellAdjacencyMasks[59] = kAdjWest;
@@ -951,7 +951,7 @@ void ZoombiniPuzzleSlides::initGridByDifficulty() {
 				setCellStateData(60, kCellPath, 0);
 				setCellStateData(61, kCellOccupied, _snoidIds[3]);
 				if (checkFirstTraitMatch(_sortedSnoidIndices[3], _sortedSnoidIndices[2]))
-					_cellGrid[60 * kFieldsPerCell + 2] = _currentMatchedTraitIndex + kTraitHair;
+					_cellGrid[60 * kFieldsPerCell + 2] = _currentMatchedTraitKindIdx + kTraitHair;
 				_cellAdjacencyMasks[59] = kAdjWest | kAdjEast;
 				_cellAdjacencyMasks[60] = kAdjWest | kAdjEast;
 				_cellAdjacencyMasks[61] = kAdjWest;
@@ -961,7 +961,7 @@ void ZoombiniPuzzleSlides::initGridByDifficulty() {
 				setCellStateData(52, kCellPath, 0);
 				setCellStateData(44, kCellOccupied, _snoidIds[4]);
 				if (checkFirstTraitMatch(_sortedSnoidIndices[4], _sortedSnoidIndices[3]))
-					_cellGrid[52 * kFieldsPerCell + 2] = _currentMatchedTraitIndex + kTraitHair;
+					_cellGrid[52 * kFieldsPerCell + 2] = _currentMatchedTraitKindIdx + kTraitHair;
 				_cellAdjacencyMasks[61] = kAdjWest | kAdjNorthEast;
 				_cellAdjacencyMasks[52] = kAdjSouthWest | kAdjNorthEast;
 				_cellAdjacencyMasks[44] = kAdjSouthWest;
@@ -1140,11 +1140,11 @@ void ZoombiniPuzzleSlides::generateTraitPairings() {
 		if (unpairedCount == 0 || (unpairedCount == 1 && (_pageLoadedZmbCount % 2) == 1))
 			break;
 
-		for (int16 traitIdx = _pageLoadedZmbCount - 1; 0 <= traitIdx; traitIdx--) {
-			if (_pairingUsageStates[traitIdx] != 99 || _pairingUsageStates[0] == 99)
+		for (int16 candidateIdx = _pageLoadedZmbCount - 1; 0 <= candidateIdx; candidateIdx--) {
+			if (_pairingUsageStates[candidateIdx] != 99 || _pairingUsageStates[0] == 99)
 				continue;
 
-			SWAP(traits[traitIdx], traits[0]);
+			SWAP(traits[candidateIdx], traits[0]);
 		}
 	}
 }
@@ -1970,7 +1970,7 @@ void ZoombiniPuzzleSlides::buildChainSequence() {
 			}
 		} else {
 			_pairingUsageStates[nextRunnerIdx] = 1;
-			_pairLinkTypes[pairTypeIdx] = _currentMatchedTraitIndex + kTraitHair;
+			_pairLinkTypes[pairTypeIdx] = _currentMatchedTraitKindIdx + kTraitHair;
 			pairTypeIdx += 1;
 		}
 
@@ -1993,7 +1993,7 @@ void ZoombiniPuzzleSlides::buildChainSequence() {
 			}
 		} else {
 			_pairingUsageStates[lastRunnerIdx] = 1;
-			_pairLinkTypes[pairTypeIdx] = _currentMatchedTraitIndex + kTraitHair;
+			_pairLinkTypes[pairTypeIdx] = _currentMatchedTraitKindIdx + kTraitHair;
 			pairTypeIdx += 1;
 		}
 
@@ -2011,18 +2011,18 @@ void ZoombiniPuzzleSlides::buildChainSequence() {
 }
 
 int16 ZoombiniPuzzleSlides::findRunnerByMatchingTrait(int16 runnerIdx) {
-	_currentMatchedTraitIndex = _vm->_rnd->getRandomNumber(0, 3);
+	_currentMatchedTraitKindIdx = _vm->_rnd->getRandomNumber(0, 3);
 	for (int16 tries = 4; 0 < tries; tries--) {
-		_currentMatchedTraitIndex += 1;
-		if (3 < _currentMatchedTraitIndex)
-			_currentMatchedTraitIndex = 0;
+		_currentMatchedTraitKindIdx += 1;
+		if (3 < _currentMatchedTraitKindIdx)
+			_currentMatchedTraitKindIdx = 0;
 
-		for (int16 traitIdx = 0; traitIdx < _pageLoadedZmbCount; traitIdx++) {
-			if (traitIdx == runnerIdx || _pairingUsageStates[traitIdx] != 0)
+		for (int16 candidateIdx = 0; candidateIdx < _pageLoadedZmbCount; candidateIdx++) {
+			if (candidateIdx == runnerIdx || _pairingUsageStates[candidateIdx] != 0)
 				continue;
 
-			if (_snoidTraits[runnerIdx][_currentMatchedTraitIndex] == _snoidTraits[traitIdx][_currentMatchedTraitIndex]) {
-				return traitIdx;
+			if (_snoidTraits[runnerIdx][_currentMatchedTraitKindIdx] == _snoidTraits[candidateIdx][_currentMatchedTraitKindIdx]) {
+				return candidateIdx;
 			}
 		}
 	}
@@ -2036,8 +2036,8 @@ void ZoombiniPuzzleSlides::sortZmbsByOverlapCount() {
 	for (int16 snoidIdx = 0; snoidIdx < _pageLoadedZmbCount; snoidIdx++) {
 		for (int16 comparisonSnoidIdx = 0; comparisonSnoidIdx < _pageLoadedZmbCount; comparisonSnoidIdx++) {
 			bool sharesTrait = false;
-			for (int16 traitIdx = 0; traitIdx < 4; traitIdx++)
-				sharesTrait |= _snoidTraits[snoidIdx][traitIdx] == _snoidTraits[comparisonSnoidIdx][traitIdx];
+			for (int16 traitKindIdx = 0; traitKindIdx < 4; traitKindIdx++)
+				sharesTrait |= _snoidTraits[snoidIdx][traitKindIdx] == _snoidTraits[comparisonSnoidIdx][traitKindIdx];
 			if (sharesTrait) {
 				overlapCounts[snoidIdx] += 1;
 			}
@@ -2287,9 +2287,9 @@ bool ZoombiniPuzzleSlides::checkFirstTraitMatch(int16 leftSortedIdx, int16 right
 	if (leftRunnerIdx < 0 || rightRunnerIdx < 0)
 		return false;
 
-	for (int16 traitIdx = 0; traitIdx < 4; traitIdx++) {
-		if (_snoidTraits[leftRunnerIdx][traitIdx] == _snoidTraits[rightRunnerIdx][traitIdx]) {
-			_currentMatchedTraitIndex = traitIdx;
+	for (int16 traitKindIdx = 0; traitKindIdx < 4; traitKindIdx++) {
+		if (_snoidTraits[leftRunnerIdx][traitKindIdx] == _snoidTraits[rightRunnerIdx][traitKindIdx]) {
+			_currentMatchedTraitKindIdx = traitKindIdx;
 			return true;
 		}
 	}
@@ -3121,14 +3121,14 @@ bool ZoombiniPuzzleSlides::solveDebugSlotAssignments(int16 slotIdx, const int16 
 	return false;
 }
 
-bool ZoombiniPuzzleSlides::debugSnoidsMatchTrait(int16 leftSnoidIdx, int16 rightSnoidIdx, int16 traitKind) const {
+bool ZoombiniPuzzleSlides::debugSnoidsMatchTrait(int16 leftSnoidIdx, int16 rightSnoidIdx, int16 traitKindCode) const {
 	if (leftSnoidIdx < 0 || rightSnoidIdx < 0 || _pageLoadedZmbCount <= leftSnoidIdx || _pageLoadedZmbCount <= rightSnoidIdx)
 		return false;
 
-	if (traitKind < kTraitHair || kTraitFeet < traitKind)
+	if (traitKindCode < kTraitHair || kTraitFeet < traitKindCode)
 		return true;
-	const int16 traitIdx = traitKind - kTraitHair;
-	return _snoidTraits[leftSnoidIdx][traitIdx] == _snoidTraits[rightSnoidIdx][traitIdx];
+	const int16 traitKindIdx = traitKindCode - kTraitHair;
+	return _snoidTraits[leftSnoidIdx][traitKindIdx] == _snoidTraits[rightSnoidIdx][traitKindIdx];
 }
 
 void ZoombiniPuzzleSlides::loadPlacementSlotFeatures() {
@@ -3228,7 +3228,7 @@ bool ZoombiniPuzzleSlides::cellStateIs(int16 cellIdx, int16 stateA, int16 stateB
 	return state == stateA || state == stateB || state == stateC;
 }
 
-bool ZoombiniPuzzleSlides::cellsMatchTrait(int16 leftCellIdx, int16 rightCellIdx, int16 traitKind) const {
+bool ZoombiniPuzzleSlides::cellsMatchTrait(int16 leftCellIdx, int16 rightCellIdx, int16 traitKindCode) const {
 	if (!cellStateIs(leftCellIdx, kCellOccupied, kCellLocked) || !cellStateIs(rightCellIdx, kCellOccupied, kCellLocked))
 		return false;
 
@@ -3237,7 +3237,7 @@ bool ZoombiniPuzzleSlides::cellsMatchTrait(int16 leftCellIdx, int16 rightCellIdx
 	if (!leftSnoid || !rightSnoid)
 		return false;
 
-	switch (traitKind) {
+	switch (traitKindCode) {
 	case kTraitHair:
 		return leftSnoid->_trait._hair == rightSnoid->_trait._hair;
 	case kTraitEyes:

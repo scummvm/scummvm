@@ -151,17 +151,32 @@ void ZoombiniDialogLoad::confirm() {
 	if (_saveEntrySelectedIdx < 0 || _vm->_state->_r.getEntryCount() <= _saveEntrySelectedIdx)
 		return;
 
-	if (!_vm->_state->loadGame(_saveEntrySelectedIdx)) {
-		if (!_vm->_state->wasLastLoadCancelled())
-			_vm->openMsgBoxDialog(_vm->_text->getLocalizedString(ZoombiniText::kSvmDialogBodyCannotLoadSave));
+	using LoadGameResult = ZoombiniGameState::LoadGameResult;
+	const LoadGameResult result = _vm->_state->loadGame(_saveEntrySelectedIdx);
+	ZoombiniText::Key message;
+	switch (result) {
+	case LoadGameResult::kSuccess:
+		_vm->getActivePage()->close();
+		_vm->setNextPage(_vm->_state->getCurrentState().getCurrentPageType());
+
+		_dialogResult = ZoombiniDialogResult::kYes;
+		close();
 		return;
+	case LoadGameResult::kCancelled:
+		return;
+	case LoadGameResult::kMissingFile:
+		message = ZoombiniText::kSvmDialogBodySaveFileMissing;
+		break;
+	case LoadGameResult::kInvalidFile:
+		message = ZoombiniText::kSvmDialogBodySaveFileInvalid;
+		break;
+	case LoadGameResult::kFailed:
+	default:
+		message = ZoombiniText::kSvmDialogBodyCannotLoadSave;
+		break;
 	}
 
-	_vm->getActivePage()->close();
-	_vm->setNextPage(_vm->_state->getCurrentState().getCurrentPageType());
-
-	_dialogResult = ZoombiniDialogResult::kYes;
-	close();
+	_vm->openMsgBoxDialog(_vm->_text->getLocalizedString(message));
 }
 
 } // End of namespace Mohawk

@@ -215,7 +215,7 @@ const ZoombiniText::ResTextEntry ZoombiniText::kV1xEUFamily_ResTextEntries[] = {
 	{ZoombiniText::kDialogBodyVersionInfo, ZoombiniText::kStrl1040_VersionInfo, 1},
 	{ZoombiniText::kPicker, ZoombiniText::kStrl2000_PageNames, 0},
 	{ZoombiniText::kBridge, ZoombiniText::kStrl2000_PageNames, 1},
-	{ZoombiniText::kCaves, ZoombiniText::kStrl2000_PageNames, 2},
+	{ZoombiniText::kTunnels, ZoombiniText::kStrl2000_PageNames, 2},
 	{ZoombiniText::kPizza, ZoombiniText::kStrl2000_PageNames, 3},
 	{ZoombiniText::kBasecamp1, ZoombiniText::kStrl2000_PageNames, 4},
 	{ZoombiniText::kFerry, ZoombiniText::kStrl2000_PageNames, 5},
@@ -225,7 +225,7 @@ const ZoombiniText::ResTextEntry ZoombiniText::kV1xEUFamily_ResTextEntries[] = {
 	{ZoombiniText::kHotel, ZoombiniText::kStrl2000_PageNames, 9},
 	{ZoombiniText::kNet, ZoombiniText::kStrl2000_PageNames, 10},
 	{ZoombiniText::kBasecamp2, ZoombiniText::kStrl2000_PageNames, 11},
-	{ZoombiniText::kTunnels, ZoombiniText::kStrl2000_PageNames, 12},
+	{ZoombiniText::kCaves, ZoombiniText::kStrl2000_PageNames, 12},
 	{ZoombiniText::kSmoke, ZoombiniText::kStrl2000_PageNames, 13},
 	{ZoombiniText::kMaze, ZoombiniText::kStrl2000_PageNames, 14},
 	{ZoombiniText::kTown, ZoombiniText::kStrl2000_PageNames, 15},
@@ -450,7 +450,7 @@ const ZoombiniText::ExeTextEntry ZoombiniText::kV10ES_PETextEntries[] = {
 	{ZoombiniText::kDialogHelpPickerUpdateVersion, 0x0, 0}, // NO-OP
 	{ZoombiniText::kPicker, 0x899B4, 13},
 	{ZoombiniText::kBridge, 0x899C2, 16},
-	{ZoombiniText::kCaves, 0x899D3, 21},
+	{ZoombiniText::kTunnels, 0x899D3, 21},
 	{ZoombiniText::kPizza, 0x899E9, 11},
 	{ZoombiniText::kBasecamp1, 0x899F5, 12},
 	{ZoombiniText::kFerry, 0x89A02, 23},
@@ -460,7 +460,7 @@ const ZoombiniText::ExeTextEntry ZoombiniText::kV10ES_PETextEntries[] = {
 	{ZoombiniText::kHotel, 0x89A4B, 5},
 	{ZoombiniText::kNet, 0x89A51, 22},
 	{ZoombiniText::kBasecamp2, 0x89A68, 13},
-	{ZoombiniText::kTunnels, 0x89A76, 17},
+	{ZoombiniText::kCaves, 0x89A76, 17},
 	{ZoombiniText::kSmoke, 0x89A88, 14},
 	{ZoombiniText::kMaze, 0x89A97, 22},
 	{ZoombiniText::kTown, 0x89AAE, 14},
@@ -607,7 +607,7 @@ const ZoombiniText::ExeTextEntry ZoombiniText::kV10PT_PETextEntries[] = {
 	{ZoombiniText::kDialogHelpPickerUpdateVersion, 0x0, 0}, // NO-OP
 	{ZoombiniText::kPicker, 0x89A30, 20},
 	{ZoombiniText::kBridge, 0x89A45, 21},
-	{ZoombiniText::kCaves, 0x89A5B, 30},
+	{ZoombiniText::kTunnels, 0x89A5B, 30},
 	{ZoombiniText::kPizza, 0x89A7A, 19},
 	{ZoombiniText::kBasecamp1, 0x89A8E, 29},
 	{ZoombiniText::kFerry, 0x89AAC, 26},
@@ -617,7 +617,7 @@ const ZoombiniText::ExeTextEntry ZoombiniText::kV10PT_PETextEntries[] = {
 	{ZoombiniText::kHotel, 0x89B01, 16},
 	{ZoombiniText::kNet, 0x89B12, 24},
 	{ZoombiniText::kBasecamp2, 0x89B2B, 29},
-	{ZoombiniText::kTunnels, 0x89B49, 14},
+	{ZoombiniText::kCaves, 0x89B49, 14},
 	{ZoombiniText::kSmoke, 0x89B58, 20},
 	{ZoombiniText::kMaze, 0x89B6D, 26},
 	{ZoombiniText::kTown, 0x89B88, 12},
@@ -4049,6 +4049,9 @@ ZoombiniText::SourceSettings ZoombiniText::createSourceSettings(const ZmbRelease
 	// Exact executable revisions and packaging belong to source selection, not gameplay identity.
 	const bool europeV11 = (detectedFeatures & (GF_ZMB_11_EU | GF_ZMB_11_FR_2002)) != 0;
 	const bool isFr2002Release = (detectedFeatures & GF_ZMB_11_FR_2002) != 0;
+
+	// List each release's executable candidates in priority order.
+	// The loader uses the first candidate that loads its strings and any configured credits.
 	SourceSettings sources;
 	const Common::Language language = relInfo.getLanguage();
 	const Common::Platform platform = relInfo.getPlatform();
@@ -4300,6 +4303,8 @@ ZoombiniText::SourceSettings ZoombiniText::createSourceSettings(const ZmbRelease
 											   .withCreditAnchor(kExeCreditParagraphsAnchor)
 											   .withCreditLimits(kV111KRCreditLimits);
 			sources.executables = {
+				peSource.inCabinetMember("SETUP/data1.cab", "Zoombi32.exe", kV111KRPEExeSize),
+				neSource.inCabinetMember("SETUP/data1.cab", "Zoombini.exe", kV111KRNEExeSize),
 				peSource.inFile("SETUP/data1/data32/Zoombi32.exe", kV111KRPEExeSize),
 				neSource.inFile("SETUP/data1/data16/Zoombini.exe", kV111KRNEExeSize),
 				peSource.inFile("Zoombi32.exe", kV111KRPEExeSize),
@@ -5278,48 +5283,72 @@ void ZoombiniText::getLocalizedCredits(Common::Array<CreditParagraph> &paragraph
 
 ZoombiniText::StringOverrideMap ZoombiniText::createStringOverrides(const ZmbReleaseInfo &relInfo) {
 	StringOverrideMap overrides;
-	overrides[kSvmDialogBodyLangSwitchUnsupported][Common::EN_ANY] =
-		U"Language switching is not\rsupported in this release.";
-	overrides[kSvmDialogBodyLangSwitchMissingArchives][Common::EN_ANY] =
-		U"Cannot switch languages.\rThe required files are missing.";
 
-	overrides[kSvmDialogBodyLoadNewerSaveFormat][Common::EN_ANY] =
-		U"Loading a savefile created\rfrom a newer version.\rSome progress may be lost.\rContinue?";
-	overrides[kSvmDialogBodyLoadNewerSaveFormat][Common::KO_KOR] =
-		U"더 최신 버전에서 저장한 게임을\r불러오면 일부 진행 상황이\r손실될 수 있습니다.\r계속하시겠습니까?";
+	{
+		LanguageStringOverrides &strs = overrides[kSvmDialogBodyLangSwitchUnsupported];
+		strs[Common::EN_ANY] = U"Language switching is not\rsupported in this release.";
+	}
 
-	overrides[kSvmDialogBodyLoadOtherPlatformSave][Common::EN_ANY] =
-		U"Loading a savefile created\rfrom other platform.\rSome progress may be lost.\rContinue?";
-	overrides[kSvmDialogBodyLoadOtherPlatformSave][Common::KO_KOR] =
-		U"다른 플랫폼에서 저장한 게임을\r불러오면 일부 진행 상황이\r손실될 수 있습니다.\r계속하시겠습니까?";
+	{
+		LanguageStringOverrides &strs = overrides[kSvmDialogBodyLangSwitchMissingArchives];
+		strs[Common::EN_ANY] = U"Cannot switch languages.\rThe required files are missing.";
+	}
 
-	overrides[kSvmDialogBodyCannotLoadSave][Common::EN_ANY] =
-		U"Cannot load this game:\rthe saved game is damaged\ror incompatible.";
-	overrides[kSvmDialogBodyCannotLoadSave][Common::KO_KOR] =
-		U"저장된 게임이 손상되었거나\r이 버전과 호환되지 않아\r불러올 수 없습니다.";
+	{
+		LanguageStringOverrides &strs = overrides[kSvmDialogBodyLoadNewerSaveFormat];
+		strs[Common::EN_ANY] = U"Loading a savefile created\rfrom a newer version.\rSome progress may be lost.\rContinue?";
+		strs[Common::KO_KOR] = U"더 최신 버전에서 저장한 게임을\r불러오면 일부 진행 상황이\r손실될 수 있습니다.\r계속하시겠습니까?";
+	}
 
-	overrides[kSvmDialogBodyAskSaveAfterDebugStateMutation][Common::EN_ANY] =
-		U"A debug command modified\rthe game state. Saving\rmay corrupt this savefile.\rDo you want to save anyway?";
-	overrides[kSvmDialogBodyAskSaveAfterDebugStateMutation][Common::KO_KOR] =
-		U"디버그 명령으로 게임 상태를\r수정하여 저장 파일이 손상될\r우려가 있습니다.\r그래도 저장하시겠습니까?";
+	{
+		LanguageStringOverrides &strs = overrides[kSvmDialogBodyLoadOtherPlatformSave];
+		strs[Common::EN_ANY] = U"Loading a savefile created\rfrom other platform.\rSome progress may be lost.\rContinue?";
+		strs[Common::KO_KOR] = U"다른 플랫폼에서 저장한 게임을\r불러오면 일부 진행 상황이\r손실될 수 있습니다.\r계속하시겠습니까?";
+	}
 
-	overrides[kSvmDialogBodyCannotSaveNameEncoding][Common::EN_ANY] =
-		U"Cannot save this game:\rthe save name contains\rcharacters unsupported\rby the active code page.";
-	overrides[kSvmDialogBodyCannotSaveNameEncoding][Common::KO_KOR] =
-		U"저장파일 이름에 활성 코드\r페이지로 표현할 수 없는 문자가\r있어 게임을 저장할 수 없습니다.";
+	{
+		LanguageStringOverrides &strs = overrides[kSvmDialogBodyCannotLoadSave];
+		strs[Common::EN_ANY] = U"Cannot load this saved game.";
+		strs[Common::KO_KOR] = U"저장된 게임을\r불러올 수 없습니다.";
+	}
 
-	overrides[kSvmDialogBodyAskRegenerateZoombiniNames][Common::EN_ANY] =
-		U"Some Zoombini names cannot\rbe read in this version.\rGenerate new names for\rall Zoombinis?";
-	overrides[kSvmDialogBodyAskRegenerateZoombiniNames][Common::KO_KOR] =
-		U"일부 줌비니 이름을 이 버전에서\r읽을 수 없습니다.\r모든 줌비니 이름을\r새로 생성하시겠습니까?";
+	{
+		LanguageStringOverrides &strs = overrides[kSvmDialogBodySaveFileMissing];
+		strs[Common::EN_ANY] = U"Cannot find the save file.";
+		strs[Common::KO_KOR] = U"저장 파일을\r찾을 수 없습니다.";
+	}
+
+	{
+		LanguageStringOverrides &strs = overrides[kSvmDialogBodySaveFileInvalid];
+		strs[Common::EN_ANY] = U"Cannot load this game:\rthe save file is damaged\ror incompatible.";
+		strs[Common::KO_KOR] = U"저장된 게임이 손상되었거나\r이 버전과 호환되지 않아\r불러올 수 없습니다.";
+	}
+
+	{
+		LanguageStringOverrides &strs = overrides[kSvmDialogBodyAskSaveAfterDebugStateMutation];
+		strs[Common::EN_ANY] = U"A debug command modified\rthe game state. Saving\rmay corrupt this savefile.\rDo you want to save anyway?";
+		strs[Common::KO_KOR] = U"디버그 명령으로 게임 상태를\r수정하여 저장 파일이 손상될\r우려가 있습니다.\r그래도 저장하시겠습니까?";
+	}
+
+	{
+		LanguageStringOverrides &strs = overrides[kSvmDialogBodyCannotSaveNameEncoding];
+		strs[Common::EN_ANY] = U"Cannot save this game:\rthe save name contains\rcharacters unsupported\rby the active code page.";
+		strs[Common::KO_KOR] = U"저장파일 이름에 활성 코드\r페이지로 표현할 수 없는 문자가\r있어 게임을 저장할 수 없습니다.";
+	}
+
+	{
+		LanguageStringOverrides &strs = overrides[kSvmDialogBodyAskRegenerateZoombiniNames];
+		strs[Common::EN_ANY] = U"Some Zoombini names cannot\rbe read in this version.\rGenerate new names for\rall Zoombinis?";
+		strs[Common::KO_KOR] = U"일부 줌비니 이름을 이 버전에서\r읽을 수 없습니다.\r모든 줌비니 이름을\r새로 생성하시겠습니까?";
+	}
 
 	if (!relInfo.isFamily(ZmbReleaseInfo::Family::kTlcV20)) {
 		// v1.x needs this prompt; TLC already supplies localized executable text.
-		overrides[kDialogBodyRemoveGame][Common::EN_ANY] =
-			U"Are you sure you want to\rremove this game?";
-		overrides[kDialogBodyRemoveGame][Common::KO_KOR] =
-			U"이 저장된 게임을\r삭제하시겠습니까?";
+		LanguageStringOverrides &strs = overrides[kDialogBodyRemoveGame];
+		strs[Common::EN_ANY] = U"Are you sure you want to\rremove this game?";
+		strs[Common::KO_KOR] = U"이 저장된 게임을\r삭제하시겠습니까?";
 	}
+
 	return overrides;
 }
 

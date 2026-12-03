@@ -224,7 +224,11 @@ private:
 		kCellLocked = 508     // Locked/confirmed occupied
 	};
 
-	/** Trait kind markers for matching. */
+	/**
+	 * Trait kind codes (510-513) stored in Stone Rise grid cells and pair links.
+	 * Subtract @ref ZoombiniPuzzleSlides::kTraitHair from a valid traitKindCode
+	 * to get the corresponding traitKindIdx (0-3) in the Zoombini trait arrays.
+	 */
 	enum TraitKind : int16 {
 		kTraitHair = 510,
 		kTraitEyes = 511,
@@ -397,8 +401,14 @@ private:
 	/** Fill any remaining debug solution positions with unused Snoids. */
 	bool completeDebugSolutionWithUnusedSnoids();
 	bool solveDebugSlotAssignments(int16 slotIdx, const int16 *requiredTraits, bool *usedSnoids, int16 *assignedSnoids);
-	/** Return whether two debug candidates share the requested trait. */
-	bool debugSnoidsMatchTrait(int16 leftSnoidIdx, int16 rightSnoidIdx, int16 traitKind) const;
+	/**
+	 * Compare the traits of two debug candidates.
+	 * @param leftSnoidIdx Index of the first candidate.
+	 * @param rightSnoidIdx Index of the second candidate.
+	 * @param traitKindCode Grid code from @ref ZoombiniPuzzleSlides::TraitKind (510-513).
+	 *                      Convert it to a zero-based traitKindIdx (0-3) before indexing the trait arrays.
+	 */
+	bool debugSnoidsMatchTrait(int16 leftSnoidIdx, int16 rightSnoidIdx, int16 traitKindCode) const;
 	/** Register the per-slot SCRB 7013 DRAW_ON_REG helpers. */
 	void loadPlacementSlotFeatures();
 	/** Restore the six row-layer links after cell SCRB loads. */
@@ -413,8 +423,14 @@ private:
 	int16 getForwardChainLink(int16 cellIdx) const;
 	/** Check whether a cell is currently in one of the supplied states. */
 	bool cellStateIs(int16 cellIdx, int16 stateA, int16 stateB = -1, int16 stateC = -1) const;
-	/** Compare two occupied cells on a single trait kind. */
-	bool cellsMatchTrait(int16 leftCellIdx, int16 rightCellIdx, int16 traitKind) const;
+	/**
+	 * Compare the traits of the Zoombinis in two occupied or locked cells.
+	 * @param leftCellIdx Index of the first cell.
+	 * @param rightCellIdx Index of the second cell.
+	 * @param traitKindCode Grid code from @ref ZoombiniPuzzleSlides::TraitKind (510-513).
+	 *                      The corresponding traitKindIdx (0-3) is the index in the trait arrays.
+	 */
+	bool cellsMatchTrait(int16 leftCellIdx, int16 rightCellIdx, int16 traitKindCode) const;
 	/** Set the cell state and reload its visual SCRB when a feature exists. */
 	bool setCellStateAndReload(int16 cellIdx, int16 state, int16 scrbId = kResScrb7000_CellBase);
 
@@ -968,7 +984,7 @@ private:
 	/** Number of Level-1 pairs or Level-2 three-Snoid groups generated. */
 	int16 _pairGroupCount = 0;
 	/** Zero-based trait index selected by the current match search. */
-	int16 _currentMatchedTraitIndex = 0;
+	int16 _currentMatchedTraitKindIdx = 0;
 	/** Grid-cell indices in the current occupied-cell propagation work list. */
 	int16 _activeCellIndices[26] = {};
 	/** Snoid runner IDs corresponding to @ref _activeCellIndices. */

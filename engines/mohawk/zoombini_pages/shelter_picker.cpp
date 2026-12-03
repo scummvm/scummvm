@@ -36,8 +36,9 @@ constexpr Common::Point ZoombiniShelterPicker::_embarkDestination;
 constexpr Common::Point ZoombiniShelterPicker::_caveMarkRegPoint;
 constexpr Common::Point ZoombiniShelterPicker::_zoombiniSeatPoints[16];
 
-ZoombiniShelterPicker::ZoombiniShelterPicker(MohawkEngine_Zoombini *vm)
-	: ZoombiniShelter(vm, ZoombiniPageType::kPicker), _previewSnoid(vm, 0, ZmbFeature::FLAG_00000001_TYPE_SNOID) {
+ZoombiniShelterPicker::ZoombiniShelterPicker(MohawkEngine_Zoombini *vm, bool enteredFromRodMap)
+	: ZoombiniShelter(vm, ZoombiniPageType::kPicker), _previewSnoid(vm, 0, ZmbFeature::FLAG_00000001_TYPE_SNOID),
+	  _enteredFromRodMap(enteredFromRodMap) {
 	_clickZoneRadius = kPickerClickZoneRadius;
 	const ZmbReleaseInfo &relInfo = _vm->getRelInfo();
 	_generateButtonRect = relInfo.getLayoutAdjustment(ZmbReleaseInfo::LayoutKind::kPickerGenerateButton).apply(_generateButtonRect);
@@ -116,38 +117,38 @@ bool ZoombiniShelterPicker::hasPickerRoomForVoicePrompt() const {
 	return 0 < remaining && activeCount < 625;
 }
 
-int16 ZoombiniShelterPicker::getAfterVideoVoiceSoundId() {
+int16 ZoombiniShelterPicker::selectMapEntryVoiceSoundId() {
 	if (!hasPickerRoomForVoicePrompt())
-		return 0;
+		return ZmbResource::RESOURCE_NONE;
 
 	// Only rolls 1 and 10 trigger a voice.
 	const int16 roll = _vm->_rnd->getRandomNumber(1, 20);
 	if (roll == 1)
-		return kSysResSound20043_PickerAfterVideoVoice;
+		return kSysResSound20043_PickerPromptVoice;
 	if (roll == 10)
-		return kSysResSound20044_PickerAfterVideoVoice;
-	return 0;
+		return kSysResSound20044_PickerPromptVoice;
+	return ZmbResource::RESOURCE_NONE;
 }
 
 int16 ZoombiniShelterPicker::getNoDepartureVoiceSoundId() {
 	if (!hasPickerRoomForVoicePrompt())
-		return 0;
+		return ZmbResource::RESOURCE_NONE;
 
 	// Choose one of the two no-departure prompts.
 	if (_vm->_rnd->getRandomNumber(1, 2) == 1)
-		return kSysResSound20043_PickerAfterVideoVoice;
-	return kSysResSound20044_PickerAfterVideoVoice;
+		return kSysResSound20043_PickerPromptVoice;
+	return kSysResSound20044_PickerPromptVoice;
 }
 
 Audio::SoundHandle *ZoombiniShelterPicker::playPickerVoice(int16 soundId, Audio::Mixer::SoundType soundType) {
-	if (soundId == 0)
+	if (soundId == ZmbResource::RESOURCE_NONE)
 		return nullptr;
 
 	return _vm->_sound->playSound(ZmbResource(ZmbResource::kSystem, soundId), soundType, false);
 }
 
 void ZoombiniShelterPicker::playPendingPickerVoice(int16 soundId) {
-	if (soundId == 0)
+	if (soundId == ZmbResource::RESOURCE_NONE)
 		return;
 
 	Audio::SoundHandle *handle = playPickerVoice(soundId, Audio::Mixer::kSpeechSoundType);
@@ -161,7 +162,7 @@ void ZoombiniShelterPicker::stopPendingPickerVoice() {
 	if (_pendingPickerVoiceSoundHasHandle && _vm->_system->getMixer()->isSoundHandleActive(_pendingPickerVoiceSoundHandle))
 		_vm->_system->getMixer()->stopHandle(_pendingPickerVoiceSoundHandle);
 	_pendingPickerVoiceSoundHasHandle = false;
-	_pendingPickerVoiceSoundId = 0;
+	_pendingPickerVoiceSoundId = ZmbResource::RESOURCE_NONE;
 }
 
 void ZoombiniShelterPicker::startPickerEntryNarration() {
@@ -170,12 +171,12 @@ void ZoombiniShelterPicker::startPickerEntryNarration() {
 	_pickerEntryNarrationPending = false;
 
 	ZmbStateFile &f = _vm->_state->getCurrentState();
-	if (f._currentRoute == 1) {
-		playPendingPickerVoice(getAfterVideoVoiceSoundId());
+	if (_enteredFromRodMap) {
+		playPendingPickerVoice(selectMapEntryVoiceSoundId());
 	} else {
 		_vm->_state->getSfxGroupFlagsFromPageFlag(f._pageFlagIsle);
 		if (f._zmbGeneratedCount < 625 && _isFirstVisit)
-			playPendingPickerVoice(kSysResSound20042_PickerAfterVideoVoice);
+			playPendingPickerVoice(kSysResSound20042_PickerIntroVoice);
 	}
 }
 
@@ -891,10 +892,10 @@ void ZoombiniShelterPicker::zoombiniPreview_onPreRenderShape(ZmbFeature *feature
 	// For each trait row, map its selected column to the corresponding preview shape.
 	// Each trait row begins at a stride of @ref ZoombiniShelterPicker::kMatrixColumns.
 	const uint32 numTraitRows = ARRAYSIZE(_pickerMatrixRects) / kMatrixColumns;
-	for (uint32 traitIdx = 0; traitIdx < numTraitRows; traitIdx++) {
-		uint32 rowStart = traitIdx * kMatrixColumns;
-		uint32 hsId = kHotspotPreviewHair + traitIdx;
-		uint16 rowShapeIdxBase = kShape4300_02_PreviewHair1 + traitIdx * kMatrixColumns;
+	for (uint32 rowIdx = 0; rowIdx < numTraitRows; rowIdx++) {
+		uint32 rowStart = rowIdx * kMatrixColumns;
+		uint32 hsId = kHotspotPreviewHair + rowIdx;
+		uint16 rowShapeIdxBase = kShape4300_02_PreviewHair1 + rowIdx * kMatrixColumns;
 
 		ZmbHotspot &hs = hotspots[hsId];
 		uint16 shapeIdx = ZmbHotspot::kShapeNone;
@@ -1067,7 +1068,7 @@ void ZoombiniShelterPicker::removeSeatedZoombini(ZmbSnoid *snoid) {
 
 	// Update matrix selection buttons to match the restored preview traits
 	for (uint32 row = 0; row < 4; row++) {
-		const byte traitVal = _previewSnoid._trait.getTraitValue(ZmbTrait::traitKindFromIndex(static_cast<int>(row)));
+		const byte traitVal = _previewSnoid._trait.getTraitVal(ZmbTrait::traitKindFromIdx(static_cast<int>(row)));
 		for (uint32 col = 0; col < kMatrixColumns; col++) {
 			_matrixButtonStateMap[row * kMatrixColumns + col]._isStuck = (traitVal == col + 1);
 		}
@@ -1519,7 +1520,7 @@ bool ZoombiniShelterPicker::debugApplySyntheticGeneratePrefix(Common::String &ou
 	f._zmbGeneratedCount = ZmbTrait::SNOID_MAX - 1;
 	f._zmbStoredTownCount = ZmbTrait::SNOID_MAX - 1;
 	// The counters have no matching population records, so this state cannot be saved as progress.
-	_vm->_state->markUnsafeSyntheticDebugState();
+	_vm->_state->markDebugStateMutatedSaveHardBlock();
 	_vm->_state->markSaveBeforeQuitPending();
 	output = "Synthetic generated and Town counts set to 624.\n";
 	return true;
@@ -1555,7 +1556,7 @@ bool ZoombiniShelterPicker::runBuiltinDebugAction(BuiltinDebugAction action, Com
 		if (_vm->_state->isLessActionEnabled())
 			registerWaveBoatFeatures();
 		updateWaveBoatAnimationState(false);
-		_vm->_state->markDebugStateMutation();
+		_vm->_state->markDebugStateMutatedSaveSoftBlock();
 		_vm->_state->markSaveBeforeQuitPending();
 		output = Common::String::format("Picker wave/boat animation state: %u.\n", _vm->_state->getCurrentState()._pickerWaveBoatAnimationState);
 		return false;
@@ -1601,7 +1602,7 @@ Common::String ZoombiniShelterPicker::debugGetPickerCommandsHelp() const {
 	output += "  its reverse: each seated Zoombini is removed through the cave-drop\n";
 	output += "  path, restoring twin limits and counts.\n\n";
 	output += "Options:\n";
-	output += "  -h, --help  Show this help text and exit.\n";
+	output += "  -h, --help: Show this help text and exit.\n";
 	return output;
 }
 
@@ -1768,7 +1769,7 @@ bool ZoombiniShelterPicker::debugDoPageCommand(const Common::Array<Common::Strin
 	else
 		changedCount = debugUnseatAllZoombinis(output);
 	if (0 < changedCount)
-		_vm->_state->markDebugStateMutation();
+		_vm->_state->markDebugStateMutatedSaveSoftBlock();
 	return changedCount < 0;
 }
 

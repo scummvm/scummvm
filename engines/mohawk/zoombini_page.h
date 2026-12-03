@@ -662,7 +662,7 @@ public:
 	/** Draw centered text inside one built-in page debug panel cell. */
 	void drawBuiltinDebugPanelText(const Common::String &text, const Common::Rect &rect);
 	/** Draw one trait-value sprite used by the Bridge and Tunnels debug displays. */
-	void drawBuiltinDebugTraitSprite(const Common::Point &anchor, byte traitKindCode, byte traitValue);
+	void drawBuiltinDebugTraitSprite(const Common::Point &anchor, byte traitKindCode, byte traitVal);
 	/** Draw the next NODE/PATH diagnostic view immediately. */
 	void drawBuiltinNodePaths();
 	/** Draw the original 32 by 8 palette-index grid immediately. */
@@ -1070,9 +1070,9 @@ public:
 		kSysResSound20035_Route4_CavesVoiceA = 20035,
 		kSysResSound20036_Route4_CavesVoiceB = 20036,
 		kSysResSound20037_Route4_CavesNoVoice = 20037,
-		kSysResSound20042_PickerAfterVideoVoice = 20042,
-		kSysResSound20043_PickerAfterVideoVoice = 20043,
-		kSysResSound20044_PickerAfterVideoVoice = 20044,
+		kSysResSound20042_PickerIntroVoice = 20042,
+		kSysResSound20043_PickerPromptVoice = 20043,
+		kSysResSound20044_PickerPromptVoice = 20044,
 		kSysResSound20045_PartialSuccessBase = 20045,
 		kSysResSound20045_RejectBase = 20045,
 		kSysResSound20048_PartialSuccessLast = 20048,

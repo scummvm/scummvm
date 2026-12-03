@@ -144,17 +144,16 @@ bool ZoombiniConsole::CmdSub_SoundPlay(int argc, const char **argv) {
 	if (hasHelpOption(argc, argv)) {
 		debugPrintf("Play a Zoombini sound effect from an SND resource.\n");
 		debugPrintf("Usage: %s %s <resource>\n\n", kCmdSound, kSubCmdSoundPlay);
-		debugPrintf("<resource> is a resource ID accepted by the console, such as\n");
-		debugPrintf("4100, p:4100, s:4100, or 0x1004. The resource must be an SND\n");
-		debugPrintf("resource in the page or system archive. Any currently playing\n");
-		debugPrintf("sound effect is stopped before the requested sound is played.\n\n");
+		debugPrintf("<resource>: SND resource ID in the page or system archive.\n");
+		debugPrintf("  Examples: 4100, p:4100, s:4100, or 0x1004.\n\n");
+		debugPrintf("Any currently playing sound effect is stopped first.\n\n");
 		debugPrintf("Options:\n");
 		printHelpOption();
 		return true;
 	}
 
 	if (argc != 3) {
-		debugPrintf("Usage: %s %s <value>\n", kCmdSound, kSubCmdSoundPlay);
+		debugPrintf("Usage: %s %s <resource>\n", kCmdSound, kSubCmdSoundPlay);
 		debugPrintf("\n");
 		return true;
 	}
@@ -248,7 +247,7 @@ bool ZoombiniConsole::CmdSub_MidiPlay(int argc, const char **argv) {
 	if (hasHelpOption(argc, argv)) {
 		debugPrintf("Play a MIDI resource from the selected shared v1 MIDI archive.\n");
 		debugPrintf("Usage: %s %s <midi-id>\n\n", kCmdMidi, kSubCmdMidiPlay);
-		debugPrintf("<midi-id> is a decimal tMID resource ID in the selected shared v1 MIDI archive.\n");
+		debugPrintf("<midi-id>: decimal tMID resource ID in the selected shared v1 MIDI archive.\n\n");
 		debugPrintf("Any currently playing MIDI sequence is stopped before playback starts.\n");
 		debugPrintf("The command does not change the saved game state.\n");
 		debugPrintf("\n");
@@ -258,7 +257,7 @@ bool ZoombiniConsole::CmdSub_MidiPlay(int argc, const char **argv) {
 	}
 
 	if (argc != 3) {
-		debugPrintf("Usage: %s %s <value>\n", kCmdMidi, kSubCmdMidiPlay);
+		debugPrintf("Usage: %s %s <midi-id>\n", kCmdMidi, kSubCmdMidiPlay);
 		debugPrintf("\n");
 		return true;
 	}
@@ -303,10 +302,8 @@ bool ZoombiniConsole::CmdSub_MidiBuiltinDebug(int argc, const char **argv) {
 		debugPrintf("Original in-game toggle: press Ctrl+A, type lowercase 'midi',\n");
 		debugPrintf("then press Space. The long NotiBox says 'midi test on' or\n");
 		debugPrintf("'midi test off'. This mode is independent of the debug flag.\n\n");
-		debugPrintf("  enable\n");
-		debugPrintf("      Enable MIDI test mode and show the original notification.\n");
-		debugPrintf("  disable\n");
-		debugPrintf("      Disable MIDI test mode and show the original notification.\n");
+		debugPrintf("<enable>: enable MIDI test mode and show the original notification.\n");
+		debugPrintf("<disable>: disable MIDI test mode and show the original notification.\n");
 		debugPrintf("After enabling the mode and closing the debugger:\n");
 		debugPrintf("  Space\n");
 		debugPrintf("      Run the current selector entry and show 'midi test:<id>'.\n");
@@ -317,10 +314,8 @@ bool ZoombiniConsole::CmdSub_MidiBuiltinDebug(int argc, const char **argv) {
 		debugPrintf("      30030-30033, and 30035-30038. v1 plays the selected tMID;\n");
 		debugPrintf("      TLC v2 can play only SND 30001 from the shared MUSIC.MHK.\n\n");
 		debugPrintf("Debugger counterparts:\n");
-		debugPrintf("  play\n");
-		debugPrintf("      Enable the mode if needed, then perform the same operation as Space.\n");
-		debugPrintf("  next\n");
-		debugPrintf("      Enable the mode if needed, then perform the same operation as Shift+Space.\n\n");
+		debugPrintf("<play>: enable the mode if needed, then run the Space operation.\n");
+		debugPrintf("<next>: enable the mode if needed, then run the Shift+Space operation.\n\n");
 		debugPrintf("Original debug-flag activation for page/global keys: press Ctrl+A,\n");
 		debugPrintf("type lowercase 'go snoids', then press Space.\n\n");
 		printBuiltinDebugStatus();
@@ -416,7 +411,7 @@ bool ZoombiniConsole::Cmd_DumpResources(int argc, const char **argv) {
 		debugPrintf("Usage: %s <subcommand> [arguments]\n\n", kCmdDump);
 		debugPrintf("Subcommands:\n");
 		debugPrintf("  %s <midi-id>\n", kSubCmdDumpMidi);
-		debugPrintf("      Export one page MIDI resource as a .mid file.\n");
+		debugPrintf("      Export one shared MIDI resource as a .mid file.\n");
 		debugPrintf("  %s <image-id> [bmp|png]\n", kSubCmdDumpImage);
 		debugPrintf("      Export one page tBMP image. The default format is BMP.\n");
 		debugPrintf("  %s <image-resource> [shpl-id] [bmp|png]\n", kSubCmdDumpShapes);
@@ -474,7 +469,7 @@ bool ZoombiniConsole::CmdSub_DumpMidi(int argc, const char **argv) {
 	if (hasHelpOption(argc, argv)) {
 		debugPrintf("Export one tMID resource from the selected shared v1 MIDI archive.\n");
 		debugPrintf("Usage: %s %s <midi-id>\n\n", kCmdDump, kSubCmdDumpMidi);
-		debugPrintf("<midi-id> is a decimal tMID resource ID in the shared MIDI archive.\n");
+		debugPrintf("<midi-id>: decimal tMID resource ID in the shared MIDI archive.\n\n");
 		debugPrintf("The output file is written below dumps/ as\n");
 		debugPrintf("ZOOMBINI_MIDI_sNNNN.mid.\n\n");
 		debugPrintf("Options:\n");
@@ -483,7 +478,7 @@ bool ZoombiniConsole::CmdSub_DumpMidi(int argc, const char **argv) {
 	}
 
 	if (argc != 3) {
-		debugPrintf("Usage: %s %s <value>\n", kCmdDump, kSubCmdDumpMidi);
+		debugPrintf("Usage: %s %s <midi-id>\n", kCmdDump, kSubCmdDumpMidi);
 		debugPrintf("\n");
 		return true;
 	}
@@ -537,15 +532,15 @@ bool ZoombiniConsole::CmdSub_DrawCursor(int argc, const char **argv) {
 	if (hasHelpOption(argc, argv)) {
 		debugPrintf("Render a system cursor resource in the debug dialog.\n");
 		debugPrintf("Usage: %s %s <cursor-id>\n\n", kCmdDraw, kSubCmdDrawCursor);
-		debugPrintf("<cursor-id> is a decimal CURS resource ID from the system\n");
-		debugPrintf("archive. The command opens a renderer debug dialog.\n\n");
+		debugPrintf("<cursor-id>: decimal CURS resource ID in the system archive.\n\n");
+		debugPrintf("The command opens a renderer debug dialog.\n\n");
 		debugPrintf("Options:\n");
 		printHelpOption();
 		return true;
 	}
 
 	if (argc != 3) {
-		debugPrintf("Usage: %s %s <cursorId>\n", kCmdDraw, kSubCmdDrawCursor);
+		debugPrintf("Usage: %s %s <cursor-id>\n", kCmdDraw, kSubCmdDrawCursor);
 		debugPrintf("\n");
 		return true;
 	}
@@ -575,8 +570,8 @@ bool ZoombiniConsole::CmdSub_DrawImage(int argc, const char **argv) {
 	if (hasHelpOption(argc, argv)) {
 		debugPrintf("Render a page bitmap image in the debug dialog.\n");
 		debugPrintf("Usage: %s %s <image-id>\n\n", kCmdDraw, kSubCmdDrawImage);
-		debugPrintf("<image-id> is a decimal page tBMP resource ID. A matching\n");
-		debugPrintf("SHPL palette is preferred; compound-shape images may not have\n");
+		debugPrintf("<image-id>: decimal tBMP resource ID in the page archive.\n\n");
+		debugPrintf("The command prefers a matching SHPL palette. Compound images may lack\n");
 		debugPrintf("a standalone palette resource.\n\n");
 		debugPrintf("Options:\n");
 		printHelpOption();
@@ -584,7 +579,7 @@ bool ZoombiniConsole::CmdSub_DrawImage(int argc, const char **argv) {
 	}
 
 	if (argc != 3) {
-		debugPrintf("Usage: %s %s <imageId>\n", kCmdDraw, kSubCmdDrawImage);
+		debugPrintf("Usage: %s %s <image-id>\n", kCmdDraw, kSubCmdDrawImage);
 		debugPrintf("\n");
 		return true;
 	}
@@ -622,17 +617,15 @@ bool ZoombiniConsole::CmdSub_DrawShape(int argc, const char **argv) {
 	if (hasHelpOption(argc, argv)) {
 		debugPrintf("Render one shape from a tBMP resource.\n");
 		debugPrintf("Usage: %s %s <image-resource> <shape-index>\n\n", kCmdDraw, kSubCmdDrawShape);
-		debugPrintf("<image-resource> accepts a decimal or 0x-prefixed ID and an\n");
-		debugPrintf("optional p: or s: archive prefix. <shape-index> identifies the\n");
-		debugPrintf("shape within the image and follows the resource's 1-based shape\n");
-		debugPrintf("numbering.\n\n");
+		debugPrintf("<image-resource>: decimal or 0x-prefixed tBMP ID with optional p: or s: prefix.\n");
+		debugPrintf("<shape-index>: 1-based index of the shape within the resource.\n\n");
 		debugPrintf("Options:\n");
 		printHelpOption();
 		return true;
 	}
 
 	if (argc != 4) {
-		debugPrintf("Usage: %s %s <imageId> <shapeIdx>\n", kCmdDraw, kSubCmdDrawShape);
+		debugPrintf("Usage: %s %s <image-resource> <shape-index>\n", kCmdDraw, kSubCmdDrawShape);
 		debugPrintf("\n");
 		return true;
 	}
@@ -665,15 +658,16 @@ bool ZoombiniConsole::CmdSub_DrawShapes(int argc, const char **argv) {
 	if (hasHelpOption(argc, argv)) {
 		debugPrintf("Render all shapes from a tBMP resource.\n");
 		debugPrintf("Usage: %s %s <image-resource> [start-shape-index]\n\n", kCmdDraw, kSubCmdDrawShapes);
-		debugPrintf("The optional start index is 1-based and defaults to 1. The\n");
-		debugPrintf("command opens a renderer debug dialog for the shape sequence.\n\n");
+		debugPrintf("<image-resource>: decimal or 0x-prefixed tBMP ID with optional p: or s: prefix.\n");
+		debugPrintf("[start-shape-index]: 1-based index of the first shape (default: 1).\n\n");
+		debugPrintf("The command opens a renderer debug dialog for the shape sequence.\n\n");
 		debugPrintf("Options:\n");
 		printHelpOption();
 		return true;
 	}
 
 	if (!(3 <= argc && argc <= 4)) {
-		debugPrintf("Usage: %s %s <imageId> [startShapeIdx]\n", kCmdDraw, kSubCmdDrawShapes);
+		debugPrintf("Usage: %s %s <image-resource> [start-shape-index]\n", kCmdDraw, kSubCmdDrawShapes);
 		debugPrintf("\n");
 		return true;
 	}
@@ -691,7 +685,7 @@ bool ZoombiniConsole::CmdSub_DrawShapes(int argc, const char **argv) {
 			return true;
 		}
 		if (startShapeIdx < 1) {
-			debugPrintf("[startShapeId] is 1-based idx!\n");
+			debugPrintf("[start-shape-index]: enter a 1-based shape index.\n");
 			debugPrintf("\n");
 			return true;
 		}
@@ -720,16 +714,16 @@ bool ZoombiniConsole::CmdSub_DrawFeature(int argc, const char **argv) {
 	if (hasHelpOption(argc, argv)) {
 		debugPrintf("Render an SCRB feature over a tBMP image.\n");
 		debugPrintf("Usage: %s %s <image-resource> <scrb-id>\n\n", kCmdDraw, kSubCmdDrawFeature);
-		debugPrintf("<image-resource> accepts a decimal or 0x-prefixed ID with an\n");
-		debugPrintf("optional p: or s: archive prefix. <scrb-id> is the SCRB ID in\n");
-		debugPrintf("the same archive. The command opens a renderer debug dialog.\n\n");
+		debugPrintf("<image-resource>: decimal or 0x-prefixed tBMP ID with optional p: or s: prefix.\n");
+		debugPrintf("<scrb-id>: decimal or 0x-prefixed SCRB ID in the same archive.\n\n");
+		debugPrintf("The command opens a renderer debug dialog.\n\n");
 		debugPrintf("Options:\n");
 		printHelpOption();
 		return true;
 	}
 
 	if (argc != 4) {
-		debugPrintf("Usage: %s %s <imageId> <scrbId>\n", kCmdDraw, kSubCmdDrawFeature);
+		debugPrintf("Usage: %s %s <image-resource> <scrb-id>\n", kCmdDraw, kSubCmdDrawFeature);
 		debugPrintf("\n");
 		return true;
 	}
@@ -768,7 +762,7 @@ bool ZoombiniConsole::CmdSub_DrawMsgBox(int argc, const char **argv) {
 	if (hasHelpOption(argc, argv)) {
 		debugPrintf("Render one localized text key in a Yes/No message box.\n");
 		debugPrintf("Usage: %s %s <text-key>\n\n", kCmdDraw, kSubCmdDrawMsgBox);
-		debugPrintf("The text key is a decimal or 0x-prefixed ZoombiniText key.\n");
+		debugPrintf("<text-key>: decimal or 0x-prefixed ZoombiniText key.\n\n");
 		debugPrintf("For example, %s %s %u displays the debug-save warning.\n", kCmdDraw, kSubCmdDrawMsgBox,
 					static_cast<uint32>(ZoombiniText::kSvmDialogBodyAskSaveAfterDebugStateMutation));
 		debugPrintf("Use '%s texts' to export the available localized keys.\n\n", kCmdDump);
@@ -808,8 +802,6 @@ bool ZoombiniConsole::CmdSub_DrawTerrain(int argc, const char **argv) {
 		debugPrintf("Usage: %s %s\n\n", kCmdDraw, kSubCmdDrawTerrain);
 		debugPrintf("Only terrain pixels with value 1 remain visible.\n");
 		debugPrintf("The other pixels are masked with black.\n");
-		debugPrintf("If the active page has no terrain bitmap, the debug display is\n");
-		debugPrintf("fully black and shows a diagnostic message below the top line.\n\n");
 		debugPrintf("Options:\n");
 		printHelpOption();
 		return true;
@@ -839,8 +831,9 @@ bool ZoombiniConsole::CmdSub_DumpImage(int argc, const char **argv) {
 	if (hasHelpOption(argc, argv)) {
 		debugPrintf("Export one page tBMP image with its SHPL palette.\n");
 		debugPrintf("Usage: %s %s <image-id> [bmp|png]\n\n", kCmdDump, kSubCmdDumpImage);
-		debugPrintf("<image-id> is a decimal page resource ID. The optional output\n");
-		debugPrintf("format defaults to BMP; PNG requires libpng support in the build.\n");
+		debugPrintf("<image-id>: decimal tBMP resource ID in the page archive.\n");
+		debugPrintf("[bmp]: export as BMP (default).\n");
+		debugPrintf("[png]: export as PNG (requires libpng support).\n\n");
 		debugPrintf("Files are written below dumps/ as ZOOMBINI_tBMP_pNNNN.ext.\n\n");
 		debugPrintf("Options:\n");
 		printHelpOption();
@@ -848,7 +841,7 @@ bool ZoombiniConsole::CmdSub_DumpImage(int argc, const char **argv) {
 	}
 
 	if (argc < 3 || 4 < argc) {
-		debugPrintf("Usage: %s %s <imageId> [bmp|png]\n", kCmdDump, kSubCmdDumpImage);
+		debugPrintf("Usage: %s %s <image-id> [bmp|png]\n", kCmdDump, kSubCmdDumpImage);
 		debugPrintf("\n");
 		return true;
 	}
@@ -919,9 +912,10 @@ bool ZoombiniConsole::CmdSub_DumpShapes(int argc, const char **argv) {
 	if (hasHelpOption(argc, argv)) {
 		debugPrintf("Export every shape from a tBMP resource.\n");
 		debugPrintf("Usage: %s %s <image-resource> [shpl-id] [bmp|png]\n\n", kCmdDump, kSubCmdDumpShapes);
-		debugPrintf("The optional SHPL ID selects a palette; if omitted, the current\n");
-		debugPrintf("screen palette is used. The format defaults to BMP; PNG requires\n");
-		debugPrintf("libpng support. Resource IDs accept p: and s: archive prefixes.\n");
+		debugPrintf("<image-resource>: decimal or 0x-prefixed tBMP ID with optional p: or s: prefix.\n");
+		debugPrintf("[shpl-id]: page SHPL palette ID (default: current screen palette).\n");
+		debugPrintf("[bmp]: export as BMP (default).\n");
+		debugPrintf("[png]: export as PNG (requires libpng support).\n\n");
 		debugPrintf("Output files are written below dumps/.\n\n");
 		debugPrintf("Options:\n");
 		printHelpOption();
@@ -929,7 +923,7 @@ bool ZoombiniConsole::CmdSub_DumpShapes(int argc, const char **argv) {
 	}
 
 	if (!(3 <= argc && argc <= 5)) {
-		debugPrintf("Usage: %s %s <imageId> [shplId] [bmp|png]\n", kCmdDump, kSubCmdDumpShapes);
+		debugPrintf("Usage: %s %s <image-resource> [shpl-id] [bmp|png]\n", kCmdDump, kSubCmdDumpShapes);
 		debugPrintf("\n");
 		return true;
 	}
@@ -951,7 +945,7 @@ bool ZoombiniConsole::CmdSub_DumpShapes(int argc, const char **argv) {
 		}
 		shplId = static_cast<int16>(parsedShplId);
 		if (shplId < 1) {
-			debugPrintf("[shplId] must be larger then 0!\n");
+			debugPrintf("[shpl-id]: enter a positive palette resource ID.\n");
 			debugPrintf("\n");
 			return true;
 		}
@@ -1066,10 +1060,8 @@ bool ZoombiniConsole::CmdSub_PrintFeature(int argc, const char **argv) {
 	if (hasHelpOption(argc, argv)) {
 		debugPrintf("Print SCRB feature descriptions.\n");
 		debugPrintf("Usage: %s %s [<scrb-resource>]\n\n", kCmdPrint, kSubCmdPrintFeature);
-		debugPrintf("With an ID, print one parsed SCRB resource; without an ID,\n");
-		debugPrintf("print every SCRB resource on the active page. The resource ID\n");
-		debugPrintf("accepts decimal or 0x-prefixed values with an optional p: or\n");
-		debugPrintf("s: archive prefix.\n\n");
+		debugPrintf("[<scrb-resource>]: decimal or 0x-prefixed SCRB ID with optional p: or s: prefix.\n");
+		debugPrintf("  Omit the ID to print every SCRB resource on the active page.\n\n");
 		debugPrintf("Options:\n");
 		printHelpOption();
 		return true;
@@ -1077,7 +1069,7 @@ bool ZoombiniConsole::CmdSub_PrintFeature(int argc, const char **argv) {
 
 	if (3 < argc) {
 		debugPrintf("Print SCRB feature descriptions\n");
-		debugPrintf("Usage: %s %s [<scrbId>]\n", kCmdPrint, kSubCmdPrintFeature);
+		debugPrintf("Usage: %s %s [<scrb-resource>]\n", kCmdPrint, kSubCmdPrintFeature);
 		debugPrintf("\n");
 		return true;
 	}
@@ -1192,12 +1184,9 @@ bool ZoombiniConsole::CmdSub_DumpFeature(int argc, const char **argv) {
 	if (hasHelpOption(argc, argv)) {
 		debugPrintf("Export SCRB feature descriptions.\n");
 		debugPrintf("Usage: %s %s [<scrb-resource>]\n\n", kCmdDump, kSubCmdDumpFeature);
-		debugPrintf("With an ID, export one parsed SCRB resource; without an ID,\n");
-		debugPrintf("export every SCRB resource on the active page to one combined\n");
-		debugPrintf("file. The resource ID accepts decimal or 0x-prefixed values\n");
-		debugPrintf("with an optional p: or s: archive prefix. Files are written\n");
-		debugPrintf("below dumps/ and include the active page number in their\n");
-		debugPrintf("names.\n\n");
+		debugPrintf("[<scrb-resource>]: decimal or 0x-prefixed SCRB ID with optional p: or s: prefix.\n");
+		debugPrintf("  Omit the ID to export all SCRB resources on the active page to one file.\n\n");
+		debugPrintf("Files are written below dumps/ and named with the active page number.\n\n");
 		debugPrintf("Options:\n");
 		printHelpOption();
 		return true;
@@ -1205,7 +1194,7 @@ bool ZoombiniConsole::CmdSub_DumpFeature(int argc, const char **argv) {
 
 	if (3 < argc) {
 		debugPrintf("Export SCRB feature descriptions\n");
-		debugPrintf("Usage: %s %s [<scrbId>]\n", kCmdDump, kSubCmdDumpFeature);
+		debugPrintf("Usage: %s %s [<scrb-resource>]\n", kCmdDump, kSubCmdDumpFeature);
 		debugPrintf("\n");
 		return true;
 	}
@@ -1273,10 +1262,8 @@ bool ZoombiniConsole::CmdSub_PrintScrs(int argc, const char **argv) {
 	if (hasHelpOption(argc, argv)) {
 		debugPrintf("Print SCRS snoid script descriptions.\n");
 		debugPrintf("Usage: %s %s [<scrs-resource>]\n\n", kCmdPrint, kSubCmdPrintScrs);
-		debugPrintf("With an ID, print one parsed SCRS resource; without an ID,\n");
-		debugPrintf("print every SCRS resource on the active page. The resource ID\n");
-		debugPrintf("accepts decimal or 0x-prefixed values with an optional p: or\n");
-		debugPrintf("s: archive prefix.\n\n");
+		debugPrintf("[<scrs-resource>]: decimal or 0x-prefixed SCRS ID with optional p: or s: prefix.\n");
+		debugPrintf("  Omit the ID to print every SCRS resource on the active page.\n\n");
 		debugPrintf("Options:\n");
 		printHelpOption();
 		return true;
@@ -1284,7 +1271,7 @@ bool ZoombiniConsole::CmdSub_PrintScrs(int argc, const char **argv) {
 
 	if (3 < argc) {
 		debugPrintf("Print SCRS snoid script descriptions\n");
-		debugPrintf("Usage: %s %s [<scrsId>]\n", kCmdPrint, kSubCmdPrintScrs);
+		debugPrintf("Usage: %s %s [<scrs-resource>]\n", kCmdPrint, kSubCmdPrintScrs);
 		debugPrintf("\n");
 		return true;
 	}
@@ -1349,12 +1336,9 @@ bool ZoombiniConsole::CmdSub_DumpScrs(int argc, const char **argv) {
 	if (hasHelpOption(argc, argv)) {
 		debugPrintf("Export SCRS snoid script descriptions.\n");
 		debugPrintf("Usage: %s %s [<scrs-resource>]\n\n", kCmdDump, kSubCmdDumpScrs);
-		debugPrintf("With an ID, export one parsed SCRS resource; without an\n");
-		debugPrintf("ID, export every SCRS resource on the active page to one\n");
-		debugPrintf("combined file. The resource ID accepts decimal or 0x-prefixed\n");
-		debugPrintf("values with an optional p: or s: archive prefix. Files are\n");
-		debugPrintf("written below dumps/ and include the active page number in\n");
-		debugPrintf("their names.\n\n");
+		debugPrintf("[<scrs-resource>]: decimal or 0x-prefixed SCRS ID with optional p: or s: prefix.\n");
+		debugPrintf("  Omit the ID to export all SCRS resources on the active page to one file.\n\n");
+		debugPrintf("Files are written below dumps/ and named with the active page number.\n\n");
 		debugPrintf("Options:\n");
 		printHelpOption();
 		return true;
@@ -1362,7 +1346,7 @@ bool ZoombiniConsole::CmdSub_DumpScrs(int argc, const char **argv) {
 
 	if (3 < argc) {
 		debugPrintf("Export SCRS snoid script descriptions\n");
-		debugPrintf("Usage: %s %s [<scrsId>]\n", kCmdDump, kSubCmdDumpScrs);
+		debugPrintf("Usage: %s %s [<scrs-resource>]\n", kCmdDump, kSubCmdDumpScrs);
 		debugPrintf("\n");
 		return true;
 	}
@@ -1429,10 +1413,10 @@ bool ZoombiniConsole::CmdSub_DumpTexts(int argc, const char **argv) {
 	if (hasHelpOption(argc, argv)) {
 		debugPrintf("Export localized strings and credit lines at runtime.\n");
 		debugPrintf("Usage: %s %s [filename]\n\n", kCmdDump, kSubCmdDumpTexts);
-		debugPrintf("Without a filename, write dumps/ZOOMBINI_texts.txt. A .csv or\n");
-		debugPrintf(".tsv suffix selects tabular output with a header row; any other\n");
-		debugPrintf("suffix uses the default key/value text format. Newlines, tabs,\n");
-		debugPrintf("and backslashes in text are escaped for the selected format.\n\n");
+		debugPrintf("[filename]: output filename (default: dumps/ZOOMBINI_texts.txt).\n");
+		debugPrintf("  Use .csv or .tsv for tabular output with a header row. Other suffixes\n");
+		debugPrintf("  select key/value text. The format determines escaping for newlines,\n");
+		debugPrintf("  tabs, and backslashes.\n\n");
 		debugPrintf("Options:\n");
 		printHelpOption();
 		return true;
@@ -1619,8 +1603,8 @@ bool ZoombiniConsole::CmdSub_PlotPoint(int argc, const char **argv) {
 	if (hasHelpOption(argc, argv)) {
 		debugPrintf("Plot one pixel in the shape screen.\n");
 		debugPrintf("Usage: %s %s <x> <y> [color]\n\n", kCmdPlot, kSubCmdPlotPoint);
-		debugPrintf("x and y are 0-based screen coordinates. color is an 8-bit\n");
-		debugPrintf("palette index and defaults to %u (white).\n\n", ZoombiniGraphics::kColor0A_White);
+		debugPrintf("<x>, <y>: 0-based screen coordinates.\n");
+		debugPrintf("[color]: 8-bit palette index (default: %u, white).\n\n", ZoombiniGraphics::kColor0A_White);
 		debugPrintf("Options:\n");
 		printHelpOption();
 		return true;
@@ -1628,8 +1612,8 @@ bool ZoombiniConsole::CmdSub_PlotPoint(int argc, const char **argv) {
 
 	if (argc < 4 || 5 < argc) {
 		debugPrintf("Usage: %s %s <x> <y> [color]\n", kCmdPlot, kSubCmdPlotPoint);
-		debugPrintf("  x, y: coordinates (0-based, hex supported with 0x prefix)\n");
-		debugPrintf("  color: color value (8-bit palette index, default: %u)\n", ZoombiniGraphics::kColor0A_White);
+		debugPrintf("  <x>, <y>: coordinates (0-based, hex supported with 0x prefix)\n");
+		debugPrintf("  [color]: color value (8-bit palette index, default: %u)\n", ZoombiniGraphics::kColor0A_White);
 		debugPrintf("\n");
 		return true;
 	}
@@ -1673,9 +1657,9 @@ bool ZoombiniConsole::CmdSub_PlotLine(int argc, const char **argv) {
 	if (hasHelpOption(argc, argv)) {
 		debugPrintf("Plot a line in the shape screen.\n");
 		debugPrintf("Usage: %s %s <x0> <y0> <x1> <y1> [color]\n\n", kCmdPlot, kSubCmdPlotLine);
-		debugPrintf("(x0, y0) is the 0-based start coordinate and (x1, y1) is the\n");
-		debugPrintf("0-based end coordinate. color is an 8-bit palette index and\n");
-		debugPrintf("defaults to %u (white).\n\n", ZoombiniGraphics::kColor0A_White);
+		debugPrintf("<x0>, <y0>: 0-based start coordinates.\n");
+		debugPrintf("<x1>, <y1>: 0-based end coordinates.\n");
+		debugPrintf("[color]: 8-bit palette index (default: %u, white).\n\n", ZoombiniGraphics::kColor0A_White);
 		debugPrintf("Options:\n");
 		printHelpOption();
 		return true;
@@ -1683,9 +1667,9 @@ bool ZoombiniConsole::CmdSub_PlotLine(int argc, const char **argv) {
 
 	if (argc < 6 || 7 < argc) {
 		debugPrintf("Usage: %s %s <x0> <y0> <x1> <y1> [color]\n", kCmdPlot, kSubCmdPlotLine);
-		debugPrintf("  x0, y0: start coordinates (0-based, hex supported with 0x prefix)\n");
-		debugPrintf("  x1, y1: end coordinates (0-based, hex supported with 0x prefix)\n");
-		debugPrintf("  color: color value (8-bit palette index, default: %u)\n", ZoombiniGraphics::kColor0A_White);
+		debugPrintf("  <x0>, <y0>: start coordinates (0-based, hex supported with 0x prefix)\n");
+		debugPrintf("  <x1>, <y1>: end coordinates (0-based, hex supported with 0x prefix)\n");
+		debugPrintf("  [color]: color value (8-bit palette index, default: %u)\n", ZoombiniGraphics::kColor0A_White);
 		debugPrintf("\n");
 		return true;
 	}
@@ -1725,10 +1709,10 @@ bool ZoombiniConsole::CmdSub_PlotRect(int argc, const char **argv) {
 	if (hasHelpOption(argc, argv)) {
 		debugPrintf("Plot a rectangle in the shape screen.\n");
 		debugPrintf("Usage: %s %s <x1> <y1> <x2> <y2> [color]\n\n", kCmdPlot, kSubCmdPlotRect);
-		debugPrintf("(x1, y1) is the 0-based top-left corner and (x2, y2) is the\n");
-		debugPrintf("bottom-right corner. x2 must be greater than x1 and y2 must be\n");
-		debugPrintf("greater than y1. color is an 8-bit palette index and defaults to\n");
-		debugPrintf("%u (white).\n\n", ZoombiniGraphics::kColor0A_White);
+		debugPrintf("<x1>, <y1>: 0-based coordinates of the top-left corner.\n");
+		debugPrintf("<x2>, <y2>: 0-based coordinates of the bottom-right corner.\n");
+		debugPrintf("  x2 must exceed x1 and y2 must exceed y1.\n");
+		debugPrintf("[color]: 8-bit palette index (default: %u, white).\n\n", ZoombiniGraphics::kColor0A_White);
 		debugPrintf("Options:\n");
 		printHelpOption();
 		return true;
@@ -1736,9 +1720,9 @@ bool ZoombiniConsole::CmdSub_PlotRect(int argc, const char **argv) {
 
 	if (argc < 6 || 7 < argc) {
 		debugPrintf("Usage: %s %s <x1> <y1> <x2> <y2> [color]\n", kCmdPlot, kSubCmdPlotRect);
-		debugPrintf("  x1, y1: top-left corner coordinates (0-based, hex supported with 0x prefix)\n");
-		debugPrintf("  x2, y2: bottom-right corner coordinates (0-based, hex supported with 0x prefix)\n");
-		debugPrintf("  color: color value (8-bit palette index, default: %u)\n", ZoombiniGraphics::kColor0A_White);
+		debugPrintf("  <x1>, <y1>: top-left corner coordinates (0-based, hex supported with 0x prefix)\n");
+		debugPrintf("  <x2>, <y2>: bottom-right corner coordinates (0-based, hex supported with 0x prefix)\n");
+		debugPrintf("  [color]: color value (8-bit palette index, default: %u)\n", ZoombiniGraphics::kColor0A_White);
 		debugPrintf("\n");
 		return true;
 	}
@@ -1787,10 +1771,12 @@ bool ZoombiniConsole::Cmd_Go(int argc, const char **argv) {
 		debugPrintf("Navigate directly to a transition or puzzle page.\n");
 		debugPrintf("Usage: %s <subcommand> [arguments]\n\n", kCmdGo);
 		debugPrintf("Subcommands:\n");
-		debugPrintf("  %s <destination> [level]\n", kSubCmdGoXfer);
+		debugPrintf("  %s <dest> [level]\n", kSubCmdGoXfer);
 		debugPrintf("      Jump to a selected transition page.\n");
+		debugPrintf("      [level]: optional Journey Route Level (1-4).\n");
+		debugPrintf("      Saving after a Journey transfer may corrupt the save file.\n");
 		debugPrintf("  %s <puzzle> <level> [count]\n", kSubCmdGoPractice);
-		debugPrintf("      Start a selected puzzle directly in practice mode.\n\n");
+		debugPrintf("      Start a puzzle directly in Practice at the selected Puzzle Level.\n\n");
 		debugPrintf("Use '%s %s --help' or '%s %s --help' for detailed help.\n\n",
 					kCmdGo, kSubCmdGoXfer, kCmdGo, kSubCmdGoPractice);
 		debugPrintf("Options:\n");
@@ -1816,19 +1802,27 @@ bool ZoombiniConsole::Cmd_Go(int argc, const char **argv) {
 }
 
 bool ZoombiniConsole::CmdSub_GoXfer(int argc, const char **argv) {
-	if (hasHelpOption(argc, argv)) {
+	uint32 xferRouteCount = 0;
+	const ZmbXferRouteInfo *xferRoutes = ZmbXferRouteInfo::getZmbXferRouteInfos(xferRouteCount);
+
+	if (hasHelpOption(argc, argv) || argc < 3 || 4 < argc) {
 		debugPrintf("Jump directly to a selected transition page.\n");
-		debugPrintf("Usage: %s %s <destination> [level]\n\n", kCmdGo, kSubCmdGoXfer);
-		debugPrintf("<destination> is a puzzle destination name or DI page number.\n");
-		debugPrintf("[level] is an optional difficulty from 1 (easiest) to 4 (hardest).\n");
-		debugPrintf("The command preserves or creates an active debug pack, simulates\n");
-		debugPrintf("the source puzzle completion flags, and closes the debugger after\n");
-		debugPrintf("queuing the transition.\n\n");
-		debugPrintf("Destinations:\n");
-		debugPrintf("  bridge, tunnels, pizza, bc1, ferry, lilly, slides, bc2north,\n");
-		debugPrintf("  fleens, hotel, net, bc2south, caves, smoke, maze, town\n");
-		debugPrintf("Numeric DI page values are also accepted. This command requires\n");
-		debugPrintf("a created game or a loaded save.\n\n");
+		debugPrintf("Usage: %s %s <dest> [level]\n\n", kCmdGo, kSubCmdGoXfer);
+		debugPrintf("<dest>: a page name or index.\n");
+		for (uint i = 0; i < xferRouteCount; i++) {
+			debugPrintf("  %-10s  (DI %2d)  ", xferRoutes[i].name, static_cast<int>(xferRoutes[i].destPage));
+			if (xferRoutes[i].srcPageName) {
+				debugPrintf("[%s] %s%s%s\n", xferRoutes[i].routeName, xferRoutes[i].srcPageName, kXferRouteArrow, xferRoutes[i].destName);
+			} else {
+				debugPrintf("%s%s%s\n", xferRoutes[i].routeName, kXferRouteArrow, xferRoutes[i].destName);
+			}
+		}
+		debugPrintf("[level]: optional Journey Route Level (1-4). Omit to keep the current mode and level.\n\n");
+		debugPrintf("The command preserves or creates an active debug pack.\n");
+		debugPrintf("In Journey, it sets completion flags for the preceding puzzles.\n");
+		debugPrintf("It closes the debugger after queuing the transition.\n");
+		debugPrintf("Saving after a Journey transfer may corrupt the save file.\n\n");
+		debugPrintf("This command requires a created game or a loaded save.\n\n");
 		debugPrintf("Options:\n");
 		printHelpOption();
 		return true;
@@ -1837,82 +1831,63 @@ bool ZoombiniConsole::CmdSub_GoXfer(int argc, const char **argv) {
 	if (!requireGameStateReady(Common::String::format("%s %s", kCmdGo, kSubCmdGoXfer)))
 		return true;
 
-	uint32 xferRouteCount = 0;
-	const ZmbXferRouteInfo *xferRoutes = ZmbXferRouteInfo::getZmbXferRouteInfos(xferRouteCount);
-
-	if (argc < 3 || 4 < argc) {
-		debugPrintf("Jump to the xfer (transition) page to a chosen destination.\n");
-		debugPrintf("Usage: %s %s <destination> [level]\n", kCmdGo, kSubCmdGoXfer);
-		debugPrintf("  destination: name or DI page number of the target puzzle\n");
-		debugPrintf("  level: optional difficulty level (1-4)\n");
-		debugPrintf("Available destinations:\n");
-		for (uint i = 0; i < xferRouteCount; i++) {
-			debugPrintf("  %-10s  (DI %2d)  ", xferRoutes[i].name,
-						static_cast<int>(xferRoutes[i].destPage));
-			if (xferRoutes[i].srcPageName) {
-				debugPrintf("[%s] %s%s%s\n", xferRoutes[i].routeName, xferRoutes[i].srcPageName, kXferRouteArrow, xferRoutes[i].destName);
-			} else {
-				debugPrintf("%s%s%s\n", xferRoutes[i].routeName, kXferRouteArrow, xferRoutes[i].destName);
-			}
-		}
-		debugPrintf("\n");
-		return true;
-	}
-
-	// Parse optional level parameter
 	uint16 level = 0;
 	if (argc == 4) {
 		uint32 levelVal;
 		if (!ZmbResource::parseUnsignedInt(argv[3], levelVal) || levelVal < 1 || 4 < levelVal) {
-			debugPrintf("Invalid level '%s'. Must be 1-4.\n", argv[3]);
+			debugPrintf("Invalid Route Level '%s'. Use a value from 1 to 4.\n", argv[3]);
 			debugPrintf("\n");
 			return true;
 		}
 		level = static_cast<uint16>(levelVal);
 	}
 
-	// Match by name (case-insensitive) or DI page number
-	ZmbSrcPageKind srcSiPage = ZmbSrcPageKind::kMinus1;
+	const ZmbXferRouteInfo *xferRoute = nullptr;
 	for (uint i = 0; i < xferRouteCount; i++) {
 		if (scumm_stricmp(argv[2], xferRoutes[i].name) == 0) {
-			srcSiPage = xferRoutes[i].srcPage;
+			xferRoute = &xferRoutes[i];
 			break;
 		}
 	}
 
-	const char *destArg = argv[2];
-	const bool destLooksNumeric = ('0' <= destArg[0] && destArg[0] <= '9') || destArg[0] == '-' || destArg[0] == '+';
-	if (srcSiPage == ZmbSrcPageKind::kMinus1 && destLooksNumeric) {
-		int32 numVal;
-		if (ZmbResource::parseSignedInt(destArg, numVal)) {
-			for (uint i = 0; i < xferRouteCount; i++) {
-				if (static_cast<int16>(numVal) == static_cast<int16>(xferRoutes[i].destPage)) {
-					srcSiPage = xferRoutes[i].srcPage;
-					break;
-				}
+	int32 destPage;
+	if (!xferRoute && ZmbResource::parseSignedInt(argv[2], destPage)) {
+		if (0 < level && destPage == static_cast<int32>(ZmbDestPageKind::kBC2_05)) {
+			debugPrintf("Use bc2north or bc2south to select a Route Level for Basecamp 2.\n\n");
+			return true;
+		}
+		for (uint i = 0; i < xferRouteCount; i++) {
+			if (destPage == static_cast<int32>(xferRoutes[i].destPage)) {
+				xferRoute = &xferRoutes[i];
+				break;
 			}
 		}
 	}
 
-	if (srcSiPage == ZmbSrcPageKind::kMinus1) {
+	if (!xferRoute) {
 		debugPrintf("Unknown destination '%s'. Use %s %s without arguments to see available destinations.\n",
 					argv[2], kCmdGo, kSubCmdGoXfer);
 		debugPrintf("\n");
 		return true;
 	}
 
-	// An explicit level enters practice mode. A selected practice level on RodMap
-	// also starts a fresh isolated session before any active-pack mutation.
-	if (0 < level)
-		_vm->_state->_practiceLevel = level;
-	if (_vm->_state->inPracticeMode())
+	ZoombiniPage *activePage = _vm->getActivePage();
+	const bool practiceMode = _vm->_state->inPracticeMode();
+	if (0 < level && practiceMode) {
+		debugPrintf("Switch to Journey before setting a Route Level.\n\n");
+		return true;
+	}
+	if (activePage && activePage->getPageType() == ZoombiniPageType::kXfer) {
+		debugPrintf("Wait for the current transfer to reach its destination.\n\n");
+		return true;
+	}
+	if (practiceMode)
 		_vm->_state->beginPracticeState();
 
 	// Materialize the live party before using the active pack for the transition.
 	// Puzzle setup clears every pack Snoid's occupancy, and only passing Snoids become occupied again.
 	// @ref ZoombiniConsole::CmdSub_GoXfer() bypasses that result and must carry every Snoid still owned by the puzzle.
 	// Rest pages already distinguish the traveling party from residents, so preserve their stored occupancy.
-	ZoombiniPage *activePage = _vm->getActivePage();
 	ZoombiniShelterBasecamp *basecamp = dynamic_cast<ZoombiniShelterBasecamp *>(activePage);
 	if (basecamp) {
 		basecamp->debugPreparePackForXfer();
@@ -1927,47 +1902,65 @@ bool ZoombiniConsole::CmdSub_GoXfer(int argc, const char **argv) {
 	int16 generatedSnoidCount = 0;
 	int16 debitedIsleCount = 0;
 	if (activePack.getPackZmbCount() == 0) {
-		// An empty page and empty active pack need a usable debug fallback.
-		// Apply the same trait availability and 625-entry limit as Picker.
-		generatedSnoidCount = _vm->_state->generatePickerRandomPack();
-		debitedIsleCount = _vm->_state->subtractDebugGeneratedSnoidsFromIsle(generatedSnoidCount);
+		if (practiceMode) {
+			generatedSnoidCount = _vm->_state->generateRandomPack(16);
+		} else {
+			generatedSnoidCount = _vm->_state->generatePickerRandomPack();
+			debitedIsleCount = _vm->_state->subtractDebugGeneratedSnoidsFromIsle(generatedSnoidCount);
+		}
+		if (generatedSnoidCount == 0) {
+			debugPrintf("No Zoombinis are available for a Journey transfer.\n\n");
+			return true;
+		}
 	}
-	_vm->_state->markDebugStateMutation();
+	const bool routeLevelChanged = 0 < level && level != _vm->_state->readRouteLevel(xferRoute->routeId) + 1;
+	if (routeLevelChanged && !_vm->_state->setRouteLevel(xferRoute->routeId, level)) {
+		debugPrintf("Could not set Route Level %u.\n\n", level);
+		return true;
+	}
 
-	// Simulate the selected route's completion without completing its alternative branch.
-	const ZmbXferRouteInfo *xferRoute = ZmbXferRouteInfo::getZmbXferRouteInfo(srcSiPage);
-	if (xferRoute && !_vm->_state->inPracticeMode())
+	if (!practiceMode) {
+		// Simulate the preceding puzzles and flag the changes to the Journey save state.
 		_vm->_state->getCurrentState().markDebugXferProgress(*xferRoute);
+		_vm->_state->markDebugStateMutatedSaveSoftBlock();
+	}
 
 	// Close the current page and queue the transition.
 	_vm->_debugPreserveActivePackOnXferClose = true;
-	_vm->_xferSrcPage = srcSiPage;
+	_vm->_xferSrcPage = xferRoute->srcPage;
 	_vm->setNextPage(ZoombiniPageType::kXfer);
 	if (_vm->getActivePage())
 		_vm->getActivePage()->close();
 
-	if (0 < generatedSnoidCount)
-		debugPrintf("Active pack was empty; generated %d random snoids (%d debited from Isle)\n", generatedSnoidCount, debitedIsleCount);
-	else
+	if (0 < generatedSnoidCount) {
+		debugPrintf("Active pack was empty; generated %d random snoids\n", generatedSnoidCount);
+		if (!practiceMode)
+			debugPrintf("Existing Isle pack entries replaced: %d; newly generated roster entries: %d\n",
+						debitedIsleCount, generatedSnoidCount - debitedIsleCount);
+	} else {
 		debugPrintf("Preserving %d snoids in the current active pack\n", activePack.getPackZmbCount());
-	debugPrintf("Jumping to xfer with destination (level %u)\n", level);
+	}
+	if (routeLevelChanged)
+		debugPrintf("Route %u set to Route Level %u.\n", static_cast<uint>(xferRoute->routeId) + 1, level);
+	else if (0 < level)
+		debugPrintf("Route %u is already at Route Level %u.\n", static_cast<uint>(xferRoute->routeId) + 1, level);
+	if (!practiceMode)
+		debugPrintf("Saving this state may corrupt the save file.\n");
+	debugPrintf("Travelling to %s via Xfer.\n", xferRoute->destName);
 	debugPrintf("\n");
 	return false; // Close the debugger console
 }
 
 bool ZoombiniConsole::CmdSub_GoPractice(int argc, const char **argv) {
 	if (hasHelpOption(argc, argv)) {
-		debugPrintf("Start a selected puzzle directly in practice mode.\n");
+		debugPrintf("Start a puzzle directly in Practice.\n");
 		debugPrintf("Usage: %s %s <puzzle> <level> [count]\n\n", kCmdGo, kSubCmdGoPractice);
-		debugPrintf("<puzzle> is a puzzle name or DI page number. <level> is 1-4,\n");
-		debugPrintf("from easiest to hardest. [count] is an optional 1-16 Zoombini\n");
-		debugPrintf("pack size that defaults to 16. The command creates the practice\n");
-		debugPrintf("pack, skips the transition page, and closes the debugger.\n\n");
-		debugPrintf("Puzzles:\n");
+		debugPrintf("<puzzle>: a puzzle name or index.\n");
 		debugPrintf("  bridge, tunnels, pizza, ferry, lilly, slides, fleens, hotel,\n");
 		debugPrintf("  net, caves, smoke, maze\n");
-		debugPrintf("Numeric DI page values are also accepted. This command requires\n");
-		debugPrintf("a created game or a loaded save.\n\n");
+		debugPrintf("<level>: Puzzle Level (1-4).\n");
+		debugPrintf("[count]: optional, determines how many Zoombinis to use (1-16).\n\n");
+		debugPrintf("This command requires a created game or a loaded save.\n\n");
 		debugPrintf("Options:\n");
 		printHelpOption();
 		return true;
@@ -1983,10 +1976,11 @@ bool ZoombiniConsole::CmdSub_GoPractice(int argc, const char **argv) {
 	};
 
 	if (argc < 4 || 5 < argc) {
-		debugPrintf("Jump directly to a puzzle page in practice mode at a specified difficulty level.\n");
+		debugPrintf("Jump directly to a puzzle in Practice at the specified Puzzle Level.\n");
 		debugPrintf("Usage: %s %s <puzzle> <level> [count]\n", kCmdGo, kSubCmdGoPractice);
-		debugPrintf("  <level> is 1-4 (1=easiest, 4=hardest)\n");
-		debugPrintf("  [count] is the optional active-pack size, 1-16 (default 16)\n");
+		debugPrintf("<puzzle>: a puzzle name or index.\n");
+		debugPrintf("<level>: Puzzle Level (1-4).\n");
+		debugPrintf("[count]: number of Zoombinis to use (1-16, default: 16).\n");
 		debugPrintf("Available puzzles:\n");
 		for (uint i = 0; i < xferRouteCount; i++) {
 			if (!isPuzzleDestination(xferRoutes[i]))
@@ -2030,7 +2024,7 @@ bool ZoombiniConsole::CmdSub_GoPractice(int argc, const char **argv) {
 	// Parse level
 	uint32 level;
 	if (!ZmbResource::parseUnsignedInt(argv[3], level) || level < 1 || 4 < level) {
-		debugPrintf("Invalid level '%s'. Must be 1-4.\n", argv[3]);
+		debugPrintf("Invalid Puzzle Level '%s'. Use a value from 1 to 4.\n", argv[3]);
 		debugPrintf("\n");
 		return true;
 	}
@@ -2047,20 +2041,18 @@ bool ZoombiniConsole::CmdSub_GoPractice(int argc, const char **argv) {
 		packCount = static_cast<int16>(countVal);
 	}
 
-	// Set practice mode at the specified difficulty level
 	_vm->_state->_practiceLevel = static_cast<uint16>(level);
 	_vm->_state->beginPracticeState();
 
 	// Generate random snoids as the active pack
 	_vm->_state->generateRandomPack(packCount);
-	_vm->_state->markDebugStateMutation();
 
 	// Navigate directly to the puzzle page (skip xfer transition)
 	_vm->setNextPage(targetPage);
 	if (_vm->getActivePage())
 		_vm->getActivePage()->close();
 
-	debugPrintf("Practice mode: level %d\n", static_cast<int>(level));
+	debugPrintf("Practice Puzzle Level: %u\n", level);
 	debugPrintf("Generated %d random snoids in active pack\n", static_cast<int>(packCount));
 	debugPrintf("Jumping directly to puzzle page %d\n", static_cast<int>(targetPage));
 	debugPrintf("\n");
@@ -2084,7 +2076,7 @@ void ZoombiniConsole::printAvailableStateKeys() {
 		debugPrintf("  %s\n", kStateKeyOptionToggleHelpAudio);
 	}
 
-	debugPrintf("Route difficulty levels (settable range 1-4):\n");
+	debugPrintf("Route Levels (settable range 1-4):\n");
 	debugPrintf("  %s\n", kStateKeyProgressRoute1Level);
 	debugPrintf("  %s\n", kStateKeyProgressRoute2Level);
 	debugPrintf("  %s\n", kStateKeyProgressRoute3Level);
@@ -2111,12 +2103,14 @@ void ZoombiniConsole::printAvailableStateKeys() {
 	debugPrintf("  %s (0-5)\n", kStateKeyGameplayFleensEyesValueRotation);
 	debugPrintf("  %s (0-5)\n", kStateKeyGameplayFleensNoseValueRotation);
 	debugPrintf("  %s (0-5)\n", kStateKeyGameplayFleensFeetValueRotation);
-	debugPrintf("  %s (0=direct, 1-4=one-based Fleen body slot)\n", kStateKeyGameplayFleensHairDestSlot);
-	debugPrintf("  %s (0=direct, 1-4=one-based Fleen body slot)\n", kStateKeyGameplayFleensEyesDestSlot);
-	debugPrintf("  %s (0=direct, 1-4=one-based Fleen body slot)\n", kStateKeyGameplayFleensNoseDestSlot);
-	debugPrintf("  %s (0=direct, 1-4=one-based Fleen body slot)\n", kStateKeyGameplayFleensFeetDestSlot);
+	debugPrintf("  %s\n", kStateKeyGameplayFleensHairDestSlot);
+	debugPrintf("  %s\n", kStateKeyGameplayFleensEyesDestSlot);
+	debugPrintf("  %s\n", kStateKeyGameplayFleensNoseDestSlot);
+	debugPrintf("  %s\n", kStateKeyGameplayFleensFeetDestSlot);
+	debugPrintf("    <value>: destination Fleen trait (hair=1, eyes=2, nose=3, feet=4). Enter a name or its number.\n");
+	debugPrintf("    Use 0 to keep the source trait's slot.\n");
 
-	debugPrintf("Maze next-layout selector (base|alt; restored only at maze difficulty 4):\n");
+	debugPrintf("Maze next-layout selector (base|alt; restored only at Puzzle Level 4):\n");
 	debugPrintf("  %s\n", kStateKeyGameplayMazeNextLayout);
 }
 
@@ -2195,39 +2189,39 @@ ZoombiniConsole::StateKeyKind ZoombiniConsole::parseMemorialStateKey(const char 
 	return kStateKindUnknown;
 }
 
-ZoombiniConsole::StateKeyKind ZoombiniConsole::parseFleensTraitStateKey(const char *key, uint &traitIndex) {
-	traitIndex = 0;
+ZoombiniConsole::StateKeyKind ZoombiniConsole::parseFleensTraitStateKey(const char *key, uint &traitKindIdx) {
+	traitKindIdx = 0;
 
 	if (scumm_stricmp(key, kStateKeyGameplayFleensHairValueRotation) == 0) {
-		traitIndex = static_cast<uint>(ZmbTrait::kTraitHair);
-		return kStateKindFleensTraitValueRotation;
+		traitKindIdx = static_cast<uint>(ZmbTrait::kTraitHair);
+		return kStateKindFleensTraitValRotation;
 	}
 	if (scumm_stricmp(key, kStateKeyGameplayFleensEyesValueRotation) == 0) {
-		traitIndex = static_cast<uint>(ZmbTrait::kTraitEyes);
-		return kStateKindFleensTraitValueRotation;
+		traitKindIdx = static_cast<uint>(ZmbTrait::kTraitEyes);
+		return kStateKindFleensTraitValRotation;
 	}
 	if (scumm_stricmp(key, kStateKeyGameplayFleensNoseValueRotation) == 0) {
-		traitIndex = static_cast<uint>(ZmbTrait::kTraitNose);
-		return kStateKindFleensTraitValueRotation;
+		traitKindIdx = static_cast<uint>(ZmbTrait::kTraitNose);
+		return kStateKindFleensTraitValRotation;
 	}
 	if (scumm_stricmp(key, kStateKeyGameplayFleensFeetValueRotation) == 0) {
-		traitIndex = static_cast<uint>(ZmbTrait::kTraitFeet);
-		return kStateKindFleensTraitValueRotation;
+		traitKindIdx = static_cast<uint>(ZmbTrait::kTraitFeet);
+		return kStateKindFleensTraitValRotation;
 	}
 	if (scumm_stricmp(key, kStateKeyGameplayFleensHairDestSlot) == 0) {
-		traitIndex = static_cast<uint>(ZmbTrait::kTraitHair);
+		traitKindIdx = static_cast<uint>(ZmbTrait::kTraitHair);
 		return kStateKindFleensTraitDestSlot;
 	}
 	if (scumm_stricmp(key, kStateKeyGameplayFleensEyesDestSlot) == 0) {
-		traitIndex = static_cast<uint>(ZmbTrait::kTraitEyes);
+		traitKindIdx = static_cast<uint>(ZmbTrait::kTraitEyes);
 		return kStateKindFleensTraitDestSlot;
 	}
 	if (scumm_stricmp(key, kStateKeyGameplayFleensNoseDestSlot) == 0) {
-		traitIndex = static_cast<uint>(ZmbTrait::kTraitNose);
+		traitKindIdx = static_cast<uint>(ZmbTrait::kTraitNose);
 		return kStateKindFleensTraitDestSlot;
 	}
 	if (scumm_stricmp(key, kStateKeyGameplayFleensFeetDestSlot) == 0) {
-		traitIndex = static_cast<uint>(ZmbTrait::kTraitFeet);
+		traitKindIdx = static_cast<uint>(ZmbTrait::kTraitFeet);
 		return kStateKindFleensTraitDestSlot;
 	}
 
@@ -2281,7 +2275,7 @@ static const char *mazeNextLayoutName(int16 puzzleLevel, int16 counter) {
 	return "alt";
 }
 
-void ZoombiniConsole::printStateKeyValue(const char *key, StateKeyKind keyKind, uint memorialRouteIndex, uint memorialLevel, uint fleensTraitIndex) {
+void ZoombiniConsole::printStateKeyValue(const char *key, StateKeyKind keyKind, uint memorialRouteIndex, uint memorialLevel, uint fleensTraitKindIdx) {
 	const auto boolToOnOff = [](bool enabled) -> const char * {
 		return enabled ? "on" : "off";
 	};
@@ -2357,27 +2351,27 @@ void ZoombiniConsole::printStateKeyValue(const char *key, StateKeyKind keyKind, 
 		return;
 	}
 
-	if (keyKind == kStateKindFleensTraitValueRotation || keyKind == kStateKindFleensTraitDestSlot) {
-		const byte *traitValues = nullptr;
-		if (keyKind == kStateKindFleensTraitValueRotation) {
+	if (keyKind == kStateKindFleensTraitValRotation || keyKind == kStateKindFleensTraitDestSlot) {
+		const byte *traitVals = nullptr;
+		if (keyKind == kStateKindFleensTraitValRotation) {
 			if (_vm->getRelInfo().isFamily(ZmbReleaseInfo::Family::kTlcV20))
-				traitValues = state._v2FleensTraitValueRotations;
+				traitVals = state._v2FleensTraitValRotations;
 			else
-				traitValues = state._v1FleensTraitValueRotations;
+				traitVals = state._v1FleensTraitValRotations;
 		} else {
 			if (_vm->getRelInfo().isFamily(ZmbReleaseInfo::Family::kTlcV20))
-				traitValues = state._v2FleensTraitDestSlots;
+				traitVals = state._v2FleensTraitDestSlots;
 			else
-				traitValues = state._v1FleensTraitDestSlots;
+				traitVals = state._v1FleensTraitDestSlots;
 		}
-		debugPrintf("State key '%s': %u\n", key, static_cast<uint32>(traitValues[fleensTraitIndex]));
+		debugPrintf("State key '%s': %u\n", key, static_cast<uint32>(traitVals[fleensTraitKindIdx]));
 		return;
 	}
 
 	if (keyKind == kStateKindMazeNextLayout) {
 		const int16 puzzleLevel = static_cast<int16>(_vm->_state->readPageRouteLevel(ZoombiniPageType::kMaze) + 1);
 		if (puzzleLevel < 1 || 4 < puzzleLevel) {
-			debugPrintf("State key '%s': maze route difficulty is not in range 1-4.\n", key);
+			debugPrintf("State key '%s': Maze Puzzle Level is outside the range 1-4.\n", key);
 			return;
 		}
 		const ZoombiniGameState::MazeLayoutVariantState &variants = _vm->_state->getMazeLayoutVariantState();
@@ -2412,7 +2406,9 @@ bool ZoombiniConsole::CmdSub_StateSet(int argc, const char **argv) {
 	if (hasHelpOption(argc, argv)) {
 		debugPrintf("Set one supported value in live game or runtime state.\n");
 		debugPrintf("Usage: %s %s <key> <value>\n\n", kCmdState, kSubCmdSet);
-		debugPrintf("Boolean keys accept 0/1, on/off, true/false, or yes/no:\n");
+		debugPrintf("<key>: a supported state key listed below.\n");
+		debugPrintf("<value>: new value for the selected key.\n");
+		debugPrintf("  Boolean keys accept 0/1, on/off, true/false, or yes/no.\n\n");
 		printAvailableStateKeys();
 		debugPrintf("\n");
 		debugPrintf("The following warning applies to serialized state keys:\n");
@@ -2441,9 +2437,9 @@ bool ZoombiniConsole::CmdSub_StateSet(int argc, const char **argv) {
 	StateKeyKind keyKind = parseStateKey(key);
 	if (keyKind == kStateKindUnknown)
 		keyKind = parseMemorialStateKey(key, memorialRouteIndex, memorialLevel);
-	uint fleensTraitIndex = 0;
+	uint fleensTraitKindIdx = 0;
 	if (keyKind == kStateKindUnknown)
-		keyKind = parseFleensTraitStateKey(key, fleensTraitIndex);
+		keyKind = parseFleensTraitStateKey(key, fleensTraitKindIdx);
 
 	if (keyKind == kStateKindUnknown) {
 		debugPrintf("Unknown state key '%s'.\n", key);
@@ -2461,7 +2457,7 @@ bool ZoombiniConsole::CmdSub_StateSet(int argc, const char **argv) {
 	if (keyKind == kStateKindMazeNextLayout) {
 		const int16 puzzleLevel = static_cast<int16>(_vm->_state->readPageRouteLevel(ZoombiniPageType::kMaze) + 1);
 		if (puzzleLevel < 1 || 4 < puzzleLevel) {
-			debugPrintf("State key '%s': maze route difficulty is not in range 1-4.\n", key);
+			debugPrintf("State key '%s': Maze Puzzle Level is outside the range 1-4.\n", key);
 			debugPrintf("\n");
 			return true;
 		}
@@ -2473,7 +2469,7 @@ bool ZoombiniConsole::CmdSub_StateSet(int argc, const char **argv) {
 			nextCounter = (puzzleLevel == 4) ? 2 : 1;
 		} else if (scumm_stricmp(valueArg, "restored") == 0) {
 			if (puzzleLevel != 4) {
-				debugPrintf("Value 'restored' requires maze difficulty 4; the maze route is at difficulty %d.\n",
+				debugPrintf("Value 'restored' requires Maze Puzzle Level 4. The current Puzzle Level is %d.\n",
 							static_cast<int>(puzzleLevel));
 				debugPrintf("\n");
 				return true;
@@ -2509,7 +2505,7 @@ bool ZoombiniConsole::CmdSub_StateSet(int argc, const char **argv) {
 
 		printStateSetWarning();
 		*counterPtr = nextCounter;
-		_vm->_state->markDebugStateMutation();
+		_vm->_state->markDebugStateMutatedSaveSoftBlock();
 		debugPrintf("State key '%s':\n", key);
 		debugPrintf("  before: %s\n", mazeNextLayoutName(puzzleLevel, previousCounter));
 		debugPrintf("  after:  %s\n", mazeNextLayoutName(puzzleLevel, nextCounter));
@@ -2518,31 +2514,38 @@ bool ZoombiniConsole::CmdSub_StateSet(int argc, const char **argv) {
 		return true;
 	}
 
-	if (keyKind == kStateKindFleensTraitValueRotation || keyKind == kStateKindFleensTraitDestSlot) {
-		const int32 maximumValue = (keyKind == kStateKindFleensTraitValueRotation) ? 5 : 4;
+	if (keyKind == kStateKindFleensTraitValRotation || keyKind == kStateKindFleensTraitDestSlot) {
+		const bool isDestSlot = keyKind == kStateKindFleensTraitDestSlot;
+		const int32 maxIndexVal = isDestSlot ? 4 : 5;
 		int32 newValue = 0;
-		if (!ZmbResource::parseSignedInt(valueArg, newValue) || newValue < 0 || maximumValue < newValue) {
-			debugPrintf("Invalid Fleens trait value '%s'. Use a value from 0 to %d (hex supported).\n",
-						valueArg, static_cast<int>(maximumValue));
+		ZmbTrait::TraitKind destKind;
+		if (isDestSlot && ZmbTrait::parseDebugTraitKind(valueArg, destKind)) {
+			newValue = static_cast<int32>(destKind) + 1;
+		} else if (!ZmbResource::parseSignedInt(valueArg, newValue) || newValue < 0 || maxIndexVal < newValue) {
+			if (isDestSlot)
+				debugPrintf("Invalid Fleens destination slot '%s'. Use 0 (direct), 1-4, or hair/eyes/nose/feet.\n", valueArg);
+			else
+				debugPrintf("Invalid Fleens trait value '%s'. Use a value from 0 to %d (hex supported).\n",
+							valueArg, static_cast<int>(maxIndexVal));
 			debugPrintf("\n");
 			return true;
 		}
 
 		ZmbStateFile &state = _vm->_state->getCurrentState();
-		byte *traitValues = nullptr;
-		if (keyKind == kStateKindFleensTraitValueRotation) {
+		byte *traitVals = nullptr;
+		if (keyKind == kStateKindFleensTraitValRotation) {
 			if (_vm->getRelInfo().isFamily(ZmbReleaseInfo::Family::kTlcV20))
-				traitValues = state._v2FleensTraitValueRotations;
+				traitVals = state._v2FleensTraitValRotations;
 			else
-				traitValues = state._v1FleensTraitValueRotations;
+				traitVals = state._v1FleensTraitValRotations;
 		} else {
 			if (_vm->getRelInfo().isFamily(ZmbReleaseInfo::Family::kTlcV20))
-				traitValues = state._v2FleensTraitDestSlots;
+				traitVals = state._v2FleensTraitDestSlots;
 			else
-				traitValues = state._v1FleensTraitDestSlots;
+				traitVals = state._v1FleensTraitDestSlots;
 		}
 
-		const byte previousValue = traitValues[fleensTraitIndex];
+		const byte previousValue = traitVals[fleensTraitKindIdx];
 		if (previousValue == newValue) {
 			debugPrintf("State key '%s': no-op (already %d)\n", key, static_cast<int>(previousValue));
 			debugPrintf("\n");
@@ -2550,8 +2553,8 @@ bool ZoombiniConsole::CmdSub_StateSet(int argc, const char **argv) {
 		}
 
 		printStateSetWarning();
-		traitValues[fleensTraitIndex] = static_cast<byte>(newValue);
-		_vm->_state->markDebugStateMutation();
+		traitVals[fleensTraitKindIdx] = static_cast<byte>(newValue);
+		_vm->_state->markDebugStateMutatedSaveSoftBlock();
 		debugPrintf("State key '%s':\n", key);
 		debugPrintf("  before: %d\n", static_cast<int>(previousValue));
 		debugPrintf("  after:  %d\n", static_cast<int>(newValue));
@@ -2690,7 +2693,7 @@ bool ZoombiniConsole::CmdSub_StateSet(int argc, const char **argv) {
 		}
 
 		if (keyKind != kStateKindDebug && keyKind != kStateKindMidiDebug)
-			_vm->_state->markDebugStateMutation();
+			_vm->_state->markDebugStateMutatedSaveSoftBlock();
 		debugPrintf("State key '%s':\n", key);
 		debugPrintf("  before: %s\n", previousValue ? "on" : "off");
 		debugPrintf("  after:  %s\n", enabled ? "on" : "off");
@@ -2702,7 +2705,7 @@ bool ZoombiniConsole::CmdSub_StateSet(int argc, const char **argv) {
 	if (kStateKindRoute1Level <= keyKind && keyKind <= kStateKindRoute4Level) {
 		int32 level = 0;
 		if (!ZmbResource::parseSignedInt(valueArg, level) || level < 1 || 4 < level) {
-			debugPrintf("Invalid route difficulty level '%s'. Use a value from 1 to 4 (hex supported).\n", valueArg);
+			debugPrintf("Invalid Route Level '%s'. Use a value from 1 to 4 (hex supported).\n", valueArg);
 			debugPrintf("\n");
 			return true;
 		}
@@ -2716,13 +2719,13 @@ bool ZoombiniConsole::CmdSub_StateSet(int argc, const char **argv) {
 		}
 
 		printStateSetWarning();
-		if (!_vm->_state->setRouteDifficultyLevel(static_cast<ZmbRouteId>(routeIndex), static_cast<int16>(level))) {
-			debugPrintf("Could not set route difficulty level for '%s'.\n", key);
+		if (!_vm->_state->setRouteLevel(static_cast<ZmbRouteId>(routeIndex), static_cast<int16>(level))) {
+			debugPrintf("Could not set Route Level for '%s'.\n", key);
 			debugPrintf("\n");
 			return true;
 		}
 
-		_vm->_state->markDebugStateMutation();
+		_vm->_state->markDebugStateMutatedSaveSoftBlock();
 		debugPrintf("State key '%s':\n", key);
 		debugPrintf("  before: level=%d\n", previousLevel);
 		debugPrintf("  after:  level=%d\n", level);
@@ -2760,7 +2763,7 @@ bool ZoombiniConsole::CmdSub_StateSet(int argc, const char **argv) {
 			return true;
 		}
 
-		_vm->_state->markDebugStateMutation();
+		_vm->_state->markDebugStateMutatedSaveSoftBlock();
 		debugPrintf("State key '%s':\n", key);
 		if (previousActive) {
 			debugPrintf("  before: %04u%02u%02u\n", static_cast<uint32>(previousYear),
@@ -2804,7 +2807,7 @@ bool ZoombiniConsole::CmdSub_StateSet(int argc, const char **argv) {
 		break;
 	}
 
-	_vm->_state->markDebugStateMutation();
+	_vm->_state->markDebugStateMutatedSaveSoftBlock();
 	debugPrintf("State key '%s':\n", key);
 	debugPrintf("  before: perfectCounter=%d\n", previousCounter);
 	debugPrintf("  after:  perfectCounter=%d\n", perfectCounter);
@@ -2838,11 +2841,13 @@ bool ZoombiniConsole::Cmd_State(int argc, const char **argv) {
 		debugPrintf("\n");
 		debugPrintf("Built-in subcommands:\n");
 		debugPrintf("  (default) or %s [<key>]\n", kSubCmdGet);
-		debugPrintf("      Print the current global state, or one key when supplied.\n");
+		debugPrintf("      [<key>]: a state key to print. Omit to print the global state.\n");
 		debugPrintf("  %s <key> <value>\n", kSubCmdSet);
 		debugPrintf("      Set one supported value in the live state.\n");
 		debugPrintf("\n");
-		debugPrintf("Boolean values: 0/1, on/off, true/false, or yes/no.\n");
+		debugPrintf("<key>: a supported state key listed below.\n");
+		debugPrintf("<value>: new value for the selected key.\n");
+		debugPrintf("  Boolean keys accept 0/1, on/off, true/false, or yes/no.\n\n");
 		debugPrintf("Available state-set keys for this release:\n");
 		printAvailableStateKeys();
 		debugPrintf("\n");
@@ -2873,9 +2878,9 @@ bool ZoombiniConsole::Cmd_State(int argc, const char **argv) {
 		StateKeyKind keyKind = parseStateKey(key);
 		if (keyKind == kStateKindUnknown)
 			keyKind = parseMemorialStateKey(key, memorialRouteIndex, memorialLevel);
-		uint fleensTraitIndex = 0;
+		uint fleensTraitKindIdx = 0;
 		if (keyKind == kStateKindUnknown)
-			keyKind = parseFleensTraitStateKey(key, fleensTraitIndex);
+			keyKind = parseFleensTraitStateKey(key, fleensTraitKindIdx);
 		if (keyKind == kStateKindUnknown) {
 			debugPrintf("Unknown state key '%s'.\n", key);
 			debugPrintf("Use '%s %s' to list supported keys.\n", kCmdState, kSubCmdHelp);
@@ -2888,7 +2893,7 @@ bool ZoombiniConsole::Cmd_State(int argc, const char **argv) {
 			return true;
 		}
 
-		printStateKeyValue(key, keyKind, memorialRouteIndex, memorialLevel, fleensTraitIndex);
+		printStateKeyValue(key, keyKind, memorialRouteIndex, memorialLevel, fleensTraitKindIdx);
 		debugPrintf("\n");
 		return true;
 	}
@@ -3018,15 +3023,15 @@ bool ZoombiniConsole::Cmd_State(int argc, const char **argv) {
 	debugPrintf("  debug=%c testResource=%u\n",
 				_vm->isBuiltinMidiTestMode() ? 'T' : 'F',
 				static_cast<uint32>(_vm->getBuiltinMidiTestResource()));
-	const byte *fleensTraitValueRotations =
-		tlcState ? state._v2FleensTraitValueRotations : state._v1FleensTraitValueRotations;
+	const byte *fleensTraitValRotations =
+		tlcState ? state._v2FleensTraitValRotations : state._v1FleensTraitValRotations;
 	const byte *fleensTraitDestSlots =
 		tlcState ? state._v2FleensTraitDestSlots : state._v1FleensTraitDestSlots;
 	debugPrintf("  Fleens traits: valueRotations=[hair=%u eyes=%u nose=%u feet=%u]\n",
-				static_cast<uint32>(fleensTraitValueRotations[ZmbTrait::kTraitHair]),
-				static_cast<uint32>(fleensTraitValueRotations[ZmbTrait::kTraitEyes]),
-				static_cast<uint32>(fleensTraitValueRotations[ZmbTrait::kTraitNose]),
-				static_cast<uint32>(fleensTraitValueRotations[ZmbTrait::kTraitFeet]));
+				static_cast<uint32>(fleensTraitValRotations[ZmbTrait::kTraitHair]),
+				static_cast<uint32>(fleensTraitValRotations[ZmbTrait::kTraitEyes]),
+				static_cast<uint32>(fleensTraitValRotations[ZmbTrait::kTraitNose]),
+				static_cast<uint32>(fleensTraitValRotations[ZmbTrait::kTraitFeet]));
 	debugPrintf("                 destSlots=[hair=%u eyes=%u nose=%u feet=%u]\n",
 				static_cast<uint32>(fleensTraitDestSlots[ZmbTrait::kTraitHair]),
 				static_cast<uint32>(fleensTraitDestSlots[ZmbTrait::kTraitEyes]),
@@ -3187,6 +3192,8 @@ bool ZoombiniConsole::Cmd_BuiltinDebug(int argc, const char **argv) {
 		debugPrintf("The original in-game debug shortcuts require debug mode.\n");
 		debugPrintf("\n");
 		debugPrintf("Usage: %s <action> [arguments]\n\n", kCmdBuiltinDebug);
+		debugPrintf("<action>: a global debug action from the list below.\n");
+		debugPrintf("[arguments]: action-specific parameters, where shown.\n\n");
 		printBuiltinDebugStatus();
 		debugPrintf("\n");
 		debugPrintf("Actions:\n%s", interactive->debugGetGlobalDebugCommandHelp().c_str());
@@ -3214,8 +3221,8 @@ bool ZoombiniConsole::Cmd_BuiltinDebug(int argc, const char **argv) {
 bool ZoombiniConsole::CmdSub_BuiltinDebugMinigame(int argc, const char **argv) {
 	if (argc != 3 || hasHelpOption(argc, argv)) {
 		debugPrintf("Usage: %s %s <sa|sb>\n\n", kCmdBuiltinDebug, kSubCmdBuiltinDebugMinigame);
-		debugPrintf("  sa  Snoid Zapper\n");
-		debugPrintf("  sb  Attack the Snoids\n\n");
+		debugPrintf("  <sa>: Snoid Zapper.\n");
+		debugPrintf("  <sb>: Attack the Snoids.\n\n");
 		debugPrintf("Opens the minigame in practice mode and closes the debugger.\n");
 		debugPrintf("Requires an active game and the Picker and map archives.\n\n");
 		return true;
@@ -3356,6 +3363,8 @@ bool ZoombiniConsole::CmdSub_PageBuiltinDebug(int argc, const char **argv) {
 		debugPrintf("\n");
 		debugPrintf("Open the ScummVM debugger during play with the default Ctrl+Alt+D shortcut.\n");
 		debugPrintf("Usage: %s %s <action> [arguments]\n\n", kCmdPage, kSubCmdPageBuiltinDebug);
+		debugPrintf("<action>: a debug action supported by the active page.\n");
+		debugPrintf("[arguments]: action-specific parameters, where shown.\n\n");
 		printBuiltinDebugStatus();
 		debugPrintf("\n");
 		const Common::String help = page->debugGetBuiltinDebugCommandHelp();
@@ -3452,7 +3461,7 @@ bool ZoombiniConsole::CmdSub_Puzzle_Finish(int argc, const char **argv) {
 	}
 
 	puzzle->debugForceFinish();
-	_vm->_state->markDebugStateMutation();
+	_vm->_state->markDebugStateMutatedSaveSoftBlock();
 	debugPrintf("Departure triggered.\n");
 	debugPrintf("\n");
 	return true;
@@ -3473,7 +3482,7 @@ bool ZoombiniConsole::CmdSub_Puzzle_Answer(int argc, const char **argv) {
 		debugPrintf("\n");
 		debugPrintf("The answer is formatted for the debugger console and does not\n");
 		debugPrintf("change game state. It requires a created game or a loaded save.\n");
-		debugPrintf("Additional arguments are interpreted by the active page.\n");
+		debugPrintf("[arguments]: optional parameters supported by the active page.\n");
 		debugPrintf("\n");
 		debugPrintf("Options:\n");
 		printHelpOption();
@@ -3536,20 +3545,13 @@ bool ZoombiniConsole::CmdSub_Puzzle_Chances(int argc, const char **argv) {
 		debugPrintf("      Print the number of remaining chances for the active puzzle.\n");
 		debugPrintf("  %s\n", kSubCmdPagePuzzleChanceGet);
 		debugPrintf("      Alias for the default chance query.\n");
-		debugPrintf("  %s [remaining]\n", kSubCmdSet);
+		debugPrintf("  %s <remaining>\n", kSubCmdSet);
 		if (canSetChances)
-			debugPrintf("      Set the number of remaining chances for the active puzzle.\n");
+			debugPrintf("      <remaining>: number of chances left, from 0 to the puzzle's opportunity limit.\n");
 		else
 			debugPrintf("      Unsupported by the active page.\n");
 		debugPrintf("\n");
 		debugPrintf("Without an argument, print the chance model and current count.\n");
-		debugPrintf("\n");
-		if (canSetChances) {
-			debugPrintf("With '%s [remaining]', set the number of chances left for the active puzzle.\n", kSubCmdSet);
-			debugPrintf("The value must be non-negative and no greater than the puzzle's opportunity limit.\n");
-		} else {
-			debugPrintf("The '%s' subcommand is unsupported by the active page.\n", kSubCmdSet);
-		}
 		debugPrintf("\n");
 		debugPrintf("Options:\n");
 		printHelpOption();
@@ -3663,7 +3665,7 @@ bool ZoombiniConsole::Cmd_ManShortcuts(int argc, const char **argv) {
 		debugPrintf("Print the Zoombini gameplay shortcut manual.\n");
 		debugPrintf("Usage: %s\n", kCmdManShortcuts);
 		debugPrintf("\n");
-		debugPrintf("Prints default keyboard shortcuts, as well as ScummVM remaps if it exists.\n");
+		debugPrintf("Shows the detected release's default shortcuts and any ScummVM remaps.\n");
 		debugPrintf("\n");
 		debugPrintf("Options:\n");
 		printHelpOption();
@@ -3677,9 +3679,43 @@ bool ZoombiniConsole::Cmd_ManShortcuts(int argc, const char **argv) {
 		return true;
 	}
 
-	debugPrintf("Zoombinis keyboard shortcut help manual\n");
-	debugPrintf("Modifier note: ScummVM currently recognizes Ctrl for the original Ctrl/Command shortcuts.\n");
 	const ZmbReleaseInfo &relInfo = _vm->getRelInfo();
+	const bool macintosh = relInfo.getPlatform() == Common::kPlatformMacintosh;
+	const bool europe = relInfo.getShortcutLayout() != ZmbReleaseInfo::ShortcutLayout::kUs;
+	const char *release = _vm->_gameDescription->desc.extra;
+	debugPrintf("Zoombinis keyboard shortcuts for %s (%s)\n", release ? release : relInfo.getFamilyName(), Common::getPlatformDescription(relInfo.getPlatform()));
+
+	debugPrintf("\n[Return and Keypad Enter in Gameplay]\n");
+	static constexpr byte kEnterModifiers[] = {0, Common::KBD_CTRL, Common::KBD_SHIFT};
+	for (Common::KeyCode keycode : {Common::KEYCODE_RETURN, Common::KEYCODE_KP_ENTER}) {
+		const char *keyName = keycode == Common::KEYCODE_RETURN ? "Return" : "Keypad Enter";
+		for (byte modifier : kEnterModifiers) {
+			Common::KeyState kbd(keycode);
+			kbd.flags = modifier;
+			const char *prefix = "";
+			if (modifier == Common::KBD_CTRL)
+				prefix = "Ctrl+";
+			else if (modifier == Common::KBD_SHIFT)
+				prefix = "Shift+";
+			const Common::String chord = Common::String::format("%s%s", prefix, keyName);
+
+			const char *action = "No general gameplay shortcut";
+			if (relInfo.isShortcut(ZmbReleaseInfo::ShortcutKind::kStickyMouse, kbd))
+				action = "Toggle Sticky Mouse";
+			else if (relInfo.isShortcut(ZmbReleaseInfo::ShortcutKind::kLangSwitch, kbd))
+				action = "Request switch to Japanese";
+			else if (relInfo.isShortcut(ZmbReleaseInfo::ShortcutKind::kLoadGame, kbd))
+				action = "Open Load Game";
+			else if (relInfo.isShortcut(ZmbReleaseInfo::ShortcutKind::kNameGeneration, kbd))
+				action = "Toggle Japanese/Latin naming";
+
+			debugPrintf("  %-19s %s\n", chord.c_str(), action);
+		}
+	}
+	if (relInfo.isJapaneseRelease()) {
+		debugPrintf("  Ctrl+M toggles Japanese/Latin naming for new Zoombinis, while playing in Japanese.\n");
+		printShortcutRemapping(MohawkMetaEngine_Zoombini::kActionToggleJapaneseNames);
+	}
 
 	debugPrintf("\n[General Commands]\n");
 	debugPrintf("  '/' or '?'  Open the Options dialog\n");
@@ -3694,6 +3730,11 @@ bool ZoombiniConsole::Cmd_ManShortcuts(int argc, const char **argv) {
 	printShortcutRemapping(MohawkMetaEngine_Zoombini::kActionRemoveSave);
 	debugPrintf("  Ctrl+Q      Quit\n");
 	printShortcutRemapping(MohawkMetaEngine_Zoombini::kActionQuit);
+	if (macintosh)
+		debugPrintf("      Command+N/L/S/Q also select New, Load, Save, and Quit.\n");
+	debugPrintf("  %-11s Open version information\n", europe ? "Tab/Ctrl+I" : "Ctrl+V");
+	if (macintosh && europe)
+		debugPrintf("      Shift+Tab and Ctrl+Tab also open version information.\n");
 
 	debugPrintf("\n[Options Dialog Toggles]\n");
 	debugPrintf("  %-11s Toggle dialog, sound effects, and Zoombini voices\n", formatShortcutKeys(ZmbReleaseInfo::ShortcutKind::kOptionsSound).c_str());
@@ -3704,19 +3745,19 @@ bool ZoombiniConsole::Cmd_ManShortcuts(int argc, const char **argv) {
 		debugPrintf("      Sound and music assignments are swapped during gameplay.\n");
 	debugPrintf("  %-11s Toggle Sticky Mouse\n", formatShortcutKeys(ZmbReleaseInfo::ShortcutKind::kStickyMouse).c_str());
 	printShortcutRemapping(MohawkMetaEngine_Zoombini::kActionToggleStickyMouse);
+	if (relInfo.getPlatform() == Common::kPlatformWindows && !relInfo.isJapaneseRelease())
+		debugPrintf("      In Options, Ctrl+Return and Ctrl+Keypad Enter also toggle Sticky Mouse.\n");
 	debugPrintf("  Ctrl+U      Toggle Auto Sticky Mouse\n");
 	printShortcutRemapping(MohawkMetaEngine_Zoombini::kActionToggleAutoStickyMouse);
 	debugPrintf("  Ctrl+T      Toggle map transitions\n");
 	printShortcutRemapping(MohawkMetaEngine_Zoombini::kActionToggleTransitions);
 	debugPrintf("  Ctrl+G      Toggle Less/More Action background animation mode\n");
 	printShortcutRemapping(MohawkMetaEngine_Zoombini::kActionToggleLessMoreAction);
-	debugPrintf("  Ctrl+H      Hide or show the cursor\n");
+	debugPrintf("  Ctrl+H      Hide or show the cursor while dragging a Zoombini\n");
 	printShortcutRemapping(MohawkMetaEngine_Zoombini::kActionToggleCursor);
-	if (relInfo.isJapaneseRelease()) {
-		debugPrintf("  Ctrl+M      Toggle Japanese/Latin generation for new Zoombini names\n");
-		printShortcutRemapping(MohawkMetaEngine_Zoombini::kActionToggleJapaneseNames);
-		debugPrintf("      Active only in Japanese; existing names and the game language are unchanged.\n");
-	}
+	debugPrintf("      Backspace and Shift+Backspace also toggle cursor visibility during gameplay.\n");
+	if (macintosh)
+		debugPrintf("      Ctrl+Backspace also works on Macintosh targets.\n");
 
 	if (relInfo.hasLangSwitch()) {
 		debugPrintf("\n[Language Switching]\n");
@@ -3730,7 +3771,7 @@ bool ZoombiniConsole::Cmd_ManShortcuts(int argc, const char **argv) {
 		if (!relInfo.hasMultipleLangResources())
 			debugPrintf("      This package lacks other language resources; confirming shows an unavailable-language notice.\n");
 		if (relInfo.isJapaneseRelease())
-			debugPrintf("      The next launch starts in Japanese; these keys do not select a name-generation mode.\n");
+			debugPrintf("      The next launch starts in Japanese.\n");
 	} else if (relInfo.getShortcutLayout() == ZmbReleaseInfo::ShortcutLayout::kItalian) {
 		debugPrintf("\n[Language Switching]\n");
 		debugPrintf("  %-11s Reserved keys; the Italian release performs no language change\n", formatShortcutKeys(ZmbReleaseInfo::ShortcutKind::kLangSwitch).c_str());
@@ -3751,7 +3792,7 @@ bool ZoombiniConsole::Cmd_ManShortcuts(int argc, const char **argv) {
 	debugPrintf("\n[Road Map]\n");
 	debugPrintf("  Ctrl+P      Toggle Practice Mode on the map\n");
 	printShortcutRemapping(MohawkMetaEngine_Zoombini::kActionPracticeMode);
-	debugPrintf("  1-4         Select practice difficulty while Practice Mode is active on the map\n");
+	debugPrintf("  1-4         Select the Puzzle Level while Practice Mode is active on the map\n");
 
 	debugPrintf("\n[Enhanced ScummVM-only Shortcuts] (%s)\n", _vm->useEnhancedKbdShortcuts() ? "enabled" : "disabled");
 	if (_vm->useEnhancedKbdShortcuts()) {
@@ -3832,7 +3873,11 @@ bool ZoombiniConsole::Cmd_ManBuiltinDebug(int argc, const char **argv) {
 	debugPrintf("  @           Set the original level-1 route-unlock bits\n");
 	debugPrintf("  Ctrl+E/F    Draw all/Snoid-only click rectangles and render-state list positions\n");
 	debugPrintf("  Ctrl+X/Y    Draw all/Snoid-only runner click rectangles and IDs\n");
-	debugPrintf("  Ctrl+I      Force every available Zoombini into the active party\n");
+	if (_vm->getRelInfo().getShortcutLayout() == ZmbReleaseInfo::ShortcutLayout::kUs) {
+		debugPrintf("  Tab/Ctrl+I  Force every available Zoombini into the active party\n");
+		if (_vm->getRelInfo().getPlatform() == Common::kPlatformMacintosh)
+			debugPrintf("              Shift+Tab and Ctrl+Tab also force the active party.\n");
+	}
 	debugPrintf("  Ctrl+R      Toggle dragged-Zoombini coordinate notifications\n");
 	debugPrintf("  Ctrl+Z      Toggle the palette-14 runner-debug backdrop\n");
 	debugPrintf("  Debugger counterparts: %s -h\n", kCmdBuiltinDebug);
@@ -3891,13 +3936,13 @@ bool ZoombiniConsole::Cmd_ManBuiltinDebug(int argc, const char **argv) {
 	debugPrintf("                  Later placements use it; level 4 adds the vertical-neighbor test\n");
 	debugPrintf("    f             Retain the current Captain SCRB on first use, then replay that same SCRB\n");
 	debugPrintf("                  Replays its frame sound and does not cycle beyond the retained ID 1800-1832\n");
-	debugPrintf("    l             Show one-based route difficulty Level 1-4 without changing it\n");
+	debugPrintf("    l             Show the Route Level (1-4)\n");
 	debugPrintf("  Slides\n");
 	debugPrintf("    s-o-v-l-e     Advance a persistent lowercase sequence; wrong-order letters do not reset it\n");
 	debugPrintf("                  Every level reaches state 5, but only L4 places the retained generated solution\n");
 	debugPrintf("                  L4 also rebuilds accepted links, completes the round, increments matches, and enables Go\n");
 	debugPrintf("  Fleens\n");
-	debugPrintf("    l             Show one-based Route 3 difficulty Level 1-4 without changing state\n");
+	debugPrintf("    l             Show the current level for Route 3 (1-4)\n");
 	debugPrintf("  Hotel\n");
 	debugPrintf("    Space         Restore counter step 1 and the initial palette; levels 1-3 reload SCRB 6001\n");
 	debugPrintf("                  Room assignments and generated rules remain unchanged\n");
@@ -3924,7 +3969,7 @@ bool ZoombiniConsole::Cmd_ManBuiltinDebug(int argc, const char **argv) {
 	debugPrintf("    F5-F8         Use Hair/Eyes/Nose/Feet as primary, rebuild hints, and reassign Zoombinis\n");
 	debugPrintf("                  Does not reset the controller or current mistake count\n");
 	debugPrintf("  Smoke\n");
-	debugPrintf("    Shift+L       Show Level 1-4 without changing the difficulty\n");
+	debugPrintf("    Shift+L       Show the Puzzle Level (1-4)\n");
 	debugPrintf("    F4            Keep later L3/L4 filter sets in generated row order\n");
 	debugPrintf("                  Applies when the next question is generated after the current L3 Zoombini or L4 pair\n");
 	debugPrintf("                  No effect in L1/L2\n");
@@ -3980,7 +4025,7 @@ bool ZoombiniConsole::hasHelpOption(int argc, const char **argv) {
 }
 
 void ZoombiniConsole::printHelpOption() {
-	debugPrintf("  -h, --help  Show this help text and exit.\n");
+	debugPrintf("  -h, --help: Show this help text and exit.\n");
 	debugPrintf("\n");
 }
 

@@ -2227,7 +2227,7 @@ bool ZoombiniPage::runGlobalDebugAction(GlobalDebugAction action, Common::String
 		_vm->_state->getCurrentState().setRouteCompletionFlag(ZmbRouteId::kBigBadHungry, 0);
 		_vm->_state->getCurrentState().setRouteCompletionFlag(ZmbRouteId::kWhosBayou, 0);
 		_vm->_state->getCurrentState().setRouteCompletionFlag(ZmbRouteId::kMontDespair, 0);
-		_vm->_state->markDebugStateMutation();
+		_vm->_state->markDebugStateMutatedSaveSoftBlock();
 		_vm->_state->markSaveBeforeQuitPending();
 		output = "Built-in route unlock bits applied.\n";
 	} else if (action == GlobalDebugAction::kRunnerRectsFiltered || action == GlobalDebugAction::kRunnerRectsAll) {
@@ -2259,7 +2259,7 @@ bool ZoombiniPage::runGlobalDebugAction(GlobalDebugAction action, Common::String
 		}
 		if (activePartyCount < snoidCount) {
 			schedulePackSnoids(true, true);
-			_vm->_state->markDebugStateMutation();
+			_vm->_state->markDebugStateMutatedSaveSoftBlock();
 			_vm->_state->markSaveBeforeQuitPending();
 		}
 		showBuiltinDebugText("ALL in party");
@@ -2282,8 +2282,12 @@ ZmbEventHandleResult ZoombiniPage::onGlobalDebugKeyDown(const Common::KeyState &
 		return ZmbEventHandleResult::kPassthrough;
 
 	GlobalDebugAction action = GlobalDebugAction::kInvalid;
-	if (kbd.hasFlags(Common::KBD_CTRL)) {
-		const ZmbReleaseInfo &relInfo = _vm->getRelInfo();
+	const ZmbReleaseInfo &relInfo = _vm->getRelInfo();
+	if (relInfo.isTabShortcut(kbd)) {
+		if (relInfo.isShortcut(ZmbReleaseInfo::ShortcutKind::kVersionDialog, kbd))
+			return ZmbEventHandleResult::kPassthrough;
+		action = GlobalDebugAction::kForceParty;
+	} else if (kbd.hasFlags(Common::KBD_CTRL)) {
 		const bool fixSwappedSoundMusic = ConfMan.getBool(MohawkMetaEngine_Zoombini::kOptionFixSwappedSoundMusicShortcuts);
 		// These release-specific shortcuts take priority over debugging, including during key repeat.
 		if (relInfo.isShortcut(ZmbReleaseInfo::ShortcutKind::kVersionDialog, kbd) ||
@@ -2498,7 +2502,14 @@ void ZoombiniPage::drawBuiltinDebugText(const Common::String &text, BuiltinDebug
 }
 
 void ZoombiniPage::drawBuiltinDebugStatusText(const Common::String &text) {
-	drawBuiltinDebugStrip(text, Common::Rect(275, 0, 375, 18), ZoombiniGraphics::kColor0E_VeryLightGray, ZoombiniGraphics::kColor0B_VeryDarkGray, BuiltinDebugInputMode::kContinue);
+	const Common::Rect rect(275, 0, 375, 18);
+	const uint32 background = ZoombiniGraphics::kColor0E_VeryLightGray;
+	const uint32 foreground = ZoombiniGraphics::kColor0B_VeryDarkGray;
+	ZoombiniGraphics::TextConf textConf = getBuiltinDebugTextConf();
+	textConf._textPalette = foreground;
+	_vm->_gfx->fillArea(ZoombiniGraphics::kBackScreen, rect, background);
+	_vm->_gfx->drawText(ZoombiniGraphics::kBackScreen, Common::U32String(text.c_str()), rect, textConf);
+	drawBuiltinDebugStrip(text, rect, background, foreground, BuiltinDebugInputMode::kContinue);
 }
 
 void ZoombiniPage::drawBuiltinDebugStrip(const Common::String &text, const Common::Rect &rect, uint32 background, uint32 foreground, BuiltinDebugInputMode inputMode) {
@@ -2526,28 +2537,28 @@ void ZoombiniPage::drawBuiltinDebugPanelText(const Common::String &text, const C
 	_vm->_gfx->drawText(ZoombiniGraphics::kShapeScreen, Common::U32String(text.c_str()), rect, textConf);
 }
 
-void ZoombiniPage::drawBuiltinDebugTraitSprite(const Common::Point &anchor, byte traitKindCode, byte traitValue) {
+void ZoombiniPage::drawBuiltinDebugTraitSprite(const Common::Point &anchor, byte traitKindCode, byte traitVal) {
 	static constexpr uint16 kFeetTable[6] = {0, 191, 246, 335, 360, 411};
 	static constexpr uint16 kNoseTable[6] = {0, 171, 175, 179, 183, 187};
 	static constexpr uint16 kEyeTable[6] = {0, 91, 107, 123, 139, 155};
 	static constexpr uint16 kHairTable[6] = {0, 11, 27, 43, 59, 75};
 
-	if (traitKindCode < 1 || 4 < traitKindCode || traitValue < 1 || 5 < traitValue)
+	if (traitKindCode < 1 || 4 < traitKindCode || traitVal < 1 || 5 < traitVal)
 		return;
 
 	uint16 shapeBase = 0;
 	switch (traitKindCode) {
 	case 1:
-		shapeBase = kHairTable[traitValue];
+		shapeBase = kHairTable[traitVal];
 		break;
 	case 2:
-		shapeBase = kEyeTable[traitValue];
+		shapeBase = kEyeTable[traitVal];
 		break;
 	case 3:
-		shapeBase = kNoseTable[traitValue];
+		shapeBase = kNoseTable[traitVal];
 		break;
 	case 4:
-		shapeBase = kFeetTable[traitValue];
+		shapeBase = kFeetTable[traitVal];
 		break;
 	default:
 		return;
@@ -2560,8 +2571,7 @@ void ZoombiniPage::drawBuiltinDebugTraitSprite(const Common::Point &anchor, byte
 		drawPos.x -= delta.x;
 		drawPos.y -= delta.y;
 	}
-	_vm->_gfx->drawShape(ZoombiniGraphics::kShapeScreen,
-						 ZmbResource(ZmbResource::kSystem, kSysResShapeBitmap3000_SnoidNormal), shapeId, drawPos);
+	_vm->_gfx->drawShape(ZoombiniGraphics::kShapeScreen, ZmbResource(ZmbResource::kSystem, kSysResShapeBitmap3000_SnoidNormal), shapeId, drawPos);
 }
 
 void ZoombiniPage::drawBuiltinNodePaths() {
@@ -3684,7 +3694,8 @@ void ZoombiniPage::beginSnoidDrag(ZmbSnoid *snoid) {
 	prepareSnoidVisualCoverage(snoid, true);
 	addExternalDirtyRect(snoid->getClickRect());
 
-	_vm->_cursor->hideCursor();
+	if (!_vm->_state->isCursorVisible())
+		_vm->_cursor->hideCursor();
 	onSnoidDragStarted(snoid);
 }
 

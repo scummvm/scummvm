@@ -366,11 +366,11 @@ Common::String ZoombiniPuzzleFerry::debugGetPageCommandHelp() const {
 	return "  answer [seconds]\n"
 		   "      Show one valid full-party seating.\n"
 		   "      Search is a best-effort.\n"
-		   "      Default budget is 5 seconds, maximum 60 seconds.\n"
+		   "      [seconds]: search budget (1-60, default: 5).\n"
 		   "  solvable [seconds]\n"
 		   "      Shows whether the entire party can board a ferry, without showing a solution.\n"
 		   "      Search is a best-effort.\n"
-		   "      Default budget is 5 seconds, maximum 60 seconds.\n";
+		   "      [seconds]: search budget (1-60, default: 5).\n";
 }
 
 bool ZoombiniPuzzleFerry::debugDoPageCommand(const Common::Array<Common::String> &args, Common::String &output) {
@@ -396,7 +396,7 @@ Common::String ZoombiniPuzzleFerry::getDebugSearchCommandHelp(bool showSolution)
 		output = "Usage: page|puzzle answer [seconds]\n";
 	else
 		output = "Usage: page solvable [seconds]\n";
-	output += "  seconds: integer from 1 to 60 (default: 5).\n"
+	output += "[seconds]: search budget in seconds (1-60, default: 5).\n"
 			  "Check whether every current party member can board the current Ferry layout.\n"
 			  "Already seated Zoombinis may be rearranged; unused seats may remain empty.\n";
 	if (showSolution)
@@ -405,7 +405,7 @@ Common::String ZoombiniPuzzleFerry::getDebugSearchCommandHelp(bool showSolution)
 		output += "No seating, traits, or solution steps are shown. Game state is unchanged.\n";
 	output += "Solvable and Unsolvable are proven results. Unknown means the time limit was reached.\n"
 			  "The game waits while the check runs.\n"
-			  "  -h, --help  Show this help text.\n";
+			  "  -h, --help: Show this help text.\n";
 	return output;
 }
 
@@ -1261,9 +1261,9 @@ bool ZoombiniPuzzleFerry::testAdjacentMatch(int16 seatIdx, ZmbSnoid *droppedSnoi
 		// Each occupied neighbor must contribute at least one trait match.
 		valid = false;
 
-		for (int16 traitIdx = 0; traitIdx < 4; traitIdx++) {
-			if (droppedSnoid->_trait[traitIdx] == neighborSnoid->_trait[traitIdx]) {
-				_matchedTraitMask |= (1u << traitIdx);
+		for (int16 traitKindIdx = 0; traitKindIdx < 4; traitKindIdx++) {
+			if (droppedSnoid->_trait[traitKindIdx] == neighborSnoid->_trait[traitKindIdx]) {
+				_matchedTraitMask |= (1u << traitKindIdx);
 				valid = true;
 			}
 		}

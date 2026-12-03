@@ -61,6 +61,18 @@ public:
 	bool debugDoPageCommand(const Common::Array<Common::String> &args, Common::String &output) override;
 	/** Preserve residents and debit the selected party before a debugger transfer. */
 	void debugPreparePackForXfer();
+	/**
+	 * Make room on the pedestals and in the resident pack before the returning party is added.
+	 * If either limit would be exceeded, move seated residents to storage first, then move additional unseated residents if the pack still needs room.
+	 * @param vm Engine instance to get a string encoding codec.
+	 * @param residentPack Basecamp 1 or 2 pack of seated and unseated residents, with departing entries already removed.
+	 *     Every entry counts toward pack capacity.
+	 *     Only entries for which @ref ZmbStateActiveEntry::getIsOccupied returns true count toward pedestal capacity.
+	 * @param storageChunk Serialized storage grid for the same Basecamp.
+	 *     It receives displaced residents, and its stored count is recomputed after the move.
+	 * @param returningCount Number of returning Zoombinis the caller will add to the pack as seated entries.
+	 */
+	static void makeRoomForReturningParty(MohawkEngine_Zoombini *vm, ZmbStateActivePack &residentPack, ZmbStateStoredChunk &storageChunk, int16 returningCount);
 
 protected:
 	ZoombiniShelterBasecamp(MohawkEngine_Zoombini *vm, ZoombiniPageType pageType,
@@ -192,11 +204,20 @@ protected:
 		kComplete
 	};
 	/** Return whether @p entry is occupied under the requested page storage rule. */
-	bool isBasecampStorageEntryOccupied(const ZmbStateStoredEntry &entry, StorageOccupancyTest occupancyTest) const;
+	static bool isBasecampStorageEntryOccupied(const ZmbStateStoredEntry &entry, StorageOccupancyTest occupancyTest);
 	/** Return the final occupied serialized slot, or -1 when storage is empty. */
-	int16 findLastBasecampStorageEntry(const ZmbStateStoredChunk &chunk, StorageOccupancyTest occupancyTest) const;
+	static int16 findLastBasecampStorageEntry(const ZmbStateStoredChunk &chunk, StorageOccupancyTest occupancyTest);
 	/** Copy occupied active-pack entries into the page-owned serialized storage. */
 	int16 storeBasecampActivePackInStorage(StorageOccupancyTest occupancyTest);
+	/**
+	 * Store occupied pack entries, appending at the end of the grid or filling gaps if needed.
+	 * @param vm Engine used to preserve serialized Zoombini names.
+	 * @param chunk Destination storage grid.
+	 * @param pack Pack containing the occupied entries to store.
+	 * @param occupancyTest Rule used to recognize occupied storage slots.
+	 * @return 1 for contiguous append, or 0 for scattered insertion.
+	 */
+	static int16 storeBasecampPackInStorage(MohawkEngine_Zoombini *vm, ZmbStateStoredChunk &chunk, const ZmbStateActivePack &pack, StorageOccupancyTest occupancyTest);
 	/** Remove complete empty columns at the front while retaining one spare column. */
 	int16 compactBasecampStorageEntries(StorageOccupancyTest occupancyTest);
 	/** Recompute the common storage capacity, viewport clamp, and serialized headers. */

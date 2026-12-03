@@ -88,12 +88,12 @@ public:
 		/** Access a Fleen feature by the shared category kind. */
 		const byte &operator[](ZmbTrait::TraitKind kind) const;
 		/** Return the Fleen-specific name for one feature value. */
-		static const char *debugTraitValueName(ZmbTrait::TraitKind kind, byte value);
+		static const char *debugTraitValName(ZmbTrait::TraitKind kind, byte traitVal);
 		/** Format Fleen feature names in hair, eyes, nose, and feet order. */
 		Common::String toStr() const;
 
 	private:
-		static constexpr const char *kTraitValueNames[4][5] = {
+		static constexpr const char *kTraitValNames[4][5] = {
 			{"Ponytail", "Spikey", "Bandana", "Mohawk", "HornedHelmet"},
 			{"Eyelashes", "EyeBand", "ThreeEyed", "Spectacles", "Visor"},
 			{"Black", "Brown", "Yellow", "Cyan", "Purple"},
@@ -690,7 +690,7 @@ private:
 	/** One-based occupied-pack ordinals of remaining target Snoids; zero means matched or absent. */
 	int16 _targetSnoidOrdinals[3] = {0, 0, 0};
 	/** Serialized value rotations, from one through five, applied to each source Zoombini trait. */
-	byte _traitValueRotations[4] = {0, 0, 0, 0};
+	byte _traitValRotations[4] = {0, 0, 0, 0};
 	/** Runtime destination @ref ZmbTrait::TraitKind for each source Zoombini trait. */
 	ZmbTrait::TraitKind _traitDestinationKinds[4] = {ZmbTrait::kTraitHair, ZmbTrait::kTraitEyes, ZmbTrait::kTraitNose, ZmbTrait::kTraitFeet};
 	/** Zoombini IDs for up to seven accepted lure submissions; a seventh submission evicts the oldest pair. */

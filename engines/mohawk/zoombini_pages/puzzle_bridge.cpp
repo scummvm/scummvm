@@ -51,9 +51,9 @@ const ZoombiniPuzzleBridge::TraitRuleDescriptor ZoombiniPuzzleBridge::kLevel3Ste
 	TraitRuleDescriptor::withFirstValue(ZmbTrait::kTraitHair, 1),
 };
 
-ZoombiniPuzzleBridge::TraitRuleDescriptor ZoombiniPuzzleBridge::TraitRuleDescriptor::withFirstValue(ZmbTrait::TraitKind traitKind, byte traitValue) {
+ZoombiniPuzzleBridge::TraitRuleDescriptor ZoombiniPuzzleBridge::TraitRuleDescriptor::withFirstValue(ZmbTrait::TraitKind traitKind, byte traitVal) {
 	TraitRuleDescriptor descriptor;
-	descriptor.setFirstValue(traitKind, traitValue);
+	descriptor.setFirstValue(traitKind, traitVal);
 	return descriptor;
 }
 
@@ -89,8 +89,8 @@ ZoombiniPuzzleBridge::TraitValueSet ZoombiniPuzzleBridge::TraitRuleDescriptor::g
 	}
 }
 
-void ZoombiniPuzzleBridge::TraitRuleDescriptor::setFirstValue(ZmbTrait::TraitKind traitKind, byte traitValue) {
-	const TraitValueSet values = {traitValue, 0};
+void ZoombiniPuzzleBridge::TraitRuleDescriptor::setFirstValue(ZmbTrait::TraitKind traitKind, byte traitVal) {
+	const TraitValueSet values = {traitVal, 0};
 	setValues(traitKind, values);
 }
 
@@ -139,16 +139,15 @@ int16 ZoombiniPuzzleBridge::requirementTraitKindCode(ZmbTrait::TraitKind traitKi
 	}
 }
 
-bool ZoombiniPuzzleBridge::traitMatchesDescriptor(const ZmbTrait &trait, const TraitRuleDescriptor &descriptor,
-												  bool matchSecondValues) {
-	for (int16 traitIdx = 0; traitIdx < 4; traitIdx++) {
-		const ZmbTrait::TraitKind traitKind = ZmbTrait::traitKindFromIndex(traitIdx);
-		const byte traitValue = trait.getTraitValue(traitKind);
+bool ZoombiniPuzzleBridge::traitMatchesDescriptor(const ZmbTrait &trait, const TraitRuleDescriptor &descriptor, bool matchSecondValues) {
+	for (int16 traitKindIdx = 0; traitKindIdx < 4; traitKindIdx++) {
+		const ZmbTrait::TraitKind traitKind = ZmbTrait::traitKindFromIdx(traitKindIdx);
+		const byte traitVal = trait.getTraitVal(traitKind);
 		const TraitValueSet acceptedValues = descriptor.getValues(traitKind);
-		if (traitValue == acceptedValues.firstValue)
+		if (traitVal == acceptedValues.firstValue)
 			return true;
 
-		if (matchSecondValues && traitValue == acceptedValues.secondValue)
+		if (matchSecondValues && traitVal == acceptedValues.secondValue)
 			return true;
 	}
 
@@ -201,7 +200,7 @@ void ZoombiniPuzzleBridge::initStates() {
 	_goButtonEnabled = false;
 	_allergyRuleEntryCount = 0;
 	memset(_allergyRuleTraitKindCodes, 0, sizeof(_allergyRuleTraitKindCodes));
-	memset(_allergyRuleTraitValues, 0, sizeof(_allergyRuleTraitValues));
+	memset(_allergyRuleTraitVals, 0, sizeof(_allergyRuleTraitVals));
 	_matchingTraitsUseUpperLane = false;
 	_failedCrossingCount = 0;
 	_activeCrossingCount = 0;
@@ -377,12 +376,12 @@ Common::String ZoombiniPuzzleBridge::debugGetAnswer(const Common::Array<Common::
 		s += "    (none)\n";
 	} else {
 		for (int i = 0; i < _allergyRuleEntryCount && i < 5; i++) {
-			const byte traitKind = _allergyRuleTraitKindCodes[i];
-			const byte traitValue = _allergyRuleTraitValues[i];
-			const int kindIdx = static_cast<int>(traitKind) - 1;
-			const ZmbTrait::TraitKind kind = ZmbTrait::traitKindFromIndex(kindIdx);
+			const byte traitKindNum = _allergyRuleTraitKindCodes[i];
+			const byte traitVal = _allergyRuleTraitVals[i];
+			const int traitKindIdx = static_cast<int>(traitKindNum) - 1;
+			const ZmbTrait::TraitKind kind = ZmbTrait::traitKindFromIdx(traitKindIdx);
 			const char *name = ZmbTrait::debugTraitKindName(kind);
-			s += Common::String::format("    - %s: %s\n", name, ZmbTrait::debugTraitValueName(kind, traitValue));
+			s += Common::String::format("    - %s: %s\n", name, ZmbTrait::debugTraitValName(kind, traitVal));
 		}
 	}
 	s += "  Destinations:\n";
@@ -440,7 +439,7 @@ bool ZoombiniPuzzleBridge::runBuiltinDebugAction(BuiltinDebugAction action, Comm
 		output = debugGetAnswer();
 		showBuiltinDebugText(_matchingTraitsUseUpperLane ? "Upper bridge accepts:" : "Lower bridge accepts:");
 		for (byte ruleIdx = 0; ruleIdx < _allergyRuleEntryCount; ruleIdx++)
-			drawBuiltinDebugTraitSprite(Common::Point(250 + 30 * ruleIdx, 20), _allergyRuleTraitKindCodes[ruleIdx], _allergyRuleTraitValues[ruleIdx]);
+			drawBuiltinDebugTraitSprite(Common::Point(250 + 30 * ruleIdx, 20), _allergyRuleTraitKindCodes[ruleIdx], _allergyRuleTraitVals[ruleIdx]);
 	}
 	return false;
 }
@@ -515,8 +514,8 @@ void ZoombiniPuzzleBridge::buildTraitTollTable() {
 		uint32 comboPoolIdx = 0;
 		for (int16 ruleSlot = 0; ruleSlot < 4; ruleSlot++) {
 			const ZmbTrait::TraitKind traitKind = traitKindFromRuleSlot(ruleSlot);
-			for (byte traitValue = 1; traitValue <= 5; traitValue += 1) {
-				comboPool[comboPoolIdx] = TraitRuleDescriptor::withFirstValue(traitKind, traitValue);
+			for (byte traitVal = 1; traitVal <= 5; traitVal += 1) {
+				comboPool[comboPoolIdx] = TraitRuleDescriptor::withFirstValue(traitKind, traitVal);
 				comboPoolIdx += 1;
 			}
 		}
@@ -570,8 +569,8 @@ void ZoombiniPuzzleBridge::buildTraitTollTable() {
 					const ZmbTrait::TraitKind traitKind = traitKindFromRuleSlot(ruleSlot);
 					if (traitKind == excludedTraitKind)
 						continue;
-					const byte traitValue = static_cast<byte>(remainingPermutation % 5 + 1);
-					descriptor.setFirstValue(traitKind, traitValue);
+					const byte traitVal = static_cast<byte>(remainingPermutation % 5 + 1);
+					descriptor.setFirstValue(traitKind, traitVal);
 					remainingPermutation /= 5;
 				}
 				comboPool[permIdx + groupOffset] = descriptor;
@@ -651,7 +650,7 @@ void ZoombiniPuzzleBridge::buildTraitTollTable() {
 			const TraitValueSet acceptedValues = targetDescriptor.getValues(traitKind);
 			if (!acceptedValues.isEmpty()) {
 				_allergyRuleTraitKindCodes[0] = requirementTraitKindCode(traitKind);
-				_allergyRuleTraitValues[0] = acceptedValues.firstValue;
+				_allergyRuleTraitVals[0] = acceptedValues.firstValue;
 				break;
 			}
 		}
@@ -664,9 +663,9 @@ void ZoombiniPuzzleBridge::buildTraitTollTable() {
 			if (!acceptedValues.isEmpty()) {
 				const int16 traitKindCode = requirementTraitKindCode(traitKind);
 				_allergyRuleTraitKindCodes[0] = traitKindCode;
-				_allergyRuleTraitValues[0] = acceptedValues.firstValue;
+				_allergyRuleTraitVals[0] = acceptedValues.firstValue;
 				_allergyRuleTraitKindCodes[1] = traitKindCode;
-				_allergyRuleTraitValues[1] = acceptedValues.secondValue;
+				_allergyRuleTraitVals[1] = acceptedValues.secondValue;
 				break;
 			}
 		}
@@ -681,7 +680,7 @@ void ZoombiniPuzzleBridge::buildTraitTollTable() {
 				continue;
 			if (ruleEntryIdx < static_cast<uint32>(_puzzleLevel - 1)) {
 				_allergyRuleTraitKindCodes[ruleEntryIdx] = requirementTraitKindCode(traitKind);
-				_allergyRuleTraitValues[ruleEntryIdx] = acceptedValues.firstValue;
+				_allergyRuleTraitVals[ruleEntryIdx] = acceptedValues.firstValue;
 				ruleEntryIdx += 1;
 			}
 			_allergyRuleEntryCount += 1;
@@ -689,7 +688,8 @@ void ZoombiniPuzzleBridge::buildTraitTollTable() {
 	}
 	debugC(3, MohawkEngine_Zoombini::kDebugPage02, "bridge: generated level %d with %d allergy rule entries", _puzzleLevel, _allergyRuleEntryCount);
 	for (int i = 0; i < _allergyRuleEntryCount; i++)
-		debugC(4, MohawkEngine_Zoombini::kDebugPage02, "bridge: allergy rule %d has trait kind %d and value %d", i, _allergyRuleTraitKindCodes[i], _allergyRuleTraitValues[i]);
+		debugC(4, MohawkEngine_Zoombini::kDebugPage02, "bridge: allergy rule %d has trait kind %d and value %d",
+			   i, _allergyRuleTraitKindCodes[i], _allergyRuleTraitVals[i]);
 }
 
 int16 ZoombiniPuzzleBridge::bridgeLaneToIdx(BridgeLane lane) {
@@ -705,16 +705,16 @@ bool ZoombiniPuzzleBridge::testTraitMatch(const ZmbTrait &trait, BridgeLane targ
 
 	bool anyMatch = false;
 	for (byte i = 0; i < _allergyRuleEntryCount; i++) {
-		const byte kindCode = _allergyRuleTraitKindCodes[i];
-		const bool validKind = 1 <= kindCode && kindCode <= 4;
-		const int kindIdx = static_cast<int>(kindCode) - 1;
-		byte traitValue;
+		const byte traitKindNum = _allergyRuleTraitKindCodes[i];
+		const bool validKind = 1 <= traitKindNum && traitKindNum <= 4;
+		const int traitKindIdx = static_cast<int>(traitKindNum) - 1;
+		byte traitVal;
 		if (validKind)
-			traitValue = trait.getTraitValue(ZmbTrait::traitKindFromIndex(kindIdx));
+			traitVal = trait.getTraitVal(ZmbTrait::traitKindFromIdx(traitKindIdx));
 		else
-			traitValue = 0;
+			traitVal = 0;
 
-		if (traitValue == _allergyRuleTraitValues[i])
+		if (traitVal == _allergyRuleTraitVals[i])
 			anyMatch = true;
 	}
 

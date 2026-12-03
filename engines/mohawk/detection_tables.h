@@ -1178,7 +1178,7 @@ static const MohawkGameDescription gameDescriptions[] = {
 			"zoombini",
 			"v1.11KR",
 			AD_ENTRY2s("DATA/ZOOMBINI.MHK", "1f243bf988a37f3a701005d587c8f77b", 23991375,
-					   "setup/data1/data32/Zoombi32.exe", "982cc9c63a4199a9f26acbcbc0743a4d", 647168),
+					   "setup/data1.cab", "8c6d5b1d939b310643e275573c9eb3ef", 1317324),
 			Common::KO_KOR,
 			Common::kPlatformWindows,
 			ADGF_NO_FLAGS,

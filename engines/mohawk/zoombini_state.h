@@ -334,6 +334,14 @@ struct ZmbXferRouteInfo {
 	const char *routeName;
 };
 
+/**
+ * A Zoombini's four traits in hair, eyes, nose, and feet order.
+ *
+ * Use traitKindIdx for a zero-based category index (0-3) in @ref TraitKind and operator[].
+ * Use traitKindNum for a one-based category number (1-4) in puzzle data.
+ * Convert a valid traitKindNum to a traitKindIdx by subtracting one.
+ * A traitVal selects the appearance within that category.
+ */
 struct ZmbTrait {
 	/** Sentinel returned when one of the four trait slots is empty. */
 	static constexpr int16 SNOID_INCOMPLETE = -1;
@@ -437,7 +445,7 @@ struct ZmbTrait {
 	 * Get a trait value by its zero-based category.
 	 * @param kind TraitKind (hair/eyes/nose/feet).
 	 */
-	byte getTraitValue(TraitKind kind) const {
+	byte getTraitVal(TraitKind kind) const {
 		switch (kind) {
 		case kTraitHair:
 			return _hair;
@@ -448,17 +456,17 @@ struct ZmbTrait {
 		case kTraitFeet:
 			return _feet;
 		default:
-			error("ZmbTrait::getTraitValue: invalid kind %d", static_cast<int>(kind));
+			error("ZmbTrait::getTraitVal: invalid kind %d", static_cast<int>(kind));
 			return TRAIT_NONE;
 		}
 	}
 
 	/**
-	 * Access a trait byte by its zero-based category in save-file order.
-	 * @param index  0=hair, 1=eyes, 2=nose, 3=feet.
+	 * Access a trait byte by its category in save-file order.
+	 * @param traitKindIdx Zero-based category (0-3).
 	 */
-	byte &operator[](int index) {
-		switch (index) {
+	byte &operator[](int traitKindIdx) {
+		switch (traitKindIdx) {
 		case kTraitHair:
 			return _hair;
 		case kTraitEyes:
@@ -468,17 +476,17 @@ struct ZmbTrait {
 		case kTraitFeet:
 			return _feet;
 		default:
-			error("ZmbTrait::operator[]: invalid index %d", index);
+			error("ZmbTrait::operator[]: invalid index %d", traitKindIdx);
 			return _hair; // Must not arrive here
 		}
 	}
 
 	/**
-	 * Access a trait byte by its zero-based category in save-file order.
-	 * @param index  0=hair, 1=eyes, 2=nose, 3=feet.
+	 * Access a trait byte by its category in save-file order.
+	 * @param traitKindIdx Zero-based category (0-3).
 	 */
-	const byte &operator[](int index) const {
-		return const_cast<ZmbTrait *>(this)->operator[](index);
+	const byte &operator[](int traitKindIdx) const {
+		return const_cast<ZmbTrait *>(this)->operator[](traitKindIdx);
 	}
 
 	/**
@@ -502,39 +510,56 @@ struct ZmbTrait {
 
 	/**
 	 * Convert a zero-based trait index to its category.
-	 * @param index Zero-based index in hair/eyes/nose/feet order.
+	 * @param traitKindIdx Category index in hair, eyes, nose, and feet order (0-3).
 	 */
-	static TraitKind traitKindFromIndex(int index) {
-		if (0 <= index && index < 4)
-			return static_cast<TraitKind>(index);
-		error("ZmbTrait::getTraitKindIndex: invalid index %d", index);
+	static TraitKind traitKindFromIdx(int traitKindIdx) {
+		if (0 <= traitKindIdx && traitKindIdx < 4)
+			return static_cast<TraitKind>(traitKindIdx);
+		error("ZmbTrait::traitKindFromIdx: invalid index %d", traitKindIdx);
 		return kTraitHair;
 	}
 
 	/**
-	 * Get human-readable trait value name.
-	 * @param kind      TraitKind (hair/eyes/nose/feet).
-	 * @param value     1-5 trait value.
+	 * Match a debugger argument to a trait category, ignoring case.
+	 * @param name Non-null name of the category to match.
+	 * @param kind Receives the category when the name matches.
+	 * @return Whether the name identifies a trait category.
 	 */
-	static const char *debugTraitValueName(TraitKind kind, int value) {
+	static bool parseDebugTraitKind(const char *name, TraitKind &kind) {
+		for (int traitKindIdx = kTraitHair; traitKindIdx <= kTraitFeet; traitKindIdx++) {
+			const TraitKind candidate = traitKindFromIdx(traitKindIdx);
+			if (scumm_stricmp(name, debugTraitKindName(candidate)) == 0) {
+				kind = candidate;
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Get human-readable trait value name.
+	 * @param kind Trait category in hair, eyes, nose, and feet order.
+	 * @param traitVal Appearance within that category (1-5).
+	 */
+	static const char *debugTraitValName(TraitKind kind, int traitVal) {
 		static const char *kZoombiniTraitNames[4][5] = {
 			{"Spikey", "Ponytail", "Flattop", "Balding", "GreenCap"},
 			{"NormalEyed", "Cyclops", "SleepyEyed", "Glasses", "Sunglasses"},
 			{"Green", "Yellow", "Red", "Purple", "Blue"},
 			{"Sneakers", "Skates", "Spring", "Wheels", "Propeller"}};
-		const byte traitIndex = static_cast<byte>(kind);
-		if (traitIndex < 4 && 1 <= value && value <= 5)
-			return kZoombiniTraitNames[traitIndex][value - 1];
+		const byte traitKindIdx = static_cast<byte>(kind);
+		if (traitKindIdx < 4 && 1 <= traitVal && traitVal <= 5)
+			return kZoombiniTraitNames[traitKindIdx][traitVal - 1];
 		return "?";
 	}
 
 	/** Get human-readable trait value names in hair/eyes/nose/feet order. */
 	Common::String toStr() const {
 		return Common::String::format("%s, %s, %s, %s",
-									  debugTraitValueName(kTraitHair, _hair),
-									  debugTraitValueName(kTraitEyes, _eyes),
-									  debugTraitValueName(kTraitNose, _nose),
-									  debugTraitValueName(kTraitFeet, _feet));
+									  debugTraitValName(kTraitHair, _hair),
+									  debugTraitValName(kTraitEyes, _eyes),
+									  debugTraitValName(kTraitNose, _nose),
+									  debugTraitValName(kTraitFeet, _feet));
 	}
 };
 
@@ -1094,10 +1119,10 @@ private:
 	 * (v1.0BR) 0x0007
 	 * (v1.1US) 0x0007
 	 * (v2.0TLC) 0x0007
-	 * Cursor Visible Flag.
-	 * Runtime global: toggled by Ctrl+H
+	 * Hide the cursor while dragging a Zoombini when nonzero.
+	 * Toggled by Ctrl+H or Backspace.
 	 */
-	byte _flagCursorVisible = 1;
+	byte _flagHideCursorDuringDrag = 1;
 	/**
 	 * (v1.0BR) 0x0008
 	 * (v1.1US) 0x0008
@@ -1139,8 +1164,8 @@ public:
 	void setBgmEnabled(bool enabled) { _flagBgmEnable = enabled ? 1 : 0; }
 	bool getStickyMouseEnabled() const { return _flagStickyMouseEnable != 0; }
 	void setStickyMouseEnabled(bool enabled) { _flagStickyMouseEnable = enabled ? 1 : 0; }
-	bool getCursorVisible() const { return _flagCursorVisible != 0; }
-	void setCursorVisible(bool visible) { _flagCursorVisible = visible ? 1 : 0; }
+	bool getCursorVisible() const { return _flagHideCursorDuringDrag == 0; }
+	void setCursorVisible(bool visible) { _flagHideCursorDuringDrag = visible ? 0 : 1; }
 	bool getDebugEnabled() const { return _flagDebug != 0; }
 	void setDebugEnabled(bool enabled) { _flagDebug = enabled ? 1 : 0; }
 	bool getAutoStickyMouseEnabled() const { return _flagAutoStickyMouse != 0; }
@@ -1156,11 +1181,11 @@ public:
 	 * (v1.1US)  0x000C-0x000F
 	 * Fleens trait value rotations in v1.x.
 	 * The Fleens setup adds the matching value in this array to each Zoombini trait modulo five.
-	 * Difficulty levels 2 and 4 regenerate the values; levels 1 and 3 preserve them.
+	 * Puzzle Levels 2 and 4 regenerate the values. Levels 1 and 3 preserve them.
 	 * These bytes are serialized state, not runtime-only page data.
-	 * TLC stores the corresponding state in @ref _v2FleensTraitValueRotations.
+	 * TLC stores the corresponding state in @ref _v2FleensTraitValRotations.
 	 */
-	byte _v1FleensTraitValueRotations[4] = {0, 0, 0, 0};
+	byte _v1FleensTraitValRotations[4] = {0, 0, 0, 0};
 	/**
 	 * (v2.0TLC) 0x000C-0x000D
 	 * Transition-disable flag. This field has no v1.x equivalent.
@@ -1177,9 +1202,9 @@ public:
 	 * Fleens trait value rotations in TLC.
 	 * The Fleens setup adds the matching value in this array to each Zoombini trait modulo five.
 	 * A zero first byte means that the table has not been initialized.
-	 * Difficulty levels 2 and 4 regenerate the values; levels 1 and 3 preserve them.
+	 * Puzzle Levels 2 and 4 regenerate the values. Levels 1 and 3 preserve them.
 	 */
-	byte _v2FleensTraitValueRotations[4] = {0, 0, 0, 0};
+	byte _v2FleensTraitValRotations[4] = {0, 0, 0, 0};
 	/**
 	 * (v1.0BR)  0x0010-0x0013
 	 * (v1.1US)  0x0010-0x0013
@@ -1495,10 +1520,16 @@ public:
 	bool hasLoadableCurrentPage() const { return isLoadablePage(_currentPage); }
 	/** Return whether the TLC previous-page sentinel or page value is valid. */
 	bool hasValidV2PreviousPage() const { return _v2PreviousPage == ZmbDestPageKind::kUnk_00 || isLoadablePage(_v2PreviousPage); }
-	/** Return whether bounded scalar fields and generation bookkeeping are valid. */
-	bool hasValidSerializedScalars() const;
-	/** Normalize bounded scalar fields and generation bookkeeping for loading. */
-	void recoverSerializedScalars();
+	/**
+	 * Return whether bounded scalar fields and generation bookkeeping are valid.
+	 * @param format Format used to read this state, which selects the Fleens tables.
+	 */
+	bool hasValidSerializedScalars(ZmbSaveFormat format) const;
+	/**
+	 * Normalize bounded scalar fields and generation bookkeeping for loading.
+	 * @param format Format used to read this state, which selects the Fleens tables.
+	 */
+	void recoverSerializedScalars(ZmbSaveFormat format);
 	/** Return whether RodMap can convert persisted progress values to shape frames. */
 	bool hasValidRodMapProgress() const;
 	/** Normalize contradictory RodMap progress values to a bounded route level. */
@@ -1509,7 +1540,7 @@ public:
 	 * @param pageType The runtime page type being entered.
 	 */
 	void setCurrentPageType(ZoombiniPageType pageType);
-	/** Set the completion bit for a route at its zero-based difficulty level. */
+	/** Set the completion bit for a route at its zero-based Route Level. */
 	void setRouteCompletionFlag(ZmbRouteId routeId, int16 routeLevel);
 	/** Record the selected transfer's puzzle progress and required shelter discoveries. */
 	void markDebugXferProgress(const ZmbXferRouteInfo &routeInfo);
@@ -1617,7 +1648,7 @@ public:
 	/**
 	 * ScummVM-only runtime marker for serialized-state changes not reflected in a save file.
 	 * Gameplay, new-game setup, post-load conversion, and debugger state writes can set it.
-	 * Debugger-specific save confirmation is tracked separately by @ref ZoombiniGameState::_debugStateMutationFlag.
+	 * Debugger-specific save confirmation is tracked separately by @ref ZoombiniGameState::_debugStateMutatedSaveSoftBlockFlag.
 	 * This marker is never serialized.
 	 */
 	bool _isDirty = false;
@@ -1910,7 +1941,7 @@ public:
 		kPuzzlePack,
 		/** The current route is outside 0..18 or Town development is outside 0..6. */
 		kProgressFields,
-		/** A route difficulty level is outside the serialized range 0..3. */
+		/** A Route Level is outside the serialized range 0..3. */
 		kRouteLevel,
 		/** A level-zero route has progress values that cannot select valid RodMap shape frames. */
 		kRodMapProgress,
@@ -2086,8 +2117,21 @@ public:
 	void loadRoster();
 	/** Persist the in-memory roster file using the active target's native platform. */
 	bool saveRoster();
-	/** Load one game state by roster slot. */
-	bool loadGame(int slot);
+	/** Outcome of loading a game from the save roster. */
+	enum class LoadGameResult {
+		/** The selected game was loaded. */
+		kSuccess,
+		/** The player declined to continue after a format warning. */
+		kCancelled,
+		/** The selected slot has no save file. */
+		kMissingFile,
+		/** The file has an invalid format or contains invalid state data. */
+		kInvalidFile,
+		/** The slot or its file could not be accessed. */
+		kFailed
+	};
+	/** Load the zero-based roster slot and apply its settings on success. */
+	LoadGameResult loadGame(int slot);
 	/** Save the current game state to an existing slot. */
 	bool saveGame(int slot);
 	/**
@@ -2105,18 +2149,25 @@ public:
 	bool renameGame(int slot, const Common::U32String &saveName);
 	/** Move one save entry to an adjacent roster slot. */
 	bool moveGame(int slot, int destSlot);
-	/** Return whether the most recent load operation was cancelled by the user. */
-	bool wasLastLoadCancelled() const { return _lastLoadCancelledFlag; }
-	/** Mark the game state changed by a debugger command. */
-	void markDebugStateMutation();
+	/**
+	 * Apply a soft block by requiring user confirmation before saving.
+	 * Mark the Journey state dirty and show an OSD warning that saving may corrupt the file.
+	 */
+	void markDebugStateMutatedSaveSoftBlock();
 	/** Clear the debugger-specific save-confirmation flag for the current state. */
-	void clearDebugStateMutation() { _debugStateMutationFlag = false; }
-	/** Mark a debugger-created state that cannot be represented safely in a save file. */
-	void markUnsafeSyntheticDebugState();
-	/** Return whether saving a debugger-modified state requires confirmation. */
-	bool requiresSaveConfirmationForDebugStateMutation() const { return _debugStateMutationFlag; }
-	/** Return whether saving is blocked by a debugger-created synthetic state. */
-	bool hasUnsafeSyntheticDebugState() const { return _debugUnsafeSyntheticStateFlag; }
+	void clearDebugStateMutatedSaveSoftBlock() { _debugStateMutatedSaveSoftBlockFlag = false; }
+	/**
+	 * Apply a hard block to prevent saving a synthetic debug state,
+	 * which cannot be represented safely in a save file.
+	 */
+	void markDebugStateMutatedSaveHardBlock();
+	/**
+	 * Return whether the player must confirm before opening the save dialog for a debugger-modified Journey.
+	 * A hard block reported by @ref ZoombiniGameState::hasDebugStateMutatedSaveHardBlock() takes precedence.
+	 */
+	bool hasDebugStateMutatedSaveSoftBlock() const { return _debugStateMutatedSaveSoftBlockFlag; }
+	/** Return whether a synthetic state blocks saving even with user confirmation. */
+	bool hasDebugStateMutatedSaveHardBlock() const { return _debugStateMutatedSaveHardBlockFlag; }
 	/** Delete one roster entry, shift later entries, and remove its file. */
 	bool deleteGameAndShiftRoster(int slot);
 
@@ -2275,22 +2326,22 @@ public:
 	bool advanceRouteLevel(ZmbRouteId routeId);
 
 	/**
-	 * Set a route's player-facing difficulty level for debugger state control.
+	 * Set the player-facing Route Level for debugger state control.
 	 *
 	 * Increasing the level uses @ref advanceRouteLevel() for each step so the
 	 * normal advancement cleanup is retained. A level change resets the
 	 * persisted perfect counter because that progress belongs to the old level.
 	 * Route-path completion and perfect-clear flags are rebuilt so every lower
-	 * difficulty is complete and the selected difficulty has not been played.
+	 * level is complete and the selected level is ready to play.
 	 * When lowering, memorials at or above the target level are removed. Missing
 	 * prerequisite memorials below the target are added with the current date.
 	 * A debugger level change is not a puzzle departure, so its one-shot
 	 * departure marker is cleared before returning.
 	 * @param routeId The zero-based route to update.
-	 * @param puzzleLevel The player-facing difficulty level, from 1 through 4.
+	 * @param routeLevel The one-based Route Level, from 1 through 4.
 	 * @return True when the arguments are valid, otherwise false.
 	 */
-	bool setRouteDifficultyLevel(ZmbRouteId routeId, int16 puzzleLevel);
+	bool setRouteLevel(ZmbRouteId routeId, int16 routeLevel);
 
 	/**
 	 * Record a first-clear memorial for a completed route level.
@@ -2365,7 +2416,7 @@ public:
 	 * Read and cleared during BC1, BC2, and Town page initialization.
 	 */
 	uint16 _lastPageBeforeContainer = 0;
-	/** Return whether RodMap practice mode has a selected difficulty. */
+	/** Return whether RodMap has a selected Practice Puzzle Level. */
 	bool inPracticeMode() const { return _practiceLevel != 0; }
 	/** Return the state used by the active gameplay session. */
 	ZmbStateFile &getCurrentState() { return _practiceModeActive ? _practiceState : _journeyState; }
@@ -2380,13 +2431,13 @@ public:
 	bool hasRoutePerfectClearCounters() const;
 
 	/**
-	 * "Perfect streak" flag.
+	 * Whether the current Journey route is still eligible for a perfect clear.
 	 * Set to true when entering the first puzzle of a route (Bridge/Ferry/Fleens/Caves).
 	 * Cleared to false when any snoid is lost (non-occupied) at a puzzle.
 	 * Checked at container puzzles for route level advancement.
-	 * Runtime only; not serialized.
+	 * This flag is runtime-only.
 	 */
-	bool _perfectStreakFlag = false;
+	bool _perfectRouteClearFlag = false;
 
 	/**
 	 * Set when a route level advances.
@@ -2459,8 +2510,8 @@ public:
 	void setDebugEnabled(bool enabled) { _journeyState.setDebugEnabled(enabled); }
 	/** Return the generated-Zoombini count from the journey state. */
 	int16 getGeneratedZoombiniCount() const { return _journeyState._zmbGeneratedCount; }
-	/** Return whether the in-game cursor is visible. */
-	bool isCursorVisible() { return _flagCursorVisible; }
+	/** Return whether the cursor stays visible while dragging a Zoombini. */
+	bool isCursorVisible() const { return getCurrentState().getCursorVisible(); }
 	/** Set the global sound-enabled option and optionally show its page notification. */
 	void setEnableSound(bool val, bool showNoti = true);
 	/** Set the global music-enabled option and optionally show its page notification. */
@@ -2483,7 +2534,7 @@ public:
 	void setEnableHelpAudio(bool val, bool showNoti = true);
 	/** Set the reduced-action option. */
 	void setLessActionEnabled(bool val);
-	/** Set visibility of the in-game cursor. */
+	/** Set whether the cursor stays visible while dragging a Zoombini. */
 	void setCursorVisible(bool val);
 	/** Toggle sound effects and return the new value. */
 	bool toggleSound(bool showNoti = true) {
@@ -2525,7 +2576,7 @@ public:
 		setLessActionEnabled(!isLessActionEnabled());
 		return isLessActionEnabled();
 	}
-	/** Toggle cursor visibility and return the new value. */
+	/** Toggle cursor visibility during a Zoombini drag and return the new value. */
 	bool toggleCursorVisibility() {
 		setCursorVisible(!isCursorVisible());
 		return isCursorVisible();
@@ -2534,7 +2585,7 @@ public:
 	/** Current serialized save roster. */
 	ZmbRosterFile _r;
 
-	/** Selected practice difficulty, retained on rodmap between practice sessions, or zero in journey mode. */
+	/** Selected Practice Puzzle Level, retained on RodMap between sessions, or zero in Journey. */
 	uint16 _practiceLevel = 0;
 	/**
 	 * Runtime flags indexed by canonical STRL name ID, from 0 through 624.
@@ -2650,10 +2701,10 @@ private:
 	static void limitShelterSnoidsInPack(ZmbStateActivePack &pack, int16 maximumCount);
 	/** Limit occupied entries in a pack while preserving unoccupied entries. */
 	static void limitOccupiedSnoidsInPack(ZmbStateActivePack &pack, int16 maximumCount);
-	/** Normalize a parsed state file into a validated, loadable state. */
-	static bool recoverState(ZmbStateFile &state);
-	/** Validate untrusted state and populate the save-management location summary. */
-	static bool summarizeState(const ZmbStateFile &state, ZoombiniSaveSummary &summary);
+	/** Normalize a state parsed using the given save format into a validated, loadable state. */
+	static bool recoverState(ZmbStateFile &state, ZmbSaveFormat format);
+	/** Validate state parsed using the given save format and populate its save-management location summary. */
+	static bool summarizeState(const ZmbStateFile &state, ZmbSaveFormat format, ZoombiniSaveSummary &summary);
 	/** Compact occupied active-pack entries toward the front of the pack. */
 	static void compactActivePack(ZmbStateActivePack &pack);
 	/** Return whether a filename is already present in a case-insensitive list. */
@@ -2679,16 +2730,20 @@ private:
 	/** Whether the first-launch notification has not yet been consumed. */
 	bool _isFirstLaunch = true;
 
-	/** Volatile runtime flag, not stored in save file. */
-	bool _flagCursorVisible = true;
-	/** Whether a debugger state write requires confirmation before saving. */
-	bool _debugStateMutationFlag = false;
-	/** Whether the live debugger state cannot be serialized as a coherent game. */
-	bool _debugUnsafeSyntheticStateFlag = false;
+	// Volatile runtime flag, not stored in save file.
+	/**
+	 * Runtime save soft-block flag.
+	 * If this is set, users are requested to confirm before saving a debugger-modified Journey state.
+	 */
+	bool _debugStateMutatedSaveSoftBlockFlag = false;
+	/**
+	 * Runtime save hard-block flag.
+	 * The debug feature made save state incosistent, unsafe to be saved.
+	 * If this is set, users are declined to save current state.
+	 */
+	bool _debugStateMutatedSaveHardBlockFlag = false;
 	/** Whether the current state has completed initial loading. */
 	bool _gameStateReadyFlag = false;
-	/** Whether the most recent load dialog was cancelled. */
-	bool _lastLoadCancelledFlag = false;
 	/** Whether a save prompt is pending before quit. */
 	bool _saveBeforeQuitPending = false;
 	/** Whether the next load should suppress save-before-quit marking. */
@@ -2713,8 +2768,8 @@ private:
 	/** Build the target-scoped roster filename. */
 	Common::String getRosterFilename() const;
 
-	/** Load one target-scoped save state. */
-	bool loadState(int slot);
+	/** Read the target-scoped save for a zero-based roster slot and replace the journey on success. */
+	LoadGameResult loadState(int slot);
 	/** Save one target-scoped save state. */
 	bool saveState(int slot);
 };

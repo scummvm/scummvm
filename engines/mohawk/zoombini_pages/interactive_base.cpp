@@ -26,6 +26,7 @@
 #include "mohawk/zoombini.h"
 #include "mohawk/zoombini_graphics.h"
 #include "mohawk/zoombini_pages/interactive_base.h"
+#include "mohawk/zoombini_pages/shelter_base.h"
 #include "mohawk/zoombini_random.h"
 #include "mohawk/zoombini_sound.h"
 #include "mohawk/zoombini_state.h"
@@ -105,7 +106,7 @@ ZmbEventHandleResult ZoombiniInteractive::onKeyDown(const Common::KeyState &kbd,
 		return ZmbEventHandleResult::kConsumed;
 	}
 	// Sticky Mouse (CTRL-J)
-	// Is Ctrl+K in v1.0JP, where Ctrl+J switches language into Japanese.
+	// (v1.0JP only: CTRL-K)
 	if (relInfo.isShortcut(ZmbReleaseInfo::ShortcutKind::kStickyMouse, kbd)) {
 		_vm->_state->toggleStickyMouse();
 		return ZmbEventHandleResult::kConsumed;
@@ -121,6 +122,8 @@ ZmbEventHandleResult ZoombiniInteractive::onKeyDown(const Common::KeyState &kbd,
 		case Common::KEYCODE_f:
 			_vm->requestLanguageSwitch(Common::FR_FRA);
 			break;
+		case Common::KEYCODE_RETURN:
+		case Common::KEYCODE_KP_ENTER:
 		case Common::KEYCODE_j:
 			_vm->requestLanguageSwitch(Common::JA_JPN);
 			break;
@@ -139,6 +142,22 @@ ZmbEventHandleResult ZoombiniInteractive::onKeyDown(const Common::KeyState &kbd,
 		_vm->openSaveDialog();
 		return ZmbEventHandleResult::kConsumed;
 	}
+	// Toggle Cursor Visibility During Drag (CTRL-H or Backspace), including platform-specific aliases.
+	if (relInfo.isShortcut(ZmbReleaseInfo::ShortcutKind::kCursorVisibility, kbd)) {
+		_vm->_state->toggleCursorVisibility();
+		return ZmbEventHandleResult::kConsumed;
+	}
+	// (v1.0JP only) Toggle Japanese/Latin Name Generation (CTRL-M or Return), including platform-specific Enter aliases.
+	if (relInfo.isShortcut(ZmbReleaseInfo::ShortcutKind::kNameGeneration, kbd)) {
+		if (_vm->_text->getNameGenMode() == ZoombiniText::NameGenMode::kJapanese) {
+			_vm->_text->setNameGenMode(ZoombiniText::NameGenMode::kLatin);
+			showNotiBoxLong(ZoombiniText::kNotiBoxEnglishNames);
+		} else {
+			_vm->_text->setNameGenMode(ZoombiniText::NameGenMode::kJapanese);
+			showNotiBoxLong(ZoombiniText::kNotiBoxJapaneseNames);
+		}
+		return ZmbEventHandleResult::kConsumed;
+	}
 
 	if (kbd.hasFlags(Common::KBD_CTRL)) {
 		switch (kbd.keycode) {
@@ -148,19 +167,6 @@ ZmbEventHandleResult ZoombiniInteractive::onKeyDown(const Common::KeyState &kbd,
 		case Common::KEYCODE_n: // New Game (CTRL-N)
 			_vm->_state->startNewGame(true);
 			return ZmbEventHandleResult::kConsumed;
-		case Common::KEYCODE_m: // Switch name generation between Japanese/Latin (CTRL-M, v1.0JP only)
-			if (relInfo.isFamily(ZmbReleaseInfo::Family::kEuropeV1x, Common::JA_JPN)) {
-				ZoombiniText::NameGenMode mode = ZoombiniText::NameGenMode::kJapanese;
-				if (_vm->_text->getNameGenMode() == ZoombiniText::NameGenMode::kJapanese)
-					mode = ZoombiniText::NameGenMode::kLatin;
-				_vm->_text->setNameGenMode(mode);
-				if (mode == ZoombiniText::NameGenMode::kJapanese)
-					showNotiBoxLong(ZoombiniText::kNotiBoxJapaneseNames);
-				else
-					showNotiBoxLong(ZoombiniText::kNotiBoxEnglishNames);
-				return ZmbEventHandleResult::kConsumed;
-			}
-			break;
 		case Common::KEYCODE_q: // Quit (CTRL-Q)
 			_vm->queueQuitEvent();
 			return ZmbEventHandleResult::kConsumed;
@@ -184,9 +190,6 @@ ZmbEventHandleResult ZoombiniInteractive::onKeyDown(const Common::KeyState &kbd,
 			break;
 		case Common::KEYCODE_g: // Less/More Action (CTRL-G)
 			_vm->_state->toggleLessMoreAction();
-			return ZmbEventHandleResult::kConsumed;
-		case Common::KEYCODE_h: // Hide/Show Cursor (CTRL-H)
-			_vm->_state->toggleCursorVisibility();
 			return ZmbEventHandleResult::kConsumed;
 		default:
 			break;
@@ -679,7 +682,7 @@ void ZoombiniInteractive::executeDeparture() {
 }
 
 void ZoombiniInteractive::routeNonOccupiedToRestingPack() {
-	// Handle per-puzzle level flags, non-occupied Snoid routing, perfect streak tracking, and route level advancement.
+	// Handle per-puzzle level flags, non-occupied Snoid routing, perfect route clears, and Route Level advancement.
 	ZmbStateFile &f = _vm->_state->getCurrentState();
 	ZmbDestPageKind currentDiPage = f._currentPage;
 
@@ -706,8 +709,11 @@ void ZoombiniInteractive::routeNonOccupiedToRestingPack() {
 	// Set per-puzzle level flag (low nibble).
 	uint16 routeLevel = f._routeLevels[routeIdx - 1];
 	byte levelBitmask = static_cast<byte>(1 << (routeLevel & 3));
-	// The first three bytes hold a dummy byte and the perfect-streak flag;
-	// puzzle slots [3..14] correspond to DI pages 7..18.
+	// Saved byte layout of _pageLevelFlags (15 bytes).
+	// Byte index | 0       | 1-2                      |  3  4  5  6  7  8  9 10 11 12 13 14
+	// Role       | Padding | Perfect route clear flag | Per-puzzle level flags
+	// DI page    | -       | -                        |  7  8  9 10 11 12 13 14 15 16 17 18
+	// The puzzle bytes start at index 3, so the index is (DI page - 7) + 3.
 	f._pageLevelFlags[static_cast<int16>(currentDiPage) - 4] |= levelBitmask;
 
 	// Count non-occupied snoids in active pack.
@@ -721,12 +727,12 @@ void ZoombiniInteractive::routeNonOccupiedToRestingPack() {
 
 	if (0 < nonOccupiedCount) {
 		// ---------------------------------------------------------------
-		// Clear the perfect streak when Snoids were lost or marked non-occupied by RodMap confirmation.
+		// Unset the perfectRouteClearFlag when Snoids were lost or marked non-occupied by RodMap confirmation.
 		// Route the non-occupied Snoids to their resting packs.
 		// This routing depends on a valid route, not on whether the page is a container puzzle.
 		// Non-container puzzles must also return lost Snoids to the route's resting pack.
 		// ---------------------------------------------------------------
-		_vm->_state->_perfectStreakFlag = false;
+		_vm->_state->_perfectRouteClearFlag = false;
 
 		{
 			// Determine destination pack based on route.
@@ -734,6 +740,7 @@ void ZoombiniInteractive::routeNonOccupiedToRestingPack() {
 			// Returning non-occupied Snoids cross a shelter arrival boundary, so
 			// this is the only route-side update to the logical BC1/BC2 counts.
 			ZmbStateActivePack *destPack = nullptr;
+			ZmbStateStoredChunk *destStoredChunk = nullptr;
 			switch (static_cast<ZmbRouteId>(routeIdx - 1)) {
 			case ZmbRouteId::kBigBadHungry:
 				destPack = &f._zmbPackIsle;
@@ -741,10 +748,12 @@ void ZoombiniInteractive::routeNonOccupiedToRestingPack() {
 			case ZmbRouteId::kWhosBayou:
 			case ZmbRouteId::kDeepDarkForest:
 				destPack = &f._zmbPackBC1;
+				destStoredChunk = &f._storedChunkBC1;
 				f._zmbStoredBC1Count += nonOccupiedCount;
 				break;
 			case ZmbRouteId::kMontDespair:
 				destPack = &f._zmbPackBC2;
+				destStoredChunk = &f._storedChunkBC2;
 				f._zmbStoredBC2Count += nonOccupiedCount;
 				break;
 			default:
@@ -760,6 +769,8 @@ void ZoombiniInteractive::routeNonOccupiedToRestingPack() {
 					}
 				}
 			}
+			if (destStoredChunk)
+				ZoombiniShelterBasecamp::makeRoomForReturningParty(_vm, *destPack, *destStoredChunk, nonOccupiedCount);
 			destPack->setSkipUnoccupiedEntries(false);
 			destPack->setSkipOccupiedEntries(false);
 
@@ -800,9 +811,9 @@ void ZoombiniInteractive::routeNonOccupiedToRestingPack() {
 			// Remove non-occupied entries from active pack.
 			f._zmbPackActive.removeEntriesFromBack(nonOccupiedCount);
 		}
-	} else if (_vm->_state->_perfectStreakFlag) {
+	} else if (_vm->_state->_perfectRouteClearFlag) {
 		// ---------------------------------------------------------------
-		// All snoids survived AND perfect streak intact.
+		// All Snoids survived from the start of this route through the current puzzle.
 		// Every puzzle in the route receives the perfect-clear high-nibble flag.
 		// Only memorial creation and route-level advancement are restricted to container puzzles.
 		// ---------------------------------------------------------------

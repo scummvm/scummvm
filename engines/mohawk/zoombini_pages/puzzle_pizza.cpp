@@ -538,8 +538,10 @@ bool ZoombiniPuzzlePizza::runBuiltinDebugAction(BuiltinDebugAction action, Commo
 		// This branch retains the authored SCRB field without parsing that resource.
 		const ZmbResource debugResource(ZmbResource::kPage, kResScrb0017_DebugRunner);
 		feature->setScrbId(debugResource._id);
+		const Common::String msgStr = Common::String::format("Set Ftr id  %u with bogus script  %d", _nextDynamicFeatureId, debugResource._id);
 		_nextDynamicFeatureId += 1;
-		output = "Registered Pizza debug runner with SCRB 17.\n";
+		showBuiltinDebugText(msgStr, BuiltinDebugInputMode::kWait);
+		output = msgStr + '\n';
 		return false;
 	}
 	if (action == BuiltinDebugAction::kState) {
@@ -2226,8 +2228,12 @@ void ZoombiniPuzzlePizza::handleSubmit() {
 	// Clear the machine buttons for the next order while the submitted meal is delivered.
 	for (int16 i = 0; i < ARRAYSIZE(_selectedMealToppings); i++) {
 		_selectedMealToppings[i] = false;
-		if (_toppingButtonFeatures[i])
-			loadScrbOntoFeature(_toppingButtonFeatures[i], getToppingButtonScrbId(i, false));
+		if (_toppingButtonFeatures[i]) {
+			ZmbFeature *button = _toppingButtonFeatures[i];
+			loadScrbOntoFeature(button, getToppingButtonScrbId(i, false));
+			// Pizza-Produce SFX takes precedence over the reset buttons' first-frame sounds.
+			button->setLastSoundedFrameIdx(0);
+		}
 	}
 }
 
@@ -2273,8 +2279,8 @@ void ZoombiniPuzzlePizza::handleZmbExitEvent(ZmbFeature *feature, int16 eventCod
 		// Play snoid SCRS for trait reveal
 		if (_postmanSnoid) {
 			_postmanSnoid->setFrameInterval(6);
-			const int16 traitIdx = getTraitIndexForOrder(0);
-			const int16 scrsId = static_cast<int16>(kResScrs13000_CarryBase + traitIdx);
+			const int16 feetVariantOffset = getTraitIndexForOrder(0);
+			const int16 scrsId = static_cast<int16>(kResScrs13000_CarryBase + feetVariantOffset);
 			startSnoidScrs(_postmanSnoid, ZmbResource(ZmbResource::kPage, scrsId), ZmbScrsCompletionMode::kReturnToIdle);
 		}
 		break;
@@ -2285,20 +2291,20 @@ void ZoombiniPuzzlePizza::handleZmbExitEvent(ZmbFeature *feature, int16 eventCod
 		// Determine active order line for this delivery
 		_machinePhase = kPhaseNone;
 
-		int16 traitIdx = getTraitIndexForOrder(0);
+		int16 feetVariantOffset = getTraitIndexForOrder(0);
 
 		// Select the first active order line.
 		int16 scrsId = 0;
 		int16 overlayScrbId = 0;
 		if (_trollOrderStates[TrollOrderLine::kArno00] == TrollOrderState::kActive01) {
-			scrsId = kResScrs13005_DeliveryBase + traitIdx;
-			overlayScrbId = kResScrb12001_ToppingOverlayBase + traitIdx;
+			scrsId = kResScrs13005_DeliveryBase + feetVariantOffset;
+			overlayScrbId = kResScrb12001_ToppingOverlayBase + feetVariantOffset;
 		} else if (_trollOrderStates[TrollOrderLine::kWilla01] == TrollOrderState::kActive01) {
-			scrsId = kResScrs13010_DeliveryBase + traitIdx;
-			overlayScrbId = kResScrb12006_ToppingOverlayBase + traitIdx;
+			scrsId = kResScrs13010_DeliveryBase + feetVariantOffset;
+			overlayScrbId = kResScrb12006_ToppingOverlayBase + feetVariantOffset;
 		} else {
-			scrsId = kResScrs13015_DeliveryBase + traitIdx;
-			overlayScrbId = kResScrb12011_ToppingOverlayBase + traitIdx;
+			scrsId = kResScrs13015_DeliveryBase + feetVariantOffset;
+			overlayScrbId = kResScrb12011_ToppingOverlayBase + feetVariantOffset;
 		}
 
 		// Play exit SCRS on the Postman.

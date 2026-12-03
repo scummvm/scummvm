@@ -119,7 +119,7 @@ protected:
 	/**
 	 * Build the trait toll table and select the winning combination.
 	 *
-	 * Fill @ref ZoombiniPuzzleBridge::_allergyRuleTraitKindCodes and @ref ZoombiniPuzzleBridge::_allergyRuleTraitValues.
+	 * Fill @ref ZoombiniPuzzleBridge::_allergyRuleTraitKindCodes and @ref ZoombiniPuzzleBridge::_allergyRuleTraitVals.
 	 */
 	void buildTraitTollTable();
 
@@ -155,10 +155,10 @@ protected:
 		/**
 		 * Create a rule that accepts one value for one trait category.
 		 * @param traitKind Trait category to populate.
-		 * @param traitValue Sole accepted value for @p traitKind.
+		 * @param traitVal Sole accepted value for @p traitKind.
 		 * @return A descriptor with every other category empty.
 		 */
-		static TraitRuleDescriptor withFirstValue(ZmbTrait::TraitKind traitKind, byte traitValue);
+		static TraitRuleDescriptor withFirstValue(ZmbTrait::TraitKind traitKind, byte traitVal);
 		/**
 		 * Return a copy with every first accepted value multiplied by @p scale.
 		 * Second accepted values remain unchanged.
@@ -181,9 +181,9 @@ protected:
 		/**
 		 * Set one accepted value and clear the optional second value.
 		 * @param traitKind Trait category to update.
-		 * @param traitValue Sole accepted value for @p traitKind.
+		 * @param traitVal Sole accepted value for @p traitKind.
 		 */
-		void setFirstValue(ZmbTrait::TraitKind traitKind, byte traitValue);
+		void setFirstValue(ZmbTrait::TraitKind traitKind, byte traitVal);
 		/**
 		 * Replace the values accepted for one trait category.
 		 * @param traitKind Trait category to update.
@@ -500,7 +500,7 @@ protected:
 	/** One-based trait-kind codes for the cliff-allergy rule (1=hair, 2=eyes, 3=nose, 4=feet). */
 	byte _allergyRuleTraitKindCodes[5] = {};
 	/** Trait values paired with @ref ZoombiniPuzzleBridge::_allergyRuleTraitKindCodes. */
-	byte _allergyRuleTraitValues[5] = {};
+	byte _allergyRuleTraitVals[5] = {};
 	/** Whether the upper lane accepts Snoids that match at least one allergy-rule entry. */
 	bool _matchingTraitsUseUpperLane = false;
 	/** Whether Go is enabled after the first accepted lane arrival. */

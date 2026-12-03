@@ -350,7 +350,7 @@ private:
 	/** Return the shared trait kind represented by a Hotel trait axis. */
 	static ZmbTrait::TraitKind traitKindForAxis(TraitAxis axis);
 	/** Return @p trait's value for a Hotel trait axis. */
-	static byte getAxisTraitValue(const ZmbTrait &trait, TraitAxis axis);
+	static byte getAxisTraitVal(const ZmbTrait &trait, TraitAxis axis);
 
 	// -----------------------------------------------------------------------
 	// Static data tables

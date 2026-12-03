@@ -653,7 +653,7 @@ private:
 		/** Canonical trait categories tested by this guard. */
 		ZmbTrait::TraitKind traitKinds[2] = {};
 		/** Trait values tested by this guard. */
-		byte traitValues[2] = {};
+		byte traitVals[2] = {};
 	};
 
 	/**
@@ -662,7 +662,7 @@ private:
 	 * Level 3 uses both fields as alternative values for the same category.
 	 * Both fields are zero when the category does not participate in the rule.
 	 */
-	struct TraitValueSet {
+	struct TraitValSet {
 		/** First accepted trait value, or zero when the category is unused. */
 		byte firstValue;
 		/** Optional second accepted trait value, or zero for a one-value rule. */
@@ -681,32 +681,32 @@ private:
 	 */
 	struct TraitRuleDescriptor {
 		/** Accepted hair trait values. */
-		TraitValueSet hairValues = {};
+		TraitValSet hairValues = {};
 		/** Accepted eye trait values. */
-		TraitValueSet eyesValues = {};
+		TraitValSet eyesValues = {};
 		/** Accepted nose trait values. */
-		TraitValueSet noseValues = {};
+		TraitValSet noseValues = {};
 		/** Accepted feet trait values. */
-		TraitValueSet feetValues = {};
+		TraitValSet feetValues = {};
 
 		/**
 		 * Return the values accepted for one trait category.
 		 * @param traitKind Trait category to inspect.
 		 * @return The category's accepted-value set.
 		 */
-		TraitValueSet getValues(ZmbTrait::TraitKind traitKind) const;
+		TraitValSet getValues(ZmbTrait::TraitKind traitKind) const;
 		/**
 		 * Set one accepted value and clear the optional second value.
 		 * @param traitKind Trait category to update.
-		 * @param traitValue Sole accepted value for @p traitKind.
+		 * @param traitVal Sole accepted value for @p traitKind.
 		 */
-		void setFirstValue(ZmbTrait::TraitKind traitKind, byte traitValue);
+		void setFirstValue(ZmbTrait::TraitKind traitKind, byte traitVal);
 		/**
 		 * Replace the values accepted for one trait category.
 		 * @param traitKind Trait category to update.
 		 * @param values Replacement accepted-value set.
 		 */
-		void setValues(ZmbTrait::TraitKind traitKind, const TraitValueSet &values);
+		void setValues(ZmbTrait::TraitKind traitKind, const TraitValSet &values);
 	};
 
 	/**

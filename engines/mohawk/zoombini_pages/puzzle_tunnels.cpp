@@ -277,7 +277,8 @@ bool ZoombiniPuzzleTunnels::runBuiltinDebugAction(BuiltinDebugAction action, Com
 		for (int16 guardIdx = 0; guardIdx < 2; guardIdx++) {
 			for (byte conditionIdx = 0; conditionIdx < _guardRules[guardIdx].conditionCount; conditionIdx++) {
 				drawBuiltinDebugTraitSprite(Common::Point(250 + 30 * conditionIdx, guardIdx == 0 ? 20 : 70),
-											static_cast<byte>(_guardRules[guardIdx].traitKinds[conditionIdx] + 1), _guardRules[guardIdx].traitValues[conditionIdx]);
+											static_cast<byte>(_guardRules[guardIdx].traitKinds[conditionIdx] + 1),
+											_guardRules[guardIdx].traitVals[conditionIdx]);
 			}
 		}
 		return false;
@@ -655,15 +656,15 @@ void ZoombiniPuzzleTunnels::setupLevel1_singleTrait() {
 	int16 bestSlot = candidates[selection - 1];
 
 	const ZmbTrait::TraitKind traitKind = static_cast<ZmbTrait::TraitKind>(bestSlot / 5);
-	byte traitValue = (bestSlot % 5) + 1;
+	byte traitVal = (bestSlot % 5) + 1;
 
 	_guardAxisCount = 1;
 	_guardRules[0].traitMatchOnPrimarySide = _vm->_rnd->getRandomBool();
 	_guardRules[0].conditionCount = 1;
 	_guardRules[0].traitKinds[0] = traitKind;
-	_guardRules[0].traitValues[0] = traitValue;
+	_guardRules[0].traitVals[0] = traitVal;
 	debugC(3, MohawkEngine_Zoombini::kDebugPage02, "tunnels: generated level 1 guard rule with side %d, trait kind %d, and value %d",
-		   _guardRules[0].traitMatchOnPrimarySide ? 1 : 0, static_cast<int>(traitKind) + 1, traitValue);
+		   _guardRules[0].traitMatchOnPrimarySide ? 1 : 0, static_cast<int>(traitKind) + 1, traitVal);
 }
 
 // ---------------------------------------------------------------------------
@@ -684,8 +685,8 @@ void ZoombiniPuzzleTunnels::setupLevel2_dualSingleTrait() {
 	int16 descriptorIdx = 0;
 	for (int16 ruleSlot = 0; ruleSlot < 4; ruleSlot++) {
 		const ZmbTrait::TraitKind traitKind = traitKindFromRuleSlot(ruleSlot);
-		for (byte traitValue = 1; traitValue <= 5; traitValue += 1) {
-			descriptors[descriptorIdx].setFirstValue(traitKind, traitValue);
+		for (byte traitVal = 1; traitVal <= 5; traitVal += 1) {
+			descriptors[descriptorIdx].setFirstValue(traitKind, traitVal);
 			descriptorIdx += 1;
 		}
 	}
@@ -785,15 +786,15 @@ void ZoombiniPuzzleTunnels::setupLevel2_dualSingleTrait() {
 	_guardRules[1].conditionCount = 1;
 	descriptorToGuard(descriptorB, _guardRules[1]);
 	debugC(3, MohawkEngine_Zoombini::kDebugPage02, "tunnels: generated level 2 guard rules with traits %d/%d and %d/%d",
-		   static_cast<int>(_guardRules[0].traitKinds[0]) + 1, _guardRules[0].traitValues[0],
-		   static_cast<int>(_guardRules[1].traitKinds[0]) + 1, _guardRules[1].traitValues[0]);
+		   static_cast<int>(_guardRules[0].traitKinds[0]) + 1, _guardRules[0].traitVals[0],
+		   static_cast<int>(_guardRules[1].traitKinds[0]) + 1, _guardRules[1].traitVals[0]);
 }
 
 // ---------------------------------------------------------------------------
 // Build the L3 paired double-trait rule set.
 // ---------------------------------------------------------------------------
 void ZoombiniPuzzleTunnels::setupLevel3_dualDoubleTrait() {
-	static constexpr TraitValueSet kAlternativeValueSetTable[10] = {
+	static constexpr TraitValSet kAlternativeValueSetTable[10] = {
 		{2, 1}, {3, 1}, {4, 1}, {5, 1}, {3, 2}, {4, 2}, {5, 2}, {4, 3}, {5, 3}, {5, 4}};
 
 	Common::Array<ZmbTrait> traits;
@@ -911,18 +912,18 @@ void ZoombiniPuzzleTunnels::setupLevel3_dualDoubleTrait() {
 		_guardRules[groupIdx].conditionCount = 2;
 		for (int16 ruleSlot = 0; ruleSlot < 4; ruleSlot++) {
 			const ZmbTrait::TraitKind traitKind = traitKindFromRuleSlot(ruleSlot);
-			const TraitValueSet acceptedValues = descriptor.getValues(traitKind);
+			const TraitValSet acceptedValues = descriptor.getValues(traitKind);
 			if (!acceptedValues.isEmpty()) {
 				_guardRules[groupIdx].traitKinds[0] = traitKind;
-				_guardRules[groupIdx].traitValues[0] = acceptedValues.firstValue;
+				_guardRules[groupIdx].traitVals[0] = acceptedValues.firstValue;
 				_guardRules[groupIdx].traitKinds[1] = traitKind;
-				_guardRules[groupIdx].traitValues[1] = acceptedValues.secondValue;
+				_guardRules[groupIdx].traitVals[1] = acceptedValues.secondValue;
 				break;
 			}
 		}
 	}
 	debugC(3, MohawkEngine_Zoombini::kDebugPage02, "tunnels: generated level 3 guard rules with values %d/%d and %d/%d",
-		   _guardRules[0].traitValues[0], _guardRules[0].traitValues[1], _guardRules[1].traitValues[0], _guardRules[1].traitValues[1]);
+		   _guardRules[0].traitVals[0], _guardRules[0].traitVals[1], _guardRules[1].traitVals[0], _guardRules[1].traitVals[1]);
 }
 
 // ---------------------------------------------------------------------------
@@ -949,10 +950,10 @@ void ZoombiniPuzzleTunnels::setupLevel4_crossCategoryTrait() {
 	int16 descriptorIdx = 0;
 	for (int16 pairIdx = 0; pairIdx < 6; pairIdx++) {
 		const TraitKindPair &traitKinds = kTraitKindPairs[pairIdx];
-		for (byte firstTraitValue = 1; firstTraitValue <= 5; firstTraitValue += 1) {
-			for (byte secondTraitValue = 1; secondTraitValue <= 5; secondTraitValue += 1) {
-				descriptors[descriptorIdx].setFirstValue(traitKinds.firstKind, firstTraitValue);
-				descriptors[descriptorIdx].setFirstValue(traitKinds.secondKind, secondTraitValue);
+		for (byte firstTraitVal = 1; firstTraitVal <= 5; firstTraitVal += 1) {
+			for (byte secondTraitVal = 1; secondTraitVal <= 5; secondTraitVal += 1) {
+				descriptors[descriptorIdx].setFirstValue(traitKinds.firstKind, firstTraitVal);
+				descriptors[descriptorIdx].setFirstValue(traitKinds.secondKind, secondTraitVal);
 				descriptorIdx += 1;
 			}
 		}
@@ -1053,10 +1054,10 @@ void ZoombiniPuzzleTunnels::setupLevel4_crossCategoryTrait() {
 		int condIdx = 0;
 		for (int16 ruleSlot = 0; ruleSlot < 4 && condIdx < 2; ruleSlot++) {
 			const ZmbTrait::TraitKind traitKind = traitKindFromRuleSlot(ruleSlot);
-			const TraitValueSet acceptedValues = descriptor.getValues(traitKind);
+			const TraitValSet acceptedValues = descriptor.getValues(traitKind);
 			if (!acceptedValues.isEmpty()) {
 				_guardRules[groupIdx].traitKinds[condIdx] = traitKind;
-				_guardRules[groupIdx].traitValues[condIdx] = acceptedValues.firstValue;
+				_guardRules[groupIdx].traitVals[condIdx] = acceptedValues.firstValue;
 				condIdx += 1;
 			}
 		}
@@ -1066,7 +1067,7 @@ void ZoombiniPuzzleTunnels::setupLevel4_crossCategoryTrait() {
 		   static_cast<int>(_guardRules[1].traitKinds[0]) + 1, static_cast<int>(_guardRules[1].traitKinds[1]) + 1);
 }
 
-ZoombiniPuzzleTunnels::TraitValueSet ZoombiniPuzzleTunnels::TraitRuleDescriptor::getValues(ZmbTrait::TraitKind traitKind) const {
+ZoombiniPuzzleTunnels::TraitValSet ZoombiniPuzzleTunnels::TraitRuleDescriptor::getValues(ZmbTrait::TraitKind traitKind) const {
 	switch (traitKind) {
 	case ZmbTrait::kTraitHair:
 		return hairValues;
@@ -1078,16 +1079,16 @@ ZoombiniPuzzleTunnels::TraitValueSet ZoombiniPuzzleTunnels::TraitRuleDescriptor:
 		return feetValues;
 	default:
 		error("tunnels: TraitRuleDescriptor::getValues: invalid trait kind %d", static_cast<int>(traitKind));
-		return ZoombiniPuzzleTunnels::TraitValueSet();
+		return ZoombiniPuzzleTunnels::TraitValSet();
 	}
 }
 
-void ZoombiniPuzzleTunnels::TraitRuleDescriptor::setFirstValue(ZmbTrait::TraitKind traitKind, byte traitValue) {
-	const TraitValueSet values = {traitValue, 0};
+void ZoombiniPuzzleTunnels::TraitRuleDescriptor::setFirstValue(ZmbTrait::TraitKind traitKind, byte traitVal) {
+	const TraitValSet values = {traitVal, 0};
 	setValues(traitKind, values);
 }
 
-void ZoombiniPuzzleTunnels::TraitRuleDescriptor::setValues(ZmbTrait::TraitKind traitKind, const TraitValueSet &values) {
+void ZoombiniPuzzleTunnels::TraitRuleDescriptor::setValues(ZmbTrait::TraitKind traitKind, const TraitValSet &values) {
 	switch (traitKind) {
 	case ZmbTrait::kTraitHair:
 		hairValues = values;
@@ -1119,8 +1120,8 @@ ZmbTrait::TraitKind ZoombiniPuzzleTunnels::traitKindFromRuleSlot(int16 slot) {
 bool ZoombiniPuzzleTunnels::matchLevel2Descriptor(const ZmbTrait &trait, const TraitRuleDescriptor &descriptor) {
 	for (int16 ruleSlot = 0; ruleSlot < 4; ruleSlot++) {
 		const ZmbTrait::TraitKind traitKind = traitKindFromRuleSlot(ruleSlot);
-		const TraitValueSet acceptedValues = descriptor.getValues(traitKind);
-		if (!acceptedValues.isEmpty() && (trait.getTraitValue(traitKind) & 0x0F) == acceptedValues.firstValue)
+		const TraitValSet acceptedValues = descriptor.getValues(traitKind);
+		if (!acceptedValues.isEmpty() && (trait.getTraitVal(traitKind) & 0x0F) == acceptedValues.firstValue)
 			return true;
 	}
 	return false;
@@ -1129,10 +1130,10 @@ bool ZoombiniPuzzleTunnels::matchLevel2Descriptor(const ZmbTrait &trait, const T
 bool ZoombiniPuzzleTunnels::matchLevel3Descriptor(const ZmbTrait &trait, const TraitRuleDescriptor &descriptor) {
 	for (int16 ruleSlot = 0; ruleSlot < 4; ruleSlot++) {
 		const ZmbTrait::TraitKind traitKind = traitKindFromRuleSlot(ruleSlot);
-		const TraitValueSet acceptedValues = descriptor.getValues(traitKind);
-		const byte traitValue = trait.getTraitValue(traitKind) & 0x0F;
+		const TraitValSet acceptedValues = descriptor.getValues(traitKind);
+		const byte traitVal = trait.getTraitVal(traitKind) & 0x0F;
 		if (!acceptedValues.isEmpty()) {
-			return traitValue == acceptedValues.firstValue || traitValue == acceptedValues.secondValue;
+			return traitVal == acceptedValues.firstValue || traitVal == acceptedValues.secondValue;
 		}
 	}
 	return false;
@@ -1141,9 +1142,9 @@ bool ZoombiniPuzzleTunnels::matchLevel3Descriptor(const ZmbTrait &trait, const T
 bool ZoombiniPuzzleTunnels::matchLevel4Descriptor(const ZmbTrait &trait, const TraitRuleDescriptor &descriptor) {
 	for (int16 ruleSlot = 0; ruleSlot < 4; ruleSlot++) {
 		const ZmbTrait::TraitKind traitKind = traitKindFromRuleSlot(ruleSlot);
-		const TraitValueSet acceptedValues = descriptor.getValues(traitKind);
-		const byte traitValue = trait.getTraitValue(traitKind) & 0x0F;
-		if (!acceptedValues.isEmpty() && traitValue == acceptedValues.firstValue)
+		const TraitValSet acceptedValues = descriptor.getValues(traitKind);
+		const byte traitVal = trait.getTraitVal(traitKind) & 0x0F;
+		if (!acceptedValues.isEmpty() && traitVal == acceptedValues.firstValue)
 			return true;
 	}
 	return false;
@@ -1153,10 +1154,10 @@ void ZoombiniPuzzleTunnels::descriptorToGuard(const TraitRuleDescriptor &descrip
 	// Each level-2 descriptor has exactly one populated trait category.
 	for (int16 ruleSlot = 0; ruleSlot < 4; ruleSlot++) {
 		const ZmbTrait::TraitKind traitKind = traitKindFromRuleSlot(ruleSlot);
-		const TraitValueSet acceptedValues = descriptor.getValues(traitKind);
+		const TraitValSet acceptedValues = descriptor.getValues(traitKind);
 		if (!acceptedValues.isEmpty()) {
 			guard.traitKinds[0] = traitKind;
-			guard.traitValues[0] = acceptedValues.firstValue;
+			guard.traitVals[0] = acceptedValues.firstValue;
 			return;
 		}
 	}
@@ -1165,8 +1166,8 @@ void ZoombiniPuzzleTunnels::descriptorToGuard(const TraitRuleDescriptor &descrip
 bool ZoombiniPuzzleTunnels::evaluateGuard(const TunnelGuardRule &guard, const ZmbTrait &trait) {
 	if (guard.conditionCount == 0)
 		return false;
-	for (byte traitIdx = 0; traitIdx < guard.conditionCount; traitIdx++) {
-		if ((trait.getTraitValue(guard.traitKinds[traitIdx]) & 0x0F) == guard.traitValues[traitIdx])
+	for (byte conditionIdx = 0; conditionIdx < guard.conditionCount; conditionIdx++) {
+		if ((trait.getTraitVal(guard.traitKinds[conditionIdx]) & 0x0F) == guard.traitVals[conditionIdx])
 			return true;
 	}
 	return false;
@@ -1176,10 +1177,10 @@ Common::String ZoombiniPuzzleTunnels::formatGuardTraitDescription(const TunnelGu
 	Common::String description;
 	for (int16 conditionIdx = 0; conditionIdx < guard.conditionCount && conditionIdx < 2; conditionIdx++) {
 		const ZmbTrait::TraitKind traitKind = guard.traitKinds[conditionIdx];
-		const byte traitValue = guard.traitValues[conditionIdx];
+		const byte traitVal = guard.traitVals[conditionIdx];
 		if (0 < conditionIdx)
 			description += " or ";
-		description += Common::String::format("%s: %s", ZmbTrait::debugTraitKindName(traitKind), ZmbTrait::debugTraitValueName(traitKind, traitValue));
+		description += Common::String::format("%s: %s", ZmbTrait::debugTraitKindName(traitKind), ZmbTrait::debugTraitValName(traitKind, traitVal));
 	}
 	return description;
 }

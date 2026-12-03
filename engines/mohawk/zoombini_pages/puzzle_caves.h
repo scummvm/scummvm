@@ -96,6 +96,8 @@ protected:
 	static constexpr const char *kBuiltinDebugActionReinitAfterExit = "reinit-after-exit";
 	static constexpr const char *kBuiltinDebugActionLevel = "level";
 	static constexpr const char *kBuiltinDebugActionEntrance = "entrance";
+	/** Argument description for the entrance action in both help and usage output. */
+	static constexpr const char *kBuiltinDebugEntranceTraitHelp = "<trait>: primary rule category as a name (hair, eyes, nose, feet) or its index (0-3).\n";
 	/** Allow the authored ambient poll on the frame that starts departure. */
 	bool runsAmbientDuringDeparture() const override { return true; }
 	/** Begin departure after all required seats are resolved. */
@@ -241,9 +243,9 @@ private:
 	void debugReinitAfterExit();
 	/**
 	 * Rebuild the generated rule and seat every loaded Zoombini for one primary trait kind.
-	 * @param traitKindIndex Zero-based @ref ZmbTrait index in the range 0-3.
+	 * @param traitKindIdx Zero-based @ref ZmbTrait index (0-3), or -1 to retain the current category.
 	 */
-	void debugProcessEntrance(int16 traitKindIndex);
+	void debugProcessEntrance(int16 traitKindIdx);
 
 	/**
 	 * Set up the sorting-rule glyph patterns.
@@ -515,7 +517,7 @@ private:
 	/** Trait kind used by the secondary seat rule at levels 3/4. */
 	ZmbTrait::TraitKind _secondaryRuleTraitKind = ZmbTrait::kTraitHair;
 	/** Two zero-based rows of five shuffled trait values: indices 0-4 are primary and 5-9 are secondary. */
-	int16 _ruleTraitValues[10] = {};
+	int16 _ruleTraitVals[10] = {};
 	/** Six-by-six counts at zero-based indices 0-35, addressed as `6 * secondaryValue + primaryValue` for trait values 0-5. */
 	int16 _ruleBucketCounts[36] = {};
 	/** Primary rule value assigned to one-based seats 1-20; zero-based array index 0 is unused. */

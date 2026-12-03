@@ -54,7 +54,7 @@ bool ZoombiniShelterBasecamp::debugDoPageCommand(const Common::Array<Common::Str
 		refreshBasecampStorageState();
 		updateBasecampGoButtonState(getBasecampFieldSnoidCount(), getBasecampAvailableSnoidCount());
 		if (0 < changedCount)
-			_vm->_state->markDebugStateMutation();
+			_vm->_state->markDebugStateMutatedSaveSoftBlock();
 	}
 	return changedCount < 0;
 }
@@ -136,6 +136,43 @@ void ZoombiniShelterBasecamp::debugPreparePackForXfer() {
 			entryIdx -= 1;
 		}
 	}
+}
+
+void ZoombiniShelterBasecamp::makeRoomForReturningParty(MohawkEngine_Zoombini *vm, ZmbStateActivePack &residentPack, ZmbStateStoredChunk &storageChunk, int16 returningCount) {
+	// Count the residents already seated on pedestals.
+	int16 seatedCount = 0;
+	for (int16 i = 0; i < residentPack.getPackZmbCount(); i++) {
+		if (residentPack.getEntry(i).getIsOccupied())
+			seatedCount += 1;
+	}
+
+	// Keep the current seating if the party fits both the pedestals and the resident pack.
+	if (seatedCount + returningCount <= kPedestalCount && residentPack.getPackZmbCount() + returningCount <= residentPack.getEntryCapacity())
+		return;
+
+	// Set aside all seated residents so the returning party can take the pedestals.
+	ZmbStateActivePack displaced;
+	for (int16 i = 0; i < residentPack.getPackZmbCount(); i++) {
+		if (residentPack.getEntry(i).getIsOccupied()) {
+			(void)displaced.appendEntry(residentPack.getEntry(i));
+			residentPack.removeEntryAt(i);
+			// Recheck the same slot after the remaining entries shift left.
+			i -= 1;
+		}
+	}
+
+	// Free any additional pack slots needed by the party, starting at the front.
+	while (residentPack.getEntryCapacity() < residentPack.getPackZmbCount() + returningCount) {
+		ZmbStateActiveEntry resident = residentPack.getEntry(0);
+		// Mark the entry occupied so the storage writer includes it.
+		resident.setIsOccupied(true);
+		(void)displaced.appendEntry(resident);
+		residentPack.removeEntryAt(0);
+	}
+
+	// Use complete trait records to identify occupied storage slots when writing and recounting.
+	(void)storeBasecampPackInStorage(vm, storageChunk, displaced, StorageOccupancyTest::kComplete);
+	storageChunk.setStoredCount(storageChunk.getPopulatedEntryCount());
 }
 
 void ZoombiniShelterBasecamp::saveStateBeforeMapTransition() {
@@ -355,7 +392,7 @@ int16 ZoombiniShelterBasecamp::synchronizeBasecampStoredCount(ZmbStateStoredChun
 }
 
 bool ZoombiniShelterBasecamp::isBasecampStorageEntryOccupied(
-	const ZmbStateStoredEntry &entry, StorageOccupancyTest occupancyTest) const {
+	const ZmbStateStoredEntry &entry, StorageOccupancyTest occupancyTest) {
 	const ZmbTrait &traits = entry.getTraits();
 	if (occupancyTest == StorageOccupancyTest::kComplete)
 		return traits.isComplete();
@@ -365,7 +402,7 @@ bool ZoombiniShelterBasecamp::isBasecampStorageEntryOccupied(
 }
 
 int16 ZoombiniShelterBasecamp::findLastBasecampStorageEntry(
-	const ZmbStateStoredChunk &chunk, StorageOccupancyTest occupancyTest) const {
+	const ZmbStateStoredChunk &chunk, StorageOccupancyTest occupancyTest) {
 	for (int16 entryIdx = kStorageEntryCount - 1; 0 <= entryIdx; entryIdx--) {
 		if (isBasecampStorageEntryOccupied(chunk.getEntry(entryIdx), occupancyTest))
 			return entryIdx;
@@ -374,8 +411,10 @@ int16 ZoombiniShelterBasecamp::findLastBasecampStorageEntry(
 }
 
 int16 ZoombiniShelterBasecamp::storeBasecampActivePackInStorage(StorageOccupancyTest occupancyTest) {
-	ZmbStateStoredChunk &chunk = getBasecampStorageChunk();
-	const ZmbStateActivePack &activePack = _vm->_state->getCurrentState()._zmbPackActive;
+	return storeBasecampPackInStorage(_vm, getBasecampStorageChunk(), _vm->_state->getCurrentState()._zmbPackActive, occupancyTest);
+}
+
+int16 ZoombiniShelterBasecamp::storeBasecampPackInStorage(MohawkEngine_Zoombini *vm, ZmbStateStoredChunk &chunk, const ZmbStateActivePack &activePack, StorageOccupancyTest occupancyTest) {
 	int16 occupiedCount = 0;
 	for (int16 entryIdx = 0; entryIdx < activePack.getPackZmbCount(); entryIdx++) {
 		if (activePack.getEntry(entryIdx).getIsOccupied())
@@ -396,7 +435,7 @@ int16 ZoombiniShelterBasecamp::storeBasecampActivePackInStorage(StorageOccupancy
 			ZmbStateStoredEntry &storageEntry = chunk.getEntry(storIdx);
 			storageEntry.setTraits(activePack.getEntry(activeIdx).getTraits());
 			storageEntry._rect = Common::Rect();
-			storageEntry.setName(_vm, activePack.getEntry(activeIdx).getU32Name(_vm));
+			storageEntry.setName(vm, activePack.getEntry(activeIdx).getU32Name(vm));
 			activeIdx += 1;
 			storedCount += 1;
 		}
@@ -412,7 +451,7 @@ int16 ZoombiniShelterBasecamp::storeBasecampActivePackInStorage(StorageOccupancy
 		ZmbStateStoredEntry &storageEntry = chunk.getEntry(storageInsertIdx + arrvIdx);
 		storageEntry.setTraits(activePack.getEntry(activeIdx).getTraits());
 		storageEntry._rect = Common::Rect();
-		storageEntry.setName(_vm, activePack.getEntry(activeIdx).getU32Name(_vm));
+		storageEntry.setName(vm, activePack.getEntry(activeIdx).getU32Name(vm));
 		activeIdx += 1;
 	}
 	return 1;
@@ -836,7 +875,7 @@ Common::String ZoombiniShelterBasecamp::debugGetPedestalCommandsHelp() const {
 	output += "  needed to fill the remaining pedestal seats. autounseat is its reverse:\n";
 	output += "  every seated Zoombini goes back into the first free storage entry.\n\n";
 	output += "Options:\n";
-	output += "  -h, --help  Show this help text and exit.\n";
+	output += "  -h, --help: Show this help text and exit.\n";
 	return output;
 }
 

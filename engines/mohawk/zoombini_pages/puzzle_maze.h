@@ -305,7 +305,7 @@ private:
 		/** Trait category required by the cell. */
 		int16 traitCategory = 0;
 		/** Trait value required by the cell. */
-		int16 traitValue = 0;
+		int16 traitVal = 0;
 		/** Base shape ID used by the cell. */
 		int16 shapeBase = 0;
 		/** Runner currently held by the cell, or -1. */
@@ -739,8 +739,8 @@ private:
 	 */
 	static bool decodeMazeGridDirection(int16 direction, ZmbGridDirection &gridDirection);
 
-	/** Get trait value by category (1=hair, 2=eye, 3=nose, 4=feet). */
-	static byte getTraitByCategory(const ZmbTrait &trait, int16 category);
+	/** Get the trait value for one-based category number @p traitKindNum (1-4). */
+	static byte getTraitByCategory(const ZmbTrait &trait, int16 traitKindNum);
 
 	/** Find runner index by snoid ID. */
 	int16 findRunnerBySnoidId(uint16 snoidId) const;
@@ -1323,7 +1323,7 @@ private:
 		MazeCellType cellTypes[kDebugMazeRows][kDebugMazeCols];
 		int16 cellIndices[kDebugMazeRows][kDebugMazeCols];
 		int16 traitCategories[kDebugMazeRows][kDebugMazeCols];
-		int16 traitValues[kDebugMazeRows][kDebugMazeCols];
+		int16 traitVals[kDebugMazeRows][kDebugMazeCols];
 		bool directionFlags[kDebugMazeRows][kDebugMazeCols][4];
 		int16 initialDirections[kDebugMazeRows][kDebugMazeCols];
 		MazeCellState cells[kDebugMazeMaxCells];
@@ -1916,8 +1916,13 @@ private:
 	 * @return True only when a complete launch order has been verified.
 	 */
 	bool isMazeLayoutSolvable(SolverBudget &budget) const;
-	/** Change a condition cell's trait test and synchronize the runtime and solver grids. */
-	void setConditionCellTrait(int16 cellIdx, int16 category, int16 value);
+	/**
+	 * Change a condition cell's trait test and synchronize the runtime and solver grids.
+	 * @param cellIdx Index of the condition cell.
+	 * @param traitKindNum One-based category number (1-4).
+	 * @param traitVal Appearance required by the condition.
+	 */
+	void setConditionCellTrait(int16 cellIdx, int16 traitKindNum, int16 traitVal);
 	/**
 	 * Try one trait-condition substitution when the arriving pack cannot finish the restored Level4 layout as authored.
 	 * The original-layout probe and all candidates share a ten-second wall-clock budget.
@@ -1955,8 +1960,8 @@ private:
 	static bool debugMazeIsPreferredKeyOutcome(LaunchSimulationOutcome outcome);
 	/** Test whether @p values contains the requested value. */
 	static bool debugMazeArrayContains(const Common::Array<int16> &values, int16 value);
-	/** Return the trait value for category 1-4, or zero when the category is invalid. */
-	static byte debugMazeTraitValue(const ZmbTrait &trait, int16 category);
+	/** Return the trait value for one-based @p traitKindNum (1-4), or zero for an invalid number. */
+	static byte debugMazeTraitVal(const ZmbTrait &trait, int16 traitKindNum);
 	/** Initialize a simulated grid with no sticky occupants and every Zoombini waiting at the lower-left corner. */
 	static void debugMazeInitializePlanState(const SolverPlanContext &context, SolverPlanState &state);
 	/** Test whether the indexed simulated Zoombini has reached the completion exit. */
@@ -1971,8 +1976,8 @@ private:
 	static bool debugMazePlanIsStagingKey(const int16 *stagingKeys, int16 stagingKeyCount, int16 snoidIdx);
 	/** Test whether two valid Zoombinis have identical values in all four trait categories. */
 	static bool debugMazePlanSameTraits(const SolverPlanContext &context, int16 firstSnoid, int16 secondSnoid);
-	/** Test whether a Zoombini satisfies the requested trait match or nonmatch. */
-	static bool debugMazePlanMatchesTrait(const SolverPlanContext &context, int16 snoidIdx, int16 category, int16 value, bool matched);
+	/** Test whether a Zoombini satisfies the match or nonmatch for one-based @p traitKindNum (1-4). */
+	static bool debugMazePlanMatchesTrait(const SolverPlanContext &context, int16 snoidIdx, int16 traitKindNum, int16 traitVal, bool matched);
 	/** Test whether a simulated action presses exactly one switch group and that group is @p switchGroup. */
 	static bool debugMazePlanActionPressesOnly(const SolverPlanAction &action, int16 switchGroup);
 	/** Return the first switch cell belonging to @p waveGroup, or -1 when no such cell exists. */
@@ -1981,8 +1986,8 @@ private:
 	static Common::String debugMazeLauncherLabel(const Common::Point (&launcherPositions)[14], int16 seatIdx, bool includeRegion);
 	/** Format the distinct trait conditions encountered by a simulated action. */
 	static Common::String debugMazePlanRouteFilters(const SolverPlanContext &context, const SolverPlanAction &action);
-	/** Format a trait equality or inequality for the answer text. */
-	static Common::String debugMazePlanTraitCondition(int16 category, int16 value, bool matched);
+	/** Format a trait equality or inequality for one-based @p traitKindNum (1-4) in the answer text. */
+	static Common::String debugMazePlanTraitCondition(int16 traitKindNum, int16 traitVal, bool matched);
 	/** Return a staging key's printed ordinal, distinguishing multiple keys with letter suffixes. */
 	static Common::String debugMazePlanStagingLabel(const SolverLevel4Plan &plan, int16 stagingKey);
 	/** Format the ordered staging-key launches for the staging or highway-switch phase. */
@@ -2038,7 +2043,7 @@ private:
 	/** Per-cell trait category, or zero for no trait constraint. */
 	int16 _cellTraitKind[kGridRows][kGridCols] = {};
 	/** Per-cell trait value, or zero for no trait constraint. */
-	int16 _cellTraitValue[kGridRows][kGridCols] = {};
+	int16 _cellTraitVal[kGridRows][kGridCols] = {};
 	/** Per-node direction availability flags. */
 	bool _nodeDirFlags[kGridRows][kGridCols][4] = {};
 	/** Current direction output of each node. */

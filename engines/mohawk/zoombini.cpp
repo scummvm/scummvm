@@ -398,6 +398,18 @@ void MohawkEngine_Zoombini::setArrivalTurnDirection(ArrivalTurnDirection dir) {
 }
 
 void MohawkEngine_Zoombini::processEvents(ZoombiniPage *page) {
+	// Set the debug keymap before polling because the keymapper resolves Ctrl+Z before page dispatch.
+	// Interactive and Xfer pages use Ctrl+Z to toggle the runner backdrop in built-in debug mode.
+	// This exact game binding takes priority on hosts that bind the global Quit action to Ctrl+Z.
+	Common::Keymap *debugKeymap = _system->getEventManager()->getKeymapper()->getKeymap(MohawkMetaEngine_Zoombini::kBuiltinDebugKeymapId);
+	if (debugKeymap) {
+		if (!isBuiltinDebugMode() || !page) {
+			debugKeymap->setEnabled(false);
+		} else {
+			debugKeymap->setEnabled(page->getPageCategory() == ZoombiniPageCategory::kInteractive || page->getPageType() == ZoombiniPageType::kXfer);
+		}
+	}
+
 	Common::Event event;
 
 	// If a fade is queued or running, defer event processing until it is done.
@@ -597,7 +609,7 @@ ZoombiniPageType MohawkEngine_Zoombini::getBuiltinCheatMapDest(ZoombiniPageType 
 
 void MohawkEngine_Zoombini::setBuiltinDebugMode(bool enabled) {
 	_state->setDebugEnabled(enabled);
-	_state->markDebugStateMutation();
+	_state->markDebugStateMutatedSaveSoftBlock();
 	_state->markSaveBeforeQuitPending();
 	if (!enabled) {
 		_btiDbgRtState = ZmbBuiltinDebugRuntimeState();
@@ -709,7 +721,7 @@ bool MohawkEngine_Zoombini::shouldAskSaveBeforeQuit() const {
 	// The runtime save-exit marker gates this prompt.
 	// It is not limited to an unsaved new game: Basecamp setup also sets it after loading a save.
 	if (_relInfo.isDemo() || !_state->isGameStateReady() || _state->inPracticeMode() ||
-		!_state->needsSaveBeforeQuit() || !_dialogPageStack.empty() || !_activePage)
+		_state->hasDebugStateMutatedSaveHardBlock() || !_state->needsSaveBeforeQuit() || !_dialogPageStack.empty() || !_activePage)
 		return false;
 
 	const ZoombiniPageType pageType = _activePage->getPageType();
@@ -815,11 +827,7 @@ void MohawkEngine_Zoombini::doFrame() {
 	// Process the page-loading cursor with the authored pose timing.
 	if (_gfx->isMouseCursorEyeAnimationActive()) {
 		uint32 currentFrame = getAnimationFrameCounter(frameStartTime);
-		bool keepCursor = inFade;
-		if (_relInfo.isFamily(ZmbReleaseInfo::Family::kTlcV20) && currentFrame <= _pageLoadingCursorStopFrame)
-			keepCursor = true;
-
-		if (keepCursor)
+		if (inFade || (_relInfo.isFamily(ZmbReleaseInfo::Family::kTlcV20) && currentFrame <= _pageLoadingCursorStopFrame))
 			_gfx->runMouseCursorEyeAnimationFrame(currentFrame);
 		else
 			_gfx->stopMouseCursorEyeAnimation();
@@ -1011,6 +1019,7 @@ Common::KeymapArray MohawkEngine_Zoombini::initKeymaps(const char *target) {
 	// We cannot use _vm instance here, as this function is called from MetaEngine.
 	const String guiOptions = ConfMan.get("guioptions", target);
 	const String extra = ConfMan.get("extra", target);
+	Common::Platform platform = parsePlatform(ConfMan.get("platform", target));
 	const ZmbReleaseInfo::ShortcutLayout layout = ZmbReleaseInfo::getShortcutLayout(extra);
 
 	// Remapping actions keep Options semantics even when the original gameplay shortcuts are selected.
@@ -1062,8 +1071,13 @@ Common::KeymapArray MohawkEngine_Zoombini::initKeymaps(const char *target) {
 	// xgettext cannot extract contextual translations when _c() receives
 	// a variable or named constant.
 	act = new Action(MohawkMetaEngine_Zoombini::kActionConfirm, _c("OK", "zoombini-keymap"));
-	act->setKeyEvent(KeyState(KEYCODE_RETURN, ASCII_RETURN));
-	act->addDefaultInputMapping("RETURN");
+	// JP release distinguishes the physical Return character from controller confirmation.
+	if (layout == ZmbReleaseInfo::ShortcutLayout::kJapanese) {
+		act->setKeyEvent(KeyState(KEYCODE_RETURN, 0));
+	} else {
+		act->setKeyEvent(KeyState(KEYCODE_RETURN, ASCII_RETURN));
+		act->addDefaultInputMapping("RETURN");
+	}
 	act->addDefaultInputMapping("JOY_X");
 	act->allowKbdRepeats();
 	defaultKeymap->addAction(act);
@@ -1181,19 +1195,28 @@ Common::KeymapArray MohawkEngine_Zoombini::initKeymaps(const char *target) {
 	act->addDefaultInputMapping("C+p");
 	shortcutKeymap->addAction(act);
 
+	// The keymapper emits Ctrl+N/L/S/Q for New, Load, Save, and Quit on every target.
+	// A target configured for Macintosh also binds Command+N/L/S/Q to those
+	// actions, so both inputs use the same gameplay and Options handlers.
 	act = new Action(MohawkMetaEngine_Zoombini::kActionNewGame, _c("New game", "zoombini-keymap"));
 	act->setKeyEvent(KeyState(KEYCODE_n, 'n', KBD_CTRL));
 	act->addDefaultInputMapping("C+n");
+	if (platform == kPlatformMacintosh)
+		act->addDefaultInputMapping("M+n");
 	shortcutKeymap->addAction(act);
 
 	act = new Action(kStandardActionLoad, _c("Load game", "zoombini-keymap"));
 	act->setKeyEvent(KeyState(KEYCODE_l, 'l', KBD_CTRL));
 	act->addDefaultInputMapping("C+l");
+	if (platform == kPlatformMacintosh)
+		act->addDefaultInputMapping("M+l");
 	shortcutKeymap->addAction(act);
 
 	act = new Action(kStandardActionSave, _c("Save game", "zoombini-keymap"));
 	act->setKeyEvent(KeyState(KEYCODE_s, 's', KBD_CTRL));
 	act->addDefaultInputMapping("C+s");
+	if (platform == kPlatformMacintosh)
+		act->addDefaultInputMapping("M+s");
 	shortcutKeymap->addAction(act);
 
 	act = new Action(MohawkMetaEngine_Zoombini::kActionRemoveSave, _c("Delete game", "zoombini-keymap"));
@@ -1204,11 +1227,23 @@ Common::KeymapArray MohawkEngine_Zoombini::initKeymaps(const char *target) {
 	act = new Action(MohawkMetaEngine_Zoombini::kActionQuit, _c("Quit", "zoombini-keymap"));
 	act->setKeyEvent(KeyState(KEYCODE_q, 'q', KBD_CTRL));
 	act->addDefaultInputMapping("C+q");
+	if (platform == kPlatformMacintosh)
+		act->addDefaultInputMapping("M+q");
 	shortcutKeymap->addAction(act);
+
+	// In built-in debug mode this exact game binding takes priority over the host's Ctrl+Z quit binding.
+	Keymap *debugKeymap = new Keymap(Keymap::kKeymapTypeGame, MohawkMetaEngine_Zoombini::kBuiltinDebugKeymapId, _("Debug"));
+	debugKeymap->setEnabled(false);
+	debugKeymap->setPartialMatchAllowed(false);
+	act = new Action("TOGGLE_RUNNER_BACKDROP", _c("Toggle runner backdrop", "zoombini-keymap"));
+	act->setKeyEvent(KeyState(KEYCODE_z, 'z', KBD_CTRL));
+	act->addDefaultInputMapping("C+z");
+	debugKeymap->addAction(act);
 
 	KeymapArray keymaps;
 	keymaps.push_back(defaultKeymap);
 	keymaps.push_back(shortcutKeymap);
+	keymaps.push_back(debugKeymap);
 	return keymaps;
 }
 
@@ -1389,17 +1424,27 @@ bool MohawkEngine_Zoombini::debugRetryPuzzle() {
 }
 
 void MohawkEngine_Zoombini::loadNextPage() {
+	// Finish an in-progress quit at the page boundary before loading another page.
 	if (_quitEventState == kQuitEventRunning) {
 		_quitEventState = kQuitEventDone;
 		return;
 	}
 
+	// Remember whether there was an active page before clearing _activePage.
+	// Used in the loading cursor check.
 	const bool replacingPage = _activePage != nullptr;
+
+	// Page picker needs to know whether the outgoing page is the map.
+	const bool leavingToMap = replacingPage && _activePage->getPageType() == ZoombiniPageType::kRodMap;
+
+	// Release the outgoing page, then recheck IME composition with that page gone.
 	if (_activePage) {
 		delete _activePage;
 		_activePage = nullptr;
 		updateImeCompositionState();
 	}
+
+	// Clear the outgoing page's pixels before presenting the loading screen.
 	_gfx->clearScreens();
 
 	// GraphicsManager's page-image caches are keyed only by the 16-bit resource id.
@@ -1407,39 +1452,47 @@ void MohawkEngine_Zoombini::loadNextPage() {
 	// @ref ZoombiniGraphics keeps system-archive images in separate caches.
 	_gfx->clearCache();
 
+	// Apply a deferred language switch, if any has been requested.
 	if (_pendingLangSwitch != Common::UNK_LANG)
 		applyPendingLanguageSwitch();
 
+	// On the last fade-out frame, the event manager can flag a quit or launcher-return while the engine still defers handling the event.
+	// For example, the v1.0BR demo can close a puzzle this way without queuing another page.
+	// So in that case, complete the shutdown before popping the queue.
 	if (_pageQueue.empty() && shouldQuit()) {
 		_quitEventState = kQuitEventDone;
 		return;
 	}
 
+	// Show the busy cursor during a page replacement.
 	if (replacingPage) {
 		_gfx->startMouseCursorEyeAnimation();
 		_pageLoadingCursorStopFrame = 0;
-		// Advance the persistent busy-cursor schedule at the page boundary before
-		// synchronous archive and page initialization begins.
+		// Advance the persistent busy-cursor schedule at the page boundary before archive and page init begins.
 		const uint32 currentFrame = getAnimationFrameCounter(getTotalPlayTime());
 		_gfx->runMouseCursorEyeAnimationFrame(currentFrame);
 		// Present the black loading boundary with the pose selected by that tick.
 		_system->updateScreen();
 	}
 
-	// Cache the setting before the page loads its first palette.
+	// Read the palette filter before the new page loads its first palette.
 	_paletteFilter = getConfiguredPaletteFilter();
 
 	assert(!_pageQueue.empty());
 	ZoombiniPageType nextPageType = _pageQueue.pop();
+
 	// A new page resumes ordinary rendering and starts its own path inspection.
 	_btiDbgRtState._stepMode = false;
 	_btiDbgRtState._stepAdvanceRequested = false;
 	_btiDbgRtState._stepRunnerPosition = 0;
 	_btiDbgRtState._runnerBackdropMode = false;
 	_btiDbgRtState._pathCycleIndex = 0;
+
+	// End the active practice session before returning to the map.
 	if (nextPageType == ZoombiniPageType::kRodMap)
 		_state->endPracticeState();
 
+	// Construct the new page instance for the queued next page.
 	ZoombiniPage *page;
 	switch (nextPageType) {
 	case ZoombiniPageType::kLogo:
@@ -1452,7 +1505,7 @@ void MohawkEngine_Zoombini::loadNextPage() {
 		page = new ZoombiniTransitionXfer(this);
 		break;
 	case ZoombiniPageType::kPicker:
-		page = new ZoombiniShelterPicker(this);
+		page = new ZoombiniShelterPicker(this, leavingToMap);
 		break;
 	case ZoombiniPageType::kEasterEggSA:
 		page = new ZoombiniEasterEggSA(this);
@@ -1513,14 +1566,18 @@ void MohawkEngine_Zoombini::loadNextPage() {
 		break;
 	}
 
+	// Make the new page the target for frame updates and game input before initializing it.
 	_activePage = page;
+
+	// Record the gameplay location in the active Journey or Practice state for route tracking.
+	// Journey saves use this location to resume at the map, a shelter, or a puzzle.
 	if (page->getPageCategory() == ZoombiniPageCategory::kInteractive)
 		_state->getCurrentState().setCurrentPageType(nextPageType);
 
-	// Perfect streak flag.
+	// Start tracking a perfect clear when entering the first puzzle of a oute.
 	if (_state->inPracticeMode()) {
 		// In practice mode, always clear.
-		_state->_perfectStreakFlag = false;
+		_state->_perfectRouteClearFlag = false;
 	} else {
 		// Set to true when entering the first puzzle of a route.
 		// Do not touch it in other puzzles.
@@ -1529,13 +1586,14 @@ void MohawkEngine_Zoombini::loadNextPage() {
 		case ZoombiniPageType::kFerry:
 		case ZoombiniPageType::kFleens:
 		case ZoombiniPageType::kCaves:
-			_state->_perfectStreakFlag = true;
+			_state->_perfectRouteClearFlag = true;
 			break;
 		default:
 			break;
 		}
 	}
 
+	// Init the page instance before activating it.
 	page->open();
 	page->setBackgroundMusic();
 	page->setBackgroundBitmap();
@@ -1547,16 +1605,19 @@ void MohawkEngine_Zoombini::loadNextPage() {
 	page->initHelpPrompt();
 	page->activatePage();
 
-	if (replacingPage && !_gfx->isMouseCursorEyeAnimationActive()) {
-		_gfx->startMouseCursorEyeAnimation();
-	}
 	page->onFadeIn();
+
+	// TLC v2.0 keeps the loading cursor through the post-load delay.
+	// Other releases restore the default here for pages without a fade.
+	// The frame loop handles restoration at the end of a queued fade.
 	if (replacingPage && _relInfo.isFamily(ZmbReleaseInfo::Family::kTlcV20)) {
 		uint32 currentFrame = getAnimationFrameCounter(getTotalPlayTime());
 		_pageLoadingCursorStopFrame = currentFrame + kTlcV2BusyCursorStopDelay;
 	} else if (replacingPage && !_gfx->isFading()) {
 		_gfx->stopMouseCursorEyeAnimation();
 	}
+
+	// Apply the new input owner's IME composition preference.
 	updateImeCompositionState();
 }
 
@@ -1828,13 +1889,12 @@ ZoombiniDialogResult MohawkEngine_Zoombini::openSaveDialog() {
 		return ZoombiniDialogResult::kNo;
 	}
 
-	if (_state->hasUnsafeSyntheticDebugState()) {
-		openMsgBoxDialog(Common::U32String("Saving is disabled because Shift+Generate created a synthetic debug state. "
-										   "Start a new game or load a saved game first."));
+	if (_state->hasDebugStateMutatedSaveHardBlock()) {
+		openMsgBoxDialog(Common::U32String("Cannot save after\rShift+Generate.\rStart a new game or load a save."));
 		return ZoombiniDialogResult::kNo;
 	}
 
-	if (_state->requiresSaveConfirmationForDebugStateMutation()) {
+	if (_state->hasDebugStateMutatedSaveSoftBlock()) {
 		ZoombiniDialogResult res = openConfirmMsgBoxDialog(_text->getLocalizedString(ZoombiniText::kSvmDialogBodyAskSaveAfterDebugStateMutation));
 		if (res != ZoombiniDialogResult::kYes)
 			return ZoombiniDialogResult::kNo;
@@ -1876,9 +1936,10 @@ ZoombiniDialogResult MohawkEngine_Zoombini::openLoadDialogWithSavePrompt() {
 		return ZoombiniDialogResult::kNo;
 	}
 
-	if (_state->getGeneratedZoombiniCount() != 0 &&
-		openMsgBoxDialog(ZoombiniMsgBoxType::kAskSaveCurrentGame) == ZoombiniDialogResult::kYes)
-		openSaveDialog();
+	if (_state->getGeneratedZoombiniCount() != 0 && !_state->hasDebugStateMutatedSaveHardBlock()) {
+		if (openMsgBoxDialog(ZoombiniMsgBoxType::kAskSaveCurrentGame) == ZoombiniDialogResult::kYes)
+			openSaveDialog();
+	}
 
 	return openLoadDialog();
 }

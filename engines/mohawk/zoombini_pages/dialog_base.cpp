@@ -41,7 +41,27 @@ ZoombiniDialog::~ZoombiniDialog() {
 	_capturedBackScreen.free();
 }
 
-ZoombiniDialog::DialogKeyAction ZoombiniDialog::classifyDialogKey(const Common::KeyState &kbd) {
+ZoombiniDialog::DialogKeyAction ZoombiniDialog::classifyDialogKey(const Common::KeyState &kbd) const {
+	// Apply the original carriage return (0x0D) confirmation rule when the dialog opts in.
+	// Filter platform-specific Enter inputs before the shared handler can accept them by keycode.
+	if (usesPlatformEnterConfirmation()) {
+		const bool keypadEnter = kbd.keycode == Common::KEYCODE_KP_ENTER;
+		switch (_vm->getRelInfo().getPlatform()) {
+		case Common::kPlatformMacintosh:
+			// Classic Macintosh keypad Enter produces End of Text (ETX, 0x03).
+			if (keypadEnter)
+				return kDialogKeyNone;
+			break;
+		case Common::kPlatformWindows:
+			// Ctrl with either Enter key produces Line Feed (LF, 0x0A).
+			if (kbd.hasFlags(Common::KBD_CTRL) && (keypadEnter || kbd.keycode == Common::KEYCODE_RETURN))
+				return kDialogKeyNone;
+			break;
+		default:
+			break;
+		}
+	}
+
 	if (kbd.hasFlags(Common::KBD_CTRL)) {
 		switch (kbd.keycode) {
 		case Common::KEYCODE_m:

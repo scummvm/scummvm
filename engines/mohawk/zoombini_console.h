@@ -296,7 +296,7 @@ private:
 		kStateKindMemorialDate,
 
 		kStateKindDebug = 300,
-		kStateKindFleensTraitValueRotation,
+		kStateKindFleensTraitValRotation,
 		kStateKindFleensTraitDestSlot,
 		kStateKindMazeNextLayout,
 
@@ -334,14 +334,13 @@ private:
 	/** Parse one route/level memorial key and return its zero-based route index. */
 	static StateKeyKind parseMemorialStateKey(const char *key, uint &routeIndex, uint &puzzleLevel);
 	/** Parse one Fleens trait key and return its zero-based source trait index. */
-	static StateKeyKind parseFleensTraitStateKey(const char *key, uint &traitIndex);
+	static StateKeyKind parseFleensTraitStateKey(const char *key, uint &traitKindIdx);
 	/** Return whether a state key exists in the active release family. */
 	bool isStateKeyAvailable(StateKeyKind keyKind) const;
 	/** Return whether route state writes are allowed on the active non-puzzle page. */
 	bool isRouteStateMutationAllowed() const;
 	/** Print the value represented by one state key. */
-	void printStateKeyValue(const char *key, StateKeyKind keyKind, uint memorialRouteIndex = 0, uint memorialLevel = 0,
-							uint fleensTraitIndex = 0);
+	void printStateKeyValue(const char *key, StateKeyKind keyKind, uint memorialRouteIndex = 0, uint memorialLevel = 0, uint fleensTraitKindIdx = 0);
 
 private:
 	/** Format route completion bits for the state command. */

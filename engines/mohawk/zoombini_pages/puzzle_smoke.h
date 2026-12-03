@@ -91,8 +91,8 @@ private:
 		DirtyMode dirtyMode = DirtyMode::kRecompose04;
 		/** Trait currently being cycled or blinked by the runner display. */
 		CycleTrait cycleTrait = CycleTrait::kNone00;
-		/** Return the one-based cycle trait index as an integer. */
-		int16 getCycleTraitIndex() const { return static_cast<int16>(cycleTrait); }
+		/** Return the one-based trait number (1-4) for cycling or blinking, or zero when there is none. */
+		int16 getCycleTraitKindNum() const { return static_cast<int16>(cycleTrait); }
 		/** Nonzero value that advances through the cycling trait values. */
 		byte cyclingValue = 0;
 		/** Frozen trait value restored on alternating blink phases. */

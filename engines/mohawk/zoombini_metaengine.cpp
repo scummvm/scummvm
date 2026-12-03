@@ -38,8 +38,9 @@ Mohawk::ZmbReleaseInfo::ZmbReleaseInfo(const MohawkGameDescription &gameDesc)
 }
 
 bool Mohawk::ZmbReleaseInfo::hasLangSwitch() const {
-	// Japanese demos and French 2002 retain the commands, but does not have other language archives.
-	return isJapaneseRelease() || (!_isDemo && (_hasMultipleLangResources || (_features & GF_ZMB_11_FR_2002) != 0));
+	// British and Japanese demos and French 2002 can receive a language request with missing archives.
+	return isJapaneseRelease() || isDemo(Family::kEuropeV1x, Common::EN_GRB) ||
+		   (!_isDemo && (_hasMultipleLangResources || (_features & GF_ZMB_11_FR_2002) != 0));
 }
 
 bool Mohawk::ZmbReleaseInfo::isJapaneseRelease() const {
@@ -268,6 +269,7 @@ Mohawk::ZmbReleaseInfo::ShortcutLayout Mohawk::ZmbReleaseInfo::getShortcutLayout
 }
 
 const Common::Array<Common::KeyCode> &Mohawk::ZmbReleaseInfo::getShortcutKeys(ShortcutKind kind, ShortcutLayout layout, bool fixSwappedSoundMusic) {
+	// Predefined Shortcut arrays
 	const bool isV1xEurope = layout != ShortcutLayout::kUs;
 	static const Common::Array<Common::KeyCode> kNone;
 	static const Common::Array<Common::KeyCode> kB = {Common::KEYCODE_b};
@@ -276,11 +278,13 @@ const Common::Array<Common::KeyCode> &Mohawk::ZmbReleaseInfo::getShortcutKeys(Sh
 	static const Common::Array<Common::KeyCode> kDAndEAndF = {Common::KEYCODE_d, Common::KEYCODE_e, Common::KEYCODE_f};
 	static const Common::Array<Common::KeyCode> kDAndEAndFAndJ = {Common::KEYCODE_d, Common::KEYCODE_e, Common::KEYCODE_f, Common::KEYCODE_j};
 	static const Common::Array<Common::KeyCode> kDAndEAndFAndK = {Common::KEYCODE_d, Common::KEYCODE_e, Common::KEYCODE_f, Common::KEYCODE_k};
+	static const Common::Array<Common::KeyCode> kH = {Common::KEYCODE_h};
 	static const Common::Array<Common::KeyCode> kI = {Common::KEYCODE_i};
 	static const Common::Array<Common::KeyCode> kJ = {Common::KEYCODE_j};
 	static const Common::Array<Common::KeyCode> kK = {Common::KEYCODE_k};
 	static const Common::Array<Common::KeyCode> kL = {Common::KEYCODE_l};
 	static const Common::Array<Common::KeyCode> kLAndC = {Common::KEYCODE_l, Common::KEYCODE_c};
+	static const Common::Array<Common::KeyCode> kM = {Common::KEYCODE_m};
 	static const Common::Array<Common::KeyCode> kS = {Common::KEYCODE_s};
 	static const Common::Array<Common::KeyCode> kSAndR = {Common::KEYCODE_s, Common::KEYCODE_r};
 	static const Common::Array<Common::KeyCode> kV = {Common::KEYCODE_v};
@@ -322,6 +326,10 @@ const Common::Array<Common::KeyCode> &Mohawk::ZmbReleaseInfo::getShortcutKeys(Sh
 		if (layout == ShortcutLayout::kJapanese)
 			return kK;
 		return kJ;
+	case ShortcutKind::kCursorVisibility:
+		return kH;
+	case ShortcutKind::kNameGeneration:
+		return layout == ShortcutLayout::kJapanese ? kM : kNone;
 	case ShortcutKind::kLangSwitch:
 		if (!isV1xEurope)
 			return kNone;
@@ -338,20 +346,48 @@ const Common::Array<Common::KeyCode> &Mohawk::ZmbReleaseInfo::getShortcutKeys(Sh
 	return kNone;
 }
 
+bool Mohawk::ZmbReleaseInfo::isTabShortcut(const Common::KeyState &kbd) const {
+	return kbd.keycode == Common::KEYCODE_TAB &&
+		   (kbd.hasFlags(0) || (_platform == Common::kPlatformMacintosh && (kbd.hasFlags(Common::KBD_SHIFT) || kbd.hasFlags(Common::KBD_CTRL))));
+}
+
 bool Mohawk::ZmbReleaseInfo::isShortcut(ShortcutKind kind, const Common::KeyState &kbd, bool fixSwappedSoundMusic) const {
 	const ShortcutLayout layout = getShortcutLayout();
+	const bool isMac = _platform == Common::kPlatformMacintosh;
+	const bool isCtrlOnly = kbd.hasFlags(Common::KBD_CTRL);
+	const bool isShiftOnly = kbd.hasFlags(Common::KBD_SHIFT);
+	const bool isUnmodified = kbd.hasFlags(0);
+	const bool isWindows = _platform == Common::kPlatformWindows;
+	const bool isReturnKey = kbd.keycode == Common::KEYCODE_RETURN;
+	const bool isKeypadEnter = kbd.keycode == Common::KEYCODE_KP_ENTER;
 
-	// On some releases, version dialog can be spawned by Tab.
-	if (kind == ShortcutKind::kVersionDialog && layout != ShortcutLayout::kUs && kbd.hasFlags(0) && kbd.keycode == Common::KEYCODE_TAB)
+	if (kind == ShortcutKind::kVersionDialog && layout != ShortcutLayout::kUs && isTabShortcut(kbd))
 		return true;
+	if (kind == ShortcutKind::kCursorVisibility && kbd.keycode == Common::KEYCODE_BACKSPACE)
+		return isUnmodified || ((isWindows || isMac) && isShiftOnly) || (isMac && isCtrlOnly);
+	if (isMac && isKeypadEnter)
+		return kind == ShortcutKind::kLoadGame && layout != ShortcutLayout::kUs && (isUnmodified || isShiftOnly || isCtrlOnly);
 
-	// The other Keycodes requires Ctrl.
-	if (!kbd.hasFlags(Common::KBD_CTRL))
+	if (kind == ShortcutKind::kNameGeneration) {
+		if (layout != ShortcutLayout::kJapanese || _lang != Common::JA_JPN)
+			return false;
+
+		// Plain keyboard Return carries ASCII_RETURN. The JP OK action emits Return with ascii = 0 to avoid toggling names.
+		if ((isReturnKey && (kbd.ascii == Common::ASCII_RETURN || isCtrlOnly)) || isKeypadEnter)
+			return isUnmodified || isShiftOnly || (isMac && isCtrlOnly);
+	}
+
+	if (!isCtrlOnly)
 		return false;
+
+	// Ctrl+Enter shares the Win32 control character for Ctrl+J.
+	Common::KeyCode keycode = kbd.keycode;
+	if (isWindows && (isReturnKey || isKeypadEnter))
+		keycode = Common::KEYCODE_j;
 
 	const Common::Array<Common::KeyCode> &keys = getShortcutKeys(kind, layout, fixSwappedSoundMusic);
 	for (Common::KeyCode key : keys) {
-		if (kbd.keycode == key)
+		if (keycode == key)
 			return true;
 	}
 	return false;

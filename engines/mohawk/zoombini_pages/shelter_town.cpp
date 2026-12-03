@@ -65,10 +65,13 @@ Common::String ZoombiniShelterTown::debugGetPageCommandHelp() const {
 	Common::String output;
 	output += "  devel <population|reset>\n";
 	output += "      Preview Town building development without changing the save.\n";
-	output += "      population is 0-625 stored Town Zoombinis; reset restores the saved view.\n";
+	output += "      <population>: number of stored Town Zoombinis (0-625).\n";
+	output += "      <reset>: restore the view to default.\n";
 	output += "  fireworks <count|cycle|stop>\n";
 	output += "      Test Town celebration walkers without changing the save.\n";
-	output += "      count is 1-50 pending walkers; cycle runs the accelerated test; stop cancels queued walkers.\n";
+	output += "      <count>: number of pending walkers (1-50).\n";
+	output += "      <cycle>: preview full-Town fireworks.\n";
+	output += "      <stop>: cancel queued walkers.\n";
 	return output;
 }
 
@@ -212,7 +215,7 @@ bool ZoombiniShelterTown::runBuiltinDebugAction(BuiltinDebugAction action, Commo
 		stateFile._memorialLevels[emptySlot] = static_cast<byte>((routeCounter & 3) + 1);
 		_vm->_btiDbgPageState._townMemorialRouteCounter = routeCounter + 1;
 		advanceLayerFrameState(stateFile._townScrollCol);
-		_vm->_state->markDebugStateMutation();
+		_vm->_state->markDebugStateMutatedSaveSoftBlock();
 		_vm->_state->markSaveBeforeQuitPending();
 		output = Common::String::format("Filled Town memorial slot %d.\n", emptySlot);
 		return false;
@@ -224,7 +227,7 @@ bool ZoombiniShelterTown::runBuiltinDebugAction(BuiltinDebugAction action, Commo
 		_vm->_btiDbgPageState._townMemorialRouteCounter = 0;
 		_clockTowerHandsEnabled = false;
 		advanceLayerFrameState(stateFile._townScrollCol);
-		_vm->_state->markDebugStateMutation();
+		_vm->_state->markDebugStateMutatedSaveSoftBlock();
 		_vm->_state->markSaveBeforeQuitPending();
 		output = "Cleared all Town memorial slots.\n";
 		return false;
@@ -300,10 +303,11 @@ bool ZoombiniShelterTown::debugDoPageCommand(const Common::Array<Common::String>
 		if (args.size() != 2 || args[1].equalsIgnoreCase("--help") || args[1].equalsIgnoreCase("-h")) {
 			output = "Temporarily preview Town building development without changing the save.\n";
 			output += "Usage: page devel <population|reset>\n";
-			output += "  population: 0-625 stored Town Zoombinis\n\n";
+			output += "<population>: number of stored Town Zoombinis (0-625).\n";
+			output += "<reset>: restore the saved view.\n\n";
 			output += "Use page fireworks to control fireworks.\n";
 			output += "Options:\n";
-			output += "  -h, --help  Show this help text and exit.\n";
+			output += "  -h, --help: Show this help text and exit.\n";
 			return true;
 		}
 
@@ -328,9 +332,10 @@ bool ZoombiniShelterTown::debugDoPageCommand(const Common::Array<Common::String>
 		if (args.size() != 2 || args[1].equalsIgnoreCase("--help") || args[1].equalsIgnoreCase("-h")) {
 			output = "Temporarily test Town celebration walkers without changing the save.\n";
 			output += "Usage: page fireworks <count|cycle|stop>\n";
-			output += "  count: 1-50 pending celebration walkers\n";
-			output += "  cycle: accelerated full-Town test: 20 entry walkers, then 50 refill walkers\n";
-			output += "  stop: cancel queued test walkers; currently visible walkers finish normally\n\n";
+			output += "<count>: number of pending celebration walkers (1-50).\n";
+			output += "<cycle>: preview full-Town fireworks with 20 entry celebration walkers.\n";
+			output += "  After they finish, queue 50 more without waiting for the ambient sound to end.\n";
+			output += "<stop>: cancel queued test walkers. Visible walkers finish normally.\n\n";
 			output += "Original Town fireworks schedule:\n";
 			output += "  What the numbers mean:\n";
 			output += "    Fireworks are celebration walkers.\n";
@@ -347,7 +352,7 @@ bool ZoombiniShelterTown::debugDoPageCommand(const Common::Array<Common::String>
 			output += "  Visibility rule:\n";
 			output += "    Queued walkers wait until no dialog or memorial card is open.\n";
 			output += "\nOptions:\n";
-			output += "  -h, --help  Show this help text and exit.\n";
+			output += "  -h, --help: Show this help text and exit.\n";
 			return true;
 		}
 

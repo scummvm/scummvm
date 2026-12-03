@@ -117,6 +117,10 @@ public:
 		kGameplayMusic,
 		/** Toggle sticky mouse. */
 		kStickyMouse,
+		/** Toggle cursor visibility while dragging. */
+		kCursorVisibility,
+		/** (v1.0JP only) Toggle Japanese/Latin generation for future Zoombini names, while playing in Japanese. */
+		kNameGeneration,
 		/**
 		 * (v1.xEU) Request German/English/French with Ctrl+D/E/F.
 		 * (v1.0JP) Japanese with Ctrl+J is also available.
@@ -244,7 +248,14 @@ public:
 	 */
 	static const Common::Array<Common::KeyCode> &getShortcutKeys(ShortcutKind kind, ShortcutLayout layout, bool fixSwappedSoundMusic = false);
 	/**
-	 * Match a Control shortcut key or the version dialog's unmodified Tab shortcut.
+	 * Match the physical Tab inputs that produce the game's Tab character.
+	 * @param kbd The keyboard event to match.
+	 */
+	bool isTabShortcut(const Common::KeyState &kbd) const;
+	/**
+	 * Match a release-specific shortcut, including physical key aliases.
+	 * @param kind The shortcut action to match.
+	 * @param kbd The keyboard event to compare with the release's binding.
 	 * @param fixSwappedSoundMusic Apply the optional gameplay sound/music assignment fix.
 	 */
 	bool isShortcut(ShortcutKind kind, const Common::KeyState &kbd, bool fixSwappedSoundMusic = false) const;
@@ -312,6 +323,9 @@ private:
 
 class MohawkMetaEngine_Zoombini {
 public:
+	/** ID of the game keymap that overrides host shortcuts during built-in debugging. */
+	static constexpr const char *kBuiltinDebugKeymapId = "zmb_builtin_dbg";
+
 	/** Confirm the currently focused dialog action. */
 	static constexpr const char *kActionConfirm = "RETURN";
 	/** Toggle dialog visibility and sound effects. */

@@ -454,10 +454,10 @@ Common::String ZoombiniPuzzleCaves::debugGetAnswer(const Common::Array<Common::S
 	const auto decodeOffset = [](byte offset) -> Common::String {
 		if (offset < 1 || 20 < offset)
 			return "?";
-		const int traitKindIndex = (offset - 1) / 5; // Zero-based TraitKind index 0-3.
+		const int traitKindIdx = (offset - 1) / 5; // Zero-based TraitKind index 0-3.
 		const int value = (offset - 1) % 5 + 1;
-		const ZmbTrait::TraitKind kind = ZmbTrait::traitKindFromIndex(traitKindIndex);
-		return Common::String::format("%s=%d(%s)", ZmbTrait::debugTraitKindName(kind), value, ZmbTrait::debugTraitValueName(kind, value));
+		const ZmbTrait::TraitKind kind = ZmbTrait::traitKindFromIdx(traitKindIdx);
+		return Common::String::format("%s=%d(%s)", ZmbTrait::debugTraitKindName(kind), value, ZmbTrait::debugTraitValName(kind, value));
 	};
 
 	const ZmbTrait::TraitKind primaryKind = _primaryRuleTraitKind;
@@ -509,9 +509,9 @@ Common::String ZoombiniPuzzleCaves::debugGetAnswer(const Common::Array<Common::S
 			s += Common::String::format("    Seat %d: ", firstDisplayedSeat);
 		else
 			s += Common::String::format("    Seats %d-%d: ", firstDisplayedSeat, lastDisplayedSeat);
-		s += Common::String::format("(%s) %s", ZmbTrait::debugTraitKindName(primaryKind), ZmbTrait::debugTraitValueName(primaryKind, primaryValue));
+		s += Common::String::format("(%s) %s", ZmbTrait::debugTraitKindName(primaryKind), ZmbTrait::debugTraitValName(primaryKind, primaryValue));
 		if (1 < _ruleTraitCount) {
-			s += Common::String::format(", (%s) %s", ZmbTrait::debugTraitKindName(secondaryKind), ZmbTrait::debugTraitValueName(secondaryKind, secondaryValue));
+			s += Common::String::format(", (%s) %s", ZmbTrait::debugTraitKindName(secondaryKind), ZmbTrait::debugTraitValName(secondaryKind, secondaryValue));
 		}
 		s += "\n";
 
@@ -519,9 +519,8 @@ Common::String ZoombiniPuzzleCaves::debugGetAnswer(const Common::Array<Common::S
 		bool any = false;
 		for (const ZmbSnoid *snoid : snoids) {
 			const ZmbTrait &traits = snoid->_trait;
-			const bool primaryMatch = traits.getTraitValue(primaryKind) == primaryValue;
-			const bool secondaryMatch = _ruleTraitCount <= 1 ||
-										traits.getTraitValue(secondaryKind) == secondaryValue;
+			const bool primaryMatch = traits.getTraitVal(primaryKind) == primaryValue;
+			const bool secondaryMatch = _ruleTraitCount <= 1 || traits.getTraitVal(secondaryKind) == secondaryValue;
 			if (primaryMatch && secondaryMatch) {
 				s += Common::String::format("        %s\n", snoid->toStr().c_str());
 				any = true;
@@ -536,7 +535,8 @@ Common::String ZoombiniPuzzleCaves::debugGetAnswer(const Common::Array<Common::S
 
 Common::String ZoombiniPuzzleCaves::debugGetBuiltinDebugCommandHelp() const {
 	Common::String output;
-	output += Common::String::format("  %-7s (%s <1-4>)\n", "1-4", kBuiltinDebugActionPuzzleLevel);
+	output += Common::String::format("  %-7s (%s <level>)\n", "1-4", kBuiltinDebugActionPuzzleLevel);
+	output += "    <level>: runtime Puzzle Level (1-4).\n";
 	output += "    Set the runtime level, rebuild its visible hints, and reassign the current Zoombinis for the retained trait categories.\n";
 	output += "    This does not reset the controller or mistake count; use Space afterward when that reset is wanted.\n";
 	output += Common::String::format("  %-7s (%s)\n", "Space", kBuiltinDebugActionReinit);
@@ -545,8 +545,10 @@ Common::String ZoombiniPuzzleCaves::debugGetBuiltinDebugCommandHelp() const {
 	output += "    Return waiting-area Zoombinis in render order, clear playable seats and Advance state, and perform the Space reset.\n";
 	output += Common::String::format("  %-7s (%s)\n", "Shift+L", kBuiltinDebugActionLevel);
 	output += "    Show the one-based current runtime level without changing it.\n";
-	output += Common::String::format("  %-7s (%s <0-3>)\n", "F5-F8", kBuiltinDebugActionEntrance);
-	output += "    Select Hair, Eyes, Nose, or Feet as the primary rule category, then rebuild hints and reassign current Zoombinis.\n";
+	output += Common::String::format("  %-7s (%s <trait>)\n", "F5-F8", kBuiltinDebugActionEntrance);
+	output += "    ";
+	output += kBuiltinDebugEntranceTraitHelp;
+	output += "    Change the primary rule category, rebuild hints, and reassign current Zoombinis.\n";
 	output += "    This does not reset the controller or mistake count.\n";
 	return output;
 }
@@ -633,14 +635,14 @@ void ZoombiniPuzzleCaves::debugReinitAfterExit() {
 	debugReinitDifficulty();
 }
 
-void ZoombiniPuzzleCaves::debugProcessEntrance(int16 traitKindIndex) {
-	if (0 <= traitKindIndex) {
-		_primaryRuleTraitKind = ZmbTrait::traitKindFromIndex(traitKindIndex);
+void ZoombiniPuzzleCaves::debugProcessEntrance(int16 traitKindIdx) {
+	if (0 <= traitKindIdx) {
+		_primaryRuleTraitKind = ZmbTrait::traitKindFromIdx(traitKindIdx);
 		if (_primaryRuleTraitKind == _secondaryRuleTraitKind) {
 			int16 secondaryKind = static_cast<int16>(_secondaryRuleTraitKind) + 1;
 			if (3 < secondaryKind)
 				secondaryKind = 0;
-			_secondaryRuleTraitKind = ZmbTrait::traitKindFromIndex(secondaryKind);
+			_secondaryRuleTraitKind = ZmbTrait::traitKindFromIdx(secondaryKind);
 		}
 	}
 
@@ -694,7 +696,7 @@ bool ZoombiniPuzzleCaves::debugDoBuiltinDebugCommand(int argc, const char **argv
 	if (action == BuiltinDebugAction::kPuzzleLevel) {
 		int32 level = 0;
 		if (argc != 4 || !ZmbResource::parseSignedInt(argv[3], level) || level < 1 || 4 < level) {
-			output = Common::String::format("Usage: page builtin_debug %s <1-4>\n", kBuiltinDebugActionPuzzleLevel);
+			output = Common::String::format("Usage: page builtin_debug %s <level>\n<level>: runtime Puzzle Level (1-4).\n", kBuiltinDebugActionPuzzleLevel);
 			return true;
 		}
 		argument = level;
@@ -706,12 +708,13 @@ bool ZoombiniPuzzleCaves::debugDoBuiltinDebugCommand(int argc, const char **argv
 		}
 	}
 	if (action == BuiltinDebugAction::kEntrance) {
-		int32 traitKindIndex = 0;
-		if (argc != 4 || !ZmbResource::parseSignedInt(argv[3], traitKindIndex) || traitKindIndex < 0 || 3 < traitKindIndex) {
-			output = Common::String::format("Usage: page builtin_debug %s <0-3>\n", kBuiltinDebugActionEntrance);
+		ZmbTrait::TraitKind traitKind;
+		if (argc == 4 && ZmbTrait::parseDebugTraitKind(argv[3], traitKind)) {
+			argument = traitKind;
+		} else if (argc != 4 || !ZmbResource::parseSignedInt(argv[3], argument) || argument < ZmbTrait::kTraitHair || ZmbTrait::kTraitFeet < argument) {
+			output = Common::String::format("Usage: page builtin_debug %s <trait>\n%s", kBuiltinDebugActionEntrance, kBuiltinDebugEntranceTraitHelp);
 			return true;
 		}
-		argument = traitKindIndex;
 	}
 	return runBuiltinDebugAction(action, static_cast<int16>(argument), output);
 }
@@ -743,7 +746,7 @@ bool ZoombiniPuzzleCaves::runBuiltinDebugAction(BuiltinDebugAction action, int16
 		return false;
 	} else if (action == BuiltinDebugAction::kEntrance) {
 		debugProcessEntrance(argument);
-		const ZmbTrait::TraitKind traitKind = ZmbTrait::traitKindFromIndex(argument);
+		const ZmbTrait::TraitKind traitKind = ZmbTrait::traitKindFromIdx(argument);
 		output = Common::String::format("Rebuilt entrance rules with %s as the primary trait.\n", ZmbTrait::debugTraitKindName(traitKind));
 		return false;
 	} else if (action != BuiltinDebugAction::kLevel) {
@@ -848,7 +851,7 @@ void ZoombiniPuzzleCaves::initEntranceTraitPattern() {
 	// Clear zero-based rule rows 0-1 and value indices 0-4.
 	for (int ruleRowIdx = 0; ruleRowIdx < 2; ruleRowIdx++) {
 		for (int ruleValueIdx = 0; ruleValueIdx < _ruleValueCount; ruleValueIdx++) {
-			_ruleTraitValues[5 * ruleRowIdx + ruleValueIdx] = 0;
+			_ruleTraitVals[5 * ruleRowIdx + ruleValueIdx] = 0;
 		}
 	}
 
@@ -859,15 +862,15 @@ void ZoombiniPuzzleCaves::initEntranceTraitPattern() {
 	for (int ruleRowIdx = 0; ruleRowIdx < 2; ruleRowIdx++) {
 		// Selectable trait values occupy one-based pool entries 1-5.
 		// Entry 0 is not selected and entry 6 is the removal-shift sentinel.
-		int16 traitValuePool[7];
+		int16 traitValPool[7];
 		for (int poolArrayIdx = 0; poolArrayIdx < 7; poolArrayIdx++) {
-			traitValuePool[poolArrayIdx] = poolArrayIdx;
+			traitValPool[poolArrayIdx] = poolArrayIdx;
 		}
 
 		// Reset the trait-kind pool for zero-based rule row 0.
 		if (ruleRowIdx == 0) {
-			for (int traitIdx = 0; traitIdx < 4; traitIdx++) {
-				traitPool[traitIdx] = ZmbTrait::traitKindFromIndex(traitIdx);
+			for (int traitKindIdx = 0; traitKindIdx < 4; traitKindIdx++) {
+				traitPool[traitKindIdx] = ZmbTrait::traitKindFromIdx(traitKindIdx);
 			}
 			traitPoolLastIdx = 3;
 
@@ -880,8 +883,8 @@ void ZoombiniPuzzleCaves::initEntranceTraitPattern() {
 			_primaryRuleTraitKind = traitPool[traitPoolIdx];
 
 			// Remove the selected trait while retaining zero-based indices for the remaining entries.
-			for (int traitIdx = traitPoolIdx; traitIdx < traitPoolLastIdx + 1; traitIdx++) {
-				traitPool[traitIdx] = traitPool[traitIdx + 1];
+			for (int poolIdx = traitPoolIdx; poolIdx < traitPoolLastIdx + 1; poolIdx++) {
+				traitPool[poolIdx] = traitPool[poolIdx + 1];
 			}
 			traitPoolLastIdx -= 1;
 		} else {
@@ -891,16 +894,16 @@ void ZoombiniPuzzleCaves::initEntranceTraitPattern() {
 		}
 
 		// Fill zero-based rule-value entries 0-4 from one-based trait-value pool entries 1-5.
-		int16 selectableTraitValueCount = 5;
+		int16 selectableTraitValCount = 5;
 		for (int ruleValueIdx = 0; ruleValueIdx < _ruleValueCount; ruleValueIdx++) {
-			const int16 traitValuePoolIdx = _vm->_rnd->getRandomNumber(1, selectableTraitValueCount);
-			_ruleTraitValues[5 * ruleRowIdx + ruleValueIdx] = traitValuePool[traitValuePoolIdx];
+			const int16 traitValPoolIdx = _vm->_rnd->getRandomNumber(1, selectableTraitValCount);
+			_ruleTraitVals[5 * ruleRowIdx + ruleValueIdx] = traitValPool[traitValPoolIdx];
 
 			// Remove the selected one-based pool entry; the next element may be sentinel entry 6.
-			for (int poolArrayIdx = traitValuePoolIdx; poolArrayIdx < selectableTraitValueCount + 1; poolArrayIdx++)
-				traitValuePool[poolArrayIdx] = traitValuePool[poolArrayIdx + 1];
+			for (int poolArrayIdx = traitValPoolIdx; poolArrayIdx < selectableTraitValCount + 1; poolArrayIdx++)
+				traitValPool[poolArrayIdx] = traitValPool[poolArrayIdx + 1];
 
-			selectableTraitValueCount -= 1;
+			selectableTraitValCount -= 1;
 		}
 	}
 }
@@ -952,7 +955,7 @@ void ZoombiniPuzzleCaves::buildGlyphTimingTable() {
 	// Expand primary bucket counts into consecutive seat assignments.
 	int16 seatNumber = 21 - _pageLoadedZmbCount;
 	for (int ruleValueIdx = 0; ruleValueIdx < _ruleValueCount; ruleValueIdx++) {
-		const int16 primaryRuleValue = _ruleTraitValues[ruleValueIdx];
+		const int16 primaryRuleValue = _ruleTraitVals[ruleValueIdx];
 		const int16 distributionCount = _ruleBucketCounts[primaryRuleValue];
 		for (int distributionIdx = 0; distributionIdx < distributionCount && seatNumber < 21; distributionIdx++) {
 			_seatPrimaryRuleValues[seatNumber] = primaryRuleValue;
@@ -965,8 +968,8 @@ void ZoombiniPuzzleCaves::buildGlyphTimingTable() {
 		seatNumber = 21 - _pageLoadedZmbCount;
 		for (int primaryOrderIdx = 0; primaryOrderIdx < _ruleValueCount; primaryOrderIdx++) {
 			for (int secondaryOrderIdx = 0; secondaryOrderIdx < _ruleValueCount; secondaryOrderIdx++) {
-				const int16 secondaryRuleValue = _ruleTraitValues[5 + secondaryOrderIdx];
-				const int16 primaryRuleValue = _ruleTraitValues[primaryOrderIdx];
+				const int16 secondaryRuleValue = _ruleTraitVals[5 + secondaryOrderIdx];
+				const int16 primaryRuleValue = _ruleTraitVals[primaryOrderIdx];
 				const int16 distributionCount = _ruleBucketCounts[6 * secondaryRuleValue + primaryRuleValue];
 				for (int distributionIdx = 0; distributionIdx < distributionCount && seatNumber < 21; distributionIdx++) {
 					if (secondaryRuleValue != 0)
@@ -1041,11 +1044,11 @@ void ZoombiniPuzzleCaves::distributeEntranceTraits() {
 		break;
 	}
 
-	// One-based clue slots 1-5 use zero-based rule-value entries 0-4 in @ref ZoombiniPuzzleCaves::_ruleTraitValues.
+	// One-based clue slots 1-5 use zero-based rule-value entries 0-4 in @ref ZoombiniPuzzleCaves::_ruleTraitVals.
 	// @ref ZoombiniPuzzleCaves::_primaryRuleTraitKind selects the primary trait kind.
 	for (int clueSlot = 1; clueSlot < 6; clueSlot++) {
 		if (_ruleGlyphVisibility[clueSlot]) {
-			const int16 ruleValue = _ruleTraitValues[clueSlot - 1];
+			const int16 ruleValue = _ruleTraitVals[clueSlot - 1];
 			switch (_primaryRuleTraitKind) {
 			case ZmbTrait::kTraitHair:
 				_ruleGlyphShapeIds[clueSlot] = ruleValue;
@@ -1063,11 +1066,11 @@ void ZoombiniPuzzleCaves::distributeEntranceTraits() {
 		}
 	}
 
-	// One-based clue slots 6-10 use zero-based rule-value entries 5-9 in @ref ZoombiniPuzzleCaves::_ruleTraitValues.
+	// One-based clue slots 6-10 use zero-based rule-value entries 5-9 in @ref ZoombiniPuzzleCaves::_ruleTraitVals.
 	// @ref ZoombiniPuzzleCaves::_secondaryRuleTraitKind supplies the secondary trait kind.
 	for (int clueSlot = 6; clueSlot < 11; clueSlot++) {
 		if (_ruleGlyphVisibility[clueSlot]) {
-			const int16 ruleValue = _ruleTraitValues[clueSlot - 1];
+			const int16 ruleValue = _ruleTraitVals[clueSlot - 1];
 			switch (_secondaryRuleTraitKind) {
 			case ZmbTrait::kTraitHair:
 				_ruleGlyphShapeIds[clueSlot] = ruleValue;
@@ -1141,7 +1144,7 @@ bool ZoombiniPuzzleCaves::isInWaitingArea(const Common::Point &pos) const {
 
 int16 ZoombiniPuzzleCaves::findMatchingSeatNumber(const ZmbTrait &traits, int16 droppedSeatNumber) {
 	// Determine which one-based seat number in the range 1-20 matches a Zoombini's traits.
-	// The first row of @ref ZoombiniPuzzleCaves::_ruleTraitValues holds primary glyph values,
+	// The first row of @ref ZoombiniPuzzleCaves::_ruleTraitVals holds primary glyph values,
 	// followed by secondary glyph values.
 	// @ref ZoombiniPuzzleCaves::_seatOccupants marks already-filled seats.
 	//
@@ -1154,16 +1157,16 @@ int16 ZoombiniPuzzleCaves::findMatchingSeatNumber(const ZmbTrait &traits, int16 
 
 	int16 primaryRuleValue = 0;
 	for (int16 ruleValueIdx = 0; ruleValueIdx < _ruleValueCount; ruleValueIdx++) {
-		if (_ruleTraitValues[ruleValueIdx] == primaryByte) {
-			primaryRuleValue = _ruleTraitValues[ruleValueIdx];
+		if (_ruleTraitVals[ruleValueIdx] == primaryByte) {
+			primaryRuleValue = _ruleTraitVals[ruleValueIdx];
 			break;
 		}
 	}
 
 	int16 secondaryRuleValue = 0;
 	for (int16 ruleValueIdx = 0; ruleValueIdx < _ruleValueCount; ruleValueIdx++) {
-		if (_ruleTraitValues[5 + ruleValueIdx] == secondaryByte) {
-			secondaryRuleValue = _ruleTraitValues[5 + ruleValueIdx];
+		if (_ruleTraitVals[5 + ruleValueIdx] == secondaryByte) {
+			secondaryRuleValue = _ruleTraitVals[5 + ruleValueIdx];
 			break;
 		}
 	}

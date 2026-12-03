@@ -372,10 +372,10 @@ bool ZoombiniPuzzleMaze::debugMazeArrayContains(const Common::Array<int16> &valu
 	return false;
 }
 
-byte ZoombiniPuzzleMaze::debugMazeTraitValue(const ZmbTrait &trait, int16 category) {
-	if (category < 1 || 4 < category)
+byte ZoombiniPuzzleMaze::debugMazeTraitVal(const ZmbTrait &trait, int16 traitKindNum) {
+	if (traitKindNum < 1 || 4 < traitKindNum)
 		return 0;
-	return trait.getTraitValue(ZmbTrait::traitKindFromIndex(category - 1));
+	return trait.getTraitVal(ZmbTrait::traitKindFromIdx(traitKindNum - 1));
 }
 
 void ZoombiniPuzzleMaze::debugMazeInitializePlanState(const ZoombiniPuzzleMaze::SolverPlanContext &context, ZoombiniPuzzleMaze::SolverPlanState &state) {
@@ -460,8 +460,9 @@ bool ZoombiniPuzzleMaze::debugMazeApplyPlanLaunch(const ZoombiniPuzzleMaze::Solv
 			ZmbGridDirection gridDirection;
 			if (!decodeMazeGridDirection(moving.direction, gridDirection))
 				return false;
-			const ZmbGridStep gridStep = ZmbGridTraversal::computeStep(ZmbGridCell(moving.row, moving.col), gridDirection,
-																	   ZmbGridBounds(0, ZoombiniPuzzleMaze::kDebugMazeRows - 1, 0, ZoombiniPuzzleMaze::kDebugMazeCols - 1));
+			const ZmbGridStep gridStep = ZmbGridTraversal::computeStep(
+				ZmbGridCell(moving.row, moving.col), gridDirection,
+				ZmbGridBounds(0, ZoombiniPuzzleMaze::kDebugMazeRows - 1, 0, ZoombiniPuzzleMaze::kDebugMazeCols - 1));
 			if (!gridStep.inBounds)
 				return false;
 			moving.row = gridStep.cell.row;
@@ -475,9 +476,9 @@ bool ZoombiniPuzzleMaze::debugMazeApplyPlanLaunch(const ZoombiniPuzzleMaze::Solv
 				routeEnded = true;
 				break;
 			case kMazeCellType02_TraitArrow: {
-				const int16 category = context.traitCategories[moving.row][moving.col];
-				const int16 value = context.traitValues[moving.row][moving.col];
-				const bool matched = debugMazeTraitValue(context.snoids[moving.snoidIdx]->_trait, category) == value;
+				const int16 traitKindNum = context.traitCategories[moving.row][moving.col];
+				const int16 value = context.traitVals[moving.row][moving.col];
+				const bool matched = debugMazeTraitVal(context.snoids[moving.snoidIdx]->_trait, traitKindNum) == value;
 				ZoombiniPuzzleMaze::SolverTraitDecision decision;
 				decision.cellIdx = cellIdx;
 				decision.matched = matched;
@@ -1183,18 +1184,19 @@ bool ZoombiniPuzzleMaze::debugMazePlanSameTraits(const ZoombiniPuzzleMaze::Solve
 		context.snoidCount <= secondSnoid || !context.snoids[firstSnoid] ||
 		!context.snoids[secondSnoid])
 		return false;
-	for (int16 category = 1; category <= 4; category++) {
-		if (debugMazeTraitValue(context.snoids[firstSnoid]->_trait, category) !=
-			debugMazeTraitValue(context.snoids[secondSnoid]->_trait, category))
+	for (int16 traitKindNum = 1; traitKindNum <= 4; traitKindNum++) {
+		const byte firstTraitVal = debugMazeTraitVal(context.snoids[firstSnoid]->_trait, traitKindNum);
+		const byte secondTraitVal = debugMazeTraitVal(context.snoids[secondSnoid]->_trait, traitKindNum);
+		if (firstTraitVal != secondTraitVal)
 			return false;
 	}
 	return true;
 }
 
-bool ZoombiniPuzzleMaze::debugMazePlanMatchesTrait(const ZoombiniPuzzleMaze::SolverPlanContext &context, int16 snoidIdx, int16 category, int16 value, bool matched) {
+bool ZoombiniPuzzleMaze::debugMazePlanMatchesTrait(const SolverPlanContext &context, int16 snoidIdx, int16 traitKindNum, int16 traitVal, bool matched) {
 	if (snoidIdx < 0 || context.snoidCount <= snoidIdx || !context.snoids[snoidIdx])
 		return false;
-	return (debugMazeTraitValue(context.snoids[snoidIdx]->_trait, category) == value) == matched;
+	return (debugMazeTraitVal(context.snoids[snoidIdx]->_trait, traitKindNum) == traitVal) == matched;
 }
 
 ZoombiniPuzzleMaze::SolverStateKey::SolverStateKey() = default;
@@ -1423,7 +1425,7 @@ bool ZoombiniPuzzleMaze::debugBuildMazeSwitchPlan(const ZoombiniPuzzleMaze::Solv
 		for (int16 earlierIdx = 0; earlierIdx < traitCellIdx; earlierIdx++) {
 			const MazeCellState &earlier = context.cells[earlierIdx];
 			if (earlier.type == kMazeCellType02_TraitArrow && earlier.traitCategory == traitCell.traitCategory &&
-				earlier.traitValue == traitCell.traitValue) {
+				earlier.traitVal == traitCell.traitVal) {
 				duplicateCondition = true;
 				break;
 			}
@@ -1435,7 +1437,7 @@ bool ZoombiniPuzzleMaze::debugBuildMazeSwitchPlan(const ZoombiniPuzzleMaze::Solv
 			const bool priorityMatched = matchPass == 0;
 			int16 priorityCount = 0;
 			for (int16 snoidIdx = 0; snoidIdx < context.snoidCount; snoidIdx++) {
-				if (debugMazePlanMatchesTrait(context, snoidIdx, traitCell.traitCategory, traitCell.traitValue, priorityMatched))
+				if (debugMazePlanMatchesTrait(context, snoidIdx, traitCell.traitCategory, traitCell.traitVal, priorityMatched))
 					priorityCount += 1;
 			}
 			if (priorityCount < 2 || context.snoidCount <= priorityCount)
@@ -1443,8 +1445,7 @@ bool ZoombiniPuzzleMaze::debugBuildMazeSwitchPlan(const ZoombiniPuzzleMaze::Solv
 
 			// Reserve an opening key and enough priority members for the protected launch and closing key.
 			for (int16 precursorKey = 0; precursorKey < context.snoidCount; precursorKey++) {
-				const bool precursorInPriorityGroup = debugMazePlanMatchesTrait(context, precursorKey, traitCell.traitCategory,
-																				traitCell.traitValue, priorityMatched);
+				const bool precursorInPriorityGroup = debugMazePlanMatchesTrait(context, precursorKey, traitCell.traitCategory, traitCell.traitVal, priorityMatched);
 				if (precursorInPriorityGroup && priorityCount < 3)
 					continue;
 				for (int16 precursorSeat = 0; precursorSeat < ZoombiniPuzzleMaze::kDebugMazeSeatCount; precursorSeat++) {
@@ -1469,11 +1470,11 @@ bool ZoombiniPuzzleMaze::debugBuildMazeSwitchPlan(const ZoombiniPuzzleMaze::Solv
 
 					for (int16 finalKey = 0; finalKey < context.snoidCount; finalKey++) {
 						if (finalKey == precursorKey ||
-							!debugMazePlanMatchesTrait(context, finalKey, traitCell.traitCategory, traitCell.traitValue, priorityMatched))
+							!debugMazePlanMatchesTrait(context, finalKey, traitCell.traitCategory, traitCell.traitVal, priorityMatched))
 							continue;
 						for (int16 victim = 0; victim < context.snoidCount; victim++) {
 							if (victim == precursorKey || victim == finalKey ||
-								!debugMazePlanMatchesTrait(context, victim, traitCell.traitCategory, traitCell.traitValue, priorityMatched))
+								!debugMazePlanMatchesTrait(context, victim, traitCell.traitCategory, traitCell.traitVal, priorityMatched))
 								continue;
 							for (int16 victimSeat = 0; victimSeat < ZoombiniPuzzleMaze::kDebugMazeSeatCount; victimSeat++) {
 								if (budget.isExpired())
@@ -1495,9 +1496,9 @@ bool ZoombiniPuzzleMaze::debugBuildMazeSwitchPlan(const ZoombiniPuzzleMaze::Solv
 								// Deliver the priority group first and require its last key to press the closing switch.
 								ZoombiniPuzzleMaze::SolverAcceptedPlanSearch prioritySearch;
 								for (int16 snoidIdx = 0; snoidIdx < context.snoidCount; snoidIdx++) {
-									prioritySearch.requiredSnoids[snoidIdx] = snoidIdx != precursorKey &&
-																			  snoidIdx != victim && snoidIdx != finalKey &&
-																			  debugMazePlanMatchesTrait(context, snoidIdx, traitCell.traitCategory, traitCell.traitValue, priorityMatched);
+									prioritySearch.requiredSnoids[snoidIdx] =
+										snoidIdx != precursorKey && snoidIdx != victim && snoidIdx != finalKey &&
+										debugMazePlanMatchesTrait(context, snoidIdx, traitCell.traitCategory, traitCell.traitVal, priorityMatched);
 								}
 								prioritySearch.finalSnoid = finalKey;
 								prioritySearch.finalSwitchGroup = finalGroup;
@@ -1510,7 +1511,7 @@ bool ZoombiniPuzzleMaze::debugBuildMazeSwitchPlan(const ZoombiniPuzzleMaze::Solv
 								// The remaining trait group must complete from that closing state without further switch changes.
 								ZoombiniPuzzleMaze::SolverAcceptedPlanSearch remainderSearch;
 								for (int16 snoidIdx = 0; snoidIdx < context.snoidCount; snoidIdx++) {
-									remainderSearch.requiredSnoids[snoidIdx] = !debugMazePlanMatchesTrait(context, snoidIdx, traitCell.traitCategory, traitCell.traitValue, priorityMatched);
+									remainderSearch.requiredSnoids[snoidIdx] = !debugMazePlanMatchesTrait(context, snoidIdx, traitCell.traitCategory, traitCell.traitVal, priorityMatched);
 								}
 								remainderSearch.actions = prioritySearch.actions;
 								if (!debugFindMazeAcceptedPlan(context, prioritySearch.resultState, remainderSearch, budget) ||
@@ -1520,7 +1521,7 @@ bool ZoombiniPuzzleMaze::debugBuildMazeSwitchPlan(const ZoombiniPuzzleMaze::Solv
 								plan.valid = true;
 								plan.hasSwitchPhase = true;
 								plan.priorityCategory = traitCell.traitCategory;
-								plan.priorityValue = traitCell.traitValue;
+								plan.priorityValue = traitCell.traitVal;
 								plan.priorityMatched = priorityMatched;
 								plan.precursorInPriorityGroup = precursorInPriorityGroup;
 								plan.priorityCount = priorityCount;
@@ -1636,7 +1637,7 @@ void ZoombiniPuzzleMaze::debugMazeTraceRoute(const ZoombiniPuzzleMaze::SolverPla
 			route.terminal = ZoombiniPuzzleMaze::kDebugMazeRouteRejected;
 			return;
 		case kMazeCellType02_TraitArrow:
-			if (debugMazeTraitValue(context.snoids[start.snoidIdx]->_trait, context.traitCategories[row][col]) == context.traitValues[row][col])
+			if (debugMazeTraitVal(context.snoids[start.snoidIdx]->_trait, context.traitCategories[row][col]) == context.traitVals[row][col])
 				direction = grid.directions[row][col];
 			break;
 		case kMazeCellType03_FixedArrow:
@@ -1828,8 +1829,8 @@ bool ZoombiniPuzzleMaze::debugMazeBuildSolverTables(const ZoombiniPuzzleMaze::So
 				const MazeCellState &cell = context.cells[cellIdx];
 				if (cell.type != kMazeCellType02_TraitArrow)
 					continue;
-				const bool firstMatches = debugMazeTraitValue(context.snoids[snoidIdx]->_trait, cell.traitCategory) == cell.traitValue;
-				const bool secondMatches = debugMazeTraitValue(context.snoids[otherIdx]->_trait, cell.traitCategory) == cell.traitValue;
+				const bool firstMatches = debugMazeTraitVal(context.snoids[snoidIdx]->_trait, cell.traitCategory) == cell.traitVal;
+				const bool secondMatches = debugMazeTraitVal(context.snoids[otherIdx]->_trait, cell.traitCategory) == cell.traitVal;
 				if (firstMatches != secondMatches)
 					same = false;
 			}
@@ -2570,15 +2571,15 @@ bool ZoombiniPuzzleMaze::isMazeLayoutSolvable(SolverBudget &budget) const {
 	return debugBuildMazeGenericPlan(context, plan, memoryLimits, result, budget);
 }
 
-void ZoombiniPuzzleMaze::setConditionCellTrait(int16 cellIdx, int16 category, int16 value) {
+void ZoombiniPuzzleMaze::setConditionCellTrait(int16 cellIdx, int16 traitKindNum, int16 traitVal) {
 	if (cellIdx < 0 || _cellStateCount <= cellIdx)
 		return;
 	MazeCellState &cell = _cellStates[cellIdx];
-	cell.traitCategory = category;
-	cell.traitValue = value;
+	cell.traitCategory = traitKindNum;
+	cell.traitVal = traitVal;
 	// Keep the runtime cell and solver grid in sync; the renderer also uses this trait pair.
-	_cellTraitKind[cell.row][cell.col] = category;
-	_cellTraitValue[cell.row][cell.col] = value;
+	_cellTraitKind[cell.row][cell.col] = traitKindNum;
+	_cellTraitVal[cell.row][cell.col] = traitVal;
 }
 
 bool ZoombiniPuzzleMaze::repairRestoredL4LayoutConditionCell() {
@@ -2599,27 +2600,27 @@ bool ZoombiniPuzzleMaze::repairRestoredL4LayoutConditionCell() {
 			MazeCellState &cell = _cellStates[cellIdx];
 			if (cell.type != kMazeCellType02_TraitArrow || cell.traitCategory < 1 || 4 < cell.traitCategory)
 				continue;
-			const int16 authoredCategory = cell.traitCategory;
-			const int16 authoredValue = cell.traitValue;
+			const int16 authoredTraitKindNum = cell.traitCategory;
+			const int16 authoredValue = cell.traitVal;
 			for (int16 slot = 1; slot <= 20; slot++) {
-				const int16 category = static_cast<int16>(kTraitSlotKind[slot]) + 1;
+				const int16 traitKindNum = static_cast<int16>(kTraitSlotKind[slot]) + 1;
 				const int16 value = kTraitSlotValue[slot];
-				if (category == authoredCategory && value == authoredValue)
+				if (traitKindNum == authoredTraitKindNum && value == authoredValue)
 					continue;
-				if ((category == authoredCategory) != (sameCategoryPass == 1))
+				if ((traitKindNum == authoredTraitKindNum) != (sameCategoryPass == 1))
 					continue;
 				if (budget.isExpired()) {
-					setConditionCellTrait(cellIdx, authoredCategory, authoredValue);
+					setConditionCellTrait(cellIdx, authoredTraitKindNum, authoredValue);
 					warning("maze: REGS %d condition repair reached its %u ms limit after %u simulated launches",
 							_mazeLayoutRegsId, budget.timeLimit, budget.steps);
 					return false;
 				}
-				setConditionCellTrait(cellIdx, category, value);
+				setConditionCellTrait(cellIdx, traitKindNum, value);
 				if (isMazeLayoutSolvable(budget)) {
 					// Keep only a substitution with a verified full plan, and retain the authored test for the answer log.
 					MazeConditionSubstitution substitution;
 					substitution.cellIdx = cellIdx;
-					substitution.fromCategory = authoredCategory;
+					substitution.fromCategory = authoredTraitKindNum;
 					substitution.fromValue = authoredValue;
 					_conditionSubstitutions.push_back(substitution);
 					logConditionSubstitutions(budget.steps);
@@ -2627,7 +2628,7 @@ bool ZoombiniPuzzleMaze::repairRestoredL4LayoutConditionCell() {
 				}
 			}
 			// Restore unsuccessful trials before trying a different cell.
-			setConditionCellTrait(cellIdx, authoredCategory, authoredValue);
+			setConditionCellTrait(cellIdx, authoredTraitKindNum, authoredValue);
 		}
 	}
 	if (budget.isExpired())
@@ -2642,14 +2643,14 @@ Common::String ZoombiniPuzzleMaze::describeConditionSubstitution(const MazeCondi
 	if (substitution.cellIdx < 0 || _cellStateCount <= substitution.cellIdx)
 		return "an unknown condition cell";
 	const MazeCellState &cell = _cellStates[substitution.cellIdx];
-	const ZmbTrait::TraitKind cellKind = ZmbTrait::traitKindFromIndex(cell.traitCategory - 1);
-	const ZmbTrait::TraitKind sourceKind = ZmbTrait::traitKindFromIndex(substitution.fromCategory - 1);
+	const ZmbTrait::TraitKind cellKind = ZmbTrait::traitKindFromIdx(cell.traitCategory - 1);
+	const ZmbTrait::TraitKind sourceKind = ZmbTrait::traitKindFromIdx(substitution.fromCategory - 1);
 	return Common::String::format("cell (%d, %d) now tests %s %s instead of %s %s",
 								  cell.row + 1, cell.col + 1,
 								  ZmbTrait::debugTraitKindName(cellKind),
-								  ZmbTrait::debugTraitValueName(cellKind, cell.traitValue),
+								  ZmbTrait::debugTraitValName(cellKind, cell.traitVal),
 								  ZmbTrait::debugTraitKindName(sourceKind),
-								  ZmbTrait::debugTraitValueName(sourceKind, substitution.fromValue));
+								  ZmbTrait::debugTraitValName(sourceKind, substitution.fromValue));
 }
 
 void ZoombiniPuzzleMaze::logConditionSubstitutions(uint32 stepsUsed) const {
@@ -2767,9 +2768,9 @@ Common::String ZoombiniPuzzleMaze::debugMazePlanRouteFilters(const ZoombiniPuzzl
 		const MazeCellState &cell = context.cells[decision.cellIdx];
 		if (cell.traitCategory < 1 || 4 < cell.traitCategory)
 			continue;
-		const ZmbTrait::TraitKind kind = ZmbTrait::traitKindFromIndex(cell.traitCategory - 1);
+		const ZmbTrait::TraitKind kind = ZmbTrait::traitKindFromIdx(cell.traitCategory - 1);
 		const Common::String condition = Common::String::format("%s %s %s", ZmbTrait::debugTraitKindName(kind), decision.matched ? "=" : "!=",
-																ZmbTrait::debugTraitValueName(kind, cell.traitValue));
+																ZmbTrait::debugTraitValName(kind, cell.traitVal));
 		bool duplicate = false;
 		for (uint conditionIdx = 0; conditionIdx < conditions.size(); conditionIdx++) {
 			if (conditions[conditionIdx] == condition) {
@@ -2788,16 +2789,16 @@ Common::String ZoombiniPuzzleMaze::debugMazePlanRouteFilters(const ZoombiniPuzzl
 	return result;
 }
 
-Common::String ZoombiniPuzzleMaze::debugMazePlanTraitCondition(int16 category, int16 value, bool matched) {
-	if (category < 1 || 4 < category)
+Common::String ZoombiniPuzzleMaze::debugMazePlanTraitCondition(int16 traitKindNum, int16 traitVal, bool matched) {
+	if (traitKindNum < 1 || 4 < traitKindNum)
 		return "unknown trait";
-	const ZmbTrait::TraitKind kind = ZmbTrait::traitKindFromIndex(category - 1);
+	const ZmbTrait::TraitKind kind = ZmbTrait::traitKindFromIdx(traitKindNum - 1);
 	const char *matchOperator;
 	if (matched)
 		matchOperator = "=";
 	else
 		matchOperator = "!=";
-	return Common::String::format("%s %s %s", ZmbTrait::debugTraitKindName(kind), matchOperator, ZmbTrait::debugTraitValueName(kind, value));
+	return Common::String::format("%s %s %s", ZmbTrait::debugTraitKindName(kind), matchOperator, ZmbTrait::debugTraitValName(kind, traitVal));
 }
 
 Common::String ZoombiniPuzzleMaze::debugMazePlanStagingLabel(const ZoombiniPuzzleMaze::SolverLevel4Plan &plan, int16 stagingKey) {
@@ -2866,7 +2867,7 @@ ZoombiniPuzzleMaze::LaunchSimulationOutcome ZoombiniPuzzleMaze::simulateNextLaun
 		case kMazeCellType01_Whirlpool:
 			return LaunchSimulationOutcome::kRejectedByWhirlpoolMinus01;
 		case kMazeCellType02_TraitArrow:
-			if (getTraitByCategory(snoid->_trait, _cellTraitKind[row][col]) == _cellTraitValue[row][col])
+			if (getTraitByCategory(snoid->_trait, _cellTraitKind[row][col]) == _cellTraitVal[row][col])
 				direction = directions[row][col];
 			break;
 		case kMazeCellType03_FixedArrow:
@@ -2944,7 +2945,7 @@ void ZoombiniPuzzleMaze::debugBuildMazePlanContext(ZoombiniPuzzleMaze::SolverPla
 			context.cellTypes[rowIdx][colIdx] = _cellTypes[rowIdx][colIdx];
 			context.cellIndices[rowIdx][colIdx] = -1;
 			context.traitCategories[rowIdx][colIdx] = _cellTraitKind[rowIdx][colIdx];
-			context.traitValues[rowIdx][colIdx] = _cellTraitValue[rowIdx][colIdx];
+			context.traitVals[rowIdx][colIdx] = _cellTraitVal[rowIdx][colIdx];
 			context.initialDirections[rowIdx][colIdx] = _nodeDirection[rowIdx][colIdx];
 			for (int16 direction = 0; direction < 4; direction++)
 				context.directionFlags[rowIdx][colIdx][direction] = _nodeDirFlags[rowIdx][colIdx][direction];
@@ -2956,8 +2957,7 @@ void ZoombiniPuzzleMaze::debugBuildMazePlanContext(ZoombiniPuzzleMaze::SolverPla
 		const MazeCellState &cell = _cellStates[cellIdx];
 		if (0 <= cell.row && cell.row < ZoombiniPuzzleMaze::kDebugMazeRows && 0 <= cell.col && cell.col < ZoombiniPuzzleMaze::kDebugMazeCols) {
 			context.cellIndices[cell.row][cell.col] = cellIdx;
-			context.initialDirections[cell.row][cell.col] =
-				debugMazeInitialDirection(_layoutRegsWords, cellIdx, _nodeDirection[cell.row][cell.col]);
+			context.initialDirections[cell.row][cell.col] = debugMazeInitialDirection(_layoutRegsWords, cellIdx, _nodeDirection[cell.row][cell.col]);
 		}
 	}
 	for (int16 snoidIdx = 0; snoidIdx < context.snoidCount; snoidIdx++)
@@ -2978,17 +2978,18 @@ void ZoombiniPuzzleMaze::debugBuildMazePlanContext(ZoombiniPuzzleMaze::SolverPla
 
 Common::String ZoombiniPuzzleMaze::debugGetPageCommandHelp() const {
 	return "  answer [seconds]\n"
-		   "      Find a launch order within 1 to 60 seconds (default: 5).\n"
+		   "      Find a launch order for the current layout and party.\n"
+		   "      [seconds]: search budget (1-60, default: 5).\n"
 		   "      Report search time and iteration counts.\n";
 }
 
 Common::String ZoombiniPuzzleMaze::debugGetAnswerCommandHelp() const {
 	return "Usage: page|puzzle answer [seconds]\n"
-		   "  seconds: integer from 1 to 60 (default: 5).\n"
+		   "[seconds]: search budget in seconds (1-60, default: 5).\n"
 		   "Find a launch order for the current Maze layout and party.\n"
 		   "All search phases share the time budget; iteration counts are also reported.\n"
 		   "Reaching the time limit leaves the answer undecided. Game state is unchanged.\n"
-		   "  -h, --help  Show this help text.\n";
+		   "  -h, --help: Show this help text.\n";
 }
 
 Common::String ZoombiniPuzzleMaze::debugGetAnswer(const Common::Array<Common::String> &args) const {
@@ -4132,7 +4133,7 @@ void ZoombiniPuzzleMaze::initGridAndSelectPaths() {
 	memset(_cellTypes, 0, sizeof(_cellTypes));
 	memset(_cellStateIdx, 0xFF, sizeof(_cellStateIdx));
 	memset(_cellTraitKind, 0, sizeof(_cellTraitKind));
-	memset(_cellTraitValue, 0, sizeof(_cellTraitValue));
+	memset(_cellTraitVal, 0, sizeof(_cellTraitVal));
 	memset(_nodeDirFlags, 0, sizeof(_nodeDirFlags));
 	memset(_nodeDirection, 0, sizeof(_nodeDirection));
 	memset(_nodeCycleFlag, 0, sizeof(_nodeCycleFlag));
@@ -4334,9 +4335,9 @@ int16 ZoombiniPuzzleMaze::removeMatchingPathCandidatesAndRecount(int16 traitSlot
 	for (int16 snoidIdx = 0; snoidIdx < _pageLoadedZmbCount; snoidIdx++) {
 		int16 candidateRetained = 1;
 		// Phase 1: Check whether the Zoombini matches the requested trait slot, then remove it.
-		for (int16 traitIdx = 0; traitIdx < 4; traitIdx++) {
-			if (_pathCandidateTraits[snoidIdx][traitIdx] &&
-				kTraitOffsets[traitIdx] + _pathCandidateTraits[snoidIdx][traitIdx] == traitSlotIdx && traitSlotIdx) {
+		for (int16 traitKindIdx = 0; traitKindIdx < 4; traitKindIdx++) {
+			if (_pathCandidateTraits[snoidIdx][traitKindIdx] &&
+				kTraitOffsets[traitKindIdx] + _pathCandidateTraits[snoidIdx][traitKindIdx] == traitSlotIdx && traitSlotIdx) {
 				candidateRetained = 0;
 				_pathCandidateTraits[snoidIdx] = ZmbTrait();
 				break;
@@ -4344,9 +4345,9 @@ int16 ZoombiniPuzzleMaze::removeMatchingPathCandidatesAndRecount(int16 traitSlot
 		}
 		// Phase 2: Tally the remaining candidate's traits into the per-slot counts.
 		if (candidateRetained) {
-			for (int16 traitIdx = 0; traitIdx < 4; traitIdx++) {
-				if (_pathCandidateTraits[snoidIdx][traitIdx]) {
-					int16 slot = kTraitOffsets[traitIdx] + _pathCandidateTraits[snoidIdx][traitIdx];
+			for (int16 traitKindIdx = 0; traitKindIdx < 4; traitKindIdx++) {
+				if (_pathCandidateTraits[snoidIdx][traitKindIdx]) {
+					int16 slot = kTraitOffsets[traitKindIdx] + _pathCandidateTraits[snoidIdx][traitKindIdx];
 					_pathTraitMatchCounts[slot] += 1;
 				} else {
 					candidateRetained = 0;
@@ -4377,8 +4378,8 @@ int16 ZoombiniPuzzleMaze::collectMatchingPathCandidates(int16 traitSlotIdx) {
 		const ZmbTrait &traits = snoid->_trait;
 
 		bool found = false;
-		for (int16 traitIdx = 0; traitIdx < 4; traitIdx++) {
-			if (kTraitOffsets[traitIdx] + traits[traitIdx] == traitSlotIdx)
+		for (int16 traitKindIdx = 0; traitKindIdx < 4; traitKindIdx++) {
+			if (kTraitOffsets[traitKindIdx] + traits[traitKindIdx] == traitSlotIdx)
 				found = true;
 		}
 		if (found) {
@@ -4534,16 +4535,16 @@ int16 ZoombiniPuzzleMaze::findBestNextSlot(int16 searchIdx) {
 
 		// Remove matching zmbs and rebuild scores
 		for (int16 matchIdx = 0; matchIdx < _pageLoadedZmbCount; matchIdx++) {
-			for (int16 traitIdx = 0; traitIdx < 4; traitIdx++) {
-				if (_pathCandidateTraits[matchIdx][traitIdx] &&
-					kTraitOffsets[traitIdx] + _pathCandidateTraits[matchIdx][traitIdx] == bestSlot) {
+			for (int16 traitKindIdx = 0; traitKindIdx < 4; traitKindIdx++) {
+				if (_pathCandidateTraits[matchIdx][traitKindIdx] &&
+					kTraitOffsets[traitKindIdx] + _pathCandidateTraits[matchIdx][traitKindIdx] == bestSlot) {
 					_pathCandidateTraits[matchIdx] = ZmbTrait();
 					break;
 				}
 			}
 			if (0 < _pathCandidateTraits[matchIdx][0]) {
-				for (int16 traitIdx = 0; traitIdx < 4; traitIdx++) {
-					int16 traitSlotIdx = kTraitOffsets[traitIdx] + _pathCandidateTraits[matchIdx][traitIdx];
+				for (int16 traitKindIdx = 0; traitKindIdx < 4; traitKindIdx++) {
+					int16 traitSlotIdx = kTraitOffsets[traitKindIdx] + _pathCandidateTraits[matchIdx][traitKindIdx];
 					_pathTraitMatchCounts[traitSlotIdx] += 1;
 				}
 			}
@@ -4589,9 +4590,9 @@ int16 ZoombiniPuzzleMaze::commitBestTraitSlot(int16 maxThreshold, int16 minThres
 		memset(_pathTraitMatchCounts, 0, sizeof(_pathTraitMatchCounts));
 
 		for (int16 matchIdx = 0; matchIdx < _pageLoadedZmbCount; matchIdx++) {
-			for (int16 traitIdx = 0; traitIdx < 4; traitIdx++) {
-				if (_pathCandidateTraits[matchIdx][traitIdx] &&
-					kTraitOffsets[traitIdx] + _pathCandidateTraits[matchIdx][traitIdx] == bestSlot) {
+			for (int16 traitKindIdx = 0; traitKindIdx < 4; traitKindIdx++) {
+				if (_pathCandidateTraits[matchIdx][traitKindIdx] &&
+					kTraitOffsets[traitKindIdx] + _pathCandidateTraits[matchIdx][traitKindIdx] == bestSlot) {
 					// Record in BOTH arrays
 					if (_committedTraitCount < 20) {
 						_committedTraits[_committedTraitCount] = _pathCandidateTraits[matchIdx];
@@ -4605,8 +4606,8 @@ int16 ZoombiniPuzzleMaze::commitBestTraitSlot(int16 maxThreshold, int16 minThres
 			}
 			// Rebuild scores
 			if (0 < _pathCandidateTraits[matchIdx][0]) {
-				for (int16 traitIdx = 0; traitIdx < 4; traitIdx++) {
-					int16 traitSlotIdx = kTraitOffsets[traitIdx] + _pathCandidateTraits[matchIdx][traitIdx];
+				for (int16 traitKindIdx = 0; traitKindIdx < 4; traitKindIdx++) {
+					int16 traitSlotIdx = kTraitOffsets[traitKindIdx] + _pathCandidateTraits[matchIdx][traitKindIdx];
 					_pathTraitMatchCounts[traitSlotIdx] += 1;
 				}
 			}
@@ -4679,8 +4680,8 @@ int16 ZoombiniPuzzleMaze::findAndCommitNextSlot(int16 slotIdx, int16 direction) 
 		memset(_pathTraitMatchCounts, 0, sizeof(_pathTraitMatchCounts));
 		for (int16 matchIdx = 0; matchIdx < _pageLoadedZmbCount; matchIdx++) {
 			if (_pathCandidateTraits[matchIdx][0]) {
-				for (int16 traitIdx = 0; traitIdx < 4; traitIdx++) {
-					int16 traitSlotIdx = kTraitOffsets[traitIdx] + _pathCandidateTraits[matchIdx][traitIdx];
+				for (int16 traitKindIdx = 0; traitKindIdx < 4; traitKindIdx++) {
+					int16 traitSlotIdx = kTraitOffsets[traitKindIdx] + _pathCandidateTraits[matchIdx][traitKindIdx];
 					_pathTraitMatchCounts[traitSlotIdx] += 1;
 				}
 			}
@@ -4733,9 +4734,9 @@ int16 ZoombiniPuzzleMaze::findAndCommitNewTraitSlot(int16 maxThreshold, int16 mi
 		memset(_pathTraitMatchCounts, 0, sizeof(_pathTraitMatchCounts));
 
 		for (int16 matchIdx = 0; matchIdx < _pageLoadedZmbCount; matchIdx++) {
-			for (int16 traitIdx = 0; traitIdx < 4; traitIdx++) {
-				if (_pathCandidateTraits[matchIdx][traitIdx] &&
-					kTraitOffsets[traitIdx] + _pathCandidateTraits[matchIdx][traitIdx] == bestSlot) {
+			for (int16 traitKindIdx = 0; traitKindIdx < 4; traitKindIdx++) {
+				if (_pathCandidateTraits[matchIdx][traitKindIdx] &&
+					kTraitOffsets[traitKindIdx] + _pathCandidateTraits[matchIdx][traitKindIdx] == bestSlot) {
 					// Record the selected traits only in @ref ZoombiniPuzzleMaze::_committedTraits.
 					if (_committedTraitCount < 20) {
 						_committedTraits[_committedTraitCount] = _pathCandidateTraits[matchIdx];
@@ -4746,8 +4747,8 @@ int16 ZoombiniPuzzleMaze::findAndCommitNewTraitSlot(int16 maxThreshold, int16 mi
 				}
 			}
 			if (0 < _pathCandidateTraits[matchIdx][0]) {
-				for (int16 traitIdx = 0; traitIdx < 4; traitIdx++) {
-					int16 traitSlotIdx = kTraitOffsets[traitIdx] + _pathCandidateTraits[matchIdx][traitIdx];
+				for (int16 traitKindIdx = 0; traitKindIdx < 4; traitKindIdx++) {
+					int16 traitSlotIdx = kTraitOffsets[traitKindIdx] + _pathCandidateTraits[matchIdx][traitKindIdx];
 					_pathTraitMatchCounts[traitSlotIdx] += 1;
 				}
 			}
@@ -5232,7 +5233,7 @@ void ZoombiniPuzzleMaze::registerGridCellState() {
 			int16 slotIdx = _selectedPathSlots[_nextPathSlotAssignmentIdx];
 			if (0 <= slotIdx && slotIdx <= 20) {
 				_cellTraitKind[row][col] = static_cast<int16>(kTraitSlotKind[slotIdx]) + 1;
-				_cellTraitValue[row][col] = kTraitSlotValue[slotIdx]; // 1-5
+				_cellTraitVal[row][col] = kTraitSlotValue[slotIdx]; // 1-5
 			}
 			_nextPathSlotAssignmentIdx += 1;
 		}
@@ -5251,7 +5252,7 @@ void ZoombiniPuzzleMaze::registerGridCellState() {
 	cell.direction = direction;
 	cell.cycleOnPass = cycleFlag;
 	cell.traitCategory = _cellTraitKind[row][col];
-	cell.traitValue = _cellTraitValue[row][col];
+	cell.traitVal = _cellTraitVal[row][col];
 	cell.shapeBase = _waveGroupShapeBase[cell.waveGroup];
 	cell.visualFrameInterval = visualFrameInterval;
 	cell.nextVisualFrame = 0;
@@ -5347,7 +5348,7 @@ ZmbRenderResult ZoombiniPuzzleMaze::renderGridCells(ZmbFeature *feature) {
 			}
 			drawCellShape(cell.shapeBase + cell.direction + 5, pos);
 			if (cell.traitCategory)
-				drawCellShape(cell.traitValue + 5 * cell.traitCategory + 5, pos);
+				drawCellShape(cell.traitVal + 5 * cell.traitCategory + 5, pos);
 			break;
 		case kMazeCellType05_ColoredSticky:
 			drawCellShape(cell.shapeBase + cell.direction + 9, pos);
@@ -5520,10 +5521,10 @@ bool ZoombiniPuzzleMaze::decodeMazeGridDirection(int16 direction, ZmbGridDirecti
 	}
 }
 
-byte ZoombiniPuzzleMaze::getTraitByCategory(const ZmbTrait &trait, int16 category) {
-	if (category < 1 || 4 < category)
+byte ZoombiniPuzzleMaze::getTraitByCategory(const ZmbTrait &trait, int16 traitKindNum) {
+	if (traitKindNum < 1 || 4 < traitKindNum)
 		return 0;
-	return trait.getTraitValue(ZmbTrait::traitKindFromIndex(category - 1));
+	return trait.getTraitVal(ZmbTrait::traitKindFromIdx(traitKindNum - 1));
 }
 
 int16 ZoombiniPuzzleMaze::findRunnerBySnoidId(uint16 snoidId) const {
@@ -6640,8 +6641,7 @@ void ZoombiniPuzzleMaze::moveRunnerStepAlt(int16 cellIdx, int16 runnerIdx) {
 
 	MazeRunnerState &rs = _runnerStates[runnerIdx];
 	ZmbSnoid *snoid = getSnoid(_runnerSnoidIds[runnerIdx]);
-	if (snoid && getTraitByCategory(snoid->_trait, cell->traitCategory) ==
-					 cell->traitValue)
+	if (snoid && getTraitByCategory(snoid->_trait, cell->traitCategory) == cell->traitVal)
 		rs.direction = cell->direction;
 	moveZmbOnGrid(runnerIdx);
 }

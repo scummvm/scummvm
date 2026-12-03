@@ -60,6 +60,9 @@ public:
 	ZmbEventHandleResult longButtons_onKeyDown(ZmbFeature *feature, const Common::KeyState &kbd, bool kbdRepeat);
 
 private:
+	/** Use the original platform-specific Enter confirmation for message boxes. */
+	bool usesPlatformEnterConfirmation() const override { return true; }
+
 	// MapRect & MapSave data
 	/** Fixed indexes of the yes and no message-box buttons. */
 	enum MsgBoxDialogButtonIdx : uint32 {

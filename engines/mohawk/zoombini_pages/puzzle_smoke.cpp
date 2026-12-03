@@ -192,12 +192,12 @@ void ZoombiniPuzzleSmoke::initStates() {
 	_bCompareSwapped = false;
 
 	// Clear trait state
-	for (int16 traitIdx = 0; traitIdx < 8; traitIdx++)
-		_displayTraits[traitIdx] = ZmbTrait();
-	for (int16 traitIdx = 0; traitIdx < 9; traitIdx++) {
-		_primaryGridTraits[traitIdx] = ZmbTrait();
-		_secondaryGridTraits[traitIdx] = ZmbTrait();
-		_gridMatchTraits[traitIdx] = ZmbTrait();
+	for (int16 displayRowIdx = 0; displayRowIdx < 8; displayRowIdx++)
+		_displayTraits[displayRowIdx] = ZmbTrait();
+	for (int16 gridCellIdx = 0; gridCellIdx < 9; gridCellIdx++) {
+		_primaryGridTraits[gridCellIdx] = ZmbTrait();
+		_secondaryGridTraits[gridCellIdx] = ZmbTrait();
+		_gridMatchTraits[gridCellIdx] = ZmbTrait();
 	}
 	_questionTraits[0] = ZmbTrait();
 	_questionTraits[1] = ZmbTrait();
@@ -457,21 +457,21 @@ void ZoombiniPuzzleSmoke::updateDepartState() {
 }
 
 void ZoombiniPuzzleSmoke::applyDebugDisplayTraitRow(ZmbTrait &traits, int16 row) const {
-	for (int16 traitIdx = 0; traitIdx < 4; traitIdx++) {
-		const byte replacement = _displayTraits[row][traitIdx];
+	for (int16 traitKindIdx = 0; traitKindIdx < 4; traitKindIdx++) {
+		const byte replacement = _displayTraits[row][traitKindIdx];
 		if (replacement)
-			traits[traitIdx] = replacement;
+			traits[traitKindIdx] = replacement;
 	}
 }
 
 void ZoombiniPuzzleSmoke::applyDebugFilterTraits(ZmbTrait &traits, const ZmbSmokeRunnerState &filter) {
-	const int16 cycleTrait = filter.getCycleTraitIndex();
-	for (int16 traitIdx = 0; traitIdx < 4; traitIdx++) {
-		byte replacement = filter.traits[traitIdx];
-		if (cycleTrait == traitIdx + 1)
-			replacement = (traits[traitIdx] == 5) ? 1 : traits[traitIdx] + 1;
+	const int16 cycleTraitKindNum = filter.getCycleTraitKindNum();
+	for (int16 traitKindIdx = 0; traitKindIdx < 4; traitKindIdx++) {
+		byte replacement = filter.traits[traitKindIdx];
+		if (cycleTraitKindNum == traitKindIdx + 1)
+			replacement = (traits[traitKindIdx] == 5) ? 1 : traits[traitKindIdx] + 1;
 		if (replacement)
-			traits[traitIdx] = replacement;
+			traits[traitKindIdx] = replacement;
 	}
 }
 
@@ -664,17 +664,17 @@ Common::String ZoombiniPuzzleSmoke::debugGetAnswer(const Common::Array<Common::S
 		Common::String firstEffect = "(none)";
 		Common::String secondEffect = "(none)";
 		int16 effectCount = 0;
-		const int16 cycleTrait = filter.getCycleTraitIndex();
-		for (int16 trait = 0; trait < 4; trait++) {
-			if (cycleTrait != trait + 1 && !filter.traits[trait])
+		const int16 cycleTraitKindNum = filter.getCycleTraitKindNum();
+		for (int16 traitKindIdx = 0; traitKindIdx < 4; traitKindIdx++) {
+			if (cycleTraitKindNum != traitKindIdx + 1 && !filter.traits[traitKindIdx])
 				continue;
 
-			const ZmbTrait::TraitKind kind = ZmbTrait::traitKindFromIndex(trait);
+			const ZmbTrait::TraitKind kind = ZmbTrait::traitKindFromIdx(traitKindIdx);
 			Common::String effect;
-			if (cycleTrait == trait + 1)
+			if (cycleTraitKindNum == traitKindIdx + 1)
 				effect = Common::String::format("%s=next", ZmbTrait::debugTraitKindName(kind));
 			else
-				effect = Common::String::format("%s=%s", ZmbTrait::debugTraitKindName(kind), ZmbTrait::debugTraitValueName(kind, filter.traits[trait]));
+				effect = Common::String::format("%s=%s", ZmbTrait::debugTraitKindName(kind), ZmbTrait::debugTraitValName(kind, filter.traits[traitKindIdx]));
 			if (effectCount == 0)
 				firstEffect = effect;
 			else if (effectCount == 1)
@@ -1038,8 +1038,8 @@ void ZoombiniPuzzleSmoke::clearRunnerSlot(int16 slotIdx) {
 }
 
 void ZoombiniPuzzleSmoke::clearAllRunnerSlots() {
-	for (int16 traitIdx = 0; traitIdx < 8; traitIdx++)
-		_displayTraits[traitIdx] = ZmbTrait();
+	for (int16 displayRowIdx = 0; displayRowIdx < 8; displayRowIdx++)
+		_displayTraits[displayRowIdx] = ZmbTrait();
 }
 
 void ZoombiniPuzzleSmoke::clearReflectionRunners() {
@@ -1163,30 +1163,30 @@ void ZoombiniPuzzleSmoke::cycleZmbTraitDisplay() {
 		if (state->cycleTrait == ZmbSmokeRunnerState::CycleTrait::kNone00)
 			continue;
 
-		const int16 cycleTrait = state->getCycleTraitIndex();
+		const int16 cycleTraitKindNum = state->getCycleTraitKindNum();
 		byte val = 0;
 
 		if (i == 0) {
-			val = _displayTraits[0][cycleTrait - 1];
+			val = _displayTraits[0][cycleTraitKindNum - 1];
 		} else if (i == 1) {
-			val = _displayTraits[1][cycleTrait - 1];
+			val = _displayTraits[1][cycleTraitKindNum - 1];
 			if (!val)
-				val = _displayTraits[0][cycleTrait - 1];
+				val = _displayTraits[0][cycleTraitKindNum - 1];
 		} else if (i == 2) {
-			val = _displayTraits[2][cycleTrait - 1];
+			val = _displayTraits[2][cycleTraitKindNum - 1];
 			if (!val) {
-				val = _displayTraits[1][cycleTrait - 1];
+				val = _displayTraits[1][cycleTraitKindNum - 1];
 				if (!val)
-					val = _displayTraits[0][cycleTrait - 1];
+					val = _displayTraits[0][cycleTraitKindNum - 1];
 			}
 		}
 
-		state->traits[cycleTrait - 1] = val + 1;
-		if (5 < state->traits[cycleTrait - 1])
-			state->traits[cycleTrait - 1] = 1;
+		state->traits[cycleTraitKindNum - 1] = val + 1;
+		if (5 < state->traits[cycleTraitKindNum - 1])
+			state->traits[cycleTraitKindNum - 1] = 1;
 
-		_displayTraits[i + 1][cycleTrait - 1] = state->traits[cycleTrait - 1];
-		state->blinkValue = state->traits[cycleTrait - 1];
+		_displayTraits[i + 1][cycleTraitKindNum - 1] = state->traits[cycleTraitKindNum - 1];
+		state->blinkValue = state->traits[cycleTraitKindNum - 1];
 		state->cyclingValue = 0;
 		state->dirtyMode = ZmbSmokeRunnerState::DirtyMode::kRecompose04;
 		feature->setNeedsRedraw(true);
@@ -1206,36 +1206,36 @@ void ZoombiniPuzzleSmoke::advanceAnswerRunnerFrames() {
 		if (state->cycleTrait == ZmbSmokeRunnerState::CycleTrait::kNone00)
 			continue;
 
-		const int16 cycleTrait = state->getCycleTraitIndex();
+		const int16 cycleTraitKindNum = state->getCycleTraitKindNum();
 		byte val = 0;
 
 		switch (i) {
 		case 3:
-			val = _displayTraits[5][cycleTrait - 1];
+			val = _displayTraits[5][cycleTraitKindNum - 1];
 			if (!val) {
-				val = _displayTraits[6][cycleTrait - 1];
+				val = _displayTraits[6][cycleTraitKindNum - 1];
 				if (!val)
-					val = _displayTraits[7][cycleTrait - 1];
+					val = _displayTraits[7][cycleTraitKindNum - 1];
 			}
 			break;
 		case 4:
-			val = _displayTraits[6][cycleTrait - 1];
+			val = _displayTraits[6][cycleTraitKindNum - 1];
 			if (!val)
-				val = _displayTraits[7][cycleTrait - 1];
+				val = _displayTraits[7][cycleTraitKindNum - 1];
 			break;
 		case 5:
-			val = _displayTraits[7][cycleTrait - 1];
+			val = _displayTraits[7][cycleTraitKindNum - 1];
 			break;
 		default:
 			break;
 		}
 
-		state->traits[cycleTrait - 1] = val + 1;
-		if (5 < state->traits[cycleTrait - 1])
-			state->traits[cycleTrait - 1] = 1;
+		state->traits[cycleTraitKindNum - 1] = val + 1;
+		if (5 < state->traits[cycleTraitKindNum - 1])
+			state->traits[cycleTraitKindNum - 1] = 1;
 
-		_displayTraits[i + 1][cycleTrait - 1] = state->traits[cycleTrait - 1];
-		state->blinkValue = state->traits[cycleTrait - 1];
+		_displayTraits[i + 1][cycleTraitKindNum - 1] = state->traits[cycleTraitKindNum - 1];
+		state->blinkValue = state->traits[cycleTraitKindNum - 1];
 		state->cyclingValue = 0;
 		state->dirtyMode = ZmbSmokeRunnerState::DirtyMode::kRecompose04;
 		feature->setNeedsRedraw(true);
@@ -1433,8 +1433,8 @@ void ZoombiniPuzzleSmoke::initLowLevelQuestionRunners(int16 count) {
 		state->dirtyMode = ZmbSmokeRunnerState::DirtyMode::kRecompose04;
 		runner->setPointLoc(kCliffRunnerPositions[runnerIdx]);
 
-		for (int16 traitIdx = 0; traitIdx < 4; traitIdx++)
-			state->traits[traitIdx] = _vm->_rnd->getRandomNumber(1, 4);
+		for (int16 traitKindIdx = 0; traitKindIdx < 4; traitKindIdx++)
+			state->traits[traitKindIdx] = _vm->_rnd->getRandomNumber(1, 4);
 
 		state->orientation = ZmbSmokeRunnerState::Orientation::kBaseTwoFramed01;
 
@@ -1551,9 +1551,9 @@ void ZoombiniPuzzleSmoke::assignLevel2RunnerTraits(int16 runnerIdx, ZmbSmokeRunn
 	}
 
 	// Persist newly seen traits in @ref ZoombiniPuzzleSmoke::_questionTraits for the next call.
-	for (int16 traitIdx = 0; traitIdx < 4; traitIdx++) {
-		if (_seenTraitsA[traitIdx])
-			_questionTraits[0][traitIdx] = _seenTraitsA[traitIdx];
+	for (int16 traitKindIdx = 0; traitKindIdx < 4; traitKindIdx++) {
+		if (_seenTraitsA[traitKindIdx])
+			_questionTraits[0][traitKindIdx] = _seenTraitsA[traitKindIdx];
 	}
 
 	if (runnerIdx == 3) {
@@ -1645,10 +1645,10 @@ void ZoombiniPuzzleSmoke::generateTraitGrid(int16 rowIndex, ZmbSmokeRunnerState 
 	// the corresponding custom runner.
 	state.suppressShapes = false;
 	if (rowIndex == 1) {
-		for (int16 traitIdx = 0; traitIdx < 9; traitIdx++) {
-			_primaryGridTraits[traitIdx] = ZmbTrait();
-			_secondaryGridTraits[traitIdx] = ZmbTrait();
-			_gridMatchTraits[traitIdx] = ZmbTrait();
+		for (int16 gridCellIdx = 0; gridCellIdx < 9; gridCellIdx++) {
+			_primaryGridTraits[gridCellIdx] = ZmbTrait();
+			_secondaryGridTraits[gridCellIdx] = ZmbTrait();
+			_gridMatchTraits[gridCellIdx] = ZmbTrait();
 		}
 
 		_primaryGridTraits[0] = _questionTraits[0];
@@ -1941,8 +1941,8 @@ void ZoombiniPuzzleSmoke::spawnStackRunners(int16 count, RunnerType runnerType) 
 
 		switch (runnerType) {
 		case RunnerType::kCliff01:
-			for (int16 traitIdx = 0; traitIdx < 4; traitIdx++)
-				tempState.traits[traitIdx] = _vm->_rnd->getRandomNumber(1, 5);
+			for (int16 traitKindIdx = 0; traitKindIdx < 4; traitKindIdx++)
+				tempState.traits[traitKindIdx] = _vm->_rnd->getRandomNumber(1, 5);
 			tempState.orientation = ZmbSmokeRunnerState::Orientation::kBaseTwoFramed01;
 			tempState.dirtyMode = ZmbSmokeRunnerState::DirtyMode::kRecompose04;
 			pos = kCliffRunnerPositions[runnerIdx];
@@ -2158,20 +2158,20 @@ void ZoombiniPuzzleSmoke::tickSmokeRunner(ZmbFeature *feature, ZmbSmokeRunnerSta
 		return;
 
 	state.nextRenderFrame = currentFrame + feature->getFrameInterval();
-	const int16 cycleTrait = state.getCycleTraitIndex();
+	const int16 cycleTraitKindNum = state.getCycleTraitKindNum();
 	if (state.cyclingValue && state.nextTraitUpdateFrame <= currentFrame) {
 		state.nextTraitUpdateFrame = currentFrame + 60;
 		state.cyclingValue += 1;
 		if (5 < state.cyclingValue)
 			state.cyclingValue = 1;
-		if (0 < cycleTrait && cycleTrait <= 4)
-			state.traits[cycleTrait - 1] = state.cyclingValue;
+		if (0 < cycleTraitKindNum && cycleTraitKindNum <= 4)
+			state.traits[cycleTraitKindNum - 1] = state.cyclingValue;
 		state.dirtyMode = ZmbSmokeRunnerState::DirtyMode::kRecompose04;
 	} else if (state.blinkValue && state.nextTraitUpdateFrame <= currentFrame) {
 		state.nextTraitUpdateFrame = currentFrame + 30;
-		if (0 < cycleTrait && cycleTrait <= 4) {
-			const byte trait = state.traits[cycleTrait - 1];
-			state.traits[cycleTrait - 1] = trait ? 0 : state.blinkValue;
+		if (0 < cycleTraitKindNum && cycleTraitKindNum <= 4) {
+			const byte trait = state.traits[cycleTraitKindNum - 1];
+			state.traits[cycleTraitKindNum - 1] = trait ? 0 : state.blinkValue;
 		}
 		state.dirtyMode = ZmbSmokeRunnerState::DirtyMode::kRecompose04;
 	}

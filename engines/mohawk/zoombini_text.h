@@ -300,6 +300,7 @@ public:
 		kSvmDialogBodyLoadNewerSaveFormat,
 		/** Confirm loading a native save from the other platform. */
 		kSvmDialogBodyLoadOtherPlatformSave,
+		/** Report a load failure without a specific file error. */
 		kSvmDialogBodyCannotLoadSave,
 		kSvmDialogBodyCannotSaveNameEncoding,
 		kSvmDialogBodyAskRegenerateZoombiniNames,
@@ -310,6 +311,10 @@ public:
 		kSvmDialogBodyLangSwitchUnsupported,
 		/** Report missing or unreadable MHK archives required for the selected language. */
 		kSvmDialogBodyLangSwitchMissingArchives,
+		/** Report that the selected save file could not be found. */
+		kSvmDialogBodySaveFileMissing,
+		/** Report damaged data or an unrecognized format in the selected save file. */
+		kSvmDialogBodySaveFileInvalid,
 	};
 
 	/** One paragraph of localized credit text. */

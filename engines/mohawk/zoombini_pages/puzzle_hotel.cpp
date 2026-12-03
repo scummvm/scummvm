@@ -348,7 +348,7 @@ Common::String ZoombiniPuzzleHotel::debugGetAnswer(const Common::Array<Common::S
 		for (int16 room = 0; room < 25; room++) {
 			if (_axis1TraitConstraints[room] == 0)
 				continue;
-			s += Common::String::format("    Column %d: %s\n", room + 1, ZmbTrait::debugTraitValueName(axis1Category, _axis1TraitConstraints[room]));
+			s += Common::String::format("    Column %d: %s\n", room + 1, ZmbTrait::debugTraitValName(axis1Category, _axis1TraitConstraints[room]));
 			anyAssignedRule = true;
 		}
 		if (!anyAssignedRule)
@@ -362,7 +362,7 @@ Common::String ZoombiniPuzzleHotel::debugGetAnswer(const Common::Array<Common::S
 		for (int16 row = 0; row < 5; row++) {
 			const int16 value = _axis1TraitConstraints[row];
 			if (value != 0) {
-				s += Common::String::format("    Row %d:    %s\n", row + 1, ZmbTrait::debugTraitValueName(axis1Category, value));
+				s += Common::String::format("    Row %d:    %s\n", row + 1, ZmbTrait::debugTraitValName(axis1Category, value));
 				anyAssignedRow = true;
 			}
 		}
@@ -373,7 +373,7 @@ Common::String ZoombiniPuzzleHotel::debugGetAnswer(const Common::Array<Common::S
 		for (int16 column = 0; column < 5; column++) {
 			const int16 value = _axis2TraitConstraints[5 * column];
 			if (value != 0) {
-				s += Common::String::format("    Column %d: %s\n", column + 1, ZmbTrait::debugTraitValueName(axis2Category, value));
+				s += Common::String::format("    Column %d: %s\n", column + 1, ZmbTrait::debugTraitValName(axis2Category, value));
 				anyAssignedColumn = true;
 			}
 		}
@@ -389,7 +389,7 @@ Common::String ZoombiniPuzzleHotel::debugGetAnswer(const Common::Array<Common::S
 		for (int16 row = 0; row < 5; row++) {
 			const int16 value = _axis1TraitConstraints[row];
 			if (value != 0) {
-				s += Common::String::format("    Row %d:       %s\n", row + 1, ZmbTrait::debugTraitValueName(axis1Category, value));
+				s += Common::String::format("    Row %d:       %s\n", row + 1, ZmbTrait::debugTraitValName(axis1Category, value));
 				anyAssignedRow = true;
 			}
 		}
@@ -400,7 +400,7 @@ Common::String ZoombiniPuzzleHotel::debugGetAnswer(const Common::Array<Common::S
 		for (int16 column = 0; column < 5; column++) {
 			const int16 value = _axis2TraitConstraints[column];
 			if (value != 0) {
-				s += Common::String::format("    Column %d:    %s\n", column + 1, ZmbTrait::debugTraitValueName(axis2Category, value));
+				s += Common::String::format("    Column %d:    %s\n", column + 1, ZmbTrait::debugTraitValName(axis2Category, value));
 				anyAssignedColumn = true;
 			}
 		}
@@ -411,7 +411,7 @@ Common::String ZoombiniPuzzleHotel::debugGetAnswer(const Common::Array<Common::S
 		for (int16 subColumn = 0; subColumn < 5; subColumn++) {
 			const int16 value = _axis3TraitConstraints[subColumn];
 			if (value != 0) {
-				s += Common::String::format("    SubColumn %d: %s\n", subColumn + 1, ZmbTrait::debugTraitValueName(axis3Category, value));
+				s += Common::String::format("    SubColumn %d: %s\n", subColumn + 1, ZmbTrait::debugTraitValName(axis3Category, value));
 				anyAssignedSubColumn = true;
 			}
 		}
@@ -425,12 +425,12 @@ Common::String ZoombiniPuzzleHotel::debugGetAnswer(const Common::Array<Common::S
 			s += "    Rows (dimension 1):\n";
 			for (int16 row = 0; row < 5; row++) {
 				int16 value = _level3GeneratedAxis1Traits[row];
-				s += Common::String::format("      Row %d:    %s\n", row + 1, ZmbTrait::debugTraitValueName(axis1Category, value));
+				s += Common::String::format("      Row %d:    %s\n", row + 1, ZmbTrait::debugTraitValName(axis1Category, value));
 			}
 			s += "    Columns (dimension 2):\n";
 			for (int16 column = 0; column < 5; column++) {
 				int16 value = _level3GeneratedAxis2Traits[column * 5];
-				s += Common::String::format("      Column %d: %s\n", column + 1, ZmbTrait::debugTraitValueName(axis2Category, value));
+				s += Common::String::format("      Column %d: %s\n", column + 1, ZmbTrait::debugTraitValName(axis2Category, value));
 			}
 			s += "    Cells (slot=count; * means forbidden):\n";
 			for (int16 row = 0; row < 5; row++) {
@@ -630,9 +630,9 @@ void ZoombiniPuzzleHotel::computeTraitVariantCounts() {
 	collectPackSnoids(snoids, true);
 	for (const ZmbSnoid *snoid : snoids) {
 		for (int16 axisIdx = 0; axisIdx < kTraitAxisCount; axisIdx++) {
-			const byte traitValue = getAxisTraitValue(snoid->_trait, static_cast<TraitAxis>(axisIdx));
-			if (1 <= traitValue && traitValue <= 5)
-				traitCounts[axisIdx][traitValue] += 1;
+			const byte traitVal = getAxisTraitVal(snoid->_trait, static_cast<TraitAxis>(axisIdx));
+			if (1 <= traitVal && traitVal <= 5)
+				traitCounts[axisIdx][traitVal] += 1;
 		}
 	}
 
@@ -733,8 +733,8 @@ void ZoombiniPuzzleHotel::generateRoomRules() {
 		Common::Array<ZmbSnoid *> snoids;
 		collectPackSnoids(snoids, true);
 		for (const ZmbSnoid *snoid : snoids) {
-			int16 ax1 = getAxisTraitValue(snoid->_trait, _axis1TraitAxis);
-			int16 ax2 = getAxisTraitValue(snoid->_trait, _axis2TraitAxis);
+			int16 ax1 = getAxisTraitVal(snoid->_trait, _axis1TraitAxis);
+			int16 ax2 = getAxisTraitVal(snoid->_trait, _axis2TraitAxis);
 
 			for (int16 rowIdx = 0; rowIdx < 5; rowIdx++) {
 				for (int16 columnIdx = 0; columnIdx < 5; columnIdx++) {
@@ -2159,10 +2159,10 @@ ZmbTrait::TraitKind ZoombiniPuzzleHotel::traitKindForAxis(TraitAxis axis) {
 	}
 }
 
-byte ZoombiniPuzzleHotel::getAxisTraitValue(const ZmbTrait &trait, TraitAxis axis) {
+byte ZoombiniPuzzleHotel::getAxisTraitVal(const ZmbTrait &trait, TraitAxis axis) {
 	if (!isValidTraitAxis(axis))
 		return 0;
-	return trait.getTraitValue(traitKindForAxis(axis));
+	return trait.getTraitVal(traitKindForAxis(axis));
 }
 
 // ---------------------------------------------------------------------------
@@ -2245,9 +2245,9 @@ void ZoombiniPuzzleHotel::endDrag(const Common::Point &mousePos) {
 	}
 
 	// Retrieve trait values for the selected axes
-	int16 axis1Val = getAxisTraitValue(snoid->_trait, _axis1TraitAxis);
-	int16 axis2Val = getAxisTraitValue(snoid->_trait, _axis2TraitAxis);
-	int16 axis3Val = getAxisTraitValue(snoid->_trait, _axis3TraitAxis);
+	int16 axis1Val = getAxisTraitVal(snoid->_trait, _axis1TraitAxis);
+	int16 axis2Val = getAxisTraitVal(snoid->_trait, _axis2TraitAxis);
+	int16 axis3Val = getAxisTraitVal(snoid->_trait, _axis3TraitAxis);
 
 	bool placementRejected = false;
 

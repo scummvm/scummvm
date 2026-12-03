@@ -32,7 +32,7 @@
 
 namespace Mohawk {
 
-constexpr const char *ZoombiniPuzzleFleens::FleenTrait::kTraitValueNames[4][5];
+constexpr const char *ZoombiniPuzzleFleens::FleenTrait::kTraitValNames[4][5];
 constexpr Common::Point ZoombiniPuzzleFleens::kPackSnoidPositions[16];
 constexpr Common::Point ZoombiniPuzzleFleens::kFleenLurePosition;
 constexpr Common::Point ZoombiniPuzzleFleens::kFleenLureInitPosition;
@@ -233,13 +233,13 @@ void ZoombiniPuzzleFleens::buildZmbTraitSetup() {
 	// Select the table belonging to the active layout.
 	// Generated transforms persist across later Fleens visits and save/load operations.
 	const bool isTlc = _vm->getRelInfo().isFamily(ZmbReleaseInfo::Family::kTlcV20);
-	byte *traitValueRotations;
+	byte *traitValRotations;
 	byte *traitDestSlots;
 	if (isTlc) {
-		traitValueRotations = _vm->_state->getCurrentState()._v2FleensTraitValueRotations;
+		traitValRotations = _vm->_state->getCurrentState()._v2FleensTraitValRotations;
 		traitDestSlots = _vm->_state->getCurrentState()._v2FleensTraitDestSlots;
 	} else {
-		traitValueRotations = _vm->_state->getCurrentState()._v1FleensTraitValueRotations;
+		traitValRotations = _vm->_state->getCurrentState()._v1FleensTraitValRotations;
 		traitDestSlots = _vm->_state->getCurrentState()._v1FleensTraitDestSlots;
 	}
 
@@ -267,9 +267,9 @@ void ZoombiniPuzzleFleens::buildZmbTraitSetup() {
 	// The first rotation byte is the serialized uninitialized-table sentinel.
 	// Levels 2 and 4 replace all four rotations on every visit.
 	// Levels 1 and 3 retain an initialized table without consuming these draws.
-	if (traitValueRotations[0] == 0 || _puzzleLevel == kPuzzleLevel2 || _puzzleLevel == kPuzzleLevel4) {
+	if (traitValRotations[0] == 0 || _puzzleLevel == kPuzzleLevel2 || _puzzleLevel == kPuzzleLevel4) {
 		for (int i = 0; i < 4; i++)
-			traitValueRotations[i] = static_cast<byte>(_vm->_rnd->getRandomNumber(1, 5));
+			traitValRotations[i] = static_cast<byte>(_vm->_rnd->getRandomNumber(1, 5));
 	}
 
 	// A zero destination slot keeps this source trait in its matching Fleen slot.
@@ -289,15 +289,15 @@ void ZoombiniPuzzleFleens::buildZmbTraitSetup() {
 			traitDestSlots[i] = static_cast<byte>(_vm->_rnd->getNonRepeatRandom(4, poolState) + 1);
 	}
 
-	// Copy value rotations to @ref ZoombiniPuzzleFleens::_traitValueRotations before Fleens spawn.
+	// Copy value rotations to @ref ZoombiniPuzzleFleens::_traitValRotations before Fleens spawn.
 	// Copy destination kinds to @ref ZoombiniPuzzleFleens::_traitDestinationKinds before Fleens spawn.
 	// @ref ZoombiniPuzzleFleens::spawnFleenCreatures adds each offset to the source trait value modulo five.
 	// It then writes that value to the resolved destination kind.
 	// Keep the serialized zero/direct representation out of @ref ZoombiniPuzzleFleens::_traitDestinationKinds.
 	for (int i = 0; i < 4; i++) {
-		_traitValueRotations[i] = traitValueRotations[i];
+		_traitValRotations[i] = traitValRotations[i];
 		if (traitDestSlots[i] == 0)
-			_traitDestinationKinds[i] = ZmbTrait::traitKindFromIndex(i);
+			_traitDestinationKinds[i] = ZmbTrait::traitKindFromIdx(i);
 		else
 			_traitDestinationKinds[i] = static_cast<ZmbTrait::TraitKind>(traitDestSlots[i] - 1);
 	}
@@ -358,9 +358,9 @@ void ZoombiniPuzzleFleens::spawnFleenCreatures() {
 
 		const ZmbTrait &zmbTrait = entry.getTraits();
 		FleenTrait transformedTrait;
-		for (int traitIndex = 0; traitIndex < 4; traitIndex++) {
-			const byte value = static_cast<byte>((_traitValueRotations[traitIndex] + zmbTrait[traitIndex] - 2) % 5 + 1);
-			transformedTrait[_traitDestinationKinds[traitIndex]] = value;
+		for (int traitKindIdx = 0; traitKindIdx < 4; traitKindIdx++) {
+			const byte value = static_cast<byte>((_traitValRotations[traitKindIdx] + zmbTrait[traitKindIdx] - 2) % 5 + 1);
+			transformedTrait[_traitDestinationKinds[traitKindIdx]] = value;
 		}
 		creature.trait = transformedTrait;
 
@@ -624,19 +624,19 @@ const byte &ZoombiniPuzzleFleens::FleenTrait::operator[](ZmbTrait::TraitKind kin
 	return const_cast<FleenTrait *>(this)->operator[](kind);
 }
 
-const char *ZoombiniPuzzleFleens::FleenTrait::debugTraitValueName(ZmbTrait::TraitKind kind, byte value) {
-	const byte kindInt = static_cast<byte>(kind);
-	if (kindInt < 4 && 1 <= value && value <= 5)
-		return kTraitValueNames[kindInt][value - 1];
+const char *ZoombiniPuzzleFleens::FleenTrait::debugTraitValName(ZmbTrait::TraitKind kind, byte traitVal) {
+	const byte traitKindIdx = static_cast<byte>(kind);
+	if (traitKindIdx < 4 && 1 <= traitVal && traitVal <= 5)
+		return kTraitValNames[traitKindIdx][traitVal - 1];
 	return "?";
 }
 
 Common::String ZoombiniPuzzleFleens::FleenTrait::toStr() const {
 	return Common::String::format("%s, %s, %s, %s",
-								  debugTraitValueName(ZmbTrait::kTraitHair, _hair),
-								  debugTraitValueName(ZmbTrait::kTraitEyes, _eyes),
-								  debugTraitValueName(ZmbTrait::kTraitNose, _nose),
-								  debugTraitValueName(ZmbTrait::kTraitFeet, _feet));
+								  debugTraitValName(ZmbTrait::kTraitHair, _hair),
+								  debugTraitValName(ZmbTrait::kTraitEyes, _eyes),
+								  debugTraitValName(ZmbTrait::kTraitNose, _nose),
+								  debugTraitValName(ZmbTrait::kTraitFeet, _feet));
 }
 
 int16 ZoombiniPuzzleFleens::countLoadedSnoids() const {
@@ -1455,8 +1455,23 @@ ZmbEventHandleResult ZoombiniPuzzleFleens::onLButtonDown(const Common::Point &ab
 		return ZmbEventHandleResult::kPassthrough;
 
 	ZmbSnoid *snoid = findSnoidAtPoint(absPos);
-	if (!snoid)
-		return ZmbEventHandleResult::kPassthrough;
+	if (!snoid) {
+		if (!_vm->isBuiltinDebugMode())
+			return ZmbEventHandleResult::kPassthrough;
+
+		const ZmbFeature *runner = findRunnerAtPoint(absPos, ZmbFeature::FLAG_00000002_TYPE_GRIDWALKER);
+		if (!runner)
+			return ZmbEventHandleResult::kPassthrough;
+		const FleenCreature *fleen = findFleenByFeature(runner);
+		if (!fleen)
+			return ZmbEventHandleResult::kPassthrough;
+		ZmbSnoid *pairedSnoid = getIdleSnoid(fleen->pairedSnoidId);
+		if (!pairedSnoid)
+			return ZmbEventHandleResult::kPassthrough;
+
+		pairedSnoid->startTraitHighlight(0x0f);
+		return ZmbEventHandleResult::kConsumed;
+	}
 	const SnoidAnimState state = snoid->getAnimState();
 	if (state != kSnoidAnimState000_Idle && state != kSnoidAnimState006_Fidget)
 		return ZmbEventHandleResult::kPassthrough;
@@ -1579,16 +1594,16 @@ Common::String ZoombiniPuzzleFleens::debugGetAnswer(const Common::Array<Common::
 	answer += Common::String::format(", lured %d/3:\n", _matchedTargetCount);
 
 	answer += "  Zoombini-to-Fleen trait mapping:\n";
-	for (int traitIndex = 0; traitIndex < 4; traitIndex++) {
-		const ZmbTrait::TraitKind zmbTraitKind = ZmbTrait::traitKindFromIndex(traitIndex);
-		const ZmbTrait::TraitKind fleenTraitKind = _traitDestinationKinds[traitIndex];
-		const byte rotation = _traitValueRotations[traitIndex];
+	for (int traitKindIdx = 0; traitKindIdx < 4; traitKindIdx++) {
+		const ZmbTrait::TraitKind zmbTraitKind = ZmbTrait::traitKindFromIdx(traitKindIdx);
+		const ZmbTrait::TraitKind fleenTraitKind = _traitDestinationKinds[traitKindIdx];
+		const byte rotation = _traitValRotations[traitKindIdx];
 		answer += Common::String::format("    [Z] %s - [F] %s\n",
 										 ZmbTrait::debugTraitKindName(zmbTraitKind), ZmbTrait::debugTraitKindName(fleenTraitKind));
 		for (int val = 1; val <= 5; val++) {
 			const byte fleenVal = static_cast<byte>((rotation + val - 2) % 5 + 1);
 			answer += Common::String::format("      %-10s -> %s\n",
-											 ZmbTrait::debugTraitValueName(zmbTraitKind, val), FleenTrait::debugTraitValueName(fleenTraitKind, fleenVal));
+											 ZmbTrait::debugTraitValName(zmbTraitKind, val), FleenTrait::debugTraitValName(fleenTraitKind, fleenVal));
 		}
 	}
 

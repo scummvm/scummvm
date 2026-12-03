@@ -48,6 +48,9 @@ public:
 	void loadFeatures() override;
 
 protected:
+	/** Use the original platform-specific Enter confirmation in Options. */
+	bool usesPlatformEnterConfirmation() const override { return true; }
+
 	/** Normal shape used when a toggle is enabled. */
 	static constexpr uint16 kOptionDialogToggleTrueNormalShape = ZoombiniPage::kSystemShape0001_05_OptionsOnButtonNormal;
 	/** Pressed shape used when a toggle is enabled. */
