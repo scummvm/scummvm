@@ -1031,12 +1031,10 @@ bool InteractionController::tryStartInteract(Scene *scene, Interact *interact) {
 	return true;
 }
 
-// CInteractionController::FindImportantInteraction (107330): highest importance in the scene
-Interact *InteractionController::findImportantInteraction(Scene *scene) {
-	if (!findSceneInteractions(scene->_sceneId))
-		return nullptr;
-	Interact *result = nullptr;
-	float importance = 0.0f;
+// the CScene +176 list in 201509, the objects of the scene by kind before
+static Common::Array<GameObject *> sceneObjects(Scene *scene) {
+	if (g_ngi->_gameVersion >= 201509)
+		return scene->_renderables;
 	Common::Array<GameObject *> objects;
 	for (PictureObject *picture : scene->_pictureObjects)
 		objects.push_back(picture);
@@ -1044,6 +1042,16 @@ Interact *InteractionController::findImportantInteraction(Scene *scene) {
 		objects.push_back(picture);
 	for (AniObject *ani : scene->_renderableAnis)
 		objects.push_back(ani);
+	return objects;
+}
+
+// CInteractionController::FindImportantInteraction (107330): highest importance in the scene
+Interact *InteractionController::findImportantInteraction(Scene *scene) {
+	if (!findSceneInteractions(scene->_sceneId))
+		return nullptr;
+	Interact *result = nullptr;
+	float importance = 0.0f;
+	Common::Array<GameObject *> objects = sceneObjects(scene);
 	for (GameObject *object : objects) {
 		// shown and hit when on the screen (IsOnScreen, vtable slot 32) and not blocked (flag 4 of +8)
 		if (!(object->_flags & 4) || !object->isOnScreen(scene) || (object->_objectFlags & 4))
@@ -1074,13 +1082,7 @@ void InteractionController::getAllImportantInteractions(Scene *scene, Common::Ar
 	result.clear();
 	if (!findSceneInteractions(scene->_sceneId))
 		return;
-	Common::Array<GameObject *> objects;
-	for (PictureObject *picture : scene->_pictureObjects)
-		objects.push_back(picture);
-	for (PictureObject *picture : scene->_roamingPictures)
-		objects.push_back(picture);
-	for (AniObject *ani : scene->_renderableAnis)
-		objects.push_back(ani);
+	Common::Array<GameObject *> objects = sceneObjects(scene);
 	for (GameObject *object : objects) {
 		if (!(object->_flags & 4) || !object->isOnScreen(scene) || (object->_objectFlags & 4))
 			continue;
