@@ -544,8 +544,8 @@ int NGIEngine::getSceneFromTag(int tag) {
 
 void NGIEngine::sceneAutoScrolling() {
 	if (_aniMan2 == _aniMan && _currentScene && !_currentScene->_messageQueueId) {
-		if (800 - _mouseScreenPos.x >= 47 || _sceneRect.right >= _sceneWidth - 1 || _aniMan->_x <= _sceneRect.left + 230) {
-			if (_mouseScreenPos.x < 47 && _sceneRect.left > 0 && _aniMan->_x < _sceneRect.right - 230)
+		if (800 - _mouseScreenPos.x >= 47 || _sceneRect.right >= _sceneWidth - 1 || _aniMan->pivotX() <= _sceneRect.left + 230) {
+			if (_mouseScreenPos.x < 47 && _sceneRect.left > 0 && _aniMan->pivotX() < _sceneRect.right - 230)
 				_currentScene->_x = -10;
 		} else {
 			_currentScene->_x = 10;
@@ -647,7 +647,7 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 			}
 			if (ref.staticsId)
 				actor->_statics = actor->getStatic(ref.staticsId);
-			actor->setPos(ref.ox == -1 ? actor->_x : ref.ox, ref.oy == -1 ? actor->_y : ref.oy);
+			actor->setPos(ref.ox == -1 ? actor->pivotX() : ref.ox, ref.oy == -1 ? actor->pivotY() : ref.oy);
 			if (ref.priority != -1)
 				actor->_z = ref.priority;
 			if (ref.objectFlags != -1) {

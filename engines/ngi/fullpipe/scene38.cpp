@@ -38,7 +38,7 @@ namespace NGI {
 void scene38_setBottleState(Scene *sc) {
 	Command *ex = sc->findMessageQueue(QU_SC38_SHOWBOTTLE_ONTABLE)->getCommandByIndex(0);
 
-	if (g_vars->scene38_bottle->_x == ex->_x && g_vars->scene38_bottle->_y == ex->_y) {
+	if (g_vars->scene38_bottle->pivotX() == ex->_x && g_vars->scene38_bottle->pivotY() == ex->_y) {
 		if (g_ngi->lift_checkButton(sO_Level5) ) {
 			ex = sc->findMessageQueue(QU_SC38_SHOWBOTTLE)->getCommandByIndex(0);
 
@@ -93,7 +93,7 @@ void sceneHandler38_tryTakeBottle() {
 }
 
 void sceneHandler38_onPostHmrKick() {
-	g_vars->scene38_domino1->setPos(g_vars->scene38_domino1->_x, g_vars->scene38_domino1->_y + 2);
+	g_vars->scene38_domino1->setPos(g_vars->scene38_domino1->pivotX(), g_vars->scene38_domino1->pivotY() + 2);
 }
 
 void sceneHandler38_onPropose() {
@@ -136,7 +136,7 @@ void sceneHandler38_hammerKick() {
 		}
 	}
 
-	g_vars->scene38_domino1->setPos(g_vars->scene38_domino1->_x, g_vars->scene38_domino1->_y - 2);
+	g_vars->scene38_domino1->setPos(g_vars->scene38_domino1->pivotX(), g_vars->scene38_domino1->pivotY() - 2);
 
 	if (g_vars->scene38_dominos->_statics->_staticsId == ST_DMS_3)
 		g_vars->scene38_dominos->startMovement(MV_DMS_THREE, 0, -1);
@@ -384,7 +384,7 @@ int sceneHandler38(Command *cmd) {
 
 	case kMsgUpdate:
 		if (g_ngi->_aniMan2) {
-			int x = g_ngi->_aniMan2->_x;
+			int x = g_ngi->_aniMan2->pivotX();
 
 			if (x < g_ngi->_sceneRect.left + 200)
 				g_ngi->_currentScene->_x = x - 300 - g_ngi->_sceneRect.left;

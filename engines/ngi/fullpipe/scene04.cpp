@@ -481,8 +481,8 @@ void sceneHandler04_walkClimbLadder(Command *ex) {
 }
 
 void sceneHandler04_clickLadder() {
-	g_vars->scene04_dudePosX = g_ngi->_aniMan->_x;
-	g_vars->scene04_dudePosY = g_ngi->_aniMan->_y;
+	g_vars->scene04_dudePosX = g_ngi->_aniMan->pivotX();
+	g_vars->scene04_dudePosY = g_ngi->_aniMan->pivotY();
 
 	if (g_vars->scene04_dudeOnLadder) {
 		if (!g_ngi->_aniMan->isIdle() || (g_ngi->_aniMan->_flags & 0x100)) {
@@ -1078,7 +1078,7 @@ void sceneHandler04_bottleUpdateObjects(int off) {
 		if ((*it)->_objtype == kObjTypeStaticANIObject) {
 			AniObject *st = static_cast<AniObject *>(*it);
 
-			st->setPos(st->_x, off + st->_y);
+			st->setPos(st->pivotX(), off + st->pivotY());
 		} else {
 			GameObject *obj = *it;
 
@@ -1167,18 +1167,18 @@ void sceneHandler04_leaveScene() {
 }
 
 void sceneHandler04_liftBottle() {
-	int newy = g_vars->scene04_bottleY + g_vars->scene04_spring->_y;
+	int newy = g_vars->scene04_bottleY + g_vars->scene04_spring->pivotY();
 
 	g_vars->scene04_bottleY += 5;
 
-	sceneHandler04_bottleUpdateObjects(newy - g_vars->scene04_spring->_y);
+	sceneHandler04_bottleUpdateObjects(newy - g_vars->scene04_spring->pivotY());
 
-	g_vars->scene04_spring->setPos(g_vars->scene04_spring->_x, newy);
+	g_vars->scene04_spring->setPos(g_vars->scene04_spring->pivotX(), newy);
 
 	if (g_vars->scene04_bottle->_y >= 226) {
 		sceneHandler04_bottleUpdateObjects(226 - g_vars->scene04_bottle->_y);
 
-		g_vars->scene04_spring->setPos(g_vars->scene04_spring->_x, 437);
+		g_vars->scene04_spring->setPos(g_vars->scene04_spring->pivotX(), 437);
 		g_vars->scene04_bottleIsDropped = false;
 		g_vars->scene04_handIsDown = false;
 		g_vars->scene04_objectIsTaken = true;
@@ -1452,7 +1452,7 @@ void sceneHandler04_updateBottle() {
 		const int delta = hand.bottom + 108 - (spring.top + spring.height() / 2);
 
 		sceneHandler04_bottleUpdateObjects(delta);
-		g_vars->scene04_spring->setPos(g_vars->scene04_spring->_x, g_vars->scene04_spring->_y + delta);
+		g_vars->scene04_spring->setPos(g_vars->scene04_spring->pivotX(), g_vars->scene04_spring->pivotY() + delta);
 		return;
 	}
 
@@ -1461,13 +1461,13 @@ void sceneHandler04_updateBottle() {
 	if (g_vars->scene04_hand->_movement)
 		yoff = g_vars->scene04_hand->_movement->_y;
 	else
-		yoff = g_vars->scene04_hand->_y;
+		yoff = g_vars->scene04_hand->pivotY();
 
 	int newy = g_vars->scene04_hand->getSomeXY().y + yoff + 140;
 
-	sceneHandler04_bottleUpdateObjects(newy - g_vars->scene04_spring->_y);
+	sceneHandler04_bottleUpdateObjects(newy - g_vars->scene04_spring->pivotY());
 
-	g_vars->scene04_spring->setPos(g_vars->scene04_spring->_x, newy);
+	g_vars->scene04_spring->setPos(g_vars->scene04_spring->pivotX(), newy);
 }
 
 void sceneHandler04_doWinArcade() {
@@ -1917,8 +1917,8 @@ int sceneHandler04(Command *ex) {
 
 	case kMsgUpdate:
 		{
-			g_vars->scene04_dudePosX = g_ngi->_aniMan->_x;
-			g_vars->scene04_dudePosY = g_ngi->_aniMan->_y;
+			g_vars->scene04_dudePosX = g_ngi->_aniMan->pivotX();
+			g_vars->scene04_dudePosY = g_ngi->_aniMan->pivotY();
 
 			int res = 0;
 
@@ -1950,12 +1950,12 @@ int sceneHandler04(Command *ex) {
 			}
 
 			if (g_ngi->_aniMan2) {
-				if (g_ngi->_aniMan->_x < g_ngi->_sceneRect.left + 200) {
-					g_ngi->_currentScene->_x = g_ngi->_aniMan->_x - g_ngi->_sceneRect.left - 300;
-					g_ngi->_aniMan->_x = g_vars->scene04_dudePosX;
+				if (g_ngi->_aniMan->pivotX() < g_ngi->_sceneRect.left + 200) {
+					g_ngi->_currentScene->_x = g_ngi->_aniMan->pivotX() - g_ngi->_sceneRect.left - 300;
+					g_ngi->_aniMan->setPivotX(g_vars->scene04_dudePosX);
 				}
-				if (g_ngi->_aniMan->_x > g_ngi->_sceneRect.right - 200) {
-					g_ngi->_currentScene->_x = g_ngi->_aniMan->_x - g_ngi->_sceneRect.right + 300;
+				if (g_ngi->_aniMan->pivotX() > g_ngi->_sceneRect.right - 200) {
+					g_ngi->_currentScene->_x = g_ngi->_aniMan->pivotX() - g_ngi->_sceneRect.right + 300;
 				}
 
 				res = 1;

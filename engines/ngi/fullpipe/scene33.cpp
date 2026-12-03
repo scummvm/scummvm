@@ -52,7 +52,7 @@ void scene33_initScene(Scene *sc) {
 
 
 	for (int i = 0; i < 9; i++) {
-		g_vars->scene33_ventsX[i] = sc->findAniObjectById(ANI_VENT_33, i)->_x;
+		g_vars->scene33_ventsX[i] = sc->findAniObjectById(ANI_VENT_33, i)->pivotX();
 
 		g_vars->scene33_ventsState[i] = ventsInit[i];
 	}
@@ -111,11 +111,11 @@ void sceneHandler33_switchVent(AniObject *ani) {
 
 void sceneHandler33_processVents() {
 	for (int i = 0; i < 9; i++)
-		if (((g_vars->scene33_cubeX < g_vars->scene33_ventsX[i]) != (g_vars->scene33_cube->_x < g_vars->scene33_ventsX[i]))
+		if (((g_vars->scene33_cubeX < g_vars->scene33_ventsX[i]) != (g_vars->scene33_cube->pivotX() < g_vars->scene33_ventsX[i]))
 			&& g_vars->scene33_ventsState[i] != ventsInit[i])
 				sceneHandler33_switchVent(g_ngi->_currentScene->findAniObjectById(ANI_VENT_33, i));
 
-	g_vars->scene33_cubeX = g_vars->scene33_cube->_x;
+	g_vars->scene33_cubeX = g_vars->scene33_cube->pivotX();
 }
 
 void sceneHandler33_tryCube() {
@@ -213,8 +213,8 @@ void sceneHandler33_clickZones(Command *cmd) {
 		AniObject *ani = g_ngi->_currentScene->_aniObjects[i];
 
 		if (ani->_id == ANI_VENT_33) {
-			int dx = ani->_x - cmd->_sceneClickX;
-			int dy = ani->_y - cmd->_sceneClickY;
+			int dx = ani->pivotX() - cmd->_sceneClickX;
+			int dy = ani->pivotY() - cmd->_sceneClickY;
 			double dist = sqrt((double)(dx * dx + dy * dy));
 
 			if (dist < mindist) {
@@ -249,7 +249,7 @@ int sceneHandler33(Command *cmd) {
 		g_vars->scene33_cube = g_ngi->_currentScene->findAniObjectById(ANI_KUBIK, -1);
 
 		if (g_vars->scene33_cube)
-			g_vars->scene33_cubeX = g_vars->scene33_cube->_x;
+			g_vars->scene33_cubeX = g_vars->scene33_cube->pivotX();
 
 		break;
 
@@ -288,7 +288,7 @@ int sceneHandler33(Command *cmd) {
 
 	case kMsgUpdate:
 		if (g_ngi->_aniMan2) {
-			int x = g_ngi->_aniMan2->_x;
+			int x = g_ngi->_aniMan2->pivotX();
 
 			if (x < g_ngi->_sceneRect.left + 200)
 				g_ngi->_currentScene->_x = x - 300 - g_ngi->_sceneRect.left;

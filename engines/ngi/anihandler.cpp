@@ -238,8 +238,8 @@ MessageQueue *AniHandler::makeRunQueue(MakeQueueStruct *mkQueue) {
 	Common::Point point;
 
 	if (!(mkQueue->flags & 0x10) || !(mkQueue->flags & 0x20)) {
-		int nx = mkQueue->ani->_x;
-		int ny = mkQueue->ani->_y;
+		int nx = mkQueue->ani->pivotX();
+		int ny = mkQueue->ani->pivotY();
 
 		if (mkQueue->ani->_movement) {
 			mkQueue->ani->calcNextStep(&point);
@@ -471,7 +471,7 @@ void AniHandler::putObjectToStatic(AniObject *ani, int staticsId) {
 	if (ani->_statics) {
 		const Common::Point point = getTransitionSize(ani->_id, ani->_statics->_staticsId, staticsId);
 
-		ani->setPos(ani->_x + point.x, ani->_y + point.y);
+		ani->setPos(ani->pivotX() + point.x, ani->pivotY() + point.y);
 
 		ani->_statics = ani->getStatic(staticsId);
 	}

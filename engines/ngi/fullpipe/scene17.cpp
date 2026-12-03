@@ -230,7 +230,7 @@ int sceneHandler17(Command *cmd) {
 			g_vars->scene17_sceneOldEdgeX = g_vars->scene17_sceneEdgeX;
 
 			if (g_ngi->_aniMan2) {
-				x = g_ngi->_aniMan2->_x;
+				x = g_ngi->_aniMan2->pivotX();
 
 				g_vars->scene17_sceneEdgeX = x;
 

@@ -1573,21 +1573,21 @@ void MainMenu::updateSoundVolume(Sound &snd) {
 
 	int a, b;
 
-	if (ani->_x >= _screct.left) {
+	if (ani->pivotX() >= _screct.left) {
 		int par, pan;
 
-		if (ani->_x <= _screct.right) {
+		if (ani->pivotX() <= _screct.right) {
 			int dx;
 
-			if (ani->_y <= _screct.bottom) {
-				if (ani->_y >= _screct.top) {
+			if (ani->pivotY() <= _screct.bottom) {
+				if (ani->pivotY() >= _screct.top) {
 					snd.attenuate(g_ngi->_sfxVolume, 0);
 
 					return;
 				}
-				dx = _screct.top - ani->_y;
+				dx = _screct.top - ani->pivotY();
 			} else {
-				dx = ani->_y - _screct.bottom;
+				dx = ani->pivotY() - _screct.bottom;
 			}
 
 			par = 0;
@@ -1601,7 +1601,7 @@ void MainMenu::updateSoundVolume(Sound &snd) {
 			a = g_ngi->_sfxVolume - (-3500);
 			b = 800 - dx;
 		} else {
-			int dx = ani->_x - _screct.right;
+			int dx = ani->pivotX() - _screct.right;
 
 			if (dx > 800) {
 				snd.attenuate(-3500, 0);
@@ -1621,7 +1621,7 @@ void MainMenu::updateSoundVolume(Sound &snd) {
 		return;
 	}
 
-	int dx = _screct.left - ani->_x;
+	int dx = _screct.left - ani->pivotX();
 	if (dx <= 800) {
 		int32 s = (800 - dx) * (g_ngi->_sfxVolume - (-3500));
 		int32 p = -3500 + s / 800;

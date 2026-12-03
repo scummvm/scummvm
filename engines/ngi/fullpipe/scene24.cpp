@@ -99,7 +99,7 @@ void scene24_setPoolState() {
 int sceneHandler24(Command *cmd) {
 	if (cmd->_cmd == kCmdMessage && cmd->_messageNum == kMsgUpdate) {
 		if (g_ngi->_aniMan2) {
-			int x = g_ngi->_aniMan2->_x;
+			int x = g_ngi->_aniMan2->pivotX();
 
 			if (x < g_ngi->_sceneRect.left + 200) {
 				g_ngi->_currentScene->_x = x - 300 - g_ngi->_sceneRect.left;

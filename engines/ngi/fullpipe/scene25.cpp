@@ -167,8 +167,8 @@ void sceneHandler25_enterTruba() {
 	g_ngi->_aniMan->resetQueue();
 	g_ngi->_aniMan->setStatic(g_ngi->_aniMan->_statics->_staticsId);
 
-	int x = g_ngi->_aniMan->_x;
-	int y = g_ngi->_aniMan->_y;
+	int x = g_ngi->_aniMan->pivotX();
+	int y = g_ngi->_aniMan->pivotY();
 
 	g_ngi->_aniMan->setPicAniInfo(info);
 
@@ -202,8 +202,8 @@ void sceneHandler25_toLadder() {
 	g_ngi->_aniMan->resetQueue();
 	g_ngi->_aniMan->setStatic(g_ngi->_aniMan->_statics->_staticsId);
 
-	int x = g_ngi->_aniMan->_x;
-	int y = g_ngi->_aniMan->_y;
+	int x = g_ngi->_aniMan->pivotX();
+	int y = g_ngi->_aniMan->pivotY();
 
 	g_ngi->_aniMan->setPicAniInfo(info);
 
@@ -281,8 +281,8 @@ void sceneHandler25_rowShovel() {
 	g_ngi->_aniMan->resetQueue();
 	g_ngi->_aniMan->setStatic(g_ngi->_aniMan->_statics->_staticsId);
 
-	int x = g_ngi->_aniMan->_x;
-	int y = g_ngi->_aniMan->_y;
+	int x = g_ngi->_aniMan->pivotX();
+	int y = g_ngi->_aniMan->pivotY();
 
 	g_ngi->_aniMan->setPicAniInfo(info);
 
@@ -315,8 +315,8 @@ void sceneHandler25_rowHand() {
 	g_ngi->_aniMan->resetQueue();
 	g_ngi->_aniMan->setStatic(g_ngi->_aniMan->_statics->_staticsId);
 
-	int x = g_ngi->_aniMan->_x;
-	int y = g_ngi->_aniMan->_y;
+	int x = g_ngi->_aniMan->pivotX();
+	int y = g_ngi->_aniMan->pivotY();
 
 	g_ngi->_aniMan->setPicAniInfo(info);
 
@@ -369,8 +369,8 @@ void sceneHandler25_tryRow(int obj) {
 	g_ngi->_aniMan->resetQueue();
 	g_ngi->_aniMan->setStatic(ST_MAN_RIGHT | 0x4000);
 
-	int x = g_ngi->_aniMan->_x;
-	int y = g_ngi->_aniMan->_y;
+	int x = g_ngi->_aniMan->pivotX();
+	int y = g_ngi->_aniMan->pivotY();
 
 	g_ngi->_aniMan->setPicAniInfo(info);
 
@@ -436,7 +436,7 @@ void sceneHandler25_backToPipe() {
 }
 
 void sceneHandler25_walkOnLadder(AniObject *ani, Common::Point *pnt, MessageQueue *mq, int flag) {
-	int aniY = ani->_y;
+	int aniY = ani->pivotY();
 	int newx = 0, newy = 0;
 	Common::Point point;
 	Command *ex;
@@ -445,7 +445,7 @@ void sceneHandler25_walkOnLadder(AniObject *ani, Common::Point *pnt, MessageQueu
 		if (ani->_movement) {
 			point = ani->_movement->getMovementSize(0, ani->_movement->_curFrame);
 			newx = point.x;
-			aniY = ani->_y - point.y;
+			aniY = ani->pivotY() - point.y;
 		}
 	}
 
@@ -590,8 +590,8 @@ int sceneHandler25(Command *cmd) {
 
 	case kMsgUpdate:
 		if (g_ngi->_aniMan2) {
-			int x = g_ngi->_aniMan2->_x;
-			int y = g_ngi->_aniMan2->_y;
+			int x = g_ngi->_aniMan2->pivotX();
+			int y = g_ngi->_aniMan2->pivotY();
 
 			if (x < g_ngi->_sceneRect.left + 200)
 				g_ngi->_currentScene->_x = x - 300 - g_ngi->_sceneRect.left;

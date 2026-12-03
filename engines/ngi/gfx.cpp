@@ -322,7 +322,7 @@ static bool textureQuad(const GameObject *object, Common::Point &topLeft, Dims &
 	anchor = ani->getSomeXY();
 	if (ani->_flags & 8)
 		anchor.x = size.x - anchor.x;
-	topLeft = Common::Point(ani->_x, ani->_y) - anchor;
+	topLeft = Common::Point(ani->pivotX(), ani->pivotY()) - anchor;
 	return true;
 }
 
@@ -563,8 +563,8 @@ bool GameObject::getPicAniInfo(PicAniInfo &info) {
 			info.ox = ani->_movement->_x;
 			info.oy = ani->_movement->_y;
 		} else {
-			info.ox = ani->_x;
-			info.oy = ani->_y;
+			info.ox = ani->pivotX();
+			info.oy = ani->pivotY();
 		}
 		info.priority = ani->_z;
 

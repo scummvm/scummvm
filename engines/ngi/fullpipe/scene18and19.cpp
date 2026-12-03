@@ -265,8 +265,8 @@ void scene18_initScene1(Scene *sc) {
 		x = g_vars->scene18_boy->_movement->_x;
 		y = g_vars->scene18_boy->_movement->_y;
 	} else {
-		x = g_vars->scene18_boy->_x;
-		y = g_vars->scene18_boy->_y;
+		x = g_vars->scene18_boy->pivotX();
+		y = g_vars->scene18_boy->pivotY();
 	}
 
 	g_vars->scene18_boy->setPos(newx + x, newy + y);
@@ -279,8 +279,8 @@ void scene18_initScene1(Scene *sc) {
 		x = g_vars->scene18_girl->_movement->_x;
 		y = g_vars->scene18_girl->_movement->_y;
 	} else {
-		x = g_vars->scene18_girl->_x;
-		y = g_vars->scene18_girl->_y;
+		x = g_vars->scene18_girl->pivotX();
+		y = g_vars->scene18_girl->pivotY();
 	}
 
 	g_vars->scene18_girl->setPos(newx + x, newy + y);
@@ -377,7 +377,7 @@ int scene19_updateCursor() {
 }
 
 void sceneHandler18_clickBoard() {
-	if (ABS(967 - g_ngi->_aniMan->_x) > 1 || ABS(379 - g_ngi->_aniMan->_y) > 1 || g_ngi->_aniMan->_statics->_staticsId != ST_MAN_RIGHT) {
+	if (ABS(967 - g_ngi->_aniMan->pivotX()) > 1 || ABS(379 - g_ngi->_aniMan->pivotY()) > 1 || g_ngi->_aniMan->_statics->_staticsId != ST_MAN_RIGHT) {
 		MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_ngi->_aniMan, 967, 379, 1, ST_MAN_RIGHT);
 		Command *ex = new Command(0, kCmdMessage, MSG_SC18_MANREADY, 0, 0, 0, 1, 0, 0, 0);
 
@@ -414,8 +414,8 @@ void sceneHandler18and19_showManJump() {
 		x = g_vars->scene18_swingers[g_vars->scene18_manWheelPos]->ani->_movement->_x;
 		y = g_vars->scene18_swingers[g_vars->scene18_manWheelPos]->ani->_movement->_y;
 	} else {
-		x = g_vars->scene18_swingers[g_vars->scene18_manWheelPos]->ani->_x;
-		y = g_vars->scene18_swingers[g_vars->scene18_manWheelPos]->ani->_y;
+		x = g_vars->scene18_swingers[g_vars->scene18_manWheelPos]->ani->pivotX();
+		y = g_vars->scene18_swingers[g_vars->scene18_manWheelPos]->ani->pivotY();
 	}
 
 	g_ngi->_aniMan->show1(x + 62, y + 5, MV_MAN18_JUMPTOTRUBA, 0);
@@ -468,8 +468,8 @@ void sceneHandler18and19_showGirlJump() {
 		x = ani->_movement->_x;
 		y = ani->_movement->_y;
 	} else {
-		x = ani->_x;
-		y = ani->_y;
+		x = ani->pivotX();
+		y = ani->pivotY();
 	}
 
 	g_vars->scene18_girl->show1(x - 62, y - 10, MV_GRL18_JUMPFROM, 0);
@@ -505,8 +505,8 @@ void sceneHandler18and19_showBoyJump() {
 		x = ani->_movement->_x;
 		y = ani->_movement->_y;
 	} else {
-		x = ani->_x;
-		y = ani->_y;
+		x = ani->pivotX();
+		y = ani->pivotY();
 	}
 
 	g_vars->scene18_boy->show1(x - 48, y + 8, MV_BOY18_JUMPFROM, 0);
@@ -572,7 +572,7 @@ void sceneHandler18and19_drawRiders() {
 		if (swinger->ani->_movement)
 			swinger->ani->setPos(ix - swinger->ix + swinger->ani->_movement->_x, iy - swinger->iy + swinger->ani->_movement->_y);
 		else
-			swinger->ani->setPos(ix - swinger->ix + swinger->ani->_x, iy - swinger->iy + swinger->ani->_y);
+			swinger->ani->setPos(ix - swinger->ix + swinger->ani->pivotX(), iy - swinger->iy + swinger->ani->pivotY());
 
 		swinger->ix = ix;
 		swinger->iy = iy;
@@ -763,9 +763,9 @@ int sceneHandler18(Command *cmd) {
 
 	case kMsgUpdate:
 		if (g_ngi->_aniMan2) {
-			int x = g_ngi->_aniMan2->_x;
+			int x = g_ngi->_aniMan2->pivotX();
 
-			g_vars->scene18_manY = g_ngi->_aniMan2->_y;
+			g_vars->scene18_manY = g_ngi->_aniMan2->pivotY();
 
 			if (x < g_ngi->_sceneRect.left + 200)
 				g_ngi->_currentScene->_x = x - 300 - g_ngi->_sceneRect.left;
@@ -895,9 +895,9 @@ int sceneHandler19(Command *cmd) {
 
 	case kMsgUpdate:
 		if (g_ngi->_aniMan2) {
-			int x = g_ngi->_aniMan2->_x;
+			int x = g_ngi->_aniMan2->pivotX();
 
-			g_vars->scene18_manY = g_ngi->_aniMan2->_y;
+			g_vars->scene18_manY = g_ngi->_aniMan2->pivotY();
 
 			if (x < g_ngi->_sceneRect.left + 200)
 				g_ngi->_currentScene->_x = x - 300 - g_ngi->_sceneRect.left;

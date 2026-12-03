@@ -289,8 +289,8 @@ void sceneHandler23_spinWheel3() {
 void sceneHandler23_pushButton(Command *cmd) {
 	if (g_ngi->_aniMan->isIdle() || !(g_ngi->_aniMan->_flags & 0x100)) {
 		if (!g_vars->scene23_topReached) {
-			if (g_ngi->_aniMan->_x != 405 || g_ngi->_aniMan->_y != 220) {
-				if (g_ngi->_aniMan->_x != 276 || g_ngi->_aniMan->_y != 438
+			if (g_ngi->_aniMan->pivotX() != 405 || g_ngi->_aniMan->pivotY() != 220) {
+				if (g_ngi->_aniMan->pivotX() != 276 || g_ngi->_aniMan->pivotY() != 438
 					|| g_ngi->_aniMan->_movement || g_ngi->_aniMan->_statics->_staticsId != ST_MAN_RIGHT) {
 					if (g_ngi->_msgX == 276 && g_ngi->_msgY == 438 )
 						return;
@@ -375,7 +375,7 @@ void sceneHandler23_sendClick(AniObject *ani) {
 
 void sceneHandler23_checkReachingTop() {
 	if (g_ngi->_aniMan->_movement || g_ngi->_aniMan->_statics->_staticsId != ST_MAN_STANDLADDER
-		|| g_ngi->_aniMan->_x != 405 || g_ngi->_aniMan->_y != 220)
+		|| g_ngi->_aniMan->pivotX() != 405 || g_ngi->_aniMan->pivotY() != 220)
 		g_vars->scene23_topReached = false;
 	else
 		g_vars->scene23_topReached = true;
@@ -476,7 +476,7 @@ int sceneHandler23(Command *cmd) {
 
 	case kMsgUpdate:
 		if (g_ngi->_aniMan2) {
-			int x = g_ngi->_aniMan2->_x;
+			int x = g_ngi->_aniMan2->pivotX();
 
 			if (x < g_ngi->_sceneRect.left + 200)
 				g_ngi->_currentScene->_x = x - 300 - g_ngi->_sceneRect.left;

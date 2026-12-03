@@ -148,8 +148,8 @@ void sceneHandler29_winArcade() {
 
 void sceneHandler29_shootGreen() {
 	if (g_vars->scene29_greenBalls.size()) {
-		int x = g_vars->scene29_shooter1->_x - 113;
-		int y = g_vars->scene29_shooter1->_y - 48;
+		int x = g_vars->scene29_shooter1->pivotX() - 113;
+		int y = g_vars->scene29_shooter1->pivotY() - 48;
 		AniObject *ani = g_vars->scene29_greenBalls.front();
 		g_vars->scene29_greenBalls.remove_at(0);
 
@@ -162,8 +162,8 @@ void sceneHandler29_shootGreen() {
 
 void sceneHandler29_shootRed() {
 	if (g_vars->scene29_redBalls.size()) {
-		int x = g_vars->scene29_shooter1->_x - 101;
-		int y = g_vars->scene29_shooter1->_y - 14;
+		int x = g_vars->scene29_shooter1->pivotX() - 101;
+		int y = g_vars->scene29_shooter1->pivotY() - 14;
 		AniObject *ani = g_vars->scene29_redBalls.front();
 		g_vars->scene29_redBalls.remove_at(0);
 
@@ -184,8 +184,8 @@ void sceneHandler29_manJump() {
 		g_ngi->_aniMan->startMovement(MV_MAN29_JUMP, 0, -1);
 	}
 
-	g_vars->scene29_manX = g_ngi->_aniMan->_x;
-	g_vars->scene29_manY = g_ngi->_aniMan->_y;
+	g_vars->scene29_manX = g_ngi->_aniMan->pivotX();
+	g_vars->scene29_manY = g_ngi->_aniMan->pivotY();
 }
 
 void sceneHandler29_manBend() {
@@ -198,8 +198,8 @@ void sceneHandler29_manBend() {
 		g_ngi->_aniMan->startMovement(MV_MAN29_BEND, 0, -1);
 	}
 
-	g_vars->scene29_manX = g_ngi->_aniMan->_x;
-	g_vars->scene29_manY = g_ngi->_aniMan->_y;
+	g_vars->scene29_manX = g_ngi->_aniMan->pivotX();
+	g_vars->scene29_manY = g_ngi->_aniMan->pivotY();
 }
 
 bool sceneHandler29_checkRedBallHit(AniObject *ani, int maxx) {
@@ -210,8 +210,8 @@ bool sceneHandler29_checkRedBallHit(AniObject *ani, int maxx) {
 	if (!g_vars->scene29_arcadeIsOn || g_vars->scene29_manIsHit)
 		return false;
 
-	if ((ani->_x >= g_vars->scene29_manX + 42 || ani->_x <= g_vars->scene29_manX + 8)
-		&& (ani->_x < g_vars->scene29_manX + 8 || maxx > g_vars->scene29_manX + 27))
+	if ((ani->pivotX() >= g_vars->scene29_manX + 42 || ani->pivotX() <= g_vars->scene29_manX + 8)
+		&& (ani->pivotX() < g_vars->scene29_manX + 8 || maxx > g_vars->scene29_manX + 27))
 		return false;
 
 	if (!g_ngi->_aniMan->_movement)
@@ -234,12 +234,12 @@ bool sceneHandler29_checkGreenBallHit(AniObject *ani, int maxx) {
 	if (!g_vars->scene29_arcadeIsOn || g_vars->scene29_manIsHit)
 		return false;
 
-	if (ani->_x >= g_vars->scene29_manX + 40) {
+	if (ani->pivotX() >= g_vars->scene29_manX + 40) {
 		if (maxx > g_vars->scene29_manX + 27)
 			return false;
 	} else {
-		if (ani->_x <= g_vars->scene29_manX + 10) {
-			if (ani->_x < g_vars->scene29_manX + 40)
+		if (ani->pivotX() <= g_vars->scene29_manX + 10) {
+			if (ani->pivotX() < g_vars->scene29_manX + 40)
 				return false;
 
 			if (maxx > g_vars->scene29_manX + 27)
@@ -333,8 +333,8 @@ void sceneHandler29_ballHitCheck() {
 	for (int i = (int)g_vars->scene29_flyingGreenBalls.size() - 1; i >= 0; i--) {
 		AniObject *ani = g_vars->scene29_flyingGreenBalls[i];
 
-		x = ani->_x - 30;
-		y = ani->_y;
+		x = ani->pivotX() - 30;
+		y = ani->pivotY();
 
 		if (x >= 186) {
 			if (sceneHandler29_checkGreenBallHit(ani, x)) {
@@ -366,8 +366,8 @@ void sceneHandler29_ballHitCheck() {
 	for (int i = (int)g_vars->scene29_flyingRedBalls.size() - 1; i >= 0; i--) {
 		AniObject *ani = g_vars->scene29_flyingRedBalls[i];
 
-		x = ani->_x - 30;
-		y = ani->_y;
+		x = ani->pivotX() - 30;
+		y = ani->pivotY();
 
 		if (x >= 147) {
 			if (sceneHandler29_checkRedBallHit(ani, x)) {
@@ -479,7 +479,7 @@ void sceneHandler29_clickPorter(Command *cmd) {
 		return;
 	}
 
-	if (g_vars->scene29_manX <= g_vars->scene29_porter->_x) {
+	if (g_vars->scene29_manX <= g_vars->scene29_porter->pivotX()) {
 		if (ABS(351 - g_vars->scene29_manX) > 1 || ABS(443 - g_vars->scene29_manY) > 1
 			|| g_ngi->_aniMan->_movement || g_ngi->_aniMan->_statics->_staticsId != ST_MAN_RIGHT) {
 			if (g_ngi->_msgX != 351 || g_ngi->_msgY != 443) {
@@ -495,10 +495,10 @@ void sceneHandler29_clickPorter(Command *cmd) {
 			sceneHandler29_manToL();
 		}
 	} else {
-		g_vars->scene29_manX = g_ngi->_aniMan->_x;
-		g_vars->scene29_manY = g_ngi->_aniMan->_y;
+		g_vars->scene29_manX = g_ngi->_aniMan->pivotX();
+		g_vars->scene29_manY = g_ngi->_aniMan->pivotY();
 
-		if (ABS(1582 - g_vars->scene29_manX) > 1 || ABS(445 - g_ngi->_aniMan->_y) > 1
+		if (ABS(1582 - g_vars->scene29_manX) > 1 || ABS(445 - g_ngi->_aniMan->pivotY()) > 1
 			|| g_ngi->_aniMan->_movement || g_ngi->_aniMan->_statics->_staticsId != (0x4000 | ST_MAN_RIGHT)) {
 			if (g_ngi->_msgX != 1582 || g_ngi->_msgY != 445) {
 				MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_ngi->_aniMan, 1582, 445, 1, (0x4000 | ST_MAN_RIGHT));
@@ -527,8 +527,8 @@ void sceneHandler29_shootersProcess() {
 		}
 	}
 
-	g_vars->scene29_manX = g_ngi->_aniMan->_x;
-	g_vars->scene29_manY = g_ngi->_aniMan->_y;
+	g_vars->scene29_manX = g_ngi->_aniMan->pivotX();
+	g_vars->scene29_manY = g_ngi->_aniMan->pivotY();
 }
 
 void sceneHandler29_shootersEscape() {
@@ -591,8 +591,8 @@ void sceneHandler29_animBearded() {
 		AniObject *ani = g_vars->scene29_bearders[i]->ani;
 
 		if (g_vars->scene29_bearders[i]->wbflag) {
-			int x = ani->_x;
-			int y = ani->_y;
+			int x = ani->pivotX();
+			int y = ani->pivotY();
 
 			if (!ani->_movement && ani->_statics->_staticsId == (ST_BRDCMN_RIGHT | 0x4000)) {
 				x -= 4;
@@ -782,7 +782,7 @@ int sceneHandler29(Command *cmd) {
 				g_ngi->_currentScene->_x = g_vars->scene29_manX - g_ngi->_sceneRect.left - 100;
 
 		} else if (g_ngi->_aniMan2) {
-			int x = g_ngi->_aniMan2->_x;
+			int x = g_ngi->_aniMan2->pivotX();
 
 			if (x < g_ngi->_sceneRect.left + 300)
 				g_ngi->_currentScene->_x = x - 400 - g_ngi->_sceneRect.left;
@@ -791,8 +791,8 @@ int sceneHandler29(Command *cmd) {
 				g_ngi->_currentScene->_x = x + 400 - g_ngi->_sceneRect.right;
 		}
 
-		g_vars->scene29_manX = g_ngi->_aniMan->_x;
-		g_vars->scene29_manY = g_ngi->_aniMan->_y;
+		g_vars->scene29_manX = g_ngi->_aniMan->pivotX();
+		g_vars->scene29_manY = g_ngi->_aniMan->pivotY();
 
 		sceneHandler29_ballHitCheck();
 

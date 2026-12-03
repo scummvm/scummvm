@@ -406,7 +406,7 @@ void NGIEngine::lift_walkAndGo() {
 	MessageQueue *mq;
 	Command *ex;
 
-	if (abs(_liftX - _aniMan->_x) > 1 || abs(_liftY - _aniMan->_y) > 1 || _aniMan->_movement || _aniMan->_statics->_staticsId != ST_MAN_UP) {
+	if (abs(_liftX - _aniMan->pivotX()) > 1 || abs(_liftY - _aniMan->pivotY()) > 1 || _aniMan->_movement || _aniMan->_statics->_staticsId != ST_MAN_UP) {
 		mq = getCurrSceneSc2MotionController()->startMove(_aniMan, _liftX, _liftY, 1, ST_MAN_UP);
 
 		if (mq) {
@@ -672,7 +672,7 @@ Command *staticCommand(const AniObject *ani, int staticsId) {
 
 // LiftButtonSort: by the position (y, then x)
 bool liftButtonSort(const AniObject *a, const AniObject *b) {
-	return a->_y == b->_y ? a->_x < b->_x : a->_y < b->_y;
+	return a->pivotY() == b->pivotY() ? a->pivotX() < b->pivotX() : a->pivotY() < b->pivotY();
 }
 
 } // End of anonymous namespace

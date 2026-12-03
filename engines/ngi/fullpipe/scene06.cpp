@@ -309,8 +309,8 @@ void sceneHandler06_startAiming() {
 
 void sceneHandler06_takeBall() {
 	if (g_vars->scene06_currentBall && !g_vars->scene06_currentBall->_movement && g_vars->scene06_currentBall->_statics->_staticsId == ST_NBL_NORM) {
-		if (abs(1158 - g_ngi->_aniMan->_x) > 1
-			|| abs(452 - g_ngi->_aniMan->_y) > 1
+		if (abs(1158 - g_ngi->_aniMan->pivotX()) > 1
+			|| abs(452 - g_ngi->_aniMan->pivotY()) > 1
 			|| g_ngi->_aniMan->_movement
 			|| g_ngi->_aniMan->_statics->_staticsId != (0x4000 | ST_MAN_RIGHT)) {
 			MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_ngi->_aniMan, 1158, 452, 1, (0x4000 | ST_MAN_RIGHT));
@@ -351,7 +351,7 @@ void sceneHandler06_ballStartFly() {
 	if (g_vars->scene06_ballInHands) {
 		g_vars->scene06_flyingBall = g_vars->scene06_ballInHands;
 		g_vars->scene06_ballInHands = nullptr;
-		g_vars->scene06_flyingBall->show1(g_ngi->_aniMan->_x - 60, g_ngi->_aniMan->_y - 60, -1, 0);
+		g_vars->scene06_flyingBall->show1(g_ngi->_aniMan->pivotX() - 60, g_ngi->_aniMan->pivotY() - 60, -1, 0);
 
 		g_vars->scene06_flyingBall->_z = 27;
 	}
@@ -461,8 +461,8 @@ void sceneHandler06_catchBall() {
 			}
 
 			g_vars->scene06_mumsy->setStatic(ST_MOM_STANDS);
-			g_vars->scene06_mumsy->setPos(point.x + g_vars->scene06_mumsy->_x,
-										  point.y + g_vars->scene06_mumsy->_y);
+			g_vars->scene06_mumsy->setPos(point.x + g_vars->scene06_mumsy->pivotX(),
+										  point.y + g_vars->scene06_mumsy->pivotY());
 		} else {
 			g_vars->scene06_mumsy->setStatic(ST_MOM_STANDS);
 		}
@@ -682,8 +682,8 @@ int sceneHandler06(Command *ex) {
 			int res = 0;
 
 			if (g_ngi->_aniMan2) {
-				int ox = g_ngi->_aniMan2->_x;
-				int oy = g_ngi->_aniMan2->_y;
+				int ox = g_ngi->_aniMan2->pivotX();
+				int oy = g_ngi->_aniMan2->pivotY();
 
 				g_vars->scene06_manX = ox;
 				g_vars->scene06_manY = oy;
@@ -733,8 +733,8 @@ int sceneHandler06(Command *ex) {
 			}
 
 			if (g_vars->scene06_flyingBall) {
-				g_vars->scene06_ballX = g_vars->scene06_flyingBall->_x - g_vars->scene06_ballDeltaX;
-				g_vars->scene06_ballY = g_vars->scene06_flyingBall->_y - g_vars->scene06_ballDeltaY;
+				g_vars->scene06_ballX = g_vars->scene06_flyingBall->pivotX() - g_vars->scene06_ballDeltaX;
+				g_vars->scene06_ballY = g_vars->scene06_flyingBall->pivotY() - g_vars->scene06_ballDeltaY;
 
 				g_vars->scene06_flyingBall->setPos(g_vars->scene06_ballX, g_vars->scene06_ballY);
 

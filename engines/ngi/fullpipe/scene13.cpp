@@ -341,7 +341,7 @@ int sceneHandler13(Command *cmd) {
 			int x;
 
 			if (g_ngi->_aniMan2) {
-				x = g_ngi->_aniMan2->_x;
+				x = g_ngi->_aniMan2->pivotX();
 				g_vars->scene13_dudeX = x;
 
 				if (x < g_ngi->_sceneRect.left + 200)

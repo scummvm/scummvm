@@ -229,7 +229,7 @@ bool InteractionController::handleInteraction(AniObject *subj, GameObject *obj, 
 
 			obj->setPicAniInfo(aniInfo);
 
-			if (abs(xpos - subj->_x) > 1 || abs(ypos - subj->_y) > 1) {
+			if (abs(xpos - subj->pivotX()) > 1 || abs(ypos - subj->pivotY()) > 1) {
 				debugC(0, kDebugPathfinding, "Calling makeQueue() at [%d, %d]", xpos, ypos);
 				mq = getSc2MctlCompoundBySceneId(g_ngi->_currentScene->_sceneId)->makeQueue(subj, xpos, ypos, 1, cinter->_heroStaticId, cinter->_heroMirror);
 				if (mq) {
@@ -401,7 +401,7 @@ bool InteractionController::handleInteraction(AniObject *subj, GameObject *obj, 
 
 		obj->setPicAniInfo(aniInfo);
 
-		if (abs(xpos - subj->_x) > 1 || abs(ypos - subj->_y) > 1
+		if (abs(xpos - subj->pivotX()) > 1 || abs(ypos - subj->pivotY()) > 1
 				|| (inter->_heroStaticId != 0 && (subj->_statics == nullptr || subj->_statics->_staticsId != inter->_heroStaticId))) {
 			mq = getSc2MctlCompoundBySceneId(g_ngi->_currentScene->_sceneId)->startMove(subj, xpos, ypos, 1, inter->_heroStaticId, inter->_heroMirror);
 
@@ -617,8 +617,8 @@ bool Interact::canRun(GameObject *obj1, GameObject *obj2, int invId) {
 }
 
 bool Interact::isOverlapping(AniObject *subj, GameObject *obj) {
-	if (abs(_heroOffsetX + obj->_x - subj->_x) <= 1
-		&& abs(obj->_y + _heroOffsetY - subj->_y) <= 1) {
+	if (abs(_heroOffsetX + obj->_x - subj->pivotX()) <= 1
+		&& abs(obj->_y + _heroOffsetY - subj->pivotY()) <= 1) {
 		if (!_heroStaticId || (subj->_statics != nullptr && subj->_statics->_staticsId == _heroStaticId)) {
 			if (!_objectStaticId || !(_flags & 1))
 				return true;
@@ -843,7 +843,7 @@ void Interact::run(Scene *scene) {
 			const int curFrame = ani->getCurFrame();
 			Movement *movement = ani->_movement;
 			debugC(1, kDebugInfo, "INFO t %u INTERACTION %s: the movement %d of %d runs (frame %d of %d) at %d,%d, center %d,%d", g_system->getMillis(), _actionName.c_str(), movement->_id, ani->_id,
-				curFrame, (int)movement->_phases.size(), ani->_x, ani->_y, ani->getCenter().x, ani->getCenter().y);
+				curFrame, (int)movement->_phases.size(), ani->pivotX(), ani->pivotY(), ani->getCenter().x, ani->getCenter().y);
 			fromStatics = movement->_nextStatic->_staticsId;
 			const bool mirror = (ani->_flags & 8) != 0;
 			ani->stopMovementToPrev(false);
@@ -858,7 +858,7 @@ void Interact::run(Scene *scene) {
 
 		MessageQueue *linked = ani->getLinkedMovements(fromStatics, _objectStaticId);
 		debugC(1, kDebugInfo, "INFO t %u INTERACTION %s runs: the object %d stands at %d,%d (center %d,%d) in the statics %d, wants %d, restart %d, %d linked movements", g_system->getMillis(),
-			_actionName.c_str(), ani->_id, ani->_x, ani->_y, ani->getCenter().x, ani->getCenter().y, ani->getStaticsId(), _objectStaticId, restart != nullptr, (int)linked->getCount());
+			_actionName.c_str(), ani->_id, ani->pivotX(), ani->pivotY(), ani->getCenter().x, ani->getCenter().y, ani->getStaticsId(), _objectStaticId, restart != nullptr, (int)linked->getCount());
 		if (linked->getCount() != 0 || restart) {
 			MessageQueue *queue = scene->addInteractionQueue(linked, this);
 			if (restart)

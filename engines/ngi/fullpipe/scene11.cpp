@@ -193,7 +193,7 @@ void sceneHandler11_restartMan() {
 }
 
 void sceneHandler11_hitMan() {
-	if (g_ngi->_aniMan->_x > 345 && g_ngi->_aniMan->_x < 355) {
+	if (g_ngi->_aniMan->pivotX() > 345 && g_ngi->_aniMan->pivotX() < 355) {
 		g_ngi->_aniMan->setStatic(ST_MAN_RIGHT);
 
 		MessageQueue *mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_SC11_MANFALL), 0, 0);
@@ -267,7 +267,7 @@ void sceneHandler11_putABoot() {
 }
 
 void sceneHandler11_putBoot() {
-	if (abs(353 - g_ngi->_aniMan->_x) > 1 || abs(498 - g_ngi->_aniMan->_y) > 1
+	if (abs(353 - g_ngi->_aniMan->pivotX()) > 1 || abs(498 - g_ngi->_aniMan->pivotY()) > 1
 		|| g_ngi->_aniMan->_movement || g_ngi->_aniMan->_statics->_staticsId != ST_MAN_RIGHT) {
 		MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_ngi->_aniMan, 353, 498, 1, ST_MAN_RIGHT);
 
@@ -641,8 +641,8 @@ int sceneHandler11(Command *cmd) {
 
 			if (g_ngi->_aniMan2) {
 				int x, y;
-				x = g_ngi->_aniMan2->_x;
-				y = g_ngi->_aniMan2->_y;
+				x = g_ngi->_aniMan2->pivotX();
+				y = g_ngi->_aniMan2->pivotY();
 
 				g_vars->scene11_dudeX = x;
 				g_vars->scene11_dudeY = y;

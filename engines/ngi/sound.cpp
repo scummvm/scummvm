@@ -218,21 +218,21 @@ void Sound::setPanAndVolumeByStaticAni() {
 
 	int a, b;
 
-	if (ani->_x >= g_ngi->_sceneRect.left) {
+	if (ani->pivotX() >= g_ngi->_sceneRect.left) {
 		int par, pan;
 
-		if (ani->_x <= g_ngi->_sceneRect.right) {
+		if (ani->pivotX() <= g_ngi->_sceneRect.right) {
 			int dx;
 
-			if (ani->_y <= g_ngi->_sceneRect.bottom) {
-				if (ani->_y >= g_ngi->_sceneRect.top) {
+			if (ani->pivotY() <= g_ngi->_sceneRect.bottom) {
+				if (ani->pivotY() >= g_ngi->_sceneRect.top) {
 					attenuate(g_ngi->_sfxVolume, 0);
 
 					return;
 				}
-				dx = g_ngi->_sceneRect.top - ani->_y;
+				dx = g_ngi->_sceneRect.top - ani->pivotY();
 			} else {
-				dx = ani->_y - g_ngi->_sceneRect.bottom;
+				dx = ani->pivotY() - g_ngi->_sceneRect.bottom;
 			}
 
 			par = 0;
@@ -246,7 +246,7 @@ void Sound::setPanAndVolumeByStaticAni() {
 			a = g_ngi->_sfxVolume - (-3500);
 			b = 800 - dx;
 		} else {
-			int dx = ani->_x - g_ngi->_sceneRect.right;
+			int dx = ani->pivotX() - g_ngi->_sceneRect.right;
 
 			if (dx > 800) {
 				attenuate(-3500, 0);
@@ -266,7 +266,7 @@ void Sound::setPanAndVolumeByStaticAni() {
 		return;
 	}
 
-	int dx = g_ngi->_sceneRect.left - ani->_x;
+	int dx = g_ngi->_sceneRect.left - ani->pivotX();
 	if (dx <= 800) {
 		int32 s = (800 - dx) * (g_ngi->_sfxVolume - (-3500));
 		int32 p = -3500 + s / 800;

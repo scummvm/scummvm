@@ -77,10 +77,10 @@ void sceneHandler10_clickGum() {
 	if (g_vars->scene10_hasGum) {
 		if (sceneHandler10_inflaterIsBlind()) {
 			if (g_vars->scene10_hasGum) {
-				int x = g_vars->scene10_gum->_x - 139;
-				int y = g_vars->scene10_gum->_y - 48;
+				int x = g_vars->scene10_gum->pivotX() - 139;
+				int y = g_vars->scene10_gum->pivotY() - 48;
 
-				if (abs(x - g_ngi->_aniMan->_x) > 1 || abs(y - g_ngi->_aniMan->_y) > 1) {
+				if (abs(x - g_ngi->_aniMan->pivotX()) > 1 || abs(y - g_ngi->_aniMan->pivotY()) > 1) {
 					MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_ngi->_aniMan, x, y, 1, ST_MAN_RIGHT);
 					if (mq) {
 						Command *ex = new Command(0, kCmdMessage, MSG_SC10_CLICKGUM, 0, 0, 0, 1, 0, 0, 0);
@@ -197,11 +197,11 @@ int sceneHandler10(Command *ex) {
 			int res = 0;
 
 			if (g_ngi->_aniMan2) {
-				if (g_ngi->_aniMan2->_x < g_ngi->_sceneRect.left + 200)
-					g_ngi->_currentScene->_x = g_ngi->_aniMan2->_x - g_ngi->_sceneRect.left - 300;
+				if (g_ngi->_aniMan2->pivotX() < g_ngi->_sceneRect.left + 200)
+					g_ngi->_currentScene->_x = g_ngi->_aniMan2->pivotX() - g_ngi->_sceneRect.left - 300;
 
-				if (g_ngi->_aniMan2->_x > g_ngi->_sceneRect.right - 200)
-					g_ngi->_currentScene->_x = g_ngi->_aniMan2->_x - g_ngi->_sceneRect.right + 300;
+				if (g_ngi->_aniMan2->pivotX() > g_ngi->_sceneRect.right - 200)
+					g_ngi->_currentScene->_x = g_ngi->_aniMan2->pivotX() - g_ngi->_sceneRect.right + 300;
 
 				res = 1;
 			}

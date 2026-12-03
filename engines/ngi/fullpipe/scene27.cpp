@@ -191,15 +191,15 @@ void sceneHandler27_throwBat() {
 }
 
 void sceneHandler27_clickBat(Command *cmd) {
-	int bx = g_vars->scene27_bat->_x - 5;
-	int by = g_vars->scene27_bat->_y - 71;
+	int bx = g_vars->scene27_bat->pivotX() - 5;
+	int by = g_vars->scene27_bat->pivotY() - 71;
 
 #if DBG
 	sceneHandler27_throwBat();
 	return;
 #endif
 
-	if (ABS(bx - g_ngi->_aniMan->_x) > 1 || ABS(by - g_ngi->_aniMan->_y) > 1
+	if (ABS(bx - g_ngi->_aniMan->pivotX()) > 1 || ABS(by - g_ngi->_aniMan->pivotY()) > 1
 		|| g_ngi->_aniMan->_movement || g_ngi->_aniMan->_statics->_staticsId != ST_MAN_RIGHT) {
 		MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_ngi->_aniMan, bx, by, 1, ST_MAN_RIGHT);
 
@@ -231,8 +231,8 @@ void sceneHandler27_startBat(AniObject *bat) {
 	newbat->ani = bat;
 	newbat->powerCos = newbat->power * cos(0.0);
 	newbat->powerSin = newbat->power * sin(0.0);
-	newbat->currX = newbat->powerCos + (double)g_ngi->_aniMan->_x + 42.0;
-	newbat->currY = newbat->powerSin + (double)g_ngi->_aniMan->_y + 58.0;
+	newbat->currX = newbat->powerCos + (double)g_ngi->_aniMan->pivotX() + 42.0;
+	newbat->currY = newbat->powerSin + (double)g_ngi->_aniMan->pivotY() + 58.0;
 
 	bat->_statics = bat->_staticsList[0];
 	bat->setPos((int)newbat->currX, (int)newbat->currY);
@@ -669,7 +669,7 @@ int sceneHandler27(Command *cmd) {
 
 	case kMsgUpdate:
 		if (g_ngi->_aniMan2) {
-			int x = g_ngi->_aniMan2->_x;
+			int x = g_ngi->_aniMan2->pivotX();
 
 			if (x < g_ngi->_sceneRect.left + 200)
 				g_ngi->_currentScene->_x = x - 300 - g_ngi->_sceneRect.left;

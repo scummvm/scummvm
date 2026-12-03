@@ -340,9 +340,9 @@ void NGIEngine::processArcade(Command *cmd) {
 
 	int idx;
 
-	if (cmd->_sceneClickX <= g_ngi->_aniMan2->_x) {
+	if (cmd->_sceneClickX <= g_ngi->_aniMan2->pivotX()) {
 		for (idx = (int)_arcadeKeys.size() - 1; idx >= 0; idx--) {
-			if (_arcadeKeys[idx].x < g_ngi->_aniMan2->_x)
+			if (_arcadeKeys[idx].x < g_ngi->_aniMan2->pivotX())
 				break;
 		}
 
@@ -350,7 +350,7 @@ void NGIEngine::processArcade(Command *cmd) {
 			return;
 	} else {
 		for (idx = 0; idx < (int)_arcadeKeys.size(); idx++) {
-			if (_arcadeKeys[idx].x > g_ngi->_aniMan2->_x)
+			if (_arcadeKeys[idx].x > g_ngi->_aniMan2->pivotX())
 				break;
 		}
 

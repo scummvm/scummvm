@@ -207,8 +207,8 @@ void sceneHandler34_animateAction(Command *cmd) {
 	if (g_ngi->_aniMan->_movement)
 		return;
 
-	int ox = g_ngi->_aniMan->_x;
-	int oy = g_ngi->_aniMan->_y;
+	int ox = g_ngi->_aniMan->pivotX();
+	int oy = g_ngi->_aniMan->pivotY();
 	AniObject *ani = g_ngi->_currentScene->findAniObjectAtPos(g_ngi->_sceneRect.left + cmd->_x, g_ngi->_sceneRect.top + cmd->_y);
 
 	if (!ani || ani->_id != ANI_VENT_34) {
@@ -447,7 +447,7 @@ int sceneHandler34(Command *cmd) {
 
 	case kMsgUpdate:
 		if (g_ngi->_aniMan2) {
-			int x = g_ngi->_aniMan2->_x;
+			int x = g_ngi->_aniMan2->pivotX();
 
 			if (x < g_ngi->_sceneRect.left + 200)
 				g_ngi->_currentScene->_x = x - 300 - g_ngi->_sceneRect.left;

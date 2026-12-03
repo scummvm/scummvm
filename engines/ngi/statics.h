@@ -233,6 +233,12 @@ public:
 	~AniObject() override;
 	AniObject(AniObject *src);
 
+	/** the Windows view of the position (the pivot), docs/float-model-plan.md */
+	int pivotX() const { return _x; }
+	int pivotY() const { return _y; }
+	void setPivotX(int x) { _x = x; }
+	void setPivotY(int y) { _y = y; }
+
 	bool load(MfcArchive &file) override;
 
 	void setPos(int x, int y) override;
@@ -355,6 +361,10 @@ public:
 
 	bool getPixelAtPos(int x, int y, uint32 *pixel, bool hitOnly = false);
 	bool hit(int x, int y);
+
+private:
+	using GameObject::_x;
+	using GameObject::_y;
 };
 
 } // End of namespace NGI

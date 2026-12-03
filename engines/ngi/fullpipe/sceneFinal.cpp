@@ -165,7 +165,7 @@ int sceneHandlerFinal(Command *cmd) {
 
 	case kMsgUpdate:
 		if (g_ngi->_aniMan2) {
-			g_vars->sceneFinal_var03 = g_ngi->_aniMan2->_x;
+			g_vars->sceneFinal_var03 = g_ngi->_aniMan2->pivotX();
 
 			if (g_vars->sceneFinal_var03 < 450 && g_vars->sceneFinal_var02 >= 450 )
 				sceneHandlerFinal_fallCoin();

@@ -364,11 +364,11 @@ int sceneHandler05(Command *ex) {
 		{
 			int res = 0;
 			if (g_ngi->_aniMan2) {
-				if (g_ngi->_aniMan2->_x < g_ngi->_sceneRect.left + 200)
-					g_ngi->_currentScene->_x = g_ngi->_aniMan2->_x - g_ngi->_sceneRect.left - 300;
+				if (g_ngi->_aniMan2->pivotX() < g_ngi->_sceneRect.left + 200)
+					g_ngi->_currentScene->_x = g_ngi->_aniMan2->pivotX() - g_ngi->_sceneRect.left - 300;
 
-				if (g_ngi->_aniMan2->_x > g_ngi->_sceneRect.right - 200)
-					g_ngi->_currentScene->_x = g_ngi->_aniMan2->_x - g_ngi->_sceneRect.right + 300;
+				if (g_ngi->_aniMan2->pivotX() > g_ngi->_sceneRect.right - 200)
+					g_ngi->_currentScene->_x = g_ngi->_aniMan2->pivotX() - g_ngi->_sceneRect.right + 300;
 
 				res = 1;
 			}

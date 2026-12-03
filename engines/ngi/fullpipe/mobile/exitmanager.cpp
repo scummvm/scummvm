@@ -310,11 +310,11 @@ void Exit::onRender(float scrollX, float scrollY) {
 	} else if (_angle == -90.0f) {
 		offsetX = -25.0f;
 	}
-	if ((_arrow->_y - scrollY) + offsetY < 50.0f)
+	if ((_arrow->pivotY() - scrollY) + offsetY < 50.0f)
 		offsetY = 100.0f;
 	const BitmapFont *font = g_ngi->getFont("impact_20.fnt");
 	if (font)
-		font->print(g_ngi->_backgroundSurface, _hint, (_arrow->_x - scrollX) + offsetX, (_arrow->_y - scrollY) + offsetY, 120.0f, 0, BitmapFont::kAlignCenter, 0);
+		font->print(g_ngi->_backgroundSurface, _hint, (_arrow->pivotX() - scrollX) + offsetX, (_arrow->pivotY() - scrollY) + offsetY, 120.0f, 0, BitmapFont::kAlignCenter, 0);
 }
 
 // CExit::OnMouseLKeyDown (144150)

@@ -279,7 +279,7 @@ void testmode_getInfo(TestInfo &info) {
 	if (!hero)
 		return;
 	info.hero = true;
-	info.heroPos = Common::Point(hero->_x, hero->_y);
+	info.heroPos = Common::Point(hero->pivotX(), hero->pivotY());
 	info.heroZ = hero->_z;
 	info.heroFlags = hero->_flags;
 	info.heroQueue = hero->_queue ? hero->_queue->_id : hero->_messageQueueId;
@@ -351,7 +351,7 @@ void testmode_update(uint32 elapsed) {
 			ani->_statics ? Common::String::format("statics %s", name(ani->_statics->_staticsId).c_str()) : Common::String("none");
 		const Common::Point topLeft = ani->getPosition();
 		const int frame = ani->_movement ? ani->_movement->_curFrame : -1;
-		const Common::String state = Common::String::format("%s flags %02x z %d at %d,%d topleft %d,%d frame %d", line.c_str(), ani->_flags, ani->_z, ani->_x, ani->_y,
+		const Common::String state = Common::String::format("%s flags %02x z %d at %d,%d topleft %d,%d frame %d", line.c_str(), ani->_flags, ani->_z, ani->pivotX(), ani->pivotY(),
 			topLeft.x, topLeft.y, frame);
 		// watchpos=1: also a line for every frame and position change
 		const uint hash = watchPositions() ? Common::hashit(state.c_str()) : Common::hashit(Common::String::format("%s %02x", line.c_str(), ani->_flags).c_str());

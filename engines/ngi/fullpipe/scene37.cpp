@@ -61,8 +61,8 @@ void scene37_initScene(Scene *sc) {
 	ring = new Ring();
 	ani = sc->findAniObjectById(ANI_GUARD_37, 0);
 	ring->ani = ani;
-	ring->x = ani->_x - 40;
-	ring->y = ani->_x + 40;
+	ring->x = ani->pivotX() - 40;
+	ring->y = ani->pivotX() + 40;
 	ring->numSubRings = 3;
 	ring->subRings[0] = 1;
 	ring->subRings[1] = 4;
@@ -73,8 +73,8 @@ void scene37_initScene(Scene *sc) {
 	ring = new Ring();
 	ani = sc->findAniObjectById(ANI_GUARD_37, 1);
 	ring->ani = ani;
-	ring->x = ani->_x - 40;
-	ring->y = ani->_x + 40;
+	ring->x = ani->pivotX() - 40;
+	ring->y = ani->pivotX() + 40;
 	ring->numSubRings = 3;
 	ring->subRings[0] = 2;
 	ring->subRings[1] = 5;
@@ -85,8 +85,8 @@ void scene37_initScene(Scene *sc) {
 	ring = new Ring();
 	ani = sc->findAniObjectById(ANI_GUARD_37, 2);
 	ring->ani = ani;
-	ring->x = ani->_x - 40;
-	ring->y = ani->_x + 40;
+	ring->x = ani->pivotX() - 40;
+	ring->y = ani->pivotX() + 40;
 	ring->numSubRings = 3;
 	ring->subRings[0] = 3;
 	ring->subRings[1] = 7;
@@ -263,7 +263,7 @@ int sceneHandler37(Command *cmd) {
 
 	case kMsgUpdate:
 		if (g_ngi->_aniMan2) {
-			int x = g_ngi->_aniMan2->_x;
+			int x = g_ngi->_aniMan2->pivotX();
 
 			g_vars->scene37_dudeX = x;
 

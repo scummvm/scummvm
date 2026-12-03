@@ -387,7 +387,7 @@ void sceneHandler14_kickAnimation() {
 	if (g_ngi->_aniMan->_movement) {
 		sceneHandler14_clearCallback();
 
-		if (g_vars->scene14_flyingBall && g_vars->scene14_dudeX - g_vars->scene14_flyingBall->_x < 180) {
+		if (g_vars->scene14_flyingBall && g_vars->scene14_dudeX - g_vars->scene14_flyingBall->pivotX() < 180) {
 			g_ngi->_aniMan->setStatic(g_ngi->_aniMan->_movement->_nextStatic->_staticsId);
 			g_ngi->_aniMan->startMovement(MV_MAN14_KICK, 0, -1);
 
@@ -435,7 +435,7 @@ bool sceneHandler14_arcadeProcessClick(Command *cmd) {
 		if (!cmd->_param) {
 			if (g_vars->scene14_pink) {
 				if (g_vars->scene14_pink->_flags & 4) {
-					if (cmd->_sceneClickX < g_vars->scene14_pink->_x + 40) {
+					if (cmd->_sceneClickX < g_vars->scene14_pink->pivotX() + 40) {
 						handleObjectInteraction(g_ngi->_aniMan, g_vars->scene14_pink, 0);
 						cmd->_cmd = kCmdNone;
 						return true;
@@ -760,8 +760,8 @@ int sceneHandler14(Command *cmd) {
 				if (mov->_id == MV_MAN14_KICK)
 					g_vars->scene14_dudeX = mov->_x + 2 * g_ngi->_aniMan->_movement->_curFrame;
 			} else {
-				g_vars->scene14_dudeX = g_ngi->_aniMan->_x;
-				g_vars->scene14_dudeY = g_ngi->_aniMan->_y;
+				g_vars->scene14_dudeX = g_ngi->_aniMan->pivotX();
+				g_vars->scene14_dudeY = g_ngi->_aniMan->pivotY();
 			}
 
 			mov = g_vars->scene14_grandma->_movement;
@@ -769,12 +769,12 @@ int sceneHandler14(Command *cmd) {
 				g_vars->scene14_grandmaX = mov->_x;
 				g_vars->scene14_grandmaY = mov->_y;
 			} else {
-				g_vars->scene14_grandmaX = g_vars->scene14_grandma->_x;
-				g_vars->scene14_grandmaY = g_vars->scene14_grandma->_y;
+				g_vars->scene14_grandmaX = g_vars->scene14_grandma->pivotX();
+				g_vars->scene14_grandmaY = g_vars->scene14_grandma->pivotY();
 			}
 
 			if (g_ngi->_aniMan2) {
-				int x = g_ngi->_aniMan2->_x;
+				int x = g_ngi->_aniMan2->pivotX();
 				g_vars->scene14_dude2X = x;
 
 				if (x < g_ngi->_sceneRect.left + g_vars->scene14_sceneDeltaX) {
