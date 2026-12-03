@@ -45,8 +45,7 @@
 
 namespace Watchmaker {
 
-
-	static constexpr char kPoundSymbol = (char)0xA3; // '£'
+static constexpr char kPoundSymbol = (char)0xA3; // '£'
 
 // Random integer in [0, max], like the original's rand() % (max + 1).
 static int RandomInt(int max) {
