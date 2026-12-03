@@ -154,6 +154,10 @@ byte RunawayUI::itemAt(Common::Point mouse) const {
 	return 0;
 }
 
+bool RunawayUI::pointerEnabled() const {
+	return (!_blocked || !_choices.empty()) && !_speaking && !busy();
+}
+
 bool RunawayUI::overButton() const {
 	return Common::Rect(kButtonX, 0, kButtonX + 100, 74).contains(_mouse);
 }
@@ -317,35 +321,41 @@ void RunawayUI::update(uint32 now, Common::Point mouse, byte roomHotspot, bool b
 		_returnAfterPickup = false;
 		setInventoryOpen(false);
 	}
-	if (_inventoryOpen && !_inventoryPresentation && !busy() && !_inventory.handling() && !_speaking && _inventory.selected()) {
+	updatePortrait(now);
+	if (_inventoryOpen && !_blocked && pointerEnabled() && !_inventoryPresentation && !_inventory.handling() && _inventory.selected()) {
 		if (inViewport())
 			_enteredInventory = true;
 		else if (_enteredInventory)
 			setInventoryOpen(false);
 	}
-	const byte hovered = _inventoryOpen ? itemAt(mouse) : roomHotspot;
-	if (_inventoryOpen || !roomHasVerbs)
-		walkHotspot = false;
-	if (_inventoryOpen || !roomHasVerbs || (_museum && actionCursor != 3)) {
-		actionCursor = 0;
-		preferLook = false;
-		alternateVerb = kVerbLook;
+	if (pointerEnabled()) {
+		const byte hovered = _inventoryOpen ? itemAt(mouse) : roomHotspot;
+		if (_inventoryOpen || !roomHasVerbs)
+			walkHotspot = false;
+		if (_inventoryOpen || !roomHasVerbs || (_museum && actionCursor != 3)) {
+			actionCursor = 0;
+			preferLook = false;
+			alternateVerb = kVerbLook;
+		}
+		// Room actions restore the hotspot's default verb; inventory descriptions keep it.
+		if ((actionFinished && !_inventoryOpen) || _hovered != hovered || _roomHasVerbs != roomHasVerbs || _actionCursor != actionCursor ||
+				_preferLook != preferLook || _walkHotspot != walkHotspot || _alternateVerb != alternateVerb) {
+			_hovered = hovered;
+			_roomHasVerbs = roomHasVerbs;
+			_preferLook = preferLook;
+			_walkHotspot = walkHotspot;
+			_actionCursor = actionCursor;
+			_alternateVerb = alternateVerb;
+			setVerb(defaultVerb(), actionCursor);
+		}
 	}
-	// Room actions restore the hotspot's default verb; inventory descriptions keep it.
-	if ((actionFinished && !_inventoryOpen) || _hovered != hovered || _roomHasVerbs != roomHasVerbs || _actionCursor != actionCursor ||
-			_preferLook != preferLook || _walkHotspot != walkHotspot || _alternateVerb != alternateVerb) {
-		_hovered = hovered;
-		_roomHasVerbs = roomHasVerbs;
-		_preferLook = preferLook;
-		_walkHotspot = walkHotspot;
-		_actionCursor = actionCursor;
-		_alternateVerb = alternateVerb;
-		setVerb(defaultVerb(), actionCursor);
-	}
-	if (now - _buttonTick >= 20) {
+	if (!pointerEnabled()) {
+		_buttonFrame = _optionsFrame = 0;
+		_buttonTick = now;
+	} else if (now - _buttonTick >= 20) {
 		const uint steps = MIN<uint>(6, (now - _buttonTick) / 20);
 		_buttonTick = now;
-		if (_blocked || _speaking || busy())
+		if (_blocked)
 			_buttonFrame = 0;
 		else if (overButton())
 			_buttonFrame = 6;
@@ -360,7 +370,6 @@ void RunawayUI::update(uint32 now, Common::Point mouse, byte roomHotspot, bool b
 		else
 			_optionsFrame = MAX<int>(0, MIN<int>(5, _optionsFrame) - steps);
 	}
-	updatePortrait(now);
 	updateCursor();
 }
 
@@ -406,12 +415,14 @@ RunawayUI::Command RunawayUI::click(bool right) {
 	if (_idleStarted)
 		return command;
 	_lastInteraction = _now;
-	if (!right && overOptions()) {
-		command.type = Command::kOpenMenu;
-		return command;
-	}
 	if (_speaking) {
 		command.type = Command::kSkipSpeech;
+		return command;
+	}
+	if (!pointerEnabled())
+		return command;
+	if (!right && overOptions()) {
+		command.type = Command::kOpenMenu;
 		return command;
 	}
 	if (!_choices.empty()) {
@@ -426,8 +437,6 @@ RunawayUI::Command RunawayUI::click(bool right) {
 		}
 		return command;
 	}
-	if (_blocked || busy())
-		return command;
 	if (right) {
 		if (_inventory.selected()) {
 			_inventory.select(0);
@@ -473,11 +482,11 @@ RunawayUI::Command RunawayUI::click(bool right) {
 }
 
 void RunawayUI::updateCursor() {
-	const bool waiting = (_blocked && _choices.empty()) || _speaking || busy();
+	const bool enabled = pointerEnabled();
 	// Native 0x411990 hides the cursor during actions and dialogue.
 	// RESOURCE.000 chunk 118 is the corner logo, not a busy cursor.
-	CursorMan.showMouse(!waiting);
-	if (waiting)
+	CursorMan.showMouse(enabled);
+	if (!enabled)
 		return;
 	const bool useVerbs = _choices.empty() && (_inventoryOpen || _roomHasVerbs);
 	const byte item = useVerbs ? _inventory.selected() : 0;
@@ -636,7 +645,7 @@ void RunawayUI::draw(Graphics::ManagedSurface &screen, const Common::U32String &
 		if (!_inventoryOpen && !committedCaption.empty()) {
 			caption = committedCaption;
 			color = RunawayFont::getColor(10);
-		} else if (!_blocked && !busy()) {
+		} else if (!_blocked && pointerEnabled()) {
 			caption = overOptions() ? _strings.text(RunawayStrings::kOptions) :
 				overButton() ? _strings.text(_inventoryOpen ? RunawayStrings::kResume : RunawayStrings::kInventory) :
 				_inventoryOpen ? inventoryCaption() : roomCaption;
@@ -648,7 +657,7 @@ void RunawayUI::draw(Graphics::ManagedSurface &screen, const Common::U32String &
 		// The original font stores the dialogue bullet in the '~' glyph.
 		const int markerWidth = _font.getCharWidth('~');
 		for (uint i = 0; i < _choices.size(); ++i) {
-			const uint16 color = RunawayFont::getColor(_choiceRects[i].contains(_mouse) ? 16 : 15);
+			const uint16 color = RunawayFont::getColor(pointerEnabled() && _choiceRects[i].contains(_mouse) ? 16 : 15);
 			_font.drawChar(screen.surfacePtr(), '~', 28, _choiceRects[i].top, color);
 			for (uint j = 0; j < _choices[i].size(); ++j) {
 				_font.drawString(screen.surfacePtr(), _choices[i][j], 28 + markerWidth, _choiceRects[i].top + j * 28, 968 - markerWidth, color);

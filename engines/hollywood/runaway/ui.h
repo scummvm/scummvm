@@ -54,6 +54,7 @@ public:
 	bool cancel();
 	bool inventoryOpen() const { return _inventoryOpen; }
 	bool busy() const { return _pickupItem != 0 || _idleStarted != 0; }
+	bool pointerEnabled() const;
 	RunawayVerb verb() const { return _verb; }
 	byte hovered() const { return _hovered; }
 	void captureState(RunawaySaveState &state) const;

@@ -87,6 +87,7 @@ private:
 	RunawayScene *createScene(uint16 entryScene);
 	Common::Error changeScene();
 	bool sceneBusy() const;
+	bool canPan() const;
 	Common::Error playIntro(RunawayMenu &menu, byte chapter = 0, RunawayIntro::Mode mode = RunawayIntro::kCompleteIntro);
 	Common::Error startChapter(RunawayMenu &menu, byte chapter, bool continuing = false);
 	Common::Error selectChapter(RunawayMenu &menu);

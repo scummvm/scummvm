@@ -211,6 +211,10 @@ bool RunawayEngine::sceneBusy() const {
 	return _pendingDoorClose || _pendingExitClick || _scene->busy();
 }
 
+bool RunawayEngine::canPan() const {
+	return !_scene->playingVideo() && !sceneBusy() && !_ui->inventoryOpen() && _ui->pointerEnabled();
+}
+
 Common::Error RunawayEngine::changeScene() {
 	const RunawayScene::Transition transition = _scene->transition();
 	RunawaySaveState state = _state;
@@ -577,11 +581,11 @@ Common::Error RunawayEngine::run() {
 					rightPressed = pressed;
 					break;
 				case kScrollStart:
-					if (pressed && !_ui->inventoryOpen() && !sceneBusy())
+					if (pressed && canPan())
 						_scene->setCameraX(0);
 					break;
 				case kScrollEnd:
-					if (pressed && !_ui->inventoryOpen() && !sceneBusy())
+					if (pressed && canPan())
 						_scene->setCameraX(_scene->roomWidth() - kRunawayScreenWidth);
 					break;
 				case kCancelAction:
@@ -633,19 +637,23 @@ Common::Error RunawayEngine::run() {
 		if (_scene->playingVideo()) {
 			_scene->processPresentationInput(now);
 		}
-		int direction = (int)rightPressed - (int)leftPressed;
-		Common::Point mouse = _presentationMouse.update(_scene->playingVideo());
-		if (!direction && mouse.y >= kRunawayViewportTop && mouse.y < kRunawayViewportTop + kRunawayViewportHeight) {
-			if (mouse.x < 24)
-				direction = -1;
-			else if (mouse.x >= kRunawayScreenWidth - 24)
-				direction = 1;
+		// A click may have started speech or an animation since the last UI update.
+		Common::Point mouse = updateUI(now);
+		int direction = 0;
+		if (canPan()) {
+			direction = (int)rightPressed - (int)leftPressed;
+			if (!direction && mouse.y >= kRunawayViewportTop && mouse.y < kRunawayViewportTop + kRunawayViewportHeight) {
+				if (mouse.x < 24)
+					direction = -1;
+				else if (mouse.x >= kRunawayScreenWidth - 24)
+					direction = 1;
+			}
 		}
 		// The engine clock excludes time spent in ScummVM dialogs, keeping
 		// animation frames and subtitle deadlines in sync with paused audio.
 		updateSoundListener();
 		if (!_pendingExitClick)
-			_scene->update(now, _ui->inventoryOpen() || sceneBusy() ? 0 : direction, _ui->inventoryOpen());
+			_scene->update(now, direction, _ui->inventoryOpen());
 		updateSoundListener();
 		if (_scene->transition().scene) {
 			// Brian brings Gina to Oscar before the chapter-six narration (8000).
