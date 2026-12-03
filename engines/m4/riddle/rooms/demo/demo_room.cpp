@@ -33,6 +33,14 @@ namespace Riddle {
 namespace Rooms {
 namespace Demo {
 
+const char *DEMO_MEI_SHADOW_NAMES[] = {
+	"candleman shadow3",
+	"candleman shadow3",
+	"candleman shadow3",
+	"candleman shadow4",
+	"candleman shadow5"
+};
+
 void Room::fadeOut(int trigger, int ticks) {
 	pal_fade_init(_G(master_palette), 21, 255, 0, ticks, trigger);
 }

@@ -29,6 +29,11 @@ namespace Riddle {
 namespace Rooms {
 namespace Demo {
 
+/**
+ * The demo reuses candleman shadow series for Mei Chen's shadow
+ */
+extern const char *DEMO_MEI_SHADOW_NAMES[];
+
 class Room : public Rooms::Room {
 protected:
 	static void fadeOut(int trigger, int ticks = 20);

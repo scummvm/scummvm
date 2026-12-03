@@ -713,7 +713,7 @@ void Room204::convHandler() {
 
 void Room204::initWalkerSeries() {
 	ws_walk_load_walker_series(S2_MEI_NORMAL_DIRS, S2_MEI_NORMAL_NAMES, false);
-	ws_walk_load_shadow_series(S2_MEI_SHADOW_DIRS, S2_MEI_SHADOW_NAMES);
+	ws_walk_load_shadow_series(S2_MEI_SHADOW_DIRS, DEMO_MEI_SHADOW_NAMES);
 }
 
 void Room204::addMeiHotspot() {
