@@ -100,7 +100,7 @@ void eraseAt(Common::Array<T> &array, uint index) {
 }
 
 // the values of sc_4_settings.xml (CSc04Controller::ReadSettingsXml)
-struct Settings {
+struct Sc04Settings {
 	float kozawDelayK;
 	float kozawStartDelay;
 	float clockDelayK;
@@ -108,7 +108,7 @@ struct Settings {
 
 class Sc04SettingsParser : public Common::XMLParser {
 public:
-	Settings *_settings = nullptr;
+	Sc04Settings *_settings = nullptr;
 
 private:
 	CUSTOM_XML_PARSER(Sc04SettingsParser) {
@@ -204,7 +204,7 @@ void Sc04Controller::checkTutorial() {
 
 // CSc04Controller::ReadSettingsXml (167ECC): the frame delay factors of the kozawkas and the clock
 void Sc04Controller::readSettingsXml() {
-	Settings settings;
+	Sc04Settings settings;
 	settings.kozawDelayK = _kozawDelayK;
 	settings.kozawStartDelay = _kozawStartDelay;
 	settings.clockDelayK = _clockDelayK;

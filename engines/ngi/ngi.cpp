@@ -45,6 +45,7 @@
 #include "ngi/fullpipe/mobile/notebook.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
 #include "ngi/fullpipe/mobile/exitmanager.h"
+#include "ngi/fullpipe/mobile/settings.h"
 #include "ngi/preloadmanager.h"
 #include "ngi/fullpipe/mobile/achievements.h"
 #include "ngi/fullpipe/mobile/objhelper.h"
@@ -204,6 +205,12 @@ NGIEngine::~NGIEngine() {
 	clearMessageHandlers();
 	delete g_vars;
 	g_vars = nullptr;
+}
+
+Settings &NGIEngine::settings() {
+	if (!_settings)
+		_settings.reset(new Settings());
+	return *_settings;
 }
 
 void NGIEngine::restartGame() {

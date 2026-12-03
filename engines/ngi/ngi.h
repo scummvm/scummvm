@@ -105,6 +105,7 @@ class ObjHelperHint;
 class ExitManager;
 class Tremble;
 class Map;
+class Settings;
 class ArcadeInterface;
 class MessageQueueBuilder;
 class BitmapFont;
@@ -338,6 +339,9 @@ public:
 	Common::ScopedPtr<AchievementsManager> _achievementsManager;
 	/** CNotebookController, owned by its scene (SC_NOTEBOOK) */
 	Notebook *_notebook = nullptr;
+	/** CGame +112, made when first asked for (Android) */
+	Common::ScopedPtr<Settings> _settings;
+	Settings &settings();
 	Common::ScopedPtr<AniHandler> _aniHandler;
 
 	Common::Array<Common::Point> _arcadeKeys;
