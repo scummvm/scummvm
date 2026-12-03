@@ -1142,7 +1142,7 @@ void CometEngine::runLoadScreenRequest() {
 	} while (result == 0 && !shouldQuit());
 	if (result == 3)
 		restartGame();
-	if (!shouldQuit())
+	if (_music && !shouldQuit())
 		_music->stopMusic();
 	_loadgameRequested = false;
 }

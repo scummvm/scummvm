@@ -223,6 +223,7 @@ void TextReader::setTextFilename(const char *filename) {
 	_textFilename = filename;
 	_cachedTextResourceTableIndex = -1;
 	delete _cachedTextResource;
+	_cachedTextResource = NULL;
 }
 
 TextResource *TextReader::loadTextResource(uint tableIndex) {

@@ -1825,7 +1825,7 @@ bool GuiProtection::run() {
 	Common::Array<uint16> sheet;
 	for (uint32 i = 0; i + 1 < sheetSize; i += 2)
 		sheet.push_back(READ_LE_UINT16(sheetRaw + i));
-	delete[] sheetRaw;
+	free(sheetRaw);
 	if (sheet.size() < (uint)(kLetters * kNumbers * kCellWords))
 		return true;
 	const bool wasBlocked = _vm->_saveBlocked;

@@ -168,11 +168,6 @@ SaveStateDescriptor CometMetaEngine::querySaveMetaInfos(const char *target, int 
 
 		if (error == Comet::CometEngine::kRSHENoError) {
 			SaveStateDescriptor desc(this, slot, header.description);
-
-			if (slot != getAutosaveSlot()) {
-				desc.setDeletableFlag(false);
-				desc.setWriteProtectedFlag(false);
-			}
 			desc.setThumbnail(header.thumbnail);
 
 			return desc;
