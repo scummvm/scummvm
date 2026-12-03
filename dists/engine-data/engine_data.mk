@@ -19,6 +19,9 @@ endif
 ifdef ENABLE_DRASCULA
 DIST_FILES_LIST += dists/engine-data/drascula.dat
 endif
+ifdef ENABLE_GK3
+DIST_FILES_LIST += dists/engine-data/gk3.dat
+endif
 ifdef ENABLE_GOT
 DIST_FILES_LIST += dists/engine-data/got.gfx
 DIST_FILES_LIST += dists/engine-data/got.aud
