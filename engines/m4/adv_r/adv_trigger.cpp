@@ -134,12 +134,15 @@ void kernel_timing_trigger(int32 ticks, int16 trigger, const char *name) {
 	_G(globals)[GLB_TEMP_1] = ticks << 16;
 	_G(globals)[GLB_TEMP_2] = kernel_trigger_create(trigger);
 
+	// The Riddle demo's timer machine is hash 1
+	const int timerHash = (IS_RIDDLE && g_engine->isDemo() == GStyle_Demo) ? 1 : 2;
+
 	if (name) {
 		const Common::String machName = Common::String::format("timer - %s", name);
-		TriggerMachineByHash(2, nullptr, -1, -1, timer_callback, false, machName.c_str());
+		TriggerMachineByHash(timerHash, nullptr, -1, -1, timer_callback, false, machName.c_str());
 
 	} else {
-		TriggerMachineByHash(2, nullptr, -1, -1, timer_callback, false, "timer trigger");
+		TriggerMachineByHash(timerHash, nullptr, -1, -1, timer_callback, false, "timer trigger");
 	}
 }
 

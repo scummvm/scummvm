@@ -38,6 +38,8 @@ private:
 public:
 	Section4();
 	~Section4() override {}
+
+	void global_room_init() override {}
 };
 
 } // namespace Demo

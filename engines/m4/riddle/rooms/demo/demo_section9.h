@@ -46,6 +46,8 @@ private:
 public:
 	Section9();
 	~Section9() override {}
+
+	void global_room_init() override {}
 };
 
 } // namespace Demo
