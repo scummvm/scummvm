@@ -1102,29 +1102,6 @@ void CometEngine::cometMainLoop() {
 			debugTestPuzzle = false;
 		}
 
-		// Debugging keys
-		switch (_input->takeDebugAction()) {
-		case 1:
-			_sceneNumber++;
-			break;
-		case 2:
-			if (_sceneNumber > 0)
-				_sceneNumber--;
-			break;
-		case 3:
-			_moduleNumber++;
-			_sceneNumber = 0;
-			break;
-		case 4:
-			if (_moduleNumber > 0) {
-				_moduleNumber--;
-				_sceneNumber = 0;
-			}
-			break;
-		default:
-			break;
-		}
-
 		updateGame();
 
 		if (_loadgameRequested)

@@ -44,7 +44,7 @@
 namespace Comet {
 
 Input::Input(CometEngine *vm)
-	: _vm(vm), _mouseX(0), _mouseY(0), _keyCode(Common::KEYCODE_INVALID), _lastKey(Common::KEYCODE_INVALID), _spaceDown(false), _returnDispatched(false), _returnLatched(false), _debugAction(0),
+	: _vm(vm), _mouseX(0), _mouseY(0), _keyCode(Common::KEYCODE_INVALID), _lastKey(Common::KEYCODE_INVALID), _spaceDown(false), _returnDispatched(false), _returnLatched(false),
 	_keyDirection(0), _arrowDirection(0), _scriptKeybFlag(0),
 	_mouseWalking(false), _mouseCursorDirection(0), _leftButton(false), _rightButton(false),
 	_fastMode(0) {
@@ -199,16 +199,6 @@ void Input::handleEvent(Common::Event &event) {
 		case Common::KEYCODE_g:
 			if (event.kbd.hasFlags(Common::KBD_CTRL)) {
 				_fastMode ^= 2;
-				event.kbd.keycode = Common::KEYCODE_INVALID;
-			}
-			break;
-		case Common::KEYCODE_RIGHTBRACKET:
-		case Common::KEYCODE_LEFTBRACKET:
-		case Common::KEYCODE_PERIOD:
-		case Common::KEYCODE_COMMA:
-			if (event.kbd.hasFlags(Common::KBD_CTRL)) {
-				_debugAction = event.kbd.keycode == Common::KEYCODE_RIGHTBRACKET ? 1 : event.kbd.keycode == Common::KEYCODE_LEFTBRACKET ? 2 :
-					event.kbd.keycode == Common::KEYCODE_PERIOD ? 3 : 4;
 				event.kbd.keycode = Common::KEYCODE_INVALID;
 			}
 			break;
