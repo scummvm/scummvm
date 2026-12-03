@@ -21,6 +21,7 @@
  */
 
 #include "comet/comet.h"
+#include "comet/input.h"
 #include "comet/screen.h"
 #include "graphics/surface.h"
 #include "graphics/palette.h"
@@ -309,7 +310,8 @@ void Screen::paletteFadeCore(int fadeStep) {
 	const uint32 kFadeUpdateDuration = 10;
 	int value = fadeStep < 0 ? 255 : 0;
 	uint32 nextTick = _vm->_system->getMillis();
-	while ((fadeStep < 0 && value > 0) || (fadeStep >= 0 && value < 255)) {
+	while (((fadeStep < 0 && value > 0) || (fadeStep >= 0 && value < 255)) && !_vm->shouldQuit()) {
+		_vm->_input->handleEvents();
 		uint32 currTick = _vm->_system->getMillis();
 		if (currTick >= nextTick) {
 			if (currTick < nextTick + kFadeUpdateDuration)
@@ -317,6 +319,7 @@ void Screen::paletteFadeCore(int fadeStep) {
 			nextTick = currTick + kFadeUpdateDuration;
 			value += fadeStep;
 		}
+		_vm->_system->delayMillis(1);
 	}
 }
 

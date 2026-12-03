@@ -155,10 +155,11 @@ void Dialog::update() {
 	if (_selectedItemIndex != -1 && (_vm->_input->leftButton() || _vm->_input->getKeyCode() == Common::KEYCODE_RETURN)) {
 		if (_vm->_talkText->getTalkieMode() == 1) {
 			_vm->_talkText->actorTalkWithAnim(0, _items[_selectedItemIndex].index, 0);
-			while (_vm->_mixer->isSoundHandleActive(_vm->_sampleHandle)) {
+			while (_vm->_mixer->isSoundHandleActive(_vm->_sampleHandle) && !_vm->shouldQuit()) {
 				_vm->_talkText->updateTalkAnims();
 				_vm->_input->handleEvents();
 				_vm->_system->updateScreen();
+				_vm->_system->delayMillis(10);
 			}
 			_vm->_input->waitForKeys();
 		}
