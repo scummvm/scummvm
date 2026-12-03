@@ -23,6 +23,7 @@
 #include "ngi/fullpipe/mobile/controllerhelpers.h"
 #include "ngi/fullpipe/mobile/notebook.h"
 #include "ngi/fullpipe/mobile/noactionlogger.h"
+#include "ngi/fullpipe/mobile/settings.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
 #include "ngi/fullpipe/mobile/tutorialmanager.h"
 
@@ -48,10 +49,7 @@ void NoActionLogger::onUpdate(uint32 elapsed) {
 	if (_time > 59999) {
 		if (g_ngi->_taskManager->getBonuses() > 0) {
 			if (g_ngi->_tutorialManager->isTutorialCompleted()) {
-				// CSettings::GetIsFull (CGame +112) is not ported: the game counts as the full version
-				warnOnce("CNoActionLogger::OnUpdate: CSettings::GetIsFull is not ported (the game is the full version)");
-				const bool isFull = true;
-				if (!isFull) {
+				if (!g_ngi->settings().getIsFull()) {
 					if (g_ngi->_notebook->checkAutoFoil())
 						showHintOffer();
 				}
