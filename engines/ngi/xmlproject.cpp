@@ -1442,7 +1442,6 @@ private:
 		const char *idProperty = nullptr;
 		if (kind == "SHOW" || kind == "1") {
 			cmd->_cmd = kCmdShow;
-			cmd->_wait = 0;
 			if (!readId(node->values.getValOrDefault("ani"), cmd->_parentId))
 				return parserError("Unknown animation in SHOW");
 			cmd->_messageNum = -1;
@@ -1485,9 +1484,6 @@ private:
 		} else if (kind == "USER" || kind == "12" || kind == "SET_ACTIVE_INTERACTION") {
 			cmd->_cmd = kCmdUser;
 			cmd->_messageName = node->values.getValOrDefault("type", kind);
-			// only SET_SCROLL waits (CFPController::UpdateCmdScroll); GO_MCTL (UpdateCmdMctl) is not ported
-			if (cmd->_messageName != "SET_SCROLL")
-				cmd->_wait = 0;
 		} else if (kind == "START_MOVEMENT" || kind == "3") {
 			cmd->_cmd = kCmdStartMovement;
 			cmd->_mirror = boolProperty(*node, "mirror");
@@ -1497,7 +1493,6 @@ private:
 			idProperty = "mov";
 		} else if (kind == "HIDE" || kind == "2") {
 			cmd->_cmd = kCmdHide;
-			cmd->_wait = 0;
 			if (!readId(node->values.getValOrDefault("vis"), cmd->_parentId))
 				return parserError("Unknown object in HIDE");
 		} else if (kind == "QUEUE" || kind == "24") {
