@@ -549,7 +549,7 @@ void Sc04Controller::tryBall() {
 		_ballWalksRight = !_ballWalksRight;
 		slowDownBall();
 		_ballTimer = 0;
-		// CCatalogManager::UnlockItem(ANI_BIGBALL): the catalog is not ported
+		unlockCatalogItem("ANI_BIGBALL");
 	}
 }
 
@@ -574,7 +574,7 @@ void Sc04Controller::doStartArcade() {
 	_kozawInBottle = false;
 	_hintPending = true;
 	_ladderActed = false;
-	// CCatalogManager::UnlockItem(ANI_KOZAWKA): the catalog is not ported
+	unlockCatalogItem("ANI_KOZAWKA");
 }
 
 // CSc04Controller::AfterLadder (165840): ladder gone, walking and clicks are back

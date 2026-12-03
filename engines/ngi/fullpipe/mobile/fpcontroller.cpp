@@ -36,6 +36,8 @@
 #include "ngi/statics.h"
 #include "ngi/scene.h"
 #include "ngi/fullpipe/mobile/achievements.h"
+#include "ngi/fullpipe/mobile/catalog.h"
+#include "ngi/fullpipe/mobile/notebook.h"
 #include "ngi/fullpipe/scenes.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
@@ -147,8 +149,22 @@ void FPController::executeUserCmd(Command *cmd, MessageQueue *queue) {
 		execCmdMctl(cmd, queue);
 	} else if (type == "MOUSE") {
 		execCmdMouse(cmd, queue);
-	} else if (type == "SET_CENTER" || type == "TUTORIAL_ACTIVATE" || type == "SHOW_CHAPTER_DIALOG" || type == "CATALOG" ||
-			type == "ENABLE_CHARACTER" || type == "HINT_ENABLE" || type == "SHOW_REVIEW") {
+	} else if (type == "CATALOG") {
+		const Common::String persId = cmd->_args.getValOrDefault("persId");
+		CatalogManager *catalog = g_ngi->_catalogManager.get();
+		CatalogItem *item = catalog->findElement(persId);
+		if (item && g_ngi->_notebook->_page != Notebook::kPageCatalog) {
+			g_ngi->_notebook->updateBuyPage(Notebook::kPageCatalog);
+			item->unlock();
+			catalog->setOpenedByCommand(true);
+			catalog->sortItem();
+			catalog->showPage(persId);
+		}
+	} else if (type == "ENABLE_CHARACTER") {
+		if (CatalogItem *item = g_ngi->_catalogManager->findElement(cmd->_args.getValOrDefault("persId")))
+			item->unlock();
+	} else if (type == "SET_CENTER" || type == "TUTORIAL_ACTIVATE" || type == "SHOW_CHAPTER_DIALOG" ||
+			type == "HINT_ENABLE" || type == "SHOW_REVIEW") {
 		// handled by CFPController::ExecuteUserCmd, waiting for their subsystems
 		static Common::HashMap<Common::String, bool> reported;
 		if (!reported.contains(type)) {

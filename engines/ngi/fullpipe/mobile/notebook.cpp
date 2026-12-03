@@ -28,6 +28,10 @@
 #include "ngi/objects.h"
 #include "ngi/anihandler.h"
 #include "ngi/fullpipe/mobile/achievements.h"
+#include "ngi/fullpipe/mobile/catalog.h"
+#include "ngi/behavior.h"
+#include "ngi/input.h"
+#include "ngi/gfx.h"
 #include "ngi/statics.h"
 #include "ngi/fullpipe/mobile/chaptermanager.h"
 #include "ngi/guimanager.h"
@@ -177,6 +181,8 @@ Notebook::Notebook(int sceneId) : ISceneController(sceneId) {
 
 Notebook::~Notebook() {
 	clearHints();
+	if (g_ngi->_catalogManager)
+		g_ngi->_catalogManager->clear();
 	if (g_ngi->_notebook == this)
 		g_ngi->_notebook = nullptr;
 }
@@ -198,6 +204,16 @@ void Notebook::setElementVisible(const char *id, bool visible) {
 		else
 			element->hideAndDeactivate();
 	}
+}
+
+GuiElement *Notebook::guiElement(const char *id) const {
+	return _scene->_guiManager->getElement(id);
+}
+
+// FindAniObject(ANI_MARK_CATALOG)->SetStatic
+void Notebook::setCatalogMark(int staticId) {
+	if (AniObject *mark = _scene->findAniObjectById(ANI_MARK_CATALOG, 0))
+		mark->setStatic(staticId, false);
 }
 
 // TEXT_BONUS and TEXT_BONUS_COUNT of the notebook scene; the count is the bonuses left
@@ -441,28 +457,70 @@ void Notebook::updateBookMarks() {
 	showGiveButtonHint(isTimerShowing());
 
 	const Task *task = currentTask();
-	if (!_tasks.empty() && _page == kPageTask && _current != -1) {
+	if (!_tasks.empty() && _page != kPageBuy && _page != kPageCatalog && _current != -1) {
+		g_ngi->_catalogManager->hide();
 		const bool showBonuses = g_ngi->_taskManager->getBonuses() > 0 && task && task->_state <= Task::kStateSeen && g_ngi->_tutorialManager->isTutorialCompleted();
 		setBonusesVisible(showBonuses);
-		setElementVisible("BTN_TASK_PREV", true);
-		setElementVisible("BTN_TASK_NEXT", true);
+		guiElement("BTN_TASK_PREV")->activate();
+		guiElement("BTN_TASK_PREV")->show();
+		guiElement("BTN_TASK_NEXT")->activate();
+		guiElement("BTN_TASK_NEXT")->show();
 	} else {
 		setElementVisible("GIVE_HINT", false);
 		setBonusesVisible(false);
-		const bool paged = _page == kPageCatalog; // CCatalogManager is not ported
-		setElementVisible("BTN_TASK_PREV", paged);
-		setElementVisible("BTN_TASK_NEXT", paged);
+		if (!g_ngi->_catalogManager->isPageShown()) {
+			guiElement("BTN_TASK_PREV")->deactivate();
+			guiElement("BTN_TASK_PREV")->hide();
+			guiElement("BTN_TASK_NEXT")->deactivate();
+			guiElement("BTN_TASK_NEXT")->hide();
+		}
 	}
+	// the arrows only belong to the pages of the catalog (CCatalogManager::ShowPage)
+	guiElement("BTN_TASK_PREV")->deactivate();
+	guiElement("BTN_TASK_PREV")->hide();
+	guiElement("BTN_TASK_NEXT")->deactivate();
+	guiElement("BTN_TASK_NEXT")->hide();
 }
 
+// CNotebookController::UpdateBuyPage (15D308)
 void Notebook::updateBuyPage(int page) {
-	if (page == kPageBuy || page == kPageCatalog) {
-		warnOnce(page == kPageBuy ? "CNotebookController::ActivateGuiMenuBuy: the hint shop is not ported" :
-			"CCatalogManager: the catalog is not ported");
+	if (page == kPageBuy) {
+		warnOnce("CNotebookController::ActivateGuiMenuBuy: the hint shop is not ported");
 		return;
 	}
+	if (page == kPageCatalog)
+		g_ngi->_catalogManager->setOpenedByCommand(false);
 	_page = page;
+	activateGuiMenuBuy(page == kPageBuy);
 	updateBookMarks();
+}
+
+// CNotebookController::ActivateGuiMenuBuy (15BD70)
+void Notebook::activateGuiMenuBuy(bool buy) {
+	static const char *const buttons[] = { "BTN_MENU_BAY_BACK", "BTN_MENU_BAY_1", "BTN_MENU_BAY_2", "BTN_MENU_BAY_3" };
+	for (const char *button : buttons) {
+		if (buy) {
+			guiElement(button)->activate();
+			guiElement(button)->show();
+		} else {
+			guiElement(button)->deactivate();
+			guiElement(button)->hide();
+		}
+	}
+	const int upgrade = g_ngi->_taskManager->getUpgrade();
+	if (upgrade == 1) {
+		guiElement("BTN_MENU_BAY_1")->deactivate();
+		guiElement("BTN_MENU_BAY_1")->hide();
+		guiElement("BTN_MENU_BAY_2")->setPos(Common::Point(460, 190));
+		guiElement("BTN_MENU_BAY_3")->setPos(Common::Point(460, 295));
+	}
+	if (upgrade == 2) {
+		guiElement("BTN_MENU_BAY_1")->deactivate();
+		guiElement("BTN_MENU_BAY_1")->hide();
+		guiElement("BTN_MENU_BAY_2")->deactivate();
+		guiElement("BTN_MENU_BAY_2")->hide();
+		guiElement("BTN_MENU_BAY_3")->setPos(Common::Point(460, 190));
+	}
 }
 
 void Notebook::onShow() {
@@ -571,6 +629,10 @@ bool Notebook::isBookMarksHit(Common::Point pos) const {
 }
 
 void Notebook::onHide() {
+	// (the original scrolls the inventory back in here, CInventoryController::ScrollIn)
+	g_ngi->_catalogManager->hide();
+	updateBuyPage(kPageTask);
+	setCatalogMark(ST_MARK_CATALOG);
 	// the notebook button of the inventory is released: PIC_INV_TASK shows, PIC_INV_TASK_PRESSED hides
 	if (g_ngi->_inventoryScene && g_ngi->_inventoryScene->_guiManager) {
 		if (GuiElement *task = g_ngi->_inventoryScene->_guiManager->getElement("PIC_INV_TASK"))
@@ -578,10 +640,8 @@ void Notebook::onHide() {
 		if (GuiElement *pressed = g_ngi->_inventoryScene->_guiManager->getElement("PIC_INV_TASK_PRESSED"))
 			pressed->hide();
 	}
-	// (the original scrolls the inventory back in, hides the catalog and resets the buy page)
 	_autoFoil = false;
 	_autoFoilHint = -1;
-	_page = kPageTask;
 }
 
 void Notebook::onUpdate(uint32 elapsed) {
@@ -690,6 +750,13 @@ bool Notebook::onMouseMove(uint32 id, float x, float y) {
 
 bool Notebook::onMouseLKeyUp(uint32 id, float x, float y) {
 	const Common::Point pos(x, y);
+	const GameObject *hit = g_ngi->_inputController->getHitObject();
+	if (hit && hit->_id == ANI_MARK_CATALOG && !hit->_copyId) {
+		play(kSndBookmark);
+		onGuiEvent("BTN_MARK_CATALOG", "unpress");
+		_scene->_behaviorController->enableMoves(_scene->findAniObjectById(ANI_MARK_CATALOG, 0), QU_MARK_CATALOG, false);
+		return true;
+	}
 	// A click outside of the book closes it
 	bool onBook = false;
 	if (_scene) {
@@ -699,7 +766,9 @@ bool Notebook::onMouseLKeyUp(uint32 id, float x, float y) {
 	for (uint i = 0; i < _bookmarks.size(); i++)
 		onBook |= _bookmarks[i].contains(pos);
 	if (!onBook) {
+		g_ngi->_catalogManager->hide();
 		updateBuyPage(kPageTask);
+		setCatalogMark(ST_MARK_CATALOG);
 		g_ngi->popScene(); // CGame::PopScene
 		return true;
 	}
@@ -707,13 +776,18 @@ bool Notebook::onMouseLKeyUp(uint32 id, float x, float y) {
 	for (uint i = 0; i < _bookmarks.size(); i++) {
 		if (!_bookmarks[i].contains(pos))
 			continue;
+		g_ngi->_catalogManager->hide();
 		updateBuyPage(kPageTask);
+		setCatalogMark(ST_MARK_CATALOG);
+		// (the analytics event 1st_run_press_note_2 is not ported)
 		play(kSndBookmark);
 		if ((int)i != _current) {
 			_current = i;
+			g_ngi->_catalogManager->hide();
+			updateBuyPage(kPageTask);
+			setCatalogMark(ST_MARK_CATALOG);
 			updateHints();
 			showGiveButtonHint(isTimerShowing());
-			updateBookMarks();
 		}
 		_pressed = false;
 		return true;
@@ -757,35 +831,69 @@ void Notebook::onKeyUp(uint32 key) {
 	}
 }
 
-// CNotebookController::OnGuiEvent: the buttons of the notebook
+// CNotebookController::OnGuiEvent (15F61C): the buttons of the notebook
 void Notebook::onGuiEvent(const Common::String &id, const Common::String &event) {
 	if (event != "unpress")
 		return;
 
+	CatalogManager *catalog = g_ngi->_catalogManager.get();
 	if (id == "GIVE_HINT") {
+		// (the analytics events 1st_run_press_want_more and press_want_more are not ported)
 		updateBuyPage(kPageBuy);
-	} else if (id == "BTN_TASK_PREV" || id == "BTN_TASK_NEXT") {
+		setCatalogMark(ST_MARK_CATALOG);
+	} else if (id == "BTN_TASK_PREV") {
 		if (_page == kPageCatalog) {
-			warnOnce("CCatalogManager::PrevPage/NextPage: the catalog is not ported");
+			catalog->prevPage();
 			return;
 		}
-		if (_tasks.empty())
-			return;
-		if (id == "BTN_TASK_PREV") {
-			if (--_current < 0)
-				_current = _tasks.size() - 1;
-		} else if (++_current >= (int)_tasks.size()) {
-			_current = 0;
-		}
+		if (--_current < 0)
+			_current = _tasks.size() - 1;
 		updateBookMarks();
 		updateHints();
-	} else if (id == "BTN_MENU_BAY_BACK" || id == "BTN_MENU_BAY_1" || id == "BTN_MENU_BAY_2" || id == "BTN_MENU_BAY_3") {
+	} else if (id == "BTN_TASK_NEXT") {
+		if (_page == kPageCatalog) {
+			catalog->nextPage();
+			return;
+		}
+		if (++_current >= (int)_tasks.size())
+			_current = 0;
+		updateBookMarks();
+		updateHints();
+	} else if (id == "BTN_MENU_BAY_BACK") {
+		if (_page == kPageCatalog) {
+			catalog->hidePage();
+			guiElement("BTN_TASK_PREV")->hideAndDeactivate();
+			guiElement("BTN_TASK_NEXT")->hideAndDeactivate();
+		}
+		if (!catalog->isOpenedByCommand() && _page != kPageBuy) {
+			updateBuyPage(kPageCatalog);
+			catalog->show();
+			setCatalogMark(ST_MARK_CATALOG_BACK);
+		} else {
+			updateBuyPage(kPageTask);
+			setCatalogMark(ST_MARK_CATALOG);
+		}
+	} else if (id == "BTN_MENU_BAY_1" || id == "BTN_MENU_BAY_2" || id == "BTN_MENU_BAY_3") {
 		warnOnce("CNotebookController::OnBuyButtonPressed: purchases of hints are not ported");
 	} else if (id == "BTN_MARK_CATALOG") {
-		updateBuyPage(kPageCatalog);
+		catalog->hidePage();
+		if (_page == kPageCatalog) {
+			catalog->hide();
+			updateBuyPage(kPageTask);
+			setCatalogMark(ST_MARK_CATALOG);
+		} else if (_page <= kPageBuy) {
+			updateBuyPage(kPageCatalog);
+			catalog->show();
+			setCatalogMark(ST_MARK_CATALOG_BACK);
+		}
 	} else if (id == "BTN_SC_NOTEBOOK_CLOSE") {
+		catalog->hide();
 		updateBuyPage(kPageTask);
+		setCatalogMark(ST_MARK_CATALOG);
 		g_ngi->popScene(); // CGame::PopScene
+	} else if (catalog->isUnlockItem(id)) {
+		catalog->hide();
+		catalog->showPage(id);
 	}
 }
 
@@ -950,7 +1058,7 @@ void Notebook::onRender(Common::Point) {
 		warnOnce("CNotebookController::OnRenderMenuBuy is not ported");
 		break;
 	case kPageCatalog:
-		warnOnce("CCatalogManager::OnRenderCatalogInfo is not ported");
+		g_ngi->_catalogManager->onRenderCatalogInfo();
 		break;
 	case kPageTask:
 		renderTaskPage();

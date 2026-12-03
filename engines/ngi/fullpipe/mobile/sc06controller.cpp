@@ -836,7 +836,7 @@ void Sc06Controller::onShow() {
 	_scene->findAniObjectById(ANI_MAMASHA, 0)->setPosition(Common::Point(660, 378));
 	_scene->_behaviorController->getAniQueue(ANI_MAMASHA, QU_MOM_LOOKEMPTY)->setEnabled(true);
 	_scene->_behaviorController->getAniQueue(ANI_MAMASHA, QU_MOM_OPENEYE)->setEnabled(true);
-	warnOnce("CCatalogManager::UnlockItem ANI_MAMASHA (the catalog is not ported)");
+	unlockCatalogItem("ANI_MAMASHA");
 }
 
 // CSc06Controller::OnHide (16D74C)

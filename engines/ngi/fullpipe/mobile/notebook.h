@@ -32,6 +32,7 @@
 
 namespace NGI {
 
+class GuiElement;
 class Task;
 
 // CFoil: a cover over a hint, scratched off with the pointer; a grid of 18 pixel pieces,
@@ -154,6 +155,9 @@ private:
 
 	void removeFoil(uint32 elapsed);
 	void setElementVisible(const char *id, bool visible);
+	GuiElement *guiElement(const char *id) const;
+	void setCatalogMark(int staticId);
+	void activateGuiMenuBuy(bool buy);
 	void setBonusesVisible(bool visible);
 	void updateBonusCount();
 	void setBonusVisible(bool visible);

@@ -28,6 +28,7 @@
 #include "ngi/scene.h"
 #include "ngi/sound.h"
 #include "ngi/statics.h"
+#include "ngi/fullpipe/mobile/catalog.h"
 #include "ngi/fullpipe/mobile/controllerhelpers.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
 
@@ -158,8 +159,9 @@ void setSaving(bool) {
 	warnOnce("CBaseSettings::SetSaving (the saves are not blocked while the arcade runs)");
 }
 
-void unlockCatalogItem(const char *) {
-	warnOnce("CCatalogManager::UnlockItem: the catalog is not ported");
+// CCatalogManager::UnlockItem
+void unlockCatalogItem(const char *item) {
+	g_ngi->_catalogManager->unlockItem(item);
 }
 
 void enableSound(int, bool) {

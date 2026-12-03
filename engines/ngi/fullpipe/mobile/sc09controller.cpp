@@ -258,7 +258,7 @@ void Sc09Controller::doStartTiotia() {
 	if (command)
 		command->setParamFloat("x", (float)(sceneX + (float)g_ngi->gameWidth()) + 30.0f);
 	_scene->runQueueObject(copy, nullptr, 3);
-	warnOnce("CCatalogManager::UnlockItem for ANI_TIOTIA is not ported");
+	unlockCatalogItem("ANI_TIOTIA");
 }
 
 // CSc09Controller::DoUpdatePath (171298)

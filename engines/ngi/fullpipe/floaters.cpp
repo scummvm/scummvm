@@ -28,6 +28,7 @@
 #include "ngi/scene.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/objectnames.h"
+#include "ngi/fullpipe/mobile/catalog.h"
 
 namespace NGI {
 
@@ -111,6 +112,9 @@ void FlyPack::addFly(Scene *sc, int x, int y, int priority, int flags) {
 	arr2.targetX = x;
 	arr2.x = x;
 	arr2.flags = flags;
+
+	if (android)
+		g_ngi->_catalogManager->unlockItem("ANI_FLY");
 }
 
 void FlyPack::onUpdate(uint32 elapsed) {
