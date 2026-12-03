@@ -594,8 +594,7 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		_inventoryScene = nullptr;
 		Scene *common = findScene(SC_COMMON);
 		scene->_commonQueueScene = common == scene ? nullptr : common;
-		scene->_roamingPictures.clear();
-		scene->_roamingAnis.clear();
+		// the roaming objects stay between visits (CScene::RemoveRoamingObjects 121682: destructor)
 		for (const PicAniInfo &ref : scene->_roamingObjects) {
 			Scene *source = findScene(ref.sceneId);
 			if (!source)
