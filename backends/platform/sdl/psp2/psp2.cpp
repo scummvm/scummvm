@@ -27,6 +27,7 @@
 #include "common/config-manager.h"
 #include "common/debug-channels.h"
 #include "common/translation.h"
+#include "common/textconsole.h"
 #include "backends/platform/sdl/psp2/psp2.h"
 #include "backends/saves/default/default-saves.h"
 #include "backends/fs/posix-drives/posix-drives-fs-factory.h"
@@ -141,9 +142,111 @@ void OSystem_PSP2::initBackend() {
 	if (_eventSource == 0)
 		_eventSource = new PSP2EventSource();
 
+#ifdef USE_OPENGL
+	// vitaGL compiles shaders at runtime with libshacccg.suprx, at the paths it searches
+	SceIoStat stat;
+	_glAvailable = sceIoGetstat("ur0:data/libshacccg.suprx", &stat) >= 0 ||
+	               sceIoGetstat("ur0:data/external/libshacccg.suprx", &stat) >= 0;
+#endif
+
+	// SurfaceSDL uses SDL's GXM renderer. SDL's GLES renderers on top of vitaGL
+	// are much slower (no RGB565 textures, so every update is converted), and
+	// SDL then only starts vitaGL when the OpenGL manager creates its context.
+	const char *renderDriver = nullptr;
+	for (int i = 0; i < SDL_GetNumRenderDrivers(); i++) {
+		SDL_RendererInfo info;
+		if (SDL_GetRenderDriverInfo(i, &info) == 0 && !scumm_stricmp(info.name, "VITA gxm"))
+			renderDriver = "VITA gxm";
+	}
+	// Without shaders, SDL's GLES renderer can't work either
+	if (!renderDriver && !_glAvailable)
+		renderDriver = "software";
+	if (renderDriver)
+		SDL_SetHint(SDL_HINT_RENDER_DRIVER, renderDriver);
+
+	if (!_glAvailable) {
+		warning("libshacccg.suprx not found, OpenGL is disabled");
+
+		// Don't start in an OpenGL mode from the config file. The session
+		// domain is not saved, so the setting is kept for when OpenGL works.
+		if (ConfMan.get("gfx_mode").equalsIgnoreCase("opengl"))
+			ConfMan.set("gfx_mode", "normal", Common::ConfigManager::kSessionDomain);
+	}
+
 	// Invoke parent implementation of this method
 	OSystem_SDL::initBackend();
+
+#if defined(USE_OPENGL_GAME) || defined(USE_OPENGL_SHADERS)
+	if (!_glAvailable) {
+		// 3D engines fall back to their software renderer (TinyGL)
+		_oglType = OpenGL::kContextNone;
+		_supportsShaders = false;
+	}
+#endif
 }
+
+#if defined(USE_MULTIPLE_RENDERERS) && defined(USE_OPENGL)
+// Once vitaGL owns GXM, SDL's GXM renderer can no longer start, so SurfaceSDL
+// would fail and ScummVM would quit. Stay on the OpenGL manager until the next
+// restart instead. The SurfaceSDL choice is still written to the config file,
+// so it takes effect after restarting.
+bool OSystem_PSP2::setGraphicsMode(int mode, uint flags) {
+	static bool glUsed = false;
+	static bool last3d = false;
+
+	if (!_glAvailable && ((flags & kGfxModeRender3d) ||
+	    (mode >= _firstMode[GraphicsManagerOpenGL] && mode <= _lastMode[GraphicsManagerOpenGL])))
+		return false;
+
+	// Also covers starting up directly in OpenGL mode
+	if (_graphicsMode >= _firstMode[GraphicsManagerOpenGL] && _graphicsMode <= _lastMode[GraphicsManagerOpenGL])
+		glUsed = true;
+
+	const bool render3d = (flags & kGfxModeRender3d) != 0;
+	const bool toSurface = !render3d &&
+		mode >= _firstMode[GraphicsManagerSurfaceSDL] && mode <= _lastMode[GraphicsManagerSurfaceSDL];
+
+	// Going from SurfaceSDL straight into a 3D game crashes on "Return to
+	// Launcher". Switch to 2D OpenGL first, as if OpenGL had been selected.
+	if (render3d && _glAvailable &&
+	    _graphicsMode >= _firstMode[GraphicsManagerSurfaceSDL] && _graphicsMode <= _lastMode[GraphicsManagerSurfaceSDL]) {
+		if (!OSystem_SDL::setGraphicsMode(_defaultMode[GraphicsManagerOpenGL], kGfxModeNoFlags))
+			return false;
+		glUsed = true;
+	}
+
+	if (glUsed && toSurface) {
+		// Only tell the user when they picked SurfaceSDL themselves,
+		// not when returning from a 3D game to the launcher.
+		if (!last3d)
+			displayMessageOnOSD(_("Restart ScummVM to switch back from OpenGL"));
+		mode = _defaultMode[GraphicsManagerOpenGL];
+	}
+
+	const bool result = OSystem_SDL::setGraphicsMode(mode, flags);
+
+	if (render3d || (mode >= _firstMode[GraphicsManagerOpenGL] && mode <= _lastMode[GraphicsManagerOpenGL]))
+		glUsed = true;
+	last3d = render3d;
+
+	return result;
+}
+
+const OSystem::GraphicsMode *OSystem_PSP2::getSupportedGraphicsModes() const {
+	if (_glAvailable || _graphicsModes.empty())
+		return OSystem_SDL::getSupportedGraphicsModes();
+
+	// Without OpenGL, only list the SurfaceSDL modes (they come first)
+	if (_surfaceModes.empty()) {
+		for (int i = _firstMode[GraphicsManagerSurfaceSDL]; i <= _lastMode[GraphicsManagerSurfaceSDL]; i++)
+			_surfaceModes.push_back(_graphicsModes[i]);
+		GraphicsMode nullMode;
+		memset(&nullMode, 0, sizeof(nullMode));
+		_surfaceModes.push_back(nullMode);
+	}
+	return _surfaceModes.begin();
+}
+#endif
 
 bool OSystem_PSP2::hasFeature(Feature f) {
 	if (f == kFeatureFullscreenMode)
