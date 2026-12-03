@@ -68,12 +68,12 @@ void Inventory::requestUseSelectedItem() {
 }
 
 void Inventory::testSelectedItemRemoved() {
-	// If the currently selected item is disabled, scan for the preceeding item
-	// and set it as selected item.
-	if (_currentItem >= 0 && _itemStatus[_currentItem] == 0) {
-		if (_currentItem >= 1) {
+	// If the selected item is gone, select the owned item before it. The scripts
+	// remove items with -1 as well as 0. From item 1 nothing gets selected.
+	if (_currentItem >= 0 && _itemStatus[_currentItem] < 1) {
+		if (_currentItem > 1) {
 			for (_currentItem = _currentItem - 1;
-				_currentItem >= 0 && _itemStatus[_currentItem] == 0;
+				_currentItem >= 0 && _itemStatus[_currentItem] < 1;
 				--_currentItem);
 		} else {
 			_currentItem = -1;
@@ -81,11 +81,10 @@ void Inventory::testSelectedItemRemoved() {
 	}
 }
 
-void Inventory::testSelectFirstItem() {
-	// If the currently selected item is disabled, try to select the first
-	// enabled item.
-	if (_currentItem >= 0 && _itemStatus[_currentItem] == 0) {
+void Inventory::testSelectFirstItem(bool selectFirst) {
+	if (_currentItem >= 0 && _itemStatus[_currentItem] < 1)
 		_currentItem = -1;
+	if (selectFirst && _currentItem == -1) {
 		for (int i = 0; i < ARRAYSIZE(_itemStatus); ++i)
 			if (_itemStatus[i] > 0) {
 				_currentItem = i;

@@ -398,7 +398,8 @@ void GuiCommandBar::drawCommandBar(int selectedItem) {
 
 	drawIcon(0);
 	drawIcon(selectedItem + 1);
-	_vm->_inventory.testSelectFirstItem();
+	// The floppy shows no item when none is selected, the CD selects the first one
+	_vm->_inventory.testSelectFirstItem(!_vm->isFloppy());
 	if (_vm->_inventory.getSelectedItem() >= 0)
 		drawAnimatedInventoryIcon(_vm->_inventory.getSelectedItem(), x, y, _animFrameCounter);
 }

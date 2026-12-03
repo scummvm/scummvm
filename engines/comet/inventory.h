@@ -41,7 +41,7 @@ public:
 	void requestGetItem(int itemIndex);
 	void requestUseSelectedItem();
 	void testSelectedItemRemoved();
-	void testSelectFirstItem();
+	void testSelectFirstItem(bool selectFirst);
 	void resetStatus();
 	void buildItems(Common::Array<uint16> &items, int &firstItem, int &currentItem);
 	void sync(Common::Serializer &s);
