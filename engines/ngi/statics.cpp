@@ -886,6 +886,8 @@ Common::Point AniObject::getSomeXY() const {
 
 // CAniObject::Update (F2D7C): afterwards the object lets go of a stopped queue
 bool AniObject::update(int counterdiff) {
+	if (g_ngi->_gameVersion >= 201509)
+		updateMoveTo(counterdiff);
 	const bool changed = updateAnimation(counterdiff);
 	if (g_ngi->_gameVersion >= 201509 && _queue && _queue->_state == 0)
 		setQueue(nullptr);

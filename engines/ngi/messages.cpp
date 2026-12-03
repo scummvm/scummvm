@@ -26,6 +26,7 @@
 #include "ngi/objects.h"
 #include "ngi/messages.h"
 #include "ngi/modal.h"
+#include "ngi/movetoinfo.h"
 #include "ngi/scene.h"
 #include "ngi/scenecontroller.h"
 #include "ngi/statics.h"
@@ -101,6 +102,7 @@ struct exDesc {
 	{ kCmdPause, "PAUSE" },
 	{ kCmdSetScene, "SET_SCENE" },
 	{ kCmdSetLogic, "SET_LOGIC" },
+	{ kCmdMoveTo, "MOVETO" },
 	{ kCmdNone, "" }
 };
 
@@ -716,6 +718,7 @@ void MessageQueue::nextCommand() {
 			case kCmdStartSliding:
 			case kCmdUser:
 			case kCmdPause:
+			case kCmdMoveTo:
 			case kCmdQueue:
 			case kCmdSound:
 				_state = 2;
@@ -752,6 +755,10 @@ void MessageQueue::execute(Command *cmd) {
 		executeCmdPause(cmd);
 		return;
 	}
+	if (cmd->_cmd == kCmdMoveTo) {
+		executeCmdMoveTo(cmd);
+		return;
+	}
 	MessageQueue *outer = s_executingQueue;
 	s_executingQueue = this;
 	cmd->dispatch();
@@ -761,6 +768,57 @@ void MessageQueue::execute(Command *cmd) {
 // CMessageQueue::ExecuteCmdPause (10F574)
 void MessageQueue::executeCmdPause(Command *cmd) {
 	cmd->setParamFloat("timer", cmd->getParamFloat("delay", 0.0f));
+}
+
+// The object of a MOVETO command: "obj" (a name) else "objId", with the copy "copy"
+static GameObject *moveToObject(Scene *queueScene, const Command *cmd) {
+	Scene *scene = queueScene ? queueScene : g_ngi->getCurrentScene();
+	if (!scene)
+		return nullptr;
+	uint32 id = 0;
+	g_ngi->_gameProject->_objectIds.findId(cmd->_args.getValOrDefault("obj"), id);
+	const int copy = cmd->getParamInt("copy", 0);
+	GameObject *object = scene->findVisibleObject(id, copy);
+	if (!object)
+		object = scene->findVisibleObject(cmd->getParamInt("objId", 0), copy);
+	return object;
+}
+
+// CCommand::GetParamVector2: the parameters name + X and name + Y
+static float vectorParam(const Command *cmd, const char *name, const char *axis) {
+	return cmd->getParamFloat((Common::String(name) + axis).c_str(), 0.0f);
+}
+
+// CMessageQueue::ExecuteCmdMoveTo (10E84C): the original crashes on a missing object
+void MessageQueue::executeCmdMoveTo(Command *cmd) {
+	GameObject *object = moveToObject(_scene, cmd);
+	if (!object) {
+		warning("Can't find VisibleObject for CMD_MOVETO");
+		return;
+	}
+	MoveToInfo *info = new MoveToInfo(cmd->getParamInt("step", 21), vectorParam(cmd, "center", "X"), vectorParam(cmd, "center", "Y"));
+	const float time = cmd->getParamFloat("time", 0.0f);
+	static const char *const kItems[][4] = {
+		{ "crtX", "endX", "velX", "accX" },
+		{ "crtY", "endY", "velY", "accY" },
+		{ "crtZ", "endZ", "velZ", "accZ" },
+		{ "crtRo", "endRo", "velRo", "accRo" },
+		{ "crtPhi", "endPhi", "velPhi", "accPhi" },
+		{ "sclX", "sclEndX", "sclVelX", "sclAccX" },
+		{ "sclY", "sclEndY", "sclVelY", "sclAccY" },
+		{ "rot", "rotEnd", "rotVel", "rotAcc" }
+	};
+	for (uint i = 0; i < ARRAYSIZE(kItems); i++)
+		info->addItem(kItems[i][0], time, 0.0f, cmd->getParamFloat(kItems[i][1], 0.0f), cmd->getParamFloat(kItems[i][2], 0.0f),
+			cmd->getParamFloat(kItems[i][3], 0.0f));
+	object->moveTo(info);
+}
+
+// CMessageQueue::UpdateCmdMoveTo (10FAF0): waits while the object is moving
+void MessageQueue::updateCmdMoveTo(Command *cmd) {
+	GameObject *object = moveToObject(_scene, cmd);
+	if (!object || !(object->_objectFlags & 4))
+		nextCommand();
 }
 
 // The scene of the command: the parameter "scene", else the scene of the queue
@@ -813,11 +871,14 @@ void MessageQueue::update(uint32 elapsed) {
 	case kCmdPause:
 		updateCmdPause(cmd, elapsed);
 		break;
+	case kCmdMoveTo:
+		updateCmdMoveTo(cmd);
+		break;
 	case kCmdQueue:
 		updateCmdQueue(cmd);
 		break;
 	default:
-		// TALK, MOVIE, MOVE_TO and FADE have no command kind here: the loader does not make them
+		// TALK, MOVIE and FADE have no command kind here: the loader does not make them
 		break;
 	}
 }

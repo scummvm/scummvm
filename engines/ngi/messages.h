@@ -74,7 +74,8 @@ enum CommandKind {
 	// Only produced by the XML loader, not present in the Windows engine
 	kCmdPause = 64,               // Android PAUSE
 	kCmdSetScene = 65,            // Android SETSC
-	kCmdSetLogic = 66
+	kCmdSetLogic = 66,
+	kCmdMoveTo = 67               // Android MOVETO
 };
 
 /** Messages of kCmdMessage (_messageNum) that the engine handles itself, not the scene MSG_* ids */
@@ -272,12 +273,14 @@ class MessageQueue : public CObject {
 	void updateCmdQueue(Command *cmd);
 	/** CMessageQueue::UpdateCmdPause (10FCF8): the timer counts down by the elapsed ms */
 	void updateCmdPause(Command *cmd, uint32 elapsed);
+	void updateCmdMoveTo(Command *cmd);
 	/** CMessageQueue::UpdateCmdSnd (10F984): the sound is not played any more */
 	void updateCmdSnd(Command *cmd);
 	/** CMessageQueue::UpdateUserCmd (10FA14): the controller says that the command is done */
 	void updateUserCmd(Command *cmd, uint32 elapsed);
 	/** CMessageQueue::ExecuteCmdPause (10F574): the timer starts at the delay */
 	void executeCmdPause(Command *cmd);
+	void executeCmdMoveTo(Command *cmd);
 	/** CMessageQueue::ExecuteCmdQueue (10E390): CScene::RunQueue(scene, id, state, setHero) */
 	static void executeCmdQueue(Command *cmd, Scene *queueScene);
 	void pause();

@@ -24,6 +24,7 @@
 #include "ngi/objects.h"
 #include "ngi/gfx.h"
 #include "ngi/modal.h"
+#include "ngi/movetoinfo.h"
 #include "ngi/statics.h"
 #include "ngi/scene.h"
 #include "ngi/sceneobjects.h"
@@ -297,7 +298,37 @@ GameObject::GameObject(GameObject *src) {
 }
 
 GameObject::~GameObject() {
+	stopMoveTo();
 	delete _hitregion;
+}
+
+// CVisibleObject::MoveTo (127BC0)
+void GameObject::moveTo(MoveToInfo *info) {
+	if (info->verifyItems(this)) {
+		_moveTo.push_back(info);
+		_objectFlags |= 6;
+	} else {
+		delete info;
+	}
+}
+
+// CVisibleObject::Update (127AFE)
+void GameObject::updateMoveTo(uint elapsed) {
+	if (!(_objectFlags & 4))
+		return;
+	if (_moveTo.empty()) {
+		_objectFlags &= ~4;
+	} else if (!_moveTo.front()->update(elapsed, this)) {
+		delete _moveTo.front();
+		_moveTo.remove_at(0);
+	}
+}
+
+// CVisibleObject::StopMoveTo (126D0E)
+void GameObject::stopMoveTo() {
+	for (uint i = 0; i < _moveTo.size(); i++)
+		delete _moveTo[i];
+	_moveTo.clear();
 }
 
 // Top left and size of the texture of a picture or the current animation phase, as in

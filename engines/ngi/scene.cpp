@@ -1667,6 +1667,15 @@ bool Scene::update(int counterdiff) {
 			for (uint i = 0; i < _interactionQueues.size(); i++)
 				_interactionQueues[i]->update(counterdiff);
 			processMessages();
+			// the pictures that move (CVisibleObject::Update); the animations do it in AniObject::update
+			for (uint i = 0; i < _pictureObjects.size(); i++) {
+				if (_pictureObjects[i]->_objectFlags & 2)
+					_pictureObjects[i]->updateMoveTo(counterdiff);
+			}
+			for (uint i = 0; i < _roamingPictures.size(); i++) {
+				if (_roamingPictures[i]->_objectFlags & 2)
+					_roamingPictures[i]->updateMoveTo(counterdiff);
+			}
 			for (uint i = 0; i < _renderableAnis.size(); i++)
 				changed |= _renderableAnis[i]->update(counterdiff);
 			if (_controller)

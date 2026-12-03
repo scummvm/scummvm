@@ -20,6 +20,7 @@ MODULE_OBJS = \
 	metaengine.o \
 	modal.o \
 	motion.o \
+	movetoinfo.o \
 	ngi.o \
 	ngiarchive.o \
 	physics.o \

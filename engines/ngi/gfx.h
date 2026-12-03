@@ -177,6 +177,7 @@ class BigPicture : public Texture {
 };
 
 class HitregionObject;
+class MoveToInfo;
 
 class GameObject : public CObject {
   public:
@@ -201,6 +202,7 @@ class GameObject : public CObject {
 	int _hitAlpha = 128; // XML hitAlpha: the alpha above which a pixel counts as hit
 	int _filter = 0; // XML filter (0 nearest, 2 linear), no meaning for the software renderer
 	HitregionObject *_hitregion = nullptr; // +108 of CVisibleObject, the XML HITREGION child
+	Common::Array<MoveToInfo *> _moveTo; // +68 of CVisibleObject, the running MOVETO commands
 
   public:
 	GameObject();
@@ -222,6 +224,10 @@ class GameObject : public CObject {
 	void setTopLeft(Common::Point topLeft);
 	/** CVisibleObject::SetPos (11F648): the virtual SetPos (slot 20), the z stays */
 	virtual void setPosition(Common::Point pos);
+	/** CVisibleObject::MoveTo (127BC0) owns the info, Update (127AFE) runs it, StopMoveTo (126D0E) */
+	void moveTo(MoveToInfo *info);
+	void updateMoveTo(uint elapsed);
+	void stopMoveTo();
 	/** CVisibleObject::GetSize: the size of the drawn part of the texture, scale not applied */
 	Common::Point getSize() const;
 	/** CVisibleObject::GetCenter / SetCenter: the center of the texture window */

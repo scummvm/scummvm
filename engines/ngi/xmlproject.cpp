@@ -1516,6 +1516,8 @@ private:
 			uint32 id;
 			if (_project._objectIds.findId(cmd->_messageName, id))
 				cmd->_messageNum = id;
+		} else if (kind == "MOVETO" || kind == "13") {
+			cmd->_cmd = kCmdMoveTo;
 		} else if (kind == "PAUSE" || kind == "22") {
 			cmd->_cmd = kCmdPause;
 			cmd->_messageNum = MAX(0, atoi(node->values.getValOrDefault("delay").c_str()));
