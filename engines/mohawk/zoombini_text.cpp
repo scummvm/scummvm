@@ -4272,7 +4272,7 @@ ZoombiniText::SourceSettings ZoombiniText::createSourceSettings(const ZmbRelease
 			sources.executables = {source.inFile("ZOOMBINI._EX", kV11EUExeSize)};
 		}
 	} else if (relInfo.isFamily(ZmbReleaseInfo::Family::kUsV11)) {
-		if (language == Common::EN_USA) {
+		if (language == Common::EN_USA) { // v1.1US
 			const ExeTextSource peSource = ExeTextSource()
 											   .withTextTable(exeCodePage, kV11US_PETextEntries, ARRAYSIZE(kV11US_PETextEntries))
 											   .withRequiredBytes(0x8B9FC, "NEW GAME")
@@ -4289,7 +4289,7 @@ ZoombiniText::SourceSettings ZoombiniText::createSourceSettings(const ZmbRelease
 				peSource.inFile("Zoombi32.exe", kV11USPEExeSize),
 				neSource.inFile("ZOOMBINI.EXE", kV11USNEExeSize),
 			};
-		} else if (language == Common::KO_KOR) {
+		} else if (language == Common::KO_KOR) { // v1.11KR
 			const ExeTextSource peSource = ExeTextSource()
 											   .withTextTable(exeCodePage, kV111KR_PETextEntries, ARRAYSIZE(kV111KR_PETextEntries))
 											   .withWindows1252StrokeByteD8Decode()
@@ -4322,7 +4322,7 @@ ZoombiniText::SourceSettings ZoombiniText::createSourceSettings(const ZmbRelease
 											 .withCreditLimits(kV20USCreditLimits);
 			sources.executables = {
 				source.inFile("Zoom.exe", kV20USDemoExeSize)};
-		} else if (language == Common::PL_POL) {
+		} else if (language == Common::PL_POL) { // v2.0PL
 			const ExeTextSource source = ExeTextSource()
 											 .withTextTable(exeCodePage, kV20PL_PETextEntries, ARRAYSIZE(kV20PL_PETextEntries))
 											 .withRequiredBytes(0xC9AF4, "Bez nazwy")
@@ -4330,18 +4330,22 @@ ZoombiniText::SourceSettings ZoombiniText::createSourceSettings(const ZmbRelease
 											 .withCreditPtrTable(0xCA190, 0x413000, 21)
 											 .withCreditPtrBlankAddressRange(0x4DD234, 0x4DD3F4)
 											 .withCreditLimits(kV20PLCreditLimits);
+			// The same executable has a long name in UDF and a short name in ISO9660.
 			sources.executables = {
 				source.inFile("INSTALL/HD/Zoombinis Logical Journey.exe", kV20PLExeSize),
+				source.inFile("INSTALL/HD/ZOOMBIN2.EXE", kV20PLExeSize),
 			};
-		} else {
+		} else { // v2.0US
 			const ExeTextSource source = ExeTextSource()
 											 .withTextTable(exeCodePage, kV20US_PETextEntries, ARRAYSIZE(kV20US_PETextEntries))
 											 .withMacRomanTrademarkByteAAEscape()
 											 .withCreditPtrTable(0x90080, 0x400000, 21)
 											 .withCreditPtrBlankAddress(0x4A286C)
 											 .withCreditLimits(kV20USCreditLimits);
+			// The same executable has a long name in Joliet and a short name in ISO9660.
 			sources.executables = {
 				source.inFile("INSTALL/HD/Zoombinis Logical Journey.exe", kV20USExeSize),
+				source.inFile("INSTALL/HD/ZOOMBIN1.EXE", kV20USExeSize),
 			};
 		}
 	}

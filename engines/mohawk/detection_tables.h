@@ -1191,6 +1191,7 @@ static const MohawkGameDescription gameDescriptions[] = {
 
 	// Logical Journey of the Zoombinis
 	// English Windows, v2.0 USA (The Learning Company release)
+	// Detection entry for Joliet representation of the disc (long executable name)
 	// Build Date: 2001-08-30 UTC
 	{
 		{
@@ -1198,6 +1199,26 @@ static const MohawkGameDescription gameDescriptions[] = {
 			"v2.0US",
 			AD_ENTRY2s("DATA/ZOOMBINI.MHK", "506b1122ffa740e2566cf0b583d24478", 23722200,
 					   "INSTALL/HD/Zoombinis Logical Journey.exe", "057bc49a7960a6aac7057d44b2f4c160", 614400),
+			Common::EN_USA,
+			Common::kPlatformWindows,
+			ADGF_NO_FLAGS,
+			GUIO2(GUIO_NOASPECT, GUIO_NOLANG)
+		},
+		GType_ZOOMBINI,
+		GF_ZMB_20_US,
+		0
+	},
+
+	// Logical Journey of the Zoombinis
+	// English Windows, v2.0 USA (The Learning Company release)
+	// Detection entry for ISO9660 representation of the disc (short executable name)
+	// Build Date: 2001-08-30 UTC
+	{
+		{
+			"zoombini",
+			"v2.0US",
+			AD_ENTRY2s("DATA/ZOOMBINI.MHK", "506b1122ffa740e2566cf0b583d24478", 23722200,
+					   "INSTALL/HD/ZOOMBIN1.EXE", "057bc49a7960a6aac7057d44b2f4c160", 614400),
 			Common::EN_USA,
 			Common::kPlatformWindows,
 			ADGF_NO_FLAGS,
@@ -1252,6 +1273,7 @@ static const MohawkGameDescription gameDescriptions[] = {
 
 	// Logical Journey of the Zoombinis
 	// Polish Windows, v2.0 USA family (The Learning Company release)
+	// Detection entry for UDF representation of the disc (long executable name)
 	// Build Date: 2004-09-12 UTC
 	// From Hajin Jang
 	{
@@ -1260,6 +1282,27 @@ static const MohawkGameDescription gameDescriptions[] = {
 			"v2.0PL",
 			AD_ENTRY2s("DATA/ZOOMBINI.MHK", "d661bcda4740cec024dff8223bbd45a0", 23121368,
 					   "INSTALL/HD/Zoombinis Logical Journey.exe", "1f9b2d9b0e865a9135ef756f27ecaf4a", 892928),
+			Common::PL_POL,
+			Common::kPlatformWindows,
+			ADGF_NO_FLAGS,
+			GUIO2(GUIO_NOASPECT, GUIO_NOLANG)
+		},
+		GType_ZOOMBINI,
+		GF_ZMB_20_US,
+		0
+	},
+
+	// Logical Journey of the Zoombinis
+	// Polish Windows, v2.0 USA family (The Learning Company release)
+	// Detection entry for ISO9660 representation of the disc (short executable name)
+	// Build Date: 2004-09-12 UTC
+	// From Hajin Jang
+	{
+		{
+			"zoombini",
+			"v2.0PL",
+			AD_ENTRY2s("DATA/ZOOMBINI.MHK", "d661bcda4740cec024dff8223bbd45a0", 23121368,
+					   "INSTALL/HD/ZOOMBIN2.EXE", "1f9b2d9b0e865a9135ef756f27ecaf4a", 892928),
 			Common::PL_POL,
 			Common::kPlatformWindows,
 			ADGF_NO_FLAGS,
