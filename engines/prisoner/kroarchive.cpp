@@ -84,7 +84,7 @@ byte *KroArchive::load(uint index) {
 
 	_fd->seek(entry->offset);
 
-	data = new byte[entry->size];
+	data = (byte *)malloc(entry->size);
 
 	switch (entry->compressionType) {
 	case 0: { // uncompressed

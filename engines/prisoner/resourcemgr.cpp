@@ -213,7 +213,7 @@ void ResourceManager::unload(int16 slotIndex) {
 int16 ResourceManager::find(Common::String &pakName, int16 pakSlot, int16 type) {
 	for (int16 i = 0; i < kMaxResourceSlots; i++) {
 		ResourceSlot *slot = &_slots[i];
-		if (slot->type != -1 && slot->pakSlot == pakSlot && slot->pakName == pakName)
+		if (slot->type == type && slot->pakSlot == pakSlot && slot->pakName == pakName)
 			return i;
 	}
 	return -1;
@@ -250,7 +250,7 @@ void ResourceManager::dump(Common::String &pakName, int16 pakSlot, int16 type) {
 	data = _loader->load(pakName, pakSlot, type, dataSize);
 	fd.open(Common::Path(filename));
 	fd.write(data, dataSize);
-	delete[] data;
+	free(data);
 }
 
 } // End of namespace Prisoner
