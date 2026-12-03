@@ -644,7 +644,14 @@ bool CometEngine::isKeyInputEnabled() {
 }
 
 void CometEngine::handleKeyInput() {
-	switch (_input->getKeyCode()) {
+	const Common::KeyCode keyCode = _input->getKeyCode();
+
+	// The museum has no inventory, map or journal
+	if (getGameID() == GID_MUSEUM && (keyCode == Common::KEYCODE_o || keyCode == Common::KEYCODE_u ||
+		keyCode == Common::KEYCODE_m || keyCode == Common::KEYCODE_i))
+		return;
+
+	switch (keyCode) {
 	case Common::KEYCODE_t:
 		_verbs.requestTalk();
 		_input->waitForKeys();
