@@ -384,6 +384,10 @@ static void troll_for_colors(RGB8 *newPal, uint8 minPalEntry, uint8 maxPalEntry)
 }
 
 Common::String expand_name_2_RAW(const Common::String &name, int32 room_num) {
+	// The Riddle demo stores sounds in the hash file without an extension
+	if (IS_RIDDLE && g_engine->isDemo() == GStyle_Demo)
+		return name;
+
 	Common::String tempName = f_extension_new(name, "RAW");
 
 	if (!_G(kernel).hag_mode) {
@@ -397,6 +401,9 @@ Common::String expand_name_2_RAW(const Common::String &name, int32 room_num) {
 }
 
 Common::String expand_name_2_HMP(const Common::String &name, int32 room_num) {
+	if (IS_RIDDLE && g_engine->isDemo() == GStyle_Demo)
+		return name;
+
 	return f_extension_new(name, "HMP");
 }
 
