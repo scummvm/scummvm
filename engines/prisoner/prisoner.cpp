@@ -1237,7 +1237,7 @@ void PrisonerEngine::getInteractMessage(Common::String &pakName, int16 pakSlot, 
 void PrisonerEngine::initializeMidi() {
 
 	MidiDriver::DeviceHandle midiDriver = MidiDriver::detectDevice(MDT_MIDI | MDT_ADLIB | MDT_PREFER_MT32);
-	bool native_mt32 = ((midiDriver & MDT_PREFER_MT32) || ConfMan.getBool("native_mt32"));
+	bool native_mt32 = ConfMan.getBool("native_mt32");
 	MidiDriver *driver = MidiDriver::createMidi(midiDriver);
 	if (native_mt32)
 		driver->property(MidiDriver::PROP_CHANNEL_MASK, 0x03FE);
