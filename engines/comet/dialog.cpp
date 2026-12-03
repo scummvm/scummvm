@@ -124,6 +124,12 @@ void Dialog::update() {
 		_vm->_input->waitForKeys();
 	}
 
+	// With voice only, Left plays the highlighted line again
+	if (_vm->_input->isCursorDirection(4) && _vm->_talkText->getTalkieMode() == 2) {
+		_selectedItemIndex2 = -1;
+		_vm->_input->waitForKeys();
+	}
+
 	if (!_vm->isFloppy()) {
 		if (oldDialogSelectedItemIndex == _selectedItemIndex) {
 			// Handle selection by mouse
