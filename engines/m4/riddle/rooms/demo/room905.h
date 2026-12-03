@@ -22,21 +22,27 @@
 #ifndef M4_RIDDLE_ROOMS_DEMO_ROOM905_H
 #define M4_RIDDLE_ROOMS_DEMO_ROOM905_H
 
-#include "m4/riddle/rooms/room.h"
+#include "m4/riddle/rooms/demo/section9_room.h"
 
 namespace M4 {
 namespace Riddle {
 namespace Rooms {
 namespace Demo {
 
-class Room905 : public Room {
+class Room905 : public Section9Room {
+private:
+	GrBuff *_topBuff = nullptr;
+	GrBuff *_bottomBuff = nullptr;
+	machine *_stream = nullptr;
+
 public:
-	Room905() : Room() {}
+	Room905() : Section9Room() {}
 	~Room905() override {}
 
 	void preload() override;
 	void init() override;
 	void daemon() override;
+
 	void shutdown() override;
 };
 

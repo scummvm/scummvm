@@ -22,16 +22,23 @@
 #ifndef M4_RIDDLE_ROOMS_DEMO_ROOM906_H
 #define M4_RIDDLE_ROOMS_DEMO_ROOM906_H
 
-#include "m4/riddle/rooms/room.h"
+#include "m4/riddle/rooms/demo/section9_room.h"
 
 namespace M4 {
 namespace Riddle {
 namespace Rooms {
 namespace Demo {
 
-class Room906 : public Room {
+class Room906 : public Section9Room {
+private:
+	machine *_stream = nullptr;
+
+	static bool isInteractive();
+	void showNotice();
+	void clearNotice();
+
 public:
-	Room906() : Room() {}
+	Room906() : Section9Room() {}
 	~Room906() override {}
 
 	void preload() override;

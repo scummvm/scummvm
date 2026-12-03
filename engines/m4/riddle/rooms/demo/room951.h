@@ -22,16 +22,27 @@
 #ifndef M4_RIDDLE_ROOMS_DEMO_ROOM951_H
 #define M4_RIDDLE_ROOMS_DEMO_ROOM951_H
 
-#include "m4/riddle/rooms/room.h"
+#include "m4/riddle/rooms/demo/section9_room.h"
+#include "m4/wscript/ws_machine.h"
 
 namespace M4 {
 namespace Riddle {
 namespace Rooms {
 namespace Demo {
 
-class Room951 : public Room {
+class Room951 : public Section9Room {
+private:
+	machine *_stream = nullptr;
+
+	void startScene(const char *name, int endTrigger, int frame, int trigger);
+	void voice(const char *name, int channel, int vol, int frame, int trigger);
+	void fadeScene(int percent, int ticks);
+	void preloadVoices();
+	void unloadVoices();
+	static void escapePressed(void *, void *);
+
 public:
-	Room951() : Room() {}
+	Room951() : Section9Room() {}
 	~Room951() override {}
 
 	void preload() override;

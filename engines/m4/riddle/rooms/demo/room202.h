@@ -22,7 +22,7 @@
 #ifndef M4_RIDDLE_ROOMS_DEMO_ROOM202_H
 #define M4_RIDDLE_ROOMS_DEMO_ROOM202_H
 
-#include "m4/riddle/rooms/room.h"
+#include "m4/riddle/rooms/demo/demo_room.h"
 
 namespace M4 {
 namespace Riddle {

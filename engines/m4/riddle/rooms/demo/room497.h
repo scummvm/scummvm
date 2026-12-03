@@ -22,7 +22,8 @@
 #ifndef M4_RIDDLE_ROOMS_DEMO_ROOM497_H
 #define M4_RIDDLE_ROOMS_DEMO_ROOM497_H
 
-#include "m4/riddle/rooms/room.h"
+#include "m4/riddle/rooms/demo/demo_room.h"
+#include "m4/wscript/ws_machine.h"
 
 namespace M4 {
 namespace Riddle {
@@ -30,6 +31,17 @@ namespace Rooms {
 namespace Demo {
 
 class Room497 : public Room {
+private:
+	static const int BUTTON_COUNT_497 = 3;
+
+	machine *_hoverMachine = nullptr;
+	int _hovered = -1;
+	bool _wasPressed = false;
+
+	static void escapePressed(void *, void *);
+	static int getHoveredButton();
+	void startDemo();
+
 public:
 	Room497() : Room() {}
 	~Room497() override {}
@@ -37,6 +49,7 @@ public:
 	void preload() override;
 	void init() override;
 	void daemon() override;
+	void pre_parser() override;
 };
 
 } // namespace Demo

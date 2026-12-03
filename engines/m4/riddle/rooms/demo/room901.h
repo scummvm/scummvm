@@ -22,16 +22,16 @@
 #ifndef M4_RIDDLE_ROOMS_DEMO_ROOM901_H
 #define M4_RIDDLE_ROOMS_DEMO_ROOM901_H
 
-#include "m4/riddle/rooms/room.h"
+#include "m4/riddle/rooms/demo/section9_room.h"
 
 namespace M4 {
 namespace Riddle {
 namespace Rooms {
 namespace Demo {
 
-class Room901 : public Room {
+class Room901 : public Section9Room {
 public:
-	Room901() : Room() {}
+	Room901() : Section9Room() {}
 	~Room901() override {}
 
 	void preload() override;

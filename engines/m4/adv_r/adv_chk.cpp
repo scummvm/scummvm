@@ -20,6 +20,7 @@
  */
 
 #include "m4/adv_r/adv_chk.h"
+#include "m4/m4.h"
 #include "m4/core/errors.h"
 #include "m4/fileio/sys_file.h"
 #include "m4/vars.h"
@@ -133,7 +134,7 @@ static void load_def(SysFile *fpdef) {
 int db_def_chk_read(int16 room_code, SceneDef *rdef) {
 	_G(myDef) = rdef;
 
-	_G(def_filename) = Common::String::format("%03d.chk", room_code);
+	_G(def_filename) = Common::String::format(g_engine->isDemo() == GStyle_Demo ? "%03d.def" : "%03d.chk", room_code);
 	SysFile fpdef(_G(def_filename));
 
 	load_def(&fpdef);

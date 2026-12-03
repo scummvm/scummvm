@@ -22,7 +22,7 @@
 #ifndef M4_RIDDLE_ROOMS_DEMO_ROOM413_H
 #define M4_RIDDLE_ROOMS_DEMO_ROOM413_H
 
-#include "m4/riddle/rooms/room.h"
+#include "m4/riddle/rooms/demo/demo_room.h"
 
 namespace M4 {
 namespace Riddle {
@@ -30,6 +30,9 @@ namespace Rooms {
 namespace Demo {
 
 class Room413 : public Room {
+private:
+	static void escapePressed(void *, void *);
+
 public:
 	Room413() : Room() {}
 	~Room413() override {}

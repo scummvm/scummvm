@@ -314,6 +314,8 @@ MODULE_OBJS = \
 	riddle/rooms/section9/room917.o \
 	riddle/rooms/section9/room918.o \
 	riddle/rooms/section9/room996.o \
+	riddle/rooms/demo/demo_room.o \
+	riddle/rooms/demo/section9_room.o \
 	riddle/rooms/demo/demo_section2.o \
 	riddle/rooms/demo/room202.o \
 	riddle/rooms/demo/room203.o \

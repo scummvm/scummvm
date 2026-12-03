@@ -65,7 +65,7 @@ static const MessageLog MESSAGE_OPTIONS[] = {
 
 RiddleEngine::RiddleEngine(OSystem *syst, const M4GameDescription *gameDesc) :
 		M4Engine(syst, gameDesc) {
-	if (isDemo() == kFeaturesDemo) {
+	if (isDemo() == GStyle_Demo) {
 		// Basic demo with previews of Riddle and Orion Burgers
 		_sections.push_back(&_section1);
 		_sections.push_back(&_demoSection2);

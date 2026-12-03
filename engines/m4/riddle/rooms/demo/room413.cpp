@@ -20,7 +20,11 @@
  */
 
 #include "m4/riddle/rooms/demo/room413.h"
+#include "m4/fileio/info.h"
 #include "m4/riddle/vars.h"
+#include "m4/adv_r/adv_control.h"
+#include "m4/gui/gui_sys.h"
+#include "m4/platform/keys.h"
 
 namespace M4 {
 namespace Riddle {
@@ -28,13 +32,61 @@ namespace Rooms {
 namespace Demo {
 
 void Room413::preload() {
-	Room::preload();
+	_G(player).walker_in_this_scene = false;
 }
 
 void Room413::init() {
+	interface_hide();
+	player_set_commands_allowed(false);
+	kernel_timing_trigger(1, 25);
+	AddSystemHotkey(KEY_ESCAPE, escapePressed);
+	_G(kernel).call_daemon_every_loop = true;
 }
 
 void Room413::daemon() {
+	switch (_G(kernel).trigger) {
+	case 25:
+		kernel_timing_trigger(30, 27);
+		break;
+
+	case 27:
+		digi_play("413r01", 1, 255, 30);
+		break;
+
+	case 30:
+		kernel_timing_trigger(30, 50);
+		break;
+
+	case 50:
+		fadeOut(75, 6);
+		break;
+
+	case 75:
+		endDemo();
+		break;
+
+	case 499:
+		fadeOut(525, 6);
+		break;
+
+	case 525:
+		_G(game).setRoom(f_info_exists("MAG.FLG") || f_info_exists("38.FLG") ? 498 : 499);
+		break;
+
+	default:
+		break;
+	}
+
+	if (_G(MouseState).ButtonState && _G(kernel).call_daemon_every_loop) {
+		_G(MouseState).Event = 0;
+		_G(kernel).call_daemon_every_loop = false;
+		kernel_timing_trigger(1, 50);
+	}
+}
+
+void Room413::escapePressed(void *, void *) {
+	_G(kernel).trigger_mode = KT_DAEMON;
+	kernel_timing_trigger(1, 499);
 }
 
 } // namespace Demo

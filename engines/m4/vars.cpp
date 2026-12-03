@@ -318,8 +318,8 @@ void Vars::initMouseSeries(const Common::String &assetName, RGB8 *myPalette) {
 				_mouseBuffer.h = maxH;
 				_mouseBuffer.stride = maxW;
 
-				vmng_screen_show(_mouseScreenSource);
 				ResizeScreen(_mouseScreenSource, maxW, maxH);
+				vmng_screen_show(_mouseScreenSource);
 
 				_currMouseNum = -1;
 				_mouseIsLocked = false;
