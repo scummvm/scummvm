@@ -60,6 +60,7 @@ int Sc36Controller::getCursorType(float x, float y) {
 		return FPController::getCursorType(x, y);
 	if (g_ngi->_inputController->isObjectHit(ANI_ROTOHRUST) && _rotohrust->_statics->_staticsId == ST_RHT_OPEN)
 		return 3;
+	g_ngi->_inputController->isObjectHit(PIC_SC36_MASK); // result unused, as in the original
 	return FPController::getCursorType(x, y);
 }
 
