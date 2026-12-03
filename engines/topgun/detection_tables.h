@@ -638,7 +638,7 @@ const TopgunGameDescription gameDescriptions[] = {
 		{
 			"arcadeamerica",
 			"",
-			AD_ENTRY1s("ARCADE.BIN", "0d6d93e1c7b5e253170a88549ff95a33", 6804081),
+			AD_ENTRY1s("ARCALA.BIN", "5a3f389f17ccf39ac426aca44e75e2cc", 8773736),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
@@ -652,7 +652,7 @@ const TopgunGameDescription gameDescriptions[] = {
 		{
 			"arcadeamerica",
 			"",
-			AD_ENTRY1s("ARCADE.BIN", "839a5e4e2ebb36dc85f6257d99ce833d", 6863598),
+			AD_ENTRY1s("ARCALA.BIN", "3611b7fdf47c66b04f8d2f5efe5ae422", 9134483),
 			Common::DE_DEU,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
