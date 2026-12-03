@@ -562,11 +562,11 @@ void NGIEngine::updateSceneLogic(uint32 elapsed) {
 		_arcadeInterface->update(elapsed);
 
 	// the controller is updated by Scene::update; it is made here at the first use of the scene
-	if (_currentScene && _currentScene->_sceneId != SC_INTRO1)
+	if (_currentScene)
 		sceneController(*_currentScene);
 
 	const MessageHandler *handler = getMessageHandlerById(2);
-	if (!handler || !_currentScene || _currentScene->_sceneId == SC_INTRO1)
+	if (!handler || !_currentScene)
 		return;
 
 	Command update(0, kCmdMessage, kMsgUpdate, 0, 0, 0, 1, 0, 0, 0);
@@ -593,9 +593,6 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 	if (usesXMLProject()) {
 		_inventoryScene = nullptr;
 		Scene *common = findScene(SC_COMMON);
-		Scene *intro2 = scene->_sceneId == SC_INTRO1 ? findScene(SC_INTRO2) : nullptr;
-		if (scene->_sceneId == SC_INTRO1 && (!common || !intro2))
-			return false;
 		scene->_commonQueueScene = common == scene ? nullptr : common;
 		scene->_roamingPictures.clear();
 		scene->_roamingAnis.clear();
@@ -672,8 +669,6 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		_currSoundListCount = 0;
 		if (scene->_soundList)
 			_currSoundList1[_currSoundListCount++] = scene->_soundList.get();
-		if (intro2 && intro2->_soundList)
-			_currSoundList1[_currSoundListCount++] = intro2->_soundList.get();
 		if (scene->_commonQueueScene && common->_soundList)
 			_currSoundList1[_currSoundListCount++] = common->_soundList.get();
 
@@ -689,9 +684,6 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 					_waitScreen->onShow();
 				}
 				_preloadManager->setScene(scene->_sceneId);
-				// the second intro scene is shown by the first one's handler (sceneHandlerIntro_part2)
-				if (intro2)
-					_preloadManager->loadScene(SC_INTRO2);
 				if (_waitScreen)
 					_preloadManager->unloadScene(1);
 			}
@@ -707,10 +699,8 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		scene->_shown = true; // CScene::OnShow
 		if (scene->_behaviorController)
 			scene->_behaviorController->attachAnimations(*scene);
-		if (scene->_sceneId != SC_INTRO1) {
-			controller.initScene();
-			controller.onShow();
-		}
+		controller.initScene();
+		controller.onShow();
 		// CScene::OnShow: the behaviors after the controller, with the sound lists of the scene
 		if (scene->_behaviorController)
 			scene->_behaviorController->onShow(*scene);
@@ -718,18 +708,12 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 			scene->_motionController->attachObject(_aniMan);
 			scene->_motionController->activate();
 		}
-		if (intro2) {
-			sceneIntro_initGui(*scene, *intro2, gameWidth());
-			sceneIntro_initMan(*scene);
-			addMessageHandler(sceneHandlerIntro, 2);
-		} else {
-			if (isAndroidFullPipe())
-				sceneController_initInventory();
-			_floaters->deleteAllFlies();
-			// Every scene controller of the original ends its OnShow with CTaskManager::VisitScene
-			if (_taskManager)
-				_taskManager->visitScene(scene->_sceneId);
-		}
+		if (isAndroidFullPipe())
+			sceneController_initInventory();
+		_floaters->deleteAllFlies();
+		// the OnShow of every controller but the intro's ends with CTaskManager::VisitScene
+		if (_taskManager && scene->_sceneId != SC_INTRO1 && scene->_sceneId != SC_INTRO2)
+			_taskManager->visitScene(scene->_sceneId);
 		return true;
 	}
 

@@ -63,6 +63,7 @@
 #include "ngi/fullpipe/mobile/chaptercontroller.h"
 #include "ngi/fullpipe/mobile/help.h"
 #include "ngi/fullpipe/mobile/notebook.h"
+#include "ngi/fullpipe/mobile/introcontroller.h"
 #include "ngi/fullpipe/mobile/inventorycontroller.h"
 #include "ngi/fullpipe/mobile/liftcontroller.h"
 #include "ngi/fullpipe/mobile/mainmenucontroller.h"
@@ -204,6 +205,10 @@ void createSceneController(int sceneId) {
 		break;
 	case SC_TUTORIAL:
 		new TutorialController(sceneId);
+		break;
+	case SC_INTRO1:
+	case SC_INTRO2:
+		new ScIntroController(sceneId);
 		break;
 	case SC_MAINMENU:
 		new MainMenuController(sceneId);

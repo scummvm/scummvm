@@ -383,7 +383,7 @@ bool NGIEngine::handleGuiEvent(const Common::Event &event) {
 bool NGIEngine::handleSceneEvent(const Common::Event &event, GuiManager *manager) {
 	{
 		// CFPController::OnMouseLKeyDown/Up: the touch scrolls the scene or sends the hero to its end
-		const bool sceneTouch = usesXMLProject() && _currentScene->_sceneId != SC_INTRO1;
+		const bool sceneTouch = usesXMLProject();
 		const bool onGui = manager && manager->hit(event.mouse);
 		FPController &controller = sceneController(*_currentScene);
 		const float sceneX = event.mouse.x + _currentScene->_x;
@@ -507,13 +507,9 @@ Common::Error NGIEngine::run() {
 			return result;
 	}
 
-	const bool intro = start && startSceneId == SC_INTRO1;
-	byte brightness = intro ? 0 : 255;
+	byte brightness = 255;
 	if (usesXMLProject()) {
-		if (brightness)
-			_currentScene->render();
-		else
-			_backgroundSurface.clear(0);
+		_currentScene->render();
 		_system->copyRectToScreen(_backgroundSurface.getPixels(), _backgroundSurface.pitch, 0, 0, _backgroundSurface.w, height);
 		_system->updateScreen();
 		debugC(1, kDebugDrawing, "Presented first Full Pipe frame for %s", start->_tag.c_str());
@@ -840,8 +836,6 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 	if (!_modalObject && (timedUpdates || _flgGameIsRunning)) {
 		redraw |= _gameLoader->updateContent(elapsed);
 		if (!hadDialog) {
-			if (usesXMLProject() && scene == _currentScene && scene->_sceneId == SC_INTRO1)
-				redraw |= sceneIntro_updateAndroid(elapsed, brightness);
 			if (timedUpdates)
 				processMessages();
 			if (usesXMLProject() && !_gameLoader->_preloadSceneId)
@@ -887,7 +881,8 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 			drawAlphaRectangle(0, 0, _backgroundSurface.w, _backgroundSurface.h, brightness);
 	} else if (_currentScene && (timedUpdates ? redraw : renderScene)) {
 		_currentScene->render();
-		if (_inventoryScene) {
+		// CGame::Render: the scene says whether the inventory is drawn (not in the intro)
+		if (usesXMLProject() ? isInventoryRendered() : _inventoryScene != nullptr) {
 			if (usesXMLProject())
 				_inventory->render();
 			else

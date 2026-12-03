@@ -97,6 +97,7 @@ MODULE_OBJS = \
 	fullpipe/mobile/help.o \
 	fullpipe/mobile/highlight.o \
 	fullpipe/mobile/hintmanager.o \
+	fullpipe/mobile/introcontroller.o \
 	fullpipe/mobile/inventorycontroller.o \
 	fullpipe/mobile/liftcontroller.o \
 	fullpipe/mobile/mainmenucontroller.o \
