@@ -418,6 +418,9 @@ void testmode_update(uint32 elapsed) {
 	if (!g_setupDone) {
 		g_setupDone = true;
 		runSetup();
+		// an earlier scene leaves Dude in the shared animation handler, a direct boot has to do it
+		if (g_ngi->_gameVersion >= 201509 && g_ngi->_aniHandler)
+			g_ngi->_aniHandler->attachObject(hero->_id);
 	}
 	if (!g_spot)
 		return;

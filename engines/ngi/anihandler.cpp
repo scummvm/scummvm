@@ -262,6 +262,10 @@ MessageQueue *AniHandler::makeRunQueue(MakeQueueStruct *mkQueue) {
 
 
 	int itemIdx = getIndex(mkQueue->ani->_id);
+	if (itemIdx == -1) {
+		warning("STUB/untested: CAniHandler::MakeRunQueue: object %d is not attached to the handler (the original reads garbage)!", mkQueue->ani->_id);
+		return nullptr;
+	}
 	int subIdx = getStaticIndex(itemIdx, mkQueue->staticsId1);
 	int st2idx = getStaticIndex(itemIdx, mov->_prevStatic->_staticsId);
 	int st1idx = getStaticIndex(itemIdx, mov->_nextStatic->_staticsId);

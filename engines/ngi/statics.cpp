@@ -118,7 +118,9 @@ AniObject::AniObject() {
 AniObject::~AniObject() {
 	Common::for_each(_staticsList.begin(), _staticsList.end(), Common::DefaultDeleter<Statics>());
 	Common::for_each(_movements.begin(), _movements.end(), Common::DefaultDeleter<Movement>());
-	g_ngi->_aniHandler->detachAllObjects();
+	// CAniObject::~CAniObject (F0AEC) leaves the shared handler alone
+	if (g_ngi->_gameVersion < 201509)
+		g_ngi->_aniHandler->detachAllObjects();
 }
 
 AniObject::AniObject(AniObject *src) : GameObject(src) {
