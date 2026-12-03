@@ -389,7 +389,7 @@ void LoadLightmaps(WGame &game, t3dBODY *b) {
 							gv[f.VertexIndex[1]].diffuse = RGBA_MAKE(254, 254, 254, alphaval2);
 							gv[f.VertexIndex[2]].diffuse = RGBA_MAKE(254, 254, 254, alphaval3);
 							f.lightmap = b->LightmapTable[Map];
-							f.getMaterial()->addNumFacesAdditionalMaterial(f.lightmap, 1);
+							f.getMaterial()->addAdditionalMaterial(f.lightmap);
 						} else if (((f.hasMaterialFlag(T3D_MATERIAL_OPACITY))) ||
 						           ((f.hasMaterialFlag(T3D_MATERIAL_CLIPMAP))) ||
 						           ((f.hasMaterialFlag(T3D_MATERIAL_BOTTLE))) ||

@@ -81,7 +81,7 @@ public:
 	bool hasFlag(int flag);
 	void clearFlag(int flag);
 	bool addNumFaces(unsigned int num);
-	bool addNumFacesAdditionalMaterial(MaterialPtr am, unsigned int num);
+	bool addAdditionalMaterial(MaterialPtr am);
 	void clear();
 };
 

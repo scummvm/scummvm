@@ -93,8 +93,8 @@ void gMaterial::addColor(unsigned char r_add, unsigned char g_add, unsigned char
 	this->b = (unsigned char)bb;
 }
 
-bool gMaterial::addNumFacesAdditionalMaterial(MaterialPtr am, unsigned int num) {
-	if (!num || !am)
+bool gMaterial::addAdditionalMaterial(MaterialPtr am) {
+	if (!am)
 		return false;
 
 	Common::SharedPtr<gMaterial> cm;
@@ -125,8 +125,7 @@ MaterialPtr rMergeMaterial(MaterialPtr Mat1, MaterialPtr Mat2) {
 		return nullptr;
 
 	for (int i = 0; i < Mat2->NumAddictionalMaterial; i++) {
-		Mat1->addNumFacesAdditionalMaterial(Mat2->AddictionalMaterial[i],
-		                                    /*Mat2->AddictionalMaterial[i]->NumAllocatedFaces*/ Mat2->AddictionalMaterial[i]->NumFaces());
+		Mat1->addAdditionalMaterial(Mat2->AddictionalMaterial[i]);
 	}
 	//reset mat2
 	rRemoveMaterial(Mat2);
