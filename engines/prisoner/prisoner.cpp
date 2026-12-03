@@ -388,6 +388,7 @@ void PrisonerEngine::mainLoop() {
 
 		if (isPaused()) {
 			handleInput(_cameraX + _mouseX, _cameraY + _mouseY);
+			_system->delayMillis(10);
 			continue;
 		}
 
