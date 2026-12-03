@@ -2531,11 +2531,11 @@ void Control::restartGame() {
 
 	// reset the hints
 	for (int i = 0; i < TOTAL_HINT_ANSWERS; i++)
-		SkyEngine::_systemVars->pastIntro = true;
+		SkyEngine::_systemVars->_answerSeen[i] = false;
 
 	// seen screen flags
 	for (int i = 0; i < TOTAL_SCREENS; i++)
-		SkyEngine::_systemVars->pastIntro = true;
+		SkyEngine::_systemVars->_seenScreen[i] = false;
 
 	_skyScreen->forceRefresh();
 
