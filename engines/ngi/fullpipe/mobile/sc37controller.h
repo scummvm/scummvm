@@ -44,6 +44,7 @@ public:
 	explicit Sc37Controller(int sceneId);
 	~Sc37Controller() override;
 
+	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	int getCursorType(float x, float y) override;
 	void onUpdate(uint32 elapsed) override;
