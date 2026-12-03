@@ -28,6 +28,7 @@
 #include "ngi/scene.h"
 #include "ngi/statics.h"
 #include "ngi/fullpipe/mobile/arcadeinterface.h"
+#include "ngi/fullpipe/mobile/catalog.h"
 #include "ngi/fullpipe/mobile/chaptermanager.h"
 #include "ngi/fullpipe/mobile/achievements.h"
 #include "ngi/fullpipe/constants.h"
@@ -156,7 +157,8 @@ void MainMenuController::restartGame() {
 		g_ngi->_achievementsManager->cleanXml();
 	if (g_ngi->_chapterManager)
 		g_ngi->_chapterManager->cleanXml();
-	warnOnce("CCatalogManager::CleanXml: the catalog is not ported");
+	if (g_ngi->_catalogManager)
+		g_ngi->_catalogManager->cleanXml();
 	if (g_ngi->_map)
 		g_ngi->_map->cleanXml();
 	warnOnce("CHelp::CleanXml and CHintManager::CleanXml: not hooked here (ported separately)");

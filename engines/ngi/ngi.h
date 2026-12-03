@@ -110,6 +110,7 @@ class ArcadeInterface;
 class MessageQueueBuilder;
 class BitmapFont;
 class TextContainer;
+class CatalogManager;
 class ChapterManager;
 class StateManager;
 class Notebook;
@@ -337,6 +338,8 @@ public:
 	Common::ScopedPtr<StateManager> _stateManager;
 	/** CSingleton<CAchievementsManager>: the achievements and their banners (achievements.xml) */
 	Common::ScopedPtr<AchievementsManager> _achievementsManager;
+	/** CSingleton<CCatalogManager>: the characters of catalog.xml (Android) */
+	Common::ScopedPtr<CatalogManager> _catalogManager;
 	/** CNotebookController, owned by its scene (SC_NOTEBOOK) */
 	Notebook *_notebook = nullptr;
 	/** CGame +112, made when first asked for (Android) */

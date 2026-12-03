@@ -48,6 +48,7 @@
 #include "ngi/xmlnode.h"
 #include "ngi/scene.h"
 #include "ngi/statics.h"
+#include "ngi/fullpipe/mobile/catalog.h"
 #include "ngi/fullpipe/mobile/chaptermanager.h"
 #include "ngi/fullpipe/mobile/exitmanager.h"
 #include "ngi/fullpipe/mobile/notebook.h"
@@ -1978,6 +1979,8 @@ Common::Error GameLoader::loadXML(const Common::Path &projectPath, const SceneTa
 		g_ngi->_taskManager->onShow();
 		g_ngi->_tutorialManager.reset(new TutorialManager);
 		g_ngi->_tutorialManager->init("data/tutorials.xml");
+		g_ngi->_catalogManager.reset(new CatalogManager);
+		g_ngi->_catalogManager->init("data/catalog.xml");
 		// CAchievementsManager::Init (after CCatalogManager::Init): achievements.xml
 		g_ngi->_achievementsManager.reset(new AchievementsManager);
 		g_ngi->_achievementsManager->init("data/achievements.xml");
@@ -1995,7 +1998,7 @@ Common::Error GameLoader::loadXML(const Common::Path &projectPath, const SceneTa
 		g_ngi->_help.reset(new Help);
 		g_ngi->_help->init("data/help.xml");
 		g_ngi->_noActionLogger.reset(new NoActionLogger);
-		warning("STUB: the task state is not saved yet (TaskManager::syncGame is not hooked into the savegames)");
+		warning("STUB: the task and catalog state are not saved yet (their syncGame is not hooked into the savegames)");
 	}
 	width = parser.width();
 	height = parser.height();

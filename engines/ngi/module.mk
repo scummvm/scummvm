@@ -87,6 +87,7 @@ MODULE_OBJS = \
 	fullpipe/lift.o \
 	fullpipe/mobile/achievements.o \
 	fullpipe/mobile/arcadeinterface.o \
+	fullpipe/mobile/catalog.o \
 	fullpipe/mobile/chaptercontroller.o \
 	fullpipe/mobile/chaptermanager.o \
 	fullpipe/mobile/controllerhelpers.o \

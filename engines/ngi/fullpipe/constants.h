@@ -46,6 +46,13 @@ namespace NGI {
 #define ANI_SC_TUTORIAL_ARROW 11025
 #define MV_SC_TUTORIAL_ARROW 11027
 #define ANI_MARK_CATALOG 23285
+#define PIC_CATALOG_UNLOCK_1 23286
+#define PIC_CATALOG_EMPTY_AVATAR 23405
+#define ST_MARK_CATALOG 23486
+#define QU_MARK_CATALOG 23488
+#define ST_MARK_CATALOG_BACK 23506
+#define SND_CMN_078 28080
+#define SND_CMN_081 23264
 #define SND_CMN_082 23540
 #define ANI_REACT 23132
 #define ST_REACT 23133
@@ -278,6 +285,7 @@ namespace NGI {
 #define SC_HELP 10002 // Android
 #define SC_LIFT 10003 // Android
 #define SC_NOTEBOOK 10005 // Android
+#define SC_CATALOG 10008 // Android
 #define SC_CHAPTER 10006 // Android
 #define SC_TUTORIAL 11000 // Android
 #define SC_COMMON 321
