@@ -164,8 +164,7 @@ void Sc33Controller::onShow() {
 		}
 		AniObject *tumba = _scene->findAniObjectById(ANI_SC33_TUMBA, 0);
 		tumba->setStatic(ST_SC33_TUMBA_STATE1, false);
-		tumba->setPosition(Common::Point(289, 427));
-		tumba->_z = 40;
+		tumba->setOldAniPos(289, 427, 40);
 	}
 	_marginY = 200;
 	_marginX = 300;
