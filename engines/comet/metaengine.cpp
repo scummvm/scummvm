@@ -23,7 +23,12 @@
 #include "common/system.h"
 #include "common/savefile.h"
 #include "common/algorithm.h"
+#include "common/config-manager.h"
 #include "common/translation.h"
+
+#include "backends/keymapper/action.h"
+#include "backends/keymapper/keymap.h"
+#include "backends/keymapper/standard-actions.h"
 
 #include "comet/comet.h"
 #include "comet/metaengine.h"
@@ -67,6 +72,60 @@ static const ADExtraGuiOptionsMap optionsList[] = {
 
 const ADExtraGuiOptionsMap *CometMetaEngine::getAdvancedExtraGuiOptions() const {
 	return optionsList;
+}
+
+static void addKeyAction(Common::Keymap *keymap, const char *id, const Common::U32String &description,
+		const Common::KeyState &key, const char *input) {
+	Common::Action *action = new Common::Action(id, description);
+	action->setKeyEvent(key);
+	action->addDefaultInputMapping(input);
+	keymap->addAction(action);
+}
+
+Common::KeymapArray CometMetaEngine::initKeymaps(const char *target) const {
+	using namespace Common;
+
+	// The floppy does not use the mouse
+	const bool floppy = ConfMan.get("extra", target) == "Floppy";
+	const bool museum = ConfMan.get("gameid", target) == "musee";
+
+	Keymap *keymap = new Keymap(Keymap::kKeymapTypeGame, "comet-default", _("Default keymappings"));
+	// Ctrl+letter has its own meaning, it must not count as the letter
+	keymap->setPartialMatchAllowed(false);
+
+	if (!floppy) {
+		Action *action = new Action(kStandardActionLeftClick, _("Walk / Select"));
+		action->setLeftClickEvent();
+		action->addDefaultInputMapping("MOUSE_LEFT");
+		keymap->addAction(action);
+
+		action = new Action(kStandardActionRightClick, _("Verb bar / Back"));
+		action->setRightClickEvent();
+		action->addDefaultInputMapping("MOUSE_RIGHT");
+		keymap->addAction(action);
+	}
+
+	addKeyAction(keymap, "CONFIRM", _("Confirm / Skip text"), KeyState(KEYCODE_RETURN, ASCII_RETURN), "RETURN");
+	addKeyAction(keymap, "ESCAPE", _("Cancel"), KeyState(KEYCODE_ESCAPE, ASCII_ESCAPE), "ESCAPE");
+	addKeyAction(keymap, "COMMANDS", _("Verb bar"), KeyState(KEYCODE_TAB, ASCII_TAB), "TAB");
+	addKeyAction(keymap, kStandardActionMoveUp, _("Up"), KeyState(KEYCODE_UP), "UP");
+	addKeyAction(keymap, kStandardActionMoveDown, _("Down"), KeyState(KEYCODE_DOWN), "DOWN");
+	addKeyAction(keymap, kStandardActionMoveLeft, _("Left"), KeyState(KEYCODE_LEFT), "LEFT");
+	addKeyAction(keymap, kStandardActionMoveRight, _("Right"), KeyState(KEYCODE_RIGHT), "RIGHT");
+
+	addKeyAction(keymap, "TALK", _("Talk"), KeyState(KEYCODE_t, 't'), "t");
+	addKeyAction(keymap, "GET", _("Take"), KeyState(KEYCODE_g, 'g'), "g");
+	addKeyAction(keymap, "LOOK", _("Look"), KeyState(KEYCODE_l, 'l'), "l");
+	addKeyAction(keymap, "MENU", _("Game menu"), KeyState(KEYCODE_d, 'd'), "d");
+	addKeyAction(keymap, "PAUSE", _("Pause"), KeyState(KEYCODE_p, 'p'), "p");
+	if (!museum) {
+		addKeyAction(keymap, "INVENTORY", _("Inventory"), KeyState(KEYCODE_o, 'o'), "o");
+		addKeyAction(keymap, "USE", _("Use item"), KeyState(KEYCODE_u, 'u'), "u");
+		addKeyAction(keymap, "MAP", _("Map"), KeyState(KEYCODE_m, 'm'), "m");
+		addKeyAction(keymap, "JOURNAL", _("Journal"), KeyState(KEYCODE_i, 'i'), "i");
+	}
+
+	return Keymap::arrayOf(keymap);
 }
 
 const char *CometMetaEngine::getName() const {
