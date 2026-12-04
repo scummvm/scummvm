@@ -495,6 +495,9 @@ void ZoombiniPuzzleLilly::createToadRunners() {
 		if (!_runnerFeatures[runnerIdx])
 			continue;
 
+		// Keep active Toad sounds in the priority queue when later movement cues arrive.
+		_runnerFeatures[runnerIdx]->setScriptSoundPolicy(ZmbFeature::ScriptSoundPolicy::kPriorityQueue);
+
 		// Bank idle, animating.
 		loadScrbOntoFeature(_runnerFeatures[runnerIdx], kResScrb10043_EntryBase + toadRunnerIdx);
 		// POS_DELTA anchor: bank position == authored SCRB anchor -> delta ~0.

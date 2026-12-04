@@ -4140,7 +4140,7 @@ void ZoombiniPage::genericButton_selectShapes(ZmbFeature *feature, Common::Array
 			uint32 elapsedFrames = _currentFrameCounter - bs._animationStartFrame;
 			if (elapsedFrames < bs._animationFrameCount) {
 				// TLC v2 hover redraw remains visually dominant while a button press is active.
-				disableNormalHotspot = !hoverMasksPress && (elapsedFrames < bs._animationFrameCount - 1);
+				disableNormalHotspot = !hoverMasksPress && (bs._holdPressUntilAction || elapsedFrames < bs._animationFrameCount - 1);
 			} else {
 				bs._animationStartFrame = 0;
 				bs._firePostAnimationEvent = true;
@@ -4618,7 +4618,12 @@ void ZoombiniPage::ButtonState::press(MohawkEngine_Zoombini *vm, ZmbFeature *fea
 		error("page: button press requires a feature");
 		return;
 	}
-	animate(frameCounter);
+	uint32 pressFrame;
+	if (_holdPressUntilAction)
+		pressFrame = vm->getAnimationFrameCounter(vm->getTotalPlayTime());
+	else
+		pressFrame = frameCounter;
+	animate(pressFrame);
 	feature->requestVisualRematerialization();
 	if (!_pressSoundId.hasId())
 		return;

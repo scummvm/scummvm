@@ -327,12 +327,15 @@ void ZoombiniInteractive::setSecondGoButton(const Common::Rect &rect, uint16 sha
 }
 
 void ZoombiniInteractive::setMapButton(const Common::Rect &rect, uint16 shapeNormalId, uint16 shapePressedId) {
+	static constexpr uint32 kMapButtonDwellTicks = 2;
+
 	_mapButtonRect = rect;
 	_mapButtonShapeNormalId = shapeNormalId;
 	_mapButtonShapePressedId = shapePressedId;
 
 	ZmbResource soundResId(ZmbResource::kSystem, kSysResSound0999_ButtonSFX);
 	ButtonState mapButtonState = ButtonState(soundResId, kHotspotMapButtonNormal, kHotspotMapButtonPressed, shapeNormalId, shapePressedId);
+	mapButtonState.setPressDwell(kMapButtonDwellTicks);
 	mapButtonState._queuePressSound = true;
 	_goMapButtonStateMap[kThreeButtons_Map] = mapButtonState;
 	_threeButtonRectMap[kThreeButtons_Map] = rect;

@@ -1654,6 +1654,8 @@ protected:
 		bool _drawEnabled = false;
 		/** Whether the press sound competes in the script sound queue. */
 		bool _queuePressSound = false;
+		/** Whether to measure the full pressed-state dwell from the input tick. */
+		bool _holdPressUntilAction = false;
 		/** Localized text key rendered over the button. */
 		ZoombiniText::Key _textKey = ZoombiniText::kNone;
 		/** Normal and pressed hotspot IDs. */
@@ -1706,6 +1708,11 @@ protected:
 				return false;
 			_isHovered = hovered;
 			return true;
+		}
+		/** Keep the pressed state for @p ticks starting at the input tick, then dispatch the action. */
+		void setPressDwell(uint32 ticks) {
+			setAnimateFrameCount(ticks);
+			_holdPressUntilAction = true;
 		}
 		/** Start the button press animation and its optional sound. */
 		void press(MohawkEngine_Zoombini *vm, ZmbFeature *feature, uint32 frameCounter);
