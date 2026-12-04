@@ -44,6 +44,8 @@
 #include "Vector2.h"
 #include "Vector3.h"
 
+namespace GK3 {
+
 class Animation;
 class GAS;
 class Model;
@@ -328,5 +330,7 @@ private:
 
     void ParseFromData(uint8_t* data, uint32_t dataLength);
 };
+
+} // namespace GK3
 
 #endif

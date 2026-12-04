@@ -37,6 +37,8 @@
 #include "gk3/Engine/Util/StringUtil.h"
 #include "Vector2.h"
 
+namespace GK3 {
+
 class Font;
 class Texture;
 class UIButton;
@@ -126,5 +128,7 @@ private:
 
     std::string ActionIdToKey(const std::string& actionId);
 };
+
+} // namespace GK3
 
 #endif

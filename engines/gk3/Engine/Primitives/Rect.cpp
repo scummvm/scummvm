@@ -25,6 +25,8 @@
 
 #include "gk3/Engine/Primitives/Rect.h"
 
+namespace GK3 {
+
 Rect::Rect(float x, float y) : x(x), y(y)
 {
 
@@ -160,3 +162,5 @@ std::ostream& operator<<(std::ostream& os, const Rect& r)
     os << "(x:" << r.x << ", y:" << r.y << ", width:" << r.width << ", height:" << r.height << ")";
     return os;
 }
+
+} // namespace GK3

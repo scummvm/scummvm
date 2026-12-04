@@ -28,6 +28,8 @@
 #include "gk3/Engine/Util/StringUtil.h"
 #include "TextWriter.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(Config, Asset, GENERATE_TYPE_ID)
 {
 
@@ -216,3 +218,5 @@ bool Config::GetKeyValue(const std::string& sectionName, const std::string& key,
     outKeyValue = keyIt->second;
     return true;
 }
+
+} // namespace GK3

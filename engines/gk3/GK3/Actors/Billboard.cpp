@@ -29,6 +29,8 @@
 #include "gk3/Engine/Rendering/MeshRenderer.h"
 #include "gk3/GK3/Scene/SceneManager.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(Billboard, Component, GENERATE_TYPE_ID)
 {
 
@@ -129,3 +131,5 @@ Vector3 Billboard::GetRotatePosition()
         return bestMeshPoint;
     }
 }
+
+} // namespace GK3

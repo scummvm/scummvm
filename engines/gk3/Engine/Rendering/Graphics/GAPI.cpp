@@ -25,4 +25,8 @@
 
 #include "gk3/Engine/Rendering/Graphics/GAPI.h"
 
+namespace GK3 {
+
 GAPI* GAPI::sCurrent = nullptr;
+
+} // namespace GK3

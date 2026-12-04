@@ -37,6 +37,8 @@
 #include "gk3/Engine/Util/Timers.h"
 #include "gk3/GK3/Actions/VerbManager.h"
 
+namespace GK3 {
+
 using namespace std;
 
 int GetScore()
@@ -329,3 +331,5 @@ int GetRandomInt(int lower, int upper)
     return Random::Range(lower, upper + 1);
 }
 RegFunc2(GetRandomInt, int, int, int, IMMEDIATE, REL_FUNC);
+
+} // namespace GK3

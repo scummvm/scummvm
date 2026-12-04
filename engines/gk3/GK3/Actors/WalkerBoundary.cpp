@@ -35,6 +35,8 @@
 #include "gk3/Engine/Rendering/Texture.h"
 #include "gk3/GK3/Actors/Walker.h"
 
+namespace GK3 {
+
 namespace
 {
     void MoveToward(Vector2& current, const Vector2& end)
@@ -905,3 +907,5 @@ bool WalkerBoundary::FindPathAStar(const Vector2& start, const Vector2& goal, st
     // We found a path! Noice.
     return true;
 }
+
+} // namespace GK3

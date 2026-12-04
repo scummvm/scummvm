@@ -30,6 +30,8 @@
 
 #include <cstdint>
 
+namespace GK3 {
+
 class BinaryReader;
 class BinaryWriter;
 
@@ -69,5 +71,7 @@ namespace PNG
     CodecResult Decode(uint8_t* pngData, uint32_t pngDataLength, ImageData& result);
     CodecResult Decode(BinaryReader& reader, ImageData& result);
 }
+
+} // namespace GK3
 
 #endif

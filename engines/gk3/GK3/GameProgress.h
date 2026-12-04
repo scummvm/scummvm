@@ -38,6 +38,8 @@
 #include "gk3/Engine/Util/StringUtil.h"
 #include "gk3/GK3/Timeblock.h"
 
+namespace GK3 {
+
 class GameProgress
 {
 public:
@@ -135,5 +137,7 @@ private:
 };
 
 extern GameProgress gGameProgress;
+
+} // namespace GK3
 
 #endif

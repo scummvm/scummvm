@@ -32,6 +32,8 @@
 
 #include "gk3/GK3/Layers/LayerManager.h"
 
+namespace GK3 {
+
 class PauseScreen : public Actor
 {
 public:
@@ -50,5 +52,7 @@ private:
     // This is a very short timer, just to avoid dismissing the screen on the same frame you show it.
     float mInputDelayTimer = 0.0f;
 };
+
+} // namespace GK3
 
 #endif

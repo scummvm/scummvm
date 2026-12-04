@@ -40,6 +40,9 @@
 /*static*/ int CaptionsOverlay::sCaptionsEnabled = -1;
 
 /*static*/ bool CaptionsOverlay::CaptionsEnabled()
+
+namespace GK3 {
+
 {
     if(sCaptionsEnabled == -1)
     {
@@ -252,3 +255,5 @@ void CaptionsOverlay::RefreshLayout()
         yPos += mActiveCaptions[i].backing->GetRectTransform()->GetRect().GetSize().y;
     }
 }
+
+} // namespace GK3

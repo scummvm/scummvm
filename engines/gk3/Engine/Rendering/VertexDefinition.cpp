@@ -25,6 +25,8 @@
 
 #include "gk3/Engine/Rendering/VertexDefinition.h"
 
+namespace GK3 {
+
 const char* gAttributeNames[] = {
     "vPos",
     "vNormal",
@@ -119,3 +121,5 @@ int VertexDefinition::CalculateAttributeOffset(int index, int vertexCount) const
     }
     return offset;
 }
+
+} // namespace GK3

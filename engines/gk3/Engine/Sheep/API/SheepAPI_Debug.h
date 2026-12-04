@@ -30,6 +30,8 @@
 
 #include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
+namespace GK3 {
+
 int GetDebugFlag(const std::string& flagName);
 shpvoid SetDebugFlag(const std::string& flagName);
 shpvoid ClearDebugFlag(const std::string& flagName);
@@ -106,5 +108,7 @@ shpvoid ViewportInspectCameraGizmoX(const std::string& cameraName, int xPercent,
                                     int yPercent, int widthPercent, int heightPercent); // DEV
 
 // MISC
+
+} // namespace GK3
 
 #endif

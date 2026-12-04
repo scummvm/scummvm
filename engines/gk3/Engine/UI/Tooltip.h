@@ -33,6 +33,8 @@
 
 #include "Vector4.h"
 
+namespace GK3 {
+
 class Font;
 class RectTransform;
 class UILabel;
@@ -80,5 +82,7 @@ private:
     // If the mouse is no longer hovering this widget, the tooltip hides itself.
     UIWidget* mHoverWidget = nullptr;
 };
+
+} // namespace GK3
 
 #endif

@@ -40,6 +40,8 @@
 #include <string>
 #include <vector>
 
+namespace GK3 {
+
 class Mesh;
 
 class Model : public Asset
@@ -66,5 +68,7 @@ private:
 
     void ParseFromData(uint8_t* data, uint32_t dataLength);
 };
+
+} // namespace GK3
 
 #endif

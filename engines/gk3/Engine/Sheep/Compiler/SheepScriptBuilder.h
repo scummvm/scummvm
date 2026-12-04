@@ -37,6 +37,8 @@
 #include "gk3/Engine/Sheep/Compiler/sheep.tab.h"
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 class SheepCompiler;
 
 // A "location" in a Sheep script (i.e. line/column numbers).
@@ -185,5 +187,7 @@ private:
     void LogWarning(const Location& loc, const std::string& message);
     void LogError(const Location& loc, const std::string& message);
 };
+
+} // namespace GK3
 
 #endif

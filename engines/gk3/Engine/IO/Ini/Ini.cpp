@@ -27,6 +27,8 @@
 
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 float IniKeyValue::GetValueAsFloat() const
 {
     return StringUtil::ToFloat(value);
@@ -117,3 +119,5 @@ std::unordered_map<std::string, IniKeyValue> IniSection::GetAsMap() const
     }
     return map;
 }
+
+} // namespace GK3

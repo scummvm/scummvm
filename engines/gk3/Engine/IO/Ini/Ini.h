@@ -38,6 +38,8 @@
 #include "Vector3.h"
 #include "Vector4.h"
 
+namespace GK3 {
+
 // A single key value pair in the INI file. Syntax is "key = value".
 struct IniKeyValue
 {
@@ -71,5 +73,7 @@ struct IniSection
 
     std::unordered_map<std::string, IniKeyValue> GetAsMap() const;
 };
+
+} // namespace GK3
 
 #endif

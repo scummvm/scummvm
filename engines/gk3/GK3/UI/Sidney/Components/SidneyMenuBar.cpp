@@ -40,6 +40,8 @@
 #include "gk3/Engine/UI/UILabel.h"
 #include "gk3/Engine/UI/UIUtil.h"
 
+namespace GK3 {
+
 void SidneyMenuBar::Init(Actor* parent, const std::string& label)
 {
     // Cache frequently used assets.
@@ -325,3 +327,5 @@ void SidneyMenuBar::ClearDropdownChoices(size_t dropdownIndex)
     mDropdowns[dropdownIndex].options.clear();
     mDropdowns[dropdownIndex].nextChoiceYPos = 0.0f;
 }
+
+} // namespace GK3

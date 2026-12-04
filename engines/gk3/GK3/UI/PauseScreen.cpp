@@ -31,6 +31,8 @@
 #include "gk3/Engine/UI/UIImage.h"
 #include "gk3/Engine/UI/UIUtil.h"
 
+namespace GK3 {
+
 PauseScreen::PauseScreen() : Actor("PauseScreen", TransformType::RectTransform),
     mLayer("PauseLayer")
 {
@@ -82,3 +84,5 @@ void PauseScreen::OnUpdate(float deltaTime)
         Hide();
     }
 }
+
+} // namespace GK3

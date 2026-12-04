@@ -30,6 +30,8 @@
 
 #include <string>
 
+namespace GK3 {
+
 struct DataDirectory
 {
     // The relative path to this directory.
@@ -46,5 +48,7 @@ namespace DataHelper
 {
     bool GetDataDirectoryToUse(DataDirectory& dataDirectory);
 }
+
+} // namespace GK3
 
 #endif

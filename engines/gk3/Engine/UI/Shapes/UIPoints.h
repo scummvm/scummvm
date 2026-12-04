@@ -34,6 +34,8 @@
 
 #include "Vector2.h"
 
+namespace GK3 {
+
 class UIPoints : public UIShapes<Vector2>
 {
     TYPEINFO_SUB(UIPoints, UIShapes<Vector2>);
@@ -47,5 +49,7 @@ protected:
 
 private:
 };
+
+} // namespace GK3
 
 #endif

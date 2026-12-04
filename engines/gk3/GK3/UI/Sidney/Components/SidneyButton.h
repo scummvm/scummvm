@@ -40,6 +40,8 @@
 
 #include "gk3/Engine/UI/UILabel.h"
 
+namespace GK3 {
+
 class Audio;
 class Font;
 class RectTransform;
@@ -103,5 +105,7 @@ private:
     // This is used to simulate "radio button group" style behavior.
     bool mSelected = false;
 };
+
+} // namespace GK3
 
 #endif

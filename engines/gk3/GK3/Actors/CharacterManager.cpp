@@ -35,6 +35,8 @@
 #include "gk3/Engine/Assets/TextAsset.h"
 #include "gk3/Engine/Rendering/Texture.h"
 
+namespace GK3 {
+
 CharacterManager gCharacterManager;
 
 void CharacterManager::Init()
@@ -431,3 +433,5 @@ bool CharacterManager::IsValidName(const std::string& name)
     }
     return true;
 }
+
+} // namespace GK3

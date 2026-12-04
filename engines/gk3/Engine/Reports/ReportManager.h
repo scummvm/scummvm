@@ -36,6 +36,8 @@
 #include "gk3/Engine/Reports/ReportStream.h"
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 class ReportManager
 {
 public:
@@ -74,5 +76,7 @@ extern ReportManager gReportManager;
 #define LOG_WARNING(x, ...) gReportManager.Logf("Warning", x, ##__VA_ARGS__)
 #define LOG_ERROR(x, ...) gReportManager.Logf("Error", x, ##__VA_ARGS__)
 #define LOG_FATAL(x, ...) gReportManager.Logf("Fatal", x, ##__VA_ARGS__)
+
+} // namespace GK3
 
 #endif

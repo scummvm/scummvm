@@ -38,6 +38,8 @@
 
 #include "Vector3.h"
 
+namespace GK3 {
+
 class PlayingSoundHandle
 {
 public:
@@ -69,5 +71,7 @@ private:
     // The frame this sound started on.
     uint32_t mStartFrame = 0;
 };
+
+} // namespace GK3
 
 #endif

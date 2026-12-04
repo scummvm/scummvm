@@ -36,6 +36,8 @@
 
 #define LOG_BARN(x, ...) gReportManager.Logf("BarnFileMgr", x, ##__VA_ARGS__)
 
+namespace GK3 {
+
 BarnFile::BarnFile(const std::string& filePath) :
     mName(filePath),
     mReader(filePath.c_str())
@@ -387,3 +389,5 @@ void BarnFile::ForEachAsset(const std::function<void(const std::string&)>& callb
         }
     }
 }
+
+} // namespace GK3

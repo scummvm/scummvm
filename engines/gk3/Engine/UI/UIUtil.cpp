@@ -32,6 +32,8 @@
 #include "gk3/Engine/UI/UIImage.h"
 #include "gk3/Engine/Rendering/Window.h"
 
+namespace GK3 {
+
 UICanvas* UI::AddCanvas(Actor* actor, int canvasOrder, const Color32& color)
 {
     // Add canvas.
@@ -103,3 +105,5 @@ float UI::GetScaleFactor(float minimumUIScaleHeight, bool usePixelPerfectScaling
     }
     return scaleFactor;
 }
+
+} // namespace GK3

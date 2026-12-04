@@ -40,6 +40,8 @@
 #include "StreamLockGuard.h"
 #include "gk3/Engine/Platform/SystemUtil.h"
 
+namespace GK3 {
+
 ReportStream::ReportStream(const std::string& name) :
     mName(name),
     mFilePath(name + ".log")
@@ -288,3 +290,5 @@ std::string ReportStream::BuildOutputString(const std::string& content) const
     }
     return outputStr.str();
 }
+
+} // namespace GK3

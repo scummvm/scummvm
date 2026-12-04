@@ -36,6 +36,8 @@
 #include <functional>
 #include <vector>
 
+namespace GK3 {
+
 class Animation;
 class VertexAnimation;
 class MeshRenderer;
@@ -119,5 +121,7 @@ private:
 
     void ExecuteFrame(int animIndex, int frameNumber);
 };
+
+} // namespace GK3
 
 #endif

@@ -48,6 +48,8 @@
 
 //#define DEBUG_WALKER
 
+namespace GK3 {
+
 TYPEINFO_INIT(Walker, Component, 7)
 {
     TYPEINFO_VAR(Walker, VariableType::Float, mCurrentWalkActionTimer);
@@ -1359,3 +1361,5 @@ void Walker::OutputWalkerPlan()
     }
     #endif
 }
+
+} // namespace GK3

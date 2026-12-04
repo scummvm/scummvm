@@ -36,6 +36,8 @@
 
 //#define DEBUG_OUTPUT
 
+namespace GK3 {
+
 VertexAnimationPose* VertexAnimationPose::GetForFrame(int frame)
 {
     VertexAnimationPose* pose = this;
@@ -807,3 +809,5 @@ float VertexAnimation::DecompressFloatFromUShort(unsigned short val)
     float frac = static_cast<float>(val & 0x00FF) / 256.0f;
     return sign * (whole + frac);
 }
+
+} // namespace GK3

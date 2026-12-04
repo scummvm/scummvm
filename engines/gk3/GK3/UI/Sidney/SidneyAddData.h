@@ -30,6 +30,8 @@
 
 #include "Vector2.h"
 
+namespace GK3 {
+
 class Actor;
 class Font;
 class Sidney;
@@ -79,5 +81,7 @@ private:
     const Vector2 kMinMaxTypeInterval = Vector2(0.2f, 0.5f);
     float mTextToTypeTimer = 0.0f;
 };
+
+} // namespace GK3
 
 #endif

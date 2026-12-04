@@ -35,6 +35,8 @@
 #include "Vector3.h"
 #include "gk3/Engine/Rendering/VertexArray.h"
 
+namespace GK3 {
+
 class Ray;
 
 enum class RenderMode
@@ -115,5 +117,7 @@ private:
     // A color/tint applied to the entire submesh.
     Color32 mColor = Color32::White;
 };
+
+} // namespace GK3
 
 #endif

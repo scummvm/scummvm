@@ -34,6 +34,8 @@
 #include "gk3/Engine/UI/TextLayout.h" // HorizontalAlignment
 #include "Vector2.h"
 
+namespace GK3 {
+
 class Actor;
 class PersistState;
 class Sidney;
@@ -210,5 +212,7 @@ private:
 
     void AnalyzeMap_FixOldSaveGames();
 };
+
+} // namespace GK3
 
 #endif

@@ -37,6 +37,8 @@
 #include "gk3/Engine/Rendering/ShaderCache.h"
 #include "gk3/Engine/Rendering/Texture.h"
 
+namespace GK3 {
+
 namespace
 {
     const float kSkyboxSize = 20.0f;
@@ -362,3 +364,5 @@ void Skybox::CreateMeshAndCubemap()
         mCubemapHandle = GAPI::Get()->CreateCubemap(params);
     }
 }
+
+} // namespace GK3

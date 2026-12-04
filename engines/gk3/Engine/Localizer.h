@@ -36,6 +36,8 @@
 #include "gk3/Engine/Reports/ReportManager.h"
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 class TextAsset;
 
 class Localizer
@@ -76,5 +78,7 @@ T* Localizer::LoadLocalizedAsset(const std::string& name, AssetScope scope, cons
 
 // It's possible to create many Localizer instances, but there is also one "main" localizer.
 extern Localizer gLocalizer;
+
+} // namespace GK3
 
 #endif

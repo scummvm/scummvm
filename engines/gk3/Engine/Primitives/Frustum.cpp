@@ -27,6 +27,8 @@
 
 #include "Matrix4.h"
 
+namespace GK3 {
+
 Frustum::Frustum(const Matrix4& matrix)
 {
     // Usually, a frustum is generated from a matrix (passed in).
@@ -116,3 +118,5 @@ Vector3 Frustum::GetClosestPoint(const Vector3& point) const
     return closestPlane->GetClosestPoint(point);
 }
 */
+
+} // namespace GK3

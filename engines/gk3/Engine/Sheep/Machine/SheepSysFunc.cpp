@@ -30,6 +30,8 @@
 #include "gk3/Engine/Sheep/SheepManager.h"
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 SysFuncs& GetSysFuncs()
 {
     // Since Sheep APIs are now defined across compilation units, global variable init order is undefined.
@@ -223,3 +225,5 @@ std::function<void()> AddWait()
     }
     return nullptr;
 }
+
+} // namespace GK3

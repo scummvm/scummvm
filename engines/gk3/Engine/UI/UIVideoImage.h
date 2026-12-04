@@ -33,6 +33,8 @@
 #include <functional>
 #include <string>
 
+namespace GK3 {
+
 class Texture;
 struct VideoState;
 
@@ -63,5 +65,7 @@ private:
 
     void EndVideoPlayback();
 };
+
+} // namespace GK3
 
 #endif

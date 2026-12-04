@@ -52,6 +52,8 @@
 //#define DEBUG_WEB_PAGES
 //#define LOG_HTML_WARNINGS
 
+namespace GK3 {
+
 namespace
 {
     const float kWebpageWidth = 520.0f;
@@ -1452,3 +1454,5 @@ void SidneySearch::OnForwardButtonPressed()
     ShowWebPage(mHistory[mHistoryIndex]);
     RefreshHistoryButtons();
 }
+
+} // namespace GK3

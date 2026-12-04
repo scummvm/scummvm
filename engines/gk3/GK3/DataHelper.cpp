@@ -34,6 +34,8 @@
 #include "gk3/Engine/Util/StringUtil.h"
 #include "gk3/Engine/Assets/TextAsset.h"
 
+namespace GK3 {
+
 namespace
 {
     // All data directories that have been detected.
@@ -275,3 +277,5 @@ bool DataHelper::GetDataDirectoryToUse(DataDirectory& dataDirectory)
     // Wow, couldn't find anything.
     return false;
 }
+
+} // namespace GK3

@@ -29,6 +29,7 @@
 #ifndef GK3_ENGINE_TOOLS_MAINMENUTOOL_H
 #define GK3_ENGINE_TOOLS_MAINMENUTOOL_H
 
+namespace GK3 {
 
 class MainMenuTool
 {
@@ -43,5 +44,7 @@ public:
 
     void Render();
 };
+
+} // namespace GK3
 
 #endif

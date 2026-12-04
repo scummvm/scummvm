@@ -40,6 +40,8 @@
 #include "gk3/GK3/Actions/ActionManager.h"
 #include "gk3/GK3/Actions/NVC.h"
 
+namespace GK3 {
+
 struct VerbIcon;
 class RectTransform;
 class UIButton;
@@ -113,5 +115,7 @@ private:
 
     void OnCancelButtonPressed();
 };
+
+} // namespace GK3
 
 #endif

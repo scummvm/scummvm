@@ -31,6 +31,8 @@
 
 #include "gk3/GK3/Layers/LayerManager.h"
 
+namespace GK3 {
+
 class Scene;
 
 class SceneLayer : public Layer
@@ -46,5 +48,7 @@ protected:
 private:
     Scene* mScene = nullptr;
 };
+
+} // namespace GK3
 
 #endif

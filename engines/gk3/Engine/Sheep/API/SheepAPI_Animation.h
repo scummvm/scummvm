@@ -30,6 +30,8 @@
 
 #include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
+namespace GK3 {
+
 // ANIMATION SETTINGS
 shpvoid EnableInterpolation(); // DEV
 shpvoid DisableInterpolation(); // DEV
@@ -51,5 +53,7 @@ shpvoid AnimEvent(const std::string& eventType, const std::string& eventData); /
 shpvoid StartMorphAnimation(const std::string& animationName, int animStartFrame, int morphFrames); // WAIT
 shpvoid StopMorphAnimation(const std::string& animationName);
 shpvoid StopAllMorphAnimations(); // DEV
+
+} // namespace GK3
 
 #endif

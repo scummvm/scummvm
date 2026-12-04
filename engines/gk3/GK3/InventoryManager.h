@@ -41,6 +41,8 @@
 #include "gk3/Engine/Persistence/PersistState.h"
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 class InventoryScreen;
 class InventoryInspectScreen;
 class Texture;
@@ -125,5 +127,7 @@ private:
 };
 
 extern InventoryManager gInventoryManager;
+
+} // namespace GK3
 
 #endif

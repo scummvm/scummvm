@@ -54,6 +54,8 @@
 #include "gk3/Engine/UI/UIUtil.h"
 #include "gk3/Engine/Rendering/Window.h"
 
+namespace GK3 {
+
 namespace
 {
     UIButton* CreateButton(std::unordered_map<std::string, IniKeyValue>& config, const std::string& buttonId, Actor* parent, bool setSprites = true)
@@ -930,3 +932,5 @@ void OptionBar::OnGameOptionsButtonPressed(UIButton* button)
     mCameraGlideToggle->SetValue(GameCamera::IsCameraGlideEnabled());
     mCaptionsToggle->SetValue(CaptionsOverlay::CaptionsEnabled());
 }
+
+} // namespace GK3

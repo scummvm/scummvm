@@ -34,6 +34,8 @@
 #include "gk3/Engine/Assets/Asset.h"
 #include "gk3/Engine/Rendering/Window.h"
 
+namespace GK3 {
+
 class BSP;
 class Camera;
 class MeshRenderer;
@@ -94,5 +96,7 @@ private:
 };
 
 extern Renderer gRenderer;
+
+} // namespace GK3
 
 #endif

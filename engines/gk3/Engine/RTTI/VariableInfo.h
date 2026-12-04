@@ -34,6 +34,8 @@
 
 #include "PtrMath.h"
 
+namespace GK3 {
+
 class GTypeInfo;
 
 enum class VariableType
@@ -80,5 +82,7 @@ private:
     // This variable's offset from the base address of an object instance.
     size_t mOffset = 0;
 };
+
+} // namespace GK3
 
 #endif

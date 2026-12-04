@@ -33,6 +33,8 @@
 
 #include <functional>
 
+namespace GK3 {
+
 class Texture;
 
 class UIToggle : public UIButton
@@ -61,5 +63,7 @@ private:
 
     void OnPressed();
 };
+
+} // namespace GK3
 
 #endif

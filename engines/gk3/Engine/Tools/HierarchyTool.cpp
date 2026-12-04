@@ -34,6 +34,8 @@
 #include "gk3/Engine/Tools/InspectorUtil.h"
 #include "gk3/GK3/Scene/SceneManager.h"
 
+namespace GK3 {
+
 void HierarchyTool::Render(bool& toolActive)
 {
     if(!toolActive) { return; }
@@ -213,3 +215,5 @@ const char* HierarchyTool::GetBestTypeLabelForActor(Actor* actor)
     // Just use the actor's type name, worst case.
     return name;
 }
+
+} // namespace GK3

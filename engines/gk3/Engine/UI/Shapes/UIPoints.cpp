@@ -29,6 +29,8 @@
 #include "gk3/Engine/Rendering/Mesh.h"
 #include "gk3/Engine/Rendering/ShaderCache.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(UIPoints, UIShapes<Vector2>, 24)
 {
 
@@ -77,3 +79,5 @@ void UIPoints::GenerateMesh(const std::vector<Vector2>& shapes, Mesh* mesh)
     // Render it in "points" mode, since this is a set of points!
     submesh->SetRenderMode(RenderMode::Points);
 }
+
+} // namespace GK3

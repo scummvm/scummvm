@@ -35,6 +35,8 @@
 #include "gk3/GK3/Scene/SceneInitFile.h"
 #include "gk3/GK3/Scene/SceneManager.h"
 
+namespace GK3 {
+
 using namespace std;
 
 shpvoid Blink(const std::string& actorName)
@@ -540,3 +542,5 @@ shpvoid StopPropFidget(const std::string& modelName)
     return 0;
 }
 RegFunc1(StopPropFidget, void, string, WAITABLE, REL_FUNC);
+
+} // namespace GK3

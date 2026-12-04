@@ -34,6 +34,8 @@
 #include "gk3/Engine/Sheep/Compiler/SheepScriptBuilder.h"
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 SheepScript* SheepCompiler::CompileToAsset(const char* filePath)
 {
     assert(filePath != nullptr);
@@ -115,3 +117,5 @@ void SheepCompiler::Error(SheepScriptBuilder* builder, const Sheep::location& lo
                                                message.c_str());
     gReportManager.Log("SheepCompilerError", reportMsg);
 }
+
+} // namespace GK3

@@ -35,6 +35,8 @@
 #include "gk3/Engine/Util/Value.h"
 #include "gk3/Engine/Rendering/VertexDefinition.h"
 
+namespace GK3 {
+
 enum class MeshUsage
 {
     Static,
@@ -121,5 +123,7 @@ T* MeshDefinition::GetVertexData(const VertexAttribute& attribute) const
     }
     return nullptr;
 }
+
+} // namespace GK3
 
 #endif

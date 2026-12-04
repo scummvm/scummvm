@@ -28,6 +28,8 @@
 #include "gk3/GK3/Actions/ActionManager.h"
 #include "gk3/GK3/VideoHelper.h"
 
+namespace GK3 {
+
 using namespace std;
 
 shpvoid PlayFullScreenMovie(const std::string& movieName)
@@ -61,3 +63,5 @@ shpvoid PlayMovie(const std::string& movieName)
     return 0;
 }
 RegFunc1(PlayMovie, void, string, WAITABLE, REL_FUNC);
+
+} // namespace GK3

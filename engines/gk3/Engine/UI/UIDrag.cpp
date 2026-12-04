@@ -28,6 +28,8 @@
 #include "gk3/Engine/UI/CursorManager.h"
 #include "gk3/Engine/Input/InputManager.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(UIDrag, UIWidget, 18)
 {
 
@@ -150,3 +152,5 @@ void UIDrag::UpdateCursor() const
         gCursorManager.UseDefaultCursor();
     }
 }
+
+} // namespace GK3

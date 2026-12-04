@@ -43,6 +43,8 @@
 #include "gk3/Engine/UI/UIScrollRect.h"
 #include "gk3/Engine/UI/UIUtil.h"
 
+namespace GK3 {
+
 void SidneyFiles::Init(Sidney* parent)
 {
     // Build directory structure.
@@ -546,3 +548,5 @@ SidneyFiles::FileListButton& SidneyFiles::FileListWindow::GetFileListButton()
     ++mButtonIndex;
     return mButtons[idx];
 }
+
+} // namespace GK3

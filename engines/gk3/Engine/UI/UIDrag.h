@@ -33,6 +33,8 @@
 #include "gk3/Engine/Primitives/Rect.h"
 #include "Vector2.h"
 
+namespace GK3 {
+
 class UIDrag : public UIWidget
 {
     TYPEINFO_SUB(UIDrag, UIWidget);
@@ -76,5 +78,7 @@ private:
 
     void UpdateCursor() const;
 };
+
+} // namespace GK3
 
 #endif

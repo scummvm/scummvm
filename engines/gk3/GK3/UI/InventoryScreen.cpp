@@ -40,6 +40,8 @@
 #include "gk3/Engine/UI/UIUtil.h"
 #include "gk3/Engine/Rendering/Window.h"
 
+namespace GK3 {
+
 InventoryScreen::InventoryScreen() : Actor("InventoryScreen", TransformType::RectTransform),
     mLayer("InventoryLayer")
 {
@@ -347,3 +349,5 @@ void InventoryScreen::OnScrollbarValueChanged(float value)
         RefreshLayout();
     }
 }
+
+} // namespace GK3

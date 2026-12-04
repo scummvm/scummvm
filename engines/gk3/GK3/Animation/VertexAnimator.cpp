@@ -32,6 +32,8 @@
 #include "gk3/Engine/Rendering/MeshRenderer.h"
 #include "gk3/GK3/Animation/VertexAnimation.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(VertexAnimator, Component, 10)
 {
 
@@ -189,3 +191,5 @@ void VertexAnimator::TakeSample(VertexAnimation* animation, float time)
         }
     }
 }
+
+} // namespace GK3

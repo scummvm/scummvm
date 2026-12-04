@@ -34,6 +34,8 @@
 #include "gk3/Engine/Util/FlagSet.h"
 #include "Matrix4.h"
 
+namespace GK3 {
+
 class AABB;
 class Mesh;
 class Plane;
@@ -106,5 +108,7 @@ private:
     static bool sRenderSubmeshLocalAxes;
     static bool sRenderRectTransformRects;
 };
+
+} // namespace GK3
 
 #endif

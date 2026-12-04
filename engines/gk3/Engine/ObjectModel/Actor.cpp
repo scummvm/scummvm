@@ -30,6 +30,8 @@
 #include "gk3/Engine/ObjectModel/RectTransform.h"
 #include "gk3/GK3/Scene/SceneManager.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(Actor, NoBaseClass, 30)
 {
     TYPEINFO_VAR(Actor, VariableType::String, mName);
@@ -209,3 +211,5 @@ bool Actor::IsDestroyOnLoad() const
     }
     return mIsDestroyOnLoad;
 }
+
+} // namespace GK3

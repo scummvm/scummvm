@@ -36,6 +36,8 @@
 #include "gk3/Engine/ObjectModel/Transform.h"
 #include "Vector3.h"
 
+namespace GK3 {
+
 // As a rule, all all Actors must have a Transform.
 // This allows specifying which type to construct with.
 enum class TransformType
@@ -211,5 +213,7 @@ template<class T> void Actor::GetComponents(std::vector<T*>& outComponents, bool
         }
     }
 }
+
+} // namespace GK3
 
 #endif

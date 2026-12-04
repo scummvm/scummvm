@@ -30,6 +30,9 @@
 /*static*/ Heading Heading::None = Heading();
 
 /*static*/ Heading Heading::FromRadians(float radians)
+
+namespace GK3 {
+
 {
     Heading heading;
     heading.SetRadians(radians);
@@ -87,3 +90,5 @@ std::ostream& operator<<(std::ostream& os, const Heading& h)
     os << h.ToString();
     return os;
 }
+
+} // namespace GK3

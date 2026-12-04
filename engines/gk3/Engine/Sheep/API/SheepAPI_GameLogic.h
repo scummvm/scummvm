@@ -31,6 +31,8 @@
 
 #include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
+namespace GK3 {
+
 // SCORING
 int GetScore();
 shpvoid IncreaseScore(int value);
@@ -84,5 +86,7 @@ shpvoid SetTimeMultiplier(float multiplier);
 
 float GetRandomFloat(float lower, float upper);
 int GetRandomInt(int lower, int upper);
+
+} // namespace GK3
 
 #endif

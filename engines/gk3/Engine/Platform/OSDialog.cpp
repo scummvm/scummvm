@@ -30,6 +30,8 @@
 #include "BuildEnv.h"
 #include "gk3/Engine/Util/Log.h"
 
+namespace GK3 {
+
 namespace
 {
     Uint32 MessageBoxTypeToSDLFlag(OSDialogType type)
@@ -97,3 +99,5 @@ bool OSDialog::YesNo(OSDialogType type, const std::string& title, const std::str
     }
     return buttonIdPressed == 1;
 }
+
+} // namespace GK3

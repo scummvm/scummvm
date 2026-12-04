@@ -30,6 +30,8 @@
 
 #include <string>
 
+namespace GK3 {
+
 enum class SheepValueType
 {
     Void,
@@ -124,5 +126,7 @@ struct SheepValue
         }
     }
 };
+
+} // namespace GK3
 
 #endif

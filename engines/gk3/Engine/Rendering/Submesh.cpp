@@ -29,6 +29,8 @@
 #include "Ray.h"
 #include "gk3/Engine/Reports/ReportManager.h"
 
+namespace GK3 {
+
 Submesh::Submesh(const MeshDefinition& meshDefinition) :
     mIndexes(meshDefinition.indexData),
     mVertexArray(meshDefinition)
@@ -258,3 +260,5 @@ void Submesh::SetIndexes(unsigned short* indexes)
 {
     mVertexArray.ChangeIndexData(indexes);
 }
+
+} // namespace GK3

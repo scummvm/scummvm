@@ -29,6 +29,8 @@
 
 #include "gk3/Engine/Sheep/Machine/SheepVM.h"
 
+namespace GK3 {
+
 void SheepThread::Reset()
 {
     mContext = nullptr;
@@ -83,3 +85,5 @@ void SheepThread::RemoveWait()
         mVirtualMachine->ContinueExecution(this);
     }
 }
+
+} // namespace GK3

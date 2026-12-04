@@ -35,6 +35,8 @@
 #include "Quaternion.h"
 #include "Vector3.h"
 
+namespace GK3 {
+
 class Heading
 {
 public:
@@ -67,5 +69,7 @@ private:
 };
 
 std::ostream& operator<<(std::ostream& os, const Heading& h);
+
+} // namespace GK3
 
 #endif

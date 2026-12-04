@@ -32,6 +32,8 @@
 
 #include <string>
 
+namespace GK3 {
+
 class Audio : public Asset
 {
     TYPEINFO_SUB(Audio, Asset);
@@ -57,5 +59,7 @@ private:
     // The length of the audio file, calculated from taking (data size / samples per second).
     float mDuration = 0.0f;
 };
+
+} // namespace GK3
 
 #endif

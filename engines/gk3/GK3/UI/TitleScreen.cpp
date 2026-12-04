@@ -38,6 +38,8 @@
 #include "gk3/Engine/UI/UIUtil.h"
 #include "gk3/Engine/Rendering/Window.h"
 
+namespace GK3 {
+
 namespace
 {
     UIButton* CreateButton(Component* parent, const std::string& buttonId)
@@ -217,3 +219,5 @@ void TitleScreen::RefreshUIScaling()
     mIntroButton->GetRectTransform()->SetAnchoredPosition(buttonX, buttonY);
     buttonX -= mPlayButton->GetRectTransform()->GetSize().x + distBetweenButtons;
 }
+
+} // namespace GK3

@@ -30,6 +30,8 @@
 
 #include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
+namespace GK3 {
+
 // CAMERA PROPERTIES
 shpvoid SetCameraGlide(int glide);
 int IsCameraGlideEnabled();
@@ -79,5 +81,7 @@ shpvoid InspectObject(); // WAIT
 shpvoid Uninspect(); // WAIT
 
 shpvoid InspectModelUsingAngle(const std::string& modelName, const std::string& cameraName);
+
+} // namespace GK3
 
 #endif

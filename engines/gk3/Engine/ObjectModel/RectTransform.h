@@ -34,6 +34,8 @@
 #include "gk3/Engine/Primitives/Rect.h"
 #include "Vector2.h"
 
+namespace GK3 {
+
 enum class AnchorPreset
 {
     TopLeft,
@@ -131,5 +133,7 @@ private:
     // If true, the RectTransform will only use whole numbers for the x/y local position and rect size calculations.
     bool mPixelPerfect = true;
 };
+
+} // namespace GK3
 
 #endif

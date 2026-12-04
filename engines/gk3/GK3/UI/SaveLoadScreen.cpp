@@ -44,6 +44,8 @@
 #include "gk3/Engine/UI/UITextInput.h"
 #include "gk3/Engine/UI/UIUtil.h"
 
+namespace GK3 {
+
 namespace
 {
     const float kSaveListWidth = 396.0f;
@@ -664,3 +666,5 @@ void SaveLoadScreen::OnScrollbarValueChanged(float value)
         PopulateSaveList(false);
     }
 }
+
+} // namespace GK3

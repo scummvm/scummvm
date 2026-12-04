@@ -31,6 +31,8 @@
 
 #include "gk3/Engine/ObjectModel/Component.h"
 
+namespace GK3 {
+
 class AudioListener : public Component
 {
     TYPEINFO_SUB(AudioListener, Component);
@@ -40,5 +42,7 @@ public:
 protected:
     void OnUpdate(float deltaTime) override;
 };
+
+} // namespace GK3
 
 #endif

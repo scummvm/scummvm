@@ -30,6 +30,8 @@
 #include <mutex>
 #include <string>
 
+namespace GK3 {
+
 namespace
 {
     // Helper struct just ensures fclose gets called on the log file when application exits.
@@ -95,3 +97,5 @@ void Logf(const char* format, ...)
     // Log the message.
     Log(formatBuffer.c_str());
 }
+
+} // namespace GK3

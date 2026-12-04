@@ -32,6 +32,8 @@
 
 #include "gk3/GK3/Layers/LayerManager.h"
 
+namespace GK3 {
+
 class UIButton;
 class UICanvas;
 class UIImage;
@@ -65,5 +67,7 @@ private:
     void OnRetryButtonPressed();
     void RefreshUIScaling();
 };
+
+} // namespace GK3
 
 #endif

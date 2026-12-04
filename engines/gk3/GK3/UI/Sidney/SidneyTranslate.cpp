@@ -41,6 +41,8 @@
 #include "gk3/Engine/UI/UIScrollRect.h"
 #include "gk3/Engine/UI/UIUtil.h"
 
+namespace GK3 {
+
 void SidneyTranslate::Init(Actor* parent, SidneyFiles* sidneyFiles)
 {
     mSidneyFiles = sidneyFiles;
@@ -636,3 +638,5 @@ void SidneyTranslate::PromptForMissingWord()
         }
     });
 }
+
+} // namespace GK3

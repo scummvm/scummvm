@@ -31,8 +31,11 @@
 #ifndef GK3_ENGINE_UTIL_LOG_H
 #define GK3_ENGINE_UTIL_LOG_H
 
+namespace GK3 {
 
 void Log(const char* message);
 void Logf(const char* format, ...);
+
+} // namespace GK3
 
 #endif

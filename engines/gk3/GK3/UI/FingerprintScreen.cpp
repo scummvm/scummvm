@@ -40,6 +40,8 @@
 #include "gk3/Engine/UI/UIImage.h"
 #include "gk3/Engine/UI/UIUtil.h"
 
+namespace GK3 {
+
 FingerprintScreen::FingerprintScreen() : Actor("FingerprintScreen", TransformType::RectTransform),
     mLayer("FingerprintLayer")
 {
@@ -938,3 +940,5 @@ void FingerprintScreen::OnCollectBuchelliDirtyGlass()
         Hide();
     }
 }
+
+} // namespace GK3

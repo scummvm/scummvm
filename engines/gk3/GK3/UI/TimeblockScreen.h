@@ -35,6 +35,8 @@
 #include "gk3/GK3/Layers/LayerManager.h"
 #include "gk3/Engine/Input/WaitForNoInput.h"
 
+namespace GK3 {
+
 class Sequence;
 class Timeblock;
 class UIButton;
@@ -78,5 +80,7 @@ private:
     // Helper for dealing with shortcut keys correctly.
     WaitForNoInput mWaitForNoInput;
 };
+
+} // namespace GK3
 
 #endif

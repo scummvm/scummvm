@@ -39,6 +39,8 @@
 #include <unordered_set>
 #include <vector>
 
+namespace GK3 {
+
 namespace StringUtil
 {
     inline void ToUpper(std::string& str)
@@ -427,5 +429,7 @@ namespace std
                                              StringUtil::CaseInsensitiveHash,
                                              StringUtil::CaseInsensitiveCompare>;
 }
+
+} // namespace GK3
 
 #endif

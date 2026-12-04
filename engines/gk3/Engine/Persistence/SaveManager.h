@@ -34,6 +34,8 @@
 #include "gk3/GK3/Config.h" // Including SaveManager.h usually means you also need Config.h
 #include "gk3/Engine/Persistence/PersistHeader.h"
 
+namespace GK3 {
+
 class PersistState;
 
 // Sound Preferences
@@ -143,5 +145,7 @@ private:
 };
 
 extern SaveManager gSaveManager;
+
+} // namespace GK3
 
 #endif

@@ -36,6 +36,8 @@
 #include "gk3/Engine/Sheep/Compiler/SheepScriptBuilder.h"
 #include "gk3/Engine/Sheep/Compiler/sheep.tab.h"
 
+namespace GK3 {
+
 class SheepScript;
 
 class SheepCompiler
@@ -61,5 +63,7 @@ private:
     // The builder, which is used to gather the data after compilation.
     SheepScriptBuilder mBuilder;
 };
+
+} // namespace GK3
 
 #endif

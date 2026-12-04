@@ -34,6 +34,8 @@
 #include "gk3/Engine/Rendering/Renderer.h"
 #include "gk3/Engine/Rendering/Texture.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(MeshRenderer, Component, 13)
 {
     TYPEINFO_VAR(MeshRenderer, VariableType::Asset, mModel);
@@ -368,3 +370,5 @@ int MeshRenderer::GetIndexFromMeshSubmeshIndexes(int meshIndex, int submeshIndex
     actualIndex += submeshIndex;
     return actualIndex;
 }
+
+} // namespace GK3

@@ -33,6 +33,8 @@
 #include "gk3/Engine/Persistence/SaveManager.h"
 #include "gk3/GK3/Scene/SceneManager.h"
 
+namespace GK3 {
+
 using namespace std;
 
 namespace
@@ -269,3 +271,5 @@ shpvoid InspectModelUsingAngle(const std::string& modelName, const std::string& 
     return 0;
 }
 RegFunc2(InspectModelUsingAngle, void, string, string, IMMEDIATE, REL_FUNC);
+
+} // namespace GK3

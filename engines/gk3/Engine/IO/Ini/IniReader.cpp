@@ -31,6 +31,8 @@
 #include "gk3/Engine/Util/StringUtil.h"
 #include "TextReader.h"
 
+namespace GK3 {
+
 IniReader::IniReader(const char* filePath) :
     mTextReader(filePath)
 {
@@ -319,3 +321,5 @@ bool IniReader::ParseKeyValuePairFromCurrentLine()
     }
     return true;
 }
+
+} // namespace GK3

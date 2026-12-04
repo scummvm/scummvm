@@ -30,6 +30,8 @@
 
 #include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
+namespace GK3 {
+
 // EYES
 shpvoid Blink(const std::string& actorName);
 shpvoid BlinkX(const std::string& actorName, const std::string& blinkAnim);
@@ -126,5 +128,7 @@ shpvoid ClearPropGas(const std::string& modelName);
 
 shpvoid StartPropFidget(const std::string& modelName);
 shpvoid StopPropFidget(const std::string& modelName);
+
+} // namespace GK3
 
 #endif

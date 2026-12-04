@@ -34,6 +34,8 @@
 #include "gk3/Engine/Reports/ReportManager.h"
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 AssetManager gAssetManager;
 
 void AssetManager::Shutdown()
@@ -308,3 +310,5 @@ uint8_t* AssetManager::CreateAssetBuffer(const std::string& assetName, uint32_t&
     // Couldn't find this asset!
     return nullptr;
 }
+
+} // namespace GK3

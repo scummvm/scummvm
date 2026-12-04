@@ -30,6 +30,8 @@
 
 #include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
+namespace GK3 {
+
 shpvoid EnableIncrementalRendering(); // DEV
 shpvoid DisableIncrementalRendering(); // DEV
 
@@ -66,5 +68,7 @@ shpvoid ScreenshotX(const std::string& filename); // DEV
 shpvoid PlayFullScreenMovie(const std::string& movieName); // WAIT
 shpvoid PlayFullScreenMovieX(const std::string& movieName, int autoclose); // WAIT
 shpvoid PlayMovie(const std::string& movieName); // WAIT
+
+} // namespace GK3
 
 #endif

@@ -45,6 +45,8 @@
 #include "gk3/GK3/Scene/SceneInitFile.h"
 #include "gk3/GK3/Timeblock.h"
 
+namespace GK3 {
+
 struct Action;
 class BSP;
 class BSPLightmap;
@@ -180,5 +182,7 @@ private:
 
     void AddActionBlocks(const std::vector<ConditionalBlock<NVC*>>& actionSetBlocks, bool performNameCheck);
 };
+
+} // namespace GK3
 
 #endif

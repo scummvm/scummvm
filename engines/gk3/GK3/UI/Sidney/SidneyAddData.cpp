@@ -40,6 +40,8 @@
 #include "gk3/Engine/UI/UINineSlice.h"
 #include "gk3/Engine/UI/UIUtil.h"
 
+namespace GK3 {
+
 void SidneyAddData::Init(Sidney* sidney, SidneyFiles* sidneyFiles)
 {
     mSidney = sidney;
@@ -195,3 +197,5 @@ void SidneyAddData::OnUpdate(float deltaTime)
         }
     }
 }
+
+} // namespace GK3

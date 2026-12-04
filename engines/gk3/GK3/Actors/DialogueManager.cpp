@@ -36,6 +36,8 @@
 #include "gk3/Engine/Localizer.h"
 #include "gk3/GK3/Scene/SceneManager.h"
 
+namespace GK3 {
+
 DialogueManager gDialogueManager;
 
 void DialogueManager::StartDialogue(const std::string& licensePlate, int numLines, bool playFidgets, const std::function<void()>& finishCallback)
@@ -424,3 +426,5 @@ void DialogueManager::CheckConversationAnimFinishCallback()
         callback();
     }
 }
+
+} // namespace GK3

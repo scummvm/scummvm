@@ -35,6 +35,8 @@
 #include "gk3/GK3/UI/Sidney/Analyze/MapView.h"
 #include "Vector2.h"
 
+namespace GK3 {
+
 class Actor;
 class PersistState;
 
@@ -93,5 +95,7 @@ struct MapState
     void UpdateZoomedOutShapeManipulation();
     void OnPersist(PersistState& ps);
 };
+
+} // namespace GK3
 
 #endif

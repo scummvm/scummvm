@@ -39,6 +39,8 @@
 #include "gk3/Engine/UI/UIImage.h"
 #include "gk3/Engine/UI/Shapes/UIRectangles.h"
 
+namespace GK3 {
+
 namespace
 {
     // Map sizes, in pixels.
@@ -761,3 +763,5 @@ void MapState::OnPersist(PersistState& ps)
     ps.Xfer(PERSIST_VAR(zoomedOut));
     ps.Xfer(PERSIST_VAR(zoomedIn));
 }
+
+} // namespace GK3

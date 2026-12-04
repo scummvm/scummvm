@@ -34,6 +34,8 @@
 #include "gk3/Engine/UI/UIVideoImage.h"
 #include "gk3/Engine/Rendering/Window.h"
 
+namespace GK3 {
+
 VideoPlayer::VideoPlayer() : Actor("Video Player", TransformType::RectTransform),
     mLayer("MovieLayer")
 {
@@ -240,3 +242,4 @@ void VideoPlayer::RefreshUI()
     }
 }
 
+} // namespace GK3

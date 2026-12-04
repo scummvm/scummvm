@@ -32,6 +32,8 @@
 #include "gk3/GK3/UI/GK3UI.h"
 #include "gk3/GK3/Scene/SceneManager.h"
 
+namespace GK3 {
+
 using namespace std;
 
 shpvoid StartVoiceOver(const std::string& dialogueName, int numLines)
@@ -127,3 +129,5 @@ shpvoid ClearCaptionText()
     return 0;
 }
 RegFunc0(ClearCaptionText, void, IMMEDIATE, DEV_FUNC);
+
+} // namespace GK3

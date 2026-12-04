@@ -33,6 +33,8 @@
 
 //#define DEBUG_BUILDER
 
+namespace GK3 {
+
 SheepScriptBuilder::SheepScriptBuilder()
 {
     #ifdef DEBUG_BUILDER
@@ -1245,3 +1247,5 @@ void SheepScriptBuilder::LogError(const Location& loc, const std::string& messag
         mCompiler->Error(this, loc, message);
     }
 }
+
+} // namespace GK3

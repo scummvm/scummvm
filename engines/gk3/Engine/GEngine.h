@@ -33,6 +33,8 @@
 
 #include "gk3/Engine/Util/Timers.h"
 
+namespace GK3 {
+
 class PersistState;
 
 class GEngine
@@ -104,5 +106,7 @@ private:
     void Update();
     void GenerateOutputs();
 };
+
+} // namespace GK3
 
 #endif

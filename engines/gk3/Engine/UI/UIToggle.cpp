@@ -25,6 +25,8 @@
 
 #include "gk3/Engine/UI/UIToggle.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(UIToggle, UIButton, 29)
 {
 
@@ -67,3 +69,5 @@ void UIToggle::OnPressed()
         mToggleCallback(mIsOn);
     }
 }
+
+} // namespace GK3

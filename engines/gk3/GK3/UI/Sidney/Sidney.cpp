@@ -39,6 +39,8 @@
 #include "gk3/Engine/UI/UIUtil.h"
 #include "gk3/Engine/Rendering/Window.h"
 
+namespace GK3 {
+
 namespace
 {
     UIButton* CreateMainButton(Actor* parent, const std::string& buttonId, float xPos)
@@ -337,3 +339,5 @@ void Sidney::OnUpdate(float deltaTime)
     mMakeId.OnUpdate(deltaTime);
     mSuspects.OnUpdate(deltaTime);
 }
+
+} // namespace GK3

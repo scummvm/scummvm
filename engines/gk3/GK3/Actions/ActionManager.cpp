@@ -42,6 +42,8 @@
 #include "gk3/GK3/Timeblock.h"
 #include "gk3/GK3/Actions/VerbManager.h"
 
+namespace GK3 {
+
 namespace
 {
     void OutputActions(const std::vector<const Action*>& actions)
@@ -1129,3 +1131,5 @@ void ActionManager::SendAllActionsFinishedCallbacks()
         }
     }
 }
+
+} // namespace GK3

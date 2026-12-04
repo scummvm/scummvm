@@ -37,6 +37,8 @@
 #include "ThreadPool.h"
 #include "gk3/Engine/Util/Timers.h"
 
+namespace GK3 {
+
 class Loader
 {
 public:
@@ -64,5 +66,7 @@ private:
 
     static void OnLoadingFinished();
 };
+
+} // namespace GK3
 
 #endif

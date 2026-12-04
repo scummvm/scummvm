@@ -31,6 +31,8 @@
 
 #include <cstdint>
 
+namespace GK3 {
+
 // A type ID is just an integer.
 typedef uint32_t TypeId;
 
@@ -41,5 +43,7 @@ typedef uint32_t TypeId;
 
 // The placeholder base class (see below) uses a special Type ID.
 #define NO_BASE_CLASS_TYPE_ID UINT32_MAX
+
+} // namespace GK3
 
 #endif

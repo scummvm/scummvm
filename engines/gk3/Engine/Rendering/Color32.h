@@ -31,6 +31,8 @@
 #include <cstdint>
 #include <iostream>
 
+namespace GK3 {
+
 class Color;
 
 class Color32
@@ -93,5 +95,7 @@ public:
 };
 
 std::ostream& operator<<(std::ostream& os, const Color32& v);
+
+} // namespace GK3
 
 #endif

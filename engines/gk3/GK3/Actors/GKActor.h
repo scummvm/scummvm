@@ -37,6 +37,8 @@
 #include "gk3/GK3/Heading.h"
 #include "gk3/GK3/Actors/Walker.h"
 
+namespace GK3 {
+
 struct CharacterConfig;
 class FaceController;
 class GAS;
@@ -195,5 +197,7 @@ private:
     GAS* GetGasForFidget(FidgetType type);
     void CheckUpdateActiveFidget(FidgetType changedType);
 };
+
+} // namespace GK3
 
 #endif

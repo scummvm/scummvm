@@ -28,6 +28,8 @@
 #include "gk3/Engine/Debug.h"
 #include "gk3/GK3/Layers/LayerManager.h"
 
+namespace GK3 {
+
 using namespace std;
 
 int GetDebugFlag(const std::string& flagName)
@@ -70,3 +72,5 @@ shpvoid DumpLayerStack()
     return 0;
 }
 RegFunc0(DumpLayerStack, void, IMMEDIATE, DEV_FUNC);
+
+} // namespace GK3

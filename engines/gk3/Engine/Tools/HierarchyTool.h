@@ -28,6 +28,7 @@
 #ifndef GK3_ENGINE_TOOLS_HIERARCHYTOOL_H
 #define GK3_ENGINE_TOOLS_HIERARCHYTOOL_H
 
+namespace GK3 {
 
 class Actor;
 
@@ -43,5 +44,7 @@ private:
     void AddTreeNodeForActor(Actor* actor);
     const char* GetBestTypeLabelForActor(Actor* actor);
 };
+
+} // namespace GK3
 
 #endif

@@ -27,6 +27,8 @@
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(Component, NoBaseClass, 1)
 {
     TYPEINFO_VAR(Component, VariableType::Bool, mEnabled);
@@ -57,3 +59,5 @@ bool Component::IsActiveAndEnabled() const
 {
     return mEnabled && mOwner != nullptr && mOwner->IsActive();
 }
+
+} // namespace GK3

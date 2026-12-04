@@ -30,6 +30,8 @@
 
 #include <fmod.hpp>
 
+namespace GK3 {
+
 // Handles fading in/out audio volume.
 struct Fader
 {
@@ -64,5 +66,7 @@ struct Crossfader
     void Swap();
     FMOD::ChannelGroup* GetActive() const { return faderChannelGroups[fadeIndex]; }
 };
+
+} // namespace GK3
 
 #endif

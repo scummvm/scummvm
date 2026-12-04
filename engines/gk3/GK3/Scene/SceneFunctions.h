@@ -41,6 +41,8 @@
 
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 class SceneFunctions
 {
 public:
@@ -49,5 +51,7 @@ public:
 private:
     static std::string_map_ci<std::function<void(const std::function<void()>&)>> sSceneFunctions;
 };
+
+} // namespace GK3
 
 #endif

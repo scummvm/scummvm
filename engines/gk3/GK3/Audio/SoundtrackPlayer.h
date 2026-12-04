@@ -41,6 +41,8 @@
 
 #include "gk3/GK3/Audio/Soundtrack.h"
 
+namespace GK3 {
+
 class PersistState;
 
 struct PlayingSoundtrack
@@ -98,5 +100,7 @@ protected:
 private:
     std::vector<PlayingSoundtrack> mPlaying;
 };
+
+} // namespace GK3
 
 #endif

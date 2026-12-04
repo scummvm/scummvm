@@ -28,6 +28,8 @@
 #include "gk3/Engine/Assets/AssetManager.h"
 #include "gk3/Engine/UI/Cursor.h"
 
+namespace GK3 {
+
 CursorManager gCursorManager;
 
 void CursorManager::Init()
@@ -114,3 +116,5 @@ void CursorManager::SetDesiredCursor(Cursor* cursor, int priority, bool animate)
         mDesiredCursorAnimate = animate;
     }
 }
+
+} // namespace GK3

@@ -30,6 +30,8 @@
 #include "gk3/GK3/GKPrefs.h"
 #include "gk3/Engine/Persistence/SaveManager.h"
 
+namespace GK3 {
+
 namespace
 {
     void AddTooltip(const char* text)
@@ -88,3 +90,5 @@ void SettingsTool::Render(bool& toolActive)
     // End window.
     ImGui::End();
 }
+
+} // namespace GK3

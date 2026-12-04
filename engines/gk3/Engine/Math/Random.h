@@ -32,6 +32,8 @@
 #include <functional>
 #include <random>
 
+namespace GK3 {
+
 namespace Random
 {
     // A default random generator.
@@ -56,5 +58,7 @@ namespace Random
         return distribution(generator);
     }
 }
+
+} // namespace GK3
 
 #endif

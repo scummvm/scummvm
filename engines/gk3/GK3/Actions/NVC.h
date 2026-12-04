@@ -38,6 +38,8 @@
 
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 class GKActor;
 class SheepScript;
 
@@ -132,5 +134,7 @@ private:
 
     void ParseFromData(uint8_t* data, uint32_t dataLength);
 };
+
+} // namespace GK3
 
 #endif

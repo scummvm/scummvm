@@ -34,6 +34,8 @@
 #include "gk3/GK3/Animation/Animator.h"
 #include "Vector2.h"
 
+namespace GK3 {
+
 class GKActor;
 class PersistState;
 
@@ -121,5 +123,7 @@ private:
 
     void UpdateInteract();
 };
+
+} // namespace GK3
 
 #endif

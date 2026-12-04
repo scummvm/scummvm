@@ -30,6 +30,8 @@
 
 #include "gk3/GK3/UI/Sidney/Components/SidneyMenuBar.h"
 
+namespace GK3 {
+
 class Actor;
 class UIImage;
 class UILabel;
@@ -67,5 +69,7 @@ private:
 
     void PrintId();
 };
+
+} // namespace GK3
 
 #endif

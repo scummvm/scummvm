@@ -37,6 +37,8 @@
 #include "gk3/Engine/Util/StringUtil.h"
 #include "Vector2.h"
 
+namespace GK3 {
+
 class DrivingScreenBlip;
 class Texture;
 class UIButton;
@@ -175,5 +177,7 @@ private:
 
     void RefreshUIScaling();
 };
+
+} // namespace GK3
 
 #endif

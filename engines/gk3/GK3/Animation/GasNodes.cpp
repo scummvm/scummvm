@@ -32,6 +32,8 @@
 #include "gk3/Engine/Math/Random.h"
 #include "gk3/GK3/Scene/SceneManager.h"
 
+namespace GK3 {
+
 float AnimGasNode::Execute(GasPlayer* player)
 {
     // Do random check. If it fails, we don't execute.
@@ -335,3 +337,5 @@ float LocationGasNode::Execute(GasPlayer* player)
     gLocationManager.SetActorLocation(owner->GetNoun(), location);
     return 0.0f;
 }
+
+} // namespace GK3

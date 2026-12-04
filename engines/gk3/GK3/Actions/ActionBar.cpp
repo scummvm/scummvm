@@ -36,6 +36,8 @@
 #include "gk3/GK3/Actions/VerbManager.h"
 #include "gk3/Engine/Rendering/Window.h"
 
+namespace GK3 {
+
 namespace
 {
     struct SortActions
@@ -478,3 +480,5 @@ void ActionBar::OnCancelButtonPressed()
 {
     Hide(true);
 }
+
+} // namespace GK3

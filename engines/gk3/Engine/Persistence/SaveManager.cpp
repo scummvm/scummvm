@@ -45,6 +45,8 @@
 #include "gk3/Engine/Platform/SystemUtil.h"
 #include "gk3/Engine/Rendering/Texture.h"
 
+namespace GK3 {
+
 namespace
 {
     struct SortSaves
@@ -495,3 +497,5 @@ void SaveManager::OnPersist(PersistState& ps)
     // Maybe its a sign that a "SidneyManager" would make sense? Shrug.
     gGK3UI.GetSidney()->OnPersist(ps);
 }
+
+} // namespace GK3

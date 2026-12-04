@@ -42,6 +42,8 @@
 #include "gk3/GK3/Scene/SceneManager.h"
 #include "gk3/Engine/Util/Timers.h"
 
+namespace GK3 {
+
 Pendulum::Pendulum() : Actor("Pendulum Puzzle")
 {
     // Cache pendulum actors, use the normal one by default.
@@ -899,3 +901,5 @@ void Pendulum::OnFallToAltar()
     // Let the Sheepscript for this room handle the rest.
     gActionManager.ExecuteSheepAction("wait CallSheep(\"TE3\", \"GabeOnPillar$\")");
 }
+
+} // namespace GK3

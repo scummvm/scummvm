@@ -35,6 +35,8 @@
 #include "gk3/Engine/Rendering/Color32.h"
 #include "Vector2.h"
 
+namespace GK3 {
+
 class Texture;
 class Shader;
 
@@ -123,5 +125,7 @@ private:
 
     void ParseFromData(uint8_t* data, uint32_t dataLength);
 };
+
+} // namespace GK3
 
 #endif

@@ -34,6 +34,8 @@
 #include <string>
 #include <vector>
 
+namespace GK3 {
+
 class RectTransform;
 class UIButton;
 class UIImage;
@@ -111,5 +113,7 @@ private:
     void OnScrollbarDownArrowPressed();
     void OnScrollbarValueChanged(float value);
 };
+
+} // namespace GK3
 
 #endif

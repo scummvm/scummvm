@@ -25,6 +25,8 @@
 
 #include "gk3/Engine/Reports/ReportManager.h"
 
+namespace GK3 {
+
 ReportManager gReportManager;
 
 ReportManager::ReportManager()
@@ -188,3 +190,5 @@ ReportStream& ReportManager::GetReportStream(const std::string& streamName)
     auto insertedIt = mStreams.emplace(streamName, streamName).first;
     return insertedIt->second;
 }
+
+} // namespace GK3

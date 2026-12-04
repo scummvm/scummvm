@@ -31,6 +31,8 @@
 #include "gk3/Engine/Persistence/PersistState.h"
 #include "gk3/Engine/Reports/ReportManager.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(GKObject, Actor, 31)
 {
     TYPEINFO_VAR(GKObject, VariableType::String, mNoun);
@@ -149,3 +151,5 @@ void GKObject::OnPersist(PersistState& ps)
         }
     }
 }
+
+} // namespace GK3

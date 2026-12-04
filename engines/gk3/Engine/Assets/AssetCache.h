@@ -40,6 +40,8 @@
 // Problem: we want to track all the asset caches that exist in a static list, but templatized classes can't be put in a list (for different types of T).
 // To get around this, we can have a base class (essentially just an interface) that CAN be stored in a list in a homogenous fashion.
 
+namespace GK3 {
+
 // We want to track a map of all known asset caches. But since AssetCache is templated, we can't!
 // To get around this, we utilize an empty base class (essentially an interface) that CAN be put in a map as a pointer.
 class IAssetCache
@@ -153,5 +155,7 @@ private:
     // We don't want multiple threads modifying the cache at the same time.
     std::mutex mAssetsMutex;
 };
+
+} // namespace GK3
 
 #endif

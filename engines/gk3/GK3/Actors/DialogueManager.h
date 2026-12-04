@@ -35,6 +35,8 @@
 #include <vector>
 #include <utility>
 
+namespace GK3 {
+
 class GKActor;
 class GAS;
 
@@ -101,5 +103,7 @@ private:
 };
 
 extern DialogueManager gDialogueManager;
+
+} // namespace GK3
 
 #endif

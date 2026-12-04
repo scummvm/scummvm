@@ -30,6 +30,8 @@
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 
+namespace GK3 {
+
 class DemonFight : public Actor
 {
 public:
@@ -38,5 +40,7 @@ public:
 protected:
     void OnLateUpdate(float deltaTime) override;
 };
+
+} // namespace GK3
 
 #endif

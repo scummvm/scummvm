@@ -38,6 +38,8 @@
 #include "gk3/GK3/Audio/Soundtrack.h"
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 Skybox* GeneralBlock::CreateSkybox()
 {
     // If we have any of the six skybox sides, we can make a skybox!
@@ -916,3 +918,5 @@ void SceneInitFile::ParseFromData(uint8_t* data, uint32_t dataLength)
         }
     }
 }
+
+} // namespace GK3

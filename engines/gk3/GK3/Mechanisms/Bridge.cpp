@@ -39,6 +39,8 @@
 #include "gk3/Engine/Reports/ReportManager.h"
 #include "gk3/GK3/Scene/SceneManager.h"
 
+namespace GK3 {
+
 namespace
 {
     // The XZ position at which the bridge puzzle starts. Gabe needs to walk near here to start it.
@@ -645,3 +647,5 @@ void Bridge::UpdateInteract()
         }
     }
 }
+
+} // namespace GK3

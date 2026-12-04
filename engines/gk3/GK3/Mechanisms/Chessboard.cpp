@@ -39,6 +39,8 @@
 #include "gk3/Engine/Rendering/Texture.h"
 #include "gk3/Engine/Util/Timers.h"
 
+namespace GK3 {
+
 Chessboard::Chessboard() : Actor("Chessboard")
 {
     // Do nothing here - the game calls "Reset(false)" on scene enter or on retry.
@@ -500,3 +502,5 @@ void Chessboard::SetTileVisible(int row, int col, bool visible)
 {
     gSceneManager.GetScene()->SetSceneModelVisibility(GetTileModelName(row, col), visible);
 }
+
+} // namespace GK3

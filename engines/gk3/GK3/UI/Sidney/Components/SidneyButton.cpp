@@ -36,6 +36,8 @@
 #include "gk3/Engine/UI/UINineSlice.h"
 #include "gk3/Engine/UI/UIUtil.h"
 
+namespace GK3 {
+
 SidneyButton::SidneyButton(const std::string& name, Actor* parent) : Actor(name, TransformType::RectTransform)
 {
     // Set as a child of the passed in parent right away (so UI components get added to canvas).
@@ -177,3 +179,5 @@ void SidneyButton::Press()
         }
     }
 }
+
+} // namespace GK3

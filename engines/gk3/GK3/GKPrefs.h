@@ -30,6 +30,8 @@
 
 #include "gk3/Engine/Persistence/SaveManager.h"
 
+namespace GK3 {
+
 namespace Prefs
 {
     inline bool UseOriginalUIScalingLogic()
@@ -57,5 +59,7 @@ namespace Prefs
         return gSaveManager.GetPrefs()->GetFloat(PREFS_UI, PREFS_UI_SCALING_BIAS, 0.0f);
     }
 }
+
+} // namespace GK3
 
 #endif

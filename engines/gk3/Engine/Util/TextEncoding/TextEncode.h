@@ -36,6 +36,8 @@
 
 #include <utf8.h>
 
+namespace GK3 {
+
 namespace TextEncode
 {
     // UTF-16
@@ -76,5 +78,7 @@ namespace Utf8
     void Erase(std::string& string, size_t characterIndex, size_t characterCount);
     void PopBack(std::string& string);
 }
+
+} // namespace GK3
 
 #endif

@@ -52,6 +52,8 @@
 
 #include "gk3/Engine/Rendering/Graphics/OpenGL/GAPI_OpenGL.h"
 
+namespace GK3 {
+
 // Line
 float line_vertices[] = {
     0.0f, 0.0f, 0.0f,
@@ -551,3 +553,5 @@ void Renderer::TakeScreenshotToFile() const
     // No longer need the texture - delete it.
     delete screenshot;
 }
+
+} // namespace GK3

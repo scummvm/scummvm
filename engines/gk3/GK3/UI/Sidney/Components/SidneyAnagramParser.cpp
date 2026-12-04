@@ -42,6 +42,8 @@
 #include "gk3/Engine/UI/UIScrollRect.h"
 #include "gk3/Engine/UI/UIUtil.h"
 
+namespace GK3 {
+
 SidneyAnagramParser::SidneyAnagramParser(Actor* parent) : Actor("Anagram Parser", TransformType::RectTransform)
 {
     GetTransform()->SetParent(parent->GetTransform());
@@ -786,3 +788,5 @@ void SidneyAnagramParser::OnEraseButtonPressed()
         mEraseButton->GetButton()->SetCanInteract(!mSelectedWordIndexes.empty());
     }
 }
+
+} // namespace GK3

@@ -38,6 +38,8 @@
 
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 class Texture;
 class Cursor;
 
@@ -78,5 +80,7 @@ private:
 };
 
 extern VerbManager gVerbManager;
+
+} // namespace GK3
 
 #endif

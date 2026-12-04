@@ -33,6 +33,8 @@
 #include "gk3/Engine/RTTI/TypeId.h"
 #include "gk3/Engine/RTTI/TypeInfo.h"
 
+namespace GK3 {
+
 class TypeDatabase
 {
 public:
@@ -64,5 +66,7 @@ private:
     // Maps a type ID to its type info.
     std::unordered_map<TypeId, GTypeInfo*> mTypeIdToTypeInfo;
 };
+
+} // namespace GK3
 
 #endif

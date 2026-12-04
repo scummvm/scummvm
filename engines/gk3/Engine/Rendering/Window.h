@@ -39,6 +39,8 @@
 #include "gk3/Engine/Primitives/Rect.h"
 #include "Vector2.h"
 
+namespace GK3 {
+
 namespace Window
 {
     struct Resolution
@@ -85,5 +87,7 @@ namespace Window
     void SetTitle(const char* title);
     const char* GetTitle();
 };
+
+} // namespace GK3
 
 #endif

@@ -31,6 +31,8 @@
 
 #include "GMath.h"
 
+namespace GK3 {
+
 namespace
 {
     struct Timer
@@ -183,3 +185,5 @@ float DeltaTimer::GetDeltaTimeWithFpsThrottle(uint32_t maxFps, float maxDeltaTim
     // Clamp to max is mainly useful when debugging, so you don't get a super large delta time after pausing execution.
     return Math::Clamp(static_cast<float>(counterDelta) / mCounterFrequency, 0.0f, maxDeltaTime);
 }
+
+} // namespace GK3

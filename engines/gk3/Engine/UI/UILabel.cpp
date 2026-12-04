@@ -34,6 +34,8 @@
 #include "gk3/Engine/UI/TextLayout.h"
 #include "gk3/Engine/Rendering/Texture.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(UILabel, UIWidget, 21)
 {
     TYPEINFO_VAR(UILabel, VariableType::Asset, mFont);
@@ -344,3 +346,5 @@ void UILabel::GenerateMesh()
     // Mesh has been generated.
     mNeedMeshRegen = false;
 }
+
+} // namespace GK3

@@ -32,6 +32,8 @@
 
 #include "gk3/Engine/Input/TextInput.h"
 
+namespace GK3 {
+
 class UITextInput : public UILabel
 {
     TYPEINFO_SUB(UITextInput, UILabel);
@@ -74,5 +76,7 @@ private:
 
     void UpdateCaretPosition();
 };
+
+} // namespace GK3
 
 #endif

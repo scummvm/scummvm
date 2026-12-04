@@ -32,6 +32,8 @@
 
 #include "gk3/Engine/Sheep/Machine/SheepValue.h"
 
+namespace GK3 {
+
 class PersistState;
 
 struct SheepStack
@@ -57,5 +59,7 @@ private:
     int mStackSize = 0;
     SheepValue mStack[kMaxStackSize];
 };
+
+} // namespace GK3
 
 #endif

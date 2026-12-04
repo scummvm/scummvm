@@ -40,6 +40,8 @@
 #include "gk3/Engine/Rendering/Texture.h" // For WrapMode/FilterMode
 #include "gk3/Engine/Rendering/VertexDefinition.h"
 
+namespace GK3 {
+
 class Matrix4;
 class Vector3;
 class Vector4;
@@ -218,5 +220,7 @@ public:
     virtual void Draw(Primitive primitive, BufferHandle vertexBuffer, BufferHandle indexBuffer) = 0;
     virtual void Draw(Primitive primitive, BufferHandle vertexBuffer, BufferHandle indexBuffer, uint32_t indexOffset, uint32_t indexCount) = 0;
 };
+
+} // namespace GK3
 
 #endif

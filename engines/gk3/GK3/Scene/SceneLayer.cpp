@@ -29,6 +29,8 @@
 #include "gk3/GK3/Audio/SoundtrackPlayer.h"
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 SceneLayer::SceneLayer() : Layer("SceneLayer")
 {
 
@@ -51,3 +53,5 @@ void SceneLayer::OnExit(Layer* toLayer)
         mScene->GetSoundtrackPlayer()->SetEnabled(toLayer != nullptr && StringUtil::EqualsIgnoreCase(toLayer->GetName(), "InventoryLayer"));
     }
 }
+
+} // namespace GK3

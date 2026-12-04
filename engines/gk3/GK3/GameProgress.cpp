@@ -40,6 +40,8 @@
 #include "gk3/Engine/Assets/TextAsset.h"
 #include "gk3/GK3/VideoHelper.h"
 
+namespace GK3 {
+
 GameProgress gGameProgress;
 
 void GameProgress::Init()
@@ -325,3 +327,5 @@ void GameProgress::OnPersist(PersistState& ps)
     ps.Xfer(PERSIST_VAR(mNounVerbCounts));
     ps.Xfer(PERSIST_VAR(mGameVariables));
 }
+
+} // namespace GK3

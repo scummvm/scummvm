@@ -31,6 +31,8 @@
 #include "gk3/Engine/Reports/ReportManager.h"
 #include "gk3/GK3/Scene/SceneManager.h"
 
+namespace GK3 {
+
 using namespace std;
 
 int GetEgoCurrentLocationCount()
@@ -230,3 +232,5 @@ shpvoid Warp(std::string locationAndTime)
 }
 RegFunc1(Warp, void, string, WAITABLE, REL_FUNC);
 */
+
+} // namespace GK3

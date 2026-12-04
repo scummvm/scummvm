@@ -28,6 +28,8 @@
 #include "gk3/Engine/Rendering/Mesh.h"
 #include "gk3/Engine/UI/Shapes/UILines.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(UICircles, UIShapes<Circle>, 17)
 {
 
@@ -97,3 +99,5 @@ void UICircles::GenerateMesh(const std::vector<Circle>& shapes, Mesh* mesh)
     submesh->SetRenderMode(RenderMode::LineLoop);
     #endif
 }
+
+} // namespace GK3

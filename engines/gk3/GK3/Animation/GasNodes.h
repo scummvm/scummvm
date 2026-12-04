@@ -37,6 +37,8 @@
 
 #include "Vector3.h"
 
+namespace GK3 {
+
 class Animation;
 class GAS;
 class GasPlayer;
@@ -256,5 +258,7 @@ struct LocationGasNode : public GasNode
 //TODO: LookAt (used occasionally, not mission critical)
 
 //TODO: Expression (never used in game)
+
+} // namespace GK3
 
 #endif

@@ -27,6 +27,8 @@
 
 #include "gk3/Engine/Util/TextEncoding/TextEncode.h"
 
+namespace GK3 {
+
 void TextInput::Insert(const std::string& insertText)
 {
     // Get length of text in UTF-8 characters.
@@ -204,3 +206,5 @@ void TextInput::SetText(const std::string& text)
         mCursorPos = -1;
     }
 }
+
+} // namespace GK3

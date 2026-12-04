@@ -32,6 +32,8 @@
 #include "gk3/Engine/Persistence/SaveManager.h"
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 namespace Window
 {
     // The game window. We only support one!
@@ -441,3 +443,5 @@ const char* Window::GetTitle()
 {
     return SDL_GetWindowTitle(window);
 }
+
+} // namespace GK3

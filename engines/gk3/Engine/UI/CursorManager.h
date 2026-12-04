@@ -28,6 +28,7 @@
 #ifndef GK3_ENGINE_UI_CURSORMANAGER_H
 #define GK3_ENGINE_UI_CURSORMANAGER_H
 
+namespace GK3 {
 
 class Cursor;
 
@@ -70,5 +71,7 @@ private:
 };
 
 extern CursorManager gCursorManager;
+
+} // namespace GK3
 
 #endif

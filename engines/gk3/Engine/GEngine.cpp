@@ -85,6 +85,8 @@
 #include "gk3/Engine/Rendering/Texture.h"
 #include "gk3/GK3/Animation/VertexAnimation.h"
 
+namespace GK3 {
+
 GEngine* GEngine::sInstance = nullptr;
 
 GEngine::GEngine()
@@ -936,3 +938,5 @@ void GEngine::GenerateOutputs()
     // Present the final result to screen.
     gRenderer.Present();
 }
+
+} // namespace GK3

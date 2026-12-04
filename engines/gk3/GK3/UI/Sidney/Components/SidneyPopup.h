@@ -35,6 +35,8 @@
 
 #include "gk3/Engine/UI/UILabel.h"
 
+namespace GK3 {
+
 class SidneyButton;
 class Texture;
 class UIImage;
@@ -94,5 +96,7 @@ private:
     // A callback for when the text input is submitted.
     std::function<void(const std::string&)> mTextInputSubmitCallback = nullptr;
 };
+
+} // namespace GK3
 
 #endif

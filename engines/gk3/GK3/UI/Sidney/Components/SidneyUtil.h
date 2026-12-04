@@ -36,6 +36,8 @@
 #include "gk3/Engine/Localizer.h"
 #include "Vector2.h"
 
+namespace GK3 {
+
 class Actor;
 class SidneyButton;
 class UIButton;
@@ -82,5 +84,7 @@ public:
 
     static void CheckForceExitSidney307A();
 };
+
+} // namespace GK3
 
 #endif

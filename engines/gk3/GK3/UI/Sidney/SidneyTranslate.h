@@ -30,6 +30,8 @@
 
 #include "gk3/GK3/UI/Sidney/Components/SidneyMenuBar.h"
 
+namespace GK3 {
+
 class Actor;
 class PersistState;
 class SidneyFiles;
@@ -130,5 +132,7 @@ private:
     void AskToAddMissingWord();
     void PromptForMissingWord();
 };
+
+} // namespace GK3
 
 #endif

@@ -38,6 +38,8 @@
 #include "gk3/Engine/Sheep/Machine/SheepVM.h"
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 class BinaryReader;
 class SheepScriptBuilder;
 
@@ -96,5 +98,7 @@ private:
     void ParseFunctionsSection(BinaryReader& reader);
     void ParseCodeSection(BinaryReader& reader);
 };
+
+} // namespace GK3
 
 #endif

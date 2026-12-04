@@ -37,6 +37,8 @@
 
 #include <cassert>
 
+namespace GK3 {
+
 // A "type handler" encapsulates how to perform operations on a particular type.
 // It is just a set of functions that know how to copy/delete a type.
 struct TypeHandler
@@ -140,5 +142,7 @@ struct Value
         return *(T*)data;
     }
 };
+
+} // namespace GK3
 
 #endif

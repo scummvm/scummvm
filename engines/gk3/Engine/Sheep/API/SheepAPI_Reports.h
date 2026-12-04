@@ -30,6 +30,8 @@
 
 #include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
+namespace GK3 {
+
 // TRACING
 shpvoid PrintFloat(float value);
 shpvoid PrintFloatX(const std::string& category, float value);
@@ -61,5 +63,7 @@ shpvoid ShowReportGraph(const std::string& graphType);
 shpvoid SetStreamAction(const std::string& streamName, const std::string& action);
 shpvoid SetStreamFilename(const std::string& streamName, const std::string& filename);
 shpvoid SetStreamFileTruncate(const std::string& streamName, int truncate);
+
+} // namespace GK3
 
 #endif

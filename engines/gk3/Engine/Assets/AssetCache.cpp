@@ -25,5 +25,9 @@
 
 #include "gk3/Engine/Assets/AssetCache.h"
 
+namespace GK3 {
+
 std::unordered_map<TypeId, std::vector<IAssetCache*>> IAssetCache::sAssetCachesByType;
 std::mutex IAssetCache::sAssetCachesMutex;
+
+} // namespace GK3

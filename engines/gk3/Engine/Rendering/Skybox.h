@@ -35,6 +35,8 @@
 #include "gk3/Engine/Rendering/Material.h"
 #include "Matrix4.h"
 
+namespace GK3 {
+
 class Mesh;
 class Ray;
 class Texture;
@@ -94,5 +96,7 @@ private:
 
     void CreateMeshAndCubemap();
 };
+
+} // namespace GK3
 
 #endif

@@ -45,6 +45,8 @@
 #include "gk3/GK3/Scene/SceneLayer.h"
 #include "gk3/GK3/Timeblock.h"
 
+namespace GK3 {
+
 class ActionBar;
 class Animator;
 class BSP;
@@ -243,5 +245,7 @@ What do we need to do to load a stage?
  12) Position camera based on "default" ROOM_CAMERAS entry (or first item).
  13) Load and parse NVC files for current day.
 */
+
+} // namespace GK3
 
 #endif

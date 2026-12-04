@@ -30,6 +30,8 @@
 #include "gk3/Engine/Util/StringUtil.h"
 #include "gk3/Engine/RTTI/TypeDatabase.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(NoBaseClass, NoBaseClass, NO_BASE_CLASS_TYPE_ID)
 {
 
@@ -63,3 +65,5 @@ VariableInfo* GTypeInfo::GetVariableByName(const char* name)
     // Can't find any variable with that name on this Type!
     return nullptr;
 }
+
+} // namespace GK3

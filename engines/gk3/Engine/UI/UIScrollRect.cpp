@@ -39,6 +39,8 @@
 #include "gk3/Engine/Debug.h"
 #endif
 
+namespace GK3 {
+
 UIScrollRect::UIScrollRect(Actor* parent) : Actor("ScrollRect", TransformType::RectTransform)
 {
     GetTransform()->SetParent(parent->GetTransform());
@@ -316,3 +318,5 @@ void UIScrollRect::OnSliderValueChanged(float value)
         }
     }
 }
+
+} // namespace GK3

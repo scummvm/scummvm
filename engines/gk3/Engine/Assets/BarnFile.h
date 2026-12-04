@@ -40,6 +40,8 @@
 #include "IAssetArchive.h"
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 enum class CompressionType
 {
     None = 0,
@@ -107,5 +109,7 @@ private:
     // Asset names are case-insensitive.
     std::string_map_ci<BarnAsset> mAssetMap;
 };
+
+} // namespace GK3
 
 #endif

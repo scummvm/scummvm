@@ -42,6 +42,8 @@
 #include "gk3/Engine/Primitives/Triangle.h"
 #include "Vector3.h"
 
+namespace GK3 {
+
 extern Mesh* line;
 extern Mesh* axes;
 
@@ -345,3 +347,5 @@ void Debug::DrawSphere(const Vector3& position, float radius, const Color32& col
     Vector3 toZ = center + Vector3::UnitZ * radius;
     Debug::DrawLine(fromZ, toZ, color, duration);
 }
+
+} // namespace GK3

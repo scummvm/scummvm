@@ -31,6 +31,8 @@
 #include "gk3/Engine/Rendering/Skybox.h"
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 void SceneAsset::FixGK3SkyboxTextures(SkyboxTextures& textures)
 {
     // GK3 puts the front texture in the -Z direction, and the back texture in the +Z direction.
@@ -218,3 +220,5 @@ void SceneAsset::ParseFromData(uint8_t* data, uint32_t dataLength)
         mBspName = GetNameNoExtension();
     }
 }
+
+} // namespace GK3

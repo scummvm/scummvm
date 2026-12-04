@@ -32,6 +32,8 @@
 #include "gk3/Engine/ObjectModel/Actor.h"
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 class Font;
 struct IniSection;
 class PersistState;
@@ -160,5 +162,7 @@ private:
     void ApplyLayout(int index);
     void RefreshLayout();
 };
+
+} // namespace GK3
 
 #endif

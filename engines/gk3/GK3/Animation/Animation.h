@@ -36,6 +36,8 @@
 #include <unordered_map>
 #include <vector>
 
+namespace GK3 {
+
 struct AnimNode;
 class VertexAnimation;
 struct VertexAnimNode;
@@ -90,5 +92,7 @@ private:
 
     void ParseFromData(uint8_t* data, uint32_t dataLength);
 };
+
+} // namespace GK3
 
 #endif

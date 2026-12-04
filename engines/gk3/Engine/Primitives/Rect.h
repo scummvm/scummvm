@@ -30,6 +30,8 @@
 
 #include "Vector2.h"
 
+namespace GK3 {
+
 class Rect
 {
 public:
@@ -64,5 +66,7 @@ public:
 };
 
 std::ostream& operator<<(std::ostream& os, const Rect& r);
+
+} // namespace GK3
 
 #endif

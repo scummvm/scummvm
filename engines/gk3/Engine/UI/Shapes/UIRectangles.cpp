@@ -29,6 +29,8 @@
 #include "gk3/Engine/Rendering/Mesh.h"
 #include "gk3/Engine/UI/Shapes/UILines.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(UIRectangles, UIShapes<UIRectangle>, 25)
 {
 
@@ -141,3 +143,5 @@ void UIRectangles::GenerateMesh(const std::vector<UIRectangle>& shapes, Mesh* me
     submesh->SetRenderMode(RenderMode::Lines);
     #endif
 }
+
+} // namespace GK3

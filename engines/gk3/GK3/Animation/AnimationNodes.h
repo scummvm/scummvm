@@ -39,6 +39,8 @@
 #include "gk3/Engine/Util/StringUtil.h"
 #include "Vector3.h"
 
+namespace GK3 {
+
 class Animation;
 struct AnimationState;
 class Audio;
@@ -333,5 +335,7 @@ struct DialogueAnimNode : public AnimNode
     void Play(AnimationState* animState) override;
     void Sample(int frame) override;
 };
+
+} // namespace GK3
 
 #endif

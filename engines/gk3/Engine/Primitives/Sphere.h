@@ -30,6 +30,8 @@
 
 #include "Vector3.h"
 
+namespace GK3 {
+
 class Sphere
 {
 public:
@@ -43,5 +45,7 @@ public:
     Vector3 center;
     float radius = 0.0f;
 };
+
+} // namespace GK3
 
 #endif

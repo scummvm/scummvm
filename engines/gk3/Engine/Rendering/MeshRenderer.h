@@ -37,6 +37,8 @@
 #include "gk3/Engine/Rendering/Material.h"
 #include "gk3/Engine/Rendering/Mesh.h" // Including MeshRenderer.h usually means you also need Mesh.h
 
+namespace GK3 {
+
 class Model;
 class Ray;
 struct RaycastHit;
@@ -99,5 +101,7 @@ private:
 
     int GetIndexFromMeshSubmeshIndexes(int meshIndex, int submeshIndex);
 };
+
+} // namespace GK3
 
 #endif

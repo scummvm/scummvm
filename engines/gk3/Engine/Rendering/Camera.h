@@ -37,6 +37,8 @@
 #include "Vector2.h"
 #include "Vector3.h"
 
+namespace GK3 {
+
 class Camera : public Component
 {
     TYPEINFO_SUB(Camera, Component);
@@ -74,5 +76,7 @@ private:
     float mNearClipPlane = 8.0f;
     float mFarClipPlane = 24000.0f;
 };
+
+} // namespace GK3
 
 #endif

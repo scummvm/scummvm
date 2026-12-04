@@ -29,6 +29,8 @@
 #include "gk3/Engine/Rendering/Mesh.h"
 #include "gk3/Engine/UI/Shapes/UILines.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(UIGrids, UIShapes<UIGrid>, 19)
 {
 
@@ -237,3 +239,5 @@ void UIGrids::GenerateMesh(const std::vector<UIGrid>& shapes, Mesh* mesh)
     submesh->SetRenderMode(RenderMode::Lines);
     #endif
 }
+
+} // namespace GK3

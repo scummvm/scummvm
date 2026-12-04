@@ -32,6 +32,8 @@
 #include "gk3/Engine/UI/UISlider.h"
 #include "gk3/Engine/UI/UIUtil.h"
 
+namespace GK3 {
+
 UIScrollbar::UIScrollbar(Actor* owner, const UIScrollbarParams& params) : UIWidget(owner)
 {
     // NOTE: Assuming only vertical scrolling for now...
@@ -191,3 +193,5 @@ void UIScrollbar::OnSliderValueChanged(float value)
         mValueChangeCallback(value);
     }
 }
+
+} // namespace GK3

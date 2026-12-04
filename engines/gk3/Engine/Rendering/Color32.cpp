@@ -28,6 +28,8 @@
 #include "gk3/Engine/Rendering/Color.h"
 #include "GMath.h"
 
+namespace GK3 {
+
 Color32 Color32::Clear(0, 0, 0, 0);
 
 Color32 Color32::Black(0, 0, 0, 255);
@@ -155,3 +157,5 @@ std::ostream& operator<<(std::ostream& os, const Color32& c)
        <<        static_cast<uint32_t>(c.a) << ")";
     return os;
 }
+
+} // namespace GK3

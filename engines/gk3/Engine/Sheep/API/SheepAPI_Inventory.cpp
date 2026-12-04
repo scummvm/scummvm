@@ -30,6 +30,8 @@
 #include "gk3/GK3/Scene/Scene.h"
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 using namespace std;
 
 shpvoid CombineInvItems(const std::string& firstItemName, const std::string& secondItemName, const std::string& combinedItemName)
@@ -268,3 +270,5 @@ int IsTopLayerInventory()
     return anyShowing ? 1 : 0;
 }
 RegFunc0(IsTopLayerInventory, int, IMMEDIATE, REL_FUNC);
+
+} // namespace GK3

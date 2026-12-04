@@ -30,6 +30,8 @@
 #include "gk3/Engine/Rendering/Graphics/GAPI.h"
 #include "gk3/Engine/Assets/TextAsset.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(Shader, Asset, GENERATE_TYPE_ID)
 {
 
@@ -122,3 +124,5 @@ void Shader::CreateShader(TextAsset* vertexShaderText, TextAsset* fragmentShader
     shaderParams.featureFlags = featureFlags;
     mShaderHandle = GAPI::Get()->CreateShader(shaderParams);
 }
+
+} // namespace GK3

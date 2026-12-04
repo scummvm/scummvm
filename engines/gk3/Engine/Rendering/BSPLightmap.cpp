@@ -29,6 +29,8 @@
 #include "gk3/Engine/Reports/ReportManager.h"
 #include "gk3/Engine/Rendering/Texture.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(BSPLightmap, Asset, GENERATE_TYPE_ID)
 {
 
@@ -78,3 +80,5 @@ void BSPLightmap::Load(AssetData& data)
     }
     */
 }
+
+} // namespace GK3

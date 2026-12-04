@@ -43,6 +43,8 @@
 #include "Vector3.h"
 #include "Vector4.h"
 
+namespace GK3 {
+
 class IniReader
 {
 public:
@@ -92,5 +94,7 @@ private:
     bool ReadNextKeyValueLine(bool stopAtSectionHeader);
     bool ParseKeyValuePairFromCurrentLine();
 };
+
+} // namespace GK3
 
 #endif

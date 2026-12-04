@@ -32,6 +32,8 @@
 #include "gk3/GK3/Scene/SceneConstruction.h"
 #include "gk3/Engine/Tools/Tools.h"
 
+namespace GK3 {
+
 void MainMenuTool::Render()
 {
     // Render the menu bar.
@@ -131,3 +133,5 @@ void MainMenuTool::Render()
         ImGui::EndMainMenuBar();
     }
 }
+
+} // namespace GK3

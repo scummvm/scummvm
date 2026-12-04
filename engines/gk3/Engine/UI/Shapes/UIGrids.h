@@ -32,6 +32,8 @@
 
 #include "Vector2.h"
 
+namespace GK3 {
+
 struct UIGrid
 {
     Vector2 center;
@@ -56,5 +58,7 @@ protected:
 
 private:
 };
+
+} // namespace GK3
 
 #endif

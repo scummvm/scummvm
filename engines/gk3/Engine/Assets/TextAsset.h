@@ -31,6 +31,8 @@
 
 #include "gk3/Engine/Assets/Asset.h"
 
+namespace GK3 {
+
 class TextAsset : public Asset
 {
     TYPEINFO_SUB(TextAsset, Asset);
@@ -48,5 +50,7 @@ private:
     uint8_t* mText = nullptr;
     uint32_t mTextLength = 0;
 };
+
+} // namespace GK3
 
 #endif
