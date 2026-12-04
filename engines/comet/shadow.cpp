@@ -450,7 +450,7 @@ void CometEngine::resetVars() {
 	_paletteBrightness = 255;
 	// NOTE: g_sp_byte_1 = 0; // Unused in Comet
 	_verbs.clear();
- 	_scene->clear();
+	_scene->clear();
 	_input->unblockInput();
 }
 
@@ -787,9 +787,9 @@ void CometEngine::drawLineOfSight() {
 		case 1:
 			y--;
 			break;
-	 	case 2:
-	 		x += 4;
-	 		break;
+		case 2:
+			x += 4;
+			break;
 		case 3:
 			y++;
 			break;

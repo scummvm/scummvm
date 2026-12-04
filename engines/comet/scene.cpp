@@ -297,7 +297,7 @@ void Scene::superFilterWalkDestXY(int &x, int &y, int deltaX, int deltaY) {
 }
 
 void Scene::clear() {
- 	_exits.clear();
+	_exits.clear();
 	_sceneItems.clear();
 	_scriptZones.clear();
 }

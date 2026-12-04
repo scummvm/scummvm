@@ -215,7 +215,7 @@ Common::Error CometEngine::run() {
 	ConfMan.registerDefault("originalsaveload", false);
 	ConfMan.registerDefault("game_speed", pacingDefaultGameSpeed(isFloppy()));
 	_gameSpeed = CLIP(ConfMan.getInt("game_speed"), 0, 15);
-	
+
 	_systemMouseCursor = new SystemMouseCursor();
 	_console = new CometConsole(this);
 	setDebugger(_console);
@@ -223,7 +223,7 @@ Common::Error CometEngine::run() {
 	// Any music driver gets Adlib music except for 'No sound'
 	if (MidiDriver::getMusicType(MidiDriver::detectDevice(MDT_PCSPK | MDT_MIDI | MDT_ADLIB)) != MT_NULL)
 		_music = new MusicPlayer(this);
-		
+
 	_screen = new Screen(this);
 	_dialog = new Dialog(this);
 	_script = new ScriptInterpreter(this);

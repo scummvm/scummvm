@@ -74,13 +74,13 @@ public:
 	void filterWalkDestXY(int &x, int &y, int deltaX, int deltaY);
 	void superFilterWalkDestXY(int &x, int &y, int deltaX, int deltaY);
 	void clear();
-    void initBlockingRectsFromAnimation(AnimationResource *animation);
+	void initBlockingRectsFromAnimation(AnimationResource *animation);
 	void drawExits();
 	void drawDebugWalkBoxes();
 	void noteScriptZone(ScriptZone::Kind kind, const byte *args);
 	void drawDebugZones();
 	void loadOriginalTables(const byte *exitRows, int exitCount, const byte *rectRows, int rectCount, const byte *floorTable);
-    void sync(Common::Serializer &s);
+	void sync(Common::Serializer &s);
 protected:
 	CometEngine *_vm;
 	Common::Array<Common::Rect> _blockingRects;
@@ -92,11 +92,11 @@ protected:
 	void initBoundsMap();
 	uint16 findSceneItemAt(const Common::Rect &rect);
 	SceneItem *getSceneItem(int itemIndex);
-    void syncExits(Common::Serializer &s);
-    void syncSceneItems(Common::Serializer &s);
-    void syncBounds(Common::Serializer &s);
-    void syncBlockingRects(Common::Serializer &s);
-    void syncBoundsMap(Common::Serializer &s);
+	void syncExits(Common::Serializer &s);
+	void syncSceneItems(Common::Serializer &s);
+	void syncBounds(Common::Serializer &s);
+	void syncBlockingRects(Common::Serializer &s);
+	void syncBoundsMap(Common::Serializer &s);
 };
 
 } // End of namespace Comet

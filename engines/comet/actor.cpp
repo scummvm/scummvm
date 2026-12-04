@@ -314,7 +314,7 @@ bool Actor::updatePosition(Common::Rect &obstacleRect) {
 	AnimationFrame *frame = anim->getFrameListFrame(_animIndex, _animFrameIndex);
 
 	frame->accumulateDrawOffset(newX, newY);
- 	
+
 	if (_walkStatus & 3)
 		getNextWalkDestXY(newX, newY);
 

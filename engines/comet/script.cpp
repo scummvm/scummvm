@@ -329,8 +329,8 @@ void ScriptInterpreter::processScriptDialog(Script *script) {
 		script->ip = _vm->_dialog->getChoiceScriptIp();
 		script->jump();
 	} else {
- 		_yield = true;
- 	}
+		_yield = true;
+	}
 }
 
 void ScriptInterpreter::processScriptTalk(Script *script) {

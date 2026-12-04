@@ -108,7 +108,7 @@ public:
 	void processScriptAnim(Script *script);
 	void processScriptDialog(Script *script);
 	void processScriptTalk(Script *script);
-	
+
 	bool isHeroInZone(Script *script);
 
 	// Script functions

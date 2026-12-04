@@ -48,7 +48,7 @@ public:
 	void update();
 	bool isRunning() const { return _isRunning; }
 	uint16 getChoiceScriptIp();
-	
+
 protected:
 
 	CometEngine *_vm;
@@ -63,7 +63,7 @@ protected:
 	Common::Array<DialogItem> _items;
 
 	void drawTextBubbles();
-	
+
 };
 
 }

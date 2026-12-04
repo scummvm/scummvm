@@ -475,7 +475,7 @@ bool GuiCommandBar::arrowPointer(int selected, int direction, int x, int y, int 
 int GuiCommandBar::handleCommandBar() {
 	const int commandBarItemCount = 6; // Intentionally doesn't match actual count!
 
-    // The Lovecraft Museum that comes with the CD version needs some special handling
+	// The Lovecraft Museum that comes with the CD version needs some special handling
 	const bool isMuseum = _vm->getGameID() == GID_MUSEUM;
 
 	int commandBarStatus = 0;

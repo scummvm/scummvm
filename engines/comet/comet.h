@@ -332,7 +332,7 @@ public:
 	void loadSceneDecoration();
 	void drawSceneDecoration();
 
-    int handleSceneExitCollision(int sceneExitIndex);
+	int handleSceneExitCollision(int sceneExitIndex);
 	int handleLeftRightSceneExitCollision(int newModuleNumber, int newSceneNumber);
 
 	void handleSceneChange(int sceneNumber, int moduleNumber);

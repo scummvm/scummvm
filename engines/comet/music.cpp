@@ -33,7 +33,7 @@ namespace Comet {
 
 // FIXEM: Remove globals
 unsigned char channelTableMelodic[] = {
-  	0x00, 0x03, 0x01, 0x04, 0x02, 0x05, 0x08, 0x0B, 0x09, 0x0C, 0x0A, 0x0D,
+	0x00, 0x03, 0x01, 0x04, 0x02, 0x05, 0x08, 0x0B, 0x09, 0x0C, 0x0A, 0x0D,
 	0x10, 0x13, 0x11, 0x14, 0x12, 0x15, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
 };
 
@@ -84,9 +84,9 @@ uint16* globTable[13] =  {
 };
 
 unsigned char smallData2[] = {
-  0, 1, 2, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
-  3, 4, 5, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
-  6, 7, 8, 0xFF, 0xFF, 0xFF,
+	0, 1, 2, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+	3, 4, 5, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+	6, 7, 8, 0xFF, 0xFF, 0xFF,
 };
 
 uint8 smallTable[] = { 0x10, 8, 4, 2, 1 };
@@ -109,20 +109,20 @@ MusicPlayer::MusicPlayer(CometEngine *vm) : _vm(vm) {
 
 	_musicVolume = 0x7F;
 	_musicParam1 = 0;
- 	_currentMusicPtr = NULL;
+	_currentMusicPtr = NULL;
 	_currentMusicPtr2 = NULL;
 	_currentMusicPtr3 = NULL;
 	_generalVolume = 0;
 	_musicTimer = 0;
 	_regBDConf = 0xC0;
-	
+
 	initTables();
 
 	for (int i = 0; i < 11; i++) {
 		_channelTable2[i].var4 |= 0x20;
 		_channelTable2[i].var2->var4 |= 0x20;
 		createDefaultChannel(i);
-  	}
+	}
 
 	musicStart();
 	syncVolume();
@@ -248,109 +248,109 @@ void MusicPlayer::createDefaultChannel(int index) {
 }
 
 void MusicPlayer::resetChannelFrequency(int channelIdx) {
-  	writeOPL(0xA0 + channelIdx, 0);
-  	writeOPL(0xB0 + channelIdx, 0);
+	writeOPL(0xA0 + channelIdx, 0);
+	writeOPL(0xB0 + channelIdx, 0);
 }
 
 void MusicPlayer::setupChannelFrequency(int channelIdx, int cl, int dx,int bp) {
 	uint16 *di;
-  	uint16 frequency;
-  	uint8 frequencyLow;
-  	uint8 frequencyHigh;
-  	uint8 blockNumber;
-  	if (!(bp & 0x8000))
+	uint16 frequency;
+	uint8 frequencyLow;
+	uint8 frequencyHigh;
+	uint8 blockNumber;
+	if (!(bp & 0x8000))
 		writeOPL(0xB0 + channelIdx, 0);
-  	di = globTable[cl & 0xF];
-  	if(bp & 0x80) {
-   		// exit(1);
-  	}
-  	if(cl & 0x80) {
+	di = globTable[cl & 0xF];
+	if(bp & 0x80) {
+		// exit(1);
+	}
+	if(cl & 0x80) {
 		dx = 0x40;
-  	}
-  	frequency = di[bp & 0xFF];
-  	frequencyLow = frequency & 0xFF;
-  	writeOPL(0xA0 + channelIdx, frequencyLow);
-  	blockNumber = (cl & 0x70) >> 2;
-  	frequencyHigh = ((frequency >> 8) & 0x3) | blockNumber;
-  	if (!(dx & 0x40))
+	}
+	frequency = di[bp & 0xFF];
+	frequencyLow = frequency & 0xFF;
+	writeOPL(0xA0 + channelIdx, frequencyLow);
+	blockNumber = (cl & 0x70) >> 2;
+	frequencyHigh = ((frequency >> 8) & 0x3) | blockNumber;
+	if (!(dx & 0x40))
 		frequencyHigh |= 0x20; // set key on
-  	writeOPL(0xB0 + channelIdx, frequencyHigh);
+	writeOPL(0xB0 + channelIdx, frequencyHigh);
 }
 
 int MusicPlayer::musicStart() {
-  	writeOPL(1, 0x20);
-  	writeOPL(8, 0);
-  	writeOPL(0xBD, _regBDConf);
-  	for (int i = 0; i < 18; i++) {
+	writeOPL(1, 0x20);
+	writeOPL(8, 0);
+	writeOPL(0xBD, _regBDConf);
+	for (int i = 0; i < 18; i++) {
 		writeOPL(0x60 + channelTableMelodic[i], 0xFF);
 		writeOPL(0x80 + channelTableMelodic[i], 0xFF);
-  	}
-  	for (int i = 0; i < 9; i++) {
+	}
+	for (int i = 0; i < 9; i++) {
 		resetChannelFrequency(i);
-  	}
-  	for (int i = 0; i < 11; i++) {
+	}
+	for (int i = 0; i < 11; i++) {
 		createDefaultChannel(i);
-  	}
-  	if (!_musicParam1) {
+	}
+	if (!_musicParam1) {
 		resetChannelFrequency(6);
 		setupChannelFrequency(6, 0, 0x40, 0);
 		resetChannelFrequency(7);
 		setupChannelFrequency(7, 7, 0x40, 0);
 		resetChannelFrequency(8);
 		setupChannelFrequency(8, 0, 0x40, 0);
-  	}
-  	return 0;
+	}
+	return 0;
 }
 
 int MusicPlayer::musicLoad(void *ptr) {
-  	uint8 flag1;
-  	uint8* musicPtr = (uint8*)ptr;
-  	channelTable = channelTableMelodic;
-  	flag1 = musicPtr[0x3C] & 0xC0;
-  	_musicParam1 = musicPtr[0x3D];
-  	if (!_musicParam1) {
+	uint8 flag1;
+	uint8* musicPtr = (uint8*)ptr;
+	channelTable = channelTableMelodic;
+	flag1 = musicPtr[0x3C] & 0xC0;
+	_musicParam1 = musicPtr[0x3D];
+	if (!_musicParam1) {
 		flag1 |= 0x20;
 		channelTable = channelTableRythme;
-  	}
-  	_regBDConf = flag1;
-  	for (int i = 0; i < 11; i++) {
+	}
+	_regBDConf = flag1;
+	for (int i = 0; i < 11; i++) {
 		unsigned long int offset;
 		offset = READ_LE_UINT32(musicPtr + i*4 + 8);
 		if (offset) {
-	  		_channelTable2[i].dataPtr = musicPtr + offset;
+			_channelTable2[i].dataPtr = musicPtr + offset;
 		} else {
-	  		_channelTable2[i].dataPtr = NULL;
+			_channelTable2[i].dataPtr = NULL;
 		}
 		_channelTable2[i].var4 |= 0x40;
-  	}
-  	_currentMusicPtr = musicPtr + READ_LE_UINT16(musicPtr + 0x34);
-  	return 0;
+	}
+	_currentMusicPtr = musicPtr + READ_LE_UINT16(musicPtr + 0x34);
+	return 0;
 }
 
 void MusicPlayer::executeMusicCommand(ChannelTable2Element *entry) {
-  	uint16 opcode;
+	uint16 opcode;
 
-  	if (entry->var4 & 0x40)
+	if (entry->var4 & 0x40)
 		return;
 
 	// start channel
-  	if (entry->var4 & 0x02) {
+	if (entry->var4 & 0x02) {
 		entry->commandPtr = entry->dataPtr;
 		entry->var4 &= 0xFFFD;
 		entry->var18 = 0;
-  	} else {
+	} else {
 		if(entry->var1A != entry->var1D) {
-	  		//exit(1);
+			//exit(1);
 		}
 		entry->varE--; // voice delay
 		if (entry->varE <= 0) {
-	  		entry->varE = entry->var10;
+			entry->varE = entry->var10;
 		} else {
-	  		return;
+			return;
 		}
-  	}
+	}
 
-  	do {
+	do {
 		opcode = READ_LE_UINT16(entry->commandPtr);
 		entry->commandPtr += 2;
 
@@ -358,31 +358,31 @@ void MusicPlayer::executeMusicCommand(ChannelTable2Element *entry) {
 
 		switch (opcode & 0x7F) {
 		case 0:
-  			entry->var4 |= 2;
-  			if (entry->var4 & 0x20)
+			entry->var4 |= 2;
+			if (entry->var4 & 0x20)
 				return;
-  			entry->var4 |= 0x40;
-  			if (!(entry->var4 & 0x8000))
+			entry->var4 |= 0x40;
+			if (!(entry->var4 & 0x8000))
 				return;
-  			entry->var2->var4 &= 0xFFFB;
+			entry->var2->var4 &= 0xFFFB;
 			break;
 		case 1:
-  			entry->var10 = entry->varE = READ_LE_UINT16(entry->commandPtr - 1) + entry->var13;
-  			entry->commandPtr++;
-  			break;
+			entry->var10 = entry->varE = READ_LE_UINT16(entry->commandPtr - 1) + entry->var13;
+			entry->commandPtr++;
+			break;
 		case 2:
-  			entry->var18++;
-  			entry->var15 = param;
+			entry->var18++;
+			entry->var15 = param;
 			break;
 		case 3:
-		  	entry->var12 = param;
+			entry->var12 = param;
 			break;
 		case 4:
-		  	entry->var1E = param;
-		  	break;
+			entry->var1E = param;
+			break;
 		case 5:
-		  	entry->var17 = param;
-		  	break;
+			entry->var17 = param;
+			break;
 		case 6:
 			break;
 		case 7:
@@ -393,231 +393,231 @@ void MusicPlayer::executeMusicCommand(ChannelTable2Element *entry) {
 			break;
 		}
 
-  	} while (!(opcode & 0x80));
+	} while (!(opcode & 0x80));
 }
 
 void MusicPlayer::applyDirectFrequency(int index, int param1, int param2, int param3) {
-  	if (_musicParam1) {
+	if (_musicParam1) {
 		setupChannelFrequency(index,param1,param2,param3);
 		return;
-  	} else {
+	} else {
 		int ah;
 		if (index < 6) {
-	  		setupChannelFrequency(index,param1,param2,param3);
-	  		return;
+			setupChannelFrequency(index,param1,param2,param3);
+			return;
 		}
 		if (index == 6) {
-	  		setupChannelFrequency(index,param1,0x40,param3);
+			setupChannelFrequency(index,param1,0x40,param3);
 		} else if (index == 8 && !(param1 & 0x80)) {
-	  		int indexBackup = index;
-	  		int param1Backup = param1;
+			int indexBackup = index;
+			int param1Backup = param1;
 			int al = param1 & 0x70;
-	  		setupChannelFrequency(8, param1, 0x40, param3);
+			setupChannelFrequency(8, param1, 0x40, param3);
 			index = 7;
 			param1 &= 0xF;
 			param1 += 7;
 			if (param1 >= 0xC) {
-	  			param1 -= 0xC;
-	  			if (al != 0x70)
+				param1 -= 0xC;
+				if (al != 0x70)
 					al += 0x10;
 				}
 			setupChannelFrequency( index, param1, 0x40,param3);
-	  		param1 = param1Backup;
-	  		index = indexBackup;
+			param1 = param1Backup;
+			index = indexBackup;
 		}
 		ah = (~(smallTable[index - 6])) & _regBDConf;
 		writeOPL(0xBD,ah);
 		if (!(param2 & 0x40) && !(param1 & 0x80)) {
-	  		ah |= smallTable[index - 6];
-	  		writeOPL(0xBD, ah);
+			ah |= smallTable[index - 6];
+			writeOPL(0xBD, ah);
 		}
 		_regBDConf = ah;
-  	}
+	}
 }
 
 void MusicPlayer::configChannel(uint8 value, uint8* data) {
-  	if (smallData2[value] != 0xFF) {
+	if (smallData2[value] != 0xFF) {
 		writeOPL(0xC0 + smallData2[value], data[2]);
-  	}
-  	writeOPL(0x60 + value, data[4]); // Attack Rate  Decay Rate
-  	writeOPL(0x80 + value, data[5]); // Sustain Level  Release Rate
-  	writeOPL(0x20 + value, data[1]); // Tremolo  Vibrato   Sustain   KSR   Frequency Multiplication Factor
-  	writeOPL(0xE0 + value, data[3]); //  Waveform Select
+	}
+	writeOPL(0x60 + value, data[4]); // Attack Rate  Decay Rate
+	writeOPL(0x80 + value, data[5]); // Sustain Level  Release Rate
+	writeOPL(0x20 + value, data[1]); // Tremolo  Vibrato   Sustain   KSR   Frequency Multiplication Factor
+	writeOPL(0xE0 + value, data[3]); //  Waveform Select
 }
 
 void MusicPlayer::changeOuputLevel(uint8 value, uint8 *data, int bp) {
-  	int outputLevel;
-  	if (value == 0xFF)
+	int outputLevel;
+	if (value == 0xFF)
 		return;
-  	data++;
-  	outputLevel = (*data) & 0x3F;
-  	outputLevel = 0x3F - ((((outputLevel * bp)*2) + 0x7F) / 0xFE);
-  	writeOPL(0x40 + value, (data[0] & 0xC0) | (outputLevel & 0x3F));
+	data++;
+	outputLevel = (*data) & 0x3F;
+	outputLevel = 0x3F - ((((outputLevel * bp)*2) + 0x7F) / 0xFE);
+	writeOPL(0x40 + value, (data[0] & 0xC0) | (outputLevel & 0x3F));
 }
 
 void MusicPlayer::applyMusicCommandToOPL(ChannelTable2Element *element2, ChannelTableElement *element) {
-  	char al;
-  	uint16 dx, bp;
-  	uint8 operator1, operator2;
+	char al;
+	uint16 dx, bp;
+	uint8 operator1, operator2;
 
-  	if ((element2->var4 & 0x40) != element->var2) {
+	if ((element2->var4 & 0x40) != element->var2) {
 		element->var2 = element2->var4 & 0x40;
 		if(element2->var4 & 0x40) {
-	  		applyDirectFrequency(element2->index,element2->var15 | 0x80, 0x40, element2->var17);
-	  		createDefaultChannel(element2->index);
-	  		return;
+			applyDirectFrequency(element2->index,element2->var15 | 0x80, 0x40, element2->var17);
+			createDefaultChannel(element2->index);
+			return;
 		}
-  	}
+	}
 
-  	if (element2->var4 & 0x40)
+	if (element2->var4 & 0x40)
 		return;
 
-  	if ((element->var8 & 1) || (element->var8 != (element2->var4 & 0x8000))) {
+	if ((element->var8 & 1) || (element->var8 != (element2->var4 & 0x8000))) {
 		element->var8 = element2->var4&0x8000;
 		element->var5 = 0xFF;
 		element->var4 = 0xFF;
 		element->var0 = 0xFFFF;
 		element->var7 = 0x9C;
-  	}
+	}
 
-  	operator1 = channelTable[element2->index * 2];
-  	operator2 = channelTable[(element2->index * 2) + 1];
+	operator1 = channelTable[element2->index * 2];
+	operator2 = channelTable[(element2->index * 2) + 1];
 
-  	if (operator1 == 0xFF && operator2 == 0xFF) // do we have an operator ?
+	if (operator1 == 0xFF && operator2 == 0xFF) // do we have an operator ?
 		return;
 
 	// change channel main config
-  	if (element2->var12 != element->var4) {
+	if (element2->var12 != element->var4) {
 		element->var4 = element2->var12;
 		configChannel(operator1,(_currentMusicPtr2 + 0xD * element2->var12) + 1);
 		if (operator2 != 0xFF) {
-	  		configChannel(operator2,(_currentMusicPtr2+0xD*element2->var12)+7);
+			configChannel(operator2,(_currentMusicPtr2+0xD*element2->var12)+7);
 		}
 		element->var5 = 0xFF;
-  	}
+	}
 
-  	// Ouput level handling
+	// Ouput level handling
 
-  	al = element2->var1D - element2->var1E;
+	al = element2->var1D - element2->var1E;
 
-  	if (al < 0)
+	if (al < 0)
 		al = 0;
 
-  	if (element->var5 != al) {
+	if (element->var5 != al) {
 		int dx2;
 		element->var5 = al;
 		dx2 = element2->var1D;
 		if(operator2==0xFF) {
-	  		dx2 = element->var5;
+			dx2 = element->var5;
 		}
 		changeOuputLevel(operator1,_currentMusicPtr2+0xD*element2->var12,dx2);
 		if(operator2 != 0xFF) {
-	  		changeOuputLevel(operator2,(_currentMusicPtr2+0xD*element2->var12)+6,element->var5);
+			changeOuputLevel(operator2,(_currentMusicPtr2+0xD*element2->var12)+6,element->var5);
 		}
-  	}
+	}
 
-  	bp = dx = element2->var17;
+	bp = dx = element2->var17;
 
-  	if (element2->var17 != element->var7) {
+	if (element2->var17 != element->var7) {
 		element->var7 = element2->var17;
 		if (element2->var15 == element->var0) {
-	  		bp |= 0x8000;
+			bp |= 0x8000;
 		}
-  	} else {
+	} else {
 		if (element2->var15 == element->var0)
-	  	return;
-  	}
+		return;
+	}
 
-  	element->var0 = element2->var15 = element2->var15 | 0x8000;
+	element->var0 = element2->var15 = element2->var15 | 0x8000;
 
-  	applyDirectFrequency(element2->index, element->var0 & 0xFF, element2->var4, bp);
+	applyDirectFrequency(element2->index, element->var0 & 0xFF, element2->var4, bp);
 }
 
 int MusicPlayer::update() {
 
-  	ChannelTable2Element *si;
-  	if (_generalVolume & 0xFF)
+	ChannelTable2Element *si;
+	if (_generalVolume & 0xFF)
 		return 0;
-  	for (int i = 0; i < 11; i++) {
+	for (int i = 0; i < 11; i++) {
 		_currentMusicPtr2 = _currentMusicPtr;
 		executeMusicCommand(&_channelTable2[i]);
 		si = &_channelTable2[i];
 		if (_channelTable2[i].var4 & 4) {
-	  		_currentMusicPtr2 = _currentMusicPtr3;
-	  		si = _channelTable2[i].var2;
-	  		executeMusicCommand(_channelTable2[i].var2);
+			_currentMusicPtr2 = _currentMusicPtr3;
+			si = _channelTable2[i].var2;
+			executeMusicCommand(_channelTable2[i].var2);
 		}
 		applyMusicCommandToOPL(si, &_channelDataTable[i]);
-  	}
-  	return 0;
+	}
+	return 0;
 }
 
 int MusicPlayer::fadeMusic(int param1, int param2, int param3) {
-  	int cx;
-  	int si;
-  	int dx;
-  	int bp;
-  	//int di = 1;
+	int cx;
+	int si;
+	int dx;
+	int bp;
+	//int di = 1;
 
-  	cx = param1;
-  	si = param2;
-  	dx = param3;
+	cx = param1;
+	si = param2;
+	dx = param3;
 
-  	bp = si;
+	bp = si;
 
-  	si = -1;
+	si = -1;
 
-  	if (!bp)
+	if (!bp)
 		bp = 0x7FF;
 
-  	for (int i = 0; i < 11; i++) {
-	  	if (_channelTable2[i].dataPtr) {
+	for (int i = 0; i < 11; i++) {
+		if (_channelTable2[i].dataPtr) {
 			if (dx & 0x100) {
-		  		//exit(1);
+				//exit(1);
 			}
 			if (dx & 0x40) {
-		  		if (!(_channelTable2[i].var4 & 0x40))
+				if (!(_channelTable2[i].var4 & 0x40))
 					_channelTable2[i].var4 |= 0x40;
 			}
 			// start all
 			if (dx & 0x80) {
-		  		_channelTable2[i].var4 = 0x40;
-		  		cx &= 0x7F;
-		  		_channelTable2[i].var1D = cx;
-		  		_channelTable2[i].var1A = cx;
-		  		_channelTable2[i].var1E = 0;
-		  		createDefaultChannel(_channelTable2[i].index);
-		  		_channelTable2[i].var4 = 2;
+				_channelTable2[i].var4 = 0x40;
+				cx &= 0x7F;
+				_channelTable2[i].var1D = cx;
+				_channelTable2[i].var1A = cx;
+				_channelTable2[i].var1E = 0;
+				createDefaultChannel(_channelTable2[i].index);
+				_channelTable2[i].var4 = 2;
 			}
 			if (dx & 0x20) {
-		  		//exit(1);
+				//exit(1);
 			}
 			if (dx & 0x2000) {
-		  		//exit(1);
+				//exit(1);
 			}
 			if (dx & 0x8000) {
-		  		_channelTable2[i].var1A = cx;
+				_channelTable2[i].var1A = cx;
 			}
 			if (dx & 0x1000) {
-		  		//exit(1);
+				//exit(1);
 			}
 			// still running?
 			if (dx & 0x10) {
-		  		if (!(dx & 0x2000)) {
+				if (!(dx & 0x2000)) {
 					if (!(_channelTable2[i].var4 & 0x40)) {
-			  			if (si < _channelTable2[i].var18)
+						if (si < _channelTable2[i].var18)
 							si = _channelTable2[i].var18;
 					}
-		  		} else {
+				} else {
 					if (_channelTable2[i].var1D != cx) {
-			  			si = 0;
+						si = 0;
 					}
-		  		}
+				}
 			}
-	  	}
-  	}
+		}
+	}
 
-  	return si;
+	return si;
 }
 
 void MusicPlayer::loadMusic(char *musicPtr) {
@@ -630,8 +630,8 @@ void MusicPlayer::playMusic(int musicNumber) {
 
 	if (musicNumber >= 0) {
 		if (fadeMusic(0,0,0x10) == -1) {
-		  	byte *musicPtr = _vm->_res->loadRawFromPak("MUS.PAK", musicNumber);
-		  	_currentMusic = musicNumber;
+			byte *musicPtr = _vm->_res->loadRawFromPak("MUS.PAK", musicNumber);
+			_currentMusic = musicNumber;
 			fadeMusic(0,0,0x40);
 			loadMusic((char*)musicPtr);
 			// All channels point into the new song now
@@ -640,7 +640,7 @@ void MusicPlayer::playMusic(int musicNumber) {
 			fadeMusic(_musicVolume,0,0x80);
 			_playing = true;
 		}
-  	}
+	}
 }
 
 void MusicPlayer::stopMusic() {
