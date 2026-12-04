@@ -44,6 +44,7 @@ public:
 	void cleanXml() override;
 	void skipArcade() override;
 	void checkTutorial() override;
+	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	void onKeyUp(uint32 key) override;

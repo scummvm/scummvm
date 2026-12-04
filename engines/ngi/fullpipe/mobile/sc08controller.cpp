@@ -246,8 +246,7 @@ void Sc08Controller::doStep2() {
 	g_ngi->arcadeInterface().setCounter(5);
 	_scene->findPictureObjectById(PIC_SC8_LADDER, 0)->_flags &= ~4;
 	hero()->setStatic(ST_MAN8_HANDSUP);
-	hero()->setPosition(Common::Point(386, 236));
-	hero()->_z = 10;
+	hero()->setOldAniPos(386, 236, 10);
 	hero()->_flags |= 4;
 	_scene->runQueue(QU_SC8_FINISH, 2);
 	_inAir = false;
@@ -369,8 +368,7 @@ void Sc08Controller::doStep1() {
 	g_ngi->arcadeInterface().setCounter(4);
 	_scene->findPictureObjectById(PIC_SC8_LADDER, 0)->_flags &= ~4;
 	hero()->setStatic(ST_MAN8_HANDSUP);
-	hero()->setPosition(Common::Point(376, 280));
-	hero()->_z = 10;
+	hero()->setOldAniPos(376, 280, 10);
 
 	MessageQueue *queue = new MessageQueue(_scene, true, 1); // CMessageQueue(scene, 1, 1)
 	Command *command = new Command(hero()->_id, kCmdStartMovement, MV_MAN8_BADLUCK, 0, 0, 0, 1, 0, 0, 0);
