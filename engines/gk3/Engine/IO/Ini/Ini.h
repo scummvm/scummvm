@@ -28,29 +28,29 @@
 #ifndef GK3_ENGINE_IO_INI_INI_H
 #define GK3_ENGINE_IO_INI_INI_H
 
-#include <string>
-#include <unordered_map>
-#include <vector>
+#include "common/str.h"
+#include "common/hashmap.h"
+#include "common/array.h"
 
 #include "gk3/Engine/Rendering/Color32.h"
 #include "gk3/Engine/Primitives/Rect.h"
-#include "Vector2.h"
-#include "Vector3.h"
-#include "Vector4.h"
-
-namespace GK3 {
+#include "math/vector2d.h"
+#include "math/vector3d.h"
+#include "math/vector4d.h"
 
 // A single key value pair in the INI file. Syntax is "key = value".
+namespace GK3 {
+
 struct IniKeyValue {
-	std::string key;
-	std::string value;
+	Common::String key;
+	Common::String value;
 
 	float GetValueAsFloat() const;
 	int GetValueAsInt() const;
 	bool GetValueAsBool() const;
-	Vector2 GetValueAsVector2() const;
-	Vector3 GetValueAsVector3() const;
-	Vector4 GetValueAsVector4() const;
+	Math::Vector2d GetValueAsVector2() const;
+	Math::Vector3d GetValueAsVector3() const;
+	Math::Vector4d GetValueAsVector4() const;
 	Color32 GetValueAsColor32() const;
 	Rect GetValueAsRect() const;
 };
@@ -58,17 +58,17 @@ struct IniKeyValue {
 // A line can consist of one or more key/value pairs.
 // Usually there's only one per line, but there can optionally be multiple per line (separated by a delimeter char).
 struct IniLine {
-	std::vector<IniKeyValue> entries;
+	Common::Array<IniKeyValue> entries;
 };
 
 // All INI lines exist within a section. Sections are identified with headers, formatted "[SectionName]".
 // If an INI line exists before any section header, it's considered to be in the "default" section.
 struct IniSection {
-	std::string name;
-	std::string condition;
-	std::vector<IniLine> lines;
+	Common::String name;
+	Common::String condition;
+	Common::Array<IniLine> lines;
 
-	std::unordered_map<std::string, IniKeyValue> GetAsMap() const;
+	Common::HashMap<Common::String, IniKeyValue> GetAsMap() const;
 };
 
 } // namespace GK3

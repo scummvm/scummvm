@@ -23,7 +23,13 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
+#include "gk3/Engine/Math/MathUtil.h"
+#include "math/vector4d.h"
+#include "math/vector3d.h"
+#include "math/vector2d.h"
 #include "gk3/Engine/IO/Ini/Ini.h"
+
+#include "common/tokenizer.h"
 
 #include "gk3/Engine/Util/StringUtil.h"
 
@@ -41,62 +47,62 @@ bool IniKeyValue::GetValueAsBool() const {
 	return StringUtil::ToBool(value);
 }
 
-Vector2 IniKeyValue::GetValueAsVector2() const {
-	return Vector2::Parse(value);
+Math::Vector2d IniKeyValue::GetValueAsVector2() const {
+	return MathUtil::ParseVector2(value);
 }
 
-Vector3 IniKeyValue::GetValueAsVector3() const {
-	return Vector3::Parse(value);
+Math::Vector3d IniKeyValue::GetValueAsVector3() const {
+	return MathUtil::ParseVector3(value);
 }
 
-Vector4 IniKeyValue::GetValueAsVector4() const {
-	return Vector4::Parse(value);
+Math::Vector4d IniKeyValue::GetValueAsVector4() const {
+	return MathUtil::ParseVector4(value);
 }
 
 Color32 IniKeyValue::GetValueAsColor32() const {
 	// Assume string form of R/G/B
-	std::size_t firstSlashIndex = value.find('/');
-	if (firstSlashIndex == std::string::npos) {
+	size_t firstSlashIndex = value.find('/');
+	if (firstSlashIndex == Common::String::npos) {
 		return Color32::Black;
 	}
-	std::size_t secondSlashIndex = value.find('/', firstSlashIndex + 1);
-	if (secondSlashIndex == std::string::npos) {
+	size_t secondSlashIndex = value.find('/', firstSlashIndex + 1);
+	if (secondSlashIndex == Common::String::npos) {
 		return Color32::Black;
 	}
 
 	// Split at slashes.
-	std::string firstNum = value.substr(0, firstSlashIndex);
-	std::string secondNum = value.substr(firstSlashIndex + 1, secondSlashIndex - firstSlashIndex - 1);
-	std::string thirdNum = value.substr(secondSlashIndex + 1, std::string::npos);
+	Common::String firstNum = value.substr(0, firstSlashIndex);
+	Common::String secondNum = value.substr(firstSlashIndex + 1, secondSlashIndex - firstSlashIndex - 1);
+	Common::String thirdNum = value.substr(secondSlashIndex + 1, Common::String::npos);
 
 	// Convert to number and return.
-	return Color32(std::stoi(firstNum), std::stoi(secondNum), std::stoi(thirdNum));
+	return Color32(StringUtil::ToInt(firstNum), StringUtil::ToInt(secondNum), StringUtil::ToInt(thirdNum));
 }
 
 Rect IniKeyValue::GetValueAsRect() const {
 	// We assume the string form of {4.23, 5.23, 10.04, 5.23}
 	// Values are in order of x1, z1, x2, z2 for two points.
 	// First, let's get rid of the braces.
-	std::string noBraces = value;
-	if (noBraces[0] == '{' && noBraces[noBraces.size() - 1] == '}') {
-		noBraces = value.substr(1, value.length() - 2);
+	Common::String noBraces = value;
+	if (value.size() >= 2 && value.firstChar() == '{' && value.lastChar() == '}') {
+		noBraces = value.substr(1, value.size() - 2);
 	}
 
 	// Split into 4 elements, divided by commas.
 	// In at least one instance, errant commas can trip this up, so discard empty elements.
-	std::vector<std::string> elements = StringUtil::Split(noBraces, ',', true);
+	Common::Array<Common::String> elements = Common::StringTokenizer(noBraces, ",").split();
 	if (elements.size() < 4) {
 		return Rect();
 	}
 
 	// Convert to numbers and return.
-	Vector2 p1(std::stof(elements[0]), std::stof(elements[1]));
-	Vector2 p2(std::stof(elements[2]), std::stof(elements[3]));
+	Math::Vector2d p1(StringUtil::ToFloat(elements[0]), StringUtil::ToFloat(elements[1]));
+	Math::Vector2d p2(StringUtil::ToFloat(elements[2]), StringUtil::ToFloat(elements[3]));
 	return Rect(p1, p2);
 }
 
-std::unordered_map<std::string, IniKeyValue> IniSection::GetAsMap() const {
-	std::unordered_map<std::string, IniKeyValue> map;
+Common::HashMap<Common::String, IniKeyValue> IniSection::GetAsMap() const {
+	Common::HashMap<Common::String, IniKeyValue> map;
 	for (auto &line : lines) {
 		for (auto &entry : line.entries) {
 			map[entry.key] = entry;
