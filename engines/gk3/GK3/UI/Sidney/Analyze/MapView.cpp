@@ -37,6 +37,8 @@
 #include "gk3/Engine/UI/Shapes/UILines.h"
 #include "gk3/Engine/UI/Shapes/UIPoints.h"
 #include "gk3/Engine/UI/Shapes/UIRectangles.h"
+#include "gk3/Engine/Math/MathUtil.h"
+#include "gk3/Engine/Math/MatrixUtil.h"
 #include "gk3/Engine/UI/UIUtil.h"
 
 namespace GK3 {
@@ -48,23 +50,36 @@ const float kCloseToPointDist = 20.0f;
 const float kCloseToPointDistSq = kCloseToPointDist * kCloseToPointDist;
 
 // The colors of unselected shapes in both views.
-const Color32 kZoomedOutShapeColor(0, 255, 0, 255);
-const Color32 kZoomedInShapeColor(0, 255, 0, 192);
-
-// The color of selected shapes changes in the zoomed out view only.
-const Color32 kZoomedOutSelectedShapeColor(0, 0, 0, 255);
+Color32 kZoomedOutShapeColor() {
+	return Color32(0, 255, 0, 255);
+}
+Color32 kZoomedInShapeColor() {
+	return Color32(0, 255, 0, 192);
+}
 
 // The colors of locked grids in both views.
-const Color32 kZoomedInLockedGridColor(128, 128, 128, 192);
-const Color32 kZoomedOutLockedGridColor(128, 128, 128, 255);
+Color32 kZoomedInLockedGridColor() {
+	return Color32(128, 128, 128, 192);
+}
+Color32 kZoomedOutLockedGridColor() {
+	return Color32(128, 128, 128, 255);
+}
 
 // The colors of locked shapes in both views.
-const Color32 kZoomedInLockedShapeColor(0, 0, 255, 192);
-const Color32 kZoomedOutLockedShapeColor(0, 0, 255, 255);
+Color32 kZoomedInLockedShapeColor() {
+	return Color32(0, 0, 255, 192);
+}
+Color32 kZoomedOutLockedShapeColor() {
+	return Color32(0, 0, 255, 255);
+}
 
 // The colors of lines in both views.
-const Color32 kZoomedInLineColor(0, 0, 0, 192);
-const Color32 kZoomedOutLineColor(0, 0, 0, 255);
+Color32 kZoomedInLineColor() {
+	return Color32(0, 0, 0, 192);
+}
+Color32 kZoomedOutLineColor() {
+	return Color32(0, 0, 0, 255);
+}
 } // namespace
 
 void MapView::Init(Actor *parent, bool zoomedIn) {
@@ -87,21 +102,21 @@ void MapView::Init(Actor *parent, bool zoomedIn) {
 		// Create big background image at full size.
 		// Note that only a portion is visible due to the parent's canvas masking.
 		mapImage = UI::CreateWidgetActor<UIImage>("MapImage", mapCanvas);
-		mapImage->SetTexture(gAssetManager.LoadAsset<Texture>("SIDNEYBIGMAP.BMP"), true);
+		mapImage->SetTexture(gAssetManager->LoadAsset<Texture>("SIDNEYBIGMAP.BMP"), true);
 		mapImage->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 
 		// Add "the site" text.
 		// Do this before shapes/grids, since it should draw under those things.
 		{
 			siteText[0] = UI::CreateWidgetActor<UIImage>("SiteText1", mapImage);
-			siteText[0]->SetTexture(gAssetManager.LoadAsset<Texture>("MAPLG_THE.BMP"), true);
+			siteText[0]->SetTexture(gAssetManager->LoadAsset<Texture>("MAPLG_THE.BMP"), true);
 			siteText[0]->SetColor(Color32(255, 255, 255, 128));
 			siteText[0]->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 			siteText[0]->GetRectTransform()->SetAnchoredPosition(804.0f, 1045.0f);
 			siteText[0]->SetEnabled(false);
 
 			siteText[1] = UI::CreateWidgetActor<UIImage>("SiteText2", mapImage);
-			siteText[1]->SetTexture(gAssetManager.LoadAsset<Texture>("MAPLG_SITE.BMP"), true);
+			siteText[1]->SetTexture(gAssetManager->LoadAsset<Texture>("MAPLG_SITE.BMP"), true);
 			siteText[1]->SetColor(Color32(255, 255, 255, 128));
 			siteText[1]->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 			siteText[1]->GetRectTransform()->SetAnchoredPosition(777.0f, 989.0f);
@@ -112,7 +127,7 @@ void MapView::Init(Actor *parent, bool zoomedIn) {
 		// Again, before shapes/grids so they appear above it.
 		{
 			serpentImage = UI::CreateWidgetActor<UIImage>("Serpent", mapImage);
-			serpentImage->SetTexture(gAssetManager.LoadAsset<Texture>("SERPENT.BMP"), true);
+			serpentImage->SetTexture(gAssetManager->LoadAsset<Texture>("SERPENT.BMP"), true);
 			serpentImage->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 			serpentImage->GetRectTransform()->SetAnchoredPosition(724.0f, 1159.0f);
 			serpentImage->SetEnabled(false);
@@ -125,19 +140,19 @@ void MapView::Init(Actor *parent, bool zoomedIn) {
 		// For the zoomed out map, the whole map image is visible at all times.
 		// So rather than making the map a child of the canvas, it can just be a component on the same actor.
 		mapImage = button->GetOwner()->AddComponent<UIImage>();
-		mapImage->SetTexture(gAssetManager.LoadAsset<Texture>("SIDNEYLITTLEMAP.BMP"), true);
+		mapImage->SetTexture(gAssetManager->LoadAsset<Texture>("SIDNEYLITTLEMAP.BMP"), true);
 
 		// Add "the site" text.
 		// Do this before shapes/grids, since it should draw under those things.
 		{
 			siteText[0] = UI::CreateWidgetActor<UIImage>("SiteText1", mapImage);
-			siteText[0]->SetTexture(gAssetManager.LoadAsset<Texture>("MAPSM_THE.BMP"), true);
+			siteText[0]->SetTexture(gAssetManager->LoadAsset<Texture>("MAPSM_THE.BMP"), true);
 			siteText[0]->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 			siteText[0]->GetRectTransform()->SetAnchoredPosition(198.0f, 257.0f);
 			siteText[0]->SetEnabled(false);
 
 			siteText[1] = UI::CreateWidgetActor<UIImage>("SiteText2", mapImage);
-			siteText[1]->SetTexture(gAssetManager.LoadAsset<Texture>("MAPSM_SITE.BMP"), true);
+			siteText[1]->SetTexture(gAssetManager->LoadAsset<Texture>("MAPSM_SITE.BMP"), true);
 			siteText[1]->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 			siteText[1]->GetRectTransform()->SetAnchoredPosition(191.0f, 242.0f);
 			siteText[1]->SetEnabled(false);
@@ -147,7 +162,7 @@ void MapView::Init(Actor *parent, bool zoomedIn) {
 		// Again, before shapes/grids so they appear above it.
 		{
 			serpentImage = UI::CreateWidgetActor<UIImage>("Serpent", mapImage);
-			serpentImage->SetTexture(gAssetManager.LoadAsset<Texture>("SERPLITMAP.BMP"), true);
+			serpentImage->SetTexture(gAssetManager->LoadAsset<Texture>("SERPLITMAP.BMP"), true);
 			serpentImage->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 			serpentImage->GetRectTransform()->SetAnchoredPosition(178.0f, 290.0f);
 			serpentImage->SetEnabled(false);
@@ -168,109 +183,109 @@ void MapView::Init(Actor *parent, bool zoomedIn) {
 	// Create locked grids renderer.
 	{
 		lockedGrids = UI::CreateWidgetActor<UIGrids>("LockedGrids", mapImage);
-		lockedGrids->SetColor(zoomedIn ? kZoomedInLockedGridColor : kZoomedOutLockedGridColor);
+		lockedGrids->SetColor(zoomedIn ? kZoomedInLockedGridColor() : kZoomedOutLockedGridColor());
 		lockedGrids->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 	}
 
 	// Create grids renderer.
 	{
 		grids = UI::CreateWidgetActor<UIGrids>("Grids", mapImage);
-		grids->SetColor(zoomedIn ? kZoomedInShapeColor : kZoomedOutShapeColor);
+		grids->SetColor(zoomedIn ? kZoomedInShapeColor() : kZoomedOutShapeColor());
 		grids->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 	}
 
 	// Create locked rectangles renderer.
 	{
 		lockedRectangles = UI::CreateWidgetActor<UIRectangles>("LockedRectangles", mapImage);
-		lockedRectangles->SetColor(zoomedIn ? kZoomedInLockedShapeColor : kZoomedOutLockedShapeColor);
+		lockedRectangles->SetColor(zoomedIn ? kZoomedInLockedShapeColor() : kZoomedOutLockedShapeColor());
 		lockedRectangles->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 	}
 
 	// Create rectangles renderer.
 	{
 		rectangles = UI::CreateWidgetActor<UIRectangles>("Rectangles", mapImage);
-		rectangles->SetColor(zoomedIn ? kZoomedInShapeColor : kZoomedOutShapeColor);
+		rectangles->SetColor(zoomedIn ? kZoomedInShapeColor() : kZoomedOutShapeColor());
 		rectangles->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 	}
 
 	// Create locked circles renderer.
 	{
 		lockedCircles = UI::CreateWidgetActor<UICircles>("LockedCircles", mapImage);
-		lockedCircles->SetColor(zoomedIn ? kZoomedInLockedShapeColor : kZoomedOutLockedShapeColor);
+		lockedCircles->SetColor(zoomedIn ? kZoomedInLockedShapeColor() : kZoomedOutLockedShapeColor());
 		lockedCircles->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 	}
 
 	// Create circles renderer.
 	{
 		circles = UI::CreateWidgetActor<UICircles>("Circles", mapImage);
-		circles->SetColor(zoomedIn ? kZoomedInShapeColor : kZoomedOutShapeColor);
+		circles->SetColor(zoomedIn ? kZoomedInShapeColor() : kZoomedOutShapeColor());
 		circles->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 	}
 
 	// Create locked hexagrams renderer.
 	{
 		lockedHexagrams = UI::CreateWidgetActor<UIHexagrams>("LockedHexagrams", mapImage);
-		lockedHexagrams->SetColor(zoomedIn ? kZoomedInLockedShapeColor : kZoomedOutLockedShapeColor);
+		lockedHexagrams->SetColor(zoomedIn ? kZoomedInLockedShapeColor() : kZoomedOutLockedShapeColor());
 		lockedHexagrams->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 	}
 
 	// Create hexagrams renderer.
 	{
 		hexagrams = UI::CreateWidgetActor<UIHexagrams>("Hexagrams", mapImage);
-		hexagrams->SetColor(zoomedIn ? kZoomedInShapeColor : kZoomedOutShapeColor);
+		hexagrams->SetColor(zoomedIn ? kZoomedInShapeColor() : kZoomedOutShapeColor());
 		hexagrams->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 	}
 
 	// Create lines renderer.
 	{
 		lines = UI::CreateWidgetActor<UILines>("Lines", mapImage);
-		lines->SetColor(zoomedIn ? kZoomedInLineColor : kZoomedOutLineColor);
+		lines->SetColor(zoomedIn ? kZoomedInLineColor() : kZoomedOutLineColor());
 		lines->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 	}
 
 	// Create locked points renderer.
 	{
 		lockedPoints = UI::CreateWidgetActor<UIPoints>("LockedPoints", mapImage);
-		lockedPoints->SetColor(zoomedIn ? kZoomedInLockedShapeColor : kZoomedOutLockedShapeColor);
+		lockedPoints->SetColor(zoomedIn ? kZoomedInLockedShapeColor() : kZoomedOutLockedShapeColor());
 		lockedPoints->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 	}
 
 	// Create points renderer.
 	{
 		points = UI::CreateWidgetActor<UIPoints>("Points", mapImage);
-		points->SetColor(zoomedIn ? kZoomedInShapeColor : kZoomedOutShapeColor);
+		points->SetColor(zoomedIn ? kZoomedInShapeColor() : kZoomedOutShapeColor());
 		points->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 	}
 }
 
-Vector2 MapView::GetLocalMousePos() {
+Math::Vector2d MapView::GetLocalMousePos() {
 	// The mouse position is relative to the bottom-left corner of the screen. And it's in "world space."
 	// First, convert mouse pos to the map's local space. This is necessary due to potential parent RectTransform scaling.
-	Vector2 localMousePos = mapImage->GetRectTransform()->GetWorldToLocalMatrix().TransformPoint(gInputManager.GetMousePosition());
+	Math::Vector2d localMousePos = MathUtil::ToVector2(MatrixUtil::TransformPoint(mapImage->GetRectTransform()->GetWorldToLocalMatrix(), gInputManager->GetMousePosition().toVector3d()));
 
 	// Subtract min from mouse pos to get point relative to lower left corner of this rect.
 	return localMousePos - mapImage->GetRectTransform()->GetRect().GetMin();
 }
 
-Vector2 MapView::GetPlacedPointNearPoint(const Vector2 &point, bool useLockedPoints) {
+Math::Vector2d MapView::GetPlacedPointNearPoint(const Math::Vector2d &point, bool useLockedPoints) {
 	// Iterate through points placed by the user.
 	// Find one that is close enough to the desired point and return it.
 	UIPoints *pts = useLockedPoints ? lockedPoints : points;
 	for (size_t i = 0; i < pts->GetCount(); ++i) {
-		const Vector2 &placedPoint = pts->Get(i);
-		if ((placedPoint - point).GetLengthSq() < kCloseToPointDistSq) {
+		const Math::Vector2d &placedPoint = pts->Get(i);
+		if ((placedPoint - point).getSquareMagnitude() < kCloseToPointDistSq) {
 			return placedPoint;
 		}
 	}
 
 	// No point placed by user is near the passed in point - return Zero as a placeholder/default.
-	return Vector2::Zero;
+	return Math::Vector2d();
 }
 
 void MapView::ClearShapeSelection() {
-	circles->SetColor(kZoomedOutShapeColor);
-	rectangles->SetColor(kZoomedOutShapeColor);
-	hexagrams->SetColor(kZoomedOutShapeColor);
+	circles->SetColor(kZoomedOutShapeColor());
+	rectangles->SetColor(kZoomedOutShapeColor());
+	hexagrams->SetColor(kZoomedOutShapeColor());
 }
 
 void MapView::OnPersist(PersistState &ps) {
@@ -280,16 +295,16 @@ void MapView::OnPersist(PersistState &ps) {
 
 	// Points
 	{
-		std::vector<Vector2> xferPoints;
-		if (ps.IsSaving()) {
-			for (int i = 0; i < points->GetCount(); ++i) {
+		Common::Array<Math::Vector2d> xferPoints;
+		if (ps.isSaving()) {
+			for (int i = 0; i < static_cast<int>(points->GetCount()); ++i) {
 				xferPoints.push_back(points->Get(i));
 			}
 		}
-		ps.Xfer("points", xferPoints);
-		if (ps.IsLoading()) {
+		ps.Xfer(xferPoints);
+		if (ps.isLoading()) {
 			points->Clear();
-			for (Vector2 &p : xferPoints) {
+			for (Math::Vector2d &p : xferPoints) {
 				points->Add(p);
 			}
 		}
@@ -297,16 +312,16 @@ void MapView::OnPersist(PersistState &ps) {
 
 	// Locked Points
 	{
-		std::vector<Vector2> xferPoints;
-		if (ps.IsSaving()) {
-			for (int i = 0; i < lockedPoints->GetCount(); ++i) {
+		Common::Array<Math::Vector2d> xferPoints;
+		if (ps.isSaving()) {
+			for (int i = 0; i < static_cast<int>(lockedPoints->GetCount()); ++i) {
 				xferPoints.push_back(lockedPoints->Get(i));
 			}
 		}
-		ps.Xfer("lockedPoints", xferPoints);
-		if (ps.IsLoading()) {
+		ps.Xfer(xferPoints);
+		if (ps.isLoading()) {
 			lockedPoints->Clear();
-			for (Vector2 &p : xferPoints) {
+			for (Math::Vector2d &p : xferPoints) {
 				lockedPoints->Add(p);
 			}
 		}
@@ -314,31 +329,31 @@ void MapView::OnPersist(PersistState &ps) {
 
 	// Lines
 	{
-		std::vector<LineSegment> xferLines;
-		if (ps.IsSaving()) {
-			for (int i = 0; i < lines->GetCount(); ++i) {
+		Common::Array<Math::Line3d> xferLines;
+		if (ps.isSaving()) {
+			for (int i = 0; i < static_cast<int>(lines->GetCount()); ++i) {
 				xferLines.push_back(lines->Get(i));
 			}
 		}
-		ps.Xfer("lines", xferLines);
-		if (ps.IsLoading()) {
+		ps.Xfer(xferLines);
+		if (ps.isLoading()) {
 			lines->Clear();
-			for (LineSegment &ls : xferLines) {
-				lines->Add(ls.start, ls.end);
+			for (Math::Line3d &ls : xferLines) {
+				lines->Add(MathUtil::ToVector2(ls.begin()), MathUtil::ToVector2(ls.end()));
 			}
 		}
 	}
 
 	// Circles
 	{
-		std::vector<Circle> xfer;
-		if (ps.IsSaving()) {
-			for (int i = 0; i < circles->GetCount(); ++i) {
+		Common::Array<Circle> xfer;
+		if (ps.isSaving()) {
+			for (int i = 0; i < static_cast<int>(circles->GetCount()); ++i) {
 				xfer.push_back(circles->Get(i));
 			}
 		}
-		ps.Xfer("circles", xfer);
-		if (ps.IsLoading()) {
+		ps.Xfer(xfer);
+		if (ps.isLoading()) {
 			circles->Clear();
 			for (Circle &circle : xfer) {
 				circles->Add(circle.center, circle.radius);
@@ -348,14 +363,14 @@ void MapView::OnPersist(PersistState &ps) {
 
 	// Locked Circles
 	{
-		std::vector<Circle> xfer;
-		if (ps.IsSaving()) {
-			for (int i = 0; i < lockedCircles->GetCount(); ++i) {
+		Common::Array<Circle> xfer;
+		if (ps.isSaving()) {
+			for (int i = 0; i < static_cast<int>(lockedCircles->GetCount()); ++i) {
 				xfer.push_back(lockedCircles->Get(i));
 			}
 		}
-		ps.Xfer("lockedCircles", xfer);
-		if (ps.IsLoading()) {
+		ps.Xfer(xfer);
+		if (ps.isLoading()) {
 			lockedCircles->Clear();
 			for (Circle &circle : xfer) {
 				lockedCircles->Add(circle.center, circle.radius);
@@ -365,14 +380,14 @@ void MapView::OnPersist(PersistState &ps) {
 
 	// Rectangles
 	{
-		std::vector<UIRectangle> xfer;
-		if (ps.IsSaving()) {
-			for (int i = 0; i < rectangles->GetCount(); ++i) {
+		Common::Array<UIRectangle> xfer;
+		if (ps.isSaving()) {
+			for (int i = 0; i < static_cast<int>(rectangles->GetCount()); ++i) {
 				xfer.push_back(rectangles->Get(i));
 			}
 		}
-		ps.Xfer("rectangles", xfer);
-		if (ps.IsLoading()) {
+		ps.Xfer(xfer);
+		if (ps.isLoading()) {
 			rectangles->Clear();
 			for (UIRectangle &rect : xfer) {
 				rectangles->Add(rect.center, rect.size, rect.angle);
@@ -382,14 +397,14 @@ void MapView::OnPersist(PersistState &ps) {
 
 	// Locked Rectangles
 	{
-		std::vector<UIRectangle> xfer;
-		if (ps.IsSaving()) {
-			for (int i = 0; i < lockedRectangles->GetCount(); ++i) {
+		Common::Array<UIRectangle> xfer;
+		if (ps.isSaving()) {
+			for (int i = 0; i < static_cast<int>(lockedRectangles->GetCount()); ++i) {
 				xfer.push_back(lockedRectangles->Get(i));
 			}
 		}
-		ps.Xfer("lockedRectangles", xfer);
-		if (ps.IsLoading()) {
+		ps.Xfer(xfer);
+		if (ps.isLoading()) {
 			lockedRectangles->Clear();
 			for (UIRectangle &rect : xfer) {
 				lockedRectangles->Add(rect.center, rect.size, rect.angle);
@@ -399,14 +414,14 @@ void MapView::OnPersist(PersistState &ps) {
 
 	// Grids
 	{
-		std::vector<UIGrid> xfer;
-		if (ps.IsSaving()) {
-			for (int i = 0; i < grids->GetCount(); ++i) {
+		Common::Array<UIGrid> xfer;
+		if (ps.isSaving()) {
+			for (int i = 0; i < static_cast<int>(grids->GetCount()); ++i) {
 				xfer.push_back(grids->Get(i));
 			}
 		}
-		ps.Xfer("grids", xfer);
-		if (ps.IsLoading()) {
+		ps.Xfer(xfer);
+		if (ps.isLoading()) {
 			grids->Clear();
 			for (UIGrid &grid : xfer) {
 				grids->Add(grid.center, grid.size, grid.angle, grid.divisions, grid.drawBorder);
@@ -416,14 +431,14 @@ void MapView::OnPersist(PersistState &ps) {
 
 	// Locked Grids
 	{
-		std::vector<UIGrid> xfer;
-		if (ps.IsSaving()) {
-			for (int i = 0; i < lockedGrids->GetCount(); ++i) {
+		Common::Array<UIGrid> xfer;
+		if (ps.isSaving()) {
+			for (int i = 0; i < static_cast<int>(lockedGrids->GetCount()); ++i) {
 				xfer.push_back(lockedGrids->Get(i));
 			}
 		}
-		ps.Xfer("lockedGrids", xfer);
-		if (ps.IsLoading()) {
+		ps.Xfer(xfer);
+		if (ps.isLoading()) {
 			lockedGrids->Clear();
 			for (UIGrid &grid : xfer) {
 				lockedGrids->Add(grid.center, grid.size, grid.angle, grid.divisions, grid.drawBorder);
@@ -432,17 +447,17 @@ void MapView::OnPersist(PersistState &ps) {
 	}
 
 	// Hexagrams weren't added until version 2 of the save file.
-	if (ps.GetFormatVersionNumber() >= 2) {
+	if (ps.getVersion() >= 2) {
 		// Hexagrams
 		{
-			std::vector<UIHexagram> xfer;
-			if (ps.IsSaving()) {
-				for (int i = 0; i < hexagrams->GetCount(); ++i) {
+			Common::Array<UIHexagram> xfer;
+			if (ps.isSaving()) {
+				for (int i = 0; i < static_cast<int>(hexagrams->GetCount()); ++i) {
 					xfer.push_back(hexagrams->Get(i));
 				}
 			}
-			ps.Xfer("hexagrams", xfer);
-			if (ps.IsLoading()) {
+			ps.Xfer(xfer);
+			if (ps.isLoading()) {
 				hexagrams->Clear();
 				for (UIHexagram &hexagram : xfer) {
 					hexagrams->Add(hexagram.center, hexagram.radius, hexagram.angle);
@@ -452,14 +467,14 @@ void MapView::OnPersist(PersistState &ps) {
 
 		// Locked Hexagrams
 		{
-			std::vector<UIHexagram> xfer;
-			if (ps.IsSaving()) {
-				for (int i = 0; i < lockedHexagrams->GetCount(); ++i) {
+			Common::Array<UIHexagram> xfer;
+			if (ps.isSaving()) {
+				for (int i = 0; i < static_cast<int>(lockedHexagrams->GetCount()); ++i) {
 					xfer.push_back(lockedHexagrams->Get(i));
 				}
 			}
-			ps.Xfer("lockedHexagrams", xfer);
-			if (ps.IsLoading()) {
+			ps.Xfer(xfer);
+			if (ps.isLoading()) {
 				lockedHexagrams->Clear();
 				for (UIHexagram &hexagram : xfer) {
 					lockedHexagrams->Add(hexagram.center, hexagram.radius, hexagram.angle);

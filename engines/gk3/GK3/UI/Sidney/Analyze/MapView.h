@@ -29,7 +29,7 @@
 #ifndef GK3_GK3_UI_SIDNEY_ANALYZE_MAPVIEW_H
 #define GK3_GK3_UI_SIDNEY_ANALYZE_MAPVIEW_H
 
-#include "Vector2.h"
+#include "math/vector2d.h"
 
 namespace GK3 {
 
@@ -90,8 +90,8 @@ struct MapView {
 
 	void Init(Actor *parent, bool zoomedIn);
 
-	Vector2 GetLocalMousePos();
-	Vector2 GetPlacedPointNearPoint(const Vector2 &point, bool useLockedPoints = false);
+	Math::Vector2d GetLocalMousePos();
+	Math::Vector2d GetPlacedPointNearPoint(const Math::Vector2d &point, bool useLockedPoints = false);
 
 	void ClearShapeSelection();
 

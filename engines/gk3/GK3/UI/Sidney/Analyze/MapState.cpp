@@ -31,13 +31,15 @@
 #include "gk3/Engine/UI/CursorManager.h"
 #include "gk3/GK3/GameProgress.h"
 #include "gk3/Engine/Input/InputManager.h"
-#include "LineSegment.h"
+#include "math/line3d.h"
 #include "gk3/GK3/UI/Sidney/Components/SidneyUtil.h"
 #include "gk3/Engine/UI/Shapes/UICircles.h"
 #include "gk3/Engine/UI/Shapes/UIGrids.h"
 #include "gk3/Engine/UI/Shapes/UIHexagrams.h"
 #include "gk3/Engine/UI/UIImage.h"
 #include "gk3/Engine/UI/Shapes/UIRectangles.h"
+#include "gk3/Engine/Math/MathUtil.h"
+#include "gk3/Engine/Primitives/PrimitiveUtil.h"
 
 namespace GK3 {
 
@@ -47,73 +49,79 @@ const float kZoomedOutMapSize = 342.0f;
 const float kZoomedInMapSize = 1368.0f;
 
 // The color of selected shapes changes in the zoomed out view only.
-const Color32 kZoomedOutSelectedShapeColor(0, 0, 0, 255);
+Color32 kZoomedOutSelectedShapeColor() {
+	return Color32(0, 0, 0, 255);
+}
 
-bool IsPointOnEdgeOfRectangle(const UIRectangle &rect, const Vector2 &point) {
+bool IsPointOnEdgeOfRectangle(const UIRectangle &rect, const Math::Vector2d &point) {
 	// Convert point to local space of the rectangle.
 	// After doing this, we can just worry about solving as though the rectangle has no rotation.
-	Vector3 localPoint = Matrix3::MakeRotateZ(-rect.angle).TransformPoint(point - rect.center);
+	Math::Vector2d localPoint = point - rect.center;
+	localPoint.rotateAround(Math::Vector2d(), Math::Angle::fromRadians(-rect.angle));
 
 	// Calculate half width/height of the rect.
-	float halfWidth = rect.size.x * 0.5f;
-	float halfHeight = rect.size.y * 0.5f;
+	float halfWidth = rect.size.getX() * 0.5f;
+	float halfHeight = rect.size.getY() * 0.5f;
 
 	// Get how far the point is from the center on both axes.
-	float distFromCenterX = Math::Abs(localPoint.x);
-	float distFromCenterY = Math::Abs(localPoint.y);
+	float distFromCenterX = ABS(localPoint.getX());
+	float distFromCenterY = ABS(localPoint.getY());
 
 	// Determine whether the point was near any of the edges of the rectangle.
 	const float kCloseToEdgeDist = 2.5f;
-	bool nearLeftRightSides = Math::Abs(halfWidth - distFromCenterX) < kCloseToEdgeDist;
-	bool nearTopBottomSides = Math::Abs(halfHeight - distFromCenterY) < kCloseToEdgeDist;
+	bool nearLeftRightSides = ABS(halfWidth - distFromCenterX) < kCloseToEdgeDist;
+	bool nearTopBottomSides = ABS(halfHeight - distFromCenterY) < kCloseToEdgeDist;
 
 	// To actually be on the edge, one of those two bools must be true...
 	// ...AND the distance on the opposite axis must be within the half-size of the shape.
 	return (nearLeftRightSides && distFromCenterY <= halfHeight) || (nearTopBottomSides && distFromCenterX <= halfWidth);
 }
 
-bool IsPointInsideRectangle(const UIRectangle &rect, const Vector2 &point) {
+bool IsPointInsideRectangle(const UIRectangle &rect, const Math::Vector2d &point) {
 	// Convert point to local space of the rectangle.
 	// After doing this, we can just worry about solving as though the rectangle has no rotation.
-	Vector3 localPoint = Matrix3::MakeRotateZ(-rect.angle).TransformPoint(point - rect.center);
+	Math::Vector2d localPoint = point - rect.center;
+	localPoint.rotateAround(Math::Vector2d(), Math::Angle::fromRadians(-rect.angle));
 
 	// Calculate half width/height of the rect.
-	float halfWidth = rect.size.x * 0.5f;
-	float halfHeight = rect.size.y * 0.5f;
+	float halfWidth = rect.size.getX() * 0.5f;
+	float halfHeight = rect.size.getY() * 0.5f;
 
 	// Get how far the point is from the center on both axes.
-	float distFromCenterX = Math::Abs(localPoint.x);
-	float distFromCenterY = Math::Abs(localPoint.y);
+	float distFromCenterX = ABS(localPoint.getX());
+	float distFromCenterY = ABS(localPoint.getY());
 
 	// Inside the rectangle if within half sizes on both axes.
 	return distFromCenterX < halfWidth && distFromCenterY < halfHeight;
 }
 
-bool IsPointOnEdgeOfHexagram(const UIHexagram &hexagram, const Vector2 &point) {
+bool IsPointOnEdgeOfHexagram(const UIHexagram &hexagram, const Math::Vector2d &point) {
 	// Convert point to local space of the hexagram.
 	// After doing this, we can just worry about solving as though the hexagram has no rotation.
-	Vector3 localPoint = Matrix3::MakeRotateZ(-hexagram.angle).TransformPoint(point - hexagram.center);
+	Math::Vector2d localPoint2d = point - hexagram.center;
+	localPoint2d.rotateAround(Math::Vector2d(), Math::Angle::fromRadians(-hexagram.angle));
+	const Math::Vector3d localPoint = localPoint2d.toVector3d();
 
 	// Get six hexagram points.
-	const float kAngleInterval = Math::k2Pi / 6;
-	Vector3 points[6];
+	const float kAngleInterval = MathUtil::k2Pi / 6;
+	Math::Vector3d points[6];
 	for (int j = 0; j < 6; ++j) {
 		float angle = j * kAngleInterval;
-		points[j].x = hexagram.radius * Math::Sin(angle);
-		points[j].y = hexagram.radius * Math::Cos(angle);
+		points[j].x() = hexagram.radius * sinf(angle);
+		points[j].y() = hexagram.radius * cosf(angle);
 	}
 
 	// Generate line segments for each one.
-	LineSegment segments[6] = {
-		LineSegment(points[0], points[2]),
-		LineSegment(points[2], points[4]),
-		LineSegment(points[4], points[0]),
-		LineSegment(points[1], points[3]),
-		LineSegment(points[3], points[5]),
-		LineSegment(points[5], points[1])};
+	Math::Line3d segments[6] = {
+		Math::Line3d(points[0], points[2]),
+		Math::Line3d(points[2], points[4]),
+		Math::Line3d(points[4], points[0]),
+		Math::Line3d(points[1], points[3]),
+		Math::Line3d(points[3], points[5]),
+		Math::Line3d(points[5], points[1])};
 	for (int i = 0; i < 6; ++i) {
-		Vector2 closestPoint = segments[i].GetClosestPoint(localPoint);
-		float length = (closestPoint - localPoint).GetLengthSq();
+		Math::Vector3d closestPoint = PrimitiveUtil::GetClosestPoint(segments[i], localPoint);
+		float length = (closestPoint - localPoint).getSquareMagnitude();
 		if (length < 16) {
 			return true;
 		}
@@ -130,27 +138,27 @@ float MapState::ToZoomedOutDistance(float distance) {
 	return (distance / kZoomedInMapSize) * kZoomedOutMapSize;
 }
 
-Vector2 MapState::ToZoomedInPoint(const Vector2 &pos) {
+Math::Vector2d MapState::ToZoomedInPoint(const Math::Vector2d &pos) {
 	// Transform point from zoomed out map coordinate to zoomed in map coordinate.
 	return (pos / kZoomedOutMapSize) * kZoomedInMapSize;
 }
 
-Vector2 MapState::ToZoomedOutPoint(const Vector2 &pos) {
+Math::Vector2d MapState::ToZoomedOutPoint(const Math::Vector2d &pos) {
 	// Transform point from zoomed in map coordinate to zoomed out map coordinate.
 	return (pos / kZoomedInMapSize) * kZoomedOutMapSize;
 }
 
-std::string MapState::GetPointLatLongText(const Vector2 &zoomedInPos) {
+Common::String MapState::GetPointLatLongText(const Math::Vector2d &zoomedInPos) {
 	// Get normalized position on map.
-	Vector2 normPos = zoomedInPos / (kZoomedInMapSize - 1);
+	Math::Vector2d normPos = zoomedInPos / (kZoomedInMapSize - 1);
 
 	// Convert to long/lat "points".
 	// This is number of individual degrees between the min/max displayed on the map.
 	const int kMaxLongitude = 521;
 	const int kMaxLatitude = 281;
 	const int kUnitsPerDegree = 60;
-	int longValue = Math::RoundToInt(normPos.x * kMaxLongitude);
-	int latValue = Math::RoundToInt(normPos.y * kMaxLatitude);
+	int longValue = static_cast<int>(roundf(normPos.getX() * kMaxLongitude));
+	int latValue = static_cast<int>(roundf(normPos.getY() * kMaxLatitude));
 
 	// Convert to format of X'Y". Goes between 14'30" and 23'11".
 	int longMajorValue = 0;
@@ -175,53 +183,53 @@ std::string MapState::GetPointLatLongText(const Vector2 &zoomedInPos) {
 	}
 
 	// Format as a string and display as status text.
-	std::string formatStr = SidneyUtil::GetAnalyzeLocalizer().GetText("MapLatLongText");
-	return StringUtil::Format(formatStr.c_str(), 2, longMajorValue, longMinorValue, 42, latMajorValue, latMinorValue);
+	Common::String formatStr = SidneyUtil::GetAnalyzeLocalizer().GetText("MapLatLongText");
+	return Common::String::format(formatStr.c_str(), 2, longMajorValue, longMinorValue, 42, latMajorValue, latMinorValue);
 }
 
-void MapState::AddShape(const std::string &shapeName) {
-	if (StringUtil::EqualsIgnoreCase(shapeName, "Triangle")) {
+void MapState::AddShape(const Common::String &shapeName) {
+	if (shapeName.equalsIgnoreCase("Triangle")) {
 		// I don't think the game ever actually lets you place the triangle shape...
 		// Grace says "I'm not ready for that shape yet."
-		gActionManager.ExecuteSheepAction("wait StartDialogue(\"02O0I27NG1\", 1)");
-	} else if (StringUtil::EqualsIgnoreCase(shapeName, "Circle")) {
-		if (!gGameProgress.GetFlag("Aquarius")) {
+		gActionManager->ExecuteSheepAction("wait StartDialogue(\"02O0I27NG1\", 1)");
+	} else if (shapeName.equalsIgnoreCase("Circle")) {
+		if (!gGameProgress->GetFlag("Aquarius")) {
 			// If you try to place a Circle before Aquarius is done, Grace won't let you.
-			gActionManager.ExecuteSheepAction("wait StartDialogue(\"02O0I27NG1\", 1)");
-		} else if (gGameProgress.GetFlag("Pisces")) {
+			gActionManager->ExecuteSheepAction("wait StartDialogue(\"02O0I27NG1\", 1)");
+		} else if (gGameProgress->GetFlag("Pisces")) {
 			// If you try to place after Pisces, Grace says another one isn't needed.
-			gActionManager.ExecuteSheepAction("wait StartDialogue(\"02O0I27731\", 1)");
+			gActionManager->ExecuteSheepAction("wait StartDialogue(\"02O0I27731\", 1)");
 		} else {
 			// During Pisces is the only time you can place a circle!
-			const Vector2 kDefaultCirclePos(599.0f, 770.0f);
+			const Math::Vector2d kDefaultCirclePos(599.0f, 770.0f);
 			const float kDefaultCircleRadius = 200.0f;
 			zoomedIn.circles->Add(kDefaultCirclePos, kDefaultCircleRadius);
 			zoomedOut.circles->Add(ToZoomedOutPoint(kDefaultCirclePos), (kDefaultCircleRadius / kZoomedInMapSize) * kZoomedOutMapSize);
 		}
-	} else if (StringUtil::EqualsIgnoreCase(shapeName, "Rectangle")) {
-		if (!gGameProgress.GetFlag("Pisces")) {
+	} else if (shapeName.equalsIgnoreCase("Rectangle")) {
+		if (!gGameProgress->GetFlag("Pisces")) {
 			// If you haven't finished Pisces, Grace will say she's not ready for this shape.
-			gActionManager.ExecuteSheepAction("wait StartDialogue(\"02O0I27NG1\", 1)");
-		} else if (gGameProgress.GetFlag("Aries")) {
+			gActionManager->ExecuteSheepAction("wait StartDialogue(\"02O0I27NG1\", 1)");
+		} else if (gGameProgress->GetFlag("Aries")) {
 			// If you try to place after Aries, Grace says another one isn't needed.
-			gActionManager.ExecuteSheepAction("wait StartDialogue(\"02O0I27731\", 1)");
+			gActionManager->ExecuteSheepAction("wait StartDialogue(\"02O0I27731\", 1)");
 		} else {
 			// You can only place a Rectangle during Aries!
-			const Vector2 kDefaultRectanglePos(599.0f, 770.0f);
-			const Vector2 kDefaultRectangleSize(400.0f, 400.0f);
+			const Math::Vector2d kDefaultRectanglePos(599.0f, 770.0f);
+			const Math::Vector2d kDefaultRectangleSize(400.0f, 400.0f);
 			zoomedIn.rectangles->Add(kDefaultRectanglePos, kDefaultRectangleSize, 0.0f);
 			zoomedOut.rectangles->Add(ToZoomedOutPoint(kDefaultRectanglePos), ToZoomedOutPoint(kDefaultRectangleSize), 0.0f);
 		}
-	} else if (StringUtil::EqualsIgnoreCase(shapeName, "Hexagram")) {
-		if (!gGameProgress.GetFlag("Leo") || !gGameProgress.GetFlag("Virgo")) {
+	} else if (shapeName.equalsIgnoreCase("Hexagram")) {
+		if (!gGameProgress->GetFlag("Leo") || !gGameProgress->GetFlag("Virgo")) {
 			// If you haven't finished Leo and Virgo, Grace will say she's not ready for this shape.
-			gActionManager.ExecuteSheepAction("wait StartDialogue(\"02O0I27NG1\", 1)");
-		} else if (gGameProgress.GetFlag("Libra")) {
+			gActionManager->ExecuteSheepAction("wait StartDialogue(\"02O0I27NG1\", 1)");
+		} else if (gGameProgress->GetFlag("Libra")) {
 			// If you try to place after Libra, Grace says another one isn't needed.
-			gActionManager.ExecuteSheepAction("wait StartDialogue(\"02O0I27731\", 1)");
+			gActionManager->ExecuteSheepAction("wait StartDialogue(\"02O0I27731\", 1)");
 		} else {
 			// You can only place a hexagram during Libra!
-			const Vector2 kDefaultHexagramPos(599.0f, 770.0f);
+			const Math::Vector2d kDefaultHexagramPos(599.0f, 770.0f);
 			const float kDefaultHexagramRadius = 400.0f;
 			zoomedIn.hexagrams->Add(kDefaultHexagramPos, kDefaultHexagramRadius, 0.0f);
 			zoomedOut.hexagrams->Add(ToZoomedOutPoint(kDefaultHexagramPos), (kDefaultHexagramRadius / kZoomedInMapSize) * kZoomedOutMapSize, 0.0f);
@@ -274,11 +282,11 @@ void MapState::DrawGrid(uint8_t size, bool fillShape) {
 		}
 	} else {
 		// Not filling a shape, so just draw one grid that fills the entire map.
-		Vector2 gridRectSize = Vector2::One * kZoomedInMapSize;
-		Vector2 gridRectCenter = gridRectSize * 0.5f;
+		Math::Vector2d gridRectSize = MathUtil::Vector2One() * kZoomedInMapSize;
+		Math::Vector2d gridRectCenter = gridRectSize * 0.5f;
 		zoomedIn.grids->Add(gridRectCenter, gridRectSize, 0.0f, size, true);
 
-		gridRectSize = Vector2::One * kZoomedOutMapSize;
+		gridRectSize = MathUtil::Vector2One() * kZoomedOutMapSize;
 		gridRectCenter = gridRectSize * 0.5f;
 		zoomedOut.grids->Add(gridRectCenter, gridRectSize, 0.0f, size, true);
 	}
@@ -306,13 +314,13 @@ void MapState::ClearGrid() {
 }
 
 void MapState::RefreshImages() {
-	bool siteVisible = gGameProgress.GetFlag("MarkedTheSite");
+	bool siteVisible = gGameProgress->GetFlag("MarkedTheSite");
 	zoomedIn.siteText[0]->SetEnabled(siteVisible);
 	zoomedIn.siteText[1]->SetEnabled(siteVisible);
 	zoomedOut.siteText[0]->SetEnabled(siteVisible);
 	zoomedOut.siteText[1]->SetEnabled(siteVisible);
 
-	bool serpentVisible = gGameProgress.GetFlag("PlacedSerpent");
+	bool serpentVisible = gGameProgress->GetFlag("PlacedSerpent");
 	zoomedIn.serpentImage->SetEnabled(serpentVisible);
 	zoomedOut.serpentImage->SetEnabled(serpentVisible);
 }
@@ -323,20 +331,20 @@ void MapState::Init(Actor *parent) {
 }
 
 void MapState::UpdateZoomedOutShapeManipulation() {
-	Vector2 zoomedOutMapPos = zoomedOut.GetLocalMousePos();
+	Math::Vector2d zoomedOutMapPos = zoomedOut.GetLocalMousePos();
 
 	// See if we clicked on a selectable shape. If so, it causes us to select it.
-	if (gInputManager.IsMouseButtonLeadingEdge(InputManager::MouseButton::Left)) {
+	if (gInputManager->IsMouseButtonLeadingEdge(InputManager::MouseButton::Left)) {
 		// Check for selecting a circle.
 		for (size_t i = 0; i < zoomedOut.circles->GetCount(); ++i) {
 			// The click pos must be along the edge of the circle, not in the center.
 			const Circle &circle = zoomedOut.circles->Get(i);
-			Vector2 edgePoint = circle.GetClosestSurfacePoint(zoomedOutMapPos);
-			if ((edgePoint - zoomedOutMapPos).GetLengthSq() < 2.5f * 2.5f) {
-				if (selectedCircleIndex != i) {
+			Math::Vector2d edgePoint = circle.GetClosestSurfacePoint(zoomedOutMapPos);
+			if ((edgePoint - zoomedOutMapPos).getSquareMagnitude() < 2.5f * 2.5f) {
+				if (selectedCircleIndex != static_cast<int>(i)) {
 					ClearShapeSelection();
 					selectedCircleIndex = i;
-					zoomedOut.circles->SetColor(kZoomedOutSelectedShapeColor);
+					zoomedOut.circles->SetColor(kZoomedOutSelectedShapeColor());
 					zoomedOutClickAction = MapState::ClickAction::SelectShape;
 					break;
 				}
@@ -347,10 +355,10 @@ void MapState::UpdateZoomedOutShapeManipulation() {
 		for (size_t i = 0; i < zoomedOut.rectangles->GetCount(); ++i) {
 			const UIRectangle &rectangle = zoomedOut.rectangles->Get(i);
 			if (IsPointOnEdgeOfRectangle(rectangle, zoomedOutMapPos)) {
-				if (selectedRectangleIndex != i) {
+				if (selectedRectangleIndex != static_cast<int>(i)) {
 					ClearShapeSelection();
 					selectedRectangleIndex = i;
-					zoomedOut.rectangles->SetColor(kZoomedOutSelectedShapeColor);
+					zoomedOut.rectangles->SetColor(kZoomedOutSelectedShapeColor());
 					zoomedOutClickAction = MapState::ClickAction::SelectShape;
 					break;
 				}
@@ -361,10 +369,10 @@ void MapState::UpdateZoomedOutShapeManipulation() {
 		for (size_t i = 0; i < zoomedOut.hexagrams->GetCount(); ++i) {
 			const UIHexagram &hexagram = zoomedOut.hexagrams->Get(i);
 			if (IsPointOnEdgeOfHexagram(hexagram, zoomedOutMapPos)) {
-				if (selectedHexagramIndex != i) {
+				if (selectedHexagramIndex != static_cast<int>(i)) {
 					ClearShapeSelection();
 					selectedHexagramIndex = i;
-					zoomedOut.hexagrams->SetColor(kZoomedOutSelectedShapeColor);
+					zoomedOut.hexagrams->SetColor(kZoomedOutSelectedShapeColor());
 					zoomedOutClickAction = MapState::ClickAction::SelectShape;
 					break;
 				}
@@ -373,7 +381,7 @@ void MapState::UpdateZoomedOutShapeManipulation() {
 	}
 
 	// This isn't frequently used, but right-clicking actually de-selects the current shape.
-	if (gInputManager.IsMouseButtonLeadingEdge(InputManager::MouseButton::Right)) {
+	if (gInputManager->IsMouseButtonLeadingEdge(InputManager::MouseButton::Right)) {
 		ClearShapeSelection();
 	}
 
@@ -384,8 +392,8 @@ void MapState::UpdateZoomedOutShapeManipulation() {
 	if (IsAnyShapeSelected()) {
 		if (selectedCircleIndex >= 0) {
 			const Circle &circle = zoomedOut.circles->Get(selectedCircleIndex);
-			Vector2 edgePoint = circle.GetClosestSurfacePoint(zoomedOutMapPos);
-			if ((edgePoint - zoomedOutMapPos).GetLengthSq() < 2.5f * 2.5f || zoomedOutClickAction == MapState::ClickAction::ResizeShape) {
+			Math::Vector2d edgePoint = circle.GetClosestSurfacePoint(zoomedOutMapPos);
+			if ((edgePoint - zoomedOutMapPos).getSquareMagnitude() < 2.5f * 2.5f || zoomedOutClickAction == MapState::ClickAction::ResizeShape) {
 				resizeShapeCursor = true;
 
 			} else if (circle.ContainsPoint(zoomedOutMapPos) || zoomedOutClickAction == MapState::ClickAction::MoveShape) {
@@ -397,14 +405,14 @@ void MapState::UpdateZoomedOutShapeManipulation() {
 				resizeShapeCursor = true;
 
 				// You are only allowed to resize the rectangle before Aries is complete.
-				if (gGameProgress.GetFlag("Aries")) {
+				if (gGameProgress->GetFlag("Aries")) {
 					resizeShapeCursor = false;
 				}
 			} else if (IsPointInsideRectangle(rectangle, zoomedOutMapPos)) {
 				moveShapeCursor = true;
 
 				// You are only allowed to move the rectangle before Aries is complete.
-				if (gGameProgress.GetFlag("Aries")) {
+				if (gGameProgress->GetFlag("Aries")) {
 					moveShapeCursor = false;
 				}
 			} else {
@@ -414,7 +422,7 @@ void MapState::UpdateZoomedOutShapeManipulation() {
 			const UIHexagram &hexagram = zoomedOut.hexagrams->Get(selectedHexagramIndex);
 			if (IsPointOnEdgeOfHexagram(hexagram, zoomedOutMapPos)) {
 				resizeShapeCursor = true;
-			} else if ((zoomedOutMapPos - hexagram.center).GetLengthSq() < hexagram.radius * hexagram.radius) {
+			} else if ((zoomedOutMapPos - hexagram.center).getSquareMagnitude() < hexagram.radius * hexagram.radius) {
 				moveShapeCursor = true;
 			} else {
 				rotateShapeCursor = true;
@@ -423,17 +431,17 @@ void MapState::UpdateZoomedOutShapeManipulation() {
 	}
 
 	if (resizeShapeCursor || zoomedOutClickAction == MapState::ClickAction::ResizeShape) {
-		gCursorManager.UseCustomCursor(gAssetManager.LoadAsset<Cursor>("C_DRAGRESIZED1.CUR"), 1);
+		gCursorManager->UseCustomCursor(gAssetManager->LoadAsset<Cursor>("C_DRAGRESIZED1.CUR"), 1);
 	} else if (moveShapeCursor || zoomedOutClickAction == MapState::ClickAction::MoveShape) {
-		gCursorManager.UseCustomCursor(gAssetManager.LoadAsset<Cursor>("C_DRAGMOVE.CUR"), 1);
+		gCursorManager->UseCustomCursor(gAssetManager->LoadAsset<Cursor>("C_DRAGMOVE.CUR"), 1);
 	} else if (rotateShapeCursor || zoomedOutClickAction == MapState::ClickAction::RotateShape) {
-		gCursorManager.UseCustomCursor(gAssetManager.LoadAsset<Cursor>("C_TURNRIGHT.CUR"), 1);
+		gCursorManager->UseCustomCursor(gAssetManager->LoadAsset<Cursor>("C_TURNRIGHT.CUR"), 1);
 	} else {
-		gCursorManager.UseDefaultCursor();
+		gCursorManager->UseDefaultCursor();
 	}
 
 	// Upon clicking the left mouse button, we commit to a certain action until the mouse button is later released.
-	if (gInputManager.IsMouseButtonLeadingEdge(InputManager::MouseButton::Left) && zoomedOutClickAction == MapState::ClickAction::None) {
+	if (gInputManager->IsMouseButtonLeadingEdge(InputManager::MouseButton::Left) && zoomedOutClickAction == MapState::ClickAction::None) {
 		if (moveShapeCursor) {
 			zoomedOutClickAction = MapState::ClickAction::MoveShape;
 		} else if (resizeShapeCursor) {
@@ -456,12 +464,12 @@ void MapState::UpdateZoomedOutShapeManipulation() {
 		}
 	}
 
-	if (gInputManager.IsMouseButtonPressed(InputManager::MouseButton::Left)) {
+	if (gInputManager->IsMouseButtonPressed(InputManager::MouseButton::Left)) {
 		if (zoomedOutClickAction == MapState::ClickAction::MoveShape) {
 			if (selectedCircleIndex >= 0) {
 				Circle zoomedOutCircle = zoomedOut.circles->Get(selectedCircleIndex);
 
-				Vector3 expectedOffset = zoomedOutClickShapeCenter - zoomedOutClickActionPos;
+				Math::Vector2d expectedOffset = zoomedOutClickShapeCenter - zoomedOutClickActionPos;
 				zoomedOutCircle.center = zoomedOutMapPos + expectedOffset;
 
 				zoomedOut.circles->Clear();
@@ -473,7 +481,7 @@ void MapState::UpdateZoomedOutShapeManipulation() {
 			if (selectedRectangleIndex >= 0) {
 				UIRectangle zoomedOutRectangle = zoomedOut.rectangles->Get(selectedRectangleIndex);
 
-				Vector3 expectedOffset = zoomedOutClickShapeCenter - zoomedOutClickActionPos;
+				Math::Vector2d expectedOffset = zoomedOutClickShapeCenter - zoomedOutClickActionPos;
 				zoomedOutRectangle.center = zoomedOutMapPos + expectedOffset;
 
 				zoomedOut.rectangles->Clear();
@@ -487,7 +495,7 @@ void MapState::UpdateZoomedOutShapeManipulation() {
 			if (selectedHexagramIndex >= 0) {
 				UIHexagram zoomedOutHexagram = zoomedOut.hexagrams->Get(selectedHexagramIndex);
 
-				Vector3 expectedOffset = zoomedOutClickShapeCenter - zoomedOutClickActionPos;
+				Math::Vector2d expectedOffset = zoomedOutClickShapeCenter - zoomedOutClickActionPos;
 				zoomedOutHexagram.center = zoomedOutMapPos + expectedOffset;
 
 				zoomedOut.hexagrams->Clear();
@@ -499,7 +507,7 @@ void MapState::UpdateZoomedOutShapeManipulation() {
 		} else if (zoomedOutClickAction == MapState::ClickAction::ResizeShape) {
 			if (selectedCircleIndex >= 0) {
 				Circle zoomedOutCircle = zoomedOut.circles->Get(selectedCircleIndex);
-				zoomedOutCircle.radius = (zoomedOutCircle.center - zoomedOutMapPos).GetLength();
+				zoomedOutCircle.radius = (zoomedOutCircle.center - zoomedOutMapPos).getMagnitude();
 				zoomedOut.circles->Clear();
 				zoomedOut.circles->Add(zoomedOutCircle.center, zoomedOutCircle.radius);
 
@@ -509,17 +517,17 @@ void MapState::UpdateZoomedOutShapeManipulation() {
 			if (selectedRectangleIndex >= 0) {
 				UIRectangle zoomedOutRectangle = zoomedOut.rectangles->Get(selectedRectangleIndex);
 
-				Vector2 mouseMoveOffset = zoomedOutMapPos - zoomedOutClickActionPos;
-				Vector2 centerToPos = zoomedOutMapPos - zoomedOutRectangle.center;
+				Math::Vector2d mouseMoveOffset = zoomedOutMapPos - zoomedOutClickActionPos;
+				Math::Vector2d centerToPos = zoomedOutMapPos - zoomedOutRectangle.center;
 
-				float distChange = mouseMoveOffset.GetLength();
-				if (Vector2::Dot(mouseMoveOffset, centerToPos) < 0) {
+				float distChange = mouseMoveOffset.getMagnitude();
+				if (Math::Vector2d::dotProduct(mouseMoveOffset, centerToPos) < 0) {
 					distChange *= -1.0f;
 				}
 				zoomedOutClickActionPos = zoomedOutMapPos;
 
-				zoomedOutRectangle.size.x += distChange;
-				zoomedOutRectangle.size.y += distChange;
+				zoomedOutRectangle.size.setX(zoomedOutRectangle.size.getX() + distChange);
+				zoomedOutRectangle.size.setY(zoomedOutRectangle.size.getY() + distChange);
 
 				zoomedOut.rectangles->Clear();
 				zoomedOut.rectangles->Add(zoomedOutRectangle.center, zoomedOutRectangle.size, zoomedOutRectangle.angle);
@@ -532,11 +540,11 @@ void MapState::UpdateZoomedOutShapeManipulation() {
 			if (selectedHexagramIndex >= 0) {
 				UIHexagram zoomedOutHexagram = zoomedOut.hexagrams->Get(selectedHexagramIndex);
 
-				Vector2 mouseMoveOffset = zoomedOutMapPos - zoomedOutClickActionPos;
-				Vector2 centerToPos = zoomedOutMapPos - zoomedOutHexagram.center;
+				Math::Vector2d mouseMoveOffset = zoomedOutMapPos - zoomedOutClickActionPos;
+				Math::Vector2d centerToPos = zoomedOutMapPos - zoomedOutHexagram.center;
 
-				float distChange = mouseMoveOffset.GetLength();
-				if (Vector2::Dot(mouseMoveOffset, centerToPos) < 0) {
+				float distChange = mouseMoveOffset.getMagnitude();
+				if (Math::Vector2d::dotProduct(mouseMoveOffset, centerToPos) < 0) {
 					distChange *= -1.0f;
 				}
 				zoomedOutClickActionPos = zoomedOutMapPos;
@@ -553,13 +561,13 @@ void MapState::UpdateZoomedOutShapeManipulation() {
 			if (selectedRectangleIndex >= 0) {
 				UIRectangle zoomedOutRectangle = zoomedOut.rectangles->Get(selectedRectangleIndex);
 
-				Vector2 prevCenterToMouse = Vector2::Normalize(zoomedOutClickActionPos - zoomedOutClickShapeCenter);
-				Vector2 centerToMouse = Vector2::Normalize(zoomedOutMapPos - zoomedOutClickShapeCenter);
+				Math::Vector2d prevCenterToMouse = MathUtil::Normalized(zoomedOutClickActionPos - zoomedOutClickShapeCenter);
+				Math::Vector2d centerToMouse = MathUtil::Normalized(zoomedOutMapPos - zoomedOutClickShapeCenter);
 				zoomedOutClickActionPos = zoomedOutMapPos;
 
-				float angle = Math::Acos(Vector2::Dot(prevCenterToMouse, centerToMouse));
-				Vector3 cross = Vector3::Cross(prevCenterToMouse, centerToMouse);
-				if (cross.z < 0) {
+				float angle = MathUtil::Acos(Math::Vector2d::dotProduct(prevCenterToMouse, centerToMouse));
+				Math::Vector3d cross = Math::Vector3d::crossProduct(prevCenterToMouse.toVector3d(), centerToMouse.toVector3d());
+				if (cross.z() < 0) {
 					angle *= -1.0f;
 				}
 				zoomedOutRectangle.angle += angle;
@@ -575,13 +583,13 @@ void MapState::UpdateZoomedOutShapeManipulation() {
 			if (selectedHexagramIndex >= 0) {
 				UIHexagram zoomedOutHexagram = zoomedOut.hexagrams->Get(selectedHexagramIndex);
 
-				Vector2 prevCenterToMouse = Vector2::Normalize(zoomedOutClickActionPos - zoomedOutClickShapeCenter);
-				Vector2 centerToMouse = Vector2::Normalize(zoomedOutMapPos - zoomedOutClickShapeCenter);
+				Math::Vector2d prevCenterToMouse = MathUtil::Normalized(zoomedOutClickActionPos - zoomedOutClickShapeCenter);
+				Math::Vector2d centerToMouse = MathUtil::Normalized(zoomedOutMapPos - zoomedOutClickShapeCenter);
 				zoomedOutClickActionPos = zoomedOutMapPos;
 
-				float angle = Math::Acos(Vector2::Dot(prevCenterToMouse, centerToMouse));
-				Vector3 cross = Vector3::Cross(prevCenterToMouse, centerToMouse);
-				if (cross.z < 0) {
+				float angle = MathUtil::Acos(Math::Vector2d::dotProduct(prevCenterToMouse, centerToMouse));
+				Math::Vector3d cross = Math::Vector3d::crossProduct(prevCenterToMouse.toVector3d(), centerToMouse.toVector3d());
+				if (cross.z() < 0) {
 					angle *= -1.0f;
 				}
 				zoomedOutHexagram.angle += angle;
@@ -593,27 +601,26 @@ void MapState::UpdateZoomedOutShapeManipulation() {
 				zoomedIn.hexagrams->Add(ToZoomedInPoint(zoomedOutHexagram.center), ToZoomedInDistance(zoomedOutHexagram.radius), zoomedOutHexagram.angle);
 			}
 		} else if (zoomedOutClickAction == MapState::ClickAction::FocusMap) {
-			Vector2 zoomedInMapPos = ToZoomedInPoint(zoomedOutMapPos);
-			// printf("%f, %f\n", zoomedInPos.x, zoomedInPos.y);
+			Math::Vector2d zoomedInMapPos = ToZoomedInPoint(zoomedOutMapPos);
 
 			// The zoomed in view should center on the zoomed in pos.
-			Vector2 halfViewSize(MapView::kZoomedInMapViewWidth * 0.5f, MapView::kZoomedInMapViewHeight * 0.5f);
+			Math::Vector2d halfViewSize(MapView::kZoomedInMapViewWidth * 0.5f, MapView::kZoomedInMapViewHeight * 0.5f);
 			Rect zoomedInRect(zoomedInMapPos - halfViewSize, zoomedInMapPos + halfViewSize);
 
 			// Make sure the zoomed in rect is within the bounds of the map.
-			Vector2 zoomedInRectMin = zoomedInRect.GetMin();
-			Vector2 zoomedInRectMax = zoomedInRect.GetMax();
-			if (zoomedInRectMin.x < 0) {
-				zoomedInRect.x += Math::Abs(zoomedInRectMin.x);
+			Math::Vector2d zoomedInRectMin = zoomedInRect.GetMin();
+			Math::Vector2d zoomedInRectMax = zoomedInRect.GetMax();
+			if (zoomedInRectMin.getX() < 0) {
+				zoomedInRect.x += ABS(zoomedInRectMin.getX());
 			}
-			if (zoomedInRectMin.y < 0) {
-				zoomedInRect.y += Math::Abs(zoomedInRectMin.y);
+			if (zoomedInRectMin.getY() < 0) {
+				zoomedInRect.y += ABS(zoomedInRectMin.getY());
 			}
-			if (zoomedInRectMax.x >= kZoomedInMapSize) {
-				zoomedInRect.x -= (zoomedInRectMax.x - kZoomedInMapSize);
+			if (zoomedInRectMax.getX() >= kZoomedInMapSize) {
+				zoomedInRect.x -= (zoomedInRectMax.getX() - kZoomedInMapSize);
 			}
-			if (zoomedInRectMax.y >= kZoomedInMapSize) {
-				zoomedInRect.y -= (zoomedInRectMax.y - kZoomedInMapSize);
+			if (zoomedInRectMax.getY() >= kZoomedInMapSize) {
+				zoomedInRect.y -= (zoomedInRectMax.getY() - kZoomedInMapSize);
 			}
 
 			// Position the map based on the zoomed in rect.
@@ -623,8 +630,8 @@ void MapState::UpdateZoomedOutShapeManipulation() {
 }
 
 void MapState::OnPersist(PersistState &ps) {
-	ps.Xfer(PERSIST_VAR(zoomedOut));
-	ps.Xfer(PERSIST_VAR(zoomedIn));
+	ps.Xfer(zoomedOut);
+	ps.Xfer(zoomedIn);
 }
 
 } // namespace GK3
