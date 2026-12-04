@@ -77,6 +77,7 @@ public:
 protected:
 	void warpMouseByArrow(bool nextPage);
 	int handleReadBook();
+	int handleEarlyDemoBook();
 	void drawBookPage(int pageTextIndex, int pageTextMaxIndex, byte fontColor);
 	void bookTurnPage(bool turnDirection);
 	void bookTurnPageTextEffect(bool turnDirection, int pageTextIndex, int pageTextMaxIndex);

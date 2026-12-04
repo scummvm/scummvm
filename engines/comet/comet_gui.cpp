@@ -292,7 +292,9 @@ int GuiInventory::run() {
 			inventoryAction = kIASelect;
 			break;
 		case Common::KEYCODE_u:
-			inventoryAction = kIAUse;
+			// The early demo's list has no key that uses an item from the inventory
+			if (!_vm->isEarlyDemo())
+				inventoryAction = kIAUse;
 			break;
 		default:
 			break;
@@ -355,14 +357,16 @@ int GuiInventory::run() {
 
 void GuiInventory::drawInventory(Common::Array<uint16> &items, uint firstItem, uint currentItem, uint animFrameCounter) {
 	const uint maxItemsOnScreen = kMaxItemsOnScreen;
-	const uint xadd = 74, yadd = 64, itemHeight = 12;
+	// The early demo's box is narrower, centred and has no scroll arrows
+	const bool early = _vm->isEarlyDemo();
+	const uint xadd = early ? 94 : 74, yadd = 64, itemHeight = 12;
 
-	drawIcon(16);
+	drawIcon(early ? 9 : 16);
 	// Inventory arrows. The original draws the down arrow when items are hidden above and the up arrow when more follow; the option swaps them.
 	const bool intuitiveArrows = ConfMan.hasKey("invert_inventory_arrows") && ConfMan.getBool("invert_inventory_arrows");
-	if (firstItem > 0)
+	if (!early && firstItem > 0)
 		drawIcon(intuitiveArrows ? 53 : 52);
-	if (firstItem + maxItemsOnScreen < items.size())
+	if (!early && firstItem + maxItemsOnScreen < items.size())
 		drawIcon(intuitiveArrows ? 52 : 53);
 
 	for (uint itemIndex = 0; (itemIndex < maxItemsOnScreen) && (firstItem + itemIndex < items.size()); itemIndex++) {
@@ -376,7 +380,7 @@ void GuiInventory::drawInventory(Common::Array<uint16> &items, uint firstItem, u
 	}
 	if (items.size() > 0) {
 		const int selectionY = yadd + (currentItem - firstItem) * itemHeight - 1;
-		_vm->_screen->frameRect(xadd + 16, selectionY, 253, selectionY + itemHeight - 1, _selectionColor);
+		_vm->_screen->frameRect(xadd + 16, selectionY, early ? 233 : 253, selectionY + itemHeight - 1, _selectionColor);
 		_selectionColor++;
 		if (_selectionColor >= 96)
 			_selectionColor = 80;
@@ -900,16 +904,22 @@ bool GuiMainMenu::askQuit() {
 	byte *text = _vm->_globalStrings->getString(0);
 	const int textX = _vm->isDemo() ? 103 : x1 + (160 - _vm->_screen->getTextWidth(text)) / 2;
 	const int textY = _vm->isDemo() ? 97 : y1 + 8;
+	const bool early = _vm->isEarlyDemo();
 
 	_vm->_input->waitForKeys();
-	_vm->_screen->drawLine(x1, y1, x2, y1, 21);
-	_vm->_screen->drawLine(x1, y1, x1, y2, 21);
-	_vm->_screen->drawLine(x2, y1, x2, y2, 17);
-	_vm->_screen->drawLine(x1, y2, x2, y2, 17);
-	_vm->_screen->fillRect(x1 + 1, y1 + 1, x2 - 1, y2 - 1, 19);
-	_vm->_screen->setFontColor(120);
-	_vm->_screen->drawText(textX + 1, textY + 1, text);
-	_vm->_screen->setFontColor(119);
+	const byte light = early ? 159 : 21, dark = early ? 152 : 17;
+	_vm->_screen->drawLine(x1, y1, x2, y1, light);
+	_vm->_screen->drawLine(x1, y1, x1, y2, light);
+	_vm->_screen->drawLine(x2, y1, x2, y2, dark);
+	_vm->_screen->drawLine(x1, y2, x2, y2, dark);
+	_vm->_screen->fillRect(x1 + 1, y1 + 1, x2 - 1, y2 - 1, early ? 156 : 19);
+	if (early) {
+		_vm->_screen->setFontColor(0);
+	} else {
+		_vm->_screen->setFontColor(120);
+		_vm->_screen->drawText(textX + 1, textY + 1, text);
+		_vm->_screen->setFontColor(119);
+	}
 	_vm->_screen->drawText(textX, textY, text);
 	_vm->_screen->update();
 
@@ -1024,7 +1034,8 @@ int GuiOptionsMenu::runFloppy() {
 	_vm->_input->waitForKeys();
 
 	while (!done && !_vm->shouldQuit()) {
-		if (o.music != currMusicVolumeDiv) {
+		// The early demo changes the volume only when the screen is accepted
+		if (o.music != currMusicVolumeDiv && !_vm->isEarlyDemo()) {
 			if (_vm->_music)
 				_vm->_music->setVolume(o.music * kVolumeConversionFactor);
 			currMusicVolumeDiv = o.music;
@@ -1046,7 +1057,12 @@ int GuiOptionsMenu::runFloppy() {
 			done = true;
 			accepted = false;
 		}
-		applyFloppyKeys(o, _vm->_input->getKeyDirection(), languageAvailable);
+		const int bits = _vm->_input->getKeyDirection();
+		const bool upFromTop = (bits & 1) && o.row == 0;
+		applyFloppyKeys(o, bits, languageAvailable);
+		// The early demo goes from the first row up to the third
+		if (_vm->isEarlyDemo() && upFromTop)
+			o.row = 2;
 		// One step per key press: the original waits for every key to be released after each frame
 		_vm->_input->waitForKeys();
 	}
@@ -1087,7 +1103,7 @@ int GuiOptionsMenu::nextLanguage(int index, int action, const bool available[5])
 void GuiOptionsMenu::languagesAvailable(const CometEngine *vm, bool available[5]) {
 	for (int i = 0; i < 5; i++) {
 		Common::String file;
-		file += CometEngine::languageLetter(languageOfIndex(i));
+		file += vm->textFileLetter(languageOfIndex(i));
 		file += ".cc4";
 		available[i] = Common::File::exists(Common::Path(file));
 	}
@@ -1320,6 +1336,21 @@ void GuiOptionsMenu::drawOptionsMenu(int selectedItem, int musicVolumeDiv, int d
 	const int gaugeY = 70;
 
 	drawIcon(25);
+
+	if (_vm->isEarlyDemo()) {
+		drawIcon(28, 133, 60 + selectedItem * 16);
+		drawIcon(27, 150 + musicVolumeDiv * 2, 65);
+		drawIcon(27, 150 + digiVolumeDiv * 2, 81);
+		drawIcon(27, 150 + textSpeed * 15, 97);
+		drawIcon(27, 150 + gameSpeed * 2, 113);
+		const byte driveText[2] = { (byte)('A' + _shownDrive), 0 };
+		_vm->_screen->setFontColor(120);
+		_vm->_screen->drawText(164, 127, driveText);
+		_vm->_screen->setFontColor(119);
+		_vm->_screen->drawText(163, 126, driveText);
+		drawIcon(language + 32, 161, 149);
+		return;
+	}
 
 	if (!_vm->isFloppy() && selectedItem >= 5)
 		_vm->_screen->frameRect(guiRectangles[6].x, guiRectangles[6].y, guiRectangles[6].x2, guiRectangles[6].y2, menuColors(_vm->getGameID()).selectionFrame);
@@ -1588,7 +1619,49 @@ void GuiTownMap::draw() {
 // GuiJournal
 
 int GuiJournal::run() {
-	return handleReadBook();
+	return _vm->isEarlyDemo() ? handleEarlyDemoBook() : handleReadBook();
+}
+
+int GuiJournal::handleEarlyDemoBook() {
+	const int pageCount = _vm->_scriptVars[1];
+	int pageNumber = pageCount;
+
+	_vm->_input->waitForKeys();
+
+	while (!_vm->shouldQuit()) {
+		const byte *pageText = _vm->_textReader->getString(2, pageNumber);
+		int x = 58, y = 52, lineNumber = 0;
+
+		drawIcon(30);
+		_vm->_screen->setFontColor(120);
+		while (*pageText != 0 && *pageText != '*') {
+			_vm->_screen->drawText(x, y + lineNumber * 10, pageText);
+			if (++lineNumber == 13) {
+				x += 115;
+				y -= 130;
+			}
+			while (*pageText != 0 && *pageText != '*')
+				pageText++;
+			pageText++;
+		}
+
+		_vm->syncUpdate();
+		_vm->_input->handleEvents();
+
+		const Common::KeyCode lastKey = _vm->_input->getLastKey();
+		const int bits = _vm->_input->getKeyDirection();
+		if (lastKey == Common::KEYCODE_ESCAPE || lastKey == Common::KEYCODE_RETURN) {
+			_vm->_input->waitForKeys();
+			return lastKey == Common::KEYCODE_RETURN ? 1 : 0;
+		}
+		if ((bits & 8) && pageNumber < pageCount)
+			pageNumber++;
+		if ((bits & 4) && pageNumber > 0)
+			pageNumber--;
+		_vm->_input->waitForKeys();
+	}
+
+	return 0;
 }
 
 void GuiJournal::draw() {
