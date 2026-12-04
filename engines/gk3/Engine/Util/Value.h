@@ -35,12 +35,10 @@
 #ifndef GK3_ENGINE_UTIL_VALUE_H
 #define GK3_ENGINE_UTIL_VALUE_H
 
-#include <cassert>
-
-namespace GK3 {
-
 // A "type handler" encapsulates how to perform operations on a particular type.
 // It is just a set of functions that know how to copy/delete a type.
+namespace GK3 {
+
 struct TypeHandler {
 	void *(*copyFrom)(void *src);
 	void (*destroy)(void *p);
@@ -59,40 +57,7 @@ TypeHandler *GetTypeHandler() {
 	return &th;
 }
 
-// Encapsulates data and its type as separate objects, allowing storage of arbitrary types of data in a unforim
-// Very simple/barebones - data must be deleted manually.
-struct BasicValue {
-	TypeHandler *typeHandler;
-	void *data;
-
-	BasicValue() = default;
-	template<typename T>
-	BasicValue(T *x) : typeHandler(GetTypeHandler<T>()), data(x) {}
-
-	void *Copy() {
-		return typeHandler->copyFrom(data);
-	}
-
-	void Delete() {
-		typeHandler->destroy(data);
-		data = nullptr;
-	}
-
-	void DeleteArray() {
-		typeHandler->destroyArray(data);
-		data = nullptr;
-	}
-
-	// Allows us to convert a value back to the original type.
-	// But note you MUST know the correct type. The assert will fail otherwise!
-	template<typename T>
-	T &To() const {
-		assert(typeHandler == GetTypeHandler<T>());
-		return *(T *)data;
-	}
-};
-
-// Similar to BasicValue, but handles lifecycle of data when copied/destructed.
+// Holds any copyable value and handles the lifecycle of the data when copied/destructed.
 struct Value {
 	// A piece of memory to hold the value (void*), and TypeHandler that
 	// explains how to manipulate that piece of memory, based on whether it's an int, string, float, etc.
@@ -121,6 +86,12 @@ struct Value {
 		typeHandler = GetTypeHandler<T>();
 		data = new T(other);
 		return *this;
+	}
+
+	// True if the value holds a T.
+	template<typename T>
+	bool Is() const {
+		return typeHandler == GetTypeHandler<T>();
 	}
 
 	// Allows us to convert a value back to the original type.

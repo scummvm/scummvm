@@ -24,17 +24,18 @@
  */
 
 // "Log" and "Logf" are engine replacements for printf.
-// In addition to printing to standard output, they also print to a shared log file.
+// Output goes to ScummVM's debug channel kDebugLog, so it only shows when that channel is enabled (-d).
 //
-// Logging is thread-safe. Logs from different threads at the same time should display correctly.
+// "LogWarning" reports problems (the LOG_WARNING/LOG_ERROR/LOG_FATAL report streams end up here).
+// It goes through ScummVM's warning(), which is always printed, regardless of debug flags.
 //
 #ifndef GK3_ENGINE_UTIL_LOG_H
 #define GK3_ENGINE_UTIL_LOG_H
-
 namespace GK3 {
 
 void Log(const char *message);
 void Logf(const char *format, ...);
+void LogWarning(const char *message);
 
 } // namespace GK3
 

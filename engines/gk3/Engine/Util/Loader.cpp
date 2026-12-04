@@ -25,37 +25,38 @@
 
 #include "gk3/Engine/Util/Loader.h"
 
-#include <cstdio>
-
 #include "gk3/Engine/Util/Log.h"
-#include "ThreadPool.h"
 
 namespace GK3 {
 
-// Loader uses a single background thread, for now.
-ThreadedTaskQueue Loader::sLoadingTasks(1);
-
 int Loader::sLoadingCount = 0;
-std::function<void()> Loader::sLoadingFinishedCallback;
-Stopwatch Loader::sLoadingStopwatch;
-
-void Loader::Shutdown() {
-	sLoadingTasks.Shutdown();
+Function<void()> &Loader::LoadingFinishedCallback() {
+	static Function<void()> callback;
+	return callback;
 }
 
-void Loader::Load(const std::function<void()> &loadFunc) {
+Stopwatch &Loader::LoadingStopwatch() {
+	static Stopwatch stopwatch;
+	return stopwatch;
+}
+
+/*static*/ void Loader::Reset() {
+	sLoadingCount = 0;
+	LoadingFinishedCallback() = nullptr;
+}
+
+void Loader::Load(const Function<void()> &loadFunc) {
 	if (loadFunc != nullptr) {
 		AddLoadingTask();
-		sLoadingTasks.AddTask(loadFunc, []() {
-			RemoveLoadingTask();
-		});
+		loadFunc();
+		RemoveLoadingTask();
 	}
 }
 
-void Loader::DoAfterLoading(const std::function<void()> &callback) {
+void Loader::DoAfterLoading(const Function<void()> &callback) {
 	// Save callback.
 	if (callback != nullptr) {
-		sLoadingFinishedCallback = callback;
+		LoadingFinishedCallback() = callback;
 	}
 
 	// If nothing is loading right now, loading must already be done.
@@ -69,7 +70,7 @@ void Loader::AddLoadingTask() {
 	// If this is the first loading task added, reset the stopwatch.
 	// We are now timing a new "batch" of loading tasks.
 	if (sLoadingCount == 0) {
-		sLoadingStopwatch.Reset();
+		LoadingStopwatch().Reset();
 	}
 
 	++sLoadingCount;
@@ -80,14 +81,14 @@ void Loader::RemoveLoadingTask() {
 
 	// If no more active loading tasks, consider the current loading "batch" to be done.
 	if (sLoadingCount == 0) {
-		Logf("Loading completed in %f seconds.", sLoadingStopwatch.GetSeconds());
+		Logf("Loading completed in %f seconds.", LoadingStopwatch().GetSeconds());
 		OnLoadingFinished();
 	}
 }
 
 void Loader::OnLoadingFinished() {
-	auto callback = sLoadingFinishedCallback;
-	sLoadingFinishedCallback = nullptr;
+	auto callback = LoadingFinishedCallback();
+	LoadingFinishedCallback() = nullptr;
 	if (callback != nullptr) {
 		callback();
 	}

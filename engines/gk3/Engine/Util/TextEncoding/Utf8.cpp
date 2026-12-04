@@ -25,122 +25,111 @@
 
 #include "gk3/Engine/Util/TextEncoding/TextEncode.h"
 
-#include "gk3/Engine/Platform/Platform.h"
-
-#if defined(PLATFORM_WINDOWS)
-#include <Windows.h>
-#endif
+#include "common/str-enc.h"
+#include "common/ustr.h"
 
 namespace GK3 {
 
-void Utf8::Enable() {
-#if defined(PLATFORM_WINDOWS)
-	// TODO: On Windows 10, we could check/assert that we're using the ACP code page.
-
-	// Allows the output console to display UTF-8 encoded text.
-	SetConsoleOutputCP(CP_UTF8);
-
-	// Allows any input from the console to also be UTF-8 encoded.
-	SetConsoleCP(CP_UTF8);
-#endif
+namespace {
+bool IsContinuationByte(uint8_t b) {
+	return (b & 0xC0) == 0x80;
 }
 
-int Utf8::GetCodePointByteCount(uint32_t codePoint) {
-	if (codePoint < 0x80) {
+// Decodes the sequence at "it". Returns the sequence's byte count and its code point, or 0 if the sequence is invalid
+// (bad lead byte, truncated, bad continuation byte, overlong, surrogate, or beyond U+10FFFF).
+int DecodeSequence(const char *it, const char *end, uint32_t &codePoint) {
+	const uint8_t lead = static_cast<uint8_t>(*it);
+	const size_t available = static_cast<size_t>(end - it);
+	if (lead < 0x80) {
+		codePoint = lead;
 		return 1;
 	}
-	if (codePoint < 0x800) {
-		return 2;
-	}
-	return 3;
-}
 
-int Utf8::CodePointToUtf8(uint32_t codePoint, uint8_t *bytes) {
-	if (codePoint < 0x80) {
-		bytes[0] = codePoint;
-		return 1;
-	} else if (codePoint < 0x800) // 2-byte UTF-8 sequence
-	{
-		// 11 bits of data total.
-		// First byte must start with binary 110 (0xC0) followed by 5 bits of of the code point.
-		// Second byte must start with binary 10 (0x80) followed by 6 bits of the code point.
-		bytes[0] = static_cast<uint8_t>(0xC0 | (codePoint >> 6));
-		bytes[1] = static_cast<uint8_t>(0x80 | (codePoint & 0x3F));
-		return 2;
-	} else // 3-byte UTF-8 sequence
-	{
-		// 16 bits of data total.
-		// First byte must start with binary 1110 (0xE0) followed by 4 bits of of the code point.
-		// Second byte must start with binary 10 (0x80) followed by 6 bits of the code point.
-		// Third byte must start with binary 10 (0x80) followed by 6 bits of the code point.
-		bytes[0] = static_cast<uint8_t>(0xE0 | (codePoint >> 12));
-		bytes[1] = static_cast<uint8_t>(0x80 | ((codePoint >> 6) & 0x3F));
-		bytes[2] = static_cast<uint8_t>(0x80 | (codePoint & 0x3F));
-		return 3;
-	}
-}
-
-std::string Utf8::CodePointToUtf8(uint32_t codePoint) {
-	std::string utf8String;
-	utf8::append(codePoint, std::back_inserter(utf8String));
-	return utf8String;
-}
-
-uint32_t Utf8::Utf8ToCodePoint(const std::string &utf8Character) {
-	// Return null code point if string is empty.
-	if (utf8Character.empty()) {
+	int length = 0;
+	uint32_t cp = 0;
+	uint32_t minValue = 0;
+	if ((lead & 0xE0) == 0xC0) {
+		length = 2;
+		cp = lead & 0x1F;
+		minValue = 0x80;
+	} else if ((lead & 0xF0) == 0xE0) {
+		length = 3;
+		cp = lead & 0x0F;
+		minValue = 0x800;
+	} else if ((lead & 0xF8) == 0xF0) {
+		length = 4;
+		cp = lead & 0x07;
+		minValue = 0x10000;
+	} else {
 		return 0;
 	}
 
-	// Grab the first unicode character from the string and return its codepoint.
-	// We're assuming here that the passed in string is a single UTF-8 character.
-	auto it = utf8Character.begin();
-	return utf8::next(it, utf8Character.end());
-}
-
-size_t Utf8::CharacterIndexToByteIndex(const std::string &string, size_t characterIndex) {
-	// Use utf8 library to advance x characters into the unicode string.
-	auto it = string.begin();
-	utf8::advance(it, characterIndex, string.end());
-
-	// Use std::distance to get the byte offset at that character index.
-	return std::distance(string.begin(), it);
-}
-
-size_t Utf8::CharacterCountToByteCount(const std::string &string, size_t characterIndex, size_t characterCount) {
-	return CharacterIndexToByteIndex(string, characterIndex + characterCount) - CharacterIndexToByteIndex(string, characterIndex);
-}
-
-std::string Utf8::Substring(const std::string &string, size_t startCharacterIndex, size_t characterCount) {
-	if (characterCount == std::string::npos) {
-		return string.substr(CharacterIndexToByteIndex(string, startCharacterIndex));
-	} else {
-		return string.substr(CharacterIndexToByteIndex(string, startCharacterIndex), CharacterCountToByteCount(string, startCharacterIndex, characterCount));
+	if (available < static_cast<size_t>(length)) {
+		return 0;
 	}
+	for (int i = 1; i < length; ++i) {
+		const uint8_t b = static_cast<uint8_t>(it[i]);
+		if (!IsContinuationByte(b)) {
+			return 0;
+		}
+		cp = (cp << 6) | (b & 0x3F);
+	}
+
+	if (cp < minValue || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) {
+		return 0;
+	}
+	codePoint = cp;
+	return length;
 }
 
-void Utf8::Insert(std::string &string, size_t characterIndex, const std::string &toInsert) {
-	// Insert the new string at that byte index.
-	string.insert(CharacterIndexToByteIndex(string, characterIndex), toInsert);
+uint8_t *ConvertBufferToUtf8(const uint8_t *inBuffer, uint32_t inBufferSize, uint32_t &outBufferSize, Common::CodePage codePage) {
+	// Assets include their null terminator. Decode only the text before it and append the terminator back afterwards.
+	uint32_t textSize = inBufferSize;
+	while (textSize > 0 && inBuffer[textSize - 1] == 0) {
+		--textSize;
+	}
+	const uint32_t terminatorSize = inBufferSize - textSize;
+
+	Common::U32String decoded(reinterpret_cast<const char *>(inBuffer), textSize, codePage);
+	Common::String utf8 = decoded.encode(Common::kUtf8);
+
+	outBufferSize = utf8.size() + terminatorSize;
+	uint8_t *outBuffer = new uint8_t[outBufferSize > 0 ? outBufferSize : 1];
+	memcpy(outBuffer, utf8.c_str(), utf8.size());
+	memset(outBuffer + utf8.size(), 0, terminatorSize);
+	return outBuffer;
+}
+} // namespace
+
+Common::String Utf8::ReplaceInvalid(const Common::String &string) {
+	Common::String result;
+	const char *it = string.c_str();
+	const char *end = it + string.size();
+	while (it < end) {
+		uint32_t codePoint = 0;
+		int length = DecodeSequence(it, end, codePoint);
+		if (length > 0) {
+			result.append(it, it + length);
+			it += length;
+		} else {
+			result += Common::U32String(kWhiteSquareCodePoint).encode(Common::kUtf8);
+
+			// Skip the invalid byte, and any continuation bytes that follow it.
+			++it;
+			while (it < end && IsContinuationByte(static_cast<uint8_t>(*it))) {
+				++it;
+			}
+		}
+	}
+	return result;
 }
 
-void Utf8::Insert(std::string &string, size_t characterIndex, uint32_t codePoint) {
-	// Convert code point to a UTF-8 string.
-	std::string toInsert;
-	utf8::append(codePoint, std::back_inserter(toInsert));
-
-	// Insert like a normal string.
-	Insert(string, characterIndex, toInsert);
+uint8_t *TextEncode::Cp1251ToUtf8(const uint8_t *inBuffer, uint32_t inBufferSize, uint32_t &outBufferSize) {
+	return ConvertBufferToUtf8(inBuffer, inBufferSize, outBufferSize, Common::kWindows1251);
 }
 
-void Utf8::Erase(std::string &string, size_t characterIndex, size_t characterCount) {
-	string.erase(CharacterIndexToByteIndex(string, characterIndex), CharacterCountToByteCount(string, characterIndex, characterCount));
-}
-
-void Utf8::PopBack(std::string &string) {
-	auto it = string.end();
-	utf8::prior(it, string.begin());
-	string.erase(it, string.end());
+uint8_t *TextEncode::Cp1252ToUtf8(const uint8_t *inBuffer, uint32_t inBufferSize, uint32_t &outBufferSize) {
+	return ConvertBufferToUtf8(inBuffer, inBufferSize, outBufferSize, Common::kWindows1252);
 }
 
 } // namespace GK3

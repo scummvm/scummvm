@@ -34,18 +34,18 @@ namespace GK3 {
 
 class FlagSet {
 public:
-	bool Get(const std::string &flag) const;
-	void Set(const std::string &flag);
-	void Clear(const std::string &flag);
-	void Toggle(const std::string &flag);
+	bool Get(const Common::String &flag) const;
+	void Set(const Common::String &flag);
+	void Clear(const Common::String &flag);
+	void Toggle(const Common::String &flag);
 
-	void Dump(const std::string &label = "") const;
+	void Dump(const Common::String &label = "") const;
 
-	std::string_set_ci &GetFlags() { return mFlags; }
+	string_set_ci &GetFlags() { return mFlags; }
 
 private:
 	// The flags.
-	std::string_set_ci mFlags;
+	string_set_ci mFlags;
 };
 
 } // namespace GK3
