@@ -165,7 +165,6 @@ void Scene4100::applyCustomHotspotState() {
 
 void Scene4100::runCustomEntrySequence() {
 	if (_inventory.museum().restoredCrucifix) {
-		walkTo(Common::Point(906, 470), 0, true);
 		deferMuseumAction(409);
 	} else {
 		beginRoomAnimationRange(412, 21, 13, 12, 0, false);
@@ -284,11 +283,14 @@ RunawayRoomScene::ActionResult Scene4100::dispatchCustomSceneAction(uint16 actio
 			_audio.playMusic(23, false);
 			_audio.setMusicVolume(100);
 			say(9, 1);
-			_museum.maskTaken = 1;
-			pickUp(11, 9, 2);
-			deferMuseumAction(432);
+			if (_game == kRunawayMuseumDemo) {
+				deferMuseumAction(action);
+			} else {
+				// Native 0x469870 uses action 6, facing north, after the line.
+				beginActorAnimation(action, 11, 11);
+			}
 		}
-		return kBackgroundChanged;
+		return kHandled;
 	case 311: // Look at the scanner.
 		say(10, _museum.scannerSeen);
 		_museum.scannerSeen = 1;
@@ -358,6 +360,12 @@ RunawayRoomScene::ActionResult Scene4100::dispatchCustomSceneAction(uint16 actio
 
 void Scene4100::finishCustomAnimation(uint16 action) {
 	switch (action) {
+	case 310: // Reveal the mask after Brian reaches into the chamber.
+		_museum.maskTaken = 1;
+		refreshMuseum();
+		pickUp(11, 9, 2);
+		deferMuseumAction(432);
+		break;
 	case 452: // Open the door after Brian presses its control.
 		beginRoomAnimation(450, 21, 13, nullptr, 0, false);
 		_actionFrames.insert_at(0, 0);
@@ -418,7 +426,7 @@ void Scene4100::finishCustomAnimation(uint16 action) {
 	case 308: // Try identifying Brian to the voice lock.
 		startComputerConversation();
 		break;
-	case 409: // Approach the scanner with the restored crucifix.
+	case 409: // Use the restored crucifix at the scanner.
 		say(28, 1);
 		beginRoomAnimation(410, 26, 46);
 		break;
@@ -442,6 +450,12 @@ void Scene4100::finishCustomAnimation(uint16 action) {
 		beginRoomAnimationRange(415, 24, 28, 0, 4);
 		break;
 	case 415: { // Clive enters the laboratory.
+		RunawayAnimation door;
+		if (!door.load(_archive, 21, 13)) {
+			error("Cannot load Runaway security door animation");
+		}
+		// Native 0x468e63 keeps the open door behind Clive throughout the scene.
+		door.draw(_background, 12, 0, 0);
 		_camera.x = 0;
 		beginRoomAnimationRange(416, 22, 60, 0, 16);
 		const byte brian[] = {4};
@@ -525,7 +539,7 @@ void Scene4100::finishCustomFilm() {
 		}
 		_monitorActive = true;
 		_monitorFrame = 0;
-		walkTo(Common::Point(915, 547), 4, true);
+		walkTo(Common::Point(915, 547), 4, false, true);
 		deferMuseumAction(413);
 		break;
 	case kBetrayalFilm:

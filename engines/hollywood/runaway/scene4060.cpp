@@ -742,7 +742,8 @@ void Scene4060::finishCustomFilm() {
 		beginRoomAnimation(474, 13, 27, kPhoneHangupFrames, ARRAYSIZE(kPhoneHangupFrames), true, 60);
 		break;
 	case kMuseumExitFilm:
-		leaveMuseumRoom(4100, Common::Point(141, 468));
+		// Native 0x468bba starts the next scene at the scanner, facing north.
+		leaveMuseumRoom(4100, Common::Point(906, 470), 0);
 		break;
 	default:
 		break;
