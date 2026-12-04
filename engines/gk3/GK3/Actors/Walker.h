@@ -31,12 +31,12 @@
 #ifndef GK3_GK3_ACTORS_WALKER_H
 #define GK3_GK3_ACTORS_WALKER_H
 
+#include "gk3/Engine/Math/MathUtil.h"
 #include "gk3/Engine/ObjectModel/Component.h"
 
-#include <functional>
-#include <vector>
-
-#include "Vector3.h"
+#include "gk3/Engine/Util/Function.h"
+#include "common/array.h"
+#include "math/vector3d.h"
 
 namespace GK3 {
 
@@ -63,21 +63,21 @@ public:
 	void SetWalkAnims(Animation *startAnim, Animation *loopAnim,
 					  Animation *startTurnLeftAnim, Animation *startTurnRightAnim);
 
-	void WalkToBestEffort(const Vector3 &position, const Heading &heading, const std::function<void()> &finishCallback);
-	void WalkToExact(const Vector3 &position, const Heading &heading, const std::function<void()> &finishCallback, bool allowFrustumPathSkip = true);
-	void WalkToGas(const Vector3 &position, const Heading &heading, const std::function<void()> &finishCallback);
-	void WalkToSee(GKObject *target, const std::function<void()> &finishCallback);
+	void WalkToBestEffort(const Math::Vector3d &position, const Heading &heading, const Function<void()> &finishCallback);
+	void WalkToExact(const Math::Vector3d &position, const Heading &heading, const Function<void()> &finishCallback, bool allowFrustumPathSkip = true);
+	void WalkToGas(const Math::Vector3d &position, const Heading &heading, const Function<void()> &finishCallback);
+	void WalkToSee(GKObject *target, const Function<void()> &finishCallback);
 
-	void WalkOutOfRegion(int regionIndex, const Vector3 &exitPosition, const Heading &exitHeading, const std::function<void()> &finishCallback);
+	void WalkOutOfRegion(int regionIndex, const Math::Vector3d &exitPosition, const Heading &exitHeading, const Function<void()> &finishCallback);
 
 	void SetAllowSkip(bool allow) { mAllowWalkSkip = allow; }
 	void SkipToEnd(bool alsoSkipWalkEndAnim = false);
 	void StopWalk();
 
-	bool AtPosition(const Vector3 &position, float maxDistance = kAtNodeDist);
+	bool AtPosition(const Math::Vector3d &position, float maxDistance = kAtNodeDist);
 	bool IsWalking() const { return !mWalkActions.empty(); }
 	bool IsWalkingExceptTurn() const { return IsWalking() && mWalkActions.back() != WalkOp::TurnToFace; }
-	Vector3 GetDestination() const { return !mPath.empty() ? mPath.front() : Vector3::Zero; }
+	Math::Vector3d GetDestination() const { return !mPath.empty() ? mPath.front() : Math::Vector3d(); }
 
 	bool IsWalkAnimation(VertexAnimation *vertexAnim) const;
 
@@ -92,13 +92,13 @@ private:
 	// When this close to a position/heading, we say you are "at" the position/heading.
 	static constexpr float kAtNodeDist = 12.25f;
 	static constexpr float kAtNodeDistSq = kAtNodeDist * kAtNodeDist;
-	static constexpr float kAtHeadingRadians = Math::ToRadians(4.0f);
+	static constexpr float kAtHeadingRadians = 4.0f * (MathUtil::kPi / 180.0f);
 
 	// Turn speeds. When walking, turn faster when the next path node is very close - slower when farther away.
 	// A faster speed is used for turning in place when not walking.
-	static constexpr float kWalkTurnSpeedMin = Math::kPiOver2;
-	static constexpr float kWalkTurnSpeedMax = Math::k2Pi * 1.5f;
-	static constexpr float kTurnSpeed = Math::k2Pi;
+	static constexpr float kWalkTurnSpeedMin = MathUtil::kPiOver2;
+	static constexpr float kWalkTurnSpeedMax = MathUtil::k2Pi * 1.5f;
+	static constexpr float kTurnSpeed = MathUtil::k2Pi;
 
 	// CONFIG
 	// Walker's owner, as a GKActor.
@@ -129,7 +129,7 @@ private:
 		FollowPathEnd,
 		TurnToFace
 	};
-	std::vector<WalkOp> mWalkActions; // Walk ops are in reverse - next action to perform is back().
+	Common::Array<WalkOp> mWalkActions; // Walk ops are in reverse - next action to perform is back().
 
 	// In at least one case, it's helpful to know what the previous walk operation was.
 	WalkOp mPrevWalkOp = WalkOp::None;
@@ -139,20 +139,20 @@ private:
 
 	// The path to follow when in the FollowPath state.
 	// Note that this path is BACKWARDS - the goal is front() and next node to go to is back().
-	std::vector<Vector3> mPath;
+	Common::Array<Math::Vector3d> mPath;
 
 	// The final position to be at when the walk ends.
 	// This usually matches mPath.front(), but kept separate so we can use it after the path has been followed.
-	Vector3 mFinalPosition;
+	Math::Vector3d mFinalPosition;
 
 	// The facing direction to use in the TurnToFace state.
-	Vector3 mTurnToFaceDir = Vector3::UnitX;
+	Math::Vector3d mTurnToFaceDir = MathUtil::Vector3UnitX();
 
 	// A target (e.g. model) that we are walking to see when using "Walk To See".
 	GKObject *mWalkToSeeTarget = nullptr;
 
 	// A callback for when the current walk plan has completed (we've reached our destination).
-	std::function<void()> mFinishedPathCallback = nullptr;
+	Function<void()> mFinishedPathCallback = nullptr;
 
 	// Is this a walk command from an autoscript?
 	// If true, we tell the animation system this is an autoscript animation, and we don't restart idle autoscript when done.
@@ -171,9 +171,9 @@ private:
 	// REGION SUPPORT
 	// A callback for exiting a region.
 	int mExitRegionIndex = -1;
-	std::function<void()> mExitRegionCallback = nullptr;
+	Function<void()> mExitRegionCallback = nullptr;
 
-	void WalkToInternal(const Vector3 &position, const Heading &heading, const std::function<void()> &finishCallback, bool fromAutoscript, bool mustReachDestination, bool allowFrustumPathSkip = true);
+	void WalkToInternal(const Math::Vector3d &position, const Heading &heading, const Function<void()> &finishCallback, bool fromAutoscript, bool mustReachDestination, bool allowFrustumPathSkip = true);
 
 	void PopAndNextAction();
 	void NextAction();
@@ -181,22 +181,20 @@ private:
 	WalkOp GetCurrentWalkOp() const { return mWalkActions.empty() ? WalkOp::None : mWalkActions.back(); }
 	void OnWalkToFinished();
 
-	bool IsWalkToSeeTargetInView(Vector3 &outTurnToFaceDir) const;
-	bool IsWalkToSeeTargetInView(const Vector3 &headPosition, Vector3 &outTurnToFaceDir) const;
-	int FindPathNodeWhereWalkToSeeIsInView(Vector3 &outInViewPos, Vector3 &outTurnToFaceDir);
+	bool IsWalkToSeeTargetInView(Math::Vector3d &outTurnToFaceDir) const;
+	bool IsWalkToSeeTargetInView(const Math::Vector3d &headPosition, Math::Vector3d &outTurnToFaceDir) const;
+	int FindPathNodeWhereWalkToSeeIsInView(Math::Vector3d &outInViewPos, Math::Vector3d &outTurnToFaceDir);
 
-	int FindEarliestPathNodeInsideActiveTriggerRegion(Vector3 &outEnterTriggerRegionPos);
+	int FindEarliestPathNodeInsideActiveTriggerRegion(Math::Vector3d &outEnterTriggerRegionPos);
 	bool SkipPathNodesOutsideFrustum();
 
 	bool AdvancePath();
 
-	float GetWalkTurnSpeed(const Vector3 &toNext);
-	bool TurnToFace(float deltaTime, const Vector3 &desiredDir, float turnSpeed);
+	float GetWalkTurnSpeed(const Math::Vector3d &toNext);
+	bool TurnToFace(float deltaTime, const Math::Vector3d &desiredDir, float turnSpeed);
 
 	void PlayWalkLoopAnim(bool fromWalkStart);
 	void StopAllWalkAnimations();
-
-	void OutputWalkerPlan();
 };
 
 } // namespace GK3

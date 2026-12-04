@@ -25,41 +25,45 @@
 
 #include "gk3/GK3/Actors/WalkerBoundary.h"
 
-#include <queue>
-
 #include "gk3/Engine/ObjectModel/Actor.h"
 #include "gk3/Engine/Debug.h"
-#include "GMath.h"
+#include "gk3/Engine/Math/MathUtil.h"
 #include "gk3/Engine/Persistence/PersistState.h"
-#include "ResizableQueue.h"
 #include "gk3/Engine/Rendering/Texture.h"
 #include "gk3/GK3/Actors/Walker.h"
 
 namespace GK3 {
 
 namespace {
-void MoveToward(Vector2 &current, const Vector2 &end) {
+void MoveToward(Math::Vector2d &current, const Math::Vector2d &end) {
 	// Move current toward end, one unit at a time.
-	if (current.x < end.x) {
-		current.x += 1;
-	} else if (current.x > end.x) {
-		current.x -= 1;
+	if (current.getX() < end.getX()) {
+		current.setX(current.getX() + 1);
+	} else if (current.getX() > end.getX()) {
+		current.setX(current.getX() - 1);
 	}
-	if (current.y < end.y) {
-		current.y += 1;
-	} else if (current.y > end.y) {
-		current.y -= 1;
+	if (current.getY() < end.getY()) {
+		current.setY(current.getY() + 1);
+	} else if (current.getY() > end.getY()) {
+		current.setY(current.getY() - 1);
 	}
 }
 } // namespace
 
-bool WalkerBoundary::FindPath(const Vector3 &fromWorldPos, const Vector3 &toWorldPos, std::vector<Vector3> &outPath) {
+WalkerBoundary::WalkerBoundary() {
+	// By default 255 (black areas) are not walkable. Also disallow 9/8 as they are very close to the edges and look weird to walk there!
+	mUnwalkableRegions[255] = true;
+	mUnwalkableRegions[9] = true;
+	mUnwalkableRegions[8] = true;
+}
+
+bool WalkerBoundary::FindPath(const Math::Vector3d &fromWorldPos, const Math::Vector3d &toWorldPos, Common::Array<Math::Vector3d> &outPath) {
 	// Make sure path vector is empty.
 	outPath.clear();
 
 	// Pick goal position. If "to" is walkable, we can use it directly.
 	// Otherwise, find the nearest walkable position to "to".
-	Vector2 goal;
+	Math::Vector2d goal;
 	if (IsWorldPosWalkable(toWorldPos)) {
 		goal = WorldPosToTexturePos(toWorldPos);
 	} else {
@@ -68,7 +72,7 @@ bool WalkerBoundary::FindPath(const Vector3 &fromWorldPos, const Vector3 &toWorl
 	}
 
 	// Pick start position. If "from" is walkable, we can use it directly.
-	Vector2 start;
+	Math::Vector2d start;
 	if (IsWorldPosWalkable(fromWorldPos)) {
 		start = WorldPosToTexturePos(fromWorldPos);
 	} else {
@@ -85,7 +89,7 @@ bool WalkerBoundary::FindPath(const Vector3 &fromWorldPos, const Vector3 &toWorl
 	// In a complex scene with a large walker boundary texture, the number of grid nodes is very large (170k in one case).
 	// Usually, the system can successfully find a path when skipping a lot of those nodes. But worst case, we can use all nodes.
 	bool foundPath = false;
-	std::vector<Vector2> path;
+	Common::Array<Math::Vector2d> path;
 	while (!foundPath) {
 		foundPath = FindPathBFS(start, goal, path, mPathfindingNodeSkip);
 		if (!foundPath) {
@@ -107,7 +111,7 @@ bool WalkerBoundary::FindPath(const Vector3 &fromWorldPos, const Vector3 &toWorl
 			// We should ignore the first few nodes and last few nodes when doing conditioning.
 			// This is because start/end nodes are _exact_ destinations (i.e. character starts here and wants to get there - don't mess with it).
 			const int kFuzzyIgnore = 1;
-			if (i >= path.size() - kFuzzyIgnore) {
+			if (i >= static_cast<int>(path.size()) - kFuzzyIgnore) {
 				continue;
 			}
 			if (i < kFuzzyIgnore) {
@@ -121,45 +125,45 @@ bool WalkerBoundary::FindPath(const Vector3 &fromWorldPos, const Vector3 &toWorl
 
 			// ANYWAY, here's the idea: if the current index is less than 128, see if a neighbor is a lower palette index.
 			// If so, we will want to walk there instead. If no, this is a less than ideal place to walk, but at least it is walkable.
-			int index = mTexture->GetPixelPaletteIndex(path[i].x, path[i].y);
+			int index = mTexture->GetPixelPaletteIndex(path[i].getX(), path[i].getY());
 			if (index < 128) {
 				while (true) {
 					// If any up/down/left/right has a lower palette index, go there!
-					if (mTexture->GetPixelPaletteIndex(path[i].x + 1, path[i].y) < index &&
-						IsTexturePosWalkable(Vector2(path[i].x + 1, path[i].y))) {
-						path[i].x += 1;
-					} else if (mTexture->GetPixelPaletteIndex(path[i].x - 1, path[i].y) < index &&
-							   IsTexturePosWalkable(Vector2(path[i].x - 1, path[i].y))) {
-						path[i].x -= 1;
-					} else if (mTexture->GetPixelPaletteIndex(path[i].x, path[i].y + 1) < index &&
-							   IsTexturePosWalkable(Vector2(path[i].x, path[i].y + 1))) {
-						path[i].y += 1;
-					} else if (mTexture->GetPixelPaletteIndex(path[i].x, path[i].y - 1) < index &&
-							   IsTexturePosWalkable(Vector2(path[i].x, path[i].y - 1))) {
-						path[i].y -= 1;
-					} else if (mTexture->GetPixelPaletteIndex(path[i].x + 1, path[i].y + 1) < index &&
-							   IsTexturePosWalkable(Vector2(path[i].x + 1, path[i].y + 1))) {
-						path[i].x += 1;
-						path[i].y += 1;
-					} else if (mTexture->GetPixelPaletteIndex(path[i].x + 1, path[i].y - 1) < index &&
-							   IsTexturePosWalkable(Vector2(path[i].x + 1, path[i].y - 1))) {
-						path[i].x += 1;
-						path[i].y -= 1;
-					} else if (mTexture->GetPixelPaletteIndex(path[i].x - 1, path[i].y - 1) < index &&
-							   IsTexturePosWalkable(Vector2(path[i].x - 1, path[i].y - 1))) {
-						path[i].x -= 1;
-						path[i].y -= 1;
-					} else if (mTexture->GetPixelPaletteIndex(path[i].x - 1, path[i].y + 1) < index &&
-							   IsTexturePosWalkable(Vector2(path[i].x - 1, path[i].y + 1))) {
-						path[i].x -= 1;
-						path[i].y += 1;
+					if (mTexture->GetPixelPaletteIndex(path[i].getX() + 1, path[i].getY()) < index &&
+						IsTexturePosWalkable(Math::Vector2d(path[i].getX() + 1, path[i].getY()))) {
+						path[i].setX(path[i].getX() + 1);
+					} else if (mTexture->GetPixelPaletteIndex(path[i].getX() - 1, path[i].getY()) < index &&
+							   IsTexturePosWalkable(Math::Vector2d(path[i].getX() - 1, path[i].getY()))) {
+						path[i].setX(path[i].getX() - 1);
+					} else if (mTexture->GetPixelPaletteIndex(path[i].getX(), path[i].getY() + 1) < index &&
+							   IsTexturePosWalkable(Math::Vector2d(path[i].getX(), path[i].getY() + 1))) {
+						path[i].setY(path[i].getY() + 1);
+					} else if (mTexture->GetPixelPaletteIndex(path[i].getX(), path[i].getY() - 1) < index &&
+							   IsTexturePosWalkable(Math::Vector2d(path[i].getX(), path[i].getY() - 1))) {
+						path[i].setY(path[i].getY() - 1);
+					} else if (mTexture->GetPixelPaletteIndex(path[i].getX() + 1, path[i].getY() + 1) < index &&
+							   IsTexturePosWalkable(Math::Vector2d(path[i].getX() + 1, path[i].getY() + 1))) {
+						path[i].setX(path[i].getX() + 1);
+						path[i].setY(path[i].getY() + 1);
+					} else if (mTexture->GetPixelPaletteIndex(path[i].getX() + 1, path[i].getY() - 1) < index &&
+							   IsTexturePosWalkable(Math::Vector2d(path[i].getX() + 1, path[i].getY() - 1))) {
+						path[i].setX(path[i].getX() + 1);
+						path[i].setY(path[i].getY() - 1);
+					} else if (mTexture->GetPixelPaletteIndex(path[i].getX() - 1, path[i].getY() - 1) < index &&
+							   IsTexturePosWalkable(Math::Vector2d(path[i].getX() - 1, path[i].getY() - 1))) {
+						path[i].setX(path[i].getX() - 1);
+						path[i].setY(path[i].getY() - 1);
+					} else if (mTexture->GetPixelPaletteIndex(path[i].getX() - 1, path[i].getY() + 1) < index &&
+							   IsTexturePosWalkable(Math::Vector2d(path[i].getX() - 1, path[i].getY() + 1))) {
+						path[i].setX(path[i].getX() - 1);
+						path[i].setY(path[i].getY() + 1);
 					} else {
 						// No neighbor is more walkable, so break out of this loop.
 						break;
 					}
 
 					// Update index being considered for next run through loop.
-					index = mTexture->GetPixelPaletteIndex(path[i].x, path[i].y);
+					index = mTexture->GetPixelPaletteIndex(path[i].getX(), path[i].getY());
 
 					// If the palette index is below some threshold, we're in an "acceptably walkable" zone, so we can stop iterating.
 					if (index < 4) {
@@ -176,19 +180,19 @@ bool WalkerBoundary::FindPath(const Vector3 &fromWorldPos, const Vector3 &toWorl
 			int endNodeIndex = startNodeIndex + 2;
 			int erasedNodeCount = 0;
 
-			while (endNodeIndex < path.size()) {
-				Vector2 current = path[startNodeIndex];
-				Vector2 end = path[endNodeIndex];
+			while (endNodeIndex < static_cast<int>(path.size())) {
+				Math::Vector2d current = path[startNodeIndex];
+				Math::Vector2d end = path[endNodeIndex];
 
 				bool canWalk = true;
-				while (current != end) {
+				while (!MathUtil::AreEqual(current, end)) {
 					MoveToward(current, end);
 
 					if (!IsTexturePosWalkable(current)) {
 						canWalk = false;
 						break;
 					} else {
-						int paletteIndex = mTexture->GetPixelPaletteIndex(current.x, current.y);
+						int paletteIndex = mTexture->GetPixelPaletteIndex(current.getX(), current.getY());
 						if (paletteIndex > 6 && paletteIndex < 128) {
 							canWalk = false;
 							break;
@@ -228,36 +232,36 @@ bool WalkerBoundary::FindPath(const Vector3 &fromWorldPos, const Vector3 &toWorl
 	return foundPath;
 }
 
-Vector3 WalkerBoundary::FindNearestWalkablePosition(const Vector3 &worldPos) const {
+Math::Vector3d WalkerBoundary::FindNearestWalkablePosition(const Math::Vector3d &worldPos) const {
 	// Easy case: the position provided is already walkable.
 	if (IsWorldPosWalkable(worldPos)) {
 		return worldPos;
 	}
 
 	// Find nearest walkable position on texture, convert to world space.
-	Vector2 walkableTexturePos = FindNearestWalkableTexturePosToWorldPos(worldPos);
+	Math::Vector2d walkableTexturePos = FindNearestWalkableTexturePosToWorldPos(worldPos);
 	return TexturePosToWorldPos(walkableTexturePos);
 }
 
 void WalkerBoundary::SetRegionBlocked(int regionIndex, int regionBoundaryIndex, bool blocked) {
 	if (blocked) {
-		mUnwalkableRegions.insert(regionIndex);
-		mUnwalkableRegions.insert(regionBoundaryIndex);
+		mUnwalkableRegions[regionIndex] = true;
+		mUnwalkableRegions[regionBoundaryIndex] = true;
 	} else {
 		mUnwalkableRegions.erase(regionIndex);
 		mUnwalkableRegions.erase(regionBoundaryIndex);
 	}
 }
 
-int WalkerBoundary::GetRegionIndex(const Vector3 &worldPos) {
+int WalkerBoundary::GetRegionIndex(const Math::Vector3d &worldPos) {
 	return GetRegionForTexturePos(WorldPosToTexturePos(worldPos));
 }
 
-void WalkerBoundary::SetUnwalkableRect(const std::string &name, const Rect &worldRect) {
+void WalkerBoundary::SetUnwalkableRect(const Common::String &name, const Rect &worldRect) {
 	// If this name already exists, we'll update instead of add.
 	int index = -1;
 	for (size_t i = 0; i < mUnwalkableRects.size(); ++i) {
-		if (StringUtil::EqualsIgnoreCase(mUnwalkableRects[i].first, name)) {
+		if (mUnwalkableRects[i].first.equalsIgnoreCase(name)) {
 			index = i;
 			break;
 		}
@@ -265,23 +269,23 @@ void WalkerBoundary::SetUnwalkableRect(const std::string &name, const Rect &worl
 
 	// Convert rect min/max to texture space.
 	// The annoying thing here is that the rect's x/y correspond to x/z in world space.
-	Vector2 worldMin = worldRect.GetMin();
-	Vector2 worldMax = worldRect.GetMax();
-	Vector2 textureMin = WorldPosToTexturePos(Vector3(worldMin.x, 0.0f, worldMin.y));
-	Vector2 textureMax = WorldPosToTexturePos(Vector3(worldMax.x, 0.0f, worldMax.y));
+	Math::Vector2d worldMin = worldRect.GetMin();
+	Math::Vector2d worldMax = worldRect.GetMax();
+	Math::Vector2d textureMin = WorldPosToTexturePos(Math::Vector3d(worldMin.getX(), 0.0f, worldMin.getY()));
+	Math::Vector2d textureMax = WorldPosToTexturePos(Math::Vector3d(worldMax.getX(), 0.0f, worldMax.getY()));
 
 	// Add or replace unwalkable rect.
 	if (index == -1) {
-		mUnwalkableRects.emplace_back(std::make_pair(name, Rect(textureMin, textureMax)));
+		mUnwalkableRects.push_back(Common::Pair<Common::String, Rect>(name, Rect(textureMin, textureMax)));
 	} else {
 		mUnwalkableRects[index].second = Rect(textureMin, textureMax);
 	}
 }
 
-void WalkerBoundary::ClearUnwalkableRect(const std::string &name) {
+void WalkerBoundary::ClearUnwalkableRect(const Common::String &name) {
 	// Find and erase by name.
 	for (size_t i = 0; i < mUnwalkableRects.size(); ++i) {
-		if (StringUtil::EqualsIgnoreCase(mUnwalkableRects[i].first, name)) {
+		if (mUnwalkableRects[i].first.equalsIgnoreCase(name)) {
 			mUnwalkableRects.erase(mUnwalkableRects.begin() + i);
 			return;
 		}
@@ -291,9 +295,9 @@ void WalkerBoundary::ClearUnwalkableRect(const std::string &name) {
 void WalkerBoundary::DrawUnwalkableAreas() {
 	// Draw visualization of rectangular areas that will be pathed around.
 	for (auto &entry : mUnwalkableRects) {
-		Vector3 worldMin = TexturePosToWorldPos(entry.second.GetMin());
-		Vector3 worldMax = TexturePosToWorldPos(entry.second.GetMax());
-		Debug::DrawRectXZ(Rect(Vector2(worldMin.x, worldMin.z), Vector2(worldMax.x, worldMax.z)), 15.0f, Color32::Orange);
+		Math::Vector3d worldMin = TexturePosToWorldPos(entry.second.GetMin());
+		Math::Vector3d worldMax = TexturePosToWorldPos(entry.second.GetMax());
+		Debug::DrawRectXZ(Rect(Math::Vector2d(worldMin.x(), worldMin.z()), Math::Vector2d(worldMax.x(), worldMax.z())), 15.0f, Color32::Orange);
 	}
 
 	// Draw visualizations of walkers who will be pathed around.
@@ -303,32 +307,45 @@ void WalkerBoundary::DrawUnwalkableAreas() {
 }
 
 void WalkerBoundary::AddWalker(Walker *walker) {
-	auto it = std::find(mWalkers.begin(), mWalkers.end(), walker);
+	auto it = Common::find(mWalkers.begin(), mWalkers.end(), walker);
 	if (it == mWalkers.end()) {
 		mWalkers.push_back(walker);
 	}
 }
 
 void WalkerBoundary::RemoveWalker(Walker *walker) {
-	auto it = std::find(mWalkers.begin(), mWalkers.end(), walker);
+	auto it = Common::find(mWalkers.begin(), mWalkers.end(), walker);
 	if (it != mWalkers.end()) {
 		mWalkers.erase(it);
 	}
 }
 
 void WalkerBoundary::OnPersist(PersistState &ps) {
-	ps.Xfer(PERSIST_VAR(mUnwalkableRegions));
-	ps.Xfer(PERSIST_VAR(mUnwalkableRects));
+	// The regions are persisted as a counted list of ints.
+	Common::Array<int> unwalkableRegions;
+	if (ps.isSaving()) {
+		for (auto &entry : mUnwalkableRegions) {
+			unwalkableRegions.push_back(entry._key);
+		}
+	}
+	ps.Xfer(unwalkableRegions);
+	if (ps.isLoading()) {
+		mUnwalkableRegions.clear();
+		for (size_t i = 0; i < unwalkableRegions.size(); ++i) {
+			mUnwalkableRegions[unwalkableRegions[i]] = true;
+		}
+	}
+	ps.Xfer(mUnwalkableRects);
 }
 
-bool WalkerBoundary::IsWorldPosWalkable(const Vector3 &worldPos) const {
+bool WalkerBoundary::IsWorldPosWalkable(const Math::Vector3d &worldPos) const {
 	// Convert to texture position and check that.
 	return IsTexturePosWalkable(WorldPosToTexturePos(worldPos));
 }
 
-bool WalkerBoundary::IsTexturePosWalkable(const Vector2 &texturePos) const {
+bool WalkerBoundary::IsTexturePosWalkable(const Math::Vector2d &texturePos) const {
 	// Unwalkable if region associated with this texture pos is in the unwalkable regions set.
-	if (mUnwalkableRegions.count(GetRegionForTexturePos(texturePos)) > 0) {
+	if (mUnwalkableRegions.contains(GetRegionForTexturePos(texturePos))) {
 		return false;
 	}
 
@@ -340,12 +357,12 @@ bool WalkerBoundary::IsTexturePosWalkable(const Vector2 &texturePos) const {
 	}
 
 	// Also unwalkable if this position is too close to a walker in the scene.
-	Vector3 worldPos = TexturePosToWorldPos(texturePos);
+	Math::Vector3d worldPos = TexturePosToWorldPos(texturePos);
 	for (Walker *walker : mWalkers) {
 		// Make y-pos equal so that we only consider distance on the x/z plane.
-		Vector3 walkerPos = walker->GetOwner()->GetPosition();
-		walkerPos.y = worldPos.y;
-		float distSq = (worldPos - walkerPos).GetLengthSq();
+		Math::Vector3d walkerPos = walker->GetOwner()->GetPosition();
+		walkerPos.y() = worldPos.y();
+		float distSq = (worldPos - walkerPos).getSquareMagnitude();
 
 		// Each walker's radius is about 10 units. There are outliers (like Chicken or Demon), but this mostly works.
 		// BUT we need to factor in the radius of this walker AND myself - so we actually use 20 here!
@@ -360,73 +377,70 @@ bool WalkerBoundary::IsTexturePosWalkable(const Vector2 &texturePos) const {
 	return true;
 }
 
-Vector2 WalkerBoundary::WorldPosToTexturePos(const Vector3 &worldPos) const {
+Math::Vector2d WalkerBoundary::WorldPosToTexturePos(const Math::Vector3d &worldPos) const {
 	// If no texture, the end result is going to be zero.
 	if (mTexture == nullptr) {
-		return Vector2::Zero;
+		return Math::Vector2d();
 	}
 
 	// Add walker boundary's world position offset.
 	// This causes the position to be relative to the texture's origin (lower left) instead of the world origin.
-	Vector2 texturePos;
-	texturePos.x = worldPos.x + mOffset.x;
-	texturePos.y = worldPos.z + mOffset.y;
-	// std::cout << "Offset Pos: " << position << std::endl;
+	Math::Vector2d texturePos;
+	texturePos.setX(worldPos.x() + mOffset.getX());
+	texturePos.setY(worldPos.z() + mOffset.getY());
 
 	// Divide position by walkable area size to get a normalized position within that area.
 	// Hopefully 0-1, but could be outside those bounds. If so, not walkable.
-	texturePos.x = texturePos.x / mSize.x;
-	texturePos.y = texturePos.y / mSize.y;
-	// std::cout << "Normalized Pos: " << position << std::endl;
+	texturePos.setX(texturePos.getX() / mSize.getX());
+	texturePos.setY(texturePos.getY() / mSize.getY());
 
 	// Multiply by texture width/height to determine the pixel within the texture.
-	texturePos.x = texturePos.x * mTexture->GetWidth();
-	texturePos.y = texturePos.y * mTexture->GetHeight();
-	// std::cout << "Pixel Pos: " << position << std::endl;
+	texturePos.setX(texturePos.getX() * mTexture->GetWidth());
+	texturePos.setY(texturePos.getY() * mTexture->GetHeight());
 
 	// Need to flip Y because the calculated value is from lower-left of the walkable area.
 	// But texture sample X/Y are from upper-left.
-	texturePos.y = mTexture->GetHeight() - texturePos.y;
+	texturePos.setY(mTexture->GetHeight() - texturePos.getY());
 
 	// Texture positions are integers.
-	texturePos.x = (int)texturePos.x;
-	texturePos.y = (int)texturePos.y;
+	texturePos.setX((int)texturePos.getX());
+	texturePos.setY((int)texturePos.getY());
 	return texturePos;
 }
 
-Vector3 WalkerBoundary::TexturePosToWorldPos(Vector2 texturePos) const {
+Math::Vector3d WalkerBoundary::TexturePosToWorldPos(Math::Vector2d texturePos) const {
 	// If no texture, the end result is going to be zero.
 	if (mTexture == nullptr) {
-		return Vector3::Zero;
+		return Math::Vector3d();
 	}
 
 	// A texture pos actually correlates to the bottom-left corner of the pixel.
 	// But we want center of pixel...so let's offset before the conversion!
-	texturePos.x = texturePos.x + 0.5f;
-	texturePos.y = texturePos.y + 0.5f;
+	texturePos.setX(texturePos.getX() + 0.5f);
+	texturePos.setY(texturePos.getY() + 0.5f);
 
 	// Flip y because texture pos is from top-left, but we need lower-left for world pos conversion.
-	texturePos.y = mTexture->GetHeight() - texturePos.y;
+	texturePos.setY(mTexture->GetHeight() - texturePos.getY());
 
 	// Divide by texture width/height to get normalized position within the texture (0-1).
-	Vector3 worldPos;
-	worldPos.x = texturePos.x / mTexture->GetWidth();
-	worldPos.z = texturePos.y / mTexture->GetHeight();
+	Math::Vector3d worldPos;
+	worldPos.x() = texturePos.getX() / mTexture->GetWidth();
+	worldPos.z() = texturePos.getY() / mTexture->GetHeight();
 
 	// Multiply by size to get unit in world space.
-	worldPos.x = worldPos.x * mSize.x;
-	worldPos.z = worldPos.z * mSize.y;
+	worldPos.x() = worldPos.x() * mSize.getX();
+	worldPos.z() = worldPos.z() * mSize.getY();
 
 	// Subtract offset to go from "texture space" to "world space".
-	worldPos.x = worldPos.x - mOffset.x;
-	worldPos.z = worldPos.z - mOffset.y;
+	worldPos.x() = worldPos.x() - mOffset.getX();
+	worldPos.z() = worldPos.z() - mOffset.getY();
 	return worldPos;
 }
 
-Vector2 WalkerBoundary::FindNearestWalkableTexturePosToWorldPos(const Vector3 &worldPos) const {
+Math::Vector2d WalkerBoundary::FindNearestWalkableTexturePosToWorldPos(const Math::Vector3d &worldPos) const {
 	// We need a texture.
 	if (mTexture == nullptr) {
-		return Vector2::Zero;
+		return Math::Vector2d();
 	}
 
 	// If the passed in position is already walkable, just return that position in texture space.
@@ -435,18 +449,18 @@ Vector2 WalkerBoundary::FindNearestWalkableTexturePosToWorldPos(const Vector3 &w
 	}
 
 	// Convert target position to texture position.
-	Vector2 targetTexturePos = WorldPosToTexturePos(worldPos);
+	Math::Vector2d targetTexturePos = WorldPosToTexturePos(worldPos);
 
 	// Let's just brute force this for now - search O(n^2) for the nearest walkable position.
 	// This can probably be more efficient based on whether target is to left/right/above/below/inside the texture.
 	// But these walker boundary textures are really small, and this doesn't get called often, so this might work fine.
-	Vector2 nearestWalkableTexturePos;
+	Math::Vector2d nearestWalkableTexturePos;
 	float nearestDistanceSq = 9999.0f;
-	for (int x = 0; x < mTexture->GetWidth(); ++x) {
-		for (int y = 0; y < mTexture->GetHeight(); ++y) {
-			Vector2 pos(x, y);
+	for (int x = 0; x < static_cast<int>(mTexture->GetWidth()); ++x) {
+		for (int y = 0; y < static_cast<int>(mTexture->GetHeight()); ++y) {
+			Math::Vector2d pos(x, y);
 			if (IsTexturePosWalkable(pos)) {
-				float distSq = (pos - targetTexturePos).GetLengthSq();
+				float distSq = (pos - targetTexturePos).getSquareMagnitude();
 				if (distSq < nearestDistanceSq) {
 					nearestWalkableTexturePos = pos;
 					nearestDistanceSq = distSq;
@@ -457,17 +471,17 @@ Vector2 WalkerBoundary::FindNearestWalkableTexturePosToWorldPos(const Vector3 &w
 	return nearestWalkableTexturePos;
 }
 
-int WalkerBoundary::GetRegionForTexturePos(const Vector2 &texturePos) const {
+int WalkerBoundary::GetRegionForTexturePos(const Math::Vector2d &texturePos) const {
 	// If no walker texture, return zero, which is always a walkable region.
 	if (mTexture == nullptr) {
 		return 0;
 	}
 
 	// It position is out of bounds, use unwalkable index 255.
-	if (texturePos.x < 0 || texturePos.x >= mTexture->GetWidth()) {
+	if (texturePos.getX() < 0 || texturePos.getX() >= mTexture->GetWidth()) {
 		return 255;
 	}
-	if (texturePos.y < 0 || texturePos.y >= mTexture->GetHeight()) {
+	if (texturePos.getY() < 0 || texturePos.getY() >= mTexture->GetHeight()) {
 		return 255;
 	}
 
@@ -475,29 +489,12 @@ int WalkerBoundary::GetRegionForTexturePos(const Vector2 &texturePos) const {
 	// Palette index 0 is walkable, with indexes 1-9 indicating less and less walkable areas.
 	// Palette index 255 is "unwalkable" area.
 	// Palette indexes 128-254 are for special regions.
-	return mTexture->GetPixelPaletteIndex(texturePos.x, texturePos.y);
+	return mTexture->GetPixelPaletteIndex(texturePos.getX(), texturePos.getY());
 }
 
-namespace {
-// The nodes used to track state during pathfinding search.
-struct Node {
-	// Index (in nodes list) of parent of this node.
-	size_t parentIndex = 0;
+bool WalkerBoundary::FindPathBFS(const Math::Vector2d &start, const Math::Vector2d &goal, Common::Array<Math::Vector2d> &outPath, int nodeSkipInterval) const {
 
-	// Is this node closed/explored in the current search?
-	bool closed = false;
-};
-std::vector<Node> nodes;
-
-// The open set when doing a pathfinding search.
-// Each element is an index into the nodes array.
-ResizableQueue<size_t> openSet;
-} // namespace
-
-bool WalkerBoundary::FindPathBFS(const Vector2 &start, const Vector2 &goal, std::vector<Vector2> &outPath, int nodeSkipInterval) const {
-	// TIMER_SCOPED("BFS");
-
-	// Figure out how many nodes we need for the current walker boundary texture.
+	// Figure out how many mBFSNodes we need for the current walker boundary texture.
 	if (mTexture == nullptr) {
 		return false;
 	}
@@ -510,15 +507,15 @@ bool WalkerBoundary::FindPathBFS(const Vector2 &start, const Vector2 &goal, std:
 
 	// Make sure node set is the right size. When entering a new scene, a resize up or down will likely be needed.
 	// Note that resizing doesn't ever reduce capacity, so this will eventually be the size of the largest texture in the current play session.
-	if (nodes.size() != nodeCount) {
-		nodes.resize(nodeCount);
+	if (mBFSNodes.size() != nodeCount) {
+		mBFSNodes.resize(nodeCount);
 	}
 
 	// Regardless of whether a resize occurred, we need to reset the working variables in each node.
-	memset(reinterpret_cast<void *>(nodes.data()), 0, sizeof(nodes[0]) * nodes.size());
+	memset(reinterpret_cast<void *>(mBFSNodes.data()), 0, sizeof(mBFSNodes[0]) * mBFSNodes.size());
 
 	// Make sure open set is empty.
-	openSet.Clear();
+	mBFSOpenSet.clear();
 
 	// Make sure out path is clear.
 	outPath.clear();
@@ -528,8 +525,8 @@ bool WalkerBoundary::FindPathBFS(const Vector2 &start, const Vector2 &goal, std:
 	// A fidelity of 2 only uses every other pixel, 3 only uses every third pixel, and so on.
 
 	// Calculate start point index, ensuring it aligns with the desired graph fidelity.
-	uint32_t startX = static_cast<uint32_t>(start.x);
-	uint32_t startY = static_cast<uint32_t>(start.y);
+	uint32_t startX = static_cast<uint32_t>(start.getX());
+	uint32_t startY = static_cast<uint32_t>(start.getY());
 	if (startX % nodeSkipInterval != 0) {
 		startX = startX / nodeSkipInterval * nodeSkipInterval;
 	}
@@ -539,12 +536,12 @@ bool WalkerBoundary::FindPathBFS(const Vector2 &start, const Vector2 &goal, std:
 	size_t startIndex = static_cast<size_t>(startY * width + startX);
 
 	// Close start node, put it on the open set.
-	nodes[startIndex].closed = true;
-	openSet.Push(startIndex);
+	mBFSNodes[startIndex].closed = true;
+	mBFSOpenSet.push(startIndex);
 
 	// Cache goal index to quickly check if we reached the goal. Same idea with the fidelity here.
-	uint32_t goalX = static_cast<uint32_t>(goal.x);
-	uint32_t goalY = static_cast<uint32_t>(goal.y);
+	uint32_t goalX = static_cast<uint32_t>(goal.getX());
+	uint32_t goalY = static_cast<uint32_t>(goal.getY());
 	if (goalX % nodeSkipInterval != 0) {
 		goalX = goalX / nodeSkipInterval * nodeSkipInterval;
 	}
@@ -552,7 +549,7 @@ bool WalkerBoundary::FindPathBFS(const Vector2 &start, const Vector2 &goal, std:
 		goalY = goalY / nodeSkipInterval * nodeSkipInterval;
 	}
 	size_t goalIndex = static_cast<size_t>(goalY * width + goalX);
-	Vector2 goalValue(goalX, goalY);
+	Math::Vector2d goalValue(goalX, goalY);
 
 	// If start and goal are the same point, we technically found a path.
 	if (startIndex == goalIndex) {
@@ -561,56 +558,56 @@ bool WalkerBoundary::FindPathBFS(const Vector2 &start, const Vector2 &goal, std:
 
 	// As we do the BFS, keep track of which node from the open set comes closest to the goal node.
 	// We'll use this as a backup for generating a path if the goal node is unreachable.
-	size_t closestToGoalNodeIndex = nodes.size();
+	size_t closestToGoalNodeIndex = mBFSNodes.size();
 	float closestToGoalDistSq = 0.0f;
 
 	// Iterate until we either find the goal, or the open set is empty.
-	Vector2 neighbors[8];
-	while (!openSet.Empty()) {
+	Math::Vector2d neighbors[8];
+	while (!mBFSOpenSet.empty()) {
 		// If we find the goal, we purposely don't pop the node off the open set.
 		// This is used after the while-loop to check success/failure of the search.
-		size_t currentIndex = openSet.Front();
+		size_t currentIndex = mBFSOpenSet.front();
 		if (currentIndex == goalIndex) {
 			break;
 		}
 
 		// Create neighbors array - including diagonals!
-		Vector2 currentValue(currentIndex % width, currentIndex / width);
-		neighbors[0] = currentValue + Vector2(0, nodeSkipInterval);
-		neighbors[1] = currentValue + Vector2(0, -nodeSkipInterval);
-		neighbors[2] = currentValue + Vector2(nodeSkipInterval, 0);
-		neighbors[3] = currentValue + Vector2(-nodeSkipInterval, 0);
+		Math::Vector2d currentValue(currentIndex % width, currentIndex / width);
+		neighbors[0] = currentValue + Math::Vector2d(0, nodeSkipInterval);
+		neighbors[1] = currentValue + Math::Vector2d(0, -nodeSkipInterval);
+		neighbors[2] = currentValue + Math::Vector2d(nodeSkipInterval, 0);
+		neighbors[3] = currentValue + Math::Vector2d(-nodeSkipInterval, 0);
 
-		neighbors[4] = currentValue + Vector2(nodeSkipInterval, nodeSkipInterval);
-		neighbors[5] = currentValue + Vector2(nodeSkipInterval, -nodeSkipInterval);
-		neighbors[6] = currentValue + Vector2(-nodeSkipInterval, nodeSkipInterval);
-		neighbors[7] = currentValue + Vector2(-nodeSkipInterval, -nodeSkipInterval);
+		neighbors[4] = currentValue + Math::Vector2d(nodeSkipInterval, nodeSkipInterval);
+		neighbors[5] = currentValue + Math::Vector2d(nodeSkipInterval, -nodeSkipInterval);
+		neighbors[6] = currentValue + Math::Vector2d(-nodeSkipInterval, nodeSkipInterval);
+		neighbors[7] = currentValue + Math::Vector2d(-nodeSkipInterval, -nodeSkipInterval);
 
 		// If this node is closer to the goal than any node we've yet seen, save it as the closest.
-		float distToGoalSq = (goalValue - currentValue).GetLengthSq();
-		if (closestToGoalNodeIndex >= nodes.size() || distToGoalSq < closestToGoalDistSq) {
+		float distToGoalSq = (goalValue - currentValue).getSquareMagnitude();
+		if (closestToGoalNodeIndex >= mBFSNodes.size() || distToGoalSq < closestToGoalDistSq) {
 			closestToGoalDistSq = distToGoalSq;
 			closestToGoalNodeIndex = currentIndex;
 		}
 
 		// See if we should add neighbors to open set.
-		for (Vector2 &neighbor : neighbors) {
+		for (Math::Vector2d &neighbor : neighbors) {
 			// Ignore any x/y that appears to be out of bounds.
-			if (neighbor.x < 0 || neighbor.x >= width || neighbor.y < 0 || neighbor.y >= height) {
+			if (neighbor.getX() < 0 || neighbor.getX() >= width || neighbor.getY() < 0 || neighbor.getY() >= height) {
 				continue;
 			}
 
 			// Ignore closed/explored neighbors.
-			int neighborNodeIndex = static_cast<int>(neighbor.y * width + neighbor.x);
-			Node &neighborNode = nodes[neighborNodeIndex];
+			int neighborNodeIndex = static_cast<int>(neighbor.getY() * width + neighbor.getX());
+			PathfindingNode &neighborNode = mBFSNodes[neighborNodeIndex];
 			if (neighborNode.closed) {
 				continue;
 			}
 
 			// Ignore any neighbor that is not walkable.
-			// When pathing at higher skip intervals, we still need to check in-between nodes, in case they are unwalkable.
+			// When pathing at higher skip intervals, we still need to check in-between mBFSNodes, in case they are unwalkable.
 			bool walkable = true;
-			Vector2 checkWalkableValue = currentValue;
+			Math::Vector2d checkWalkableValue = currentValue;
 			while (checkWalkableValue != neighbor) {
 				MoveToward(checkWalkableValue, neighbor);
 				if (!IsTexturePosWalkable(checkWalkableValue)) {
@@ -625,27 +622,27 @@ bool WalkerBoundary::FindPathBFS(const Vector2 &start, const Vector2 &goal, std:
 			// Add to open set.
 			neighborNode.parentIndex = currentIndex;
 			neighborNode.closed = true;
-			openSet.Push(neighborNodeIndex);
+			mBFSOpenSet.push(neighborNodeIndex);
 		}
 
 		// Done with this node - remove from open set.
-		openSet.Pop();
+		mBFSOpenSet.pop();
 	}
 
 	// If the open set is empty, it means we didn't find a path to the goal.
 	// However, we can still provide an "as close as possible" path that attempts to get as close to the goal as possible.
-	if (openSet.Empty()) {
+	if (mBFSOpenSet.empty()) {
 		// If no closest to goal node was identified (unlikely), then we really did find no path.
 		// Return false with an empty path.
-		if (closestToGoalNodeIndex >= nodes.size()) {
+		if (closestToGoalNodeIndex >= mBFSNodes.size()) {
 			return false;
 		}
 
 		// Otherwise, generate a path from the closest node back to the start.
 		size_t current = closestToGoalNodeIndex;
 		while (current != startIndex) {
-			outPath.push_back(Vector2(current % width, current / width));
-			current = nodes[current].parentIndex;
+			outPath.push_back(Math::Vector2d(current % width, current / width));
+			current = mBFSNodes[current].parentIndex;
 		}
 		outPath.push_back(start);
 
@@ -659,10 +656,10 @@ bool WalkerBoundary::FindPathBFS(const Vector2 &start, const Vector2 &goal, std:
 
 		// Iterate back to start, pushing world position of each node onto our path.
 		// This leaves the path with start node at back, goal node at front - caller can traverse back-to-front.
-		size_t current = nodes[openSet.Front()].parentIndex;
+		size_t current = mBFSNodes[mBFSOpenSet.front()].parentIndex;
 		while (current != startIndex) {
-			outPath.push_back(Vector2(current % width, current / width));
-			current = nodes[current].parentIndex;
+			outPath.push_back(Math::Vector2d(current % width, current / width));
+			current = mBFSNodes[current].parentIndex;
 		}
 
 		// Make sure the actual start is the last point on the path.
@@ -674,26 +671,51 @@ bool WalkerBoundary::FindPathBFS(const Vector2 &start, const Vector2 &goal, std:
 }
 
 namespace {
-// A subclass of the built-in priority queue that provides a "clear" function, and orders elements appropriately for A*
-typedef std::pair<uint32_t, size_t> CostAndIndex;
-class AStarPriorityQueue : public std::priority_queue<CostAndIndex, std::vector<CostAndIndex>, std::greater<CostAndIndex>> {
-public:
-	void clear() {
-		this->c.clear();
+// The A* open set is a binary min-heap of (priority, node index), smallest first.
+typedef Common::Pair<uint32_t, size_t> CostAndIndex;
+
+bool HeapLess(const CostAndIndex &a, const CostAndIndex &b) {
+	return a.first < b.first || (a.first == b.first && a.second < b.second);
+}
+
+void HeapPush(Common::Array<CostAndIndex> &heap, const CostAndIndex &value) {
+	heap.push_back(value);
+	size_t child = heap.size() - 1;
+	while (child > 0) {
+		size_t parent = (child - 1) / 2;
+		if (!HeapLess(heap[child], heap[parent])) {
+			break;
+		}
+		SWAP(heap[child], heap[parent]);
+		child = parent;
 	}
-};
-AStarPriorityQueue openSetAS;
+}
 
-// Maps each node index to its parent.
-std::vector<size_t> parents;
+void HeapPop(Common::Array<CostAndIndex> &heap) {
+	heap[0] = heap[heap.size() - 1];
+	heap.pop_back();
 
-// The g(x) cost to each node, and the f(x) priority for each node.
-std::vector<uint32_t> g;
-std::vector<uint32_t> f;
+	size_t parent = 0;
+	while (true) {
+		size_t left = parent * 2 + 1;
+		size_t right = left + 1;
+		size_t smallest = parent;
+		if (left < heap.size() && HeapLess(heap[left], heap[smallest])) {
+			smallest = left;
+		}
+		if (right < heap.size() && HeapLess(heap[right], heap[smallest])) {
+			smallest = right;
+		}
+		if (smallest == parent) {
+			break;
+		}
+		SWAP(heap[parent], heap[smallest]);
+		parent = smallest;
+	}
+}
 } // namespace
 
-bool WalkerBoundary::FindPathAStar(const Vector2 &start, const Vector2 &goal, std::vector<Vector2> &outPath) const {
-	// TIMER_SCOPED("A*");
+bool WalkerBoundary::FindPathAStar(const Math::Vector2d &start, const Math::Vector2d &goal, Common::Array<Math::Vector2d> &outPath) const {
 
 	// Figure out how many nodes we need for the current walker boundary texture.
 	uint32_t width = mTexture->GetWidth();
@@ -705,37 +727,37 @@ bool WalkerBoundary::FindPathAStar(const Vector2 &start, const Vector2 &goal, st
 
 	// Make sure node set is the right size. When entering a new scene, a resize up or down will likely be needed.
 	// Note that resizing doesn't ever reduce capacity, so this will eventually be the size of the largest texture in the current play session.
-	if (parents.size() != nodeCount) {
-		parents.resize(nodeCount);
-		g.resize(nodeCount);
-		f.resize(nodeCount);
+	if (mAStarParents.size() != nodeCount) {
+		mAStarParents.resize(nodeCount);
+		mAStarG.resize(nodeCount);
+		mAStarF.resize(nodeCount);
 	}
 
 	// Regardless of whether a resize occurred, we need to reset the working variables in each node.
-	memset(&parents[0], 0, sizeof(parents[0]) * parents.size());
-	memset(&g[0], 0, sizeof(g[0]) * g.size());
-	memset(&f[0], 0, sizeof(f[0]) * f.size());
+	memset(&mAStarParents[0], 0, sizeof(mAStarParents[0]) * mAStarParents.size());
+	memset(&mAStarG[0], 0, sizeof(mAStarG[0]) * mAStarG.size());
+	memset(&mAStarF[0], 0, sizeof(mAStarF[0]) * mAStarF.size());
 
 	// Make sure open set is empty.
-	openSetAS.clear();
+	mAStarOpenSet.clear();
 
 	// Cache goal index to quickly check if we reached the goal.
-	size_t goalIndex = static_cast<size_t>(goal.y * width + goal.x);
+	size_t goalIndex = static_cast<size_t>(goal.getY() * width + goal.getX());
 	bool foundPath = false;
 
 	// Add start node.
-	size_t startIndex = static_cast<size_t>(start.y * width + start.x);
-	openSetAS.emplace(0, startIndex);
+	size_t startIndex = static_cast<size_t>(start.getY() * width + start.getX());
+	HeapPush(mAStarOpenSet, CostAndIndex(0, startIndex));
 
-	Vector2 neighbors[4];
-	while (!openSetAS.empty()) {
-		uint32_t topPriority = openSetAS.top().first;
-		size_t currentIndex = openSetAS.top().second;
-		openSetAS.pop();
+	Math::Vector2d neighbors[4];
+	while (!mAStarOpenSet.empty()) {
+		uint32_t topPriority = mAStarOpenSet[0].first;
+		size_t currentIndex = mAStarOpenSet[0].second;
+		HeapPop(mAStarOpenSet);
 
 		// If the priority for this entry doesn't match the latest priority for that index, skip it.
 		// This means we updated the priority of this node at some point, so this old entry is stale and can be ignored.
-		if (topPriority != f[currentIndex]) {
+		if (topPriority != mAStarF[currentIndex]) {
 			continue;
 		}
 
@@ -747,16 +769,16 @@ bool WalkerBoundary::FindPathAStar(const Vector2 &start, const Vector2 &goal, st
 		}
 
 		// Create neighbors array - including diagonals!
-		Vector2 currentValue(currentIndex % width, currentIndex / width);
-		neighbors[0] = currentValue + Vector2(0, 1);
-		neighbors[1] = currentValue + Vector2(0, -1);
-		neighbors[2] = currentValue + Vector2(1, 0);
-		neighbors[3] = currentValue + Vector2(-1, 0);
+		Math::Vector2d currentValue(currentIndex % width, currentIndex / width);
+		neighbors[0] = currentValue + Math::Vector2d(0, 1);
+		neighbors[1] = currentValue + Math::Vector2d(0, -1);
+		neighbors[2] = currentValue + Math::Vector2d(1, 0);
+		neighbors[3] = currentValue + Math::Vector2d(-1, 0);
 
 		// See if we should add neighbors to open set.
-		for (Vector2 &neighbor : neighbors) {
+		for (Math::Vector2d &neighbor : neighbors) {
 			// Ignore any x/y that appears to be out of bounds.
-			if (neighbor.x < 0 || neighbor.x >= width || neighbor.y < 0 || neighbor.y >= height) {
+			if (neighbor.getX() < 0 || neighbor.getX() >= width || neighbor.getY() < 0 || neighbor.getY() >= height) {
 				continue;
 			}
 
@@ -766,30 +788,30 @@ bool WalkerBoundary::FindPathAStar(const Vector2 &start, const Vector2 &goal, st
 			}
 
 			// The new cost for this node is current node plus one (all edges are cost 1 in this graph).
-			uint32_t newCost = g[currentIndex] + 1;
+			uint32_t newCost = mAStarG[currentIndex] + 1;
 
 			// This node is in the closed set if it's "g" value has already been calculated.
 			// One notable exception is the start index, which is always zero, but is also always in the closed set.
-			int neighborIndex = static_cast<int>(neighbor.y * width + neighbor.x);
-			bool inClosedSet = g[neighborIndex] > 0 || neighborIndex == startIndex;
+			int neighborIndex = static_cast<int>(neighbor.getY() * width + neighbor.getX());
+			bool inClosedSet = mAStarG[neighborIndex] > 0 || static_cast<size_t>(neighborIndex) == startIndex;
 
 			// We'll process this node if it's either a node we've never seen before, OR if the new cost is less than what we previously recorded.
-			if (!inClosedSet || newCost < g[neighborIndex]) {
+			if (!inClosedSet || newCost < mAStarG[neighborIndex]) {
 				// Update to new cost.
-				g[neighborIndex] = newCost;
+				mAStarG[neighborIndex] = newCost;
 
 				// Calculate a new f(x) - this is the nodes priority.
-				uint32_t heuristic = static_cast<uint32_t>(Math::Abs(goal.x - neighbor.x) + Math::Abs(goal.y - neighbor.y));
+				uint32_t heuristic = static_cast<uint32_t>(ABS(goal.getX() - neighbor.getX()) + ABS(goal.getY() - neighbor.getY()));
 				uint32_t priority = newCost + heuristic;
-				f[neighborIndex] = priority;
+				mAStarF[neighborIndex] = priority;
 
 				// Put in open set with this priority.
 				// Note that duplicate entries are possible with this approach. There might be multiple open set entries for a single node with different priorities.
 				// But we catch this at the top of the while loop, and ignore stale priorities.
-				openSetAS.emplace(priority, neighborIndex);
+				HeapPush(mAStarOpenSet, CostAndIndex(priority, static_cast<size_t>(neighborIndex)));
 
 				// Update parent of this neighbor to the current node.
-				parents[neighborIndex] = currentIndex;
+				mAStarParents[neighborIndex] = currentIndex;
 			}
 		}
 	}
@@ -803,8 +825,8 @@ bool WalkerBoundary::FindPathAStar(const Vector2 &start, const Vector2 &goal, st
 	// This leaves the path with start node at back, goal node at front - caller can traverse back-to-front.
 	size_t currentIndex = goalIndex;
 	while (currentIndex != startIndex) {
-		outPath.push_back(Vector2(currentIndex % width, currentIndex / width));
-		currentIndex = parents[currentIndex];
+		outPath.push_back(Math::Vector2d(currentIndex % width, currentIndex / width));
+		currentIndex = mAStarParents[currentIndex];
 	}
 	outPath.push_back(start);
 

@@ -31,11 +31,13 @@
 
 #include "gk3/GK3/GKObject.h"
 
-#include <cfloat>
-#include <string>
+#include "common/str.h"
 
 #include "gk3/GK3/Heading.h"
 #include "gk3/GK3/Actors/Walker.h"
+#include "math/aabb.h"
+#include "math/quat.h"
+#include "math/vector3d.h"
 
 namespace GK3 {
 
@@ -70,7 +72,7 @@ public:
 		Listen
 	};
 	void StartFidget(FidgetType type);
-	void StopFidget(const std::function<void()> &callback = nullptr);
+	void StopFidget(const Function<void()> &callback = nullptr);
 	FidgetType GetCurrentFidgetType() const { return mActiveFidget; }
 
 	void SetIdleFidget(GAS *fidget);
@@ -80,29 +82,29 @@ public:
 	GAS *GetTalkFidget() { return mTalkFidget; }
 	GAS *GetListenFidget() { return mListenFidget; }
 
-	void InterruptFidget(bool forTalk, const std::function<void()> &callback);
+	void InterruptFidget(bool forTalk, const Function<void()> &callback);
 
 	// Walker
-	void TurnTo(const Heading &heading, const std::function<void()> &finishCallback);
-	void WalkToBestEffort(const Vector3 &position, const Heading &heading, const std::function<void()> &finishCallback);
-	void WalkToExact(const Vector3 &position, const Heading &heading, const std::function<void()> &finishCallback, bool allowFrustumPathSkip = true);
-	void WalkToGas(const Vector3 &position, const Heading &heading, const std::function<void()> &finishCallback);
-	void WalkToSee(GKObject *target, const std::function<void()> &finishCallback);
-	void WalkToAnimationStart(Animation *anim, const std::function<void()> &finishCallback);
-	Vector3 GetWalkDestination() const;
+	void TurnTo(const Heading &heading, const Function<void()> &finishCallback);
+	void WalkToBestEffort(const Math::Vector3d &position, const Heading &heading, const Function<void()> &finishCallback);
+	void WalkToExact(const Math::Vector3d &position, const Heading &heading, const Function<void()> &finishCallback, bool allowFrustumPathSkip = true);
+	void WalkToGas(const Math::Vector3d &position, const Heading &heading, const Function<void()> &finishCallback);
+	void WalkToSee(GKObject *target, const Function<void()> &finishCallback);
+	void WalkToAnimationStart(Animation *anim, const Function<void()> &finishCallback);
+	Math::Vector3d GetWalkDestination() const;
 	Walker *GetWalker() const { return mWalker; }
 
 	// Floors
-	const std::string &GetShoeType() const;
+	const Common::String &GetShoeType() const;
 	void SnapToFloor();
-	Vector3 GetFloorPosition() const;
+	Math::Vector3d GetFloorPosition() const;
 	Texture *GetFloorTypeWalkingOn() const { return mFloorTexture; }
 
 	// Face/Head
 	FaceController *GetFaceController() const { return mFaceController; }
-	Vector3 GetHeadPosition() const;
+	Math::Vector3d GetHeadPosition() const;
 
-	void SetPosition(const Vector3 &position);
+	void SetPosition(const Math::Vector3d &position);
 	void Rotate(float rotationAngle);
 	void SetHeading(const Heading &heading) override;
 
@@ -110,12 +112,12 @@ public:
 	void SampleAnimation(VertexAnimParams &animParams, int frame) override;
 	void StopAnimation(VertexAnimation *anim = nullptr) override;
 	MeshRenderer *GetMeshRenderer() const override { return mMeshRenderer; }
-	AABB GetAABB() const override;
+	Math::AABB GetAABB() const override;
 
 	const CharacterConfig *GetConfig() const { return mCharConfig; }
 
 	void SetModelFacingHelper(GKProp *helper) { mModelFacingHelper = helper; }
-	void SetForcedFacingDir(const Vector3 &dir) { mForcedFacingDir = dir; }
+	void SetForcedFacingDir(const Math::Vector3d &dir) { mForcedFacingDir = dir; }
 
 	void SetShadowEnabled(bool enabled);
 
@@ -165,7 +167,7 @@ private:
 	// Often, we can calculate the facing of the model from the model itself.
 	// Sometimes however, GK3 uses a helper object that animates alongside an animation to track the facing direction.
 	GKProp *mModelFacingHelper = nullptr;
-	Vector3 mForcedFacingDir = Vector3::Zero;
+	Math::Vector3d mForcedFacingDir = Math::Vector3d();
 
 	// Many objects animate using vertex animations.
 	VertexAnimator *mVertexAnimator = nullptr;
@@ -176,16 +178,16 @@ private:
 
 	// For non-move vertex anims, the actor resets to its original position/rotation when the anim stops.
 	// So, we must save the start position/rotation for that purpose.
-	Vector3 mStartVertexAnimPosition;
-	Quaternion mStartVertexAnimRotation;
+	Math::Vector3d mStartVertexAnimPosition;
+	Math::Quaternion mStartVertexAnimRotation;
 
 	// A blob shadow that displays under the actor.
 	Actor *mShadowActor = nullptr;
 
 	void OnVertexAnimationStop();
 
-	Vector3 GetModelFacingDirection() const;
-	Vector3 GetModelFloorAndShoePositions(Vector3 &leftShoeWorldPos, Vector3 &rightShoeWorldPos) const;
+	Math::Vector3d GetModelFacingDirection() const;
+	Math::Vector3d GetModelFloorAndShoePositions(Math::Vector3d &leftShoeWorldPos, Math::Vector3d &rightShoeWorldPos) const;
 	void SetModelPositionToActorPosition();
 	void SetModelRotationToActorRotation();
 

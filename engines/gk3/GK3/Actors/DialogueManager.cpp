@@ -25,7 +25,7 @@
 
 #include "gk3/GK3/Actors/DialogueManager.h"
 
-#include <cctype>
+#include "common/util.h"
 
 #include "gk3/GK3/Actions/ActionManager.h"
 #include "gk3/Engine/Assets/AssetManager.h"
@@ -38,9 +38,9 @@
 
 namespace GK3 {
 
-DialogueManager gDialogueManager;
+DialogueManager *gDialogueManager = nullptr;
 
-void DialogueManager::StartDialogue(const std::string &licensePlate, int numLines, bool playFidgets, const std::function<void()> &finishCallback) {
+void DialogueManager::StartDialogue(const Common::String &licensePlate, int numLines, bool playFidgets, const Function<void()> &finishCallback) {
 	// We need a valid license plate.
 	if (licensePlate.empty()) {
 		return;
@@ -49,8 +49,8 @@ void DialogueManager::StartDialogue(const std::string &licensePlate, int numLine
 
 	// The last character is always the sequence number, but it can be 0-9 or A-Z.
 	// Convert it to a normal integer.
-	char sequenceChar = licensePlate.back();
-	if (std::isdigit(sequenceChar)) // Number 0-9
+	char sequenceChar = licensePlate.lastChar();
+	if (Common::isDigit(sequenceChar)) // Number 0-9
 	{
 		mDialogueSequenceNumber = sequenceChar - '0';
 	} else // Alpha character A-Z
@@ -61,7 +61,7 @@ void DialogueManager::StartDialogue(const std::string &licensePlate, int numLine
 
 	// Save the license plate, but chop off the sequence number.
 	mDialogueLicensePlate = licensePlate;
-	mDialogueLicensePlate.pop_back();
+	mDialogueLicensePlate.deleteLastChar();
 
 	// Save remaining lines.
 	mRemainingDialogueLines = numLines;
@@ -76,7 +76,7 @@ void DialogueManager::StartDialogue(const std::string &licensePlate, int numLine
 	PlayNextDialogueLine();
 }
 
-void DialogueManager::ContinueDialogue(int numLines, bool playFidgets, const std::function<void()> &finishCallback) {
+void DialogueManager::ContinueDialogue(int numLines, bool playFidgets, const Function<void()> &finishCallback) {
 	// This assumes that we've already previously specified a plate/sequence and we just want to continue the sequence.
 	mRemainingDialogueLines = numLines;
 	mDialogueUsesFidgets = playFidgets;
@@ -104,22 +104,22 @@ void DialogueManager::TriggerDialogueCue() {
 	PlayNextDialogueLine();
 }
 
-void DialogueManager::SetSpeaker(const std::string &noun) {
+void DialogueManager::SetSpeaker(const Common::String &noun) {
 	// Ignore setting speaker if already set to that person.
 	// This is actually kind of important sometimes, to avoid playing fidgets when not intended.
-	if (StringUtil::EqualsIgnoreCase(mSpeaker, noun)) {
+	if (mSpeaker.equalsIgnoreCase(noun)) {
 		return;
 	}
 
 	// If someone is no longer the speaker, have them transition to listening.
-	bool isUnknownSpeaker = StringUtil::EqualsIgnoreCase(mSpeaker, "UNKNOWN");
+	bool isUnknownSpeaker = mSpeaker.equalsIgnoreCase("UNKNOWN");
 	if (!mSpeaker.empty() && !isUnknownSpeaker && mDialogueUsesFidgets) {
 		// When in a conversation, the behavior appears to be to only transition to listen fidget if one was specified for the conversation.
 		bool playListenFidget = true;
 		if (!mConversation.empty()) {
 			playListenFidget = false;
 			for (auto &pair : mSavedListenFidgets) {
-				if (StringUtil::EqualsIgnoreCase(pair.first->GetNoun(), mSpeaker)) {
+				if (pair.first->GetNoun().equalsIgnoreCase(mSpeaker)) {
 					playListenFidget = true;
 				}
 			}
@@ -127,7 +127,7 @@ void DialogueManager::SetSpeaker(const std::string &noun) {
 
 		// Play listen fidget if desired.
 		if (playListenFidget) {
-			GKActor *actor = gSceneManager.GetScene()->GetActorByNoun(mSpeaker);
+			GKActor *actor = gSceneManager->GetScene()->GetActorByNoun(mSpeaker);
 			if (actor != nullptr && actor->GetCurrentFidgetType() == GKActor::FidgetType::Talk) {
 				actor->StartFidget(GKActor::FidgetType::Listen);
 			}
@@ -138,14 +138,14 @@ void DialogueManager::SetSpeaker(const std::string &noun) {
 	mSpeaker = noun;
 
 	// Have the new speaker play talk animation.
-	isUnknownSpeaker = StringUtil::EqualsIgnoreCase(mSpeaker, "UNKNOWN");
+	isUnknownSpeaker = mSpeaker.equalsIgnoreCase("UNKNOWN");
 	if (mDialogueUsesFidgets && !isUnknownSpeaker) {
 		// When in a conversation, the behavior appears to be to only transition to talk fidget if one was specified for the conversation.
 		bool playTalkFidget = true;
 		if (!mConversation.empty()) {
 			playTalkFidget = false;
 			for (auto &pair : mSavedTalkFidgets) {
-				if (StringUtil::EqualsIgnoreCase(pair.first->GetNoun(), mSpeaker)) {
+				if (pair.first->GetNoun().equalsIgnoreCase(mSpeaker)) {
 					playTalkFidget = true;
 				}
 			}
@@ -153,7 +153,7 @@ void DialogueManager::SetSpeaker(const std::string &noun) {
 
 		// Play talk fidget if desired.
 		if (playTalkFidget) {
-			GKActor *actor = gSceneManager.GetScene()->GetActorByNoun(mSpeaker);
+			GKActor *actor = gSceneManager->GetScene()->GetActorByNoun(mSpeaker);
 			if (actor != nullptr && actor->GetCurrentFidgetType() == GKActor::FidgetType::Listen) {
 				actor->StartFidget(GKActor::FidgetType::Talk);
 			}
@@ -161,7 +161,7 @@ void DialogueManager::SetSpeaker(const std::string &noun) {
 	}
 }
 
-void DialogueManager::SetConversation(const std::string &conversation, const std::function<void()> &finishCallback) {
+void DialogueManager::SetConversation(const Common::String &conversation, const Function<void()> &finishCallback) {
 	// Now in a conversation!
 	mConversation = conversation;
 
@@ -171,7 +171,7 @@ void DialogueManager::SetConversation(const std::string &conversation, const std
 	// See if there are any dialogue cameras associated with starting this conversation (isInitial = true).
 	// If so, set that camera angle.
 	if (GameCamera::AreCinematicsEnabled()) {
-		gSceneManager.GetScene()->SetCameraPositionForConversation(conversation, true);
+		gSceneManager->GetScene()->SetCameraPositionForConversation(conversation, true);
 	}
 
 	// Clear any previously saved fidgets.
@@ -185,14 +185,14 @@ void DialogueManager::SetConversation(const std::string &conversation, const std
 	mConversationAnimWaitCount = 0;
 
 	// Get conversation settings, which dictate which animations to play and any new fidgets to play.
-	std::vector<const SceneConversation *> conversationSettings = gSceneManager.GetScene()->GetSceneData()->GetConversationSettings(conversation);
+	Common::Array<const SceneConversation *> conversationSettings = gSceneManager->GetScene()->GetSceneData()->GetConversationSettings(conversation);
 
 	// Figure out how many fidget interrupts we need to perform.
 	// We need to count them all out *BEFORE* actually doing the interrupts, in case any interrupts execute the callback immediately.
-	std::vector<GKActor *> conversationActors;
+	Common::Array<GKActor *> conversationActors;
 	for (const SceneConversation *settings : conversationSettings) {
 		// An actor will play an interrupt anim if non-null and has either a talk or listen fidget for this conversation.
-		GKActor *actor = gSceneManager.GetScene()->GetActorByNoun(settings->actorName);
+		GKActor *actor = gSceneManager->GetScene()->GetActorByNoun(settings->actorName);
 		if (actor != nullptr && (settings->talkGas != nullptr || settings->listenGas != nullptr)) {
 			++mConversationAnimWaitCount;
 		}
@@ -200,7 +200,7 @@ void DialogueManager::SetConversation(const std::string &conversation, const std
 	}
 
 	// We now know how many interrupts need to be performed. Iterate again and actually DO the interrupts.
-	for (int i = 0; i < conversationSettings.size(); ++i) {
+	for (size_t i = 0; i < conversationSettings.size(); ++i) {
 		const SceneConversation *settings = conversationSettings[i];
 		GKActor *actor = conversationActors[i];
 		if (actor != nullptr && (settings->talkGas != nullptr || settings->listenGas != nullptr)) {
@@ -234,7 +234,7 @@ void DialogueManager::SetConversation(const std::string &conversation, const std
 				if (settings->enterAnim != nullptr) {
 					// Enter anims are pretty straightforward - just add a wait, play it, and decrement a wait when done.
 					++mConversationAnimWaitCount;
-					gSceneManager.GetScene()->GetAnimator()->Start(settings->enterAnim, [this, actor, fidgetType]() {
+					gSceneManager->GetScene()->GetAnimator()->Start(settings->enterAnim, [this, actor, fidgetType]() {
 						actor->StartFidget(fidgetType);
 						--mConversationAnimWaitCount;
 						CheckConversationAnimFinishCallback();
@@ -253,7 +253,7 @@ void DialogueManager::SetConversation(const std::string &conversation, const std
 	CheckConversationAnimFinishCallback();
 }
 
-void DialogueManager::EndConversation(const std::function<void()> &finishCallback) {
+void DialogueManager::EndConversation(const Function<void()> &finishCallback) {
 	// No conversation? No problem.
 	if (mConversation.empty()) {
 		if (finishCallback != nullptr) {
@@ -268,19 +268,19 @@ void DialogueManager::EndConversation(const std::function<void()> &finishCallbac
 	// See if there are any dialogue cameras associated with ending this conversation (isFinal = true).
 	// If so, set that camera angle.
 	if (GameCamera::AreCinematicsEnabled()) {
-		gSceneManager.GetScene()->SetCameraPositionForConversation(mConversation, false);
+		gSceneManager->GetScene()->SetCameraPositionForConversation(mConversation, false);
 	}
 
 	// Play any exit anims for actors in this conversation.
 	mConversationAnimWaitCount = 0;
-	std::vector<const SceneConversation *> conversationSettings = gSceneManager.GetScene()->GetSceneData()->GetConversationSettings(mConversation);
+	Common::Array<const SceneConversation *> conversationSettings = gSceneManager->GetScene()->GetSceneData()->GetConversationSettings(mConversation);
 	for (auto &settings : conversationSettings) {
-		GKActor *actor = gSceneManager.GetScene()->GetActorByNoun(settings->actorName);
+		GKActor *actor = gSceneManager->GetScene()->GetActorByNoun(settings->actorName);
 
 		// Play exit anim.
 		if (settings->exitAnim != nullptr) {
 			++mConversationAnimWaitCount;
-			gSceneManager.GetScene()->GetAnimator()->Start(settings->exitAnim, [this, actor]() {
+			gSceneManager->GetScene()->GetAnimator()->Start(settings->exitAnim, [this, actor]() {
 				if (actor != nullptr) {
 					actor->StartFidget(GKActor::FidgetType::Idle);
 				}
@@ -324,7 +324,7 @@ void DialogueManager::PlayNextDialogueLine() {
 	// NOTE: However, doing so could skip important anim nodes in the YAK file (such as starting a soundtrack) that should be executed even during an action skip.
 
 	// Construct YAK name from stored plate/sequence number.
-	std::string yakName = mDialogueLicensePlate;
+	Common::String yakName = mDialogueLicensePlate;
 	if (mDialogueSequenceNumber < 10) {
 		yakName += ('0' + static_cast<char>(mDialogueSequenceNumber));
 	} else {
@@ -355,10 +355,12 @@ void DialogueManager::PlayNextDialogueLine() {
 
 void DialogueManager::CallDialogueFinishedCallback() {
 	if (!mDialogueFinishCallbacks.empty()) {
-		if (mDialogueFinishCallbacks[0] != nullptr) {
-			mDialogueFinishCallbacks[0]();
-		}
+		// Take the callback out of the queue first: it can start another dialogue, which adds to (and can reallocate) the queue.
+		Function<void()> callback = Common::move(mDialogueFinishCallbacks[0]);
 		mDialogueFinishCallbacks.erase(mDialogueFinishCallbacks.begin());
+		if (callback != nullptr) {
+			callback();
+		}
 	}
 }
 

@@ -28,6 +28,9 @@
 #include "gk3/GK3/GameCamera.h"
 #include "gk3/Engine/Rendering/MeshRenderer.h"
 #include "gk3/GK3/Scene/SceneManager.h"
+#include "gk3/Engine/Math/MathUtil.h"
+#include "gk3/Engine/Math/MatrixUtil.h"
+#include "gk3/Engine/Primitives/PrimitiveUtil.h"
 
 namespace GK3 {
 
@@ -42,8 +45,8 @@ Billboard::Billboard(Actor *owner) : Component(owner) {
 
 void Billboard::OnLateUpdate(float deltaTime) {
 	// Get the camera's forward vector, using UnitZ as the default worst case.
-	Vector3 camForwardDir = Vector3::UnitZ;
-	Scene *scene = gSceneManager.GetScene();
+	Math::Vector3d camForwardDir = MathUtil::Vector3UnitZ();
+	Scene *scene = gSceneManager->GetScene();
 	if (scene != nullptr) {
 		GameCamera *camera = scene->GetCamera();
 		if (camera != nullptr) {
@@ -53,7 +56,7 @@ void Billboard::OnLateUpdate(float deltaTime) {
 
 	// Use heading helpers to convert from facing direction to quaternion (ignoring Y axis).
 	// This creates a rotation that points in the direction of the camera's forward vector.
-	Quaternion rotation = Heading::FromDirection(camForwardDir).ToQuaternion();
+	Math::Quaternion rotation = Heading::FromDirection(camForwardDir).ToQuaternion();
 
 	// Set this Actor's rotation to the generated rotation. This creates the billboard effect.
 	// However, this *probably* also moves the Actor, since the visuals are usually not centered on the local pivot point - that's a problem!
@@ -61,37 +64,37 @@ void Billboard::OnLateUpdate(float deltaTime) {
 
 	// To counter the problem with rotating moving the actor, we need to calculate how much rotating the object also moved it and counter that movement.
 	// Calculate how much the object moved from its initial position, and move it back by that amount.
-	Vector3 currentToStart = mInitialPos - GetRotatePosition();
+	Math::Vector3d currentToStart = mInitialPos - GetRotatePosition();
 	GetOwner()->GetTransform()->Translate(currentToStart);
 }
 
-Vector3 Billboard::GetRotatePosition() {
-	const std::vector<Mesh *> &meshes = mMeshRenderer->GetMeshes();
+Math::Vector3d Billboard::GetRotatePosition() {
+	const Common::Array<Mesh *> &meshes = mMeshRenderer->GetMeshes();
 	if (meshes.empty()) {
-		return Vector3::Zero;
+		return Math::Vector3d();
 	} else if (meshes.size() == 1) {
 		// When there's a single mesh, that means we have one billboard to deal with.
 		// Ideally, we'd like to do this, but it doesn't work in every case (see Chateau de Serres exterior for example):
-		// return (GetOwner()->GetTransform()->GetLocalToWorldMatrix() * meshes[0]->GetMeshToLocalMatrix()).GetTranslation();
+		// return (GetOwner()->GetTransform()->GetLocalToWorldMatrix() * meshes[0]->GetMeshToLocalMatrix()).getPosition();
 
 		// What DOES seem to work in all cases: calculate the bottom-center point of the billboard quad.
-		Vector3 posSum;
+		Math::Vector3d posSum;
 		float minY = FLT_MAX;
 		for (Submesh *submesh : meshes[0]->GetSubmeshes()) {
 			for (uint32_t i = 0; i < submesh->GetVertexCount(); ++i) {
-				Vector3 pos = submesh->GetVertexPosition(i);
+				Math::Vector3d pos = submesh->GetVertexPosition(i);
 				posSum += pos;
 
-				if (pos.y < minY) {
-					minY = pos.y;
+				if (pos.y() < minY) {
+					minY = pos.y();
 				}
 			}
 			posSum /= static_cast<float>(submesh->GetVertexCount());
 		}
-		posSum.y = minY;
+		posSum.y() = minY;
 
 		// Transform that point to world space and return it.
-		return (GetOwner()->GetTransform()->GetLocalToWorldMatrix() * meshes[0]->GetMeshToLocalMatrix()).TransformPoint(posSum);
+		return MatrixUtil::TransformPoint(GetOwner()->GetTransform()->GetLocalToWorldMatrix() * meshes[0]->GetMeshToLocalMatrix(), posSum);
 	} else // more than one mesh (pine trees mainly)
 	{
 		// A bit tricky - ideally, you'd like a clear convention (e.g. always use mesh 0).
@@ -100,13 +103,13 @@ Vector3 Billboard::GetRotatePosition() {
 		// The best I can do here is try to guess which mesh should be used via some hueristic.
 		// We'll find which mesh's local space origin is closes to the AABB's center point.
 		// This seems to work in all cases I could find.
-		Vector3 center = mMeshRenderer->GetAABB().GetCenter();
+		Math::Vector3d center = PrimitiveUtil::GetCenter(mMeshRenderer->GetAABB());
 
-		Vector3 bestMeshPoint;
+		Math::Vector3d bestMeshPoint;
 		float smallestDistSq = FLT_MAX;
 		for (Mesh *mesh : meshes) {
-			Vector3 meshPoint = (GetOwner()->GetTransform()->GetLocalToWorldMatrix() * mesh->GetMeshToLocalMatrix()).GetTranslation();
-			float distSq = (center - meshPoint).GetLengthSq();
+			Math::Vector3d meshPoint = (GetOwner()->GetTransform()->GetLocalToWorldMatrix() * mesh->GetMeshToLocalMatrix()).getPosition();
+			float distSq = (center - meshPoint).getSquareMagnitude();
 			if (distSq < smallestDistSq) {
 				bestMeshPoint = meshPoint;
 				smallestDistSq = distSq;
