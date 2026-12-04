@@ -57,7 +57,7 @@ void Sc28Controller::doStartWork1() {
 	AniObject *worker = _scene->findAniObjectById(ANI_MAN_28, 0);
 	worker->setStatic(ST_MAN28_RIGHT, false);
 	const Common::Point heroPos = hero()->getPosition();
-	worker->setPosition(Common::Point(heroPos.x + 50, heroPos.y + 50));
+	worker->setOldAniPos(heroPos.x + 50, heroPos.y + 50, worker->_z);
 	worker->_z = hero()->_z;
 	worker->_flags |= 4;
 	if (!_scene->isQueueStarted(QU_SC28_LIFT1_WORK))
@@ -167,7 +167,7 @@ void Sc28Controller::tryVtorpers() {
 		}
 		if (!started) {
 			// CLogger::WriteLog(1, ...)
-			warning("sc28::TryVtorPers: m_scene->RunQueue returned false!");
+			warning("sc28::TryVtorPers: m_scene->RunQueue() returned false!");
 		}
 		_headLeft = !_headLeft;
 	} else {
@@ -190,7 +190,7 @@ void Sc28Controller::tryVtorpers() {
 			started = _scene->runQueueObject(queue, nullptr, 3);
 			if (!started) {
 				// CLogger::WriteLog(1, ...)
-				warning("sc28::TryVtorPers: m_scene->RunQueue returned false!");
+				warning("sc28::TryVtorPers: m_scene->RunQueue() returned false!");
 			}
 		}
 		_vtorpersLeft = !_vtorpersLeft;

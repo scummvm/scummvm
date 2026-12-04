@@ -33,12 +33,13 @@ namespace NGI {
 class Interact;
 class PictureObject;
 
-/** CSc28Controller (lift cabins, flies); sceneHandler28 runs the scene until wired */
+/** CSc28Controller (lift cabins, flies) */
 class Sc28Controller : public FPController {
 public:
 	explicit Sc28Controller(int sceneId);
 	~Sc28Controller() override;
 
+	bool controllerRunsSceneLogic() const override { return true; }
 	void onSceneInit() override;
 	void onShow() override;
 	void onHide() override;
