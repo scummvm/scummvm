@@ -30,8 +30,8 @@
 #ifndef GK3_GK3_LOCATIONMANAGER_H
 #define GK3_GK3_LOCATIONMANAGER_H
 
-#include <functional>
-#include <string>
+#include "gk3/Engine/Util/Function.h"
+#include "common/str.h"
 
 #include "gk3/Engine/Persistence/PersistState.h"
 #include "gk3/Engine/Util/StringUtil.h"
@@ -45,37 +45,37 @@ public:
 	void Init();
 	void Update();
 
-	bool IsValidLocation(const std::string &locationCode) const;
+	bool IsValidLocation(const Common::String &locationCode) const;
 	void DumpLocations() const;
 
-	void ChangeLocation(const std::string &location, std::function<void()> callback = nullptr);
+	void ChangeLocation(const Common::String &location, Function<void()> callback = nullptr);
 
-	const std::string &GetLocation() const { return mLocation; }
-	const std::string &GetLastLocation() const { return mLastLocation; }
-	void SetLocation(const std::string &location);
+	const Common::String &GetLocation() const { return mLocation; }
+	const Common::String &GetLastLocation() const { return mLastLocation; }
+	void SetLocation(const Common::String &location);
 
-	std::string GetLocationDisplayName() const;
-	std::string GetLocationDisplayName(const std::string &location) const;
+	Common::String GetLocationDisplayName() const;
+	Common::String GetLocationDisplayName(const Common::String &location) const;
 
-	int GetLocationCountAcrossAllTimeblocks(const std::string &actorName, const std::string &location);
-	int GetCurrentLocationCountForCurrentTimeblock(const std::string &actorName) const;
-	int GetLocationCountForCurrentTimeblock(const std::string &actorName, const std::string &location) const;
-	int GetLocationCount(const std::string &actorName, const std::string &location, const Timeblock &timeblock) const;
-	int GetLocationCount(const std::string &actorName, const std::string &location, const std::string &timeblock) const;
+	int GetLocationCountAcrossAllTimeblocks(const Common::String &actorName, const Common::String &location);
+	int GetCurrentLocationCountForCurrentTimeblock(const Common::String &actorName) const;
+	int GetLocationCountForCurrentTimeblock(const Common::String &actorName, const Common::String &location) const;
+	int GetLocationCount(const Common::String &actorName, const Common::String &location, const Timeblock &timeblock) const;
+	int GetLocationCount(const Common::String &actorName, const Common::String &location, const Common::String &timeblock) const;
 
-	void IncCurrentLocationCountForCurrentTimeblock(const std::string &actorName);
-	void IncLocationCountForCurrentTimeblock(const std::string &actorName, const std::string &location);
-	void IncLocationCount(const std::string &actorName, const std::string &location, const Timeblock &timeblock);
-	void IncLocationCount(const std::string &actorName, const std::string &location, const std::string &timeblock);
+	void IncCurrentLocationCountForCurrentTimeblock(const Common::String &actorName);
+	void IncLocationCountForCurrentTimeblock(const Common::String &actorName, const Common::String &location);
+	void IncLocationCount(const Common::String &actorName, const Common::String &location, const Timeblock &timeblock);
+	void IncLocationCount(const Common::String &actorName, const Common::String &location, const Common::String &timeblock);
 
-	void SetLocationCountForCurrentTimeblock(const std::string &actorName, const std::string &location, int count);
+	void SetLocationCountForCurrentTimeblock(const Common::String &actorName, const Common::String &location, int count);
 
-	void SetActorLocation(const std::string &actorName, const std::string &location);
-	std::string GetActorLocation(const std::string &actorName) const;
-	bool IsActorAtLocation(const std::string &actorName, const std::string &location) const;
+	void SetActorLocation(const Common::String &actorName, const Common::String &location);
+	Common::String GetActorLocation(const Common::String &actorName) const;
+	bool IsActorAtLocation(const Common::String &actorName, const Common::String &location) const;
 
-	void SetActorOffstage(const std::string &actorName);
-	bool IsActorOffstage(const std::string &actorName) const;
+	void SetActorOffstage(const Common::String &actorName);
+	bool IsActorOffstage(const Common::String &actorName) const;
 
 	void OnPersist(PersistState &ps);
 
@@ -83,30 +83,30 @@ private:
 	// Maps a 3-letter "short" location code (e.g. din) to a "long" location code (e.g. Hotel_Dining_Room).
 	// It's unclear what the "long" location code is for, but it is printed when you call DumpLocations().
 	// This can be used to determine whether a loc code is valid (if it exists).
-	std::string_map_ci<std::string> mLocCodeShortToLocCodeLong;
+	string_map_ci<Common::String> mLocCodeShortToLocCodeLong;
 
 	// Current and last location.
-	std::string mLocation = "non";
-	std::string mLastLocation = "non";
+	Common::String mLocation = "non";
+	Common::String mLastLocation = "non";
 
 	// Location counts for actors. We track lifetime times an actor visits a location AND per-timeblock counts.
 	// Key is actorName+location (e.g. gabrielr25) or actorName+locationId+timeblockCode (e.g. gabrielr25110a).
 	// Value is number of times the actor has been at that location during that timeblock.
-	std::string_map_ci<int> mActorLocationCounts;
-	std::string_map_ci<int> mActorLocationTimeblockCounts;
+	string_map_ci<int> mActorLocationCounts;
+	string_map_ci<int> mActorLocationTimeblockCounts;
 
 	// A mapping of actor to location. If not present, the actor is "offstage".
-	std::string_map_ci<std::string> mActorLocations;
+	string_map_ci<Common::String> mActorLocations;
 
 	// A location we want to change to, along with a callback to call once we change to it.
-	std::string mChangeLocationTo;
-	std::function<void()> mChangeLocationCallback;
+	Common::String mChangeLocationTo;
+	Function<void()> mChangeLocationCallback;
 
-	void ChangeLocationInternal(const std::string &location, const std::function<void()> &callback);
-	void LoadScene(const std::string &location, const std::function<void()> &callback);
+	void ChangeLocationInternal(const Common::String &location, const Function<void()> &callback);
+	void LoadScene(const Common::String &location, const Function<void()> &callback);
 };
 
-extern LocationManager gLocationManager;
+extern LocationManager *gLocationManager;
 
 } // namespace GK3
 

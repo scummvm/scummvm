@@ -35,8 +35,8 @@
 #ifndef GK3_GK3_INVENTORYMANAGER_H
 #define GK3_GK3_INVENTORYMANAGER_H
 
-#include <set>
-#include <string>
+#include "common/hashmap.h"
+#include "common/str.h"
 
 #include "gk3/Engine/Persistence/PersistState.h"
 #include "gk3/Engine/Util/StringUtil.h"
@@ -51,38 +51,38 @@ class InventoryManager {
 public:
 	void Init();
 
-	bool IsValidInventoryItem(const std::string &itemName) const;
+	bool IsValidInventoryItem(const Common::String &itemName) const;
 
-	void AddInventoryItem(const std::string &itemName);
-	void AddInventoryItem(const std::string &actorName, const std::string &itemName);
+	void AddInventoryItem(const Common::String &itemName);
+	void AddInventoryItem(const Common::String &actorName, const Common::String &itemName);
 
-	void RemoveInventoryItem(const std::string &itemName);
-	void RemoveInventoryItem(const std::string &actorName, const std::string &itemName);
+	void RemoveInventoryItem(const Common::String &itemName);
+	void RemoveInventoryItem(const Common::String &actorName, const Common::String &itemName);
 
-	bool HasInventoryItem(const std::string &itemName) const;
-	bool HasInventoryItem(const std::string &actorName, const std::string &itemName) const;
+	bool HasInventoryItem(const Common::String &itemName) const;
+	bool HasInventoryItem(const Common::String &actorName, const Common::String &itemName) const;
 
-	std::string GetActiveInventoryItem() const;
-	std::string GetActiveInventoryItem(const std::string &actorName) const;
-	void SetActiveInventoryItem(const std::string &itemName);
-	void SetActiveInventoryItem(const std::string &actorName, const std::string &itemName);
+	Common::String GetActiveInventoryItem() const;
+	Common::String GetActiveInventoryItem(const Common::String &actorName) const;
+	void SetActiveInventoryItem(const Common::String &itemName);
+	void SetActiveInventoryItem(const Common::String &actorName, const Common::String &itemName);
 
 	void ShowInventory();
-	void ShowInventory(const std::string &actorName);
+	void ShowInventory(const Common::String &actorName);
 	void HideInventory();
 	bool IsInventoryShowing() const;
 
 	void InventoryInspect();
-	void InventoryInspect(const std::string &itemName);
+	void InventoryInspect(const Common::String &itemName);
 	void InventoryUninspect();
 	bool IsInventoryInspectShowing() const;
 
 	void InventoryInspectTurnLSRPageLeft();
 	void InventoryInspectTurnLSRPageRight();
 
-	Texture *GetInventoryItemIconTexture(const std::string &itemName);
-	Texture *GetInventoryItemListTexture(const std::string &itemName);
-	Texture *GetInventoryItemCloseupTexture(const std::string &itemName);
+	Texture *GetInventoryItemIconTexture(const Common::String &itemName);
+	Texture *GetInventoryItemListTexture(const Common::String &itemName);
+	Texture *GetInventoryItemCloseupTexture(const Common::String &itemName);
 
 	void OnPersist(PersistState &ps);
 
@@ -91,7 +91,7 @@ private:
 	// Allows us to look up inventory textures AND determine whether an inventory item is "valid".
 	struct InventoryItemTextures {
 		// String used as a prefix to load these textures.
-		std::string textureNamePrefix;
+		Common::String textureNamePrefix;
 
 		// Icon texture: appears on the option bar as the active inventory item.
 		// Smallest image, not a lot of detail.
@@ -106,25 +106,25 @@ private:
 		Texture *closeupTexture = nullptr;
 
 		InventoryItemTextures() = default;
-		InventoryItemTextures(const std::string &prefix) : textureNamePrefix(prefix) {}
+		InventoryItemTextures(const Common::String &prefix) : textureNamePrefix(prefix) {}
 	};
-	std::string_map_ci<InventoryItemTextures> mInventoryItems;
+	string_map_ci<InventoryItemTextures> mInventoryItems;
 
 	// Inventories for actors.
 	// Key is actor name, value is a set. If a value is present in the set, the actor "has" that inventory item.
-	// Set is used (rather than unordered_set) b/c we want items to display in UI in alphabetical order.
-	std::string_map_ci<std::set<std::string>> mInventories;
+	// The inventory screen sorts the keys, so items still display in alphabetical order.
+	string_map_ci<Common::HashMap<Common::String, bool>> mInventories;
 
 	// Each actor can have one active inventory item.
 	// It's also possible for an actor to have NO active item!
-	std::string_map_ci<std::string> mActiveInventoryItems;
+	string_map_ci<Common::String> mActiveInventoryItems;
 
 	// UI for inventory.
 	InventoryScreen *mInventoryScreen = nullptr;
 	InventoryInspectScreen *mInventoryInspectScreen = nullptr;
 };
 
-extern InventoryManager gInventoryManager;
+extern InventoryManager *gInventoryManager;
 
 } // namespace GK3
 
