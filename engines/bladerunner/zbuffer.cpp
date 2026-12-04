@@ -21,7 +21,7 @@
 
 #include "bladerunner/zbuffer.h"
 
-#include "bladerunner/decompress_lzo.h"
+#include "common/compression/lzo.h"
 
 #include "common/debug.h"
 
@@ -155,7 +155,7 @@ bool ZBuffer::decodeData(const uint8 *data, int size) {
 	if (complete) {
 		resetUpdates();
 		size_t zbufOutSize;
-		decompress_lzo1x(data, size, (uint8 *)_zbuf1, &zbufOutSize);
+		Common::decompress_lzo1x(data, size, (uint8 *)_zbuf1, &zbufOutSize);
 #ifdef SCUMM_BIG_ENDIAN
 		// As the compression is working with 8-bit data, on big-endian architectures we have to switch order of bytes in uncompressed data
 		uint8 *rawZbuf = (uint8 *)_zbuf1;
