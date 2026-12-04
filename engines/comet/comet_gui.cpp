@@ -2500,20 +2500,16 @@ void GuiSaveLoadMenu::drawSaveLoadMenu(int selectedItem) {
 
 void GuiSaveLoadMenu::loadSavegamesList() {
 	// Row n is file number n: an empty row is a file that does not exist
-	Common::SaveFileManager *saveFileMan = g_system->getSavefileManager();
-	Common::StringArray existing = saveFileMan->listSavefiles(_vm->getTargetName() + ".???");
 	for (int i = 0; i < 10; i++) {
 		_savegames[i].description.clear();
 		_savegames[i].filename.clear();
-		Common::String filename = Common::String::format("%s.%03d", _vm->getTargetName().c_str(), i);
-		Common::InSaveFile *in = Common::find(existing.begin(), existing.end(), filename) != existing.end() ? saveFileMan->openForLoading(filename.c_str()) : 0;
-		if (in) {
-			Comet::CometEngine::SaveHeader header;
-			if (_vm->readSaveHeader(in, false, header) == Comet::CometEngine::kRSHENoError) {
-				_savegames[i].description = header.description;
-				_savegames[i].filename = filename;
-			}
-			delete in;
+	}
+	const SaveStateList saves = _vm->getMetaEngine()->listSaves(_vm->getTargetName().c_str());
+	for (const SaveStateDescriptor &save : saves) {
+		const int slot = save.getSaveSlot();
+		if (slot < 10) {
+			_savegames[slot].description = save.getDescription();
+			_savegames[slot].filename = CometEngine::getSavegameFilename(_vm->getTargetName(), slot);
 		}
 	}
 }

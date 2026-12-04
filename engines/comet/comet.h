@@ -389,21 +389,6 @@ public:
 
 	// Save/load
 
-	enum kReadSaveHeaderError {
-		kRSHENoError = 0,
-		kRSHEInvalidType = 1,
-		kRSHEInvalidVersion = 2,
-		kRSHEIoError = 3
-	};
-
-	struct SaveHeader {
-		Common::String description;
-		uint32 version;
-		byte gameID;
-		uint32 flags;
-		Graphics::Surface *thumbnail;
-	};
-
 	bool _isSaveAllowed;
 	// Saving and loading are blocked inside a screen or wait with a loop of its own, where the original cannot open its menu.
 	bool _saveBlocked = false;
@@ -413,11 +398,13 @@ public:
 	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override;
 	Common::Error loadGameState(int slot) override;
 	Common::Error saveGameState(int slot, const Common::String &description, bool isAutosave = false) override;
+	Common::Error loadGameStream(Common::SeekableReadStream *stream) override;
+	Common::Error saveGameStream(Common::WriteStream *stream, bool isAutosave = false) override;
 	// The last slot, so that it is not one of the rows of the game's own save screens
 	static const int kAutosaveSlot = 999;
 	int getAutosaveSlot() const override { return kAutosaveSlot; }
-	bool savegame(const char *filename, const char *description);
-	void saveGameThumbnail(Common::WriteStream &out);
+	bool savegame(const char *filename, const char *description, bool isAutosave = false);
+	void createSaveThumbnail(Graphics::Surface &thumb);
 	bool loadgame(const char *filename);
 	void restartGame();
 	bool importOriginalSave(Common::SeekableReadStream &in);
@@ -425,7 +412,6 @@ public:
 	void runLoadScreenRequest();
 	const char *getSavegameFilename(int num);
 	static Common::String getSavegameFilename(const Common::String &target, int num);
-	static kReadSaveHeaderError readSaveHeader(Common::SeekableReadStream *in, bool loadThumbnail, SaveHeader &header);
 
 	void syncAsPoint(Common::Serializer &s, Common::Point &point);
 	void syncAsRect(Common::Serializer &s, Common::Rect &rect);

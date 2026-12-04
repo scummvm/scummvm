@@ -21,8 +21,6 @@
  */
 
 #include "common/system.h"
-#include "common/savefile.h"
-#include "common/algorithm.h"
 #include "common/config-manager.h"
 #include "common/translation.h"
 
@@ -140,39 +138,14 @@ Common::Error CometMetaEngine::createInstance(OSystem *syst, Engine **engine, co
 bool CometMetaEngine::hasFeature(MetaEngineFeature f) const {
 	return
 		(f == kSupportsListSaves) ||
+		(f == kSavesUseExtendedFormat) ||
+		(f == kSimpleSavesNames) ||
+		(f == kSavesSupportCreationDate) ||
+		(f == kSavesSupportPlayTime) ||
 		(f == kSupportsLoadingDuringStartup) ||
 		(f == kSupportsDeleteSave) ||
 		(f == kSavesSupportMetaInfo) ||
 		(f == kSavesSupportThumbnail);
-}
-
-SaveStateList CometMetaEngine::listSaves(const char *target) const {
-	Common::SaveFileManager *saveFileMan = g_system->getSavefileManager();
-	Comet::CometEngine::SaveHeader header;
-	Common::String pattern = target;
-	pattern += ".???";
-
-	Common::StringArray filenames;
-	filenames = saveFileMan->listSavefiles(pattern.c_str());
-	Common::sort(filenames.begin(), filenames.end());	// Sort (hopefully ensuring we are sorted numerically..)
-
-	SaveStateList saveList;
-	for (Common::StringArray::const_iterator file = filenames.begin(); file != filenames.end(); file++) {
-		// Obtain the last 3 digits of the filename, since they correspond to the save slot
-		int slotNum = atoi(file->c_str() + file->size() - 3);
-
-		if (slotNum >= 0 && slotNum <= 999) {
-			Common::InSaveFile *in = saveFileMan->openForLoading(file->c_str());
-			if (in) {
-				if (Comet::CometEngine::readSaveHeader(in, false, header) == Comet::CometEngine::kRSHENoError) {
-					saveList.push_back(SaveStateDescriptor(this, slotNum, header.description));
-				}
-				delete in;
-			}
-		}
-	}
-
-	return saveList;
 }
 
 int CometMetaEngine::getMaximumSaveSlot() const {
@@ -183,30 +156,9 @@ int CometMetaEngine::getAutosaveSlot() const {
 	return Comet::CometEngine::kAutosaveSlot;
 }
 
-bool CometMetaEngine::removeSaveState(const char *target, int slot) const {
-	return g_system->getSavefileManager()->removeSavefile(Comet::CometEngine::getSavegameFilename(target, slot));
-}
-
-SaveStateDescriptor CometMetaEngine::querySaveMetaInfos(const char *target, int slot) const {
-	Common::String filename = Comet::CometEngine::getSavegameFilename(target, slot);
-	Common::InSaveFile *in = g_system->getSavefileManager()->openForLoading(filename.c_str());
-
-	if (in) {
-		Comet::CometEngine::SaveHeader header;
-		Comet::CometEngine::kReadSaveHeaderError error;
-
-		error = Comet::CometEngine::readSaveHeader(in, true, header);
-		delete in;
-
-		if (error == Comet::CometEngine::kRSHENoError) {
-			SaveStateDescriptor desc(this, slot, header.description);
-			desc.setThumbnail(header.thumbnail);
-
-			return desc;
-		}
-	}
-
-	return SaveStateDescriptor();
+void CometMetaEngine::getSavegameThumbnail(Graphics::Surface &thumb) {
+	if (g_engine)
+		((Comet::CometEngine *)g_engine)->createSaveThumbnail(thumb);
 }
 
 #if PLUGIN_ENABLED_DYNAMIC(COMET)

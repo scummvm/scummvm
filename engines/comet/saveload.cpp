@@ -36,6 +36,8 @@
 
 #include "audio/mixer.h"
 
+#include "engines/metaengine.h"
+
 #include "comet/comet.h"
 #include "comet/comet_gui.h"
 #include "comet/actor.h"
@@ -49,33 +51,8 @@
 
 namespace Comet {
 
-const uint SAVEGAME_VERSION = 4;     // < 1000 is dev version until in official SVN
+const uint SAVEGAME_VERSION = 5;     // < 1000 is dev version until in official SVN
 const uint SAVEGAME_VERSION_MIN = 3; // Minimum supported savegame version
-
-CometEngine::kReadSaveHeaderError CometEngine::readSaveHeader(Common::SeekableReadStream *in, bool loadThumbnail, SaveHeader &header) {
-	header.version = in->readUint32LE();
-	if (header.version > SAVEGAME_VERSION || header.version < SAVEGAME_VERSION_MIN)
-		return kRSHEInvalidVersion;
-
-	byte descriptionLen = in->readByte();
-	header.description = "";
-	while (descriptionLen--)
-		header.description += (char)in->readByte();
-
-	if (loadThumbnail) {
-		if (!Graphics::loadThumbnail(*in, header.thumbnail))
-			return kRSHEIoError;
-	} else {
-		Graphics::skipThumbnail(*in);
-		header.thumbnail = nullptr;
-	}
-
-	// Not used yet, reserved for future usage
-	header.gameID = in->readByte();
-	header.flags = in->readUint32LE();
-
-	return ((in->eos() || in->err()) ? kRSHEIoError : kRSHENoError);
-}
 
 void CometEngine::syncAsPoint(Common::Serializer &s, Common::Point &point) {
 	s.syncAsUint16LE(point.x);
@@ -135,19 +112,15 @@ void CometEngine::sync(Common::Serializer &s) {
 	}
 }
 
-void CometEngine::saveGameThumbnail(Common::WriteStream &out) {
+void CometEngine::createSaveThumbnail(Graphics::Surface &thumb) {
 	const byte *gameScreen = _gui->getGameScreen();
 	if (gameScreen) {
 		byte palette[768];
 		_system->getPaletteManager()->grabPalette(palette, 0, 256);
-		Graphics::Surface thumbnail;
-		if (::createThumbnail(&thumbnail, gameScreen, 320, 200, palette)) {
-			Graphics::saveThumbnail(out, thumbnail);
-			thumbnail.free();
+		if (::createThumbnail(&thumb, gameScreen, 320, 200, palette))
 			return;
-		}
 	}
-	Graphics::saveThumbnail(out);
+	::createThumbnailFromScreen(&thumb);
 }
 
 bool CometEngine::canLoadGameStateCurrently(Common::U32String *msg) {
@@ -171,7 +144,53 @@ bool CometEngine::canSaveGameStateCurrently(Common::U32String *msg) {
 	return _inGameMenuDialog || (!_saveBlocked && isKeyInputEnabled());
 }
 
-bool CometEngine::savegame(const char *filename, const char *description) {
+Common::Error CometEngine::saveGameStream(Common::WriteStream *stream, bool isAutosave) {
+	stream->writeUint32LE(SAVEGAME_VERSION);
+	// The language the game was saved in, as its index + 1
+	stream->writeUint32LE(GuiOptionsMenu::languageIndexOf(getLanguage()) + 1);
+
+	Common::Serializer s(0, stream);
+	s.setVersion(SAVEGAME_VERSION);
+	sync(s);
+
+	return stream->err() ? Common::kWritingFailed : Common::kNoError;
+}
+
+Common::Error CometEngine::loadGameStream(Common::SeekableReadStream *stream) {
+	const uint32 version = stream->readUint32LE();
+	const uint32 language = stream->readUint32LE();
+	if (stream->err() || stream->eos() || version < SAVEGAME_VERSION_MIN || version > SAVEGAME_VERSION)
+		return Common::kReadingFailed;
+
+	_animationMan->purgeAnimationSlots();
+
+	// close a choice menu or speech of the game being left
+	_talkText->resetTextValues();
+	_talkText->stopVoice();
+	_screen->resetZoom();
+
+	Common::Serializer s(stream, 0);
+	s.setVersion(version);
+	sync(s);
+
+	const bool complete = !stream->err() && !stream->eos();
+
+	// the language the game was saved in, if this install has its text file
+	if (!isFloppy() && language >= 1 && language <= 5 && GuiOptionsMenu::languageOfIndex(language - 1) != getLanguage()) {
+		bool available[5];
+		GuiOptionsMenu::languagesAvailable(available);
+		if (available[language - 1])
+			setLanguage(GuiOptionsMenu::languageOfIndex(language - 1));
+		else
+			warning("The saved game's language has no text file here, keeping the current language");
+	}
+
+	finishLoadedState();
+
+	return complete ? Common::kNoError : Common::kReadingFailed;
+}
+
+bool CometEngine::savegame(const char *filename, const char *description, bool isAutosave) {
 
 	Common::OutSaveFile *out;
 	if (!(out = g_system->getSavefileManager()->openForSaving(filename))) {
@@ -179,26 +198,14 @@ bool CometEngine::savegame(const char *filename, const char *description) {
 		return false;
 	}
 
-	out->writeUint32LE(SAVEGAME_VERSION);
-
-	byte descriptionLen = strlen(description);
-	out->writeByte(descriptionLen);
-	out->write(description, descriptionLen);
-
-	saveGameThumbnail(*out);
-
-	// Not used yet, reserved for future usage
-	out->writeByte(0); // gameID
-	// The language the game was saved in, as its index + 1 (the original's save carries it too); 0 in older saves
-	out->writeUint32LE(GuiOptionsMenu::languageIndexOf(getLanguage()) + 1); // flags
-
-	Common::Serializer s(0, out);
-	s.setVersion(SAVEGAME_VERSION);
-	sync(s);
-
-	out->finalize();
-	const bool written = !out->err();
+	bool written = saveGameStream(out, isAutosave).getCode() == Common::kNoError;
+	if (written) {
+		// This finalizes the file
+		getMetaEngine()->appendExtendedSave(out, getTotalPlayTime(), description, isAutosave);
+		written = !out->err();
+	}
 	delete out;
+
 	if (!written)
 		warning("Error writing '%s', game not saved", filename);
 	return written;
@@ -212,46 +219,20 @@ bool CometEngine::loadgame(const char *filename) {
 		return false;
 	}
 
-	SaveHeader header;
-
-	kReadSaveHeaderError errorCode = readSaveHeader(in, false, header);
-
-	if (errorCode != kRSHENoError) {
-		warning("Error loading savegame '%s'", filename);
-		delete in;
-		return false;
+	// The header is at the end, so a cut-off file is rejected before the running game is touched
+	ExtendedSavegameHeader header;
+	bool loaded = MetaEngine::readSavegameHeader(in, &header);
+	if (loaded) {
+		in->seek(0);
+		loaded = loadGameStream(in).getCode() == Common::kNoError;
 	}
-
-	_animationMan->purgeAnimationSlots();
-
-	// close a choice menu or speech of the game being left
-	_talkText->resetTextValues();
-	_talkText->stopVoice();
-	_screen->resetZoom();
-
-	Common::Serializer s(in, 0);
-	s.setVersion(header.version);
-	sync(s);
-
-	// A cut-off file still goes on to finishLoadedState(): the old state is already gone
-	const bool complete = !in->err() && !in->eos();
-	if (!complete)
-		warning("Error reading savegame '%s'", filename);
 	delete in;
 
-	// the language the game was saved in, if this install has its text file
-	if (!isFloppy() && header.flags >= 1 && header.flags <= 5 && GuiOptionsMenu::languageOfIndex(header.flags - 1) != getLanguage()) {
-		bool available[5];
-		GuiOptionsMenu::languagesAvailable(available);
-		if (available[header.flags - 1])
-			setLanguage(GuiOptionsMenu::languageOfIndex(header.flags - 1));
-		else
-			warning("The saved game's language has no text file here, keeping the current language");
-	}
-
-	finishLoadedState();
-
-	return complete;
+	if (loaded)
+		setTotalPlayTime(header.playtime);
+	else
+		warning("Error loading savegame '%s'", filename);
+	return loaded;
 }
 
 // Everything needed after loading a loaded state, basically restoring the scene, scripts, background, sprites and palette
@@ -408,7 +389,7 @@ Common::Error CometEngine::loadGameState(int slot) {
 
 Common::Error CometEngine::saveGameState(int slot, const Common::String &description, bool isAutosave) {
 	const char *fileName = getSavegameFilename(slot);
-	return savegame(fileName, description.c_str()) ? Common::kNoError : Common::kWritingFailed;
+	return savegame(fileName, description.c_str(), isAutosave) ? Common::kNoError : Common::kWritingFailed;
 }
 
 const char *CometEngine::getSavegameFilename(int num) {
