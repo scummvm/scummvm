@@ -26,15 +26,17 @@
 // Data stored at the beginning of a save file.
 // Mostly bookkeeping, save file summary, and thumbnail.
 //
-#pragma once
+#ifndef GK3_ENGINE_PERSISTENCE_PERSISTHEADER_H
+#define GK3_ENGINE_PERSISTENCE_PERSISTHEADER_H
+
 #include <cstdint>
 #include <memory>
 #include <string>
 
-#include "PersistState.h"
-#include "PNGCodec.h"
-#include "Texture.h"
-#include "TextEncode.h"
+#include "gk3/Engine/Persistence/PersistState.h"
+#include "gk3/Engine/Rendering/PNGCodec.h"
+#include "gk3/Engine/Rendering/Texture.h"
+#include "gk3/Engine/Util/TextEncoding/TextEncode.h"
 
 struct SaveHeader
 {
@@ -188,3 +190,5 @@ struct PersistHeader
         }
     }
 };
+
+#endif

@@ -25,10 +25,12 @@
 
 // A screen that appears when you die.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_GK3_UI_DEATHSCREEN_H
+#define GK3_GK3_UI_DEATHSCREEN_H
 
-#include "LayerManager.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+
+#include "gk3/GK3/Layers/LayerManager.h"
 
 class UIButton;
 class UICanvas;
@@ -63,3 +65,5 @@ private:
     void OnRetryButtonPressed();
     void RefreshUIScaling();
 };
+
+#endif

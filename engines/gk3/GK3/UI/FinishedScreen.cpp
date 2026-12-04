@@ -23,15 +23,15 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "FinishedScreen.h"
+#include "gk3/GK3/UI/FinishedScreen.h"
 
-#include "AssetManager.h"
-#include "GEngine.h"
-#include "GKPrefs.h"
-#include "UICanvas.h"
-#include "UIImage.h"
-#include "UIUtil.h"
-#include "Window.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/GEngine.h"
+#include "gk3/GK3/GKPrefs.h"
+#include "gk3/Engine/UI/UICanvas.h"
+#include "gk3/Engine/UI/UIImage.h"
+#include "gk3/Engine/UI/UIUtil.h"
+#include "gk3/Engine/Rendering/Window.h"
 
 FinishedScreen::FinishedScreen() : Actor(TransformType::RectTransform)
 {

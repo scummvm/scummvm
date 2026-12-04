@@ -25,10 +25,12 @@
 
 // Base class for any UI element, called a "widget".
 //
-#pragma once
-#include "Component.h"
+#ifndef GK3_ENGINE_UI_UIWIDGET_H
+#define GK3_ENGINE_UI_UIWIDGET_H
 
-#include "RectTransform.h"
+#include "gk3/Engine/ObjectModel/Component.h"
+
+#include "gk3/Engine/ObjectModel/RectTransform.h"
 
 enum class UIWidgetInputMode
 {
@@ -76,3 +78,5 @@ private:
     // AND it can block interaction with the scene (since it can "eat" inputs).
     UIWidgetInputMode mInputMode = UIWidgetInputMode::ReceivesNoInput;
 };
+
+#endif

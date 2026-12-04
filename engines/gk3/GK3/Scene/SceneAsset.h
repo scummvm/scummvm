@@ -28,13 +28,15 @@
 //
 // In-memory representation of a .SCN asset.
 //
-#pragma once
-#include "Asset.h"
+#ifndef GK3_GK3_SCENE_SCENEASSET_H
+#define GK3_GK3_SCENE_SCENEASSET_H
+
+#include "gk3/Engine/Assets/Asset.h"
 
 #include <string>
 #include <vector>
 
-#include "Color32.h"
+#include "gk3/Engine/Rendering/Color32.h"
 #include "Vector3.h"
 
 class Skybox;
@@ -90,3 +92,5 @@ private:
 
     void ParseFromData(uint8_t* data, uint32_t dataLength);
 };
+
+#endif

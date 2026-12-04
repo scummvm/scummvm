@@ -23,19 +23,19 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Skybox.h"
+#include "gk3/Engine/Rendering/Skybox.h"
 
-#include "Actor.h"
-#include "AssetManager.h"
-#include "Camera.h"
-#include "Collisions.h"
-#include "GAPI.h"
-#include "Mesh.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Rendering/Camera.h"
+#include "gk3/Engine/Primitives/Collisions.h"
+#include "gk3/Engine/Rendering/Graphics/GAPI.h"
+#include "gk3/Engine/Rendering/Mesh.h"
 #include "Ray.h"
-#include "Renderer.h"
-#include "ReportManager.h"
-#include "ShaderCache.h"
-#include "Texture.h"
+#include "gk3/Engine/Rendering/Renderer.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/Engine/Rendering/ShaderCache.h"
+#include "gk3/Engine/Rendering/Texture.h"
 
 namespace
 {

@@ -25,11 +25,13 @@
 
 // UI for the analyze subscreen of Sidney.
 //
-#pragma once
-#include "Color32.h"
-#include "MapState.h"
-#include "SidneyMenuBar.h"
-#include "TextLayout.h" // HorizontalAlignment
+#ifndef GK3_GK3_UI_SIDNEY_ANALYZE_SIDNEYANALYZE_H
+#define GK3_GK3_UI_SIDNEY_ANALYZE_SIDNEYANALYZE_H
+
+#include "gk3/Engine/Rendering/Color32.h"
+#include "gk3/GK3/UI/Sidney/Analyze/MapState.h"
+#include "gk3/GK3/UI/Sidney/Components/SidneyMenuBar.h"
+#include "gk3/Engine/UI/TextLayout.h" // HorizontalAlignment
 #include "Vector2.h"
 
 class Actor;
@@ -208,3 +210,5 @@ private:
 
     void AnalyzeMap_FixOldSaveGames();
 };
+
+#endif

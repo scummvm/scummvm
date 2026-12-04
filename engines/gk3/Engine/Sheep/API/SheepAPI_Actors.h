@@ -25,8 +25,10 @@
 
 // Sheep SysFuncs related to controlling Actors (and Models/Props).
 //
-#pragma once
-#include "SheepSysFunc.h"
+#ifndef GK3_ENGINE_SHEEP_API_SHEEPAPI_ACTORS_H
+#define GK3_ENGINE_SHEEP_API_SHEEPAPI_ACTORS_H
+
+#include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
 // EYES
 shpvoid Blink(const std::string& actorName);
@@ -124,3 +126,5 @@ shpvoid ClearPropGas(const std::string& modelName);
 
 shpvoid StartPropFidget(const std::string& modelName);
 shpvoid StopPropFidget(const std::string& modelName);
+
+#endif

@@ -25,13 +25,15 @@
 
 // UI for the "Suspects" section of Sidney.
 //
-#pragma once
+#ifndef GK3_GK3_UI_SIDNEY_SIDNEYSUSPECTS_H
+#define GK3_GK3_UI_SIDNEY_SIDNEYSUSPECTS_H
+
 #include <string>
 #include <vector>
 
-#include "PersistState.h"
-#include "SidneyMenuBar.h"
-#include "SidneyPopup.h"
+#include "gk3/Engine/Persistence/PersistState.h"
+#include "gk3/GK3/UI/Sidney/Components/SidneyMenuBar.h"
+#include "gk3/GK3/UI/Sidney/Components/SidneyPopup.h"
 
 class Actor;
 class SidneyFiles;
@@ -192,3 +194,5 @@ private:
 
     void OnLinkedEvidenceSelected(int index);
 };
+
+#endif

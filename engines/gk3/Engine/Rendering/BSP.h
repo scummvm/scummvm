@@ -25,19 +25,21 @@
 
 // Geometry data for a scene. In-memory representation of a .BSP file.
 //
-#pragma once
-#include "Asset.h"
+#ifndef GK3_ENGINE_RENDERING_BSP_H
+#define GK3_ENGINE_RENDERING_BSP_H
+
+#include "gk3/Engine/Assets/Asset.h"
 
 #include <string>
 #include <unordered_map>
 #include <vector>
 
-#include "Material.h"
-#include "Mesh.h"
-#include "PersistState.h"
+#include "gk3/Engine/Rendering/Material.h"
+#include "gk3/Engine/Rendering/Mesh.h"
+#include "gk3/Engine/Persistence/PersistState.h"
 #include "Plane.h"
 #include "Ray.h"
-#include "Collisions.h"
+#include "gk3/Engine/Primitives/Collisions.h"
 #include "Vector2.h"
 #include "Vector3.h"
 
@@ -265,3 +267,5 @@ private:
     void RenderPolygon(BSPPolygon& polygon, bool translucent);
     #endif
 };
+
+#endif

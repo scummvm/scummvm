@@ -23,9 +23,9 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Transform.h"
+#include "gk3/Engine/ObjectModel/Transform.h"
 
-#include "Log.h"
+#include "gk3/Engine/Util/Log.h"
 
 TYPEINFO_INIT(Transform, Component, 2)
 {

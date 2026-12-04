@@ -23,15 +23,15 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SheepAPI_Camera.h"
+#include "gk3/Engine/Sheep/API/SheepAPI_Camera.h"
 
-#include "Camera.h"
-#include "GameCamera.h"
-#include "GKObject.h"
-#include "MeshRenderer.h"
-#include "ReportManager.h"
-#include "SaveManager.h"
-#include "SceneManager.h"
+#include "gk3/Engine/Rendering/Camera.h"
+#include "gk3/GK3/GameCamera.h"
+#include "gk3/GK3/GKObject.h"
+#include "gk3/Engine/Rendering/MeshRenderer.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/Engine/Persistence/SaveManager.h"
+#include "gk3/GK3/Scene/SceneManager.h"
 
 using namespace std;
 

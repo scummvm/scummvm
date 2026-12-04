@@ -25,12 +25,14 @@
 
 // UI that shows "closed-captioning", or subtitles, on-screen to match narration or voiceover.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_GK3_UI_CAPTIONSOVERLAY_H
+#define GK3_GK3_UI_CAPTIONSOVERLAY_H
+
+#include "gk3/Engine/ObjectModel/Actor.h"
 
 #include <vector>
 
-#include "StringUtil.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 class Font;
 class UIImage;
@@ -84,3 +86,5 @@ private:
     void RemoveOldestCaption();
     void RefreshLayout();
 };
+
+#endif

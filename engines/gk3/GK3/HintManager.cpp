@@ -23,12 +23,12 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "HintManager.h"
+#include "gk3/GK3/HintManager.h"
 
-#include "GK3UI.h"
-#include "GameProgress.h"
-#include "InventoryManager.h"
-#include "LocationManager.h"
+#include "gk3/GK3/UI/GK3UI.h"
+#include "gk3/GK3/GameProgress.h"
+#include "gk3/GK3/InventoryManager.h"
+#include "gk3/GK3/LocationManager.h"
 
 HintManager gHintManager;
 

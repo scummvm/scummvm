@@ -23,16 +23,16 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "ProgressBar.h"
+#include "gk3/GK3/UI/ProgressBar.h"
 
-#include "AssetManager.h"
-#include "Random.h"
-#include "RectTransform.h"
-#include "Texture.h"
-#include "UIButton.h"
-#include "UICanvas.h"
-#include "UIImage.h"
-#include "UIUtil.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Math/Random.h"
+#include "gk3/Engine/ObjectModel/RectTransform.h"
+#include "gk3/Engine/Rendering/Texture.h"
+#include "gk3/Engine/UI/UIButton.h"
+#include "gk3/Engine/UI/UICanvas.h"
+#include "gk3/Engine/UI/UIImage.h"
+#include "gk3/Engine/UI/UIUtil.h"
 
 ProgressBar::ProgressBar() : Actor("Progress Bar", TransformType::RectTransform),
     mLayer("ProgressBar")

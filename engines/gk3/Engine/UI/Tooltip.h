@@ -26,8 +26,10 @@
 // A tooltip is a piece of text that displays when you hover your cursor over something for awhile.
 // It usually provides extra context/info about what some other UI element does.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_ENGINE_UI_TOOLTIP_H
+#define GK3_ENGINE_UI_TOOLTIP_H
+
+#include "gk3/Engine/ObjectModel/Actor.h"
 
 #include "Vector4.h"
 
@@ -78,3 +80,5 @@ private:
     // If the mouse is no longer hovering this widget, the tooltip hides itself.
     UIWidget* mHoverWidget = nullptr;
 };
+
+#endif

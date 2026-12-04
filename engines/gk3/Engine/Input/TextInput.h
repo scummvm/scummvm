@@ -25,7 +25,9 @@
 
 // Provides operations for editing a piece of text with a keyboard.
 //
-#pragma once
+#ifndef GK3_ENGINE_INPUT_TEXTINPUT_H
+#define GK3_ENGINE_INPUT_TEXTINPUT_H
+
 #include <cstdint>
 #include <string>
 
@@ -70,3 +72,5 @@ private:
     // -1 indicates default behavior - cursor is at end.
     int mCursorPos = -1;
 };
+
+#endif

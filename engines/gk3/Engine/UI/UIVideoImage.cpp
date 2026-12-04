@@ -23,10 +23,10 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "UIVideoImage.h"
+#include "gk3/Engine/UI/UIVideoImage.h"
 
-#include "AssetManager.h"
-#include "Texture.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Rendering/Texture.h"
 #include "VideoState.h"
 
 UIVideoImage::UIVideoImage(Actor* owner) : UIImage(owner)

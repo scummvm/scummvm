@@ -25,7 +25,9 @@
 
 // A value in the Sheep language. Sheep only supports int, float, and string types.
 //
-#pragma once
+#ifndef GK3_ENGINE_SHEEP_MACHINE_SHEEPVALUE_H
+#define GK3_ENGINE_SHEEP_MACHINE_SHEEPVALUE_H
+
 #include <string>
 
 enum class SheepValueType
@@ -122,3 +124,5 @@ struct SheepValue
         }
     }
 };
+
+#endif

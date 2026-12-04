@@ -25,8 +25,10 @@
 
 // Sheep SysFuncs related to manipulating inventories.
 //
-#pragma once
-#include "SheepSysFunc.h"
+#ifndef GK3_ENGINE_SHEEP_API_SHEEPAPI_INVENTORY_H
+#define GK3_ENGINE_SHEEP_API_SHEEPAPI_INVENTORY_H
+
+#include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
 shpvoid CombineInvItems(const std::string& firstItemName, const std::string& secondItemName, const std::string& combinedItemName);
 shpvoid SetInvItemStatus(const std::string& itemName, const std::string& status);
@@ -48,3 +50,5 @@ shpvoid InventoryInspect(const std::string& itemName);
 shpvoid InventoryUninspect();
 
 int IsTopLayerInventory();
+
+#endif

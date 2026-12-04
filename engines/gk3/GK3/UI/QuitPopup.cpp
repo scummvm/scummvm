@@ -23,17 +23,17 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "QuitPopup.h"
+#include "gk3/GK3/UI/QuitPopup.h"
 
-#include "AssetManager.h"
-#include "Audio.h"
-#include "AudioManager.h"
-#include "GEngine.h"
-#include "InputManager.h"
-#include "Texture.h"
-#include "UIButton.h"
-#include "UIImage.h"
-#include "UIUtil.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Audio/Audio.h"
+#include "gk3/Engine/Audio/AudioManager.h"
+#include "gk3/Engine/GEngine.h"
+#include "gk3/Engine/Input/InputManager.h"
+#include "gk3/Engine/Rendering/Texture.h"
+#include "gk3/Engine/UI/UIButton.h"
+#include "gk3/Engine/UI/UIImage.h"
+#include "gk3/Engine/UI/UIUtil.h"
 
 QuitPopup::QuitPopup() : Actor("QuitPopup", TransformType::RectTransform),
     mLayer("ConfirmQuitLayer")

@@ -32,7 +32,9 @@
 // Based off of "boost.any" type, and taken from here:
 // https://stackoverflow.com/questions/27670222/mapping-functions-with-variable-arguments-and-calling-by-string-c
 //
-#pragma once
+#ifndef GK3_ENGINE_UTIL_VALUE_H
+#define GK3_ENGINE_UTIL_VALUE_H
+
 #include <cassert>
 
 // A "type handler" encapsulates how to perform operations on a particular type.
@@ -138,3 +140,5 @@ struct Value
         return *(T*)data;
     }
 };
+
+#endif

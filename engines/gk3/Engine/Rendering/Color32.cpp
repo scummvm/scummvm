@@ -23,9 +23,9 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Color32.h"
+#include "gk3/Engine/Rendering/Color32.h"
 
-#include "Color.h"
+#include "gk3/Engine/Rendering/Color.h"
 #include "GMath.h"
 
 Color32 Color32::Clear(0, 0, 0, 0);

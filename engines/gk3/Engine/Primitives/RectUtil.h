@@ -25,8 +25,10 @@
 
 // Utilities for dealing with Rects, primarily in relation to RectTransforms.
 //
-#pragma once
-#include "Rect.h"
+#ifndef GK3_ENGINE_PRIMITIVES_RECTUTIL_H
+#define GK3_ENGINE_PRIMITIVES_RECTUTIL_H
+
+#include "gk3/Engine/Primitives/Rect.h"
 #include "Vector2.h"
 #include "Vector3.h"
 
@@ -43,3 +45,5 @@ namespace RectUtil
     Vector2 CalcLocalPosition(const Rect& parentRect, const Vector2& parentPivot, const Vector2& anchorMin, const Vector2& anchorMax,
                               const Vector2& anchoredPosition, const Vector2& pivot, bool pixelPerfect = true);
 }
+
+#endif

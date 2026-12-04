@@ -26,11 +26,13 @@
 // Encapsulates logic related to determining where a walker can walk in a scene,
 // the path it should take, and any debug/rendering helpers.
 //
-#pragma once
+#ifndef GK3_GK3_ACTORS_WALKERBOUNDARY_H
+#define GK3_GK3_ACTORS_WALKERBOUNDARY_H
+
 #include <vector>
 #include <unordered_set>
 
-#include "Rect.h"
+#include "gk3/Engine/Primitives/Rect.h"
 #include "Vector2.h"
 #include "Vector3.h"
 
@@ -105,3 +107,5 @@ private:
     bool FindPathBFS(const Vector2& start, const Vector2& goal, std::vector<Vector2>& outPath, int nodeSkipInterval = 1) const;
     bool FindPathAStar(const Vector2& start, const Vector2& goal, std::vector<Vector2>& outPath) const;
 };
+
+#endif

@@ -25,8 +25,10 @@
 
 // Sheep SysFuncs related audio and sound effects.
 //
-#pragma once
-#include "SheepSysFunc.h"
+#ifndef GK3_ENGINE_SHEEP_API_SHEEPAPI_SOUND_H
+#define GK3_ENGINE_SHEEP_API_SHEEPAPI_SOUND_H
+
+#include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
 shpvoid EnableSound(const std::string& soundType); // DEV
 shpvoid DisableSound(const std::string& soundType); // DEV
@@ -41,3 +43,5 @@ shpvoid StopAllSounds();
 shpvoid PlaySoundTrack(const std::string& soundtrackName); // WAIT
 shpvoid StopSoundTrack(const std::string& soundtrackName); // WAIT
 shpvoid StopAllSoundTracks();
+
+#endif

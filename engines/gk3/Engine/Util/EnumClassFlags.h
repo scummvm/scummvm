@@ -26,7 +26,9 @@
 // Enum classes are nice, but they don't support use as flags without writing
 // a bunch of boilerplate. This macro takes care of that boilerplate!
 //
-#pragma once
+#ifndef GK3_ENGINE_UTIL_ENUMCLASSFLAGS_H
+#define GK3_ENGINE_UTIL_ENUMCLASSFLAGS_H
+
 
 #define ENUM_CLASS_FLAGS(x)                                                 \
 inline x operator|(x lhs, x rhs)                                            \
@@ -58,3 +60,5 @@ inline x operator~(x rhs)                                                   \
     using T = std::underlying_type<x>::type;                                \
     return static_cast<x>(~static_cast<T>(rhs));                            \
 }
+
+#endif

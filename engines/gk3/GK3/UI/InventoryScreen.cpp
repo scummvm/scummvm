@@ -23,22 +23,22 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "InventoryScreen.h"
+#include "gk3/GK3/UI/InventoryScreen.h"
 
-#include "ActionBar.h"
-#include "ActionManager.h"
-#include "AssetManager.h"
-#include "GK3UI.h"
-#include "InputManager.h"
-#include "InventoryManager.h"
-#include "RectTransform.h"
-#include "StringUtil.h"
-#include "Texture.h"
-#include "UIButton.h"
-#include "UIImage.h"
-#include "UIScrollbar.h"
-#include "UIUtil.h"
-#include "Window.h"
+#include "gk3/GK3/Actions/ActionBar.h"
+#include "gk3/GK3/Actions/ActionManager.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/GK3/UI/GK3UI.h"
+#include "gk3/Engine/Input/InputManager.h"
+#include "gk3/GK3/InventoryManager.h"
+#include "gk3/Engine/ObjectModel/RectTransform.h"
+#include "gk3/Engine/Util/StringUtil.h"
+#include "gk3/Engine/Rendering/Texture.h"
+#include "gk3/Engine/UI/UIButton.h"
+#include "gk3/Engine/UI/UIImage.h"
+#include "gk3/Engine/UI/UIScrollbar.h"
+#include "gk3/Engine/UI/UIUtil.h"
+#include "gk3/Engine/Rendering/Window.h"
 
 InventoryScreen::InventoryScreen() : Actor("InventoryScreen", TransformType::RectTransform),
     mLayer("InventoryLayer")

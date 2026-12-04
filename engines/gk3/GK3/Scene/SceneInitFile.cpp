@@ -23,20 +23,20 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SceneInitFile.h"
+#include "gk3/GK3/Scene/SceneInitFile.h"
 
-#include "Animation.h"
-#include "AssetManager.h"
-#include "GAS.h"
-#include "IniReader.h"
-#include "Model.h"
-#include "NVC.h"
-#include "Renderer.h"
-#include "SceneAsset.h"
-#include "SheepManager.h"
-#include "Skybox.h"
-#include "Soundtrack.h"
-#include "StringUtil.h"
+#include "gk3/GK3/Animation/Animation.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/GK3/Animation/GAS.h"
+#include "gk3/Engine/IO/Ini/IniReader.h"
+#include "gk3/Engine/Rendering/Model.h"
+#include "gk3/GK3/Actions/NVC.h"
+#include "gk3/Engine/Rendering/Renderer.h"
+#include "gk3/GK3/Scene/SceneAsset.h"
+#include "gk3/Engine/Sheep/SheepManager.h"
+#include "gk3/Engine/Rendering/Skybox.h"
+#include "gk3/GK3/Audio/Soundtrack.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 Skybox* GeneralBlock::CreateSkybox()
 {

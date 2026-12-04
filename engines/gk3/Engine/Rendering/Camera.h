@@ -26,10 +26,12 @@
 // Represents a virtual camera in the game world. At least one is required to render anything!
 // The world will be rendered from the position/orientation of the Actor who owns the Camera component.
 //
-#pragma once
-#include "Component.h"
+#ifndef GK3_ENGINE_RENDERING_CAMERA_H
+#define GK3_ENGINE_RENDERING_CAMERA_H
 
-#include "Frustum.h"
+#include "gk3/Engine/ObjectModel/Component.h"
+
+#include "gk3/Engine/Primitives/Frustum.h"
 #include "GMath.h"
 #include "Matrix4.h"
 #include "Vector2.h"
@@ -72,3 +74,5 @@ private:
     float mNearClipPlane = 8.0f;
     float mFarClipPlane = 24000.0f;
 };
+
+#endif

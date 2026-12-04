@@ -23,12 +23,12 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "TypeInfo.h"
+#include "gk3/Engine/RTTI/TypeInfo.h"
 
 #include <cstring>
 
-#include "StringUtil.h"
-#include "TypeDatabase.h"
+#include "gk3/Engine/Util/StringUtil.h"
+#include "gk3/Engine/RTTI/TypeDatabase.h"
 
 TYPEINFO_INIT(NoBaseClass, NoBaseClass, NO_BASE_CLASS_TYPE_ID)
 {

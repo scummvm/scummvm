@@ -26,11 +26,13 @@
 // Helpers for creating UI actors/components via code.
 // These functions help cut down on boilerplate code typically required to set up a new UI actor.
 //
-#pragma once
+#ifndef GK3_ENGINE_UI_UIUTIL_H
+#define GK3_ENGINE_UI_UIUTIL_H
+
 #include <string>
 
-#include "Actor.h"
-#include "Color32.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/Rendering/Color32.h"
 
 class UICanvas;
 
@@ -56,3 +58,5 @@ namespace UI
 
     float GetScaleFactor(float minimumUIScaleHeight, bool usePixelPerfectScaling, float bias = 0.0f);
 }
+
+#endif

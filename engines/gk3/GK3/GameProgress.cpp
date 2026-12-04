@@ -23,22 +23,22 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "GameProgress.h"
+#include "gk3/GK3/GameProgress.h"
 
-#include "AssetManager.h"
-#include "Config.h"
-#include "GK3UI.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/GK3/Config.h"
+#include "gk3/GK3/UI/GK3UI.h"
 #include "GMath.h"
-#include "IniReader.h"
-#include "Localizer.h"
-#include "LocationManager.h"
-#include "ReportManager.h"
-#include "SceneManager.h"
-#include "Sidney.h"
-#include "StatusOverlay.h"
-#include "StringUtil.h"
-#include "TextAsset.h"
-#include "VideoHelper.h"
+#include "gk3/Engine/IO/Ini/IniReader.h"
+#include "gk3/Engine/Localizer.h"
+#include "gk3/GK3/LocationManager.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/GK3/Scene/SceneManager.h"
+#include "gk3/GK3/UI/Sidney/Sidney.h"
+#include "gk3/GK3/UI/StatusOverlay.h"
+#include "gk3/Engine/Util/StringUtil.h"
+#include "gk3/Engine/Assets/TextAsset.h"
+#include "gk3/GK3/VideoHelper.h"
 
 GameProgress gGameProgress;
 

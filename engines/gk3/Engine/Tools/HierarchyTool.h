@@ -25,7 +25,9 @@
 
 // A tool that shows the current scene hierarchy.
 //
-#pragma once
+#ifndef GK3_ENGINE_TOOLS_HIERARCHYTOOL_H
+#define GK3_ENGINE_TOOLS_HIERARCHYTOOL_H
+
 
 class Actor;
 
@@ -41,3 +43,5 @@ private:
     void AddTreeNodeForActor(Actor* actor);
     const char* GetBestTypeLabelForActor(Actor* actor);
 };
+
+#endif

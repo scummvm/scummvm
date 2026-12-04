@@ -26,11 +26,13 @@
 // The material describes the visual output for rendering.
 // It indicates the shader to use and any input parameters for the shader (texture, color, etc).
 //
-#pragma once
+#ifndef GK3_ENGINE_RENDERING_MATERIAL_H
+#define GK3_ENGINE_RENDERING_MATERIAL_H
+
 #include <map>
 #include <unordered_map>
 
-#include "Color32.h"
+#include "gk3/Engine/Rendering/Color32.h"
 #include "Matrix4.h"
 
 class Shader;
@@ -95,3 +97,5 @@ private:
     // If true, this material renders as translucent.
     bool mTranslucent = false;
 };
+
+#endif

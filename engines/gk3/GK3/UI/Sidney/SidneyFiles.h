@@ -25,16 +25,18 @@
 
 // In addition to the "Files" UI for Sidney, this class also acts as the "file system" for Sidney.
 //
-#pragma once
+#ifndef GK3_GK3_UI_SIDNEY_SIDNEYFILES_H
+#define GK3_GK3_UI_SIDNEY_SIDNEYFILES_H
+
 #include <functional>
 #include <string>
 #include <vector>
 
-#include "Actor.h"
-#include "AssetManager.h"
-#include "InventoryManager.h"
-#include "SidneyUtil.h"
-#include "Texture.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/GK3/InventoryManager.h"
+#include "gk3/GK3/UI/Sidney/Components/SidneyUtil.h"
+#include "gk3/Engine/Rendering/Texture.h"
 
 class PersistState;
 class Sidney;
@@ -246,3 +248,5 @@ private:
     // This is used during analysis to select grid size and fill options, for example.
     FileListWindow mCustomList;
 };
+
+#endif

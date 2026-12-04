@@ -23,12 +23,12 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "IniReader.h"
+#include "gk3/Engine/IO/Ini/IniReader.h"
 
 #include <iostream>
 
 #include "mstream.h"
-#include "StringUtil.h"
+#include "gk3/Engine/Util/StringUtil.h"
 #include "TextReader.h"
 
 IniReader::IniReader(const char* filePath) :

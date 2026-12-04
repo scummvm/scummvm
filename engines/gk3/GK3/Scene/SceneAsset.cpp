@@ -23,13 +23,13 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SceneAsset.h"
+#include "gk3/GK3/Scene/SceneAsset.h"
 
-#include "AssetManager.h"
-#include "IniReader.h"
-#include "Renderer.h"
-#include "Skybox.h"
-#include "StringUtil.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/IO/Ini/IniReader.h"
+#include "gk3/Engine/Rendering/Renderer.h"
+#include "gk3/Engine/Rendering/Skybox.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 void SceneAsset::FixGK3SkyboxTextures(SkyboxTextures& textures)
 {

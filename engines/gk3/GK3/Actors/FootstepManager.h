@@ -30,11 +30,13 @@
 // footstep and footscuff sound effects based on a character's
 // shoe type, current walking surface, and config file contents.
 //
-#pragma once
+#ifndef GK3_GK3_ACTORS_FOOTSTEPMANAGER_H
+#define GK3_GK3_ACTORS_FOOTSTEPMANAGER_H
+
 #include <unordered_map>
 #include <vector>
 
-#include "StringUtil.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 class Audio;
 
@@ -64,3 +66,5 @@ private:
 };
 
 extern FootstepManager gFootstepManager;
+
+#endif

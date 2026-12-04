@@ -28,9 +28,11 @@
 // This is accomplished internally by rendering a small cube centered on the camera at the start of a frame render.
 // Then, the world is rendered on top of the skybox to partially/mostly cover it.
 //
-#pragma once
-#include "GAPI.h"
-#include "Material.h"
+#ifndef GK3_ENGINE_RENDERING_SKYBOX_H
+#define GK3_ENGINE_RENDERING_SKYBOX_H
+
+#include "gk3/Engine/Rendering/Graphics/GAPI.h"
+#include "gk3/Engine/Rendering/Material.h"
 #include "Matrix4.h"
 
 class Mesh;
@@ -92,3 +94,5 @@ private:
 
     void CreateMeshAndCubemap();
 };
+
+#endif

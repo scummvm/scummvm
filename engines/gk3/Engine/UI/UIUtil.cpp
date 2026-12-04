@@ -23,14 +23,14 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "UIUtil.h"
+#include "gk3/Engine/UI/UIUtil.h"
 
-#include "Actor.h"
-#include "RectTransform.h"
-#include "Texture.h"
-#include "UICanvas.h"
-#include "UIImage.h"
-#include "Window.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/ObjectModel/RectTransform.h"
+#include "gk3/Engine/Rendering/Texture.h"
+#include "gk3/Engine/UI/UICanvas.h"
+#include "gk3/Engine/UI/UIImage.h"
+#include "gk3/Engine/Rendering/Window.h"
 
 UICanvas* UI::AddCanvas(Actor* actor, int canvasOrder, const Color32& color)
 {

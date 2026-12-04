@@ -27,15 +27,17 @@
 // Can extract individual sections or individual key/value pairs.
 // Can also support multiple key/value pairs on a single line.
 //
-#pragma once
+#ifndef GK3_ENGINE_IO_INI_INIREADER_H
+#define GK3_ENGINE_IO_INI_INIREADER_H
+
 #include <cstdint>
 #include <fstream>
 #include <unordered_map>
 #include <vector>
 
-#include "Color32.h"
-#include "Ini.h"
-#include "Rect.h"
+#include "gk3/Engine/Rendering/Color32.h"
+#include "gk3/Engine/IO/Ini/Ini.h"
+#include "gk3/Engine/Primitives/Rect.h"
 #include "TextReader.h"
 #include "Vector2.h"
 #include "Vector3.h"
@@ -90,3 +92,5 @@ private:
     bool ReadNextKeyValueLine(bool stopAtSectionHeader);
     bool ParseKeyValuePairFromCurrentLine();
 };
+
+#endif

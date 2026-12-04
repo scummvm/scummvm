@@ -26,8 +26,10 @@
 // Sheep SysFuncs related to querying or manipulating the scene or
 // coordinating multiple scene objects.
 //
-#pragma once
-#include "SheepSysFunc.h"
+#ifndef GK3_ENGINE_SHEEP_API_SHEEPAPI_SCENE_H
+#define GK3_ENGINE_SHEEP_API_SHEEPAPI_SCENE_H
+
+#include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
 shpvoid ReEnter(); // DEV, WAIT
 shpvoid CallSceneFunction(const std::string& parameter); // WAIT
@@ -122,3 +124,5 @@ shpvoid HideInset();
 
 shpvoid ShowPlate(const std::string& plateName);
 shpvoid HidePlate(const std::string& plateName);
+
+#endif

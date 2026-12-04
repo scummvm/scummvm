@@ -23,7 +23,7 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Frustum.h"
+#include "gk3/Engine/Primitives/Frustum.h"
 
 #include "Matrix4.h"
 

@@ -46,17 +46,19 @@
 //
 // 7) Asset unloading via scope: each asset stores a scope (Global, Scene, etc). Assets can be unloaded by scope at any time.
 //
-#pragma once
+#ifndef GK3_ENGINE_ASSETS_ASSETMANAGER_H
+#define GK3_ENGINE_ASSETS_ASSETMANAGER_H
+
 #include <initializer_list>
 #include <string>
 #include <vector>
 
-#include "Asset.h"
-#include "AssetCache.h"
-#include "AssetNameResolver.h"
-#include "FileSystem.h"
+#include "gk3/Engine/Assets/Asset.h"
+#include "gk3/Engine/Assets/AssetCache.h"
+#include "gk3/Engine/Assets/AssetNameResolver.h"
+#include "gk3/Engine/Platform/FileSystem.h"
 #include "IAssetArchive.h"
-#include "StringUtil.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 // Helper struct used when extracting an asset.
 struct AssetExtractData
@@ -254,3 +256,5 @@ inline T* AssetManager::LoadAssetInternal(const std::string& name, AssetScope sc
     asset->Load(assetData);
     return asset;
 }
+
+#endif

@@ -25,7 +25,9 @@
 
 // Helps determine what Data directories are available and which one should be used to run the game.
 //
-#pragma once
+#ifndef GK3_GK3_DATAHELPER_H
+#define GK3_GK3_DATAHELPER_H
+
 #include <string>
 
 struct DataDirectory
@@ -44,3 +46,5 @@ namespace DataHelper
 {
     bool GetDataDirectoryToUse(DataDirectory& dataDirectory);
 }
+
+#endif

@@ -23,20 +23,20 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "UIScrollRect.h"
+#include "gk3/Engine/UI/UIScrollRect.h"
 
-#include "AssetManager.h"
-#include "Texture.h"
-#include "UIButton.h"
-#include "UIImage.h"
-#include "UINineSlice.h"
-#include "UISlider.h"
-#include "UIUtil.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Rendering/Texture.h"
+#include "gk3/Engine/UI/UIButton.h"
+#include "gk3/Engine/UI/UIImage.h"
+#include "gk3/Engine/UI/UINineSlice.h"
+#include "gk3/Engine/UI/UISlider.h"
+#include "gk3/Engine/UI/UIUtil.h"
 
 //#define DEBUG_VISUALIZE_CONTENT_CALCS
 
 #if defined(DEBUG_VISUALIZE_CONTENT_CALCS)
-#include "Debug.h"
+#include "gk3/Engine/Debug.h"
 #endif
 
 UIScrollRect::UIScrollRect(Actor* parent) : Actor("ScrollRect", TransformType::RectTransform)

@@ -23,21 +23,21 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SidneyAnalyze.h"
+#include "gk3/GK3/UI/Sidney/Analyze/SidneyAnalyze.h"
 
-#include "ActionManager.h"
-#include "Actor.h"
-#include "AssetManager.h"
-#include "Font.h"
-#include "GameProgress.h"
-#include "SidneyAnagramParser.h"
-#include "SidneyFiles.h"
-#include "SidneyTranslate.h"
-#include "SidneyUtil.h"
-#include "UIImage.h"
-#include "UILabel.h"
-#include "UINineSlice.h"
-#include "UIUtil.h"
+#include "gk3/GK3/Actions/ActionManager.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/UI/Font.h"
+#include "gk3/GK3/GameProgress.h"
+#include "gk3/GK3/UI/Sidney/Components/SidneyAnagramParser.h"
+#include "gk3/GK3/UI/Sidney/SidneyFiles.h"
+#include "gk3/GK3/UI/Sidney/SidneyTranslate.h"
+#include "gk3/GK3/UI/Sidney/Components/SidneyUtil.h"
+#include "gk3/Engine/UI/UIImage.h"
+#include "gk3/Engine/UI/UILabel.h"
+#include "gk3/Engine/UI/UINineSlice.h"
+#include "gk3/Engine/UI/UIUtil.h"
 
 void SidneyAnalyze::AnalyzeText_Init()
 {

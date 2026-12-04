@@ -26,12 +26,14 @@
 // A submesh represents a single piece of renderable geometry.
 // For the most part, it is a wrapper around a VertexArray, with some extra functionality (raycasting, data querying, etc).
 //
-#pragma once
+#ifndef GK3_ENGINE_RENDERING_SUBMESH_H
+#define GK3_ENGINE_RENDERING_SUBMESH_H
+
 #include <string>
 
-#include "Color32.h"
+#include "gk3/Engine/Rendering/Color32.h"
 #include "Vector3.h"
-#include "VertexArray.h"
+#include "gk3/Engine/Rendering/VertexArray.h"
 
 class Ray;
 
@@ -113,3 +115,5 @@ private:
     // A color/tint applied to the entire submesh.
     Color32 mColor = Color32::White;
 };
+
+#endif

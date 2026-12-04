@@ -29,14 +29,16 @@
 // The code here deals with the internal mechanisms of cataloguing and storing SysFuncs.
 // The actual various SysFuncs themselves are implemented in the Sheep API.
 //
-#pragma once
+#ifndef GK3_ENGINE_SHEEP_MACHINE_SHEEPSYSFUNC_H
+#define GK3_ENGINE_SHEEP_MACHINE_SHEEPSYSFUNC_H
+
 #include <functional>
 #include <map>
 #include <string>
 #include <vector>
 #include <unordered_map>
 
-#include "Value.h"
+#include "gk3/Engine/Util/Value.h"
 
 // Bare minimum data to uniquely identify a SysFunc signature in a SheepScript.
 // Called an Import b/c we are sort of "importing" the function for use in a SheepScript.
@@ -215,3 +217,5 @@ std::function<void()> AddWait();
             AddSysFunc(#name, ret##_TYPE, { t1##_TYPE, t2##_TYPE, t3##_TYPE, t4##_TYPE, t5##_TYPE }, waitable, dev); \
         }                                                   			\
     } name##_instance
+
+#endif

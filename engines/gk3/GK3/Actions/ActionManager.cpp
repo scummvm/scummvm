@@ -23,24 +23,24 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "ActionManager.h"
+#include "gk3/GK3/Actions/ActionManager.h"
 
 #include <cassert>
 
-#include "ActionBar.h"
-#include "AssetManager.h"
-#include "DialogueManager.h"
-#include "GameProgress.h"
-#include "GameCamera.h"
-#include "GEngine.h"
-#include "GK3UI.h"
+#include "gk3/GK3/Actions/ActionBar.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/GK3/Actors/DialogueManager.h"
+#include "gk3/GK3/GameProgress.h"
+#include "gk3/GK3/GameCamera.h"
+#include "gk3/Engine/GEngine.h"
+#include "gk3/GK3/UI/GK3UI.h"
 #include "Profiler.h"
-#include "ReportManager.h"
-#include "SceneManager.h"
-#include "SheepManager.h"
-#include "StringUtil.h"
-#include "Timeblock.h"
-#include "VerbManager.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/GK3/Scene/SceneManager.h"
+#include "gk3/Engine/Sheep/SheepManager.h"
+#include "gk3/Engine/Util/StringUtil.h"
+#include "gk3/GK3/Timeblock.h"
+#include "gk3/GK3/Actions/VerbManager.h"
 
 namespace
 {

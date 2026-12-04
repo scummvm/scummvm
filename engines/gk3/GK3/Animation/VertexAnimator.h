@@ -25,12 +25,14 @@
 
 // A component that can play vertex animations on an actor.
 //
-#pragma once
-#include "Component.h"
+#ifndef GK3_GK3_ANIMATION_VERTEXANIMATOR_H
+#define GK3_GK3_ANIMATION_VERTEXANIMATOR_H
+
+#include "gk3/Engine/ObjectModel/Component.h"
 
 #include <functional>
 
-#include "Heading.h"
+#include "gk3/GK3/Heading.h"
 #include "Profiler.h" // For Stopwatch
 #include "Vector3.h"
 
@@ -106,3 +108,5 @@ private:
     void TakeSample(VertexAnimation* animation, int frame);
     void TakeSample(VertexAnimation* animation, float time);
 };
+
+#endif

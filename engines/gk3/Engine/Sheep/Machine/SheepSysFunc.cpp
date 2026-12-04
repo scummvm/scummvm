@@ -23,12 +23,12 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SheepSysFunc.h"
+#include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
 #include <iostream>
 
-#include "SheepManager.h"
-#include "StringUtil.h"
+#include "gk3/Engine/Sheep/SheepManager.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 SysFuncs& GetSysFuncs()
 {

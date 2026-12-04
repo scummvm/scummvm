@@ -26,13 +26,15 @@
 // UI that shows options during gameplay.
 // Appears on right-click and shows buttons for inventory, options, quit, etc.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_GK3_UI_OPTIONBAR_H
+#define GK3_GK3_UI_OPTIONBAR_H
+
+#include "gk3/Engine/ObjectModel/Actor.h"
 
 #include <string>
 #include <unordered_map>
 
-#include "IniReader.h"
+#include "gk3/Engine/IO/Ini/IniReader.h"
 
 class RectTransform;
 class UIButton;
@@ -143,3 +145,5 @@ private:
 
     void OnGameOptionsButtonPressed(UIButton* button);
 };
+
+#endif

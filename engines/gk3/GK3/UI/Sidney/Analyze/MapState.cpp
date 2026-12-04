@@ -23,21 +23,21 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "MapState.h"
+#include "gk3/GK3/UI/Sidney/Analyze/MapState.h"
 
-#include "ActionManager.h"
-#include "AssetManager.h"
-#include "Cursor.h"
-#include "CursorManager.h"
-#include "GameProgress.h"
-#include "InputManager.h"
+#include "gk3/GK3/Actions/ActionManager.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/UI/Cursor.h"
+#include "gk3/Engine/UI/CursorManager.h"
+#include "gk3/GK3/GameProgress.h"
+#include "gk3/Engine/Input/InputManager.h"
 #include "LineSegment.h"
-#include "SidneyUtil.h"
-#include "UICircles.h"
-#include "UIGrids.h"
-#include "UIHexagrams.h"
-#include "UIImage.h"
-#include "UIRectangles.h"
+#include "gk3/GK3/UI/Sidney/Components/SidneyUtil.h"
+#include "gk3/Engine/UI/Shapes/UICircles.h"
+#include "gk3/Engine/UI/Shapes/UIGrids.h"
+#include "gk3/Engine/UI/Shapes/UIHexagrams.h"
+#include "gk3/Engine/UI/UIImage.h"
+#include "gk3/Engine/UI/Shapes/UIRectangles.h"
 
 namespace
 {

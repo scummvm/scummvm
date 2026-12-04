@@ -25,10 +25,12 @@
 
 // Shows when you finish the game. Says "THE END" and exits to the desktop after some time.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_GK3_UI_FINISHEDSCREEN_H
+#define GK3_GK3_UI_FINISHEDSCREEN_H
 
-#include "WaitForNoInput.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+
+#include "gk3/Engine/Input/WaitForNoInput.h"
 
 class UICanvas;
 class UIImage;
@@ -55,3 +57,5 @@ private:
 
     void RefreshUIScaling();
 };
+
+#endif

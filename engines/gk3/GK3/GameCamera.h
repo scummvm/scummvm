@@ -28,8 +28,10 @@
 // Because GK3 is technically a "3rd person" game and the player directly controls the camera,
 // you can probably consider this to be the "player actor" or "player controller". So, most user inputs are checked here.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_GK3_GAMECAMERA_H
+#define GK3_GK3_GAMECAMERA_H
+
+#include "gk3/Engine/ObjectModel/Actor.h"
 
 #include <functional>
 #include <vector>
@@ -212,3 +214,5 @@ private:
 
     Vector3 ResolveCollisions(const Vector3& startPosition, const Vector3& moveOffset);
 };
+
+#endif

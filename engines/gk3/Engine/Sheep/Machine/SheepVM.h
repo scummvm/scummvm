@@ -25,16 +25,18 @@
 
 // A virtual machine for executing Sheep bytecode.
 //
-#pragma once
+#ifndef GK3_ENGINE_SHEEP_MACHINE_SHEEPVM_H
+#define GK3_ENGINE_SHEEP_MACHINE_SHEEPVM_H
+
 #include <functional>
 #include <string>
 #include <vector>
 #include <iostream>
 
 #include "Profiler.h"
-#include "SheepThread.h"
-#include "SheepValue.h"
-#include "Value.h"
+#include "gk3/Engine/Sheep/Machine/SheepThread.h"
+#include "gk3/Engine/Sheep/Machine/SheepValue.h"
+#include "gk3/Engine/Util/Value.h"
 
 class PersistState;
 class SheepScript;
@@ -191,3 +193,5 @@ private:
     SheepThread* StartExecution(SheepInstance* instance, int bytecodeOffset, const std::string& functionName, std::function<void()> finishCallback, const std::string& tag);
     void ContinueExecution(SheepThread* thread);
 };
+
+#endif

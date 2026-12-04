@@ -23,9 +23,9 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "TextEncode.h"
+#include "gk3/Engine/Util/TextEncoding/TextEncode.h"
 
-#include "Platform.h"
+#include "gk3/Engine/Platform/Platform.h"
 
 #if defined(PLATFORM_WINDOWS)
 #include <Windows.h>

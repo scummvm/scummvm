@@ -25,7 +25,9 @@
 
 // Loading, managing, and choosing which cursors to use.
 //
-#pragma once
+#ifndef GK3_ENGINE_UI_CURSORMANAGER_H
+#define GK3_ENGINE_UI_CURSORMANAGER_H
+
 
 class Cursor;
 
@@ -68,3 +70,5 @@ private:
 };
 
 extern CursorManager gCursorManager;
+
+#endif

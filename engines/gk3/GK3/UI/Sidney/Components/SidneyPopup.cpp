@@ -23,20 +23,20 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SidneyPopup.h"
+#include "gk3/GK3/UI/Sidney/Components/SidneyPopup.h"
 
-#include "AssetManager.h"
-#include "Font.h"
-#include "InputManager.h"
-#include "RectTransform.h"
-#include "SidneyButton.h"
-#include "SidneyUtil.h"
-#include "Texture.h"
-#include "UIButton.h"
-#include "UIImage.h"
-#include "UINineSlice.h"
-#include "UITextInput.h"
-#include "UIUtil.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/UI/Font.h"
+#include "gk3/Engine/Input/InputManager.h"
+#include "gk3/Engine/ObjectModel/RectTransform.h"
+#include "gk3/GK3/UI/Sidney/Components/SidneyButton.h"
+#include "gk3/GK3/UI/Sidney/Components/SidneyUtil.h"
+#include "gk3/Engine/Rendering/Texture.h"
+#include "gk3/Engine/UI/UIButton.h"
+#include "gk3/Engine/UI/UIImage.h"
+#include "gk3/Engine/UI/UINineSlice.h"
+#include "gk3/Engine/UI/UITextInput.h"
+#include "gk3/Engine/UI/UIUtil.h"
 
 SidneyPopup::SidneyPopup(Actor* parent) : Actor("Sidney Popup", TransformType::RectTransform)
 {

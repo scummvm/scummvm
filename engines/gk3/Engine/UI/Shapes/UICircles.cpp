@@ -23,10 +23,10 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "UICircles.h"
+#include "gk3/Engine/UI/Shapes/UICircles.h"
 
-#include "Mesh.h"
-#include "UILines.h"
+#include "gk3/Engine/Rendering/Mesh.h"
+#include "gk3/Engine/UI/Shapes/UILines.h"
 
 TYPEINFO_INIT(UICircles, UIShapes<Circle>, 17)
 {

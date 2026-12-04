@@ -33,10 +33,12 @@
 // 1) If we know ahead of time how many lines of text we will display, line y-pos calculations can be a lot more efficient.
 // 2) Instead of splitting text using \n, we can just detect it and go to a new line as we parse the text.
 //
-#pragma once
+#ifndef GK3_ENGINE_UI_TEXTLAYOUT_H
+#define GK3_ENGINE_UI_TEXTLAYOUT_H
+
 #include <vector>
 
-#include "Rect.h"
+#include "gk3/Engine/Primitives/Rect.h"
 #include "Vector2.h"
 
 class Font;
@@ -130,3 +132,5 @@ private:
     // The position that the next char would go, if we had one.
     Vector2 mNextCharPos;
 };
+
+#endif

@@ -25,8 +25,10 @@
 
 // A dropdown allows you to select a text option from a list of choices.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_ENGINE_UI_UIDROPDOWN_H
+#define GK3_ENGINE_UI_UIDROPDOWN_H
+
+#include "gk3/Engine/ObjectModel/Actor.h"
 
 #include <functional>
 #include <string>
@@ -109,3 +111,5 @@ private:
     void OnScrollbarDownArrowPressed();
     void OnScrollbarValueChanged(float value);
 };
+
+#endif

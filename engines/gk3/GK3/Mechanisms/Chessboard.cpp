@@ -23,21 +23,21 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Chessboard.h"
+#include "gk3/GK3/Mechanisms/Chessboard.h"
 
-#include "ActionManager.h"
-#include "Animation.h"
-#include "Animator.h"
-#include "AssetManager.h"
-#include "Audio.h"
-#include "GameCamera.h"
-#include "GameProgress.h"
-#include "GKActor.h"
-#include "GKObject.h"
-#include "InputManager.h"
-#include "SceneManager.h"
-#include "Texture.h"
-#include "Timers.h"
+#include "gk3/GK3/Actions/ActionManager.h"
+#include "gk3/GK3/Animation/Animation.h"
+#include "gk3/GK3/Animation/Animator.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Audio/Audio.h"
+#include "gk3/GK3/GameCamera.h"
+#include "gk3/GK3/GameProgress.h"
+#include "gk3/GK3/Actors/GKActor.h"
+#include "gk3/GK3/GKObject.h"
+#include "gk3/Engine/Input/InputManager.h"
+#include "gk3/GK3/Scene/SceneManager.h"
+#include "gk3/Engine/Rendering/Texture.h"
+#include "gk3/Engine/Util/Timers.h"
 
 Chessboard::Chessboard() : Actor("Chessboard")
 {

@@ -23,16 +23,16 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SidneyAnalyze.h"
+#include "gk3/GK3/UI/Sidney/Analyze/SidneyAnalyze.h"
 
-#include "Sidney.h"
-#include "SidneyButton.h"
-#include "SidneyFakeInputPopup.h"
-#include "SidneyFiles.h"
-#include "SidneyPopup.h"
-#include "SidneyUtil.h"
-#include "UIButton.h"
-#include "UIImage.h"
+#include "gk3/GK3/UI/Sidney/Sidney.h"
+#include "gk3/GK3/UI/Sidney/Components/SidneyButton.h"
+#include "gk3/GK3/UI/Sidney/Components/SidneyFakeInputPopup.h"
+#include "gk3/GK3/UI/Sidney/SidneyFiles.h"
+#include "gk3/GK3/UI/Sidney/Components/SidneyPopup.h"
+#include "gk3/GK3/UI/Sidney/Components/SidneyUtil.h"
+#include "gk3/Engine/UI/UIButton.h"
+#include "gk3/Engine/UI/UIImage.h"
 
 void SidneyAnalyze::Init(Sidney* sidney, SidneyFiles* sidneyFiles, SidneyTranslate* sidneyTranslate)
 {

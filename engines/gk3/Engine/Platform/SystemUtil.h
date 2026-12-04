@@ -25,18 +25,20 @@
 
 // Some cross-platform helper functions for querying the system.
 //
-#pragma once
+#ifndef GK3_ENGINE_PLATFORM_SYSTEMUTIL_H
+#define GK3_ENGINE_PLATFORM_SYSTEMUTIL_H
+
 #include <climits>
 #include <ctime>
 #include <string>
 
-#include "Log.h"
-#include "Platform.h"
+#include "gk3/Engine/Util/Log.h"
+#include "gk3/Engine/Platform/Platform.h"
 
 #if defined(PLATFORM_WINDOWS)
 #include <Windows.h>
 #include <lmcons.h> // for ULEN define
-#include "TextEncode.h"
+#include "gk3/Engine/Util/TextEncoding/TextEncode.h"
 #endif
 
 #if defined(HAVE_UNISTD_H)
@@ -166,3 +168,5 @@ namespace SystemUtil
         #endif
     }
 }
+
+#endif

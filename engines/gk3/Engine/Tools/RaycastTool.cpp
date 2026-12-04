@@ -23,14 +23,14 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "RaycastTool.h"
+#include "gk3/Engine/Tools/RaycastTool.h"
 
 #include <cstdio>
 #include <imgui.h>
 #include <vector>
 
-#include "Actor.h"
-#include "Collisions.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/Primitives/Collisions.h"
 #include "Queue.h"
 
 namespace

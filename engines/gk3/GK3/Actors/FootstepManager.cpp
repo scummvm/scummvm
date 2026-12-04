@@ -23,14 +23,14 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "FootstepManager.h"
+#include "gk3/GK3/Actors/FootstepManager.h"
 
-#include "AssetManager.h"
-#include "Audio.h"
-#include "IniReader.h"
-#include "Loader.h"
-#include "Random.h"
-#include "TextAsset.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Audio/Audio.h"
+#include "gk3/Engine/IO/Ini/IniReader.h"
+#include "gk3/Engine/Util/Loader.h"
+#include "gk3/Engine/Math/Random.h"
+#include "gk3/Engine/Assets/TextAsset.h"
 
 FootstepManager gFootstepManager;
 

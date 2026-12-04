@@ -28,12 +28,14 @@
 //
 // Also contains some data shared by all Submeshes.
 //
-#pragma once
+#ifndef GK3_ENGINE_RENDERING_MESH_H
+#define GK3_ENGINE_RENDERING_MESH_H
+
 #include <vector>
 
 #include "AABB.h"
 #include "Matrix4.h"
-#include "Submesh.h"
+#include "gk3/Engine/Rendering/Submesh.h"
 #include "Vector2.h"
 
 class Ray;
@@ -75,3 +77,5 @@ private:
     // An AABB for the mesh, in its own local space.
     AABB mAABB;
 };
+
+#endif

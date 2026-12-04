@@ -23,16 +23,16 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "UICanvas.h"
+#include "gk3/Engine/UI/UICanvas.h"
 
-#include "Actor.h"
-#include "GAPI.h"
-#include "GKPrefs.h"
-#include "InputManager.h"
-#include "Rect.h"
-#include "UIUtil.h"
-#include "UIWidget.h"
-#include "Window.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/Rendering/Graphics/GAPI.h"
+#include "gk3/GK3/GKPrefs.h"
+#include "gk3/Engine/Input/InputManager.h"
+#include "gk3/Engine/Primitives/Rect.h"
+#include "gk3/Engine/UI/UIUtil.h"
+#include "gk3/Engine/UI/UIWidget.h"
+#include "gk3/Engine/Rendering/Window.h"
 
 std::vector<UICanvas*> UICanvas::sCanvases;
 UIWidget* UICanvas::sMouseOverWidget = nullptr;

@@ -23,11 +23,11 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Mesh.h"
+#include "gk3/Engine/Rendering/Mesh.h"
 
 #include <cassert>
 
-#include "Collisions.h"
+#include "gk3/Engine/Primitives/Collisions.h"
 
 Mesh::~Mesh()
 {

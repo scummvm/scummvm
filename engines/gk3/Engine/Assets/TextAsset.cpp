@@ -23,7 +23,7 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "TextAsset.h"
+#include "gk3/Engine/Assets/TextAsset.h"
 
 TYPEINFO_INIT(TextAsset, Asset, GENERATE_TYPE_ID)
 {

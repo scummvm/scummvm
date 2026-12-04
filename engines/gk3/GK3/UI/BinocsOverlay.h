@@ -26,15 +26,17 @@
 // A UI overlay that mimics looking through binoculars.
 // At certain points in the game, this allows you to "zoom in" on far away scenes to see what other characters are up to.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_GK3_UI_BINOCSOVERLAY_H
+#define GK3_GK3_UI_BINOCSOVERLAY_H
+
+#include "gk3/Engine/ObjectModel/Actor.h"
 
 #include <string>
 
-#include "LayerManager.h"
-#include "Rect.h"
-#include "SheepThread.h"
-#include "StringUtil.h"
+#include "gk3/GK3/Layers/LayerManager.h"
+#include "gk3/Engine/Primitives/Rect.h"
+#include "gk3/Engine/Sheep/Machine/SheepThread.h"
+#include "gk3/Engine/Util/StringUtil.h"
 #include "Vector2.h"
 #include "Vector3.h"
 
@@ -191,3 +193,5 @@ private:
 
     void RefreshUIScaling();
 };
+
+#endif

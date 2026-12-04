@@ -23,9 +23,9 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Ini.h"
+#include "gk3/Engine/IO/Ini/Ini.h"
 
-#include "StringUtil.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 float IniKeyValue::GetValueAsFloat() const
 {

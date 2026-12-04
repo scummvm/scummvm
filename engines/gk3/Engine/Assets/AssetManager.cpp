@@ -23,16 +23,16 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "AssetManager.h"
+#include "gk3/Engine/Assets/AssetManager.h"
 
 #include <algorithm> // std::sort
 #include <cstring>
 #include <fstream>
 #include <string>
 
-#include "BarnFile.h"
-#include "ReportManager.h"
-#include "StringUtil.h"
+#include "gk3/Engine/Assets/BarnFile.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 AssetManager gAssetManager;
 

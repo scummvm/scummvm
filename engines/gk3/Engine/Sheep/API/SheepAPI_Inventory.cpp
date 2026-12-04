@@ -23,12 +23,12 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SheepAPI_Inventory.h"
+#include "gk3/Engine/Sheep/API/SheepAPI_Inventory.h"
 
-#include "InventoryManager.h"
-#include "ReportManager.h"
-#include "Scene.h"
-#include "StringUtil.h"
+#include "gk3/GK3/InventoryManager.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/GK3/Scene/Scene.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 using namespace std;
 

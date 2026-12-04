@@ -23,9 +23,9 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SceneTransitioner.h"
+#include "gk3/GK3/UI/SceneTransitioner.h"
 
-#include "UIUtil.h"
+#include "gk3/Engine/UI/UIUtil.h"
 
 SceneTransitioner::SceneTransitioner() : Actor(TransformType::RectTransform)
 {

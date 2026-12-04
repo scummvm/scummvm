@@ -23,17 +23,17 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "CharacterManager.h"
+#include "gk3/GK3/Actors/CharacterManager.h"
 
-#include "Animation.h"
-#include "AssetManager.h"
-#include "IniReader.h"
-#include "Loader.h"
+#include "gk3/GK3/Animation/Animation.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/IO/Ini/IniReader.h"
+#include "gk3/Engine/Util/Loader.h"
 #include "Profiler.h"
-#include "Renderer.h"
-#include "ReportManager.h"
-#include "TextAsset.h"
-#include "Texture.h"
+#include "gk3/Engine/Rendering/Renderer.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/Engine/Assets/TextAsset.h"
+#include "gk3/Engine/Rendering/Texture.h"
 
 CharacterManager gCharacterManager;
 

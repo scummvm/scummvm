@@ -26,9 +26,11 @@
 // Manager for compiling and executing sheep scripts.
 // Handles complexities of async callbacks, waiting, multithreading, etc.
 //
-#pragma once
-#include "SheepCompiler.h"
-#include "SheepVM.h"
+#ifndef GK3_ENGINE_SHEEP_SHEEPMANAGER_H
+#define GK3_ENGINE_SHEEP_SHEEPMANAGER_H
+
+#include "gk3/Engine/Sheep/Compiler/SheepCompiler.h"
+#include "gk3/Engine/Sheep/Machine/SheepVM.h"
 
 class PersistState;
 
@@ -68,3 +70,5 @@ private:
 };
 
 extern SheepManager gSheepManager;
+
+#endif

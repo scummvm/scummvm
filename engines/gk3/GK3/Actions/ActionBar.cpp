@@ -23,18 +23,18 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "ActionBar.h"
+#include "gk3/GK3/Actions/ActionBar.h"
 
 #include <algorithm>
 
-#include "GK3UI.h"
-#include "InputManager.h"
-#include "InventoryManager.h"
-#include "StringUtil.h"
-#include "UIButton.h"
-#include "UIUtil.h"
-#include "VerbManager.h"
-#include "Window.h"
+#include "gk3/GK3/UI/GK3UI.h"
+#include "gk3/Engine/Input/InputManager.h"
+#include "gk3/GK3/InventoryManager.h"
+#include "gk3/Engine/Util/StringUtil.h"
+#include "gk3/Engine/UI/UIButton.h"
+#include "gk3/Engine/UI/UIUtil.h"
+#include "gk3/GK3/Actions/VerbManager.h"
+#include "gk3/Engine/Rendering/Window.h"
 
 namespace
 {

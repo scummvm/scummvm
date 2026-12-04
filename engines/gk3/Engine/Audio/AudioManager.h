@@ -25,7 +25,9 @@
 
 // Handles playback of all types of audio.
 //
-#pragma once
+#ifndef GK3_ENGINE_AUDIO_AUDIOMANAGER_H
+#define GK3_ENGINE_AUDIO_AUDIOMANAGER_H
+
 #include <cstdint>
 #include <functional>
 #include <unordered_map>
@@ -33,8 +35,8 @@
 
 #include <fmod.hpp>
 
-#include "Fader.h"
-#include "PlayingSoundHandle.h"
+#include "gk3/Engine/Audio/Fader.h"
+#include "gk3/Engine/Audio/PlayingSoundHandle.h"
 #include "Vector3.h"
 
 class Audio;
@@ -178,3 +180,5 @@ private:
 };
 
 extern AudioManager gAudioManager;
+
+#endif

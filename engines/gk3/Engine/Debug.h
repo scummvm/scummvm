@@ -25,11 +25,13 @@
 
 // Provides some functions for debugging and visualizing constructs in 3D space.
 //
-#pragma once
+#ifndef GK3_ENGINE_DEBUG_H
+#define GK3_ENGINE_DEBUG_H
+
 #include <list>
 
-#include "Color32.h"
-#include "FlagSet.h"
+#include "gk3/Engine/Rendering/Color32.h"
+#include "gk3/Engine/Util/FlagSet.h"
 #include "Matrix4.h"
 
 class AABB;
@@ -104,3 +106,5 @@ private:
     static bool sRenderSubmeshLocalAxes;
     static bool sRenderRectTransformRects;
 };
+
+#endif

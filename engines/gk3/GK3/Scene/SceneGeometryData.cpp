@@ -23,11 +23,11 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SceneGeometryData.h"
+#include "gk3/GK3/Scene/SceneGeometryData.h"
 
-#include "AssetManager.h"
-#include "BSP.h"
-#include "BSPLightmap.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Rendering/BSP.h"
+#include "gk3/Engine/Rendering/BSPLightmap.h"
 
 void SceneGeometryData::Load(const std::string& sceneAssetName)
 {

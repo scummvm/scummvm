@@ -25,13 +25,15 @@
 
 // A popup in the Sidney UI. Supports many popup variations.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_GK3_UI_SIDNEY_COMPONENTS_SIDNEYPOPUP_H
+#define GK3_GK3_UI_SIDNEY_COMPONENTS_SIDNEYPOPUP_H
+
+#include "gk3/Engine/ObjectModel/Actor.h"
 
 #include <functional>
 #include <string>
 
-#include "UILabel.h"
+#include "gk3/Engine/UI/UILabel.h"
 
 class SidneyButton;
 class Texture;
@@ -92,3 +94,5 @@ private:
     // A callback for when the text input is submitted.
     std::function<void(const std::string&)> mTextInputSubmitCallback = nullptr;
 };
+
+#endif

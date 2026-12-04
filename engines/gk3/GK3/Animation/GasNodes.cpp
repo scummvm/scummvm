@@ -23,14 +23,14 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "GasNodes.h"
+#include "gk3/GK3/Animation/GasNodes.h"
 
-#include "Animator.h"
-#include "GasPlayer.h"
-#include "GKActor.h"
-#include "LocationManager.h"
-#include "Random.h"
-#include "SceneManager.h"
+#include "gk3/GK3/Animation/Animator.h"
+#include "gk3/GK3/Animation/GasPlayer.h"
+#include "gk3/GK3/Actors/GKActor.h"
+#include "gk3/GK3/LocationManager.h"
+#include "gk3/Engine/Math/Random.h"
+#include "gk3/GK3/Scene/SceneManager.h"
 
 float AnimGasNode::Execute(GasPlayer* player)
 {

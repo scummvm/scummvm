@@ -23,23 +23,23 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SidneyTranslate.h"
+#include "gk3/GK3/UI/Sidney/SidneyTranslate.h"
 
-#include "ActionManager.h"
-#include "Actor.h"
-#include "Font.h"
-#include "GameProgress.h"
-#include "Scene.h"
-#include "SidneyButton.h"
-#include "SidneyFiles.h"
-#include "SidneyPopup.h"
-#include "SidneyUtil.h"
-#include "Texture.h"
-#include "UICanvas.h"
-#include "UIImage.h"
-#include "UINineSlice.h"
-#include "UIScrollRect.h"
-#include "UIUtil.h"
+#include "gk3/GK3/Actions/ActionManager.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/UI/Font.h"
+#include "gk3/GK3/GameProgress.h"
+#include "gk3/GK3/Scene/Scene.h"
+#include "gk3/GK3/UI/Sidney/Components/SidneyButton.h"
+#include "gk3/GK3/UI/Sidney/SidneyFiles.h"
+#include "gk3/GK3/UI/Sidney/Components/SidneyPopup.h"
+#include "gk3/GK3/UI/Sidney/Components/SidneyUtil.h"
+#include "gk3/Engine/Rendering/Texture.h"
+#include "gk3/Engine/UI/UICanvas.h"
+#include "gk3/Engine/UI/UIImage.h"
+#include "gk3/Engine/UI/UINineSlice.h"
+#include "gk3/Engine/UI/UIScrollRect.h"
+#include "gk3/Engine/UI/UIUtil.h"
 
 void SidneyTranslate::Init(Actor* parent, SidneyFiles* sidneyFiles)
 {

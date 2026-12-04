@@ -26,10 +26,12 @@
 // The "main" engine class. This is created by main() and handles
 // init, running the game loop, shutdown, and some coordination between systems.
 //
-#pragma once
+#ifndef GK3_ENGINE_GENGINE_H
+#define GK3_ENGINE_GENGINE_H
+
 #include <cstdint>
 
-#include "Timers.h"
+#include "gk3/Engine/Util/Timers.h"
 
 class PersistState;
 
@@ -102,3 +104,5 @@ private:
     void Update();
     void GenerateOutputs();
 };
+
+#endif

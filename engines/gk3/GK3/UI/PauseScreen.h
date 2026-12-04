@@ -25,10 +25,12 @@
 
 // This screen just displays a "Paused" graphic, and pauses the underlying scene.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_GK3_UI_PAUSESCREEN_H
+#define GK3_GK3_UI_PAUSESCREEN_H
 
-#include "LayerManager.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+
+#include "gk3/GK3/Layers/LayerManager.h"
 
 class PauseScreen : public Actor
 {
@@ -48,3 +50,5 @@ private:
     // This is a very short timer, just to avoid dismissing the screen on the same frame you show it.
     float mInputDelayTimer = 0.0f;
 };
+
+#endif

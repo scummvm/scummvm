@@ -23,14 +23,14 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Sequence.h"
+#include "gk3/GK3/Animation/Sequence.h"
 
 #include <string>
 
-#include "AssetManager.h"
-#include "IniReader.h"
-#include "StringUtil.h"
-#include "Texture.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/IO/Ini/IniReader.h"
+#include "gk3/Engine/Util/StringUtil.h"
+#include "gk3/Engine/Rendering/Texture.h"
 
 TYPEINFO_INIT(Sequence, Asset, GENERATE_TYPE_ID)
 {

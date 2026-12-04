@@ -25,10 +25,12 @@
 
 // This popup asks you if you're sure you want to quit the game.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_GK3_UI_QUITPOPUP_H
+#define GK3_GK3_UI_QUITPOPUP_H
 
-#include "LayerManager.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+
+#include "gk3/GK3/Layers/LayerManager.h"
 
 class UIButton;
 
@@ -50,3 +52,5 @@ private:
     UIButton* mYesButton = nullptr;
     UIButton* mNoButton = nullptr;
 };
+
+#endif

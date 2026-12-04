@@ -23,7 +23,7 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Sphere.h"
+#include "gk3/Engine/Primitives/Sphere.h"
 
 Sphere::Sphere(const Vector3& center, float radius) :
     center(center),

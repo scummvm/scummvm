@@ -23,7 +23,7 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "RenderTransforms.h"
+#include "gk3/Engine/Rendering/RenderTransforms.h"
 
 Matrix4 RenderTransforms::MakeLookAt(const Vector3& eye, const Vector3& lookAt, const Vector3& up)
 {

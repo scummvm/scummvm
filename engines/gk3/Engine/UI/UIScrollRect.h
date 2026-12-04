@@ -28,10 +28,12 @@
 //
 // Note that this DOES NOT provide masking currently. Place inside a dedicated UICanvas for that.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_ENGINE_UI_UISCROLLRECT_H
+#define GK3_ENGINE_UI_UISCROLLRECT_H
 
-#include "RectTransform.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+
+#include "gk3/Engine/ObjectModel/RectTransform.h"
 
 class UISlider;
 
@@ -81,3 +83,5 @@ private:
     void OnDownButtonPressed();
     void OnSliderValueChanged(float value);
 };
+
+#endif

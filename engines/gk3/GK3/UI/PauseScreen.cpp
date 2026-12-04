@@ -23,13 +23,13 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "PauseScreen.h"
+#include "gk3/GK3/UI/PauseScreen.h"
 
-#include "AssetManager.h"
-#include "InputManager.h"
-#include "Texture.h"
-#include "UIImage.h"
-#include "UIUtil.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Input/InputManager.h"
+#include "gk3/Engine/Rendering/Texture.h"
+#include "gk3/Engine/UI/UIImage.h"
+#include "gk3/Engine/UI/UIUtil.h"
 
 PauseScreen::PauseScreen() : Actor("PauseScreen", TransformType::RectTransform),
     mLayer("PauseLayer")

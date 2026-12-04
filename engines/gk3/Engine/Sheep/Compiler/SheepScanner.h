@@ -29,13 +29,15 @@
 //
 //  Created by Clark Kromenaker on 7/23/17.
 //
-#pragma once
+#ifndef GK3_ENGINE_SHEEP_COMPILER_SHEEPSCANNER_H
+#define GK3_ENGINE_SHEEP_COMPILER_SHEEPSCANNER_H
+
 
 #if !defined(yyFlexLexerOnce)
 #include <FlexLexer.h>
 #endif
 
-#include "sheep.tab.hh"
+#include "gk3/Engine/Sheep/Compiler/sheep.tab.h"
 #include "location.hh"
 
 class SheepScanner : public yyFlexLexer
@@ -53,3 +55,5 @@ private:
     Sheep::Parser::semantic_type *yylval = nullptr;
     Sheep::Parser::location_type loc;
 };
+
+#endif

@@ -30,11 +30,13 @@
 // When a frame is executed, all associated animation nodes are executed.
 // Each node can do something such as: play a vertex animation, trigger SFX, change face textures, lip sync, etc.
 //
-#pragma once
+#ifndef GK3_GK3_ANIMATION_ANIMATIONNODES_H
+#define GK3_GK3_ANIMATION_ANIMATIONNODES_H
+
 #include <string>
 
-#include "FaceController.h"
-#include "StringUtil.h"
+#include "gk3/GK3/Actors/FaceController.h"
+#include "gk3/Engine/Util/StringUtil.h"
 #include "Vector3.h"
 
 class Animation;
@@ -331,3 +333,5 @@ struct DialogueAnimNode : public AnimNode
     void Play(AnimationState* animState) override;
     void Sample(int frame) override;
 };
+
+#endif

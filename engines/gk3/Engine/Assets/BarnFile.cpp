@@ -23,7 +23,7 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "BarnFile.h"
+#include "gk3/Engine/Assets/BarnFile.h"
 
 #include <fstream>
 #include <iostream>
@@ -32,7 +32,7 @@
 #include "minilzo.h"
 #include "zlib.h"
 
-#include "ReportManager.h"
+#include "gk3/Engine/Reports/ReportManager.h"
 
 #define LOG_BARN(x, ...) gReportManager.Logf("BarnFileMgr", x, ##__VA_ARGS__)
 

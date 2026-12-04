@@ -23,12 +23,12 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Camera.h"
+#include "gk3/Engine/Rendering/Camera.h"
 
-#include "Actor.h"
-#include "Renderer.h"
-#include "RenderTransforms.h"
-#include "Window.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/Rendering/Renderer.h"
+#include "gk3/Engine/Rendering/RenderTransforms.h"
+#include "gk3/Engine/Rendering/Window.h"
 
 TYPEINFO_INIT(Camera, Component, 12)
 {

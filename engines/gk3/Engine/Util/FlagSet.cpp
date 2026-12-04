@@ -23,9 +23,9 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "FlagSet.h"
+#include "gk3/Engine/Util/FlagSet.h"
 
-#include "ReportManager.h"
+#include "gk3/Engine/Reports/ReportManager.h"
 
 bool FlagSet::Get(const std::string& flag) const
 {

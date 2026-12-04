@@ -25,7 +25,9 @@
 
 // A 2D rectangular area.
 //
-#pragma once
+#ifndef GK3_ENGINE_PRIMITIVES_RECT_H
+#define GK3_ENGINE_PRIMITIVES_RECT_H
+
 #include "Vector2.h"
 
 class Rect
@@ -62,3 +64,5 @@ public:
 };
 
 std::ostream& operator<<(std::ostream& os, const Rect& r);
+
+#endif

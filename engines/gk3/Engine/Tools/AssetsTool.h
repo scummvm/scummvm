@@ -25,7 +25,9 @@
 
 // A tool that shows loaded assets and details about the assets themselves.
 //
-#pragma once
+#ifndef GK3_ENGINE_TOOLS_ASSETSTOOL_H
+#define GK3_ENGINE_TOOLS_ASSETSTOOL_H
+
 #include <string>
 
 class Asset;
@@ -41,3 +43,5 @@ private:
 
     template<typename T> void AddAssetList(const std::string& id = "");
 };
+
+#endif

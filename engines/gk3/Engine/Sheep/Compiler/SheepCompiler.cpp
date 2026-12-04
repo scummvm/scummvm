@@ -23,16 +23,16 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SheepCompiler.h"
+#include "gk3/Engine/Sheep/Compiler/SheepCompiler.h"
 
 #include <cassert>
 #include <fstream>
 #include <sstream>
 
-#include "FileSystem.h"
-#include "ReportManager.h"
-#include "SheepScriptBuilder.h"
-#include "StringUtil.h"
+#include "gk3/Engine/Platform/FileSystem.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/Engine/Sheep/Compiler/SheepScriptBuilder.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 SheepScript* SheepCompiler::CompileToAsset(const char* filePath)
 {

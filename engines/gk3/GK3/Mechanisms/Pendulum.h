@@ -28,10 +28,12 @@
 // This component encompasses the pendulum swing behavior, but it also manages the rotating of the platforms around the pendulum,
 // as well as the logic related to moving between platforms, jumping to the pendulum, getting killed by the pendulum, etc.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_GK3_MECHANISMS_PENDULUM_H
+#define GK3_GK3_MECHANISMS_PENDULUM_H
 
-#include "Animator.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+
+#include "gk3/GK3/Animation/Animator.h"
 #include "GMath.h"
 #include "Vector3.h"
 
@@ -202,3 +204,5 @@ private:
     void OnFallToDeath();
     void OnFallToAltar();
 };
+
+#endif

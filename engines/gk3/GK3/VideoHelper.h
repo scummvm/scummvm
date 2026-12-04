@@ -25,15 +25,17 @@
 
 // Plays videos but also adds support for captions using GK3-specific systems.
 //
-#pragma once
+#ifndef GK3_GK3_VIDEOHELPER_H
+#define GK3_GK3_VIDEOHELPER_H
+
 #include <functional>
 
-#include "AssetManager.h"
-#include "Animation.h"
-#include "Animator.h"
-#include "FileSystem.h"
-#include "GK3UI.h"
-#include "Scene.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/GK3/Animation/Animation.h"
+#include "gk3/GK3/Animation/Animator.h"
+#include "gk3/Engine/Platform/FileSystem.h"
+#include "gk3/GK3/UI/GK3UI.h"
+#include "gk3/GK3/Scene/Scene.h"
 
 namespace VideoHelper
 {
@@ -85,3 +87,5 @@ namespace VideoHelper
         PlayVideoWithCaptions(videoName, true, true, callback);
     }
 }
+
+#endif

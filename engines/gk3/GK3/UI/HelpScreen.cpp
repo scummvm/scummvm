@@ -23,18 +23,18 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "HelpScreen.h"
+#include "gk3/GK3/UI/HelpScreen.h"
 
-#include "AssetManager.h"
-#include "Font.h"
-#include "IniReader.h"
-#include "TextAsset.h"
-#include "Texture.h"
-#include "UIButton.h"
-#include "UIImage.h"
-#include "UILabel.h"
-#include "UINineSlice.h"
-#include "UIUtil.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/UI/Font.h"
+#include "gk3/Engine/IO/Ini/IniReader.h"
+#include "gk3/Engine/Assets/TextAsset.h"
+#include "gk3/Engine/Rendering/Texture.h"
+#include "gk3/Engine/UI/UIButton.h"
+#include "gk3/Engine/UI/UIImage.h"
+#include "gk3/Engine/UI/UILabel.h"
+#include "gk3/Engine/UI/UINineSlice.h"
+#include "gk3/Engine/UI/UIUtil.h"
 
 HelpScreen::HelpScreen() : Actor("HelpScreen", TransformType::RectTransform),
     mLayer("HelpLayer")

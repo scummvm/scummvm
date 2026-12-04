@@ -23,19 +23,19 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "InventoryInspectScreen.h"
+#include "gk3/GK3/UI/InventoryInspectScreen.h"
 
-#include "ActionBar.h"
-#include "ActionManager.h"
-#include "AssetManager.h"
-#include "GameProgress.h"
-#include "GEngine.h"
-#include "GK3UI.h"
-#include "InputManager.h"
-#include "InventoryManager.h"
-#include "Texture.h"
-#include "UIButton.h"
-#include "UIUtil.h"
+#include "gk3/GK3/Actions/ActionBar.h"
+#include "gk3/GK3/Actions/ActionManager.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/GK3/GameProgress.h"
+#include "gk3/Engine/GEngine.h"
+#include "gk3/GK3/UI/GK3UI.h"
+#include "gk3/Engine/Input/InputManager.h"
+#include "gk3/GK3/InventoryManager.h"
+#include "gk3/Engine/Rendering/Texture.h"
+#include "gk3/Engine/UI/UIButton.h"
+#include "gk3/Engine/UI/UIUtil.h"
 
 InventoryInspectScreen::InventoryInspectScreen() : Actor("InventoryInspectScreen", TransformType::RectTransform),
     mLayer("CloseUpLayer")

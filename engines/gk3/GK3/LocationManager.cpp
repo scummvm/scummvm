@@ -23,20 +23,20 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "LocationManager.h"
+#include "gk3/GK3/LocationManager.h"
 
-#include "ActionManager.h"
-#include "AssetManager.h"
-#include "GameProgress.h"
-#include "GK3UI.h"
-#include "IniReader.h"
-#include "Localizer.h"
-#include "ReportManager.h"
-#include "SceneManager.h"
-#include "SheepManager.h"
-#include "StringUtil.h"
-#include "TextAsset.h"
-#include "Timeblock.h"
+#include "gk3/GK3/Actions/ActionManager.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/GK3/GameProgress.h"
+#include "gk3/GK3/UI/GK3UI.h"
+#include "gk3/Engine/IO/Ini/IniReader.h"
+#include "gk3/Engine/Localizer.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/GK3/Scene/SceneManager.h"
+#include "gk3/Engine/Sheep/SheepManager.h"
+#include "gk3/Engine/Util/StringUtil.h"
+#include "gk3/Engine/Assets/TextAsset.h"
+#include "gk3/GK3/Timeblock.h"
 
 LocationManager gLocationManager;
 

@@ -23,16 +23,16 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "DataHelper.h"
+#include "gk3/GK3/DataHelper.h"
 
 #include <vector>
 
-#include "AssetManager.h"
-#include "Config.h"
-#include "FileSystem.h"
-#include "Log.h"
-#include "StringUtil.h"
-#include "TextAsset.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/GK3/Config.h"
+#include "gk3/Engine/Platform/FileSystem.h"
+#include "gk3/Engine/Util/Log.h"
+#include "gk3/Engine/Util/StringUtil.h"
+#include "gk3/Engine/Assets/TextAsset.h"
 
 namespace
 {

@@ -25,12 +25,14 @@
 
 // UI for the email subscreen in Sidney.
 //
-#pragma once
+#ifndef GK3_GK3_UI_SIDNEY_SIDNEYEMAIL_H
+#define GK3_GK3_UI_SIDNEY_SIDNEYEMAIL_H
+
 #include <string>
 #include <vector>
 
-#include "SidneyMenuBar.h"
-#include "StringUtil.h"
+#include "gk3/GK3/UI/Sidney/Components/SidneyMenuBar.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 class Actor;
 class PersistState;
@@ -146,3 +148,5 @@ private:
     void OnPrintButtonPressed();
     void OnCloseButtonPressed();
 };
+
+#endif

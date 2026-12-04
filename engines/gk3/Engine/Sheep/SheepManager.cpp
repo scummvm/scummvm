@@ -23,12 +23,12 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SheepManager.h"
+#include "gk3/Engine/Sheep/SheepManager.h"
 
-#include "LayerManager.h"
-#include "PersistState.h"
-#include "ReportManager.h"
-#include "StringUtil.h"
+#include "gk3/GK3/Layers/LayerManager.h"
+#include "gk3/Engine/Persistence/PersistState.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 SheepManager gSheepManager;
 

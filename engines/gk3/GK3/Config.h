@@ -28,13 +28,15 @@
 //
 // These assets usually have a .CFG extension, but any INI-style text document can also be loaded.
 //
-#pragma once
-#include "Asset.h"
+#ifndef GK3_GK3_CONFIG_H
+#define GK3_GK3_CONFIG_H
+
+#include "gk3/Engine/Assets/Asset.h"
 
 #include <string>
 #include <unordered_map>
 
-#include "IniReader.h"
+#include "gk3/Engine/IO/Ini/IniReader.h"
 
 class Config : public Asset
 {
@@ -74,3 +76,5 @@ private:
     bool GetKeyValue(const std::string& key, IniKeyValue& outKeyValue);
     bool GetKeyValue(const std::string& sectionName, const std::string& key, IniKeyValue& outKeyValue);
 };
+
+#endif

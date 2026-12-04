@@ -25,11 +25,13 @@
 
 // A helper class for showing/hiding various GK3 UIs.
 //
-#pragma once
+#ifndef GK3_GK3_UI_GK3UI_H
+#define GK3_GK3_UI_GK3UI_H
+
 #include <functional>
 #include <string>
 
-#include "VideoPlayer.h"
+#include "gk3/Engine/Video/VideoPlayer.h"
 
 class BinocsOverlay;
 class CaptionsOverlay;
@@ -136,3 +138,5 @@ private:
 };
 
 extern GK3UI gGK3UI;
+
+#endif

@@ -29,13 +29,15 @@
 // This class helps resolve such ambiguities by providing a way to detect if an asset has a valid extension, and if not,
 // providing a way to map asset types to one or more valid extensions for that asset type.
 //
-#pragma once
+#ifndef GK3_ENGINE_ASSETS_ASSETNAMERESOLVER_H
+#define GK3_ENGINE_ASSETS_ASSETNAMERESOLVER_H
+
 #include <functional>
 #include <string>
 #include <unordered_map>
 
-#include "StringUtil.h"
-#include "TypeId.h"
+#include "gk3/Engine/Util/StringUtil.h"
+#include "gk3/Engine/RTTI/TypeId.h"
 
 class AssetNameResolver
 {
@@ -63,3 +65,5 @@ private:
     // This allows us to guess valid asset names if an extension isn't provided.
     std::unordered_map<TypeId, std::string_map_ci<std::vector<std::string>>> mExpectedAssetExtensionsByType;
 };
+
+#endif

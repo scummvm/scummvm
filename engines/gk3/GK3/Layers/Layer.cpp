@@ -23,9 +23,9 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Layer.h"
+#include "gk3/GK3/Layers/Layer.h"
 
-#include "SheepManager.h"
+#include "gk3/Engine/Sheep/SheepManager.h"
 
 Layer::Layer(const std::string& name) :
     mName(name)

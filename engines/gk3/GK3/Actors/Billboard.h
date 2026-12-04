@@ -32,8 +32,10 @@
 // In GK3 however, this is not usually the case - most 3D model local space origins are at world space origin (0, 0, 0) with the 3D mesh offset from there.
 // This complicates the logic for billboarding significantly!
 //
-#pragma once
-#include "Component.h"
+#ifndef GK3_GK3_ACTORS_BILLBOARD_H
+#define GK3_GK3_ACTORS_BILLBOARD_H
+
+#include "gk3/Engine/ObjectModel/Component.h"
 
 #include "Vector3.h"
 
@@ -59,3 +61,5 @@ private:
 
     Vector3 GetRotatePosition();
 };
+
+#endif

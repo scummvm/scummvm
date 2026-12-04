@@ -23,9 +23,9 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Asset.h"
+#include "gk3/Engine/Assets/Asset.h"
 
-#include "FileSystem.h"
+#include "gk3/Engine/Platform/FileSystem.h"
 
 TYPEINFO_INIT(Asset, NoBaseClass, 100)
 {

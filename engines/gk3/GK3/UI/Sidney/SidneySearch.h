@@ -25,14 +25,16 @@
 
 // UI for the search subscreen in Sidney.
 //
-#pragma once
+#ifndef GK3_GK3_UI_SIDNEY_SIDNEYSEARCH_H
+#define GK3_GK3_UI_SIDNEY_SIDNEYSEARCH_H
+
 #include <set>
 #include <string>
 #include <unordered_map>
 #include <vector>
 
-#include "SidneyMenuBar.h"
-#include "StringUtil.h"
+#include "gk3/GK3/UI/Sidney/Components/SidneyMenuBar.h"
+#include "gk3/Engine/Util/StringUtil.h"
 #include "Vector2.h"
 
 class Actor;
@@ -189,3 +191,5 @@ private:
     void OnBackButtonPressed();
     void OnForwardButtonPressed();
 };
+
+#endif

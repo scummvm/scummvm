@@ -23,9 +23,9 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Component.h"
+#include "gk3/Engine/ObjectModel/Component.h"
 
-#include "Actor.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
 
 TYPEINFO_INIT(Component, NoBaseClass, 1)
 {

@@ -23,27 +23,27 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "DrivingScreen.h"
+#include "gk3/GK3/UI/DrivingScreen/DrivingScreen.h"
 
 #include <cassert>
 
-#include "ActionManager.h"
-#include "AssetManager.h"
-#include "Audio.h"
-#include "DrivingScreenBlip.h"
-#include "GameProgress.h"
-#include "GKPrefs.h"
-#include "IniReader.h"
-#include "LocationManager.h"
-#include "SoundtrackPlayer.h"
+#include "gk3/GK3/Actions/ActionManager.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Audio/Audio.h"
+#include "gk3/GK3/UI/DrivingScreen/DrivingScreenBlip.h"
+#include "gk3/GK3/GameProgress.h"
+#include "gk3/GK3/GKPrefs.h"
+#include "gk3/Engine/IO/Ini/IniReader.h"
+#include "gk3/GK3/LocationManager.h"
+#include "gk3/GK3/Audio/SoundtrackPlayer.h"
 #include "StringTokenizer.h"
-#include "TextAsset.h"
-#include "Texture.h"
-#include "UIButton.h"
-#include "UICanvas.h"
-#include "UIImage.h"
-#include "UIUtil.h"
-#include "Window.h"
+#include "gk3/Engine/Assets/TextAsset.h"
+#include "gk3/Engine/Rendering/Texture.h"
+#include "gk3/Engine/UI/UIButton.h"
+#include "gk3/Engine/UI/UICanvas.h"
+#include "gk3/Engine/UI/UIImage.h"
+#include "gk3/Engine/UI/UIUtil.h"
+#include "gk3/Engine/Rendering/Window.h"
 
 DrivingScreen::DrivingScreen() : Actor("DrivingScreen", TransformType::RectTransform)
 {

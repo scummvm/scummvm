@@ -23,7 +23,7 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Triangle.h"
+#include "gk3/Engine/Primitives/Triangle.h"
 
 #include "LineSegment.h"
 #include "Plane.h"

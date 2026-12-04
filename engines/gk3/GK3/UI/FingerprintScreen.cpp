@@ -23,22 +23,22 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "FingerprintScreen.h"
+#include "gk3/GK3/UI/FingerprintScreen.h"
 
-#include "ActionManager.h"
-#include "AssetManager.h"
-#include "Cursor.h"
-#include "CursorManager.h"
-#include "GameProgress.h"
-#include "GK3UI.h"
-#include "InputManager.h"
-#include "InventoryManager.h"
-#include "ReportManager.h"
-#include "Scene.h"
-#include "Texture.h"
-#include "UIButton.h"
-#include "UIImage.h"
-#include "UIUtil.h"
+#include "gk3/GK3/Actions/ActionManager.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/UI/Cursor.h"
+#include "gk3/Engine/UI/CursorManager.h"
+#include "gk3/GK3/GameProgress.h"
+#include "gk3/GK3/UI/GK3UI.h"
+#include "gk3/Engine/Input/InputManager.h"
+#include "gk3/GK3/InventoryManager.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/GK3/Scene/Scene.h"
+#include "gk3/Engine/Rendering/Texture.h"
+#include "gk3/Engine/UI/UIButton.h"
+#include "gk3/Engine/UI/UIImage.h"
+#include "gk3/Engine/UI/UIUtil.h"
 
 FingerprintScreen::FingerprintScreen() : Actor("FingerprintScreen", TransformType::RectTransform),
     mLayer("FingerprintLayer")

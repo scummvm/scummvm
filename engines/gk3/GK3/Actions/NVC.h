@@ -29,12 +29,14 @@
 //
 // In-memory representation of .NVC assets.
 //
-#pragma once
-#include "Asset.h"
+#ifndef GK3_GK3_ACTIONS_NVC_H
+#define GK3_GK3_ACTIONS_NVC_H
+
+#include "gk3/Engine/Assets/Asset.h"
 
 #include <vector>
 
-#include "StringUtil.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 class GKActor;
 class SheepScript;
@@ -130,3 +132,5 @@ private:
 
     void ParseFromData(uint8_t* data, uint32_t dataLength);
 };
+
+#endif

@@ -23,11 +23,11 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Loader.h"
+#include "gk3/Engine/Util/Loader.h"
 
 #include <cstdio>
 
-#include "Log.h"
+#include "gk3/Engine/Util/Log.h"
 #include "ThreadPool.h"
 
 // Loader uses a single background thread, for now.

@@ -25,8 +25,10 @@
 
 // Title screen - shows game's title and options to start a new game, load, quit, etc.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_GK3_UI_TITLESCREEN_H
+#define GK3_GK3_UI_TITLESCREEN_H
+
+#include "gk3/Engine/ObjectModel/Actor.h"
 
 class UICanvas;
 class UIButton;
@@ -58,3 +60,5 @@ private:
 
     void RefreshUIScaling();
 };
+
+#endif

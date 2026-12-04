@@ -25,12 +25,14 @@
 
 // This popup shows a message with yes/no buttons.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_GK3_UI_CONFIRMPOPUP_H
+#define GK3_GK3_UI_CONFIRMPOPUP_H
+
+#include "gk3/Engine/ObjectModel/Actor.h"
 
 #include <functional>
 
-#include "LayerManager.h"
+#include "gk3/GK3/Layers/LayerManager.h"
 
 class RectTransform;
 class UIButton;
@@ -69,3 +71,5 @@ private:
     void OnYesButtonPressed();
     void OnNoButtonPressed();
 };
+
+#endif

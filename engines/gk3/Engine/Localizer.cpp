@@ -23,16 +23,16 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Localizer.h"
+#include "gk3/Engine/Localizer.h"
 
 #include <cassert>
 
-#include "Config.h"
-#include "FileSystem.h"
-#include "IniReader.h"
+#include "gk3/GK3/Config.h"
+#include "gk3/Engine/Platform/FileSystem.h"
+#include "gk3/Engine/IO/Ini/IniReader.h"
 #include "Paths.h"
-#include "StringUtil.h"
-#include "TextAsset.h"
+#include "gk3/Engine/Util/StringUtil.h"
+#include "gk3/Engine/Assets/TextAsset.h"
 
 Localizer gLocalizer;
 

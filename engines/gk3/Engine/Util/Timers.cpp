@@ -23,7 +23,7 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Timers.h"
+#include "gk3/Engine/Util/Timers.h"
 
 #include <vector>
 

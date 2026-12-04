@@ -23,12 +23,12 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Shader.h"
+#include "gk3/Engine/Rendering/Shader.h"
 
-#include "AssetManager.h"
-#include "FileSystem.h"
-#include "GAPI.h"
-#include "TextAsset.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Platform/FileSystem.h"
+#include "gk3/Engine/Rendering/Graphics/GAPI.h"
+#include "gk3/Engine/Assets/TextAsset.h"
 
 TYPEINFO_INIT(Shader, Asset, GENERATE_TYPE_ID)
 {

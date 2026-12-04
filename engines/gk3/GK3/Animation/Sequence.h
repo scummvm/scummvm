@@ -36,8 +36,10 @@
 //
 // On disk, these assets have a .SEQ extension.
 //
-#pragma once
-#include "Asset.h"
+#ifndef GK3_GK3_ANIMATION_SEQUENCE_H
+#define GK3_GK3_ANIMATION_SEQUENCE_H
+
+#include "gk3/Engine/Assets/Asset.h"
 
 #include <vector>
 
@@ -59,3 +61,5 @@ private:
     int mFramesPerSecond = 15;
     std::vector<Texture*> mTextures;
 };
+
+#endif

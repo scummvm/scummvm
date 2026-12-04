@@ -23,22 +23,22 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SidneyAddData.h"
+#include "gk3/GK3/UI/Sidney/SidneyAddData.h"
 
-#include "ActionManager.h"
-#include "AssetManager.h"
-#include "Audio.h"
-#include "GameProgress.h"
-#include "Font.h"
-#include "InventoryManager.h"
-#include "Scene.h"
-#include "Sidney.h"
-#include "SidneyFakeInputPopup.h"
-#include "SidneyFiles.h"
-#include "SidneyUtil.h"
-#include "UILabel.h"
-#include "UINineSlice.h"
-#include "UIUtil.h"
+#include "gk3/GK3/Actions/ActionManager.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Audio/Audio.h"
+#include "gk3/GK3/GameProgress.h"
+#include "gk3/Engine/UI/Font.h"
+#include "gk3/GK3/InventoryManager.h"
+#include "gk3/GK3/Scene/Scene.h"
+#include "gk3/GK3/UI/Sidney/Sidney.h"
+#include "gk3/GK3/UI/Sidney/Components/SidneyFakeInputPopup.h"
+#include "gk3/GK3/UI/Sidney/SidneyFiles.h"
+#include "gk3/GK3/UI/Sidney/Components/SidneyUtil.h"
+#include "gk3/Engine/UI/UILabel.h"
+#include "gk3/Engine/UI/UINineSlice.h"
+#include "gk3/Engine/UI/UIUtil.h"
 
 void SidneyAddData::Init(Sidney* sidney, SidneyFiles* sidneyFiles)
 {

@@ -23,9 +23,9 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SheepAPI_Assets.h"
+#include "gk3/Engine/Sheep/API/SheepAPI_Assets.h"
 
-#include "AssetManager.h"
+#include "gk3/Engine/Assets/AssetManager.h"
 
 using namespace std;
 

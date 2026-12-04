@@ -25,10 +25,12 @@
 
 // UI screen that shows a closeup image of an inventory item.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_GK3_UI_INVENTORYINSPECTSCREEN_H
+#define GK3_GK3_UI_INVENTORYINSPECTSCREEN_H
 
-#include "LayerManager.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+
+#include "gk3/GK3/Layers/LayerManager.h"
 
 class UIButton;
 
@@ -76,3 +78,5 @@ private:
     bool IsLSR() const;
     void InitLSR();
 };
+
+#endif

@@ -25,8 +25,10 @@
 
 // Sheep SysFuncs related to camera settings and behavior.
 //
-#pragma once
-#include "SheepSysFunc.h"
+#ifndef GK3_ENGINE_SHEEP_API_SHEEPAPI_CAMERA_H
+#define GK3_ENGINE_SHEEP_API_SHEEPAPI_CAMERA_H
+
+#include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
 // CAMERA PROPERTIES
 shpvoid SetCameraGlide(int glide);
@@ -77,3 +79,5 @@ shpvoid InspectObject(); // WAIT
 shpvoid Uninspect(); // WAIT
 
 shpvoid InspectModelUsingAngle(const std::string& modelName, const std::string& cameraName);
+
+#endif

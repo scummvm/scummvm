@@ -26,7 +26,9 @@
 // Helper for setting timers that execute a callback when finished.
 // Also helpers for tracking the passage of time.
 //
-#pragma once
+#ifndef GK3_ENGINE_UTIL_TIMERS_H
+#define GK3_ENGINE_UTIL_TIMERS_H
+
 #include <cstdint>
 #include <functional>
 
@@ -74,3 +76,5 @@ private:
     // The high resolution counter value when delta time was last calculated.
     uint64_t mLastCounter = 0L;
 };
+
+#endif

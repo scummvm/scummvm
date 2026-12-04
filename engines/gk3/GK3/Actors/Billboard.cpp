@@ -23,11 +23,11 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Billboard.h"
+#include "gk3/GK3/Actors/Billboard.h"
 
-#include "GameCamera.h"
-#include "MeshRenderer.h"
-#include "SceneManager.h"
+#include "gk3/GK3/GameCamera.h"
+#include "gk3/Engine/Rendering/MeshRenderer.h"
+#include "gk3/GK3/Scene/SceneManager.h"
 
 TYPEINFO_INIT(Billboard, Component, GENERATE_TYPE_ID)
 {

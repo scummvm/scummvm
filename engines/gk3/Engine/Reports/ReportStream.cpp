@@ -23,7 +23,7 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "ReportStream.h"
+#include "gk3/Engine/Reports/ReportStream.h"
 
 #include <ctime>
 #include <iomanip>
@@ -31,14 +31,14 @@
 #include <sstream>
 
 #include "Console.h"
-#include "GameProgress.h"
-#include "GEngine.h"
-#include "LocationManager.h"
-#include "Log.h"
-#include "OSDialog.h"
-#include "Platform.h"
+#include "gk3/GK3/GameProgress.h"
+#include "gk3/Engine/GEngine.h"
+#include "gk3/GK3/LocationManager.h"
+#include "gk3/Engine/Util/Log.h"
+#include "gk3/Engine/Platform/OSDialog.h"
+#include "gk3/Engine/Platform/Platform.h"
 #include "StreamLockGuard.h"
-#include "SystemUtil.h"
+#include "gk3/Engine/Platform/SystemUtil.h"
 
 ReportStream::ReportStream(const std::string& name) :
     mName(name),

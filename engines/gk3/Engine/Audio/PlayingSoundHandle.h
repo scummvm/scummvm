@@ -28,7 +28,9 @@
 // After sound stops/finishes, the handle is no longer valid. But it can still be passed around, used, and stored just fine.
 // Calling functions on an invalid handle will have no effect.
 //
-#pragma once
+#ifndef GK3_ENGINE_AUDIO_PLAYINGSOUNDHANDLE_H
+#define GK3_ENGINE_AUDIO_PLAYINGSOUNDHANDLE_H
+
 #include <cstdint>
 #include <functional>
 
@@ -67,3 +69,5 @@ private:
     // The frame this sound started on.
     uint32_t mStartFrame = 0;
 };
+
+#endif

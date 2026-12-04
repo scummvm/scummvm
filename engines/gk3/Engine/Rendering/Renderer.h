@@ -26,11 +26,13 @@
 // Manages rendering system state, as well as high level rendering pipeline.
 // Actual rendering commands are delegated to the underlying "graphics API" (GAPI) implementation.
 //
-#pragma once
+#ifndef GK3_ENGINE_RENDERING_RENDERER_H
+#define GK3_ENGINE_RENDERING_RENDERER_H
+
 #include <vector>
 
-#include "Asset.h"
-#include "Window.h"
+#include "gk3/Engine/Assets/Asset.h"
+#include "gk3/Engine/Rendering/Window.h"
 
 class BSP;
 class Camera;
@@ -92,3 +94,5 @@ private:
 };
 
 extern Renderer gRenderer;
+
+#endif

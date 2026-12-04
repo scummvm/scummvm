@@ -25,13 +25,15 @@
 
 // A dedicated "video player" UI for watching videos that aren't integrated into other UI.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_ENGINE_VIDEO_VIDEOPLAYER_H
+#define GK3_ENGINE_VIDEO_VIDEOPLAYER_H
+
+#include "gk3/Engine/ObjectModel/Actor.h"
 
 #include <functional>
 #include <string>
 
-#include "LayerManager.h"
+#include "gk3/GK3/Layers/LayerManager.h"
 #include "Vector2.h"
 
 class UIImage;
@@ -100,3 +102,5 @@ private:
 
     void RefreshUI();
 };
+
+#endif

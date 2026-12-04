@@ -23,16 +23,16 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Model.h"
+#include "gk3/Engine/Rendering/Model.h"
 
 #include <fstream>
 #include <iostream>
 #include <bitset>
 
 #include "BinaryReader.h"
-#include "Mesh.h"
-#include "ReportManager.h"
-#include "Submesh.h"
+#include "gk3/Engine/Rendering/Mesh.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/Engine/Rendering/Submesh.h"
 #include "Vector2.h"
 #include "Vector3.h"
 #include "Vector4.h"

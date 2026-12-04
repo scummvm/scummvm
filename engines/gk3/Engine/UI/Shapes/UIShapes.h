@@ -25,14 +25,16 @@
 
 // Base class for a UI widget that can draw a shape.
 //
-#pragma once
-#include "UIWidget.h"
+#ifndef GK3_ENGINE_UI_SHAPES_UISHAPES_H
+#define GK3_ENGINE_UI_SHAPES_UISHAPES_H
+
+#include "gk3/Engine/UI/UIWidget.h"
 
 #include <vector>
 
-#include "Actor.h"
-#include "Material.h"
-#include "Mesh.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/Rendering/Material.h"
+#include "gk3/Engine/Rendering/Mesh.h"
 
 #define NEW_SHAPE_RENDERING
 
@@ -166,3 +168,5 @@ private:
 };
 
 TYPEINFO_INIT_TEMPLATE(UIShapes, UIWidget);
+
+#endif

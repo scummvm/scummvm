@@ -25,8 +25,10 @@
 
 // Audio data - feed to audio system to hear it!
 //
-#pragma once
-#include "Asset.h"
+#ifndef GK3_ENGINE_AUDIO_AUDIO_H
+#define GK3_ENGINE_AUDIO_AUDIO_H
+
+#include "gk3/Engine/Assets/Asset.h"
 
 #include <string>
 
@@ -55,3 +57,5 @@ private:
     // The length of the audio file, calculated from taking (data size / samples per second).
     float mDuration = 0.0f;
 };
+
+#endif

@@ -23,16 +23,16 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "UILabel.h"
+#include "gk3/Engine/UI/UILabel.h"
 
 #include <cfloat>
 
-#include "Actor.h"
-#include "Debug.h"
-#include "Font.h"
-#include "Mesh.h"
-#include "TextLayout.h"
-#include "Texture.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/Debug.h"
+#include "gk3/Engine/UI/Font.h"
+#include "gk3/Engine/Rendering/Mesh.h"
+#include "gk3/Engine/UI/TextLayout.h"
+#include "gk3/Engine/Rendering/Texture.h"
 
 TYPEINFO_INIT(UILabel, UIWidget, 21)
 {

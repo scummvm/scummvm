@@ -23,21 +23,21 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "MapView.h"
+#include "gk3/GK3/UI/Sidney/Analyze/MapView.h"
 
-#include "AssetManager.h"
-#include "InputManager.h"
-#include "PersistState.h"
-#include "UIButton.h"
-#include "UICanvas.h"
-#include "UICircles.h"
-#include "UIGrids.h"
-#include "UIHexagrams.h"
-#include "UIImage.h"
-#include "UILines.h"
-#include "UIPoints.h"
-#include "UIRectangles.h"
-#include "UIUtil.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Input/InputManager.h"
+#include "gk3/Engine/Persistence/PersistState.h"
+#include "gk3/Engine/UI/UIButton.h"
+#include "gk3/Engine/UI/UICanvas.h"
+#include "gk3/Engine/UI/Shapes/UICircles.h"
+#include "gk3/Engine/UI/Shapes/UIGrids.h"
+#include "gk3/Engine/UI/Shapes/UIHexagrams.h"
+#include "gk3/Engine/UI/UIImage.h"
+#include "gk3/Engine/UI/Shapes/UILines.h"
+#include "gk3/Engine/UI/Shapes/UIPoints.h"
+#include "gk3/Engine/UI/Shapes/UIRectangles.h"
+#include "gk3/Engine/UI/UIUtil.h"
 
 namespace
 {

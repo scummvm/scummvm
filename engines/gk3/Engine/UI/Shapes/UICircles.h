@@ -25,10 +25,12 @@
 
 // A UI widget that allows you to render an arbitrary set circles.
 //
-#pragma once
-#include "UIShapes.h"
+#ifndef GK3_ENGINE_UI_SHAPES_UICIRCLES_H
+#define GK3_ENGINE_UI_SHAPES_UICIRCLES_H
 
-#include "Circle.h"
+#include "gk3/Engine/UI/Shapes/UIShapes.h"
+
+#include "gk3/Engine/Primitives/Circle.h"
 
 class Vector2;
 
@@ -46,3 +48,5 @@ protected:
 private:
 
 };
+
+#endif

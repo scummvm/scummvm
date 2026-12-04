@@ -23,11 +23,11 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SceneLayer.h"
+#include "gk3/GK3/Scene/SceneLayer.h"
 
-#include "Scene.h"
-#include "SoundtrackPlayer.h"
-#include "StringUtil.h"
+#include "gk3/GK3/Scene/Scene.h"
+#include "gk3/GK3/Audio/SoundtrackPlayer.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 SceneLayer::SceneLayer() : Layer("SceneLayer")
 {

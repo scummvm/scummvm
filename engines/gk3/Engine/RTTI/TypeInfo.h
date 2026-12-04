@@ -32,13 +32,15 @@
 //  5) Check a type's registered functions and even call a function on an instance.
 //  6) Create new instances of a type dynamically.
 //
-#pragma once
+#ifndef GK3_ENGINE_RTTI_TYPEINFO_H
+#define GK3_ENGINE_RTTI_TYPEINFO_H
+
 #include <cstring>
 #include <string>
 #include <vector>
 
-#include "TypeId.h"
-#include "VariableInfo.h"
+#include "gk3/Engine/RTTI/TypeId.h"
+#include "gk3/Engine/RTTI/VariableInfo.h"
 
 // Dynamic creation of an instance via TypeInfo requires a guaranteed available constructor.
 // Default constructor could work, but is ambiguous (and what if its used for some other purpose?).
@@ -224,3 +226,5 @@ template<typename T> void PClass<T>::InitTypeInfo() { }
 // Macros for easy access to type info accessors and queries.
 #define IS_CHILD_TYPE(PInst1, PInst2) (PInst1).GetTypeInfo().IsTypeOf((PInst2).GetTypeInfo().GetTypeId())
 #define IS_SAME_TYPE(PInst1, PInst2) ((PInst1).GetTypeInfo() == (PInst2).GetTypeInfo())
+
+#endif

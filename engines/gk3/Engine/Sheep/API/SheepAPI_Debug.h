@@ -25,8 +25,10 @@
 
 // Sheep SysFuncs related to debugging and development tools.
 //
-#pragma once
-#include "SheepSysFunc.h"
+#ifndef GK3_ENGINE_SHEEP_API_SHEEPAPI_DEBUG_H
+#define GK3_ENGINE_SHEEP_API_SHEEPAPI_DEBUG_H
+
+#include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
 int GetDebugFlag(const std::string& flagName);
 shpvoid SetDebugFlag(const std::string& flagName);
@@ -104,3 +106,5 @@ shpvoid ViewportInspectCameraGizmoX(const std::string& cameraName, int xPercent,
                                     int yPercent, int widthPercent, int heightPercent); // DEV
 
 // MISC
+
+#endif

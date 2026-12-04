@@ -29,11 +29,13 @@
 // Keep in mind: when the loader is running, the game is not playable. A spinning loading cursor is displayed.
 // So, only use it when some work needs to be done before the game can continue playing.
 //
-#pragma once
+#ifndef GK3_ENGINE_UTIL_LOADER_H
+#define GK3_ENGINE_UTIL_LOADER_H
+
 #include <functional>
 
 #include "ThreadPool.h"
-#include "Timers.h"
+#include "gk3/Engine/Util/Timers.h"
 
 class Loader
 {
@@ -62,3 +64,5 @@ private:
 
     static void OnLoadingFinished();
 };
+
+#endif

@@ -23,11 +23,11 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SheepAPI_GK3.h"
+#include "gk3/Engine/Sheep/API/SheepAPI_GK3.h"
 
-#include "GEngine.h"
-#include "GK3UI.h"
-#include "Sidney.h"
+#include "gk3/Engine/GEngine.h"
+#include "gk3/GK3/UI/GK3UI.h"
+#include "gk3/GK3/UI/Sidney/Sidney.h"
 
 using namespace std;
 

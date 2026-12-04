@@ -23,11 +23,11 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "TextLayout.h"
+#include "gk3/Engine/UI/TextLayout.h"
 
-#include "Font.h"
-#include "StringUtil.h"
-#include "TextEncode.h"
+#include "gk3/Engine/UI/Font.h"
+#include "gk3/Engine/Util/StringUtil.h"
+#include "gk3/Engine/Util/TextEncoding/TextEncode.h"
 
 TextLayout::CharInfo& TextLayout::CharInfo::operator=(const TextLayout::CharInfo& other)
 {

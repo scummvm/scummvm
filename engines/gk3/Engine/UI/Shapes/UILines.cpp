@@ -23,10 +23,10 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "UILines.h"
+#include "gk3/Engine/UI/Shapes/UILines.h"
 
-#include "Actor.h"
-#include "Mesh.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/Rendering/Mesh.h"
 
 TYPEINFO_INIT(UILines, UIShapes<LineSegment>, 22)
 {

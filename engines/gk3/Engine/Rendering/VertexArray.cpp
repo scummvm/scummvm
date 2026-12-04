@@ -23,12 +23,12 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "VertexArray.h"
+#include "gk3/Engine/Rendering/VertexArray.h"
 
 #include <cstring>
 #include <iostream>
 
-#include "ReportManager.h"
+#include "gk3/Engine/Reports/ReportManager.h"
 #include "ThreadUtil.h"
 
 VertexArray::VertexArray(const MeshDefinition& data) :

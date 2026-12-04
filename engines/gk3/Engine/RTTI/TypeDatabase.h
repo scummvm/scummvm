@@ -23,13 +23,15 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#pragma once
+#ifndef GK3_ENGINE_RTTI_TYPEDATABASE_H
+#define GK3_ENGINE_RTTI_TYPEDATABASE_H
+
 #include <cassert>
 #include <unordered_map>
 #include <vector>
 
-#include "TypeId.h"
-#include "TypeInfo.h"
+#include "gk3/Engine/RTTI/TypeId.h"
+#include "gk3/Engine/RTTI/TypeInfo.h"
 
 class TypeDatabase
 {
@@ -62,3 +64,5 @@ private:
     // Maps a type ID to its type info.
     std::unordered_map<TypeId, GTypeInfo*> mTypeIdToTypeInfo;
 };
+
+#endif

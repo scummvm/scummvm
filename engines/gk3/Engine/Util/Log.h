@@ -28,7 +28,11 @@
 //
 // Logging is thread-safe. Logs from different threads at the same time should display correctly.
 //
-#pragma once
+#ifndef GK3_ENGINE_UTIL_LOG_H
+#define GK3_ENGINE_UTIL_LOG_H
+
 
 void Log(const char* message);
 void Logf(const char* format, ...);
+
+#endif

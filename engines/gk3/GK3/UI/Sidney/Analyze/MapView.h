@@ -26,7 +26,9 @@
 // Manages UI elements related to a single map view.
 // There are two map views in the game - one for the zoomed in map, and one for the zoomed out map.
 //
-#pragma once
+#ifndef GK3_GK3_UI_SIDNEY_ANALYZE_MAPVIEW_H
+#define GK3_GK3_UI_SIDNEY_ANALYZE_MAPVIEW_H
+
 #include "Vector2.h"
 
 class Actor;
@@ -94,3 +96,5 @@ struct MapView
 
     void OnPersist(PersistState& ps);
 };
+
+#endif

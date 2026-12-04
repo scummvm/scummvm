@@ -23,11 +23,11 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Material.h"
+#include "gk3/Engine/Rendering/Material.h"
 
 #include "Matrix4.h"
-#include "Shader.h"
-#include "Texture.h"
+#include "gk3/Engine/Rendering/Shader.h"
+#include "gk3/Engine/Rendering/Texture.h"
 
 // This is set to a default shader during Renderer init.
 Shader* Material::sDefaultShader = nullptr;

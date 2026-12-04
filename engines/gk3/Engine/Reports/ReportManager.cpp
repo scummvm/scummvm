@@ -23,7 +23,7 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "ReportManager.h"
+#include "gk3/Engine/Reports/ReportManager.h"
 
 ReportManager gReportManager;
 

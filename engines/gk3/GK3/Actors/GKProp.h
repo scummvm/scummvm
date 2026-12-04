@@ -25,8 +25,10 @@
 
 // A "prop" is a dynamic 3D object in the scene that can animate and be interacted with.
 //
-#pragma once
-#include "GKObject.h"
+#ifndef GK3_GK3_ACTORS_GKPROP_H
+#define GK3_GK3_ACTORS_GKPROP_H
+
+#include "gk3/GK3/GKObject.h"
 
 #include <functional>
 
@@ -75,3 +77,5 @@ private:
 
     void OnVertexAnimationStop();
 };
+
+#endif

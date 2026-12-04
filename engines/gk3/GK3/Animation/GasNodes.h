@@ -29,7 +29,9 @@
 // Various nodes that are used in constructing GAS scripts.
 // Similar idea to Animation system's AnimNodes.
 //
-#pragma once
+#ifndef GK3_GK3_ANIMATION_GASNODES_H
+#define GK3_GK3_ANIMATION_GASNODES_H
+
 #include <string>
 #include <vector>
 
@@ -254,3 +256,5 @@ struct LocationGasNode : public GasNode
 //TODO: LookAt (used occasionally, not mission critical)
 
 //TODO: Expression (never used in game)
+
+#endif

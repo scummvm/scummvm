@@ -23,14 +23,14 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "InspectorUtil.h"
+#include "gk3/Engine/Tools/InspectorUtil.h"
 
 #include <imgui.h>
 #include <imgui_stdlib.h>
 
-#include "Asset.h"
+#include "gk3/Engine/Assets/Asset.h"
 #include "Quaternion.h"
-#include "TypeInfo.h"
+#include "gk3/Engine/RTTI/TypeInfo.h"
 #include "Vector3.h"
 
 void InspectorUtil::RenderVariables(GTypeInfo* typeInfo, void* instance)

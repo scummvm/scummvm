@@ -25,14 +25,16 @@
 
 // Provides a mapping from localization keys to localized text.
 //
-#pragma once
+#ifndef GK3_ENGINE_LOCALIZER_H
+#define GK3_ENGINE_LOCALIZER_H
+
 #include <string>
 #include <unordered_map>
 
-#include "Asset.h"
-#include "AssetManager.h"
-#include "ReportManager.h"
-#include "StringUtil.h"
+#include "gk3/Engine/Assets/Asset.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 class TextAsset;
 
@@ -74,3 +76,5 @@ T* Localizer::LoadLocalizedAsset(const std::string& name, AssetScope scope, cons
 
 // It's possible to create many Localizer instances, but there is also one "main" localizer.
 extern Localizer gLocalizer;
+
+#endif

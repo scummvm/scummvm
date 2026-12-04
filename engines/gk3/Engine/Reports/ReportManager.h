@@ -27,12 +27,14 @@
 //
 // Each Report Stream is configurable for output location, write actions, and formatting.
 //
-#pragma once
+#ifndef GK3_ENGINE_REPORTS_REPORTMANAGER_H
+#define GK3_ENGINE_REPORTS_REPORTMANAGER_H
+
 #include <string>
 
-#include "Log.h"
-#include "ReportStream.h"
-#include "StringUtil.h"
+#include "gk3/Engine/Util/Log.h"
+#include "gk3/Engine/Reports/ReportStream.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 class ReportManager
 {
@@ -72,3 +74,5 @@ extern ReportManager gReportManager;
 #define LOG_WARNING(x, ...) gReportManager.Logf("Warning", x, ##__VA_ARGS__)
 #define LOG_ERROR(x, ...) gReportManager.Logf("Error", x, ##__VA_ARGS__)
 #define LOG_FATAL(x, ...) gReportManager.Logf("Fatal", x, ##__VA_ARGS__)
+
+#endif

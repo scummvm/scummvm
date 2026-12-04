@@ -23,34 +23,34 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Renderer.h"
+#include "gk3/Engine/Rendering/Renderer.h"
 
 #include <string>
 #include <vector>
 
-#include "Actor.h"
-#include "AssetManager.h"
-#include "BSP.h"
-#include "Camera.h"
-#include "Debug.h"
-#include "GAPI.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Rendering/BSP.h"
+#include "gk3/Engine/Rendering/Camera.h"
+#include "gk3/Engine/Debug.h"
+#include "gk3/Engine/Rendering/Graphics/GAPI.h"
 #include "Matrix4.h"
-#include "MeshRenderer.h"
+#include "gk3/Engine/Rendering/MeshRenderer.h"
 #include "Paths.h"
 #include "Profiler.h"
-#include "RectTransform.h"
-#include "RenderTransforms.h"
-#include "ReportManager.h"
-#include "SaveManager.h"
-#include "SceneManager.h"
+#include "gk3/Engine/ObjectModel/RectTransform.h"
+#include "gk3/Engine/Rendering/RenderTransforms.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/Engine/Persistence/SaveManager.h"
+#include "gk3/GK3/Scene/SceneManager.h"
 #include "SequentialFilePathGenerator.h"
-#include "ShaderCache.h"
-#include "Skybox.h"
-#include "Texture.h"
-#include "UICanvas.h"
-#include "UIWidget.h"
+#include "gk3/Engine/Rendering/ShaderCache.h"
+#include "gk3/Engine/Rendering/Skybox.h"
+#include "gk3/Engine/Rendering/Texture.h"
+#include "gk3/Engine/UI/UICanvas.h"
+#include "gk3/Engine/UI/UIWidget.h"
 
-#include "OpenGL/GAPI_OpenGL.h"
+#include "gk3/Engine/Rendering/Graphics/OpenGL/GAPI_OpenGL.h"
 
 // Line
 float line_vertices[] = {

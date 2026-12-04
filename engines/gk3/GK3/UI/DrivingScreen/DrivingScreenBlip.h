@@ -23,15 +23,17 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#pragma once
-#include "Actor.h"
+#ifndef GK3_GK3_UI_DRIVINGSCREEN_DRIVINGSCREENBLIP_H
+#define GK3_GK3_UI_DRIVINGSCREEN_DRIVINGSCREENBLIP_H
+
+#include "gk3/Engine/ObjectModel/Actor.h"
 
 #include <functional>
 #include <string>
 #include <vector>
 
-#include "DrivingScreen.h"
-#include "UIImage.h"
+#include "gk3/GK3/UI/DrivingScreen/DrivingScreen.h"
+#include "gk3/Engine/UI/UIImage.h"
 
 class DrivingScreenBlip : public Actor
 {
@@ -102,3 +104,5 @@ private:
 
     void UpdatePathing(float deltaTime);
 };
+
+#endif

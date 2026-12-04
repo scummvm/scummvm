@@ -23,16 +23,16 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "GKProp.h"
+#include "gk3/GK3/Actors/GKProp.h"
 
-#include "Billboard.h"
-#include "GasPlayer.h"
-#include "MeshRenderer.h"
-#include "Model.h"
-#include "PersistState.h"
-#include "SceneData.h"
-#include "ShaderCache.h"
-#include "VertexAnimator.h"
+#include "gk3/GK3/Actors/Billboard.h"
+#include "gk3/GK3/Animation/GasPlayer.h"
+#include "gk3/Engine/Rendering/MeshRenderer.h"
+#include "gk3/Engine/Rendering/Model.h"
+#include "gk3/Engine/Persistence/PersistState.h"
+#include "gk3/GK3/Scene/SceneData.h"
+#include "gk3/Engine/Rendering/ShaderCache.h"
+#include "gk3/GK3/Animation/VertexAnimator.h"
 
 TYPEINFO_INIT(GKProp, GKObject, 32)
 {

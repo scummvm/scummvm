@@ -23,22 +23,22 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SidneyFakeInputPopup.h"
+#include "gk3/GK3/UI/Sidney/Components/SidneyFakeInputPopup.h"
 
-#include "ActionManager.h"
-#include "AssetManager.h"
-#include "AudioManager.h"
-#include "Audio.h"
-#include "Font.h"
-#include "Random.h"
-#include "SidneyButton.h"
-#include "SidneyUtil.h"
-#include "TextEncode.h"
-#include "UIButton.h"
-#include "UICanvas.h"
-#include "UILabel.h"
-#include "UINineSlice.h"
-#include "UIUtil.h"
+#include "gk3/GK3/Actions/ActionManager.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Audio/AudioManager.h"
+#include "gk3/Engine/Audio/Audio.h"
+#include "gk3/Engine/UI/Font.h"
+#include "gk3/Engine/Math/Random.h"
+#include "gk3/GK3/UI/Sidney/Components/SidneyButton.h"
+#include "gk3/GK3/UI/Sidney/Components/SidneyUtil.h"
+#include "gk3/Engine/Util/TextEncoding/TextEncode.h"
+#include "gk3/Engine/UI/UIButton.h"
+#include "gk3/Engine/UI/UICanvas.h"
+#include "gk3/Engine/UI/UILabel.h"
+#include "gk3/Engine/UI/UINineSlice.h"
+#include "gk3/Engine/UI/UIUtil.h"
 
 SidneyFakeInputPopup::SidneyFakeInputPopup(Actor* parent, const std::string& name) : Actor(name, TransformType::RectTransform)
 {

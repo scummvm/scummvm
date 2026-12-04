@@ -31,12 +31,14 @@
 //
 // This class encompasses that behavior in a reusable Actor.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_GK3_UI_SIDNEY_COMPONENTS_SIDNEYBUTTON_H
+#define GK3_GK3_UI_SIDNEY_COMPONENTS_SIDNEYBUTTON_H
+
+#include "gk3/Engine/ObjectModel/Actor.h"
 
 #include <functional>
 
-#include "UILabel.h"
+#include "gk3/Engine/UI/UILabel.h"
 
 class Audio;
 class Font;
@@ -101,3 +103,5 @@ private:
     // This is used to simulate "radio button group" style behavior.
     bool mSelected = false;
 };
+
+#endif

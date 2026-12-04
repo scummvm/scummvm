@@ -23,9 +23,9 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "DrivingScreenBlip.h"
+#include "gk3/GK3/UI/DrivingScreen/DrivingScreenBlip.h"
 
-#include "StringUtil.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 DrivingScreenBlip::DrivingScreenBlip(const DrivingScreen::PathData& pathData) : Actor("Blip", TransformType::RectTransform),
     mPathData(pathData)

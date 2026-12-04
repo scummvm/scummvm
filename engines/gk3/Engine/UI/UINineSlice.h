@@ -28,10 +28,12 @@
 // Called "nine-slice" because it's a single image sliced into 9 parts.
 // And some of the parts resize dynamically to fill the space.
 //
-#pragma once
-#include "UIWidget.h"
+#ifndef GK3_ENGINE_UI_UININESLICE_H
+#define GK3_ENGINE_UI_UININESLICE_H
 
-#include "Color32.h"
+#include "gk3/Engine/UI/UIWidget.h"
+
+#include "gk3/Engine/Rendering/Color32.h"
 
 class Texture;
 class UIImage;
@@ -98,3 +100,5 @@ private:
     UIImage* mBottomImage = nullptr;
     UIImage* mTopImage = nullptr;
 };
+
+#endif

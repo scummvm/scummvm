@@ -23,10 +23,10 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "UIWidget.h"
+#include "gk3/Engine/UI/UIWidget.h"
 
-#include "Actor.h"
-#include "UICanvas.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/UI/UICanvas.h"
 
 TYPEINFO_INIT(UIWidget, Component, 15)
 {

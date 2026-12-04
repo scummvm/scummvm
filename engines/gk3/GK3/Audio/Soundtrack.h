@@ -28,13 +28,15 @@
 //
 // In-memory representation of ".STK" files.
 //
-#pragma once
-#include "Asset.h"
+#ifndef GK3_GK3_AUDIO_SOUNDTRACK_H
+#define GK3_GK3_AUDIO_SOUNDTRACK_H
+
+#include "gk3/Engine/Assets/Asset.h"
 
 #include <string>
 #include <vector>
 
-#include "AudioManager.h"
+#include "gk3/Engine/Audio/AudioManager.h"
 #include "Vector3.h"
 
 class GKObject;
@@ -154,3 +156,5 @@ private:
 
     SoundNode* ParseSoundNodeFromSection(IniSection& section);
 };
+
+#endif

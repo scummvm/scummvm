@@ -23,10 +23,10 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "UISlider.h"
+#include "gk3/Engine/UI/UISlider.h"
 
-#include "Actor.h"
-#include "UIDrag.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/UI/UIDrag.h"
 #include "Vector2.h"
 
 TYPEINFO_INIT(UISlider, UIWidget, 26)

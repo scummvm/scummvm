@@ -25,14 +25,16 @@
 
 // The driving screen shows destinations to travel to, as well as other people who are driving.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_GK3_UI_DRIVINGSCREEN_DRIVINGSCREEN_H
+#define GK3_GK3_UI_DRIVINGSCREEN_DRIVINGSCREEN_H
+
+#include "gk3/Engine/ObjectModel/Actor.h"
 
 #include <string>
 #include <vector>
 
-#include "Color32.h"
-#include "StringUtil.h"
+#include "gk3/Engine/Rendering/Color32.h"
+#include "gk3/Engine/Util/StringUtil.h"
 #include "Vector2.h"
 
 class DrivingScreenBlip;
@@ -173,3 +175,5 @@ private:
 
     void RefreshUIScaling();
 };
+
+#endif

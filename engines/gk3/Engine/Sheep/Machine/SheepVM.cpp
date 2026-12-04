@@ -23,17 +23,17 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SheepVM.h"
+#include "gk3/Engine/Sheep/Machine/SheepVM.h"
 
 #include <iostream>
 
 #include "BinaryReader.h"
 #include "GMath.h"
-#include "PersistState.h"
-#include "ReportManager.h"
-#include "SheepScript.h"
-#include "SheepSysFunc.h"
-#include "StringUtil.h"
+#include "gk3/Engine/Persistence/PersistState.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/Engine/Sheep/SheepScript.h"
+#include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 //#define SHEEP_DEBUG
 //#define SHEEP_DEBUG_SYS_CALLS

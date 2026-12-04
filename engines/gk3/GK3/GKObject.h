@@ -28,11 +28,13 @@
 // Could be a piece of interactable BSP geometry, a prop model in the scene,
 // or even a full-fledged humanoid actor that pathfinds, emotes, etc.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_GK3_GKOBJECT_H
+#define GK3_GK3_GKOBJECT_H
+
+#include "gk3/Engine/ObjectModel/Actor.h"
 
 #include "AABB.h"
-#include "Heading.h"
+#include "gk3/GK3/Heading.h"
 
 class Color32;
 class MeshRenderer;
@@ -82,3 +84,5 @@ private:
     // executes this verb in NVC logic. This often also changes the cursor.
     std::string mVerb;
 };
+
+#endif

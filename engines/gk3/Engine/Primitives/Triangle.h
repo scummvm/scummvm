@@ -25,7 +25,9 @@
 
 // A triangle is three non-collinear points.
 //
-#pragma once
+#ifndef GK3_ENGINE_PRIMITIVES_TRIANGLE_H
+#define GK3_ENGINE_PRIMITIVES_TRIANGLE_H
+
 #include "Vector3.h"
 
 class Triangle
@@ -61,3 +63,5 @@ public:
     Vector3 p1;
     Vector3 p2;
 };
+
+#endif

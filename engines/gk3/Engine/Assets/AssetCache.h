@@ -26,14 +26,16 @@
 // An asset cache tracks assets already loaded into memory. We can reuse them instead of loading multiple copies.
 // It also provides a list of loaded assets by type, which can be useful for profiling, optimizing, and debugging.
 //
-#pragma once
+#ifndef GK3_ENGINE_ASSETS_ASSETCACHE_H
+#define GK3_ENGINE_ASSETS_ASSETCACHE_H
+
 #include <mutex>
 #include <unordered_map>
 #include <vector>
 
-#include "Asset.h"      // AssetScope
-#include "StringUtil.h" // string_map_ci
-#include "TypeId.h"
+#include "gk3/Engine/Assets/Asset.h"      // AssetScope
+#include "gk3/Engine/Util/StringUtil.h" // string_map_ci
+#include "gk3/Engine/RTTI/TypeId.h"
 
 // Problem: we want to track all the asset caches that exist in a static list, but templatized classes can't be put in a list (for different types of T).
 // To get around this, we can have a base class (essentially just an interface) that CAN be stored in a list in a homogenous fashion.
@@ -151,3 +153,5 @@ private:
     // We don't want multiple threads modifying the cache at the same time.
     std::mutex mAssetsMutex;
 };
+
+#endif

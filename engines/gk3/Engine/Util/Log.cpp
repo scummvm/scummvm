@@ -23,7 +23,7 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Log.h"
+#include "gk3/Engine/Util/Log.h"
 
 #include <cstdarg>
 #include <cstdio>

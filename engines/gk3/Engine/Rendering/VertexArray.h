@@ -31,9 +31,11 @@
 // It also allocates and manages memory for vertex/index data.
 // You can assume any data passed to VA is copied internally - so buffers do not need to be dynamically allocated.
 //
-#pragma once
-#include "GAPI.h"
-#include "MeshDefinition.h"
+#ifndef GK3_ENGINE_RENDERING_VERTEXARRAY_H
+#define GK3_ENGINE_RENDERING_VERTEXARRAY_H
+
+#include "gk3/Engine/Rendering/Graphics/GAPI.h"
+#include "gk3/Engine/Rendering/MeshDefinition.h"
 
 class VertexArray
 {
@@ -94,3 +96,5 @@ private:
     void CreateVertexBuffer();
     void CreateIndexBuffer();
 };
+
+#endif

@@ -23,14 +23,14 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SheepAPI_Animation.h"
+#include "gk3/Engine/Sheep/API/SheepAPI_Animation.h"
 
-#include "Animation.h"
-#include "Animator.h"
-#include "AssetManager.h"
-#include "Localizer.h"
-#include "ReportManager.h"
-#include "SceneManager.h"
+#include "gk3/GK3/Animation/Animation.h"
+#include "gk3/GK3/Animation/Animator.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Localizer.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/GK3/Scene/SceneManager.h"
 
 using namespace std;
 

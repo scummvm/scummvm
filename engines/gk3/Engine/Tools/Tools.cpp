@@ -23,20 +23,20 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Tools.h"
+#include "gk3/Engine/Tools/Tools.h"
 
 #include <imgui.h>
 #include <imgui_impl_sdl.h>
 
-#include "GAPI.h"
-#include "InputManager.h"
-#include "SceneManager.h"
+#include "gk3/Engine/Rendering/Graphics/GAPI.h"
+#include "gk3/Engine/Input/InputManager.h"
+#include "gk3/GK3/Scene/SceneManager.h"
 
-#include "AssetsTool.h"
-#include "HierarchyTool.h"
-#include "MainMenuTool.h"
-#include "RaycastTool.h"
-#include "SettingsTool.h"
+#include "gk3/Engine/Tools/AssetsTool.h"
+#include "gk3/Engine/Tools/HierarchyTool.h"
+#include "gk3/Engine/Tools/MainMenuTool.h"
+#include "gk3/Engine/Tools/RaycastTool.h"
+#include "gk3/Engine/Tools/SettingsTool.h"
 
 namespace
 {

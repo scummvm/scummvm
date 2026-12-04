@@ -23,11 +23,11 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "BSPLightmap.h"
+#include "gk3/Engine/Rendering/BSPLightmap.h"
 
 #include "BinaryReader.h"
-#include "ReportManager.h"
-#include "Texture.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/Engine/Rendering/Texture.h"
 
 TYPEINFO_INIT(BSPLightmap, Asset, GENERATE_TYPE_ID)
 {

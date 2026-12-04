@@ -25,16 +25,18 @@
 
 // A compiled sheep script asset.
 //
-#pragma once
-#include "Asset.h"
+#ifndef GK3_ENGINE_SHEEP_SHEEPSCRIPT_H
+#define GK3_ENGINE_SHEEP_SHEEPSCRIPT_H
+
+#include "gk3/Engine/Assets/Asset.h"
 
 #include <string>
 #include <unordered_map>
 #include <vector>
 
-#include "SheepSysFunc.h"
-#include "SheepVM.h"
-#include "StringUtil.h"
+#include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
+#include "gk3/Engine/Sheep/Machine/SheepVM.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 class BinaryReader;
 class SheepScriptBuilder;
@@ -94,3 +96,5 @@ private:
     void ParseFunctionsSection(BinaryReader& reader);
     void ParseCodeSection(BinaryReader& reader);
 };
+
+#endif

@@ -23,11 +23,11 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SheepStack.h"
+#include "gk3/Engine/Sheep/Machine/SheepStack.h"
 
 #include <iostream>
 
-#include "PersistState.h"
+#include "gk3/Engine/Persistence/PersistState.h"
 
 //#define SHEEP_DEBUG
 

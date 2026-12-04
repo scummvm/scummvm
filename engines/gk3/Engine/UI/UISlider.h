@@ -25,8 +25,10 @@
 
 // A UI element that can be clicked and dragged to change a numeric value.
 //
-#pragma once
-#include "UIWidget.h"
+#ifndef GK3_ENGINE_UI_UISLIDER_H
+#define GK3_ENGINE_UI_UISLIDER_H
+
+#include "gk3/Engine/UI/UIWidget.h"
 
 #include <functional>
 
@@ -77,3 +79,5 @@ private:
     void SetHandleFromValue();
     void SetValueFromHandle();
 };
+
+#endif

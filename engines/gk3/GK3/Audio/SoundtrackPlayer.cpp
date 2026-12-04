@@ -23,13 +23,13 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SoundtrackPlayer.h"
+#include "gk3/GK3/Audio/SoundtrackPlayer.h"
 
-#include "ActionManager.h"
-#include "Actor.h"
-#include "GKObject.h"
-#include "PersistState.h"
-#include "StringUtil.h"
+#include "gk3/GK3/Actions/ActionManager.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/GK3/GKObject.h"
+#include "gk3/Engine/Persistence/PersistState.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 PlayingSoundtrack::PlayingSoundtrack(Soundtrack* soundtrack, bool nonLooping) :
     mSoundtrack(soundtrack),

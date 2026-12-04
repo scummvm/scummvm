@@ -23,12 +23,12 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "LayerManager.h"
+#include "gk3/GK3/Layers/LayerManager.h"
 
 #include <sstream>
 
-#include "ReportManager.h"
-#include "StringUtil.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 LayerManager gLayerManager;
 

@@ -23,16 +23,16 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "VideoPlayer.h"
+#include "gk3/Engine/Video/VideoPlayer.h"
 
-#include "Actor.h"
-#include "InputManager.h"
-#include "ReportManager.h"
-#include "Texture.h"
-#include "UIImage.h"
-#include "UIUtil.h"
-#include "UIVideoImage.h"
-#include "Window.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/Input/InputManager.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/Engine/Rendering/Texture.h"
+#include "gk3/Engine/UI/UIImage.h"
+#include "gk3/Engine/UI/UIUtil.h"
+#include "gk3/Engine/UI/UIVideoImage.h"
+#include "gk3/Engine/Rendering/Window.h"
 
 VideoPlayer::VideoPlayer() : Actor("Video Player", TransformType::RectTransform),
     mLayer("MovieLayer")

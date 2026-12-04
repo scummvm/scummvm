@@ -23,7 +23,7 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Rect.h"
+#include "gk3/Engine/Primitives/Rect.h"
 
 Rect::Rect(float x, float y) : x(x), y(y)
 {

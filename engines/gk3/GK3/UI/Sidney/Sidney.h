@@ -25,19 +25,21 @@
 
 // UI for the Sidney computer system in GK3.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_GK3_UI_SIDNEY_SIDNEY_H
+#define GK3_GK3_UI_SIDNEY_SIDNEY_H
+
+#include "gk3/Engine/ObjectModel/Actor.h"
 
 #include <string>
 
-#include "SidneyAddData.h"
-#include "SidneyAnalyze.h"
-#include "SidneyEmail.h"
-#include "SidneyFiles.h"
-#include "SidneyMakeId.h"
-#include "SidneySearch.h"
-#include "SidneySuspects.h"
-#include "SidneyTranslate.h"
+#include "gk3/GK3/UI/Sidney/SidneyAddData.h"
+#include "gk3/GK3/UI/Sidney/Analyze/SidneyAnalyze.h"
+#include "gk3/GK3/UI/Sidney/SidneyEmail.h"
+#include "gk3/GK3/UI/Sidney/SidneyFiles.h"
+#include "gk3/GK3/UI/Sidney/SidneyMakeId.h"
+#include "gk3/GK3/UI/Sidney/SidneySearch.h"
+#include "gk3/GK3/UI/Sidney/SidneySuspects.h"
+#include "gk3/GK3/UI/Sidney/SidneyTranslate.h"
 
 class PersistState;
 class UIButton;
@@ -80,3 +82,5 @@ private:
     SidneyMakeId mMakeId;
     SidneySuspects mSuspects;
 };
+
+#endif

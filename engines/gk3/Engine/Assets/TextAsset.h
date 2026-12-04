@@ -26,8 +26,10 @@
 // Sometimes, systems just need to load and read text files.
 // This is just a simple wrapper around that text data.
 //
-#pragma once
-#include "Asset.h"
+#ifndef GK3_ENGINE_ASSETS_TEXTASSET_H
+#define GK3_ENGINE_ASSETS_TEXTASSET_H
+
+#include "gk3/Engine/Assets/Asset.h"
 
 class TextAsset : public Asset
 {
@@ -46,3 +48,5 @@ private:
     uint8_t* mText = nullptr;
     uint32_t mTextLength = 0;
 };
+
+#endif

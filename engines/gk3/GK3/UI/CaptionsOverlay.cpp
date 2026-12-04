@@ -23,19 +23,19 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "CaptionsOverlay.h"
+#include "gk3/GK3/UI/CaptionsOverlay.h"
 
-#include "AssetManager.h"
-#include "Font.h"
-#include "IniReader.h"
-#include "SaveManager.h"
-#include "Scene.h"
-#include "TextAsset.h"
-#include "Texture.h"
-#include "UICanvas.h"
-#include "UIImage.h"
-#include "UILabel.h"
-#include "UIUtil.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/UI/Font.h"
+#include "gk3/Engine/IO/Ini/IniReader.h"
+#include "gk3/Engine/Persistence/SaveManager.h"
+#include "gk3/GK3/Scene/Scene.h"
+#include "gk3/Engine/Assets/TextAsset.h"
+#include "gk3/Engine/Rendering/Texture.h"
+#include "gk3/Engine/UI/UICanvas.h"
+#include "gk3/Engine/UI/UIImage.h"
+#include "gk3/Engine/UI/UILabel.h"
+#include "gk3/Engine/UI/UIUtil.h"
 
 /*static*/ int CaptionsOverlay::sCaptionsEnabled = -1;
 

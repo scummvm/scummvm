@@ -25,8 +25,10 @@
 
 // A UI widget that allows you to render an arbitrary set of lines.
 //
-#pragma once
-#include "UIShapes.h"
+#ifndef GK3_ENGINE_UI_SHAPES_UILINES_H
+#define GK3_ENGINE_UI_SHAPES_UILINES_H
+
+#include "gk3/Engine/UI/Shapes/UIShapes.h"
 
 #include "LineSegment.h"
 
@@ -48,3 +50,5 @@ protected:
 
 private:
 };
+
+#endif

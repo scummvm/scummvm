@@ -28,13 +28,15 @@
 // The window is rendering-adjacent, but it is usually just an OS construct
 // upon which the rendering surface is placed. Better to keep it separated.
 //
-#pragma once
+#ifndef GK3_ENGINE_RENDERING_WINDOW_H
+#define GK3_ENGINE_RENDERING_WINDOW_H
+
 #include <cstdint>
 #include <vector>
 
 #include <SDL.h>
 
-#include "Rect.h"
+#include "gk3/Engine/Primitives/Rect.h"
 #include "Vector2.h"
 
 namespace Window
@@ -83,3 +85,5 @@ namespace Window
     void SetTitle(const char* title);
     const char* GetTitle();
 };
+
+#endif

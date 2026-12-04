@@ -23,13 +23,13 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "GKObject.h"
+#include "gk3/GK3/GKObject.h"
 
 #include <sstream>
 
-#include "MeshRenderer.h"
-#include "PersistState.h"
-#include "ReportManager.h"
+#include "gk3/Engine/Rendering/MeshRenderer.h"
+#include "gk3/Engine/Persistence/PersistState.h"
+#include "gk3/Engine/Reports/ReportManager.h"
 
 TYPEINFO_INIT(GKObject, Actor, 31)
 {
