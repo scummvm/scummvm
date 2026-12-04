@@ -34,10 +34,12 @@ public:
 
 	void cleanXml() override;
 	bool canSwipeMan(float x, float y) override;
+	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	int getCursorType(float x, float y) override;
 	void onUpdate(uint32 elapsed) override;
+	bool onMouseLKeyDown(uint32 id, float x, float y) override;
 	bool onMouseLKeyUp(uint32 id, float x, float y) override;
 	void onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) override;
 	void updateScroll() override;
@@ -59,6 +61,7 @@ private:
 	AniObject *_giraffe = nullptr; // +228: ANI_GIRAFFE_MIDDLE
 	AniObject *_stool = nullptr; // +232: ANI_TABURETTE
 	bool _busy = false; // +236: the hero works with the stool or the handle
+	// +240: a pointer that the constructor and OnShow clear, never read, so no field
 	bool _musicPlaying = false; // +244: the music of the coin slot plays
 	bool _hammerKicked = false; // +245: the hammer hit the metal, the end of the music is due
 };

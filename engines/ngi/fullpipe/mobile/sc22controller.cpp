@@ -122,7 +122,7 @@ void Sc22Controller::onMouseDown() {
 	queue->setIntState(2);
 	if (!_scene->runQueueObject(queue, nullptr, 2)) {
 		// CLogger::WriteLog(1, ...)
-		warning("sc22::OnMouseDown: m_scene->RunQueue returned false!");
+		warning("sc22::OnMouseDown: m_scene->RunQueue() returned false!");
 	}
 }
 
@@ -166,7 +166,7 @@ void Sc22Controller::onClickHandle(bool fromQueue) {
 			g_ngi->_inventory->removeItem("ANI_INV_STOOL", -1);
 			if (!_scene->runQueueWithAni(QU_SC22_PUTSTOOL, hero(), 2)) {
 				// CLogger::WriteLog(1, ...)
-				warning("sc22::OnClickHandle: m_scene->RunQueue returned false!");
+				warning("sc22::OnClickHandle: m_scene->RunQueue() returned false!");
 			}
 			_busy = true;
 			return;
@@ -206,7 +206,7 @@ void Sc22Controller::onClickHandle(bool fromQueue) {
 			return;
 		if (!_scene->runQueueWithAni(QU_SC22_HANDLEDOWN, hero(), 2)) {
 			// CLogger::WriteLog(1, ...)
-			warning("sc22::OnClickHandle: m_scene->RunQueue returned false!");
+			warning("sc22::OnClickHandle: m_scene->RunQueue() returned false!");
 		}
 		_busy = true;
 		return;
@@ -223,7 +223,7 @@ void Sc22Controller::onClickHandle(bool fromQueue) {
 		}
 		if (!_scene->runQueueWithAni(QU_SC22_TOSTOOL, hero(), 2)) {
 			// CLogger::WriteLog(1, ...)
-			warning("sc22::OnClickHandle: m_scene->RunQueue returned false!");
+			warning("sc22::OnClickHandle: m_scene->RunQueue() returned false!");
 		}
 		_busy = true;
 		return;
@@ -239,7 +239,7 @@ void Sc22Controller::onClickHandle(bool fromQueue) {
 	}
 	if (!_scene->runQueueWithAni(QU_SC22_TRYHANDLE, hero(), 2)) {
 		// CLogger::WriteLog(1, ...)
-		warning("sc22::OnClickHandle: m_scene->RunQueue returned false!");
+		warning("sc22::OnClickHandle: m_scene->RunQueue() returned false!");
 	}
 }
 
@@ -358,6 +358,11 @@ void Sc22Controller::onUpdate(uint32 elapsed) {
 	FPController::onUpdate(elapsed);
 }
 
+// CSc22Controller::OnMouseLKeyDown (18261C)
+bool Sc22Controller::onMouseLKeyDown(uint32 id, float x, float y) {
+	return FPController::onMouseLKeyDown(id, x, y);
+}
+
 // CSc22Controller::OnMouseLKeyUp (182624)
 bool Sc22Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 	if (!controllerRunsSceneLogic())
@@ -365,7 +370,7 @@ bool Sc22Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 	const bool handled = FPController::onMouseLKeyUp(id, x, y);
 	if (!handled) {
 		GameObject *hit = g_ngi->_inputController->getInteractHitObject();
-		if (hit && hit->_id == ANI_HANDLE_L && hit->_copyId == 0) {
+		if (hit && hit->_id == ANI_HANDLE_L) {
 			onClickHandle(false);
 			return true;
 		}
