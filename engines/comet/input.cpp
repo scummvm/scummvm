@@ -184,12 +184,6 @@ void Input::handleEvent(Common::Event &event) {
 				_spaceDown = true;
 		}
 		switch (event.kbd.keycode) {
-		case Common::KEYCODE_d:
-			if (event.kbd.hasFlags(Common::KBD_CTRL)) {
-				_vm->openConsole();
-				event.kbd.keycode = Common::KEYCODE_INVALID;
-			}
-			break;
 		case Common::KEYCODE_f:
 			if (event.kbd.hasFlags(Common::KBD_CTRL)) {
 				_fastMode ^= 1;

@@ -384,8 +384,6 @@ public:
 	bool isActorNearActor(int actorIndex1, int actorIndex2, int x, int y);
 	bool isPlayerInZone(int x1, int y1, int x2, int y2);
 
-	void openConsole();
-
 	// Save/load
 
 	bool _isSaveAllowed;

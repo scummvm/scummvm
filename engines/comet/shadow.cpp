@@ -1187,11 +1187,6 @@ int CometEngine::handleMap() {
 	return mapResult;
 }
 
-void CometEngine::openConsole() {
-	_console->attach();
-	_console->onFrame();
-}
-
 void CometEngine::beep() {
 	// The original prints the bell character: DOS sounds the PC speaker at about 904 Hz for a third of a second and the game waits for it
 	++_beepCount;
