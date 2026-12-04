@@ -25,7 +25,7 @@
 
 #include "gk3/GK3/GameTimers.h"
 
-#include <vector>
+#include "common/array.h"
 
 #include "gk3/GK3/Actions/ActionManager.h"
 #include "gk3/Engine/Persistence/PersistState.h"
@@ -36,49 +36,58 @@ namespace {
 // Timers that tick down and execute a specific noun/verb combo action when done.
 struct GameTimer {
 	float secondsRemaining = 0.0f;
-	std::string noun;
-	std::string verb;
+	Common::String noun;
+	Common::String verb;
 
 	void OnPersist(PersistState &ps) {
-		ps.Xfer(PERSIST_VAR(secondsRemaining));
-		ps.Xfer(PERSIST_VAR(noun));
-		ps.Xfer(PERSIST_VAR(verb));
+		ps.Xfer(secondsRemaining);
+		ps.Xfer(noun);
+		ps.Xfer(verb);
 	}
 };
 
 // Timers that are active.
-std::vector<GameTimer> mGameTimers;
+// Function-local static avoids a global constructor.
+Common::Array<GameTimer> &GameTimerList() {
+	static Common::Array<GameTimer> gameTimers;
+	return gameTimers;
+}
 } // namespace
 
 void GameTimers::Update(float deltaTime) {
 	// Decrement any game timers.
-	for (int i = mGameTimers.size() - 1; i >= 0; --i) {
-		mGameTimers[i].secondsRemaining -= deltaTime;
+	for (int i = GameTimerList().size() - 1; i >= 0; --i) {
+		GameTimerList()[i].secondsRemaining -= deltaTime;
 
 		// If another action is already playing, we wait until it is finished before executing this one (and removing it from the list).
-		if (mGameTimers[i].secondsRemaining <= 0.0f && !gActionManager.IsActionPlaying()) {
-			gActionManager.ExecuteBackgroundAction(mGameTimers[i].noun, mGameTimers[i].verb);
-			mGameTimers.erase(mGameTimers.begin() + i);
+		if (GameTimerList()[i].secondsRemaining <= 0.0f && !gActionManager->IsActionPlaying()) {
+			gActionManager->ExecuteBackgroundAction(GameTimerList()[i].noun, GameTimerList()[i].verb);
+			GameTimerList().erase(GameTimerList().begin() + i);
 		}
 	}
 }
 
-void GameTimers::Set(const std::string &noun, const std::string &verb, float seconds) {
+void GameTimers::Reset() {
+	GameTimerList().clear();
+}
+
+void GameTimers::Set(const Common::String &noun, const Common::String &verb, float seconds) {
 	// If seconds are zero or less (this does happen from time to time), just execute action immediately and return.
-	if (seconds <= 0.0f && !gActionManager.IsActionPlaying()) {
-		gActionManager.ExecuteBackgroundAction(noun, verb);
+	if (seconds <= 0.0f && !gActionManager->IsActionPlaying()) {
+		gActionManager->ExecuteBackgroundAction(noun, verb);
 		return;
 	}
 
 	// Otherwise, add to tracked timers.
-	mGameTimers.emplace_back();
-	mGameTimers.back().secondsRemaining = seconds;
-	mGameTimers.back().noun = noun;
-	mGameTimers.back().verb = verb;
+	GameTimerList().emplace_back();
+	GameTimerList().back().secondsRemaining = seconds;
+	GameTimerList().back().noun = noun;
+	GameTimerList().back().verb = verb;
 }
 
 void GameTimers::OnPersist(PersistState &ps) {
-	ps.Xfer(PERSIST_VAR(mGameTimers));
+	Common::Array<GameTimer> &mGameTimers = GameTimerList();
+	ps.Xfer(mGameTimers);
 }
 
 } // namespace GK3

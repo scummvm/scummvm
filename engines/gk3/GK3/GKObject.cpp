@@ -25,11 +25,10 @@
 
 #include "gk3/GK3/GKObject.h"
 
-#include <sstream>
-
 #include "gk3/Engine/Rendering/MeshRenderer.h"
 #include "gk3/Engine/Persistence/PersistState.h"
 #include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/Engine/Primitives/PrimitiveUtil.h"
 
 namespace GK3 {
 
@@ -47,11 +46,9 @@ Heading GKObject::GetHeading() const {
 }
 
 void GKObject::DumpPosition() {
-	std::stringstream ss;
-	ss << "actor '" << GetNoun() << "' ";
-	ss << "h=" << GetHeading() << ", ";
-	ss << "pos=" << GetPosition();
-	gReportManager.Log("Dump", ss.str());
+	Math::Vector3d position = GetPosition();
+	gReportManager->Log("Dump", Common::String::format("actor '%s' h=%s, pos=(%f,%f,%f)", GetNoun().c_str(),
+													   GetHeading().ToString().c_str(), position.x(), position.y(), position.z()));
 }
 
 void GKObject::SetFixedLightingColor(const Color32 &color) {
@@ -65,12 +62,12 @@ void GKObject::SetFixedLightingColor(const Color32 &color) {
 	}
 }
 
-Vector3 GKObject::GetAudioPosition() const {
+Math::Vector3d GKObject::GetAudioPosition() const {
 	// Models in GK3 are often authored such that the "visual" position of the model does not match the world position.
 	// It's usually more accurate to find the center-point of the mesh's AABB.
 	MeshRenderer *meshRenderer = GetMeshRenderer();
 	if (meshRenderer != nullptr) {
-		return meshRenderer->GetAABB().GetCenter();
+		return PrimitiveUtil::GetCenter(meshRenderer->GetAABB());
 	} else {
 		return GetWorldPosition();
 	}
@@ -79,21 +76,21 @@ Vector3 GKObject::GetAudioPosition() const {
 void GKObject::OnPersist(PersistState &ps) {
 	// Every GKObject needs its position/rotation/scale saved. These can change during the scene.
 	// I don't want to put OnPersist functions in non-GK3 classes, so that's why I get/set the transform values here.
-	Vector3 position = GetTransform()->GetPosition();
-	ps.Xfer(PERSIST_VAR(position));
+	Math::Vector3d position = GetTransform()->GetPosition();
+	ps.Xfer(position);
 	GetTransform()->SetPosition(position);
 
-	Quaternion rotation = GetTransform()->GetRotation();
-	ps.Xfer(PERSIST_VAR(rotation));
+	Math::Quaternion rotation = GetTransform()->GetRotation();
+	ps.Xfer(rotation);
 	GetTransform()->SetRotation(rotation);
 
-	Vector3 scale = GetTransform()->GetScale();
-	ps.Xfer(PERSIST_VAR(scale));
+	Math::Vector3d scale = GetTransform()->GetScale();
+	ps.Xfer(scale);
 	GetTransform()->SetScale(scale);
 
 	// Also, the active state is an important GKObject property.
 	bool active = IsActive();
-	ps.Xfer(PERSIST_VAR(active));
+	ps.Xfer(active);
 	SetActive(active);
 
 	// Any GKObject with a MeshRenderer should save some info about mesh actor position/rotation, mesh position/rotation, and submesh vertex positions.
@@ -103,16 +100,16 @@ void GKObject::OnPersist(PersistState &ps) {
 	if (meshRenderer != nullptr) {
 		// Particularly for GKActor, where the model actor is separate from the GKActor, saving/loading the model actor position/rotation/scale is important.
 		// This technically isn't needed for GKProp, but no harm besides a bit of wasted space.
-		Vector3 meshPosition = meshRenderer->GetOwner()->GetTransform()->GetPosition();
-		ps.Xfer(PERSIST_VAR(meshPosition));
+		Math::Vector3d meshPosition = meshRenderer->GetOwner()->GetTransform()->GetPosition();
+		ps.Xfer(meshPosition);
 		meshRenderer->GetOwner()->GetTransform()->SetPosition(meshPosition);
 
-		Quaternion meshRotation = meshRenderer->GetOwner()->GetTransform()->GetRotation();
-		ps.Xfer(PERSIST_VAR(meshRotation));
+		Math::Quaternion meshRotation = meshRenderer->GetOwner()->GetTransform()->GetRotation();
+		ps.Xfer(meshRotation);
 		meshRenderer->GetOwner()->GetTransform()->SetRotation(meshRotation);
 
-		Vector3 meshScale = meshRenderer->GetOwner()->GetTransform()->GetScale();
-		ps.Xfer(PERSIST_VAR(meshScale));
+		Math::Vector3d meshScale = meshRenderer->GetOwner()->GetTransform()->GetScale();
+		ps.Xfer(meshScale);
 		meshRenderer->GetOwner()->GetTransform()->SetScale(meshScale);
 
 		// TODO: May want to serialize the 3D model and make sure it matches on load.
@@ -121,14 +118,14 @@ void GKObject::OnPersist(PersistState &ps) {
 		// TODO: May want to have safeguards against mesh count or submesh count or vertex count changing here?
 		for (Mesh *mesh : meshRenderer->GetMeshes()) {
 			// Save the mesh's matrix, which tracks any local movement due to animations.
-			Matrix4 &matrix = mesh->GetMeshToLocalMatrix();
-			ps.Xfer(PERSIST_VAR(matrix));
+			Math::Matrix4 &matrix = mesh->GetMeshToLocalMatrix();
+			ps.Xfer(matrix);
 
 			// Some animations may actually modify vertex positions, so we need to save/load those too.
 			for (Submesh *submesh : mesh->GetSubmeshes()) {
-				for (int i = 0; i < submesh->GetVertexCount(); ++i) {
-					Vector3 vertexPosition = submesh->GetVertexPosition(i);
-					ps.Xfer(PERSIST_VAR(vertexPosition));
+				for (uint32 i = 0; i < (uint32)submesh->GetVertexCount(); ++i) {
+					Math::Vector3d vertexPosition = submesh->GetVertexPosition(i);
+					ps.Xfer(vertexPosition);
 					submesh->SetVertexPosition(i, vertexPosition);
 				}
 				submesh->SetPositions(submesh->GetPositions());

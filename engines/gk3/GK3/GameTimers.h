@@ -29,7 +29,7 @@
 #ifndef GK3_GK3_GAMETIMERS_H
 #define GK3_GK3_GAMETIMERS_H
 
-#include <string>
+#include "common/str.h"
 
 namespace GK3 {
 
@@ -37,7 +37,8 @@ class PersistState;
 
 namespace GameTimers {
 void Update(float deltaTime);
-void Set(const std::string &noun, const std::string &verb, float seconds);
+void Reset();
+void Set(const Common::String &noun, const Common::String &verb, float seconds);
 
 void OnPersist(PersistState &ps);
 } // namespace GameTimers

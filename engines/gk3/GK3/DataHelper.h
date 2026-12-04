@@ -23,29 +23,32 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-// Helps determine what Data directories are available and which one should be used to run the game.
+// Describes the game data being used for this run of the game.
+// Under ScummVM, the data directory and its locale are determined by the detected game variant (language).
 //
 #ifndef GK3_GK3_DATAHELPER_H
 #define GK3_GK3_DATAHELPER_H
 
-#include <string>
+#include "common/str.h"
 
 namespace GK3 {
 
 struct DataDirectory {
-	// The relative path to this directory.
-	std::string path;
+	// The SearchMan sub-path containing the game data. Empty because the game directory
+	// (and its Data folder) are added to SearchMan directly by ScummVM.
+	Common::String path;
 
-	// The detected localization name for this data.
-	std::string localeName;
+	// The localization name for this data (ISO 639 code: en, fr, it, de, es, pt, ru, pl).
+	Common::String localeName;
 
-	// The detected localization prefix for this data.
+	// The localization prefix for this data (E, F, I, G, S).
 	char localePrefix;
 };
 
 namespace DataHelper {
+// Gets the data directory info for the language of the detected game. Always succeeds.
 bool GetDataDirectoryToUse(DataDirectory &dataDirectory);
-}
+} // namespace DataHelper
 
 } // namespace GK3
 

@@ -25,7 +25,7 @@
 
 #include "gk3/GK3/Timeblock.h"
 
-#include <climits>
+#include "common/util.h"
 
 #include "gk3/Engine/Util/StringUtil.h"
 
@@ -70,7 +70,7 @@ Timeblock::Timeblock(int day, int hour, AMPM amOrPM) : mDay(day) {
 	}
 }
 
-Timeblock::Timeblock(const std::string &str) {
+Timeblock::Timeblock(const Common::String &str) {
 	// We'll do our best to turn this string into a day/hour.
 	// We're going to assume the form of "110A" or "205P".
 	if (str.size() < 4) {
@@ -78,17 +78,17 @@ Timeblock::Timeblock(const std::string &str) {
 	}
 
 	// First digit must be the day.
-	if (!std::isdigit(str[0])) {
+	if (!Common::isDigit(str[0])) {
 		return;
 	}
-	mDay = std::stoi(std::string(1, str[0]));
+	mDay = StringUtil::ToInt(Common::String(1, str[0]));
 
 	// Next two digits must be the hour, 12-hour based, with A/P afterwards for AM/PM.
-	if (!std::isdigit(str[1]) || !std::isdigit(str[2])) {
+	if (!Common::isDigit(str[1]) || !Common::isDigit(str[2])) {
 		return;
 	}
-	std::string hourStr = str.substr(1, 2);
-	mHour = std::stoi(hourStr);
+	Common::String hourStr = str.substr(1, 2);
+	mHour = StringUtil::ToInt(hourStr);
 
 	// Determine whether this is AM or PM.
 	bool isPM = (str[3] == 'p' || str[3] == 'P');
@@ -106,10 +106,10 @@ Timeblock::Timeblock(const std::string &str) {
 	}
 }
 
-std::string Timeblock::ToString() const {
+Common::String Timeblock::ToString() const {
 	// Add A/P (for am/pm) on end, depending on the hour.
 	// 0-11 is AM, 12-23 is PM.
-	std::string ampm = (mHour <= 11) ? "A" : "P";
+	Common::String ampm = (mHour <= 11) ? "A" : "P";
 
 	// The hour is 24-hour based. But in the string, it's am/pm.
 	// If over 12, subtract 12.
@@ -119,17 +119,13 @@ std::string Timeblock::ToString() const {
 	}
 
 	// If hour is single digit, prepend a zero.
-	std::string hourStr = std::to_string(ampmHour);
+	Common::String hourStr = Common::String::format("%d", ampmHour);
 	if (ampmHour < 10) {
 		hourStr = "0" + hourStr;
 	}
 
 	// Put it all together.
-	return std::to_string(mDay) + hourStr + ampm;
-}
-
-std::ostream &operator<<(std::ostream &o, const Timeblock &timeblock) {
-	return o << timeblock.ToString();
+	return Common::String::format("%d", mDay) + hourStr + ampm;
 }
 
 bool Timeblock::operator==(const Timeblock &other) const {
@@ -178,12 +174,12 @@ int Timeblock::GetHour12() const {
 
 #if !defined(TESTS)
 void Timeblock::OnPersist(PersistState &ps) {
-	ps.Xfer(PERSIST_VAR(mDay));
-	ps.Xfer(PERSIST_VAR(mHour));
+	ps.Xfer(mDay);
+	ps.Xfer(mHour);
 }
 #endif
 
-/*static*/ void Timeblock::ParseTimeblockRange(const std::string &name, Timeblock &start, Timeblock &end) {
+/*static*/ void Timeblock::ParseTimeblockRange(const Common::String &name, Timeblock &start, Timeblock &end) {
 	// Many assets in GK3 specify which timeblocks they apply to in the asset name. The HAL location demonstrates all variations:
 	// HAL_ALL: applies to all timeblocks
 	// HAL_1ALL: applies to all day 1 timeblocks
@@ -194,26 +190,27 @@ void Timeblock::OnPersist(PersistState &ps) {
 	// Sometimes, we need to know if an asset is meant to be used in a particular timeblock. This function figures that out!
 
 	// Sanitize the asset name a bit. All lowercase, remove any extension.
-	std::string lowerName = StringUtil::ToLowerCopy(name);
-	std::size_t dotPos = lowerName.find('.');
-	if (dotPos != std::string::npos) {
+	Common::String lowerName = name;
+	lowerName.toLowercase();
+	size_t dotPos = lowerName.find('.');
+	if (dotPos != Common::String::npos) {
 		lowerName.erase(dotPos);
 	}
 
 	// There is some minimum length for these strings to be valid.
 	// The shortest is sometuing like "HAL106P", which is at least 7 characters.
-	if (lowerName.length() < 7) {
+	if (lowerName.size() < 7) {
 		return;
 	}
 
 	// The first three letters are always a location code. Skip them.
 	// Also, we skip one more if there's an optional underscore.
-	std::size_t curIndex = lowerName[3] == '_' ? 4 : 3;
+	size_t curIndex = lowerName[3] == '_' ? 4 : 3;
 
 	// See if "all" is in the name.
 	// If so, it indicates that the actions are used for all timeblocks on one or more days.
-	std::size_t allPos = lowerName.find("all", curIndex);
-	if (allPos != std::string::npos) {
+	size_t allPos = lowerName.find("all", curIndex);
+	if (allPos != Common::String::npos) {
 		// If "all" is at the current index, it means there's no day constraint - just ALWAYS load this one!
 		if (allPos == curIndex) {
 			start = Timeblock(1, 0);
@@ -223,8 +220,8 @@ void Timeblock::OnPersist(PersistState &ps) {
 			// Try to parse the digits into days.
 			int minDay = INT_MAX;
 			int maxDay = INT_MIN;
-			for (std::size_t i = curIndex; i < allPos; ++i) {
-				if (std::isdigit(lowerName[i])) {
+			for (size_t i = curIndex; i < allPos; ++i) {
+				if (Common::isDigit(lowerName[i])) {
 					int day = lowerName[i] - '0';
 					if (day < minDay) {
 						minDay = day;
@@ -246,13 +243,13 @@ void Timeblock::OnPersist(PersistState &ps) {
 	} else // "all" is not in the name, so this is either a timeblock range or a specific timeblock
 	{
 		// The next three letters should be a timeblock string.
-		if (curIndex + 3 < lowerName.length()) {
-			std::string timeblockStr = lowerName.substr(curIndex, 4);
+		if (curIndex + 3 < lowerName.size()) {
+			Common::String timeblockStr = lowerName.substr(curIndex, 4);
 			start = Timeblock(timeblockStr);
 
 			curIndex += 4;
-			std::string endTimeblockStr = lowerName.substr(curIndex);
-			if (endTimeblockStr.length() == 3) {
+			Common::String endTimeblockStr = lowerName.substr(curIndex);
+			if (endTimeblockStr.size() == 3) {
 				endTimeblockStr = timeblockStr[0] + endTimeblockStr;
 				end = Timeblock(endTimeblockStr);
 			} else {

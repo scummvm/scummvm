@@ -33,8 +33,9 @@
 
 #include "gk3/Engine/Assets/Asset.h"
 
-#include <string>
-#include <unordered_map>
+#include "common/hash-str.h"
+#include "common/hashmap.h"
+#include "common/str.h"
 
 #include "gk3/Engine/IO/Ini/IniReader.h"
 
@@ -44,39 +45,32 @@ class Config : public Asset {
 	TYPEINFO_SUB(Config, Asset);
 
 public:
-	Config(const std::string &name, AssetScope scope) : Asset(name, scope) {}
+	Config(const Common::String &name, AssetScope scope) : Asset(name, scope) {}
 	void Load(AssetData &data);
 
-	void Save(const std::string &path);
+	bool HasKey(const Common::String &key);
+	bool HasKey(const Common::String &section, const Common::String &key);
 
-	bool HasKey(const std::string &key);
-	bool HasKey(const std::string &section, const std::string &key);
+	Common::String GetString(const Common::String &key, const Common::String &defaultValue);
+	Common::String GetString(const Common::String &section, const Common::String &key, const Common::String &defaultValue);
 
-	std::string GetString(const std::string &key, const std::string &defaultValue);
-	std::string GetString(const std::string &section, const std::string &key, const std::string &defaultValue);
+	int GetInt(const Common::String &key, int defaultValue);
+	int GetInt(const Common::String &section, const Common::String &key, int defaultValue);
 
-	int GetInt(const std::string &key, int defaultValue);
-	int GetInt(const std::string &section, const std::string &key, int defaultValue);
+	float GetFloat(const Common::String &key, float defaultValue);
+	float GetFloat(const Common::String &section, const Common::String &key, float defaultValue);
 
-	float GetFloat(const std::string &key, float defaultValue);
-	float GetFloat(const std::string &section, const std::string &key, float defaultValue);
-
-	bool GetBool(const std::string &key, bool defaultValue);
-	bool GetBool(const std::string &section, const std::string &key, bool defaultValue);
-
-	void Set(const std::string &section, const std::string &key, const std::string &value);
-	void Set(const std::string &section, const std::string &key, int value);
-	void Set(const std::string &section, const std::string &key, float value);
-	void Set(const std::string &section, const std::string &key, bool value);
+	bool GetBool(const Common::String &key, bool defaultValue);
+	bool GetBool(const Common::String &section, const Common::String &key, bool defaultValue);
 
 private:
 	// A map of the contents of the INI file.
 	// The first key is the section name - delimited by [ ] (e.g. [GENERAL]).
 	// The second key is the key part of a key/value pair on each line.
-	std::unordered_map<std::string, std::unordered_map<std::string, IniKeyValue>> mConfig;
+	Common::HashMap<Common::String, Common::HashMap<Common::String, IniKeyValue>> mConfig;
 
-	bool GetKeyValue(const std::string &key, IniKeyValue &outKeyValue);
-	bool GetKeyValue(const std::string &sectionName, const std::string &key, IniKeyValue &outKeyValue);
+	bool GetKeyValue(const Common::String &key, IniKeyValue &outKeyValue);
+	bool GetKeyValue(const Common::String &sectionName, const Common::String &key, IniKeyValue &outKeyValue);
 };
 
 } // namespace GK3
