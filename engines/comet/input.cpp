@@ -285,8 +285,9 @@ void Input::waitForKeyPress() {
 }
 
 bool Input::isButtonPressed() {
+	// In the demos Return is not an action key
 	if (_vm->isFloppy())
-		return _lastKey == Common::KEYCODE_RETURN || (_spaceDown && !isCurrentArrowKeyDirectionBlocked() && !_vm->_dialog->isRunning());
+		return (!_vm->isDemo() && _lastKey == Common::KEYCODE_RETURN) || (_spaceDown && !isCurrentArrowKeyDirectionBlocked() && !_vm->_dialog->isRunning());
 	// On the CD, Return counts if the in-game key handling took it, even when the key has been released since
 	return _returnLatched || _leftButton || _rightButton;
 }

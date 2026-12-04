@@ -274,6 +274,9 @@ void CometEngine::updateGame() {
 	if (isKeyInputEnabled())
 		_input->latchDispatchedKey();
 	_input->_scriptKeybFlag = _input->isButtonPressed() ? 1 : 0;
+	// The demo then holds the game until the keys are let go
+	if (isDemo() && _input->_scriptKeybFlag)
+		_input->waitForKeys();
 	updateWalkToDirection(_input->getWalkDirection());
 
 	_script->runAllScripts();

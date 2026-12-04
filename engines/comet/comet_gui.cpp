@@ -895,9 +895,11 @@ bool GuiMainMenu::askQuit() {
 		_vm->_saveBlocked = wasBlocked;
 		return quit;
 	}
-	const int x1 = 80, y1 = 90, x2 = 240, y2 = 110;
+	// The demos have a narrower box, with the text at a fixed place
+	const int x1 = _vm->isDemo() ? 100 : 80, y1 = 90, x2 = _vm->isDemo() ? 220 : 240, y2 = 110;
 	byte *text = _vm->_globalStrings->getString(0);
-	const int textX = x1 + (160 - _vm->_screen->getTextWidth(text)) / 2;
+	const int textX = _vm->isDemo() ? 103 : x1 + (160 - _vm->_screen->getTextWidth(text)) / 2;
+	const int textY = _vm->isDemo() ? 97 : y1 + 8;
 
 	_vm->_input->waitForKeys();
 	_vm->_screen->drawLine(x1, y1, x2, y1, 21);
@@ -906,13 +908,16 @@ bool GuiMainMenu::askQuit() {
 	_vm->_screen->drawLine(x1, y2, x2, y2, 17);
 	_vm->_screen->fillRect(x1 + 1, y1 + 1, x2 - 1, y2 - 1, 19);
 	_vm->_screen->setFontColor(120);
-	_vm->_screen->drawText(textX + 1, y1 + 9, text);
+	_vm->_screen->drawText(textX + 1, textY + 1, text);
 	_vm->_screen->setFontColor(119);
-	_vm->_screen->drawText(textX, y1 + 8, text);
+	_vm->_screen->drawText(textX, textY, text);
 	_vm->_screen->update();
 
 	_vm->_input->waitForKeyPress();
-	const bool yes = isQuitYesKey(_vm->getLanguage(), _vm->_input->getKeyCode());
+	bool yes = isQuitYesKey(_vm->getLanguage(), _vm->_input->getKeyCode());
+	// The demos take the French and the English answer in both languages
+	if (_vm->isDemo())
+		yes = _vm->_input->getKeyCode() == Common::KEYCODE_o || _vm->_input->getKeyCode() == Common::KEYCODE_y;
 	_vm->_input->waitForKeys();
 	_vm->_saveBlocked = wasBlocked;
 	return yes;
