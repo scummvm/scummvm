@@ -139,8 +139,8 @@
 #define TG_HOST_V1_2_MAX_HOVER_REGIONS           40
 #define TG_HOST_V1_2_12_MAX_HOVER_REGIONS        80
 #define TG_HOST_V1_2_MAX_SCHEDULED_TIMERS        20
-#define TG_INPUT_V2_0_6_MAX_CLICK_REGIONS          2600
-#define TG_INPUT_V2_0_6_MAX_COLLISION_PAIRS        2700
+#define TG_INPUT_V2_0_6_MAX_CLICK_REGIONS        2600
+#define TG_INPUT_V2_0_6_MAX_COLLISION_PAIRS      2700
 #define TG_HOST_V1_2_MAX_COLLISION_PAIRS         50
 #define TG_HOST_V1_2_1_MAX_COLLISION_PAIRS       100
 #define TG_HOST_V1_2_MAX_MOVIES                  4
@@ -228,52 +228,52 @@
 #define TG_HOST_V1_2_4_CURSOR_MODE_INVISIBLE     9
 
 // Movies
-#define TG_MOVIE_V1_2_HEADER_SIZE                8
-#define TG_MOVIE_V1_2_HEADER_FRAME_COUNT         2
-#define TG_MOVIE_V1_2_HEADER_TABLE_OFFSET        4
-#define TG_MOVIE_V1_2_FRAME_ENTRY_SIZE           8
-#define TG_MOVIE_V1_2_FRAME_ENTRY_STATE          1
-#define TG_MOVIE_V1_2_FRAME_ENTRY_CHUNK_SIZE     2
-#define TG_MOVIE_V1_2_FRAME_ENTRY_FILE_OFFSET    4
+#define TG_MOVIE_V1_2_HEADER_SIZE                   8
+#define TG_MOVIE_V1_2_HEADER_FRAME_COUNT            2
+#define TG_MOVIE_V1_2_HEADER_TABLE_OFFSET           4
+#define TG_MOVIE_V1_2_FRAME_ENTRY_SIZE              8
+#define TG_MOVIE_V1_2_FRAME_ENTRY_STATE             1
+#define TG_MOVIE_V1_2_FRAME_ENTRY_CHUNK_SIZE        2
+#define TG_MOVIE_V1_2_FRAME_ENTRY_FILE_OFFSET       4
 #define TG_MOVIE_V1_2_3_FRAME_TABLE_RESOURCE_OFFSET 1
-#define TG_MOVIE_V1_2_NUM_PREFETCH_BUFFERS       10
-#define TG_MOVIE_V1_2_PREFETCH_BUFFER_SIZE       0xFDE8
-#define TG_MOVIE_V1_2_AUDIO_BUFFER_SIZE          0x18000
-#define TG_MOVIE_V1_2_LATE_THRESHOLD             500
-#define TG_MOVIE_V1_2_SKIPPED_FRAMES             10
-#define TG_MOVIE_V1_2_SKIP_STEP                  1
-#define TG_MOVIE_V1_2_MAX_FRAME_TABLE_ENTRIES    0x1FFF
-#define TG_MOVIE_V1_2_BITMAP_KIND                9
-#define TG_MOVIE_V1_2_6_BITMAP_KIND              8
-#define TG_MOVIE_V1_2_BITMAP_KIND_DELTA          1
-#define TG_MOVIE_V1_2_BITMAP_KIND_MERGE          2
-#define TG_MOVIE_V1_2_BITMAP_BLIT_DIFF           1
-#define TG_MOVIE_V1_2_BITMAP_BLIT_MERGE          2
-#define TG_MOVIE_V1_2_TIMELINE_REPEAT            2
-#define TG_MOVIE_V1_2_TIMELINE_COUNTER           4
-#define TG_MOVIE_V1_2_TIMELINE_DELAY             6
-#define TG_MOVIE_V1_2_TIMELINE_BITMAP_SIZE       8
-#define TG_MOVIE_V1_2_TIMELINE_WAIT_SIZE         4
-#define TG_MOVIE_V1_2_TIMELINE_SKIP_SIZE         4
-#define TG_MOVIE_V1_2_TIMELINE_AUDIO_SIZE        0x1A
-#define TG_MOVIE_V1_2_TIMELINE_SCRIPT_PREFIX     2
-#define TG_MOVIE_V1_2_COMMAND_RESOURCE           2
-#define TG_MOVIE_V1_2_COMMAND_INDEX              4
-#define TG_MOVIE_V1_2_COMMAND_FRAME_READY        0x0A
-#define TG_MOVIE_V1_2_6_COMMAND_FRAME_READY      6
-#define TG_MOVIE_V1_2_7_2_DEFAULT_SPEED          100
-#define TG_MOVIE_V2_0_6_FRAME_ENTRY_SIZE         10
-#define TG_MOVIE_V2_0_6_FRAME_ENTRY_FILE_OFFSET  6
-#define TG_MOVIE_V2_0_6_CHUNK_DATA_OFFSET        0x18
-#define TG_MOVIE_V2_0_6_TIMELINE_COUNTER         6
-#define TG_MOVIE_V2_0_6_TIMELINE_DELAY           0x0A
-#define TG_MOVIE_V2_0_6_TIMELINE_BITMAP_SIZE     14
-#define TG_MOVIE_V2_0_6_TIMELINE_WAIT_SIZE       6
-#define TG_MOVIE_V2_0_6_TIMELINE_AUDIO_SIZE      0x22
-#define TG_MOVIE_V2_0_6_TIMELINE_STATE_SIZE      6
-#define TG_MOVIE_V2_0_6_COMMAND_INDEX            6
-#define TG_MOVIE_V2_0_6_COMMAND_FRAME_READY      0x0A
-#define TG_MOVIE_V2_0_6_DEFAULT_DROP_FRAMES      1
+#define TG_MOVIE_V1_2_NUM_PREFETCH_BUFFERS          10
+#define TG_MOVIE_V1_2_PREFETCH_BUFFER_SIZE          0xFDE8
+#define TG_MOVIE_V1_2_AUDIO_BUFFER_SIZE             0x18000
+#define TG_MOVIE_V1_2_LATE_THRESHOLD                500
+#define TG_MOVIE_V1_2_SKIPPED_FRAMES                10
+#define TG_MOVIE_V1_2_SKIP_STEP                     1
+#define TG_MOVIE_V1_2_MAX_FRAME_TABLE_ENTRIES       0x1FFF
+#define TG_MOVIE_V1_2_BITMAP_KIND                   9
+#define TG_MOVIE_V1_2_6_BITMAP_KIND                 8
+#define TG_MOVIE_V1_2_BITMAP_KIND_DELTA             1
+#define TG_MOVIE_V1_2_BITMAP_KIND_MERGE             2
+#define TG_MOVIE_V1_2_BITMAP_BLIT_DIFF              1
+#define TG_MOVIE_V1_2_BITMAP_BLIT_MERGE             2
+#define TG_MOVIE_V1_2_TIMELINE_REPEAT               2
+#define TG_MOVIE_V1_2_TIMELINE_COUNTER              4
+#define TG_MOVIE_V1_2_TIMELINE_DELAY                6
+#define TG_MOVIE_V1_2_TIMELINE_BITMAP_SIZE          8
+#define TG_MOVIE_V1_2_TIMELINE_WAIT_SIZE            4
+#define TG_MOVIE_V1_2_TIMELINE_SKIP_SIZE            4
+#define TG_MOVIE_V1_2_TIMELINE_AUDIO_SIZE           0x1A
+#define TG_MOVIE_V1_2_TIMELINE_SCRIPT_PREFIX        2
+#define TG_MOVIE_V1_2_COMMAND_RESOURCE              2
+#define TG_MOVIE_V1_2_COMMAND_INDEX                 4
+#define TG_MOVIE_V1_2_COMMAND_FRAME_READY           0x0A
+#define TG_MOVIE_V1_2_6_COMMAND_FRAME_READY         6
+#define TG_MOVIE_V1_2_7_2_DEFAULT_SPEED             100
+#define TG_MOVIE_V2_0_6_FRAME_ENTRY_SIZE            10
+#define TG_MOVIE_V2_0_6_FRAME_ENTRY_FILE_OFFSET     6
+#define TG_MOVIE_V2_0_6_CHUNK_DATA_OFFSET           0x18
+#define TG_MOVIE_V2_0_6_TIMELINE_COUNTER            6
+#define TG_MOVIE_V2_0_6_TIMELINE_DELAY              0x0A
+#define TG_MOVIE_V2_0_6_TIMELINE_BITMAP_SIZE        14
+#define TG_MOVIE_V2_0_6_TIMELINE_WAIT_SIZE          6
+#define TG_MOVIE_V2_0_6_TIMELINE_AUDIO_SIZE         0x22
+#define TG_MOVIE_V2_0_6_TIMELINE_STATE_SIZE         6
+#define TG_MOVIE_V2_0_6_COMMAND_INDEX               6
+#define TG_MOVIE_V2_0_6_COMMAND_FRAME_READY         0x0A
+#define TG_MOVIE_V2_0_6_DEFAULT_DROP_FRAMES         1
 
 // Text objects
 #define TG_TEXT_V1_2_FONT_FULL_NAME              4
@@ -377,52 +377,52 @@
 #define TG_REGISTRY_CONFIG_SCRAPBOOK_PREFIX      "Scrapbook_"
 
 // Interpreter
-#define TG_SCRIPT_V1_2_MAX_DEPTH                 30
-#define TG_SCRIPT_V1_2_ARGUMENT_FRAME_VARIABLE   515
-#define TG_SCRIPT_V1_2_ARGUMENT_STACK_VARIABLE   535
-#define TG_SCRIPT_V1_2_ARGUMENT_STACK_SIZE       200
-#define TG_SCRIPT_V1_2_1_ARGUMENT_FRAME_VARIABLE 517
-#define TG_SCRIPT_V1_2_1_ARGUMENT_FRAME_SIZE     8
-#define TG_SCRIPT_V1_2_2_ARGUMENT_FRAME_VARIABLE 518
-#define TG_SCRIPT_V1_2_CALL_HEADER_SIZE          5
-#define TG_SCRIPT_V1_2_3_CALL_HEADER_SIZE        6
-#define TG_SCRIPT_V1_2_3_TABLE_ADDRESS           0xF03
-#define TG_SCRIPT_V1_2_3_1_TABLE_ADDRESS         0x1187
-#define TG_SCRIPT_V1_2_3_1_LAST_BUILTIN_CODE     0x60
+#define TG_SCRIPT_V1_2_MAX_DEPTH                     30
+#define TG_SCRIPT_V1_2_ARGUMENT_FRAME_VARIABLE       515
+#define TG_SCRIPT_V1_2_ARGUMENT_STACK_VARIABLE       535
+#define TG_SCRIPT_V1_2_ARGUMENT_STACK_SIZE           200
+#define TG_SCRIPT_V1_2_1_ARGUMENT_FRAME_VARIABLE     517
+#define TG_SCRIPT_V1_2_1_ARGUMENT_FRAME_SIZE         8
+#define TG_SCRIPT_V1_2_2_ARGUMENT_FRAME_VARIABLE     518
+#define TG_SCRIPT_V1_2_CALL_HEADER_SIZE              5
+#define TG_SCRIPT_V1_2_3_CALL_HEADER_SIZE            6
+#define TG_SCRIPT_V1_2_3_TABLE_ADDRESS               0xF03
+#define TG_SCRIPT_V1_2_3_1_TABLE_ADDRESS             0x1187
+#define TG_SCRIPT_V1_2_3_1_LAST_BUILTIN_CODE         0x60
 #define TG_SCRIPT_V1_2_3_1_POSTED_RECORD_BUFFER_SIZE 20
-#define TG_SCRIPT_V1_2_3_1_MIDI_PARAMETERS_SIZE  10
-#define TG_SCRIPT_V1_2_EXPRESSION_STACK_SIZE     100 // (0x7D6 - 0x70E) / 2
-#define TG_SCRIPT_V2_0_6_EXPRESSION_STACK_SIZE   111
-#define TG_SCRIPT_V1_2_NUM_ELEMENT_VARIABLES     4
-#define TG_SCRIPT_V1_2_7_1_NUM_ELEMENT_VARIABLES 10
-#define TG_SCRIPT_V1_2_3_SWITCH_ENTRY_SIZE       4
-#define TG_SCRIPT_V1_2_NUM_SCRIPT_CHOICES        6
-#define TG_SCRIPT_V1_2_ROUND_ROBIN_NESTED_OPCODE 23
-#define TG_SCRIPT_V1_2_STRING_COPY_SIZE          0x7F
-#define TG_SCRIPT_V1_2_FORMAT_BUFFER_SIZE        0x400
-#define TG_SCRIPT_V1_2_FORMAT_MAX_ARGUMENTS      6
-#define TG_SCRIPT_V1_2_FORMAT_ARGUMENTS_OFFSET   8
-#define TG_SCRIPT_V1_2_FORMAT_ARGUMENT_SIZE      3
-#define TG_SCRIPT_V1_2_HOST_EVENT_SCENE_END      0x13
-#define TG_SCRIPT_V1_2_HOST_EVENT_OPERATION      0x14
-#define TG_SCRIPT_V1_2_HOST_EVENT_OPERATION_OFFSET 4
-#define TG_SCRIPT_V1_2_3_1_HOST_EVENT_POSTED_RUN 0x15
-#define TG_SCRIPT_V1_2_ARITHMETIC_OPERANDS_OFFSET 6
-#define TG_SCRIPT_V1_2_ARITHMETIC_OPERAND_SIZE   4
-#define TG_SCRIPT_V1_2_ARITHMETIC_OPERATION_MASK 0x3F
-#define TG_SCRIPT_V1_2_ARITHMETIC_NEGATE_FLAG    0x80
-#define TG_SCRIPT_V1_2_CONDITION_EQUAL           0x01
-#define TG_SCRIPT_V1_2_CONDITION_LESS            0x02
-#define TG_SCRIPT_V1_2_CONDITION_GREATER         0x04
-#define TG_SCRIPT_V1_2_CONDITION_NEGATE          0x80
-#define TG_SCRIPT_V1_2_1_CONDITION_OR            0x08
-#define TG_SCRIPT_V1_2_1_CONDITION_AND           0x10
-#define TG_SCRIPT_V1_2_1_CONDITION_MODULO        0x20
-#define TG_SCRIPT_V1_2_SKIP_TAKEN_SIZE           9
-#define TG_SCRIPT_V1_2_CONDITIONAL_SIZE          0x0C
-#define TG_SCRIPT_V1_2_MAX_ZOOM_MODE             4
-#define TG_SCRIPT_V1_2_ANGLE_RESULT_SCALE        10000
-#define TG_SCRIPT_V1_2_ANGLE_ROUNDING            5000
+#define TG_SCRIPT_V1_2_3_1_MIDI_PARAMETERS_SIZE      10
+#define TG_SCRIPT_V1_2_EXPRESSION_STACK_SIZE         100 // (0x7D6 - 0x70E) / 2
+#define TG_SCRIPT_V2_0_6_EXPRESSION_STACK_SIZE       111
+#define TG_SCRIPT_V1_2_NUM_ELEMENT_VARIABLES         4
+#define TG_SCRIPT_V1_2_7_1_NUM_ELEMENT_VARIABLES     10
+#define TG_SCRIPT_V1_2_3_SWITCH_ENTRY_SIZE           4
+#define TG_SCRIPT_V1_2_NUM_SCRIPT_CHOICES            6
+#define TG_SCRIPT_V1_2_ROUND_ROBIN_NESTED_OPCODE     23
+#define TG_SCRIPT_V1_2_STRING_COPY_SIZE              0x7F
+#define TG_SCRIPT_V1_2_FORMAT_BUFFER_SIZE            0x400
+#define TG_SCRIPT_V1_2_FORMAT_MAX_ARGUMENTS          6
+#define TG_SCRIPT_V1_2_FORMAT_ARGUMENTS_OFFSET       8
+#define TG_SCRIPT_V1_2_FORMAT_ARGUMENT_SIZE          3
+#define TG_SCRIPT_V1_2_HOST_EVENT_SCENE_END          0x13
+#define TG_SCRIPT_V1_2_HOST_EVENT_OPERATION          0x14
+#define TG_SCRIPT_V1_2_HOST_EVENT_OPERATION_OFFSET   4
+#define TG_SCRIPT_V1_2_3_1_HOST_EVENT_POSTED_RUN     0x15
+#define TG_SCRIPT_V1_2_ARITHMETIC_OPERANDS_OFFSET    6
+#define TG_SCRIPT_V1_2_ARITHMETIC_OPERAND_SIZE       4
+#define TG_SCRIPT_V1_2_ARITHMETIC_OPERATION_MASK     0x3F
+#define TG_SCRIPT_V1_2_ARITHMETIC_NEGATE_FLAG        0x80
+#define TG_SCRIPT_V1_2_CONDITION_EQUAL               0x01
+#define TG_SCRIPT_V1_2_CONDITION_LESS                0x02
+#define TG_SCRIPT_V1_2_CONDITION_GREATER             0x04
+#define TG_SCRIPT_V1_2_CONDITION_NEGATE              0x80
+#define TG_SCRIPT_V1_2_1_CONDITION_OR                0x08
+#define TG_SCRIPT_V1_2_1_CONDITION_AND               0x10
+#define TG_SCRIPT_V1_2_1_CONDITION_MODULO            0x20
+#define TG_SCRIPT_V1_2_SKIP_TAKEN_SIZE               9
+#define TG_SCRIPT_V1_2_CONDITIONAL_SIZE              0x0C
+#define TG_SCRIPT_V1_2_MAX_ZOOM_MODE                 4
+#define TG_SCRIPT_V1_2_ANGLE_RESULT_SCALE            10000
+#define TG_SCRIPT_V1_2_ANGLE_ROUNDING                5000
 
 namespace Graphics {
 class Cursor;
@@ -1217,6 +1217,27 @@ protected:
 	bool translate(const Common::Event &event, Message &message) override;
 	bool peekInputMessage(Message &message) override;
 	uint16 keyCodeToScriptKey(Common::KeyCode keycode);
+	bool keymapsAllowed() const override;
+	bool keymapControlsAvailable(uint32 profile) const override;
+	bool resolveControlKey(uint32 actionId, bool down, uint16 &scriptKey) override;
+	bool isKeyboardSetAttached(byte set) const;
+	const KeymapControlContainer *findControlContainer(const KeymapControlGame &profile) const;
+	bool isControlSceneActive(const KeymapControlGame &profile) const;
+	bool controlsSupported() const;
+	bool isControlKeyDuplicate(const KeymapControlGame &profile, uint32 index, uint16 vk);
+	void controlSectionFlushed(const char *section);
+	bool findControlSet(const KeymapControlGame &profile, uint32 player, byte &set) const;
+	void syncKeymapControls() override;
+	void controlKeyWritten(const char *section, const char *key, int32 vk);
+	bool parseControlKeyName(const char *key, uint32 &index) const;
+	Common::Action *findControlAction(const KeymapControlGame &profile, uint32 index, Common::Keymap *&keymap) const;
+	uint16 getControlKeymapKey(const KeymapControlGame &profile, uint32 index, uint16 preferred);
+	bool setControlKeymapKey(const KeymapControlGame &profile, uint32 index, uint16 vk, uint16 oldVk);
+	uint16 getSyncedControlKey(const KeymapControlGame &profile, uint32 index) const;
+	void setSyncedControlKey(const KeymapControlGame &profile, uint32 index, uint16 vk);
+	uint16 getControlIniKey(const KeymapControlGame &profile, uint32 index);
+	void setControlGameKey(const KeymapControlGame &profile, uint32 index, uint16 vk);
+	void reconcileControlKey(const KeymapControlGame &profile, uint32 index, bool &iniChanged, bool &configChanged);
 	void adjustMasterVolumeByKey(Common::KeyCode keycode) override;
 	void transformPointForDisplayZoom(Common::Point32 &point);
 	virtual bool postRunScript(int32 script, int32 argument1, int32 argument2);

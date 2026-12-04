@@ -531,8 +531,14 @@ void TopgunEngine_v1_2::o_iniAccess(const byte *record) {
 	if (scriptOpcode(record) == writeOpcode) {
 		if (record[stringModeOffset] != 0)
 			iniWriteStringEncoded(obfuscation, value, key, section);
-		else
-			iniWriteInt(obfuscation, readVariable(value), key, section);
+		else {
+			int32 number = readVariable(value);
+
+			iniWriteInt(obfuscation, number, key, section);
+
+			if (!_controlProfiles.empty() && obfuscation == 0)
+				controlKeyWritten(section, key, signedValue(number));
+		}
 	} else if (record[stringModeOffset] == 0) {
 		int32 number;
 
@@ -551,8 +557,12 @@ void TopgunEngine_v1_2::o_flushIni(const byte *record) {
 	else
 		section = !_containerTitle.empty() ? _containerTitle.c_str() : _appTitle.c_str();
 
-	if (section)
+	if (section) {
 		writePrivateProfileString(section, nullptr, nullptr);
+
+		if (!_controlProfiles.empty() && controlsSupported())
+			controlSectionFlushed(section);
+	}
 }
 
 void TopgunEngine_v1_2::o_backupIni() {

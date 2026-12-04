@@ -148,6 +148,8 @@ Common::Error TopgunEngine::run() {
 
 	setDebugger(new Console());
 
+	syncKeymapControls();
+
 	if (rtStartup(true))
 		mainLoop();
 

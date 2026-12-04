@@ -30,6 +30,7 @@
 
 #include "topgun/child_windows.h"
 #include "topgun/display.h"
+#include "topgun/keymapper_tables.h"
 #include "topgun/libraries/audio/audio.h"
 #include "topgun/libraries/sprite/sprite.h"
 #include "topgun/libraries/utils/utils.h"
@@ -41,6 +42,25 @@ TopgunEngine_v1_0::TopgunEngine_v1_0(OSystem *syst, const ADGameDescription *gam
 	TopgunEngine(syst, gameDesc, version) {
 	memset(_globalFlags, 0, sizeof(_globalFlags));
 	memset(_tileOrder, 0, sizeof(_tileOrder));
+
+	getKeymapControlRows(getGameId(), _controlProfiles);
+
+	for (uint32 i = 0; i < kMaxControlProfiles; i++)
+		_keymapControlsEnabled[i] = true;
+
+	Common::Array<KeymapEntry> entries;
+	getTopgunKeymapEntries(getGameId(), ConfMan.get("language"), entries);
+
+	for (uint i = 0; i < entries.size(); i++) {
+		if (entries[i].section == kKeymapSectionControls)
+			continue;
+
+		KeymapAction keymapAction;
+		keymapAction.id = entries[i].id;
+		keymapAction.scriptKey = entries[i].scriptKey;
+		keymapAction.slot = entries[i].slot;
+		_keymapActions.push_back(keymapAction);
+	}
 }
 
 TopgunEngine_v1_0::~TopgunEngine_v1_0() {

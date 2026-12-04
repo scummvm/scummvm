@@ -22,6 +22,7 @@
 #ifndef TOPGUN_TOPGUN_V1_0_H
 #define TOPGUN_TOPGUN_V1_0_H
 
+#include "common/array.h"
 #include "common/events.h"
 #include "common/formats/ini-file.h"
 #include "common/hashmap.h"
@@ -31,6 +32,7 @@
 #include "common/scummsys.h"
 #include "common/str.h"
 
+#include "topgun/keymapper_tables.h"
 #include "topgun/topgun.h"
 
 #define TG_HOST_PROGRESS_INTERVAL     0x2000
@@ -58,6 +60,12 @@ namespace Topgun {
 
 class ChildWindowList;
 struct SpriteInfo;
+
+struct KeymapAction {
+	uint32 id;
+	uint16 scriptKey;
+	byte slot;
+};
 
 enum AudioCommand {
 	kPlayCDTracksCommand = 0x6F,
@@ -228,6 +236,20 @@ protected:
 	void discardPendingInput(uint16 id);
 	bool isReplacedByDoubleClick(const Common::Event &event);
 	virtual bool translate(const Common::Event &event, Message &message);
+	bool translateKeymapAction(const Common::Event &event, Message &message);
+	bool resolveKeymapAction(uint32 actionId, uint16 &scriptKey, byte &slot) const;
+	virtual bool resolveControlKey(uint32 actionId, bool down, uint16 &scriptKey) { return false; }
+	void markKeymapKeyDown(uint16 scriptKey);
+	bool releaseKeymapKey(uint16 scriptKey);
+	void pushKeymapKeyUp(uint16 scriptKey);
+	void releaseHeldKeymapKeys();
+	void releaseHeldControlKeys();
+	bool dropsRawKey(const Common::Event &event);
+	bool findOwnedKey(const Common::KeyState &key, bool anySlot, uint16 &scriptKey) const;
+	void updateKeymaps();
+	virtual bool keymapsAllowed() const { return true; }
+	virtual bool keymapControlsAvailable(uint32 profile) const { return false; }
+	void applyGameSettings() override;
 	uint16 scriptKeyToKeyCodes(uint16 scriptKey, Common::KeyCode *keyCodes) const;
 	virtual void handleKeyDownMessage(Common::KeyCode keycode, bool shift, bool ctrl);
 	void runKeyScript(Common::KeyCode keycode, bool shift, bool ctrl);
@@ -391,6 +413,15 @@ protected:
 	uint16 _tileOrder[TG_HOST_NUM_DISSOLVE_TILES];
 	bool _screenBox = false;
 	ChildWindowList *_childWindowList = nullptr;
+
+	// Keymaps
+	Common::Array<KeymapAction> _keymapActions;
+	Common::Array<uint16> _keymapKeysDown;
+	uint16 _keymapControlKeys[kMaxControlProfiles * kNumControls] = {};
+	bool _keymapsEnabled = true;
+	bool _keymapControlsEnabled[kMaxControlProfiles];
+	bool _keymapSyncPending = false;
+	Common::Array<const KeymapControlGame *> _controlProfiles;
 
 	// Double click
 	bool _classDoubleClicks = false;

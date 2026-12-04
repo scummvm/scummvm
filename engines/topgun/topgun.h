@@ -115,6 +115,7 @@ protected:
 	void addSiblingDirectory(const char *folder);
 
 	// Main loop
+	virtual void syncKeymapControls() {}
 	virtual bool rtStartup(bool runChecks) = 0;
 	virtual uint16 mainLoop() = 0;
 	virtual void requestClose() { quitGame(); }

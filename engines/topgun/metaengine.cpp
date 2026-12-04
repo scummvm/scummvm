@@ -19,9 +19,11 @@
  *
  */
 
+#include "common/config-manager.h"
 #include "common/translation.h"
 
 #include "topgun/detection.h"
+#include "topgun/keymapper_tables.h"
 #include "topgun/metaengine.h"
 #include "topgun/topgun_v1_0.h"
 #include "topgun/topgun_v1_1.h"
@@ -115,6 +117,13 @@ Common::Error TopgunMetaEngine::createInstance(OSystem *syst, Engine **engine, c
 	}
 
 	return Common::kNoError;
+}
+
+Common::Array<Common::Keymap *> TopgunMetaEngine::initKeymaps(const char *target) const {
+	Common::String gameId = ConfMan.get("gameid", target);
+	Common::String language = ConfMan.get("language", target);
+
+	return Topgun::getTopgunKeymaps(target, gameId, language);
 }
 
 bool TopgunMetaEngine::hasFeature(MetaEngineFeature f) const {

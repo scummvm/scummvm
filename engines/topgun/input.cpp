@@ -19,6 +19,10 @@
  *
  */
 
+#include "backends/keymapper/action.h"
+#include "backends/keymapper/keymap.h"
+#include "backends/keymapper/keymapper.h"
+
 #include "common/array.h"
 #include "common/config-manager.h"
 #include "common/endian.h"
@@ -28,6 +32,7 @@
 
 #include "topgun/child_windows.h"
 #include "topgun/display.h"
+#include "topgun/keymapper_tables.h"
 #include "topgun/libraries/audio/audio.h"
 #include "topgun/libraries/sprite/sprite.h"
 #include "topgun/libraries/utils/utils.h"
@@ -39,11 +44,16 @@ bool TopgunEngine_v1_0::peekInputMessage(Message &message) {
 	Common::EventManager *eventManager = g_system->getEventManager();
 	Common::Event event;
 
+	updateKeymaps();
+
 	while (true) {
 		if (!eventManager->pollEvent(event))
 			return false;
 
 		if (isReplacedByDoubleClick(event))
+			continue;
+
+		if (dropsRawKey(event))
 			continue;
 
 		if (translate(event, message))
@@ -92,11 +102,16 @@ void TopgunEngine_v1_0::discardPendingInput(uint16 id) {
 	Common::Event event;
 	Message message;
 
+	updateKeymaps();
+
 	while (eventManager->pollEvent(event)) {
 		if (id == 0) {
 			isReplacedByDoubleClick(event);
 			continue;
 		}
+
+		if (dropsRawKey(event))
+			continue;
 
 		if (translate(event, message) && message.id == id) {
 			isReplacedByDoubleClick(event);
@@ -108,6 +123,202 @@ void TopgunEngine_v1_0::discardPendingInput(uint16 id) {
 
 	for (uint i = 0; i < kept.size(); i++)
 		eventManager->pushEvent(kept[i]);
+}
+
+void TopgunEngine_v1_0::applyGameSettings() {
+	_keymapSyncPending = true;
+}
+
+void TopgunEngine_v1_0::updateKeymaps() {
+	if (_keymapSyncPending) {
+		_keymapSyncPending = false;
+		releaseHeldControlKeys();
+		syncKeymapControls();
+	}
+
+	bool allowed = keymapsAllowed();
+	bool controlsAllowed[kMaxControlProfiles] = { false };
+	bool controlsChanged = false;
+	bool controlsDisabled = false;
+
+	for (uint32 i = 0; i < _controlProfiles.size(); i++) {
+		controlsAllowed[i] = allowed && keymapControlsAvailable(i);
+
+		if (controlsAllowed[i] != _keymapControlsEnabled[i]) {
+			controlsChanged = true;
+
+			if (!controlsAllowed[i])
+				controlsDisabled = true;
+		}
+	}
+
+	if (allowed == _keymapsEnabled && !controlsChanged)
+		return;
+
+	Common::Keymapper *keymapper = g_system->getEventManager()->getKeymapper();
+
+	if (allowed != _keymapsEnabled) {
+		_keymapsEnabled = allowed;
+
+		if (!allowed)
+			releaseHeldKeymapKeys();
+
+		for (byte section = kKeymapSectionMain; section <= kKeymapSectionShortcuts; section++) {
+			Common::Keymap *keymap = keymapper->getKeymap(getKeymapId(section));
+
+			if (keymap)
+				keymap->setEnabled(allowed);
+		}
+	}
+
+	if (controlsDisabled)
+		releaseHeldControlKeys();
+
+	for (uint32 i = 0; i < _controlProfiles.size(); i++) {
+		if (controlsAllowed[i] == _keymapControlsEnabled[i])
+			continue;
+
+		_keymapControlsEnabled[i] = controlsAllowed[i];
+
+		Common::Keymap *keymap = keymapper->getKeymap(getKeymapControlKeymapId(*_controlProfiles[i]));
+
+		if (keymap)
+			keymap->setEnabled(controlsAllowed[i]);
+	}
+}
+
+void TopgunEngine_v1_0::pushKeymapKeyUp(uint16 scriptKey) {
+	Common::KeyCode keyCodes[2];
+
+	if (scriptKeyToKeyCodes(scriptKey, keyCodes) == 0)
+		return;
+
+	Common::Event event;
+	event.type = Common::EVENT_KEYUP;
+	event.kbd = Common::KeyState(keyCodes[0], 0, 0);
+	g_system->getEventManager()->pushEvent(event);
+}
+
+void TopgunEngine_v1_0::releaseHeldKeymapKeys() {
+	for (uint i = 0; i < _keymapKeysDown.size(); i++)
+		pushKeymapKeyUp(_keymapKeysDown[i]);
+
+	_keymapKeysDown.clear();
+}
+
+void TopgunEngine_v1_0::releaseHeldControlKeys() {
+	for (uint32 i = 0; i < kMaxControlProfiles * kNumControls; i++) {
+		if (_keymapControlKeys[i] != 0) {
+			pushKeymapKeyUp(_keymapControlKeys[i]);
+			_keymapControlKeys[i] = 0;
+		}
+	}
+}
+
+bool TopgunEngine_v1_0::findOwnedKey(const Common::KeyState &key, bool anySlot, uint16 &scriptKey) const {
+	byte slot = getKeymapSlot((key.flags & Common::KBD_SHIFT) != 0, (key.flags & Common::KBD_CTRL) != 0);
+
+	for (uint i = 0; i < _keymapActions.size(); i++) {
+		const KeymapAction &entry = _keymapActions[i];
+
+		if (!anySlot && entry.slot != slot)
+			continue;
+
+		Common::KeyCode keyCodes[2];
+		uint16 count = scriptKeyToKeyCodes(entry.scriptKey, keyCodes);
+
+		for (uint16 j = 0; j < count; j++) {
+			if (keyCodes[j] == key.keycode) {
+				scriptKey = entry.scriptKey;
+				return true;
+			}
+		}
+	}
+
+	return false;
+}
+
+bool TopgunEngine_v1_0::dropsRawKey(const Common::Event &event) {
+	uint16 scriptKey;
+
+	if (event.type == Common::EVENT_KEYUP) {
+		if (!findOwnedKey(event.kbd, true, scriptKey))
+			return false;
+
+		if (releaseKeymapKey(scriptKey))
+			return false;
+
+		return _keymapsEnabled;
+	}
+
+	if (event.type != Common::EVENT_KEYDOWN || !_keymapsEnabled)
+		return false;
+
+	return findOwnedKey(event.kbd, false, scriptKey);
+}
+
+bool TopgunEngine_v1_0::translateKeymapAction(const Common::Event &event, Message &message) {
+	bool down = (event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START);
+	bool control = (event.customType >= kActionControlFirst && event.customType <= kActionControlLast);
+	uint16 scriptKey = 0;
+	byte slot = kKeymapSlotPlain;
+
+	if (control) {
+		if (!resolveControlKey(event.customType, down, scriptKey))
+			return false;
+	} else if (!resolveKeymapAction(event.customType, scriptKey, slot)) {
+		return false;
+	}
+
+	Common::KeyCode keyCodes[2];
+
+	if (scriptKeyToKeyCodes(scriptKey, keyCodes) == 0)
+		return false;
+
+	if (!control) {
+		if (down)
+			markKeymapKeyDown(scriptKey);
+		else if (!releaseKeymapKey(scriptKey))
+			return false;
+	}
+
+	Common::Event keyEvent;
+	keyEvent.type = down ? Common::EVENT_KEYDOWN : Common::EVENT_KEYUP;
+	keyEvent.kbd = Common::KeyState(keyCodes[0], 0, getKeymapModifiers(slot));
+
+	return translate(keyEvent, message);
+}
+
+bool TopgunEngine_v1_0::resolveKeymapAction(uint32 actionId, uint16 &scriptKey, byte &slot) const {
+	for (uint i = 0; i < _keymapActions.size(); i++) {
+		if (_keymapActions[i].id == actionId) {
+			scriptKey = _keymapActions[i].scriptKey;
+			slot = _keymapActions[i].slot;
+			return true;
+		}
+	}
+
+	return false;
+}
+
+void TopgunEngine_v1_0::markKeymapKeyDown(uint16 scriptKey) {
+	for (uint i = 0; i < _keymapKeysDown.size(); i++) {
+		if (_keymapKeysDown[i] == scriptKey)
+			return;
+	}
+
+	_keymapKeysDown.push_back(scriptKey);
+}
+
+bool TopgunEngine_v1_0::releaseKeymapKey(uint16 scriptKey) {
+	for (uint i = 0; i < _keymapKeysDown.size(); i++) {
+		if (_keymapKeysDown[i] == scriptKey) {
+			_keymapKeysDown.remove_at(i);
+			return true;
+		}
+	}
+
+	return false;
 }
 
 bool TopgunEngine_v1_0::translate(const Common::Event &event, Message &message) {
@@ -122,6 +333,10 @@ bool TopgunEngine_v1_0::translate(const Common::Event &event, Message &message) 
 		message.id = (event.type == Common::EVENT_LBUTTONDOWN) ? kMsgLButtonDown : kMsgRButtonDown;
 		message.data = ((uint32)(uint16)event.mouse.y << 16) | (uint16)event.mouse.x;
 		return true;
+
+	case Common::EVENT_CUSTOM_ENGINE_ACTION_START:
+	case Common::EVENT_CUSTOM_ENGINE_ACTION_END:
+		return translateKeymapAction(event, message);
 
 	case Common::EVENT_KEYDOWN:
 		if ((event.kbd.flags & Common::KBD_ALT) != 0 || event.kbd.keycode == Common::KEYCODE_F10)
@@ -240,11 +455,38 @@ uint16 TopgunEngine_v1_0::scriptKeyToKeyCodes(uint16 scriptKey, Common::KeyCode 
 	case 0x6F:
 		keyCodes[0] = Common::KEYCODE_KP_DIVIDE;
 		return 1;
+	case 0xBA:
+		keyCodes[0] = Common::KEYCODE_SEMICOLON;
+		return 1;
 	case 0xBB:
 		keyCodes[0] = Common::KEYCODE_EQUALS;
 		return 1;
+	case 0xBC:
+		keyCodes[0] = Common::KEYCODE_COMMA;
+		return 1;
 	case 0xBD:
 		keyCodes[0] = Common::KEYCODE_MINUS;
+		return 1;
+	case 0xBE:
+		keyCodes[0] = Common::KEYCODE_PERIOD;
+		return 1;
+	case 0xBF:
+		keyCodes[0] = Common::KEYCODE_SLASH;
+		return 1;
+	case 0xC0:
+		keyCodes[0] = Common::KEYCODE_BACKQUOTE;
+		return 1;
+	case 0xDB:
+		keyCodes[0] = Common::KEYCODE_LEFTBRACKET;
+		return 1;
+	case 0xDC:
+		keyCodes[0] = Common::KEYCODE_BACKSLASH;
+		return 1;
+	case 0xDD:
+		keyCodes[0] = Common::KEYCODE_RIGHTBRACKET;
+		return 1;
+	case 0xDE:
+		keyCodes[0] = Common::KEYCODE_QUOTE;
 		return 1;
 	default:
 		return 0;
@@ -489,6 +731,10 @@ bool TopgunEngine_v1_2::translate(const Common::Event &event, Message &message) 
 		return true;
 	}
 
+	case Common::EVENT_CUSTOM_ENGINE_ACTION_START:
+	case Common::EVENT_CUSTOM_ENGINE_ACTION_END:
+		return translateKeymapAction(event, message);
+
 	case Common::EVENT_JOYAXIS_MOTION:
 		if (_version < kVersionV1_2_1 || !_joystickCaptured)
 			return false;
@@ -600,6 +846,473 @@ uint16 TopgunEngine_v1_2::keyCodeToScriptKey(Common::KeyCode keycode) {
 	}
 
 	return TG_HOST_V1_2_NO_KEY;
+}
+
+bool TopgunEngine_v1_2::keymapsAllowed() const {
+	if (_textEditObjectId != 0)
+		return false;
+
+	return !_childWindowList || _childWindowList->getFocus() == kChildWindowGame;
+}
+
+bool TopgunEngine_v1_2::isKeyboardSetAttached(byte set) const {
+	if (!_keyboardRouted)
+		return false;
+
+	for (uint16 i = 0; i < TG_INPUT_V1_2_4_KEY_TABLE_SIZE; i++) {
+		if (_keyRoutes[i].device == set && _keyRoutes[i].code != 0)
+			return true;
+	}
+
+	return false;
+}
+
+const KeymapControlContainer *TopgunEngine_v1_2::findControlContainer(const KeymapControlGame &profile) const {
+	for (uint32 i = 0; i < kMaxControlContainers && profile.containers[i].name; i++) {
+		if (Common::String(_currentSceneName).equalsIgnoreCase(profile.containers[i].name))
+			return &profile.containers[i];
+	}
+
+	return nullptr;
+}
+
+bool TopgunEngine_v1_2::isControlSceneActive(const KeymapControlGame &profile) const {
+	return findControlContainer(profile) != nullptr;
+}
+
+bool TopgunEngine_v1_2::controlsSupported() const {
+	return !(getGameId() == "battlebeast" && (_gameDescription->flags & ADGF_DEMO));
+}
+
+bool TopgunEngine_v1_2::findControlSet(const KeymapControlGame &profile, uint32 player, byte &set) const {
+	if (!profile.needsSet) {
+		set = (byte)player;
+		return true;
+	}
+
+	if (profile.strictSet) {
+		set = (byte)player;
+		return isKeyboardSetAttached(set);
+	}
+
+	if (player == 0 && isKeyboardSetAttached(0)) {
+		set = 0;
+		return true;
+	}
+
+	if (isKeyboardSetAttached(1)) {
+		set = 1;
+		return true;
+	}
+
+	return false;
+}
+
+bool TopgunEngine_v1_2::keymapControlsAvailable(uint32 profile) const {
+	const KeymapControlGame &row = *_controlProfiles[profile];
+
+	if (!controlsSupported())
+		return false;
+
+	if ((!row.needsSet || _controlProfiles.size() > 1) && !isControlSceneActive(row))
+		return false;
+
+	return !row.needsSet || isKeyboardSetAttached(0) || isKeyboardSetAttached(1);
+}
+
+bool TopgunEngine_v1_2::resolveControlKey(uint32 actionId, bool down, uint16 &scriptKey) {
+	uint32 offset = actionId - kActionControlFirst;
+	uint32 profile = offset / kNumControls;
+	uint32 index = offset % kNumControls;
+
+	if (profile >= _controlProfiles.size())
+		return false;
+
+	if (!down) {
+		scriptKey = _keymapControlKeys[offset];
+		_keymapControlKeys[offset] = 0;
+		return scriptKey != 0;
+	}
+
+	byte set = 0;
+
+	if (!findControlSet(*_controlProfiles[profile], index / kControlsPerPlayer, set))
+		return false;
+
+	scriptKey = _keyboardSetKeys[set][index % kControlsPerPlayer];
+
+	Common::KeyCode keyCodes[2];
+
+	if (scriptKey == 0 || scriptKeyToKeyCodes(scriptKey, keyCodes) == 0)
+		return false;
+
+	_keymapControlKeys[offset] = scriptKey;
+	return true;
+}
+
+bool TopgunEngine_v1_2::parseControlKeyName(const char *key, uint32 &index) const {
+	Common::String name(key);
+
+	if (!name.hasPrefixIgnoreCase("Key") || name.size() < 4 || name.size() > 5)
+		return false;
+
+	index = 0;
+
+	for (uint32 i = 3; i < name.size(); i++) {
+		if (!Common::isDigit(name[i]))
+			return false;
+
+		index = index * 10 + (name[i] - '0');
+	}
+
+	return index < kNumControls;
+}
+
+Common::Action *TopgunEngine_v1_2::findControlAction(const KeymapControlGame &profile, uint32 index, Common::Keymap *&keymap) const {
+	Common::Keymapper *keymapper = g_system->getEventManager()->getKeymapper();
+
+	keymap = keymapper->getKeymap(getKeymapControlKeymapId(profile));
+
+	if (!keymap)
+		return nullptr;
+
+	const Common::Keymap::ActionArray &actions = keymap->getActions();
+
+	for (uint i = 0; i < actions.size(); i++) {
+		if (strcmp(actions[i]->id, getKeymapControlName(index)) == 0)
+			return actions[i];
+	}
+
+	return nullptr;
+}
+
+uint16 TopgunEngine_v1_2::getControlKeymapKey(const KeymapControlGame &profile, uint32 index, uint16 preferred) {
+	Common::Keymap *keymap;
+	Common::Action *action = findControlAction(profile, index, keymap);
+
+	if (!action)
+		return 0;
+
+	Common::Array<Common::HardwareInput> mapping = keymap->getActionMapping(action);
+	uint16 first = 0;
+
+	for (uint i = 0; i < mapping.size(); i++) {
+		if (!isKeymapPlainKey(mapping[i]))
+			continue;
+
+		uint16 vk = keyCodeToScriptKey(mapping[i].key.keycode);
+
+		if (vk == TG_HOST_V1_2_NO_KEY)
+			continue;
+
+		if (vk == preferred)
+			return vk;
+
+		if (first == 0)
+			first = vk;
+	}
+
+	return first;
+}
+
+bool TopgunEngine_v1_2::setControlKeymapKey(const KeymapControlGame &profile, uint32 index, uint16 vk, uint16 oldVk) {
+	Common::Keymap *keymap;
+	Common::Action *action = findControlAction(profile, index, keymap);
+
+	if (!action)
+		return false;
+
+	Common::KeyCode newCodes[2];
+
+	if (scriptKeyToKeyCodes(vk, newCodes) == 0) {
+		warning("TopgunEngine_v1_2::setControlKeymapKey(): the key %d has no counterpart in the keymapper", vk);
+		return false;
+	}
+
+	uint16 ownedKey = 0;
+
+	if (findOwnedKey(Common::KeyState(newCodes[0], 0, 0), true, ownedKey)) {
+		warning("TopgunEngine_v1_2::setControlKeymapKey(): the key %d is already used by another action of the keymapper", vk);
+		return false;
+	}
+
+	Common::KeyCode oldCodes[2];
+	uint16 numOldCodes = (oldVk != 0) ? scriptKeyToKeyCodes(oldVk, oldCodes) : 0;
+	Common::Array<Common::HardwareInput> mapping = keymap->getActionMapping(action);
+	Common::Array<Common::HardwareInput> kept;
+	bool changed = false;
+	bool present = false;
+
+	for (uint i = 0; i < mapping.size(); i++) {
+		bool drop = false;
+
+		if (isKeymapPlainKey(mapping[i])) {
+			if (mapping[i].key.keycode == newCodes[0])
+				present = true;
+
+			for (uint16 j = 0; j < numOldCodes; j++) {
+				if (mapping[i].key.keycode == oldCodes[j] && mapping[i].key.keycode != newCodes[0])
+					drop = true;
+			}
+		}
+
+		if (drop)
+			changed = true;
+		else
+			kept.push_back(mapping[i]);
+	}
+
+	if (!present) {
+		Common::Event event;
+		event.type = Common::EVENT_KEYDOWN;
+		event.kbd = Common::KeyState(newCodes[0], 0, 0);
+
+		Common::HardwareInput input = g_system->getEventManager()->getKeymapper()->findHardwareInput(event);
+
+		if (input.type == Common::kHardwareInputTypeInvalid) {
+			warning("TopgunEngine_v1_2::setControlKeymapKey(): the key %d is not known to the keymapper", vk);
+			return false;
+		}
+
+		kept.push_back(input);
+		changed = true;
+	}
+
+	if (!changed)
+		return true;
+
+	keymap->unregisterMapping(action);
+
+	for (uint i = 0; i < kept.size(); i++)
+		keymap->registerMapping(action, kept[i]);
+
+	keymap->saveMappings();
+	return true;
+}
+
+uint16 TopgunEngine_v1_2::getSyncedControlKey(const KeymapControlGame &profile, uint32 index) const {
+	Common::String key = getKeymapControlSyncKey(profile, index);
+
+	return ConfMan.hasKey(key) ? (uint16)ConfMan.getInt(key) : 0;
+}
+
+void TopgunEngine_v1_2::setSyncedControlKey(const KeymapControlGame &profile, uint32 index, uint16 vk) {
+	ConfMan.setInt(getKeymapControlSyncKey(profile, index), vk);
+}
+
+uint16 TopgunEngine_v1_2::getControlIniKey(const KeymapControlGame &profile, uint32 index) {
+	Common::String value;
+
+	loadIniFile();
+
+	if (!_iniFile.getKey(Common::String::format("Key%u", index), profile.iniSection, value))
+		return 0;
+
+	uint32 number = parseIniInteger(value.c_str());
+
+	return (number > 0 && number < TG_INPUT_V1_2_4_KEY_TABLE_SIZE) ? (uint16)number : 0;
+}
+
+void TopgunEngine_v1_2::setControlGameKey(const KeymapControlGame &profile, uint32 index, uint16 vk) {
+	static const byte kPluginKinds[kControlsPerPlayer] = { 3, 5, 7, 6, 1, 2 };
+
+	uint32 numPlayers = profile.mirrored ? 2 : 1;
+	const KeymapControlContainer *container = findControlContainer(profile);
+
+	loadIniFile();
+
+	for (uint32 player = 0; player < numPlayers; player++) {
+		uint32 target = index + player * kControlsPerPlayer;
+		byte set = (byte)(target / kControlsPerPlayer);
+		byte slot = (byte)(target % kControlsPerPlayer);
+
+		_iniFile.setKey(Common::String::format("Key%u", target), profile.iniSection, Common::String::format("%u", vk));
+
+		if (!container)
+			continue;
+
+		_keyboardSetKeys[set][slot] = (byte)vk;
+		setVariableSlot(container->variableBase + target, vk);
+
+		if (isKeyboardSetAttached(set))
+			bindKeyboardSetToDevice(set, 1);
+
+		int function = _plugin ? _plugin->findFunction("KBD_SETKEY") : -1;
+
+		if (function >= 0) {
+			uint16 arguments[3] = { set, kPluginKinds[slot], vk };
+
+			_plugin->callFunction(function, arguments, 3);
+		}
+	}
+}
+
+bool TopgunEngine_v1_2::isControlKeyDuplicate(const KeymapControlGame &profile, uint32 index, uint16 vk) {
+	for (uint32 other = 0; other < kNumControls; other++) {
+		if (other == index || (profile.controls & (1 << other)) == 0)
+			continue;
+
+		if (!profile.strictSet && other / kControlsPerPlayer != index / kControlsPerPlayer)
+			continue;
+
+		if (getControlIniKey(profile, other) == vk)
+			return true;
+	}
+
+	return false;
+}
+
+void TopgunEngine_v1_2::controlSectionFlushed(const char *section) {
+	for (uint32 row = 0; row < _controlProfiles.size(); row++) {
+		const KeymapControlGame &profile = *_controlProfiles[row];
+
+		if (!profile.iniSection || !Common::String(section).equalsIgnoreCase(profile.iniSection))
+			continue;
+
+		Common::Keymap *keymap = nullptr;
+
+		for (uint32 index = 0; index < kNumControls; index++) {
+			if ((profile.controls & (1 << index)) == 0)
+				continue;
+
+			Common::Action *action = findControlAction(profile, index, keymap);
+
+			if (action)
+				keymap->resetMapping(action);
+
+			ConfMan.removeKey(getKeymapControlSyncKey(profile, index), ConfMan.getActiveDomainName());
+		}
+
+		if (keymap)
+			keymap->saveMappings();
+
+		ConfMan.flushToDisk();
+	}
+}
+
+void TopgunEngine_v1_2::reconcileControlKey(const KeymapControlGame &profile, uint32 index, bool &iniChanged, bool &configChanged) {
+	Common::Keymap *keymap;
+
+	if (!findControlAction(profile, index, keymap))
+		return;
+
+	uint16 gameKey = getControlIniKey(profile, index);
+	uint16 syncedKey = getSyncedControlKey(profile, index);
+	uint16 mapKey = getControlKeymapKey(profile, index, (gameKey != 0) ? gameKey : syncedKey);
+	bool customized = ConfMan.hasKey(getKeymapControlConfigKey(profile, index));
+	bool toGame = false;
+	bool toKeymap = false;
+	uint16 target = 0;
+
+	if (syncedKey != 0) {
+		target = syncedKey;
+
+		if (mapKey != 0 && mapKey != syncedKey) {
+			target = mapKey;
+			toGame = true;
+		} else if (gameKey != 0 && gameKey != syncedKey) {
+			target = gameKey;
+			toKeymap = true;
+		}
+	} else if (gameKey != 0 && mapKey != 0) {
+		target = gameKey;
+
+		if (gameKey != mapKey) {
+			if (customized) {
+				target = mapKey;
+				toGame = true;
+			} else {
+				toKeymap = true;
+			}
+		}
+	} else if (gameKey != 0) {
+		target = gameKey;
+		toKeymap = true;
+	} else if (mapKey != 0 && customized) {
+		target = mapKey;
+		toGame = true;
+	}
+
+	if (target == 0)
+		return;
+
+	if (toGame && target != gameKey) {
+		if (isControlKeyDuplicate(profile, index, target)) {
+			warning("TopgunEngine_v1_2::reconcileControlKey(): the key %d of the keymapper is already used by another control of the game", target);
+			return;
+		}
+
+		setControlGameKey(profile, index, target);
+		iniChanged = true;
+	}
+
+	if (toKeymap && target != mapKey) {
+		if (!setControlKeymapKey(profile, index, target, (syncedKey != 0) ? syncedKey : mapKey))
+			return;
+
+		configChanged = true;
+	}
+
+	if (target != syncedKey) {
+		setSyncedControlKey(profile, index, target);
+		configChanged = true;
+	}
+}
+
+void TopgunEngine_v1_2::syncKeymapControls() {
+	if (!controlsSupported())
+		return;
+
+	bool iniChanged = false;
+	bool configChanged = false;
+
+	for (uint32 row = 0; row < _controlProfiles.size(); row++) {
+		if (!_controlProfiles[row]->iniSection)
+			continue;
+
+		for (uint32 index = 0; index < kNumControls; index++) {
+			if ((_controlProfiles[row]->controls & (1 << index)) != 0)
+				reconcileControlKey(*_controlProfiles[row], index, iniChanged, configChanged);
+		}
+	}
+
+	if (iniChanged)
+		saveIniFile();
+
+	if (configChanged)
+		ConfMan.flushToDisk();
+}
+
+void TopgunEngine_v1_2::controlKeyWritten(const char *section, const char *key, int32 vk) {
+	uint32 index = 0;
+
+	if (!parseControlKeyName(key, index) || vk <= 0 || vk >= TG_INPUT_V1_2_4_KEY_TABLE_SIZE)
+		return;
+
+	for (uint32 row = 0; row < _controlProfiles.size(); row++) {
+		const KeymapControlGame &profile = *_controlProfiles[row];
+
+		if (!profile.iniSection || !Common::String(section).equalsIgnoreCase(profile.iniSection))
+			continue;
+
+		if ((profile.mirrored && index >= kControlsPerPlayer) || (profile.controls & (1 << index)) == 0)
+			return;
+
+		uint16 oldKey = getSyncedControlKey(profile, index);
+
+		if (oldKey == 0)
+			oldKey = _keyboardSetKeys[index / kControlsPerPlayer][index % kControlsPerPlayer];
+
+		if (oldKey == vk)
+			return;
+
+		if (!setControlKeymapKey(profile, index, (uint16)vk, oldKey))
+			return;
+
+		setSyncedControlKey(profile, index, (uint16)vk);
+		ConfMan.flushToDisk();
+		return;
+	}
 }
 
 void TopgunEngine_v1_2::adjustMasterVolumeByKey(Common::KeyCode keycode) {

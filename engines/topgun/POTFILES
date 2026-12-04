@@ -3,6 +3,7 @@ engines/topgun/games/mol/smacker.cpp
 engines/topgun/games/mol/ydkj.cpp
 engines/topgun/games/tama/tama7th_dialogs.cpp
 engines/topgun/games/tama/tama7th_services.cpp
+engines/topgun/keymapper_tables.cpp
 engines/topgun/metaengine.cpp
 engines/topgun/scene.cpp
 engines/topgun/script_v1_1.cpp

@@ -105,6 +105,7 @@ MODULE_OBJS = \
 	games/virgil/wordlist.o \
 	ini.o \
 	input.o \
+	keymapper_tables.o \
 	libraries/audio/audio.o \
 	libraries/audio/audio_v1_2.o \
 	libraries/audio/cd.o \
