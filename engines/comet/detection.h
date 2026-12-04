@@ -85,7 +85,7 @@ public:
 	}
 
 	const char *getOriginalCopyright() const override {
-		return "Shadow of the Comet";
+		return "Shadow of the Comet (C) 1993 Infogrames";
 	}
 
 	const DebugChannelDef *getDebugChannels() const override {
