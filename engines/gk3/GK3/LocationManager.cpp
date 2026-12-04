@@ -40,11 +40,11 @@
 
 namespace GK3 {
 
-LocationManager gLocationManager;
+LocationManager *gLocationManager = nullptr;
 
 void LocationManager::Init() {
 	// Parse as INI file.
-	TextAsset *textFile = gAssetManager.LoadAsset<TextAsset>("Locations.txt", AssetScope::Manual);
+	TextAsset *textFile = gAssetManager->LoadAsset<TextAsset>("Locations.txt", AssetScope::Manual);
 	IniReader parser(textFile->GetText(), textFile->GetTextLength());
 	parser.ReadAll();
 
@@ -57,7 +57,7 @@ void LocationManager::Init() {
 
 	// TEMP: Kind of handy to read in all BSPs at once - to test unknown values and such.
 	/*
-	std::vector<std::string> allBsp = {
+	Common::Array<Common::String> allBsp = {
 		"ARM_A.BSP",
 		"ARM_B.BSP",
 		"B21.BSP",
@@ -171,9 +171,7 @@ void LocationManager::Init() {
 	};
 	for(auto& name : allBsp)
 	{
-		std::cout << "Loading " << name << " BSP..." << std::endl;
-		gAssetManager.LoadBSP(name);
-		std::cout << "Done loading " << name << " BSP." << std::endl;
+		gAssetManager->LoadBSP(name);
 	}
 	*/
 }
@@ -188,15 +186,15 @@ void LocationManager::Update() {
 	}
 }
 
-bool LocationManager::IsValidLocation(const std::string &locationCode) const {
+bool LocationManager::IsValidLocation(const Common::String &locationCode) const {
 	// All location codes are 3 characters exactly.
-	if (locationCode.length() != 3) {
+	if (locationCode.size() != 3) {
 		return false;
 	}
 
 	bool isValid = mLocCodeShortToLocCodeLong.find(locationCode) != mLocCodeShortToLocCodeLong.end();
 	if (!isValid) {
-		gReportManager.Log("Error", "Error: '" + locationCode + "' is not a valid location name. Call DumpLocations() to see valid locations.");
+		gReportManager->Log("Error", "Error: '" + locationCode + "' is not a valid location name. Call DumpLocations() to see valid locations.");
 	}
 	return isValid;
 }
@@ -205,67 +203,67 @@ void LocationManager::DumpLocations() const {
 	// TODO
 }
 
-void LocationManager::ChangeLocation(const std::string &location, std::function<void()> callback) {
+void LocationManager::ChangeLocation(const Common::String &location, Function<void()> callback) {
 	// Record that we want to change location. This change request will be processed on next Update call.
 	// We don't just change location right away b/c this function might be called at any time, but we want location change to happen at a known time in code.
 	mChangeLocationTo = location;
 	mChangeLocationCallback = callback;
 }
 
-void LocationManager::SetLocation(const std::string &location) {
-	if (!StringUtil::EqualsIgnoreCase(mLocation, location)) {
+void LocationManager::SetLocation(const Common::String &location) {
+	if (!mLocation.equalsIgnoreCase(location)) {
 		mLastLocation = mLocation;
 		mLocation = location;
 	}
 }
 
-std::string LocationManager::GetLocationDisplayName() const {
+Common::String LocationManager::GetLocationDisplayName() const {
 	return GetLocationDisplayName(mLocation);
 }
 
-std::string LocationManager::GetLocationDisplayName(const std::string &location) const {
+Common::String LocationManager::GetLocationDisplayName(const Common::String &location) const {
 	// Keys for timeblocks are in form "loc_r25".
-	return gLocalizer.GetText("loc_" + location);
+	return gLocalizer->GetText("loc_" + location);
 }
 
-int LocationManager::GetLocationCountAcrossAllTimeblocks(const std::string &actorName, const std::string &location) {
+int LocationManager::GetLocationCountAcrossAllTimeblocks(const Common::String &actorName, const Common::String &location) {
 	return mActorLocationCounts[actorName + location];
 }
 
-int LocationManager::GetCurrentLocationCountForCurrentTimeblock(const std::string &actorName) const {
-	return GetLocationCount(actorName, mLocation, gGameProgress.GetTimeblock());
+int LocationManager::GetCurrentLocationCountForCurrentTimeblock(const Common::String &actorName) const {
+	return GetLocationCount(actorName, mLocation, gGameProgress->GetTimeblock());
 }
 
-int LocationManager::GetLocationCountForCurrentTimeblock(const std::string &actorName, const std::string &location) const {
-	return GetLocationCount(actorName, location, gGameProgress.GetTimeblock());
+int LocationManager::GetLocationCountForCurrentTimeblock(const Common::String &actorName, const Common::String &location) const {
+	return GetLocationCount(actorName, location, gGameProgress->GetTimeblock());
 }
 
-int LocationManager::GetLocationCount(const std::string &actorName, const std::string &location, const Timeblock &timeblock) const {
+int LocationManager::GetLocationCount(const Common::String &actorName, const Common::String &location, const Timeblock &timeblock) const {
 	return GetLocationCount(actorName, location, timeblock.ToString());
 }
 
-int LocationManager::GetLocationCount(const std::string &actorName, const std::string &location, const std::string &timeblock) const {
+int LocationManager::GetLocationCount(const Common::String &actorName, const Common::String &location, const Common::String &timeblock) const {
 	// Either return stored value, or 0 by default.
 	auto it = mActorLocationTimeblockCounts.find(actorName + location + timeblock);
 	if (it != mActorLocationTimeblockCounts.end()) {
-		return it->second;
+		return it->_value;
 	}
 	return 0;
 }
 
-void LocationManager::IncCurrentLocationCountForCurrentTimeblock(const std::string &actorName) {
-	IncLocationCount(actorName, mLocation, gGameProgress.GetTimeblock());
+void LocationManager::IncCurrentLocationCountForCurrentTimeblock(const Common::String &actorName) {
+	IncLocationCount(actorName, mLocation, gGameProgress->GetTimeblock());
 }
 
-void LocationManager::IncLocationCountForCurrentTimeblock(const std::string &actorName, const std::string &location) {
-	IncLocationCount(actorName, mLocation, gGameProgress.GetTimeblock());
+void LocationManager::IncLocationCountForCurrentTimeblock(const Common::String &actorName, const Common::String &location) {
+	IncLocationCount(actorName, mLocation, gGameProgress->GetTimeblock());
 }
 
-void LocationManager::IncLocationCount(const std::string &actorName, const std::string &location, const Timeblock &timeblock) {
+void LocationManager::IncLocationCount(const Common::String &actorName, const Common::String &location, const Timeblock &timeblock) {
 	IncLocationCount(actorName, location, timeblock.ToString());
 }
 
-void LocationManager::IncLocationCount(const std::string &actorName, const std::string &location, const std::string &timeblock) {
+void LocationManager::IncLocationCount(const Common::String &actorName, const Common::String &location, const Common::String &timeblock) {
 	// Increment global location count. Lowercase for consistency.
 	++mActorLocationCounts[actorName + location];
 
@@ -273,15 +271,15 @@ void LocationManager::IncLocationCount(const std::string &actorName, const std::
 	++mActorLocationTimeblockCounts[actorName + location + timeblock];
 }
 
-void LocationManager::SetLocationCountForCurrentTimeblock(const std::string &actorName, const std::string &location, int count) {
+void LocationManager::SetLocationCountForCurrentTimeblock(const Common::String &actorName, const Common::String &location, int count) {
 	// Get current timeblock as string.
-	std::string timeblock = gGameProgress.GetTimeblock().ToString();
+	Common::String timeblock = gGameProgress->GetTimeblock().ToString();
 
 	// Increment timeblock-specific location count. This version should NOT change the global one!
 	mActorLocationTimeblockCounts[actorName + location + timeblock] = count;
 }
 
-void LocationManager::SetActorLocation(const std::string &actorName, const std::string &location) {
+void LocationManager::SetActorLocation(const Common::String &actorName, const Common::String &location) {
 	if (location.empty()) {
 		SetActorOffstage(actorName);
 	} else {
@@ -289,79 +287,79 @@ void LocationManager::SetActorLocation(const std::string &actorName, const std::
 	}
 }
 
-std::string LocationManager::GetActorLocation(const std::string &actorName) const {
+Common::String LocationManager::GetActorLocation(const Common::String &actorName) const {
 	auto it = mActorLocations.find(actorName);
 	if (it != mActorLocations.end()) {
-		return it->second;
+		return it->_value;
 	}
 	return "";
 }
 
-bool LocationManager::IsActorAtLocation(const std::string &actorName, const std::string &location) const {
+bool LocationManager::IsActorAtLocation(const Common::String &actorName, const Common::String &location) const {
 	auto it = mActorLocations.find(actorName);
 	if (it != mActorLocations.end()) {
-		return StringUtil::EqualsIgnoreCase(it->second, location);
+		return it->_value.equalsIgnoreCase(location);
 	}
 	return false;
 }
 
-void LocationManager::SetActorOffstage(const std::string &actorName) {
+void LocationManager::SetActorOffstage(const Common::String &actorName) {
 	auto it = mActorLocations.find(actorName);
 	if (it != mActorLocations.end()) {
 		mActorLocations.erase(it);
 	}
 }
 
-bool LocationManager::IsActorOffstage(const std::string &actorName) const {
+bool LocationManager::IsActorOffstage(const Common::String &actorName) const {
 	auto it = mActorLocations.find(actorName);
 	return it == mActorLocations.end();
 }
 
 void LocationManager::OnPersist(PersistState &ps) {
-	ps.Xfer(PERSIST_VAR(mLocation));
-	ps.Xfer(PERSIST_VAR(mLastLocation));
+	ps.Xfer(mLocation);
+	ps.Xfer(mLastLocation);
 
-	ps.Xfer(PERSIST_VAR(mActorLocationCounts));
-	ps.Xfer(PERSIST_VAR(mActorLocationTimeblockCounts));
-	ps.Xfer(PERSIST_VAR(mActorLocations));
+	ps.Xfer(mActorLocationCounts);
+	ps.Xfer(mActorLocationTimeblockCounts);
+	ps.Xfer(mActorLocations);
 }
 
-void LocationManager::ChangeLocationInternal(const std::string &location, const std::function<void()> &callback) {
+void LocationManager::ChangeLocationInternal(const Common::String &location, const Function<void()> &callback) {
 	// Show scene transitioner (except when transitioning from the Map screen).
-	if (!StringUtil::EqualsIgnoreCase(mLocation, "map")) {
-		gGK3UI.ShowSceneTransitioner();
+	if (!mLocation.equalsIgnoreCase("map")) {
+		gGK3UI->ShowSceneTransitioner();
 	}
 
 	// If the action bar is up, it should close on a scene change.
-	gActionManager.HideActionBar(false);
+	gActionManager->HideActionBar(false);
 
 	// Set new location.
 	// This is important to do BEFORE checking for timeblock completion, as that logic looks for locations sometimes.
-	bool sameLocation = StringUtil::EqualsIgnoreCase(mLocation, location);
+	bool sameLocation = mLocation.equalsIgnoreCase(location);
 	SetLocation(location);
 
 	// HACK: Don't check timeblock completion if following someone on driving screen.
 	// HACK: Fixes premature timeblock completion in 102P if last action performed is follow.
-	if (gGK3UI.FollowingOnDrivingScreen()) {
+	if (gGK3UI->FollowingOnDrivingScreen()) {
 		LoadScene(location, callback);
 		return;
 	}
 
 	// Check for timeblock completion.
-	gSheepManager.Execute(gAssetManager.LoadAsset<SheepScript>("Timeblocks.shp"), "CheckTimeblockComplete$", [this, location, callback, sameLocation]() {
+	gSheepManager->Execute(gAssetManager->LoadAsset<SheepScript>("Timeblocks.shp"), "CheckTimeblockComplete$", [this, location, callback, sameLocation]() {
 		// See whether a timeblock change is occurring.
 		// If so, we should early out - the timeblock change logic handles any location and time change.
-		if (gGameProgress.IsChangingTimeblock()) {
+		if (gGameProgress->IsChangingTimeblock()) {
 			// Usually, GK3 doesn't allow location & last location to be the same place.
 			// But at the beginning of Day 3 12PM, the initial position logic for Grace DEPENDS ON mLastLocation and mLocation being the same.
 			// There may be a more elegant generalized way to handle this (e.g. on new timeblock, if switching ego, set last location to actor's location in mActorLocations).
 			// But for now, this targeted HACK does the trick!
-			if (gGameProgress.GetTimeblock() == Timeblock(2, 14) || gGameProgress.GetTimeblock() == Timeblock(3, 10)) {
+			if (gGameProgress->GetTimeblock() == Timeblock(2, 14) || gGameProgress->GetTimeblock() == Timeblock(3, 10)) {
 				mLastLocation = location;
 			}
 
 			// Early out and let timeblock code handle this.
-			gGK3UI.HideSceneTransitioner();
+			gGK3UI->HideSceneTransitioner();
 			if (callback != nullptr) {
 				callback();
 			}
@@ -370,7 +368,7 @@ void LocationManager::ChangeLocationInternal(const std::string &location, const 
 
 		// No need to change if we're already there.
 		if (sameLocation) {
-			gGK3UI.HideSceneTransitioner();
+			gGK3UI->HideSceneTransitioner();
 			if (callback != nullptr) {
 				callback();
 			}
@@ -380,14 +378,14 @@ void LocationManager::ChangeLocationInternal(const std::string &location, const 
 	});
 }
 
-void LocationManager::LoadScene(const std::string &location, const std::function<void()> &callback) {
-	gSceneManager.LoadScene(location, [callback]() {
-		gGK3UI.HideSceneTransitioner();
+void LocationManager::LoadScene(const Common::String &location, const Function<void()> &callback) {
+	gSceneManager->LoadScene(location, [callback]() {
+		gGK3UI->HideSceneTransitioner();
 
 		// Sometimes, the game plays a video with "autoclose" set to false. But then how/when does the video player close itself?
 		// One of the events that will close the video player is a scene change.
-		if (gGK3UI.GetVideoPlayer()->IsActive()) {
-			gGK3UI.GetVideoPlayer()->Hide();
+		if (gGK3UI->GetVideoPlayer()->IsActive()) {
+			gGK3UI->GetVideoPlayer()->Hide();
 		}
 
 		if (callback != nullptr) {

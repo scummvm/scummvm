@@ -33,10 +33,13 @@
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 
-#include <functional>
-#include <vector>
-
-#include "Ray.h"
+#include "gk3/Engine/Util/Function.h"
+#include "common/array.h"
+#include "math/quat.h"
+#include "gk3/Engine/Math/MathUtil.h"
+#include "math/ray.h"
+#include "math/vector2d.h"
+#include "math/vector3d.h"
 
 namespace GK3 {
 
@@ -61,21 +64,21 @@ public:
 	void RemoveBounds(Model *model);
 	void SetBoundsEnabled(bool enabled) { mBoundsEnabled = enabled; }
 
-	void SetAngle(const Vector2 &angle);
+	void SetAngle(const Math::Vector2d &angle);
 	void SetAngle(float yaw, float pitch);
-	Vector2 GetAngle() const;
+	Math::Vector2d GetAngle() const;
 
 	void SetForcedCinematicMode(bool forced) { mForcedCinematicMode = forced; }
 	bool IsForcedCinematicMode() const { return mForcedCinematicMode; }
 
-	void Glide(const Vector3 &position, const Vector2 &angle, std::function<void()> callback);
+	void Glide(const Math::Vector3d &position, const Math::Vector2d &angle, Function<void()> callback);
 
-	void Inspect(const std::string &noun, const Vector3 &position, const Vector2 &angle, const std::function<void()> &callback);
-	void Uninspect(const std::function<void()> &callback);
-	const std::string &GetInspectNoun() const { return mInspectNoun; }
+	void Inspect(const Common::String &noun, const Math::Vector3d &position, const Math::Vector2d &angle, const Function<void()> &callback);
+	void Uninspect(const Function<void()> &callback);
+	const Common::String &GetInspectNoun() const { return mInspectNoun; }
 
 	GKObject *RaycastIntoScene(bool interactiveOnly);
-	Ray GetSceneRayAtMousePos();
+	Math::Ray GetSceneRayAtMousePos();
 	bool IsSceneInteractAllowed() const;
 	void SetSceneInteractEnabled(bool enabled) { mSceneInteractEnabled = enabled; }
 	void SetSceneActive(bool active) { mSceneActive = active; }
@@ -99,7 +102,7 @@ private:
 	OptionBar *mOptionBar = nullptr;
 
 	// The last object hovered over. Used for toggling cursor highlight color.
-	std::string mLastHoveredNoun;
+	Common::String mLastHoveredNoun;
 
 	// If true, scene is "active", so perform scene updates (e.g. camera movement).
 	// When scene is not active, game camera still handles some user input stuff.
@@ -129,15 +132,11 @@ private:
 
 	// Camera rotation speed in radians/second. Again, trial and error!
 	// This is about half the speed of the original game (from my observations). But I think the original game turns way too fast though!
-	const float kRotationSpeed = Math::kPi;
+	const float kRotationSpeed = MathUtil::kPi;
 
 	// How much you have to move the mouse (in pixels) to go as fast as keyboard keys. Derived from trial and error.
 	// Smaller values make mouse movement more sensitive and speedier.
 	const float kMouseRangePixels = 12.0f;
-
-	// How far you need to move the mouse (in pixels) from click start pos to enable mouse-based movement.
-	// Again...trial and error.
-	const float kMouseMoveDistSq = 25.0f;
 
 	// For collision, the camera is represented as a sphere. This is the sphere's radius.
 	// This value was derived from trial & error.
@@ -150,7 +149,7 @@ private:
 
 	// When mouse is clicked, this is start position of the click.
 	// Used to determine when to enable mouse-based camera movement.
-	Vector2 mClickStartPos;
+	Math::Vector2d mClickStartPos;
 	bool mStartedClickForMouseLock = false;
 
 	// Track if current mouse inputs were used for mouse lock. If so, must release all mouse buttons before doing other mouse actions.
@@ -170,7 +169,7 @@ private:
 	// COLLISION
 	//////////////////
 	// A model whose triangles are used as collision for the camera.
-	std::vector<Model *> mBoundsModels;
+	Common::Array<Model *> mBoundsModels;
 
 	// If true, camera bounds are turned on. If false, they are disabled.
 	bool mBoundsEnabled = true;
@@ -182,12 +181,12 @@ private:
 	bool mGliding = false;
 
 	// Start glide position/rotation.
-	Vector3 mGlideStartPos;
-	Quaternion mGlideStartRot;
+	Math::Vector3d mGlideStartPos;
+	Math::Quaternion mGlideStartRot;
 
 	// End glide position/rotation.
-	Vector3 mGlidePosition;
-	Quaternion mGlideRotation;
+	Math::Vector3d mGlidePosition;
+	Math::Quaternion mGlideRotation;
 
 	// Duration of the glide.
 	// The original game uses an EXTREMELY short duration - imo it looks a bit better slower.
@@ -195,25 +194,25 @@ private:
 	float mGlideTimer = 0.0f;
 
 	// Callback for end of glide.
-	std::function<void()> mEndGlideCallback = nullptr;
+	Function<void()> mEndGlideCallback = nullptr;
 
 	//////////////////
 	// INSPECTION
 	//////////////////
 	// The scene noun we are inspecting.
-	std::string mInspectNoun;
+	Common::String mInspectNoun;
 
 	// Start position/rotation when inspecting (so we can later do an uninspect).
-	Vector3 mInspectStartPos;
-	Vector3 mInspectStartYawPitch;
+	Math::Vector3d mInspectStartPos;
+	Math::Vector3d mInspectStartYawPitch;
 
 	void SceneUpdate(float deltaTime);
 	void SceneUpdateMovement(float deltaTime);
 	void SceneUpdateInteract(float deltaTime);
 
-	GKObject *RaycastIntoScene(const Ray &ray, bool interactiveOnly);
+	GKObject *RaycastIntoScene(const Math::Ray &ray, bool interactiveOnly);
 
-	Vector3 ResolveCollisions(const Vector3 &startPosition, const Vector3 &moveOffset);
+	Math::Vector3d ResolveCollisions(const Math::Vector3d &startPosition, const Math::Vector3d &moveOffset);
 };
 
 } // namespace GK3

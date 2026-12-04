@@ -30,7 +30,6 @@
 #include "gk3/GK3/UI/InventoryScreen.h"
 #include "gk3/GK3/UI/InventoryInspectScreen.h"
 #include "gk3/Engine/Util/Loader.h"
-#include "Profiler.h"
 #include "gk3/GK3/Scene/Scene.h"
 #include "gk3/Engine/Util/StringUtil.h"
 #include "gk3/Engine/Assets/TextAsset.h"
@@ -38,16 +37,12 @@
 
 namespace GK3 {
 
-InventoryManager gInventoryManager;
+InventoryManager *gInventoryManager = nullptr;
 
 void InventoryManager::Init() {
-	TIMER_SCOPED("InventoryManager::InventoryManager");
-
 	Loader::Load([this]() {
-		TIMER_SCOPED("InventoryManager::Load");
-
 		// Get VERBS text file as a raw buffer.
-		TextAsset *textFile = gAssetManager.LoadAsset<TextAsset>("INVENTORYSPRITES.TXT", AssetScope::Manual);
+		TextAsset *textFile = gAssetManager->LoadAsset<TextAsset>("INVENTORYSPRITES.TXT", AssetScope::Manual);
 
 		// Pass that along to INI parser, since it is plain text and in INI format.
 		IniReader parser(textFile->GetText(), textFile->GetTextLength());
@@ -65,12 +60,12 @@ void InventoryManager::Init() {
 				}
 
 				// Save to map.
-				mInventoryItems.emplace(std::make_pair(entry.key, entry.value));
+				mInventoryItems[entry.key] = entry.value;
 			}
 		}
 
 		// Add special entry to map that's used when no entry exists for an inventory item.
-		mInventoryItems.emplace(std::make_pair("UNDEFINED", "UNDEFINED"));
+		mInventoryItems["UNDEFINED"] = InventoryItemTextures("UNDEFINED");
 
 		delete textFile;
 	});
@@ -101,18 +96,20 @@ void InventoryManager::Init() {
 	AddInventoryItem("GRACE", "SKETCHPAD");
 }
 
-bool InventoryManager::IsValidInventoryItem(const std::string &itemName) const {
+bool InventoryManager::IsValidInventoryItem(const Common::String &itemName) const {
 	return mInventoryItems.find(itemName) != mInventoryItems.end();
 }
 
-void InventoryManager::AddInventoryItem(const std::string &itemName) {
+void InventoryManager::AddInventoryItem(const Common::String &itemName) {
 	AddInventoryItem(Scene::GetEgoName(), itemName);
 }
 
-void InventoryManager::AddInventoryItem(const std::string &actorName, const std::string &itemName) {
+void InventoryManager::AddInventoryItem(const Common::String &actorName, const Common::String &itemName) {
 	// Add to inventory.
-	std::set<std::string> &items = mInventories[actorName];
-	items.insert(StringUtil::ToUpperCopy(itemName));
+	Common::HashMap<Common::String, bool> &items = mInventories[actorName];
+	Common::String upperItemName = itemName;
+	upperItemName.toUppercase();
+	items[upperItemName] = true;
 
 	// Inventory item can be added while screen is showing (ex: combining items to create a new item).
 	if (mInventoryScreen->IsActive()) {
@@ -120,17 +117,19 @@ void InventoryManager::AddInventoryItem(const std::string &actorName, const std:
 	}
 }
 
-void InventoryManager::RemoveInventoryItem(const std::string &itemName) {
+void InventoryManager::RemoveInventoryItem(const Common::String &itemName) {
 	RemoveInventoryItem(Scene::GetEgoName(), itemName);
 }
 
-void InventoryManager::RemoveInventoryItem(const std::string &actorName, const std::string &itemName) {
+void InventoryManager::RemoveInventoryItem(const Common::String &actorName, const Common::String &itemName) {
 	// Remove from inventory.
-	std::set<std::string> &items = mInventories[actorName];
-	items.erase(StringUtil::ToUpperCopy(itemName));
+	Common::HashMap<Common::String, bool> &items = mInventories[actorName];
+	Common::String upperItemName = itemName;
+	upperItemName.toUppercase();
+	items.erase(upperItemName);
 
 	// If this was the active inventory item, clear that.
-	if (StringUtil::EqualsIgnoreCase(GetActiveInventoryItem(actorName), itemName)) {
+	if (GetActiveInventoryItem(actorName).equalsIgnoreCase(itemName)) {
 		SetActiveInventoryItem(actorName, "");
 	}
 
@@ -140,35 +139,37 @@ void InventoryManager::RemoveInventoryItem(const std::string &actorName, const s
 	}
 }
 
-bool InventoryManager::HasInventoryItem(const std::string &itemName) const {
+bool InventoryManager::HasInventoryItem(const Common::String &itemName) const {
 	return HasInventoryItem(Scene::GetEgoName(), itemName);
 }
 
-bool InventoryManager::HasInventoryItem(const std::string &actorName, const std::string &itemName) const {
+bool InventoryManager::HasInventoryItem(const Common::String &actorName, const Common::String &itemName) const {
 	auto it = mInventories.find(actorName);
 	if (it == mInventories.end()) {
 		return false;
 	}
-	return it->second.find(StringUtil::ToUpperCopy(itemName)) != it->second.end();
+	Common::String upperItemName = itemName;
+	upperItemName.toUppercase();
+	return it->_value.contains(upperItemName);
 }
 
-std::string InventoryManager::GetActiveInventoryItem() const {
+Common::String InventoryManager::GetActiveInventoryItem() const {
 	return GetActiveInventoryItem(Scene::GetEgoName());
 }
 
-std::string InventoryManager::GetActiveInventoryItem(const std::string &actorName) const {
+Common::String InventoryManager::GetActiveInventoryItem(const Common::String &actorName) const {
 	auto it = mActiveInventoryItems.find(actorName);
 	if (it == mActiveInventoryItems.end()) {
 		return "";
 	}
-	return it->second;
+	return it->_value;
 }
 
-void InventoryManager::SetActiveInventoryItem(const std::string &itemName) {
+void InventoryManager::SetActiveInventoryItem(const Common::String &itemName) {
 	SetActiveInventoryItem(Scene::GetEgoName(), itemName);
 }
 
-void InventoryManager::SetActiveInventoryItem(const std::string &actorName, const std::string &itemName) {
+void InventoryManager::SetActiveInventoryItem(const Common::String &actorName, const Common::String &itemName) {
 	mActiveInventoryItems[actorName] = itemName;
 
 	// Active item can be changed via sheep calls while inventory is showing.
@@ -181,7 +182,7 @@ void InventoryManager::ShowInventory() {
 	ShowInventory(Scene::GetEgoName());
 }
 
-void InventoryManager::ShowInventory(const std::string &actorName) {
+void InventoryManager::ShowInventory(const Common::String &actorName) {
 	mInventoryScreen->Show(actorName, mInventories[actorName]);
 }
 
@@ -197,7 +198,7 @@ void InventoryManager::InventoryInspect() {
 	InventoryInspect(GetActiveInventoryItem());
 }
 
-void InventoryManager::InventoryInspect(const std::string &itemName) {
+void InventoryManager::InventoryInspect(const Common::String &itemName) {
 	mInventoryInspectScreen->Show(itemName);
 }
 
@@ -217,7 +218,7 @@ void InventoryManager::InventoryInspectTurnLSRPageRight() {
 	mInventoryInspectScreen->TurnLSRPageRight();
 }
 
-Texture *InventoryManager::GetInventoryItemIconTexture(const std::string &itemName) {
+Texture *InventoryManager::GetInventoryItemIconTexture(const Common::String &itemName) {
 	// Find the item. If doesn't exist, return null.
 	auto it = mInventoryItems.find(itemName);
 	if (it == mInventoryItems.end()) {
@@ -225,19 +226,19 @@ Texture *InventoryManager::GetInventoryItemIconTexture(const std::string &itemNa
 	}
 
 	// Return cached texture if already loaded.
-	if (it->second.iconTexture != nullptr) {
-		return it->second.iconTexture;
+	if (it->_value.iconTexture != nullptr) {
+		return it->_value.iconTexture;
 	}
 
 	// Load the texture fresh.
-	it->second.iconTexture = gAssetManager.LoadAsset<Texture>(it->second.textureNamePrefix + "3.BMP");
-	if (it->second.iconTexture == nullptr) {
-		it->second.iconTexture = gAssetManager.LoadAsset<Texture>(it->second.textureNamePrefix + "_3.BMP");
+	it->_value.iconTexture = gAssetManager->LoadAsset<Texture>(it->_value.textureNamePrefix + "3.BMP");
+	if (it->_value.iconTexture == nullptr) {
+		it->_value.iconTexture = gAssetManager->LoadAsset<Texture>(it->_value.textureNamePrefix + "_3.BMP");
 	}
-	return it->second.iconTexture;
+	return it->_value.iconTexture;
 }
 
-Texture *InventoryManager::GetInventoryItemListTexture(const std::string &itemName) {
+Texture *InventoryManager::GetInventoryItemListTexture(const Common::String &itemName) {
 	// Find the item. If doesn't exist, return null.
 	auto it = mInventoryItems.find(itemName);
 	if (it == mInventoryItems.end()) {
@@ -245,31 +246,31 @@ Texture *InventoryManager::GetInventoryItemListTexture(const std::string &itemNa
 	}
 
 	// Return cached texture if already loaded.
-	if (it->second.listTexture != nullptr) {
-		return it->second.listTexture;
+	if (it->_value.listTexture != nullptr) {
+		return it->_value.listTexture;
 	}
 
 	// Otherwise, load the texture!
 	// List texture has a "9" suffix. Also, optionally, an alpha texture (since these show against a see-through background).
-	it->second.listTexture = gAssetManager.LoadAsset<Texture>(it->second.textureNamePrefix + "9.BMP");
-	if (it->second.listTexture == nullptr) {
-		it->second.listTexture = gAssetManager.LoadAsset<Texture>(it->second.textureNamePrefix + "_9.BMP");
+	it->_value.listTexture = gAssetManager->LoadAsset<Texture>(it->_value.textureNamePrefix + "9.BMP");
+	if (it->_value.listTexture == nullptr) {
+		it->_value.listTexture = gAssetManager->LoadAsset<Texture>(it->_value.textureNamePrefix + "_9.BMP");
 	}
 
 	// If we have a list texture, attempt to find and apply alpha channel.
-	if (it->second.listTexture != nullptr) {
-		Texture *listTextureAlpha = gAssetManager.LoadAsset<Texture>(it->second.textureNamePrefix + "9_OP.BMP");
+	if (it->_value.listTexture != nullptr) {
+		Texture *listTextureAlpha = gAssetManager->LoadAsset<Texture>(it->_value.textureNamePrefix + "9_OP.BMP");
 		if (listTextureAlpha == nullptr) {
-			listTextureAlpha = gAssetManager.LoadAsset<Texture>(it->second.textureNamePrefix + "_9_OP.BMP");
+			listTextureAlpha = gAssetManager->LoadAsset<Texture>(it->_value.textureNamePrefix + "_9_OP.BMP");
 		}
 		if (listTextureAlpha != nullptr) {
-			it->second.listTexture->ApplyAlphaChannel(*listTextureAlpha);
+			it->_value.listTexture->ApplyAlphaChannel(*listTextureAlpha);
 		}
 	}
-	return it->second.listTexture;
+	return it->_value.listTexture;
 }
 
-Texture *InventoryManager::GetInventoryItemCloseupTexture(const std::string &itemName) {
+Texture *InventoryManager::GetInventoryItemCloseupTexture(const Common::String &itemName) {
 	// Find the item. If doesn't exist, return null.
 	auto it = mInventoryItems.find(itemName);
 	if (it == mInventoryItems.end()) {
@@ -277,25 +278,25 @@ Texture *InventoryManager::GetInventoryItemCloseupTexture(const std::string &ite
 	}
 
 	// Return cached texture if already loaded.
-	if (it->second.closeupTexture != nullptr) {
-		return it->second.closeupTexture;
+	if (it->_value.closeupTexture != nullptr) {
+		return it->_value.closeupTexture;
 	}
 
 	// Closeup texture has suffix "6" or "6_ALPHA".
 	// One asset (MOSELYPRINT_6_ALPHA.BMP) did not follow the naming convention - yuck.
-	it->second.closeupTexture = gAssetManager.LoadAsset<Texture>(it->second.textureNamePrefix + "6.BMP");
-	if (it->second.closeupTexture == nullptr) {
-		it->second.closeupTexture = gAssetManager.LoadAsset<Texture>(it->second.textureNamePrefix + "6_ALPHA.BMP");
-		if (it->second.closeupTexture == nullptr) {
-			it->second.closeupTexture = gAssetManager.LoadAsset<Texture>(it->second.textureNamePrefix + "_6_ALPHA.BMP");
+	it->_value.closeupTexture = gAssetManager->LoadAsset<Texture>(it->_value.textureNamePrefix + "6.BMP");
+	if (it->_value.closeupTexture == nullptr) {
+		it->_value.closeupTexture = gAssetManager->LoadAsset<Texture>(it->_value.textureNamePrefix + "6_ALPHA.BMP");
+		if (it->_value.closeupTexture == nullptr) {
+			it->_value.closeupTexture = gAssetManager->LoadAsset<Texture>(it->_value.textureNamePrefix + "_6_ALPHA.BMP");
 		}
 	}
-	return it->second.closeupTexture;
+	return it->_value.closeupTexture;
 }
 
 void InventoryManager::OnPersist(PersistState &ps) {
-	ps.Xfer(PERSIST_VAR(mInventories));
-	ps.Xfer(PERSIST_VAR(mActiveInventoryItems));
+	ps.Xfer(mInventories);
+	ps.Xfer(mActiveInventoryItems);
 }
 
 } // namespace GK3
