@@ -22,11 +22,40 @@
 #ifndef COMMON_LZO_H
 #define COMMON_LZO_H
 
-#include "common/types.h"
+#include "common/scummsys.h"
 
 namespace Common {
 
-int decompress_lzo1x(const uint8 *in, size_t inLen, uint8 *out, size_t *outLen);
+/**
+ * @defgroup common_lzo LZO
+ * @ingroup common
+ *
+ * @brief  LZO1X decompressor.
+ *
+ * @details LZO1X decompressor used in engines:
+ *          - Blade Runner
+ *
+ * @{
+ */
+
+/**
+ * Decompress an LZO1X stream.
+ *
+ * Never reads outside [in, in + inLen) nor writes outside [out, out + outCap),
+ * so it can be used on untrusted data. Input left over after the end-of-stream
+ * marker is ignored.
+ *
+ * @param in      The compressed data.
+ * @param inLen   Size of the compressed data, in bytes.
+ * @param out     Buffer receiving the decompressed data.
+ * @param outCap  Size of the out buffer, in bytes.
+ * @param outLen  Receives the number of bytes written to out (also on failure).
+ * @return        true if the end-of-stream marker was reached, false if the
+ *                stream is truncated, malformed or does not fit in outCap.
+ */
+bool decompressLZO1X(const byte *in, uint32 inLen, byte *out, uint32 outCap, uint32 *outLen);
+
+/** @} */
 
 } // End of namespace Common
 
