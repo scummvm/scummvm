@@ -37,10 +37,10 @@ shpvoid ForceQuitGame(); // DEV
 shpvoid QuitApp();       // DEV
 
 shpvoid ShowBinocs();
-shpvoid ShowFingerprintInterface(const std::string &nounName);
+shpvoid ShowFingerprintInterface(const Common::String &nounName);
 
 shpvoid ShowSidney();
-int DoesSidneyFileExist(const std::string &fileName);
+int DoesSidneyFileExist(const Common::String &fileName);
 
 shpvoid ShowDrivingInterface();
 shpvoid FollowOnDrivingMap(int followState); // WAIT

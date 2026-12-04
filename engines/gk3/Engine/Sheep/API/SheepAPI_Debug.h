@@ -32,16 +32,16 @@
 
 namespace GK3 {
 
-int GetDebugFlag(const std::string &flagName);
-shpvoid SetDebugFlag(const std::string &flagName);
-shpvoid ClearDebugFlag(const std::string &flagName);
-shpvoid ToggleDebugFlag(const std::string &flagName);
+int GetDebugFlag(const Common::String &flagName);
+shpvoid SetDebugFlag(const Common::String &flagName);
+shpvoid ClearDebugFlag(const Common::String &flagName);
+shpvoid ToggleDebugFlag(const Common::String &flagName);
 shpvoid DumpDebugFlags();
 
-shpvoid BindDebugKey(const std::string &keyName, const std::string &sheepCommand);
-shpvoid UnbindDebugKey(const std::string &keyName);
+shpvoid BindDebugKey(const Common::String &keyName, const Common::String &sheepCommand);
+shpvoid UnbindDebugKey(const Common::String &keyName);
 
-shpvoid DumpFile(const std::string &filename);
+shpvoid DumpFile(const Common::String &filename);
 shpvoid DumpPathFileMap();
 shpvoid DumpUsedPaths();
 shpvoid DumpUsedFiles();
@@ -65,46 +65,46 @@ shpvoid ToggleConsole();
 
 shpvoid ClearConsoleBuffer();
 
-shpvoid SetConsole(const std::string &command);
-shpvoid InsertConsole(const std::string &command);
+shpvoid SetConsole(const Common::String &command);
+shpvoid InsertConsole(const Common::String &command);
 shpvoid ClearConsole();
 
-shpvoid AddTemplate(const std::string &templateText, const std::string &expandedText, int removeTemplate);
-shpvoid RemoveTemplate(const std::string &templateText);
+shpvoid AddTemplate(const Common::String &templateText, const Common::String &expandedText, int removeTemplate);
+shpvoid RemoveTemplate(const Common::String &templateText);
 
-shpvoid Alias(const std::string &alias, const std::string &sheepCommand);
-shpvoid Unalias(const std::string &alias);
+shpvoid Alias(const Common::String &alias, const Common::String &sheepCommand);
+shpvoid Unalias(const Common::String &alias);
 
 // CONSTRUCTION
 shpvoid ShowConstruction(); // DEV
 shpvoid HideConstruction(); // DEV
 
-std::string CreateCameraAngleGizmo(); // DEV
-std::string CreateCameraAngleGizmoX(float horizAngle, float vertAngle,
-									float x, float y, float z); // DEV
-shpvoid ShowCameraAngleGizmo(const std::string &cameraName);    // DEV
-shpvoid HideCameraAngleGizmo(const std::string &cameraName);    // DEV
+Common::String CreateCameraAngleGizmo(); // DEV
+Common::String CreateCameraAngleGizmoX(float horizAngle, float vertAngle,
+									   float x, float y, float z); // DEV
+shpvoid ShowCameraAngleGizmo(const Common::String &cameraName);    // DEV
+shpvoid HideCameraAngleGizmo(const Common::String &cameraName);    // DEV
 
-std::string CreatePositionGizmo();                                          // DEV
-std::string CreatePositionGizmoX(float heading, float x, float y, float z); // DEV
-shpvoid ShowPositionGizmo(const std::string &positionName);                 // DEV
-shpvoid HidePositionGizmo(const std::string &positionName);                 // DEV
+Common::String CreatePositionGizmo();                                          // DEV
+Common::String CreatePositionGizmoX(float heading, float x, float y, float z); // DEV
+shpvoid ShowPositionGizmo(const Common::String &positionName);                 // DEV
+shpvoid HidePositionGizmo(const Common::String &positionName);                 // DEV
 
 shpvoid ShowWalkerBoundaryGizmo(); // DEV
 shpvoid HideWalkerBoundaryGizmo(); // DEV
 
 shpvoid SetSceneViewport(int xPercent, int yPercent, int widthPercent, int heightPercent); // DEV
 
-shpvoid TextInspectCameraGizmo(const std::string &cameraName); // DEV
-shpvoid TextInspectCameraGizmoX(const std::string &cameraName, int xPercent,
+shpvoid TextInspectCameraGizmo(const Common::String &cameraName); // DEV
+shpvoid TextInspectCameraGizmoX(const Common::String &cameraName, int xPercent,
 								int yPercent, int fontSize); // DEV
 
-shpvoid TextInspectPositionGizmo(const std::string &positionName); // DEV
-shpvoid TextInspectPositionGizmoX(const std::string &positionName, int xPercent,
+shpvoid TextInspectPositionGizmo(const Common::String &positionName); // DEV
+shpvoid TextInspectPositionGizmoX(const Common::String &positionName, int xPercent,
 								  int yPercent, int fontSize); // DEV
 
-shpvoid ViewportInspectCameraGizmo(const std::string &cameraName); // DEV
-shpvoid ViewportInspectCameraGizmoX(const std::string &cameraName, int xPercent,
+shpvoid ViewportInspectCameraGizmo(const Common::String &cameraName); // DEV
+shpvoid ViewportInspectCameraGizmoX(const Common::String &cameraName, int xPercent,
 									int yPercent, int widthPercent, int heightPercent); // DEV
 
 // MISC

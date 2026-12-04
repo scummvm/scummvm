@@ -30,26 +30,24 @@
 
 namespace GK3 {
 
-using namespace std;
-
-int GetDebugFlag(const std::string &flagName) {
+int GetDebugFlag(const Common::String &flagName) {
 	return Debug::GetFlag(flagName);
 }
 RegFunc1(GetDebugFlag, int, string, IMMEDIATE, DEV_FUNC);
 
-shpvoid SetDebugFlag(const std::string &flagName) {
+shpvoid SetDebugFlag(const Common::String &flagName) {
 	Debug::SetFlag(flagName);
 	return 0;
 }
 RegFunc1(SetDebugFlag, void, string, IMMEDIATE, DEV_FUNC);
 
-shpvoid ClearDebugFlag(const std::string &flagName) {
+shpvoid ClearDebugFlag(const Common::String &flagName) {
 	Debug::ClearFlag(flagName);
 	return 0;
 }
 RegFunc1(ClearDebugFlag, void, string, IMMEDIATE, DEV_FUNC);
 
-shpvoid ToggleDebugFlag(const std::string &flagName) {
+shpvoid ToggleDebugFlag(const Common::String &flagName) {
 	Debug::ToggleFlag(flagName);
 	return 0;
 }
@@ -62,9 +60,18 @@ shpvoid DumpDebugFlags() {
 RegFunc0(DumpDebugFlags, void, IMMEDIATE, DEV_FUNC);
 
 shpvoid DumpLayerStack() {
-	gLayerManager.DumpLayerStack();
+	gLayerManager->DumpLayerStack();
 	return 0;
 }
 RegFunc0(DumpLayerStack, void, IMMEDIATE, DEV_FUNC);
+
+void LinkSheepAPI_Debug() {
+	GetDebugFlag_Register();
+	SetDebugFlag_Register();
+	ClearDebugFlag_Register();
+	ToggleDebugFlag_Register();
+	DumpDebugFlags_Register();
+	DumpLayerStack_Register();
+}
 
 } // namespace GK3

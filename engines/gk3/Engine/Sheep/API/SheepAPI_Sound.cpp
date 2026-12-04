@@ -35,135 +35,146 @@
 
 namespace GK3 {
 
-using namespace std;
-
-shpvoid EnableSound(const std::string &soundType) {
-	if (soundType.empty() || StringUtil::EqualsIgnoreCase(soundType, "global")) {
-		gAudioManager.SetMuted(false);
-	} else if (StringUtil::EqualsIgnoreCase(soundType, "sfx")) {
-		gAudioManager.SetMuted(AudioType::SFX, false);
-	} else if (StringUtil::EqualsIgnoreCase(soundType, "dialogue")) {
-		gAudioManager.SetMuted(AudioType::VO, false);
-	} else if (StringUtil::EqualsIgnoreCase(soundType, "ambient")) {
-		gAudioManager.SetMuted(AudioType::Ambient, false);
-	} else if (StringUtil::EqualsIgnoreCase(soundType, "music")) {
-		gAudioManager.SetMuted(AudioType::Music, false);
+shpvoid EnableSound(const Common::String &soundType) {
+	if (soundType.empty() || soundType.equalsIgnoreCase("global")) {
+		gAudioManager->SetMuted(false);
+	} else if (soundType.equalsIgnoreCase("sfx")) {
+		gAudioManager->SetMuted(AudioType::SFX, false);
+	} else if (soundType.equalsIgnoreCase("dialogue")) {
+		gAudioManager->SetMuted(AudioType::VO, false);
+	} else if (soundType.equalsIgnoreCase("ambient")) {
+		gAudioManager->SetMuted(AudioType::Ambient, false);
+	} else if (soundType.equalsIgnoreCase("music")) {
+		gAudioManager->SetMuted(AudioType::Music, false);
 	} else {
-		gReportManager.Log("Error", StringUtil::Format("Error: unrecognized game sound type: %s.", soundType.c_str()));
+		gReportManager->Log("Error", Common::String::format("Error: unrecognized game sound type: %s.", soundType.c_str()));
 		ExecError();
 	}
 	return 0;
 }
 RegFunc1(EnableSound, void, string, IMMEDIATE, DEV_FUNC);
 
-shpvoid DisableSound(const std::string &soundType) {
-	if (soundType.empty() || StringUtil::EqualsIgnoreCase(soundType, "global")) {
-		gAudioManager.SetMuted(true);
-	} else if (StringUtil::EqualsIgnoreCase(soundType, "sfx")) {
-		gAudioManager.SetMuted(AudioType::SFX, true);
-	} else if (StringUtil::EqualsIgnoreCase(soundType, "dialogue")) {
-		gAudioManager.SetMuted(AudioType::VO, true);
-	} else if (StringUtil::EqualsIgnoreCase(soundType, "ambient")) {
-		gAudioManager.SetMuted(AudioType::Ambient, true);
-	} else if (StringUtil::EqualsIgnoreCase(soundType, "music")) {
-		gAudioManager.SetMuted(AudioType::Music, true);
+shpvoid DisableSound(const Common::String &soundType) {
+	if (soundType.empty() || soundType.equalsIgnoreCase("global")) {
+		gAudioManager->SetMuted(true);
+	} else if (soundType.equalsIgnoreCase("sfx")) {
+		gAudioManager->SetMuted(AudioType::SFX, true);
+	} else if (soundType.equalsIgnoreCase("dialogue")) {
+		gAudioManager->SetMuted(AudioType::VO, true);
+	} else if (soundType.equalsIgnoreCase("ambient")) {
+		gAudioManager->SetMuted(AudioType::Ambient, true);
+	} else if (soundType.equalsIgnoreCase("music")) {
+		gAudioManager->SetMuted(AudioType::Music, true);
 	} else {
-		gReportManager.Log("Error", StringUtil::Format("Error: unrecognized game sound type: %s.", soundType.c_str()));
+		gReportManager->Log("Error", Common::String::format("Error: unrecognized game sound type: %s.", soundType.c_str()));
 		ExecError();
 	}
 	return 0;
 }
 RegFunc1(DisableSound, void, string, IMMEDIATE, DEV_FUNC);
 
-int GetVolume(const std::string &soundType) {
-	if (soundType.empty() || StringUtil::EqualsIgnoreCase(soundType, "global")) {
-		return static_cast<int>(gAudioManager.GetMasterVolume() * 100);
-	} else if (StringUtil::EqualsIgnoreCase(soundType, "sfx")) {
-		return static_cast<int>(gAudioManager.GetVolume(AudioType::SFX) * 100);
-	} else if (StringUtil::EqualsIgnoreCase(soundType, "dialogue")) {
-		return static_cast<int>(gAudioManager.GetVolume(AudioType::VO) * 100);
-	} else if (StringUtil::EqualsIgnoreCase(soundType, "ambient")) {
-		return static_cast<int>(gAudioManager.GetVolume(AudioType::Ambient) * 100);
-	} else if (StringUtil::EqualsIgnoreCase(soundType, "music")) {
-		return static_cast<int>(gAudioManager.GetVolume(AudioType::Music) * 100);
+int GetVolume(const Common::String &soundType) {
+	if (soundType.empty() || soundType.equalsIgnoreCase("global")) {
+		return static_cast<int>(gAudioManager->GetMasterVolume() * 100);
+	} else if (soundType.equalsIgnoreCase("sfx")) {
+		return static_cast<int>(gAudioManager->GetVolume(AudioType::SFX) * 100);
+	} else if (soundType.equalsIgnoreCase("dialogue")) {
+		return static_cast<int>(gAudioManager->GetVolume(AudioType::VO) * 100);
+	} else if (soundType.equalsIgnoreCase("ambient")) {
+		return static_cast<int>(gAudioManager->GetVolume(AudioType::Ambient) * 100);
+	} else if (soundType.equalsIgnoreCase("music")) {
+		return static_cast<int>(gAudioManager->GetVolume(AudioType::Music) * 100);
 	} else {
-		gReportManager.Log("Error", StringUtil::Format("Error: unrecognized game sound type: %s.", soundType.c_str()));
+		gReportManager->Log("Error", Common::String::format("Error: unrecognized game sound type: %s.", soundType.c_str()));
 		ExecError();
 		return 0;
 	}
 }
 RegFunc1(GetVolume, int, string, IMMEDIATE, DEV_FUNC);
 
-shpvoid SetVolume(const std::string &soundType, int volume) {
+shpvoid SetVolume(const Common::String &soundType, int volume) {
 	// Clamp volume 0-100.
-	volume = Math::Clamp(volume, 0, 100);
+	volume = CLIP(volume, 0, 100);
 
 	// Internally, volumes are 0.0f - 1.0f. So, convert it.
 	float volumeNormalized = static_cast<float>(volume) / 100.0f;
 
 	// Aaaand set it.
-	if (soundType.empty() || StringUtil::EqualsIgnoreCase(soundType, "global")) {
-		gAudioManager.SetMasterVolume(volumeNormalized);
-	} else if (StringUtil::EqualsIgnoreCase(soundType, "sfx")) {
-		gAudioManager.SetVolume(AudioType::SFX, volumeNormalized);
-	} else if (StringUtil::EqualsIgnoreCase(soundType, "dialogue")) {
-		gAudioManager.SetVolume(AudioType::VO, volumeNormalized);
-	} else if (StringUtil::EqualsIgnoreCase(soundType, "ambient")) {
-		gAudioManager.SetVolume(AudioType::Ambient, volumeNormalized);
-	} else if (StringUtil::EqualsIgnoreCase(soundType, "music")) {
-		gAudioManager.SetVolume(AudioType::Music, volumeNormalized);
+	if (soundType.empty() || soundType.equalsIgnoreCase("global")) {
+		gAudioManager->SetMasterVolume(volumeNormalized);
+	} else if (soundType.equalsIgnoreCase("sfx")) {
+		gAudioManager->SetVolume(AudioType::SFX, volumeNormalized);
+	} else if (soundType.equalsIgnoreCase("dialogue")) {
+		gAudioManager->SetVolume(AudioType::VO, volumeNormalized);
+	} else if (soundType.equalsIgnoreCase("ambient")) {
+		gAudioManager->SetVolume(AudioType::Ambient, volumeNormalized);
+	} else if (soundType.equalsIgnoreCase("music")) {
+		gAudioManager->SetVolume(AudioType::Music, volumeNormalized);
 	} else {
-		gReportManager.Log("Error", StringUtil::Format("Error: unrecognized game sound type: %s.", soundType.c_str()));
+		gReportManager->Log("Error", Common::String::format("Error: unrecognized game sound type: %s.", soundType.c_str()));
 		ExecError();
 	}
 	return 0;
 }
 RegFunc2(SetVolume, void, string, int, IMMEDIATE, DEV_FUNC);
 
-shpvoid PlaySound(const std::string &soundName) {
-	Audio *audio = gAssetManager.LoadAsset<Audio>(soundName, AssetScope::Scene);
+shpvoid PlaySound(const Common::String &soundName) {
+	Audio *audio = gAssetManager->LoadAsset<Audio>(soundName, AssetScope::Scene);
 	if (audio != nullptr) {
-		gAudioManager.PlaySFX(audio, AddWait());
+		gAudioManager->PlaySFX(audio, AddWait());
 	}
 	return 0;
 }
 RegFunc1(PlaySound, void, string, WAITABLE, REL_FUNC);
 
-shpvoid StopSound(const std::string &soundName) {
+shpvoid StopSound(const Common::String &soundName) {
 	// For a sound to play, it must be loaded already anyway.
 	// And if it's null, the Stop function handles that.
-	gAudioManager.Stop(gAssetManager.LoadAsset<Audio>(soundName, AssetScope::Scene));
+	gAudioManager->Stop(gAssetManager->LoadAsset<Audio>(soundName, AssetScope::Scene));
 	return 0;
 }
 RegFunc1(StopSound, void, string, IMMEDIATE, REL_FUNC);
 
 shpvoid StopAllSounds() {
-	gAudioManager.StopAll();
+	gAudioManager->StopAll();
 	return 0;
 }
 RegFunc0(StopAllSounds, void, IMMEDIATE, REL_FUNC);
 
-shpvoid PlaySoundTrack(const std::string &soundtrackName) {
-	Soundtrack *soundtrack = gAssetManager.LoadAsset<Soundtrack>(soundtrackName, AssetScope::Scene);
+shpvoid PlaySoundTrack(const Common::String &soundtrackName) {
+	Soundtrack *soundtrack = gAssetManager->LoadAsset<Soundtrack>(soundtrackName, AssetScope::Scene);
 	if (soundtrack != nullptr) {
-		gSceneManager.GetScene()->GetSoundtrackPlayer()->Play(soundtrack);
+		gSceneManager->GetScene()->GetSoundtrackPlayer()->Play(soundtrack);
 	}
 	return 0;
 }
 RegFunc1(PlaySoundTrack, void, string, WAITABLE, REL_FUNC);
 
-shpvoid StopSoundTrack(const std::string &soundtrackName) {
+shpvoid StopSoundTrack(const Common::String &soundtrackName) {
 	// Soundtrack must already be loaded to be playing. So, just load and pass in pointer.
 	// If it is null, Stop handles that for us.
-	gSceneManager.GetScene()->GetSoundtrackPlayer()->Stop(gAssetManager.LoadAsset<Soundtrack>(soundtrackName, AssetScope::Scene));
+	gSceneManager->GetScene()->GetSoundtrackPlayer()->Stop(gAssetManager->LoadAsset<Soundtrack>(soundtrackName, AssetScope::Scene));
 	return 0;
 }
 RegFunc1(StopSoundTrack, void, string, IMMEDIATE, REL_FUNC);
 
 shpvoid StopAllSoundTracks() {
-	gSceneManager.GetScene()->GetSoundtrackPlayer()->StopAll();
+	gSceneManager->GetScene()->GetSoundtrackPlayer()->StopAll();
 	return 0;
 }
 RegFunc0(StopAllSoundTracks, void, IMMEDIATE, REL_FUNC);
+
+void LinkSheepAPI_Sound() {
+	EnableSound_Register();
+	DisableSound_Register();
+	GetVolume_Register();
+	SetVolume_Register();
+	PlaySound_Register();
+	StopSound_Register();
+	StopAllSounds_Register();
+	PlaySoundTrack_Register();
+	StopSoundTrack_Register();
+	StopAllSoundTracks_Register();
+}
 
 } // namespace GK3

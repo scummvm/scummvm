@@ -33,99 +33,99 @@
 
 namespace GK3 {
 
-shpvoid ReEnter();                                       // DEV, WAIT
-shpvoid CallSceneFunction(const std::string &parameter); // WAIT
-shpvoid SetScene(const std::string &sceneName);
+shpvoid ReEnter();                                          // DEV, WAIT
+shpvoid CallSceneFunction(const Common::String &parameter); // WAIT
+shpvoid SetScene(const Common::String &sceneName);
 
 // EGO
-shpvoid SetEgo(const std::string &actorName);
-int IsCurrentEgo(const std::string &actorName);
-std::string GetEgoName();
+shpvoid SetEgo(const Common::String &actorName);
+int IsCurrentEgo(const Common::String &actorName);
+Common::String GetEgoName();
 
-shpvoid InitEgoPosition(const std::string &positionName);
+shpvoid InitEgoPosition(const Common::String &positionName);
 
 shpvoid SetNextEgo(); // DEV
 shpvoid SetPrevEgo(); // DEV
 
 // POSITIONS
-void AddPosition(const std::string &positionSpec);
-shpvoid DumpPosition(const std::string &positionName); // DEV
-shpvoid DumpPositions();                               // DEV
+void AddPosition(const Common::String &positionSpec);
+shpvoid DumpPosition(const Common::String &positionName); // DEV
+shpvoid DumpPositions();                                  // DEV
 
-shpvoid SetActorPosition(const std::string &actorName, const std::string &positionName);
-shpvoid DumpActorPosition(const std::string &actorName); // DEV
+shpvoid SetActorPosition(const Common::String &actorName, const Common::String &positionName);
+shpvoid DumpActorPosition(const Common::String &actorName); // DEV
 
-int IsActorNear(const std::string &actorName, const std::string &positionName, float distance);
-int IsWalkingActorNear(const std::string &actorName, const std::string &positionName, float distance);
+int IsActorNear(const Common::String &actorName, const Common::String &positionName, float distance);
+int IsWalkingActorNear(const Common::String &actorName, const Common::String &positionName, float distance);
 
-std::string GetIndexedPosition(int index); // DEV
-int GetPositionCount();                    // DEV
+Common::String GetIndexedPosition(int index); // DEV
+int GetPositionCount();                       // DEV
 
 // ACTORS
-void AddActor(const std::string &actorSpec);
-int DoesActorExist(const std::string &actorName);
+void AddActor(const Common::String &actorSpec);
+int DoesActorExist(const Common::String &actorName);
 
 // MODELS
-void AddModel(const std::string &modelSpec);
-int DoesModelExist(const std::string &modelName);
+void AddModel(const Common::String &modelSpec);
+int DoesModelExist(const Common::String &modelName);
 shpvoid DumpModelNames(); // DEV
 
-int IsModelVisible(const std::string &modelName);
-shpvoid ShowModel(const std::string &modelName);
-shpvoid HideModel(const std::string &modelName);
+int IsModelVisible(const Common::String &modelName);
+shpvoid ShowModel(const Common::String &modelName);
+shpvoid HideModel(const Common::String &modelName);
 
 // SCENE (BSP) MODELS
-int DoesSceneModelExist(const std::string &modelName);
+int DoesSceneModelExist(const Common::String &modelName);
 shpvoid DumpSceneModelNames(); // DEV
 
-int IsSceneModelVisible(const std::string &modelName);
-shpvoid ShowSceneModel(const std::string &modelName);
-shpvoid HideSceneModel(const std::string &modelName);
+int IsSceneModelVisible(const Common::String &modelName);
+shpvoid ShowSceneModel(const Common::String &modelName);
+shpvoid HideSceneModel(const Common::String &modelName);
 
 // HIT TEST (ALSO BSP) MODELS
-shpvoid EnableHitTestModel(const std::string &modelName);
-shpvoid DisableHitTestModel(const std::string &modelName);
+shpvoid EnableHitTestModel(const Common::String &modelName);
+shpvoid DisableHitTestModel(const Common::String &modelName);
 
 // MODEL GROUPS
-shpvoid ShowModelGroup(const std::string &groupName);
-shpvoid HideModelGroup(const std::string &groupName);
+shpvoid ShowModelGroup(const Common::String &groupName);
+shpvoid HideModelGroup(const Common::String &groupName);
 
 // WALKING
-shpvoid WalkerBoundaryBlockModel(const std::string &modelName);
+shpvoid WalkerBoundaryBlockModel(const Common::String &modelName);
 shpvoid WalkerBoundaryBlockRegion(int regionIndex, int regionBoundaryIndex);
-shpvoid WalkerBoundaryUnblockModel(const std::string &modelName);
+shpvoid WalkerBoundaryUnblockModel(const Common::String &modelName);
 shpvoid WalkerBoundaryUnblockRegion(int regionIndex, int regionBoundaryIndex);
 
-shpvoid WalkNear(const std::string &actorName, const std::string &positionName);         // WAIT
-shpvoid WalkNearModel(const std::string &actorName, const std::string &modelName);       // WAIT
-shpvoid WalkTo(const std::string &actorName, const std::string &positionName);           // WAIT
-shpvoid WalkToAnimation(const std::string &actorName, const std::string &animationName); // WAIT
-shpvoid WalkToSeeModel(const std::string &actorName, const std::string &modelName);      // WAIT
-shpvoid WalkToXZ(const std::string &actorName, float xPos, float zPos);                  // DEV, WAIT
+shpvoid WalkNear(const Common::String &actorName, const Common::String &positionName);         // WAIT
+shpvoid WalkNearModel(const Common::String &actorName, const Common::String &modelName);       // WAIT
+shpvoid WalkTo(const Common::String &actorName, const Common::String &positionName);           // WAIT
+shpvoid WalkToAnimation(const Common::String &actorName, const Common::String &animationName); // WAIT
+shpvoid WalkToSeeModel(const Common::String &actorName, const Common::String &modelName);      // WAIT
+shpvoid WalkToXZ(const Common::String &actorName, float xPos, float zPos);                     // DEV, WAIT
 
 // ACTIONS/NVCS
-shpvoid AddCaseLogic(const std::string &caseVal, const std::string &logic);                      // DEV
-shpvoid CheckCase(const std::string &noun, const std::string &verb, const std::string &caseVal); // DEV
-shpvoid CommitCaseLogic();                                                                       // DEV
-shpvoid DumpCaseCode();                                                                          // DEV
-shpvoid ResetCaseLogic();                                                                        // DEV
+shpvoid AddCaseLogic(const Common::String &caseVal, const Common::String &logic);                         // DEV
+shpvoid CheckCase(const Common::String &noun, const Common::String &verb, const Common::String &caseVal); // DEV
+shpvoid CommitCaseLogic();                                                                                // DEV
+shpvoid DumpCaseCode();                                                                                   // DEV
+shpvoid ResetCaseLogic();                                                                                 // DEV
 
 shpvoid DumpNouns(); // DEV
 
 // LIGHTMAPS
-shpvoid SetScene(const std::string &sceneName);
-shpvoid SetSceneNoPreloadTextures(const std::string &sceneName);
-shpvoid UploadSceneLightmaps(const std::string &sceneName);
+shpvoid SetScene(const Common::String &sceneName);
+shpvoid SetSceneNoPreloadTextures(const Common::String &sceneName);
+shpvoid UploadSceneLightmaps(const Common::String &sceneName);
 
 // INSETS
 // (NOTE: it doesn't appear that the final game uses the "Inset" system at all, but they are defined in the SIF, so that'd be scene stuff).
 shpvoid DumpInsetNames(); // DEV
 
-shpvoid ShowInset(const std::string &insetName);
+shpvoid ShowInset(const Common::String &insetName);
 shpvoid HideInset();
 
-shpvoid ShowPlate(const std::string &plateName);
-shpvoid HidePlate(const std::string &plateName);
+shpvoid ShowPlate(const Common::String &plateName);
+shpvoid HidePlate(const Common::String &plateName);
 
 } // namespace GK3
 
