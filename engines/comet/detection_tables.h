@@ -202,6 +202,40 @@ const CometGameDescription gameDescriptions[] = {
 		GF_DEMO | GF_FLOPPY
 	},
 
+	// Shadow Of The Comet - English Early Playable Demo
+	{
+		{
+			"comet",
+			"Early Demo",
+			{{"r00.cc4", 0, "1b37d3e411ead9831bea1f43b5f86f86", 5681},
+			 {  "a.cc4", 0, "adf29138836b33fbb914beb7f6ce59d3", 6503},
+			 AD_LISTEND},
+			Common::EN_ANY,
+			Common::kPlatformDOS,
+			ADGF_DEMO | ADGF_UNSTABLE,
+			GUIO1(GAMEOPTION_INVERT_INVENTORY_ARROWS)
+		},
+		GID_COMET,
+		GF_DEMO | GF_DEMO_EARLY | GF_FLOPPY
+	},
+
+	// Shadow Of The Comet - French Early Playable Demo
+	{
+		{
+			"comet",
+			"Early Demo",
+			{{"r00.cc4", 0, "1b37d3e411ead9831bea1f43b5f86f86", 5681},
+			 {  "t.cc4", 0, "357609013918baf4b35a45db79867def", 7013},
+			 AD_LISTEND},
+			Common::FR_FRA,
+			Common::kPlatformDOS,
+			ADGF_DEMO | ADGF_UNSTABLE,
+			GUIO1(GAMEOPTION_INVERT_INVENTORY_ARROWS)
+		},
+		GID_COMET,
+		GF_DEMO | GF_DEMO_EARLY | GF_FLOPPY
+	},
+
 	// Lovecraft Museum - English Version
 	{
 		{

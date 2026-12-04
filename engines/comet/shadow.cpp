@@ -277,7 +277,7 @@ void CometEngine::updateGame() {
 	// While the key handling is off (text, menu, ...), the key it took last stays
 	if (isKeyInputEnabled())
 		_input->latchDispatchedKey();
-	// The older demo's scripts get the key's bit itself
+	// The early demo's scripts get the key's bit itself
 	_input->_scriptKeybFlag = _input->isButtonPressed() ? (isEarlyDemo() ? 0x80 : 1) : 0;
 	// The newer demo then holds the game until the keys are let go
 	if (isDemo() && !isEarlyDemo() && _input->_scriptKeybFlag)
@@ -586,7 +586,7 @@ void CometEngine::drawBubble(int x1, int y1, int x2, int y2) {
 	const int width = (x2 - x1 + 8) / 8 * 8 - (x2 - x1);
 
 	if (isEarlyDemo()) {
-		// The older demo spreads the padding to both sides
+		// The early demo spreads the padding to both sides
 		x1 -= width / 2;
 		x2 += width - width / 2;
 		y1 -= height / 2;
@@ -619,7 +619,6 @@ void CometEngine::drawBubble(int x1, int y1, int x2, int y2) {
 	}
 
 	if (isEarlyDemo()) {
-		// Its bubble sprite has no piece for the inside
 		_screen->fillRect(x1 + 8, y1 + 8, x2 - 8, y2 - 8, 79);
 	} else {
 		for (yPos = y1 + 8; y2 - 8 >= yPos; yPos += 8) {
