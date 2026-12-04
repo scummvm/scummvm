@@ -101,27 +101,27 @@ private:
 		Language language;
 
 		// A prefix used to generate the unlocalized and localized text.
-		std::string locPrefix;
+		Common::String locPrefix;
 
 		// In some cases, a different loc prefix is used if you successfully translated an item before.
-		std::string alreadyTranslatedLocPrefix;
+		Common::String alreadyTranslatedLocPrefix;
 
 		// If set, this flag is set upon successful translation.
-		std::string progressFlag;
+		Common::String progressFlag;
 
 		// If set, this score event triggers upon successful translation.
-		std::string scoreEvent;
+		Common::String scoreEvent;
 	};
-	std::vector<TranslationAction> mTranslations;
+	Common::Array<TranslationAction> mTranslations;
 
 	// Keeps track of whether we translated the current file yet.
 	bool mPerformedTranslation = false;
 
 	TranslationAction *GetTranslationAction(int fileId);
-	std::string GetLocKeyForLanguage(Language language);
-	std::string GenerateBodyText(const std::string &locPrefix);
+	Common::String GetLocKeyForLanguage(Language language);
+	Common::String GenerateBodyText(const Common::String &locPrefix);
 	void AppendTranslatedText(TranslationAction *action);
-	void AppendTranslatedText(const std::string &text);
+	void AppendTranslatedText(const Common::String &text);
 
 	void OpenFile(int fileId);
 	void OnTranslateButtonPressed();

@@ -54,8 +54,8 @@ private:
 
 	// Identifiers for the ID character/job combo we are making.
 	// This is used to populate the labels on the screen.
-	std::string mCharacterId = "GAB";
-	std::string mJobId = "DOC";
+	Common::String mCharacterId = "GAB";
+	Common::String mJobId = "DOC";
 
 	// The label showing the type of ID to print.
 	UILabel *mIdToPrintLabel = nullptr;
@@ -63,7 +63,7 @@ private:
 	// The image showing the ID preview.
 	UIImage *mIdToPrintImage = nullptr;
 
-	void RefreshIdHeader(const std::string &category, const std::string &job);
+	void RefreshIdHeader(const Common::String &category, const Common::String &job);
 	void RefreshId();
 
 	void PrintId();

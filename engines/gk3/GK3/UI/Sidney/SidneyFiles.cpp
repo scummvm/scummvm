@@ -25,7 +25,7 @@
 
 #include "gk3/GK3/UI/Sidney/SidneyFiles.h"
 
-#include <algorithm>
+#include "common/algorithm.h"
 
 #include "gk3/GK3/Actions/ActionManager.h"
 #include "gk3/Engine/Assets/AssetManager.h"
@@ -131,7 +131,7 @@ void SidneyFiles::Init(Sidney *parent) {
 		mRoot->GetTransform()->SetParent(parent->GetTransform());
 
 		RectTransform *rt = mRoot->GetComponent<RectTransform>();
-		Texture *backgroundTexture = gAssetManager.LoadAsset<Texture>("S_BKGND.BMP");
+		Texture *backgroundTexture = gAssetManager->LoadAsset<Texture>("S_BKGND.BMP");
 		rt->SetSizeDelta(static_cast<float>(backgroundTexture->GetWidth()),
 						 static_cast<float>(backgroundTexture->GetHeight()));
 	}
@@ -141,9 +141,9 @@ void SidneyFiles::Init(Sidney *parent) {
 	mCustomList.Init(mRoot, false);
 }
 
-void SidneyFiles::Show(std::function<void(SidneyFile *)> selectFileCallback) {
+void SidneyFiles::Show(Function<void(SidneyFile *)> selectFileCallback) {
 	// The first time you open the files dialog, we may play some tutorial *dialogue*. Grace only however.
-	if (!gGameProgress.GetFlag("PlayedEmptyFilelistDialog") && StringUtil::EqualsIgnoreCase(Scene::GetEgoName(), "Grace")) {
+	if (!gGameProgress->GetFlag("PlayedEmptyFilelistDialog") && Common::String(Scene::GetEgoName()).equalsIgnoreCase("Grace")) {
 		// See if there are no files in the system yet. If not, we hint to the player that they need to add stuff.
 		bool hasAnyFile = false;
 		for (auto &dir : mData) {
@@ -155,23 +155,23 @@ void SidneyFiles::Show(std::function<void(SidneyFile *)> selectFileCallback) {
 
 		// If no file was entered, play the dialogue.
 		if (!hasAnyFile) {
-			gActionManager.ExecuteSheepAction("wait StartDialogue(\"026Y22Z291\", 1)");
+			gActionManager->ExecuteSheepAction("wait StartDialogue(\"026Y22Z291\", 1)");
 		}
 
 		// Either we played the dialog, or there's something in the file list.
 		// In both cases, we can set this flag to true b/c we'll never need to play the dialogue again.
-		gGameProgress.SetFlag("PlayedEmptyFilelistDialog");
+		gGameProgress->SetFlag("PlayedEmptyFilelistDialog");
 	}
 
 	// Show the file list.
 	mFileList.Show(mAllFiles, mData, selectFileCallback);
 }
 
-void SidneyFiles::ShowShapes(std::function<void(SidneyFile *)> selectFileCallback) {
+void SidneyFiles::ShowShapes(Function<void(SidneyFile *)> selectFileCallback) {
 	mShapeList.Show(mAllFiles, mData, selectFileCallback);
 }
 
-void SidneyFiles::ShowCustom(const std::string &title, const std::vector<std::string> &choices, std::function<void(size_t)> selectCallback) {
+void SidneyFiles::ShowCustom(const Common::String &title, const Common::Array<Common::String> &choices, Function<void(size_t)> selectCallback) {
 	mCustomList.Show(title, choices, selectCallback);
 }
 
@@ -210,13 +210,13 @@ void SidneyFiles::AddFile(size_t fileIndex) {
 			dir.fileIds.emplace_back(fileIndex);
 
 			// Sort files by ID to ensure a consistent ordering when displayed in the UI.
-			std::sort(dir.fileIds.begin(), dir.fileIds.end(), [](int a, int b) {
+			Common::sort(dir.fileIds.begin(), dir.fileIds.end(), [](int a, int b) {
 				return a < b;
 			});
 
 			// Add to score if there's a score event.
 			if (!mAllFiles[fileIndex].scoreName.empty()) {
-				gGameProgress.ChangeScore(mAllFiles[fileIndex].scoreName);
+				gGameProgress->ChangeScore(mAllFiles[fileIndex].scoreName);
 			}
 		}
 	}
@@ -233,16 +233,16 @@ bool SidneyFiles::HasFile(size_t fileId) const {
 
 SidneyFile *SidneyFiles::GetFile(size_t fileId) {
 	for (SidneyFile &file : mAllFiles) {
-		if (file.id == fileId) {
+		if (file.id == static_cast<int>(fileId)) {
 			return &file;
 		}
 	}
 	return nullptr;
 }
 
-bool SidneyFiles::HasFile(const std::string &fileName) const {
+bool SidneyFiles::HasFile(const Common::String &fileName) const {
 	for (auto &file : mAllFiles) {
-		if (StringUtil::EqualsIgnoreCase(file.name, fileName)) {
+		if (file.name.equalsIgnoreCase(fileName)) {
 			return HasFile(file.id);
 		}
 	}
@@ -261,11 +261,11 @@ bool SidneyFiles::HasFileOfType(SidneyFileType type) const {
 void SidneyFiles::OnPersist(PersistState &ps) {
 	// TODO: This is a bit of a HACK to deal with the fact that save/loading the all files vector overwrites any new entries on load.
 	// TODO: Maybe we should only be saving the "has been analyzed" bool...
-	if (ps.IsSaving()) {
-		ps.Xfer(PERSIST_VAR(mAllFiles));
-	} else if (ps.IsLoading()) {
-		std::vector<SidneyFile> loadedFiles;
-		ps.Xfer("mAllFiles", loadedFiles);
+	if (ps.isSaving()) {
+		ps.Xfer(mAllFiles);
+	} else if (ps.isLoading()) {
+		Common::Array<SidneyFile> loadedFiles;
+		ps.Xfer(loadedFiles);
 
 		for (SidneyFile &loadedFile : loadedFiles) {
 			for (SidneyFile &file : mAllFiles) {
@@ -277,7 +277,7 @@ void SidneyFiles::OnPersist(PersistState &ps) {
 		}
 	}
 
-	ps.Xfer(PERSIST_VAR(mData));
+	ps.Xfer(mData);
 }
 
 void SidneyFiles::FileListWindow::Init(Actor *parent, bool forShapes) {
@@ -308,7 +308,7 @@ void SidneyFiles::FileListWindow::Init(Actor *parent, bool forShapes) {
 	{
 		// Add one line divider for bottom of header.
 		UIImage *headerDividerImage = UI::CreateWidgetActor<UIImage>("Divider", mWindowRoot);
-		headerDividerImage->SetTexture(gAssetManager.LoadAsset<Texture>("S_BOX_TOP.BMP"), true);
+		headerDividerImage->SetTexture(gAssetManager->LoadAsset<Texture>("S_BOX_TOP.BMP"), true);
 		headerDividerImage->GetRectTransform()->SetAnchor(AnchorPreset::TopStretch);
 		headerDividerImage->GetRectTransform()->SetAnchoredPosition(0.0f, -20.0f);
 		headerDividerImage->GetRectTransform()->SetSizeDeltaX(0.0f);
@@ -318,7 +318,7 @@ void SidneyFiles::FileListWindow::Init(Actor *parent, bool forShapes) {
 		titleLabel->GetRectTransform()->SetAnchoredPosition(0.0f, -2.0f);
 		titleLabel->GetRectTransform()->SetSizeDelta(0.0f, 20.0f);
 
-		titleLabel->SetFont(gAssetManager.LoadAsset<Font>("SID_TEXT_18.FON"));
+		titleLabel->SetFont(gAssetManager->LoadAsset<Font>("SID_TEXT_18.FON"));
 		titleLabel->SetText(forShapes ? SidneyUtil::GetAnalyzeLocalizer().GetText("ShapeList") : SidneyUtil::GetAnalyzeLocalizer().GetText("FileList"));
 		titleLabel->SetHorizonalAlignment(HorizontalAlignment::Center);
 		titleLabel->SetVerticalAlignment(VerticalAlignment::Top);
@@ -343,7 +343,7 @@ void SidneyFiles::FileListWindow::Init(Actor *parent, bool forShapes) {
 	mWindowRoot->SetActive(false);
 }
 
-void SidneyFiles::FileListWindow::Show(std::vector<SidneyFile> &files, const std::vector<SidneyDirectory> &data, std::function<void(SidneyFile *)> selectCallback) {
+void SidneyFiles::FileListWindow::Show(Common::Array<SidneyFile> &files, const Common::Array<SidneyDirectory> &data, Function<void(SidneyFile *)> selectCallback) {
 	// Reset to default position.
 	mWindowRoot->GetComponent<RectTransform>()->SetAnchoredPosition(40.0f, -66.0f);
 
@@ -361,7 +361,7 @@ void SidneyFiles::FileListWindow::Show(std::vector<SidneyFile> &files, const std
 	mScrollRect->SetNormalizedScrollValue(0.0f);
 
 	// Iterate and place each label.
-	Vector2 topLeft(10.0f, -8.0f);
+	Math::Vector2d topLeft(10.0f, -8.0f);
 	for (auto &dir : data) {
 		// Only show shapes if this is the shapes list.
 		// Don't show shapes in the normal file list!
@@ -378,10 +378,10 @@ void SidneyFiles::FileListWindow::Show(std::vector<SidneyFile> &files, const std
 		if (!mForShapes) {
 			FileListButton &dirButton = GetFileListButton();
 			dirButton.label->GetRectTransform()->SetAnchoredPosition(topLeft);
-			dirButton.label->SetFont(gAssetManager.LoadAsset<Font>("SID_TEXT_14_UL.FON"));
+			dirButton.label->SetFont(gAssetManager->LoadAsset<Font>("SID_TEXT_14_UL.FON"));
 			dirButton.label->SetText("-" + SidneyUtil::GetMainScreenLocalizer().GetText(dir.name));
 			dirButton.button->SetPressCallback(nullptr);
-			topLeft.y -= 16.0f;
+			topLeft.setY(topLeft.getY() - 16.0f);
 		}
 
 		// Create labels for each file within the directory.
@@ -404,7 +404,7 @@ void SidneyFiles::FileListWindow::Show(std::vector<SidneyFile> &files, const std
 			// Create button for this file.
 			FileListButton &fileButton = GetFileListButton();
 			fileButton.label->GetRectTransform()->SetAnchoredPosition(topLeft);
-			fileButton.label->SetFont(gAssetManager.LoadAsset<Font>("SID_TEXT_14.FON"));
+			fileButton.label->SetFont(gAssetManager->LoadAsset<Font>("SID_TEXT_14.FON"));
 			fileButton.button->SetPressCallback([this, selectCallback, file](UIButton *button) {
 				mWindowRoot->SetActive(false);
 				if (selectCallback != nullptr) {
@@ -414,18 +414,18 @@ void SidneyFiles::FileListWindow::Show(std::vector<SidneyFile> &files, const std
 
 			// Shapes use a texture instead of a text label.
 			if (mForShapes) {
-				Texture *shapeTexture = gAssetManager.LoadAsset<Texture>(file->name);
+				Texture *shapeTexture = gAssetManager->LoadAsset<Texture>(file->name);
 				fileButton.button->SetUpTexture(shapeTexture);
-				topLeft.y -= shapeTexture->GetHeight();
+				topLeft.setY(topLeft.getY() - shapeTexture->GetHeight());
 			} else {
 				fileButton.label->SetText("  " + file->GetDisplayName());
-				topLeft.y -= 16.0f;
+				topLeft.setY(topLeft.getY() - 16.0f);
 			}
 		}
 	}
 }
 
-void SidneyFiles::FileListWindow::Show(const std::string &title, const std::vector<std::string> &choices, std::function<void(size_t)> selectCallback) {
+void SidneyFiles::FileListWindow::Show(const Common::String &title, const Common::Array<Common::String> &choices, Function<void(size_t)> selectCallback) {
 	// Reset to default position.
 	mWindowRoot->GetComponent<RectTransform>()->SetAnchoredPosition(40.0f, -66.0f);
 
@@ -443,11 +443,11 @@ void SidneyFiles::FileListWindow::Show(const std::string &title, const std::vect
 	mButtonIndex = 0;
 
 	// Add desired choices.
-	Vector2 topLeft(10.0f, -28.0f);
+	Math::Vector2d topLeft(10.0f, -28.0f);
 	for (size_t i = 0; i < choices.size(); ++i) {
 		FileListButton &fileButton = GetFileListButton();
 		fileButton.label->GetRectTransform()->SetAnchoredPosition(topLeft);
-		fileButton.label->SetFont(gAssetManager.LoadAsset<Font>("SID_TEXT_14.FON"));
+		fileButton.label->SetFont(gAssetManager->LoadAsset<Font>("SID_TEXT_14.FON"));
 		fileButton.label->SetText(choices[i]);
 
 		// Set callback for pressing this choice.
@@ -459,7 +459,7 @@ void SidneyFiles::FileListWindow::Show(const std::string &title, const std::vect
 		});
 
 		// Move down to next label position.
-		topLeft.y -= 16.0f;
+		topLeft.setY(topLeft.getY() - 16.0f);
 	}
 }
 

@@ -25,8 +25,6 @@
 
 #include "gk3/GK3/UI/Sidney/Components/SidneyMenuBar.h"
 
-#include <cassert>
-
 #include "gk3/Engine/ObjectModel/Actor.h"
 #include "gk3/Engine/Assets/AssetManager.h"
 #include "gk3/Engine/Audio/Audio.h"
@@ -42,13 +40,13 @@
 
 namespace GK3 {
 
-void SidneyMenuBar::Init(Actor *parent, const std::string &label) {
+void SidneyMenuBar::Init(Actor *parent, const Common::String &label) {
 	// Cache frequently used assets.
-	mDropdownFont = gAssetManager.LoadAsset<Font>("SID_EMB_10.FON");
-	mDropdownDisabledFont = gAssetManager.LoadAsset<Font>("SID_NO_EMB_10.FON");
+	mDropdownFont = gAssetManager->LoadAsset<Font>("SID_EMB_10.FON");
+	mDropdownDisabledFont = gAssetManager->LoadAsset<Font>("SID_NO_EMB_10.FON");
 
-	mDropdownArrowTexture = gAssetManager.LoadAsset<Texture>("S_DWNARW.BMP");
-	mDropdownDisabledArrowTexture = gAssetManager.LoadAsset<Texture>("S_DWNARW_NOEMB.BMP");
+	mDropdownArrowTexture = gAssetManager->LoadAsset<Texture>("S_DWNARW.BMP");
+	mDropdownDisabledArrowTexture = gAssetManager->LoadAsset<Texture>("S_DWNARW_NOEMB.BMP");
 
 	// The menu bar is on its own canvas to ensure it draws over everything on the current Sidney screen.
 	UICanvas *menuBarCanvas = UI::CreateCanvas("MenuBar", parent, 3);
@@ -56,7 +54,7 @@ void SidneyMenuBar::Init(Actor *parent, const std::string &label) {
 	// Bar that stretches across entire screen.
 	{
 		UIImage *menuBarImage = UI::CreateWidgetActor<UIImage>("MenuBarImage", menuBarCanvas);
-		menuBarImage->SetTexture(gAssetManager.LoadAsset<Texture>("S_BAR_STRETCH.BMP"), true);
+		menuBarImage->SetTexture(gAssetManager->LoadAsset<Texture>("S_BAR_STRETCH.BMP"), true);
 		menuBarImage->SetRenderMode(UIImage::RenderMode::Tiled);
 		menuBarImage->GetRectTransform()->SetAnchor(AnchorPreset::TopStretch);
 		menuBarImage->GetRectTransform()->SetPivot(1.0f, 1.0f); // Top-Right
@@ -69,7 +67,7 @@ void SidneyMenuBar::Init(Actor *parent, const std::string &label) {
 	// Bar that extends from top-right, used to give enough height for the screen name label.
 	{
 		UIImage *menuBarTopImage = UI::CreateWidgetActor<UIImage>("MenuBarTop", menuBarCanvas);
-		menuBarTopImage->SetTexture(gAssetManager.LoadAsset<Texture>("S_BAR_TOPSTRIP_LR.BMP"), true);
+		menuBarTopImage->SetTexture(gAssetManager->LoadAsset<Texture>("S_BAR_TOPSTRIP_LR.BMP"), true);
 		menuBarTopImage->SetRenderMode(UIImage::RenderMode::Tiled);
 		menuBarTopImage->GetRectTransform()->SetAnchor(AnchorPreset::TopRight);
 		menuBarTopImage->GetRectTransform()->SetAnchoredPosition(0.0f, -16.0f);
@@ -77,7 +75,7 @@ void SidneyMenuBar::Init(Actor *parent, const std::string &label) {
 		// Triangle bit that slopes downward.
 		{
 			UIImage *menuBarAngleImage = UI::CreateWidgetActor<UIImage>("MenuBarTopAngle", menuBarTopImage);
-			menuBarAngleImage->SetTexture(gAssetManager.LoadAsset<Texture>("S_BAR_TOPANGLE_LR.BMP"), true);
+			menuBarAngleImage->SetTexture(gAssetManager->LoadAsset<Texture>("S_BAR_TOPANGLE_LR.BMP"), true);
 			menuBarAngleImage->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 			menuBarAngleImage->GetRectTransform()->SetPivot(1.0f, 1.0f); // Top-Right
 			menuBarAngleImage->GetRectTransform()->SetAnchoredPosition(0.0f, 0.0f);
@@ -86,7 +84,7 @@ void SidneyMenuBar::Init(Actor *parent, const std::string &label) {
 		// Screen name label.
 		{
 			UILabel *screenNameLabel = UI::CreateWidgetActor<UILabel>("ScreenName", menuBarTopImage);
-			screenNameLabel->SetFont(gAssetManager.LoadAsset<Font>("SID_EMB_18.FON"));
+			screenNameLabel->SetFont(gAssetManager->LoadAsset<Font>("SID_EMB_18.FON"));
 			screenNameLabel->SetText(label);
 			screenNameLabel->SetHorizonalAlignment(HorizontalAlignment::Right);
 			screenNameLabel->SetVerticalAlignment(VerticalAlignment::Top);
@@ -146,7 +144,7 @@ void SidneyMenuBar::SetDropdownSpacing(float spacing) {
 	mDropdownSpacing = spacing;
 }
 
-void SidneyMenuBar::AddDropdown(const std::string &label) {
+void SidneyMenuBar::AddDropdown(const Common::String &label) {
 	UILabel *dropdownLabel = UI::CreateWidgetActor<UILabel>("Dropdown_" + label, mRoot);
 	dropdownLabel->SetFont(mDropdownFont);
 	dropdownLabel->SetText(label);
@@ -187,12 +185,12 @@ void SidneyMenuBar::AddDropdown(const std::string &label) {
 	mNextDropdownPosition += labelWidth + mDropdownSpacing;
 }
 
-void SidneyMenuBar::AddDropdownChoice(const std::string &label, const std::function<void()> &pressCallback) {
+void SidneyMenuBar::AddDropdownChoice(const Common::String &label, const Function<void()> &pressCallback) {
 	assert(!mDropdowns.empty());
 	AddDropdownChoice(mDropdowns.size() - 1, label, pressCallback);
 }
 
-void SidneyMenuBar::AddDropdownChoice(size_t dropdownIndex, const std::string &label, const std::function<void()> &pressCallback) {
+void SidneyMenuBar::AddDropdownChoice(size_t dropdownIndex, const Common::String &label, const Function<void()> &pressCallback) {
 	assert(dropdownIndex < mDropdowns.size());
 	Dropdown &dropdown = mDropdowns[dropdownIndex];
 
@@ -200,11 +198,11 @@ void SidneyMenuBar::AddDropdownChoice(size_t dropdownIndex, const std::string &l
 	SidneyButton *button = new SidneyButton("Choice_" + label, dropdown.rootButton->GetOwner());
 	button->SetText(label);
 	button->SetTextAlignment(HorizontalAlignment::Left);
-	button->SetFont(gAssetManager.LoadAsset<Font>("SID_PDN_10_L.FON"), gAssetManager.LoadAsset<Font>("SID_PDN_10_UL.FON"));
+	button->SetFont(gAssetManager->LoadAsset<Font>("SID_PDN_10_L.FON"), gAssetManager->LoadAsset<Font>("SID_PDN_10_UL.FON"));
 
 	// Figure out desired width/height of this button.
 	// It should have a minimum size, but be bigger to fit its text, but also match any bigger item defined previously.
-	int labelWidth = Math::TruncateToInt(Math::Max(80.0f, button->GetLabel()->GetTextWidth() + 24.0f));
+	int labelWidth = static_cast<int>(truncf(MAX(80.0f, button->GetLabel()->GetTextWidth() + 24.0f)));
 
 	// Perhaps due to pixel-perfect math, these buttons don't look correct unless they are even.
 	if (labelWidth % 2 != 0) {
@@ -227,8 +225,8 @@ void SidneyMenuBar::AddDropdownChoice(size_t dropdownIndex, const std::string &l
 
 		// After pressing a dropdown choice, the dropdown should close.
 		// Easiest is just make sure all dropdowns are closed at this point.
-		for (auto &dropdown : mDropdowns) {
-			for (auto &choice : dropdown.options) {
+		for (auto &innerDropdown : mDropdowns) {
+			for (auto &choice : innerDropdown.options) {
 				choice->SetActive(false);
 			}
 		}
@@ -238,7 +236,7 @@ void SidneyMenuBar::AddDropdownChoice(size_t dropdownIndex, const std::string &l
 	// But the sound seems consistent for the entire duration of the game's run.
 	// My best guess is they randomly choose at startup and stay that way?
 	int randomSfxIndex = Random::Range(1, 6);
-	button->SetPressAudio(gAssetManager.LoadAsset<Audio>("SIDBUTTON" + std::to_string(randomSfxIndex) + ".WAV"));
+	button->SetPressAudio(gAssetManager->LoadAsset<Audio>("SIDBUTTON" + Common::String::format("%d", randomSfxIndex) + ".WAV"));
 
 	// Position button in the list.
 	button->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
@@ -257,7 +255,7 @@ void SidneyMenuBar::AddDropdownChoice(size_t dropdownIndex, const std::string &l
 
 	// Resize the dropdown background to encompass all buttons in the dropdown.
 	dropdown.background->GetRectTransform()->SetSizeDeltaX(labelWidth - 2);
-	dropdown.background->GetRectTransform()->SetSizeDeltaY(Math::Abs(dropdown.nextChoiceYPos + 1));
+	dropdown.background->GetRectTransform()->SetSizeDeltaY(ABS(dropdown.nextChoiceYPos + 1));
 
 	// Disable button until menu is shown.
 	button->SetActive(false);
@@ -299,7 +297,6 @@ void SidneyMenuBar::ClearDropdownChoices(size_t dropdownIndex) {
 	}
 
 	for (SidneyButton *button : mDropdowns[dropdownIndex].options) {
-		button->PrepareToDestroy();
 		button->Destroy();
 	}
 	mDropdowns[dropdownIndex].options.clear();

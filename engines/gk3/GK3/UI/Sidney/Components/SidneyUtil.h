@@ -29,12 +29,11 @@
 #ifndef GK3_GK3_UI_SIDNEY_COMPONENTS_SIDNEYUTIL_H
 #define GK3_GK3_UI_SIDNEY_COMPONENTS_SIDNEYUTIL_H
 
-#include <functional>
-#include <string>
+#include "gk3/Engine/Util/Function.h"
+#include "common/str.h"
 
 #include "gk3/Engine/Rendering/Color32.h"
 #include "gk3/Engine/Localizer.h"
-#include "Vector2.h"
 
 namespace GK3 {
 
@@ -53,17 +52,20 @@ struct FilePreviewWindow {
 
 class SidneyUtil {
 public:
-	static Color32 TransBgColor;
-	static Color32 VeryTransBgColor;
+	static Color32 TransBgColor();
+	static Color32 VeryTransBgColor();
 
 	static Actor *CreateBackground(Actor *parent);
-	static SidneyButton *CreateMainMenuButton(Actor *parent, const std::function<void()> &pressCallback);
-	static UIButton *CreateCloseWindowButton(Actor *parent, const std::function<void()> &pressCallback);
+	static SidneyButton *CreateMainMenuButton(Actor *parent, const Function<void()> &pressCallback);
+	static UIButton *CreateCloseWindowButton(Actor *parent, const Function<void()> &pressCallback);
 
 	static SidneyButton *CreateBigButton(Actor *parent);
 	static SidneyButton *CreateSmallButton(Actor *parent);
 
 	static FilePreviewWindow CreateFilePreviewWindow(Actor *parent);
+
+	// Discards cached assets and localized text (call when assets are unloaded or the engine restarts).
+	static void ResetState();
 
 	static const UINineSliceParams &GetGrayBoxParams(const Color32 &centerColor);
 	static const UINineSliceParams &GetGoldBoxParams(const Color32 &centerColor);

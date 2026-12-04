@@ -38,7 +38,7 @@
 
 namespace GK3 {
 
-SidneyButton::SidneyButton(const std::string &name, Actor *parent) : Actor(name, TransformType::RectTransform) {
+SidneyButton::SidneyButton(const Common::String &name, Actor *parent) : Actor(name, TransformType::RectTransform) {
 	// Set as a child of the passed in parent right away (so UI components get added to canvas).
 	GetTransform()->SetParent(parent->GetTransform());
 
@@ -65,27 +65,13 @@ SidneyButton::SidneyButton(const std::string &name, Actor *parent) : Actor(name,
 	});
 
 	// Use a default button press sound.
-	mPressAudio = gAssetManager.LoadAsset<Audio>("SIDBUTTON5.WAV");
+	mPressAudio = gAssetManager->LoadAsset<Audio>("SIDBUTTON5.WAV");
 
 	// Set default fonts.
-	SetFont(gAssetManager.LoadAsset<Font>("SID_PDN_10_L.FON"), gAssetManager.LoadAsset<Font>("SID_PDN_10_UL.FON"));
+	SetFont(gAssetManager->LoadAsset<Font>("SID_PDN_10_L.FON"), gAssetManager->LoadAsset<Font>("SID_PDN_10_UL.FON"));
 }
 
 SidneyButton::SidneyButton(Actor *parent) : SidneyButton("SidneyButton", parent) {
-}
-
-void SidneyButton::PrepareToDestroy() {
-	// This WHOLE function is basically a HACK because widgets do not properly remove themselves from canvases when they are destroyed.
-	// Can remove this function when that's fixed.
-	// HACK: we need to manually remove buttons from their widgets, for now.
-	UICanvas *canvas = GetComponentInParents<UICanvas>();
-	if (canvas != nullptr) {
-		std::vector<UIWidget *> widgets;
-		GetComponents<UIWidget>(widgets, true);
-		for (UIWidget *widget : widgets) {
-			canvas->RemoveWidget(widget);
-		}
-	}
 }
 
 void SidneyButton::OnUpdate(float deltaTime) {
@@ -136,7 +122,7 @@ void SidneyButton::SetFont(Font *font, Font *disabledFont) {
 	GetRectTransform()->SetSizeDeltaY(font->GetGlyphHeight());
 }
 
-void SidneyButton::SetText(const std::string &text) {
+void SidneyButton::SetText(const Common::String &text) {
 	mLabel->SetText(text);
 }
 
@@ -147,7 +133,7 @@ void SidneyButton::SetTextAlignment(HorizontalAlignment alignment) {
 void SidneyButton::Press() {
 	if (mPressAnimTimer <= 0.0f) {
 		if (mButton->CanInteract()) {
-			gAudioManager.PlaySFX(mPressAudio);
+			gAudioManager->PlaySFX(mPressAudio);
 			mPressAnimTimer = 0.3f;
 		}
 	}

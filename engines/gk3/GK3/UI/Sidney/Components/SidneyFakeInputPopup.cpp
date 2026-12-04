@@ -42,7 +42,7 @@
 
 namespace GK3 {
 
-SidneyFakeInputPopup::SidneyFakeInputPopup(Actor *parent, const std::string &name) : Actor(name, TransformType::RectTransform) {
+SidneyFakeInputPopup::SidneyFakeInputPopup(Actor *parent, const Common::String &name) : Actor(name, TransformType::RectTransform) {
 	// Make a child of the passed in parent.
 	GetTransform()->SetParent(parent->GetTransform());
 
@@ -59,7 +59,7 @@ SidneyFakeInputPopup::SidneyFakeInputPopup(Actor *parent, const std::string &nam
 
 	{
 		mHeaderLabel = UI::CreateWidgetActor<UILabel>("HeaderLabel", this);
-		mHeaderLabel->SetFont(gAssetManager.LoadAsset<Font>("SID_TEXT_14.FON"));
+		mHeaderLabel->SetFont(gAssetManager->LoadAsset<Font>("SID_TEXT_14.FON"));
 		mHeaderLabel->SetText("");
 		mHeaderLabel->SetVerticalAlignment(VerticalAlignment::Top);
 
@@ -69,7 +69,7 @@ SidneyFakeInputPopup::SidneyFakeInputPopup(Actor *parent, const std::string &nam
 	}
 	{
 		mPromptLabel = UI::CreateWidgetActor<UILabel>("PromptLabel", this);
-		mPromptLabel->SetFont(gAssetManager.LoadAsset<Font>("SID_TEXT_14.FON"));
+		mPromptLabel->SetFont(gAssetManager->LoadAsset<Font>("SID_TEXT_14.FON"));
 		mPromptLabel->SetText("");
 		mPromptLabel->SetVerticalAlignment(VerticalAlignment::Top);
 
@@ -79,7 +79,7 @@ SidneyFakeInputPopup::SidneyFakeInputPopup(Actor *parent, const std::string &nam
 	}
 	{
 		mInputLabel = UI::CreateWidgetActor<UILabel>("InputLabel", this);
-		mInputLabel->SetFont(gAssetManager.LoadAsset<Font>("SID_TEXT_14.FON"));
+		mInputLabel->SetFont(gAssetManager->LoadAsset<Font>("SID_TEXT_14.FON"));
 		mInputLabel->SetText("");
 		mInputLabel->SetVerticalAlignment(VerticalAlignment::Top);
 
@@ -88,7 +88,7 @@ SidneyFakeInputPopup::SidneyFakeInputPopup(Actor *parent, const std::string &nam
 		mInputLabel->GetRectTransform()->SetSizeDelta(226.0f, 16.0f);
 
 		mOKButton = new SidneyButton("OKButton", this);
-		mOKButton->SetFont(gAssetManager.LoadAsset<Font>("SID_PDN_10_L.FON"));
+		mOKButton->SetFont(gAssetManager->LoadAsset<Font>("SID_PDN_10_L.FON"));
 		mOKButton->SetText(SidneyUtil::GetAddDataLocalizer().GetText("OKButton"));
 		mOKButton->GetButton()->SetCanInteract(false);
 
@@ -102,14 +102,14 @@ SidneyFakeInputPopup::SidneyFakeInputPopup(Actor *parent, const std::string &nam
 	Hide();
 }
 
-void SidneyFakeInputPopup::Show(const std::string &headerText, const std::string &promptText, const std::string &textToType, std::function<void()> doneCallback) {
+void SidneyFakeInputPopup::Show(const Common::String &headerText, const Common::String &promptText, const Common::String &textToType, Function<void()> doneCallback) {
 	// Set header and prompt label texts.
 	mHeaderLabel->SetText(headerText);
 	mPromptLabel->SetText(promptText);
 
 	// Save the text that will be typed onto the screen.
 	mTextToType = textToType;
-	mTextToTypeLength = utf8::distance(mTextToType.begin(), mTextToType.end());
+	mTextToTypeLength = (int)Common::U32String(mTextToType, Common::kUtf8).size();
 
 	// Save done callback.
 	mDoneCallback = doneCallback;
@@ -119,20 +119,20 @@ void SidneyFakeInputPopup::Show(const std::string &headerText, const std::string
 
 	// Start typing at first letter after some random amount of time has passed.
 	mTextToTypeIndex = 0;
-	mTextToTypeTimer = Random::Range(kMinMaxTypeInterval.x, kMinMaxTypeInterval.y);
+	mTextToTypeTimer = Random::Range(kMinMaxTypeInterval.getX(), kMinMaxTypeInterval.getY());
 
 	// Activate this UI.
 	SetActive(true);
 
 	// During typing, this popup counts as an action (causes the "wait" cursor to show, game is non-interactive).
-	gActionManager.StartManualAction();
+	gActionManager->StartManualAction();
 }
 
 void SidneyFakeInputPopup::Hide() {
 	SetActive(false);
 
 	// Done typing, finish the manual action we started in Show.
-	gActionManager.FinishManualAction();
+	gActionManager->FinishManualAction();
 }
 
 void SidneyFakeInputPopup::OnUpdate(float deltaTime) {
@@ -143,12 +143,12 @@ void SidneyFakeInputPopup::OnUpdate(float deltaTime) {
 			// We have more text to type?
 			if (mTextToTypeIndex < mTextToTypeLength) {
 				// Add a letter.
-				mInputLabel->SetText(Utf8::Substring(mTextToType, 0, mTextToTypeIndex + 1));
+				mInputLabel->SetText(Common::U32String(mTextToType, Common::kUtf8).substr(0, mTextToTypeIndex + 1).encode(Common::kUtf8));
 				++mTextToTypeIndex;
 
 				// Reroll timer for next letter.
 				if (mTextToTypeIndex < mTextToTypeLength) {
-					mTextToTypeTimer = Random::Range(kMinMaxTypeInterval.x, kMinMaxTypeInterval.y);
+					mTextToTypeTimer = Random::Range(kMinMaxTypeInterval.getX(), kMinMaxTypeInterval.getY());
 				} else {
 					// When all letters are typed, always use a constant one-second delay before closing the box.
 					mTextToTypeTimer = 1.0f;
@@ -156,8 +156,8 @@ void SidneyFakeInputPopup::OnUpdate(float deltaTime) {
 
 				// Play random "key press" SFX from set of sounds.
 				int index = Random::Range(1, 5);
-				Audio *audio = gAssetManager.LoadAsset<Audio>("COMPKEYSIN" + std::to_string(index), AssetScope::Scene);
-				gAudioManager.PlaySFX(audio);
+				Audio *audio = gAssetManager->LoadAsset<Audio>("COMPKEYSIN" + Common::String::format("%d", index), AssetScope::Scene);
+				gAudioManager->PlaySFX(audio);
 			} else {
 				// We typed everything and waited a moment.
 				// Programmatically press the OK button and hide the box.
@@ -172,7 +172,7 @@ void SidneyFakeInputPopup::OnUpdate(float deltaTime) {
 				mOKButton->Press();
 
 				// The game also plays like an "enter key press" sound at this point.
-				gAudioManager.PlaySFX(gAssetManager.LoadAsset<Audio>("COMPKEYSPACE.WAV", AssetScope::Scene));
+				gAudioManager->PlaySFX(gAssetManager->LoadAsset<Audio>("COMPKEYSPACE.WAV", AssetScope::Scene));
 			}
 		}
 	}

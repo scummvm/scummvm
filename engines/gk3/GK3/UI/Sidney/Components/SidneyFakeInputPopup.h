@@ -34,10 +34,9 @@
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 
-#include <functional>
-#include <string>
-
-#include "Vector2.h"
+#include "gk3/Engine/Util/Function.h"
+#include "common/str.h"
+#include "math/vector2d.h"
 
 namespace GK3 {
 
@@ -46,9 +45,9 @@ class UILabel;
 
 class SidneyFakeInputPopup : public Actor {
 public:
-	SidneyFakeInputPopup(Actor *parent, const std::string &name);
+	SidneyFakeInputPopup(Actor *parent, const Common::String &name);
 
-	void Show(const std::string &headerText, const std::string &promptText, const std::string &textToType, std::function<void()> doneCallback = nullptr);
+	void Show(const Common::String &headerText, const Common::String &promptText, const Common::String &textToType, Function<void()> doneCallback = nullptr);
 	void Hide();
 
 protected:
@@ -69,16 +68,16 @@ private:
 
 	// The in-game character "types" the name of the file before adding it.
 	// We use these variables to track the state of the text being typed.
-	std::string mTextToType;
+	Common::String mTextToType;
 	int mTextToTypeLength = 0;
 	int mTextToTypeIndex = -1;
 
 	// To simulate distinct keystrokes while typing, we use a timer with randomized duration.
-	const Vector2 kMinMaxTypeInterval = Vector2(0.2f, 0.5f);
+	const Math::Vector2d kMinMaxTypeInterval = Math::Vector2d(0.2f, 0.5f);
 	float mTextToTypeTimer = 0.0f;
 
 	// A callback to fire when the fake typing is done.
-	std::function<void()> mDoneCallback = nullptr;
+	Function<void()> mDoneCallback = nullptr;
 };
 
 } // namespace GK3

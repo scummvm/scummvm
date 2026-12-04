@@ -29,9 +29,9 @@
 #ifndef GK3_GK3_UI_SIDNEY_COMPONENTS_SIDNEYMENUBAR_H
 #define GK3_GK3_UI_SIDNEY_COMPONENTS_SIDNEYMENUBAR_H
 
-#include <functional>
-#include <string>
-#include <vector>
+#include "gk3/Engine/Util/Function.h"
+#include "common/str.h"
+#include "common/array.h"
 
 namespace GK3 {
 
@@ -45,7 +45,7 @@ class UILabel;
 
 class SidneyMenuBar {
 public:
-	void Init(Actor *parent, const std::string &label);
+	void Init(Actor *parent, const Common::String &label);
 	void Update();
 
 	void SetInteractive(bool interactive) { mInteractive = interactive; }
@@ -53,12 +53,12 @@ public:
 	// Dropdowns
 	void SetFirstDropdownPosition(float position);
 	void SetDropdownSpacing(float spacing);
-	void AddDropdown(const std::string &label);
+	void AddDropdown(const Common::String &label);
 	void SetDropdownEnabled(size_t index, bool enabled);
 
 	// Dropdown choices
-	void AddDropdownChoice(const std::string &label, const std::function<void()> &pressCallback);
-	void AddDropdownChoice(size_t dropdownIndex, const std::string &label, const std::function<void()> &pressCallback);
+	void AddDropdownChoice(const Common::String &label, const Function<void()> &pressCallback);
+	void AddDropdownChoice(size_t dropdownIndex, const Common::String &label, const Function<void()> &pressCallback);
 	void AddDropdownChoiceSeparator();
 	void SetDropdownChoiceEnabled(size_t dropdownIndex, size_t choiceIndex, bool enabled);
 	void ClearDropdownChoices(size_t dropdownIndex);
@@ -91,9 +91,9 @@ private:
 		// The next choice's y-pos, if another one is added.
 		float nextChoiceYPos = 0.0f;
 
-		std::vector<SidneyButton *> options;
+		Common::Array<SidneyButton *> options;
 	};
-	std::vector<Dropdown> mDropdowns;
+	Common::Array<Dropdown> mDropdowns;
 
 	// Fonts for enabled vs. disabled dropdowns.
 	Font *mDropdownFont = nullptr;

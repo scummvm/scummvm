@@ -30,10 +30,11 @@
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 
-#include <functional>
-#include <string>
+#include "gk3/Engine/Util/Function.h"
+#include "common/str.h"
 
 #include "gk3/Engine/UI/UILabel.h"
+#include "math/vector2d.h"
 
 namespace GK3 {
 
@@ -48,19 +49,19 @@ public:
 
 	void ResetToDefaults();
 
-	void SetWindowPosition(const Vector2 &position);
-	void SetWindowSize(const Vector2 &size);
+	void SetWindowPosition(const Math::Vector2d &position);
+	void SetWindowSize(const Math::Vector2d &size);
 
-	void SetText(const std::string &message);
+	void SetText(const Common::String &message);
 	void SetTextAlignment(HorizontalAlignment textAlignment);
 
 	void SetImage(Texture *texture);
 
 	void ShowNoButton();
-	void ShowOneButton(const std::function<void()> &callback = nullptr);
-	void ShowTwoButton(const std::function<void()> &yesCallback);
-	void ShowThreeButton(const std::function<void(int)> &callback);
-	void ShowTextInput(const std::function<void(const std::string &)> &submitCallback);
+	void ShowOneButton(const Function<void()> &callback = nullptr);
+	void ShowTwoButton(const Function<void()> &yesCallback);
+	void ShowThreeButton(const Function<void(int)> &callback);
+	void ShowTextInput(const Function<void(const Common::String &)> &submitCallback);
 
 	void Hide();
 
@@ -93,7 +94,7 @@ private:
 	UITextInput *mTextInput = nullptr;
 
 	// A callback for when the text input is submitted.
-	std::function<void(const std::string &)> mTextInputSubmitCallback = nullptr;
+	Function<void(const Common::String &)> mTextInputSubmitCallback = nullptr;
 };
 
 } // namespace GK3

@@ -64,7 +64,7 @@ void SidneyMakeId::Init(Actor *parent) {
 
 	// To cut down on duplicate code, let's use a 2D vector corresponding to the job keywords used by the ID image resources.
 	// This allows us to populate the dropdowns and all dropdown choices in a simple loop.
-	std::vector<std::vector<std::string>> dropdownJobKeywords = {
+	Common::Array<Common::Array<Common::String>> dropdownJobKeywords = {
 		{"DOC", "CORONER", "BLOOD"},                     // Medical
 		{"NYTIMES", "FREELANCE", "EMONTHLY", "SPORTSI"}, // Reporter
 		{"ELEC", "PLUMB"},                               // Repair
@@ -73,13 +73,13 @@ void SidneyMakeId::Init(Actor *parent) {
 	};
 	for (size_t i = 0; i < dropdownJobKeywords.size(); ++i) {
 		// Create main dropdown for this job category.
-		std::string menuLocKey = "Menu" + std::to_string(i + 1) + "Name";
+		Common::String menuLocKey = "Menu" + Common::String::format("%d", static_cast<int>(i + 1)) + "Name";
 		mMenuBar.AddDropdown(SidneyUtil::GetMakeIdLocalizer().GetText(menuLocKey));
 
 		// Create choices beneath this dropdown.
 		for (size_t j = 0; j < dropdownJobKeywords[i].size(); ++j) {
-			std::string choiceLocKey = "Menu" + std::to_string(i + 1) + "Item" + std::to_string(j + 1);
-			std::string jobId = dropdownJobKeywords[i][j];
+			Common::String choiceLocKey = "Menu" + Common::String::format("%d", static_cast<int>(i + 1)) + "Item" + Common::String::format("%d", static_cast<int>(j + 1));
+			Common::String jobId = dropdownJobKeywords[i][j];
 
 			// On click, we need to refresh the ID picture and the ID header text.
 			mMenuBar.AddDropdownChoice(SidneyUtil::GetMakeIdLocalizer().GetText(choiceLocKey), [this, menuLocKey, choiceLocKey, jobId]() {
@@ -91,11 +91,11 @@ void SidneyMakeId::Init(Actor *parent) {
 	}
 
 	// Create box/window for main ID making area.
-	UINineSlice *idWindow = UI::CreateWidgetActor<UINineSlice>("Window", mRoot, SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor));
+	UINineSlice *idWindow = UI::CreateWidgetActor<UINineSlice>("Window", mRoot, SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor()));
 	idWindow->GetRectTransform()->SetSizeDelta(426.0f, 282.0f);
 	{
 		UIImage *boxHeaderDividerImage = UI::CreateWidgetActor<UIImage>("Divider", idWindow);
-		boxHeaderDividerImage->SetTexture(gAssetManager.LoadAsset<Texture>("S_BOX_TOP.BMP"), true);
+		boxHeaderDividerImage->SetTexture(gAssetManager->LoadAsset<Texture>("S_BOX_TOP.BMP"), true);
 		boxHeaderDividerImage->GetRectTransform()->SetPivot(0.5f, 1.0f);
 		boxHeaderDividerImage->GetRectTransform()->SetAnchorMin(0.0f, 1.0f);
 		boxHeaderDividerImage->GetRectTransform()->SetAnchorMax(1.0f, 1.0f);
@@ -104,8 +104,8 @@ void SidneyMakeId::Init(Actor *parent) {
 
 		// Add header label.
 		mIdToPrintLabel = UI::CreateWidgetActor<UILabel>("IdToPrintLabel", idWindow);
-		mIdToPrintLabel->SetFont(gAssetManager.LoadAsset<Font>("SID_TEXT_14.FON"));
-		mIdToPrintLabel->SetText("MEDICAL ; DOCTOR");
+		mIdToPrintLabel->SetFont(gAssetManager->LoadAsset<Font>("SID_TEXT_14.FON"));
+		RefreshIdHeader("Menu1Name", "Menu1Item1");
 		mIdToPrintLabel->SetHorizonalAlignment(HorizontalAlignment::Right);
 		mIdToPrintLabel->SetVerticalAlignment(VerticalAlignment::Top);
 		mIdToPrintLabel->SetMasked(true);
@@ -118,7 +118,7 @@ void SidneyMakeId::Init(Actor *parent) {
 	// Add character select.
 	{
 		// Add framed area.
-		UINineSlice *charBox = UI::CreateWidgetActor<UINineSlice>("CharacterBox", idWindow, SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor));
+		UINineSlice *charBox = UI::CreateWidgetActor<UINineSlice>("CharacterBox", idWindow, SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor()));
 		charBox->GetRectTransform()->SetSizeDelta(76.0f, 192.0f);
 		charBox->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 		charBox->GetRectTransform()->SetAnchoredPosition(22.0f, 61.0f);
@@ -126,13 +126,13 @@ void SidneyMakeId::Init(Actor *parent) {
 		// Add header divider and "Select:" text.
 		{
 			UIImage *dividerImage = UI::CreateWidgetActor<UIImage>("Divider", charBox);
-			dividerImage->SetTexture(gAssetManager.LoadAsset<Texture>("S_BOX_TOP.BMP"), true);
+			dividerImage->SetTexture(gAssetManager->LoadAsset<Texture>("S_BOX_TOP.BMP"), true);
 			dividerImage->GetRectTransform()->SetAnchor(AnchorPreset::TopStretch);
 			dividerImage->GetRectTransform()->SetAnchoredPosition(0.0f, -17.0f);
 			dividerImage->GetRectTransform()->SetSizeDeltaX(0.0f);
 
 			UILabel *label = UI::CreateWidgetActor<UILabel>("HeaderLabel", charBox);
-			label->SetFont(gAssetManager.LoadAsset<Font>("SID_TEXT_14.FON"));
+			label->SetFont(gAssetManager->LoadAsset<Font>("SID_TEXT_14.FON"));
 			label->SetText(SidneyUtil::GetMakeIdLocalizer().GetText("Select"));
 			label->SetHorizonalAlignment(HorizontalAlignment::Center);
 			label->SetVerticalAlignment(VerticalAlignment::Top);
@@ -146,10 +146,10 @@ void SidneyMakeId::Init(Actor *parent) {
 		// Add Gabriel button.
 		{
 			UIImage *buttonImage = UI::CreateWidgetActor<UIImage>("GabeButton", charBox);
-			buttonImage->SetTexture(gAssetManager.LoadAsset<Texture>("GAB_MUGSHOT.BMP"), true);
+			buttonImage->SetTexture(gAssetManager->LoadAsset<Texture>("GAB_MUGSHOT.BMP"), true);
 
 			UIButton *button = buttonImage->GetOwner()->AddComponent<UIButton>();
-			button->SetPressCallback([this](UIButton *button) {
+			button->SetPressCallback([this](UIButton *) {
 				mCharacterId = "GAB";
 				RefreshId();
 			});
@@ -161,10 +161,10 @@ void SidneyMakeId::Init(Actor *parent) {
 		// Add Grace button.
 		{
 			UIImage *buttonImage = UI::CreateWidgetActor<UIImage>("GraceButton", charBox);
-			buttonImage->SetTexture(gAssetManager.LoadAsset<Texture>("GRA_MUGSHOT.BMP"), true);
+			buttonImage->SetTexture(gAssetManager->LoadAsset<Texture>("GRA_MUGSHOT.BMP"), true);
 
 			UIButton *button = buttonImage->GetOwner()->AddComponent<UIButton>();
-			button->SetPressCallback([this](UIButton *button) {
+			button->SetPressCallback([this](UIButton *) {
 				mCharacterId = "GRA";
 				RefreshId();
 			});
@@ -177,14 +177,14 @@ void SidneyMakeId::Init(Actor *parent) {
 	// Add ID preview window.
 	{
 		// The window with its border.
-		UINineSlice *border = UI::CreateWidgetActor<UINineSlice>("PreviewWindow", idWindow, SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor));
+		UINineSlice *border = UI::CreateWidgetActor<UINineSlice>("PreviewWindow", idWindow, SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor()));
 		border->GetRectTransform()->SetSizeDelta(259.0f, 168.0f);
 		border->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 		border->GetRectTransform()->SetAnchoredPosition(140.0f, 62.0f);
 
 		// The ID image.
 		mIdToPrintImage = UI::CreateWidgetActor<UIImage>("IdImage", border);
-		mIdToPrintImage->SetTexture(gAssetManager.LoadAsset<Texture>("GAB_DOC.BMP"), true);
+		mIdToPrintImage->SetTexture(gAssetManager->LoadAsset<Texture>("GAB_DOC.BMP"), true);
 		mIdToPrintImage->GetRectTransform()->SetAnchor(AnchorPreset::Center);
 		mIdToPrintImage->GetRectTransform()->SetAnchoredPosition(-0.5f, 0.0f); // small offset needed for pixel-perfect positioning
 	}
@@ -192,7 +192,7 @@ void SidneyMakeId::Init(Actor *parent) {
 	// Add the connector between the characters and the ID.
 	{
 		UIImage *connectorImage = UI::CreateWidgetActor<UIImage>("Connector", idWindow);
-		connectorImage->SetTexture(gAssetManager.LoadAsset<Texture>("S_ID_BRACKET.BMP"), true);
+		connectorImage->SetTexture(gAssetManager->LoadAsset<Texture>("S_ID_BRACKET.BMP"), true);
 		connectorImage->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 		connectorImage->GetRectTransform()->SetAnchoredPosition(96.0f, 143.0f);
 	}
@@ -201,7 +201,7 @@ void SidneyMakeId::Init(Actor *parent) {
 	{
 		SidneyButton *button = new SidneyButton("PrintButton", idWindow->GetOwner());
 		button->SetText(SidneyUtil::GetMakeIdLocalizer().GetText("Print"));
-		button->SetFont(gAssetManager.LoadAsset<Font>("SID_PDN_10_L.FON"));
+		button->SetFont(gAssetManager->LoadAsset<Font>("SID_PDN_10_L.FON"));
 		button->SetWidth(135.0f);
 
 		button->GetRectTransform()->SetAnchor(AnchorPreset::BottomRight);
@@ -230,23 +230,23 @@ void SidneyMakeId::OnUpdate(float deltaTime) {
 	mMenuBar.Update();
 }
 
-void SidneyMakeId::RefreshIdHeader(const std::string &category, const std::string &job) {
+void SidneyMakeId::RefreshIdHeader(const Common::String &category, const Common::String &job) {
 	mIdToPrintLabel->SetText(SidneyUtil::GetMakeIdLocalizer().GetText(category) + " ; " +
 							 SidneyUtil::GetMakeIdLocalizer().GetText(job));
 }
 
 void SidneyMakeId::RefreshId() {
-	mIdToPrintImage->SetTexture(gAssetManager.LoadAsset<Texture>(mCharacterId + "_" + mJobId + ".BMP"));
+	mIdToPrintImage->SetTexture(gAssetManager->LoadAsset<Texture>(mCharacterId + "_" + mJobId + ".BMP"));
 }
 
 void SidneyMakeId::PrintId() {
 	// Printing IDs is only allowed during Day 2, 2PM timeblock.
-	if (gGameProgress.GetTimeblock() != Timeblock("202P")) {
+	if (gGameProgress->GetTimeblock() != Timeblock("202P")) {
 		// Gabe/Grace say "I don't need to a fake ID".
-		if (StringUtil::EqualsIgnoreCase(Scene::GetEgoName(), "Gabriel")) {
-			gActionManager.ExecuteSheepAction("wait StartDialogue(\"02O8G5FVU1\", 1)");
+		if (Common::String(Scene::GetEgoName()).equalsIgnoreCase("Gabriel")) {
+			gActionManager->ExecuteSheepAction("wait StartDialogue(\"02O8G5FVU1\", 1)");
 		} else {
-			gActionManager.ExecuteSheepAction("wait StartDialogue(\"02O8G5FZ51\", 1)");
+			gActionManager->ExecuteSheepAction("wait StartDialogue(\"02O8G5FZ51\", 1)");
 		}
 	} else {
 		// Day 2, 2PM: Gabe needs to print a fake ID to get into Chateau de Serras.
@@ -255,17 +255,17 @@ void SidneyMakeId::PrintId() {
 		// First, if trying to print a Grace ID, Gabe will protest...because the picture is wrong.
 		if (mCharacterId == "GRA") {
 			// "Uh duh, what's wrong with this picture?"
-			gActionManager.ExecuteSheepAction("wait StartDialogue(\"02O8G5F961\", 1)");
+			gActionManager->ExecuteSheepAction("wait StartDialogue(\"02O8G5F961\", 1)");
 		} else {
 			// Gabe is pretty picky about which IDs he's willing to print.
 			// He refuses to print most IDs, with only a subset actually being printable.
 			if (mJobId == "DOC" || mJobId == "CORONER" || mJobId == "ELEC" || mJobId == "PLUMB" ||
 				mJobId == "ENCY" || mJobId == "SHOES" || mJobId == "NOPD" || mJobId == "SECURITY") {
 				// "I don't think this ID will get me into a vineyard..."
-				gActionManager.ExecuteSheepAction("wait StartDialogue(\"02O8G5F1K1\", 1)");
+				gActionManager->ExecuteSheepAction("wait StartDialogue(\"02O8G5F1K1\", 1)");
 			} else if (mJobId == "EMONTHLY" || mJobId == "SPORTSI") {
 				// "A reporter's good, but I don't think they'd be interested in this magazine."
-				gActionManager.ExecuteSheepAction("wait StartDialogue(\"02O8G5FNV1\", 1)");
+				gActionManager->ExecuteSheepAction("wait StartDialogue(\"02O8G5FNV1\", 1)");
 			} else {
 				// Gabe either enthusiastically says "That should work!" or "Might provoke an interesting response."
 				const char *kThatShouldWorkVO = "wait StartDialogue(\"02O8G5F772\", 1)";
@@ -273,8 +273,8 @@ void SidneyMakeId::PrintId() {
 
 				// Figure out inventory item for printed ID.
 				// Also which VO to play when printing.
-				std::string invItemName;
-				std::string vo;
+				Common::String invItemName;
+				Common::String vo;
 				if (mJobId == "NYTIMES") {
 					invItemName = "FAKE_ID_NYT_REP";
 					vo = kThatShouldWorkVO;
@@ -293,23 +293,23 @@ void SidneyMakeId::PrintId() {
 				}
 
 				// If we already printed this, we don't print it again.
-				if (gInventoryManager.HasInventoryItem(invItemName)) {
+				if (gInventoryManager->HasInventoryItem(invItemName)) {
 					// "I already have it."
-					gActionManager.ExecuteSheepAction("wait StartDialogue(\"0XF724XBL1\", 1)");
+					gActionManager->ExecuteSheepAction("wait StartDialogue(\"0XF724XBL1\", 1)");
 				} else {
 					// Play VO for printing this ID.
-					gActionManager.ExecuteSheepAction(vo);
+					gActionManager->ExecuteSheepAction(vo);
 
 					// Play a print SFX.
-					gAudioManager.PlaySFX(gAssetManager.LoadAsset<Audio>("SIDPRINTID.WAV", AssetScope::Scene));
+					gAudioManager->PlaySFX(gAssetManager->LoadAsset<Audio>("SIDPRINTID.WAV", AssetScope::Scene));
 
 					// Grant the inventory item.
-					gInventoryManager.AddInventoryItem(invItemName);
+					gInventoryManager->AddInventoryItem(invItemName);
 				}
 
 				// If we printed the correct ID, grant some score.
 				if (vo == kThatShouldWorkVO) {
-					gGameProgress.ChangeScore("e_sidney_makeid_print");
+					gGameProgress->ChangeScore("e_sidney_makeid_print");
 				}
 			}
 		}

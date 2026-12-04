@@ -28,14 +28,14 @@
 #ifndef GK3_GK3_UI_SIDNEY_SIDNEYSEARCH_H
 #define GK3_GK3_UI_SIDNEY_SIDNEYSEARCH_H
 
-#include <set>
-#include <string>
-#include <unordered_map>
-#include <vector>
+#include "common/str.h"
+#include "common/hashmap.h"
+#include "common/hash-ptr.h"
+#include "common/array.h"
 
 #include "gk3/GK3/UI/Sidney/Components/SidneyMenuBar.h"
 #include "gk3/Engine/Util/StringUtil.h"
-#include "Vector2.h"
+#include "math/vector2d.h"
 
 namespace GK3 {
 
@@ -87,18 +87,13 @@ private:
 
 	// All widgets created as part of generating a web page.
 	// These need to be destroyed when no longer showing a page.
-	std::vector<UIWidget *> mWebPageWidgets;
+	Common::Array<UIWidget *> mWebPageWidgets;
 
 	// A separate list of just the links on the current page, so we can detect hovering.
-	std::unordered_map<UIButton *, std::string> mWebPageLinks;
+	Common::HashMap<UIButton *, Common::String, Common::Hash<UIButton *>> mWebPageLinks;
 
 	// A map of search terms to web page asset names.
-	std::string_map_ci<std::string> mSearchTerms;
-
-#if defined(DEBUG)
-	std::set<std::string> mWebPages;
-	std::set<std::string>::iterator mWebPagesIterator;
-#endif
+	string_map_ci<Common::String> mSearchTerms;
 
 	// Back and forward buttons for navigating page history.
 	SidneyButton *mHistoryBackButton = nullptr;
@@ -106,13 +101,13 @@ private:
 
 	// A history of pages visited, with latest one on the back.
 	static const int kMaxHistorySize = 10;
-	std::vector<std::string> mHistory;
+	Common::Array<Common::String> mHistory;
 
 	// Keep track of our current position within the history when using the back/forward buttons.
 	int mHistoryIndex = -1;
 
 	// The name of the currently shown web page.
-	std::string mCurrentPageName;
+	Common::String mCurrentPageName;
 
 	// A popup to display alerts and other messages.
 	SidneyPopup *mPopup = nullptr;
@@ -121,67 +116,37 @@ private:
 	// This struct tracks those conditions and what to trigger.
 	struct DialogueTrigger {
 		// Flag requirements to trigger this dialogue. Can include "!" for flags NOT set.
-		std::vector<std::string> requiredFlags;
+		Common::Array<Common::String> requiredFlags;
 
 		// Requirement to be within a certain LSR step.
 		int lsrMin = -1;
 		int lsrMax = -1;
 
 		// The dialogue to play when this triggers.
-		std::string licensePlate;
+		Common::String licensePlate;
 
 		// A flag to set when this triggers.
-		std::string flagToSet;
+		Common::String flagToSet;
 	};
-	std::string_map_ci<DialogueTrigger> mDialogueTriggers;
+	string_map_ci<DialogueTrigger> mDialogueTriggers;
 
 	// Visiting certain pages will grant score. There's no time-based or flag-based logic to this: you can visit the pages any time.
 	// Unfortunately, this is not data-driven at all (it easily could have been by putting this data in SIDSEARCH.TXT). Hardcoding it here for now.
-	std::string_map_ci<std::string> mWebPageScoreEvents = {
-		{"Vampire.html", "e_sidney_search_vampires"},
-		{"HolyGrail.html", "e_sidney_search_grail"},
-		{"Quaternity.html", "e_sidney_search_quaternity"},
-		{"StMichael.html", "e_sidney_search_st_michael"},
-		{"Pythagoras.html", "e_sidney_search_pythagoras"},
-		{"Asmodeus.html", "e_sidney_search_asmodeus"},
-		{"Chessboard.html", "e_sidney_search_chessboard"},
-		{"Duality.html", "e_sidney_search_duality"},
-		{"Solomon.html", "e_sidney_search_solomon"},
-		{"StVincent.html", "e_sidney_search_st_vincent"},
-		{"TempleEntry.html", "e_sidney_search_temple_solomon"},
-		{"TempleFloorPlan.html", "e_sidney_analysis_send_email_for_floor_plan"},
-		{"Soul.html", "e_sidney_search_soul"},
-		{"Hexagram.html", "e_sidney_search_hexagram"},
-		{"Seal.html", "e_sidney_search_seal"},
-	};
+	string_map_ci<Common::String> mWebPageScoreEvents = MakemWebPageScoreEvents();
+	static string_map_ci<Common::String> MakemWebPageScoreEvents();
 
 	// Visiting certain pages will set flags internally. There doesn't seem to be any additional logic besides visiting the page at any time.
 	// Unfortunately, this is not data-driven at all. Hardcoding it here for now.
-	std::string_map_ci<std::string> mWebPageFlagEvents = {
-		{"Vampire.html", "Vampire"},
-		{"RA.html", "RA"},
-		{"Asmodeus.html", "Asmodeus"},
-		{"Quaternity.html", "Quaternity"},
-		{"StMichael.html", "StMichael"},
-		{"Pythagoras.html", "Pythagoras"},
-		{"Chessboard.html", "Chessboard"},
-		{"Duality.html", "Duality"},
-		{"Solomon.html", "Solomon"},
-		{"StVincent.html", "StVincent"},
-		{"TempleEntry.html", "SolomonTemple"},
-		{"Soul.html", "Soul"},
-		{"Hexagram.html", "Hexagram"},
-		{"Seal.html", "Seal"},
-		{"AlchemyTiltedSquare.html", "AlchemyTiltedSquare"},
-		{"TempleFloorplan.html", "TempleFloorplan"}};
+	string_map_ci<Common::String> mWebPageFlagEvents = MakemWebPageFlagEvents();
+	static string_map_ci<Common::String> MakemWebPageFlagEvents();
 
-	void ShowWebPage(const std::string &pageName);
+	void ShowWebPage(const Common::String &pageName);
 	void ClearWebPage();
-	UILabel *CreateWebPageText(const std::string &text, Font *font, const Vector2 &pos, float width, std::string &link);
+	UILabel *CreateWebPageText(const Common::String &text, Font *font, const Math::Vector2d &pos, float width, Common::String &link);
 
-	void TriggerWebPageEvents(const std::string &pageName);
+	void TriggerWebPageEvents(const Common::String &pageName);
 
-	void AddToHistory(const std::string &pageName);
+	void AddToHistory(const Common::String &pageName);
 	void RefreshHistoryMenu();
 	void RefreshHistoryButtons();
 

@@ -28,9 +28,9 @@
 #ifndef GK3_GK3_UI_SIDNEY_SIDNEYFILES_H
 #define GK3_GK3_UI_SIDNEY_SIDNEYFILES_H
 
-#include <functional>
-#include <string>
-#include <vector>
+#include "gk3/Engine/Util/Function.h"
+#include "common/str.h"
+#include "common/array.h"
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 #include "gk3/Engine/Assets/AssetManager.h"
@@ -92,14 +92,14 @@ struct SidneyFile {
 
 	// Unique *internal* name for this file. Not displayed to player!
 	// This is used by Sheep to identify files it wants to add.
-	std::string name;
+	Common::String name;
 
 	// Name of inventory item that corresponds to this file.
 	// Since all files are scanned in, they always have an inventory item scanned from.
-	std::string invItemName;
+	Common::String invItemName;
 
 	// A score name associated with adding this file.
-	std::string scoreName;
+	Common::String scoreName;
 
 	// Has the file ever been analyzed before? Affects the behavior of opening a file in the Analyze view.
 	bool hasBeenAnalyzed = false;
@@ -108,21 +108,21 @@ struct SidneyFile {
 	SidneyFile(const SidneyFile &) = default;
 	SidneyFile(SidneyFile &&) = default;
 
-	SidneyFile(int id, SidneyFileType type, const std::string &name) : id(id), type(type), name(name) {}
-	SidneyFile(int id, SidneyFileType type, const std::string &name, const std::string &invItemName) : id(id), type(type), name(name), invItemName(invItemName) {}
-	SidneyFile(int id, SidneyFileType type, const std::string &name, const std::string &invItemName, const std::string &scoreName) : id(id), type(type), name(name), invItemName(invItemName), scoreName(scoreName) {}
+	SidneyFile(int fileId, SidneyFileType fileType, const Common::String &fileName) : id(fileId), type(fileType), name(fileName) {}
+	SidneyFile(int fileId, SidneyFileType fileType, const Common::String &fileName, const Common::String &fileInvItemName) : id(fileId), type(fileType), name(fileName), invItemName(fileInvItemName) {}
+	SidneyFile(int fileId, SidneyFileType fileType, const Common::String &fileName, const Common::String &fileInvItemName, const Common::String &fileScoreName) : id(fileId), type(fileType), name(fileName), invItemName(fileInvItemName), scoreName(fileScoreName) {}
 
-	std::string GetDisplayName() {
+	Common::String GetDisplayName() {
 		// Localized display names are stored as ScanItemX, where X is ID+1.
-		return SidneyUtil::GetAddDataLocalizer().GetText("ScanItem" + std::to_string(id + 1));
+		return SidneyUtil::GetAddDataLocalizer().GetText("ScanItem" + Common::String::format("%d", id + 1));
 	}
 
 	Texture *GetIcon() {
 		// We just reuse the inventory list texture for this.
-		Texture *texture = gInventoryManager.GetInventoryItemListTexture(invItemName);
-		if (texture == nullptr || StringUtil::StartsWithIgnoreCase(texture->GetName(), "Undefined")) {
+		Texture *texture = gInventoryManager->GetInventoryItemListTexture(invItemName);
+		if (texture == nullptr || texture->GetName().hasPrefixIgnoreCase("Undefined")) {
 			// Some files don't have an inventory item - just fall back on a generic file icon.
-			texture = gAssetManager.LoadAsset<Texture>("SIDFILE_9.BMP");
+			texture = gAssetManager->LoadAsset<Texture>("SIDFILE_9.BMP");
 		}
 		return texture;
 	}
@@ -130,12 +130,12 @@ struct SidneyFile {
 	void OnPersist(PersistState &ps) {
 		// Even though only "hasBeenAnalyzed" is dynamic game state data, we need to save the whole struct.
 		// This is because Xfer will clear and rebuild the ENTIRE list of files.
-		ps.Xfer(PERSIST_VAR(id));
-		ps.Xfer<SidneyFileType, int>(PERSIST_VAR(type));
-		ps.Xfer(PERSIST_VAR(name));
-		ps.Xfer(PERSIST_VAR(invItemName));
-		ps.Xfer(PERSIST_VAR(scoreName));
-		ps.Xfer(PERSIST_VAR(hasBeenAnalyzed));
+		ps.Xfer(id);
+		ps.Xfer<SidneyFileType, int>(type);
+		ps.Xfer(name);
+		ps.Xfer(invItemName);
+		ps.Xfer(scoreName);
+		ps.Xfer(hasBeenAnalyzed);
 	}
 };
 
@@ -143,23 +143,23 @@ struct SidneyFile {
 // In Sidney, each directory is a category - Images, Audio, Fingerprints, etc.
 struct SidneyDirectory {
 	// Display name of directory. This is a key to be fed through the localizer.
-	std::string name;
+	Common::String name;
 
 	// Type of file that goes in this directory.
 	SidneyFileType type;
 
 	// IDs of all files contained in this directory.
 	// These IDs correspond to files stored in mAllFiles.
-	std::vector<int> fileIds;
+	Common::Array<int> fileIds;
 
 	bool HasFile(int fileId) const {
-		return std::find(fileIds.begin(), fileIds.end(), fileId) != fileIds.end();
+		return Common::find(fileIds.begin(), fileIds.end(), fileId) != fileIds.end();
 	}
 
 	void OnPersist(PersistState &ps) {
-		ps.Xfer(PERSIST_VAR(name));
-		ps.Xfer<SidneyFileType, int>(PERSIST_VAR(type));
-		ps.Xfer(PERSIST_VAR(fileIds));
+		ps.Xfer(name);
+		ps.Xfer<SidneyFileType, int>(type);
+		ps.Xfer(fileIds);
 	}
 };
 
@@ -167,9 +167,9 @@ class SidneyFiles {
 public:
 	void Init(Sidney *sidney);
 
-	void Show(std::function<void(SidneyFile *)> selectFileCallback = nullptr);
-	void ShowShapes(std::function<void(SidneyFile *)> selectFileCallback = nullptr);
-	void ShowCustom(const std::string &title, const std::vector<std::string> &choices, std::function<void(size_t)> selectCallback);
+	void Show(Function<void(SidneyFile *)> selectFileCallback = nullptr);
+	void ShowShapes(Function<void(SidneyFile *)> selectFileCallback = nullptr);
+	void ShowCustom(const Common::String &title, const Common::Array<Common::String> &choices, Function<void(size_t)> selectCallback);
 	void HideAllFileWindows();
 	Actor *GetShowingFileWindow();
 
@@ -178,17 +178,17 @@ public:
 	SidneyFile *GetFile(size_t fileId);
 	int GetMaxFileIndex() const { return mAllFiles.size() - 1; }
 
-	bool HasFile(const std::string &fileName) const;
+	bool HasFile(const Common::String &fileName) const;
 	bool HasFileOfType(SidneyFileType type) const;
 
 	void OnPersist(PersistState &ps);
 
 private:
 	// The data in the file system. This is stuff that has been scanned into Sidney by the player.
-	std::vector<SidneyDirectory> mData;
+	Common::Array<SidneyDirectory> mData;
 
 	// A list of ALL files the game knows about that *can* be scanned into Sidney.
-	std::vector<SidneyFile> mAllFiles;
+	Common::Array<SidneyFile> mAllFiles;
 
 	// Files UI root.
 	Actor *mRoot = nullptr;
@@ -205,8 +205,8 @@ private:
 	public:
 		void Init(Actor *parent, bool forShapes);
 
-		void Show(std::vector<SidneyFile> &files, const std::vector<SidneyDirectory> &data, std::function<void(SidneyFile *)> selectCallback);
-		void Show(const std::string &title, const std::vector<std::string> &choices, std::function<void(size_t)> selectCallback);
+		void Show(Common::Array<SidneyFile> &files, const Common::Array<SidneyDirectory> &data, Function<void(SidneyFile *)> selectCallback);
+		void Show(const Common::String &title, const Common::Array<Common::String> &choices, Function<void(size_t)> selectCallback);
 
 		bool IsShowing() const { return mWindowRoot != nullptr && mWindowRoot->IsActive(); }
 		Actor *GetWindowRoot() const { return mWindowRoot; }
@@ -225,7 +225,7 @@ private:
 		UIScrollRect *mScrollRect = nullptr;
 
 		// Each button is a selection in the window.
-		std::vector<FileListButton> mButtons;
+		Common::Array<FileListButton> mButtons;
 		size_t mButtonIndex = 0;
 
 		FileListButton &GetFileListButton();

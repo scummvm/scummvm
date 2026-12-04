@@ -28,8 +28,6 @@
 #ifndef GK3_GK3_UI_SIDNEY_SIDNEYADDDATA_H
 #define GK3_GK3_UI_SIDNEY_SIDNEYADDDATA_H
 
-#include "Vector2.h"
-
 namespace GK3 {
 
 class Actor;
@@ -71,14 +69,6 @@ private:
 
 	// "Input complete" dialog box.
 	SidneyFakeInputPopup *mInputCompletePopup = nullptr;
-
-	// The in-game character "types" the name of the file before adding it.
-	// We use these variables to track the state of the text being typed.
-	std::string mTextToType;
-	int mTextToTypeIndex = -1;
-
-	const Vector2 kMinMaxTypeInterval = Vector2(0.2f, 0.5f);
-	float mTextToTypeTimer = 0.0f;
 };
 
 } // namespace GK3
