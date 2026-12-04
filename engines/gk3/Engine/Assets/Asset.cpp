@@ -33,12 +33,12 @@ TYPEINFO_INIT(Asset, NoBaseClass, 100) {
 	TYPEINFO_VAR(Asset, VariableType::String, mName);
 }
 
-Asset::Asset(const std::string &name, AssetScope scope) : mName(name),
-														  mScope(scope) {
+Asset::Asset(const Common::String &name, AssetScope scope) : mName(name),
+															 mScope(scope) {
 }
 
-std::string Asset::GetNameNoExtension() const {
-	return Path::RemoveExtension(mName);
+Common::String Asset::GetNameNoExtension() const {
+	return Common::Path(mName, Path::kSeparator).removeExtension().toString(Path::kSeparator);
 }
 
 } // namespace GK3

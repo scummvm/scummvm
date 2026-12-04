@@ -29,7 +29,7 @@
 
 namespace GK3 {
 
-bool AssetNameResolver::HasValidExtension(const std::string &assetName) const {
+bool AssetNameResolver::HasValidExtension(const Common::String &assetName) const {
 	// If an override function is provided, use that.
 	if (mHasValidExtensionOverride != nullptr) {
 		return mHasValidExtensionOverride(assetName);
@@ -39,21 +39,21 @@ bool AssetNameResolver::HasValidExtension(const std::string &assetName) const {
 	return Path::HasExtension(assetName);
 }
 
-void AssetNameResolver::AddTypeExtension(TypeId typeId, const std::string &extension, const std::string &assetCacheId) {
+void AssetNameResolver::AddTypeExtension(TypeId typeId, const Common::String &extension, const Common::String &assetCacheId) {
 	// The extension can't be empty.
 	if (extension.empty()) {
 		return;
 	}
 
 	// Make sure the extension includes the leading period.
-	if (extension.front() == '.') {
+	if (extension.firstChar() == '.') {
 		mExpectedAssetExtensionsByType[typeId][assetCacheId].emplace_back(extension);
 	} else {
-		mExpectedAssetExtensionsByType[typeId][assetCacheId].emplace_back(extension);
+		mExpectedAssetExtensionsByType[typeId][assetCacheId].emplace_back("." + extension);
 	}
 }
 
-const std::vector<std::string> &AssetNameResolver::GetTypeExtensions(TypeId typeId, const std::string &assetCacheId) {
+const Common::Array<Common::String> &AssetNameResolver::GetTypeExtensions(TypeId typeId, const Common::String &assetCacheId) {
 	// Get and return by type/cacheId.
 	// This *can* create new empty entries if nothing existed previously. But probably OK, not going to lose much memory here.
 	return mExpectedAssetExtensionsByType[typeId][assetCacheId];

@@ -25,55 +25,104 @@
 
 #include "gk3/Engine/Assets/BarnFile.h"
 
-#include <fstream>
-#include <iostream>
-#include <vector>
-
-#include "minilzo.h"
-#include "zlib.h"
+#include "common/array.h"
+#include "common/compression/deflate.h"
+#include "common/compression/lzo.h"
+#include "common/memstream.h"
+#include "common/ptr.h"
+#include "common/substream.h"
 
 #include "gk3/Engine/Reports/ReportManager.h"
 
-#define LOG_BARN(x, ...) gReportManager.Logf("BarnFileMgr", x, ##__VA_ARGS__)
+#define LOG_BARN(...) gReportManager->Logf("BarnFileMgr", __VA_ARGS__)
 
 namespace GK3 {
 
-BarnFile::BarnFile(const std::string &filePath) : mName(filePath),
-												  mReader(filePath.c_str()) {
+namespace {
+// Identifiers required to verify file type.
+const uint32 kGameIdentifier = 0x21334B47; // GK3!
+const uint32 kBarnIdentifier = 0x6E726142; // Barn
+
+// Identifiers required to identify data section.
+const uint32 kDDirIdentifier = 0x44446972; // DDir
+const uint32 kDataIdentifier = 0x44617461; // Data
+
+// Reads a fixed-size string field. The string ends at the first null terminator, if any.
+void ReadFixedString(Common::File &file, uint32 size, Common::String &str) {
+	Common::Array<char> buffer;
+	buffer.resize(size);
+	uint32 read = file.read(buffer.data(), size);
+	uint32 length = 0;
+	while (length < read && buffer[length] != '\0') {
+		++length;
+	}
+	str.clear();
+	if (length > 0) {
+		str = Common::String(buffer.data(), length);
+	}
+}
+
+// Reads a string whose length is encoded as an 8-bit value.
+void ReadString8(Common::File &file, Common::String &str) {
+	uint8 size = file.readByte();
+	ReadFixedString(file, size, str);
+}
+
+void Skip(Common::File &file, int32 count) {
+	file.seek(count, SEEK_CUR);
+}
+} // namespace
+
+BarnFile::BarnFile(const Common::Path &path) {
+	const Common::String filePath = path.toString('/');
 	// Make sure we can actually read this file.
-	if (!mReader.CanRead()) {
+	if (!_file.open(path)) {
 		LOG_BARN("Can't read Barn file at %s!", filePath.c_str());
 		return;
 	}
 
+	// Every offset and count read below is checked against the file size, so a corrupt file is rejected rather than trusted.
+	const uint64 fileSize = static_cast<uint64>(_file.size());
+
+	// Treat a malformed file as having no assets.
+	auto fail = [this, &filePath](const char *reason) {
+		LOG_BARN("Barn file %s is invalid: %s", filePath.c_str(), reason);
+		_assetMap.clear();
+		_file.close();
+	};
+
 	// 8 bytes: two specific 4-byte ints must appear at the beginning of the file.
 	// In text form, this is a string "GK3!Barn".
-	uint32_t gameIdentifier = mReader.ReadUInt();
-	uint32_t barnIdentifier = mReader.ReadUInt();
-	if (gameIdentifier != kGameIdentifier && barnIdentifier != kBarnIdentifier) {
-		LOG_BARN("Invalid Barn file type identifier!");
+	uint32 gameIdentifier = _file.readUint32LE();
+	uint32 barnIdentifier = _file.readUint32LE();
+	if (gameIdentifier != kGameIdentifier || barnIdentifier != kBarnIdentifier) {
+		fail("bad type identifier");
 		return;
 	}
 
 	// 4-bytes: unknown constant value (65536)
 	// 4-bytes: unknown constant value (65536)
 	// 4-bytes: appears to be file size, or size of assets in BRN bundle.
-	mReader.Skip(12);
+	Skip(_file, 12);
 
 	// This value indicates the offset past the file header data to what I'd
 	// call the "table of contents" or "toc".
-	uint32_t tocOffset = mReader.ReadUInt();
+	uint32 tocOffset = _file.readUint32LE();
+	if (_file.err() || _file.eos() || static_cast<uint64>(tocOffset) + 4 > fileSize) {
+		fail("bad table of contents offset");
+		return;
+	}
 
 	// This additional header data can be read in if desired, but it
 	// isn't really relevant to the file functionality.
 	/*
 	{
 		// 4-bytes: EXE/Content build # (119 in both cases)
-		mReader.ReadUInt();
-		mReader.ReadUInt();
+		_file.readUint32LE();
+		_file.readUint32LE();
 
 		// 4-bytes: unknown value
-		mReader.ReadUInt();
+		_file.readUint32LE();
 
 		// Two dates, 2-bytes per element.
 		// The dates are both on the same day, just a few minutes apart.
@@ -112,83 +161,108 @@ BarnFile::BarnFile(const std::string &filePath) : mName(filePath),
 	*/
 
 	// Seek to table of contents offset.
-	mReader.Seek(tocOffset);
+	_file.seek(tocOffset);
 
 	// First value in TOC is number of TOC entries.
-	uint32_t tocEntryCount = mReader.ReadUInt();
+	uint32 tocEntryCount = _file.readUint32LE();
+
+	// A toc entry is 28 bytes: type, 16 unknown bytes, header offset, data offset.
+	const uint32 kTocEntrySize = 28;
+	if (_file.err() || _file.eos() || tocEntryCount > (fileSize - tocOffset - 4) / kTocEntrySize) {
+		fail("bad table of contents entry count");
+		return;
+	}
 
 	// Each toc entry will specify a header offset and a data offset.
-	std::vector<uint32_t> headerOffsets;
+	Common::Array<uint32> headerOffsets;
 	headerOffsets.reserve(tocEntryCount);
 
-	std::vector<uint32_t> dataOffsets;
+	Common::Array<uint32> dataOffsets;
 	dataOffsets.reserve(tocEntryCount);
 
 	// For each toc entry, read in relevant data.
-	for (uint32_t i = 0; i < tocEntryCount; ++i) {
+	for (uint32 i = 0; i < tocEntryCount; ++i) {
 		// The type is either "DDir" or "Data".
 		// DDir specifies a directory of assets.
 		// Data specifies file offset to start reading actual data.
-		uint32_t type = mReader.ReadUInt();
+		uint32 type = _file.readUint32LE();
 
 		// Some unknown values.
-		mReader.Skip(16);
+		Skip(_file, 16);
 
 		// Read header and data offsets.
-		uint32_t headerOffset = mReader.ReadUInt();
-		uint32_t dataOffset = mReader.ReadUInt();
+		uint32 headerOffset = _file.readUint32LE();
+		uint32 dataOffset = _file.readUint32LE();
+		if (_file.err() || _file.eos()) {
+			fail("truncated table of contents");
+			return;
+		}
 
 		// For DDir, we'll save the offsets so we can iterate over them below.
 		// For Data, we'll just save the data offset value.
 		if (type == kDDirIdentifier) {
+			if (headerOffset >= fileSize || dataOffset >= fileSize) {
+				fail("directory offset outside of file");
+				return;
+			}
 			headerOffsets.push_back(headerOffset);
 			dataOffsets.push_back(dataOffset);
 		} else if (type == kDataIdentifier) {
-			mDataOffset = headerOffset;
+			if (headerOffset > fileSize) {
+				fail("data offset outside of file");
+				return;
+			}
+			_dataOffset = headerOffset;
 		}
 	}
 
 	// Now we need to iterate over each header/data offset pair in turn.
 	// The header specifies data that is common to all assets in the data section.
-	mReferencedBarns.resize(tocEntryCount);
 	for (size_t i = 0; i < headerOffsets.size(); ++i) {
-		mReader.Seek(headerOffsets[i]);
+		_file.seek(headerOffsets[i]);
 
 		// The name of the Barn file for these assets. NOTE that it appears
 		// a Barn file can contain "pointers" to assets in other Barn files.
 		// If this name is empty, it means the asset is contained within THIS Barn file.
 		// However, if the name isn't empty, it means the asset is in another Barn file.
-		mReader.ReadString(32, mReferencedBarns[i]);
-		bool isPointer = !mReferencedBarns[i].empty();
+		Common::String barnName;
+		ReadFixedString(_file, 32, barnName);
+		const bool isPointer = !barnName.empty();
 
 		// 4 bytes - unknown value
 		// 40 bytes - a human-readable description for this Barn file
 		// 4 bytes - unknown value
-		mReader.Skip(48);
+		Skip(_file, 48);
 
-		uint32_t numAssets = mReader.ReadUInt();
-		mReader.Seek(dataOffsets[i]);
-		for (uint32_t j = 0; j < numAssets; ++j) {
+		uint32 numAssets = _file.readUint32LE();
+		if (_file.err() || _file.eos()) {
+			fail("truncated directory header");
+			return;
+		}
+
+		// An asset entry is at least 16 bytes: size, offset, 5 unknown, compression type, name length, null terminator.
+		const uint32 kMinAssetEntrySize = 16;
+		if (numAssets > (fileSize - dataOffsets[i]) / kMinAssetEntrySize) {
+			fail("asset count exceeds file size");
+			return;
+		}
+
+		_file.seek(dataOffsets[i]);
+		for (uint32 j = 0; j < numAssets; ++j) {
 			BarnAsset asset;
-
-			// The asset should save which Barn file it is in.
-			// This will help later when trying to load assets.
-			if (isPointer) {
-				asset.barnFileName = &mReferencedBarns[i];
-			}
 
 			// Asset size, in bytes.
 			// But we need to read compression type before we know whether this is compressed or uncompressed size.
-			asset.size = mReader.ReadUInt();
+			asset.size = _file.readUint32LE();
 
 			// Read in the asset offset. This is the offset from the start of the data section.
-			asset.offset = mReader.ReadUInt();
+			asset.offset = _file.readUint32LE();
 
 			// Unknown values.
-			mReader.Skip(5);
+			Skip(_file, 5);
 
 			// Read in compression type.
-			asset.compressionType = static_cast<CompressionType>(mReader.ReadByte());
+			asset.compressionType = static_cast<CompressionType>(_file.readByte());
 
 			// Compression type 3 should just be treated as type none.
 			// Not sure if type 3 is actually different in some way?
@@ -197,164 +271,133 @@ BarnFile::BarnFile(const std::string &filePath) : mName(filePath),
 			}
 
 			// Read in asset name.
-			mReader.ReadString8(asset.name);
-			mReader.Skip(1); // null terminator is also present - skip it
-			// std::cout << asset.name << ", " << (int)asset.compressionType << ", " << asset.compressedSize << ", " << asset.uncompressedSize << std::endl;
+			ReadString8(_file, asset.name);
+			Skip(_file, 1); // null terminator is also present - skip it
+			if (_file.err() || _file.eos()) {
+				fail("truncated asset directory");
+				return;
+			}
 
 			// Map asset name to asset for fast lookup later.
-			mAssetMap[asset.name] = asset;
+			// Pointers aren't contained in this Barn, so they are left out: the asset is found in the Barn that has it.
+			if (!isPointer) {
+				_assetMap[Common::Path(asset.name, '/')] = asset;
+			}
 		}
 	}
 }
 
-uint8_t *BarnFile::CreateAssetBuffer(const std::string &assetName, uint32_t &outBufferSize) const {
-	// Use a sane default value for this.
-	outBufferSize = 0;
+bool BarnFile::hasFile(const Common::Path &path) const {
+	return _assetMap.contains(path);
+}
 
+int BarnFile::listMembers(Common::ArchiveMemberList &list) const {
+	for (const AssetMap::Node &entry : _assetMap) {
+		list.push_back(Common::ArchiveMemberPtr(new Common::GenericArchiveMember(Common::Path(entry._value.name, '/'), *this)));
+	}
+	return _assetMap.size();
+}
+
+const Common::ArchiveMemberPtr BarnFile::getMember(const Common::Path &path) const {
+	if (!hasFile(path)) {
+		return Common::ArchiveMemberPtr();
+	}
+	return Common::ArchiveMemberPtr(new Common::GenericArchiveMember(path, *this));
+}
+
+Common::SeekableReadStream *BarnFile::createReadStreamForMember(const Common::Path &path) const {
 	// Get the asset handle associated with this asset name.
-	auto it = mAssetMap.find(assetName);
-	if (it == mAssetMap.end()) {
+	AssetMap::const_iterator it = _assetMap.find(path);
+	if (it == _assetMap.end()) {
 		return nullptr;
 	}
-	const BarnAsset &asset = it->second;
+	const BarnAsset &asset = it->_value;
+	const Common::String &assetName = asset.name;
 
-	// Make sure this asset actually exists within this barn file, and it isn't a pointer to another barn file.
-	if (asset.IsPointer()) {
-		return nullptr;
-	}
+	const uint64 fileSize = static_cast<uint64>(_file.size());
+	const uint64 assetStart = static_cast<uint64>(_dataOffset) + asset.offset;
 
-	// If this is an uncompressed asset, we can simply read the bytes and be done with it - easy.
+	// If this is an uncompressed asset, the stream can simply be a window on the Barn file - easy.
 	if (asset.compressionType == CompressionType::None) {
-		// Allocate buffer to hold asset data.
-		uint8_t *buffer = new uint8_t[asset.size];
-		outBufferSize = asset.size;
-
-		// Seek to the data and read into the buffer. Since it's already uncompressed, we're done!
-		mReaderMutex.lock();
-		mReader.Seek(mDataOffset + asset.offset);
-		mReader.Read(buffer, asset.size);
-		mReaderMutex.unlock();
-		return buffer;
+		if (assetStart + asset.size > fileSize) {
+			LOG_BARN("Asset %s extends past the end of the Barn file.", assetName.c_str());
+			return nullptr;
+		}
+		return new Common::SafeSeekableSubReadStream(&_file, static_cast<uint32>(assetStart), static_cast<uint32>(assetStart + asset.size), DisposeAfterUse::NO);
 	}
 
 	// Otherwise, data is compressed - we need to read in compressed data, and then use an appropriate decompressor.
-	// Create buffer to hold compressed data.
-	uint8_t *compressedBuffer = new uint8_t[asset.size];
-
-	// Read compressed data into a buffer.
-	// Also grab the decompressed asset size while we're there.
-	mReaderMutex.lock();
-	mReader.Seek(mDataOffset + asset.offset);
-	outBufferSize = mReader.ReadUInt();
-	mReader.Skip(4);
-	uint32_t readCount = mReader.Read(compressedBuffer, asset.size);
-	mReaderMutex.unlock();
-
-	// For some reason, the last asset in a Barn file sometimes has an asset size larger than the amount of bytes left in the file.
-	// The asset still seems to decompress and function correctly. For now, let's output a warning but still allow decompression to succeed.
-	if (readCount != asset.size) {
-		LOG_BARN("Didn't read expected number of Barn file bytes when creating asset buffer for %s (read %u, expected %u).", assetName.c_str(), readCount, asset.size);
-		// delete[] compressedBuffer;
-		// return nullptr;
-	}
-
-	// Create buffer for uncompressed data.
-	uint8_t *buffer = new uint8_t[outBufferSize];
-
-	// How we decompress the data depends on the compression type...
-	if (asset.compressionType == CompressionType::Zlib) {
-		// Create params object.
-		z_stream strm{};
-		strm.next_in = compressedBuffer;
-		strm.avail_in = asset.size;
-		strm.next_out = buffer;
-		strm.avail_out = outBufferSize;
-		strm.zalloc = Z_NULL;
-		strm.zfree = Z_NULL;
-		strm.opaque = Z_NULL;
-
-		// Make sure zlib is initialized for "inflation".
-		int result = inflateInit(&strm);
-		if (result != Z_OK) {
-			LOG_BARN("Error when calling inflateInit: %i", result);
-			delete[] compressedBuffer;
-			delete[] buffer;
-			return nullptr;
-		}
-
-		// Inflate the data!
-		result = inflate(&strm, Z_FINISH);
-		if (result != Z_STREAM_END) {
-			LOG_BARN("Inflate didn't inflate entire stream, or an error occurred: %i", result);
-			delete[] compressedBuffer;
-			delete[] buffer;
-			return nullptr;
-		}
-
-		// Uninit zlib.
-		result = inflateEnd(&strm);
-		if (result != Z_OK) {
-			LOG_BARN("Error while ending inflate: %i", result);
-			delete[] compressedBuffer;
-			delete[] buffer;
-			return nullptr;
-		}
-	} else if (asset.compressionType == CompressionType::Lzo) {
-		// Make sure LZO library is initialized.
-		static bool initLzo = false;
-		if (!initLzo) {
-			int initResult = lzo_init();
-			if (initResult == LZO_E_OK) {
-				initLzo = true;
-			} else {
-				LOG_BARN("Failed to init LZO!");
-				delete[] compressedBuffer;
-				delete[] buffer;
-				return nullptr;
-			}
-		}
-
-		// Decompress using LZO library. GK3 data appears to be compressed with lzo1x.
-		// std::cout << asset->name << ": decompressing " << asset->compressedSize << " bytes to a buffer of size " << bufferSize << std::endl;
-		lzo_bytep compressedPtr = static_cast<lzo_bytep>(compressedBuffer);
-		lzo_bytep bufferPtr = static_cast<lzo_bytep>(buffer);
-		lzo_uint bufferSize = 0;
-		int result = lzo1x_decompress(compressedPtr, asset.size, bufferPtr, &bufferSize, nullptr);
-
-		// For some reason *most* GK3 data decompresses with result of LZO_E_INPUT_NOT_CONSUMED.
-		// This still works OK. It may indicate that "compressedSize" passed is larger than the compressed data.
-		// I'll let it slide for now...but it might indicate an earlier read error, or I'm missing something somewhere.
-		if (result != LZO_E_OK && result != LZO_E_INPUT_NOT_CONSUMED) {
-			LOG_BARN("Error during LZO decompress: %i", result);
-			delete[] compressedBuffer;
-			delete[] buffer;
-			return nullptr;
-		}
-
-		// Set buffer size for caller to use.
-		outBufferSize = static_cast<uint32_t>(bufferSize);
-	} else {
-		LOG_BARN("Asset %s has an invalid compression type %i", asset.name.c_str(), static_cast<int>(asset.compressionType));
-		delete[] compressedBuffer;
-		delete[] buffer;
+	// The compressed data is preceded by 8 bytes: the decompressed size and an unknown value.
+	const uint32 kCompressedHeaderSize = 8;
+	if (assetStart + kCompressedHeaderSize > fileSize) {
+		LOG_BARN("Asset %s extends past the end of the Barn file.", assetName.c_str());
 		return nullptr;
 	}
 
-	// Delete compressed data buffer.
-	delete[] compressedBuffer;
-
-	// Return decompressed buffer.
-	return buffer;
-}
-
-void BarnFile::ForEachAsset(const std::function<void(const std::string &)> &callback) const {
-	// Iterate all assets and execute the callback on each one.
-	for (auto &entry : mAssetMap) {
-		// Pointers aren't actually in this barn, so ignore them.
-		if (!entry.second.IsPointer()) {
-			callback(entry.first);
-		}
+	if (!_file.seek(static_cast<int64>(assetStart))) {
+		return nullptr;
 	}
+	const uint32 decompressedSize = _file.readUint32LE();
+	_file.seek(4, SEEK_CUR);
+
+	// GK3 assets are small (the largest are a few MB of audio/images). The size comes from the file, so cap it
+	// to avoid huge allocations from a corrupt header.
+	const uint32 kMaxDecompressedSize = 64 * 1024 * 1024;
+	if (decompressedSize > kMaxDecompressedSize) {
+		LOG_BARN("Asset %s has an implausible decompressed size of %u bytes.", assetName.c_str(), decompressedSize);
+		return nullptr;
+	}
+
+	// For some reason, the last asset in a Barn file sometimes has an asset size larger than the amount of bytes left in the file.
+	// The asset still seems to decompress and function correctly, so only read what is actually there.
+	// This also stops a corrupt directory entry from requesting a huge compressed buffer.
+	const uint32 compressedSize = static_cast<uint32>(MIN<uint64>(asset.size, fileSize - assetStart - kCompressedHeaderSize));
+	if (compressedSize != asset.size) {
+		LOG_BARN("Asset %s is larger than the remaining Barn file bytes (%u, expected %u).", assetName.c_str(), compressedSize, asset.size);
+	}
+
+	Common::Array<byte> compressedBuffer(compressedSize);
+	if (_file.read(compressedBuffer.data(), compressedSize) != compressedSize) {
+		LOG_BARN("Failed to read %u bytes for asset %s.", compressedSize, assetName.c_str());
+		return nullptr;
+	}
+
+	// Create buffer for uncompressed data. It is handed over to the returned stream.
+	byte *buffer = static_cast<byte *>(malloc(decompressedSize == 0 ? 1 : decompressedSize));
+	if (buffer == nullptr) {
+		return nullptr;
+	}
+
+	// How we decompress the data depends on the compression type...
+	if (asset.compressionType == CompressionType::Zlib) {
+		unsigned long inflatedSize = decompressedSize;
+		if (!Common::inflateZlib(buffer, &inflatedSize, compressedBuffer.data(), compressedSize)) {
+			LOG_BARN("Inflate didn't inflate entire stream, or an error occurred for asset %s.", assetName.c_str());
+			free(buffer);
+			return nullptr;
+		}
+		if (inflatedSize != decompressedSize) {
+			LOG_BARN("Asset %s inflated to %lu bytes, expected %u.", assetName.c_str(), inflatedSize, decompressedSize);
+			free(buffer);
+			return nullptr;
+		}
+	} else if (asset.compressionType == CompressionType::Lzo) {
+		// GK3 data appears to be compressed with lzo1x.
+		// For some reason *most* GK3 data does not consume the whole input. This still works OK.
+		// It may indicate that the compressed size is larger than the compressed data.
+		uint32 lzoOutSize = 0;
+		if (!Common::decompressLZO1X(compressedBuffer.data(), compressedSize, buffer, decompressedSize, &lzoOutSize) || lzoOutSize != decompressedSize) {
+			LOG_BARN("Error during LZO decompress of asset %s (produced %u of %u bytes).", assetName.c_str(), lzoOutSize, decompressedSize);
+			free(buffer);
+			return nullptr;
+		}
+	} else {
+		LOG_BARN("Asset %s has an invalid compression type %i", assetName.c_str(), static_cast<int>(asset.compressionType));
+		free(buffer);
+		return nullptr;
+	}
+
+	return new Common::MemoryReadStream(buffer, decompressedSize, DisposeAfterUse::YES);
 }
 
 } // namespace GK3
