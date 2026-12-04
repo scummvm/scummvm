@@ -71,15 +71,15 @@ SaveLoadScreen::SaveLoadScreen() : Actor("SaveLoadScreen", TransformType::RectTr
 
 	// Add load/save background image.
 	UIImage *background = UI::CreateWidgetActor<UIImage>("Background", this);
-	background->SetTexture(gAssetManager.LoadAsset<Texture>("LOADSAVE.BMP"), true);
+	background->SetTexture(gAssetManager->LoadAsset<Texture>("LOADSAVE.BMP"), true);
 
 	// Create exit button.
 	{
 		mExitButton = UI::CreateWidgetActor<UIButton>("ExitButton", background);
-		mExitButton->SetUpTexture(gAssetManager.LoadAsset<Texture>("EXITN.BMP"));
-		mExitButton->SetDownTexture(gAssetManager.LoadAsset<Texture>("EXITD.BMP"));
-		mExitButton->SetHoverTexture(gAssetManager.LoadAsset<Texture>("EXITHOV.BMP"));
-		mExitButton->SetDisabledTexture(gAssetManager.LoadAsset<Texture>("EXITDIS.BMP"));
+		mExitButton->SetUpTexture(gAssetManager->LoadAsset<Texture>("EXITN.BMP"));
+		mExitButton->SetDownTexture(gAssetManager->LoadAsset<Texture>("EXITD.BMP"));
+		mExitButton->SetHoverTexture(gAssetManager->LoadAsset<Texture>("EXITHOV.BMP"));
+		mExitButton->SetDisabledTexture(gAssetManager->LoadAsset<Texture>("EXITDIS.BMP"));
 
 		// Anchor to bottom-right and position based off that.
 		mExitButton->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
@@ -94,10 +94,10 @@ SaveLoadScreen::SaveLoadScreen() : Actor("SaveLoadScreen", TransformType::RectTr
 	// Create save & load buttons.
 	{
 		mSaveButton = UI::CreateWidgetActor<UIButton>("SaveButton", background);
-		mSaveButton->SetUpTexture(gAssetManager.LoadAsset<Texture>("SAVEN.BMP"));
-		mSaveButton->SetDownTexture(gAssetManager.LoadAsset<Texture>("SAVED.BMP"));
-		mSaveButton->SetHoverTexture(gAssetManager.LoadAsset<Texture>("SAVEHOV.BMP"));
-		mSaveButton->SetDisabledTexture(gAssetManager.LoadAsset<Texture>("SAVEDIS.BMP"));
+		mSaveButton->SetUpTexture(gAssetManager->LoadAsset<Texture>("SAVEN.BMP"));
+		mSaveButton->SetDownTexture(gAssetManager->LoadAsset<Texture>("SAVED.BMP"));
+		mSaveButton->SetHoverTexture(gAssetManager->LoadAsset<Texture>("SAVEHOV.BMP"));
+		mSaveButton->SetDisabledTexture(gAssetManager->LoadAsset<Texture>("SAVEDIS.BMP"));
 
 		// Anchor to top-right and position based off that.
 		mSaveButton->GetRectTransform()->SetAnchor(AnchorPreset::TopRight);
@@ -110,10 +110,10 @@ SaveLoadScreen::SaveLoadScreen() : Actor("SaveLoadScreen", TransformType::RectTr
 	}
 	{
 		mLoadButton = UI::CreateWidgetActor<UIButton>("LoadButton", background);
-		mLoadButton->SetUpTexture(gAssetManager.LoadAsset<Texture>("RESTOREN.BMP"));
-		mLoadButton->SetDownTexture(gAssetManager.LoadAsset<Texture>("RESTORED.BMP"));
-		mLoadButton->SetHoverTexture(gAssetManager.LoadAsset<Texture>("RESTOREHOV.BMP"));
-		mLoadButton->SetDisabledTexture(gAssetManager.LoadAsset<Texture>("RESTOREDIS.BMP"));
+		mLoadButton->SetUpTexture(gAssetManager->LoadAsset<Texture>("RESTOREN.BMP"));
+		mLoadButton->SetDownTexture(gAssetManager->LoadAsset<Texture>("RESTORED.BMP"));
+		mLoadButton->SetHoverTexture(gAssetManager->LoadAsset<Texture>("RESTOREHOV.BMP"));
+		mLoadButton->SetDisabledTexture(gAssetManager->LoadAsset<Texture>("RESTOREDIS.BMP"));
 
 		// Anchor to top-right and position based off that.
 		mLoadButton->GetRectTransform()->SetAnchor(AnchorPreset::TopRight);
@@ -162,7 +162,7 @@ SaveLoadScreen::SaveLoadScreen() : Actor("SaveLoadScreen", TransformType::RectTr
 	// Create input field for entering save names.
 	{
 		mTextInput = UI::CreateWidgetActor<UITextInput>("SaveNameTextInput", mListActor);
-		mTextInput->SetFont(gAssetManager.LoadAsset<Font>("F_SSERIF_T8.FON"));
+		mTextInput->SetFont(gAssetManager->LoadAsset<Font>("F_SSERIF_T8.FON"));
 		mTextInput->SetVerticalAlignment(VerticalAlignment::Top);
 		mTextInput->AllowInputToChangeFocus(false); // this text input is always focused if code focuses it
 
@@ -176,7 +176,7 @@ SaveLoadScreen::SaveLoadScreen() : Actor("SaveLoadScreen", TransformType::RectTr
 		mTextInput->GetRectTransform()->SetSizeDelta(kLeftColumnWidth, kRowHeight);
 
 		UIImage *caretImage = UI::CreateWidgetActor<UIImage>("Caret", mTextInput);
-		caretImage->SetTexture(&Texture::White);
+		caretImage->SetTexture(Texture::GetWhite());
 		caretImage->SetColor(Color32(198, 170, 41));
 		caretImage->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 		caretImage->GetRectTransform()->SetPivot(1.0f, 0.15f);
@@ -196,11 +196,11 @@ SaveLoadScreen::SaveLoadScreen() : Actor("SaveLoadScreen", TransformType::RectTr
 
 	// Add scrollbar for when there are too many saves to fit on screen.
 	UIScrollbarParams scrollbarParams;
-	scrollbarParams.decreaseValueButtonUp = gAssetManager.LoadAsset<Texture>("SAVELOAD_SCROLLUP_STD.BMP");
-	scrollbarParams.decreaseValueButtonDown = gAssetManager.LoadAsset<Texture>("SAVELOAD_SCROLLUP_DWN.BMP");
-	scrollbarParams.increaseValueButtonUp = gAssetManager.LoadAsset<Texture>("SAVELOAD_SCROLLDN_STD.BMP");
-	scrollbarParams.increaseValueButtonDown = gAssetManager.LoadAsset<Texture>("SAVELOAD_SCROLLDN_DWN.BMP");
-	scrollbarParams.scrollbarBacking = gAssetManager.LoadAsset<Texture>("SAVELOAD_SCROLLBACK.BMP");
+	scrollbarParams.decreaseValueButtonUp = gAssetManager->LoadAsset<Texture>("SAVELOAD_SCROLLUP_STD.BMP");
+	scrollbarParams.decreaseValueButtonDown = gAssetManager->LoadAsset<Texture>("SAVELOAD_SCROLLUP_DWN.BMP");
+	scrollbarParams.increaseValueButtonUp = gAssetManager->LoadAsset<Texture>("SAVELOAD_SCROLLDN_STD.BMP");
+	scrollbarParams.increaseValueButtonDown = gAssetManager->LoadAsset<Texture>("SAVELOAD_SCROLLDN_DWN.BMP");
+	scrollbarParams.scrollbarBacking = gAssetManager->LoadAsset<Texture>("SAVELOAD_SCROLLBACK.BMP");
 	scrollbarParams.handleParams.SetAllBorderColors(Color32(90, 28, 33));
 	scrollbarParams.handleParams.leftColor = scrollbarParams.handleParams.topColor = scrollbarParams.handleParams.topLeftColor = Color32(181, 125, 0);
 	scrollbarParams.handleParams.centerColor = Color32(123, 77, 8);
@@ -232,9 +232,9 @@ void SaveLoadScreen::ShowLoad() {
 void SaveLoadScreen::Hide() {
 	SetActive(false);
 	if (mSaveButton->IsEnabled()) {
-		gLayerManager.PopLayer(&mSaveLayer);
+		gLayerManager->PopLayer(&mSaveLayer);
 	} else {
-		gLayerManager.PopLayer(&mLoadLayer);
+		gLayerManager->PopLayer(&mLoadLayer);
 	}
 
 	// Make sure text input is no longer focused.
@@ -243,9 +243,9 @@ void SaveLoadScreen::Hide() {
 
 void SaveLoadScreen::OnUpdate(float deltaTime) {
 	// Other layers can show above this layer, so it must be the top one for keyboard shortcuts to work.
-	if (gLayerManager.IsTopLayer(&mSaveLayer) || gLayerManager.IsTopLayer(&mLoadLayer)) {
+	if (gLayerManager->IsTopLayer(&mSaveLayer) || gLayerManager->IsTopLayer(&mLoadLayer)) {
 		// When up arrow is pressed, move highlight to previous save in the list.
-		if (gInputManager.IsKeyLeadingEdge(SDL_SCANCODE_UP) && mSaveIndex > 0) {
+		if (gInputManager->IsKeyLeadingEdge(Common::KEYCODE_UP) && mSaveIndex > 0) {
 			// If the previous save is off-screen (due to scrolling), we should scroll one increment so it IS on-screen.
 			int listEntryIndex = SaveIndexToListEntryIndex(mSaveIndex - 1);
 			if (listEntryIndex < 0) {
@@ -257,7 +257,7 @@ void SaveLoadScreen::OnUpdate(float deltaTime) {
 		}
 
 		// When down arrow is pressed, move highlight to next save in the list.
-		if (gInputManager.IsKeyLeadingEdge(SDL_SCANCODE_DOWN) && mSaveIndex < mSaveEntryCount - 1) {
+		if (gInputManager->IsKeyLeadingEdge(Common::KEYCODE_DOWN) && mSaveIndex < mSaveEntryCount - 1) {
 			// If the next save is off-screen (due to scrolling), scroll down one so it IS on-screen.
 			int listEntryIndex = SaveIndexToListEntryIndex(mSaveIndex + 1);
 			if (listEntryIndex < 0) {
@@ -269,12 +269,12 @@ void SaveLoadScreen::OnUpdate(float deltaTime) {
 		}
 
 		// Escape exits the screen.
-		if (gInputManager.IsKeyLeadingEdge(SDL_SCANCODE_ESCAPE)) {
+		if (gInputManager->IsKeyLeadingEdge(Common::KEYCODE_ESCAPE)) {
 			mExitButton->AnimatePress();
 		}
 
 		// Return acts as a save/load button press.
-		if (gInputManager.IsKeyLeadingEdge(SDL_SCANCODE_RETURN)) {
+		if (gInputManager->IsKeyLeadingEdge(Common::KEYCODE_RETURN)) {
 			if (mSaveButton->IsEnabled()) {
 				mSaveButton->AnimatePress();
 			} else if (mLoadButton->IsEnabled()) {
@@ -287,13 +287,15 @@ void SaveLoadScreen::OnUpdate(float deltaTime) {
 void SaveLoadScreen::Show(bool isSaveScreen) {
 	// Show the screen.
 	SetActive(true);
-	gLayerManager.PushLayer(isSaveScreen ? &mSaveLayer : &mLoadLayer);
+	gLayerManager->PushLayer(isSaveScreen ? &mSaveLayer : &mLoadLayer);
 
 	// Show save or load button depending.
 	mSaveButton->SetEnabled(isSaveScreen);
 	mLoadButton->SetEnabled(!isSaveScreen);
 
 	// Populate the list of saves.
+	// The launcher or main menu may have added, changed or deleted saves, so read them again first.
+	gSaveManager->RescanSaves();
 	PopulateSaveList(true);
 
 	// Make sure text input is disabled to start.
@@ -307,7 +309,7 @@ void SaveLoadScreen::PopulateSaveList(bool justShown) {
 	}
 
 	// Get existing saves from save manager.
-	const std::vector<SaveSummary> &saves = gSaveManager.GetSaves();
+	const Common::Array<SaveSummary> &saves = gSaveManager->GetSaves();
 
 	// Load button is disabled if no saves exist.
 	mLoadButton->SetCanInteract(!saves.empty());
@@ -321,7 +323,7 @@ void SaveLoadScreen::PopulateSaveList(bool justShown) {
 
 	// Show the range of saves starting at the scroll ofset and ending either at max saves on screen or entry count (whichever is smaller).
 	int startRowIndex = mSaveScrollRowOffset;
-	int endRowIndex = Math::Min(mSaveScrollRowOffset + kMaxSavesOnSingleScreen, entryCount) - 1;
+	int endRowIndex = MIN(mSaveScrollRowOffset + kMaxSavesOnSingleScreen, entryCount) - 1;
 
 	// If the screen has just been shown, it defaults to showing the *bottom* of the list.
 	if (justShown) {
@@ -337,7 +339,7 @@ void SaveLoadScreen::PopulateSaveList(bool justShown) {
 	int listEntryCounter = 0;
 	for (int i = startRowIndex; i <= endRowIndex; ++i) {
 		SaveListEntry *entry = nullptr;
-		if (listEntryCounter < mListEntries.size()) {
+		if (listEntryCounter < static_cast<int>(mListEntries.size())) {
 			// Reuse an existing entry.
 			entry = &mListEntries[listEntryCounter];
 		} else {
@@ -346,18 +348,18 @@ void SaveLoadScreen::PopulateSaveList(bool justShown) {
 			entry = &mListEntries.back();
 
 			// Parent container for the three labels.
-			UIButton *button = UI::CreateWidgetActor<UIButton>("SaveEntry" + std::to_string(i), mListActor);
+			UIButton *button = UI::CreateWidgetActor<UIButton>("SaveEntry" + Common::String::format("%d", i), mListActor);
 			button->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 			button->GetRectTransform()->SetSizeDelta(kSaveListWidth, 14.0f);
-			button->SetPressCallback([this, listEntryCounter](UIButton *button) {
+			button->SetPressCallback([this, listEntryCounter](UIButton *) {
 				OnListEntryButtonPressed(listEntryCounter);
 			});
 			mListEntries.back().button = button;
 
 			// For some reason, the Russian version of the game seems to use a different font here.
-			std::string fontAssetToUse = "F_SSERIF_T8.FON";
+			Common::String fontAssetToUse = "F_SSERIF_T8.FON";
 			DataDirectory dataDirectory;
-			if (DataHelper::GetDataDirectoryToUse(dataDirectory) && StringUtil::EqualsIgnoreCase(dataDirectory.localeName, "RU")) {
+			if (DataHelper::GetDataDirectoryToUse(dataDirectory) && dataDirectory.localeName.equalsIgnoreCase("RU")) {
 				fontAssetToUse = "F_ARIAL_T8.FON";
 			}
 
@@ -366,7 +368,7 @@ void SaveLoadScreen::PopulateSaveList(bool justShown) {
 			nameLabel->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 			nameLabel->GetRectTransform()->SetAnchoredPosition(2.0f, -2.0f);
 			nameLabel->GetRectTransform()->SetSizeDelta(kLeftColumnWidth, 14.0f);
-			nameLabel->SetFont(gAssetManager.LoadAsset<Font>(fontAssetToUse));
+			nameLabel->SetFont(gAssetManager->LoadAsset<Font>(fontAssetToUse));
 			nameLabel->SetVerticalAlignment(VerticalAlignment::Top);
 			mListEntries.back().nameLabel = nameLabel;
 
@@ -375,7 +377,7 @@ void SaveLoadScreen::PopulateSaveList(bool justShown) {
 			dayTimeLabel->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 			dayTimeLabel->GetRectTransform()->SetAnchoredPosition(kLeftColumnWidth + kColumnSeparatorWidth + 2.0f, -2.0f);
 			dayTimeLabel->GetRectTransform()->SetSizeDelta(kMiddleColumnWidth, 14.0f);
-			dayTimeLabel->SetFont(gAssetManager.LoadAsset<Font>(fontAssetToUse));
+			dayTimeLabel->SetFont(gAssetManager->LoadAsset<Font>(fontAssetToUse));
 			dayTimeLabel->SetVerticalAlignment(VerticalAlignment::Top);
 			mListEntries.back().dayTimeLabel = dayTimeLabel;
 
@@ -384,7 +386,7 @@ void SaveLoadScreen::PopulateSaveList(bool justShown) {
 			scoreLabel->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 			scoreLabel->GetRectTransform()->SetAnchoredPosition(kLeftColumnWidth + kMiddleColumnWidth + (2 * kColumnSeparatorWidth) + 2.0f, -2.0f);
 			scoreLabel->GetRectTransform()->SetSizeDelta(kRightColumnWidth, 14.0f);
-			scoreLabel->SetFont(gAssetManager.LoadAsset<Font>(fontAssetToUse));
+			scoreLabel->SetFont(gAssetManager->LoadAsset<Font>(fontAssetToUse));
 			scoreLabel->SetVerticalAlignment(VerticalAlignment::Top);
 			mListEntries.back().scoreLabel = scoreLabel;
 		}
@@ -393,14 +395,14 @@ void SaveLoadScreen::PopulateSaveList(bool justShown) {
 		entry->button->GetOwner()->SetActive(true);
 
 		// Populate entry with save details.
-		if (i < saves.size()) {
+		if (i < static_cast<int>(saves.size())) {
 			const SaveSummary &save = saves[i];
 			entry->nameLabel->SetText(save.persistHeader.userDescription);
-			entry->dayTimeLabel->SetText(gGameProgress.GetTimeblockDisplayName(save.persistHeader.timeblock));
-			entry->scoreLabel->SetText(StringUtil::Format("%03i / %03i", save.persistHeader.score, save.persistHeader.maxScore));
+			entry->dayTimeLabel->SetText(gGameProgress->GetTimeblockDisplayName(save.persistHeader.timeblock));
+			entry->scoreLabel->SetText(Common::String::format("%03i / %03i", save.persistHeader.score, save.persistHeader.maxScore));
 		} else // empty slot
 		{
-			entry->nameLabel->SetText("[Empty]");
+			entry->nameLabel->SetText(gLocalizer->GetText("EmptySaveSlot"));
 		}
 
 		// Position appropriately in list.
@@ -433,7 +435,7 @@ void SaveLoadScreen::PopulateSaveList(bool justShown) {
 
 int SaveLoadScreen::SaveIndexToListEntryIndex(int saveIndex) {
 	int listEntryIndex = saveIndex - mSaveScrollRowOffset;
-	if (listEntryIndex >= 0 && listEntryIndex < mListEntries.size() && mListEntries[listEntryIndex].button->GetOwner()->IsActive()) {
+	if (listEntryIndex >= 0 && listEntryIndex < static_cast<int>(mListEntries.size()) && mListEntries[listEntryIndex].button->GetOwner()->IsActive()) {
 		return listEntryIndex;
 	}
 	return -1;
@@ -456,16 +458,16 @@ void SaveLoadScreen::SetSelectedSaveIndex(int saveIndex) {
 	}
 
 	// Update the thumbnail.
-	const std::vector<SaveSummary> &saves = gSaveManager.GetSaves();
-	if (mSaveIndex >= 0 && mSaveIndex < saves.size() && saves[mSaveIndex].persistHeader.thumbnailTexture != nullptr) {
+	const Common::Array<SaveSummary> &saves = gSaveManager->GetSaves();
+	if (mSaveIndex >= 0 && mSaveIndex < static_cast<int>(saves.size()) && saves[mSaveIndex].persistHeader.thumbnailTexture != nullptr) {
 		mThumbnailImage->SetTexture(saves[mSaveIndex].persistHeader.thumbnailTexture.get());
 	} else {
-		mThumbnailImage->SetTexture(&Texture::Black);
+		mThumbnailImage->SetTexture(Texture::GetBlack());
 	}
 }
 
 void SaveLoadScreen::ShowSaveOverwriteConfirm(int listEntryIndex) {
-	gGK3UI.ShowConfirmPopup(gLocalizer.GetText("OverwriteSave"), [this, listEntryIndex](bool wantsOverwrite) {
+	gGK3UI->ShowConfirmPopup(gLocalizer->GetText("OverwriteSave"), [this, listEntryIndex](bool wantsOverwrite) {
 		if (wantsOverwrite) {
 			ActivateTextInput(listEntryIndex);
 		}
@@ -480,7 +482,7 @@ void SaveLoadScreen::ActivateTextInput(int listEntryIndex) {
 	// If this is the "empty" slot at the end of the list, clear the text to enter a full name.
 	// Otherwise, the text stays so the player can keep it if they want.
 	int saveIndex = ListEntryIndexToSaveIndex(listEntryIndex);
-	if (saveIndex >= gSaveManager.GetSaves().size()) {
+	if (saveIndex >= static_cast<int>(gSaveManager->GetSaves().size())) {
 		mTextInput->Clear();
 		mListEntries[listEntryIndex].nameLabel->SetText("");
 	} else {
@@ -506,7 +508,7 @@ void SaveLoadScreen::OnListEntryButtonPressed(int listEntryIndex) {
 	if (listEntryIndex == SaveIndexToListEntryIndex(mSaveIndex) && mSaveButton->IsEnabled()) {
 		// If this is the empty slot, we can activate the text input right away.
 		// Otherwise, show a confirm popup first.
-		if (mSaveIndex == gSaveManager.GetSaves().size()) {
+		if (mSaveIndex == static_cast<int>(gSaveManager->GetSaves().size())) {
 			ActivateTextInput(listEntryIndex);
 		} else {
 			ShowSaveOverwriteConfirm(listEntryIndex);
@@ -518,13 +520,13 @@ void SaveLoadScreen::OnListEntryButtonPressed(int listEntryIndex) {
 }
 
 void SaveLoadScreen::OnSaveButtonPressed() {
-	gAudioManager.PlaySFX(gAssetManager.LoadAsset<Audio>("SIDBUTN-1.WAV"));
-	if (mSaveIndex < gSaveManager.GetSaves().size()) {
+	gAudioManager->PlaySFX(gAssetManager->LoadAsset<Audio>("SIDBUTN-1.WAV"));
+	if (mSaveIndex < static_cast<int>(gSaveManager->GetSaves().size())) {
 		if (!mTextInput->IsEnabled()) {
 			ShowSaveOverwriteConfirm(SaveIndexToListEntryIndex(mSaveIndex));
 		} else {
 			Hide();
-			gSaveManager.Save(mTextInput->GetText(), mSaveIndex);
+			gSaveManager->Save(mTextInput->GetText(), mSaveIndex);
 			mTextInput->Unfocus();
 		}
 	} else // new save in empty slot
@@ -533,23 +535,23 @@ void SaveLoadScreen::OnSaveButtonPressed() {
 			ActivateTextInput(SaveIndexToListEntryIndex(mSaveIndex));
 		} else {
 			Hide();
-			gSaveManager.Save(mTextInput->GetText());
+			gSaveManager->Save(mTextInput->GetText());
 		}
 	}
 }
 
 void SaveLoadScreen::OnLoadButtonPressed() {
-	gAudioManager.PlaySFX(gAssetManager.LoadAsset<Audio>("SIDBUTN-1.WAV"));
+	gAudioManager->PlaySFX(gAssetManager->LoadAsset<Audio>("SIDBUTN-1.WAV"));
 
 	// Hide this screen. Also, make sure title screen is hidden (in case loading from title screen).
 	Hide();
-	gGK3UI.HideTitleScreen(); // TODO: Maybe a better way to do this via the layer system?
+	gGK3UI->HideTitleScreen(); // TODO: Maybe a better way to do this via the layer system?
 
-	gSaveManager.Load(gSaveManager.GetSaves()[mSaveIndex].filePath);
+	gSaveManager->Load(gSaveManager->GetSaves()[mSaveIndex].filePath);
 }
 
 void SaveLoadScreen::OnExitButtonPressed() {
-	gAudioManager.PlaySFX(gAssetManager.LoadAsset<Audio>("SIDBUTN-1.WAV"));
+	gAudioManager->PlaySFX(gAssetManager->LoadAsset<Audio>("SIDBUTN-1.WAV"));
 	Hide();
 }
 

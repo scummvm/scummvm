@@ -31,14 +31,14 @@
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 
-#include <string>
+#include "common/str.h"
 
 #include "gk3/GK3/Layers/LayerManager.h"
 #include "gk3/Engine/Primitives/Rect.h"
 #include "gk3/Engine/Sheep/Machine/SheepThread.h"
 #include "gk3/Engine/Util/StringUtil.h"
-#include "Vector2.h"
-#include "Vector3.h"
+#include "math/vector2d.h"
+#include "math/vector3d.h"
 
 namespace GK3 {
 
@@ -99,36 +99,36 @@ private:
 		Rect zoomInRect;
 
 		// The name of the scene asset to use.
-		std::string sceneAssetName;
+		Common::String sceneAssetName;
 
 		// In the zoomed scene, the name of the floor model to use.
-		std::string floorModelName;
+		Common::String floorModelName;
 
 		// When zoomed in, the camera angle and position to start at.
-		Vector2 cameraAngle;
-		Vector3 cameraPos;
+		Math::Vector2d cameraAngle;
+		Math::Vector3d cameraPos;
 
 		// When entering/exiting this instance, sheep functions in BINOCS.SHP to execute.
-		std::string enterSheepFunctionName;
-		std::string exitSheepFunctionName;
+		Common::String enterSheepFunctionName;
+		Common::String exitSheepFunctionName;
 
 		// When zoomed in, a rectangle in which some VO will play.
 		Rect voRect;
-		std::string voLicensePlate;
+		Common::String voLicensePlate;
 	};
 
 	// Represents one location/time where binocs can be used to zoom to see other locations.
 	struct UseCase {
 		// From this time/location, what locations can we zoom to? Key is the location code.
-		std::string_map_ci<ZoomLocation> zoomLocations;
+		string_map_ci<ZoomLocation> zoomLocations;
 
 		// The anim to play when exiting the binocs overlay (e.g. to have Ego lower the binocs).
-		std::string exitAnimName;
+		Common::String exitAnimName;
 	};
 
 	// A map of location and time to binoc use case at that location/time.
 	// The key is the location and time concatenated (e.g. CD1102P).
-	std::string_map_ci<UseCase> mUseCases;
+	string_map_ci<UseCase> mUseCases;
 
 	// The current use case, based on location binocs were used from.
 	UseCase *mCurrentUseCase = nullptr;
@@ -140,35 +140,23 @@ private:
 	// For the life of me, I could not decipher the ZOOMRECT/VORECT fields in BINOCS.TXT and how they correlate to the view angle of the binoculars.
 	// So...as an alt approach, I recorded approximate angles that should allow you to zoom to certain locations.
 	struct ZoomAngles {
-		Vector2 minAngles;
-		Vector2 maxAngles;
+		Math::Vector2d minAngles;
+		Math::Vector2d maxAngles;
 		ZoomAngles() = default;
-		ZoomAngles(const Vector2 &min, const Vector2 &max) : minAngles(min), maxAngles(max) {}
+		ZoomAngles(const Math::Vector2d &min, const Math::Vector2d &max) : minAngles(min), maxAngles(max) {}
 	};
-	std::string_map_ci<std::string_map_ci<ZoomAngles>> mZoomAngles = {
-		// Chateau de Blanchefort
-		{"CD1", {
-					{"PL3", ZoomAngles(Vector2(73.0f, 0.0f), Vector2(80.0f, 5.0f))},     // Red Rock
-					{"LHM", ZoomAngles(Vector2(108.0f, 11.0f), Vector2(121.0f, 14.0f))}, // L'Homme Mort
-					{"CSD", ZoomAngles(Vector2(108.0f, 2.0f), Vector2(120.0f, 11.0f))},  // Coume Sourde
-					{"MA3", ZoomAngles(Vector2(174.0f, 1.0f), Vector2(190.0f, 7.0f))}    // Tour Magdala
-
-				}},
-
-		// Tour Magadala
-		{"MA3", {
-					{"CD1", ZoomAngles(Vector2(0.0f, -5.0f), Vector2(20.0f, 0.0f))} // Chateau de Blanchefort
-				}}};
+	string_map_ci<string_map_ci<ZoomAngles>> mZoomAngles = MakeZoomAngles();
+	static string_map_ci<string_map_ci<ZoomAngles>> MakeZoomAngles();
 
 	// Since the game camera doesn't store its angle in this format internally, we remember and update it here.
-	Vector2 mZoomedOutCameraAngle;
+	Math::Vector2d mZoomedOutCameraAngle;
 
 	// When we zoom in, the camera position/angle change.
 	// We need to save the zoomed out camera position/angle so we can restore it on zoom out.
-	Vector3 mZoomedOutCameraPos;
+	Math::Vector3d mZoomedOutCameraPos;
 
 	// What location can we currently zoom into, if any?
-	std::string mCamZoomToLocCode;
+	Common::String mCamZoomToLocCode;
 	ZoomLocation *mCurrentZoomLocation = nullptr;
 
 	// Are we currently zoomed in?
@@ -179,7 +167,7 @@ private:
 	ZoomAngles mZoomedInCameraAngleLimits;
 
 	// The camera angle when the camera is zoomed in.
-	Vector2 mZoomedInCameraAngle;
+	Math::Vector2d mZoomedInCameraAngle;
 
 	// When zoomed in, we always use 30 degree FOV.
 	// Save the camera's previous FOV for when we zoom back out.

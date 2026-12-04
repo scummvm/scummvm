@@ -48,12 +48,17 @@
 
 namespace GK3 {
 
-GK3UI gGK3UI;
+GK3UI *gGK3UI = nullptr;
 
 namespace {
 // NOTE: Putting this here to avoid name clash with "FinishedScreen" Sheep API call.
 FinishedScreen *mFinishedScreen = nullptr;
 } // namespace
+
+void GK3UI::Reset() {
+	*this = GK3UI();
+	mFinishedScreen = nullptr;
+}
 
 void GK3UI::ShowTitleScreen() {
 	if (mTitleScreen == nullptr) {
@@ -69,7 +74,7 @@ void GK3UI::HideTitleScreen() {
 	}
 }
 
-void GK3UI::ShowTimeblockScreen(const Timeblock &timeblock, float timer, bool loadingSave, const std::function<void()> &callback) {
+void GK3UI::ShowTimeblockScreen(const Timeblock &timeblock, float timer, bool loadingSave, const Function<void()> &callback) {
 	if (mTimeblockScreen == nullptr) {
 		mTimeblockScreen = new TimeblockScreen();
 		mTimeblockScreen->SetIsDestroyOnLoad(false);
@@ -172,7 +177,7 @@ void GK3UI::ShowQuitPopup() {
 	mQuitPopup->Show();
 }
 
-void GK3UI::ShowConfirmPopup(const std::string &message, const std::function<void(bool)> &callback) {
+void GK3UI::ShowConfirmPopup(const Common::String &message, const Function<void(bool)> &callback) {
 	if (mConfirmPopup == nullptr) {
 		mConfirmPopup = new ConfirmPopup();
 		mConfirmPopup->SetIsDestroyOnLoad(false);
@@ -194,7 +199,7 @@ void GK3UI::HideSceneTransitioner() {
 	}
 }
 
-void GK3UI::AddCaption(const std::string &caption, const std::string &speaker) {
+void GK3UI::AddCaption(const Common::String &caption, const Common::String &speaker) {
 	if (mCaptionsOverlay == nullptr) {
 		mCaptionsOverlay = new CaptionsOverlay();
 		mCaptionsOverlay->SetIsDestroyOnLoad(false);
@@ -250,7 +255,7 @@ bool GK3UI::IsOnDrivingScreen() {
 	return mDrivingScreen != nullptr && mDrivingScreen->IsActive();
 }
 
-void GK3UI::FlashDrivingScreenLocation(const std::string &locationCode) {
+void GK3UI::FlashDrivingScreenLocation(const Common::String &locationCode) {
 	if (mDrivingScreen != nullptr) {
 		mDrivingScreen->FlashLocation(locationCode);
 	}
@@ -268,7 +273,7 @@ void GK3UI::ShowSidney() {
 	GetSidney()->Show();
 }
 
-void GK3UI::ShowFingerprintInterface(const std::string &nounName) {
+void GK3UI::ShowFingerprintInterface(const Common::String &nounName) {
 	if (mFingerprintScreen == nullptr) {
 		mFingerprintScreen = new FingerprintScreen();
 		mFingerprintScreen->SetIsDestroyOnLoad(false);
@@ -306,30 +311,27 @@ VideoPlayer *GK3UI::GetVideoPlayer() {
 	return mVideoPlayer;
 }
 
-bool GK3UI::IsAnyKeyPressedOutsideTextInputAndConsole() {
+bool GK3UI::IsAnyKeyPressedOutsideTextInput() {
 	// For a few UIs, any keyboard input cancels the current UI (e.g. action bar, option bar).
-	// However, there are a few exceptions:
-	// 1) If a text input field is focused, then the keyboard input doesn't cancel the UI.
-	// 2) The ~ (GRAVE) key opens/closes the console, so it is ignored.
-	// TODO: This technically also cancels any key pressed WHILE ~ is held down. Close enough, but can be improved!
-	return !gInputManager.IsTextInput() && gInputManager.IsAnyKeyLeadingEdge() && !gInputManager.IsKeyPressed(SDL_SCANCODE_GRAVE);
+	// However, if a text input field is focused, then the keyboard input doesn't cancel the UI.
+	return !gInputManager->IsTextInput() && gInputManager->IsAnyKeyLeadingEdge();
 }
 
 bool GK3UI::CanExitScreen(const Layer &layer) {
-	return gLayerManager.IsTopLayer(&layer) &&        // must be on the given layer
-		   !gActionManager.IsActionPlaying() &&       // must not be playing an action
-		   !gActionManager.IsSkippingCurrentAction(); // must not be skipping an action
+	return gLayerManager->IsTopLayer(&layer) &&        // must be on the given layer
+		   !gActionManager->IsActionPlaying() &&       // must not be playing an action
+		   !gActionManager->IsSkippingCurrentAction(); // must not be skipping an action
 }
 
 bool GK3UI::IsOnExitableScreen() const {
-	return gInventoryManager.IsInventoryInspectShowing() ||
+	return gInventoryManager->IsInventoryInspectShowing() ||
 		   (mFingerprintScreen != nullptr && mFingerprintScreen->IsActive()) ||
 		   (mDrivingScreen != nullptr && mDrivingScreen->IsActive());
 }
 
 void GK3UI::ExitCurrentScreen() {
-	if (gInventoryManager.IsInventoryInspectShowing()) {
-		gInventoryManager.InventoryUninspect();
+	if (gInventoryManager->IsInventoryInspectShowing()) {
+		gInventoryManager->InventoryUninspect();
 	} else if (mFingerprintScreen != nullptr && mFingerprintScreen->IsActive()) {
 		mFingerprintScreen->Hide();
 	} else if (mDrivingScreen != nullptr && mDrivingScreen->IsActive()) {
@@ -362,25 +364,25 @@ void GK3UI::HideAllScreens() {
 
 	// TODO: This logic is pretty silly, and it'd be way better if you could just pop layers off the stack (you know...like a game state system SHOULD work).
 	// TODO: I'd like to do that, but it'll require a refactor of the layer system...will get to that eventually.
-	while (gLayerManager.IsLayerInStack("SceneLayer") && !gLayerManager.IsTopLayer("SceneLayer")) {
-		const std::string &topLayerName = gLayerManager.GetTopLayerName();
-		if (StringUtil::EqualsIgnoreCase(topLayerName, "DeathLayer")) {
+	while (gLayerManager->IsLayerInStack("SceneLayer") && !gLayerManager->IsTopLayer("SceneLayer")) {
+		const Common::String &topLayerName = gLayerManager->GetTopLayerName();
+		if (topLayerName.equalsIgnoreCase("DeathLayer")) {
 			mDeathScreen->Hide();
-		} else if (StringUtil::EqualsIgnoreCase(topLayerName, "PauseLayer")) {
+		} else if (topLayerName.equalsIgnoreCase("PauseLayer")) {
 			mPauseScreen->Hide();
-		} else if (StringUtil::EqualsIgnoreCase(topLayerName, "HelpLayer")) {
+		} else if (topLayerName.equalsIgnoreCase("HelpLayer")) {
 			mHelpScreen->Hide();
-		} else if (StringUtil::EqualsIgnoreCase(topLayerName, "ConfirmQuitLayer")) {
+		} else if (topLayerName.equalsIgnoreCase("ConfirmQuitLayer")) {
 			mQuitPopup->Hide();
-		} else if (StringUtil::EqualsIgnoreCase(topLayerName, "ModalMessageLayer")) {
+		} else if (topLayerName.equalsIgnoreCase("ModalMessageLayer")) {
 			mConfirmPopup->Hide();
-		} else if (StringUtil::EqualsIgnoreCase(topLayerName, "FingerprintLayer")) {
+		} else if (topLayerName.equalsIgnoreCase("FingerprintLayer")) {
 			mFingerprintScreen->Hide();
-		} else if (StringUtil::EqualsIgnoreCase(topLayerName, "InventoryLayer")) {
-			gInventoryManager.HideInventory();
-		} else if (StringUtil::EqualsIgnoreCase(topLayerName, "CloseUpLayer")) {
-			gInventoryManager.InventoryUninspect();
-		} else if (StringUtil::EqualsIgnoreCase(topLayerName, "SaveLayer") || StringUtil::EqualsIgnoreCase(topLayerName, "LoadLayer")) {
+		} else if (topLayerName.equalsIgnoreCase("InventoryLayer")) {
+			gInventoryManager->HideInventory();
+		} else if (topLayerName.equalsIgnoreCase("CloseUpLayer")) {
+			gInventoryManager->InventoryUninspect();
+		} else if (topLayerName.equalsIgnoreCase("SaveLayer") || topLayerName.equalsIgnoreCase("LoadLayer")) {
 			mSaveLoadScreen->Hide();
 		}
 	}

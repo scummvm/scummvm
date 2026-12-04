@@ -31,6 +31,8 @@
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 #include "gk3/Engine/Util/StringUtil.h"
+#include "math/vector2d.h"
+#include "math/vector3d.h"
 
 namespace GK3 {
 
@@ -50,6 +52,9 @@ public:
 	void Hide();
 
 	static void OnPersist(PersistState &ps);
+
+	// Forgets whether the GPS should be showing (call when the engine restarts).
+	static void ResetState();
 
 protected:
 	void OnUpdate(float deltaTime) override;
@@ -84,7 +89,7 @@ private:
 	// 640x480 uses small size, 800x600 uses medium size, anything larger uses large size.
 	struct Layout {
 		// A suffix used when loading map images for this layout.
-		std::string textureSuffix;
+		Common::String textureSuffix;
 
 		// Target reticule textures used for this layout.
 		Texture *verticalLineTexture = nullptr;
@@ -98,12 +103,12 @@ private:
 		float longitudeStartY = 0.0f;
 
 		// Values for doing world-to-texture calculations in this layout.
-		Vector2 cornerSize;
+		Math::Vector2d cornerSize;
 		float mapWidth = 0.0f;
 		float targetSquareWidth = 0.0f;
 
 		// Location and appearance of power button in this layout.
-		Vector2 powerButtonPos;
+		Math::Vector2d powerButtonPos;
 		Texture *powerButtonUpTexture = nullptr;
 		Texture *powerButtonDownTexture = nullptr;
 		Texture *powerButtonHoverTexture = nullptr;
@@ -124,7 +129,7 @@ private:
 	// Maps a three-letter location code to the GPS properties for that location.
 	struct LocationData {
 		// The GPS texture to use for this location.
-		std::string mapTextureName;
+		Common::String mapTextureName;
 
 		// An angle (counter-clockwise, in radians) between the world x-axis and the GPS image x-axis.
 		// At an angle of zero degrees, walking down the +x axis in the 3D world moves you to the right on the GPS image.
@@ -135,23 +140,23 @@ private:
 		float worldWidth = 0.0f;
 
 		// The origin of the 3D map corresponds to this pixel (from top-left) of the GPS texture.
-		Vector2 worldOriginPixelPercent;
+		Math::Vector2d worldOriginPixelPercent;
 
 		// A reference world point and what its associated latitude/longitude should be.
-		Vector3 referenceWorldPosition;
+		Math::Vector3d referenceWorldPosition;
 		CoordinateAxis referenceLatitude;
 		CoordinateAxis referenceLongitude;
 	};
-	std::string_map_ci<LocationData> mLocations;
+	string_map_ci<LocationData> mLocations;
 
 	// When shown, the specific location data we'll be using.
 	LocationData *mCurrentLocation = nullptr;
 
 	void SetPoweredOnUIVisible(bool visible);
 
-	Vector2 WorldPosToGPSTexturePos(const Vector3 &worldPos);
-	void SetTargetReticuleTexturePos(const Vector2 &texturePos);
-	void SetLatLongFromTexturePos(const Vector2 &texturePos);
+	Math::Vector2d WorldPosToGPSTexturePos(const Math::Vector3d &worldPos);
+	void SetTargetReticuleTexturePos(const Math::Vector2d &texturePos);
+	void SetLatLongFromTexturePos(const Math::Vector2d &texturePos);
 
 	bool ParseLayout(const IniSection &section);
 	void ParseLocation(const IniSection &section);

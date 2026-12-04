@@ -35,10 +35,10 @@ DrivingScreenBlip::DrivingScreenBlip(const DrivingScreen::PathData &pathData) : 
 	GetComponent<RectTransform>()->SetAnchor(0.0f, 1.0f);
 }
 
-void DrivingScreenBlip::AddPathNode(const std::string &nodeName) {
+void DrivingScreenBlip::AddPathNode(const Common::String &nodeName) {
 	// Find node with this name and add it to path.
 	for (auto &node : mPathData.nodes) {
-		if (StringUtil::EqualsIgnoreCase(node.name, nodeName)) {
+		if (node.name.equalsIgnoreCase(nodeName)) {
 			mPath.push_back(&node);
 
 			// If this was the very first node added to the path, make sure blip is positioned there.
@@ -62,9 +62,9 @@ void DrivingScreenBlip::ClearPath() {
 	mFollowBlip = nullptr;
 }
 
-void DrivingScreenBlip::SkipToPathNode(const std::string &nodeName) {
+void DrivingScreenBlip::SkipToPathNode(const Common::String &nodeName) {
 	for (size_t i = 0; i < mPath.size(); ++i) {
-		if (StringUtil::EqualsIgnoreCase(mPath[i]->name, nodeName)) {
+		if (mPath[i]->name.equalsIgnoreCase(nodeName)) {
 			mPathIndex = i;
 			SetMapPosition(mPath[i]->point);
 
@@ -75,28 +75,28 @@ void DrivingScreenBlip::SkipToPathNode(const std::string &nodeName) {
 	}
 }
 
-void DrivingScreenBlip::SetMapScale(const Vector2 &mapScale) {
+void DrivingScreenBlip::SetMapScale(const Math::Vector2d &mapScale) {
 	mMapScale = mapScale;
 
 	// Scale up the blip so it stays the same relative size when the map is larger.
-	mImage->GetRectTransform()->SetScale(mapScale);
+	mImage->GetRectTransform()->SetScale(mapScale.toVector3d());
 }
 
-void DrivingScreenBlip::SetMapPosition(const std::string &nodeName) {
+void DrivingScreenBlip::SetMapPosition(const Common::String &nodeName) {
 	// Find node with this name and add it to path.
 	for (auto &node : mPathData.nodes) {
-		if (StringUtil::EqualsIgnoreCase(node.name, nodeName)) {
+		if (node.name.equalsIgnoreCase(nodeName)) {
 			SetMapPosition(node.point);
 		}
 	}
 }
 
-void DrivingScreenBlip::SetMapPosition(const Vector2 &position) {
+void DrivingScreenBlip::SetMapPosition(const Math::Vector2d &position) {
 	// Update follow point to be our current point. This causes follower to appear one point behind us on map.
 	mFollowPoint = mImage->GetRectTransform()->GetAnchoredPosition();
 
 	// Move to new point.
-	mImage->GetRectTransform()->SetAnchoredPosition(position.x * mMapScale.x, -position.y * mMapScale.y);
+	mImage->GetRectTransform()->SetAnchoredPosition(position.getX() * mMapScale.getX(), -position.getY() * mMapScale.getY());
 }
 
 void DrivingScreenBlip::OnUpdate(float deltaTime) {
@@ -127,7 +127,7 @@ void DrivingScreenBlip::UpdatePathing(float deltaTime) {
 	}
 
 	// We are at the end  of the path!
-	if (mPathIndex == mPath.size() - 1) {
+	if (mPathIndex == static_cast<int>(mPath.size()) - 1) {
 		// If looping, set path index to -1. The logic below detects this and loops the path correctly.
 		if (mLoopPath) {
 			mPathIndex = -1;
@@ -178,7 +178,7 @@ void DrivingScreenBlip::UpdatePathing(float deltaTime) {
 		} else // On a connection's segment.
 		{
 			++mConnectionIndex;
-			if (mConnectionIndex < mConnection->segment->points.size()) {
+			if (mConnectionIndex < static_cast<int>(mConnection->segment->points.size())) {
 				// Move to the next point on the connection's segment.
 				SetMapPosition(mConnection->GetPoint(mConnectionIndex));
 			} else {

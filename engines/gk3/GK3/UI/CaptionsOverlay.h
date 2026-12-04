@@ -30,7 +30,7 @@
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 
-#include <vector>
+#include "common/array.h"
 
 #include "gk3/Engine/Util/StringUtil.h"
 
@@ -47,7 +47,7 @@ public:
 
 	CaptionsOverlay();
 
-	void AddCaption(const std::string &caption, const std::string &speaker);
+	void AddCaption(const Common::String &caption, const Common::String &speaker);
 	void AdvanceCaption(float delay);
 
 	void HideAll();
@@ -56,12 +56,9 @@ protected:
 	void OnUpdate(float deltaTime);
 
 private:
-	// Are captions enabled? This is an int b/c we need to represent more than 2 values (not loaded, disabled, enabled).
-	static int sCaptionsEnabled;
-
 	// Mapping from speaker NOUN to font.
 	// Used to decide which font to use depending on who is speaking.
-	std::string_map_ci<Font *> mSpeakerToFont;
+	string_map_ci<Font *> mSpeakerToFont;
 
 	// A default font to use as a fallback.
 	Font *mDefaultFont = nullptr;
@@ -75,10 +72,10 @@ private:
 	};
 
 	// Captions that were created, but are now available for reuse.
-	std::vector<Caption> mFreeCaptions;
+	Common::Array<Caption> mFreeCaptions;
 
 	// Captions that are actively showing.
-	std::vector<Caption> mActiveCaptions;
+	Common::Array<Caption> mActiveCaptions;
 
 	// When the game tells us that the oldest caption should be hidden, it can also specify a short delay.
 	float mAdvanceTimer = 0.0f;

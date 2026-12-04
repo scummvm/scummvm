@@ -30,7 +30,7 @@
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 
-#include <functional>
+#include "gk3/Engine/Util/Function.h"
 
 #include "gk3/GK3/Layers/LayerManager.h"
 #include "gk3/Engine/Input/WaitForNoInput.h"
@@ -46,7 +46,7 @@ class TimeblockScreen : public Actor {
 public:
 	TimeblockScreen();
 
-	void Show(const Timeblock &timeblock, float timer, bool loadingSave, const std::function<void()> &callback);
+	void Show(const Timeblock &timeblock, float timer, bool loadingSave, const Function<void()> &callback);
 	void Hide();
 
 protected:
@@ -74,7 +74,7 @@ private:
 	float mScreenTimer = 0.0f;
 
 	// A callback to execute when the screen is done showing.
-	std::function<void()> mCallback;
+	Function<void()> mCallback;
 
 	// Helper for dealing with shortcut keys correctly.
 	WaitForNoInput mWaitForNoInput;

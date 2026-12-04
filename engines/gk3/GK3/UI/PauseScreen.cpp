@@ -43,7 +43,7 @@ PauseScreen::PauseScreen() : Actor("PauseScreen", TransformType::RectTransform),
 
 	// Create background image.
 	UIImage *background = UI::CreateWidgetActor<UIImage>("Paused", this);
-	background->SetTexture(gAssetManager.LoadAsset<Texture>("PAUSED.BMP"), true);
+	background->SetTexture(gAssetManager->LoadAsset<Texture>("PAUSED.BMP"), true);
 
 	// Hide by default.
 	SetActive(false);
@@ -51,7 +51,7 @@ PauseScreen::PauseScreen() : Actor("PauseScreen", TransformType::RectTransform),
 
 void PauseScreen::Show() {
 	// Push layer onto stack.
-	gLayerManager.PushLayer(&mLayer);
+	gLayerManager->PushLayer(&mLayer);
 	SetActive(true);
 
 	mInputDelayTimer = 0.1f;
@@ -59,7 +59,7 @@ void PauseScreen::Show() {
 
 void PauseScreen::Hide() {
 	// Pop layer off stack.
-	gLayerManager.PopLayer(&mLayer);
+	gLayerManager->PopLayer(&mLayer);
 	SetActive(false);
 }
 
@@ -73,7 +73,7 @@ void PauseScreen::OnUpdate(float deltaTime) {
 	}
 
 	// As far as I know, the only way to close the pause screen is to hit the "P" key.
-	if (gInputManager.IsKeyLeadingEdge(SDL_SCANCODE_P)) {
+	if (gInputManager->IsKeyLeadingEdge(Common::KEYCODE_p)) {
 		Hide();
 	}
 }

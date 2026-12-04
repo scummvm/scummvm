@@ -30,12 +30,12 @@
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 
-#include <string>
-#include <vector>
+#include "common/str.h"
+#include "common/array.h"
 
 #include "gk3/Engine/Rendering/Color32.h"
 #include "gk3/Engine/Util/StringUtil.h"
-#include "Vector2.h"
+#include "math/vector2d.h"
 
 namespace GK3 {
 
@@ -52,10 +52,10 @@ public:
 	// This data is primarily used for positioning blips and having them follow paths.
 	struct PathData {
 		struct Segment {
-			std::string name;
-			std::vector<Vector2> points;
+			Common::String name;
+			Common::Array<Math::Vector2d> points;
 		};
-		std::vector<Segment> segments;
+		Common::Array<Segment> segments;
 
 		struct Node;
 		struct Connection {
@@ -63,17 +63,17 @@ public:
 			Segment *segment = nullptr;
 			bool forward = true;
 
-			Vector2 GetPoint(int index) const {
+			Math::Vector2d GetPoint(int index) const {
 				return forward ? segment->points[index] : segment->points[segment->points.size() - 1 - index];
 			}
 		};
 
 		struct Node {
-			std::string name;
-			Vector2 point;
-			std::vector<Connection> connections;
+			Common::String name;
+			Math::Vector2d point;
+			Common::Array<Connection> connections;
 		};
-		std::vector<Node> nodes;
+		Common::Array<Node> nodes;
 	};
 
 	enum class FollowMode {
@@ -94,7 +94,7 @@ public:
 
 	bool FollowingSomeone() const { return mFollowMode != FollowMode::None; }
 
-	void FlashLocation(const std::string &locationCode);
+	void FlashLocation(const Common::String &locationCode);
 
 protected:
 	void OnUpdate(float deltaTime) override;
@@ -116,7 +116,7 @@ private:
 		Texture *hoverTexture = nullptr;
 		UIButton *button = nullptr;
 	};
-	std::string_map_ci<LocationButton> mLocationButtons;
+	string_map_ci<LocationButton> mLocationButtons;
 
 	// Texture used to represent a "blip" on the map.
 	// Can't seem to find this in the game's assets, but we can make our own pretty easily.
@@ -126,17 +126,17 @@ private:
 	PathData mPathData;
 
 	// Blips that exist on the map.
-	std::vector<DrivingScreenBlip *> mBlips;
+	Common::Array<DrivingScreenBlip *> mBlips;
 
 	// If we're following someone, this will be set appropriately.
 	FollowMode mFollowMode = FollowMode::None;
 
 	// The location code for the place we are driving from.
-	std::string mDrivingFromLocation;
+	Common::String mDrivingFromLocation;
 
 	// State tracking for "flashing" locations (for the hint system).
 	// Basically, keep a list of flashing locations, use timer/counter/bool to track whether flash is on/off.
-	std::vector<LocationButton *> mFlashingButtons;
+	Common::Array<LocationButton *> mFlashingButtons;
 	float mFlashTimer = 0.0f;
 	int mFlashCounter = 0;
 	bool mFlashActive = false;
@@ -156,16 +156,16 @@ private:
 	const int kEgoIndex = 2;
 
 	void SetLocationButtonsInteractive(bool interactive);
-	void ExitToLocation(const std::string &locationCode);
+	void ExitToLocation(const Common::String &locationCode);
 
-	void AddLocation(const std::string &locationCode, const std::string &buttonId, const Vector2 &buttonPos);
+	void AddLocation(const Common::String &locationCode, const Common::String &buttonId, const Math::Vector2d &buttonPos);
 	void LoadPaths();
 
 	DrivingScreenBlip *CreateBlip();
 	void PlaceBlips(FollowMode followMode);
 	void OnFollowDone();
 
-	void OnLocationButtonPressed(const std::string &locationCode);
+	void OnLocationButtonPressed(const Common::String &locationCode);
 
 	void RefreshUIScaling();
 };

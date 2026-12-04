@@ -33,6 +33,7 @@
 #include "gk3/GK3/Layers/LayerManager.h"
 #include "gk3/Engine/ObjectModel/RectTransform.h" // AnchorPreset
 #include "gk3/Engine/Util/StringUtil.h"
+#include "math/vector2d.h"
 
 namespace GK3 {
 
@@ -44,7 +45,7 @@ class FingerprintScreen : public Actor {
 public:
 	FingerprintScreen();
 
-	void Show(const std::string &nounName);
+	void Show(const Common::String &nounName);
 	void Hide();
 	bool IsShowing() const;
 
@@ -77,48 +78,48 @@ private:
 	// Represents one object that can be dusted for prints.
 	struct FingerprintObject {
 		// Texture corresponding to this object. Shows in right side of fingerprint UI.
-		std::string textureName;
+		Common::String textureName;
 
 		// Position for the object texture in the right panel.
 		AnchorPreset anchor = AnchorPreset::Left;
-		Vector2 anchoredPosition;
+		Math::Vector2d anchoredPosition;
 
 		// Each object that can be dusted will have zero or more fingerprints to discover.
 		// This is the list of each fingerprint instance on the object.
 		struct Fingerprint {
 			// The name of the texture that corresponds to this fingerprint.
-			std::string textureName;
+			Common::String textureName;
 
 			// The position of the fingerprint on the object, from the bottom-left corner of the UI panel.
-			Vector2 position;
+			Math::Vector2d position;
 
 			// The name of the inventory item granted upon collecting this print.
-			std::string invItemName;
+			Common::String invItemName;
 
 			// A score name to trigger when collecting this print.
-			std::string scoreName;
+			Common::String scoreName;
 
 			// A flag to set upon collecting this print.
 			// Rarely, Grace uses a different flag than Gabe. If not set, she uses the regular one.
-			std::string flagName;
-			std::string flagNameGrace;
+			Common::String flagName;
+			Common::String flagNameGrace;
 
 			// Dialogue that plays when uncovering and collecting this print.
-			std::string uncoverPrintLicensePlate;
+			Common::String uncoverPrintLicensePlate;
 
 			// In some cases, a fingerprint has more complex logic.
-			std::function<void()> onCollectCustomLogicFunc = nullptr;
+			Function<void()> onCollectCustomLogicFunc = nullptr;
 		};
-		std::vector<Fingerprint> fingerprints;
+		Common::Array<Fingerprint> fingerprints;
 
 		// Dialogue that plays if you dust the object and find no prints.
-		std::string noPrintLicensePlate;
+		Common::String noPrintLicensePlate;
 
 		// Dialogue to play when collecting each print.
 		// These are separate from the Fingerprint struct because these are played *in order* regardless of which FP you collect first/middle/last/etc.
-		std::vector<std::string> collectPrintLicensePlates;
+		Common::Array<Common::String> collectPrintLicensePlates;
 	};
-	std::string_map_ci<FingerprintObject> mObjects;
+	string_map_ci<FingerprintObject> mObjects;
 
 	// The object being actively dusted.
 	FingerprintObject *mActiveObject = nullptr;

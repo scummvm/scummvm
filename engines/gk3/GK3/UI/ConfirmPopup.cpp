@@ -56,10 +56,10 @@ ConfirmPopup::ConfirmPopup() : Actor("ConfirmPopup", TransformType::RectTransfor
 	Texture *noButtonDownTexture = nullptr;
 	Texture *noButtonHoverTexture = nullptr;
 	UINineSliceParams boxParams;
-	Vector2 textOffset;
-	Vector2 minSize;
+	Math::Vector2d textOffset;
+	Math::Vector2d minSize;
 	{
-		TextAsset *textFile = gAssetManager.LoadAsset<TextAsset>("MSGBOX.TXT", AssetScope::Manual);
+		TextAsset *textFile = gAssetManager->LoadAsset<TextAsset>("MSGBOX.TXT", AssetScope::Manual);
 
 		// Pass that along to INI parser, since it is plain text and in INI format.
 		IniReader parser(textFile->GetText(), textFile->GetTextLength());
@@ -72,42 +72,42 @@ ConfirmPopup::ConfirmPopup() : Actor("ConfirmPopup", TransformType::RectTransfor
 					continue;
 				}
 
-				if (StringUtil::EqualsIgnoreCase(entry.key, "Font")) {
-					font = gAssetManager.LoadAsset<Font>(entry.value);
-				} else if (StringUtil::EqualsIgnoreCase(entry.key, "yesSpriteUp")) {
-					yesButtonUpTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-				} else if (StringUtil::EqualsIgnoreCase(entry.key, "yesSpriteDown")) {
-					yesButtonDownTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-				} else if (StringUtil::EqualsIgnoreCase(entry.key, "yesSpriteHov")) {
-					yesButtonHoverTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-				} else if (StringUtil::EqualsIgnoreCase(entry.key, "noSpriteUp")) {
-					noButtonUpTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-				} else if (StringUtil::EqualsIgnoreCase(entry.key, "noSpriteDown")) {
-					noButtonDownTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-				} else if (StringUtil::EqualsIgnoreCase(entry.key, "noSpriteHov")) {
-					noButtonHoverTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-				} else if (StringUtil::EqualsIgnoreCase(entry.key, "ulCornerSprite")) {
-					boxParams.topLeftTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-				} else if (StringUtil::EqualsIgnoreCase(entry.key, "urCornerSprite")) {
-					boxParams.topRightTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-				} else if (StringUtil::EqualsIgnoreCase(entry.key, "llCornerSprite")) {
-					boxParams.bottomLeftTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-				} else if (StringUtil::EqualsIgnoreCase(entry.key, "lrCornerSprite")) {
-					boxParams.bottomRightTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-				} else if (StringUtil::EqualsIgnoreCase(entry.key, "vertSprite")) {
-					boxParams.leftTexture = boxParams.rightTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-				} else if (StringUtil::EqualsIgnoreCase(entry.key, "horizSprite")) {
-					boxParams.topTexture = boxParams.bottomTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-				} else if (StringUtil::EqualsIgnoreCase(entry.key, "backgroundColor")) {
-					Vector3 colorAsVec = entry.GetValueAsVector3();
-					Color32 color(static_cast<int>(colorAsVec.x), colorAsVec.y, colorAsVec.z);
+				if (entry.key.equalsIgnoreCase("Font")) {
+					font = gAssetManager->LoadAsset<Font>(entry.value);
+				} else if (entry.key.equalsIgnoreCase("yesSpriteUp")) {
+					yesButtonUpTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+				} else if (entry.key.equalsIgnoreCase("yesSpriteDown")) {
+					yesButtonDownTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+				} else if (entry.key.equalsIgnoreCase("yesSpriteHov")) {
+					yesButtonHoverTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+				} else if (entry.key.equalsIgnoreCase("noSpriteUp")) {
+					noButtonUpTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+				} else if (entry.key.equalsIgnoreCase("noSpriteDown")) {
+					noButtonDownTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+				} else if (entry.key.equalsIgnoreCase("noSpriteHov")) {
+					noButtonHoverTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+				} else if (entry.key.equalsIgnoreCase("ulCornerSprite")) {
+					boxParams.topLeftTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+				} else if (entry.key.equalsIgnoreCase("urCornerSprite")) {
+					boxParams.topRightTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+				} else if (entry.key.equalsIgnoreCase("llCornerSprite")) {
+					boxParams.bottomLeftTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+				} else if (entry.key.equalsIgnoreCase("lrCornerSprite")) {
+					boxParams.bottomRightTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+				} else if (entry.key.equalsIgnoreCase("vertSprite")) {
+					boxParams.leftTexture = boxParams.rightTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+				} else if (entry.key.equalsIgnoreCase("horizSprite")) {
+					boxParams.topTexture = boxParams.bottomTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+				} else if (entry.key.equalsIgnoreCase("backgroundColor")) {
+					Math::Vector3d colorAsVec = entry.GetValueAsVector3();
+					Color32 color(static_cast<int>(colorAsVec.x()), colorAsVec.y(), colorAsVec.z());
 					boxParams.centerColor = color;
-				} else if (StringUtil::EqualsIgnoreCase(entry.key, "minSize")) {
+				} else if (entry.key.equalsIgnoreCase("minSize")) {
 					minSize = entry.GetValueAsVector2();
-				} else if (StringUtil::EqualsIgnoreCase(entry.key, "textOffset")) {
+				} else if (entry.key.equalsIgnoreCase("textOffset")) {
 					textOffset = entry.GetValueAsVector2();
-					mTextOffsetY = textOffset.y;
-					textOffset.y *= -1; // because the coordinate system is flipped
+					mTextOffsetY = textOffset.getY();
+					textOffset.setY(textOffset.getY() * -1); // because the coordinate system is flipped
 				}
 			}
 		}
@@ -130,7 +130,7 @@ ConfirmPopup::ConfirmPopup() : Actor("ConfirmPopup", TransformType::RectTransfor
 	label->SetHorizonalAlignment(HorizontalAlignment::Left);
 	label->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 	label->GetRectTransform()->SetAnchoredPosition(textOffset);
-	label->GetRectTransform()->SetSizeDeltaX(minSize.x - (textOffset.x * 2.0f));
+	label->GetRectTransform()->SetSizeDeltaX(minSize.getX() - (textOffset.getX() * 2.0f));
 	mMessageLabel = label;
 
 	// Create "yes" button.
@@ -159,7 +159,7 @@ ConfirmPopup::ConfirmPopup() : Actor("ConfirmPopup", TransformType::RectTransfor
 	SetActive(false);
 }
 
-void ConfirmPopup::Show(const std::string &message, const std::function<void(bool)> &callback) {
+void ConfirmPopup::Show(const Common::String &message, const Function<void(bool)> &callback) {
 	// Assuming this has been localized before being passed in.
 	mMessageLabel->SetText(message);
 
@@ -174,22 +174,22 @@ void ConfirmPopup::Show(const std::string &message, const std::function<void(boo
 	mPopupTransform->SetSizeDeltaY(boxHeight);
 
 	// Push layer onto stack.
-	gLayerManager.PushLayer(&mLayer);
+	gLayerManager->PushLayer(&mLayer);
 	SetActive(true);
 }
 
 void ConfirmPopup::Hide() {
 	// Pop layer off stack.
-	gLayerManager.PopLayer(&mLayer);
+	gLayerManager->PopLayer(&mLayer);
 	SetActive(false);
 }
 
 void ConfirmPopup::OnUpdate(float deltaTime) {
 	// Keyboard shortcuts for yes/no buttons.
 	// NOTE: original game actually doesn't have keyboard shortcuts on this popup. But feels like a good thing to have?
-	if (gInputManager.IsKeyLeadingEdge(SDL_SCANCODE_RETURN)) {
+	if (gInputManager->IsKeyLeadingEdge(Common::KEYCODE_RETURN)) {
 		mYesButton->AnimatePress();
-	} else if (gInputManager.IsKeyLeadingEdge(SDL_SCANCODE_ESCAPE)) {
+	} else if (gInputManager->IsKeyLeadingEdge(Common::KEYCODE_ESCAPE)) {
 		mNoButton->AnimatePress();
 	}
 }

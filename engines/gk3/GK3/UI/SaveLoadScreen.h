@@ -81,7 +81,7 @@ private:
 		UILabel *dayTimeLabel = nullptr;
 		UILabel *scoreLabel = nullptr;
 	};
-	std::vector<SaveListEntry> mListEntries;
+	Common::Array<SaveListEntry> mListEntries;
 
 	// The save index that is currently chosen/active.
 	int mSaveIndex = -1;

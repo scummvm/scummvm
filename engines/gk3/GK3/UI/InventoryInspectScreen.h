@@ -40,7 +40,7 @@ class InventoryInspectScreen : public Actor {
 public:
 	InventoryInspectScreen();
 
-	void Show(const std::string &itemName);
+	void Show(const Common::String &itemName);
 	void Hide();
 	bool IsShowing() const;
 
@@ -62,7 +62,7 @@ private:
 	UIButton *mCloseupImage = nullptr;
 
 	// The name of the item currently being inspected.
-	std::string mInspectItemName;
+	Common::String mInspectItemName;
 
 	// If true, we are inspecting an item that is in our inventory.
 	bool mInspectingItemFromInventory = true;
@@ -73,7 +73,7 @@ private:
 	// For LSR, keep track of what page we're on.
 	int mLSRPage = 1;
 
-	void OnClicked(const std::string &noun);
+	void OnClicked(const Common::String &noun);
 
 	bool IsDemoIntro() const;
 	bool IsLSR() const;

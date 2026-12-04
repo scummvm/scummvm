@@ -30,12 +30,12 @@
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 
-#include <string>
-#include <vector>
+#include "common/str.h"
+#include "common/array.h"
 
 #include "gk3/GK3/Layers/LayerManager.h"
 #include "gk3/Engine/Util/StringUtil.h"
-#include "Vector2.h"
+#include "math/vector2d.h"
 
 namespace GK3 {
 
@@ -71,9 +71,9 @@ private:
 
 	// This screen recycles three different types of labels/images to create each page.
 	// Created instances of each type are stored in these lists.
-	std::vector<UILabel *> mKeyLabels;
-	std::vector<UILabel *> mUseLabels;
-	std::vector<UIImage *> mImages;
+	Common::Array<UILabel *> mKeyLabels;
+	Common::Array<UILabel *> mUseLabels;
+	Common::Array<UIImage *> mImages;
 
 	// Fonts used for key/use labels respectively.
 	Font *mKeyFont = nullptr;
@@ -83,38 +83,38 @@ private:
 	// Essentially a data-driven way to display a bunch of text/images.
 	struct Section {
 		// Position on containing page.
-		Vector2 position;
+		Math::Vector2d position;
 
 		// Width (controls text wrapping for key code and use text).
 		float width = 0.0f;
 
 		// An action identifier (e.g. "Inventory" that maps to a specific key on the keyboard).
-		std::string actionId;
+		Common::String actionId;
 
 		// Instruction text explaining what an action does.
-		std::string useText;
+		Common::String useText;
 
 		// Alternatively, a texture might be displayed instead of text.
 		Texture *texture = nullptr;
 	};
 	struct Page {
 		// The page size.
-		Vector2 size;
+		Math::Vector2d size;
 
 		// The page title.
-		std::string title;
+		Common::String title;
 
 		// Positions for next/prev/exit buttons.
-		Vector2 nextButtonPosition;
-		Vector2 prevButtonPosition;
-		Vector2 exitButtonPosition;
+		Math::Vector2d nextButtonPosition;
+		Math::Vector2d prevButtonPosition;
+		Math::Vector2d exitButtonPosition;
 
 		// The sections that make up the page.
-		std::string_map_ci<Section> sections;
+		string_map_ci<Section> sections;
 	};
 
 	// The pages, in order.
-	std::vector<Page> mPages;
+	Common::Array<Page> mPages;
 
 	// The page current being shown.
 	int mPageIndex = 0;
@@ -123,7 +123,7 @@ private:
 	void PreviousPage();
 	void NextPage();
 
-	std::string ActionIdToKey(const std::string &actionId);
+	Common::String ActionIdToKey(const Common::String &actionId);
 };
 
 } // namespace GK3

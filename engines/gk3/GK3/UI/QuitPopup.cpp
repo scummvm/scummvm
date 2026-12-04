@@ -47,15 +47,15 @@ QuitPopup::QuitPopup() : Actor("QuitPopup", TransformType::RectTransform),
 
 	// Create background image.
 	UIImage *popupBackground = UI::CreateWidgetActor<UIImage>("Background", this);
-	popupBackground->SetTexture(gAssetManager.LoadAsset<Texture>("QUITGAME.BMP"), true);
+	popupBackground->SetTexture(gAssetManager->LoadAsset<Texture>("QUITGAME.BMP"), true);
 
 	// Create "yes" button.
 	mYesButton = UI::CreateWidgetActor<UIButton>("YesButton", popupBackground);
 	mYesButton->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 	mYesButton->GetRectTransform()->SetAnchoredPosition(261.0f, 59.0f);
-	mYesButton->SetUpTexture(gAssetManager.LoadAsset<Texture>("QG_YES_U.BMP"));
-	mYesButton->SetHoverTexture(gAssetManager.LoadAsset<Texture>("QG_YES_H.BMP"));
-	mYesButton->SetDownTexture(gAssetManager.LoadAsset<Texture>("QG_YES_D.BMP"));
+	mYesButton->SetUpTexture(gAssetManager->LoadAsset<Texture>("QG_YES_U.BMP"));
+	mYesButton->SetHoverTexture(gAssetManager->LoadAsset<Texture>("QG_YES_H.BMP"));
+	mYesButton->SetDownTexture(gAssetManager->LoadAsset<Texture>("QG_YES_D.BMP"));
 	mYesButton->SetPressCallback([](UIButton *button) {
 		GEngine::Instance()->Quit();
 		// No SFX for this button press, since the game is quitting.
@@ -65,12 +65,12 @@ QuitPopup::QuitPopup() : Actor("QuitPopup", TransformType::RectTransform),
 	mNoButton = UI::CreateWidgetActor<UIButton>("NoButton", popupBackground);
 	mNoButton->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 	mNoButton->GetRectTransform()->SetAnchoredPosition(418.0f, 59.0f);
-	mNoButton->SetUpTexture(gAssetManager.LoadAsset<Texture>("QG_NO_U.BMP"));
-	mNoButton->SetHoverTexture(gAssetManager.LoadAsset<Texture>("QG_NO_H.BMP"));
-	mNoButton->SetDownTexture(gAssetManager.LoadAsset<Texture>("QG_NO_D.BMP"));
+	mNoButton->SetUpTexture(gAssetManager->LoadAsset<Texture>("QG_NO_U.BMP"));
+	mNoButton->SetHoverTexture(gAssetManager->LoadAsset<Texture>("QG_NO_H.BMP"));
+	mNoButton->SetDownTexture(gAssetManager->LoadAsset<Texture>("QG_NO_D.BMP"));
 	mNoButton->SetPressCallback([this](UIButton *button) {
 		Hide();
-		gAudioManager.PlaySFX(gAssetManager.LoadAsset<Audio>("SIDBUTN-1.WAV"));
+		gAudioManager->PlaySFX(gAssetManager->LoadAsset<Audio>("SIDBUTN-1.WAV"));
 	});
 
 	// Hide by default.
@@ -79,7 +79,7 @@ QuitPopup::QuitPopup() : Actor("QuitPopup", TransformType::RectTransform),
 
 void QuitPopup::Show() {
 	// Push layer onto stack.
-	gLayerManager.PushLayer(&mLayer);
+	gLayerManager->PushLayer(&mLayer);
 	SetActive(true);
 
 	// If this appears during a non-interactive part of the game, force interactivity.
@@ -89,7 +89,7 @@ void QuitPopup::Show() {
 
 void QuitPopup::Hide() {
 	// Pop layer off stack.
-	gLayerManager.PopLayer(&mLayer);
+	gLayerManager->PopLayer(&mLayer);
 	SetActive(false);
 
 	// Clear interact during actions flag.
@@ -98,9 +98,9 @@ void QuitPopup::Hide() {
 
 void QuitPopup::OnUpdate(float deltaTime) {
 	// Keyboard shortcuts for yes/no buttons.
-	if (gInputManager.IsKeyLeadingEdge(SDL_SCANCODE_RETURN)) {
+	if (gInputManager->IsKeyLeadingEdge(Common::KEYCODE_RETURN)) {
 		mYesButton->AnimatePress();
-	} else if (gInputManager.IsKeyLeadingEdge(SDL_SCANCODE_ESCAPE)) {
+	} else if (gInputManager->IsKeyLeadingEdge(Common::KEYCODE_ESCAPE)) {
 		mNoButton->AnimatePress();
 	}
 }

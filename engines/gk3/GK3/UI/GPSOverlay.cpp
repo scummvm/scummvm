@@ -40,17 +40,22 @@
 #include "gk3/Engine/UI/UILabel.h"
 #include "gk3/Engine/UI/UIUtil.h"
 #include "gk3/Engine/Rendering/Window.h"
+#include "gk3/Engine/Math/MathUtil.h"
 
 namespace GK3 {
 
 bool GPSOverlay::sShowing = false;
+
+/*static*/ void GPSOverlay::ResetState() {
+	sShowing = false;
+}
 
 GPSOverlay::GPSOverlay() : Actor("GPSOverlay", TransformType::RectTransform) {
 	// The data file GPS.TXT provides two important types of data:
 	// 1) The UI layout to use for different screen resolutions.
 	// 2) The mapping from world space to the GPS image and GPS coordinates for different locations in the game.
 	{
-		TextAsset *textAsset = gAssetManager.LoadAsset<TextAsset>("GPS.TXT", AssetScope::Manual);
+		TextAsset *textAsset = gAssetManager->LoadAsset<TextAsset>("GPS.TXT", AssetScope::Manual);
 		IniReader parser(textAsset->GetText(), textAsset->GetTextLength());
 		parser.SetMultipleKeyValuePairsPerLine(false);
 
@@ -104,7 +109,7 @@ GPSOverlay::GPSOverlay() : Actor("GPSOverlay", TransformType::RectTransform) {
 
 	// For testing, apply one of the layouts and set the target reticule to a default spot.
 	// ApplyLayout(1);
-	// SetTargetReticuleTexturePos(Vector2::One * 10.0f);
+	// SetTargetReticuleTexturePos(MathUtil::Vector2One() * 10.0f);
 
 	// Hide until shown.
 	SetActive(false);
@@ -115,13 +120,13 @@ void GPSOverlay::Show() {
 	sShowing = true;
 
 	// Figure out our current location.
-	std::string location = gLocationManager.GetLocation();
+	Common::String location = gLocationManager->GetLocation();
 	auto it = mLocations.find(location);
 	if (it != mLocations.end()) {
-		mCurrentLocation = &it->second;
+		mCurrentLocation = &it->_value;
 	} else if (!mLocations.empty()) {
 		// Fall back on the first one in the list.
-		mCurrentLocation = &mLocations.begin()->second;
+		mCurrentLocation = &mLocations.begin()->_value;
 	}
 
 	// Refresh layout based on screen resolution.
@@ -148,11 +153,11 @@ void GPSOverlay::Hide() {
 
 /*static*/ void GPSOverlay::OnPersist(PersistState &ps) {
 	// Save whether GPS is showing or not.
-	ps.Xfer(PERSIST_VAR(sShowing));
+	ps.Xfer(sShowing);
 
 	// If loading, and GPS should be showing, make sure it is shown.
-	if (ps.IsLoading() && sShowing) {
-		gGK3UI.ShowGPSOverlay();
+	if (ps.isLoading() && sShowing) {
+		gGK3UI->ShowGPSOverlay();
 	}
 }
 
@@ -174,7 +179,7 @@ void GPSOverlay::OnUpdate(float deltaTime) {
 	// Handle updating the GPS target reticule as Ego moves around the scene.
 	if (mCurrentLocation != nullptr) {
 		// Calculate ego's position in GPS texture space.
-		Vector2 egoTexturePos = WorldPosToGPSTexturePos(gSceneManager.GetScene()->GetEgo()->GetPosition());
+		Math::Vector2d egoTexturePos = WorldPosToGPSTexturePos(gSceneManager->GetScene()->GetEgo()->GetPosition());
 
 		// Position reticule at ego's texture position.
 		// Also set latitude/longitude equal to ego's position.
@@ -199,17 +204,17 @@ void GPSOverlay::SetPoweredOnUIVisible(bool visible) {
 	mPowerButton->SetCanInteract(visible);
 }
 
-Vector2 GPSOverlay::WorldPosToGPSTexturePos(const Vector3 &worldPos) {
+Math::Vector2d GPSOverlay::WorldPosToGPSTexturePos(const Math::Vector3d &worldPos) {
 	const float mapWidth = mLayouts[mLayoutIndex].mapWidth;
 
 	// We can calculate which pixel, from the top-left corner of the map image, represents the world origin.
-	Vector2 worldOriginInMapPixels = mCurrentLocation->worldOriginPixelPercent * mapWidth;
-	worldOriginInMapPixels.x = Math::RoundToInt(worldOriginInMapPixels.x);
-	worldOriginInMapPixels.y = Math::RoundToInt(worldOriginInMapPixels.y);
+	Math::Vector2d worldOriginInMapPixels = mCurrentLocation->worldOriginPixelPercent * mapWidth;
+	worldOriginInMapPixels.setX(static_cast<int>(roundf(worldOriginInMapPixels.getX())));
+	worldOriginInMapPixels.setY(static_cast<int>(roundf(worldOriginInMapPixels.getY())));
 
 	// Take the passed in world pos and flatten it to 2D using just the x/z values.
 	// The z-component must also be negated to properly match the expected directions in texture space.
-	Vector2 originToPosPixels(worldPos.x, -worldPos.z);
+	Math::Vector2d originToPosPixels(worldPos.x(), -worldPos.z());
 
 	// This value is in world units, so multiply it by a conversion factor (pixels per world unit) to get it in texture space.
 	const float kPixelsPerUnit = mapWidth / mCurrentLocation->worldWidth;
@@ -218,137 +223,138 @@ Vector2 GPSOverlay::WorldPosToGPSTexturePos(const Vector3 &worldPos) {
 	// In the simplest case, the +x axis in the world correlates to the +x axis on the image. And the +z axis in the world correlates to the +y axis on the image.
 	// But in some cases, that angle needs to be modified so the 3D world maps correctly to the 2D image.
 	float rotAngle = mCurrentLocation->xAxisAngle;
-	Vector2 rotatedOriginToPosPixels = Matrix3::MakeRotateZ(-rotAngle).TransformVector(originToPosPixels);
+	Math::Vector2d rotatedOriginToPosPixels = originToPosPixels;
+	rotatedOriginToPosPixels.rotateAround(Math::Vector2d(), Math::Angle::fromRadians(-rotAngle));
 
 	// Put it all together to calculate a texture pos for this world pos.
-	Vector2 result = (worldOriginInMapPixels + rotatedOriginToPosPixels);
-	result.x = static_cast<int>(result.x);
-	result.y = static_cast<int>(result.y);
+	Math::Vector2d result = (worldOriginInMapPixels + rotatedOriginToPosPixels);
+	result.setX(static_cast<int>(result.getX()));
+	result.setY(static_cast<int>(result.getY()));
 	return result;
 }
 
-void GPSOverlay::SetTargetReticuleTexturePos(const Vector2 &texturePos) {
+void GPSOverlay::SetTargetReticuleTexturePos(const Math::Vector2d &texturePos) {
 	// The reticule is positioned from the top-left corner of the map, NOT the top-left corner of the GPS image!
 	// There's a border that must be taken into account.
 	// Confusingly, this value also includes the pixels outside the GPS image (buffer to top-left edge of window) - subtract (2,2) to account for that.
-	Vector2 borderSizeInPixels = mLayouts[mLayoutIndex].cornerSize - Vector2(2.0f, 2.0f);
+	Math::Vector2d borderSizeInPixels = mLayouts[mLayoutIndex].cornerSize - Math::Vector2d(2.0f, 2.0f);
 
 	// Update passed in position to account for those border pixels.
-	Vector2 actualTexturePos = texturePos + borderSizeInPixels;
+	Math::Vector2d actualTexturePos = texturePos + borderSizeInPixels;
 
 	// The target square is positioned from top-left corner, but we want it to be *centered* on the passed in position.
 	// Subtract half the texture width to achieve that!
 	const float kTargetHalfWidth = mLayouts[mLayoutIndex].targetSquareWidth / 2.0f;
-	Vector2 targetSquarePos = actualTexturePos - Vector2(kTargetHalfWidth, kTargetHalfWidth);
+	Math::Vector2d targetSquarePos = actualTexturePos - Math::Vector2d(kTargetHalfWidth, kTargetHalfWidth);
 
 	// Set target square to desired position.
-	mTargetSquareImage->GetRectTransform()->SetAnchoredPosition(targetSquarePos.x, -targetSquarePos.y + 1); // "+1" because this image has an extra empty line of pixels at top
+	mTargetSquareImage->GetRectTransform()->SetAnchoredPosition(targetSquarePos.getX(), -targetSquarePos.getY() + 1); // "+1" because this image has an extra empty line of pixels at top
 
 	// Set vertical/horizontal lines to correct positions as well.
-	mVerticalLineImage->GetRectTransform()->SetAnchoredPosition(actualTexturePos.x - 1, -borderSizeInPixels.y);
-	mHorizontalLineImage->GetRectTransform()->SetAnchoredPosition(borderSizeInPixels.x, -actualTexturePos.y + 1);
+	mVerticalLineImage->GetRectTransform()->SetAnchoredPosition(actualTexturePos.getX() - 1, -borderSizeInPixels.getY());
+	mHorizontalLineImage->GetRectTransform()->SetAnchoredPosition(borderSizeInPixels.getX(), -actualTexturePos.getY() + 1);
 }
 
-void GPSOverlay::SetLatLongFromTexturePos(const Vector2 &texturePos) {
+void GPSOverlay::SetLatLongFromTexturePos(const Math::Vector2d &texturePos) {
 	// GENERAL NOTE: I don't feel incredibly confident that this math is correct. However, I think it's passable.
 	// The latitude and longitudes match pretty closely with the three instances you use the GPS in the original game.
 	// They aren't exact, but at least the values lead the player to the correct spots, and the values at the correct spots look very close to correct.
 
 	// Convert reference world position to texture space.
-	Vector2 refTexturePos = WorldPosToGPSTexturePos(mCurrentLocation->referenceWorldPosition);
+	Math::Vector2d refTexturePos = WorldPosToGPSTexturePos(mCurrentLocation->referenceWorldPosition);
 
 	// Get an offset vector from the reference texture pos to the passed in texture pos.
 	// This is how far away, in pixels, the passed in texture pos is from the reference latitude/longitude reading.
-	Vector2 refToTargetTextureOffset = texturePos - refTexturePos;
+	Math::Vector2d refToTargetTextureOffset = texturePos - refTexturePos;
 
 	// It's easier to calculate latitude/longitude values in world space. So, let's convert our offset to world space.
 	// The world width is supposedly in inches, but let's convert that to meters and get a "meters per pixel" value.
 	float metersPerPixel = (mCurrentLocation->worldWidth * 0.0254f) / mLayouts[mLayoutIndex].mapWidth;
 
 	// Convert offset to meters.
-	Vector2 refToTargetWorldOffset = refToTargetTextureOffset * metersPerPixel;
+	Math::Vector2d refToTargetWorldOffset = refToTargetTextureOffset * metersPerPixel;
 
 	// These values are from wikipedia - approximate latitude/longitude seconds per meter in the real world.
 	const float kMetersPerLatitudeSecond = 30.715f;
 	const float kMetersPerLongitudeSecond = 30.92f;
 
 	// Based on our offset, calculate how many latitude/longitude seconds that is.
-	Vector2 seconds = Vector2(refToTargetWorldOffset.x / kMetersPerLatitudeSecond,
-							  refToTargetWorldOffset.y / kMetersPerLongitudeSecond);
+	Math::Vector2d seconds = Math::Vector2d(refToTargetWorldOffset.getX() / kMetersPerLatitudeSecond,
+											refToTargetWorldOffset.getY() / kMetersPerLongitudeSecond);
 
 	// Convert any seconds over 60 into minutes.
-	int minutesX = seconds.x / 60;
-	int minutesY = seconds.y / 60;
-	seconds.x -= minutesX * 60.0f;
-	seconds.y -= minutesY * 60.0f;
+	int minutesX = seconds.getX() / 60;
+	int minutesY = seconds.getY() / 60;
+	seconds.setX(seconds.getX() - minutesX * 60.0f);
+	seconds.setY(seconds.getY() - minutesY * 60.0f);
 
 	// So the position is some offset from the reference. And we've calculated what that offset is in minutes/seconds.
 	// So, we can add that offset to the reference latitude and longitude to get the correct values.
 	CoordinateAxis latitude;
 	latitude.degree = mCurrentLocation->referenceLatitude.degree;
 	latitude.minute = mCurrentLocation->referenceLatitude.minute + minutesY;
-	latitude.second = mCurrentLocation->referenceLatitude.second + seconds.y;
+	latitude.second = mCurrentLocation->referenceLatitude.second + seconds.getY();
 
 	CoordinateAxis longitude;
 	longitude.degree = mCurrentLocation->referenceLongitude.degree;
 	longitude.minute = mCurrentLocation->referenceLongitude.minute + minutesX;
-	longitude.second = mCurrentLocation->referenceLongitude.second + seconds.x;
+	longitude.second = mCurrentLocation->referenceLongitude.second + seconds.getX();
 
 	// Format the text and display it on the GPS (whew)!
-	mLongitudeLabel->SetText(StringUtil::Format("%02d�%02d'%05.2f\"", longitude.degree, longitude.minute, longitude.second));
-	mLatitudeLabel->SetText(StringUtil::Format("%02d�%02d'%05.2f\"", latitude.degree, latitude.minute, latitude.second));
+	mLongitudeLabel->SetText(Common::String::format("%02d�%02d'%05.2f\"", longitude.degree, longitude.minute, longitude.second));
+	mLatitudeLabel->SetText(Common::String::format("%02d�%02d'%05.2f\"", latitude.degree, latitude.minute, latitude.second));
 }
 
 bool GPSOverlay::ParseLayout(const IniSection &section) {
-	if (StringUtil::EqualsIgnoreCase(section.name, "small") ||
-		StringUtil::EqualsIgnoreCase(section.name, "medium") ||
-		StringUtil::EqualsIgnoreCase(section.name, "large")) {
+	if (section.name.equalsIgnoreCase("small") ||
+		section.name.equalsIgnoreCase("medium") ||
+		section.name.equalsIgnoreCase("large")) {
 		// Figure out which layout we're parsing.
 		int index = 0;
-		if (StringUtil::EqualsIgnoreCase(section.name, "medium")) {
+		if (section.name.equalsIgnoreCase("medium")) {
 			index = 1;
-		} else if (StringUtil::EqualsIgnoreCase(section.name, "large")) {
+		} else if (section.name.equalsIgnoreCase("large")) {
 			index = 2;
 		}
 
 		Layout &uiSize = mLayouts[index];
 		for (const IniLine &line : section.lines) {
 			const IniKeyValue &entry = line.entries[0];
-			if (StringUtil::EqualsIgnoreCase(entry.key, "nameExt")) {
+			if (entry.key.equalsIgnoreCase("nameExt")) {
 				uiSize.textureSuffix = entry.value;
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "vLineFile")) {
-				uiSize.verticalLineTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "hLineFile")) {
-				uiSize.horizontalLineTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "targetFile")) {
-				uiSize.targetSquareTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "fontFile")) {
-				uiSize.font = gAssetManager.LoadAsset<Font>(entry.value);
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "cornerWidth")) {
-				uiSize.cornerSize.x = entry.GetValueAsFloat();
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "cornerHeight")) {
-				uiSize.cornerSize.y = entry.GetValueAsFloat();
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "mapWidth")) {
+			} else if (entry.key.equalsIgnoreCase("vLineFile")) {
+				uiSize.verticalLineTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+			} else if (entry.key.equalsIgnoreCase("hLineFile")) {
+				uiSize.horizontalLineTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+			} else if (entry.key.equalsIgnoreCase("targetFile")) {
+				uiSize.targetSquareTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+			} else if (entry.key.equalsIgnoreCase("fontFile")) {
+				uiSize.font = gAssetManager->LoadAsset<Font>(entry.value);
+			} else if (entry.key.equalsIgnoreCase("cornerWidth")) {
+				uiSize.cornerSize.setX(entry.GetValueAsFloat());
+			} else if (entry.key.equalsIgnoreCase("cornerHeight")) {
+				uiSize.cornerSize.setY(entry.GetValueAsFloat());
+			} else if (entry.key.equalsIgnoreCase("mapWidth")) {
 				uiSize.mapWidth = entry.GetValueAsFloat();
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "targetWidth")) {
+			} else if (entry.key.equalsIgnoreCase("targetWidth")) {
 				uiSize.targetSquareWidth = entry.GetValueAsFloat();
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "textStartWidth")) {
+			} else if (entry.key.equalsIgnoreCase("textStartWidth")) {
 				uiSize.textStartX = entry.GetValueAsFloat();
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "latHeight")) {
+			} else if (entry.key.equalsIgnoreCase("latHeight")) {
 				uiSize.latitudeStartY = -entry.GetValueAsFloat();
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "lngHeight")) {
+			} else if (entry.key.equalsIgnoreCase("lngHeight")) {
 				uiSize.longitudeStartY = -entry.GetValueAsFloat();
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "powerBtnPos")) {
+			} else if (entry.key.equalsIgnoreCase("powerBtnPos")) {
 				uiSize.powerButtonPos = entry.GetValueAsVector2();
-				uiSize.powerButtonPos.y *= -1.0f;
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "powerBtnUpSprite")) {
-				uiSize.powerButtonUpTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "powerBtnDownSprite")) {
-				uiSize.powerButtonDownTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "powerBtnHoverSprite")) {
-				uiSize.powerButtonHoverTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "powerBtnDisabledSprite")) {
-				uiSize.powerButtonDisabledTexture = gAssetManager.LoadAsset<Texture>(entry.value);
+				uiSize.powerButtonPos.setY(uiSize.powerButtonPos.getY() * -1.0f);
+			} else if (entry.key.equalsIgnoreCase("powerBtnUpSprite")) {
+				uiSize.powerButtonUpTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+			} else if (entry.key.equalsIgnoreCase("powerBtnDownSprite")) {
+				uiSize.powerButtonDownTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+			} else if (entry.key.equalsIgnoreCase("powerBtnHoverSprite")) {
+				uiSize.powerButtonHoverTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+			} else if (entry.key.equalsIgnoreCase("powerBtnDisabledSprite")) {
+				uiSize.powerButtonDisabledTexture = gAssetManager->LoadAsset<Texture>(entry.value);
 			}
 		}
 
@@ -369,31 +375,31 @@ void GPSOverlay::ParseLocation(const IniSection &section) {
 	LocationData &locationData = mLocations[section.name];
 	for (const IniLine &line : section.lines) {
 		const IniKeyValue &entry = line.entries[0];
-		if (StringUtil::EqualsIgnoreCase(entry.key, "name")) {
+		if (entry.key.equalsIgnoreCase("name")) {
 			locationData.mapTextureName = entry.value;
-		} else if (StringUtil::EqualsIgnoreCase(entry.key, "angXtoN")) {
-			locationData.xAxisAngle = Math::ToRadians(entry.GetValueAsFloat());
-		} else if (StringUtil::EqualsIgnoreCase(entry.key, "worldWidth")) {
+		} else if (entry.key.equalsIgnoreCase("angXtoN")) {
+			locationData.xAxisAngle = Math::deg2rad(entry.GetValueAsFloat());
+		} else if (entry.key.equalsIgnoreCase("worldWidth")) {
 			locationData.worldWidth = entry.GetValueAsFloat();
-		} else if (StringUtil::EqualsIgnoreCase(entry.key, "mapOriginXPct")) {
-			locationData.worldOriginPixelPercent.x = entry.GetValueAsFloat();
-		} else if (StringUtil::EqualsIgnoreCase(entry.key, "mapOriginYPct")) {
-			locationData.worldOriginPixelPercent.y = 1.0f - entry.GetValueAsFloat();
-		} else if (StringUtil::EqualsIgnoreCase(entry.key, "sigx")) {
-			locationData.referenceWorldPosition.x = entry.GetValueAsFloat();
-		} else if (StringUtil::EqualsIgnoreCase(entry.key, "sigz")) {
-			locationData.referenceWorldPosition.z = entry.GetValueAsFloat();
-		} else if (StringUtil::EqualsIgnoreCase(entry.key, "sigLatDeg")) {
+		} else if (entry.key.equalsIgnoreCase("mapOriginXPct")) {
+			locationData.worldOriginPixelPercent.setX(entry.GetValueAsFloat());
+		} else if (entry.key.equalsIgnoreCase("mapOriginYPct")) {
+			locationData.worldOriginPixelPercent.setY(1.0f - entry.GetValueAsFloat());
+		} else if (entry.key.equalsIgnoreCase("sigx")) {
+			locationData.referenceWorldPosition.x() = entry.GetValueAsFloat();
+		} else if (entry.key.equalsIgnoreCase("sigz")) {
+			locationData.referenceWorldPosition.z() = entry.GetValueAsFloat();
+		} else if (entry.key.equalsIgnoreCase("sigLatDeg")) {
 			locationData.referenceLatitude.degree = entry.GetValueAsInt();
-		} else if (StringUtil::EqualsIgnoreCase(entry.key, "sigLatMin")) {
+		} else if (entry.key.equalsIgnoreCase("sigLatMin")) {
 			locationData.referenceLatitude.minute = entry.GetValueAsInt();
-		} else if (StringUtil::EqualsIgnoreCase(entry.key, "sigLatSec")) {
+		} else if (entry.key.equalsIgnoreCase("sigLatSec")) {
 			locationData.referenceLatitude.second = entry.GetValueAsFloat();
-		} else if (StringUtil::EqualsIgnoreCase(entry.key, "sigLngDeg")) {
+		} else if (entry.key.equalsIgnoreCase("sigLngDeg")) {
 			locationData.referenceLongitude.degree = entry.GetValueAsInt();
-		} else if (StringUtil::EqualsIgnoreCase(entry.key, "sigLngMin")) {
+		} else if (entry.key.equalsIgnoreCase("sigLngMin")) {
 			locationData.referenceLongitude.minute = entry.GetValueAsInt();
-		} else if (StringUtil::EqualsIgnoreCase(entry.key, "sigLngSec")) {
+		} else if (entry.key.equalsIgnoreCase("sigLngSec")) {
 			locationData.referenceLongitude.second = entry.GetValueAsFloat();
 		}
 	}
@@ -403,7 +409,7 @@ void GPSOverlay::ApplyLayout(int index) {
 	mLayoutIndex = index;
 
 	if (mCurrentLocation != nullptr) {
-		mMapImage->SetTexture(gAssetManager.LoadAsset<Texture>(mCurrentLocation->mapTextureName + mLayouts[index].textureSuffix, AssetScope::Scene), true);
+		mMapImage->SetTexture(gAssetManager->LoadAsset<Texture>(mCurrentLocation->mapTextureName + mLayouts[index].textureSuffix, AssetScope::Scene), true);
 	}
 
 	mVerticalLineImage->SetTexture(mLayouts[index].verticalLineTexture, true);

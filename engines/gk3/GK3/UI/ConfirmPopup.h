@@ -30,7 +30,7 @@
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 
-#include <functional>
+#include "gk3/Engine/Util/Function.h"
 
 #include "gk3/GK3/Layers/LayerManager.h"
 
@@ -44,7 +44,7 @@ class ConfirmPopup : public Actor {
 public:
 	ConfirmPopup();
 
-	void Show(const std::string &message, const std::function<void(bool)> &callback);
+	void Show(const Common::String &message, const Function<void(bool)> &callback);
 	void Hide();
 
 protected:
@@ -67,7 +67,7 @@ private:
 	UIButton *mNoButton = nullptr;
 
 	// A callback to call when the user has pressed the yes/no buttons.
-	std::function<void(bool)> mCallback = nullptr;
+	Function<void(bool)> mCallback = nullptr;
 
 	void OnYesButtonPressed();
 	void OnNoButtonPressed();
