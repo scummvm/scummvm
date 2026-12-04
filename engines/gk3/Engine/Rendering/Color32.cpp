@@ -23,10 +23,11 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
+#include "gk3/Engine/Math/Interpolate.h"
 #include "gk3/Engine/Rendering/Color32.h"
 
 #include "gk3/Engine/Rendering/Color.h"
-#include "GMath.h"
+#include "gk3/Engine/Math/MathUtil.h"
 
 namespace GK3 {
 
@@ -45,25 +46,6 @@ Color32 Color32::Magenta(255, 0, 255, 255);
 Color32 Color32::Yellow(255, 255, 0, 255);
 
 Color32 Color32::Orange(255, 165, 0, 255);
-
-Color32::Color32(uint8_t r, uint8_t g, uint8_t b) : r(r), g(g), b(b) {
-}
-
-Color32::Color32(uint8_t r, uint8_t g, uint8_t b, uint8_t a) : r(r), g(g), b(b), a(a) {
-}
-
-Color32::Color32(int r, int g, int b) {
-	this->r = static_cast<uint8_t>(Math::Clamp(r, 0, 255));
-	this->g = static_cast<uint8_t>(Math::Clamp(g, 0, 255));
-	this->b = static_cast<uint8_t>(Math::Clamp(b, 0, 255));
-}
-
-Color32::Color32(int r, int g, int b, int a) {
-	this->r = static_cast<uint8_t>(Math::Clamp(r, 0, 255));
-	this->g = static_cast<uint8_t>(Math::Clamp(g, 0, 255));
-	this->b = static_cast<uint8_t>(Math::Clamp(b, 0, 255));
-	this->a = static_cast<uint8_t>(Math::Clamp(a, 0, 255));
-}
 
 Color32::Color32(const Color &other) : Color32(
 										   static_cast<int>(other.r * 255.0f),
@@ -89,10 +71,10 @@ Color32 Color32::operator+(const Color32 &other) const {
 }
 
 Color32 &Color32::operator+=(const Color32 &other) {
-	r = static_cast<uint8_t>(Math::Min(r + other.r, 255));
-	g = static_cast<uint8_t>(Math::Min(g + other.g, 255));
-	b = static_cast<uint8_t>(Math::Min(b + other.b, 255));
-	a = static_cast<uint8_t>(Math::Min(a + other.a, 255));
+	r = static_cast<uint8_t>(MIN(r + other.r, 255));
+	g = static_cast<uint8_t>(MIN(g + other.g, 255));
+	b = static_cast<uint8_t>(MIN(b + other.b, 255));
+	a = static_cast<uint8_t>(MIN(a + other.a, 255));
 	return *this;
 }
 
@@ -102,10 +84,10 @@ Color32 Color32::operator-(const Color32 &other) const {
 }
 
 Color32 &Color32::operator-=(const Color32 &other) {
-	r = static_cast<uint8_t>(Math::Max(r - other.r, 0));
-	g = static_cast<uint8_t>(Math::Max(g - other.g, 0));
-	b = static_cast<uint8_t>(Math::Max(b - other.b, 0));
-	a = static_cast<uint8_t>(Math::Max(a - other.a, 0));
+	r = static_cast<uint8_t>(MAX(r - other.r, 0));
+	g = static_cast<uint8_t>(MAX(g - other.g, 0));
+	b = static_cast<uint8_t>(MAX(b - other.b, 0));
+	a = static_cast<uint8_t>(MAX(a - other.a, 0));
 	return *this;
 }
 
@@ -114,28 +96,17 @@ Color32 Color32::operator*(const Color32 &other) const {
 }
 
 Color32 &Color32::operator*=(const Color32 &other) {
-	r *= other.r;
-	g *= other.g;
-	b *= other.b;
-	a *= other.a;
+	*this = *this * other;
 	return *this;
 }
 
 /*static*/ Color32 Color32::Lerp(const Color32 &from, const Color32 &to, float t) {
 	Color32 result;
-	result.r = Math::Lerp(from.r, to.r, t);
-	result.g = Math::Lerp(from.g, to.g, t);
-	result.b = Math::Lerp(from.b, to.b, t);
-	result.a = Math::Lerp(from.a, to.a, t);
+	result.r = Interpolate::Linear(from.r, to.r, t);
+	result.g = Interpolate::Linear(from.g, to.g, t);
+	result.b = Interpolate::Linear(from.b, to.b, t);
+	result.a = Interpolate::Linear(from.a, to.a, t);
 	return result;
-}
-
-std::ostream &operator<<(std::ostream &os, const Color32 &c) {
-	os << "(" << static_cast<uint32_t>(c.r) << ", "
-	   << static_cast<uint32_t>(c.g) << ", "
-	   << static_cast<uint32_t>(c.b) << ", "
-	   << static_cast<uint32_t>(c.a) << ")";
-	return os;
 }
 
 } // namespace GK3

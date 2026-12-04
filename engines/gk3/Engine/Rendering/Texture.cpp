@@ -23,28 +23,40 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
+#include "gk3/Engine/Math/Interpolate.h"
 #include "gk3/Engine/Rendering/Texture.h"
 
-#include <cstring>
+#include "common/file.h"
+#include "common/memstream.h"
+#include "common/path.h"
+#include "common/substream.h"
+#include "graphics/palette.h"
+#include "graphics/pixelformat.h"
+#include "graphics/surface.h"
+#include "image/bmp.h"
+#include "image/png.h"
 
-#include <stb_image_resize.h>
-
-#include "BinaryReader.h"
-#include "BinaryWriter.h"
-#include "gk3/Engine/Platform/FileSystem.h"
 #include "gk3/Engine/Rendering/Graphics/GAPI.h"
 #include "gk3/Engine/Rendering/PNGCodec.h"
+#include "gk3/Engine/Util/ImageResize.h"
 #include "gk3/Engine/Reports/ReportManager.h"
-#include "ThreadUtil.h"
 
 namespace GK3 {
 
 namespace {
-int CalculateBmpRowSize(uint16_t bitsPerPixel, uint32_t width) {
-	// Calculate number of bytes that should be present in each row.
-	// Each row has 4-byte alignment, so this rounds us up to nearest 4 bytes.
-	// For a 32-bit (4bpp) image...this doesn't really matter. But for other bpp sizes, it would.
-	return Math::FloorToInt((bitsPerPixel * width + 31.0f) / 32.0f) * 4;
+// Describes the byte order of a pixel format as a ScummVM pixel format, independent of host endianness.
+Graphics::PixelFormat GetSurfacePixelFormat(Texture::Format format) {
+	switch (format) {
+	case Texture::Format::BGR:
+		return Graphics::PixelFormat::createFormatBGR24();
+	case Texture::Format::RGB:
+		return Graphics::PixelFormat::createFormatRGB24();
+	case Texture::Format::BGRA:
+		return Graphics::PixelFormat::createFormatBGRA32();
+	case Texture::Format::RGBA:
+	default:
+		return Graphics::PixelFormat::createFormatRGBA32();
+	}
 }
 
 uint8_t GetFormatBytesPerPixel(Texture::Format format) {
@@ -68,8 +80,29 @@ TYPEINFO_INIT(Texture, Asset, GENERATE_TYPE_ID) {
 	TYPEINFO_VAR(Texture, VariableType::Bool, mMipmaps);
 }
 
-Texture Texture::White(1, 1, Color32::White);
-Texture Texture::Black(1, 1, Color32::Black);
+Texture *Texture::sWhite = nullptr;
+Texture *Texture::sBlack = nullptr;
+
+/*static*/ Texture *Texture::GetWhite() {
+	if (sWhite == nullptr) {
+		sWhite = new Texture(1, 1, Color32::White);
+	}
+	return sWhite;
+}
+
+/*static*/ Texture *Texture::GetBlack() {
+	if (sBlack == nullptr) {
+		sBlack = new Texture(1, 1, Color32::Black);
+	}
+	return sBlack;
+}
+
+/*static*/ void Texture::DestroyDefaultTextures() {
+	delete sWhite;
+	sWhite = nullptr;
+	delete sBlack;
+	sBlack = nullptr;
+}
 
 Texture::Texture(uint32_t width, uint32_t height, Format format) : Asset("", AssetScope::Manual),
 																   mWidth(width),
@@ -94,18 +127,13 @@ Texture::Texture(uint32_t width, uint32_t height, Color32 color, Format format) 
 	SetAllPixelsColor(color);
 }
 
-Texture::Texture(BinaryReader &reader) : Asset("", AssetScope::Manual) {
-	LoadInternal(reader);
+Texture::Texture(Common::SeekableReadStream &stream) : Asset("", AssetScope::Manual) {
+	LoadInternal(stream);
 }
 
 Texture::~Texture() {
-	// We can't 100% guarantee all textures are destroyed on main thread, and some graphics APIs are sensitive to that.
-	// So, queue destruction to always happen on the main thread.
 	if (mTextureHandle != nullptr) {
-		void *texHandle = mTextureHandle;
-		ThreadUtil::RunOnMainThread([texHandle]() {
-			GAPI::Get()->DestroyTexture(texHandle);
-		});
+		GAPI::Get()->DestroyTexture(mTextureHandle);
 	}
 
 	delete[] mPixels;
@@ -118,9 +146,24 @@ Texture::~Texture() {
 	mPaletteIndexes = nullptr;
 }
 
+void Texture::ReleaseGPUTexture() {
+	if (mTextureHandle != nullptr) {
+		if (GAPI::Get() != nullptr) {
+			GAPI::Get()->DestroyTexture(mTextureHandle);
+		}
+		mTextureHandle = nullptr;
+	}
+
+	// Everything must be uploaded again the next time the texture is used.
+	mDirtyFlags = DirtyFlags::Pixels;
+	if (mMipmaps) {
+		mDirtyFlags |= DirtyFlags::Mipmaps;
+	}
+}
+
 void Texture::Load(AssetData &data) {
-	BinaryReader reader(data.bytes.get(), data.length);
-	LoadInternal(reader);
+	Common::MemoryReadStream stream(data.bytes.get(), data.length);
+	LoadInternal(stream);
 }
 
 void Texture::Activate(uint8_t textureUnit) {
@@ -142,7 +185,7 @@ void Texture::Activate(uint8_t textureUnit) {
 /*static*/ void Texture::Deactivate(uint8_t textureUnit) {
 	// We always want to have a valid texture active, to avoid garbage rendering if we accidentally render without an active texture.
 	// So always fall back on the white texture, worst case.
-	White.Activate(textureUnit);
+	GetWhite()->Activate(textureUnit);
 }
 
 void Texture::SetFilterMode(FilterMode filterMode) {
@@ -386,9 +429,9 @@ uint8_t Texture::GetPixelPaletteIndex(uint32_t x, uint32_t y) const {
 			}
 
 			// Copy!
-			dest.mPixels[destPixelByteIndex] = Math::Lerp(dest.mPixels[destPixelByteIndex], source.mPixels[sourcePixelByteIndex], alphaPercent);
-			dest.mPixels[destPixelByteIndex + 1] = Math::Lerp(dest.mPixels[destPixelByteIndex + 1], source.mPixels[sourcePixelByteIndex + 1], alphaPercent);
-			dest.mPixels[destPixelByteIndex + 2] = Math::Lerp(dest.mPixels[destPixelByteIndex + 2], source.mPixels[sourcePixelByteIndex + 2], alphaPercent);
+			dest.mPixels[destPixelByteIndex] = Interpolate::Linear(dest.mPixels[destPixelByteIndex], source.mPixels[sourcePixelByteIndex], alphaPercent);
+			dest.mPixels[destPixelByteIndex + 1] = Interpolate::Linear(dest.mPixels[destPixelByteIndex + 1], source.mPixels[sourcePixelByteIndex + 1], alphaPercent);
+			dest.mPixels[destPixelByteIndex + 2] = Interpolate::Linear(dest.mPixels[destPixelByteIndex + 2], source.mPixels[sourcePixelByteIndex + 2], alphaPercent);
 		}
 	}
 
@@ -538,22 +581,9 @@ Texture *Texture::Duplicate() {
 
 void Texture::FlipVertically() {
 	if (mPixels != nullptr) {
-		// Iterate the top half of the image, swapping each row with its counterpart at the bottom of the image.
-		uint32_t bytesPerRow = mWidth * mBytesPerPixel;
-		uint8_t *temp = new uint8_t[bytesPerRow];
-		for (uint32_t y = 0; y < mHeight / 2; ++y) {
-			uint32_t otherY = mHeight - y - 1;
-
-			uint8_t *rowAData = mPixels + (y * bytesPerRow);
-			uint8_t *rowBData = mPixels + (otherY * bytesPerRow);
-
-			// Let's try copying the entire line for better performance...
-			// The trade-off is needing to allocate a temporary buffer for the swap.
-			memcpy(temp, rowAData, bytesPerRow);
-			memcpy(rowAData, rowBData, bytesPerRow);
-			memcpy(rowBData, temp, bytesPerRow);
-		}
-		delete[] temp;
+		Graphics::Surface surface;
+		surface.init(mWidth, mHeight, mWidth * mBytesPerPixel, mPixels, GetSurfacePixelFormat(mFormat));
+		surface.flipVertical(Common::Rect(mWidth, mHeight));
 
 		// The pixels are dirty.
 		mDirtyFlags |= DirtyFlags::Pixels;
@@ -562,25 +592,9 @@ void Texture::FlipVertically() {
 
 void Texture::FlipHorizontally() {
 	if (mPixels != nullptr) {
-		// Go row by row and swap pixels across the center of each line.
-		for (uint32_t y = 0; y < mHeight; ++y) {
-			uint8_t *rowPixels = mPixels + (y * mWidth * mBytesPerPixel);
-			for (uint32_t x = 0; x < mWidth / 2; ++x) {
-				// Pixel data is either 3BPP or 4BPP. For 4BPP, we can interpret as a uint32 to do a single swap.
-				// For 3BPP, there's no built-in 3-byte type. We *could* use a 3-byte struct, but just doing 3 swaps for now.
-				if (mBytesPerPixel == 4) {
-					std::swap(reinterpret_cast<uint32_t *>(rowPixels)[x],
-							  reinterpret_cast<uint32_t *>(rowPixels)[mWidth - x - 1]);
-				} else {
-					uint32_t xByteOffset = x * mBytesPerPixel;
-					uint32_t otherByteOffset = (mWidth - 1 - x) * mBytesPerPixel;
-
-					std::swap(rowPixels[xByteOffset], rowPixels[otherByteOffset]);
-					std::swap(rowPixels[xByteOffset + 1], rowPixels[otherByteOffset + 1]);
-					std::swap(rowPixels[xByteOffset + 2], rowPixels[otherByteOffset + 2]);
-				}
-			}
-		}
+		Graphics::Surface surface;
+		surface.init(mWidth, mHeight, mWidth * mBytesPerPixel, mPixels, GetSurfacePixelFormat(mFormat));
+		surface.flipHorizontal(Common::Rect(mWidth, mHeight));
 
 		// This dirties the pixels.
 		mDirtyFlags |= DirtyFlags::Pixels;
@@ -588,56 +602,36 @@ void Texture::FlipHorizontally() {
 }
 
 void Texture::RotateClockwise() {
-	if (mPixels != nullptr) {
-		// We transpose the pixels "matrix," only processing the upper triangular portion.
-		// This does rotate the image, BUT it leaves it mirrored as well...
-		for (int y = 0; y < mHeight; ++y) {
-			for (int x = y + 1; x < mWidth; ++x) {
-				int offset1 = (y * mWidth + x);
-				int offset2 = (x * mWidth + y);
-				if (mBytesPerPixel == 4) {
-					std::swap(reinterpret_cast<uint32_t *>(mPixels)[offset1],
-							  reinterpret_cast<uint32_t *>(mPixels)[offset2]);
-				} else {
-					offset1 *= mBytesPerPixel;
-					offset2 *= mBytesPerPixel;
-
-					std::swap(mPixels[offset1], mPixels[offset2]);
-					std::swap(mPixels[offset1 + 1], mPixels[offset2 + 1]);
-					std::swap(mPixels[offset1 + 2], mPixels[offset2 + 2]);
-				}
-			}
-		}
-
-		// We can resolve the mirrored-ness by flipping (this also dirties the pixels for us).
-		FlipHorizontally();
-	}
+	RotatePixels(true);
 }
 
 void Texture::RotateCounterclockwise() {
-	if (mPixels != nullptr) {
-		// Similar to above, transpose the upper triangular of the pixel matrix.
-		// This is mirrored in the same way as rotating clockwise...
-		for (int y = 0; y < mHeight; ++y) {
-			for (int x = y + 1; x < mWidth; ++x) {
-				int offset1 = (y * mWidth + x);
-				int offset2 = (x * mWidth + y);
-				if (mBytesPerPixel == 4) {
-					std::swap(reinterpret_cast<uint32_t *>(mPixels)[offset1],
-							  reinterpret_cast<uint32_t *>(mPixels)[offset2]);
-				} else {
-					offset1 *= mBytesPerPixel;
-					offset2 *= mBytesPerPixel;
+	RotatePixels(false);
+}
 
-					std::swap(mPixels[offset1], mPixels[offset2]);
-					std::swap(mPixels[offset1 + 1], mPixels[offset2 + 1]);
-					std::swap(mPixels[offset1 + 2], mPixels[offset2 + 2]);
-				}
+void Texture::RotatePixels(bool clockwise) {
+	if (mPixels != nullptr) {
+		// Rotating swaps the image's width and height, so the result goes into a new buffer.
+		const uint32_t newWidth = mHeight;
+		const uint32_t newHeight = mWidth;
+		uint8_t *newPixels = new uint8_t[newWidth * newHeight * mBytesPerPixel];
+		for (uint32_t y = 0; y < newHeight; ++y) {
+			for (uint32_t x = 0; x < newWidth; ++x) {
+				// Clockwise: the first source column becomes the top row, read from the bottom source row upward.
+				// Counterclockwise: the first source row becomes the left column, read from the last source column backward.
+				uint32_t srcX = clockwise ? y : newHeight - 1 - y;
+				uint32_t srcY = clockwise ? newWidth - 1 - x : x;
+				memcpy(newPixels + (y * newWidth + x) * mBytesPerPixel, mPixels + (srcY * mWidth + srcX) * mBytesPerPixel, mBytesPerPixel);
 			}
 		}
 
-		// But flipping vertically gives us a correct counter-clockwise rotation (and also dirties the pixels).
-		FlipVertically();
+		delete[] mPixels;
+		mPixels = newPixels;
+		mWidth = newWidth;
+		mHeight = newHeight;
+
+		// The size changed and every pixel moved.
+		AddDirtyFlags(DirtyFlags::Pixels | DirtyFlags::Properties | DirtyFlags::Mipmaps);
 	}
 }
 
@@ -646,9 +640,7 @@ void Texture::Resize(uint32_t width, uint32_t height) {
 		// Create a new pixel array at the desired size.
 		uint8_t *newPixels = new uint8_t[width * height * mBytesPerPixel];
 
-		// stb image library to the rescue...
-		stbir_resize_uint8(mPixels, mWidth, mHeight, 0,
-						   newPixels, width, height, 0, mBytesPerPixel);
+		ImageResize::Resize(mPixels, mWidth, mHeight, newPixels, width, height, mBytesPerPixel, ImageResize::Filter::CatmullRom);
 
 		// Update width and height.
 		mWidth = width;
@@ -677,26 +669,14 @@ void Texture::Crop(uint32_t x, uint32_t y, uint32_t width, uint32_t height) {
 		// You must crop within the current dimensions of the texture.
 		assert(x < mWidth && y < mHeight && x + width <= mWidth && y + height <= mHeight);
 
-		// Allocate new pixels for the updated size.
+		// Allocate new pixels for the updated size, and copy the cropped region over.
 		uint8_t *newPixels = new uint8_t[width * height * mBytesPerPixel];
-
-		// Copy pixels from old to new set of pixels.
-		for (uint32_t dstY = 0; dstY < height; ++dstY) {
-			for (uint32_t dstX = 0; dstX < width; ++dstX) {
-				uint32_t srcX = x + dstX;
-				uint32_t srcY = y + dstY;
-
-				size_t srcOffset = ((srcY * mWidth) + srcX) * mBytesPerPixel;
-				size_t dstOffset = ((dstY * width) + dstX) * mBytesPerPixel;
-
-				newPixels[dstOffset] = mPixels[srcOffset];
-				newPixels[dstOffset + 1] = mPixels[srcOffset + 1];
-				newPixels[dstOffset + 2] = mPixels[srcOffset + 2];
-				if (mBytesPerPixel >= 4) {
-					newPixels[dstOffset + 3] = mPixels[srcOffset + 3];
-				}
-			}
-		}
+		Graphics::PixelFormat format = GetSurfacePixelFormat(mFormat);
+		Graphics::Surface source;
+		source.init(mWidth, mHeight, mWidth * mBytesPerPixel, mPixels, format);
+		Graphics::Surface cropped;
+		cropped.init(width, height, width * mBytesPerPixel, newPixels, format);
+		cropped.copyRectToSurface(source, 0, 0, Common::Rect(x, y, x + width, y + height));
 
 		// Save updated width/height.
 		mWidth = width;
@@ -732,10 +712,21 @@ void Texture::UploadToGPU() {
 	// TODO: As a result, it may be a good idea to pass in which texture unit to use?
 	// TODO: Alternatively, this function could change the bound texture, but then change it back once it's done uploading...
 
+	// GPU textures have fixed storage. If the size or number of channels changed (Resize, Crop, or palette conversion), the existing texture can't hold the new pixels.
+	// Throw it away, so that a new one is created below.
+	if (mTextureHandle != nullptr && (mWidth != mGpuWidth || mHeight != mGpuHeight || mBytesPerPixel != mGpuBytesPerPixel)) {
+		GAPI::Get()->DestroyTexture(mTextureHandle);
+		mTextureHandle = nullptr;
+		mDirtyFlags |= DirtyFlags::Pixels | DirtyFlags::Properties | DirtyFlags::Mipmaps;
+	}
+
 	// If no texture handle yet, we must create a new texture in the underlying graphics API.
 	if (mTextureHandle == nullptr) {
 		// Create a texture and set pixels.
 		mTextureHandle = GAPI::Get()->CreateTexture(mWidth, mHeight, mFormat, mPixels);
+		mGpuWidth = mWidth;
+		mGpuHeight = mHeight;
+		mGpuBytesPerPixel = mBytesPerPixel;
 
 		// We must upload properties when texture is first generated too.
 		mDirtyFlags |= DirtyFlags::Properties;
@@ -778,126 +769,60 @@ void Texture::UploadToGPU() {
 	mDirtyFlags = DirtyFlags::None;
 }
 
-void Texture::WriteToFile(const std::string &filePath) {
-	if (Path::HasExtension(filePath, "png")) {
-		PNG::ImageData imageData;
-		imageData.width = mWidth;
-		imageData.height = mHeight;
-		imageData.bytesPerPixel = mBytesPerPixel;
-		imageData.pixelData = mPixels;
-		PNG::Encode(imageData, filePath.c_str());
+void Texture::WriteToFile(const Common::String &filePath) {
+	Common::DumpFile out;
+	if (!out.open(Common::Path(filePath.c_str(), '/'))) {
+		LOG_ERROR("Can't write to file %s!", filePath.c_str());
+		return;
+	}
+
+	bool success;
+	if (Common::String(filePath.c_str()).hasSuffixIgnoreCase(".png")) {
+		// A palettized texture only has pixel data once it has been converted.
+		CreatePixelsFromPaletteData();
+
+		// Describe our pixel data as a ScummVM surface; the PNG writer converts to RGB(A) as needed.
+		Graphics::Surface surface;
+		surface.init(mWidth, mHeight, mWidth * mBytesPerPixel, mPixels, GetSurfacePixelFormat(mFormat));
+		success = Image::writePNG(out, surface);
+	} else if (mPalette != nullptr && mPaletteIndexes != nullptr) {
+		// Palettized textures are written out as 8-bit BMPs. The texture's palette is BGRA; the BMP writer wants RGB.
+		Graphics::Palette palette(mPaletteSize / 4);
+		for (uint32_t i = 0; i < palette.size(); ++i) {
+			palette.set(i, mPalette[i * 4 + 2], mPalette[i * 4 + 1], mPalette[i * 4]);
+		}
+		Graphics::Surface surface;
+		surface.init(mWidth, mHeight, mWidth, mPaletteIndexes, Graphics::PixelFormat::createFormatCLUT8());
+		success = Image::writeBMP(out, surface, palette);
 	} else {
-		BinaryWriter writer(filePath.c_str());
-
-		// Determine the DIB header size. This depends on whether we need alpha support or not.
-		// The most basic DIB header format (BITMAPINFOHEADER) is 40 bytes, but does not support an alpha channel.
-		// To get alpha channel, BITMAPV4HEADER format is used, which is 108 bytes.
-		int dibHeaderSize = mBytesPerPixel == 4 ? 108 : 40;
-
-		// When we need to write out alpha data, the compression method BI_BITFIELDS (3) is used.
-		// Otherwise, BI_RGB (0) is fine - no compression in other words.
-		int compressionMethod = mBytesPerPixel == 4 ? 3 : 0;
-
-		// BMP HEADER
-		const int kBMPHeaderSize = 14;
-		writer.WriteString("BM");
-		writer.WriteUInt(0);                              // Size of file in bytes. Optional to fill in.
-		writer.WriteUShort(0);                            // Reserved/empty
-		writer.WriteUShort(0);                            // Reserved/empty
-		writer.WriteUInt(kBMPHeaderSize + dibHeaderSize); // Offset to image data (from beginning of this file)
-
-		// DIB HEADER
-		writer.WriteUInt(dibHeaderSize); // Size of DIB header. Indicates which header version is being used.
-		writer.WriteInt(mWidth);         // Width of image; signed for some reason.
-		writer.WriteInt(mHeight);        // Height of image; signed for some reason.
-		writer.WriteUShort(1);           // Number of color planes, always 1.
-
-		uint16_t bitsPerPixel = (mPalette != nullptr ? 8 : mBytesPerPixel * 8);
-		writer.WriteUShort(bitsPerPixel);                  // Number of bits-per-pixel.
-		writer.WriteUInt(compressionMethod);               // Compression method.
-		writer.WriteUInt(mWidth * mHeight * bitsPerPixel); // Uncompressed size of image.
-		writer.WriteInt(0);                                // Preferred width for printing, unused.
-		writer.WriteInt(0);                                // Preferred height for printing, unused.
-		writer.WriteUInt(0);                               // Number of palette colors, unused.
-		writer.WriteUInt(0);                               // Number of important colors, unused.
-
-		// If this image has alpha, and we're thus writing out a BITMAPV4HEADER DIB header, we need to write out some additional fields.
-		if (mBytesPerPixel == 4) {
-			// Define masks for each color component. This is just using the default used by BMP format anyway.
-			writer.WriteUInt(0x00FF0000); // Red
-			writer.WriteUInt(0x0000FF00); // Green
-			writer.WriteUInt(0x000000FF); // Blue
-			writer.WriteUInt(0xFF000000); // Alpha
-
-			// We must write out a bunch of color space info, but it's mostly dummy/zeros.
-			// Writing "Win " at the beginning uses the Windows color space.
-			writer.WriteString("Win ");
-			for (int i = 0; i < 12; ++i) {
-				writer.WriteUInt(0);
-			}
-		}
-
-		// COLOR TABLE - Only needed for 8BPP or less.
-		if (bitsPerPixel <= 8) {
-			writer.Write(mPalette, mPaletteSize);
-		}
-
-		// PIXELS
-		// Write out one row at a time, bottom to top, left to right, per BMP format standard.
-		int rowSize = CalculateBmpRowSize(bitsPerPixel, mWidth);
-		for (int y = mHeight - 1; y >= 0; --y) {
-			int bytesWritten = 0;
-			for (uint32_t x = 0; x < mWidth; ++x) {
-				if (bitsPerPixel == 8) {
-					writer.WriteByte(mPaletteIndexes[(y * mWidth + x)]);
-					++bytesWritten;
-				} else {
-					uint32_t index = (y * mWidth + x) * mBytesPerPixel;
-
-					if (mFormat == Format::BGR || mFormat == Format::BGRA) {
-						writer.WriteByte(mPixels[index]);     // Blue
-						writer.WriteByte(mPixels[index + 1]); // Green
-						writer.WriteByte(mPixels[index + 2]); // Red
-					} else {
-						writer.WriteByte(mPixels[index + 2]); // Blue
-						writer.WriteByte(mPixels[index + 1]); // Green
-						writer.WriteByte(mPixels[index]);     // Red
-					}
-					bytesWritten += 3;
-
-					if (bitsPerPixel >= 32) {
-						writer.WriteByte(mPixels[index + 3]); // Alpha
-						++bytesWritten;
-					}
-				}
-			}
-
-			// Add padding to write out total desired row size (padded to 4 bytes).
-			while (bytesWritten < rowSize) {
-				writer.WriteByte(0);
-				bytesWritten++;
-			}
-		}
+		// The BMP writer saves 24-bit BMPs (alpha is not written).
+		Graphics::Surface surface;
+		surface.init(mWidth, mHeight, mWidth * mBytesPerPixel, mPixels, GetSurfacePixelFormat(mFormat));
+		success = Image::writeBMP(out, surface);
+	}
+	if (!success) {
+		LOG_ERROR("Failed to write file %s!", filePath.c_str());
 	}
 }
 
-void Texture::LoadInternal(BinaryReader &reader) {
-	// Texture can be in one of two formats:
+void Texture::LoadInternal(Common::SeekableReadStream &stream) {
+	// Texture can be in one of three formats:
 	// 1) A custom/compressed format.
 	// 2) A normal BMP format.
+	// 3) A PNG (used for saved game thumbnails).
 	// The first 2 byte value can tell us.
-	unsigned short fileIdentifier = reader.ReadUShort();
+	uint16 fileIdentifier = stream.readUint16LE();
 	if (fileIdentifier == 0x3136) // 16
 	{
-		LoadCompressedFormat(reader);
+		LoadCompressedFormat(stream);
 	} else if (fileIdentifier == 0x4D42) // BM
 	{
-		LoadBmpFormat(reader);
+		// The BMP and PNG decoders want to start at the beginning of the file, so back up the 2 bytes we read.
+		stream.seek(-2, SEEK_CUR);
+		LoadBmpFormat(stream);
 	} else if (fileIdentifier == 0x5089) {
-		// We read 2 bytes to identify this as a PNG file.
-		// But then the PNG codec wants us to be at the start of the file. So...back up 2 bytes!
-		reader.Seek(reader.GetPosition() - 2);
-		LoadPngFormat(reader);
+		stream.seek(-2, SEEK_CUR);
+		LoadPngFormat(stream);
 	}
 
 	// This seeeeems to work consistently - if the top-left pixel is transparent or magenta, flag as alpha test.
@@ -909,10 +834,10 @@ void Texture::LoadInternal(BinaryReader &reader) {
 	}
 }
 
-void Texture::LoadCompressedFormat(BinaryReader &reader) {
+void Texture::LoadCompressedFormat(Common::SeekableReadStream &stream) {
 	// 2 bytes: compressed file identifier (assumed this has already been read in from constructor).
 	// 2 bytes: The compressed format has a second value here.
-	unsigned short fileIdentifier2 = reader.ReadUShort();
+	uint16 fileIdentifier2 = stream.readUint16LE();
 	if (fileIdentifier2 != 0x4D6E) // Mn
 	{
 		LOG_ERROR("BMP file does not have correct identifier!");
@@ -920,8 +845,8 @@ void Texture::LoadCompressedFormat(BinaryReader &reader) {
 	}
 
 	// Read width and height values.
-	mHeight = reader.ReadUShort();
-	mWidth = reader.ReadUShort();
+	mHeight = stream.readUint16LE();
+	mWidth = stream.readUint16LE();
 
 	// All GK3 compressed images are 3BPP.
 	// We could store internally as either RGB or BGR - whichever is most convenient.
@@ -936,7 +861,7 @@ void Texture::LoadCompressedFormat(BinaryReader &reader) {
 	for (uint32_t y = 0; y < mHeight; ++y) {
 		for (uint32_t x = 0; x < mWidth; ++x) {
 			int current = (y * mWidth + x) * mBytesPerPixel;
-			uint16_t pixel = reader.ReadUShort();
+			uint16_t pixel = stream.readUint16LE();
 
 			float red = static_cast<float>((pixel & 0xF800) >> 11);
 			float green = static_cast<float>((pixel & 0x07E0) >> 5);
@@ -945,171 +870,94 @@ void Texture::LoadCompressedFormat(BinaryReader &reader) {
 			mPixels[current] = (unsigned char)(red * 255 / 31);
 			mPixels[current + 1] = (unsigned char)(green * 255 / 63);
 			mPixels[current + 2] = (unsigned char)(blue * 255 / 31);
-
-			/*
-			// Causes all instances of magenta (R = 255, B = 255) to appear transparent.
-			if(mPixels[current] > 200 && mPixels[current + 1] < 100 && mPixels[current + 2] > 200)
-			{
-				mPixels[current + 3] = 0;
-			}
-			else
-			{
-				mPixels[current + 3] = 255;
-			}
-			*/
 		}
 
 		// Might need to skip some padding here.
 		if ((mWidth & 0x00000001) != 0) {
-			reader.ReadUShort();
+			stream.readUint16LE();
 		}
 	}
 }
 
-void Texture::LoadBmpFormat(BinaryReader &reader) {
-	// BMP HEADER
-	// 2 bytes: BMP file identifier (assumed this has already been read in from constructor).
-	// 4 bytes: size of file in bytes
-	// 4 bytes: 2 shorts that are reserved/unused
-	// 4 bytes: offset to image data
-	reader.Skip(12);
+void Texture::LoadBmpFormat(Common::SeekableReadStream &stream) {
+	// Several BMPs can be packed back to back in one stream (e.g. BSP lightmaps), but the decoder treats
+	// offsets in the BMP header as relative to the start of the stream. So decode from a sub-stream that
+	// starts at this BMP, then move past it. The file size field in the header isn't reliable in GK3's data,
+	// so the BMP's extent is computed from the pixel data offset and the uncompressed pixel data size.
+	const int64 start = stream.pos();
+	stream.skip(10);
+	const uint32 dataOffset = stream.readUint32LE();
+	stream.skip(4);
+	const int32 width = stream.readSint32LE();
+	const int32 height = stream.readSint32LE();
+	stream.skip(2);
+	const uint16 bitsPerPixel = stream.readUint16LE();
+	const int64 rowSize = ((static_cast<int64>(ABS(width)) * bitsPerPixel + 31) / 32) * 4;
+	const int64 end = MIN<int64>(start + dataOffset + rowSize * ABS(height), stream.size());
 
-	// DIB HEADER
-	// 4 bytes: size of DIB header (always 40)
-	unsigned int dibHeaderSize = reader.ReadUInt();
-	if (dibHeaderSize != 40) {
-		LOG_ERROR("Texture %s has unsupported dib header size of %u", mName.c_str(), dibHeaderSize);
+	Common::SeekableSubReadStream bmpStream(&stream, start, stream.size());
+
+	Image::BitmapDecoder decoder;
+	const bool loaded = decoder.loadStream(bmpStream);
+	stream.seek(end);
+	if (!loaded) {
+		LOG_ERROR("Texture %s is not a supported BMP!", mName.c_str());
 		return;
 	}
 
-	// 8 bytes: width and height
-	mWidth = reader.ReadUInt();
-	mHeight = reader.ReadUInt();
-
-	// 2 bytes: number of color planes
-	uint16_t colorPlaneCount = reader.ReadUShort();
-	if (colorPlaneCount != 1) {
-		LOG_ERROR("Texture: unsupported color plane count: %u", colorPlaneCount);
-		return;
-	}
-
-	// 2 bytes: number of bits per pixel
-	uint16_t bitsPerPixel = reader.ReadUShort();
-	mBytesPerPixel = bitsPerPixel / 8;
-	if (bitsPerPixel != 8 && bitsPerPixel != 24 && bitsPerPixel != 32) {
-		LOG_ERROR("Texture: unsupported bit depth: %u", bitsPerPixel);
-		return;
-	}
-
-	// 4 bytes: compression method
-	// 0 = BI_RGB (not compressed)
-	// 1 = BI_RLE8 (RLE 8-bit/pixel)
-	// 2 = BI_RLE4 (RLE 4-bit/pixel)
-	// 3 = BI_BITFIELDS (???)
-	// 4 = BI_JPEG (a JPEG image)
-	// 5 = BI_PNG (a PNG image)
-	// 6-13 = BI_ALPHABITFIELDS, BI_CMYK, BI_CMYKRLE8, BI_CMYKRLE4
-	uint32_t compressionMethod = reader.ReadUInt();
-	if (compressionMethod != 0) {
-		LOG_ERROR("Texture: unsupported compression method: %u", compressionMethod);
-		return;
-	}
-
-	// Figure out the pixel data format.
-	if (bitsPerPixel == 8) {
+	// The decoder returns the rows top to bottom, which is how our pixel array is laid out.
+	const Graphics::Surface *surface = decoder.getSurface();
+	mWidth = surface->w;
+	mHeight = surface->h;
+	if (surface->format.isCLUT8()) {
 		// For palettized textures, the format isn't in stone until we convert the palette data to pixel data.
 		// But given that palette data is only RGB, the pixel data probably won't have alpha.
+		mBytesPerPixel = 1;
 		mFormat = Format::BGR;
-	} else if (bitsPerPixel == 24) {
-		mFormat = Format::BGR;
-	} else if (bitsPerPixel == 32) {
-		mFormat = Format::BGRA;
-	}
 
-	// 4 bytes: uncompressed size; but if compression method is zero, this is usually also zero (unset).
-	// 8 bytes: horizontal/vertical resolution (pixels per meter) - unused.
-	reader.Skip(12);
-
-	// 4 bytes: num colors in palette. If zero, default to 2^(bpp)
-	uint32_t numColorsInColorPalette = reader.ReadUInt();
-	if (numColorsInColorPalette == 0) {
-		numColorsInColorPalette = Math::PowBase2(bitsPerPixel);
-	}
-
-	// 4 bytes: num important colors - unused.
-	reader.Skip(4);
-
-	// COLOR TABLE - only present for 8-bpp or lower images
-	if (bitsPerPixel <= 8) {
-		// The number of bytes is numColors in palette, times 4 bytes each.
-		// The order of the colors is blue, green, red, alpha.
-		mPaletteSize = numColorsInColorPalette * 4;
+		// Keep the palette as BGRA (the BMP color table layout), where A is an unused placeholder.
+		const Graphics::Palette &palette = decoder.getPalette();
+		mPaletteSize = palette.size() * 4;
 		mPalette = new uint8_t[mPaletteSize];
-		reader.Read(mPalette, mPaletteSize);
-	}
-
-	// PIXELS
-	// For 8-bpp images with a palette, allocate palette indexes.
-	if (bitsPerPixel <= 8) {
-		mPaletteIndexes = new uint8_t[mWidth * mHeight];
-	} else {
-		mPixels = new uint8_t[mWidth * mHeight * mBytesPerPixel];
-	}
-
-	// BMP files pad each row of pixels to a 4-byte alignment.
-	// As a result, if a row of pixels isn't naturally 4-byte aligned (based on width and bytes per pixel), we will have padding bytes.
-	int rowSize = CalculateBmpRowSize(bitsPerPixel, mWidth);
-	bool hasPaddingBytes = (rowSize != mBytesPerPixel * mWidth);
-	assert(rowSize >= mBytesPerPixel * mWidth);
-
-	// As long as we don't have padding bytes, we can read in all pixel data very efficiently, with a single read operation.
-	if (mPixels != nullptr && !hasPaddingBytes) {
-		reader.Read(mPixels, mWidth * mHeight * mBytesPerPixel);
-
-		// BMP data is bottom-left to top-right. But we want top-left to bottom-right.
-		// Flipping the data vertically after reading in fixes this discrepancy.
-		FlipVertically();
-	} else // there are padding bytes, or this is a palettized image
-	{
-		// Because of padding bytes, we do the less efficient reading option.
-		// BMP pixel data is stored bottom-left to top-right, so we do flip (our pixel array starts at top-left corner).
-		int paddingByteCount = rowSize - (mBytesPerPixel * mWidth);
-		for (int y = mHeight - 1; y >= 0; --y) {
-			for (uint32_t x = 0; x < mWidth; ++x) {
-				// Calculate index into pixels array.
-				int index = (y * mWidth + x) * mBytesPerPixel;
-
-				// How we interpret pixel data will depend on the bpp.
-				if (bitsPerPixel == 8) {
-					// Read in the palette index and save it.
-					uint8_t paletteIndex = reader.ReadByte();
-					mPaletteIndexes[(y * mWidth + x)] = paletteIndex;
-				} else if (bitsPerPixel == 24 || bitsPerPixel == 32) {
-					// Assuming BI_RGB format, alpha is not stored.
-					// So regardless of bits per pixel of 24 or 32, the data layout and size is the same.
-
-					// Pixel data in the BMP file is BGR.
-					mPixels[index] = reader.ReadByte();     // Blue
-					mPixels[index + 1] = reader.ReadByte(); // Green
-					mPixels[index + 2] = reader.ReadByte(); // Red
-
-					// BI_RGB format doesn't save any alpha, even if 32 bits per pixel.
-					// We'll use a placeholder of 255 (fully opaque).
-					if (bitsPerPixel == 32) {
-						mPixels[index + 3] = 255; // Alpha
-					}
-				}
-			}
-
-			// Skip padding that may be present, to ensure 4-byte alignment.
-			reader.Skip(paddingByteCount);
+		for (uint32_t i = 0; i < palette.size(); ++i) {
+			uint8 r, g, b;
+			palette.get(i, r, g, b);
+			mPalette[i * 4] = b;
+			mPalette[i * 4 + 1] = g;
+			mPalette[i * 4 + 2] = r;
+			mPalette[i * 4 + 3] = 0;
 		}
+
+		mPaletteIndexes = new uint8_t[mWidth * mHeight];
+		for (uint32_t y = 0; y < mHeight; ++y) {
+			memcpy(mPaletteIndexes + y * mWidth, surface->getBasePtr(0, y), mWidth);
+		}
+	} else if (surface->format == Graphics::PixelFormat::createFormatBGR24() ||
+			   surface->format == Graphics::PixelFormat::createFormatBGRA32()) {
+		mBytesPerPixel = surface->format.bytesPerPixel;
+		mFormat = mBytesPerPixel == 4 ? Format::BGRA : Format::BGR;
+
+		mPixels = new uint8_t[mWidth * mHeight * mBytesPerPixel];
+		for (uint32_t y = 0; y < mHeight; ++y) {
+			memcpy(mPixels + y * mWidth * mBytesPerPixel, surface->getBasePtr(0, y), mWidth * mBytesPerPixel);
+		}
+
+		// The alpha byte of a 32-bit BMP is a placeholder; textures are fully opaque (255).
+		if (mBytesPerPixel == 4) {
+			for (uint32_t i = 3; i < mWidth * mHeight * 4; i += 4) {
+				mPixels[i] = 255;
+			}
+		}
+	} else {
+		LOG_ERROR("Texture %s has an unsupported BMP bit depth!", mName.c_str());
+		mWidth = 0;
+		mHeight = 0;
 	}
 }
 
-void Texture::LoadPngFormat(BinaryReader &reader) {
+void Texture::LoadPngFormat(Common::SeekableReadStream &stream) {
 	PNG::ImageData imageData;
-	PNG::CodecResult result = PNG::Decode(reader, imageData);
+	PNG::CodecResult result = PNG::Decode(stream, imageData);
 	if (result == PNG::CodecResult::Success) {
 		mWidth = imageData.width;
 		mHeight = imageData.height;

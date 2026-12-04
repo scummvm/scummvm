@@ -31,7 +31,7 @@
 #ifndef GK3_ENGINE_RENDERING_COLOR_H
 #define GK3_ENGINE_RENDERING_COLOR_H
 
-#include <cstdint>
+#include "common/scummsys.h"
 
 namespace GK3 {
 
@@ -56,8 +56,8 @@ public:
 	static Color Orange; // (1, 0.65, 0, 1)
 
 	Color() = default;
-	Color(float r, float g, float b);
-	Color(float r, float g, float b, float a);
+	constexpr Color(float red, float green, float blue) : r(red), g(green), b(blue) {}
+	constexpr Color(float red, float green, float blue, float alpha) : r(red), g(green), b(blue), a(alpha) {}
 
 	// Conversion from Color32
 	Color(const Color32 &other);
