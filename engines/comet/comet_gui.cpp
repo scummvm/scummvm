@@ -29,6 +29,7 @@
 #include "comet/comet_gui.h"
 #include "comet/animationmgr.h"
 #include "comet/input.h"
+#include "comet/music.h"
 #include "comet/resource.h"
 #include "comet/resourcemgr.h"
 #include "comet/screen.h"
@@ -1016,7 +1017,8 @@ int GuiOptionsMenu::runFloppy() {
 
 	while (!done && !_vm->shouldQuit()) {
 		if (o.music != currMusicVolumeDiv) {
-			_vm->_mixer->setVolumeForSoundType(Audio::Mixer::kMusicSoundType, o.music * kVolumeConversionFactor);
+			if (_vm->_music)
+				_vm->_music->setVolume(o.music * kVolumeConversionFactor);
 			currMusicVolumeDiv = o.music;
 		}
 		animFrameCounter++;
@@ -1247,7 +1249,8 @@ int GuiOptionsMenu::run() {
 
 	while (optionsMenuStatus == 0 && !_vm->shouldQuit()) {
 		if (options.music != currMusicVolumeDiv) {
-			_vm->_mixer->setVolumeForSoundType(Audio::Mixer::kMusicSoundType, options.music * kVolumeConversionFactor);
+			if (_vm->_music)
+				_vm->_music->setVolume(options.music * kVolumeConversionFactor);
 			currMusicVolumeDiv = options.music;
 		}
 
