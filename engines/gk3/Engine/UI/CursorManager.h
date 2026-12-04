@@ -27,7 +27,6 @@
 //
 #ifndef GK3_ENGINE_UI_CURSORMANAGER_H
 #define GK3_ENGINE_UI_CURSORMANAGER_H
-
 namespace GK3 {
 
 class Cursor;
@@ -62,14 +61,10 @@ private:
 	Cursor *mHighlightBlueCursor = nullptr;
 	Cursor *mWaitCursor = nullptr;
 
-	// If true, a wait cursor is shown when an action is playing.
-	// The game is also non-interactive as a result.
-	bool useWaitCursorWhenActionIsPlaying = false;
-
 	void SetDesiredCursor(Cursor *cursor, int priority, bool animate = true);
 };
 
-extern CursorManager gCursorManager;
+extern CursorManager *gCursorManager;
 
 } // namespace GK3
 

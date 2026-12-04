@@ -49,6 +49,20 @@ TYPEINFO_INIT(Font, Asset, GENERATE_TYPE_ID) {
 void Font::Load(AssetData &data) {
 	ParseFromData(data.bytes.get(), data.length);
 
+	// The original SID_PDN_12_L and SID_PDN_12_UL assets list one more character than the font bitmap contains:
+	// the character list has "0xCC 0xCD 0xCE 0xCF" where the bitmap only has glyphs for "0xCC 0xCD 0xCE" (code page 1252 values).
+	// Every glyph after that point would be assigned to the wrong character, so drop the extra entry.
+	// The assets are identical in all localizations, so the entry is identified by its position in the list.
+	const size_t kSidPdn12CharacterCount = 181;
+	const size_t kSidPdn12ExtraCharacterIndex = 132;
+	Common::U32String fontCharacters(mFontCharacters, Common::kUtf8);
+	Common::String nameNoExtension = GetNameNoExtension();
+	if ((nameNoExtension.equalsIgnoreCase("SID_PDN_12_L") || nameNoExtension.equalsIgnoreCase("SID_PDN_12_UL")) &&
+		fontCharacters.size() == kSidPdn12CharacterCount) {
+		fontCharacters.deleteChar(kSidPdn12ExtraCharacterIndex);
+		mFontCharacters = fontCharacters.encode(Common::kUtf8);
+	}
+
 	// After parsing, if we have no font texture, we can't do much more.
 	if (mFontTexture == nullptr) {
 		return;
@@ -80,9 +94,9 @@ void Font::Load(AssetData &data) {
 	// For each char, determine UV rect within the font texture for rendering the glyph.
 	uint32_t currentY = 0;
 	int currentLine = 1;
-	auto it = mFontCharacters.begin();
-	while (it != mFontCharacters.end()) {
-		uint32_t codePoint = utf8::next(it, mFontCharacters.end());
+	uint32_t charIndex = 0;
+	while (charIndex < fontCharacters.size()) {
+		uint32_t codePoint = fontCharacters[charIndex++];
 
 		Glyph glyph;
 		glyph.codePoint = codePoint;
@@ -102,9 +116,9 @@ void Font::Load(AssetData &data) {
 			// Amazingly, some fonts in certain languages (cough cough Russian) do not use a consistent glyph start color.
 			// For example, most will be (255, 0, 0) but a few will be (246, 0, 0).
 			// To work around this, we have to have some leeway and allow "close to" the expected color!
-			int diff = Math::Abs(color.r - glyphStartColor.r) +
-					   Math::Abs(color.g - glyphStartColor.g) +
-					   Math::Abs(color.b - glyphStartColor.b);
+			int diff = ABS(color.r - glyphStartColor.r) +
+					   ABS(color.g - glyphStartColor.g) +
+					   ABS(color.b - glyphStartColor.b);
 			if (diff < 10) {
 				foundGlyphStartColor = true;
 				break;
@@ -122,7 +136,7 @@ void Font::Load(AssetData &data) {
 			// So...how the heck do you know how wide that glyph is!?
 			// To work around this, we'll have to try to detect pixels of the font glyph and stop when we only see background color.
 			bool lastGlyphWorkaroundWorked = false;
-			if (it == mFontCharacters.end()) {
+			if (charIndex == fontCharacters.size()) {
 				// Revert back to starting state for this glyph.
 				glyph.width = 1;
 				currentX = startCurrentX;
@@ -133,7 +147,7 @@ void Font::Load(AssetData &data) {
 					// If nothing is found, assume the glyph has ended.
 					bool nothingInThisColumn = true;
 					int y = currentY;
-					for (y = y + 1; y < mFontTexture->GetHeight(); ++y) {
+					for (y = y + 1; y < static_cast<int>(mFontTexture->GetHeight()); ++y) {
 						Color32 color = mFontTexture->GetPixelColor(currentX, y);
 						color.a = 255;
 						if (color != fontBackgroundColor) {
@@ -167,7 +181,7 @@ void Font::Load(AssetData &data) {
 				}
 
 				// We need to "redo" this glyph on the next line.
-				utf8::prior(it, mFontCharacters.begin());
+				--charIndex;
 				continue;
 			}
 		}
@@ -182,11 +196,11 @@ void Font::Load(AssetData &data) {
 
 		// Save those UV coords.
 		// TODO: Because this is a Rect, we're saving excess data here. Really only need 4 vals (min/max for x/y).
-		glyph.bottomLeftUvCoord = Vector2(leftUvX, botUvY);
-		glyph.topRightUvCoord = Vector2(rightUvX, topUvY);
+		glyph.bottomLeftUvCoord = Math::Vector2d(leftUvX, botUvY);
+		glyph.topRightUvCoord = Math::Vector2d(rightUvX, topUvY);
 
-		glyph.topLeftUvCoord = Vector2(leftUvX, topUvY);
-		glyph.bottomRightUvCoord = Vector2(rightUvX, botUvY);
+		glyph.topLeftUvCoord = Math::Vector2d(leftUvX, topUvY);
+		glyph.bottomRightUvCoord = Math::Vector2d(rightUvX, botUvY);
 
 		// Save the glyph, mapped to its character.
 		mFontGlyphs[glyph.codePoint] = glyph;
@@ -204,22 +218,12 @@ void Font::Load(AssetData &data) {
 	if (mColorMode == ColorMode::ColorReplace) {
 		mReplaceColor = mFontTexture->GetPixelColor(0, 1);
 	}
-
-	/*
-	// Outputs glyphs for verification.
-	std::cout << "Glyphs for font " << GetName() << std::endl;
-	for(auto& glyph : mFontGlyphs)
-	{
-		std::cout << glyph.second.character << ": " << glyph.second.width <<
-		", " << glyph.second.height << std::endl;
-	}
-	*/
 }
 
 Glyph &Font::GetGlyph(uint32_t codePoint) {
 	auto it = mFontGlyphs.find(codePoint);
 	if (it != mFontGlyphs.end()) {
-		return it->second;
+		return it->_value;
 	} else {
 		return mFontGlyphs[mDefaultChar];
 	}
@@ -242,59 +246,59 @@ void Font::ParseFromData(uint8_t *data, uint32_t dataLength) {
 	while (parser.ReadLine()) {
 		while (parser.ReadKeyValuePair()) {
 			const IniKeyValue &keyValue = parser.GetKeyValue();
-			if (StringUtil::EqualsIgnoreCase(keyValue.key, "font")) {
+			if (keyValue.key.equalsIgnoreCase("font")) {
 				// The font characters list often has one invalid entry (0x9D) that I think was meant to be an invalid character.
 				// This isn't valid UTF-8 though, so replace any invalid entry with code point for white box.
-				mFontCharacters = utf8::replace_invalid(keyValue.value, Utf8::kWhiteSquareCodePoint);
-			} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "bitmap name")) {
-				mFontTexture = gAssetManager.LoadAsset<Texture>(keyValue.value, GetScope());
-			} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "alpha channel")) {
-				alphaTexture = gAssetManager.LoadAsset<Texture>(keyValue.value, GetScope());
-			} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "line count")) {
+				mFontCharacters = Utf8::ReplaceInvalid(keyValue.value);
+			} else if (keyValue.key.equalsIgnoreCase("bitmap name")) {
+				mFontTexture = gAssetManager->LoadAsset<Texture>(keyValue.value, GetScope());
+			} else if (keyValue.key.equalsIgnoreCase("alpha channel")) {
+				alphaTexture = gAssetManager->LoadAsset<Texture>(keyValue.value, GetScope());
+			} else if (keyValue.key.equalsIgnoreCase("line count")) {
 				mLineCount = keyValue.GetValueAsInt();
-			} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "char extra")) {
+			} else if (keyValue.key.equalsIgnoreCase("char extra")) {
 				mExtraCharacterSpacing = keyValue.GetValueAsInt();
-			} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "line extra")) {
+			} else if (keyValue.key.equalsIgnoreCase("line extra")) {
 				mExtraLineSpacing = keyValue.GetValueAsInt();
-			} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "default char")) {
+			} else if (keyValue.key.equalsIgnoreCase("default char")) {
 				// Default char is often an invalid text value (0x9D).
 				// If that's the case, try to redirect to using the white box code point.
 				if (keyValue.value.empty()) {
 					mDefaultChar = Utf8::kWhiteSquareCodePoint;
 				} else {
-					mDefaultChar = Utf8::Utf8ToCodePoint(utf8::replace_invalid(keyValue.value, Utf8::kWhiteSquareCodePoint));
+					mDefaultChar = Common::U32String(Utf8::ReplaceInvalid(keyValue.value), Common::kUtf8)[0];
 				}
-			} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "type")) {
+			} else if (keyValue.key.equalsIgnoreCase("type")) {
 				// Default is "alpha blend," but it can still be specified explicitly.
-				if (StringUtil::EqualsIgnoreCase(keyValue.value, "alpha blend")) {
+				if (keyValue.value.equalsIgnoreCase("alpha blend")) {
 					mColorMode = ColorMode::AlphaBlend;
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.value, "color replacement")) {
+				} else if (keyValue.value.equalsIgnoreCase("color replacement")) {
 					mColorMode = ColorMode::ColorReplace;
 				}
-			} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "color")) {
+			} else if (keyValue.key.equalsIgnoreCase("color")) {
 				// Defined when type is "Color Replacement".
 				// The value is sometimes empty, which means we should just use the default.
 				if (!keyValue.value.empty()) {
 					mColor = keyValue.GetValueAsColor32();
 				}
-			} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "foreground color")) {
+			} else if (keyValue.key.equalsIgnoreCase("foreground color")) {
 				// Defined when type is "Alpha Blend".
 				// The value is sometimes empty, which means we should just use the default.
 				if (!keyValue.value.empty()) {
 					mColor = keyValue.GetValueAsColor32();
 				}
-			} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "background color")) {
+			} else if (keyValue.key.equalsIgnoreCase("background color")) {
 				// Defined when type is "Alpha Blend".
 				// The value is sometimes empty, which means we should just use the default.
 				if (!keyValue.value.empty()) {
 					mBackgroundColor = keyValue.GetValueAsColor32();
 				}
-			} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "source opacity")) {
+			} else if (keyValue.key.equalsIgnoreCase("source opacity")) {
 				// The original game included opacity values in the font for the fading status bar text.
 				// For this new engine, the value isn't needed, so silently ignore it.
-			} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "destination opacity")) {
+			} else if (keyValue.key.equalsIgnoreCase("destination opacity")) {
 				// Same comment as above.
-			} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "function")) {
+			} else if (keyValue.key.equalsIgnoreCase("function")) {
 				// TODO: The only function used is ADD. Unsure if need to add any support in new engine. Things seem to work fine?
 			} else {
 				LOG_WARNING("In font %s, Unknown font property: %s", mName.c_str(), keyValue.key.c_str());
@@ -305,7 +309,7 @@ void Font::ParseFromData(uint8_t *data, uint32_t dataLength) {
 	// After parsing, if font texture is null, we'll fall back on using
 	// a font texture with the same name as the font itself.
 	if (mFontTexture == nullptr) {
-		mFontTexture = gAssetManager.LoadAsset<Texture>(GetNameNoExtension(), GetScope());
+		mFontTexture = gAssetManager->LoadAsset<Texture>(GetNameNoExtension(), GetScope());
 	}
 
 	// If we have an alpha channel apply it to the font texture.

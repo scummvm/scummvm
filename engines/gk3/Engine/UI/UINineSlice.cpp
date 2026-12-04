@@ -25,6 +25,8 @@
 
 #include "gk3/Engine/UI/UINineSlice.h"
 
+#include "gk3/Engine/Math/MathUtil.h"
+
 #include "gk3/Engine/ObjectModel/Actor.h"
 #include "gk3/Engine/UI/UIImage.h"
 
@@ -125,7 +127,7 @@ void UINineSlice::SetTexturesAndColors(const UINineSliceParams &params, bool res
 	mCenterImage->SetColor(params.centerColor);
 
 	// Because the center image is "center stretch" anchor mode, we want to keep the size delta at (0, 0).
-	if (resizeTextures && mCenterImage->GetRectTransform()->GetAnchorMin() == Vector2::Zero && mCenterImage->GetRectTransform()->GetAnchorMax() == Vector3::One) {
+	if (resizeTextures && MathUtil::AreEqual(mCenterImage->GetRectTransform()->GetAnchorMin(), Math::Vector2d()) && MathUtil::AreEqual(mCenterImage->GetRectTransform()->GetAnchorMax(), MathUtil::Vector2One())) {
 		mCenterImage->GetRectTransform()->SetSizeDelta(0.0f, 0.0f);
 	}
 

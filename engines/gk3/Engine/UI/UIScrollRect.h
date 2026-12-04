@@ -34,6 +34,7 @@
 #include "gk3/Engine/ObjectModel/Actor.h"
 
 #include "gk3/Engine/ObjectModel/RectTransform.h"
+#include "math/vector2d.h"
 
 namespace GK3 {
 
@@ -72,7 +73,7 @@ private:
 	bool mScrollDisabled = false;
 
 	// The current offset of the content in local space. Changes based on scrollbar values.
-	Vector2 mOffset;
+	Math::Vector2d mOffset;
 
 	// How much we should scroll when a button (e.g. up or down) is pressed.
 	float mButtonScrollIncrement = 16.0f;

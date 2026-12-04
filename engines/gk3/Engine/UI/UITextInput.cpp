@@ -52,7 +52,7 @@ void UITextInput::Focus() {
 	if (!mFocused) {
 		// Start capturing keyboard input with current input contents as starter value.
 		mTextInput.SetText(GetText());
-		gInputManager.StartTextInput(&mTextInput);
+		gInputManager->StartTextInput(&mTextInput);
 
 		// Reset caret blink info.
 		mCaretBlickTimer = mCaretBlinkInterval;
@@ -69,8 +69,8 @@ void UITextInput::Unfocus() {
 	// If going from focused to unfocused...
 	if (mFocused) {
 		// Stop capturing keyboard input.
-		if (gInputManager.GetTextInput() == &mTextInput) {
-			gInputManager.StopTextInput();
+		if (gInputManager->GetTextInput() == &mTextInput) {
+			gInputManager->StopTextInput();
 		}
 
 		// Turn off any caret.
@@ -107,8 +107,8 @@ void UITextInput::OnUpdate(float deltaTime) {
 
 	// If mouse is down in the rect, let's assume that means we are focused.
 	if (mAllowInputToChangeFocus) {
-		if (gInputManager.IsMouseButtonLeadingEdge(InputManager::MouseButton::Left)) {
-			bool focus = GetRectTransform()->GetWorldRect().Contains(gInputManager.GetMousePosition());
+		if (gInputManager->IsMouseButtonLeadingEdge(InputManager::MouseButton::Left)) {
+			bool focus = GetRectTransform()->GetWorldRect().Contains(gInputManager->GetMousePosition());
 			if (!mFocused && focus) {
 				Focus();
 			}
@@ -120,7 +120,7 @@ void UITextInput::OnUpdate(float deltaTime) {
 
 	// Check if still focused.
 	// Only one text input can be focused at a time, and sometimes focus can be stolen unexpectedly.
-	if (mFocused && gInputManager.GetTextInput() != &mTextInput) {
+	if (mFocused && gInputManager->GetTextInput() != &mTextInput) {
 		mFocused = false;
 	}
 
@@ -158,7 +158,7 @@ void UITextInput::UpdateCaretPosition() {
 	if (mCaret != nullptr) {
 		// Get desired caret position, which is based on the cursor pos in the text input.
 		// If no cursor pos, put at next character pos (end of text).
-		Vector2 caretPos;
+		Math::Vector2d caretPos;
 		if (mTextInput.GetCursorPos() == -1) {
 			caretPos = GetNextCharPos();
 		} else {

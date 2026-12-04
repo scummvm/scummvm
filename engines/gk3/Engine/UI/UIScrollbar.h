@@ -34,7 +34,7 @@
 
 #include "gk3/Engine/UI/UIWidget.h"
 
-#include <functional>
+#include "gk3/Engine/Util/Function.h"
 
 #include "gk3/Engine/Rendering/Color32.h"
 #include "gk3/Engine/UI/UINineSlice.h"
@@ -75,9 +75,9 @@ public:
 	void SetHandleNormalizedSize(float size);
 	bool IsHandleBeingDragged() const;
 
-	void SetDecreaseValueCallback(const std::function<void()> &callback) { mDecreaseValueCallback = callback; }
-	void SetIncreaseValueCallback(const std::function<void()> &callback) { mIncreaseValueCallback = callback; }
-	void SetValueChangeCallback(const std::function<void(float)> &callback) { mValueChangeCallback = callback; }
+	void SetDecreaseValueCallback(const Function<void()> &callback) { mDecreaseValueCallback = callback; }
+	void SetIncreaseValueCallback(const Function<void()> &callback) { mIncreaseValueCallback = callback; }
+	void SetValueChangeCallback(const Function<void(float)> &callback) { mValueChangeCallback = callback; }
 
 	void SetCanInteract(bool canInteract);
 
@@ -96,11 +96,11 @@ private:
 	UIButton *mIncreaseValueButton = nullptr;
 
 	// Callbacks that are fired when the buttons to decrease/increase scroll value are pressed.
-	std::function<void()> mDecreaseValueCallback = nullptr;
-	std::function<void()> mIncreaseValueCallback = nullptr;
+	Function<void()> mDecreaseValueCallback = nullptr;
+	Function<void()> mIncreaseValueCallback = nullptr;
 
 	// Callback that's fired when the scroll value changes.
-	std::function<void(float)> mValueChangeCallback = nullptr;
+	Function<void(float)> mValueChangeCallback = nullptr;
 
 	void OnDecreaseValueButtonPressed();
 	void OnIncreaseValueButtonPressed();

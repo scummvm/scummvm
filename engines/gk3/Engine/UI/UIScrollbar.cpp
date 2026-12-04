@@ -25,6 +25,8 @@
 
 #include "gk3/Engine/UI/UIScrollbar.h"
 
+#include "gk3/Engine/Math/MathUtil.h"
+
 #include "gk3/Engine/Rendering/Texture.h"
 #include "gk3/Engine/UI/UIButton.h"
 #include "gk3/Engine/UI/UIDrag.h"
@@ -114,14 +116,14 @@ UIScrollbar::UIScrollbar(Actor *owner, const UIScrollbarParams &params) : UIWidg
 
 		mSlider->SetHandleActor(handle->GetOwner());
 		mHandle = handle->GetOwner()->GetComponent<UIDrag>();
-		mHandle->SetAllowedDragDirection(Vector2::UnitY);
+		mHandle->SetAllowedDragDirection(MathUtil::Vector2UnitY());
 	}
 }
 
 void UIScrollbar::SetValue(float normalizedValue) {
 	// Slider only calls the "value changed" callback if the value actually changes.
 	// If value isn't changing, still fire on value changed callback, in case some layout/positioning controlled by scrollbar needs to change.
-	if (!Math::AreEqual(mSlider->GetValue(), normalizedValue)) {
+	if (!MathUtil::AreEqual(mSlider->GetValue(), normalizedValue)) {
 		mSlider->SetValue(normalizedValue);
 	} else {
 		OnSliderValueChanged(normalizedValue);

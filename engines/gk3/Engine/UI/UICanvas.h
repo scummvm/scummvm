@@ -34,8 +34,7 @@
 
 #include "gk3/Engine/ObjectModel/Component.h"
 
-#include <climits> // INT_MAX
-#include <vector>
+#include "common/array.h"
 
 namespace GK3 {
 
@@ -46,11 +45,10 @@ class UICanvas : public Component {
 	TYPEINFO_SUB(UICanvas, Component);
 
 public:
-	static const std::vector<UICanvas *> &GetCanvases() { return sCanvases; }
+	static const Common::Array<UICanvas *> &GetCanvases() { return Canvases(); }
 	static void UpdateMouseInput();
 	static void RenderCanvases();
 	static bool DidWidgetEatInput() { return sMouseOverWidget != nullptr; }
-	static void NotifyWidgetDestruct(UIWidget *widget);
 
 	UICanvas(Actor *owner);
 	UICanvas(Actor *owner, int order);
@@ -59,8 +57,9 @@ public:
 	void Render();
 
 	void AddWidget(UIWidget *widget);
+
+	// Called by a widget when it is destroyed.
 	void RemoveWidget(UIWidget *widget);
-	void RemoveAllWidgets() { mWidgets.clear(); }
 
 	void SetMasked(bool masked) { mMasked = masked; }
 	bool IsMasked() const { return mMasked; }
@@ -76,7 +75,8 @@ protected:
 
 private:
 	// An array of all canvases that currently exist.
-	static std::vector<UICanvas *> sCanvases;
+	// (Function-local static, to avoid a global constructor.)
+	static Common::Array<UICanvas *> &Canvases();
 
 	// At any time, the mouse can be over exactly one widget.
 	// (at least, unless we add multi-pointer support...shudders)
@@ -89,7 +89,7 @@ private:
 	int mDrawOrder = INT_MAX;
 
 	// All widgets on this canvas.
-	std::vector<UIWidget *> mWidgets;
+	Common::Array<UIWidget *> mWidgets;
 
 	// If true, the canvas only renders within its RectTransform borders, masking anything outside of it.
 	bool mMasked = false;

@@ -31,7 +31,8 @@
 #include "gk3/Engine/UI/UIWidget.h"
 
 #include "gk3/Engine/Primitives/Rect.h"
-#include "Vector2.h"
+#include "gk3/Engine/Math/MathUtil.h"
+#include "math/vector2d.h"
 
 namespace GK3 {
 
@@ -52,7 +53,7 @@ public:
 	void SetUseHighlightCursor(bool useHighlightCursor) { mUseHighlightCursor = useHighlightCursor; }
 
 	void SetBoundaryRectTransform(RectTransform *rectTransform) { mBoundaryRectTransform = rectTransform; }
-	void SetAllowedDragDirection(const Vector2 &direction) { mAllowedDragDirection = Vector2::Normalize(direction); }
+	void SetAllowedDragDirection(const Math::Vector2d &direction) { mAllowedDragDirection = MathUtil::Normalized(direction); }
 
 	bool IsDragging() const { return mDragging; }
 
@@ -71,7 +72,7 @@ private:
 
 	// If non-zero, dragging will be limited to only this direction (and opposite direction).
 	// For example, set this to (1, 0) to only allow horizontal dragging.
-	Vector2 mAllowedDragDirection;
+	Math::Vector2d mAllowedDragDirection;
 
 	// If true, use highlight cursor to indicate this is interactive.
 	bool mUseHighlightCursor = true;

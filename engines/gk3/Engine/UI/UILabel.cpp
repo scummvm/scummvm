@@ -25,7 +25,7 @@
 
 #include "gk3/Engine/UI/UILabel.h"
 
-#include <cfloat>
+#include "gk3/Engine/Math/MathUtil.h"
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 #include "gk3/Engine/Debug.h"
@@ -92,7 +92,7 @@ void UILabel::SetColor(const Color32 &color) {
 	mMaterial.SetColor(color);
 }
 
-void UILabel::SetText(const std::string &text) {
+void UILabel::SetText(const Common::String &text) {
 	if (text != mText) {
 		mText = text;
 		SetDirty();
@@ -116,12 +116,12 @@ float UILabel::GetTextWidth() {
 	float smallestX = FLT_MAX;
 	float largestX = -FLT_MAX;
 	for (auto &charInfo : mTextLayout.GetChars()) {
-		float minX = charInfo.pos.x;
+		float minX = charInfo.pos.getX();
 		if (minX < smallestX) {
 			smallestX = minX;
 		}
 
-		float maxX = charInfo.pos.x + charInfo.glyph.width;
+		float maxX = charInfo.pos.getX() + charInfo.glyph.width;
 		if (maxX > largestX) {
 			largestX = maxX;
 		}
@@ -133,7 +133,7 @@ float UILabel::GetTextWidth() {
 	SetDirty();
 
 	// The width is then the difference between the min/max x-positions.
-	return Math::Abs(largestX - smallestX);
+	return ABS(largestX - smallestX);
 }
 
 float UILabel::GetTextHeight() {
@@ -144,12 +144,12 @@ float UILabel::GetTextHeight() {
 	float smallestY = FLT_MAX;
 	float largestY = -FLT_MAX;
 	for (auto &charInfo : mTextLayout.GetChars()) {
-		float minY = charInfo.pos.y;
+		float minY = charInfo.pos.getY();
 		if (minY < smallestY) {
 			smallestY = minY;
 		}
 
-		float maxY = charInfo.pos.y + charInfo.glyph.height;
+		float maxY = charInfo.pos.getY() + charInfo.glyph.height;
 		if (maxY > largestY) {
 			largestY = maxY;
 		}
@@ -161,19 +161,19 @@ float UILabel::GetTextHeight() {
 	SetDirty();
 
 	// The height is then the difference between the min/max y-positions.
-	return Math::Abs(largestY - smallestY);
+	return ABS(largestY - smallestY);
 }
 
 void UILabel::FitRectTransformToText() {
 	GetRectTransform()->SetSizeDelta(GetTextWidth(), GetTextHeight());
 }
 
-Vector2 UILabel::GetCharPos(int index) const {
+Math::Vector2d UILabel::GetCharPos(int index) const {
 	const TextLayout::CharInfo *charInfo = mTextLayout.GetChar(index);
 	if (charInfo != nullptr) {
 		return charInfo->pos;
 	}
-	return Vector2::Zero;
+	return Math::Vector2d();
 }
 
 void UILabel::PopulateTextLayout(TextLayout &textLayout) {
@@ -183,7 +183,7 @@ void UILabel::PopulateTextLayout(TextLayout &textLayout) {
 
 void UILabel::GenerateMesh() {
 	// Don't need to generate mesh if we have one and not dirty.
-	if (mMesh != nullptr && !mNeedMeshRegen) {
+	if (!mNeedMeshRegen) {
 		return;
 	}
 
@@ -210,6 +210,7 @@ void UILabel::GenerateMesh() {
 	// Do we have any chars to render? If not, early out.
 	int charCount = mTextLayout.GetCharCount();
 	if (charCount == 0) {
+		mNeedMeshRegen = false;
 		return;
 	}
 
@@ -229,36 +230,36 @@ void UILabel::GenerateMesh() {
 	unsigned short *indexes = new unsigned short[indexSize];
 
 	int charIndex = 0;
-	const std::vector<TextLayout::CharInfo> &charInfos = mTextLayout.GetChars();
+	const Common::Array<TextLayout::CharInfo> &charInfos = mTextLayout.GetChars();
 	for (auto &charInfo : charInfos) {
 		Glyph &glyph = charInfo.glyph;
 
-		float leftX = charInfo.pos.x;
+		float leftX = charInfo.pos.getX();
 		float rightX = leftX + glyph.width;
 
-		float bottomY = charInfo.pos.y;
+		float bottomY = charInfo.pos.getY();
 		float topY = bottomY + glyph.height;
 
-		float topUVy = glyph.topLeftUvCoord.y;
-		float botUVy = glyph.bottomLeftUvCoord.y;
+		float topUVy = glyph.topLeftUvCoord.getY();
+		float botUVy = glyph.bottomLeftUvCoord.getY();
 
 		// If desired, we can "mask" the text mesh based on the size of the label's rect.
 		// This is implemented by clamping the vertex positions and adjusting the UVs accordingly.
 		// TODO: Masking may also be possible more generally using a Mask component and shader stencils...
 		if (mMask) {
-			if (topY > rect.GetMax().y) {
-				float diff = rect.GetMax().y - topY;
-				topY = rect.GetMax().y;
+			if (topY > rect.GetMax().getY()) {
+				float diff = rect.GetMax().getY() - topY;
+				topY = rect.GetMax().getY();
 
 				diff /= mFont->GetTexture()->GetHeight();
-				topUVy += Math::Abs(diff);
+				topUVy += ABS(diff);
 			}
-			if (bottomY < rect.GetMin().y) {
-				float diff = rect.GetMin().y - bottomY;
-				bottomY = rect.GetMin().y;
+			if (bottomY < rect.GetMin().getY()) {
+				float diff = rect.GetMin().getY() - bottomY;
+				bottomY = rect.GetMin().getY();
 
 				diff /= mFont->GetTexture()->GetHeight();
-				botUVy -= Math::Abs(diff);
+				botUVy -= ABS(diff);
 			}
 			// TODO: left/right sides
 		}
@@ -268,7 +269,7 @@ void UILabel::GenerateMesh() {
 		positions[charIndex * 12 + 1] = topY;
 		positions[charIndex * 12 + 2] = 0.0f;
 
-		uvs[charIndex * 8] = glyph.topLeftUvCoord.x;
+		uvs[charIndex * 8] = glyph.topLeftUvCoord.getX();
 		uvs[charIndex * 8 + 1] = topUVy;
 
 		// Top-Right
@@ -276,7 +277,7 @@ void UILabel::GenerateMesh() {
 		positions[charIndex * 12 + 4] = topY;
 		positions[charIndex * 12 + 5] = 0.0f;
 
-		uvs[charIndex * 8 + 2] = glyph.topRightUvCoord.x;
+		uvs[charIndex * 8 + 2] = glyph.topRightUvCoord.getX();
 		uvs[charIndex * 8 + 3] = topUVy;
 
 		// Bottom-Left
@@ -284,7 +285,7 @@ void UILabel::GenerateMesh() {
 		positions[charIndex * 12 + 7] = bottomY;
 		positions[charIndex * 12 + 8] = 0.0f;
 
-		uvs[charIndex * 8 + 4] = glyph.bottomLeftUvCoord.x;
+		uvs[charIndex * 8 + 4] = glyph.bottomLeftUvCoord.getX();
 		uvs[charIndex * 8 + 5] = botUVy;
 
 		// Bottom-Right
@@ -292,7 +293,7 @@ void UILabel::GenerateMesh() {
 		positions[charIndex * 12 + 10] = bottomY;
 		positions[charIndex * 12 + 11] = 0.0f;
 
-		uvs[charIndex * 8 + 6] = glyph.bottomRightUvCoord.x;
+		uvs[charIndex * 8 + 6] = glyph.bottomRightUvCoord.getX();
 		uvs[charIndex * 8 + 7] = botUVy;
 
 		// Indexes for this quad will be (0, 1, 2) & (2, 3, 4)

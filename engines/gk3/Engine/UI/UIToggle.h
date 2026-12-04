@@ -31,7 +31,7 @@
 
 #include "gk3/Engine/UI/UIButton.h"
 
-#include <functional>
+#include "gk3/Engine/Util/Function.h"
 
 namespace GK3 {
 
@@ -48,7 +48,7 @@ public:
 
 	void SetValue(bool isOn);
 
-	void SetToggleCallback(std::function<void(bool)> callback) { mToggleCallback = callback; }
+	void SetToggleCallback(Function<void(bool)> callback) { mToggleCallback = callback; }
 
 private:
 	// Toggle's value.
@@ -59,7 +59,7 @@ private:
 	Texture *mOffTexture = nullptr;
 
 	// Callback to execute when toggle value changes.
-	std::function<void(bool)> mToggleCallback;
+	Function<void(bool)> mToggleCallback;
 
 	void OnPressed();
 };

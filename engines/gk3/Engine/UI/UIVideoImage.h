@@ -30,39 +30,53 @@
 
 #include "gk3/Engine/UI/UIImage.h"
 
-#include <functional>
-#include <string>
+#include "gk3/Engine/Util/Function.h"
+#include "common/str.h"
+
+namespace Graphics {
+struct Surface;
+}
+namespace Video {
+class VideoDecoder;
+}
 
 namespace GK3 {
 
 class Texture;
-struct VideoState;
 
 class UIVideoImage : public UIImage {
 public:
 	UIVideoImage(Actor *owner);
 	~UIVideoImage();
 
-	bool Play(const std::string &videoName, const std::function<void()> &callback = nullptr);
-	bool Play(const std::string &videoName, const Color32 &transparentColor, const std::function<void()> &callback = nullptr);
+	bool Play(const Common::String &videoName, const Function<void()> &callback = nullptr);
+	bool Play(const Common::String &videoName, const Color32 &transparentColor, const Function<void()> &callback = nullptr);
 	void Stop();
 
 	bool IsPlaying() const;
+
+	// Pauses or resumes video playback (including the video's audio).
+	void Pause(bool pause);
 
 protected:
 	void OnUpdate(float deltaTime) override;
 
 private:
-	// The video being played.
-	VideoState *mVideo = nullptr;
+	// The decoder for the video being played. Null if no video is playing.
+	Video::VideoDecoder *mVideo = nullptr;
 
 	// The texture the video is rendering to and which is being displayed by this image.
+	// This image owns the texture, and it outlives video playback so the last frame stays visible.
 	Texture *mVideoTexture = nullptr;
 
+	// True if playback is paused.
+	bool mPaused = false;
+
 	// A callback to fire when video playback ends (either naturally or prematurely).
-	std::function<void()> mCallback = nullptr;
+	Function<void()> mCallback = nullptr;
 
 	void EndVideoPlayback();
+	void UpdateVideoTexture(const Graphics::Surface &surface);
 };
 
 } // namespace GK3

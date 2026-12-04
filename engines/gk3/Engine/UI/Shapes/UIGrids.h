@@ -29,14 +29,13 @@
 #define GK3_ENGINE_UI_SHAPES_UIGRIDS_H
 
 #include "gk3/Engine/UI/Shapes/UIShapes.h"
-
-#include "Vector2.h"
+#include "math/vector2d.h"
 
 namespace GK3 {
 
 struct UIGrid {
-	Vector2 center;
-	Vector2 size;
+	Math::Vector2d center;
+	Math::Vector2d size;
 	float angle = 0.0f;
 
 	int divisions = 8;
@@ -50,10 +49,10 @@ class UIGrids : public UIShapes<UIGrid> {
 public:
 	UIGrids(Actor *owner);
 
-	void Add(const Vector2 &center, const Vector2 &size, float angle, int divisions, bool drawBorder = true);
+	void Add(const Math::Vector2d &center, const Math::Vector2d &size, float angle, int divisions, bool drawBorder = true);
 
 protected:
-	void GenerateMesh(const std::vector<UIGrid> &shapes, Mesh *mesh) override;
+	void GenerateMesh(const Common::Array<UIGrid> &shapes, Mesh *mesh) override;
 
 private:
 };
