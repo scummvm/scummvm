@@ -36,14 +36,17 @@
 #ifndef GK3_GK3_SCENE_SCENE_H
 #define GK3_GK3_SCENE_SCENE_H
 
-#include <string>
-#include <vector>
+#include "common/str.h"
+#include "common/array.h"
 
+#include "gk3/Engine/Assets/Asset.h"
 #include "gk3/Engine/Primitives/Collisions.h"
 #include "gk3/GK3/Scene/SceneConstruction.h"
 #include "gk3/GK3/Scene/SceneData.h"
 #include "gk3/GK3/Scene/SceneLayer.h"
 #include "gk3/GK3/Timeblock.h"
+#include "math/ray.h"
+#include "math/vector3d.h"
 
 namespace GK3 {
 
@@ -56,13 +59,11 @@ class GKActor;
 class GKObject;
 class GKProp;
 class PersistState;
-class Ray;
 struct SceneModel;
 class SIF;
 class Skybox;
 class SoundtrackPlayer;
 class StatusOverlay;
-class Vector3;
 
 struct SceneCastResult {
 	RaycastHit hitInfo;
@@ -74,9 +75,16 @@ public:
 	static const char *GetEgoName();
 
 	static Animator *GetGlobalAnimator();
+
+	// Stops (without callbacks) animations on the global animator that use assets of this scope.
+	// Call before unloading assets of that scope.
+	static void StopGlobalAnimationsWithScope(AssetScope scope);
+
+	// Forgets the ego name and global animator (call after all actors have been deleted).
+	static void ResetState();
 	static Animator *GetActiveAnimator();
 
-	Scene(const std::string &name);
+	Scene(const Common::String &name);
 	~Scene();
 
 	void Load();
@@ -87,52 +95,52 @@ public:
 	void Enter();
 	void Update(float deltaTime);
 
-	bool InitEgoPosition(const std::string &positionName);
-	void SetCameraPosition(const std::string &cameraName);
-	void SetCameraPositionForConversation(const std::string &conversationName, bool isInitial);
-	void GlideToCameraPosition(const std::string &cameraName, std::function<void()> finishCallback);
+	bool InitEgoPosition(const Common::String &positionName);
+	void SetCameraPosition(const Common::String &cameraName);
+	void SetCameraPositionForConversation(const Common::String &conversationName, bool isInitial);
+	void GlideToCameraPosition(const Common::String &cameraName, Function<void()> finishCallback);
 
-	SceneCastResult Raycast(const Ray &ray, bool interactiveOnly, GKObject **ignore = nullptr, int ignoreCount = 1) const;
-	SceneCastResult RaycastAABBs(const Ray &ray, GKObject **ignore = nullptr, int ignoreCount = 1) const;
-	void Interact(const Ray &ray, GKObject *interactHint = nullptr);
+	SceneCastResult Raycast(const Math::Ray &ray, bool interactiveOnly, GKObject **ignore = nullptr, int ignoreCount = 1) const;
+	SceneCastResult RaycastAABBs(const Math::Ray &ray, GKObject **ignore = nullptr, int ignoreCount = 1) const;
+	void Interact(const Math::Ray &ray, GKObject *interactHint = nullptr);
 	void SkipCurrentAction();
 
 	GKActor *GetEgo() const { return mEgo; }
-	void SetEgo(const std::string &actorName);
+	void SetEgo(const Common::String &actorName);
 
-	GKObject *GetSceneObjectByModelName(const std::string &modelName) const;
-	BSPActor *GetBSPActorByModelName(const std::string &modelName) const;
-	BSPActor *GetHitTestByModelName(const std::string &modelName) const;
-	GKProp *GetPropByModelName(const std::string &modelName) const;
+	GKObject *GetSceneObjectByModelName(const Common::String &modelName) const;
+	BSPActor *GetBSPActorByModelName(const Common::String &modelName) const;
+	BSPActor *GetHitTestByModelName(const Common::String &modelName) const;
+	GKProp *GetPropByModelName(const Common::String &modelName) const;
 
-	GKObject *GetSceneObjectByNoun(const std::string &noun) const;
-	GKProp *GetPropByNoun(const std::string &noun) const;
-	GKActor *GetActorByNoun(const std::string &noun) const;
+	GKObject *GetSceneObjectByNoun(const Common::String &noun) const;
+	GKProp *GetPropByNoun(const Common::String &noun) const;
+	GKActor *GetActorByNoun(const Common::String &noun) const;
 
-	const ScenePosition *GetPosition(const std::string &positionName) const;
-	float GetFloorY(const Vector3 &position) const;
-	bool GetFloorInfo(const Vector3 &position, float &outHeight, Texture *&outTexture);
+	const ScenePosition *GetPosition(const Common::String &positionName) const;
+	float GetFloorY(const Math::Vector3d &position) const;
+	bool GetFloorInfo(const Math::Vector3d &position, float &outHeight, Texture *&outTexture);
 
-	void ApplyTextureToSceneModel(const std::string &modelName, Texture *texture);
-	void SetSceneModelVisibility(const std::string &modelName, bool visible);
-	bool IsSceneModelVisible(const std::string &modelName) const;
-	bool DoesSceneModelExist(const std::string &modelName) const;
+	void ApplyTextureToSceneModel(const Common::String &modelName, Texture *texture);
+	void SetSceneModelVisibility(const Common::String &modelName, bool visible);
+	bool IsSceneModelVisible(const Common::String &modelName) const;
+	bool DoesSceneModelExist(const Common::String &modelName) const;
 
-	void SetFixedModelLighting(const std::string &modelName, const Color32 &color);
+	void SetFixedModelLighting(const Common::String &modelName, const Color32 &color);
 
 	void SetPaused(bool paused);
 	bool IsPaused() const { return mPaused; }
 
-	void InspectActiveObject(const std::function<void()> &finishCallback);
-	void InspectObject(const std::string &noun, const std::function<void()> &finishCallback);
-	void InspectObject(const std::string &noun, const std::string &cameraName, const std::function<void()> &finishCallback);
-	void InspectObject(const std::string &noun, const SceneCamera *camera, const std::function<void()> &finishCallback);
-	void UninspectObject(const std::function<void()> &finishCallback);
+	void InspectActiveObject(const Function<void()> &finishCallback);
+	void InspectObject(const Common::String &noun, const Function<void()> &finishCallback);
+	void InspectObject(const Common::String &noun, const Common::String &cameraName, const Function<void()> &finishCallback);
+	void InspectObject(const Common::String &noun, const SceneCamera *camera, const Function<void()> &finishCallback);
+	void UninspectObject(const Function<void()> &finishCallback);
 
-	void OverrideSceneAsset(const std::string &sceneAssetName, const std::string &floorModelName = "");
+	void OverrideSceneAsset(const Common::String &sceneAssetName, const Common::String &floorModelName = "");
 	void ClearSceneAssetOverride();
 
-	void SetWalkOverride(const std::function<void()> &callback) { mWalkOverrideCallback = callback; }
+	void SetWalkOverride(const Function<void()> &callback) { mWalkOverrideCallback = callback; }
 
 	SceneData *GetSceneData() const { return mSceneData; }
 	Animator *GetAnimator() const { return mAnimator; }
@@ -142,14 +150,14 @@ public:
 	SceneConstruction &GetConstruction() { return mConstruction; }
 
 	void OnPersist(PersistState &ps);
-	void AddPersistCallback(const std::function<void(PersistState &)> &callback) { mPersistCallbacks.push_back(callback); }
+	void AddPersistCallback(const Function<void(PersistState &)> &callback) { mPersistCallbacks.push_back(callback); }
 
 private:
 	// Layer for the scene.
 	SceneLayer mLayer;
 
 	// Location is 3-letter code (e.g. DIN).
-	std::string mLocation;
+	Common::String mLocation;
 
 	// Timeblock is day/time code (e.g. 110A).
 	Timeblock mTimeblock;
@@ -159,7 +167,7 @@ private:
 	SceneData *mSceneData = nullptr;
 
 	// On rare occasions (binocs, scene lighting changes), the scene's BSP gets overridden with another scene's BSP.
-	std::string mOverrideSceneName;
+	Common::String mOverrideSceneName;
 	BSP *mOverrideBSP = nullptr;
 
 	// The animation player for the scene.
@@ -176,23 +184,23 @@ private:
 
 	// Contains ALL GKObject-derived objects spawned into the current scene.
 	// That includes: GKActors, GKProps, and all BSPActors (including hit tests). EVERYTHING!
-	std::vector<GKObject *> mAllGKObjects;
+	Common::Array<GKObject *> mAllGKObjects;
 
 	// All the GKActors spawned into the scene - basically all human or animal objects.
-	std::vector<GKActor *> mActors;
+	Common::Array<GKActor *> mActors;
 
 	// All the GKProps spawned into the scene - usually simple objects that can animate or move.
-	std::vector<GKProp *> mProps;
+	Common::Array<GKProp *> mProps;
 
 	// All BSPActors (including hit tests). Similar to props, but baked into BSP geometry, so can't animate at all.
-	std::vector<BSPActor *> mBSPActors;
+	Common::Array<BSPActor *> mBSPActors;
 
 	// Only BSPActors that are hit tests. These are invisible, but still interactive.
-	std::vector<BSPActor *> mHitTests;
+	Common::Array<BSPActor *> mHitTests;
 
 	// The skyboxes can also have hit tests, but they use a different system!
 	// In this case, a palette index is mapped to a simple object with a noun.
-	std::unordered_map<uint8_t, GKObject *> mSkyboxHitTests;
+	Common::HashMap<uint8_t, GKObject *> mSkyboxHitTests;
 
 	// The Actor the player is controlling in this scene.
 	const SceneActor *mEgoSceneActor = nullptr;
@@ -200,7 +208,7 @@ private:
 
 	// The name of the last Ego the player was controlling, including the current scene.
 	// This is static so we can query who was the last Ego even if a scene is not loaded (e.g. on the Map).
-	static std::string mEgoName;
+	static Common::String &EgoName();
 
 	// The most recently "active" object.
 	// In other words, the last object the action bar was shown for.
@@ -213,11 +221,11 @@ private:
 	SceneConstruction mConstruction;
 
 	// If set, Ego won't walk when the floor is clicked - instead this callback will be called.
-	std::function<void()> mWalkOverrideCallback = nullptr;
+	Function<void()> mWalkOverrideCallback = nullptr;
 
 	// During save/load, scene-specific objects can register to be included in the save/load code.
 	// For example, in the Chessboard scene, the Chessboard object registers a callback so it can save/load chessboard state as part of a save.
-	std::vector<std::function<void(PersistState &)>> mPersistCallbacks;
+	Common::Array<Function<void(PersistState &)>> mPersistCallbacks;
 
 	GKObject *CreateSceneModel(const SceneModel *sceneModel);
 	GKActor *CreateSceneActor(const SceneActor *sceneActor);

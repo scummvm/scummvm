@@ -28,9 +28,9 @@
 #ifndef GK3_GK3_SCENE_SCENEMANAGER_H
 #define GK3_GK3_SCENE_SCENEMANAGER_H
 
-#include <functional>
-#include <string>
-#include <vector>
+#include "gk3/Engine/Util/Function.h"
+#include "common/str.h"
+#include "common/array.h"
 
 #include "gk3/GK3/Scene/Scene.h"
 
@@ -45,14 +45,14 @@ public:
 	void Update(float deltaTime);
 	void UpdateLoading();
 
-	void LoadScene(const std::string &name, const std::function<void()> &callback = nullptr, bool callEnterOnSceneLoad = true);
-	void UnloadScene(const std::function<void()> &callback = nullptr);
+	void LoadScene(const Common::String &name, const Function<void()> &callback = nullptr, bool callEnterOnSceneLoad = true);
+	void UnloadScene(const Function<void()> &callback = nullptr);
 	bool IsSceneLoading() const { return mSceneLoading; }
 
 	Scene *GetScene() const { return mScene; }
 
 	void AddActor(Actor *actor) { mActors.push_back(actor); }
-	const std::vector<Actor *> &GetActors() const { return mActors; }
+	const Common::Array<Actor *> &GetActors() const { return mActors; }
 
 private:
 	// The active scene. Curretly, there can be only one at a time.
@@ -60,7 +60,7 @@ private:
 
 	// A scene that's been requested to load. If empty, no pending scene change.
 	// Scene loads happen at the end of a frame, to avoid a scene change mid-frame.
-	std::string mSceneToLoad;
+	Common::String mSceneToLoad;
 
 	// If set, we explicitly want to unload the current scene without loading a new scene.
 	bool mUnloadScene = false;
@@ -69,23 +69,23 @@ private:
 	bool mSceneLoading = false;
 
 	// Callbacks to execute when scene load/unload completes.
-	std::function<void()> mSceneLoadedCallback = nullptr;
-	std::function<void()> mSceneUnloadedCallback = nullptr;
+	Function<void()> mSceneLoadedCallback = nullptr;
+	Function<void()> mSceneUnloadedCallback = nullptr;
 
 	// If true, the scene "Enter" function will be called after load.
 	// We usually want to do this, unless we are loading a save game.
 	bool mCallEnterOnSceneLoad = true;
 
 	// A list of all actors that currently exist in the game.
-	std::vector<Actor *> mActors;
+	Common::Array<Actor *> mActors;
 
-	void LoadSceneInternal();
+	void LoadSceneInternal(const Common::String &name);
 	void UnloadSceneInternal();
 
 	void DeleteDestroyedActors();
 };
 
-extern SceneManager gSceneManager;
+extern SceneManager *gSceneManager;
 
 } // namespace GK3
 

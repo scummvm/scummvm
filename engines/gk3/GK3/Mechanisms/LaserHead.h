@@ -34,7 +34,7 @@
 
 #include "gk3/Engine/ObjectModel/Component.h"
 
-#include <functional>
+#include "gk3/Engine/Util/Function.h"
 
 namespace GK3 {
 
@@ -45,13 +45,16 @@ class LaserHead : public Component {
 	TYPEINFO_SUB(LaserHead, Component);
 
 public:
+	// Forgets all known laser objects (call after all actors have been deleted).
+	static void ResetState();
+
 	LaserHead(Actor *owner, int index);
 
 	void SetLaserEnabled(bool enabled);
 	bool IsLaserEnabled() const;
 
-	void TurnLeft(const std::function<void()> &callback);
-	void TurnRight(const std::function<void()> &callback);
+	void TurnLeft(const Function<void()> &callback);
+	void TurnRight(const Function<void()> &callback);
 
 	void OnPersist(PersistState &ps);
 
@@ -73,7 +76,7 @@ private:
 	const float kTurnDuration = 2.0f;
 	float mTurnTimer = 0.0f;
 
-	void Turn(int dir, const std::function<void()> &callback);
+	void Turn(int dir, const Function<void()> &callback);
 };
 
 } // namespace GK3

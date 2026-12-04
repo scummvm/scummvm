@@ -36,7 +36,7 @@ namespace GK3 {
 void SceneAsset::FixGK3SkyboxTextures(SkyboxTextures &textures) {
 	// GK3 puts the front texture in the -Z direction, and the back texture in the +Z direction.
 	// I have no idea why this is the case, but even in the original game, this is true.
-	std::swap(textures.named.back, textures.named.front);
+	SWAP(textures.named.back, textures.named.front);
 
 	// GK3 up/down textures are rotated counter-clockwise 90 degrees.
 	// Not sure why this choice was made, but it's required for skybox seams to match up.
@@ -71,30 +71,30 @@ void SceneAsset::ParseFromData(uint8_t *data, uint32_t dataLength) {
 		if (section.name.empty()) {
 			for (auto &line : section.lines) {
 				IniKeyValue &entry = line.entries.front();
-				if (StringUtil::EqualsIgnoreCase(entry.key, "bsp")) {
+				if (entry.key.equalsIgnoreCase("bsp")) {
 					mBspName = entry.value;
 				}
 			}
-		} else if (StringUtil::EqualsIgnoreCase(section.name, "Skybox")) {
+		} else if (section.name.equalsIgnoreCase("Skybox")) {
 			if (!section.lines.empty()) {
 				SkyboxTextures skyboxTextures;
 				float azimuth = 0.0f;
 				for (auto &line : section.lines) {
 					IniKeyValue &entry = line.entries.front();
-					if (StringUtil::EqualsIgnoreCase(entry.key, "left")) {
-						skyboxTextures.named.left = gRenderer.LoadSceneTexture(entry.value, GetScope());
-					} else if (StringUtil::EqualsIgnoreCase(entry.key, "right")) {
-						skyboxTextures.named.right = gRenderer.LoadSceneTexture(entry.value, GetScope());
-					} else if (StringUtil::EqualsIgnoreCase(entry.key, "back")) {
-						skyboxTextures.named.back = gRenderer.LoadSceneTexture(entry.value, GetScope());
-					} else if (StringUtil::EqualsIgnoreCase(entry.key, "front")) {
-						skyboxTextures.named.front = gRenderer.LoadSceneTexture(entry.value, GetScope());
-					} else if (StringUtil::EqualsIgnoreCase(entry.key, "down")) {
-						skyboxTextures.named.bottom = gRenderer.LoadSceneTexture(entry.value, GetScope());
-					} else if (StringUtil::EqualsIgnoreCase(entry.key, "up")) {
-						skyboxTextures.named.top = gRenderer.LoadSceneTexture(entry.value, GetScope());
-					} else if (StringUtil::EqualsIgnoreCase(entry.key, "azimuth")) {
-						azimuth = Math::ToRadians(entry.GetValueAsFloat());
+					if (entry.key.equalsIgnoreCase("left")) {
+						skyboxTextures.named.left = gRenderer->LoadSceneTexture(entry.value, GetScope());
+					} else if (entry.key.equalsIgnoreCase("right")) {
+						skyboxTextures.named.right = gRenderer->LoadSceneTexture(entry.value, GetScope());
+					} else if (entry.key.equalsIgnoreCase("back")) {
+						skyboxTextures.named.back = gRenderer->LoadSceneTexture(entry.value, GetScope());
+					} else if (entry.key.equalsIgnoreCase("front")) {
+						skyboxTextures.named.front = gRenderer->LoadSceneTexture(entry.value, GetScope());
+					} else if (entry.key.equalsIgnoreCase("down")) {
+						skyboxTextures.named.bottom = gRenderer->LoadSceneTexture(entry.value, GetScope());
+					} else if (entry.key.equalsIgnoreCase("up")) {
+						skyboxTextures.named.top = gRenderer->LoadSceneTexture(entry.value, GetScope());
+					} else if (entry.key.equalsIgnoreCase("azimuth")) {
+						azimuth = Math::deg2rad(entry.GetValueAsFloat());
 					}
 				}
 
@@ -105,7 +105,7 @@ void SceneAsset::ParseFromData(uint8_t *data, uint32_t dataLength) {
 				mSkybox = new Skybox(skyboxTextures);
 				mSkybox->SetAzimuth(azimuth);
 			}
-		} else if (StringUtil::EqualsIgnoreCase(section.name, "Lights") || StringUtil::EqualsIgnoreCase(section.name, "Models")) {
+		} else if (section.name.equalsIgnoreCase("Lights") || section.name.equalsIgnoreCase("Models")) {
 			// We are not doing anything with these sections right now - except ignoring them.
 		} else {
 			/*
@@ -116,64 +116,64 @@ void SceneAsset::ParseFromData(uint8_t *data, uint32_t dataLength) {
 			for(auto& line : section.lines)
 			{
 				IniKeyValue& entry = line.entries.front();
-				if(StringUtil::EqualsIgnoreCase(entry.key, "Type"))
+				if(entry.key.equalsIgnoreCase("Type"))
 				{
 					mLights.back().type = entry.GetValueAsInt();
 				}
-				else if(StringUtil::EqualsIgnoreCase(entry.key, "Position"))
+				else if(entry.key.equalsIgnoreCase("Position"))
 				{
 					mLights.back().position = entry.GetValueAsVector3();
 				}
-				else if(StringUtil::EqualsIgnoreCase(entry.key, "Direction"))
+				else if(entry.key.equalsIgnoreCase("Direction"))
 				{
 					mLights.back().direction = entry.GetValueAsVector3();
 				}
-				else if(StringUtil::EqualsIgnoreCase(entry.key, "Color"))
+				else if(entry.key.equalsIgnoreCase("Color"))
 				{
 					// Colors in SCN are floating point.
 					// Since we don't yet have support for that, just read in as floats and convert to Color32.
-					Vector3 color = entry.GetValueAsVector3();
+					Math::Vector3d color = entry.GetValueAsVector3();
 					mLights.back().color = Color32(static_cast<int>(color.x * 255),
 												   static_cast<int>(color.y * 255),
 												   static_cast<int>(color.z * 255));
 				}
-				else if(StringUtil::EqualsIgnoreCase(entry.key, "Hotspot"))
+				else if(entry.key.equalsIgnoreCase("Hotspot"))
 				{
 					mLights.back().hotspot = entry.GetValueAsFloat();
 				}
-				else if(StringUtil::EqualsIgnoreCase(entry.key, "Falloff"))
+				else if(entry.key.equalsIgnoreCase("Falloff"))
 				{
 					mLights.back().falloff = entry.GetValueAsFloat();
 				}
-				else if(StringUtil::EqualsIgnoreCase(entry.key, "AttenStart"))
+				else if(entry.key.equalsIgnoreCase("AttenStart"))
 				{
 					mLights.back().attenuationStart = entry.GetValueAsFloat();
 				}
-				else if(StringUtil::EqualsIgnoreCase(entry.key, "AttenEnd"))
+				else if(entry.key.equalsIgnoreCase("AttenEnd"))
 				{
 					mLights.back().attenuationEnd = entry.GetValueAsFloat();
 				}
-				else if(StringUtil::EqualsIgnoreCase(entry.key, "UseAtten"))
+				else if(entry.key.equalsIgnoreCase("UseAtten"))
 				{
 					mLights.back().useAttenuation = entry.GetValueAsInt() != 0;
 				}
-				else if(StringUtil::EqualsIgnoreCase(entry.key, "CastShadows"))
+				else if(entry.key.equalsIgnoreCase("CastShadows"))
 				{
 					mLights.back().castShadows = entry.GetValueAsInt() != 0;
 				}
-				else if(StringUtil::EqualsIgnoreCase(entry.key, "Overshoot"))
+				else if(entry.key.equalsIgnoreCase("Overshoot"))
 				{
 					mLights.back().overshoot = entry.GetValueAsInt() != 0;
 				}
-				else if(StringUtil::EqualsIgnoreCase(entry.key, "Intensity"))
+				else if(entry.key.equalsIgnoreCase("Intensity"))
 				{
 					mLights.back().intensity = entry.GetValueAsFloat();
 				}
-				else if(StringUtil::EqualsIgnoreCase(entry.key, "Radius"))
+				else if(entry.key.equalsIgnoreCase("Radius"))
 				{
 					mLights.back().radius = entry.GetValueAsFloat();
 				}
-				else if(StringUtil::EqualsIgnoreCase(entry.key, "DecayType"))
+				else if(entry.key.equalsIgnoreCase("DecayType"))
 				{
 					mLights.back().decayType = entry.GetValueAsInt();
 				}

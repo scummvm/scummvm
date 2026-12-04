@@ -32,7 +32,8 @@
 #include "gk3/Engine/ObjectModel/Actor.h"
 
 #include "gk3/GK3/Animation/Animator.h"
-#include "Vector2.h"
+#include "math/vector2d.h"
+#include "math/vector3d.h"
 
 namespace GK3 {
 
@@ -68,7 +69,7 @@ private:
 	int mJumpTileIndex = -1;
 
 	// The world position being jumped to - used to slightly lerp position when landing.
-	Vector3 mJumpToPosition;
+	Math::Vector3d mJumpToPosition;
 
 	// A tile in the bridge puzzle.
 	enum class TileState {
@@ -83,7 +84,7 @@ private:
 
 		// The tiles are laid out on a 3x11 grid across the chasm.
 		// This is the tile's position on that grid, where (0, 0) is at bottom-right (near Gabe's spawn point).
-		Vector2 gridPos;
+		Math::Vector2d gridPos;
 
 		// Animations for glowing/glinting this tile.
 		Animation *glintAnim = nullptr;

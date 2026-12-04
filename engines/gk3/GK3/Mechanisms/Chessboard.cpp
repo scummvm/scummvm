@@ -47,19 +47,19 @@ Chessboard::Chessboard() : Actor("Chessboard") {
 
 void Chessboard::Reset(bool swordsGlow) {
 	// Reset various state game variables.
-	gGameProgress.SetGameVariable("Te1GabeRow", -1);
-	gGameProgress.SetGameVariable("Te1GabeColumn", -1);
-	gGameProgress.SetGameVariable("Te1MoveType", 1);
-	gGameProgress.SetGameVariable("Te1TileState", 0);
-	gGameProgress.SetGameVariable("Te1TileRow", 0);
-	gGameProgress.SetGameVariable("Te1TileColumn", 0);
+	gGameProgress->SetGameVariable("Te1GabeRow", -1);
+	gGameProgress->SetGameVariable("Te1GabeColumn", -1);
+	gGameProgress->SetGameVariable("Te1MoveType", 1);
+	gGameProgress->SetGameVariable("Te1TileState", 0);
+	gGameProgress->SetGameVariable("Te1TileRow", 0);
+	gGameProgress->SetGameVariable("Te1TileColumn", 0);
 
 	// DO NOT reset this flag here! Though logically it makes sense, there's a bug in the Sheepscript that causes a soft crash.
 	// In short: ValidMove$ calls Die$ which calls Reset$. This functions is called, the chessboard is reset.
 	//           BUT THEN ValidMove$ uses an "if" instead of an "else if" to say "if all swords is false, play stand anim".
 	//           Since the game is paused due to death screen being up, the anim never plays and we're stuck.
 	// To fix, just clear AllSwords at a different spot - see below.
-	// gGameProgress.ClearFlag("AllSwords");
+	// gGameProgress->ClearFlag("AllSwords");
 
 	// Iterate all tiles and set them to initial states.
 	for (int col = 0; col < 8; ++col) {
@@ -95,20 +95,20 @@ void Chessboard::Reset(bool swordsGlow) {
 	mLandedCounts[4][4] = 2;
 
 	// No swords yet.
-	gGameProgress.SetGameVariable("Te1SwordCount", 0);
+	gGameProgress->SetGameVariable("Te1SwordCount", 0);
 	mSwordCount = 0;
 
 	// Make sure goal door is closed again, if it was opened and we then died.
-	Animation *doorOpenAnim = gAssetManager.LoadAsset<Animation>("Te1GoDoor", AssetScope::Scene);
-	gSceneManager.GetScene()->GetAnimator()->Sample(doorOpenAnim, 0);
+	Animation *doorOpenAnim = gAssetManager->LoadAsset<Animation>("Te1GoDoor", AssetScope::Scene);
+	gSceneManager->GetScene()->GetAnimator()->Sample(doorOpenAnim, 0);
 }
 
 void Chessboard::Takeoff() {
 	// This function is called just as Gabe is about to jump to a new tile.
 
 	// First, get the row/col of the tile being jumped from.
-	int row = gGameProgress.GetGameVariable("Te1GabeRow");
-	int col = gGameProgress.GetGameVariable("Te1GabeColumn");
+	int row = gGameProgress->GetGameVariable("Te1GabeRow");
+	int col = gGameProgress->GetGameVariable("Te1GabeColumn");
 
 	// If this is not a sword tile, it should disappear as Gabe jumps away from it.
 	// Use a slight timer, or else the tile disappears when Gabe is still on it.
@@ -124,32 +124,32 @@ void Chessboard::Landed() {
 
 	// For reasons mentioned in Reset, we can't reset this flag over there.
 	// Instead, this seems like a "safe" place to reset it, since it'll be set to true down below if we've just landed on the last sword tile.
-	gGameProgress.ClearFlag("AllSwords");
+	gGameProgress->ClearFlag("AllSwords");
 
 	// Get row/col landed on.
-	int row = gGameProgress.GetGameVariable("Te1GabeRow");
-	int col = gGameProgress.GetGameVariable("Te1GabeColumn");
+	int row = gGameProgress->GetGameVariable("Te1GabeRow");
+	int col = gGameProgress->GetGameVariable("Te1GabeColumn");
 
 	// Increment land count for this tile.
 	mLandedCounts[row][col]++;
 
 	// Set tile state to the land count.
 	// Scripts use this to decide if this is a death condition.
-	gGameProgress.SetGameVariable("Te1TileState", mLandedCounts[row][col]);
+	gGameProgress->SetGameVariable("Te1TileState", mLandedCounts[row][col]);
 
 	// If this is the first time landing on a sword tile...
 	if (mLandedCounts[row][col] == 1 && SetSwordGlow(row, col, false)) {
 		// Play "sword off" SFX.
-		gAudioManager.PlaySFX(gAssetManager.LoadAsset<Audio>("TE1SWORDOFF.WAV", AssetScope::Scene));
+		gAudioManager->PlaySFX(gAssetManager->LoadAsset<Audio>("TE1SWORDOFF.WAV", AssetScope::Scene));
 
 		// Increment swords landed on.
 		// Once we land on 16, we've got all the swords, which may finish the puzzle.
 		++mSwordCount;
-		gGameProgress.SetGameVariable("Te1SwordCount", mSwordCount);
+		gGameProgress->SetGameVariable("Te1SwordCount", mSwordCount);
 		if (mSwordCount == kSwordTileCount) {
 			// Sheep code checks this flag to see if the puzzle was completed.
 			// Gabe is also required to complete the puzzle on the correct final sword...but the Sheep code takes care of that!
-			gGameProgress.SetFlag("AllSwords");
+			gGameProgress->SetFlag("AllSwords");
 		}
 	} else if (mLandedCounts[row][col] > 1) // we landed on this tile before (big no no)
 	{
@@ -160,8 +160,8 @@ void Chessboard::Landed() {
 
 void Chessboard::HideCurrentTile() {
 	// Hides the current tile, whatever it is.
-	int row = gGameProgress.GetGameVariable("Te1GabeRow");
-	int col = gGameProgress.GetGameVariable("Te1GabeColumn");
+	int row = gGameProgress->GetGameVariable("Te1GabeRow");
+	int col = gGameProgress->GetGameVariable("Te1GabeColumn");
 	OpenTrapdoor(row, col);
 }
 
@@ -171,95 +171,94 @@ void Chessboard::CenterEgo() {
 	// To alleviate this, the developers center Gabe's position after each jump.
 
 	// Get Gabe's row/column.
-	int row = gGameProgress.GetGameVariable("Te1GabeRow");
-	int col = gGameProgress.GetGameVariable("Te1GabeColumn");
+	int row = gGameProgress->GetGameVariable("Te1GabeRow");
+	int col = gGameProgress->GetGameVariable("Te1GabeColumn");
 
 	// Get the tile's position.
-	GKObject *tile = gSceneManager.GetScene()->GetSceneObjectByModelName(GetTileModelName(row, col));
+	GKObject *tile = gSceneManager->GetScene()->GetSceneObjectByModelName(GetTileModelName(row, col));
 	if (tile != nullptr) {
-		gSceneManager.GetScene()->GetEgo()->SetPosition(tile->GetPosition());
+		gSceneManager->GetScene()->GetEgo()->SetPosition(tile->GetPosition());
 	}
 
 	// Also reset Gabe to be looking straight ahead.
-	gSceneManager.GetScene()->GetEgo()->SetHeading(Heading::FromDegrees(0.0f));
+	gSceneManager->GetScene()->GetEgo()->SetHeading(Heading::FromDegrees(0.0f));
 }
 
 void Chessboard::BadLand() {
 	// This seems to be called if you perform an invalid move.
 	// It basically just opens the trapdoor and you plummet to your death.
-	int row = gGameProgress.GetGameVariable("Te1GabeRow");
-	int col = gGameProgress.GetGameVariable("Te1GabeColumn");
+	int row = gGameProgress->GetGameVariable("Te1GabeRow");
+	int col = gGameProgress->GetGameVariable("Te1GabeColumn");
 	OpenTrapdoor(row, col);
 }
 
 void Chessboard::OnPersist(PersistState &ps) {
 	for (int x = 0; x < 8; ++x) {
 		for (int y = 0; y < 8; ++y) {
-			ps.Xfer("", mLandedCounts[x][y]);
+			ps.Xfer(mLandedCounts[x][y]);
 		}
 	}
 
-	ps.Xfer(PERSIST_VAR(mSwordCount));
+	ps.Xfer(mSwordCount);
 }
 
 void Chessboard::OnUpdate(float deltaTime) {
 	// Since this Actor isn't officially part of the scene, it doesn't get paused when the scene gets paused.
 	// But don't update when the scene is paused (which usually happens if a UI is open over the game).
-	if (gSceneManager.GetScene()->IsPaused()) {
+	if (gSceneManager->GetScene()->IsPaused()) {
 		return;
 	}
 
 	// The code below updates which tile the mouse is hovering, whether it's a valid move, and what animation to use when jumping to it.
 	// That code is here (rather than directly in Scene::Interact) to avoid polluting the Scene class with scene-specific logic.
 	// We want to do these updates before the player clicks on a tile, but once they do, we should stop until the action bar is gone and any subsequent action is done.
-	if (gActionManager.IsActionBarShowing() || gActionManager.IsActionPlaying()) {
+	if (gActionManager->IsActionBarShowing() || gActionManager->IsActionPlaying()) {
 		return;
 	}
-	gSceneManager.GetScene()->GetCamera()->SetSceneInteractEnabled(true);
+	gSceneManager->GetScene()->GetCamera()->SetSceneInteractEnabled(true);
 
 	// Get the object hovered by the mouse cursor, if any.
-	Ray ray = gSceneManager.GetScene()->GetCamera()->GetSceneRayAtMousePos();
-	SceneCastResult result = gSceneManager.GetScene()->Raycast(ray, false);
+	Math::Ray ray = gSceneManager->GetScene()->GetCamera()->GetSceneRayAtMousePos();
+	SceneCastResult result = gSceneManager->GetScene()->Raycast(ray, false);
 
 	const int kValidMoveType = 1;
 	const int kInvalidMoveType = 2;
 	GKObject *hoveredObject = result.hitObject;
 	if (hoveredObject != nullptr) {
 		// We're interested if the hovered object is one of the floor tiles.
-		const std::string &hoveredObjectName = hoveredObject->GetName();
-		if (StringUtil::StartsWithIgnoreCase(hoveredObject->GetName(), "te1floor")) {
+		const Common::String &hoveredObjectName = hoveredObject->GetName();
+		if (hoveredObject->GetName().hasPrefixIgnoreCase("te1floor")) {
 			// Derive row/column from the floor tile name.
 			int col = hoveredObjectName[8] - 'a';
 			int row = hoveredObjectName[9] - '1';
-			// printf("Row %d, Col %d\n", row, col);
 
 			// Save last hovered row/col.
-			gGameProgress.SetGameVariable("Te1TileRow", row);
-			gGameProgress.SetGameVariable("Te1TileColumn", col);
+			gGameProgress->SetGameVariable("Te1TileRow", row);
+			gGameProgress->SetGameVariable("Te1TileColumn", col);
 
 			// Figure out valid row/col moves from Gabe's current position.
-			int gabeRow = gGameProgress.GetGameVariable("Te1GabeRow");
-			int gabeCol = gGameProgress.GetGameVariable("Te1GabeColumn");
+			int gabeRow = gGameProgress->GetGameVariable("Te1GabeRow");
+			int gabeCol = gGameProgress->GetGameVariable("Te1GabeColumn");
 
 			// Here's an easy case for the start of the puzzle:
 			// If Gabe's not yet on the board, the only valid move is to the first row.
 			if (gabeRow < 0) {
 				if (row == 0) {
-					gGameProgress.SetGameVariable("Te1MoveType", kValidMoveType);
+					gGameProgress->SetGameVariable("Te1MoveType", kValidMoveType);
 				} else {
-					gGameProgress.SetGameVariable("Te1MoveType", kInvalidMoveType);
+					gGameProgress->SetGameVariable("Te1MoveType", kInvalidMoveType);
 				}
 			} else // Gabe is on the board
 			{
 				// Valid moves on the board are L-shaped Knight moves.
 				// Fortunately, these can be detected broadly with a bit of math:
 				// Both row/col diff must be greater than zero, and the sub of the diffs must be three. Think about it!
-				int colDiff = Math::Abs(gabeCol - col);
-				int rowDiff = Math::Abs(gabeRow - row);
+				int colDiff = ABS(gabeCol - col);
+				int rowDiff = ABS(gabeRow - row);
 				if (colDiff > 0 && rowDiff > 0 && colDiff + rowDiff == 3) {
-					gGameProgress.SetGameVariable("Te1MoveType", kValidMoveType);
+					gGameProgress->SetGameVariable("Te1MoveType", kValidMoveType);
 				} else {
-					gGameProgress.SetGameVariable("Te1MoveType", kInvalidMoveType);
+					gGameProgress->SetGameVariable("Te1MoveType", kInvalidMoveType);
 				}
 
 				// When Gabe moves to a new tile, he needs to turn to face that tile before jumping.
@@ -340,38 +339,37 @@ void Chessboard::OnUpdate(float deltaTime) {
 						moveCode = rowDiff > colDiff ? kLFrontRight : kLRightFront;
 					}
 				}
-				// printf("Move code %d\n", moveCode);
-				gGameProgress.SetGameVariable("Te1MoveCode", moveCode);
+				gGameProgress->SetGameVariable("Te1MoveCode", moveCode);
 			}
 		}
 	}
 
 	// If Gabe is on the Chessboard, deal with clicks on the floor area (OFF the chessboard).
 	// This requires some special processing so that Gabe doesn't just try to walk in an invalid way for the puzzle.
-	if (gGameProgress.GetGameVariable("Te1GabeRow") >= 0) {
-		bool hoveringTileFloor = StringUtil::EqualsIgnoreCase(result.hitInfo.name, "te1tilefloor");
-		bool hoveringHitTestFloor = StringUtil::EqualsIgnoreCase(result.hitInfo.name, "te1_hittestfloor") ||
-									StringUtil::EqualsIgnoreCase(result.hitInfo.name, "te1flooredges") ||
-									StringUtil::EqualsIgnoreCase(result.hitInfo.name, "te1_floorstand");
+	if (gGameProgress->GetGameVariable("Te1GabeRow") >= 0) {
+		bool hoveringTileFloor = result.hitInfo.name.equalsIgnoreCase("te1tilefloor");
+		bool hoveringHitTestFloor = result.hitInfo.name.equalsIgnoreCase("te1_hittestfloor") ||
+									result.hitInfo.name.equalsIgnoreCase("te1flooredges") ||
+									result.hitInfo.name.equalsIgnoreCase("te1_floorstand");
 
 		// Turn off normal scene interaction so that clicking doesn't elicit the normal walk behavior.
 		if (hoveringTileFloor || hoveringHitTestFloor) {
-			gSceneManager.GetScene()->GetCamera()->SetSceneInteractEnabled(false);
+			gSceneManager->GetScene()->GetCamera()->SetSceneInteractEnabled(false);
 		}
 
 		// Gabe can only attempt to escape by clicking the tile floor.
 		if (hoveringTileFloor) {
 			// If a click is done, attempt to jump off the chessboard, back to safety.
-			if (gInputManager.IsMouseButtonTrailingEdge(InputManager::MouseButton::Left)) {
+			if (gInputManager->IsMouseButtonTrailingEdge(InputManager::MouseButton::Left)) {
 				// If not in the first row, it's impossible to jump back. Set as an invalid move.
-				if (gGameProgress.GetGameVariable("Te1GabeRow") == 0) {
-					gGameProgress.SetGameVariable("Te1MoveType", kValidMoveType);
+				if (gGameProgress->GetGameVariable("Te1GabeRow") == 0) {
+					gGameProgress->SetGameVariable("Te1MoveType", kValidMoveType);
 				} else {
-					gGameProgress.SetGameVariable("Te1MoveType", kInvalidMoveType);
+					gGameProgress->SetGameVariable("Te1MoveType", kInvalidMoveType);
 				}
 
 				// Execute the scene jump action, which will either send you to safety (jump off the chessboard) or illicit an "it's too far away" response.
-				gActionManager.ExecuteAction("SCENE", "JUMP");
+				gActionManager->ExecuteAction("SCENE", "JUMP");
 			}
 		}
 	}
@@ -402,18 +400,18 @@ bool Chessboard::IsBlackSwordTile(int row, int col) {
 bool Chessboard::SetSwordGlow(int row, int col, bool glow) {
 	// If any is not loaded, load them now!
 	if (unlitSwordWhite == nullptr) {
-		unlitSwordWhite = gAssetManager.LoadAsset<Texture>("TE1SWORDW.BMP", AssetScope::Scene);
-		unlitSwordBlack = gAssetManager.LoadAsset<Texture>("TE1SWORDB.BMP", AssetScope::Scene);
-		litSwordWhite = gAssetManager.LoadAsset<Texture>("TE1SWORDW_GLOW.BMP", AssetScope::Scene);
-		litSwordBlack = gAssetManager.LoadAsset<Texture>("TE1SWORDB_GLOW.BMP", AssetScope::Scene);
+		unlitSwordWhite = gAssetManager->LoadAsset<Texture>("TE1SWORDW.BMP", AssetScope::Scene);
+		unlitSwordBlack = gAssetManager->LoadAsset<Texture>("TE1SWORDB.BMP", AssetScope::Scene);
+		litSwordWhite = gAssetManager->LoadAsset<Texture>("TE1SWORDW_GLOW.BMP", AssetScope::Scene);
+		litSwordBlack = gAssetManager->LoadAsset<Texture>("TE1SWORDB_GLOW.BMP", AssetScope::Scene);
 	}
 
 	if (IsWhiteSwordTile(row, col)) {
-		gSceneManager.GetScene()->ApplyTextureToSceneModel(GetTileModelName(row, col), glow ? litSwordWhite : unlitSwordWhite);
+		gSceneManager->GetScene()->ApplyTextureToSceneModel(GetTileModelName(row, col), glow ? litSwordWhite : unlitSwordWhite);
 		return true;
 	}
 	if (IsBlackSwordTile(row, col)) {
-		gSceneManager.GetScene()->ApplyTextureToSceneModel(GetTileModelName(row, col), glow ? litSwordBlack : unlitSwordBlack);
+		gSceneManager->GetScene()->ApplyTextureToSceneModel(GetTileModelName(row, col), glow ? litSwordBlack : unlitSwordBlack);
 		return true;
 	}
 	return false;
@@ -422,18 +420,18 @@ bool Chessboard::SetSwordGlow(int row, int col, bool glow) {
 void Chessboard::OpenTrapdoor(int row, int col) {
 	// Disable the graphic and play a sound effect.
 	SetTileVisible(row, col, false);
-	gAudioManager.PlaySFX(gAssetManager.LoadAsset<Audio>("TE1TRAPDOOROPEN.WAV", AssetScope::Scene));
+	gAudioManager->PlaySFX(gAssetManager->LoadAsset<Audio>("TE1TRAPDOOROPEN.WAV", AssetScope::Scene));
 }
 
-const std::string &Chessboard::GetTileModelName(int row, int col) {
-	static std::string tileName = "te1floora1";
+const Common::String &Chessboard::GetTileModelName(int row, int col) {
+	static Common::String tileName = "te1floora1";
 	tileName[8] = 'a' + col;
 	tileName[9] = '1' + row;
 	return tileName;
 }
 
 void Chessboard::SetTileVisible(int row, int col, bool visible) {
-	gSceneManager.GetScene()->SetSceneModelVisibility(GetTileModelName(row, col), visible);
+	gSceneManager->GetScene()->SetSceneModelVisibility(GetTileModelName(row, col), visible);
 }
 
 } // namespace GK3

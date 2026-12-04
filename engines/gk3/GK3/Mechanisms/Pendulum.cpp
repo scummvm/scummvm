@@ -41,49 +41,51 @@
 #include "gk3/Engine/Persistence/PersistState.h"
 #include "gk3/GK3/Scene/SceneManager.h"
 #include "gk3/Engine/Util/Timers.h"
+#include "gk3/Engine/Math/MathUtil.h"
+#include "math/angle.h"
 
 namespace GK3 {
 
 Pendulum::Pendulum() : Actor("Pendulum Puzzle") {
 	// Cache pendulum actors, use the normal one by default.
-	mNormalPendulumActor = gSceneManager.GetScene()->GetSceneObjectByModelName("te3_pendulum_center_code");
-	mGabePendulumActor = gSceneManager.GetScene()->GetSceneObjectByModelName("te3__pendulum_gabe");
+	mNormalPendulumActor = gSceneManager->GetScene()->GetSceneObjectByModelName("te3_pendulum_center_code");
+	mGabePendulumActor = gSceneManager->GetScene()->GetSceneObjectByModelName("te3__pendulum_gabe");
 	mPendulumActor = mNormalPendulumActor;
 
 	// Calculate pivot point based on initial actor position.
 	// We're assuming the pendulum is initially at the bottom of the oscillation arc. So pivot point is straight up.
-	mPendulumPivotPoint = mPendulumActor->GetPosition() + Vector3::UnitY * kPendulumArmRadius;
+	mPendulumPivotPoint = mPendulumActor->GetPosition() + MathUtil::Vector3UnitY() * kPendulumArmRadius;
 
 	// Cache all the platform actors for efficient access.
-	std::string platformModelName = "te3_r01";
+	Common::String platformModelName = "te3_r01";
 	for (int i = 1; i <= kPlatformCount; ++i) {
 		platformModelName[5] = '0' + static_cast<char>(i / 10);
 		platformModelName[6] = '0' + static_cast<char>(i % 10);
-		mPlatforms[i - 1] = gSceneManager.GetScene()->GetSceneObjectByModelName(platformModelName);
+		mPlatforms[i - 1] = gSceneManager->GetScene()->GetSceneObjectByModelName(platformModelName);
 	}
 
 	// Cache the altar for later use.
-	mAltarActor = gSceneManager.GetScene()->GetSceneObjectByModelName("te3_hpaltar");
+	mAltarActor = gSceneManager->GetScene()->GetSceneObjectByModelName("te3_hpaltar");
 
 	// Cache ego-related values as well.
-	mGabeStartPosition = gSceneManager.GetScene()->GetPosition("LookOut")->position;
-	mGabeActor = gSceneManager.GetScene()->GetEgo();
-	mGabeMicActor = gSceneManager.GetScene()->GetSceneObjectByModelName("gabmic");
-	mGabeBloodActor = gSceneManager.GetScene()->GetSceneObjectByModelName("groundblood");
+	mGabeStartPosition = gSceneManager->GetScene()->GetPosition("LookOut")->position;
+	mGabeActor = gSceneManager->GetScene()->GetEgo();
+	mGabeMicActor = gSceneManager->GetScene()->GetSceneObjectByModelName("gabmic");
+	mGabeBloodActor = gSceneManager->GetScene()->GetSceneObjectByModelName("groundblood");
 
 	// Load animations used during this sequence.
-	mIdleAnim = gAssetManager.LoadAsset<Animation>("gabBreathMic", AssetScope::Scene);
+	mIdleAnim = gAssetManager->LoadAsset<Animation>("gabBreathMic", AssetScope::Scene);
 
-	mJumpForwardStartAnim = gAssetManager.LoadAsset<Animation>("GABTE3JUMPFS", AssetScope::Scene);
-	mJumpForwardEndAnim = gAssetManager.LoadAsset<Animation>("GABTE3JUMPFE", AssetScope::Scene);
+	mJumpForwardStartAnim = gAssetManager->LoadAsset<Animation>("GABTE3JUMPFS", AssetScope::Scene);
+	mJumpForwardEndAnim = gAssetManager->LoadAsset<Animation>("GABTE3JUMPFE", AssetScope::Scene);
 
-	mJumpLeftStartAnim = gAssetManager.LoadAsset<Animation>("GABTE3JUMPLS", AssetScope::Scene);
-	mJumpLeftMiddleAnim = gAssetManager.LoadAsset<Animation>("GABTE3JUMPLM", AssetScope::Scene);
-	mJumpLeftEndAnim = gAssetManager.LoadAsset<Animation>("GABTE3JUMPLE", AssetScope::Scene);
+	mJumpLeftStartAnim = gAssetManager->LoadAsset<Animation>("GABTE3JUMPLS", AssetScope::Scene);
+	mJumpLeftMiddleAnim = gAssetManager->LoadAsset<Animation>("GABTE3JUMPLM", AssetScope::Scene);
+	mJumpLeftEndAnim = gAssetManager->LoadAsset<Animation>("GABTE3JUMPLE", AssetScope::Scene);
 
-	mJumpRightStartAnim = gAssetManager.LoadAsset<Animation>("GABTE3JUMPRS", AssetScope::Scene);
-	mJumpRightMiddleAnim = gAssetManager.LoadAsset<Animation>("GABTE3JUMPRM", AssetScope::Scene);
-	mJumpRightEndAnim = gAssetManager.LoadAsset<Animation>("GABTE3JUMPRE", AssetScope::Scene);
+	mJumpRightStartAnim = gAssetManager->LoadAsset<Animation>("GABTE3JUMPRS", AssetScope::Scene);
+	mJumpRightMiddleAnim = gAssetManager->LoadAsset<Animation>("GABTE3JUMPRM", AssetScope::Scene);
+	mJumpRightEndAnim = gAssetManager->LoadAsset<Animation>("GABTE3JUMPRE", AssetScope::Scene);
 
 	// Idle anim loops.
 	mIdleAnimParams.animation = mIdleAnim;
@@ -93,20 +95,20 @@ Pendulum::Pendulum() : Actor("Pendulum Puzzle") {
 	mJumpAnimParams.allowMove = true;
 
 	// Cache the grab cursor.
-	mGrabCursor = gAssetManager.LoadAsset<Cursor>("C_GRAB.CUR", AssetScope::Scene);
+	mGrabCursor = gAssetManager->LoadAsset<Cursor>("C_GRAB.CUR", AssetScope::Scene);
 
 	// There's a PENDULUM.TXT that these values can be read from.
 	// But frankly, it's so simple, I'm not going to bother at the moment.
 	float platformRevolutionDuration = 50.0f;
 	int platformsPerPendulumCycle = 6;
-	mPendulumMaxAngle = Math::ToRadians(24.5f);
+	mPendulumMaxAngle = Math::deg2rad(24.5f);
 
 	// The amount of time it takes for the pendulum to complete one cycle is derived in a truly deranged way.
 	// We know how many platforms should pass the pendulum between cycles.
 	// We know the rotation speeds of the platforms. So...let's figure this out.
 	//
 	// The platforms rotate in a circle over the course of 50 seconds. So, the radians of movement per second are 2pi/50.
-	mPlatformRotationSpeed = Math::k2Pi / platformRevolutionDuration;
+	mPlatformRotationSpeed = MathUtil::k2Pi / platformRevolutionDuration;
 
 	// The amount of time it takes for a single platform to pass the pendulum is then the radians per platform divided by radians per second.
 	// The pendulum is supposed to complete a cycle every 6 block moves, so we can now calculate how much time that should be.
@@ -118,21 +120,21 @@ Pendulum::Pendulum() : Actor("Pendulum Puzzle") {
 
 	// Because this Pendulum sequence is so complex, all animations are controlled in this class, as opposed to via the fidget or walk systems.
 	// Start by looping Gabe's idle animation.
-	gSceneManager.GetScene()->GetAnimator()->Start(mIdleAnimParams);
+	gSceneManager->GetScene()->GetAnimator()->Start(mIdleAnimParams);
 
 	// The floor is kind of weird in this level (only the center altar area).
 	// To avoid some weirdness with the camera height-adjusting, ignore height for camera in this scene.
-	gSceneManager.GetScene()->GetCamera()->SetIgnoreFloor(true);
+	gSceneManager->GetScene()->GetCamera()->SetIgnoreFloor(true);
 }
 
 void Pendulum::OnPersist(PersistState &ps) {
-	ps.Xfer(PERSIST_VAR(mPendulumCycleTimer));
-	ps.Xfer(PERSIST_VAR(mPlatformRotation));
-	ps.Xfer(PERSIST_VAR(mGabePlatformIndex));
-	ps.Xfer<GabeState, int>(PERSIST_VAR(mGabeState));
+	ps.Xfer(mPendulumCycleTimer);
+	ps.Xfer(mPlatformRotation);
+	ps.Xfer(mGabePlatformIndex);
+	ps.Xfer<GabeState, int>(mGabeState);
 
 	// When loading, we need to do a pendulum update to ensure a) proper rotation, and b) using right pendulum actor based on Gabe state.
-	if (ps.IsLoading()) {
+	if (ps.isLoading()) {
 		UpdatePendulum(0.0f);
 
 		// Due to the dynamic nature of this scene, Gabe's jumps aren't actions/cutscenes, so you CAN save during them.
@@ -144,7 +146,7 @@ void Pendulum::OnPersist(PersistState &ps) {
 		// The constructor starts Gabe's idle animation. But if Gabe's in a situation where that's not needed after loading, it can conflict.
 		// For example, if Gabe's on the altar, he has a specific idle GAS he's using, so we want to cancel the one we set.
 		if (mGabeState != GabeState::InEntryway && mGabeState != GabeState::OnPlatform) {
-			gSceneManager.GetScene()->GetAnimator()->Stop(mIdleAnim, true);
+			gSceneManager->GetScene()->GetAnimator()->Stop(mIdleAnim, true);
 		}
 	}
 }
@@ -152,7 +154,7 @@ void Pendulum::OnPersist(PersistState &ps) {
 void Pendulum::OnUpdate(float deltaTime) {
 	// Since this Actor isn't officially part of the scene, it doesn't get paused when the scene gets paused.
 	// But don't update when the scene is paused (which usually happens if a UI is open over the game).
-	if (gSceneManager.GetScene()->IsPaused()) {
+	if (gSceneManager->GetScene()->IsPaused()) {
 		return;
 	}
 
@@ -188,8 +190,8 @@ void Pendulum::UpdatePendulum(float deltaTime) {
 
 	// If the pendulum is near the wall slots on either the left or right sides of the room, we need to check if Gabe is going to die.
 	// The "5 degrees" here is not from the original game - I just eyeballed it.
-	float maxAngleDiff = Math::Abs(mPendulumMaxAngle - Math::Abs(angle));
-	bool inDangerZone = maxAngleDiff < Math::ToRadians(8.0f);
+	float maxAngleDiff = ABS(mPendulumMaxAngle - ABS(angle));
+	bool inDangerZone = maxAngleDiff < Math::deg2rad(8.0f);
 	if (inDangerZone) {
 		bool onLeftSide = angle > 0.0f;
 		mPendulumState = onLeftSide ? PendulumState::InDangerZoneLeft : PendulumState::InDangerZoneRight;
@@ -208,10 +210,10 @@ void Pendulum::UpdatePendulum(float deltaTime) {
 
 void Pendulum::SetPendulumActorRotation(float angle) {
 	// We're assuming the pendulum rotates about the z-axis.
-	Quaternion rot(Vector3::UnitZ, angle);
+	Math::Quaternion rot(MathUtil::Vector3UnitZ(), Math::Angle::fromRadians(angle));
 
 	// Figure out which direction corresponds to this angle, assuming straight down is angle of 0.0f.
-	Vector3 rotated = rot.Rotate(-Vector3::UnitY);
+	Math::Vector3d rotated = Transform::RotateVector(rot, -MathUtil::Vector3UnitY());
 	// Debug::DrawLine(mPivotPoint, mPivotPoint + rotated * kArmRadius, Color32::Red, 60.0f);
 
 	// Rotate the pendulum to that rotation.
@@ -256,7 +258,7 @@ void Pendulum::UseGabePendulum() {
 	mPendulumActor = mGabePendulumActor;
 
 	// Hide Gabe's normal model and stop animating it.
-	gSceneManager.GetScene()->GetAnimator()->Stop(mIdleAnim);
+	gSceneManager->GetScene()->GetAnimator()->Stop(mIdleAnim);
 	mGabeActor->SetActive(false);
 	mGabeMicActor->SetActive(false);
 
@@ -312,7 +314,7 @@ int Pendulum::GetIndexOfPlatformAtRightPendulumSlot() {
 	return index;
 }
 
-Vector3 Pendulum::GetPlatformPosition(int platformIndex) const {
+Math::Vector3d Pendulum::GetPlatformPosition(int platformIndex) const {
 	// You'd think this would be simple...just platform->GetPosition right?
 	// WRONG! All the platforms have the same position, in the center of the scene.
 
@@ -321,21 +323,21 @@ Vector3 Pendulum::GetPlatformPosition(int platformIndex) const {
 	float platformRotation = (kRadiansPerPlatform * 0.5f) + (kRadiansPerPlatform * platformIndex) + mPlatformRotation;
 
 	// Calculate the direction from the center of the map to the platform, based on its current rotation.
-	Quaternion rot(Vector3::UnitY, platformRotation);
-	Vector3 centerToPlatformDir = rot.Rotate(Vector3::UnitZ);
+	Math::Quaternion rot(MathUtil::Vector3UnitY(), Math::Angle::fromRadians(platformRotation));
+	Math::Vector3d centerToPlatformDir = Transform::RotateVector(rot, MathUtil::Vector3UnitZ());
 
 	// The room center point is almost exactly what we need, but it's a bit too low.
 	// Raise it up a bit to align with the top surface of each platform.
 	const float kPlatformHalfHeight = 25.0f;
-	Vector3 roomCenterPoint = Vector3::Zero + Vector3::UnitY * kPlatformHalfHeight;
+	Math::Vector3d roomCenterPoint = Math::Vector3d() + MathUtil::Vector3UnitY() * kPlatformHalfHeight;
 
 	// Estimate the distance of each platform from the center, and use that to get the platform's center point.
 	const float kPlatformsRadius = 800.0f;
-	Vector3 platformCenterPoint = roomCenterPoint + centerToPlatformDir * kPlatformsRadius;
+	Math::Vector3d platformCenterPoint = roomCenterPoint + centerToPlatformDir * kPlatformsRadius;
 
 	// If helpful, some debug drawing can help verify that the math is correct.
 	// Debug::DrawLine(roomCenterPoint, platformCenterPoint, Color32::Red);
-	// Debug::DrawLine(platformCenterPoint, platformCenterPoint + Vector3::UnitY * 100.0f, Color32::Green);
+	// Debug::DrawLine(platformCenterPoint, platformCenterPoint + MathUtil::Vector3UnitY() * 100.0f, Color32::Green);
 	return platformCenterPoint;
 }
 
@@ -353,11 +355,11 @@ void Pendulum::UpdateGabe(float deltaTime) {
 		// Interpolate the jump position based on the timer.
 		if (mJumpTimer > 0.0f) {
 			mJumpTimer -= deltaTime;
-			mGabeActor->GetMeshRenderer()->GetOwner()->SetPosition(Vector3::Lerp(mJumpInterpFrom, GetPlatformPosition(mJumpToPlatformIndex), 1.0f - mJumpTimer));
+			mGabeActor->GetMeshRenderer()->GetOwner()->SetPosition(Math::Vector3d::interpolate(mJumpInterpFrom, GetPlatformPosition(mJumpToPlatformIndex), 1.0f - mJumpTimer));
 		}
 	} else if (mGabeState == GabeState::OnPlatform) {
 		// Keep the player on the platform as it moves.
-		Vector3 platformPosition = GetPlatformPosition(mGabePlatformIndex);
+		Math::Vector3d platformPosition = GetPlatformPosition(mGabePlatformIndex);
 		mGabeActor->GetMeshRenderer()->GetOwner()->SetPosition(platformPosition);
 
 		// When on a platform, Gabe moves with the platform, but also rotates with it.
@@ -365,10 +367,10 @@ void Pendulum::UpdateGabe(float deltaTime) {
 		mGabeActor->SetHeading(Heading::FromDirection(-platformPosition));
 	} else if (mGabeState == GabeState::DeadOnPlatform) {
 		// To look correct, after dying on platforms, Gabe's body (and the blood splatter) continue to move with the platforms as they rotate.
-		Quaternion rotQuat(Vector3::UnitY, mPlatformRotationSpeed * deltaTime);
-		mGabeActor->GetMeshRenderer()->GetOwner()->GetTransform()->RotateAround(Vector3::Zero, rotQuat);
-		mGabeMicActor->GetTransform()->RotateAround(Vector3::Zero, rotQuat);
-		mGabeBloodActor->GetTransform()->RotateAround(Vector3::Zero, rotQuat);
+		Math::Quaternion rotQuat(MathUtil::Vector3UnitY(), Math::Angle::fromRadians(mPlatformRotationSpeed * deltaTime));
+		mGabeActor->GetMeshRenderer()->GetOwner()->GetTransform()->RotateAround(Math::Vector3d(), rotQuat);
+		mGabeMicActor->GetTransform()->RotateAround(Math::Vector3d(), rotQuat);
+		mGabeBloodActor->GetTransform()->RotateAround(Math::Vector3d(), rotQuat);
 	}
 
 	// Separately, update interact behavior in each state.
@@ -377,10 +379,10 @@ void Pendulum::UpdateGabe(float deltaTime) {
 
 void Pendulum::UpdateGabeInteract() {
 	// Always enable scene interaction by default.
-	gSceneManager.GetScene()->GetCamera()->SetSceneInteractEnabled(true);
+	gSceneManager->GetScene()->GetCamera()->SetSceneInteractEnabled(true);
 
 	// Early out of interaction if scene interact is disabled (due to mouse lock, action playing, etc).
-	if (!gSceneManager.GetScene()->GetCamera()->IsSceneInteractAllowed()) {
+	if (!gSceneManager->GetScene()->GetCamera()->IsSceneInteractAllowed()) {
 		return;
 	}
 
@@ -389,7 +391,7 @@ void Pendulum::UpdateGabeInteract() {
 		// See if the object being hovered by the player's cursor is a platform that we can jump to.
 		int hoveredPlatformIndex = -1;
 		bool isNextPlatform = false;
-		GKObject *hoveredObject = gSceneManager.GetScene()->GetCamera()->RaycastIntoScene(false);
+		GKObject *hoveredObject = gSceneManager->GetScene()->GetCamera()->RaycastIntoScene(false);
 		if (hoveredObject != nullptr) {
 			// We're hovering something, but check if it's a platform.
 			for (int i = 0; i < kPlatformCount; ++i) {
@@ -421,10 +423,10 @@ void Pendulum::UpdateGabeInteract() {
 		// If the hovered platform index is set, then we CAN interact with the platform!
 		if (hoveredPlatformIndex >= 0) {
 			// Show interact cursor. This one always uses the RED version.
-			gCursorManager.UseRedHighlightCursor(1);
+			gCursorManager->UseRedHighlightCursor(1);
 
 			// On click release, we commit to interacting with this platform.
-			if (gInputManager.IsMouseButtonTrailingEdge(InputManager::MouseButton::Left)) {
+			if (gInputManager->IsMouseButtonTrailingEdge(InputManager::MouseButton::Left)) {
 				if (mGabeState == GabeState::InEntryway) {
 					OnForwardJumpStarted();
 				} else if (isNextPlatform) {
@@ -439,7 +441,7 @@ void Pendulum::UpdateGabeInteract() {
 	// Handle jumping to the pendulum when on the platforms.
 	if (mGabeState == GabeState::OnPlatform && mPendulumState != PendulumState::Swinging) {
 		// Are we hovering the pendulum itself? We may be able to interact with it.
-		GKObject *hoveredObject = gSceneManager.GetScene()->GetCamera()->RaycastIntoScene(false);
+		GKObject *hoveredObject = gSceneManager->GetScene()->GetCamera()->RaycastIntoScene(false);
 		if (hoveredObject != nullptr && hoveredObject == mPendulumActor) {
 			// If hovering the pendulum while it's in the danger zone, see if we're on a platform that we can "reach" it from.
 			int platformAtSlot = mPendulumState == PendulumState::InDangerZoneLeft ? GetIndexOfPlatformAtLeftPendulumSlot() : GetIndexOfPlatformAtRightPendulumSlot();
@@ -456,11 +458,11 @@ void Pendulum::UpdateGabeInteract() {
 			if (mGabePlatformIndex == prevSlot || mGabePlatformIndex == prevPrevSlot) {
 				// If you can grab it, use the grab cursor.
 				// Also disable normal scene interaction, so that clicking doesn't show the verb bar for the pendulum in this case.
-				gCursorManager.UseCustomCursor(mGrabCursor, 10);
-				gSceneManager.GetScene()->GetCamera()->SetSceneInteractEnabled(false);
+				gCursorManager->UseCustomCursor(mGrabCursor, 10);
+				gSceneManager->GetScene()->GetCamera()->SetSceneInteractEnabled(false);
 
 				// If clicked, you grab the pendulum!
-				if (gInputManager.IsMouseButtonTrailingEdge(InputManager::MouseButton::Left)) {
+				if (gInputManager->IsMouseButtonTrailingEdge(InputManager::MouseButton::Left)) {
 					OnGrabPendulum();
 				}
 			}
@@ -470,34 +472,34 @@ void Pendulum::UpdateGabeInteract() {
 	// Handle jumping to the altar from the pendulum.
 	if (mGabeState == GabeState::OnPendulum) {
 		// In this mode, normal scene interaction isn't allowed.
-		gSceneManager.GetScene()->GetCamera()->SetSceneInteractEnabled(false);
+		gSceneManager->GetScene()->GetCamera()->SetSceneInteractEnabled(false);
 
 		// Check if the altar is hovered by the cursor.
 		bool useGrabCursor = false;
 		bool useHighlightCursor = false;
-		GKObject *hoveredObject = gSceneManager.GetScene()->GetCamera()->RaycastIntoScene(false);
+		GKObject *hoveredObject = gSceneManager->GetScene()->GetCamera()->RaycastIntoScene(false);
 		if (hoveredObject != nullptr && hoveredObject == mAltarActor) {
 			// If so, check if the pendulum is within the "allowed drop" angle.
 			// This just ensures Gabe can't jump off the pendulum when offscreen.
 			float pendulumAngle = GetPendulumAngle();
-			if (Math::Abs(pendulumAngle) < kAllowedDropAngle) {
+			if (ABS(pendulumAngle) < kAllowedDropAngle) {
 				// Ok, we can jump off right now, so change the cursor!
 				useGrabCursor = true;
 
 				// Clicking the mouse commits to jumping off.
-				if (gInputManager.IsMouseButtonTrailingEdge(InputManager::MouseButton::Left)) {
+				if (gInputManager->IsMouseButtonTrailingEdge(InputManager::MouseButton::Left)) {
 					// This state is only used very briefly, and mainly stops click spamming from doing multiple jump anims.
 					mGabeState = GabeState::JumpingFromPendulum;
 
 					// Show a short animation of Gabe jumping off the pendulum.
 					AnimParams jumpOffPendulumParams;
-					jumpOffPendulumParams.animation = gAssetManager.LoadAsset<Animation>("GABJMPOFFPEN", AssetScope::Scene);
+					jumpOffPendulumParams.animation = gAssetManager->LoadAsset<Animation>("GABJMPOFFPEN", AssetScope::Scene);
 					jumpOffPendulumParams.noParenting = true;
-					gSceneManager.GetScene()->GetAnimator()->Start(jumpOffPendulumParams, [this]() {
+					gSceneManager->GetScene()->GetAnimator()->Start(jumpOffPendulumParams, [this]() {
 						// At the end of Gabe's jumping off anim, it should be pretty clear visually whether he would or wouldn't land on the platform.
 						// We try to match that "look" with an angle range that should allow a safe fall.
-						float pendulumAngle = GetPendulumAngle();
-						if (Math::Abs(pendulumAngle) < kSafeDropAngle) {
+						float landingAngle = GetPendulumAngle();
+						if (ABS(landingAngle) < kSafeDropAngle) {
 							OnFallToAltar();
 						} else {
 							OnFallToDeath();
@@ -507,18 +509,18 @@ void Pendulum::UpdateGabeInteract() {
 			}
 		} else if (hoveredObject != nullptr && hoveredObject->CanInteract()) {
 			useHighlightCursor = true;
-			if (gInputManager.IsMouseButtonTrailingEdge(InputManager::MouseButton::Left)) {
-				gActionManager.ExecuteDialogueAction("1SERM44V51");
+			if (gInputManager->IsMouseButtonTrailingEdge(InputManager::MouseButton::Left)) {
+				gActionManager->ExecuteDialogueAction("1SERM44V51");
 			}
 		}
 
 		// Update cursor.
 		if (useGrabCursor) {
-			gCursorManager.UseCustomCursor(mGrabCursor, 10);
+			gCursorManager->UseCustomCursor(mGrabCursor, 10);
 		} else if (useHighlightCursor) {
-			gCursorManager.UseRedHighlightCursor(1);
+			gCursorManager->UseRedHighlightCursor(1);
 		} else {
-			gCursorManager.UseDefaultCursor();
+			gCursorManager->UseDefaultCursor();
 		}
 	}
 }
@@ -526,11 +528,11 @@ void Pendulum::UpdateGabeInteract() {
 void Pendulum::ResetAtEntryway() {
 	// Call to Sheepscript to let them know we died and are resetting.
 	// The Sheep code shows the death overlay and resets various anims.
-	gActionManager.ExecuteSheepAction("wait CallSheep(\"TE3\", \"Die$\")");
+	gActionManager->ExecuteSheepAction("wait CallSheep(\"TE3\", \"Die$\")");
 
 	// Back to entryway.
 	mGabeState = GabeState::InEntryway;
-	gGameProgress.ClearFlag("Te3GabeAtAltar"); // do this AFTER Sheep call, since Sheep code uses this during reset logic
+	gGameProgress->ClearFlag("Te3GabeAtAltar"); // do this AFTER Sheep call, since Sheep code uses this during reset logic
 
 	// Reset platform index.
 	mGabePlatformIndex = -1;
@@ -540,14 +542,14 @@ void Pendulum::ResetAtEntryway() {
 	mJumpTimer = 0.0f;
 
 	// Go back to idling.
-	gSceneManager.GetScene()->GetAnimator()->Start(mIdleAnimParams);
+	gSceneManager->GetScene()->GetAnimator()->Start(mIdleAnimParams);
 
 	// Make sure forced cinematics are disabled, in case Gabe died falling from pedulum.
-	gSceneManager.GetScene()->GetCamera()->SetForcedCinematicMode(false);
+	gSceneManager->GetScene()->GetCamera()->SetForcedCinematicMode(false);
 
 	// Make sure door is opened again.
-	Animation *doorCloseAnim = gAssetManager.LoadAsset<Animation>("TE3_DOORCLOSE", AssetScope::Scene);
-	gSceneManager.GetScene()->GetAnimator()->Sample(doorCloseAnim, 0);
+	Animation *doorCloseAnim = gAssetManager->LoadAsset<Animation>("TE3_DOORCLOSE", AssetScope::Scene);
+	gSceneManager->GetScene()->GetAnimator()->Sample(doorCloseAnim, 0);
 }
 
 void Pendulum::OnForwardJumpStarted() {
@@ -555,16 +557,16 @@ void Pendulum::OnForwardJumpStarted() {
 
 	// The original game doesn't consider this an action - you can save during the forward jump animation.
 	// However, this is much harder to support for the way we're doing save games. So we'll disallow saving during this jump.
-	gActionManager.StartManualAction();
+	gActionManager->StartManualAction();
 
 	// Stop idle anim.
-	gSceneManager.GetScene()->GetAnimator()->Stop(mIdleAnim);
+	gSceneManager->GetScene()->GetAnimator()->Stop(mIdleAnim);
 
 	// Play the start jump anim.
 	mJumpAnimParams.animation = mJumpForwardStartAnim;
-	gSceneManager.GetScene()->GetAnimator()->Start(mJumpAnimParams, [this]() {
+	gSceneManager->GetScene()->GetAnimator()->Start(mJumpAnimParams, [this]() {
 		// Cut to a specific camera (this hides Gabe obviously snapping to a specific tile at the apex of his jump).
-		gSceneManager.GetScene()->SetCameraPosition("JUMP_OUT");
+		gSceneManager->GetScene()->SetCameraPosition("JUMP_OUT");
 
 		// Position player at the platform that is in front of the entryway when the forward jump happens.
 		int platformIndex = GetIndexOfPlatformAtEntryway();
@@ -572,20 +574,20 @@ void Pendulum::OnForwardJumpStarted() {
 		mGabePlatformIndex = platformIndex;
 
 		// Play animation of entry door closing.
-		Animation *doorCloseAnim = gAssetManager.LoadAsset<Animation>("TE3_DOORCLOSE", AssetScope::Scene);
-		gSceneManager.GetScene()->GetAnimator()->Start(doorCloseAnim);
+		Animation *doorCloseAnim = gAssetManager->LoadAsset<Animation>("TE3_DOORCLOSE", AssetScope::Scene);
+		gSceneManager->GetScene()->GetAnimator()->Start(doorCloseAnim);
 
 		// Play jump end animation.
 		mJumpAnimParams.animation = mJumpForwardEndAnim;
-		gSceneManager.GetScene()->GetAnimator()->Start(mJumpAnimParams, [this]() {
+		gSceneManager->GetScene()->GetAnimator()->Start(mJumpAnimParams, [this]() {
 			// We are now on the platform.
 			mGabeState = GabeState::OnPlatform;
 
 			// No longer in an action.
-			gActionManager.FinishManualAction();
+			gActionManager->FinishManualAction();
 
 			// Play idle anim again.
-			gSceneManager.GetScene()->GetAnimator()->Start(mIdleAnimParams);
+			gSceneManager->GetScene()->GetAnimator()->Start(mIdleAnimParams);
 		});
 	});
 }
@@ -594,7 +596,7 @@ void Pendulum::OnLeftJumpStarted(int toPlatformIndex) {
 	mGabeState = GabeState::Jumping;
 
 	// Stop idle anim.
-	gSceneManager.GetScene()->GetAnimator()->Stop(mIdleAnim);
+	gSceneManager->GetScene()->GetAnimator()->Stop(mIdleAnim);
 
 	// This is kind of a HACK to ensure the jump anim looks as smooth as possible.
 	// I noticed Gabe's 3D model would glitch for one frame to the wrong location. Probably some complexity of the interplay between the GKActor and its Model Actor...
@@ -604,24 +606,24 @@ void Pendulum::OnLeftJumpStarted(int toPlatformIndex) {
 
 	// Play the start jump anim.
 	mJumpAnimParams.animation = mJumpLeftStartAnim;
-	gSceneManager.GetScene()->GetAnimator()->Start(mJumpAnimParams, [this, toPlatformIndex]() {
+	gSceneManager->GetScene()->GetAnimator()->Start(mJumpAnimParams, [this, toPlatformIndex]() {
 		mJumpInterpFrom = mGabeActor->GetMeshRenderer()->GetOwner()->GetPosition();
 		mJumpToPlatformIndex = toPlatformIndex;
 		mJumpTimer = 1.0f;
 
 		mJumpAnimParams.animation = mJumpLeftMiddleAnim;
-		gSceneManager.GetScene()->GetAnimator()->Start(mJumpAnimParams, [this, toPlatformIndex]() {
+		gSceneManager->GetScene()->GetAnimator()->Start(mJumpAnimParams, [this, toPlatformIndex]() {
 			mGabeActor->SetPosition(GetPlatformPosition(toPlatformIndex));
 			mGabePlatformIndex = toPlatformIndex;
 
 			// Play jump end animation.
 			mJumpAnimParams.animation = mJumpLeftEndAnim;
-			gSceneManager.GetScene()->GetAnimator()->Start(mJumpAnimParams, [this]() {
+			gSceneManager->GetScene()->GetAnimator()->Start(mJumpAnimParams, [this]() {
 				// We're on the platform, so start to rotate the player with the platform.
 				mGabeState = GabeState::OnPlatform;
 
 				// Play idle anim again.
-				gSceneManager.GetScene()->GetAnimator()->Start(mIdleAnimParams);
+				gSceneManager->GetScene()->GetAnimator()->Start(mIdleAnimParams);
 			});
 		});
 	});
@@ -631,7 +633,7 @@ void Pendulum::OnRightJumpStarted(int toPlatformIndex) {
 	mGabeState = GabeState::Jumping;
 
 	// Stop idle anim.
-	gSceneManager.GetScene()->GetAnimator()->Stop(mIdleAnim);
+	gSceneManager->GetScene()->GetAnimator()->Stop(mIdleAnim);
 
 	// This is kind of a HACK to ensure the jump anim looks as smooth as possible.
 	// I noticed Gabe's 3D model would glitch for one frame to the wrong location. Probably some complexity of the interplay between the GKActor and its Model Actor...
@@ -641,24 +643,24 @@ void Pendulum::OnRightJumpStarted(int toPlatformIndex) {
 
 	// Play the start jump anim.
 	mJumpAnimParams.animation = mJumpRightStartAnim;
-	gSceneManager.GetScene()->GetAnimator()->Start(mJumpAnimParams, [this, toPlatformIndex]() {
+	gSceneManager->GetScene()->GetAnimator()->Start(mJumpAnimParams, [this, toPlatformIndex]() {
 		mJumpInterpFrom = mGabeActor->GetMeshRenderer()->GetOwner()->GetPosition();
 		mJumpToPlatformIndex = toPlatformIndex;
 		mJumpTimer = 1.0f;
 
 		mJumpAnimParams.animation = mJumpRightMiddleAnim;
-		gSceneManager.GetScene()->GetAnimator()->Start(mJumpAnimParams, [this, toPlatformIndex]() {
+		gSceneManager->GetScene()->GetAnimator()->Start(mJumpAnimParams, [this, toPlatformIndex]() {
 			mGabeActor->SetPosition(GetPlatformPosition(toPlatformIndex));
 			mGabePlatformIndex = toPlatformIndex;
 
 			// Play jump end animation.
 			mJumpAnimParams.animation = mJumpRightEndAnim;
-			gSceneManager.GetScene()->GetAnimator()->Start(mJumpAnimParams, [this]() {
+			gSceneManager->GetScene()->GetAnimator()->Start(mJumpAnimParams, [this]() {
 				// We're on the platform, so start to rotate the player with the platform.
 				mGabeState = GabeState::OnPlatform;
 
 				// Play idle anim again.
-				gSceneManager.GetScene()->GetAnimator()->Start(mIdleAnimParams);
+				gSceneManager->GetScene()->GetAnimator()->Start(mIdleAnimParams);
 			});
 		});
 	});
@@ -668,14 +670,14 @@ void Pendulum::OnPendulumPlatformDeath(bool onLeftSide, bool pendulumMovingLeft)
 	mGabeState = GabeState::Dying;
 
 	// Stop idle anim.
-	gSceneManager.GetScene()->GetAnimator()->Stop(mIdleAnim);
+	gSceneManager->GetScene()->GetAnimator()->Stop(mIdleAnim);
 
 	// Cut to zoomed in death camera.
 	// No idea why these are named this way, but the left side is "HIGH" and right side is "LOW".
-	gSceneManager.GetScene()->SetCameraPosition(onLeftSide ? "KILL_HIGH" : "KILL_LOW");
+	gSceneManager->GetScene()->SetCameraPosition(onLeftSide ? "KILL_HIGH" : "KILL_LOW");
 
 	// Depending on whether this death is at the left or right pendulum slot, and whether the pendulum is coming or going, play the appropriate animation.
-	std::string deathAnim;
+	Common::String deathAnim;
 	if (onLeftSide) {
 		deathAnim = pendulumMovingLeft ? "GABTE3PNFTH" : "GABTE3PNBKH";
 	} else {
@@ -683,14 +685,14 @@ void Pendulum::OnPendulumPlatformDeath(bool onLeftSide, bool pendulumMovingLeft)
 	}
 
 	// Play a gruesome death sequence.
-	std::string actionStr = StringUtil::Format("StartDialogue(\"1REGJ67Q81\", 1); wait StartAnimation(\"%s\")", deathAnim.c_str());
-	gActionManager.ExecuteSheepAction(actionStr, [this, onLeftSide](const Action *action) {
+	Common::String actionStr = Common::String::format("StartDialogue(\"1REGJ67Q81\", 1); wait StartAnimation(\"%s\")", deathAnim.c_str());
+	gActionManager->ExecuteSheepAction(actionStr, [this, onLeftSide](const Action *action) {
 		// After falling/dying, the player should move with the platforms again.
 		mGabeState = GabeState::DeadOnPlatform;
 
 		// Cut to high camera and wait a beat, so you can feel bad.
-		gSceneManager.GetScene()->SetCameraPosition(onLeftSide ? "AFTERKILL_HIGH" : "AFTERKILL_LOW");
-		gActionManager.ExecuteSheepAction("wait SetTimerSeconds(2)", [this](const Action *action) {
+		gSceneManager->GetScene()->SetCameraPosition(onLeftSide ? "AFTERKILL_HIGH" : "AFTERKILL_LOW");
+		gActionManager->ExecuteSheepAction("wait SetTimerSeconds(2)", [this](const Action *) {
 			// Reset ego at entryway, so the player can try again if they choose "retry" on the death screen.
 			ResetAtEntryway();
 		});
@@ -701,13 +703,13 @@ void Pendulum::OnGrabPendulum() {
 	mGabeState = GabeState::OnPendulum;
 
 	// Pretend this is an action so we don't have to support saving during this tiny cutscene.
-	gActionManager.StartManualAction();
+	gActionManager->StartManualAction();
 
 	// Do a camera cut to hide the model swap shenanigans we're attempting here.
-	gSceneManager.GetScene()->SetCameraPosition(mPendulumState == PendulumState::InDangerZoneLeft ? "KILL_HIGH" : "KILL_LOW");
+	gSceneManager->GetScene()->SetCameraPosition(mPendulumState == PendulumState::InDangerZoneLeft ? "KILL_HIGH" : "KILL_LOW");
 
 	// From this point on, the camera is locked, and the player can't move it around.
-	gSceneManager.GetScene()->GetCamera()->SetForcedCinematicMode(true);
+	gSceneManager->GetScene()->GetCamera()->SetForcedCinematicMode(true);
 
 	// Swap to version of pendulum with Gabe holding on.
 	UseGabePendulum();
@@ -715,27 +717,27 @@ void Pendulum::OnGrabPendulum() {
 	// If Gabe grabs the pendulum on the right side, he grabs it from the back instead of the front.
 	// An easy way to make this work is to simply flip the z-scale of the pendulum actor in that case.
 	if (mPendulumState == PendulumState::InDangerZoneRight) {
-		mGabePendulumActor->SetScale(Vector3(1.0f, 1.0f, -1.0f));
+		mGabePendulumActor->SetScale(Math::Vector3d(1.0f, 1.0f, -1.0f));
 	} else {
-		mGabePendulumActor->SetScale(Vector3::One);
+		mGabePendulumActor->SetScale(MathUtil::Vector3One());
 	}
 
 	// Play the animation of Gabe jumping up onto the pendulum.
 	AnimParams grabPendulumParams;
-	grabPendulumParams.animation = gAssetManager.LoadAsset<Animation>("GABJMPPNDULM", AssetScope::Scene);
+	grabPendulumParams.animation = gAssetManager->LoadAsset<Animation>("GABJMPPNDULM", AssetScope::Scene);
 	grabPendulumParams.noParenting = true;
-	gSceneManager.GetScene()->GetAnimator()->Start(grabPendulumParams, []() {
+	gSceneManager->GetScene()->GetAnimator()->Start(grabPendulumParams, []() {
 		// After the anim, change to a set camera position of the altar.
 		// From here, the player must try to drop off the pendulum and land on the altar.
-		gSceneManager.GetScene()->SetCameraPosition("LONG_ALTAR");
+		gSceneManager->GetScene()->SetCameraPosition("LONG_ALTAR");
 
 		// Done with little cutscene.
-		gActionManager.FinishManualAction();
+		gActionManager->FinishManualAction();
 	});
 
 	// You get some points for this action!
 	// Note that, if you die and retry after this point, you still have these points. This is how the original game functioned too.
-	gGameProgress.ChangeScore("e_temple_grab_pendulum");
+	gGameProgress->ChangeScore("e_temple_grab_pendulum");
 }
 
 void Pendulum::OnFallToDeath() {
@@ -743,7 +745,7 @@ void Pendulum::OnFallToDeath() {
 	mGabeState = GabeState::Dying;
 
 	// The original game doesn't consider this an "action" - but it's better if we don't let people save during this part.
-	gActionManager.StartManualAction();
+	gActionManager->StartManualAction();
 
 	// Toggle back to non-Gabe version of pendulum.
 	UseNormalPendulum();
@@ -751,20 +753,20 @@ void Pendulum::OnFallToDeath() {
 	// Position Gabe right under the pendulum.
 	// This is janky, but the camera cut masks the position change.
 	// The camera cut also purposely makes it difficult to gauge depth, but I think the cutscene ultimately looks better if you move Gabe closer to the ground.
-	Vector3 pendulumPos = mPendulumActor->GetTransform()->GetPosition();
-	pendulumPos.y -= 250.0f;
+	Math::Vector3d pendulumPos = mPendulumActor->GetTransform()->GetPosition();
+	pendulumPos.y() -= 250.0f;
 	mGabeActor->SetPosition(pendulumPos);
 
 	// Switch to a different camera angle.
-	gSceneManager.GetScene()->SetCameraPosition("FALL_DOWN");
+	gSceneManager->GetScene()->SetCameraPosition("FALL_DOWN");
 
 	// Play the fall death anim (RIP).
-	Animation *fallDeathAnim = gAssetManager.LoadAsset<Animation>("GABEFALLDEATH", AssetScope::Scene);
-	gSceneManager.GetScene()->GetAnimator()->Start(fallDeathAnim, [this]() {
+	Animation *fallDeathAnim = gAssetManager->LoadAsset<Animation>("GABEFALLDEATH", AssetScope::Scene);
+	gSceneManager->GetScene()->GetAnimator()->Start(fallDeathAnim, [this]() {
 		// Wait a beat so you can see your mistake.
 		Timers::AddTimerSeconds(2.0f, [this]() {
 			// Done with manual action.
-			gActionManager.FinishManualAction();
+			gActionManager->FinishManualAction();
 
 			// Reset ego at entryway, so the player can try again if they choose "retry" on the death screen.
 			ResetAtEntryway();
@@ -777,25 +779,25 @@ void Pendulum::OnFallToAltar() {
 	UseNormalPendulum();
 
 	// Force Gabe to the altar's position/heading.
-	const ScenePosition *scenePos = gSceneManager.GetScene()->GetPosition("ALTAR_LAND");
+	const ScenePosition *scenePos = gSceneManager->GetScene()->GetPosition("ALTAR_LAND");
 	mGabeActor->SetPosition(scenePos->position);
 	mGabeActor->SetHeading(scenePos->heading);
 
 	// Switch to a different camera angle, to hide the transition.
-	gSceneManager.GetScene()->SetCameraPosition("ALTAR_UP");
+	gSceneManager->GetScene()->SetCameraPosition("ALTAR_UP");
 
 	// From here, the player is allowed to move the camera around again.
-	gSceneManager.GetScene()->GetCamera()->SetForcedCinematicMode(false);
+	gSceneManager->GetScene()->GetCamera()->SetForcedCinematicMode(false);
 
 	// We're now on the altar.
 	mGabeState = GabeState::AtAltar;
-	gGameProgress.SetFlag("Te3GabeAtAltar");
+	gGameProgress->SetFlag("Te3GabeAtAltar");
 
 	// Force scene interactive again.
-	gSceneManager.GetScene()->GetCamera()->SetSceneInteractEnabled(true);
+	gSceneManager->GetScene()->GetCamera()->SetSceneInteractEnabled(true);
 
 	// Let the Sheepscript for this room handle the rest.
-	gActionManager.ExecuteSheepAction("wait CallSheep(\"TE3\", \"GabeOnPillar$\")");
+	gActionManager->ExecuteSheepAction("wait CallSheep(\"TE3\", \"GabeOnPillar$\")");
 }
 
 } // namespace GK3

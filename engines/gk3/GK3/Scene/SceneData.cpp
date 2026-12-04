@@ -37,10 +37,10 @@
 
 namespace GK3 {
 
-SceneData::SceneData(const std::string &location, const std::string &timeblock) : mTimeblock(timeblock) {
+SceneData::SceneData(const Common::String &location, const Common::String &timeblock) : mTimeblock(timeblock) {
 	// Load general and specific SIF assets.
-	mGeneralSIF = gAssetManager.LoadAsset<SceneInitFile>(location, AssetScope::Scene);
-	mSpecificSIF = gAssetManager.LoadAsset<SceneInitFile>(location + timeblock, AssetScope::Scene);
+	mGeneralSIF = gAssetManager->LoadAsset<SceneInitFile>(location, AssetScope::Scene);
+	mSpecificSIF = gAssetManager->LoadAsset<SceneInitFile>(location + timeblock, AssetScope::Scene);
 }
 
 SceneData::~SceneData() {
@@ -96,7 +96,7 @@ void SceneData::ResolveSceneData() {
 
 	// Also figure out whether we have a walker boundary - if so, create one.
 	if (!mGeneralSettings.walkerBoundaryTextureName.empty()) {
-		Texture *walkerTexture = gAssetManager.LoadAsset<Texture>(mGeneralSettings.walkerBoundaryTextureName, AssetScope::Scene);
+		Texture *walkerTexture = gAssetManager->LoadAsset<Texture>(mGeneralSettings.walkerBoundaryTextureName, AssetScope::Scene);
 
 		mWalkerBoundary = new WalkerBoundary();
 		mWalkerBoundary->SetTexture(walkerTexture);
@@ -178,10 +178,10 @@ void SceneData::ResolveSceneData() {
 	}
 
 	// Clear actions from previous scene - we're about to populate here!
-	gActionManager.ClearActionSets();
+	gActionManager->ClearActionSets();
 
 	// Add inventory action sets first (global-to-specific).
-	gActionManager.AddInventoryActionSets(mTimeblock);
+	gActionManager->AddInventoryActionSets(mTimeblock);
 
 	// Add current scene general SIF action sets conditionally (in order defined in SIF file).
 	if (mGeneralSIF != nullptr) {
@@ -194,55 +194,55 @@ void SceneData::ResolveSceneData() {
 	}
 
 	// Add global action sets (global-to-specific).
-	gActionManager.AddGlobalActionSets(mTimeblock);
+	gActionManager->AddGlobalActionSets(mTimeblock);
 }
 
-const ScenePosition *SceneData::GetScenePosition(const std::string &positionName) const {
+const ScenePosition *SceneData::GetScenePosition(const Common::String &positionName) const {
 	for (size_t i = 0; i < mPositions.size(); i++) {
-		if (StringUtil::EqualsIgnoreCase(mPositions[i]->label, positionName)) {
+		if (mPositions[i]->label.equalsIgnoreCase(positionName)) {
 			return mPositions[i];
 		}
 	}
 	return nullptr;
 }
 
-const SceneCamera *SceneData::GetInspectCamera(const std::string &nounOrModel) const {
+const SceneCamera *SceneData::GetInspectCamera(const Common::String &nounOrModel) const {
 	for (const SceneCamera *camera : mInspectCameras) {
-		if (StringUtil::EqualsIgnoreCase(camera->label, nounOrModel)) {
+		if (camera->label.equalsIgnoreCase(nounOrModel)) {
 			return camera;
 		}
 	}
 	return nullptr;
 }
 
-const RoomSceneCamera *SceneData::GetRoomCamera(const std::string &cameraName) const {
+const RoomSceneCamera *SceneData::GetRoomCamera(const Common::String &cameraName) const {
 	for (size_t i = 0; i < mRoomCameras.size(); i++) {
-		if (StringUtil::EqualsIgnoreCase(mRoomCameras[i]->label, cameraName)) {
+		if (mRoomCameras[i]->label.equalsIgnoreCase(cameraName)) {
 			return mRoomCameras[i];
 		}
 	}
 	return nullptr;
 }
 
-const SceneCamera *SceneData::GetCinematicCamera(const std::string &cameraName) const {
+const SceneCamera *SceneData::GetCinematicCamera(const Common::String &cameraName) const {
 	for (size_t i = 0; i < mCinematicCameras.size(); i++) {
-		if (StringUtil::EqualsIgnoreCase(mCinematicCameras[i]->label, cameraName)) {
+		if (mCinematicCameras[i]->label.equalsIgnoreCase(cameraName)) {
 			return mCinematicCameras[i];
 		}
 	}
 	return nullptr;
 }
 
-const DialogueSceneCamera *SceneData::GetDialogueCamera(const std::string &cameraName) const {
+const DialogueSceneCamera *SceneData::GetDialogueCamera(const Common::String &cameraName) const {
 	for (size_t i = 0; i < mDialogueCameras.size(); i++) {
-		if (StringUtil::EqualsIgnoreCase(mDialogueCameras[i]->label, cameraName)) {
+		if (mDialogueCameras[i]->label.equalsIgnoreCase(cameraName)) {
 			return mDialogueCameras[i];
 		}
 	}
 	return nullptr;
 }
 
-const SceneCamera *SceneData::GetAnyCameraWithName(const std::string &cameraName) const {
+const SceneCamera *SceneData::GetAnyCameraWithName(const Common::String &cameraName) const {
 	// Find camera or fail. Any *named* camera type is valid (not inspect cameras, for example).
 	const SceneCamera *camera = GetRoomCamera(cameraName);
 	if (camera == nullptr) {
@@ -254,35 +254,35 @@ const SceneCamera *SceneData::GetAnyCameraWithName(const std::string &cameraName
 	return camera;
 }
 
-const DialogueSceneCamera *SceneData::GetInitialDialogueCameraForConversation(const std::string &conversationName) const {
+const DialogueSceneCamera *SceneData::GetInitialDialogueCameraForConversation(const Common::String &conversationName) const {
 	for (size_t i = 0; i < mDialogueCameras.size(); i++) {
-		if (mDialogueCameras[i]->isInitial && StringUtil::EqualsIgnoreCase(mDialogueCameras[i]->dialogueName, conversationName)) {
+		if (mDialogueCameras[i]->isInitial && mDialogueCameras[i]->dialogueName.equalsIgnoreCase(conversationName)) {
 			return mDialogueCameras[i];
 		}
 	}
 	return nullptr;
 }
 
-const DialogueSceneCamera *SceneData::GetFinalDialogueCameraForConversation(const std::string &conversationName) const {
+const DialogueSceneCamera *SceneData::GetFinalDialogueCameraForConversation(const Common::String &conversationName) const {
 	for (size_t i = 0; i < mDialogueCameras.size(); i++) {
-		if (mDialogueCameras[i]->isFinal && StringUtil::EqualsIgnoreCase(mDialogueCameras[i]->dialogueName, conversationName)) {
+		if (mDialogueCameras[i]->isFinal && mDialogueCameras[i]->dialogueName.equalsIgnoreCase(conversationName)) {
 			return mDialogueCameras[i];
 		}
 	}
 	return nullptr;
 }
 
-std::vector<const SceneConversation *> SceneData::GetConversationSettings(const std::string &conversationName) const {
-	std::vector<const SceneConversation *> settings;
+Common::Array<const SceneConversation *> SceneData::GetConversationSettings(const Common::String &conversationName) const {
+	Common::Array<const SceneConversation *> settings;
 	for (size_t i = 0; i < mConversations.size(); i++) {
-		if (StringUtil::EqualsIgnoreCase(mConversations[i]->name, conversationName)) {
+		if (mConversations[i]->name.equalsIgnoreCase(conversationName)) {
 			settings.push_back(mConversations[i]);
 		}
 	}
 	return settings;
 }
 
-const SceneModel *SceneData::FindSceneModelForLoad(const std::string &modelName) {
+const SceneModel *SceneData::FindSceneModelForLoad(const Common::String &modelName) {
 	const SceneModel *sceneModel = nullptr;
 	if (mSpecificSIF != nullptr) {
 		sceneModel = mSpecificSIF->FindModel(modelName);
@@ -293,7 +293,7 @@ const SceneModel *SceneData::FindSceneModelForLoad(const std::string &modelName)
 	return sceneModel;
 }
 
-const SceneActor *SceneData::FindSceneActorForLoad(const std::string &modelName) {
+const SceneActor *SceneData::FindSceneActorForLoad(const Common::String &modelName) {
 	const SceneActor *sceneActor = nullptr;
 	if (mSpecificSIF != nullptr) {
 		sceneActor = mSpecificSIF->FindActor(modelName);
@@ -304,9 +304,9 @@ const SceneActor *SceneData::FindSceneActorForLoad(const std::string &modelName)
 	return sceneActor;
 }
 
-void SceneData::AddActorBlocks(const std::vector<ConditionalBlock<SceneActor>> &actorBlocks) {
+void SceneData::AddActorBlocks(const Common::Array<ConditionalBlock<SceneActor>> &actorBlocks) {
 	for (auto &block : actorBlocks) {
-		if (gSheepManager.Evaluate(block.condition)) {
+		if (gSheepManager->Evaluate(block.condition)) {
 			for (auto &actor : block.items) {
 				mActors.push_back(&actor);
 			}
@@ -314,9 +314,9 @@ void SceneData::AddActorBlocks(const std::vector<ConditionalBlock<SceneActor>> &
 	}
 }
 
-void SceneData::AddModelBlocks(const std::vector<ConditionalBlock<SceneModel>> &modelBlocks) {
+void SceneData::AddModelBlocks(const Common::Array<ConditionalBlock<SceneModel>> &modelBlocks) {
 	for (auto &block : modelBlocks) {
-		if (gSheepManager.Evaluate(block.condition)) {
+		if (gSheepManager->Evaluate(block.condition)) {
 			for (auto &model : block.items) {
 				mModels.push_back(&model);
 			}
@@ -324,9 +324,9 @@ void SceneData::AddModelBlocks(const std::vector<ConditionalBlock<SceneModel>> &
 	}
 }
 
-void SceneData::AddPositionBlocks(const std::vector<ConditionalBlock<ScenePosition>> &positionBlocks) {
+void SceneData::AddPositionBlocks(const Common::Array<ConditionalBlock<ScenePosition>> &positionBlocks) {
 	for (auto &block : positionBlocks) {
-		if (gSheepManager.Evaluate(block.condition)) {
+		if (gSheepManager->Evaluate(block.condition)) {
 			for (auto &position : block.items) {
 				mPositions.push_back(&position);
 			}
@@ -334,9 +334,9 @@ void SceneData::AddPositionBlocks(const std::vector<ConditionalBlock<ScenePositi
 	}
 }
 
-void SceneData::AddInspectCameraBlocks(const std::vector<ConditionalBlock<SceneCamera>> &cameraBlocks) {
+void SceneData::AddInspectCameraBlocks(const Common::Array<ConditionalBlock<SceneCamera>> &cameraBlocks) {
 	for (auto &block : cameraBlocks) {
-		if (gSheepManager.Evaluate(block.condition)) {
+		if (gSheepManager->Evaluate(block.condition)) {
 			for (auto &camera : block.items) {
 				mInspectCameras.push_back(&camera);
 			}
@@ -344,9 +344,9 @@ void SceneData::AddInspectCameraBlocks(const std::vector<ConditionalBlock<SceneC
 	}
 }
 
-void SceneData::AddRoomCameraBlocks(const std::vector<ConditionalBlock<RoomSceneCamera>> &cameraBlocks) {
+void SceneData::AddRoomCameraBlocks(const Common::Array<ConditionalBlock<RoomSceneCamera>> &cameraBlocks) {
 	for (auto &block : cameraBlocks) {
-		if (gSheepManager.Evaluate(block.condition)) {
+		if (gSheepManager->Evaluate(block.condition)) {
 			for (auto &camera : block.items) {
 				// Since we're iterating cameras anyway, save the default camera if we come across it.
 				// If multiple defaults are specified, the last one specified wins out.
@@ -359,9 +359,9 @@ void SceneData::AddRoomCameraBlocks(const std::vector<ConditionalBlock<RoomScene
 	}
 }
 
-void SceneData::AddCinematicCameraBlocks(const std::vector<ConditionalBlock<SceneCamera>> &cameraBlocks) {
+void SceneData::AddCinematicCameraBlocks(const Common::Array<ConditionalBlock<SceneCamera>> &cameraBlocks) {
 	for (auto &block : cameraBlocks) {
-		if (gSheepManager.Evaluate(block.condition)) {
+		if (gSheepManager->Evaluate(block.condition)) {
 			for (auto &camera : block.items) {
 				mCinematicCameras.push_back(&camera);
 			}
@@ -369,9 +369,9 @@ void SceneData::AddCinematicCameraBlocks(const std::vector<ConditionalBlock<Scen
 	}
 }
 
-void SceneData::AddDialogueCameraBlocks(const std::vector<ConditionalBlock<DialogueSceneCamera>> &cameraBlocks) {
+void SceneData::AddDialogueCameraBlocks(const Common::Array<ConditionalBlock<DialogueSceneCamera>> &cameraBlocks) {
 	for (auto &block : cameraBlocks) {
-		if (gSheepManager.Evaluate(block.condition)) {
+		if (gSheepManager->Evaluate(block.condition)) {
 			for (auto &camera : block.items) {
 				mDialogueCameras.push_back(&camera);
 			}
@@ -379,9 +379,9 @@ void SceneData::AddDialogueCameraBlocks(const std::vector<ConditionalBlock<Dialo
 	}
 }
 
-void SceneData::AddTriggerBlocks(const std::vector<ConditionalBlock<SceneRegionOrTrigger>> &triggerBlocks) {
+void SceneData::AddTriggerBlocks(const Common::Array<ConditionalBlock<SceneRegionOrTrigger>> &triggerBlocks) {
 	for (auto &block : triggerBlocks) {
-		if (gSheepManager.Evaluate(block.condition)) {
+		if (gSheepManager->Evaluate(block.condition)) {
 			for (auto &trigger : block.items) {
 				mTriggers.push_back(&trigger);
 			}
@@ -389,17 +389,17 @@ void SceneData::AddTriggerBlocks(const std::vector<ConditionalBlock<SceneRegionO
 	}
 }
 
-void SceneData::AddSoundtrackBlocks(const std::vector<ConditionalBlock<Soundtrack *>> &soundtrackBlocks) {
+void SceneData::AddSoundtrackBlocks(const Common::Array<ConditionalBlock<Soundtrack *>> &soundtrackBlocks) {
 	for (auto &block : soundtrackBlocks) {
-		if (gSheepManager.Evaluate(block.condition)) {
-			mSoundtracks.insert(mSoundtracks.end(), block.items.begin(), block.items.end());
+		if (gSheepManager->Evaluate(block.condition)) {
+			mSoundtracks.push_back(block.items);
 		}
 	}
 }
 
-void SceneData::AddConversationBlocks(const std::vector<ConditionalBlock<SceneConversation>> &conversationBlocks) {
+void SceneData::AddConversationBlocks(const Common::Array<ConditionalBlock<SceneConversation>> &conversationBlocks) {
 	for (auto &block : conversationBlocks) {
-		if (gSheepManager.Evaluate(block.condition)) {
+		if (gSheepManager->Evaluate(block.condition)) {
 			for (auto &conversation : block.items) {
 				mConversations.push_back(&conversation);
 			}
@@ -407,18 +407,18 @@ void SceneData::AddConversationBlocks(const std::vector<ConditionalBlock<SceneCo
 	}
 }
 
-void SceneData::AddActionBlocks(const std::vector<ConditionalBlock<NVC *>> &actionSetBlocks, bool performNameCheck) {
+void SceneData::AddActionBlocks(const Common::Array<ConditionalBlock<NVC *>> &actionSetBlocks, bool performNameCheck) {
 	for (auto &block : actionSetBlocks) {
-		if (gSheepManager.Evaluate(block.condition)) {
+		if (gSheepManager->Evaluate(block.condition)) {
 			for (auto &nvc : block.items) {
 				if (performNameCheck) {
-					gActionManager.AddActionSetIfForTimeblock(nvc->GetName(), mTimeblock);
+					gActionManager->AddActionSetIfForTimeblock(nvc->GetName(), mTimeblock);
 				} else {
-					gActionManager.AddActionSet(nvc->GetName());
+					gActionManager->AddActionSet(nvc->GetName());
 				}
 			}
 		} else {
-			gReportManager.Log("Generic", StringUtil::Format("Skipping header `%s`.", block.conditionText.c_str()));
+			gReportManager->Log("Generic", Common::String::format("Skipping header `%s`.", block.conditionText.c_str()));
 		}
 	}
 }

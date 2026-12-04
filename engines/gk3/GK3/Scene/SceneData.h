@@ -37,13 +37,14 @@
 #ifndef GK3_GK3_SCENE_SCENEDATA_H
 #define GK3_GK3_SCENE_SCENEDATA_H
 
-#include <string>
-#include <vector>
+#include "common/str.h"
+#include "common/array.h"
 
 #include "gk3/GK3/Scene/SceneAsset.h"
 #include "gk3/GK3/Scene/SceneGeometryData.h"
 #include "gk3/GK3/Scene/SceneInitFile.h"
 #include "gk3/GK3/Timeblock.h"
+#include "math/vector3d.h"
 
 namespace GK3 {
 
@@ -58,7 +59,7 @@ class WalkerBoundary;
 
 class SceneData {
 public:
-	SceneData(const std::string &location, const std::string &timeblock);
+	SceneData(const Common::String &location, const Common::String &timeblock);
 	~SceneData();
 
 	// SCENE RESOLUTION
@@ -70,41 +71,41 @@ public:
 	BSP *GetBSP() const { return mSceneGeometry.GetBSP(); }
 	Skybox *GetSkybox() const { return mSkybox; }
 	WalkerBoundary *GetWalkerBoundary() const { return mWalkerBoundary; }
-	const std::string &GetFloorModelName() const { return mGeneralSettings.floorModelName; }
-	const std::vector<std::string> &GetCameraBoundsModelNames() const { return mGeneralSettings.cameraBoundsModelNames; }
+	const Common::String &GetFloorModelName() const { return mGeneralSettings.floorModelName; }
+	const Common::Array<Common::String> &GetCameraBoundsModelNames() const { return mGeneralSettings.cameraBoundsModelNames; }
 
-	const Vector3 &GetGlobalLightPosition() const { return mGeneralSettings.globalLightPosition; }
+	const Math::Vector3d &GetGlobalLightPosition() const { return mGeneralSettings.globalLightPosition; }
 
 	// ACTORS/MODELS
-	const std::vector<const SceneActor *> &GetActors() const { return mActors; }
-	const std::vector<const SceneModel *> &GetModels() const { return mModels; }
+	const Common::Array<const SceneActor *> &GetActors() const { return mActors; }
+	const Common::Array<const SceneModel *> &GetModels() const { return mModels; }
 
 	// POSITIONS
-	const std::vector<const ScenePosition *> &GetScenePositions() const { return mPositions; }
-	const ScenePosition *GetScenePosition(const std::string &positionName) const;
+	const Common::Array<const ScenePosition *> &GetScenePositions() const { return mPositions; }
+	const ScenePosition *GetScenePosition(const Common::String &positionName) const;
 
 	// CAMERAS
-	const SceneCamera *GetInspectCamera(const std::string &nounOrModel) const;
+	const SceneCamera *GetInspectCamera(const Common::String &nounOrModel) const;
 	const RoomSceneCamera *GetDefaultRoomCamera() const { return mDefaultRoomCamera; }
-	const RoomSceneCamera *GetRoomCamera(const std::string &cameraName) const;
-	const SceneCamera *GetCinematicCamera(const std::string &cameraName) const;
-	const DialogueSceneCamera *GetDialogueCamera(const std::string &cameraName) const;
-	const SceneCamera *GetAnyCameraWithName(const std::string &cameraName) const;
+	const RoomSceneCamera *GetRoomCamera(const Common::String &cameraName) const;
+	const SceneCamera *GetCinematicCamera(const Common::String &cameraName) const;
+	const DialogueSceneCamera *GetDialogueCamera(const Common::String &cameraName) const;
+	const SceneCamera *GetAnyCameraWithName(const Common::String &cameraName) const;
 
-	const DialogueSceneCamera *GetInitialDialogueCameraForConversation(const std::string &conversationName) const;
-	const DialogueSceneCamera *GetFinalDialogueCameraForConversation(const std::string &conversationName) const;
+	const DialogueSceneCamera *GetInitialDialogueCameraForConversation(const Common::String &conversationName) const;
+	const DialogueSceneCamera *GetFinalDialogueCameraForConversation(const Common::String &conversationName) const;
 
 	// REGIONS/TRIGGERS
-	const std::vector<const SceneRegionOrTrigger *> &GetTriggers() const { return mTriggers; }
+	const Common::Array<const SceneRegionOrTrigger *> &GetTriggers() const { return mTriggers; }
 
 	// SOUNDTRACK
-	const std::vector<Soundtrack *> &GetSoundtracks() const { return mSoundtracks; }
+	const Common::Array<Soundtrack *> &GetSoundtracks() const { return mSoundtracks; }
 
 	// CONVERSATIONS
-	std::vector<const SceneConversation *> GetConversationSettings(const std::string &conversationName) const;
+	Common::Array<const SceneConversation *> GetConversationSettings(const Common::String &conversationName) const;
 
-	const SceneModel *FindSceneModelForLoad(const std::string &modelName);
-	const SceneActor *FindSceneActorForLoad(const std::string &modelName);
+	const SceneModel *FindSceneModelForLoad(const Common::String &modelName);
+	const SceneActor *FindSceneActorForLoad(const Common::String &modelName);
 
 private:
 	Timeblock mTimeblock;
@@ -133,53 +134,53 @@ private:
 	WalkerBoundary *mWalkerBoundary = nullptr;
 
 	// Models to use for camera boundaries.
-	std::vector<Model *> mCameraBoundaryModels;
+	Common::Array<Model *> mCameraBoundaryModels;
 
 	// Combined generic and specific actors to spawn.
-	std::vector<const SceneActor *> mActors;
+	Common::Array<const SceneActor *> mActors;
 
 	// Combined generic and specific models to spawn.
-	std::vector<const SceneModel *> mModels;
+	Common::Array<const SceneModel *> mModels;
 
 	// Combined generic and specific positions to use.
-	std::vector<const ScenePosition *> mPositions;
+	Common::Array<const ScenePosition *> mPositions;
 
 	// Combined generic and specific cameras to use.
-	std::vector<const SceneCamera *> mInspectCameras;
-	std::vector<const RoomSceneCamera *> mRoomCameras;
+	Common::Array<const SceneCamera *> mInspectCameras;
+	Common::Array<const RoomSceneCamera *> mRoomCameras;
 	const RoomSceneCamera *mDefaultRoomCamera = nullptr;
-	std::vector<const SceneCamera *> mCinematicCameras;
-	std::vector<const DialogueSceneCamera *> mDialogueCameras;
+	Common::Array<const SceneCamera *> mCinematicCameras;
+	Common::Array<const DialogueSceneCamera *> mDialogueCameras;
 
 	// Combined regions & triggers to use.
-	std::vector<const SceneRegionOrTrigger *> mTriggers;
+	Common::Array<const SceneRegionOrTrigger *> mTriggers;
 
 	// Combined generic and specific soundtracks to use.
-	std::vector<Soundtrack *> mSoundtracks;
+	Common::Array<Soundtrack *> mSoundtracks;
 
 	// Combined generic and specific conversation settings to use.
-	std::vector<const SceneConversation *> mConversations;
+	Common::Array<const SceneConversation *> mConversations;
 
 	// Combined generic and specific action sets.
 	// Each set contains multiple actions.
-	std::vector<NVC *> mActionSets;
+	Common::Array<NVC *> mActionSets;
 
-	void AddActorBlocks(const std::vector<ConditionalBlock<SceneActor>> &actorBlocks);
-	void AddModelBlocks(const std::vector<ConditionalBlock<SceneModel>> &modelBlocks);
-	void AddPositionBlocks(const std::vector<ConditionalBlock<ScenePosition>> &positionBlocks);
+	void AddActorBlocks(const Common::Array<ConditionalBlock<SceneActor>> &actorBlocks);
+	void AddModelBlocks(const Common::Array<ConditionalBlock<SceneModel>> &modelBlocks);
+	void AddPositionBlocks(const Common::Array<ConditionalBlock<ScenePosition>> &positionBlocks);
 
-	void AddInspectCameraBlocks(const std::vector<ConditionalBlock<SceneCamera>> &cameraBlocks);
-	void AddRoomCameraBlocks(const std::vector<ConditionalBlock<RoomSceneCamera>> &cameraBlocks);
-	void AddCinematicCameraBlocks(const std::vector<ConditionalBlock<SceneCamera>> &cameraBlocks);
-	void AddDialogueCameraBlocks(const std::vector<ConditionalBlock<DialogueSceneCamera>> &cameraBlocks);
+	void AddInspectCameraBlocks(const Common::Array<ConditionalBlock<SceneCamera>> &cameraBlocks);
+	void AddRoomCameraBlocks(const Common::Array<ConditionalBlock<RoomSceneCamera>> &cameraBlocks);
+	void AddCinematicCameraBlocks(const Common::Array<ConditionalBlock<SceneCamera>> &cameraBlocks);
+	void AddDialogueCameraBlocks(const Common::Array<ConditionalBlock<DialogueSceneCamera>> &cameraBlocks);
 
-	void AddTriggerBlocks(const std::vector<ConditionalBlock<SceneRegionOrTrigger>> &triggerBlocks);
+	void AddTriggerBlocks(const Common::Array<ConditionalBlock<SceneRegionOrTrigger>> &triggerBlocks);
 
-	void AddSoundtrackBlocks(const std::vector<ConditionalBlock<Soundtrack *>> &soundtrackBlocks);
+	void AddSoundtrackBlocks(const Common::Array<ConditionalBlock<Soundtrack *>> &soundtrackBlocks);
 
-	void AddConversationBlocks(const std::vector<ConditionalBlock<SceneConversation>> &conversationBlocks);
+	void AddConversationBlocks(const Common::Array<ConditionalBlock<SceneConversation>> &conversationBlocks);
 
-	void AddActionBlocks(const std::vector<ConditionalBlock<NVC *>> &actionSetBlocks, bool performNameCheck);
+	void AddActionBlocks(const Common::Array<ConditionalBlock<NVC *>> &actionSetBlocks, bool performNameCheck);
 };
 
 } // namespace GK3

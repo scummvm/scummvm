@@ -54,7 +54,7 @@ protected:
 
 private:
 	// Tracks how many times Gabe has landed on each tile.
-	int mLandedCounts[8][8] = {0};
+	int mLandedCounts[8][8] = {};
 
 	// Tracks how many sword tiles Gabe has landed on.
 	// The goal of this puzzle is to land on all 16 tiles.
@@ -74,7 +74,7 @@ private:
 
 	void OpenTrapdoor(int row, int col);
 
-	const std::string &GetTileModelName(int row, int col);
+	const Common::String &GetTileModelName(int row, int col);
 	void SetTileVisible(int row, int col, bool visible);
 };
 

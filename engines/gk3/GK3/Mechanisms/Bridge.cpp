@@ -38,18 +38,19 @@
 #include "gk3/Engine/Persistence/PersistState.h"
 #include "gk3/Engine/Reports/ReportManager.h"
 #include "gk3/GK3/Scene/SceneManager.h"
+#include "gk3/Engine/Math/MathUtil.h"
 
 namespace GK3 {
 
 namespace {
 // The XZ position at which the bridge puzzle starts. Gabe needs to walk near here to start it.
-const Vector2 kStartPuzzlePosition = Vector2(-78.0f, -220.0f);
+inline Math::Vector2d StartPuzzlePosition() { return Math::Vector2d(-78.0f, -220.0f); }
 
 // How close Gabe needs to get to the start point to trigger the puzzle.
 const float kStartPuzzleDistanceSq = 20.0f * 20.0f;
 
 // The "origin" in world space of the grid the tiles are laid out on.
-const Vector3 kOrigin(-125.0f, 0.0f, -180.0f);
+inline Math::Vector3d Origin() { return Math::Vector3d(-125.0f, 0.0f, -180.0f); }
 
 // The size of a single tile.
 const float kTileSize = 45.0f;
@@ -57,21 +58,21 @@ const float kTileSize = 45.0f;
 
 Bridge::Bridge() {
 	// Cache Gabe reference.
-	mGabeActor = gSceneManager.GetScene()->GetEgo();
+	mGabeActor = gSceneManager->GetScene()->GetEgo();
 
 	// Cache tile references.
-	std::string tileModelName = "te5sq01";
-	std::string glintAnimName = "TE5GLINT01.ANM";
-	std::string glowAnimName = "TE5GLOW01.ANM";
+	Common::String tileModelName = "te5sq01";
+	Common::String glintAnimName = "TE5GLINT01.ANM";
+	Common::String glowAnimName = "TE5GLOW01.ANM";
 	for (int i = 0; i < kTileCount; ++i) {
 		tileModelName[6] = '1' + i;
-		mTiles[i].tileActor = gSceneManager.GetScene()->GetSceneObjectByModelName(tileModelName);
+		mTiles[i].tileActor = gSceneManager->GetScene()->GetSceneObjectByModelName(tileModelName);
 
 		glintAnimName[9] = '1' + i;
-		mTiles[i].glintAnim = gAssetManager.LoadAsset<Animation>(glintAnimName, AssetScope::Scene);
+		mTiles[i].glintAnim = gAssetManager->LoadAsset<Animation>(glintAnimName, AssetScope::Scene);
 
 		glowAnimName[8] = '1' + i;
-		mTiles[i].glowAnim = gAssetManager.LoadAsset<Animation>(glowAnimName, AssetScope::Scene);
+		mTiles[i].glowAnim = gAssetManager->LoadAsset<Animation>(glowAnimName, AssetScope::Scene);
 	}
 
 	// Layout the tiles.
@@ -87,21 +88,21 @@ Bridge::Bridge() {
 }
 
 void Bridge::OnPersist(PersistState &ps) {
-	ps.Xfer(PERSIST_VAR(mGabeStartedPuzzle));
-	ps.Xfer(PERSIST_VAR(mGabeTileIndex));
+	ps.Xfer(mGabeStartedPuzzle);
+	ps.Xfer(mGabeTileIndex);
 
 	for (int i = 0; i < kTileCount; ++i) {
-		ps.Xfer<TileState, int>("", mTiles[i].state);
-		ps.Xfer("", mTiles[i].stateTimer);
-		ps.Xfer("", mTiles[i].stateDuration);
-		ps.Xfer("", mTiles[i].animFrame);
+		ps.Xfer<TileState, int>(mTiles[i].state);
+		ps.Xfer(mTiles[i].stateTimer);
+		ps.Xfer(mTiles[i].stateDuration);
+		ps.Xfer(mTiles[i].animFrame);
 	}
 }
 
 void Bridge::OnUpdate(float deltaTime) {
 	// Since this Actor isn't officially part of the scene, it doesn't get paused when the scene gets paused.
 	// But don't update when the scene is paused (which usually happens if a UI is open over the game).
-	if (gSceneManager.GetScene()->IsPaused()) {
+	if (gSceneManager->GetScene()->IsPaused()) {
 		return;
 	}
 
@@ -110,7 +111,7 @@ void Bridge::OnUpdate(float deltaTime) {
 		// If haven't played the start-of-puzzle cutscene yet, do that.
 		if (!mGabeStartedPuzzle) {
 			mGabeStartedPuzzle = true;
-			gActionManager.ExecuteSheepAction("wait CallSheep(\"TE5\", \"PreFirstJump$\")");
+			gActionManager->ExecuteSheepAction("wait CallSheep(\"TE5\", \"PreFirstJump$\")");
 		}
 
 		// Start the puzzle by showing just the first tile to jump to.
@@ -123,7 +124,7 @@ void Bridge::OnUpdate(float deltaTime) {
 	// Without this, Gabe "snaps" to the tile center, which can look a bit jarring.
 	if (mLanding) {
 		// TODO: Using deltaTime here is a bit of a HACK - more correct would be to use a timer with duration of the land anim perhaps?
-		mGabeActor->SetPosition(Vector3::Lerp(mGabeActor->GetPosition(), mJumpToPosition, deltaTime));
+		mGabeActor->SetPosition(Math::Vector3d::interpolate(mGabeActor->GetPosition(), mJumpToPosition, deltaTime));
 	}
 
 	UpdateTiles(deltaTime);
@@ -133,14 +134,14 @@ void Bridge::OnUpdate(float deltaTime) {
 }
 
 bool Bridge::AtPuzzleStart() const {
-	Vector3 gabePos = mGabeActor->GetPosition();
-	Vector2 gabeXZPos(gabePos.x, gabePos.z);
-	return (gabeXZPos - kStartPuzzlePosition).GetLengthSq() <= kStartPuzzleDistanceSq;
+	Math::Vector3d gabePos = mGabeActor->GetPosition();
+	Math::Vector2d gabeXZPos(gabePos.x(), gabePos.z());
+	return (gabeXZPos - StartPuzzlePosition()).getSquareMagnitude() <= kStartPuzzleDistanceSq;
 }
 
 void Bridge::Die(bool duringJump) {
-	std::string actionStr = duringJump ? "wait CallSheep(\"TE5\", \"BishopFallDie$\")" : "wait CallSheep(\"TE5\", \"FallDie$\")";
-	gActionManager.ExecuteSheepAction(actionStr, [this](const Action *action) {
+	Common::String actionStr = duringJump ? "wait CallSheep(\"TE5\", \"BishopFallDie$\")" : "wait CallSheep(\"TE5\", \"FallDie$\")";
+	gActionManager->ExecuteSheepAction(actionStr, [this](const Action *action) {
 		ResetOnDeath();
 	});
 }
@@ -162,10 +163,10 @@ void Bridge::ResetOnDeath() {
 
 void Bridge::SetTilePosition(int index, int x, int y) {
 	if (index >= 0 && index < kTileCount) {
-		Vector3 pos = kOrigin + (Vector3::UnitX * kTileSize * x) + (Vector3::UnitZ * kTileSize * y);
+		Math::Vector3d pos = Origin() + (MathUtil::Vector3UnitX() * kTileSize * x) + (MathUtil::Vector3UnitZ() * kTileSize * y);
 		mTiles[index].tileActor->SetPosition(pos);
-		mTiles[index].gridPos.x = x;
-		mTiles[index].gridPos.y = y;
+		mTiles[index].gridPos.setX(x);
+		mTiles[index].gridPos.setY(y);
 	}
 }
 
@@ -215,28 +216,29 @@ void Bridge::JumpToTile(int index) {
 	// What we'll do here is figure out which turn/jump/land anims to use depending on where we are, and where we need to jump to.
 	Animation *turnAnim = nullptr;
 	Animation *jumpAnim = nullptr;
-	Animation *landAnim = gAssetManager.LoadAsset<Animation>("GABTE5STAND", AssetScope::Scene);
+	Animation *landAnim = gAssetManager->LoadAsset<Animation>("GABTE5STAND", AssetScope::Scene);
 	Animation *turnBackAnim = nullptr;
 
 	// Figure out what grid pos is being jumped to.
-	Vector2 toGridPos;
-	Vector3 toWorldPosition;
+	Math::Vector2d toGridPos;
+	Math::Vector3d toWorldPosition;
 	if (index >= 0 && index < kTileCount) {
 		toGridPos = mTiles[index].gridPos;
 		toWorldPosition = mTiles[index].tileActor->GetPosition();
 	} else if (index == -1) // -1 means "start of puzzle" - the spot before Gabe jumps to the first tile
 	{
-		toGridPos = Vector2(1, -1);
-		toWorldPosition = Vector3(kStartPuzzlePosition.x, 0.0f, kStartPuzzlePosition.y);
+		toGridPos = Math::Vector2d(1, -1);
+		Math::Vector2d startPosition = StartPuzzlePosition();
+		toWorldPosition = Math::Vector3d(startPosition.getX(), 0.0f, startPosition.getY());
 	} else if (index == 10) // 10 means "end of puzzle" - the opposite end of the bridge
 	{
-		toGridPos = Vector2(1, 11);
-		toWorldPosition = mTiles[8].tileActor->GetPosition() + Vector3::UnitZ * kTileSize;
+		toGridPos = Math::Vector2d(1, 11);
+		toWorldPosition = mTiles[8].tileActor->GetPosition() + MathUtil::Vector3UnitZ() * kTileSize;
 	}
 
 	// Move the "to" position up just a bit so Gabe's boots aren't embedded inside the tile.
 	const float kTileHeight = 2.0f;
-	toWorldPosition.y += kTileHeight;
+	toWorldPosition.y() += kTileHeight;
 	mJumpToPosition = toWorldPosition;
 
 	// First, figure out if we need to turn to face the next tile.
@@ -247,107 +249,107 @@ void Bridge::JumpToTile(int index) {
 		}
 
 		// In this case, the jump anim is hardcoded, and no turns are needed.
-		jumpAnim = gAssetManager.LoadAsset<Animation>("GABTE5JUMP01SQ", AssetScope::Scene);
+		jumpAnim = gAssetManager->LoadAsset<Animation>("GABTE5JUMP01SQ", AssetScope::Scene);
 
 		// Gabe's heading also immediately snaps to look straight ahead.
 		mGabeActor->SetHeading(Heading::FromDegrees(0.0f));
 
 		// Move Gabe up slightly so the animation looks better (boots actually land on the tile, not in it).
 		// Doing this during camera cut hides any jankiness.
-		Vector3 pos = mGabeActor->GetPosition();
-		pos.y += kTileHeight;
+		Math::Vector3d pos = mGabeActor->GetPosition();
+		pos.y() += kTileHeight;
 		mGabeActor->SetPosition(pos);
 
 		// When jumping to first tile, the camera is set to a certain position overlooking the puzzle.
-		gSceneManager.GetScene()->SetCameraPosition("TILES");
+		gSceneManager->GetScene()->SetCameraPosition("TILES");
 	} else if (mGabeTileIndex == 9 && index == 10) // this means you are about to finish the puzzle
 	{
-		jumpAnim = gAssetManager.LoadAsset<Animation>("GABTE5JUMP01SQ", AssetScope::Scene);
+		jumpAnim = gAssetManager->LoadAsset<Animation>("GABTE5JUMP01SQ", AssetScope::Scene);
 	} else if (mGabeTileIndex >= 0 && mGabeTileIndex < kTileCount) // normal jump in middle of puzzle
 	{
 		// Figure out x/y change of the desired jump.
-		Vector2 gabeGridPos = mTiles[mGabeTileIndex].gridPos;
-		Vector2 jumpDir = toGridPos - gabeGridPos;
+		Math::Vector2d gabeGridPos = mTiles[mGabeTileIndex].gridPos;
+		Math::Vector2d jumpDir = toGridPos - gabeGridPos;
 
 		// Based on x/y change, figure out which anims to use.
 		// This is similar to the movement on the chessboard puzzle, and some animations are actually reused.
-		if (jumpDir.x == 0 && jumpDir.y > 0) // jump forward
+		if (jumpDir.getX() == 0 && jumpDir.getY() > 0) // jump forward
 		{
-			jumpAnim = jumpDir.y > 1 ? gAssetManager.LoadAsset<Animation>("GABTE5JUMP02SQ", AssetScope::Scene) : gAssetManager.LoadAsset<Animation>("GABTE5JUMP01SQ", AssetScope::Scene);
-		} else if (jumpDir.x == 0 && jumpDir.y < 0) // jump backward
+			jumpAnim = jumpDir.getY() > 1 ? gAssetManager->LoadAsset<Animation>("GABTE5JUMP02SQ", AssetScope::Scene) : gAssetManager->LoadAsset<Animation>("GABTE5JUMP01SQ", AssetScope::Scene);
+		} else if (jumpDir.getX() == 0 && jumpDir.getY() < 0) // jump backward
 		{
-			turnAnim = gAssetManager.LoadAsset<Animation>("GABTE1TURNC180", AssetScope::Scene);
-			jumpAnim = jumpDir.y < -1 ? gAssetManager.LoadAsset<Animation>("GABTE5JUMP02SQ", AssetScope::Scene) : gAssetManager.LoadAsset<Animation>("GABTE5JUMP01SQ", AssetScope::Scene);
-			turnBackAnim = gAssetManager.LoadAsset<Animation>("GABTE1TURNCC180", AssetScope::Scene);
-		} else if (jumpDir.y == 0) {
+			turnAnim = gAssetManager->LoadAsset<Animation>("GABTE1TURNC180", AssetScope::Scene);
+			jumpAnim = jumpDir.getY() < -1 ? gAssetManager->LoadAsset<Animation>("GABTE5JUMP02SQ", AssetScope::Scene) : gAssetManager->LoadAsset<Animation>("GABTE5JUMP01SQ", AssetScope::Scene);
+			turnBackAnim = gAssetManager->LoadAsset<Animation>("GABTE1TURNCC180", AssetScope::Scene);
+		} else if (jumpDir.getY() == 0) {
 			// I don't think this puzzle has any opportunity for left/right jumps like this.
 			// Going to leave this unimplemented for now.
 			LOG_WARNING("Left/right jump during bridge puzzle!?");
-		} else if (jumpDir.x == jumpDir.y) // diagonal
+		} else if (jumpDir.getX() == jumpDir.getY()) // diagonal
 		{
-			if (jumpDir.x > 0 && jumpDir.y > 0) // forward right
+			if (jumpDir.getX() > 0 && jumpDir.getY() > 0) // forward right
 			{
-				turnAnim = gAssetManager.LoadAsset<Animation>("GABTE1TURNC45", AssetScope::Scene);
-				jumpAnim = gAssetManager.LoadAsset<Animation>("GABTE5JUMP01SQ", AssetScope::Scene);
-				turnBackAnim = gAssetManager.LoadAsset<Animation>("GABTE1TURNCC45", AssetScope::Scene);
-			} else if (jumpDir.x > 0 && jumpDir.y < 0) // back right
+				turnAnim = gAssetManager->LoadAsset<Animation>("GABTE1TURNC45", AssetScope::Scene);
+				jumpAnim = gAssetManager->LoadAsset<Animation>("GABTE5JUMP01SQ", AssetScope::Scene);
+				turnBackAnim = gAssetManager->LoadAsset<Animation>("GABTE1TURNCC45", AssetScope::Scene);
+			} else if (jumpDir.getX() > 0 && jumpDir.getY() < 0) // back right
 			{
-				turnAnim = gAssetManager.LoadAsset<Animation>("GABTE1TURNC135", AssetScope::Scene);
-				jumpAnim = gAssetManager.LoadAsset<Animation>("GABTE5JUMP01SQ", AssetScope::Scene);
-				turnBackAnim = gAssetManager.LoadAsset<Animation>("GABTE1TURNCC135", AssetScope::Scene);
-			} else if (jumpDir.x < 0 && jumpDir.y < 0) // back left
+				turnAnim = gAssetManager->LoadAsset<Animation>("GABTE1TURNC135", AssetScope::Scene);
+				jumpAnim = gAssetManager->LoadAsset<Animation>("GABTE5JUMP01SQ", AssetScope::Scene);
+				turnBackAnim = gAssetManager->LoadAsset<Animation>("GABTE1TURNCC135", AssetScope::Scene);
+			} else if (jumpDir.getX() < 0 && jumpDir.getY() < 0) // back left
 			{
-				turnAnim = gAssetManager.LoadAsset<Animation>("GABTE1TURNCC135", AssetScope::Scene);
-				jumpAnim = gAssetManager.LoadAsset<Animation>("GABTE5JUMP01SQ", AssetScope::Scene);
-				turnBackAnim = gAssetManager.LoadAsset<Animation>("GABTE1TURNC135", AssetScope::Scene);
-			} else if (jumpDir.x < 0 && jumpDir.y > 0) // forward left
+				turnAnim = gAssetManager->LoadAsset<Animation>("GABTE1TURNCC135", AssetScope::Scene);
+				jumpAnim = gAssetManager->LoadAsset<Animation>("GABTE5JUMP01SQ", AssetScope::Scene);
+				turnBackAnim = gAssetManager->LoadAsset<Animation>("GABTE1TURNC135", AssetScope::Scene);
+			} else if (jumpDir.getX() < 0 && jumpDir.getY() > 0) // forward left
 			{
-				turnAnim = gAssetManager.LoadAsset<Animation>("GABTE1TURNCC45", AssetScope::Scene);
-				jumpAnim = gAssetManager.LoadAsset<Animation>("GABTE5JUMP01SQ", AssetScope::Scene);
-				turnBackAnim = gAssetManager.LoadAsset<Animation>("GABTE1TURNC45", AssetScope::Scene);
+				turnAnim = gAssetManager->LoadAsset<Animation>("GABTE1TURNCC45", AssetScope::Scene);
+				jumpAnim = gAssetManager->LoadAsset<Animation>("GABTE5JUMP01SQ", AssetScope::Scene);
+				turnBackAnim = gAssetManager->LoadAsset<Animation>("GABTE1TURNC45", AssetScope::Scene);
 			}
-		} else if (jumpDir.x != 0 && jumpDir.y != 0 && Math::Abs(jumpDir.x) + Math::Abs(jumpDir.y) == 3) // L-shaped knight movement
+		} else if (jumpDir.getX() != 0 && jumpDir.getY() != 0 && ABS(jumpDir.getX()) + ABS(jumpDir.getY()) == 3) // L-shaped knight movement
 		{
-			if (jumpDir.x == 1 && jumpDir.y == 2) // forward-right
+			if (jumpDir.getX() == 1 && jumpDir.getY() == 2) // forward-right
 			{
-				turnAnim = gAssetManager.LoadAsset<Animation>("GabTe1TurnC26", AssetScope::Scene);
-				jumpAnim = gAssetManager.LoadAsset<Animation>("GABTE5JUMP26KNIGHT", AssetScope::Scene);
-				turnBackAnim = gAssetManager.LoadAsset<Animation>("GabTe1TurnCC26", AssetScope::Scene);
-			} else if (jumpDir.x == -1 && jumpDir.y == 2) // forward-left
+				turnAnim = gAssetManager->LoadAsset<Animation>("GabTe1TurnC26", AssetScope::Scene);
+				jumpAnim = gAssetManager->LoadAsset<Animation>("GABTE5JUMP26KNIGHT", AssetScope::Scene);
+				turnBackAnim = gAssetManager->LoadAsset<Animation>("GabTe1TurnCC26", AssetScope::Scene);
+			} else if (jumpDir.getX() == -1 && jumpDir.getY() == 2) // forward-left
 			{
-				turnAnim = gAssetManager.LoadAsset<Animation>("GabTe1TurnCC26", AssetScope::Scene);
-				jumpAnim = gAssetManager.LoadAsset<Animation>("GABTE5JUMP26KNIGHT", AssetScope::Scene);
-				turnBackAnim = gAssetManager.LoadAsset<Animation>("GabTe1TurnC26", AssetScope::Scene);
-			} else if (jumpDir.x == 1 && jumpDir.y == -2) // backward-right
+				turnAnim = gAssetManager->LoadAsset<Animation>("GabTe1TurnCC26", AssetScope::Scene);
+				jumpAnim = gAssetManager->LoadAsset<Animation>("GABTE5JUMP26KNIGHT", AssetScope::Scene);
+				turnBackAnim = gAssetManager->LoadAsset<Animation>("GabTe1TurnC26", AssetScope::Scene);
+			} else if (jumpDir.getX() == 1 && jumpDir.getY() == -2) // backward-right
 			{
-				turnAnim = gAssetManager.LoadAsset<Animation>("GabTe1TurnC153", AssetScope::Scene);
-				jumpAnim = gAssetManager.LoadAsset<Animation>("GABTE5JUMP26KNIGHT", AssetScope::Scene);
-				turnBackAnim = gAssetManager.LoadAsset<Animation>("GabTe1TurnCC153", AssetScope::Scene);
-			} else if (jumpDir.x == -1 && jumpDir.y == -2) // backward-left
+				turnAnim = gAssetManager->LoadAsset<Animation>("GabTe1TurnC153", AssetScope::Scene);
+				jumpAnim = gAssetManager->LoadAsset<Animation>("GABTE5JUMP26KNIGHT", AssetScope::Scene);
+				turnBackAnim = gAssetManager->LoadAsset<Animation>("GabTe1TurnCC153", AssetScope::Scene);
+			} else if (jumpDir.getX() == -1 && jumpDir.getY() == -2) // backward-left
 			{
-				turnAnim = gAssetManager.LoadAsset<Animation>("GabTe1TurnCC153", AssetScope::Scene);
-				jumpAnim = gAssetManager.LoadAsset<Animation>("GABTE5JUMP26KNIGHT", AssetScope::Scene);
-				turnBackAnim = gAssetManager.LoadAsset<Animation>("GabTe1TurnC153", AssetScope::Scene);
-			} else if (jumpDir.x == 2 && jumpDir.y == 1) // right-forward
+				turnAnim = gAssetManager->LoadAsset<Animation>("GabTe1TurnCC153", AssetScope::Scene);
+				jumpAnim = gAssetManager->LoadAsset<Animation>("GABTE5JUMP26KNIGHT", AssetScope::Scene);
+				turnBackAnim = gAssetManager->LoadAsset<Animation>("GabTe1TurnC153", AssetScope::Scene);
+			} else if (jumpDir.getX() == 2 && jumpDir.getY() == 1) // right-forward
 			{
-				turnAnim = gAssetManager.LoadAsset<Animation>("GabTe1TurnC63", AssetScope::Scene);
-				jumpAnim = gAssetManager.LoadAsset<Animation>("GABTE5JUMP26KNIGHT", AssetScope::Scene);
-				turnBackAnim = gAssetManager.LoadAsset<Animation>("GabTe1TurnCC63", AssetScope::Scene);
-			} else if (jumpDir.x == 2 && jumpDir.y == -1) // right-backward
+				turnAnim = gAssetManager->LoadAsset<Animation>("GabTe1TurnC63", AssetScope::Scene);
+				jumpAnim = gAssetManager->LoadAsset<Animation>("GABTE5JUMP26KNIGHT", AssetScope::Scene);
+				turnBackAnim = gAssetManager->LoadAsset<Animation>("GabTe1TurnCC63", AssetScope::Scene);
+			} else if (jumpDir.getX() == 2 && jumpDir.getY() == -1) // right-backward
 			{
-				turnAnim = gAssetManager.LoadAsset<Animation>("GabTe1TurnC116", AssetScope::Scene);
-				jumpAnim = gAssetManager.LoadAsset<Animation>("GABTE5JUMP26KNIGHT", AssetScope::Scene);
-				turnBackAnim = gAssetManager.LoadAsset<Animation>("GabTe1TurnCC116", AssetScope::Scene);
-			} else if (jumpDir.x == -2 && jumpDir.y == 1) // left-forward
+				turnAnim = gAssetManager->LoadAsset<Animation>("GabTe1TurnC116", AssetScope::Scene);
+				jumpAnim = gAssetManager->LoadAsset<Animation>("GABTE5JUMP26KNIGHT", AssetScope::Scene);
+				turnBackAnim = gAssetManager->LoadAsset<Animation>("GabTe1TurnCC116", AssetScope::Scene);
+			} else if (jumpDir.getX() == -2 && jumpDir.getY() == 1) // left-forward
 			{
-				turnAnim = gAssetManager.LoadAsset<Animation>("GabTe1TurnCC63", AssetScope::Scene);
-				jumpAnim = gAssetManager.LoadAsset<Animation>("GABTE5JUMP26KNIGHT", AssetScope::Scene);
-				turnBackAnim = gAssetManager.LoadAsset<Animation>("GabTe1TurnC63", AssetScope::Scene);
-			} else if (jumpDir.x == -2 && jumpDir.y == -1) // left-backward
+				turnAnim = gAssetManager->LoadAsset<Animation>("GabTe1TurnCC63", AssetScope::Scene);
+				jumpAnim = gAssetManager->LoadAsset<Animation>("GABTE5JUMP26KNIGHT", AssetScope::Scene);
+				turnBackAnim = gAssetManager->LoadAsset<Animation>("GabTe1TurnC63", AssetScope::Scene);
+			} else if (jumpDir.getX() == -2 && jumpDir.getY() == -1) // left-backward
 			{
-				turnAnim = gAssetManager.LoadAsset<Animation>("GabTe1TurnCC116", AssetScope::Scene);
-				jumpAnim = gAssetManager.LoadAsset<Animation>("GABTE5JUMP26KNIGHT", AssetScope::Scene);
-				turnBackAnim = gAssetManager.LoadAsset<Animation>("GabTe1TurnC116", AssetScope::Scene);
+				turnAnim = gAssetManager->LoadAsset<Animation>("GabTe1TurnCC116", AssetScope::Scene);
+				jumpAnim = gAssetManager->LoadAsset<Animation>("GABTE5JUMP26KNIGHT", AssetScope::Scene);
+				turnBackAnim = gAssetManager->LoadAsset<Animation>("GabTe1TurnC116", AssetScope::Scene);
 			}
 		} else // attempted an invalid move
 		{
@@ -368,10 +370,10 @@ void Bridge::JumpToTile(int index) {
 
 	// Turn to desired jump direction...
 	mJumpAnimParams.animation = turnAnim;
-	gSceneManager.GetScene()->GetAnimator()->Start(mJumpAnimParams, [this, index, toWorldPosition, jumpAnim, landAnim, turnBackAnim]() {
+	gSceneManager->GetScene()->GetAnimator()->Start(mJumpAnimParams, [this, index, toWorldPosition, jumpAnim, landAnim, turnBackAnim]() {
 		// Jump to the other tile...
 		mJumpAnimParams.animation = jumpAnim;
-		gSceneManager.GetScene()->GetAnimator()->Start(mJumpAnimParams, [this, index, toWorldPosition, landAnim, turnBackAnim]() {
+		gSceneManager->GetScene()->GetAnimator()->Start(mJumpAnimParams, [this, index, toWorldPosition, landAnim, turnBackAnim]() {
 			// If jumping onto the first tile of the puzzle, start the other tiles animation.
 			if (mGabeTileIndex == -1) {
 				StartTilePattern();
@@ -387,10 +389,10 @@ void Bridge::JumpToTile(int index) {
 			// Play land animation.
 			mJumpAnimParams.animation = landAnim;
 			mLanding = true;
-			gSceneManager.GetScene()->GetAnimator()->Start(mJumpAnimParams, [this, turnBackAnim]() {
+			gSceneManager->GetScene()->GetAnimator()->Start(mJumpAnimParams, [this, turnBackAnim]() {
 				// Turn back to looking straight ahead.
 				mJumpAnimParams.animation = turnBackAnim;
-				gSceneManager.GetScene()->GetAnimator()->Start(mJumpAnimParams, [this]() {
+				gSceneManager->GetScene()->GetAnimator()->Start(mJumpAnimParams, [this]() {
 					// Done jumping.
 					mJumping = false;
 					mLanding = false;
@@ -402,9 +404,9 @@ void Bridge::JumpToTile(int index) {
 
 					// If jumped to tile 10 (the end of the puzzle), play the end of puzzle cutscene.
 					if (mGabeTileIndex == 10) {
-						gSceneManager.GetScene()->SetCameraPosition("SOLVED");
-						gGameProgress.SetFlag("CrossedBridge");
-						gActionManager.ExecuteSheepAction("wait CallSheep(\"TE5\", \"GabeCrossedBridge$\")");
+						gSceneManager->GetScene()->SetCameraPosition("SOLVED");
+						gGameProgress->SetFlag("CrossedBridge");
+						gActionManager->ExecuteSheepAction("wait CallSheep(\"TE5\", \"GabeCrossedBridge$\")");
 					}
 				});
 			});
@@ -433,7 +435,7 @@ void Bridge::UpdateTiles(float deltaTime) {
 			// Go through the animation as time passes.
 			currentFrame = static_cast<int>(tile.stateTimer / tile.glintAnim->GetFrameDuration());
 			for (int i = tile.animFrame + 1; i <= currentFrame; ++i) {
-				gSceneManager.GetScene()->GetAnimator()->Sample(tile.glintAnim, i);
+				gSceneManager->GetScene()->GetAnimator()->Sample(tile.glintAnim, i);
 			}
 
 			// Once the animation ends, as long as not jumping to this tile, go to sleep state.
@@ -448,7 +450,7 @@ void Bridge::UpdateTiles(float deltaTime) {
 			// Go through the animation as time passes.
 			currentFrame = static_cast<int>(tile.stateTimer / tile.glowAnim->GetFrameDuration());
 			for (int i = tile.animFrame + 1; i <= currentFrame; ++i) {
-				gSceneManager.GetScene()->GetAnimator()->Sample(tile.glowAnim, i);
+				gSceneManager->GetScene()->GetAnimator()->Sample(tile.glowAnim, i);
 			}
 
 			// Once the animation ends, as long as not jumping to this tile, go to sleep state.
@@ -484,15 +486,15 @@ void Bridge::UpdateTiles(float deltaTime) {
 
 void Bridge::UpdateInteract() {
 	// Assume no forced scene interaction disabled.
-	gSceneManager.GetScene()->GetCamera()->SetSceneInteractEnabled(true);
+	gSceneManager->GetScene()->GetCamera()->SetSceneInteractEnabled(true);
 
 	// Early out of interaction if scene interact is disabled (due to mouse lock, action playing, etc).
-	if (!gSceneManager.GetScene()->GetCamera()->IsSceneInteractAllowed()) {
+	if (!gSceneManager->GetScene()->GetCamera()->IsSceneInteractAllowed()) {
 		return;
 	}
 
 	// Disallow normal scene interaction when in the bridge puzzle.
-	gSceneManager.GetScene()->GetCamera()->SetSceneInteractEnabled(mGabeTileIndex == -1);
+	gSceneManager->GetScene()->GetCamera()->SetSceneInteractEnabled(mGabeTileIndex == -1);
 
 	// Can't interact while mid-jump.
 	if (mJumping) {
@@ -500,8 +502,8 @@ void Bridge::UpdateInteract() {
 	}
 
 	// Cast a ray into the scene, see what we hit.
-	Ray ray = gSceneManager.GetScene()->GetCamera()->GetSceneRayAtMousePos();
-	SceneCastResult result = gSceneManager.GetScene()->Raycast(ray, false);
+	Math::Ray ray = gSceneManager->GetScene()->GetCamera()->GetSceneRayAtMousePos();
+	SceneCastResult result = gSceneManager->GetScene()->Raycast(ray, false);
 
 	// If hit an object, see if it's one of the tiles in this puzzle.
 	GKObject *hoveredObject = result.hitObject;
@@ -515,7 +517,7 @@ void Bridge::UpdateInteract() {
 		}
 
 		// If hovering the end area, consider that to be a "secret/special" tile with index 10.
-		if (hoveredTileIndex == -1 && StringUtil::EqualsIgnoreCase(hoveredObject->GetName(), "te5hittestend")) {
+		if (hoveredTileIndex == -1 && hoveredObject->GetName().equalsIgnoreCase("te5hittestend")) {
 			hoveredTileIndex = 10;
 		}
 	}
@@ -523,8 +525,8 @@ void Bridge::UpdateInteract() {
 	// If Gabe is not yet on the puzzle, but tile index 0 is hovered, allow jumping to that tile on click.
 	if (mGabeTileIndex == -1) {
 		if (hoveredTileIndex == 0) {
-			gCursorManager.UseRedHighlightCursor(1);
-			if (gInputManager.IsMouseButtonTrailingEdge(InputManager::MouseButton::Left)) {
+			gCursorManager->UseRedHighlightCursor(1);
+			if (gInputManager->IsMouseButtonTrailingEdge(InputManager::MouseButton::Left)) {
 				JumpToTile(hoveredTileIndex);
 			}
 		}
@@ -533,27 +535,27 @@ void Bridge::UpdateInteract() {
 		// When in the puzzle, allow Gabe to attempt to jump to ANY tile.
 		// If it's a bad choice though, he might not make the jump...
 		if (hoveredTileIndex >= 0 && hoveredTileIndex != mGabeTileIndex) {
-			gCursorManager.UseRedHighlightCursor(1);
-			if (gInputManager.IsMouseButtonTrailingEdge(InputManager::MouseButton::Left)) {
+			gCursorManager->UseRedHighlightCursor(1);
+			if (gInputManager->IsMouseButtonTrailingEdge(InputManager::MouseButton::Left)) {
 				JumpToTile(hoveredTileIndex);
 			}
-		} else if (StringUtil::EqualsIgnoreCase(result.hitInfo.name, "te5_floor")) {
+		} else if (result.hitInfo.name.equalsIgnoreCase("te5_floor")) {
 			// If the player clicks on the floor area when on tile 0 or 1, Gabe is able to "jump back" off the puzzle, back to the beginning.
-			gCursorManager.UseDefaultCursor();
-			if (gInputManager.IsMouseButtonTrailingEdge(InputManager::MouseButton::Left)) {
+			gCursorManager->UseDefaultCursor();
+			if (gInputManager->IsMouseButtonTrailingEdge(InputManager::MouseButton::Left)) {
 				if (mGabeTileIndex == 0 || mGabeTileIndex == 1) {
 					JumpToTile(-1);
 				}
 			}
-		} else if (StringUtil::EqualsIgnoreCase(result.hitInfo.name, "te5_hittest_floor")) {
+		} else if (result.hitInfo.name.equalsIgnoreCase("te5_hittest_floor")) {
 			// In this case, the player clicked on the empty chasm beneath the bridge. Probably accidentally, as a tile was disappearing.
 			// Buuuuut, that's a death! Jump into the chasm? OK!
-			gCursorManager.UseDefaultCursor();
-			if (gInputManager.IsMouseButtonTrailingEdge(InputManager::MouseButton::Left)) {
+			gCursorManager->UseDefaultCursor();
+			if (gInputManager->IsMouseButtonTrailingEdge(InputManager::MouseButton::Left)) {
 				Die(true);
 			}
 		} else {
-			gCursorManager.UseDefaultCursor();
+			gCursorManager->UseDefaultCursor();
 		}
 	}
 }

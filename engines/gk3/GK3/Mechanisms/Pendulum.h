@@ -34,8 +34,8 @@
 #include "gk3/Engine/ObjectModel/Actor.h"
 
 #include "gk3/GK3/Animation/Animator.h"
-#include "GMath.h"
-#include "Vector3.h"
+#include "gk3/Engine/Math/MathUtil.h"
+#include "math/vector3d.h"
 
 namespace GK3 {
 
@@ -69,7 +69,7 @@ private:
 	Actor *mPendulumActor = nullptr;
 
 	// The point around which the pendulum is pivoting.
-	Vector3 mPendulumPivotPoint;
+	Math::Vector3d mPendulumPivotPoint;
 
 	// The max angle of rotation (the minimum is the negative of this).
 	float mPendulumMaxAngle = 0.0f;
@@ -106,7 +106,7 @@ private:
 
 	// The platforms are arranged in a circle, which each platform making up a portion of the circle's boundary.
 	// Based on this, we can calculate how many radians of the 2pi total are used by each platform.
-	static constexpr float kRadiansPerPlatform = Math::k2Pi / kPlatformCount;
+	static constexpr float kRadiansPerPlatform = MathUtil::k2Pi / kPlatformCount;
 
 	// Speed of platform rotation, in radians per second.
 	float mPlatformRotationSpeed = 0.0f;
@@ -120,7 +120,7 @@ private:
 	int GetIndexOfPlatformAtEntryway() const;
 	int GetIndexOfPlatformAtLeftPendulumSlot();
 	int GetIndexOfPlatformAtRightPendulumSlot();
-	Vector3 GetPlatformPosition(int platformIndex) const;
+	Math::Vector3d GetPlatformPosition(int platformIndex) const;
 
 	//
 	// PLAYER LOGIC
@@ -136,7 +136,7 @@ private:
 	GKObject *mAltarActor = nullptr;
 
 	// Cached start position for Gabe.
-	Vector3 mGabeStartPosition;
+	Math::Vector3d mGabeStartPosition;
 
 	// The index of the platform Gabe is currently on.
 	int mGabePlatformIndex = -1;
@@ -179,13 +179,13 @@ private:
 	AnimParams mJumpAnimParams;
 
 	// When Gabe jumps from platform to platform, an interp is used to simulate the jump movement.
-	Vector3 mJumpInterpFrom;
+	Math::Vector3d mJumpInterpFrom;
 	int mJumpToPlatformIndex = -1;
 	float mJumpTimer = 0.0f;
 
 	// When dropping to the altar, some parameters for when dropping is allowed, and what's considered a "safe" drop.
-	static constexpr float kAllowedDropAngle = Math::ToRadians(15.0f);
-	static constexpr float kSafeDropAngle = Math::ToRadians(3.0f);
+	static constexpr float kAllowedDropAngle = 15.0f * (MathUtil::kPi / 180.0f);
+	static constexpr float kSafeDropAngle = 3.0f * (MathUtil::kPi / 180.0f);
 
 	void UpdateGabe(float deltaTime);
 	void UpdateGabeInteract();
