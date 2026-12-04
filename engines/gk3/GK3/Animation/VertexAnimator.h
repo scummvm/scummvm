@@ -30,11 +30,11 @@
 
 #include "gk3/Engine/ObjectModel/Component.h"
 
-#include <functional>
+#include "gk3/Engine/Util/Function.h"
 
 #include "gk3/GK3/Heading.h"
-#include "Profiler.h" // For Stopwatch
-#include "Vector3.h"
+#include "gk3/Engine/Util/Timers.h" // For Stopwatch
+#include "math/vector3d.h"
 
 namespace GK3 {
 
@@ -55,7 +55,7 @@ struct VertexAnimParams {
 	// An absolute anim plays from a specific position/rotation
 	// (in contrast to a "relative" anim that plays from model's last position/rotation).
 	bool absolute = false;
-	Vector3 absolutePosition;
+	Math::Vector3d absolutePosition;
 	Heading absoluteHeading = Heading::None;
 
 	// If specified, it means this anim follows a parent object's movement. Should not be set for absolute anims.
@@ -68,7 +68,7 @@ struct VertexAnimParams {
 	bool fromAutoScript = false;
 
 	// A callback to fire on animation stop.
-	std::function<void()> stopCallback = nullptr;
+	Function<void()> stopCallback = nullptr;
 };
 
 class VertexAnimator : public Component {

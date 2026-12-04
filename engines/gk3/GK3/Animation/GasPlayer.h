@@ -30,10 +30,11 @@
 
 #include "gk3/Engine/ObjectModel/Component.h"
 
-#include <functional>
-#include <unordered_map>
-#include <utility>
-#include <vector>
+#include "gk3/Engine/Util/Function.h"
+#include "common/hashmap.h"
+#include "common/hash-ptr.h"
+#include "common/util.h"
+#include "common/array.h"
 
 namespace GK3 {
 
@@ -52,10 +53,10 @@ public:
 	void Play(GAS *gas);
 	void Pause();
 	void Resume();
-	void Stop(const std::function<void()> &callback = nullptr);
+	void Stop(const Function<void()> &callback = nullptr);
 	void StopAndCancelAnims();
 
-	void Interrupt(bool forTalk, const std::function<void()> &callback);
+	void Interrupt(bool forTalk, const Function<void()> &callback);
 
 	// Below here: GAS Node Helpers
 	void SetVar(char var, int value) { mVariables[var - 'A'] = value; }
@@ -64,19 +65,19 @@ public:
 	void SetNodeIndex(int index);
 	void NextNode(int forExecutionCounter);
 
-	void StartAnimation(Animation *anim, const std::function<void()> &finishCallback = nullptr);
+	void StartAnimation(Animation *anim, const Function<void()> &finishCallback = nullptr);
 
 	void SetInterruptPosition(const ScenePosition *interruptPosition) { mInterruptConfig.position = interruptPosition; }
 	void SetInterruptAnimation(Animation *animation) { mInterruptConfig.animation = animation; }
 	void SetCleanup(Animation *animNeedingCleanup, Animation *animDoingCleanup) { mInterruptConfig.cleanups[animNeedingCleanup] = animDoingCleanup; }
 	void SetNewIdleOnAction(GAS *newIdle) { mInterruptConfig.newIdle = newIdle; }
-	void SetInterruptClearFlag(const std::string &clearFlag) { mInterruptConfig.clearFlag = clearFlag; }
+	void SetInterruptClearFlag(const Common::String &clearFlag) { mInterruptConfig.clearFlag = clearFlag; }
 
 	void SetTalkInterruptPosition(const ScenePosition *interruptPosition) { mTalkInterruptConfig.position = interruptPosition; }
 	void SetTalkInterruptAnimation(Animation *animation) { mTalkInterruptConfig.animation = animation; }
 	void SetTalkCleanup(Animation *animNeedingCleanup, Animation *animDoingCleanup) { mTalkInterruptConfig.cleanups[animNeedingCleanup] = animDoingCleanup; }
 	void SetNewIdleOnTalkAction(GAS *newIdle) { mTalkInterruptConfig.newIdle = newIdle; }
-	void SetTalkInterruptClearFlag(const std::string &clearFlag) { mTalkInterruptConfig.clearFlag = clearFlag; }
+	void SetTalkInterruptClearFlag(const Common::String &clearFlag) { mTalkInterruptConfig.clearFlag = clearFlag; }
 
 	void AddDistanceCondition(WhenNearGasNode *node);
 
@@ -119,11 +120,11 @@ private:
 	// Some actions (like performing cleanups) look better if you wait for the current animation to finish before doing them.
 	// These vars keep track of whether an anim is still playing, and if so, an optional callback to execute when the anim is done.
 	bool mCurrentAnimationStillPlaying = false;
-	std::function<void()> mCurrentAnimationDoneCallback = nullptr;
+	Function<void()> mCurrentAnimationDoneCallback = nullptr;
 
 	// Nodes that do distance condition checks to determine whether to go to some label/index in the current autoscript.
 	// The "bool" is to hold if the condition is currently true - the condition only triggers when going from false to true.
-	std::vector<std::pair<WhenNearGasNode *, bool>> mDistanceConditionNodes;
+	Common::Array<Common::Pair<WhenNearGasNode *, bool>> mDistanceConditionNodes;
 
 	// An "interrupt" is when an Actor's playing autoscript is interrupted.
 	// Autoscripts typically represent idle/passive behavior, so an action being performed on the autoscript owner "interrupts" the autoscript.
@@ -132,7 +133,7 @@ private:
 		// But when an autoscript is interrupted, we want the Actor to go back to their default state.
 		// "Cleanup" animations map on animation to the next one needed to "clean up" the current animation situation.
 		// As long as the current animation is a key in this map, we are not yet fully "cleaned up"!
-		std::unordered_map<Animation *, Animation *> cleanups;
+		Common::HashMap<Animation *, Animation *> cleanups;
 
 		// An optional position in the scene to walk to when interrupted.
 		// Once walked to the position, also an optional animation to play.
@@ -143,7 +144,7 @@ private:
 		GAS *newIdle = nullptr;
 
 		// If set, this flag is cleared when an interrupt occurs.
-		std::string clearFlag;
+		Common::String clearFlag;
 	};
 
 	// Interrupt configs for "normal" and "talk" scenarios.
@@ -155,11 +156,11 @@ private:
 
 	void CheckDistanceConditions();
 
-	void WaitForCurrentAnimationToFinish(const std::function<void()> &callback);
-	void PerformCleanups(bool forTalk, const std::function<void()> &callback);
-	void WalkToInterruptPos(bool forTalk, const std::function<void()> &callback);
-	void PlayInterruptAnimation(bool forTalk, const std::function<void()> &callback);
-	void SetNewIdle(bool forTalk, const std::function<void()> &callback);
+	void WaitForCurrentAnimationToFinish(const Function<void()> &callback);
+	void PerformCleanups(bool forTalk, const Function<void()> &callback);
+	void WalkToInterruptPos(bool forTalk, const Function<void()> &callback);
+	void PlayInterruptAnimation(bool forTalk, const Function<void()> &callback);
+	void SetNewIdle(bool forTalk, const Function<void()> &callback);
 	void ClearFlag(bool forTalk);
 };
 

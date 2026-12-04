@@ -25,7 +25,8 @@
 
 #include "gk3/GK3/Animation/Sequence.h"
 
-#include <string>
+#include "common/tokenizer.h"
+#include "common/str.h"
 
 #include "gk3/Engine/Assets/AssetManager.h"
 #include "gk3/Engine/IO/Ini/IniReader.h"
@@ -44,12 +45,12 @@ void Sequence::Load(AssetData &data) {
 	while (parser.ReadLine()) {
 		while (parser.ReadKeyValuePair()) {
 			const IniKeyValue &keyValuePair = parser.GetKeyValue();
-			if (StringUtil::EqualsIgnoreCase(keyValuePair.key, "Sequence Type")) {
+			if (keyValuePair.key.equalsIgnoreCase("Sequence Type")) {
 				// TODO: Set sequence type, assuming "Series" for now.
-			} else if (StringUtil::EqualsIgnoreCase(keyValuePair.key, "Sprite List")) {
-				std::vector<std::string> textureNames = StringUtil::Split(keyValuePair.value, ',');
+			} else if (keyValuePair.key.equalsIgnoreCase("Sprite List")) {
+				Common::Array<Common::String> textureNames = Common::StringTokenizer(keyValuePair.value, ",").split();
 				for (auto &texName : textureNames) {
-					mTextures.push_back(gAssetManager.LoadAsset<Texture>(texName, GetScope()));
+					mTextures.push_back(gAssetManager->LoadAsset<Texture>(texName, GetScope()));
 				}
 			}
 		}

@@ -31,10 +31,11 @@
 #ifndef GK3_GK3_ANIMATION_ANIMATOR_H
 #define GK3_GK3_ANIMATION_ANIMATOR_H
 
+#include "gk3/Engine/Assets/Asset.h"
 #include "gk3/Engine/ObjectModel/Component.h"
 
-#include <functional>
-#include <vector>
+#include "gk3/Engine/Util/Function.h"
+#include "common/array.h"
 
 namespace GK3 {
 
@@ -68,7 +69,7 @@ struct AnimParams {
 	Actor *parent = nullptr;
 
 	// A callback to fire on animation finish.
-	std::function<void()> finishCallback = nullptr;
+	Function<void()> finishCallback = nullptr;
 };
 
 struct AnimationState {
@@ -100,14 +101,18 @@ public:
 	Animator(Actor *owner);
 
 	// Animation Playback
-	void Start(Animation *animation, std::function<void()> finishCallback = nullptr);
-	void Start(const AnimParams &animParams, std::function<void()> finishCallback = nullptr);
+	void Start(Animation *animation, Function<void()> finishCallback = nullptr);
+	void Start(const AnimParams &animParams, Function<void()> finishCallback = nullptr);
 	void Stop(Animation *animation, bool skipFinishCallback = false);
 	void StopAll();
 
+	// Stops (without finish callbacks) every animation that is from an asset with the given scope.
+	// Needed before such assets are unloaded, as animations point to their asset while they play.
+	void StopAllWithScope(AssetScope scope);
+
 	// Animation Sampling
 	void Sample(Animation *animation, int frame);
-	void Sample(Animation *animation, int frame, const std::string &modelName);
+	void Sample(Animation *animation, int frame, const Common::String &modelName);
 
 protected:
 	void OnUpdate(float deltaTime) override;
@@ -115,7 +120,7 @@ protected:
 
 private:
 	// Animations that are currently active.
-	std::vector<AnimationState> mActiveAnimations;
+	Common::Array<AnimationState> mActiveAnimations;
 
 	void ExecuteFrame(int animIndex, int frameNumber);
 };

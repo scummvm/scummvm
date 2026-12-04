@@ -25,7 +25,7 @@
 
 #include "gk3/GK3/Animation/Animation.h"
 
-#include <cctype>
+#include "common/util.h"
 
 #include "gk3/Engine/Audio/Audio.h"
 #include "gk3/GK3/Animation/AnimationNodes.h"
@@ -46,7 +46,7 @@ TYPEINFO_INIT(Animation, Asset, GENERATE_TYPE_ID) {
 Animation::~Animation() {
 	// Be sure to delete dynamically allocated memory.
 	for (auto &frameEntry : mFrames) {
-		for (auto &frameAnimNode : frameEntry.second) {
+		for (auto &frameAnimNode : frameEntry._value) {
 			delete frameAnimNode;
 		}
 	}
@@ -56,7 +56,7 @@ void Animation::Load(AssetData &data) {
 	ParseFromData(data.bytes.get(), data.length);
 }
 
-std::vector<AnimNode *> *Animation::GetFrame(int frameNumber) {
+Common::Array<AnimNode *> *Animation::GetFrame(int frameNumber) {
 	if (mFrames.find(frameNumber) != mFrames.end()) {
 		return &mFrames[frameNumber];
 	}
@@ -72,22 +72,22 @@ bool Animation::ContainsVertexAnimation(VertexAnimation *vertexAnim) const {
 	return false;
 }
 
-VertexAnimNode *Animation::GetVertexAnimationOnFrameForModel(int frameNumber, const std::string &modelName) {
+VertexAnimNode *Animation::GetVertexAnimationOnFrameForModel(int frameNumber, const Common::String &modelName) {
 	for (auto &node : mVertexAnimNodes) {
 		if (node->frameNumber == frameNumber &&
 			node->vertexAnimation != nullptr &&
-			StringUtil::EqualsIgnoreCase(node->vertexAnimation->GetModelName(), modelName)) {
+			node->vertexAnimation->GetModelName().equalsIgnoreCase(modelName)) {
 			return node;
 		}
 	}
 	return nullptr;
 }
 
-VertexAnimNode *Animation::GetFirstVertexAnimationForModel(const std::string &modelName) {
+VertexAnimNode *Animation::GetFirstVertexAnimationForModel(const Common::String &modelName) {
 	int earliestFrameNumber = GetFrameCount();
 	VertexAnimNode *vertexAnimNode = nullptr;
 	for (auto &node : mVertexAnimNodes) {
-		if (node->vertexAnimation != nullptr && StringUtil::EqualsIgnoreCase(node->vertexAnimation->GetModelName(), modelName)) {
+		if (node->vertexAnimation != nullptr && node->vertexAnimation->GetModelName().equalsIgnoreCase(modelName)) {
 			if (vertexAnimNode == nullptr || node->frameNumber < earliestFrameNumber) {
 				earliestFrameNumber = node->frameNumber;
 				vertexAnimNode = node;
@@ -102,13 +102,13 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 	IniSection section;
 	while (parser.ReadNextSection(section)) {
 		// Header section has only one value: number of frames.
-		if (StringUtil::EqualsIgnoreCase(section.name, "HEADER")) {
-			if (section.lines.size() > 0) {
+		if (section.name.equalsIgnoreCase("HEADER")) {
+			if (!section.lines.empty() && !section.lines[0].entries.empty()) {
 				mFrameCount = section.lines[0].entries.front().GetValueAsInt();
 			}
 		}
 		// Actions section contains vertex animations to start playing on certain frames.
-		else if (StringUtil::EqualsIgnoreCase(section.name, "ACTIONS")) {
+		else if (section.name.equalsIgnoreCase("ACTIONS")) {
 			// First line is number of action entries...but we can just determine that from the number of lines!
 			// Read in 2+ lines as actions.
 			for (size_t i = 1; i < section.lines.size(); ++i) {
@@ -116,13 +116,27 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 
 				// Each line has up to 10 (!!!) fields. Most are optional, but they must be in a certain order.
 
+				if (line.entries.size() < 2) {
+					LOG_WARNING("In animation %s, ACTIONS line %u has too few entries.", mName.c_str(), static_cast<unsigned int>(i));
+					continue;
+				}
+
 				// Frame number must be specified.
 				// <frame_num>, <act_name>, <x1>, <y1>, <z1>, <angle1>, <x2>, <y2>, <z2>, <angle2>
 				// <frame_num>, <act_name>, ABSOLUTE
 				int frameNumber = line.entries[0].GetValueAsInt();
 
 				// Vertex animation must be specified.
-				VertexAnimation *vertexAnim = gAssetManager.LoadAsset<VertexAnimation>(line.entries[1].key, GetScope());
+				VertexAnimation *vertexAnim = gAssetManager->LoadAsset<VertexAnimation>(line.entries[1].key, GetScope());
+				if (vertexAnim == nullptr) {
+					// The original game asset MONCS3OPNWINDO.ANM has a typo: it references the nonexistent vertex animation
+					// "cs3_wndwfrm_opn01_MonCs3OpnWindo", while the game data only contains "cs3_wndwfrm_opn01_MonCs3OpnWind".
+					// The original engine ignored the broken entry. We correct this one known case in code instead of shipping a modified asset.
+					if (GetNameNoExtension().equalsIgnoreCase("MonCs3OpnWindo") &&
+						line.entries[1].key.equalsIgnoreCase("cs3_wndwfrm_opn01_MonCs3OpnWindo")) {
+						vertexAnim = gAssetManager->LoadAsset<VertexAnimation>("cs3_wndwfrm_opn01_MonCs3OpnWind", GetScope());
+					}
+				}
 				if (vertexAnim == nullptr) {
 					LOG_WARNING("Failed to load vertex animation %s!", line.entries[1].key.c_str());
 					continue;
@@ -135,7 +149,7 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 
 				// HACK: If this is a facing direction helper (DOR), make sure it animated *before* other objects.
 				// HACK: Some logic in GKActor for calculating facing direction only works if the DOR gets sampled first.
-				bool isDor = StringUtil::StartsWithIgnoreCase(vertexAnim->GetName(), "DOR_");
+				bool isDor = vertexAnim->GetName().hasPrefixIgnoreCase("DOR_");
 				if (isDor) {
 					mFrames[frameNumber].insert(mFrames[frameNumber].begin(), node);
 					mVertexAnimNodes.insert(mVertexAnimNodes.begin(), node);
@@ -148,7 +162,7 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 				// A very select few animations use the ABSOLUTE keyword here, which I guessed was a shorthand for "0, 0, 0, 0, 0, 0, 0, 0" which is frequently used for absolute anims.
 				// BUT NO! This code screws up some animations where it's used (such as Grace in the hotel room during Day 1, 6PM).
 				// I have no idea what it does, but so far it seems like it isn't needed.
-				if(line.entries.size() > 2 && StringUtil::EqualsIgnoreCase(line.entries[2].value, "ABSOLUTE"))
+				if(line.entries.size() > 2 && line.entries[2].value.equalsIgnoreCase("ABSOLUTE"))
 				{
 					node->absolute = true;
 					continue;
@@ -166,9 +180,9 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 				// (x1, y1, z1) and (angle1) represent an offset/heading used to calculate position to play absolute anim.
 				// The offset in the asset goes "actor to model" but we need it to be "model to actor" later. So, that's why we negate them!
 				// Note z/y are flipped due to Maya->Game conversion.
-				node->absoluteModelToActorOffset.x = -line.entries[2].GetValueAsFloat();
-				node->absoluteModelToActorOffset.z = -line.entries[3].GetValueAsFloat();
-				node->absoluteModelToActorOffset.y = -line.entries[4].GetValueAsFloat();
+				node->absoluteModelToActorOffset.x() = -line.entries[2].GetValueAsFloat();
+				node->absoluteModelToActorOffset.z() = -line.entries[3].GetValueAsFloat();
+				node->absoluteModelToActorOffset.y() = -line.entries[4].GetValueAsFloat();
 				node->absoluteModelToActorHeading = line.entries[5].GetValueAsFloat();
 
 				// Enough args for the final set of arguments?
@@ -179,29 +193,34 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 				// Next are (x2, z2, y2) and (angle2). These represent an offset/heading ALSO used to calculate position to play absolute anims.
 				// The previous vector is rotated by this heading and then added to this offset to get final position - crazy stuff!
 				// Note z/y are flipped due to Maya->Game conversion.
-				node->absoluteWorldToModelOffset.x = line.entries[6].GetValueAsFloat();
-				node->absoluteWorldToModelOffset.z = line.entries[7].GetValueAsFloat();
-				node->absoluteWorldToModelOffset.y = line.entries[8].GetValueAsFloat();
+				node->absoluteWorldToModelOffset.x() = line.entries[6].GetValueAsFloat();
+				node->absoluteWorldToModelOffset.z() = line.entries[7].GetValueAsFloat();
+				node->absoluteWorldToModelOffset.y() = line.entries[8].GetValueAsFloat();
 				node->absoluteWorldToModelHeading = line.entries[9].GetValueAsFloat();
 			}
 		}
 		// "STextures" changes textures on a scene (BSP) model.
-		else if (StringUtil::EqualsIgnoreCase(section.name, "STEXTURES")) {
+		else if (section.name.equalsIgnoreCase("STEXTURES")) {
 			// First line is number of entries...but we can just determine that from the number of lines!
 			for (size_t i = 1; i < section.lines.size(); ++i) {
 				IniLine &line = section.lines[i];
+
+				if (line.entries.size() < 4) {
+					LOG_WARNING("In animation %s, STEXTURES line %u has too few entries.", mName.c_str(), static_cast<unsigned int>(i));
+					continue;
+				}
 
 				// <frame_num>, <scn_name>, <scn_model_name>, <texture_name>
 				int frameNumber = line.entries[0].GetValueAsInt();
 
 				// Read the scene name.
-				std::string sceneName = line.entries[1].key;
+				Common::String sceneName = line.entries[1].key;
 
 				// Read the scene model name.
-				std::string sceneModelName = line.entries[2].key;
+				Common::String sceneModelName = line.entries[2].key;
 
 				// Read the texture name.
-				std::string textureName = line.entries[3].key;
+				Common::String textureName = line.entries[3].key;
 
 				// Create and add the anim node.
 				SceneTextureAnimNode *node = new SceneTextureAnimNode();
@@ -213,20 +232,25 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 			}
 		}
 		// "SVisibility" changes the visibility of a scene (BSP) model.
-		else if (StringUtil::EqualsIgnoreCase(section.name, "SVISIBILITY")) {
+		else if (section.name.equalsIgnoreCase("SVISIBILITY")) {
 			// First line is number of entries...but we can just determine that from the number of lines!
 			// Read in 2+ lines as actions.
 			for (size_t i = 1; i < section.lines.size(); i++) {
 				IniLine &line = section.lines[i];
 
+				if (line.entries.size() < 4) {
+					LOG_WARNING("In animation %s, SVISIBILITY line %u has too few entries.", mName.c_str(), static_cast<unsigned int>(i));
+					continue;
+				}
+
 				// <frame_num>, <scn_name>, <scn_model_name>, <on/off>
 				int frameNumber = line.entries[0].GetValueAsInt();
 
 				// Read the scene name.
-				std::string sceneName = line.entries[1].key;
+				Common::String sceneName = line.entries[1].key;
 
 				// Read the scene model name.
-				std::string sceneModelName = line.entries[2].key;
+				Common::String sceneModelName = line.entries[2].key;
 
 				// Read the on/off value.
 				bool visible = line.entries[3].GetValueAsBool();
@@ -240,17 +264,22 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 			}
 		}
 		// "MTextures" changes textures on a model or actor.
-		else if (StringUtil::EqualsIgnoreCase(section.name, "MTEXTURES")) {
+		else if (section.name.equalsIgnoreCase("MTEXTURES")) {
 			// First line is number of entries...but we can just determine that from the number of lines!
 			// Read in 2+ lines as actions.
 			for (size_t i = 1; i < section.lines.size(); i++) {
 				IniLine &line = section.lines[i];
 
+				if (line.entries.size() < 5) {
+					LOG_WARNING("In animation %s, MTEXTURES line %u has too few entries.", mName.c_str(), static_cast<unsigned int>(i));
+					continue;
+				}
+
 				// <frame_num>, <model_name>, <mesh_index>, <group_index>, <texture_name>
 				int frameNumber = line.entries[0].GetValueAsInt();
 
 				// Read the model name.
-				std::string modelName = line.entries[1].key;
+				Common::String modelName = line.entries[1].key;
 
 				// Read the model mesh index.
 				int meshIndex = line.entries[2].GetValueAsInt();
@@ -259,7 +288,7 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 				int submeshIndex = line.entries[3].GetValueAsInt();
 
 				// Read the texture name.
-				std::string textureName = line.entries[4].key;
+				Common::String textureName = line.entries[4].key;
 
 				// Create and add node.
 				ModelTextureAnimNode *node = new ModelTextureAnimNode();
@@ -271,7 +300,7 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 			}
 		}
 		// "MVisibility" changes visibility on a model or actor.
-		else if (StringUtil::EqualsIgnoreCase(section.name, "MVISIBILITY")) {
+		else if (section.name.equalsIgnoreCase("MVISIBILITY")) {
 			// First line is number of entries...but we can just determine that from the number of lines!
 			// Read in 2+ lines as actions.
 			for (size_t i = 1; i < section.lines.size(); ++i) {
@@ -280,10 +309,14 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 				// Two possible formats:
 				// <frame_num>, <model_name>, <on/off>
 				// <frame_num>, <model_name>, <mesh_index>, <submesh_index>, <on/off>
+				if (line.entries.size() != 3 && line.entries.size() < 5) {
+					LOG_WARNING("In animation %s, MVISIBILITY line %u has the wrong number of entries.", mName.c_str(), static_cast<unsigned int>(i));
+					continue;
+				}
 				int frameNumber = line.entries[0].GetValueAsInt();
 
 				// Read the model name.
-				std::string modelName = line.entries[1].key;
+				Common::String modelName = line.entries[1].key;
 
 				// Create and add node.
 				ModelVisibilityAnimNode *node = new ModelVisibilityAnimNode();
@@ -291,7 +324,7 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 				mFrames[frameNumber].push_back(node);
 
 				// Read specific mesh/submesh visibility version vs. whole model version.
-				if (line.entries.size() > 3) {
+				if (line.entries.size() >= 5) {
 					node->meshIndex = static_cast<signed char>(line.entries[2].GetValueAsInt());
 					node->submeshIndex = static_cast<signed char>(line.entries[3].GetValueAsInt());
 					node->visible = line.entries[4].GetValueAsBool();
@@ -301,7 +334,7 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 			}
 		}
 		// Triggers sounds to play on certain frames at certain locations.
-		else if (StringUtil::EqualsIgnoreCase(section.name, "SOUNDS")) {
+		else if (section.name.equalsIgnoreCase("SOUNDS")) {
 			// First line is number of entries...but we can just determine that from the number of lines!
 			// Read in lines 2+ as sounds.
 			for (size_t i = 1; i < section.lines.size(); i++) {
@@ -313,11 +346,16 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 				// <frame_num>, <sound_name>, <volume>, <model_name>, <min_dist>, <max_dist> (3D sound attached to model w/ min/max distances)
 				// <frame_num>, <sound_name>, <volume>, <x>, <y>, <z> (3D sound at position)
 				// <frame_num>, <sound_name>, <volume>, <x>, <y>, <z>, <min_dist>, <max_dist> (3D sound at position w/ min/max distances)
+				if (line.entries.size() < 3) {
+					LOG_WARNING("In animation %s, SOUNDS line %u has too few entries.", mName.c_str(), static_cast<unsigned int>(i));
+					continue;
+				}
+
 				// Read frame number.
 				int frameNumber = line.entries[0].GetValueAsInt();
 
 				// Read the sound name.
-				std::string soundName = line.entries[1].key;
+				Common::String soundName = line.entries[1].key;
 
 				// Read the volume.
 				int volume = line.entries[2].GetValueAsInt();
@@ -325,7 +363,7 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 				// Create node.
 				SoundAnimNode *node = new SoundAnimNode();
 				node->frameNumber = frameNumber;
-				node->audio = gAssetManager.LoadAsset<Audio>(soundName, GetScope());
+				node->audio = gAssetManager->LoadAsset<Audio>(soundName, GetScope());
 				node->volume = volume;
 
 				// Remaining arguments are optional.
@@ -337,7 +375,7 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 					// To determine, let's just see if the first char is a digit.
 					// Probably a better way to do this is add IniParser logic to check entry type (int, float, string, etc).
 					// Also, a position requires at least 6 arguments total.
-					bool usesPosition = std::isdigit(line.entries[3].value[0]) && line.entries.size() >= 6;
+					bool usesPosition = Common::isDigit(line.entries[3].value.c_str()[0]) && line.entries.size() >= 6;
 					size_t distIndex = 0;
 					if (!usesPosition) {
 						node->modelName = line.entries[3].key;
@@ -346,7 +384,7 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 						float x = line.entries[3].GetValueAsFloat();
 						float y = line.entries[4].GetValueAsFloat();
 						float z = line.entries[5].GetValueAsFloat();
-						node->position = Vector3(x, y, z);
+						node->position = Math::Vector3d(x, y, z);
 						distIndex = 6;
 					}
 
@@ -364,29 +402,38 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 			}
 		}
 		// Allows specifying of additional options that affect the entire animation.
-		else if (StringUtil::EqualsIgnoreCase(section.name, "OPTIONS")) {
+		else if (section.name.equalsIgnoreCase("OPTIONS")) {
 			// First line is number of entries...but we can just determine that from the number of lines!
 			for (size_t i = 1; i < section.lines.size(); i++) {
 				IniLine &line = section.lines[i];
 
 				// <frame_num>, <option>, <value>
 
+				if (line.entries.size() < 2) {
+					LOG_WARNING("In animation %s, OPTIONS line %u has too few entries.", mName.c_str(), static_cast<unsigned int>(i));
+					continue;
+				}
+
 				// Read frame number.
 				// int frameNumber = line.entries[0].GetValueAsInt();
 
 				// Read in the option.
-				std::string option = line.entries[1].key;
-				if (StringUtil::EqualsIgnoreCase(option, "SIMPLE")) {
+				Common::String option = line.entries[1].key;
+				if (option.equalsIgnoreCase("SIMPLE")) {
 					// int simpleValue = entry->GetValueAsInt();
-				} else if (StringUtil::EqualsIgnoreCase(option, "NOINTERPOLATE")) {
+				} else if (option.equalsIgnoreCase("NOINTERPOLATE")) {
 
 				}
 				// Allows us to dictate the rate at which the animation proceeds.
-				else if (StringUtil::EqualsIgnoreCase(option, "FRAMERATE")) {
+				else if (option.equalsIgnoreCase("FRAMERATE")) {
 					// In theory, the engine supports the ability to CHANGE an animations frame rate DURING the animation!
 					// From my modern game dev perspective, that seems like a complicated and unnecessary thing to support.
 					// Also, in practice, GK3 only has one animation that does that, and I can't find any indication it's actually used in the final game.
 					// So...let's just assume that a FRAMERATE option applies to the entire animation uniformly.
+					if (line.entries.size() < 3) {
+						LOG_WARNING("In animation %s, FRAMERATE option has no value.", mName.c_str());
+						continue;
+					}
 					mFramesPerSecond = line.entries[2].GetValueAsInt();
 				} else {
 					LOG_WARNING("In animation %s, unexpected option: %s.", mName.c_str(), option.c_str());
@@ -396,19 +443,24 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 		// Contains some options specifically for GK3. I imagine this engine
 		// was initially meant to be reused on future projects, so they tried
 		// to isolate extremely specific to GK3 stuff here?
-		else if (StringUtil::EqualsIgnoreCase(section.name, "GK3")) {
+		else if (section.name.equalsIgnoreCase("GK3")) {
 			for (size_t i = 1; i < section.lines.size(); i++) {
 				IniLine &line = section.lines[i];
+
+				if (line.entries.size() < 2) {
+					LOG_WARNING("In animation %s, GK3 line %u has too few entries.", mName.c_str(), static_cast<unsigned int>(i));
+					continue;
+				}
 
 				// Read frame number.
 				int frameNumber = line.entries[0].GetValueAsInt();
 
 				// Read in the option.
-				std::string keyword = line.entries[1].key;
-				if (StringUtil::EqualsIgnoreCase(keyword, "FOOTSTEP")) {
+				Common::String keyword = line.entries[1].key;
+				if (keyword.equalsIgnoreCase("FOOTSTEP")) {
 					// [FRAME] FOOTSTEP [NOUN]
 					if (line.entries.size() >= 3) {
-						std::string actorNoun = line.entries[2].key;
+						Common::String actorNoun = line.entries[2].key;
 
 						// Create and add node.
 						FootstepAnimNode *node = new FootstepAnimNode();
@@ -416,10 +468,10 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 						node->actorNoun = actorNoun;
 						mFrames[frameNumber].push_back(node);
 					}
-				} else if (StringUtil::EqualsIgnoreCase(keyword, "FOOTSCUFF")) {
+				} else if (keyword.equalsIgnoreCase("FOOTSCUFF")) {
 					// [FRAME] FOOTSCUFF [NOUN]
 					if (line.entries.size() >= 3) {
-						std::string actorNoun = line.entries[2].key;
+						Common::String actorNoun = line.entries[2].key;
 
 						// Create and add node.
 						FootscuffAnimNode *node = new FootscuffAnimNode();
@@ -427,10 +479,10 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 						node->actorNoun = actorNoun;
 						mFrames[frameNumber].push_back(node);
 					}
-				} else if (StringUtil::EqualsIgnoreCase(keyword, "STOPSOUNDTRACK")) {
+				} else if (keyword.equalsIgnoreCase("STOPSOUNDTRACK")) {
 					// [FRAME] STOPSOUNDTRACK [STK_NAME]
 					if (line.entries.size() >= 3) {
-						std::string soundtrackName = line.entries[2].key;
+						Common::String soundtrackName = line.entries[2].key;
 
 						// Create and add node.
 						StopSoundtrackAnimNode *node = new StopSoundtrackAnimNode();
@@ -438,7 +490,7 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 						node->soundtrackName = soundtrackName;
 						mFrames[frameNumber].push_back(node);
 					}
-				} else if (StringUtil::EqualsIgnoreCase(keyword, "PLAYSOUNDTRACK")) {
+				} else if (keyword.equalsIgnoreCase("PLAYSOUNDTRACK")) {
 					// [FRAME] PLAYSOUNDTRACK [STK_NAME]
 					if (line.entries.size() >= 3) {
 						// Create and add node.
@@ -447,7 +499,7 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 						node->soundtrackName = line.entries[2].key;
 						mFrames[frameNumber].push_back(node);
 					}
-				} else if (StringUtil::EqualsIgnoreCase(keyword, "PLAYSOUNDTRACKTBS")) {
+				} else if (keyword.equalsIgnoreCase("PLAYSOUNDTRACKTBS")) {
 					// [FRAME] PLAYSOUNDTRACKTBS [STK_NAME]
 					if (line.entries.size() >= 3) {
 						// Create and add node.
@@ -457,12 +509,12 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 						node->nonLooping = true;
 						mFrames[frameNumber].push_back(node);
 					}
-				} else if (StringUtil::EqualsIgnoreCase(keyword, "STOPALLSOUNDTRACKS")) {
+				} else if (keyword.equalsIgnoreCase("STOPALLSOUNDTRACKS")) {
 					// Create and add node.
 					StopSoundtrackAnimNode *node = new StopSoundtrackAnimNode();
 					node->frameNumber = frameNumber;
 					mFrames[frameNumber].push_back(node);
-				} else if (StringUtil::EqualsIgnoreCase(keyword, "CAMERA")) {
+				} else if (keyword.equalsIgnoreCase("CAMERA")) {
 					// [FRAME] CAMERA [CAM_NAME] (GLIDE)
 					if (line.entries.size() >= 3) {
 						// Create and add node.
@@ -472,7 +524,7 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 
 						// If there is any additional GLIDE keyword, it means the camera should glide.
 						for (size_t j = 3; j < line.entries.size(); ++j) {
-							if (StringUtil::EqualsIgnoreCase(line.entries[j].key, "GLIDE")) {
+							if (line.entries[j].key.equalsIgnoreCase("GLIDE")) {
 								node->glide = true;
 								break;
 							}
@@ -480,11 +532,11 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 
 						mFrames[frameNumber].push_back(node);
 					}
-				} else if (StringUtil::EqualsIgnoreCase(keyword, "LIPSYNCH")) {
+				} else if (keyword.equalsIgnoreCase("LIPSYNCH")) {
 					// [FRAME] LIPSYNCH [NOUN] [TEXTURE]
 					if (line.entries.size() >= 4) {
-						std::string actorNoun = line.entries[2].key;
-						std::string mouthTexName = line.entries[3].key;
+						Common::String actorNoun = line.entries[2].key;
+						Common::String mouthTexName = line.entries[3].key;
 
 						// Create and add node.
 						LipSyncAnimNode *node = new LipSyncAnimNode();
@@ -493,25 +545,25 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 						node->mouthTextureName = mouthTexName;
 						mFrames[frameNumber].push_back(node);
 					}
-				} else if (StringUtil::EqualsIgnoreCase(keyword, "FACETEX")) {
+				} else if (keyword.equalsIgnoreCase("FACETEX")) {
 					// [FRAME] FACETEX [NOUN] [TEXTURE] [FACE_ELEMENT]
 					if (line.entries.size() >= 5) {
 						// Read the actor name.
-						std::string actorNoun = line.entries[2].key;
+						Common::String actorNoun = line.entries[2].key;
 
 						// Read texture name.
 						// This sometimes has a forward slash in it, which
 						// indicates "tex"/"alpha_tex".
-						std::string textureName = line.entries[3].key;
+						Common::String textureName = line.entries[3].key;
 
 						// A value indicating what part of the face is changed. Always H, E, M.
 						// M = mouth
 						// E = eye
 						// H = head/forehead
-						std::string facePart = line.entries[4].key;
-						StringUtil::ToLower(facePart);
+						Common::String facePart = line.entries[4].key;
+						facePart.toLowercase();
 						FaceElement faceElement = FaceElement::Mouth;
-						switch (facePart[0]) {
+						switch (facePart.c_str()[0]) {
 						case 'm':
 							faceElement = FaceElement::Mouth;
 							break;
@@ -537,20 +589,20 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 						node->faceElement = faceElement;
 						mFrames[frameNumber].push_back(node);
 					}
-				} else if (StringUtil::EqualsIgnoreCase(keyword, "UNFACETEX")) {
+				} else if (keyword.equalsIgnoreCase("UNFACETEX")) {
 					// [FRAME] UNFACETEX [NOUN] [FACE_ELEMENT]
 					if (line.entries.size() >= 4) {
 						// Read the actor name.
-						std::string actorNoun = line.entries[2].key;
+						Common::String actorNoun = line.entries[2].key;
 
 						// A value indicating what part of the face is changed. Always H, E, M.
 						// M = mouth
 						// E = eye
 						// H = head/forehead
-						std::string facePart = line.entries[3].key;
-						StringUtil::ToLower(facePart);
+						Common::String facePart = line.entries[3].key;
+						facePart.toLowercase();
 						FaceElement faceElement = FaceElement::Mouth;
-						switch (facePart[0]) {
+						switch (facePart.c_str()[0]) {
 						case 'm':
 							faceElement = FaceElement::Mouth;
 							break;
@@ -569,11 +621,11 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 						node->faceElement = faceElement;
 						mFrames[frameNumber].push_back(node);
 					}
-				} else if (StringUtil::EqualsIgnoreCase(keyword, "GLANCE")) {
+				} else if (keyword.equalsIgnoreCase("GLANCE")) {
 					// [FRAME] GLANCE [NOUN] [X] [Y] [Z]
 					if (line.entries.size() >= 6) {
 						// Read the actor name.
-						std::string actorNoun = line.entries[2].key;
+						Common::String actorNoun = line.entries[2].key;
 
 						// X/Y/Z position.
 						float x = line.entries[3].GetValueAsFloat();
@@ -584,17 +636,17 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 						GlanceAnimNode *node = new GlanceAnimNode();
 						node->frameNumber = frameNumber;
 						node->actorNoun = actorNoun;
-						node->position = Vector3(x, y, z);
+						node->position = Math::Vector3d(x, y, z);
 						mFrames[frameNumber].push_back(node);
 					}
-				} else if (StringUtil::EqualsIgnoreCase(keyword, "MOOD")) {
+				} else if (keyword.equalsIgnoreCase("MOOD")) {
 					// [FRAME] MOOD [NOUN] [MOOD]
 					if (line.entries.size() >= 4) {
 						// Read the actor name.
-						std::string actorNoun = line.entries[2].key;
+						Common::String actorNoun = line.entries[2].key;
 
 						// Read the mood name.
-						std::string moodName = line.entries[3].key;
+						Common::String moodName = line.entries[3].key;
 
 						// Create and add node.
 						MoodAnimNode *node = new MoodAnimNode();
@@ -603,14 +655,14 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 						node->moodName = moodName;
 						mFrames[frameNumber].push_back(node);
 					}
-				} else if (StringUtil::EqualsIgnoreCase(keyword, "EXPRESSION")) {
+				} else if (keyword.equalsIgnoreCase("EXPRESSION")) {
 					// [FRAME] EXPRESSION [NOUN] [EXPRESSION]
 					if (line.entries.size() >= 4) {
 						// Read the actor name.
-						std::string actorNoun = line.entries[2].key;
+						Common::String actorNoun = line.entries[2].key;
 
 						// Read the expression name.
-						std::string expressionName = line.entries[3].key;
+						Common::String expressionName = line.entries[3].key;
 
 						// Create and add node.
 						ExpressionAnimNode *node = new ExpressionAnimNode();
@@ -619,11 +671,11 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 						node->expressionName = expressionName;
 						mFrames[frameNumber].push_back(node);
 					}
-				} else if (StringUtil::EqualsIgnoreCase(keyword, "SPEAKER")) {
+				} else if (keyword.equalsIgnoreCase("SPEAKER")) {
 					// [FRAME] SPEAKER [NOUN]
 					if (line.entries.size() >= 3) {
 						// Read actor name.
-						std::string actorNoun = line.entries[2].key;
+						Common::String actorNoun = line.entries[2].key;
 
 						// Create and add node.
 						SpeakerAnimNode *node = new SpeakerAnimNode();
@@ -634,12 +686,12 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 						// To help with that, we'll always put SPEAKER nodes at the beginning of the node list.
 						mFrames[frameNumber].insert(mFrames[frameNumber].begin(), node);
 					}
-				} else if (StringUtil::EqualsIgnoreCase(keyword, "CAPTION")) {
+				} else if (keyword.equalsIgnoreCase("CAPTION")) {
 					// [FRAME] CAPTION [CAPTION]
 					if (line.entries.size() >= 3) {
 						// Read caption.
 						// Unfortunately, the caption *may* contain commas, which interfers with the INI parser. Need to loop to populate.
-						std::string caption = line.entries[2].key;
+						Common::String caption = line.entries[2].key;
 						for (size_t j = 3; j < line.entries.size(); ++j) {
 							caption += ", ";
 							caption += line.entries[j].key;
@@ -651,18 +703,19 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 						node->caption = caption;
 						mFrames[frameNumber].push_back(node);
 					}
-				} else if (StringUtil::EqualsIgnoreCase(keyword, "SPEAKERCAPTION")) {
+				} else if (keyword.equalsIgnoreCase("SPEAKERCAPTION")) {
 					// [FRAME] SPEAKERCAPTION [END_FRAME] [NOUN] [CAPTION]
-					if (line.entries.size() >= 4) {
+					// NOTE: The caption can be missing entirely (e.g. Italian 207AEND.YAK and INTRO.YAK), in which case there's nothing to show.
+					if (line.entries.size() >= 5) {
 						// Read end frame.
 						int endFrame = line.entries[2].GetValueAsInt();
 
 						// Read actor who is doing the caption.
-						std::string actorNoun = line.entries[3].key;
+						Common::String actorNoun = line.entries[3].key;
 
 						// Read caption.
 						// Unfortunately, the caption *may* contain commas, which interfers with the INI parser. Need to loop to populate.
-						std::string caption = line.entries[4].key;
+						Common::String caption = line.entries[4].key;
 						for (size_t j = 5; j < line.entries.size(); ++j) {
 							caption += ", ";
 							caption += line.entries[j].key;
@@ -678,14 +731,14 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 				}
 				// In at least one case, (E091MO44411.YAK in Polish), there's an errant word appended (DIALOGUECUEEmpty.)
 				// To make that work correctly, we should use "StartsWithIgnoreCase".
-				else if (StringUtil::StartsWithIgnoreCase(keyword, "DIALOGUECUE")) {
+				else if (keyword.hasPrefixIgnoreCase("DIALOGUECUE")) {
 					// No options for this one.
 
 					// Create and add node.
 					DialogueCueAnimNode *node = new DialogueCueAnimNode();
 					node->frameNumber = frameNumber;
 					mFrames[frameNumber].push_back(node);
-				} else if (StringUtil::EqualsIgnoreCase(keyword, "DIALOGUE")) {
+				} else if (keyword.equalsIgnoreCase("DIALOGUE")) {
 					// [FRAME] DIALOGUE [YAK_NAME]
 					if (line.entries.size() >= 3) {
 						// Create and add node.
@@ -696,17 +749,21 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 						// The YAK name is *almost* always prefixed with the language code (E). *Almost* always.
 						// We want to store the name *without* the language code, so detect and remove it if it's there.
 						// NOTE: In the french version YAK name is prefixed with f (in lowercase)
-						if (std::toupper(line.entries[2].key[0]) == Localizer::GetLocalePrefix()[0]) {
-							node->licensePlate = line.entries[2].key.substr(1);
+						// NOTE: Localized files sometimes kept the English prefix (e.g. Italian ICOLLIDE.MOM references "e1EK6L3WHI2").
+						// License plate plus sequence number is always 10 characters, so an 11 character name starting with E is prefixed too.
+						const Common::String &yakName = line.entries[2].key;
+						char yakPrefix = static_cast<char>(toupper(yakName.c_str()[0]));
+						if (yakPrefix == Localizer::GetLocalePrefix()[0] || (yakPrefix == 'E' && yakName.size() == 11)) {
+							node->licensePlate = yakName.substr(1);
 						} else {
-							node->licensePlate = line.entries[2].key;
+							node->licensePlate = yakName;
 						}
 					}
 				} else {
 					LOG_ERROR("In animation %s, unexpected GK3 animation keyword: %s.", mName.c_str(), keyword.c_str());
 				}
 			}
-		} else if (StringUtil::EqualsIgnoreCase(section.name, "SETTINGS")) {
+		} else if (section.name.equalsIgnoreCase("SETTINGS")) {
 			// All MOM animations have a "SETTINGS" section, but no keys present in the section.
 			// Just putting this here to silence the unexpected header warning.
 		} else {
@@ -717,9 +774,9 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 	// On rare occasions, there are data entry errors - such as a node specifying a frame number that's out of bounds.
 	// To fix this, first find nodes with out of bounds frame number.
 	// We need to do this in two loops, since we can't modify a map while iterating it.
-	std::vector<AnimNode *> problemNodes;
+	Common::Array<AnimNode *> problemNodes;
 	for (auto &entry : mFrames) {
-		for (auto &animNode : entry.second) {
+		for (auto &animNode : entry._value) {
 			if (animNode->frameNumber >= mFrameCount) {
 				problemNodes.push_back(animNode);
 			}
@@ -730,13 +787,13 @@ void Animation::ParseFromData(uint8_t *data, uint32_t dataLength) {
 	for (AnimNode *node : problemNodes) {
 		// We need to remove the node from its previous spot, to avoid double-deleting it when the Animation is destroyed.
 		auto &nodesOnFrame = mFrames[node->frameNumber];
-		auto it = std::find(nodesOnFrame.begin(), nodesOnFrame.end(), node);
+		auto it = Common::find(nodesOnFrame.begin(), nodesOnFrame.end(), node);
 		if (it != nodesOnFrame.end()) {
 			nodesOnFrame.erase(it);
 		}
 
 		// Clamp frame number, insert it in frames list.
-		node->frameNumber = Math::Clamp(node->frameNumber, 0, mFrameCount - 1);
+		node->frameNumber = MIN(mFrameCount - 1, MAX(node->frameNumber, 0));
 		mFrames[node->frameNumber].push_back(node);
 	}
 }

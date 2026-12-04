@@ -33,11 +33,11 @@
 #ifndef GK3_GK3_ANIMATION_ANIMATIONNODES_H
 #define GK3_GK3_ANIMATION_ANIMATIONNODES_H
 
-#include <string>
+#include "common/str.h"
 
 #include "gk3/GK3/Actors/FaceController.h"
 #include "gk3/Engine/Util/StringUtil.h"
-#include "Vector3.h"
+#include "math/vector3d.h"
 
 namespace GK3 {
 
@@ -57,7 +57,7 @@ struct AnimNode {
 	virtual void Sample(int frame) {} // Sampling support is optional. Does nothing by default.
 
 	virtual bool PlayDuringCatchup() { return false; }
-	virtual bool AppliesToModel(const std::string &modelName) { return false; }
+	virtual bool AppliesToModel(const Common::String &modelName) { return false; }
 };
 
 // A node that plays a vertex animation.
@@ -76,10 +76,10 @@ struct VertexAnimNode : public AnimNode {
 	// absoluteHeading = worldToModelHeading - modelToActorHeading
 	//
 	// Why is it set up this way? Who knows, but it took forever to figure out!
-	Vector3 absoluteWorldToModelOffset;
+	Math::Vector3d absoluteWorldToModelOffset;
 	float absoluteWorldToModelHeading = 0.0f;
 
-	Vector3 absoluteModelToActorOffset;
+	Math::Vector3d absoluteModelToActorOffset;
 	float absoluteModelToActorHeading = 0.0f;
 
 	void Play(AnimationState *animState) override;
@@ -87,16 +87,16 @@ struct VertexAnimNode : public AnimNode {
 	void Stop() override;
 
 	bool PlayDuringCatchup() override { return true; }
-	bool AppliesToModel(const std::string &modelName) override;
+	bool AppliesToModel(const Common::String &modelName) override;
 
-	Vector3 CalcAbsolutePosition();
+	Math::Vector3d CalcAbsolutePosition();
 };
 
 // Applies a texture to a *scene* model (aka a model within the BSP geometry).
 struct SceneTextureAnimNode : public AnimNode {
-	std::string sceneName;
-	std::string sceneModelName;
-	std::string textureName;
+	Common::String sceneName;
+	Common::String sceneModelName;
+	Common::String textureName;
 
 	void Play(AnimationState *animState) override;
 	void Sample(int frame) override;
@@ -104,8 +104,8 @@ struct SceneTextureAnimNode : public AnimNode {
 
 // Changes visibility of a *scene* model (aka a model within the BSP geometry).
 struct SceneModelVisibilityAnimNode : public AnimNode {
-	std::string sceneName;
-	std::string sceneModelName;
+	Common::String sceneName;
+	Common::String sceneModelName;
 	bool visible = false;
 
 	void Play(AnimationState *animState) override;
@@ -114,20 +114,20 @@ struct SceneModelVisibilityAnimNode : public AnimNode {
 
 // Changes a models texture (a model loaded from a .MOD file).
 struct ModelTextureAnimNode : public AnimNode {
-	std::string modelName;
-	std::string textureName;
+	Common::String modelName;
+	Common::String textureName;
 	unsigned char meshIndex = 0;
 	unsigned char submeshIndex = 0;
 
 	void Play(AnimationState *animState) override;
 	void Sample(int frame) override;
 
-	bool AppliesToModel(const std::string &modelNameIn) override { return StringUtil::EqualsIgnoreCase(modelNameIn, modelName); }
+	bool AppliesToModel(const Common::String &modelNameIn) override { return modelNameIn.equalsIgnoreCase(modelName); }
 };
 
 // Changes visibility of a model (a model loaded from a .MOD file).
 struct ModelVisibilityAnimNode : public AnimNode {
-	std::string modelName;
+	Common::String modelName;
 	bool visible = false;
 
 	// Optional mesh/submesh indexes.
@@ -137,7 +137,7 @@ struct ModelVisibilityAnimNode : public AnimNode {
 	void Play(AnimationState *animState) override;
 	void Sample(int frame) override;
 
-	bool AppliesToModel(const std::string &modelNameIn) override { return StringUtil::EqualsIgnoreCase(modelNameIn, modelName); }
+	bool AppliesToModel(const Common::String &modelNameIn) override { return modelNameIn.equalsIgnoreCase(modelName); }
 };
 
 // A node that plays a sound effect.
@@ -152,8 +152,8 @@ struct SoundAnimNode : public AnimNode {
 
 	// If a model name is defined, play the sound at the model's position.
 	// Otherwise, use the specific position defined.
-	std::string modelName;
-	Vector3 position;
+	Common::String modelName;
+	Math::Vector3d position;
 
 	// Min and max distances for hearing the sound effect.
 	float minDistance = -1.0f;
@@ -164,21 +164,21 @@ struct SoundAnimNode : public AnimNode {
 
 // A node that plays a footstep sound.
 struct FootstepAnimNode : public AnimNode {
-	std::string actorNoun;
+	Common::String actorNoun;
 
 	void Play(AnimationState *animState) override;
 };
 
 // A node that plays a "footscuff' sound.
 struct FootscuffAnimNode : public AnimNode {
-	std::string actorNoun;
+	Common::String actorNoun;
 
 	void Play(AnimationState *animState) override;
 };
 
 // A node that plays a soundtrack.
 struct PlaySoundtrackAnimNode : public AnimNode {
-	std::string soundtrackName;
+	Common::String soundtrackName;
 	bool nonLooping = false;
 
 	void Play(AnimationState *animState) override;
@@ -187,14 +187,14 @@ struct PlaySoundtrackAnimNode : public AnimNode {
 // A node that stops a soundtrack.
 struct StopSoundtrackAnimNode : public AnimNode {
 	// If empty, means "stop all soundtracks."
-	std::string soundtrackName;
+	Common::String soundtrackName;
 
 	void Play(AnimationState *animState) override;
 };
 
 // A node that changes the game camera's position/angle.
 struct CameraAnimNode : public AnimNode {
-	std::string cameraPositionName;
+	Common::String cameraPositionName;
 	bool glide = false;
 
 	void Play(AnimationState *animState) override;
@@ -203,8 +203,8 @@ struct CameraAnimNode : public AnimNode {
 
 // A node that changes a part of an actor's face.
 struct FaceTexAnimNode : public AnimNode {
-	std::string actorNoun;
-	std::string textureName;
+	Common::String actorNoun;
+	Common::String textureName;
 	FaceElement faceElement = FaceElement::Mouth;
 
 	void Play(AnimationState *animState) override;
@@ -213,7 +213,7 @@ struct FaceTexAnimNode : public AnimNode {
 
 // A node that reverts part of an actor's face to the default.
 struct UnFaceTexAnimNode : public AnimNode {
-	std::string actorNoun;
+	Common::String actorNoun;
 	FaceElement faceElement = FaceElement::Mouth;
 
 	void Play(AnimationState *animState) override;
@@ -222,8 +222,8 @@ struct UnFaceTexAnimNode : public AnimNode {
 
 // A node that changes an actor's mouth texture, for lip-sync during VO.
 struct LipSyncAnimNode : public AnimNode {
-	std::string actorNoun;
-	std::string mouthTextureName;
+	Common::String actorNoun;
+	Common::String mouthTextureName;
 
 	void Play(AnimationState *animState) override;
 	void Sample(int frame) override;
@@ -232,8 +232,8 @@ struct LipSyncAnimNode : public AnimNode {
 // A node that causes an actor to look towards a position briefly.
 struct GlanceAnimNode : public AnimNode {
 	// This node is used a grand total of ONCE in the entire game - EMLCONCENTRATE.ANM
-	std::string actorNoun;
-	Vector3 position;
+	Common::String actorNoun;
+	Math::Vector3d position;
 
 	void Play(AnimationState *animState) override;
 	void Sample(int frame) override;
@@ -241,8 +241,8 @@ struct GlanceAnimNode : public AnimNode {
 
 // A node that applies a certain "mood" (face combination) to an actor.
 struct MoodAnimNode : public AnimNode {
-	std::string actorNoun;
-	std::string moodName;
+	Common::String actorNoun;
+	Common::String moodName;
 
 	void Play(AnimationState *animState) override;
 	void Sample(int frame) override;
@@ -251,8 +251,8 @@ struct MoodAnimNode : public AnimNode {
 // A node that applies a certain "expression" (similar to a moode) to an actor.
 // TODO: Can we just use Mood for this?
 struct ExpressionAnimNode : public AnimNode {
-	std::string actorNoun;
-	std::string expressionName;
+	Common::String actorNoun;
+	Common::String expressionName;
 
 	void Play(AnimationState *animState) override;
 	void Sample(int frame) override;
@@ -263,7 +263,7 @@ struct ExpressionAnimNode : public AnimNode {
 // This is ALSO used (I think) to apply talk or listen animations to conversation participants.
 struct SpeakerAnimNode : public AnimNode {
 	// The actor who will be speaking.
-	std::string actorNoun;
+	Common::String actorNoun;
 
 	void Play(AnimationState *animState) override;
 	void Sample(int frame) override;
@@ -273,7 +273,7 @@ struct SpeakerAnimNode : public AnimNode {
 // When do we stop showing it? Maybe on a timer, when next caption appears, when "DIALOGUECUE" occurs...?
 struct CaptionAnimNode : public AnimNode {
 	// The caption to show.
-	std::string caption;
+	Common::String caption;
 
 	void Play(AnimationState *animState) override;
 	void Sample(int frame) override;
@@ -287,10 +287,10 @@ struct SpeakerCaptionAnimNode : public AnimNode {
 	int endFrameNumber = 0;
 
 	// The actor who will be speaking.
-	std::string speaker;
+	Common::String speaker;
 
 	// The caption to show.
-	std::string caption;
+	Common::String caption;
 
 	void Play(AnimationState *animState) override;
 	void Sample(int frame) override;
@@ -307,7 +307,7 @@ struct DialogueCueAnimNode : public AnimNode {
 // A dialogue node, triggers some YAK dialogue.
 struct DialogueAnimNode : public AnimNode {
 	// The dialogue to play, as a YAK "license plate" (so-called b/c the asset names all look like license plate numbers).
-	std::string licensePlate;
+	Common::String licensePlate;
 
 	void Play(AnimationState *animState) override;
 	void Sample(int frame) override;
