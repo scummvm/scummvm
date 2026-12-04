@@ -25,8 +25,6 @@
 
 #include "gk3/Engine/RTTI/TypeInfo.h"
 
-#include <cstring>
-
 #include "gk3/Engine/Util/StringUtil.h"
 #include "gk3/Engine/RTTI/TypeDatabase.h"
 
@@ -35,11 +33,33 @@ namespace GK3 {
 TYPEINFO_INIT(NoBaseClass, NoBaseClass, NO_BASE_CLASS_TYPE_ID) {
 }
 
+namespace {
+
+// Type IDs are written into save files, so this hash must never change.
+// It is the DJB2 hash (XOR variant) that G-Engine has always used; on 32-bit
+// arithmetic it gives the same IDs on every platform.
+TypeId HashTypeName(const char *str) {
+	uint32 hash = 5381;
+	byte c;
+	while ((c = static_cast<byte>(*str++)) != 0) {
+		hash = ((hash << 5) + hash) ^ c;
+	}
+	return hash;
+}
+
+} // namespace
+
+TypeId GenerateUniqueTypeId() {
+	// Hand out IDs from a range that no hard-coded or hashed ID is expected to use.
+	static TypeId nextTypeId = 0xF0000000;
+	return nextTypeId++;
+}
+
 GTypeInfo::GTypeInfo(const char *typeName, TypeId typeId) : mTypeName(typeName),
 															mTypeId(typeId) {
 	// If an invalid type ID was passed in, we'll generate one.
 	if (typeId == GENERATE_TYPE_ID) {
-		mTypeId = StringUtil::Hash(typeName);
+		mTypeId = HashTypeName(typeName);
 	}
 
 	// Register this type in the database.

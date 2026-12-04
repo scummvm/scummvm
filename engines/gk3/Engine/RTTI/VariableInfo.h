@@ -29,10 +29,7 @@
 #ifndef GK3_ENGINE_RTTI_VARIABLEINFO_H
 #define GK3_ENGINE_RTTI_VARIABLEINFO_H
 
-#include <cassert>
-#include <vector>
-
-#include "PtrMath.h"
+#include "common/array.h"
 
 namespace GK3 {
 
@@ -51,7 +48,7 @@ enum class VariableType {
 	Asset
 };
 
-// TODO: Support for Arrays (std::vector).
+// TODO: Support for Arrays (Common::Array).
 // TODO: Expose variable in tool as read-only.
 // TODO: Version that supports getter/setter usage.
 class VariableInfo {
@@ -65,7 +62,7 @@ public:
 	const char *GetName() const { return mName; }
 
 	template<typename T>
-	T *GetPtr(void *instance) { return reinterpret_cast<T *>(PtrMath::Add(instance, mOffset)); }
+	T *GetPtr(void *instance) { return reinterpret_cast<T *>(static_cast<byte *>(instance) + mOffset); }
 	template<typename T>
 	T &GetRef(void *instance) { return *GetPtr<T>(instance); }
 

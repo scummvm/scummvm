@@ -23,6 +23,11 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
+#include "gk3/Engine/Math/MathUtil.h"
+#include "gk3/Engine/Math/MatrixUtil.h"
+#include "math/matrix4.h"
+#include "math/vector3d.h"
+#include "math/vector2d.h"
 #include "gk3/Engine/ObjectModel/RectTransform.h"
 
 #include "gk3/Engine/Debug.h"
@@ -44,29 +49,29 @@ RectTransform::RectTransform(Actor *owner) : Transform(owner) {
 }
 
 void RectTransform::SetSizeDelta(float x, float y) {
-	SetSizeDelta(Vector2(x, y));
+	SetSizeDelta(Math::Vector2d(x, y));
 }
 
-void RectTransform::SetSizeDelta(const Vector2 &size) {
+void RectTransform::SetSizeDelta(const Math::Vector2d &size) {
 	mSizeDelta = size;
 	SetDirty();
 }
 
 void RectTransform::SetSizeDeltaX(float x) {
-	mSizeDelta.x = x;
+	mSizeDelta.setX(x);
 	SetDirty();
 }
 
 void RectTransform::SetSizeDeltaY(float y) {
-	mSizeDelta.y = y;
+	mSizeDelta.setY(y);
 	SetDirty();
 }
 
 void RectTransform::SetPivot(float x, float y) {
-	SetPivot(Vector2(x, y));
+	SetPivot(Math::Vector2d(x, y));
 }
 
-void RectTransform::SetPivot(const Vector2 &pivot) {
+void RectTransform::SetPivot(const Math::Vector2d &pivot) {
 	mPivot = pivot;
 	SetDirty();
 }
@@ -74,131 +79,131 @@ void RectTransform::SetPivot(const Vector2 &pivot) {
 void RectTransform::SetAnchor(AnchorPreset preset, bool setPivot) {
 	switch (preset) {
 	case AnchorPreset::TopLeft:
-		SetAnchor(Vector2(0.0f, 1.0f));
+		SetAnchor(Math::Vector2d(0.0f, 1.0f));
 		if (setPivot) {
-			SetPivot(Vector2(0.0f, 1.0f));
+			SetPivot(Math::Vector2d(0.0f, 1.0f));
 		}
 		break;
 
 	case AnchorPreset::Top:
-		SetAnchor(Vector2(0.5f, 1.0f));
+		SetAnchor(Math::Vector2d(0.5f, 1.0f));
 		if (setPivot) {
-			SetPivot(Vector2(0.5f, 1.0f));
+			SetPivot(Math::Vector2d(0.5f, 1.0f));
 		}
 		break;
 
 	case AnchorPreset::TopStretch:
-		SetAnchorMin(Vector2(0.0f, 1.0f));
-		SetAnchorMax(Vector2(1.0f, 1.0f));
+		SetAnchorMin(Math::Vector2d(0.0f, 1.0f));
+		SetAnchorMax(Math::Vector2d(1.0f, 1.0f));
 		if (setPivot) {
-			SetPivot(Vector2(0.5f, 1.0f));
+			SetPivot(Math::Vector2d(0.5f, 1.0f));
 		}
 		break;
 
 	case AnchorPreset::TopRight:
-		SetAnchor(Vector2(1.0f, 1.0f));
+		SetAnchor(Math::Vector2d(1.0f, 1.0f));
 		if (setPivot) {
-			SetPivot(Vector2(1.0f, 1.0f));
+			SetPivot(Math::Vector2d(1.0f, 1.0f));
 		}
 		break;
 
 	case AnchorPreset::Left:
-		SetAnchor(Vector2(0.0f, 0.5f));
+		SetAnchor(Math::Vector2d(0.0f, 0.5f));
 		if (setPivot) {
-			SetPivot(Vector2(0.0f, 0.5f));
+			SetPivot(Math::Vector2d(0.0f, 0.5f));
 		}
 		break;
 
 	case AnchorPreset::LeftStretch:
-		SetAnchorMin(Vector2(0.0f, 0.0f));
-		SetAnchorMax(Vector2(0.0f, 1.0f));
+		SetAnchorMin(Math::Vector2d(0.0f, 0.0f));
+		SetAnchorMax(Math::Vector2d(0.0f, 1.0f));
 		if (setPivot) {
-			SetPivot(Vector2(0.0f, 0.5f));
+			SetPivot(Math::Vector2d(0.0f, 0.5f));
 		}
 		break;
 
 	case AnchorPreset::Center:
-		SetAnchor(Vector2(0.5f, 0.5f));
+		SetAnchor(Math::Vector2d(0.5f, 0.5f));
 		if (setPivot) {
-			SetPivot(Vector2(0.5f, 0.5f));
+			SetPivot(Math::Vector2d(0.5f, 0.5f));
 		}
 		break;
 
 	case AnchorPreset::CenterStretch:
-		SetAnchorMin(Vector2(0.0f, 0.0f));
-		SetAnchorMax(Vector2(1.0f, 1.0f));
+		SetAnchorMin(Math::Vector2d(0.0f, 0.0f));
+		SetAnchorMax(Math::Vector2d(1.0f, 1.0f));
 		if (setPivot) {
-			SetPivot(Vector2(0.5f, 0.5f));
+			SetPivot(Math::Vector2d(0.5f, 0.5f));
 		}
 		break;
 
 	case AnchorPreset::Right:
-		SetAnchor(Vector2(1.0f, 0.5f));
+		SetAnchor(Math::Vector2d(1.0f, 0.5f));
 		if (setPivot) {
-			SetPivot(Vector2(1.0f, 0.5f));
+			SetPivot(Math::Vector2d(1.0f, 0.5f));
 		}
 		break;
 
 	case AnchorPreset::RightStretch:
-		SetAnchorMin(Vector2(1.0f, 0.0f));
-		SetAnchorMax(Vector2(1.0f, 1.0f));
+		SetAnchorMin(Math::Vector2d(1.0f, 0.0f));
+		SetAnchorMax(Math::Vector2d(1.0f, 1.0f));
 		if (setPivot) {
-			SetPivot(Vector2(1.0f, 0.5f));
+			SetPivot(Math::Vector2d(1.0f, 0.5f));
 		}
 		break;
 
 	case AnchorPreset::BottomLeft:
-		SetAnchor(Vector2(0.0f, 0.0f));
+		SetAnchor(Math::Vector2d(0.0f, 0.0f));
 		if (setPivot) {
-			SetPivot(Vector2(0.0f, 0.0f));
+			SetPivot(Math::Vector2d(0.0f, 0.0f));
 		}
 		break;
 
 	case AnchorPreset::Bottom:
-		SetAnchor(Vector2(0.5f, 0.0f));
+		SetAnchor(Math::Vector2d(0.5f, 0.0f));
 		if (setPivot) {
-			SetPivot(Vector2(0.5f, 0.0f));
+			SetPivot(Math::Vector2d(0.5f, 0.0f));
 		}
 		break;
 
 	case AnchorPreset::BottomStretch:
-		SetAnchorMin(Vector2(0.0f, 0.0f));
-		SetAnchorMax(Vector2(1.0f, 0.0f));
+		SetAnchorMin(Math::Vector2d(0.0f, 0.0f));
+		SetAnchorMax(Math::Vector2d(1.0f, 0.0f));
 		if (setPivot) {
-			SetPivot(Vector2(0.5f, 0.0f));
+			SetPivot(Math::Vector2d(0.5f, 0.0f));
 		}
 		break;
 
 	case AnchorPreset::BottomRight:
-		SetAnchor(Vector2(1.0f, 0.0f));
+		SetAnchor(Math::Vector2d(1.0f, 0.0f));
 		if (setPivot) {
-			SetPivot(Vector2(1.0f, 0.0f));
+			SetPivot(Math::Vector2d(1.0f, 0.0f));
 		}
 		break;
 	}
 }
 
-void RectTransform::SetAnchor(const Vector2 &anchor) {
+void RectTransform::SetAnchor(const Math::Vector2d &anchor) {
 	mAnchorMin = anchor;
 	mAnchorMax = anchor;
 	SetDirty();
 }
 
-void RectTransform::SetAnchorMin(const Vector2 &anchorMin) {
+void RectTransform::SetAnchorMin(const Math::Vector2d &anchorMin) {
 	mAnchorMin = anchorMin;
 	SetDirty();
 }
 
-void RectTransform::SetAnchorMax(const Vector2 &anchorMax) {
+void RectTransform::SetAnchorMax(const Math::Vector2d &anchorMax) {
 	mAnchorMax = anchorMax;
 	SetDirty();
 }
 
 void RectTransform::SetAnchoredPosition(float x, float y) {
-	SetAnchoredPosition(Vector2(x, y));
+	SetAnchoredPosition(Math::Vector2d(x, y));
 }
 
-void RectTransform::SetAnchoredPosition(const Vector2 &anchoredPosition) {
+void RectTransform::SetAnchoredPosition(const Math::Vector2d &anchoredPosition) {
 	mAnchoredPosition = anchoredPosition;
 	SetDirty();
 }
@@ -206,8 +211,8 @@ void RectTransform::SetAnchoredPosition(const Vector2 &anchoredPosition) {
 Rect RectTransform::GetRect() const {
 	Rect parentRect;
 	if (mParent == nullptr || !mParent->IsA<RectTransform>()) {
-		Vector2 windowSize = Window::GetSize();
-		parentRect = Rect(0.0f, 0.0f, windowSize.x, windowSize.y);
+		Math::Vector2d windowSize = Window::GetSize();
+		parentRect = Rect(0.0f, 0.0f, windowSize.getX(), windowSize.getY());
 	} else {
 		RectTransform *parent = static_cast<RectTransform *>(mParent);
 		parentRect = parent->GetRect();
@@ -222,12 +227,12 @@ Rect RectTransform::GetWorldRect(bool includeChildren) {
 	// Ex: A quad centered on origin should use min of -(mSize / 2) and max of (mSize / 2).
 	// Ex: A quad with bottom-left corner at origin should use (0, 0, 0) and mSize respectively.
 	// Our UI quad has a min of (0, 0) and a max of (1, 1).
-	Vector2 min = localRect.GetMin();
-	Vector2 max = localRect.GetMax();
+	Math::Vector2d min = localRect.GetMin();
+	Math::Vector2d max = localRect.GetMax();
 
 	// Transform those points based on this transform's parents and scale/rotation/translation.
-	min = LocalToWorldPoint(min);
-	max = LocalToWorldPoint(max);
+	min = MathUtil::ToVector2(LocalToWorldPoint(min.toVector3d()));
+	max = MathUtil::ToVector2(LocalToWorldPoint(max.toVector3d()));
 	Rect worldRect(min, max);
 
 	// Let's say you want to get the world rect for a RectTransform, but it has a bunch of children that make up its contents.
@@ -245,7 +250,7 @@ Rect RectTransform::GetWorldRect(bool includeChildren) {
 	return worldRect;
 }
 
-Matrix4 RectTransform::GetRectToLocalMatrix() {
+Math::Matrix4 RectTransform::GetRectToLocalMatrix() {
 	// In addition to the usual "local to world" transformation that all transforms do,
 	// A rect transform may also need to first do an initial "rect to local" transformation.
 
@@ -253,45 +258,45 @@ Matrix4 RectTransform::GetRectToLocalMatrix() {
 	// 1) Repositions the quad based on the pivot. If pivot is in bottom left, the rect min is (0, 0). If elsewhere, there's an offset.
 	// 2) Scale the quad based on the rect size.
 	Rect rect = GetRect();
-	return Matrix4::MakeTranslate(rect.GetMin()) * Matrix4::MakeScale(rect.GetSize());
+	return MatrixUtil::MakeTranslate(rect.GetMin().toVector3d()) * MatrixUtil::MakeScale(rect.GetSize().toVector3d());
 }
 
-Vector2 RectTransform::MoveInsideRect(const Rect &otherWorldRect) {
+Math::Vector2d RectTransform::MoveInsideRect(const Rect &otherWorldRect) {
 	// Calculate our rect, taking into account children.
 	Rect ourWorldRect = GetWorldRect(true);
 
 	// Get our min/max.
-	Vector2 min = ourWorldRect.GetMin();
-	Vector2 max = ourWorldRect.GetMax();
+	Math::Vector2d min = ourWorldRect.GetMin();
+	Math::Vector2d max = ourWorldRect.GetMax();
 
 	// Get other's min/max.
-	Vector2 otherMin = otherWorldRect.GetMin();
-	Vector2 otherMax = otherWorldRect.GetMax();
+	Math::Vector2d otherMin = otherWorldRect.GetMin();
+	Math::Vector2d otherMax = otherWorldRect.GetMax();
 
 	// If our rect is outside of other rect, calculate a diff to move it back inside.
 	// BUT don't do this if we are wider/taller than the other rect - we can only be inside a rect if its bigger than us.
-	Vector2 diff = Vector2::Zero;
-	if (max.x - min.x < otherMax.x - otherMin.x) // we are smaller than the other rect on x-axis
+	Math::Vector2d diff = Math::Vector2d();
+	if (max.getX() - min.getX() < otherMax.getX() - otherMin.getX()) // we are smaller than the other rect on x-axis
 	{
-		if (min.x < otherMin.x) {
-			diff.x += (otherMin.x - min.x);
+		if (min.getX() < otherMin.getX()) {
+			diff.setX(diff.getX() + (otherMin.getX() - min.getX()));
 		}
-		if (max.x > otherMax.x) {
-			diff.x += (otherMax.x - max.x);
+		if (max.getX() > otherMax.getX()) {
+			diff.setX(diff.getX() + (otherMax.getX() - max.getX()));
 		}
 	}
-	if (max.y - min.y < otherMax.y - otherMin.y) // we are smaller than the other rect on y-axis
+	if (max.getY() - min.getY() < otherMax.getY() - otherMin.getY()) // we are smaller than the other rect on y-axis
 	{
-		if (min.y < otherMin.y) {
-			diff.y += (otherMin.y - min.y);
+		if (min.getY() < otherMin.getY()) {
+			diff.setY(diff.getY() + (otherMin.getY() - min.getY()));
 		}
-		if (max.y > otherMax.y) {
-			diff.y += (otherMax.y - max.y);
+		if (max.getY() > otherMax.getY()) {
+			diff.setY(diff.getY() + (otherMax.getY() - max.getY()));
 		}
 	}
 
 	// The diff is in world space, but we want to apply it in local space.
-	Vector3 localDiff = GetWorldToLocalMatrix().TransformVector(diff);
+	Math::Vector2d localDiff = MathUtil::ToVector2(MatrixUtil::TransformVector(GetWorldToLocalMatrix(), diff.toVector3d()));
 	SetAnchoredPosition(GetAnchoredPosition() + localDiff);
 
 	// Can be helpful to visualize how this works.
@@ -310,11 +315,11 @@ void RectTransform::SetPixelPerfect(bool pixelPerfect) {
 void RectTransform::SetDirty() {
 	// Figure out parent rect and pivot.
 	Rect parentRect;
-	Vector2 parentPivot;
+	Math::Vector2d parentPivot;
 	if (mParent == nullptr || !mParent->IsA<RectTransform>()) {
-		Vector2 windowSize = Window::GetSize();
-		parentRect = Rect(0.0f, 0.0f, windowSize.x, windowSize.y);
-		parentPivot = Vector2(0.0f, 0.0f);
+		Math::Vector2d windowSize = Window::GetSize();
+		parentRect = Rect(0.0f, 0.0f, windowSize.getX(), windowSize.getY());
+		parentPivot = Math::Vector2d(0.0f, 0.0f);
 	} else {
 		RectTransform *parent = static_cast<RectTransform *>(mParent);
 		parentRect = parent->GetRect();
@@ -323,9 +328,9 @@ void RectTransform::SetDirty() {
 
 	// Update local pos x/y components.
 	// Don't overwrite the z-component, which can be set freely.
-	Vector2 localPos = RectUtil::CalcLocalPosition(parentRect, parentPivot, mAnchorMin, mAnchorMax, mAnchoredPosition, mPivot, mPixelPerfect);
-	mLocalPosition.x = localPos.x;
-	mLocalPosition.y = localPos.y;
+	Math::Vector2d localPos = RectUtil::CalcLocalPosition(parentRect, parentPivot, mAnchorMin, mAnchorMax, mAnchoredPosition, mPivot, mPixelPerfect);
+	mLocalPosition.x() = localPos.getX();
+	mLocalPosition.y() = localPos.getY();
 
 	// Call base class version.
 	Transform::SetDirty();

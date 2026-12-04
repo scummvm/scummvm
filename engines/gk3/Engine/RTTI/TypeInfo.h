@@ -35,19 +35,21 @@
 #ifndef GK3_ENGINE_RTTI_TYPEINFO_H
 #define GK3_ENGINE_RTTI_TYPEINFO_H
 
-#include <cstring>
-#include <string>
-#include <vector>
+#include "common/str.h"
+#include "common/array.h"
 
 #include "gk3/Engine/RTTI/TypeId.h"
 #include "gk3/Engine/RTTI/VariableInfo.h"
 
-namespace GK3 {
-
 // Dynamic creation of an instance via TypeInfo requires a guaranteed available constructor.
 // Default constructor could work, but is ambiguous (and what if its used for some other purpose?).
 // Instead, we define a special constructor (via a unique DynamicCtor argument) that is used specifically for dynamic creation.
+namespace GK3 {
+
 struct DynamicCtor {};
+
+// Returns a new type ID that is unique within this run of the program (used by templated types).
+TypeId GenerateUniqueTypeId();
 
 // A macro that hides the complex syntax of calling a member function pointer on an instance.
 // Recommended by the C++ FAQ: https://isocpp.org/wiki/faq/pointers-to-members
@@ -77,7 +79,7 @@ public:
 
 	// Type Variables
 	void AddVariable(VariableType type, const char *name, size_t offset) { mVariables.emplace_back(type, name, offset); }
-	std::vector<VariableInfo> &GetVariables() { return mVariables; }
+	Common::Array<VariableInfo> &GetVariables() { return mVariables; }
 	VariableInfo *GetVariableByName(const char *name);
 
 private:
@@ -88,7 +90,7 @@ private:
 	TypeId mTypeId = 0;
 
 	// Registered variables for this type.
-	std::vector<VariableInfo> mVariables;
+	Common::Array<VariableInfo> mVariables;
 };
 
 // A "concrete" TypeInfo. All types create instances of this class, though some manipulation happens via the base class.
@@ -96,20 +98,18 @@ template<typename TClass, typename TBase>
 class TypeInfo : public GTypeInfo {
 public:
 	TypeInfo(const char *typeName, TypeId typeId) : GTypeInfo(typeName, typeId) {
-		// We assume that the TypeInfo boilerplate defines a static init function for us to call.
-		// Call it here to have the type do any additional custom work (like registering member variables/functions).
-		TClass::InitTypeInfo();
+		// NOTE: The type's InitTypeInfo function is called by the type's GetStaticTypeInfo function (see TYPEINFO_INIT).
 	}
 
 	// Type Hierarchy
 	GTypeInfo *GetBaseType() const override {
 		// If the base class is the "no base class" placeholder, return null to indicate we DON'T have a base type.
-		if (TBase::sTypeInfo.GetTypeId() == NO_BASE_CLASS_TYPE_ID) {
+		if (TBase::GetStaticTypeInfo().GetTypeId() == NO_BASE_CLASS_TYPE_ID) {
 			return nullptr;
 		}
-		return &TBase::sTypeInfo;
+		return &TBase::GetStaticTypeInfo();
 	}
-	bool IsTypeOf(TypeId typeId) const override { return typeId == GetTypeId() || (GetTypeId() != NO_BASE_CLASS_TYPE_ID && TBase::sTypeInfo.IsTypeOf(typeId)); }
+	bool IsTypeOf(TypeId typeId) const override { return typeId == GetTypeId() || (GetTypeId() != NO_BASE_CLASS_TYPE_ID && TBase::GetStaticTypeInfo().IsTypeOf(typeId)); }
 
 	// Type Instances
 	void *New() const override { return new TClass(DynamicCtor()); }
@@ -139,12 +139,12 @@ private:
 	struct Function {
 		const char *name = nullptr;
 		MemberFunc func = nullptr;
-		Function(const char *name, MemberFunc func) : name(name), func(func) {}
+		Function(const char *functionName, MemberFunc memberFunc) : name(functionName), func(memberFunc) {}
 	};
-	std::vector<Function> mFunctions;
+	Common::Array<Function> mFunctions;
 
 	// All instances of this type.
-	// std::vector<TClass*> mInstances;
+	// Common::Array<TClass*> mInstances;
 };
 
 //=======================
@@ -154,7 +154,7 @@ private:
 // This reduces logic variants needed in the TypeInfo class (if we can just assume all classes have a base class).
 class NoBaseClass {
 public:
-	static TypeInfo<NoBaseClass, NoBaseClass> sTypeInfo;
+	static TypeInfo<NoBaseClass, NoBaseClass> &GetStaticTypeInfo();
 	static void InitTypeInfo();
 	NoBaseClass(DynamicCtor ctor) {}
 };
@@ -164,65 +164,78 @@ public:
 //================
 // Macros for generating boilerplate related to TypeInfos.
 // A macro is helpful to ensure consistent naming and to generate any needed functions.
-#define INTERNAL_TYPEINFO_CORE(PClass, PBaseClass)     \
-public:                                                \
-	typedef TypeInfo<PClass, PBaseClass> TypeInfoType; \
-	static TypeInfo<PClass, PBaseClass> sTypeInfo;     \
+#define INTERNAL_TYPEINFO_CORE(PClass, PBaseClass)            \
+public:                                                       \
+	typedef TypeInfo<PClass, PBaseClass> TypeInfoType;        \
+	static TypeInfo<PClass, PBaseClass> &GetStaticTypeInfo(); \
 	static void InitTypeInfo();
 
-#define INTERNAL_TYPEINFO_MEMBERFUNCS_STATIC()                              \
-	static const char *StaticTypeName() { return sTypeInfo.GetTypeName(); } \
-	static TypeId StaticTypeId() { return sTypeInfo.GetTypeId(); }
+#define INTERNAL_TYPEINFO_MEMBERFUNCS_STATIC()                                        \
+	static const char *StaticTypeName() { return GetStaticTypeInfo().GetTypeName(); } \
+	static TypeId StaticTypeId() { return GetStaticTypeInfo().GetTypeId(); }
 
-#define INTERNAL_TYPEINFO_MEMBERFUNCS()                                          \
-	GTypeInfo &GetTypeInfo() { return sTypeInfo; }                               \
-	const char *GetTypeName() { return GetTypeInfo().GetTypeName(); }            \
-	TypeId GetTypeId() { return GetTypeInfo().GetTypeId(); }                     \
-	template<typename pClass>                                                    \
-	bool IsA() { return GetTypeInfo().IsTypeOf(pClass::sTypeInfo.GetTypeId()); } \
+// Expects GetTypeInfo() to be declared by the including macro, since only that function differs (plain, virtual or override).
+#define INTERNAL_TYPEINFO_MEMBERFUNCS()                                                    \
+	const char *GetTypeName() { return GetTypeInfo().GetTypeName(); }                      \
+	TypeId GetTypeId() { return GetTypeInfo().GetTypeId(); }                               \
+	template<typename pClass>                                                              \
+	bool IsA() { return GetTypeInfo().IsTypeOf(pClass::GetStaticTypeInfo().GetTypeId()); } \
 	INTERNAL_TYPEINFO_MEMBERFUNCS_STATIC()
 
 // For basic classes with no inheritance. No polymorphism.
-#define TYPEINFO(PClass)                        \
-	INTERNAL_TYPEINFO_CORE(PClass, NoBaseClass) \
-	INTERNAL_TYPEINFO_MEMBERFUNCS()             \
+#define TYPEINFO(PClass)                                     \
+	INTERNAL_TYPEINFO_CORE(PClass, NoBaseClass)              \
+	GTypeInfo &GetTypeInfo() { return GetStaticTypeInfo(); } \
+	INTERNAL_TYPEINFO_MEMBERFUNCS()                          \
 	PClass(DynamicCtor ctor) {}
 
-// For base classes with inheritance hierarchies. Polymorphism included (see "virtual" keyword).
-#define TYPEINFO_BASE(PClass)                   \
-	INTERNAL_TYPEINFO_CORE(PClass, NoBaseClass) \
-	virtual INTERNAL_TYPEINFO_MEMBERFUNCS()     \
-		PClass(DynamicCtor ctor) {}
+// For base classes with inheritance hierarchies. Polymorphism included (GetTypeInfo is virtual).
+#define TYPEINFO_BASE(PClass)                                        \
+	INTERNAL_TYPEINFO_CORE(PClass, NoBaseClass)                      \
+	virtual GTypeInfo &GetTypeInfo() { return GetStaticTypeInfo(); } \
+	INTERNAL_TYPEINFO_MEMBERFUNCS()                                  \
+	PClass(DynamicCtor ctor) {}
 
 // For subclasses in inheritance hierarchies. Polymorphic, and calls base class's special constructor.
-#define TYPEINFO_SUB(PClass, PBaseClass)       \
-	INTERNAL_TYPEINFO_CORE(PClass, PBaseClass) \
-	virtual INTERNAL_TYPEINFO_MEMBERFUNCS()    \
-		PClass(DynamicCtor ctor) : PBaseClass(ctor) {}
+#define TYPEINFO_SUB(PClass, PBaseClass)                              \
+	INTERNAL_TYPEINFO_CORE(PClass, PBaseClass)                        \
+	GTypeInfo &GetTypeInfo() override { return GetStaticTypeInfo(); } \
+	INTERNAL_TYPEINFO_MEMBERFUNCS()                                   \
+	PClass(DynamicCtor ctor) : PBaseClass(ctor) {}
 
-// Add this in cpp/impl to define static TypeInfo and start the InitType static function.
-#define TYPEINFO_INIT(PClass, PBaseClass, PTypeId)                    \
-	TypeInfo<PClass, PBaseClass> PClass::sTypeInfo(#PClass, PTypeId); \
+// Add this in cpp/impl to define the static TypeInfo accessor and start the InitTypeInfo static function.
+// The TypeInfo is a function-local static (rather than a global) so it is created on first use, avoiding global constructors.
+// InitTypeInfo runs once, right after the TypeInfo is created. It may call GetStaticTypeInfo (see TYPEINFO_VAR).
+#define TYPEINFO_INIT(PClass, PBaseClass, PTypeId)                      \
+	TypeInfo<PClass, PBaseClass> &PClass::GetStaticTypeInfo() {         \
+		static TypeInfo<PClass, PBaseClass> typeInfo(#PClass, PTypeId); \
+		static bool initialized = false;                                \
+		if (!initialized) {                                             \
+			initialized = true;                                         \
+			InitTypeInfo();                                             \
+		}                                                               \
+		return typeInfo;                                                \
+	}                                                                   \
 	void PClass::InitTypeInfo()
 
 // A variant used for templatized types in the type hierarchy.
-// TODO: This uses typeid(T).name() to ensure unique type names and IDs. However, this value is not consistent across compilers.
-// TODO: If type names or IDs are ever needed in serialized data, this would need to change.
-#define TYPEINFO_INIT_TEMPLATE(PClass, PBaseClass)                                                                             \
-	template<typename T>                                                                                                       \
-	TypeInfo<PClass<T>, PBaseClass> PClass<T>::sTypeInfo((std::string(#PClass) + typeid(T).name()).c_str(), GENERATE_TYPE_ID); \
-	template<typename T>                                                                                                       \
+// Each instantiation gets a unique, generated type ID (not stable between runs or builds).
+#define TYPEINFO_INIT_TEMPLATE(PClass, PBaseClass)                                        \
+	template<typename T>                                                                  \
+	TypeInfo<PClass<T>, PBaseClass> &PClass<T>::GetStaticTypeInfo() {                     \
+		static TypeInfo<PClass<T>, PBaseClass> typeInfo(#PClass, GenerateUniqueTypeId()); \
+		return typeInfo;                                                                  \
+	}                                                                                     \
+	template<typename T>                                                                  \
 	void PClass<T>::InitTypeInfo() {}
 
-// #define TYPEINFO_INIT(PClass, PBaseClass) \
-// TypeInfo<PClass, PBaseClass> PClass::sTypeInfo(#PClass, GENERATE_TYPE_ID); \
-// void PClass::InitTypeInfo()
-
 // Use this to register a variable to the type's TypeInfo.
-#define TYPEINFO_VAR(PClass, PType, PVar) sTypeInfo.AddVariable(PType, #PVar, offsetof(PClass, PVar))
+// The offset is computed from a fake, non-null base address instead of offsetof, which is not allowed for non-standard-layout types.
+#define TYPEINFO_VAR(PClass, PType, PVar) GetStaticTypeInfo().AddVariable(PType, #PVar, \
+																		  (size_t)((const char *)&reinterpret_cast<const PClass *>(0x1000)->PVar - (const char *)0x1000))
 
 // Use this to register a function to the type's TypeInfo.
-#define TYPEINFO_FUNC(PClass, PFunc) sTypeInfo.AddFunction(#PFunc, (PClass::TypeInfoType::MemberFunc) & PClass::PFunc)
+#define TYPEINFO_FUNC(PClass, PFunc) GetStaticTypeInfo().AddFunction(#PFunc, (PClass::TypeInfoType::MemberFunc) & PClass::PFunc)
 
 //================
 // TYPE INFO HELPER MACROS

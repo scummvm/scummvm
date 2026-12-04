@@ -29,11 +29,11 @@
 #ifndef GK3_ENGINE_RTTI_TYPEID_H
 #define GK3_ENGINE_RTTI_TYPEID_H
 
-#include <cstdint>
-
-namespace GK3 {
+#include "common/scummsys.h"
 
 // A type ID is just an integer.
+namespace GK3 {
+
 typedef uint32_t TypeId;
 
 // Type ID 0 is reserved for an invalid/unset type.

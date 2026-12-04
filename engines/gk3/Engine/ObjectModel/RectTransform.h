@@ -32,7 +32,8 @@
 #include "gk3/Engine/ObjectModel/Transform.h"
 
 #include "gk3/Engine/Primitives/Rect.h"
-#include "Vector2.h"
+#include "math/matrix4.h"
+#include "math/vector2d.h"
 
 namespace GK3 {
 
@@ -66,41 +67,41 @@ public:
 	RectTransform(Actor *owner);
 
 	void SetSizeDelta(float x, float y);
-	void SetSizeDelta(const Vector2 &size);
+	void SetSizeDelta(const Math::Vector2d &size);
 	void SetSizeDeltaX(float x);
 	void SetSizeDeltaY(float y);
-	const Vector2 &GetSizeDelta() const { return mSizeDelta; }
+	const Math::Vector2d &GetSizeDelta() const { return mSizeDelta; }
 
 	void SetPivot(float x, float y);
-	void SetPivot(const Vector2 &pivot);
-	const Vector2 &GetPivot() const { return mPivot; }
+	void SetPivot(const Math::Vector2d &pivot);
+	const Math::Vector2d &GetPivot() const { return mPivot; }
 
 	void SetAnchor(AnchorPreset preset, bool setPivot = true);
-	void SetAnchor(float x, float y) { SetAnchor(Vector2(x, y)); }
-	void SetAnchor(const Vector2 &anchor);
+	void SetAnchor(float x, float y) { SetAnchor(Math::Vector2d(x, y)); }
+	void SetAnchor(const Math::Vector2d &anchor);
 
-	void SetAnchorMin(const Vector2 &anchorMin);
-	void SetAnchorMax(const Vector2 &anchorMax);
-	void SetAnchorMin(float x, float y) { SetAnchorMin(Vector2(x, y)); }
-	void SetAnchorMax(float x, float y) { SetAnchorMax(Vector2(x, y)); }
-	const Vector2 &GetAnchorMin() const { return mAnchorMin; }
-	const Vector2 &GetAnchorMax() const { return mAnchorMax; }
+	void SetAnchorMin(const Math::Vector2d &anchorMin);
+	void SetAnchorMax(const Math::Vector2d &anchorMax);
+	void SetAnchorMin(float x, float y) { SetAnchorMin(Math::Vector2d(x, y)); }
+	void SetAnchorMax(float x, float y) { SetAnchorMax(Math::Vector2d(x, y)); }
+	const Math::Vector2d &GetAnchorMin() const { return mAnchorMin; }
+	const Math::Vector2d &GetAnchorMax() const { return mAnchorMax; }
 
 	void SetAnchoredPosition(float x, float y);
-	void SetAnchoredPosition(const Vector2 &anchoredPosition);
-	const Vector2 &GetAnchoredPosition() const { return mAnchoredPosition; }
+	void SetAnchoredPosition(const Math::Vector2d &anchoredPosition);
+	const Math::Vector2d &GetAnchoredPosition() const { return mAnchoredPosition; }
 
 	// Rect width/height
-	Vector2 GetSize() const { return GetRect().GetSize(); }
+	Math::Vector2d GetSize() const { return GetRect().GetSize(); }
 
 	// Rects!
 	Rect GetRect() const;
 	Rect GetWorldRect(bool includeChildren = false);
-	Matrix4 GetRectToLocalMatrix();
+	Math::Matrix4 GetRectToLocalMatrix();
 
 	// Sometimes, you want to make sure a RectTransform is inside of some Rect area.
 	// Good example: a UI widget (action bar, option bar) that you want to keep within the screen rect.
-	Vector2 MoveInsideRect(const Rect &otherWorldRect);
+	Math::Vector2d MoveInsideRect(const Rect &otherWorldRect);
 
 	void SetPixelPerfect(bool pixelPerfect);
 
@@ -113,21 +114,21 @@ private:
 	// Identifies an anchor rect that is used to position & size this RectTransform relative to its parent's Rect.
 	// If values are equal, the anchor is a single point (anchored position defines offset from that point).
 	// If values aren't equal, the anchor is 2 or 4 points. In this case, size is controlled by min/max and anchor offsets. Anchored position is an offset from the midpoint.
-	Vector2 mAnchorMin = Vector2(0.5f, 0.5f); // Equates to left/bottom
-	Vector2 mAnchorMax = Vector2(0.5f, 0.5f); // Equates to right/top
+	Math::Vector2d mAnchorMin = Math::Vector2d(0.5f, 0.5f); // Equates to left/bottom
+	Math::Vector2d mAnchorMax = Math::Vector2d(0.5f, 0.5f); // Equates to right/top
 
 	// The pivot identifies this transform's origin. Another way to look at it is that it defines the position of the Rect relative to the local origin.
 	// Pivot is a normalized value (0-1). (0, 0) is bottom-left, (1, 1) is top-right, (0.5, 0.5) is center.
 	// Values beyond 0-1 are also possible - this will put the pivot outside the rect by some amount (every "1" unit equates to the width/height of the rect).
-	Vector2 mPivot = Vector2(0.5f, 0.5f);
+	Math::Vector2d mPivot = Math::Vector2d(0.5f, 0.5f);
 
 	// When anchor axis has equal values, this defines an offset from that value.
 	// When anchor axis has unequal values, this defines an offset from the midpoint of the two anchors.
-	Vector2 mAnchoredPosition = Vector2::Zero;
+	Math::Vector2d mAnchoredPosition = Math::Vector2d();
 
 	// The size of the rect area (width/height).
 	// This can usually be set as desired, but it may be overridden by anchor logic in some cases.
-	Vector2 mSizeDelta = Vector2(100.0f, 100.0f);
+	Math::Vector2d mSizeDelta = Math::Vector2d(100.0f, 100.0f);
 
 	// If true, the RectTransform will only use whole numbers for the x/y local position and rect size calculations.
 	bool mPixelPerfect = true;

@@ -28,18 +28,18 @@
 #ifndef GK3_ENGINE_OBJECTMODEL_ACTOR_H
 #define GK3_ENGINE_OBJECTMODEL_ACTOR_H
 
-#include <string>
-#include <vector>
+#include "common/str.h"
+#include "common/array.h"
 
 #include "gk3/Engine/ObjectModel/Component.h"
-#include "Quaternion.h"
 #include "gk3/Engine/ObjectModel/Transform.h"
-#include "Vector3.h"
-
-namespace GK3 {
+#include "math/quat.h"
+#include "math/vector3d.h"
 
 // As a rule, all all Actors must have a Transform.
 // This allows specifying which type to construct with.
+namespace GK3 {
+
 enum class TransformType {
 	Transform,
 	RectTransform
@@ -57,8 +57,8 @@ public:
 
 	Actor();
 	Actor(TransformType transformType);
-	Actor(const std::string &name);
-	Actor(const std::string &name, TransformType transformType);
+	Actor(const Common::String &name);
+	Actor(const Common::String &name, TransformType transformType);
 	virtual ~Actor();
 
 	void Update(float deltaTime);
@@ -73,11 +73,11 @@ public:
 	template<class T>
 	T *GetComponentInParents() const;
 	template<class T>
-	void GetComponents(std::vector<T *> &outComponents, bool includeChildren = false);
-	const std::vector<Component *> &GetComponents() const { return mComponents; }
+	void GetComponents(Common::Array<T *> &outComponents, bool includeChildren = false);
+	const Common::Array<Component *> &GetComponents() const { return mComponents; }
 
-	const std::string &GetName() const { return mName; }
-	void SetName(const std::string &name) { mName = name; }
+	const Common::String &GetName() const { return mName; }
+	void SetName(const Common::String &name) { mName = name; }
 
 	// STATE
 	void SetActive(bool active);
@@ -96,26 +96,26 @@ public:
 	Actor *GetParent() const { return mTransform->GetParent() != nullptr ? mTransform->GetParent()->GetOwner() : nullptr; }
 	Transform *GetTransform() const { return mTransform; }
 
-	Vector3 GetPosition() const { return mTransform->GetPosition(); }
-	void SetPosition(Vector3 position) { mTransform->SetPosition(position); }
+	Math::Vector3d GetPosition() const { return mTransform->GetPosition(); }
+	void SetPosition(Math::Vector3d position) { mTransform->SetPosition(position); }
 
-	Quaternion GetRotation() const { return mTransform->GetRotation(); }
-	void SetRotation(Quaternion rotation) { mTransform->SetRotation(rotation); }
+	Math::Quaternion GetRotation() const { return mTransform->GetRotation(); }
+	void SetRotation(Math::Quaternion rotation) { mTransform->SetRotation(rotation); }
 
-	Vector3 GetScale() const { return mTransform->GetScale(); }
-	void SetScale(Vector3 scale) { mTransform->SetScale(scale); }
+	Math::Vector3d GetScale() const { return mTransform->GetScale(); }
+	void SetScale(Math::Vector3d scale) { mTransform->SetScale(scale); }
 
-	Vector3 GetForward() const { return mTransform->GetForward(); }
-	Vector3 GetRight() const { return mTransform->GetRight(); }
-	Vector3 GetUp() const { return mTransform->GetUp(); }
+	Math::Vector3d GetForward() const { return mTransform->GetForward(); }
+	Math::Vector3d GetRight() const { return mTransform->GetRight(); }
+	Math::Vector3d GetUp() const { return mTransform->GetUp(); }
 
-	Vector3 GetWorldPosition() const { return mTransform->GetWorldPosition(); }
-	void SetWorldPosition(const Vector3 &position) { mTransform->SetWorldPosition(position); }
+	Math::Vector3d GetWorldPosition() const { return mTransform->GetWorldPosition(); }
+	void SetWorldPosition(const Math::Vector3d &position) { mTransform->SetWorldPosition(position); }
 
-	Quaternion GetWorldRotation() const { return mTransform->GetWorldRotation(); }
-	void SetWorldRotation(const Quaternion &rotation) { mTransform->SetWorldRotation(rotation); }
+	Math::Quaternion GetWorldRotation() const { return mTransform->GetWorldRotation(); }
+	void SetWorldRotation(const Math::Quaternion &rotation) { mTransform->SetWorldRotation(rotation); }
 
-	Vector3 GetWorldScale() const { return mTransform->GetWorldScale(); }
+	Math::Vector3d GetWorldScale() const { return mTransform->GetWorldScale(); }
 
 protected:
 	virtual void OnActive() {}
@@ -126,7 +126,7 @@ protected:
 
 private:
 	// The actor's name - meant for debugging purposes.
-	std::string mName;
+	Common::String mName;
 
 	// State of the actor - used for lifetime management and whether the actor receives updates.
 	State mState = State::Active;
@@ -146,7 +146,7 @@ private:
 	Transform *mTransform = nullptr;
 
 	// The components that are attached to this actor.
-	std::vector<Component *> mComponents;
+	Common::Array<Component *> mComponents;
 };
 
 template<class T>
@@ -161,8 +161,8 @@ T *Actor::AddComponent(Args &&...args) {
 	// This constructor allows passing arbitrary constructor arguments when adding a component.
 	// This is an example of a "parameter pack" and "perfect forwarding" in C++.
 	// The "..." define a parameter pack, which is an arbitrary list of zero or more arguments.
-	// Passing args as "Args&&" and using std::forward enables perfect forwarding (an efficiency thing, cause why not).
-	T *component = new T(this, std::forward<Args>(args)...);
+	// Passing args as "Args&&" and using Common::forward enables perfect forwarding (an efficiency thing, cause why not).
+	T *component = new T(this, Common::forward<Args>(args)...);
 	mComponents.push_back(component);
 	return component;
 }
@@ -196,7 +196,7 @@ T *Actor::GetComponentInParents() const {
 }
 
 template<class T>
-void Actor::GetComponents(std::vector<T *> &outComponents, bool includeChildren) {
+void Actor::GetComponents(Common::Array<T *> &outComponents, bool includeChildren) {
 	// Iterate my components and add to list if component is of the type specified.
 	for (Component *c : mComponents) {
 		if (c->IsA<T>()) {
