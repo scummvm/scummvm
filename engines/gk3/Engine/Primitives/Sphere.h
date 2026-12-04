@@ -28,20 +28,20 @@
 #ifndef GK3_ENGINE_PRIMITIVES_SPHERE_H
 #define GK3_ENGINE_PRIMITIVES_SPHERE_H
 
-#include "Vector3.h"
+#include "math/vector3d.h"
 
 namespace GK3 {
 
 class Sphere {
 public:
 	Sphere() = default;
-	Sphere(const Vector3 &center, float radius);
+	Sphere(const Math::Vector3d &center, float radius);
 
-	bool ContainsPoint(const Vector3 &point) const;
-	Vector3 GetClosestSurfacePoint(const Vector3 &point) const;
+	bool ContainsPoint(const Math::Vector3d &point) const;
+	Math::Vector3d GetClosestSurfacePoint(const Math::Vector3d &point) const;
 
 	// Sphere is defined as just a center point and radius.
-	Vector3 center;
+	Math::Vector3d center;
 	float radius = 0.0f;
 };
 

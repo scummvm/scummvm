@@ -31,29 +31,28 @@
 #ifndef GK3_ENGINE_PRIMITIVES_FRUSTUM_H
 #define GK3_ENGINE_PRIMITIVES_FRUSTUM_H
 
-#include "Plane.h"
+#include "math/matrix4.h"
+#include "math/plane.h"
+#include "math/vector3d.h"
 
 namespace GK3 {
-
-class Matrix4;
-class Vector3;
 
 class Frustum {
 public:
 	Frustum() = default;
-	Frustum(const Matrix4 &matrix);
+	Frustum(const Math::Matrix4 &matrix);
 
-	bool ContainsPoint(const Vector3 &point) const;
-	// Vector3 GetClosestPoint(const Vector3& point) const;
+	bool ContainsPoint(const Math::Vector3d &point) const;
 
 	// The frustum just consists of 6 planes forming the bounding area.
 	// Plane normals are facing inwards.
-	Plane near;
-	Plane far;
-	Plane left;
-	Plane right;
-	Plane bottom;
-	Plane top;
+	// Math::Frustum computes the same planes, but keeps them private and only supports AABB/triangle tests, so GK3 keeps its own.
+	Math::Plane near;
+	Math::Plane far;
+	Math::Plane left;
+	Math::Plane right;
+	Math::Plane bottom;
+	Math::Plane top;
 };
 
 } // namespace GK3
