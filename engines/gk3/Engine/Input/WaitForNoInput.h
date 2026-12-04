@@ -49,21 +49,21 @@ public:
 
 	bool IsAnyKeyLeadingEdge() {
 		if (!WaitingForNoInput()) {
-			return gInputManager.IsAnyKeyLeadingEdge();
+			return gInputManager->IsAnyKeyLeadingEdge();
 		}
 		return false;
 	}
 
 	bool IsAnyMouseButtonLeadingEdge() {
 		if (!WaitingForNoInput()) {
-			return gInputManager.IsAnyMouseButtonLeadingEdge();
+			return gInputManager->IsAnyMouseButtonLeadingEdge();
 		}
 		return false;
 	}
 
-	bool IsKeyLeadingEdge(SDL_Scancode scancode) {
+	bool IsKeyLeadingEdge(Common::KeyCode key) {
 		if (!WaitingForNoInput()) {
-			return gInputManager.IsKeyLeadingEdge(scancode);
+			return gInputManager->IsKeyLeadingEdge(key);
 		}
 		return false;
 	}
@@ -75,7 +75,7 @@ private:
 	bool WaitingForNoInput() {
 		// Only set the flag to false if we detect no input for at least one frame.
 		if (mWaitingForNoInput) {
-			bool anyInput = gInputManager.IsAnyKeyPressed() || gInputManager.IsAnyMouseButtonPressed();
+			bool anyInput = gInputManager->IsAnyKeyPressed() || gInputManager->IsAnyMouseButtonPressed();
 			if (!anyInput) {
 				mWaitingForNoInput = false;
 			}

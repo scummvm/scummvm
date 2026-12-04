@@ -29,9 +29,11 @@
 #ifndef GK3_ENGINE_INPUT_INPUTMANAGER_H
 #define GK3_ENGINE_INPUT_INPUTMANAGER_H
 
-#include <SDL.h>
+#include "common/events.h"
+#include "common/keyboard.h"
 
-#include "Vector2.h"
+#include "gk3/Engine/Input/InputActions.h"
+#include "math/vector2d.h"
 
 namespace GK3 {
 
@@ -48,29 +50,47 @@ public:
 	~InputManager();
 
 	void Init();
+
+	// Releases the mouse if it is locked. Must be called while ScummVM's system is still available.
+	void Shutdown();
 	void Update();
 
+	// Feeds a ScummVM event into the live input state. Call for every polled event before Update().
+	// Raw key events set the state of that key. Keymapper action events (EVENT_CUSTOM_ENGINE_ACTION_START/END)
+	// set the state of the key game code checks for that action (see InputActions.h).
+	void OnEvent(const Common::Event &event);
+
+	// Selects which keyboard keymap is active: exactly one of Game/Title/Timeblock (default Game).
+	// A screen that has its own actions (title, timeblock) calls this with its context when it appears,
+	// and with KeymapContext::Game when it goes away. Held actions are released when the context changes.
+	// While a text field has focus no context keymap is enabled; the selected context is restored afterwards.
+	void SetKeymapContext(KeymapContext context);
+	KeymapContext GetKeymapContext() const { return mKeymapContext; }
+
+	// Forgets all held keys, buttons, and actions. Call when the engine was away from the event stream
+	// (e.g. a ScummVM dialog was open), so no key is left "held" after its release was never seen.
+	void ReleaseAll();
+
 	// Keyboard
-	bool IsKeyLeadingEdge(SDL_Scancode scancode);
-	bool IsKeyPressed(SDL_Scancode scancode) { return mCurrKeyboardState[scancode] == 1; }
-	bool IsKeyTrailingEdge(SDL_Scancode scancode);
+	bool IsKeyLeadingEdge(Common::KeyCode key);
+	bool IsKeyPressed(Common::KeyCode key) { return key >= 0 && key < kNumKeys && mCurrKeyboardState[key] == 1; }
+	bool IsKeyTrailingEdge(Common::KeyCode key);
 
 	bool IsAnyKeyLeadingEdge();
 	bool IsAnyKeyPressed();
 
 	// Mouse
 	bool IsMouseButtonLeadingEdge(MouseButton button) const;
-	bool IsMouseButtonPressed(MouseButton button) const { return (mMouseButtonState & SDL_BUTTON(static_cast<int>(button))); }
+	bool IsMouseButtonPressed(MouseButton button) const { return (mMouseButtonState & (1u << static_cast<int>(button))); }
 	bool IsMouseButtonTrailingEdge(MouseButton button) const;
 
 	bool IsAnyMouseButtonLeadingEdge() const;
 	bool IsAnyMouseButtonPressed() const;
 
-	Vector2 GetMousePosition() { return mMousePosition; }
-	Vector2 GetMouseDelta() { return mMousePositionDelta; }
+	Math::Vector2d GetMousePosition() { return mMousePosition; }
+	Math::Vector2d GetMouseDelta() { return mMousePositionDelta; }
 
-	void OnMouseWheelScroll(const Vector2 &scroll) { mMouseWheelScrollDelta = scroll; }
-	const Vector2 &GetMouseWheelScrollDelta() const { return mMouseWheelScrollDelta; }
+	const Math::Vector2d &GetMouseWheelScrollDelta() const { return mMouseWheelScrollDelta; }
 
 	void LockMouse();
 	void UnlockMouse();
@@ -83,55 +103,87 @@ public:
 	TextInput *GetTextInput() { return mTextInput; }
 
 private:
+	// Gives the mouse back to ScummVM right now (not at the end of the frame).
+	void UnlockMouseNow();
+
+	void OnMouseButtonEvent(MouseButton button, bool down);
+	void OnActionEvent(int action, bool down);
+	void ReleaseActions();
+	void ApplyKeymapState();
+
 	// KEYBOARD
-	// Number of keys on the keyboard.
-	int mNumKeys = 0;
+	// Number of keys tracked (indexed by Common::KeyCode).
+	static constexpr int kNumKeys = Common::KEYCODE_LAST;
 
-	// Pointer to keyboard state reported by SDL.
-	// SDL owns this memory, and it's updated automatically when SDL_PumpEvents is called.
-	const uint8_t *mKeyboardState = nullptr;
+	// Live key state, updated by events as they arrive.
+	uint8_t mKeyboardState[kNumKeys] = {0};
 
-	// A byte array where each byte indicates if a key is up or down.
-	// Current and previous states, so we can check for up or down moments.
-	const uint8_t *mCurrKeyboardState = nullptr;
-	uint8_t *mPrevKeyboardState = nullptr;
+	// Actions currently held, as reported by the keymapper. An action drives the key game code checks for it,
+	// and several actions can drive the same key, so action state is tracked separately.
+	uint8_t mActionState[kActionCount] = {0};
+
+	// Keys pressed since the last Update.
+	// Events arrive between frames, so a key can be pressed and released before the next Update.
+	// Latching the press makes such a key count as down for one frame (and up the next), so it isn't missed.
+	uint8_t mKeyPressLatch[kNumKeys] = {0};
+
+	// This frame's key state: live state plus latched presses.
+	uint8_t mFrameKeyboardState[kNumKeys] = {0};
+
+	// Current and previous per-frame key states, so we can check for up or down moments.
+	// mCurrKeyboardState points at either this frame's state or the (frozen) previous state.
+	const uint8_t *mCurrKeyboardState = mFrameKeyboardState;
+	uint8_t mPrevKeyboardState[kNumKeys] = {0};
 
 	// MOUSE
 	// Current and previous mouse state, to detect button up and down events.
 	uint32_t mMouseButtonState = 0;
+
+	// Live button state, updated by events as they arrive.
+	uint32_t mLiveMouseButtonState = 0;
+
+	// Buttons pressed since the last Update, so a quick click between two frames isn't missed (see mKeyPressLatch).
+	uint32_t mMouseButtonPressLatch = 0;
 	uint32_t mPrevMouseButtonState = 0;
 
 	// The mouse's current position in window coords.
-	Vector2 mMousePosition;
+	Math::Vector2d mMousePosition;
 
 	// The mouse's position delta for this frame.
-	Vector2 mMousePositionDelta;
+	Math::Vector2d mMousePositionDelta;
+
+	// Relative motion and wheel scrolling accumulated from events since last Update.
+	Math::Vector2d mPendingMouseDelta;
+	Math::Vector2d mPendingWheelScroll;
 
 	// Amount of scrolling on the mouse wheel detected this frame.
-	Vector2 mMouseWheelScrollDelta;
+	Math::Vector2d mMouseWheelScrollDelta;
 
 	// Is the mouse locked?
 	bool mMouseLocked = false;
 	bool mWantMouseLocked = false;
-	Vector2 mLockedMousePosition;
+	Math::Vector2d mLockedMousePosition;
 
 	// TEXT INPUT
 	TextInput *mTextInput = nullptr;
+
+	// Which context keymap is active when no text field has focus.
+	KeymapContext mKeymapContext = KeymapContext::Game;
 };
 
-extern InputManager gInputManager;
+extern InputManager *gInputManager;
 
-inline bool InputManager::IsKeyLeadingEdge(SDL_Scancode scancode) {
-	return mCurrKeyboardState[scancode] == 1 && mPrevKeyboardState[scancode] == 0;
+inline bool InputManager::IsKeyLeadingEdge(Common::KeyCode key) {
+	return key >= 0 && key < kNumKeys && mCurrKeyboardState[key] == 1 && mPrevKeyboardState[key] == 0;
 }
 
-inline bool InputManager::IsKeyTrailingEdge(SDL_Scancode scancode) {
-	return mCurrKeyboardState[scancode] == 0 && mPrevKeyboardState[scancode] == 1;
+inline bool InputManager::IsKeyTrailingEdge(Common::KeyCode key) {
+	return key >= 0 && key < kNumKeys && mCurrKeyboardState[key] == 0 && mPrevKeyboardState[key] == 1;
 }
 
 inline bool InputManager::IsAnyKeyLeadingEdge() {
 	// TODO: Any faster way to do this?
-	for (int i = 0; i < mNumKeys; ++i) {
+	for (int i = 0; i < kNumKeys; ++i) {
 		if (mCurrKeyboardState[i] == 1 && mPrevKeyboardState[i] == 0) {
 			return true;
 		}
@@ -141,7 +193,7 @@ inline bool InputManager::IsAnyKeyLeadingEdge() {
 
 inline bool InputManager::IsAnyKeyPressed() {
 	// TODO: Any faster way to do this?
-	for (int i = 0; i < mNumKeys; ++i) {
+	for (int i = 0; i < kNumKeys; ++i) {
 		if (mCurrKeyboardState[i] != 0) {
 			return true;
 		}
@@ -150,14 +202,14 @@ inline bool InputManager::IsAnyKeyPressed() {
 }
 
 inline bool InputManager::IsMouseButtonLeadingEdge(MouseButton button) const {
-	bool pressedThisFrame = (mMouseButtonState & SDL_BUTTON(static_cast<int>(button)));
-	bool pressedLastFrame = (mPrevMouseButtonState & SDL_BUTTON(static_cast<int>(button)));
+	bool pressedThisFrame = (mMouseButtonState & (1u << static_cast<int>(button)));
+	bool pressedLastFrame = (mPrevMouseButtonState & (1u << static_cast<int>(button)));
 	return pressedThisFrame && !pressedLastFrame;
 }
 
 inline bool InputManager::IsMouseButtonTrailingEdge(MouseButton button) const {
-	bool pressedThisFrame = (mMouseButtonState & SDL_BUTTON(static_cast<int>(button)));
-	bool pressedLastFrame = (mPrevMouseButtonState & SDL_BUTTON(static_cast<int>(button)));
+	bool pressedThisFrame = (mMouseButtonState & (1u << static_cast<int>(button)));
+	bool pressedLastFrame = (mPrevMouseButtonState & (1u << static_cast<int>(button)));
 	return !pressedThisFrame && pressedLastFrame;
 }
 

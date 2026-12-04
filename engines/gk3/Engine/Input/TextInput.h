@@ -28,14 +28,15 @@
 #ifndef GK3_ENGINE_INPUT_TEXTINPUT_H
 #define GK3_ENGINE_INPUT_TEXTINPUT_H
 
-#include <cstdint>
-#include <string>
+#include "common/str.h"
+#include "common/ustr.h"
 
 namespace GK3 {
 
 class TextInput {
 public:
-	void Insert(const std::string &insertText);
+	void Insert(const Common::String &insertText);
+	void Insert(const Common::U32String &insertText);
 
 	void DeletePrev();
 	void DeleteNext();
@@ -53,12 +54,18 @@ public:
 
 	void SetExcludeCodePoint(int pos, uint32_t codePoint);
 
-	void SetText(const std::string &text);
-	const std::string &GetText() const { return mText; }
+	void SetText(const Common::String &text);
+	const Common::String &GetText() const { return mUtf8Text; }
 
 private:
-	// The text that's being edited.
-	std::string mText;
+	// Keeps the UTF-8 copy returned by GetText in sync after an edit.
+	void UpdateUtf8Text();
+
+	// The text that's being edited, indexed by code point.
+	Common::U32String mText;
+
+	// The same text in UTF-8, for callers.
+	Common::String mUtf8Text;
 
 	// An optional limit on how much text can be entered. -1 means no limit.
 	int mMaxLength = -1;
