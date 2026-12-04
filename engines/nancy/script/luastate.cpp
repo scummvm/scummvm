@@ -246,6 +246,56 @@ static int tableKeySort(lua_State *L) {
 	return 1;
 }
 
+// The games ship Lua 5.1.2 as it comes, where the size of a table is always
+// its length (#). The Lua of ScummVM can also remember a size for each table
+// (LUA_COMPAT_GETN), which table.insert and table.remove keep, and which
+// table.insert then goes by. The two functions below are those of the games,
+// which never remember a size.
+
+// table.insert(table, [position,] value)
+static int tableInsert(lua_State *L) {
+	luaL_checktype(L, 1, LUA_TTABLE);
+	int last = lua_objlen(L, 1) + 1;
+	int position = last;
+
+	if (lua_gettop(L) == 3) {
+		position = luaL_checkint(L, 2);
+		last = MAX(last, position);
+		for (int i = last; i > position; --i) {
+			lua_rawgeti(L, 1, i - 1);
+			lua_rawseti(L, 1, i);
+		}
+	} else if (lua_gettop(L) != 2) {
+		return luaL_error(L, "wrong number of arguments to " LUA_QL("insert"));
+	}
+
+	lua_rawseti(L, 1, position);
+	return 0;
+}
+
+// table.remove(table[, position]). Unlike later versions, a position outside of
+// the table isn't checked: position 0 moves every value down by one, removing
+// the first one. Nancy19's Tower of Hanoi puzzle (scene 2639) takes the
+// smallest disc off a tower like that.
+static int tableRemove(lua_State *L) {
+	luaL_checktype(L, 1, LUA_TTABLE);
+	const int last = lua_objlen(L, 1);
+	int position = luaL_optint(L, 2, last);
+	if (last == 0) {
+		return 0;
+	}
+
+	lua_rawgeti(L, 1, position);
+	for (; position < last; ++position) {
+		lua_rawgeti(L, 1, position + 1);
+		lua_rawseti(L, 1, position);
+	}
+
+	lua_pushnil(L);
+	lua_rawseti(L, 1, last);
+	return 1;
+}
+
 // Nancy20's math.isnan(number)
 static int mathIsNaN(lua_State *L) {
 	const lua_Number number = luaL_checknumber(L, 1);
@@ -368,6 +418,9 @@ LuaState::LuaState(SceneContext *context) {
 	lua_pushcclosure(_state, wrapCoroutine, 2);
 	lua_setfield(_state, -2, "wrap");
 	lua_pop(_state, 1);
+
+	setLibraryFunction(_state, LUA_TABLIBNAME, "insert", tableInsert);
+	setLibraryFunction(_state, LUA_TABLIBNAME, "remove", tableRemove);
 
 	if (g_nancy->getGameType() >= kGameTypeNancy20) {
 		setLibraryFunction(_state, LUA_TABLIBNAME, "sort", tableSort);
