@@ -826,10 +826,11 @@ bool SceneStreamManager::handleInput(NancyInput &input, bool beforeMainStream) {
 			continue;
 		}
 
-		// From Resorting to Danger on, a stream drawn in front of the main one
-		// gets the mouse before it too, like the phone
+		// From Nancy19 on, a stream drawn in front of the main one gets the mouse
+		// before it too, like the phone, or the close-up of the plate that
+		// Nancy19 scene 2065 opens
 		bool isInFront = isBeforeMainStream;
-		if (g_nancy->getGameType() >= kGameTypeNancyDossier2 && stream->getZOffset() > 0) {
+		if (g_nancy->getGameType() >= kGameTypeNancy19 && stream->getZOffset() > 0) {
 			isInFront = true;
 		}
 
