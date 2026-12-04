@@ -28,29 +28,29 @@
 #ifndef GK3_ENGINE_DEBUG_H
 #define GK3_ENGINE_DEBUG_H
 
-#include <list>
+#include "common/list.h"
 
 #include "gk3/Engine/Rendering/Color32.h"
 #include "gk3/Engine/Util/FlagSet.h"
-#include "Matrix4.h"
+#include "math/aabb.h"
+#include "math/matrix4.h"
+#include "math/plane.h"
+#include "math/vector3d.h"
 
 namespace GK3 {
 
-class AABB;
 class Mesh;
-class Plane;
 class Rect;
 class Shader;
 class Sphere;
 class Triangle;
-class Vector3;
 
 struct DrawCommand {
 	// The mesh to draw.
 	Mesh *mesh = nullptr;
 
 	// Parameters for drawing.
-	Matrix4 worldTransformMatrix;
+	Math::Matrix4 worldTransformMatrix;
 	Color32 color = Color32::White;
 
 	// Tracks how long the line remains visible.
@@ -60,46 +60,52 @@ struct DrawCommand {
 class Debug {
 public:
 	static void Init();
+
+	// Discards all debug draw commands, flags, and cached shader (call when the engine restarts).
+	static void ResetState();
 	static void Update(float deltaTime);
 	static void Render();
 
-	static void DrawLine(const Vector3 &from, const Vector3 &to, const Color32 &color, float duration = 0.0f);
+	static void DrawLine(const Math::Vector3d &from, const Math::Vector3d &to, const Color32 &color, float duration = 0.0f);
 
-	static void DrawAxes(const Vector3 &position, float duration = 0.0f);
-	static void DrawAxes(const Matrix4 &worldTransform, float duration = 0.0f);
+	static void DrawAxes(const Math::Vector3d &position, float duration = 0.0f);
+	static void DrawAxes(const Math::Matrix4 &worldTransform, float duration = 0.0f);
 
-	static void DrawRect(const Rect &rect, const Color32 &color, float duration = 0.0f, const Matrix4 *transformMatrix = nullptr);
-	static void DrawRectXZ(const Rect &rect, float height, const Color32 &color, float duration = 0.0f, const Matrix4 *transformMatrix = nullptr);
+	static void DrawRect(const Rect &rect, const Color32 &color, float duration = 0.0f, const Math::Matrix4 *transformMatrix = nullptr);
+	static void DrawRectXZ(const Rect &rect, float height, const Color32 &color, float duration = 0.0f, const Math::Matrix4 *transformMatrix = nullptr);
 	static void DrawScreenRect(const Rect &rect, const Color32 &color);
 
-	static void DrawAABB(const AABB &aabb, const Color32 &color, float duration = 0.0f, const Matrix4 *transformMatrix = nullptr);
+	static void DrawAABB(const Math::AABB &aabb, const Color32 &color, float duration = 0.0f, const Math::Matrix4 *transformMatrix = nullptr);
 
-	static void DrawPlane(const Plane &plane, const Vector3 &point, const Color32 &color, float duration = 0.0f, const Matrix4 *transformMatrix = nullptr);
+	static void DrawPlane(const Math::Plane &plane, const Math::Vector3d &point, const Color32 &color, float duration = 0.0f, const Math::Matrix4 *transformMatrix = nullptr);
 
-	static void DrawTriangle(const Triangle &triangle, const Color32 &color, float duration = 0.0f, const Matrix4 *transformMatrix = nullptr);
+	static void DrawTriangle(const Triangle &triangle, const Color32 &color, float duration = 0.0f, const Math::Matrix4 *transformMatrix = nullptr);
 
-	static void DrawSphere(const Sphere &sphere, const Color32 &color, float duration = 0.0f, const Matrix4 *transformMatrix = nullptr);
-	static void DrawSphere(const Vector3 &position, float radius, const Color32 &color, float duration = 0.0f, const Matrix4 *transformMatrix = nullptr);
+	static void DrawSphere(const Sphere &sphere, const Color32 &color, float duration = 0.0f, const Math::Matrix4 *transformMatrix = nullptr);
+	static void DrawSphere(const Math::Vector3d &position, float radius, const Color32 &color, float duration = 0.0f, const Math::Matrix4 *transformMatrix = nullptr);
 
 	// Flags
-	static bool GetFlag(const std::string &flagName) { return sDebugFlags.Get(flagName); }
-	static void SetFlag(const std::string &flagName) { sDebugFlags.Set(flagName); }
-	static void ClearFlag(const std::string &flagName) { sDebugFlags.Clear(flagName); }
-	static void ToggleFlag(const std::string &flagName) { sDebugFlags.Toggle(flagName); }
-	static void DumpFlags() { sDebugFlags.Dump("debug"); }
+	static bool GetFlag(const Common::String &flagName) { return Flags().Get(flagName); }
+	static void SetFlag(const Common::String &flagName) { Flags().Set(flagName); }
+	static void ClearFlag(const Common::String &flagName) { Flags().Clear(flagName); }
+	static void ToggleFlag(const Common::String &flagName) { Flags().Toggle(flagName); }
+	static void DumpFlags() { Flags().Dump("debug"); }
 
 	static bool RenderActorTransformAxes() { return sRenderActorTransformAxes; }
 	static bool RenderSubmeshLocalAxes() { return sRenderSubmeshLocalAxes; }
 	static bool RenderRectTransformRects() { return sRenderRectTransformRects; }
-	static bool RenderAABBs() { return sDebugFlags.Get("ShowBoundingBoxes"); }
+	static bool RenderAABBs() { return Flags().Get("ShowBoundingBoxes"); }
 
 private:
 	// Draw commands & shader.
-	static std::list<DrawCommand> sDrawCommands;
+	// Created on first use and deleted in ResetState (no global constructors).
+	static Common::List<DrawCommand> *sDrawCommands;
+	static Common::List<DrawCommand> &DrawCommands();
 	static Shader *sDrawShader;
 
-	// Debug flags.
-	static FlagSet sDebugFlags;
+	// Debug flags. Created on first use and deleted in ResetState.
+	static FlagSet *sDebugFlags;
+	static FlagSet &Flags();
 
 	// Debug settings, possible to toggle in-game.
 	static bool sRenderActorTransformAxes;

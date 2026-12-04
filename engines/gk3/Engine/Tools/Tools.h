@@ -24,21 +24,23 @@
  */
 
 // Entry point & high-level management of engine tools.
-// Currently implemented with imgui.
+// Implemented with ScummVM's imgui component (USE_IMGUI); compiles to no-ops without it.
+// Tools are developer-only: they require USE_IMGUI and the "Tools" debug channel (-d Tools).
+// Tool windows are drawn from an ImGuiCallbacks render callback invoked by the graphics backend on updateScreen().
 //
 // This system is similar to "construction mode" in the original game,
 // but with a more modern UI and perhaps additional tools.
 //
 #ifndef GK3_ENGINE_TOOLS_TOOLS_H
 #define GK3_ENGINE_TOOLS_TOOLS_H
-
 namespace GK3 {
-
-union SDL_Event;
 
 namespace Tools {
 void Init();
 void Shutdown();
+
+// True if tools were compiled in and enabled via the "Tools" debug channel.
+bool Available();
 
 void Update();
 void Render();
@@ -46,11 +48,13 @@ void Render();
 void SetActive(bool active);
 bool Active();
 
-void ProcessEvent(const SDL_Event &event);
 bool EatingMouseInputs();
 bool EatingKeyboardInputs();
 
 void ShowSettings();
+
+// Tools are scaled up at high resolutions so they remain legible. Hard-coded sizes in tools should be multiplied by this.
+float GetScale();
 } // namespace Tools
 
 } // namespace GK3

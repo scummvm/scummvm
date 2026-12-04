@@ -27,7 +27,6 @@
 //
 #ifndef GK3_ENGINE_TOOLS_RAYCASTTOOL_H
 #define GK3_ENGINE_TOOLS_RAYCASTTOOL_H
-
 namespace GK3 {
 
 struct RaycastHit;
@@ -36,6 +35,9 @@ class RaycastTool {
 public:
 	static void StartFrame();
 	static void LogRaycastHit(const RaycastHit &raycastHit);
+
+	// Discards all recorded raycast frames and resumes recording.
+	static void ResetState();
 
 	void Render(bool &toolActive);
 

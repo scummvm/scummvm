@@ -25,14 +25,18 @@
 
 #include "gk3/Engine/Tools/HierarchyTool.h"
 
-#include <imgui.h>
-#include <imgui_stdlib.h>
+#include "common/scummsys.h"
+
+#ifdef USE_IMGUI
+
+#include "backends/imgui/imgui.h"
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 #include "gk3/Engine/Debug.h"
 #include "gk3/GK3/GameCamera.h"
 #include "gk3/Engine/Tools/InspectorUtil.h"
 #include "gk3/GK3/Scene/SceneManager.h"
+#include "gk3/Engine/Tools/Tools.h"
 
 namespace GK3 {
 
@@ -42,7 +46,7 @@ void HierarchyTool::Render(bool &toolActive) {
 	}
 
 	// Sets the default size of the hierarchy window on first open.
-	ImGui::SetNextWindowSize(ImVec2(430, 450), ImGuiCond_FirstUseEver);
+	ImGui::SetNextWindowSize(ImVec2(430 * Tools::GetScale(), 450 * Tools::GetScale()), ImGuiCond_FirstUseEver);
 
 	// Begin the hierarchy window. Early out if collapsed.
 	if (!ImGui::Begin("Scene Hierarchy", &toolActive)) {
@@ -51,7 +55,7 @@ void HierarchyTool::Render(bool &toolActive) {
 	}
 
 	// Adds some extra padding around the edges.
-	ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(2, 2));
+	ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(2 * Tools::GetScale(), 2 * Tools::GetScale()));
 
 	// Figure out half size of window, since we will put hierarchy on left and properties on right (for now).
 	ImGuiStyle &style = ImGui::GetStyle();
@@ -67,7 +71,7 @@ void HierarchyTool::Render(bool &toolActive) {
 		if (hierarchyVisible) {
 			// We need to iterate all Actors to render the scene hierarchy.
 			bool encounteredSelectedActor = false;
-			for (Actor *actor : gSceneManager.GetActors()) {
+			for (Actor *actor : gSceneManager->GetActors()) {
 				// Actors with no parent are at the root of the tree.
 				if (actor->GetTransform()->GetParent() == nullptr) {
 					AddTreeNodeForActor(actor);
@@ -76,7 +80,7 @@ void HierarchyTool::Render(bool &toolActive) {
 
 			// Here's a problem: this tool remembers the selected actor across frames. But what if that actor is deleted?
 			// We need to detect that the selected actor no longer exists and null it out.
-			for (Actor *actor : gSceneManager.GetActors()) {
+			for (Actor *actor : gSceneManager->GetActors()) {
 				if (actor == mSelectedActor) {
 					encounteredSelectedActor = true;
 					break;
@@ -157,8 +161,8 @@ void HierarchyTool::AddTreeNodeForActor(Actor *actor) {
 
 		// If this is a double click, also focus on the selected actor.
 		if (ImGui::IsMouseDoubleClicked(0)) {
-			GameCamera *camera = gSceneManager.GetScene()->GetCamera();
-			camera->SetPosition(Vector3::Lerp(camera->GetWorldPosition(), mSelectedActor->GetWorldPosition(), 0.9f));
+			GameCamera *camera = gSceneManager->GetScene()->GetCamera();
+			camera->SetPosition(Math::Vector3d::interpolate(camera->GetWorldPosition(), mSelectedActor->GetWorldPosition(), 0.9f));
 		}
 	}
 
@@ -200,3 +204,5 @@ const char *HierarchyTool::GetBestTypeLabelForActor(Actor *actor) {
 }
 
 } // namespace GK3
+
+#endif // USE_IMGUI

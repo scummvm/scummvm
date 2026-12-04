@@ -28,7 +28,7 @@
 #ifndef GK3_ENGINE_TOOLS_ASSETSTOOL_H
 #define GK3_ENGINE_TOOLS_ASSETSTOOL_H
 
-#include <string>
+#include "common/str.h"
 
 namespace GK3 {
 
@@ -43,7 +43,7 @@ private:
 	Asset *mSelectedAsset = nullptr;
 
 	template<typename T>
-	void AddAssetList(const std::string &id = "");
+	void AddAssetList(const Common::String &id = "");
 };
 
 } // namespace GK3

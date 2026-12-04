@@ -25,38 +25,62 @@
 
 #include "gk3/Engine/Tools/RaycastTool.h"
 
-#include <cstdio>
-#include <imgui.h>
-#include <vector>
+#include "common/scummsys.h"
+
+#ifdef USE_IMGUI
+
+#include "backends/imgui/imgui.h"
+#include "common/array.h"
+#include "common/queue.h"
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 #include "gk3/Engine/Primitives/Collisions.h"
-#include "Queue.h"
+#include "gk3/Engine/Tools/Tools.h"
 
 namespace GK3 {
 
 namespace {
 bool paused = false;
 
+// How many frames of raycasts are recorded.
+const int kMaxFrames = 100;
+
 struct RaycastFrame {
-	std::vector<RaycastHit> hits;
+	Common::Array<RaycastHit> hits;
 };
-Queue<RaycastFrame, 100> frames;
+
+// Recorded frames. Created on first use and deleted in ResetState (no global constructors).
+Common::Queue<RaycastFrame> *framesPtr = nullptr;
+
+Common::Queue<RaycastFrame> &Frames() {
+	if (framesPtr == nullptr) {
+		framesPtr = new Common::Queue<RaycastFrame>();
+	}
+	return *framesPtr;
+}
 } // namespace
+
+/*static*/ void RaycastTool::ResetState() {
+	paused = false;
+	delete framesPtr;
+	framesPtr = nullptr;
+}
 
 /*static*/ void RaycastTool::StartFrame() {
 	if (!paused) {
-		if (frames.Full()) {
-			frames.Pop();
+		Common::Queue<RaycastFrame> &frames = Frames();
+		if (frames.size() >= kMaxFrames) {
+			frames.pop();
 		}
-		frames.Emplace();
+		frames.emplace();
 	}
 }
 
 /*static*/ void RaycastTool::LogRaycastHit(const RaycastHit &raycastHit) {
 	if (!paused) {
-		if (!frames.Empty()) {
-			frames.Back().hits.push_back(raycastHit);
+		Common::Queue<RaycastFrame> &frames = Frames();
+		if (!frames.empty()) {
+			frames.back().hits.push_back(raycastHit);
 		}
 	}
 }
@@ -67,7 +91,7 @@ void RaycastTool::Render(bool &toolActive) {
 	}
 
 	// Sets the default size of the window on first open.
-	ImGui::SetNextWindowSize(ImVec2(430, 450), ImGuiCond_FirstUseEver);
+	ImGui::SetNextWindowSize(ImVec2(430 * Tools::GetScale(), 450 * Tools::GetScale()), ImGuiCond_FirstUseEver);
 
 	// Begin the window. Early out if collapsed.
 	if (ImGui::Begin("Raycasts", &toolActive)) {
@@ -83,15 +107,16 @@ void RaycastTool::Render(bool &toolActive) {
 			}
 		}
 
-		if (!frames.Empty()) {
+		Common::Queue<RaycastFrame> &frames = Frames();
+		if (!frames.empty()) {
 			ImGui::Text("Raycasts This Frame:");
 			ImGui::Indent();
 
-			std::sort(frames.Back().hits.begin(), frames.Back().hits.end(), [](const RaycastHit &a, const RaycastHit &b) {
+			Common::sort(frames.back().hits.begin(), frames.back().hits.end(), [](const RaycastHit &a, const RaycastHit &b) {
 				return a.t < b.t;
 			});
 
-			for (RaycastHit &hit : frames.Back().hits) {
+			for (RaycastHit &hit : frames.back().hits) {
 				if (hit.actor != nullptr) {
 					ImGui::Text("%s (%s) - %f", hit.name.c_str(), hit.actor->GetTypeName(), hit.t);
 				} else {
@@ -107,3 +132,15 @@ void RaycastTool::Render(bool &toolActive) {
 }
 
 } // namespace GK3
+
+#else
+
+namespace GK3 {
+
+/*static*/ void RaycastTool::StartFrame() {}
+/*static*/ void RaycastTool::LogRaycastHit(const RaycastHit &) {}
+/*static*/ void RaycastTool::ResetState() {}
+
+} // namespace GK3
+
+#endif // USE_IMGUI
