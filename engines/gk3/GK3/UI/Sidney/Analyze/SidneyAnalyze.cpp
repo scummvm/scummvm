@@ -34,6 +34,8 @@
 #include "gk3/Engine/UI/UIButton.h"
 #include "gk3/Engine/UI/UIImage.h"
 
+namespace GK3 {
+
 void SidneyAnalyze::Init(Sidney* sidney, SidneyFiles* sidneyFiles, SidneyTranslate* sidneyTranslate)
 {
     mSidney = sidney;
@@ -451,3 +453,5 @@ void SidneyAnalyze::ShowAnalyzeMessage(const std::string& message, const Vector2
         mAnalyzePopup->ShowOneButton();
     }
 }
+
+} // namespace GK3

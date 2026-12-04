@@ -29,6 +29,8 @@
 
 #include "gk3/Engine/Primitives/Collisions.h"
 
+namespace GK3 {
+
 Mesh::~Mesh()
 {
     for(auto& submesh : mSubmeshes)
@@ -94,3 +96,5 @@ bool Mesh::Raycast(const Ray& ray, float& outRayT, int& outSubmeshIndex, Vector2
     // Either didn't hit AABB or did hit AABB, but failed triangle test.
     return outRayT < FLT_MAX;
 }
+
+} // namespace GK3

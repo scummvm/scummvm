@@ -38,6 +38,8 @@
 
 #include "gk3/Engine/IO/Ini/IniReader.h"
 
+namespace GK3 {
+
 class Config : public Asset
 {
     TYPEINFO_SUB(Config, Asset);
@@ -76,5 +78,7 @@ private:
     bool GetKeyValue(const std::string& key, IniKeyValue& outKeyValue);
     bool GetKeyValue(const std::string& sectionName, const std::string& key, IniKeyValue& outKeyValue);
 };
+
+} // namespace GK3
 
 #endif

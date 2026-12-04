@@ -32,6 +32,8 @@
 
 #include "Vector2.h"
 
+namespace GK3 {
+
 struct UIHexagram
 {
     Vector2 center;
@@ -53,5 +55,7 @@ protected:
 private:
 
 };
+
+} // namespace GK3
 
 #endif

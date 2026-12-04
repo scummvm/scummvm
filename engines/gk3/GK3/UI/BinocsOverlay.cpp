@@ -47,6 +47,8 @@
 #include "gk3/Engine/UI/UIUtil.h"
 #include "gk3/Engine/Rendering/Window.h"
 
+namespace GK3 {
+
 BinocsOverlay::BinocsOverlay() : Actor("BinocsOverlay", TransformType::RectTransform),
     mLayer("BinocsLayer")
 {
@@ -561,3 +563,5 @@ void BinocsOverlay::RefreshUIScaling()
         mZoomOutButton->GetRectTransform()->SetAnchoredPosition(zoomButtonPos - bottomToTopRight);
     }
 }
+
+} // namespace GK3

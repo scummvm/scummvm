@@ -27,6 +27,8 @@
 
 #include "gk3/Engine/UI/UIUtil.h"
 
+namespace GK3 {
+
 SceneTransitioner::SceneTransitioner() : Actor(TransformType::RectTransform)
 {
     // Draw scene transitioner above the normal scene.
@@ -42,3 +44,5 @@ void SceneTransitioner::Hide()
 {
     SetActive(false);
 }
+
+} // namespace GK3

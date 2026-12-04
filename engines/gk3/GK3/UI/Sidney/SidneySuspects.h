@@ -35,6 +35,8 @@
 #include "gk3/GK3/UI/Sidney/Components/SidneyMenuBar.h"
 #include "gk3/GK3/UI/Sidney/Components/SidneyPopup.h"
 
+namespace GK3 {
+
 class Actor;
 class SidneyFiles;
 struct SidneyFile;
@@ -194,5 +196,7 @@ private:
 
     void OnLinkedEvidenceSelected(int index);
 };
+
+} // namespace GK3
 
 #endif

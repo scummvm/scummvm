@@ -30,6 +30,8 @@
 #include "gk3/Engine/Reports/ReportManager.h"
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 LayerManager gLayerManager;
 
 LayerManager::LayerManager() :
@@ -142,3 +144,5 @@ void LayerManager::DumpLayerStack()
     // Log to dump stream.
     gReportManager.Log("Dump", ss.str());
 }
+
+} // namespace GK3

@@ -36,6 +36,8 @@
 #include "gk3/GK3/Scene/SceneManager.h"
 #include "gk3/GK3/Actors/Walker.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(GasPlayer, Component, 9)
 {
 
@@ -478,3 +480,5 @@ void GasPlayer::ClearFlag(bool forTalk)
 {
     gGameProgress.ClearFlag(forTalk ? mTalkInterruptConfig.clearFlag : mInterruptConfig.clearFlag);
 }
+
+} // namespace GK3

@@ -35,6 +35,8 @@
 #include "gk3/Engine/Rendering/Color32.h"
 #include "gk3/Engine/Rendering/Material.h"
 
+namespace GK3 {
+
 class Audio;
 class Texture;
 
@@ -129,5 +131,7 @@ private:
     void ShowTooltip();
     void HideTooltip();
 };
+
+} // namespace GK3
 
 #endif

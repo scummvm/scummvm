@@ -37,6 +37,8 @@
 #include "gk3/Engine/UI/UIButton.h"
 #include "gk3/Engine/UI/UIUtil.h"
 
+namespace GK3 {
+
 InventoryInspectScreen::InventoryInspectScreen() : Actor("InventoryInspectScreen", TransformType::RectTransform),
     mLayer("CloseUpLayer")
 {
@@ -564,3 +566,5 @@ void InventoryInspectScreen::InitLSR()
         mLSRButtons[2]->SetEnabled(false);
     }
 }
+
+} // namespace GK3

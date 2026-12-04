@@ -31,6 +31,8 @@
 
 //#define SHEEP_DEBUG
 
+namespace GK3 {
+
 void SheepStack::PushInt(int val)
 {
     mStackSize++;
@@ -151,3 +153,5 @@ void SheepStack::OnPersist(PersistState& ps)
         }
     }
 }
+
+} // namespace GK3

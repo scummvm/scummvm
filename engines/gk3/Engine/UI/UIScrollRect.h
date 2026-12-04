@@ -35,6 +35,8 @@
 
 #include "gk3/Engine/ObjectModel/RectTransform.h"
 
+namespace GK3 {
+
 class UISlider;
 
 class UIScrollRect : public Actor
@@ -83,5 +85,7 @@ private:
     void OnDownButtonPressed();
     void OnSliderValueChanged(float value);
 };
+
+} // namespace GK3
 
 #endif

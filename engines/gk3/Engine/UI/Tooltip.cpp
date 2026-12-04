@@ -38,6 +38,8 @@
 #include "gk3/Engine/UI/UIUtil.h"
 #include "gk3/Engine/Rendering/Window.h"
 
+namespace GK3 {
+
 Tooltip* Tooltip::Get()
 {
     //TODO: We could support different types of tooltips by passing in the asset name here.
@@ -224,3 +226,5 @@ void Tooltip::OnUpdate(float deltaTime)
         }
     }
 }
+
+} // namespace GK3

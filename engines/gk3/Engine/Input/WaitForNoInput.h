@@ -39,6 +39,8 @@
 
 #include "gk3/Engine/Input/InputManager.h"
 
+namespace GK3 {
+
 class WaitForNoInput
 {
 public:
@@ -92,5 +94,7 @@ private:
         return mWaitingForNoInput;
     }
 };
+
+} // namespace GK3
 
 #endif

@@ -38,6 +38,8 @@
 
 #include <vector>
 
+namespace GK3 {
+
 extern const char* gAttributeNames[];
 
 struct VertexAttribute
@@ -109,5 +111,7 @@ struct VertexDefinition
     // For packed data, the vertex count is required to properly calculate this.
     int CalculateAttributeOffset(int index, int vertexCount = 0) const;
 };
+
+} // namespace GK3
 
 #endif

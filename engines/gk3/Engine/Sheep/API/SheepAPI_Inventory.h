@@ -30,6 +30,8 @@
 
 #include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
+namespace GK3 {
+
 shpvoid CombineInvItems(const std::string& firstItemName, const std::string& secondItemName, const std::string& combinedItemName);
 shpvoid SetInvItemStatus(const std::string& itemName, const std::string& status);
 
@@ -50,5 +52,7 @@ shpvoid InventoryInspect(const std::string& itemName);
 shpvoid InventoryUninspect();
 
 int IsTopLayerInventory();
+
+} // namespace GK3
 
 #endif

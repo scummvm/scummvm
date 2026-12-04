@@ -28,6 +28,8 @@
 #include "gk3/Engine/Rendering/Mesh.h"
 #include "gk3/Engine/UI/Shapes/UILines.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(UIHexagrams, UIShapes<UIHexagram>, 34)
 {
 
@@ -166,3 +168,5 @@ void UIHexagrams::GenerateMesh(const std::vector<UIHexagram>& shapes, Mesh* mesh
     submesh->SetRenderMode(RenderMode::Lines);
     #endif
 }
+
+} // namespace GK3

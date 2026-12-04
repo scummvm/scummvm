@@ -36,6 +36,8 @@
 #include "gk3/Engine/UI/UIScrollbar.h"
 #include "gk3/Engine/UI/UIUtil.h"
 
+namespace GK3 {
+
 UIDropdown::UIDropdown(const std::string& name, Actor* parent) : Actor(name, TransformType::RectTransform)
 {
     GetTransform()->SetParent(parent->GetTransform());
@@ -431,3 +433,5 @@ void UIDropdown::OnScrollbarValueChanged(float value)
         RefreshChoicesUI();
     }
 }
+
+} // namespace GK3

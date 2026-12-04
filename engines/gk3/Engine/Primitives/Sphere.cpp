@@ -25,6 +25,8 @@
 
 #include "gk3/Engine/Primitives/Sphere.h"
 
+namespace GK3 {
+
 Sphere::Sphere(const Vector3& center, float radius) :
     center(center),
     radius(radius)
@@ -43,3 +45,5 @@ Vector3 Sphere::GetClosestSurfacePoint(const Vector3& point) const
 {
     return center + ((point - center).Normalize() * radius);
 }
+
+} // namespace GK3

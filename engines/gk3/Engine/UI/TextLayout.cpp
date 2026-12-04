@@ -29,6 +29,8 @@
 #include "gk3/Engine/Util/StringUtil.h"
 #include "gk3/Engine/Util/TextEncoding/TextEncode.h"
 
+namespace GK3 {
+
 TextLayout::CharInfo& TextLayout::CharInfo::operator=(const TextLayout::CharInfo& other)
 {
     glyph = other.glyph;
@@ -334,3 +336,5 @@ switch(mVerticalAlignment)
 //float desiredHeight = (mFontSizePt / 72.0f) * 96.0f;
 //float desiredWidth = (desiredPixelHeight / glyph.height) * glyph.width;
 */
+
+} // namespace GK3

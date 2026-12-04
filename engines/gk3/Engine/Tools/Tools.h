@@ -32,6 +32,7 @@
 #ifndef GK3_ENGINE_TOOLS_TOOLS_H
 #define GK3_ENGINE_TOOLS_TOOLS_H
 
+namespace GK3 {
 
 union SDL_Event;
 
@@ -52,5 +53,7 @@ namespace Tools
 
     void ShowSettings();
 }
+
+} // namespace GK3
 
 #endif

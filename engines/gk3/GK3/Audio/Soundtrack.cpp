@@ -34,6 +34,8 @@
 #include "gk3/GK3/Scene/SceneManager.h"
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 int WaitNode::Execute(Soundtrack* soundtrack, SoundtrackNodeResults& outResults)
 {
     // Since a wait node does not actually have any audio, clear the provided sound handle to reflect this.
@@ -320,3 +322,5 @@ SoundNode* Soundtrack::ParseSoundNodeFromSection(IniSection& section)
     }
     return node;
 }
+
+} // namespace GK3

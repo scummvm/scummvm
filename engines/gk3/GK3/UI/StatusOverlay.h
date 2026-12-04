@@ -30,6 +30,8 @@
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 
+namespace GK3 {
+
 class UILabel;
 
 class StatusOverlay : public Actor
@@ -56,5 +58,7 @@ private:
     // It counts down in update and causes the text to fade out.
     float mShowTimer = kShowTime;
 };
+
+} // namespace GK3
 
 #endif

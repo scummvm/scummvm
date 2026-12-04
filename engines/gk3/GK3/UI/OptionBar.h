@@ -36,6 +36,8 @@
 
 #include "gk3/Engine/IO/Ini/IniReader.h"
 
+namespace GK3 {
+
 class RectTransform;
 class UIButton;
 class UIDropdown;
@@ -145,5 +147,7 @@ private:
 
     void OnGameOptionsButtonPressed(UIButton* button);
 };
+
+} // namespace GK3
 
 #endif

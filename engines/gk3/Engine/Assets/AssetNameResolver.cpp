@@ -27,6 +27,8 @@
 
 #include "gk3/Engine/Platform/FileSystem.h"
 
+namespace GK3 {
+
 bool AssetNameResolver::HasValidExtension(const std::string& assetName) const
 {
     // If an override function is provided, use that.
@@ -61,3 +63,5 @@ const std::vector<std::string>& AssetNameResolver::GetTypeExtensions(TypeId type
     // This *can* create new empty entries if nothing existed previously. But probably OK, not going to lose much memory here.
     return mExpectedAssetExtensionsByType[typeId][assetCacheId];
 }
+
+} // namespace GK3

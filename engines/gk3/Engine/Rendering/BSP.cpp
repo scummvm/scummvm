@@ -43,6 +43,8 @@
 #include "Vector2.h"
 #include "Vector3.h"
 
+namespace GK3 {
+
 void BSPSurface::Activate(const Material& material)
 {
     // Activate texture to use for diffuse color.
@@ -958,3 +960,5 @@ void BSP::RenderPolygon(BSPPolygon& polygon, bool translucent)
     ++renderedPolygonCount;
 }
 #endif
+
+} // namespace GK3

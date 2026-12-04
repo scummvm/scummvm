@@ -40,6 +40,8 @@
 
 #define ERR_CHECK(x) if((x) != 0) { Logf("OpenGL Error: %s", SDL_GetError()); }
 
+namespace GK3 {
+
 namespace GLState
 {
     // A #version string that's added to the top of shader source files before compiling.
@@ -968,3 +970,5 @@ void GAPI_OpenGL::Draw(Primitive primitive, BufferHandle vertexBuffer, BufferHan
     // Draw "count" indices at offset.
     glDrawElements(PrimitiveToDrawMode(primitive), indexCount, GL_UNSIGNED_SHORT, BUFFER_OFFSET(indexOffset * sizeof(GLushort)));
 }
+
+} // namespace GK3

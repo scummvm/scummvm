@@ -32,6 +32,8 @@
 
 #include "gk3/Engine/Input/WaitForNoInput.h"
 
+namespace GK3 {
+
 class UICanvas;
 class UIImage;
 
@@ -57,5 +59,7 @@ private:
 
     void RefreshUIScaling();
 };
+
+} // namespace GK3
 
 #endif

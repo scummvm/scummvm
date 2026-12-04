@@ -29,6 +29,8 @@
 #include "gk3/GK3/UI/GK3UI.h"
 #include "gk3/GK3/UI/Sidney/Sidney.h"
 
+namespace GK3 {
+
 using namespace std;
 
 shpvoid ForceQuitGame()
@@ -122,3 +124,5 @@ shpvoid FinishedScreen()
     return 0;
 }
 RegFunc0(FinishedScreen, void, IMMEDIATE, REL_FUNC);
+
+} // namespace GK3

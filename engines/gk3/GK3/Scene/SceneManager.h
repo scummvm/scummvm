@@ -34,6 +34,8 @@
 
 #include "gk3/GK3/Scene/Scene.h"
 
+namespace GK3 {
+
 class Actor;
 
 class SceneManager
@@ -85,5 +87,7 @@ private:
 };
 
 extern SceneManager gSceneManager;
+
+} // namespace GK3
 
 #endif

@@ -43,6 +43,8 @@
 
 #include <vector>
 
+namespace GK3 {
+
 class Texture;
 
 class Sequence : public Asset
@@ -61,5 +63,7 @@ private:
     int mFramesPerSecond = 15;
     std::vector<Texture*> mTextures;
 };
+
+} // namespace GK3
 
 #endif

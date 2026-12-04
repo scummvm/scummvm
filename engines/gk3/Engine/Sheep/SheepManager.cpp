@@ -30,6 +30,8 @@
 #include "gk3/Engine/Reports/ReportManager.h"
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 SheepManager gSheepManager;
 
 void SheepManager::Init()
@@ -146,3 +148,5 @@ void SheepManager::OnPersist(PersistState& ps)
         mVirtualMachine.OnPersist(ps);
     }
 }
+
+} // namespace GK3

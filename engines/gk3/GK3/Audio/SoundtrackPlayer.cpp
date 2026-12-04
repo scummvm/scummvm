@@ -31,6 +31,8 @@
 #include "gk3/Engine/Persistence/PersistState.h"
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 PlayingSoundtrack::PlayingSoundtrack(Soundtrack* soundtrack, bool nonLooping) :
     mSoundtrack(soundtrack),
     mNonLooping(nonLooping)
@@ -311,3 +313,5 @@ void SoundtrackPlayer::OnUpdate(float deltaTime)
         }
     }
 }
+
+} // namespace GK3

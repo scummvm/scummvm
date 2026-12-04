@@ -32,6 +32,8 @@
 #include "gk3/Engine/Util/StringUtil.h"
 #include "gk3/Engine/Rendering/Texture.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(Sequence, Asset, GENERATE_TYPE_ID)
 {
     TYPEINFO_VAR(Sequence, VariableType::Int, mFramesPerSecond);
@@ -61,3 +63,5 @@ void Sequence::Load(AssetData& data)
         }
     }
 }
+
+} // namespace GK3

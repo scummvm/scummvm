@@ -39,6 +39,8 @@
 #include "gk3/Engine/Audio/AudioManager.h"
 #include "Vector3.h"
 
+namespace GK3 {
+
 class GKObject;
 struct IniSection;
 
@@ -156,5 +158,7 @@ private:
 
     SoundNode* ParseSoundNodeFromSection(IniSection& section);
 };
+
+} // namespace GK3
 
 #endif

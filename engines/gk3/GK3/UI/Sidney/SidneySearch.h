@@ -37,6 +37,8 @@
 #include "gk3/Engine/Util/StringUtil.h"
 #include "Vector2.h"
 
+namespace GK3 {
+
 class Actor;
 class Font;
 class PersistState;
@@ -191,5 +193,7 @@ private:
     void OnBackButtonPressed();
     void OnForwardButtonPressed();
 };
+
+} // namespace GK3
 
 #endif

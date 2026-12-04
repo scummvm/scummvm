@@ -43,6 +43,8 @@
 #include "Vector2.h"
 #include "Vector3.h"
 
+namespace GK3 {
+
 class BSPActor;
 class BSPLightmap;
 class Texture;
@@ -267,5 +269,7 @@ private:
     void RenderPolygon(BSPPolygon& polygon, bool translucent);
     #endif
 };
+
+} // namespace GK3
 
 #endif

@@ -30,6 +30,8 @@
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 
+namespace GK3 {
+
 class UIImage;
 
 class SceneTransitioner : public Actor
@@ -43,5 +45,7 @@ public:
 private:
     UIImage* mOverlay = nullptr;
 };
+
+} // namespace GK3
 
 #endif

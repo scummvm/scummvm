@@ -37,6 +37,8 @@
 #include <climits> // INT_MAX
 #include <vector>
 
+namespace GK3 {
+
 class RectTransform;
 class UIWidget;
 
@@ -102,5 +104,7 @@ private:
 
     void RefreshScale();
 };
+
+} // namespace GK3
 
 #endif

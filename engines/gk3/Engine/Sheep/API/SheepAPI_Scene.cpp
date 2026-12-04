@@ -39,6 +39,8 @@
 #include "gk3/Engine/Util/StringUtil.h"
 #include "gk3/GK3/Actors/WalkerBoundary.h"
 
+namespace GK3 {
+
 using namespace std;
 
 shpvoid CallSceneFunction(const std::string& parameter)
@@ -453,3 +455,5 @@ RegFunc2(WalkToSeeModel, void, string, string, WAITABLE, REL_FUNC);
 
 //WalkToXZ
 */
+
+} // namespace GK3

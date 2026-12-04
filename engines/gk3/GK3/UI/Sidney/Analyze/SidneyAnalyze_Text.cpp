@@ -39,6 +39,8 @@
 #include "gk3/Engine/UI/UINineSlice.h"
 #include "gk3/Engine/UI/UIUtil.h"
 
+namespace GK3 {
+
 void SidneyAnalyze::AnalyzeText_Init()
 {
     // Create window for analyzing text.
@@ -162,3 +164,5 @@ void SidneyAnalyze::AnalyzeText_OnAnagramParserPressed()
         gActionManager.ExecuteSheepAction("wait StartDialogue(\"02O3H2Z951\", 1)");
     }
 }
+
+} // namespace GK3

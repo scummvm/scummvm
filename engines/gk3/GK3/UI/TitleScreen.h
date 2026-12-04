@@ -30,6 +30,8 @@
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 
+namespace GK3 {
+
 class UICanvas;
 class UIButton;
 class UIImage;
@@ -60,5 +62,7 @@ private:
 
     void RefreshUIScaling();
 };
+
+} // namespace GK3
 
 #endif

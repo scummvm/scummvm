@@ -30,6 +30,8 @@
 #include "gk3/Engine/Util/Log.h"
 #include "ThreadPool.h"
 
+namespace GK3 {
+
 // Loader uses a single background thread, for now.
 ThreadedTaskQueue Loader::sLoadingTasks(1);
 
@@ -102,3 +104,5 @@ void Loader::OnLoadingFinished()
         callback();
     }
 }
+
+} // namespace GK3

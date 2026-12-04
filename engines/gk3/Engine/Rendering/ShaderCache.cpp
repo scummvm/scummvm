@@ -28,6 +28,8 @@
 #include "gk3/Engine/Assets/AssetCache.h"
 #include "gk3/Engine/Rendering/Shader.h"
 
+namespace GK3 {
+
 Shader* ShaderCache::GetShader(const std::string& id)
 {
     // Attempt to return a cached shader.
@@ -83,3 +85,5 @@ Shader* ShaderCache::LoadShader(const std::string& idToUse, const std::string& s
     AssetCache<Shader>::Get()->SetAsset(idToUse, shader);
     return shader;
 }
+
+} // namespace GK3

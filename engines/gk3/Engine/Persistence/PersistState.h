@@ -43,6 +43,8 @@
 #include "BinaryWriter.h"
 #include "gk3/Engine/Util/StringUtil.h" // for string maps
 
+namespace GK3 {
+
 class IniReader;
 class IniWriter;
 
@@ -383,5 +385,7 @@ inline void PersistState::Xfer(const char* name, T*& asset)
         }
     }
 }
+
+} // namespace GK3
 
 #endif

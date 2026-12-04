@@ -29,6 +29,8 @@
 #include "gk3/Engine/Primitives/RectUtil.h"
 #include "gk3/Engine/Rendering/Window.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(RectTransform, Transform, 3)
 {
     TYPEINFO_VAR(RectTransform, VariableType::Vector2, mAnchorMin);
@@ -345,3 +347,5 @@ void RectTransform::OnUpdate(float deltaTime)
         Debug::DrawScreenRect(screenRect, Color32::Cyan);
     }
 }
+
+} // namespace GK3

@@ -35,6 +35,8 @@
 #include "gk3/Engine/Sheep/Compiler/SheepScriptBuilder.h"
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(SheepScript, Asset, GENERATE_TYPE_ID)
 {
 
@@ -928,3 +930,5 @@ void SheepScript::Decompile(const std::string& filePath)
         WriteOut(out, "}", indentLevel);
     }
 }
+
+} // namespace GK3

@@ -39,6 +39,8 @@
 
 #include "Vector2.h"
 
+namespace GK3 {
+
 class SidneyButton;
 class UILabel;
 
@@ -79,5 +81,7 @@ private:
     // A callback to fire when the fake typing is done.
     std::function<void()> mDoneCallback = nullptr;
 };
+
+} // namespace GK3
 
 #endif

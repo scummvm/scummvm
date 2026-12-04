@@ -33,6 +33,8 @@
 
 #include "gk3/Engine/Video/VideoPlayer.h"
 
+namespace GK3 {
+
 class BinocsOverlay;
 class CaptionsOverlay;
 class ConfirmPopup;
@@ -138,5 +140,7 @@ private:
 };
 
 extern GK3UI gGK3UI;
+
+} // namespace GK3
 
 #endif

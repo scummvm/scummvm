@@ -40,6 +40,8 @@
 #include "gk3/Engine/UI/UINineSlice.h"
 #include "gk3/Engine/UI/UIUtil.h"
 
+namespace GK3 {
+
 SidneyFakeInputPopup::SidneyFakeInputPopup(Actor* parent, const std::string& name) : Actor(name, TransformType::RectTransform)
 {
     // Make a child of the passed in parent.
@@ -188,3 +190,5 @@ void SidneyFakeInputPopup::OnUpdate(float deltaTime)
         }
     }
 }
+
+} // namespace GK3

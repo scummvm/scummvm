@@ -38,6 +38,8 @@
 
 #include "gk3/GK3/Layers/Layer.h"
 
+namespace GK3 {
+
 class LayerManager
 {
 public:
@@ -73,5 +75,7 @@ private:
 };
 
 extern LayerManager gLayerManager;
+
+} // namespace GK3
 
 #endif

@@ -35,6 +35,8 @@
 #include "BinaryWriter.h"
 #include "gk3/Engine/Util/Log.h"
 
+namespace GK3 {
+
 using namespace PNG;
 
 namespace
@@ -309,3 +311,5 @@ CodecResult PNG::Decode(BinaryReader& reader, ImageData& result)
     png_destroy_read_struct(&pngRead, &pngInfo, nullptr);
     return CodecResult::Success;
 }
+
+} // namespace GK3

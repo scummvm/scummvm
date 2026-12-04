@@ -37,6 +37,8 @@
 #include "gk3/GK3/UI/GK3UI.h"
 #include "gk3/GK3/Scene/Scene.h"
 
+namespace GK3 {
+
 namespace VideoHelper
 {
     inline void PlayVideoWithCaptions(const std::string& videoName, bool fullscreen, bool autoclose, const std::function<void()>& callback)
@@ -87,5 +89,7 @@ namespace VideoHelper
         PlayVideoWithCaptions(videoName, true, true, callback);
     }
 }
+
+} // namespace GK3
 
 #endif

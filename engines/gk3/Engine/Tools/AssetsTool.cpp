@@ -51,6 +51,8 @@
 #include "gk3/Engine/Rendering/Texture.h"
 #include "gk3/GK3/Animation/VertexAnimation.h"
 
+namespace GK3 {
+
 void AssetsTool::Render(bool& toolActive)
 {
     if(!toolActive) { return; }
@@ -203,3 +205,5 @@ void AssetsTool::AddAssetList(const std::string& id)
     // No longer working on this asset type.
     ImGui::PopID();
 }
+
+} // namespace GK3

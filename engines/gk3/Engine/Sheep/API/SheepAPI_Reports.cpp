@@ -31,6 +31,8 @@
 #include "gk3/Engine/Reports/ReportManager.h"
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 using namespace std;
 
 // TRACING
@@ -345,3 +347,5 @@ shpvoid SetStreamFileTruncate(const std::string& streamName, int truncate)
     return 0;
 }
 RegFunc2(SetStreamFileTruncate, void, string, int, IMMEDIATE, DEV_FUNC);
+
+} // namespace GK3

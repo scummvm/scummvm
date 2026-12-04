@@ -30,6 +30,8 @@
 
 #include "Vector3.h"
 
+namespace GK3 {
+
 class Triangle
 {
 public:
@@ -63,5 +65,7 @@ public:
     Vector3 p1;
     Vector3 p2;
 };
+
+} // namespace GK3
 
 #endif

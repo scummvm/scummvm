@@ -44,6 +44,8 @@
 #define DEBUG_SUBMESH_OUTPUT
 #endif
 
+namespace GK3 {
+
 TYPEINFO_INIT(Model, Asset, GENERATE_TYPE_ID)
 {
     TYPEINFO_VAR(Model, VariableType::Bool, mBillboard);
@@ -517,3 +519,5 @@ void Model::ParseFromData(uint8_t* data, uint32_t dataLength)
     }
     */
 }
+
+} // namespace GK3

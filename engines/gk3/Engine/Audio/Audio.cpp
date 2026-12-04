@@ -31,6 +31,8 @@
 #include "BinaryReader.h"
 #include "gk3/Engine/Reports/ReportManager.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(Audio, Asset, GENERATE_TYPE_ID)
 {
 
@@ -144,3 +146,5 @@ void Audio::Load(AssetData& data)
 
     mDuration = static_cast<float>(dataChunkSize) / static_cast<float>(byteRate);
 }
+
+} // namespace GK3

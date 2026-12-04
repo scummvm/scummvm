@@ -52,6 +52,9 @@
 #include "gk3/Engine/UI/UICanvas.h"
 
 /*static*/ void GameCamera::SetCameraGlideEnabled(bool enabled)
+
+namespace GK3 {
+
 {
     gSaveManager.GetPrefs()->Set(PREFS_ENGINE, PREF_CAMERA_GLIDE, enabled);
 }
@@ -890,3 +893,5 @@ Vector3 GameCamera::ResolveCollisions(const Vector3& startPosition, const Vector
     // Return whatever our final position was!
     return currentPosition;
 }
+
+} // namespace GK3

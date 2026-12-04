@@ -40,6 +40,8 @@
 #include "gk3/Engine/Sheep/Compiler/sheep.tab.h"
 #include "location.hh"
 
+namespace GK3 {
+
 class SheepScanner : public yyFlexLexer
 {
 public:
@@ -55,5 +57,7 @@ private:
     Sheep::Parser::semantic_type *yylval = nullptr;
     Sheep::Parser::location_type loc;
 };
+
+} // namespace GK3
 
 #endif

@@ -41,6 +41,8 @@
 #include "gk3/Engine/UI/UIUtil.h"
 #include "gk3/Engine/Rendering/Window.h"
 
+namespace GK3 {
+
 bool GPSOverlay::sShowing = false;
 
 GPSOverlay::GPSOverlay() : Actor("GPSOverlay", TransformType::RectTransform)
@@ -530,3 +532,5 @@ void GPSOverlay::RefreshLayout()
     // Apply the desired layout.
     ApplyLayout(layoutIndex);
 }
+
+} // namespace GK3

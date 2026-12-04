@@ -31,6 +31,8 @@
 #include "gk3/GK3/Scene/SceneManager.h"
 #include "gk3/GK3/Actors/Walker.h"
 
+namespace GK3 {
+
 DemonFight::DemonFight() : Actor("DemonFightHelper")
 {
     // In this scene, Gabe can't walk freely.
@@ -101,3 +103,5 @@ void DemonFight::OnLateUpdate(float deltaTime)
         }
     }
 }
+
+} // namespace GK3

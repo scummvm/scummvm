@@ -31,6 +31,8 @@
 #include "gk3/Engine/GEngine.h"
 #include "gk3/Engine/Reports/ReportManager.h"
 
+namespace GK3 {
+
 PlayingSoundHandle::PlayingSoundHandle(FMOD::Channel* channel, FMOD::Sound* sound) :
     channel(channel),
     sound(sound)
@@ -106,3 +108,5 @@ void PlayingSoundHandle::SetPosition(const Vector3& position)
         channel->set3DAttributes((const FMOD_VECTOR*)&position, nullptr);
     }
 }
+
+} // namespace GK3

@@ -37,6 +37,8 @@
 #include "gk3/Engine/Reports/ReportManager.h"
 #include "ThreadUtil.h"
 
+namespace GK3 {
+
 namespace
 {
     int CalculateBmpRowSize(uint16_t bitsPerPixel, uint32_t width)
@@ -1293,3 +1295,5 @@ void Texture::CreatePixelsFromPaletteData()
         }
     }
 }
+
+} // namespace GK3

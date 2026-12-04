@@ -36,6 +36,8 @@
 #include "Profiler.h" // For Stopwatch
 #include "Vector3.h"
 
+namespace GK3 {
+
 class MeshRenderer;
 class VertexAnimation;
 
@@ -108,5 +110,7 @@ private:
     void TakeSample(VertexAnimation* animation, int frame);
     void TakeSample(VertexAnimation* animation, float time);
 };
+
+} // namespace GK3
 
 #endif

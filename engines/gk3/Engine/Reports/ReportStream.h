@@ -43,6 +43,8 @@
 #include "gk3/Engine/Util/EnumClassFlags.h"
 #include "StreamManager.h"
 
+namespace GK3 {
+
 // Action to take when a report is logged.
 enum class ReportAction
 {
@@ -148,5 +150,7 @@ private:
 
     std::string BuildOutputString(const std::string& content) const;
 };
+
+} // namespace GK3
 
 #endif

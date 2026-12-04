@@ -38,6 +38,8 @@
 #include "gk3/Engine/Tools/RaycastTool.h"
 #include "gk3/Engine/Tools/SettingsTool.h"
 
+namespace GK3 {
+
 namespace
 {
     // Have tools been initialized?
@@ -182,3 +184,4 @@ void Tools::ShowSettings()
     mainMenu.settingsToolActive = true;
 }
 
+} // namespace GK3

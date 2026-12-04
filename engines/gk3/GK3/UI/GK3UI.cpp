@@ -46,6 +46,8 @@
 #include "gk3/GK3/UI/TitleScreen.h"
 #include "gk3/Engine/Video/VideoPlayer.h"
 
+namespace GK3 {
+
 GK3UI gGK3UI;
 
 namespace
@@ -490,3 +492,5 @@ void GK3UI::HideAllScreens()
         }
     }
 }
+
+} // namespace GK3

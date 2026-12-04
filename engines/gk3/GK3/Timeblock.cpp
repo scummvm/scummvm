@@ -33,6 +33,8 @@
 #include "gk3/Engine/Persistence/PersistState.h"
 #endif
 
+namespace GK3 {
+
 Timeblock::Timeblock(int day, int hour) : mDay(day), mHour(hour)
 {
     if(mDay < 1) { mDay = 1; }
@@ -275,3 +277,5 @@ void Timeblock::OnPersist(PersistState& ps)
         }
     }
 }
+
+} // namespace GK3

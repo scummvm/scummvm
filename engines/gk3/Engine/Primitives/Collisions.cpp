@@ -39,6 +39,8 @@
 #include "Vector2.h"
 #include "Vector3.h"
 
+namespace GK3 {
+
 bool Intersect::TestSphereSphere(const Sphere& s1, const Sphere& s2)
 {
     // Get squared distance between centers of spheres.
@@ -647,3 +649,5 @@ bool Collide::SphereTriangle(const Sphere& sphere, const Triangle& triangle, con
     // Return whether a collision occurred.
     return collided;
 }
+
+} // namespace GK3

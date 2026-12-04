@@ -40,6 +40,8 @@
 #include "Vector2.h"
 #include "Vector3.h"
 
+namespace GK3 {
+
 class BSP;
 class GameCamera;
 class SheepScript;
@@ -193,5 +195,7 @@ private:
 
     void RefreshUIScaling();
 };
+
+} // namespace GK3
 
 #endif

@@ -35,6 +35,8 @@
 
 #include "gk3/Engine/Sheep/Machine/SheepStack.h"
 
+namespace GK3 {
+
 class SheepVM;
 struct SheepInstance;
 
@@ -105,5 +107,7 @@ struct SheepThread
     // debug info?
     // is preloading only?
 };
+
+} // namespace GK3
 
 #endif

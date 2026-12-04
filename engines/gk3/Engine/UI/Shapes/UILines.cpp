@@ -28,6 +28,8 @@
 #include "gk3/Engine/ObjectModel/Actor.h"
 #include "gk3/Engine/Rendering/Mesh.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(UILines, UIShapes<LineSegment>, 22)
 {
 
@@ -143,3 +145,5 @@ void UILines::GenerateMesh(const std::vector<LineSegment>& shapes, Mesh* mesh)
     submesh->SetRenderMode(RenderMode::Lines);
     #endif
 }
+
+} // namespace GK3

@@ -28,6 +28,8 @@
 #include "gk3/GK3/Animation/Animation.h"
 #include "gk3/GK3/Animation/AnimationNodes.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(Animator, Component, 8)
 {
 
@@ -279,3 +281,5 @@ void AnimationState::Stop()
     // Done if stopped.
     done = true;
 }
+
+} // namespace GK3

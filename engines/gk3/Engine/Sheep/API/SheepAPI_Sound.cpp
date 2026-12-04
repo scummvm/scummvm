@@ -33,6 +33,8 @@
 #include "gk3/GK3/Audio/SoundtrackPlayer.h"
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 using namespace std;
 
 shpvoid EnableSound(const std::string& soundType)
@@ -219,3 +221,5 @@ shpvoid StopAllSoundTracks()
     return 0;
 }
 RegFunc0(StopAllSoundTracks, void, IMMEDIATE, REL_FUNC);
+
+} // namespace GK3

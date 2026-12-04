@@ -31,6 +31,8 @@
 
 #include <SDL.h>
 
+namespace GK3 {
+
 namespace Clipboard
 {
     inline void SetClipboardText(const char* text)
@@ -45,5 +47,7 @@ namespace Clipboard
         return SDL_GetClipboardText();
     }
 }
+
+} // namespace GK3
 
 #endif

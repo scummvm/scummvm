@@ -31,6 +31,8 @@
 
 #include <string>
 
+namespace GK3 {
+
 class PersistState;
 
 namespace GameTimers
@@ -40,5 +42,7 @@ namespace GameTimers
 
     void OnPersist(PersistState& ps);
 }
+
+} // namespace GK3
 
 #endif

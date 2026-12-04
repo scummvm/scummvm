@@ -29,6 +29,8 @@
 #include "gk3/Engine/Rendering/Texture.h"
 #include "VideoState.h"
 
+namespace GK3 {
+
 UIVideoImage::UIVideoImage(Actor* owner) : UIImage(owner)
 {
 
@@ -145,3 +147,5 @@ void UIVideoImage::EndVideoPlayback()
         callback();
     }
 }
+
+} // namespace GK3

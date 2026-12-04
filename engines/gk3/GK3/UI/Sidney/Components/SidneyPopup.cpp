@@ -38,6 +38,8 @@
 #include "gk3/Engine/UI/UITextInput.h"
 #include "gk3/Engine/UI/UIUtil.h"
 
+namespace GK3 {
+
 SidneyPopup::SidneyPopup(Actor* parent) : Actor("Sidney Popup", TransformType::RectTransform)
 {
     // Create popup root, which covers whole screen and acts as an input blocker while the message is up.
@@ -393,3 +395,5 @@ void SidneyPopup::OnUpdate(float deltaTime)
         mTextInputSubmitCallback(mTextInput->GetText());
     }
 }
+
+} // namespace GK3

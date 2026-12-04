@@ -40,6 +40,8 @@
 
 #include "gk3/Engine/Util/Value.h"
 
+namespace GK3 {
+
 // Bare minimum data to uniquely identify a SysFunc signature in a SheepScript.
 // Called an Import b/c we are sort of "importing" the function for use in a SheepScript.
 struct SysFuncImport
@@ -217,5 +219,7 @@ std::function<void()> AddWait();
             AddSysFunc(#name, ret##_TYPE, { t1##_TYPE, t2##_TYPE, t3##_TYPE, t4##_TYPE, t5##_TYPE }, waitable, dev); \
         }                                                   			\
     } name##_instance
+
+} // namespace GK3
 
 #endif

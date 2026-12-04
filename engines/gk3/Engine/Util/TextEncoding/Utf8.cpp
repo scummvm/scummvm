@@ -31,6 +31,8 @@
 #include <Windows.h>
 #endif
 
+namespace GK3 {
+
 void Utf8::Enable()
 {
     #if defined(PLATFORM_WINDOWS)
@@ -158,3 +160,5 @@ void Utf8::PopBack(std::string& string)
     utf8::prior(it, string.begin());
     string.erase(it, string.end());
 }
+
+} // namespace GK3

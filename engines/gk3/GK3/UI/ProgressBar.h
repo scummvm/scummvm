@@ -32,6 +32,8 @@
 
 #include "gk3/GK3/Layers/LayerManager.h"
 
+namespace GK3 {
+
 class UICanvas;
 class UIImage;
 
@@ -81,5 +83,7 @@ private:
     float mFakeProgressDuration = 0.0f;
     float mFakeProgressTimer = 0.0f;
 };
+
+} // namespace GK3
 
 #endif

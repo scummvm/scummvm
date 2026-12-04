@@ -35,6 +35,8 @@
 
 #include "gk3/Engine/Rendering/Color32.h"
 
+namespace GK3 {
+
 class Texture;
 class UIImage;
 
@@ -100,5 +102,7 @@ private:
     UIImage* mBottomImage = nullptr;
     UIImage* mTopImage = nullptr;
 };
+
+} // namespace GK3
 
 #endif

@@ -30,6 +30,8 @@
 #include "gk3/Engine/ObjectModel/Actor.h"
 #include "gk3/Engine/Audio/AudioManager.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(AudioListener, Component, 4)
 {
 
@@ -45,3 +47,5 @@ void AudioListener::OnUpdate(float deltaTime)
     Transform* transform = GetOwner()->GetTransform();
     gAudioManager.UpdateListener(transform->GetPosition(), Vector3::Zero, transform->GetForward(), transform->GetUp());
 }
+
+} // namespace GK3

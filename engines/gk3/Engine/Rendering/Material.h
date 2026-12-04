@@ -35,6 +35,8 @@
 #include "gk3/Engine/Rendering/Color32.h"
 #include "Matrix4.h"
 
+namespace GK3 {
+
 class Shader;
 class Texture;
 
@@ -97,5 +99,7 @@ private:
     // If true, this material renders as translucent.
     bool mTranslucent = false;
 };
+
+} // namespace GK3
 
 #endif

@@ -32,6 +32,8 @@
 
 #include "gk3/GK3/Layers/LayerManager.h"
 
+namespace GK3 {
+
 class UIButton;
 
 class QuitPopup : public Actor
@@ -52,5 +54,7 @@ private:
     UIButton* mYesButton = nullptr;
     UIButton* mNoButton = nullptr;
 };
+
+} // namespace GK3
 
 #endif

@@ -33,6 +33,8 @@
 #include "gk3/Engine/Primitives/Collisions.h"
 #include "Queue.h"
 
+namespace GK3 {
+
 namespace
 {
     bool paused = false;
@@ -122,3 +124,5 @@ void RaycastTool::Render(bool& toolActive)
     // End window.
     ImGui::End();
 }
+
+} // namespace GK3

@@ -34,6 +34,8 @@
 #include "gk3/Engine/Rendering/ShaderCache.h"
 #include "gk3/GK3/Animation/VertexAnimator.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(GKProp, GKObject, 32)
 {
 
@@ -175,3 +177,5 @@ void GKProp::OnVertexAnimationStop()
 {
     mGasPlayer->Resume();
 }
+
+} // namespace GK3

@@ -30,6 +30,8 @@
 #include "gk3/GK3/Actions/ActionManager.h"
 #include "gk3/Engine/Persistence/PersistState.h"
 
+namespace GK3 {
+
 namespace
 {
     // Timers that tick down and execute a specific noun/verb combo action when done.
@@ -87,3 +89,5 @@ void GameTimers::OnPersist(PersistState& ps)
 {
     ps.Xfer(PERSIST_VAR(mGameTimers));
 }
+
+} // namespace GK3

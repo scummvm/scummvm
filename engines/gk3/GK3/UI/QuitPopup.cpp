@@ -35,6 +35,8 @@
 #include "gk3/Engine/UI/UIImage.h"
 #include "gk3/Engine/UI/UIUtil.h"
 
+namespace GK3 {
+
 QuitPopup::QuitPopup() : Actor("QuitPopup", TransformType::RectTransform),
     mLayer("ConfirmQuitLayer")
 {
@@ -109,3 +111,5 @@ void QuitPopup::OnUpdate(float deltaTime)
         mNoButton->AnimatePress();
     }
 }
+
+} // namespace GK3

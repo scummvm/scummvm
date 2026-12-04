@@ -35,6 +35,8 @@
 #include "gk3/Engine/Rendering/Texture.h"
 #include "Vector2.h"
 
+namespace GK3 {
+
 struct SDL_Cursor;
 class Texture;
 
@@ -91,5 +93,7 @@ private:
     void CreateCursorFrames(float scaleFactor);
     void FreeCursorFrames();
 };
+
+} // namespace GK3
 
 #endif

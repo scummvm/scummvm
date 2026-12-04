@@ -33,6 +33,8 @@
 
 #include "gk3/Engine/Audio/AudioManager.h"
 
+namespace GK3 {
+
 class Layer
 {
 public:
@@ -69,5 +71,7 @@ private:
     void Pushed();
     void Popped();
 };
+
+} // namespace GK3
 
 #endif

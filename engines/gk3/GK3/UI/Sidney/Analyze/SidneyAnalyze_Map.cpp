@@ -50,6 +50,8 @@
 #include "gk3/Engine/UI/Shapes/UIRectangles.h"
 #include "gk3/Engine/UI/UIUtil.h"
 
+namespace GK3 {
+
 namespace
 {
     // The distance from the mouse pointer to a point for that point to be considered "hovered."
@@ -1321,3 +1323,5 @@ void SidneyAnalyze::AnalyzeMap_FixOldSaveGames()
         mMap.zoomedOut.lockedPoints->Set(17, mMap.ToZoomedOutPoint(kTheSitePoint));
     }
 }
+
+} // namespace GK3

@@ -35,6 +35,8 @@
 #include "gk3/Engine/Platform/Platform.h"
 #include "StringTokenizer.h"
 
+namespace GK3 {
+
 enum FileType
 {
     FILETYPE_FILE = 1 << 0,
@@ -176,5 +178,7 @@ namespace File
 
     std::string ReadIntoString(const std::string& filePath);
 }
+
+} // namespace GK3
 
 #endif

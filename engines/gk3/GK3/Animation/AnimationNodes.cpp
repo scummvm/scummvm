@@ -44,6 +44,8 @@
 #include "gk3/GK3/Animation/VertexAnimation.h"
 #include "gk3/GK3/Animation/VertexAnimator.h"
 
+namespace GK3 {
+
 void VertexAnimNode::Play(AnimationState* animState)
 {
     // Make sure anim state and anim are valid - we need those.
@@ -573,3 +575,5 @@ void DialogueAnimNode::Sample(int frame)
 {
     Play(nullptr);
 }
+
+} // namespace GK3

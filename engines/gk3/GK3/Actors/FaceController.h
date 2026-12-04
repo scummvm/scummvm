@@ -35,6 +35,8 @@
 
 #include "Vector2.h"
 
+namespace GK3 {
+
 class Animation;
 struct CharacterConfig;
 class Texture;
@@ -147,5 +149,7 @@ private:
     void UpdateEyeOnFaceTexture(Texture* eyeTexture, Texture* downsampledTexture, const Vector2& offset, const Vector2& bias);
     void DownsampleEyeTexture(Texture* src, Texture* dst, const Vector2& offset);
 };
+
+} // namespace GK3
 
 #endif

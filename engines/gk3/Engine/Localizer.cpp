@@ -34,6 +34,8 @@
 #include "gk3/Engine/Util/StringUtil.h"
 #include "gk3/Engine/Assets/TextAsset.h"
 
+namespace GK3 {
+
 Localizer gLocalizer;
 
 namespace
@@ -127,3 +129,5 @@ std::string Localizer::GetText(const std::string& key) const
     // Return the key back if no localization exists.
     return key;
 }
+
+} // namespace GK3

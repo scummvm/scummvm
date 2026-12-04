@@ -25,6 +25,8 @@
 
 #include "gk3/Engine/Assets/TextAsset.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(TextAsset, Asset, GENERATE_TYPE_ID)
 {
 
@@ -41,3 +43,5 @@ void TextAsset::Load(AssetData& data)
     mText = data.bytes.release();
     mTextLength = data.length;
 }
+
+} // namespace GK3

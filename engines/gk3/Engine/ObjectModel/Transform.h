@@ -37,6 +37,8 @@
 #include "Quaternion.h"
 #include "Vector3.h"
 
+namespace GK3 {
+
 class Transform : public Component
 {
     TYPEINFO_SUB(Transform, Component);
@@ -132,5 +134,7 @@ private:
     mutable bool mLocalToWorldDirty = true;
     mutable bool mWorldToLocalDirty = true;
 };
+
+} // namespace GK3
 
 #endif

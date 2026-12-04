@@ -32,6 +32,8 @@
 #include <cstdint>
 #include <functional>
 
+namespace GK3 {
+
 namespace Timers
 {
     void Update(float deltaTime);
@@ -76,5 +78,7 @@ private:
     // The high resolution counter value when delta time was last calculated.
     uint64_t mLastCounter = 0L;
 };
+
+} // namespace GK3
 
 #endif

@@ -35,6 +35,8 @@
 #include "gk3/Engine/UI/Shapes/UIHexagrams.h"
 #include "gk3/Engine/UI/Shapes/UIRectangles.h"
 
+namespace GK3 {
+
 PersistState::PersistState(const char* filePath, PersistFormat format, PersistMode mode) :
     mFormat(format),
     mMode(mode)
@@ -558,3 +560,5 @@ void PersistState::Xfer(const char* name, std::string_set_ci& set)
         //TODO
     }
 }
+
+} // namespace GK3

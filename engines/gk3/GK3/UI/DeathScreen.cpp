@@ -38,6 +38,8 @@
 #include "gk3/Engine/UI/UIUtil.h"
 #include "gk3/Engine/Rendering/Window.h"
 
+namespace GK3 {
+
 DeathScreen::DeathScreen() : Actor("Death Screen", TransformType::RectTransform),
     mLayer("DeathLayer")
 {
@@ -165,3 +167,5 @@ void DeathScreen::RefreshUIScaling()
     mRetryButton->GetRectTransform()->SetAnchoredPosition(-80 - distBetweenButtons, buttonY);
     mQuitButton->GetRectTransform()->SetAnchoredPosition(80 + distBetweenButtons, buttonY);
 }
+
+} // namespace GK3

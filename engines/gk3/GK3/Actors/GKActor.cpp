@@ -47,6 +47,8 @@
 #include "gk3/GK3/Animation/VertexAnimator.h"
 #include "gk3/GK3/Actors/Walker.h"
 
+namespace GK3 {
+
 extern Mesh* quad;
 
 namespace
@@ -1002,3 +1004,5 @@ void GKActor::CheckUpdateActiveFidget(FidgetType changedType)
         }
     }
 }
+
+} // namespace GK3

@@ -25,6 +25,8 @@
 
 #include "gk3/Engine/Rendering/RenderTransforms.h"
 
+namespace GK3 {
+
 Matrix4 RenderTransforms::MakeLookAt(const Vector3& eye, const Vector3& lookAt, const Vector3& up)
 {
     // Using look-at point and eye position, calculate forward (view) direction.
@@ -242,3 +244,5 @@ Vector4 RenderTransforms::ScreenPointToNDCPoint(const Vector2& screenPoint, floa
     // Return NDC point.
     return Vector4(ndcX, ndcY, ndcZ, 1.0f);
 }
+
+} // namespace GK3

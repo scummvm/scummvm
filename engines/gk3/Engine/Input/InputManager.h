@@ -33,6 +33,8 @@
 
 #include "Vector2.h"
 
+namespace GK3 {
+
 class TextInput;
 
 class InputManager
@@ -178,5 +180,7 @@ inline bool InputManager::IsAnyMouseButtonPressed() const
         IsMouseButtonPressed(MouseButton::Right) ||
         IsMouseButtonPressed(MouseButton::Middle);
 }
+
+} // namespace GK3
 
 #endif

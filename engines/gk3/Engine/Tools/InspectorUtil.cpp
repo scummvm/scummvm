@@ -33,6 +33,8 @@
 #include "gk3/Engine/RTTI/TypeInfo.h"
 #include "Vector3.h"
 
+namespace GK3 {
+
 void InspectorUtil::RenderVariables(GTypeInfo* typeInfo, void* instance)
 {
     // Display a collapsing section for the component, open by default.
@@ -117,3 +119,5 @@ void InspectorUtil::RenderVariables(GTypeInfo* typeInfo, void* instance)
         ImGui::PopID();
     }
 }
+
+} // namespace GK3

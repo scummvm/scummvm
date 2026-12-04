@@ -30,6 +30,8 @@
 
 #include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
+namespace GK3 {
+
 // ASSET PATHS
 shpvoid AddPath(const std::string& pathName); // DEV
 shpvoid FullScanPaths(); // DEV
@@ -68,5 +70,7 @@ shpvoid OpenFile(const std::string& fileName); // DEV
 
 // MISC
 shpvoid NeedDiscResources(int discNum);
+
+} // namespace GK3
 
 #endif

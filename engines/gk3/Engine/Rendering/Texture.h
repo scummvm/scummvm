@@ -37,6 +37,8 @@
 #include "gk3/Engine/Rendering/Color32.h"
 #include "gk3/Engine/Util/EnumClassFlags.h"
 
+namespace GK3 {
+
 class BinaryReader;
 
 class Texture : public Asset
@@ -215,5 +217,7 @@ private:
 };
 
 ENUM_CLASS_FLAGS(Texture::DirtyFlags);
+
+} // namespace GK3
 
 #endif

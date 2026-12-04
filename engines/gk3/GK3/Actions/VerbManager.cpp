@@ -32,6 +32,8 @@
 #include "gk3/Engine/Assets/TextAsset.h"
 #include "gk3/Engine/Rendering/Texture.h"
 
+namespace GK3 {
+
 float VerbIcon::GetWidth() const
 {
     uint32_t width = 0;
@@ -197,3 +199,5 @@ bool VerbManager::IsTopic(const std::string& word)
 {
     return mTopics.find(word) != mTopics.end();
 }
+
+} // namespace GK3

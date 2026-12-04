@@ -38,6 +38,8 @@
 //#define SHEEP_DEBUG
 //#define SHEEP_DEBUG_SYS_CALLS
 
+namespace GK3 {
+
 std::string SheepInstance::GetName()
 {
     if(mSheepScript != nullptr)
@@ -1358,3 +1360,5 @@ void SheepVM::ContinueExecution(SheepThread* thread)
     // Restore previously executing thread.
     mCurrentThread = prevThread;
 }
+
+} // namespace GK3

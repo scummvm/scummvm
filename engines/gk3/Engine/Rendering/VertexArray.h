@@ -37,6 +37,8 @@
 #include "gk3/Engine/Rendering/Graphics/GAPI.h"
 #include "gk3/Engine/Rendering/MeshDefinition.h"
 
+namespace GK3 {
+
 class VertexArray
 {
 public:
@@ -96,5 +98,7 @@ private:
     void CreateVertexBuffer();
     void CreateIndexBuffer();
 };
+
+} // namespace GK3
 
 #endif

@@ -39,6 +39,8 @@
 #include "gk3/Engine/Rendering/Color32.h"
 #include "gk3/Engine/UI/UINineSlice.h"
 
+namespace GK3 {
+
 class Texture;
 class UIButton;
 class UIDrag;
@@ -106,5 +108,7 @@ private:
     void OnIncreaseValueButtonPressed();
     void OnSliderValueChanged(float value);
 };
+
+} // namespace GK3
 
 #endif

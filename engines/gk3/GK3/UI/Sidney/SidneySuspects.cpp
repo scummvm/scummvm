@@ -46,6 +46,8 @@
 #include "gk3/Engine/UI/UIUtil.h"
 #include "gk3/Engine/UI/UIVideoImage.h"
 
+namespace GK3 {
+
 void SidneySuspects::Init(Actor* parent, SidneyFiles* sidneyFiles)
 {
     mFiles = sidneyFiles;
@@ -977,3 +979,5 @@ void SidneySuspects::OnLinkedEvidenceSelected(int index)
     // Re-show the suspect info to change the highlight.
     ShowSuspect(mOpenedSuspectIndex);
 }
+
+} // namespace GK3

@@ -34,6 +34,8 @@
 #include "gk3/GK3/UI/Sidney/Components/SidneyMenuBar.h"
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 class Actor;
 class PersistState;
 class SidneyButton;
@@ -148,5 +150,7 @@ private:
     void OnPrintButtonPressed();
     void OnCloseButtonPressed();
 };
+
+} // namespace GK3
 
 #endif

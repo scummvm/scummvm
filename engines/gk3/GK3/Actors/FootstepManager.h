@@ -38,6 +38,8 @@
 
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 class Audio;
 
 struct ShoeSounds
@@ -66,5 +68,7 @@ private:
 };
 
 extern FootstepManager gFootstepManager;
+
+} // namespace GK3
 
 #endif

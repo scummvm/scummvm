@@ -32,6 +32,8 @@
 
 #include "gk3/Engine/Rendering/Material.h"
 
+namespace GK3 {
+
 class Color32;
 
 class UIImage : public UIWidget
@@ -63,5 +65,7 @@ private:
     Material mMaterial;
     RenderMode mRenderMode = RenderMode::Normal;
 };
+
+} // namespace GK3
 
 #endif

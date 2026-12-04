@@ -30,6 +30,8 @@
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 
+namespace GK3 {
+
 class PersistState;
 class Texture;
 
@@ -76,5 +78,7 @@ private:
     const std::string& GetTileModelName(int row, int col);
     void SetTileVisible(int row, int col, bool visible);
 };
+
+} // namespace GK3
 
 #endif

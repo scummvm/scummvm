@@ -36,6 +36,8 @@
 
 #include <functional>
 
+namespace GK3 {
+
 class GKObject;
 class PersistState;
 
@@ -73,5 +75,7 @@ private:
 
     void Turn(int dir, const std::function<void()>& callback);
 };
+
+} // namespace GK3
 
 #endif

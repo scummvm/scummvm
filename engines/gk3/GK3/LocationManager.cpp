@@ -38,6 +38,8 @@
 #include "gk3/Engine/Assets/TextAsset.h"
 #include "gk3/GK3/Timeblock.h"
 
+namespace GK3 {
+
 LocationManager gLocationManager;
 
 void LocationManager::Init()
@@ -431,3 +433,5 @@ void LocationManager::LoadScene(const std::string& location, const std::function
         if(callback != nullptr) { callback(); }
     });
 }
+
+} // namespace GK3

@@ -31,6 +31,8 @@
 #include <string>
 #include <vector>
 
+namespace GK3 {
+
 class Shader;
 
 namespace ShaderCache
@@ -39,5 +41,7 @@ namespace ShaderCache
     Shader* LoadShader(const std::string& idToUse, const std::string& vertexShaderFileNameNoExt, const std::string& fragmentShaderFileNameNoExt, const std::vector<std::string>& featureFlags);
     Shader* LoadShader(const std::string& idToUse, const std::string& shaderFileNameNoExt, const std::vector<std::string>& featureFlags);
 }
+
+} // namespace GK3
 
 #endif

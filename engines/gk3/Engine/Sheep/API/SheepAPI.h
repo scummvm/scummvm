@@ -46,6 +46,8 @@
 #include "gk3/Engine/Sheep/API/SheepAPI_Scene.h"
 #include "gk3/Engine/Sheep/API/SheepAPI_Sound.h"
 
+namespace GK3 {
+
 shpvoid Call(const std::string& functionName); // WAIT
 shpvoid CallDefaultSheep(const std::string& sheepFileName); // WAIT
 shpvoid CallSheep(const std::string& sheepFileName, const std::string& functionName); // WAIT
@@ -79,5 +81,7 @@ shpvoid DumpActiveSheepThreads(); // DEV
 shpvoid DumpCommands(); // DEV
 shpvoid DumpRawSheep(const std::string& sheepName); // DEV
 shpvoid DumpSheepEngine(); // DEV
+
+} // namespace GK3
 
 #endif

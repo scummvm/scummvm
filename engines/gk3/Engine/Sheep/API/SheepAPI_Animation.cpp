@@ -32,6 +32,8 @@
 #include "gk3/Engine/Reports/ReportManager.h"
 #include "gk3/GK3/Scene/SceneManager.h"
 
+namespace GK3 {
+
 using namespace std;
 
 shpvoid StartAnimation(const std::string& animationName)
@@ -135,3 +137,5 @@ RegFunc1(StopMorphAnimation, void, string, IMMEDIATE, REL_FUNC);
 
 //StopAllMorphAnimations
 */
+
+} // namespace GK3

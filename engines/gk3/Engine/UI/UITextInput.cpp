@@ -28,6 +28,8 @@
 #include "gk3/Engine/ObjectModel/Actor.h"
 #include "gk3/Engine/Input/InputManager.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(UITextInput, UILabel, 28)
 {
 
@@ -206,3 +208,5 @@ void UITextInput::UpdateCaretPosition()
         caretRT->SetAnchoredPosition(caretPos);
     }
 }
+
+} // namespace GK3

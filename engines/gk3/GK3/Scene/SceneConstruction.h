@@ -31,6 +31,8 @@
 
 #include <vector>
 
+namespace GK3 {
+
 class Actor;
 class Model;
 class Scene;
@@ -66,5 +68,7 @@ private:
     // Region visualization support.
     bool mShowRegions = false;
 };
+
+} // namespace GK3
 
 #endif

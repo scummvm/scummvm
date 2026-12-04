@@ -32,6 +32,8 @@
 #include "Vector2.h"
 #include "Vector3.h"
 
+namespace GK3 {
+
 namespace RectUtil
 {
     // Given parent rect and child anchors, calculates child's anchor rect in parent's local space.
@@ -45,5 +47,7 @@ namespace RectUtil
     Vector2 CalcLocalPosition(const Rect& parentRect, const Vector2& parentPivot, const Vector2& anchorMin, const Vector2& anchorMax,
                               const Vector2& anchoredPosition, const Vector2& pivot, bool pixelPerfect = true);
 }
+
+} // namespace GK3
 
 #endif

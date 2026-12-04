@@ -30,6 +30,8 @@
 #include "gk3/Engine/Sheep/SheepManager.h"
 #include "gk3/GK3/Timeblock.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(NVC, Asset, GENERATE_TYPE_ID)
 {
 
@@ -284,3 +286,5 @@ void NVC::ParseFromData(uint8_t* data, uint32_t dataLength)
         }
     }
 }
+
+} // namespace GK3

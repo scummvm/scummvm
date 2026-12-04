@@ -32,6 +32,8 @@
 
 #include "gk3/Engine/Primitives/Circle.h"
 
+namespace GK3 {
+
 class Vector2;
 
 class UICircles : public UIShapes<Circle>
@@ -48,5 +50,7 @@ protected:
 private:
 
 };
+
+} // namespace GK3
 
 #endif

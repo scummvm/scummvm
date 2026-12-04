@@ -42,6 +42,8 @@
 #include "gk3/Engine/Util/StringUtil.h"
 #include "TextReader.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(GAS, Asset, GENERATE_TYPE_ID)
 {
 
@@ -586,3 +588,5 @@ void GAS::Load(AssetData& data)
         }
     }
 }
+
+} // namespace GK3

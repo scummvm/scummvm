@@ -25,6 +25,8 @@
 
 #include "gk3/Engine/Primitives/Circle.h"
 
+namespace GK3 {
+
 Circle::Circle(const Vector2& center, float radius) :
     center(center),
     radius(radius)
@@ -43,3 +45,5 @@ Vector2 Circle::GetClosestSurfacePoint(const Vector2& point) const
 {
     return center + ((point - center).Normalize() * radius);
 }
+
+} // namespace GK3

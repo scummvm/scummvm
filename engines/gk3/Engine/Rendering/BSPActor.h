@@ -36,6 +36,8 @@
 #include "AABB.h"
 #include "gk3/Engine/Rendering/BSP.h"
 
+namespace GK3 {
+
 class BSPActor : public GKObject
 {
     TYPEINFO_SUB(BSPActor, GKObject);
@@ -76,5 +78,7 @@ private:
     bool ShouldBeVisible() const;
     bool ShouldBeInteractive() const;
 };
+
+} // namespace GK3
 
 #endif

@@ -35,6 +35,8 @@
 #include "gk3/Engine/Util/TextEncoding/TextEncode.h"
 #include "gk3/Engine/Rendering/Texture.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(Font, Asset, GENERATE_TYPE_ID)
 {
     TYPEINFO_VAR(Font, VariableType::String, mFontCharacters);
@@ -375,3 +377,5 @@ void Font::ParseFromData(uint8_t* data, uint32_t dataLength)
         mFontTexture->ApplyAlphaChannel(*alphaTexture);
     }
 }
+
+} // namespace GK3

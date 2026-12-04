@@ -39,6 +39,8 @@
 #include "gk3/Engine/Util/StringUtil.h"
 #include "gk3/Engine/RTTI/TypeId.h"
 
+namespace GK3 {
+
 class AssetNameResolver
 {
 public:
@@ -65,5 +67,7 @@ private:
     // This allows us to guess valid asset names if an extension isn't provided.
     std::unordered_map<TypeId, std::string_map_ci<std::vector<std::string>>> mExpectedAssetExtensionsByType;
 };
+
+} // namespace GK3
 
 #endif

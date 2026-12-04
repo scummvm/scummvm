@@ -30,6 +30,8 @@
 
 #include <string>
 
+namespace GK3 {
+
 enum OSDialogType
 {
     OSDIALOG_INFO,
@@ -47,5 +49,7 @@ namespace OSDialog
     bool YesNo(OSDialogType type, const std::string& title, const std::string& message,
                const std::string& leftButtonText, const std::string& rightButtonText);
 }
+
+} // namespace GK3
 
 #endif

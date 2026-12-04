@@ -30,6 +30,8 @@
 
 #include "Vector2.h"
 
+namespace GK3 {
+
 class Circle
 {
 public:
@@ -43,5 +45,7 @@ public:
     Vector2 center;
     float radius = 0.0f;
 };
+
+} // namespace GK3
 
 #endif

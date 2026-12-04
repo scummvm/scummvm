@@ -35,6 +35,8 @@
 #include "gk3/Engine/Rendering/Texture.h"
 #include "gk3/Engine/UI/Tooltip.h"
 
+namespace GK3 {
+
 extern Mesh* uiQuad;
 
 UIButton* UIButton::sDownButton = nullptr;
@@ -293,3 +295,5 @@ void UIButton::HideTooltip()
         Tooltip::Get()->Hide();
     }
 }
+
+} // namespace GK3

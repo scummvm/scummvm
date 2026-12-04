@@ -38,6 +38,8 @@
 #include "gk3/Engine/Reports/ReportManager.h"
 #include "gk3/Engine/Persistence/SaveManager.h"
 
+namespace GK3 {
+
 AudioManager gAudioManager;
 
 bool AudioManager::Initialize()
@@ -782,3 +784,5 @@ float AudioManager::GetVolumeMultiplierForAudioType(AudioType audioType) const
         return 1.0f;
     }
 }
+
+} // namespace GK3

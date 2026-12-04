@@ -28,6 +28,8 @@
 #include "gk3/Engine/ObjectModel/Actor.h"
 #include "gk3/Engine/UI/UIImage.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(UINineSlice, UIWidget, 23)
 {
 
@@ -178,3 +180,5 @@ void UINineSlice::SetTexturesAndColors(const UINineSliceParams& params, bool res
     mBottomImage->GetRectTransform()->SetSizeDeltaX(0.0f);
     mTopImage->GetRectTransform()->SetSizeDeltaX(0.0f);
 }
+
+} // namespace GK3

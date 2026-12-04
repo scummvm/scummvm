@@ -38,6 +38,8 @@
 
 #include "Vector3.h"
 
+namespace GK3 {
+
 class Animation;
 struct CharacterConfig;
 class GKActor;
@@ -197,5 +199,7 @@ private:
 
     void OutputWalkerPlan();
 };
+
+} // namespace GK3
 
 #endif

@@ -27,6 +27,8 @@
 
 #include "gk3/Engine/Util/Log.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(Transform, Component, 2)
 {
     TYPEINFO_VAR(Transform, VariableType::Vector3, mLocalPosition);
@@ -308,3 +310,4 @@ void Transform::SetDirty()
     }
 }
 
+} // namespace GK3

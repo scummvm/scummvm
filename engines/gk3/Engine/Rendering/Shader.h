@@ -33,6 +33,8 @@
 #include <string>
 #include <vector>
 
+namespace GK3 {
+
 class Color32;
 class Matrix4;
 class TextAsset;
@@ -67,5 +69,7 @@ private:
 
     void CreateShader(TextAsset* vertexShaderText, TextAsset* fragmentShaderText, const std::vector<std::string>& featureFlags);
 };
+
+} // namespace GK3
 
 #endif

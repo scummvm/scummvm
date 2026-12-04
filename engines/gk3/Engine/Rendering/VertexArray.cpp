@@ -31,6 +31,8 @@
 #include "gk3/Engine/Reports/ReportManager.h"
 #include "ThreadUtil.h"
 
+namespace GK3 {
+
 VertexArray::VertexArray(const MeshDefinition& data) :
     mData(data)
 {
@@ -308,3 +310,5 @@ void VertexArray::CreateIndexBuffer()
     // Create the index buffer.
     mIndexBuffer = GAPI::Get()->CreateIndexBuffer(mData.indexCount, mData.indexData, mData.meshUsage);
 }
+
+} // namespace GK3

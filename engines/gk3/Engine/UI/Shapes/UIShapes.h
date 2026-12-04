@@ -38,6 +38,8 @@
 
 #define NEW_SHAPE_RENDERING
 
+namespace GK3 {
+
 class Color32;
 
 template<typename T>
@@ -168,5 +170,7 @@ private:
 };
 
 TYPEINFO_INIT_TEMPLATE(UIShapes, UIWidget);
+
+} // namespace GK3
 
 #endif

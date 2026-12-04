@@ -45,6 +45,8 @@
 #include "gk3/Engine/UI/UIUtil.h"
 #include "gk3/Engine/Rendering/Window.h"
 
+namespace GK3 {
+
 DrivingScreen::DrivingScreen() : Actor("DrivingScreen", TransformType::RectTransform)
 {
     // Add fullscreen canvas with black background.
@@ -1007,3 +1009,5 @@ void DrivingScreen::RefreshUIScaling()
         mMapImage->ResizeToTexture();
     }
 }
+
+} // namespace GK3

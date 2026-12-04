@@ -35,6 +35,8 @@
 #include <string>
 #include <iostream>
 
+namespace GK3 {
+
 class PersistState;
 
 typedef char AMPM;
@@ -84,5 +86,7 @@ private:
     // The hour; should be 0-23.
     int mHour = 10;
 };
+
+} // namespace GK3
 
 #endif

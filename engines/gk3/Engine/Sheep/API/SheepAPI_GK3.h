@@ -30,6 +30,8 @@
 
 #include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
+namespace GK3 {
+
 shpvoid StartGame(); // DEV
 shpvoid ForceQuitGame(); // DEV
 shpvoid QuitApp(); // DEV
@@ -52,5 +54,7 @@ shpvoid ShowDeathLayer();
 shpvoid HideDeathLayer();
 
 shpvoid FinishedScreen();
+
+} // namespace GK3
 
 #endif

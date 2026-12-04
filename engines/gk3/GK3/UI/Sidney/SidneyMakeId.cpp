@@ -44,6 +44,8 @@
 #include "gk3/Engine/UI/UINineSlice.h"
 #include "gk3/Engine/UI/UIUtil.h"
 
+namespace GK3 {
+
 void SidneyMakeId::Init(Actor* parent)
 {
     // Add background. This will also be the root for this screen.
@@ -347,3 +349,5 @@ void SidneyMakeId::PrintId()
         }
     }
 }
+
+} // namespace GK3

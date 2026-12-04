@@ -34,6 +34,8 @@
 #include "gk3/Engine/ObjectModel/Actor.h"
 #include "gk3/Engine/Rendering/Color32.h"
 
+namespace GK3 {
+
 class UICanvas;
 
 namespace UI
@@ -58,5 +60,7 @@ namespace UI
 
     float GetScaleFactor(float minimumUIScaleHeight, bool usePixelPerfectScaling, float bias = 0.0f);
 }
+
+} // namespace GK3
 
 #endif

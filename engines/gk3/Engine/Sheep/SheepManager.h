@@ -32,6 +32,8 @@
 #include "gk3/Engine/Sheep/Compiler/SheepCompiler.h"
 #include "gk3/Engine/Sheep/Machine/SheepVM.h"
 
+namespace GK3 {
+
 class PersistState;
 
 class SheepManager
@@ -70,5 +72,7 @@ private:
 };
 
 extern SheepManager gSheepManager;
+
+} // namespace GK3
 
 #endif

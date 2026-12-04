@@ -34,6 +34,8 @@
 
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 class Font;
 class UIImage;
 class UILabel;
@@ -86,5 +88,7 @@ private:
     void RemoveOldestCaption();
     void RefreshLayout();
 };
+
+} // namespace GK3
 
 #endif

@@ -36,6 +36,8 @@
 #include "gk3/Engine/UI/UILabel.h"
 #include "gk3/Engine/UI/UIUtil.h"
 
+namespace GK3 {
+
 StatusOverlay::StatusOverlay() : Actor("StatusOverlay", TransformType::RectTransform)
 {
     // Needs to be a canvas so it can render stuff.
@@ -109,3 +111,5 @@ void StatusOverlay::OnUpdate(float deltaTime)
     color.a = Math::Lerp<uint8_t>(0, 255, t);
     mStatusLabel->SetColor(color);
 }
+
+} // namespace GK3

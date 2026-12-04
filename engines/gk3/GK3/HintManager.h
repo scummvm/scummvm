@@ -28,6 +28,7 @@
 #ifndef GK3_GK3_HINTMANAGER_H
 #define GK3_GK3_HINTMANAGER_H
 
+namespace GK3 {
 
 class HintManager
 {
@@ -40,5 +41,7 @@ private:
 };
 
 extern HintManager gHintManager;
+
+} // namespace GK3
 
 #endif

@@ -30,6 +30,8 @@
 
 #include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
+namespace GK3 {
+
 shpvoid EnableSound(const std::string& soundType); // DEV
 shpvoid DisableSound(const std::string& soundType); // DEV
 
@@ -43,5 +45,7 @@ shpvoid StopAllSounds();
 shpvoid PlaySoundTrack(const std::string& soundtrackName); // WAIT
 shpvoid StopSoundTrack(const std::string& soundtrackName); // WAIT
 shpvoid StopAllSoundTracks();
+
+} // namespace GK3
 
 #endif

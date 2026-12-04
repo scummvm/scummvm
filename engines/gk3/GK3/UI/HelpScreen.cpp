@@ -36,6 +36,8 @@
 #include "gk3/Engine/UI/UINineSlice.h"
 #include "gk3/Engine/UI/UIUtil.h"
 
+namespace GK3 {
+
 HelpScreen::HelpScreen() : Actor("HelpScreen", TransformType::RectTransform),
     mLayer("HelpLayer")
 {
@@ -517,3 +519,5 @@ std::string HelpScreen::ActionIdToKey(const std::string& actionId)
     }
     return "";
 }
+
+} // namespace GK3

@@ -27,6 +27,8 @@
 
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 DrivingScreenBlip::DrivingScreenBlip(const DrivingScreen::PathData& pathData) : Actor("Blip", TransformType::RectTransform),
     mPathData(pathData)
 {
@@ -223,3 +225,5 @@ void DrivingScreenBlip::UpdatePathing(float deltaTime)
         }
     }
 }
+
+} // namespace GK3

@@ -40,6 +40,8 @@
 #include "gk3/Engine/UI/UIUtil.h"
 #include "gk3/Engine/Rendering/Window.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(Cursor, Asset, GENERATE_TYPE_ID)
 {
     TYPEINFO_VAR(Cursor, VariableType::Bool, mAnimate);
@@ -314,3 +316,5 @@ void Cursor::FreeCursorFrames()
     }
     mCursorFrames.clear();
 }
+
+} // namespace GK3

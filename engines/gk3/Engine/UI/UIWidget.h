@@ -32,6 +32,8 @@
 
 #include "gk3/Engine/ObjectModel/RectTransform.h"
 
+namespace GK3 {
+
 enum class UIWidgetInputMode
 {
     ReceivesNoInput,            // Widget can't receive any input.
@@ -78,5 +80,7 @@ private:
     // AND it can block interaction with the scene (since it can "eat" inputs).
     UIWidgetInputMode mInputMode = UIWidgetInputMode::ReceivesNoInput;
 };
+
+} // namespace GK3
 
 #endif

@@ -33,6 +33,8 @@
 
 #include <cstdint>
 
+namespace GK3 {
+
 class Color32;
 
 class Color
@@ -90,5 +92,7 @@ public:
     float b = 0.0f;
     float a = 1.0f;
 };
+
+} // namespace GK3
 
 #endif

@@ -35,6 +35,8 @@
 #include "gk3/Engine/Rendering/Texture.h"
 #include "gk3/GK3/Actors/WalkerBoundary.h"
 
+namespace GK3 {
+
 SceneData::SceneData(const std::string& location, const std::string& timeblock) : mTimeblock(timeblock)
 {
     // Load general and specific SIF assets.
@@ -536,3 +538,5 @@ void SceneData::AddActionBlocks(const std::vector<ConditionalBlock<NVC*>>& actio
         }
     }
 }
+
+} // namespace GK3

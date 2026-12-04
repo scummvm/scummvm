@@ -40,6 +40,8 @@
 #include "Matrix4.h"
 #include "Vector3.h"
 
+namespace GK3 {
+
 struct VertexAnimationPose
 {
     int frameNumber = 0;
@@ -118,5 +120,7 @@ private:
     float DecompressFloatFromByte(unsigned char val);
     float DecompressFloatFromUShort(unsigned short val);
 };
+
+} // namespace GK3
 
 #endif

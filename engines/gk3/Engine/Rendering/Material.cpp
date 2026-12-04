@@ -29,6 +29,8 @@
 #include "gk3/Engine/Rendering/Shader.h"
 #include "gk3/Engine/Rendering/Texture.h"
 
+namespace GK3 {
+
 // This is set to a default shader during Renderer init.
 Shader* Material::sDefaultShader = nullptr;
 
@@ -154,3 +156,5 @@ void Material::SetVector4(const std::string& name, const Vector4& vector)
 {
     mVectors[name] = vector;
 }
+
+} // namespace GK3

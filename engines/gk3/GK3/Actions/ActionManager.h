@@ -39,6 +39,8 @@
 #include "gk3/Engine/Persistence/PersistState.h"
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 class ActionBar;
 class GKActor;
 class SheepScript;
@@ -234,5 +236,7 @@ private:
 };
 
 extern ActionManager gActionManager;
+
+} // namespace GK3
 
 #endif

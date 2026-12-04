@@ -31,6 +31,8 @@
 #include <cfloat>
 #include <string>
 
+namespace GK3 {
+
 class Actor;
 class AABB;
 class Frustum;
@@ -114,5 +116,7 @@ namespace Collide
 {
     bool SphereTriangle(const Sphere& sphere, const Triangle& triangle, const Vector3& sphereVelocity, float& outSphereT, Vector3& outCollisionNormal);
 }
+
+} // namespace GK3
 
 #endif

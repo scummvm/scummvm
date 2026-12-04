@@ -46,6 +46,8 @@
 #include "gk3/Engine/UI/UIScrollRect.h"
 #include "gk3/Engine/UI/UIUtil.h"
 
+namespace GK3 {
+
 void SidneyEmail::Init(Actor* parent, Actor* newEmailParent)
 {
     // Add background. This will also be the root for this screen.
@@ -834,3 +836,5 @@ void SidneyEmail::OnCloseButtonPressed()
     // Goes back to the email list.
     ShowEmailList();
 }
+
+} // namespace GK3

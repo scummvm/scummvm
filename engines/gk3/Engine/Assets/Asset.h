@@ -36,6 +36,8 @@
 
 #include "gk3/Engine/RTTI/TypeInfo.h"
 
+namespace GK3 {
+
 // Assets can have an assigned scope, which helps to inform memory management.
 enum class AssetScope
 {
@@ -77,5 +79,7 @@ protected:
     // You should not be able to create an instance of this class - only subclasses are allowed.
     explicit Asset(const std::string& name, AssetScope scope);
 };
+
+} // namespace GK3
 
 #endif

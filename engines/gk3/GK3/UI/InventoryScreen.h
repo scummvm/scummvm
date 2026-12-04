@@ -36,6 +36,8 @@
 
 #include "gk3/GK3/Layers/LayerManager.h"
 
+namespace GK3 {
+
 class UIButton;
 class UIImage;
 class UIScrollbar;
@@ -89,5 +91,7 @@ private:
     void OnScrollbarDownArrowPressed();
     void OnScrollbarValueChanged(float value);
 };
+
+} // namespace GK3
 
 #endif

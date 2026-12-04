@@ -30,6 +30,8 @@
 #include "gk3/Engine/Rendering/RenderTransforms.h"
 #include "gk3/Engine/Rendering/Window.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(Camera, Component, 12)
 {
 
@@ -115,3 +117,4 @@ void Camera::SetCameraFovDegrees(float fovDeg)
     mFovAngleRad = Math::ToRadians(Math::Clamp(fovDeg, 0.0f, 180.0f));
 }
 
+} // namespace GK3

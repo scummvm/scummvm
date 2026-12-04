@@ -34,6 +34,8 @@
 #include "gk3/Engine/UI/UIWidget.h"
 #include "gk3/Engine/Rendering/Window.h"
 
+namespace GK3 {
+
 std::vector<UICanvas*> UICanvas::sCanvases;
 UIWidget* UICanvas::sMouseOverWidget = nullptr;
 
@@ -310,3 +312,5 @@ void UICanvas::RefreshScale()
         }
     }
 }
+
+} // namespace GK3

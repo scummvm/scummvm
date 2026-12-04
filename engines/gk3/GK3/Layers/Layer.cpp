@@ -27,6 +27,8 @@
 
 #include "gk3/Engine/Sheep/SheepManager.h"
 
+namespace GK3 {
+
 Layer::Layer(const std::string& name) :
     mName(name)
 {
@@ -69,3 +71,5 @@ void Layer::Popped()
     // When a layer is popped, all associated executing SheepScripts should stop immediately.
     gSheepManager.StopExecution(mName);
 }
+
+} // namespace GK3

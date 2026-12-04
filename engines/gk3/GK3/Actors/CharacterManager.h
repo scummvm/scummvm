@@ -38,6 +38,8 @@
 #include "Vector3.h"
 #include "Vector4.h"
 
+namespace GK3 {
+
 class Animation;
 class Texture;
 
@@ -182,5 +184,7 @@ private:
 };
 
 extern CharacterManager gCharacterManager;
+
+} // namespace GK3
 
 #endif

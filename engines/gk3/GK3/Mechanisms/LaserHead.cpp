@@ -37,6 +37,8 @@
 #include "gk3/GK3/Scene/SceneManager.h"
 #include "Vector3.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(LaserHead, Component, 11)
 {
 
@@ -206,3 +208,5 @@ void LaserHead::Turn(int dir, const std::function<void()>& callback)
     // This is important to try to match the laser head rotation to Grace's hand movement animation.
     mTurnTimer = -0.8f;
 }
+
+} // namespace GK3

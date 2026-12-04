@@ -27,6 +27,8 @@
 
 #include "gk3/Engine/Reports/ReportManager.h"
 
+namespace GK3 {
+
 bool FlagSet::Get(const std::string& flag) const
 {
     // If the flag exists, it implies a "true" value.
@@ -92,3 +94,5 @@ void FlagSet::Dump(const std::string& label) const
     }
     gReportManager.Log("Dump", dump);
 }
+
+} // namespace GK3

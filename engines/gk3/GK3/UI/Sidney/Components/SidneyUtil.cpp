@@ -41,6 +41,8 @@
 #include "gk3/Engine/UI/UINineSlice.h"
 #include "gk3/Engine/UI/UIUtil.h"
 
+namespace GK3 {
+
 Color32 SidneyUtil::TransBgColor = Color32(0, 0, 0, 128);
 Color32 SidneyUtil::VeryTransBgColor = Color32(0, 0, 0, 96);
 
@@ -300,3 +302,5 @@ void SidneyUtil::CheckForceExitSidney307A()
         gGK3UI.GetSidney()->Hide();
     }
 }
+
+} // namespace GK3

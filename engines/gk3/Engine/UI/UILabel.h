@@ -37,6 +37,8 @@
 #include "gk3/Engine/UI/TextLayout.h"
 #include "Vector2.h"
 
+namespace GK3 {
+
 class Font;
 class Mesh;
 
@@ -114,5 +116,7 @@ private:
     Mesh* mMesh = nullptr;
     bool mNeedMeshRegen = false;
 };
+
+} // namespace GK3
 
 #endif

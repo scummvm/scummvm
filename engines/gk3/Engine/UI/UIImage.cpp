@@ -30,6 +30,8 @@
 #include "gk3/Engine/Rendering/Mesh.h"
 #include "gk3/Engine/Rendering/Texture.h"
 
+namespace GK3 {
+
 extern Mesh* uiQuad;
 
 //HACK: Need to revert quad UVs after rendering with repeat.
@@ -164,3 +166,4 @@ void UIImage::ResizeToFitPreserveAspect(const Vector2& area)
     GetRectTransform()->SetSizeDelta(newWidth, newHeight);
 }
 
+} // namespace GK3

@@ -40,6 +40,8 @@
 #include <string>
 #include <vector>
 
+namespace GK3 {
+
 class Texture;
 
 class BSPLightmap : public Asset
@@ -59,5 +61,7 @@ private:
     // Unlike most Textures, this asset owns these Textures, and is responsible for cleanup!
     std::vector<Texture*> mLightmapTextures;
 };
+
+} // namespace GK3
 
 #endif

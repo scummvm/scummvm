@@ -39,6 +39,8 @@
 #include "gk3/Engine/Audio/PlayingSoundHandle.h"
 #include "Vector3.h"
 
+namespace GK3 {
+
 class Audio;
 
 struct AudioSaveState
@@ -180,5 +182,7 @@ private:
 };
 
 extern AudioManager gAudioManager;
+
+} // namespace GK3
 
 #endif

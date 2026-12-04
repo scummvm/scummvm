@@ -27,6 +27,8 @@
 
 #include "gk3/Engine/Platform/FileSystem.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(Asset, NoBaseClass, 100)
 {
     TYPEINFO_VAR(Asset, VariableType::String, mName);
@@ -43,3 +45,5 @@ std::string Asset::GetNameNoExtension() const
 {
     return Path::RemoveExtension(mName);
 }
+
+} // namespace GK3

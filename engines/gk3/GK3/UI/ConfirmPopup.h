@@ -34,6 +34,8 @@
 
 #include "gk3/GK3/Layers/LayerManager.h"
 
+namespace GK3 {
+
 class RectTransform;
 class UIButton;
 class UILabel;
@@ -71,5 +73,7 @@ private:
     void OnYesButtonPressed();
     void OnNoButtonPressed();
 };
+
+} // namespace GK3
 
 #endif

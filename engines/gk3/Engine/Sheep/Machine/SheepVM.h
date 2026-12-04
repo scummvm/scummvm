@@ -38,6 +38,8 @@
 #include "gk3/Engine/Sheep/Machine/SheepValue.h"
 #include "gk3/Engine/Util/Value.h"
 
+namespace GK3 {
+
 class PersistState;
 class SheepScript;
 struct SysFuncImport;
@@ -193,5 +195,7 @@ private:
     SheepThread* StartExecution(SheepInstance* instance, int bytecodeOffset, const std::string& functionName, std::function<void()> finishCallback, const std::string& tag);
     void ContinueExecution(SheepThread* thread);
 };
+
+} // namespace GK3
 
 #endif

@@ -36,6 +36,8 @@
 #include "gk3/Engine/Assets/TextAsset.h"
 #include "gk3/Engine/Rendering/Texture.h"
 
+namespace GK3 {
+
 InventoryManager gInventoryManager;
 
 void InventoryManager::Init()
@@ -328,3 +330,5 @@ void InventoryManager::OnPersist(PersistState& ps)
     ps.Xfer(PERSIST_VAR(mInventories));
     ps.Xfer(PERSIST_VAR(mActiveInventoryItems));
 }
+
+} // namespace GK3

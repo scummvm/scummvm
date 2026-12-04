@@ -40,6 +40,8 @@
 #include "gk3/Engine/UI/UIVideoImage.h"
 #include "gk3/Engine/Video/VideoPlayer.h"
 
+namespace GK3 {
+
 void SidneyAnalyze::AnalyzeImage_Init()
 {
     // Create a parent that contains all the image analysis stuff.
@@ -595,3 +597,5 @@ void SidneyAnalyze::AnalyzeImage_PlayVideo(const std::string& videoName, UIVideo
         finishCallback();
     });
 }
+
+} // namespace GK3

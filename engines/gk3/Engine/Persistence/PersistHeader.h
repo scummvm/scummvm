@@ -38,6 +38,8 @@
 #include "gk3/Engine/Rendering/Texture.h"
 #include "gk3/Engine/Util/TextEncoding/TextEncode.h"
 
+namespace GK3 {
+
 struct SaveHeader
 {
     // Constants for identifying the save file.
@@ -190,5 +192,7 @@ struct PersistHeader
         }
     }
 };
+
+} // namespace GK3
 
 #endif

@@ -35,6 +35,8 @@
 #include <utility>
 #include <vector>
 
+namespace GK3 {
+
 class Animation;
 class Animator;
 class GAS;
@@ -161,5 +163,7 @@ private:
     void SetNewIdle(bool forTalk, const std::function<void()>& callback);
     void ClearFlag(bool forTalk);
 };
+
+} // namespace GK3
 
 #endif

@@ -27,6 +27,8 @@
 
 #include "gk3/Engine/Assets/AssetManager.h"
 
+namespace GK3 {
+
 using namespace std;
 
 shpvoid AddPath(const std::string& pathName)
@@ -72,3 +74,5 @@ shpvoid NeedDiscResources(int discNum)
     return 0;
 }
 RegFunc1(NeedDiscResources, void, int, IMMEDIATE, REL_FUNC);
+
+} // namespace GK3

@@ -28,6 +28,8 @@
 #include "gk3/Engine/Rendering/Color32.h"
 #include "GMath.h"
 
+namespace GK3 {
+
 Color Color::Clear(0.0f, 0.0f, 0.0f, 0.0f);
 
 Color Color::Black(0.0f, 0.0f, 0.0f, 1.0f);
@@ -129,3 +131,5 @@ Color& Color::operator*=(const Color& other)
     result.a = Math::Lerp(from.a, to.a, t);
     return result;
 }
+
+} // namespace GK3

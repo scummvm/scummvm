@@ -31,6 +31,8 @@
 #include <cstdint>
 #include <string>
 
+namespace GK3 {
+
 class TextInput
 {
 public:
@@ -72,5 +74,7 @@ private:
     // -1 indicates default behavior - cursor is at end.
     int mCursorPos = -1;
 };
+
+} // namespace GK3
 
 #endif

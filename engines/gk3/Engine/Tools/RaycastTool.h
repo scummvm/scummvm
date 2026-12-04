@@ -28,6 +28,8 @@
 #ifndef GK3_ENGINE_TOOLS_RAYCASTTOOL_H
 #define GK3_ENGINE_TOOLS_RAYCASTTOOL_H
 
+namespace GK3 {
+
 struct RaycastHit;
 
 class RaycastTool
@@ -41,5 +43,7 @@ public:
 private:
 
 };
+
+} // namespace GK3
 
 #endif

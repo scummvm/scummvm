@@ -60,6 +60,8 @@
 #include "IAssetArchive.h"
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 // Helper struct used when extracting an asset.
 struct AssetExtractData
 {
@@ -256,5 +258,7 @@ inline T* AssetManager::LoadAssetInternal(const std::string& name, AssetScope sc
     asset->Load(assetData);
     return asset;
 }
+
+} // namespace GK3
 
 #endif

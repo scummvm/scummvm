@@ -30,6 +30,8 @@
 
 #include <SDL.h>
 
+namespace GK3 {
+
 class GAPI_OpenGL : public GAPI
 {
 public:
@@ -101,5 +103,7 @@ private:
     // Context handle for rendering in OpenGL.
     void* mContext = nullptr;
 };
+
+} // namespace GK3
 
 #endif

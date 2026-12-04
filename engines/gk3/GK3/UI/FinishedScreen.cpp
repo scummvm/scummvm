@@ -33,6 +33,8 @@
 #include "gk3/Engine/UI/UIUtil.h"
 #include "gk3/Engine/Rendering/Window.h"
 
+namespace GK3 {
+
 FinishedScreen::FinishedScreen() : Actor(TransformType::RectTransform)
 {
     // Add canvas taking up entire screen with black background.
@@ -79,3 +81,5 @@ void FinishedScreen::RefreshUIScaling()
         mBackgroundImage->ResizeToTexture();
     }
 }
+
+} // namespace GK3

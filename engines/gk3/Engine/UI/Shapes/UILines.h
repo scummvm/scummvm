@@ -32,6 +32,8 @@
 
 #include "LineSegment.h"
 
+namespace GK3 {
+
 class Vector2;
 
 class UILines : public UIShapes<LineSegment>
@@ -50,5 +52,7 @@ protected:
 
 private:
 };
+
+} // namespace GK3
 
 #endif

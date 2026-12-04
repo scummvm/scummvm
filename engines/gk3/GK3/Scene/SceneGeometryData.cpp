@@ -29,6 +29,8 @@
 #include "gk3/Engine/Rendering/BSP.h"
 #include "gk3/Engine/Rendering/BSPLightmap.h"
 
+namespace GK3 {
+
 void SceneGeometryData::Load(const std::string& sceneAssetName)
 {
     // Load the desired scene asset - chosen based on settings block.
@@ -54,3 +56,5 @@ void SceneGeometryData::Load(const std::string& sceneAssetName)
         mBSP->ApplyLightmap(*mBSPLightmap);
     }
 }
+
+} // namespace GK3

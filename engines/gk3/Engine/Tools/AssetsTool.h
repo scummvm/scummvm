@@ -30,6 +30,8 @@
 
 #include <string>
 
+namespace GK3 {
+
 class Asset;
 
 class AssetsTool
@@ -43,5 +45,7 @@ private:
 
     template<typename T> void AddAssetList(const std::string& id = "");
 };
+
+} // namespace GK3
 
 #endif

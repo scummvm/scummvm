@@ -36,6 +36,8 @@
 #include "gk3/Engine/Persistence/PersistState.h"
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 class Timeblock;
 
 class LocationManager
@@ -106,5 +108,7 @@ private:
 };
 
 extern LocationManager gLocationManager;
+
+} // namespace GK3
 
 #endif

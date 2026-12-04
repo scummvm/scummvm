@@ -41,6 +41,8 @@
 #include "gk3/Engine/Primitives/Rect.h"
 #include "Vector2.h"
 
+namespace GK3 {
+
 class Font;
 struct Glyph;
 
@@ -132,5 +134,7 @@ private:
     // The position that the next char would go, if we had one.
     Vector2 mNextCharPos;
 };
+
+} // namespace GK3
 
 #endif

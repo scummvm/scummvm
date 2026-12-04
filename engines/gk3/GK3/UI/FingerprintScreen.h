@@ -34,6 +34,8 @@
 #include "gk3/Engine/ObjectModel/RectTransform.h" // AnchorPreset
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 class Cursor;
 class UIButton;
 class UIImage;
@@ -180,5 +182,7 @@ private:
     void OnCollectWilkesDirtyGlass();
     void OnCollectBuchelliDirtyGlass();
 };
+
+} // namespace GK3
 
 #endif

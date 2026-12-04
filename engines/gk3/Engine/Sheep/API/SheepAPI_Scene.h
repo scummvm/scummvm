@@ -31,6 +31,8 @@
 
 #include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
+namespace GK3 {
+
 shpvoid ReEnter(); // DEV, WAIT
 shpvoid CallSceneFunction(const std::string& parameter); // WAIT
 shpvoid SetScene(const std::string& sceneName);
@@ -124,5 +126,7 @@ shpvoid HideInset();
 
 shpvoid ShowPlate(const std::string& plateName);
 shpvoid HidePlate(const std::string& plateName);
+
+} // namespace GK3
 
 #endif

@@ -44,6 +44,8 @@
 #include "gk3/GK3/Animation/VertexAnimation.h"
 #include "gk3/GK3/Actors/WalkerBoundary.h"
 
+namespace GK3 {
+
 std::string_map_ci<std::function<void(const std::function<void()>&)>> SceneFunctions::sSceneFunctions;
 
 namespace
@@ -662,3 +664,5 @@ void SceneFunctions::Execute(const std::string& functionName, const std::functio
         }
     }
 }
+
+} // namespace GK3

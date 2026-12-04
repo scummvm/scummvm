@@ -36,6 +36,8 @@
 #include "gk3/Engine/Util/StringUtil.h"
 #include "gk3/GK3/Animation/VertexAnimation.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(Animation, Asset, GENERATE_TYPE_ID)
 {
     TYPEINFO_VAR(Animation, VariableType::Int, mFrameCount);
@@ -860,3 +862,5 @@ void Animation::ParseFromData(uint8_t* data, uint32_t dataLength)
         mFrames[node->frameNumber].push_back(node);
     }
 }
+
+} // namespace GK3

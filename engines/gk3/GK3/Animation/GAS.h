@@ -37,6 +37,8 @@
 #include <string>
 #include <vector>
 
+namespace GK3 {
+
 struct GasNode;
 
 class GAS : public Asset
@@ -54,5 +56,7 @@ public:
 private:
     std::vector<GasNode*> mNodes;
 };
+
+} // namespace GK3
 
 #endif

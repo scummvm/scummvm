@@ -28,6 +28,8 @@
 #include "gk3/Engine/Tools/Tools.h"
 #include "gk3/Engine/Rendering/Window.h"
 
+namespace GK3 {
+
 InputManager gInputManager;
 
 InputManager::~InputManager()
@@ -199,3 +201,5 @@ void InputManager::StopTextInput()
     SDL_StopTextInput();
     mTextInput = nullptr;
 }
+
+} // namespace GK3

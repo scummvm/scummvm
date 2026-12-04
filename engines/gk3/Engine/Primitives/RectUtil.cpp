@@ -25,6 +25,8 @@
 
 #include "gk3/Engine/Primitives/RectUtil.h"
 
+namespace GK3 {
+
 Rect RectUtil::CalcAnchorRect(const Rect& parentRect, const Vector2& anchorMin, const Vector2& anchorMax)
 {
     // Get points correlating to min/max anchors in parent rect.
@@ -78,3 +80,5 @@ Vector2 RectUtil::CalcLocalPosition(const Rect& parentRect, const Vector2& paren
     }
     return localPosition;
 }
+
+} // namespace GK3

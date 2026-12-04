@@ -29,6 +29,8 @@
 #include "gk3/Engine/UI/UIDrag.h"
 #include "Vector2.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(UISlider, UIWidget, 26)
 {
 
@@ -206,3 +208,5 @@ void UISlider::SetValueFromHandle()
         }
     }
 }
+
+} // namespace GK3

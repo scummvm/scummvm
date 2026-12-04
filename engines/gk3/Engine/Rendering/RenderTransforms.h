@@ -41,6 +41,8 @@
 #define VIEW_RH 1
 #define VIEW_HAND VIEW_LH
 
+namespace GK3 {
+
 namespace RenderTransforms
 {
     // View Matrix
@@ -54,5 +56,7 @@ namespace RenderTransforms
     // Helpers
     Vector4 ScreenPointToNDCPoint(const Vector2& screenPoint, float distance, float screenWidth, float screenHeight);
 }
+
+} // namespace GK3
 
 #endif

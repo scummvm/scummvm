@@ -64,6 +64,8 @@
 #include "gk3/GK3/Actors/Walker.h"
 #include "gk3/GK3/Actors/WalkerBoundary.h"
 
+namespace GK3 {
+
 std::string Scene::mEgoName;
 
 /*static*/ const char* Scene::GetEgoName()
@@ -1557,3 +1559,5 @@ void Scene::ExecuteAction(const Action* action)
         }
     }
 }
+
+} // namespace GK3

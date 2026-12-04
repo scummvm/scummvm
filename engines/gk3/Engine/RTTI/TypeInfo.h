@@ -42,6 +42,8 @@
 #include "gk3/Engine/RTTI/TypeId.h"
 #include "gk3/Engine/RTTI/VariableInfo.h"
 
+namespace GK3 {
+
 // Dynamic creation of an instance via TypeInfo requires a guaranteed available constructor.
 // Default constructor could work, but is ambiguous (and what if its used for some other purpose?).
 // Instead, we define a special constructor (via a unique DynamicCtor argument) that is used specifically for dynamic creation.
@@ -226,5 +228,7 @@ template<typename T> void PClass<T>::InitTypeInfo() { }
 // Macros for easy access to type info accessors and queries.
 #define IS_CHILD_TYPE(PInst1, PInst2) (PInst1).GetTypeInfo().IsTypeOf((PInst2).GetTypeInfo().GetTypeId())
 #define IS_SAME_TYPE(PInst1, PInst2) ((PInst1).GetTypeInfo() == (PInst2).GetTypeInfo())
+
+} // namespace GK3
 
 #endif

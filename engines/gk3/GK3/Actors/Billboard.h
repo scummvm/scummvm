@@ -39,6 +39,8 @@
 
 #include "Vector3.h"
 
+namespace GK3 {
+
 class MeshRenderer;
 
 class Billboard : public Component
@@ -61,5 +63,7 @@ private:
 
     Vector3 GetRotatePosition();
 };
+
+} // namespace GK3
 
 #endif

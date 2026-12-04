@@ -38,6 +38,8 @@
 #include "gk3/GK3/UI/Sidney/Components/SidneyUtil.h"
 #include "gk3/Engine/Rendering/Texture.h"
 
+namespace GK3 {
+
 class PersistState;
 class Sidney;
 class UIButton;
@@ -248,5 +250,7 @@ private:
     // This is used during analysis to select grid size and fill options, for example.
     FileListWindow mCustomList;
 };
+
+} // namespace GK3
 
 #endif

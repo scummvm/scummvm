@@ -36,6 +36,8 @@
 #include "Vector2.h"
 #include "Vector3.h"
 
+namespace GK3 {
+
 class PersistState;
 class Texture;
 class Walker;
@@ -107,5 +109,7 @@ private:
     bool FindPathBFS(const Vector2& start, const Vector2& goal, std::vector<Vector2>& outPath, int nodeSkipInterval = 1) const;
     bool FindPathAStar(const Vector2& start, const Vector2& goal, std::vector<Vector2>& outPath) const;
 };
+
+} // namespace GK3
 
 #endif

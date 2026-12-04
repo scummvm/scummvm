@@ -38,6 +38,8 @@
 
 #include "Ray.h"
 
+namespace GK3 {
+
 class Camera;
 class GKObject;
 class Model;
@@ -214,5 +216,7 @@ private:
 
     Vector3 ResolveCollisions(const Vector3& startPosition, const Vector3& moveOffset);
 };
+
+} // namespace GK3
 
 #endif

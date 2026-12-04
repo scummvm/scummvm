@@ -35,6 +35,8 @@
 #include "gk3/GK3/UI/DrivingScreen/DrivingScreen.h"
 #include "gk3/Engine/UI/UIImage.h"
 
+namespace GK3 {
+
 class DrivingScreenBlip : public Actor
 {
 public:
@@ -104,5 +106,7 @@ private:
 
     void UpdatePathing(float deltaTime);
 };
+
+} // namespace GK3
 
 #endif

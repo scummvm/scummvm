@@ -30,6 +30,8 @@
 
 #include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
+namespace GK3 {
+
 // LOCATION
 int GetEgoCurrentLocationCount();
 int GetEgoLocationCount(const std::string& locationName);
@@ -58,5 +60,7 @@ shpvoid DumpTimes(); // DEV
 // LOCATION & TIME
 shpvoid SetLocationTime(const std::string& location, const std::string& timeblock); // WAIT
 shpvoid Warp(const std::string& locationAndTime); // WAIT
+
+} // namespace GK3
 
 #endif

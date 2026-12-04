@@ -37,6 +37,8 @@
 #include "gk3/GK3/Scene/SceneManager.h"
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(FaceController, Component, 6)
 {
     TYPEINFO_VAR(FaceController, VariableType::Float, mBlinkTimer);
@@ -492,3 +494,5 @@ void FaceController::DownsampleEyeTexture(Texture* src, Texture* dst, const Vect
                           scaleX, scaleY,                                               // x/y scale
                           offsetX, offsetY);                                            // x/y offset
 }
+
+} // namespace GK3

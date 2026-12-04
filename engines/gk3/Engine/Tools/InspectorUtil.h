@@ -31,11 +31,15 @@
 #ifndef GK3_ENGINE_TOOLS_INSPECTORUTIL_H
 #define GK3_ENGINE_TOOLS_INSPECTORUTIL_H
 
+namespace GK3 {
+
 class GTypeInfo;
 
 namespace InspectorUtil
 {
     void RenderVariables(GTypeInfo* typeInfo, void* instance);
 }
+
+} // namespace GK3
 
 #endif

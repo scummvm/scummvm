@@ -32,6 +32,8 @@
 
 #include <functional>
 
+namespace GK3 {
+
 class Texture;
 class UIDrag;
 
@@ -79,5 +81,7 @@ private:
     void SetHandleFromValue();
     void SetValueFromHandle();
 };
+
+} // namespace GK3
 
 #endif

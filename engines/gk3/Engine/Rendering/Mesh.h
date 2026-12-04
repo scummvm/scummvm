@@ -38,6 +38,8 @@
 #include "gk3/Engine/Rendering/Submesh.h"
 #include "Vector2.h"
 
+namespace GK3 {
+
 class Ray;
 
 class Mesh
@@ -77,5 +79,7 @@ private:
     // An AABB for the mesh, in its own local space.
     AABB mAABB;
 };
+
+} // namespace GK3
 
 #endif

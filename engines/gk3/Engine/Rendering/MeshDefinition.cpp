@@ -25,6 +25,8 @@
 
 #include "gk3/Engine/Rendering/MeshDefinition.h"
 
+namespace GK3 {
+
 MeshDefinition::MeshDefinition(MeshUsage usage, unsigned int vertexCount) :
     meshUsage(usage),
     vertexCount(vertexCount)
@@ -55,3 +57,5 @@ void MeshDefinition::SetIndexData(unsigned int count, unsigned short* data)
     indexCount = count;
     indexData = data;
 }
+
+} // namespace GK3

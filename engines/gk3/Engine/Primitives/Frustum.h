@@ -33,6 +33,8 @@
 
 #include "Plane.h"
 
+namespace GK3 {
+
 class Matrix4;
 class Vector3;
 
@@ -54,5 +56,7 @@ public:
     Plane bottom;
     Plane top;
 };
+
+} // namespace GK3
 
 #endif

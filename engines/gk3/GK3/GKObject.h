@@ -36,6 +36,8 @@
 #include "AABB.h"
 #include "gk3/GK3/Heading.h"
 
+namespace GK3 {
+
 class Color32;
 class MeshRenderer;
 class PersistState;
@@ -84,5 +86,7 @@ private:
     // executes this verb in NVC logic. This often also changes the cursor.
     std::string mVerb;
 };
+
+} // namespace GK3
 
 #endif

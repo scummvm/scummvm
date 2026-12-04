@@ -30,6 +30,8 @@
 #include "gk3/Engine/Util/Loader.h"
 #include "Profiler.h"
 
+namespace GK3 {
+
 SceneManager gSceneManager;
 
 void SceneManager::Shutdown()
@@ -202,3 +204,5 @@ void SceneManager::DeleteDestroyedActors()
         }
     }
 }
+
+} // namespace GK3

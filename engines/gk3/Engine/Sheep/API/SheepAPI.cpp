@@ -33,6 +33,8 @@
 #include "gk3/Engine/Reports/ReportManager.h"
 #include "gk3/Engine/Sheep/SheepManager.h"
 
+namespace GK3 {
+
 // Required for macros to work correctly with "string" instead of "std::string".
 using namespace std;
 
@@ -202,3 +204,5 @@ shpvoid DumpSheepEngine()
     return 0;
 }
 RegFunc0(DumpSheepEngine, void, IMMEDIATE, DEV_FUNC);
+
+} // namespace GK3

@@ -39,6 +39,8 @@
 #include "gk3/Engine/UI/Shapes/UIRectangles.h"
 #include "gk3/Engine/UI/UIUtil.h"
 
+namespace GK3 {
+
 namespace
 {
     // The distance from a placed point to a solution point that is considered "close enough" to trigger the solution.
@@ -522,3 +524,5 @@ void MapView::OnPersist(PersistState& ps)
         }
     }
 }
+
+} // namespace GK3

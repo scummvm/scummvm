@@ -32,6 +32,7 @@
 #ifndef GK3_ENGINE_TOOLS_SETTINGSTOOL_H
 #define GK3_ENGINE_TOOLS_SETTINGSTOOL_H
 
+namespace GK3 {
 
 class SettingsTool
 {
@@ -41,5 +42,7 @@ public:
 private:
 
 };
+
+} // namespace GK3
 
 #endif

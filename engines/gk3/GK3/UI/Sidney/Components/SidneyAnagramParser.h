@@ -36,6 +36,8 @@
 
 #include "gk3/Engine/Audio/AudioManager.h"
 
+namespace GK3 {
+
 class SidneyButton;
 class UILabel;
 class UIScrollRect;
@@ -135,5 +137,7 @@ private:
     void OnAvailableWordSelected(int index);
     void OnEraseButtonPressed();
 };
+
+} // namespace GK3
 
 #endif

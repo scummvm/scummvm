@@ -30,6 +30,8 @@
 
 #include "gk3/Engine/Util/StringUtil.h"
 
+namespace GK3 {
+
 class FlagSet
 {
 public:
@@ -46,5 +48,7 @@ private:
     // The flags.
     std::string_set_ci mFlags;
 };
+
+} // namespace GK3
 
 #endif

@@ -32,6 +32,8 @@
 
 #include <functional>
 
+namespace GK3 {
+
 class GAS;
 class GasPlayer;
 class MeshRenderer;
@@ -77,5 +79,7 @@ private:
 
     void OnVertexAnimationStop();
 };
+
+} // namespace GK3
 
 #endif

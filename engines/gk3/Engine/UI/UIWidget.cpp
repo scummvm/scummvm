@@ -28,6 +28,8 @@
 #include "gk3/Engine/ObjectModel/Actor.h"
 #include "gk3/Engine/UI/UICanvas.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(UIWidget, Component, 15)
 {
 
@@ -60,3 +62,5 @@ Matrix4 UIWidget::GetWorldTransformWithSizeForRendering()
     // And afterwards, apply size to deal with rect that isn't perfect square.
     return mRectTransform->GetLocalToWorldMatrix() * mRectTransform->GetRectToLocalMatrix();
 }
+
+} // namespace GK3

@@ -60,6 +60,8 @@
 #endif
 #endif
 
+namespace GK3 {
+
 namespace SystemUtil
 {
     inline std::string GetMachineName()
@@ -168,5 +170,7 @@ namespace SystemUtil
         #endif
     }
 }
+
+} // namespace GK3
 
 #endif

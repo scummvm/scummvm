@@ -36,6 +36,8 @@
 #include "gk3/GK3/Layers/LayerManager.h"
 #include "Vector2.h"
 
+namespace GK3 {
+
 class UIImage;
 class UIVideoImage;
 struct VideoState;
@@ -102,5 +104,7 @@ private:
 
     void RefreshUI();
 };
+
+} // namespace GK3
 
 #endif

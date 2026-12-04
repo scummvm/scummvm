@@ -41,6 +41,8 @@
 #include "gk3/GK3/UI/Sidney/SidneySuspects.h"
 #include "gk3/GK3/UI/Sidney/SidneyTranslate.h"
 
+namespace GK3 {
+
 class PersistState;
 class UIButton;
 class UIImage;
@@ -82,5 +84,7 @@ private:
     SidneyMakeId mMakeId;
     SidneySuspects mSuspects;
 };
+
+} // namespace GK3
 
 #endif

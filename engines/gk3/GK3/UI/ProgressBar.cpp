@@ -34,6 +34,8 @@
 #include "gk3/Engine/UI/UIImage.h"
 #include "gk3/Engine/UI/UIUtil.h"
 
+namespace GK3 {
+
 ProgressBar::ProgressBar() : Actor("Progress Bar", TransformType::RectTransform),
     mLayer("ProgressBar")
 {
@@ -141,3 +143,5 @@ void ProgressBar::OnUpdate(float deltaTime)
         }
     }
 }
+
+} // namespace GK3

@@ -33,6 +33,8 @@
 #include <string>
 #include <vector>
 
+namespace GK3 {
+
 class Actor;
 class Font;
 class SidneyButton;
@@ -103,5 +105,7 @@ private:
     Texture* mDropdownArrowTexture = nullptr;
     Texture* mDropdownDisabledArrowTexture = nullptr;
 };
+
+} // namespace GK3
 
 #endif

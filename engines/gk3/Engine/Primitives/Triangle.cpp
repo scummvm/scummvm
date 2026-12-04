@@ -28,6 +28,8 @@
 #include "LineSegment.h"
 #include "Plane.h"
 
+namespace GK3 {
+
 Triangle::Triangle(const Vector3& p0, const Vector3& p1, const Vector3& p2) :
     p0(p0),
     p1(p1),
@@ -151,3 +153,5 @@ Vector3 Triangle::GetClosestPoint(const Vector3& point) const
     }
     return closestPointP2ToP0;
 }
+
+} // namespace GK3

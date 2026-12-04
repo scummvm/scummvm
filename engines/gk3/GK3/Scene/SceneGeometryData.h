@@ -33,6 +33,8 @@
 
 #include "gk3/GK3/Scene/SceneAsset.h"
 
+namespace GK3 {
+
 class BSP;
 class BSPLightmap;
 class SceneAsset;
@@ -58,5 +60,7 @@ private:
     // The rule seems to be that the lightmap to be used always has the same name as the scene asset.
     BSPLightmap* mBSPLightmap = nullptr;
 };
+
+} // namespace GK3
 
 #endif

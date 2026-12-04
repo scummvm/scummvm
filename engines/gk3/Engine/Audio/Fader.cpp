@@ -30,6 +30,8 @@
 #include "GMath.h"
 #include "gk3/Engine/Reports/ReportManager.h"
 
+namespace GK3 {
+
 bool Fader::Update(float deltaTime)
 {
     if(fadeTimer < fadeDuration)
@@ -133,3 +135,5 @@ void Crossfader::Swap()
     // Fade in next.
     faders[fadeIndex].SetFade(1.0f, 1.0f);
 }
+
+} // namespace GK3

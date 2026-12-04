@@ -52,6 +52,8 @@
 #include <sys/stat.h>
 #endif
 
+namespace GK3 {
+
 std::string Path::Combine(std::initializer_list<std::string> paths)
 {
     // Can't combine zero paths!
@@ -590,3 +592,5 @@ std::string File::ReadIntoString(const std::string& filePath)
     buffer << file.rdbuf();
     return buffer.str();
 }
+
+} // namespace GK3

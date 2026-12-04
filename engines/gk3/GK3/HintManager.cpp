@@ -30,6 +30,8 @@
 #include "gk3/GK3/InventoryManager.h"
 #include "gk3/GK3/LocationManager.h"
 
+namespace GK3 {
+
 HintManager gHintManager;
 
 bool HintManager::IsHintAvailable() const
@@ -292,3 +294,5 @@ void HintManager::ShowHint()
         }
     }
 }
+
+} // namespace GK3

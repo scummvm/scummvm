@@ -35,6 +35,8 @@
 #include "gk3/GK3/Scene/SceneData.h"
 #include "gk3/GK3/Actors/WalkerBoundary.h"
 
+namespace GK3 {
+
 extern Mesh* quad;
 
 void SceneConstruction::Init(Scene* scene, SceneData* sceneData)
@@ -136,3 +138,5 @@ bool SceneConstruction::GetShowWalkerBoundary() const
 {
     return mWalkerBoundaryActor != nullptr ? mWalkerBoundaryActor->IsActive() : false;
 }
+
+} // namespace GK3

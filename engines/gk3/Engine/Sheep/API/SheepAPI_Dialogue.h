@@ -30,6 +30,8 @@
 
 #include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
+namespace GK3 {
+
 // VO & TALKING
 shpvoid StartVoiceOver(const std::string& dialogueName, int numLines); // WAIT
 shpvoid StartYak(const std::string& yakAnimName); // WAIT, DEV
@@ -54,5 +56,7 @@ shpvoid AddCaptionDefault(const std::string& captionText);
 shpvoid AddCaptionEgo(const std::string& captionText);
 shpvoid AddCaptionVoiceOver(const std::string& captionText);
 shpvoid ClearCaptionText(); // DEV
+
+} // namespace GK3
 
 #endif

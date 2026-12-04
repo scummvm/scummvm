@@ -39,6 +39,8 @@
 #include "gk3/Engine/UI/UIImage.h"
 #include "gk3/Engine/UI/UIUtil.h"
 
+namespace GK3 {
+
 namespace
 {
     // Each timeblock screen has an image-based animation that shows the name of the current timeblock (e.g. Day 1, 10AM).
@@ -227,3 +229,5 @@ void TimeblockScreen::OnUpdate(float deltaTime)
         }
     }
 }
+
+} // namespace GK3

@@ -37,6 +37,8 @@
 #include "GMath.h"
 #include "Vector3.h"
 
+namespace GK3 {
+
 class Animation;
 class Cursor;
 class GKObject;
@@ -204,5 +206,7 @@ private:
     void OnFallToDeath();
     void OnFallToAltar();
 };
+
+} // namespace GK3
 
 #endif

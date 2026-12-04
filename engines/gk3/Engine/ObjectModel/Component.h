@@ -30,6 +30,8 @@
 
 #include "gk3/Engine/RTTI/TypeInfo.h"
 
+namespace GK3 {
+
 class Actor;
 
 class Component
@@ -80,5 +82,7 @@ inline void Component::LateUpdate(float deltaTime)
         OnLateUpdate(deltaTime);
     }
 }
+
+} // namespace GK3
 
 #endif

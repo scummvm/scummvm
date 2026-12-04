@@ -27,6 +27,8 @@
 
 #include "gk3/Engine/Debug.h"
 
+namespace GK3 {
+
 TYPEINFO_INIT(BSPActor, GKObject, GENERATE_TYPE_ID)
 {
 
@@ -134,3 +136,5 @@ bool BSPActor::ShouldBeInteractive() const
     // Both "Normal" and hit test BSP actors are always interactive if active.
     return IsActive();
 }
+
+} // namespace GK3

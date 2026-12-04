@@ -32,6 +32,8 @@
 #include "gk3/Engine/Math/Random.h"
 #include "gk3/Engine/Assets/TextAsset.h"
 
+namespace GK3 {
+
 FootstepManager gFootstepManager;
 
 void FootstepManager::Init()
@@ -230,3 +232,5 @@ Audio* FootstepManager::GetFootscuff(const std::string& shoeType, const std::str
     // Return one randomly.
     return footscuffSounds[Random::Range(0, static_cast<int>(footscuffSounds.size()))];
 }
+
+} // namespace GK3

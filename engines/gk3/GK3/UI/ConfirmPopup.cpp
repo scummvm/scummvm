@@ -36,6 +36,8 @@
 #include "gk3/Engine/UI/UINineSlice.h"
 #include "gk3/Engine/UI/UIUtil.h"
 
+namespace GK3 {
+
 ConfirmPopup::ConfirmPopup() : Actor("ConfirmPopup", TransformType::RectTransform),
     mLayer("ModalMessageLayer")
 {
@@ -247,3 +249,5 @@ void ConfirmPopup::OnNoButtonPressed()
         mCallback(false);
     }
 }
+
+} // namespace GK3
