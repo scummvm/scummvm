@@ -25,7 +25,9 @@
 
 // Helpers for fading in/out audio.
 //
-#pragma once
+#ifndef GK3_ENGINE_AUDIO_FADER_H
+#define GK3_ENGINE_AUDIO_FADER_H
+
 #include <fmod.hpp>
 
 // Handles fading in/out audio volume.
@@ -62,3 +64,5 @@ struct Crossfader
     void Swap();
     FMOD::ChannelGroup* GetActive() const { return faderChannelGroups[fadeIndex]; }
 };
+
+#endif

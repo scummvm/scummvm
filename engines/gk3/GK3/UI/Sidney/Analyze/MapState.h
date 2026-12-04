@@ -26,11 +26,13 @@
 // The map screen is quite complex, so this class tracks map state as it changes throughout the game.
 // This class also handles the complexity of maintaining two synchronized map views (one zoomed in, one zoomed out).
 //
-#pragma once
+#ifndef GK3_GK3_UI_SIDNEY_ANALYZE_MAPSTATE_H
+#define GK3_GK3_UI_SIDNEY_ANALYZE_MAPSTATE_H
+
 #include <cstdint>
 #include <string>
 
-#include "MapView.h"
+#include "gk3/GK3/UI/Sidney/Analyze/MapView.h"
 #include "Vector2.h"
 
 class Actor;
@@ -91,3 +93,5 @@ struct MapState
     void UpdateZoomedOutShapeManipulation();
     void OnPersist(PersistState& ps);
 };
+
+#endif

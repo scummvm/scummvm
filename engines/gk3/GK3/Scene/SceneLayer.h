@@ -26,8 +26,10 @@
 // A layer for the Scene.
 // Primarily responsible for resuming/suspending scene layer behavior.
 //
-#pragma once
-#include "LayerManager.h"
+#ifndef GK3_GK3_SCENE_SCENELAYER_H
+#define GK3_GK3_SCENE_SCENELAYER_H
+
+#include "gk3/GK3/Layers/LayerManager.h"
 
 class Scene;
 
@@ -44,3 +46,5 @@ protected:
 private:
     Scene* mScene = nullptr;
 };
+
+#endif

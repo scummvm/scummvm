@@ -25,8 +25,10 @@
 
 // Sheep SysFuncs related to manipulating game assets.
 //
-#pragma once
-#include "SheepSysFunc.h"
+#ifndef GK3_ENGINE_SHEEP_API_SHEEPAPI_ASSETS_H
+#define GK3_ENGINE_SHEEP_API_SHEEPAPI_ASSETS_H
+
+#include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
 // ASSET PATHS
 shpvoid AddPath(const std::string& pathName); // DEV
@@ -66,3 +68,5 @@ shpvoid OpenFile(const std::string& fileName); // DEV
 
 // MISC
 shpvoid NeedDiscResources(int discNum);
+
+#endif

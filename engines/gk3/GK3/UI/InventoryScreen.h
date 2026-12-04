@@ -25,14 +25,16 @@
 
 // UI screen that displays current inventory and inspects inventory items.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_GK3_UI_INVENTORYSCREEN_H
+#define GK3_GK3_UI_INVENTORYSCREEN_H
+
+#include "gk3/Engine/ObjectModel/Actor.h"
 
 #include <set>
 #include <string>
 #include <vector>
 
-#include "LayerManager.h"
+#include "gk3/GK3/Layers/LayerManager.h"
 
 class UIButton;
 class UIImage;
@@ -87,3 +89,5 @@ private:
     void OnScrollbarDownArrowPressed();
     void OnScrollbarValueChanged(float value);
 };
+
+#endif

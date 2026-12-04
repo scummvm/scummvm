@@ -25,8 +25,10 @@
 
 // A UI image that displays a video.
 //
-#pragma once
-#include "UIImage.h"
+#ifndef GK3_ENGINE_UI_UIVIDEOIMAGE_H
+#define GK3_ENGINE_UI_UIVIDEOIMAGE_H
+
+#include "gk3/Engine/UI/UIImage.h"
 
 #include <functional>
 #include <string>
@@ -61,3 +63,5 @@ private:
 
     void EndVideoPlayback();
 };
+
+#endif

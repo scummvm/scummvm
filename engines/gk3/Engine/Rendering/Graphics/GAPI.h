@@ -28,15 +28,17 @@
 //
 // This allows the game to use different graphics libraries while isolating the graphics code.
 //
-#pragma once
+#ifndef GK3_ENGINE_RENDERING_GRAPHICS_GAPI_H
+#define GK3_ENGINE_RENDERING_GRAPHICS_GAPI_H
+
 #include <string>
 #include <vector>
 
-#include "Color32.h"
-#include "MeshDefinition.h"
-#include "Rect.h"
-#include "Texture.h" // For WrapMode/FilterMode
-#include "VertexDefinition.h"
+#include "gk3/Engine/Rendering/Color32.h"
+#include "gk3/Engine/Rendering/MeshDefinition.h"
+#include "gk3/Engine/Primitives/Rect.h"
+#include "gk3/Engine/Rendering/Texture.h" // For WrapMode/FilterMode
+#include "gk3/Engine/Rendering/VertexDefinition.h"
 
 class Matrix4;
 class Vector3;
@@ -216,3 +218,5 @@ public:
     virtual void Draw(Primitive primitive, BufferHandle vertexBuffer, BufferHandle indexBuffer) = 0;
     virtual void Draw(Primitive primitive, BufferHandle vertexBuffer, BufferHandle indexBuffer, uint32_t indexOffset, uint32_t indexCount) = 0;
 };
+
+#endif

@@ -25,7 +25,9 @@
 
 // Functions related to interpolating between two values in various ways.
 //
-#pragma once
+#ifndef GK3_ENGINE_MATH_INTERPOLATE_H
+#define GK3_ENGINE_MATH_INTERPOLATE_H
+
 
 namespace Interpolate
 {
@@ -84,3 +86,5 @@ namespace Interpolate
         return Linear(a, b, Internal::CubicInOut(t));
     }
 }
+
+#endif

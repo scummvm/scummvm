@@ -26,7 +26,9 @@
 // A TypeId uniquely identifies a Type that is registered in the Type Database.
 // The TypeId for a Type should stay consistent between recompiles, runs of the game, etc.
 //
-#pragma once
+#ifndef GK3_ENGINE_RTTI_TYPEID_H
+#define GK3_ENGINE_RTTI_TYPEID_H
+
 #include <cstdint>
 
 // A type ID is just an integer.
@@ -39,3 +41,5 @@ typedef uint32_t TypeId;
 
 // The placeholder base class (see below) uses a special Type ID.
 #define NO_BASE_CLASS_TYPE_ID UINT32_MAX
+
+#endif

@@ -25,14 +25,16 @@
 
 // An actor formed by a portion of BSP geometry.
 //
-#pragma once
-#include "GKObject.h"
+#ifndef GK3_ENGINE_RENDERING_BSPACTOR_H
+#define GK3_ENGINE_RENDERING_BSPACTOR_H
+
+#include "gk3/GK3/GKObject.h"
 
 #include <string>
 #include <vector>
 
 #include "AABB.h"
-#include "BSP.h"
+#include "gk3/Engine/Rendering/BSP.h"
 
 class BSPActor : public GKObject
 {
@@ -74,3 +76,5 @@ private:
     bool ShouldBeVisible() const;
     bool ShouldBeInteractive() const;
 };
+
+#endif

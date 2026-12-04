@@ -23,10 +23,10 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "UINineSlice.h"
+#include "gk3/Engine/UI/UINineSlice.h"
 
-#include "Actor.h"
-#include "UIImage.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/UI/UIImage.h"
 
 TYPEINFO_INIT(UINineSlice, UIWidget, 23)
 {

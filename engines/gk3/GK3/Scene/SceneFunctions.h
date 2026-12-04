@@ -33,11 +33,13 @@
 //
 // Additionally, this is a great way to execute any arbitrary code when a scene loads - can be used to patch tricky data-driven bugs.
 //
-#pragma once
+#ifndef GK3_GK3_SCENE_SCENEFUNCTIONS_H
+#define GK3_GK3_SCENE_SCENEFUNCTIONS_H
+
 #include <functional>
 #include <string>
 
-#include "StringUtil.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 class SceneFunctions
 {
@@ -47,3 +49,5 @@ public:
 private:
     static std::string_map_ci<std::function<void(const std::function<void()>&)>> sSceneFunctions;
 };
+
+#endif

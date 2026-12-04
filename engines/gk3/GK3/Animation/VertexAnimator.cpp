@@ -23,14 +23,14 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "VertexAnimator.h"
+#include "gk3/GK3/Animation/VertexAnimator.h"
 
 #include <vector>
 
-#include "Actor.h"
-#include "Mesh.h"
-#include "MeshRenderer.h"
-#include "VertexAnimation.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/Rendering/Mesh.h"
+#include "gk3/Engine/Rendering/MeshRenderer.h"
+#include "gk3/GK3/Animation/VertexAnimation.h"
 
 TYPEINFO_INIT(VertexAnimator, Component, 10)
 {

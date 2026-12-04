@@ -25,8 +25,10 @@
 
 // Sheep SysFuncs related to manipulating location and time.
 //
-#pragma once
-#include "SheepSysFunc.h"
+#ifndef GK3_ENGINE_SHEEP_API_SHEEPAPI_LOCTIME_H
+#define GK3_ENGINE_SHEEP_API_SHEEPAPI_LOCTIME_H
+
+#include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
 // LOCATION
 int GetEgoCurrentLocationCount();
@@ -56,3 +58,5 @@ shpvoid DumpTimes(); // DEV
 // LOCATION & TIME
 shpvoid SetLocationTime(const std::string& location, const std::string& timeblock); // WAIT
 shpvoid Warp(const std::string& locationAndTime); // WAIT
+
+#endif

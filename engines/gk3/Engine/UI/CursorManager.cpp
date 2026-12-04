@@ -23,10 +23,10 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "CursorManager.h"
+#include "gk3/Engine/UI/CursorManager.h"
 
-#include "AssetManager.h"
-#include "Cursor.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/UI/Cursor.h"
 
 CursorManager gCursorManager;
 

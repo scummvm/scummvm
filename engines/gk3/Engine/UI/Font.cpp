@@ -23,17 +23,17 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Font.h"
+#include "gk3/Engine/UI/Font.h"
 
-#include "AssetManager.h"
-#include "Color32.h"
-#include "IniReader.h"
-#include "Material.h"
-#include "ReportManager.h"
-#include "ShaderCache.h"
-#include "StringUtil.h"
-#include "TextEncode.h"
-#include "Texture.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Rendering/Color32.h"
+#include "gk3/Engine/IO/Ini/IniReader.h"
+#include "gk3/Engine/Rendering/Material.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/Engine/Rendering/ShaderCache.h"
+#include "gk3/Engine/Util/StringUtil.h"
+#include "gk3/Engine/Util/TextEncoding/TextEncode.h"
+#include "gk3/Engine/Rendering/Texture.h"
 
 TYPEINFO_INIT(Font, Asset, GENERATE_TYPE_ID)
 {

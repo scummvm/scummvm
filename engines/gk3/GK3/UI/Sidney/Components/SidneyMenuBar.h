@@ -26,7 +26,9 @@
 // The menu bar that appears at the top of each subscreen.
 // Sometimes has buttons or dropdown menus.
 //
-#pragma once
+#ifndef GK3_GK3_UI_SIDNEY_COMPONENTS_SIDNEYMENUBAR_H
+#define GK3_GK3_UI_SIDNEY_COMPONENTS_SIDNEYMENUBAR_H
+
 #include <functional>
 #include <string>
 #include <vector>
@@ -101,3 +103,5 @@ private:
     Texture* mDropdownArrowTexture = nullptr;
     Texture* mDropdownDisabledArrowTexture = nullptr;
 };
+
+#endif

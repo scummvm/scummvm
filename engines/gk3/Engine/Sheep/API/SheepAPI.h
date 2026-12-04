@@ -25,24 +25,26 @@
 
 // Core Sheep SysFuncs for manipulating the Sheep system itself.
 //
-#pragma once
-#include "SheepScript.h"
-#include "SheepSysFunc.h"
+#ifndef GK3_ENGINE_SHEEP_API_SHEEPAPI_H
+#define GK3_ENGINE_SHEEP_API_SHEEPAPI_H
 
-#include "SheepAPI_Actors.h"
-#include "SheepAPI_Animation.h"
-#include "SheepAPI_Assets.h"
-#include "SheepAPI_Camera.h"
-#include "SheepAPI_Debug.h"
-#include "SheepAPI_Dialogue.h"
-#include "SheepAPI_GameLogic.h"
-#include "SheepAPI_GK3.h"
-#include "SheepAPI_Inventory.h"
-#include "SheepAPI_LocTime.h"
-#include "SheepAPI_Rendering.h"
-#include "SheepAPI_Reports.h"
-#include "SheepAPI_Scene.h"
-#include "SheepAPI_Sound.h"
+#include "gk3/Engine/Sheep/SheepScript.h"
+#include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
+
+#include "gk3/Engine/Sheep/API/SheepAPI_Actors.h"
+#include "gk3/Engine/Sheep/API/SheepAPI_Animation.h"
+#include "gk3/Engine/Sheep/API/SheepAPI_Assets.h"
+#include "gk3/Engine/Sheep/API/SheepAPI_Camera.h"
+#include "gk3/Engine/Sheep/API/SheepAPI_Debug.h"
+#include "gk3/Engine/Sheep/API/SheepAPI_Dialogue.h"
+#include "gk3/Engine/Sheep/API/SheepAPI_GameLogic.h"
+#include "gk3/Engine/Sheep/API/SheepAPI_GK3.h"
+#include "gk3/Engine/Sheep/API/SheepAPI_Inventory.h"
+#include "gk3/Engine/Sheep/API/SheepAPI_LocTime.h"
+#include "gk3/Engine/Sheep/API/SheepAPI_Rendering.h"
+#include "gk3/Engine/Sheep/API/SheepAPI_Reports.h"
+#include "gk3/Engine/Sheep/API/SheepAPI_Scene.h"
+#include "gk3/Engine/Sheep/API/SheepAPI_Sound.h"
 
 shpvoid Call(const std::string& functionName); // WAIT
 shpvoid CallDefaultSheep(const std::string& sheepFileName); // WAIT
@@ -77,3 +79,5 @@ shpvoid DumpActiveSheepThreads(); // DEV
 shpvoid DumpCommands(); // DEV
 shpvoid DumpRawSheep(const std::string& sheepName); // DEV
 shpvoid DumpSheepEngine(); // DEV
+
+#endif

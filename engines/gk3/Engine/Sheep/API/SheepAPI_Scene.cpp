@@ -23,21 +23,21 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SheepAPI_Scene.h"
+#include "gk3/Engine/Sheep/API/SheepAPI_Scene.h"
 
-#include "Animation.h"
-#include "Animator.h"
-#include "AssetManager.h"
-#include "BSPActor.h"
-#include "CharacterManager.h"
-#include "GKActor.h"
-#include "MeshRenderer.h"
-#include "ReportManager.h"
-#include "SceneManager.h"
-#include "SceneData.h"
-#include "SceneFunctions.h"
-#include "StringUtil.h"
-#include "WalkerBoundary.h"
+#include "gk3/GK3/Animation/Animation.h"
+#include "gk3/GK3/Animation/Animator.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Rendering/BSPActor.h"
+#include "gk3/GK3/Actors/CharacterManager.h"
+#include "gk3/GK3/Actors/GKActor.h"
+#include "gk3/Engine/Rendering/MeshRenderer.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/GK3/Scene/SceneManager.h"
+#include "gk3/GK3/Scene/SceneData.h"
+#include "gk3/GK3/Scene/SceneFunctions.h"
+#include "gk3/Engine/Util/StringUtil.h"
+#include "gk3/GK3/Actors/WalkerBoundary.h"
 
 using namespace std;
 

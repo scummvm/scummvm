@@ -23,16 +23,16 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Soundtrack.h"
+#include "gk3/GK3/Audio/Soundtrack.h"
 
-#include "AssetManager.h"
-#include "Audio.h"
-#include "GKObject.h"
-#include "IniReader.h"
-#include "Random.h"
-#include "ReportManager.h"
-#include "SceneManager.h"
-#include "StringUtil.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Audio/Audio.h"
+#include "gk3/GK3/GKObject.h"
+#include "gk3/Engine/IO/Ini/IniReader.h"
+#include "gk3/Engine/Math/Random.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/GK3/Scene/SceneManager.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 int WaitNode::Execute(Soundtrack* soundtrack, SoundtrackNodeResults& outResults)
 {

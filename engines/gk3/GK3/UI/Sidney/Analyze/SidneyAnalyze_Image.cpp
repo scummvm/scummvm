@@ -23,22 +23,22 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SidneyAnalyze.h"
+#include "gk3/GK3/UI/Sidney/Analyze/SidneyAnalyze.h"
 
-#include "ActionManager.h"
-#include "Actor.h"
-#include "AssetManager.h"
-#include "Audio.h"
-#include "GameProgress.h"
-#include "RectTransform.h"
-#include "SidneyFiles.h"
-#include "SidneyPopup.h"
-#include "Texture.h"
-#include "Timers.h"
-#include "UIImage.h"
-#include "UIUtil.h"
-#include "UIVideoImage.h"
-#include "VideoPlayer.h"
+#include "gk3/GK3/Actions/ActionManager.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Audio/Audio.h"
+#include "gk3/GK3/GameProgress.h"
+#include "gk3/Engine/ObjectModel/RectTransform.h"
+#include "gk3/GK3/UI/Sidney/SidneyFiles.h"
+#include "gk3/GK3/UI/Sidney/Components/SidneyPopup.h"
+#include "gk3/Engine/Rendering/Texture.h"
+#include "gk3/Engine/Util/Timers.h"
+#include "gk3/Engine/UI/UIImage.h"
+#include "gk3/Engine/UI/UIUtil.h"
+#include "gk3/Engine/UI/UIVideoImage.h"
+#include "gk3/Engine/Video/VideoPlayer.h"
 
 void SidneyAnalyze::AnalyzeImage_Init()
 {

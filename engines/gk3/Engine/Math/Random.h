@@ -25,7 +25,9 @@
 
 // Wrapper for random number utilities.
 //
-#pragma once
+#ifndef GK3_ENGINE_MATH_RANDOM_H
+#define GK3_ENGINE_MATH_RANDOM_H
+
 #include <chrono>
 #include <functional>
 #include <random>
@@ -54,3 +56,5 @@ namespace Random
         return distribution(generator);
     }
 }
+
+#endif

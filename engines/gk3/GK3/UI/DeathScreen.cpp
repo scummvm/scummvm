@@ -23,20 +23,20 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "DeathScreen.h"
+#include "gk3/GK3/UI/DeathScreen.h"
 
-#include "ActionManager.h"
-#include "AssetManager.h"
-#include "Audio.h"
-#include "AudioManager.h"
-#include "GK3UI.h"
-#include "GKPrefs.h"
-#include "LocationManager.h"
-#include "UIButton.h"
-#include "UICanvas.h"
-#include "UIImage.h"
-#include "UIUtil.h"
-#include "Window.h"
+#include "gk3/GK3/Actions/ActionManager.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Audio/Audio.h"
+#include "gk3/Engine/Audio/AudioManager.h"
+#include "gk3/GK3/UI/GK3UI.h"
+#include "gk3/GK3/GKPrefs.h"
+#include "gk3/GK3/LocationManager.h"
+#include "gk3/Engine/UI/UIButton.h"
+#include "gk3/Engine/UI/UICanvas.h"
+#include "gk3/Engine/UI/UIImage.h"
+#include "gk3/Engine/UI/UIUtil.h"
+#include "gk3/Engine/Rendering/Window.h"
 
 DeathScreen::DeathScreen() : Actor("Death Screen", TransformType::RectTransform),
     mLayer("DeathLayer")

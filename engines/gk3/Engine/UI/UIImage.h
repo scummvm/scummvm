@@ -25,10 +25,12 @@
 
 // A UI element that displays an image.
 //
-#pragma once
-#include "UIWidget.h"
+#ifndef GK3_ENGINE_UI_UIIMAGE_H
+#define GK3_ENGINE_UI_UIIMAGE_H
 
-#include "Material.h"
+#include "gk3/Engine/UI/UIWidget.h"
+
+#include "gk3/Engine/Rendering/Material.h"
 
 class Color32;
 
@@ -61,3 +63,5 @@ private:
     Material mMaterial;
     RenderMode mRenderMode = RenderMode::Normal;
 };
+
+#endif

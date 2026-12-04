@@ -23,15 +23,15 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SheepAPI_Sound.h"
+#include "gk3/Engine/Sheep/API/SheepAPI_Sound.h"
 
-#include "AssetManager.h"
-#include "Audio.h"
-#include "AudioManager.h"
-#include "ReportManager.h"
-#include "SceneManager.h"
-#include "SoundtrackPlayer.h"
-#include "StringUtil.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Audio/Audio.h"
+#include "gk3/Engine/Audio/AudioManager.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/GK3/Scene/SceneManager.h"
+#include "gk3/GK3/Audio/SoundtrackPlayer.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 using namespace std;
 

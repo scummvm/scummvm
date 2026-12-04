@@ -26,12 +26,14 @@
 // The Sidney computer system is a fairly complex UI, so this class just has a few helper functions/factories
 // for creating UI elements more quickly/easily.
 //
-#pragma once
+#ifndef GK3_GK3_UI_SIDNEY_COMPONENTS_SIDNEYUTIL_H
+#define GK3_GK3_UI_SIDNEY_COMPONENTS_SIDNEYUTIL_H
+
 #include <functional>
 #include <string>
 
-#include "Color32.h"
-#include "Localizer.h"
+#include "gk3/Engine/Rendering/Color32.h"
+#include "gk3/Engine/Localizer.h"
 #include "Vector2.h"
 
 class Actor;
@@ -80,3 +82,5 @@ public:
 
     static void CheckForceExitSidney307A();
 };
+
+#endif

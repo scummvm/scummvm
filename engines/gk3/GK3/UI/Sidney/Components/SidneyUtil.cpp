@@ -23,23 +23,23 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SidneyUtil.h"
+#include "gk3/GK3/UI/Sidney/Components/SidneyUtil.h"
 
-#include "ActionManager.h"
-#include "Actor.h"
-#include "AssetManager.h"
-#include "Audio.h"
-#include "Font.h"
-#include "GameProgress.h"
-#include "GK3UI.h"
-#include "Sidney.h"
-#include "SidneyButton.h"
-#include "Texture.h"
-#include "UIButton.h"
-#include "UIImage.h"
-#include "UILabel.h"
-#include "UINineSlice.h"
-#include "UIUtil.h"
+#include "gk3/GK3/Actions/ActionManager.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Audio/Audio.h"
+#include "gk3/Engine/UI/Font.h"
+#include "gk3/GK3/GameProgress.h"
+#include "gk3/GK3/UI/GK3UI.h"
+#include "gk3/GK3/UI/Sidney/Sidney.h"
+#include "gk3/GK3/UI/Sidney/Components/SidneyButton.h"
+#include "gk3/Engine/Rendering/Texture.h"
+#include "gk3/Engine/UI/UIButton.h"
+#include "gk3/Engine/UI/UIImage.h"
+#include "gk3/Engine/UI/UILabel.h"
+#include "gk3/Engine/UI/UINineSlice.h"
+#include "gk3/Engine/UI/UIUtil.h"
 
 Color32 SidneyUtil::TransBgColor = Color32(0, 0, 0, 128);
 Color32 SidneyUtil::VeryTransBgColor = Color32(0, 0, 0, 96);

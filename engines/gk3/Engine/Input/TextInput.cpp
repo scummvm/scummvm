@@ -23,9 +23,9 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "TextInput.h"
+#include "gk3/Engine/Input/TextInput.h"
 
-#include "TextEncode.h"
+#include "gk3/Engine/Util/TextEncoding/TextEncode.h"
 
 void TextInput::Insert(const std::string& insertText)
 {

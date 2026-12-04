@@ -25,14 +25,16 @@
 
 // A UI element that displays some text.
 //
-#pragma once
-#include "UIWidget.h"
+#ifndef GK3_ENGINE_UI_UILABEL_H
+#define GK3_ENGINE_UI_UILABEL_H
+
+#include "gk3/Engine/UI/UIWidget.h"
 
 #include <string>
 
-#include "Color32.h"
-#include "Material.h"
-#include "TextLayout.h"
+#include "gk3/Engine/Rendering/Color32.h"
+#include "gk3/Engine/Rendering/Material.h"
+#include "gk3/Engine/UI/TextLayout.h"
 #include "Vector2.h"
 
 class Font;
@@ -112,3 +114,5 @@ private:
     Mesh* mMesh = nullptr;
     bool mNeedMeshRegen = false;
 };
+
+#endif

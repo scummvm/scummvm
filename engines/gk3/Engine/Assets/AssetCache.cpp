@@ -23,7 +23,7 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "AssetCache.h"
+#include "gk3/Engine/Assets/AssetCache.h"
 
 std::unordered_map<TypeId, std::vector<IAssetCache*>> IAssetCache::sAssetCachesByType;
 std::mutex IAssetCache::sAssetCachesMutex;

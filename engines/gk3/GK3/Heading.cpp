@@ -23,7 +23,7 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Heading.h"
+#include "gk3/GK3/Heading.h"
 
 #include "Vector2.h"
 

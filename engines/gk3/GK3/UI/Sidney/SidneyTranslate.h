@@ -25,8 +25,10 @@
 
 // UI for the "Translate" subscreen of Sidney.
 //
-#pragma once
-#include "SidneyMenuBar.h"
+#ifndef GK3_GK3_UI_SIDNEY_SIDNEYTRANSLATE_H
+#define GK3_GK3_UI_SIDNEY_SIDNEYTRANSLATE_H
+
+#include "gk3/GK3/UI/Sidney/Components/SidneyMenuBar.h"
 
 class Actor;
 class PersistState;
@@ -128,3 +130,5 @@ private:
     void AskToAddMissingWord();
     void PromptForMissingWord();
 };
+
+#endif

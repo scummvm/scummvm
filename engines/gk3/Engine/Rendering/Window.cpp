@@ -23,14 +23,14 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Window.h"
+#include "gk3/Engine/Rendering/Window.h"
 
 #include <map>
 #include <vector>
 
-#include "ReportManager.h"
-#include "SaveManager.h"
-#include "StringUtil.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/Engine/Persistence/SaveManager.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 namespace Window
 {

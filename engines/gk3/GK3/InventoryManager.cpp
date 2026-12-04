@@ -23,18 +23,18 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "InventoryManager.h"
+#include "gk3/GK3/InventoryManager.h"
 
-#include "AssetManager.h"
-#include "IniReader.h"
-#include "InventoryScreen.h"
-#include "InventoryInspectScreen.h"
-#include "Loader.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/IO/Ini/IniReader.h"
+#include "gk3/GK3/UI/InventoryScreen.h"
+#include "gk3/GK3/UI/InventoryInspectScreen.h"
+#include "gk3/Engine/Util/Loader.h"
 #include "Profiler.h"
-#include "Scene.h"
-#include "StringUtil.h"
-#include "TextAsset.h"
-#include "Texture.h"
+#include "gk3/GK3/Scene/Scene.h"
+#include "gk3/Engine/Util/StringUtil.h"
+#include "gk3/Engine/Assets/TextAsset.h"
+#include "gk3/Engine/Rendering/Texture.h"
 
 InventoryManager gInventoryManager;
 

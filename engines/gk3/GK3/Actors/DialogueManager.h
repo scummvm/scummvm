@@ -27,7 +27,9 @@
 // Dialogue: a sequence of one or more "VO" animations (.YAK extension) containing audio, captions, and lip-sync parameters
 // Conversation: a mode that is entered when you talk to a character - shows action bar with "topics" instead of "verbs."
 //
-#pragma once
+#ifndef GK3_GK3_ACTORS_DIALOGUEMANAGER_H
+#define GK3_GK3_ACTORS_DIALOGUEMANAGER_H
+
 #include <functional>
 #include <string>
 #include <vector>
@@ -99,3 +101,5 @@ private:
 };
 
 extern DialogueManager gDialogueManager;
+
+#endif

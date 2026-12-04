@@ -26,10 +26,12 @@
 // A "layer" in GK3 can be thought of as a game state.
 // In conjunction with LayerManager, layers help track the active game state and remember the state history.
 //
-#pragma once
+#ifndef GK3_GK3_LAYERS_LAYER_H
+#define GK3_GK3_LAYERS_LAYER_H
+
 #include <string>
 
-#include "AudioManager.h"
+#include "gk3/Engine/Audio/AudioManager.h"
 
 class Layer
 {
@@ -67,3 +69,5 @@ private:
     void Pushed();
     void Popped();
 };
+
+#endif

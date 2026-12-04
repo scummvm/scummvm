@@ -25,12 +25,14 @@
 
 // Handles saving and loading save data and preferences.
 //
-#pragma once
+#ifndef GK3_ENGINE_PERSISTENCE_SAVEMANAGER_H
+#define GK3_ENGINE_PERSISTENCE_SAVEMANAGER_H
+
 #include <string>
 #include <vector>
 
-#include "Config.h" // Including SaveManager.h usually means you also need Config.h
-#include "PersistHeader.h"
+#include "gk3/GK3/Config.h" // Including SaveManager.h usually means you also need Config.h
+#include "gk3/Engine/Persistence/PersistHeader.h"
 
 class PersistState;
 
@@ -141,3 +143,5 @@ private:
 };
 
 extern SaveManager gSaveManager;
+
+#endif

@@ -25,12 +25,14 @@
 
 // UI screen that shows an interface to get fingerprints from an item.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_GK3_UI_FINGERPRINTSCREEN_H
+#define GK3_GK3_UI_FINGERPRINTSCREEN_H
 
-#include "LayerManager.h"
-#include "RectTransform.h" // AnchorPreset
-#include "StringUtil.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+
+#include "gk3/GK3/Layers/LayerManager.h"
+#include "gk3/Engine/ObjectModel/RectTransform.h" // AnchorPreset
+#include "gk3/Engine/Util/StringUtil.h"
 
 class Cursor;
 class UIButton;
@@ -178,3 +180,5 @@ private:
     void OnCollectWilkesDirtyGlass();
     void OnCollectBuchelliDirtyGlass();
 };
+
+#endif

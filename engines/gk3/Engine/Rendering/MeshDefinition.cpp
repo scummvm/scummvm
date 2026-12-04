@@ -23,7 +23,7 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "MeshDefinition.h"
+#include "gk3/Engine/Rendering/MeshDefinition.h"
 
 MeshDefinition::MeshDefinition(MeshUsage usage, unsigned int vertexCount) :
     meshUsage(usage),

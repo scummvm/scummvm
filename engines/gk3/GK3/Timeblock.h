@@ -29,7 +29,9 @@
 // A timeblock is identified by a day and an hour. A timeblock can be represented in code using
 // one of these Timeblock structs, or via a string. You can easily switch from one to the other.
 //
-#pragma once
+#ifndef GK3_GK3_TIMEBLOCK_H
+#define GK3_GK3_TIMEBLOCK_H
+
 #include <string>
 #include <iostream>
 
@@ -82,3 +84,5 @@ private:
     // The hour; should be 0-23.
     int mHour = 10;
 };
+
+#endif

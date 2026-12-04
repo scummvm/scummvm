@@ -28,7 +28,9 @@
 // A frustum is a pyramid shape with the top part cut off. This shape is usually used to
 // represent the camera's view area.
 //
-#pragma once
+#ifndef GK3_ENGINE_PRIMITIVES_FRUSTUM_H
+#define GK3_ENGINE_PRIMITIVES_FRUSTUM_H
+
 #include "Plane.h"
 
 class Matrix4;
@@ -52,3 +54,5 @@ public:
     Plane bottom;
     Plane top;
 };
+
+#endif

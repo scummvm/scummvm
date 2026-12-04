@@ -33,15 +33,17 @@
 // From GK3 docs: "a stage is everything associated with a specific game location
 // during a specific timeblock (e.g. Dining Room, Day 1, 10am)."
 //
-#pragma once
+#ifndef GK3_GK3_SCENE_SCENE_H
+#define GK3_GK3_SCENE_SCENE_H
+
 #include <string>
 #include <vector>
 
-#include "Collisions.h"
-#include "SceneConstruction.h"
-#include "SceneData.h"
-#include "SceneLayer.h"
-#include "Timeblock.h"
+#include "gk3/Engine/Primitives/Collisions.h"
+#include "gk3/GK3/Scene/SceneConstruction.h"
+#include "gk3/GK3/Scene/SceneData.h"
+#include "gk3/GK3/Scene/SceneLayer.h"
+#include "gk3/GK3/Timeblock.h"
 
 class ActionBar;
 class Animator;
@@ -241,3 +243,5 @@ What do we need to do to load a stage?
  12) Position camera based on "default" ROOM_CAMERAS entry (or first item).
  13) Load and parse NVC files for current day.
 */
+
+#endif

@@ -25,8 +25,10 @@
 
 // A helper script to manage behavior during the demon fight in the last scene of the game.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_GK3_MECHANISMS_DEMONFIGHT_H
+#define GK3_GK3_MECHANISMS_DEMONFIGHT_H
+
+#include "gk3/Engine/ObjectModel/Actor.h"
 
 class DemonFight : public Actor
 {
@@ -36,3 +38,5 @@ public:
 protected:
     void OnLateUpdate(float deltaTime) override;
 };
+
+#endif

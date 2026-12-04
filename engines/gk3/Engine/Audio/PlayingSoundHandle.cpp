@@ -23,13 +23,13 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "PlayingSoundHandle.h"
+#include "gk3/Engine/Audio/PlayingSoundHandle.h"
 
 #include <fmod_errors.h>
 
-#include "AudioManager.h"
-#include "GEngine.h"
-#include "ReportManager.h"
+#include "gk3/Engine/Audio/AudioManager.h"
+#include "gk3/Engine/GEngine.h"
+#include "gk3/Engine/Reports/ReportManager.h"
 
 PlayingSoundHandle::PlayingSoundHandle(FMOD::Channel* channel, FMOD::Sound* sound) :
     channel(channel),

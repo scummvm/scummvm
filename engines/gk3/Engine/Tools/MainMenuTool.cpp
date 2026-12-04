@@ -23,14 +23,14 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "MainMenuTool.h"
+#include "gk3/Engine/Tools/MainMenuTool.h"
 
 #include <imgui.h>
 
-#include "Debug.h"
-#include "SceneManager.h"
-#include "SceneConstruction.h"
-#include "Tools.h"
+#include "gk3/Engine/Debug.h"
+#include "gk3/GK3/Scene/SceneManager.h"
+#include "gk3/GK3/Scene/SceneConstruction.h"
+#include "gk3/Engine/Tools/Tools.h"
 
 void MainMenuTool::Render()
 {

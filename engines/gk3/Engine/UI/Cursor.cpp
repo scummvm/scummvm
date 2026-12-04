@@ -23,22 +23,22 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Cursor.h"
+#include "gk3/Engine/UI/Cursor.h"
 
 #include <memory> // std::unique_ptr
 
 #include <SDL.h>
 #include <stb_image_resize.h>
 
-#include "AssetManager.h"
-#include "GKPrefs.h"
-#include "IniReader.h"
-#include "Platform.h"
-#include "ReportManager.h"
-#include "StringUtil.h"
-#include "Texture.h"
-#include "UIUtil.h"
-#include "Window.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/GK3/GKPrefs.h"
+#include "gk3/Engine/IO/Ini/IniReader.h"
+#include "gk3/Engine/Platform/Platform.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/Engine/Util/StringUtil.h"
+#include "gk3/Engine/Rendering/Texture.h"
+#include "gk3/Engine/UI/UIUtil.h"
+#include "gk3/Engine/Rendering/Window.h"
 
 TYPEINFO_INIT(Cursor, Asset, GENERATE_TYPE_ID)
 {

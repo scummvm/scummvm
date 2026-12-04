@@ -29,8 +29,10 @@
 // It's non-interactive, but it's complex enough and used in multiple spots in the UI.
 // So a helper class makes sense.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_GK3_UI_SIDNEY_COMPONENTS_SIDNEYFAKEINPUTPOPUP_H
+#define GK3_GK3_UI_SIDNEY_COMPONENTS_SIDNEYFAKEINPUTPOPUP_H
+
+#include "gk3/Engine/ObjectModel/Actor.h"
 
 #include <functional>
 #include <string>
@@ -77,3 +79,5 @@ private:
     // A callback to fire when the fake typing is done.
     std::function<void()> mDoneCallback = nullptr;
 };
+
+#endif

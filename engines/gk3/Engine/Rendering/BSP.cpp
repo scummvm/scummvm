@@ -23,23 +23,23 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "BSP.h"
+#include "gk3/Engine/Rendering/BSP.h"
 
 #include <bitset>
 #include <iostream>
 
 #include "BinaryReader.h"
-#include "BSPActor.h"
-#include "BSPLightmap.h"
-#include "Debug.h"
-#include "RaycastTool.h"
-#include "Renderer.h"
-#include "ReportManager.h"
-#include "Shader.h"
-#include "ShaderCache.h"
-#include "StringUtil.h"
-#include "Texture.h"
-#include "Triangle.h"
+#include "gk3/Engine/Rendering/BSPActor.h"
+#include "gk3/Engine/Rendering/BSPLightmap.h"
+#include "gk3/Engine/Debug.h"
+#include "gk3/Engine/Tools/RaycastTool.h"
+#include "gk3/Engine/Rendering/Renderer.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/Engine/Rendering/Shader.h"
+#include "gk3/Engine/Rendering/ShaderCache.h"
+#include "gk3/Engine/Util/StringUtil.h"
+#include "gk3/Engine/Rendering/Texture.h"
+#include "gk3/Engine/Primitives/Triangle.h"
 #include "Vector2.h"
 #include "Vector3.h"
 

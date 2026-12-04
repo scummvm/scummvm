@@ -23,19 +23,19 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Collisions.h"
+#include "gk3/Engine/Primitives/Collisions.h"
 
 #include "AABB.h"
-#include "Debug.h"
-#include "Frustum.h"
+#include "gk3/Engine/Debug.h"
+#include "gk3/Engine/Primitives/Frustum.h"
 #include "GMath.h"
 #include "Line.h"
 #include "LineSegment.h"
 #include "Plane.h"
 #include "Ray.h"
-#include "Rect.h"
-#include "Sphere.h"
-#include "Triangle.h"
+#include "gk3/Engine/Primitives/Rect.h"
+#include "gk3/Engine/Primitives/Sphere.h"
+#include "gk3/Engine/Primitives/Triangle.h"
 #include "Vector2.h"
 #include "Vector3.h"
 

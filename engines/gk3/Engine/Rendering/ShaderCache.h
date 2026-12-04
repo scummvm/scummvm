@@ -25,7 +25,9 @@
 
 //
 //
-#pragma once
+#ifndef GK3_ENGINE_RENDERING_SHADERCACHE_H
+#define GK3_ENGINE_RENDERING_SHADERCACHE_H
+
 #include <string>
 #include <vector>
 
@@ -37,3 +39,5 @@ namespace ShaderCache
     Shader* LoadShader(const std::string& idToUse, const std::string& vertexShaderFileNameNoExt, const std::string& fragmentShaderFileNameNoExt, const std::vector<std::string>& featureFlags);
     Shader* LoadShader(const std::string& idToUse, const std::string& shaderFileNameNoExt, const std::vector<std::string>& featureFlags);
 }
+
+#endif

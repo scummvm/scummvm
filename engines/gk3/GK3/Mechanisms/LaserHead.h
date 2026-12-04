@@ -29,8 +29,10 @@
 // This component encompasses the logic for positioning the heads, toggling their lasers,
 // and turning the heads left or right to create the shape.
 //
-#pragma once
-#include "Component.h"
+#ifndef GK3_GK3_MECHANISMS_LASERHEAD_H
+#define GK3_GK3_MECHANISMS_LASERHEAD_H
+
+#include "gk3/Engine/ObjectModel/Component.h"
 
 #include <functional>
 
@@ -71,3 +73,5 @@ private:
 
     void Turn(int dir, const std::function<void()>& callback);
 };
+
+#endif

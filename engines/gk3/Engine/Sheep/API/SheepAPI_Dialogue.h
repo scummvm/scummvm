@@ -25,8 +25,10 @@
 
 // Sheep SysFuncs related to dialogue and voice-overs.
 //
-#pragma once
-#include "SheepSysFunc.h"
+#ifndef GK3_ENGINE_SHEEP_API_SHEEPAPI_DIALOGUE_H
+#define GK3_ENGINE_SHEEP_API_SHEEPAPI_DIALOGUE_H
+
+#include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
 // VO & TALKING
 shpvoid StartVoiceOver(const std::string& dialogueName, int numLines); // WAIT
@@ -52,3 +54,5 @@ shpvoid AddCaptionDefault(const std::string& captionText);
 shpvoid AddCaptionEgo(const std::string& captionText);
 shpvoid AddCaptionVoiceOver(const std::string& captionText);
 shpvoid ClearCaptionText(); // DEV
+
+#endif

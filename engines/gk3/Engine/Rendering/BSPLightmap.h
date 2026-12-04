@@ -32,8 +32,10 @@
 // In-memory representation of .MUL files. The MUL file format is basically
 // a blob containing one or more BMP files.
 //
-#pragma once
-#include "Asset.h"
+#ifndef GK3_ENGINE_RENDERING_BSPLIGHTMAP_H
+#define GK3_ENGINE_RENDERING_BSPLIGHTMAP_H
+
+#include "gk3/Engine/Assets/Asset.h"
 
 #include <string>
 #include <vector>
@@ -57,3 +59,5 @@ private:
     // Unlike most Textures, this asset owns these Textures, and is responsible for cleanup!
     std::vector<Texture*> mLightmapTextures;
 };
+
+#endif

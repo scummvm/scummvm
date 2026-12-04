@@ -23,13 +23,13 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Audio.h"
+#include "gk3/Engine/Audio/Audio.h"
 
 #include <iostream>
 
-#include "AudioManager.h"
+#include "gk3/Engine/Audio/AudioManager.h"
 #include "BinaryReader.h"
-#include "ReportManager.h"
+#include "gk3/Engine/Reports/ReportManager.h"
 
 TYPEINFO_INIT(Audio, Asset, GENERATE_TYPE_ID)
 {

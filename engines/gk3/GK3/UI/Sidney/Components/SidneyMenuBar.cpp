@@ -23,22 +23,22 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SidneyMenuBar.h"
+#include "gk3/GK3/UI/Sidney/Components/SidneyMenuBar.h"
 
 #include <cassert>
 
-#include "Actor.h"
-#include "AssetManager.h"
-#include "Audio.h"
-#include "Font.h"
-#include "Random.h"
-#include "SidneyButton.h"
-#include "Texture.h"
-#include "UIButton.h"
-#include "UICanvas.h"
-#include "UIImage.h"
-#include "UILabel.h"
-#include "UIUtil.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Audio/Audio.h"
+#include "gk3/Engine/UI/Font.h"
+#include "gk3/Engine/Math/Random.h"
+#include "gk3/GK3/UI/Sidney/Components/SidneyButton.h"
+#include "gk3/Engine/Rendering/Texture.h"
+#include "gk3/Engine/UI/UIButton.h"
+#include "gk3/Engine/UI/UICanvas.h"
+#include "gk3/Engine/UI/UIImage.h"
+#include "gk3/Engine/UI/UILabel.h"
+#include "gk3/Engine/UI/UIUtil.h"
 
 void SidneyMenuBar::Init(Actor* parent, const std::string& label)
 {

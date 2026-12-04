@@ -25,7 +25,9 @@
 
 // A sphere in 3D space.
 //
-#pragma once
+#ifndef GK3_ENGINE_PRIMITIVES_SPHERE_H
+#define GK3_ENGINE_PRIMITIVES_SPHERE_H
+
 #include "Vector3.h"
 
 class Sphere
@@ -41,3 +43,5 @@ public:
     Vector3 center;
     float radius = 0.0f;
 };
+
+#endif

@@ -23,7 +23,7 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "VertexDefinition.h"
+#include "gk3/Engine/Rendering/VertexDefinition.h"
 
 const char* gAttributeNames[] = {
     "vPos",

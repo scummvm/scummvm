@@ -25,8 +25,10 @@
 
 // Handles the logic and operation of the chessboard puzzle in TE1 location.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_GK3_MECHANISMS_CHESSBOARD_H
+#define GK3_GK3_MECHANISMS_CHESSBOARD_H
+
+#include "gk3/Engine/ObjectModel/Actor.h"
 
 class PersistState;
 class Texture;
@@ -74,3 +76,5 @@ private:
     const std::string& GetTileModelName(int row, int col);
     void SetTileVisible(int row, int col, bool visible);
 };
+
+#endif

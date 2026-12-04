@@ -23,11 +23,11 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SceneManager.h"
+#include "gk3/GK3/Scene/SceneManager.h"
 
-#include "Actor.h"
-#include "AssetManager.h"
-#include "Loader.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Util/Loader.h"
 #include "Profiler.h"
 
 SceneManager gSceneManager;

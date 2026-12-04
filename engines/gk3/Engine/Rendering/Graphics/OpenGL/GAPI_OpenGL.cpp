@@ -23,16 +23,16 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "GAPI_OpenGL.h"
+#include "gk3/Engine/Rendering/Graphics/OpenGL/GAPI_OpenGL.h"
 
 #include <GL/glew.h>
 #include <imgui_impl_opengl3.h>
 #include <imgui_impl_sdl.h>
 
-#include "Log.h"
+#include "gk3/Engine/Util/Log.h"
 #include "Matrix4.h"
-#include "Platform.h"
-#include "Window.h"
+#include "gk3/Engine/Platform/Platform.h"
+#include "gk3/Engine/Rendering/Window.h"
 
 // Some OpenGL calls take in array indexes/offsets as pointers.
 // This macro just makes the syntax clearer for the reader.

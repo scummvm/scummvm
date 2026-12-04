@@ -25,8 +25,10 @@
 
 // Sheep SysFuncs related to the reports system and logging.
 //
-#pragma once
-#include "SheepSysFunc.h"
+#ifndef GK3_ENGINE_SHEEP_API_SHEEPAPI_REPORTS_H
+#define GK3_ENGINE_SHEEP_API_SHEEPAPI_REPORTS_H
+
+#include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
 // TRACING
 shpvoid PrintFloat(float value);
@@ -59,3 +61,5 @@ shpvoid ShowReportGraph(const std::string& graphType);
 shpvoid SetStreamAction(const std::string& streamName, const std::string& action);
 shpvoid SetStreamFilename(const std::string& streamName, const std::string& filename);
 shpvoid SetStreamFileTruncate(const std::string& streamName, int truncate);
+
+#endif

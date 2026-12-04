@@ -25,8 +25,10 @@
 
 // The "scene transitioner" is simply a fullscreen overlay that appears during scene loading.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_GK3_UI_SCENETRANSITIONER_H
+#define GK3_GK3_UI_SCENETRANSITIONER_H
+
+#include "gk3/Engine/ObjectModel/Actor.h"
 
 class UIImage;
 
@@ -41,3 +43,5 @@ public:
 private:
     UIImage* mOverlay = nullptr;
 };
+
+#endif

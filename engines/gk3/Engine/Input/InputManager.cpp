@@ -23,10 +23,10 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "InputManager.h"
+#include "gk3/Engine/Input/InputManager.h"
 
-#include "Tools.h"
-#include "Window.h"
+#include "gk3/Engine/Tools/Tools.h"
+#include "gk3/Engine/Rendering/Window.h"
 
 InputManager gInputManager;
 

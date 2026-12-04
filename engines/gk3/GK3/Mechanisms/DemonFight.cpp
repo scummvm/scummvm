@@ -23,13 +23,13 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "DemonFight.h"
+#include "gk3/GK3/Mechanisms/DemonFight.h"
 
-#include "GameProgress.h"
-#include "GKActor.h"
-#include "Heading.h"
-#include "SceneManager.h"
-#include "Walker.h"
+#include "gk3/GK3/GameProgress.h"
+#include "gk3/GK3/Actors/GKActor.h"
+#include "gk3/GK3/Heading.h"
+#include "gk3/GK3/Scene/SceneManager.h"
+#include "gk3/GK3/Actors/Walker.h"
 
 DemonFight::DemonFight() : Actor("DemonFightHelper")
 {

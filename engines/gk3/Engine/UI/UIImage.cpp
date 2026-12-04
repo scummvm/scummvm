@@ -23,12 +23,12 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "UIImage.h"
+#include "gk3/Engine/UI/UIImage.h"
 
-#include "Actor.h"
-#include "Debug.h"
-#include "Mesh.h"
-#include "Texture.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/Debug.h"
+#include "gk3/Engine/Rendering/Mesh.h"
+#include "gk3/Engine/Rendering/Texture.h"
 
 extern Mesh* uiQuad;
 

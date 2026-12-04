@@ -25,10 +25,12 @@
 
 // Attach to a UI component to enable clicking/dragging the thing.
 //
-#pragma once
-#include "UIWidget.h"
+#ifndef GK3_ENGINE_UI_UIDRAG_H
+#define GK3_ENGINE_UI_UIDRAG_H
 
-#include "Rect.h"
+#include "gk3/Engine/UI/UIWidget.h"
+
+#include "gk3/Engine/Primitives/Rect.h"
 #include "Vector2.h"
 
 class UIDrag : public UIWidget
@@ -74,3 +76,5 @@ private:
 
     void UpdateCursor() const;
 };
+
+#endif

@@ -26,10 +26,12 @@
 // A transform that transforms not just a point in 3D space,
 // but a rectangular area. Most useful for UI.
 //
-#pragma once
-#include "Transform.h"
+#ifndef GK3_ENGINE_OBJECTMODEL_RECTTRANSFORM_H
+#define GK3_ENGINE_OBJECTMODEL_RECTTRANSFORM_H
 
-#include "Rect.h"
+#include "gk3/Engine/ObjectModel/Transform.h"
+
+#include "gk3/Engine/Primitives/Rect.h"
 #include "Vector2.h"
 
 enum class AnchorPreset
@@ -129,3 +131,5 @@ private:
     // If true, the RectTransform will only use whole numbers for the x/y local position and rect size calculations.
     bool mPixelPerfect = true;
 };
+
+#endif

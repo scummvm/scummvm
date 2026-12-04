@@ -23,7 +23,7 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "RectUtil.h"
+#include "gk3/Engine/Primitives/RectUtil.h"
 
 Rect RectUtil::CalcAnchorRect(const Rect& parentRect, const Vector2& anchorMin, const Vector2& anchorMax)
 {

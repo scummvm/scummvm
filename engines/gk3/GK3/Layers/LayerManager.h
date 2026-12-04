@@ -30,11 +30,13 @@
 //
 // Examples of layers: the 3D scene, title screen, movie player, inventory screen, help overlay, etc.
 //
-#pragma once
+#ifndef GK3_GK3_LAYERS_LAYERMANAGER_H
+#define GK3_GK3_LAYERS_LAYERMANAGER_H
+
 #include <string>
 #include <vector>
 
-#include "Layer.h"
+#include "gk3/GK3/Layers/Layer.h"
 
 class LayerManager
 {
@@ -71,3 +73,5 @@ private:
 };
 
 extern LayerManager gLayerManager;
+
+#endif

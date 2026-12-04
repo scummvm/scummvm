@@ -23,17 +23,17 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "UIButton.h"
+#include "gk3/Engine/UI/UIButton.h"
 
-#include "Actor.h"
-#include "AudioManager.h"
-#include "CursorManager.h"
-#include "Debug.h"
-#include "InputManager.h"
-#include "Mesh.h"
-#include "RectTransform.h"
-#include "Texture.h"
-#include "Tooltip.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/Audio/AudioManager.h"
+#include "gk3/Engine/UI/CursorManager.h"
+#include "gk3/Engine/Debug.h"
+#include "gk3/Engine/Input/InputManager.h"
+#include "gk3/Engine/Rendering/Mesh.h"
+#include "gk3/Engine/ObjectModel/RectTransform.h"
+#include "gk3/Engine/Rendering/Texture.h"
+#include "gk3/Engine/UI/Tooltip.h"
 
 extern Mesh* uiQuad;
 

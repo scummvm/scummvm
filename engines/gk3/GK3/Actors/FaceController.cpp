@@ -23,19 +23,19 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "FaceController.h"
+#include "gk3/GK3/Actors/FaceController.h"
 
 #include <stb_image_resize.h>
 
-#include "Animation.h"
-#include "Animator.h"
-#include "AssetManager.h"
-#include "CharacterManager.h"
-#include "Texture.h"
-#include "Random.h"
-#include "ReportManager.h"
-#include "SceneManager.h"
-#include "StringUtil.h"
+#include "gk3/GK3/Animation/Animation.h"
+#include "gk3/GK3/Animation/Animator.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/GK3/Actors/CharacterManager.h"
+#include "gk3/Engine/Rendering/Texture.h"
+#include "gk3/Engine/Math/Random.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/GK3/Scene/SceneManager.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 TYPEINFO_INIT(FaceController, Component, 6)
 {

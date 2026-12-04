@@ -23,10 +23,10 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "ShaderCache.h"
+#include "gk3/Engine/Rendering/ShaderCache.h"
 
-#include "AssetCache.h"
-#include "Shader.h"
+#include "gk3/Engine/Assets/AssetCache.h"
+#include "gk3/Engine/Rendering/Shader.h"
 
 Shader* ShaderCache::GetShader(const std::string& id)
 {

@@ -23,24 +23,24 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Pendulum.h"
+#include "gk3/GK3/Mechanisms/Pendulum.h"
 
-#include "ActionManager.h"
-#include "Animation.h"
-#include "Animator.h"
-#include "AssetManager.h"
-#include "Cursor.h"
-#include "CursorManager.h"
-#include "Debug.h"
-#include "GameCamera.h"
-#include "GameProgress.h"
-#include "GKActor.h"
-#include "InputManager.h"
-#include "Interpolate.h"
-#include "MeshRenderer.h"
-#include "PersistState.h"
-#include "SceneManager.h"
-#include "Timers.h"
+#include "gk3/GK3/Actions/ActionManager.h"
+#include "gk3/GK3/Animation/Animation.h"
+#include "gk3/GK3/Animation/Animator.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/UI/Cursor.h"
+#include "gk3/Engine/UI/CursorManager.h"
+#include "gk3/Engine/Debug.h"
+#include "gk3/GK3/GameCamera.h"
+#include "gk3/GK3/GameProgress.h"
+#include "gk3/GK3/Actors/GKActor.h"
+#include "gk3/Engine/Input/InputManager.h"
+#include "gk3/Engine/Math/Interpolate.h"
+#include "gk3/Engine/Rendering/MeshRenderer.h"
+#include "gk3/Engine/Persistence/PersistState.h"
+#include "gk3/GK3/Scene/SceneManager.h"
+#include "gk3/Engine/Util/Timers.h"
 
 Pendulum::Pendulum() : Actor("Pendulum Puzzle")
 {

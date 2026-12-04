@@ -26,12 +26,14 @@
 // Sheep is (currently) single-threaded. But each "thread" represents a
 // different bytecode sequence at a different state of execution.
 //
-#pragma once
+#ifndef GK3_ENGINE_SHEEP_MACHINE_SHEEPTHREAD_H
+#define GK3_ENGINE_SHEEP_MACHINE_SHEEPTHREAD_H
+
 #include <cstdint>
 #include <functional>
 #include <string>
 
-#include "SheepStack.h"
+#include "gk3/Engine/Sheep/Machine/SheepStack.h"
 
 class SheepVM;
 struct SheepInstance;
@@ -104,3 +106,4 @@ struct SheepThread
     // is preloading only?
 };
 
+#endif

@@ -23,11 +23,11 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Submesh.h"
+#include "gk3/Engine/Rendering/Submesh.h"
 
-#include "Collisions.h"
+#include "gk3/Engine/Primitives/Collisions.h"
 #include "Ray.h"
-#include "ReportManager.h"
+#include "gk3/Engine/Reports/ReportManager.h"
 
 Submesh::Submesh(const MeshDefinition& meshDefinition) :
     mIndexes(meshDefinition.indexData),

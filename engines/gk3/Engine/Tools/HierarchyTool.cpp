@@ -23,16 +23,16 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "HierarchyTool.h"
+#include "gk3/Engine/Tools/HierarchyTool.h"
 
 #include <imgui.h>
 #include <imgui_stdlib.h>
 
-#include "Actor.h"
-#include "Debug.h"
-#include "GameCamera.h"
-#include "InspectorUtil.h"
-#include "SceneManager.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/Debug.h"
+#include "gk3/GK3/GameCamera.h"
+#include "gk3/Engine/Tools/InspectorUtil.h"
+#include "gk3/GK3/Scene/SceneManager.h"
 
 void HierarchyTool::Render(bool& toolActive)
 {

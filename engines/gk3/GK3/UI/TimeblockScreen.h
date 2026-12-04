@@ -25,13 +25,15 @@
 
 // A screen showing that you are entering a new timeblock.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_GK3_UI_TIMEBLOCKSCREEN_H
+#define GK3_GK3_UI_TIMEBLOCKSCREEN_H
+
+#include "gk3/Engine/ObjectModel/Actor.h"
 
 #include <functional>
 
-#include "LayerManager.h"
-#include "WaitForNoInput.h"
+#include "gk3/GK3/Layers/LayerManager.h"
+#include "gk3/Engine/Input/WaitForNoInput.h"
 
 class Sequence;
 class Timeblock;
@@ -76,3 +78,5 @@ private:
     // Helper for dealing with shortcut keys correctly.
     WaitForNoInput mWaitForNoInput;
 };
+
+#endif

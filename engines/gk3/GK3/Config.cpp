@@ -23,9 +23,9 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Config.h"
+#include "gk3/GK3/Config.h"
 
-#include "StringUtil.h"
+#include "gk3/Engine/Util/StringUtil.h"
 #include "TextWriter.h"
 
 TYPEINFO_INIT(Config, Asset, GENERATE_TYPE_ID)

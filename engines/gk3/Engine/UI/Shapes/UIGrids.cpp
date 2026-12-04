@@ -23,11 +23,11 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "UIGrids.h"
+#include "gk3/Engine/UI/Shapes/UIGrids.h"
 
 #include "Matrix3.h"
-#include "Mesh.h"
-#include "UILines.h"
+#include "gk3/Engine/Rendering/Mesh.h"
+#include "gk3/Engine/UI/Shapes/UILines.h"
 
 TYPEINFO_INIT(UIGrids, UIShapes<UIGrid>, 19)
 {

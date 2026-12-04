@@ -23,10 +23,10 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "UITextInput.h"
+#include "gk3/Engine/UI/UITextInput.h"
 
-#include "Actor.h"
-#include "InputManager.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/Input/InputManager.h"
 
 TYPEINFO_INIT(UITextInput, UILabel, 28)
 {

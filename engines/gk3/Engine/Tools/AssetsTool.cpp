@@ -23,33 +23,33 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "AssetsTool.h"
+#include "gk3/Engine/Tools/AssetsTool.h"
 
 #include <imgui.h>
 
-#include "Asset.h"
-#include "AssetManager.h"
-#include "InspectorUtil.h"
+#include "gk3/Engine/Assets/Asset.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Tools/InspectorUtil.h"
 
-#include "Animation.h"
-#include "Audio.h"
-#include "BSP.h"
-#include "BSPLightmap.h"
-#include "Config.h"
-#include "Cursor.h"
-#include "Font.h"
-#include "GAS.h"
-#include "Model.h"
-#include "NVC.h"
-#include "SceneAsset.h"
-#include "SceneInitFile.h"
-#include "Sequence.h"
-#include "Shader.h"
-#include "SheepScript.h"
-#include "Soundtrack.h"
-#include "TextAsset.h"
-#include "Texture.h"
-#include "VertexAnimation.h"
+#include "gk3/GK3/Animation/Animation.h"
+#include "gk3/Engine/Audio/Audio.h"
+#include "gk3/Engine/Rendering/BSP.h"
+#include "gk3/Engine/Rendering/BSPLightmap.h"
+#include "gk3/GK3/Config.h"
+#include "gk3/Engine/UI/Cursor.h"
+#include "gk3/Engine/UI/Font.h"
+#include "gk3/GK3/Animation/GAS.h"
+#include "gk3/Engine/Rendering/Model.h"
+#include "gk3/GK3/Actions/NVC.h"
+#include "gk3/GK3/Scene/SceneAsset.h"
+#include "gk3/GK3/Scene/SceneInitFile.h"
+#include "gk3/GK3/Animation/Sequence.h"
+#include "gk3/Engine/Rendering/Shader.h"
+#include "gk3/Engine/Sheep/SheepScript.h"
+#include "gk3/GK3/Audio/Soundtrack.h"
+#include "gk3/Engine/Assets/TextAsset.h"
+#include "gk3/Engine/Rendering/Texture.h"
+#include "gk3/GK3/Animation/VertexAnimation.h"
 
 void AssetsTool::Render(bool& toolActive)
 {

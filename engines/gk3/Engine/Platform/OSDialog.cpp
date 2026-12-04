@@ -23,12 +23,12 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "OSDialog.h"
+#include "gk3/Engine/Platform/OSDialog.h"
 
 #include <SDL_messagebox.h>
 
 #include "BuildEnv.h"
-#include "Log.h"
+#include "gk3/Engine/Util/Log.h"
 
 namespace
 {

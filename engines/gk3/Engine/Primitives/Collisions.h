@@ -25,7 +25,9 @@
 
 // A static class to easily access collision checks between a variety of primitives.
 //
-#pragma once
+#ifndef GK3_ENGINE_PRIMITIVES_COLLISIONS_H
+#define GK3_ENGINE_PRIMITIVES_COLLISIONS_H
+
 #include <cfloat>
 #include <string>
 
@@ -112,3 +114,5 @@ namespace Collide
 {
     bool SphereTriangle(const Sphere& sphere, const Triangle& triangle, const Vector3& sphereVelocity, float& outSphereT, Vector3& outCollisionNormal);
 }
+
+#endif

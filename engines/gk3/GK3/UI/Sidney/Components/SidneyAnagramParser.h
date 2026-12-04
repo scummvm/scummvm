@@ -25,14 +25,16 @@
 
 // The Anagram Parser is Sidney tool that allows the player to solve anagrams.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_GK3_UI_SIDNEY_COMPONENTS_SIDNEYANAGRAMPARSER_H
+#define GK3_GK3_UI_SIDNEY_COMPONENTS_SIDNEYANAGRAMPARSER_H
+
+#include "gk3/Engine/ObjectModel/Actor.h"
 
 #include <functional>
 #include <string>
 #include <vector>
 
-#include "AudioManager.h"
+#include "gk3/Engine/Audio/AudioManager.h"
 
 class SidneyButton;
 class UILabel;
@@ -133,3 +135,5 @@ private:
     void OnAvailableWordSelected(int index);
     void OnEraseButtonPressed();
 };
+
+#endif

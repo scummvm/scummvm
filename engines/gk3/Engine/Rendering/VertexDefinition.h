@@ -33,7 +33,9 @@
 // in a flexible format. Rather than our VertexArray code only supporting certain
 // layouts, that data can be encapsulated in the vertex definition object.
 //
-#pragma once
+#ifndef GK3_ENGINE_RENDERING_VERTEXDEFINITION_H
+#define GK3_ENGINE_RENDERING_VERTEXDEFINITION_H
+
 #include <vector>
 
 extern const char* gAttributeNames[];
@@ -107,3 +109,5 @@ struct VertexDefinition
     // For packed data, the vertex count is required to properly calculate this.
     int CalculateAttributeOffset(int index, int vertexCount = 0) const;
 };
+
+#endif

@@ -23,15 +23,15 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SheepAPI.h"
+#include "gk3/Engine/Sheep/API/SheepAPI.h"
 
 #include <functional> // for std::hash
 #include <sstream> // for int->hex
 
-#include "AssetManager.h"
-#include "LayerManager.h"
-#include "ReportManager.h"
-#include "SheepManager.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/GK3/Layers/LayerManager.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/Engine/Sheep/SheepManager.h"
 
 // Required for macros to work correctly with "string" instead of "std::string".
 using namespace std;

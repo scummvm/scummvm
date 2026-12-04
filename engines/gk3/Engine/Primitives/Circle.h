@@ -25,7 +25,9 @@
 
 // A circle - very similar to a sphere, but one less dimension!
 //
-#pragma once
+#ifndef GK3_ENGINE_PRIMITIVES_CIRCLE_H
+#define GK3_ENGINE_PRIMITIVES_CIRCLE_H
+
 #include "Vector2.h"
 
 class Circle
@@ -41,3 +43,5 @@ public:
     Vector2 center;
     float radius = 0.0f;
 };
+
+#endif

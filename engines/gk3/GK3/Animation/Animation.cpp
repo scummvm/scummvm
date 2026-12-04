@@ -23,18 +23,18 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Animation.h"
+#include "gk3/GK3/Animation/Animation.h"
 
 #include <cctype>
 
-#include "Audio.h"
-#include "AnimationNodes.h"
-#include "AssetManager.h"
-#include "FileSystem.h"
-#include "IniReader.h"
-#include "Localizer.h"
-#include "StringUtil.h"
-#include "VertexAnimation.h"
+#include "gk3/Engine/Audio/Audio.h"
+#include "gk3/GK3/Animation/AnimationNodes.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Platform/FileSystem.h"
+#include "gk3/Engine/IO/Ini/IniReader.h"
+#include "gk3/Engine/Localizer.h"
+#include "gk3/Engine/Util/StringUtil.h"
+#include "gk3/GK3/Animation/VertexAnimation.h"
 
 TYPEINFO_INIT(Animation, Asset, GENERATE_TYPE_ID)
 {

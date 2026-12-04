@@ -28,8 +28,10 @@
 //
 // A Walker Component is always attached to a GKActor Actor. It is safe to make this assumption.
 //
-#pragma once
-#include "Component.h"
+#ifndef GK3_GK3_ACTORS_WALKER_H
+#define GK3_GK3_ACTORS_WALKER_H
+
+#include "gk3/Engine/ObjectModel/Component.h"
 
 #include <functional>
 #include <vector>
@@ -195,3 +197,5 @@ private:
 
     void OutputWalkerPlan();
 };
+
+#endif

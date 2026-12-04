@@ -26,12 +26,14 @@
 // Struct for defining the layout and data for a mesh.
 // Once defined, this data can be sent to the GPU to actually render the thing.
 //
-#pragma once
+#ifndef GK3_ENGINE_RENDERING_MESHDEFINITION_H
+#define GK3_ENGINE_RENDERING_MESHDEFINITION_H
+
 #include <cstddef>
 #include <utility>
 
-#include "Value.h"
-#include "VertexDefinition.h"
+#include "gk3/Engine/Util/Value.h"
+#include "gk3/Engine/Rendering/VertexDefinition.h"
 
 enum class MeshUsage
 {
@@ -119,3 +121,5 @@ T* MeshDefinition::GetVertexData(const VertexAttribute& attribute) const
     }
     return nullptr;
 }
+
+#endif

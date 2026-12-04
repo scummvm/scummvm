@@ -28,7 +28,9 @@
 // Differs from Color32 because it stores colors values as floats instead of uint8.
 // Also, doesn't clamp color values 0.0f-1.0f, so modifying colors can result in components outside that range.
 //
-#pragma once
+#ifndef GK3_ENGINE_RENDERING_COLOR_H
+#define GK3_ENGINE_RENDERING_COLOR_H
+
 #include <cstdint>
 
 class Color32;
@@ -88,3 +90,5 @@ public:
     float b = 0.0f;
     float a = 1.0f;
 };
+
+#endif

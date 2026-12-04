@@ -26,14 +26,16 @@
 // When parsing Sheep tokens during compilation, this builder is used to
 // maintain state/scope and construct the final bytecode stream.
 //
-#pragma once
+#ifndef GK3_ENGINE_SHEEP_COMPILER_SHEEPSCRIPTBUILDER_H
+#define GK3_ENGINE_SHEEP_COMPILER_SHEEPSCRIPTBUILDER_H
+
 #include <string>
 #include <unordered_map>
 #include <vector>
 
-#include "SheepScript.h"
-#include "sheep.tab.hh"
-#include "StringUtil.h"
+#include "gk3/Engine/Sheep/SheepScript.h"
+#include "gk3/Engine/Sheep/Compiler/sheep.tab.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 class SheepCompiler;
 
@@ -183,3 +185,5 @@ private:
     void LogWarning(const Location& loc, const std::string& message);
     void LogError(const Location& loc, const std::string& message);
 };
+
+#endif

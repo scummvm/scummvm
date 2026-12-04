@@ -23,10 +23,10 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Animator.h"
+#include "gk3/GK3/Animation/Animator.h"
 
-#include "Animation.h"
-#include "AnimationNodes.h"
+#include "gk3/GK3/Animation/Animation.h"
+#include "gk3/GK3/Animation/AnimationNodes.h"
 
 TYPEINFO_INIT(Animator, Component, 8)
 {

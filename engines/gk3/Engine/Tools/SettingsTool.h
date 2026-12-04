@@ -29,7 +29,9 @@
 // However, adding those options to the "real" in-game menu is difficult and would make the experience feel less like the original game.
 // The purpose of this tool is to provide an easy way to expose additional options while leaving the game's UI mostly unchanged.
 //
-#pragma once
+#ifndef GK3_ENGINE_TOOLS_SETTINGSTOOL_H
+#define GK3_ENGINE_TOOLS_SETTINGSTOOL_H
+
 
 class SettingsTool
 {
@@ -39,3 +41,5 @@ public:
 private:
 
 };
+
+#endif

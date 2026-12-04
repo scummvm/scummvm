@@ -26,7 +26,9 @@
 // Helper for platform-abstraction. Provides a uniform/simplified way
 // to detect what platform we're running on.
 //
-#pragma once
+#ifndef GK3_ENGINE_PLATFORM_PLATFORM_H
+#define GK3_ENGINE_PLATFORM_PLATFORM_H
+
 #include "BuildEnv.h" // Contains info on what headers are available on this platform
 
 #if defined(__APPLE__)
@@ -45,4 +47,6 @@
     #define ENV64
 #else
     #error "Unknown Platform"
+#endif
+
 #endif

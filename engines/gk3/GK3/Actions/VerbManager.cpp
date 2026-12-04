@@ -23,14 +23,14 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "VerbManager.h"
+#include "gk3/GK3/Actions/VerbManager.h"
 
-#include "AssetManager.h"
-#include "Cursor.h"
-#include "IniReader.h"
-#include "Loader.h"
-#include "TextAsset.h"
-#include "Texture.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/UI/Cursor.h"
+#include "gk3/Engine/IO/Ini/IniReader.h"
+#include "gk3/Engine/Util/Loader.h"
+#include "gk3/Engine/Assets/TextAsset.h"
+#include "gk3/Engine/Rendering/Texture.h"
 
 float VerbIcon::GetWidth() const
 {

@@ -28,8 +28,10 @@
 //
 // Contains animation metadata, plus pointer to the animation data itself.
 //
-#pragma once
-#include "Asset.h"
+#ifndef GK3_GK3_ANIMATION_ANIMATION_H
+#define GK3_GK3_ANIMATION_ANIMATION_H
+
+#include "gk3/Engine/Assets/Asset.h"
 
 #include <unordered_map>
 #include <vector>
@@ -88,3 +90,5 @@ private:
 
     void ParseFromData(uint8_t* data, uint32_t dataLength);
 };
+
+#endif

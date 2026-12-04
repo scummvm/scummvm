@@ -23,13 +23,13 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "FileSystem.h"
+#include "gk3/Engine/Platform/FileSystem.h"
 
 #include <cstring>
 #include <fstream>
 
-#include "Log.h"
-#include "StringUtil.h"
+#include "gk3/Engine/Util/Log.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 #if defined(PLATFORM_MAC)
 #include <CoreFoundation/CoreFoundation.h>
@@ -37,7 +37,7 @@
 
 #if defined(PLATFORM_WINDOWS)
 #include <Windows.h>
-#include "TextEncode.h"
+#include "gk3/Engine/Util/TextEncoding/TextEncode.h"
 #endif
 
 #if defined(HAVE_DIRENT_H)

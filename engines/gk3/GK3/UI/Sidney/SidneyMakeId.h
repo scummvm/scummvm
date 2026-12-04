@@ -25,8 +25,10 @@
 
 // UI for the "Make ID" subscreen of Sidney.
 //
-#pragma once
-#include "SidneyMenuBar.h"
+#ifndef GK3_GK3_UI_SIDNEY_SIDNEYMAKEID_H
+#define GK3_GK3_UI_SIDNEY_SIDNEYMAKEID_H
+
+#include "gk3/GK3/UI/Sidney/Components/SidneyMenuBar.h"
 
 class Actor;
 class UIImage;
@@ -65,3 +67,5 @@ private:
 
     void PrintId();
 };
+
+#endif

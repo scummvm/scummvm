@@ -26,8 +26,10 @@
 // Represents the location of the "ears" in the scene.
 // Often attached to the camera...but sometimes not.
 //
-#pragma once
-#include "Component.h"
+#ifndef GK3_ENGINE_AUDIO_AUDIOLISTENER_H
+#define GK3_ENGINE_AUDIO_AUDIOLISTENER_H
+
+#include "gk3/Engine/ObjectModel/Component.h"
 
 class AudioListener : public Component
 {
@@ -38,3 +40,5 @@ public:
 protected:
     void OnUpdate(float deltaTime) override;
 };
+
+#endif

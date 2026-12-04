@@ -26,14 +26,16 @@
 // A GK "actor" is a humanoid character or animal.
 // Actors can walk around, animate, perform facial expressions and eye contact, etc.
 //
-#pragma once
-#include "GKObject.h"
+#ifndef GK3_GK3_ACTORS_GKACTOR_H
+#define GK3_GK3_ACTORS_GKACTOR_H
+
+#include "gk3/GK3/GKObject.h"
 
 #include <cfloat>
 #include <string>
 
-#include "Heading.h"
-#include "Walker.h"
+#include "gk3/GK3/Heading.h"
+#include "gk3/GK3/Actors/Walker.h"
 
 struct CharacterConfig;
 class FaceController;
@@ -193,3 +195,5 @@ private:
     GAS* GetGasForFidget(FidgetType type);
     void CheckUpdateActiveFidget(FidgetType changedType);
 };
+
+#endif

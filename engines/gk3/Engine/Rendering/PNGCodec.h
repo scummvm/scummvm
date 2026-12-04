@@ -25,7 +25,9 @@
 
 // A codec for encoding to PNG or decoding from PNG.
 //
-#pragma once
+#ifndef GK3_ENGINE_RENDERING_PNGCODEC_H
+#define GK3_ENGINE_RENDERING_PNGCODEC_H
+
 #include <cstdint>
 
 class BinaryReader;
@@ -67,3 +69,5 @@ namespace PNG
     CodecResult Decode(uint8_t* pngData, uint32_t pngDataLength, ImageData& result);
     CodecResult Decode(BinaryReader& reader, ImageData& result);
 }
+
+#endif

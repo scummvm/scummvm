@@ -26,7 +26,9 @@
 // Central spot that allows other systems to query for input events.
 // Includes mouse, keyboard, gamepads, etc.
 //
-#pragma once
+#ifndef GK3_ENGINE_INPUT_INPUTMANAGER_H
+#define GK3_ENGINE_INPUT_INPUTMANAGER_H
+
 #include <SDL.h>
 
 #include "Vector2.h"
@@ -176,3 +178,5 @@ inline bool InputManager::IsAnyMouseButtonPressed() const
         IsMouseButtonPressed(MouseButton::Right) ||
         IsMouseButtonPressed(MouseButton::Middle);
 }
+
+#endif

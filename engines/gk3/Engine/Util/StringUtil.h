@@ -26,7 +26,9 @@
 // "Add ons" to std::string.
 // A bunch of handy utility functions that you wish were just built-in!
 //
-#pragma once
+#ifndef GK3_ENGINE_UTIL_STRINGUTIL_H
+#define GK3_ENGINE_UTIL_STRINGUTIL_H
+
 #include <algorithm>
 #include <cctype>
 #include <cstdarg>
@@ -425,3 +427,5 @@ namespace std
                                              StringUtil::CaseInsensitiveHash,
                                              StringUtil::CaseInsensitiveCompare>;
 }
+
+#endif

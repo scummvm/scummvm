@@ -26,8 +26,10 @@
 // Manages an actor's position, rotation, and scale
 // and hierarchy of actors in the scene (parents, children, etc).
 //
-#pragma once
-#include "Component.h"
+#ifndef GK3_ENGINE_OBJECTMODEL_TRANSFORM_H
+#define GK3_ENGINE_OBJECTMODEL_TRANSFORM_H
+
+#include "gk3/Engine/ObjectModel/Component.h"
 
 #include <vector>
 
@@ -130,3 +132,5 @@ private:
     mutable bool mLocalToWorldDirty = true;
     mutable bool mWorldToLocalDirty = true;
 };
+
+#endif

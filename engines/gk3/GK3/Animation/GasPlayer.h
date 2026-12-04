@@ -25,8 +25,10 @@
 
 // A component that can play a GAS file.
 //
-#pragma once
-#include "Component.h"
+#ifndef GK3_GK3_ANIMATION_GASPLAYER_H
+#define GK3_GK3_ANIMATION_GASPLAYER_H
+
+#include "gk3/Engine/ObjectModel/Component.h"
 
 #include <functional>
 #include <unordered_map>
@@ -159,3 +161,5 @@ private:
     void SetNewIdle(bool forTalk, const std::function<void()>& callback);
     void ClearFlag(bool forTalk);
 };
+
+#endif

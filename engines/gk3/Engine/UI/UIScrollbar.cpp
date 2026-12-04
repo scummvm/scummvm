@@ -23,14 +23,14 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "UIScrollbar.h"
+#include "gk3/Engine/UI/UIScrollbar.h"
 
-#include "Texture.h"
-#include "UIButton.h"
-#include "UIDrag.h"
-#include "UIImage.h"
-#include "UISlider.h"
-#include "UIUtil.h"
+#include "gk3/Engine/Rendering/Texture.h"
+#include "gk3/Engine/UI/UIButton.h"
+#include "gk3/Engine/UI/UIDrag.h"
+#include "gk3/Engine/UI/UIImage.h"
+#include "gk3/Engine/UI/UISlider.h"
+#include "gk3/Engine/UI/UIUtil.h"
 
 UIScrollbar::UIScrollbar(Actor* owner, const UIScrollbarParams& params) : UIWidget(owner)
 {

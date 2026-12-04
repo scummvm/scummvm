@@ -26,14 +26,16 @@
 // 2D texture asset type.
 // The in-memory representation of .BMP assets.
 //
-#pragma once
-#include "Asset.h"
+#ifndef GK3_ENGINE_RENDERING_TEXTURE_H
+#define GK3_ENGINE_RENDERING_TEXTURE_H
+
+#include "gk3/Engine/Assets/Asset.h"
 
 #include <cstdint>
 #include <string>
 
-#include "Color32.h"
-#include "EnumClassFlags.h"
+#include "gk3/Engine/Rendering/Color32.h"
+#include "gk3/Engine/Util/EnumClassFlags.h"
 
 class BinaryReader;
 
@@ -213,3 +215,5 @@ private:
 };
 
 ENUM_CLASS_FLAGS(Texture::DirtyFlags);
+
+#endif

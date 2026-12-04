@@ -25,8 +25,10 @@
 
 // UI that displays status (location, day, time, score) at top of screen during gameplay.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_GK3_UI_STATUSOVERLAY_H
+#define GK3_GK3_UI_STATUSOVERLAY_H
+
+#include "gk3/Engine/ObjectModel/Actor.h"
 
 class UILabel;
 
@@ -54,3 +56,5 @@ private:
     // It counts down in update and causes the text to fade out.
     float mShowTimer = kShowTime;
 };
+
+#endif

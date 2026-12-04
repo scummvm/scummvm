@@ -23,19 +23,19 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SheepAPI_GameLogic.h"
+#include "gk3/Engine/Sheep/API/SheepAPI_GameLogic.h"
 
-#include "ActionBar.h"
-#include "ActionManager.h"
-#include "GameProgress.h"
-#include "GameTimers.h"
-#include "GEngine.h"
-#include "Random.h"
-#include "ReportManager.h"
-#include "SceneManager.h"
-#include "SheepManager.h"
-#include "Timers.h"
-#include "VerbManager.h"
+#include "gk3/GK3/Actions/ActionBar.h"
+#include "gk3/GK3/Actions/ActionManager.h"
+#include "gk3/GK3/GameProgress.h"
+#include "gk3/GK3/GameTimers.h"
+#include "gk3/Engine/GEngine.h"
+#include "gk3/Engine/Math/Random.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/GK3/Scene/SceneManager.h"
+#include "gk3/Engine/Sheep/SheepManager.h"
+#include "gk3/Engine/Util/Timers.h"
+#include "gk3/GK3/Actions/VerbManager.h"
 
 using namespace std;
 

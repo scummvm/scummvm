@@ -28,10 +28,14 @@
 //
 // This util has shared code for rendering a list of properties based on a Type and an instance of that type.
 //
-#pragma once
+#ifndef GK3_ENGINE_TOOLS_INSPECTORUTIL_H
+#define GK3_ENGINE_TOOLS_INSPECTORUTIL_H
+
 class GTypeInfo;
 
 namespace InspectorUtil
 {
     void RenderVariables(GTypeInfo* typeInfo, void* instance);
 }
+
+#endif

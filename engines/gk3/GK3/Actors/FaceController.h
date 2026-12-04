@@ -26,8 +26,10 @@
 // Controls facial elements, such as eye movement, blinking, lip movement,
 // and expressions, etc.
 //
-#pragma once
-#include "Component.h"
+#ifndef GK3_GK3_ACTORS_FACECONTROLLER_H
+#define GK3_GK3_ACTORS_FACECONTROLLER_H
+
+#include "gk3/Engine/ObjectModel/Component.h"
 
 #include <string>
 
@@ -145,3 +147,5 @@ private:
     void UpdateEyeOnFaceTexture(Texture* eyeTexture, Texture* downsampledTexture, const Vector2& offset, const Vector2& bias);
     void DownsampleEyeTexture(Texture* src, Texture* dst, const Vector2& offset);
 };
+
+#endif

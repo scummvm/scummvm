@@ -26,10 +26,12 @@
 // The invisible bridge used near the very end of the game.
 // Gabe must cross a bridge where the floor keeps vanishing and reappearing.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_GK3_MECHANISMS_BRIDGE_H
+#define GK3_GK3_MECHANISMS_BRIDGE_H
 
-#include "Animator.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+
+#include "gk3/GK3/Animation/Animator.h"
 #include "Vector2.h"
 
 class GKActor;
@@ -119,3 +121,5 @@ private:
 
     void UpdateInteract();
 };
+
+#endif

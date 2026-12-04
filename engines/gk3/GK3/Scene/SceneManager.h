@@ -25,12 +25,14 @@
 
 // Manages loading and unloading scenes.
 //
-#pragma once
+#ifndef GK3_GK3_SCENE_SCENEMANAGER_H
+#define GK3_GK3_SCENE_SCENEMANAGER_H
+
 #include <functional>
 #include <string>
 #include <vector>
 
-#include "Scene.h"
+#include "gk3/GK3/Scene/Scene.h"
 
 class Actor;
 
@@ -83,3 +85,5 @@ private:
 };
 
 extern SceneManager gSceneManager;
+
+#endif

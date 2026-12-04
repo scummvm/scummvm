@@ -23,13 +23,13 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SheepScriptBuilder.h"
+#include "gk3/Engine/Sheep/Compiler/SheepScriptBuilder.h"
 
 #include <iostream>
 
-#include "SheepCompiler.h"
-#include "SheepSysFunc.h"
-#include "StringUtil.h"
+#include "gk3/Engine/Sheep/Compiler/SheepCompiler.h"
+#include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 //#define DEBUG_BUILDER
 

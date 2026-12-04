@@ -23,20 +23,20 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "AudioManager.h"
+#include "gk3/Engine/Audio/AudioManager.h"
 
 #include <cstring>
 #include <iostream>
 
 #include <fmod_errors.h>
 
-#include "AssetManager.h"
-#include "Audio.h"
-#include "GEngine.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Audio/Audio.h"
+#include "gk3/Engine/GEngine.h"
 #include "GMath.h"
 #include "Profiler.h"
-#include "ReportManager.h"
-#include "SaveManager.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/Engine/Persistence/SaveManager.h"
 
 AudioManager gAudioManager;
 

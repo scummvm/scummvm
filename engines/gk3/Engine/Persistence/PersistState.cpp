@@ -23,17 +23,17 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "PersistState.h"
+#include "gk3/Engine/Persistence/PersistState.h"
 
-#include "IniReader.h"
+#include "gk3/Engine/IO/Ini/IniReader.h"
 #include "IniWriter.h"
 
-#include "Circle.h"
+#include "gk3/Engine/Primitives/Circle.h"
 #include "LineSegment.h"
-#include "Rect.h"
-#include "UIGrids.h"
-#include "UIHexagrams.h"
-#include "UIRectangles.h"
+#include "gk3/Engine/Primitives/Rect.h"
+#include "gk3/Engine/UI/Shapes/UIGrids.h"
+#include "gk3/Engine/UI/Shapes/UIHexagrams.h"
+#include "gk3/Engine/UI/Shapes/UIRectangles.h"
 
 PersistState::PersistState(const char* filePath, PersistFormat format, PersistMode mode) :
     mFormat(format),

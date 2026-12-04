@@ -25,8 +25,10 @@
 
 // Sheep SysFuncs related to rendering or capturing what's onscreen.
 //
-#pragma once
-#include "SheepSysFunc.h"
+#ifndef GK3_ENGINE_SHEEP_API_SHEEPAPI_RENDERING_H
+#define GK3_ENGINE_SHEEP_API_SHEEPAPI_RENDERING_H
+
+#include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
 shpvoid EnableIncrementalRendering(); // DEV
 shpvoid DisableIncrementalRendering(); // DEV
@@ -64,3 +66,5 @@ shpvoid ScreenshotX(const std::string& filename); // DEV
 shpvoid PlayFullScreenMovie(const std::string& movieName); // WAIT
 shpvoid PlayFullScreenMovieX(const std::string& movieName, int autoclose); // WAIT
 shpvoid PlayMovie(const std::string& movieName); // WAIT
+
+#endif

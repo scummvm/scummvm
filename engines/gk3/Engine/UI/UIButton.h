@@ -25,13 +25,15 @@
 
 // A UI element that can be touched/clicked to execute some action.
 //
-#pragma once
-#include "UIWidget.h"
+#ifndef GK3_ENGINE_UI_UIBUTTON_H
+#define GK3_ENGINE_UI_UIBUTTON_H
+
+#include "gk3/Engine/UI/UIWidget.h"
 
 #include <functional>
 
-#include "Color32.h"
-#include "Material.h"
+#include "gk3/Engine/Rendering/Color32.h"
+#include "gk3/Engine/Rendering/Material.h"
 
 class Audio;
 class Texture;
@@ -127,3 +129,5 @@ private:
     void ShowTooltip();
     void HideTooltip();
 };
+
+#endif

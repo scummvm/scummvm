@@ -23,18 +23,18 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "LaserHead.h"
+#include "gk3/GK3/Mechanisms/LaserHead.h"
 
 #include <string>
 
-#include "Animation.h"
-#include "Animator.h"
-#include "AssetManager.h"
-#include "Debug.h"
-#include "GameProgress.h"
-#include "GKObject.h"
+#include "gk3/GK3/Animation/Animation.h"
+#include "gk3/GK3/Animation/Animator.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Debug.h"
+#include "gk3/GK3/GameProgress.h"
+#include "gk3/GK3/GKObject.h"
 #include "Ray.h"
-#include "SceneManager.h"
+#include "gk3/GK3/Scene/SceneManager.h"
 #include "Vector3.h"
 
 TYPEINFO_INIT(LaserHead, Component, 11)

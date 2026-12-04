@@ -25,7 +25,9 @@
 
 // A tool that displays debug info about raycasts.
 //
-#pragma once
+#ifndef GK3_ENGINE_TOOLS_RAYCASTTOOL_H
+#define GK3_ENGINE_TOOLS_RAYCASTTOOL_H
+
 struct RaycastHit;
 
 class RaycastTool
@@ -39,3 +41,5 @@ public:
 private:
 
 };
+
+#endif

@@ -29,8 +29,10 @@
 // They are read into an in-memory format (this class) and used as input to
 // a "player" or "executor" for the script.
 //
-#pragma once
-#include "Asset.h"
+#ifndef GK3_GK3_ANIMATION_GAS_H
+#define GK3_GK3_ANIMATION_GAS_H
+
+#include "gk3/Engine/Assets/Asset.h"
 
 #include <string>
 #include <vector>
@@ -52,3 +54,5 @@ public:
 private:
     std::vector<GasNode*> mNodes;
 };
+
+#endif

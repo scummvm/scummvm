@@ -25,10 +25,12 @@
 
 // A popup UI that shows a progress bar and a short message.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_GK3_UI_PROGRESSBAR_H
+#define GK3_GK3_UI_PROGRESSBAR_H
 
-#include "LayerManager.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+
+#include "gk3/GK3/Layers/LayerManager.h"
 
 class UICanvas;
 class UIImage;
@@ -79,3 +81,5 @@ private:
     float mFakeProgressDuration = 0.0f;
     float mFakeProgressTimer = 0.0f;
 };
+
+#endif

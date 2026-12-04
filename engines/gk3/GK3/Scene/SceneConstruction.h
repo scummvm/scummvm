@@ -26,7 +26,9 @@
 // Support & helpers for a scene's "construction mode".
 // Construction mode is enabled with the TAB key.
 //
-#pragma once
+#ifndef GK3_GK3_SCENE_SCENECONSTRUCTION_H
+#define GK3_GK3_SCENE_SCENECONSTRUCTION_H
+
 #include <vector>
 
 class Actor;
@@ -64,3 +66,5 @@ private:
     // Region visualization support.
     bool mShowRegions = false;
 };
+
+#endif

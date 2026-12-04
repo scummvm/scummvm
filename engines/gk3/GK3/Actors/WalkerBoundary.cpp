@@ -23,17 +23,17 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "WalkerBoundary.h"
+#include "gk3/GK3/Actors/WalkerBoundary.h"
 
 #include <queue>
 
-#include "Actor.h"
-#include "Debug.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/Debug.h"
 #include "GMath.h"
-#include "PersistState.h"
+#include "gk3/Engine/Persistence/PersistState.h"
 #include "ResizableQueue.h"
-#include "Texture.h"
-#include "Walker.h"
+#include "gk3/Engine/Rendering/Texture.h"
+#include "gk3/GK3/Actors/Walker.h"
 
 namespace
 {

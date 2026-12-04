@@ -27,12 +27,14 @@
 // Knows what are considered valid locations, where different actors are,
 // and how often they've been at those locations throughout the game.
 //
-#pragma once
+#ifndef GK3_GK3_LOCATIONMANAGER_H
+#define GK3_GK3_LOCATIONMANAGER_H
+
 #include <functional>
 #include <string>
 
-#include "PersistState.h"
-#include "StringUtil.h"
+#include "gk3/Engine/Persistence/PersistState.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 class Timeblock;
 
@@ -104,3 +106,5 @@ private:
 };
 
 extern LocationManager gLocationManager;
+
+#endif

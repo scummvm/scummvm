@@ -25,10 +25,12 @@
 
 // A text field allows the user to enter text.
 //
-#pragma once
-#include "UILabel.h"
+#ifndef GK3_ENGINE_UI_UITEXTINPUT_H
+#define GK3_ENGINE_UI_UITEXTINPUT_H
 
-#include "TextInput.h"
+#include "gk3/Engine/UI/UILabel.h"
+
+#include "gk3/Engine/Input/TextInput.h"
 
 class UITextInput : public UILabel
 {
@@ -72,3 +74,5 @@ private:
 
     void UpdateCaretPosition();
 };
+
+#endif

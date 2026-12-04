@@ -26,8 +26,10 @@
 // Similar to a UI button, but tapping it toggles an internal value on or off.
 // Internally, this IS a button, but the "up" texture is changed based on the value being used.
 //
-#pragma once
-#include "UIButton.h"
+#ifndef GK3_ENGINE_UI_UITOGGLE_H
+#define GK3_ENGINE_UI_UITOGGLE_H
+
+#include "gk3/Engine/UI/UIButton.h"
 
 #include <functional>
 
@@ -59,3 +61,5 @@ private:
 
     void OnPressed();
 };
+
+#endif

@@ -29,8 +29,10 @@
 // A UI "canvas" could represent one distinct UI screen or dialog.
 // E.g. a Main Menu, an Options Screen, a Popup, a Tooltip.
 //
-#pragma once
-#include "Component.h"
+#ifndef GK3_ENGINE_UI_UICANVAS_H
+#define GK3_ENGINE_UI_UICANVAS_H
+
+#include "gk3/Engine/ObjectModel/Component.h"
 
 #include <climits> // INT_MAX
 #include <vector>
@@ -100,3 +102,5 @@ private:
 
     void RefreshScale();
 };
+
+#endif

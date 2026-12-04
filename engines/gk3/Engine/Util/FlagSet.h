@@ -25,8 +25,10 @@
 
 // A set of flags.
 //
-#pragma once
-#include "StringUtil.h"
+#ifndef GK3_ENGINE_UTIL_FLAGSET_H
+#define GK3_ENGINE_UTIL_FLAGSET_H
+
+#include "gk3/Engine/Util/StringUtil.h"
 
 class FlagSet
 {
@@ -44,3 +46,5 @@ private:
     // The flags.
     std::string_set_ci mFlags;
 };
+
+#endif

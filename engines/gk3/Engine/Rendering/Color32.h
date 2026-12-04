@@ -25,7 +25,9 @@
 
 // A 32-bit RGBA color (1 byte per component)
 //
-#pragma once
+#ifndef GK3_ENGINE_RENDERING_COLOR32_H
+#define GK3_ENGINE_RENDERING_COLOR32_H
+
 #include <cstdint>
 #include <iostream>
 
@@ -91,3 +93,5 @@ public:
 };
 
 std::ostream& operator<<(std::ostream& os, const Color32& v);
+
+#endif

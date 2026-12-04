@@ -25,15 +25,17 @@
 
 // Component for rendering meshes.
 //
-#pragma once
-#include "Component.h"
+#ifndef GK3_ENGINE_RENDERING_MESHRENDERER_H
+#define GK3_ENGINE_RENDERING_MESHRENDERER_H
+
+#include "gk3/Engine/ObjectModel/Component.h"
 
 #include <bitset>
 #include <vector>
 
 #include "AABB.h"
-#include "Material.h"
-#include "Mesh.h" // Including MeshRenderer.h usually means you also need Mesh.h
+#include "gk3/Engine/Rendering/Material.h"
+#include "gk3/Engine/Rendering/Mesh.h" // Including MeshRenderer.h usually means you also need Mesh.h
 
 class Model;
 class Ray;
@@ -97,3 +99,5 @@ private:
 
     int GetIndexFromMeshSubmeshIndexes(int meshIndex, int submeshIndex);
 };
+
+#endif

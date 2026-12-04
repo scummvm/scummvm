@@ -27,14 +27,16 @@
 // throughout the game. Keeps track of thinks like current/last location/time,
 // flag states, game logic variable states, noun/verb counts, etc.
 //
-#pragma once
+#ifndef GK3_GK3_GAMEPROGRESS_H
+#define GK3_GK3_GAMEPROGRESS_H
+
 #include <functional>
 #include <string>
 
-#include "FlagSet.h"
-#include "PersistState.h"
-#include "StringUtil.h"
-#include "Timeblock.h"
+#include "gk3/Engine/Util/FlagSet.h"
+#include "gk3/Engine/Persistence/PersistState.h"
+#include "gk3/Engine/Util/StringUtil.h"
+#include "gk3/GK3/Timeblock.h"
 
 class GameProgress
 {
@@ -133,3 +135,5 @@ private:
 };
 
 extern GameProgress gGameProgress;
+
+#endif

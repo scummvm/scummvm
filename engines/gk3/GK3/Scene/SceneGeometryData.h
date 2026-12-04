@@ -26,10 +26,12 @@
 // Describes all the data associated with a scene's geometry.
 // This includes: BSP geometry, BSP lightmaps, and scene w/ optional skybox & light data.
 //
-#pragma once
+#ifndef GK3_GK3_SCENE_SCENEGEOMETRYDATA_H
+#define GK3_GK3_SCENE_SCENEGEOMETRYDATA_H
+
 #include <string>
 
-#include "SceneAsset.h"
+#include "gk3/GK3/Scene/SceneAsset.h"
 
 class BSP;
 class BSPLightmap;
@@ -56,3 +58,5 @@ private:
     // The rule seems to be that the lightmap to be used always has the same name as the scene asset.
     BSPLightmap* mBSPLightmap = nullptr;
 };
+
+#endif

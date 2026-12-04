@@ -25,8 +25,10 @@
 
 // A UI widget that allows you to render an arbitrary set of points.
 //
-#pragma once
-#include "UIShapes.h"
+#ifndef GK3_ENGINE_UI_SHAPES_UIPOINTS_H
+#define GK3_ENGINE_UI_SHAPES_UIPOINTS_H
+
+#include "gk3/Engine/UI/Shapes/UIShapes.h"
 
 #include <vector>
 
@@ -45,3 +47,5 @@ protected:
 
 private:
 };
+
+#endif

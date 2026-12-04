@@ -23,20 +23,20 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "TitleScreen.h"
+#include "gk3/GK3/UI/TitleScreen.h"
 
-#include "AssetManager.h"
-#include "Audio.h"
-#include "GEngine.h"
-#include "GK3UI.h"
-#include "GKPrefs.h"
-#include "InputManager.h"
-#include "SoundtrackPlayer.h"
-#include "UICanvas.h"
-#include "UIButton.h"
-#include "UIImage.h"
-#include "UIUtil.h"
-#include "Window.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Audio/Audio.h"
+#include "gk3/Engine/GEngine.h"
+#include "gk3/GK3/UI/GK3UI.h"
+#include "gk3/GK3/GKPrefs.h"
+#include "gk3/Engine/Input/InputManager.h"
+#include "gk3/GK3/Audio/SoundtrackPlayer.h"
+#include "gk3/Engine/UI/UICanvas.h"
+#include "gk3/Engine/UI/UIButton.h"
+#include "gk3/Engine/UI/UIImage.h"
+#include "gk3/Engine/UI/UIUtil.h"
+#include "gk3/Engine/Rendering/Window.h"
 
 namespace
 {

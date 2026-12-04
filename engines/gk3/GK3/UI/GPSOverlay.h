@@ -26,9 +26,11 @@
 // The GPS overlay is a UI that appears when using the in-game GPS device.
 // It appears in the upper-left corner and shows a character's GPS coordinates in the current scene.
 //
-#pragma once
-#include "Actor.h"
-#include "StringUtil.h"
+#ifndef GK3_GK3_UI_GPSOVERLAY_H
+#define GK3_GK3_UI_GPSOVERLAY_H
+
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 class Font;
 struct IniSection;
@@ -158,3 +160,5 @@ private:
     void ApplyLayout(int index);
     void RefreshLayout();
 };
+
+#endif

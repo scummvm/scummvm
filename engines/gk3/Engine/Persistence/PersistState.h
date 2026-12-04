@@ -26,7 +26,9 @@
 // A class used for saving/loading data to/from a save file on disk.
 // The "Xfer" functions are used to transfer the data.
 //
-#pragma once
+#ifndef GK3_ENGINE_PERSISTENCE_PERSISTSTATE_H
+#define GK3_ENGINE_PERSISTENCE_PERSISTSTATE_H
+
 #include <bitset>
 #include <cstdint>
 #include <set>
@@ -36,10 +38,10 @@
 #include <string>
 #include <unordered_map>
 
-#include "AssetManager.h"
+#include "gk3/Engine/Assets/AssetManager.h"
 #include "BinaryReader.h"
 #include "BinaryWriter.h"
-#include "StringUtil.h" // for string maps
+#include "gk3/Engine/Util/StringUtil.h" // for string maps
 
 class IniReader;
 class IniWriter;
@@ -381,3 +383,5 @@ inline void PersistState::Xfer(const char* name, T*& asset)
         }
     }
 }
+
+#endif

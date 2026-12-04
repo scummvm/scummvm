@@ -23,7 +23,7 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Texture.h"
+#include "gk3/Engine/Rendering/Texture.h"
 
 #include <cstring>
 
@@ -31,10 +31,10 @@
 
 #include "BinaryReader.h"
 #include "BinaryWriter.h"
-#include "FileSystem.h"
-#include "GAPI.h"
-#include "PNGCodec.h"
-#include "ReportManager.h"
+#include "gk3/Engine/Platform/FileSystem.h"
+#include "gk3/Engine/Rendering/Graphics/GAPI.h"
+#include "gk3/Engine/Rendering/PNGCodec.h"
+#include "gk3/Engine/Reports/ReportManager.h"
 #include "ThreadUtil.h"
 
 namespace

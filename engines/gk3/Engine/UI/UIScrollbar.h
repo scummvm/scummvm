@@ -29,13 +29,15 @@
 // The most common use case for a scrollbar is to navigate some UI content that is larger than its visible area.
 // For example, controlling which portion of a scroll are is visible.
 //
-#pragma once
-#include "UIWidget.h"
+#ifndef GK3_ENGINE_UI_UISCROLLBAR_H
+#define GK3_ENGINE_UI_UISCROLLBAR_H
+
+#include "gk3/Engine/UI/UIWidget.h"
 
 #include <functional>
 
-#include "Color32.h"
-#include "UINineSlice.h"
+#include "gk3/Engine/Rendering/Color32.h"
+#include "gk3/Engine/UI/UINineSlice.h"
 
 class Texture;
 class UIButton;
@@ -104,3 +106,5 @@ private:
     void OnIncreaseValueButtonPressed();
     void OnSliderValueChanged(float value);
 };
+
+#endif

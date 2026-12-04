@@ -23,8 +23,10 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#pragma once
-#include "GAPI.h"
+#ifndef GK3_ENGINE_RENDERING_GRAPHICS_OPENGL_GAPI_OPENGL_H
+#define GK3_ENGINE_RENDERING_GRAPHICS_OPENGL_GAPI_OPENGL_H
+
+#include "gk3/Engine/Rendering/Graphics/GAPI.h"
 
 #include <SDL.h>
 
@@ -99,3 +101,5 @@ private:
     // Context handle for rendering in OpenGL.
     void* mContext = nullptr;
 };
+
+#endif

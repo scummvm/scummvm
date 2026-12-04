@@ -23,10 +23,10 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "UIHexagrams.h"
+#include "gk3/Engine/UI/Shapes/UIHexagrams.h"
 
-#include "Mesh.h"
-#include "UILines.h"
+#include "gk3/Engine/Rendering/Mesh.h"
+#include "gk3/Engine/UI/Shapes/UILines.h"
 
 TYPEINFO_INIT(UIHexagrams, UIShapes<UIHexagram>, 34)
 {

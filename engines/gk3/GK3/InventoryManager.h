@@ -32,12 +32,14 @@
 // However, using invalid or unsupported inventory items is probably a bad idea because
 // the necessary art assets won't be available.
 //
-#pragma once
+#ifndef GK3_GK3_INVENTORYMANAGER_H
+#define GK3_GK3_INVENTORYMANAGER_H
+
 #include <set>
 #include <string>
 
-#include "PersistState.h"
-#include "StringUtil.h"
+#include "gk3/Engine/Persistence/PersistState.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 class InventoryScreen;
 class InventoryInspectScreen;
@@ -123,3 +125,5 @@ private:
 };
 
 extern InventoryManager gInventoryManager;
+
+#endif

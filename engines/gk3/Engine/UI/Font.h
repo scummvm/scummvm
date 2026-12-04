@@ -25,12 +25,14 @@
 
 // A font that can be used to draw text in the game.
 //
-#pragma once
-#include "Asset.h"
+#ifndef GK3_ENGINE_UI_FONT_H
+#define GK3_ENGINE_UI_FONT_H
+
+#include "gk3/Engine/Assets/Asset.h"
 
 #include <unordered_map>
 
-#include "Color32.h"
+#include "gk3/Engine/Rendering/Color32.h"
 #include "Vector2.h"
 
 class Texture;
@@ -121,3 +123,5 @@ private:
 
     void ParseFromData(uint8_t* data, uint32_t dataLength);
 };
+
+#endif

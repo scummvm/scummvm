@@ -23,14 +23,14 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Timeblock.h"
+#include "gk3/GK3/Timeblock.h"
 
 #include <climits>
 
-#include "StringUtil.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 #if !defined(TESTS)
-#include "PersistState.h"
+#include "gk3/Engine/Persistence/PersistState.h"
 #endif
 
 Timeblock::Timeblock(int day, int hour) : mDay(day), mHour(hour)

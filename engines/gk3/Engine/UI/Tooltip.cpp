@@ -23,20 +23,20 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Tooltip.h"
+#include "gk3/Engine/UI/Tooltip.h"
 
-#include "AssetManager.h"
-#include "Font.h"
-#include "IniReader.h"
-#include "InputManager.h"
-#include "Localizer.h"
-#include "StringUtil.h"
-#include "TextAsset.h"
-#include "UICanvas.h"
-#include "UILabel.h"
-#include "UINineSlice.h"
-#include "UIUtil.h"
-#include "Window.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/UI/Font.h"
+#include "gk3/Engine/IO/Ini/IniReader.h"
+#include "gk3/Engine/Input/InputManager.h"
+#include "gk3/Engine/Localizer.h"
+#include "gk3/Engine/Util/StringUtil.h"
+#include "gk3/Engine/Assets/TextAsset.h"
+#include "gk3/Engine/UI/UICanvas.h"
+#include "gk3/Engine/UI/UILabel.h"
+#include "gk3/Engine/UI/UINineSlice.h"
+#include "gk3/Engine/UI/UIUtil.h"
+#include "gk3/Engine/Rendering/Window.h"
 
 Tooltip* Tooltip::Get()
 {

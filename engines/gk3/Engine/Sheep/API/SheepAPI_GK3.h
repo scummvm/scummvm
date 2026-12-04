@@ -25,8 +25,10 @@
 
 // Sheep SysFuncs that are very specific to GK3.
 //
-#pragma once
-#include "SheepSysFunc.h"
+#ifndef GK3_ENGINE_SHEEP_API_SHEEPAPI_GK3_H
+#define GK3_ENGINE_SHEEP_API_SHEEPAPI_GK3_H
+
+#include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
 shpvoid StartGame(); // DEV
 shpvoid ForceQuitGame(); // DEV
@@ -50,3 +52,5 @@ shpvoid ShowDeathLayer();
 shpvoid HideDeathLayer();
 
 shpvoid FinishedScreen();
+
+#endif

@@ -25,10 +25,12 @@
 
 // A stack of Sheep values.
 //
-#pragma once
+#ifndef GK3_ENGINE_SHEEP_MACHINE_SHEEPSTACK_H
+#define GK3_ENGINE_SHEEP_MACHINE_SHEEPSTACK_H
+
 #include <cassert>
 
-#include "SheepValue.h"
+#include "gk3/Engine/Sheep/Machine/SheepValue.h"
 
 class PersistState;
 
@@ -55,3 +57,5 @@ private:
     int mStackSize = 0;
     SheepValue mStack[kMaxStackSize];
 };
+
+#endif

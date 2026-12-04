@@ -23,12 +23,12 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Fader.h"
+#include "gk3/Engine/Audio/Fader.h"
 
 #include <fmod_errors.h>
 
 #include "GMath.h"
-#include "ReportManager.h"
+#include "gk3/Engine/Reports/ReportManager.h"
 
 bool Fader::Update(float deltaTime)
 {

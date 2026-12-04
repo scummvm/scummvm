@@ -25,13 +25,15 @@
 
 // Provides configuration data about the various characters in the game.
 //
-#pragma once
+#ifndef GK3_GK3_ACTORS_CHARACTERMANAGER_H
+#define GK3_GK3_ACTORS_CHARACTERMANAGER_H
+
 #include <cstdint>
 #include <set>
 #include <string>
 #include <utility>
 
-#include "StringUtil.h"
+#include "gk3/Engine/Util/StringUtil.h"
 #include "Vector2.h"
 #include "Vector3.h"
 #include "Vector4.h"
@@ -180,3 +182,5 @@ private:
 };
 
 extern CharacterManager gCharacterManager;
+
+#endif

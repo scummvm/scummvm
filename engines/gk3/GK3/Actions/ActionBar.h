@@ -27,16 +27,18 @@
 // perform, either during a conversation (picking a topic) or when exploring
 // the environment (examining, opening, taking, etc).
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_GK3_ACTIONS_ACTIONBAR_H
+#define GK3_GK3_ACTIONS_ACTIONBAR_H
+
+#include "gk3/Engine/ObjectModel/Actor.h"
 
 #include <functional>
 #include <stack>
 #include <string>
 #include <vector>
 
-#include "ActionManager.h"
-#include "NVC.h"
+#include "gk3/GK3/Actions/ActionManager.h"
+#include "gk3/GK3/Actions/NVC.h"
 
 struct VerbIcon;
 class RectTransform;
@@ -111,3 +113,5 @@ private:
 
     void OnCancelButtonPressed();
 };
+
+#endif

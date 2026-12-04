@@ -23,17 +23,17 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SceneData.h"
+#include "gk3/GK3/Scene/SceneData.h"
 
-#include "ActionManager.h"
-#include "AssetManager.h"
-#include "BSP.h"
-#include "ReportManager.h"
-#include "SheepManager.h"
-#include "Skybox.h"
-#include "StringUtil.h"
-#include "Texture.h"
-#include "WalkerBoundary.h"
+#include "gk3/GK3/Actions/ActionManager.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Rendering/BSP.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/Engine/Sheep/SheepManager.h"
+#include "gk3/Engine/Rendering/Skybox.h"
+#include "gk3/Engine/Util/StringUtil.h"
+#include "gk3/Engine/Rendering/Texture.h"
+#include "gk3/GK3/Actors/WalkerBoundary.h"
 
 SceneData::SceneData(const std::string& location, const std::string& timeblock) : mTimeblock(timeblock)
 {

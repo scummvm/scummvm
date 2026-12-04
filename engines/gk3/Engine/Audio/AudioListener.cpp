@@ -23,12 +23,12 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "AudioListener.h"
+#include "gk3/Engine/Audio/AudioListener.h"
 
 #include "Vector3.h"
 
-#include "Actor.h"
-#include "AudioManager.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/Audio/AudioManager.h"
 
 TYPEINFO_INIT(AudioListener, Component, 4)
 {

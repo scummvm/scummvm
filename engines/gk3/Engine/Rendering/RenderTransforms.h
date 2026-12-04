@@ -29,7 +29,9 @@
 // Logic for generating transforms related to rendering.
 // Includes look-at matrix, projection matrix, unproject matrix, etc.
 //
-#pragma once
+#ifndef GK3_ENGINE_RENDERING_RENDERTRANSFORMS_H
+#define GK3_ENGINE_RENDERING_RENDERTRANSFORMS_H
+
 #include "Matrix4.h"
 #include "Vector2.h"
 #include "Vector3.h"
@@ -52,3 +54,5 @@ namespace RenderTransforms
     // Helpers
     Vector4 ScreenPointToNDCPoint(const Vector2& screenPoint, float distance, float screenWidth, float screenHeight);
 }
+
+#endif

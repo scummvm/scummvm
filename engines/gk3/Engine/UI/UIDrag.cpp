@@ -23,10 +23,10 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "UIDrag.h"
+#include "gk3/Engine/UI/UIDrag.h"
 
-#include "CursorManager.h"
-#include "InputManager.h"
+#include "gk3/Engine/UI/CursorManager.h"
+#include "gk3/Engine/Input/InputManager.h"
 
 TYPEINFO_INIT(UIDrag, UIWidget, 18)
 {

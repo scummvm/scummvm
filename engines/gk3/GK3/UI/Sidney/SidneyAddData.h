@@ -25,7 +25,9 @@
 
 // UI for the "Add Data" dialog box and scanning cutscene.
 //
-#pragma once
+#ifndef GK3_GK3_UI_SIDNEY_SIDNEYADDDATA_H
+#define GK3_GK3_UI_SIDNEY_SIDNEYADDDATA_H
+
 #include "Vector2.h"
 
 class Actor;
@@ -77,3 +79,5 @@ private:
     const Vector2 kMinMaxTypeInterval = Vector2(0.2f, 0.5f);
     float mTextToTypeTimer = 0.0f;
 };
+
+#endif

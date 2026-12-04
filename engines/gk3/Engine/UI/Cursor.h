@@ -25,12 +25,14 @@
 
 // An asset that represents a mouse cursor.
 //
-#pragma once
-#include "Asset.h"
+#ifndef GK3_ENGINE_UI_CURSOR_H
+#define GK3_ENGINE_UI_CURSOR_H
+
+#include "gk3/Engine/Assets/Asset.h"
 
 #include <vector>
 
-#include "Texture.h"
+#include "gk3/Engine/Rendering/Texture.h"
 #include "Vector2.h"
 
 struct SDL_Cursor;
@@ -89,3 +91,5 @@ private:
     void CreateCursorFrames(float scaleFactor);
     void FreeCursorFrames();
 };
+
+#endif

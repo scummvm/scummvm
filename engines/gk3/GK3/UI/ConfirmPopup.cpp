@@ -23,18 +23,18 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "ConfirmPopup.h"
+#include "gk3/GK3/UI/ConfirmPopup.h"
 
-#include "AssetManager.h"
-#include "Font.h"
-#include "IniReader.h"
-#include "InputManager.h"
-#include "TextAsset.h"
-#include "Texture.h"
-#include "UIButton.h"
-#include "UILabel.h"
-#include "UINineSlice.h"
-#include "UIUtil.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/UI/Font.h"
+#include "gk3/Engine/IO/Ini/IniReader.h"
+#include "gk3/Engine/Input/InputManager.h"
+#include "gk3/Engine/Assets/TextAsset.h"
+#include "gk3/Engine/Rendering/Texture.h"
+#include "gk3/Engine/UI/UIButton.h"
+#include "gk3/Engine/UI/UILabel.h"
+#include "gk3/Engine/UI/UINineSlice.h"
+#include "gk3/Engine/UI/UIUtil.h"
 
 ConfirmPopup::ConfirmPopup() : Actor("ConfirmPopup", TransformType::RectTransform),
     mLayer("ModalMessageLayer")

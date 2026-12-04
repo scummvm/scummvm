@@ -31,10 +31,12 @@
 // This manager just loads these assets into memory (using VERBS.TXT)
 // and makes them easily accessible for other systems to access.
 //
-#pragma once
+#ifndef GK3_GK3_ACTIONS_VERBMANAGER_H
+#define GK3_GK3_ACTIONS_VERBMANAGER_H
+
 #include <string>
 
-#include "StringUtil.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 class Texture;
 class Cursor;
@@ -76,3 +78,5 @@ private:
 };
 
 extern VerbManager gVerbManager;
+
+#endif

@@ -25,8 +25,10 @@
 
 // A compiled and linked shader program.
 //
-#pragma once
-#include "Asset.h"
+#ifndef GK3_ENGINE_RENDERING_SHADER_H
+#define GK3_ENGINE_RENDERING_SHADER_H
+
+#include "gk3/Engine/Assets/Asset.h"
 
 #include <string>
 #include <vector>
@@ -65,3 +67,5 @@ private:
 
     void CreateShader(TextAsset* vertexShaderText, TextAsset* fragmentShaderText, const std::vector<std::string>& featureFlags);
 };
+
+#endif

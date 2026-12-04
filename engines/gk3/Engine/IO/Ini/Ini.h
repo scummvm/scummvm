@@ -25,13 +25,15 @@
 
 // Helper structs for the INI file format.
 //
-#pragma once
+#ifndef GK3_ENGINE_IO_INI_INI_H
+#define GK3_ENGINE_IO_INI_INI_H
+
 #include <string>
 #include <unordered_map>
 #include <vector>
 
-#include "Color32.h"
-#include "Rect.h"
+#include "gk3/Engine/Rendering/Color32.h"
+#include "gk3/Engine/Primitives/Rect.h"
 #include "Vector2.h"
 #include "Vector3.h"
 #include "Vector4.h"
@@ -69,3 +71,5 @@ struct IniSection
 
     std::unordered_map<std::string, IniKeyValue> GetAsMap() const;
 };
+
+#endif

@@ -23,11 +23,11 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "RectTransform.h"
+#include "gk3/Engine/ObjectModel/RectTransform.h"
 
-#include "Debug.h"
-#include "RectUtil.h"
-#include "Window.h"
+#include "gk3/Engine/Debug.h"
+#include "gk3/Engine/Primitives/RectUtil.h"
+#include "gk3/Engine/Rendering/Window.h"
 
 TYPEINFO_INIT(RectTransform, Transform, 3)
 {

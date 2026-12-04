@@ -23,23 +23,23 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Debug.h"
+#include "gk3/Engine/Debug.h"
 
 #include "AABB.h"
-#include "AssetManager.h"
-#include "Camera.h"
-#include "Config.h"
-#include "InputManager.h"
-#include "Material.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Rendering/Camera.h"
+#include "gk3/GK3/Config.h"
+#include "gk3/Engine/Input/InputManager.h"
+#include "gk3/Engine/Rendering/Material.h"
 #include "Matrix4.h"
-#include "Mesh.h"
+#include "gk3/Engine/Rendering/Mesh.h"
 #include "Plane.h"
-#include "Rect.h"
-#include "Renderer.h"
-#include "RenderTransforms.h"
-#include "ShaderCache.h"
-#include "Sphere.h"
-#include "Triangle.h"
+#include "gk3/Engine/Primitives/Rect.h"
+#include "gk3/Engine/Rendering/Renderer.h"
+#include "gk3/Engine/Rendering/RenderTransforms.h"
+#include "gk3/Engine/Rendering/ShaderCache.h"
+#include "gk3/Engine/Primitives/Sphere.h"
+#include "gk3/Engine/Primitives/Triangle.h"
 #include "Vector3.h"
 
 extern Mesh* line;

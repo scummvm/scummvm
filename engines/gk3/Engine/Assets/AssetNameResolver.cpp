@@ -23,9 +23,9 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "AssetNameResolver.h"
+#include "gk3/Engine/Assets/AssetNameResolver.h"
 
-#include "FileSystem.h"
+#include "gk3/Engine/Platform/FileSystem.h"
 
 bool AssetNameResolver::HasValidExtension(const std::string& assetName) const
 {

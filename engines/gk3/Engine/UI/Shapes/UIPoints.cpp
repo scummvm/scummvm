@@ -23,11 +23,11 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "UIPoints.h"
+#include "gk3/Engine/UI/Shapes/UIPoints.h"
 
-#include "Actor.h"
-#include "Mesh.h"
-#include "ShaderCache.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/Rendering/Mesh.h"
+#include "gk3/Engine/Rendering/ShaderCache.h"
 
 TYPEINFO_INIT(UIPoints, UIShapes<Vector2>, 24)
 {

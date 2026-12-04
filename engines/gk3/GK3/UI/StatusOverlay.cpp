@@ -23,18 +23,18 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "StatusOverlay.h"
+#include "gk3/GK3/UI/StatusOverlay.h"
 
-#include "ActionManager.h"
-#include "AssetManager.h"
-#include "Font.h"
-#include "GameProgress.h"
-#include "InputManager.h"
-#include "Localizer.h"
-#include "LocationManager.h"
-#include "StringUtil.h"
-#include "UILabel.h"
-#include "UIUtil.h"
+#include "gk3/GK3/Actions/ActionManager.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/UI/Font.h"
+#include "gk3/GK3/GameProgress.h"
+#include "gk3/Engine/Input/InputManager.h"
+#include "gk3/Engine/Localizer.h"
+#include "gk3/GK3/LocationManager.h"
+#include "gk3/Engine/Util/StringUtil.h"
+#include "gk3/Engine/UI/UILabel.h"
+#include "gk3/Engine/UI/UIUtil.h"
 
 StatusOverlay::StatusOverlay() : Actor("StatusOverlay", TransformType::RectTransform)
 {

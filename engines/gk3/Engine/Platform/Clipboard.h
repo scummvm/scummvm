@@ -26,7 +26,9 @@
 // Interface for setting and getting clipboard text.
 // (Originally thought this would be more difficult, but turns out SDL provides support for this whew).
 //
-#pragma once
+#ifndef GK3_ENGINE_PLATFORM_CLIPBOARD_H
+#define GK3_ENGINE_PLATFORM_CLIPBOARD_H
+
 #include <SDL.h>
 
 namespace Clipboard
@@ -43,3 +45,5 @@ namespace Clipboard
         return SDL_GetClipboardText();
     }
 }
+
+#endif

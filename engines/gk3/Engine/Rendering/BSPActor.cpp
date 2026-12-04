@@ -23,9 +23,9 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "BSPActor.h"
+#include "gk3/Engine/Rendering/BSPActor.h"
 
-#include "Debug.h"
+#include "gk3/Engine/Debug.h"
 
 TYPEINFO_INIT(BSPActor, GKObject, GENERATE_TYPE_ID)
 {

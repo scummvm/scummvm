@@ -25,7 +25,9 @@
 
 // Tracks whether a hint is available, and if so, provides a way to show the hint.
 //
-#pragma once
+#ifndef GK3_GK3_HINTMANAGER_H
+#define GK3_GK3_HINTMANAGER_H
+
 
 class HintManager
 {
@@ -38,3 +40,5 @@ private:
 };
 
 extern HintManager gHintManager;
+
+#endif

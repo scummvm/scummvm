@@ -23,6 +23,6 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "GAPI.h"
+#include "gk3/Engine/Rendering/Graphics/GAPI.h"
 
 GAPI* GAPI::sCurrent = nullptr;

@@ -23,16 +23,16 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "MeshRenderer.h"
+#include "gk3/Engine/Rendering/MeshRenderer.h"
 
-#include "Actor.h"
-#include "AssetManager.h"
-#include "Collisions.h"
-#include "Debug.h"
-#include "Model.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Primitives/Collisions.h"
+#include "gk3/Engine/Debug.h"
+#include "gk3/Engine/Rendering/Model.h"
 #include "Ray.h"
-#include "Renderer.h"
-#include "Texture.h"
+#include "gk3/Engine/Rendering/Renderer.h"
+#include "gk3/Engine/Rendering/Texture.h"
 
 TYPEINFO_INIT(MeshRenderer, Component, 13)
 {

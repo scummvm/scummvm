@@ -34,14 +34,16 @@
 // This class takes care of sorting out the above logic, so the Scene itself
 // can just worry about using the data, and not deal with loading and override intricacies.
 //
-#pragma once
+#ifndef GK3_GK3_SCENE_SCENEDATA_H
+#define GK3_GK3_SCENE_SCENEDATA_H
+
 #include <string>
 #include <vector>
 
-#include "SceneAsset.h"
-#include "SceneGeometryData.h"
-#include "SceneInitFile.h"
-#include "Timeblock.h"
+#include "gk3/GK3/Scene/SceneAsset.h"
+#include "gk3/GK3/Scene/SceneGeometryData.h"
+#include "gk3/GK3/Scene/SceneInitFile.h"
+#include "gk3/GK3/Timeblock.h"
 
 struct Action;
 class BSP;
@@ -178,3 +180,5 @@ private:
 
     void AddActionBlocks(const std::vector<ConditionalBlock<NVC*>>& actionSetBlocks, bool performNameCheck);
 };
+
+#endif

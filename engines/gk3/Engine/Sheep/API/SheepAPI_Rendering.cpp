@@ -23,10 +23,10 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SheepAPI_Rendering.h"
+#include "gk3/Engine/Sheep/API/SheepAPI_Rendering.h"
 
-#include "ActionManager.h"
-#include "VideoHelper.h"
+#include "gk3/GK3/Actions/ActionManager.h"
+#include "gk3/GK3/VideoHelper.h"
 
 using namespace std;
 

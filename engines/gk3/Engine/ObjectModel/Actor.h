@@ -25,13 +25,15 @@
 
 // Any object that exists in the game world and has position/rotation/scale.
 //
-#pragma once
+#ifndef GK3_ENGINE_OBJECTMODEL_ACTOR_H
+#define GK3_ENGINE_OBJECTMODEL_ACTOR_H
+
 #include <string>
 #include <vector>
 
-#include "Component.h"
+#include "gk3/Engine/ObjectModel/Component.h"
 #include "Quaternion.h"
-#include "Transform.h"
+#include "gk3/Engine/ObjectModel/Transform.h"
 #include "Vector3.h"
 
 // As a rule, all all Actors must have a Transform.
@@ -209,3 +211,5 @@ template<class T> void Actor::GetComponents(std::vector<T*>& outComponents, bool
         }
     }
 }
+
+#endif

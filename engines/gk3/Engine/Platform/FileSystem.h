@@ -25,12 +25,14 @@
 
 // Functions to perform platform-specific file system operations.
 //
-#pragma once
+#ifndef GK3_ENGINE_PLATFORM_FILESYSTEM_H
+#define GK3_ENGINE_PLATFORM_FILESYSTEM_H
+
 #include <cstdint>
 #include <iostream>
 #include <string>
 
-#include "Platform.h"
+#include "gk3/Engine/Platform/Platform.h"
 #include "StringTokenizer.h"
 
 enum FileType
@@ -174,3 +176,5 @@ namespace File
 
     std::string ReadIntoString(const std::string& filePath);
 }
+
+#endif

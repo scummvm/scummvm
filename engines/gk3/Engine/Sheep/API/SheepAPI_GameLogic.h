@@ -26,8 +26,10 @@
 // Sheep SysFyncs related to building gameplay.
 // This includes tracking what actions were performed, scoring, etc.
 //
-#pragma once
-#include "SheepSysFunc.h"
+#ifndef GK3_ENGINE_SHEEP_API_SHEEPAPI_GAMELOGIC_H
+#define GK3_ENGINE_SHEEP_API_SHEEPAPI_GAMELOGIC_H
+
+#include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
 // SCORING
 int GetScore();
@@ -82,3 +84,5 @@ shpvoid SetTimeMultiplier(float multiplier);
 
 float GetRandomFloat(float lower, float upper);
 int GetRandomInt(int lower, int upper);
+
+#endif

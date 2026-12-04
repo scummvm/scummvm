@@ -23,7 +23,7 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SheepScript.h"
+#include "gk3/Engine/Sheep/SheepScript.h"
 
 #include <cstring>
 #include <iostream>
@@ -31,9 +31,9 @@
 
 #include "BinaryReader.h"
 #include "mstream.h"
-#include "SheepManager.h"
-#include "SheepScriptBuilder.h"
-#include "StringUtil.h"
+#include "gk3/Engine/Sheep/SheepManager.h"
+#include "gk3/Engine/Sheep/Compiler/SheepScriptBuilder.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 TYPEINFO_INIT(SheepScript, Asset, GENERATE_TYPE_ID)
 {

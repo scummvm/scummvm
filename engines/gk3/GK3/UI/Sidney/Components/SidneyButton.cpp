@@ -23,18 +23,18 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SidneyButton.h"
+#include "gk3/GK3/UI/Sidney/Components/SidneyButton.h"
 
-#include "AssetManager.h"
-#include "AudioManager.h"
-#include "Audio.h"
-#include "Font.h"
-#include "SidneyUtil.h"
-#include "UIButton.h"
-#include "UICanvas.h"
-#include "UIImage.h"
-#include "UINineSlice.h"
-#include "UIUtil.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Audio/AudioManager.h"
+#include "gk3/Engine/Audio/Audio.h"
+#include "gk3/Engine/UI/Font.h"
+#include "gk3/GK3/UI/Sidney/Components/SidneyUtil.h"
+#include "gk3/Engine/UI/UIButton.h"
+#include "gk3/Engine/UI/UICanvas.h"
+#include "gk3/Engine/UI/UIImage.h"
+#include "gk3/Engine/UI/UINineSlice.h"
+#include "gk3/Engine/UI/UIUtil.h"
 
 SidneyButton::SidneyButton(const std::string& name, Actor* parent) : Actor(name, TransformType::RectTransform)
 {

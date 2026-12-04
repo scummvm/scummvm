@@ -31,14 +31,16 @@
 //
 // On disk, these assets have a SIF extension.
 //
-#pragma once
-#include "Asset.h"
+#ifndef GK3_GK3_SCENE_SCENEINITFILE_H
+#define GK3_GK3_SCENE_SCENEINITFILE_H
+
+#include "gk3/Engine/Assets/Asset.h"
 
 #include <vector>
 
-#include "Color32.h"
-#include "Heading.h"
-#include "Rect.h"
+#include "gk3/Engine/Rendering/Color32.h"
+#include "gk3/GK3/Heading.h"
+#include "gk3/Engine/Primitives/Rect.h"
 #include "Vector2.h"
 #include "Vector3.h"
 
@@ -326,3 +328,5 @@ private:
 
     void ParseFromData(uint8_t* data, uint32_t dataLength);
 };
+
+#endif

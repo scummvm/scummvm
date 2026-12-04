@@ -23,18 +23,18 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "DialogueManager.h"
+#include "gk3/GK3/Actors/DialogueManager.h"
 
 #include <cctype>
 
-#include "ActionManager.h"
-#include "AssetManager.h"
-#include "Animation.h"
-#include "Animator.h"
-#include "GameCamera.h"
-#include "GKActor.h"
-#include "Localizer.h"
-#include "SceneManager.h"
+#include "gk3/GK3/Actions/ActionManager.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/GK3/Animation/Animation.h"
+#include "gk3/GK3/Animation/Animator.h"
+#include "gk3/GK3/GameCamera.h"
+#include "gk3/GK3/Actors/GKActor.h"
+#include "gk3/Engine/Localizer.h"
+#include "gk3/GK3/Scene/SceneManager.h"
 
 DialogueManager gDialogueManager;
 

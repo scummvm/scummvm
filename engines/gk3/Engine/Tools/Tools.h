@@ -29,7 +29,9 @@
 // This system is similar to "construction mode" in the original game,
 // but with a more modern UI and perhaps additional tools.
 //
-#pragma once
+#ifndef GK3_ENGINE_TOOLS_TOOLS_H
+#define GK3_ENGINE_TOOLS_TOOLS_H
+
 
 union SDL_Event;
 
@@ -50,3 +52,5 @@ namespace Tools
 
     void ShowSettings();
 }
+
+#endif

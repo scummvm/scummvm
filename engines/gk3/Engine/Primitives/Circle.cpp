@@ -23,7 +23,7 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "Circle.h"
+#include "gk3/Engine/Primitives/Circle.h"
 
 Circle::Circle(const Vector2& center, float radius) :
     center(center),

@@ -32,8 +32,10 @@
 // However, Models are fairly important concepts in GK3 because the vertex animation
 // technique requires animations to be exactly matched to particular models.
 //
-#pragma once
-#include "Asset.h"
+#ifndef GK3_ENGINE_RENDERING_MODEL_H
+#define GK3_ENGINE_RENDERING_MODEL_H
+
+#include "gk3/Engine/Assets/Asset.h"
 
 #include <string>
 #include <vector>
@@ -64,3 +66,5 @@ private:
 
     void ParseFromData(uint8_t* data, uint32_t dataLength);
 };
+
+#endif

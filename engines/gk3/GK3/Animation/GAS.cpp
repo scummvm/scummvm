@@ -23,7 +23,7 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "GAS.h"
+#include "gk3/GK3/Animation/GAS.h"
 
 #include <cassert>
 #include <iostream>
@@ -31,15 +31,15 @@
 #include <vector>
 #include <unordered_map>
 
-#include "Animation.h"
-#include "Animator.h"
-#include "AssetManager.h"
-#include "GasNodes.h"
-#include "Localizer.h"
+#include "gk3/GK3/Animation/Animation.h"
+#include "gk3/GK3/Animation/Animator.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/GK3/Animation/GasNodes.h"
+#include "gk3/Engine/Localizer.h"
 #include "mstream.h"
-#include "ReportManager.h"
+#include "gk3/Engine/Reports/ReportManager.h"
 #include "StringTokenizer.h"
-#include "StringUtil.h"
+#include "gk3/Engine/Util/StringUtil.h"
 #include "TextReader.h"
 
 TYPEINFO_INIT(GAS, Asset, GENERATE_TYPE_ID)

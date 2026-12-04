@@ -23,21 +23,21 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "TimeblockScreen.h"
+#include "gk3/GK3/UI/TimeblockScreen.h"
 
-#include "AssetManager.h"
-#include "Audio.h"
-#include "GK3UI.h"
-#include "InputManager.h"
-#include "LocationManager.h"
-#include "SceneManager.h"
-#include "Sequence.h"
-#include "SoundtrackPlayer.h"
-#include "Timeblock.h"
-#include "Texture.h"
-#include "UIButton.h"
-#include "UIImage.h"
-#include "UIUtil.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Audio/Audio.h"
+#include "gk3/GK3/UI/GK3UI.h"
+#include "gk3/Engine/Input/InputManager.h"
+#include "gk3/GK3/LocationManager.h"
+#include "gk3/GK3/Scene/SceneManager.h"
+#include "gk3/GK3/Animation/Sequence.h"
+#include "gk3/GK3/Audio/SoundtrackPlayer.h"
+#include "gk3/GK3/Timeblock.h"
+#include "gk3/Engine/Rendering/Texture.h"
+#include "gk3/Engine/UI/UIButton.h"
+#include "gk3/Engine/UI/UIImage.h"
+#include "gk3/Engine/UI/UIUtil.h"
 
 namespace
 {

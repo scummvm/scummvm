@@ -23,17 +23,17 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SceneConstruction.h"
+#include "gk3/GK3/Scene/SceneConstruction.h"
 
-#include "Actor.h"
-#include "AssetManager.h"
-#include "Debug.h"
-#include "Mesh.h"
-#include "MeshRenderer.h"
-#include "Model.h"
-#include "Scene.h"
-#include "SceneData.h"
-#include "WalkerBoundary.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/Debug.h"
+#include "gk3/Engine/Rendering/Mesh.h"
+#include "gk3/Engine/Rendering/MeshRenderer.h"
+#include "gk3/Engine/Rendering/Model.h"
+#include "gk3/GK3/Scene/Scene.h"
+#include "gk3/GK3/Scene/SceneData.h"
+#include "gk3/GK3/Actors/WalkerBoundary.h"
 
 extern Mesh* quad;
 

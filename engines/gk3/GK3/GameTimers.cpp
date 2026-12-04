@@ -23,12 +23,12 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "GameTimers.h"
+#include "gk3/GK3/GameTimers.h"
 
 #include <vector>
 
-#include "ActionManager.h"
-#include "PersistState.h"
+#include "gk3/GK3/Actions/ActionManager.h"
+#include "gk3/Engine/Persistence/PersistState.h"
 
 namespace
 {

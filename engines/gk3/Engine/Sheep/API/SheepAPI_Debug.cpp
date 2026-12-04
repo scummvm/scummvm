@@ -23,10 +23,10 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SheepAPI_Debug.h"
+#include "gk3/Engine/Sheep/API/SheepAPI_Debug.h"
 
-#include "Debug.h"
-#include "LayerManager.h"
+#include "gk3/Engine/Debug.h"
+#include "gk3/GK3/Layers/LayerManager.h"
 
 using namespace std;
 

@@ -23,23 +23,23 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "GPSOverlay.h"
+#include "gk3/GK3/UI/GPSOverlay.h"
 
-#include "AssetManager.h"
-#include "Font.h"
-#include "GKActor.h"
-#include "GK3UI.h"
-#include "IniReader.h"
-#include "LocationManager.h"
-#include "SceneManager.h"
-#include "TextAsset.h"
-#include "Texture.h"
-#include "UIButton.h"
-#include "UICanvas.h"
-#include "UIImage.h"
-#include "UILabel.h"
-#include "UIUtil.h"
-#include "Window.h"
+#include "gk3/Engine/Assets/AssetManager.h"
+#include "gk3/Engine/UI/Font.h"
+#include "gk3/GK3/Actors/GKActor.h"
+#include "gk3/GK3/UI/GK3UI.h"
+#include "gk3/Engine/IO/Ini/IniReader.h"
+#include "gk3/GK3/LocationManager.h"
+#include "gk3/GK3/Scene/SceneManager.h"
+#include "gk3/Engine/Assets/TextAsset.h"
+#include "gk3/Engine/Rendering/Texture.h"
+#include "gk3/Engine/UI/UIButton.h"
+#include "gk3/Engine/UI/UICanvas.h"
+#include "gk3/Engine/UI/UIImage.h"
+#include "gk3/Engine/UI/UILabel.h"
+#include "gk3/Engine/UI/UIUtil.h"
+#include "gk3/Engine/Rendering/Window.h"
 
 bool GPSOverlay::sShowing = false;
 

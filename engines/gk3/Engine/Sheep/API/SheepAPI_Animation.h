@@ -25,8 +25,10 @@
 
 // Sheep SysFuncs related to controlling Animations.
 //
-#pragma once
-#include "SheepSysFunc.h"
+#ifndef GK3_ENGINE_SHEEP_API_SHEEPAPI_ANIMATION_H
+#define GK3_ENGINE_SHEEP_API_SHEEPAPI_ANIMATION_H
+
+#include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
 // ANIMATION SETTINGS
 shpvoid EnableInterpolation(); // DEV
@@ -49,3 +51,5 @@ shpvoid AnimEvent(const std::string& eventType, const std::string& eventData); /
 shpvoid StartMorphAnimation(const std::string& animationName, int animStartFrame, int morphFrames); // WAIT
 shpvoid StopMorphAnimation(const std::string& animationName);
 shpvoid StopAllMorphAnimations(); // DEV
+
+#endif

@@ -23,18 +23,18 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "GasPlayer.h"
+#include "gk3/GK3/Animation/GasPlayer.h"
 
-#include "ActionManager.h"
-#include "Actor.h"
-#include "Animation.h"
-#include "Animator.h"
-#include "GameProgress.h"
-#include "GAS.h"
-#include "GasNodes.h"
-#include "GKActor.h"
-#include "SceneManager.h"
-#include "Walker.h"
+#include "gk3/GK3/Actions/ActionManager.h"
+#include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/GK3/Animation/Animation.h"
+#include "gk3/GK3/Animation/Animator.h"
+#include "gk3/GK3/GameProgress.h"
+#include "gk3/GK3/Animation/GAS.h"
+#include "gk3/GK3/Animation/GasNodes.h"
+#include "gk3/GK3/Actors/GKActor.h"
+#include "gk3/GK3/Scene/SceneManager.h"
+#include "gk3/GK3/Actors/Walker.h"
 
 TYPEINFO_INIT(GasPlayer, Component, 9)
 {

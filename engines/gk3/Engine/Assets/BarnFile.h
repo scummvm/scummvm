@@ -28,7 +28,9 @@
 // Fun fact: it is called a "Barn" because some assets are named after animals (Sheep, Yak).
 // That metaphor didn't extend super far, but you get the idea.
 //
-#pragma once
+#ifndef GK3_ENGINE_ASSETS_BARNFILE_H
+#define GK3_ENGINE_ASSETS_BARNFILE_H
+
 #include <cstdint>
 #include <mutex>
 #include <string>
@@ -36,7 +38,7 @@
 
 #include "BinaryReader.h"
 #include "IAssetArchive.h"
-#include "StringUtil.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 enum class CompressionType
 {
@@ -105,3 +107,5 @@ private:
     // Asset names are case-insensitive.
     std::string_map_ci<BarnAsset> mAssetMap;
 };
+
+#endif

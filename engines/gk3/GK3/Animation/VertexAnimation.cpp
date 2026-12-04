@@ -23,7 +23,7 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "VertexAnimation.h"
+#include "gk3/GK3/Animation/VertexAnimation.h"
 
 #include <cassert>
 #include <iostream>
@@ -32,7 +32,7 @@
 
 #include "BinaryReader.h"
 #include "GMath.h"
-#include "ReportManager.h"
+#include "gk3/Engine/Reports/ReportManager.h"
 
 //#define DEBUG_OUTPUT
 

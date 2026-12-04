@@ -23,12 +23,12 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "NVC.h"
+#include "gk3/GK3/Actions/NVC.h"
 
-#include "IniReader.h"
-#include "ReportManager.h"
-#include "SheepManager.h"
-#include "Timeblock.h"
+#include "gk3/Engine/IO/Ini/IniReader.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/Engine/Sheep/SheepManager.h"
+#include "gk3/GK3/Timeblock.h"
 
 TYPEINFO_INIT(NVC, Asset, GENERATE_TYPE_ID)
 {

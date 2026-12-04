@@ -32,12 +32,14 @@
 // The logic for playing a soundtrack asset is fairly specialized,
 // so a custom component for the purpose seems reasonable.
 //
-#pragma once
-#include "Component.h"
+#ifndef GK3_GK3_AUDIO_SOUNDTRACKPLAYER_H
+#define GK3_GK3_AUDIO_SOUNDTRACKPLAYER_H
+
+#include "gk3/Engine/ObjectModel/Component.h"
 
 #include <vector>
 
-#include "Soundtrack.h"
+#include "gk3/GK3/Audio/Soundtrack.h"
 
 class PersistState;
 
@@ -96,3 +98,5 @@ protected:
 private:
     std::vector<PlayingSoundtrack> mPlaying;
 };
+
+#endif

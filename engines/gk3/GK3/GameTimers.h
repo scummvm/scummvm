@@ -26,7 +26,9 @@
 // Game timers enable a noun/verb action to execute after some time has passed.
 // These timers can persist between scenes, so they need to be somewhere centralized that persists across scene loads.
 //
-#pragma once
+#ifndef GK3_GK3_GAMETIMERS_H
+#define GK3_GK3_GAMETIMERS_H
+
 #include <string>
 
 class PersistState;
@@ -38,3 +40,5 @@ namespace GameTimers
 
     void OnPersist(PersistState& ps);
 }
+
+#endif

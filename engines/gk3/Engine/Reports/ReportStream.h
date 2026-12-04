@@ -34,11 +34,13 @@
 //
 // 4) Optionally, can trigger other actions (throw an exception).
 //
-#pragma once
+#ifndef GK3_ENGINE_REPORTS_REPORTSTREAM_H
+#define GK3_ENGINE_REPORTS_REPORTSTREAM_H
+
 #include <iostream>
 #include <string>
 
-#include "EnumClassFlags.h"
+#include "gk3/Engine/Util/EnumClassFlags.h"
 #include "StreamManager.h"
 
 // Action to take when a report is logged.
@@ -146,3 +148,5 @@ private:
 
     std::string BuildOutputString(const std::string& content) const;
 };
+
+#endif

@@ -25,14 +25,16 @@
 
 // This screen displays some help info about the controls for the game.
 //
-#pragma once
-#include "Actor.h"
+#ifndef GK3_GK3_UI_HELPSCREEN_H
+#define GK3_GK3_UI_HELPSCREEN_H
+
+#include "gk3/Engine/ObjectModel/Actor.h"
 
 #include <string>
 #include <vector>
 
-#include "LayerManager.h"
-#include "StringUtil.h"
+#include "gk3/GK3/Layers/LayerManager.h"
+#include "gk3/Engine/Util/StringUtil.h"
 #include "Vector2.h"
 
 class Font;
@@ -124,3 +126,5 @@ private:
 
     std::string ActionIdToKey(const std::string& actionId);
 };
+
+#endif

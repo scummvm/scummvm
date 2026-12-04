@@ -28,7 +28,9 @@
 //
 // The Utf8 namespace contains helpers to aid in working with UTF-8 strings and Unicode code points.
 //
-#pragma once
+#ifndef GK3_ENGINE_UTIL_TEXTENCODING_TEXTENCODE_H
+#define GK3_ENGINE_UTIL_TEXTENCODING_TEXTENCODE_H
+
 #include <cstdint>
 #include <string>
 
@@ -74,3 +76,5 @@ namespace Utf8
     void Erase(std::string& string, size_t characterIndex, size_t characterCount);
     void PopBack(std::string& string);
 }
+
+#endif

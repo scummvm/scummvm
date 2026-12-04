@@ -34,8 +34,10 @@
 //
 // This class says "if the button was pressed, but only after detecting no input for at least one frame."
 //
-#pragma once
-#include "InputManager.h"
+#ifndef GK3_ENGINE_INPUT_WAITFORNOINPUT_H
+#define GK3_ENGINE_INPUT_WAITFORNOINPUT_H
+
+#include "gk3/Engine/Input/InputManager.h"
 
 class WaitForNoInput
 {
@@ -90,3 +92,5 @@ private:
         return mWaitingForNoInput;
     }
 };
+
+#endif

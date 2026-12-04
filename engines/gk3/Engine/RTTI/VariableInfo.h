@@ -26,7 +26,9 @@
 // Stores info about individual member variables within a Type.
 // For example: the type and name of the variable, its offset within the Type.
 //
-#pragma once
+#ifndef GK3_ENGINE_RTTI_VARIABLEINFO_H
+#define GK3_ENGINE_RTTI_VARIABLEINFO_H
+
 #include <cassert>
 #include <vector>
 
@@ -78,3 +80,5 @@ private:
     // This variable's offset from the base address of an object instance.
     size_t mOffset = 0;
 };
+
+#endif

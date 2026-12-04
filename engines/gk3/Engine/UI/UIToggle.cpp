@@ -23,7 +23,7 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "UIToggle.h"
+#include "gk3/Engine/UI/UIToggle.h"
 
 TYPEINFO_INIT(UIToggle, UIButton, 29)
 {

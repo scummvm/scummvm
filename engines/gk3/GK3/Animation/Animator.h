@@ -28,8 +28,10 @@
 // This is more of a "manager" style class than a per-actor instance class.
 // See VertexAnimator for actor instance vertex animation logic.
 //
-#pragma once
-#include "Component.h"
+#ifndef GK3_GK3_ANIMATION_ANIMATOR_H
+#define GK3_GK3_ANIMATION_ANIMATOR_H
+
+#include "gk3/Engine/ObjectModel/Component.h"
 
 #include <functional>
 #include <vector>
@@ -117,3 +119,5 @@ private:
 
     void ExecuteFrame(int animIndex, int frameNumber);
 };
+
+#endif

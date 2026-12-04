@@ -23,12 +23,12 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SettingsTool.h"
+#include "gk3/Engine/Tools/SettingsTool.h"
 
 #include <imgui.h>
 
-#include "GKPrefs.h"
-#include "SaveManager.h"
+#include "gk3/GK3/GKPrefs.h"
+#include "gk3/Engine/Persistence/SaveManager.h"
 
 namespace
 {

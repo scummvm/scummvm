@@ -26,7 +26,9 @@
 // The "main menu" seen when you activate the tools system.
 // Shows the menu bar and enables access to other tools.
 //
-#pragma once
+#ifndef GK3_ENGINE_TOOLS_MAINMENUTOOL_H
+#define GK3_ENGINE_TOOLS_MAINMENUTOOL_H
+
 
 class MainMenuTool
 {
@@ -41,3 +43,5 @@ public:
 
     void Render();
 };
+
+#endif

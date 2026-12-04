@@ -25,8 +25,10 @@
 
 // A helper for easily accessing user preferences.
 //
-#pragma once
-#include "SaveManager.h"
+#ifndef GK3_GK3_GKPREFS_H
+#define GK3_GK3_GKPREFS_H
+
+#include "gk3/Engine/Persistence/SaveManager.h"
 
 namespace Prefs
 {
@@ -55,3 +57,5 @@ namespace Prefs
         return gSaveManager.GetPrefs()->GetFloat(PREFS_UI, PREFS_UI_SCALING_BIAS, 0.0f);
     }
 }
+
+#endif

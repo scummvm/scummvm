@@ -23,13 +23,13 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SheepAPI_Reports.h"
+#include "gk3/Engine/Sheep/API/SheepAPI_Reports.h"
 
 #include <iomanip>
 #include <sstream>
 
-#include "ReportManager.h"
-#include "StringUtil.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 using namespace std;
 

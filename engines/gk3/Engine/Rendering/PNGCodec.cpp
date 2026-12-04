@@ -23,7 +23,7 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "PNGCodec.h"
+#include "gk3/Engine/Rendering/PNGCodec.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -33,7 +33,7 @@
 
 #include "BinaryReader.h"
 #include "BinaryWriter.h"
-#include "Log.h"
+#include "gk3/Engine/Util/Log.h"
 
 using namespace PNG;
 

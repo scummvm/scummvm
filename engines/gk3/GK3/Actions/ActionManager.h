@@ -27,15 +27,17 @@
 //
 // Also provides an API for showing the action bar and executing actions.
 //
-#pragma once
+#ifndef GK3_GK3_ACTIONS_ACTIONMANAGER_H
+#define GK3_GK3_ACTIONS_ACTIONMANAGER_H
+
 #include <functional>
 #include <string>
 #include <unordered_map>
 #include <vector>
 
-#include "NVC.h"
-#include "PersistState.h"
-#include "StringUtil.h"
+#include "gk3/GK3/Actions/NVC.h"
+#include "gk3/Engine/Persistence/PersistState.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 class ActionBar;
 class GKActor;
@@ -232,3 +234,5 @@ private:
 };
 
 extern ActionManager gActionManager;
+
+#endif

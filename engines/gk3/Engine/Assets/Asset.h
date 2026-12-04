@@ -28,11 +28,13 @@
 //
 // Usually loaded from the disk, but could be created at runtime as well.
 //
-#pragma once
+#ifndef GK3_ENGINE_ASSETS_ASSET_H
+#define GK3_ENGINE_ASSETS_ASSET_H
+
 #include <memory>
 #include <string>
 
-#include "TypeInfo.h"
+#include "gk3/Engine/RTTI/TypeInfo.h"
 
 // Assets can have an assigned scope, which helps to inform memory management.
 enum class AssetScope
@@ -75,3 +77,5 @@ protected:
     // You should not be able to create an instance of this class - only subclasses are allowed.
     explicit Asset(const std::string& name, AssetScope scope);
 };
+
+#endif

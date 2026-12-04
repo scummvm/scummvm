@@ -23,13 +23,13 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SheepAPI_LocTime.h"
+#include "gk3/Engine/Sheep/API/SheepAPI_LocTime.h"
 
-#include "CharacterManager.h"
-#include "GameProgress.h"
-#include "LocationManager.h"
-#include "ReportManager.h"
-#include "SceneManager.h"
+#include "gk3/GK3/Actors/CharacterManager.h"
+#include "gk3/GK3/GameProgress.h"
+#include "gk3/GK3/LocationManager.h"
+#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/GK3/Scene/SceneManager.h"
 
 using namespace std;
 

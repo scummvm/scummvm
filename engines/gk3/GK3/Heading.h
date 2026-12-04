@@ -25,7 +25,9 @@
 
 // A heading is a yaw-only rotation (about the y-axis).
 //
-#pragma once
+#ifndef GK3_GK3_HEADING_H
+#define GK3_GK3_HEADING_H
+
 #include <iostream>
 #include <string>
 
@@ -65,3 +67,5 @@ private:
 };
 
 std::ostream& operator<<(std::ostream& os, const Heading& h);
+
+#endif

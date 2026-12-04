@@ -25,7 +25,9 @@
 
 // Helper for showing common types of OS dialogs.
 //
-#pragma once
+#ifndef GK3_ENGINE_PLATFORM_OSDIALOG_H
+#define GK3_ENGINE_PLATFORM_OSDIALOG_H
+
 #include <string>
 
 enum OSDialogType
@@ -45,3 +47,5 @@ namespace OSDialog
     bool YesNo(OSDialogType type, const std::string& title, const std::string& message,
                const std::string& leftButtonText, const std::string& rightButtonText);
 }
+
+#endif

@@ -28,8 +28,10 @@
 // For an animation to work, its vertex data must align with that of a particular model/mesh.
 // This includes mesh count, submesh count, vertex count within submeshes, etc.
 //
-#pragma once
-#include "Asset.h"
+#ifndef GK3_GK3_ANIMATION_VERTEXANIMATION_H
+#define GK3_GK3_ANIMATION_VERTEXANIMATION_H
+
+#include "gk3/Engine/Assets/Asset.h"
 
 #include <vector>
 #include <unordered_map>
@@ -116,3 +118,5 @@ private:
     float DecompressFloatFromByte(unsigned char val);
     float DecompressFloatFromUShort(unsigned short val);
 };
+
+#endif

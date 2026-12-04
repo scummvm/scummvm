@@ -25,8 +25,10 @@
 
 // A component is a reusable bit of functionality that can be attached to an Actor.
 //
-#pragma once
-#include "TypeInfo.h"
+#ifndef GK3_ENGINE_OBJECTMODEL_COMPONENT_H
+#define GK3_ENGINE_OBJECTMODEL_COMPONENT_H
+
+#include "gk3/Engine/RTTI/TypeInfo.h"
 
 class Actor;
 
@@ -78,3 +80,5 @@ inline void Component::LateUpdate(float deltaTime)
         OnLateUpdate(deltaTime);
     }
 }
+
+#endif

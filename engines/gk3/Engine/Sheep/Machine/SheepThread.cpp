@@ -23,11 +23,11 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-#include "SheepThread.h"
+#include "gk3/Engine/Sheep/Machine/SheepThread.h"
 
 #include <iostream>
 
-#include "SheepVM.h"
+#include "gk3/Engine/Sheep/Machine/SheepVM.h"
 
 void SheepThread::Reset()
 {
