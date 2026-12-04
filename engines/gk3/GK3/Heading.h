@@ -28,12 +28,12 @@
 #ifndef GK3_GK3_HEADING_H
 #define GK3_GK3_HEADING_H
 
-#include <iostream>
-#include <string>
+#include "common/str.h"
 
-#include "GMath.h"
-#include "Quaternion.h"
-#include "Vector3.h"
+#include "gk3/Engine/Math/MathUtil.h"
+#include "math/angle.h"
+#include "math/quat.h"
+#include "math/vector3d.h"
 
 namespace GK3 {
 
@@ -46,17 +46,17 @@ public:
 	// So, you can't modify a heading - you can only create a new one.
 	static Heading FromRadians(float radians);
 	static Heading FromDegrees(float degrees);
-	static Heading FromDirection(const Vector3 &direction);
-	static Heading FromQuaternion(const Quaternion &quaternion);
+	static Heading FromDirection(const Math::Vector3d &direction);
+	static Heading FromQuaternion(const Math::Quaternion &quaternion);
 
-	float ToDegrees() const { return Math::ToDegrees(mRadians); }
+	float ToDegrees() const { return Math::rad2deg(mRadians); }
 	float ToRadians() const { return mRadians; }
-	Quaternion ToQuaternion() const { return Quaternion(Vector3::UnitY, mRadians); }
-	Vector3 ToDirection() const { return Vector3::Normalize(Vector3(Math::Sin(mRadians), 0.0f, Math::Cos(mRadians))); }
+	Math::Quaternion ToQuaternion() const { return Math::Quaternion(MathUtil::Vector3UnitY(), Math::Angle::fromRadians(mRadians)); }
+	Math::Vector3d ToDirection() const { return MathUtil::Normalized(Math::Vector3d(sinf(mRadians), 0.0f, cosf(mRadians))); }
 
-	bool IsValid() const { return mRadians >= 0.0f && mRadians <= Math::k2Pi; }
+	bool IsValid() const { return mRadians >= 0.0f && mRadians <= MathUtil::k2Pi; }
 
-	std::string ToString() const { return std::to_string(ToDegrees()); }
+	Common::String ToString() const { return Common::String::format("%f", ToDegrees()); }
 
 private:
 	// A heading is represented as an angle 0 to 2PI.
@@ -66,8 +66,6 @@ private:
 	Heading() = default;
 	void SetRadians(float radians);
 };
-
-std::ostream &operator<<(std::ostream &os, const Heading &h);
 
 } // namespace GK3
 

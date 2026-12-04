@@ -30,8 +30,8 @@
 #ifndef GK3_GK3_GAMEPROGRESS_H
 #define GK3_GK3_GAMEPROGRESS_H
 
-#include <functional>
-#include <string>
+#include "gk3/Engine/Util/Function.h"
+#include "common/str.h"
 
 #include "gk3/Engine/Util/FlagSet.h"
 #include "gk3/Engine/Persistence/PersistState.h"
@@ -49,52 +49,52 @@ public:
 	int GetScore() const { return mScore; }
 	void SetScore(int score);
 	void IncreaseScore(int points);
-	void ChangeScore(const std::string &scoreName);
-	bool ObtainedScore(const std::string &scoreName);
+	void ChangeScore(const Common::String &scoreName);
+	bool ObtainedScore(const Common::String &scoreName);
 
 	// Timeblock
 	const Timeblock &GetTimeblock() const { return mTimeblock; }
 	void SetTimeblock(const Timeblock &timeblock);
 
 	const Timeblock &GetLastTimeblock() const { return mLastTimeblock; }
-	std::string GetTimeblockDisplayName() const;
-	std::string GetTimeblockDisplayName(const std::string &timeblockStr) const;
+	Common::String GetTimeblockDisplayName() const;
+	Common::String GetTimeblockDisplayName(const Common::String &timeblockStr) const;
 
-	void EndCurrentTimeblock(const std::function<void()> &callback);
-	void StartTimeblock(const Timeblock &timeblock, bool loadingSave, const std::function<void()> &callback);
+	void EndCurrentTimeblock(const Function<void()> &callback);
+	void StartTimeblock(const Timeblock &timeblock, bool loadingSave, const Function<void()> &callback);
 	bool IsChangingTimeblock() const { return mChangingTimeblock; }
 
 	// Flags
-	bool GetFlag(const std::string &flagName) const { return mGameFlags.Get(flagName); }
-	void SetFlag(const std::string &flagName) { mGameFlags.Set(flagName); }
-	void ClearFlag(const std::string &flagName) { mGameFlags.Clear(flagName); }
+	bool GetFlag(const Common::String &flagName) const { return mGameFlags.Get(flagName); }
+	void SetFlag(const Common::String &flagName) { mGameFlags.Set(flagName); }
+	void ClearFlag(const Common::String &flagName) { mGameFlags.Clear(flagName); }
 	void DumpFlags() const { mGameFlags.Dump("game"); }
 
 	// Game Variables
-	int GetGameVariable(const std::string &varName) const;
-	void SetGameVariable(const std::string &varName, int value);
-	void IncGameVariable(const std::string &varName);
+	int GetGameVariable(const Common::String &varName) const;
+	void SetGameVariable(const Common::String &varName, int value);
+	void IncGameVariable(const Common::String &varName);
 
 	// Chat Counts
-	int GetChatCount(const std::string &noun) const;
-	void SetChatCount(const std::string &, int count);
-	void IncChatCount(const std::string &noun);
+	int GetChatCount(const Common::String &noun) const;
+	void SetChatCount(const Common::String &, int count);
+	void IncChatCount(const Common::String &noun);
 
 	// Topic Counts
-	int GetTopicCount(const std::string &noun, const std::string &topic) const;
-	int GetTopicCount(const std::string &actor, const std::string &noun, const std::string &topic) const;
-	void SetTopicCount(const std::string &noun, const std::string &topic, int count);
-	void SetTopicCount(const std::string &actor, const std::string &noun, const std::string &topic, int count);
-	void IncTopicCount(const std::string &noun, const std::string &topic);
-	void IncTopicCount(const std::string &actor, const std::string &noun, const std::string &topic);
+	int GetTopicCount(const Common::String &noun, const Common::String &topic) const;
+	int GetTopicCount(const Common::String &actor, const Common::String &noun, const Common::String &topic) const;
+	void SetTopicCount(const Common::String &noun, const Common::String &topic, int count);
+	void SetTopicCount(const Common::String &actor, const Common::String &noun, const Common::String &topic, int count);
+	void IncTopicCount(const Common::String &noun, const Common::String &topic);
+	void IncTopicCount(const Common::String &actor, const Common::String &noun, const Common::String &topic);
 
 	// Noun/Verb Counts
-	int GetNounVerbCount(const std::string &noun, const std::string &verb) const;
-	int GetNounVerbCount(const std::string &actor, const std::string &noun, const std::string &verb) const;
-	void SetNounVerbCount(const std::string &noun, const std::string &verb, int count);
-	void SetNounVerbCount(const std::string &actor, const std::string &noun, const std::string &verb, int count);
-	void IncNounVerbCount(const std::string &noun, const std::string &verb);
-	void IncNounVerbCount(const std::string &actor, const std::string &noun, const std::string &verb);
+	int GetNounVerbCount(const Common::String &noun, const Common::String &verb) const;
+	int GetNounVerbCount(const Common::String &actor, const Common::String &noun, const Common::String &verb) const;
+	void SetNounVerbCount(const Common::String &noun, const Common::String &verb, int count);
+	void SetNounVerbCount(const Common::String &actor, const Common::String &noun, const Common::String &verb, int count);
+	void IncNounVerbCount(const Common::String &noun, const Common::String &verb);
+	void IncNounVerbCount(const Common::String &actor, const Common::String &noun, const Common::String &verb);
 
 	void OnPersist(PersistState &ps);
 
@@ -104,10 +104,10 @@ private:
 	int mScore = 0;
 
 	// Maps a score change label (e.g. e_110a_r25_tape) to the number of points gained.
-	std::string_map_ci<int> mScoreEvents;
+	string_map_ci<int> mScoreEvents;
 
 	// Tracks which score events the player has already triggered.
-	std::string_map_ci<bool> mScoreEventFlags;
+	string_map_ci<bool> mScoreEventFlags;
 
 	// Current and last time blocks.
 	Timeblock mTimeblock;
@@ -120,22 +120,22 @@ private:
 	FlagSet mGameFlags;
 
 	// Tracks the number of times the player has chatted with a noun.
-	std::string_map_ci<int> mChatCounts;
+	string_map_ci<int> mChatCounts;
 
 	// Maps noun/topic combos to a count value.
 	// Tracks the number of times we've talked to a noun about a topic.
-	std::string_map_ci<int> mTopicCounts;
+	string_map_ci<int> mTopicCounts;
 
 	// Maps noun/verb to a count value.
 	// Tracks the number of times we've triggered a verb on a noun.
-	std::string_map_ci<int> mNounVerbCounts;
+	string_map_ci<int> mNounVerbCounts;
 
 	// Maps a variable name to an integer value.
 	// For general game logic variables.
-	std::string_map_ci<int> mGameVariables;
+	string_map_ci<int> mGameVariables;
 };
 
-extern GameProgress gGameProgress;
+extern GameProgress *gGameProgress;
 
 } // namespace GK3
 

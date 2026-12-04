@@ -33,8 +33,11 @@
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 
-#include "AABB.h"
 #include "gk3/GK3/Heading.h"
+#include "gk3/Engine/Math/MathUtil.h"
+#include "gk3/Engine/Primitives/PrimitiveUtil.h"
+#include "math/aabb.h"
+#include "math/vector3d.h"
 
 namespace GK3 {
 
@@ -56,11 +59,11 @@ public:
 
 	void DumpPosition();
 
-	void SetNoun(const std::string &noun) { mNoun = noun; }
-	const std::string &GetNoun() const { return mNoun; }
+	void SetNoun(const Common::String &noun) { mNoun = noun; }
+	const Common::String &GetNoun() const { return mNoun; }
 
-	void SetVerb(const std::string &verb) { mVerb = verb; }
-	const std::string &GetVerb() const { return mVerb; }
+	void SetVerb(const Common::String &verb) { mVerb = verb; }
+	const Common::String &GetVerb() const { return mVerb; }
 
 	bool CanInteract() const { return IsActive() && !mNoun.empty(); }
 
@@ -71,20 +74,20 @@ public:
 	virtual MeshRenderer *GetMeshRenderer() const { return nullptr; }
 	void SetFixedLightingColor(const Color32 &color);
 
-	virtual AABB GetAABB() const { return AABB::FromCenterAndSize(GetPosition(), Vector3::One); }
+	virtual Math::AABB GetAABB() const { return PrimitiveUtil::AABBFromCenterAndSize(GetPosition(), MathUtil::Vector3One()); }
 
-	Vector3 GetAudioPosition() const;
+	Math::Vector3d GetAudioPosition() const;
 
 	virtual void OnPersist(PersistState &ps);
 
 private:
 	// A noun is used to refer to the objects in NVC logic.
 	// Only objects with nouns can be interacted with!
-	std::string mNoun;
+	Common::String mNoun;
 
 	// When defined, the verb indicates that interacting with this object ONLY
 	// executes this verb in NVC logic. This often also changes the cursor.
-	std::string mVerb;
+	Common::String mVerb;
 };
 
 } // namespace GK3

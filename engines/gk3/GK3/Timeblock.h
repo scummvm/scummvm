@@ -32,8 +32,7 @@
 #ifndef GK3_GK3_TIMEBLOCK_H
 #define GK3_GK3_TIMEBLOCK_H
 
-#include <string>
-#include <iostream>
+#include "common/str.h"
 
 namespace GK3 {
 
@@ -49,10 +48,9 @@ public:
 	Timeblock() = default;
 	Timeblock(int day, int hour);
 	Timeblock(int day, int hour, AMPM amOrPM);
-	Timeblock(const std::string &str);
+	Timeblock(const Common::String &str);
 
-	std::string ToString() const;
-	friend std::ostream &operator<<(std::ostream &o, const Timeblock &timeblock);
+	Common::String ToString() const;
 
 	bool operator==(const Timeblock &other) const;
 	bool operator!=(const Timeblock &other) const;
@@ -76,7 +74,7 @@ public:
 	void OnPersist(PersistState &ps);
 #endif
 
-	static void ParseTimeblockRange(const std::string &name, Timeblock &start, Timeblock &end);
+	static void ParseTimeblockRange(const Common::String &name, Timeblock &start, Timeblock &end);
 
 private:
 	// The day; should be 1+.
