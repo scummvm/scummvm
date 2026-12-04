@@ -62,10 +62,9 @@ void runQueueForCopy(Scene *scene, int queueId, int copyId) {
 		delete copy;
 }
 
-// the original runs the scene's queue itself (-1 before its first command); we run copies
+// CMessageQueue::GetCurCommandNum (10C7E2)
 int getCurCommandNum(const MessageQueue *queue) {
-	warnOnce("CMessageQueue::GetCurCommandNum of a queue of the scene (the engine runs copies of the queues, the template never runs)");
-	return -1;
+	return queue->_curIndex;
 }
 
 // CInteractionController::FindInteraction(name), CMessageQueue +56 (current command)
@@ -212,8 +211,7 @@ void Sc06Controller::doShootBall() {
 	const Common::Point position = hero()->getPosition();
 	const float x = (float)position.x - 60.0f;
 	const float y = (float)position.y - 60.0f;
-	_flyingBall->setPosition(Common::Point((int)x, (int)y));
-	_flyingBall->_z = 27;
+	_flyingBall->setOldAniPos((int)x, (int)y, 27);
 }
 
 // CSc06Controller::StartDragMan (16B064): the hero swings his arm back
@@ -356,7 +354,7 @@ void Sc06Controller::manNextFunc(uint32 elapsed) {
 			CursorController *cursor = g_ngi->_inputController;
 			const float dx = cursor->_hotSceneX - (float)_dragX;
 			const float dy = cursor->_hotSceneY - (float)_dragY;
-			frame = (int)(sqrt((double)dx * (double)dx + (double)(dy * dy)) * 0.1);
+			frame = (int)(sqrt((double)(dx * dx + dy * dy)) * 0.1);
 			if (frame > 8)
 				frame = 8;
 			_aimAngle = ((float)frame * 2.2f) + 205.0f;
@@ -531,8 +529,11 @@ void Sc06Controller::skipArcade() {
 	MessageQueue *drops = _scene->findMessageQueue(QU_SC6_DROPS3);
 	if (drops && getCurCommandNum(drops) != -1 && _ballInBag) {
 		if (getCurCommandNum(drops) == 0) {
-			// ANI_BALLDROP plays backwards: CMovement +61 set, +92 = frame count - 1 - itself
-			warnOnce("CSc06Controller::SkipArcade: the movement of ANI_BALLDROP is turned back (CMovement +61, +92)");
+			// ANI_BALLDROP plays backwards
+			if (Movement *movement = _ballDrop->_movement) {
+				movement->_reverse = true;
+				movement->_curFrame = (int)movement->_phases.size() - 1 - movement->_curFrame;
+			}
 		}
 		_skipArcade = true;
 		return;
@@ -816,8 +817,7 @@ void Sc06Controller::onShow() {
 	ball->_flags &= ~4;
 	ball->setStatic(ST_NBL_NORM);
 	_ballDrop->setStatic(ST_BDP_NORM);
-	_ballDrop->setPosition(Common::Point(1059, 162));
-	_ballDrop->_z = 27;
+	_ballDrop->setOldAniPos(1059, 162, 27);
 	_ballDrop->_flags |= 4;
 	_balls.push_back(ball);
 	for (int i = 3; i != 0; --i) {
