@@ -52,10 +52,10 @@ InventoryScreen::InventoryScreen() : Actor("InventoryScreen", TransformType::Rec
 
 	// Add exit button to bottom-left corner of screen.
 	UIButton *exitButton = UI::CreateWidgetActor<UIButton>("ExitButton", this);
-	exitButton->SetUpTexture(gAssetManager.LoadAsset<Texture>("EXITN.BMP"));
-	exitButton->SetDownTexture(gAssetManager.LoadAsset<Texture>("EXITD.BMP"));
-	exitButton->SetHoverTexture(gAssetManager.LoadAsset<Texture>("EXITHOV.BMP"));
-	exitButton->SetDisabledTexture(gAssetManager.LoadAsset<Texture>("EXITDIS.BMP"));
+	exitButton->SetUpTexture(gAssetManager->LoadAsset<Texture>("EXITN.BMP"));
+	exitButton->SetDownTexture(gAssetManager->LoadAsset<Texture>("EXITD.BMP"));
+	exitButton->SetHoverTexture(gAssetManager->LoadAsset<Texture>("EXITHOV.BMP"));
+	exitButton->SetDisabledTexture(gAssetManager->LoadAsset<Texture>("EXITDIS.BMP"));
 	exitButton->SetPressCallback([this](UIButton *button) { Hide(); });
 	exitButton->SetTooltipText("inventoryexit");
 	exitButton->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
@@ -64,11 +64,11 @@ InventoryScreen::InventoryScreen() : Actor("InventoryScreen", TransformType::Rec
 
 	// Add scrollbar on the right side of the screen, for when there are too many inventory items to fit on one screen.
 	UIScrollbarParams scrollbarParams;
-	scrollbarParams.decreaseValueButtonUp = gAssetManager.LoadAsset<Texture>("INV_SCROLLUP_STD.BMP");
-	scrollbarParams.decreaseValueButtonDown = gAssetManager.LoadAsset<Texture>("INV_SCROLLUP_DWN.BMP");
-	scrollbarParams.increaseValueButtonUp = gAssetManager.LoadAsset<Texture>("INV_SCROLLDN_STD.BMP");
-	scrollbarParams.increaseValueButtonDown = gAssetManager.LoadAsset<Texture>("INV_SCROLLDN_DWN.BMP");
-	scrollbarParams.scrollbarBacking = gAssetManager.LoadAsset<Texture>("INV_SCROLLBACK.BMP");
+	scrollbarParams.decreaseValueButtonUp = gAssetManager->LoadAsset<Texture>("INV_SCROLLUP_STD.BMP");
+	scrollbarParams.decreaseValueButtonDown = gAssetManager->LoadAsset<Texture>("INV_SCROLLUP_DWN.BMP");
+	scrollbarParams.increaseValueButtonUp = gAssetManager->LoadAsset<Texture>("INV_SCROLLDN_STD.BMP");
+	scrollbarParams.increaseValueButtonDown = gAssetManager->LoadAsset<Texture>("INV_SCROLLDN_DWN.BMP");
+	scrollbarParams.scrollbarBacking = gAssetManager->LoadAsset<Texture>("INV_SCROLLBACK.BMP");
 	scrollbarParams.handleParams.SetAllBorderColors(Color32(90, 28, 33));
 	scrollbarParams.handleParams.leftColor = scrollbarParams.handleParams.topColor = scrollbarParams.handleParams.topLeftColor = Color32(181, 125, 0);
 	scrollbarParams.handleParams.centerColor = Color32(123, 77, 8);
@@ -87,7 +87,7 @@ InventoryScreen::InventoryScreen() : Actor("InventoryScreen", TransformType::Rec
 
 	// Create active inventory item highlight, but hide by default.
 	mActiveHighlightImage = UI::CreateWidgetActor<UIImage>("ActiveHighlight", this);
-	mActiveHighlightImage->SetTexture(gAssetManager.LoadAsset<Texture>("INV_HIGHLIGHT.BMP"), true);
+	mActiveHighlightImage->SetTexture(gAssetManager->LoadAsset<Texture>("INV_HIGHLIGHT.BMP"), true);
 	mActiveHighlightImage->SetEnabled(false);
 	mActiveHighlightImage->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 
@@ -95,14 +95,14 @@ InventoryScreen::InventoryScreen() : Actor("InventoryScreen", TransformType::Rec
 	SetActive(false);
 }
 
-void InventoryScreen::Show(const std::string &actorName, const std::set<std::string> &inventory) {
+void InventoryScreen::Show(const Common::String &actorName, const Common::HashMap<Common::String, bool> &inventory) {
 	// Already showing, so don't do it again!
 	if (IsActive()) {
 		return;
 	}
 
 	// Push layer onto stack.
-	gLayerManager.PushLayer(&mLayer);
+	gLayerManager->PushLayer(&mLayer);
 
 	// Show the screen.
 	// Be sure to do this before refreshing the layout, so that the canvas sizing/scaling is accurate.
@@ -126,7 +126,7 @@ void InventoryScreen::Hide() {
 	SetActive(false);
 
 	// Pop off stack.
-	gLayerManager.PopLayer(&mLayer);
+	gLayerManager->PopLayer(&mLayer);
 
 	// Clear inventory data.
 	mCurrentActorName.clear();
@@ -134,7 +134,7 @@ void InventoryScreen::Hide() {
 }
 
 bool InventoryScreen::IsShowing() const {
-	return gLayerManager.IsTopLayer(&mLayer);
+	return gLayerManager->IsTopLayer(&mLayer);
 }
 
 void InventoryScreen::RefreshLayout() {
@@ -152,7 +152,7 @@ void InventoryScreen::RefreshLayout() {
 	}
 
 	// Get active inventory item for actor.
-	std::string activeInventoryItem = gInventoryManager.GetActiveInventoryItem(mCurrentActorName);
+	Common::String activeInventoryItem = gInventoryManager->GetActiveInventoryItem(mCurrentActorName);
 
 	// These constants control the positioning of inventory items in the grid.
 	const float kStartX = 60.0f;
@@ -162,8 +162,8 @@ void InventoryScreen::RefreshLayout() {
 
 	// These constants control how close to the right/bottom screen edges inventory items can get.
 	RectTransform *rt = static_cast<RectTransform *>(GetTransform());
-	const float kMaxX = rt->GetSizeDelta().x * 0.9f;
-	const float kMaxY = -(rt->GetSizeDelta().y * 0.75f);
+	const float kMaxX = rt->GetSizeDelta().getX() * 0.9f;
+	const float kMaxY = -(rt->GetSizeDelta().getY() * 0.75f);
 
 	// As we calculate the position of each inventory item, keep track of the current row.
 	// For scrolling purposes, also track the first and last row that are visible on-screen.
@@ -175,10 +175,16 @@ void InventoryScreen::RefreshLayout() {
 	float x = kStartX;
 	float y = kStartY;
 	size_t buttonIndex = 0;
-	for (auto &item : *mCurrentInventory) {
+	// Items are displayed in sorted order (the inventory is an unordered set).
+	Common::Array<Common::String> sortedItems;
+	for (Common::HashMap<Common::String, bool>::const_iterator it = mCurrentInventory->begin(); it != mCurrentInventory->end(); ++it) {
+		sortedItems.push_back(it->_key);
+	}
+	Common::sort(sortedItems.begin(), sortedItems.end());
+	for (const Common::String &item : sortedItems) {
 		// Get item texture.
 		// The system returns a placeholder texture if inv item can't be found, so we always have a valid texture here.
-		Texture *itemTexture = gInventoryManager.GetInventoryItemListTexture(item);
+		Texture *itemTexture = gInventoryManager->GetInventoryItemListTexture(item);
 
 		// If this next item will go offscreen, we should move down to next row.
 		if (x + itemTexture->GetWidth() > kMaxX) {
@@ -219,11 +225,11 @@ void InventoryScreen::RefreshLayout() {
 			button->SetUpTexture(itemTexture);
 
 			// Set button callback.
-			button->SetPressCallback([this, item](UIButton *button) { OnItemClicked(button, item); });
+			button->SetPressCallback([this, item](UIButton *pressedButton) { OnItemClicked(pressedButton, item); });
 
 			// See if this is the active inventory item.
 			// If so, position the highlight over it.
-			if (StringUtil::EqualsIgnoreCase(item, activeInventoryItem)) {
+			if (item.equalsIgnoreCase(activeInventoryItem)) {
 				RectTransform *activeHighlightRT =
 					mActiveHighlightImage->GetRectTransform();
 				activeHighlightRT->SetAnchoredPosition(x + kActiveHighlightXOffset, actualY + 2); // nudge up slightly for better positioning
@@ -257,7 +263,7 @@ void InventoryScreen::RefreshLayout() {
 
 void InventoryScreen::OnUpdate(float deltaTime) {
 	// Escape key is a shortcut to exit. But be sure this screen's on the top of all others and no action is playing.
-	if (gGK3UI.CanExitScreen(mLayer) && gInputManager.IsKeyLeadingEdge(SDL_SCANCODE_ESCAPE)) {
+	if (gGK3UI->CanExitScreen(mLayer) && gInputManager->IsKeyLeadingEdge(Common::KEYCODE_ESCAPE)) {
 		mExitButton->AnimatePress();
 	}
 
@@ -267,21 +273,21 @@ void InventoryScreen::OnUpdate(float deltaTime) {
 	}
 }
 
-void InventoryScreen::OnItemClicked(UIButton *button, const std::string &itemName) {
+void InventoryScreen::OnItemClicked(UIButton *button, const Common::String &itemName) {
 	// Show the action bar for this noun.
-	gActionManager.ShowActionBar(itemName, true, nullptr);
+	gActionManager->ShowActionBar(itemName, true, nullptr);
 
 	// We want to add a "pickup" verb, which means to make the item the active inventory item.
 	// This should go after the "LOOK" verb, but if there's no "LOOK" verb, it'll go at the beginning.
-	ActionBar *actionBar = gActionManager.GetActionBar();
+	ActionBar *actionBar = gActionManager->GetActionBar();
 	actionBar->AddVerbAtIndex("PICKUP", actionBar->GetVerbIndex("LOOK") + 1, [this, itemName]() {
-		gInventoryManager.SetActiveInventoryItem(this->mCurrentActorName, itemName);
+		gInventoryManager->SetActiveInventoryItem(this->mCurrentActorName, itemName);
 	});
 
 	// We want to also add an "inspect" verb, which means to show the close-up of the item.
 	// This always goes at the front of the existing action bar.
 	actionBar->AddVerbToFront("INSPECT", [itemName]() {
-		gInventoryManager.InventoryInspect(itemName);
+		gInventoryManager->InventoryInspect(itemName);
 	});
 }
 

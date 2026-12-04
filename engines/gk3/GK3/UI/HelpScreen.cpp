@@ -25,6 +25,8 @@
 
 #include "gk3/GK3/UI/HelpScreen.h"
 
+#include "common/tokenizer.h"
+
 #include "gk3/Engine/Assets/AssetManager.h"
 #include "gk3/Engine/UI/Font.h"
 #include "gk3/Engine/IO/Ini/IniReader.h"
@@ -58,7 +60,7 @@ HelpScreen::HelpScreen() : Actor("HelpScreen", TransformType::RectTransform),
 	Texture *exitButtonDownTexture = nullptr;
 	Texture *exitButtonHoverTexture = nullptr;
 	{
-		TextAsset *textFile = gAssetManager.LoadAsset<TextAsset>("HELPSCREEN.TXT", AssetScope::Manual);
+		TextAsset *textFile = gAssetManager->LoadAsset<TextAsset>("HELPSCREEN.TXT", AssetScope::Manual);
 		IniReader parser(textFile->GetText(), textFile->GetTextLength());
 		parser.SetMultipleKeyValuePairsPerLine(false);
 		parser.ReadAll();
@@ -71,77 +73,77 @@ HelpScreen::HelpScreen() : Actor("HelpScreen", TransformType::RectTransform),
 				continue;
 			}
 
-			if (StringUtil::EqualsIgnoreCase(entry.key, "Alpha")) {
+			if (entry.key.equalsIgnoreCase("Alpha")) {
 				boxParams.centerColor.a = static_cast<unsigned char>(entry.GetValueAsFloat() * 255);
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "BackColor")) {
+			} else if (entry.key.equalsIgnoreCase("BackColor")) {
 				Color32 backColor = entry.GetValueAsColor32();
 				boxParams.centerColor.r = backColor.r;
 				boxParams.centerColor.g = backColor.g;
 				boxParams.centerColor.b = backColor.b;
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "TitleFont")) {
-				titleFont = gAssetManager.LoadAsset<Font>(entry.value);
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "KeyFont")) {
-				mKeyFont = gAssetManager.LoadAsset<Font>(entry.value);
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "UseFont")) {
-				mUseFont = gAssetManager.LoadAsset<Font>(entry.value);
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "BLCornerSprite")) {
-				boxParams.bottomLeftTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "TLCornerSprite")) {
-				boxParams.topLeftTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "BRCornerSprite")) {
-				boxParams.bottomRightTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "TRCornerSprite")) {
-				boxParams.topRightTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "SideSprite")) {
-				boxParams.leftTexture = boxParams.rightTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "TopSprite")) {
-				boxParams.topTexture = boxParams.bottomTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "NumPages")) {
+			} else if (entry.key.equalsIgnoreCase("TitleFont")) {
+				titleFont = gAssetManager->LoadAsset<Font>(entry.value);
+			} else if (entry.key.equalsIgnoreCase("KeyFont")) {
+				mKeyFont = gAssetManager->LoadAsset<Font>(entry.value);
+			} else if (entry.key.equalsIgnoreCase("UseFont")) {
+				mUseFont = gAssetManager->LoadAsset<Font>(entry.value);
+			} else if (entry.key.equalsIgnoreCase("BLCornerSprite")) {
+				boxParams.bottomLeftTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+			} else if (entry.key.equalsIgnoreCase("TLCornerSprite")) {
+				boxParams.topLeftTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+			} else if (entry.key.equalsIgnoreCase("BRCornerSprite")) {
+				boxParams.bottomRightTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+			} else if (entry.key.equalsIgnoreCase("TRCornerSprite")) {
+				boxParams.topRightTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+			} else if (entry.key.equalsIgnoreCase("SideSprite")) {
+				boxParams.leftTexture = boxParams.rightTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+			} else if (entry.key.equalsIgnoreCase("TopSprite")) {
+				boxParams.topTexture = boxParams.bottomTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+			} else if (entry.key.equalsIgnoreCase("NumPages")) {
 				pageCount = entry.GetValueAsInt();
 				for (int i = 0; i < pageCount; ++i) {
 					mPages.emplace_back();
 				}
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "NextBtnUp")) {
-				nextButtonUpTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "NextBtnDown")) {
-				nextButtonDownTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "NextBtnHov")) {
-				nextButtonHoverTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "PrevBtnUp")) {
-				prevButtonUpTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "PrevBtnDown")) {
-				prevButtonDownTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "PrevBtnHov")) {
-				prevButtonHoverTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "ExitBtnUp")) {
-				exitButtonUpTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "ExitBtnDown")) {
-				exitButtonDownTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-			} else if (StringUtil::EqualsIgnoreCase(entry.key, "ExitBtnHov")) {
-				exitButtonHoverTexture = gAssetManager.LoadAsset<Texture>(entry.value);
-			} else if (StringUtil::StartsWithIgnoreCase(entry.key, "Size")) {
-				int pageIndex = (entry.key.back() - '1');
+			} else if (entry.key.equalsIgnoreCase("NextBtnUp")) {
+				nextButtonUpTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+			} else if (entry.key.equalsIgnoreCase("NextBtnDown")) {
+				nextButtonDownTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+			} else if (entry.key.equalsIgnoreCase("NextBtnHov")) {
+				nextButtonHoverTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+			} else if (entry.key.equalsIgnoreCase("PrevBtnUp")) {
+				prevButtonUpTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+			} else if (entry.key.equalsIgnoreCase("PrevBtnDown")) {
+				prevButtonDownTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+			} else if (entry.key.equalsIgnoreCase("PrevBtnHov")) {
+				prevButtonHoverTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+			} else if (entry.key.equalsIgnoreCase("ExitBtnUp")) {
+				exitButtonUpTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+			} else if (entry.key.equalsIgnoreCase("ExitBtnDown")) {
+				exitButtonDownTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+			} else if (entry.key.equalsIgnoreCase("ExitBtnHov")) {
+				exitButtonHoverTexture = gAssetManager->LoadAsset<Texture>(entry.value);
+			} else if (entry.key.hasPrefixIgnoreCase("Size")) {
+				int pageIndex = (entry.key.lastChar() - '1');
 				mPages[pageIndex].size = entry.GetValueAsVector2();
-			} else if (StringUtil::StartsWithIgnoreCase(entry.key, "Title")) {
-				int pageIndex = (entry.key.back() - '1');
+			} else if (entry.key.hasPrefixIgnoreCase("Title")) {
+				int pageIndex = (entry.key.lastChar() - '1');
 				mPages[pageIndex].title = entry.value;
-			} else if (StringUtil::StartsWithIgnoreCase(entry.key, "NextBtnPos")) {
-				int pageIndex = (entry.key.back() - '1');
+			} else if (entry.key.hasPrefixIgnoreCase("NextBtnPos")) {
+				int pageIndex = (entry.key.lastChar() - '1');
 				mPages[pageIndex].nextButtonPosition = entry.GetValueAsVector2();
-				mPages[pageIndex].nextButtonPosition.y *= -1.0f;
-			} else if (StringUtil::StartsWithIgnoreCase(entry.key, "PrevBtnPos")) {
-				int pageIndex = (entry.key.back() - '1');
+				mPages[pageIndex].nextButtonPosition.setY(mPages[pageIndex].nextButtonPosition.getY() * -1.0f);
+			} else if (entry.key.hasPrefixIgnoreCase("PrevBtnPos")) {
+				int pageIndex = (entry.key.lastChar() - '1');
 				mPages[pageIndex].prevButtonPosition = entry.GetValueAsVector2();
-				mPages[pageIndex].prevButtonPosition.y *= -1.0f;
-			} else if (StringUtil::StartsWithIgnoreCase(entry.key, "ExitBtnPos")) {
-				int pageIndex = (entry.key.back() - '1');
+				mPages[pageIndex].prevButtonPosition.setY(mPages[pageIndex].prevButtonPosition.getY() * -1.0f);
+			} else if (entry.key.hasPrefixIgnoreCase("ExitBtnPos")) {
+				int pageIndex = (entry.key.lastChar() - '1');
 				mPages[pageIndex].exitButtonPosition = entry.GetValueAsVector2();
-				mPages[pageIndex].exitButtonPosition.y *= -1.0f;
-			} else if (StringUtil::StartsWithIgnoreCase(entry.key, "PageSections")) {
-				int pageIndex = (entry.key.back() - '1');
-				std::vector<std::string> sectionNames = StringUtil::Split(entry.value, ',', true);
+				mPages[pageIndex].exitButtonPosition.setY(mPages[pageIndex].exitButtonPosition.getY() * -1.0f);
+			} else if (entry.key.hasPrefixIgnoreCase("PageSections")) {
+				int pageIndex = (entry.key.lastChar() - '1');
+				Common::Array<Common::String> sectionNames = Common::StringTokenizer(entry.value, ",").split();
 				for (auto &sectionName : sectionNames) {
-					StringUtil::Trim(sectionName);
+					sectionName.trim();
 					mPages[pageIndex].sections[sectionName] = Section();
 				}
 			}
@@ -150,24 +152,24 @@ HelpScreen::HelpScreen() : Actor("HelpScreen", TransformType::RectTransform),
 		// For each section in each page, parse the corresponding section in the INI file.
 		for (auto &page : mPages) {
 			for (auto &sectionEntry : page.sections) {
-				IniSection iniSection = parser.GetSection(sectionEntry.first);
+				IniSection iniSection = parser.GetSection(sectionEntry._key);
 				for (auto &line : iniSection.lines) {
 					IniKeyValue &entry = line.entries[0];
 					if (entry.key[0] == ';') {
 						continue;
 					}
 
-					if (StringUtil::EqualsIgnoreCase(entry.key, "Pos")) {
-						sectionEntry.second.position = entry.GetValueAsVector2();
-						sectionEntry.second.position.y *= -1.0f;
-					} else if (StringUtil::EqualsIgnoreCase(entry.key, "Width")) {
-						sectionEntry.second.width = entry.GetValueAsFloat();
-					} else if (StringUtil::EqualsIgnoreCase(entry.key, "KeyCode")) {
-						sectionEntry.second.actionId = entry.value;
-					} else if (StringUtil::EqualsIgnoreCase(entry.key, "UseText")) {
-						sectionEntry.second.useText = entry.value;
-					} else if (StringUtil::EqualsIgnoreCase(entry.key, "Sprite")) {
-						sectionEntry.second.texture = gAssetManager.LoadAsset<Texture>(entry.value);
+					if (entry.key.equalsIgnoreCase("Pos")) {
+						sectionEntry._value.position = entry.GetValueAsVector2();
+						sectionEntry._value.position.setY(sectionEntry._value.position.getY() * -1.0f);
+					} else if (entry.key.equalsIgnoreCase("Width")) {
+						sectionEntry._value.width = entry.GetValueAsFloat();
+					} else if (entry.key.equalsIgnoreCase("KeyCode")) {
+						sectionEntry._value.actionId = entry.value;
+					} else if (entry.key.equalsIgnoreCase("UseText")) {
+						sectionEntry._value.useText = entry.value;
+					} else if (entry.key.equalsIgnoreCase("Sprite")) {
+						sectionEntry._value.texture = gAssetManager->LoadAsset<Texture>(entry.value);
 					}
 				}
 			}
@@ -227,7 +229,7 @@ HelpScreen::HelpScreen() : Actor("HelpScreen", TransformType::RectTransform),
 
 void HelpScreen::Show() {
 	// Push layer onto stack.
-	gLayerManager.PushLayer(&mLayer);
+	gLayerManager->PushLayer(&mLayer);
 	SetActive(true);
 
 	// Start on first page.
@@ -236,7 +238,7 @@ void HelpScreen::Show() {
 
 void HelpScreen::Hide() {
 	// Pop layer off stack.
-	gLayerManager.PopLayer(&mLayer);
+	gLayerManager->PopLayer(&mLayer);
 	SetActive(false);
 }
 
@@ -249,7 +251,7 @@ void HelpScreen::SetPage(int pageIndex) {
 
 	// Show/hide next/prev buttons.
 	mPrevButton->SetEnabled(pageIndex > 0);
-	mNextButton->SetEnabled(pageIndex < mPages.size() - 1);
+	mNextButton->SetEnabled(pageIndex < static_cast<int>(mPages.size()) - 1);
 
 	mPrevButton->GetRectTransform()->SetAnchoredPosition(mPages[pageIndex].prevButtonPosition);
 	mNextButton->GetRectTransform()->SetAnchoredPosition(mPages[pageIndex].nextButtonPosition);
@@ -275,9 +277,9 @@ void HelpScreen::SetPage(int pageIndex) {
 	int useLabelCounter = 0;
 	int imageCounter = 0;
 	for (auto &entry : mPages[pageIndex].sections) {
-		if (!entry.second.actionId.empty()) {
+		if (!entry._value.actionId.empty()) {
 			UILabel *label = nullptr;
-			if (keyLabelCounter < mKeyLabels.size()) {
+			if (keyLabelCounter < static_cast<int>(mKeyLabels.size())) {
 				label = mKeyLabels[keyLabelCounter];
 			} else {
 				label = UI::CreateWidgetActor<UILabel>("KeyLabel", mBox);
@@ -289,13 +291,13 @@ void HelpScreen::SetPage(int pageIndex) {
 			}
 
 			label->SetEnabled(true);
-			label->GetRectTransform()->SetAnchoredPosition(entry.second.position);
-			label->GetRectTransform()->SetSizeDelta(entry.second.width, mKeyFont->GetGlyphHeight());
-			label->SetText(ActionIdToKey(entry.second.actionId));
+			label->GetRectTransform()->SetAnchoredPosition(entry._value.position);
+			label->GetRectTransform()->SetSizeDelta(entry._value.width, mKeyFont->GetGlyphHeight());
+			label->SetText(ActionIdToKey(entry._value.actionId));
 			++keyLabelCounter;
-		} else if (!entry.second.useText.empty()) {
+		} else if (!entry._value.useText.empty()) {
 			UILabel *label = nullptr;
-			if (useLabelCounter < mUseLabels.size()) {
+			if (useLabelCounter < static_cast<int>(mUseLabels.size())) {
 				label = mUseLabels[useLabelCounter];
 			} else {
 				label = UI::CreateWidgetActor<UILabel>("UseLabel", mBox);
@@ -308,13 +310,13 @@ void HelpScreen::SetPage(int pageIndex) {
 			}
 
 			label->SetEnabled(true);
-			label->GetRectTransform()->SetAnchoredPosition(entry.second.position);
-			label->GetRectTransform()->SetSizeDelta(entry.second.width, mUseFont->GetGlyphHeight());
-			label->SetText(entry.second.useText);
+			label->GetRectTransform()->SetAnchoredPosition(entry._value.position);
+			label->GetRectTransform()->SetSizeDelta(entry._value.width, mUseFont->GetGlyphHeight());
+			label->SetText(entry._value.useText);
 			++useLabelCounter;
-		} else if (entry.second.texture != nullptr) {
+		} else if (entry._value.texture != nullptr) {
 			UIImage *image = nullptr;
-			if (imageCounter < mImages.size()) {
+			if (imageCounter < static_cast<int>(mImages.size())) {
 				image = mImages[imageCounter];
 			} else {
 				image = UI::CreateWidgetActor<UIImage>("UseLabel", mBox);
@@ -323,8 +325,8 @@ void HelpScreen::SetPage(int pageIndex) {
 			}
 
 			image->SetEnabled(true);
-			image->GetRectTransform()->SetAnchoredPosition(entry.second.position);
-			image->SetTexture(entry.second.texture, true);
+			image->GetRectTransform()->SetAnchoredPosition(entry._value.position);
+			image->SetTexture(entry._value.texture, true);
 			++imageCounter;
 		}
 	}
@@ -339,52 +341,52 @@ void HelpScreen::PreviousPage() {
 
 void HelpScreen::NextPage() {
 	// Go to next page if there is on.
-	if (mPageIndex < mPages.size() - 1) {
+	if (mPageIndex < static_cast<int>(mPages.size()) - 1) {
 		SetPage(mPageIndex + 1);
 	}
 }
 
-std::string HelpScreen::ActionIdToKey(const std::string &actionId) {
+Common::String HelpScreen::ActionIdToKey(const Common::String &actionId) {
 	// TODO: Actually maintain a mapping of actions to bound keys.
-	if (StringUtil::EndsWithIgnoreCase(actionId, "Help")) {
+	if (actionId.hasSuffixIgnoreCase("Help")) {
 		return "F1";
-	} else if (StringUtil::EndsWithIgnoreCase(actionId, "Help2")) {
+	} else if (actionId.hasSuffixIgnoreCase("Help2")) {
 		return "H";
-	} else if (StringUtil::EndsWithIgnoreCase(actionId, "Inventory")) {
+	} else if (actionId.hasSuffixIgnoreCase("Inventory")) {
 		return "I";
-	} else if (StringUtil::EndsWithIgnoreCase(actionId, "Pause")) {
+	} else if (actionId.hasSuffixIgnoreCase("Pause")) {
 		return "P";
-	} else if (StringUtil::EndsWithIgnoreCase(actionId, "Pause2")) {
+	} else if (actionId.hasSuffixIgnoreCase("Pause2")) {
 		return "Pause";
-	} else if (StringUtil::EndsWithIgnoreCase(actionId, "QuickSave")) {
+	} else if (actionId.hasSuffixIgnoreCase("QuickSave")) {
 		return "F5";
-	} else if (StringUtil::EndsWithIgnoreCase(actionId, "QuickLoad")) {
+	} else if (actionId.hasSuffixIgnoreCase("QuickLoad")) {
 		return "F6";
-	} else if (StringUtil::EndsWithIgnoreCase(actionId, "Back")) {
+	} else if (actionId.hasSuffixIgnoreCase("Back")) {
 		return "Escape";
-	} else if (StringUtil::EndsWithIgnoreCase(actionId, "ForwardCamera")) {
+	} else if (actionId.hasSuffixIgnoreCase("ForwardCamera")) {
 		return "Up";
-	} else if (StringUtil::EndsWithIgnoreCase(actionId, "ForwardCamera2")) {
+	} else if (actionId.hasSuffixIgnoreCase("ForwardCamera2")) {
 		return "W";
-	} else if (StringUtil::EndsWithIgnoreCase(actionId, "BackwardCamera")) {
+	} else if (actionId.hasSuffixIgnoreCase("BackwardCamera")) {
 		return "Down";
-	} else if (StringUtil::EndsWithIgnoreCase(actionId, "ForwardCamera2")) {
+	} else if (actionId.hasSuffixIgnoreCase("ForwardCamera2")) {
 		return "S";
-	} else if (StringUtil::EndsWithIgnoreCase(actionId, "LeftCamera")) {
+	} else if (actionId.hasSuffixIgnoreCase("LeftCamera")) {
 		return "Left";
-	} else if (StringUtil::EndsWithIgnoreCase(actionId, "LeftCamera2")) {
+	} else if (actionId.hasSuffixIgnoreCase("LeftCamera2")) {
 		return "A";
-	} else if (StringUtil::EndsWithIgnoreCase(actionId, "RightCamera")) {
+	} else if (actionId.hasSuffixIgnoreCase("RightCamera")) {
 		return "Right";
-	} else if (StringUtil::EndsWithIgnoreCase(actionId, "RightCamera2")) {
+	} else if (actionId.hasSuffixIgnoreCase("RightCamera2")) {
 		return "D";
-	} else if (StringUtil::EndsWithIgnoreCase(actionId, "LevelCamera")) {
+	} else if (actionId.hasSuffixIgnoreCase("LevelCamera")) {
 		return "Space";
-	} else if (StringUtil::EndsWithIgnoreCase(actionId, "PitchCameraMod")) {
+	} else if (actionId.hasSuffixIgnoreCase("PitchCameraMod")) {
 		return "Shift";
-	} else if (StringUtil::EndsWithIgnoreCase(actionId, "LevelCameraMod")) {
+	} else if (actionId.hasSuffixIgnoreCase("LevelCameraMod")) {
 		return "Control";
-	} else if (StringUtil::EndsWithIgnoreCase(actionId, "FastCameraMod")) {
+	} else if (actionId.hasSuffixIgnoreCase("FastCameraMod")) {
 		return "Alt";
 	}
 	return "";

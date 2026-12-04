@@ -55,15 +55,15 @@ FingerprintScreen::FingerprintScreen() : Actor("FingerprintScreen", TransformTyp
 
 	// Add base background image, which shows the fingerprint box up-close.
 	UIImage *baseImage = UI::CreateWidgetActor<UIImage>("Background", this);
-	baseImage->SetTexture(gAssetManager.LoadAsset<Texture>("FP_BASE.BMP"), true);
+	baseImage->SetTexture(gAssetManager->LoadAsset<Texture>("FP_BASE.BMP"), true);
 
 	// Add exit button to bottom-left corner of screen.
 	{
 		UIButton *exitButton = UI::CreateWidgetActor<UIButton>("ExitButton", baseImage);
-		exitButton->SetUpTexture(gAssetManager.LoadAsset<Texture>("EXITN.BMP"));
-		exitButton->SetDownTexture(gAssetManager.LoadAsset<Texture>("EXITD.BMP"));
-		exitButton->SetHoverTexture(gAssetManager.LoadAsset<Texture>("EXITHOV.BMP"));
-		exitButton->SetDisabledTexture(gAssetManager.LoadAsset<Texture>("EXITDIS.BMP"));
+		exitButton->SetUpTexture(gAssetManager->LoadAsset<Texture>("EXITN.BMP"));
+		exitButton->SetDownTexture(gAssetManager->LoadAsset<Texture>("EXITD.BMP"));
+		exitButton->SetHoverTexture(gAssetManager->LoadAsset<Texture>("EXITHOV.BMP"));
+		exitButton->SetDisabledTexture(gAssetManager->LoadAsset<Texture>("EXITDIS.BMP"));
 		exitButton->SetPressCallback([this](UIButton *button) {
 			Hide();
 		});
@@ -77,7 +77,7 @@ FingerprintScreen::FingerprintScreen() : Actor("FingerprintScreen", TransformTyp
 	// Add brush image along with button to pick up brush.
 	{
 		mBrushImage = UI::CreateWidgetActor<UIImage>("Brush", baseImage);
-		mBrushImage->SetTexture(gAssetManager.LoadAsset<Texture>("FP_BRUSH.BMP"), true);
+		mBrushImage->SetTexture(gAssetManager->LoadAsset<Texture>("FP_BRUSH.BMP"), true);
 		mBrushImage->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 		mBrushImage->GetRectTransform()->SetAnchoredPosition(128.0f, 90.0f);
 
@@ -134,13 +134,13 @@ FingerprintScreen::FingerprintScreen() : Actor("FingerprintScreen", TransformTyp
 
 		// Add image to show the object being fingerprinted.
 		mFingerprintObjectImage = UI::CreateWidgetActor<UIImage>("FingerprintObjectImage", mRightPanelButton);
-		mFingerprintObjectImage->SetTexture(&Texture::Black);
+		mFingerprintObjectImage->SetTexture(Texture::GetBlack());
 		mFingerprintObjectImage->GetRectTransform()->SetAnchor(AnchorPreset::Left);
 		mFingerprintObjectImage->GetRectTransform()->SetAnchoredPosition(0.0f, -8.0f);
 
 		// Create a set of images used to display fingerprints.
 		for (int i = 0; i < kMaxFingerprintImages; ++i) {
-			UIImage *image = UI::CreateWidgetActor<UIImage>("Fingerprint" + std::to_string(i), mRightPanelButton);
+			UIImage *image = UI::CreateWidgetActor<UIImage>("Fingerprint" + Common::String::format("%d", i), mRightPanelButton);
 			image->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 			image->SetEnabled(false);
 			mPrintsToCollect[i].image = image;
@@ -149,10 +149,10 @@ FingerprintScreen::FingerprintScreen() : Actor("FingerprintScreen", TransformTyp
 	}
 
 	// Load needed cursors.
-	mBrushCursor = gAssetManager.LoadAsset<Cursor>("C_FPBRUSH.CUR");
-	mDustedBrushCursor = gAssetManager.LoadAsset<Cursor>("C_FPBRUSH_WDUST.CUR");
-	mTapeCursor = gAssetManager.LoadAsset<Cursor>("C_FPTAPE_NOFP.CUR");
-	mUsedTapeCursor = gAssetManager.LoadAsset<Cursor>("C_FPTAPE_FP.CUR");
+	mBrushCursor = gAssetManager->LoadAsset<Cursor>("C_FPBRUSH.CUR");
+	mDustedBrushCursor = gAssetManager->LoadAsset<Cursor>("C_FPBRUSH_WDUST.CUR");
+	mTapeCursor = gAssetManager->LoadAsset<Cursor>("C_FPTAPE_NOFP.CUR");
+	mUsedTapeCursor = gAssetManager->LoadAsset<Cursor>("C_FPTAPE_FP.CUR");
 
 	// UNFORTUNATELY, this is another spot where the logic doesn't seem data-driven.
 	// So, we'll enumerate all the possible fingerprint instances here and nowwww.....
@@ -172,7 +172,7 @@ FingerprintScreen::FingerprintScreen() : Actor("FingerprintScreen", TransformTyp
 
 		object.fingerprints.emplace_back();
 		object.fingerprints.back().textureName = "FP_LHOMIR_P1.BMP";
-		object.fingerprints.back().position = Vector2(159.0f, 134.0f);
+		object.fingerprints.back().position = Math::Vector2d(159.0f, 134.0f);
 		object.fingerprints.back().uncoverPrintLicensePlate = "2O8A805PF1";
 		object.fingerprints.back().invItemName = "HOWARDS_FINGERPRINT";
 		object.fingerprints.back().flagName = "GotMirrorHowardPrint";
@@ -181,12 +181,12 @@ FingerprintScreen::FingerprintScreen() : Actor("FingerprintScreen", TransformTyp
 	{
 		FingerprintObject &object = mObjects["GUN_IN_CASE"];
 		object.textureName = "FP_COLT45.BMP";
-		object.anchoredPosition = Vector2(0.0f, 12.0f);
+		object.anchoredPosition = Math::Vector2d(0.0f, 12.0f);
 		object.collectPrintLicensePlates.push_back("0A89N052H2");
 
 		object.fingerprints.emplace_back();
 		object.fingerprints.back().textureName = "FP_COLT45_P1.BMP";
-		object.fingerprints.back().position = Vector2(65.0f, 279.0f);
+		object.fingerprints.back().position = Math::Vector2d(65.0f, 279.0f);
 		object.fingerprints.back().uncoverPrintLicensePlate = "0J8ES05291";
 		object.fingerprints.back().invItemName = "BUTHANES_FINGERPRINT";
 		object.fingerprints.back().flagName = "GotGunButhanePrint";
@@ -199,7 +199,7 @@ FingerprintScreen::FingerprintScreen() : Actor("FingerprintScreen", TransformTyp
 
 		object.fingerprints.emplace_back();
 		object.fingerprints.back().textureName = "FP_CIGS_P1.BMP";
-		object.fingerprints.back().position = Vector2(101.0f, 201.0f);
+		object.fingerprints.back().position = Math::Vector2d(101.0f, 201.0f);
 		object.fingerprints.back().uncoverPrintLicensePlate = "0D83M05ML1";
 		object.fingerprints.back().invItemName = "ABBE_FINGERPRINT";
 		object.fingerprints.back().flagName = "GotCigPackAbbePrint";
@@ -208,12 +208,12 @@ FingerprintScreen::FingerprintScreen() : Actor("FingerprintScreen", TransformTyp
 	{
 		FingerprintObject &object = mObjects["SUITCASE"];
 		object.textureName = "FP_SUITCA.BMP";
-		object.anchoredPosition = Vector2(0.0f, -8.0f);
+		object.anchoredPosition = Math::Vector2d(0.0f, -8.0f);
 		object.collectPrintLicensePlates.push_back("0A89N052H2");
 
 		object.fingerprints.emplace_back();
 		object.fingerprints.back().textureName = "FP_SUITCA_P1.BMP";
-		object.fingerprints.back().position = Vector2(111.0f, 370.0f);
+		object.fingerprints.back().position = Math::Vector2d(111.0f, 370.0f);
 		object.fingerprints.back().uncoverPrintLicensePlate = "0A89N052H1";
 		object.fingerprints.back().invItemName = "BUCHELLIS_FINGERPRINT";
 		object.fingerprints.back().flagName = "GotSuitcaseBuchelliPrint";
@@ -232,7 +232,7 @@ FingerprintScreen::FingerprintScreen() : Actor("FingerprintScreen", TransformTyp
 
 		object.fingerprints.emplace_back();
 		object.fingerprints.back().textureName = "FP_BOOKIMMORTALS_P1.BMP";
-		object.fingerprints.back().position = Vector2(113.0f, 144.0f);
+		object.fingerprints.back().position = Math::Vector2d(113.0f, 144.0f);
 		object.fingerprints.back().uncoverPrintLicensePlate = "08BBY59411";
 		object.fingerprints.back().invItemName = "MONTREAUX_FINGERPRINT";
 		object.fingerprints.back().flagName = "GotImmortalsMontreauxPrint";
@@ -244,11 +244,11 @@ FingerprintScreen::FingerprintScreen() : Actor("FingerprintScreen", TransformTyp
 		FingerprintObject &object = mObjects["DIRTY_GLASS_WILKES"];
 		object.textureName = "FP_OCTSHOT.BMP";
 		object.anchor = AnchorPreset::Center;
-		object.anchoredPosition = Vector2(0.0f, 8.0f);
+		object.anchoredPosition = Math::Vector2d(0.0f, 8.0f);
 
 		object.fingerprints.emplace_back();
 		object.fingerprints.back().textureName = "FP_OCTSHOT_P1.BMP";
-		object.fingerprints.back().position = Vector2(81.0f, 214.0f);
+		object.fingerprints.back().position = Math::Vector2d(81.0f, 214.0f);
 		object.fingerprints.back().uncoverPrintLicensePlate = "0A89N052H2";
 		object.fingerprints.back().invItemName = "WILKES_FINGERPRINT";
 		object.fingerprints.back().flagName = ""; // there doesn't seem to be any flag for this print
@@ -267,7 +267,7 @@ FingerprintScreen::FingerprintScreen() : Actor("FingerprintScreen", TransformTyp
 
 		object.fingerprints.emplace_back();
 		object.fingerprints.back().textureName = "FP_SQRSHOT_P1.BMP";
-		object.fingerprints.back().position = Vector2(150.0f, 202.0f);
+		object.fingerprints.back().position = Math::Vector2d(150.0f, 202.0f);
 		object.fingerprints.back().uncoverPrintLicensePlate = "0A89N052H2";
 		object.fingerprints.back().invItemName = "BUCHELLIS_FINGERPRINT";
 		object.fingerprints.back().flagName = "";  // there doesn't seem to be any flag for this print
@@ -286,7 +286,7 @@ FingerprintScreen::FingerprintScreen() : Actor("FingerprintScreen", TransformTyp
 
 		object.fingerprints.emplace_back();
 		object.fingerprints.back().textureName = "FP_SODA_P1.BMP";
-		object.fingerprints.back().position = Vector2(147.0f, 150.0f);
+		object.fingerprints.back().position = Math::Vector2d(147.0f, 150.0f);
 		object.fingerprints.back().invItemName = ""; // No inventory item added for this one.
 		object.fingerprints.back().flagName = "GotPMoselyPrint";
 		object.fingerprints.back().scoreName = "e_202p_r25_fingerprint_kit_soda_bottle";
@@ -299,7 +299,7 @@ FingerprintScreen::FingerprintScreen() : Actor("FingerprintScreen", TransformTyp
 
 		object.fingerprints.emplace_back();
 		object.fingerprints.back().textureName = "FP_LSRENV_P1.BMP";
-		object.fingerprints.back().position = Vector2(178.0f, 305.0f);
+		object.fingerprints.back().position = Math::Vector2d(178.0f, 305.0f);
 		object.fingerprints.back().uncoverPrintLicensePlate = "10LEM59291";
 		object.fingerprints.back().invItemName = "ESTELLES_FINGERPRINT_LSR";
 		object.fingerprints.back().flagName = "GotLEstellePrint";
@@ -312,7 +312,7 @@ FingerprintScreen::FingerprintScreen() : Actor("FingerprintScreen", TransformTyp
 
 		object.fingerprints.emplace_back();
 		object.fingerprints.back().textureName = "FP_BUCHGLASS_P1.BMP";
-		object.fingerprints.back().position = Vector2(82.0f, 149.0f);
+		object.fingerprints.back().position = Math::Vector2d(82.0f, 149.0f);
 		object.fingerprints.back().invItemName = "BUCHELLIS_FINGERPRINT";
 		object.fingerprints.back().flagName = "GotWineBuchelliPrint";
 		object.fingerprints.back().scoreName = ""; // ???
@@ -333,7 +333,7 @@ FingerprintScreen::FingerprintScreen() : Actor("FingerprintScreen", TransformTyp
 		// The first fingerprint, collected during 302A.
 		object.fingerprints.emplace_back();
 		object.fingerprints.back().textureName = "FP_BLOMAN_P6.BMP";
-		object.fingerprints.back().position = Vector2(206.0f, 301.0f);
+		object.fingerprints.back().position = Math::Vector2d(206.0f, 301.0f);
 		object.fingerprints.back().invItemName = "LARRYS_FINGERPRINT";
 		object.fingerprints.back().flagName = "GotMLarryPrint";
 		object.fingerprints.back().scoreName = "e_302a_inventory_fingerprint_kit_manuscript";
@@ -349,7 +349,7 @@ FingerprintScreen::FingerprintScreen() : Actor("FingerprintScreen", TransformTyp
 		// The next three fingerprints, collected during 312P.
 		object.fingerprints.emplace_back();
 		object.fingerprints.back().textureName = "FP_BLOMAN_P1.BMP";
-		object.fingerprints.back().position = Vector2(200.0f, 243.0f);
+		object.fingerprints.back().position = Math::Vector2d(200.0f, 243.0f);
 		object.fingerprints.back().uncoverPrintLicensePlate = "1EP02593L1";
 		object.fingerprints.back().invItemName = "UNKNOWN_PRINT_1";
 		object.fingerprints.back().flagName = "GotMMoselyPrint";
@@ -357,7 +357,7 @@ FingerprintScreen::FingerprintScreen() : Actor("FingerprintScreen", TransformTyp
 
 		object.fingerprints.emplace_back();
 		object.fingerprints.back().textureName = "FP_BLOMAN_P2.BMP";
-		object.fingerprints.back().position = Vector2(205.0f, 98.0f);
+		object.fingerprints.back().position = Math::Vector2d(205.0f, 98.0f);
 		object.fingerprints.back().uncoverPrintLicensePlate = "1077H59291";
 		object.fingerprints.back().invItemName = "UNKNOWN_PRINT_2";
 		object.fingerprints.back().flagName = "GotMButhanePrint";
@@ -365,7 +365,7 @@ FingerprintScreen::FingerprintScreen() : Actor("FingerprintScreen", TransformTyp
 
 		object.fingerprints.emplace_back();
 		object.fingerprints.back().textureName = "FP_BLOMAN_P3.BMP";
-		object.fingerprints.back().position = Vector2(199.0f, 344.0f);
+		object.fingerprints.back().position = Math::Vector2d(199.0f, 344.0f);
 		object.fingerprints.back().uncoverPrintLicensePlate = "1077H59291";
 		object.fingerprints.back().invItemName = "UNKNOWN_PRINT_3";
 		object.fingerprints.back().flagName = "GotMBuchelliPrint";
@@ -381,7 +381,7 @@ FingerprintScreen::FingerprintScreen() : Actor("FingerprintScreen", TransformTyp
 
 		object.fingerprints.emplace_back();
 		object.fingerprints.back().textureName = "FP_WATBTL_P1.BMP";
-		object.fingerprints.back().position = Vector2(132.0f, 278.0f);
+		object.fingerprints.back().position = Math::Vector2d(132.0f, 278.0f);
 		object.fingerprints.back().invItemName = "ESTELLES_FINGERPRINT";
 		object.fingerprints.back().flagName = "GotWaterBottleEstellePrint";
 		object.fingerprints.back().flagNameGrace = "GotWaterBottleEstellePrintGrace";
@@ -392,30 +392,30 @@ FingerprintScreen::FingerprintScreen() : Actor("FingerprintScreen", TransformTyp
 	SetActive(false);
 }
 
-void FingerprintScreen::Show(const std::string &nounName) {
-	gLayerManager.PushLayer(&mLayer);
+void FingerprintScreen::Show(const Common::String &nounName) {
+	gLayerManager->PushLayer(&mLayer);
 
 	// Find the object associated with this noun.
 	mActiveObject = nullptr;
 	auto it = mObjects.find(nounName);
 	if (it != mObjects.end()) {
-		mActiveObject = &it->second;
+		mActiveObject = &it->_value;
 	} else {
 		// If couldn't find the object, try appending the timeblock.
 		// There's at least one case, with bloodline manuscript, where you fingerprint the same item twice at different times.
-		it = mObjects.find(nounName + "_" + gGameProgress.GetTimeblock().ToString());
+		it = mObjects.find(nounName + "_" + gGameProgress->GetTimeblock().ToString());
 		if (it != mObjects.end()) {
-			mActiveObject = &it->second;
+			mActiveObject = &it->_value;
 		}
 	}
 
 	// Show the object being fingerprinted in the right panel.
 	if (mActiveObject != nullptr) {
-		mFingerprintObjectImage->SetTexture(gAssetManager.LoadAsset<Texture>(mActiveObject->textureName), true);
+		mFingerprintObjectImage->SetTexture(gAssetManager->LoadAsset<Texture>(mActiveObject->textureName), true);
 		mFingerprintObjectImage->GetRectTransform()->SetAnchor(mActiveObject->anchor);
 		mFingerprintObjectImage->GetRectTransform()->SetAnchoredPosition(mActiveObject->anchoredPosition);
 	} else {
-		mFingerprintObjectImage->SetTexture(&Texture::Black);
+		mFingerprintObjectImage->SetTexture(Texture::GetBlack());
 	}
 
 	// Reset collected print count for new object.
@@ -424,7 +424,7 @@ void FingerprintScreen::Show(const std::string &nounName) {
 	// Position fingerprint images and hide them to start.
 	int imageIndex = 0;
 	if (mActiveObject != nullptr) {
-		for (int fpIndex = 0; fpIndex < mActiveObject->fingerprints.size(); ++fpIndex) {
+		for (int fpIndex = 0; fpIndex < static_cast<int>(mActiveObject->fingerprints.size()); ++fpIndex) {
 			// Can't show this fingerprint because we ran out of images!
 			if (imageIndex >= kMaxFingerprintImages) {
 				LOG_ERROR("ERROR: Ran out of fingerprint images when showing fingerprint object!");
@@ -433,7 +433,7 @@ void FingerprintScreen::Show(const std::string &nounName) {
 
 			// Set fingerprint texture on the image.
 			FingerprintObject::Fingerprint &fp = mActiveObject->fingerprints[fpIndex];
-			Texture *printTexture = gAssetManager.LoadAsset<Texture>(fp.textureName);
+			Texture *printTexture = gAssetManager->LoadAsset<Texture>(fp.textureName);
 			mPrintsToCollect[imageIndex].image->SetTexture(printTexture, true);
 
 			// Fingerprint images are surrounded by black pixels that should render as transparent.
@@ -449,7 +449,7 @@ void FingerprintScreen::Show(const std::string &nounName) {
 
 			// Set "collected" flag appropriately.
 			// If you've already gotten this print before, its associated flag(s) will be set.
-			mPrintsToCollect[imageIndex].collected = gGameProgress.GetFlag(fp.flagName) || gGameProgress.GetFlag(fp.flagNameGrace);
+			mPrintsToCollect[imageIndex].collected = gGameProgress->GetFlag(fp.flagName) || gGameProgress->GetFlag(fp.flagNameGrace);
 			if (mPrintsToCollect[imageIndex].collected) {
 				++mCollectedPrintCount;
 			}
@@ -483,11 +483,11 @@ void FingerprintScreen::Hide() {
 		return;
 	}
 	SetActive(false);
-	gLayerManager.PopLayer(&mLayer);
+	gLayerManager->PopLayer(&mLayer);
 }
 
 bool FingerprintScreen::IsShowing() const {
-	return gLayerManager.IsTopLayer(&mLayer);
+	return gLayerManager->IsTopLayer(&mLayer);
 }
 
 void FingerprintScreen::OnUpdate(float deltaTime) {
@@ -495,37 +495,37 @@ void FingerprintScreen::OnUpdate(float deltaTime) {
 	switch (mCursorState) {
 	default:
 	case CursorState::Normal:
-		gCursorManager.UseDefaultCursor();
+		gCursorManager->UseDefaultCursor();
 		break;
 
 	case CursorState::Brush:
-		gCursorManager.UseCustomCursor(mBrushCursor, 10);
+		gCursorManager->UseCustomCursor(mBrushCursor, 10);
 		break;
 
 	case CursorState::DustedBrush:
-		gCursorManager.UseCustomCursor(mDustedBrushCursor, 10);
+		gCursorManager->UseCustomCursor(mDustedBrushCursor, 10);
 		break;
 
 	case CursorState::Tape:
-		gCursorManager.UseCustomCursor(mTapeCursor, 10);
+		gCursorManager->UseCustomCursor(mTapeCursor, 10);
 		break;
 
 	case CursorState::TapeWithPrint:
-		gCursorManager.UseCustomCursor(mUsedTapeCursor, 10);
+		gCursorManager->UseCustomCursor(mUsedTapeCursor, 10);
 		break;
 	}
 
 	// If using the dusted brush, AND hovering the right panel AND left button is pressed...
 	// ...we are actively dusting the object for fingerprints!
-	if (mActiveObject != nullptr && mCursorState == CursorState::DustedBrush && gInputManager.IsMouseButtonPressed(InputManager::MouseButton::Left)) {
+	if (mActiveObject != nullptr && mCursorState == CursorState::DustedBrush && gInputManager->IsMouseButtonPressed(InputManager::MouseButton::Left)) {
 		// Distance to drag brush before you get the "no prints" dialogue.
 		static const float kNoPrintDialogueDistance = 800.0f;
 		if (mActiveObject->fingerprints.empty()) {
 			if (mRightPanelButton->IsHovered()) {
 				if (mDistanceDusted < kNoPrintDialogueDistance) {
-					mDistanceDusted += gInputManager.GetMouseDelta().GetLength();
+					mDistanceDusted += gInputManager->GetMouseDelta().getMagnitude();
 					if (mDistanceDusted > kNoPrintDialogueDistance) {
-						gActionManager.ExecuteSheepAction(StringUtil::Format("wait StartDialogue(\"%s\", 1)", mActiveObject->noPrintLicensePlate.c_str()), [this](const Action *action) {
+						gActionManager->ExecuteSheepAction(Common::String::format("wait StartDialogue(\"%s\", 1)", mActiveObject->noPrintLicensePlate.c_str()), [this](const Action *action) {
 							Hide();
 						});
 					}
@@ -533,21 +533,20 @@ void FingerprintScreen::OnUpdate(float deltaTime) {
 			}
 		} else {
 			for (int i = 0; i < kMaxFingerprintImages; ++i) {
-				if (mPrintsToCollect[i].image->IsEnabled() && mPrintsToCollect[i].image->GetRectTransform()->GetWorldRect().Contains(gInputManager.GetMousePosition())) {
+				if (mPrintsToCollect[i].image->IsEnabled() && mPrintsToCollect[i].image->GetRectTransform()->GetWorldRect().Contains(gInputManager->GetMousePosition())) {
 					float currentAlpha = mPrintsToCollect[i].alpha;
 					float prevAlpha = currentAlpha;
 
 					// Increase alpha based on mouse movement.
-					currentAlpha += gInputManager.GetMouseDelta().GetLength() * deltaTime * 0.2f;
-					currentAlpha = Math::Clamp(currentAlpha, 0.0f, 1.0f);
+					currentAlpha += gInputManager->GetMouseDelta().getMagnitude() * deltaTime * 0.2f;
+					currentAlpha = CLIP(currentAlpha, 0.0f, 1.0f);
 					mPrintsToCollect[i].alpha = currentAlpha;
-					// printf("Alpha %f\n", currentAlpha);
 
 					mPrintsToCollect[i].image->SetColor(Color32(255, 255, 255, currentAlpha * 255));
 
 					if (prevAlpha < 1.0f && currentAlpha >= 1.0f) {
 						if (!mActiveObject->fingerprints[i].uncoverPrintLicensePlate.empty()) {
-							gActionManager.ExecuteDialogueAction(mActiveObject->fingerprints[i].uncoverPrintLicensePlate);
+							gActionManager->ExecuteDialogueAction(mActiveObject->fingerprints[i].uncoverPrintLicensePlate);
 						}
 					}
 				}
@@ -556,7 +555,7 @@ void FingerprintScreen::OnUpdate(float deltaTime) {
 	}
 
 	// Check for exit button shortcut.
-	if (gGK3UI.CanExitScreen(mLayer) && gInputManager.IsKeyLeadingEdge(SDL_SCANCODE_ESCAPE)) {
+	if (gGK3UI->CanExitScreen(mLayer) && gInputManager->IsKeyLeadingEdge(Common::KEYCODE_ESCAPE)) {
 		mExitButton->AnimatePress();
 	}
 }
@@ -612,7 +611,7 @@ void FingerprintScreen::OnClothButtonPressed() {
 		if (mPrintsToCollect[mTapePrintIndex].collected) {
 			// I *think* this case only applies to Grace, when she has to collect more than one print from the bloodline manuscript.
 			// In this case, she says "I've done that already!".
-			gActionManager.ExecuteDialogueAction("2FL8S27SG1");
+			gActionManager->ExecuteDialogueAction("2FL8S27SG1");
 			mCursorState = CursorState::Normal;
 		} else {
 			// We've collected this print.
@@ -634,8 +633,8 @@ void FingerprintScreen::OnClothButtonPressed() {
 
 			// Play collect VO if any is available.
 			int voIndex = mCollectedPrintCount - 1;
-			if (voIndex < mActiveObject->collectPrintLicensePlates.size()) {
-				gActionManager.ExecuteDialogueAction(mActiveObject->collectPrintLicensePlates[voIndex], 1, [this](const Action *action) {
+			if (voIndex < static_cast<int>(mActiveObject->collectPrintLicensePlates.size())) {
+				gActionManager->ExecuteDialogueAction(mActiveObject->collectPrintLicensePlates[voIndex], 1, [this](const Action *action) {
 					OnCollectedFingerprint(mTapePrintIndex);
 				});
 			} else {
@@ -691,21 +690,21 @@ void FingerprintScreen::OnCollectedFingerprint(int printToCollectIndex) {
 void FingerprintScreen::GrantInvItemFlagAndScore(const FingerprintObject::Fingerprint &fp) {
 	// Put the associated fingerprint inventory item in Ego's inventory.
 	if (!fp.invItemName.empty()) {
-		gInventoryManager.AddInventoryItem(fp.invItemName);
+		gInventoryManager->AddInventoryItem(fp.invItemName);
 	}
 
 	// Set associated flag.
-	std::string flagName = fp.flagName;
-	if (StringUtil::EqualsIgnoreCase(Scene::GetEgoName(), "Grace") && !fp.flagNameGrace.empty()) {
+	Common::String flagName = fp.flagName;
+	if (Common::String(Scene::GetEgoName()).equalsIgnoreCase("Grace") && !fp.flagNameGrace.empty()) {
 		flagName = fp.flagNameGrace;
 	}
 	if (!flagName.empty()) {
-		gGameProgress.SetFlag(flagName);
+		gGameProgress->SetFlag(flagName);
 	}
 
 	// Grant associated score.
 	if (!fp.scoreName.empty()) {
-		gGameProgress.ChangeScore(fp.scoreName);
+		gGameProgress->ChangeScore(fp.scoreName);
 	}
 }
 
@@ -725,16 +724,16 @@ void FingerprintScreen::OnCollectWilkesDirtyGlass() {
 	mCursorState = CursorState::Normal;
 
 	// If we got Buchelli's fingerprint during 210A, then we KNOW this is Wilkes' fingerprint. Easy and done.
-	if (gGameProgress.GetFlag("GotSuitcaseBuchelliPrint")) {
+	if (gGameProgress->GetFlag("GotSuitcaseBuchelliPrint")) {
 		// Update state var for this little puzzle...
-		if (gGameProgress.GetGameVariable("DirtyGlassPrint") == DG_NoPrints) {
-			gGameProgress.SetGameVariable("DirtyGlassPrint", DG_GotWilkesPrint);
+		if (gGameProgress->GetGameVariable("DirtyGlassPrint") == DG_NoPrints) {
+			gGameProgress->SetGameVariable("DirtyGlassPrint", DG_GotWilkesPrint);
 		} else {
-			gGameProgress.SetGameVariable("DirtyGlassPrint", DG_GotBothPrints);
+			gGameProgress->SetGameVariable("DirtyGlassPrint", DG_GotBothPrints);
 		}
 
 		// Gabe says "this must be Wilkes' print because it doesn't look like Buchelli's print".
-		gActionManager.ExecuteSheepAction("wait StartDialogue(\"1EK4259NS1\", 1)", [this](const Action *action) {
+		gActionManager->ExecuteSheepAction("wait StartDialogue(\"1EK4259NS1\", 1)", [this](const Action *action) {
 			GrantInvItemFlagAndScore(mObjects["DIRTY_GLASS_WILKES"].fingerprints[0]);
 			Hide();
 		});
@@ -743,38 +742,38 @@ void FingerprintScreen::OnCollectWilkesDirtyGlass() {
 
 	// OK, now we have our work cut out for us: we have two dirty glasses, and we don't know whose is whose.
 	// We haven't picked any dirty glass prints yet...
-	if (gGameProgress.GetGameVariable("DirtyGlassPrint") == DG_NoPrints) {
+	if (gGameProgress->GetGameVariable("DirtyGlassPrint") == DG_NoPrints) {
 		// This could be either Wilkes' or Buchelli's print...
 		// Gabe says "hmm...who's print is this?"
-		gActionManager.ExecuteSheepAction("wait StartDialogue(\"1EK0259291\", 1)", [this](const Action *action) {
+		gActionManager->ExecuteSheepAction("wait StartDialogue(\"1EK0259291\", 1)", [this](const Action *action) {
 			// Weirdly, the noun for this choice in the NVC is "Crow"...
-			gActionManager.ShowTopicBar("Crow", false, [this](const Action *action) {
+			gActionManager->ShowTopicBar("Crow", false, [this](const Action *innerAction) {
 				// If chose Wilkes...you were right! And you actually get the points for guessing this correctly (or being observant earlier in the timeblock).
-				if (StringUtil::EqualsIgnoreCase(action->verb, "T_WILKES")) {
-					gGameProgress.SetGameVariable("DirtyGlassPrint", DG_GotWilkesPrint);
+				if (innerAction->verb.equalsIgnoreCase("T_WILKES")) {
+					gGameProgress->SetGameVariable("DirtyGlassPrint", DG_GotWilkesPrint);
 					GrantInvItemFlagAndScore(mObjects["DIRTY_GLASS_WILKES"].fingerprints[0]);
 				} else {
 					// No points in this case, but you do get a bogus inventory item.
-					gGameProgress.SetGameVariable("DirtyGlassPrint", DG_GotWilkesPrintLabeledBuchelli);
-					gInventoryManager.AddInventoryItem("WILKES_FINGERPRINT_LABELED_BUCHELLI");
+					gGameProgress->SetGameVariable("DirtyGlassPrint", DG_GotWilkesPrintLabeledBuchelli);
+					gInventoryManager->AddInventoryItem("WILKES_FINGERPRINT_LABELED_BUCHELLI");
 				}
 
 				// Gabe says "right...ok", not entirely convinced.
-				gActionManager.ExecuteSheepAction("wait StartDialogue(\"1EK0259292\", 1)", [this](const Action *action) {
+				gActionManager->ExecuteSheepAction("wait StartDialogue(\"1EK0259292\", 1)", [this](const Action *) {
 					Hide();
 				});
 			});
 		});
-	} else if (gGameProgress.GetGameVariable("DirtyGlassPrint") == DG_GotBuchelliPrint) {
+	} else if (gGameProgress->GetGameVariable("DirtyGlassPrint") == DG_GotBuchelliPrint) {
 		// In this case, we already got Buchelli's print successfully from the other glass.
 		// So, we can deduce this print. And get the points for it.
-		gGameProgress.SetGameVariable("DirtyGlassPrint", DG_GotBothPrints);
+		gGameProgress->SetGameVariable("DirtyGlassPrint", DG_GotBothPrints);
 		GrantInvItemFlagAndScore(mObjects["DIRTY_GLASS_WILKES"].fingerprints[0]);
 		Hide();
-	} else if (gGameProgress.GetGameVariable("DirtyGlassPrint") == DG_GotBuchelliPrintLabeledWilkes) {
+	} else if (gGameProgress->GetGameVariable("DirtyGlassPrint") == DG_GotBuchelliPrintLabeledWilkes) {
 		// In this case, we incorrectly labeled Buchelli's print, so we think THIS is Buchelli's print. Whoops.
-		gGameProgress.SetGameVariable("DirtyGlassPrint", DG_GotBothPrints);
-		gInventoryManager.AddInventoryItem("WILKES_FINGERPRINT_LABELED_BUCHELLI");
+		gGameProgress->SetGameVariable("DirtyGlassPrint", DG_GotBothPrints);
+		gInventoryManager->AddInventoryItem("WILKES_FINGERPRINT_LABELED_BUCHELLI");
 		Hide();
 	}
 }
@@ -784,16 +783,16 @@ void FingerprintScreen::OnCollectBuchelliDirtyGlass() {
 	mCursorState = CursorState::Normal;
 
 	// If we got Buchelli's fingerprint during 201A, then we KNOW this is Buchelli's print. Easy and done.
-	if (gGameProgress.GetFlag("GotSuitcaseBuchelliPrint")) {
+	if (gGameProgress->GetFlag("GotSuitcaseBuchelliPrint")) {
 		// Update state var for this little puzzle...
-		if (gGameProgress.GetGameVariable("DirtyGlassPrint") == DG_NoPrints) {
-			gGameProgress.SetGameVariable("DirtyGlassPrint", DG_GotBuchelliPrint);
+		if (gGameProgress->GetGameVariable("DirtyGlassPrint") == DG_NoPrints) {
+			gGameProgress->SetGameVariable("DirtyGlassPrint", DG_GotBuchelliPrint);
 		} else {
-			gGameProgress.SetGameVariable("DirtyGlassPrint", DG_GotBothPrints);
+			gGameProgress->SetGameVariable("DirtyGlassPrint", DG_GotBothPrints);
 		}
 
 		// Gabriel says "I already have this print!".
-		gActionManager.ExecuteSheepAction("wait StartDialogue(\"1EK0259NS1\", 1)", [this](const Action *action) {
+		gActionManager->ExecuteSheepAction("wait StartDialogue(\"1EK0259NS1\", 1)", [this](const Action *action) {
 			Hide();
 		});
 		return;
@@ -801,39 +800,39 @@ void FingerprintScreen::OnCollectBuchelliDirtyGlass() {
 
 	// OK, now we have our work cut out for us: we have two dirty glasses, and we don't know whose is whose.
 	// We haven't picked any dirty glass prints yet...
-	if (gGameProgress.GetGameVariable("DirtyGlassPrint") == DG_NoPrints) {
+	if (gGameProgress->GetGameVariable("DirtyGlassPrint") == DG_NoPrints) {
 		// This could be either Wilkes' or Buchelli's print...
 		// Gabe says "hmm...who's print is this?"
-		gActionManager.ExecuteSheepAction("wait StartDialogue(\"1EK0259291\", 1)", [this](const Action *action) {
+		gActionManager->ExecuteSheepAction("wait StartDialogue(\"1EK0259291\", 1)", [this](const Action *action) {
 			// Weirdly, the noun for this choice in the NVC is "Dagger"...
-			gActionManager.ShowTopicBar("Dagger", false, [this](const Action *action) {
+			gActionManager->ShowTopicBar("Dagger", false, [this](const Action *innerAction) {
 				// If chose Buchelli...you were right!
 				// There are actually no points for this, but you will get points when you take Wilkes' print next.
-				if (StringUtil::EqualsIgnoreCase(action->verb, "T_BUCHELLI")) {
-					gGameProgress.SetGameVariable("DirtyGlassPrint", DG_GotBuchelliPrint);
+				if (innerAction->verb.equalsIgnoreCase("T_BUCHELLI")) {
+					gGameProgress->SetGameVariable("DirtyGlassPrint", DG_GotBuchelliPrint);
 					GrantInvItemFlagAndScore(mObjects["DIRTY_GLASS_BUCHELLI"].fingerprints[0]);
 				} else {
 					// You guessed wrong - you are a bad detective.
-					gGameProgress.SetGameVariable("DirtyGlassPrint", DG_GotBuchelliPrintLabeledWilkes);
-					gInventoryManager.AddInventoryItem("BUCHELLIS_FINGERPRINT_LABELED_WILKES");
+					gGameProgress->SetGameVariable("DirtyGlassPrint", DG_GotBuchelliPrintLabeledWilkes);
+					gInventoryManager->AddInventoryItem("BUCHELLIS_FINGERPRINT_LABELED_WILKES");
 				}
 
 				// Gabe says "right...ok", not entirely convinced.
-				gActionManager.ExecuteSheepAction("wait StartDialogue(\"1EK0259292\", 1)", [this](const Action *action) {
+				gActionManager->ExecuteSheepAction("wait StartDialogue(\"1EK0259292\", 1)", [this](const Action *) {
 					Hide();
 				});
 			});
 		});
-	} else if (gGameProgress.GetGameVariable("DirtyGlassPrint") == DG_GotWilkesPrint) {
+	} else if (gGameProgress->GetGameVariable("DirtyGlassPrint") == DG_GotWilkesPrint) {
 		// In this case, we already got Wilkes' print successfully from the other glass.
 		// So, we can deduce this print. But no points are granted in this case.
-		gGameProgress.SetGameVariable("DirtyGlassPrint", DG_GotBothPrints);
+		gGameProgress->SetGameVariable("DirtyGlassPrint", DG_GotBothPrints);
 		GrantInvItemFlagAndScore(mObjects["DIRTY_GLASS_BUCHELLI"].fingerprints[0]);
 		Hide();
-	} else if (gGameProgress.GetGameVariable("DirtyGlassPrint") == DG_GotWilkesPrintLabeledBuchelli) {
+	} else if (gGameProgress->GetGameVariable("DirtyGlassPrint") == DG_GotWilkesPrintLabeledBuchelli) {
 		// In this case, we incorrectly labeled Wilkes' print, so we think THIS is Wilkes' print. Whoops.
-		gGameProgress.SetGameVariable("DirtyGlassPrint", DG_GotBothPrints);
-		gInventoryManager.AddInventoryItem("BUCHELLIS_FINGERPRINT_LABELED_WILKES");
+		gGameProgress->SetGameVariable("DirtyGlassPrint", DG_GotBothPrints);
+		gInventoryManager->AddInventoryItem("BUCHELLIS_FINGERPRINT_LABELED_WILKES");
 		Hide();
 	}
 }

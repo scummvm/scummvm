@@ -28,12 +28,14 @@
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 
-#include <functional>
-#include <string>
-#include <vector>
+#include "gk3/Engine/Util/Function.h"
+#include "common/str.h"
+#include "common/array.h"
 
 #include "gk3/GK3/UI/DrivingScreen/DrivingScreen.h"
 #include "gk3/Engine/UI/UIImage.h"
+#include "gk3/Engine/Math/MathUtil.h"
+#include "math/vector2d.h"
 
 namespace GK3 {
 
@@ -47,19 +49,19 @@ public:
 	void SetBlinkEnabled(bool enabled) { mBlinkInterval = enabled ? 0.5f : 0.0f; }
 
 	// Pathing
-	void AddPathNode(const std::string &nodeName);
+	void AddPathNode(const Common::String &nodeName);
 	void ClearPath();
 	void SetLoopPath(bool loop) { mLoopPath = loop; }
-	void SkipToPathNode(const std::string &nodeName);
-	void SetPathCompleteCallback(std::function<void()> callback) { mPathCompleteCallback = callback; }
+	void SkipToPathNode(const Common::String &nodeName);
+	void SetPathCompleteCallback(Function<void()> callback) { mPathCompleteCallback = callback; }
 
 	// Following
 	void SetFollow(DrivingScreenBlip *other) { mFollowBlip = other; }
 
 	// Positioning
-	void SetMapScale(const Vector2 &mapScale);
-	void SetMapPosition(const std::string &nodeName);
-	void SetMapPosition(const Vector2 &position);
+	void SetMapScale(const Math::Vector2d &mapScale);
+	void SetMapPosition(const Common::String &nodeName);
+	void SetMapPosition(const Math::Vector2d &position);
 
 protected:
 	void OnUpdate(float deltaTime) override;
@@ -69,13 +71,13 @@ private:
 	UIImage *mImage = nullptr;
 
 	// The scale of the map. Needed to properly position blips if map is scaled up/down.
-	Vector2 mMapScale = Vector2::One;
+	Math::Vector2d mMapScale = MathUtil::Vector2One();
 
 	// Path data for the map screen. Used to follow paths between locations on the map.
 	const DrivingScreen::PathData &mPathData;
 
 	// The current path and our index along it.
-	std::vector<const DrivingScreen::PathData::Node *> mPath;
+	Common::Array<const DrivingScreen::PathData::Node *> mPath;
 	int mPathIndex = 0;
 
 	// Path nodes are connected by a "dotted line" of sub-positions.
@@ -91,13 +93,13 @@ private:
 	bool mLoopPath = false;
 
 	// Callback to fire when reached end of path.
-	std::function<void()> mPathCompleteCallback = nullptr;
+	Function<void()> mPathCompleteCallback = nullptr;
 
 	// If set, this blip should follow this other blip's movement.
 	DrivingScreenBlip *mFollowBlip = nullptr;
 
 	// Whoever is following us will use this point for their position.
-	Vector2 mFollowPoint;
+	Math::Vector2d mFollowPoint;
 
 	// For tracking whether the blip blinks. By default, no blinking.
 	float mBlinkInterval = 0.0f;

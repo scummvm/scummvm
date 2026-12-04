@@ -53,7 +53,7 @@ InventoryInspectScreen::InventoryInspectScreen() : Actor("InventoryInspectScreen
 	// Create extra LSR buttons, which are only used by the LSR inventory item.
 	{
 		for (int i = 0; i < 3; ++i) {
-			mLSRButtons[i] = UI::CreateWidgetActor<UIButton>("LsrStanza" + std::to_string(i), mCloseupImage);
+			mLSRButtons[i] = UI::CreateWidgetActor<UIButton>("LsrStanza" + Common::String::format("%d", i), mCloseupImage);
 			mLSRButtons[i]->SetEnabled(false);
 			mLSRButtons[i]->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 		}
@@ -63,10 +63,10 @@ InventoryInspectScreen::InventoryInspectScreen() : Actor("InventoryInspectScreen
 	// Do this AFTER creating closeup image, so the exit button renders above it.
 	{
 		UIButton *exitButton = UI::CreateWidgetActor<UIButton>("ExitButton", this);
-		exitButton->SetUpTexture(gAssetManager.LoadAsset<Texture>("EXITN.BMP"));
-		exitButton->SetDownTexture(gAssetManager.LoadAsset<Texture>("EXITD.BMP"));
-		exitButton->SetHoverTexture(gAssetManager.LoadAsset<Texture>("EXITHOV.BMP"));
-		exitButton->SetDisabledTexture(gAssetManager.LoadAsset<Texture>("EXITDIS.BMP"));
+		exitButton->SetUpTexture(gAssetManager->LoadAsset<Texture>("EXITN.BMP"));
+		exitButton->SetDownTexture(gAssetManager->LoadAsset<Texture>("EXITD.BMP"));
+		exitButton->SetHoverTexture(gAssetManager->LoadAsset<Texture>("EXITHOV.BMP"));
+		exitButton->SetDisabledTexture(gAssetManager->LoadAsset<Texture>("EXITDIS.BMP"));
 		exitButton->SetPressCallback([this](UIButton *button) {
 			Hide();
 		});
@@ -81,27 +81,27 @@ InventoryInspectScreen::InventoryInspectScreen() : Actor("InventoryInspectScreen
 	SetActive(false);
 }
 
-void InventoryInspectScreen::Show(const std::string &itemName) {
-	gLayerManager.PushLayer(&mLayer);
+void InventoryInspectScreen::Show(const Common::String &itemName) {
+	gLayerManager->PushLayer(&mLayer);
 
 	// Save item name.
 	mInspectItemName = itemName;
 
 	// Keep track of whether this is an item in our inventory or not.
-	mInspectingItemFromInventory = gInventoryManager.HasInventoryItem(itemName);
+	mInspectingItemFromInventory = gInventoryManager->HasInventoryItem(itemName);
 
 	// If we're viewing LSR, we have to do some special stuff.
 	if (IsLSR()) {
 		// Figure out which page we should view initially. This depends on what part you're on.
-		if (gGameProgress.GetFlag("Ophiuchus")) {
+		if (gGameProgress->GetFlag("Ophiuchus")) {
 			mLSRPage = 6;
-		} else if (gGameProgress.GetFlag("Libra")) {
+		} else if (gGameProgress->GetFlag("Libra")) {
 			mLSRPage = 5;
-		} else if (gGameProgress.GetFlag("Leo")) {
+		} else if (gGameProgress->GetFlag("Leo")) {
 			mLSRPage = 4;
-		} else if (gGameProgress.GetFlag("Taurus")) {
+		} else if (gGameProgress->GetFlag("Taurus")) {
 			mLSRPage = 3;
-		} else if (gGameProgress.GetFlag("Pisces")) {
+		} else if (gGameProgress->GetFlag("Pisces")) {
 			mLSRPage = 2;
 		} else {
 			mLSRPage = 1;
@@ -109,7 +109,7 @@ void InventoryInspectScreen::Show(const std::string &itemName) {
 		InitLSR();
 	} else {
 		// Set closeup image.
-		mCloseupImage->SetUpTexture(gInventoryManager.GetInventoryItemCloseupTexture(itemName));
+		mCloseupImage->SetUpTexture(gInventoryManager->GetInventoryItemCloseupTexture(itemName));
 
 		// Set press callback.
 		mCloseupImage->SetPressCallback([this](UIButton *button) {
@@ -131,11 +131,11 @@ void InventoryInspectScreen::Hide() {
 		return;
 	}
 	SetActive(false);
-	gLayerManager.PopLayer(&mLayer);
+	gLayerManager->PopLayer(&mLayer);
 }
 
 bool InventoryInspectScreen::IsShowing() const {
-	return gLayerManager.IsTopLayer(&mLayer);
+	return gLayerManager->IsTopLayer(&mLayer);
 }
 
 void InventoryInspectScreen::TurnLSRPageLeft() {
@@ -160,28 +160,28 @@ void InventoryInspectScreen::TurnLSRPageRight() {
 
 void InventoryInspectScreen::OnUpdate(float deltaTime) {
 	// Escape key is a shortcut to exit. But be sure this screen's on the top of all others and no action is playing.
-	if (gGK3UI.CanExitScreen(mLayer) && gInputManager.IsKeyLeadingEdge(SDL_SCANCODE_ESCAPE)) {
+	if (gGK3UI->CanExitScreen(mLayer) && gInputManager->IsKeyLeadingEdge(Common::KEYCODE_ESCAPE)) {
 		mExitButton->AnimatePress();
 	}
 }
 
-void InventoryInspectScreen::OnClicked(const std::string &noun) {
+void InventoryInspectScreen::OnClicked(const Common::String &noun) {
 	// In demo mode, the inventory inspect screen is "misused" to show some placards to the player explaining what the game is about.
 	// In this context, clicking each item just goes to the next one with the TURN_RIGHT action.
 	if (IsDemoIntro()) {
-		gActionManager.ExecuteAction(noun, "TURN_RIGHT");
+		gActionManager->ExecuteAction(noun, "TURN_RIGHT");
 		return;
 	}
 
 	// Show the action bar for this noun.
-	gActionManager.ShowActionBar(noun, true, [this, noun](const Action *action) {
+	gActionManager->ShowActionBar(noun, true, [this, noun](const Action *action) {
 		// Perform the action.
-		gActionManager.ExecuteAction(action, [this, noun](const Action *action) {
+		gActionManager->ExecuteAction(action, [this, noun](const Action *) {
 			// If we interacted with an item from our inventory, and it's not in our inventory after, hide this screen.
 			// In some rare cases (ex: eating a candy), the item no longer exists, so we should close this screen.
-			if (StringUtil::EqualsIgnoreCase(noun, mInspectItemName)) {
-				bool isInInventory = gLayerManager.IsLayerInStack("InventoryLayer");
-				if (isInInventory && mInspectingItemFromInventory && !gInventoryManager.HasInventoryItem(mInspectItemName)) {
+			if (noun.equalsIgnoreCase(mInspectItemName)) {
+				bool isInInventory = gLayerManager->IsLayerInStack("InventoryLayer");
+				if (isInInventory && mInspectingItemFromInventory && !gInventoryManager->HasInventoryItem(mInspectItemName)) {
 					Hide();
 				}
 			}
@@ -190,53 +190,53 @@ void InventoryInspectScreen::OnClicked(const std::string &noun) {
 
 	// A "PICKUP" action should appear after the "LOOK" action (or at the front if no "LOOK" action exists).
 	// This allows the player to make this the active inventory item, even from the closeup view.
-	ActionBar *actionBar = gActionManager.GetActionBar();
-	if (!actionBar->HasVerb("PICKUP") && gInventoryManager.HasInventoryItem(mInspectItemName)) {
+	ActionBar *actionBar = gActionManager->GetActionBar();
+	if (!actionBar->HasVerb("PICKUP") && gInventoryManager->HasInventoryItem(mInspectItemName)) {
 		actionBar->AddVerbAtIndex("PICKUP", actionBar->GetVerbIndex("LOOK") + 1, [this]() {
-			gInventoryManager.SetActiveInventoryItem(mInspectItemName);
+			gInventoryManager->SetActiveInventoryItem(mInspectItemName);
 		});
 	}
 
 	// Since we're showing the close-up, add INSPECT_UNDO to back out of the close-up. Also always at the front.
 	if (!actionBar->HasVerb("INSPECT_UNDO")) {
 		actionBar->AddVerbToFront("INSPECT_UNDO", []() {
-			gInventoryManager.InventoryUninspect();
+			gInventoryManager->InventoryUninspect();
 		});
 	}
 
 	// When the inspect screen is not showing from the inventory screen, we shouldn't show the SCANNER verb action.
-	if (!gLayerManager.IsLayerInStack("InventoryLayer")) {
+	if (!gLayerManager->IsLayerInStack("InventoryLayer")) {
 		actionBar->RemoveVerb("SCANNER");
 	}
 }
 
 bool InventoryInspectScreen::IsDemoIntro() const {
-	return GEngine::Instance()->IsDemoMode() && StringUtil::StartsWithIgnoreCase(mInspectItemName, "MS3I");
+	return GEngine::Instance()->IsDemoMode() && mInspectItemName.hasPrefixIgnoreCase("MS3I");
 }
 
 bool InventoryInspectScreen::IsLSR() const {
-	return StringUtil::EqualsIgnoreCase(mInspectItemName, "LSR");
+	return mInspectItemName.equalsIgnoreCase("LSR");
 }
 
 void InventoryInspectScreen::InitLSR() {
 	// Set main image based on current page of LSR.
-	mCloseupImage->SetUpTexture(gAssetManager.LoadAsset<Texture>("LSR_PG" + std::to_string(mLSRPage) + "_BASE.BMP"));
+	mCloseupImage->SetUpTexture(gAssetManager->LoadAsset<Texture>("LSR_PG" + Common::String::format("%d", mLSRPage) + "_BASE.BMP"));
 
 	// Closeup image doesn't have a press callback in this case. You have to click on the individual sections.
 	mCloseupImage->SetPressCallback(nullptr);
 
 	// Show appropriate buttons for each section.
 	if (mLSRPage == 1) {
-		bool finishedAquarius = gGameProgress.GetFlag("Aquarius");
-		bool finishedPisces = gGameProgress.GetFlag("Pisces");
+		bool finishedAquarius = gGameProgress->GetFlag("Aquarius");
+		bool finishedPisces = gGameProgress->GetFlag("Pisces");
 
 		// Because Aquarius is the first one, it's only got two states: finished or in-progress.
 		mLSRButtons[0]->SetEnabled(true);
 		mLSRButtons[0]->GetRectTransform()->SetAnchoredPosition(150.0f, 188.0f);
 		if (finishedAquarius) {
-			mLSRButtons[0]->SetUpTexture(gAssetManager.LoadAsset<Texture>("LSR_PG1_AQU_FIN.BMP"));
+			mLSRButtons[0]->SetUpTexture(gAssetManager->LoadAsset<Texture>("LSR_PG1_AQU_FIN.BMP"));
 		} else {
-			mLSRButtons[0]->SetUpTexture(gAssetManager.LoadAsset<Texture>("LSR_PG1_AQU_LIT.BMP"));
+			mLSRButtons[0]->SetUpTexture(gAssetManager->LoadAsset<Texture>("LSR_PG1_AQU_LIT.BMP"));
 		}
 		mLSRButtons[0]->SetPressCallback([this](UIButton *button) {
 			OnClicked("LSR_AQUARIUS");
@@ -251,10 +251,10 @@ void InventoryInspectScreen::InitLSR() {
 			mLSRButtons[1]->SetUpTexture(nullptr, Color32::Clear);
 		} else if (finishedAquarius && !finishedPisces) // In-Progress
 		{
-			mLSRButtons[1]->SetUpTexture(gAssetManager.LoadAsset<Texture>("LSR_PG1_PIS_LIT.BMP"));
+			mLSRButtons[1]->SetUpTexture(gAssetManager->LoadAsset<Texture>("LSR_PG1_PIS_LIT.BMP"));
 		} else // Finished
 		{
-			mLSRButtons[1]->SetUpTexture(gAssetManager.LoadAsset<Texture>("LSR_PG1_PIS_FIN.BMP"));
+			mLSRButtons[1]->SetUpTexture(gAssetManager->LoadAsset<Texture>("LSR_PG1_PIS_FIN.BMP"));
 		}
 		mLSRButtons[1]->SetPressCallback([this](UIButton *button) {
 			OnClicked("LSR_PISCES");
@@ -263,9 +263,9 @@ void InventoryInspectScreen::InitLSR() {
 		// Third button is unused (there's only two sections on this page).
 		mLSRButtons[2]->SetEnabled(false);
 	} else if (mLSRPage == 2) {
-		bool finishedPisces = gGameProgress.GetFlag("Pisces");
-		bool finishedAries = gGameProgress.GetFlag("Aries");
-		bool finishedTaurus = gGameProgress.GetFlag("Taurus");
+		bool finishedPisces = gGameProgress->GetFlag("Pisces");
+		bool finishedAries = gGameProgress->GetFlag("Aries");
+		bool finishedTaurus = gGameProgress->GetFlag("Taurus");
 
 		// Aries can be unstarted, in-progress, or finished.
 		mLSRButtons[0]->SetEnabled(true);
@@ -276,10 +276,10 @@ void InventoryInspectScreen::InitLSR() {
 			mLSRButtons[0]->SetUpTexture(nullptr, Color32::Clear);
 		} else if (finishedPisces && !finishedAries) // In-Progress
 		{
-			mLSRButtons[0]->SetUpTexture(gAssetManager.LoadAsset<Texture>("LSR_PG2_ARI_LIT.BMP"));
+			mLSRButtons[0]->SetUpTexture(gAssetManager->LoadAsset<Texture>("LSR_PG2_ARI_LIT.BMP"));
 		} else // Finished
 		{
-			mLSRButtons[0]->SetUpTexture(gAssetManager.LoadAsset<Texture>("LSR_PG2_ARI_FIN.BMP"));
+			mLSRButtons[0]->SetUpTexture(gAssetManager->LoadAsset<Texture>("LSR_PG2_ARI_FIN.BMP"));
 		}
 		mLSRButtons[0]->SetPressCallback([this](UIButton *button) {
 			OnClicked("LSR_ARIES");
@@ -294,10 +294,10 @@ void InventoryInspectScreen::InitLSR() {
 			mLSRButtons[1]->SetUpTexture(nullptr, Color32::Clear);
 		} else if (finishedAries && !finishedTaurus) // In-Progress
 		{
-			mLSRButtons[1]->SetUpTexture(gAssetManager.LoadAsset<Texture>("LSR_PG2_TAU_LIT.BMP"));
+			mLSRButtons[1]->SetUpTexture(gAssetManager->LoadAsset<Texture>("LSR_PG2_TAU_LIT.BMP"));
 		} else // Finished
 		{
-			mLSRButtons[1]->SetUpTexture(gAssetManager.LoadAsset<Texture>("LSR_PG2_TAU_FIN.BMP"));
+			mLSRButtons[1]->SetUpTexture(gAssetManager->LoadAsset<Texture>("LSR_PG2_TAU_FIN.BMP"));
 		}
 		mLSRButtons[1]->SetPressCallback([this](UIButton *button) {
 			OnClicked("LSR_TAURUS");
@@ -306,10 +306,10 @@ void InventoryInspectScreen::InitLSR() {
 		// Third button is unused (there's only two sections on this page).
 		mLSRButtons[2]->SetEnabled(false);
 	} else if (mLSRPage == 3) {
-		bool finishedTaurus = gGameProgress.GetFlag("Taurus");
-		bool finishedGemini = gGameProgress.GetFlag("Gemini");
-		bool finishedCancer = gGameProgress.GetFlag("Cancer");
-		bool finishedLeo = gGameProgress.GetFlag("Leo");
+		bool finishedTaurus = gGameProgress->GetFlag("Taurus");
+		bool finishedGemini = gGameProgress->GetFlag("Gemini");
+		bool finishedCancer = gGameProgress->GetFlag("Cancer");
+		bool finishedLeo = gGameProgress->GetFlag("Leo");
 
 		// Gemini can be unstarted, in-progress, or finished.
 		mLSRButtons[0]->SetEnabled(true);
@@ -320,10 +320,10 @@ void InventoryInspectScreen::InitLSR() {
 			mLSRButtons[0]->SetUpTexture(nullptr, Color32::Clear);
 		} else if (finishedTaurus && !finishedGemini) // In-Progress
 		{
-			mLSRButtons[0]->SetUpTexture(gAssetManager.LoadAsset<Texture>("LSR_PG3_GEM_LIT.BMP"));
+			mLSRButtons[0]->SetUpTexture(gAssetManager->LoadAsset<Texture>("LSR_PG3_GEM_LIT.BMP"));
 		} else // Finished
 		{
-			mLSRButtons[0]->SetUpTexture(gAssetManager.LoadAsset<Texture>("LSR_PG3_GEM_FIN.BMP"));
+			mLSRButtons[0]->SetUpTexture(gAssetManager->LoadAsset<Texture>("LSR_PG3_GEM_FIN.BMP"));
 		}
 		mLSRButtons[0]->SetPressCallback([this](UIButton *button) {
 			OnClicked("LSR_GEMINI");
@@ -339,10 +339,10 @@ void InventoryInspectScreen::InitLSR() {
 			mLSRButtons[1]->SetUpTexture(nullptr, Color32::Clear);
 		} else if ((finishedTaurus && !finishedGemini) || (finishedGemini && !finishedCancer)) // In-Progress
 		{
-			mLSRButtons[1]->SetUpTexture(gAssetManager.LoadAsset<Texture>("LSR_PG3_CAN_LIT.BMP"));
+			mLSRButtons[1]->SetUpTexture(gAssetManager->LoadAsset<Texture>("LSR_PG3_CAN_LIT.BMP"));
 		} else // Finished
 		{
-			mLSRButtons[1]->SetUpTexture(gAssetManager.LoadAsset<Texture>("LSR_PG3_CAN_FIN.BMP"));
+			mLSRButtons[1]->SetUpTexture(gAssetManager->LoadAsset<Texture>("LSR_PG3_CAN_FIN.BMP"));
 		}
 		mLSRButtons[1]->SetPressCallback([this](UIButton *button) {
 			OnClicked("LSR_CANCER");
@@ -357,18 +357,18 @@ void InventoryInspectScreen::InitLSR() {
 			mLSRButtons[2]->SetUpTexture(nullptr, Color32::Clear);
 		} else if (finishedCancer && !finishedLeo) // In-Progress
 		{
-			mLSRButtons[2]->SetUpTexture(gAssetManager.LoadAsset<Texture>("LSR_PG3_LEO_LIT.BMP"));
+			mLSRButtons[2]->SetUpTexture(gAssetManager->LoadAsset<Texture>("LSR_PG3_LEO_LIT.BMP"));
 		} else // Finished
 		{
-			mLSRButtons[2]->SetUpTexture(gAssetManager.LoadAsset<Texture>("LSR_PG3_LEO_FIN.BMP"));
+			mLSRButtons[2]->SetUpTexture(gAssetManager->LoadAsset<Texture>("LSR_PG3_LEO_FIN.BMP"));
 		}
 		mLSRButtons[2]->SetPressCallback([this](UIButton *button) {
 			OnClicked("LSR_LEO");
 		});
 	} else if (mLSRPage == 4) {
-		bool finishedLeo = gGameProgress.GetFlag("Leo");
-		bool finishedVirgo = gGameProgress.GetFlag("Virgo");
-		bool finishedLibra = gGameProgress.GetFlag("Libra");
+		bool finishedLeo = gGameProgress->GetFlag("Leo");
+		bool finishedVirgo = gGameProgress->GetFlag("Virgo");
+		bool finishedLibra = gGameProgress->GetFlag("Libra");
 
 		// Virgo can be unstarted, in-progress, or finished.
 		mLSRButtons[0]->SetEnabled(true);
@@ -379,10 +379,10 @@ void InventoryInspectScreen::InitLSR() {
 			mLSRButtons[0]->SetUpTexture(nullptr, Color32::Clear);
 		} else if (finishedLeo && !finishedVirgo) // In-Progress
 		{
-			mLSRButtons[0]->SetUpTexture(gAssetManager.LoadAsset<Texture>("LSR_PG4_VIR_LIT.BMP"));
+			mLSRButtons[0]->SetUpTexture(gAssetManager->LoadAsset<Texture>("LSR_PG4_VIR_LIT.BMP"));
 		} else // Finished
 		{
-			mLSRButtons[0]->SetUpTexture(gAssetManager.LoadAsset<Texture>("LSR_PG4_VIR_FIN.BMP"));
+			mLSRButtons[0]->SetUpTexture(gAssetManager->LoadAsset<Texture>("LSR_PG4_VIR_FIN.BMP"));
 		}
 		mLSRButtons[0]->SetPressCallback([this](UIButton *button) {
 			OnClicked("LSR_VIRGO");
@@ -397,10 +397,10 @@ void InventoryInspectScreen::InitLSR() {
 			mLSRButtons[1]->SetUpTexture(nullptr, Color32::Clear);
 		} else if (finishedVirgo && !finishedLibra) // In-Progress
 		{
-			mLSRButtons[1]->SetUpTexture(gAssetManager.LoadAsset<Texture>("LSR_PG4_LIB_LIT.BMP"));
+			mLSRButtons[1]->SetUpTexture(gAssetManager->LoadAsset<Texture>("LSR_PG4_LIB_LIT.BMP"));
 		} else // Finished
 		{
-			mLSRButtons[1]->SetUpTexture(gAssetManager.LoadAsset<Texture>("LSR_PG4_LIB_FIN.BMP"));
+			mLSRButtons[1]->SetUpTexture(gAssetManager->LoadAsset<Texture>("LSR_PG4_LIB_FIN.BMP"));
 		}
 		mLSRButtons[1]->SetPressCallback([this](UIButton *button) {
 			OnClicked("LSR_LIBRA");
@@ -409,9 +409,9 @@ void InventoryInspectScreen::InitLSR() {
 		// Third button is unused (there's only two sections on this page).
 		mLSRButtons[2]->SetEnabled(false);
 	} else if (mLSRPage == 5) {
-		bool finishedLibra = gGameProgress.GetFlag("Libra");
-		bool finishedScorpio = gGameProgress.GetFlag("Scorpio");
-		bool finishedOphiuchus = gGameProgress.GetFlag("Ophiuchus");
+		bool finishedLibra = gGameProgress->GetFlag("Libra");
+		bool finishedScorpio = gGameProgress->GetFlag("Scorpio");
+		bool finishedOphiuchus = gGameProgress->GetFlag("Ophiuchus");
 
 		// Scorpio can be unstarted, in-progress, or finished.
 		mLSRButtons[0]->SetEnabled(true);
@@ -422,10 +422,10 @@ void InventoryInspectScreen::InitLSR() {
 			mLSRButtons[0]->SetUpTexture(nullptr, Color32::Clear);
 		} else if (finishedLibra && !finishedScorpio) // In-Progress
 		{
-			mLSRButtons[0]->SetUpTexture(gAssetManager.LoadAsset<Texture>("LSR_PG5_SCO_LIT.BMP"));
+			mLSRButtons[0]->SetUpTexture(gAssetManager->LoadAsset<Texture>("LSR_PG5_SCO_LIT.BMP"));
 		} else // Finished
 		{
-			mLSRButtons[0]->SetUpTexture(gAssetManager.LoadAsset<Texture>("LSR_PG5_SCO_FIN.BMP"));
+			mLSRButtons[0]->SetUpTexture(gAssetManager->LoadAsset<Texture>("LSR_PG5_SCO_FIN.BMP"));
 		}
 		mLSRButtons[0]->SetPressCallback([this](UIButton *button) {
 			OnClicked("LSR_SCORPIO");
@@ -440,10 +440,10 @@ void InventoryInspectScreen::InitLSR() {
 			mLSRButtons[1]->SetUpTexture(nullptr, Color32::Clear);
 		} else if (finishedScorpio && !finishedOphiuchus) // In-Progress
 		{
-			mLSRButtons[1]->SetUpTexture(gAssetManager.LoadAsset<Texture>("LSR_PG5_OPH_LIT.BMP"));
+			mLSRButtons[1]->SetUpTexture(gAssetManager->LoadAsset<Texture>("LSR_PG5_OPH_LIT.BMP"));
 		} else // Finished
 		{
-			mLSRButtons[1]->SetUpTexture(gAssetManager.LoadAsset<Texture>("LSR_PG5_OPH_FIN.BMP"));
+			mLSRButtons[1]->SetUpTexture(gAssetManager->LoadAsset<Texture>("LSR_PG5_OPH_FIN.BMP"));
 		}
 		mLSRButtons[1]->SetPressCallback([this](UIButton *button) {
 			OnClicked("LSR_OPHIUCHUS");
@@ -452,9 +452,9 @@ void InventoryInspectScreen::InitLSR() {
 		// Third button is unused (there's only two sections on this page).
 		mLSRButtons[2]->SetEnabled(false);
 	} else if (mLSRPage == 6) {
-		bool finishedOphiuchus = gGameProgress.GetFlag("Ophiuchus");
-		bool finishedSagittarius = gGameProgress.GetFlag("Sagittarius");
-		bool finishedCapricorn = gGameProgress.GetFlag("Capricorn");
+		bool finishedOphiuchus = gGameProgress->GetFlag("Ophiuchus");
+		bool finishedSagittarius = gGameProgress->GetFlag("Sagittarius");
+		bool finishedCapricorn = gGameProgress->GetFlag("Capricorn");
 
 		// Sagittarius can be unstarted, in-progress, or finished.
 		mLSRButtons[0]->SetEnabled(true);
@@ -465,10 +465,10 @@ void InventoryInspectScreen::InitLSR() {
 			mLSRButtons[0]->SetUpTexture(nullptr, Color32::Clear);
 		} else if (finishedOphiuchus && !finishedSagittarius) // In-Progress
 		{
-			mLSRButtons[0]->SetUpTexture(gAssetManager.LoadAsset<Texture>("LSR_PG6_SAG_LIT.BMP"));
+			mLSRButtons[0]->SetUpTexture(gAssetManager->LoadAsset<Texture>("LSR_PG6_SAG_LIT.BMP"));
 		} else // Finished
 		{
-			mLSRButtons[0]->SetUpTexture(gAssetManager.LoadAsset<Texture>("LSR_PG6_SAG_FIN.BMP"));
+			mLSRButtons[0]->SetUpTexture(gAssetManager->LoadAsset<Texture>("LSR_PG6_SAG_FIN.BMP"));
 		}
 		mLSRButtons[0]->SetPressCallback([this](UIButton *button) {
 			OnClicked("LSR_SAGITTARIUS");
@@ -483,10 +483,10 @@ void InventoryInspectScreen::InitLSR() {
 			mLSRButtons[1]->SetUpTexture(nullptr, Color32::Clear);
 		} else if (finishedSagittarius && !finishedCapricorn) // In-Progress
 		{
-			mLSRButtons[1]->SetUpTexture(gAssetManager.LoadAsset<Texture>("LSR_PG6_CAP_LIT.BMP"));
+			mLSRButtons[1]->SetUpTexture(gAssetManager->LoadAsset<Texture>("LSR_PG6_CAP_LIT.BMP"));
 		} else // Finished
 		{
-			mLSRButtons[1]->SetUpTexture(gAssetManager.LoadAsset<Texture>("LSR_PG6_CAP_FIN.BMP"));
+			mLSRButtons[1]->SetUpTexture(gAssetManager->LoadAsset<Texture>("LSR_PG6_CAP_FIN.BMP"));
 		}
 		mLSRButtons[1]->SetPressCallback([this](UIButton *button) {
 			OnClicked("LSR_CAPRICORN");

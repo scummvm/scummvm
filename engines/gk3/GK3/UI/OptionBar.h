@@ -31,8 +31,8 @@
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 
-#include <string>
-#include <unordered_map>
+#include "common/str.h"
+#include "common/hashmap.h"
 
 #include "gk3/Engine/IO/Ini/IniReader.h"
 
@@ -40,7 +40,6 @@ namespace GK3 {
 
 class RectTransform;
 class UIButton;
-class UIDropdown;
 class UILabel;
 class UISlider;
 class UIToggle;
@@ -108,7 +107,6 @@ private:
 
 	// Graphics Options section.
 	Actor *mGraphicOptionsSection = nullptr;
-	UIDropdown *mResolutionDropdown = nullptr;
 
 	// Advanced Graphics Options section.
 	Actor *mAdvancedGraphicOptionsSection = nullptr;
@@ -121,18 +119,19 @@ private:
 	UIToggle *mCaptionsToggle = nullptr;
 
 	// A "more options" button, which exposes additional options that weren't in the original game.
+	// Null when developer tools aren't available.
 	UIButton *mMoreOptionsButton = nullptr;
 
 	void KeepOnScreen();
 
-	void CreateMainSection(std::unordered_map<std::string, IniKeyValue> &config);
-	void CreateCamerasSection(std::unordered_map<std::string, IniKeyValue> &config);
-	void CreateOptionsSection(std::unordered_map<std::string, IniKeyValue> &config);
-	void CreateAdvancedOptionsSection(std::unordered_map<std::string, IniKeyValue> &config);
-	void CreateSoundOptionsSection(std::unordered_map<std::string, IniKeyValue> &config);
-	void CreateGraphicOptionsSection(std::unordered_map<std::string, IniKeyValue> &config);
-	void CreateAdvancedGraphicOptionsSection(std::unordered_map<std::string, IniKeyValue> &config);
-	void CreateGameOptionsSection(std::unordered_map<std::string, IniKeyValue> &config);
+	void CreateMainSection(Common::HashMap<Common::String, IniKeyValue> &config);
+	void CreateCamerasSection(Common::HashMap<Common::String, IniKeyValue> &config);
+	void CreateOptionsSection(Common::HashMap<Common::String, IniKeyValue> &config);
+	void CreateAdvancedOptionsSection(Common::HashMap<Common::String, IniKeyValue> &config);
+	void CreateSoundOptionsSection(Common::HashMap<Common::String, IniKeyValue> &config);
+	void CreateGraphicOptionsSection(Common::HashMap<Common::String, IniKeyValue> &config);
+	void CreateAdvancedGraphicOptionsSection(Common::HashMap<Common::String, IniKeyValue> &config);
+	void CreateGameOptionsSection(Common::HashMap<Common::String, IniKeyValue> &config);
 
 	void OnRadioButtonPressed();
 

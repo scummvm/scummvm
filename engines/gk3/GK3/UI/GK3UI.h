@@ -28,8 +28,8 @@
 #ifndef GK3_GK3_UI_GK3UI_H
 #define GK3_GK3_UI_GK3UI_H
 
-#include <functional>
-#include <string>
+#include "gk3/Engine/Util/Function.h"
+#include "common/str.h"
 
 #include "gk3/Engine/Video/VideoPlayer.h"
 
@@ -57,10 +57,13 @@ class VideoPlayer;
 
 class GK3UI {
 public:
+	// Forgets all screens (call after all actors have been deleted).
+	void Reset();
+
 	void ShowTitleScreen();
 	void HideTitleScreen();
 
-	void ShowTimeblockScreen(const Timeblock &timeblock, float timer, bool loadingSave, const std::function<void()> &callback);
+	void ShowTimeblockScreen(const Timeblock &timeblock, float timer, bool loadingSave, const Function<void()> &callback);
 	void ShowDeathScreen();
 	void ShowFinishedScreen();
 
@@ -76,24 +79,24 @@ public:
 	void ShowPauseScreen();
 	void ShowHelpScreen();
 	void ShowQuitPopup();
-	void ShowConfirmPopup(const std::string &message, const std::function<void(bool)> &callback);
+	void ShowConfirmPopup(const Common::String &message, const Function<void(bool)> &callback);
 
 	void ShowSceneTransitioner();
 	void HideSceneTransitioner();
 
-	void AddCaption(const std::string &caption, const std::string &speaker = "NOTLISTED");
+	void AddCaption(const Common::String &caption, const Common::String &speaker = "NOTLISTED");
 	void FinishCaption(float delay = 1.0f);
 	void HideAllCaptions();
 
 	void ShowDrivingScreen(int followState = 0);
 	bool FollowingOnDrivingScreen();
 	bool IsOnDrivingScreen();
-	void FlashDrivingScreenLocation(const std::string &locationCode);
+	void FlashDrivingScreenLocation(const Common::String &locationCode);
 
 	Sidney *GetSidney();
 	void ShowSidney();
 
-	void ShowFingerprintInterface(const std::string &nounName);
+	void ShowFingerprintInterface(const Common::String &nounName);
 	void ShowBinocsOverlay();
 
 	void ShowGPSOverlay();
@@ -101,7 +104,10 @@ public:
 
 	VideoPlayer *GetVideoPlayer();
 
-	bool IsAnyKeyPressedOutsideTextInputAndConsole();
+	// Unlike GetVideoPlayer, never creates the player.
+	VideoPlayer *GetExistingVideoPlayer() const { return mVideoPlayer; }
+
+	bool IsAnyKeyPressedOutsideTextInput();
 	bool CanExitScreen(const Layer &layer);
 
 	bool IsOnExitableScreen() const;
@@ -138,7 +144,7 @@ private:
 	VideoPlayer *mVideoPlayer = nullptr;
 };
 
-extern GK3UI gGK3UI;
+extern GK3UI *gGK3UI;
 
 } // namespace GK3
 

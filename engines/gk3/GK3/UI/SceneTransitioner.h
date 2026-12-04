@@ -32,17 +32,12 @@
 
 namespace GK3 {
 
-class UIImage;
-
 class SceneTransitioner : public Actor {
 public:
 	SceneTransitioner();
 
 	void Show();
 	void Hide();
-
-private:
-	UIImage *mOverlay = nullptr;
 };
 
 } // namespace GK3

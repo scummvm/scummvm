@@ -45,31 +45,37 @@ namespace {
 // Each timeblock screen has an image-based animation that shows the name of the current timeblock (e.g. Day 1, 10AM).
 // Unfortunately, the positioning of that text is NOT consistent for each timeblock. Feels sloppy, but what can you do.
 // So, I'm going to hardcode the offsets for each timeblock for now.
-std::pair<Timeblock, Vector2> timeblockTextPositions[] = {
-	{Timeblock(1, 10), Vector2(14.0f, 64.0f)},
-	{Timeblock(1, 12), Vector2(14.0f, 63.0f)},
-	{Timeblock(1, 14), Vector2(8.0f, 63.0f)},
-	{Timeblock(1, 16), Vector2(14.0f, 63.0f)},
-	{Timeblock(1, 18), Vector2(14.0f, 64.0f)},
-	{Timeblock(2, 2), Vector2(14.0f, 64.0f)},
-	{Timeblock(2, 7), Vector2(14.0f, 64.0f)},
-	{Timeblock(2, 10), Vector2(14.0f, 65.0f)},
-	{Timeblock(2, 12), Vector2(14.0f, 64.0f)},
-	{Timeblock(2, 14), Vector2(14.0f, 63.0f)},
-	{Timeblock(2, 17), Vector2(14.0f, 64.0f)},
-	{Timeblock(3, 7), Vector2(14.0f, 64.0f)},
-	{Timeblock(3, 10), Vector2(14.0f, 63.0f)},
-	{Timeblock(3, 12), Vector2(13.0f, 64.0f)},
-	{Timeblock(3, 15), Vector2(14.0f, 64.0f)},
-	{Timeblock(3, 18), Vector2(14.0f, 64.0f)},
-	{Timeblock(3, 21), Vector2(14.0f, 64.0f)}};
+struct TimeblockTextPosition {
+	int day;
+	int hour;
+	float x;
+	float y;
+};
+const TimeblockTextPosition timeblockTextPositions[] = {
+	{1, 10, 14.0f, 64.0f},
+	{1, 12, 14.0f, 63.0f},
+	{1, 14, 8.0f, 63.0f},
+	{1, 16, 14.0f, 63.0f},
+	{1, 18, 14.0f, 64.0f},
+	{2, 2, 14.0f, 64.0f},
+	{2, 7, 14.0f, 64.0f},
+	{2, 10, 14.0f, 65.0f},
+	{2, 12, 14.0f, 64.0f},
+	{2, 14, 14.0f, 63.0f},
+	{2, 17, 14.0f, 64.0f},
+	{3, 7, 14.0f, 64.0f},
+	{3, 10, 14.0f, 63.0f},
+	{3, 12, 13.0f, 64.0f},
+	{3, 15, 14.0f, 64.0f},
+	{3, 18, 14.0f, 64.0f},
+	{3, 21, 14.0f, 64.0f}};
 
-UIButton *CreateButton(Actor *parent, const std::string &buttonId) {
+UIButton *CreateButton(Actor *parent, const Common::String &buttonId) {
 	UIButton *button = UI::CreateWidgetActor<UIButton>(buttonId, parent);
-	button->SetUpTexture(gAssetManager.LoadAsset<Texture>(buttonId + "_U.BMP"));
-	button->SetDownTexture(gAssetManager.LoadAsset<Texture>(buttonId + "_D.BMP"));
-	button->SetHoverTexture(gAssetManager.LoadAsset<Texture>(buttonId + "_H.BMP"));
-	button->SetDisabledTexture(gAssetManager.LoadAsset<Texture>(buttonId + "_X.BMP"));
+	button->SetUpTexture(gAssetManager->LoadAsset<Texture>(buttonId + "_U.BMP"));
+	button->SetDownTexture(gAssetManager->LoadAsset<Texture>(buttonId + "_D.BMP"));
+	button->SetHoverTexture(gAssetManager->LoadAsset<Texture>(buttonId + "_H.BMP"));
+	button->SetDisabledTexture(gAssetManager->LoadAsset<Texture>(buttonId + "_X.BMP"));
 	return button;
 }
 } // namespace
@@ -102,32 +108,33 @@ TimeblockScreen::TimeblockScreen() : Actor("TimeblockScreen", TransformType::Rec
 	mSaveButton->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 	mSaveButton->GetRectTransform()->SetAnchoredPosition(180.0f, 16.0f);
 	mSaveButton->SetPressCallback([](UIButton *button) {
-		gGK3UI.ShowSaveScreen();
+		gGK3UI->ShowSaveScreen();
 	});
 }
 
-void TimeblockScreen::Show(const Timeblock &timeblock, float timer, bool loadingSave, const std::function<void()> &callback) {
+void TimeblockScreen::Show(const Timeblock &timeblock, float timer, bool loadingSave, const Function<void()> &callback) {
 	mScreenTimer = timer;
 	mCallback = callback;
 
 	// Show the screen.
-	gLayerManager.PushLayer(&mLayer);
+	gLayerManager->PushLayer(&mLayer);
 	SetActive(true);
+	gInputManager->SetKeymapContext(KeymapContext::Timeblock);
 
 	// Load background image for this timeblock.
-	std::string timeblockString = timeblock.ToString();
-	mBackgroundImage->SetTexture(gAssetManager.LoadAsset<Texture>("TBT" + timeblockString + ".BMP"), true);
+	Common::String timeblockString = timeblock.ToString();
+	mBackgroundImage->SetTexture(gAssetManager->LoadAsset<Texture>("TBT" + timeblockString + ".BMP"), true);
 
 	// Position the text image. This is unfortunately not consistent for every timeblock!
 	mTextImage->GetRectTransform()->SetAnchoredPosition(0.0f, 0.0f);
-	for (auto &pair : timeblockTextPositions) {
-		if (pair.first == timeblock) {
-			mTextImage->GetRectTransform()->SetAnchoredPosition(pair.second);
+	for (const TimeblockTextPosition &position : timeblockTextPositions) {
+		if (Timeblock(position.day, position.hour) == timeblock) {
+			mTextImage->GetRectTransform()->SetAnchoredPosition(Math::Vector2d(position.x, position.y));
 		}
 	}
 
 	// Load sequence containing animation.
-	mAnimSequence = gAssetManager.LoadAsset<Sequence>("D" + timeblockString, AssetScope::Scene);
+	mAnimSequence = gAssetManager->LoadAsset<Sequence>("D" + timeblockString, AssetScope::Scene);
 	mTextImage->SetEnabled(mAnimSequence != nullptr);
 	mAnimTimer = 0.0f;
 
@@ -145,7 +152,7 @@ void TimeblockScreen::Show(const Timeblock &timeblock, float timer, bool loading
 
 	// Play "tick tock" sound effect (when not loading a save).
 	if (!loadingSave) {
-		gAudioManager.PlaySFX(gAssetManager.LoadAsset<Audio>("CLOCKTIMEBLOCK.WAV"));
+		gAudioManager->PlaySFX(gAssetManager->LoadAsset<Audio>("CLOCKTIMEBLOCK.WAV"));
 	}
 
 	// Hide buttons if this screen is on a timer.
@@ -153,7 +160,7 @@ void TimeblockScreen::Show(const Timeblock &timeblock, float timer, bool loading
 	mSaveButton->SetEnabled(mScreenTimer <= 0.0f);
 
 	// Fade out any soundtrack from the previous scene as well.
-	Scene *scene = gSceneManager.GetScene();
+	Scene *scene = gSceneManager->GetScene();
 	if (scene != nullptr) {
 		SoundtrackPlayer *stp = scene->GetSoundtrackPlayer();
 		if (stp != nullptr) {
@@ -169,30 +176,31 @@ void TimeblockScreen::Hide() {
 	if (!IsActive()) {
 		return;
 	}
-	gLayerManager.PopLayer(&mLayer);
+	gLayerManager->PopLayer(&mLayer);
 	SetActive(false);
+	gInputManager->SetKeymapContext(KeymapContext::Game);
 
 	// If leaving this screen to the MAP location, make sure the driving screen is showing!
 	// Important when timeblock change occurs when entering map.
-	if (StringUtil::EqualsIgnoreCase(gLocationManager.GetLocation(), "MAP")) {
-		gGK3UI.ShowDrivingScreen();
+	if (gLocationManager->GetLocation().equalsIgnoreCase("MAP")) {
+		gGK3UI->ShowDrivingScreen();
 	}
 }
 
 void TimeblockScreen::OnUpdate(float deltaTime) {
 	// Other screens (like save/load screen) can appear above this one.
 	// Don't update this screen unless there's no screen above us.
-	if (!gLayerManager.IsTopLayer(&mLayer)) {
+	if (!gLayerManager->IsTopLayer(&mLayer)) {
 		return;
 	}
 
 	// Shortcut key for pressing continue button.
-	if (mContinueButton->IsEnabled() && (mWaitForNoInput.IsKeyLeadingEdge(SDL_SCANCODE_C) || mWaitForNoInput.IsKeyLeadingEdge(SDL_SCANCODE_ESCAPE))) {
+	if (mContinueButton->IsEnabled() && (mWaitForNoInput.IsKeyLeadingEdge(Common::KEYCODE_c) || mWaitForNoInput.IsKeyLeadingEdge(Common::KEYCODE_ESCAPE))) {
 		mContinueButton->AnimatePress();
 	}
 
 	// Pressing "s" is a shortcut for the save button.
-	if (mSaveButton->IsEnabled() && mWaitForNoInput.IsKeyLeadingEdge(SDL_SCANCODE_S)) {
+	if (mSaveButton->IsEnabled() && mWaitForNoInput.IsKeyLeadingEdge(Common::KEYCODE_s)) {
 		mSaveButton->AnimatePress();
 	}
 
@@ -200,7 +208,7 @@ void TimeblockScreen::OnUpdate(float deltaTime) {
 	if (mAnimSequence != nullptr) {
 		mAnimTimer += mAnimSequence->GetFramesPerSecond() * deltaTime;
 
-		int frameIndex = Math::Clamp(static_cast<int>(mAnimTimer), 0, mAnimSequence->GetTextureCount() - 1);
+		int frameIndex = CLIP(static_cast<int>(mAnimTimer), 0, mAnimSequence->GetTextureCount() - 1);
 		mTextImage->SetTexture(mAnimSequence->GetTexture(frameIndex), true);
 	}
 

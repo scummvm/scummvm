@@ -25,7 +25,8 @@
 
 #include "gk3/GK3/UI/DrivingScreen/DrivingScreen.h"
 
-#include <cassert>
+#include "common/memstream.h"
+#include "common/tokenizer.h"
 
 #include "gk3/GK3/Actions/ActionManager.h"
 #include "gk3/Engine/Assets/AssetManager.h"
@@ -34,9 +35,9 @@
 #include "gk3/GK3/GameProgress.h"
 #include "gk3/GK3/GKPrefs.h"
 #include "gk3/Engine/IO/Ini/IniReader.h"
+#include "gk3/Engine/IO/StreamUtil.h"
 #include "gk3/GK3/LocationManager.h"
 #include "gk3/GK3/Audio/SoundtrackPlayer.h"
-#include "StringTokenizer.h"
 #include "gk3/Engine/Assets/TextAsset.h"
 #include "gk3/Engine/Rendering/Texture.h"
 #include "gk3/Engine/UI/UIButton.h"
@@ -44,6 +45,7 @@
 #include "gk3/Engine/UI/UIImage.h"
 #include "gk3/Engine/UI/UIUtil.h"
 #include "gk3/Engine/Rendering/Window.h"
+#include "gk3/Engine/Math/MathUtil.h"
 
 namespace GK3 {
 
@@ -55,34 +57,34 @@ DrivingScreen::DrivingScreen() : Actor("DrivingScreen", TransformType::RectTrans
 	/*
 	//TODO: This puts a blurry image behind the main map image for higher resolutions with black bars. Good or bad?
 	UIImage* blurryBG = UI::CreateWidgetActor<UIImage>("MapBlurry", this);
-	blurryBG->SetTexture(gAssetManager.LoadAsset<Texture>("DM_BASE.BMP"));
+	blurryBG->SetTexture(gAssetManager->LoadAsset<Texture>("DM_BASE.BMP"));
 	blurryBG->GetRectTransform()->SetAnchor(AnchorPreset::CenterStretch);
 	blurryBG->SetColor(Color32(255, 255, 255, 50));
 	*/
 
 	// Add map background image.
-	mMapTexture = gAssetManager.LoadAsset<Texture>("DM_BASE.BMP");
+	mMapTexture = gAssetManager->LoadAsset<Texture>("DM_BASE.BMP");
 	mMapImage = UI::CreateWidgetActor<UIImage>("Map", this);
 	mMapImage->SetTexture(mMapTexture, true);
 	mMapActor = mMapImage->GetOwner();
 
 	// Add location buttons.
-	AddLocation("VGR", "ARM", Vector2(458.0f, -225.0f)); // Devil's Armchair
-	AddLocation("BEC", "BEC", Vector2(94.0f, -400.0f));  // Southwest Arm of Hexagram
-	AddLocation("PL3", "BMB", Vector2(499.0f, -137.0f)); // Orange Rock
-	AddLocation("PL2", "CSD", Vector2(396.0f, -187.0f)); // Coumme Sourde
-	AddLocation("PL6", "CSE", Vector2(520.0f, -4.0f));   // Chateau de Serres
-	AddLocation("PL4", "LER", Vector2(387.0f, -258.0f)); // L'Ermitage
-	AddLocation("LHE", "LHE", Vector2(454.0f, -65.0f));  // Larry's House
-	AddLocation("PL1", "LHM", Vector2(442.0f, -155.0f)); // L'Homme Mort
-	AddLocation("MCB", "MCB", Vector2(555.0f, -72.0f));  // Northeast Arm of Hexagram
-	AddLocation("PLO", "PLO", Vector2(447.0f, -91.0f));  // Chateau de Blanchfort
-	AddLocation("POU", "POU", Vector2(578.0f, -22.0f));  // Poussin's Tomb
-	AddLocation("RL1", "RL1", Vector2(487.0f, -174.0f)); // Ren Le Bains
-	AddLocation("MOP", "RLC", Vector2(193.0f, -119.0f)); // Rennes Le Chateau
-	AddLocation("TR1", "TR1", Vector2(57.0f, -131.0f));  // Train Station
-	AddLocation("TRE", "TRE", Vector2(506.0f, -89.0f));  // "The Site"
-	AddLocation("PL5", "WOD", Vector2(44.0f, -218.0f));  // Estelle's & Lady Howard's Site
+	AddLocation("VGR", "ARM", Math::Vector2d(458.0f, -225.0f)); // Devil's Armchair
+	AddLocation("BEC", "BEC", Math::Vector2d(94.0f, -400.0f));  // Southwest Arm of Hexagram
+	AddLocation("PL3", "BMB", Math::Vector2d(499.0f, -137.0f)); // Orange Rock
+	AddLocation("PL2", "CSD", Math::Vector2d(396.0f, -187.0f)); // Coumme Sourde
+	AddLocation("PL6", "CSE", Math::Vector2d(520.0f, -4.0f));   // Chateau de Serres
+	AddLocation("PL4", "LER", Math::Vector2d(387.0f, -258.0f)); // L'Ermitage
+	AddLocation("LHE", "LHE", Math::Vector2d(454.0f, -65.0f));  // Larry's House
+	AddLocation("PL1", "LHM", Math::Vector2d(442.0f, -155.0f)); // L'Homme Mort
+	AddLocation("MCB", "MCB", Math::Vector2d(555.0f, -72.0f));  // Northeast Arm of Hexagram
+	AddLocation("PLO", "PLO", Math::Vector2d(447.0f, -91.0f));  // Chateau de Blanchfort
+	AddLocation("POU", "POU", Math::Vector2d(578.0f, -22.0f));  // Poussin's Tomb
+	AddLocation("RL1", "RL1", Math::Vector2d(487.0f, -174.0f)); // Ren Le Bains
+	AddLocation("MOP", "RLC", Math::Vector2d(193.0f, -119.0f)); // Rennes Le Chateau
+	AddLocation("TR1", "TR1", Math::Vector2d(57.0f, -131.0f));  // Train Station
+	AddLocation("TRE", "TRE", Math::Vector2d(506.0f, -89.0f));  // "The Site"
+	AddLocation("PL5", "WOD", Math::Vector2d(44.0f, -218.0f));  // Estelle's & Lady Howard's Site
 
 	// Load paths for blip movements.
 	LoadPaths();
@@ -104,17 +106,17 @@ DrivingScreen::~DrivingScreen() {
 void DrivingScreen::Show(FollowMode followMode) {
 	// Wherever we are right now, that's where we are driving from.
 	// One exception is if location is already MAP (which occurs if timeblock screen shows over the map like in Day 1, 2PM).
-	std::string location = gLocationManager.GetLocation();
-	if (!StringUtil::EqualsIgnoreCase(location, "MAP")) {
-		mDrivingFromLocation = gLocationManager.GetLocation();
+	Common::String location = gLocationManager->GetLocation();
+	if (!location.equalsIgnoreCase("MAP")) {
+		mDrivingFromLocation = gLocationManager->GetLocation();
 	}
 
 	// The map shows as a special location called "Map".
 	// Unload the current scene and set the location as such.
-	gLocationManager.ChangeLocation("MAP", [this, followMode]() {
+	gLocationManager->ChangeLocation("MAP", [this, followMode]() {
 		// If changing to the map causes a timeblock change (such as at end of 102P), early out here.
 		// The timeblock screen will show - we'll come back to the map screen after that!
-		if (gGameProgress.IsChangingTimeblock()) {
+		if (gGameProgress->IsChangingTimeblock()) {
 			return;
 		}
 
@@ -127,7 +129,7 @@ void DrivingScreen::Show(FollowMode followMode) {
 		// TR1 (Train Station) is always available.
 
 		// ARM (Devil's Armchair) is only available on or after Day 2, 2pm.
-		const Timeblock &currentTimeblock = gGameProgress.GetTimeblock();
+		const Timeblock &currentTimeblock = gGameProgress->GetTimeblock();
 		mLocationButtons["ARM"].button->SetEnabled(currentTimeblock >= Timeblock(2, 2, Timeblock::PM) || currentTimeblock == Timeblock(2, 2));
 
 		// CSE (Chateau de Serras) only available after going on the tour on Day 2, Noon.
@@ -142,25 +144,25 @@ void DrivingScreen::Show(FollowMode followMode) {
 		mLocationButtons["MCB"].button->SetEnabled(currentTimeblock == Timeblock(3, 12));
 
 		// TRE (Treasure) is only available after you've marked it on the map in Sidney, and then only available in Day 3, 12PM as well.
-		mLocationButtons["TRE"].button->SetEnabled(gGameProgress.GetFlag("MarkedTheSite") && currentTimeblock == Timeblock(3, 12));
+		mLocationButtons["TRE"].button->SetEnabled(gGameProgress->GetFlag("MarkedTheSite") && currentTimeblock == Timeblock(3, 12));
 
 		// BMB (Red Rock) is only available after spying on Buchelli from Blanchefort.
-		mLocationButtons["BMB"].button->SetEnabled(gGameProgress.GetNounVerbCount("VIEW_OF_ORANGE_ROCK", "BINOCULARS") > 0 || currentTimeblock >= Timeblock(3, 3, Timeblock::PM));
+		mLocationButtons["BMB"].button->SetEnabled(gGameProgress->GetNounVerbCount("VIEW_OF_ORANGE_ROCK", "BINOCULARS") > 0 || currentTimeblock >= Timeblock(3, 3, Timeblock::PM));
 
 		// CSD (Coume Sourde) only available after following Madeline (or on/after Day 1, 4PM).
 		// LHM (Lhomme Mort) is in the same boat.
-		bool showCSD_LHM = gGameProgress.GetNounVerbCount("BUTHANE", "FOLLOW") > 0 && followMode != FollowMode::Buthane;
+		bool showCSD_LHM = gGameProgress->GetNounVerbCount("BUTHANE", "FOLLOW") > 0 && followMode != FollowMode::Buthane;
 		showCSD_LHM = showCSD_LHM || currentTimeblock >= Timeblock(1, 4, Timeblock::PM);
 		mLocationButtons["CSD"].button->SetEnabled(showCSD_LHM);
 		mLocationButtons["LHM"].button->SetEnabled(showCSD_LHM);
 
 		// LER (L'Ermitage) only available after following Wilkes (or on/after Day 1, 4PM).
-		bool showLER = gGameProgress.GetNounVerbCount("WILKES", "FOLLOW") > 0 && followMode != FollowMode::Wilkes;
+		bool showLER = gGameProgress->GetNounVerbCount("WILKES", "FOLLOW") > 0 && followMode != FollowMode::Wilkes;
 		showLER = showLER || currentTimeblock >= Timeblock(1, 4, Timeblock::PM);
 		mLocationButtons["LER"].button->SetEnabled(showLER);
 
 		// WOD (Woods) only available after following Estelle on Day 2.
-		bool showWOD = gGameProgress.GetNounVerbCount("ESTELLE", "FOLLOW") > 0 && followMode != FollowMode::Estelle;
+		bool showWOD = gGameProgress->GetNounVerbCount("ESTELLE", "FOLLOW") > 0 && followMode != FollowMode::Estelle;
 		showWOD = showWOD || currentTimeblock >= Timeblock(2, 5, Timeblock::PM);
 		mLocationButtons["WOD"].button->SetEnabled(showWOD);
 
@@ -183,27 +185,27 @@ void DrivingScreen::Show(FollowMode followMode) {
 		// But at the end of the day, only these two appear to have ever been used.
 		if (followMode == FollowMode::None) {
 			if (currentTimeblock == Timeblock(2, 2)) {
-				soundtrackPlayer->Play(gAssetManager.LoadAsset<Soundtrack>("MAP302A.STK"));
+				soundtrackPlayer->Play(gAssetManager->LoadAsset<Soundtrack>("MAP302A.STK"));
 			} else {
-				soundtrackPlayer->Play(gAssetManager.LoadAsset<Soundtrack>("MAPGABEGENDAY1.STK"));
+				soundtrackPlayer->Play(gAssetManager->LoadAsset<Soundtrack>("MAPGABEGENDAY1.STK"));
 			}
 		} else {
-			soundtrackPlayer->Play(gAssetManager.LoadAsset<Soundtrack>("MAPFOLLOWGEN.STK"));
+			soundtrackPlayer->Play(gAssetManager->LoadAsset<Soundtrack>("MAPFOLLOWGEN.STK"));
 		}
 
 		// Also play motorcycle driving away SFX.
-		soundtrackPlayer->Play(gAssetManager.LoadAsset<Soundtrack>("MAPHARLEYAWAY.STK"));
+		soundtrackPlayer->Play(gAssetManager->LoadAsset<Soundtrack>("MAPHARLEYAWAY.STK"));
 
 		// When Gabe attempts to follow the Black Sedan during 202A timeblock, some dialogue plays over the map screen.
 		// This doesn't seem to be accounted for in any NVC or Sheepscript, so it must be hardcoded...
-		if (currentTimeblock == Timeblock(2, 2) && gGameProgress.GetNounVerbCount("CAR", "FOLLOW") == 1) {
+		if (currentTimeblock == Timeblock(2, 2) && gGameProgress->GetNounVerbCount("CAR", "FOLLOW") == 1) {
 			// Wait for any existing action or action skip to finish before executing this dialogue.
-			gActionManager.WaitForActionsToComplete([]() {
-				gActionManager.ExecuteDialogueAction("2136L3W3K1", 2);
+			gActionManager->WaitForActionsToComplete([]() {
+				gActionManager->ExecuteDialogueAction("2136L3W3K1", 2);
 
 				// Increment this noun/verb count to avoid playing this dialogue on the map again.
 				// TODO: This is not how the original game accomplished this...I don't know how they did it!
-				gGameProgress.IncNounVerbCount("CAR", "FOLLOW");
+				gGameProgress->IncNounVerbCount("CAR", "FOLLOW");
 			});
 		}
 	});
@@ -219,7 +221,7 @@ void DrivingScreen::Hide() {
 	SoundtrackPlayer *soundtrackPlayer = GetComponent<SoundtrackPlayer>();
 	if (soundtrackPlayer != nullptr) {
 		soundtrackPlayer->StopAll();
-		soundtrackPlayer->Play(gAssetManager.LoadAsset<Soundtrack>("MAPHARLEYARRIVE.STK"));
+		soundtrackPlayer->Play(gAssetManager->LoadAsset<Soundtrack>("MAPHARLEYARRIVE.STK"));
 	}
 
 	// Clear follow mode.
@@ -237,14 +239,14 @@ void DrivingScreen::Hide() {
 
 void DrivingScreen::Cancel() {
 	// Unlike simply hiding, this goes back to the last location you were at - cancel driving anywhere.
-	ExitToLocation(gLocationManager.GetLastLocation());
+	ExitToLocation(gLocationManager->GetLastLocation());
 }
 
-void DrivingScreen::FlashLocation(const std::string &locationCode) {
+void DrivingScreen::FlashLocation(const Common::String &locationCode) {
 	auto it = mLocationButtons.find(locationCode);
 	if (it != mLocationButtons.end()) {
 		bool addedFirstItem = mFlashingButtons.empty();
-		mFlashingButtons.push_back(&it->second);
+		mFlashingButtons.push_back(&it->_value);
 
 		if (addedFirstItem) {
 			mFlashTimer = kFlashInterval;
@@ -253,7 +255,7 @@ void DrivingScreen::FlashLocation(const std::string &locationCode) {
 		}
 
 		if (mFlashActive) {
-			it->second.button->SetUpTexture(mFlashActive ? it->second.hoverTexture : it->second.upTexture);
+			it->_value.button->SetUpTexture(mFlashActive ? it->_value.hoverTexture : it->_value.upTexture);
 		}
 	}
 }
@@ -291,19 +293,19 @@ void DrivingScreen::OnUpdate(float deltaTime) {
 void DrivingScreen::SetLocationButtonsInteractive(bool interactive) {
 	// This doesn't hide the buttons; it just makes them interactive or not.
 	for (auto &button : mLocationButtons) {
-		button.second.button->SetCanInteract(interactive);
+		button._value.button->SetCanInteract(interactive);
 	}
 }
 
-void DrivingScreen::ExitToLocation(const std::string &locationCode) {
+void DrivingScreen::ExitToLocation(const Common::String &locationCode) {
 	// Change to the desired location.
-	gLocationManager.ChangeLocation(locationCode, [this]() {
+	gLocationManager->ChangeLocation(locationCode, [this]() {
 		// Hide the map screen after scene load is done.
 		Hide();
 	});
 }
 
-void DrivingScreen::AddLocation(const std::string &locationCode, const std::string &buttonId, const Vector2 &buttonPos) {
+void DrivingScreen::AddLocation(const Common::String &locationCode, const Common::String &buttonId, const Math::Vector2d &buttonPos) {
 	// Create button.
 	UIButton *button = UI::CreateWidgetActor<UIButton>(buttonId, mMapActor);
 
@@ -311,8 +313,8 @@ void DrivingScreen::AddLocation(const std::string &locationCode, const std::stri
 	button->GetRectTransform()->SetPixelPerfect(false);
 
 	// Set textures.
-	Texture *upTexture = gAssetManager.LoadAsset<Texture>("DM_" + buttonId + "_UL.BMP");
-	Texture *hoverTexture = gAssetManager.LoadAsset<Texture>("DM_" + buttonId + ".BMP");
+	Texture *upTexture = gAssetManager->LoadAsset<Texture>("DM_" + buttonId + "_UL.BMP");
+	Texture *hoverTexture = gAssetManager->LoadAsset<Texture>("DM_" + buttonId + ".BMP");
 	button->SetUpTexture(upTexture);
 	button->SetDownTexture(hoverTexture);
 	button->SetHoverTexture(hoverTexture);
@@ -328,29 +330,29 @@ void DrivingScreen::AddLocation(const std::string &locationCode, const std::stri
 
 		// Min anchors are at bottom-left of screen, max anchors top-right.
 		// Unfortunately, the passed-in position is top-left corner...
-		float buttonPosBottomLeft = mapHeight - Math::Abs(buttonPos.y) - buttonHeight;
+		float buttonPosBottomLeft = mapHeight - ABS(buttonPos.getY()) - buttonHeight;
 
 		// Calculate & set anchors.
-		float anchorMinX = buttonPos.x / mapWidth;
+		float anchorMinX = buttonPos.getX() / mapWidth;
 		float anchorMinY = buttonPosBottomLeft / mapHeight;
 
-		float anchorMaxX = (buttonPos.x + buttonWidth) / mapWidth;
+		float anchorMaxX = (buttonPos.getX() + buttonWidth) / mapWidth;
 		float anchorMaxY = (buttonPosBottomLeft + buttonHeight) / mapHeight;
-		button->GetRectTransform()->SetAnchorMin(Vector2(anchorMinX, anchorMinY));
-		button->GetRectTransform()->SetAnchorMax(Vector2(anchorMaxX, anchorMaxY));
+		button->GetRectTransform()->SetAnchorMin(Math::Vector2d(anchorMinX, anchorMinY));
+		button->GetRectTransform()->SetAnchorMax(Math::Vector2d(anchorMaxX, anchorMaxY));
 
 		// Min/max anchors control the size, so we don't want any extra x/y size padding.
-		button->GetRectTransform()->SetSizeDelta(Vector2::Zero);
+		button->GetRectTransform()->SetSizeDelta(Math::Vector2d());
 	}
 
 	// Play sound effect when hovering these buttons.
-	button->SetHoverSound(gAssetManager.LoadAsset<Audio>("MAPSWOOSH.WAV"));
+	button->SetHoverSound(gAssetManager->LoadAsset<Audio>("MAPSWOOSH.WAV"));
 
 	// Add tooltip.
 	button->SetTooltipText("dm_" + buttonId);
 
 	// On press, go to the map location.
-	button->SetPressCallback([this, locationCode](UIButton *button) {
+	button->SetPressCallback([this, locationCode](UIButton *) {
 		OnLocationButtonPressed(locationCode);
 	});
 
@@ -364,35 +366,35 @@ void DrivingScreen::AddLocation(const std::string &locationCode, const std::stri
 
 void DrivingScreen::LoadPaths() {
 	// Load path data.
-	TextAsset *pathData = gAssetManager.LoadAsset<TextAsset>("PATHDATA.TXT", AssetScope::Manual);
+	TextAsset *pathData = gAssetManager->LoadAsset<TextAsset>("PATHDATA.TXT", AssetScope::Manual);
 
 	// Pass 1: Read in nodes and segments.
 	{
-		TextReader textReader(pathData->GetText(), pathData->GetTextLength());
-		std::string line;
-		while (textReader.ReadLine(line)) {
+		Common::MemoryReadStream textStream(pathData->GetText(), pathData->GetTextLength());
+		Common::String line;
+		while (ReadTextLine(textStream, line)) {
 			StringUtil::SanitizeLine(line);
 
-			StringTokenizer tokenizer(line, {' '});
-			if (!tokenizer.HasNext()) {
+			Common::StringTokenizer tokenizer(line, " ");
+			if (tokenizer.empty()) {
 				continue;
 			}
 
-			const std::string &token = tokenizer.GetNext();
-			if (StringUtil::EqualsIgnoreCase(token, "NodeBegin")) {
-				assert(tokenizer.HasNext());
+			const Common::String &token = tokenizer.nextToken();
+			if (token.equalsIgnoreCase("NodeBegin")) {
+				assert(!tokenizer.empty());
 				mPathData.nodes.emplace_back();
-				mPathData.nodes.back().name = tokenizer.GetNext();
-			} else if (StringUtil::EqualsIgnoreCase(token, "Location")) {
-				assert(tokenizer.HasNext());
-				mPathData.nodes.back().point = Vector2::Parse(tokenizer.GetNext());
-			} else if (StringUtil::EqualsIgnoreCase(token, "SegmentBegin")) {
-				assert(tokenizer.HasNext());
+				mPathData.nodes.back().name = tokenizer.nextToken();
+			} else if (token.equalsIgnoreCase("Location")) {
+				assert(!tokenizer.empty());
+				mPathData.nodes.back().point = MathUtil::ParseVector2(tokenizer.nextToken());
+			} else if (token.equalsIgnoreCase("SegmentBegin")) {
+				assert(!tokenizer.empty());
 				mPathData.segments.emplace_back();
-				mPathData.segments.back().name = tokenizer.GetNext();
-			} else if (StringUtil::EqualsIgnoreCase(token, "Point")) {
-				assert(tokenizer.HasNext());
-				mPathData.segments.back().points.emplace_back(Vector2::Parse(tokenizer.GetNext()));
+				mPathData.segments.back().name = tokenizer.nextToken();
+			} else if (token.equalsIgnoreCase("Point")) {
+				assert(!tokenizer.empty());
+				mPathData.segments.back().points.emplace_back(MathUtil::ParseVector2(tokenizer.nextToken()));
 			}
 		}
 	}
@@ -402,20 +404,20 @@ void DrivingScreen::LoadPaths() {
 		int nodeIndex = 0;
 		bool inLinks = false;
 
-		TextReader textReader(pathData->GetText(), pathData->GetTextLength());
-		std::string line;
-		while (textReader.ReadLine(line)) {
+		Common::MemoryReadStream textStream(pathData->GetText(), pathData->GetTextLength());
+		Common::String line;
+		while (ReadTextLine(textStream, line)) {
 			StringUtil::SanitizeLine(line);
 
-			StringTokenizer tokenizer(line, {' '});
-			if (!tokenizer.HasNext()) {
+			Common::StringTokenizer tokenizer(line, " ");
+			if (tokenizer.empty()) {
 				continue;
 			}
 
-			const std::string &token = tokenizer.GetNext();
-			if (StringUtil::EqualsIgnoreCase(token, "LinksBegin")) {
+			const Common::String &token = tokenizer.nextToken();
+			if (token.equalsIgnoreCase("LinksBegin")) {
 				inLinks = true;
-			} else if (StringUtil::EqualsIgnoreCase(token, "LinksEnd")) {
+			} else if (token.equalsIgnoreCase("LinksEnd")) {
 				inLinks = false;
 				++nodeIndex;
 			} else if (inLinks) {
@@ -427,8 +429,8 @@ void DrivingScreen::LoadPaths() {
 					}
 				}
 
-				assert(tokenizer.HasNext());
-				const std::string &segmentName = tokenizer.GetNext();
+				assert(!tokenizer.empty());
+				const Common::String &segmentName = tokenizer.nextToken();
 				for (auto &segment : mPathData.segments) {
 					if (segment.name == segmentName) {
 						mPathData.nodes[nodeIndex].connections.back().segment = &segment;
@@ -436,8 +438,8 @@ void DrivingScreen::LoadPaths() {
 					}
 				}
 
-				assert(tokenizer.HasNext());
-				mPathData.nodes[nodeIndex].connections.back().forward = StringUtil::ToBool(tokenizer.GetNext());
+				assert(!tokenizer.empty());
+				mPathData.nodes[nodeIndex].connections.back().forward = StringUtil::ToBool(tokenizer.nextToken());
 			}
 		}
 	}
@@ -480,8 +482,8 @@ DrivingScreenBlip *DrivingScreen::CreateBlip() {
 
 void DrivingScreen::PlaceBlips(FollowMode followMode) {
 	// Determine scale factor for the map image, now that it's been scaled up/down...
-	Vector2 mapImageSize = mMapImage->GetRectTransform()->GetSize();
-	Vector2 mapScale(mapImageSize.x / mMapTexture->GetWidth(), mapImageSize.y / mMapTexture->GetHeight());
+	Math::Vector2d mapImageSize = mMapImage->GetRectTransform()->GetSize();
+	Math::Vector2d mapScale(mapImageSize.getX() / mMapTexture->GetWidth(), mapImageSize.getY() / mMapTexture->GetHeight());
 
 	// Let all the blips know the map scale.
 	for (auto &blip : mBlips) {
@@ -508,7 +510,7 @@ void DrivingScreen::PlaceBlips(FollowMode followMode) {
 	// "None" follow mode - we aren't actively following anyone.
 	// The only blips that appear in this case are the idle loops of some characters depending on the timeblock.
 	if (followMode == FollowMode::None) {
-		if (gGameProgress.GetTimeblock() == Timeblock(1, 2, Timeblock::PM)) {
+		if (gGameProgress->GetTimeblock() == Timeblock(1, 2, Timeblock::PM)) {
 			// Buthane drives in circles, starting at PL3.
 			// But she no longer appears on the map after LHM is enabled.
 			if (!mLocationButtons["LHM"].button->IsEnabled()) {
@@ -546,7 +548,7 @@ void DrivingScreen::PlaceBlips(FollowMode followMode) {
 				mBlips[kNpc2Index]->AddPathNode("IN1");
 				mBlips[kNpc2Index]->SetLoopPath(true);
 			}
-		} else if (gGameProgress.GetTimeblock() == Timeblock(1, 4, Timeblock::PM)) {
+		} else if (gGameProgress->GetTimeblock() == Timeblock(1, 4, Timeblock::PM)) {
 			// Lady Howard & Estelle drive in circles, starting at PLO.
 			// They never disappear during the timeblock.
 			mBlips[kNpc1Index]->SetActive(true);
@@ -563,10 +565,10 @@ void DrivingScreen::PlaceBlips(FollowMode followMode) {
 			mBlips[kNpc1Index]->AddPathNode("IN1");
 			mBlips[kNpc1Index]->AddPathNode("LHE");
 			mBlips[kNpc1Index]->SetLoopPath(true);
-		} else if (gGameProgress.GetTimeblock() == Timeblock(1, 6, Timeblock::PM)) {
+		} else if (gGameProgress->GetTimeblock() == Timeblock(1, 6, Timeblock::PM)) {
 			// Mallory & MacDougall drive in circles, COUNTER-CLOCKWISE, starting at LHE.
 			// They no longer appear after they've been followed.
-			if (gGameProgress.GetNounVerbCount("TWO_MEN", "FOLLOW") == 0) {
+			if (gGameProgress->GetNounVerbCount("TWO_MEN", "FOLLOW") == 0) {
 				mBlips[kNpc1Index]->SetActive(true);
 				mBlips[kNpc1Index]->SetColor(kJamesMenColor);
 				mBlips[kNpc1Index]->AddPathNode("LHE");
@@ -582,9 +584,9 @@ void DrivingScreen::PlaceBlips(FollowMode followMode) {
 				mBlips[kNpc1Index]->AddPathNode("PLO");
 				mBlips[kNpc1Index]->SetLoopPath(true);
 			}
-		} else if (gGameProgress.GetTimeblock() == Timeblock(2, 2, Timeblock::PM)) {
+		} else if (gGameProgress->GetTimeblock() == Timeblock(2, 2, Timeblock::PM)) {
 			// Lady Howard & Estelle drive in circles, starting at PL3.
-			if (gLocationManager.IsActorAtLocation("ESTELLE", "MAP")) {
+			if (gLocationManager->IsActorAtLocation("ESTELLE", "MAP")) {
 				mBlips[kNpc1Index]->SetActive(true);
 				mBlips[kNpc1Index]->SetColor(kEstelleColor);
 				mBlips[kNpc1Index]->AddPathNode("PL3");
@@ -636,8 +638,8 @@ void DrivingScreen::PlaceBlips(FollowMode followMode) {
 				OnFollowDone();
 				mLocationButtons["CSD"].button->SetEnabled(true);
 				mLocationButtons["LHM"].button->SetEnabled(true);
-				gActionManager.ExecuteSheepAction("wait StartDialogue(\"2196L3WL71\", 1)");
-				gLocationManager.SetActorLocation("BUTHANE", "CSD");
+				gActionManager->ExecuteSheepAction("wait StartDialogue(\"2196L3WL71\", 1)");
+				gLocationManager->SetActorLocation("BUTHANE", "CSD");
 			});
 		} else if (followMode == FollowMode::Wilkes) {
 			// Wilkes will stop at PL4. But he always starts from PL0.
@@ -654,15 +656,15 @@ void DrivingScreen::PlaceBlips(FollowMode followMode) {
 			mBlips[kNpc1Index]->SetPathCompleteCallback([this]() {
 				OnFollowDone();
 				mLocationButtons["LER"].button->SetEnabled(true);
-				gActionManager.ExecuteSheepAction("wait StartDialogue(\"2196L3WLM1\", 1)");
-				gLocationManager.SetActorLocation("WILKES", "LER");
+				gActionManager->ExecuteSheepAction("wait StartDialogue(\"2196L3WLM1\", 1)");
+				gLocationManager->SetActorLocation("WILKES", "LER");
 			});
 		} else if (followMode == FollowMode::LadyHoward) {
 			mBlips[kNpc1Index]->SetColor(kEstelleColor);
 
 			// So, there are two spots we can follow Lady Howard from, and in both cases, we want to do a complete circuit :P
 			// Let's write this out...
-			if (StringUtil::EqualsIgnoreCase(mDrivingFromLocation, "PLO")) {
+			if (mDrivingFromLocation.equalsIgnoreCase("PLO")) {
 				mBlips[kNpc1Index]->AddPathNode("PLO");
 				mBlips[kNpc1Index]->AddPathNode("PL3");
 				mBlips[kNpc1Index]->AddPathNode("RL1");
@@ -696,7 +698,7 @@ void DrivingScreen::PlaceBlips(FollowMode followMode) {
 				OnFollowDone();
 
 				// Play dialogue ("they're just driving around the valley - forget that").
-				gActionManager.ExecuteSheepAction("wait StartDialogue(\"21A6L3WLX1\", 1)", [this](const Action *action) {
+				gActionManager->ExecuteSheepAction("wait StartDialogue(\"21A6L3WLX1\", 1)", [this](const Action *action) {
 					// This one automatically puts you back where you started.
 					ExitToLocation(mDrivingFromLocation);
 				});
@@ -707,7 +709,7 @@ void DrivingScreen::PlaceBlips(FollowMode followMode) {
 			// This one's got a couple possible follow locations:
 			// If from PLO or LER, we use one path.
 			// If from RLC, we use another path. We can assume this is the "else" case.
-			if (StringUtil::EqualsIgnoreCase(mDrivingFromLocation, "PLO") || StringUtil::EqualsIgnoreCase(mDrivingFromLocation, "LER")) {
+			if (mDrivingFromLocation.equalsIgnoreCase("PLO") || mDrivingFromLocation.equalsIgnoreCase("LER")) {
 				// Do a complete circuit starting at LHE.
 				mBlips[kNpc1Index]->AddPathNode("LHE");
 				mBlips[kNpc1Index]->AddPathNode("IN1");
@@ -741,7 +743,7 @@ void DrivingScreen::PlaceBlips(FollowMode followMode) {
 			// Play dialogue once we reach LHE.
 			mBlips[kNpc1Index]->SetPathCompleteCallback([this]() {
 				OnFollowDone();
-				gActionManager.ExecuteSheepAction("wait StartDialogue(\"21F6L3WBH1\", 1)");
+				gActionManager->ExecuteSheepAction("wait StartDialogue(\"21F6L3WBH1\", 1)");
 			});
 		} else if (followMode == FollowMode::Estelle) {
 			mBlips[kNpc1Index]->SetColor(kEstelleColor);
@@ -763,8 +765,8 @@ void DrivingScreen::PlaceBlips(FollowMode followMode) {
 			mBlips[kNpc1Index]->SetPathCompleteCallback([this]() {
 				OnFollowDone();
 				mLocationButtons["WOD"].button->SetEnabled(true);
-				gActionManager.ExecuteSheepAction("wait StartDialogue(\"21K6L3WJI1\", 1)");
-				gLocationManager.SetActorLocation("ESTELLE", "WOD");
+				gActionManager->ExecuteSheepAction("wait StartDialogue(\"21K6L3WJI1\", 1)");
+				gLocationManager->SetActorLocation("ESTELLE", "WOD");
 			});
 		}
 
@@ -784,32 +786,32 @@ void DrivingScreen::OnFollowDone() {
 	mBlips[kEgoIndex]->SetBlinkEnabled(true);
 }
 
-void DrivingScreen::OnLocationButtonPressed(const std::string &locationCode) {
+void DrivingScreen::OnLocationButtonPressed(const Common::String &locationCode) {
 	// Grace doesn't like to go to the train station. Says there's nothing of interest there.
 	if (locationCode == "TR1") {
-		if (gGameProgress.GetTimeblock() == Timeblock(3, 7) ||
-			gGameProgress.GetTimeblock() == Timeblock(3, 12)) {
-			gActionManager.ExecuteDialogueAction("21LP362PF1", 1);
+		if (gGameProgress->GetTimeblock() == Timeblock(3, 7) ||
+			gGameProgress->GetTimeblock() == Timeblock(3, 12)) {
+			gActionManager->ExecuteDialogueAction("21LP362PF1", 1);
 			return;
 		}
 	}
 
 	// Play button sound effect.
-	gAudioManager.PlaySFX(gAssetManager.LoadAsset<Audio>("MAPBUTTON.WAV"));
+	gAudioManager->PlaySFX(gAssetManager->LoadAsset<Audio>("MAPBUTTON.WAV"));
 
 	// Check conditions under which we would NOT allow going to this location.
 	// Don't allow going to Larry's place during timeblock 106P and 202A.
 	if (locationCode == "LHE") {
-		if (gGameProgress.GetTimeblock() == Timeblock(1, 6, Timeblock::PM) ||
-			gGameProgress.GetTimeblock() == Timeblock(2, 2, Timeblock::AM)) {
-			gActionManager.ExecuteSheepAction("wait StartDialogue(\"21F4F625S1\", 1)");
+		if (gGameProgress->GetTimeblock() == Timeblock(1, 6, Timeblock::PM) ||
+			gGameProgress->GetTimeblock() == Timeblock(2, 2, Timeblock::AM)) {
+			gActionManager->ExecuteSheepAction("wait StartDialogue(\"21F4F625S1\", 1)");
 			return;
 		}
 	}
 
 	// The location code assigned to the map button is not always the location we actually go to.
 	// For one, attempting to go to the "Treasure Site" actually goes to PLO!
-	std::string realLocationCode = locationCode;
+	Common::String realLocationCode = locationCode;
 	if (locationCode == "TRE") {
 		realLocationCode = "PLO";
 	}
@@ -838,7 +840,7 @@ void DrivingScreen::OnLocationButtonPressed(const std::string &locationCode) {
 	} else if (realLocationCode == "PL6") {
 		// One complication: Cheateau de Serres sometimes has its gate opened.
 		// In which case, the bike is parked inside the gate.
-		if (gGameProgress.GetTimeblock() == Timeblock("202P") || gGameProgress.GetTimeblock() == Timeblock("212P")) {
+		if (gGameProgress->GetTimeblock() == Timeblock("202P") || gGameProgress->GetTimeblock() == Timeblock("212P")) {
 			bikeLocation = 15; // inside the gate
 			realLocationCode = "CSE";
 		} else {
@@ -856,7 +858,7 @@ void DrivingScreen::OnLocationButtonPressed(const std::string &locationCode) {
 		bikeLocation = 14;
 	}
 	if (bikeLocation != -1) {
-		gGameProgress.SetGameVariable("BikeLocation", bikeLocation);
+		gGameProgress->SetGameVariable("BikeLocation", bikeLocation);
 	}
 
 	// Change to the desired location.
@@ -877,7 +879,7 @@ void DrivingScreen::RefreshUIScaling() {
 		mMapImage->ResizeToFitPreserveAspect(Window::GetSize());
 
 		// HACK: Applying a slight "fudge" to the y-size fixes some issues with button positioning at high resolutions (where the image is way scaled up).
-		mMapImage->GetRectTransform()->SetSizeDeltaY(mMapImage->GetRectTransform()->GetSizeDelta().y + 0.5f);
+		mMapImage->GetRectTransform()->SetSizeDeltaY(mMapImage->GetRectTransform()->GetSizeDelta().getY() + 0.5f);
 	} else // not using original game's logic.
 	{
 		// In this case, just use 640x480 and have it auto-scale when the resolution gets too big.

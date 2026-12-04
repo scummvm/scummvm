@@ -30,9 +30,9 @@
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 
-#include <set>
-#include <string>
-#include <vector>
+#include "common/hashmap.h"
+#include "common/str.h"
+#include "common/array.h"
 
 #include "gk3/GK3/Layers/LayerManager.h"
 
@@ -46,7 +46,7 @@ class InventoryScreen : public Actor {
 public:
 	InventoryScreen();
 
-	void Show(const std::string &actorName, const std::set<std::string> &inventory);
+	void Show(const Common::String &actorName, const Common::HashMap<Common::String, bool> &inventory);
 	void Hide();
 	bool IsShowing() const;
 
@@ -68,14 +68,14 @@ private:
 	UIScrollbar *mScrollbar = nullptr;
 
 	// Created item buttons - can reuse on repeat visits.
-	std::vector<UIButton *> mItemButtons;
+	Common::Array<UIButton *> mItemButtons;
 
 	// A highlight that appears over the active inventory item.
 	UIImage *mActiveHighlightImage = nullptr;
 
 	// Actor and inventory we are looking at.
-	std::string mCurrentActorName;
-	const std::set<std::string> *mCurrentInventory = nullptr;
+	Common::String mCurrentActorName;
+	const Common::HashMap<Common::String, bool> *mCurrentInventory = nullptr;
 
 	// The offset for which row of inventory items is at the top of the inventory screen.
 	// When there are too many items to fit on one screen, you can "scroll down" to see off-screen rows.
@@ -84,7 +84,7 @@ private:
 	// The maximum scroll row offset that's allowed. At this offset, you're seeing the last page of inventory items.
 	int mMaxScrollRowOffset = 0;
 
-	void OnItemClicked(UIButton *button, const std::string &itemName);
+	void OnItemClicked(UIButton *button, const Common::String &itemName);
 
 	void OnScrollbarUpArrowPressed();
 	void OnScrollbarDownArrowPressed();

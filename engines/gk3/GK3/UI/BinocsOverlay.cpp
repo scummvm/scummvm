@@ -25,6 +25,8 @@
 
 #include "gk3/GK3/UI/BinocsOverlay.h"
 
+#include "common/tokenizer.h"
+
 #include "gk3/GK3/Actions/ActionManager.h"
 #include "gk3/Engine/Assets/AssetManager.h"
 #include "gk3/Engine/Rendering/BSP.h"
@@ -49,6 +51,21 @@
 
 namespace GK3 {
 
+string_map_ci<string_map_ci<BinocsOverlay::ZoomAngles>> BinocsOverlay::MakeZoomAngles() {
+	string_map_ci<string_map_ci<ZoomAngles>> map;
+
+	// Chateau de Blanchefort
+	string_map_ci<ZoomAngles> &cd1 = map["CD1"];
+	cd1["PL3"] = ZoomAngles(Math::Vector2d(73.0f, 0.0f), Math::Vector2d(80.0f, 5.0f));     // Red Rock
+	cd1["LHM"] = ZoomAngles(Math::Vector2d(108.0f, 11.0f), Math::Vector2d(121.0f, 14.0f)); // L'Homme Mort
+	cd1["CSD"] = ZoomAngles(Math::Vector2d(108.0f, 2.0f), Math::Vector2d(120.0f, 11.0f));  // Coume Sourde
+	cd1["MA3"] = ZoomAngles(Math::Vector2d(174.0f, 1.0f), Math::Vector2d(190.0f, 7.0f));   // Tour Magdala
+
+	// Tour Magdala
+	map["MA3"]["CD1"] = ZoomAngles(Math::Vector2d(0.0f, -5.0f), Math::Vector2d(20.0f, 0.0f)); // Chateau de Blanchefort
+	return map;
+}
+
 BinocsOverlay::BinocsOverlay() : Actor("BinocsOverlay", TransformType::RectTransform),
 								 mLayer("BinocsLayer") {
 	// Add canvas to render UI elements.
@@ -56,35 +73,35 @@ BinocsOverlay::BinocsOverlay() : Actor("BinocsOverlay", TransformType::RectTrans
 
 	// Add base binocs image with cutout center.
 	mCutoutImage = UI::CreateWidgetActor<UIImage>("Mask", this);
-	mCutoutImage->SetTexture(gAssetManager.LoadAsset<Texture>("BINOCMASK.BMP"), true);
+	mCutoutImage->SetTexture(gAssetManager->LoadAsset<Texture>("BINOCMASK.BMP"), true);
 	mCutoutImage->SetReceivesInput(true);
 
 	// Depending on your resolution, there can be a lot of scene visible outside the binocs image.
 	// Add black overlays to cover this.
 	{
 		mTopImage = UI::CreateWidgetActor<UIImage>("TopBG", this);
-		mTopImage->SetTexture(&Texture::Black);
+		mTopImage->SetTexture(Texture::GetBlack());
 		mTopImage->GetRectTransform()->SetAnchoredPosition(0.0f, 240.0f);
 		mTopImage->GetRectTransform()->SetPivot(0.5f, 0.0f);
 		mTopImage->GetRectTransform()->SetSizeDelta(10000.0f, 10000.0f);
 	}
 	{
 		mBottomImage = UI::CreateWidgetActor<UIImage>("BottomBG", this);
-		mBottomImage->SetTexture(&Texture::Black);
+		mBottomImage->SetTexture(Texture::GetBlack());
 		mBottomImage->GetRectTransform()->SetAnchoredPosition(0.0f, -240.0f);
 		mBottomImage->GetRectTransform()->SetPivot(0.5f, 1.0f);
 		mBottomImage->GetRectTransform()->SetSizeDelta(10000.0f, 10000.0f);
 	}
 	{
 		mLeftImage = UI::CreateWidgetActor<UIImage>("LeftBG", this);
-		mLeftImage->SetTexture(&Texture::Black);
+		mLeftImage->SetTexture(Texture::GetBlack());
 		mLeftImage->GetRectTransform()->SetAnchoredPosition(-320.0f, 0.0f);
 		mLeftImage->GetRectTransform()->SetPivot(1.0f, 0.5f);
 		mLeftImage->GetRectTransform()->SetSizeDelta(10000.0f, 10000.0f);
 	}
 	{
 		mRightImage = UI::CreateWidgetActor<UIImage>("RightBG", this);
-		mRightImage->SetTexture(&Texture::Black);
+		mRightImage->SetTexture(Texture::GetBlack());
 		mRightImage->GetRectTransform()->SetAnchoredPosition(320.0f, 0.0f);
 		mRightImage->GetRectTransform()->SetPivot(0.0f, 0.5f);
 		mRightImage->GetRectTransform()->SetSizeDelta(10000.0f, 10000.0f);
@@ -92,36 +109,36 @@ BinocsOverlay::BinocsOverlay() : Actor("BinocsOverlay", TransformType::RectTrans
 
 	// Add arrow control image at bottom-center.
 	mArrowButtonsBacking = UI::CreateWidgetActor<UIImage>("Arrows", mCutoutImage);
-	mArrowButtonsBacking->SetTexture(gAssetManager.LoadAsset<Texture>("BINOCBTNAREA.BMP"), true);
+	mArrowButtonsBacking->SetTexture(gAssetManager->LoadAsset<Texture>("BINOCBTNAREA.BMP"), true);
 	mArrowButtonsBacking->GetRectTransform()->SetAnchor(AnchorPreset::Bottom);
 	mArrowButtonsBacking->GetRectTransform()->SetAnchoredPosition(0.0f, 19.0f);
 
 	// Add buttons for each arrow direction.
 	{
 		mUpButton = UI::CreateWidgetActor<UIButton>("UpButton", mArrowButtonsBacking);
-		mUpButton->SetUpTexture(gAssetManager.LoadAsset<Texture>("BINOCBTNUPU.BMP"));
-		mUpButton->SetDownTexture(gAssetManager.LoadAsset<Texture>("BINOCBTNUPD.BMP"));
+		mUpButton->SetUpTexture(gAssetManager->LoadAsset<Texture>("BINOCBTNUPU.BMP"));
+		mUpButton->SetDownTexture(gAssetManager->LoadAsset<Texture>("BINOCBTNUPD.BMP"));
 		mUpButton->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 		mUpButton->GetRectTransform()->SetAnchoredPosition(44.0f, 67.0f);
 	}
 	{
 		mDownButton = UI::CreateWidgetActor<UIButton>("DownButton", mArrowButtonsBacking);
-		mDownButton->SetUpTexture(gAssetManager.LoadAsset<Texture>("BINOCBTNDOWNU.BMP"));
-		mDownButton->SetDownTexture(gAssetManager.LoadAsset<Texture>("BINOCBTNDOWND.BMP"));
+		mDownButton->SetUpTexture(gAssetManager->LoadAsset<Texture>("BINOCBTNDOWNU.BMP"));
+		mDownButton->SetDownTexture(gAssetManager->LoadAsset<Texture>("BINOCBTNDOWND.BMP"));
 		mDownButton->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 		mDownButton->GetRectTransform()->SetAnchoredPosition(44.0f, 3.0f);
 	}
 	{
 		mRightButton = UI::CreateWidgetActor<UIButton>("RightButton", mArrowButtonsBacking);
-		mRightButton->SetUpTexture(gAssetManager.LoadAsset<Texture>("BINOCBTNRIGHTU.BMP"));
-		mRightButton->SetDownTexture(gAssetManager.LoadAsset<Texture>("BINOCBTNRIGHTD.BMP"));
+		mRightButton->SetUpTexture(gAssetManager->LoadAsset<Texture>("BINOCBTNRIGHTU.BMP"));
+		mRightButton->SetDownTexture(gAssetManager->LoadAsset<Texture>("BINOCBTNRIGHTD.BMP"));
 		mRightButton->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 		mRightButton->GetRectTransform()->SetAnchoredPosition(65.0f, 46.0f);
 	}
 	{
 		mLeftButton = UI::CreateWidgetActor<UIButton>("LeftButton", mArrowButtonsBacking);
-		mLeftButton->SetUpTexture(gAssetManager.LoadAsset<Texture>("BINOCBTNLEFTU.BMP"));
-		mLeftButton->SetDownTexture(gAssetManager.LoadAsset<Texture>("BINOCBTNLEFTD.BMP"));
+		mLeftButton->SetUpTexture(gAssetManager->LoadAsset<Texture>("BINOCBTNLEFTU.BMP"));
+		mLeftButton->SetDownTexture(gAssetManager->LoadAsset<Texture>("BINOCBTNLEFTD.BMP"));
 		mLeftButton->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 		mLeftButton->GetRectTransform()->SetAnchoredPosition(2.0f, 46.0f);
 	}
@@ -129,10 +146,10 @@ BinocsOverlay::BinocsOverlay() : Actor("BinocsOverlay", TransformType::RectTrans
 	// Add exit button.
 	{
 		UIButton *exitButton = UI::CreateWidgetActor<UIButton>("ExitButton", mCutoutImage);
-		exitButton->SetUpTexture(gAssetManager.LoadAsset<Texture>("BINOCBTNEXITU.BMP"));
-		exitButton->SetHoverTexture(gAssetManager.LoadAsset<Texture>("BINOCBTNEXITHOV.BMP"));
-		exitButton->SetDownTexture(gAssetManager.LoadAsset<Texture>("BINOCBTNEXITD.BMP"));
-		exitButton->SetDisabledTexture(gAssetManager.LoadAsset<Texture>("BINOCBTNEXITDIS.BMP"));
+		exitButton->SetUpTexture(gAssetManager->LoadAsset<Texture>("BINOCBTNEXITU.BMP"));
+		exitButton->SetHoverTexture(gAssetManager->LoadAsset<Texture>("BINOCBTNEXITHOV.BMP"));
+		exitButton->SetDownTexture(gAssetManager->LoadAsset<Texture>("BINOCBTNEXITD.BMP"));
+		exitButton->SetDisabledTexture(gAssetManager->LoadAsset<Texture>("BINOCBTNEXITDIS.BMP"));
 		exitButton->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 		exitButton->GetRectTransform()->SetAnchoredPosition(95.0f, -389.0f);
 		exitButton->SetPressCallback([this](UIButton *button) {
@@ -144,10 +161,10 @@ BinocsOverlay::BinocsOverlay() : Actor("BinocsOverlay", TransformType::RectTrans
 	// Add zoom 50x and 5x buttons.
 	{
 		UIButton *zoomInButton = UI::CreateWidgetActor<UIButton>("ZoomInButton", mCutoutImage);
-		zoomInButton->SetUpTexture(gAssetManager.LoadAsset<Texture>("BINOCBTNZOOMINU.BMP"));
-		zoomInButton->SetHoverTexture(gAssetManager.LoadAsset<Texture>("BINOCBTNZOOMINHOV.BMP"));
-		zoomInButton->SetDownTexture(gAssetManager.LoadAsset<Texture>("BINOCBTNZOOMIND.BMP"));
-		zoomInButton->SetDisabledTexture(gAssetManager.LoadAsset<Texture>("BINOCBTNZOOMINDIS.BMP"));
+		zoomInButton->SetUpTexture(gAssetManager->LoadAsset<Texture>("BINOCBTNZOOMINU.BMP"));
+		zoomInButton->SetHoverTexture(gAssetManager->LoadAsset<Texture>("BINOCBTNZOOMINHOV.BMP"));
+		zoomInButton->SetDownTexture(gAssetManager->LoadAsset<Texture>("BINOCBTNZOOMIND.BMP"));
+		zoomInButton->SetDisabledTexture(gAssetManager->LoadAsset<Texture>("BINOCBTNZOOMINDIS.BMP"));
 		zoomInButton->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 		zoomInButton->GetRectTransform()->SetAnchoredPosition(399.0f, -389.0f);
 		zoomInButton->SetPressCallback([this](UIButton *button) {
@@ -157,10 +174,10 @@ BinocsOverlay::BinocsOverlay() : Actor("BinocsOverlay", TransformType::RectTrans
 	}
 	{
 		UIButton *zoomOutButton = UI::CreateWidgetActor<UIButton>("ZoomOutButton", mCutoutImage);
-		zoomOutButton->SetUpTexture(gAssetManager.LoadAsset<Texture>("BINOCBTNZOOMOUTU.BMP"));
-		zoomOutButton->SetHoverTexture(gAssetManager.LoadAsset<Texture>("BINOCBTNZOOMOUTHOV.BMP"));
-		zoomOutButton->SetDownTexture(gAssetManager.LoadAsset<Texture>("BINOCBTNZOOMOUTD.BMP"));
-		zoomOutButton->SetDisabledTexture(gAssetManager.LoadAsset<Texture>("BINOCBTNZOOMOUTDIS.BMP"));
+		zoomOutButton->SetUpTexture(gAssetManager->LoadAsset<Texture>("BINOCBTNZOOMOUTU.BMP"));
+		zoomOutButton->SetHoverTexture(gAssetManager->LoadAsset<Texture>("BINOCBTNZOOMOUTHOV.BMP"));
+		zoomOutButton->SetDownTexture(gAssetManager->LoadAsset<Texture>("BINOCBTNZOOMOUTD.BMP"));
+		zoomOutButton->SetDisabledTexture(gAssetManager->LoadAsset<Texture>("BINOCBTNZOOMOUTDIS.BMP"));
 		zoomOutButton->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 		zoomOutButton->GetRectTransform()->SetAnchoredPosition(399.0f, -389.0f);
 		zoomOutButton->SetPressCallback([this](UIButton *button) {
@@ -171,7 +188,7 @@ BinocsOverlay::BinocsOverlay() : Actor("BinocsOverlay", TransformType::RectTrans
 
 	// Read in Binocs use case data.
 	{
-		TextAsset *textAsset = gAssetManager.LoadAsset<TextAsset>("BINOCS.TXT", AssetScope::Manual);
+		TextAsset *textAsset = gAssetManager->LoadAsset<TextAsset>("BINOCS.TXT", AssetScope::Manual);
 		IniReader parser(textAsset->GetText(), textAsset->GetTextLength());
 		parser.SetMultipleKeyValuePairsPerLine(false);
 
@@ -187,17 +204,17 @@ BinocsOverlay::BinocsOverlay() : Actor("BinocsOverlay", TransformType::RectTrans
 				UseCase &useCase = mUseCases[section.name];
 
 				// Parse the lines within this use case.
-				std::vector<std::string> locs;
+				Common::Array<Common::String> locs;
 				for (auto &line : section.lines) {
-					if (StringUtil::EqualsIgnoreCase(line.entries[0].key, "LOC")) {
-						locs = StringUtil::Split(line.entries[0].value, ',', true);
-					} else if (StringUtil::EqualsIgnoreCase(line.entries[0].key, "ANIM")) {
+					if (line.entries[0].key.equalsIgnoreCase("LOC")) {
+						locs = Common::StringTokenizer(line.entries[0].value, ",").split();
+					} else if (line.entries[0].key.equalsIgnoreCase("ANIM")) {
 						useCase.exitAnimName = line.entries[0].value;
 					}
 				}
 
 				// Then, there will be X sections following, one for each location in the LOC field of the header section.
-				for (int i = 0; i < locs.size(); ++i) {
+				for (int i = 0; i < static_cast<int>(locs.size()); ++i) {
 					readMoreData = parser.ReadNextSection(section);
 					if (!readMoreData) {
 						break;
@@ -205,8 +222,8 @@ BinocsOverlay::BinocsOverlay() : Actor("BinocsOverlay", TransformType::RectTrans
 
 					// The location this section correlates to is embedded within the section name.
 					// We can extract it because all sections use the same naming convention.
-					std::string sceneAssetName = section.name.substr(7);
-					std::string locationCode = sceneAssetName.substr(0, 3);
+					Common::String sceneAssetName = section.name.substr(7);
+					Common::String locationCode = sceneAssetName.substr(0, 3);
 
 					// Create a zoom location entry for this location.
 					ZoomLocation &location = useCase.zoomLocations[locationCode];
@@ -214,26 +231,26 @@ BinocsOverlay::BinocsOverlay() : Actor("BinocsOverlay", TransformType::RectTrans
 
 					// Populate from the data in this section.
 					for (auto &line : section.lines) {
-						if (StringUtil::EqualsIgnoreCase(line.entries[0].key, "CAMANGLE")) {
+						if (line.entries[0].key.equalsIgnoreCase("CAMANGLE")) {
 							location.cameraAngle = line.entries[0].GetValueAsVector2();
-							location.cameraAngle.x = Math::ToRadians(location.cameraAngle.x);
-							location.cameraAngle.y = Math::ToRadians(location.cameraAngle.y);
-						} else if (StringUtil::EqualsIgnoreCase(line.entries[0].key, "CAMPOS")) {
+							location.cameraAngle.setX(Math::deg2rad(location.cameraAngle.getX()));
+							location.cameraAngle.setY(Math::deg2rad(location.cameraAngle.getY()));
+						} else if (line.entries[0].key.equalsIgnoreCase("CAMPOS")) {
 							location.cameraPos = line.entries[0].GetValueAsVector3();
-						} else if (StringUtil::EqualsIgnoreCase(line.entries[0].key, "FLOOR")) {
+						} else if (line.entries[0].key.equalsIgnoreCase("FLOOR")) {
 							location.floorModelName = line.entries[0].value;
-						} else if (StringUtil::EqualsIgnoreCase(line.entries[0].key, "ENTERSHEEP")) {
+						} else if (line.entries[0].key.equalsIgnoreCase("ENTERSHEEP")) {
 							location.enterSheepFunctionName = line.entries[0].value;
 
 							// Sheep functions are supposed to end with a $ symbol.
-							if (!location.enterSheepFunctionName.empty() && location.enterSheepFunctionName.back() != '$') {
+							if (!location.enterSheepFunctionName.empty() && location.enterSheepFunctionName.lastChar() != '$') {
 								location.enterSheepFunctionName.push_back('$');
 							}
-						} else if (StringUtil::EqualsIgnoreCase(line.entries[0].key, "EXITSHEEP")) {
+						} else if (line.entries[0].key.equalsIgnoreCase("EXITSHEEP")) {
 							location.exitSheepFunctionName = line.entries[0].value;
 
 							// Sheep functions are supposed to end with a $ symbol.
-							if (!location.exitSheepFunctionName.empty() && location.exitSheepFunctionName.back() != '$') {
+							if (!location.exitSheepFunctionName.empty() && location.exitSheepFunctionName.lastChar() != '$') {
 								location.exitSheepFunctionName.push_back('$');
 							}
 						}
@@ -247,7 +264,7 @@ BinocsOverlay::BinocsOverlay() : Actor("BinocsOverlay", TransformType::RectTrans
 	}
 
 	// Load binocs sheep script.
-	mBinocsScript = gAssetManager.LoadAsset<SheepScript>("BINOCS.SHP");
+	mBinocsScript = gAssetManager->LoadAsset<SheepScript>("BINOCS.SHP");
 
 	// Hide by default.
 	SetActive(false);
@@ -255,23 +272,23 @@ BinocsOverlay::BinocsOverlay() : Actor("BinocsOverlay", TransformType::RectTrans
 
 void BinocsOverlay::Show() {
 	SetActive(true);
-	gLayerManager.PushLayer(&mLayer);
+	gLayerManager->PushLayer(&mLayer);
 
 	RefreshUIScaling();
 
 	// HACK: Scene layer should not pause when binocs layer is up.
-	gSceneManager.GetScene()->SetPaused(false);
+	gSceneManager->GetScene()->SetPaused(false);
 
 	// The binocs operate using the normal game camera in the current scene, but perform some trickery to make things look right.
-	mGameCamera = gSceneManager.GetScene()->GetCamera();
+	mGameCamera = gSceneManager->GetScene()->GetCamera();
 
 	// Set the disabled scene flag in the camera, which stops normal camera movement code from running.
 	mGameCamera->SetSceneActive(false);
 
 	// Raise the camera up really high in the sky, so it doesn't show any objects in the current scene.
 	// This works because the skybox looks the same regardless of position.
-	Vector3 camPos = mGameCamera->GetPosition();
-	camPos.y += 10000.0f;
+	Math::Vector3d camPos = mGameCamera->GetPosition();
+	camPos.y() += 10000.0f;
 	mGameCamera->SetPosition(camPos);
 
 	// The binocs start at whichever angle the game camera was using.
@@ -279,9 +296,9 @@ void BinocsOverlay::Show() {
 	mZoomedOutCameraAngle = mGameCamera->GetAngle();
 
 	// Figure out the use case from the current location and timeblock.
-	auto it = mUseCases.find(gLocationManager.GetLocation() + gGameProgress.GetTimeblock().ToString());
+	auto it = mUseCases.find(gLocationManager->GetLocation() + gGameProgress->GetTimeblock().ToString());
 	if (it != mUseCases.end()) {
-		mCurrentUseCase = &it->second;
+		mCurrentUseCase = &it->_value;
 	} else {
 		LOG_ERROR("ERROR: Using binocs from an invalid location or timeblock");
 		Hide();
@@ -296,11 +313,11 @@ void BinocsOverlay::Hide() {
 		return;
 	}
 	SetActive(false);
-	gLayerManager.PopLayer(&mLayer);
+	gLayerManager->PopLayer(&mLayer);
 
 	// Move the game camera back down to the ground, undoing the upward move when we shows the binocs interface.
-	Vector3 camPos = mGameCamera->GetPosition();
-	camPos.y -= 10000.0f;
+	Math::Vector3d camPos = mGameCamera->GetPosition();
+	camPos.y() -= 10000.0f;
 	mGameCamera->SetPosition(camPos);
 
 	// We do not modify the camera angle at all.
@@ -313,7 +330,7 @@ void BinocsOverlay::Hide() {
 	// Without this, Gabe/Grace just continue to stand with the binocs up to their faces!
 	if (mCurrentUseCase != nullptr) {
 		// Do this in an action so the player can skip if they want.
-		gActionManager.ExecuteSheepAction(StringUtil::Format("wait StartAnimation(\"%s\")", mCurrentUseCase->exitAnimName.c_str()));
+		gActionManager->ExecuteSheepAction(Common::String::format("wait StartAnimation(\"%s\")", mCurrentUseCase->exitAnimName.c_str()));
 	}
 }
 
@@ -326,43 +343,42 @@ void BinocsOverlay::OnUpdate(float deltaTime) {
 	mExitButton->SetCanInteract(!mIsZoomedIn);
 
 	// Determine if camera angle should change in any direction, depending on which buttons are pressed.
-	Vector2 angleChangeDir = Vector2::Zero;
+	Math::Vector2d angleChangeDir = Math::Vector2d();
 	if (mUpButton->IsPressedDown()) {
-		angleChangeDir.y -= 1.0f;
+		angleChangeDir.setY(angleChangeDir.getY() - 1.0f);
 	}
 	if (mDownButton->IsPressedDown()) {
-		angleChangeDir.y += 1.0f;
+		angleChangeDir.setY(angleChangeDir.getY() + 1.0f);
 	}
 	if (mLeftButton->IsPressedDown()) {
-		angleChangeDir.x -= 1.0f;
+		angleChangeDir.setX(angleChangeDir.getX() - 1.0f);
 	}
 	if (mRightButton->IsPressedDown()) {
-		angleChangeDir.x += 1.0f;
+		angleChangeDir.setX(angleChangeDir.getX() + 1.0f);
 	}
 
 	// Update camera angle.
 	if (mIsZoomedIn) {
 		// Clamp vertical angle within some bounds.
 		mZoomedInCameraAngle += angleChangeDir * deltaTime;
-		mZoomedInCameraAngle.x = Math::Clamp(mZoomedInCameraAngle.x, mZoomedInCameraAngleLimits.minAngles.x, mZoomedInCameraAngleLimits.maxAngles.x);
-		mZoomedInCameraAngle.y = Math::Clamp(mZoomedInCameraAngle.y, mZoomedInCameraAngleLimits.minAngles.y, mZoomedInCameraAngleLimits.maxAngles.y);
+		mZoomedInCameraAngle.setX(MIN(mZoomedInCameraAngleLimits.maxAngles.getX(), MAX(mZoomedInCameraAngle.getX(), mZoomedInCameraAngleLimits.minAngles.getX())));
+		mZoomedInCameraAngle.setY(MIN(mZoomedInCameraAngleLimits.maxAngles.getY(), MAX(mZoomedInCameraAngle.getY(), mZoomedInCameraAngleLimits.minAngles.getY())));
 		mGameCamera->SetAngle(mZoomedInCameraAngle);
 	} else {
 		// Clamp vertical angle within some bounds.
 		mZoomedOutCameraAngle += angleChangeDir * deltaTime;
-		mZoomedOutCameraAngle.y = Math::Clamp(mZoomedOutCameraAngle.y, -0.16259f, 0.239742f);
-		// printf("Camera angle is: (%f, %f)\n", Math::ToDegrees(mZoomedOutCameraAngle.x), Math::ToDegrees(mZoomedOutCameraAngle.y));
+		mZoomedOutCameraAngle.setY(CLIP(mZoomedOutCameraAngle.getY(), -0.16259f, 0.239742f));
 		mGameCamera->SetAngle(mZoomedOutCameraAngle);
 	}
 
 	// When not zoomed in, the zoom in button is pressable only when pointing at a zoom location.
 	if (!mIsZoomedIn) {
 		// Convert angles to degrees.
-		float camAngleDegX = Math::ToDegrees(mZoomedOutCameraAngle.x);
-		float camAngleDegY = Math::ToDegrees(mZoomedOutCameraAngle.y);
+		float camAngleDegX = Math::rad2deg(mZoomedOutCameraAngle.getX());
+		float camAngleDegY = Math::rad2deg(mZoomedOutCameraAngle.getY());
 
 		// Ensure angle is within 0-360 range, since that's the range the zoom in rects are defined within.
-		camAngleDegX = Math::Mod(camAngleDegX, 360.0f);
+		camAngleDegX = fmodf(camAngleDegX, 360.0f);
 		while (camAngleDegX < 0.0f) {
 			camAngleDegX += 360.0f;
 		}
@@ -370,13 +386,13 @@ void BinocsOverlay::OnUpdate(float deltaTime) {
 		// Figure out if the current camera angle is within the min/max of any locations we can zoom to from this location.
 		// If so, we'll save the zoom location code.
 		mCamZoomToLocCode.clear();
-		auto &map = mZoomAngles[gLocationManager.GetLocation()];
+		auto &map = mZoomAngles[gLocationManager->GetLocation()];
 		for (auto &entry : map) {
-			if (camAngleDegX >= entry.second.minAngles.x &&
-				camAngleDegX <= entry.second.maxAngles.x &&
-				camAngleDegY >= entry.second.minAngles.y &&
-				camAngleDegY <= entry.second.maxAngles.y) {
-				mCamZoomToLocCode = entry.first;
+			if (camAngleDegX >= entry._value.minAngles.getX() &&
+				camAngleDegX <= entry._value.maxAngles.getX() &&
+				camAngleDegY >= entry._value.minAngles.getY() &&
+				camAngleDegY <= entry._value.maxAngles.getY()) {
+				mCamZoomToLocCode = entry._key;
 			}
 		}
 
@@ -400,13 +416,13 @@ void BinocsOverlay::OnZoomInButtonPressed() {
 		LOG_ERROR("ERROR: no info on how to zoom to %s exists for the current location/timeblock.", mCamZoomToLocCode.c_str());
 		return;
 	}
-	mCurrentZoomLocation = &it->second;
+	mCurrentZoomLocation = &it->_value;
 
 	// Remember the camera's current position, for when we zoom back out.
 	mZoomedOutCameraPos = mGameCamera->GetPosition();
 
 	// Temporarily change the BSP used to that of the zoomed location.
-	gSceneManager.GetScene()->OverrideSceneAsset(mCurrentZoomLocation->sceneAssetName, mCurrentZoomLocation->floorModelName);
+	gSceneManager->GetScene()->OverrideSceneAsset(mCurrentZoomLocation->sceneAssetName, mCurrentZoomLocation->floorModelName);
 
 	// Update the camera position and angle for this zoom location.
 	mGameCamera->SetPosition(mCurrentZoomLocation->cameraPos);
@@ -415,7 +431,7 @@ void BinocsOverlay::OnZoomInButtonPressed() {
 
 	// When zoomed in, the range of rotation on the camera is pretty low.
 	// These values aren't derived from the original game, but they seem to mimic the behavior well enough.
-	const Vector2 kZoomedInAngleRange(0.5f, 0.20f);
+	const Math::Vector2d kZoomedInAngleRange(0.5f, 0.20f);
 	mZoomedInCameraAngleLimits.minAngles = mZoomedInCameraAngle - kZoomedInAngleRange;
 	mZoomedInCameraAngleLimits.maxAngles = mZoomedInCameraAngle + kZoomedInAngleRange;
 
@@ -424,26 +440,25 @@ void BinocsOverlay::OnZoomInButtonPressed() {
 	mGameCamera->GetCamera()->SetCameraFovDegrees(30.0f);
 
 	// Similar to action skip, if we're zooming in, but a zoom in Sheepscript is still playing, fast forward to finish it before moving on!
-	while (gSheepManager.IsThreadRunning(mZoomInSheepThreadId)) {
+	while (gSheepManager->IsThreadRunning(mZoomInSheepThreadId)) {
 		GEngine::Instance()->UpdateGameWorld(10.0f);
 	}
 
 	// BINOCS.SHP *may* also have an "all" version of the enter script. This should be called if it exists.
-	std::string allFuncName = gLocationManager.GetLocation() + "all" + mCamZoomToLocCode + "ent$";
-	mZoomInSheepThreadId = gSheepManager.Execute(mBinocsScript, allFuncName, [this]() {
+	Common::String allFuncName = gLocationManager->GetLocation() + "all" + mCamZoomToLocCode + "ent$";
+	mZoomInSheepThreadId = gSheepManager->Execute(mBinocsScript, allFuncName, [this]() {
 		if (!mCurrentZoomLocation->enterSheepFunctionName.empty()) {
-			mZoomInSheepThreadId = gSheepManager.Execute(mBinocsScript, mCurrentZoomLocation->enterSheepFunctionName, nullptr);
+			mZoomInSheepThreadId = gSheepManager->Execute(mBinocsScript, mCurrentZoomLocation->enterSheepFunctionName, nullptr);
 		}
 	});
 
 	// We are zoomed in!
-	// printf("Zoom to %s\n", mCamZoomToLocCode.c_str());
 	mIsZoomedIn = true;
 }
 
 void BinocsOverlay::OnZoomOutButtonPressed() {
 	// Go back to the normal scene BSP.
-	gSceneManager.GetScene()->ClearSceneAssetOverride();
+	gSceneManager->GetScene()->ClearSceneAssetOverride();
 
 	// Set camera back to the zoomed out position and angle.
 	mGameCamera->SetPosition(mZoomedOutCameraPos);
@@ -456,7 +471,7 @@ void BinocsOverlay::OnZoomOutButtonPressed() {
 	if (mCurrentZoomLocation != nullptr) {
 		// Play the exit sheep.
 		if (!mCurrentZoomLocation->exitSheepFunctionName.empty()) {
-			gSheepManager.Execute(mBinocsScript, mCurrentZoomLocation->exitSheepFunctionName, nullptr);
+			gSheepManager->Execute(mBinocsScript, mCurrentZoomLocation->exitSheepFunctionName, nullptr);
 		}
 	}
 
@@ -465,11 +480,11 @@ void BinocsOverlay::OnZoomOutButtonPressed() {
 }
 
 void BinocsOverlay::RefreshUIScaling() {
-	Vector2 bgImageSize(640.0f, 480.0f);
+	Math::Vector2d bgImageSize(640.0f, 480.0f);
 
 	// The original game actually does scale this UI up to match the current resolution.
 	// The logic is similar to the title screen, though the button logic differs.
-	if (Prefs::UseOriginalUIScalingLogic() && Window::GetHeight() <= Prefs::GetMinimumScaleUIHeight()) {
+	if (Prefs::UseOriginalUIScalingLogic() && static_cast<int>(Window::GetHeight()) <= Prefs::GetMinimumScaleUIHeight()) {
 		// Turn off canvas autoscaling. This sets canvas scale to 1, and width/height equal to window width/height.
 		mCanvas->SetAutoScale(false);
 
@@ -486,33 +501,33 @@ void BinocsOverlay::RefreshUIScaling() {
 	}
 
 	// The images around the cutout need to reposition as the cutout size changes.
-	float halfWidth = bgImageSize.x / 2.0f;
-	float halfHeight = bgImageSize.y / 2.0f;
+	float halfWidth = bgImageSize.getX() / 2.0f;
+	float halfHeight = bgImageSize.getY() / 2.0f;
 	mBottomImage->GetRectTransform()->SetAnchoredPosition(0.0f, -halfHeight);
 	mTopImage->GetRectTransform()->SetAnchoredPosition(0.0f, halfHeight);
 	mLeftImage->GetRectTransform()->SetAnchoredPosition(-halfWidth, 0.0f);
 	mRightImage->GetRectTransform()->SetAnchoredPosition(halfWidth, 0.0f);
 
 	// The arrow buttons y-position changes with the screen size.
-	float arrowButtonsY = 19.0f + (bgImageSize.y - 480.0f) * 0.18f;
+	float arrowButtonsY = 19.0f + (bgImageSize.getY() - 480.0f) * 0.18f;
 	mArrowButtonsBacking->GetRectTransform()->SetAnchoredPosition(0.0f, arrowButtonsY);
 
 	// The exit/zoom buttons also change position. But their logic is a bit more complex.
 	{
 		// First, calculate y-pos and distance between buttons.
-		float sideButtonsY = 63.0f + (bgImageSize.y - 480.0f) * 0.18f;
-		float distBetweenButtons = Math::RoundToInt(Math::Min(30.0f + (bgImageSize.x - 640.0f) * 0.15f, 100.0f));
+		float sideButtonsY = 63.0f + (bgImageSize.getY() - 480.0f) * 0.18f;
+		float distBetweenButtons = static_cast<int>(roundf(MIN(30.0f + (bgImageSize.getX() - 640.0f) * 0.15f, 100.0f)));
 
 		// The complexity here is that these buttons are top-left anchored (they don't look right otherwise).
 		// So first, let's calculate their top-left corner positions relative to bottom center.
-		float arrowBackingHalfWidth = mArrowButtonsBacking->GetRectTransform()->GetSizeDelta().x / 2.0f;
-		float buttonWidth = mExitButton->GetRectTransform()->GetSizeDelta().x;
-		float buttonHeight = mExitButton->GetRectTransform()->GetSizeDelta().y;
-		Vector3 exitButtonPos(-arrowBackingHalfWidth - distBetweenButtons - buttonWidth, sideButtonsY + buttonHeight);
-		Vector3 zoomButtonPos(arrowBackingHalfWidth + distBetweenButtons, sideButtonsY + buttonHeight);
+		float arrowBackingHalfWidth = mArrowButtonsBacking->GetRectTransform()->GetSizeDelta().getX() / 2.0f;
+		float buttonWidth = mExitButton->GetRectTransform()->GetSizeDelta().getX();
+		float buttonHeight = mExitButton->GetRectTransform()->GetSizeDelta().getY();
+		Math::Vector2d exitButtonPos(-arrowBackingHalfWidth - distBetweenButtons - buttonWidth, sideButtonsY + buttonHeight);
+		Math::Vector2d zoomButtonPos(arrowBackingHalfWidth + distBetweenButtons, sideButtonsY + buttonHeight);
 
 		// Then, we can convert the calculated position (relative to bottom center) to be relative to top-left.
-		Vector3 bottomToTopRight(-halfWidth, bgImageSize.y);
+		Math::Vector2d bottomToTopRight(-halfWidth, bgImageSize.getY());
 		mExitButton->GetRectTransform()->SetAnchoredPosition(exitButtonPos - bottomToTopRight);
 		mZoomInButton->GetRectTransform()->SetAnchoredPosition(zoomButtonPos - bottomToTopRight);
 		mZoomOutButton->GetRectTransform()->SetAnchoredPosition(zoomButtonPos - bottomToTopRight);

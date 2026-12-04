@@ -25,6 +25,9 @@
 
 #include "gk3/GK3/UI/OptionBar.h"
 
+#include "common/tokenizer.h"
+#include "common/textconsole.h"
+
 #include "gk3/GK3/Actions/ActionManager.h"
 #include "gk3/Engine/Assets/AssetManager.h"
 #include "gk3/Engine/Audio/AudioManager.h"
@@ -51,18 +54,20 @@
 #include "gk3/Engine/UI/UILabel.h"
 #include "gk3/Engine/UI/UISlider.h"
 #include "gk3/Engine/UI/UIToggle.h"
+#include "gk3/Engine/Math/MathUtil.h"
+#include "gk3/Engine/Math/MatrixUtil.h"
 #include "gk3/Engine/UI/UIUtil.h"
 #include "gk3/Engine/Rendering/Window.h"
 
 namespace GK3 {
 
 namespace {
-UIButton *CreateButton(std::unordered_map<std::string, IniKeyValue> &config, const std::string &buttonId, Actor *parent, bool setSprites = true) {
+UIButton *CreateButton(Common::HashMap<Common::String, IniKeyValue> &config, const Common::String &buttonId, Actor *parent, bool setSprites = true) {
 	UIButton *button = UI::CreateWidgetActor<UIButton>(buttonId, parent);
 	button->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 
-	Vector2 buttonPos = config[buttonId + "Pos"].GetValueAsVector2();
-	buttonPos.y *= -1;
+	Math::Vector2d buttonPos = config[buttonId + "Pos"].GetValueAsVector2();
+	buttonPos.setY(buttonPos.getY() * -1);
 	button->GetRectTransform()->SetAnchoredPosition(buttonPos);
 
 	button->SetTooltipText("tb_" + buttonId);
@@ -70,81 +75,81 @@ UIButton *CreateButton(std::unordered_map<std::string, IniKeyValue> &config, con
 	if (setSprites) {
 		auto it = config.find(buttonId + "SpriteUp");
 		if (it != config.end()) {
-			button->SetUpTexture(gAssetManager.LoadAsset<Texture>(it->second.value));
+			button->SetUpTexture(gAssetManager->LoadAsset<Texture>(it->_value.value));
 		}
 
 		it = config.find(buttonId + "SpriteDown");
 		if (it != config.end()) {
-			button->SetDownTexture(gAssetManager.LoadAsset<Texture>(it->second.value));
+			button->SetDownTexture(gAssetManager->LoadAsset<Texture>(it->_value.value));
 		}
 
 		it = config.find(buttonId + "SpriteDis");
 		if (it != config.end()) {
-			button->SetDisabledTexture(gAssetManager.LoadAsset<Texture>(it->second.value));
+			button->SetDisabledTexture(gAssetManager->LoadAsset<Texture>(it->_value.value));
 		}
 
 		it = config.find(buttonId + "SpriteHov");
 		if (it != config.end()) {
-			button->SetHoverTexture(gAssetManager.LoadAsset<Texture>(it->second.value));
+			button->SetHoverTexture(gAssetManager->LoadAsset<Texture>(it->_value.value));
 		}
 	}
 	return button;
 }
 
-UIToggle *CreateToggle(std::unordered_map<std::string, IniKeyValue> &config, const std::string &toggleId, Actor *parent) {
+UIToggle *CreateToggle(Common::HashMap<Common::String, IniKeyValue> &config, const Common::String &toggleId, Actor *parent) {
 	UIToggle *toggle = UI::CreateWidgetActor<UIToggle>(toggleId, parent);
 	toggle->GetRectTransform()->SetAnchor(0.0f, 1.0f);
 	toggle->GetRectTransform()->SetPivot(0.0f, 1.0f);
 
-	Vector2 togglePos = config[toggleId + "Pos"].GetValueAsVector2();
-	togglePos.y *= -1;
+	Math::Vector2d togglePos = config[toggleId + "Pos"].GetValueAsVector2();
+	togglePos.setY(togglePos.getY() * -1);
 	toggle->GetRectTransform()->SetAnchoredPosition(togglePos);
 
 	toggle->SetTooltipText("tb_" + toggleId);
 
-	toggle->SetOnTexture(gAssetManager.LoadAsset<Texture>(config[toggleId + "SpriteDown"].value));
-	toggle->SetOffTexture(gAssetManager.LoadAsset<Texture>(config[toggleId + "SpriteUp"].value));
-	toggle->SetDisabledTexture(gAssetManager.LoadAsset<Texture>(config[toggleId + "SpriteDis"].value));
+	toggle->SetOnTexture(gAssetManager->LoadAsset<Texture>(config[toggleId + "SpriteDown"].value));
+	toggle->SetOffTexture(gAssetManager->LoadAsset<Texture>(config[toggleId + "SpriteUp"].value));
+	toggle->SetDisabledTexture(gAssetManager->LoadAsset<Texture>(config[toggleId + "SpriteDis"].value));
 	return toggle;
 }
 
-UISlider *CreateSlider(std::unordered_map<std::string, IniKeyValue> &config, const std::string &sliderId, Actor *parent) {
+UISlider *CreateSlider(Common::HashMap<Common::String, IniKeyValue> &config, const Common::String &sliderId, Actor *parent) {
 	UISlider *slider = UI::CreateWidgetActor<UISlider>(sliderId, parent);
 	slider->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 
 	// Set slider min/max positions.
 	// This makes the slider's rect transform the exact width required for the min/max slider positions.
-	Vector2 minPos = config[sliderId + "Min"].GetValueAsVector2();
-	minPos.y *= -1;
+	Math::Vector2d minPos = config[sliderId + "Min"].GetValueAsVector2();
+	minPos.setY(minPos.getY() * -1);
 	slider->GetRectTransform()->SetAnchoredPosition(minPos);
 
-	Vector2 maxPos = config[sliderId + "Max"].GetValueAsVector2();
-	maxPos.y *= -1;
+	Math::Vector2d maxPos = config[sliderId + "Max"].GetValueAsVector2();
+	maxPos.setY(maxPos.getY() * -1);
 
 	// Add handle image.
 	UIImage *handleImage = UI::CreateWidgetActor<UIImage>("Handle", slider);
-	handleImage->SetTexture(gAssetManager.LoadAsset<Texture>("RC_SO_SLIDER"), true);
+	handleImage->SetTexture(gAssetManager->LoadAsset<Texture>("RC_SO_SLIDER"), true);
 	slider->SetHandleActor(handleImage->GetOwner());
 
 	// Set slider's vertical size to be exactly equal to handle size.
 	// This should make it so the handle can only move left/right.
-	Vector2 handleSize = handleImage->GetRectTransform()->GetSize();
-	slider->GetRectTransform()->SetSizeDeltaY(handleSize.y);
+	Math::Vector2d handleSize = handleImage->GetRectTransform()->GetSize();
+	slider->GetRectTransform()->SetSizeDeltaY(handleSize.getY());
 
 	// Slider's horizontal size is slider width, PLUS width of the handle itself.
-	float sliderWidth = (maxPos.x - minPos.x);
-	slider->GetRectTransform()->SetSizeDeltaX(sliderWidth + handleSize.x);
+	float sliderWidth = (maxPos.getX() - minPos.getX());
+	slider->GetRectTransform()->SetSizeDeltaX(sliderWidth + handleSize.getX());
 	return slider;
 }
 } // namespace
 
 OptionBar::OptionBar() : Actor("OptionBar", TransformType::RectTransform) {
 	// Load layout text file, parse to key/value map, and then delete it.
-	TextAsset *optionBarText = gAssetManager.LoadAsset<TextAsset>("RC_LAYOUT.TXT", AssetScope::Manual);
+	TextAsset *optionBarText = gAssetManager->LoadAsset<TextAsset>("RC_LAYOUT.TXT", AssetScope::Manual);
 
 	IniReader parser(optionBarText->GetText(), optionBarText->GetTextLength());
 	parser.SetMultipleKeyValuePairsPerLine(false);
-	std::unordered_map<std::string, IniKeyValue> optionBarConfig = parser.ReadAllAsMap();
+	Common::HashMap<Common::String, IniKeyValue> optionBarConfig = parser.ReadAllAsMap();
 
 	// Create canvas, to contain the UI components.
 	UI::AddCanvas(this, 11);
@@ -157,15 +162,18 @@ OptionBar::OptionBar() : Actor("OptionBar", TransformType::RectTransform) {
 	});
 
 	// Create "more options" button. These are options that weren't included in the original game.
-	mMoreOptionsButton = UI::CreateWidgetActor<UIButton>("MoreOptions", this);
-	mMoreOptionsButton->GetRectTransform()->SetAnchor(AnchorPreset::BottomRight);
-	mMoreOptionsButton->SetUpTexture(gAssetManager.LoadAsset<Texture>("I_OPERATE_STD.BMP"));
-	mMoreOptionsButton->SetHoverTexture(gAssetManager.LoadAsset<Texture>("I_OPERATE_HOV.BMP"));
-	mMoreOptionsButton->SetDownTexture(gAssetManager.LoadAsset<Texture>("I_OPERATE_DWN.BMP"));
-	mMoreOptionsButton->SetTooltipText("tb_optAdvanced");
-	mMoreOptionsButton->SetPressCallback([](UIButton *button) {
-		Tools::ShowSettings();
-	});
+	// They live in the developer tools, so the button only exists when those are available.
+	if (Tools::Available()) {
+		mMoreOptionsButton = UI::CreateWidgetActor<UIButton>("MoreOptions", this);
+		mMoreOptionsButton->GetRectTransform()->SetAnchor(AnchorPreset::BottomRight);
+		mMoreOptionsButton->SetUpTexture(gAssetManager->LoadAsset<Texture>("I_OPERATE_STD.BMP"));
+		mMoreOptionsButton->SetHoverTexture(gAssetManager->LoadAsset<Texture>("I_OPERATE_HOV.BMP"));
+		mMoreOptionsButton->SetDownTexture(gAssetManager->LoadAsset<Texture>("I_OPERATE_DWN.BMP"));
+		mMoreOptionsButton->SetTooltipText("tb_optAdvanced");
+		mMoreOptionsButton->SetPressCallback([](UIButton *button) {
+			Tools::ShowSettings();
+		});
+	}
 
 	// Create sections.
 	CreateMainSection(optionBarConfig);
@@ -182,42 +190,42 @@ void OptionBar::Show() {
 	SetActive(true);
 
 	// Only show the "active inventory item" button if there is an active inventory item.
-	std::string activeInvItem = gInventoryManager.GetActiveInventoryItem();
+	Common::String activeInvItem = gInventoryManager->GetActiveInventoryItem();
 	mActiveInventoryItemButton->SetEnabled(!activeInvItem.empty());
 	if (!activeInvItem.empty()) {
-		mActiveInventoryItemButton->SetUpTexture(gInventoryManager.GetInventoryItemIconTexture(activeInvItem));
+		mActiveInventoryItemButton->SetUpTexture(gInventoryManager->GetInventoryItemIconTexture(activeInvItem));
 	}
 
 	// Update score label.
-	mScoreLabel->SetText(StringUtil::Format("%03i/%03i",
-											gGameProgress.GetScore(),
-											gGameProgress.GetMaxScore()));
+	mScoreLabel->SetText(Common::String::format("%03i/%03i",
+												gGameProgress->GetScore(),
+												gGameProgress->GetMaxScore()));
 
 	// The state of the cinematics button depends on whether cinematics are enabled or disabled.
 	RefreshCinematicsButtonState();
 
 	// The radio button only appears in Day 3, 9PM timeblock and hides the "hint button.
-	mRadioButton->SetEnabled(gGameProgress.GetTimeblock() == Timeblock(3, 21));
+	mRadioButton->SetEnabled(gGameProgress->GetTimeblock() == Timeblock(3, 21));
 
 	// The exit inventory button only shows when the inventory is open.
-	mExitInventoryButton->SetEnabled(gInventoryManager.IsInventoryShowing());
+	mExitInventoryButton->SetEnabled(gInventoryManager->IsInventoryShowing());
 
 	// The "exit this screen" button only shows when select UIs are visible.
-	mExitScreenButton->SetEnabled(gGK3UI.IsOnExitableScreen());
+	mExitScreenButton->SetEnabled(gGK3UI->IsOnExitableScreen());
 
 	// Position option bar over mouse.
 	{
 		// Option bar pivot is in lower-left corner, but want mouse at center.
 		// So get "half size" to offset by that amount from mouse cursor.
-		Vector2 halfSize = mOptionBarRoot->GetSize() * 0.5f;
+		Math::Vector2d halfSize = mOptionBarRoot->GetSize() * 0.5f;
 
 		// Also, round the "half size" to ensure the UI renders "pixel perfect" - on exact pixel spots rather than between them.
-		halfSize.x = Math::Round(halfSize.x);
-		halfSize.y = Math::Round(halfSize.y);
+		halfSize.setX(roundf(halfSize.getX()));
+		halfSize.setY(roundf(halfSize.getY()));
 
 		// Due to possible parent transform scaling, we can't assume the world space matches this canvas's space.
 		// So, convert mouse world position to local space.
-		Vector3 localMousePos = GetTransform()->GetWorldToLocalMatrix().TransformPoint(gInputManager.GetMousePosition());
+		Math::Vector2d localMousePos = MathUtil::ToVector2(MatrixUtil::TransformPoint(GetTransform()->GetWorldToLocalMatrix(), gInputManager->GetMousePosition().toVector3d()));
 
 		// Set option bar to mouse pos minus half its size.
 		mOptionBarRoot->SetAnchoredPosition(localMousePos - halfSize);
@@ -249,12 +257,12 @@ void OptionBar::Hide() {
 
 bool OptionBar::CanShow() const {
 	// Showing the option bar is often allowed, but there are a few screens where it isn't allowed.
-	if (gLayerManager.IsTopLayer("PauseLayer") ||
-		gLayerManager.IsTopLayer("ConfirmQuitLayer") ||
-		gLayerManager.IsTopLayer("HelpLayer") ||
-		gLayerManager.IsLayerInStack("SaveLayer") || gLayerManager.IsLayerInStack("LoadLayer") ||
-		gLayerManager.IsTopLayer("DeathLayer") ||
-		gLayerManager.IsTopLayer("BinocsLayer")) {
+	if (gLayerManager->IsTopLayer("PauseLayer") ||
+		gLayerManager->IsTopLayer("ConfirmQuitLayer") ||
+		gLayerManager->IsTopLayer("HelpLayer") ||
+		gLayerManager->IsLayerInStack("SaveLayer") || gLayerManager->IsLayerInStack("LoadLayer") ||
+		gLayerManager->IsTopLayer("DeathLayer") ||
+		gLayerManager->IsTopLayer("BinocsLayer")) {
 		return false;
 	}
 
@@ -263,15 +271,15 @@ bool OptionBar::CanShow() const {
 }
 
 void OptionBar::OnUpdate(float deltaTime) {
-	bool actionActive = gActionManager.IsActionPlaying();
-	bool onDrivingScreen = gGK3UI.IsOnDrivingScreen();
+	bool actionActive = gActionManager->IsActionPlaying();
+	bool onDrivingScreen = gGK3UI->IsOnDrivingScreen();
 
 	// Inventory buttons can't be interacted with during actions and on driving screen.
 	mActiveInventoryItemButton->SetCanInteract(!actionActive && !onDrivingScreen);
 	mInventoryButton->SetCanInteract(!actionActive && !onDrivingScreen);
 
 	// Hint button is only available when a hint is available (and no action is happening).
-	mHintButton->SetCanInteract(!actionActive && gHintManager.IsHintAvailable());
+	mHintButton->SetCanInteract(!actionActive && gHintManager->IsHintAvailable());
 
 	// Radio button is only interactive when no action is occurring.
 	mRadioButton->SetCanInteract(!actionActive);
@@ -284,18 +292,20 @@ void OptionBar::OnUpdate(float deltaTime) {
 	mOptionsButton->SetCanInteract(!actionActive && !onDrivingScreen);
 
 	// Cinematic buttons are almost always interactive - the only time I've seen it not so was on the driving screen.
-	mCinematicsOffButton->SetCanInteract(!gGK3UI.IsOnDrivingScreen());
-	mCinematicsOnButton->SetCanInteract(!gGK3UI.IsOnDrivingScreen());
+	mCinematicsOffButton->SetCanInteract(!gGK3UI->IsOnDrivingScreen());
+	mCinematicsOnButton->SetCanInteract(!gGK3UI->IsOnDrivingScreen());
 
 	// Note: Close button is always interactive.
 
 	// Only show the "more options" button if the advanced options section is open.
-	mMoreOptionsButton->SetEnabled(mAdvancedOptionsSection->IsActive());
+	if (mMoreOptionsButton != nullptr) {
+		mMoreOptionsButton->SetEnabled(mAdvancedOptionsSection->IsActive());
+	}
 
 	// Most keyboard input counts as a cancel action, unless some text input is active (like debug window).
 	// Any key press EXCEPT ~ counts as a cancel action.
 	// This logic technically blocks any other cancel action due to key presses WHILE ~ is pressed but...close enough.
-	if (gGK3UI.IsAnyKeyPressedOutsideTextInputAndConsole()) {
+	if (gGK3UI->IsAnyKeyPressedOutsideTextInput()) {
 		Hide();
 	}
 
@@ -309,10 +319,10 @@ void OptionBar::KeepOnScreen() {
 	mOptionBarRoot->MoveInsideRect(Window::GetRect());
 }
 
-void OptionBar::CreateMainSection(std::unordered_map<std::string, IniKeyValue> &config) {
+void OptionBar::CreateMainSection(Common::HashMap<Common::String, IniKeyValue> &config) {
 	// Add background image.
 	UIImage *backgroundImage = UI::CreateWidgetActor<UIImage>("Window", this);
-	backgroundImage->SetTexture(gAssetManager.LoadAsset<Texture>(config["backSprite"].value), true);
+	backgroundImage->SetTexture(gAssetManager->LoadAsset<Texture>(config["backSprite"].value), true);
 	mOptionBarRoot = backgroundImage->GetRectTransform();
 	mOptionBarRoot->SetAnchor(AnchorPreset::BottomLeft);
 
@@ -322,15 +332,15 @@ void OptionBar::CreateMainSection(std::unordered_map<std::string, IniKeyValue> &
 	drag->SetUseHighlightCursor(false); // but don't highlight cursor when hovering it
 
 	// Load font.
-	Font *font = gAssetManager.LoadAsset<Font>(config["statusFont"].value);
+	Font *font = gAssetManager->LoadAsset<Font>(config["statusFont"].value);
 
 	// Add score text.
 	mScoreLabel = UI::CreateWidgetActor<UILabel>("ScoreLabel", mOptionBarRoot);
 	mScoreLabel->GetRectTransform()->SetSizeDelta(config["scoreSize"].GetValueAsVector2());
 	mScoreLabel->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 
-	Vector2 scorePos = config["scorePos"].GetValueAsVector2();
-	scorePos.y *= -1;
+	Math::Vector2d scorePos = config["scorePos"].GetValueAsVector2();
+	scorePos.setY(scorePos.getY() * -1);
 	mScoreLabel->GetRectTransform()->SetAnchoredPosition(scorePos);
 
 	mScoreLabel->SetFont(font);
@@ -340,9 +350,9 @@ void OptionBar::CreateMainSection(std::unordered_map<std::string, IniKeyValue> &
 
 	// Determine display strings for the day/time.
 	// We only have to do this on creation (and not show) because the day/time never change in the middle of a scene.
-	std::vector<std::string> dayAndTimeStrings = StringUtil::Split(gGameProgress.GetTimeblockDisplayName(), ',');
-	StringUtil::Trim(dayAndTimeStrings[0]);
-	StringUtil::Trim(dayAndTimeStrings[1]);
+	Common::Array<Common::String> dayAndTimeStrings = Common::StringTokenizer(gGameProgress->GetTimeblockDisplayName(), ",").split();
+	dayAndTimeStrings[0].trim();
+	dayAndTimeStrings[1].trim();
 
 	// Add day text.
 	UILabel *dayLabel = UI::CreateWidgetActor<UILabel>("Day", mOptionBarRoot);
@@ -350,8 +360,8 @@ void OptionBar::CreateMainSection(std::unordered_map<std::string, IniKeyValue> &
 	dayLabel->GetRectTransform()->SetAnchor(0.0f, 1.0f);
 	dayLabel->GetRectTransform()->SetPivot(0.0f, 1.0f);
 
-	Vector2 dayPos = config["dayPos"].GetValueAsVector2();
-	dayPos.y *= -1;
+	Math::Vector2d dayPos = config["dayPos"].GetValueAsVector2();
+	dayPos.setY(dayPos.getY() * -1);
 	dayLabel->GetRectTransform()->SetAnchoredPosition(dayPos);
 
 	dayLabel->SetFont(font);
@@ -366,8 +376,8 @@ void OptionBar::CreateMainSection(std::unordered_map<std::string, IniKeyValue> &
 	timeLabel->GetRectTransform()->SetAnchor(0.0f, 1.0f);
 	timeLabel->GetRectTransform()->SetPivot(0.0f, 1.0f);
 
-	Vector2 timePos = config["timePos"].GetValueAsVector2();
-	timePos.y *= -1;
+	Math::Vector2d timePos = config["timePos"].GetValueAsVector2();
+	timePos.setY(timePos.getY() * -1);
 	timeLabel->GetRectTransform()->SetAnchoredPosition(timePos);
 
 	timeLabel->SetFont(font);
@@ -383,22 +393,22 @@ void OptionBar::CreateMainSection(std::unordered_map<std::string, IniKeyValue> &
 
 		// This button usually shows the inventory inspect/closeup of the active inventory item.
 		// But it has an odd behavior if the closeup is already active: it closes it!
-		if (!gInventoryManager.IsInventoryInspectShowing()) {
-			gInventoryManager.InventoryInspect();
+		if (!gInventoryManager->IsInventoryInspectShowing()) {
+			gInventoryManager->InventoryInspect();
 		} else {
-			gInventoryManager.InventoryUninspect();
+			gInventoryManager->InventoryUninspect();
 		}
 	});
 
 	// Since the active inventory item may not be set when first starting the game, zero the size until an image is set.
 	// This fixes a bug where the default size of 100x100 causes the option bar to be taller than it visually seems to be, which affects dragging boundaries.
-	mActiveInventoryItemButton->GetRectTransform()->SetSizeDelta(Vector2::Zero);
+	mActiveInventoryItemButton->GetRectTransform()->SetSizeDelta(Math::Vector2d());
 
 	// Add inventory button.
 	mInventoryButton = CreateButton(config, "closed", mOptionBarRoot->GetOwner());
 	mInventoryButton->SetPressCallback([this](UIButton *button) {
 		Hide();
-		gInventoryManager.ShowInventory();
+		gInventoryManager->ShowInventory();
 	});
 
 	// Add close inventory button.
@@ -406,7 +416,7 @@ void OptionBar::CreateMainSection(std::unordered_map<std::string, IniKeyValue> &
 	mExitInventoryButton = CreateButton(config, "open", mOptionBarRoot->GetOwner());
 	mExitInventoryButton->SetPressCallback([this](UIButton *button) {
 		Hide();
-		gInventoryManager.HideInventory();
+		gInventoryManager->HideInventory();
 	});
 
 	// Add exit screen button.
@@ -414,14 +424,14 @@ void OptionBar::CreateMainSection(std::unordered_map<std::string, IniKeyValue> &
 	mExitScreenButton = CreateButton(config, "invExit", mOptionBarRoot->GetOwner());
 	mExitScreenButton->SetPressCallback([this](UIButton *button) {
 		Hide();
-		gGK3UI.ExitCurrentScreen();
+		gGK3UI->ExitCurrentScreen();
 	});
 
 	// Add hint button.
 	mHintButton = CreateButton(config, "hint", mOptionBarRoot->GetOwner());
 	mHintButton->SetPressCallback([this](UIButton *button) {
 		Hide();
-		gHintManager.ShowHint();
+		gHintManager->ShowHint();
 	});
 
 	// Add radio button.
@@ -439,17 +449,17 @@ void OptionBar::CreateMainSection(std::unordered_map<std::string, IniKeyValue> &
 
 	// Add cinematics button.
 	mCinematicsOffButton = CreateButton(config, "cine", mOptionBarRoot->GetOwner());
-	mCinematicsOffButton->SetPressCallback(std::bind(&OptionBar::OnCinematicsButtonPressed, this, std::placeholders::_1));
+	mCinematicsOffButton->SetPressCallback([this](UIButton *button) { OnCinematicsButtonPressed(button); });
 
 	mCinematicsOnButton = CreateButton(config, "cineoff", mOptionBarRoot->GetOwner());
-	mCinematicsOnButton->SetPressCallback(std::bind(&OptionBar::OnCinematicsButtonPressed, this, std::placeholders::_1));
+	mCinematicsOnButton->SetPressCallback([this](UIButton *button) { OnCinematicsButtonPressed(button); });
 	RefreshCinematicsButtonState();
 
 	// Add help button.
 	mHelpButton = CreateButton(config, "help", mOptionBarRoot->GetOwner());
 	mHelpButton->SetPressCallback([this](UIButton *button) {
 		Hide();
-		gGK3UI.ShowHelpScreen();
+		gGK3UI->ShowHelpScreen();
 	});
 
 	// Add options button.
@@ -457,7 +467,7 @@ void OptionBar::CreateMainSection(std::unordered_map<std::string, IniKeyValue> &
 	mOptionsButton->SetPressCallback([this](UIButton *button) {
 		mCamerasSection->SetActive(false);
 		mOptionsSection->SetActive(!mOptionsSection->IsActive());
-		mGlobalVolumeSlider->SetValueSilently(gAudioManager.GetMasterVolume());
+		mGlobalVolumeSlider->SetValueSilently(gAudioManager->GetMasterVolume());
 	});
 
 	// Add close button.
@@ -467,10 +477,10 @@ void OptionBar::CreateMainSection(std::unordered_map<std::string, IniKeyValue> &
 	});
 }
 
-void OptionBar::CreateCamerasSection(std::unordered_map<std::string, IniKeyValue> &config) {
+void OptionBar::CreateCamerasSection(Common::HashMap<Common::String, IniKeyValue> &config) {
 	// Add background image.
 	UIImage *backgroundImage = UI::CreateWidgetActor<UIImage>("CamerasSection", mOptionBarRoot);
-	backgroundImage->SetTexture(gAssetManager.LoadAsset<Texture>(config["camBackSprite"].value), true);
+	backgroundImage->SetTexture(gAssetManager->LoadAsset<Texture>(config["camBackSprite"].value), true);
 	mCamerasSection = backgroundImage->GetOwner();
 
 	// Position directly below main section.
@@ -479,10 +489,10 @@ void OptionBar::CreateCamerasSection(std::unordered_map<std::string, IniKeyValue
 	backgroundImage->SetReceivesInput(true);
 }
 
-void OptionBar::CreateOptionsSection(std::unordered_map<std::string, IniKeyValue> &config) {
+void OptionBar::CreateOptionsSection(Common::HashMap<Common::String, IniKeyValue> &config) {
 	// Add background image.
 	UIImage *backgroundImage = UI::CreateWidgetActor<UIImage>("OptionsSection", mOptionBarRoot);
-	backgroundImage->SetTexture(gAssetManager.LoadAsset<Texture>(config["optBackSprite"].value), true);
+	backgroundImage->SetTexture(gAssetManager->LoadAsset<Texture>(config["optBackSprite"].value), true);
 	mOptionsSection = backgroundImage->GetOwner();
 
 	// Position directly below main section.
@@ -492,20 +502,20 @@ void OptionBar::CreateOptionsSection(std::unordered_map<std::string, IniKeyValue
 
 	// Create volume slider.
 	mGlobalVolumeSlider = CreateSlider(config, "optSlider", mOptionsSection);
-	mGlobalVolumeSlider->SetValueChangeCallback(std::bind(&OptionBar::OnGlobalVolumeSliderValueChanged, this, std::placeholders::_1));
+	mGlobalVolumeSlider->SetValueChangeCallback([this](float value) { OnGlobalVolumeSliderValueChanged(value); });
 
 	// Create save button.
 	UIButton *saveButton = CreateButton(config, "optSave", mOptionsSection);
 	saveButton->SetPressCallback([this](UIButton *button) {
 		Hide();
-		gGK3UI.ShowSaveScreen();
+		gGK3UI->ShowSaveScreen();
 	});
 
 	// Create restore button.
 	UIButton *restoreButton = CreateButton(config, "optRestore", mOptionsSection);
 	restoreButton->SetPressCallback([this](UIButton *button) {
 		Hide();
-		gGK3UI.ShowLoadScreen();
+		gGK3UI->ShowLoadScreen();
 	});
 
 	// Created "advanced options" button.
@@ -519,17 +529,17 @@ void OptionBar::CreateOptionsSection(std::unordered_map<std::string, IniKeyValue
 	UIButton *quitButton = CreateButton(config, "optQuit", mOptionsSection);
 	quitButton->SetPressCallback([this](UIButton *button) {
 		Hide();
-		gGK3UI.ShowQuitPopup();
+		gGK3UI->ShowQuitPopup();
 	});
 
 	// Create advanced options section.
 	CreateAdvancedOptionsSection(config);
 }
 
-void OptionBar::CreateAdvancedOptionsSection(std::unordered_map<std::string, IniKeyValue> &config) {
+void OptionBar::CreateAdvancedOptionsSection(Common::HashMap<Common::String, IniKeyValue> &config) {
 	// Add background image.
 	UIImage *backgroundImage = UI::CreateWidgetActor<UIImage>("AdvOptionsSection", mOptionsSection);
-	backgroundImage->SetTexture(gAssetManager.LoadAsset<Texture>(config["advOptBackSprite"].value), true);
+	backgroundImage->SetTexture(gAssetManager->LoadAsset<Texture>(config["advOptBackSprite"].value), true);
 	mAdvancedOptionsSection = backgroundImage->GetOwner();
 
 	// Position directly below main section.
@@ -539,15 +549,15 @@ void OptionBar::CreateAdvancedOptionsSection(std::unordered_map<std::string, Ini
 
 	// Create sound options button.
 	UIButton *soundOptsButton = CreateButton(config, "advOptSound", mAdvancedOptionsSection);
-	soundOptsButton->SetPressCallback(std::bind(&OptionBar::OnSoundOptionsButtonPressed, this, std::placeholders::_1));
+	soundOptsButton->SetPressCallback([this](UIButton *button) { OnSoundOptionsButtonPressed(button); });
 
 	// Create graphics options button.
 	UIButton *graphicsOptsButton = CreateButton(config, "advOptGraphics", mAdvancedOptionsSection);
-	graphicsOptsButton->SetPressCallback(std::bind(&OptionBar::OnGraphicsOptionsButtonPressed, this, std::placeholders::_1));
+	graphicsOptsButton->SetPressCallback([this](UIButton *button) { OnGraphicsOptionsButtonPressed(button); });
 
 	// Create game options button.
 	UIButton *gameOptsButton = CreateButton(config, "advOptGame", mAdvancedOptionsSection);
-	gameOptsButton->SetPressCallback(std::bind(&OptionBar::OnGameOptionsButtonPressed, this, std::placeholders::_1));
+	gameOptsButton->SetPressCallback([this](UIButton *button) { OnGameOptionsButtonPressed(button); });
 
 	// Create each subsection...
 	CreateSoundOptionsSection(config);
@@ -555,10 +565,10 @@ void OptionBar::CreateAdvancedOptionsSection(std::unordered_map<std::string, Ini
 	CreateGameOptionsSection(config);
 }
 
-void OptionBar::CreateSoundOptionsSection(std::unordered_map<std::string, IniKeyValue> &config) {
+void OptionBar::CreateSoundOptionsSection(Common::HashMap<Common::String, IniKeyValue> &config) {
 	// Add background image.
 	UIImage *backgroundImage = UI::CreateWidgetActor<UIImage>("SoundOptions", mAdvancedOptionsSection);
-	backgroundImage->SetTexture(gAssetManager.LoadAsset<Texture>(config["soundOptBackSprite"].value), true);
+	backgroundImage->SetTexture(gAssetManager->LoadAsset<Texture>(config["soundOptBackSprite"].value), true);
 	mSoundOptionsSection = backgroundImage->GetOwner();
 
 	// Position directly below main section.
@@ -568,65 +578,65 @@ void OptionBar::CreateSoundOptionsSection(std::unordered_map<std::string, IniKey
 
 	// Create global volume slider.
 	mGlobalVolumeSliderSecondary = CreateSlider(config, "optSoundGlobalSlider", mSoundOptionsSection);
-	mGlobalVolumeSliderSecondary->SetValueChangeCallback(std::bind(&OptionBar::OnGlobalVolumeSliderValueChanged, this, std::placeholders::_1));
+	mGlobalVolumeSliderSecondary->SetValueChangeCallback([this](float value) { OnGlobalVolumeSliderValueChanged(value); });
 
 	// Create global mute toggle.
 	mGlobalMuteToggle = CreateToggle(config, "soundOptGlobal", mSoundOptionsSection);
 	mGlobalMuteToggle->SetToggleCallback([](bool isOn) {
-		gAudioManager.SetMuted(isOn);
+		gAudioManager->SetMuted(isOn);
 	});
 
 	// Create sfx volume slider.
 	mSfxVolumeSlider = CreateSlider(config, "optSoundSfxSlider", mSoundOptionsSection);
 	mSfxVolumeSlider->SetValueChangeCallback([](float value) {
 		// The SFX volume slider also controls ambient volume.
-		gAudioManager.SetVolume(AudioType::SFX, value);
-		gAudioManager.SetVolume(AudioType::Ambient, value);
+		gAudioManager->SetVolume(AudioType::SFX, value);
+		gAudioManager->SetVolume(AudioType::Ambient, value);
 	});
 
 	// Create sfx mute toggle.
 	mSfxMuteToggle = CreateToggle(config, "soundOptSfx", mSoundOptionsSection);
 	mSfxMuteToggle->SetToggleCallback([](bool isOn) {
 		// The SFX toggle also controls ambient.
-		gAudioManager.SetMuted(AudioType::SFX, isOn);
-		gAudioManager.SetMuted(AudioType::Ambient, isOn);
+		gAudioManager->SetMuted(AudioType::SFX, isOn);
+		gAudioManager->SetMuted(AudioType::Ambient, isOn);
 	});
 
 	// Create VO volume slider.
 	mVoVolumeSlider = CreateSlider(config, "optSoundDialogueSlider", mSoundOptionsSection);
 	mVoVolumeSlider->SetValueChangeCallback([](float value) {
-		gAudioManager.SetVolume(AudioType::VO, value);
+		gAudioManager->SetVolume(AudioType::VO, value);
 	});
 
 	// Create VO mute toggle.
 	mVoMuteToggle = CreateToggle(config, "soundOptDialogue", mSoundOptionsSection);
 	mVoMuteToggle->SetToggleCallback([](bool isOn) {
-		gAudioManager.SetMuted(AudioType::VO, isOn);
+		gAudioManager->SetMuted(AudioType::VO, isOn);
 	});
 
 	// Create music volume slider.
 	mMusicVolumeSlider = CreateSlider(config, "optSoundMusicSlider", mSoundOptionsSection);
 	mMusicVolumeSlider->SetValueChangeCallback([](float value) {
-		gAudioManager.SetVolume(AudioType::Music, value);
+		gAudioManager->SetVolume(AudioType::Music, value);
 	});
 
 	// Create music mute toggle.
 	mMusicMuteToggle = CreateToggle(config, "soundOptMusic", mSoundOptionsSection);
 	mMusicMuteToggle->SetToggleCallback([](bool isOn) {
-		gAudioManager.SetMuted(AudioType::Music, isOn);
+		gAudioManager->SetMuted(AudioType::Music, isOn);
 	});
 
 	// Create max sounds slider.
 	UISlider *maxSoundsSlider = CreateSlider(config, "optSoundNumSlider", mSoundOptionsSection);
 	maxSoundsSlider->SetValueChangeCallback([](float value) {
-		printf("Changed max sounds to %f\n", value);
+		warning("STUB: max sounds option is not implemented");
 	});
 }
 
-void OptionBar::CreateGraphicOptionsSection(std::unordered_map<std::string, IniKeyValue> &config) {
+void OptionBar::CreateGraphicOptionsSection(Common::HashMap<Common::String, IniKeyValue> &config) {
 	// Add background image.
 	UIImage *backgroundImage = UI::CreateWidgetActor<UIImage>("GraphicsOptions", mAdvancedOptionsSection);
-	backgroundImage->SetTexture(gAssetManager.LoadAsset<Texture>(config["graphicsOptBackSprite"].value), true);
+	backgroundImage->SetTexture(gAssetManager->LoadAsset<Texture>(config["graphicsOptBackSprite"].value), true);
 	mGraphicOptionsSection = backgroundImage->GetOwner();
 
 	// Position directly below main section.
@@ -640,14 +650,14 @@ void OptionBar::CreateGraphicOptionsSection(std::unordered_map<std::string, IniK
 
 	// Create "incremental rendering" text (text can be "disabled", like a button, if graphics system doesn't support this option).
 	UIButton *incRenderingText = CreateButton(config, "graphOptIncrementalText", mGraphicOptionsSection, false);
-	incRenderingText->SetUpTexture(gAssetManager.LoadAsset<Texture>(config["graphOptIncrementalEnabled"].value));
-	incRenderingText->SetDisabledTexture(gAssetManager.LoadAsset<Texture>(config["graphOptIncrementalDisabled"].value));
+	incRenderingText->SetUpTexture(gAssetManager->LoadAsset<Texture>(config["graphOptIncrementalEnabled"].value));
+	incRenderingText->SetDisabledTexture(gAssetManager->LoadAsset<Texture>(config["graphOptIncrementalDisabled"].value));
 	incRenderingText->SetReceivesInput(false);
 
 	// Create "incremental rendering" toggle.
 	UIToggle *incRenderingToggle = CreateToggle(config, "graphOptIncremental", mGraphicOptionsSection);
 	incRenderingToggle->SetToggleCallback([](bool isOn) {
-		printf("Incremental rendering is toggled %s.", isOn ? "on" : "off");
+		warning("STUB: incremental rendering option is not implemented");
 	});
 
 	// Create advanced graphics options button.
@@ -656,41 +666,14 @@ void OptionBar::CreateGraphicOptionsSection(std::unordered_map<std::string, IniK
 		mAdvancedGraphicOptionsSection->SetActive(!mAdvancedGraphicOptionsSection->IsActive());
 
 		if (mAdvancedGraphicOptionsSection->IsActive()) {
-			mMipmapsToggle->SetValue(gRenderer.UseMipmaps());
-			mTrilinearFilteringToggle->SetValue(gRenderer.UseTrilinearFiltering());
+			mMipmapsToggle->SetValue(gRenderer->UseMipmaps());
+			mTrilinearFilteringToggle->SetValue(gRenderer->UseTrilinearFiltering());
 		}
 	});
 
 	CreateAdvancedGraphicOptionsSection(config);
 
-	// Resolution dropdown (create after other elements so dropdown box draws above everything).
-	{
-		mResolutionDropdown = new UIDropdown("ResolutionDropdown", this);
-		mResolutionDropdown->SetMaxVisibleChoices(5);
-		RectTransform *resolutionDropdownRT = mResolutionDropdown->GetComponent<RectTransform>();
-		resolutionDropdownRT->SetParent(mGraphicOptionsSection->GetTransform());
-		resolutionDropdownRT->SetAnchor(AnchorPreset::TopLeft);
-
-		// Dropdown sizes in the config file seem wrong, at least based on what I'm expecting.
-		// e.g. this one says height is 39, but the area in the art is clearly 15...
-		Vector2 dropdownSize = config["graphOptResolutionBoxSize"].GetValueAsVector2();
-		dropdownSize.y = 15;
-
-		// Dropdown position is also a bit weird - the pos is from top-left, but it's the bottom-left corner pos.
-		Vector2 dropdownPos = config["graphOptResolutionBoxPos"].GetValueAsVector2();
-		dropdownPos.y -= dropdownSize.y;
-		dropdownPos.y *= -1;
-
-		resolutionDropdownRT->SetAnchoredPosition(dropdownPos);
-		resolutionDropdownRT->SetSizeDelta(dropdownSize);
-
-		mResolutionDropdown->SetCallback([](int selectedIndex) {
-			const std::vector<Window::Resolution> &resolutions = Window::GetResolutions();
-			if (selectedIndex >= 0 && selectedIndex < resolutions.size()) {
-				gRenderer.ChangeResolution(resolutions[selectedIndex]);
-			}
-		});
-	}
+	// There is no resolution dropdown: ScummVM owns the window size and fullscreen state.
 
 	// Create 3D driver dropdown.
 	{
@@ -701,13 +684,13 @@ void OptionBar::CreateGraphicOptionsSection(std::unordered_map<std::string, IniK
 
 		// Dropdown sizes in the config file seem wrong, at least based on what I'm expecting.
 		// e.g. this one says height is 39, but the area in the art is clearly 15...
-		Vector2 dropdownSize = config["graphOptDriverBoxSize"].GetValueAsVector2();
-		dropdownSize.y = 15;
+		Math::Vector2d dropdownSize = config["graphOptDriverBoxSize"].GetValueAsVector2();
+		dropdownSize.setY(15);
 
 		// Dropdown position is also a bit weird - the pos is from top-left, but it's the bottom-left corner pos.
-		Vector2 dropdownPos = config["graphOptDriverBoxPos"].GetValueAsVector2();
-		dropdownPos.y -= dropdownSize.y;
-		dropdownPos.y *= -1;
+		Math::Vector2d dropdownPos = config["graphOptDriverBoxPos"].GetValueAsVector2();
+		dropdownPos.setY(dropdownPos.getY() - dropdownSize.getY());
+		dropdownPos.setY(dropdownPos.getY() * -1);
 
 		driverDropdownRT->SetAnchoredPosition(dropdownPos);
 		driverDropdownRT->SetSizeDelta(dropdownSize);
@@ -718,10 +701,10 @@ void OptionBar::CreateGraphicOptionsSection(std::unordered_map<std::string, IniK
 	}
 }
 
-void OptionBar::CreateAdvancedGraphicOptionsSection(std::unordered_map<std::string, IniKeyValue> &config) {
+void OptionBar::CreateAdvancedGraphicOptionsSection(Common::HashMap<Common::String, IniKeyValue> &config) {
 	// Add background image.
 	UIImage *backgroundImage = UI::CreateWidgetActor<UIImage>("AdvancedGraphicSection", mGraphicOptionsSection);
-	backgroundImage->SetTexture(gAssetManager.LoadAsset<Texture>(config["advGraphOptBackSprite"].value), true);
+	backgroundImage->SetTexture(gAssetManager->LoadAsset<Texture>(config["advGraphOptBackSprite"].value), true);
 	mAdvancedGraphicOptionsSection = backgroundImage->GetOwner();
 
 	// Position directly below main section.
@@ -734,53 +717,53 @@ void OptionBar::CreateAdvancedGraphicOptionsSection(std::unordered_map<std::stri
 
 	// Create "mipmap" text (text can be "disabled", like a button, if graphics system doesn't support this option).
 	UIButton *mipmapText = CreateButton(config, "advGraphOptMipMapText", mAdvancedGraphicOptionsSection, false);
-	mipmapText->SetUpTexture(gAssetManager.LoadAsset<Texture>(config["advGraphOptMipMapEnabled"].value));
-	mipmapText->SetDisabledTexture(gAssetManager.LoadAsset<Texture>(config["advGraphOptMipMapDisabled"].value));
+	mipmapText->SetUpTexture(gAssetManager->LoadAsset<Texture>(config["advGraphOptMipMapEnabled"].value));
+	mipmapText->SetDisabledTexture(gAssetManager->LoadAsset<Texture>(config["advGraphOptMipMapDisabled"].value));
 	mipmapText->SetReceivesInput(false);
 
 	// Create "mipmap" toggle.
 	mMipmapsToggle = CreateToggle(config, "advGraphOptMipMap", mAdvancedGraphicOptionsSection);
 	mMipmapsToggle->SetToggleCallback([](bool isOn) {
-		gRenderer.SetUseMipmaps(isOn);
+		gRenderer->SetUseMipmaps(isOn);
 	});
 
 	// Create "animation interpolation" text (text can be "disabled", like a button, if graphics system doesn't support this option).
 	UIButton *animInterpText = CreateButton(config, "advGraphOptInterpolationText", mAdvancedGraphicOptionsSection, false);
-	animInterpText->SetUpTexture(gAssetManager.LoadAsset<Texture>(config["advGraphOptInterpolationEnabled"].value));
-	animInterpText->SetDisabledTexture(gAssetManager.LoadAsset<Texture>(config["advGraphOptInterpolationDisabled"].value));
+	animInterpText->SetUpTexture(gAssetManager->LoadAsset<Texture>(config["advGraphOptInterpolationEnabled"].value));
+	animInterpText->SetDisabledTexture(gAssetManager->LoadAsset<Texture>(config["advGraphOptInterpolationDisabled"].value));
 	animInterpText->SetReceivesInput(false);
 
 	// Create "animation interpolation" toggle.
 	UIToggle *animInterpToggle = CreateToggle(config, "advGraphOptInterpolation", mAdvancedGraphicOptionsSection);
 	animInterpToggle->SetToggleCallback([](bool isOn) {
-		printf("Animation interpolation is toggled %s.", isOn ? "on" : "off");
+		warning("STUB: animation interpolation option is not implemented");
 	});
 
 	// Create "trilinear filtering" text (text can be "disabled", like a button, if graphics system doesn't support this option).
 	UIButton *filteringText = CreateButton(config, "advGraphOptFilteringText", mAdvancedGraphicOptionsSection, false);
-	filteringText->SetUpTexture(gAssetManager.LoadAsset<Texture>(config["advGraphOptFilteringEnabled"].value));
-	filteringText->SetDisabledTexture(gAssetManager.LoadAsset<Texture>(config["advGraphOptFilteringDisabled"].value));
+	filteringText->SetUpTexture(gAssetManager->LoadAsset<Texture>(config["advGraphOptFilteringEnabled"].value));
+	filteringText->SetDisabledTexture(gAssetManager->LoadAsset<Texture>(config["advGraphOptFilteringDisabled"].value));
 	filteringText->SetReceivesInput(false);
 
 	// Create "trilinear filtering" toggle.
 	mTrilinearFilteringToggle = CreateToggle(config, "advGraphOptFiltering", mAdvancedGraphicOptionsSection);
 	mTrilinearFilteringToggle->SetToggleCallback([](bool isOn) {
-		gRenderer.SetUseTrilinearFiltering(isOn);
+		gRenderer->SetUseTrilinearFiltering(isOn);
 	});
 
 	// Create "lod" text (text can be "disabled", like a button, if graphics system doesn't support this option).
 	UIButton *lodText = CreateButton(config, "advGraphOptLODText", mAdvancedGraphicOptionsSection, false);
-	lodText->SetUpTexture(gAssetManager.LoadAsset<Texture>(config["advGraphOptLODEnabled"].value));
-	lodText->SetDisabledTexture(gAssetManager.LoadAsset<Texture>(config["advGraphOptLODDisabled"].value));
+	lodText->SetUpTexture(gAssetManager->LoadAsset<Texture>(config["advGraphOptLODEnabled"].value));
+	lodText->SetDisabledTexture(gAssetManager->LoadAsset<Texture>(config["advGraphOptLODDisabled"].value));
 	lodText->SetReceivesInput(false);
 
 	// TODO: LOD Slider
 }
 
-void OptionBar::CreateGameOptionsSection(std::unordered_map<std::string, IniKeyValue> &config) {
+void OptionBar::CreateGameOptionsSection(Common::HashMap<Common::String, IniKeyValue> &config) {
 	// Add background image.
 	UIImage *backgroundImage = UI::CreateWidgetActor<UIImage>("GameOptionsSection", mAdvancedOptionsSection);
-	backgroundImage->SetTexture(gAssetManager.LoadAsset<Texture>(config["gameOptBackSprite"].value), true);
+	backgroundImage->SetTexture(gAssetManager->LoadAsset<Texture>(config["gameOptBackSprite"].value), true);
 	mGameOptionsSection = backgroundImage->GetOwner();
 
 	// Position directly below main section.
@@ -803,13 +786,13 @@ void OptionBar::CreateGameOptionsSection(std::unordered_map<std::string, IniKeyV
 	// Create keyboard controls button.
 	UIButton *controlsButton = CreateButton(config, "gameOptControls", mGameOptionsSection);
 	controlsButton->SetPressCallback([](UIButton *button) {
-		printf("Controls\n");
+		warning("STUB: keyboard controls screen is not implemented");
 	});
 }
 
 void OptionBar::OnRadioButtonPressed() {
 	Hide();
-	gActionManager.ExecuteSheepAction(StringUtil::Format("wait CallSheep(\"%s\", \"RadioButton$\")", gLocationManager.GetLocation().c_str()));
+	gActionManager->ExecuteSheepAction(Common::String::format("wait CallSheep(\"%s\", \"RadioButton$\")", gLocationManager->GetLocation().c_str()));
 }
 
 void OptionBar::OnCinematicsButtonPressed(UIButton *button) {
@@ -837,24 +820,24 @@ void OptionBar::OnSoundOptionsButtonPressed(UIButton *button) {
 	if (mSoundOptionsSection->IsActive()) {
 		// Set toggles based on audio system state.
 		// NOTE: the SFX toggle affects both SFX/Ambient audio types...BUT the initial state is only based on SFX state for...idk reasons.
-		mGlobalMuteToggle->SetValue(gAudioManager.GetMuted());
-		mSfxMuteToggle->SetValue(gAudioManager.GetMuted(AudioType::SFX));
-		mVoMuteToggle->SetValue(gAudioManager.GetMuted(AudioType::VO));
-		mMusicMuteToggle->SetValue(gAudioManager.GetMuted(AudioType::Music));
+		mGlobalMuteToggle->SetValue(gAudioManager->GetMuted());
+		mSfxMuteToggle->SetValue(gAudioManager->GetMuted(AudioType::SFX));
+		mVoMuteToggle->SetValue(gAudioManager->GetMuted(AudioType::VO));
+		mMusicMuteToggle->SetValue(gAudioManager->GetMuted(AudioType::Music));
 
 		// Set sliders based on audio system state.
 		// As with the toggles, SFX slider controls both SFX & Ambient volumes. However, the initial value is set from just SFX.
 		// I imagine that Ambient is internally a separate audio type, but to the end user, it is just treated as more SFX.
-		mGlobalVolumeSliderSecondary->SetValueSilently(gAudioManager.GetMasterVolume());
-		mSfxVolumeSlider->SetValueSilently(gAudioManager.GetVolume(AudioType::SFX));
-		mVoVolumeSlider->SetValueSilently(gAudioManager.GetVolume(AudioType::VO));
-		mMusicVolumeSlider->SetValueSilently(gAudioManager.GetVolume(AudioType::Music));
+		mGlobalVolumeSliderSecondary->SetValueSilently(gAudioManager->GetMasterVolume());
+		mSfxVolumeSlider->SetValueSilently(gAudioManager->GetVolume(AudioType::SFX));
+		mVoVolumeSlider->SetValueSilently(gAudioManager->GetVolume(AudioType::VO));
+		mMusicVolumeSlider->SetValueSilently(gAudioManager->GetVolume(AudioType::Music));
 	}
 }
 
 void OptionBar::OnGlobalVolumeSliderValueChanged(float value) {
 	// Change the volume.
-	gAudioManager.SetMasterVolume(value);
+	gAudioManager->SetMasterVolume(value);
 
 	// Since there are two (!!) sliders for global volume, make sure they stay in-sync.
 	mGlobalVolumeSlider->SetValueSilently(value);
@@ -865,19 +848,6 @@ void OptionBar::OnGraphicsOptionsButtonPressed(UIButton *button) {
 	mSoundOptionsSection->SetActive(false);
 	mGraphicOptionsSection->SetActive(!this->mGraphicOptionsSection->IsActive());
 	mGameOptionsSection->SetActive(false);
-
-	// Repopulate resolutions dropdown choices.
-	// These could change if you move the game window to a new display.
-	std::vector<std::string> resolutionStrings;
-	for (auto &resolution : Window::GetResolutions()) {
-		resolutionStrings.push_back(StringUtil::Format("%u x %u", resolution.width, resolution.height));
-	}
-	mResolutionDropdown->SetChoices(resolutionStrings);
-
-	// Set current resolution in dropdown as the current choice.
-	uint32_t currentWidth = Window::GetWidth();
-	uint32_t currentHeight = Window::GetHeight();
-	mResolutionDropdown->SetCurrentChoice(StringUtil::Format("%u x %u", currentWidth, currentHeight));
 }
 
 void OptionBar::OnGameOptionsButtonPressed(UIButton *button) {
