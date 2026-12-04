@@ -31,14 +31,15 @@
 #ifndef GK3_ENGINE_ASSETS_ASSET_H
 #define GK3_ENGINE_ASSETS_ASSET_H
 
-#include <memory>
-#include <string>
+#include "common/scummsys.h"
+#include "common/ptr.h"
+#include "common/str.h"
 
 #include "gk3/Engine/RTTI/TypeInfo.h"
 
+// Assets can have an assigned scope, which helps to inform memory management.
 namespace GK3 {
 
-// Assets can have an assigned scope, which helps to inform memory management.
 enum class AssetScope {
 	Global, // An asset with Global scope is only unloaded from memory if explicitly requested.
 	Scene,  // An asset with Scene scope is unloaded when the scene changes.
@@ -48,9 +49,10 @@ enum class AssetScope {
 
 // Holds raw asset data to be passed to an Asset::Load function.
 struct AssetData {
-	// A unique_ptr allows the Load function to take ownership of the byte data, if desired.
+	// A scoped pointer allows the Load function to take ownership of the byte data, if desired.
 	// A few assets want to keep the byte buffer in memory, while others just parse it and then want to delete it.
-	std::unique_ptr<uint8_t> bytes = nullptr;
+	// The buffer is allocated with new[], so it must be deleted with delete[].
+	Common::ScopedPtr<uint8_t, Common::ArrayDeleter<uint8_t>> bytes;
 	uint32_t length = 0;
 };
 
@@ -60,22 +62,22 @@ class Asset {
 public:
 	virtual ~Asset() = default;
 
-	void SetName(const std::string &name) { mName = name; }
-	const std::string &GetName() const { return mName; }
-	std::string GetNameNoExtension() const;
+	void SetName(const Common::String &name) { mName = name; }
+	const Common::String &GetName() const { return mName; }
+	Common::String GetNameNoExtension() const;
 
 	void SetScope(AssetScope scope) { mScope = scope; }
 	AssetScope GetScope() const { return mScope; }
 
 protected:
 	// Asset's name, typically including an extension.
-	std::string mName;
+	Common::String mName;
 
 	// Asset's scope.
 	AssetScope mScope = AssetScope::Global;
 
 	// You should not be able to create an instance of this class - only subclasses are allowed.
-	explicit Asset(const std::string &name, AssetScope scope);
+	explicit Asset(const Common::String &name, AssetScope scope);
 };
 
 } // namespace GK3

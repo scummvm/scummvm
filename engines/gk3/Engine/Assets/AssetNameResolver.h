@@ -32,9 +32,9 @@
 #ifndef GK3_ENGINE_ASSETS_ASSETNAMERESOLVER_H
 #define GK3_ENGINE_ASSETS_ASSETNAMERESOLVER_H
 
-#include <functional>
-#include <string>
-#include <unordered_map>
+#include "gk3/Engine/Util/Function.h"
+#include "common/str.h"
+#include "common/hashmap.h"
 
 #include "gk3/Engine/Util/StringUtil.h"
 #include "gk3/Engine/RTTI/TypeId.h"
@@ -43,28 +43,28 @@ namespace GK3 {
 
 class AssetNameResolver {
 public:
-	void SetHasValidExtensionCallback(const std::function<bool(const std::string &)> &callback) { mHasValidExtensionOverride = callback; }
-	bool HasValidExtension(const std::string &assetName) const;
+	void SetHasValidExtensionCallback(const Function<bool(const Common::String &)> &callback) { mHasValidExtensionOverride = callback; }
+	bool HasValidExtension(const Common::String &assetName) const;
 
 	template<typename T>
-	void AddTypeExtension(const std::string &extension, const std::string &assetCacheId = "") {
+	void AddTypeExtension(const Common::String &extension, const Common::String &assetCacheId = "") {
 		AddTypeExtension(T::StaticTypeId(), extension, assetCacheId);
 	}
-	void AddTypeExtension(TypeId typeId, const std::string &extension, const std::string &assetCacheId = "");
+	void AddTypeExtension(TypeId typeId, const Common::String &extension, const Common::String &assetCacheId = "");
 
 	template<typename T>
-	const std::vector<std::string> &GetTypeExtensions(const std::string &assetCacheId = "") {
+	const Common::Array<Common::String> &GetTypeExtensions(const Common::String &assetCacheId = "") {
 		return GetTypeExtensions(T::StaticTypeId(), assetCacheId);
 	}
-	const std::vector<std::string> &GetTypeExtensions(TypeId typeId, const std::string &assetCacheId = "");
+	const Common::Array<Common::String> &GetTypeExtensions(TypeId typeId, const Common::String &assetCacheId = "");
 
 private:
 	// If set, defines an alternative function for deciding if an asset name already contains a valid extension or not.
-	std::function<bool(const std::string &)> mHasValidExtensionOverride = nullptr;
+	Function<bool(const Common::String &)> mHasValidExtensionOverride = nullptr;
 
 	// Maps an asset type (and optional subtype/cacheId) to a set of expected extensions.
 	// This allows us to guess valid asset names if an extension isn't provided.
-	std::unordered_map<TypeId, std::string_map_ci<std::vector<std::string>>> mExpectedAssetExtensionsByType;
+	Common::HashMap<TypeId, string_map_ci<Common::Array<Common::String>>> mExpectedAssetExtensionsByType;
 };
 
 } // namespace GK3

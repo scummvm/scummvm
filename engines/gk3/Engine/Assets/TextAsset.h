@@ -29,6 +29,8 @@
 #ifndef GK3_ENGINE_ASSETS_TEXTASSET_H
 #define GK3_ENGINE_ASSETS_TEXTASSET_H
 
+#include "common/scummsys.h"
+
 #include "gk3/Engine/Assets/Asset.h"
 
 namespace GK3 {
@@ -37,7 +39,7 @@ class TextAsset : public Asset {
 	TYPEINFO_SUB(TextAsset, Asset);
 
 public:
-	TextAsset(const std::string &name, AssetScope scope) : Asset(name, scope) {}
+	TextAsset(const Common::String &name, AssetScope scope) : Asset(name, scope) {}
 	~TextAsset() override;
 
 	void Load(AssetData &data);

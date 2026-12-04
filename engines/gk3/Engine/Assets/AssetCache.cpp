@@ -27,7 +27,20 @@
 
 namespace GK3 {
 
-std::unordered_map<TypeId, std::vector<IAssetCache *>> IAssetCache::sAssetCachesByType;
-std::mutex IAssetCache::sAssetCachesMutex;
+Common::HashMap<TypeId, Common::Array<IAssetCache *>> &IAssetCache::GetCachesByType() {
+	// A function-local static avoids a global constructor.
+	static Common::HashMap<TypeId, Common::Array<IAssetCache *>> sAssetCachesByType;
+	return sAssetCachesByType;
+}
+
+void IAssetCache::DeleteAllCaches() {
+	Common::HashMap<TypeId, Common::Array<IAssetCache *>> &caches = GetCachesByType();
+	for (auto &entry : caches) {
+		for (IAssetCache *assetCache : entry._value) {
+			delete assetCache;
+		}
+	}
+	caches.clear();
+}
 
 } // namespace GK3

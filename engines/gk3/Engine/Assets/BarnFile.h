@@ -28,83 +28,68 @@
 // Fun fact: it is called a "Barn" because some assets are named after animals (Sheep, Yak).
 // That metaphor didn't extend super far, but you get the idea.
 //
+// A BarnFile is a Common::Archive, so it can be mounted in SearchMan and its assets opened by name like any other file.
+// Asset names are case-insensitive. Compressed assets are decompressed when their stream is created.
+//
+// A Barn can also contain "pointers" to assets stored in other Barns. Pointers aren't exposed: those assets
+// are found in the Barn that actually contains them, which must be mounted too.
+//
 #ifndef GK3_ENGINE_ASSETS_BARNFILE_H
 #define GK3_ENGINE_ASSETS_BARNFILE_H
 
-#include <cstdint>
-#include <mutex>
-#include <string>
-#include <vector>
-
-#include "BinaryReader.h"
-#include "IAssetArchive.h"
-#include "gk3/Engine/Util/StringUtil.h"
+#include "common/archive.h"
+#include "common/file.h"
+#include "common/hashmap.h"
+#include "common/path.h"
 
 namespace GK3 {
 
-enum class CompressionType {
-	None = 0,
-	Zlib = 1,
-	Lzo = 2
-};
-
-struct BarnAsset {
-	// Name of barn file containing this asset.
-	// This is ONLY non-null if the asset is contained in some other Barn (e.g. it's a "pointer" to another Barn file).
-	std::string *barnFileName = nullptr;
-
-	// The name of the asset.
-	std::string name;
-
-	// Offset of this asset within the Barn file data blob.
-	uint32_t offset = 0;
-
-	// The size of this asset's data in the Barn file data blob.
-	uint32_t size = 0;
-
-	// Compression type for this asset.
-	// If set, the asset needs to be decompressed to be usable.
-	CompressionType compressionType = CompressionType::None;
-
-	// True if this BarnAsset is just a pointer to another barn file.
-	bool IsPointer() const { return barnFileName != nullptr; }
-};
-
-class BarnFile : public IAssetArchive {
+class BarnFile : public Common::Archive {
 public:
-	explicit BarnFile(const std::string &filePath);
+	// The path is a SearchMan name (e.g. "core.brn"). Check isValid() to see if it could be read.
+	explicit BarnFile(const Common::Path &path);
 
-	const std::string &GetName() const override { return mName; }
-	uint8_t *CreateAssetBuffer(const std::string &assetName, uint32_t &outBufferSize) const override;
-	void ForEachAsset(const std::function<void(const std::string &)> &callback) const override;
+	// False if the file is missing or isn't a well-formed Barn. An invalid Barn contains no assets.
+	bool isValid() const { return _file.isOpen(); }
+
+	// Common::Archive API.
+	bool hasFile(const Common::Path &path) const override;
+	int listMembers(Common::ArchiveMemberList &list) const override;
+	const Common::ArchiveMemberPtr getMember(const Common::Path &path) const override;
+	Common::SeekableReadStream *createReadStreamForMember(const Common::Path &path) const override;
 
 private:
-	// Identifiers required to verify file type.
-	const uint32_t kGameIdentifier = 0x21334B47; // GK3!
-	const uint32_t kBarnIdentifier = 0x6E726142; // Barn
+	enum class CompressionType {
+		None = 0,
+		Zlib = 1,
+		Lzo = 2
+	};
 
-	// Identifiers required to identify data section.
-	const uint32_t kDDirIdentifier = 0x44446972; // DDir
-	const uint32_t kDataIdentifier = 0x44617461; // Data
+	struct BarnAsset {
+		// The name of the asset, as stored in the Barn file.
+		Common::String name;
 
-	// The name of the barn file.
-	std::string mName;
+		// Offset of this asset within the Barn file data blob.
+		uint32 offset = 0;
+
+		// The size of this asset's data in the Barn file data blob.
+		uint32 size = 0;
+
+		// Compression type for this asset.
+		// If set, the asset needs to be decompressed to be usable.
+		CompressionType compressionType = CompressionType::None;
+	};
 
 	// Offset within the file to where the data is located.
-	uint32_t mDataOffset = 0;
+	uint32 _dataOffset = 0;
 
-	// Binary reader for extracting data.
-	// Extraction may occur on multiple threads at once, so a mutex is required to guard access.
-	mutable BinaryReader mReader;
-	mutable std::mutex mReaderMutex;
+	// The barn file, opened through SearchMan. It is shared by all streams created for this Barn's assets.
+	mutable Common::File _file;
 
-	// If *this* Barn contains pointers to *other* Barns, this contains the names of those other Barns.
-	// Individual assets that are pointers will point to these elements.
-	std::vector<std::string> mReferencedBarns;
-
-	// Map of asset name to an asset handle. Assets must be extracted before being used.
-	// Asset names are case-insensitive.
-	std::string_map_ci<BarnAsset> mAssetMap;
+	// Map of asset path to an asset handle. Asset names are case-insensitive.
+	// Only assets contained in this Barn are present.
+	typedef Common::HashMap<Common::Path, BarnAsset, Common::Path::IgnoreCase_Hash, Common::Path::IgnoreCase_EqualTo> AssetMap;
+	AssetMap _assetMap;
 };
 
 } // namespace GK3

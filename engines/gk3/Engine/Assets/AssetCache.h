@@ -29,9 +29,8 @@
 #ifndef GK3_ENGINE_ASSETS_ASSETCACHE_H
 #define GK3_ENGINE_ASSETS_ASSETCACHE_H
 
-#include <mutex>
-#include <unordered_map>
-#include <vector>
+#include "common/hashmap.h"
+#include "common/array.h"
 
 #include "gk3/Engine/Assets/Asset.h"    // AssetScope
 #include "gk3/Engine/Util/StringUtil.h" // string_map_ci
@@ -40,31 +39,30 @@
 // Problem: we want to track all the asset caches that exist in a static list, but templatized classes can't be put in a list (for different types of T).
 // To get around this, we can have a base class (essentially just an interface) that CAN be stored in a list in a homogenous fashion.
 
-namespace GK3 {
-
 // We want to track a map of all known asset caches. But since AssetCache is templated, we can't!
 // To get around this, we utilize an empty base class (essentially an interface) that CAN be put in a map as a pointer.
+namespace GK3 {
+
 class IAssetCache {
 public:
 	// Tracks all known asset caches in existence, keyed by asset type.
-	static std::unordered_map<TypeId, std::vector<IAssetCache *>> sAssetCachesByType;
-	static std::mutex sAssetCachesMutex;
+	static Common::HashMap<TypeId, Common::Array<IAssetCache *>> &GetCachesByType();
+
+	// Deletes all asset caches (and forgets about them). Assets themselves should be unloaded first.
+	static void DeleteAllCaches();
 
 	virtual ~IAssetCache() = default;
-	virtual const std::string &GetId() = 0;
+	virtual const Common::String &GetId() = 0;
 	virtual void UnloadAssets(AssetScope scope) = 0;
 };
 
 template<typename T>
 class AssetCache : public IAssetCache {
 public:
-	static AssetCache<T> *Get(const std::string &id = "") {
-		// This code could run on multiple threads, so we should guard reads/writes to the static collection.
-		std::lock_guard<std::mutex> lock(sAssetCachesMutex);
-
+	static AssetCache<T> *Get(const Common::String &id = "") {
 		// Get all asset caches that exist for this type.
 		// This creates a new list if the type is not yet in the map.
-		std::vector<IAssetCache *> &assetCachesForType = sAssetCachesByType[T::StaticTypeId()];
+		Common::Array<IAssetCache *> &assetCachesForType = GetCachesByType()[T::StaticTypeId()];
 
 		// If none yet exist, ensure that the first one is always a default cache with an empty ID.
 		if (assetCachesForType.empty()) {
@@ -73,7 +71,7 @@ public:
 
 		// Find the asset cache that matches the passed in ID.
 		for (IAssetCache *assetCache : assetCachesForType) {
-			if (StringUtil::EqualsIgnoreCase(assetCache->GetId(), id)) {
+			if (assetCache->GetId().equalsIgnoreCase(id)) {
 				return static_cast<AssetCache<T> *>(assetCache);
 			}
 		}
@@ -84,56 +82,52 @@ public:
 		return newCache;
 	}
 
-	explicit AssetCache(const std::string &id = "") : mId(id) {
+	explicit AssetCache(const Common::String &id = "") : mId(id) {
 	}
 
-	const std::string &GetId() override { return mId; }
+	const Common::String &GetId() override { return mId; }
 
-	T *GetAsset(const std::string &name) {
-		std::lock_guard<std::mutex> lock(mAssetsMutex);
+	T *GetAsset(const Common::String &name) {
 		auto it = mAssets.find(name);
-		return it != mAssets.end() ? it->second : nullptr;
+		return it != mAssets.end() ? it->_value : nullptr;
 	}
 
-	void SetAsset(const std::string &name, T *asset) {
-		std::lock_guard<std::mutex> lock(mAssetsMutex);
+	void SetAsset(const Common::String &name, T *asset) {
 		mAssets[name] = asset;
 	}
 
 	void UnloadAssets(AssetScope scope) override {
-		std::lock_guard<std::mutex> lock(mAssetsMutex);
 		if (scope == AssetScope::Global) {
 			// When unloading at global scope, we're really deleting everything and clearing the entire cache.
 			for (auto &entry : mAssets) {
-				delete entry.second;
+				delete entry._value;
 			}
 			mAssets.clear();
 		} else {
 			// Otherwise, we are picking and choosing what we want to get rid of.
-			for (auto it = mAssets.begin(); it != mAssets.end();) {
-				if ((*it).second->GetScope() == scope) {
-					delete (*it).second;
-					it = mAssets.erase(it);
-				} else {
-					++it;
+			// (Common::HashMap can't erase while iterating, so gather the keys first.)
+			Common::Array<Common::String> toRemove;
+			for (auto &entry : mAssets) {
+				if (entry._value->GetScope() == scope) {
+					delete entry._value;
+					toRemove.push_back(entry._key);
 				}
+			}
+			for (const Common::String &key : toRemove) {
+				mAssets.erase(key);
 			}
 		}
 	}
 
-	const std::string_map_ci<T *> &GetAssets() const { return mAssets; }
+	const string_map_ci<T *> &GetAssets() const { return mAssets; }
 
 private:
 	// An identifier for this asset cache.
 	// Useful when multiple caches store the same asset type, but for different purposes.
-	std::string mId;
+	Common::String mId;
 
 	// The assets themselves, keyed by name.
-	std::string_map_ci<T *> mAssets;
-
-	// A mutex is required when modifying the cache, since we allow loading assets on any thread.
-	// We don't want multiple threads modifying the cache at the same time.
-	std::mutex mAssetsMutex;
+	string_map_ci<T *> mAssets;
 };
 
 } // namespace GK3
