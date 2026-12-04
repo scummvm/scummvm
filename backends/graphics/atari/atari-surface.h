@@ -108,7 +108,7 @@ public:
 };
 #endif
 
-void AtariSurfaceInit();
+void AtariSurfaceInit(long videoRamSize);
 void AtariSurfaceDeinit();
 
 #endif // BACKENDS_GRAPHICS_ATARI_SURFACE_H
