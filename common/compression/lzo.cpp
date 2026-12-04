@@ -19,9 +19,9 @@
  *
  */
 
-#include "bladerunner/decompress_lzo.h"
+#include "common/compression/lzo.h"
 
-namespace BladeRunner {
+namespace Common {
 
 static inline uint32 decode_count(const uint8 **pp) {
 	uint32 v = 0;
@@ -130,4 +130,4 @@ eof_found:
 	return ip != ip_end;
 }
 
-} // End of namespace BladeRunner
+} // End of namespace Common
