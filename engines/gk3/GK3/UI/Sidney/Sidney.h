@@ -30,7 +30,7 @@
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 
-#include <string>
+#include "common/str.h"
 
 #include "gk3/GK3/UI/Sidney/SidneyAddData.h"
 #include "gk3/GK3/UI/Sidney/Analyze/SidneyAnalyze.h"
@@ -55,7 +55,7 @@ public:
 	void Show();
 	void Hide();
 
-	bool HasFile(const std::string &fileName);
+	bool HasFile(const Common::String &fileName);
 
 	void OnPersist(PersistState &ps);
 
@@ -63,11 +63,6 @@ protected:
 	void OnUpdate(float deltaTime) override;
 
 private:
-	// "Add Data" dialog box.
-	Actor *mAddDataBox = nullptr;
-	UILabel *mAddDataLabel = nullptr;
-	bool mAddingData = false;
-
 	// When playing at higher resolutions, Sidney has some decorative textures around it, to make it feel like you're in R25.
 	// One of those textures (a photo of the Dalai Lama) overlaps the screen.
 	// This is cool, but we also don't want to show that texture at lower resolutions, as it would look strange in that case.

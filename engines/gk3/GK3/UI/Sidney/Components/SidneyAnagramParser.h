@@ -30,9 +30,9 @@
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 
-#include <functional>
-#include <string>
-#include <vector>
+#include "gk3/Engine/Util/Function.h"
+#include "common/str.h"
+#include "common/array.h"
 
 #include "gk3/Engine/Audio/AudioManager.h"
 
@@ -46,7 +46,7 @@ class SidneyAnagramParser : public Actor {
 public:
 	SidneyAnagramParser(Actor *parent);
 
-	void Show(const std::string &anagramText, const std::function<void()> &exitCallback);
+	void Show(const Common::String &anagramText, const Function<void()> &exitCallback);
 	void Hide();
 
 protected:
@@ -85,16 +85,16 @@ private:
 	SidneyButton *mExitButton = nullptr;
 
 	// The anagram letters, with spaces stripped out.
-	std::string mAllLetters;
+	Common::String mAllLetters;
 
 	// The remaining letters.
-	std::string mRemainingLetters;
+	Common::String mRemainingLetters;
 
 	// A sound that plays when scrambling anagram letters.
 	PlayingSoundHandle mScrambleSoundHandle;
 
 	// A prefix for the words to populate in the anagram word list, how many to populate, and how many have been populated.
-	std::string mLocWordsPrefix;
+	Common::String mLocWordsPrefix;
 	int mWordsCount = 0;
 	int mCurrentWordsIndex = 0;
 
@@ -116,15 +116,15 @@ private:
 	UILabel *mSelectedWordLabels[kMaxSelectedWords] = {0};
 
 	// The indexes (in the available word labels array) of words that have been selected by the player.
-	std::vector<int> mSelectedWordIndexes;
+	Common::Array<int> mSelectedWordIndexes;
 
 	// A label that displays the translated text as one string.
 	UILabel *mTranslatedTextLabel = nullptr;
 
 	// A callback executed if the "exit" button is pressed.
-	std::function<void()> mExitCallback = nullptr;
+	Function<void()> mExitCallback = nullptr;
 
-	void AppendMessageText(const std::string &locKey);
+	void AppendMessageText(const Common::String &locKey);
 
 	bool RefreshSelectedAndAvailableWords();
 	void RefreshAvailableWordsScrollList();

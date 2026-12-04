@@ -28,8 +28,8 @@
 #ifndef GK3_GK3_UI_SIDNEY_SIDNEYSUSPECTS_H
 #define GK3_GK3_UI_SIDNEY_SIDNEYSUSPECTS_H
 
-#include <string>
-#include <vector>
+#include "common/str.h"
+#include "common/array.h"
 
 #include "gk3/Engine/Persistence/PersistState.h"
 #include "gk3/GK3/UI/Sidney/Components/SidneyMenuBar.h"
@@ -105,15 +105,15 @@ private:
 	// For each suspect, we keep track of known info and linked files.
 	struct SuspectInfo {
 		// The suspects name, nationality, and vehicle ID.
-		std::string name;
-		std::string nationality;
-		std::string vehicleId;
+		Common::String name;
+		Common::String nationality;
+		Common::String vehicleId;
 
 		// The player can also enter their own notes!
-		std::string notes;
+		Common::String notes;
 
 		// Any linked files.
-		std::vector<int> linkedFileIds;
+		Common::Array<int> linkedFileIds;
 
 		// Which linked file is selected.
 		int selectedLinkedFileIndex = -1;
@@ -122,21 +122,23 @@ private:
 		Texture *matchAnalysisFingerprintTexture = nullptr;
 
 		void OnPersist(PersistState &ps) {
-			ps.Xfer(PERSIST_VAR(notes));
-			ps.Xfer(PERSIST_VAR(linkedFileIds));
-			ps.Xfer(PERSIST_VAR(selectedLinkedFileIndex));
+			ps.Xfer(notes);
+			ps.Xfer(linkedFileIds);
+			ps.Xfer(selectedLinkedFileIndex);
 		}
 	};
-	std::vector<SuspectInfo> mSuspectInfos;
+	Common::Array<SuspectInfo> mSuspectInfos;
 
 	// There're certain linked files that reveal info on this screen. Or grant score.
 	// This doesn't seem to be in any game data file, so hardcoding here for now, by index.
 	struct LinkedFileEvent {
 		int fileId = -1;
-		std::string scoreName;
-		std::string flag;
+		Common::String scoreName;
+		Common::String flag;
+		LinkedFileEvent() = default;
+		LinkedFileEvent(int id, const char *score, const char *flagName) : fileId(id), scoreName(score), flag(flagName) {}
 	};
-	std::vector<LinkedFileEvent> mVehicleIdLinkedFiles = {
+	Common::Array<LinkedFileEvent> mVehicleIdLinkedFiles = {
 		{-1, "", ""},                                                          // Buthane, always shows as "Van"
 		{32, "e_sidney_suspect_link_license_buchelli", "IDedBuchelliVehicle"}, // Buchelli
 		{33, "e_sidney_suspect_link_license_emilio", "IDedEmilioVehicle"},     // Emilio
@@ -148,7 +150,7 @@ private:
 		{-1, "", ""},                                                          // Montreaux, always shows "Auto?"
 		{35, "e_sidney_suspect_link_license_mosely", "IDedMoselyVehicle"}      // Mosely
 	};
-	std::vector<LinkedFileEvent> mFingerprintLinkedFiles = {
+	Common::Array<LinkedFileEvent> mFingerprintLinkedFiles = {
 		{2, "e_sidney_suspect_link_fingerprint_buthane", ""},   // Buthane
 		{1, "e_sidney_suspect_link_fingerprint_buchelli", ""},  // Buchelli
 		{-1, "", ""},                                           // No print for Emilio

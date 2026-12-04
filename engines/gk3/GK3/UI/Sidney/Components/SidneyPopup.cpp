@@ -65,7 +65,7 @@ SidneyPopup::SidneyPopup(Actor *parent) : Actor("Sidney Popup", TransformType::R
 	// Add message label.
 	{
 		mMessage = UI::CreateWidgetActor<UILabel>("Message", mWindow);
-		mMessage->SetFont(gAssetManager.LoadAsset<Font>("SID_TEXT_14.FON"));
+		mMessage->SetFont(gAssetManager->LoadAsset<Font>("SID_TEXT_14.FON"));
 		mMessage->SetHorizonalAlignment(HorizontalAlignment::Left);
 		mMessage->SetHorizontalOverflow(HorizontalOverflow::Wrap);
 		mMessage->SetVerticalAlignment(VerticalAlignment::Top);
@@ -77,7 +77,7 @@ SidneyPopup::SidneyPopup(Actor *parent) : Actor("Sidney Popup", TransformType::R
 	// Add image element.
 	{
 		mImage = UI::CreateWidgetActor<UIImage>("Image", mWindow);
-		mImage->SetTexture(&Texture::White, true);
+		mImage->SetTexture(Texture::GetWhite(), true);
 
 		mImage->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 		mImage->GetRectTransform()->SetAnchoredPosition(10.0f, -10.0f);
@@ -86,13 +86,13 @@ SidneyPopup::SidneyPopup(Actor *parent) : Actor("Sidney Popup", TransformType::R
 	// Add a text input field.
 	{
 		mTextInput = UI::CreateWidgetActor<UITextInput>("TextInput", mWindow);
-		mTextInput->SetFont(gAssetManager.LoadAsset<Font>("SID_TEXT_14.FON"));
+		mTextInput->SetFont(gAssetManager->LoadAsset<Font>("SID_TEXT_14.FON"));
 		mTextInput->AllowInputToChangeFocus(false); // Can't click elsewhere to unfocus this input.
 		mTextInput->SetMaxLength(8);                // Don't allow too many characters to be added.
 
 		// Create text input field caret.
 		UIImage *caretImage = UI::CreateWidgetActor<UIImage>("Caret", mTextInput);
-		caretImage->SetTexture(&Texture::White);
+		caretImage->SetTexture(Texture::GetWhite());
 		caretImage->SetColor(Color32(198, 170, 41));
 
 		caretImage->GetRectTransform()->SetAnchor(AnchorPreset::LeftStretch, false);
@@ -107,7 +107,7 @@ SidneyPopup::SidneyPopup(Actor *parent) : Actor("Sidney Popup", TransformType::R
 	// Add OK button.
 	{
 		mOKButton = new SidneyButton("OKButton", mWindow);
-		mOKButton->SetFont(gAssetManager.LoadAsset<Font>("SID_PDN_10_L.FON"));
+		mOKButton->SetFont(gAssetManager->LoadAsset<Font>("SID_PDN_10_L.FON"));
 		mOKButton->SetText(SidneyUtil::GetAnalyzeLocalizer().GetText("OKButton"));
 		mOKButton->SetWidth(80.0f);
 		mOKButton->SetHeight(13.0f);
@@ -124,7 +124,7 @@ SidneyPopup::SidneyPopup(Actor *parent) : Actor("Sidney Popup", TransformType::R
 	// Add YES button.
 	{
 		mYesButton = new SidneyButton("YesButton", mWindow);
-		mYesButton->SetFont(gAssetManager.LoadAsset<Font>("SID_PDN_10_L.FON"));
+		mYesButton->SetFont(gAssetManager->LoadAsset<Font>("SID_PDN_10_L.FON"));
 		mYesButton->SetText(SidneyUtil::GetAnalyzeLocalizer().GetText("YesButton"));
 		mYesButton->SetWidth(80.0f);
 		mYesButton->SetHeight(13.0f);
@@ -141,7 +141,7 @@ SidneyPopup::SidneyPopup(Actor *parent) : Actor("Sidney Popup", TransformType::R
 	// Add NO button.
 	{
 		mNoButton = new SidneyButton("NoButton", mWindow);
-		mNoButton->SetFont(gAssetManager.LoadAsset<Font>("SID_PDN_10_L.FON"));
+		mNoButton->SetFont(gAssetManager->LoadAsset<Font>("SID_PDN_10_L.FON"));
 		mNoButton->SetText(SidneyUtil::GetAnalyzeLocalizer().GetText("NoButton"));
 		mNoButton->SetWidth(80.0f);
 		mNoButton->SetHeight(13.0f);
@@ -159,7 +159,7 @@ SidneyPopup::SidneyPopup(Actor *parent) : Actor("Sidney Popup", TransformType::R
 	{
 		{
 			mLeftButton = new SidneyButton("LeftButton", mWindow);
-			mLeftButton->SetFont(gAssetManager.LoadAsset<Font>("SID_PDN_10_L.FON"));
+			mLeftButton->SetFont(gAssetManager->LoadAsset<Font>("SID_PDN_10_L.FON"));
 			mLeftButton->SetText(SidneyUtil::GetAnalyzeLocalizer().GetText("French"));
 			mLeftButton->SetWidth(60.0f);
 			mLeftButton->SetHeight(13.0f);
@@ -169,7 +169,7 @@ SidneyPopup::SidneyPopup(Actor *parent) : Actor("Sidney Popup", TransformType::R
 		}
 		{
 			mCenterButton = new SidneyButton("CenterButton", mWindow);
-			mCenterButton->SetFont(gAssetManager.LoadAsset<Font>("SID_PDN_10_L.FON"));
+			mCenterButton->SetFont(gAssetManager->LoadAsset<Font>("SID_PDN_10_L.FON"));
 			mCenterButton->SetText(SidneyUtil::GetAnalyzeLocalizer().GetText("English"));
 			mCenterButton->SetWidth(60.0f);
 			mCenterButton->SetHeight(13.0f);
@@ -179,7 +179,7 @@ SidneyPopup::SidneyPopup(Actor *parent) : Actor("Sidney Popup", TransformType::R
 		}
 		{
 			mRightButton = new SidneyButton("RightButton", mWindow);
-			mRightButton->SetFont(gAssetManager.LoadAsset<Font>("SID_PDN_10_L.FON"));
+			mRightButton->SetFont(gAssetManager->LoadAsset<Font>("SID_PDN_10_L.FON"));
 			mRightButton->SetText(SidneyUtil::GetAnalyzeLocalizer().GetText("Latin"));
 			mRightButton->SetWidth(60.0f);
 			mRightButton->SetHeight(13.0f);
@@ -216,15 +216,15 @@ void SidneyPopup::ResetToDefaults() {
 	mTextInputSubmitCallback = nullptr;
 }
 
-void SidneyPopup::SetWindowPosition(const Vector2 &position) {
+void SidneyPopup::SetWindowPosition(const Math::Vector2d &position) {
 	mWindow->GetComponent<RectTransform>()->SetAnchoredPosition(position);
 }
 
-void SidneyPopup::SetWindowSize(const Vector2 &size) {
+void SidneyPopup::SetWindowSize(const Math::Vector2d &size) {
 	mWindow->GetComponent<RectTransform>()->SetSizeDelta(size);
 }
 
-void SidneyPopup::SetText(const std::string &message) {
+void SidneyPopup::SetText(const Common::String &message) {
 	mMessage->SetText(message);
 
 	// Also adjust height to fit the size of the message.
@@ -245,16 +245,16 @@ void SidneyPopup::SetImage(Texture *texture) {
 	// So increase width based on image (plus margins of 10 on each side).
 	// Increase height based on existing window size plus what's added by the image.
 	// HACK: Adding 0.5f to avoid blurry text - a better fix would be ensuring RectTransform X/Y positions are rounded to nearest int?
-	Vector2 windowSize = mWindow->GetComponent<RectTransform>()->GetSizeDelta();
-	Vector2 imageSize = mImage->GetRectTransform()->GetSizeDelta();
-	mWindow->GetComponent<RectTransform>()->SetSizeDelta(imageSize.x + 20, windowSize.y + imageSize.y + 0.5f);
+	Math::Vector2d windowSize = mWindow->GetComponent<RectTransform>()->GetSizeDelta();
+	Math::Vector2d imageSize = mImage->GetRectTransform()->GetSizeDelta();
+	mWindow->GetComponent<RectTransform>()->SetSizeDelta(imageSize.getX() + 20, windowSize.getY() + imageSize.getY() + 0.5f);
 
 	mMessage->GetRectTransform()->SetAnchor(AnchorPreset::TopStretch);
-	mMessage->GetRectTransform()->SetAnchoredPosition(0.0f, -imageSize.y - 15);
+	mMessage->GetRectTransform()->SetAnchoredPosition(0.0f, -imageSize.getY() - 15);
 	mMessage->GetRectTransform()->SetSizeDelta(0.0f, -15.0f);
 }
 
-void SidneyPopup::ShowTextInput(const std::function<void(const std::string &)> &submitCallback) {
+void SidneyPopup::ShowTextInput(const Function<void(const Common::String &)> &submitCallback) {
 	SetActive(true);
 
 	// Hide all buttons.
@@ -270,15 +270,15 @@ void SidneyPopup::ShowTextInput(const std::function<void(const std::string &)> &
 
 	// At the moment, the text input popup is highly specialized for showing one line of text next to an input field in the center of the popup.
 	// First, calculate center of window and line height.
-	Vector2 windowSize = mWindow->GetComponent<RectTransform>()->GetSizeDelta();
-	float centerY = windowSize.y / 2.0f;
+	Math::Vector2d windowSize = mWindow->GetComponent<RectTransform>()->GetSizeDelta();
+	float centerY = windowSize.getY() / 2.0f;
 	float lineHeight = mMessage->GetFont()->GetGlyphHeight();
 
 	// Position message centered vertically, to the left.
 	mMessage->GetRectTransform()->SetAnchor(0.0f, 0.0f);
 	mMessage->GetRectTransform()->SetPivot(0.0f, 0.5f);
 	mMessage->GetRectTransform()->SetAnchoredPosition(15.0f, centerY);
-	mMessage->GetRectTransform()->SetSizeDelta(windowSize.x / 2.0f, lineHeight);
+	mMessage->GetRectTransform()->SetSizeDelta(windowSize.getX() / 2.0f, lineHeight);
 	float messageWidth = mMessage->GetTextWidth();
 
 	// Position text input next to message, on the right.
@@ -286,7 +286,7 @@ void SidneyPopup::ShowTextInput(const std::function<void(const std::string &)> &
 	mTextInput->GetRectTransform()->SetAnchor(0.0f, 0.0f);
 	mTextInput->GetRectTransform()->SetPivot(0.0f, 0.5f);
 	mTextInput->GetRectTransform()->SetAnchoredPosition(15.0f + messageWidth + 5.0f, centerY);
-	mTextInput->GetRectTransform()->SetSizeDelta(windowSize.x - 20.0f - 15.0f - messageWidth, lineHeight);
+	mTextInput->GetRectTransform()->SetSizeDelta(windowSize.getX() - 20.0f - 15.0f - messageWidth, lineHeight);
 
 	// Focus the input.
 	mTextInput->Focus();
@@ -308,7 +308,7 @@ void SidneyPopup::ShowNoButton() {
 	mRightButton->SetActive(false);
 }
 
-void SidneyPopup::ShowOneButton(const std::function<void()> &callback) {
+void SidneyPopup::ShowOneButton(const Function<void()> &callback) {
 	SetActive(true);
 
 	// Show only OK button.
@@ -327,7 +327,7 @@ void SidneyPopup::ShowOneButton(const std::function<void()> &callback) {
 	});
 }
 
-void SidneyPopup::ShowTwoButton(const std::function<void()> &yesCallback) {
+void SidneyPopup::ShowTwoButton(const Function<void()> &yesCallback) {
 	SetActive(true);
 
 	// Show yes and no buttons.
@@ -345,7 +345,7 @@ void SidneyPopup::ShowTwoButton(const std::function<void()> &yesCallback) {
 	});
 }
 
-void SidneyPopup::ShowThreeButton(const std::function<void(int)> &callback) {
+void SidneyPopup::ShowThreeButton(const Function<void(int)> &callback) {
 	SetActive(true);
 
 	// Show yes and no buttons.
@@ -372,7 +372,7 @@ void SidneyPopup::ShowThreeButton(const std::function<void(int)> &callback) {
 void SidneyPopup::OnUpdate(float deltaTime) {
 	// In text input mode, we need to catch RETURN being pressed to submit the text.
 	// This also closes the popup.
-	if (mTextInput->IsEnabled() && gInputManager.IsKeyLeadingEdge(SDL_SCANCODE_RETURN)) {
+	if (mTextInput->IsEnabled() && gInputManager->IsKeyLeadingEdge(Common::KEYCODE_RETURN)) {
 		Hide();
 
 		// Do callback AFTER set active to false, in case callback triggers another popup.

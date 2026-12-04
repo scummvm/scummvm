@@ -25,10 +25,11 @@
 
 #include "gk3/GK3/UI/Sidney/SidneySearch.h"
 
+#include "common/tokenizer.h"
+
 #include "gk3/GK3/Actions/ActionManager.h"
 #include "gk3/Engine/ObjectModel/Actor.h"
 #include "gk3/Engine/Assets/AssetManager.h"
-#include "Console.h"
 #include "gk3/Engine/UI/Font.h"
 #include "gk3/GK3/GameProgress.h"
 #include "gk3/Engine/IO/Ini/IniReader.h"
@@ -54,6 +55,47 @@
 
 namespace GK3 {
 
+string_map_ci<Common::String> SidneySearch::MakemWebPageScoreEvents() {
+	string_map_ci<Common::String> map;
+	map["Vampire.html"] = "e_sidney_search_vampires";
+	map["HolyGrail.html"] = "e_sidney_search_grail";
+	map["Quaternity.html"] = "e_sidney_search_quaternity";
+	map["StMichael.html"] = "e_sidney_search_st_michael";
+	map["Pythagoras.html"] = "e_sidney_search_pythagoras";
+	map["Asmodeus.html"] = "e_sidney_search_asmodeus";
+	map["Chessboard.html"] = "e_sidney_search_chessboard";
+	map["Duality.html"] = "e_sidney_search_duality";
+	map["Solomon.html"] = "e_sidney_search_solomon";
+	map["StVincent.html"] = "e_sidney_search_st_vincent";
+	map["TempleEntry.html"] = "e_sidney_search_temple_solomon";
+	map["TempleFloorPlan.html"] = "e_sidney_analysis_send_email_for_floor_plan";
+	map["Soul.html"] = "e_sidney_search_soul";
+	map["Hexagram.html"] = "e_sidney_search_hexagram";
+	map["Seal.html"] = "e_sidney_search_seal";
+	return map;
+}
+
+string_map_ci<Common::String> SidneySearch::MakemWebPageFlagEvents() {
+	string_map_ci<Common::String> map;
+	map["Vampire.html"] = "Vampire";
+	map["RA.html"] = "RA";
+	map["Asmodeus.html"] = "Asmodeus";
+	map["Quaternity.html"] = "Quaternity";
+	map["StMichael.html"] = "StMichael";
+	map["Pythagoras.html"] = "Pythagoras";
+	map["Chessboard.html"] = "Chessboard";
+	map["Duality.html"] = "Duality";
+	map["Solomon.html"] = "Solomon";
+	map["StVincent.html"] = "StVincent";
+	map["TempleEntry.html"] = "SolomonTemple";
+	map["Soul.html"] = "Soul";
+	map["Hexagram.html"] = "Hexagram";
+	map["Seal.html"] = "Seal";
+	map["AlchemyTiltedSquare.html"] = "AlchemyTiltedSquare";
+	map["TempleFloorplan.html"] = "TempleFloorplan";
+	return map;
+}
+
 namespace {
 const float kWebpageWidth = 520.0f;
 const float kScrollbarWidth = 8.0f;
@@ -64,8 +106,8 @@ const float kWebpageContentsWidth = kWebpageWidth - kScrollbarWidth;
 
 // An HTML attribute is a key/value pair associated with an HTML element.
 struct HtmlAttribute {
-	std::string key;
-	std::string value;
+	Common::String key;
+	Common::String value;
 };
 
 // An HTML element typically consists of open and close tags, plus contents in between those tags.
@@ -74,20 +116,20 @@ struct HtmlElement {
 	bool isTag = false;
 
 	// Either stores an HTML tag OR text data in leaf nodes.
-	std::string tagOrData;
+	Common::String tagOrData;
 
 	// If this is a tag, any attributes associated with the tag.
-	std::vector<HtmlAttribute> attributes;
+	Common::Array<HtmlAttribute> attributes;
 
 	// An ordered list of contents inside the HTML element.
 	// These are themselves elements, giving us the tree structure.
-	std::vector<HtmlElement> contents;
+	Common::Array<HtmlElement> contents;
 
-	void FindLinks(std::vector<std::string> &links) {
+	void FindLinks(Common::Array<Common::String> &links) {
 		// If this element is a link, find its href and add the link to the links list.
-		if (StringUtil::EqualsIgnoreCase(tagOrData, "A")) {
+		if (tagOrData.equalsIgnoreCase("A")) {
 			for (HtmlAttribute &attribute : attributes) {
-				if (StringUtil::EqualsIgnoreCase(attribute.key, "HREF")) {
+				if (attribute.key.equalsIgnoreCase("HREF")) {
 					links.push_back(attribute.value);
 				}
 			}
@@ -100,11 +142,21 @@ struct HtmlElement {
 	}
 };
 
+template<size_t N>
+bool ContainsIgnoreCase(const char *const (&list)[N], const Common::String &value) {
+	for (size_t i = 0; i < N; ++i) {
+		if (value.equalsIgnoreCase(list[i])) {
+			return true;
+		}
+	}
+	return false;
+}
+
 const int kLongestValidHtmlTag = 18;
 
 // To properly parse the HTML, we need to know what are or are not valid tags.
 // Without this, any text wrapped in < > can be errantly considered to be a tag.
-const std::string_set_ci kValidHtmlTags = {
+const char *const kValidHtmlTags[] = {
 	"HTML",
 	"HEAD",
 	"TITLE",
@@ -118,7 +170,7 @@ const std::string_set_ci kValidHtmlTags = {
 	"U",
 	"BR",
 	"LI",
-	"IMG"
+	"IMG",
 	"UL",
 	"OL",
 	"TT",
@@ -144,7 +196,7 @@ const std::string_set_ci kValidHtmlTags = {
 	"st1:Country-Region"};
 
 // Some tags do not require close tags and require special processing when parsing the HTML tree.
-const std::string_set_ci kHtmlTagsWithNoCloseTag = {
+const char *const kHtmlTagsWithNoCloseTag[] = {
 	"P",
 	"BR",
 	"LI",
@@ -158,23 +210,24 @@ void ParseHtml(TextAsset *html, HtmlElement &root) {
 	}
 
 	// Keeps track of where we are in the HTML tree as we parse it.
-	std::vector<HtmlElement *> parseStack;
+	Common::Array<HtmlElement *> parseStack;
 
 	// Holds current content string (outside of tags) that is being built.
-	std::string content;
+	Common::String content;
 
 	// Iterate until we reach the end of the HTML text, parsing each character in turn.
-	uint8_t *it = html->GetText();
-	uint8_t *end = it + html->GetTextLength();
+	const Common::U32String htmlText(reinterpret_cast<const char *>(html->GetText()), html->GetTextLength(), Common::kUtf8);
+	uint32 it = 0;
+	const uint32 end = htmlText.size();
 	while (it < end) {
 		// Read a character.
-		uint32_t codePoint = utf8::next(it, end);
+		uint32_t codePoint = htmlText[it++];
 
 		// Line breaks outside of page content (in HEAD area for example) should be ignored.
 		// But if inside page content, just use a space rather than an actual line break.
 		// Page contents use <P> and <BR> tags when they actually want a line break.
 		if (codePoint == '\n' || codePoint == '\r') {
-			if (!content.empty() && content.back() != ' ') {
+			if (!content.empty() && content.lastChar() != ' ') {
 				codePoint = ' ';
 			} else {
 				continue;
@@ -183,7 +236,7 @@ void ParseHtml(TextAsset *html, HtmlElement &root) {
 
 		// If next code point isn't <, then this is just content - easy.
 		if (codePoint != '<') {
-			content.append(Utf8::CodePointToUtf8(codePoint));
+			content += Common::U32String(codePoint).encode(Common::kUtf8);
 			continue;
 		}
 
@@ -193,14 +246,14 @@ void ParseHtml(TextAsset *html, HtmlElement &root) {
 			// Read in tag string one character at a time.
 			// If, at any point while reading in, we detect that this isn't a valid tag, just add the string to content and early out.
 			bool validTag = false;
-			std::string possibleContentStr = "<";
-			std::string tagStr;
+			Common::String possibleContentStr = "<";
+			Common::String tagStr;
 			bool isCloseTag = false;
 			bool firstChar = true;
 			while (it < end) {
 				// Read in one character.
-				uint32_t tagCodePoint = utf8::next(it, end);
-				possibleContentStr.append(Utf8::CodePointToUtf8(tagCodePoint));
+				uint32_t tagCodePoint = htmlText[it++];
+				possibleContentStr += Common::U32String(tagCodePoint).encode(Common::kUtf8);
 
 				// Detect if this is a close tag (e.g. /FONT /A etc).
 				if (firstChar && tagCodePoint == '/') {
@@ -222,22 +275,22 @@ void ParseHtml(TextAsset *html, HtmlElement &root) {
 				// Rewind one character and break out of here so the outer while loop will start at this '<' on the next loop.
 				if (tagCodePoint == '<') {
 					content.append(possibleContentStr);
-					utf8::prior(it, end);
+					--it;
 					break;
 				}
 
 				// Not a special character, so append to the tag string.
-				tagStr.append(Utf8::CodePointToUtf8(tagCodePoint));
+				tagStr += Common::U32String(tagCodePoint).encode(Common::kUtf8);
 
 				// If we haven't detected a valid tag yet, try now.
 				if (!validTag) {
-					std::string temp = tagStr;
-					StringUtil::TrimWhitespace(temp);
-					validTag = kValidHtmlTags.count(temp) != 0;
+					Common::String temp = tagStr;
+					temp.trim();
+					validTag = ContainsIgnoreCase(kValidHtmlTags, temp);
 
 					// All valid tags are 4 characters or less (and all ASCII to boot, so we can use length() here).
 					// If we didn't get a valid tag at that point, break outta here because this isn't a valid tag!
-					if (!validTag && temp.length() >= kLongestValidHtmlTag) {
+					if (!validTag && temp.size() >= kLongestValidHtmlTag) {
 						content.append(possibleContentStr);
 						break;
 					}
@@ -251,14 +304,14 @@ void ParseHtml(TextAsset *html, HtmlElement &root) {
 
 			// A full tag consists of the tag keyword and also possibly attributes (e.g. <FONT SIZE=1>).
 			// Split on spaces so the first token is the keyword and any subsequent ones are attributes.
-			std::vector<std::string> tokens = StringUtil::Split(tagStr, ' ', true);
+			Common::Array<Common::String> tokens = Common::StringTokenizer(tagStr, " ").split();
 			if (tokens.empty()) {
 				continue; // empty brackets, like <>? Ignore?
 			}
 
 			// Make sure the first token is a valid tag.
 			// We need to check this here in case the first letters were a valid tag, but without a space after (e.g. <FONTHello My Name Is...)
-			bool firstTokenIsValidTag = kValidHtmlTags.count(tokens[0]) != 0;
+			bool firstTokenIsValidTag = ContainsIgnoreCase(kValidHtmlTags, tokens[0]);
 			if (!firstTokenIsValidTag) {
 				continue;
 			}
@@ -270,27 +323,27 @@ void ParseHtml(TextAsset *html, HtmlElement &root) {
 				// TODO: There's likely a more efficient way to detect and replace these, but this works in a pinch.
 				{
 					// Replace &nbsp; with a space. In at least one spot, the semicolon is absent...
-					StringUtil::ReplaceAll(content, "&nbsp;", " ");
-					StringUtil::ReplaceAll(content, "&nbsp", " ");
+					Common::replace(content, "&nbsp;", " ");
+					Common::replace(content, "&nbsp", " ");
 
 					// Though &supX; is used for superscript, in context these HTML pages misuse them as different types of quotes.
-					StringUtil::ReplaceAll(content, "&sup1;", "'");
-					StringUtil::ReplaceAll(content, "&sup2;", "\"");
-					StringUtil::ReplaceAll(content, "&sup3;", "\"");
+					Common::replace(content, "&sup1;", "'");
+					Common::replace(content, "&sup2;", "\"");
+					Common::replace(content, "&sup3;", "\"");
 
 					// Replace &quot; with ". Also instances where semicolon is missing.
-					StringUtil::ReplaceAll(content, "&quot;", "\"");
-					StringUtil::ReplaceAll(content, "&quot", "\"");
+					Common::replace(content, "&quot;", "\"");
+					Common::replace(content, "&quot", "\"");
 
 					// Special and accented characters.
-					StringUtil::ReplaceAll(content, "&aelig;", "æ");
-					StringUtil::ReplaceAll(content, "&eacute;", "é");
-					StringUtil::ReplaceAll(content, "&amp;", "&");
-					StringUtil::ReplaceAll(content, "&gt;", ">");
+					Common::replace(content, "&aelig;", "æ");
+					Common::replace(content, "&eacute;", "é");
+					Common::replace(content, "&amp;", "&");
+					Common::replace(content, "&gt;", ">");
 
 					// In at least one spot, a somewhat unique tab/whitespace is used. It shows as an unknown character when rendered.
 					// Just replace with a normal space.
-					StringUtil::ReplaceAll(content, "	", " ");
+					Common::replace(content, "	", " ");
 				}
 
 				HtmlElement textElement;
@@ -303,20 +356,18 @@ void ParseHtml(TextAsset *html, HtmlElement &root) {
 
 			// Handle close tags.
 			if (isCloseTag) {
-				// printf("Found close tag %s\n", tokens[0].c_str());
-
 				// But then again, some web pages inconsistently use close tags on elements we usually expect no close tag on...
 				// Just ignore them in that case.
-				if (kHtmlTagsWithNoCloseTag.count(tokens[0]) == 0) {
+				if (!ContainsIgnoreCase(kHtmlTagsWithNoCloseTag, tokens[0])) {
 					// The close tag should match whatever's on the back of the parse stack.
 					// If not, it means we have a close tag with a mistmatched open tag.
-					if (StringUtil::EqualsIgnoreCase(parseStack.back()->tagOrData, tokens[0])) {
+					if (parseStack.back()->tagOrData.equalsIgnoreCase(tokens[0])) {
 						// Closed this tag, so pop it off the parse stack.
 						parseStack.pop_back();
 
 						// In some rare cases (Gematria.html), there is errantly some extra HTML after the closing HTML tag.
 						// To deal with that gracefully, just assume we're done parsing if we hit the </HTML> tag in a document.
-						if (StringUtil::EqualsIgnoreCase(tokens[0], "HTML") && parseStack.empty()) {
+						if (tokens[0].equalsIgnoreCase("HTML") && parseStack.empty()) {
 							return;
 						}
 					} else {
@@ -332,13 +383,13 @@ void ParseHtml(TextAsset *html, HtmlElement &root) {
 				element.tagOrData = tokens[0];
 
 				// Remaining tokens are attributes.
-				for (int i = 1; i < tokens.size(); ++i) {
+				for (int i = 1; i < static_cast<int>(tokens.size()); ++i) {
 					// Each attribute should be either a keyword or a key/value pair (e.g. SRC="BLAH")
-					std::vector<std::string> attributeTokens = StringUtil::Split(tokens[i], '=', true);
+					Common::Array<Common::String> attributeTokens = Common::StringTokenizer(tokens[i], "=").split();
 
 					// Make sure quotes are removed from around attributes.
-					for (std::string &attributeToken : attributeTokens) {
-						StringUtil::Trim(attributeToken, '\"');
+					for (Common::String &attributeToken : attributeTokens) {
+						StringUtil::RemoveQuotes(attributeToken);
 					}
 
 					if (attributeTokens.empty()) {
@@ -356,11 +407,11 @@ void ParseHtml(TextAsset *html, HtmlElement &root) {
 				// Ok, we've fully parsed this open tag. Figure out what to do with it now.
 
 				// The HTML tag is special: it's the root of the HTML. Save it as such.
-				if (StringUtil::EqualsIgnoreCase(element.tagOrData, "HTML")) {
+				if (element.tagOrData.equalsIgnoreCase("HTML")) {
 					assert(parseStack.empty());
 					root = element;
 					parseStack.push_back(&root);
-				} else if (kHtmlTagsWithNoCloseTag.count(tokens[0]) != 0) {
+				} else if (ContainsIgnoreCase(kHtmlTagsWithNoCloseTag, tokens[0])) {
 					// These tags do not have close tags.
 					// They don't have children, so no need to put them on the parse stack.
 					parseStack.back()->contents.push_back(element);
@@ -386,16 +437,16 @@ void ParseHtml(TextAsset *html, HtmlElement &root) {
 #endif
 }
 
-void ParseHtml(const std::string &pageName, HtmlElement &root) {
+void ParseHtml(const Common::String &pageName, HtmlElement &root) {
 	// Load the HTML text.
-	TextAsset *html = gAssetManager.LoadAsset<TextAsset>(pageName, AssetScope::Scene);
+	TextAsset *html = gAssetManager->LoadAsset<TextAsset>(pageName, AssetScope::Scene);
 	if (html == nullptr) {
 		// The game is sometimes not great about specifying the correct extension here, so we have to be careful.
 		// If it didn't load, try using HTML instead of HTM or vice-versa.
-		if (StringUtil::EqualsIgnoreCase(Path::GetExtension(pageName), "HTML")) {
-			html = gAssetManager.LoadAsset<TextAsset>(Path::GetFileNameNoExtension(pageName) + ".HTM", AssetScope::Scene);
-		} else if (StringUtil::EqualsIgnoreCase(Path::GetExtension(pageName), "HTM")) {
-			html = gAssetManager.LoadAsset<TextAsset>(Path::GetFileNameNoExtension(pageName) + ".HTML", AssetScope::Scene);
+		if (Path::GetExtension(pageName).equalsIgnoreCase("HTML")) {
+			html = gAssetManager->LoadAsset<TextAsset>(Common::Path(pageName, Path::kSeparator).removeExtension().baseName() + ".HTM", AssetScope::Scene);
+		} else if (Path::GetExtension(pageName).equalsIgnoreCase("HTM")) {
+			html = gAssetManager->LoadAsset<TextAsset>(Common::Path(pageName, Path::kSeparator).removeExtension().baseName() + ".HTML", AssetScope::Scene);
 		}
 	}
 
@@ -403,7 +454,11 @@ void ParseHtml(const std::string &pageName, HtmlElement &root) {
 	ParseHtml(html, root);
 }
 
-const std::string_map_ci<std::string> kMisspellRedirects = {
+struct LinkRedirect {
+	const char *from;
+	const char *to;
+};
+const LinkRedirect kMisspellRedirects[] = {
 	{"Altered_States_Of_Conciousness.html", "ALTERED_STATES_OF_CONSCIOUSNESS.HTML"},
 	{"Apporpts.html", "APPORTS.HTML"},
 	{"Blackwood_algeron.html", "BLACKWOOD_ALGERNON.HTML"},
@@ -423,34 +478,36 @@ const std::string_map_ci<std::string> kMisspellRedirects = {
 	{"RASPUTIAN.HTML", "RASPUTIN.HTML"},
 	{"TETRAGRAMMMATION.HTML", "TETRAGRAMMATIOM.HTML"}};
 
-void SanitizeLink(std::string &link) {
+void SanitizeLink(Common::String &link) {
 	// Sometimes, links start with a # symbol. It seems like this should go to SOURCES?
-	if (!link.empty() && link.front() == '#') {
+	if (!link.empty() && link.firstChar() == '#') {
 		link = "SOURCES.HTML";
 		return;
 	}
 
 	// Sometimes, the link contains path info that we don't care about (e.g. !HTML_rus/divination.html").
-	std::size_t separatorIndex = link.find('/');
-	if (separatorIndex != std::string::npos) {
+	size_t separatorIndex = link.find('/');
+	if (separatorIndex != Common::String::npos) {
 		link = link.substr(separatorIndex + 1);
 	}
 
 	// Make sure the link is uppercased too, for consistency.
-	StringUtil::ToUpper(link);
+	link.toUppercase();
 
 	// On occasion, the link will have multiple extensions. Or inconsistent extensions (HTM vs HTML).
 	// Safest thing is to get rid of the extension entirely.
-	std::string extension = Path::HasExtension(link) ? Path::GetExtension(link, true) : ".HTML";
+	Common::String extension = Path::HasExtension(link) ? Path::GetExtension(link, true) : ".HTML";
 	while (Path::HasExtension(link)) {
-		link = Path::RemoveExtension(link);
+		link = Common::Path(link, Path::kSeparator).removeExtension().toString(Path::kSeparator);
 	}
 	link += extension;
 
 	// Wouldn't you know it, some of the page links are misspelled! Consider this a bug fix.
-	auto it = kMisspellRedirects.find(link);
-	if (it != kMisspellRedirects.end()) {
-		link = it->second;
+	for (size_t i = 0; i < ARRAYSIZE(kMisspellRedirects); ++i) {
+		if (link.equalsIgnoreCase(kMisspellRedirects[i].from)) {
+			link = kMisspellRedirects[i].to;
+			break;
+		}
 	}
 }
 } // namespace
@@ -469,7 +526,7 @@ void SidneySearch::Init(Actor *parent) {
 	// This menu bar only has one dropdown (web page history) that is oddly positioned...
 	mMenuBar.Init(mRoot, SidneyUtil::GetSearchLocalizer().GetText("ScreenName"));
 	mMenuBar.SetFirstDropdownPosition(405.0f);
-	mMenuBar.AddDropdown("History");
+	mMenuBar.AddDropdown(SidneyUtil::GetSearchLocalizer().GetText("HistoryMenuName"));
 
 	// Create popup.
 	mPopup = new SidneyPopup(mRoot);
@@ -477,7 +534,7 @@ void SidneySearch::Init(Actor *parent) {
 	// Add search bar (top area).
 	{
 		// Background w/ border.
-		UINineSlice *searchBarPanel = UI::CreateWidgetActor<UINineSlice>("SearchBarBox", mRoot, SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor));
+		UINineSlice *searchBarPanel = UI::CreateWidgetActor<UINineSlice>("SearchBarBox", mRoot, SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor()));
 		searchBarPanel->GetRectTransform()->SetPivot(0.0f, 1.0f);
 		searchBarPanel->GetRectTransform()->SetAnchor(0.0f, 1.0f);
 		searchBarPanel->GetRectTransform()->SetAnchoredPosition(60.0f, -88.0f);
@@ -513,7 +570,7 @@ void SidneySearch::Init(Actor *parent) {
 		mTextInput->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 		mTextInput->GetRectTransform()->SetAnchoredPosition(4.0f, 0.0f);
 		mTextInput->GetRectTransform()->SetSizeDelta(316.0f, 15.0f);
-		mTextInput->SetFont(gAssetManager.LoadAsset<Font>("F_TIMES.FON"));
+		mTextInput->SetFont(gAssetManager->LoadAsset<Font>("F_TIMES.FON"));
 		mTextInput->SetVerticalAlignment(VerticalAlignment::Bottom);
 		mTextInput->SetText("");
 		mTextInput->SetMaxLength(35); // should be enough?
@@ -523,7 +580,7 @@ void SidneySearch::Init(Actor *parent) {
 
 		// Create text input field caret.
 		UIImage *caretImage = UI::CreateWidgetActor<UIImage>("Caret", mTextInput);
-		caretImage->SetTexture(&Texture::White);
+		caretImage->SetTexture(Texture::GetWhite());
 		caretImage->GetRectTransform()->SetAnchor(AnchorPreset::LeftStretch, false);
 		caretImage->GetRectTransform()->SetPivot(0.0f, 0.0f);
 		caretImage->GetRectTransform()->SetSizeDelta(2.0f, 0.0f);
@@ -535,7 +592,7 @@ void SidneySearch::Init(Actor *parent) {
 	// Add navigation bar (bottom area).
 	{
 		// Background.
-		UINineSlice *navBarPanel = UI::CreateWidgetActor<UINineSlice>("NavBox", mRoot, SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor));
+		UINineSlice *navBarPanel = UI::CreateWidgetActor<UINineSlice>("NavBox", mRoot, SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor()));
 		navBarPanel->GetRectTransform()->SetPivot(0.0f, 1.0f);
 		navBarPanel->GetRectTransform()->SetAnchor(0.0f, 1.0f);
 		navBarPanel->GetRectTransform()->SetAnchoredPosition(60.0f, -390.0f);
@@ -568,7 +625,7 @@ void SidneySearch::Init(Actor *parent) {
 		mLinkTargetLabel->GetRectTransform()->SetAnchor(AnchorPreset::Right);
 		mLinkTargetLabel->GetRectTransform()->SetAnchoredPosition(-5.0f, 0.0f);
 		mLinkTargetLabel->GetRectTransform()->SetSizeDelta(0.0f, 28.0f);
-		mLinkTargetLabel->SetFont(gAssetManager.LoadAsset<Font>("F_TIMES.FON"));
+		mLinkTargetLabel->SetFont(gAssetManager->LoadAsset<Font>("F_TIMES.FON"));
 		mLinkTargetLabel->SetHorizonalAlignment(HorizontalAlignment::Right);
 		mLinkTargetLabel->SetVerticalAlignment(VerticalAlignment::Center);
 	}
@@ -599,7 +656,7 @@ void SidneySearch::Init(Actor *parent) {
 
 	// Read in all the search terms and correlated pages.
 	{
-		TextAsset *textFile = gAssetManager.LoadAsset<TextAsset>("SIDSEARCH.TXT");
+		TextAsset *textFile = gAssetManager->LoadAsset<TextAsset>("SIDSEARCH.TXT");
 		IniReader parser(textFile->GetText(), textFile->GetTextLength());
 		parser.SetMultipleKeyValuePairsPerLine(false);
 
@@ -609,52 +666,33 @@ void SidneySearch::Init(Actor *parent) {
 		while (parser.ReadNextSection(section)) {
 			SanitizeLink(section.name);
 
-// Add this page to the set of all known pages for debug iteration.
-#if defined(DEBUG) && defined(DEBUG_WEB_PAGES)
-			// Logf("%s is reachable via search term.", section.name.c_str());
-			mWebPages.insert(section.name);
-#endif
+			// Add this page to the set of all known pages for debug iteration.
 
+			// Some localizations (e.g. Italian) hard-wrap the term list onto multiple lines, breaking at a space.
+			// A line without a "text" key continues the previous line's term list.
+			Common::String termsText;
 			for (auto &line : section.lines) {
 				if (line.entries[0].key == "text") {
-					std::vector<std::string> terms = StringUtil::Split(line.entries[0].value, ',');
-					for (auto &term : terms) {
-						mSearchTerms[term] = section.name;
-					}
+					termsText = line.entries[0].value;
+				} else if (!termsText.empty()) {
+					termsText += " " + line.entries[0].key;
+				}
+			}
+
+			Common::Array<Common::String> terms = Common::StringTokenizer(termsText, ",").split();
+			for (auto &term : terms) {
+				// Terms are sometimes separated by ", " rather than "," - and a trailing comma leaves an empty term.
+				term.trim();
+				if (!term.empty()) {
+					mSearchTerms[term] = section.name;
 				}
 			}
 		}
-
-#if defined(DEBUG) && defined(DEBUG_WEB_PAGES)
-		std::vector<std::string> pagesToExplore;
-		for (auto &entry : mWebPages) {
-			pagesToExplore.push_back(entry);
-		}
-		while (!pagesToExplore.empty()) {
-			std::string page = pagesToExplore.back();
-			pagesToExplore.pop_back();
-
-			HtmlElement root;
-			ParseHtml(page, root);
-
-			std::vector<std::string> links;
-			root.FindLinks(links);
-
-			for (auto &link : links) {
-				SanitizeLink(link);
-				if (mWebPages.insert(link).second) {
-					pagesToExplore.push_back(link);
-					// Logf("%s is only reachable via link.", link.c_str());
-				}
-			}
-		}
-		mWebPagesIterator = mWebPages.end();
-#endif
 	}
 
 	// Read in all the dialogue triggers for visiting certain pages under certain conditions.
 	{
-		TextAsset *textFile = gAssetManager.LoadAsset<TextAsset>("SIDNEYDIALOG.TXT");
+		TextAsset *textFile = gAssetManager->LoadAsset<TextAsset>("SIDNEYDIALOG.TXT");
 		IniReader parser(textFile->GetText(), textFile->GetTextLength());
 		parser.SetMultipleKeyValuePairsPerLine(false);
 
@@ -664,15 +702,15 @@ void SidneySearch::Init(Actor *parent) {
 		while (parser.ReadNextSection(section)) {
 			DialogueTrigger trigger;
 			for (auto &line : section.lines) {
-				if (StringUtil::EqualsIgnoreCase(line.entries[0].key, "ME")) {
+				if (line.entries[0].key.equalsIgnoreCase("ME")) {
 					trigger.licensePlate = line.entries[0].value;
-				} else if (StringUtil::EqualsIgnoreCase(line.entries[0].key, "Flag")) {
+				} else if (line.entries[0].key.equalsIgnoreCase("Flag")) {
 					trigger.flagToSet = line.entries[0].value;
-				} else if (StringUtil::EqualsIgnoreCase(line.entries[0].key, "Flags")) {
-					trigger.requiredFlags = StringUtil::Split(line.entries[0].value, ',');
-				} else if (StringUtil::EqualsIgnoreCase(line.entries[0].key, "LSR")) {
+				} else if (line.entries[0].key.equalsIgnoreCase("Flags")) {
+					trigger.requiredFlags = Common::StringTokenizer(line.entries[0].value, ",").split();
+				} else if (line.entries[0].key.equalsIgnoreCase("LSR")) {
 					trigger.lsrMin = line.entries[0].GetValueAsInt();
-				} else if (StringUtil::EqualsIgnoreCase(line.entries[0].key, "LSRMax")) {
+				} else if (line.entries[0].key.equalsIgnoreCase("LSRMax")) {
 					trigger.lsrMax = line.entries[0].GetValueAsInt();
 				}
 			}
@@ -692,8 +730,8 @@ void SidneySearch::Show() {
 	mTextInput->Focus();
 
 	// Handle repopulating this screen when it is shown after a save game load.
-	if (!mHistory.empty() && mHistoryIndex >= 0 && mHistoryIndex < mHistory.size()) {
-		if (!StringUtil::EqualsIgnoreCase(mCurrentPageName, mHistory[mHistoryIndex])) {
+	if (!mHistory.empty() && mHistoryIndex >= 0 && mHistoryIndex < static_cast<int>(mHistory.size())) {
+		if (!mCurrentPageName.equalsIgnoreCase(mHistory[mHistoryIndex])) {
 			ShowWebPage(mHistory[mHistoryIndex]);
 		}
 	}
@@ -716,35 +754,15 @@ void SidneySearch::OnUpdate(float deltaTime) {
 	}
 
 	// If enter is pressed, and text input is focused, act like a search was done.
-	if (gInputManager.IsKeyLeadingEdge(SDL_SCANCODE_RETURN) && mTextInput->IsFocused()) {
+	if (gInputManager->IsKeyLeadingEdge(Common::KEYCODE_RETURN) && mTextInput->IsFocused()) {
 		OnSearchButtonPressed();
 	}
-
-#if defined(DEBUG) && defined(DEBUG_WEB_PAGES)
-	if (gInputManager.IsKeyLeadingEdge(SDL_SCANCODE_RIGHTBRACKET)) {
-		if (mWebPagesIterator == mWebPages.end()) {
-			mWebPagesIterator = mWebPages.begin();
-		} else {
-			mWebPagesIterator++;
-		}
-		Logf("Debug Show Web Page %s", (*mWebPagesIterator).c_str());
-		ShowWebPage(*mWebPagesIterator);
-	} else if (gInputManager.IsKeyLeadingEdge(SDL_SCANCODE_LEFTBRACKET)) {
-		if (mWebPagesIterator == mWebPages.begin()) {
-			mWebPagesIterator = mWebPages.begin();
-		} else {
-			mWebPagesIterator--;
-		}
-		Logf("Debug Show Web Page %s", (*mWebPagesIterator).c_str());
-		ShowWebPage(*mWebPagesIterator);
-	}
-#endif
 
 	// If a link is hovered, we need to update the link target label.
 	mLinkTargetLabel->SetText("");
 	for (auto &entry : mWebPageLinks) {
-		if (entry.first->IsHovered()) {
-			mLinkTargetLabel->SetText(entry.second);
+		if (entry._key->IsHovered()) {
+			mLinkTargetLabel->SetText(entry._value);
 			break;
 		}
 	}
@@ -754,10 +772,10 @@ void SidneySearch::OnUpdate(float deltaTime) {
 
 	// When search is active, and the scene is the top layer, the text input should stay focused.
 	// On the other hand, if another layer is open (e.g. inventory, save/load, etc), we should unfocus until we return to this layer.
-	bool sceneIsTopLayer = gLayerManager.IsTopLayer("SceneLayer");
+	bool sceneIsTopLayer = gLayerManager->IsTopLayer("SceneLayer");
 	if (sceneIsTopLayer) {
 		// Only take focus if nothing else has it - fixes stealing focus from the debug console, for example.
-		if (!gInputManager.IsTextInput()) {
+		if (!gInputManager->IsTextInput()) {
 			mTextInput->Focus();
 		}
 	} else {
@@ -766,17 +784,17 @@ void SidneySearch::OnUpdate(float deltaTime) {
 }
 
 void SidneySearch::OnPersist(PersistState &ps) {
-	ps.Xfer(PERSIST_VAR(mHistory));
-	ps.Xfer(PERSIST_VAR(mHistoryIndex));
+	ps.Xfer(mHistory);
+	ps.Xfer(mHistoryIndex);
 
-	std::string inputText = mTextInput->GetText();
-	ps.Xfer("mTextInput", inputText);
-	if (ps.IsLoading()) {
+	Common::String inputText = mTextInput->GetText();
+	ps.Xfer(inputText);
+	if (ps.isLoading()) {
 		mTextInput->SetText(inputText);
 	}
 }
 
-void SidneySearch::ShowWebPage(const std::string &pageName) {
+void SidneySearch::ShowWebPage(const Common::String &pageName) {
 	// First, make sure any previous web page has been cleared.
 	ClearWebPage();
 
@@ -792,13 +810,13 @@ void SidneySearch::ShowWebPage(const std::string &pageName) {
 
 	// As we parse the HTML tree to render it, we need to keep track of the current "path" through the tree.
 	// We start at the root, at child index 0.
-	std::vector<HtmlElement *> parseStack;
-	std::vector<int> parseIndexes;
+	Common::Array<HtmlElement *> parseStack;
+	Common::Array<int> parseIndexes;
 	parseStack.push_back(&root);
 	parseIndexes.push_back(0);
 
 	// Keep track of position to render at, from top-left.
-	Vector2 resultsPos(0.0f, 0.0f);
+	Math::Vector2d resultsPos(0.0f, 0.0f);
 
 	// Parse the HTML, starting at the root, in a depth-first way.
 	// This *could* work recursively, but the algorithm is done iteratively here.
@@ -811,7 +829,7 @@ void SidneySearch::ShowWebPage(const std::string &pageName) {
 		int &index = parseIndexes.back();
 
 		// If we've parsed all the contents for this element, pop it off the parse stack - we're done with it.
-		if (index >= parentElement->contents.size()) {
+		if (index >= static_cast<int>(parentElement->contents.size())) {
 			parseStack.pop_back();
 			parseIndexes.pop_back();
 		} else // still a valid index...
@@ -827,7 +845,7 @@ void SidneySearch::ShowWebPage(const std::string &pageName) {
 			bool isLeaf = element.contents.empty();
 			if (!isLeaf) {
 				// We don't render anything within the HEAD element, so we can ignore that entire subtree.
-				if (StringUtil::EqualsIgnoreCase(element.tagOrData, "HEAD")) {
+				if (element.tagOrData.equalsIgnoreCase("HEAD")) {
 					continue;
 				}
 
@@ -841,12 +859,11 @@ void SidneySearch::ShowWebPage(const std::string &pageName) {
 
 				/*
 				// NOTE: this can be helpful to debug what element is being rendered, and what tags should be applied to it.
-				std::string toRender;
+				Common::String toRender;
 				for(int i = 0; i < parseStack.size(); ++i)
 				{
 					toRender += parseStack[i]->tagOrData + " > ";
 				}
-				printf("Render HTML %s\n", toRender.c_str());
 				*/
 
 				// For text rendering, font parameters.
@@ -855,28 +872,28 @@ void SidneySearch::ShowWebPage(const std::string &pageName) {
 				bool italic = false;
 
 				// For links, what page to link to.
-				std::string link;
+				Common::String link;
 
 				// Iterate the parse stack to see what tags this leaf node is nested within.
 				// Depending on the tags, it may alter how this leaf node renders (e.g. if we're nested within a B tag, we use a bold font).
-				for (int i = 0; i < parseStack.size(); ++i) {
-					if (StringUtil::EqualsIgnoreCase(parseStack[i]->tagOrData, "Font")) {
+				for (int i = 0; i < static_cast<int>(parseStack.size()); ++i) {
+					if (parseStack[i]->tagOrData.equalsIgnoreCase("Font")) {
 						if (!parseStack[i]->attributes.empty()) {
-							int fontSizeDiff = std::atoi(parseStack[i]->attributes[0].value.c_str());
-							fontSize = Math::Max(fontSize + fontSizeDiff, 0);
+							int fontSizeDiff = atoi(parseStack[i]->attributes[0].value.c_str());
+							fontSize = MAX(fontSize + fontSizeDiff, 0);
 						}
-					} else if (StringUtil::EqualsIgnoreCase(parseStack[i]->tagOrData, "B")) {
+					} else if (parseStack[i]->tagOrData.equalsIgnoreCase("B")) {
 						bold = true;
-					} else if (StringUtil::EqualsIgnoreCase(parseStack[i]->tagOrData, "I")) {
+					} else if (parseStack[i]->tagOrData.equalsIgnoreCase("I")) {
 						italic = true;
-					} else if (StringUtil::EqualsIgnoreCase(parseStack[i]->tagOrData, "A")) {
+					} else if (parseStack[i]->tagOrData.equalsIgnoreCase("A")) {
 						link = parseStack[i]->attributes[0].value;
 						SanitizeLink(link);
 					}
 				}
 
 				// Determine what font to use.
-				std::string fontName = (fontSize == 2 ? "F_TIMES_2.FON" : "F_TIMES.FON");
+				Common::String fontName = (fontSize == 2 ? "F_TIMES_2.FON" : "F_TIMES.FON");
 				if (bold && italic) {
 					LOG_WARNING("HTML: unsupported text format bold AND italic...");
 				} else if (bold) {
@@ -897,73 +914,73 @@ void SidneySearch::ShowWebPage(const std::string &pageName) {
 				// Handle rendering the leaf data.
 				if (element.isTag) {
 					const float kLineBreakHeight = 15.0f;
-					if (StringUtil::EqualsIgnoreCase(element.tagOrData, "P") ||
-						StringUtil::EqualsIgnoreCase(element.tagOrData, "BR")) {
+					if (element.tagOrData.equalsIgnoreCase("P") ||
+						element.tagOrData.equalsIgnoreCase("BR")) {
 						if (isTextContinuation && !hadBulletOnLastLine) {
-							resultsPos.y -= lastFontGlyphHeight;
+							resultsPos.setY(resultsPos.getY() - lastFontGlyphHeight);
 						}
 
 						// This just breaks to the next line.
-						resultsPos.x = 0.0f;
-						resultsPos.y -= kLineBreakHeight;
+						resultsPos.setX(0.0f);
+						resultsPos.setY(resultsPos.getY() - kLineBreakHeight);
 
 						hadBulletOnLastLine = false;
 						isTextContinuation = false;
-					} else if (StringUtil::EqualsIgnoreCase(element.tagOrData, "LI")) {
+					} else if (element.tagOrData.equalsIgnoreCase("LI")) {
 						// List items should always be on a new line.
 						// Usually the data does this manually with a <BR> at the end, but sometimes it's forgotten.
-						if (resultsPos.x > 0.0f) {
-							resultsPos.x = 0.0f;
-							resultsPos.y -= kLineBreakHeight;
+						if (resultsPos.getX() > 0.0f) {
+							resultsPos.setX(0.0f);
+							resultsPos.setY(resultsPos.getY() - kLineBreakHeight);
 						}
 
 						UIImage *bulletImage = UI::CreateWidgetActor<UIImage>("BulletPoint", mWebPageScrollRect);
-						bulletImage->SetTexture(gAssetManager.LoadAsset<Texture>("SIDNEYBULLET.BMP", AssetScope::Global), true);
+						bulletImage->SetTexture(gAssetManager->LoadAsset<Texture>("SIDNEYBULLET.BMP", AssetScope::Global), true);
 						bulletImage->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 						bulletImage->GetRectTransform()->SetAnchoredPosition(resultsPos);
 						mWebPageWidgets.push_back(bulletImage);
 
 						// Move over next to the bullet, but stay on the same line.
 						// The next thing (likely some text) will go next to the bullet.
-						resultsPos.x += bulletImage->GetRectTransform()->GetRect().width + 2.0f;
+						resultsPos.setX(resultsPos.getX() + bulletImage->GetRectTransform()->GetRect().width + 2.0f);
 
 						hadBulletOnLastLine = true;
 						isTextContinuation = false;
-					} else if (StringUtil::EqualsIgnoreCase(element.tagOrData, "HR")) {
+					} else if (element.tagOrData.equalsIgnoreCase("HR")) {
 						// Always flush with left side.
-						resultsPos.x = 0.0f;
-						resultsPos.y -= kLineBreakHeight;
+						resultsPos.setX(0.0f);
+						resultsPos.setY(resultsPos.getY() - kLineBreakHeight);
 
 						// Make an image with the horizontal rule.
 						UIImage *hrImage = UI::CreateWidgetActor<UIImage>("HR", mWebPageScrollRect);
-						hrImage->SetTexture(gAssetManager.LoadAsset<Texture>("HORIZONTALRULE.BMP"), true);
+						hrImage->SetTexture(gAssetManager->LoadAsset<Texture>("HORIZONTALRULE.BMP"), true);
 						hrImage->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 						hrImage->GetRectTransform()->SetAnchoredPosition(resultsPos);
 						hrImage->GetRectTransform()->SetSizeDeltaX(kWebpageContentsWidth);
 						mWebPageWidgets.push_back(hrImage);
 
 						// Jump down below the image.
-						resultsPos.x = 0.0f;
-						resultsPos.y -= hrImage->GetRectTransform()->GetRect().height;
+						resultsPos.setX(0.0f);
+						resultsPos.setY(resultsPos.getY() - hrImage->GetRectTransform()->GetRect().height);
 
 						isTextContinuation = false;
-					} else if (StringUtil::EqualsIgnoreCase(element.tagOrData, "IMG")) {
+					} else if (element.tagOrData.equalsIgnoreCase("IMG")) {
 						// Create the image at the appropriate size.
 						UIImage *image = UI::CreateWidgetActor<UIImage>("Image", mWebPageScrollRect);
-						image->SetTexture(gAssetManager.LoadAsset<Texture>(element.attributes[0].value, AssetScope::Global), true);
+						image->SetTexture(gAssetManager->LoadAsset<Texture>(element.attributes[0].value, AssetScope::Global), true);
 						image->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 						image->GetRectTransform()->SetAnchoredPosition(resultsPos);
 						mWebPageWidgets.push_back(image);
 
 						// Jump down below the image.
-						resultsPos.x = 0.0f;
-						resultsPos.y -= image->GetRectTransform()->GetRect().height;
+						resultsPos.setX(0.0f);
+						resultsPos.setY(resultsPos.getY() - image->GetRectTransform()->GetRect().height);
 
 						isTextContinuation = false;
 					}
 				} else // text or link
 				{
-					Font *font = gAssetManager.LoadAsset<Font>(fontName);
+					Font *font = gAssetManager->LoadAsset<Font>(fontName);
 					lastFontGlyphHeight = font->GetGlyphHeight();
 
 					// The logic here is a bit complex due to having to *continue* pre-existing lines if they start midway through a previous line of text.
@@ -971,9 +988,9 @@ void SidneySearch::ShowWebPage(const std::string &pageName) {
 					if (!isTextContinuation) {
 						// The logic is easiest if this IS NOT a text continuation. We just create a normal label because everything is left-aligned already.
 						UILabel *label = CreateWebPageText(element.tagOrData, font, resultsPos, kWebpageContentsWidth, link);
-						resultsPos.x = label->GetNextCharPos().x;
-						resultsPos.y -= label->GetTextHeight();
-						resultsPos.y += font->GetGlyphHeight();
+						resultsPos.setX(label->GetNextCharPos().getX());
+						resultsPos.setY(resultsPos.getY() - label->GetTextHeight());
+						resultsPos.setY(resultsPos.getY() + font->GetGlyphHeight());
 					} else {
 						// Ok, so we are rendering MORE text, and the last thing we rendered was ALSO text.
 						// We need to make sure this new text is positioned such that it appears to flow naturally after the previous text.
@@ -981,16 +998,16 @@ void SidneySearch::ShowWebPage(const std::string &pageName) {
 						// The easiest way to achieve this right now is to finish the last line with one label, then do the rest of the text in a new label.
 
 						// First, based on the space available in the last line, see if we can fit it all in there.
-						Rect r(0, 0, kWebpageContentsWidth - resultsPos.x, 1000.0f);
+						Rect r(0, 0, kWebpageContentsWidth - resultsPos.getX(), 1000.0f);
 						TextLayout layout(r, font, HorizontalAlignment::Left, VerticalAlignment::Top, HorizontalOverflow::Wrap, VerticalOverflow::Overflow);
 						layout.AddLine(element.tagOrData);
 
 						// Best case, we can fit this all in the space on the remaining line.
 						if (layout.GetLineCount() == 1) {
-							UILabel *label = CreateWebPageText(element.tagOrData, font, resultsPos, kWebpageContentsWidth - resultsPos.x, link);
-							resultsPos.x += label->GetNextCharPos().x;
-							resultsPos.y -= label->GetTextHeight();
-							resultsPos.y += font->GetGlyphHeight();
+							UILabel *label = CreateWebPageText(element.tagOrData, font, resultsPos, kWebpageContentsWidth - resultsPos.getX(), link);
+							resultsPos.setX(resultsPos.getX() + label->GetNextCharPos().getX());
+							resultsPos.setY(resultsPos.getY() - label->GetTextHeight());
+							resultsPos.setY(resultsPos.getY() + font->GetGlyphHeight());
 
 							// For proper link highlight and click areas, resize the label to equal the text width.
 							if (!link.empty()) {
@@ -1000,28 +1017,29 @@ void SidneySearch::ShowWebPage(const std::string &pageName) {
 							// This is the harder case, where the text doesn't fit in the remaining space on the current line.
 							// First, we need to split the text based on what fits on the current line and what fits on the next line onwards.
 							int lastCharIndexOnFirstLine = 0;
-							float firstY = layout.GetChar(0)->pos.y;
+							float firstY = layout.GetChar(0)->pos.getY();
 							for (auto &c : layout.GetChars()) {
-								if (c.pos.y == firstY) {
+								if (c.pos.getY() == firstY) {
 									++lastCharIndexOnFirstLine;
 								} else {
 									break;
 								}
 							}
 
-							std::string firstLineText = Utf8::Substring(element.tagOrData, 0, lastCharIndexOnFirstLine);
-							std::string remainingText = Utf8::Substring(element.tagOrData, lastCharIndexOnFirstLine + 1);
+							const Common::U32String elementText(element.tagOrData, Common::kUtf8);
+							Common::String firstLineText = elementText.substr(0, lastCharIndexOnFirstLine).encode(Common::kUtf8);
+							Common::String remainingText = elementText.substr(lastCharIndexOnFirstLine + 1).encode(Common::kUtf8);
 
 							// Create one label for the text that'll fit in the remaining space on the current line.
-							UILabel *lineOne = CreateWebPageText(firstLineText, font, resultsPos, kWebpageContentsWidth - resultsPos.x, link);
-							resultsPos.x = 0.0f;
-							resultsPos.y -= lineOne->GetTextHeight();
+							UILabel *lineOne = CreateWebPageText(firstLineText, font, resultsPos, kWebpageContentsWidth - resultsPos.getX(), link);
+							resultsPos.setX(0.0f);
+							resultsPos.setY(resultsPos.getY() - lineOne->GetTextHeight());
 
 							// Create another label for any remaining text that must be shunted to the next line.
 							UILabel *remaining = CreateWebPageText(remainingText, font, resultsPos, kWebpageContentsWidth, link);
-							resultsPos.x = remaining->GetNextCharPos().x;
-							resultsPos.y -= remaining->GetTextHeight();
-							resultsPos.y += font->GetGlyphHeight();
+							resultsPos.setX(remaining->GetNextCharPos().getX());
+							resultsPos.setY(resultsPos.getY() - remaining->GetTextHeight());
+							resultsPos.setY(resultsPos.getY() + font->GetGlyphHeight());
 
 							// If this is a link, resize the with of the labels to ensure click/highlight area is correct.
 							if (!link.empty()) {
@@ -1032,12 +1050,12 @@ void SidneySearch::ShowWebPage(const std::string &pageName) {
 					}
 
 					// If there's enough space remaining at the end of the current line, we could continue the next piece of text on this line.
-					isTextContinuation = kWebpageContentsWidth - resultsPos.x > kMinWidthToContinueLine;
+					isTextContinuation = kWebpageContentsWidth - resultsPos.getX() > kMinWidthToContinueLine;
 
 					// But if we won't continue text on this line, do a carriage return to the next line.
 					if (!isTextContinuation) {
-						resultsPos.x = 0.0f;
-						resultsPos.y -= font->GetGlyphHeight();
+						resultsPos.setX(0.0f);
+						resultsPos.setY(resultsPos.getY() - font->GetGlyphHeight());
 					}
 				}
 			}
@@ -1061,7 +1079,7 @@ void SidneySearch::ShowWebPage(const std::string &pageName) {
 	TriggerWebPageEvents(pageName);
 }
 
-UILabel *SidneySearch::CreateWebPageText(const std::string &text, Font *font, const Vector2 &pos, float width, std::string &link) {
+UILabel *SidneySearch::CreateWebPageText(const Common::String &text, Font *font, const Math::Vector2d &pos, float width, Common::String &link) {
 	// Create a label with the appropriate font and text.
 	UILabel *label = UI::CreateWidgetActor<UILabel>("PageText", mWebPageScrollRect);
 	label->SetFont(font);
@@ -1087,7 +1105,7 @@ UILabel *SidneySearch::CreateWebPageText(const std::string &text, Font *font, co
 	if (!link.empty()) {
 		UIButton *button = label->GetOwner()->AddComponent<UIButton>();
 		button->SetHighlightCursorOnHover(true);
-		button->SetPressCallback([link, this](UIButton *button) {
+		button->SetPressCallback([link, this](UIButton *) {
 			ShowWebPage(link);
 
 			// When you click on a link, it gets added to the web page history.
@@ -1100,7 +1118,7 @@ UILabel *SidneySearch::CreateWebPageText(const std::string &text, Font *font, co
 	return label;
 }
 
-void SidneySearch::TriggerWebPageEvents(const std::string &pageName) {
+void SidneySearch::TriggerWebPageEvents(const Common::String &pageName) {
 	// When you visit a page, we *may* need to trigger some dialogue.
 	auto dialogueIt = mDialogueTriggers.find(pageName);
 	if (dialogueIt != mDialogueTriggers.end()) {
@@ -1108,24 +1126,24 @@ void SidneySearch::TriggerWebPageEvents(const std::string &pageName) {
 
 		// First, these triggers only occur one time.
 		// If the flag to set upon triggering this dialogue is already set, then we already triggered it - don't do it again.
-		bool metAllRequirements = !gGameProgress.GetFlag(dialogueIt->second.flagToSet);
+		bool metAllRequirements = !gGameProgress->GetFlag(dialogueIt->_value.flagToSet);
 
 		// Second, you must be within the required LSR steps min/max inclusive.
 		if (metAllRequirements) {
 			int currentLsrStep = SidneyUtil::GetCurrentLSRStep();
-			metAllRequirements = (dialogueIt->second.lsrMin < 0 || currentLsrStep >= dialogueIt->second.lsrMin) &&
-								 (dialogueIt->second.lsrMax < 0 || currentLsrStep <= dialogueIt->second.lsrMax);
+			metAllRequirements = (dialogueIt->_value.lsrMin < 0 || currentLsrStep >= dialogueIt->_value.lsrMin) &&
+								 (dialogueIt->_value.lsrMax < 0 || currentLsrStep <= dialogueIt->_value.lsrMax);
 		}
 
 		// Finally, any flag conditions must be met.
 		if (metAllRequirements) {
-			for (auto &flag : dialogueIt->second.requiredFlags) {
+			for (auto &flag : dialogueIt->_value.requiredFlags) {
 				// Figure out if this requirement was met. The ability to put "!SomeFlag" makes it slightly more complex.
 				bool metFlagRequirement = false;
-				if (flag.front() == '!') {
-					metFlagRequirement = !gGameProgress.GetFlag(flag.substr(1));
+				if (flag.firstChar() == '!') {
+					metFlagRequirement = !gGameProgress->GetFlag(flag.substr(1));
 				} else {
-					metFlagRequirement = gGameProgress.GetFlag(flag);
+					metFlagRequirement = gGameProgress->GetFlag(flag);
 				}
 
 				// If any flag requirement isn't met, then we haven't met all the requirements.
@@ -1139,36 +1157,36 @@ void SidneySearch::TriggerWebPageEvents(const std::string &pageName) {
 		// Finally, we can play the dialogue trigger if we still met all requirements.
 		if (metAllRequirements) {
 			// Play the dialogue.
-			std::string command = StringUtil::Format("wait StartDialogue(\"%s\", 1)", dialogueIt->second.licensePlate.c_str());
-			gActionManager.ExecuteSheepAction(command, [](const Action *action) {
+			Common::String command = Common::String::format("wait StartDialogue(\"%s\", 1)", dialogueIt->_value.licensePlate.c_str());
+			gActionManager->ExecuteSheepAction(command, [](const Action *action) {
 				// One of the conditions for ending Day 3, 7AM is to search for the temple floor plan. This causes some dialogue to play.
 				// SO, if this is the last condition met, after that dialogue plays, we should force end the timeblock by exiting Sidney.
-				if (gGameProgress.GetTimeblock() == Timeblock(3, 7)) {
+				if (gGameProgress->GetTimeblock() == Timeblock(3, 7)) {
 					SidneyUtil::CheckForceExitSidney307A();
 				}
 			});
 
 			// Set the flag.
-			gGameProgress.SetFlag(dialogueIt->second.flagToSet);
+			gGameProgress->SetFlag(dialogueIt->_value.flagToSet);
 		}
 	}
 
 	// Visiting certain pages may trigger score gain.
 	auto scoreEventIt = mWebPageScoreEvents.find(pageName);
 	if (scoreEventIt != mWebPageScoreEvents.end()) {
-		gGameProgress.ChangeScore(scoreEventIt->second);
+		gGameProgress->ChangeScore(scoreEventIt->_value);
 	}
 
 	// Visiting certain pages may trigger a flag being set for internal logic.
 	auto flagEventIt = mWebPageFlagEvents.find(pageName);
 	if (flagEventIt != mWebPageFlagEvents.end()) {
-		gGameProgress.SetFlag(flagEventIt->second);
+		gGameProgress->SetFlag(flagEventIt->_value);
 	}
 }
 
-void SidneySearch::AddToHistory(const std::string &pageName) {
+void SidneySearch::AddToHistory(const Common::String &pageName) {
 	// If we add a new page to history, but we aren't at the newest page in the history, anything newer gets truncated.
-	if (mHistoryIndex != mHistory.size() - 1) {
+	if (mHistoryIndex != static_cast<int>(mHistory.size()) - 1) {
 		mHistory.erase(mHistory.begin() + mHistoryIndex + 1, mHistory.end());
 	}
 
@@ -1188,8 +1206,10 @@ void SidneySearch::RefreshHistoryMenu() {
 
 	// Repopulate dropdown choices with page history, starting with latest at top.
 	for (int i = mHistory.size() - 1; i >= 0; --i) {
-		std::string dropdownText = StringUtil::Format("%i. %s", i + 1, StringUtil::ToLowerCopy(mHistory[i]).c_str());
-		std::string link = mHistory[i];
+		Common::String lowerHistoryName = mHistory[i];
+		lowerHistoryName.toLowercase();
+		Common::String dropdownText = Common::String::format("%i. %s", i + 1, lowerHistoryName.c_str());
+		Common::String link = mHistory[i];
 		mMenuBar.AddDropdownChoice(dropdownText, [link, this]() {
 			ShowWebPage(link);
 		});
@@ -1207,7 +1227,7 @@ void SidneySearch::RefreshHistoryButtons() {
 		mHistoryForwardButton->GetButton()->SetCanInteract(false);
 	} else {
 		// If there is history, enable them when there is history in that direction.
-		mHistoryForwardButton->GetButton()->SetCanInteract(mHistoryIndex < mHistory.size() - 1);
+		mHistoryForwardButton->GetButton()->SetCanInteract(mHistoryIndex < static_cast<int>(mHistory.size()) - 1);
 		mHistoryBackButton->GetButton()->SetCanInteract(mHistoryIndex > 0);
 	}
 }
@@ -1219,10 +1239,6 @@ void SidneySearch::ClearWebPage() {
 	// Destroy all widgets that were created for this web page.
 	for (UIWidget *widget : mWebPageWidgets) {
 		widget->GetOwner()->Destroy();
-
-		// Due to a bug/complexity (widget destructors can't safely remove themselves from their parent Canvases) - we must manually remove from canvas here.
-		// TODO: Would be great for Widgets to be able to handle this internally...
-		mWebPageWidgetsCanvas->RemoveWidget(widget);
 	}
 	mWebPageWidgets.clear();
 
@@ -1236,10 +1252,10 @@ void SidneySearch::ClearWebPage() {
 void SidneySearch::OnSearchButtonPressed() {
 	auto it = mSearchTerms.find(mTextInput->GetText());
 	if (it != mSearchTerms.end()) {
-		ShowWebPage(it->second);
+		ShowWebPage(it->_value);
 
 		// When you search for a link, it gets added to the web page history.
-		AddToHistory(it->second);
+		AddToHistory(it->_value);
 		RefreshHistoryMenu();
 	} else {
 		// In the original game, they keep the text input focused when the popup appears.
@@ -1264,13 +1280,13 @@ void SidneySearch::OnResetButtonPressed() {
 }
 
 void SidneySearch::OnBackButtonPressed() {
-	mHistoryIndex = Math::Max(mHistoryIndex - 1, 0);
+	mHistoryIndex = MAX(mHistoryIndex - 1, 0);
 	ShowWebPage(mHistory[mHistoryIndex]);
 	RefreshHistoryButtons();
 }
 
 void SidneySearch::OnForwardButtonPressed() {
-	mHistoryIndex = Math::Min<int>(mHistoryIndex + 1, mHistory.size() - 1);
+	mHistoryIndex = MIN<int>(mHistoryIndex + 1, mHistory.size() - 1);
 	ShowWebPage(mHistory[mHistoryIndex]);
 	RefreshHistoryButtons();
 }

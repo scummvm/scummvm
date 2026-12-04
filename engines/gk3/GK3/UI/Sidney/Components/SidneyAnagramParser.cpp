@@ -25,6 +25,8 @@
 
 #include "gk3/GK3/UI/Sidney/Components/SidneyAnagramParser.h"
 
+#include "common/tokenizer.h"
+
 #include "gk3/GK3/Actions/ActionManager.h"
 #include "gk3/Engine/Assets/AssetManager.h"
 #include "gk3/Engine/Audio/Audio.h"
@@ -48,31 +50,31 @@ SidneyAnagramParser::SidneyAnagramParser(Actor *parent) : Actor("Anagram Parser"
 	GetTransform()->SetParent(parent->GetTransform());
 
 	// Create overall window with border.
-	UINineSlice *window = AddComponent<UINineSlice>(SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor));
+	UINineSlice *window = AddComponent<UINineSlice>(SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor()));
 	window->GetRectTransform()->SetSizeDelta(600.0f, 319.0f);
 
 	// Lay out divider lines for the various areas of the anagram parser window.
 	{
 		UIImage *dividerImage = UI::CreateWidgetActor<UIImage>("Divider", window);
-		dividerImage->SetTexture(gAssetManager.LoadAsset<Texture>("S_BOX_TOP.BMP"), true);
+		dividerImage->SetTexture(gAssetManager->LoadAsset<Texture>("S_BOX_TOP.BMP"), true);
 		dividerImage->GetRectTransform()->SetAnchor(AnchorPreset::TopStretch);
 		dividerImage->GetRectTransform()->SetAnchoredPosition(0.0f, -61.0f);
 		dividerImage->GetRectTransform()->SetSizeDeltaX(0.0f);
 
 		dividerImage = UI::CreateWidgetActor<UIImage>("Divider", window);
-		dividerImage->SetTexture(gAssetManager.LoadAsset<Texture>("S_BOX_TOP.BMP"), true);
+		dividerImage->SetTexture(gAssetManager->LoadAsset<Texture>("S_BOX_TOP.BMP"), true);
 		dividerImage->GetRectTransform()->SetAnchor(AnchorPreset::TopStretch);
 		dividerImage->GetRectTransform()->SetAnchoredPosition(0.0f, -231.0f);
 		dividerImage->GetRectTransform()->SetSizeDeltaX(0.0f);
 
 		dividerImage = UI::CreateWidgetActor<UIImage>("Divider", window);
-		dividerImage->SetTexture(gAssetManager.LoadAsset<Texture>("S_BOX_TOP.BMP"), true);
+		dividerImage->SetTexture(gAssetManager->LoadAsset<Texture>("S_BOX_TOP.BMP"), true);
 		dividerImage->GetRectTransform()->SetAnchor(AnchorPreset::TopStretch);
 		dividerImage->GetRectTransform()->SetAnchoredPosition(0.0f, -291.0f);
 		dividerImage->GetRectTransform()->SetSizeDeltaX(0.0f);
 
 		dividerImage = UI::CreateWidgetActor<UIImage>("Divider", window);
-		dividerImage->SetTexture(gAssetManager.LoadAsset<Texture>("S_BOX_SIDE.BMP"), true);
+		dividerImage->SetTexture(gAssetManager->LoadAsset<Texture>("S_BOX_SIDE.BMP"), true);
 		dividerImage->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 		dividerImage->GetRectTransform()->SetAnchoredPosition(183.0f, -61.0f);
 		dividerImage->GetRectTransform()->SetSizeDelta(2.0f, 171.0f);
@@ -81,14 +83,14 @@ SidneyAnagramParser::SidneyAnagramParser(Actor *parent) : Actor("Anagram Parser"
 	// Create labels in the header area.
 	{
 		UILabel *titleLabel = UI::CreateWidgetActor<UILabel>("TitleLabel", window);
-		titleLabel->SetFont(gAssetManager.LoadAsset<Font>("SID_TEXT_14.FON"));
+		titleLabel->SetFont(gAssetManager->LoadAsset<Font>("SID_TEXT_14.FON"));
 		titleLabel->SetText(SidneyUtil::GetAnalyzeLocalizer().GetText("AnagramTitle"));
 		titleLabel->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 		titleLabel->GetRectTransform()->SetAnchoredPosition(15.0f, -9.0f);
 		titleLabel->FitRectTransformToText();
 
 		mParsingHeaderLabel = UI::CreateWidgetActor<UILabel>("ParsingLabel", window);
-		mParsingHeaderLabel->SetFont(gAssetManager.LoadAsset<Font>("SID_TEXT_14.FON"));
+		mParsingHeaderLabel->SetFont(gAssetManager->LoadAsset<Font>("SID_TEXT_14.FON"));
 		mParsingHeaderLabel->SetText(SidneyUtil::GetAnalyzeLocalizer().GetText("Parsing"));
 		mParsingHeaderLabel->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 		mParsingHeaderLabel->GetRectTransform()->SetAnchoredPosition(161.0f, -9.0f);
@@ -97,8 +99,8 @@ SidneyAnagramParser::SidneyAnagramParser(Actor *parent) : Actor("Anagram Parser"
 		const float kLetterX = 88.0f;
 		const float kLetterSpacing = 20.0f;
 		for (int i = 0; i < kMaxAnagramLetters; ++i) {
-			mLetterLabels[i] = UI::CreateWidgetActor<UILabel>("AnagramLetter" + std::to_string(i), window);
-			mLetterLabels[i]->SetFont(gAssetManager.LoadAsset<Font>("SID_TEXT_14.FON"));
+			mLetterLabels[i] = UI::CreateWidgetActor<UILabel>("AnagramLetter" + Common::String::format("%d", i), window);
+			mLetterLabels[i]->SetFont(gAssetManager->LoadAsset<Font>("SID_TEXT_14.FON"));
 			mLetterLabels[i]->SetText("A");
 			mLetterLabels[i]->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 			mLetterLabels[i]->GetRectTransform()->SetAnchoredPosition(kLetterX + i * kLetterSpacing, -34.0f);
@@ -123,15 +125,15 @@ SidneyAnagramParser::SidneyAnagramParser(Actor *parent) : Actor("Anagram Parser"
 			mAvailableWordsScrollRect = scrollRect;
 
 			for (int i = 0; i < kMaxAnagramWords; ++i) {
-				UILabel *label = UI::CreateWidgetActor<UILabel>("AnagramWord" + std::to_string(i), scrollRect);
-				label->SetFont(gAssetManager.LoadAsset<Font>("SID_TEXT_14.FON"));
-				label->SetText(SidneyUtil::GetAnalyzeLocalizer().GetText("Word" + std::to_string(i + 1)));
+				UILabel *label = UI::CreateWidgetActor<UILabel>("AnagramWord" + Common::String::format("%d", i), scrollRect);
+				label->SetFont(gAssetManager->LoadAsset<Font>("SID_TEXT_14.FON"));
+				label->SetText(SidneyUtil::GetAnalyzeLocalizer().GetText("Word" + Common::String::format("%d", i + 1)));
 				label->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 				label->FitRectTransformToText();
 				mAvailableWordLabels[i] = label;
 
 				UIButton *button = label->GetOwner()->AddComponent<UIButton>();
-				button->SetPressCallback([this, i](UIButton *button) {
+				button->SetPressCallback([this, i](UIButton *) {
 					OnAvailableWordSelected(i);
 				});
 			}
@@ -145,7 +147,7 @@ SidneyAnagramParser::SidneyAnagramParser(Actor *parent) : Actor("Anagram Parser"
 
 			// Add header label.
 			UILabel *label = UI::CreateWidgetActor<UILabel>("SelectLabel", box);
-			label->SetFont(gAssetManager.LoadAsset<Font>("SID_PDN_10_UL.FON"));
+			label->SetFont(gAssetManager->LoadAsset<Font>("SID_PDN_10_UL.FON"));
 			label->SetText(SidneyUtil::GetAnalyzeLocalizer().GetText("SelectText"));
 			label->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 			label->GetRectTransform()->SetAnchoredPosition(8.0f, -2.0f);
@@ -156,7 +158,7 @@ SidneyAnagramParser::SidneyAnagramParser(Actor *parent) : Actor("Anagram Parser"
 	// Create message area.
 	{
 		mMessagesLabel = UI::CreateWidgetActor<UILabel>("MessageLabel", window);
-		mMessagesLabel->SetFont(gAssetManager.LoadAsset<Font>("SID_TEXT_14.FON"));
+		mMessagesLabel->SetFont(gAssetManager->LoadAsset<Font>("SID_TEXT_14.FON"));
 		mMessagesLabel->SetText(SidneyUtil::GetAnalyzeLocalizer().GetText("LatinMsg") + "\n" + SidneyUtil::GetAnalyzeLocalizer().GetText("Latin2Msg"));
 		mMessagesLabel->SetVerticalAlignment(VerticalAlignment::Top);
 		mMessagesLabel->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
@@ -174,7 +176,7 @@ SidneyAnagramParser::SidneyAnagramParser(Actor *parent) : Actor("Anagram Parser"
 
 		// Add header label.
 		UILabel *label = UI::CreateWidgetActor<UILabel>("PhraseBuildingLabel", box);
-		label->SetFont(gAssetManager.LoadAsset<Font>("SID_PDN_10_UL.FON"));
+		label->SetFont(gAssetManager->LoadAsset<Font>("SID_PDN_10_UL.FON"));
 		label->SetText(SidneyUtil::GetAnalyzeLocalizer().GetText("PhraseText"));
 		label->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 		label->GetRectTransform()->SetAnchoredPosition(8.0f, -2.0f);
@@ -184,14 +186,14 @@ SidneyAnagramParser::SidneyAnagramParser(Actor *parent) : Actor("Anagram Parser"
 		const float kSlotSpacing = 50.0f;
 		float slotX = 28.0f;
 		for (int i = 0; i < kMaxSelectedWords; ++i) {
-			UIImage *underline = UI::CreateWidgetActor<UIImage>("Slot" + std::to_string(i), window);
-			underline->SetTexture(gAssetManager.LoadAsset<Texture>("S_BOX_TOP.BMP"), true);
+			UIImage *underline = UI::CreateWidgetActor<UIImage>("Slot" + Common::String::format("%d", i), window);
+			underline->SetTexture(gAssetManager->LoadAsset<Texture>("S_BOX_TOP.BMP"), true);
 			underline->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 			underline->GetRectTransform()->SetAnchoredPosition(slotX + kSlotSpacing * i, -262.0f);
 			underline->GetRectTransform()->SetSizeDelta(40.0f, 1.0f);
 
-			mSelectedWordLabels[i] = UI::CreateWidgetActor<UILabel>("SlotWord" + std::to_string(i), window);
-			mSelectedWordLabels[i]->SetFont(gAssetManager.LoadAsset<Font>("SID_TEXT_14.FON"));
+			mSelectedWordLabels[i] = UI::CreateWidgetActor<UILabel>("SlotWord" + Common::String::format("%d", i), window);
+			mSelectedWordLabels[i]->SetFont(gAssetManager->LoadAsset<Font>("SID_TEXT_14.FON"));
 			mSelectedWordLabels[i]->SetText("");
 			mSelectedWordLabels[i]->SetHorizonalAlignment(HorizontalAlignment::Center);
 			mSelectedWordLabels[i]->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
@@ -200,7 +202,7 @@ SidneyAnagramParser::SidneyAnagramParser(Actor *parent) : Actor("Anagram Parser"
 		}
 
 		mTranslatedTextLabel = UI::CreateWidgetActor<UILabel>("TranslatedTextLabel", window);
-		mTranslatedTextLabel->SetFont(gAssetManager.LoadAsset<Font>("SID_TEXT_14.FON"));
+		mTranslatedTextLabel->SetFont(gAssetManager->LoadAsset<Font>("SID_TEXT_14.FON"));
 		mTranslatedTextLabel->SetText("");
 		mTranslatedTextLabel->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 		mTranslatedTextLabel->GetRectTransform()->SetAnchoredPosition(slotX, -270.0f);
@@ -240,7 +242,7 @@ SidneyAnagramParser::SidneyAnagramParser(Actor *parent) : Actor("Anagram Parser"
 	Hide();
 }
 
-void SidneyAnagramParser::Show(const std::string &anagramText, const std::function<void()> &exitCallback) {
+void SidneyAnagramParser::Show(const Common::String &anagramText, const Function<void()> &exitCallback) {
 	// Already showing, don't run show code again.
 	if (IsActive()) {
 		return;
@@ -259,17 +261,17 @@ void SidneyAnagramParser::Show(const std::string &anagramText, const std::functi
 	// The letters are the text without spaces, all uppercase.
 	mAllLetters = anagramText;
 	StringUtil::RemoveAll(mAllLetters, ' ');
-	StringUtil::ToUpper(mAllLetters);
+	mAllLetters.toUppercase();
 
 	// At this point, all letters are available.
 	mRemainingLetters = mAllLetters;
 
 	// Populate individual anagram parser letters.
-	Font *font = gAssetManager.LoadAsset<Font>("SID_TEXT_14.FON");
+	Font *font = gAssetManager->LoadAsset<Font>("SID_TEXT_14.FON");
 	for (int i = 0; i < kMaxAnagramLetters; ++i) {
-		if (i < mAllLetters.length()) {
+		if (i < static_cast<int>(mAllLetters.size())) {
 			mLetterLabels[i]->SetEnabled(true);
-			mLetterLabels[i]->SetText(std::string(1, mAllLetters[i]));
+			mLetterLabels[i]->SetText(Common::String(1, mAllLetters[i]));
 			mLetterLabels[i]->SetFont(font);
 		} else {
 			mLetterLabels[i]->SetEnabled(false);
@@ -303,7 +305,7 @@ void SidneyAnagramParser::Show(const std::string &anagramText, const std::functi
 	mTranslatedTextLabel->SetText("");
 
 	// Pause for dramatic effect; I guess Sidney is thinking about it...
-	gActionManager.ExecuteSheepAction("wait SetTimerSeconds(2)", [this](const Action *action) {
+	gActionManager->ExecuteSheepAction("wait SetTimerSeconds(2)", [this](const Action *action) {
 		// Show message that essentially says "searching for latin words in this phrase."
 		AppendMessageText("LatinMsg");
 		AppendMessageText("Latin2Msg");
@@ -324,15 +326,15 @@ void SidneyAnagramParser::OnUpdate(float deltaTime) {
 		mScrambleTimer -= deltaTime;
 		if (mScrambleTimer <= 0.0f) {
 			// Do the scramble!
-			Font *unavailableFont = gAssetManager.LoadAsset<Font>("SID_TEXT_14_UL.FON");
-			std::string lettersRemaining = mRemainingLetters;
+			Font *unavailableFont = gAssetManager->LoadAsset<Font>("SID_TEXT_14_UL.FON");
+			Common::String lettersRemaining = mRemainingLetters;
 			for (int i = 0; i < kMaxAnagramLetters; ++i) {
 				if (mLetterLabels[i]->GetFont() == unavailableFont) {
 					continue;
 				}
 
-				int randomIndex = Random::RangeSize(0, lettersRemaining.length());
-				mLetterLabels[i]->SetText(std::string(1, lettersRemaining[randomIndex]));
+				int randomIndex = Random::RangeSize(0, lettersRemaining.size());
+				mLetterLabels[i]->SetText(Common::String(1, lettersRemaining[randomIndex]));
 				lettersRemaining.erase(randomIndex, 1);
 				if (lettersRemaining.empty()) {
 					break;
@@ -349,8 +351,7 @@ void SidneyAnagramParser::OnUpdate(float deltaTime) {
 		mScrambleAddWordTimer -= deltaTime;
 		if (mScrambleAddWordTimer <= 0.0f) {
 			mAvailableWordLabels[mCurrentWordsIndex]->GetOwner()->SetActive(true);
-			mAvailableWordLabels[mCurrentWordsIndex]->SetText(SidneyUtil::GetAnalyzeLocalizer().GetText(mLocWordsPrefix + std::to_string(mCurrentWordsIndex + 1)));
-			// printf("%d - %s\n", mCurrentWordsIndex, mAvailableWordLabels[mCurrentWordsIndex]->GetText().c_str());
+			mAvailableWordLabels[mCurrentWordsIndex]->SetText(SidneyUtil::GetAnalyzeLocalizer().GetText(mLocWordsPrefix + Common::String::format("%d", mCurrentWordsIndex + 1)));
 			++mCurrentWordsIndex;
 
 			if (mCurrentWordsIndex < mWordsCount) {
@@ -371,40 +372,40 @@ void SidneyAnagramParser::OnUpdate(float deltaTime) {
 			StopScramble();
 
 			// Start a manual action during the next little cutscene here...
-			gActionManager.StartManualAction();
+			gActionManager->StartManualAction();
 
 			// Show "we found a match" message, and wait a moment.
 			AppendMessageText("MatchMsg");
-			gActionManager.ExecuteSheepAction("wait SetTimerSeconds(2)", [this](const Action *action) {
+			gActionManager->ExecuteSheepAction("wait SetTimerSeconds(2)", [this](const Action *action) {
 				// Populate the missing word.
 				// Note that -1 is a special value that the refresh code corresponds to the missing word.
 				mSelectedWordIndexes.push_back(-1);
 				RefreshSelectedAndAvailableWords();
 
 				// Again, wait a moment.
-				gActionManager.ExecuteSheepAction("wait SetTimerSeconds(2)", [this](const Action *action) {
+				gActionManager->ExecuteSheepAction("wait SetTimerSeconds(2)", [this](const Action *innerAction) {
 					// Display the final text with all selected words.
-					std::string text = StringUtil::Format(SidneyUtil::GetAnalyzeLocalizer().GetText("CorrectMsg").c_str(),
-														  mSelectedWordLabels[0]->GetText().c_str(),
-														  mSelectedWordLabels[1]->GetText().c_str(),
-														  mSelectedWordLabels[2]->GetText().c_str());
+					Common::String text = Common::String::format(SidneyUtil::GetAnalyzeLocalizer().GetText("CorrectMsg").c_str(),
+																 mSelectedWordLabels[0]->GetText().c_str(),
+																 mSelectedWordLabels[1]->GetText().c_str(),
+																 mSelectedWordLabels[2]->GetText().c_str());
 					AppendMessageText(text);
 
 					// Again, wait a moment.
-					gActionManager.ExecuteSheepAction("wait SetTimerSeconds(2)", [this](const Action *action) {
+					gActionManager->ExecuteSheepAction("wait SetTimerSeconds(2)", [this](const Action *) {
 						// Another short message, and wait a moment...
 						AppendMessageText("RebusMsg");
-						gActionManager.ExecuteSheepAction("wait SetTimerSeconds(2)", [this](const Action *action) {
+						gActionManager->ExecuteSheepAction("wait SetTimerSeconds(2)", [this](const Action *) {
 							// Show final translation.
 							AppendMessageText("TransMsg");
-							gActionManager.FinishManualAction();
+							gActionManager->FinishManualAction();
 
 							// Grace says "oh my gawwwwwd".
-							gActionManager.ExecuteDialogueAction("02OFT2ZRNA", 1);
+							gActionManager->ExecuteDialogueAction("02OFT2ZRNA", 1);
 
 							// We completed the puzzle.
-							gGameProgress.ChangeScore("e_sidney_analysis_complete_anagram");
-							gGameProgress.SetFlag("Ophiuchus");
+							gGameProgress->ChangeScore("e_sidney_analysis_complete_anagram");
+							gGameProgress->SetFlag("Ophiuchus");
 							SidneyUtil::UpdateLSRState();
 						});
 					});
@@ -414,8 +415,8 @@ void SidneyAnagramParser::OnUpdate(float deltaTime) {
 	}
 }
 
-void SidneyAnagramParser::AppendMessageText(const std::string &locKey) {
-	std::string messagesText = mMessagesLabel->GetText();
+void SidneyAnagramParser::AppendMessageText(const Common::String &locKey) {
+	Common::String messagesText = mMessagesLabel->GetText();
 	if (!messagesText.empty()) {
 		messagesText += "\n";
 	}
@@ -431,18 +432,18 @@ bool SidneyAnagramParser::RefreshSelectedAndAvailableWords() {
 
 	// Iterate all selected word labels to update their text.
 	// As we do that, we can also determine the translated text AND which letters have been used.
-	std::string usedLetters;
-	std::string translatedText;
+	Common::String usedLetters;
+	Common::String translatedText;
 	for (int i = 0; i < kMaxSelectedWords; ++i) {
 		// This slot is beyond the number of selected words, so just leave it empty.
-		if (i >= mSelectedWordIndexes.size()) {
+		if (i >= static_cast<int>(mSelectedWordIndexes.size())) {
 			mSelectedWordLabels[i]->SetText("");
 			continue;
 		}
 
 		// Get the text for this selected word.
 		int wordIndex = mSelectedWordIndexes[i];
-		std::string labelText;
+		Common::String labelText;
 		if (wordIndex >= 0) {
 			labelText = mAvailableWordLabels[wordIndex]->GetText();
 		} else {
@@ -454,18 +455,18 @@ bool SidneyAnagramParser::RefreshSelectedAndAvailableWords() {
 		// The Latin word and the English translation are in a single string.
 		// We need to divide them into separate strings, but using a space won't work (some of the words/translations have spaces in them).
 		// Instead, use the open parentheses character, which always occurs ONLY at the start of the translation.
-		std::vector<std::string> wordAndTranslation = StringUtil::Split(labelText, '(', true);
+		Common::Array<Common::String> wordAndTranslation = Common::StringTokenizer(labelText, "(").split();
 		if (wordAndTranslation.size() != 2) {
 			LOG_WARNING("Unexpected format for word/translation combo in anagram parser: %s", labelText.c_str());
 			continue;
 		}
 
 		// Get rid of any leading/trailing spaces.
-		StringUtil::Trim(wordAndTranslation[0]);
-		StringUtil::Trim(wordAndTranslation[1]);
+		wordAndTranslation[0].trim();
+		wordAndTranslation[1].trim();
 
 		// The split above removed the open parentheses - manually remove the close one.
-		wordAndTranslation[1].pop_back();
+		wordAndTranslation[1].deleteLastChar();
 
 		// Put the selected Latin word in the selected word label.
 		mSelectedWordLabels[i]->SetText(wordAndTranslation[0]);
@@ -489,15 +490,14 @@ bool SidneyAnagramParser::RefreshSelectedAndAvailableWords() {
 	mTranslatedTextLabel->SetText(translatedText);
 
 	// Ok...now here's some fun! Based on the letters used so far, figure out what letters are remaining from the original letters.
-	StringUtil::ToUpper(usedLetters);
+	usedLetters.toUppercase();
 	mRemainingLetters = mAllLetters;
 	for (char c : usedLetters) {
 		size_t index = mRemainingLetters.find(c);
-		if (index != std::string::npos) {
+		if (index != Common::String::npos) {
 			mRemainingLetters.erase(index, 1);
 		}
 	}
-	// printf("Remaining letters: %s\n", mRemainingLetters.c_str());
 
 	// AND NOW...go through every selectable word, and disable any one that can't be spelled with the remaining letters.
 	for (int i = 0; i < kMaxAnagramWords; ++i) {
@@ -507,7 +507,7 @@ bool SidneyAnagramParser::RefreshSelectedAndAvailableWords() {
 		}
 
 		// Get the label and figure out where the Latin word ends (at the space before opening paretheses).
-		const std::string &labelText = mAvailableWordLabels[i]->GetText();
+		const Common::String &labelText = mAvailableWordLabels[i]->GetText();
 		size_t wordEndIndex = labelText.find('(') - 1;
 
 		// If the word has more letters than are remaining, we definitely can't spell it. Disable it.
@@ -518,11 +518,11 @@ bool SidneyAnagramParser::RefreshSelectedAndAvailableWords() {
 
 		// There are enough letters remaining, but now we have to see if they're the RIGHT letters.
 		// This is somewhat inefficient, but make a copy of the remaining letters, and go one-by-one to make sure we have all the needed letters.
-		std::string letters = mRemainingLetters;
-		for (int j = 0; j < wordEndIndex; ++j) {
-			char upperChar = static_cast<char>(std::toupper(labelText[j]));
+		Common::String letters = mRemainingLetters;
+		for (int j = 0; j < static_cast<int>(wordEndIndex); ++j) {
+			char upperChar = static_cast<char>(toupper(labelText[j]));
 			size_t index = letters.find(upperChar);
-			if (index != std::string::npos) {
+			if (index != Common::String::npos) {
 				// If one of the word's letters list, remove it as used.
 				letters.erase(index, 1);
 			} else {
@@ -539,14 +539,14 @@ bool SidneyAnagramParser::RefreshSelectedAndAvailableWords() {
 
 	// Finally, refresh the remaining letters in the letter labels.
 	// The easiest way to do this is to mark them all available, then go back and mark some unavailable.
-	Font *availableFont = gAssetManager.LoadAsset<Font>("SID_TEXT_14.FON");
-	Font *unavailableFont = gAssetManager.LoadAsset<Font>("SID_TEXT_14_UL.FON");
+	Font *availableFont = gAssetManager->LoadAsset<Font>("SID_TEXT_14.FON");
+	Font *unavailableFont = gAssetManager->LoadAsset<Font>("SID_TEXT_14_UL.FON");
 	for (int i = 0; i < kMaxAnagramLetters; ++i) {
 		mLetterLabels[i]->SetFont(availableFont);
 	}
 
 	// For each remaining letter...
-	for (int i = 0; i < usedLetters.length(); ++i) {
+	for (int i = 0; i < static_cast<int>(usedLetters.size()); ++i) {
 		// Find a label with that same letter, that is active/enabled, and has the available font...make it unavailable!
 		for (int j = 0; j < kMaxAnagramLetters; ++j) {
 			if (mLetterLabels[j]->IsActiveAndEnabled() &&
@@ -587,21 +587,21 @@ void SidneyAnagramParser::RefreshAvailableWordsScrollList() {
 void SidneyAnagramParser::StartScramble() {
 	// Play a "we're scrambling the letters" sound.
 	PlayAudioParams audioParams;
-	audioParams.audio = gAssetManager.LoadAsset<Audio>("SIDANAGRAMSCRAMBLE.WAV", AssetScope::Scene);
+	audioParams.audio = gAssetManager->LoadAsset<Audio>("SIDANAGRAMSCRAMBLE.WAV", AssetScope::Scene);
 	audioParams.audioType = AudioType::SFX;
 	audioParams.loopCount = -1;
-	mScrambleSoundHandle = gAudioManager.Play(audioParams);
+	mScrambleSoundHandle = gAudioManager->Play(audioParams);
 
 	// Start the scramble pretty much right away.
 	mScrambleTimer = 0.001f;
 
 	// The game is non-interactive until the scramble completes.
-	gActionManager.StartManualAction();
+	gActionManager->StartManualAction();
 
 	// During initial scramble, words are added.
 	if (mState == State::InitialScramble) {
 		// The number of anagram words detected differs based on whether "SUM" has been added.
-		if (gGameProgress.GetFlag("ArcadiaComplete")) {
+		if (gGameProgress->GetFlag("ArcadiaComplete")) {
 			mLocWordsPrefix = "Word";
 			mWordsCount = 161;
 		} else {
@@ -621,12 +621,12 @@ void SidneyAnagramParser::StartScramble() {
 
 void SidneyAnagramParser::StopScramble() {
 	// Stop the scramble SFX.
-	gAudioManager.Stop(mScrambleSoundHandle);
+	gAudioManager->Stop(mScrambleSoundHandle);
 
 	// Stop the word scramble effect.
 	for (int i = 0; i < kMaxAnagramLetters; ++i) {
-		if (i < mAllLetters.size()) {
-			mLetterLabels[i]->SetText(std::string(1, mAllLetters[i]));
+		if (i < static_cast<int>(mAllLetters.size())) {
+			mLetterLabels[i]->SetText(Common::String(1, mAllLetters[i]));
 		} else {
 			mLetterLabels[i]->SetText("");
 		}
@@ -639,7 +639,7 @@ void SidneyAnagramParser::StopScramble() {
 	}
 
 	// Should be interactive again.
-	gActionManager.FinishManualAction();
+	gActionManager->FinishManualAction();
 
 	// Enable the anagram exit button at this point.
 	mExitButton->GetButton()->SetCanInteract(true);
@@ -659,9 +659,9 @@ void SidneyAnagramParser::OnAvailableWordSelected(int index) {
 			const int kWord3Index = 146;
 			if (mSelectedWordIndexes.size() == 3) {
 				// The words can be in any order, so we just need to ensure they are contained in the list.
-				auto it1 = std::find(mSelectedWordIndexes.begin(), mSelectedWordIndexes.end(), kWord1Index);
-				auto it2 = std::find(mSelectedWordIndexes.begin(), mSelectedWordIndexes.end(), kWord2Index);
-				auto it3 = std::find(mSelectedWordIndexes.begin(), mSelectedWordIndexes.end(), kWord3Index);
+				auto it1 = Common::find(mSelectedWordIndexes.begin(), mSelectedWordIndexes.end(), kWord1Index);
+				auto it2 = Common::find(mSelectedWordIndexes.begin(), mSelectedWordIndexes.end(), kWord2Index);
+				auto it3 = Common::find(mSelectedWordIndexes.begin(), mSelectedWordIndexes.end(), kWord3Index);
 				if (it1 != mSelectedWordIndexes.end() && it2 != mSelectedWordIndexes.end() && it3 != mSelectedWordIndexes.end()) {
 					// If all's well, the anagram is solved - show the final scramble and messages.
 					AppendMessageText("CheckingMsg");
@@ -672,14 +672,14 @@ void SidneyAnagramParser::OnAvailableWordSelected(int index) {
 
 			// If the state hasn't changed, the player didn't choose the correct words. Let them know.
 			if (mState != State::FinalScramble) {
-				gActionManager.StartManualAction();
+				gActionManager->StartManualAction();
 				AppendMessageText("CheckingMsg");
-				gActionManager.ExecuteSheepAction("wait SetTimerSeconds(2)", [this](const Action *action) {
+				gActionManager->ExecuteSheepAction("wait SetTimerSeconds(2)", [this](const Action *action) {
 					AppendMessageText("NoMatchMsg");
-					gActionManager.ExecuteSheepAction("wait SetTimerSeconds(2)", [this](const Action *action) {
+					gActionManager->ExecuteSheepAction("wait SetTimerSeconds(2)", [this](const Action *) {
 						AppendMessageText("TryAgain");
 						mState = State::Unsolved;
-						gActionManager.FinishManualAction();
+						gActionManager->FinishManualAction();
 					});
 				});
 			}

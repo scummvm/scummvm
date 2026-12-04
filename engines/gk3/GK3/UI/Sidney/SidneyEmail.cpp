@@ -69,14 +69,14 @@ void SidneyEmail::Init(Actor *parent, Actor *newEmailParent) {
 
 		// Add one line for the box header.
 		UIImage *headerDividerImage = UI::CreateWidgetActor<UIImage>("Divider", emailListWindow);
-		headerDividerImage->SetTexture(gAssetManager.LoadAsset<Texture>("S_BOX_TOP.BMP"), true);
+		headerDividerImage->SetTexture(gAssetManager->LoadAsset<Texture>("S_BOX_TOP.BMP"), true);
 		headerDividerImage->GetRectTransform()->SetAnchor(AnchorPreset::TopStretch);
 		headerDividerImage->GetRectTransform()->SetAnchoredPosition(0.0f, -20.0f);
 		headerDividerImage->GetRectTransform()->SetSizeDeltaX(0.0f);
 
 		// Add header text.
 		UILabel *headerLabel = UI::CreateWidgetActor<UILabel>("HeaderLabel", emailListWindow);
-		headerLabel->SetFont(gAssetManager.LoadAsset<Font>("SID_TEXT_18.FON"));
+		headerLabel->SetFont(gAssetManager->LoadAsset<Font>("SID_TEXT_18.FON"));
 		headerLabel->SetText(SidneyUtil::GetEmailLocalizer().GetText("EMailList"));
 		headerLabel->SetHorizonalAlignment(HorizontalAlignment::Center);
 		headerLabel->GetRectTransform()->SetAnchor(AnchorPreset::TopStretch);
@@ -84,7 +84,7 @@ void SidneyEmail::Init(Actor *parent, Actor *newEmailParent) {
 
 		// Add close button.
 		SidneyUtil::CreateCloseWindowButton(emailListWindow->GetOwner(), [this]() {
-			gAudioManager.PlaySFX(gAssetManager.LoadAsset<Audio>("SIDEXIT.WAV"));
+			gAudioManager->PlaySFX(gAssetManager->LoadAsset<Audio>("SIDEXIT.WAV"));
 			Hide();
 		});
 	}
@@ -98,20 +98,20 @@ void SidneyEmail::Init(Actor *parent, Actor *newEmailParent) {
 
 		// Create header divider line.
 		UIImage *headerDividerImage = UI::CreateWidgetActor<UIImage>("HeaderDivider", emailWindow);
-		headerDividerImage->SetTexture(gAssetManager.LoadAsset<Texture>("S_BOX_TOP.BMP"), true);
+		headerDividerImage->SetTexture(gAssetManager->LoadAsset<Texture>("S_BOX_TOP.BMP"), true);
 		headerDividerImage->GetRectTransform()->SetAnchor(AnchorPreset::TopStretch);
 		headerDividerImage->GetRectTransform()->SetAnchoredPosition(0.0f, -100.0f);
 		headerDividerImage->GetRectTransform()->SetSizeDeltaX(0.0f);
 
 		// Create footer divider line.
 		UIImage *footerDividerImage = UI::CreateWidgetActor<UIImage>("FooterDivider", emailWindow);
-		footerDividerImage->SetTexture(gAssetManager.LoadAsset<Texture>("S_BOX_TOP.BMP"), true);
+		footerDividerImage->SetTexture(gAssetManager->LoadAsset<Texture>("S_BOX_TOP.BMP"), true);
 		footerDividerImage->GetRectTransform()->SetAnchor(AnchorPreset::BottomStretch);
 		footerDividerImage->GetRectTransform()->SetAnchoredPosition(0.0f, 29.0f);
 		footerDividerImage->GetRectTransform()->SetSizeDeltaX(0.0f);
 
 		// In the header, create all the data fields.
-		Font *font = gAssetManager.LoadAsset<Font>("SID_TEXT_14.FON");
+		Font *font = gAssetManager->LoadAsset<Font>("SID_TEXT_14.FON");
 		{
 			// From
 			{
@@ -208,7 +208,7 @@ void SidneyEmail::Init(Actor *parent, Actor *newEmailParent) {
 
 			// Schattenjaeger logo.
 			UIImage *logoImage = UI::CreateWidgetActor<UIImage>("Logo", emailWindow);
-			logoImage->SetTexture(gAssetManager.LoadAsset<Texture>("S_SCHAT_LOGO.BMP"), true);
+			logoImage->SetTexture(gAssetManager->LoadAsset<Texture>("S_SCHAT_LOGO.BMP"), true);
 			logoImage->GetRectTransform()->SetAnchor(AnchorPreset::TopRight);
 			logoImage->GetRectTransform()->SetAnchoredPosition(-7.0f, -13.0f);
 		}
@@ -306,7 +306,7 @@ void SidneyEmail::Init(Actor *parent, Actor *newEmailParent) {
 
 		mNewEmailLabel = canvas->GetOwner()->AddComponent<UILabel>();
 
-		mNewEmailLabel->SetFont(gAssetManager.LoadAsset<Font>("SID_PDN_10_GRN.FON"));
+		mNewEmailLabel->SetFont(gAssetManager->LoadAsset<Font>("SID_PDN_10_GRN.FON"));
 		mNewEmailLabel->SetText(SidneyUtil::GetEmailLocalizer().GetText("NewEMail"));
 		mNewEmailLabel->SetHorizonalAlignment(HorizontalAlignment::Right);
 		mNewEmailLabel->SetVerticalAlignment(VerticalAlignment::Top);
@@ -323,33 +323,33 @@ void SidneyEmail::Init(Actor *parent, Actor *newEmailParent) {
 		IniSection section;
 		while (parser.ReadNextSection(section)) {
 			// One section lists the emails in order, but we don't really need to parse this.
-			if (section.name.empty() || StringUtil::EqualsIgnoreCase(section.name, "Email Files")) {
+			if (section.name.empty() || section.name.equalsIgnoreCase("Email Files")) {
 				continue;
 			}
 
 			Email &email = mAllEmails[section.name];
 			for (auto &line : section.lines) {
-				if (StringUtil::EqualsIgnoreCase(line.entries[0].key, "From")) {
+				if (line.entries[0].key.equalsIgnoreCase("From")) {
 					email.from = line.entries[0].value;
-				} else if (StringUtil::EqualsIgnoreCase(line.entries[0].key, "To")) {
+				} else if (line.entries[0].key.equalsIgnoreCase("To")) {
 					email.to = line.entries[0].value;
-				} else if (StringUtil::EqualsIgnoreCase(line.entries[0].key, "CC")) {
+				} else if (line.entries[0].key.equalsIgnoreCase("CC")) {
 					email.cc = line.entries[0].value;
-				} else if (StringUtil::EqualsIgnoreCase(line.entries[0].key, "Date")) {
+				} else if (line.entries[0].key.equalsIgnoreCase("Date")) {
 					email.date = line.entries[0].value;
-				} else if (StringUtil::EqualsIgnoreCase(line.entries[0].key, "Subject")) {
+				} else if (line.entries[0].key.equalsIgnoreCase("Subject")) {
 					email.subject = line.entries[0].value;
-				} else if (StringUtil::StartsWithIgnoreCase(line.entries[0].key, "Body")) {
+				} else if (line.entries[0].key.hasPrefixIgnoreCase("Body")) {
 					// The key contains a number, which is the index of the piece of body text.
 					int bodyIndex = StringUtil::ToInt(line.entries[0].key.substr(4)) - 1;
 
 					// Make sure we have enough entries to get up to this index.
-					while (email.body.size() <= bodyIndex) {
+					while (static_cast<int>(email.body.size()) <= bodyIndex) {
 						email.body.emplace_back();
 					}
 
 					// Fill in the text. Skip <space> entries, as those are just blank lines.
-					if (!StringUtil::EqualsIgnoreCase(line.entries[0].value, "<space>")) {
+					if (!line.entries[0].value.equalsIgnoreCase("<space>")) {
 						email.body[bodyIndex] = line.entries[0].value;
 					}
 				}
@@ -388,19 +388,19 @@ void SidneyEmail::CheckNewEmail() {
 	ReceiveEmail("Email3");
 
 	// Starting on Day 3 12PM, you get an email about the temple of solomon floor diagram.
-	if (gGameProgress.GetTimeblock() >= Timeblock(3, 12)) {
+	if (gGameProgress->GetTimeblock() >= Timeblock(3, 12)) {
 		ReceiveEmail("Email4");
 	}
 
 	// Starting on Day 3 6PM, you CAN get an email about hermetical symbols IF you analyzed them previously.
 	// NOTE: usually, the game uses flags for this purpose.
 	// NOTE: However, in testing save data before/after analyzing symbols, the only thing that changes is the score being obtained. So we need to check that.
-	if (gGameProgress.GetTimeblock() >= Timeblock(3, 18) && gGameProgress.ObtainedScore("e_sidney_analysis_symbols_from_serres")) {
+	if (gGameProgress->GetTimeblock() >= Timeblock(3, 18) && gGameProgress->ObtainedScore("e_sidney_analysis_symbols_from_serres")) {
 		ReceiveEmail("Email5");
 	}
 
 	// If Easter Egg system is enabled, you get the Easter Egg mail.
-	if (gGameProgress.GetFlag("Egg")) {
+	if (gGameProgress->GetFlag("Egg")) {
 		ReceiveEmail("EMail6");
 	}
 
@@ -416,8 +416,8 @@ void SidneyEmail::UpdateNewEmail(float deltaTime) {
 	if (newEmail) {
 		// Play "New Email" SFX the first chance we get.
 		// If we do this during an action skip, the action skip logic will stomp this audio. So, wait until no skip is happening.
-		if (mPlayNewEmailSfx && !gActionManager.IsSkippingCurrentAction()) {
-			gAudioManager.PlaySFX(gAssetManager.LoadAsset<Audio>("NEWEMAIL.WAV"));
+		if (mPlayNewEmailSfx && !gActionManager->IsSkippingCurrentAction()) {
+			gAudioManager->PlaySFX(gAssetManager->LoadAsset<Audio>("NEWEMAIL.WAV"));
 			mPlayNewEmailSfx = false;
 		}
 
@@ -442,13 +442,18 @@ void SidneyEmail::UpdateNewEmail(float deltaTime) {
 }
 
 void SidneyEmail::OnPersist(PersistState &ps) {
-	ps.Xfer(PERSIST_VAR(mReceivedEmails));
-	ps.Xfer(PERSIST_VAR(mReadEmails));
+	ps.Xfer(mReceivedEmails);
+	ps.Xfer(mReadEmails);
 }
 
-void SidneyEmail::ReceiveEmail(const std::string &emailId) {
+void SidneyEmail::ReceiveEmail(const Common::String &emailId) {
+	// Not every localization has every email (e.g. Italian has no Easter Egg email). Only receive emails that exist.
+	if (mAllEmails.find(emailId) == mAllEmails.end()) {
+		return;
+	}
+
 	// Add it, but make sure we don't add a dupe.
-	auto it = std::find(mReceivedEmails.begin(), mReceivedEmails.end(), emailId);
+	auto it = Common::find(mReceivedEmails.begin(), mReceivedEmails.end(), emailId);
 	if (it == mReceivedEmails.end()) {
 		mReceivedEmails.push_back(emailId);
 	}
@@ -460,16 +465,16 @@ void SidneyEmail::ShowEmailList() {
 	mEmailListWindow->SetActive(true);
 
 	// Two fonts are used, depending on whether an email is read or not.
-	Font *greenFont = gAssetManager.LoadAsset<Font>("SID_TEXT_14_GRN.FON");
-	Font *yellowFont = gAssetManager.LoadAsset<Font>("SID_TEXT_14.FON");
+	Font *greenFont = gAssetManager->LoadAsset<Font>("SID_TEXT_14_GRN.FON");
+	Font *yellowFont = gAssetManager->LoadAsset<Font>("SID_TEXT_14.FON");
 
 	// Show a list item for each email we have received.
-	Vector2 listItemPos(8.0f, -28.0f);
+	Math::Vector2d listItemPos(8.0f, -28.0f);
 	int listItemIndex = 0;
 	for (auto &emailId : mReceivedEmails) {
 		// Either reuse an existing label or create a new one.
 		UILabel *label = nullptr;
-		if (listItemIndex < mEmailListItems.size()) {
+		if (listItemIndex < static_cast<int>(mEmailListItems.size())) {
 			label = mEmailListItems[listItemIndex];
 		} else {
 			label = UI::CreateWidgetActor<UILabel>("EmailListItem", mEmailListWindow);
@@ -480,7 +485,7 @@ void SidneyEmail::ShowEmailList() {
 		label->GetRectTransform()->SetAnchoredPosition(listItemPos);
 
 		// Font color depends on whether we've read this email already or not.
-		bool alreadyReadThisEmail = mReadEmails.find(emailId) != mReadEmails.end();
+		bool alreadyReadThisEmail = mReadEmails.contains(emailId);
 		label->SetFont(alreadyReadThisEmail ? yellowFont : greenFont);
 
 		// Set subject text.
@@ -495,19 +500,19 @@ void SidneyEmail::ShowEmailList() {
 		label->GetRectTransform()->SetSizeDelta(label->GetTextWidth(), label->GetFont()->GetGlyphHeight());
 
 		// Move item pos to next line.
-		listItemPos.y -= label->GetFont()->GetGlyphHeight();
+		listItemPos.setY(listItemPos.getY() - label->GetFont()->GetGlyphHeight());
 
 		// Increment item index.
 		++listItemIndex;
 	}
 }
 
-void SidneyEmail::ViewEmail(const std::string &emailId, int emailIndex) {
+void SidneyEmail::ViewEmail(const Common::String &emailId, int emailIndex) {
 	// Save index of email being viewed.
 	mCurrentEmailIndex = emailIndex;
 
 	// Update prev/next button availability based on index.
-	mNextButton->GetButton()->SetCanInteract(mCurrentEmailIndex < mReceivedEmails.size() - 1);
+	mNextButton->GetButton()->SetCanInteract(mCurrentEmailIndex < static_cast<int>(mReceivedEmails.size()) - 1);
 	mPrevButton->GetButton()->SetCanInteract(mCurrentEmailIndex > 0);
 
 	// Hide the list, show the single item view.
@@ -531,28 +536,28 @@ void SidneyEmail::ViewEmail(const std::string &emailId, int emailIndex) {
 	BuildEmailBody(emailId);
 
 	// Mark this email as read.
-	mReadEmails.insert(emailId);
+	mReadEmails[emailId] = true;
 
 	// Add score if any.
 	if (!email.scoreEvent.empty()) {
-		gGameProgress.ChangeScore(email.scoreEvent);
+		gGameProgress->ChangeScore(email.scoreEvent);
 	}
 
 	// Upon opening the hermetic symbols email, Grace also plays a little bit of dialogue.
 	// This appears to be hard-coded, so can't get this from a data file.
-	if (StringUtil::EqualsIgnoreCase(emailId, "EMail5") && !gGameProgress.GetFlag(email.flag)) {
+	if (emailId.equalsIgnoreCase("EMail5") && !gGameProgress->GetFlag(email.flag)) {
 		Timers::AddTimerSeconds(2.0f, []() {
-			gActionManager.ExecuteDialogueAction("02DG4583L2", 2);
+			gActionManager->ExecuteDialogueAction("02DG4583L2", 2);
 		});
 	}
 
 	// Apply flag if any.
 	if (!email.flag.empty()) {
-		gGameProgress.SetFlag(email.flag);
+		gGameProgress->SetFlag(email.flag);
 	}
 }
 
-void SidneyEmail::BuildEmailBody(const std::string &emailId) {
+void SidneyEmail::BuildEmailBody(const Common::String &emailId) {
 	// First, hide any pre-existing labels/boxes/images.
 	for (auto &bodyLabel : mBodyLabels) {
 		bodyLabel->GetOwner()->SetActive(false);
@@ -569,7 +574,7 @@ void SidneyEmail::BuildEmailBody(const std::string &emailId) {
 	// There are hints in the data files that they were originally not going to do this (and store the custom layouts as files), but they pivoted for the final game.
 	// What this means is that we need to hardcode some custom layouts for emails 4 & 5.
 	Email &email = mAllEmails[emailId];
-	if (StringUtil::EqualsIgnoreCase(emailId, "EMail4")) {
+	if (emailId.equalsIgnoreCase("EMail4")) {
 		// This is the "Temple of Solomon Layout" email. We need to position a layout using labels and boxes.
 		// Create header label.
 		UILabel *headerLabel = GetBodyLabel(SidneyUtil::GetEmailLocalizer().GetText("SolomonFile1"));
@@ -600,9 +605,9 @@ void SidneyEmail::BuildEmailBody(const std::string &emailId) {
 
 		// Within each box, place a label with some info.
 		for (int i = 0; i < 3; ++i) {
-			UILabel *boxLabel = GetBodyLabel(SidneyUtil::GetEmailLocalizer().GetText("SolomonFile" + std::to_string((i * 3) + 2)) + "\n" +
-											 SidneyUtil::GetEmailLocalizer().GetText("SolomonFile" + std::to_string((i * 3) + 3)) + "\n" +
-											 SidneyUtil::GetEmailLocalizer().GetText("SolomonFile" + std::to_string((i * 3) + 4)) + "\n");
+			UILabel *boxLabel = GetBodyLabel(SidneyUtil::GetEmailLocalizer().GetText("SolomonFile" + Common::String::format("%d", (i * 3) + 2)) + "\n" +
+											 SidneyUtil::GetEmailLocalizer().GetText("SolomonFile" + Common::String::format("%d", (i * 3) + 3)) + "\n" +
+											 SidneyUtil::GetEmailLocalizer().GetText("SolomonFile" + Common::String::format("%d", (i * 3) + 4)) + "\n");
 			boxLabel->GetRectTransform()->SetParent(mBodyBoxes[i]->GetRectTransform());
 			boxLabel->GetRectTransform()->SetAnchor(AnchorPreset::CenterStretch);
 			boxLabel->GetRectTransform()->SetSizeDelta(0.0f, 0.0f);
@@ -614,7 +619,7 @@ void SidneyEmail::BuildEmailBody(const std::string &emailId) {
 		UILabel *spacerLabel = GetBodyLabel("");
 		spacerLabel->GetRectTransform()->SetSizeDeltaY(200.0f);
 		spacerLabel->GetRectTransform()->SetAnchoredPosition(8.0f, -414.0f);
-	} else if (StringUtil::EqualsIgnoreCase(emailId, "EMail5")) {
+	} else if (emailId.equalsIgnoreCase("EMail5")) {
 		// This is the hermetic symbols email, which has a few labels and images in a not particularly systematic way.
 		UILabel *label = GetBodyLabel(SidneyUtil::GetEmailLocalizer().GetText("HermFile1"));
 		label->GetRectTransform()->SetAnchoredPosition(18.0f, -18.0f);
@@ -652,7 +657,7 @@ void SidneyEmail::BuildEmailBody(const std::string &emailId) {
 		}
 		for (int i = 0; i < 4; ++i) {
 			mBodyImages[i]->GetOwner()->SetActive(true);
-			mBodyImages[i]->SetTexture(gAssetManager.LoadAsset<Texture>("SID_SYMB_" + std::to_string(i + 1) + ".BMP"));
+			mBodyImages[i]->SetTexture(gAssetManager->LoadAsset<Texture>("SID_SYMB_" + Common::String::format("%d", i + 1) + ".BMP"));
 		}
 
 		mBodyImages[0]->GetRectTransform()->SetAnchoredPosition(42.0f, -62.0f);
@@ -667,25 +672,25 @@ void SidneyEmail::BuildEmailBody(const std::string &emailId) {
 	} else // just a normal email
 	{
 		// Most emails are a simple vertical layout of labels, so a bit easier to generate.
-		Vector2 bodyItemPos(8.0f, -8.0f);
+		Math::Vector2d bodyItemPos(8.0f, -8.0f);
 		for (auto &bodyText : email.body) {
 			// Create body label with desired text.
 			UILabel *label = GetBodyLabel(bodyText);
 
 			// Position it and move position down for next label.
 			label->GetRectTransform()->SetAnchoredPosition(bodyItemPos);
-			bodyItemPos.y -= label->GetRectTransform()->GetSizeDelta().y;
+			bodyItemPos.setY(bodyItemPos.getY() - label->GetRectTransform()->GetSizeDelta().getY());
 		}
 	}
 }
 
-UILabel *SidneyEmail::GetBodyLabel(const std::string &text) {
+UILabel *SidneyEmail::GetBodyLabel(const Common::String &text) {
 	// Most emails are a simple vertical layout of labels, so a bit easier to generate.
-	Font *yellowFont = gAssetManager.LoadAsset<Font>("SID_TEXT_14.FON");
+	Font *yellowFont = gAssetManager->LoadAsset<Font>("SID_TEXT_14.FON");
 
 	// Either reuse an existing label or create a new one.
 	UILabel *label = nullptr;
-	if (mUsedBodyLabelCount < mBodyLabels.size()) {
+	if (mUsedBodyLabelCount < static_cast<int>(mBodyLabels.size())) {
 		label = mBodyLabels[mUsedBodyLabelCount];
 	} else {
 		label = UI::CreateWidgetActor<UILabel>("EmailBodyLabel", mBodyScrollRect);
@@ -695,7 +700,7 @@ UILabel *SidneyEmail::GetBodyLabel(const std::string &text) {
 	// Reset label to default settings.
 	label->GetRectTransform()->SetParent(mBodyScrollRect->GetRectTransform());
 	label->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
-	label->GetRectTransform()->SetAnchoredPosition(Vector2::Zero);
+	label->GetRectTransform()->SetAnchoredPosition(Math::Vector2d());
 	label->GetRectTransform()->SetSizeDelta(510.0f, yellowFont->GetGlyphHeight());
 	label->SetFont(yellowFont);
 	label->SetVerticalAlignment(VerticalAlignment::Top);
@@ -721,26 +726,26 @@ UILabel *SidneyEmail::GetBodyLabel(const std::string &text) {
 }
 
 void SidneyEmail::OnNextEmailButtonPressed() {
-	mCurrentEmailIndex = Math::Min<int>(mCurrentEmailIndex + 1, mReceivedEmails.size() - 1);
+	mCurrentEmailIndex = MIN<int>(mCurrentEmailIndex + 1, mReceivedEmails.size() - 1);
 	ViewEmail(mReceivedEmails[mCurrentEmailIndex], mCurrentEmailIndex);
 }
 
 void SidneyEmail::OnPrevEmailButtonPressed() {
-	mCurrentEmailIndex = Math::Max(mCurrentEmailIndex - 1, 0);
+	mCurrentEmailIndex = MAX(mCurrentEmailIndex - 1, 0);
 	ViewEmail(mReceivedEmails[mCurrentEmailIndex], mCurrentEmailIndex);
 }
 
 void SidneyEmail::OnReplyButtonPressed() {
 	// Response depends on the email.
-	if (StringUtil::EqualsIgnoreCase(mReceivedEmails[mCurrentEmailIndex], "Email1")) {
+	if (mReceivedEmails[mCurrentEmailIndex].equalsIgnoreCase("Email1")) {
 		// "Noooo thank you."
-		gActionManager.ExecuteSheepAction("wait StartDialogue(\"02O1V0OPF1\", 1)");
-	} else if (StringUtil::EqualsIgnoreCase(mReceivedEmails[mCurrentEmailIndex], "Email2")) {
+		gActionManager->ExecuteSheepAction("wait StartDialogue(\"02O1V0OPF1\", 1)");
+	} else if (mReceivedEmails[mCurrentEmailIndex].equalsIgnoreCase("Email2")) {
 		// "Don't want to get his hopes up"
-		gActionManager.ExecuteSheepAction("wait StartDialogue(\"02O240OPF1\", 1)");
-	} else if (StringUtil::EqualsIgnoreCase(mReceivedEmails[mCurrentEmailIndex], "Email3")) {
+		gActionManager->ExecuteSheepAction("wait StartDialogue(\"02O240OPF1\", 1)");
+	} else if (mReceivedEmails[mCurrentEmailIndex].equalsIgnoreCase("Email3")) {
 		// "I want to write back, but I don't know what to say"
-		gActionManager.ExecuteSheepAction("wait StartDialogue(\"02O570OPF1\", 1)");
+		gActionManager->ExecuteSheepAction("wait StartDialogue(\"02O570OPF1\", 1)");
 	}
 
 	// There are some emails where no response occurs at all (such as the easter egg email).
@@ -748,12 +753,12 @@ void SidneyEmail::OnReplyButtonPressed() {
 
 void SidneyEmail::OnComposeButtonPressed() {
 	// As far as I know, Grace always says "I don't want to write anything right now."
-	gActionManager.ExecuteSheepAction("wait StartDialogue(\"02OXI2ZZ51\", 1)");
+	gActionManager->ExecuteSheepAction("wait StartDialogue(\"02OXI2ZZ51\", 1)");
 }
 
 void SidneyEmail::OnPrintButtonPressed() {
 	// As far as I know, Grace always says "I don't need to print it."
-	gActionManager.ExecuteSheepAction("wait StartDialogue(\"02OXJ2ZZ51\", 1)");
+	gActionManager->ExecuteSheepAction("wait StartDialogue(\"02OXJ2ZZ51\", 1)");
 }
 
 void SidneyEmail::OnCloseButtonPressed() {

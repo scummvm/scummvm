@@ -84,19 +84,19 @@ void SidneyTranslate::Init(Actor *parent, SidneyFiles *sidneyFiles) {
 		mTranslateWindow->GetTransform()->SetParent(mRoot->GetTransform());
 		mTranslateWindow->GetComponent<RectTransform>()->SetAnchoredPosition(0.0f, -15.0f);
 
-		UINineSlice *border = mTranslateWindow->AddComponent<UINineSlice>(SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor));
+		UINineSlice *border = mTranslateWindow->AddComponent<UINineSlice>(SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor()));
 		border->GetRectTransform()->SetSizeDelta(526.0f, 340.0f);
 
 		// Add divider line for box header.
 		UIImage *headerDividerImage = UI::CreateWidgetActor<UIImage>("DividerTop", mTranslateWindow);
-		headerDividerImage->SetTexture(gAssetManager.LoadAsset<Texture>("S_BOX_TOP.BMP"), true);
+		headerDividerImage->SetTexture(gAssetManager->LoadAsset<Texture>("S_BOX_TOP.BMP"), true);
 		headerDividerImage->GetRectTransform()->SetAnchor(AnchorPreset::TopStretch);
 		headerDividerImage->GetRectTransform()->SetAnchoredPosition(0.0f, -17.0f);
 		headerDividerImage->GetRectTransform()->SetSizeDeltaX(0.0f);
 
 		// Add another one for the bottom section.
 		UIImage *bottomDividerImage = UI::CreateWidgetActor<UIImage>("DividerBottom", mTranslateWindow);
-		bottomDividerImage->SetTexture(gAssetManager.LoadAsset<Texture>("S_BOX_TOP.BMP"), true);
+		bottomDividerImage->SetTexture(gAssetManager->LoadAsset<Texture>("S_BOX_TOP.BMP"), true);
 		bottomDividerImage->GetRectTransform()->SetAnchor(AnchorPreset::TopStretch);
 		bottomDividerImage->GetRectTransform()->SetAnchoredPosition(0.0f, -256.0f);
 		bottomDividerImage->GetRectTransform()->SetSizeDeltaX(0.0f);
@@ -105,7 +105,7 @@ void SidneyTranslate::Init(Actor *parent, SidneyFiles *sidneyFiles) {
 	// Top part of window: header label in top right corner.
 	{
 		mTranslateHeaderLabel = UI::CreateWidgetActor<UILabel>("HeaderLabel", mTranslateWindow);
-		mTranslateHeaderLabel->SetFont(gAssetManager.LoadAsset<Font>("SID_TEXT_14.FON"));
+		mTranslateHeaderLabel->SetFont(gAssetManager->LoadAsset<Font>("SID_TEXT_14.FON"));
 		mTranslateHeaderLabel->SetHorizonalAlignment(HorizontalAlignment::Right);
 		mTranslateHeaderLabel->SetVerticalAlignment(VerticalAlignment::Top);
 		mTranslateHeaderLabel->SetMasked(true);
@@ -119,7 +119,7 @@ void SidneyTranslate::Init(Actor *parent, SidneyFiles *sidneyFiles) {
 	{
 		// Position black background to cover entire center area.
 		UIImage *centerBackground = UI::CreateWidgetActor<UIImage>("Background", mTranslateWindow);
-		centerBackground->SetTexture(&Texture::Black);
+		centerBackground->SetTexture(Texture::GetBlack());
 		centerBackground->GetRectTransform()->SetSizeDelta(524.0f, 237.0f);
 		centerBackground->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 		centerBackground->GetRectTransform()->SetAnchoredPosition(1, -18.0f);
@@ -139,7 +139,7 @@ void SidneyTranslate::Init(Actor *parent, SidneyFiles *sidneyFiles) {
 
 		// Create text as child of background. Fill that area, with some margins on left/right.
 		mTranslateTextLabel = UI::CreateWidgetActor<UILabel>("TranslateText", scrollRect);
-		mTranslateTextLabel->SetFont(gAssetManager.LoadAsset<Font>("SID_TEXT_14.FON"));
+		mTranslateTextLabel->SetFont(gAssetManager->LoadAsset<Font>("SID_TEXT_14.FON"));
 		mTranslateTextLabel->SetText("");
 		mTranslateTextLabel->SetVerticalAlignment(VerticalAlignment::Top);
 		mTranslateTextLabel->SetHorizontalOverflow(HorizontalOverflow::Wrap);
@@ -153,7 +153,7 @@ void SidneyTranslate::Init(Actor *parent, SidneyFiles *sidneyFiles) {
 	{
 		// Create static "From:" and "To:" labels.
 		UILabel *fromLabel = UI::CreateWidgetActor<UILabel>("FromLabel", mTranslateWindow);
-		fromLabel->SetFont(gAssetManager.LoadAsset<Font>("SID_PDN_10_UL.FON"));
+		fromLabel->SetFont(gAssetManager->LoadAsset<Font>("SID_PDN_10_UL.FON"));
 		fromLabel->SetText(SidneyUtil::GetTranslateLocalizer().GetText("From"));
 		fromLabel->SetVerticalAlignment(VerticalAlignment::Top);
 		fromLabel->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
@@ -161,7 +161,7 @@ void SidneyTranslate::Init(Actor *parent, SidneyFiles *sidneyFiles) {
 		fromLabel->GetRectTransform()->SetSizeDelta(100.0f, 10.0f);
 
 		UILabel *toLabel = UI::CreateWidgetActor<UILabel>("ToLabel", mTranslateWindow);
-		toLabel->SetFont(gAssetManager.LoadAsset<Font>("SID_PDN_10_UL.FON"));
+		toLabel->SetFont(gAssetManager->LoadAsset<Font>("SID_PDN_10_UL.FON"));
 		toLabel->SetText(SidneyUtil::GetTranslateLocalizer().GetText("To"));
 		toLabel->SetVerticalAlignment(VerticalAlignment::Top);
 		toLabel->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
@@ -170,7 +170,7 @@ void SidneyTranslate::Init(Actor *parent, SidneyFiles *sidneyFiles) {
 
 		// An image connecting the from and to buttons.
 		UIImage *fromToImage = UI::CreateWidgetActor<UIImage>("FromToConnector", mTranslateWindow);
-		fromToImage->SetTexture(gAssetManager.LoadAsset<Texture>("S_FROM_TO.BMP"), true);
+		fromToImage->SetTexture(gAssetManager->LoadAsset<Texture>("S_FROM_TO.BMP"), true);
 		fromToImage->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 		fromToImage->GetRectTransform()->SetAnchoredPosition(105.0f, -271.0f);
 
@@ -184,7 +184,11 @@ void SidneyTranslate::Init(Actor *parent, SidneyFiles *sidneyFiles) {
 			SidneyButton *fromButton = SidneyUtil::CreateSmallButton(mTranslateWindow);
 			fromButton->SetName("FromButton");
 			fromButton->SetWidth(70.0f);
-			fromButton->SetText(StringUtil::ToUpperCopy(GetLocKeyForLanguage(language)));
+			{
+				Common::String langKey = GetLocKeyForLanguage(language);
+				langKey.toUppercase();
+				fromButton->SetText(langKey);
+			}
 			fromButton->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 			fromButton->GetRectTransform()->SetAnchoredPosition(kFromX, currY);
 			fromButton->SetPressCallback([this, fromButton, language]() {
@@ -202,7 +206,11 @@ void SidneyTranslate::Init(Actor *parent, SidneyFiles *sidneyFiles) {
 			SidneyButton *toButton = SidneyUtil::CreateSmallButton(mTranslateWindow);
 			toButton->SetName("ToButton");
 			toButton->SetWidth(70.0f);
-			toButton->SetText(StringUtil::ToUpperCopy(GetLocKeyForLanguage(language)));
+			{
+				Common::String langKey = GetLocKeyForLanguage(language);
+				langKey.toUppercase();
+				toButton->SetText(langKey);
+			}
 			toButton->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 			toButton->GetRectTransform()->SetAnchoredPosition(kToX, currY);
 			toButton->SetPressCallback([this, toButton, language]() {
@@ -325,8 +333,8 @@ void SidneyTranslate::OnUpdate(float deltaTime) {
 }
 
 void SidneyTranslate::OnPersist(PersistState &ps) {
-	ps.Xfer(PERSIST_VAR(mTranslateFileId));
-	ps.Xfer(PERSIST_VAR(mPerformedTranslation));
+	ps.Xfer(mTranslateFileId);
+	ps.Xfer(mPerformedTranslation);
 }
 
 SidneyTranslate::TranslationAction *SidneyTranslate::GetTranslationAction(int fileId) {
@@ -338,7 +346,7 @@ SidneyTranslate::TranslationAction *SidneyTranslate::GetTranslationAction(int fi
 	return nullptr;
 }
 
-std::string SidneyTranslate::GetLocKeyForLanguage(Language language) {
+Common::String SidneyTranslate::GetLocKeyForLanguage(Language language) {
 	switch (language) {
 	default:
 	case Language::English:
@@ -352,27 +360,27 @@ std::string SidneyTranslate::GetLocKeyForLanguage(Language language) {
 	}
 }
 
-std::string SidneyTranslate::GenerateBodyText(const std::string &locPrefix) {
+Common::String SidneyTranslate::GenerateBodyText(const Common::String &locPrefix) {
 	// The loc file has an arbitrary number of lines per translatable item. But there is a clear prefix pattern used.
 	// To generate the text to display in-game, we can just iterate and get each line in turn, until we run out of lines.
-	std::string bodyText;
+	Common::String bodyText;
 	int locIndex = 1;
 	while (true) {
 		// If the loc key doesn't exist, we've hit the end of the translation for this text. Break out.
-		std::string locKey = locPrefix + std::to_string(locIndex);
+		Common::String locKey = locPrefix + Common::String::format("%d", locIndex);
 		if (!SidneyUtil::GetTranslateLocalizer().HasText(locKey)) {
 			break;
 		}
 
 		// Add text to body.
-		std::string bodyTextLoc = SidneyUtil::GetTranslateLocalizer().GetText(locKey);
+		Common::String bodyTextLoc = SidneyUtil::GetTranslateLocalizer().GetText(locKey);
 		bodyText += bodyTextLoc + "\n";
 		++locIndex;
 	}
 
 	// Get rid of any trailing line break.
-	if (!bodyText.empty() && bodyText.back() == '\n') {
-		bodyText.pop_back();
+	if (!bodyText.empty() && bodyText.lastChar() == '\n') {
+		bodyText.deleteLastChar();
 	}
 	return bodyText;
 }
@@ -380,13 +388,13 @@ std::string SidneyTranslate::GenerateBodyText(const std::string &locPrefix) {
 void SidneyTranslate::AppendTranslatedText(TranslationAction *action) {
 	// The first line will say "Translating from X to English...".
 	// Figure out what to fill in for X there!
-	std::string toLanguage = SidneyUtil::GetTranslateLocalizer().GetText(GetLocKeyForLanguage(action->language));
+	Common::String toLanguage = SidneyUtil::GetTranslateLocalizer().GetText(GetLocKeyForLanguage(action->language));
 
 	// Generate the first line with the to-language filled in.
-	std::string text = "\n\n" + StringUtil::Format(SidneyUtil::GetTranslateLocalizer().GetText("Translating").c_str(), toLanguage.c_str());
+	Common::String text = "\n\n" + Common::String::format(SidneyUtil::GetTranslateLocalizer().GetText("Translating").c_str(), toLanguage.c_str());
 
 	// Add the body text for this translate action.
-	if (gGameProgress.GetFlag(action->progressFlag) && !action->alreadyTranslatedLocPrefix.empty()) {
+	if (gGameProgress->GetFlag(action->progressFlag) && !action->alreadyTranslatedLocPrefix.empty()) {
 		text += "\n\n" + GenerateBodyText(action->alreadyTranslatedLocPrefix + "T");
 	} else {
 		text += "\n\n" + GenerateBodyText(action->locPrefix + "T");
@@ -396,7 +404,7 @@ void SidneyTranslate::AppendTranslatedText(TranslationAction *action) {
 	AppendTranslatedText(text);
 }
 
-void SidneyTranslate::AppendTranslatedText(const std::string &text) {
+void SidneyTranslate::AppendTranslatedText(const Common::String &text) {
 	// Add the new text onto the existing text.
 	mTranslateTextLabel->SetText(mTranslateTextLabel->GetText() + text);
 
@@ -424,18 +432,18 @@ void SidneyTranslate::OpenFile(int fileId) {
 	mTranslateWindow->SetActive(true);
 
 	// Header shows current file name.
-	std::string fileDisplayName = mSidneyFiles->GetFile(mTranslateFileId)->GetDisplayName();
+	Common::String fileDisplayName = mSidneyFiles->GetFile(mTranslateFileId)->GetDisplayName();
 	mTranslateHeaderLabel->SetText(fileDisplayName);
 
 	// First line of body text should display that the file is opened.
 	// This translation is assumed to be something like "Open File: %s" to accommodate formatting.
-	std::string openFileLine = StringUtil::Format(SidneyUtil::GetTranslateLocalizer().GetText("OpenFile").c_str(), fileDisplayName.c_str());
+	Common::String openFileLine = Common::String::format(SidneyUtil::GetTranslateLocalizer().GetText("OpenFile").c_str(), fileDisplayName.c_str());
 
 	// Body text depends on the file being translated.
-	std::string bodyText;
+	Common::String bodyText;
 	TranslationAction *action = GetTranslationAction(mTranslateFileId);
 	if (action != nullptr) {
-		if (gGameProgress.GetFlag(action->progressFlag) && !action->alreadyTranslatedLocPrefix.empty()) {
+		if (gGameProgress->GetFlag(action->progressFlag) && !action->alreadyTranslatedLocPrefix.empty()) {
 			bodyText = GenerateBodyText(action->alreadyTranslatedLocPrefix);
 		} else {
 			bodyText = GenerateBodyText(action->locPrefix);
@@ -479,17 +487,17 @@ void SidneyTranslate::OnTranslateButtonPressed() {
 	// "To" language must be English.
 	if (mToLanguage != Language::English) {
 		// Gabe or Grace say "in English please."
-		if (StringUtil::EqualsIgnoreCase(Scene::GetEgoName(), "Gabriel")) {
-			gActionManager.ExecuteSheepAction("wait StartDialogue(\"02OC02ZFH1\", 1)");
+		if (Common::String(Scene::GetEgoName()).equalsIgnoreCase("Gabriel")) {
+			gActionManager->ExecuteSheepAction("wait StartDialogue(\"02OC02ZFH1\", 1)");
 		} else {
 
-			gActionManager.ExecuteSheepAction("wait StartDialogue(\"02oc02zq91\", 1)");
+			gActionManager->ExecuteSheepAction("wait StartDialogue(\"02oc02zq91\", 1)");
 		}
 		return;
 	}
 
 	// One translation has a missing word, and needs some extra logic - detect if we need this!
-	bool needToAddMissingWord = mTranslateFileId == SidneyFileIds::kArcadiaText && !gGameProgress.GetFlag("ArcadiaComplete");
+	bool needToAddMissingWord = mTranslateFileId == SidneyFileIds::kArcadiaText && !gGameProgress->GetFlag("ArcadiaComplete");
 
 	// If we already translated it, we're done here.
 	if (mPerformedTranslation) {
@@ -510,18 +518,18 @@ void SidneyTranslate::OnTranslateButtonPressed() {
 	AppendTranslatedText(action);
 
 	// As Gabe, if you translate the Abbe's tape, you get a little remark about how useful the computer is.
-	if (mTranslateFileId == SidneyFileIds::kAbbeTape && !gGameProgress.GetFlag(action->progressFlag) && StringUtil::EqualsIgnoreCase(Scene::GetEgoName(), "Gabriel")) {
-		gActionManager.ExecuteSheepAction("wait StartDialogue(\"02OD95EPF2\", 1)");
+	if (mTranslateFileId == SidneyFileIds::kAbbeTape && !gGameProgress->GetFlag(action->progressFlag) && Common::String(Scene::GetEgoName()).equalsIgnoreCase("Gabriel")) {
+		gActionManager->ExecuteSheepAction("wait StartDialogue(\"02OD95EPF2\", 1)");
 	}
 
 	// Set the flag that we successfully did this translation.
 	if (!action->progressFlag.empty()) {
-		gGameProgress.SetFlag(action->progressFlag);
+		gGameProgress->SetFlag(action->progressFlag);
 	}
 
 	// Possibly get some score.
 	if (!action->scoreEvent.empty()) {
-		gGameProgress.ChangeScore(action->scoreEvent);
+		gGameProgress->ChangeScore(action->scoreEvent);
 	}
 
 	// Upon first successful translation, if a word is missing, ask about adding it.
@@ -539,8 +547,8 @@ void SidneyTranslate::AskToAddMissingWord() {
 	mPopup->ResetToDefaults();
 	mPopup->SetText("\n  " + SidneyUtil::GetTranslateLocalizer().GetText("Subject") + "\n\n  " + SidneyUtil::GetTranslateLocalizer().GetText("Question"));
 	mPopup->SetTextAlignment(HorizontalAlignment::Left);
-	mPopup->SetWindowPosition(Vector2(88.0f, 135.0f));
-	mPopup->SetWindowSize(Vector2(280.0f, 120.0f));
+	mPopup->SetWindowPosition(Math::Vector2d(88.0f, 135.0f));
+	mPopup->SetWindowSize(Math::Vector2d(280.0f, 120.0f));
 	mPopup->ShowTwoButton([this]() {
 		// Show the UI flow (popups) to allow the player to enter the missing word.
 		PromptForMissingWord();
@@ -551,30 +559,30 @@ void SidneyTranslate::PromptForMissingWord() {
 	// Show the popup that asks you to specify the word to use.
 	mPopup->ResetToDefaults();
 	mPopup->SetText(SidneyUtil::GetTranslateLocalizer().GetText("Input"));
-	mPopup->SetWindowPosition(Vector2(88.0f, 148.0f));
-	mPopup->SetWindowSize(Vector2(250.0f, 60.0f));
-	mPopup->ShowTextInput([this](const std::string &input) {
+	mPopup->SetWindowPosition(Math::Vector2d(88.0f, 148.0f));
+	mPopup->SetWindowSize(Math::Vector2d(250.0f, 60.0f));
+	mPopup->ShowTextInput([this](const Common::String &input) {
 		// The password issssss.....sum!
-		if (StringUtil::EqualsIgnoreCase(input, "sum")) {
+		if (input.equalsIgnoreCase("sum")) {
 			// The translation appends to the text output on screen.
-			std::string text = "\n\n" + SidneyUtil::GetTranslateLocalizer().GetText("ArcSUMText1");
-			text += "\n\n" + StringUtil::Format(SidneyUtil::GetTranslateLocalizer().GetText("Translating").c_str(), SidneyUtil::GetTranslateLocalizer().GetText("Latin").c_str());
+			Common::String text = "\n\n" + SidneyUtil::GetTranslateLocalizer().GetText("ArcSUMText1");
+			text += "\n\n" + Common::String::format(SidneyUtil::GetTranslateLocalizer().GetText("Translating").c_str(), SidneyUtil::GetTranslateLocalizer().GetText("Latin").c_str());
 			text += "\n\n" + SidneyUtil::GetTranslateLocalizer().GetText("ArcSUMTextT1");
 			text += "\n\n" + SidneyUtil::GetTranslateLocalizer().GetText("Updating");
 			AppendTranslatedText(text);
 
 			// Grace says "BINGO we got it!"
-			gActionManager.ExecuteSheepAction("wait StartDialogue(\"02OFS2ZPF5\", 1)");
+			gActionManager->ExecuteSheepAction("wait StartDialogue(\"02OFS2ZPF5\", 1)");
 
 			// We get some progress.
-			gGameProgress.SetFlag("ArcadiaComplete");
+			gGameProgress->SetFlag("ArcadiaComplete");
 		} else {
 			// Wrong guess, would you like to try again? Y/N.
 			mPopup->ResetToDefaults();
 			mPopup->SetText(SidneyUtil::GetTranslateLocalizer().GetText("BadInput1") + "\n\n" + SidneyUtil::GetTranslateLocalizer().GetText("BadInput2"));
 			mPopup->SetTextAlignment(HorizontalAlignment::Left);
-			mPopup->SetWindowPosition(Vector2(88.0f, 135.0f));
-			mPopup->SetWindowSize(Vector2(280.0f, 120.0f));
+			mPopup->SetWindowPosition(Math::Vector2d(88.0f, 135.0f));
+			mPopup->SetWindowSize(Math::Vector2d(280.0f, 120.0f));
 			mPopup->ShowTwoButton([this]() {
 				// Circle back around...
 				PromptForMissingWord();

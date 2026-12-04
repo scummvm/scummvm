@@ -28,8 +28,8 @@
 #ifndef GK3_GK3_UI_SIDNEY_SIDNEYEMAIL_H
 #define GK3_GK3_UI_SIDNEY_SIDNEYEMAIL_H
 
-#include <string>
-#include <vector>
+#include "common/str.h"
+#include "common/array.h"
 
 #include "gk3/GK3/UI/Sidney/Components/SidneyMenuBar.h"
 #include "gk3/Engine/Util/StringUtil.h"
@@ -66,7 +66,7 @@ private:
 	Actor *mEmailListWindow = nullptr;
 
 	// In the email list, labels that have been created to show received emails.
-	std::vector<UILabel *> mEmailListItems;
+	Common::Array<UILabel *> mEmailListItems;
 
 	// The window containing the single email view.
 	Actor *mEmailWindow = nullptr;
@@ -82,14 +82,14 @@ private:
 	UIScrollRect *mBodyScrollRect = nullptr;
 
 	// The body of most emails is made up of labels.
-	std::vector<UILabel *> mBodyLabels;
+	Common::Array<UILabel *> mBodyLabels;
 	int mUsedBodyLabelCount = 0;
 
 	// One email body uses some boxes...
-	std::vector<UINineSlice *> mBodyBoxes;
+	Common::Array<UINineSlice *> mBodyBoxes;
 
 	// And another email contains some images.
-	std::vector<UIImage *> mBodyImages;
+	Common::Array<UIImage *> mBodyImages;
 
 	// Buttons for actions on an email.
 	SidneyButton *mNextButton = nullptr;
@@ -98,27 +98,27 @@ private:
 	// Represents one email that can be received.
 	struct Email {
 		// Typical email fields.
-		std::string from;
-		std::string to;
-		std::string cc;
-		std::string date;
-		std::string subject;
-		std::vector<std::string> body;
+		Common::String from;
+		Common::String to;
+		Common::String cc;
+		Common::String date;
+		Common::String subject;
+		Common::Array<Common::String> body;
 
 		// A score and flag that are set when viewing this email.
-		std::string scoreEvent;
-		std::string flag;
+		Common::String scoreEvent;
+		Common::String flag;
 	};
 
 	// Contains all emails that can be received and that are known by the game.
 	// Key is the email ID specified in SIDNEYEMAIL.TXT.
-	std::string_map_ci<Email> mAllEmails;
+	string_map_ci<Email> mAllEmails;
 
 	// IDs of emails that have been received, in order received.
-	std::vector<std::string> mReceivedEmails;
+	Common::Array<Common::String> mReceivedEmails;
 
 	// Keeps track of which emails we have read.
-	std::string_set_ci mReadEmails;
+	string_set_ci mReadEmails;
 
 	// For forward/back support, the index of the email we are looking at.
 	int mCurrentEmailIndex = -1;
@@ -134,12 +134,12 @@ private:
 	const float kNewEmailBlinkInterval = 0.5f;
 	float mNewEmailBlinkTimer = -1.0f;
 
-	void ReceiveEmail(const std::string &emailId);
+	void ReceiveEmail(const Common::String &emailId);
 
 	void ShowEmailList();
-	void ViewEmail(const std::string &emailId, int emailIndex);
-	void BuildEmailBody(const std::string &emailId);
-	UILabel *GetBodyLabel(const std::string &text);
+	void ViewEmail(const Common::String &emailId, int emailIndex);
+	void BuildEmailBody(const Common::String &emailId);
+	UILabel *GetBodyLabel(const Common::String &text);
 
 	void OnNextEmailButtonPressed();
 	void OnPrevEmailButtonPressed();

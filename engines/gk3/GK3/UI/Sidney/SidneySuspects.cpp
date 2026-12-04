@@ -97,10 +97,10 @@ void SidneySuspects::Init(Actor *parent, SidneyFiles *sidneyFiles) {
 	});
 
 	// Create window with suspect data.
-	Font *font = gAssetManager.LoadAsset<Font>("SID_TEXT_14.FON");
+	Font *font = gAssetManager->LoadAsset<Font>("SID_TEXT_14.FON");
 	{
 		// Window border.
-		UINineSlice *windowBorder = UI::CreateWidgetActor<UINineSlice>("Window", mRoot, SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor));
+		UINineSlice *windowBorder = UI::CreateWidgetActor<UINineSlice>("Window", mRoot, SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor()));
 		windowBorder->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 		windowBorder->GetRectTransform()->SetAnchoredPosition(181.0f, 63.0f);
 		windowBorder->GetRectTransform()->SetSizeDelta(432.0f, 325.0f);
@@ -109,14 +109,14 @@ void SidneySuspects::Init(Actor *parent, SidneyFiles *sidneyFiles) {
 
 		// Add header divider border.
 		UIImage *headerDividerImage = UI::CreateWidgetActor<UIImage>("Divider", windowBorder);
-		headerDividerImage->SetTexture(gAssetManager.LoadAsset<Texture>("S_BOX_TOP.BMP"), true);
+		headerDividerImage->SetTexture(gAssetManager->LoadAsset<Texture>("S_BOX_TOP.BMP"), true);
 		headerDividerImage->GetRectTransform()->SetAnchor(AnchorPreset::TopStretch);
 		headerDividerImage->GetRectTransform()->SetAnchoredPosition(0.0f, -76.0f);
 		headerDividerImage->GetRectTransform()->SetSizeDeltaX(0.0f);
 
 		// Add fingerprint area.
 		{
-			UINineSlice *fingerprintArea = UI::CreateWidgetActor<UINineSlice>("FingerprintBox", windowBorder, SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor));
+			UINineSlice *fingerprintArea = UI::CreateWidgetActor<UINineSlice>("FingerprintBox", windowBorder, SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor()));
 			fingerprintArea->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 			fingerprintArea->GetRectTransform()->SetSizeDelta(70.0f, 77.0f);
 
@@ -194,7 +194,7 @@ void SidneySuspects::Init(Actor *parent, SidneyFiles *sidneyFiles) {
 		// Notes section.
 		{
 			// Add notes border.
-			UINineSlice *notesHeaderBorder = UI::CreateWidgetActor<UINineSlice>("NotesBox", windowBorder, SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor));
+			UINineSlice *notesHeaderBorder = UI::CreateWidgetActor<UINineSlice>("NotesBox", windowBorder, SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor()));
 			notesHeaderBorder->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 			notesHeaderBorder->GetRectTransform()->SetAnchoredPosition(0.0f, -76.0f);
 			notesHeaderBorder->GetRectTransform()->SetSizeDelta(57.0f, 18.0f);
@@ -221,7 +221,7 @@ void SidneySuspects::Init(Actor *parent, SidneyFiles *sidneyFiles) {
 
 			// Create text input caret.
 			UIImage *caretImage = UI::CreateWidgetActor<UIImage>("Caret", mNotesInput);
-			caretImage->SetTexture(&Texture::White);
+			caretImage->SetTexture(Texture::GetWhite());
 			caretImage->SetColor(Color32(198, 170, 41));
 			caretImage->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 			caretImage->GetRectTransform()->SetPivot(0.0f, 0.0f);
@@ -234,7 +234,7 @@ void SidneySuspects::Init(Actor *parent, SidneyFiles *sidneyFiles) {
 		{
 			// Add footer divider border.
 			UIImage *footerDividerImage = UI::CreateWidgetActor<UIImage>("DividerBottom", windowBorder);
-			footerDividerImage->SetTexture(gAssetManager.LoadAsset<Texture>("S_BOX_TOP.BMP"), true);
+			footerDividerImage->SetTexture(gAssetManager->LoadAsset<Texture>("S_BOX_TOP.BMP"), true);
 			footerDividerImage->GetRectTransform()->SetAnchor(AnchorPreset::BottomStretch);
 			footerDividerImage->GetRectTransform()->SetAnchoredPosition(0.0f, 74.0f);
 			footerDividerImage->GetRectTransform()->SetSizeDeltaX(0.0f);
@@ -243,13 +243,13 @@ void SidneySuspects::Init(Actor *parent, SidneyFiles *sidneyFiles) {
 			{
 				for (int i = 0; i < 6; ++i) {
 					// Linked item border.
-					UINineSlice *itemBorder = UI::CreateWidgetActor<UINineSlice>("LinkedItem" + std::to_string(i), windowBorder, SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor));
+					UINineSlice *itemBorder = UI::CreateWidgetActor<UINineSlice>("LinkedItem" + Common::String::format("%d", i), windowBorder, SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor()));
 					itemBorder->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 					itemBorder->GetRectTransform()->SetAnchoredPosition(i * 70.0f, 0.0f);
 					itemBorder->GetRectTransform()->SetSizeDelta(70.0f, 75.0f);
 
 					// Header border.
-					UINineSlice *headerBorder = UI::CreateWidgetActor<UINineSlice>("HeaderBox", itemBorder, SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor));
+					UINineSlice *headerBorder = UI::CreateWidgetActor<UINineSlice>("HeaderBox", itemBorder, SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor()));
 					headerBorder->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 					headerBorder->GetRectTransform()->SetSizeDelta(70.0f, 18.0f);
 
@@ -307,7 +307,7 @@ void SidneySuspects::Init(Actor *parent, SidneyFiles *sidneyFiles) {
 	// Create match analysis window.
 	{
 		// Window border.
-		UINineSlice *windowBorder = UI::CreateWidgetActor<UINineSlice>("MatchAnalysisWindow", mRoot, SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor));
+		UINineSlice *windowBorder = UI::CreateWidgetActor<UINineSlice>("MatchAnalysisWindow", mRoot, SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor()));
 		windowBorder->GetRectTransform()->SetSizeDelta(267.0f, 156.0f);
 		windowBorder->GetRectTransform()->SetAnchoredPosition(0.0f, -15.0f);
 		mMatchAnalysisWindow = windowBorder->GetOwner();
@@ -315,7 +315,7 @@ void SidneySuspects::Init(Actor *parent, SidneyFiles *sidneyFiles) {
 
 		// Add header divider border.
 		UIImage *headerDividerImage = UI::CreateWidgetActor<UIImage>("Divider", windowBorder);
-		headerDividerImage->SetTexture(gAssetManager.LoadAsset<Texture>("S_BOX_TOP.BMP"), true);
+		headerDividerImage->SetTexture(gAssetManager->LoadAsset<Texture>("S_BOX_TOP.BMP"), true);
 		headerDividerImage->GetRectTransform()->SetAnchor(AnchorPreset::TopStretch);
 		headerDividerImage->GetRectTransform()->SetAnchoredPosition(0.0f, -18.0f);
 		headerDividerImage->GetRectTransform()->SetSizeDeltaX(0.0f);
@@ -329,7 +329,7 @@ void SidneySuspects::Init(Actor *parent, SidneyFiles *sidneyFiles) {
 		headerLabel->GetRectTransform()->SetSizeDelta(0.0f, 18.0f);
 
 		// Fingerprint border and images.
-		UINineSlice *fingerprintBorder = UI::CreateWidgetActor<UINineSlice>("FingerprintBox", windowBorder, SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor));
+		UINineSlice *fingerprintBorder = UI::CreateWidgetActor<UINineSlice>("FingerprintBox", windowBorder, SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor()));
 		fingerprintBorder->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 		fingerprintBorder->GetRectTransform()->SetAnchoredPosition(18.0f, 65.0f);
 		fingerprintBorder->GetRectTransform()->SetSizeDelta(49.0f, 59.0f);
@@ -345,13 +345,13 @@ void SidneySuspects::Init(Actor *parent, SidneyFiles *sidneyFiles) {
 		mMAFingerprintVideoImage->GetRectTransform()->SetSizeDelta(41.0f, 51.0f);
 
 		// Current action border and label.
-		UINineSlice *actionBorder = UI::CreateWidgetActor<UINineSlice>("ActionBox", windowBorder, SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor));
+		UINineSlice *actionBorder = UI::CreateWidgetActor<UINineSlice>("ActionBox", windowBorder, SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor()));
 		actionBorder->GetRectTransform()->SetAnchor(AnchorPreset::BottomLeft);
 		actionBorder->GetRectTransform()->SetAnchoredPosition(85.0f, 106.0f);
 		actionBorder->GetRectTransform()->SetSizeDelta(170.0f, 18.0f);
 
 		mMAActionLabel = UI::CreateWidgetActor<UILabel>("Label", actionBorder);
-		mMAActionLabel->SetFont(gAssetManager.LoadAsset<Font>("SID_TEXT_14_GRN.FON"));
+		mMAActionLabel->SetFont(gAssetManager->LoadAsset<Font>("SID_TEXT_14_GRN.FON"));
 		mMAActionLabel->SetText("");
 		mMAActionLabel->SetHorizonalAlignment(HorizontalAlignment::Center);
 		mMAActionLabel->GetRectTransform()->SetAnchor(AnchorPreset::TopStretch);
@@ -391,22 +391,22 @@ void SidneySuspects::Init(Actor *parent, SidneyFiles *sidneyFiles) {
 	// So, we can just iterate and retrieve from there.
 	for (int i = 1; i <= 10; ++i) {
 		mSuspectInfos.emplace_back();
-		mSuspectInfos.back().name = SidneyUtil::GetSuspectsLocalizer().GetText("Name" + std::to_string(i));
-		mSuspectInfos.back().nationality = SidneyUtil::GetSuspectsLocalizer().GetText("Nationality" + std::to_string(i));
-		mSuspectInfos.back().vehicleId = SidneyUtil::GetSuspectsLocalizer().GetText("VehicleID" + std::to_string(i));
+		mSuspectInfos.back().name = SidneyUtil::GetSuspectsLocalizer().GetText("Name" + Common::String::format("%d", i));
+		mSuspectInfos.back().nationality = SidneyUtil::GetSuspectsLocalizer().GetText("Nationality" + Common::String::format("%d", i));
+		mSuspectInfos.back().vehicleId = SidneyUtil::GetSuspectsLocalizer().GetText("VehicleID" + Common::String::format("%d", i));
 	}
 
 	// We also need to populate the match analysis fingerprint textures...
-	mSuspectInfos[0].matchAnalysisFingerprintTexture = gAssetManager.LoadAsset<Texture>("S_MAD_FPRINT.BMP");
-	mSuspectInfos[1].matchAnalysisFingerprintTexture = gAssetManager.LoadAsset<Texture>("S_VIT_FPRINT.BMP");
+	mSuspectInfos[0].matchAnalysisFingerprintTexture = gAssetManager->LoadAsset<Texture>("S_MAD_FPRINT.BMP");
+	mSuspectInfos[1].matchAnalysisFingerprintTexture = gAssetManager->LoadAsset<Texture>("S_VIT_FPRINT.BMP");
 	// No print for Emilio.
-	mSuspectInfos[3].matchAnalysisFingerprintTexture = gAssetManager.LoadAsset<Texture>("S_ABE_FPRINT.BMP");
-	mSuspectInfos[4].matchAnalysisFingerprintTexture = gAssetManager.LoadAsset<Texture>("S_LHO_FPRINT.BMP");
-	mSuspectInfos[5].matchAnalysisFingerprintTexture = gAssetManager.LoadAsset<Texture>("S_EST_FPRINT.BMP");
-	mSuspectInfos[6].matchAnalysisFingerprintTexture = gAssetManager.LoadAsset<Texture>("S_WIL_FPRINT.BMP");
-	mSuspectInfos[7].matchAnalysisFingerprintTexture = gAssetManager.LoadAsset<Texture>("S_LAR_FPRINT.BMP");
-	mSuspectInfos[8].matchAnalysisFingerprintTexture = gAssetManager.LoadAsset<Texture>("S_MON_FPRINT.BMP");
-	mSuspectInfos[9].matchAnalysisFingerprintTexture = gAssetManager.LoadAsset<Texture>("S_MOS_FPRINT.BMP");
+	mSuspectInfos[3].matchAnalysisFingerprintTexture = gAssetManager->LoadAsset<Texture>("S_ABE_FPRINT.BMP");
+	mSuspectInfos[4].matchAnalysisFingerprintTexture = gAssetManager->LoadAsset<Texture>("S_LHO_FPRINT.BMP");
+	mSuspectInfos[5].matchAnalysisFingerprintTexture = gAssetManager->LoadAsset<Texture>("S_EST_FPRINT.BMP");
+	mSuspectInfos[6].matchAnalysisFingerprintTexture = gAssetManager->LoadAsset<Texture>("S_WIL_FPRINT.BMP");
+	mSuspectInfos[7].matchAnalysisFingerprintTexture = gAssetManager->LoadAsset<Texture>("S_LAR_FPRINT.BMP");
+	mSuspectInfos[8].matchAnalysisFingerprintTexture = gAssetManager->LoadAsset<Texture>("S_MON_FPRINT.BMP");
+	mSuspectInfos[9].matchAnalysisFingerprintTexture = gAssetManager->LoadAsset<Texture>("S_MOS_FPRINT.BMP");
 
 	// Set initial menu choices enabled or disabled.
 	RefreshEnabledMenuChoices();
@@ -420,21 +420,21 @@ void SidneySuspects::Show() {
 	// First, add the initial bunch.
 	if (mMenuBar.GetDropdownChoiceCount(1) == 0) {
 		for (int i = 0; i < 8; ++i) {
-			mMenuBar.AddDropdownChoice(1, SidneyUtil::GetSuspectsLocalizer().GetText("Menu2Item" + std::to_string(i + 1)), [this, i]() {
+			mMenuBar.AddDropdownChoice(1, SidneyUtil::GetSuspectsLocalizer().GetText("Menu2Item" + Common::String::format("%d", i + 1)), [this, i]() {
 				ShowSuspect(i);
 			});
 		}
 	}
 
 	// Starting in Day 2, 2PM we show Montreaux.
-	if (gGameProgress.GetTimeblock() >= Timeblock(2, 14) && mMenuBar.GetDropdownChoiceCount(1) < 9) {
+	if (gGameProgress->GetTimeblock() >= Timeblock(2, 14) && mMenuBar.GetDropdownChoiceCount(1) < 9) {
 		mMenuBar.AddDropdownChoice(1, SidneyUtil::GetSuspectsLocalizer().GetText("Menu2Item9"), [this]() {
 			ShowSuspect(8);
 		});
 	}
 
 	// Starting in Day 2 5PM, we MAY show Mosely, but only if his fingerprint was gathered earlier.
-	if (gGameProgress.GetTimeblock() >= Timeblock(2, 17) && gGameProgress.GetFlag("GotPMoselyPrint") && mMenuBar.GetDropdownChoiceCount(1) < 10) {
+	if (gGameProgress->GetTimeblock() >= Timeblock(2, 17) && gGameProgress->GetFlag("GotPMoselyPrint") && mMenuBar.GetDropdownChoiceCount(1) < 10) {
 		mMenuBar.AddDropdownChoice(1, SidneyUtil::GetSuspectsLocalizer().GetText("Menu2Item10"), [this]() {
 			ShowSuspect(9);
 		});
@@ -487,14 +487,14 @@ void SidneySuspects::OnUpdate(float deltaTime) {
 }
 
 void SidneySuspects::OnPersist(PersistState &ps) {
-	ps.Xfer(PERSIST_VAR(mSuspectInfos), true);
-	ps.Xfer(PERSIST_VAR(mOpenedSuspectIndex));
-	ps.Xfer(PERSIST_VAR(mOpenedFileId));
+	ps.Xfer(mSuspectInfos, true);
+	ps.Xfer(mOpenedSuspectIndex);
+	ps.Xfer(mOpenedFileId);
 }
 
 void SidneySuspects::ShowSuspect(int index) {
 	// Invalid index? Just hide the suspect data window.
-	if (index < 0 || index >= mSuspectInfos.size()) {
+	if (index < 0 || index >= static_cast<int>(mSuspectInfos.size())) {
 		mSuspectDataWindow->SetActive(false);
 		return;
 	}
@@ -515,7 +515,7 @@ void SidneySuspects::ShowSuspect(int index) {
 	// The vehicle ID only shows if the associated file is linked.
 	bool showVehicle = mVehicleIdLinkedFiles[index].fileId == -1;
 	if (!showVehicle) {
-		showVehicle = std::find(info.linkedFileIds.begin(), info.linkedFileIds.end(), mVehicleIdLinkedFiles[index].fileId) != info.linkedFileIds.end();
+		showVehicle = Common::find(info.linkedFileIds.begin(), info.linkedFileIds.end(), mVehicleIdLinkedFiles[index].fileId) != info.linkedFileIds.end();
 	}
 	if (showVehicle) {
 		mVehicleLabel->SetText(info.vehicleId);
@@ -524,7 +524,7 @@ void SidneySuspects::ShowSuspect(int index) {
 	}
 
 	// Similarly, fingerprint image only shows if associated file is linked.
-	auto fingerprintFileIt = std::find(info.linkedFileIds.begin(), info.linkedFileIds.end(), mFingerprintLinkedFiles[index].fileId);
+	auto fingerprintFileIt = Common::find(info.linkedFileIds.begin(), info.linkedFileIds.end(), mFingerprintLinkedFiles[index].fileId);
 	if (fingerprintFileIt != info.linkedFileIds.end()) {
 		mFingerprintImage->SetEnabled(true);
 		mFingerprintImage->SetTexture(info.matchAnalysisFingerprintTexture);
@@ -534,7 +534,7 @@ void SidneySuspects::ShowSuspect(int index) {
 
 	// Show linked evidence UI as needed.
 	int evidenceItemIndex = 0;
-	for (int i = 0; i < info.linkedFileIds.size(); ++i) {
+	for (int i = 0; i < static_cast<int>(info.linkedFileIds.size()); ++i) {
 		SidneyFile *file = mFiles->GetFile(info.linkedFileIds[i]);
 		if (file == nullptr) {
 			continue;
@@ -549,9 +549,9 @@ void SidneySuspects::ShowSuspect(int index) {
 
 		// Set highlight based on whether this item is selected or not.
 		if (info.selectedLinkedFileIndex == i) {
-			mLinkedEvidenceItems[evidenceItemIndex].border->SetTexturesAndColors(SidneyUtil::GetGoldBoxParams(SidneyUtil::TransBgColor), false);
+			mLinkedEvidenceItems[evidenceItemIndex].border->SetTexturesAndColors(SidneyUtil::GetGoldBoxParams(SidneyUtil::TransBgColor()), false);
 		} else {
-			mLinkedEvidenceItems[evidenceItemIndex].border->SetTexturesAndColors(SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor), false);
+			mLinkedEvidenceItems[evidenceItemIndex].border->SetTexturesAndColors(SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor()), false);
 		}
 		++evidenceItemIndex;
 	}
@@ -569,18 +569,18 @@ void SidneySuspects::ShowSuspect(int index) {
 	RefreshEnabledMenuChoices();
 
 	// If this is the first time accessing suspects, Gabe or Grace may play a VO line.
-	if (!gGameProgress.GetFlag("GabeSawSuspects") && !gGameProgress.GetFlag("GraceSawSuspects")) {
+	if (!gGameProgress->GetFlag("GabeSawSuspects") && !gGameProgress->GetFlag("GraceSawSuspects")) {
 		// Play VO for Gabe or Grace.
-		if (StringUtil::EqualsIgnoreCase(Scene::GetEgoName(), "Gabriel")) {
-			gActionManager.ExecuteSheepAction("wait StartDialogue(\"02OC52ZPF2\", 1)");
+		if (Common::String(Scene::GetEgoName()).equalsIgnoreCase("Gabriel")) {
+			gActionManager->ExecuteSheepAction("wait StartDialogue(\"02OC52ZPF2\", 1)");
 		} else {
-			gActionManager.ExecuteSheepAction("wait StartDialogue(\"02OC52ZPF1\", 1)");
+			gActionManager->ExecuteSheepAction("wait StartDialogue(\"02OC52ZPF1\", 1)");
 		}
 
 		// It appears that if you trigger this VO for a character, you don't get it for the other character.
 		// TODO: Setting both here, but need to check what OG does.
-		gGameProgress.SetFlag("GabeSawSuspects");
-		gGameProgress.SetFlag("GraceSawSuspects");
+		gGameProgress->SetFlag("GabeSawSuspects");
+		gGameProgress->SetFlag("GraceSawSuspects");
 	}
 }
 
@@ -611,9 +611,9 @@ void SidneySuspects::RefreshEnabledMenuChoices() {
 }
 
 bool SidneySuspects::IsSuspectFingerprintLinked(int suspectIndex) {
-	auto fingerprintFileIt = std::find(mSuspectInfos[suspectIndex].linkedFileIds.begin(),
-									   mSuspectInfos[suspectIndex].linkedFileIds.end(),
-									   mFingerprintLinkedFiles[suspectIndex].fileId);
+	auto fingerprintFileIt = Common::find(mSuspectInfos[suspectIndex].linkedFileIds.begin(),
+										  mSuspectInfos[suspectIndex].linkedFileIds.end(),
+										  mFingerprintLinkedFiles[suspectIndex].fileId);
 	return fingerprintFileIt != mSuspectInfos[suspectIndex].linkedFileIds.end();
 }
 
@@ -654,7 +654,7 @@ void SidneySuspects::OnLinkToSuspectPressed() {
 		}
 	} else {
 		// One edge case: if it is one of our important files, but its already been linked to us, we still show the error popup.
-		alreadyLinked = std::find(info.linkedFileIds.begin(), info.linkedFileIds.end(), mOpenedFileId) != info.linkedFileIds.end();
+		alreadyLinked = Common::find(info.linkedFileIds.begin(), info.linkedFileIds.end(), mOpenedFileId) != info.linkedFileIds.end();
 	}
 
 	// If already linked, we show an error and don't move forward.
@@ -675,18 +675,18 @@ void SidneySuspects::OnLinkToSuspectPressed() {
 	// Change score if a score name is specified.
 	if (isThisSuspectsVehicleFile) {
 		if (!mVehicleIdLinkedFiles[mOpenedSuspectIndex].scoreName.empty()) {
-			gGameProgress.ChangeScore(mVehicleIdLinkedFiles[mOpenedSuspectIndex].scoreName);
+			gGameProgress->ChangeScore(mVehicleIdLinkedFiles[mOpenedSuspectIndex].scoreName);
 		}
 		if (!mVehicleIdLinkedFiles[mOpenedSuspectIndex].flag.empty()) {
-			gGameProgress.SetFlag(mVehicleIdLinkedFiles[mOpenedSuspectIndex].flag);
+			gGameProgress->SetFlag(mVehicleIdLinkedFiles[mOpenedSuspectIndex].flag);
 		}
 	}
 	if (isThisSuspectsFingerprintFile) {
 		if (!mFingerprintLinkedFiles[mOpenedSuspectIndex].scoreName.empty()) {
-			gGameProgress.ChangeScore(mFingerprintLinkedFiles[mOpenedSuspectIndex].scoreName);
+			gGameProgress->ChangeScore(mFingerprintLinkedFiles[mOpenedSuspectIndex].scoreName);
 		}
 		if (!mFingerprintLinkedFiles[mOpenedSuspectIndex].flag.empty()) {
-			gGameProgress.SetFlag(mFingerprintLinkedFiles[mOpenedSuspectIndex].flag);
+			gGameProgress->SetFlag(mFingerprintLinkedFiles[mOpenedSuspectIndex].flag);
 		}
 	}
 
@@ -722,10 +722,10 @@ void SidneySuspects::OnUnlinkToSuspectPressed() {
 	bool isThisSuspectsFingerprintFile = (selectedFileId == mFingerprintLinkedFiles[mOpenedSuspectIndex].fileId);
 	if (isThisSuspectsVehicleFile || isThisSuspectsFingerprintFile) {
 		// Gabe or grace say "I think that's right, I don't want to unlink it."
-		if (StringUtil::EqualsIgnoreCase(Scene::GetEgoName(), "Gabriel")) {
-			gActionManager.ExecuteSheepAction("wait StartDialogue(\"2FL8S27AS1\", 1)");
+		if (Common::String(Scene::GetEgoName()).equalsIgnoreCase("Gabriel")) {
+			gActionManager->ExecuteSheepAction("wait StartDialogue(\"2FL8S27AS1\", 1)");
 		} else {
-			gActionManager.ExecuteSheepAction("wait StartDialogue(\"02O9H7Z411\", 1)");
+			gActionManager->ExecuteSheepAction("wait StartDialogue(\"02O9H7Z411\", 1)");
 		}
 		return;
 	}
@@ -737,7 +737,7 @@ void SidneySuspects::OnUnlinkToSuspectPressed() {
 	if (info.linkedFileIds.empty()) {
 		info.selectedLinkedFileIndex = -1;
 	} else {
-		info.selectedLinkedFileIndex = Math::Clamp<int>(info.selectedLinkedFileIndex, 0, info.linkedFileIds.size() - 1);
+		info.selectedLinkedFileIndex = CLIP<int>(info.selectedLinkedFileIndex, 0, info.linkedFileIds.size() - 1);
 	}
 
 	// Re-show this suspect to refresh the UI.
@@ -746,34 +746,34 @@ void SidneySuspects::OnUnlinkToSuspectPressed() {
 
 void SidneySuspects::OnMatchAnalysisPressed() {
 	// Gabe doesn't do match analysis - he'll say "Grace does this stuff."
-	if (StringUtil::EqualsIgnoreCase(Scene::GetEgoName(), "Gabriel")) {
-		gActionManager.ExecuteSheepAction("wait StartDialogue(\"02O7A2ZQR1\", 1)");
+	if (Common::String(Scene::GetEgoName()).equalsIgnoreCase("Gabriel")) {
+		gActionManager->ExecuteSheepAction("wait StartDialogue(\"02O7A2ZQR1\", 1)");
 		return;
 	}
 
 	// Based on the file being analyzed, decide on textures/videos and who will be a match.
 	Texture *fingerprintTexture = nullptr;
 	Texture *compareTexture = nullptr;
-	std::string videoName;
+	Common::String videoName;
 	int matchSuspectIndex = -1;
 	if (mOpenedFileId == SidneyFileIds::kUnknownLSRFingerprint) {
-		fingerprintTexture = gAssetManager.LoadAsset<Texture>("EST_LSR_PRINT.BMP", AssetScope::Scene);
-		compareTexture = gAssetManager.LoadAsset<Texture>("EST_LSR_COMPARE.BMP", AssetScope::Scene);
+		fingerprintTexture = gAssetManager->LoadAsset<Texture>("EST_LSR_PRINT.BMP", AssetScope::Scene);
+		compareTexture = gAssetManager->LoadAsset<Texture>("EST_LSR_COMPARE.BMP", AssetScope::Scene);
 		videoName = "EstLSRScan";
 		matchSuspectIndex = 5;
 	} else if (mOpenedFileId == SidneyFileIds::kManuscriptPrint1) {
-		fingerprintTexture = gAssetManager.LoadAsset<Texture>("BUCH_BLD_PRINT.BMP", AssetScope::Scene);
-		compareTexture = gAssetManager.LoadAsset<Texture>("BUCH_BLD_COMPARE.BMP", AssetScope::Scene);
+		fingerprintTexture = gAssetManager->LoadAsset<Texture>("BUCH_BLD_PRINT.BMP", AssetScope::Scene);
+		compareTexture = gAssetManager->LoadAsset<Texture>("BUCH_BLD_COMPARE.BMP", AssetScope::Scene);
 		videoName = "BuchBldScan";
 		matchSuspectIndex = 1;
 	} else if (mOpenedFileId == SidneyFileIds::kManuscriptPrint2) {
-		fingerprintTexture = gAssetManager.LoadAsset<Texture>("BUTH_BLD_PRINT.BMP", AssetScope::Scene);
-		compareTexture = gAssetManager.LoadAsset<Texture>("BUTH_BLD_COMPARE.BMP", AssetScope::Scene);
+		fingerprintTexture = gAssetManager->LoadAsset<Texture>("BUTH_BLD_PRINT.BMP", AssetScope::Scene);
+		compareTexture = gAssetManager->LoadAsset<Texture>("BUTH_BLD_COMPARE.BMP", AssetScope::Scene);
 		videoName = "ButhBldScan";
 		matchSuspectIndex = 0;
 	} else if (mOpenedFileId == SidneyFileIds::kManuscriptPrint3) {
-		fingerprintTexture = gAssetManager.LoadAsset<Texture>("MOS_BLD_PRINT.BMP", AssetScope::Scene);
-		compareTexture = gAssetManager.LoadAsset<Texture>("MOS_BLD_COMPARE.BMP", AssetScope::Scene);
+		fingerprintTexture = gAssetManager->LoadAsset<Texture>("MOS_BLD_PRINT.BMP", AssetScope::Scene);
+		compareTexture = gAssetManager->LoadAsset<Texture>("MOS_BLD_COMPARE.BMP", AssetScope::Scene);
 		videoName = "MosBldScan";
 		matchSuspectIndex = 9;
 	}
@@ -788,10 +788,10 @@ void SidneySuspects::OnMatchAnalysisPressed() {
 	mMatchAnalysisWindow->SetActive(true);
 
 	// The game is in hands-off mode until the match analysis completes.
-	gActionManager.StartManualAction();
+	gActionManager->StartManualAction();
 
 	// Ok, we're going to put on a big show of analyzing the fingerprint and comparing it to all the suspects!
-	gAudioManager.PlaySFX(gAssetManager.LoadAsset<Audio>("WORKING3.WAV", AssetScope::Scene), [this, videoName, compareTexture, matchSuspectIndex]() {
+	gAudioManager->PlaySFX(gAssetManager->LoadAsset<Audio>("WORKING3.WAV", AssetScope::Scene), [this, videoName, compareTexture, matchSuspectIndex]() {
 		// Play video file of the match analysis occurring.
 		mMAFingerprintVideoImage->SetEnabled(true);
 		mMAFingerprintVideoImage->Play(videoName, [this, compareTexture, matchSuspectIndex]() {
@@ -807,19 +807,19 @@ void SidneySuspects::OnMatchAnalysisPressed() {
 
 void SidneySuspects::OnMatchAnalysisCheckSuspect(int currentIndex, int matchIndex) {
 	// If we've iterated all suspects and not found a match, say so.
-	if (currentIndex >= mSuspectInfos.size()) {
+	if (currentIndex >= static_cast<int>(mSuspectInfos.size())) {
 		mMAActionLabel->SetText(SidneyUtil::GetSuspectsLocalizer().GetText("MatchNone"));
 		mMASuspectLabel->SetText("");
 		mMACloseButton->GetButton()->SetCanInteract(true);
 
 		// Completes the match analysis action.
-		gActionManager.FinishManualAction();
+		gActionManager->FinishManualAction();
 
 		// If this is the unknown LSR fingerprint, Grace plays some dialogue about having to try again later.
 		if (mOpenedFileId == SidneyFileIds::kUnknownLSRFingerprint) {
-			if (!gGameProgress.GetFlag("PlayedEstelleFPDialog")) {
-				gActionManager.ExecuteDialogueAction("02OX660SL1");
-				gGameProgress.SetFlag("PlayedEstelleFPDialog");
+			if (!gGameProgress->GetFlag("PlayedEstelleFPDialog")) {
+				gActionManager->ExecuteDialogueAction("02OX660SL1");
+				gGameProgress->SetFlag("PlayedEstelleFPDialog");
 			}
 		}
 		return;
@@ -853,33 +853,33 @@ void SidneySuspects::OnMatchAnalysisCheckSuspect(int currentIndex, int matchInde
 			ShowSuspect(currentIndex);
 
 			// Completes the match analysis action.
-			gActionManager.FinishManualAction();
+			gActionManager->FinishManualAction();
 
 			// Do some action that depends on the file matched.
 			if (mOpenedFileId == SidneyFileIds::kManuscriptPrint1) {
 				// Grace says "Buchelli's a sneak!"
-				gActionManager.ExecuteDialogueAction("027X65Q3L2");
-				gGameProgress.ChangeScore("e_sidney_analysis_link_manuscript_prints_buchelli");
-				gGameProgress.SetFlag("MatchedBuchelli");
-				mMAFingerprintImage->SetTexture(gAssetManager.LoadAsset<Texture>("BUCH_RED_BLD_PRINT.BMP", AssetScope::Scene));
+				gActionManager->ExecuteDialogueAction("027X65Q3L2");
+				gGameProgress->ChangeScore("e_sidney_analysis_link_manuscript_prints_buchelli");
+				gGameProgress->SetFlag("MatchedBuchelli");
+				mMAFingerprintImage->SetTexture(gAssetManager->LoadAsset<Texture>("BUCH_RED_BLD_PRINT.BMP", AssetScope::Scene));
 			} else if (mOpenedFileId == SidneyFileIds::kManuscriptPrint2) {
 				// Grace says "Madeline had her hands on the manuscript!"
-				gActionManager.ExecuteDialogueAction("027X65Q3L1");
-				gGameProgress.ChangeScore("e_sidney_analysis_link_manuscript_prints_buthane");
-				gGameProgress.SetFlag("MatchedButhane");
-				mMAFingerprintImage->SetTexture(gAssetManager.LoadAsset<Texture>("BUTH_RED_BLD_PRINT.BMP", AssetScope::Scene));
+				gActionManager->ExecuteDialogueAction("027X65Q3L1");
+				gGameProgress->ChangeScore("e_sidney_analysis_link_manuscript_prints_buthane");
+				gGameProgress->SetFlag("MatchedButhane");
+				mMAFingerprintImage->SetTexture(gAssetManager->LoadAsset<Texture>("BUTH_RED_BLD_PRINT.BMP", AssetScope::Scene));
 			} else if (mOpenedFileId == SidneyFileIds::kManuscriptPrint3) {
 				// Grace says "Mosely! Gabriel was right!"
-				gActionManager.ExecuteDialogueAction("027X65Q3L3");
-				gGameProgress.ChangeScore("e_sidney_analysis_link_manuscript_prints_mosley");
-				gGameProgress.SetFlag("MatchedMosely");
-				mMAFingerprintImage->SetTexture(gAssetManager.LoadAsset<Texture>("MOS_RED_BLD_PRINT.BMP", AssetScope::Scene));
+				gActionManager->ExecuteDialogueAction("027X65Q3L3");
+				gGameProgress->ChangeScore("e_sidney_analysis_link_manuscript_prints_mosley");
+				gGameProgress->SetFlag("MatchedMosely");
+				mMAFingerprintImage->SetTexture(gAssetManager->LoadAsset<Texture>("MOS_RED_BLD_PRINT.BMP", AssetScope::Scene));
 			} else if (mOpenedFileId == SidneyFileIds::kUnknownLSRFingerprint) {
 				// Grace says "Estelle!? WTH???"
-				gActionManager.ExecuteDialogueAction("02OX660SJ1");
-				gGameProgress.ChangeScore("e_sidney_suspect_link_fingerprint_lsr_unknown");
-				gGameProgress.SetFlag("MatchedEstelle");
-				mMAFingerprintImage->SetTexture(gAssetManager.LoadAsset<Texture>("EST_RED_LSR_PRINT.BMP", AssetScope::Scene));
+				gActionManager->ExecuteDialogueAction("02OX660SJ1");
+				gGameProgress->ChangeScore("e_sidney_suspect_link_fingerprint_lsr_unknown");
+				gGameProgress->SetFlag("MatchedEstelle");
+				mMAFingerprintImage->SetTexture(gAssetManager->LoadAsset<Texture>("EST_RED_LSR_PRINT.BMP", AssetScope::Scene));
 			}
 		} else {
 			// Not a match - move on to next suspect.

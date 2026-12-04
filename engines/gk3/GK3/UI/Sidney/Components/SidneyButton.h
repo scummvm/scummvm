@@ -36,7 +36,7 @@
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 
-#include <functional>
+#include "gk3/Engine/Util/Function.h"
 
 #include "gk3/Engine/UI/UILabel.h"
 
@@ -50,23 +50,22 @@ class UINineSlice;
 
 class SidneyButton : public Actor {
 public:
-	SidneyButton(const std::string &name, Actor *parent);
+	SidneyButton(const Common::String &name, Actor *parent);
 	SidneyButton(Actor *parent);
-	void PrepareToDestroy();
 
 	RectTransform *GetRectTransform() const { return static_cast<RectTransform *>(GetTransform()); }
-	float GetWidth() const { return GetRectTransform()->GetSizeDelta().x; }
+	float GetWidth() const { return GetRectTransform()->GetSizeDelta().getX(); }
 	void SetWidth(float width) { GetRectTransform()->SetSizeDeltaX(width); }
-	float GetHeight() const { return GetRectTransform()->GetSizeDelta().y; }
+	float GetHeight() const { return GetRectTransform()->GetSizeDelta().getY(); }
 	void SetHeight(float height) { GetRectTransform()->SetSizeDeltaY(height); }
 
 	UILabel *GetLabel() const { return mLabel; }
 	void SetFont(Font *font, Font *disabledFont = nullptr);
-	void SetText(const std::string &text);
+	void SetText(const Common::String &text);
 	void SetTextAlignment(HorizontalAlignment alignment);
 
 	UIButton *GetButton() const { return mButton; }
-	void SetPressCallback(const std::function<void()> &callback) { mPressCallback = callback; }
+	void SetPressCallback(const Function<void()> &callback) { mPressCallback = callback; }
 	void SetPressAudio(Audio *audio) { mPressAudio = audio; }
 	void Press();
 
@@ -94,7 +93,7 @@ private:
 	// When you press this button, the callback doesn't occur right away.
 	// A short "blink" anim with some SFX plays, and then the callback executes.
 	float mPressAnimTimer = 0.0f;
-	std::function<void()> mPressCallback;
+	Function<void()> mPressCallback;
 
 	// The audio to play when the button is pressed.
 	// This is actually super inconsistent in the original game - unclear what the rhyme or reason is.
