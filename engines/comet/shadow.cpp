@@ -118,8 +118,12 @@ void CometEngine::initAndLoadGlobalData() {
 		_heroSprite = _animationMan->loadAnimationResourceFromRaw(resData, resDataSize, 6, 2);
 		_iconSprite = _animationMan->loadAnimationResourceFromRaw(resData, resDataSize, 6, 3);
 		_inventoryItemSprites = _animationMan->loadAnimationResourceFromRaw(resData, resDataSize, 6, 4);
-		_gamePalette = _res->loadRawFromRaw(resData, resDataSize, 6, 5);
-		_flashbakPal = _res->loadRawFromRaw(resData, resDataSize, 6, 6);
+		_gamePalette = _res->loadRawFromRaw(resData, resDataSize, isEarlyDemo() ? 5 : 6, 5);
+		// The early demo's bundle ends with the game palette
+		if (isEarlyDemo())
+			_flashbakPal = nullptr;
+		else
+			_flashbakPal = _res->loadRawFromRaw(resData, resDataSize, 6, 6);
 		free(resData);
 	} else {
 		_screen->loadFont("RES.PAK", 0);
@@ -1083,7 +1087,7 @@ void CometEngine::cometMainLoop() {
 	while (!shouldQuit()) {
 		_input->handleEvents();
 
-		if (_currentModuleNumber == 7 && _currentSceneNumber == 1 && _paletteStatus == 0) {
+		if (_flashbakPal && _currentModuleNumber == 7 && _currentSceneNumber == 1 && _paletteStatus == 0) {
 			memcpy(_backupPalette, _gamePalette, 768);
 			memcpy(_gamePalette, _flashbakPal, 768);
 			memcpy(_screenPalette, _flashbakPal, 768);

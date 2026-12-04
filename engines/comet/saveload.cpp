@@ -184,7 +184,7 @@ Common::Error CometEngine::loadGameStream(Common::SeekableReadStream *stream) {
 	// the language the game was saved in, if this install has its text file
 	if (!isFloppy() && language >= 1 && language <= 5 && GuiOptionsMenu::languageOfIndex(language - 1) != getLanguage()) {
 		bool available[5];
-		GuiOptionsMenu::languagesAvailable(available);
+		GuiOptionsMenu::languagesAvailable(this, available);
 		if (available[language - 1])
 			setLanguage(GuiOptionsMenu::languageOfIndex(language - 1));
 		else

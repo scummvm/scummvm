@@ -135,11 +135,18 @@ char CometEngine::languageLetter(Common::Language language) {
 	}
 }
 
+char CometEngine::textFileLetter(Common::Language language) const {
+	// The older demo names its English file A.CC4
+	if (isEarlyDemo() && language == Common::EN_ANY)
+		return 'A';
+	return languageLetter(language);
+}
+
 // The text file and the two global tables (messages, object names) of a language, as the original's language select loads them
 void CometEngine::setLanguage(Common::Language language) {
 	_language = language;
 	Common::String file;
-	file += languageLetter(language);
+	file += textFileLetter(language);
 	file += ".cc4";
 	_textReader->setTextFilename(file.c_str());
 	delete _globalStrings;
@@ -235,7 +242,7 @@ Common::Error CometEngine::run() {
 
 	_textReader = new TextReader(this);
 	Common::String langText;
-	langText += languageLetter(getLanguage());
+	langText += textFileLetter(getLanguage());
 	langText += ".cc4";
 	_textReader->setTextFilename(langText.c_str());
 

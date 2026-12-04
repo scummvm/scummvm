@@ -173,7 +173,7 @@ public:
 	// Next language in the options menu, skips unavailable.
 	static int nextLanguage(int index, int action, const bool available[5]);
 	// A language is available when its text file is in the game folder
-	static void languagesAvailable(bool available[5]);
+	static void languagesAvailable(const CometEngine *vm, bool available[5]);
 	static Common::Language languageOfIndex(int index);
 	// The CD's voice mode row: 0, 1, 2 and round to 0
 	static int nextVoiceMode(int mode);

@@ -167,6 +167,9 @@ public:
 	bool isFloppy() const { return getFeatures() & GF_FLOPPY; }
 	// The playable demo is the floppy game with its own start, banner and no saved games
 	bool isDemo() const { return getFeatures() & GF_DEMO; }
+	bool isEarlyDemo() const { return getFeatures() & GF_DEMO_EARLY; }
+	// First letter of a language's text file in this version
+	char textFileLetter(Common::Language language) const;
 
 	const char *getGameFile(int fileType);
 
