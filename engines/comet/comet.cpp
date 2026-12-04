@@ -196,14 +196,6 @@ CometEngine::~CometEngine() {
 	delete _sceneDecorationSprite;
 }
 
-void CometEngine::syncSoundSettings() {
-	Engine::syncSoundSettings();
-
-	_mixer->setVolumeForSoundType(Audio::Mixer::kSFXSoundType, ConfMan.getInt("sfx_volume"));
-	_mixer->setVolumeForSoundType(Audio::Mixer::kSpeechSoundType, ConfMan.getInt("speech_volume"));
-	_mixer->setVolumeForSoundType(Audio::Mixer::kMusicSoundType, ConfMan.getInt("music_volume"));
-}
-
 Common::Error CometEngine::run() {
 	initGraphics(320, 200);
 
