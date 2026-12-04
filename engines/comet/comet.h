@@ -165,6 +165,8 @@ public:
 	static char languageLetter(Common::Language language);
 	const Common::String& getTargetName() const { return _targetName; }
 	bool isFloppy() const { return getFeatures() & GF_FLOPPY; }
+	// The playable demo is the floppy game with its own start, banner and no saved games
+	bool isDemo() const { return getFeatures() & GF_DEMO; }
 
 	const char *getGameFile(int fileType);
 
@@ -270,6 +272,9 @@ public:
 	void waitForCutsceneFrame();
 
 	void drawTextIllsmouth();
+	// Script variable 1000 of the demo: 0 while the slide show runs, 1 while playing
+	bool isDemoPlaying() const { return _scriptVars[0] != 0; }
+	void drawDemoBanner();
 
 	void useCurrentInventoryItem();
 	void checkCurrentInventoryItem();

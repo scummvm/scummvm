@@ -285,7 +285,10 @@ Common::Error CometEngine::run() {
 	_isSaveAllowed = true;
 
 	if (getGameID() == GID_COMET) {
-		if (isFloppy()) {
+		if (isDemo()) {
+			_startupModuleNumber = 0;
+			_startupSceneNumber = 0;
+		} else if (isFloppy()) {
 			_startupModuleNumber = 5;
 			_startupSceneNumber = 0;
 		} else {
@@ -305,11 +308,11 @@ Common::Error CometEngine::run() {
 	} else
 		CursorMan.showMouse(false);
 
-	if (ConfMan.hasKey("save_slot")) {
+	if (ConfMan.hasKey("save_slot") && !isDemo()) {
 		int saveSlot = ConfMan.getInt("save_slot");
 		if (saveSlot >= 0 && saveSlot <= kAutosaveSlot)
 			loadGameState(saveSlot);
-	} else if (getGameID() == GID_COMET) {
+	} else if (getGameID() == GID_COMET && !isDemo()) {
 		if (ConfMan.getInt("boot_param") != 1) {
 			// Play the intro
 			introMainLoop();

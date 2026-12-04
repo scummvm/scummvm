@@ -123,11 +123,18 @@ void CometEngine::createSaveThumbnail(Graphics::Surface &thumb) {
 }
 
 bool CometEngine::canLoadGameStateCurrently(Common::U32String *msg) {
+	// The demo's save and load routines are empty
+	if (isDemo())
+		return false;
+
 	// Loading replaces the scripts and resources, so loading must occur at a quiet point similar to saving.
 	return _inGameMenuDialog || canSaveGameStateCurrently(msg);
 }
 
 bool CometEngine::canSaveGameStateCurrently(Common::U32String *msg) {
+	if (isDemo())
+		return false;
+
 	if (!_isSaveAllowed || _dialog->isRunning())
 		return false;
 

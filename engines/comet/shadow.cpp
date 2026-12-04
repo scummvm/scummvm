@@ -250,6 +250,8 @@ void CometEngine::updateGame() {
 	++_gameLoopCounter;
 	++_textColorFlag;
 
+	const bool newRoom = _moduleNumber != _currentModuleNumber || _sceneNumber != _currentSceneNumber;
+
 	if (_moduleNumber != _currentModuleNumber)
 		updateModuleNumber();
 
@@ -257,6 +259,10 @@ void CometEngine::updateGame() {
 		updateSceneNumber();
 
 	_screen->copyFromScreenResource(_sceneBackgroundResource);
+
+	// The banner is part of the background, so a newly loaded room lacks it for one frame
+	if (isDemo() && !newRoom)
+		drawDemoBanner();
 
 	if (_verbs.isLookRequested())
 		lookAtItemInSight(true);
@@ -289,7 +295,7 @@ void CometEngine::updateGame() {
 
 	_talkText->update();
 
-	if (_scriptVars[11] < 100 && _scriptVars[10] == 1)
+	if (!isDemo() && _scriptVars[11] < 100 && _scriptVars[10] == 1)
 		drawTextIllsmouth();
 
 	updateScreen();
@@ -650,6 +656,10 @@ void CometEngine::handleKeyInput() {
 		keyCode == Common::KEYCODE_m || keyCode == Common::KEYCODE_i))
 		return;
 
+	// no map on the demo
+	if (isDemo() && keyCode == Common::KEYCODE_m)
+		return;
+
 	switch (keyCode) {
 	case Common::KEYCODE_t:
 		_verbs.requestTalk();
@@ -863,6 +873,12 @@ void CometEngine::playSample(int sampleIndex, int loopCount) {
 			? makeLoopingAudioStream(_soundResource->makeAudioStream(), loopCount)
 			: _soundResource->makeAudioStream());
 	}
+}
+
+void CometEngine::drawDemoBanner() {
+	// This is not on the language files
+	const byte *text = (const byte *)(isDemoPlaying() ? "Press SPACE to return to demo" : "Press SPACE to play");
+	_screen->drawTextOutlined((320 - _screen->getTextWidth(text)) / 2, 10, text, 0x77, 0x78);
 }
 
 void CometEngine::drawTextIllsmouth() {
@@ -1081,12 +1097,26 @@ void CometEngine::cometMainLoop() {
 			_paletteStatus = 0;
 		}
 
-		if (_scriptVars[9] == 1) {
+		if (!isDemo() && _scriptVars[9] == 1) {
 			_scriptVars[9] = _gui->run(kGuiPuzzle);
 			loadSceneBackground();
 		}
 
-		if (isKeyInputEnabled()) {
+		if (isDemo() && _input->getKeyCode() == Common::KEYCODE_ESCAPE) {
+			// The demo asks to quit from the slide show and from the game
+			GuiMainMenu quitQuestion(this);
+			if (quitQuestion.askQuit())
+				exitGame();
+			_input->waitForKeys();
+		} else if (isDemo() && !isDemoPlaying()) {
+			// The slide show only takes Enter and P
+			if (_input->getKeyCode() == Common::KEYCODE_RETURN && _talkText->isActive()) {
+				_talkText->stopText();
+			} else if (_input->getKeyCode() == Common::KEYCODE_p) {
+				checkPauseGame();
+				_input->waitForKeys();
+			}
+		} else if (isKeyInputEnabled()) {
 			handleKeyInput();
 		// Original behavior: } else if (_input->getKeyCode() == Common::KEYCODE_RETURN || (_input->rightButton() && _talkText->isActive())) {
 		} else if ((_input->getKeyCode() == Common::KEYCODE_RETURN || _input->rightButton()) && _talkText->isActive()) {

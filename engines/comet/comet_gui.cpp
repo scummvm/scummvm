@@ -704,10 +704,13 @@ int GuiMainMenu::run() {
 			mainMenuStatus = 2;
 			break;
 		case kMMASave:
-			mainMenuStatus = _vm->_gui->run(kGuiSaveMenu);
+			// The demo's menu stays up: it cannot save or load
+			if (!_vm->isDemo())
+				mainMenuStatus = _vm->_gui->run(kGuiSaveMenu);
 			break;
 		case kMMALoad:
-			mainMenuStatus = _vm->_gui->run(kGuiLoadMenu);
+			if (!_vm->isDemo())
+				mainMenuStatus = _vm->_gui->run(kGuiLoadMenu);
 			break;
 		case kMMAOptions:
 			mainMenuStatus = _vm->_gui->run(kGuiOptionsMenu);
