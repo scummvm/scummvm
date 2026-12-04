@@ -29,7 +29,7 @@
 #ifndef GK3_GK3_LAYERS_LAYER_H
 #define GK3_GK3_LAYERS_LAYER_H
 
-#include <string>
+#include "common/str.h"
 
 #include "gk3/Engine/Audio/AudioManager.h"
 
@@ -37,10 +37,10 @@ namespace GK3 {
 
 class Layer {
 public:
-	Layer(const std::string &name);
+	Layer(const Common::String &name);
 	virtual ~Layer() = default;
 
-	const std::string &GetName() const { return mName; }
+	const Common::String &GetName() const { return mName; }
 
 	void OverrideAudioState(bool override);
 	void OverrideAudioState(bool overrideSFX, bool overrideVO, bool overrideAmbient);
@@ -53,7 +53,7 @@ private:
 	friend class LayerManager; // Let LayerManager access Enter/Exit functions.
 
 	// Name of the layer.
-	std::string mName;
+	Common::String mName;
 
 	// If any are true, this layer will pause the previous layer's audio when it is pushed onto the layer stack.
 	// The previous layer's audio will resume when this layer is popped off the layer stack.

@@ -33,11 +33,11 @@
 
 #include "gk3/Engine/Assets/Asset.h"
 
-#include <string>
-#include <vector>
+#include "common/str.h"
+#include "common/array.h"
 
 #include "gk3/Engine/Audio/AudioManager.h"
-#include "Vector3.h"
+#include "math/vector3d.h"
 
 namespace GK3 {
 
@@ -88,7 +88,7 @@ struct WaitNode : public SoundtrackNode {
 
 struct SoundNode : public SoundtrackNode {
 	// Name of audio asset to play.
-	std::string soundName;
+	Common::String soundName;
 
 	// Volume to play at; a percent 0-100.
 	int volume = 100;
@@ -108,15 +108,16 @@ struct SoundNode : public SoundtrackNode {
 	bool is3d = false;
 
 	// Min and max distances for 3D sound volume.
-	float minDist = 0.0f;
-	float maxDist = 0.0f;
+	// Negative values mean "use the audio manager's defaults".
+	float minDist = -1.0f;
+	float maxDist = -1.0f;
 
 	// The position of a 3D sound.
-	Vector3 position;
+	Math::Vector3d position;
 
 	// For 3D sounds, a model in the scene to follow. Sound plays at center of bounding box.
 	// If empty, or model is not found, 3D position is used instead.
-	std::string followModelName;
+	Common::String followModelName;
 
 	bool IsLooping() override { return loop; }
 	int Execute(Soundtrack *soundtrack, SoundtrackNodeResults &outResults) override;
@@ -125,7 +126,13 @@ struct SoundNode : public SoundtrackNode {
 struct PrsNode : public SoundtrackNode {
 	// I believe PRS stands for "Pick Random Sound"
 	// So basically, PRS consists of multiple sound nodes, one of which is picked at random.
-	std::vector<SoundNode *> soundNodes;
+	Common::Array<SoundNode *> soundNodes;
+
+	~PrsNode() override {
+		for (SoundNode *node : soundNodes) {
+			delete node;
+		}
+	}
 
 	int Execute(Soundtrack *soundtrack, SoundtrackNodeResults &outResults) override;
 };
@@ -134,13 +141,13 @@ class Soundtrack : public Asset {
 	TYPEINFO_SUB(Soundtrack, Asset);
 
 public:
-	Soundtrack(const std::string &name, AssetScope scope) : Asset(name, scope) {}
+	Soundtrack(const Common::String &name, AssetScope scope) : Asset(name, scope) {}
 	~Soundtrack();
 
 	void Load(AssetData &data);
 
 	AudioType GetSoundType() const { return mSoundType; }
-	const std::vector<SoundtrackNode *> &GetNodes() const { return mNodes; }
+	const Common::Array<SoundtrackNode *> &GetNodes() const { return mNodes; }
 
 private:
 	// Soundtracks are usually music, but can be overridden for some cases.
@@ -148,7 +155,7 @@ private:
 	AudioType mSoundType = AudioType::Music;
 
 	// A soundtrack is a list of nodes that play audio or wait X seconds.
-	std::vector<SoundtrackNode *> mNodes;
+	Common::Array<SoundtrackNode *> mNodes;
 
 	SoundNode *ParseSoundNodeFromSection(IniSection &section);
 };

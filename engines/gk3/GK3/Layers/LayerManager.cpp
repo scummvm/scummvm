@@ -25,14 +25,12 @@
 
 #include "gk3/GK3/Layers/LayerManager.h"
 
-#include <sstream>
-
 #include "gk3/Engine/Reports/ReportManager.h"
 #include "gk3/Engine/Util/StringUtil.h"
 
 namespace GK3 {
 
-LayerManager gLayerManager;
+LayerManager *gLayerManager = nullptr;
 
 LayerManager::LayerManager() : mGlobalLayer("GlobalLayer") {
 	PushLayer(&mGlobalLayer);
@@ -81,7 +79,7 @@ void LayerManager::PopLayer(Layer *expectedLayer) {
 }
 
 void LayerManager::RemoveLayer(const Layer &layer) {
-	auto it = std::find(mLayerStack.begin(), mLayerStack.end(), &layer);
+	auto it = Common::find(mLayerStack.begin(), mLayerStack.end(), &layer);
 	if (it != mLayerStack.end()) {
 		mLayerStack.erase(it);
 	} else {
@@ -93,17 +91,17 @@ bool LayerManager::IsTopLayer(const Layer *layer) const {
 	return !mLayerStack.empty() && mLayerStack.back() == layer;
 }
 
-bool LayerManager::IsTopLayer(const std::string &name) const {
-	return !mLayerStack.empty() && StringUtil::EqualsIgnoreCase(name, mLayerStack.back()->GetName());
+bool LayerManager::IsTopLayer(const Common::String &name) const {
+	return !mLayerStack.empty() && name.equalsIgnoreCase(mLayerStack.back()->GetName());
 }
 
 bool LayerManager::IsLayerInStack(const Layer *layer) const {
-	return std::find(mLayerStack.begin(), mLayerStack.end(), layer) != mLayerStack.end();
+	return Common::find(mLayerStack.begin(), mLayerStack.end(), layer) != mLayerStack.end();
 }
 
-bool LayerManager::IsLayerInStack(const std::string &name) const {
+bool LayerManager::IsLayerInStack(const Common::String &name) const {
 	for (auto &layer : mLayerStack) {
-		if (StringUtil::EqualsIgnoreCase(layer->GetName(), name)) {
+		if (layer->GetName().equalsIgnoreCase(name)) {
 			return true;
 		}
 	}
@@ -111,18 +109,17 @@ bool LayerManager::IsLayerInStack(const std::string &name) const {
 }
 
 void LayerManager::DumpLayerStack() {
-	std::stringstream ss;
-	ss << "Dumping layer info...";
+	Common::String ss = "Dumping layer info...";
 
 	// Output layer stack from top to bottom.
 	// Since top is end of vector, we have to iterate backwards.
 	for (int i = mLayerStack.size() - 1; i >= 0; --i) {
-		ss << std::endl;
-		ss << StringUtil::Format("Layer %0i (%s): ambient='%s' rect=%s", mLayerStack.size() - 1 - i, mLayerStack[i]->GetName().c_str(), "do not save", "{0, 0, 1024, 768}");
+		ss += "\n";
+		ss += Common::String::format("Layer %0i (%s): ambient='%s' rect=%s", (int)mLayerStack.size() - 1 - i, mLayerStack[i]->GetName().c_str(), "do not save", "{0, 0, 1024, 768}");
 	}
 
 	// Log to dump stream.
-	gReportManager.Log("Dump", ss.str());
+	gReportManager->Log("Dump", ss);
 }
 
 } // namespace GK3

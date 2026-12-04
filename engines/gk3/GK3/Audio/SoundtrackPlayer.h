@@ -37,7 +37,7 @@
 
 #include "gk3/Engine/ObjectModel/Component.h"
 
-#include <vector>
+#include "common/array.h"
 
 #include "gk3/GK3/Audio/Soundtrack.h"
 
@@ -70,7 +70,7 @@ private:
 	SoundtrackNodeResults mSoundtrackNodeResults;
 
 	// Some nodes have repeat limits, so we need to know how many times we've executed each node.
-	std::vector<int> mExecutionCounts;
+	Common::Array<int> mExecutionCounts;
 
 	// Current index within soundtrack nodes that we are processing.
 	int mCurrentNodeIndex = -1;
@@ -88,7 +88,7 @@ public:
 
 	void Play(Soundtrack *soundtrack, bool nonLooping = false);
 	void Stop(Soundtrack *soundtrack, bool force = false);
-	void Stop(const std::string &soundtrackName, bool force = false);
+	void Stop(const Common::String &soundtrackName, bool force = false);
 	void StopAll(bool force = false);
 
 	void OnPersist(PersistState &ps);
@@ -97,7 +97,7 @@ protected:
 	void OnUpdate(float deltaTime) override;
 
 private:
-	std::vector<PlayingSoundtrack> mPlaying;
+	Common::Array<PlayingSoundtrack> mPlaying;
 };
 
 } // namespace GK3

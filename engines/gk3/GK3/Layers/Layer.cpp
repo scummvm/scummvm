@@ -29,7 +29,7 @@
 
 namespace GK3 {
 
-Layer::Layer(const std::string &name) : mName(name) {
+Layer::Layer(const Common::String &name) : mName(name) {
 }
 
 void Layer::OverrideAudioState(bool override) {
@@ -52,15 +52,15 @@ void Layer::Exit(Layer *toLayer) {
 
 void Layer::Pushed() {
 	// Save previous layer's audio state if we are overriding anything.
-	gAudioManager.SaveAudioState(mOverrideSfxAudioState, mOverrideVoAudioState, mOverrideAmbientAudioState, mAudioSaveState);
+	gAudioManager->SaveAudioState(mOverrideSfxAudioState, mOverrideVoAudioState, mOverrideAmbientAudioState, mAudioSaveState);
 }
 
 void Layer::Popped() {
 	// Restore previous layer's audio state on pop.
-	gAudioManager.RestoreAudioState(mAudioSaveState);
+	gAudioManager->RestoreAudioState(mAudioSaveState);
 
 	// When a layer is popped, all associated executing SheepScripts should stop immediately.
-	gSheepManager.StopExecution(mName);
+	gSheepManager->StopExecution(mName);
 }
 
 } // namespace GK3

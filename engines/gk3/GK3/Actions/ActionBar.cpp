@@ -25,7 +25,7 @@
 
 #include "gk3/GK3/Actions/ActionBar.h"
 
-#include <algorithm>
+#include "common/algorithm.h"
 
 #include "gk3/GK3/UI/GK3UI.h"
 #include "gk3/Engine/Input/InputManager.h"
@@ -35,6 +35,8 @@
 #include "gk3/Engine/UI/UIUtil.h"
 #include "gk3/GK3/Actions/VerbManager.h"
 #include "gk3/Engine/Rendering/Window.h"
+#include "gk3/Engine/Math/MatrixUtil.h"
+#include "gk3/Engine/Math/MathUtil.h"
 
 namespace GK3 {
 
@@ -42,8 +44,8 @@ namespace {
 struct SortActions {
 	bool operator()(const Action *a, const Action *b) {
 		// First off, if a or b is INSPECT or INSPECT_UNDO, it should always come first.
-		bool aIsInspect = StringUtil::EqualsIgnoreCase(a->verb, "INSPECT") || StringUtil::EqualsIgnoreCase(a->verb, "INSPECT_UNDO");
-		bool bIsInspect = StringUtil::EqualsIgnoreCase(b->verb, "INSPECT") || StringUtil::EqualsIgnoreCase(b->verb, "INSPECT_UNDO");
+		bool aIsInspect = a->verb.equalsIgnoreCase("INSPECT") || a->verb.equalsIgnoreCase("INSPECT_UNDO");
+		bool bIsInspect = b->verb.equalsIgnoreCase("INSPECT") || b->verb.equalsIgnoreCase("INSPECT_UNDO");
 		if (aIsInspect && !bIsInspect) {
 			return true;
 		}
@@ -76,40 +78,40 @@ ActionBar::ActionBar() : Actor("ActionBar", TransformType::RectTransform) {
 	Actor *buttonHolderActor = new Actor("ButtonHolder", TransformType::RectTransform);
 	mButtonHolder = buttonHolderActor->GetComponent<RectTransform>();
 	mButtonHolder->SetParent(GetTransform());
-	mButtonHolder->SetAnchorMin(Vector2::Zero);
-	mButtonHolder->SetAnchorMax(Vector2::Zero);
+	mButtonHolder->SetAnchorMin(Math::Vector2d());
+	mButtonHolder->SetAnchorMax(Math::Vector2d());
 	mButtonHolder->SetPivot(0.5f, 0.5f);
 
 	// Hide by default.
 	Hide(false);
 }
 
-void ActionBar::Show(const std::string &noun, VerbType verbType, std::vector<const Action *> actions,
-					 std::function<void(const Action *)> executeCallback, std::function<void()> cancelCallback,
+void ActionBar::Show(const Common::String &noun, VerbType verbType, Common::Array<const Action *> actions,
+					 Function<void(const Action *)> executeCallback, Function<void()> cancelCallback,
 					 bool centerOnPointer) {
 	// Hide if not already hidden (make sure buttons are freed).
 	Hide(false);
 
 	// Sort actions based on some criteria, so they appear in a deterministic order when the bar is shown.
-	std::sort(actions.begin(), actions.end(), SortActions());
+	Common::sort(actions.begin(), actions.end(), SortActions());
 
 	// Save cancel callback.
 	mCancelCallback = cancelCallback;
 
 	// Iterate over all desired actions and show a button for it.
-	bool inventoryShowing = gInventoryManager.IsInventoryShowing();
+	bool inventoryShowing = gInventoryManager->IsInventoryShowing();
 	int buttonIndex = 0;
 	const Action *cancelAction = nullptr;
 	for (size_t i = 0; i < actions.size(); ++i) {
 		// Kind of a HACK, but it does the trick...if inventory is showing, hide all PICKUP verbs.
 		// You can't PICKUP something you already have. And the PICKUP icon is used in inventory to represent "make active".
-		if (inventoryShowing && StringUtil::EqualsIgnoreCase(actions[i]->verb, "PICKUP")) {
+		if (inventoryShowing && actions[i]->verb.equalsIgnoreCase("PICKUP")) {
 			continue;
 		}
 
 		// In rare cases, the NVC specifies a custom CANCEL action.
 		// In that case, save it so we can add it to the bar last (cancel should always be the last action in the bar).
-		if (StringUtil::EqualsIgnoreCase(actions[i]->verb, "CANCEL")) {
+		if (actions[i]->verb.equalsIgnoreCase("CANCEL")) {
 			cancelAction = actions[i];
 			continue;
 		}
@@ -117,10 +119,10 @@ void ActionBar::Show(const std::string &noun, VerbType verbType, std::vector<con
 		// Add button with appropriate icon.
 		UIButton *actionButton = nullptr;
 		if (verbType == VerbType::Normal) {
-			VerbIcon &buttonIcon = gVerbManager.GetVerbIcon(actions[i]->verb);
+			VerbIcon &buttonIcon = gVerbManager->GetVerbIcon(actions[i]->verb);
 			actionButton = AddButton(buttonIndex, buttonIcon, actions[i]->verb);
 		} else if (verbType == VerbType::Topic) {
-			VerbIcon &buttonIcon = gVerbManager.GetTopicIcon(actions[i]->verb);
+			VerbIcon &buttonIcon = gVerbManager->GetTopicIcon(actions[i]->verb);
 			actionButton = AddButton(buttonIndex, buttonIcon, actions[i]->verb);
 		}
 		if (actionButton == nullptr) {
@@ -139,7 +141,7 @@ void ActionBar::Show(const std::string &noun, VerbType verbType, std::vector<con
 			if (executeCallback != nullptr) {
 				executeCallback(action);
 			} else {
-				gActionManager.ExecuteAction(action);
+				gActionManager->ExecuteAction(action);
 			}
 		});
 		actionButton->SetTooltipText("v_" + actions[i]->verb);
@@ -148,29 +150,29 @@ void ActionBar::Show(const std::string &noun, VerbType verbType, std::vector<con
 	// Show inventory item button IF this is a normal action bar (not topic chooser).
 	if (verbType == VerbType::Normal) {
 		// Get active inventory item for current ego.
-		std::string activeItemName = gInventoryManager.GetActiveInventoryItem();
+		Common::String activeItemName = gInventoryManager->GetActiveInventoryItem();
 
 		// Show inventory button if there's an active inventory item AND it is not the object we're interacting with.
 		// In other words, don't allow using an object on itself!
-		mHasInventoryItemButton = !activeItemName.empty() && !StringUtil::EqualsIgnoreCase(activeItemName, noun);
+		mHasInventoryItemButton = !activeItemName.empty() && !activeItemName.equalsIgnoreCase(noun);
 		if (mHasInventoryItemButton) {
 			// Usually, the name of the inventory item correlates EXACTLY to the verb used for that item.
 			// However, this isn't the case in a few instances. This seems like a developer error.
 			// I don't see any place where a mapping is defined, so I think it must be hardcoded (like this).
-			std::string invItemVerb = activeItemName;
-			if (StringUtil::EqualsIgnoreCase(activeItemName, "FINGERPRINT_KIT_GRACES")) {
+			Common::String invItemVerb = activeItemName;
+			if (activeItemName.equalsIgnoreCase("FINGERPRINT_KIT_GRACES")) {
 				invItemVerb = "FINGERPRINT_KIT";
-			} else if (StringUtil::EqualsIgnoreCase(activeItemName, "PREPARATION_H_TUBE")) {
+			} else if (activeItemName.equalsIgnoreCase("PREPARATION_H_TUBE")) {
 				invItemVerb = "PREPARATION_H";
 			}
 
 			// Create a button for this inventory item.
-			VerbIcon &invVerbIcon = gVerbManager.GetInventoryIcon(invItemVerb);
+			VerbIcon &invVerbIcon = gVerbManager->GetInventoryIcon(invItemVerb);
 			UIButton *invButton = AddButton(buttonIndex, invVerbIcon, "INV");
 			++buttonIndex;
 
 			// Create callback for inventory button press.
-			const Action *invAction = gActionManager.GetAction(noun, invItemVerb);
+			const Action *invAction = gActionManager->GetAction(noun, invItemVerb);
 			invButton->SetPressCallback([this, invAction, executeCallback](UIButton *button) {
 				// Hide action bar on button press.
 				this->Hide(false);
@@ -179,7 +181,7 @@ void ActionBar::Show(const std::string &noun, VerbType verbType, std::vector<con
 				if (executeCallback != nullptr) {
 					executeCallback(invAction);
 				} else {
-					gActionManager.ExecuteAction(invAction);
+					gActionManager->ExecuteAction(invAction);
 				}
 			});
 			invButton->SetTooltipText("v_" + invItemVerb);
@@ -188,13 +190,13 @@ void ActionBar::Show(const std::string &noun, VerbType verbType, std::vector<con
 
 	// Always put cancel button on the end.
 	if (mAllowCancel) {
-		VerbIcon &cancelVerbIcon = gVerbManager.GetVerbIcon("CANCEL");
+		VerbIcon &cancelVerbIcon = gVerbManager->GetVerbIcon("CANCEL");
 		UIButton *cancelButton = AddButton(buttonIndex, cancelVerbIcon, "CANCEL");
 
 		// Pressing cancel button hides the bar, but it also requires an extra step. So its got its own callback.
 		cancelButton->SetPressCallback([this, cancelAction](UIButton *button) {
 			if (cancelAction != nullptr) {
-				gActionManager.ExecuteAction(cancelAction);
+				gActionManager->ExecuteAction(cancelAction);
 				Hide(false); // want to hide the action bar, but don't do normal cancel behavior, since we have this special cancel action!
 			} else {
 				OnCancelButtonPressed();
@@ -214,8 +216,9 @@ void ActionBar::Show(const std::string &noun, VerbType verbType, std::vector<con
 		// Rarely, the action bar may show, be told NOT to center on pointer, and still be in it's default lower-left corner position.
 		// In this case, force the bar to show centered on-screen, which looks nicer for a default position.
 		// (One known case: launch game, load save game on 303P timeblock screen. The first action bar shown doesn't center on pointer.)
-		if (mButtonHolder->GetAnchoredPosition() == Vector2::Zero) {
-			mButtonHolder->SetAnchoredPosition(Window::GetSize() * 0.5f);
+		if (MathUtil::AreEqual(mButtonHolder->GetAnchoredPosition(), Math::Vector2d())) {
+			// Screen center is in pixels; convert to canvas space, which differs when UI is scaled up.
+			mButtonHolder->SetAnchoredPosition(MathUtil::ToVector2(MatrixUtil::TransformPoint(GetTransform()->GetWorldToLocalMatrix(), (Window::GetSize() * 0.5f).toVector3d())));
 		}
 
 		// If bar shows in same spot as previous, it may have more buttons and can extend off-screen.
@@ -255,24 +258,24 @@ bool ActionBar::IsShowing() const {
 	return mButtonHolder->IsActiveAndEnabled();
 }
 
-bool ActionBar::HasVerb(const std::string &verb) const {
+bool ActionBar::HasVerb(const Common::String &verb) const {
 	return GetVerbIndex(verb) >= 0;
 }
 
-int ActionBar::GetVerbIndex(const std::string &verb) const {
-	for (int i = 0; i < mButtons.size(); ++i) {
-		if (StringUtil::EqualsIgnoreCase(mButtons[i].verb, verb)) {
+int ActionBar::GetVerbIndex(const Common::String &verb) const {
+	for (int i = 0; i < (int)mButtons.size(); ++i) {
+		if (mButtons[i].verb.equalsIgnoreCase(verb)) {
 			return i;
 		}
 	}
 	return -1;
 }
 
-void ActionBar::AddVerbToFront(const std::string &verb, const std::function<void()> &callback) {
+void ActionBar::AddVerbToFront(const Common::String &verb, const Function<void()> &callback) {
 	AddVerbAtIndex(verb, 0, callback);
 }
 
-void ActionBar::AddVerbToBack(const std::string &verb, const std::function<void()> &callback) {
+void ActionBar::AddVerbToBack(const Common::String &verb, const Function<void()> &callback) {
 	// Action bar order is always [INSPECT][VERBS][INV_ITEM][CANCEL]
 	// So, skip 1 for cancel button, and maybe skip another one if inventory item is shown.
 	int skipCount = mHasInventoryItemButton ? 2 : 1;
@@ -281,12 +284,12 @@ void ActionBar::AddVerbToBack(const std::string &verb, const std::function<void(
 	AddVerbAtIndex(verb, static_cast<int>(mButtons.size() - skipCount), callback);
 }
 
-void ActionBar::AddVerbAtIndex(const std::string &verb, int index, const std::function<void()> &callback) {
-	VerbIcon &icon = gVerbManager.GetVerbIcon(verb);
+void ActionBar::AddVerbAtIndex(const Common::String &verb, int index, const Function<void()> &callback) {
+	VerbIcon &icon = gVerbManager->GetVerbIcon(verb);
 
 	// Add button with callback at index.
 	UIButton *button = AddButton(index, icon, verb);
-	button->SetPressCallback([this, callback](UIButton *button) {
+	button->SetPressCallback([this, callback](UIButton *) {
 		this->Hide(false);
 		callback();
 	});
@@ -299,15 +302,15 @@ void ActionBar::AddVerbAtIndex(const std::string &verb, int index, const std::fu
 	KeepOnScreen();
 }
 
-void ActionBar::SetVerbEnabled(const std::string &verb, bool enabled) {
+void ActionBar::SetVerbEnabled(const Common::String &verb, bool enabled) {
 	for (auto &button : mButtons) {
-		if (StringUtil::EqualsIgnoreCase(button.verb, verb)) {
+		if (button.verb.equalsIgnoreCase(verb)) {
 			button.button->SetCanInteract(enabled);
 		}
 	}
 }
 
-void ActionBar::RemoveVerb(const std::string &verb) {
+void ActionBar::RemoveVerb(const Common::String &verb) {
 	int index = GetVerbIndex(verb);
 	if (index >= 0) {
 		mFreeButtons.push(mButtons[index].button);
@@ -330,19 +333,19 @@ void ActionBar::OnUpdate(float deltaTime) {
 	if (IsShowing()) {
 		// Any key press causes the action bar to be dismissed.
 		// ESC as well, BUT that scenario is handled in GameCamera, since the logic is more complex there.
-		if (gGK3UI.IsAnyKeyPressedOutsideTextInputAndConsole() && !gInputManager.IsKeyLeadingEdge(SDL_SCANCODE_ESCAPE)) {
+		if (gGK3UI->IsAnyKeyPressedOutsideTextInput() && !gInputManager->IsKeyLeadingEdge(Common::KEYCODE_ESCAPE)) {
 			Dismiss();
 		}
 
 		// If an action is playing, and the action bar is dismissable, hide the bar without calling cancel callback.
 		// This can happen if action bar is up, but then a timer or other background script causes an action/cutscene to execute.
-		if (gActionManager.IsActionPlaying() && mAllowDismiss) {
+		if (gActionManager->IsActionPlaying() && mAllowDismiss) {
 			Hide(false);
 		}
 	}
 }
 
-UIButton *ActionBar::AddButton(int index, const VerbIcon &buttonIcon, const std::string &verb) {
+UIButton *ActionBar::AddButton(int index, const VerbIcon &buttonIcon, const Common::String &verb) {
 	// Reuse a free button or create a new one.
 	UIButton *button = nullptr;
 	if (mFreeButtons.size() > 0) {
@@ -364,8 +367,11 @@ UIButton *ActionBar::AddButton(int index, const VerbIcon &buttonIcon, const std:
 
 	// Put into buttons array at desired position.
 	// Note that "one past the last index" is a valid index here - that'll put the thing on the end of the list.
-	index = Math::Clamp<int>(index, 0, mButtons.size());
-	mButtons.insert(mButtons.begin() + index, {verb, button});
+	index = CLIP<int>(index, 0, mButtons.size());
+	ActionButton actionButton;
+	actionButton.verb = verb;
+	actionButton.button = button;
+	mButtons.insert(mButtons.begin() + index, actionButton);
 
 	// Set size correctly.
 	button->GetRectTransform()->SetSizeDelta(buttonIcon.GetWidth(), buttonIcon.GetWidth());
@@ -384,11 +390,11 @@ void ActionBar::RefreshButtonLayout() {
 	for (auto &button : mButtons) {
 		// Position correctly, relative to previous buttons.
 		RectTransform *buttonRT = button.button->GetRectTransform();
-		buttonRT->SetAnchor(Vector2::Zero);
+		buttonRT->SetAnchor(Math::Vector2d());
 		buttonRT->SetPivot(0.0f, 0.0f);
-		buttonRT->SetAnchoredPosition(Vector2(xPos, 0.0f));
+		buttonRT->SetAnchoredPosition(Math::Vector2d(xPos, 0.0f));
 
-		xPos += buttonRT->GetSize().x;
+		xPos += buttonRT->GetSize().getX();
 	}
 
 	// Update the button holder to match the size of all buttons.
@@ -396,13 +402,13 @@ void ActionBar::RefreshButtonLayout() {
 
 	// Update button holder height.
 	if (!mButtons.empty()) {
-		mButtonHolder->SetSizeDeltaY(mButtons[0].button->GetRectTransform()->GetSizeDelta().y);
+		mButtonHolder->SetSizeDeltaY(mButtons[0].button->GetRectTransform()->GetSizeDelta().getY());
 	}
 }
 
 void ActionBar::CenterOnPointer() {
 	// Position action bar at mouse position.
-	mButtonHolder->SetAnchoredPosition(GetTransform()->GetWorldToLocalMatrix().TransformPoint(gInputManager.GetMousePosition()));
+	mButtonHolder->SetAnchoredPosition(MathUtil::ToVector2(MatrixUtil::TransformPoint(GetTransform()->GetWorldToLocalMatrix(), gInputManager->GetMousePosition().toVector3d())));
 
 	// Make sure it's still on-screen.
 	KeepOnScreen();

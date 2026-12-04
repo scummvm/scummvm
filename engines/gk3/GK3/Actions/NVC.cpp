@@ -35,50 +35,62 @@ namespace GK3 {
 TYPEINFO_INIT(NVC, Asset, GENERATE_TYPE_ID) {
 }
 
+NVC::~NVC() {
+	// The compiled scripts are not tracked by the asset system, so this asset owns them.
+	for (auto &nounActions : mNounToActions) {
+		for (auto &action : nounActions._value) {
+			delete action.script.script;
+		}
+	}
+	for (auto &caseLogic : mCaseLogic) {
+		delete caseLogic._value.script;
+	}
+}
+
 void NVC::Load(AssetData &data) {
 	ParseFromData(data.bytes.get(), data.length);
 }
 
-const std::vector<Action> &NVC::GetActions(const std::string &noun) const {
+const Common::Array<Action> &NVC::GetActions(const Common::String &noun) const {
 	auto it = mNounToActions.find(noun);
 	if (it != mNounToActions.end()) {
-		return it->second;
+		return it->_value;
 	} else {
-		static std::vector<Action> mEmptyActions;
+		static Common::Array<Action> mEmptyActions;
 		return mEmptyActions;
 	}
 }
 
-std::vector<const Action *> NVC::GetActions(const std::string &noun, const std::string &verb) const {
+Common::Array<const Action *> NVC::GetActions(const Common::String &noun, const Common::String &verb) const {
 	// Find any exact matches for this noun/verb combo.
-	std::vector<const Action *> actions;
-	const std::vector<Action> &actionsForNoun = GetActions(noun);
+	Common::Array<const Action *> actions;
+	const Common::Array<Action> &actionsForNoun = GetActions(noun);
 	for (auto &action : actionsForNoun) {
-		if (StringUtil::EqualsIgnoreCase(action.verb, verb)) {
+		if (action.verb.equalsIgnoreCase(verb)) {
 			actions.push_back(&action);
 		}
 	}
 	return actions;
 }
 
-int NVC::GetActionsCount(const std::string &noun, const std::string &verb) const {
+int NVC::GetActionsCount(const Common::String &noun, const Common::String &verb) const {
 	// Similar logic to GetActions above, just doesn't create/return a list.
 	int count = 0;
-	const std::vector<Action> &actionsForNoun = GetActions(noun);
+	const Common::Array<Action> &actionsForNoun = GetActions(noun);
 	for (auto &action : actionsForNoun) {
-		if (StringUtil::EqualsIgnoreCase(action.verb, verb)) {
+		if (action.verb.equalsIgnoreCase(verb)) {
 			++count;
 		}
 	}
 	return count;
 }
 
-const Action *NVC::GetAction(const std::string &noun, const std::string &verb) const {
+const Action *NVC::GetAction(const Common::String &noun, const Common::String &verb) const {
 	// Similar to GetActions, but only returns a single Action.
-	const std::vector<Action> &actionsForNoun = GetActions(noun);
+	const Common::Array<Action> &actionsForNoun = GetActions(noun);
 	for (auto &action : actionsForNoun) {
 		// This action matches if the action's verb exactly matches the passed in verb.
-		if (StringUtil::EqualsIgnoreCase(action.verb, verb)) {
+		if (action.verb.equalsIgnoreCase(verb)) {
 			return &action;
 		}
 	}
@@ -109,6 +121,12 @@ void NVC::ParseFromData(uint8_t *data, uint32_t dataLength) {
 	// Main section contains all the Noun/Verb/Cases on individual lines.
 	IniSection mainSection = parser.GetSection("");
 	for (auto &line : mainSection.lines) {
+		// Each line needs at least a noun, verb, and case.
+		if (line.entries.size() < 3) {
+			LOG_WARNING("In NVC %s, skipping line with too few entries.", mName.c_str());
+			continue;
+		}
+
 		Action action;
 		action.type = type;
 
@@ -122,9 +140,9 @@ void NVC::ParseFromData(uint8_t *data, uint32_t dataLength) {
 
 		// Third entry is always the case (requires a bit of trimming/conditioning sometimes).
 		IniKeyValue &third = line.entries[2];
-		std::string caseLabel = third.key;
+		Common::String caseLabel = third.key;
 		StringUtil::RemoveAll(caseLabel, '\t'); // TODO: Still needed? We also do this in IniParser layer now.
-		StringUtil::Trim(caseLabel);
+		caseLabel.trim();
 		action.caseLabel = caseLabel;
 
 		// From here, we have some optional stuff.
@@ -133,36 +151,36 @@ void NVC::ParseFromData(uint8_t *data, uint32_t dataLength) {
 
 			// TODO: Still needed? We also do this in IniParser layer now.
 			StringUtil::RemoveAll(keyValue.key, '\t');
-			StringUtil::Trim(keyValue.key);
+			keyValue.key.trim();
 
-			if (StringUtil::EqualsIgnoreCase(keyValue.key, "Approach")) {
-				if (StringUtil::EqualsIgnoreCase(keyValue.value, "None")) {
+			if (keyValue.key.equalsIgnoreCase("Approach")) {
+				if (keyValue.value.equalsIgnoreCase("None")) {
 					// Do nothing.
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.value, "WalkTo")) {
+				} else if (keyValue.value.equalsIgnoreCase("WalkTo")) {
 					action.approach = Action::Approach::WalkTo;
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.value, "Anim")) {
+				} else if (keyValue.value.equalsIgnoreCase("Anim")) {
 					action.approach = Action::Approach::Anim;
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.value, "Near")) {
+				} else if (keyValue.value.equalsIgnoreCase("Near")) {
 					action.approach = Action::Approach::Near;
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.value, "NearModel")) {
+				} else if (keyValue.value.equalsIgnoreCase("NearModel")) {
 					action.approach = Action::Approach::NearModel;
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.value, "Region")) {
+				} else if (keyValue.value.equalsIgnoreCase("Region")) {
 					action.approach = Action::Approach::Region;
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.value, "TurnTo")) {
+				} else if (keyValue.value.equalsIgnoreCase("TurnTo")) {
 					action.approach = Action::Approach::TurnTo;
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.value, "TurnToModel")) {
+				} else if (keyValue.value.equalsIgnoreCase("TurnToModel")) {
 					action.approach = Action::Approach::TurnToModel;
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.value, "WalkToSee")) {
+				} else if (keyValue.value.equalsIgnoreCase("WalkToSee")) {
 					action.approach = Action::Approach::WalkToSee;
 				} else {
 					LOG_WARNING("In NVC %s, invalid approach: %s", mName.c_str(), keyValue.value.c_str());
 				}
-			} else if (StringUtil::StartsWithIgnoreCase(keyValue.key, "Targe")) // accommodates typo in at least one NVC file
+			} else if (keyValue.key.hasPrefixIgnoreCase("Targe")) // accommodates typo in at least one NVC file
 			{
 				action.target = keyValue.value;
-			} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "TalkTo")) {
+			} else if (keyValue.key.equalsIgnoreCase("TalkTo")) {
 				action.talkTo = keyValue.value;
-			} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "Script")) {
+			} else if (keyValue.key.equalsIgnoreCase("Script")) {
 				// A sheep expression to be evaluated for this item.
 				// TODO: Should we compile this immediately, or save it as a string and compile/execute on-demand?
 				// TODO: Based on debug output from GK3, the string value is stored SOMEWHERE in memory for debug and dump purposes.
@@ -170,12 +188,12 @@ void NVC::ParseFromData(uint8_t *data, uint32_t dataLength) {
 
 				// Some NVC scripts actually have a typo - missing close bracket.
 				// If that's the case, let's add it...might also be able to deal with this by adjusting parser/grammer.
-				if (action.script.text.back() != '}') {
+				if (action.script.text.lastChar() != '}') {
 					action.script.text.push_back('}');
 				}
 
 				// Compile and save script.
-				action.script.script = gSheepManager.Compile("Case Evaluation", action.script.text);
+				action.script.script = gSheepManager->Compile("Case Evaluation", action.script.text);
 			}
 		}
 
@@ -187,7 +205,7 @@ void NVC::ParseFromData(uint8_t *data, uint32_t dataLength) {
 		// Add item to map.
 		auto it = mNounToActions.find(action.noun);
 		if (it == mNounToActions.end()) {
-			mNounToActions[action.noun] = std::vector<Action>();
+			mNounToActions[action.noun] = Common::Array<Action>();
 		}
 		mNounToActions[action.noun].push_back(action);
 	}
@@ -196,7 +214,7 @@ void NVC::ParseFromData(uint8_t *data, uint32_t dataLength) {
 	// When action set will be used, we must iterate all actions to map nouns and verbs.
 	// Perhaps I can make this more efficient at some point...
 	for (auto &mNounToAction : mNounToActions) {
-		std::vector<Action> &actions = mNounToAction.second;
+		Common::Array<Action> &actions = mNounToAction._value;
 		for (auto &action : actions) {
 			mActions.push_back(&action);
 		}
@@ -207,13 +225,17 @@ void NVC::ParseFromData(uint8_t *data, uint32_t dataLength) {
 	// this section maps the case value to a sheep expression to evaluate, to see whether the case is met.
 	IniSection logicSection = parser.GetSection("LOGIC");
 	for (auto &line : logicSection.lines) {
+		if (line.entries.empty()) {
+			continue;
+		}
+
 		// Only add this case entry if it isn't a duplicate entry.
 		IniKeyValue &first = line.entries.front();
-		std::string caseLabel = first.key;
+		Common::String caseLabel = first.key;
 
 		// We need to trim the case label to get the right label value.
 		// These are often formatted as "CASE    = blah" (note the extra whitespaces after the case label).
-		StringUtil::Trim(caseLabel); // TODO: Still needed?
+		caseLabel.trim(); // TODO: Still needed?
 
 		// Add case to dictionary, if not already in there.
 		// Multiple cases are considered an error - only the first is kept.
@@ -221,7 +243,23 @@ void NVC::ParseFromData(uint8_t *data, uint32_t dataLength) {
 		if (it == mCaseLogic.end()) {
 			SheepScriptAndText caseLogic;
 			caseLogic.text = first.value;
-			caseLogic.script = gSheepManager.CompileEval(first.value);
+
+			// Some case conditions have a typo - an extra close bracket at the end (e.g. NOT_DAY1_12P_DIALOGUE_LEFT in R33_ALL.NVC).
+			// Drop unmatched trailing close brackets, or the condition fails to compile.
+			Common::String condition = first.value;
+			int braceDepth = 0;
+			for (uint32 i = 0; i < condition.size(); ++i) {
+				if (condition[i] == '{') {
+					++braceDepth;
+				} else if (condition[i] == '}') {
+					--braceDepth;
+				}
+			}
+			while (braceDepth < 0 && !condition.empty() && condition.lastChar() == '}') {
+				condition.deleteLastChar();
+				++braceDepth;
+			}
+			caseLogic.script = gSheepManager->CompileEval(condition);
 			mCaseLogic[caseLabel] = caseLogic;
 		} else {
 			LOG_WARNING("In NVC %s, multiple case labels exist for %s.", mName.c_str(), caseLabel.c_str());

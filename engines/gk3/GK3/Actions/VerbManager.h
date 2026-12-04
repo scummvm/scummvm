@@ -34,7 +34,7 @@
 #ifndef GK3_GK3_ACTIONS_VERBMANAGER_H
 #define GK3_GK3_ACTIONS_VERBMANAGER_H
 
-#include <string>
+#include "common/str.h"
 
 #include "gk3/Engine/Util/StringUtil.h"
 
@@ -60,24 +60,24 @@ class VerbManager {
 public:
 	void Init();
 
-	VerbIcon &GetInventoryIcon(const std::string &noun);
-	VerbIcon &GetVerbIcon(const std::string &verb);
-	VerbIcon &GetTopicIcon(const std::string &topic);
+	VerbIcon &GetInventoryIcon(const Common::String &noun);
+	VerbIcon &GetVerbIcon(const Common::String &verb);
+	VerbIcon &GetTopicIcon(const Common::String &topic);
 
-	bool IsVerb(const std::string &word);
-	bool IsInventoryItem(const std::string &word);
-	bool IsTopic(const std::string &word);
+	bool IsVerb(const Common::String &word);
+	bool IsInventoryItem(const Common::String &word);
+	bool IsTopic(const Common::String &word);
 
 private:
 	VerbIcon mDefaultIcon;
 
 	// Mappings from noun/verb/topic to icons.
-	std::string_map_ci<VerbIcon> mInventoryItems;
-	std::string_map_ci<VerbIcon> mVerbs;
-	std::string_map_ci<VerbIcon> mTopics;
+	string_map_ci<VerbIcon> mInventoryItems;
+	string_map_ci<VerbIcon> mVerbs;
+	string_map_ci<VerbIcon> mTopics;
 };
 
-extern VerbManager gVerbManager;
+extern VerbManager *gVerbManager;
 
 } // namespace GK3
 
