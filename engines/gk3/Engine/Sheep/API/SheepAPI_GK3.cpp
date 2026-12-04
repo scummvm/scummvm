@@ -31,8 +31,6 @@
 
 namespace GK3 {
 
-using namespace std;
-
 shpvoid ForceQuitGame() {
 	GEngine::Instance()->Quit();
 	return 0;
@@ -40,43 +38,43 @@ shpvoid ForceQuitGame() {
 RegFunc0(ForceQuitGame, void, IMMEDIATE, DEV_FUNC);
 
 shpvoid QuitApp() {
-	gGK3UI.ShowQuitPopup();
+	gGK3UI->ShowQuitPopup();
 	return 0;
 }
 RegFunc0(QuitApp, void, IMMEDIATE, DEV_FUNC);
 
 shpvoid ShowDrivingInterface() {
-	gGK3UI.ShowDrivingScreen();
+	gGK3UI->ShowDrivingScreen();
 	return 0;
 }
 RegFunc0(ShowDrivingInterface, void, IMMEDIATE, REL_FUNC);
 
 shpvoid ShowBinocs() {
-	gGK3UI.ShowBinocsOverlay();
+	gGK3UI->ShowBinocsOverlay();
 	return 0;
 }
 RegFunc0(ShowBinocs, void, IMMEDIATE, REL_FUNC);
 
-shpvoid ShowFingerprintInterface(const std::string &nounName) {
-	gGK3UI.ShowFingerprintInterface(nounName);
+shpvoid ShowFingerprintInterface(const Common::String &nounName) {
+	gGK3UI->ShowFingerprintInterface(nounName);
 	return 0;
 }
 RegFunc1(ShowFingerprintInterface, void, string, IMMEDIATE, REL_FUNC);
 
 shpvoid ShowSidney() {
-	gGK3UI.ShowSidney();
+	gGK3UI->ShowSidney();
 	return 0;
 }
 RegFunc0(ShowSidney, void, IMMEDIATE, REL_FUNC);
 
-int DoesSidneyFileExist(const std::string &fileName) {
-	bool exists = gGK3UI.GetSidney()->HasFile(fileName);
+int DoesSidneyFileExist(const Common::String &fileName) {
+	bool exists = gGK3UI->GetSidney()->HasFile(fileName);
 	return exists ? 1 : 0;
 }
 RegFunc1(DoesSidneyFileExist, int, string, IMMEDIATE, REL_FUNC);
 
 shpvoid FollowOnDrivingMap(int followState) {
-	gGK3UI.ShowDrivingScreen(followState);
+	gGK3UI->ShowDrivingScreen(followState);
 	return 0;
 }
 RegFunc1(FollowOnDrivingMap, void, int, WAITABLE, REL_FUNC);
@@ -90,27 +88,42 @@ RegFunc1(SetPamphletPage, void, int, WAITABLE, REL_FUNC);
 */
 
 shpvoid TurnLSRPageLeft() {
-	gInventoryManager.InventoryInspectTurnLSRPageLeft();
+	gInventoryManager->InventoryInspectTurnLSRPageLeft();
 	return 0;
 }
 RegFunc0(TurnLSRPageLeft, void, IMMEDIATE, REL_FUNC);
 
 shpvoid TurnLSRPageRight() {
-	gInventoryManager.InventoryInspectTurnLSRPageRight();
+	gInventoryManager->InventoryInspectTurnLSRPageRight();
 	return 0;
 }
 RegFunc0(TurnLSRPageRight, void, IMMEDIATE, REL_FUNC);
 
 shpvoid ShowDeathLayer() {
-	gGK3UI.ShowDeathScreen();
+	gGK3UI->ShowDeathScreen();
 	return 0;
 }
 RegFunc0(ShowDeathLayer, void, IMMEDIATE, REL_FUNC);
 
 shpvoid FinishedScreen() {
-	gGK3UI.ShowFinishedScreen();
+	gGK3UI->ShowFinishedScreen();
 	return 0;
 }
 RegFunc0(FinishedScreen, void, IMMEDIATE, REL_FUNC);
+
+void LinkSheepAPI_GK3() {
+	ForceQuitGame_Register();
+	QuitApp_Register();
+	ShowDrivingInterface_Register();
+	ShowBinocs_Register();
+	ShowFingerprintInterface_Register();
+	ShowSidney_Register();
+	DoesSidneyFileExist_Register();
+	FollowOnDrivingMap_Register();
+	TurnLSRPageLeft_Register();
+	TurnLSRPageRight_Register();
+	ShowDeathLayer_Register();
+	FinishedScreen_Register();
+}
 
 } // namespace GK3

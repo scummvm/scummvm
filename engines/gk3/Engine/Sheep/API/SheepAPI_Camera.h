@@ -30,9 +30,9 @@
 
 #include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
+// CAMERA PROPERTIES
 namespace GK3 {
 
-// CAMERA PROPERTIES
 shpvoid SetCameraGlide(int glide);
 int IsCameraGlideEnabled();
 
@@ -51,36 +51,36 @@ shpvoid DumpCamera(); // DEV
 shpvoid EnableCameraBoundaries();  // DEV
 shpvoid DisableCameraBoundaries(); // DEV
 
-shpvoid CameraBoundaryBlockModel(const std::string &modelName);
-shpvoid CameraBoundaryUnblockModel(const std::string &modelName);
+shpvoid CameraBoundaryBlockModel(const Common::String &modelName);
+shpvoid CameraBoundaryUnblockModel(const Common::String &modelName);
 
 // CAMERA ANGLES
-shpvoid GlideToCameraAngle(const std::string &cameraName);                  // WAIT
-shpvoid GlideToCameraAngleX(const std::string &cameraName, float numSteps); // WAIT
+shpvoid GlideToCameraAngle(const Common::String &cameraName);                  // WAIT
+shpvoid GlideToCameraAngleX(const Common::String &cameraName, float numSteps); // WAIT
 
 shpvoid EnableCinematics();
 shpvoid DisableCinematics();
 
-shpvoid CutToCameraAngle(const std::string &cameraName);
+shpvoid CutToCameraAngle(const Common::String &cameraName);
 shpvoid CutToCameraAngleX(float horizAngle, float vertAngle, float x, float y, float z); // DEV
-shpvoid ForceCutToCameraAngle(const std::string &cameraName);
+shpvoid ForceCutToCameraAngle(const Common::String &cameraName);
 
 shpvoid SetForcedCameraCuts(int flag);
 shpvoid ClearForcedCameraCuts();
 
-shpvoid SetCameraAngleType(const std::string &cameraName, const std::string &type);
+shpvoid SetCameraAngleType(const Common::String &cameraName, const Common::String &type);
 
-int GetCameraAngleCount();                    // DEV
-std::string GetIndexedCameraAngle(int index); // DEV
-shpvoid DumpCameraAngles();                   // DEV
+int GetCameraAngleCount();                       // DEV
+Common::String GetIndexedCameraAngle(int index); // DEV
+shpvoid DumpCameraAngles();                      // DEV
 
 // CAMERA INSPECT
-shpvoid DefaultInspect(const std::string &noun); // WAIT
+shpvoid DefaultInspect(const Common::String &noun); // WAIT
 
 shpvoid InspectObject(); // WAIT
 shpvoid Uninspect();     // WAIT
 
-shpvoid InspectModelUsingAngle(const std::string &modelName, const std::string &cameraName);
+shpvoid InspectModelUsingAngle(const Common::String &modelName, const Common::String &cameraName);
 
 } // namespace GK3
 

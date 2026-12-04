@@ -62,12 +62,12 @@ shpvoid DrawFilledRect(int left, int top, int right, int bottom,
 shpvoid RefreshScreen(); // DEV
 
 shpvoid Screenshot();
-shpvoid ScreenshotX(const std::string &filename); // DEV
+shpvoid ScreenshotX(const Common::String &filename); // DEV
 
 // VIDEO
-shpvoid PlayFullScreenMovie(const std::string &movieName);                 // WAIT
-shpvoid PlayFullScreenMovieX(const std::string &movieName, int autoclose); // WAIT
-shpvoid PlayMovie(const std::string &movieName);                           // WAIT
+shpvoid PlayFullScreenMovie(const Common::String &movieName);                 // WAIT
+shpvoid PlayFullScreenMovieX(const Common::String &movieName, int autoclose); // WAIT
+shpvoid PlayMovie(const Common::String &movieName);                           // WAIT
 
 } // namespace GK3
 

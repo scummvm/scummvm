@@ -32,23 +32,23 @@
 
 namespace GK3 {
 
-shpvoid CombineInvItems(const std::string &firstItemName, const std::string &secondItemName, const std::string &combinedItemName);
-shpvoid SetInvItemStatus(const std::string &itemName, const std::string &status);
+shpvoid CombineInvItems(const Common::String &firstItemName, const Common::String &secondItemName, const Common::String &combinedItemName);
+shpvoid SetInvItemStatus(const Common::String &itemName, const Common::String &status);
 
-int DoesGabeHaveInvItem(const std::string &itemName);
-int DoesGraceHaveInvItem(const std::string &itemName);
+int DoesGabeHaveInvItem(const Common::String &itemName);
+int DoesGraceHaveInvItem(const Common::String &itemName);
 
-shpvoid EgoTakeInvItem(const std::string &itemName);
-int DoesEgoHaveInvItem(const std::string &itemName);
+shpvoid EgoTakeInvItem(const Common::String &itemName);
+int DoesEgoHaveInvItem(const Common::String &itemName);
 
 shpvoid DumpEgoActiveInvItem(); // DEV
-shpvoid SetEgoActiveInvItem(const std::string &itemName);
-int IsActiveInvItem(const std::string &itemName);
+shpvoid SetEgoActiveInvItem(const Common::String &itemName);
+int IsActiveInvItem(const Common::String &itemName);
 
 shpvoid ShowInventory();
 shpvoid HideInventory();
 
-shpvoid InventoryInspect(const std::string &itemName);
+shpvoid InventoryInspect(const Common::String &itemName);
 shpvoid InventoryUninspect();
 
 int IsTopLayerInventory();

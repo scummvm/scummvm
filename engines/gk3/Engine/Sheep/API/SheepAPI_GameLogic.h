@@ -31,43 +31,43 @@
 
 #include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
+// SCORING
 namespace GK3 {
 
-// SCORING
 int GetScore();
 shpvoid IncreaseScore(int value);
 shpvoid SetScore(int score); // DEV
-shpvoid ChangeScore(const std::string &scoreValue);
+shpvoid ChangeScore(const Common::String &scoreValue);
 
 // FLAGS
-int GetFlag(const std::string &flagName);
+int GetFlag(const Common::String &flagName);
 int GetFlagInt(int flagEnum);
-shpvoid SetFlag(const std::string &flagName);
-shpvoid ClearFlag(const std::string &flagName);
+shpvoid SetFlag(const Common::String &flagName);
+shpvoid ClearFlag(const Common::String &flagName);
 shpvoid DumpFlags(); // DEV
 
 // VARIABLES
-int GetGameVariableInt(const std::string &varName);
-shpvoid IncGameVariableInt(const std::string &varName);
-shpvoid SetGameVariableInt(const std::string &varName, int value);
+int GetGameVariableInt(const Common::String &varName);
+shpvoid IncGameVariableInt(const Common::String &varName);
+shpvoid SetGameVariableInt(const Common::String &varName, int value);
 
 // ACTION TRACKING
-int GetNounVerbCount(const std::string &noun, const std::string &verb);
+int GetNounVerbCount(const Common::String &noun, const Common::String &verb);
 int GetNounVerbCountInt(int nounEnum, int verbEnum);
-shpvoid IncNounVerbCount(const std::string &noun, const std::string &verb);
-shpvoid IncNounVerbCountBoth(const std::string &noun, const std::string &verb);
-shpvoid SetNounVerbCount(const std::string &noun, const std::string &verb, int count);
-shpvoid SetNounVerbCountBoth(const std::string &noun, const std::string &verb, int count);
-shpvoid TriggerNounVerb(const std::string &noun, const std::string &verb); // DEV
+shpvoid IncNounVerbCount(const Common::String &noun, const Common::String &verb);
+shpvoid IncNounVerbCountBoth(const Common::String &noun, const Common::String &verb);
+shpvoid SetNounVerbCount(const Common::String &noun, const Common::String &verb, int count);
+shpvoid SetNounVerbCountBoth(const Common::String &noun, const Common::String &verb, int count);
+shpvoid TriggerNounVerb(const Common::String &noun, const Common::String &verb); // DEV
 
-int GetTopicCount(const std::string &noun, const std::string &verb);
+int GetTopicCount(const Common::String &noun, const Common::String &verb);
 int GetTopicCountInt(int nounEnum, int verbEnum);
-int HasTopicsLeft(const std::string &noun);
-shpvoid SetTopicCount(std::string noun, std::string verb, int count); // DEV
+int HasTopicsLeft(const Common::String &noun);
+shpvoid SetTopicCount(Common::String noun, Common::String verb, int count); // DEV
 
-int GetChatCount(const std::string &noun);
+int GetChatCount(const Common::String &noun);
 int GetChatCountInt(int nounEnum);
-shpvoid SetChatCount(std::string noun, int count); // DEV
+shpvoid SetChatCount(Common::String noun, int count); // DEV
 
 shpvoid FullReset();     // DEV
 shpvoid ResetGameData(); // DEV
@@ -77,7 +77,7 @@ shpvoid StartVerbCancel();
 shpvoid StopVerbCancel();
 
 // GAME BEHAVIOR
-shpvoid SetGameTimer(const std::string &noun, const std::string &verb, int milliseconds);
+shpvoid SetGameTimer(const Common::String &noun, const Common::String &verb, int milliseconds);
 shpvoid SetTimerMs(int milliseconds);   // WAIT
 shpvoid SetTimerSeconds(float seconds); // WAIT
 

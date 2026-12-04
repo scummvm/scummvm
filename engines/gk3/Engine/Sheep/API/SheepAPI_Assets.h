@@ -30,20 +30,20 @@
 
 #include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
+// ASSET PATHS
 namespace GK3 {
 
-// ASSET PATHS
-shpvoid AddPath(const std::string &pathName); // DEV
-shpvoid FullScanPaths();                      // DEV
-shpvoid RescanPaths();                        // DEV
+shpvoid AddPath(const Common::String &pathName); // DEV
+shpvoid FullScanPaths();                         // DEV
+shpvoid RescanPaths();                           // DEV
 
 // ASSET EXTRACTION
-shpvoid Extract(const std::string &fileSpec, const std::string &outputPath);
-shpvoid ExtractResourceDir(const std::string &outputFileName);
+shpvoid Extract(const Common::String &fileSpec, const Common::String &outputPath);
+shpvoid ExtractResourceDir(const Common::String &outputFileName);
 
-shpvoid SaveSprite(const std::string &spriteName, const std::string &fileName);                      // DEV
-shpvoid SaveTexture(const std::string &textureName, const std::string &fileName);                    // DEV
-shpvoid SaveTextureX(const std::string &textureName, int surfaceIndex, const std::string &fileName); // DEV
+shpvoid SaveSprite(const Common::String &spriteName, const Common::String &fileName);                      // DEV
+shpvoid SaveTexture(const Common::String &textureName, const Common::String &fileName);                    // DEV
+shpvoid SaveTextureX(const Common::String &textureName, int surfaceIndex, const Common::String &fileName); // DEV
 
 // ASSET LOADING/UNLOADING
 shpvoid UnloadAll();           // DEV
@@ -55,18 +55,18 @@ shpvoid UnloadAllSounds();     // DEV
 shpvoid UnloadAllSprites();    // DEV
 shpvoid UnloadAllTextures();   // DEV
 
-shpvoid UnloadAnimation(const std::string &animName);  // DEV
-shpvoid UnloadModel(const std::string &modelName);     // DEV
-shpvoid UnloadMovie(const std::string &movieName);     // DEV
-shpvoid UnloadScene(const std::string &sceneName);     // DEV
-shpvoid UnloadSound(const std::string &soundName);     // DEV
-shpvoid UnloadSprite(const std::string &spriteName);   // DEV
-shpvoid UnloadTexture(const std::string &textureName); // DEV
+shpvoid UnloadAnimation(const Common::String &animName);  // DEV
+shpvoid UnloadModel(const Common::String &modelName);     // DEV
+shpvoid UnloadMovie(const Common::String &movieName);     // DEV
+shpvoid UnloadScene(const Common::String &sceneName);     // DEV
+shpvoid UnloadSound(const Common::String &soundName);     // DEV
+shpvoid UnloadSprite(const Common::String &spriteName);   // DEV
+shpvoid UnloadTexture(const Common::String &textureName); // DEV
 
 // ASSET EDITING
-shpvoid Edit(const std::string &fileName);     // DEV
-shpvoid Open(const std::string &fileName);     // DEV
-shpvoid OpenFile(const std::string &fileName); // DEV
+shpvoid Edit(const Common::String &fileName);     // DEV
+shpvoid Open(const Common::String &fileName);     // DEV
+shpvoid OpenFile(const Common::String &fileName); // DEV
 
 // MISC
 shpvoid NeedDiscResources(int discNum);

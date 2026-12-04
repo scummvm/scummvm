@@ -29,10 +29,8 @@
 
 namespace GK3 {
 
-using namespace std;
-
-shpvoid AddPath(const std::string &pathName) {
-	gAssetManager.AddSearchPath(pathName);
+shpvoid AddPath(const Common::String &pathName) {
+	// Search paths are SearchMan's job under ScummVM. No-op.
 	return 0;
 }
 RegFunc1(AddPath, void, string, IMMEDIATE, DEV_FUNC);
@@ -51,13 +49,13 @@ shpvoid RescanPaths() {
 }
 RegFunc0(RescanPaths, void, IMMEDIATE, DEV_FUNC);
 
-shpvoid Extract(const std::string &fileSpec, const std::string &outputPath) {
+shpvoid Extract(const Common::String &fileSpec, const Common::String &outputPath) {
 	// TODO: fileSpec should support regex if surrounded by { }.
 	// TODO: fileSpec prefixed with @ indicates a "listing file" - what's a listing file? Perhaps a file that lists assets to extract?
 
 	// An empty output path defaults to EXE directory.
 	// If a path is provided, absolute or relative paths will work.
-	gAssetManager.ExtractAsset(fileSpec, outputPath);
+	gAssetManager->ExtractAsset(fileSpec, outputPath);
 	return 0;
 }
 RegFunc2(Extract, void, string, string, IMMEDIATE, REL_FUNC);
@@ -69,5 +67,13 @@ shpvoid NeedDiscResources(int discNum) {
 	return 0;
 }
 RegFunc1(NeedDiscResources, void, int, IMMEDIATE, REL_FUNC);
+
+void LinkSheepAPI_Assets() {
+	AddPath_Register();
+	FullScanPaths_Register();
+	RescanPaths_Register();
+	Extract_Register();
+	NeedDiscResources_Register();
+}
 
 } // namespace GK3

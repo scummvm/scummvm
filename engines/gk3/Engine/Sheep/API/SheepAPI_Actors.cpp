@@ -37,10 +37,8 @@
 
 namespace GK3 {
 
-using namespace std;
-
-shpvoid Blink(const std::string &actorName) {
-	GKActor *actor = gSceneManager.GetScene()->GetActorByNoun(actorName);
+shpvoid Blink(const Common::String &actorName) {
+	GKActor *actor = gSceneManager->GetScene()->GetActorByNoun(actorName);
 	if (actor != nullptr) {
 		actor->GetFaceController()->Blink();
 	} else {
@@ -50,8 +48,8 @@ shpvoid Blink(const std::string &actorName) {
 }
 RegFunc1(Blink, void, string, IMMEDIATE, REL_FUNC);
 
-shpvoid BlinkX(const std::string &actorName, const std::string &blinkAnim) {
-	GKActor *actor = gSceneManager.GetScene()->GetActorByNoun(actorName);
+shpvoid BlinkX(const Common::String &actorName, const Common::String &blinkAnim) {
+	GKActor *actor = gSceneManager->GetScene()->GetActorByNoun(actorName);
 	if (actor != nullptr) {
 		actor->GetFaceController()->Blink(blinkAnim);
 	} else {
@@ -61,8 +59,8 @@ shpvoid BlinkX(const std::string &actorName, const std::string &blinkAnim) {
 }
 RegFunc2(BlinkX, void, string, string, IMMEDIATE, REL_FUNC);
 
-shpvoid EnableEyeJitter(const std::string &actorName) {
-	GKActor *actor = gSceneManager.GetScene()->GetActorByNoun(actorName);
+shpvoid EnableEyeJitter(const Common::String &actorName) {
+	GKActor *actor = gSceneManager->GetScene()->GetActorByNoun(actorName);
 	if (actor != nullptr) {
 		actor->GetFaceController()->SetEyeJitterEnabled(true);
 	} else {
@@ -72,8 +70,8 @@ shpvoid EnableEyeJitter(const std::string &actorName) {
 }
 RegFunc1(EnableEyeJitter, void, string, IMMEDIATE, REL_FUNC);
 
-shpvoid DisableEyeJitter(const std::string &actorName) {
-	GKActor *actor = gSceneManager.GetScene()->GetActorByNoun(actorName);
+shpvoid DisableEyeJitter(const Common::String &actorName) {
+	GKActor *actor = gSceneManager->GetScene()->GetActorByNoun(actorName);
 	if (actor != nullptr) {
 		actor->GetFaceController()->SetEyeJitterEnabled(false);
 	} else {
@@ -83,8 +81,8 @@ shpvoid DisableEyeJitter(const std::string &actorName) {
 }
 RegFunc1(DisableEyeJitter, void, string, IMMEDIATE, REL_FUNC);
 
-shpvoid EyeJitter(const std::string &actorName) {
-	GKActor *actor = gSceneManager.GetScene()->GetActorByNoun(actorName);
+shpvoid EyeJitter(const Common::String &actorName) {
+	GKActor *actor = gSceneManager->GetScene()->GetActorByNoun(actorName);
 	if (actor != nullptr) {
 		actor->GetFaceController()->EyeJitter();
 	} else {
@@ -95,12 +93,12 @@ shpvoid EyeJitter(const std::string &actorName) {
 RegFunc1(EyeJitter, void, string, IMMEDIATE, REL_FUNC);
 
 /*
-shpvoid Glance(std::string actorName, int percentX, int percentY, int durationMs)
+shpvoid Glance(Common::String actorName, int percentX, int percentY, int durationMs)
 {
 	return 0;
 }
 
-shpvoid GlanceX(std::string actorName, int leftPercentX, int leftPercentY,
+shpvoid GlanceX(Common::String actorName, int leftPercentX, int leftPercentY,
 				int rightPercentX, int rightPercentY, int durationMs)
 {
 	return 0;
@@ -109,9 +107,9 @@ shpvoid GlanceX(std::string actorName, int leftPercentX, int leftPercentY,
 
 // SetEyeOffsets
 
-shpvoid SetMood(const std::string &actorName, const std::string &moodName) {
+shpvoid SetMood(const Common::String &actorName, const Common::String &moodName) {
 	// Get actor and make sure it's valid.
-	GKActor *actor = gSceneManager.GetScene()->GetActorByNoun(actorName);
+	GKActor *actor = gSceneManager->GetScene()->GetActorByNoun(actorName);
 	if (actor == nullptr) {
 		ExecError();
 		return 0;
@@ -124,9 +122,9 @@ shpvoid SetMood(const std::string &actorName, const std::string &moodName) {
 }
 RegFunc2(SetMood, void, string, string, IMMEDIATE, REL_FUNC);
 
-shpvoid ClearMood(const std::string &actorName) {
+shpvoid ClearMood(const Common::String &actorName) {
 	// Get actor and make sure it's valid.
-	GKActor *actor = gSceneManager.GetScene()->GetActorByNoun(actorName);
+	GKActor *actor = gSceneManager->GetScene()->GetActorByNoun(actorName);
 	if (actor == nullptr) {
 		ExecError();
 		return 0;
@@ -138,8 +136,8 @@ shpvoid ClearMood(const std::string &actorName) {
 }
 RegFunc1(ClearMood, void, string, IMMEDIATE, REL_FUNC);
 
-shpvoid Expression(const std::string &actorName, const std::string &expression) {
-	GKActor *actor = gSceneManager.GetScene()->GetActorByNoun(actorName);
+shpvoid Expression(const Common::String &actorName, const Common::String &expression) {
+	GKActor *actor = gSceneManager->GetScene()->GetActorByNoun(actorName);
 	if (actor != nullptr) {
 		actor->GetFaceController()->DoExpression(expression);
 	} else {
@@ -149,9 +147,9 @@ shpvoid Expression(const std::string &actorName, const std::string &expression) 
 }
 RegFunc2(Expression, void, string, string, IMMEDIATE, REL_FUNC);
 
-shpvoid SetIdleGAS(const std::string &actorName, const std::string &gasName) {
+shpvoid SetIdleGAS(const Common::String &actorName, const Common::String &gasName) {
 	// Get actor and make sure it's valid.
-	GKActor *actor = gSceneManager.GetScene()->GetActorByNoun(actorName);
+	GKActor *actor = gSceneManager->GetScene()->GetActorByNoun(actorName);
 	if (actor == nullptr) {
 		ExecError();
 		return 0;
@@ -165,18 +163,18 @@ shpvoid SetIdleGAS(const std::string &actorName, const std::string &gasName) {
 
 	// Load the fidget.
 	// If the fidget doesn't exist, we still set it, but we output an error.
-	GAS *fidget = gAssetManager.LoadAsset<GAS>(gasName, AssetScope::Scene);
+	GAS *fidget = gAssetManager->LoadAsset<GAS>(gasName, AssetScope::Scene);
 	if (fidget == nullptr) {
-		gReportManager.Log("Error", "Attempted to load an invalid fidget file: " + gasName);
+		gReportManager->Log("Error", "Attempted to load an invalid fidget file: " + gasName);
 	}
 	actor->SetIdleFidget(fidget);
 	return 0;
 }
 RegFunc2(SetIdleGAS, void, string, string, WAITABLE, REL_FUNC); // NOTE: function is waitable, but does nothing.
 
-shpvoid SetListenGAS(const std::string &actorName, const std::string &gasName) {
+shpvoid SetListenGAS(const Common::String &actorName, const Common::String &gasName) {
 	// Get actor and make sure it's valid.
-	GKActor *actor = gSceneManager.GetScene()->GetActorByNoun(actorName);
+	GKActor *actor = gSceneManager->GetScene()->GetActorByNoun(actorName);
 	if (actor == nullptr) {
 		ExecError();
 		return 0;
@@ -190,18 +188,18 @@ shpvoid SetListenGAS(const std::string &actorName, const std::string &gasName) {
 
 	// Load the fidget.
 	// If the fidget doesn't exist, we still set it, but we output an error.
-	GAS *fidget = gAssetManager.LoadAsset<GAS>(gasName, AssetScope::Scene);
+	GAS *fidget = gAssetManager->LoadAsset<GAS>(gasName, AssetScope::Scene);
 	if (fidget == nullptr) {
-		gReportManager.Log("Error", "Attempted to load an invalid fidget file: " + gasName);
+		gReportManager->Log("Error", "Attempted to load an invalid fidget file: " + gasName);
 	}
 	actor->SetListenFidget(fidget);
 	return 0;
 }
 RegFunc2(SetListenGAS, void, string, string, WAITABLE, REL_FUNC); // NOTE: function is waitable, but does nothing.
 
-shpvoid SetTalkGAS(const std::string &actorName, const std::string &gasName) {
+shpvoid SetTalkGAS(const Common::String &actorName, const Common::String &gasName) {
 	// Get actor and make sure it's valid.
-	GKActor *actor = gSceneManager.GetScene()->GetActorByNoun(actorName);
+	GKActor *actor = gSceneManager->GetScene()->GetActorByNoun(actorName);
 	if (actor == nullptr) {
 		ExecError();
 		return 0;
@@ -215,17 +213,17 @@ shpvoid SetTalkGAS(const std::string &actorName, const std::string &gasName) {
 
 	// Load the fidget.
 	// If the fidget doesn't exist, we still set it, but we output an error.
-	GAS *fidget = gAssetManager.LoadAsset<GAS>(gasName, AssetScope::Scene);
+	GAS *fidget = gAssetManager->LoadAsset<GAS>(gasName, AssetScope::Scene);
 	if (fidget == nullptr) {
-		gReportManager.Log("Error", "Attempted to load an invalid fidget file: " + gasName);
+		gReportManager->Log("Error", "Attempted to load an invalid fidget file: " + gasName);
 	}
 	actor->SetTalkFidget(fidget);
 	return 0;
 }
 RegFunc2(SetTalkGAS, void, string, string, WAITABLE, REL_FUNC); // NOTE: function is waitable, but does nothing.
 
-shpvoid StartIdleFidget(const std::string &actorName) {
-	GKActor *actor = gSceneManager.GetScene()->GetActorByNoun(actorName);
+shpvoid StartIdleFidget(const Common::String &actorName) {
+	GKActor *actor = gSceneManager->GetScene()->GetActorByNoun(actorName);
 	if (actor == nullptr) {
 		ExecError();
 		return 0;
@@ -236,8 +234,8 @@ shpvoid StartIdleFidget(const std::string &actorName) {
 }
 RegFunc1(StartIdleFidget, void, string, WAITABLE, REL_FUNC);
 
-shpvoid StartListenFidget(const std::string &actorName) {
-	GKActor *actor = gSceneManager.GetScene()->GetActorByNoun(actorName);
+shpvoid StartListenFidget(const Common::String &actorName) {
+	GKActor *actor = gSceneManager->GetScene()->GetActorByNoun(actorName);
 	if (actor == nullptr) {
 		ExecError();
 		return 0;
@@ -248,8 +246,8 @@ shpvoid StartListenFidget(const std::string &actorName) {
 }
 RegFunc1(StartListenFidget, void, string, WAITABLE, REL_FUNC);
 
-shpvoid StartTalkFidget(const std::string &actorName) {
-	GKActor *actor = gSceneManager.GetScene()->GetActorByNoun(actorName);
+shpvoid StartTalkFidget(const Common::String &actorName) {
+	GKActor *actor = gSceneManager->GetScene()->GetActorByNoun(actorName);
 	if (actor == nullptr) {
 		ExecError();
 		return 0;
@@ -260,8 +258,8 @@ shpvoid StartTalkFidget(const std::string &actorName) {
 }
 RegFunc1(StartTalkFidget, void, string, WAITABLE, REL_FUNC);
 
-shpvoid StopFidget(const std::string &actorName) {
-	GKActor *actor = gSceneManager.GetScene()->GetActorByNoun(actorName);
+shpvoid StopFidget(const Common::String &actorName) {
+	GKActor *actor = gSceneManager->GetScene()->GetActorByNoun(actorName);
 	if (actor == nullptr) {
 		ExecError();
 	} else {
@@ -271,16 +269,16 @@ shpvoid StopFidget(const std::string &actorName) {
 }
 RegFunc1(StopFidget, void, string, WAITABLE, REL_FUNC);
 
-shpvoid ActionWaitClearRegion(const std::string &actorName, int regionId, float destAccuracy, const std::string &exitPosition) {
+shpvoid ActionWaitClearRegion(const Common::String &actorName, int regionId, float destAccuracy, const Common::String &exitPosition) {
 	// Get the actor.
-	GKActor *actor = gSceneManager.GetScene()->GetActorByNoun(actorName);
+	GKActor *actor = gSceneManager->GetScene()->GetActorByNoun(actorName);
 	if (actor == nullptr) {
 		ExecError();
 		return 0;
 	}
 
 	// Get the scene position.
-	const ScenePosition *scenePosition = gSceneManager.GetScene()->GetPosition(exitPosition);
+	const ScenePosition *scenePosition = gSceneManager->GetScene()->GetPosition(exitPosition);
 	if (scenePosition == nullptr) {
 		ExecError();
 		return 0;
@@ -292,25 +290,25 @@ shpvoid ActionWaitClearRegion(const std::string &actorName, int regionId, float 
 }
 RegFunc4(ActionWaitClearRegion, void, string, int, float, string, WAITABLE, REL_FUNC);
 
-shpvoid ClearRegion(const std::string &actorName, int regionId, float destAccuracy, const std::string &exitPosition) {
+shpvoid ClearRegion(const Common::String &actorName, int regionId, float destAccuracy, const Common::String &exitPosition) {
 	// Seems identical?
 	ActionWaitClearRegion(actorName, regionId, destAccuracy, exitPosition);
 	return 0;
 }
 RegFunc4(ClearRegion, void, string, int, float, string, WAITABLE, REL_FUNC);
 
-shpvoid SetWalkAnim(const std::string &actorName, const std::string &start, const std::string &cont,
-					const std::string &startTurnLeft, const std::string &startTurnRight) {
+shpvoid SetWalkAnim(const Common::String &actorName, const Common::String &start, const Common::String &cont,
+					const Common::String &startTurnLeft, const Common::String &startTurnRight) {
 	// Get the Actor.
-	GKActor *actor = gSceneManager.GetScene()->GetActorByNoun(actorName);
+	GKActor *actor = gSceneManager->GetScene()->GetActorByNoun(actorName);
 	if (actor == nullptr) {
 		ExecError();
 		return 0;
 	}
 
 	// Load start/loop anims. Neither is optional.
-	Animation *startAnim = gAssetManager.LoadAsset<Animation>(start, AssetScope::Scene);
-	Animation *loopAnim = gAssetManager.LoadAsset<Animation>(cont, AssetScope::Scene);
+	Animation *startAnim = gAssetManager->LoadAsset<Animation>(start, AssetScope::Scene);
+	Animation *loopAnim = gAssetManager->LoadAsset<Animation>(cont, AssetScope::Scene);
 	if (startAnim == nullptr || loopAnim == nullptr) {
 		ExecError();
 		return 0;
@@ -319,7 +317,7 @@ shpvoid SetWalkAnim(const std::string &actorName, const std::string &start, cons
 	// Turn anims are optional. We only throw errors if they are specified and not found.
 	Animation *startTurnLeftAnim = nullptr;
 	if (!startTurnLeft.empty()) {
-		startTurnLeftAnim = gAssetManager.LoadAsset<Animation>(startTurnLeft, AssetScope::Scene);
+		startTurnLeftAnim = gAssetManager->LoadAsset<Animation>(startTurnLeft, AssetScope::Scene);
 		if (startTurnLeftAnim == nullptr) {
 			ExecError();
 			return 0;
@@ -327,7 +325,7 @@ shpvoid SetWalkAnim(const std::string &actorName, const std::string &start, cons
 	}
 	Animation *startTurnRightAnim = nullptr;
 	if (!startTurnRight.empty()) {
-		startTurnRightAnim = gAssetManager.LoadAsset<Animation>(startTurnRight, AssetScope::Scene);
+		startTurnRightAnim = gAssetManager->LoadAsset<Animation>(startTurnRight, AssetScope::Scene);
 		if (startTurnRightAnim == nullptr) {
 			ExecError();
 			return 0;
@@ -340,49 +338,49 @@ shpvoid SetWalkAnim(const std::string &actorName, const std::string &start, cons
 RegFunc5(SetWalkAnim, void, string, string, string, string, string, IMMEDIATE, REL_FUNC);
 
 /*
-shpvoid TurnHead(std::string actorName, int percentX, int percentY, int durationMs)
+shpvoid TurnHead(Common::String actorName, int percentX, int percentY, int durationMs)
 {
 return 0;
 }
 RegFunc4(TurnHead, void, string, int, int, int, WAITABLE, REL_FUNC);
 
-shpvoid TurnToModel(std::string actorName, std::string modelName)
+shpvoid TurnToModel(Common::String actorName, Common::String modelName)
 {
 return 0;
 }
 RegFunc2(TurnToModel, void, string, string, WAITABLE, REL_FUNC);
 
-shpvoid LookitActor(std::string actorName, std::string otherActorName,
-					std::string componentsSpec, float durationSec)
+shpvoid LookitActor(Common::String actorName, Common::String otherActorName,
+					Common::String componentsSpec, float durationSec)
 {
    return 0;
 }
 RegFunc4(LookitActor, void, string, string, string, float, IMMEDIATE, REL_FUNC);
 
-shpvoid LookitActorQuick(std::string actorName, std::string otherActorName,
-						std::string componentsSpec, float durationSec)
+shpvoid LookitActorQuick(Common::String actorName, Common::String otherActorName,
+						Common::String componentsSpec, float durationSec)
 {
    return 0;
 }
 RegFunc4(LookitActorQuick, void, string, string, string, float, IMMEDIATE, REL_FUNC);
 
-shpvoid LookitModel(std::string actorName, std::string modelName,
-				   std::string componentsSpec, float durationSec)
+shpvoid LookitModel(Common::String actorName, Common::String modelName,
+				   Common::String componentsSpec, float durationSec)
 {
    return 0;
 }
 RegFunc4(LookitModel, void, string, string, string, float, IMMEDIATE, REL_FUNC);
 
-shpvoid LookitModelQuick(std::string actorName, std::string modelName,
-						std::string componentsSpec, float durationSec)
+shpvoid LookitModelQuick(Common::String actorName, Common::String modelName,
+						Common::String componentsSpec, float durationSec)
 {
    return 0;
 }
 RegFunc4(LookitModelQuick, void, string, string, string, float, IMMEDIATE, REL_FUNC);
 
-shpvoid LookitModelX(std::string actorName, std::string modelName, int mesh,
-					std::string boxModifier, float offsetX, float offsetY, float offsetZ,
-					std::string componentsSpec, float durationSec)
+shpvoid LookitModelX(Common::String actorName, Common::String modelName, int mesh,
+					Common::String boxModifier, float offsetX, float offsetY, float offsetZ,
+					Common::String componentsSpec, float durationSec)
 {
    return 0;
 }
@@ -405,16 +403,16 @@ shpvoid LookitModelX(std::string actorName, std::string modelName, int mesh,
 //LookitCancel
 */
 
-shpvoid SetModelLighting(const std::string &modelName, float ambientRange, int red, int green, int blue) {
+shpvoid SetModelLighting(const Common::String &modelName, float ambientRange, int red, int green, int blue) {
 	// The "ambient range" argument is possibly not needed for non-software renderers.
 	// The docs say "this is only needed because the software model shader cannot shade smoothly so this prevents models from looking angular and robotic."
-	gSceneManager.GetScene()->SetFixedModelLighting(modelName, Color32(red, green, blue));
+	gSceneManager->GetScene()->SetFixedModelLighting(modelName, Color32(red, green, blue));
 	return 0;
 }
 RegFunc5(SetModelLighting, void, string, float, int, int, int, IMMEDIATE, REL_FUNC);
 
-shpvoid EnableModelShadow(const std::string &modelName) {
-	GKObject *obj = gSceneManager.GetScene()->GetSceneObjectByModelName(modelName);
+shpvoid EnableModelShadow(const Common::String &modelName) {
+	GKObject *obj = gSceneManager->GetScene()->GetSceneObjectByModelName(modelName);
 	if (obj == nullptr || !obj->IsA<GKActor>()) {
 		ExecError();
 		return 0;
@@ -426,8 +424,8 @@ shpvoid EnableModelShadow(const std::string &modelName) {
 }
 RegFunc1(EnableModelShadow, void, string, IMMEDIATE, REL_FUNC);
 
-shpvoid DisableModelShadow(const std::string &modelName) {
-	GKObject *obj = gSceneManager.GetScene()->GetSceneObjectByModelName(modelName);
+shpvoid DisableModelShadow(const Common::String &modelName) {
+	GKObject *obj = gSceneManager->GetScene()->GetSceneObjectByModelName(modelName);
 	if (obj == nullptr || !obj->IsA<GKActor>()) {
 		ExecError();
 		return 0;
@@ -439,12 +437,12 @@ shpvoid DisableModelShadow(const std::string &modelName) {
 }
 RegFunc1(DisableModelShadow, void, string, IMMEDIATE, REL_FUNC);
 
-shpvoid StartPropFidget(const std::string &modelName) {
+shpvoid StartPropFidget(const Common::String &modelName) {
 	// Though this function is supposed to reference props by model name, there are production instances where it uses the noun instead.
 	// So, we must check the noun as a backup if we don't find anything with that model name.
-	GKProp *prop = gSceneManager.GetScene()->GetPropByModelName(modelName);
+	GKProp *prop = gSceneManager->GetScene()->GetPropByModelName(modelName);
 	if (prop == nullptr) {
-		prop = gSceneManager.GetScene()->GetPropByNoun(modelName);
+		prop = gSceneManager->GetScene()->GetPropByNoun(modelName);
 		if (prop == nullptr) {
 			ExecError();
 			return 0;
@@ -455,12 +453,12 @@ shpvoid StartPropFidget(const std::string &modelName) {
 }
 RegFunc1(StartPropFidget, void, string, IMMEDIATE, REL_FUNC);
 
-shpvoid StopPropFidget(const std::string &modelName) {
+shpvoid StopPropFidget(const Common::String &modelName) {
 	// Though this function is supposed to reference props by model name, there are production instances where it uses the noun instead.
 	// So, we must check the noun as a backup if we don't find anything with that model name.
-	GKProp *prop = gSceneManager.GetScene()->GetPropByModelName(modelName);
+	GKProp *prop = gSceneManager->GetScene()->GetPropByModelName(modelName);
 	if (prop == nullptr) {
-		prop = gSceneManager.GetScene()->GetPropByNoun(modelName);
+		prop = gSceneManager->GetScene()->GetPropByNoun(modelName);
 		if (prop == nullptr) {
 			ExecError();
 			return 0;
@@ -470,5 +468,31 @@ shpvoid StopPropFidget(const std::string &modelName) {
 	return 0;
 }
 RegFunc1(StopPropFidget, void, string, WAITABLE, REL_FUNC);
+
+void LinkSheepAPI_Actors() {
+	Blink_Register();
+	BlinkX_Register();
+	EnableEyeJitter_Register();
+	DisableEyeJitter_Register();
+	EyeJitter_Register();
+	SetMood_Register();
+	ClearMood_Register();
+	Expression_Register();
+	SetIdleGAS_Register();
+	SetListenGAS_Register();
+	SetTalkGAS_Register();
+	StartIdleFidget_Register();
+	StartListenFidget_Register();
+	StartTalkFidget_Register();
+	StopFidget_Register();
+	ActionWaitClearRegion_Register();
+	ClearRegion_Register();
+	SetWalkAnim_Register();
+	SetModelLighting_Register();
+	EnableModelShadow_Register();
+	DisableModelShadow_Register();
+	StartPropFidget_Register();
+	StopPropFidget_Register();
+}
 
 } // namespace GK3

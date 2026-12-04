@@ -35,13 +35,11 @@
 
 namespace GK3 {
 
-using namespace std;
-
 namespace {
 Camera *GetCamera() {
-	Scene *scene = gSceneManager.GetScene();
+	Scene *scene = gSceneManager->GetScene();
 	if (scene != nullptr) {
-		GameCamera *gameCamera = gSceneManager.GetScene()->GetCamera();
+		GameCamera *gameCamera = gSceneManager->GetScene()->GetCamera();
 		if (gameCamera != nullptr) {
 			return gameCamera->GetCamera();
 		}
@@ -63,8 +61,8 @@ RegFunc0(GetCameraFOV, float, IMMEDIATE, REL_FUNC);
 shpvoid SetCameraFOV(float fov) {
 	// Clamp argument in valid range.
 	if (fov < 1.0f || fov > 180.0f) {
-		gReportManager.Log("Warning", "Warning: camera FOV must be between 1 and 180. Clamping to fit...");
-		fov = Math::Clamp(fov, 1.0f, 180.0f);
+		gReportManager->Log("Warning", "Warning: camera FOV must be between 1 and 180. Clamping to fit...");
+		fov = CLIP(fov, 1.0f, 180.0f);
 	}
 
 	// Dig down to actually set it.
@@ -125,7 +123,7 @@ shpvoid DisableCinematics() {
 RegFunc0(DisableCinematics, void, IMMEDIATE, REL_FUNC);
 
 shpvoid EnableCameraBoundaries() {
-	gSceneManager.GetScene()->GetCamera()->SetBoundsEnabled(true);
+	gSceneManager->GetScene()->GetCamera()->SetBoundsEnabled(true);
 	return 0;
 }
 RegFunc0(EnableCameraBoundaries, void, IMMEDIATE, DEV_FUNC);
@@ -133,45 +131,45 @@ RegFunc0(EnableCameraBoundaries, void, IMMEDIATE, DEV_FUNC);
 shpvoid DisableCameraBoundaries() {
 	// Note that this only disables camera boundaries until the next scene load.
 	// This reflects the behavior in the OG game.
-	gSceneManager.GetScene()->GetCamera()->SetBoundsEnabled(false);
+	gSceneManager->GetScene()->GetCamera()->SetBoundsEnabled(false);
 	return 0;
 }
 RegFunc0(DisableCameraBoundaries, void, IMMEDIATE, DEV_FUNC);
 
-shpvoid CameraBoundaryBlockModel(const std::string &modelName) {
-	GKObject *object = gSceneManager.GetScene()->GetSceneObjectByModelName(modelName);
+shpvoid CameraBoundaryBlockModel(const Common::String &modelName) {
+	GKObject *object = gSceneManager->GetScene()->GetSceneObjectByModelName(modelName);
 	if (object != nullptr) {
 		MeshRenderer *meshRenderer = object->GetMeshRenderer();
 		if (meshRenderer != nullptr) {
-			gSceneManager.GetScene()->GetCamera()->AddBounds(meshRenderer->GetModel());
+			gSceneManager->GetScene()->GetCamera()->AddBounds(meshRenderer->GetModel());
 		}
 	}
 	return 0;
 }
 RegFunc1(CameraBoundaryBlockModel, void, string, IMMEDIATE, REL_FUNC);
 
-shpvoid CameraBoundaryUnblockModel(const std::string &modelName) {
-	GKObject *object = gSceneManager.GetScene()->GetSceneObjectByModelName(modelName);
+shpvoid CameraBoundaryUnblockModel(const Common::String &modelName) {
+	GKObject *object = gSceneManager->GetScene()->GetSceneObjectByModelName(modelName);
 	if (object != nullptr) {
 		MeshRenderer *meshRenderer = object->GetMeshRenderer();
 		if (meshRenderer != nullptr) {
-			gSceneManager.GetScene()->GetCamera()->RemoveBounds(meshRenderer->GetModel());
+			gSceneManager->GetScene()->GetCamera()->RemoveBounds(meshRenderer->GetModel());
 		}
 	}
 	return 0;
 }
 RegFunc1(CameraBoundaryUnblockModel, void, string, IMMEDIATE, REL_FUNC);
 
-shpvoid GlideToCameraAngle(const std::string &cameraName) {
-	gSceneManager.GetScene()->GlideToCameraPosition(cameraName, AddWait());
+shpvoid GlideToCameraAngle(const Common::String &cameraName) {
+	gSceneManager->GetScene()->GlideToCameraPosition(cameraName, AddWait());
 	return 0;
 }
 RegFunc1(GlideToCameraAngle, void, string, WAITABLE, REL_FUNC);
 
-shpvoid CutToCameraAngle(const std::string &cameraName) {
+shpvoid CutToCameraAngle(const Common::String &cameraName) {
 	// This version of the function only cuts the camera if cinematics are enabled, OR forced cinematics is temporarily enabled.
-	if (GameCamera::AreCinematicsEnabled() || gSceneManager.GetScene()->GetCamera()->IsForcedCinematicMode()) {
-		gSceneManager.GetScene()->SetCameraPosition(cameraName);
+	if (GameCamera::AreCinematicsEnabled() || gSceneManager->GetScene()->GetCamera()->IsForcedCinematicMode()) {
+		gSceneManager->GetScene()->SetCameraPosition(cameraName);
 	}
 	return 0;
 }
@@ -185,53 +183,78 @@ shpvoid CutToCameraAngleX(float horizAngle, float vertAngle, float x, float y, f
 RegFunc5(CutToCameraAngleX, void, float, float, float, float, float, IMMEDIATE, DEV_FUNC);
 */
 
-shpvoid ForceCutToCameraAngle(const std::string &cameraName) {
-	gSceneManager.GetScene()->SetCameraPosition(cameraName);
+shpvoid ForceCutToCameraAngle(const Common::String &cameraName) {
+	gSceneManager->GetScene()->SetCameraPosition(cameraName);
 	return 0;
 }
 RegFunc1(ForceCutToCameraAngle, void, string, IMMEDIATE, REL_FUNC);
 
 shpvoid SetForcedCameraCuts(int flag) {
-	gSceneManager.GetScene()->GetCamera()->SetForcedCinematicMode(flag != 0 ? true : false);
+	gSceneManager->GetScene()->GetCamera()->SetForcedCinematicMode(flag != 0 ? true : false);
 	return 0;
 }
 RegFunc1(SetForcedCameraCuts, void, int, IMMEDIATE, REL_FUNC);
 
 shpvoid ClearForcedCameraCuts() {
-	gSceneManager.GetScene()->GetCamera()->SetForcedCinematicMode(false);
+	gSceneManager->GetScene()->GetCamera()->SetForcedCinematicMode(false);
 	return 0;
 }
 RegFunc0(ClearForcedCameraCuts, void, IMMEDIATE, REL_FUNC);
 
-shpvoid SetCameraAngleType(const std::string &cameraName, const std::string &type) {
+shpvoid SetCameraAngleType(const Common::String &cameraName, const Common::String &type) {
 	Logf("SetCameraAngleType(%s, %s)", cameraName.c_str(), type.c_str());
 	return 0;
 }
 RegFunc2(SetCameraAngleType, void, string, string, IMMEDIATE, REL_FUNC);
 
-shpvoid DefaultInspect(const std::string &noun) {
-	gSceneManager.GetScene()->InspectObject(noun, AddWait());
+shpvoid DefaultInspect(const Common::String &noun) {
+	gSceneManager->GetScene()->InspectObject(noun, AddWait());
 	return 0;
 }
 RegFunc1(DefaultInspect, void, string, WAITABLE, REL_FUNC);
 
 shpvoid InspectObject() {
-	gSceneManager.GetScene()->InspectActiveObject(AddWait());
+	gSceneManager->GetScene()->InspectActiveObject(AddWait());
 	return 0;
 }
 RegFunc0(InspectObject, void, WAITABLE, REL_FUNC);
 
 shpvoid Uninspect() {
-	gSceneManager.GetScene()->UninspectObject(AddWait());
+	gSceneManager->GetScene()->UninspectObject(AddWait());
 	return 0;
 }
 RegFunc0(Uninspect, void, WAITABLE, REL_FUNC);
 
-shpvoid InspectModelUsingAngle(const std::string &modelName, const std::string &cameraName) {
+shpvoid InspectModelUsingAngle(const Common::String &modelName, const Common::String &cameraName) {
 	// Despite the argument being called "modelName" here, the docs mention this is actually supposed to be a "noun".
-	gSceneManager.GetScene()->InspectObject(modelName, cameraName, AddWait());
+	gSceneManager->GetScene()->InspectObject(modelName, cameraName, AddWait());
 	return 0;
 }
 RegFunc2(InspectModelUsingAngle, void, string, string, IMMEDIATE, REL_FUNC);
+
+void LinkSheepAPI_Camera() {
+	GetCameraFOV_Register();
+	SetCameraFOV_Register();
+	GetCameraClipBack_Register();
+	SetCameraClipBack_Register();
+	GetCameraClipFront_Register();
+	SetCameraClipFront_Register();
+	EnableCinematics_Register();
+	DisableCinematics_Register();
+	EnableCameraBoundaries_Register();
+	DisableCameraBoundaries_Register();
+	CameraBoundaryBlockModel_Register();
+	CameraBoundaryUnblockModel_Register();
+	GlideToCameraAngle_Register();
+	CutToCameraAngle_Register();
+	ForceCutToCameraAngle_Register();
+	SetForcedCameraCuts_Register();
+	ClearForcedCameraCuts_Register();
+	SetCameraAngleType_Register();
+	DefaultInspect_Register();
+	InspectObject_Register();
+	Uninspect_Register();
+	InspectModelUsingAngle_Register();
+}
 
 } // namespace GK3

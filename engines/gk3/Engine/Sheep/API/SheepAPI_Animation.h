@@ -30,28 +30,28 @@
 
 #include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
+// ANIMATION SETTINGS
 namespace GK3 {
 
-// ANIMATION SETTINGS
 shpvoid EnableInterpolation();  // DEV
 shpvoid DisableInterpolation(); // DEV
 
 shpvoid DumpAnimator(); // DEV
 
 // ANIMATIONS
-shpvoid StartAnimation(const std::string &animationName); // WAIT
-shpvoid LoopAnimation(const std::string &animationName);
-shpvoid StopAnimation(const std::string &animationName);
+shpvoid StartAnimation(const Common::String &animationName); // WAIT
+shpvoid LoopAnimation(const Common::String &animationName);
+shpvoid StopAnimation(const Common::String &animationName);
 shpvoid StopAllAnimations(); // DEV
 
-shpvoid StartMoveAnimation(const std::string &animName); // WAIT
-shpvoid StartMom(const std::string &momAnimationName);   // WAIT
+shpvoid StartMoveAnimation(const Common::String &animName); // WAIT
+shpvoid StartMom(const Common::String &momAnimationName);   // WAIT
 
-shpvoid AnimEvent(const std::string &eventType, const std::string &eventData); // DEV (NOTE: Appears to never be used in final game?)
+shpvoid AnimEvent(const Common::String &eventType, const Common::String &eventData); // DEV (NOTE: Appears to never be used in final game?)
 
 // MORPH ANIMATIONS
-shpvoid StartMorphAnimation(const std::string &animationName, int animStartFrame, int morphFrames); // WAIT
-shpvoid StopMorphAnimation(const std::string &animationName);
+shpvoid StartMorphAnimation(const Common::String &animationName, int animStartFrame, int morphFrames); // WAIT
+shpvoid StopMorphAnimation(const Common::String &animationName);
 shpvoid StopAllMorphAnimations(); // DEV
 
 } // namespace GK3

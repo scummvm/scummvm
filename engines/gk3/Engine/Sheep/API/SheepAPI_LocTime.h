@@ -30,36 +30,36 @@
 
 #include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 
+// LOCATION
 namespace GK3 {
 
-// LOCATION
 int GetEgoCurrentLocationCount();
-int GetEgoLocationCount(const std::string &locationName);
-shpvoid SetEgoLocationCount(const std::string &locationName, int count); // DEV
-int WasEgoEverInLocation(const std::string &locationName);
+int GetEgoLocationCount(const Common::String &locationName);
+shpvoid SetEgoLocationCount(const Common::String &locationName, int count); // DEV
+int WasEgoEverInLocation(const Common::String &locationName);
 
-int IsActorAtLocation(const std::string &actorName, const std::string &locationName);
-int IsActorOffstage(const std::string &actorName);
+int IsActorAtLocation(const Common::String &actorName, const Common::String &locationName);
+int IsActorOffstage(const Common::String &actorName);
 
-shpvoid SetActorLocation(const std::string &actorName, const std::string &locationName);
-shpvoid SetActorOffstage(const std::string &actorName);
+shpvoid SetActorLocation(const Common::String &actorName, const Common::String &locationName);
+shpvoid SetActorOffstage(const Common::String &actorName);
 
-int IsCurrentLocation(const std::string &location);
-int WasLastLocation(const std::string &location);
-shpvoid SetLocation(const std::string &location); // WAIT
+int IsCurrentLocation(const Common::String &location);
+int WasLastLocation(const Common::String &location);
+shpvoid SetLocation(const Common::String &location); // WAIT
 
 shpvoid DumpLocations(); // DEV
 
 // TIME
-int IsCurrentTime(const std::string &timeblock);
-int WasLastTime(const std::string &timeblock);
-shpvoid SetTime(const std::string &timeblock); // WAIT
+int IsCurrentTime(const Common::String &timeblock);
+int WasLastTime(const Common::String &timeblock);
+shpvoid SetTime(const Common::String &timeblock); // WAIT
 
 shpvoid DumpTimes(); // DEV
 
 // LOCATION & TIME
-shpvoid SetLocationTime(const std::string &location, const std::string &timeblock); // WAIT
-shpvoid Warp(const std::string &locationAndTime);                                   // WAIT
+shpvoid SetLocationTime(const Common::String &location, const Common::String &timeblock); // WAIT
+shpvoid Warp(const Common::String &locationAndTime);                                      // WAIT
 
 } // namespace GK3
 
