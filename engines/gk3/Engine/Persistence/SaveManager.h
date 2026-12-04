@@ -25,44 +25,31 @@
 
 // Handles saving and loading save data and preferences.
 //
+// Saves are ScummVM save files (see saveload.h): each save slot is one ScummVM save slot, so the saves listed
+// here are exactly those the ScummVM launcher and global main menu see. Preferences are stored in a per-target file
+// in the ScummVM save file manager.
+//
+// The manager is initialized lazily on first use, since ScummVM services aren't available when globals are constructed.
 #ifndef GK3_ENGINE_PERSISTENCE_SAVEMANAGER_H
 #define GK3_ENGINE_PERSISTENCE_SAVEMANAGER_H
 
-#include <string>
-#include <vector>
+#include "common/error.h"
+#include "common/str.h"
+#include "common/array.h"
 
-#include "gk3/GK3/Config.h" // Including SaveManager.h usually means you also need Config.h
+#include "gk3/GK3/UserPrefs.h" // Including SaveManager.h usually means you also need UserPrefs.h
 #include "gk3/Engine/Persistence/PersistHeader.h"
 
 namespace GK3 {
 
 class PersistState;
 
-// Sound Preferences
-#define PREFS_SOUND "Sound"
-#define PREFS_AUDIO_ENABLED "Sound Enabled"
-#define PREFS_SFX_ENABLED "SFX Sound Enabled"
-#define PREFS_VO_ENABLED "Dialogue Sound Enabled"
-#define PREFS_AMBIENT_ENABLED "Ambient Sound Enabled"
-#define PREFS_MUSIC_ENABLED "Music Sound Enabled"
-
-#define PREFS_AUDIO_VOLUME "Volume"
-#define PREFS_SFX_VOLUME "SFX Volume"
-#define PREFS_VO_VOLUME "Dialogue Volume"
-#define PREFS_AMBIENT_VOLUME "Ambient Volume"
-#define PREFS_MUSIC_VOLUME "Music Volume"
-
 // Engine Preferences
 #define PREFS_ENGINE "Engine"
 #define PREF_SCREEN_WIDTH "Screen Width"
 #define PREF_SCREEN_HEIGHT "Screen Height"
-#define PREF_FULLSCREEN "Full Screen"
-#define PREF_MONITOR "Monitor"
-#define PREF_WINDOW_X "Start X"
-#define PREF_WINDOW_Y "Start Y"
 
 #define PREF_CAMERA_GLIDE "Camera Glide"
-#define PREF_CAPTIONS "Captions"
 #define PREF_CINEMATICS "Cinematics"
 
 // Hardware Renderer Preferences
@@ -78,8 +65,14 @@ class PersistState;
 #define PREFS_UI_SCALING_BIAS "UI Scaling Bias"
 
 struct SaveSummary {
+	// The ScummVM save slot this save is stored in.
+	int slot = -1;
+
 	bool isQuickSave = false;
-	std::string filePath;
+	bool isAutosave = false;
+
+	// The name of the ScummVM save file.
+	Common::String filePath;
 	SaveHeader saveHeader;
 	PersistHeader persistHeader;
 };
@@ -90,59 +83,80 @@ public:
 	~SaveManager();
 
 	// Prefs
-	Config *GetPrefs() { return mPrefs; }
+	UserPrefs *GetPrefs();
 	void SavePrefs();
 
-	int GetRunCount() const;
+	int GetRunCount();
 
 	// Saves
-	const std::vector<SaveSummary> &GetSaves();
+	// The list is sorted with the oldest save first. It is refreshed when changed from G-Engine, or on RescanSaves.
+	const Common::Array<SaveSummary> &GetSaves();
 
-	void Save(const std::string &saveDescription, int saveIndex = -1, bool quickSave = false);
-	void Load(const std::string &loadPathOrDescription);
+	// Reads the saves from the ScummVM save file manager again, as the launcher or main menu may have changed them.
+	void RescanSaves();
+
+	// Save to an existing save by its index in the save list, or to a new slot if the index is invalid.
+	void Save(const Common::String &saveDescription, int saveIndex = -1, bool quickSave = false);
+
+	// Save to a specific ScummVM slot, or to a new slot if slot is negative.
+	void SaveToSlot(const Common::String &saveDescription, int slot, bool isAutosave = false);
+
+	// Saves immediately (not at the end of the frame) and returns whether the save file was written.
+	// Only call this when the game state is consistent (e.g. from ScummVM's save entry point, not in the middle of an update).
+	bool SaveToSlotNow(const Common::String &saveDescription, int slot, bool isAutosave);
+
+	// Load a save by its description or save file name (from the save list).
+	void Load(const Common::String &loadPathOrDescription);
+
+	// Load a save from a specific ScummVM slot.
+	// The save file is read and checked right away, and the result says whether it can be loaded (kNoError) or not.
+	// The scene change that makes up the actual load happens when it is safe to do so (see HandlePendingSavesAndLoads).
+	// If showErrors is true, the player is told why a save can't be loaded.
+	Common::Error LoadFromSlot(int slot, bool showErrors = true);
 
 	void HandleQuickSaveQuickLoad();
+
+	// Performs any save or load requested earlier. Call this at a point in the frame where it is safe to do so.
 	void HandlePendingSavesAndLoads();
 
 private:
-	const char *kQuickSaveFileName = "fastsave.gk3";
-
 	// The player's game preferences.
 	// Things like audio settings, graphics settings, etc go here.
 	// Basically anything that is not a per-save-game value.
-	Config *mPrefs = nullptr;
+	UserPrefs *mPrefs = nullptr;
 
-	// A path we should save the game to when it is safe to do so.
-	std::string mPendingSaveDescription;
+	// True once prefs have been loaded.
+	bool mInitialized = false;
 
-	// When saving the game, if zero or greater, will overwrite an existing save.
-	int mPendingSaveIndex = -1;
+	// A save we should make when it is safe to do so.
+	bool mSavePending = false;
+	Common::String mPendingSaveDescription;
 
-	// Similarly, a pending load game path.
-	std::string mPendingLoadPath;
+	// The slot to save to. If negative, a new slot is used.
+	int mPendingSaveSlot = -1;
+	bool mPendingSaveIsAutosave = false;
 
-	// If true, the pending save will use the quick save slot.
-	bool mPendingUseQuickSave = false;
+	// Similarly, a pending load game slot (negative if none).
+	// The save file was read already, and is in mLoadPersistState.
+	int mPendingLoadSlot = -1;
 
-	// A list of saves found on disk, for displaying in save/load screens.
-	std::vector<SaveSummary> mSaves;
+	// A list of saves found in the save file manager, for displaying in save/load screens.
+	Common::Array<SaveSummary> mSaves;
+	bool mSavesScanned = false;
 
-	// Next number to use when making a save file.
-	int mNextSaveNumber = 1;
-
-	// Loading a save game takes place over several seconds (mainly due to scene load being async).
+	// Loading a save game takes place over several frames (the scene is unloaded and then loaded).
 	// So we need to store the persist state until the scene loads and scene state can be restored.
 	PersistState *mLoadPersistState = nullptr;
 
-	void RescanSaveDirectory();
+	void Initialize();
 
-	void SaveInternal(const std::string &saveDescription);
-	void LoadInternal(const std::string &loadPath);
+	bool SaveInternal(const Common::String &saveDescription, int slot, bool isAutosave);
+	void StartLoad(int slot);
 
 	void OnPersist(PersistState &ps);
 };
 
-extern SaveManager gSaveManager;
+extern SaveManager *gSaveManager;
 
 } // namespace GK3
 
