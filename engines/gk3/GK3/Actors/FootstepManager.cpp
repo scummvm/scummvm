@@ -34,14 +34,14 @@
 
 namespace GK3 {
 
-FootstepManager gFootstepManager;
+FootstepManager *gFootstepManager = nullptr;
 
 void FootstepManager::Init() {
 	Loader::Load([this]() {
 		// STEP 1: FLOORMAP maps texture names to a floor type.
 		{
 			// Get FLOORMAP text file as a raw buffer.
-			TextAsset *textFile = gAssetManager.LoadAsset<TextAsset>("FLOORMAP.TXT", AssetScope::Manual);
+			TextAsset *textFile = gAssetManager->LoadAsset<TextAsset>("FLOORMAP.TXT", AssetScope::Manual);
 
 			// Pass that along to INI parser, since it is plain text and in INI format.
 			IniReader parser(textFile->GetText(), textFile->GetTextLength());
@@ -51,7 +51,7 @@ void FootstepManager::Init() {
 			while (parser.ReadNextSection(section)) {
 				for (auto &line : section.lines) {
 					// Key of first entry is the floor type.
-					std::string floorType = line.entries[0].key;
+					Common::String floorType = line.entries[0].key;
 
 					// All values are texture names (with no extension).
 					// Note the value of the first entry is also used (it is a valid texture name too).
@@ -70,7 +70,7 @@ void FootstepManager::Init() {
 		// STEP 2: FOOTSTEPS maps floor types to audio files for footsteps.
 		{
 			// Next up: read in all the footstep data.
-			TextAsset *textFile = gAssetManager.LoadAsset<TextAsset>("FOOTSTEPS.TXT", AssetScope::Manual);
+			TextAsset *textFile = gAssetManager->LoadAsset<TextAsset>("FOOTSTEPS.TXT", AssetScope::Manual);
 
 			// Again, it's just an INI text file.
 			IniReader footstepParser(textFile->GetText(), textFile->GetTextLength());
@@ -79,7 +79,7 @@ void FootstepManager::Init() {
 			IniSection section;
 			while (footstepParser.ReadNextSection(section)) {
 				// Section name is the shoe type.
-				std::string shoeType = section.name;
+				Common::String shoeType = section.name;
 
 				// This will either return an existing list or create a new one.
 				ShoeSounds &shoeSounds = mShoeTypeToShoeSounds[shoeType];
@@ -87,7 +87,7 @@ void FootstepManager::Init() {
 				// Each entry maps a floor type to an audio file name.
 				for (auto &line : section.lines) {
 					// Key of first entry is the floor type.
-					std::string floorType = line.entries[0].key;
+					Common::String floorType = line.entries[0].key;
 
 					// Grab the audio vector for this floor type.
 					// Gets an existing list or creates a new empty one.
@@ -96,7 +96,7 @@ void FootstepManager::Init() {
 					// All values are audio files that go along with this shoeType/floorType pair.
 					for (size_t i = 0; i < line.entries.size(); ++i) {
 						IniKeyValue &current = line.entries[i];
-						Audio *audio = gAssetManager.LoadAsset<Audio>(current.value);
+						Audio *audio = gAssetManager->LoadAsset<Audio>(current.value);
 						if (audio != nullptr) {
 							footsteps.push_back(audio);
 						}
@@ -111,7 +111,7 @@ void FootstepManager::Init() {
 		// STEP 3: FOOTSCUFFS maps floor types to audio files for footscuffs.
 		{
 			// Finally, very similar thing with the footscuff data.
-			TextAsset *textFile = gAssetManager.LoadAsset<TextAsset>("FOOTSCUFFS.TXT", AssetScope::Manual);
+			TextAsset *textFile = gAssetManager->LoadAsset<TextAsset>("FOOTSCUFFS.TXT", AssetScope::Manual);
 
 			// Again, it's just an INI text file.
 			IniReader footscuffParser(textFile->GetText(), textFile->GetTextLength());
@@ -120,7 +120,7 @@ void FootstepManager::Init() {
 			IniSection section;
 			while (footscuffParser.ReadNextSection(section)) {
 				// Section name is the shoe type.
-				std::string shoeType = section.name;
+				Common::String shoeType = section.name;
 
 				// This will either return an existing list or create a new one.
 				ShoeSounds &shoeSounds = mShoeTypeToShoeSounds[shoeType];
@@ -128,7 +128,7 @@ void FootstepManager::Init() {
 				// Each entry maps a floor type to an audio file name.
 				for (auto &line : section.lines) {
 					// Key of first entry is the floor type.
-					std::string floorType = line.entries[0].key;
+					Common::String floorType = line.entries[0].key;
 
 					// Grab the audio vector for this floor type.
 					// Again, gets an existing list or creates a new empty one.
@@ -137,7 +137,7 @@ void FootstepManager::Init() {
 					// All values are audio files that go along with this shoeType/floorType pair.
 					for (size_t i = 0; i < line.entries.size(); ++i) {
 						IniKeyValue &current = line.entries[i];
-						Audio *audio = gAssetManager.LoadAsset<Audio>(current.value);
+						Audio *audio = gAssetManager->LoadAsset<Audio>(current.value);
 						if (audio != nullptr) {
 							footscuffs.push_back(audio);
 						}
@@ -151,7 +151,7 @@ void FootstepManager::Init() {
 	});
 }
 
-Audio *FootstepManager::GetFootstep(const std::string &shoeType, const std::string &floorTextureName) {
+Audio *FootstepManager::GetFootstep(const Common::String &shoeType, const Common::String &floorTextureName) {
 	// First off, look up the floor type that correlates to this floor texture.
 	// If we can't find it, no footstep sound!
 	auto floorTypeIt = mTextureNameToFloorType.find(floorTextureName);
@@ -168,14 +168,14 @@ Audio *FootstepManager::GetFootstep(const std::string &shoeType, const std::stri
 
 	// For this shoe type, grab the list of sounds we can use for this floor type.
 	// Yet again, if we can't find any sounds, no footstep sound!
-	auto &floorTypeToFootsteps = shoeTypeIt->second.floorTypeToFootsteps;
-	auto footstepSoundsIt = floorTypeToFootsteps.find(floorTypeIt->second);
+	auto &floorTypeToFootsteps = shoeTypeIt->_value.floorTypeToFootsteps;
+	auto footstepSoundsIt = floorTypeToFootsteps.find(floorTypeIt->_value);
 	if (footstepSoundsIt == floorTypeToFootsteps.end()) {
 		return nullptr;
 	}
 
 	// We finally have the list of sounds. Hopefully it's not empty...
-	auto &footstepSounds = footstepSoundsIt->second;
+	auto &footstepSounds = footstepSoundsIt->_value;
 	if (footstepSounds.size() <= 0) {
 		return nullptr;
 	}
@@ -184,7 +184,7 @@ Audio *FootstepManager::GetFootstep(const std::string &shoeType, const std::stri
 	return footstepSounds[Random::Range(0, (int)footstepSounds.size())];
 }
 
-Audio *FootstepManager::GetFootscuff(const std::string &shoeType, const std::string &floorTextureName) {
+Audio *FootstepManager::GetFootscuff(const Common::String &shoeType, const Common::String &floorTextureName) {
 	// First off, look up the floor type that correlates to this floor texture.
 	// If we can't find it, no footstep sound!
 	auto floorTypeIt = mTextureNameToFloorType.find(floorTextureName);
@@ -201,14 +201,14 @@ Audio *FootstepManager::GetFootscuff(const std::string &shoeType, const std::str
 
 	// For this shoe type, grab the list of sounds we can use for this floor type.
 	// Yet again, if we can't find any sounds, no footstep sound!
-	auto &floorTypeToFootscuffs = shoeTypeIt->second.floorTypeToFootscuffs;
-	auto footscuffSoundsIt = floorTypeToFootscuffs.find(floorTypeIt->second);
+	auto &floorTypeToFootscuffs = shoeTypeIt->_value.floorTypeToFootscuffs;
+	auto footscuffSoundsIt = floorTypeToFootscuffs.find(floorTypeIt->_value);
 	if (footscuffSoundsIt == floorTypeToFootscuffs.end()) {
 		return nullptr;
 	}
 
 	// We finally have the list of sounds. Hopefully it's not empty...
-	auto &footscuffSounds = footscuffSoundsIt->second;
+	auto &footscuffSounds = footscuffSoundsIt->_value;
 	if (footscuffSounds.size() <= 0) {
 		return nullptr;
 	}

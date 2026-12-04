@@ -31,9 +31,8 @@
 
 #include "gk3/Engine/ObjectModel/Component.h"
 
-#include <string>
-
-#include "Vector2.h"
+#include "common/str.h"
+#include "math/vector2d.h"
 
 namespace GK3 {
 
@@ -82,14 +81,14 @@ public:
 	void ClearForehead();
 
 	void Blink();
-	void Blink(const std::string &animName);
+	void Blink(const Common::String &animName);
 
 	void SetEyeJitterEnabled(bool enabled);
 	void EyeJitter();
 
-	void DoExpression(const std::string &expression);
+	void DoExpression(const Common::String &expression);
 
-	void SetMood(const std::string &mood);
+	void SetMood(const Common::String &mood);
 	void ClearMood();
 
 protected:
@@ -132,11 +131,11 @@ private:
 	// The offset is a small amount of movement applied to the eye's current position right before downsampling.
 	bool mEyeJitterEnabled = true;
 	float mEyeJitterTimer = 0.0f;
-	Vector2 mEyeJitterOffset;
+	Math::Vector2d mEyeJitterOffset;
 
 	// A mood for the actor, if any. Default is "no mood" (aka "normal").
 	// Actors can enter and exit moods. This requires "on" and "off" anims to exist.
-	std::string mMood;
+	Common::String mMood;
 	Animation *mEnterMoodAnimation = nullptr;
 	Animation *mExitMoodAnimation = nullptr;
 
@@ -144,8 +143,8 @@ private:
 	void RollEyeJitterTimer();
 
 	void UpdateFaceTexture();
-	void UpdateEyeOnFaceTexture(Texture *eyeTexture, Texture *downsampledTexture, const Vector2 &offset, const Vector2 &bias);
-	void DownsampleEyeTexture(Texture *src, Texture *dst, const Vector2 &offset);
+	void UpdateEyeOnFaceTexture(Texture *eyeTexture, Texture *downsampledTexture, const Math::Vector2d &offset, const Math::Vector2d &bias);
+	void DownsampleEyeTexture(Texture *src, Texture *dst, const Math::Vector2d &offset);
 };
 
 } // namespace GK3

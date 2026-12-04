@@ -28,15 +28,15 @@
 #ifndef GK3_GK3_ACTORS_CHARACTERMANAGER_H
 #define GK3_GK3_ACTORS_CHARACTERMANAGER_H
 
-#include <cstdint>
-#include <set>
-#include <string>
-#include <utility>
+#include "common/hashmap.h"
+#include "common/hash-str.h"
+#include "common/str.h"
+#include "common/util.h"
 
 #include "gk3/Engine/Util/StringUtil.h"
-#include "Vector2.h"
-#include "Vector3.h"
-#include "Vector4.h"
+#include "math/vector2d.h"
+#include "math/vector3d.h"
+#include "math/vector4d.h"
 
 namespace GK3 {
 
@@ -44,7 +44,7 @@ class Animation;
 class Texture;
 
 struct FaceConfig {
-	std::string identifier;
+	Common::String identifier;
 
 	// Default textures for face/eyelids/forehead.
 	Texture *faceTexture = nullptr;
@@ -57,25 +57,25 @@ struct FaceConfig {
 	Texture *rightEyeTexture = nullptr;
 
 	// Offset (in pixels) of top-left corner of eyes in the face texture.
-	Vector2 leftEyeOffset;
-	Vector2 rightEyeOffset;
+	Math::Vector2d leftEyeOffset;
+	Math::Vector2d rightEyeOffset;
 
 	// ???
-	Vector2 leftEyeBias;
-	Vector2 rightEyeBias;
+	Math::Vector2d leftEyeBias;
+	Math::Vector2d rightEyeBias;
 
 	// Max distance left/right eyes can move, in pixels.
-	Vector2 maxEyeLookDistance;
+	Math::Vector2d maxEyeLookDistance;
 
 	// Frequency of eye jitters in milliseconds.
 	// And max jitter distance in each direction, in subpixels.
-	Vector2 eyeJitterFrequency;
-	Vector2 maxEyeJitterDistance;
+	Math::Vector2d eyeJitterFrequency;
+	Math::Vector2d maxEyeJitterDistance;
 
 	// Horizontal & vertical FOV, in degrees.
 	// Second one is used to determine whether to move head.
-	Vector2 eyeFieldOfView;
-	Vector2 eyeShortFieldOfView;
+	Math::Vector2d eyeFieldOfView;
+	Math::Vector2d eyeShortFieldOfView;
 
 	// How far apart eyes are, in inches.
 	float eyeSeparation = 0.0f;
@@ -83,13 +83,13 @@ struct FaceConfig {
 	// Approximate head radius, in inches.
 	// And an offset to "virtual" head center, in inches (everyone just uses (0,0,0)).
 	float headRadius = 0.0f;
-	Vector3 headCenterOffset;
+	Math::Vector3d headCenterOffset;
 
 	// Offset (in pixels) of top-left corner of forehead in the face texture.
-	Vector2 foreheadOffset;
+	Math::Vector2d foreheadOffset;
 
 	// Offset (in pixels) of top-left corner of eyelids in the face texture.
-	Vector2 eyelidsOffset;
+	Math::Vector2d eyelidsOffset;
 
 	// An optional(?) alpha channel for the eyelids.
 	// Seems to be used to determine where eye textures should show?
@@ -102,20 +102,20 @@ struct FaceConfig {
 	int blinkAnim2Probability = 0;
 
 	// Min and max period between blinks, in milliseconds.
-	Vector2 blinkFrequency;
+	Math::Vector2d blinkFrequency;
 
 	// Offset (in pixels) of top-left corner of mouth in the face texture.
 	// Plus, mouth size? But mouth textures all match this size anyway.
-	Vector2 mouthOffset;
-	Vector2 mouthSize;
+	Math::Vector2d mouthOffset;
+	Math::Vector2d mouthSize;
 };
 
 struct CharacterConfig {
-	std::string identifier;
+	Common::String identifier;
 
 	int8_t headMeshIndex = -1;
-	Vector4 headFov; // left, top, right, bottom
-	Vector4 headComfortableFov;
+	Math::Vector4d headFov; // left, top, right, bottom
+	Math::Vector4d headComfortableFov;
 
 	int8_t hipAxesMeshIndex = -1;
 	int8_t hipAxesGroupIndex = -1;
@@ -131,7 +131,7 @@ struct CharacterConfig {
 
 	float walkerHeight = 72.0f;
 	float shoeThickness = 0.75f;
-	std::string shoeType = "Male Boot";
+	Common::String shoeType = "Male Boot";
 
 	Animation *walkStartAnim = nullptr;
 	Animation *walkStartTurnRightAnim = nullptr;
@@ -151,36 +151,36 @@ struct CharacterConfig {
 	// *Default = use if no other applies
 	// *TimeBlockStr = use if at or after this timeblock
 	static const int kMaxClothesAnims = 3;
-	std::pair<std::string, Animation *> clothesAnims[kMaxClothesAnims];
+	Common::Pair<Common::String, Animation *> clothesAnims[kMaxClothesAnims];
 };
 
 class CharacterManager {
 public:
 	void Init();
 
-	CharacterConfig &GetCharacterConfig(const std::string &identifier);
+	CharacterConfig &GetCharacterConfig(const Common::String &identifier);
 
-	bool IsValidName(const std::string &name);
+	bool IsValidName(const Common::String &name);
 
 private:
 	// Set of valid nouns referring to characters.
 	// Used to verify sheep commands are valid.
-	std::set<std::string> mCharacterNouns;
+	Common::HashMap<Common::String, bool> mCharacterNouns;
 
 	// Face configs, keyed by the 3-letter "face" identifiers.
 	// Usually, the face identifier is equal to the character identifer (e.g. GAB/GAB, GRA/GRA).
 	// However, they can differ for character variants - e.g. MO2 (Mosely w/ Newspaper) uses face MOS.
-	std::string_map_ci<FaceConfig> mFaceConfigs;
+	string_map_ci<FaceConfig> mFaceConfigs;
 	FaceConfig mDefaultFaceConfig;
 
 	// Character configs, keyed by the 3-letter character identifier.
-	std::string_map_ci<CharacterConfig> mCharacterConfigs;
+	string_map_ci<CharacterConfig> mCharacterConfigs;
 
 	// A default character config, in case you request one that doesn't exist.
 	CharacterConfig mDefaultCharacterConfig;
 };
 
-extern CharacterManager gCharacterManager;
+extern CharacterManager *gCharacterManager;
 
 } // namespace GK3
 

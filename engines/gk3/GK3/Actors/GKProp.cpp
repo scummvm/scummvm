@@ -82,7 +82,8 @@ GKProp::GKProp(const SceneModel &modelDef) : GKProp(modelDef.model) {
 void GKProp::Init(const SceneData &sceneData) {
 	// We can set these right away becuase props don't really move around the scene (but I guess they could though?).
 	for (Material &material : mMeshRenderer->GetMaterials()) {
-		material.SetVector4("uLightPos", Vector4(sceneData.GetGlobalLightPosition(), 1.0f));
+		const Math::Vector3d &lightPos = sceneData.GetGlobalLightPosition();
+		material.SetVector4("uLightPos", Math::Vector4d(lightPos.x(), lightPos.y(), lightPos.z(), 1.0f));
 
 		// Only set ambient light color if not already set (due to fixed lighting color applied in constructor).
 		if (material.GetColor("uAmbientColor") == nullptr) {
@@ -104,7 +105,7 @@ void GKProp::StartFidget() {
 	mGasPlayer->Play(mFidgetGas);
 }
 
-void GKProp::StopFidget(std::function<void()> callback) {
+void GKProp::StopFidget(Function<void()> callback) {
 	mGasPlayer->Stop(callback);
 }
 
@@ -120,7 +121,7 @@ void GKProp::StartAnimation(VertexAnimParams &animParams) {
 	}
 
 	// Set anim stop callback.
-	animParams.stopCallback = std::bind(&GKProp::OnVertexAnimationStop, this);
+	animParams.stopCallback = [this]() { OnVertexAnimationStop(); };
 
 	// Start the animation.
 	// Note that this will sample the first frame of the animation, updating the model's positions/rotations.
@@ -149,7 +150,7 @@ void GKProp::StopAnimation(VertexAnimation *anim) {
 	mVertexAnimator->Stop(anim);
 }
 
-AABB GKProp::GetAABB() const {
+Math::AABB GKProp::GetAABB() const {
 	return mMeshRenderer->GetAABB();
 }
 

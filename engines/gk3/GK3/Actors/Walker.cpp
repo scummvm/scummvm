@@ -36,17 +36,17 @@
 #include "gk3/GK3/Actors/GKActor.h"
 #include "gk3/GK3/Heading.h"
 #include "gk3/Engine/Math/Interpolate.h"
-#include "LineSegment.h"
+#include "math/line3d.h"
 #include "gk3/Engine/Rendering/MeshRenderer.h"
-#include "Ray.h"
+#include "math/ray.h"
 #include "gk3/Engine/Rendering/Renderer.h"
 #include "gk3/Engine/Reports/ReportManager.h"
 #include "gk3/GK3/Scene/SceneManager.h"
 #include "gk3/Engine/Util/StringUtil.h"
-#include "Vector3.h"
+#include "math/vector3d.h"
 #include "gk3/GK3/Actors/WalkerBoundary.h"
-
-// #define DEBUG_WALKER
+#include "gk3/Engine/Math/MathUtil.h"
+#include "gk3/Engine/Primitives/PrimitiveUtil.h"
 
 namespace GK3 {
 
@@ -95,24 +95,24 @@ void Walker::SetWalkAnims(Animation *startAnim, Animation *loopAnim,
 	mWalkStartTurnRightAnim = startTurnRightAnim;
 }
 
-void Walker::WalkToBestEffort(const Vector3 &position, const Heading &heading, const std::function<void()> &finishCallback) {
+void Walker::WalkToBestEffort(const Math::Vector3d &position, const Heading &heading, const Function<void()> &finishCallback) {
 	// Since this is "best effort", it's OK to walk and not exactly get to the desired position.
 	// This version is used if a player requests a walk action, or if an action approach tells us to "walk near" some object.
 	WalkToInternal(position, heading, finishCallback, false, false);
 }
 
-void Walker::WalkToExact(const Vector3 &position, const Heading &heading, const std::function<void()> &finishCallback, bool allowFrustumPathSkip) {
+void Walker::WalkToExact(const Math::Vector3d &position, const Heading &heading, const Function<void()> &finishCallback, bool allowFrustumPathSkip) {
 	// This is "exact", which means it will always leave the walker at the exact position/heading specified.
 	// This version is used for specific ScenePositions, or when scripts demand a specific walk pos internally.
 	WalkToInternal(position, heading, finishCallback, false, true, allowFrustumPathSkip);
 }
 
-void Walker::WalkToGas(const Vector3 &position, const Heading &heading, const std::function<void()> &finishCallback) {
+void Walker::WalkToGas(const Math::Vector3d &position, const Heading &heading, const Function<void()> &finishCallback) {
 	// We're going to assume that if an autoscript tells us to walk somewhere, they want it to be the exact position/heading!
 	WalkToInternal(position, heading, finishCallback, true, true);
 }
 
-void Walker::WalkToSee(GKObject *target, const std::function<void()> &finishCallback) {
+void Walker::WalkToSee(GKObject *target, const Function<void()> &finishCallback) {
 	mWalkToSeeTarget = target;
 
 	// Be sure to save finish callback in this case - it usually happens in walk to.
@@ -123,7 +123,7 @@ void Walker::WalkToSee(GKObject *target, const std::function<void()> &finishCall
 
 	// Check whether thing is already in view.
 	// If so, we don't even need to walk (but may need to turn-to-face).
-	Vector3 facingDir;
+	Math::Vector3d facingDir;
 	if (IsWalkToSeeTargetInView(facingDir)) {
 		WalkOp currentWalkOp = GetCurrentWalkOp();
 
@@ -132,7 +132,7 @@ void Walker::WalkToSee(GKObject *target, const std::function<void()> &finishCall
 
 		// We don't need the item to be *exactly* in front of our face.
 		// We only need to turn if the item is fairly far from our current facing direction.
-		float dot = Vector3::Dot(mGKOwner->GetForward(), facingDir);
+		float dot = Math::Vector3d::dotProduct(mGKOwner->GetForward(), facingDir);
 		if (dot < 0.8f) {
 			mTurnToFaceDir = facingDir;
 			mWalkActions.push_back(WalkOp::TurnToFace);
@@ -144,7 +144,6 @@ void Walker::WalkToSee(GKObject *target, const std::function<void()> &finishCall
 			StopAllWalkAnimations();
 			mWalkActions.push_back(WalkOp::FollowPathEnd);
 		}
-		OutputWalkerPlan();
 
 		// OK, walk sequence has been created - let's start doing it!
 		if (currentWalkOp != GetCurrentWalkOp()) {
@@ -157,14 +156,14 @@ void Walker::WalkToSee(GKObject *target, const std::function<void()> &finishCall
 		// Later on, when the object comes into view, we'll replace this with the actual direction to turn.
 		//
 		// This walk doesn't have to get us to the exact destination - the goal is to just want near it so we can see it.
-		WalkToInternal(target->GetAABB().GetCenter(), Heading::FromDegrees(0.0f), finishCallback, false, false);
+		WalkToInternal(PrimitiveUtil::GetCenter(target->GetAABB()), Heading::FromDegrees(0.0f), finishCallback, false, false);
 	}
 }
 
-void Walker::WalkOutOfRegion(int regionIndex, const Vector3 &exitPosition, const Heading &exitHeading, const std::function<void()> &finishCallback) {
+void Walker::WalkOutOfRegion(int regionIndex, const Math::Vector3d &exitPosition, const Heading &exitHeading, const Function<void()> &finishCallback) {
 	// For now, we can only track one "exit region" request at a time. So clear other if set.
 	if (mExitRegionCallback != nullptr) {
-		std::function<void()> callback = mExitRegionCallback;
+		Function<void()> callback = mExitRegionCallback;
 		mExitRegionCallback = nullptr;
 		callback();
 	}
@@ -204,13 +203,13 @@ void Walker::SkipToEnd(bool alsoSkipWalkEndAnim) {
 	StopAllWalkAnimations();
 
 	// Sample walk start anim to ensure 3d model is in a sane default state, facing straight ahead.
-	gSceneManager.GetScene()->GetAnimator()->Sample(mWalkStartAnim, 0);
+	gSceneManager->GetScene()->GetAnimator()->Sample(mWalkStartAnim, 0);
 
 	// Warp actor to end of path.
 	if (!mPath.empty()) {
 		// Start with sane defaults for warp position/heading.
-		Vector3 warpPos = mPath.front();
-		Vector3 warpDir;
+		Math::Vector3d warpPos = mPath.front();
+		Math::Vector3d warpDir;
 		if (mWalkActions.front() == WalkOp::TurnToFace) {
 			warpDir = mTurnToFaceDir;
 		} else if (mPath.size() > 1) {
@@ -270,10 +269,10 @@ void Walker::StopWalk() {
 	StopAllWalkAnimations();
 }
 
-bool Walker::AtPosition(const Vector3 &position, float maxDistance) {
-	Vector3 myPosition = mGKOwner->GetPosition();
-	myPosition.y = position.y;
-	float distSq = (myPosition - position).GetLengthSq();
+bool Walker::AtPosition(const Math::Vector3d &position, float maxDistance) {
+	Math::Vector3d myPosition = mGKOwner->GetPosition();
+	myPosition.y() = position.y();
+	float distSq = (myPosition - position).getSquareMagnitude();
 	return distSq <= maxDistance * maxDistance;
 }
 
@@ -296,10 +295,10 @@ bool Walker::IsWalkAnimation(VertexAnimation *vertexAnim) const {
 void Walker::OnPersist(PersistState &ps) {
 	// The walk anims may change mid-scene sometimes, so we need to save these.
 	// For example, when Grace uses the GPS, her walk animations are changed during that time.
-	ps.Xfer(PERSIST_VAR(mWalkStartAnim));
-	ps.Xfer(PERSIST_VAR(mWalkLoopAnim));
-	ps.Xfer(PERSIST_VAR(mWalkStartTurnLeftAnim));
-	ps.Xfer(PERSIST_VAR(mWalkStartTurnRightAnim));
+	ps.Xfer(mWalkStartAnim);
+	ps.Xfer(mWalkLoopAnim);
+	ps.Xfer(mWalkStartTurnLeftAnim);
+	ps.Xfer(mWalkStartTurnRightAnim);
 }
 
 void Walker::OnEnable() {
@@ -321,13 +320,13 @@ void Walker::OnUpdate(float deltaTime) {
 	if (mPath.size() > 0 && Debug::GetFlag("ShowWalkerPaths")) {
 		// Draw a white line from the actor to the point they are walking to.
 		Debug::DrawLine(mGKOwner->GetPosition(), mPath.back(), Color32::White);
-		Debug::DrawLine(mPath.back(), mPath.back() + Vector3::UnitY * 10.0f, Color32::White);
+		Debug::DrawLine(mPath.back(), mPath.back() + MathUtil::Vector3UnitY() * 10.0f, Color32::White);
 
 		// Draw an orange line between path points, and a vertical line at each path point.
-		Vector3 prev = mPath.back();
+		Math::Vector3d prev = mPath.back();
 		for (int i = static_cast<int>(mPath.size()) - 2; i >= 0; i--) {
 			Debug::DrawLine(prev, mPath[i], Color32::Orange);
-			Debug::DrawLine(mPath[i], mPath[i] + Vector3::UnitY * 10.0f, Color32::Orange);
+			Debug::DrawLine(mPath[i], mPath[i] + MathUtil::Vector3UnitY() * 10.0f, Color32::Orange);
 			prev = mPath[i];
 		}
 	}
@@ -338,7 +337,7 @@ void Walker::OnUpdate(float deltaTime) {
 		// Kind of a HACK: if we're walking, and action manager is skipping, move to end of movement ASAP.
 		// Without this, walks during fast-forwards can get stuck and cause the game to freeze.
 		// TODO: *Probably* a better way to handle this, with a substantial refactor...
-		if (gActionManager.IsSkippingCurrentAction() && mAllowWalkSkip) {
+		if (gActionManager->IsSkippingCurrentAction() && mAllowWalkSkip) {
 			SkipToEnd(true);
 			return;
 		}
@@ -359,18 +358,18 @@ void Walker::OnUpdate(float deltaTime) {
 				}
 				NextAction();
 			} else {
-				Vector3 toNext = mPath.back() - GetOwner()->GetPosition();
-				toNext.y = 0.0f;
-				TurnToFace(deltaTime, toNext.Normalize(), GetWalkTurnSpeed(toNext));
+				Math::Vector3d toNext = mPath.back() - GetOwner()->GetPosition();
+				toNext.y() = 0.0f;
+				TurnToFace(deltaTime, MathUtil::Normalize(toNext), GetWalkTurnSpeed(toNext));
 			}
 		} else if (currentWalkOp == WalkOp::FollowPathStartTurnLeft || currentWalkOp == WalkOp::FollowPathStartTurnRight) {
 			if (!AdvancePath()) {
 				// HACK: Wait until the "turn" anim has the character put its foot down before starting to turn to the target.
 				// About 0.66s seems to look OK, but could probably be finessed a bit.
 				if (mCurrentWalkActionTimer > 0.66f) {
-					Vector3 toNext = mPath.back() - GetOwner()->GetPosition();
-					toNext.y = 0.0f;
-					TurnToFace(deltaTime, toNext.Normalize(), GetWalkTurnSpeed(toNext));
+					Math::Vector3d toNext = mPath.back() - GetOwner()->GetPosition();
+					toNext.y() = 0.0f;
+					TurnToFace(deltaTime, MathUtil::Normalize(toNext), GetWalkTurnSpeed(toNext));
 				}
 			}
 		} else if (currentWalkOp == WalkOp::FollowPath) {
@@ -378,9 +377,9 @@ void Walker::OnUpdate(float deltaTime) {
 				// If we get here and we have a "walk to see" target, it means we got to end of path without ever actully seeing the thing!
 				// So, force-set it to something reasonable!
 				if (mWalkToSeeTarget != nullptr) {
-					Vector3 dir = mWalkToSeeTarget->GetAABB().GetCenter() - mGKOwner->GetPosition();
-					dir.y = 0.0f;
-					mTurnToFaceDir = Vector3::Normalize(dir);
+					Math::Vector3d dir = PrimitiveUtil::GetCenter(mWalkToSeeTarget->GetAABB()) - mGKOwner->GetPosition();
+					dir.y() = 0.0f;
+					mTurnToFaceDir = MathUtil::Normalized(dir);
 				}
 
 				// Path is finished - move on to next step in sequence.
@@ -393,9 +392,9 @@ void Walker::OnUpdate(float deltaTime) {
 				}
 
 				// Still following path - turn to face next node in path.
-				Vector3 toNext = mPath.back() - GetOwner()->GetPosition();
-				toNext.y = 0.0f;
-				TurnToFace(deltaTime, toNext.Normalize(), GetWalkTurnSpeed(toNext));
+				Math::Vector3d toNext = mPath.back() - GetOwner()->GetPosition();
+				toNext.y() = 0.0f;
+				TurnToFace(deltaTime, MathUtil::Normalize(toNext), GetWalkTurnSpeed(toNext));
 			}
 		} else if (currentWalkOp == WalkOp::FollowPathEnd) {
 			// The walker is allowed to start any "turn to face" while playing the stop walking anim.
@@ -404,10 +403,6 @@ void Walker::OnUpdate(float deltaTime) {
 			}
 		} else if (currentWalkOp == WalkOp::TurnToFace) {
 			if (TurnToFace(deltaTime, mTurnToFaceDir, kTurnSpeed)) {
-#if defined(DEBUG_WALKER)
-				std::cout << "Finished turning towards " << mTurnToFaceDir << std::endl;
-#endif
-
 				// Done turning to face, do next action in sequence.
 				PopAndNextAction();
 			}
@@ -421,14 +416,14 @@ void Walker::OnUpdate(float deltaTime) {
 		} else if (mWalkerBoundary == nullptr || mWalkerBoundary->GetRegionIndex(GetOwner()->GetPosition()) != mExitRegionIndex) {
 			mExitRegionIndex = -1;
 
-			std::function<void()> callback = mExitRegionCallback;
+			Function<void()> callback = mExitRegionCallback;
 			mExitRegionCallback = nullptr;
 			callback();
 		}
 	}
 }
 
-void Walker::WalkToInternal(const Vector3 &position, const Heading &heading, const std::function<void()> &finishCallback, bool fromAutoscript, bool mustReachDestination, bool allowFrustumPathSkip) {
+void Walker::WalkToInternal(const Math::Vector3d &position, const Heading &heading, const Function<void()> &finishCallback, bool fromAutoscript, bool mustReachDestination, bool allowFrustumPathSkip) {
 	// Save if from autoscript.
 	mFromAutoscript = fromAutoscript;
 
@@ -444,11 +439,11 @@ void Walker::WalkToInternal(const Vector3 &position, const Heading &heading, con
 
 	// Make sure the passed in position is *actually* the position we will walk to.
 	// Sometimes the position given is under the floor or floating in the air - ground it.
-	Vector3 walkPosition = position;
-	walkPosition.y = gSceneManager.GetScene()->GetFloorY(position);
+	Math::Vector3d walkPosition = position;
+	walkPosition.y() = gSceneManager->GetScene()->GetFloorY(position);
 
 	// If action skipping, we don't need to find a path or do anything - just put the walker directly at the desired position/heading!
-	if (gActionManager.IsSkippingCurrentAction() && mAllowWalkSkip) {
+	if (gActionManager->IsSkippingCurrentAction() && mAllowWalkSkip) {
 		StopAllWalkAnimations();
 		mGKOwner->SetPosition(walkPosition);
 		if (heading.IsValid()) {
@@ -471,8 +466,8 @@ void Walker::WalkToInternal(const Vector3 &position, const Heading &heading, con
 		mPath.clear();
 
 		// Attempt to find a path between current position and walk position.
-		Vector3 startPos = GetOwner()->GetPosition();
-		Vector3 endPos = walkPosition;
+		Math::Vector3d startPos = GetOwner()->GetPosition();
+		Math::Vector3d endPos = walkPosition;
 
 		// If we have a walk-to-see target, apply a slight bias towards walking to be "in front" of the thing.
 		// This helps in scenarios where the character should be looking at a surface, such as a painting or panel in the Museum.
@@ -513,8 +508,8 @@ void Walker::WalkToInternal(const Vector3 &position, const Heading &heading, con
 		// Make sure all path nodes are at floor height for their x/z position in the world.
 		// It's somewhat inefficient to do this for every path node (especially if the path will be shortened later).
 		// But this is also the only way to ensure calculations for shortening path are accurate!
-		for (int i = 0; i < mPath.size(); ++i) {
-			mPath[i].y = gSceneManager.GetScene()->GetFloorY(mPath[i]);
+		for (int i = 0; i < static_cast<int>(mPath.size()); ++i) {
+			mPath[i].y() = gSceneManager->GetScene()->GetFloorY(mPath[i]);
 		}
 
 		// SHORTENING END PORTION OF PATH
@@ -527,7 +522,7 @@ void Walker::WalkToInternal(const Vector3 &position, const Heading &heading, con
 			if (mWalkToSeeTarget != nullptr) {
 				// Calculate node at which the walk-to-see comes into view.
 				// Worst case, this function returns 0, meaning "just walk all the way to the end."
-				Vector3 walkToSeePathPos;
+				Math::Vector3d walkToSeePathPos;
 				int pathIndex = FindPathNodeWhereWalkToSeeIsInView(walkToSeePathPos, mTurnToFaceDir);
 
 				// Stopping at the exact moment the target is seen can look unrealistic - like you barely see a sliver around the corner and you look at it.
@@ -542,7 +537,7 @@ void Walker::WalkToInternal(const Vector3 &position, const Heading &heading, con
 
 			// Check if the path should end early due to a path node being inside an active trigger region.
 			bool shortenedByTrigger = false;
-			Vector3 enterTriggerRegionPos;
+			Math::Vector3d enterTriggerRegionPos;
 			int insideTriggerRegionPathIndex = FindEarliestPathNodeInsideActiveTriggerRegion(enterTriggerRegionPos);
 			if (insideTriggerRegionPathIndex >= 0 && insideTriggerRegionPathIndex > endOfPathIndex) {
 				shortenedByTrigger = true;
@@ -571,11 +566,11 @@ void Walker::WalkToInternal(const Vector3 &position, const Heading &heading, con
 			mFinalPosition = mPath.front();
 
 			/*
-			Debug::DrawLine(mPath[0], mPath[0] + Vector3::UnitY * 100.0f, Color32::Orange, 10.0f);
+			Debug::DrawLine(mPath[0], mPath[0] + MathUtil::Vector3UnitY() * 100.0f, Color32::Orange, 10.0f);
 			for(int i = 1; i < mPath.size(); ++i)
 			{
 				Debug::DrawLine(mPath[i - 1], mPath[i], Color32::Red, 10.0f);
-				Debug::DrawLine(mPath[i], mPath[i] + Vector3::UnitY * 100.0f, Color32::Orange, 10.0f);
+				Debug::DrawLine(mPath[i], mPath[i] + MathUtil::Vector3UnitY() * 100.0f, Color32::Orange, 10.0f);
 			}
 			*/
 
@@ -592,14 +587,14 @@ void Walker::WalkToInternal(const Vector3 &position, const Heading &heading, con
 				WalkOp startOp = WalkOp::FollowPathStart;
 				bool hasTurnToStartAnims = mWalkStartTurnLeftAnim != nullptr && mWalkStartTurnRightAnim != nullptr;
 				if (hasTurnToStartAnims) {
-					Vector3 currToGoal = (mPath.front() - GetOwner()->GetPosition());
-					if (currToGoal.GetLengthSq() > 30.0f * 30.0f) {
-						Vector3 toGoal = currToGoal.Normalize();
-						if (Vector3::Dot(GetOwner()->GetForward(), toGoal) <= 0.0f) {
+					Math::Vector3d currToGoal = (mPath.front() - GetOwner()->GetPosition());
+					if (currToGoal.getSquareMagnitude() > 30.0f * 30.0f) {
+						Math::Vector3d toGoal = MathUtil::Normalize(currToGoal);
+						if (Math::Vector3d::dotProduct(GetOwner()->GetForward(), toGoal) <= 0.0f) {
 							// For initial direction to turn, let's use the goal node direction.
 							// Just thinking about the real world...you usually turn towards your goal, right?
-							Vector3 cross = Vector3::Cross(GetOwner()->GetForward(), toGoal);
-							if (cross.y > 0) {
+							Math::Vector3d cross = Math::Vector3d::crossProduct(GetOwner()->GetForward(), toGoal);
+							if (cross.y() > 0) {
 								startOp = WalkOp::FollowPathStartTurnRight;
 							} else {
 								startOp = WalkOp::FollowPathStartTurnLeft;
@@ -642,10 +637,8 @@ void Walker::WalkToInternal(const Vector3 &position, const Heading &heading, con
 		// Here, the old walk op was either "turn to face" or "none".
 		// In both cases, we don't really have to do anything. But we do want to play the next action.
 	}
-	OutputWalkerPlan();
 
 	// OK, walk sequence has been created - let's start doing it!
-	// std::cout << "Walk Sequence Begin" << std::endl;
 	if (doNextAction) {
 		NextAction();
 	}
@@ -656,10 +649,6 @@ void Walker::PopAndNextAction() {
 	if (mWalkActions.size() > 0) {
 		mPrevWalkOp = mWalkActions.back();
 		mWalkActions.pop_back();
-
-#if defined(DEBUG_WALKER)
-		std::cout << "Popped walk action." << std::endl;
-#endif
 	}
 
 	// Go to next action.
@@ -672,59 +661,41 @@ void Walker::NextAction() {
 	// Do next action in sequence, if any.
 	WalkOp currentWalkOp = GetCurrentWalkOp();
 	if (currentWalkOp == WalkOp::FollowPathStart) {
-#if defined(DEBUG_WALKER)
-		std::cout << "Follow Path Start" << std::endl;
-#endif
-
 		AnimParams animParams;
 		animParams.animation = mWalkStartAnim;
 		animParams.allowMove = true;
 		animParams.parent = mGKOwner->GetMeshRenderer()->GetOwner();
 		animParams.fromAutoScript = mFromAutoscript;
-		gSceneManager.GetScene()->GetAnimator()->Start(animParams, [this]() {
+		gSceneManager->GetScene()->GetAnimator()->Start(animParams, [this]() {
 			if (!mWalkActions.empty() && mWalkActions.back() <= WalkOp::FollowPathStartTurnRight) {
 				PopAndNextAction();
 			}
 		});
 	} else if (currentWalkOp == WalkOp::FollowPathStartTurnLeft) {
-#if defined(DEBUG_WALKER)
-		std::cout << "Follow Path Start (Turn Left)" << std::endl;
-#endif
-
 		AnimParams animParams;
 		animParams.animation = mWalkStartTurnLeftAnim;
 		animParams.allowMove = true;
 		animParams.parent = mGKOwner->GetMeshRenderer()->GetOwner();
 		animParams.fromAutoScript = mFromAutoscript;
-		gSceneManager.GetScene()->GetAnimator()->Start(animParams, [this]() {
+		gSceneManager->GetScene()->GetAnimator()->Start(animParams, [this]() {
 			if (!mWalkActions.empty() && mWalkActions.back() <= WalkOp::FollowPathStartTurnRight) {
 				PopAndNextAction();
 			}
 		});
 	} else if (currentWalkOp == WalkOp::FollowPathStartTurnRight) {
-#if defined(DEBUG_WALKER)
-		std::cout << "Follow Path Start (Turn Right)" << std::endl;
-#endif
-
 		AnimParams animParams;
 		animParams.animation = mWalkStartTurnRightAnim;
 		animParams.allowMove = true;
 		animParams.parent = mGKOwner->GetMeshRenderer()->GetOwner();
 		animParams.fromAutoScript = mFromAutoscript;
-		gSceneManager.GetScene()->GetAnimator()->Start(animParams, [this]() {
+		gSceneManager->GetScene()->GetAnimator()->Start(animParams, [this]() {
 			if (!mWalkActions.empty() && mWalkActions.back() <= WalkOp::FollowPathStartTurnRight) {
 				PopAndNextAction();
 			}
 		});
 	} else if (currentWalkOp == WalkOp::FollowPath) {
-#if defined(DEBUG_WALKER)
-		std::cout << "Follow Path" << std::endl;
-#endif
 		PlayWalkLoopAnim(true);
 	} else if (currentWalkOp == WalkOp::FollowPathEnd) {
-#if defined(DEBUG_WALKER)
-		std::cout << "Follow Path End" << std::endl;
-#endif
 		StopAllWalkAnimations();
 
 		// While testing the original game, I noticed that "walk end" anims don't seem to actually ever be used!
@@ -736,8 +707,8 @@ void Walker::NextAction() {
 		animParams.allowMove = true;
 		animParams.parent = mGKOwner->GetMeshRenderer()->GetOwner();
 		animParams.fromAutoScript = mFromAutoscript;
-		animParams.finishCallback = std::bind(&Walker::PopAndNextAction, this);
-		gSceneManager.GetScene()->GetAnimator()->Start(animParams);
+		animParams.finishCallback = [this]() { PopAndNextAction(); };
+		gSceneManager->GetScene()->GetAnimator()->Start(animParams);
 		*/
 
 		// If I had to guess, why "walk end" anims weren't used: it's too hard to 100% ensure the walker ends up at the correct final position!
@@ -748,14 +719,11 @@ void Walker::NextAction() {
 
 		// Sampling the walk start anim ensures that the walker is in a default pose, looking straight ahead, before any "turn to face" logic occurs.
 		// Without this, the "turn to face" logic might happen when the walker was in the middle of a long stride, and the turn behavior would look all wrong.
-		gSceneManager.GetScene()->GetAnimator()->Sample(mWalkStartAnim, 0);
+		gSceneManager->GetScene()->GetAnimator()->Sample(mWalkStartAnim, 0);
 
 		// No anim to play, so just move right on to the next walk action.
 		PopAndNextAction();
 	} else if (currentWalkOp == WalkOp::TurnToFace) {
-#if defined(DEBUG_WALKER)
-		std::cout << "Turn To Face " << mTurnToFaceDir << std::endl;
-#endif
 		// Handled in Update
 	} else // WalkOp::None
 	{
@@ -765,10 +733,6 @@ void Walker::NextAction() {
 }
 
 void Walker::OnWalkToFinished() {
-#if defined(DEBUG_WALKER)
-	std::cout << "Walk Sequence Done!" << std::endl;
-#endif
-
 	// No more path.
 	mPath.clear();
 
@@ -783,75 +747,75 @@ void Walker::OnWalkToFinished() {
 
 	// Call finished callback.
 	if (mFinishedPathCallback != nullptr) {
-		std::function<void()> callback = mFinishedPathCallback;
+		Function<void()> callback = mFinishedPathCallback;
 		mFinishedPathCallback = nullptr;
 		callback();
 	}
 }
 
-bool Walker::IsWalkToSeeTargetInView(Vector3 &outTurnToFaceDir) const {
+bool Walker::IsWalkToSeeTargetInView(Math::Vector3d &outTurnToFaceDir) const {
 	return IsWalkToSeeTargetInView(mGKOwner->GetHeadPosition(), outTurnToFaceDir);
 }
 
-bool Walker::IsWalkToSeeTargetInView(const Vector3 &headPosition, Vector3 &outTurnToFaceDir) const {
+bool Walker::IsWalkToSeeTargetInView(const Math::Vector3d &headPosition, Math::Vector3d &outTurnToFaceDir) const {
 	// Not in view if it doesn't exist!
 	if (mWalkToSeeTarget == nullptr) {
 		return false;
 	}
 
 	// Get the target's AABB.
-	AABB targetAABB = mWalkToSeeTarget->GetAABB();
-	Vector3 center = targetAABB.GetCenter();
+	Math::AABB targetAABB = mWalkToSeeTarget->GetAABB();
+	Math::Vector3d center = PrimitiveUtil::GetCenter(targetAABB);
 
 	// Before getting into the more complex raycasting, let's say that you can't see something if it's too far away.
 	// TODO: This needs to be tested thoroughly, but ~200 units seems to work pretty well?
-	if ((headPosition - center).GetLengthSq() > 200.0f * 200.0f) {
+	if ((headPosition - center).getSquareMagnitude() > 200.0f * 200.0f) {
 		return false;
 	}
 
 	// We need to see if the AABB is within the walker's view.
 	// To do this, we'll raycast from the walker's head to a few spots on the AABB and hope for the best.
 	// This isn't perfect, but trying to balance realistic behavior and performance.
-	Vector3 castPositions[] = {
-		Plane(Vector3::UnitY, targetAABB.GetMax()).GetClosestPoint(center),
-		Plane(Vector3::UnitX, targetAABB.GetMax()).GetClosestPoint(center),
-		Plane(Vector3::UnitZ, targetAABB.GetMax()).GetClosestPoint(center),
-		Plane(-Vector3::UnitY, targetAABB.GetMin()).GetClosestPoint(center),
-		Plane(-Vector3::UnitX, targetAABB.GetMin()).GetClosestPoint(center),
-		Plane(-Vector3::UnitZ, targetAABB.GetMin()).GetClosestPoint(center),
+	Math::Vector3d castPositions[] = {
+		PrimitiveUtil::GetClosestPoint(PrimitiveUtil::PlaneFromNormalAndPoint(MathUtil::Vector3UnitY(), targetAABB.getMax()), center),
+		PrimitiveUtil::GetClosestPoint(PrimitiveUtil::PlaneFromNormalAndPoint(MathUtil::Vector3UnitX(), targetAABB.getMax()), center),
+		PrimitiveUtil::GetClosestPoint(PrimitiveUtil::PlaneFromNormalAndPoint(MathUtil::Vector3UnitZ(), targetAABB.getMax()), center),
+		PrimitiveUtil::GetClosestPoint(PrimitiveUtil::PlaneFromNormalAndPoint(-MathUtil::Vector3UnitY(), targetAABB.getMin()), center),
+		PrimitiveUtil::GetClosestPoint(PrimitiveUtil::PlaneFromNormalAndPoint(-MathUtil::Vector3UnitX(), targetAABB.getMin()), center),
+		PrimitiveUtil::GetClosestPoint(PrimitiveUtil::PlaneFromNormalAndPoint(-MathUtil::Vector3UnitZ(), targetAABB.getMin()), center),
 		// targetAABB.GetMin(),
 		// targetAABB.GetMax(),
 	};
-	for (Vector3 &position : castPositions) {
+	for (Math::Vector3d &position : castPositions) {
 		// Calculate vector from our head to the AABB point.
-		Vector3 startToEnd = position - headPosition;
+		Math::Vector3d startToEnd = position - headPosition;
 		// Debug::DrawLine(headPosition, position, Color32::Red, 5.0f);
 
 		// The "t" value of that AABB point is actually just the length of this vector.
 		// We'll need that later, so grab it here.
-		float t = startToEnd.GetLength();
+		float t = startToEnd.getMagnitude();
 
 		// And then get a ray for the raycast.
-		Ray ray(headPosition, startToEnd.Normalize());
+		Math::Ray ray(headPosition, MathUtil::Normalize(startToEnd));
 
 		// Raycast into the scene and see what we hit, if anything.
 		GKObject *obj = static_cast<GKObject *>(mGKOwner);
-		SceneCastResult result = gSceneManager.GetScene()->Raycast(ray, false, &obj, 1);
+		SceneCastResult result = gSceneManager->GetScene()->Raycast(ray, false, &obj, 1);
 
 		// There are a few scenarios under which we consider the target to be "in view":
 		// 1) If the raycast actually hit an object with a matching name or noun.
 		// 2) If it hit something else, BUT our T value is closer. This indicates that the target's AABB was in view, even if the ray didn't hit it directly.
-		if (StringUtil::EqualsIgnoreCase(result.hitInfo.name, mWalkToSeeTarget->GetNoun()) ||
-			StringUtil::EqualsIgnoreCase(result.hitInfo.name, mWalkToSeeTarget->GetName()) ||
-			(result.hitObject != nullptr && StringUtil::EqualsIgnoreCase(result.hitObject->GetNoun(), mWalkToSeeTarget->GetNoun())) ||
+		if (result.hitInfo.name.equalsIgnoreCase(mWalkToSeeTarget->GetNoun()) ||
+			result.hitInfo.name.equalsIgnoreCase(mWalkToSeeTarget->GetName()) ||
+			(result.hitObject != nullptr && result.hitObject->GetNoun().equalsIgnoreCase(mWalkToSeeTarget->GetNoun())) ||
 			result.hitInfo.t >= t) {
 			// Regardless of what ray hit (min/center/max), we always want to look at the center.
 			// TODO: Or do we?
-			outTurnToFaceDir = (targetAABB.GetCenter() - headPosition);
-			outTurnToFaceDir.y = 0.0f;
+			outTurnToFaceDir = (PrimitiveUtil::GetCenter(targetAABB) - headPosition);
+			outTurnToFaceDir.y() = 0.0f;
 
 			// This absolutely must be normalized, or the turn to face behavior will be wrong.
-			outTurnToFaceDir.Normalize();
+			MathUtil::Normalize(outTurnToFaceDir);
 			return true;
 		}
 	}
@@ -860,7 +824,7 @@ bool Walker::IsWalkToSeeTargetInView(const Vector3 &headPosition, Vector3 &outTu
 	return false;
 }
 
-int Walker::FindPathNodeWhereWalkToSeeIsInView(Vector3 &outInViewPos, Vector3 &outTurnToFaceDir) {
+int Walker::FindPathNodeWhereWalkToSeeIsInView(Math::Vector3d &outInViewPos, Math::Vector3d &outTurnToFaceDir) {
 	// No path node where it's in view...if it doesn't exist.
 	// Also can't find any node if the path is empty.
 	if (mWalkToSeeTarget == nullptr || mPath.empty()) {
@@ -869,14 +833,14 @@ int Walker::FindPathNodeWhereWalkToSeeIsInView(Vector3 &outInViewPos, Vector3 &o
 
 	// Iterate from the start of the path to the end, trying to find a node where the walk-to-see target is in view.
 	int pathNodeIndex = -1;
-	Vector3 facingDir;
-	Vector3 seenPos;
+	Math::Vector3d facingDir;
+	Math::Vector3d seenPos;
 	for (int i = mPath.size() - 1; i > 0 && pathNodeIndex == -1; --i) {
 		// Make sure path node is at floor height.
-		// mPath[i].y = gSceneManager.GetScene()->GetFloorY(mPath[i]);
+		// mPath[i].y = gSceneManager->GetScene()->GetFloorY(mPath[i]);
 
 		// See if the walk to see target would be in view if the character's head was roughly at this position.
-		Vector3 headPosAtNode = mPath[i] + Vector3::UnitY * mCharConfig->walkerHeight;
+		Math::Vector3d headPosAtNode = mPath[i] + MathUtil::Vector3UnitY() * mCharConfig->walkerHeight;
 		if (IsWalkToSeeTargetInView(headPosAtNode, facingDir)) {
 			seenPos = mPath[i];
 			pathNodeIndex = i;
@@ -884,10 +848,10 @@ int Walker::FindPathNodeWhereWalkToSeeIsInView(Vector3 &outInViewPos, Vector3 &o
 		}
 
 		// For better fidelity, check not only this path node, but the path leading to the next path node.
-		LineSegment ls(mPath[i], mPath[i - 1]);
+		Math::Line3d ls(mPath[i], mPath[i - 1]);
 		for (float t = 0.25f; t < 1.0f; t += 0.25f) {
-			Vector3 pointAlongLine = ls.GetPoint(t);
-			headPosAtNode = ls.GetPoint(t) + Vector3::UnitY * mCharConfig->walkerHeight;
+			Math::Vector3d pointAlongLine = PrimitiveUtil::GetPoint(ls, t);
+			headPosAtNode = PrimitiveUtil::GetPoint(ls, t) + MathUtil::Vector3UnitY() * mCharConfig->walkerHeight;
 			if (IsWalkToSeeTargetInView(headPosAtNode, facingDir)) {
 				seenPos = pointAlongLine;
 				pathNodeIndex = i - 1; // consider it "seen" at the next node
@@ -899,7 +863,7 @@ int Walker::FindPathNodeWhereWalkToSeeIsInView(Vector3 &outInViewPos, Vector3 &o
 	// If we crawled the entire path and never saw the target, we need a fallback.
 	// Just act like we will see it at the last node on the path in this case.
 	if (pathNodeIndex == -1) {
-		facingDir = mWalkToSeeTarget->GetAABB().GetCenter() - mPath.front();
+		facingDir = PrimitiveUtil::GetCenter(mWalkToSeeTarget->GetAABB()) - mPath.front();
 		pathNodeIndex = 0;
 	}
 
@@ -908,7 +872,7 @@ int Walker::FindPathNodeWhereWalkToSeeIsInView(Vector3 &outInViewPos, Vector3 &o
 	return pathNodeIndex;
 }
 
-int Walker::FindEarliestPathNodeInsideActiveTriggerRegion(Vector3 &outEnterTriggerRegionPos) {
+int Walker::FindEarliestPathNodeInsideActiveTriggerRegion(Math::Vector3d &outEnterTriggerRegionPos) {
 	// If walking our calculated path would cause us to walk through an active scene region trigger, we should stop walking there.
 	// A good example of this is in the Lobby in Day 1, 10AM: if you want to the door, the path goes through Jean's trigger region.
 
@@ -916,16 +880,16 @@ int Walker::FindEarliestPathNodeInsideActiveTriggerRegion(Vector3 &outEnterTrigg
 	int earliestPathIndex = -1;
 
 	// This logic only applies to the Ego in the current scene when walking freely (not during an action).
-	if (mGKOwner == gSceneManager.GetScene()->GetEgo() && !gActionManager.IsNvcActionPlaying()) {
+	if (mGKOwner == gSceneManager->GetScene()->GetEgo() && !gActionManager->IsNvcActionPlaying()) {
 		// Iterate all triggers in the scene - this is often zero. Scenes rarely have trigger regions.
-		for (auto &trigger : gSceneManager.GetScene()->GetSceneData()->GetTriggers()) {
+		for (auto &trigger : gSceneManager->GetScene()->GetSceneData()->GetTriggers()) {
 			// If there's a valid action associated with this trigger, then walking through it WOULD trigger an action.
 			// In that case, we need to see if our path goes into that region.
-			if (gActionManager.GetAction(trigger->label, "WALK") != nullptr) {
+			if (gActionManager->GetAction(trigger->label, "WALK") != nullptr) {
 				// For each node on the path (from start to end), see if any node enters this trigger region.
 				// If so, that would trigger the region action, and we should stop walking there.
 				for (int i = mPath.size() - 1; i > 0; --i) {
-					Vector2 pathPos(mPath[i].x, mPath[i].z);
+					Math::Vector2d pathPos(mPath[i].x(), mPath[i].z());
 					if (trigger->rect.Contains(pathPos)) {
 						// Only record if node is earlier in the path (higher index) than anything discovered before.
 						if (i > earliestPathIndex) {
@@ -934,16 +898,16 @@ int Walker::FindEarliestPathNodeInsideActiveTriggerRegion(Vector3 &outEnterTrigg
 							// We could stop here, but let's finesse a bit more...
 							// In this case, it's better to walk to the exact point where we would enter the trigger, rather than the actual path node.
 							// So, figure out the exact point that our walk path will enter the trigger region.
-							if (i < mPath.size() - 1) {
+							if (i < static_cast<int>(mPath.size()) - 1) {
 								// Imagine a line segment between the first path node in the region, and the one right before it.
 								// This is a 2D test, so the path nodes are converted to 2D points.
-								Vector2 beforePathPos(mPath[i + 1].x, mPath[i + 1].z);
+								Math::Vector2d beforePathPos(mPath[i + 1].x(), mPath[i + 1].z());
 								float enterRectT;
 								float exitRectT;
 								if (Intersect::LineSegmentRect2D(trigger->rect, beforePathPos, pathPos, enterRectT, exitRectT)) {
 									// Carefully calculate the intersection point, converting from 2D back to 3D.
-									Vector2 enterRectPos = beforePathPos + (pathPos - beforePathPos) * enterRectT;
-									outEnterTriggerRegionPos = Vector3(enterRectPos.x, mPath[i].y, enterRectPos.y);
+									Math::Vector2d enterRectPos = beforePathPos + (pathPos - beforePathPos) * enterRectT;
+									outEnterTriggerRegionPos = Math::Vector3d(enterRectPos.getX(), mPath[i].y(), enterRectPos.getY());
 
 									// Debug::DrawLine(mPath[i], mPath[i + 1], Color32::Green, 30.0f);
 									// Debug::DrawLine(GetOwner()->GetPosition(), outEnterTriggerRegionPos, Color32::Red, 30.0f);
@@ -964,26 +928,24 @@ bool Walker::SkipPathNodesOutsideFrustum() {
 
 	// Skipping path nodes outside the view frustum is mainly meant for user-initiated walk actions.
 	// Don't do this for AI walkers (autoscript), action approach walks, or if this isn't ego.
-	if (mFromAutoscript || mGKOwner != gSceneManager.GetScene()->GetEgo() || mPath.empty() || !mAllowFrustumPathSkip) {
-		// printf("Early out skip path nodes - not ego, from autoscript, or path is empty.\n");
+	if (mFromAutoscript || mGKOwner != gSceneManager->GetScene()->GetEgo() || mPath.empty() || !mAllowFrustumPathSkip) {
 		return false;
 	}
-	// printf("Path size is %zu.\n", mPath.size());
 
 	// Get the camera view frustum.
-	Camera *camera = gRenderer.GetCamera();
+	Camera *camera = gRenderer->GetCamera();
 	Frustum frustum = camera->GetWorldSpaceViewFrustum();
 
 	// Find the first node on the path that is inside the view frustum.
 	int firstInFrustumIndex = -1;
 	for (int i = mPath.size() - 1; i >= 0; --i) {
 		// We must also test the head position - if we just tested the path position, you might have the the shoes just offscreen, but the entire body in the frame!
-		Vector3 headPos = mPath[i] + Vector3::UnitY * (mCharConfig->walkerHeight + mCharConfig->shoeThickness);
+		Math::Vector3d headPos = mPath[i] + MathUtil::Vector3UnitY() * (mCharConfig->walkerHeight + mCharConfig->shoeThickness);
 
 		// Furthermore, we must check all points between path and head pos (a line segment test).
 		// There are times when a walk pos may be close to the camera, and the floor position and head position are both off-camera.
 		// But the body still appears on the camera.
-		LineSegment ls(mPath[i], headPos);
+		Math::Line3d ls(mPath[i], headPos);
 		if (Intersect::TestFrustumLineSegment(frustum, ls)) {
 			firstInFrustumIndex = i;
 			break;
@@ -993,15 +955,13 @@ bool Walker::SkipPathNodesOutsideFrustum() {
 		// TODO: Could give better results?
 		// AABB aabb = mGKOwner->GetAABB();
 		// Vector3 extents = aabb.GetExtents();
-		// Vector3 center = mPath[i] + Vector3::UnitY * extents.y;
+		// Vector3 center = mPath[i] + MathUtil::Vector3UnitY() * extents.y;
 		// AABB pathAabb = AABB::FromCenterAndExtents(center, extents);
 		// check aabb intersects frustrum...
 	}
-	// printf("First path node in frustum is %d\n", firstInFrustumIndex);
 
 	// If the entire path is inside the frustum, we can't skip anything - early out.
-	if (firstInFrustumIndex == mPath.size() - 1) {
-		// printf("Early out skip path nodes - the first path node is in the frustum, so nothing can be skipped.\n");
+	if (firstInFrustumIndex == static_cast<int>(mPath.size()) - 1) {
 		return false;
 	}
 
@@ -1011,13 +971,12 @@ bool Walker::SkipPathNodesOutsideFrustum() {
 	int lastNeededNodeIndex = firstInFrustumIndex == -1 ? 0 : firstInFrustumIndex + 1;
 
 	// Remove all nodes that we don't need from the path.
-	Vector3 dirFromLastPoppedNode;
+	Math::Vector3d dirFromLastPoppedNode;
 	for (int i = mPath.size() - 1; i > lastNeededNodeIndex; --i) {
-		Vector3 currentPathPos = mPath.back();
-		Vector3 nextPathPos = mPath[mPath.size() - 2];
+		Math::Vector3d currentPathPos = mPath.back();
+		Math::Vector3d nextPathPos = mPath[mPath.size() - 2];
 		dirFromLastPoppedNode = nextPathPos - currentPathPos;
 
-		// printf("Removed path node %d\n", i);
 		mPath.pop_back();
 	}
 
@@ -1032,11 +991,11 @@ bool Walker::SkipPathNodesOutsideFrustum() {
 	}
 
 	// Log that we're skipping to the view.
-	std::string log1 = StringUtil::Format("%s SkipToView from Point(%.1f, %.1f)", mGKOwner->GetName().c_str(), mGKOwner->GetPosition().x, mGKOwner->GetPosition().z);
-	gReportManager.Log("Generic", log1);
+	Common::String log1 = Common::String::format("%s SkipToView from Point(%.1f, %.1f)", mGKOwner->GetName().c_str(), mGKOwner->GetPosition().x(), mGKOwner->GetPosition().z());
+	gReportManager->Log("Generic", log1);
 
-	std::string log2 = StringUtil::Format("%s SkipToView to Point(%.1f, %.1f) Heading(%.1f)", mGKOwner->GetName().c_str(), mPath.back().x, mPath.back().z, warpHeading.ToDegrees());
-	gReportManager.Log("Generic", log2);
+	Common::String log2 = Common::String::format("%s SkipToView to Point(%.1f, %.1f) Heading(%.1f)", mGKOwner->GetName().c_str(), mPath.back().x(), mPath.back().z(), warpHeading.ToDegrees());
+	gReportManager->Log("Generic", log2);
 
 	// Do the skip!
 	mGKOwner->SetPosition(mPath.back());
@@ -1052,7 +1011,7 @@ bool Walker::AdvancePath() {
 		// Particularly, don't ONLY check distance to last node!
 		// If we skipped a node (maybe overshot it), that's OK!
 		int atNode = -1;
-		for (int i = 0; i < mPath.size(); i++) {
+		for (int i = 0; i < static_cast<int>(mPath.size()); i++) {
 			float maxDist = i == 0 ? 2.0f : kAtNodeDist;
 			if (AtPosition(mPath[i], maxDist)) {
 				atNode = i;
@@ -1060,7 +1019,7 @@ bool Walker::AdvancePath() {
 			}
 		}
 		if (atNode > -1) {
-			while (mPath.size() > atNode) {
+			while (static_cast<int>(mPath.size()) > atNode) {
 				mPath.pop_back();
 			}
 		}
@@ -1070,35 +1029,35 @@ bool Walker::AdvancePath() {
 	return mPath.empty();
 }
 
-float Walker::GetWalkTurnSpeed(const Vector3 &toNext) {
+float Walker::GetWalkTurnSpeed(const Math::Vector3d &toNext) {
 	const float kFastestTurnSpeedDist = 30.0f;
 	const float kSlowestTurnSpeedDist = 100.0f;
 
 	// The farther away we are from the next node, the slower we can turn.
-	float distT = Math::Clamp((toNext.GetLength() - kFastestTurnSpeedDist) / (kSlowestTurnSpeedDist - kFastestTurnSpeedDist), 0.0f, 1.0f);
+	float distT = CLIP((toNext.getMagnitude() - kFastestTurnSpeedDist) / (kSlowestTurnSpeedDist - kFastestTurnSpeedDist), 0.0f, 1.0f);
 
 	// If we're facing the complete wrong way, turn faster than if you were already facing it.
-	float angleT = 1.0f - Math::Clamp(Math::Acos(Vector3::Dot(mGKOwner->GetForward(), Vector3::Normalize(toNext))) / Math::kPi, 0.0f, 1.0f);
+	float angleT = 1.0f - CLIP(MathUtil::Acos(Math::Vector3d::dotProduct(mGKOwner->GetForward(), MathUtil::Normalized(toNext))) / MathUtil::kPi, 0.0f, 1.0f);
 
 	// Use the minimum of the two.
-	float t = Math::Min(distT, angleT);
+	float t = MIN(distT, angleT);
 	return Interpolate::CubicOut(kWalkTurnSpeedMax, kWalkTurnSpeedMin, t);
 }
 
-bool Walker::TurnToFace(float deltaTime, const Vector3 &desiredDir, float turnSpeed) {
+bool Walker::TurnToFace(float deltaTime, const Math::Vector3d &desiredDir, float turnSpeed) {
 	bool doneTurning = false;
-	Vector3 currentDir = GetOwner()->GetForward();
+	Math::Vector3d currentDir = GetOwner()->GetForward();
 
 	// What angle do I need to rotate to face the desired direction?
-	float currToDesiredAngle = Math::Acos(Vector3::Dot(currentDir, desiredDir));
+	float currToDesiredAngle = MathUtil::Acos(Math::Vector3d::dotProduct(currentDir, desiredDir));
 	if (currToDesiredAngle > kAtHeadingRadians) {
 		// Which way do I rotate to get to facing direction I want?
 		// Can use y-axis of cross product to determine this.
-		Vector3 cross = Vector3::Cross(currentDir, desiredDir);
+		Math::Vector3d cross = Math::Vector3d::crossProduct(currentDir, desiredDir);
 
 		// If y-axis is zero, it means vectors are parallel (either exactly facing or exactly NOT facing).
 		// In that case, 1.0f default is fine. Otherwise, we want either 1.0f or -1.0f.
-		float rotateDirection = cross.y >= 0.0f ? 1.0f : -1.0f;
+		float rotateDirection = cross.y() >= 0.0f ? 1.0f : -1.0f;
 
 		// Determine how much we'll rotate this frame.
 		// If it's enough to where our angle will be less than the "at heading" rotation, just set heading exactly.
@@ -1140,7 +1099,7 @@ void Walker::PlayWalkLoopAnim(bool fromWalkStart) {
 	}
 
 	// Start the anim.
-	gSceneManager.GetScene()->GetAnimator()->Start(animParams, [this]() {
+	gSceneManager->GetScene()->GetAnimator()->Start(animParams, [this]() {
 		// Set flag so that we continue the walk anim during the next update loop.
 		// A flag-based system is needed (rather than just continuing right here) to avoid infinite loops with high delta time values!
 		mNeedContinueWalkAnim = true;
@@ -1148,43 +1107,10 @@ void Walker::PlayWalkLoopAnim(bool fromWalkStart) {
 }
 
 void Walker::StopAllWalkAnimations() {
-	gSceneManager.GetScene()->GetAnimator()->Stop(mWalkStartAnim, true);
-	gSceneManager.GetScene()->GetAnimator()->Stop(mWalkStartTurnLeftAnim, true);
-	gSceneManager.GetScene()->GetAnimator()->Stop(mWalkStartTurnRightAnim, true);
-	gSceneManager.GetScene()->GetAnimator()->Stop(mWalkLoopAnim, true);
-}
-
-void Walker::OutputWalkerPlan() {
-#if defined(DEBUG_WALKER)
-	printf("%s: Walker Plan Created:\n", mGKOwner->GetNoun().c_str());
-	for (int i = mWalkActions.size() - 1; i >= 0; --i) {
-		int num = mWalkActions.size() - i - 1;
-		switch (mWalkActions[i]) {
-		case WalkOp::None:
-			printf("\t%i: None\n", num);
-			break;
-		case WalkOp::FollowPathStart:
-			printf("\t%i: FollowPathStart\n", num);
-			break;
-		case WalkOp::FollowPathStartTurnLeft:
-			printf("\t%i: FollowPathStartTurnLeft\n", num);
-			break;
-		case WalkOp::FollowPathStartTurnRight:
-			printf("\t%i: FollowPathStartTurnRight\n", num);
-			break;
-		case WalkOp::FollowPath:
-			printf("\t%i: FollowPath\n", num);
-			break;
-		case WalkOp::FollowPathEnd:
-			printf("\t%i: FollowPathEnd\n", num);
-			break;
-		case WalkOp::TurnToFace:
-			printf("\t%i: TurnToFace ", num);
-			std::cout << mTurnToFaceDir << std::endl;
-			break;
-		}
-	}
-#endif
+	gSceneManager->GetScene()->GetAnimator()->Stop(mWalkStartAnim, true);
+	gSceneManager->GetScene()->GetAnimator()->Stop(mWalkStartTurnLeftAnim, true);
+	gSceneManager->GetScene()->GetAnimator()->Stop(mWalkStartTurnRightAnim, true);
+	gSceneManager->GetScene()->GetAnimator()->Stop(mWalkLoopAnim, true);
 }
 
 } // namespace GK3

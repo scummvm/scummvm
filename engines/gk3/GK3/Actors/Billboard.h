@@ -36,8 +36,7 @@
 #define GK3_GK3_ACTORS_BILLBOARD_H
 
 #include "gk3/Engine/ObjectModel/Component.h"
-
-#include "Vector3.h"
+#include "math/vector3d.h"
 
 namespace GK3 {
 
@@ -59,9 +58,9 @@ private:
 	// When first creating the billboard actor, this is the initial world position we calculate for the billboard visuals.
 	// Because the billboard visuals are not centered on the local space origin, rotating the billboard also changes it's position.
 	// So we need this so we can move the billboard visuals back to the initial position.
-	Vector3 mInitialPos;
+	Math::Vector3d mInitialPos;
 
-	Vector3 GetRotatePosition();
+	Math::Vector3d GetRotatePosition();
 };
 
 } // namespace GK3

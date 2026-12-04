@@ -30,7 +30,8 @@
 
 #include "gk3/GK3/GKObject.h"
 
-#include <functional>
+#include "gk3/Engine/Util/Function.h"
+#include "math/aabb.h"
 
 namespace GK3 {
 
@@ -56,13 +57,13 @@ public:
 
 	void StartFidget(GAS *gas);
 	void StartFidget();
-	void StopFidget(std::function<void()> callback = nullptr);
+	void StopFidget(Function<void()> callback = nullptr);
 
 	void StartAnimation(VertexAnimParams &animParams) override;
 	void SampleAnimation(VertexAnimParams &animParams, int frame) override;
 	void StopAnimation(VertexAnimation *anim = nullptr) override;
 	MeshRenderer *GetMeshRenderer() const override { return mMeshRenderer; }
-	AABB GetAABB() const override;
+	Math::AABB GetAABB() const override;
 
 private:
 	// The prop's mesh renderer.
