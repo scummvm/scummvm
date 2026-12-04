@@ -2073,13 +2073,18 @@ static int findCharacter(const char *name) {
 	return -1;
 }
 
-// The character named by an optional argument
+// The character named by an optional argument. An empty name also means the
+// one being played: Nancy19 scene 2622 passes "".
 static uint checkCharacter(lua_State *L, int index) {
 	if (lua_gettop(L) < index) {
 		return g_nancy->getPlayerCharacter();
 	}
 
 	const char *name = luaL_checkstring(L, index);
+	if (!*name) {
+		return g_nancy->getPlayerCharacter();
+	}
+
 	const int character = findCharacter(name);
 	if (character < 0) {
 		luaL_error(L, "Invalid player %s", name);
