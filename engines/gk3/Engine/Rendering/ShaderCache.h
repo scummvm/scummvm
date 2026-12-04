@@ -28,17 +28,17 @@
 #ifndef GK3_ENGINE_RENDERING_SHADERCACHE_H
 #define GK3_ENGINE_RENDERING_SHADERCACHE_H
 
-#include <string>
-#include <vector>
+#include "common/str.h"
+#include "common/array.h"
 
 namespace GK3 {
 
 class Shader;
 
 namespace ShaderCache {
-Shader *GetShader(const std::string &id);
-Shader *LoadShader(const std::string &idToUse, const std::string &vertexShaderFileNameNoExt, const std::string &fragmentShaderFileNameNoExt, const std::vector<std::string> &featureFlags);
-Shader *LoadShader(const std::string &idToUse, const std::string &shaderFileNameNoExt, const std::vector<std::string> &featureFlags);
+Shader *GetShader(const Common::String &id);
+Shader *LoadShader(const Common::String &idToUse, const Common::String &vertexShaderFileNameNoExt, const Common::String &fragmentShaderFileNameNoExt, const Common::Array<Common::String> &featureFlags);
+Shader *LoadShader(const Common::String &idToUse, const Common::String &shaderFileNameNoExt, const Common::Array<Common::String> &featureFlags);
 } // namespace ShaderCache
 
 } // namespace GK3

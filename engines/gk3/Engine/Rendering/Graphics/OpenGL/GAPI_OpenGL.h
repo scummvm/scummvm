@@ -27,8 +27,9 @@
 #define GK3_ENGINE_RENDERING_GRAPHICS_OPENGL_GAPI_OPENGL_H
 
 #include "gk3/Engine/Rendering/Graphics/GAPI.h"
-
-#include <SDL.h>
+#include "math/matrix4.h"
+#include "math/vector3d.h"
+#include "math/vector4d.h"
 
 namespace GK3 {
 
@@ -37,8 +38,7 @@ public:
 	bool Init() override;
 	void Shutdown() override;
 
-	void ImGuiNewFrame() override;
-	void ImGuiRenderDrawData() override;
+	void ResetStateCache() override;
 
 	void Clear(Color32 clearColor) override;
 	void Present() override;
@@ -88,19 +88,15 @@ public:
 
 	void SetShaderUniformInt(ShaderHandle handle, const char *name, int value) override;
 	void SetShaderUniformFloat(ShaderHandle handle, const char *name, float value) override;
-	void SetShaderUniformVector3(ShaderHandle handle, const char *name, const Vector3 &value) override;
-	void SetShaderUniformVector4(ShaderHandle handle, const char *name, const Vector4 &value) override;
-	void SetShaderUniformMatrix4(ShaderHandle handle, const char *name, const Matrix4 &mat) override;
+	void SetShaderUniformVector3(ShaderHandle handle, const char *name, const Math::Vector3d &value) override;
+	void SetShaderUniformVector4(ShaderHandle handle, const char *name, const Math::Vector4d &value) override;
+	void SetShaderUniformMatrix4(ShaderHandle handle, const char *name, const Math::Matrix4 &mat) override;
 	void SetShaderUniformColor(ShaderHandle handle, const char *name, const Color32 &color) override;
 
 	void Draw(Primitive primitive, BufferHandle vertexBuffer) override;
 	void Draw(Primitive primitive, BufferHandle vertexBuffer, uint32_t vertexOffset, uint32_t vertexCount) override;
 	void Draw(Primitive primitive, BufferHandle vertexBuffer, BufferHandle indexBuffer) override;
 	void Draw(Primitive primitive, BufferHandle vertexBuffer, BufferHandle indexBuffer, uint32_t indexOffset, uint32_t indexCount) override;
-
-private:
-	// Context handle for rendering in OpenGL.
-	void *mContext = nullptr;
 };
 
 } // namespace GK3

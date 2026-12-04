@@ -29,11 +29,14 @@
 #ifndef GK3_ENGINE_RENDERING_MATERIAL_H
 #define GK3_ENGINE_RENDERING_MATERIAL_H
 
-#include <map>
-#include <unordered_map>
+#include "common/hash-str.h"
+#include "common/hashmap.h"
+#include "common/stablemap.h"
+#include "common/str.h"
 
 #include "gk3/Engine/Rendering/Color32.h"
-#include "Matrix4.h"
+#include "math/matrix4.h"
+#include "math/vector4d.h"
 
 namespace GK3 {
 
@@ -43,26 +46,29 @@ class Texture;
 class Material {
 public:
 	static Shader *sDefaultShader;
-	static void SetViewMatrix(const Matrix4 &viewMatrix);
-	static void SetProjMatrix(const Matrix4 &projMatrix);
+
+	// Restores the static render state (default shader, current matrices, alpha test) to its start-up values.
+	static void ResetState();
+	static void SetViewMatrix(const Math::Matrix4 &viewMatrix);
+	static void SetProjMatrix(const Math::Matrix4 &projMatrix);
 	static void UseAlphaTest(bool use);
 
 	Material();
 	Material(Shader *shader);
 
-	void Activate(const Matrix4 &objectToWorldMatrix);
+	void Activate(const Math::Matrix4 &objectToWorldMatrix);
 
 	void SetShader(Shader *shader) { mShader = shader; }
 	Shader *GetShader() const { return mShader; }
 
-	void SetColor(const std::string &name, const Color32 &color);
-	const Color32 *GetColor(const std::string &name) const;
+	void SetColor(const Common::String &name, const Color32 &color);
+	const Color32 *GetColor(const Common::String &name) const;
 
-	void SetTexture(const std::string &name, Texture *texture);
-	Texture *GetTexture(const std::string &name) const;
+	void SetTexture(const Common::String &name, Texture *texture);
+	Texture *GetTexture(const Common::String &name) const;
 
-	void SetFloat(const std::string &name, float value);
-	void SetVector4(const std::string &name, const Vector4 &vector);
+	void SetFloat(const Common::String &name, float value);
+	void SetVector4(const Common::String &name, const Math::Vector4d &vector);
 
 	// Helpers for setting/getting frequently accessed shader uniforms.
 	void SetColor(const Color32 &color) { SetColor("uColor", color); }
@@ -74,8 +80,9 @@ public:
 	bool IsTranslucent() const { return mTranslucent; }
 
 private:
-	static Matrix4 sCurrentViewMatrix;
-	static Matrix4 sCurrentProjMatrix;
+	// Function-local statics, so no global constructor is needed.
+	static Math::Matrix4 &CurrentViewMatrix();
+	static Math::Matrix4 &CurrentProjMatrix();
 	static float sAlphaTestValue;
 
 	// Shader to use.
@@ -83,9 +90,9 @@ private:
 
 	// Material properties/attributes. Maps a uniform variable name to a value.
 	// These will be passed to the vertex/fragment shaders during rendering.
-	std::unordered_map<std::string, Color32> mColors;
-	std::unordered_map<std::string, Vector4> mVectors;
-	std::unordered_map<std::string, float> mFloats;
+	Common::HashMap<Common::String, Color32> mColors;
+	Common::HashMap<Common::String, Math::Vector4d> mVectors;
+	Common::HashMap<Common::String, float> mFloats;
 
 	// TODO/HACK: This is a map instead of an unordered map to fix a bug with blob shadows on Mac.
 	//  On Mac, the textures used for blob shadow get mixed up: uDiffuse goes to texture unit 1 and uLightmap goes to texture unit 0.
@@ -93,7 +100,7 @@ private:
 	//  This shouldn't really be a problem - it should still work - but it doesn't! Swapping the texture units causes a bunch of graphical glitches.
 	//  An easy HACK fix is to use a map instead, since uDiffuse just so happens to sort before uLightmap.
 	//  BUT...it would be good to get to the root of WHY swapping texture units breaks this...because it shouldn't!
-	std::map<std::string, Texture *> mTextures;
+	Common::StableMap<Common::String, Texture *> mTextures;
 
 	// If true, this material renders as translucent.
 	bool mTranslucent = false;
