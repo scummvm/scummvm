@@ -169,8 +169,6 @@ public:
 
 	const CometGameDescription *_gameDescription;
 
-	void syncSoundSettings() override;
-
 private:
 	bool detectGame();
 
