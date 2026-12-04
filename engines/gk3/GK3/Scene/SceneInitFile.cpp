@@ -29,6 +29,7 @@
 #include "gk3/Engine/Assets/AssetManager.h"
 #include "gk3/GK3/Animation/GAS.h"
 #include "gk3/Engine/IO/Ini/IniReader.h"
+#include "gk3/Engine/Math/MathUtil.h"
 #include "gk3/Engine/Rendering/Model.h"
 #include "gk3/GK3/Actions/NVC.h"
 #include "gk3/Engine/Rendering/Renderer.h"
@@ -48,12 +49,12 @@ Skybox *GeneralBlock::CreateSkybox() {
 	}
 
 	SkyboxTextures textures;
-	textures.named.left = gRenderer.LoadSceneTexture(skyboxLeftTextureName, AssetScope::Scene);
-	textures.named.right = gRenderer.LoadSceneTexture(skyboxRightTextureName, AssetScope::Scene);
-	textures.named.back = gRenderer.LoadSceneTexture(skyboxBackTextureName, AssetScope::Scene);
-	textures.named.front = gRenderer.LoadSceneTexture(skyboxFrontTextureName, AssetScope::Scene);
-	textures.named.bottom = gRenderer.LoadSceneTexture(skyboxDownTextureName, AssetScope::Scene);
-	textures.named.top = gRenderer.LoadSceneTexture(skyboxUpTextureName, AssetScope::Scene);
+	textures.named.left = gRenderer->LoadSceneTexture(skyboxLeftTextureName, AssetScope::Scene);
+	textures.named.right = gRenderer->LoadSceneTexture(skyboxRightTextureName, AssetScope::Scene);
+	textures.named.back = gRenderer->LoadSceneTexture(skyboxBackTextureName, AssetScope::Scene);
+	textures.named.front = gRenderer->LoadSceneTexture(skyboxFrontTextureName, AssetScope::Scene);
+	textures.named.bottom = gRenderer->LoadSceneTexture(skyboxDownTextureName, AssetScope::Scene);
+	textures.named.top = gRenderer->LoadSceneTexture(skyboxUpTextureName, AssetScope::Scene);
 
 	// GK3 does some non-standard stuff with the skybox textures.
 	SceneAsset::FixGK3SkyboxTextures(textures);
@@ -73,20 +74,20 @@ void GeneralBlock::TakeOverridesFrom(const GeneralBlock &other) {
 	if (!other.walkerBoundaryTextureName.empty()) {
 		walkerBoundaryTextureName = other.walkerBoundaryTextureName;
 	}
-	if (other.walkerBoundarySize != Vector2::Zero) {
+	if (!MathUtil::AreEqual(other.walkerBoundarySize, Math::Vector2d())) {
 		walkerBoundarySize = other.walkerBoundarySize;
 	}
-	if (other.walkerBoundaryOffset != Vector2::Zero) {
+	if (!MathUtil::AreEqual(other.walkerBoundaryOffset, Math::Vector2d())) {
 		walkerBoundaryOffset = other.walkerBoundaryOffset;
 	}
 
 	// Unlike others here, "overriding" camera bounds models is additive!
-	cameraBoundsModelNames.insert(cameraBoundsModelNames.end(), other.cameraBoundsModelNames.begin(), other.cameraBoundsModelNames.end());
+	cameraBoundsModelNames.push_back(other.cameraBoundsModelNames);
 
-	if (other.globalLightPosition != Vector3::Zero) {
+	if (!MathUtil::AreEqual(other.globalLightPosition, Math::Vector3d())) {
 		globalLightPosition = other.globalLightPosition;
 	}
-	if (other.globalLightAmbient != Vector3::Zero) {
+	if (!MathUtil::AreEqual(other.globalLightAmbient, Math::Vector3d())) {
 		globalLightAmbient = other.globalLightAmbient;
 	}
 
@@ -113,8 +114,32 @@ void GeneralBlock::TakeOverridesFrom(const GeneralBlock &other) {
 TYPEINFO_INIT(SceneInitFile, Asset, GENERATE_TYPE_ID) {
 }
 
+namespace {
+template<typename T>
+void DeleteConditions(Common::Array<ConditionalBlock<T>> &blocks) {
+	for (auto &block : blocks) {
+		delete block.condition;
+	}
+}
+} // namespace
+
 SceneInitFile::~SceneInitFile() {
-	// TODO: delete any block conditions - we own them after compiling!
+	// Block conditions are compiled scripts that aren't tracked by the asset system, so this asset owns them.
+	DeleteConditions(mActors);
+	DeleteConditions(mModels);
+	DeleteConditions(mPositions);
+	DeleteConditions(mInspectCameras);
+	DeleteConditions(mRoomCameras);
+	DeleteConditions(mCinematicCameras);
+	DeleteConditions(mDialogueCameras);
+	DeleteConditions(mRegions);
+	DeleteConditions(mTriggers);
+	DeleteConditions(mSoundtracks);
+	DeleteConditions(mConversations);
+	DeleteConditions(mActions);
+	for (auto &block : mGeneralBlocks) {
+		delete block.condition;
+	}
 }
 
 void SceneInitFile::Load(AssetData &data) {
@@ -139,7 +164,7 @@ const SceneActor *SceneInitFile::FindCurrentEgo() const {
 
 		// If we found an ego, just make sure the block condition passes. If so, we can use it.
 		if (egoInBlock != nullptr) {
-			if (gSheepManager.Evaluate(actorBlock.condition)) {
+			if (gSheepManager->Evaluate(actorBlock.condition)) {
 				bestPick = egoInBlock;
 			}
 		}
@@ -156,7 +181,7 @@ GeneralBlock SceneInitFile::FindCurrentGeneralBlock() const {
 	GeneralBlock block;
 	for (auto &gb : mGeneralBlocks) {
 		// Only use this block if the condition passes.
-		if (gSheepManager.Evaluate(gb.condition)) {
+		if (gSheepManager->Evaluate(gb.condition)) {
 			block.TakeOverridesFrom(gb);
 		}
 	}
@@ -165,10 +190,10 @@ GeneralBlock SceneInitFile::FindCurrentGeneralBlock() const {
 	return block;
 }
 
-const SceneActor *SceneInitFile::FindActor(const std::string &modelName) const {
+const SceneActor *SceneInitFile::FindActor(const Common::String &modelName) const {
 	for (auto &sceneActorBlock : mActors) {
 		for (auto &sceneActor : sceneActorBlock.items) {
-			if (StringUtil::EqualsIgnoreCase(sceneActor.model->GetNameNoExtension(), modelName)) {
+			if (sceneActor.model->GetNameNoExtension().equalsIgnoreCase(modelName)) {
 				return &sceneActor;
 			}
 		}
@@ -176,10 +201,10 @@ const SceneActor *SceneInitFile::FindActor(const std::string &modelName) const {
 	return nullptr;
 }
 
-const SceneModel *SceneInitFile::FindModel(const std::string &modelName) const {
+const SceneModel *SceneInitFile::FindModel(const Common::String &modelName) const {
 	for (auto &sceneModelBlock : mModels) {
 		for (auto &sceneModel : sceneModelBlock.items) {
-			if (StringUtil::EqualsIgnoreCase(sceneModel.name, modelName)) {
+			if (sceneModel.name.equalsIgnoreCase(modelName)) {
 				return &sceneModel;
 			}
 		}
@@ -192,7 +217,7 @@ void SceneInitFile::ParseFromData(uint8_t *data, uint32_t dataLength) {
 	parser.ReadAll();
 
 	// Read in general section.
-	std::vector<IniSection> generals = parser.GetSections("GENERAL");
+	Common::Array<IniSection> generals = parser.GetSections("GENERAL");
 	for (auto &section : generals) {
 		mGeneralBlocks.emplace_back();
 		GeneralBlock &general = mGeneralBlocks.back();
@@ -201,17 +226,17 @@ void SceneInitFile::ParseFromData(uint8_t *data, uint32_t dataLength) {
 		if (!section.condition.empty()) {
 			// Why is this called "Int Evaluation"? Not sure - but testing in GK3 seems to suggest it is...
 			general.conditionText = section.condition;
-			general.condition = gSheepManager.Compile("Int Evaluation", section.condition);
+			general.condition = gSheepManager->Compile("Int Evaluation", section.condition);
 		}
 
 		// Handle all key/value pairs in this block.
 		for (auto &line : section.lines) {
 			IniKeyValue &first = line.entries.front();
-			if (StringUtil::EqualsIgnoreCase(first.key, "scene")) {
+			if (first.key.equalsIgnoreCase("scene")) {
 				general.sceneAssetName = first.value;
-			} else if (StringUtil::EqualsIgnoreCase(first.key, "floor")) {
+			} else if (first.key.equalsIgnoreCase("floor")) {
 				general.floorModelName = first.value;
-			} else if (StringUtil::EqualsIgnoreCase(first.key, "boundary")) {
+			} else if (first.key.equalsIgnoreCase("boundary")) {
 				// First value is name of a texture defining walk bounds.
 				general.walkerBoundaryTextureName = first.value;
 
@@ -219,13 +244,13 @@ void SceneInitFile::ParseFromData(uint8_t *data, uint32_t dataLength) {
 				// This is used as a 2D overlay on the X/Z plane to determine walkable area.
 				for (size_t i = 1; i < line.entries.size(); ++i) {
 					IniKeyValue &keyValue = line.entries[i];
-					if (StringUtil::EqualsIgnoreCase(keyValue.key, "size")) {
+					if (keyValue.key.equalsIgnoreCase("size")) {
 						general.walkerBoundarySize = keyValue.GetValueAsVector2();
-					} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "offset")) {
+					} else if (keyValue.key.equalsIgnoreCase("offset")) {
 						general.walkerBoundaryOffset = keyValue.GetValueAsVector2();
 					}
 				}
-			} else if (StringUtil::EqualsIgnoreCase(first.key, "cameraBounds")) {
+			} else if (first.key.equalsIgnoreCase("cameraBounds")) {
 				// Add to bounds model names.
 				general.cameraBoundsModelNames.push_back(first.value);
 
@@ -234,34 +259,34 @@ void SceneInitFile::ParseFromData(uint8_t *data, uint32_t dataLength) {
 					IniKeyValue &keyValue = line.entries[1];
 
 					// TODO: Based on search of assets, this behavior seems never to be used (even though it is documented). So...get rid of it?
-					if (StringUtil::EqualsIgnoreCase(keyValue.key, "type")) {
-						general.cameraBoundsDynamic = (StringUtil::EqualsIgnoreCase(keyValue.value, "dynamic"));
+					if (keyValue.key.equalsIgnoreCase("type")) {
+						general.cameraBoundsDynamic = (keyValue.value.equalsIgnoreCase("dynamic"));
 					}
 				}
-			} else if (StringUtil::EqualsIgnoreCase(first.key, "globalLight")) {
+			} else if (first.key.equalsIgnoreCase("globalLight")) {
 				for (size_t i = 1; i < line.entries.size(); ++i) {
 					IniKeyValue &keyValue = line.entries[i];
-					if (StringUtil::EqualsIgnoreCase(keyValue.key, "pos")) {
+					if (keyValue.key.equalsIgnoreCase("pos")) {
 						general.globalLightPosition = keyValue.GetValueAsVector3();
-					} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "ambient")) {
+					} else if (keyValue.key.equalsIgnoreCase("ambient")) {
 						// TODO: I think ambient is probably meant to be a color, so we should save as Color32 I think?
 						general.globalLightAmbient = keyValue.GetValueAsVector3();
 					}
 				}
-			} else if (StringUtil::EqualsIgnoreCase(first.key, "skybox")) {
+			} else if (first.key.equalsIgnoreCase("skybox")) {
 				for (size_t i = 1; i < line.entries.size(); ++i) {
 					IniKeyValue &keyValue = line.entries[i];
-					if (StringUtil::EqualsIgnoreCase(keyValue.key, "left")) {
+					if (keyValue.key.equalsIgnoreCase("left")) {
 						general.skyboxLeftTextureName = keyValue.value;
-					} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "right")) {
+					} else if (keyValue.key.equalsIgnoreCase("right")) {
 						general.skyboxRightTextureName = keyValue.value;
-					} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "front")) {
+					} else if (keyValue.key.equalsIgnoreCase("front")) {
 						general.skyboxFrontTextureName = keyValue.value;
-					} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "back")) {
+					} else if (keyValue.key.equalsIgnoreCase("back")) {
 						general.skyboxBackTextureName = keyValue.value;
-					} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "up")) {
+					} else if (keyValue.key.equalsIgnoreCase("up")) {
 						general.skyboxUpTextureName = keyValue.value;
-					} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "down")) {
+					} else if (keyValue.key.equalsIgnoreCase("down")) {
 						general.skyboxDownTextureName = keyValue.value;
 					}
 				}
@@ -270,7 +295,7 @@ void SceneInitFile::ParseFromData(uint8_t *data, uint32_t dataLength) {
 	}
 
 	// Read in cameras.
-	std::vector<IniSection> inspectCameras = parser.GetSections("INSPECT_CAMERAS");
+	Common::Array<IniSection> inspectCameras = parser.GetSections("INSPECT_CAMERAS");
 	for (auto &section : inspectCameras) {
 		mInspectCameras.emplace_back();
 		ConditionalBlock<SceneCamera> &cameraBlock = mInspectCameras.back();
@@ -278,7 +303,7 @@ void SceneInitFile::ParseFromData(uint8_t *data, uint32_t dataLength) {
 		// Compile and save condition.
 		if (!section.condition.empty()) {
 			cameraBlock.conditionText = section.condition;
-			cameraBlock.condition = gSheepManager.Compile("Int Evaluation", section.condition);
+			cameraBlock.condition = gSheepManager->Compile("Int Evaluation", section.condition);
 		}
 
 		// Handle creation of each camera in this block.
@@ -287,23 +312,23 @@ void SceneInitFile::ParseFromData(uint8_t *data, uint32_t dataLength) {
 			SceneCamera &camera = cameraBlock.items.back();
 
 			for (auto &keyValue : line.entries) {
-				if (StringUtil::EqualsIgnoreCase(keyValue.key, "noun") || StringUtil::EqualsIgnoreCase(keyValue.key, "model")) {
+				if (keyValue.key.equalsIgnoreCase("noun") || keyValue.key.equalsIgnoreCase("model")) {
 					camera.label = keyValue.value;
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "pos")) {
+				} else if (keyValue.key.equalsIgnoreCase("pos")) {
 					camera.position = keyValue.GetValueAsVector3();
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "angle")) {
+				} else if (keyValue.key.equalsIgnoreCase("angle")) {
 					// Angle will be in degrees, but we want it in radians for internal use.
-					Vector2 angleDeg = keyValue.GetValueAsVector2();
-					camera.angle.x = Math::ToRadians(angleDeg.x);
-					camera.angle.y = Math::ToRadians(angleDeg.y);
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "fov")) {
+					Math::Vector2d angleDeg = keyValue.GetValueAsVector2();
+					camera.angle.setX(Math::deg2rad(angleDeg.getX()));
+					camera.angle.setY(Math::deg2rad(angleDeg.getY()));
+				} else if (keyValue.key.equalsIgnoreCase("fov")) {
 					camera.fov = keyValue.GetValueAsFloat();
 				}
 			}
 		}
 	}
 
-	std::vector<IniSection> roomCameras = parser.GetSections("ROOM_CAMERAS");
+	Common::Array<IniSection> roomCameras = parser.GetSections("ROOM_CAMERAS");
 	for (auto &section : roomCameras) {
 		mRoomCameras.emplace_back();
 		ConditionalBlock<RoomSceneCamera> &cameraBlock = mRoomCameras.back();
@@ -311,7 +336,7 @@ void SceneInitFile::ParseFromData(uint8_t *data, uint32_t dataLength) {
 		// Compile and save condition.
 		if (!section.condition.empty()) {
 			cameraBlock.conditionText = section.condition;
-			cameraBlock.condition = gSheepManager.Compile("Int Evaluation", section.condition);
+			cameraBlock.condition = gSheepManager->Compile("Int Evaluation", section.condition);
 		}
 
 		// Handle creation of each camera in this block.
@@ -326,16 +351,16 @@ void SceneInitFile::ParseFromData(uint8_t *data, uint32_t dataLength) {
 			// Followed by one or more optional attributes.
 			for (size_t i = 1; i < line.entries.size(); ++i) {
 				IniKeyValue &keyValue = line.entries[i];
-				if (StringUtil::EqualsIgnoreCase(keyValue.key, "pos")) {
+				if (keyValue.key.equalsIgnoreCase("pos")) {
 					camera.position = keyValue.GetValueAsVector3();
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "angle")) {
+				} else if (keyValue.key.equalsIgnoreCase("angle")) {
 					// Angle is in degrees, but we use radians internally.
-					Vector2 angleDeg = keyValue.GetValueAsVector2();
-					camera.angle.x = Math::ToRadians(angleDeg.x);
-					camera.angle.y = Math::ToRadians(angleDeg.y);
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "fov")) {
+					Math::Vector2d angleDeg = keyValue.GetValueAsVector2();
+					camera.angle.setX(Math::deg2rad(angleDeg.getX()));
+					camera.angle.setY(Math::deg2rad(angleDeg.getY()));
+				} else if (keyValue.key.equalsIgnoreCase("fov")) {
 					camera.fov = keyValue.GetValueAsFloat();
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "default")) {
+				} else if (keyValue.key.equalsIgnoreCase("default")) {
 					camera.isDefault = true;
 					// Save index for default room camera. Equals size, since about to add to list.
 					// mDefaultRoomCameraIndex = (int)mRoomCameras.size();
@@ -344,7 +369,7 @@ void SceneInitFile::ParseFromData(uint8_t *data, uint32_t dataLength) {
 		}
 	}
 
-	std::vector<IniSection> cinematicCameras = parser.GetSections("CINEMATIC_CAMERAS");
+	Common::Array<IniSection> cinematicCameras = parser.GetSections("CINEMATIC_CAMERAS");
 	for (auto &section : cinematicCameras) {
 		mCinematicCameras.emplace_back();
 		ConditionalBlock<SceneCamera> &cameraBlock = mCinematicCameras.back();
@@ -352,7 +377,7 @@ void SceneInitFile::ParseFromData(uint8_t *data, uint32_t dataLength) {
 		// Compile and save condition.
 		if (!section.condition.empty()) {
 			cameraBlock.conditionText = section.condition;
-			cameraBlock.condition = gSheepManager.Compile("Int Evaluation", section.condition);
+			cameraBlock.condition = gSheepManager->Compile("Int Evaluation", section.condition);
 		}
 
 		// Handle creation of each camera in this block.
@@ -367,21 +392,21 @@ void SceneInitFile::ParseFromData(uint8_t *data, uint32_t dataLength) {
 			// Followed by one or more optional attributes.
 			for (size_t i = 1; i < line.entries.size(); ++i) {
 				IniKeyValue &keyValue = line.entries[i];
-				if (StringUtil::EqualsIgnoreCase(keyValue.key, "pos")) {
+				if (keyValue.key.equalsIgnoreCase("pos")) {
 					camera.position = keyValue.GetValueAsVector3();
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "angle")) {
+				} else if (keyValue.key.equalsIgnoreCase("angle")) {
 					// Angle is in degrees, but we use radians internally.
-					Vector2 angleDeg = keyValue.GetValueAsVector2();
-					camera.angle.x = Math::ToRadians(angleDeg.x);
-					camera.angle.y = Math::ToRadians(angleDeg.y);
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "fov")) {
+					Math::Vector2d angleDeg = keyValue.GetValueAsVector2();
+					camera.angle.setX(Math::deg2rad(angleDeg.getX()));
+					camera.angle.setY(Math::deg2rad(angleDeg.getY()));
+				} else if (keyValue.key.equalsIgnoreCase("fov")) {
 					camera.fov = keyValue.GetValueAsFloat();
 				}
 			}
 		}
 	}
 
-	std::vector<IniSection> DialogueSceneCameras = parser.GetSections("DIALOGUE_CAMERAS");
+	Common::Array<IniSection> DialogueSceneCameras = parser.GetSections("DIALOGUE_CAMERAS");
 	for (auto &section : DialogueSceneCameras) {
 		mDialogueCameras.emplace_back();
 		ConditionalBlock<DialogueSceneCamera> &cameraBlock = mDialogueCameras.back();
@@ -389,7 +414,7 @@ void SceneInitFile::ParseFromData(uint8_t *data, uint32_t dataLength) {
 		// Compile and save condition.
 		if (!section.condition.empty()) {
 			cameraBlock.conditionText = section.condition;
-			cameraBlock.condition = gSheepManager.Compile("Int Evaluation", section.condition);
+			cameraBlock.condition = gSheepManager->Compile("Int Evaluation", section.condition);
 		}
 
 		// Create each camera in this block.
@@ -404,24 +429,24 @@ void SceneInitFile::ParseFromData(uint8_t *data, uint32_t dataLength) {
 			// Followed by one or more optional attributes.
 			for (size_t i = 1; i < line.entries.size(); ++i) {
 				IniKeyValue &keyValue = line.entries[i];
-				if (StringUtil::EqualsIgnoreCase(keyValue.key, "pos")) {
+				if (keyValue.key.equalsIgnoreCase("pos")) {
 					camera.position = keyValue.GetValueAsVector3();
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "angle")) {
+				} else if (keyValue.key.equalsIgnoreCase("angle")) {
 					// Angle is in degrees, but we use radians internally.
-					Vector2 angleDeg = keyValue.GetValueAsVector2();
-					camera.angle.x = Math::ToRadians(angleDeg.x);
-					camera.angle.y = Math::ToRadians(angleDeg.y);
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "fov")) {
+					Math::Vector2d angleDeg = keyValue.GetValueAsVector2();
+					camera.angle.setX(Math::deg2rad(angleDeg.getX()));
+					camera.angle.setY(Math::deg2rad(angleDeg.getY()));
+				} else if (keyValue.key.equalsIgnoreCase("fov")) {
 					camera.fov = keyValue.GetValueAsFloat();
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "dialogue")) {
+				} else if (keyValue.key.equalsIgnoreCase("dialogue")) {
 					camera.dialogueName = keyValue.value;
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "set")) {
+				} else if (keyValue.key.equalsIgnoreCase("set")) {
 					camera.setName = keyValue.value;
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "show")) {
+				} else if (keyValue.key.equalsIgnoreCase("show")) {
 					camera.showInToolbar = true;
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "initial")) {
+				} else if (keyValue.key.equalsIgnoreCase("initial")) {
 					camera.isInitial = true;
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "final")) {
+				} else if (keyValue.key.equalsIgnoreCase("final")) {
 					camera.isFinal = true;
 				}
 				// TODO: FOV?
@@ -430,7 +455,7 @@ void SceneInitFile::ParseFromData(uint8_t *data, uint32_t dataLength) {
 	}
 
 	// Read in positions.
-	std::vector<IniSection> positionSections = parser.GetSections("POSITIONS");
+	Common::Array<IniSection> positionSections = parser.GetSections("POSITIONS");
 	for (auto &section : positionSections) {
 		mPositions.emplace_back();
 		ConditionalBlock<ScenePosition> &positionBlock = mPositions.back();
@@ -438,7 +463,7 @@ void SceneInitFile::ParseFromData(uint8_t *data, uint32_t dataLength) {
 		// Compile and save condition.
 		if (!section.condition.empty()) {
 			positionBlock.conditionText = section.condition;
-			positionBlock.condition = gSheepManager.Compile("Int Evaluation", section.condition);
+			positionBlock.condition = gSheepManager->Compile("Int Evaluation", section.condition);
 		}
 
 		// Create each scene position.
@@ -453,11 +478,11 @@ void SceneInitFile::ParseFromData(uint8_t *data, uint32_t dataLength) {
 			// Followed by one or more optional attributes.
 			for (size_t i = 1; i < line.entries.size(); ++i) {
 				IniKeyValue &keyValue = line.entries[i];
-				if (StringUtil::EqualsIgnoreCase(keyValue.key, "pos")) {
+				if (keyValue.key.equalsIgnoreCase("pos")) {
 					position.position = keyValue.GetValueAsVector3();
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "heading")) {
+				} else if (keyValue.key.equalsIgnoreCase("heading")) {
 					position.heading = Heading::FromDegrees(keyValue.GetValueAsFloat());
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "camera")) {
+				} else if (keyValue.key.equalsIgnoreCase("camera")) {
 					position.cameraName = keyValue.value;
 				}
 			}
@@ -465,7 +490,7 @@ void SceneInitFile::ParseFromData(uint8_t *data, uint32_t dataLength) {
 	}
 
 	// Read in actors.
-	std::vector<IniSection> actorSections = parser.GetSections("ACTORS");
+	Common::Array<IniSection> actorSections = parser.GetSections("ACTORS");
 	for (auto &section : actorSections) {
 		mActors.emplace_back();
 		ConditionalBlock<SceneActor> &actorBlock = mActors.back();
@@ -473,7 +498,7 @@ void SceneInitFile::ParseFromData(uint8_t *data, uint32_t dataLength) {
 		// Compile and save condition.
 		if (!section.condition.empty()) {
 			actorBlock.conditionText = section.condition;
-			actorBlock.condition = gSheepManager.Compile("Int Evaluation", section.condition);
+			actorBlock.condition = gSheepManager->Compile("Int Evaluation", section.condition);
 		}
 
 		// Create each actor defined in the block.
@@ -482,24 +507,24 @@ void SceneInitFile::ParseFromData(uint8_t *data, uint32_t dataLength) {
 			SceneActor &actor = actorBlock.items.back();
 
 			for (auto &keyValue : line.entries) {
-				if (StringUtil::EqualsIgnoreCase(keyValue.key, "model")) {
-					actor.model = gAssetManager.LoadAsset<Model>(keyValue.value, GetScope());
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "noun")) {
+				if (keyValue.key.equalsIgnoreCase("model")) {
+					actor.model = gAssetManager->LoadAsset<Model>(keyValue.value, GetScope());
+				} else if (keyValue.key.equalsIgnoreCase("noun")) {
 					actor.noun = keyValue.value;
-					StringUtil::ToUpper(actor.noun);
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "pos")) {
+					actor.noun.toUppercase();
+				} else if (keyValue.key.equalsIgnoreCase("pos")) {
 					actor.positionName = keyValue.value;
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "idle")) {
-					actor.idleGas = gAssetManager.LoadAsset<GAS>(keyValue.value, GetScope());
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "talk")) {
-					actor.talkGas = gAssetManager.LoadAsset<GAS>(keyValue.value, GetScope());
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "listen")) {
-					actor.listenGas = gAssetManager.LoadAsset<GAS>(keyValue.value, GetScope());
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "initAnim")) {
-					actor.initAnim = gAssetManager.LoadAsset<Animation>(keyValue.value, GetScope());
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "hidden")) {
+				} else if (keyValue.key.equalsIgnoreCase("idle")) {
+					actor.idleGas = gAssetManager->LoadAsset<GAS>(keyValue.value, GetScope());
+				} else if (keyValue.key.equalsIgnoreCase("talk")) {
+					actor.talkGas = gAssetManager->LoadAsset<GAS>(keyValue.value, GetScope());
+				} else if (keyValue.key.equalsIgnoreCase("listen")) {
+					actor.listenGas = gAssetManager->LoadAsset<GAS>(keyValue.value, GetScope());
+				} else if (keyValue.key.equalsIgnoreCase("initAnim")) {
+					actor.initAnim = gAssetManager->LoadAsset<Animation>(keyValue.value, GetScope());
+				} else if (keyValue.key.equalsIgnoreCase("hidden")) {
 					actor.hidden = true;
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "ego")) {
+				} else if (keyValue.key.equalsIgnoreCase("ego")) {
 					actor.ego = true;
 				}
 			}
@@ -507,7 +532,7 @@ void SceneInitFile::ParseFromData(uint8_t *data, uint32_t dataLength) {
 	}
 
 	// Read in models.
-	std::vector<IniSection> modelSections = parser.GetSections("MODELS");
+	Common::Array<IniSection> modelSections = parser.GetSections("MODELS");
 	for (auto &section : modelSections) {
 		mModels.emplace_back();
 		ConditionalBlock<SceneModel> &modelBlock = mModels.back();
@@ -515,7 +540,7 @@ void SceneInitFile::ParseFromData(uint8_t *data, uint32_t dataLength) {
 		// Compile and save condition.
 		if (!section.condition.empty()) {
 			modelBlock.conditionText = section.condition;
-			modelBlock.condition = gSheepManager.Compile("Int Evaluation", section.condition);
+			modelBlock.condition = gSheepManager->Compile("Int Evaluation", section.condition);
 		}
 
 		// Create each model defined in block.
@@ -524,36 +549,36 @@ void SceneInitFile::ParseFromData(uint8_t *data, uint32_t dataLength) {
 			SceneModel &model = modelBlock.items.back();
 
 			for (auto &keyValue : line.entries) {
-				if (StringUtil::EqualsIgnoreCase(keyValue.key, "model")) {
+				if (keyValue.key.equalsIgnoreCase("model")) {
 					model.name = keyValue.value;
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "noun")) {
+				} else if (keyValue.key.equalsIgnoreCase("noun")) {
 					model.noun = keyValue.value;
-					StringUtil::ToUpper(model.noun);
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "type")) {
-					if (StringUtil::EqualsIgnoreCase(keyValue.value, "scene")) {
+					model.noun.toUppercase();
+				} else if (keyValue.key.equalsIgnoreCase("type")) {
+					if (keyValue.value.equalsIgnoreCase("scene")) {
 						model.type = SceneModel::Type::Scene;
-					} else if (StringUtil::EqualsIgnoreCase(keyValue.value, "prop")) {
+					} else if (keyValue.value.equalsIgnoreCase("prop")) {
 						model.type = SceneModel::Type::Prop;
-					} else if (StringUtil::EqualsIgnoreCase(keyValue.value, "hittest")) {
+					} else if (keyValue.value.equalsIgnoreCase("hittest")) {
 						model.type = SceneModel::Type::HitTest;
-					} else if (StringUtil::EqualsIgnoreCase(keyValue.value, "gasprop")) {
+					} else if (keyValue.value.equalsIgnoreCase("gasprop")) {
 						model.type = SceneModel::Type::GasProp;
 					}
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "verb")) {
+				} else if (keyValue.key.equalsIgnoreCase("verb")) {
 					model.verb = keyValue.value;
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "initanim")) {
-					model.initAnim = gAssetManager.LoadAsset<Animation>(keyValue.value, GetScope());
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "hidden")) {
+				} else if (keyValue.key.equalsIgnoreCase("initanim")) {
+					model.initAnim = gAssetManager->LoadAsset<Animation>(keyValue.value, GetScope());
+				} else if (keyValue.key.equalsIgnoreCase("hidden")) {
 					model.hidden = true;
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "gas")) {
-					model.gas = gAssetManager.LoadAsset<GAS>(keyValue.value, GetScope());
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "fullColor")) {
+				} else if (keyValue.key.equalsIgnoreCase("gas")) {
+					model.gas = gAssetManager->LoadAsset<GAS>(keyValue.value, GetScope());
+				} else if (keyValue.key.equalsIgnoreCase("fullColor")) {
 					// In this instance, the color is specified as a 3D vector. So, parse and convert to color.
-					Vector3 colorVec = keyValue.GetValueAsVector3();
-					model.fixedLightingColor = Color32(static_cast<int>(colorVec.x), static_cast<int>(colorVec.y), static_cast<int>(colorVec.z));
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "fullLighting")) {
+					Math::Vector3d colorVec = keyValue.GetValueAsVector3();
+					model.fixedLightingColor = Color32(static_cast<int>(colorVec.x()), static_cast<int>(colorVec.y()), static_cast<int>(colorVec.z()));
+				} else if (keyValue.key.equalsIgnoreCase("fullLighting")) {
 					model.fixedLightingColor = Color32::White;
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "ambientrange")) {
+				} else if (keyValue.key.equalsIgnoreCase("ambientrange")) {
 					// TODO: This might not be needed at all, as it seems to only be used in the software renderer in the original game?
 					// model.ambient = keyValue.GetValueAsFloat();
 				}
@@ -564,13 +589,13 @@ void SceneInitFile::ParseFromData(uint8_t *data, uint32_t dataLength) {
 			if (!model.name.empty() &&
 				(model.type == SceneModel::Type::Prop ||
 				 model.type == SceneModel::Type::GasProp)) {
-				model.model = gAssetManager.LoadAsset<Model>(model.name, GetScope());
+				model.model = gAssetManager->LoadAsset<Model>(model.name, GetScope());
 			}
 		}
 	}
 
 	// Read in regions and triggers.
-	std::vector<IniSection> regionSections = parser.GetSections("REGIONS");
+	Common::Array<IniSection> regionSections = parser.GetSections("REGIONS");
 	for (auto &section : regionSections) {
 		mRegions.emplace_back();
 		ConditionalBlock<SceneRegionOrTrigger> &regionBlock = mRegions.back();
@@ -578,7 +603,7 @@ void SceneInitFile::ParseFromData(uint8_t *data, uint32_t dataLength) {
 		// Compile and save condition.
 		if (!section.condition.empty()) {
 			regionBlock.conditionText = section.condition;
-			regionBlock.condition = gSheepManager.Compile("Int Evaluation", section.condition);
+			regionBlock.condition = gSheepManager->Compile("Int Evaluation", section.condition);
 		}
 
 		// Create each region.
@@ -593,14 +618,14 @@ void SceneInitFile::ParseFromData(uint8_t *data, uint32_t dataLength) {
 			// Followed by one or more optional attributes.
 			for (size_t i = 1; i < line.entries.size(); ++i) {
 				IniKeyValue &keyValue = line.entries[i];
-				if (StringUtil::EqualsIgnoreCase(keyValue.key, "rect")) {
+				if (keyValue.key.equalsIgnoreCase("rect")) {
 					region.rect = keyValue.GetValueAsRect();
 				}
 			}
 		}
 	}
 
-	std::vector<IniSection> triggerSections = parser.GetSections("TRIGGERS");
+	Common::Array<IniSection> triggerSections = parser.GetSections("TRIGGERS");
 	for (auto &section : triggerSections) {
 		mTriggers.emplace_back();
 		ConditionalBlock<SceneRegionOrTrigger> &triggerBlock = mTriggers.back();
@@ -608,7 +633,7 @@ void SceneInitFile::ParseFromData(uint8_t *data, uint32_t dataLength) {
 		// Compile and save condition.
 		if (!section.condition.empty()) {
 			triggerBlock.conditionText = section.condition;
-			triggerBlock.condition = gSheepManager.Compile("Int Evaluation", section.condition);
+			triggerBlock.condition = gSheepManager->Compile("Int Evaluation", section.condition);
 		}
 
 		// Create each trigger defined.
@@ -617,16 +642,16 @@ void SceneInitFile::ParseFromData(uint8_t *data, uint32_t dataLength) {
 			SceneRegionOrTrigger &region = triggerBlock.items.back();
 
 			for (auto &keyValue : line.entries) {
-				if (StringUtil::EqualsIgnoreCase(keyValue.key, "noun")) {
+				if (keyValue.key.equalsIgnoreCase("noun")) {
 					region.label = keyValue.value;
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "rect")) {
+				} else if (keyValue.key.equalsIgnoreCase("rect")) {
 					region.rect = keyValue.GetValueAsRect();
 				}
 			}
 		}
 	}
 
-	std::vector<IniSection> ambientSections = parser.GetSections("AMBIENT");
+	Common::Array<IniSection> ambientSections = parser.GetSections("AMBIENT");
 	for (auto &section : ambientSections) {
 		mSoundtracks.emplace_back();
 		ConditionalBlock<Soundtrack *> &soundtrackBlock = mSoundtracks.back();
@@ -634,19 +659,19 @@ void SceneInitFile::ParseFromData(uint8_t *data, uint32_t dataLength) {
 		// Compile and save condition.
 		if (!section.condition.empty()) {
 			soundtrackBlock.conditionText = section.condition;
-			soundtrackBlock.condition = gSheepManager.Compile("Int Evaluation", section.condition);
+			soundtrackBlock.condition = gSheepManager->Compile("Int Evaluation", section.condition);
 		}
 
 		// Add soundtracks.
 		for (auto &line : section.lines) {
-			Soundtrack *soundtrack = gAssetManager.LoadAsset<Soundtrack>(line.entries[0].key, GetScope());
+			Soundtrack *soundtrack = gAssetManager->LoadAsset<Soundtrack>(line.entries[0].key, GetScope());
 			if (soundtrack != nullptr) {
 				soundtrackBlock.items.push_back(soundtrack);
 			}
 		}
 	}
 
-	std::vector<IniSection> conversationSections = parser.GetSections("LISTENERS");
+	Common::Array<IniSection> conversationSections = parser.GetSections("LISTENERS");
 	for (auto &section : conversationSections) {
 		mConversations.emplace_back();
 		ConditionalBlock<SceneConversation> &conversationBlock = mConversations.back();
@@ -654,7 +679,7 @@ void SceneInitFile::ParseFromData(uint8_t *data, uint32_t dataLength) {
 		// Compile and save condition.
 		if (!section.condition.empty()) {
 			conversationBlock.conditionText = section.condition;
-			conversationBlock.condition = gSheepManager.Compile("Int Evaluation", section.condition);
+			conversationBlock.condition = gSheepManager->Compile("Int Evaluation", section.condition);
 		}
 
 		// Add conversation settings.
@@ -663,24 +688,24 @@ void SceneInitFile::ParseFromData(uint8_t *data, uint32_t dataLength) {
 			SceneConversation &convo = conversationBlock.items.back();
 
 			for (auto &keyValue : line.entries) {
-				if (StringUtil::EqualsIgnoreCase(keyValue.key, "dialogue")) {
+				if (keyValue.key.equalsIgnoreCase("dialogue")) {
 					convo.name = keyValue.value;
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "actor")) {
+				} else if (keyValue.key.equalsIgnoreCase("actor")) {
 					convo.actorName = keyValue.value;
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "talk")) {
-					convo.talkGas = gAssetManager.LoadAsset<GAS>(keyValue.value, GetScope());
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "listen")) {
-					convo.listenGas = gAssetManager.LoadAsset<GAS>(keyValue.value, GetScope());
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "enter")) {
-					convo.enterAnim = gAssetManager.LoadAsset<Animation>(keyValue.value, GetScope());
-				} else if (StringUtil::EqualsIgnoreCase(keyValue.key, "exit")) {
-					convo.exitAnim = gAssetManager.LoadAsset<Animation>(keyValue.value, GetScope());
+				} else if (keyValue.key.equalsIgnoreCase("talk")) {
+					convo.talkGas = gAssetManager->LoadAsset<GAS>(keyValue.value, GetScope());
+				} else if (keyValue.key.equalsIgnoreCase("listen")) {
+					convo.listenGas = gAssetManager->LoadAsset<GAS>(keyValue.value, GetScope());
+				} else if (keyValue.key.equalsIgnoreCase("enter")) {
+					convo.enterAnim = gAssetManager->LoadAsset<Animation>(keyValue.value, GetScope());
+				} else if (keyValue.key.equalsIgnoreCase("exit")) {
+					convo.exitAnim = gAssetManager->LoadAsset<Animation>(keyValue.value, GetScope());
 				}
 			}
 		}
 	}
 
-	std::vector<IniSection> actionSections = parser.GetSections("ACTIONS");
+	Common::Array<IniSection> actionSections = parser.GetSections("ACTIONS");
 	for (auto &section : actionSections) {
 		mActions.emplace_back();
 		ConditionalBlock<NVC *> &actionBlock = mActions.back();
@@ -688,11 +713,11 @@ void SceneInitFile::ParseFromData(uint8_t *data, uint32_t dataLength) {
 		// Compile and save condition.
 		if (!section.condition.empty()) {
 			actionBlock.conditionText = section.condition;
-			actionBlock.condition = gSheepManager.Compile("Int Evaluation", section.condition);
+			actionBlock.condition = gSheepManager->Compile("Int Evaluation", section.condition);
 		}
 
 		for (auto &line : section.lines) {
-			NVC *nvc = gAssetManager.LoadAsset<NVC>(line.entries[0].key, GetScope());
+			NVC *nvc = gAssetManager->LoadAsset<NVC>(line.entries[0].key, GetScope());
 			if (nvc != nullptr) {
 				actionBlock.items.push_back(nvc);
 			}

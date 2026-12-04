@@ -25,9 +25,6 @@
 
 #include "gk3/GK3/Scene/Scene.h"
 
-#include <iostream>
-#include <limits>
-
 #include "gk3/GK3/Actions/ActionBar.h"
 #include "gk3/GK3/Actions/ActionManager.h"
 #include "gk3/GK3/Animation/Animation.h"
@@ -51,7 +48,6 @@
 #include "gk3/Engine/Rendering/MeshRenderer.h"
 #include "gk3/Engine/Rendering/Model.h"
 #include "gk3/Engine/Persistence/PersistState.h"
-#include "Profiler.h"
 #include "gk3/Engine/Tools/RaycastTool.h"
 #include "gk3/Engine/Rendering/Renderer.h"
 #include "gk3/Engine/Reports/ReportManager.h"
@@ -63,18 +59,38 @@
 #include "gk3/Engine/Util/StringUtil.h"
 #include "gk3/GK3/Actors/Walker.h"
 #include "gk3/GK3/Actors/WalkerBoundary.h"
+#include "gk3/Engine/Math/MathUtil.h"
+#include "gk3/Engine/Primitives/PrimitiveUtil.h"
 
 namespace GK3 {
 
-std::string Scene::mEgoName;
+/*static*/ Common::String &Scene::EgoName() {
+	static Common::String egoName;
+	return egoName;
+}
+
+namespace {
+// A global animator that persists between scenes. It is an Actor component, so it is deleted with all other actors on engine shutdown (see Scene::ResetState).
+Animator *globalAnimator = nullptr;
+} // namespace
+
+/*static*/ void Scene::ResetState() {
+	EgoName().clear();
+	globalAnimator = nullptr;
+}
+
+/*static*/ void Scene::StopGlobalAnimationsWithScope(AssetScope scope) {
+	if (globalAnimator != nullptr) {
+		globalAnimator->StopAllWithScope(scope);
+	}
+}
 
 /*static*/ const char *Scene::GetEgoName() {
-	return mEgoName.c_str();
+	return EgoName().c_str();
 }
 
 /*static*/ Animator *Scene::GetGlobalAnimator() {
 	// Create and return a global animator that persists between scenes.
-	static Animator *globalAnimator = nullptr;
 	if (globalAnimator == nullptr) {
 		Actor *globalAnimatorActor = new Actor("Global Animator");
 		globalAnimatorActor->SetIsDestroyOnLoad(false);
@@ -85,7 +101,7 @@ std::string Scene::mEgoName;
 
 /*static*/ Animator *Scene::GetActiveAnimator() {
 	// Use the scene animator, if it's active.
-	Scene *scene = gSceneManager.GetScene();
+	Scene *scene = gSceneManager->GetScene();
 	if (scene != nullptr) {
 		Animator *sceneAnimator = scene->GetAnimator();
 		if (sceneAnimator != nullptr && sceneAnimator->IsActiveAndEnabled()) {
@@ -97,8 +113,8 @@ std::string Scene::mEgoName;
 	return GetGlobalAnimator();
 }
 
-Scene::Scene(const std::string &name) : mLocation(name),
-										mTimeblock(gGameProgress.GetTimeblock()) {
+Scene::Scene(const Common::String &name) : mLocation(name),
+										   mTimeblock(gGameProgress->GetTimeblock()) {
 	mLayer.SetScene(this);
 
 	// Create game camera.
@@ -109,13 +125,13 @@ Scene::Scene(const std::string &name) : mLocation(name),
 	mAnimator = animationActor->AddComponent<Animator>();
 
 	// Scene layer is now active!
-	gLayerManager.PushLayer(&mLayer);
+	gLayerManager->PushLayer(&mLayer);
 }
 
 Scene::~Scene() {
 	// Remove scene layer from stack (as well as all layers above it).
-	while (gLayerManager.IsLayerInStack(&mLayer)) {
-		gLayerManager.PopLayer();
+	while (gLayerManager->IsLayerInStack(&mLayer)) {
+		gLayerManager->PopLayer();
 	}
 
 	// Unload the scene if it wasn't done manually before deleting the scene.
@@ -125,8 +141,6 @@ Scene::~Scene() {
 }
 
 void Scene::Load() {
-	TIMER_SCOPED("Scene::Load");
-
 	// If this is true, we are calling load when scene is already loaded!
 	if (mSceneData != nullptr) {
 		// TODO: Ignore for now, but maybe we should Unload and then re-Load?
@@ -134,7 +148,7 @@ void Scene::Load() {
 	}
 
 	// Set location.
-	gLocationManager.SetLocation(mLocation);
+	gLocationManager->SetLocation(mLocation);
 
 	// Creating scene data loads SIFs, but does nothing else yet!
 	mSceneData = new SceneData(mLocation, mTimeblock.ToString());
@@ -143,7 +157,7 @@ void Scene::Load() {
 	// This is because the scene loading *itself* may check who ego is to do certain things!
 	mEgoSceneActor = mSceneData->DetermineWhoEgoWillBe();
 	if (mEgoSceneActor != nullptr) {
-		mEgoName = mEgoSceneActor->noun;
+		EgoName() = mEgoSceneActor->noun;
 	}
 
 	// Based on location, timeblock, and game progress, resolve what data we will load into the current scene.
@@ -152,7 +166,7 @@ void Scene::Load() {
 	mSceneData->ResolveSceneData();
 
 	// Create actors for the scene.
-	const std::vector<const SceneActor *> &sceneActorDatas = mSceneData->GetActors();
+	const Common::Array<const SceneActor *> &sceneActorDatas = mSceneData->GetActors();
 	for (auto &actorDef : sceneActorDatas) {
 		// NEVER spawn an ego who is not our current ego!
 		if (actorDef->ego && actorDef != mEgoSceneActor) {
@@ -164,14 +178,14 @@ void Scene::Load() {
 	// Iterate over scene model data and prep the scene.
 	// First, we want to hide any scene models that are set to "hidden".
 	// Second, we want to spawn any non-scene models.
-	const std::vector<const SceneModel *> &sceneModelDatas = mSceneData->GetModels();
+	const Common::Array<const SceneModel *> &sceneModelDatas = mSceneData->GetModels();
 	for (auto &modelDef : sceneModelDatas) {
 		CreateSceneModel(modelDef);
 	}
 
 	// Create actors to represent positions in the scene.
 	// This is just for debug purposes - no use in the final game.
-	const std::vector<const ScenePosition *> &scenePositions = mSceneData->GetScenePositions();
+	const Common::Array<const ScenePosition *> &scenePositions = mSceneData->GetScenePositions();
 	for (auto &scenePosition : scenePositions) {
 		Actor *actor = new Actor(scenePosition->label);
 		actor->SetPosition(scenePosition->position);
@@ -183,14 +197,14 @@ void Scene::Unload() {
 	// On scene unload (or maybe de-init?), stop all soundtracks that were defined in the scene data.
 	// A "force" flag is used here to indicate that any soundtrack that started on scene init should stop here, even if stop mode is "PlayToEnd".
 	// This is required in at least one spot (KITCHEN soundtrack) - not sure if that was intentional on the original developers' part.
-	const std::vector<Soundtrack *> &soundtracks = mSceneData->GetSoundtracks();
+	const Common::Array<Soundtrack *> &soundtracks = mSceneData->GetSoundtracks();
 	for (auto &soundtrack : soundtracks) {
 		mSoundtrackPlayer->Stop(soundtrack, true);
 	}
 
 	// Clear scene assets used in renderer.
-	gRenderer.SetBSP(nullptr);
-	gRenderer.SetSkybox(nullptr);
+	gRenderer->SetBSP(nullptr);
+	gRenderer->SetSkybox(nullptr);
 
 	// We're done with the scene data.
 	delete mSceneData;
@@ -206,10 +220,10 @@ void Scene::Init() {
 	mStatusOverlay = new StatusOverlay();
 
 	// Set BSP to be rendered.
-	gRenderer.SetBSP(mSceneData->GetBSP());
+	gRenderer->SetBSP(mSceneData->GetBSP());
 
 	// Figure out if we have a skybox, and set it to be rendered.
-	gRenderer.SetSkybox(mSceneData->GetSkybox());
+	gRenderer->SetSkybox(mSceneData->GetSkybox());
 
 	// Position the camera at the the default position and heading.
 	const SceneCamera *defaultRoomCamera = mSceneData->GetDefaultRoomCamera();
@@ -224,7 +238,7 @@ void Scene::Init() {
 
 	// If a camera bounds model exists for this scene, pass it along to the camera.
 	for (auto &modelName : mSceneData->GetCameraBoundsModelNames()) {
-		Model *model = gAssetManager.LoadAsset<Model>(modelName, AssetScope::Scene);
+		Model *model = gAssetManager->LoadAsset<Model>(modelName, AssetScope::Scene);
 		if (model != nullptr) {
 			mCamera->AddBounds(model);
 		}
@@ -244,7 +258,6 @@ void Scene::Init() {
 		// Run any init anims specified.
 		// These are usually needed to correctly position the model.
 		if ((modelDef->type == SceneModel::Type::Prop || modelDef->type == SceneModel::Type::GasProp) && modelDef->initAnim != nullptr) {
-			// printf("Applying init anim for %s\n", modelDef->name.c_str());
 			mAnimator->Sample(modelDef->initAnim, 0, modelDef->name);
 		}
 	}
@@ -264,10 +277,10 @@ void Scene::Enter() {
 	// Increment location counter after resolving scene data.
 	// Despite SIFs sometimes doing "zero-checks," other NVC and SHP scripts typically do "one-checks".
 	// E.g. run on "1st time enter" checks count == 1.
-	gLocationManager.IncLocationCount(mEgoName, mLocation, mTimeblock);
+	gLocationManager->IncLocationCount(EgoName(), mLocation, mTimeblock);
 
 	// Check for and run "scene enter" actions.
-	gActionManager.ExecuteAction("SCENE", "ENTER");
+	gActionManager->ExecuteAction("SCENE", "ENTER");
 
 	// This is a bit of a HACK, but we must update billboards after all has init'd, and scene enter functions have executed their first frames.
 	// This is in case the camera position moves, and the billboard is facing the wrong way for one frame.
@@ -299,15 +312,15 @@ void Scene::Update(float deltaTime) {
 	// Check whether Ego has tripped any triggers.
 	if (mEgo != nullptr && !mSceneData->GetTriggers().empty()) {
 		// Triggers consist of Rects on the X/Z plane. So, get Ego's X/Z pos.
-		Vector3 egoPos = mEgo->GetPosition();
-		Vector2 egoXZPos(egoPos.x, egoPos.z);
+		Math::Vector3d egoPos = mEgo->GetPosition();
+		Math::Vector2d egoXZPos(egoPos.x(), egoPos.z());
 
 		// See if ego is inside any trigger rect.
 		for (auto &trigger : mSceneData->GetTriggers()) {
 			// Debug::DrawRectXZ(trigger->rect, GetFloorY(egoPos) + 10.0f, Color32::Green);
-			if (trigger->rect.Contains(egoXZPos) && !gActionManager.IsActionPlaying()) {
+			if (trigger->rect.Contains(egoXZPos) && !gActionManager->IsActionPlaying()) {
 				// If so, treat the label as a noun (e.g. GET_CLOSE) with hardcoded "WALK" verb.
-				gActionManager.ExecuteAction(trigger->label, "WALK");
+				gActionManager->ExecuteAction(trigger->label, "WALK");
 			}
 		}
 	}
@@ -316,7 +329,7 @@ void Scene::Update(float deltaTime) {
 	GameTimers::Update(deltaTime);
 }
 
-bool Scene::InitEgoPosition(const std::string &positionName) {
+bool Scene::InitEgoPosition(const Common::String &positionName) {
 	if (mEgo == nullptr) {
 		return false;
 	}
@@ -333,7 +346,7 @@ bool Scene::InitEgoPosition(const std::string &positionName) {
 	// Should also set camera position/angle.
 	// Output a warning if specified position has no camera though.
 	if (position->cameraName.empty()) {
-		gReportManager.Log("Warning", "No camera information is supplied in position '" + positionName + "'.");
+		gReportManager->Log("Warning", "No camera information is supplied in position '" + positionName + "'.");
 		return true;
 	}
 
@@ -342,13 +355,13 @@ bool Scene::InitEgoPosition(const std::string &positionName) {
 	return true;
 }
 
-void Scene::SetCameraPosition(const std::string &cameraName) {
+void Scene::SetCameraPosition(const Common::String &cameraName) {
 	// Find camera or fail. Any *named* camera type is valid.
 	const SceneCamera *camera = mSceneData->GetAnyCameraWithName(cameraName);
 
 	// If couldn't find a camera with this name, error out!
 	if (camera == nullptr) {
-		gReportManager.Log("Error", "Error: '" + cameraName + "' is not a valid room camera.");
+		gReportManager->Log("Error", "Error: '" + cameraName + "' is not a valid room camera.");
 		return;
 	}
 
@@ -358,7 +371,7 @@ void Scene::SetCameraPosition(const std::string &cameraName) {
 	mCamera->GetCamera()->SetCameraFovDegrees(camera->fov);
 }
 
-void Scene::SetCameraPositionForConversation(const std::string &conversationName, bool isInitial) {
+void Scene::SetCameraPositionForConversation(const Common::String &conversationName, bool isInitial) {
 	// Get the dialogue camera associated with this conversation.
 	// If this is initial (e.g. entering the conversation), try to use an initial camera, but fall back on final camera if initial camera doesn't exist (matches original game).
 	const DialogueSceneCamera *camera = nullptr;
@@ -377,13 +390,13 @@ void Scene::SetCameraPositionForConversation(const std::string &conversationName
 	}
 }
 
-void Scene::GlideToCameraPosition(const std::string &cameraName, std::function<void()> finishCallback) {
+void Scene::GlideToCameraPosition(const Common::String &cameraName, Function<void()> finishCallback) {
 	// Find camera or fail. Any *named* camera type is valid.
 	const SceneCamera *camera = mSceneData->GetAnyCameraWithName(cameraName);
 
 	// If couldn't find a camera with this name, error out!
 	if (camera == nullptr) {
-		gReportManager.Log("Error", "Error: '" + cameraName + "' is not a valid room camera.");
+		gReportManager->Log("Error", "Error: '" + cameraName + "' is not a valid room camera.");
 		if (finishCallback != nullptr) {
 			finishCallback();
 		}
@@ -409,7 +422,7 @@ bool IsInIgnoreList(GKObject **ignoreList, int ignoreCount, GKObject *object) {
 }
 } // namespace
 
-SceneCastResult Scene::Raycast(const Ray &ray, bool interactiveOnly, GKObject **ignore, int ignoreCount) const {
+SceneCastResult Scene::Raycast(const Math::Ray &ray, bool interactiveOnly, GKObject **ignore, int ignoreCount) const {
 	// First, iterate all Props and Actors to find the closest one that was hit by the ray and meets our criteria (if any).
 	SceneCastResult result;
 	for (GKObject *object : mAllGKObjects) {
@@ -433,7 +446,6 @@ SceneCastResult Scene::Raycast(const Ray &ray, bool interactiveOnly, GKObject **
 			// We did hit the 3D model, but is it closer than anything else we've hit thus far?
 			if (hitInfo.t < result.hitInfo.t) {
 				// It is the closest thing we've hit so far! Update the hit info struct.
-				// printf("Raycast hit prop/actor %s, noun=%s t=%f\n", object->GetName().c_str(), object->GetNoun().c_str(), hitInfo.t);
 				result.hitInfo = hitInfo;
 
 				// BUT what if the closest thing we hit is non-interactive, and we only care about interactive things?
@@ -459,7 +471,6 @@ SceneCastResult Scene::Raycast(const Ray &ray, bool interactiveOnly, GKObject **
 	RaycastHit bspHitInfo;
 	if (GetBSP()->RaycastNearest(ray, bspHitInfo) && bspHitInfo.t < result.hitInfo.t) {
 		// If we get here, some BSP is DEFINITELY closer to the screen than anything the ray has hit before.
-		// printf("Raycast hit BSP %s, t=%f\n", bspHitInfo.name.c_str(), bspHitInfo.t);
 
 		// Unless we find a valid BSP object below, we can start off assuming there is no hit object.
 		// Even if there was a previously hit Prop/Actor, it must be obscured by BSP at this point.
@@ -469,9 +480,7 @@ SceneCastResult Scene::Raycast(const Ray &ray, bool interactiveOnly, GKObject **
 		// Try to identify a BSPActor that correlates to the BSP geometry that was hit (and also meets our other criteria).
 		for (BSPActor *object : mBSPActors) {
 			// Name matches means that this BSPActor corresponds to the BSP geometry that was hit!
-			if (StringUtil::EqualsIgnoreCase(object->GetName(), bspHitInfo.name)) {
-				// printf("Raycast hit BSPActor %s, t=%f\n", object->GetName().c_str(), bspHitInfo.t);
-
+			if (object->GetName().equalsIgnoreCase(bspHitInfo.name)) {
 				// Completely ignore anything in the ignore list. It doesn't exist to us.
 				if (IsInIgnoreList(ignore, ignoreCount, object)) {
 					break;
@@ -499,8 +508,7 @@ SceneCastResult Scene::Raycast(const Ray &ray, bool interactiveOnly, GKObject **
 				auto it = mSkyboxHitTests.find(paletteIndex);
 				if (it != mSkyboxHitTests.end()) {
 					// We hit something in the skybox, and there is a noun associated with it - consider that a hit.
-					result.hitObject = it->second;
-					// printf("Sky hittest %s\n", result.hitObject->GetNoun().c_str());
+					result.hitObject = it->_value;
 				}
 			}
 		}
@@ -516,7 +524,7 @@ SceneCastResult Scene::Raycast(const Ray &ray, bool interactiveOnly, GKObject **
 	return result;
 }
 
-SceneCastResult Scene::RaycastAABBs(const Ray &ray, GKObject **ignore, int ignoreCount) const {
+SceneCastResult Scene::RaycastAABBs(const Math::Ray &ray, GKObject **ignore, int ignoreCount) const {
 	SceneCastResult result;
 	for (GKObject *object : mAllGKObjects) {
 		// Ignore inactive objects.
@@ -554,14 +562,14 @@ SceneCastResult Scene::RaycastAABBs(const Ray &ray, GKObject **ignore, int ignor
 	return result;
 }
 
-void Scene::Interact(const Ray &ray, GKObject *interactHint) {
+void Scene::Interact(const Math::Ray &ray, GKObject *interactHint) {
 	// Ignore scene interaction while the action bar is showing.
-	if (gActionManager.IsActionBarShowing()) {
+	if (gActionManager->IsActionBarShowing()) {
 		return;
 	}
 
 	// Also ignore scene interaction when inventory is up.
-	if (gInventoryManager.IsInventoryShowing()) {
+	if (gInventoryManager->IsInventoryShowing()) {
 		return;
 	}
 
@@ -581,7 +589,7 @@ void Scene::Interact(const Ray &ray, GKObject *interactHint) {
 			RaycastHit hitInfo;
 			if (bsp->RaycastNearest(ray, hitInfo, true)) {
 				// Clicked on the floor - move ego to position.
-				if (StringUtil::EqualsIgnoreCase(hitInfo.name, mSceneData->GetFloorModelName())) {
+				if (hitInfo.name.equalsIgnoreCase(mSceneData->GetFloorModelName())) {
 					// 99% of the time, we want the normal walk behavior.
 					// In one scene (the final showdown with Montreaux) we need custom walk behavior of course.
 					if (mWalkOverrideCallback != nullptr) {
@@ -589,7 +597,7 @@ void Scene::Interact(const Ray &ray, GKObject *interactHint) {
 					} else {
 						// When the player clicks somewhere on the floor, we try to walk to that spot.
 						// However, we don't want to allow walking to unwalkable spots. So first find the nearest walkable spot on the walker boundary.
-						Vector3 walkPos = mSceneData->GetWalkerBoundary()->FindNearestWalkablePosition(ray.GetPoint(hitInfo.t));
+						Math::Vector3d walkPos = mSceneData->GetWalkerBoundary()->FindNearestWalkablePosition(PrimitiveUtil::GetPoint(ray, hitInfo.t));
 
 						// Attempt to walk to the clicked position.
 						// It's 99% likely that a path exists to the walk pos, and the walk will succeed.
@@ -608,7 +616,7 @@ void Scene::Interact(const Ray &ray, GKObject *interactHint) {
 	// We've got an object to interact with!
 	// See if it has a pre-defined verb with an associated action. If so, we will immediately execute that action (w/o showing action bar).
 	if (!interacted->GetVerb().empty()) {
-		const Action *action = gActionManager.GetAction(interacted->GetNoun(), interacted->GetVerb());
+		const Action *action = gActionManager->GetAction(interacted->GetNoun(), interacted->GetVerb());
 		if (action != nullptr) {
 			ExecuteAction(action);
 			return;
@@ -616,15 +624,15 @@ void Scene::Interact(const Ray &ray, GKObject *interactHint) {
 	}
 
 	// No pre-defined verb OR no action for that noun/verb combo - try to show action bar.
-	gActionManager.ShowActionBar(interacted->GetNoun(), true, std::bind(&Scene::ExecuteAction, this, std::placeholders::_1));
+	gActionManager->ShowActionBar(interacted->GetNoun(), true, [this](const Action *a) { ExecuteAction(a); });
 
 	// Add INSPECT/UNINSPECT if not present.
-	bool alreadyInspecting = StringUtil::EqualsIgnoreCase(interacted->GetNoun(), mCamera->GetInspectNoun());
-	ActionBar *actionBar = gActionManager.GetActionBar();
+	bool alreadyInspecting = interacted->GetNoun().equalsIgnoreCase(mCamera->GetInspectNoun());
+	ActionBar *actionBar = gActionManager->GetActionBar();
 	if (alreadyInspecting) {
 		if (!actionBar->HasVerb("INSPECT_UNDO")) {
 			actionBar->AddVerbToFront("INSPECT_UNDO", [interacted]() {
-				gActionManager.ExecuteCustomAction(interacted->GetNoun(), "INSPECT_UNDO", "ALL", "wait UnInspect()");
+				gActionManager->ExecuteCustomAction(interacted->GetNoun(), "INSPECT_UNDO", "ALL", "wait UnInspect()");
 			});
 			actionBar->SetVerbEnabled("INSPECT_UNDO", !mCamera->IsForcedCinematicMode());
 		}
@@ -635,7 +643,7 @@ void Scene::Interact(const Ray &ray, GKObject *interactHint) {
 	} else {
 		if (!actionBar->HasVerb("INSPECT")) {
 			actionBar->AddVerbToFront("INSPECT", [interacted]() {
-				gActionManager.ExecuteCustomAction(interacted->GetNoun(), "INSPECT", "ALL", "wait InspectObject()");
+				gActionManager->ExecuteCustomAction(interacted->GetNoun(), "INSPECT", "ALL", "wait InspectObject()");
 			});
 			actionBar->SetVerbEnabled("INSPECT", !mCamera->IsForcedCinematicMode());
 		}
@@ -647,8 +655,8 @@ void Scene::Interact(const Ray &ray, GKObject *interactHint) {
 
 void Scene::SkipCurrentAction() {
 	// If an action is playing, this should skip the action.
-	if (gActionManager.IsActionPlaying() && !gActionManager.IsSkippingCurrentAction()) {
-		gActionManager.SkipCurrentAction();
+	if (gActionManager->IsActionPlaying() && !gActionManager->IsSkippingCurrentAction()) {
+		gActionManager->SkipCurrentAction();
 		return;
 	}
 
@@ -662,89 +670,89 @@ void Scene::SkipCurrentAction() {
 	}
 }
 
-void Scene::SetEgo(const std::string &actorName) {
+void Scene::SetEgo(const Common::String &actorName) {
 	GKActor *actor = GetActorByNoun(actorName);
 	if (actor != nullptr) {
 		mEgo = actor;
 	}
 }
 
-GKObject *Scene::GetSceneObjectByModelName(const std::string &modelName) const {
+GKObject *Scene::GetSceneObjectByModelName(const Common::String &modelName) const {
 	for (auto &object : mAllGKObjects) {
-		if (StringUtil::EqualsIgnoreCase(object->GetName(), modelName)) {
+		if (object->GetName().equalsIgnoreCase(modelName)) {
 			return object;
 		}
 	}
 	return nullptr;
 }
 
-BSPActor *Scene::GetBSPActorByModelName(const std::string &modelName) const {
+BSPActor *Scene::GetBSPActorByModelName(const Common::String &modelName) const {
 	for (auto &bspActor : mBSPActors) {
-		if (StringUtil::EqualsIgnoreCase(bspActor->GetName(), modelName)) {
+		if (bspActor->GetName().equalsIgnoreCase(modelName)) {
 			return bspActor;
 		}
 	}
 	return nullptr;
 }
 
-BSPActor *Scene::GetHitTestByModelName(const std::string &modelName) const {
+BSPActor *Scene::GetHitTestByModelName(const Common::String &modelName) const {
 	for (auto &hitTest : mHitTests) {
-		if (StringUtil::EqualsIgnoreCase(hitTest->GetName(), modelName)) {
+		if (hitTest->GetName().equalsIgnoreCase(modelName)) {
 			return hitTest;
 		}
 	}
 	return nullptr;
 }
 
-GKProp *Scene::GetPropByModelName(const std::string &modelName) const {
+GKProp *Scene::GetPropByModelName(const Common::String &modelName) const {
 	for (auto &prop : mProps) {
-		if (StringUtil::EqualsIgnoreCase(prop->GetName(), modelName)) {
+		if (prop->GetName().equalsIgnoreCase(modelName)) {
 			return prop;
 		}
 	}
 	return nullptr;
 }
 
-GKObject *Scene::GetSceneObjectByNoun(const std::string &noun) const {
+GKObject *Scene::GetSceneObjectByNoun(const Common::String &noun) const {
 	for (auto &object : mAllGKObjects) {
-		if (StringUtil::EqualsIgnoreCase(object->GetNoun(), noun)) {
+		if (object->GetNoun().equalsIgnoreCase(noun)) {
 			return object;
 		}
 	}
 	return nullptr;
 }
 
-GKProp *Scene::GetPropByNoun(const std::string &noun) const {
+GKProp *Scene::GetPropByNoun(const Common::String &noun) const {
 	for (auto &prop : mProps) {
-		if (StringUtil::EqualsIgnoreCase(prop->GetNoun(), noun)) {
+		if (prop->GetNoun().equalsIgnoreCase(noun)) {
 			return prop;
 		}
 	}
 	return nullptr;
 }
 
-GKActor *Scene::GetActorByNoun(const std::string &noun) const {
+GKActor *Scene::GetActorByNoun(const Common::String &noun) const {
 	for (auto &actor : mActors) {
-		if (StringUtil::EqualsIgnoreCase(actor->GetNoun(), noun)) {
+		if (actor->GetNoun().equalsIgnoreCase(noun)) {
 			return actor;
 		}
 	}
-	gReportManager.Log("Error", "Error: Who the hell is '" + noun + "'?");
+	gReportManager->Log("Error", "Error: Who the hell is '" + noun + "'?");
 	return nullptr;
 }
 
-const ScenePosition *Scene::GetPosition(const std::string &positionName) const {
+const ScenePosition *Scene::GetPosition(const Common::String &positionName) const {
 	const ScenePosition *position = nullptr;
 	if (mSceneData != nullptr) {
 		position = mSceneData->GetScenePosition(positionName);
 	}
 	if (position == nullptr) {
-		gReportManager.Log("Error", "Error: '" + positionName + "' is not a valid position. Call DumpPositions() to see valid positions.");
+		gReportManager->Log("Error", "Error: '" + positionName + "' is not a valid position. Call DumpPositions() to see valid positions.");
 	}
 	return position;
 }
 
-float Scene::GetFloorY(const Vector3 &position) const {
+float Scene::GetFloorY(const Math::Vector3d &position) const {
 	if (GetBSP() == nullptr) {
 		return 0.0f;
 	}
@@ -755,15 +763,15 @@ float Scene::GetFloorY(const Vector3 &position) const {
 	return height;
 }
 
-bool Scene::GetFloorInfo(const Vector3 &position, float &outHeight, Texture *&outTexture) {
+bool Scene::GetFloorInfo(const Math::Vector3d &position, float &outHeight, Texture *&outTexture) {
 	return GetBSP()->GetFloorInfo(position, outHeight, outTexture);
 }
 
-void Scene::ApplyTextureToSceneModel(const std::string &modelName, Texture *texture) {
+void Scene::ApplyTextureToSceneModel(const Common::String &modelName, Texture *texture) {
 	GetBSP()->SetTexture(modelName, texture);
 }
 
-void Scene::SetSceneModelVisibility(const std::string &modelName, bool visible) {
+void Scene::SetSceneModelVisibility(const Common::String &modelName, bool visible) {
 	// If there's a BSPActor for this model, set visibility through that API.
 	BSPActor *bspActor = GetBSPActorByModelName(modelName);
 	if (bspActor != nullptr) {
@@ -781,15 +789,15 @@ void Scene::SetSceneModelVisibility(const std::string &modelName, bool visible) 
 	}
 }
 
-bool Scene::IsSceneModelVisible(const std::string &modelName) const {
+bool Scene::IsSceneModelVisible(const Common::String &modelName) const {
 	return GetBSP()->IsVisible(modelName);
 }
 
-bool Scene::DoesSceneModelExist(const std::string &modelName) const {
+bool Scene::DoesSceneModelExist(const Common::String &modelName) const {
 	return GetBSP()->Exists(modelName);
 }
 
-void Scene::SetFixedModelLighting(const std::string &modelName, const Color32 &color) {
+void Scene::SetFixedModelLighting(const Common::String &modelName, const Color32 &color) {
 	GKObject *object = GetSceneObjectByModelName(modelName);
 	if (object != nullptr) {
 		object->SetFixedLightingColor(color);
@@ -832,7 +840,7 @@ void Scene::SetPaused(bool paused) {
 	}
 }
 
-void Scene::InspectActiveObject(const std::function<void()> &finishCallback) {
+void Scene::InspectActiveObject(const Function<void()> &finishCallback) {
 	// We need an active object, for one.
 	if (mActiveObject == nullptr) {
 		if (finishCallback != nullptr) {
@@ -845,7 +853,7 @@ void Scene::InspectActiveObject(const std::function<void()> &finishCallback) {
 	InspectObject(mActiveObject->GetNoun(), finishCallback);
 }
 
-void Scene::InspectObject(const std::string &noun, const std::function<void()> &finishCallback) {
+void Scene::InspectObject(const Common::String &noun, const Function<void()> &finishCallback) {
 	// Try to get inspect camera for this noun.
 	const SceneCamera *inspectCamera = mSceneData->GetInspectCamera(noun);
 
@@ -866,11 +874,11 @@ void Scene::InspectObject(const std::string &noun, const std::function<void()> &
 	InspectObject(noun, inspectCamera, finishCallback);
 }
 
-void Scene::InspectObject(const std::string &noun, const std::string &cameraName, const std::function<void()> &finishCallback) {
+void Scene::InspectObject(const Common::String &noun, const Common::String &cameraName, const Function<void()> &finishCallback) {
 	InspectObject(noun, mSceneData->GetAnyCameraWithName(cameraName), finishCallback);
 }
 
-void Scene::InspectObject(const std::string &noun, const SceneCamera *camera, const std::function<void()> &finishCallback) {
+void Scene::InspectObject(const Common::String &noun, const SceneCamera *camera, const Function<void()> &finishCallback) {
 	// After all that, if we have an inspect camera, use it!
 	if (camera != nullptr) {
 		mCamera->Inspect(noun, camera->position, camera->angle, finishCallback);
@@ -889,8 +897,8 @@ void Scene::InspectObject(const std::string &noun, const SceneCamera *camera, co
 		}
 
 		// We need to figure out the best inspect camera position and camera angle for this object.
-		Vector3 inspectPosition;
-		Vector2 inspectAngle;
+		Math::Vector3d inspectPosition;
+		Math::Vector2d inspectAngle;
 
 		// For GKActors, the game tries to look at the character's face.
 		const float kInspectPositionDistance = 50.0f;
@@ -898,25 +906,25 @@ void Scene::InspectObject(const std::string &noun, const SceneCamera *camera, co
 			GKActor *actor = static_cast<GKActor *>(obj);
 
 			// Get position X units in front of their head.
-			Vector3 facing = actor->GetForward();
+			Math::Vector3d facing = actor->GetForward();
 			inspectPosition = actor->GetHeadPosition() + facing * kInspectPositionDistance;
 
 			// Set angle such that we're looking at the head.
-			inspectAngle.x = Heading::FromDirection(-facing).ToRadians();
+			inspectAngle.setX(Heading::FromDirection(-facing).ToRadians());
 		} else {
 			// Calculate the camera distance
-			AABB aabb = obj->GetAABB();
-			Vector3 aabbSize = aabb.GetSize();
-			float largestSize = Math::Max(aabbSize.z, Math::Max(aabbSize.x, aabbSize.y));
-			float distance = Math::Abs(largestSize / Math::Sin(mCamera->GetCamera()->GetCameraFovRadians()));
+			Math::AABB aabb = obj->GetAABB();
+			Math::Vector3d aabbSize = aabb.getSize();
+			float largestSize = MAX(aabbSize.z(), MAX(aabbSize.x(), aabbSize.y()));
+			float distance = ABS(largestSize / sinf(mCamera->GetCamera()->GetCameraFovRadians()));
 
 			// If the camera moved in a straight line from here to the object, find a point along that line to stop at.
-			Vector3 objToCameraDir = Vector3::Normalize(mCamera->GetPosition() - aabb.GetCenter());
-			inspectPosition = aabb.GetCenter() + objToCameraDir * distance;
+			Math::Vector3d objToCameraDir = MathUtil::Normalized(mCamera->GetPosition() - PrimitiveUtil::GetCenter(aabb));
+			inspectPosition = PrimitiveUtil::GetCenter(aabb) + objToCameraDir * distance;
 
 			// Set angle such that we're looking at the thing.
-			inspectAngle.x = Heading::FromDirection(-objToCameraDir).ToRadians();
-			inspectAngle.y = Math::Asin(objToCameraDir.y);
+			inspectAngle.setX(Heading::FromDirection(-objToCameraDir).ToRadians());
+			inspectAngle.setY(MathUtil::Asin(objToCameraDir.y()));
 		}
 
 		// Move the camera to that position/angle to inspect.
@@ -924,11 +932,11 @@ void Scene::InspectObject(const std::string &noun, const SceneCamera *camera, co
 	}
 }
 
-void Scene::UninspectObject(const std::function<void()> &finishCallback) {
+void Scene::UninspectObject(const Function<void()> &finishCallback) {
 	mCamera->Uninspect(finishCallback);
 }
 
-void Scene::OverrideSceneAsset(const std::string &sceneAssetName, const std::string &floorModelName) {
+void Scene::OverrideSceneAsset(const Common::String &sceneAssetName, const Common::String &floorModelName) {
 	// Save the override scene asset name.
 	mOverrideSceneName = sceneAssetName;
 
@@ -955,7 +963,7 @@ void Scene::OverrideSceneAsset(const std::string &sceneAssetName, const std::str
 		}
 
 		// Use this BSP to render instead.
-		gRenderer.SetBSP(mOverrideBSP);
+		gRenderer->SetBSP(mOverrideBSP);
 	}
 }
 
@@ -963,12 +971,12 @@ void Scene::ClearSceneAssetOverride() {
 	// Clear the overridden scene name and revert back to the original scene data's BSP.
 	mOverrideSceneName.clear();
 	mOverrideBSP = nullptr;
-	gRenderer.SetBSP(mSceneData->GetBSP());
+	gRenderer->SetBSP(mSceneData->GetBSP());
 }
 
 void Scene::OnPersist(PersistState &ps) {
 	// Scene data save/load was introduced in format version 4, so early out if this is older save data.
-	if (ps.GetFormatVersionNumber() < 4) {
+	if (ps.getVersion() < 4) {
 		return;
 	}
 
@@ -998,7 +1006,7 @@ void Scene::OnPersist(PersistState &ps) {
 	mSceneData->GetBSP()->OnPersist(ps);
 
 	// Save/load any override scene name.
-	ps.Xfer(PERSIST_VAR(mOverrideSceneName));
+	ps.Xfer(mOverrideSceneName);
 
 	// Need to save/load walker boundary to remember changes to walkable regions that may occur during a scene.
 	mSceneData->GetWalkerBoundary()->OnPersist(ps);
@@ -1010,56 +1018,63 @@ void Scene::OnPersist(PersistState &ps) {
 	// TODO: Should we restore Sidney state, if you save inside Sidney? YES!
 
 	// On rare occasions (Hexagram Puzzle), the scene Ego may change. So, we need to save this too.
-	std::string egoNoun = mEgo != nullptr ? mEgo->GetNoun() : "";
-	ps.Xfer(PERSIST_VAR(egoNoun));
-	if (ps.IsLoading()) {
+	Common::String egoNoun = mEgo != nullptr ? mEgo->GetNoun() : "";
+	ps.Xfer(egoNoun);
+	if (ps.isLoading()) {
 		mEgo = GetActorByNoun(egoNoun);
 	}
 
 	// SAVE/LOAD GKOBJECTS
 	// Get object count.
 	uint64_t objectCount = mAllGKObjects.size();
-	ps.Xfer(PERSIST_VAR(objectCount));
+	ps.Xfer(objectCount);
+	if (ps.isLoading() && !ps.CheckCount(objectCount)) {
+		return;
+	}
 
 	// Iterate each scene object, one by one.
 	for (uint64_t i = 0; i < objectCount; ++i) {
 		// If we're saving, just save this actor's data out - easy!
-		if (ps.IsSaving()) {
+		if (ps.isSaving()) {
 			// Save the object name.
-			std::string name = mAllGKObjects[i]->GetName();
-			ps.Xfer(PERSIST_VAR(name));
-			// printf("Save %i (%s)\n", static_cast<int>(i), name.c_str());
+			Common::String name = mAllGKObjects[i]->GetName();
+			ps.Xfer(name);
 
 			// Save the object type.
 			TypeId objType = mAllGKObjects[i]->GetTypeId();
-			ps.Xfer(PERSIST_VAR(objType));
+			ps.Xfer(objType);
 
 			// Before saving the object data, write out a placeholder int.
 			// We'll come back later and fill this in with the object size.
-			uint32_t objSizePos = ps.GetBinaryWriter()->GetPosition();
-			ps.GetBinaryWriter()->WriteUInt(0);
-			uint32_t objDataStartPos = ps.GetBinaryWriter()->GetPosition();
+			Common::SeekableWriteStream *writer = ps.GetWriteStream();
+			int64 objSizePos = writer->pos();
+			writer->writeUint32LE(0);
+			int64 objDataStartPos = writer->pos();
 
 			// Save the object.
 			mAllGKObjects[i]->OnPersist(ps);
 
 			// Go back and fill in the object size.
-			uint32_t objDataEndPos = ps.GetBinaryWriter()->GetPosition();
-			ps.GetBinaryWriter()->Seek(objSizePos);
-			ps.GetBinaryWriter()->WriteInt(objDataEndPos - objDataStartPos);
-			ps.GetBinaryWriter()->Seek(objDataEndPos);
+			int64 objDataEndPos = writer->pos();
+			writer->seek(objSizePos);
+			writer->writeSint32LE(static_cast<int32_t>(objDataEndPos - objDataStartPos));
+			writer->seek(objDataEndPos);
 		} else {
 			// Read the object name.
-			std::string name;
-			ps.Xfer(PERSIST_VAR(name));
-			// printf("Load %i (%s)\n", static_cast<int>(i), name.c_str());
+			Common::String name;
+			ps.Xfer(name);
 
 			// Read the object type.
 			TypeId objType = INVALID_TYPE_ID;
-			ps.Xfer(PERSIST_VAR(objType));
+			ps.Xfer(objType);
 
 			// Read the object size.
-			uint32_t objSize = ps.GetBinaryReader()->ReadUInt();
+			uint32_t objSize = ps.GetReadStream()->readUint32LE();
+			int64 objStart = ps.GetReadStream()->pos();
+			if (ps.HasFailed() || objSize > static_cast<uint64>(ps.GetReadStream()->size() - objStart)) {
+				ps.SetFailed();
+				return;
+			}
 
 			// If loading, we need to find the object with the specified name first.
 			GKObject *object = GetSceneObjectByModelName(name);
@@ -1068,7 +1083,6 @@ void Scene::OnPersist(PersistState &ps) {
 			// This can happen sometimes, if an object switches from a dynamic prop to static BSP based on scene load conditions.
 			if (object != nullptr && object->GetTypeId() != objType) {
 				LOG_WARNING("Type mismatch for object %s - skipping.", name.c_str());
-				ps.GetBinaryReader()->Skip(objSize);
 			} else if (object == nullptr) // can't find the object - can maybe recover
 			{
 				// It's possible that this object was not loaded due to the current game state. A good example:
@@ -1079,21 +1093,31 @@ void Scene::OnPersist(PersistState &ps) {
 				const SceneModel *sceneModel = mSceneData->FindSceneModelForLoad(name);
 				if (sceneModel != nullptr) {
 					GKObject *newObj = CreateSceneModel(sceneModel);
-					newObj->OnPersist(ps);
+					if (newObj != nullptr) {
+						newObj->OnPersist(ps);
+					} else {
+						LOG_WARNING("Object %s couldn't be spawned - skipping.", name.c_str());
+					}
 				} else {
 					const SceneActor *sceneActor = mSceneData->FindSceneActorForLoad(name);
 					if (sceneActor != nullptr) {
 						GKActor *newActor = CreateSceneActor(sceneActor);
-						newActor->OnPersist(ps);
+						if (newActor != nullptr) {
+							newActor->OnPersist(ps);
+						} else {
+							LOG_WARNING("Actor %s couldn't be spawned - skipping.", name.c_str());
+						}
 					} else {
 						LOG_WARNING("Object %s doesn't exist in the scene and can't be spawned - skipping.", name.c_str());
-						ps.GetBinaryReader()->Skip(objSize);
 					}
 				}
 			} else {
 				// Load the object's state.
 				object->OnPersist(ps);
 			}
+
+			// Whatever the object consumed, continue right after its saved data.
+			ps.GetReadStream()->seek(objStart + objSize);
 		}
 	}
 
@@ -1105,7 +1129,7 @@ void Scene::OnPersist(PersistState &ps) {
 
 	// If loading, do a final step to set any override scene.
 	// The overridden BSP inherits certain scene hittest object properties, so we want to do this AFTER all scene objects have been loaded.
-	if (ps.IsLoading()) {
+	if (ps.isLoading()) {
 		if (!mOverrideSceneName.empty()) {
 			OverrideSceneAsset(mOverrideSceneName);
 		}
@@ -1139,7 +1163,7 @@ GKObject *Scene::CreateSceneModel(const SceneModel *sceneModel) {
 	// "HitTest" type models should be hidden, but still interactive.
 	case SceneModel::Type::HitTest: {
 		// If this is a skybox hit test, it requires special processing.
-		if (StringUtil::StartsWithIgnoreCase(sceneModel->name, "skybox_")) {
+		if (sceneModel->name.hasPrefixIgnoreCase("skybox_")) {
 			GKObject *obj = new GKObject();
 			obj->SetNoun(sceneModel->noun);
 
@@ -1203,7 +1227,7 @@ GKActor *Scene::CreateSceneActor(const SceneActor *sceneActor) {
 
 	// Create DOR prop, if one exists for this actor.
 	// The DOR model assists with calculating an actor's facing direction, particularly while walking.
-	Model *walkerDorModel = gAssetManager.LoadAsset<Model>("DOR_" + actor->GetMeshRenderer()->GetModelName());
+	Model *walkerDorModel = gAssetManager->LoadAsset<Model>("DOR_" + actor->GetMeshRenderer()->GetModelName());
 	if (walkerDorModel != nullptr) {
 		GKProp *walkerDOR = new GKProp(walkerDorModel);
 		actor->SetModelFacingHelper(walkerDOR);
@@ -1245,15 +1269,15 @@ void Scene::ExecuteAction(const Action *action) {
 	}
 
 	// Log to "Actions" stream.
-	gReportManager.Log("Actions", "Playing NVC " + action->ToString());
+	gReportManager->Log("Actions", "Playing NVC " + action->ToString());
 
-	gActionManager.StartActionApproach();
+	gActionManager->StartActionApproach();
 
 	// Clear the pending approach before handing off to Sheep/NVC execution.
 	auto finishApproachAndExecute = [action]() {
-		gActionManager.FinishActionApproach();
-		if (!gActionManager.IsActionBarShowing()) {
-			gActionManager.ExecuteAction(action, nullptr, false);
+		gActionManager->FinishActionApproach();
+		if (!gActionManager->IsActionBarShowing()) {
+			gActionManager->ExecuteAction(action, nullptr, false);
 		}
 	};
 
@@ -1271,7 +1295,7 @@ void Scene::ExecuteAction(const Action *action) {
 	}
 	case Action::Approach::Anim: // Example use: R25 Open/Close Window, Open/Close Dresser, Open/Close Drawer
 	{
-		Animation *anim = gAssetManager.LoadAsset<Animation>(action->target, AssetScope::Scene);
+		Animation *anim = gAssetManager->LoadAsset<Animation>(action->target, AssetScope::Scene);
 		if (anim != nullptr) {
 			mEgo->WalkToAnimationStart(anim, finishApproachAndExecute);
 		} else {
@@ -1291,12 +1315,12 @@ void Scene::ExecuteAction(const Action *action) {
 		GKObject *obj = GetSceneObjectByModelName(action->target);
 		if (obj != nullptr) {
 			// Find nearest walkable pos to this object.
-			Vector3 objPos = obj->GetAABB().GetCenter();
-			Vector3 walkPos = mSceneData->GetWalkerBoundary()->FindNearestWalkablePosition(objPos);
+			Math::Vector3d objPos = PrimitiveUtil::GetCenter(obj->GetAABB());
+			Math::Vector3d walkPos = mSceneData->GetWalkerBoundary()->FindNearestWalkablePosition(objPos);
 
 			// We also want "turn to" behavior if already at the walk pos.
 			Heading walkHeading = Heading::None;
-			float distSq = (mEgo->GetPosition() - objPos).GetLengthSq();
+			float distSq = (mEgo->GetPosition() - objPos).getSquareMagnitude();
 			if (distSq < 60.0f * 60.0f) {
 				walkPos = mEgo->GetPosition();
 				walkHeading = Heading::FromDirection(objPos - mEgo->GetPosition());
@@ -1323,12 +1347,12 @@ void Scene::ExecuteAction(const Action *action) {
 	case Action::Approach::TurnToModel: // Example use: R25 Couch Sit, most B25
 	{
 		// Find position of the model.
-		Vector3 modelPosition;
+		Math::Vector3d modelPosition;
 		GKObject *obj = GetSceneObjectByModelName(action->target);
 		if (obj != nullptr) {
 			// The AABB center seems to give better results than just "GetPosition".
 			// This is because some models have their visuals displaced from the actual position (coffee cups in Dining Room for example).
-			modelPosition = obj->GetAABB().GetCenter();
+			modelPosition = PrimitiveUtil::GetCenter(obj->GetAABB());
 		} else {
 			// BSP that had a BSPActor generated will actually still use the above AABB code.
 			// Worst case though, if we have some target that only exists in BSP, get its position directly.
@@ -1337,7 +1361,7 @@ void Scene::ExecuteAction(const Action *action) {
 
 		// Get vector from Ego to model.
 		// Debug::DrawLine(mEgo->GetPosition(), modelPosition, Color32::Green, 60.0f);
-		Vector3 egoToModel = modelPosition - mEgo->GetPosition();
+		Math::Vector3d egoToModel = modelPosition - mEgo->GetPosition();
 
 		// Do a "turn to" heading.
 		Heading turnToHeading = Heading::FromDirection(egoToModel);
@@ -1365,7 +1389,7 @@ void Scene::ExecuteAction(const Action *action) {
 		break;
 	}
 	default: {
-		gReportManager.Log("Error", "Invalid approach " + std::to_string(static_cast<int>(action->approach)));
+		gReportManager->Log("Error", Common::String::format("Invalid approach %d", static_cast<int>(action->approach)));
 		finishApproachAndExecute();
 		break;
 	}

@@ -29,7 +29,7 @@
 #ifndef GK3_GK3_SCENE_SCENEGEOMETRYDATA_H
 #define GK3_GK3_SCENE_SCENEGEOMETRYDATA_H
 
-#include <string>
+#include "common/str.h"
 
 #include "gk3/GK3/Scene/SceneAsset.h"
 
@@ -42,7 +42,7 @@ class Skybox;
 
 class SceneGeometryData {
 public:
-	void Load(const std::string &sceneAssetName);
+	void Load(const Common::String &sceneAssetName);
 
 	BSP *GetBSP() const { return mBSP; }
 	Skybox *GetSkybox() const { return mSceneAsset != nullptr ? mSceneAsset->GetSkybox() : nullptr; }

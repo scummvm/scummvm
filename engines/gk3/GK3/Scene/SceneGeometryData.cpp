@@ -31,20 +31,20 @@
 
 namespace GK3 {
 
-void SceneGeometryData::Load(const std::string &sceneAssetName) {
+void SceneGeometryData::Load(const Common::String &sceneAssetName) {
 	// Load the desired scene asset - chosen based on settings block.
-	mSceneAsset = gAssetManager.LoadAsset<SceneAsset>(sceneAssetName, AssetScope::Scene);
+	mSceneAsset = gAssetManager->LoadAsset<SceneAsset>(sceneAssetName, AssetScope::Scene);
 
 	// Load the BSP data, which is specified by the scene model.
 	// If this is null, the game will still work...but there's no BSP geometry!
 	if (mSceneAsset != nullptr) {
-		mBSP = gAssetManager.LoadAsset<BSP>(mSceneAsset->GetBSPName(), AssetScope::Scene);
+		mBSP = gAssetManager->LoadAsset<BSP>(mSceneAsset->GetBSPName(), AssetScope::Scene);
 	} else {
-		mBSP = gAssetManager.LoadAsset<BSP>("DEFAULT.BSP");
+		mBSP = gAssetManager->LoadAsset<BSP>("DEFAULT.BSP");
 	}
 
 	// Load BSP lightmap data.
-	mBSPLightmap = gAssetManager.LoadAsset<BSPLightmap>(sceneAssetName, AssetScope::Scene);
+	mBSPLightmap = gAssetManager->LoadAsset<BSPLightmap>(sceneAssetName, AssetScope::Scene);
 
 	// Apply lightmap to BSP.
 	if (mBSP != nullptr && mBSPLightmap != nullptr) {

@@ -36,8 +36,8 @@
 #ifndef GK3_GK3_SCENE_SCENEFUNCTIONS_H
 #define GK3_GK3_SCENE_SCENEFUNCTIONS_H
 
-#include <functional>
-#include <string>
+#include "gk3/Engine/Util/Function.h"
+#include "common/str.h"
 
 #include "gk3/Engine/Util/StringUtil.h"
 
@@ -45,10 +45,10 @@ namespace GK3 {
 
 class SceneFunctions {
 public:
-	static void Execute(const std::string &functionName, const std::function<void()> &callback = nullptr);
+	static void Execute(const Common::String &functionName, const Function<void()> &callback = nullptr);
 
-private:
-	static std::string_map_ci<std::function<void(const std::function<void()> &)>> sSceneFunctions;
+	// Forgets per-scene puzzle state (call after all actors have been deleted).
+	static void ResetState();
 };
 
 } // namespace GK3

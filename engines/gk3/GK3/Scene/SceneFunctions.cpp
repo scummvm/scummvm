@@ -46,21 +46,19 @@
 
 namespace GK3 {
 
-std::string_map_ci<std::function<void(const std::function<void()> &)>> SceneFunctions::sSceneFunctions;
-
 namespace {
-void LBY_Init(const std::function<void()> &callback) {
+void LBY_Init(const Function<void()> &callback) {
 	// This bit of code fixes Buchelli's wine glass floating mid-air if you go to the lobby near the end of Day 2, 5PM timeblock (after he goes to dining room to play Bridge).
 	// This functions correctly in the original game, BUT I just don't understand how!
 	// The init anims for bglass/bourbon (on lines 45-46 of LBY205P.SIF) do not actually animation the glass at all. So...how does the glass get to the correct spot?
 	// Until that mystery can be resolved, this bit of code alleviates the problem by sampling an anim that DOES involve the glass.
-	if (gGameProgress.GetTimeblock() == Timeblock(2, 17)) // 205P
+	if (gGameProgress->GetTimeblock() == Timeblock(2, 17)) // 205P
 	{
 		// This variable ensures we only run the anim after Buchelli has gone to the Dining Room.
-		if (gGameProgress.GetGameVariable("LSRState") > 2) {
+		if (gGameProgress->GetGameVariable("LSRState") > 2) {
 			// This anim involves Buchelli putting the wine glass down on the table.
 			// Get the vertex anims for the glass and contained liquid.
-			Animation *anim = gAssetManager.LoadAsset<Animation>("VITLBYSTANDWBRB.ANM", AssetScope::Scene);
+			Animation *anim = gAssetManager->LoadAsset<Animation>("VITLBYSTANDWBRB.ANM", AssetScope::Scene);
 			VertexAnimNode *glassAnim = anim->GetFirstVertexAnimationForModel("bglass");
 			VertexAnimNode *wineAnim = anim->GetFirstVertexAnimationForModel("bourbon");
 
@@ -76,7 +74,7 @@ void LBY_Init(const std::function<void()> &callback) {
 } // namespace
 
 namespace {
-void MS3_Init(const std::function<void()> &callback) {
+void MS3_Init(const Function<void()> &callback) {
 	// This fixes a bug that could soft lock the game when eavesdropping on Lady Howard & Estelle during Day 1, 10AM.
 	// The eavesdrop cutscene code has an infinite loop, waiting for the TE6Topics flag to be cleared.
 	//
@@ -85,7 +83,7 @@ void MS3_Init(const std::function<void()> &callback) {
 	//
 	// This bug occurs in the original game! To fix, the scene enter NVC/SHP should clear this flag.
 	// But since I can't modify the game's data files, I will have to clear it via code.
-	gGameProgress.ClearFlag("TE6Topics");
+	gGameProgress->ClearFlag("TE6Topics");
 	if (callback != nullptr) {
 		callback();
 	}
@@ -94,12 +92,12 @@ void MS3_Init(const std::function<void()> &callback) {
 
 namespace {
 // CSE
-void CSE_Init(const std::function<void()> &callback) {
+void CSE_Init(const Function<void()> &callback) {
 	// In Day 2, 2PM, Gabriel visits Montreaux posing as a journalist. I encountered a bug where Montreaux walks through a door!
 	// On closer inspection, this is because the walker boundary has a 1-pixel spot that technically counts as a valid path, but it looks bad to take it.
 	// Though I do think it'd be nice if the pathfinding system took "walker size" into account - for now, I can fix this bug by simply disallowing walking on region 6 (cyan) on walker bounds.
-	if (gGameProgress.GetTimeblock() == Timeblock(2, 14) || gGameProgress.GetTimeblock() == Timeblock(3, 15)) {
-		gSceneManager.GetScene()->GetSceneData()->GetWalkerBoundary()->SetRegionBlocked(6, 6, true);
+	if (gGameProgress->GetTimeblock() == Timeblock(2, 14) || gGameProgress->GetTimeblock() == Timeblock(3, 15)) {
+		gSceneManager->GetScene()->GetSceneData()->GetWalkerBoundary()->SetRegionBlocked(6, 6, true);
 	}
 	if (callback != nullptr) {
 		callback();
@@ -117,24 +115,24 @@ void CS2_OnPersist(PersistState &ps) {
 	}
 }
 
-void CS2_Init(const std::function<void()> &callback) {
+void CS2_Init(const Function<void()> &callback) {
 	// Find each head in the scene and add the LaserHead component to each.
 	for (int i = 0; i < 5; ++i) {
-		GKObject *head = gSceneManager.GetScene()->GetSceneObjectByModelName("cs2head0" + std::to_string(i + 1));
+		GKObject *head = gSceneManager->GetScene()->GetSceneObjectByModelName("cs2head0" + Common::String::format("%d", i + 1));
 		if (head != nullptr) {
 			// Save a reference for use in other functions.
 			cs2LaserHeads[i] = head->AddComponent<LaserHead>(i);
 		}
 	}
 
-	gSceneManager.GetScene()->AddPersistCallback(CS2_OnPersist);
+	gSceneManager->GetScene()->AddPersistCallback(&CS2_OnPersist);
 
 	if (callback != nullptr) {
 		callback();
 	}
 }
 
-void CS2_ToggleLasers(const std::function<void()> &callback) {
+void CS2_ToggleLasers(const Function<void()> &callback) {
 	// Toggle the lasers on/off.
 	for (int i = 0; i < 5; ++i) {
 		if (cs2LaserHeads[i] != nullptr) {
@@ -143,49 +141,49 @@ void CS2_ToggleLasers(const std::function<void()> &callback) {
 	}
 
 	// Somewhat randomly, this function is also responsible for stopping the current soundtrack.
-	gSceneManager.GetScene()->GetSoundtrackPlayer()->Stop("NocturneSlow");
+	gSceneManager->GetScene()->GetSoundtrackPlayer()->Stop("NocturneSlow");
 	if (callback != nullptr) {
 		callback();
 	}
 }
 
-void CS2_Head1TurnLeft(const std::function<void()> &callback) {
+void CS2_Head1TurnLeft(const Function<void()> &callback) {
 	cs2LaserHeads[0]->TurnLeft(callback);
 }
 
-void CS2_Head1TurnRight(const std::function<void()> &callback) {
+void CS2_Head1TurnRight(const Function<void()> &callback) {
 	cs2LaserHeads[0]->TurnRight(callback);
 }
 
-void CS2_Head2TurnLeft(const std::function<void()> &callback) {
+void CS2_Head2TurnLeft(const Function<void()> &callback) {
 	cs2LaserHeads[1]->TurnLeft(callback);
 }
 
-void CS2_Head2TurnRight(const std::function<void()> &callback) {
+void CS2_Head2TurnRight(const Function<void()> &callback) {
 	cs2LaserHeads[1]->TurnRight(callback);
 }
 
-void CS2_Head3TurnLeft(const std::function<void()> &callback) {
+void CS2_Head3TurnLeft(const Function<void()> &callback) {
 	cs2LaserHeads[2]->TurnLeft(callback);
 }
 
-void CS2_Head3TurnRight(const std::function<void()> &callback) {
+void CS2_Head3TurnRight(const Function<void()> &callback) {
 	cs2LaserHeads[2]->TurnRight(callback);
 }
 
-void CS2_Head4TurnLeft(const std::function<void()> &callback) {
+void CS2_Head4TurnLeft(const Function<void()> &callback) {
 	cs2LaserHeads[3]->TurnLeft(callback);
 }
 
-void CS2_Head4TurnRight(const std::function<void()> &callback) {
+void CS2_Head4TurnRight(const Function<void()> &callback) {
 	cs2LaserHeads[3]->TurnRight(callback);
 }
 
-void CS2_Head5TurnLeft(const std::function<void()> &callback) {
+void CS2_Head5TurnLeft(const Function<void()> &callback) {
 	cs2LaserHeads[4]->TurnLeft(callback);
 }
 
-void CS2_Head5TurnRight(const std::function<void()> &callback) {
+void CS2_Head5TurnRight(const Function<void()> &callback) {
 	cs2LaserHeads[4]->TurnRight(callback);
 }
 } // namespace
@@ -198,11 +196,11 @@ int lastDotIndex = -1;
 bool saidInitialDialogue = false;
 
 void CHU_OnPersist(PersistState &ps) {
-	ps.Xfer(PERSIST_VAR(lastDotIndex));
-	ps.Xfer(PERSIST_VAR(saidInitialDialogue));
+	ps.Xfer(lastDotIndex);
+	ps.Xfer(saidInitialDialogue);
 }
 
-void CHU_Erase(const std::function<void()> &callback) {
+void CHU_Erase(const Function<void()> &callback) {
 	lastDotIndex = -1;
 	for (GKObject *dot : angelDots) {
 		if (dot != nullptr) {
@@ -214,7 +212,7 @@ void CHU_Erase(const std::function<void()> &callback) {
 			edge->SetActive(false);
 		}
 	}
-	gGameProgress.SetNounVerbCount("Four_Angels", "ERASE", 0);
+	gGameProgress->SetNounVerbCount("Four_Angels", "ERASE", 0);
 	if (callback != nullptr) {
 		callback();
 	}
@@ -291,15 +289,15 @@ void AddDot(int dotIndex) {
 
 	// Since we added a dot, it is valid to do an erase action.
 	// The NVC listens for this noun/verb to be non-zero to enable the erase action.
-	gGameProgress.SetNounVerbCount("Four_Angels", "ERASE", 1);
+	gGameProgress->SetNounVerbCount("Four_Angels", "ERASE", 1);
 
 	// Grace says a piece of dialogue when you lay down the first dot.
 	// She says it again each time you re-enter the scene, so it isn't controlled by a game state flag.
 	if (!saidInitialDialogue) {
-		if (StringUtil::EqualsIgnoreCase(Scene::GetEgoName(), "Grace")) {
+		if (Common::String(Scene::GetEgoName()).equalsIgnoreCase("Grace")) {
 			// The "interact with angel" action is still ongoing here, so we need to wait for it to complete before playing dialogue.
-			gActionManager.WaitForActionsToComplete([]() {
-				gActionManager.ExecuteDialogueAction("18P1F0M021");
+			gActionManager->WaitForActionsToComplete([]() {
+				gActionManager->ExecuteDialogueAction("18P1F0M021");
 			});
 		}
 		saidInitialDialogue = true;
@@ -309,22 +307,22 @@ void AddDot(int dotIndex) {
 	if (angelEdges[0]->IsActive() && angelEdges[1]->IsActive() && angelEdges[2]->IsActive() &&
 		angelEdges[3]->IsActive() && !angelEdges[4]->IsActive() && !angelEdges[5]->IsActive()) {
 		// This lets sheep code know that we did it.
-		gGameProgress.SetNounVerbCount("Four_Angels", "Trace", 1);
+		gGameProgress->SetNounVerbCount("Four_Angels", "Trace", 1);
 
 		// Finish dialogue differs based on who's doing this.
-		std::string dialogueLicensePlate;
-		if (StringUtil::EqualsIgnoreCase(Scene::GetEgoName(), "Gabriel")) {
+		Common::String dialogueLicensePlate;
+		if (Common::String(Scene::GetEgoName()).equalsIgnoreCase("Gabriel")) {
 			dialogueLicensePlate = "18L9M0MZ81";
 		} else {
 			dialogueLicensePlate = "18P9M0MCE1";
 		}
 
 		// As above, "interact with angel" action is ongoing, so must wait until it completes before playing dialogue.
-		gActionManager.WaitForActionsToComplete([dialogueLicensePlate]() {
-			gActionManager.ExecuteDialogueAction(dialogueLicensePlate, 1, [](const Action *action) {
+		gActionManager->WaitForActionsToComplete([dialogueLicensePlate]() {
+			gActionManager->ExecuteDialogueAction(dialogueLicensePlate, 1, [](const Action *action) {
 				// The original game also keeps the action active a bit longer, I guess so you can see the tilted square before it disappears.
 				// So, let's do that too.
-				gActionManager.ExecuteSheepAction("wait SetTimerSeconds(2)", [](const Action *action) {
+				gActionManager->ExecuteSheepAction("wait SetTimerSeconds(2)", [](const Action *) {
 					CHU_Erase(nullptr);
 				});
 			});
@@ -332,10 +330,10 @@ void AddDot(int dotIndex) {
 	}
 }
 
-void CHU_Init(const std::function<void()> &callback) {
+void CHU_Init(const Function<void()> &callback) {
 	// Find and save dots.
 	for (int i = 0; i < 4; ++i) {
-		GKObject *dot = gSceneManager.GetScene()->GetSceneObjectByModelName("chu_laserdot0" + std::to_string(i + 1));
+		GKObject *dot = gSceneManager->GetScene()->GetSceneObjectByModelName("chu_laserdot0" + Common::String::format("%d", i + 1));
 		if (dot != nullptr) {
 			angelDots[i] = dot;
 		}
@@ -343,7 +341,7 @@ void CHU_Init(const std::function<void()> &callback) {
 
 	// Find and save edges.
 	for (int i = 0; i < 6; ++i) {
-		GKObject *edge = gSceneManager.GetScene()->GetSceneObjectByModelName("chu_laser0" + std::to_string(i + 1));
+		GKObject *edge = gSceneManager->GetScene()->GetSceneObjectByModelName("chu_laser0" + Common::String::format("%d", i + 1));
 		if (edge != nullptr) {
 			angelEdges[i] = edge;
 		}
@@ -351,34 +349,34 @@ void CHU_Init(const std::function<void()> &callback) {
 
 	saidInitialDialogue = false;
 
-	gSceneManager.GetScene()->AddPersistCallback(CHU_OnPersist);
+	gSceneManager->GetScene()->AddPersistCallback(&CHU_OnPersist);
 	if (callback != nullptr) {
 		callback();
 	}
 }
 
-void CHU_Angel1(const std::function<void()> &callback) {
+void CHU_Angel1(const Function<void()> &callback) {
 	AddDot(0);
 	if (callback != nullptr) {
 		callback();
 	}
 }
 
-void CHU_Angel2(const std::function<void()> &callback) {
+void CHU_Angel2(const Function<void()> &callback) {
 	AddDot(1);
 	if (callback != nullptr) {
 		callback();
 	}
 }
 
-void CHU_Angel3(const std::function<void()> &callback) {
+void CHU_Angel3(const Function<void()> &callback) {
 	AddDot(2);
 	if (callback != nullptr) {
 		callback();
 	}
 }
 
-void CHU_Angel4(const std::function<void()> &callback) {
+void CHU_Angel4(const Function<void()> &callback) {
 	AddDot(3);
 	if (callback != nullptr) {
 		callback();
@@ -389,15 +387,15 @@ void CHU_Angel4(const std::function<void()> &callback) {
 namespace {
 // Strangely, the GPS interface is not shown via a dedicated Sheep API call.
 // Instead, it hooks into the SceneFunctions system in a few scenes.
-void GPS_On(const std::function<void()> &callback) {
-	gGK3UI.ShowGPSOverlay();
+void GPS_On(const Function<void()> &callback) {
+	gGK3UI->ShowGPSOverlay();
 	if (callback != nullptr) {
 		callback();
 	}
 }
 
-void GPS_Off(const std::function<void()> &callback) {
-	gGK3UI.HideGPSOverlay();
+void GPS_Off(const Function<void()> &callback) {
+	gGK3UI->HideGPSOverlay();
 	if (callback != nullptr) {
 		callback();
 	}
@@ -405,15 +403,15 @@ void GPS_Off(const std::function<void()> &callback) {
 } // namespace
 
 namespace {
-void CD1_Init(const std::function<void()> &callback) {
+void CD1_Init(const Function<void()> &callback) {
 	// HACK: For some reason, Emilio's position isn't correct (compared to the original game) when he's sitting at Chateau de Blanchfort during Day 1, 4PM.
 	// HACK: The really weird thing is...the game data tells him to sit at a specific position; in the original game, he IS NOT at that position. In G-Engine, he does go exactly to the specified position.
 	// HACK: So, I don't understand why Emilio is in the spot he's in in the original game, since the game data says he should be elsewhere.
 	// HACK: As a workaround, I'll just force his position to something that looks correct here.
-	if (gGameProgress.GetTimeblock() == Timeblock(1, 4, Timeblock::PM)) {
-		GKActor *actor = gSceneManager.GetScene()->GetActorByNoun("Emilio");
+	if (gGameProgress->GetTimeblock() == Timeblock(1, 4, Timeblock::PM)) {
+		GKActor *actor = gSceneManager->GetScene()->GetActorByNoun("Emilio");
 		if (actor != nullptr) {
-			actor->SetPosition(Vector3(1272.0f, 723.0f, -616.0f));
+			actor->SetPosition(Math::Vector3d(1272.0f, 723.0f, -616.0f));
 		}
 	}
 	if (callback != nullptr) {
@@ -430,64 +428,64 @@ void TE1_OnPersist(PersistState &ps) {
 	chessboard->OnPersist(ps);
 }
 
-void TE1_Init(const std::function<void()> &callback) {
+void TE1_Init(const Function<void()> &callback) {
 	chessboard = new Chessboard();
-	gSceneManager.GetScene()->AddPersistCallback(TE1_OnPersist);
+	gSceneManager->GetScene()->AddPersistCallback(&TE1_OnPersist);
 	if (callback != nullptr) {
 		callback();
 	}
 }
 
-void TE1_ClearTiles(const std::function<void()> &callback) {
+void TE1_ClearTiles(const Function<void()> &callback) {
 	chessboard->Reset(false);
 	if (callback != nullptr) {
 		callback();
 	}
 }
 
-void TE1_Reset(const std::function<void()> &callback) {
+void TE1_Reset(const Function<void()> &callback) {
 	chessboard->Reset(true);
 	if (callback != nullptr) {
 		callback();
 	}
 }
 
-void TE1_Takeoff(const std::function<void()> &callback) {
+void TE1_Takeoff(const Function<void()> &callback) {
 	chessboard->Takeoff();
 	if (callback != nullptr) {
 		callback();
 	}
 }
 
-void TE1_Landed(const std::function<void()> &callback) {
+void TE1_Landed(const Function<void()> &callback) {
 	chessboard->Landed();
 	if (callback != nullptr) {
 		callback();
 	}
 }
 
-void TE1_HideCurrentTile(const std::function<void()> &callback) {
+void TE1_HideCurrentTile(const Function<void()> &callback) {
 	chessboard->HideCurrentTile();
 	if (callback != nullptr) {
 		callback();
 	}
 }
 
-void TE1_Fell(const std::function<void()> &callback) {
+void TE1_Fell(const Function<void()> &callback) {
 	/*TODO: Does this actually do anything? Maybe reset state?*/
 	if (callback != nullptr) {
 		callback();
 	}
 }
 
-void TE1_CenterMe(const std::function<void()> &callback) {
+void TE1_CenterMe(const Function<void()> &callback) {
 	chessboard->CenterEgo();
 	if (callback != nullptr) {
 		callback();
 	}
 }
 
-void TE1_BadLand(const std::function<void()> &callback) {
+void TE1_BadLand(const Function<void()> &callback) {
 	chessboard->BadLand();
 	if (callback != nullptr) {
 		callback();
@@ -502,9 +500,9 @@ void TE3_OnPersist(PersistState &ps) {
 	pendulum->OnPersist(ps);
 }
 
-void TE3_Init(const std::function<void()> &callback) {
+void TE3_Init(const Function<void()> &callback) {
 	pendulum = new Pendulum();
-	gSceneManager.GetScene()->AddPersistCallback(TE3_OnPersist);
+	gSceneManager->GetScene()->AddPersistCallback(&TE3_OnPersist);
 	if (callback != nullptr) {
 		callback();
 	}
@@ -518,9 +516,9 @@ void TE5_OnPersist(PersistState &ps) {
 	bridge->OnPersist(ps);
 }
 
-void TE5_Init(const std::function<void()> &callback) {
+void TE5_Init(const Function<void()> &callback) {
 	bridge = new Bridge();
-	gSceneManager.GetScene()->AddPersistCallback(TE5_OnPersist);
+	gSceneManager->GetScene()->AddPersistCallback(&TE5_OnPersist);
 	if (callback != nullptr) {
 		callback();
 	}
@@ -528,7 +526,7 @@ void TE5_Init(const std::function<void()> &callback) {
 } // namespace
 
 namespace {
-void TE6_Init(const std::function<void()> &callback) {
+void TE6_Init(const Function<void()> &callback) {
 	new DemonFight();
 	if (callback != nullptr) {
 		callback();
@@ -536,87 +534,107 @@ void TE6_Init(const std::function<void()> &callback) {
 }
 } // namespace
 
-void SceneFunctions::Execute(const std::string &functionName, const std::function<void()> &callback) {
+/*static*/ void SceneFunctions::ResetState() {
+	// The function map (sSceneFunctions) is a fixed registration and stays as it is.
+	// Only per-scene puzzle state is reset. The puzzle objects themselves are owned by (and deleted with) their actors.
+	for (LaserHead *&laserHead : cs2LaserHeads) {
+		laserHead = nullptr;
+	}
+	for (GKObject *&dot : angelDots) {
+		dot = nullptr;
+	}
+	for (GKObject *&edge : angelEdges) {
+		edge = nullptr;
+	}
+	lastDotIndex = -1;
+	saidInitialDialogue = false;
+	chessboard = nullptr;
+	pendulum = nullptr;
+	bridge = nullptr;
+}
+
+void SceneFunctions::Execute(const Common::String &functionName, const Function<void()> &callback) {
 	// If haven't initialized the function map, do it now.
+	static string_map_ci<Function<void(const Function<void()> &)>> sSceneFunctions;
 	static bool initialized = false;
 	if (!initialized) {
 		// LBY
-		sSceneFunctions["lby-init"] = LBY_Init;
+		sSceneFunctions["lby-init"] = &LBY_Init;
 
 		// MS3
-		sSceneFunctions["ms3-init"] = MS3_Init;
+		sSceneFunctions["ms3-init"] = &MS3_Init;
 
 		// CD1
-		sSceneFunctions["cd1-init"] = CD1_Init;
+		sSceneFunctions["cd1-init"] = &CD1_Init;
 
 		// CSE
-		sSceneFunctions["cse-init"] = CSE_Init;
+		sSceneFunctions["cse-init"] = &CSE_Init;
 
 		// CS2
-		sSceneFunctions["cs2-init"] = CS2_Init;
-		sSceneFunctions["cs2-togglelasers"] = CS2_ToggleLasers;
-		sSceneFunctions["cs2-turnl1"] = CS2_Head1TurnLeft;
-		sSceneFunctions["cs2-turnr1"] = CS2_Head1TurnRight;
-		sSceneFunctions["cs2-turnl2"] = CS2_Head2TurnLeft;
-		sSceneFunctions["cs2-turnr2"] = CS2_Head2TurnRight;
-		sSceneFunctions["cs2-turnl3"] = CS2_Head3TurnLeft;
-		sSceneFunctions["cs2-turnr3"] = CS2_Head3TurnRight;
-		sSceneFunctions["cs2-turnl4"] = CS2_Head4TurnLeft;
-		sSceneFunctions["cs2-turnr4"] = CS2_Head4TurnRight;
-		sSceneFunctions["cs2-turnl5"] = CS2_Head5TurnLeft;
-		sSceneFunctions["cs2-turnr5"] = CS2_Head5TurnRight;
+		sSceneFunctions["cs2-init"] = &CS2_Init;
+		sSceneFunctions["cs2-togglelasers"] = &CS2_ToggleLasers;
+		sSceneFunctions["cs2-turnl1"] = &CS2_Head1TurnLeft;
+		sSceneFunctions["cs2-turnr1"] = &CS2_Head1TurnRight;
+		sSceneFunctions["cs2-turnl2"] = &CS2_Head2TurnLeft;
+		sSceneFunctions["cs2-turnr2"] = &CS2_Head2TurnRight;
+		sSceneFunctions["cs2-turnl3"] = &CS2_Head3TurnLeft;
+		sSceneFunctions["cs2-turnr3"] = &CS2_Head3TurnRight;
+		sSceneFunctions["cs2-turnl4"] = &CS2_Head4TurnLeft;
+		sSceneFunctions["cs2-turnr4"] = &CS2_Head4TurnRight;
+		sSceneFunctions["cs2-turnl5"] = &CS2_Head5TurnLeft;
+		sSceneFunctions["cs2-turnr5"] = &CS2_Head5TurnRight;
 
 		// CHU
-		sSceneFunctions["chu-init"] = CHU_Init;
-		sSceneFunctions["chu-angel1"] = CHU_Angel1;
-		sSceneFunctions["chu-angel2"] = CHU_Angel2;
-		sSceneFunctions["chu-angel3"] = CHU_Angel3;
-		sSceneFunctions["chu-angel4"] = CHU_Angel4;
-		sSceneFunctions["chu-erase"] = CHU_Erase;
+		sSceneFunctions["chu-init"] = &CHU_Init;
+		sSceneFunctions["chu-angel1"] = &CHU_Angel1;
+		sSceneFunctions["chu-angel2"] = &CHU_Angel2;
+		sSceneFunctions["chu-angel3"] = &CHU_Angel3;
+		sSceneFunctions["chu-angel4"] = &CHU_Angel4;
+		sSceneFunctions["chu-erase"] = &CHU_Erase;
 
 		// LER
-		sSceneFunctions["ler-on"] = GPS_On;
-		sSceneFunctions["ler-off"] = GPS_Off;
+		sSceneFunctions["ler-on"] = &GPS_On;
+		sSceneFunctions["ler-off"] = &GPS_Off;
 
 		// MCF
-		sSceneFunctions["mcf-on"] = GPS_On;
-		sSceneFunctions["mcf-off"] = GPS_Off;
+		sSceneFunctions["mcf-on"] = &GPS_On;
+		sSceneFunctions["mcf-off"] = &GPS_Off;
 
 		// BEC
-		sSceneFunctions["bec-on"] = GPS_On;
-		sSceneFunctions["bec-off"] = GPS_Off;
+		sSceneFunctions["bec-on"] = &GPS_On;
+		sSceneFunctions["bec-off"] = &GPS_Off;
 
 		// TE1
-		sSceneFunctions["te1-init"] = TE1_Init;
-		sSceneFunctions["te1-cleartiles"] = TE1_ClearTiles;
-		sSceneFunctions["te1-reset"] = TE1_Reset;
-		sSceneFunctions["te1-landed"] = TE1_Landed;
-		sSceneFunctions["te1-takeoff"] = TE1_Takeoff;
-		sSceneFunctions["te1-hidecurrenttile"] = TE1_HideCurrentTile;
-		sSceneFunctions["te1-fell"] = TE1_Fell;
-		sSceneFunctions["te1-centerme"] = TE1_CenterMe;
-		sSceneFunctions["te1-badland"] = TE1_BadLand;
+		sSceneFunctions["te1-init"] = &TE1_Init;
+		sSceneFunctions["te1-cleartiles"] = &TE1_ClearTiles;
+		sSceneFunctions["te1-reset"] = &TE1_Reset;
+		sSceneFunctions["te1-landed"] = &TE1_Landed;
+		sSceneFunctions["te1-takeoff"] = &TE1_Takeoff;
+		sSceneFunctions["te1-hidecurrenttile"] = &TE1_HideCurrentTile;
+		sSceneFunctions["te1-fell"] = &TE1_Fell;
+		sSceneFunctions["te1-centerme"] = &TE1_CenterMe;
+		sSceneFunctions["te1-badland"] = &TE1_BadLand;
 
 		// TE3
-		sSceneFunctions["te3-init"] = TE3_Init;
+		sSceneFunctions["te3-init"] = &TE3_Init;
 
 		// TE5
-		sSceneFunctions["te5-init"] = TE5_Init;
+		sSceneFunctions["te5-init"] = &TE5_Init;
 
 		// TE6
-		sSceneFunctions["te6-init"] = TE6_Init;
+		sSceneFunctions["te6-init"] = &TE6_Init;
 		initialized = true;
 	}
 
 	// Get current location.
-	const std::string &location = gLocationManager.GetLocation();
+	const Common::String &location = gLocationManager->GetLocation();
 
 	// Generate a function key and see if it exists in the map.
-	std::string key = location + "-" + functionName;
+	Common::String key = location + "-" + functionName;
 	auto it = sSceneFunctions.find(key);
 	if (it != sSceneFunctions.end()) {
 		// If it exists, call the function!
-		it->second(callback);
+		it->_value(callback);
 	} else {
 		if (callback != nullptr) {
 			callback();

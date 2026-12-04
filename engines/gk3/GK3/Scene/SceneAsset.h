@@ -33,11 +33,11 @@
 
 #include "gk3/Engine/Assets/Asset.h"
 
-#include <string>
-#include <vector>
+#include "common/str.h"
+#include "common/array.h"
 
 #include "gk3/Engine/Rendering/Color32.h"
-#include "Vector3.h"
+#include "math/vector3d.h"
 
 namespace GK3 {
 
@@ -50,10 +50,10 @@ struct SkyboxTextures;
 // Perhaps they were used for lightmap generation?
 struct SceneLight
 {
-	std::string name;
+	Common::String name;
 	int type = 0;
-	Vector3 position;
-	Vector3 direction;
+	Math::Vector3d position;
+	Math::Vector3d direction;
 	Color32 color;
 	float hotspot = 0.0f;
 	float falloff = 0.0f;
@@ -74,23 +74,23 @@ class SceneAsset : public Asset {
 public:
 	static void FixGK3SkyboxTextures(SkyboxTextures &skyboxTextures);
 
-	SceneAsset(const std::string &name, AssetScope scope) : Asset(name, scope) {}
+	SceneAsset(const Common::String &name, AssetScope scope) : Asset(name, scope) {}
 	~SceneAsset();
 
 	void Load(AssetData &data);
 
-	const std::string &GetBSPName() const { return mBspName; }
+	const Common::String &GetBSPName() const { return mBspName; }
 	Skybox *GetSkybox() const { return mSkybox; }
 
 private:
 	// Often, the BSP name is equal to the SCN name.
-	std::string mBspName;
+	Common::String mBspName;
 
 	// A skybox to use for the scene. This might also be specified in the SIF.
 	Skybox *mSkybox = nullptr;
 
 	// Lights defined for this scene.
-	// std::vector<SceneLight> mLights;
+	// Common::Array<SceneLight> mLights;
 
 	void ParseFromData(uint8_t *data, uint32_t dataLength);
 };

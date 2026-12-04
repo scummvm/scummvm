@@ -28,11 +28,10 @@
 #include "gk3/Engine/ObjectModel/Actor.h"
 #include "gk3/Engine/Assets/AssetManager.h"
 #include "gk3/Engine/Util/Loader.h"
-#include "Profiler.h"
 
 namespace GK3 {
 
-SceneManager gSceneManager;
+SceneManager *gSceneManager = nullptr;
 
 void SceneManager::Shutdown() {
 	// Unload any loaded scene.
@@ -85,50 +84,62 @@ void SceneManager::UpdateLoading() {
 	}
 
 	// FROM HERE: We want to unload the current scene and (possibly) load a new scene!
+	// Requests are consumed before anything runs, since the callbacks below may make new requests.
+	mUnloadScene = false;
+	Common::String sceneToLoad = mSceneToLoad;
+	mSceneToLoad.clear();
 
 	// We either want to unload the scene only, or unload the current scene and load a new scene.
 	// In both cases...we need to unload first!
 	UnloadSceneInternal();
-	mUnloadScene = false; // did it
+
+	// The unload callback may have requested a scene of its own, which replaces any earlier request.
+	if (!mSceneToLoad.empty()) {
+		sceneToLoad = mSceneToLoad;
+		mSceneToLoad.clear();
+	}
 
 	// Load the new scene if needed.
-	if (!mSceneToLoad.empty()) {
-		LoadSceneInternal();
-		mSceneToLoad.clear(); // did it
+	if (!sceneToLoad.empty()) {
+		LoadSceneInternal(sceneToLoad);
 	}
 }
 
-void SceneManager::LoadScene(const std::string &name, const std::function<void()> &callback, bool callEnterOnSceneLoad) {
+void SceneManager::LoadScene(const Common::String &name, const Function<void()> &callback, bool callEnterOnSceneLoad) {
 	mSceneToLoad = name;
 	mSceneLoadedCallback = callback;
 	mCallEnterOnSceneLoad = callEnterOnSceneLoad;
 }
 
-void SceneManager::UnloadScene(const std::function<void()> &callback) {
+void SceneManager::UnloadScene(const Function<void()> &callback) {
 	mUnloadScene = true;
 	mSceneUnloadedCallback = callback;
 }
 
-void SceneManager::LoadSceneInternal() {
+void SceneManager::LoadSceneInternal(const Common::String &name) {
 	// Create the new scene.
-	mScene = new Scene(mSceneToLoad);
+	mScene = new Scene(name);
+
+	// Take the settings of this load. While the scene loads and enters, a new scene can be requested (changing the members).
+	Function<void()> loadedCallback = mSceneLoadedCallback;
+	mSceneLoadedCallback = nullptr;
+	bool callEnter = mCallEnterOnSceneLoad;
 
 	// Initiate scene load on background thread.
 	mSceneLoading = true;
 	Loader::Load([this]() {
-		TIMER_SCOPED("GEngine::LoadSceneInternal::Load");
 		mScene->Load();
 	});
 
 	// Wait for background loading to complete.
-	Loader::DoAfterLoading([this]() {
+	Loader::DoAfterLoading([this, loadedCallback, callEnter]() {
 		// Init the scene.
 		// This is basically a continuation of the scene "Load", but with stuff to do on the main thread.
 		mScene->Init();
 
 		// If desired (usually yes), call the scene "Enter" function.
 		// This acts like we just entered the scene from some other location. Usually the case, but not for loading save games.
-		if (mCallEnterOnSceneLoad) {
+		if (callEnter) {
 			mScene->Enter();
 		}
 
@@ -136,9 +147,8 @@ void SceneManager::LoadSceneInternal() {
 		mSceneLoading = false;
 
 		// Execute scene load callback, if any.
-		if (mSceneLoadedCallback != nullptr) {
-			mSceneLoadedCallback();
-			mSceneLoadedCallback = nullptr;
+		if (loadedCallback != nullptr) {
+			loadedCallback();
 		}
 	});
 }
@@ -160,12 +170,15 @@ void SceneManager::UnloadSceneInternal() {
 	// After destroy pass, delete destroyed actors.
 	DeleteDestroyedActors();
 
+	// The global animator outlives scenes, but animations on it may be using assets that are about to be unloaded.
+	Scene::StopGlobalAnimationsWithScope(AssetScope::Scene);
+
 	// Unload any assets scoped to just the current scene.
-	gAssetManager.UnloadAssets(AssetScope::Scene);
+	gAssetManager->UnloadAssets(AssetScope::Scene);
 
 	// Do callback if any.
 	if (mSceneUnloadedCallback != nullptr) {
-		std::function<void()> callback = mSceneUnloadedCallback;
+		Function<void()> callback = mSceneUnloadedCallback;
 		mSceneUnloadedCallback = nullptr;
 		callback();
 	}

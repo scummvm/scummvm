@@ -34,6 +34,8 @@
 #include "gk3/GK3/Scene/Scene.h"
 #include "gk3/GK3/Scene/SceneData.h"
 #include "gk3/GK3/Actors/WalkerBoundary.h"
+#include "gk3/Engine/Math/MathUtil.h"
+#include "math/angle.h"
 
 namespace GK3 {
 
@@ -45,7 +47,7 @@ void SceneConstruction::Init(Scene *scene, SceneData *sceneData) {
 
 	// Record camera bounds models for visualization purposes.
 	for (auto &modelName : sceneData->GetCameraBoundsModelNames()) {
-		Model *model = gAssetManager.LoadAsset<Model>(modelName, AssetScope::Scene);
+		Model *model = gAssetManager->LoadAsset<Model>(modelName, AssetScope::Scene);
 		if (model != nullptr) {
 			mCameraBoundsModels.push_back(model);
 		}
@@ -67,17 +69,17 @@ void SceneConstruction::Init(Scene *scene, SceneData *sceneData) {
 		m.SetColor("gDiscardColor", Color32(100, 0, 0, 0));
 		walkerBoundaryMeshRenderer->SetMaterial(0, m);
 
-		Vector3 size = walkerBoundary->GetSize();
-		size.z = 1.0f;
+		Math::Vector3d size = walkerBoundary->GetSize().toVector3d();
+		size.z() = 1.0f;
 
-		Vector3 offset = walkerBoundary->GetOffset();
-		offset.x = -offset.x + size.x * 0.5f;
-		offset.z = -offset.y + size.y * 0.5f;
-		offset.y = scene->GetFloorY(Vector3::Zero);
-		offset.y += 1.0f; // Offset slightly up to avoid z-fighting with floor (in most scenes).
+		Math::Vector3d offset = walkerBoundary->GetOffset().toVector3d();
+		offset.x() = -offset.x() + size.x() * 0.5f;
+		offset.z() = -offset.y() + size.y() * 0.5f;
+		offset.y() = scene->GetFloorY(Math::Vector3d());
+		offset.y() += 1.0f; // Offset slightly up to avoid z-fighting with floor (in most scenes).
 
 		walkerBoundaryActor->SetPosition(offset);
-		walkerBoundaryActor->SetRotation(Quaternion(Vector3::UnitX, Math::kPiOver2));
+		walkerBoundaryActor->SetRotation(Math::Quaternion(MathUtil::Vector3UnitX(), Math::Angle::fromRadians(MathUtil::kPiOver2)));
 		walkerBoundaryActor->SetScale(size);
 
 		// Disable by default.
@@ -106,8 +108,8 @@ void SceneConstruction::Render() {
 	if (mShowRegions) {
 		for (auto &trigger : mSceneData->GetTriggers()) {
 			// Get rect center point on xz plane.
-			Vector2 center = trigger->rect.GetCenter();
-			Vector3 centerXZ(center.x, 0.0f, center.y);
+			Math::Vector2d center = trigger->rect.GetCenter();
+			Math::Vector3d centerXZ(center.getX(), 0.0f, center.getY());
 
 			// Draw rect a bit above floor height.
 			Debug::DrawRectXZ(trigger->rect, mScene->GetFloorY(centerXZ) + 10.0f, Color32::Green);

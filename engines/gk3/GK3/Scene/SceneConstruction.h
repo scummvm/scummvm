@@ -29,7 +29,7 @@
 #ifndef GK3_GK3_SCENE_SCENECONSTRUCTION_H
 #define GK3_GK3_SCENE_SCENECONSTRUCTION_H
 
-#include <vector>
+#include "common/array.h"
 
 namespace GK3 {
 
@@ -59,7 +59,7 @@ private:
 
 	// Camera bounds visualization support.
 	bool mShowCameraBounds = false;
-	std::vector<Model *> mCameraBoundsModels;
+	Common::Array<Model *> mCameraBoundsModels;
 
 	// Walker boundary visualization.
 	Actor *mWalkerBoundaryActor = nullptr;
