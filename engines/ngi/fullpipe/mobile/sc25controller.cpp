@@ -224,7 +224,6 @@ bool Sc25Controller::trySwitchUp() {
 		return false;
 
 	MessageQueue *queue = new MessageQueue(interact->_messageQueue, 0, 0);
-	queue->_scene = _scene;
 	if (queue->getCommandByIndex(0)->_args.getValOrDefault("type") == "GO_MCTL")
 		queue->removeCommand(0, true);
 	const Common::Point heroPos = interact->getHeroPos();
@@ -402,7 +401,11 @@ void Sc25Controller::doStartBeardeds() {
 		AniObject *ani = new AniObject(source);
 		_beardeds.push_back(ani);
 		ani->setStatic(ST_BRDCMN_EMPTY, false);
-		_scene->addAni(ani, false);
+		// CScene::AddAni(ani, 0); Scene::addAni clears the flags of copy 0, the original keeps them
+		const int16 flags = ani->_flags;
+		ani->assignCopyId(&_scene->_aniObjects);
+		_scene->addAni(ani, true);
+		ani->_flags = flags;
 	}
 	_beardedsActive = true;
 }
@@ -433,8 +436,6 @@ void Sc25Controller::onShow() {
 		_scrollY = false;
 		g_ngi->playSound(SND_25_006, 1);
 	}
-	_boardSelectable = false;
-	_idleReady = false;
 	if (_waterPresent)
 		_water->_flags |= 4;
 	else
