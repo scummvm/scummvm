@@ -23,28 +23,32 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
+#include "gk3/Engine/Math/Interpolate.h"
 #include "gk3/Engine/Audio/Fader.h"
 
-#include <fmod_errors.h>
-
-#include "GMath.h"
-#include "gk3/Engine/Reports/ReportManager.h"
+#include "gk3/Engine/Audio/AudioManager.h"
+#include "gk3/Engine/Math/MathUtil.h"
 
 namespace GK3 {
 
 bool Fader::Update(float deltaTime) {
+	// If the sound is gone, there's nothing left to fade.
+	if (!sound.IsPlaying()) {
+		return true;
+	}
+
 	if (fadeTimer < fadeDuration) {
 		fadeTimer += deltaTime;
 
-		// Set volume based on lerp.
-		// Note that SetVolume can fail, but if so, we don't really care.
-		float volume = Math::Lerp(fadeFrom, fadeTo, fadeTimer / fadeDuration);
-		channelControl->setVolume(volume);
+		// Set gain based on lerp.
+		float t = CLIP(fadeTimer / fadeDuration, 0.0f, 1.0f);
+		float gain = Interpolate::Linear(fadeFrom, fadeTo, t);
+		sound.mState->fadeGain = gain;
+		gAudioManager->RefreshSound(*sound.mState);
 
-		// After fading out completely, stop any sounds on this channel.
-		// This stops long/looping sounds from continuing when fading back in.
-		if (volume <= 0.0f) {
-			channelControl->stop();
+		// After fading out completely, stop the sound.
+		if (fadeTo <= 0.0f && gain <= 0.0f) {
+			sound.Stop();
 		}
 	}
 	return fadeTimer >= fadeDuration;
@@ -56,69 +60,17 @@ void Fader::SetFade(float fadeTime, float targetVolume, float startVolume) {
 	fadeTimer = 0.0f;
 
 	// Save target volume.
-	fadeTo = Math::Clamp(targetVolume, 0.0f, 1.0f);
+	fadeTo = CLIP(targetVolume, 0.0f, 1.0f);
 
 	// If start volume is specified, use that value for "fade from".
-	// If not specified, the current ambient volume is used.
+	// If not specified, the current fade gain is used.
 	if (startVolume >= 0.0f) {
-		fadeFrom = Math::Clamp(startVolume, 0.0f, 1.0f);
+		fadeFrom = CLIP(startVolume, 0.0f, 1.0f);
+	} else if (sound.mState != nullptr) {
+		fadeFrom = sound.mState->fadeGain;
 	} else {
-		channelControl->getVolume(&fadeFrom);
+		fadeFrom = 0.0f;
 	}
-}
-
-bool Crossfader::Init(FMOD::System *system, const char *name) {
-	// Create channel group. This inputs to master channel group by default.
-	FMOD_RESULT result = system->createChannelGroup(name, &channelGroup);
-	if (result != FMOD_OK) {
-		LOG_ERROR("Can't create FMOD channel group %s: %s", name, FMOD_ErrorString(result));
-		return false;
-	}
-
-	// Create fade channel groups that feed into the parent channel group.
-	// So you end up with [Fade Channel Group] --> [Parent Channel Group] --> [Master Channel Group] --> [Your Ears].
-	for (int i = 0; i < 2; ++i) {
-		char childName[64];
-		snprintf(childName, sizeof(childName), "%s %i", name, i);
-
-		result = system->createChannelGroup(childName, &faderChannelGroups[i]);
-		if (result != FMOD_OK) {
-			LOG_ERROR("Can't create FMOD channel group %s: %s", childName, FMOD_ErrorString(result));
-			return false;
-		}
-
-		// Make the fade channel group an input to the channel group.
-		result = channelGroup->addGroup(faderChannelGroups[i]);
-		if (result != FMOD_OK) {
-			LOG_ERROR("Can't add FMOD channel group: %s", FMOD_ErrorString(result));
-			return false;
-		}
-
-		// Tell associated fader to use this channel group when fading.
-		faders[i].channelControl = faderChannelGroups[i];
-	}
-
-	// All's good.
-	return true;
-}
-
-void Crossfader::Update(float deltaTime) {
-	// Update faders.
-	for (auto &fader : faders) {
-		fader.Update(deltaTime);
-	}
-}
-
-void Crossfader::Swap() {
-	// Fade out current.
-	faders[fadeIndex].SetFade(1.0f, 0.0f);
-
-	// Go to next ambient fade group.
-	fadeIndex++;
-	fadeIndex %= 2;
-
-	// Fade in next.
-	faders[fadeIndex].SetFade(1.0f, 1.0f);
 }
 
 } // namespace GK3

@@ -28,23 +28,19 @@
 #ifndef GK3_ENGINE_AUDIO_AUDIOMANAGER_H
 #define GK3_ENGINE_AUDIO_AUDIOMANAGER_H
 
-#include <cstdint>
-#include <functional>
-#include <unordered_map>
-#include <vector>
-
-#include <fmod.hpp>
+#include "gk3/Engine/Util/Function.h"
+#include "common/array.h"
 
 #include "gk3/Engine/Audio/Fader.h"
 #include "gk3/Engine/Audio/PlayingSoundHandle.h"
-#include "Vector3.h"
+#include "math/vector3d.h"
 
 namespace GK3 {
 
 class Audio;
 
 struct AudioSaveState {
-	std::vector<PlayingSoundHandle> playingSounds;
+	Common::Array<PlayingSoundHandle> playingSounds;
 };
 
 enum class AudioType {
@@ -72,13 +68,13 @@ struct PlayAudioParams {
 	int loopCount = 0;
 
 	// Called when the sound finishes playing.
-	std::function<void()> finishCallback = nullptr;
+	Function<void()> finishCallback = nullptr;
 
 	// Should we play this as a 3D sound?
 	bool is3d = false;
 
 	// For 3D positional audio, the point the audio plays from.
-	Vector3 position;
+	Math::Vector3d position;
 
 	// For 3D positional audio, the distances from which the sound is audible.
 	// Sound will be loudest at min dist, quietest at max dist.
@@ -96,10 +92,10 @@ public:
 	void Resume();
 
 	void Update(float deltaTime);
-	void UpdateListener(const Vector3 &position, const Vector3 &velocity, const Vector3 &forward, const Vector3 &up);
+	void UpdateListener(const Math::Vector3d &position, const Math::Vector3d &velocity, const Math::Vector3d &forward, const Math::Vector3d &up);
 
 	PlayingSoundHandle Play(const PlayAudioParams &params);
-	PlayingSoundHandle PlaySFX(Audio *audio, std::function<void()> finishCallback = nullptr);
+	PlayingSoundHandle PlaySFX(Audio *audio, Function<void()> finishCallback = nullptr);
 
 	void Stop(Audio *audio);
 	void Stop(PlayingSoundHandle &soundHandle, float fadeOutTime = 0.0f);
@@ -123,26 +119,19 @@ public:
 	void SaveAudioState(bool sfx, bool vo, bool ambient, AudioSaveState &saveState);
 	void RestoreAudioState(AudioSaveState &audioState);
 
+	// Re-reads volume/mute settings from ScummVM's ConfMan and applies them to the mixer and all playing sounds.
+	// Call this from GK3Engine::syncSoundSettings().
+	void SyncSoundSettings();
+
 private:
-	// Underlying FMOD system - portal to audio greatness.
-	FMOD::System *mSystem = nullptr;
+	friend class PlayingSoundHandle;
+	friend struct Fader;
 
-	// Master channel group is the final output destination for all other channel groups.
-	// Changes to this group affect all other groups.
-	FMOD::ChannelGroup *mMasterChannelGroup = nullptr;
-
-	// Channel group for SFX. Outputs to master channel group.
-	FMOD::ChannelGroup *mSFXChannelGroup = nullptr;
-
-	// Channel group for VO. Outputs to master channel group.
-	FMOD::ChannelGroup *mVOChannelGroup = nullptr;
-
-	// Channel groups for ambient and music. Both output to master channel group.
-	FMOD::ChannelGroup *mAmbientChannelGroup = nullptr;
-	FMOD::ChannelGroup *mMusicChannelGroup = nullptr;
+	// The ScummVM mixer that plays all audio. Null when not initialized.
+	::Audio::Mixer *mMixer = nullptr;
 
 	// Any individual sound can be faded in/out. If needed, one of these faders will be used for that purpose.
-	std::vector<Fader> mFaders;
+	Common::Array<Fader> mFaders;
 
 	// Volume multipliers for each audio type. This changes the range of possible volumes for a particular type of audio.
 	// For example, if 0.8 is used, it means that "max volume" for that audio type is actually 80% of the "true max".
@@ -157,27 +146,31 @@ private:
 	float mDefault3DMinDist = 200.0f;
 	float mDefault3DMaxDist = 2000.0f;
 
+	// The listener's "ears". Defaults match FMOD's default listener (origin, looking down +Z, +Y up).
+	Math::Vector3d mListenerPosition;
+	Math::Vector3d mListenerForward = Math::Vector3d(0.0f, 0.0f, 1.0f);
+	Math::Vector3d mListenerUp = Math::Vector3d(0.0f, 1.0f, 0.0f);
+
+	// Per-audio-type mute settings, cached from ConfMan by SyncSoundSettings (indexed by AudioType).
+	bool mTypeMuted[4] = {false, false, false, false};
+
 	// Sounds that are currently playing.
-	std::vector<PlayingSoundHandle> mPlayingSounds;
+	Common::Array<PlayingSoundHandle> mPlayingSounds;
 
-	// Mapping from Audio assets to FMOD's internal sound instances.
-	// This mapping stops us from creating multiple FMOD sounds for a single Audio (essentially a memory leak).
-	std::unordered_map<Audio *, FMOD::Sound *> mFmodAudioData;
+	// Computes the mixer channel volume (0-255) and balance (-127 to 127) for a sound,
+	// taking into account volume, fades, type multiplier/mute, and 3D position.
+	void ComputeMix(const PlayingSoundState &sound, int &outVolume, int &outBalance) const;
 
-	// When an Audio asset is deleted, we want to release the underlying FMOD sound data too.
-	// However, if the sound is still playing, we don't want to release until it ends or stops.
-	std::vector<FMOD::Sound *> mWaitingToRelease;
+	// Sends the sound's current mix to the mixer (only if it changed).
+	void RefreshSound(PlayingSoundState &sound);
 
-	FMOD::Sound *CreateSound(Audio *audio, AudioType audioType, bool is3D, bool isLooping);
-	void DestroySound(FMOD::Sound *sound);
-
-	FMOD::ChannelGroup *GetChannelGroupForAudioType(AudioType audioType) const;
-	FMOD::Channel *CreateChannel(FMOD::Sound *sound, FMOD::ChannelGroup *channelGroup);
+	// Applies mixer-level volumes from config.
+	void ApplyMixerVolumes();
 
 	float GetVolumeMultiplierForAudioType(AudioType audioType) const;
 };
 
-extern AudioManager gAudioManager;
+extern AudioManager *gAudioManager;
 
 } // namespace GK3
 
