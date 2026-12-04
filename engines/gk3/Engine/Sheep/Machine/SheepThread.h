@@ -29,9 +29,8 @@
 #ifndef GK3_ENGINE_SHEEP_MACHINE_SHEEPTHREAD_H
 #define GK3_ENGINE_SHEEP_MACHINE_SHEEPTHREAD_H
 
-#include <cstdint>
-#include <functional>
-#include <string>
+#include "gk3/Engine/Util/Function.h"
+#include "common/str.h"
 
 #include "gk3/Engine/Sheep/Machine/SheepStack.h"
 
@@ -59,12 +58,16 @@ struct SheepThread {
 	int mCodeOffset = 0;
 
 	// Info about the function being executed (mainly for debugging).
-	std::string mFunctionName;
+	Common::String mFunctionName;
 	int mFunctionStartOffset = 0;
 
 	// If true, this thread is executing the attached sheep.
 	// This is still "true" while "waiting" on something else.
 	bool mRunning = false;
+
+	// If true, the VM is in the middle of executing this thread's instructions (ContinueExecution is on the call stack).
+	// A thread in this state can be stopped (mRunning becomes false), but it can't be recycled or released until execution returns.
+	bool mExecuting = false;
 
 	// If true, the thread is currently blocked.
 	// This happens when we're in a wait block, but not all waitable things have returned yet.
@@ -72,7 +75,7 @@ struct SheepThread {
 
 	// If set, some other thread is waiting for this thread to complete before continuing.
 	// Could happen if some sheep "waits" on a system function.
-	std::function<void()> mWaitCallback = nullptr;
+	Function<void()> mWaitCallback = nullptr;
 
 	// The number of "things" this thread is waiting on.
 	// When exiting a wait block, thread execution will be blocked until this counter reaches zero.
@@ -88,7 +91,7 @@ struct SheepThread {
 	// A tag allows executing threads to be identified/categorized/grouped. Currently used to stop a set of threads prematurely.
 	// Tags are inherited - if a thread starts another thread, that "child" thread gets the same tag.
 	// (this is similar to the "owning layer" in the original game, but a bit more generalized)
-	std::string mTag;
+	Common::String mTag;
 
 	// A "thread ID" is a unique number assigned to each executing thread.
 	// Threads are reused, but each time a thread is used, it is guaranteed to have a unique ID that never repeats.
@@ -96,9 +99,9 @@ struct SheepThread {
 
 	void Reset();
 
-	std::string GetName() const;
+	Common::String GetName() const;
 
-	std::function<void()> AddWait();
+	Function<void()> AddWait();
 	void RemoveWait();
 
 	// TODO

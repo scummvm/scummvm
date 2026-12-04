@@ -28,12 +28,11 @@
 #ifndef GK3_ENGINE_SHEEP_MACHINE_SHEEPVM_H
 #define GK3_ENGINE_SHEEP_MACHINE_SHEEPVM_H
 
-#include <functional>
-#include <string>
-#include <vector>
-#include <iostream>
+#include "gk3/Engine/Util/Function.h"
+#include "common/str.h"
+#include "common/array.h"
+#include "common/hashmap.h"
 
-#include "Profiler.h"
 #include "gk3/Engine/Sheep/Machine/SheepThread.h"
 #include "gk3/Engine/Sheep/Machine/SheepValue.h"
 #include "gk3/Engine/Util/Value.h"
@@ -52,7 +51,7 @@ struct SheepInstance {
 
 	// Instanced variables from the sheep script.
 	// These'll likely be modified during execution.
-	std::vector<SheepValue> mVariables;
+	Common::Array<SheepValue> mVariables;
 
 	// For debugging, the last time this object was in use during a sheep thread execution.
 	uint32_t mLastUsedTimeMs = 0;
@@ -61,7 +60,7 @@ struct SheepInstance {
 	// For example, if one function calls another in the same SheepScript.
 	int mReferenceCount = 0;
 
-	std::string GetName();
+	Common::String GetName();
 };
 
 // Allows a SheepThread to wait for a callback, but also allows it to detach if it no longer cares.
@@ -80,7 +79,7 @@ struct NotifyLink {
 	// int id = 0;
 	// Stopwatch stopwatch;
 
-	std::function<void()> AddNotify();
+	Function<void()> AddNotify();
 	void OnNotify();
 };
 
@@ -148,12 +147,12 @@ public:
 	SheepVM() = default;
 	~SheepVM();
 
-	SheepThreadId Execute(SheepScript *script, std::function<void()> finishCallback, const std::string &tag = "");
-	SheepThreadId Execute(SheepScript *script, const std::string &functionName, std::function<void()> finishCallback, const std::string &tag = "");
+	SheepThreadId Execute(SheepScript *script, Function<void()> finishCallback, const Common::String &tag = "");
+	SheepThreadId Execute(SheepScript *script, const Common::String &functionName, Function<void()> finishCallback, const Common::String &tag = "");
 
 	bool Evaluate(SheepScript *script, int n, int v);
 
-	void StopExecution(const std::string &tag);
+	void StopExecution(const Common::String &tag);
 	void FlagExecutionError() { mExecutionError = true; }
 
 	SheepThread *GetCurrentThread() const { return mCurrentThread; }
@@ -162,19 +161,27 @@ public:
 
 	void OnPersist(PersistState &ps);
 
+	// Returns a string that lives as long as the VM. Sheep string values are plain pointers, so any string that
+	// doesn't come from the script itself (sysfunc results, strings loaded from saves) has to be stored here.
+	// Equal strings share one entry, so repeated calls don't grow the store.
+	const char *InternString(const Common::String &str);
+
 private:
 	// Each time we execute a Sheepscript, we assign the execution thread a unique ID.
 	// This stores what the next ID should be.
 	SheepThreadId mNextExecutionId = 1;
 
 	// Instances of SheepScripts that have been created for execution.
-	std::vector<SheepInstance *> mSheepInstances;
+	Common::Array<SheepInstance *> mSheepInstances;
 
 	// Threads that have been created for executing SheepScript instances.
-	std::vector<SheepThread *> mSheepThreads;
+	Common::Array<SheepThread *> mSheepThreads;
 
 	// Notify links that have been created.
-	std::vector<NotifyLink *> mNotifyLinks;
+	Common::Array<NotifyLink *> mNotifyLinks;
+
+	// Strings that sheep values point to. Entries are never removed, and the hash map never moves its nodes.
+	Common::HashMap<Common::String, bool> mStrings;
 
 	// The thread that is currently executing, if any.
 	SheepThread *mCurrentThread = nullptr;
@@ -186,11 +193,16 @@ private:
 	SheepThread *GetIdleThread();
 	NotifyLink *GetNotifyLink();
 
-	Value CallSysFunc(SheepThread *thread, SysFuncImport *sysImport);
+	// Calls a system function and returns its result, always of the type implied by the call instruction
+	// (0 = void, 1 = int, 2 = float, 3 = string), even if the function is missing or misbehaves.
+	Value CallSysFunc(SheepThread *thread, SysFuncImport *sysImport, char returnType);
 
-	SheepThread *CreateThread(SheepInstance *instance, int bytecodeOffset, const std::string &functionName, std::function<void()> finishCallback, const std::string &tag);
-	SheepThread *StartExecution(SheepInstance *instance, int bytecodeOffset, const std::string &functionName, std::function<void()> finishCallback, const std::string &tag);
+	SheepThread *CreateThread(SheepInstance *instance, int bytecodeOffset, const Common::String &functionName, Function<void()> finishCallback, const Common::String &tag);
+	SheepThread *StartExecution(SheepInstance *instance, int bytecodeOffset, const Common::String &functionName, Function<void()> finishCallback, const Common::String &tag);
 	void ContinueExecution(SheepThread *thread);
+
+	// Called once a thread has stopped running: releases its context and notify links, then calls its wait callback.
+	void FinishThread(SheepThread *thread);
 };
 
 } // namespace GK3
