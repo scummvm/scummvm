@@ -1197,6 +1197,11 @@ void Scene5030::updateAction() {
 
 void Scene5030::update(uint32 now, int scrollDirection, bool inventoryOpen) {
 	_now = now;
+	if (inventoryOpen || _inventoryOpen || _inventory.handling()) {
+		_idleHead.reset(now);
+		_idleBody.reset(now);
+	}
+	_inventoryOpen = inventoryOpen;
 	const uint elapsed = MIN<uint>(100, now - _lastUpdate);
 	const uint32 pausedTime = now - _lastUpdate;
 	_lastUpdate = now;
@@ -1208,14 +1213,10 @@ void Scene5030::update(uint32 now, int scrollDirection, bool inventoryOpen) {
 		if (line.cue)
 			sayInventory(line);
 		_actionStarted += pausedTime;
-		_idleHead.pause(pausedTime);
-		_idleBody.pause(pausedTime);
 		return;
 	}
 	if (inventoryOpen && !inventoryPresentation()) {
 		_actionStarted += pausedTime;
-		_idleHead.pause(pausedTime);
-		_idleBody.pause(pausedTime);
 		_headMovement.pause(pausedTime);
 		return;
 	}

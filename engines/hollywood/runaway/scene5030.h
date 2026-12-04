@@ -145,6 +145,7 @@ private:
 	Common::RandomSource _random;
 	bool _peeked = false;
 	bool _entering = false;
+	bool _inventoryOpen = false;
 	bool _antialias = true, _fastScrolling = true;
 	RunawayActor _actor;
 	RunawaySpeech _speech;

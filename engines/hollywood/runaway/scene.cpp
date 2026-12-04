@@ -1012,8 +1012,9 @@ int RunawayRoomScene::sceneViewportYOffset() const {
 void RunawayRoomScene::update(uint32 now, int scrollDirection, bool inventoryOpen) {
 	_now = now;
 	if (inventoryOpen || _inventoryOpen) {
-		_idleHead.pause(now - _lastUpdate);
-		_idleBody.pause(now - _lastUpdate);
+		// Native 0x412740 restarts the idle timer on leaving the inventory.
+		_idleHead.reset(now);
+		_idleBody.reset(now);
 		_headMovement.pause(now - _lastUpdate);
 	}
 	_inventoryOpen = inventoryOpen;
