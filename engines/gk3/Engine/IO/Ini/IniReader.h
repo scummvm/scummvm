@@ -30,35 +30,29 @@
 #ifndef GK3_ENGINE_IO_INI_INIREADER_H
 #define GK3_ENGINE_IO_INI_INIREADER_H
 
-#include <cstdint>
-#include <fstream>
-#include <unordered_map>
-#include <vector>
+#include "common/array.h"
+#include "common/hashmap.h"
+#include "common/memstream.h"
 
 #include "gk3/Engine/Rendering/Color32.h"
 #include "gk3/Engine/IO/Ini/Ini.h"
 #include "gk3/Engine/Primitives/Rect.h"
-#include "TextReader.h"
-#include "Vector2.h"
-#include "Vector3.h"
-#include "Vector4.h"
 
 namespace GK3 {
 
 class IniReader {
 public:
-	IniReader(const char *filePath);
+	// Reads from memory, which must outlive the reader.
 	IniReader(const uint8_t *memory, uint32_t memoryLength);
-	IniReader(std::istream *stream);
 
 	// Reader Configuration
 	void SetMultipleKeyValuePairsPerLine(bool areThere) { mMultipleKeyValuePairsPerLine = areThere; }
 
 	// MODE A: Read everything into memory and then query the data.
 	void ReadAll();
-	std::unordered_map<std::string, IniKeyValue> ReadAllAsMap();
-	std::vector<IniSection> GetSections(const std::string &name);
-	IniSection GetSection(const std::string &name);
+	Common::HashMap<Common::String, IniKeyValue> ReadAllAsMap();
+	Common::Array<IniSection> GetSections(const Common::String &name);
+	IniSection GetSection(const Common::String &name);
 
 	// MODE B: Read one section at a time.
 	bool ReadNextSection(IniSection &sectionOut);
@@ -70,20 +64,20 @@ public:
 
 private:
 	// The stream object we use to read in the file contents.
-	TextReader mTextReader;
+	Common::MemoryReadStream mStream;
 
 	// When using "read everything" mode, holds all sections read into memory.
-	std::vector<IniSection> mSections;
+	Common::Array<IniSection> mSections;
 
 	// The section we are currently in. For example, if [General] in file, this might be "General".
-	std::string mCurrentSectionName;
-	std::string mCurrentSectionCondition;
+	Common::String mCurrentSectionName;
+	Common::String mCurrentSectionCondition;
 
 	// Whatever the current line is. Can move to next line by calling "ReadLine".
-	std::string mCurrentLine;
+	Common::String mCurrentLine;
 
 	// Values used when parsing a single line's key/value pairs.
-	std::string mCurrentLineWorking;
+	Common::String mCurrentLineWorking;
 	IniKeyValue mCurrentKeyValue;
 
 	// If true, we assume that each line can have multiple key/value pairs.
