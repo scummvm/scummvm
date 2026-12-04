@@ -28,12 +28,13 @@ namespace NGI {
 
 class PictureObject;
 
-/** CSc26Controller (the pool and the five valves); sceneHandler26 runs the scene until wired */
+/** CSc26Controller (the pool and the five valves) */
 class Sc26Controller : public FPController {
 public:
 	explicit Sc26Controller(int sceneId);
 	~Sc26Controller() override;
 
+	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	int getCursorType(float x, float y) override;
 	void onUpdate(uint32 elapsed) override;
