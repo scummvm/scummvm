@@ -29,7 +29,8 @@
 #ifndef GK3_ENGINE_GENGINE_H
 #define GK3_ENGINE_GENGINE_H
 
-#include <cstdint>
+#include "common/error.h"
+#include "graphics/framelimiter.h"
 
 #include "gk3/Engine/Util/Timers.h"
 
@@ -42,11 +43,15 @@ public:
 	static GEngine *Instance() { return sInstance; }
 
 	GEngine();
+	~GEngine();
 
-	bool Initialize();
+	// On failure, the returned error is meant to be returned from the ScummVM engine's run().
+	// Shutdown must still be called afterwards.
+	Common::Error Initialize();
 	void Shutdown();
 	void Run();
 
+	// Quits ScummVM (not only this game), like quitting from the original game's menus quits the application.
 	void Quit();
 
 	uint32_t GetFrameNumber() const { return mFrameNumber; }
@@ -67,16 +72,18 @@ private:
 	// Only one instance of GEngine can exist.
 	static GEngine *sInstance;
 
-	// Is the game running? While true, we loop. When false, the game exits.
-	// False by default, but set to true after initialization.
-	bool mRunning = false;
+	// What Initialize completed, so Shutdown only tears down that.
+	bool mAssetsInitialized = false;
+	bool mRendererInitialized = false;
+	bool mAudioInitialized = false;
+	bool mInitialized = false;
 
 	// Tracks what frame the game is on. First full frame execution is frame 0.
 	// Assuming 60FPS, it would take ~800 days for this value to wrap. Not too concerning.
 	uint32_t mFrameNumber = 0;
 
-	// Used to track how much time has passed each frame.
-	DeltaTimer mDeltaTimer;
+	// Throttles the frame rate (unless vsync does it) and tells us how much time has passed each frame.
+	Graphics::FrameLimiter mFrameLimiter;
 
 	// A multiplier to affect how fast the game updates compared to realtime.
 	// Less than 1 makes the game run slower than realtime, more than 1 makes it run faster than realtime.
@@ -89,14 +96,8 @@ private:
 	// Typically this isn't allowed, but it's overridden for the settings menu.
 	bool mAllowInteractDuringActions = false;
 
-	// If true, the application is focused (not backgrounded).
-	bool mApplicationFocused = true;
-
-	// If true, the application continues to update, even when it doesn't have focus.
-	bool mAlwaysActive = false;
-
 	void InitReportStreams();
-	bool InitAssetManager();
+	Common::Error InitAssetManager();
 
 	void ShowOpeningMovies();
 	void ShowTitleScreen();
