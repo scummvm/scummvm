@@ -38,23 +38,22 @@ namespace GK3 {
 class Matrix4;
 class Vector3;
 
-class Frustum
-{
+class Frustum {
 public:
-    Frustum() = default;
-    Frustum(const Matrix4& matrix);
+	Frustum() = default;
+	Frustum(const Matrix4 &matrix);
 
-    bool ContainsPoint(const Vector3& point) const;
-    //Vector3 GetClosestPoint(const Vector3& point) const;
+	bool ContainsPoint(const Vector3 &point) const;
+	// Vector3 GetClosestPoint(const Vector3& point) const;
 
-    // The frustum just consists of 6 planes forming the bounding area.
-    // Plane normals are facing inwards.
-    Plane near;
-    Plane far;
-    Plane left;
-    Plane right;
-    Plane bottom;
-    Plane top;
+	// The frustum just consists of 6 planes forming the bounding area.
+	// Plane normals are facing inwards.
+	Plane near;
+	Plane far;
+	Plane left;
+	Plane right;
+	Plane bottom;
+	Plane top;
 };
 
 } // namespace GK3

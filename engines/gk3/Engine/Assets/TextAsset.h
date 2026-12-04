@@ -33,22 +33,22 @@
 
 namespace GK3 {
 
-class TextAsset : public Asset
-{
-    TYPEINFO_SUB(TextAsset, Asset);
+class TextAsset : public Asset {
+	TYPEINFO_SUB(TextAsset, Asset);
+
 public:
-    TextAsset(const std::string& name, AssetScope scope) : Asset(name, scope) { }
-    ~TextAsset() override;
+	TextAsset(const std::string &name, AssetScope scope) : Asset(name, scope) {}
+	~TextAsset() override;
 
-    void Load(AssetData& data);
+	void Load(AssetData &data);
 
-    uint8_t* GetText() const { return mText; }
-    uint32_t GetTextLength() const { return mTextLength; }
+	uint8_t *GetText() const { return mText; }
+	uint32_t GetTextLength() const { return mTextLength; }
 
 private:
-    // The text and text length. Owned by this object, deleted on destruct.
-    uint8_t* mText = nullptr;
-    uint32_t mTextLength = 0;
+	// The text and text length. Owned by this object, deleted on destruct.
+	uint8_t *mText = nullptr;
+	uint32_t mTextLength = 0;
 };
 
 } // namespace GK3

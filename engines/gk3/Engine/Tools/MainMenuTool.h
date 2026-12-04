@@ -31,18 +31,17 @@
 
 namespace GK3 {
 
-class MainMenuTool
-{
+class MainMenuTool {
 public:
-    // Flags for whether any windows/tools are active.
-    // These are here so they can be easily toggled by the main menu.
-    // And they're public so they can easily be passed around the tool system.
-    bool hierarchyToolActive = false;
-    bool assetsToolActive = false;
-    bool settingsToolActive = false;
-    bool raycastToolActive = false;
+	// Flags for whether any windows/tools are active.
+	// These are here so they can be easily toggled by the main menu.
+	// And they're public so they can easily be passed around the tool system.
+	bool hierarchyToolActive = false;
+	bool assetsToolActive = false;
+	bool settingsToolActive = false;
+	bool raycastToolActive = false;
 
-    void Render();
+	void Render();
 };
 
 } // namespace GK3

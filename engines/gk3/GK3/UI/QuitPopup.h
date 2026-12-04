@@ -36,23 +36,22 @@ namespace GK3 {
 
 class UIButton;
 
-class QuitPopup : public Actor
-{
+class QuitPopup : public Actor {
 public:
-    QuitPopup();
+	QuitPopup();
 
-    void Show();
-    void Hide();
+	void Show();
+	void Hide();
 
 protected:
-    void OnUpdate(float deltaTime) override;
+	void OnUpdate(float deltaTime) override;
 
 private:
-    Layer mLayer;
+	Layer mLayer;
 
-    // The two possible button choices on this screen.
-    UIButton* mYesButton = nullptr;
-    UIButton* mNoButton = nullptr;
+	// The two possible button choices on this screen.
+	UIButton *mYesButton = nullptr;
+	UIButton *mNoButton = nullptr;
 };
 
 } // namespace GK3

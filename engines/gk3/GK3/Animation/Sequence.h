@@ -47,21 +47,21 @@ namespace GK3 {
 
 class Texture;
 
-class Sequence : public Asset
-{
-    TYPEINFO_SUB(Sequence, Asset);
+class Sequence : public Asset {
+	TYPEINFO_SUB(Sequence, Asset);
+
 public:
-    Sequence(const std::string& name, AssetScope scope) : Asset(name, scope) { }
-    void Load(AssetData& data);
+	Sequence(const std::string &name, AssetScope scope) : Asset(name, scope) {}
+	void Load(AssetData &data);
 
-    int GetFramesPerSecond() const { return mFramesPerSecond; }
+	int GetFramesPerSecond() const { return mFramesPerSecond; }
 
-    int GetTextureCount() { return mTextures.size(); }
-    Texture* GetTexture(uint32_t index) { return (index < mTextures.size()) ? mTextures[index] : nullptr; }
+	int GetTextureCount() { return mTextures.size(); }
+	Texture *GetTexture(uint32_t index) { return (index < mTextures.size()) ? mTextures[index] : nullptr; }
 
 private:
-    int mFramesPerSecond = 15;
-    std::vector<Texture*> mTextures;
+	int mFramesPerSecond = 15;
+	std::vector<Texture *> mTextures;
 };
 
 } // namespace GK3

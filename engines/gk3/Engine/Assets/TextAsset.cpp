@@ -27,21 +27,17 @@
 
 namespace GK3 {
 
-TYPEINFO_INIT(TextAsset, Asset, GENERATE_TYPE_ID)
-{
-
+TYPEINFO_INIT(TextAsset, Asset, GENERATE_TYPE_ID) {
 }
 
-TextAsset::~TextAsset()
-{
-    delete[] mText;
+TextAsset::~TextAsset() {
+	delete[] mText;
 }
 
-void TextAsset::Load(AssetData& data)
-{
-    // Take ownership of the byte buffer.
-    mText = data.bytes.release();
-    mTextLength = data.length;
+void TextAsset::Load(AssetData &data) {
+	// Take ownership of the byte buffer.
+	mText = data.bytes.release();
+	mTextLength = data.length;
 }
 
 } // namespace GK3

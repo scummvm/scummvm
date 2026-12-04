@@ -37,49 +37,48 @@ namespace GK3 {
 class Texture;
 class UIDrag;
 
-enum class SliderOrientation
-{
-    LeftRight,
-    RightLeft,
-    BottomUp,
-    TopDown
+enum class SliderOrientation {
+	LeftRight,
+	RightLeft,
+	BottomUp,
+	TopDown
 };
 
-class UISlider : public UIWidget
-{
-    TYPEINFO_SUB(UISlider, UIWidget);
+class UISlider : public UIWidget {
+	TYPEINFO_SUB(UISlider, UIWidget);
+
 public:
-    UISlider(Actor* owner);
+	UISlider(Actor *owner);
 
-    void SetOrientation(SliderOrientation orientation);
-    void SetHandleActor(Actor* handle);
+	void SetOrientation(SliderOrientation orientation);
+	void SetHandleActor(Actor *handle);
 
-    void SetValueChangeCallback(const std::function<void(float)>& callback) { mValueChangeCallback = callback; }
+	void SetValueChangeCallback(const std::function<void(float)> &callback) { mValueChangeCallback = callback; }
 
-    void SetValue(float value);
-    void SetValueSilently(float value);
-    float GetValue() const { return mValue; }
+	void SetValue(float value);
+	void SetValueSilently(float value);
+	float GetValue() const { return mValue; }
 
-    bool IsDragging() const;
+	bool IsDragging() const;
 
 protected:
-    void OnUpdate(float deltaTime) override;
+	void OnUpdate(float deltaTime) override;
 
 private:
-    // The orientation of the slider.
-    SliderOrientation mOrientation = SliderOrientation::LeftRight;
+	// The orientation of the slider.
+	SliderOrientation mOrientation = SliderOrientation::LeftRight;
 
-    // Draggable object that represents the handle.
-    UIDrag* mHandle = nullptr;
+	// Draggable object that represents the handle.
+	UIDrag *mHandle = nullptr;
 
-    // The *normalized* value of the slider.
-    float mValue = 0.0f;
+	// The *normalized* value of the slider.
+	float mValue = 0.0f;
 
-    // Called when the value of the slider changes.
-    std::function<void(float)> mValueChangeCallback = nullptr;
+	// Called when the value of the slider changes.
+	std::function<void(float)> mValueChangeCallback = nullptr;
 
-    void SetHandleFromValue();
-    void SetValueFromHandle();
+	void SetHandleFromValue();
+	void SetValueFromHandle();
 };
 
 } // namespace GK3

@@ -34,16 +34,16 @@ namespace GK3 {
 
 class Asset;
 
-class AssetsTool
-{
+class AssetsTool {
 public:
-    void Render(bool& toolActive);
+	void Render(bool &toolActive);
 
 private:
-    // The asset that is currently selected.
-    Asset* mSelectedAsset = nullptr;
+	// The asset that is currently selected.
+	Asset *mSelectedAsset = nullptr;
 
-    template<typename T> void AddAssetList(const std::string& id = "");
+	template<typename T>
+	void AddAssetList(const std::string &id = "");
 };
 
 } // namespace GK3

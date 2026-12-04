@@ -44,29 +44,29 @@ namespace GK3 {
 
 class Mesh;
 
-class Model : public Asset
-{
-    TYPEINFO_SUB(Model, Asset);
+class Model : public Asset {
+	TYPEINFO_SUB(Model, Asset);
+
 public:
-    Model(const std::string& name, AssetScope scope) : Asset(name, scope) { }
-    ~Model();
+	Model(const std::string &name, AssetScope scope) : Asset(name, scope) {}
+	~Model();
 
-    void Load(AssetData& data);
+	void Load(AssetData &data);
 
-    const std::vector<Mesh*>& GetMeshes() const { return mMeshes; }
+	const std::vector<Mesh *> &GetMeshes() const { return mMeshes; }
 
-    bool IsBillboard() const { return mBillboard; }
+	bool IsBillboard() const { return mBillboard; }
 
-    void WriteToObjFile(const std::string& filePath);
+	void WriteToObjFile(const std::string &filePath);
 
 private:
-    // A model consists of one or more meshes.
-    std::vector<Mesh*> mMeshes;
+	// A model consists of one or more meshes.
+	std::vector<Mesh *> mMeshes;
 
-    // If true, the model should be rendered as a billboard.
-    bool mBillboard = false;
+	// If true, the model should be rendered as a billboard.
+	bool mBillboard = false;
 
-    void ParseFromData(uint8_t* data, uint32_t dataLength);
+	void ParseFromData(uint8_t *data, uint32_t dataLength);
 };
 
 } // namespace GK3

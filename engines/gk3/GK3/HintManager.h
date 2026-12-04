@@ -30,14 +30,12 @@
 
 namespace GK3 {
 
-class HintManager
-{
+class HintManager {
 public:
-    bool IsHintAvailable() const;
-    void ShowHint();
+	bool IsHintAvailable() const;
+	void ShowHint();
 
 private:
-
 };
 
 extern HintManager gHintManager;

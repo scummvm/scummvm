@@ -35,41 +35,40 @@
 
 namespace GK3 {
 
-class Layer
-{
+class Layer {
 public:
-    Layer(const std::string& name);
-    virtual ~Layer() = default;
+	Layer(const std::string &name);
+	virtual ~Layer() = default;
 
-    const std::string& GetName() const { return mName; }
+	const std::string &GetName() const { return mName; }
 
-    void OverrideAudioState(bool override);
-    void OverrideAudioState(bool overrideSFX, bool overrideVO, bool overrideAmbient);
+	void OverrideAudioState(bool override);
+	void OverrideAudioState(bool overrideSFX, bool overrideVO, bool overrideAmbient);
 
 protected:
-    virtual void OnEnter(Layer* fromLayer) { }
-    virtual void OnExit(Layer* toLayer) { }
+	virtual void OnEnter(Layer *fromLayer) {}
+	virtual void OnExit(Layer *toLayer) {}
 
 private:
-    friend class LayerManager; // Let LayerManager access Enter/Exit functions.
+	friend class LayerManager; // Let LayerManager access Enter/Exit functions.
 
-    // Name of the layer.
-    std::string mName;
+	// Name of the layer.
+	std::string mName;
 
-    // If any are true, this layer will pause the previous layer's audio when it is pushed onto the layer stack.
-    // The previous layer's audio will resume when this layer is popped off the layer stack.
-    bool mOverrideSfxAudioState = false;
-    bool mOverrideVoAudioState = false;
-    bool mOverrideAmbientAudioState = false;
+	// If any are true, this layer will pause the previous layer's audio when it is pushed onto the layer stack.
+	// The previous layer's audio will resume when this layer is popped off the layer stack.
+	bool mOverrideSfxAudioState = false;
+	bool mOverrideVoAudioState = false;
+	bool mOverrideAmbientAudioState = false;
 
-    // Saved audio state.
-    AudioSaveState mAudioSaveState;
+	// Saved audio state.
+	AudioSaveState mAudioSaveState;
 
-    void Enter(Layer* fromLayer);
-    void Exit(Layer* toLayer);
+	void Enter(Layer *fromLayer);
+	void Exit(Layer *toLayer);
 
-    void Pushed();
-    void Popped();
+	void Pushed();
+	void Popped();
 };
 
 } // namespace GK3

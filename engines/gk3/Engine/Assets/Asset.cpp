@@ -29,21 +29,16 @@
 
 namespace GK3 {
 
-TYPEINFO_INIT(Asset, NoBaseClass, 100)
-{
-    TYPEINFO_VAR(Asset, VariableType::String, mName);
+TYPEINFO_INIT(Asset, NoBaseClass, 100) {
+	TYPEINFO_VAR(Asset, VariableType::String, mName);
 }
 
-Asset::Asset(const std::string& name, AssetScope scope) :
-    mName(name),
-    mScope(scope)
-{
-
+Asset::Asset(const std::string &name, AssetScope scope) : mName(name),
+														  mScope(scope) {
 }
 
-std::string Asset::GetNameNoExtension() const
-{
-    return Path::RemoveExtension(mName);
+std::string Asset::GetNameNoExtension() const {
+	return Path::RemoveExtension(mName);
 }
 
 } // namespace GK3

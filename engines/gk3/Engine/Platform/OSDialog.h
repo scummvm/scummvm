@@ -32,23 +32,21 @@
 
 namespace GK3 {
 
-enum OSDialogType
-{
-    OSDIALOG_INFO,
-    OSDIALOG_WARNING,
-    OSDIALOG_ERROR
+enum OSDialogType {
+	OSDIALOG_INFO,
+	OSDIALOG_WARNING,
+	OSDIALOG_ERROR
 };
 
-namespace OSDialog
-{
-    void Ok(OSDialogType type, const std::string& message);
-    void Ok(OSDialogType type, const std::string& title, const std::string& message);
+namespace OSDialog {
+void Ok(OSDialogType type, const std::string &message);
+void Ok(OSDialogType type, const std::string &title, const std::string &message);
 
-    bool YesNo(OSDialogType type, const std::string& message);
-    bool YesNo(OSDialogType type, const std::string& title, const std::string& message);
-    bool YesNo(OSDialogType type, const std::string& title, const std::string& message,
-               const std::string& leftButtonText, const std::string& rightButtonText);
-}
+bool YesNo(OSDialogType type, const std::string &message);
+bool YesNo(OSDialogType type, const std::string &title, const std::string &message);
+bool YesNo(OSDialogType type, const std::string &title, const std::string &message,
+		   const std::string &leftButtonText, const std::string &rightButtonText);
+} // namespace OSDialog
 
 } // namespace GK3
 

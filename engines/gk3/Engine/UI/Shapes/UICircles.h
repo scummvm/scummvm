@@ -36,19 +36,18 @@ namespace GK3 {
 
 class Vector2;
 
-class UICircles : public UIShapes<Circle>
-{
-    TYPEINFO_SUB(UICircles, UIShapes<Circle>);
-public:
-    UICircles(Actor* owner);
+class UICircles : public UIShapes<Circle> {
+	TYPEINFO_SUB(UICircles, UIShapes<Circle>);
 
-    void Add(const Vector2& center, float radius);
+public:
+	UICircles(Actor *owner);
+
+	void Add(const Vector2 &center, float radius);
 
 protected:
-    void GenerateMesh(const std::vector<Circle>& shapes, Mesh* mesh) override;
+	void GenerateMesh(const std::vector<Circle> &shapes, Mesh *mesh) override;
 
 private:
-
 };
 
 } // namespace GK3

@@ -40,28 +40,27 @@ namespace GK3 {
 
 class SheepScript;
 
-class SheepCompiler
-{
+class SheepCompiler {
 public:
-    // Compile directly into a new SheepScript asset.
-    SheepScript* CompileToAsset(const char* filePath); // from file on disk
-    SheepScript* CompileToAsset(const std::string& name, const std::string& sheep); // from string
-    SheepScript* CompileToAsset(const std::string& name, std::istream& stream); // from any input stream
+	// Compile directly into a new SheepScript asset.
+	SheepScript *CompileToAsset(const char *filePath);                              // from file on disk
+	SheepScript *CompileToAsset(const std::string &name, const std::string &sheep); // from string
+	SheepScript *CompileToAsset(const std::string &name, std::istream &stream);     // from any input stream
 
-    // Compile to builder, don't create asset.
-    bool Compile(const std::string& name, std::istream& stream);
-    const SheepScriptBuilder& GetCompiledBuilder() const { return mBuilder; }
+	// Compile to builder, don't create asset.
+	bool Compile(const std::string &name, std::istream &stream);
+	const SheepScriptBuilder &GetCompiledBuilder() const { return mBuilder; }
 
-    // For logging warnings & errors.
-    void Warning(SheepScriptBuilder* builder, const Sheep::location& location, const std::string& message);
-    void Error(SheepScriptBuilder* builder, const Sheep::location& location, const std::string& message);
+	// For logging warnings & errors.
+	void Warning(SheepScriptBuilder *builder, const Sheep::location &location, const std::string &message);
+	void Error(SheepScriptBuilder *builder, const Sheep::location &location, const std::string &message);
 
 private:
-    // Name of the SheepScript being compiled (for warning/error output).
-    std::string mName;
+	// Name of the SheepScript being compiled (for warning/error output).
+	std::string mName;
 
-    // The builder, which is used to gather the data after compilation.
-    SheepScriptBuilder mBuilder;
+	// The builder, which is used to gather the data after compilation.
+	SheepScriptBuilder mBuilder;
 };
 
 } // namespace GK3

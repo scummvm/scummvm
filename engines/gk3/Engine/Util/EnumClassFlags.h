@@ -29,36 +29,30 @@
 #ifndef GK3_ENGINE_UTIL_ENUMCLASSFLAGS_H
 #define GK3_ENGINE_UTIL_ENUMCLASSFLAGS_H
 
-
-#define ENUM_CLASS_FLAGS(x)                                                 \
-inline x operator|(x lhs, x rhs)                                            \
-{                                                                           \
-    using T = std::underlying_type<x>::type;                                \
-    return static_cast<x>(static_cast<T>(lhs) | static_cast<T>(rhs));       \
-}                                                                           \
-                                                                            \
-inline x& operator|=(x& lhs, x rhs)                                         \
-{                                                                           \
-    lhs = lhs | rhs;                                                        \
-    return lhs;                                                             \
-}                                                                           \
-                                                                            \
-inline x operator&(x lhs, x rhs)                                            \
-{                                                                           \
-    using T = std::underlying_type<x>::type;                                \
-    return static_cast<x>(static_cast<T>(lhs) & static_cast<T>(rhs));       \
-}                                                                           \
-                                                                            \
-inline x& operator&=(x& lhs, x rhs)                                         \
-{                                                                           \
-    lhs = lhs & rhs;                                                        \
-    return lhs;                                                             \
-}                                                                           \
-                                                                            \
-inline x operator~(x rhs)                                                   \
-{                                                                           \
-    using T = std::underlying_type<x>::type;                                \
-    return static_cast<x>(~static_cast<T>(rhs));                            \
-}
+#define ENUM_CLASS_FLAGS(x)                                               \
+	inline x operator|(x lhs, x rhs) {                                    \
+		using T = std::underlying_type<x>::type;                          \
+		return static_cast<x>(static_cast<T>(lhs) | static_cast<T>(rhs)); \
+	}                                                                     \
+                                                                          \
+	inline x &operator|=(x &lhs, x rhs) {                                 \
+		lhs = lhs | rhs;                                                  \
+		return lhs;                                                       \
+	}                                                                     \
+                                                                          \
+	inline x operator&(x lhs, x rhs) {                                    \
+		using T = std::underlying_type<x>::type;                          \
+		return static_cast<x>(static_cast<T>(lhs) & static_cast<T>(rhs)); \
+	}                                                                     \
+                                                                          \
+	inline x &operator&=(x &lhs, x rhs) {                                 \
+		lhs = lhs & rhs;                                                  \
+		return lhs;                                                       \
+	}                                                                     \
+                                                                          \
+	inline x operator~(x rhs) {                                           \
+		using T = std::underlying_type<x>::type;                          \
+		return static_cast<x>(~static_cast<T>(rhs));                      \
+	}
 
 #endif

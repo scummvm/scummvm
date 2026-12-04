@@ -32,17 +32,16 @@ namespace GK3 {
 
 class Actor;
 
-class HierarchyTool
-{
+class HierarchyTool {
 public:
-    void Render(bool& toolActive);
+	void Render(bool &toolActive);
 
 private:
-    // The actor in the hierarchy that is currently selected.
-    Actor* mSelectedActor = nullptr;
+	// The actor in the hierarchy that is currently selected.
+	Actor *mSelectedActor = nullptr;
 
-    void AddTreeNodeForActor(Actor* actor);
-    const char* GetBestTypeLabelForActor(Actor* actor);
+	void AddTreeNodeForActor(Actor *actor);
+	const char *GetBestTypeLabelForActor(Actor *actor);
 };
 
 } // namespace GK3

@@ -32,13 +32,12 @@
 
 namespace GK3 {
 
-class DemonFight : public Actor
-{
+class DemonFight : public Actor {
 public:
-    DemonFight();
+	DemonFight();
 
 protected:
-    void OnLateUpdate(float deltaTime) override;
+	void OnLateUpdate(float deltaTime) override;
 };
 
 } // namespace GK3

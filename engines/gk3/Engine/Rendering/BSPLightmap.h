@@ -44,22 +44,22 @@ namespace GK3 {
 
 class Texture;
 
-class BSPLightmap : public Asset
-{
-    TYPEINFO_SUB(BSPLightmap, Asset);
+class BSPLightmap : public Asset {
+	TYPEINFO_SUB(BSPLightmap, Asset);
+
 public:
-    BSPLightmap(const std::string& name, AssetScope scope) : Asset(name, scope) { }
-    ~BSPLightmap();
+	BSPLightmap(const std::string &name, AssetScope scope) : Asset(name, scope) {}
+	~BSPLightmap();
 
-    void Load(AssetData& data);
+	void Load(AssetData &data);
 
-    const std::vector<Texture*>& GetLightmapTextures() const { return mLightmapTextures; }
+	const std::vector<Texture *> &GetLightmapTextures() const { return mLightmapTextures; }
 
 private:
-    // Textures loaded from the MUL file.
-    // Order is important, and aligns with order of surfaces in BSP file.
-    // Unlike most Textures, this asset owns these Textures, and is responsible for cleanup!
-    std::vector<Texture*> mLightmapTextures;
+	// Textures loaded from the MUL file.
+	// Order is important, and aligns with order of surfaces in BSP file.
+	// Unlike most Textures, this asset owns these Textures, and is responsible for cleanup!
+	std::vector<Texture *> mLightmapTextures;
 };
 
 } // namespace GK3

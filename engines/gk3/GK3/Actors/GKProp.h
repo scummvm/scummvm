@@ -44,40 +44,40 @@ struct SceneModel;
 class VertexAnimator;
 struct VertexAnimParams;
 
-class GKProp : public GKObject
-{
-    TYPEINFO_SUB(GKProp, GKObject);
+class GKProp : public GKObject {
+	TYPEINFO_SUB(GKProp, GKObject);
+
 public:
-    GKProp();
-    GKProp(Model* model);
-    GKProp(const SceneModel& modelDef);
+	GKProp();
+	GKProp(Model *model);
+	GKProp(const SceneModel &modelDef);
 
-    void Init(const SceneData& sceneData);
+	void Init(const SceneData &sceneData);
 
-    void StartFidget(GAS* gas);
-    void StartFidget();
-    void StopFidget(std::function<void()> callback = nullptr);
+	void StartFidget(GAS *gas);
+	void StartFidget();
+	void StopFidget(std::function<void()> callback = nullptr);
 
-    void StartAnimation(VertexAnimParams& animParams) override;
-    void SampleAnimation(VertexAnimParams& animParams, int frame) override;
-    void StopAnimation(VertexAnimation* anim = nullptr) override;
-    MeshRenderer* GetMeshRenderer() const override { return mMeshRenderer; }
-    AABB GetAABB() const override;
+	void StartAnimation(VertexAnimParams &animParams) override;
+	void SampleAnimation(VertexAnimParams &animParams, int frame) override;
+	void StopAnimation(VertexAnimation *anim = nullptr) override;
+	MeshRenderer *GetMeshRenderer() const override { return mMeshRenderer; }
+	AABB GetAABB() const override;
 
 private:
-    // The prop's mesh renderer.
-    MeshRenderer* mMeshRenderer = nullptr;
+	// The prop's mesh renderer.
+	MeshRenderer *mMeshRenderer = nullptr;
 
-    // Props can animate.
-    VertexAnimator* mVertexAnimator = nullptr;
+	// Props can animate.
+	VertexAnimator *mVertexAnimator = nullptr;
 
-    // Autoscripts can drive animation on "GAS Props".
-    GasPlayer* mGasPlayer = nullptr;
+	// Autoscripts can drive animation on "GAS Props".
+	GasPlayer *mGasPlayer = nullptr;
 
-    // If this is a "GAS Prop," the gas being used/played.
-    GAS* mFidgetGas = nullptr;
+	// If this is a "GAS Prop," the gas being used/played.
+	GAS *mFidgetGas = nullptr;
 
-    void OnVertexAnimationStop();
+	void OnVertexAnimationStop();
 };
 
 } // namespace GK3

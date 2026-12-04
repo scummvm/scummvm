@@ -37,27 +37,26 @@ namespace GK3 {
 class UICanvas;
 class UIImage;
 
-class FinishedScreen : public Actor
-{
+class FinishedScreen : public Actor {
 public:
-    FinishedScreen();
+	FinishedScreen();
 
-    void Show();
+	void Show();
 
 protected:
-    void OnUpdate(float deltaTime) override;
+	void OnUpdate(float deltaTime) override;
 
 private:
-    // The canvas for this screen.
-    UICanvas* mCanvas = nullptr;
+	// The canvas for this screen.
+	UICanvas *mCanvas = nullptr;
 
-    // The main thing on this screen is a big image.
-    UIImage* mBackgroundImage = nullptr;
+	// The main thing on this screen is a big image.
+	UIImage *mBackgroundImage = nullptr;
 
-    // Helper to only dismiss this screen after no inputs are detected.
-    WaitForNoInput mWaitForNoInput;
+	// Helper to only dismiss this screen after no inputs are detected.
+	WaitForNoInput mWaitForNoInput;
 
-    void RefreshUIScaling();
+	void RefreshUIScaling();
 };
 
 } // namespace GK3

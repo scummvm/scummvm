@@ -36,31 +36,30 @@ class UICanvas;
 class UIButton;
 class UIImage;
 
-class TitleScreen : public Actor
-{
+class TitleScreen : public Actor {
 public:
-    TitleScreen();
+	TitleScreen();
 
-    void Show();
-    void Hide();
+	void Show();
+	void Hide();
 
 protected:
-    void OnUpdate(float deltaTime) override;
+	void OnUpdate(float deltaTime) override;
 
 private:
-    // The canvas for this screen.
-    UICanvas* mCanvas = nullptr;
+	// The canvas for this screen.
+	UICanvas *mCanvas = nullptr;
 
-    // The background image.
-    UIImage* mBackgroundImage = nullptr;
+	// The background image.
+	UIImage *mBackgroundImage = nullptr;
 
-    // Button references to support keyboard shortcuts.
-    UIButton* mIntroButton = nullptr;
-    UIButton* mPlayButton = nullptr;
-    UIButton* mRestoreButton = nullptr;
-    UIButton* mQuitButton = nullptr;
+	// Button references to support keyboard shortcuts.
+	UIButton *mIntroButton = nullptr;
+	UIButton *mPlayButton = nullptr;
+	UIButton *mRestoreButton = nullptr;
+	UIButton *mQuitButton = nullptr;
 
-    void RefreshUIScaling();
+	void RefreshUIScaling();
 };
 
 } // namespace GK3

@@ -36,16 +36,16 @@
 
 namespace GK3 {
 
-class UIPoints : public UIShapes<Vector2>
-{
-    TYPEINFO_SUB(UIPoints, UIShapes<Vector2>);
-public:
-    UIPoints(Actor* owner);
+class UIPoints : public UIShapes<Vector2> {
+	TYPEINFO_SUB(UIPoints, UIShapes<Vector2>);
 
-    void Render() override;
+public:
+	UIPoints(Actor *owner);
+
+	void Render() override;
 
 protected:
-    void GenerateMesh(const std::vector<Vector2>& shapes, Mesh* mesh) override;
+	void GenerateMesh(const std::vector<Vector2> &shapes, Mesh *mesh) override;
 
 private:
 };

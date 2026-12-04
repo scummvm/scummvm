@@ -34,47 +34,47 @@
 
 namespace GK3 {
 
-class UITextInput : public UILabel
-{
-    TYPEINFO_SUB(UITextInput, UILabel);
+class UITextInput : public UILabel {
+	TYPEINFO_SUB(UITextInput, UILabel);
+
 public:
-    UITextInput(Actor* owner);
+	UITextInput(Actor *owner);
 
-    void Render() override;
+	void Render() override;
 
-    void Focus();
-    void Unfocus();
-    bool IsFocused() const { return mFocused; }
-    void AllowInputToChangeFocus(bool allow) { mAllowInputToChangeFocus = allow; }
+	void Focus();
+	void Unfocus();
+	bool IsFocused() const { return mFocused; }
+	void AllowInputToChangeFocus(bool allow) { mAllowInputToChangeFocus = allow; }
 
-    void SetMaxLength(int maxLength) { mTextInput.SetMaxLength(maxLength); }
+	void SetMaxLength(int maxLength) { mTextInput.SetMaxLength(maxLength); }
 
-    void Clear();
+	void Clear();
 
-    void SetCaret(UIWidget* caret);
-    void SetCaretBlinkInterval(float interval) { mCaretBlinkInterval = interval; }
+	void SetCaret(UIWidget *caret);
+	void SetCaretBlinkInterval(float interval) { mCaretBlinkInterval = interval; }
 
 protected:
-    void OnDisable() override;
-    void OnUpdate(float deltaTime) override;
+	void OnDisable() override;
+	void OnUpdate(float deltaTime) override;
 
 private:
-    // If true, user input can change whether this text input is focused or not.
-    bool mAllowInputToChangeFocus = true;
+	// If true, user input can change whether this text input is focused or not.
+	bool mAllowInputToChangeFocus = true;
 
-    // Is the text input field focused?
-    // If so, typing text will fill in the input field!
-    bool mFocused = false;
+	// Is the text input field focused?
+	// If so, typing text will fill in the input field!
+	bool mFocused = false;
 
-    // Contains our text input buffer.
-    TextInput mTextInput;
+	// Contains our text input buffer.
+	TextInput mTextInput;
 
-    // Optionally, a caret (i.e. text cursor) can be provided.
-    UIWidget* mCaret = nullptr;
-    float mCaretBlinkInterval = 0.0f;
-    float mCaretBlickTimer = 0.0f;
+	// Optionally, a caret (i.e. text cursor) can be provided.
+	UIWidget *mCaret = nullptr;
+	float mCaretBlinkInterval = 0.0f;
+	float mCaretBlickTimer = 0.0f;
 
-    void UpdateCaretPosition();
+	void UpdateCaretPosition();
 };
 
 } // namespace GK3

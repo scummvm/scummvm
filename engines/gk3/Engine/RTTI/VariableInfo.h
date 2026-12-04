@@ -38,49 +38,46 @@ namespace GK3 {
 
 class GTypeInfo;
 
-enum class VariableType
-{
-    Int,
-    Float,
-    Bool,
-    String,
+enum class VariableType {
+	Int,
+	Float,
+	Bool,
+	String,
 
-    Vector2,
-    Vector3,
-    Quaternion,
+	Vector2,
+	Vector3,
+	Quaternion,
 
-    Asset
+	Asset
 };
 
-//TODO: Support for Arrays (std::vector).
-//TODO: Expose variable in tool as read-only.
-//TODO: Version that supports getter/setter usage.
-class VariableInfo
-{
+// TODO: Support for Arrays (std::vector).
+// TODO: Expose variable in tool as read-only.
+// TODO: Version that supports getter/setter usage.
+class VariableInfo {
 public:
-    VariableInfo(VariableType type, const char* name, size_t offset) :
-        mType(type),
-        mName(name),
-        mOffset(offset)
-    {
+	VariableInfo(VariableType type, const char *name, size_t offset) : mType(type),
+																	   mName(name),
+																	   mOffset(offset) {
+	}
 
-    }
+	VariableType GetType() const { return mType; }
+	const char *GetName() const { return mName; }
 
-    VariableType GetType() const { return mType; }
-    const char* GetName() const { return mName; }
-
-    template<typename T> T* GetPtr(void* instance) { return reinterpret_cast<T*>(PtrMath::Add(instance, mOffset)); }
-    template<typename T> T& GetRef(void* instance) { return *GetPtr<T>(instance); }
+	template<typename T>
+	T *GetPtr(void *instance) { return reinterpret_cast<T *>(PtrMath::Add(instance, mOffset)); }
+	template<typename T>
+	T &GetRef(void *instance) { return *GetPtr<T>(instance); }
 
 private:
-    // The type of the variable.
-    VariableType mType = VariableType::Int;
+	// The type of the variable.
+	VariableType mType = VariableType::Int;
 
-    // The name of the variable.
-    const char* mName = nullptr;
+	// The name of the variable.
+	const char *mName = nullptr;
 
-    // This variable's offset from the base address of an object instance.
-    size_t mOffset = 0;
+	// This variable's offset from the base address of an object instance.
+	size_t mOffset = 0;
 };
 
 } // namespace GK3

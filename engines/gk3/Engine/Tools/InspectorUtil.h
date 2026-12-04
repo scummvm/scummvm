@@ -35,9 +35,8 @@ namespace GK3 {
 
 class GTypeInfo;
 
-namespace InspectorUtil
-{
-    void RenderVariables(GTypeInfo* typeInfo, void* instance);
+namespace InspectorUtil {
+void RenderVariables(GTypeInfo *typeInfo, void *instance);
 }
 
 } // namespace GK3

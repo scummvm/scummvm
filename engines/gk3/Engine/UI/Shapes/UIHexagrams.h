@@ -34,26 +34,24 @@
 
 namespace GK3 {
 
-struct UIHexagram
-{
-    Vector2 center;
-    float radius = 0.0f;
-    float angle = 0.0f;
+struct UIHexagram {
+	Vector2 center;
+	float radius = 0.0f;
+	float angle = 0.0f;
 };
 
-class UIHexagrams : public UIShapes<UIHexagram>
-{
-    TYPEINFO_SUB(UIHexagrams, UIShapes<UIHexagram>);
-public:
-    UIHexagrams(Actor* owner);
+class UIHexagrams : public UIShapes<UIHexagram> {
+	TYPEINFO_SUB(UIHexagrams, UIShapes<UIHexagram>);
 
-    void Add(const Vector2& center, float radius, float angle);
+public:
+	UIHexagrams(Actor *owner);
+
+	void Add(const Vector2 &center, float radius, float angle);
 
 protected:
-    void GenerateMesh(const std::vector<UIHexagram>& shapes, Mesh* mesh) override;
+	void GenerateMesh(const std::vector<UIHexagram> &shapes, Mesh *mesh) override;
 
 private:
-
 };
 
 } // namespace GK3

@@ -33,14 +33,14 @@
 
 namespace GK3 {
 
-class AudioListener : public Component
-{
-    TYPEINFO_SUB(AudioListener, Component);
+class AudioListener : public Component {
+	TYPEINFO_SUB(AudioListener, Component);
+
 public:
-    AudioListener(Actor* owner);
+	AudioListener(Actor *owner);
 
 protected:
-    void OnUpdate(float deltaTime) override;
+	void OnUpdate(float deltaTime) override;
 };
 
 } // namespace GK3

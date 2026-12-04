@@ -34,27 +34,26 @@
 
 namespace GK3 {
 
-struct UIGrid
-{
-    Vector2 center;
-    Vector2 size;
-    float angle = 0.0f;
+struct UIGrid {
+	Vector2 center;
+	Vector2 size;
+	float angle = 0.0f;
 
-    int divisions = 8;
+	int divisions = 8;
 
-    bool drawBorder = true;
+	bool drawBorder = true;
 };
 
-class UIGrids : public UIShapes<UIGrid>
-{
-    TYPEINFO_SUB(UIGrids, UIShapes<UIGrid>);
-public:
-    UIGrids(Actor* owner);
+class UIGrids : public UIShapes<UIGrid> {
+	TYPEINFO_SUB(UIGrids, UIShapes<UIGrid>);
 
-    void Add(const Vector2& center, const Vector2& size, float angle, int divisions, bool drawBorder = true);
+public:
+	UIGrids(Actor *owner);
+
+	void Add(const Vector2 &center, const Vector2 &size, float angle, int divisions, bool drawBorder = true);
 
 protected:
-    void GenerateMesh(const std::vector<UIGrid>& shapes, Mesh* mesh) override;
+	void GenerateMesh(const std::vector<UIGrid> &shapes, Mesh *mesh) override;
 
 private:
 };
