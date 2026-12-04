@@ -518,10 +518,6 @@ Changes to upstream
 Known issues
 ------------
 
-- When run on TT, screen contains horizontal black lines. That is due to the
-  fact that TT offers only 320x480 in 256 colours. Possibly fixable by a Timer
-  B interrupt.
-
 - Horizontal screen shaking doesn't work on TT because TT Shifter doesn't
   support fine scrolling. However it is "emulated" via vertical shaking.
 
