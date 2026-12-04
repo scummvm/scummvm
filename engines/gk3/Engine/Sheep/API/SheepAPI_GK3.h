@@ -32,15 +32,15 @@
 
 namespace GK3 {
 
-shpvoid StartGame(); // DEV
+shpvoid StartGame();     // DEV
 shpvoid ForceQuitGame(); // DEV
-shpvoid QuitApp(); // DEV
+shpvoid QuitApp();       // DEV
 
 shpvoid ShowBinocs();
-shpvoid ShowFingerprintInterface(const std::string& nounName);
+shpvoid ShowFingerprintInterface(const std::string &nounName);
 
 shpvoid ShowSidney();
-int DoesSidneyFileExist(const std::string& fileName);
+int DoesSidneyFileExist(const std::string &fileName);
 
 shpvoid ShowDrivingInterface();
 shpvoid FollowOnDrivingMap(int followState); // WAIT

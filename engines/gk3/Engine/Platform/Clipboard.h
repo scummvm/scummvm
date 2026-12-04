@@ -33,20 +33,17 @@
 
 namespace GK3 {
 
-namespace Clipboard
-{
-    inline void SetClipboardText(const char* text)
-    {
-        // Easy
-        SDL_SetClipboardText(text);
-    }
-
-    inline const char* GetClipboardText()
-    {
-        // Peasy
-        return SDL_GetClipboardText();
-    }
+namespace Clipboard {
+inline void SetClipboardText(const char *text) {
+	// Easy
+	SDL_SetClipboardText(text);
 }
+
+inline const char *GetClipboardText() {
+	// Peasy
+	return SDL_GetClipboardText();
+}
+} // namespace Clipboard
 
 } // namespace GK3
 

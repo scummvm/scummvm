@@ -38,34 +38,33 @@ class UIButton;
 class UICanvas;
 class UIImage;
 
-class DeathScreen : public Actor
-{
+class DeathScreen : public Actor {
 public:
-    DeathScreen();
+	DeathScreen();
 
-    void Show();
-    void Hide();
+	void Show();
+	void Hide();
 
 protected:
-    void OnUpdate(float deltaTime) override;
+	void OnUpdate(float deltaTime) override;
 
 private:
-    // This screen's layer.
-    Layer mLayer;
+	// This screen's layer.
+	Layer mLayer;
 
-    // This screen's canvas.
-    UICanvas* mCanvas = nullptr;
+	// This screen's canvas.
+	UICanvas *mCanvas = nullptr;
 
-    // The background image.
-    UIImage* mBackgroundImage = nullptr;
+	// The background image.
+	UIImage *mBackgroundImage = nullptr;
 
-    // The buttons on the screen.
-    UIButton* mRetryButton = nullptr;
-    UIButton* mRestoreButton = nullptr;
-    UIButton* mQuitButton = nullptr;
+	// The buttons on the screen.
+	UIButton *mRetryButton = nullptr;
+	UIButton *mRestoreButton = nullptr;
+	UIButton *mQuitButton = nullptr;
 
-    void OnRetryButtonPressed();
-    void RefreshUIScaling();
+	void OnRetryButtonPressed();
+	void RefreshUIScaling();
 };
 
 } // namespace GK3

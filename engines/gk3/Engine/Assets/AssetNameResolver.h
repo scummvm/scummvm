@@ -41,31 +41,30 @@
 
 namespace GK3 {
 
-class AssetNameResolver
-{
+class AssetNameResolver {
 public:
-    void SetHasValidExtensionCallback(const std::function<bool(const std::string&)>& callback) { mHasValidExtensionOverride = callback; }
-    bool HasValidExtension(const std::string& assetName) const;
+	void SetHasValidExtensionCallback(const std::function<bool(const std::string &)> &callback) { mHasValidExtensionOverride = callback; }
+	bool HasValidExtension(const std::string &assetName) const;
 
-    template<typename T> void AddTypeExtension(const std::string& extension, const std::string& assetCacheId = "")
-    {
-        AddTypeExtension(T::StaticTypeId(), extension, assetCacheId);
-    }
-    void AddTypeExtension(TypeId typeId, const std::string& extension, const std::string& assetCacheId = "");
+	template<typename T>
+	void AddTypeExtension(const std::string &extension, const std::string &assetCacheId = "") {
+		AddTypeExtension(T::StaticTypeId(), extension, assetCacheId);
+	}
+	void AddTypeExtension(TypeId typeId, const std::string &extension, const std::string &assetCacheId = "");
 
-    template<typename T> const std::vector<std::string>& GetTypeExtensions(const std::string& assetCacheId = "")
-    {
-        return GetTypeExtensions(T::StaticTypeId(), assetCacheId);
-    }
-    const std::vector<std::string>& GetTypeExtensions(TypeId typeId, const std::string& assetCacheId = "");
+	template<typename T>
+	const std::vector<std::string> &GetTypeExtensions(const std::string &assetCacheId = "") {
+		return GetTypeExtensions(T::StaticTypeId(), assetCacheId);
+	}
+	const std::vector<std::string> &GetTypeExtensions(TypeId typeId, const std::string &assetCacheId = "");
 
 private:
-    // If set, defines an alternative function for deciding if an asset name already contains a valid extension or not.
-    std::function<bool(const std::string&)> mHasValidExtensionOverride = nullptr;
+	// If set, defines an alternative function for deciding if an asset name already contains a valid extension or not.
+	std::function<bool(const std::string &)> mHasValidExtensionOverride = nullptr;
 
-    // Maps an asset type (and optional subtype/cacheId) to a set of expected extensions.
-    // This allows us to guess valid asset names if an extension isn't provided.
-    std::unordered_map<TypeId, std::string_map_ci<std::vector<std::string>>> mExpectedAssetExtensionsByType;
+	// Maps an asset type (and optional subtype/cacheId) to a set of expected extensions.
+	// This allows us to guess valid asset names if an extension isn't provided.
+	std::unordered_map<TypeId, std::string_map_ci<std::vector<std::string>>> mExpectedAssetExtensionsByType;
 };
 
 } // namespace GK3

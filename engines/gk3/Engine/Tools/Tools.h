@@ -36,23 +36,22 @@ namespace GK3 {
 
 union SDL_Event;
 
-namespace Tools
-{
-    void Init();
-    void Shutdown();
+namespace Tools {
+void Init();
+void Shutdown();
 
-    void Update();
-    void Render();
+void Update();
+void Render();
 
-    void SetActive(bool active);
-    bool Active();
+void SetActive(bool active);
+bool Active();
 
-    void ProcessEvent(const SDL_Event& event);
-    bool EatingMouseInputs();
-    bool EatingKeyboardInputs();
+void ProcessEvent(const SDL_Event &event);
+bool EatingMouseInputs();
+bool EatingKeyboardInputs();
 
-    void ShowSettings();
-}
+void ShowSettings();
+} // namespace Tools
 
 } // namespace GK3
 

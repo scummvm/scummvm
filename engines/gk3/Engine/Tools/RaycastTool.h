@@ -32,16 +32,14 @@ namespace GK3 {
 
 struct RaycastHit;
 
-class RaycastTool
-{
+class RaycastTool {
 public:
-    static void StartFrame();
-    static void LogRaycastHit(const RaycastHit& raycastHit);
+	static void StartFrame();
+	static void LogRaycastHit(const RaycastHit &raycastHit);
 
-    void Render(bool& toolActive);
+	void Render(bool &toolActive);
 
 private:
-
 };
 
 } // namespace GK3

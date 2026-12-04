@@ -36,49 +36,48 @@ namespace GK3 {
 
 class UIButton;
 
-class InventoryInspectScreen : public Actor
-{
+class InventoryInspectScreen : public Actor {
 public:
-    InventoryInspectScreen();
+	InventoryInspectScreen();
 
-    void Show(const std::string& itemName);
-    void Hide();
-    bool IsShowing() const;
+	void Show(const std::string &itemName);
+	void Hide();
+	bool IsShowing() const;
 
-    void TurnLSRPageLeft();
-    void TurnLSRPageRight();
+	void TurnLSRPageLeft();
+	void TurnLSRPageRight();
 
 protected:
-    void OnUpdate(float deltaTime) override;
+	void OnUpdate(float deltaTime) override;
 
 private:
-    // This screen's layer.
-    Layer mLayer;
+	// This screen's layer.
+	Layer mLayer;
 
-    // The exit button on this screen.
-    UIButton* mExitButton = nullptr;
+	// The exit button on this screen.
+	UIButton *mExitButton = nullptr;
 
-    // Image to display the closeup of the item.
-    // Needs to be a button b/c we can click to show action bar.
-    UIButton* mCloseupImage = nullptr;
+	// Image to display the closeup of the item.
+	// Needs to be a button b/c we can click to show action bar.
+	UIButton *mCloseupImage = nullptr;
 
-    // The name of the item currently being inspected.
-    std::string mInspectItemName;
+	// The name of the item currently being inspected.
+	std::string mInspectItemName;
 
-    // If true, we are inspecting an item that is in our inventory.
-    bool mInspectingItemFromInventory = true;
+	// If true, we are inspecting an item that is in our inventory.
+	bool mInspectingItemFromInventory = true;
 
-    // For LSR in particular, we need additional buttons.
-    UIButton* mLSRButtons[3] = { nullptr };
+	// For LSR in particular, we need additional buttons.
+	UIButton *mLSRButtons[3] = {nullptr};
 
-    // For LSR, keep track of what page we're on.
-    int mLSRPage = 1;
+	// For LSR, keep track of what page we're on.
+	int mLSRPage = 1;
 
-    void OnClicked(const std::string& noun);
+	void OnClicked(const std::string &noun);
 
-    bool IsDemoIntro() const;
-    bool IsLSR() const;
-    void InitLSR();
+	bool IsDemoIntro() const;
+	bool IsLSR() const;
+	void InitLSR();
 };
 
 } // namespace GK3

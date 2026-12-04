@@ -35,18 +35,17 @@ namespace GK3 {
 
 class Scene;
 
-class SceneLayer : public Layer
-{
+class SceneLayer : public Layer {
 public:
-    SceneLayer();
-    void SetScene(Scene* scene) { mScene = scene; }
+	SceneLayer();
+	void SetScene(Scene *scene) { mScene = scene; }
 
 protected:
-    void OnEnter(Layer* fromLayer) override;
-    void OnExit(Layer* toLayer) override;
+	void OnEnter(Layer *fromLayer) override;
+	void OnExit(Layer *toLayer) override;
 
 private:
-    Scene* mScene = nullptr;
+	Scene *mScene = nullptr;
 };
 
 } // namespace GK3

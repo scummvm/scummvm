@@ -34,29 +34,28 @@ namespace GK3 {
 
 class UILabel;
 
-class StatusOverlay : public Actor
-{
+class StatusOverlay : public Actor {
 public:
-    StatusOverlay();
+	StatusOverlay();
 
-    void Refresh();
+	void Refresh();
 
 protected:
-    void OnUpdate(float deltaTime) override;
+	void OnUpdate(float deltaTime) override;
 
 private:
-    // Label containing status text.
-    UILabel* mStatusLabel = nullptr;
+	// Label containing status text.
+	UILabel *mStatusLabel = nullptr;
 
-    // Status text will show for kShowTime seconds, with
-    // fade out beginning kStartFadeTime seconds before the show time ends.
-    const float kShowTime = 3.0f;
-    const float kStartFadeTime = 1.0f;
+	// Status text will show for kShowTime seconds, with
+	// fade out beginning kStartFadeTime seconds before the show time ends.
+	const float kShowTime = 3.0f;
+	const float kStartFadeTime = 1.0f;
 
-    // Timer for showing/fading text.
-    // This is reset when the label is hovered/activated in code.
-    // It counts down in update and causes the text to fade out.
-    float mShowTimer = kShowTime;
+	// Timer for showing/fading text.
+	// This is reset when the label is hovered/activated in code.
+	// It counts down in update and causes the text to fade out.
+	float mShowTimer = kShowTime;
 };
 
 } // namespace GK3

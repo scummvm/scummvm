@@ -33,8 +33,8 @@
 
 namespace GK3 {
 
-void Log(const char* message);
-void Logf(const char* format, ...);
+void Log(const char *message);
+void Logf(const char *format, ...);
 
 } // namespace GK3
 

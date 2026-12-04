@@ -43,25 +43,25 @@ namespace GK3 {
 
 class MeshRenderer;
 
-class Billboard : public Component
-{
-    TYPEINFO_SUB(Billboard, Component);
+class Billboard : public Component {
+	TYPEINFO_SUB(Billboard, Component);
+
 public:
-    Billboard(Actor* owner);
+	Billboard(Actor *owner);
 
 protected:
-    void OnLateUpdate(float deltaTime) override;
+	void OnLateUpdate(float deltaTime) override;
 
 private:
-    // The billboard needs to freqently query the mesh renderer, so cache it here.
-    MeshRenderer* mMeshRenderer = nullptr;
+	// The billboard needs to freqently query the mesh renderer, so cache it here.
+	MeshRenderer *mMeshRenderer = nullptr;
 
-    // When first creating the billboard actor, this is the initial world position we calculate for the billboard visuals.
-    // Because the billboard visuals are not centered on the local space origin, rotating the billboard also changes it's position.
-    // So we need this so we can move the billboard visuals back to the initial position.
-    Vector3 mInitialPos;
+	// When first creating the billboard actor, this is the initial world position we calculate for the billboard visuals.
+	// Because the billboard visuals are not centered on the local space origin, rotating the billboard also changes it's position.
+	// So we need this so we can move the billboard visuals back to the initial position.
+	Vector3 mInitialPos;
 
-    Vector3 GetRotatePosition();
+	Vector3 GetRotatePosition();
 };
 
 } // namespace GK3

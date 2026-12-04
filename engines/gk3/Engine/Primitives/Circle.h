@@ -32,18 +32,17 @@
 
 namespace GK3 {
 
-class Circle
-{
+class Circle {
 public:
-    Circle() = default;
-    Circle(const Vector2& center, float radius);
+	Circle() = default;
+	Circle(const Vector2 &center, float radius);
 
-    bool ContainsPoint(const Vector2& point) const;
-    Vector2 GetClosestSurfacePoint(const Vector2& point) const;
+	bool ContainsPoint(const Vector2 &point) const;
+	Vector2 GetClosestSurfacePoint(const Vector2 &point) const;
 
-    // Defined as a center point and radius.
-    Vector2 center;
-    float radius = 0.0f;
+	// Defined as a center point and radius.
+	Vector2 center;
+	float radius = 0.0f;
 };
 
 } // namespace GK3

@@ -32,21 +32,19 @@
 
 namespace GK3 {
 
-struct DataDirectory
-{
-    // The relative path to this directory.
-    std::string path;
+struct DataDirectory {
+	// The relative path to this directory.
+	std::string path;
 
-    // The detected localization name for this data.
-    std::string localeName;
+	// The detected localization name for this data.
+	std::string localeName;
 
-    // The detected localization prefix for this data.
-    char localePrefix;
+	// The detected localization prefix for this data.
+	char localePrefix;
 };
 
-namespace DataHelper
-{
-    bool GetDataDirectoryToUse(DataDirectory& dataDirectory);
+namespace DataHelper {
+bool GetDataDirectoryToUse(DataDirectory &dataDirectory);
 }
 
 } // namespace GK3

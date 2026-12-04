@@ -43,19 +43,18 @@
 
 namespace GK3 {
 
-namespace RenderTransforms
-{
-    // View Matrix
-    Matrix4 MakeLookAt(const Vector3& eye, const Vector3& lookAt, const Vector3& up);
+namespace RenderTransforms {
+// View Matrix
+Matrix4 MakeLookAt(const Vector3 &eye, const Vector3 &lookAt, const Vector3 &up);
 
-    // Projection Matrices
-    Matrix4 MakePerspective(float fovAngle, float aspectRatio, float near, float far);
-    Matrix4 MakeOrthographic(float left, float right, float bottom, float top, float near, float far);
-    Matrix4 MakeOrthoBottomLeft(float width, float height);
+// Projection Matrices
+Matrix4 MakePerspective(float fovAngle, float aspectRatio, float near, float far);
+Matrix4 MakeOrthographic(float left, float right, float bottom, float top, float near, float far);
+Matrix4 MakeOrthoBottomLeft(float width, float height);
 
-    // Helpers
-    Vector4 ScreenPointToNDCPoint(const Vector2& screenPoint, float distance, float screenWidth, float screenHeight);
-}
+// Helpers
+Vector4 ScreenPointToNDCPoint(const Vector2 &screenPoint, float distance, float screenWidth, float screenHeight);
+} // namespace RenderTransforms
 
 } // namespace GK3
 

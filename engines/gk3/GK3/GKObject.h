@@ -44,47 +44,47 @@ class PersistState;
 class VertexAnimation;
 struct VertexAnimParams;
 
-class GKObject : public Actor
-{
-    TYPEINFO_SUB(GKObject, Actor);
+class GKObject : public Actor {
+	TYPEINFO_SUB(GKObject, Actor);
+
 public:
-    GKObject() = default;
+	GKObject() = default;
 
-    // GK3 rotations are often defined in terms of a heading (360 degrees about Y-axis).
-    virtual void SetHeading(const Heading& heading);
-    Heading GetHeading() const;
+	// GK3 rotations are often defined in terms of a heading (360 degrees about Y-axis).
+	virtual void SetHeading(const Heading &heading);
+	Heading GetHeading() const;
 
-    void DumpPosition();
+	void DumpPosition();
 
-    void SetNoun(const std::string& noun) { mNoun = noun; }
-    const std::string& GetNoun() const { return mNoun; }
+	void SetNoun(const std::string &noun) { mNoun = noun; }
+	const std::string &GetNoun() const { return mNoun; }
 
-    void SetVerb(const std::string& verb) { mVerb = verb; }
-    const std::string& GetVerb() const { return mVerb; }
+	void SetVerb(const std::string &verb) { mVerb = verb; }
+	const std::string &GetVerb() const { return mVerb; }
 
-    bool CanInteract() const { return IsActive() && !mNoun.empty(); }
+	bool CanInteract() const { return IsActive() && !mNoun.empty(); }
 
-    //TODO (but maybe OK): feels like these shouldn't be here, BUT some subclasses need these...
-    virtual void StartAnimation(VertexAnimParams& animParams) { }
-    virtual void SampleAnimation(VertexAnimParams& animParams, int frame) { }
-    virtual void StopAnimation(VertexAnimation* anim = nullptr) { }
-    virtual MeshRenderer* GetMeshRenderer() const { return nullptr;  }
-    void SetFixedLightingColor(const Color32& color);
+	// TODO (but maybe OK): feels like these shouldn't be here, BUT some subclasses need these...
+	virtual void StartAnimation(VertexAnimParams &animParams) {}
+	virtual void SampleAnimation(VertexAnimParams &animParams, int frame) {}
+	virtual void StopAnimation(VertexAnimation *anim = nullptr) {}
+	virtual MeshRenderer *GetMeshRenderer() const { return nullptr; }
+	void SetFixedLightingColor(const Color32 &color);
 
-    virtual AABB GetAABB() const { return AABB::FromCenterAndSize(GetPosition(), Vector3::One); }
+	virtual AABB GetAABB() const { return AABB::FromCenterAndSize(GetPosition(), Vector3::One); }
 
-    Vector3 GetAudioPosition() const;
+	Vector3 GetAudioPosition() const;
 
-    virtual void OnPersist(PersistState& ps);
+	virtual void OnPersist(PersistState &ps);
 
 private:
-    // A noun is used to refer to the objects in NVC logic.
-    // Only objects with nouns can be interacted with!
-    std::string mNoun;
+	// A noun is used to refer to the objects in NVC logic.
+	// Only objects with nouns can be interacted with!
+	std::string mNoun;
 
-    // When defined, the verb indicates that interacting with this object ONLY
-    // executes this verb in NVC logic. This often also changes the cursor.
-    std::string mVerb;
+	// When defined, the verb indicates that interacting with this object ONLY
+	// executes this verb in NVC logic. This often also changes the cursor.
+	std::string mVerb;
 };
 
 } // namespace GK3

@@ -41,58 +41,47 @@
 
 namespace GK3 {
 
-class WaitForNoInput
-{
+class WaitForNoInput {
 public:
-    void Reset()
-    {
-        mWaitingForNoInput = true;
-    }
+	void Reset() {
+		mWaitingForNoInput = true;
+	}
 
-    bool IsAnyKeyLeadingEdge()
-    {
-        if(!WaitingForNoInput())
-        {
-            return gInputManager.IsAnyKeyLeadingEdge();
-        }
-        return false;
-    }
+	bool IsAnyKeyLeadingEdge() {
+		if (!WaitingForNoInput()) {
+			return gInputManager.IsAnyKeyLeadingEdge();
+		}
+		return false;
+	}
 
-    bool IsAnyMouseButtonLeadingEdge()
-    {
-        if(!WaitingForNoInput())
-        {
-            return gInputManager.IsAnyMouseButtonLeadingEdge();
-        }
-        return false;
-    }
+	bool IsAnyMouseButtonLeadingEdge() {
+		if (!WaitingForNoInput()) {
+			return gInputManager.IsAnyMouseButtonLeadingEdge();
+		}
+		return false;
+	}
 
-    bool IsKeyLeadingEdge(SDL_Scancode scancode)
-    {
-        if(!WaitingForNoInput())
-        {
-            return gInputManager.IsKeyLeadingEdge(scancode);
-        }
-        return false;
-    }
+	bool IsKeyLeadingEdge(SDL_Scancode scancode) {
+		if (!WaitingForNoInput()) {
+			return gInputManager.IsKeyLeadingEdge(scancode);
+		}
+		return false;
+	}
 
 private:
-    // No input will be detected via this class until this is false.
-    bool mWaitingForNoInput = true;
+	// No input will be detected via this class until this is false.
+	bool mWaitingForNoInput = true;
 
-    bool WaitingForNoInput()
-    {
-        // Only set the flag to false if we detect no input for at least one frame.
-        if(mWaitingForNoInput)
-        {
-            bool anyInput = gInputManager.IsAnyKeyPressed() || gInputManager.IsAnyMouseButtonPressed();
-            if(!anyInput)
-            {
-                mWaitingForNoInput = false;
-            }
-        }
-        return mWaitingForNoInput;
-    }
+	bool WaitingForNoInput() {
+		// Only set the flag to false if we detect no input for at least one frame.
+		if (mWaitingForNoInput) {
+			bool anyInput = gInputManager.IsAnyKeyPressed() || gInputManager.IsAnyMouseButtonPressed();
+			if (!anyInput) {
+				mWaitingForNoInput = false;
+			}
+		}
+		return mWaitingForNoInput;
+	}
 };
 
 } // namespace GK3

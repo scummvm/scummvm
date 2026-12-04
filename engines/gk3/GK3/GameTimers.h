@@ -35,13 +35,12 @@ namespace GK3 {
 
 class PersistState;
 
-namespace GameTimers
-{
-    void Update(float deltaTime);
-    void Set(const std::string& noun, const std::string& verb, float seconds);
+namespace GameTimers {
+void Update(float deltaTime);
+void Set(const std::string &noun, const std::string &verb, float seconds);
 
-    void OnPersist(PersistState& ps);
-}
+void OnPersist(PersistState &ps);
+} // namespace GameTimers
 
 } // namespace GK3
 

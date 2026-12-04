@@ -34,23 +34,22 @@
 
 namespace GK3 {
 
-class PauseScreen : public Actor
-{
+class PauseScreen : public Actor {
 public:
-    PauseScreen();
+	PauseScreen();
 
-    void Show();
-    void Hide();
+	void Show();
+	void Hide();
 
 protected:
-    void OnUpdate(float deltaTime) override;
+	void OnUpdate(float deltaTime) override;
 
 private:
-    Layer mLayer;
+	Layer mLayer;
 
-    // A timer before pressing "P" will allow you to dismiss this screen.
-    // This is a very short timer, just to avoid dismissing the screen on the same frame you show it.
-    float mInputDelayTimer = 0.0f;
+	// A timer before pressing "P" will allow you to dismiss this screen.
+	// This is a very short timer, just to avoid dismissing the screen on the same frame you show it.
+	float mInputDelayTimer = 0.0f;
 };
 
 } // namespace GK3

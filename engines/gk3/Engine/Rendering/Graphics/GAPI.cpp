@@ -27,6 +27,6 @@
 
 namespace GK3 {
 
-GAPI* GAPI::sCurrent = nullptr;
+GAPI *GAPI::sCurrent = nullptr;
 
 } // namespace GK3

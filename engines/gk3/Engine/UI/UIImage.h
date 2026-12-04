@@ -36,34 +36,33 @@ namespace GK3 {
 
 class Color32;
 
-class UIImage : public UIWidget
-{
-    TYPEINFO_SUB(UIImage, UIWidget);
+class UIImage : public UIWidget {
+	TYPEINFO_SUB(UIImage, UIWidget);
+
 public:
-    enum class RenderMode
-    {
-        Normal,	// Stretches texture if image is bigger/smaller than texture.
-        Tiled	// Keeps texture at normal size, but tiles it if image is bigger/smaller.
-    };
+	enum class RenderMode {
+		Normal, // Stretches texture if image is bigger/smaller than texture.
+		Tiled   // Keeps texture at normal size, but tiles it if image is bigger/smaller.
+	};
 
-    UIImage(Actor* actor);
+	UIImage(Actor *actor);
 
-    void Render() override;
+	void Render() override;
 
-    void SetColor(const Color32& color);
-    void SetTransparentColor(const Color32& color);
+	void SetColor(const Color32 &color);
+	void SetTransparentColor(const Color32 &color);
 
-    void SetTexture(Texture* texture, bool resizeImage = false);
-    Texture* GetTexture() const { return mMaterial.GetDiffuseTexture(); }
+	void SetTexture(Texture *texture, bool resizeImage = false);
+	Texture *GetTexture() const { return mMaterial.GetDiffuseTexture(); }
 
-    void SetRenderMode(RenderMode mode) { mRenderMode = mode; }
+	void SetRenderMode(RenderMode mode) { mRenderMode = mode; }
 
-    void ResizeToTexture();
-    void ResizeToFitPreserveAspect(const Vector2& area);
+	void ResizeToTexture();
+	void ResizeToFitPreserveAspect(const Vector2 &area);
 
 private:
-    Material mMaterial;
-    RenderMode mRenderMode = RenderMode::Normal;
+	Material mMaterial;
+	RenderMode mRenderMode = RenderMode::Normal;
 };
 
 } // namespace GK3

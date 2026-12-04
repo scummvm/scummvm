@@ -45,44 +45,42 @@ class UIImage;
 class UILabel;
 struct UINineSliceParams;
 
-struct FilePreviewWindow
-{
-    Actor* root = nullptr;
-    UILabel* header = nullptr;
-    UIImage* image = nullptr;
+struct FilePreviewWindow {
+	Actor *root = nullptr;
+	UILabel *header = nullptr;
+	UIImage *image = nullptr;
 };
 
-class SidneyUtil
-{
+class SidneyUtil {
 public:
-    static Color32 TransBgColor;
-    static Color32 VeryTransBgColor;
+	static Color32 TransBgColor;
+	static Color32 VeryTransBgColor;
 
-    static Actor* CreateBackground(Actor* parent);
-    static SidneyButton* CreateMainMenuButton(Actor* parent, const std::function<void()>& pressCallback);
-    static UIButton* CreateCloseWindowButton(Actor* parent, const std::function<void()>& pressCallback);
+	static Actor *CreateBackground(Actor *parent);
+	static SidneyButton *CreateMainMenuButton(Actor *parent, const std::function<void()> &pressCallback);
+	static UIButton *CreateCloseWindowButton(Actor *parent, const std::function<void()> &pressCallback);
 
-    static SidneyButton* CreateBigButton(Actor* parent);
-    static SidneyButton* CreateSmallButton(Actor* parent);
+	static SidneyButton *CreateBigButton(Actor *parent);
+	static SidneyButton *CreateSmallButton(Actor *parent);
 
-    static FilePreviewWindow CreateFilePreviewWindow(Actor* parent);
+	static FilePreviewWindow CreateFilePreviewWindow(Actor *parent);
 
-    static const UINineSliceParams& GetGrayBoxParams(const Color32& centerColor);
-    static const UINineSliceParams& GetGoldBoxParams(const Color32& centerColor);
+	static const UINineSliceParams &GetGrayBoxParams(const Color32 &centerColor);
+	static const UINineSliceParams &GetGoldBoxParams(const Color32 &centerColor);
 
-    static const Localizer& GetMainScreenLocalizer();
-    static const Localizer& GetSearchLocalizer();
-    static const Localizer& GetEmailLocalizer();
-    static const Localizer& GetAnalyzeLocalizer();
-    static const Localizer& GetTranslateLocalizer();
-    static const Localizer& GetAddDataLocalizer();
-    static const Localizer& GetMakeIdLocalizer();
-    static const Localizer& GetSuspectsLocalizer();
+	static const Localizer &GetMainScreenLocalizer();
+	static const Localizer &GetSearchLocalizer();
+	static const Localizer &GetEmailLocalizer();
+	static const Localizer &GetAnalyzeLocalizer();
+	static const Localizer &GetTranslateLocalizer();
+	static const Localizer &GetAddDataLocalizer();
+	static const Localizer &GetMakeIdLocalizer();
+	static const Localizer &GetSuspectsLocalizer();
 
-    static int GetCurrentLSRStep();
-    static void UpdateLSRState();
+	static int GetCurrentLSRStep();
+	static void UpdateLSRState();
 
-    static void CheckForceExitSidney307A();
+	static void CheckForceExitSidney307A();
 };
 
 } // namespace GK3

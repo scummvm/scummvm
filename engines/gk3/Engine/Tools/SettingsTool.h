@@ -34,13 +34,11 @@
 
 namespace GK3 {
 
-class SettingsTool
-{
+class SettingsTool {
 public:
-    void Render(bool& toolActive);
+	void Render(bool &toolActive);
 
 private:
-
 };
 
 } // namespace GK3

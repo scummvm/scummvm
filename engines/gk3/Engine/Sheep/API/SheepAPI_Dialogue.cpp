@@ -36,97 +36,84 @@ namespace GK3 {
 
 using namespace std;
 
-shpvoid StartVoiceOver(const std::string& dialogueName, int numLines)
-{
-    gDialogueManager.StartDialogue(dialogueName, numLines, false, AddWait());
-    return 0;
+shpvoid StartVoiceOver(const std::string &dialogueName, int numLines) {
+	gDialogueManager.StartDialogue(dialogueName, numLines, false, AddWait());
+	return 0;
 }
 RegFunc2(StartVoiceOver, void, string, int, WAITABLE, REL_FUNC);
 
-shpvoid StartYak(const std::string& yakAnimationName)
-{
-    AnimParams params;
-    params.animation = gAssetManager.LoadAsset<Animation>(yakAnimationName, AssetScope::Scene, "yak");
-    params.finishCallback = AddWait();
-    params.isYak = true;
-    Scene::GetActiveAnimator()->Start(params);
-    return 0;
+shpvoid StartYak(const std::string &yakAnimationName) {
+	AnimParams params;
+	params.animation = gAssetManager.LoadAsset<Animation>(yakAnimationName, AssetScope::Scene, "yak");
+	params.finishCallback = AddWait();
+	params.isYak = true;
+	Scene::GetActiveAnimator()->Start(params);
+	return 0;
 }
 RegFunc1(StartYak, void, string, WAITABLE, DEV_FUNC);
 
-shpvoid StartDialogue(const std::string& licensePlate, int numLines)
-{
-    gDialogueManager.StartDialogue(licensePlate, numLines, true, AddWait());
-    return 0;
+shpvoid StartDialogue(const std::string &licensePlate, int numLines) {
+	gDialogueManager.StartDialogue(licensePlate, numLines, true, AddWait());
+	return 0;
 }
 RegFunc2(StartDialogue, void, string, int, WAITABLE, REL_FUNC);
 
-shpvoid StartDialogueNoFidgets(const std::string& licensePlate, int numLines)
-{
-    gDialogueManager.StartDialogue(licensePlate, numLines, false, AddWait());
-    return 0;
+shpvoid StartDialogueNoFidgets(const std::string &licensePlate, int numLines) {
+	gDialogueManager.StartDialogue(licensePlate, numLines, false, AddWait());
+	return 0;
 }
 RegFunc2(StartDialogueNoFidgets, void, string, int, WAITABLE, REL_FUNC);
 
-shpvoid ContinueDialogue(int numLines)
-{
-    gDialogueManager.ContinueDialogue(numLines, true, AddWait());
-    return 0;
+shpvoid ContinueDialogue(int numLines) {
+	gDialogueManager.ContinueDialogue(numLines, true, AddWait());
+	return 0;
 }
 RegFunc1(ContinueDialogue, void, int, WAITABLE, REL_FUNC);
 
-shpvoid ContinueDialogueNoFidgets(int numLines)
-{
-    gDialogueManager.ContinueDialogue(numLines, false, AddWait());
-    return 0;
+shpvoid ContinueDialogueNoFidgets(int numLines) {
+	gDialogueManager.ContinueDialogue(numLines, false, AddWait());
+	return 0;
 }
 RegFunc1(ContinueDialogueNoFidgets, void, int, WAITABLE, REL_FUNC);
 
-shpvoid SetDefaultDialogueCamera(const std::string& cameraName)
-{
-    return 0;
+shpvoid SetDefaultDialogueCamera(const std::string &cameraName) {
+	return 0;
 }
 RegFunc1(SetDefaultDialogueCamera, void, string, IMMEDIATE, REL_FUNC);
 
-shpvoid SetConversation(const std::string& conversationName)
-{
-    gDialogueManager.SetConversation(conversationName, AddWait());
-    return 0;
+shpvoid SetConversation(const std::string &conversationName) {
+	gDialogueManager.SetConversation(conversationName, AddWait());
+	return 0;
 }
 RegFunc1(SetConversation, void, string, WAITABLE, REL_FUNC);
 
-shpvoid EndConversation()
-{
-    gDialogueManager.EndConversation(AddWait());
-    return 0;
+shpvoid EndConversation() {
+	gDialogueManager.EndConversation(AddWait());
+	return 0;
 }
 RegFunc0(EndConversation, void, WAITABLE, REL_FUNC);
 
-shpvoid AddCaptionDefault(const std::string& captionText)
-{
-    gGK3UI.AddCaption(captionText);
-    return 0;
+shpvoid AddCaptionDefault(const std::string &captionText) {
+	gGK3UI.AddCaption(captionText);
+	return 0;
 }
 RegFunc1(AddCaptionDefault, void, string, IMMEDIATE, REL_FUNC);
 
-shpvoid AddCaptionEgo(const std::string& captionText)
-{
-    gGK3UI.AddCaption(captionText, Scene::GetEgoName());
-    return 0;
+shpvoid AddCaptionEgo(const std::string &captionText) {
+	gGK3UI.AddCaption(captionText, Scene::GetEgoName());
+	return 0;
 }
 RegFunc1(AddCaptionEgo, void, string, IMMEDIATE, REL_FUNC);
 
-shpvoid AddCaptionVoiceOver(const std::string& captionText)
-{
-    gGK3UI.AddCaption(captionText, "VOICEOVER");
-    return 0;
+shpvoid AddCaptionVoiceOver(const std::string &captionText) {
+	gGK3UI.AddCaption(captionText, "VOICEOVER");
+	return 0;
 }
 RegFunc1(AddCaptionVoiceOver, void, string, IMMEDIATE, REL_FUNC);
 
-shpvoid ClearCaptionText()
-{
-    gGK3UI.HideAllCaptions();
-    return 0;
+shpvoid ClearCaptionText() {
+	gGK3UI.HideAllCaptions();
+	return 0;
 }
 RegFunc0(ClearCaptionText, void, IMMEDIATE, DEV_FUNC);
 

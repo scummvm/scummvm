@@ -32,7 +32,6 @@
 #ifndef GK3_ENGINE_SHEEP_COMPILER_SHEEPSCANNER_H
 #define GK3_ENGINE_SHEEP_COMPILER_SHEEPSCANNER_H
 
-
 #if !defined(yyFlexLexerOnce)
 #include <FlexLexer.h>
 #endif
@@ -42,20 +41,19 @@
 
 namespace GK3 {
 
-class SheepScanner : public yyFlexLexer
-{
+class SheepScanner : public yyFlexLexer {
 public:
-    SheepScanner(std::istream *in) : yyFlexLexer(in) { }
+	SheepScanner(std::istream *in) : yyFlexLexer(in) {}
 
-    char* GetYYText() { return yytext; }
+	char *GetYYText() { return yytext; }
 
-    // YY_DECL is defined in the Flex source file (Sheep.l)
-    // The method body is created by Flex in lex.yy.cc.
-    Sheep::Parser::symbol_type yylex(SheepScanner& scanner, SheepCompiler& compiler, SheepScriptBuilder& builder);
+	// YY_DECL is defined in the Flex source file (Sheep.l)
+	// The method body is created by Flex in lex.yy.cc.
+	Sheep::Parser::symbol_type yylex(SheepScanner &scanner, SheepCompiler &compiler, SheepScriptBuilder &builder);
 
 private:
-    Sheep::Parser::semantic_type *yylval = nullptr;
-    Sheep::Parser::location_type loc;
+	Sheep::Parser::semantic_type *yylval = nullptr;
+	Sheep::Parser::location_type loc;
 };
 
 } // namespace GK3
