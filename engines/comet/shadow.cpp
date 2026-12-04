@@ -277,9 +277,10 @@ void CometEngine::updateGame() {
 	// While the key handling is off (text, menu, ...), the key it took last stays
 	if (isKeyInputEnabled())
 		_input->latchDispatchedKey();
-	_input->_scriptKeybFlag = _input->isButtonPressed() ? 1 : 0;
-	// The demo then holds the game until the keys are let go
-	if (isDemo() && _input->_scriptKeybFlag)
+	// The older demo's scripts get the key's bit itself
+	_input->_scriptKeybFlag = _input->isButtonPressed() ? (isEarlyDemo() ? 0x80 : 1) : 0;
+	// The newer demo then holds the game until the keys are let go
+	if (isDemo() && !isEarlyDemo() && _input->_scriptKeybFlag)
 		_input->waitForKeys();
 	updateWalkToDirection(_input->getWalkDirection());
 
@@ -582,9 +583,18 @@ int16 CometEngine::randomValue(int maxValue) {
 void CometEngine::drawBubble(int x1, int y1, int x2, int y2) {
 	int xPos, yPos;
 	int height = (y2 - y1 + 8) / 8 * 8 - (y2 - y1);
+	const int width = (x2 - x1 + 8) / 8 * 8 - (x2 - x1);
 
-	x2 += (x2 - x1 + 8) / 8 * 8 - (x2 - x1);
-	y2 += height;
+	if (isEarlyDemo()) {
+		// The older demo spreads the padding to both sides
+		x1 -= width / 2;
+		x2 += width - width / 2;
+		y1 -= height / 2;
+		y2 += height - height / 2;
+	} else {
+		x2 += width;
+		y2 += height;
+	}
 
 	if (x1 < 0) {
 		x2 -= x1;
@@ -608,9 +618,14 @@ void CometEngine::drawBubble(int x1, int y1, int x2, int y2) {
 		y1 = y2 - height;
 	}
 
-	for (yPos = y1 + 8; y2 - 8 >= yPos; yPos += 8) {
-		for (xPos = x1 + 8; x2 - 8 > xPos; xPos += 8) {
-			_screen->drawAnimationElement(_bubbleSprite, 8, xPos, yPos);
+	if (isEarlyDemo()) {
+		// Its bubble sprite has no piece for the inside
+		_screen->fillRect(x1 + 8, y1 + 8, x2 - 8, y2 - 8, 79);
+	} else {
+		for (yPos = y1 + 8; y2 - 8 >= yPos; yPos += 8) {
+			for (xPos = x1 + 8; x2 - 8 > xPos; xPos += 8) {
+				_screen->drawAnimationElement(_bubbleSprite, 8, xPos, yPos);
+			}
 		}
 	}
 
@@ -883,6 +898,13 @@ void CometEngine::playSample(int sampleIndex, int loopCount) {
 }
 
 void CometEngine::drawDemoBanner() {
+	if (isEarlyDemo()) {
+		// Plain text in the corner
+		_screen->setFontColor(0x77);
+		_screen->drawText(0, 0, (const byte *)(isDemoPlaying() ? "Press SPACE to return to the demo " : "Press SPACE to play"));
+		return;
+	}
+
 	// This is not on the language files
 	const byte *text = (const byte *)(isDemoPlaying() ? "Press SPACE to return to demo" : "Press SPACE to play");
 	_screen->drawTextOutlined((320 - _screen->getTextWidth(text)) / 2, 10, text, 0x77, 0x78);
