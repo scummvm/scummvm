@@ -28,8 +28,8 @@
 #ifndef GK3_ENGINE_LOCALIZER_H
 #define GK3_ENGINE_LOCALIZER_H
 
-#include <string>
-#include <unordered_map>
+#include "common/str.h"
+#include "common/hashmap.h"
 
 #include "gk3/Engine/Assets/Asset.h"
 #include "gk3/Engine/Assets/AssetManager.h"
@@ -42,30 +42,33 @@ class TextAsset;
 
 class Localizer {
 public:
-	static void SetLocalePrefix(const std::string &prefix);
-	static const std::string &GetLocalePrefix();
+	static void SetLocale(const Common::String &name, char prefix);
+	static const Common::String &GetLocalePrefix();
 	template<typename T>
-	static T *LoadLocalizedAsset(const std::string &name, AssetScope scope = AssetScope::Global, const std::string &assetCacheId = "");
+	static T *LoadLocalizedAsset(const Common::String &name, AssetScope scope = AssetScope::Global, const Common::String &assetCacheId = "");
 
 	Localizer() = default;
-	explicit Localizer(const std::string &fileName, const std::string &sectionName = "");
+	explicit Localizer(const Common::String &fileName, const Common::String &sectionName = "");
 
-	void Load(const std::string &fileName, const std::string &sectionName = "");
+	void Load(const Common::String &fileName, const Common::String &sectionName = "");
 
-	bool HasText(const std::string &key) const;
-	std::string GetText(const std::string &key) const;
+	bool HasText(const Common::String &key) const;
+
+	// Returns the text for the key from the loaded file. If the file doesn't have it, falls back on text the original executable hard-coded.
+	// If neither has it, returns the key.
+	Common::String GetText(const Common::String &key) const;
 
 private:
 	// Maps a localization key to the localized text.
-	std::string_map_ci<std::string> mKeyToText;
+	string_map_ci<Common::String> mKeyToText;
 };
 
 template<typename T>
-T *Localizer::LoadLocalizedAsset(const std::string &name, AssetScope scope, const std::string &assetCacheId) {
-	T *asset = gAssetManager.LoadAsset<T>(GetLocalePrefix() + name, scope, assetCacheId);
+T *Localizer::LoadLocalizedAsset(const Common::String &name, AssetScope scope, const Common::String &assetCacheId) {
+	T *asset = gAssetManager->LoadAsset<T>(GetLocalePrefix() + name, scope, assetCacheId);
 	if (asset == nullptr) {
 		LOG_WARNING("Failed to load %s%s - falling back on English (E%s).", GetLocalePrefix().c_str(), name.c_str(), name.c_str());
-		asset = gAssetManager.LoadAsset<T>("E" + name, scope, assetCacheId);
+		asset = gAssetManager->LoadAsset<T>("E" + name, scope, assetCacheId);
 		if (asset == nullptr) {
 			LOG_ERROR("Failed to load localized asset %s!", name.c_str());
 		}
@@ -74,7 +77,7 @@ T *Localizer::LoadLocalizedAsset(const std::string &name, AssetScope scope, cons
 }
 
 // It's possible to create many Localizer instances, but there is also one "main" localizer.
-extern Localizer gLocalizer;
+extern Localizer *gLocalizer;
 
 } // namespace GK3
 

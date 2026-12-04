@@ -30,7 +30,7 @@
 #ifndef GK3_ENGINE_REPORTS_REPORTMANAGER_H
 #define GK3_ENGINE_REPORTS_REPORTMANAGER_H
 
-#include <string>
+#include "common/str.h"
 
 #include "gk3/Engine/Util/Log.h"
 #include "gk3/Engine/Reports/ReportStream.h"
@@ -41,40 +41,42 @@ namespace GK3 {
 class ReportManager {
 public:
 	ReportManager();
+	~ReportManager();
 
-	void EnableStream(const std::string &streamName);
-	void DisableStream(const std::string &streamName);
+	void EnableStream(const Common::String &streamName);
+	void DisableStream(const Common::String &streamName);
 
-	void AddStreamOutput(const std::string &streamName, ReportOutput output);
-	void RemoveStreamOutput(const std::string &streamName, ReportOutput output);
-	void ClearStreamOutput(const std::string &streamName);
+	void AddStreamOutput(const Common::String &streamName, ReportOutput output);
+	void RemoveStreamOutput(const Common::String &streamName, ReportOutput output);
+	void ClearStreamOutput(const Common::String &streamName);
 
-	void AddStreamContent(const std::string &streamName, ReportContent content);
-	void RemoveStreamContent(const std::string &streamName, ReportContent content);
-	void ClearStreamContent(const std::string &streamName);
+	void AddStreamContent(const Common::String &streamName, ReportContent content);
+	void RemoveStreamContent(const Common::String &streamName, ReportContent content);
+	void ClearStreamContent(const Common::String &streamName);
 
-	void SetStreamAction(const std::string &streamName, ReportAction action);
+	void SetStreamAction(const Common::String &streamName, ReportAction action);
 
-	void SetStreamFilename(const std::string &streamName, const std::string &filename);
-	void SetStreamFileTruncate(const std::string &streamName, bool truncate);
+	void SetStreamFilename(const Common::String &streamName, const Common::String &filename);
+	void SetStreamFileTruncate(const Common::String &streamName, bool truncate);
 
-	void Log(const std::string &streamName, const std::string &content);
-	void Logf(const std::string &streamName, const char *format, ...);
+	void Log(const Common::String &streamName, const Common::String &content);
+	void Logf(const Common::String &streamName, const char *format, ...);
 
-	ReportStream &GetReportStream(const std::string &streamName);
+	ReportStream &GetReportStream(const Common::String &streamName);
 
 private:
 	// All defined streams, keyed by stream name.
-	std::string_map_ci<ReportStream> mStreams;
+	// Streams are heap allocated so references handed out by GetReportStream stay valid as the map grows.
+	string_map_ci<ReportStream *> mStreams;
 };
 
-extern ReportManager gReportManager;
+extern ReportManager *gReportManager;
 
 // Convenience macros for logging to common built-in log streams.
-#define LOG_GENERIC(x, ...) gReportManager.Logf("Generic", x, ##__VA_ARGS__)
-#define LOG_WARNING(x, ...) gReportManager.Logf("Warning", x, ##__VA_ARGS__)
-#define LOG_ERROR(x, ...) gReportManager.Logf("Error", x, ##__VA_ARGS__)
-#define LOG_FATAL(x, ...) gReportManager.Logf("Fatal", x, ##__VA_ARGS__)
+#define LOG_GENERIC(...) gReportManager->Logf("Generic", __VA_ARGS__)
+#define LOG_WARNING(...) gReportManager->Logf("Warning", __VA_ARGS__)
+#define LOG_ERROR(...) gReportManager->Logf("Error", __VA_ARGS__)
+#define LOG_FATAL(...) gReportManager->Logf("Fatal", __VA_ARGS__)
 
 } // namespace GK3
 

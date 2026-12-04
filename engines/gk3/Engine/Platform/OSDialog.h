@@ -28,7 +28,7 @@
 #ifndef GK3_ENGINE_PLATFORM_OSDIALOG_H
 #define GK3_ENGINE_PLATFORM_OSDIALOG_H
 
-#include <string>
+#include "common/str.h"
 
 namespace GK3 {
 
@@ -39,13 +39,13 @@ enum OSDialogType {
 };
 
 namespace OSDialog {
-void Ok(OSDialogType type, const std::string &message);
-void Ok(OSDialogType type, const std::string &title, const std::string &message);
+void Ok(OSDialogType type, const Common::String &message);
+void Ok(OSDialogType type, const Common::String &title, const Common::String &message);
 
-bool YesNo(OSDialogType type, const std::string &message);
-bool YesNo(OSDialogType type, const std::string &title, const std::string &message);
-bool YesNo(OSDialogType type, const std::string &title, const std::string &message,
-		   const std::string &leftButtonText, const std::string &rightButtonText);
+bool YesNo(OSDialogType type, const Common::String &message);
+bool YesNo(OSDialogType type, const Common::String &title, const Common::String &message);
+bool YesNo(OSDialogType type, const Common::String &title, const Common::String &message,
+		   const Common::String &leftButtonText, const Common::String &rightButtonText);
 } // namespace OSDialog
 
 } // namespace GK3

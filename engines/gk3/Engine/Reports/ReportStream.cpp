@@ -25,56 +25,45 @@
 
 #include "gk3/Engine/Reports/ReportStream.h"
 
-#include <ctime>
-#include <iomanip>
-#include <iostream>
-#include <sstream>
+#include "common/system.h"
 
-#include "Console.h"
+#include "gk3/console.h"
 #include "gk3/GK3/GameProgress.h"
 #include "gk3/Engine/GEngine.h"
 #include "gk3/GK3/LocationManager.h"
 #include "gk3/Engine/Util/Log.h"
 #include "gk3/Engine/Platform/OSDialog.h"
-#include "gk3/Engine/Platform/Platform.h"
-#include "StreamLockGuard.h"
 #include "gk3/Engine/Platform/SystemUtil.h"
+#include "gk3/Engine/Util/StringUtil.h"
 
 namespace GK3 {
 
-ReportStream::ReportStream(const std::string &name) : mName(name),
-													  mFilePath(name + ".log") {
+ReportStream::ReportStream(const Common::String &name) : mName(name),
+														 mFilePath(name + ".log") {
 }
 
-ReportStream::~ReportStream() {
-	// Return any stream handles we've obtained.
-	StreamManager::ReturnStream(mFileStreamHandle);
-}
-
-void ReportStream::Log(const std::string &content) {
+void ReportStream::Log(const Common::String &content) {
 	// Easy part: don't do anything if not enabled.
 	if (!mEnabled) {
 		return;
 	}
 
 	// Build output string based on desired contents.
-	std::string output = BuildOutputString(content);
+	Common::String output = BuildOutputString(content);
 
 	// Handle console output type
 	if ((mOutput & ReportOutput::Console) != ReportOutput::None) {
-		gConsole.AddToScrollback(output);
+		ConsolePrint(output);
 	}
 
-	// Handle file output type.
+	// Under ScummVM there are no log files: the "file" streams are the ones reporting problems,
+	// so their message (without the log file framing) goes to warning().
+	bool reported = false;
 	if ((mOutput & ReportOutput::File) != ReportOutput::None) {
-		// If no file stream yet, grab one.
-		if (mFileStreamHandle == nullptr) {
-			mFileStreamHandle = StreamManager::TakeFileStream(mFilePath, mFileTruncate);
-		}
-
-		// Lock the file stream, write, then unlock.
-		StreamLockGuard lock(mFileStreamHandle);
-		lock.stream << output;
+		Common::String message = content;
+		message.trim();
+		GK3::LogWarning(message.c_str());
+		reported = true;
 	}
 
 	// Handle shared memory output type (or rather...DON'T!).
@@ -88,25 +77,12 @@ void ReportStream::Log(const std::string &content) {
 	}
 
 	// Handle debugger output type.
-	if ((mOutput & ReportOutput::Debugger) != ReportOutput::None) {
-// On Windows, we can output the string to the debugger (usually Visual Studio 20XX) "output" panel.
-// We want a newline on this string, or else log messages all display on one giant line.
-#if defined(PLATFORM_WINDOWS)
-		if (!output.empty() && output.back() == '\n') {
-			OutputDebugStringA(output.c_str());
-		} else {
-			OutputDebugStringA((output + "\n").c_str());
+	if (!reported && (mOutput & ReportOutput::Debugger) != ReportOutput::None) {
+		// "Log" automatically adds a newline to outputs, so if the output has a newline at the end, remove that.
+		if (!output.empty() && output.lastChar() == '\n') {
+			output.deleteLastChar();
 		}
-#endif
-
-		// "::Log" automatically adds a newline to outputs, so if the output has a newline at the end, remove that.
-		if (!output.empty() && output.back() == '\n') {
-			output.pop_back();
-		}
-
-		// For most platforms, outputting to standard output via printf achieves the goal - the string appears in Xcode, CLion, etc.
-		// Even on Windows, this is handy to see log output in the Command Prompt window when using /subsystem:console.
-		::Log(output.c_str());
+		GK3::Log(output.c_str());
 	}
 
 	// If this report stream has an action associated with it, take that action.
@@ -118,7 +94,7 @@ void ReportStream::Log(const std::string &content) {
 		if (!OSDialog::YesNo(OSDIALOG_ERROR,
 							 "Continue Playing?",
 							 "An error has occurred and we recommend that you quit and reload the game. Ignore this advice and keep playing anyway?")) {
-			OSDialog::Ok(OSDIALOG_ERROR, "Smart move");
+			OSDialog::Ok(OSDIALOG_ERROR, "The game will now quit.");
 			GEngine::Instance()->Quit();
 		}
 	}
@@ -133,95 +109,81 @@ void ReportStream::Logf(const char *format, ...) {
 }
 
 void ReportStream::Logf(const char *format, va_list args) {
-	// Format to an std::string and pass to the basic Log function.
-	Log(StringUtil::vFormatf(format, args));
+	// Format to an Common::String and pass to the basic Log function.
+	Log(Common::String::vformat(format, args));
 }
 
-void ReportStream::SetFilePath(const std::string &filePath) {
-	// Has the file changed from what was previously set?
-	if (filePath != mFilePath) {
-		// Close the previous file stream, if any.
-		if (mFileStreamHandle != nullptr) {
-			StreamManager::ReturnStream(mFileStreamHandle);
-			mFileStreamHandle = nullptr;
-		}
-
-		// Save the new file path. A stream will be opened the first time we write to this path.
-		mFilePath = filePath;
-	}
+void ReportStream::SetFilePath(const Common::String &filePath) {
+	mFilePath = filePath;
 }
 
-std::string ReportStream::BuildOutputString(const std::string &content) const {
+Common::String ReportStream::BuildOutputString(const Common::String &content) const {
 	// If we want "Begin" content, we'll add some data before the real content.
-	std::ostringstream outputStr;
+	Common::String outputStr;
 	bool addedContent = false;
 	if ((mContent & ReportContent::Begin) != ReportContent::None) {
 		// The begin string always starts with 5 dashes.
-		outputStr << "-----";
+		outputStr += Common::String("-----");
 
 		// Go through each of the possible begin header bits that we could add to the begin content.
 		// These are added in order with a * char between them. For example, we might get:
 		// ----- 'Dump' * TB: '110a' * Loc: 'r25' * 03/16/2019 * 11:41:25 -----
 		if ((mContent & ReportContent::Category) != ReportContent::None) {
-			outputStr << " '" << mName << "' ";
+			outputStr += Common::String(" '") + mName + Common::String("' ");
 		}
 		if ((mContent & ReportContent::Machine) != ReportContent::None) {
-			if (outputStr.tellp() > 5) {
-				outputStr << "*";
+			if (outputStr.size() > 5) {
+				outputStr += Common::String("*");
 			}
-			outputStr << " " << SystemUtil::GetMachineName() << " ";
+			outputStr += Common::String(" ") + SystemUtil::GetMachineName() + Common::String(" ");
 		}
 		if ((mContent & ReportContent::User) != ReportContent::None) {
-			if (outputStr.tellp() > 5) {
-				outputStr << "*";
+			if (outputStr.size() > 5) {
+				outputStr += Common::String("*");
 			}
-			outputStr << " " << SystemUtil::GetCurrentUserName() << " ";
+			outputStr += Common::String(" ") + SystemUtil::GetCurrentUserName() + Common::String(" ");
 		}
 		if ((mContent & ReportContent::Timeblock) != ReportContent::None) {
-			if (outputStr.tellp() > 5) {
-				outputStr << "*";
+			if (outputStr.size() > 5) {
+				outputStr += Common::String("*");
 			}
-			outputStr << " TB: '" << gGameProgress.GetTimeblock() << "' ";
+			outputStr += Common::String(" TB: '") + gGameProgress->GetTimeblock().ToString() + Common::String("' ");
 		}
 		if ((mContent & ReportContent::Location) != ReportContent::None) {
-			if (outputStr.tellp() > 5) {
-				outputStr << "*";
+			if (outputStr.size() > 5) {
+				outputStr += Common::String("*");
 			}
-			outputStr << " Loc: '" << gLocationManager.GetLocation() << "' ";
+			outputStr += Common::String(" Loc: '") + gLocationManager->GetLocation() + Common::String("' ");
 		}
 		if ((mContent & ReportContent::Date) != ReportContent::None) {
-			if (outputStr.tellp() > 5) {
-				outputStr << "*";
+			if (outputStr.size() > 5) {
+				outputStr += Common::String("*");
 			}
 
 			// Outputs date in MM/dd/yyyy format.
 			// Using setw/setfill to ensure leading zeros on single digit months/days.
-			time_t now = time(0);
-			tm *time = localtime(&now);
-			outputStr << " " << std::setw(2) << std::setfill('0') << (time->tm_mon + 1) << "/";
-			outputStr << std::setw(2) << std::setfill('0') << (time->tm_mday) << "/";
-			outputStr << (time->tm_year + 1900) << " ";
+			TimeDate now;
+			g_system->getTimeAndDate(now);
+			outputStr += Common::String::format(" %02d/%02d/%d ", now.tm_mon + 1, now.tm_mday, now.tm_year + 1900);
 		}
 		if ((mContent & ReportContent::Time) != ReportContent::None) {
-			if (outputStr.tellp() > 5) {
-				outputStr << "*";
+			if (outputStr.size() > 5) {
+				outputStr += Common::String("*");
 			}
 
 			// Outputs time in hh:mm:ss format.
 			// Using setw/setfill to ensure leading zeros on single digit hours/minutes/seconds.
-			time_t now = time(0);
-			tm *time = localtime(&now);
-			outputStr << " " << std::setw(2) << std::setfill('0') << time->tm_hour << ":";
-			outputStr << std::setw(2) << std::setfill('0') << time->tm_min << ":";
-			outputStr << std::setw(2) << std::setfill('0') << time->tm_sec << " ";
+			TimeDate now;
+			g_system->getTimeAndDate(now);
+			outputStr += Common::String::format(" %02d:%02d:%02d ", now.tm_hour, now.tm_min, now.tm_sec);
 		}
 
 		// If we added any begin content above, we simply cap off the begin string with 5 more dashes.
 		// If NO begin content was added, the final string should be 25 dashes only.
-		if (outputStr.tellp() > 5) {
-			outputStr << "-----";
+		if (outputStr.size() > 5) {
+			outputStr += Common::String("-----");
 		} else {
-			outputStr << "--------------------";
+			outputStr += Common::String("--------------------");
 		}
 		addedContent = true;
 	}
@@ -231,20 +193,20 @@ std::string ReportStream::BuildOutputString(const std::string &content) const {
 	if ((mContent & ReportContent::Content) != ReportContent::None) {
 		// Add a newline before the main content if we added begin content.
 		if (addedContent) {
-			outputStr << "\n";
+			outputStr += Common::String("\n");
 		}
-		outputStr << content;
+		outputStr += content;
 		addedContent = true;
 	}
 
 	// If we want "End" content, we'll add an empty line for spacing.
 	if ((mContent & ReportContent::End) != ReportContent::None) {
 		if (addedContent) {
-			outputStr << "\n";
+			outputStr += Common::String("\n");
 		}
-		outputStr << "\n";
+		outputStr += Common::String("\n");
 	}
-	return outputStr.str();
+	return outputStr;
 }
 
 } // namespace GK3

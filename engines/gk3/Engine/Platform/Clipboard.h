@@ -24,24 +24,26 @@
  */
 
 // Interface for setting and getting clipboard text.
-// (Originally thought this would be more difficult, but turns out SDL provides support for this whew).
+// Backed by ScummVM's system clipboard.
 //
 #ifndef GK3_ENGINE_PLATFORM_CLIPBOARD_H
 #define GK3_ENGINE_PLATFORM_CLIPBOARD_H
 
-#include <SDL.h>
+#include "common/str.h"
+#include "common/system.h"
+#include "common/ustr.h"
+
+#include "common/str.h"
 
 namespace GK3 {
 
 namespace Clipboard {
 inline void SetClipboardText(const char *text) {
-	// Easy
-	SDL_SetClipboardText(text);
+	g_system->setTextInClipboard(Common::U32String(text, Common::kUtf8));
 }
 
-inline const char *GetClipboardText() {
-	// Peasy
-	return SDL_GetClipboardText();
+inline Common::String GetClipboardText() {
+	return g_system->getTextFromClipboard().encode(Common::kUtf8).c_str();
 }
 } // namespace Clipboard
 
