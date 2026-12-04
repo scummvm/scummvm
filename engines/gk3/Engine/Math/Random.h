@@ -24,35 +24,19 @@
  */
 
 // Wrapper for random number utilities.
+// All functions draw from a single Common::RandomSource, so they honor ScummVM's random seed/event recorder.
 //
 #ifndef GK3_ENGINE_MATH_RANDOM_H
 #define GK3_ENGINE_MATH_RANDOM_H
 
-#include <chrono>
-#include <functional>
-#include <random>
+#include "common/scummsys.h"
 
 namespace GK3 {
 
 namespace Random {
-// A default random generator.
-// Seeded by the current time to ensure different results on different runs of the program.
-static std::default_random_engine generator{(unsigned int)std::chrono::system_clock::now().time_since_epoch().count()};
-
-inline float Range(float minInclusive, float maxInclusive) {
-	std::uniform_real_distribution<float> distribution(minInclusive, maxInclusive);
-	return distribution(generator);
-}
-
-inline int Range(int minInclusive, int maxExclusive) {
-	std::uniform_int_distribution<int> distribution(minInclusive, maxExclusive - 1);
-	return distribution(generator);
-}
-
-inline size_t RangeSize(size_t minInclusive, size_t maxExclusive) {
-	std::uniform_int_distribution<size_t> distribution(minInclusive, maxExclusive - 1);
-	return distribution(generator);
-}
+float Range(float minInclusive, float maxInclusive);
+int Range(int minInclusive, int maxExclusive);
+size_t RangeSize(size_t minInclusive, size_t maxExclusive);
 } // namespace Random
 
 } // namespace GK3

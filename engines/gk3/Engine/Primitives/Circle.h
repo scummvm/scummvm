@@ -28,20 +28,20 @@
 #ifndef GK3_ENGINE_PRIMITIVES_CIRCLE_H
 #define GK3_ENGINE_PRIMITIVES_CIRCLE_H
 
-#include "Vector2.h"
+#include "math/vector2d.h"
 
 namespace GK3 {
 
 class Circle {
 public:
 	Circle() = default;
-	Circle(const Vector2 &center, float radius);
+	Circle(const Math::Vector2d &center, float radius);
 
-	bool ContainsPoint(const Vector2 &point) const;
-	Vector2 GetClosestSurfacePoint(const Vector2 &point) const;
+	bool ContainsPoint(const Math::Vector2d &point) const;
+	Math::Vector2d GetClosestSurfacePoint(const Math::Vector2d &point) const;
 
 	// Defined as a center point and radius.
-	Vector2 center;
+	Math::Vector2d center;
 	float radius = 0.0f;
 };
 

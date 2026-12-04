@@ -28,41 +28,36 @@
 #ifndef GK3_ENGINE_PRIMITIVES_TRIANGLE_H
 #define GK3_ENGINE_PRIMITIVES_TRIANGLE_H
 
-#include "Vector3.h"
+#include "math/vector3d.h"
 
 namespace GK3 {
 
 class Triangle {
 public:
 	Triangle() = default;
-	Triangle(const Vector3 &p0, const Vector3 &p1, const Vector3 &p2);
+	Triangle(const Math::Vector3d &p0, const Math::Vector3d &p1, const Math::Vector3d &p2);
 
-	Vector3 &operator[](int i) { return (&p0)[i]; }
-	const Vector3 &operator[](int i) const { return (&p0)[i]; }
+	Math::Vector3d &operator[](int i) { return i == 0 ? p0 : (i == 1 ? p1 : p2); }
+	const Math::Vector3d &operator[](int i) const { return i == 0 ? p0 : (i == 1 ? p1 : p2); }
 
-	Vector3 GetNormal(bool clockwise = true, bool leftHanded = true) const;
-	Vector3 GetCenter() const;
-
-	bool ContainsPoint(const Vector3 &point) const;
-	Vector3 GetClosestPoint(const Vector3 &point) const;
+	Math::Vector3d GetNormal(bool clockwise = true, bool leftHanded = true) const;
+	Math::Vector3d GetCenter() const;
+	bool ContainsPoint(const Math::Vector3d &point) const;
+	Math::Vector3d GetClosestPoint(const Math::Vector3d &point) const;
 
 	// Triangle tests may need to be done on hundreds or thousands of triangles per frame.
 	// It may be desirable to utilize triangle algorithms without creating a triangle instance.
-	static Vector3 GetNormal(const Vector3 &p0, const Vector3 &p1, const Vector3 &p2, bool clockwise = true, bool leftHanded = true);
-	static bool ContainsPoint(const Vector3 &p0, const Vector3 &p1, const Vector3 &p2, const Vector3 &point);
-	static Vector3 GetClosestPoint(const Vector3 &p0, const Vector3 &p1, const Vector3 &p2, const Vector3 &point);
+	static Math::Vector3d GetNormal(const Math::Vector3d &p0, const Math::Vector3d &p1, const Math::Vector3d &p2, bool clockwise = true, bool leftHanded = true);
+	static bool ContainsPoint(const Math::Vector3d &p0, const Math::Vector3d &p1, const Math::Vector3d &p2, const Math::Vector3d &point);
+	static Math::Vector3d GetClosestPoint(const Math::Vector3d &p0, const Math::Vector3d &p1, const Math::Vector3d &p2, const Math::Vector3d &point);
 
 	// A triangle consists of three points.
 	// This class doesn't guarantee these points are valid/collinear (in fact, the default constructor gives an invalid triangle!).
 	// These points are assumed to be in clockwise order:
-	// p0
-	// | \
-	// |  \
-	// |   \
-	// p2---p1
-	Vector3 p0;
-	Vector3 p1;
-	Vector3 p2;
+	// p0 is the top vertex, p1 is the bottom right vertex, and p2 is the bottom left vertex.
+	Math::Vector3d p0;
+	Math::Vector3d p1;
+	Math::Vector3d p2;
 };
 
 } // namespace GK3

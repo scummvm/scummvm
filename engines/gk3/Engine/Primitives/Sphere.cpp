@@ -25,21 +25,25 @@
 
 #include "gk3/Engine/Primitives/Sphere.h"
 
+#include "gk3/Engine/Math/MathUtil.h"
+
+#include "common/util.h"
+
 namespace GK3 {
 
-Sphere::Sphere(const Vector3 &center, float radius) : center(center),
-													  radius(radius) {
+Sphere::Sphere(const Math::Vector3d &center_, float radius_) : center(center_),
+															   radius(radius_) {
 	// Radius must not be negative.
-	this->radius = Math::Max(0.0f, radius);
+	this->radius = MAX(0.0f, radius_);
 }
 
-bool Sphere::ContainsPoint(const Vector3 &point) const {
+bool Sphere::ContainsPoint(const Math::Vector3d &point) const {
 	// I *think* a point ON the surface of the sphere should be considered contained in the sphere...
-	return (point - center).GetLengthSq() <= radius * radius;
+	return (point - center).getSquareMagnitude() <= radius * radius;
 }
 
-Vector3 Sphere::GetClosestSurfacePoint(const Vector3 &point) const {
-	return center + ((point - center).Normalize() * radius);
+Math::Vector3d Sphere::GetClosestSurfacePoint(const Math::Vector3d &point) const {
+	return center + (MathUtil::Normalized(point - center) * radius);
 }
 
 } // namespace GK3

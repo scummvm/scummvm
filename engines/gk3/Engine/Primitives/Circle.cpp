@@ -25,21 +25,25 @@
 
 #include "gk3/Engine/Primitives/Circle.h"
 
+#include "gk3/Engine/Math/MathUtil.h"
+
+#include "common/util.h"
+
 namespace GK3 {
 
-Circle::Circle(const Vector2 &center, float radius) : center(center),
-													  radius(radius) {
+Circle::Circle(const Math::Vector2d &center_, float radius_) : center(center_),
+															   radius(radius_) {
 	// Radius must not be negative.
-	this->radius = Math::Max(0.0f, radius);
+	this->radius = MAX(0.0f, radius_);
 }
 
-bool Circle::ContainsPoint(const Vector2 &point) const {
-	// I *think* a point ON the surface of the sphere should be considered contained in the sphere...
-	return (point - center).GetLengthSq() <= radius * radius;
+bool Circle::ContainsPoint(const Math::Vector2d &point) const {
+	// I *think* a point ON the surface of the circle should be considered contained in the circle...
+	return (point - center).getSquareMagnitude() <= radius * radius;
 }
 
-Vector2 Circle::GetClosestSurfacePoint(const Vector2 &point) const {
-	return center + ((point - center).Normalize() * radius);
+Math::Vector2d Circle::GetClosestSurfacePoint(const Math::Vector2d &point) const {
+	return center + (MathUtil::Normalized(point - center) * radius);
 }
 
 } // namespace GK3

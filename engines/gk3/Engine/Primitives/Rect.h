@@ -28,7 +28,7 @@
 #ifndef GK3_ENGINE_PRIMITIVES_RECT_H
 #define GK3_ENGINE_PRIMITIVES_RECT_H
 
-#include "Vector2.h"
+#include "math/vector2d.h"
 
 namespace GK3 {
 
@@ -37,23 +37,21 @@ public:
 	Rect() = default;
 	Rect(float x, float y);
 	Rect(float x, float y, float width, float height);
-	Rect(const Vector2 &p0, const Vector2 &p1);
+	Rect(const Math::Vector2d &p0, const Math::Vector2d &p1);
 
 	bool operator==(const Rect &other) const;
 	bool operator!=(const Rect &other) const;
 
-	Vector2 GetMin() const { return Vector2(x, y); }
-	Vector2 GetMax() const { return Vector2(x + width, y + height); }
-	Vector2 GetCenter() const { return Vector2(x + (width * 0.5f), y + (height * 0.5f)); }
+	Math::Vector2d GetMin() const { return Math::Vector2d(x, y); }
+	Math::Vector2d GetMax() const { return Math::Vector2d(x + width, y + height); }
+	Math::Vector2d GetCenter() const { return Math::Vector2d(x + (width * 0.5f), y + (height * 0.5f)); }
 
-	Vector2 GetSize() const { return Vector2(width, height); }
+	Math::Vector2d GetSize() const { return Math::Vector2d(width, height); }
 
 	void Contain(const Rect &other);
-	bool Contains(const Vector2 &point) const;
-	bool Overlaps(const Rect &other) const;
+	bool Contains(const Math::Vector2d &point) const;
 
-	Vector2 GetPoint(const Vector2 &normalizedPoint) const;
-	Vector2 GetNormalizedPoint(const Vector2 &point) const;
+	Math::Vector2d GetPoint(const Math::Vector2d &normalizedPoint) const;
 
 	// Coordinate of the minimum corner of the rect.
 	float x = 0.0f;
@@ -63,8 +61,6 @@ public:
 	float width = 0.0f;
 	float height = 0.0f;
 };
-
-std::ostream &operator<<(std::ostream &os, const Rect &r);
 
 } // namespace GK3
 

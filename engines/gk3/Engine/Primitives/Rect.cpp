@@ -25,15 +25,19 @@
 
 #include "gk3/Engine/Primitives/Rect.h"
 
+#include "gk3/Engine/Math/MathUtil.h"
+
+#include "common/util.h"
+
 namespace GK3 {
 
-Rect::Rect(float x, float y) : x(x), y(y) {
+Rect::Rect(float x_, float y_) : x(x_), y(y_) {
 }
 
-Rect::Rect(float x, float y, float width, float height) : x(x),
-														  y(y),
-														  width(width),
-														  height(height) {
+Rect::Rect(float x_, float y_, float width_, float height_) : x(x_),
+															  y(y_),
+															  width(width_),
+															  height(height_) {
 	// Protect against negative width/heights being passed in.
 	// A negative width means that the x point passed in is actually the max corner.
 	// Do some math so that it is actually the minimum corner.
@@ -50,26 +54,28 @@ Rect::Rect(float x, float y, float width, float height) : x(x),
 	}
 }
 
-Rect::Rect(const Vector2 &p0, const Vector2 &p1) {
+Rect::Rect(const Math::Vector2d &p0, const Math::Vector2d &p1) {
 	// Make sure p0 has min and p1 has max.
-	Vector2 min = p0;
-	Vector2 max = p1;
-	if (min.x > max.x) {
-		std::swap(min.x, max.x);
+	float minX = p0.getX();
+	float minY = p0.getY();
+	float maxX = p1.getX();
+	float maxY = p1.getY();
+	if (minX > maxX) {
+		SWAP(minX, maxX);
 	}
-	if (min.y > max.y) {
-		std::swap(min.y, max.y);
+	if (minY > maxY) {
+		SWAP(minY, maxY);
 	}
 
 	// Assign values.
-	x = min.x;
-	y = min.y;
-	width = max.x - min.x;
-	height = max.y - min.y;
+	x = minX;
+	y = minY;
+	width = maxX - minX;
+	height = maxY - minY;
 }
 
 bool Rect::operator==(const Rect &other) const {
-	return Math::AreEqual(x, other.x) && Math::AreEqual(y, other.y) && Math::AreEqual(width, other.width) && Math::AreEqual(height, other.height);
+	return MathUtil::AreEqual(x, other.x) && MathUtil::AreEqual(y, other.y) && MathUtil::AreEqual(width, other.width) && MathUtil::AreEqual(height, other.height);
 }
 
 bool Rect::operator!=(const Rect &other) const {
@@ -78,34 +84,34 @@ bool Rect::operator!=(const Rect &other) const {
 
 void Rect::Contain(const Rect &other) {
 	// Figure out new max based on two max points.
-	Vector2 max = GetMax();
-	Vector2 otherMax = other.GetMax();
-	float biggestMaxX = Math::Max(max.x, otherMax.x);
-	float biggestMaxY = Math::Max(max.y, otherMax.y);
+	Math::Vector2d max = GetMax();
+	Math::Vector2d otherMax = other.GetMax();
+	float biggestMaxX = MAX(max.getX(), otherMax.getX());
+	float biggestMaxY = MAX(max.getY(), otherMax.getY());
 
 	// Expand mins.
-	x = Math::Min(other.x, x);
-	y = Math::Min(other.y, y);
+	x = MIN(other.x, x);
+	y = MIN(other.y, y);
 
 	// Calculate new width/height.
 	width = biggestMaxX - x;
 	height = biggestMaxY - y;
 }
 
-bool Rect::Contains(const Vector2 &point) const {
+bool Rect::Contains(const Math::Vector2d &point) const {
 	// If x/y of vector are less than rect's x/y, vector is not contained.
-	if (point.x < x) {
+	if (point.getX() < x) {
 		return false;
 	}
-	if (point.y < y) {
+	if (point.getY() < y) {
 		return false;
 	}
 
 	// If x/y of vector are greater than rect's w/h, vector is not contained.
-	if (point.x > x + width) {
+	if (point.getX() > x + width) {
 		return false;
 	}
-	if (point.y > y + height) {
+	if (point.getY() > y + height) {
 		return false;
 	}
 
@@ -113,40 +119,8 @@ bool Rect::Contains(const Vector2 &point) const {
 	return true;
 }
 
-bool Rect::Overlaps(const Rect &other) const {
-	// Calculate maxes - just use x/y values for mins.
-	Vector2 max = GetMax();
-	Vector2 otherMax = other.GetMax();
-
-	// Check for overlaps on each side.
-	// As with an AABB, if no overlap on any side, we're not colliding.
-	bool noMinX = x > otherMax.x;
-	bool noMaxX = max.x < other.x;
-	bool noMinY = y > otherMax.y;
-	bool noMaxY = max.y < other.y;
-	return !noMinX && !noMaxX && !noMinY && !noMaxY;
-}
-
-Vector2 Rect::GetPoint(const Vector2 &normalizedPoint) const {
-	return Vector2(x + (width * normalizedPoint.x), y + (height * normalizedPoint.y));
-}
-
-Vector2 Rect::GetNormalizedPoint(const Vector2 &point) const {
-	float normalizedX = 0.0f;
-	if (!Math::IsZero(width)) {
-		normalizedX = (point.x - x) / width;
-	}
-
-	float normalizedY = 0.0f;
-	if (!Math::IsZero(height)) {
-		normalizedY = (point.y - y) / height;
-	}
-	return Vector2(normalizedX, normalizedY);
-}
-
-std::ostream &operator<<(std::ostream &os, const Rect &r) {
-	os << "(x:" << r.x << ", y:" << r.y << ", width:" << r.width << ", height:" << r.height << ")";
-	return os;
+Math::Vector2d Rect::GetPoint(const Math::Vector2d &normalizedPoint) const {
+	return Math::Vector2d(x + (width * normalizedPoint.getX()), y + (height * normalizedPoint.getY()));
 }
 
 } // namespace GK3
