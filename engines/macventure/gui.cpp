@@ -1071,7 +1071,8 @@ void Gui::updateWindow(WindowReference winID, bool containerOpen) {
 			drawMainGameWindow();
 		} else {
 			Graphics::MacWindow *winRef = findWindow(winID);
-			winRef->getWindowSurface()->fillRect(data.bounds, kColorGray80);
+			Graphics::ManagedSurface *srf = winRef->getWindowSurface();
+			srf->fillRect(Common::Rect(0, 0, srf->w, srf->h), kColorGray80);
 		}
 		if (data.type == kZoomDoc && data.updateScroll) {
 			warning("Unimplemented: update scroll");
