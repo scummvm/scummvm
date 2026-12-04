@@ -25,41 +25,61 @@
 
 #include "gk3/Engine/Sheep/Machine/SheepVM.h"
 
-#include <iostream>
+#include "common/textconsole.h"
+#include "common/memstream.h"
 
-#include "BinaryReader.h"
-#include "GMath.h"
+#include "gk3/Engine/Math/MathUtil.h"
 #include "gk3/Engine/Persistence/PersistState.h"
 #include "gk3/Engine/Reports/ReportManager.h"
 #include "gk3/Engine/Sheep/SheepScript.h"
 #include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 #include "gk3/Engine/Util/StringUtil.h"
 
-// #define SHEEP_DEBUG
-// #define SHEEP_DEBUG_SYS_CALLS
-
 namespace GK3 {
 
-std::string SheepInstance::GetName() {
+namespace {
+// SysFunc return types, as encoded in sheep (and by the call instructions): 0 = void, 1 = int, 2 = float, 3 = string.
+// Note that void functions return an int.
+Value DefaultValue(char type) {
+	switch (type) {
+	case 2:
+		return Value(0.0f);
+	case 3:
+		return Value(Common::String());
+	default:
+		return Value(0);
+	}
+}
+
+bool HasType(const Value &value, char type) {
+	switch (type) {
+	case 2:
+		return value.Is<float>();
+	case 3:
+		return value.Is<Common::String>();
+	default:
+		return value.Is<int>();
+	}
+}
+} // namespace
+
+Common::String SheepInstance::GetName() {
 	if (mSheepScript != nullptr) {
 		return mSheepScript->GetNameNoExtension();
 	}
 	return "";
 }
 
-std::function<void()> NotifyLink::AddNotify() {
+Function<void()> NotifyLink::AddNotify() {
 	// static int idCounter = 0;
 	// id = idCounter++;
 	// stopwatch.Reset();
-	// std::cout << "OnNotify " << id << " START" << std::endl;
 
 	notified = false;
-	return std::bind(&NotifyLink::OnNotify, this);
+	return [this]() { OnNotify(); };
 }
 
 void NotifyLink::OnNotify() {
-	// std::cout << "OnNotify " << id << " END (" << stopwatch.GetMilliseconds() << " ms)" << std::endl;
-
 	// Here's the key/whole point to a NotifyLink: the callback is ignored if no SheepThread is set.
 	// This allows systems outside Sheep to work without having to worry about whether a SheepThread is still running or not.
 	if (thread != nullptr) {
@@ -81,17 +101,25 @@ SheepVM::~SheepVM() {
 	}
 }
 
-SheepThreadId SheepVM::Execute(SheepScript *script, std::function<void()> finishCallback, const std::string &tag) {
+SheepThreadId SheepVM::Execute(SheepScript *script, Function<void()> finishCallback, const Common::String &tag) {
+	// We need a valid script.
+	if (script == nullptr) {
+		if (finishCallback != nullptr) {
+			finishCallback();
+		}
+		return 0;
+	}
+
 	// This function assumes a byte offset of 0, which is just the first function in the SheepScript.
 	// Try to ascertain what the function name is...
-	const std::string *firstFuncName = script->GetFunctionAtOffset(0);
+	const Common::String *firstFuncName = script->GetFunctionAtOffset(0);
 
 	// Execute from bytecode offset 0. There should always be a valid function name, but if not, fallback on a generic "X$".
 	SheepThread *thread = StartExecution(GetInstance(script), 0, (firstFuncName != nullptr ? *firstFuncName : "X$"), finishCallback, tag);
 	return thread->mId;
 }
 
-SheepThreadId SheepVM::Execute(SheepScript *script, const std::string &functionName, std::function<void()> finishCallback, const std::string &tag) {
+SheepThreadId SheepVM::Execute(SheepScript *script, const Common::String &functionName, Function<void()> finishCallback, const Common::String &tag) {
 	// We need a valid script.
 	if (script == nullptr) {
 		if (finishCallback != nullptr) {
@@ -104,7 +132,7 @@ SheepThreadId SheepVM::Execute(SheepScript *script, const std::string &functionN
 	// it means the function doesn't exist, and we've got to fail out.
 	int bytecodeOffset = script->GetFunctionOffset(functionName);
 	if (bytecodeOffset < 0) {
-		std::cout << "ERROR: Couldn't find function: " << functionName << std::endl;
+		warning("SheepVM: couldn't find function '%s'", functionName.c_str());
 		if (finishCallback != nullptr) {
 			finishCallback();
 		}
@@ -119,6 +147,9 @@ SheepThreadId SheepVM::Execute(SheepScript *script, const std::string &functionN
 bool SheepVM::Evaluate(SheepScript *script, int n, int v) {
 	// Get an execution context.
 	SheepInstance *instance = GetInstance(script);
+	if (instance == nullptr) {
+		return false;
+	}
 
 	// For NVC evaluation logic, scripts can use built-in variables $n and $v.
 	// These variables refer to whatever the current noun and current verb are, using an int identifier.
@@ -130,8 +161,7 @@ bool SheepVM::Evaluate(SheepScript *script, int n, int v) {
 		instance->mVariables[1].intValue = v;
 	}
 
-	// std::cout << "SHEEP EVALUATE START - Stack size is " << mStackSize << std::endl;
-	//  Execute the script, per usual.
+	// Execute the script, per usual.
 	SheepThread *thread = StartExecution(instance, 0, "X$", nullptr, "");
 
 	// If stack is empty, return false.
@@ -144,46 +174,55 @@ bool SheepVM::Evaluate(SheepScript *script, int n, int v) {
 	if (result.type == SheepValueType::Int) {
 		return result.intValue != 0;
 	} else if (result.type == SheepValueType::Float) {
-		return !Math::AreEqual(result.floatValue, 0.0f);
+		return !MathUtil::AreEqual(result.floatValue, 0.0f);
 	} else if (result.type == SheepValueType::String) {
-		std::string str(result.stringValue);
-		return !str.empty();
+		return !result.GetString().empty();
 	}
 
 	// Default to false.
 	return false;
 }
 
-void SheepVM::StopExecution(const std::string &tag) {
+void SheepVM::StopExecution(const Common::String &tag) {
 	// Find all running threads with this tag, and stop them!
-	for (auto &thread : mSheepThreads) {
-		if (thread->mRunning && StringUtil::EqualsIgnoreCase(thread->mTag, tag)) {
-			gReportManager.Log("SheepMachine", "Sheep " + thread->GetName() + " is exiting");
+	// Wait callbacks can start more threads, so index into the array (it may grow), and only look at threads that existed at the start.
+	const size_t threadCount = mSheepThreads.size();
+	for (size_t i = 0; i < threadCount; ++i) {
+		SheepThread *thread = mSheepThreads[i];
+		if (thread->mRunning && thread->mTag.equalsIgnoreCase(tag)) {
+			gReportManager->Log("SheepMachine", "Sheep " + thread->GetName() + " is exiting");
 			thread->mRunning = false;
 
-			// Even though we're stopping a Sheep prematurely, we should still execute its wait callback.
-			// Sometimes, important things are waiting for a Sheep to finish (like the Action system), so they need to know.
-			if (thread->mWaitCallback != nullptr) {
-				// Important to CLEAR the callback, so it doesn't errantly get called twice (here and in ContinueExecution).
-				// For example, consider a SysFunc call that leads to StopExecution being called. ContinueExecution would still run to completion!
-				auto callback = thread->mWaitCallback;
-				thread->mWaitCallback = nullptr;
-				callback();
-			}
-
-			// Thread is no longer using execution context.
-			if (thread->mContext != nullptr) {
-				thread->mContext->mReferenceCount--;
-			}
-
-			// Since we stopped this thread prematurely, decouple any NotifyLinks still in progress.
-			// The NotifyLink will still wait for its callback, but with no attached thread, it'll take no action.
-			for (auto &notifyLink : mNotifyLinks) {
-				if (notifyLink->thread == thread) {
-					notifyLink->thread = nullptr;
-				}
+			// A SysFunc can stop the thread that called it. In that case, the thread is still executing, and ContinueExecution
+			// will notice it is no longer running as soon as the SysFunc returns, and will finish the thread itself.
+			if (!thread->mExecuting) {
+				FinishThread(thread);
 			}
 		}
+	}
+}
+
+void SheepVM::FinishThread(SheepThread *thread) {
+	// Thread is no longer using execution context.
+	if (thread->mContext != nullptr) {
+		thread->mContext->mReferenceCount--;
+	}
+
+	// If the thread was stopped prematurely, decouple any NotifyLinks still in progress.
+	// The NotifyLink will still wait for its callback, but with no attached thread, it'll take no action.
+	for (auto &notifyLink : mNotifyLinks) {
+		if (notifyLink->thread == thread) {
+			notifyLink->thread = nullptr;
+		}
+	}
+
+	// Call the wait callback - someone might have been waiting for this thread to finish.
+	// Sometimes, important things are waiting for a Sheep to finish (like the Action system), even if it's stopped prematurely.
+	// The callback is cleared first so it can't be called twice, and it comes last since it may start other threads (even reuse this one).
+	if (thread->mWaitCallback != nullptr) {
+		auto callback = thread->mWaitCallback;
+		thread->mWaitCallback = nullptr;
+		callback();
 	}
 }
 
@@ -214,19 +253,22 @@ void SheepVM::OnPersist(PersistState &ps) {
 
 	// Calculate how many running & blocked threads exist - save/load that count.
 	int runningThreadCount = 0;
-	if (ps.IsSaving()) {
+	if (ps.isSaving()) {
 		for (SheepThread *thread : mSheepThreads) {
 			if (thread->mRunning && thread->mBlocked) {
-				// printf("Sheep thread %s is running and blocked\n", thread->GetName().c_str());
 				++runningThreadCount;
 			}
 		}
 	}
-	ps.Xfer(PERSIST_VAR(runningThreadCount));
+	ps.Xfer(runningThreadCount);
+	if (ps.isLoading() && (runningThreadCount < 0 || !ps.CheckCount(static_cast<uint64>(runningThreadCount)))) {
+		ps.SetFailed();
+		return;
+	}
 
 	// If saving, iterate each running & blocked thread, saving out its state.
 	// If loading, load each running & blocked thread in turn and start it executing.
-	if (ps.IsSaving()) {
+	if (ps.isSaving()) {
 		for (SheepThread *thread : mSheepThreads) {
 			if (thread->mRunning && thread->mBlocked) {
 				// We need the following to successfully restart a script on load:
@@ -236,40 +278,52 @@ void SheepVM::OnPersist(PersistState &ps) {
 				// 4) The tag for the thread (so it stops at the appropriate time).
 				// 5) The stack of values.
 				SheepScript *script = thread->mContext->mSheepScript;
-				ps.Xfer(PERSIST_VAR(script));
+				ps.Xfer(script);
 
 				int codeOffset = thread->mWaitBlockCodeOffset;
-				ps.Xfer(PERSIST_VAR(codeOffset));
+				ps.Xfer(codeOffset);
 
-				std::string functionName = thread->mFunctionName;
-				ps.Xfer(PERSIST_VAR(functionName));
+				Common::String functionName = thread->mFunctionName;
+				ps.Xfer(functionName);
 
-				std::string tag = thread->mTag;
-				ps.Xfer(PERSIST_VAR(tag));
+				Common::String tag = thread->mTag;
+				ps.Xfer(tag);
 
-				thread->mStack.OnPersist(ps);
+				thread->mStack.OnPersist(ps, *this);
 			}
 		}
 	} else {
 		for (int i = 0; i < runningThreadCount; ++i) {
 			// Load in all the data that was saved previously.
 			SheepScript *script = nullptr;
-			ps.Xfer(PERSIST_VAR(script));
+			ps.Xfer(script);
 
 			int codeOffset = 0;
-			ps.Xfer(PERSIST_VAR(codeOffset));
+			ps.Xfer(codeOffset);
 
-			std::string functionName;
-			ps.Xfer(PERSIST_VAR(functionName));
+			Common::String functionName;
+			ps.Xfer(functionName);
 
-			std::string tag;
-			ps.Xfer(PERSIST_VAR(tag));
+			Common::String tag;
+			ps.Xfer(tag);
+
+			if (ps.HasFailed()) {
+				return;
+			}
+
+			// If the script can't be found, there is nothing to restart. But the saved stack is still in the stream, so read past it.
+			if (script == nullptr) {
+				warning("SheepVM: saved sheep '%s' has no script", functionName.c_str());
+				SheepStack discardedStack;
+				discardedStack.OnPersist(ps, *this);
+				continue;
+			}
 
 			// Create a thread with this script/tag/function-name at the desired code offset.
 			SheepThread *thread = CreateThread(GetInstance(script), codeOffset, functionName, nullptr, tag);
 
 			// Restore the thread's stack.
-			thread->mStack.OnPersist(ps);
+			thread->mStack.OnPersist(ps, *this);
 
 			// We're recreating a thread that was already running, so set running to true.
 			// NOTEABLY, we do not set blocked/inWaitBlock to true -
@@ -325,7 +379,7 @@ SheepThread *SheepVM::GetIdleThread() {
 	// Recycle a previously used thread, if possible.
 	SheepThread *useThread = nullptr;
 	for (auto &thread : mSheepThreads) {
-		if (!thread->mRunning) {
+		if (!thread->mRunning && !thread->mExecuting) {
 			useThread = thread;
 			break;
 		}
@@ -363,22 +417,37 @@ NotifyLink *SheepVM::GetNotifyLink() {
 	return toUse;
 }
 
-Value SheepVM::CallSysFunc(SheepThread *thread, SysFuncImport *sysImport) {
+const char *SheepVM::InternString(const Common::String &str) {
+	auto it = mStrings.find(str);
+	if (it == mStrings.end()) {
+		mStrings.setVal(str, true);
+		it = mStrings.find(str);
+	}
+	return it->_key.c_str();
+}
+
+Value SheepVM::CallSysFunc(SheepThread *thread, SysFuncImport *sysImport, char returnType) {
+	// Number on top of stack is argument count.
+	int argCount = thread->mStack.Pop().intValue;
+
 	// Retrieve system function declaration for the system function import.
 	// We need the full declaration to know whether this is a waitable function!
 	SysFunc *sysFunc = GetSysFunc(sysImport);
 	if (sysFunc == nullptr) {
-		std::cout << "Sheep uses undeclared function " << sysImport->name << std::endl;
-		return Value(0);
+		warning("SheepVM: sheep uses undeclared function '%s'", sysImport->name.c_str());
+		thread->mStack.Pop(argCount);
+		return DefaultValue(returnType);
 	}
 
-	// Number on top of stack is argument count.
-	// Make sure it matches the argument count from the system function declaration.
-	int argCount = thread->mStack.Pop().intValue;
-	assert(argCount == sysFunc->argumentTypes.size());
+	// Make sure the argument count matches the argument count from the system function declaration.
+	if (argCount != static_cast<int>(sysFunc->argumentTypes.size())) {
+		warning("SheepVM: function '%s' called with %d arguments, but it takes %d", sysFunc->name.c_str(), argCount, static_cast<int>(sysFunc->argumentTypes.size()));
+		thread->mStack.SetFault();
+		return DefaultValue(returnType);
+	}
 
 	// Retrieve the arguments, of the expected types, from the stack.
-	std::vector<Value> args;
+	Common::Array<Value> args;
 	for (int i = 0; i < argCount; i++) {
 		SheepValue &sheepValue = thread->mStack.Peek(argCount - 1 - i);
 		int argType = sysFunc->argumentTypes[i];
@@ -393,69 +462,51 @@ Value SheepVM::CallSysFunc(SheepThread *thread, SysFuncImport *sysImport) {
 			args.push_back(sheepValue.GetString());
 			break;
 		default:
-			std::cout << "Invalid arg type: " << argType << std::endl;
+			warning("SheepVM: invalid arg type %d", (int)argType);
+			args.push_back(0);
 			break;
 		}
 	}
 	thread->mStack.Pop(argCount);
 
-#if defined(SHEEP_DEBUG_SYS_CALLS)
-	{
-		// Pretty useful for seeing the function that was called output to the console.
-		std::cout << "SysFunc " << sysFunc->name << "(";
-		for (int i = 0; i < argCount; i++) {
-			switch (sysFunc->argumentTypes[i]) {
-			case 1:
-				std::cout << args[i].To<int>();
-				break;
-			case 2:
-				std::cout << args[i].To<float>();
-				break;
-			case 3:
-				std::cout << args[i].To<std::string>();
-				break;
-			}
-
-			if (i < argCount - 1) {
-				std::cout << ", ";
-			}
-		}
-		std::cout << ")" << std::endl;
-	}
-#endif
-
 	// Based on argument count, call the appropriate function variant.
-	Value v = Value(0);
+	Value v = DefaultValue(returnType);
 	switch (argCount) {
 	case 0:
-		v = ::CallSysFunc(sysFunc->name);
+		v = GK3::CallSysFunc(sysFunc->name);
 		break;
 	case 1:
-		v = ::CallSysFunc(sysFunc->name, args[0]);
+		v = GK3::CallSysFunc(sysFunc->name, args[0]);
 		break;
 	case 2:
-		v = ::CallSysFunc(sysFunc->name, args[0], args[1]);
+		v = GK3::CallSysFunc(sysFunc->name, args[0], args[1]);
 		break;
 	case 3:
-		v = ::CallSysFunc(sysFunc->name, args[0], args[1], args[2]);
+		v = GK3::CallSysFunc(sysFunc->name, args[0], args[1], args[2]);
 		break;
 	case 4:
-		v = ::CallSysFunc(sysFunc->name, args[0], args[1], args[2], args[3]);
+		v = GK3::CallSysFunc(sysFunc->name, args[0], args[1], args[2], args[3]);
 		break;
 	case 5:
-		v = ::CallSysFunc(sysFunc->name, args[0], args[1], args[2], args[3], args[4]);
+		v = GK3::CallSysFunc(sysFunc->name, args[0], args[1], args[2], args[3], args[4]);
 		break;
 	case 6:
-		v = ::CallSysFunc(sysFunc->name, args[0], args[1], args[2], args[3], args[4], args[5]);
+		v = GK3::CallSysFunc(sysFunc->name, args[0], args[1], args[2], args[3], args[4], args[5]);
 		break;
 	default:
-		std::cout << "SheepVM: Unimplemented arg count: " << argCount << std::endl;
+		warning("SheepVM: unimplemented arg count %d", (int)argCount);
 		break;
+	}
+
+	// The result has to match the call instruction, or the caller would read it as the wrong type.
+	if (!HasType(v, returnType)) {
+		warning("SheepVM: function '%s' returned a value of the wrong type", sysFunc->name.c_str());
+		v = DefaultValue(returnType);
 	}
 
 	// Output a general execution exception if we encountered a problem in the sys func call.
 	if (mExecutionError) {
-		gReportManager.Log("Error", StringUtil::Format("An error occurred while executing %s", thread->GetName().c_str()));
+		gReportManager->Log("Error", Common::String::format("An error occurred while executing %s", thread->GetName().c_str()));
 		mExecutionError = false;
 	}
 
@@ -463,7 +514,7 @@ Value SheepVM::CallSysFunc(SheepThread *thread, SysFuncImport *sysImport) {
 	return v;
 }
 
-SheepThread *SheepVM::CreateThread(SheepInstance *instance, int bytecodeOffset, const std::string &functionName, std::function<void()> finishCallback, const std::string &tag) {
+SheepThread *SheepVM::CreateThread(SheepInstance *instance, int bytecodeOffset, const Common::String &functionName, Function<void()> finishCallback, const Common::String &tag) {
 	// Create a sheep thread to perform the execution.
 	SheepThread *thread = GetIdleThread();
 	thread->mContext = instance;
@@ -486,7 +537,7 @@ SheepThread *SheepVM::CreateThread(SheepInstance *instance, int bytecodeOffset, 
 	return thread;
 }
 
-SheepThread *SheepVM::StartExecution(SheepInstance *instance, int bytecodeOffset, const std::string &functionName, std::function<void()> finishCallback, const std::string &tag) {
+SheepThread *SheepVM::StartExecution(SheepInstance *instance, int bytecodeOffset, const Common::String &functionName, Function<void()> finishCallback, const Common::String &tag) {
 	// A valid execution context is required.
 	if (instance == nullptr) {
 		if (finishCallback != nullptr) {
@@ -507,15 +558,16 @@ void SheepVM::ContinueExecution(SheepThread *thread) {
 	// Store previous thread and set passed in thread as the currently executing thread.
 	SheepThread *prevThread = mCurrentThread;
 	mCurrentThread = thread;
+	thread->mExecuting = true;
 
 	// Sheep is either being created/started, or was released from a wait block.
 	if (!thread->mRunning) {
 		thread->mRunning = true;
-		gReportManager.Log("SheepMachine", "Sheep " + thread->GetName() + " created and starting");
+		gReportManager->Log("SheepMachine", "Sheep " + thread->GetName() + " created and starting");
 	} else if (thread->mInWaitBlock) {
 		thread->mBlocked = false;
 		thread->mInWaitBlock = false;
-		gReportManager.Log("SheepMachine", "Sheep " + thread->GetName() + " released at line -1");
+		gReportManager->Log("SheepMachine", "Sheep " + thread->GetName() + " released at line -1");
 	}
 
 	// Get instance/script we'll be using.
@@ -523,61 +575,57 @@ void SheepVM::ContinueExecution(SheepThread *thread) {
 	SheepScript *script = instance->mSheepScript;
 
 	// Get bytecode and generate a binary reader for easier parsing.
-	char *bytecode = script->GetBytecode();
+	uint8_t *bytecode = script->GetBytecode();
 	int bytecodeLength = script->GetBytecodeLength();
 
 	// Create reader for the bytecode.
-	BinaryReader reader(bytecode, bytecodeLength);
-	if (!reader.CanRead()) {
-		return;
-	}
+	Common::MemoryReadStream reader(bytecode, bytecodeLength);
 
 	// Skip ahead to desired offset.
-	reader.Skip(thread->mCodeOffset);
+	reader.skip(thread->mCodeOffset);
 
 	// Read each byte in turn, interpret and execute the instruction.
 	bool stopReading = false;
 	while (!stopReading) {
+		// Bad bytecode (or save data) can break the stack or the call being made. If so, we have to give up on this thread.
+		if (thread->mStack.HasFault()) {
+			warning("SheepVM: stopping sheep %s due to an execution error", thread->GetName().c_str());
+			gReportManager->Log("Error", Common::String::format("An error occurred while executing %s", thread->GetName().c_str()));
+			thread->mRunning = false;
+			break;
+		}
+
 		// Read instruction.
-		char instruction = reader.ReadByte();
+		char instruction = reader.readByte();
 
 		// Break when read instruction fails (perhaps due to reading past end of file/mem stream).
-		if (!reader.CanRead()) {
+		if (reader.eos()) {
 			break;
 		}
 
 		// Perform the action associated with each instruction.
 		switch ((SheepInstruction)instruction) {
 		case SheepInstruction::SitnSpin: {
-// No-op; do nothing.
-#ifdef SHEEP_DEBUG
-			std::cout << "SitnSpin" << std::endl;
-#endif
+			// No-op; do nothing.
 			break;
 		}
 		case SheepInstruction::Yield: {
-// Not totally sure what this instruction does.
-// Maybe it yields sheep execution until next frame?
-#ifdef SHEEP_DEBUG
-			std::cout << "Yield" << std::endl;
-#endif
+			// Not totally sure what this instruction does.
+			// Maybe it yields sheep execution until next frame?
 			stopReading = true;
 			break;
 		}
 		case SheepInstruction::CallSysFunctionV: {
-			int functionIndex = reader.ReadInt();
+			int functionIndex = reader.readSint32LE();
 			SysFuncImport *sysFunc = script->GetSysImport(functionIndex);
 			if (sysFunc == nullptr) {
-				std::cout << "Invalid function index " << functionIndex << std::endl;
+				warning("SheepVM: invalid function index %d", (int)functionIndex);
+				thread->mStack.SetFault();
 				break;
 			}
 
-#ifdef SHEEP_DEBUG
-			std::cout << "CallSysFuncV " << sysFunc->name << std::endl;
-#endif
-
 			// Execute the system function.
-			Value value = CallSysFunc(thread, sysFunc);
+			Value value = CallSysFunc(thread, sysFunc, 0);
 
 			// Though this is void return, we still push type of "shpvoid" onto stack.
 			// The compiler generates an extra "Pop" instruction after a CallSysFunctionV.
@@ -586,107 +634,82 @@ void SheepVM::ContinueExecution(SheepThread *thread) {
 			break;
 		}
 		case SheepInstruction::CallSysFunctionI: {
-			int functionIndex = reader.ReadInt();
+			int functionIndex = reader.readSint32LE();
 			SysFuncImport *sysFunc = script->GetSysImport(functionIndex);
 			if (sysFunc == nullptr) {
-				std::cout << "Invalid function index " << functionIndex << std::endl;
+				warning("SheepVM: invalid function index %d", (int)functionIndex);
+				thread->mStack.SetFault();
 				break;
 			}
 
-#ifdef SHEEP_DEBUG
-			std::cout << "CallSysFuncI " << sysFunc->name << std::endl;
-#endif
-
 			// Execute the system function.
-			Value value = CallSysFunc(thread, sysFunc);
+			Value value = CallSysFunc(thread, sysFunc, 1);
 
 			// Push the int result onto the stack.
 			thread->mStack.PushInt(value.To<int>());
 			break;
 		}
 		case SheepInstruction::CallSysFunctionF: {
-			int functionIndex = reader.ReadInt();
+			int functionIndex = reader.readSint32LE();
 			SysFuncImport *sysFunc = script->GetSysImport(functionIndex);
 			if (sysFunc == nullptr) {
-				std::cout << "Invalid function index " << functionIndex << std::endl;
+				warning("SheepVM: invalid function index %d", (int)functionIndex);
+				thread->mStack.SetFault();
 				break;
 			}
 
-#ifdef SHEEP_DEBUG
-			std::cout << "CallSysFuncF " << sysFunc->name << std::endl;
-#endif
-
 			// Execute the system function.
-			Value value = CallSysFunc(thread, sysFunc);
+			Value value = CallSysFunc(thread, sysFunc, 2);
 
 			// Push the float result onto the stack.
 			thread->mStack.PushFloat(value.To<float>());
 			break;
 		}
 		case SheepInstruction::CallSysFunctionS: {
-			int functionIndex = reader.ReadInt();
+			int functionIndex = reader.readSint32LE();
 			SysFuncImport *sysFunc = script->GetSysImport(functionIndex);
 			if (sysFunc == nullptr) {
-				std::cout << "Invalid function index " << functionIndex << std::endl;
+				warning("SheepVM: invalid function index %d", (int)functionIndex);
+				thread->mStack.SetFault();
 				break;
 			}
 
-#ifdef SHEEP_DEBUG
-			std::cout << "CallSysFuncS " << sysFunc->name << std::endl;
-#endif
-
 			// Execute the system function.
-			Value value = CallSysFunc(thread, sysFunc);
+			Value value = CallSysFunc(thread, sysFunc, 3);
 
-			// Push the string result onto the stack.
-			thread->mStack.PushString(value.To<std::string>().c_str()); // TODO: Seems like this could cause problems? Where is value's string coming from? What if it is deallocated???
+			// Push the string result onto the stack. Stack strings are pointers, so the string has to be stored somewhere that outlives this value.
+			thread->mStack.PushString(InternString(value.To<Common::String>()));
 			break;
 		}
 		case SheepInstruction::Branch: {
-#ifdef SHEEP_DEBUG
-			std::cout << "Branch" << std::endl;
-#endif
-			int branchAddress = reader.ReadInt();
-			reader.Seek(branchAddress);
+			int branchAddress = reader.readSint32LE();
+			reader.seek(branchAddress);
 			break;
 		}
 		case SheepInstruction::BranchGoto: {
-#ifdef SHEEP_DEBUG
-			std::cout << "BranchGoto" << std::endl;
-#endif
-			int branchAddress = reader.ReadInt();
-			reader.Seek(branchAddress);
+			int branchAddress = reader.readSint32LE();
+			reader.seek(branchAddress);
 			break;
 		}
 		case SheepInstruction::BranchIfZero: {
 			// Regardless of whether we do branch, we need to pull
 			// the branch address from the reader.
-			int branchAddress = reader.ReadInt();
-
-#ifdef SHEEP_DEBUG
-			std::cout << "BranchIfZero" << std::endl;
-#endif
+			int branchAddress = reader.readSint32LE();
 
 			// If top item on stack is zero, we will branch.
 			// This operation also pops off the stack.
 			SheepValue &result = thread->mStack.Pop();
 			if (result.intValue == 0) {
-				reader.Seek(branchAddress);
+				reader.seek(branchAddress);
 			}
 			break;
 		}
 		case SheepInstruction::BeginWait: {
-#ifdef SHEEP_DEBUG
-			std::cout << "BeginWait" << std::endl;
-#endif
 			thread->mInWaitBlock = true;
-			thread->mWaitBlockCodeOffset = reader.GetPosition() - 1;
+			thread->mWaitBlockCodeOffset = reader.pos() - 1;
 			break;
 		}
 		case SheepInstruction::EndWait: {
-#ifdef SHEEP_DEBUG
-			std::cout << "EndWait " << thread->mInWaitBlock << ", " << thread->mWaitCounter << std::endl;
-#endif
 			// If waiting on one or more WAIT-able functions, we need to STOP thread execution for now!
 			// We will resume this thread's execution once we get enough wait callbacks.
 			if (thread->mWaitCounter > 0) {
@@ -698,479 +721,337 @@ void SheepVM::ContinueExecution(SheepThread *thread) {
 			break;
 		}
 		case SheepInstruction::ReturnV: {
-// This means we've reached the end of the executing function.
-// So, we just return to the caller, for realz.
-#ifdef SHEEP_DEBUG
-			std::cout << "ReturnV" << std::endl;
-#endif
+			// This means we've reached the end of the executing function.
+			// So, we just return to the caller, for realz.
 			thread->mRunning = false;
 			stopReading = true;
 			break;
 		}
 		case SheepInstruction::StoreI: {
-			int varIndex = reader.ReadInt();
-			if (varIndex >= 0 && varIndex < instance->mVariables.size()) {
-#ifdef SHEEP_DEBUG
-				std::cout << "StoreI " << thread->mStack.Peek(0).intValue << std::endl;
-#endif
-
-				assert(instance->mVariables[varIndex].type == SheepValueType::Int);
+			int varIndex = reader.readSint32LE();
+			if (varIndex >= 0 && varIndex < (int)instance->mVariables.size() && instance->mVariables[varIndex].type == SheepValueType::Int) {
 				SheepValue &value = thread->mStack.Pop();
 				instance->mVariables[varIndex].intValue = value.intValue;
+			} else {
+				thread->mStack.SetFault();
 			}
 			break;
 		}
 		case SheepInstruction::StoreF: {
-			int varIndex = reader.ReadInt();
-			if (varIndex >= 0 && varIndex < instance->mVariables.size()) {
-#ifdef SHEEP_DEBUG
-				std::cout << "StoreF " << thread->mStack.Peek(0).floatValue << std::endl;
-#endif
-
-				assert(instance->mVariables[varIndex].type == SheepValueType::Float);
+			int varIndex = reader.readSint32LE();
+			if (varIndex >= 0 && varIndex < (int)instance->mVariables.size() && instance->mVariables[varIndex].type == SheepValueType::Float) {
 				SheepValue &value = thread->mStack.Pop();
 				instance->mVariables[varIndex].floatValue = value.floatValue;
+			} else {
+				thread->mStack.SetFault();
 			}
 			break;
 		}
 		case SheepInstruction::StoreS: {
-			int varIndex = reader.ReadInt();
-			if (varIndex >= 0 && varIndex < instance->mVariables.size()) {
-#ifdef SHEEP_DEBUG
-				std::cout << "StoreS " << thread->mStack.Peek(0).stringValue << std::endl;
-#endif
-
-				assert(instance->mVariables[varIndex].type == SheepValueType::String);
+			int varIndex = reader.readSint32LE();
+			if (varIndex >= 0 && varIndex < (int)instance->mVariables.size() && instance->mVariables[varIndex].type == SheepValueType::String) {
 				SheepValue &value = thread->mStack.Pop();
 				instance->mVariables[varIndex].stringValue = value.stringValue;
+			} else {
+				thread->mStack.SetFault();
 			}
 			break;
 		}
 		case SheepInstruction::LoadI: {
-			int varIndex = reader.ReadInt();
-			if (varIndex >= 0 && varIndex < instance->mVariables.size()) {
-#ifdef SHEEP_DEBUG
-				std::cout << "LoadI " << instance->mVariables[varIndex].intValue << std::endl;
-#endif
-
-				assert(instance->mVariables[varIndex].type == SheepValueType::Int);
+			int varIndex = reader.readSint32LE();
+			if (varIndex >= 0 && varIndex < (int)instance->mVariables.size() && instance->mVariables[varIndex].type == SheepValueType::Int) {
 				thread->mStack.PushInt(instance->mVariables[varIndex].intValue);
+			} else {
+				thread->mStack.SetFault();
 			}
 			break;
 		}
 		case SheepInstruction::LoadF: {
-			int varIndex = reader.ReadInt();
-			if (varIndex >= 0 && varIndex < instance->mVariables.size()) {
-#ifdef SHEEP_DEBUG
-				std::cout << "LoadF " << instance->mVariables[varIndex].floatValue << std::endl;
-#endif
-
-				assert(instance->mVariables[varIndex].type == SheepValueType::Float);
+			int varIndex = reader.readSint32LE();
+			if (varIndex >= 0 && varIndex < (int)instance->mVariables.size() && instance->mVariables[varIndex].type == SheepValueType::Float) {
 				thread->mStack.PushFloat(instance->mVariables[varIndex].floatValue);
+			} else {
+				thread->mStack.SetFault();
 			}
 			break;
 		}
 		case SheepInstruction::LoadS: {
-			int varIndex = reader.ReadInt();
-			if (varIndex >= 0 && varIndex < instance->mVariables.size()) {
-#ifdef SHEEP_DEBUG
-				std::cout << "LoadS " << instance->mVariables[varIndex].stringValue << std::endl;
-#endif
-
-				assert(instance->mVariables[varIndex].type == SheepValueType::String);
+			int varIndex = reader.readSint32LE();
+			if (varIndex >= 0 && varIndex < (int)instance->mVariables.size() && instance->mVariables[varIndex].type == SheepValueType::String) {
 				thread->mStack.PushString(instance->mVariables[varIndex].stringValue);
+			} else {
+				thread->mStack.SetFault();
 			}
 			break;
 		}
 		case SheepInstruction::PushI: {
-			int int1 = reader.ReadInt();
-#ifdef SHEEP_DEBUG
-			std::cout << "PushI " << int1 << std::endl;
-#endif
+			int int1 = reader.readSint32LE();
 			thread->mStack.PushInt(int1);
 			break;
 		}
 		case SheepInstruction::PushF: {
-			float float1 = reader.ReadFloat();
-#ifdef SHEEP_DEBUG
-			std::cout << "PushF " << float1 << std::endl;
-#endif
+			float float1 = reader.readFloatLE();
 			thread->mStack.PushFloat(float1);
 			break;
 		}
 		case SheepInstruction::PushS: {
-			int stringConstOffset = reader.ReadInt();
-#ifdef SHEEP_DEBUG
-			std::cout << "PushS " << stringConstOffset << std::endl;
-#endif
+			int stringConstOffset = reader.readSint32LE();
 			thread->mStack.PushStringOffset(stringConstOffset);
 			break;
 		}
 		case SheepInstruction::GetString: {
 			SheepValue &offsetValue = thread->mStack.Pop();
-			std::string *stringPtr = script->GetStringConst(offsetValue.intValue);
+			Common::String *stringPtr = script->GetStringConst(offsetValue.intValue);
 			if (stringPtr != nullptr) {
 				thread->mStack.PushString(stringPtr->c_str());
+			} else {
+				thread->mStack.PushString("");
 			}
-#ifdef SHEEP_DEBUG
-			std::cout << "GetString " << thread->mStack.Peek().stringValue << std::endl;
-#endif
 			break;
 		}
 		case SheepInstruction::Pop: {
-#ifdef SHEEP_DEBUG
-			std::cout << "Pop" << std::endl;
-#endif
 			thread->mStack.Pop(1);
 			break;
 		}
 		case SheepInstruction::AddI: {
-			assert(thread->mStack.Size() >= 2);
 			int int1 = thread->mStack.Peek(1).intValue;
 			int int2 = thread->mStack.Peek(0).intValue;
 			thread->mStack.Pop(2);
 
-#ifdef SHEEP_DEBUG
-			std::cout << "AddI " << int1 << " + " << int2 << std::endl;
-#endif
 			thread->mStack.PushInt(int1 + int2);
 			break;
 		}
 		case SheepInstruction::AddF: {
-			assert(thread->mStack.Size() >= 2);
 			float float1 = thread->mStack.Peek(1).floatValue;
 			float float2 = thread->mStack.Peek(0).floatValue;
 			thread->mStack.Pop(2);
 
-#ifdef SHEEP_DEBUG
-			std::cout << "AddF " << float1 << " + " << float2 << std::endl;
-#endif
 			thread->mStack.PushFloat(float1 + float2);
 			break;
 		}
 		case SheepInstruction::SubtractI: {
-			assert(thread->mStack.Size() >= 2);
 			int int1 = thread->mStack.Peek(1).intValue;
 			int int2 = thread->mStack.Peek(0).intValue;
 			thread->mStack.Pop(2);
 
-#ifdef SHEEP_DEBUG
-			std::cout << "SubtractI " << int1 << " - " << int2 << std::endl;
-#endif
 			thread->mStack.PushInt(int1 - int2);
 			break;
 		}
 		case SheepInstruction::SubtractF: {
-			assert(thread->mStack.Size() >= 2);
 			float float1 = thread->mStack.Peek(1).floatValue;
 			float float2 = thread->mStack.Peek(0).floatValue;
 			thread->mStack.Pop(2);
 
-#ifdef SHEEP_DEBUG
-			std::cout << "SubtractF " << float1 << " - " << float2 << std::endl;
-#endif
 			thread->mStack.PushFloat(float1 - float2);
 			break;
 		}
 		case SheepInstruction::MultiplyI: {
-			assert(thread->mStack.Size() >= 2);
 			int int1 = thread->mStack.Peek(1).intValue;
 			int int2 = thread->mStack.Peek(0).intValue;
 			thread->mStack.Pop(2);
 
-#ifdef SHEEP_DEBUG
-			std::cout << "MultiplyI " << int1 << " * " << int2 << std::endl;
-#endif
 			thread->mStack.PushInt(int1 * int2);
 			break;
 		}
 		case SheepInstruction::MultiplyF: {
-			assert(thread->mStack.Size() >= 2);
 			float float1 = thread->mStack.Peek(1).floatValue;
 			float float2 = thread->mStack.Peek(0).floatValue;
 			thread->mStack.Pop(2);
 
-#ifdef SHEEP_DEBUG
-			std::cout << "MultiplyF " << float1 << " * " << float2 << std::endl;
-#endif
 			thread->mStack.PushFloat(float1 * float2);
 			break;
 		}
 		case SheepInstruction::DivideI: {
-			assert(thread->mStack.Size() >= 2);
 			int int1 = thread->mStack.Peek(1).intValue;
 			int int2 = thread->mStack.Peek(0).intValue;
 			thread->mStack.Pop(2);
 
-#ifdef SHEEP_DEBUG
-			std::cout << "DivideI " << int1 << " / " << int2 << std::endl;
-#endif
 			// If dividing by zero, we'll spit out an error and just put a zero on the stack.
-			if (int2 != 0) {
+			if (int2 == -1) {
+				// Dividing by -1 is a negation. Doing it with the division operator is undefined for the smallest int.
+				thread->mStack.PushInt(static_cast<int>(0u - static_cast<uint32>(int1)));
+			} else if (int2 != 0) {
 				thread->mStack.PushInt(int1 / int2);
 			} else {
-				std::cout << "Divide by zero!" << std::endl;
+				warning("SheepVM: divide by zero");
 				thread->mStack.PushInt(0);
 			}
 			break;
 		}
 		case SheepInstruction::DivideF: {
-			assert(thread->mStack.Size() >= 2);
 			float float1 = thread->mStack.Peek(1).floatValue;
 			float float2 = thread->mStack.Peek(0).floatValue;
 			thread->mStack.Pop(2);
 
-#ifdef SHEEP_DEBUG
-			std::cout << "DivideF " << float1 << " / " << float2 << std::endl;
-#endif
 			// If dividing by zero, we'll spit out an error and just put a zero on the stack.
-			if (!Math::AreEqual(float2, 0.0f)) {
+			if (!MathUtil::AreEqual(float2, 0.0f)) {
 				thread->mStack.PushFloat(float1 / float2);
 			} else {
-				std::cout << "Divide by zero!" << std::endl;
+				warning("SheepVM: divide by zero");
 				thread->mStack.PushFloat(0.0f);
 			}
 			break;
 		}
 		case SheepInstruction::NegateI: {
-			assert(thread->mStack.Size() >= 1);
-
-#ifdef SHEEP_DEBUG
-			std::cout << "NegateI " << thread->mStack.Peek(0).intValue << std::endl;
-#endif
 			thread->mStack.Peek(0).intValue *= -1;
 			break;
 		}
 		case SheepInstruction::NegateF: {
-			assert(thread->mStack.Size() >= 1);
-
-#ifdef SHEEP_DEBUG
-			std::cout << "NegateF " << thread->mStack.Peek(0).floatValue << std::endl;
-#endif
 			thread->mStack.Peek(0).floatValue *= -1.0f;
 			break;
 		}
 		case SheepInstruction::IsEqualI: {
-			assert(thread->mStack.Size() >= 2);
 			int int1 = thread->mStack.Peek(1).intValue;
 			int int2 = thread->mStack.Peek(0).intValue;
 			thread->mStack.Pop(2);
 
-#ifdef SHEEP_DEBUG
-			std::cout << "IsEqualI " << int1 << " == " << int2 << std::endl;
-#endif
 			thread->mStack.PushInt(int1 == int2 ? 1 : 0);
 			break;
 		}
 		case SheepInstruction::IsEqualF: {
-			assert(thread->mStack.Size() >= 2);
 			float float1 = thread->mStack.Peek(1).floatValue;
 			float float2 = thread->mStack.Peek(0).floatValue;
 			thread->mStack.Pop(2);
 
-#ifdef SHEEP_DEBUG
-			std::cout << "IsEqualF " << float1 << " == " << float2 << std::endl;
-#endif
-			thread->mStack.PushInt(Math::AreEqual(float1, float2) ? 1 : 0);
+			thread->mStack.PushInt(MathUtil::AreEqual(float1, float2) ? 1 : 0);
 			break;
 		}
 		case SheepInstruction::IsNotEqualI: {
-			assert(thread->mStack.Size() >= 2);
 			int int1 = thread->mStack.Peek(1).intValue;
 			int int2 = thread->mStack.Peek(0).intValue;
 			thread->mStack.Pop(2);
 
-#ifdef SHEEP_DEBUG
-			std::cout << "IsNotEqualI " << int1 << " != " << int2 << std::endl;
-#endif
 			thread->mStack.PushInt(int1 != int2 ? 1 : 0);
 			break;
 		}
 		case SheepInstruction::IsNotEqualF: {
-			assert(thread->mStack.Size() >= 2);
 			float float1 = thread->mStack.Peek(1).floatValue;
 			float float2 = thread->mStack.Peek(0).floatValue;
 			thread->mStack.Pop(2);
 
-#ifdef SHEEP_DEBUG
-			std::cout << "IsNotEqualF " << float1 << " != " << float2 << std::endl;
-#endif
-			thread->mStack.PushInt(!Math::AreEqual(float1, float2) ? 1 : 0);
+			thread->mStack.PushInt(!MathUtil::AreEqual(float1, float2) ? 1 : 0);
 			break;
 		}
 		case SheepInstruction::IsGreaterI: {
-			assert(thread->mStack.Size() >= 2);
 			int int1 = thread->mStack.Peek(1).intValue;
 			int int2 = thread->mStack.Peek(0).intValue;
 			thread->mStack.Pop(2);
 
-#ifdef SHEEP_DEBUG
-			std::cout << "IsGreaterI " << int1 << " > " << int2 << std::endl;
-#endif
 			thread->mStack.PushInt(int1 > int2 ? 1 : 0);
 			break;
 		}
 		case SheepInstruction::IsGreaterF: {
-			assert(thread->mStack.Size() >= 2);
 			float float1 = thread->mStack.Peek(1).floatValue;
 			float float2 = thread->mStack.Peek(0).floatValue;
 			thread->mStack.Pop(2);
 
-#ifdef SHEEP_DEBUG
-			std::cout << "IsGreaterF " << float1 << " > " << float2 << std::endl;
-#endif
 			thread->mStack.PushInt(float1 > float2 ? 1 : 0);
 			break;
 		}
 		case SheepInstruction::IsLessI: {
-			assert(thread->mStack.Size() >= 2);
 			int int1 = thread->mStack.Peek(1).intValue;
 			int int2 = thread->mStack.Peek(0).intValue;
 			thread->mStack.Pop(2);
 
-#ifdef SHEEP_DEBUG
-			std::cout << "IsLessI " << int1 << " < " << int2 << std::endl;
-#endif
 			thread->mStack.PushInt(int1 < int2 ? 1 : 0);
 			break;
 		}
 		case SheepInstruction::IsLessF: {
-			assert(thread->mStack.Size() >= 2);
 			float float1 = thread->mStack.Peek(1).floatValue;
 			float float2 = thread->mStack.Peek(0).floatValue;
 			thread->mStack.Pop(2);
 
-#ifdef SHEEP_DEBUG
-			std::cout << "IsLessF " << float1 << " < " << float2 << std::endl;
-#endif
 			thread->mStack.PushInt(float1 < float2 ? 1 : 0);
 			break;
 		}
 		case SheepInstruction::IsGreaterEqualI: {
-			assert(thread->mStack.Size() >= 2);
 			int int1 = thread->mStack.Peek(1).intValue;
 			int int2 = thread->mStack.Peek(0).intValue;
 			thread->mStack.Pop(2);
 
-#ifdef SHEEP_DEBUG
-			std::cout << "IsGreaterEqualI " << int1 << " >= " << int2 << std::endl;
-#endif
 			thread->mStack.PushInt(int1 >= int2 ? 1 : 0);
 			break;
 		}
 		case SheepInstruction::IsGreaterEqualF: {
-			assert(thread->mStack.Size() >= 2);
 			float float1 = thread->mStack.Peek(1).floatValue;
 			float float2 = thread->mStack.Peek(0).floatValue;
 			thread->mStack.Pop(2);
 
-#ifdef SHEEP_DEBUG
-			std::cout << "IsGreaterEqualF " << float1 << " >= " << float2 << std::endl;
-#endif
 			thread->mStack.PushInt(float1 >= float2 ? 1 : 0);
 			break;
 		}
 		case SheepInstruction::IsLessEqualI: {
-			assert(thread->mStack.Size() >= 2);
 			int int1 = thread->mStack.Peek(1).intValue;
 			int int2 = thread->mStack.Peek(0).intValue;
 			thread->mStack.Pop(2);
 
-#ifdef SHEEP_DEBUG
-			std::cout << "IsLessEqualI " << int1 << " <= " << int2 << std::endl;
-#endif
 			thread->mStack.PushInt(int1 <= int2 ? 1 : 0);
 			break;
 		}
 		case SheepInstruction::IsLessEqualF: {
-			assert(thread->mStack.Size() >= 2);
 			float float1 = thread->mStack.Peek(1).floatValue;
 			float float2 = thread->mStack.Peek(0).floatValue;
 			thread->mStack.Pop(2);
 
-#ifdef SHEEP_DEBUG
-			std::cout << "IsLessEqualF " << float1 << " <= " << float2 << std::endl;
-#endif
 			thread->mStack.PushInt(float1 <= float2 ? 1 : 0);
 			break;
 		}
 		case SheepInstruction::IToF: {
-			int index = reader.ReadInt();
+			int index = reader.readSint32LE();
 			SheepValue &value = thread->mStack.Peek(index);
 
-#ifdef SHEEP_DEBUG
-			std::cout << "IToF " << value.intValue << std::endl;
-#endif
 			value.floatValue = value.intValue;
 			value.type = SheepValueType::Float;
 			break;
 		}
 		case SheepInstruction::FToI: {
-			int index = reader.ReadInt();
+			int index = reader.readSint32LE();
 			SheepValue &value = thread->mStack.Peek(index);
 
-#ifdef SHEEP_DEBUG
-			std::cout << "FToI " << value.floatValue << std::endl;
-#endif
 			value.intValue = value.floatValue;
 			value.type = SheepValueType::Int;
 			break;
 		}
 		case SheepInstruction::Modulo: {
-			assert(thread->mStack.Size() >= 2);
 			int int1 = thread->mStack.Peek(1).intValue;
 			int int2 = thread->mStack.Peek(0).intValue;
 			thread->mStack.Pop(2);
 
-#ifdef SHEEP_DEBUG
-			std::cout << "Modulo " << int1 << " % " << int2 << std::endl;
-#endif
-			thread->mStack.PushInt(int1 % int2);
+			// Like division, modulo by zero is an error (and gives zero). Modulo by -1 is always zero, but is undefined for the smallest int.
+			if (int2 == 0) {
+				warning("SheepVM: modulo by zero");
+			}
+			thread->mStack.PushInt(int2 == 0 || int2 == -1 ? 0 : int1 % int2);
 			break;
 		}
 		case SheepInstruction::And: {
-			assert(thread->mStack.Size() >= 2);
 			int int1 = thread->mStack.Peek(1).intValue;
 			int int2 = thread->mStack.Peek(0).intValue;
 			thread->mStack.Pop(2);
 
-#ifdef SHEEP_DEBUG
-			std::cout << "And " << int1 << " && " << int2 << std::endl;
-#endif
 			thread->mStack.PushInt(int1 && int2 ? 1 : 0);
 			break;
 		}
 		case SheepInstruction::Or: {
-			assert(thread->mStack.Size() >= 2);
 			int int1 = thread->mStack.Peek(1).intValue;
 			int int2 = thread->mStack.Peek(0).intValue;
 			thread->mStack.Pop(2);
 
-#ifdef SHEEP_DEBUG
-			std::cout << "Or " << int1 << " || " << int2 << std::endl;
-#endif
 			thread->mStack.PushInt(int1 || int2 ? 1 : 0);
 			break;
 		}
 		case SheepInstruction::Not: {
-			assert(thread->mStack.Size() >= 1);
 			int int1 = thread->mStack.Peek(0).intValue;
 
-#ifdef SHEEP_DEBUG
-			std::cout << "Not " << int1 << std::endl;
-#endif
 			thread->mStack.Peek(0).intValue = (int1 == 0 ? 1 : 0);
 			break;
 		}
 		case SheepInstruction::DebugBreakpoint: {
-#ifdef SHEEP_DEBUG
-			std::cout << "DebugBreakpoint" << std::endl;
-#endif
 			// TODO: Break in Xcode/VS.
 			break;
 		}
 		default: {
-			std::cout << "Unaccounted for Sheep Instruction: " << (int)instruction << std::endl;
+			warning("SheepVM: unaccounted for sheep instruction %d", (int)instruction);
 			break;
 		}
 		}
@@ -1182,32 +1063,28 @@ void SheepVM::ContinueExecution(SheepThread *thread) {
 	}
 
 	// Update thread's code offset value.
-	thread->mCodeOffset = reader.GetPosition();
+	thread->mCodeOffset = reader.pos();
 
 	// If reached end of file, assume the thread is no longer running.
-	if (!reader.CanRead()) {
+	if (reader.eos()) {
 		thread->mRunning = false;
 	}
 
 	// If thread is no longer running, notify anyone who was waiting for the thread to finish.
 	// If we get here and the thread IS running, it means the thread was blocked due to a wait!
 	if (!thread->mRunning) {
-		gReportManager.Log("SheepMachine", "Sheep " + thread->GetName() + " is exiting");
+		gReportManager->Log("SheepMachine", "Sheep " + thread->GetName() + " is exiting");
 
-		// Thread is no longer using execution context.
-		thread->mContext->mReferenceCount--;
-
-		// Call my wait callback - someone might have been waiting for this thread to finish.
-		if (thread->mWaitCallback) {
-			thread->mWaitCallback();
-		}
+		// Release the thread's context and notify anyone who was waiting for it to finish.
+		FinishThread(thread);
 	} else if (thread->mInWaitBlock) {
-		gReportManager.Log("SheepMachine", "Sheep " + thread->GetName() + " is blocked at line -1");
+		gReportManager->Log("SheepMachine", "Sheep " + thread->GetName() + " is blocked at line -1");
 	} else {
-		gReportManager.Log("SheepMachine", "Sheep " + thread->GetName() + " is in some weird unexpected state!");
+		gReportManager->Log("SheepMachine", "Sheep " + thread->GetName() + " is in some weird unexpected state!");
 	}
 
 	// Restore previously executing thread.
+	thread->mExecuting = false;
 	mCurrentThread = prevThread;
 }
 

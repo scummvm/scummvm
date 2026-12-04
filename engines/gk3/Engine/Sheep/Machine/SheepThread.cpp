@@ -25,8 +25,6 @@
 
 #include "gk3/Engine/Sheep/Machine/SheepThread.h"
 
-#include <iostream>
-
 #include "gk3/Engine/Sheep/Machine/SheepVM.h"
 
 namespace GK3 {
@@ -51,31 +49,28 @@ void SheepThread::Reset() {
 	mTag.clear();
 }
 
-std::string SheepThread::GetName() const {
+Common::String SheepThread::GetName() const {
 	if (mContext != nullptr) {
 		return mContext->GetName() + ":" + mFunctionName;
 	}
 	return ":" + mFunctionName;
 }
 
-std::function<void()> SheepThread::AddWait() {
+Function<void()> SheepThread::AddWait() {
 	if (!mInWaitBlock) {
 		return nullptr;
 	}
 	++mWaitCounter;
-	// std::cout << GetName() << " added wait (" << mWaitCounter << " waits total)" << std::endl;
 
 	NotifyLink *notifyLink = mVirtualMachine->GetNotifyLink();
 	notifyLink->thread = this;
 	return notifyLink->AddNotify();
-	// return std::bind(&SheepThread::OnWaitCompleted, this);
 }
 
 void SheepThread::RemoveWait() {
 	assert(mInWaitBlock);
 	assert(mWaitCounter > 0);
 	--mWaitCounter;
-	// std::cout << GetName() << " removed wait (" << mWaitCounter << " waits remain)" << std::endl;
 
 	if (mBlocked && mWaitCounter == 0) {
 		mVirtualMachine->ContinueExecution(this);

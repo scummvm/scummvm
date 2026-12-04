@@ -28,14 +28,17 @@
 #ifndef GK3_ENGINE_SHEEP_MACHINE_SHEEPSTACK_H
 #define GK3_ENGINE_SHEEP_MACHINE_SHEEPSTACK_H
 
-#include <cassert>
-
 #include "gk3/Engine/Sheep/Machine/SheepValue.h"
 
 namespace GK3 {
 
 class PersistState;
+class SheepVM;
 
+// The value stack for a Sheep thread.
+// Compiled bytecode isn't trusted: an overflow or underflow doesn't touch memory outside the stack,
+// it just sets a fault flag (the offending operation does nothing, and values read in its place are zero).
+// The VM checks the flag between instructions and stops the thread with an error.
 struct SheepStack {
 public:
 	void PushInt(int val);
@@ -43,26 +46,34 @@ public:
 	void PushStringOffset(int val);
 	void PushString(const char *str);
 
-	SheepValue &Peek() {
-		assert(mStackSize > 0);
-		return mStack[mStackSize - 1];
-	}
-	SheepValue &Peek(int index) {
-		assert(mStackSize > 0 && index < mStackSize);
-		return mStack[mStackSize - 1 - index];
-	}
+	// Index 0 is the top of the stack.
+	SheepValue &Peek(int index = 0);
 	SheepValue &Pop();
 	void Pop(int count);
 
 	int Size() const { return mStackSize; }
-	void Clear() { mStackSize = 0; }
+	void Clear() {
+		mStackSize = 0;
+		mFault = false;
+	}
 
-	void OnPersist(PersistState &ps);
+	bool HasFault() const { return mFault; }
+	void SetFault() { mFault = true; }
+
+	// String values loaded from a save are interned in the VM, so they outlive the stack.
+	void OnPersist(PersistState &ps, SheepVM &vm);
 
 private:
 	static const int kMaxStackSize = 1024;
 	int mStackSize = 0;
+	bool mFault = false;
 	SheepValue mStack[kMaxStackSize];
+
+	// Stands in for values that don't exist (see above).
+	SheepValue mMissing;
+
+	SheepValue *Push(SheepValueType type);
+	SheepValue &Missing();
 };
 
 } // namespace GK3

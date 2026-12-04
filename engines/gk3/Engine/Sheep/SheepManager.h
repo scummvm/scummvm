@@ -42,20 +42,20 @@ public:
 
 	// Compilation - convert text-based SheepScript to a compiled SheepScript.
 	SheepScript *Compile(const char *filePath);
-	SheepScript *Compile(const std::string &name, const std::string &sheep);
-	SheepScript *Compile(const std::string &name, std::istream &stream);
+	SheepScript *Compile(const Common::String &name, const Common::String &sheep);
+	SheepScript *Compile(const Common::String &name, const char *data, uint32 length);
 
 	// Execution - execute a compiled SheepScript.
-	SheepThreadId Execute(SheepScript *script, std::function<void()> finishCallback, const std::string &tag = "");
-	SheepThreadId Execute(SheepScript *script, const std::string &functionName, std::function<void()> finishCallback, const std::string &tag = "");
+	SheepThreadId Execute(SheepScript *script, Function<void()> finishCallback, const Common::String &tag = "");
+	SheepThreadId Execute(SheepScript *script, const Common::String &functionName, Function<void()> finishCallback, const Common::String &tag = "");
 
 	// Evaluation - special form of SheepScript; only boolean logic is allowed, must evaluate to true or false. Waiting/callbacks are not allowed.
-	SheepScript *CompileEval(const std::string &sheep);
+	SheepScript *CompileEval(const Common::String &sheep);
 	bool Evaluate(SheepScript *script);
 	bool Evaluate(SheepScript *script, int n, int v);
 
 	// VM Manipulation
-	void StopExecution(const std::string &tag) { mVirtualMachine.StopExecution(tag); }
+	void StopExecution(const Common::String &tag) { mVirtualMachine.StopExecution(tag); }
 	void FlagExecutionError() { mVirtualMachine.FlagExecutionError(); }
 
 	// VM State Queries
@@ -70,7 +70,7 @@ private:
 	SheepVM mVirtualMachine;
 };
 
-extern SheepManager gSheepManager;
+extern SheepManager *gSheepManager;
 
 } // namespace GK3
 

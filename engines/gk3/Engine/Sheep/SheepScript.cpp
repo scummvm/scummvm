@@ -25,12 +25,17 @@
 
 #include "gk3/Engine/Sheep/SheepScript.h"
 
-#include <cstring>
-#include <iostream>
-#include <fstream>
+#include "common/textconsole.h"
+#include "common/debug.h"
+#include "common/memstream.h"
+#include "gk3/debug.h"
 
-#include "BinaryReader.h"
-#include "mstream.h"
+#include "common/file.h"
+#include "common/list.h"
+#include "common/path.h"
+
+#include "gk3/Engine/IO/StreamUtil.h"
+#include "gk3/Engine/Reports/ReportManager.h"
 #include "gk3/Engine/Sheep/SheepManager.h"
 #include "gk3/Engine/Sheep/Compiler/SheepScriptBuilder.h"
 #include "gk3/Engine/Util/StringUtil.h"
@@ -46,7 +51,7 @@ TYPEINFO_INIT(SheepScript, Asset, GENERATE_TYPE_ID) {
 	return dataLength >= 8 && memcmp(data, "GK3Sheep", 8) == 0;
 }
 
-SheepScript::SheepScript(const std::string &name, SheepScriptBuilder &builder) : Asset(name, AssetScope::Manual) {
+SheepScript::SheepScript(const Common::String &name, SheepScriptBuilder &builder) : Asset(name, AssetScope::Manual) {
 	Load(builder);
 }
 
@@ -63,8 +68,7 @@ void SheepScript::Load(AssetData &data) {
 
 	// If the data is in uncompiled text format, we must compile it!
 	SheepCompiler compiler;
-	imstream stream(reinterpret_cast<char *>(data.bytes.get()), data.length);
-	if (compiler.Compile(GetNameNoExtension(), stream)) {
+	if (compiler.Compile(GetNameNoExtension(), reinterpret_cast<const char *>(data.bytes.get()), data.length)) {
 		Load(compiler.GetCompiledBuilder());
 	}
 }
@@ -74,114 +78,159 @@ void SheepScript::Load(const SheepScriptBuilder &builder) {
 	mSysImports = builder.GetSysImports();
 	mStringConsts = builder.GetStringConsts();
 	mVariables = builder.GetVariables();
+	builder.ResolveStringVariables(mVariables, mStringConsts);
 	mFunctions = builder.GetFunctions();
 
-	// Bytecode needs to convert from std::vector to byte array.
+	// Bytecode needs to convert from Common::Array to byte array.
 	mBytecodeLength = builder.GetBytecode().size();
-	mBytecode = new char[mBytecodeLength];
-	std::copy(builder.GetBytecode().begin(), builder.GetBytecode().end(), mBytecode);
+	mBytecode = new uint8_t[mBytecodeLength];
+	for (int i = 0; i < mBytecodeLength; ++i) {
+		mBytecode[i] = builder.GetBytecode()[i];
+	}
 }
 
 SysFuncImport *SheepScript::GetSysImport(int index) {
-	if (index < 0 || index >= mSysImports.size()) {
+	if (index < 0 || index >= (int)mSysImports.size()) {
 		return nullptr;
 	}
 	return &mSysImports[index];
 }
 
-std::string *SheepScript::GetStringConst(int offset) {
+Common::String *SheepScript::GetStringConst(int offset) {
 	auto it = mStringConsts.find(offset);
 	if (it != mStringConsts.end()) {
-		return &it->second;
+		return &it->_value;
 	}
 	return nullptr;
 }
 
-int SheepScript::GetFunctionOffset(const std::string &functionName) {
+int SheepScript::GetFunctionOffset(const Common::String &functionName) {
 	// Find it and return it, or fail with -1 offset.
 	auto it = mFunctions.find(functionName);
 	if (it != mFunctions.end()) {
-		return it->second;
+		return it->_value;
 	}
 	return -1;
 }
 
-const std::string *SheepScript::GetFunctionAtOffset(int offset) const {
+const Common::String *SheepScript::GetFunctionAtOffset(int offset) const {
 	for (auto &entry : mFunctions) {
-		if (entry.second == offset) {
-			return &entry.first;
+		if (entry._value == offset) {
+			return &entry._key;
 		}
 	}
 	return nullptr;
 }
 
 void SheepScript::Dump() {
-	std::cout << "Dumping sheep " << mName << std::endl
-			  << std::endl;
-	std::cout << "--------------------------------------------------------------------------" << std::endl;
-	std::cout << "Component   : GK3Sheep" << std::endl;
-	std::cout << "--------------------------------------------------------------------------" << std::endl;
+	debugC(1, kDebugLog, "Dumping sheep %s\n", mName.c_str());
+	debugC(1, kDebugLog, "--------------------------------------------------------------------------");
+	debugC(1, kDebugLog, "Component   : GK3Sheep");
+	debugC(1, kDebugLog, "--------------------------------------------------------------------------");
 }
 
+namespace {
+// Counts and sizes in compiled sheep come straight from the file, so check they can't run past the data before using them.
+// "entrySize" is the number of bytes each counted entry needs at minimum.
+bool IsValidCount(const Common::SeekableReadStream &reader, uint32_t dataLength, int count, uint32_t entrySize) {
+	if (count < 0) {
+		return false;
+	}
+	uint32_t position = reader.pos();
+	uint32_t remaining = position < dataLength ? dataLength - position : 0;
+	return static_cast<uint32_t>(count) <= remaining / entrySize;
+}
+} // namespace
+
 void SheepScript::ParseFromData(uint8_t *data, uint32_t dataLength) {
-	BinaryReader reader(data, dataLength);
+	Common::MemoryReadStream reader(data, dataLength);
 
 	// First 8 bytes: file identifier "GK3Sheep".
-	std::string identifier = reader.ReadString(8);
+	Common::String identifier = ReadFixedString(reader, 8);
 	if (identifier != "GK3Sheep") {
-		std::cout << "Not valid GK3Sheep data!" << std::endl;
+		warning("SheepScript: not valid GK3Sheep data");
 		return;
 	}
 
 	// 4 bytes: maybe a format version number?
-	reader.Skip(4);
+	reader.skip(4);
 
 	// 4 bytes: size of header
-	int headerSize = reader.ReadInt();
+	int headerSize = reader.readSint32LE();
 
 	// 4 bytes: size of header, duped
 	// 4 bytes: size of file contents, minus 44 byte header
-	reader.Skip(8);
+	reader.skip(8);
 
-	int dataCount = reader.ReadInt();
-	std::vector<int> dataOffsets(dataCount);
+	int dataCount = reader.readSint32LE();
+	if (!IsValidCount(reader, dataLength, dataCount, 4)) {
+		warning("SheepScript: invalid section count %d", dataCount);
+		return;
+	}
+	Common::Array<int> dataOffsets(dataCount);
 	for (int i = 0; i < dataCount; i++) {
-		dataOffsets[i] = reader.ReadInt();
+		dataOffsets[i] = reader.readSint32LE();
 	}
 
-	for (int i = 0; i < dataCount; i++) {
-		int offset = dataOffsets[i] + headerSize;
-		reader.Seek(offset);
+	// Variable defaults can refer to string constants, which may be in a later section. So, resolve them once everything is parsed.
+	Common::HashMap<int, int> stringVariableOffsets;
 
-		std::string section;
-		reader.ReadString(12, section);
+	for (int i = 0; i < dataCount; i++) {
+		int64 offset = static_cast<int64>(dataOffsets[i]) + headerSize;
+		if (offset < 0 || offset >= static_cast<int64>(dataLength)) {
+			warning("SheepScript: section %d is outside the data", i);
+			continue;
+		}
+		reader.seek(static_cast<uint32_t>(offset));
+
+		Common::String section;
+		section = ReadFixedString(reader, 12);
 		if (section == "SysImports") {
-			ParseSysImportsSection(reader);
+			ParseSysImportsSection(reader, dataLength);
 		} else if (section == "StringConsts") {
-			ParseStringConstsSection(reader);
+			ParseStringConstsSection(reader, dataLength);
 		} else if (section == "Variables") {
-			ParseVariablesSection(reader);
+			ParseVariablesSection(reader, dataLength, stringVariableOffsets);
 		} else if (section == "Functions") {
-			ParseFunctionsSection(reader);
+			ParseFunctionsSection(reader, dataLength);
 		} else if (section == "Code") {
-			ParseCodeSection(reader);
+			ParseCodeSection(reader, dataLength);
 		} else {
-			std::cout << "Unknown component: " << section << std::endl;
+			warning("SheepScript: unknown component '%s'", section.c_str());
+		}
+	}
+
+	// Point each string variable at its default string, or at an empty string if it has none.
+	for (size_t i = 0; i < mVariables.size(); ++i) {
+		if (mVariables[i].type != SheepValueType::String) {
+			continue;
+		}
+		mVariables[i].stringValue = "";
+		auto offsetIt = stringVariableOffsets.find(static_cast<int>(i));
+		if (offsetIt != stringVariableOffsets.end()) {
+			Common::String *defaultValue = GetStringConst(offsetIt->_value);
+			if (defaultValue != nullptr) {
+				mVariables[i].stringValue = defaultValue->c_str();
+			}
 		}
 	}
 }
 
-void SheepScript::ParseSysImportsSection(BinaryReader &reader) {
+void SheepScript::ParseSysImportsSection(Common::SeekableReadStream &reader, uint32_t dataLength) {
 	// Already read the identifier.
 	// Don't need header size (x2).
 	// Don't need byte size of all imports.
-	reader.Skip(12);
+	reader.skip(12);
 
 	// Get # of SysFuncs this script uses.
-	int functionCount = reader.ReadInt();
+	int functionCount = reader.readSint32LE();
+	if (!IsValidCount(reader, dataLength, functionCount, 4)) {
+		warning("SheepScript: invalid sysfunc count %d", functionCount);
+		return;
+	}
 
 	// Don't really need offset values for functions.
-	reader.Skip(4 * functionCount);
+	reader.skip(4 * static_cast<uint32_t>(functionCount));
 
 	// Parse each SysFunc.
 	for (int i = 0; i < functionCount; i++) {
@@ -189,33 +238,37 @@ void SheepScript::ParseSysImportsSection(BinaryReader &reader) {
 
 		// Read in name from length.
 		// Length is always one more, due to null terminator.
-		reader.ReadString16(import.name);
-		reader.Skip(1); // skip null terminator, baked into data
+		import.name = ReadString16(reader);
+		reader.skip(1); // skip null terminator, baked into data
 
-		import.returnType = reader.ReadSByte();
+		import.returnType = reader.readSByte();
 
-		char argumentCount = reader.ReadSByte();
+		char argumentCount = reader.readSByte();
 		for (int j = 0; j < argumentCount; j++) {
-			import.argumentTypes.push_back(reader.ReadSByte());
+			import.argumentTypes.push_back(reader.readSByte());
 		}
 
 		mSysImports.push_back(import);
 	}
 }
 
-void SheepScript::ParseStringConstsSection(BinaryReader &reader) {
+void SheepScript::ParseStringConstsSection(Common::SeekableReadStream &reader, uint32_t dataLength) {
 	// Already read the identifier.
 	// Don't need header size (x2).
-	reader.Skip(8);
+	reader.skip(8);
 
-	int contentSize = reader.ReadInt();
-	int stringCount = reader.ReadInt();
-	std::vector<int> stringOffsets(stringCount);
+	int contentSize = reader.readSint32LE();
+	int stringCount = reader.readSint32LE();
+	if (contentSize < 0 || !IsValidCount(reader, dataLength, stringCount, 4)) {
+		warning("SheepScript: invalid string consts (size %d, count %d)", contentSize, stringCount);
+		return;
+	}
+	Common::Array<int> stringOffsets(stringCount);
 	for (int i = 0; i < stringCount; i++) {
-		stringOffsets[i] = reader.ReadInt();
+		stringOffsets[i] = reader.readSint32LE();
 	}
 
-	int dataBaseOffset = reader.GetPosition();
+	int dataBaseOffset = reader.pos();
 	for (int i = 0; i < stringCount; i++) {
 		int startOffset = dataBaseOffset + stringOffsets[i];
 		int endOffset;
@@ -224,20 +277,28 @@ void SheepScript::ParseStringConstsSection(BinaryReader &reader) {
 		} else {
 			endOffset = dataBaseOffset + contentSize;
 		}
-		std::string str = reader.ReadString(endOffset - startOffset);
+		if (endOffset < startOffset) {
+			warning("SheepScript: invalid string const offsets");
+			return;
+		}
+		Common::String str = ReadFixedString(reader, endOffset - startOffset);
 		mStringConsts[startOffset - dataBaseOffset] = str;
 	}
 }
 
-void SheepScript::ParseVariablesSection(BinaryReader &reader) {
+void SheepScript::ParseVariablesSection(Common::SeekableReadStream &reader, uint32_t dataLength, Common::HashMap<int, int> &stringVariableOffsets) {
 	// Already read the identifier.
 	// Don't need header size (x2).
 	// Don't need byte size of all variables.
-	reader.Skip(12);
+	reader.skip(12);
 
 	// Don't really need offset values for variables.
-	int variableCount = reader.ReadInt();
-	reader.Skip(4 * variableCount);
+	int variableCount = reader.readSint32LE();
+	if (!IsValidCount(reader, dataLength, variableCount, 4)) {
+		warning("SheepScript: invalid variable count %d", variableCount);
+		return;
+	}
+	reader.skip(4 * static_cast<uint32_t>(variableCount));
 
 	// Read in each variable.
 	for (int i = 0; i < variableCount; i++) {
@@ -245,81 +306,94 @@ void SheepScript::ParseVariablesSection(BinaryReader &reader) {
 
 		// Read in name from length.
 		// Length is always one more, due to null terminator.
-		std::string name;
-		reader.ReadString16(name);
-		reader.Skip(1); // skip null terminator, baked into data
+		Common::String name;
+		name = ReadString16(reader);
+		reader.skip(1); // skip null terminator, baked into data
 
 		// Type is either int, float, or string.
-		int type = reader.ReadInt();
+		int type = reader.readSint32LE();
 		if (type == 1) {
 			value.type = SheepValueType::Int;
-			value.intValue = reader.ReadInt();
+			value.intValue = reader.readSint32LE();
 		} else if (type == 2) {
 			value.type = SheepValueType::Float;
-			value.floatValue = reader.ReadFloat();
+			value.floatValue = reader.readFloatLE();
 		} else if (type == 3) {
+			// The default value is the offset of a string constant.
 			value.type = SheepValueType::String;
-			reader.ReadInt();
-			value.stringValue = nullptr;
+			stringVariableOffsets[static_cast<int>(mVariables.size())] = reader.readSint32LE();
+			value.stringValue = "";
 		} else {
-			std::cout << "Unknown type: " << type << std::endl;
+			warning("SheepScript: unknown type %d", (int)type);
 		}
 		mVariables.push_back(value);
 	}
 }
 
-void SheepScript::ParseFunctionsSection(BinaryReader &reader) {
+void SheepScript::ParseFunctionsSection(Common::SeekableReadStream &reader, uint32_t dataLength) {
 	// Already read the identifier.
 	// Don't need header size (x2).
 	// Don't need byte size of all functions.
-	reader.Skip(12);
+	reader.skip(12);
 
 	// Don't really need offset values for functions.
-	int functionCount = reader.ReadInt();
-	reader.Skip(4 * functionCount);
+	int functionCount = reader.readSint32LE();
+	if (!IsValidCount(reader, dataLength, functionCount, 4)) {
+		warning("SheepScript: invalid function count %d", functionCount);
+		return;
+	}
+	reader.skip(4 * static_cast<uint32_t>(functionCount));
 
 	// Do need to read in each function though!
 	for (int i = 0; i < functionCount; ++i) {
 		// Read in name from length.
 		// Length is always one more, due to null terminator.
-		std::string name;
-		reader.ReadString16(name);
-		reader.Skip(1); // skip null terminator, baked into data
+		Common::String name;
+		name = ReadString16(reader);
+		reader.skip(1); // skip null terminator, baked into data
 
 		// 2 bytes: unknown
-		reader.Skip(2);
+		reader.skip(2);
 
 		// 4 bytes: code offset for this function.
-		int codeOffset = reader.ReadInt();
+		int codeOffset = reader.readSint32LE();
 
 		// Save mapping of function name to code offset.
 		mFunctions[name] = codeOffset;
 	}
 }
 
-void SheepScript::ParseCodeSection(BinaryReader &reader) {
+void SheepScript::ParseCodeSection(Common::SeekableReadStream &reader, uint32_t dataLength) {
 	// Already read the identifier.
 	// Don't need header sizes.
-	reader.Skip(8);
+	reader.skip(8);
 
 	// Get size in bytes of code section after header.
-	mBytecodeLength = reader.ReadInt();
+	int bytecodeLength = reader.readSint32LE();
 
 	// Next is number of code sections - should always be one.
-	int codeContentCount = reader.ReadInt();
+	int codeContentCount = reader.readSint32LE();
 	if (codeContentCount != 1) {
-		std::cout << "Expected one!" << std::endl;
+		warning("SheepScript: expected exactly one code content");
 		return;
 	}
 
 	// Next is the offset to each code content. But since
 	// there's only one, this will always be zero.
-	reader.ReadInt();
+	reader.readSint32LE();
 
 	// The rest is just bytecode!
-	assert(mBytecode == nullptr);
-	mBytecode = new char[mBytecodeLength];
-	reader.Read(reinterpret_cast<uint8_t *>(mBytecode), mBytecodeLength);
+	if (mBytecode != nullptr) {
+		warning("SheepScript: more than one code section");
+		return;
+	}
+	if (!IsValidCount(reader, dataLength, bytecodeLength, 1)) {
+		warning("SheepScript: invalid code size %d", bytecodeLength);
+		return;
+	}
+	mBytecode = new uint8_t[bytecodeLength];
+	mBytecodeLength = bytecodeLength;
+	reader.read(mBytecode, bytecodeLength);
 }
 
 /**
@@ -327,31 +401,42 @@ void SheepScript::ParseCodeSection(BinaryReader &reader) {
  * Converts a compiled sheepscript back to human readable form (more or less).
  */
 
-void WriteOut(std::ofstream &out, const std::string &str, int indentLevel) {
+void WriteOut(Common::String &out, const Common::String &str, int indentLevel) {
 	for (int i = 0; i < indentLevel; i++) {
-		out << "    ";
+		out += "    ";
 	}
-	out << str << "\n";
+	out += str;
+	out += "\n";
 }
+
+namespace {
+// Decompiling doesn't trust the bytecode's variable indexes.
+const char *VariableName(const Common::Array<Common::String> &variableNames, int index) {
+	if (index < 0 || index >= static_cast<int>(variableNames.size())) {
+		return "UnknownVariable$";
+	}
+	return variableNames[index].c_str();
+}
+} // namespace
 
 void SheepScript::Decompile() {
 	// Just use the asset's name in this case - writes to exe folder.
 	Decompile(GetName());
 }
 
-void SheepScript::Decompile(const std::string &filePath) {
+void SheepScript::Decompile(const Common::String &filePath) {
 	// Rather tedious, but first thing we need to do is iterate bytecode once to find all goto addresses.
 	// We'll generate unique labels for each one.
-	std::unordered_map<int, std::string> gotoLabels;
+	Common::HashMap<int, Common::String> gotoLabels;
 	{
-		BinaryReader goToReader(mBytecode, mBytecodeLength);
-		if (!goToReader.CanRead()) {
+		Common::MemoryReadStream goToReader(mBytecode, mBytecodeLength);
+		if (goToReader.eos()) {
 			return;
 		}
 
 		while (true) {
-			uint8_t byte = goToReader.ReadByte();
-			if (!goToReader.CanRead()) {
+			uint8_t byte = goToReader.readByte();
+			if (goToReader.eos()) {
 				break;
 			}
 
@@ -374,16 +459,16 @@ void SheepScript::Decompile(const std::string &filePath) {
 			case SheepInstruction::PushS:
 			case SheepInstruction::IToF:
 			case SheepInstruction::FToI: {
-				goToReader.ReadInt();
+				goToReader.readSint32LE();
 				break;
 			}
 			case SheepInstruction::BranchGoto: {
-				int branchAddress = goToReader.ReadInt();
+				int branchAddress = goToReader.readSint32LE();
 
 				auto it = gotoLabels.find(branchAddress);
 				if (it == gotoLabels.end()) {
 					int labelNumber = gotoLabels.size();
-					gotoLabels[branchAddress] = "Label" + std::to_string(labelNumber) + "$";
+					gotoLabels[branchAddress] = Common::String::format("Label%d$", labelNumber);
 				}
 				break;
 			}
@@ -394,23 +479,19 @@ void SheepScript::Decompile(const std::string &filePath) {
 	}
 
 	// Create reader for the bytecode.
-	BinaryReader reader(mBytecode, mBytecodeLength);
-	if (!reader.CanRead()) {
+	Common::MemoryReadStream reader(mBytecode, mBytecodeLength);
+	if (reader.eos()) {
 		return;
 	}
 
-	// Create output file.
-	std::ofstream out(filePath, std::ios::out);
-	if (!out.good()) {
-		std::cout << "Can't write to file " << filePath << "!" << std::endl;
-		return;
-	}
+	// Decompiled text is built in memory and written to the output file at the end.
+	Common::String out;
 
 	// Convert stored (functionName => offset) map to a (offset => functionName) map.
 	// Allow us to determine when a new function has started while reading the bytes.
-	std::unordered_map<int, std::string> offsetsToFunctionNames;
+	Common::HashMap<int, Common::String> offsetsToFunctionNames;
 	for (auto &pair : mFunctions) {
-		offsetsToFunctionNames[pair.second] = pair.first;
+		offsetsToFunctionNames[pair._value] = pair._key;
 	}
 
 	// Write heading.
@@ -423,16 +504,16 @@ void SheepScript::Decompile(const std::string &filePath) {
 	++indentLevel;
 
 	// Write out all variable types, generated names, and default values.
-	std::vector<std::string> variableNames;
+	Common::Array<Common::String> variableNames;
 	for (size_t i = 0; i < mVariables.size(); ++i) {
-		std::string varName = mVariables[i].GetTypeString() + "Var" + std::to_string(i) + "$";
+		Common::String varName = mVariables[i].GetTypeString() + Common::String::format("Var%u$", static_cast<unsigned>(i));
 		variableNames.push_back(varName);
 
-		std::string varDecl = mVariables[i].GetTypeString() + " " + varName + " = ";
+		Common::String varDecl = mVariables[i].GetTypeString() + " " + varName + " = ";
 		if (mVariables[i].type == SheepValueType::Int) {
-			varDecl += std::to_string(mVariables[i].GetInt());
+			varDecl += Common::String::format("%d", mVariables[i].GetInt());
 		} else if (mVariables[i].type == SheepValueType::Float) {
-			varDecl += std::to_string(mVariables[i].GetFloat());
+			varDecl += Common::String::format("%f", mVariables[i].GetFloat());
 		} else {
 			varDecl += "\"" + mVariables[i].GetString() + "\"";
 		}
@@ -461,13 +542,13 @@ void SheepScript::Decompile(const std::string &filePath) {
 	// While fake-executing bytecode, we'll misuse the stack to hold combined tokens to regenerate the code text.
 	// This works out well with SheepValues, since they can just hold or convert anything to strings.
 	// But they only hold char*, so we need someplace concrete to store strings as we use them.
-	std::vector<std::string> savedStrings;
-	savedStrings.reserve(1000);
+	// A list, because the pointers into the strings must stay valid as more strings are added.
+	Common::List<Common::String> savedStrings;
 
 	// The logic for detecting and formatting if/elseif/else blocks is a bit shakey and bespoke and heuristic.
 	// These variables are used to remember where if blocks should end, whether we're in a block, etc.
 	// Could probably be improved.
-	std::vector<int> endBlockAddresses;
+	Common::Array<int> endBlockAddresses;
 	int lastBranchAddress = 0;
 	bool inIfElseBlock = false;
 
@@ -477,14 +558,14 @@ void SheepScript::Decompile(const std::string &filePath) {
 	SheepStack stack;
 	while (true) {
 		// Write out function ends and starts.
-		auto offsetsIt = offsetsToFunctionNames.find(reader.GetPosition());
+		auto offsetsIt = offsetsToFunctionNames.find(reader.pos());
 		if (offsetsIt != offsetsToFunctionNames.end()) {
 			if (indentLevel > 1) {
 				--indentLevel;
 				WriteOut(out, "}\n", indentLevel);
 			}
 
-			WriteOut(out, offsetsIt->second + "()", indentLevel);
+			WriteOut(out, offsetsIt->_value + "()", indentLevel);
 			WriteOut(out, "{", indentLevel);
 			++indentLevel;
 
@@ -493,15 +574,15 @@ void SheepScript::Decompile(const std::string &filePath) {
 
 		// Write a go-to label if we are at the correct address.
 		{
-			auto gotoLabelIt = gotoLabels.find(reader.GetPosition());
+			auto gotoLabelIt = gotoLabels.find(reader.pos());
 			if (gotoLabelIt != gotoLabels.end()) {
-				WriteOut(out, gotoLabelIt->second + ":", 0);
+				WriteOut(out, gotoLabelIt->_value + ":", 0);
 			}
 		}
 
 		// If we hit the address at the back of the "end block addresses" stack, it indicates we've hit the end of an if block.
 		// So, we need to close the current block!
-		while (!endBlockAddresses.empty() && endBlockAddresses.back() == reader.GetPosition()) {
+		while (!endBlockAddresses.empty() && endBlockAddresses.back() == (int)reader.pos()) {
 			endBlockAddresses.pop_back();
 
 			--indentLevel;
@@ -509,11 +590,11 @@ void SheepScript::Decompile(const std::string &filePath) {
 		}
 
 		// Read instruction.
-		char byte = reader.ReadByte();
+		char byte = reader.readByte();
 		SheepInstruction instruction = (SheepInstruction)byte;
 
 		// Break when read instruction fails (perhaps due to reading past end of file/mem stream).
-		if (!reader.CanRead()) {
+		if (reader.eos()) {
 			break;
 		}
 
@@ -526,11 +607,11 @@ void SheepScript::Decompile(const std::string &filePath) {
 		case SheepInstruction::CallSysFunctionI:
 		case SheepInstruction::CallSysFunctionS:
 		case SheepInstruction::CallSysFunctionF: {
-			int functionIndex = reader.ReadInt();
+			int functionIndex = reader.readSint32LE();
 			SysFuncImport *sysFunc = GetSysImport(functionIndex);
 
 			// Build function call command from stack.
-			std::string funcCall = sysFunc->name + "(";
+			Common::String funcCall = (sysFunc != nullptr ? sysFunc->name : Common::String::format("UnknownFunction%d", functionIndex)) + "(";
 			int argCount = stack.Pop().intValue;
 			for (int i = 0; i < argCount; ++i) {
 				SheepValue &sheepValue = stack.Peek(argCount - 1 - i);
@@ -555,18 +636,18 @@ void SheepScript::Decompile(const std::string &filePath) {
 			break;
 		}
 		case SheepInstruction::Branch: {
-			int branchAddress = reader.ReadInt();
+			int branchAddress = reader.readSint32LE();
 			lastBranchAddress = branchAddress;
 
 			// See if there are any more "Branch" instructions with this particular branch address from here to the address.
 			// If not, this is the start of an "else" block.
 			bool isElse = true;
-			BinaryReader tempReader(mBytecode, mBytecodeLength);
-			tempReader.Seek(reader.GetPosition());
-			while (tempReader.GetPosition() < branchAddress) {
-				SheepInstruction nextInstruction = (SheepInstruction)tempReader.ReadSByte();
+			Common::MemoryReadStream tempReader(mBytecode, mBytecodeLength);
+			tempReader.seek(reader.pos());
+			while ((int)tempReader.pos() < branchAddress && !tempReader.eos()) {
+				SheepInstruction nextInstruction = (SheepInstruction)tempReader.readSByte();
 				if (nextInstruction == SheepInstruction::Branch) {
-					int nextBranchAddress = tempReader.ReadInt();
+					int nextBranchAddress = tempReader.readSint32LE();
 					if (branchAddress == nextBranchAddress) {
 						isElse = false;
 					}
@@ -577,7 +658,9 @@ void SheepScript::Decompile(const std::string &filePath) {
 			if (isElse) {
 				--indentLevel;
 				WriteOut(out, "}", indentLevel);
-				endBlockAddresses.pop_back();
+				if (!endBlockAddresses.empty()) {
+					endBlockAddresses.pop_back();
+				}
 
 				WriteOut(out, "else", indentLevel);
 				WriteOut(out, "{", indentLevel);
@@ -593,23 +676,23 @@ void SheepScript::Decompile(const std::string &filePath) {
 			break;
 		}
 		case SheepInstruction::BranchGoto: {
-			int branchAddress = reader.ReadInt();
+			int branchAddress = reader.readSint32LE();
 
 			// Write a go-to for the label corresponding to this address.
 			auto gotoLabelIt = gotoLabels.find(branchAddress);
 			if (gotoLabelIt != gotoLabels.end()) {
-				WriteOut(out, "goto " + gotoLabelIt->second + ";", indentLevel);
+				WriteOut(out, "goto " + gotoLabelIt->_value + ";", indentLevel);
 			}
 			break;
 		}
 		case SheepInstruction::BranchIfZero: {
 			// The branch address indicates where this if block ends, so save that.
-			int branchAddress = reader.ReadInt();
+			int branchAddress = reader.readSint32LE();
 			endBlockAddresses.push_back(branchAddress);
 
 			// A bit of (somewhat brittle) logic to determine if this is an "if" or "else if".
-			std::string statement = stack.Pop().GetString();
-			if (reader.GetPosition() >= lastBranchAddress || !inIfElseBlock) {
+			Common::String statement = stack.Pop().GetString();
+			if ((int)reader.pos() >= lastBranchAddress || !inIfElseBlock) {
 				WriteOut(out, "if(" + statement + ")", indentLevel);
 				inIfElseBlock = true;
 			} else {
@@ -635,37 +718,37 @@ void SheepScript::Decompile(const std::string &filePath) {
 		case SheepInstruction::StoreI:
 		case SheepInstruction::StoreF:
 		case SheepInstruction::StoreS: {
-			int varIndex = reader.ReadInt();
-			std::string statement = variableNames[varIndex] + " = " + stack.Pop().GetString() + ";";
+			int varIndex = reader.readSint32LE();
+			Common::String statement = Common::String(VariableName(variableNames, varIndex)) + " = " + stack.Pop().GetString() + ";";
 			WriteOut(out, statement, indentLevel);
 			break;
 		}
 		case SheepInstruction::LoadI:
 		case SheepInstruction::LoadF:
 		case SheepInstruction::LoadS: {
-			int varIndex = reader.ReadInt();
-			stack.PushString(variableNames[varIndex].c_str());
+			int varIndex = reader.readSint32LE();
+			stack.PushString(VariableName(variableNames, varIndex));
 			break;
 		}
 		case SheepInstruction::PushI: {
-			stack.PushInt(reader.ReadInt());
+			stack.PushInt(reader.readSint32LE());
 			break;
 		}
 		case SheepInstruction::PushF: {
-			stack.PushFloat(reader.ReadFloat());
+			stack.PushFloat(reader.readFloatLE());
 			break;
 		}
 		case SheepInstruction::PushS: {
-			stack.PushStringOffset(reader.ReadInt());
+			stack.PushStringOffset(reader.readSint32LE());
 			break;
 		}
 		case SheepInstruction::GetString: {
 			SheepValue &offsetValue = stack.Pop();
-			std::string *stringPtr = GetStringConst(offsetValue.intValue);
+			Common::String *stringPtr = GetStringConst(offsetValue.intValue);
 			if (stringPtr != nullptr) {
-				std::string fullString = "\"" + *stringPtr;
-				if (fullString.back() == '\0') {
-					fullString.pop_back();
+				Common::String fullString = "\"" + *stringPtr;
+				if (fullString.lastChar() == '\0') {
+					fullString.deleteLastChar();
 				}
 				fullString.push_back('"');
 				savedStrings.push_back(fullString);
@@ -679,7 +762,7 @@ void SheepScript::Decompile(const std::string &filePath) {
 		}
 		case SheepInstruction::AddI:
 		case SheepInstruction::AddF: {
-			std::string statement = stack.Peek(1).GetString() + " + " + stack.Peek(0).GetString();
+			Common::String statement = stack.Peek(1).GetString() + " + " + stack.Peek(0).GetString();
 			stack.Pop(2);
 			savedStrings.push_back(statement);
 			stack.PushString(savedStrings.back().c_str());
@@ -687,7 +770,7 @@ void SheepScript::Decompile(const std::string &filePath) {
 		}
 		case SheepInstruction::SubtractI:
 		case SheepInstruction::SubtractF: {
-			std::string statement = stack.Peek(1).GetString() + " - " + stack.Peek(0).GetString();
+			Common::String statement = stack.Peek(1).GetString() + " - " + stack.Peek(0).GetString();
 			stack.Pop(2);
 			savedStrings.push_back(statement);
 			stack.PushString(savedStrings.back().c_str());
@@ -695,7 +778,7 @@ void SheepScript::Decompile(const std::string &filePath) {
 		}
 		case SheepInstruction::MultiplyI:
 		case SheepInstruction::MultiplyF: {
-			std::string statement = stack.Peek(1).GetString() + " * " + stack.Peek(0).GetString();
+			Common::String statement = stack.Peek(1).GetString() + " * " + stack.Peek(0).GetString();
 			stack.Pop(2);
 			savedStrings.push_back(statement);
 			stack.PushString(savedStrings.back().c_str());
@@ -703,7 +786,7 @@ void SheepScript::Decompile(const std::string &filePath) {
 		}
 		case SheepInstruction::DivideI:
 		case SheepInstruction::DivideF: {
-			std::string statement = stack.Peek(1).GetString() + " / " + stack.Peek(0).GetString();
+			Common::String statement = stack.Peek(1).GetString() + " / " + stack.Peek(0).GetString();
 			stack.Pop(2);
 			savedStrings.push_back(statement);
 			stack.PushString(savedStrings.back().c_str());
@@ -719,7 +802,7 @@ void SheepScript::Decompile(const std::string &filePath) {
 		}
 		case SheepInstruction::IsEqualI:
 		case SheepInstruction::IsEqualF: {
-			std::string statement = stack.Peek(1).GetString() + " == " + stack.Peek(0).GetString();
+			Common::String statement = stack.Peek(1).GetString() + " == " + stack.Peek(0).GetString();
 			stack.Pop(2);
 			savedStrings.push_back(statement);
 			stack.PushString(savedStrings.back().c_str());
@@ -727,7 +810,7 @@ void SheepScript::Decompile(const std::string &filePath) {
 		}
 		case SheepInstruction::IsNotEqualI:
 		case SheepInstruction::IsNotEqualF: {
-			std::string statement = stack.Peek(1).GetString() + " != " + stack.Peek(0).GetString();
+			Common::String statement = stack.Peek(1).GetString() + " != " + stack.Peek(0).GetString();
 			stack.Pop(2);
 			savedStrings.push_back(statement);
 			stack.PushString(savedStrings.back().c_str());
@@ -735,7 +818,7 @@ void SheepScript::Decompile(const std::string &filePath) {
 		}
 		case SheepInstruction::IsGreaterI:
 		case SheepInstruction::IsGreaterF: {
-			std::string statement = stack.Peek(1).GetString() + " > " + stack.Peek(0).GetString();
+			Common::String statement = stack.Peek(1).GetString() + " > " + stack.Peek(0).GetString();
 			stack.Pop(2);
 			savedStrings.push_back(statement);
 			stack.PushString(savedStrings.back().c_str());
@@ -743,7 +826,7 @@ void SheepScript::Decompile(const std::string &filePath) {
 		}
 		case SheepInstruction::IsLessI:
 		case SheepInstruction::IsLessF: {
-			std::string statement = stack.Peek(1).GetString() + " < " + stack.Peek(0).GetString();
+			Common::String statement = stack.Peek(1).GetString() + " < " + stack.Peek(0).GetString();
 			stack.Pop(2);
 			savedStrings.push_back(statement);
 			stack.PushString(savedStrings.back().c_str());
@@ -751,7 +834,7 @@ void SheepScript::Decompile(const std::string &filePath) {
 		}
 		case SheepInstruction::IsGreaterEqualI:
 		case SheepInstruction::IsGreaterEqualF: {
-			std::string statement = stack.Peek(1).GetString() + " >= " + stack.Peek(0).GetString();
+			Common::String statement = stack.Peek(1).GetString() + " >= " + stack.Peek(0).GetString();
 			stack.Pop(2);
 			savedStrings.push_back(statement);
 			stack.PushString(savedStrings.back().c_str());
@@ -759,7 +842,7 @@ void SheepScript::Decompile(const std::string &filePath) {
 		}
 		case SheepInstruction::IsLessEqualI:
 		case SheepInstruction::IsLessEqualF: {
-			std::string statement = stack.Peek(1).GetString() + " <= " + stack.Peek(0).GetString();
+			Common::String statement = stack.Peek(1).GetString() + " <= " + stack.Peek(0).GetString();
 			stack.Pop(2);
 			savedStrings.push_back(statement);
 			stack.PushString(savedStrings.back().c_str());
@@ -768,32 +851,32 @@ void SheepScript::Decompile(const std::string &filePath) {
 		case SheepInstruction::IToF:
 		case SheepInstruction::FToI: {
 			// Need to read the int here, but don't actually have to do anything.
-			reader.ReadInt();
+			reader.readSint32LE();
 			break;
 		}
 		case SheepInstruction::Modulo: {
-			std::string statement = stack.Peek(1).GetString() + " % " + stack.Peek(0).GetString();
+			Common::String statement = stack.Peek(1).GetString() + " % " + stack.Peek(0).GetString();
 			stack.Pop(2);
 			savedStrings.push_back(statement);
 			stack.PushString(savedStrings.back().c_str());
 			break;
 		}
 		case SheepInstruction::And: {
-			std::string statement = stack.Peek(1).GetString() + " && " + stack.Peek(0).GetString();
+			Common::String statement = stack.Peek(1).GetString() + " && " + stack.Peek(0).GetString();
 			stack.Pop(2);
 			savedStrings.push_back(statement);
 			stack.PushString(savedStrings.back().c_str());
 			break;
 		}
 		case SheepInstruction::Or: {
-			std::string statement = stack.Peek(1).GetString() + " || " + stack.Peek(0).GetString();
+			Common::String statement = stack.Peek(1).GetString() + " || " + stack.Peek(0).GetString();
 			stack.Pop(2);
 			savedStrings.push_back(statement);
 			stack.PushString(savedStrings.back().c_str());
 			break;
 		}
 		case SheepInstruction::Not: {
-			std::string statement = "!(" + stack.Peek(0).GetString() + ")";
+			Common::String statement = "!(" + stack.Peek(0).GetString() + ")";
 			stack.Pop();
 			savedStrings.push_back(statement);
 			stack.PushString(savedStrings.back().c_str());
@@ -812,6 +895,14 @@ void SheepScript::Decompile(const std::string &filePath) {
 		--indentLevel;
 		WriteOut(out, "}", indentLevel);
 	}
+
+	// Write the output file.
+	Common::DumpFile dumpFile;
+	if (!dumpFile.open(Common::Path(filePath.c_str(), '/'), true)) {
+		LOG_ERROR("Can't write to file %s!", filePath.c_str());
+		return;
+	}
+	dumpFile.write(out.c_str(), static_cast<uint32>(out.size()));
 }
 
 } // namespace GK3

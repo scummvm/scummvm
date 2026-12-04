@@ -30,9 +30,10 @@
 
 #include "gk3/Engine/Assets/Asset.h"
 
-#include <string>
-#include <unordered_map>
-#include <vector>
+#include "common/stream.h"
+#include "common/str.h"
+#include "common/hashmap.h"
+#include "common/array.h"
 
 #include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
 #include "gk3/Engine/Sheep/Machine/SheepVM.h"
@@ -40,7 +41,6 @@
 
 namespace GK3 {
 
-class BinaryReader;
 class SheepScriptBuilder;
 
 class SheepScript : public Asset {
@@ -49,8 +49,8 @@ class SheepScript : public Asset {
 public:
 	static bool IsSheepDataCompiled(uint8_t *data, uint32_t dataLength);
 
-	SheepScript(const std::string &name, AssetScope scope) : Asset(name, scope) {}
-	SheepScript(const std::string &name, SheepScriptBuilder &builder);
+	SheepScript(const Common::String &name, AssetScope scope) : Asset(name, scope) {}
+	SheepScript(const Common::String &name, SheepScriptBuilder &builder);
 	~SheepScript() override;
 
 	void Load(AssetData &data);
@@ -58,45 +58,45 @@ public:
 
 	SysFuncImport *GetSysImport(int index);
 
-	std::string *GetStringConst(int offset);
+	Common::String *GetStringConst(int offset);
 
-	std::vector<SheepValue> GetVariables() { return mVariables; }
+	Common::Array<SheepValue> GetVariables() { return mVariables; }
 
-	int GetFunctionOffset(const std::string &functionName);
-	const std::string *GetFunctionAtOffset(int offset) const;
+	int GetFunctionOffset(const Common::String &functionName);
+	const Common::String *GetFunctionAtOffset(int offset) const;
 
-	char *GetBytecode() { return mBytecode; }
+	uint8_t *GetBytecode() { return mBytecode; }
 	int GetBytecodeLength() const { return mBytecodeLength; }
 
 	void Dump();
 	void Decompile();
-	void Decompile(const std::string &filePath);
+	void Decompile(const Common::String &filePath);
 
 private:
 	// List of SysFuncs this script uses.
-	std::vector<SysFuncImport> mSysImports;
+	Common::Array<SysFuncImport> mSysImports;
 
 	// String constants, keyed by data offset, since that's how bytecode identifies them.
-	std::unordered_map<int, std::string> mStringConsts;
+	Common::HashMap<int, Common::String> mStringConsts;
 
 	// Represents variable ordering, types, and default values.
 	// Bytecode only cares about the index of the variable.
-	std::vector<SheepValue> mVariables;
+	Common::Array<SheepValue> mVariables;
 
 	// Maps a function name to it's offset in the bytecode.
-	std::string_map_ci<int> mFunctions;
+	string_map_ci<int> mFunctions;
 
 	// The bytecode, grabbed directly from the code section.
 	// Just pass this to the VM and aaaaawayyyyy we go!
-	char *mBytecode = nullptr;
+	uint8_t *mBytecode = nullptr;
 	int mBytecodeLength = 0;
 
 	void ParseFromData(uint8_t *data, uint32_t dataLength);
-	void ParseSysImportsSection(BinaryReader &reader);
-	void ParseStringConstsSection(BinaryReader &reader);
-	void ParseVariablesSection(BinaryReader &reader);
-	void ParseFunctionsSection(BinaryReader &reader);
-	void ParseCodeSection(BinaryReader &reader);
+	void ParseSysImportsSection(Common::SeekableReadStream &reader, uint32_t dataLength);
+	void ParseStringConstsSection(Common::SeekableReadStream &reader, uint32_t dataLength);
+	void ParseVariablesSection(Common::SeekableReadStream &reader, uint32_t dataLength, Common::HashMap<int, int> &stringVariableOffsets);
+	void ParseFunctionsSection(Common::SeekableReadStream &reader, uint32_t dataLength);
+	void ParseCodeSection(Common::SeekableReadStream &reader, uint32_t dataLength);
 };
 
 } // namespace GK3

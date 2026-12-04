@@ -28,7 +28,11 @@
 #ifndef GK3_ENGINE_SHEEP_MACHINE_SHEEPVALUE_H
 #define GK3_ENGINE_SHEEP_MACHINE_SHEEPVALUE_H
 
-#include <string>
+#include "common/str.h"
+
+#include "common/textconsole.h"
+
+#include "gk3/Engine/Util/StringUtil.h"
 
 namespace GK3 {
 
@@ -70,15 +74,15 @@ struct SheepValue {
 		switch (type) {
 		default:
 		case SheepValueType::Void:
-			printf("Warning: converting unexpected SheepValue type to int.\n");
+			warning("SheepValue: converting unexpected type to int");
 			return intValue;
 		case SheepValueType::Int:
 			return intValue;
 		case SheepValueType::Float:
 			return (int)floatValue;
 		case SheepValueType::String:
-			// TODO: This will throw an exception if the string doesn't represent a number!
-			return std::stoi(stringValue);
+			// Non-numeric strings convert to 0.
+			return stringValue != nullptr ? StringUtil::ToInt(stringValue) : 0;
 		}
 	}
 
@@ -86,34 +90,34 @@ struct SheepValue {
 		switch (type) {
 		default:
 		case SheepValueType::Void:
-			printf("Warning: converting unexpected SheepValue type to float.\n");
+			warning("SheepValue: converting unexpected type to float");
 			return floatValue;
 		case SheepValueType::Float:
 			return floatValue;
 		case SheepValueType::Int:
 			return (float)intValue;
 		case SheepValueType::String:
-			// TODO: This will throw an exception if the string doesn't represent a number!
-			return std::stof(stringValue);
+			// Non-numeric strings convert to 0.
+			return stringValue != nullptr ? StringUtil::ToFloat(stringValue) : 0.0f;
 		}
 	}
 
-	std::string GetString() const {
+	Common::String GetString() const {
 		switch (type) {
 		default:
 		case SheepValueType::Void:
-			printf("Warning: converting unexpected SheepValue type to string.\n");
-			return stringValue != nullptr ? std::string(stringValue) : std::string();
+			warning("SheepValue: converting unexpected type to string");
+			return stringValue != nullptr ? Common::String(stringValue) : Common::String();
 		case SheepValueType::String:
-			return stringValue != nullptr ? std::string(stringValue) : std::string();
+			return stringValue != nullptr ? Common::String(stringValue) : Common::String();
 		case SheepValueType::Float:
-			return std::to_string(floatValue);
+			return Common::String::format("%f", floatValue);
 		case SheepValueType::Int:
-			return std::to_string(intValue);
+			return Common::String::format("%d", intValue);
 		}
 	}
 
-	std::string GetTypeString() const {
+	Common::String GetTypeString() const {
 		switch (type) {
 		default:
 		case SheepValueType::Void:
