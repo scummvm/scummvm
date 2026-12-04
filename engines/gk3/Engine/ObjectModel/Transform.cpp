@@ -23,6 +23,11 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
+#include "gk3/Engine/Math/MathUtil.h"
+#include "gk3/Engine/Math/MatrixUtil.h"
+#include "math/angle.h"
+#include "math/matrix4.h"
+#include "math/vector3d.h"
 #include "gk3/Engine/ObjectModel/Transform.h"
 
 #include "gk3/Engine/Util/Log.h"
@@ -52,38 +57,38 @@ Transform::~Transform() {
 	}
 }
 
-void Transform::SetPosition(const Vector3 &position) {
+void Transform::SetPosition(const Math::Vector3d &position) {
 	mLocalPosition = position;
 	SetDirty();
 }
 
-void Transform::SetRotation(const Quaternion &rotation) {
+void Transform::SetRotation(const Math::Quaternion &rotation) {
 	mLocalRotation = rotation;
 	SetDirty();
 }
 
-void Transform::SetScale(const Vector3 &scale) {
+void Transform::SetScale(const Math::Vector3d &scale) {
 	mLocalScale = scale;
 	SetDirty();
 }
 
-Vector3 Transform::GetWorldPosition() const {
+Math::Vector3d Transform::GetWorldPosition() const {
 	if (mParent != nullptr) {
-		return mParent->GetLocalToWorldMatrix().TransformPoint(mLocalPosition);
+		return MatrixUtil::TransformPoint(mParent->GetLocalToWorldMatrix(), mLocalPosition);
 	}
 	return mLocalPosition;
 }
 
-void Transform::SetWorldPosition(const Vector3 &position) {
+void Transform::SetWorldPosition(const Math::Vector3d &position) {
 	if (mParent != nullptr) {
-		mLocalPosition = mParent->GetWorldToLocalMatrix().TransformPoint(position);
+		mLocalPosition = MatrixUtil::TransformPoint(mParent->GetWorldToLocalMatrix(), position);
 	} else {
 		mLocalPosition = position;
 	}
 	SetDirty();
 }
 
-Quaternion Transform::GetWorldRotation() const {
+Math::Quaternion Transform::GetWorldRotation() const {
 	if (mParent != nullptr) {
 		// If we have a parent, we must take their rotation and then apply ours relative to theirs.
 		// Going up the chain, this ultimately gets us a combined rotation in world space.
@@ -94,11 +99,11 @@ Quaternion Transform::GetWorldRotation() const {
 	return mLocalRotation;
 }
 
-void Transform::SetWorldRotation(const Quaternion &rotation) {
+void Transform::SetWorldRotation(const Math::Quaternion &rotation) {
 	if (mParent != nullptr) {
 		// If we have a parent, we must convert the world space rotation to local space.
 		// This can be done by multiplying with the inverse of the parent's rotation.
-		mLocalRotation = Quaternion::Inverse(mParent->GetWorldRotation()) * rotation;
+		mLocalRotation = mParent->GetWorldRotation().inverse() * rotation;
 	} else {
 		// With no parent our local rotation is already in world space.
 		mLocalRotation = rotation;
@@ -106,14 +111,14 @@ void Transform::SetWorldRotation(const Quaternion &rotation) {
 	SetDirty();
 }
 
-Vector3 Transform::GetWorldScale() const {
+Math::Vector3d Transform::GetWorldScale() const {
 	if (mParent != nullptr) {
 		// This works, but gives incorrect results with non-uniform scale.
 		// return mParent->GetWorldScale() * mLocalScale;
 
 		// To deal with non-uniform scale effectively, we should extract scales directly from the columns of the world transform matrix.
-		const Matrix4 &localToWorldMatrix = GetLocalToWorldMatrix();
-		return Vector3(localToWorldMatrix[0].GetLength(), localToWorldMatrix[1].GetLength(), localToWorldMatrix[2].GetLength());
+		const Math::Matrix4 &localToWorldMatrix = GetLocalToWorldMatrix();
+		return MatrixUtil::GetScale(localToWorldMatrix);
 	}
 	return mLocalScale;
 }
@@ -132,7 +137,7 @@ void Transform::SetParent(Transform *parent) {
 
 	// Remove from existing parent.
 	if (mParent != nullptr) {
-		auto it = std::find(mParent->mChildren.begin(), mParent->mChildren.end(), this);
+		auto it = Common::find(mParent->mChildren.begin(), mParent->mChildren.end(), this);
 		if (it != mParent->mChildren.end()) {
 			mParent->mChildren.erase(it);
 		}
@@ -153,12 +158,12 @@ void Transform::SetParent(Transform *parent) {
 	SetDirty();
 }
 
-const Matrix4 &Transform::GetLocalToWorldMatrix() const {
+const Math::Matrix4 &Transform::GetLocalToWorldMatrix() const {
 	if (mLocalToWorldDirty) {
 		// Get translate/rotate/scale matrices.
-		Matrix4 translateMatrix = Matrix4::MakeTranslate(mLocalPosition);
-		Matrix4 rotateMatrix = Matrix4::MakeRotate(mLocalRotation);
-		Matrix4 scaleMatrix = Matrix4::MakeScale(mLocalScale);
+		Math::Matrix4 translateMatrix = MatrixUtil::MakeTranslate(mLocalPosition);
+		Math::Matrix4 rotateMatrix = MatrixUtil::MakeRotate(mLocalRotation);
+		Math::Matrix4 scaleMatrix = MatrixUtil::MakeScale(mLocalScale);
 
 		// Combine in order (Scale, Rotate, Translate) to generate world transform matrix.
 		mLocalToWorldMatrix = translateMatrix * rotateMatrix * scaleMatrix;
@@ -178,48 +183,51 @@ const Matrix4 &Transform::GetLocalToWorldMatrix() const {
 	return mLocalToWorldMatrix;
 }
 
-const Matrix4 &Transform::GetWorldToLocalMatrix() const {
+const Math::Matrix4 &Transform::GetWorldToLocalMatrix() const {
 	if (mWorldToLocalDirty) {
-		mWorldToLocalMatrix = Matrix4::InverseTransform(GetLocalToWorldMatrix());
+		mWorldToLocalMatrix = GetLocalToWorldMatrix();
+		mWorldToLocalMatrix.inverse();
 		mWorldToLocalDirty = false;
 	}
 	return mWorldToLocalMatrix;
 }
 
-Vector3 Transform::LocalToWorldPoint(const Vector3 &localPoint) const {
-	return GetLocalToWorldMatrix().TransformPoint(localPoint);
+Math::Vector3d Transform::LocalToWorldPoint(const Math::Vector3d &localPoint) const {
+	return MatrixUtil::TransformPoint(GetLocalToWorldMatrix(), localPoint);
 }
 
-Vector3 Transform::LocalToWorldDirection(const Vector3 &localDirection) const {
+Math::Vector3d Transform::LocalToWorldDirection(const Math::Vector3d &localDirection) const {
 	// If there is scale applied to this transform or any parent, the scale will be applied to the transformed direction.
 	// As a result, we should normalize before returning - this is meant to calculate a unit direction vector.
-	return GetLocalToWorldMatrix().TransformVector(localDirection).Normalize();
+	Math::Vector3d direction = MatrixUtil::TransformVector(GetLocalToWorldMatrix(), localDirection);
+	return MathUtil::Normalize(direction);
 }
 
-Quaternion Transform::LocalToWorldRotation(const Quaternion &localRotation) const {
+Math::Quaternion Transform::LocalToWorldRotation(const Math::Quaternion &localRotation) const {
 	// This is basically the same code/idea that's in GetWorldPosition.
 	// Take world rotation and then apply ours relative to that.
 	return GetWorldRotation() * localRotation;
 }
 
-Vector3 Transform::WorldToLocalPoint(const Vector3 &worldPoint) const {
-	return GetWorldToLocalMatrix().TransformPoint(worldPoint);
+Math::Vector3d Transform::WorldToLocalPoint(const Math::Vector3d &worldPoint) const {
+	return MatrixUtil::TransformPoint(GetWorldToLocalMatrix(), worldPoint);
 }
 
-Vector3 Transform::WorldToLocalDirection(const Vector3 &worldDirection) const {
+Math::Vector3d Transform::WorldToLocalDirection(const Math::Vector3d &worldDirection) const {
 	// As with LocalToWorldDirection, make sure result is unit length despite any scaling on intermediate transforms.
-	return GetWorldToLocalMatrix().TransformVector(worldDirection).Normalize();
+	Math::Vector3d direction = MatrixUtil::TransformVector(GetWorldToLocalMatrix(), worldDirection);
+	return MathUtil::Normalize(direction);
 }
 
-void Transform::Translate(const Vector3 &offset) {
+void Transform::Translate(const Math::Vector3d &offset) {
 	SetPosition(mLocalPosition + offset);
 }
 
-void Transform::Rotate(const Vector3 &axis, float angle, Space space) {
-	Rotate(Quaternion(axis, angle), space);
+void Transform::Rotate(const Math::Vector3d &axis, float angle, Space space) {
+	Rotate(Math::Quaternion(axis, Math::Angle::fromRadians(angle)), space);
 }
 
-void Transform::Rotate(const Quaternion &rotation, Space space) {
+void Transform::Rotate(const Math::Quaternion &rotation, Space space) {
 	if (space == Space::Local) {
 		// This takes our current local rotation and applies the passed in rotation on top of it.
 		SetRotation(mLocalRotation * rotation);
@@ -229,11 +237,11 @@ void Transform::Rotate(const Quaternion &rotation, Space space) {
 	}
 }
 
-void Transform::RotateAround(const Vector3 &worldPoint, const Vector3 &axis, float angle) {
-	RotateAround(worldPoint, Quaternion(axis, angle));
+void Transform::RotateAround(const Math::Vector3d &worldPoint, const Math::Vector3d &axis, float angle) {
+	RotateAround(worldPoint, Math::Quaternion(axis, Math::Angle::fromRadians(angle)));
 }
 
-void Transform::RotateAround(const Vector3 &worldPoint, const Quaternion &rotation) {
+void Transform::RotateAround(const Math::Vector3d &worldPoint, const Math::Quaternion &rotation) {
 	// HOW THIS WORKS: rotating a transform normally does not change the transform's position - we just rotate about the transform's origin.
 	// To rotate about some other point, the transform's position must change during the rotation to keep positions the same relative to that point.
 	// 1) Calc offset from rotation point.
@@ -242,12 +250,12 @@ void Transform::RotateAround(const Vector3 &worldPoint, const Quaternion &rotati
 	// 4) Rotate as you would normally.
 
 	// Calculate world-space offset from point rotating around to current position.
-	Vector3 worldPos = GetWorldPosition();
-	Vector3 pointToPos = worldPos - worldPoint;
+	Math::Vector3d worldPos = GetWorldPosition();
+	Math::Vector3d pointToPos = worldPos - worldPoint;
 
 	// Rotate offset from rotation point to old world pos to get a new offset.
 	// Adding that new offset to the rotation point gives us the object's new world space position.
-	SetWorldPosition(worldPoint + rotation.Rotate(pointToPos));
+	SetWorldPosition(worldPoint + Transform::RotateVector(rotation, pointToPos));
 
 	// Actually rotate the transform.
 	Rotate(rotation, Transform::Space::World);

@@ -26,9 +26,8 @@
 #ifndef GK3_ENGINE_RTTI_TYPEDATABASE_H
 #define GK3_ENGINE_RTTI_TYPEDATABASE_H
 
-#include <cassert>
-#include <unordered_map>
-#include <vector>
+#include "common/hashmap.h"
+#include "common/array.h"
 
 #include "gk3/Engine/RTTI/TypeId.h"
 #include "gk3/Engine/RTTI/TypeInfo.h"
@@ -58,10 +57,10 @@ public:
 private:
 	// All Types register themselves automatically on construction.
 	// So, this list is assumed to contain all Types in the game that have TypeInfo!
-	std::vector<GTypeInfo *> mTypes;
+	Common::Array<GTypeInfo *> mTypes;
 
 	// Maps a type ID to its type info.
-	std::unordered_map<TypeId, GTypeInfo *> mTypeIdToTypeInfo;
+	Common::HashMap<TypeId, GTypeInfo *> mTypeIdToTypeInfo;
 };
 
 } // namespace GK3

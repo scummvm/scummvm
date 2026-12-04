@@ -42,14 +42,14 @@ TYPEINFO_INIT(Actor, NoBaseClass, 30) {
 }
 
 Actor::Actor() {
-	gSceneManager.AddActor(this);
+	gSceneManager->AddActor(this);
 
 	// Add transform component.
 	mTransform = AddComponent<Transform>();
 }
 
 Actor::Actor(TransformType transformType) {
-	gSceneManager.AddActor(this);
+	gSceneManager->AddActor(this);
 
 	// Add transform component.
 	if (transformType == TransformType::Transform) {
@@ -59,11 +59,11 @@ Actor::Actor(TransformType transformType) {
 	}
 }
 
-Actor::Actor(const std::string &name) : Actor() {
+Actor::Actor(const Common::String &name) : Actor() {
 	mName = name;
 }
 
-Actor::Actor(const std::string &name, TransformType transformType) : Actor(transformType) {
+Actor::Actor(const Common::String &name, TransformType transformType) : Actor(transformType) {
 	mName = name;
 }
 
