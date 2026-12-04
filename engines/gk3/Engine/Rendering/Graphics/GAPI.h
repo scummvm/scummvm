@@ -31,8 +31,12 @@
 #ifndef GK3_ENGINE_RENDERING_GRAPHICS_GAPI_H
 #define GK3_ENGINE_RENDERING_GRAPHICS_GAPI_H
 
-#include <string>
-#include <vector>
+#include "common/str.h"
+#include "common/array.h"
+
+#include "math/matrix4.h"
+#include "math/vector3d.h"
+#include "math/vector4d.h"
 
 #include "gk3/Engine/Rendering/Color32.h"
 #include "gk3/Engine/Rendering/MeshDefinition.h"
@@ -41,10 +45,6 @@
 #include "gk3/Engine/Rendering/VertexDefinition.h"
 
 namespace GK3 {
-
-class Matrix4;
-class Vector3;
-class Vector4;
 
 typedef void *TextureHandle;
 typedef void *BufferHandle;
@@ -66,6 +66,16 @@ public:
 		return sCurrent->Init();
 	}
 
+	// Shuts down and destroys the current GAPI, leaving none set.
+	// All graphics objects must already have been destroyed (they need a GAPI to destroy themselves).
+	static void Unset() {
+		if (sCurrent != nullptr) {
+			sCurrent->Shutdown();
+			delete sCurrent;
+			sCurrent = nullptr;
+		}
+	}
+
 	static GAPI *Get() { return sCurrent; }
 
 private:
@@ -78,9 +88,9 @@ public:
 	virtual bool Init() = 0;
 	virtual void Shutdown() = 0;
 
-	// IMGUI Support
-	virtual void ImGuiNewFrame() = 0;
-	virtual void ImGuiRenderDrawData() = 0;
+	// The graphics API shares its context with ScummVM, which can change bindings behind our back.
+	// Call this after any ScummVM graphics call that may touch the API's state (like changing the mouse cursor).
+	virtual void ResetStateCache() = 0;
 
 	// Render loop
 	virtual void Clear(Color32 clearColor) = 0;
@@ -117,6 +127,7 @@ public:
 	virtual void SetScissorRect(bool enabled, const Rect &rect) = 0;
 
 	// Color Buffer
+	// Reads back the framebuffer that is being drawn to (so call this after drawing, before Present).
 	virtual void GetScreenPixels(uint32_t width, uint32_t height, uint8_t *pixels) = 0;
 
 	// Depth Buffer
@@ -180,7 +191,7 @@ public:
 
 		// A set of feature flags to enable when compiling the shader.
 		// The exact use depends on the specific GAPI, but probably this amounts to adding some #defines to the shader source.
-		std::vector<std::string> featureFlags;
+		Common::Array<Common::String> featureFlags;
 	};
 	virtual const char *GetShaderFileExtension() const = 0;
 	virtual ShaderHandle CreateShader(const ShaderParams &shaderParams) = 0;
@@ -189,9 +200,9 @@ public:
 
 	virtual void SetShaderUniformInt(ShaderHandle handle, const char *name, int value) = 0;
 	virtual void SetShaderUniformFloat(ShaderHandle handle, const char *name, float value) = 0;
-	virtual void SetShaderUniformVector3(ShaderHandle handle, const char *name, const Vector3 &value) = 0;
-	virtual void SetShaderUniformVector4(ShaderHandle handle, const char *name, const Vector4 &value) = 0;
-	virtual void SetShaderUniformMatrix4(ShaderHandle handle, const char *name, const Matrix4 &mat) = 0;
+	virtual void SetShaderUniformVector3(ShaderHandle handle, const char *name, const Math::Vector3d &value) = 0;
+	virtual void SetShaderUniformVector4(ShaderHandle handle, const char *name, const Math::Vector4d &value) = 0;
+	virtual void SetShaderUniformMatrix4(ShaderHandle handle, const char *name, const Math::Matrix4 &mat) = 0;
 	virtual void SetShaderUniformColor(ShaderHandle handle, const char *name, const Color32 &color) = 0;
 
 	// Drawing

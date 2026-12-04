@@ -25,11 +25,7 @@
 
 #include "gk3/Engine/Rendering/VertexArray.h"
 
-#include <cstring>
-#include <iostream>
-
 #include "gk3/Engine/Reports/ReportManager.h"
-#include "ThreadUtil.h"
 
 namespace GK3 {
 
@@ -47,26 +43,19 @@ VertexArray::~VertexArray() {
 	}
 
 	// Destroy GPU resources.
-	BufferHandle vb = mVertexBuffer;
-	BufferHandle ib = mIndexBuffer;
-	ThreadUtil::RunOnMainThread([vb, ib]() {
-		GAPI::Get()->DestroyVertexBuffer(vb);
-		GAPI::Get()->DestroyIndexBuffer(ib);
-	});
+	GAPI::Get()->DestroyVertexBuffer(mVertexBuffer);
+	GAPI::Get()->DestroyIndexBuffer(mIndexBuffer);
 }
 
 VertexArray::VertexArray(VertexArray &&other) noexcept {
-	*this = std::move(other);
+	*this = Common::move(other);
 }
 
 VertexArray &VertexArray::operator=(VertexArray &&other) noexcept {
-	mData = other.mData;
-	mVertexBuffer = other.mVertexBuffer;
-	mIndexBuffer = other.mIndexBuffer;
-
-	other.mData = MeshDefinition();
-	other.mVertexBuffer = nullptr;
-	other.mIndexBuffer = nullptr;
+	// Swap so that whatever this array held before is released when "other" is destroyed.
+	SWAP(mData, other.mData);
+	SWAP(mVertexBuffer, other.mVertexBuffer);
+	SWAP(mIndexBuffer, other.mIndexBuffer);
 	return *this;
 }
 

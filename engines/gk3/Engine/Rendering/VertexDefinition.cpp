@@ -27,42 +27,43 @@
 
 namespace GK3 {
 
-const char *gAttributeNames[] = {
+const char *const gAttributeNames[] = {
 	"vPos",
 	"vNormal",
 	"vColor",
 	"vUV1",
-	"vUV2"};
+	"vUV2",
+	nullptr};
 
-VertexAttribute VertexAttribute::Position{
+VertexAttribute VertexAttribute::Position(
 	Semantic::Position,
 	Type::Float,
 	3,
-	false};
+	false);
 
-VertexAttribute VertexAttribute::Normal{
+VertexAttribute VertexAttribute::Normal(
 	Semantic::Normal,
 	Type::Float,
 	3,
-	true};
+	true);
 
-VertexAttribute VertexAttribute::Color{
+VertexAttribute VertexAttribute::Color(
 	Semantic::Color,
 	Type::Float,
 	4,
-	true};
+	true);
 
-VertexAttribute VertexAttribute::UV1{
+VertexAttribute VertexAttribute::UV1(
 	Semantic::UV1,
 	Type::Float,
 	2,
-	true};
+	true);
 
-VertexAttribute VertexAttribute::UV2{
+VertexAttribute VertexAttribute::UV2(
 	Semantic::UV2,
 	Type::Float,
 	2,
-	true};
+	true);
 
 int VertexAttribute::GetSize() const {
 	// TODO: Since the only Type is "Float" right now, assume byte size of 4.
@@ -97,7 +98,7 @@ int VertexDefinition::CalculateAttributeOffset(int index, int vertexCount) const
 	int offset = 0;
 	for (int i = 0; i < index; ++i) {
 		// If an invalid index was specified, we'll just act like the last possible index was given (clamp).
-		if (i >= attributes.size()) {
+		if (i >= static_cast<int>(attributes.size())) {
 			break;
 		}
 

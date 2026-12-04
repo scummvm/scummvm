@@ -23,28 +23,43 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
+#include "math/vector4d.h"
 #include "gk3/Engine/Rendering/Material.h"
 
-#include "Matrix4.h"
+#include "math/matrix4.h"
 #include "gk3/Engine/Rendering/Shader.h"
 #include "gk3/Engine/Rendering/Texture.h"
 
+// This is set to a default shader during Renderer init.
 namespace GK3 {
 
-// This is set to a default shader during Renderer init.
 Shader *Material::sDefaultShader = nullptr;
 
-Matrix4 Material::sCurrentViewMatrix;
-Matrix4 Material::sCurrentProjMatrix;
+Math::Matrix4 &Material::CurrentViewMatrix() {
+	static Math::Matrix4 sCurrentViewMatrix;
+	return sCurrentViewMatrix;
+}
+
+Math::Matrix4 &Material::CurrentProjMatrix() {
+	static Math::Matrix4 sCurrentProjMatrix;
+	return sCurrentProjMatrix;
+}
 
 float Material::sAlphaTestValue = 0.0f;
 
-/*static*/ void Material::SetViewMatrix(const Matrix4 &viewMatrix) {
-	sCurrentViewMatrix = viewMatrix;
+/*static*/ void Material::ResetState() {
+	sDefaultShader = nullptr;
+	CurrentViewMatrix() = Math::Matrix4();
+	CurrentProjMatrix() = Math::Matrix4();
+	sAlphaTestValue = 0.0f;
 }
 
-/*static*/ void Material::SetProjMatrix(const Matrix4 &projMatrix) {
-	sCurrentProjMatrix = projMatrix;
+/*static*/ void Material::SetViewMatrix(const Math::Matrix4 &viewMatrix) {
+	CurrentViewMatrix() = viewMatrix;
+}
+
+/*static*/ void Material::SetProjMatrix(const Math::Matrix4 &projMatrix) {
+	CurrentProjMatrix() = projMatrix;
 }
 
 /*static*/ void Material::UseAlphaTest(bool use) {
@@ -59,18 +74,23 @@ Material::Material(Shader *shader) : mShader(shader) {
 	SetColor(Color32::White);
 }
 
-void Material::Activate(const Matrix4 &objectToWorldMatrix) {
+void Material::Activate(const Math::Matrix4 &objectToWorldMatrix) {
 	// Must activate shader BEFORE setting uniforms to get correct results.
 	// See https://stackoverflow.com/questions/42357380/why-must-i-use-a-shader-program-before-i-can-set-its-uniforms
 	mShader->Activate();
 
 	// Set built-in transform matrices.
+	Math::Matrix4 worldToObjectMatrix = objectToWorldMatrix;
+	if (!worldToObjectMatrix.inverse()) {
+		// Singular matrix (e.g. zero scale): there is no inverse, so use identity instead of a bogus partial result.
+		worldToObjectMatrix = Math::Matrix4();
+	}
 	mShader->SetUniformMatrix4("gObjectToWorldMatrix", objectToWorldMatrix);
-	mShader->SetUniformMatrix4("gWorldToObjectMatrix", Matrix4::Inverse(objectToWorldMatrix));
+	mShader->SetUniformMatrix4("gWorldToObjectMatrix", worldToObjectMatrix);
 
-	mShader->SetUniformMatrix4("gViewMatrix", sCurrentViewMatrix);
-	mShader->SetUniformMatrix4("gProjMatrix", sCurrentProjMatrix);
-	mShader->SetUniformMatrix4("gWorldToProjMatrix", sCurrentProjMatrix * sCurrentViewMatrix);
+	mShader->SetUniformMatrix4("gViewMatrix", CurrentViewMatrix());
+	mShader->SetUniformMatrix4("gProjMatrix", CurrentProjMatrix());
+	mShader->SetUniformMatrix4("gWorldToProjMatrix", CurrentProjMatrix() * CurrentViewMatrix());
 
 	// Set built-in alpha test value.
 	mShader->SetUniformFloat("gAlphaTest", sAlphaTestValue);
@@ -80,7 +100,7 @@ void Material::Activate(const Matrix4 &objectToWorldMatrix) {
 
 	// Set user-defined color values.
 	for (auto &entry : mColors) {
-		mShader->SetUniformColor(entry.first.c_str(), entry.second);
+		mShader->SetUniformColor(entry._key.c_str(), entry._value);
 	}
 
 	// Set user-defined textures.
@@ -95,34 +115,34 @@ void Material::Activate(const Matrix4 &objectToWorldMatrix) {
 
 	// Set user-defined float values.
 	for (auto &entry : mFloats) {
-		mShader->SetUniformFloat(entry.first.c_str(), entry.second);
+		mShader->SetUniformFloat(entry._key.c_str(), entry._value);
 	}
 
 	// Set user-defined vector values.
 	for (auto &entry : mVectors) {
-		mShader->SetUniformVector4(entry.first.c_str(), entry.second);
+		mShader->SetUniformVector4(entry._key.c_str(), entry._value);
 	}
 
 	// TODO: May need to "deactivate" texture units if no texture is defined in material, but a texture sampler exists in the shader.
 }
 
-void Material::SetColor(const std::string &name, const Color32 &color) {
+void Material::SetColor(const Common::String &name, const Color32 &color) {
 	mColors[name] = color;
 }
 
-const Color32 *Material::GetColor(const std::string &name) const {
+const Color32 *Material::GetColor(const Common::String &name) const {
 	auto it = mColors.find(name);
 	if (it != mColors.end()) {
-		return &it->second;
+		return &it->_value;
 	}
 	return nullptr;
 }
 
-void Material::SetTexture(const std::string &name, Texture *texture) {
+void Material::SetTexture(const Common::String &name, Texture *texture) {
 	mTextures[name] = texture;
 }
 
-Texture *Material::GetTexture(const std::string &name) const {
+Texture *Material::GetTexture(const Common::String &name) const {
 	auto it = mTextures.find(name);
 	if (it != mTextures.end()) {
 		return it->second;
@@ -130,11 +150,11 @@ Texture *Material::GetTexture(const std::string &name) const {
 	return nullptr;
 }
 
-void Material::SetFloat(const std::string &name, float value) {
+void Material::SetFloat(const Common::String &name, float value) {
 	mFloats[name] = value;
 }
 
-void Material::SetVector4(const std::string &name, const Vector4 &vector) {
+void Material::SetVector4(const Common::String &name, const Math::Vector4d &vector) {
 	mVectors[name] = vector;
 }
 

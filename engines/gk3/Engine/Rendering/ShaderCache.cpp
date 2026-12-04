@@ -30,13 +30,13 @@
 
 namespace GK3 {
 
-Shader *ShaderCache::GetShader(const std::string &id) {
+Shader *ShaderCache::GetShader(const Common::String &id) {
 	// Attempt to return a cached shader.
 	return AssetCache<Shader>::Get()->GetAsset(id);
 }
 
-Shader *ShaderCache::LoadShader(const std::string &idToUse, const std::string &vertexShaderFileNameNoExt,
-								const std::string &fragmentShaderFileNameNoExt, const std::vector<std::string> &featureFlags) {
+Shader *ShaderCache::LoadShader(const Common::String &idToUse, const Common::String &vertexShaderFileNameNoExt,
+								const Common::String &fragmentShaderFileNameNoExt, const Common::Array<Common::String> &featureFlags) {
 	// If shader with this ID is already loaded, return that.
 	Shader *cachedShader = GetShader(idToUse);
 	if (cachedShader != nullptr) {
@@ -57,7 +57,7 @@ Shader *ShaderCache::LoadShader(const std::string &idToUse, const std::string &v
 	return shader;
 }
 
-Shader *ShaderCache::LoadShader(const std::string &idToUse, const std::string &shaderFileNameNoExt, const std::vector<std::string> &featureFlags) {
+Shader *ShaderCache::LoadShader(const Common::String &idToUse, const Common::String &shaderFileNameNoExt, const Common::Array<Common::String> &featureFlags) {
 	// Very similar to above, but assumes both vertex and fragment shader are stored in a single source file.
 	// Return cached shader if one exists.
 	Shader *cachedShader = GetShader(idToUse);

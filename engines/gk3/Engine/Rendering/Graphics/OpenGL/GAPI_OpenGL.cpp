@@ -25,30 +25,60 @@
 
 #include "gk3/Engine/Rendering/Graphics/OpenGL/GAPI_OpenGL.h"
 
-#include <GL/glew.h>
-#include <imgui_impl_opengl3.h>
-#include <imgui_impl_sdl.h>
+#include "common/debug.h"
+#include "common/system.h"
+#include "common/textconsole.h"
+#include "graphics/opengl/context.h"
+#include "graphics/opengl/shader.h"
+#include "graphics/opengl/system_headers.h"
 
-#include "gk3/Engine/Util/Log.h"
-#include "Matrix4.h"
-#include "gk3/Engine/Platform/Platform.h"
-#include "gk3/Engine/Rendering/Window.h"
-
-// Some OpenGL calls take in array indexes/offsets as pointers.
-// This macro just makes the syntax clearer for the reader.
-#define BUFFER_OFFSET(i) ((char *)NULL + (i))
-
-#define ERR_CHECK(x)                              \
-	if ((x) != 0) {                               \
-		Logf("OpenGL Error: %s", SDL_GetError()); \
-	}
+// This backend runs on whatever context ScummVM's initGraphics3d() provides:
+// desktop OpenGL 2.1+ (compatibility profile) or OpenGL ES 2.0+. It only uses the subset of OpenGL shared by both, as follows:
+//  - Shaders are GLSL 1.20 / GLSL ES 1.00, loaded through ScummVM's OpenGL::Shader (which adds the right "#version" and compatibility macros).
+//  - Vertex attributes are bound for each draw call. Vertex array objects aren't used (they're not part of GL 2.1/ES 2.0).
+//  - BGR(A) pixel data is uploaded as is only if the context can handle it (desktop GL); otherwise it is swizzled to RGB(A) first.
+//  - Mipmaps are generated with glGenerateMipmap (or its EXT version, or GL_GENERATE_MIPMAP if neither exists).
+//  - Wireframe rendering is desktop-only.
+//
+// Desktop-only OpenGL entry points (and enums) don't exist when building against plain OpenGL ES 2 headers, so code using them is compiled out there.
+// This follows the conditions ScummVM uses in graphics/opengl/system_headers.h: glad declares everything, and the context type is checked at runtime.
+#if !USE_FORCED_GLES2 || defined(USE_GLAD)
+#define GK3_DESKTOP_GL 1
+#else
+#define GK3_DESKTOP_GL 0
+#endif
 
 namespace GK3 {
 
+namespace {
+
 namespace GLState {
-// A #version string that's added to the top of shader source files before compiling.
-// It's nice to do this in code (rather than baking this into the shader source file) so that shader source isn't tied to a specific GL version.
-const char *shaderVersionDefine = "";
+// The front face winding order, so it can be re-applied after ScummVM draws (it doesn't save/restore this state).
+GLenum frontFace = GL_CCW;
+
+// Value that never matches a real GL object name; used to mark cached bindings as unknown.
+const GLuint kUnknown = 0xFFFFFFFFu;
+
+// The number of vertex attributes our vertex data can provide (see VertexAttribute::Semantic).
+const int kAttributeCount = static_cast<int>(VertexAttribute::Semantic::SemanticCount);
+
+// The shader program that was last used. ScummVM's shader class caches the active program,
+// so when ScummVM changes the program behind our back, we need to tell that class to forget it.
+OpenGL::Shader *activeShader = nullptr;
+
+// How mipmaps are generated, which depends on what the context offers.
+enum class MipmapMode {
+	Native,    // glGenerateMipmap (GL 3.0, ARB_framebuffer_object, or GLES2)
+	Extension, // glGenerateMipmapEXT (EXT_framebuffer_object, e.g. macOS GL 2.1)
+#if GK3_DESKTOP_GL
+	TexParameter // GL_GENERATE_MIPMAP, which regenerates the mipmaps on every pixel upload (GL 1.4 - 2.1)
+#endif
+};
+MipmapMode mipmapMode = MipmapMode::Native;
+
+// True if NPOT textures can be used without restrictions (any wrap mode, mipmaps).
+// In OpenGL ES 2.0 (without OES_texture_npot), NPOT textures must clamp to edge and can't have mipmaps.
+bool fullNpotSupported = true;
 
 // The texture unit that is currently active.
 uint8_t activeTextureUnit = 0;
@@ -70,6 +100,15 @@ void BindTexture(GLuint textureId, bool force = false) {
 	}
 }
 
+// Deleting a texture unbinds it, so the cache must forget it (the id can be reused by the next texture).
+void ForgetTexture(GLuint textureId) {
+	for (int i = 0; i < kMaxTextureUnits; ++i) {
+		if (activeTextureId[i] == textureId) {
+			activeTextureId[i] = GL_NONE;
+		}
+	}
+}
+
 GLuint activeIndexBufferId = GL_NONE;
 void BindIndexBuffer(GLuint indexBufferId) {
 	if (activeIndexBufferId != indexBufferId) {
@@ -78,26 +117,99 @@ void BindIndexBuffer(GLuint indexBufferId) {
 	}
 }
 
-GLuint activeVertexArrayId = GL_NONE;
-void BindVertexArray(GLuint vertexArrayId) {
-	if (activeVertexArrayId != vertexArrayId) {
-		glBindVertexArray(vertexArrayId);
-		activeVertexArrayId = vertexArrayId;
+// ScummVM shares our GL context and changes bindings behind our back (e.g. while drawing the cursor).
+// It also expects no vertex arrays or buffers to be left enabled/bound by whoever drew before it.
+// Whenever that may have happened, re-sync GL to a known state and forget what we thought was bound.
+void ResetCache() {
+	if (activeShader != nullptr) {
+		// Unbinds the program and disables the attribute arrays that shader used.
+		activeShader->unbind();
+		activeShader = nullptr;
+	} else {
+		glUseProgram(GL_NONE);
 	}
+
+	for (int i = 0; i < kAttributeCount; ++i) {
+		glDisableVertexAttribArray(i);
+	}
+	glBindBuffer(GL_ARRAY_BUFFER, GL_NONE);
+	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, GL_NONE);
+	activeIndexBufferId = GL_NONE;
+
+	glActiveTexture(GL_TEXTURE0);
+	activeTextureUnit = 0;
+	for (int i = 0; i < kMaxTextureUnits; ++i) {
+		activeTextureId[i] = kUnknown;
+	}
+}
+
+// Applies state that ScummVM doesn't save/restore around its own drawing.
+void ApplyGlobalState() {
+	// The front face winding order.
+	glFrontFace(frontFace);
+
+	// Set a constant line width.
+	// TODO: there's no way to control this in a vertex shader, but we might want to specify the line width in the VertexArray object?
+	glLineWidth(2.0f);
+
+	// Globally, our pixel data is tightly packed and may be either RGBA/BGRA or RGB/BGR data.
+	// Because we have tightly packed RGB/BGR data, the default unpack alignment (4) won't work in certain cases. We need to use 1 instead.
+	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+
+	// Enable the "gl_PointSize" parameter in vertex shaders, and "gl_PointCoord" in fragment shaders.
+	// This allows us to specify on a per-object basis the size of point primitives.
+	// We can also dynamically scale point size based on UI scaling.
+	// OpenGL ES always works this way, but desktop OpenGL needs these to be switched on.
+#if GK3_DESKTOP_GL
+	if (OpenGLContext.type == OpenGL::kContextGL) {
+		glEnable(GL_PROGRAM_POINT_SIZE);
+		glEnable(GL_POINT_SPRITE);
+
+		// Core profiles don't have GL_POINT_SPRITE (point sprites are always on there), and complain about it.
+		glGetError();
+	}
+#endif
 }
 } // namespace GLState
 
-namespace {
+// Uniforms can only be set on the active program.
+// This activates the shader. Setting a uniform the shader doesn't have is not an error (the Uber shader compiles unused uniforms out).
+OpenGL::Shader *UseShader(ShaderHandle handle) {
+	if (handle == nullptr) {
+		return nullptr;
+	}
+
+	OpenGL::Shader *shader = static_cast<OpenGL::Shader *>(handle);
+	shader->use();
+	GLState::activeShader = shader;
+	return shader;
+}
+
+// Some OpenGL calls take in array indexes/offsets as pointers.
+// This function just makes the syntax clearer for the reader.
+const void *BufferOffset(uintptr offset) {
+	return reinterpret_cast<const void *>(offset);
+}
+
 struct VertexBuffer {
 	// The VBO (vertex buffer object) holds all mesh vertex data (position, color, normals, etc).
 	GLuint vbo = GL_NONE;
 
-	// The VAO (vertex array object) provides mapping info for the VBO.
-	// The VBO is just a big chunk of memory. The VAO dictates how to interpret the memory to read vertex data.
-	GLuint vao = GL_NONE;
-
 	// Number of vertices in the buffer.
 	uint32_t count = 0;
+
+	// The distance between the same attribute in two consecutive vertices. Zero for tightly packed data.
+	GLsizei stride = 0;
+
+	// How the VBO's memory must be interpreted to read each vertex attribute, indexed by semantic.
+	// (It's the job of what used to be the VAO: the VBO is just a big chunk of memory.)
+	struct Attribute {
+		bool present = false;
+		GLint count = 0;
+		bool normalize = false;
+		uintptr offset = 0;
+	};
+	Attribute attributes[GLState::kAttributeCount];
 };
 
 struct IndexBuffer {
@@ -108,39 +220,77 @@ struct IndexBuffer {
 	uint32_t count = 0;
 };
 
-GLenum TextureFormatToOGLFormat(Texture::Format format) {
-	switch (format) {
-	case Texture::Format::BGR:
-		return GL_BGR;
-	case Texture::Format::RGB:
-		return GL_RGB;
-	case Texture::Format::BGRA:
-		return GL_BGRA;
-	case Texture::Format::RGBA:
-		return GL_RGBA;
-	default:
-		assert(false);
-		return GL_RGBA;
-	}
+// A 2D texture or cubemap.
+struct TextureObject {
+	GLuint id = GL_NONE;
+
+	// Whether the texture can have mipmaps and use the "repeat" wrap mode.
+	// That's true unless it's a non-power-of-two texture on a context with limited NPOT support.
+	bool mipmapsAndRepeatAllowed = true;
+};
+
+bool IsPowerOfTwo(uint32_t value) {
+	return value != 0 && (value & (value - 1)) == 0;
 }
 
-GLenum TextureFormatToOGLInternalFormat(Texture::Format format) {
-	// Even if pixel data is provided in BGR(A) order, the internal format must be RGB order.
-	// Why? Simply because OpenGL only supports RGB order for the interal format (see glTexImage2D tables 1 & 2).
-	switch (format) {
-	case Texture::Format::BGR:
-	case Texture::Format::RGB:
-		return GL_RGB;
-
-	case Texture::Format::BGRA:
-	case Texture::Format::RGBA:
-		return GL_RGBA;
-
-	default:
-		assert(false);
-		return GL_RGBA;
-	}
+GLuint TextureId(TextureHandle handle) {
+	return handle != nullptr ? static_cast<TextureObject *>(handle)->id : GL_NONE;
 }
+
+// Pixel data in a format that can be handed to glTexImage2D/glTexSubImage2D on the current context.
+class PixelUpload {
+public:
+	PixelUpload(Texture::Format textureFormat, uint32_t width, uint32_t height, const uint8_t *pixels) {
+		bool bgr = (textureFormat == Texture::Format::BGR || textureFormat == Texture::Format::BGRA);
+		bool alpha = (textureFormat == Texture::Format::BGRA || textureFormat == Texture::Format::RGBA);
+
+		// Even if pixel data is provided in BGR(A) order, the internal format must be RGB order.
+		// Why? Simply because OpenGL only supports RGB order for the interal format (see glTexImage2D tables 1 & 2).
+		internalFormat = alpha ? GL_RGBA : GL_RGB;
+		mPixels = pixels;
+
+		if (!bgr) {
+			format = internalFormat;
+		}
+#if GK3_DESKTOP_GL
+		else if (OpenGLContext.type == OpenGL::kContextGL && OpenGLContext.bgraSupported) {
+			// Desktop OpenGL can read BGR(A) pixel data directly.
+			format = alpha ? GL_BGRA : GL_BGR;
+		}
+#endif
+		else {
+			// OpenGL ES has no BGR (and BGRA is only an extension, which also requires BGRA as the internal format).
+			// The only portable option is to convert the pixels to RGB(A) order.
+			format = internalFormat;
+			if (pixels != nullptr) {
+				size_t bytesPerPixel = alpha ? 4 : 3;
+				size_t size = static_cast<size_t>(width) * height * bytesPerPixel;
+				mConverted.resize(size);
+				for (size_t i = 0; i + bytesPerPixel <= size; i += bytesPerPixel) {
+					mConverted[i] = pixels[i + 2];
+					mConverted[i + 1] = pixels[i + 1];
+					mConverted[i + 2] = pixels[i];
+					if (alpha) {
+						mConverted[i + 3] = pixels[i + 3];
+					}
+				}
+				mPixels = mConverted.data();
+			}
+		}
+	}
+
+	// The format of the pixels. Can be BGR(A) on desktop OpenGL.
+	GLenum format = GL_RGBA;
+
+	// The format of the texture on the GPU. Always RGB or RGBA.
+	GLenum internalFormat = GL_RGBA;
+
+	const void *GetPixels() const { return mPixels; }
+
+private:
+	const uint8_t *mPixels = nullptr;
+	Common::Array<uint8_t> mConverted;
+};
 
 GLenum PrimitiveToDrawMode(GAPI::Primitive primitive) {
 	switch (primitive) {
@@ -159,110 +309,97 @@ GLenum PrimitiveToDrawMode(GAPI::Primitive primitive) {
 		return GL_TRIANGLE_FAN;
 	}
 }
+
+// Points the vertex attributes at the vertex buffer's data.
+// Vertex attributes have no per-mesh state in GL 2.1/ES 2.0, so this must happen for every draw call.
+void BindVertexBuffer(const VertexBuffer *vertexBuffer) {
+	glBindBuffer(GL_ARRAY_BUFFER, vertexBuffer->vbo);
+	for (int i = 0; i < GLState::kAttributeCount; ++i) {
+		const VertexBuffer::Attribute &attribute = vertexBuffer->attributes[i];
+		if (attribute.present) {
+			// Must enable the attribute to use it in shader code.
+			glEnableVertexAttribArray(i);
+
+			// Note that this links the attribute to the bound VBO.
+			// TODO: We can assume float for now...but when supporting other attribute types, we'll need some conversion logic.
+			glVertexAttribPointer(i, attribute.count, GL_FLOAT, attribute.normalize ? GL_TRUE : GL_FALSE, vertexBuffer->stride, BufferOffset(attribute.offset));
+		} else {
+			// If a mesh doesn't include certain vertex data, the shader sees a constant default value instead (see the top of Uber.glsl).
+			glDisableVertexAttribArray(i);
+			switch (static_cast<VertexAttribute::Semantic>(i)) {
+			case VertexAttribute::Semantic::Normal:
+				glVertexAttrib4f(i, 0.0f, 0.0f, 1.0f, 1.0f);
+				break;
+			case VertexAttribute::Semantic::UV1:
+				glVertexAttrib4f(i, 0.0f, 1.0f, 0.0f, 1.0f);
+				break;
+			default:
+				glVertexAttrib4f(i, 0.0f, 0.0f, 0.0f, 1.0f);
+				break;
+			}
+		}
+	}
+}
+
+void SetClearDepth(float depth) {
+	// Desktop GL has glClearDepth (double); OpenGL ES has glClearDepthf (float).
+#ifdef USE_GLAD
+	if (OpenGLContext.type == OpenGL::kContextGL) {
+		glClearDepth(depth);
+	} else {
+		glClearDepthf(depth);
+	}
+#elif USE_FORCED_GLES2
+	glClearDepthf(depth);
+#else
+	glClearDepth(depth);
+#endif
+}
+
 } // namespace
 
 bool GAPI_OpenGL::Init() {
-	// OpenGL 3.3 (w/ Core Profile) is recommended for broad support and modern development.
-	ERR_CHECK(SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE));
-	ERR_CHECK(SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3));
-	ERR_CHECK(SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3));
-
-	// When we compile shaders, we want the version in the shader source to match the OpenGL version we used.
-	GLState::shaderVersionDefine = "#version 330 core";
-
-	// Request that color buffer has 32bpp (8 bits per channel).
-	{
-		ERR_CHECK(SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 8));
-		ERR_CHECK(SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, 8));
-		ERR_CHECK(SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, 8));
-
-// On Linux, when using Nvidia drivers, this caused GL context creation to fail on my test Ubuntu machine.
-// This problem did not occur with the default Nouveau driver, but then performance was quite bad.
-// My guess is that Linux is strict about allowing an alpha channel unless SDL_WINDOW_TRANSPARENT (in SDL 3) is used.
-// See https://github.com/libsdl-org/SDL/issues/7511
-// Anyway, the game seems to render fine (including shadows and translucent UI) without this, so it's not a big deal.
-#if !defined(PLATFORM_LINUX)
-		ERR_CHECK(SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 8));
-#endif
-	}
-
-	// A depth value of at least 24 is recommended for good depth precision.
-	ERR_CHECK(SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24));
-
-	// 8-bits is common for stencil buffer size.
-	ERR_CHECK(SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8));
-
-	// I think we'd always want double buffering, unless certain reasonable target machines don't support it.
-	ERR_CHECK(SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1));
-
-	// Though we almost certainly want hardware-accelerated visuals, I don't think we need to *force* it.
-	// If you don't set this, the system will choose the best option (which will be accelerated if available).
-	// ERR_CHECK(SDL_GL_SetAttribute(SDL_GL_ACCELERATED_VISUAL, 1));
-
-	// Create OpenGL context.
-	mContext = SDL_GL_CreateContext(Window::Get());
-	if (mContext == nullptr) {
-		Logf("Failed to create OpenGL context: %s", SDL_GetError());
+	// The OpenGL context is created by ScummVM (see Window::Create), and GL functions are loaded by ScummVM's glad.
+	// We can use any context that supports shaders: desktop GL 2.1 or newer (ScummVM creates a compatibility context)
+	// or OpenGL ES 2.0 or newer. enginesShadersSupported is what ScummVM's own shader loader needs: GLSL 1.20 or GLSL ES 1.00.
+	if (!OpenGLContext.enginesShadersSupported) {
+		warning("OpenGL context is not suitable: shaders are not supported (context type %d, GLSL %d)", static_cast<int>(OpenGLContext.type), OpenGLContext.glslVersion);
 		return false;
 	}
 
-	// GLEW is required to expose certain vital OpenGL function bindings at runtime.
-	// For example, without GLEW, a call to glCreateShader would fail.
-	{
-		// This variable is probably misnamed, but it's important on some platforms.
-		// It allows extensions to be loaded even if they aren't explicitly listed in the driver's extension string.
-		// On some platforms (Mac if I recall), this is vital because the extension string is incomplete!
-		glewExperimental = GL_TRUE;
-
-		// Initialize GLEW.
-		GLenum glewInitResult = glewInit();
-		if (glewInitResult != GLEW_OK) {
-			Logf("glewInit failed! Error: %s", glewGetErrorString(glewInitResult));
-			return false;
-		}
-
-		// On some platforms, GLEW generates benign errors.
-		// We can ignore this, but we need to call glGetError to clear the error flag.
-		GLenum error = glGetError();
-		if (error != GL_NO_ERROR) {
-			Logf("glewInit generated OpenGL error: %d", error);
-		}
+	// Figure out how to generate mipmaps on this context.
+	// glad leaves functions that the context doesn't provide as null pointers.
+	GLState::mipmapMode = GLState::MipmapMode::Native;
+#ifdef USE_GLAD
+	if (glGenerateMipmap == nullptr) {
+		GLState::mipmapMode = (glGenerateMipmapEXT != nullptr) ? GLState::MipmapMode::Extension : GLState::MipmapMode::TexParameter;
 	}
+#endif
 
-	// Init OpenGL for IMGUI.
-	ImGui_ImplSDL2_InitForOpenGL(Window::Get(), mContext);
-	ImGui_ImplOpenGL3_Init("#version 150");
+	// Desktop GL always supports NPOT textures from 2.0 on. OpenGL ES 2.0 does not, unless it has an extension or is really ES 3.0+.
+	GLState::fullNpotSupported = true;
+#ifdef USE_GLAD
+	if (OpenGLContext.type != OpenGL::kContextGL) {
+		GLState::fullNpotSupported = GLAD_GL_OES_texture_npot || OpenGLContext.isGLVersionOrHigher(3, 0);
+	}
+#endif
 
-	// Enable the "gl_PointSize" parameter in vertex shaders.
-	// This allows us to specify on a per-object basis the size of point primitives.
-	// We can also dynamically scale point size based on UI scaling.
-	glEnable(GL_PROGRAM_POINT_SIZE);
-
-	// Set a constant line width.
-	// TODO: there's no way to control this in a vertex shader, but we might want to specify the line width in the VertexArray object?
-	glLineWidth(2.0f);
-
-	// Globally, our pixel data is tightly packed and may be either RGBA/BGRA or RGB/BGR data.
-	// Because we have tightly packed RGB/BGR data, the default unpack alignment (4) won't work in certain cases. We need to use 1 instead.
-	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+	// Start from a known state.
+	GLState::frontFace = GL_CCW;
+	GLState::activeShader = nullptr;
+	GLState::ResetCache();
+	GLState::ApplyGlobalState();
 	return true;
 }
 
 void GAPI_OpenGL::Shutdown() {
-	// Shutdown OpenGL for IMGUI.
-	ImGui_ImplOpenGL3_Shutdown();
-	ImGui_ImplSDL2_Shutdown();
-
-	// Delete GL context.
-	SDL_GL_DeleteContext(mContext);
+	// The GL context belongs to ScummVM, so there's nothing for us to delete here.
+	// Leave things the way ScummVM expects them to be.
+	GLState::ResetCache();
 }
 
-void GAPI_OpenGL::ImGuiNewFrame() {
-	ImGui_ImplOpenGL3_NewFrame();
-}
-
-void GAPI_OpenGL::ImGuiRenderDrawData() {
-	ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+void GAPI_OpenGL::ResetStateCache() {
+	GLState::ResetCache();
 }
 
 void GAPI_OpenGL::Clear(Color32 clearColor) {
@@ -274,7 +411,17 @@ void GAPI_OpenGL::Clear(Color32 clearColor) {
 }
 
 void GAPI_OpenGL::Present() {
-	SDL_GL_SwapWindow(Window::Get());
+	// ScummVM draws its own stuff (cursor, overlays, OSD) using the same context.
+	// Make sure none of our objects are bound or enabled while it does.
+	GLState::ResetCache();
+
+	// Hand the frame to ScummVM, which draws the mouse cursor on top of it and swaps buffers.
+	g_system->updateScreen();
+
+	// ScummVM saves/restores most of the GL state around its drawing, but not everything.
+	// Re-apply what it doesn't cover.
+	GLState::ResetCache();
+	GLState::ApplyGlobalState();
 }
 
 void GAPI_OpenGL::SetPolygonCullMode(CullMode cullMode) {
@@ -298,21 +445,27 @@ void GAPI_OpenGL::SetPolygonCullMode(CullMode cullMode) {
 }
 
 void GAPI_OpenGL::SetPolygonWindingOrder(WindingOrder windingOrder) {
-	if (windingOrder == WindingOrder::CounterClockwise) {
-		glFrontFace(GL_CCW);
-	} else {
-		glFrontFace(GL_CW);
-	}
+	GLState::frontFace = (windingOrder == WindingOrder::CounterClockwise) ? GL_CCW : GL_CW;
+	glFrontFace(GLState::frontFace);
 }
 
 void GAPI_OpenGL::SetPolygonFillMode(FillMode fillMode) {
-	switch (fillMode) {
-	case FillMode::Wireframe:
-		glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
-		break;
-	case FillMode::Filled:
-		glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
-		break;
+	// OpenGL ES has no polygon modes.
+#if GK3_DESKTOP_GL
+	if (OpenGLContext.type == OpenGL::kContextGL) {
+		switch (fillMode) {
+		case FillMode::Wireframe:
+			glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+			break;
+		case FillMode::Filled:
+			glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+			break;
+		}
+		return;
+	}
+#endif
+	if (fillMode == FillMode::Wireframe) {
+		warning("Wireframe polygon fill mode is not supported with OpenGL ES");
 	}
 }
 
@@ -320,12 +473,12 @@ void GAPI_OpenGL::SetViewSpaceHandedness(Handedness handedness) {
 	// OpenGL's depth buffer defaults assume a right-handed view space.
 	if (handedness == Handedness::RightHand) {
 		// The default behavior.
-		glClearDepth(1);
+		SetClearDepth(1.0f);
 		glDepthFunc(GL_LESS);
 	} else {
 		// If using left-hand, we essentially "flip" the depth buffer.
 		// Clear to 0 (instead of 1) and use GL_GREATER for depth tests (rather than GL_LESS).
-		glClearDepth(0);
+		SetClearDepth(0.0f);
 		glDepthFunc(GL_GREATER);
 	}
 }
@@ -346,13 +499,13 @@ void GAPI_OpenGL::SetScissorRect(bool enabled, const Rect &rect) {
 }
 
 void GAPI_OpenGL::GetScreenPixels(uint32_t width, uint32_t height, uint8_t *pixels) {
-	// Set "read buffer" to the front buffer. This is what is currently displayed on-screen.
-	// TODO: It can also make sense to use GL_BACK, if you want to read the back buffer pixels before it is rendered?
-	glReadBuffer(GL_FRONT);
-
-	// Read pixels into provided pixels array.
-	// TODO: Assuming for now that the we want pixels from bottom left corner (0, 0), and width/height match the screen size.
+	// This reads the framebuffer that is currently being drawn to: ScummVM's framebuffer object, or the back buffer of the window.
+	// Pixels are from bottom left corner (0, 0), and width/height must match the screen size.
+	GLint prevAlignment = 4;
+	glGetIntegerv(GL_PACK_ALIGNMENT, &prevAlignment);
+	glPixelStorei(GL_PACK_ALIGNMENT, 1);
 	glReadPixels(0, 0, static_cast<GLsizei>(width), static_cast<GLsizei>(height), GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+	glPixelStorei(GL_PACK_ALIGNMENT, prevAlignment);
 }
 
 void GAPI_OpenGL::SetDepthWriteEnabled(bool enabled) {
@@ -390,47 +543,95 @@ TextureHandle GAPI_OpenGL::CreateTexture(uint32_t width, uint32_t height, Textur
 	// Generate a texture ID.
 	// Note that the texture ID is not guaranteed to be unique within the current run of the program!
 	// OpenGL can reuse texture IDs: "Texture names returned by a call to glGenTextures are not returned by subsequent calls, unless they are first deleted with glDeleteTextures."
-	GLuint textureId = GL_NONE;
-	glGenTextures(1, &textureId);
+	TextureObject *texture = new TextureObject();
+	glGenTextures(1, &texture->id);
+	texture->mipmapsAndRepeatAllowed = GLState::fullNpotSupported || (IsPowerOfTwo(width) && IsPowerOfTwo(height));
 
 	// Bind the texture ID.
 	// We do a "force bind" here because we know this texture was just created - no way it was bound previously, so skip that optimization check!
 	// Not forcing can lead to errors if the generated texture ID is reused, and just happened to be bound previously.
-	GLState::BindTexture(textureId, true);
+	GLState::BindTexture(texture->id, true);
+
+	// Without glGenerateMipmap, mipmaps can be generated automatically by GL every time the texture's pixels are uploaded.
+	// That must be enabled before uploading pixels.
+#if GK3_DESKTOP_GL
+	if (GLState::mipmapMode == GLState::MipmapMode::TexParameter && texture->mipmapsAndRepeatAllowed) {
+		glTexParameteri(GL_TEXTURE_2D, GL_GENERATE_MIPMAP, GL_TRUE);
+	}
+#endif
 
 	// Create the texture, optionally loading pixel data at the same time.
 	//      OpenGL assumes the pixel data is from bottom-left, but GK3 pixel arrays are from top left!
 	//      You'd think this would be a problem, but GK3 also uses DX style UVs (top-left).
 	//      So...having both the texture and UVs upside down, two wrongs make a right!
-	glTexImage2D(GL_TEXTURE_2D, 0, TextureFormatToOGLInternalFormat(format), width, height, 0, TextureFormatToOGLFormat(format), GL_UNSIGNED_BYTE, pixels);
-	return reinterpret_cast<TextureHandle>(textureId);
+	PixelUpload upload(format, width, height, pixels);
+	glTexImage2D(GL_TEXTURE_2D, 0, upload.internalFormat, width, height, 0, upload.format, GL_UNSIGNED_BYTE, upload.GetPixels());
+	return texture;
 }
 
 void GAPI_OpenGL::DestroyTexture(TextureHandle handle) {
-	GLuint textureId = reinterpret_cast<uintptr_t>(handle);
-	glDeleteTextures(1, &textureId);
+	// It's valid to destroy a null handle.
+	if (handle != nullptr) {
+		TextureObject *texture = static_cast<TextureObject *>(handle);
+		GLState::ForgetTexture(texture->id);
+		glDeleteTextures(1, &texture->id);
+		delete texture;
+	}
 }
 
 void GAPI_OpenGL::SetTexturePixels(TextureHandle handle, uint32_t width, uint32_t height, Texture::Format format, uint8_t *pixels) {
-	GLState::BindTexture(reinterpret_cast<uintptr_t>(handle));
-	glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, TextureFormatToOGLFormat(format), GL_UNSIGNED_BYTE, pixels);
+	GLState::BindTexture(TextureId(handle));
+
+	PixelUpload upload(format, width, height, pixels);
+	glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, upload.format, GL_UNSIGNED_BYTE, upload.GetPixels());
 }
 
 void GAPI_OpenGL::GenerateMipmaps(TextureHandle handle) {
-	GLState::BindTexture(reinterpret_cast<uintptr_t>(handle));
-	glGenerateMipmap(GL_TEXTURE_2D);
+	// Not possible for NPOT textures on some contexts.
+	TextureObject *texture = static_cast<TextureObject *>(handle);
+	if (texture == nullptr || !texture->mipmapsAndRepeatAllowed) {
+		return;
+	}
+
+	GLState::BindTexture(texture->id);
+	switch (GLState::mipmapMode) {
+	case GLState::MipmapMode::Native:
+		glGenerateMipmap(GL_TEXTURE_2D);
+		break;
+	case GLState::MipmapMode::Extension:
+#ifdef USE_GLAD
+		glGenerateMipmapEXT(GL_TEXTURE_2D);
+#endif
+		break;
+#if GK3_DESKTOP_GL
+	case GLState::MipmapMode::TexParameter:
+		// Mipmaps are regenerated whenever pixels are uploaded (see CreateTexture), so there's nothing to do.
+		break;
+#endif
+	}
 }
 
 void GAPI_OpenGL::SetTextureWrapMode(TextureHandle handle, Texture::WrapMode wrapMode) {
-	GLState::BindTexture(reinterpret_cast<uintptr_t>(handle));
+	GLState::BindTexture(TextureId(handle));
 
-	GLint wrapParam = (wrapMode == Texture::WrapMode::Repeat ? GL_REPEAT : GL_CLAMP_TO_EDGE);
+	// Only power-of-two textures can repeat on contexts with limited NPOT support.
+	TextureObject *texture = static_cast<TextureObject *>(handle);
+	bool repeat = (wrapMode == Texture::WrapMode::Repeat) && texture != nullptr && texture->mipmapsAndRepeatAllowed;
+	if (wrapMode == Texture::WrapMode::Repeat && !repeat && texture != nullptr) {
+		debug(2, "Texture %u is non-power-of-two and this OpenGL ES context can't repeat it; clamping instead", texture->id);
+	}
+
+	GLint wrapParam = repeat ? GL_REPEAT : GL_CLAMP_TO_EDGE;
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrapParam);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrapParam);
 }
 
 void GAPI_OpenGL::SetTextureFilterMode(TextureHandle handle, Texture::FilterMode filterMode, bool useMipmaps) {
-	GLState::BindTexture(reinterpret_cast<uintptr_t>(handle));
+	GLState::BindTexture(TextureId(handle));
+
+	// Mipmaps are only used if the texture can have them.
+	TextureObject *texture = static_cast<TextureObject *>(handle);
+	useMipmaps = useMipmaps && texture != nullptr && texture->mipmapsAndRepeatAllowed;
 
 	// Determine min/mag filters. These are a little complicated, based on desired filter mode and mipmaps.
 	// Defaults (GL_NEAREST) correlate to point filtering.
@@ -455,44 +656,49 @@ void GAPI_OpenGL::SetTextureUnit(uint8_t textureUnit) {
 }
 
 void GAPI_OpenGL::ActivateTexture(TextureHandle handle) {
-	GLState::BindTexture(reinterpret_cast<uintptr_t>(handle));
+	GLState::BindTexture(TextureId(handle));
 }
 
 TextureHandle GAPI_OpenGL::CreateCubemap(const CubemapParams &params) {
 	// Generate cube map texture id.
-	GLuint cubemapTextureId = GL_NONE;
-	glGenTextures(1, &cubemapTextureId);
+	TextureObject *cubemap = new TextureObject();
+	glGenTextures(1, &cubemap->id);
 
 	// Bind the texture id.
-	glBindTexture(GL_TEXTURE_CUBE_MAP, cubemapTextureId);
+	glBindTexture(GL_TEXTURE_CUBE_MAP, cubemap->id);
 
 	// Create each texture for the cubemap.
 	// Note that we MUST create 6 textures, or the cubemap will not display properly.
-	glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_Z, 0, GL_RGB, params.front.width, params.front.height, 0,
-				 TextureFormatToOGLFormat(params.front.format), GL_UNSIGNED_BYTE, params.front.pixels);
-
-	glTexImage2D(GL_TEXTURE_CUBE_MAP_NEGATIVE_Z, 0, GL_RGB, params.back.width, params.back.height, 0,
-				 TextureFormatToOGLFormat(params.back.format), GL_UNSIGNED_BYTE, params.back.pixels);
-
-	glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X, 0, GL_RGB, params.right.width, params.right.height, 0,
-				 TextureFormatToOGLFormat(params.right.format), GL_UNSIGNED_BYTE, params.right.pixels);
-
-	glTexImage2D(GL_TEXTURE_CUBE_MAP_NEGATIVE_X, 0, GL_RGB, params.left.width, params.left.height, 0,
-				 TextureFormatToOGLFormat(params.left.format), GL_UNSIGNED_BYTE, params.left.pixels);
-
-	glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_Y, 0, GL_RGB, params.top.width, params.top.height, 0,
-				 TextureFormatToOGLFormat(params.top.format), GL_UNSIGNED_BYTE, params.top.pixels);
-
-	glTexImage2D(GL_TEXTURE_CUBE_MAP_NEGATIVE_Y, 0, GL_RGB, params.bottom.width, params.bottom.height, 0,
-				 TextureFormatToOGLFormat(params.bottom.format), GL_UNSIGNED_BYTE, params.bottom.pixels);
+	struct Face {
+		GLenum target;
+		const CubemapSide *side;
+	};
+	const Face faces[6] = {
+		{GL_TEXTURE_CUBE_MAP_POSITIVE_Z, &params.front},
+		{GL_TEXTURE_CUBE_MAP_NEGATIVE_Z, &params.back},
+		{GL_TEXTURE_CUBE_MAP_POSITIVE_X, &params.right},
+		{GL_TEXTURE_CUBE_MAP_NEGATIVE_X, &params.left},
+		{GL_TEXTURE_CUBE_MAP_POSITIVE_Y, &params.top},
+		{GL_TEXTURE_CUBE_MAP_NEGATIVE_Y, &params.bottom}};
+	for (int i = 0; i < 6; ++i) {
+		const CubemapSide &side = *faces[i].side;
+		PixelUpload upload(side.format, side.width, side.height, side.pixels);
+		glTexImage2D(faces[i].target, 0, upload.internalFormat, side.width, side.height, 0, upload.format, GL_UNSIGNED_BYTE, upload.GetPixels());
+	}
 
 	// These settings help to avoid visible seams around the edges of the skybox.
+	// Cubemaps never use mipmaps here, so they're complete with a linear filter and clamping (which also is all OpenGL ES 2.0 allows for NPOT).
 	glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 	glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-	glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
 	glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
 	glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-	return reinterpret_cast<TextureHandle>(cubemapTextureId);
+#if GK3_DESKTOP_GL
+	if (OpenGLContext.type == OpenGL::kContextGL) {
+		// The third wrap coordinate only exists on desktop GL (and ES 3.0); it doesn't matter for cubemaps in ES 2.0.
+		glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
+	}
+#endif
+	return cubemap;
 }
 
 void GAPI_OpenGL::DestroyCubemap(TextureHandle handle) {
@@ -501,66 +707,42 @@ void GAPI_OpenGL::DestroyCubemap(TextureHandle handle) {
 }
 
 void GAPI_OpenGL::ActivateCubemap(TextureHandle handle) {
-	glActiveTexture(GL_TEXTURE0);
-	glBindTexture(GL_TEXTURE_CUBE_MAP, reinterpret_cast<uintptr_t>(handle));
+	GLState::SetTextureUnit(0);
+	glBindTexture(GL_TEXTURE_CUBE_MAP, TextureId(handle));
 }
 
 BufferHandle GAPI_OpenGL::CreateVertexBuffer(uint32_t vertexCount, const VertexDefinition &vertexDefinition, void *data, MeshUsage usage) {
+	VertexBuffer *vertexBuffer = new VertexBuffer();
+	vertexBuffer->count = vertexCount;
+
 	// Create vertex buffer of appropriate size.
-	GLuint vertexBufferId = GL_NONE;
 	{
-		// Generate vertex buffer id.
-		glGenBuffers(1, &vertexBufferId);
-
-		// Bind the vertex buffer id.
-		glBindBuffer(GL_ARRAY_BUFFER, vertexBufferId);
-
 		// Calculate needed size for buffer based on vertex count and size of each vertex.
 		uint32_t size = vertexCount * vertexDefinition.CalculateSize();
 
-		// Create buffer associated with the vertex buffer id.
-		// It's OK if data is null - this will then just create a properly sized empty buffer.
-		glBufferData(GL_ARRAY_BUFFER, size, data, (usage == MeshUsage::Static) ? GL_STATIC_DRAW : GL_DYNAMIC_DRAW);
+		// Create the buffer. It's OK if data is null - this will then just create a properly sized empty buffer.
+		vertexBuffer->vbo = OpenGL::Shader::createBuffer(GL_ARRAY_BUFFER, size, data, (usage == MeshUsage::Static) ? GL_STATIC_DRAW : GL_DYNAMIC_DRAW);
 	}
 
-	// A "vertex array object" (VAO) is also needed, which maps the data in the vertex buffer to specific vertex attributes.
-	// The VAO state depends on the VBO state, so it's important that the VBO associated with this VAO is already bound (we just created it above).
-	GLuint vertexArrayId = GL_NONE;
-	{
-		// Generate and bind VAO object
-		glGenVertexArrays(1, &vertexArrayId);
-		GLState::BindVertexArray(vertexArrayId);
-
-		// Stride can be calculated once and used over and over.
-		// For packed data, stride is zero. For interleaved data, stride is size of vertex.
-		GLsizei stride = vertexDefinition.CalculateStride();
-
-		// Iterate vertex attributes to define the vertex data layout in the VAO.
-		size_t attributeIndex = 0;
-		for (auto &attribute : vertexDefinition.attributes) {
-			int attributeId = static_cast<int>(attribute.semantic);
-
-			// Must enable the attribute to use it in shader code.
-			glEnableVertexAttribArray(attributeId);
-
-			// Convert attribute values to GL types.
-			GLint count = attribute.count;
-			GLenum type = GL_FLOAT; // TODO: We can assume float for now...but when supporting other attribute types, we'll need some conversion logic.
-			GLboolean normalize = attribute.normalize ? GL_TRUE : GL_FALSE;
-			int offset = vertexDefinition.CalculateAttributeOffset(attributeIndex, vertexCount);
-
-			// Define vertex attribute in VAO.
-			// Note that this links the VAO to the bound VBO, which is why we only need to bind the VAO when drawing.
-			glVertexAttribPointer(attributeId, count, type, normalize, stride, BUFFER_OFFSET(offset));
-			++attributeIndex;
+	// The VBO is just a chunk of memory, so we must also remember how to interpret it to read each vertex attribute.
+	// These are mapped to shader inputs by their semantic (see gAttributeNames).
+	// Stride can be calculated once and used over and over.
+	// For packed data, stride is zero. For interleaved data, stride is size of vertex.
+	vertexBuffer->stride = vertexDefinition.CalculateStride();
+	for (size_t attributeIndex = 0; attributeIndex < vertexDefinition.attributes.size(); ++attributeIndex) {
+		const VertexAttribute &attribute = vertexDefinition.attributes[attributeIndex];
+		int attributeId = static_cast<int>(attribute.semantic);
+		if (attributeId < 0 || attributeId >= GLState::kAttributeCount) {
+			warning("Vertex attribute semantic %d has no shader input", attributeId);
+			continue;
 		}
-	}
 
-	// Return result.
-	VertexBuffer *vertexBuffer = new VertexBuffer();
-	vertexBuffer->vbo = vertexBufferId;
-	vertexBuffer->vao = vertexArrayId;
-	vertexBuffer->count = vertexCount;
+		VertexBuffer::Attribute &bufferAttribute = vertexBuffer->attributes[attributeId];
+		bufferAttribute.present = true;
+		bufferAttribute.count = attribute.count;
+		bufferAttribute.normalize = attribute.normalize;
+		bufferAttribute.offset = vertexDefinition.CalculateAttributeOffset(static_cast<int>(attributeIndex), vertexCount);
+	}
 	return vertexBuffer;
 }
 
@@ -568,8 +750,7 @@ void GAPI_OpenGL::DestroyVertexBuffer(BufferHandle handle) {
 	// It's valid to destroy a null handle.
 	if (handle != nullptr) {
 		VertexBuffer *vertexBuffer = static_cast<VertexBuffer *>(handle);
-		glDeleteBuffers(1, &vertexBuffer->vbo);
-		glDeleteVertexArrays(1, &vertexBuffer->vao);
+		OpenGL::Shader::freeBuffer(vertexBuffer->vbo);
 		delete vertexBuffer;
 	}
 }
@@ -580,17 +761,12 @@ void GAPI_OpenGL::SetVertexBufferData(BufferHandle handle, uint32_t offset, uint
 }
 
 BufferHandle GAPI_OpenGL::CreateIndexBuffer(uint32_t indexCount, uint16_t *indexData, MeshUsage usage) {
-	// Generate the buffer id.
-	GLuint indexBufferId = GL_NONE;
-	glGenBuffers(1, &indexBufferId);
-
-	// Bind the buffer id.
-	GLState::BindIndexBuffer(indexBufferId);
-
-	// Create the buffer associated with this buffer id.
-	// Even if index data is null, it's fine - this just creates an empty (but properly sized) buffer in that case.
+	// Create the buffer. Even if index data is null, it's fine - this just creates an empty (but properly sized) buffer in that case.
+	// This leaves the new buffer bound as the element array buffer.
+	// Forced to be the cached binding, because a deleted buffer's id can be reused (see DestroyIndexBuffer), and the id may just happen to be the cached one.
 	GLenum glUsage = (usage == MeshUsage::Static) ? GL_STATIC_DRAW : GL_DYNAMIC_DRAW;
-	glBufferData(GL_ELEMENT_ARRAY_BUFFER, indexCount * sizeof(GLushort), indexData, glUsage);
+	GLuint indexBufferId = OpenGL::Shader::createBuffer(GL_ELEMENT_ARRAY_BUFFER, indexCount * sizeof(GLushort), indexData, glUsage);
+	GLState::activeIndexBufferId = indexBufferId;
 
 	// Return handle.
 	IndexBuffer *indexBuffer = new IndexBuffer();
@@ -603,7 +779,12 @@ void GAPI_OpenGL::DestroyIndexBuffer(BufferHandle handle) {
 	// It's valid to destroy a null handle.
 	if (handle != nullptr) {
 		IndexBuffer *indexBuffer = static_cast<IndexBuffer *>(handle);
-		glDeleteBuffers(1, &indexBuffer->ibo);
+
+		// Deleting a bound buffer unbinds it.
+		if (GLState::activeIndexBufferId == indexBuffer->ibo) {
+			GLState::activeIndexBufferId = GL_NONE;
+		}
+		OpenGL::Shader::freeBuffer(indexBuffer->ibo);
 		delete indexBuffer;
 	}
 }
@@ -616,217 +797,86 @@ void GAPI_OpenGL::SetIndexBufferData(BufferHandle handle, uint32_t indexCount, u
 	glBufferSubData(GL_ELEMENT_ARRAY_BUFFER, 0, indexCount * sizeof(GLushort), indexData);
 }
 
-namespace {
-GLuint CompileShader(const char *source, const char *defines, GLuint shaderType) {
-	// Create shader.
-	GLuint shaderId = glCreateShader(shaderType);
-
-	// Load source code.
-	const GLchar *sources[] = {defines, source};
-	glShaderSource(shaderId, 2, sources, nullptr);
-
-	// Compile it.
-	glCompileShader(shaderId);
-
-	// Ask GL whether compile succeeded.
-	GLint compileSucceeded = 0;
-	glGetShaderiv(shaderId, GL_COMPILE_STATUS, &compileSucceeded);
-
-	// If not, we'll output the error log and clean up.
-	if (compileSucceeded == GL_FALSE) {
-		GLint errorLength = 0;
-		glGetShaderiv(shaderId, GL_INFO_LOG_LENGTH, &errorLength);
-
-		GLchar *errorLog = new GLchar[errorLength];
-		glGetShaderInfoLog(shaderId, errorLength, &errorLength, errorLog);
-
-		Logf("Failed to compile shader: %s", errorLog);
-		delete[] errorLog;
-		glDeleteShader(shaderId);
-		return GL_NONE;
-	}
-	return shaderId;
-}
-
-GLuint LinkShaderProgram(GLuint vertexShaderId, GLuint fragmentShaderId) {
-	// Create a new program and attach the two shaders to it.
-	GLuint program = glCreateProgram();
-	glAttachShader(program, vertexShaderId);
-	glAttachShader(program, fragmentShaderId);
-
-	// Bind shader attribute names to attribute indexes.
-	// This must be done before linking the program.
-	int semanticCount = static_cast<int>(VertexAttribute::Semantic::SemanticCount);
-	for (int i = 0; i < semanticCount; ++i) {
-		glBindAttribLocation(program, i, gAttributeNames[i]);
-	}
-
-	// Link the shader program.
-	glLinkProgram(program);
-
-	// Check whether link succeeded.
-	GLint linkSucceeded = 0;
-	glGetProgramiv(program, GL_LINK_STATUS, &linkSucceeded);
-
-	// If not, we'll output the error log.
-	if (linkSucceeded == GL_FALSE) {
-		GLint errorLength = 0;
-		glGetProgramiv(program, GL_INFO_LOG_LENGTH, &errorLength);
-
-		GLchar *errorLog = new GLchar[errorLength];
-		glGetProgramInfoLog(program, errorLength, &errorLength, errorLog);
-
-		Logf("Failed to link shader program: %s", errorLog);
-		delete[] errorLog;
-	}
-
-	// Whether link succeeded or not, detach shaders from program after link attempt.
-	glDetachShader(program, vertexShaderId);
-	glDetachShader(program, fragmentShaderId);
-
-	// If link failed, delete the program.
-	if (linkSucceeded == GL_FALSE) {
-		glDeleteProgram(program);
-		program = GL_NONE;
-	}
-
-	// Delete the shader objects. They aren't needed anymore after linking.
-	glDeleteShader(vertexShaderId);
-	glDeleteShader(fragmentShaderId);
-	return program;
-}
-} // namespace
-
 ShaderHandle GAPI_OpenGL::CreateShader(const ShaderParams &shaderParams) {
 	// Generate a #define string from the feature flag list.
-	std::string defines;
-	for (auto &flag : shaderParams.featureFlags) {
-		defines += "#define " + flag + " 1\n";
+	// The same flags are used for the vertex and fragment shader, as is the shader's name (in error messages).
+	Common::String defines;
+	Common::String name = "GK3";
+	for (size_t i = 0; i < shaderParams.featureFlags.size(); ++i) {
+		defines += "#define " + shaderParams.featureFlags[i] + " 1\n";
+		name += "+" + shaderParams.featureFlags[i];
 	}
 
-	std::string vertexShaderDefines = std::string(GLState::shaderVersionDefine) + "\n#define VERTEX_SHADER 1\n" + defines;
-	std::string fragmentShaderDefines = std::string(GLState::shaderVersionDefine) + "\n#define FRAGMENT_SHADER 1\n" + defines;
+	// The sources are in the GLSL 1.20 / GLSL ES 1.00 common subset. OpenGL::Shader adds the "#version" and some compatibility defines before the source.
+	// (#defines are fine anywhere in the source, so these just go first.)
+	Common::String vertexSource = "#define VERTEX_SHADER 1\n" + defines + shaderParams.vertexShaderSource;
+	Common::String fragmentSource = "#define FRAGMENT_SHADER 1\n" + defines + shaderParams.fragmentShaderSource;
 
-	// Compile the shaders, or fail.
-	GLuint vertexShaderId = CompileShader(shaderParams.vertexShaderSource, vertexShaderDefines.c_str(), GL_VERTEX_SHADER);
-	GLuint fragmentShaderId = CompileShader(shaderParams.fragmentShaderSource, fragmentShaderDefines.c_str(), GL_FRAGMENT_SHADER);
-	if (vertexShaderId == GL_NONE || fragmentShaderId == GL_NONE) {
-		glDeleteShader(vertexShaderId);
-		glDeleteShader(fragmentShaderId);
+	// Compile and link the shaders, binding attribute names to attribute indexes (see gAttributeNames).
+	// If compiling or linking fail, ScummVM's shader class has already logged the compiler output.
+	OpenGL::Shader *shader = new OpenGL::Shader();
+	if (!shader->loadFromStrings(name, vertexSource.c_str(), fragmentSource.c_str(), gAttributeNames, 120) || shader->hasError()) {
+		warning("Failed to create shader %s", name.c_str());
+		delete shader;
 		return nullptr;
 	}
-
-	// Link the shaders to create a program.
-	GLuint program = LinkShaderProgram(vertexShaderId, fragmentShaderId);
-
-	// This is not *strictly* related to creating the shader program, but it is currently required.
-	// For any 2D texture uniforms in the shader, we need to specify which "texture unit" that sampler should use.
-	// To do that, we can use reflection on the shader data to see which texture uniforms exist.
-	{
-		// We must activate the program, since we may modify uniforms below.
-		glUseProgram(program);
-
-		// Info obtained about each uniform.
-		const GLsizei kMaxUniformNameLength = 32;
-		GLchar uniformNameBuffer[kMaxUniformNameLength];
-		GLsizei uniformNameLength = 0;
-		GLsizei uniformSize = 0;
-		GLenum uniformType = GL_NONE;
-
-		// Determine count of uniforms in this shader program.
-		GLint uniformCount = 0;
-		glGetProgramiv(program, GL_ACTIVE_UNIFORMS, &uniformCount);
-
-		// Iterate uniforms and process each one.
-		int textureUnitCounter = 0;
-		for (GLint i = 0; i < uniformCount; ++i) {
-			// Grab uniform i.
-			glGetActiveUniform(program, i, kMaxUniformNameLength, &uniformNameLength, &uniformSize, &uniformType, uniformNameBuffer);
-
-			// If returned name length is 0, that means the uniform is not valid (compile/link failed?).
-			if (uniformNameLength <= 0) {
-				continue;
-			}
-
-			// For texture samplers, you must tell OpenGL which "texture unit" to use.
-			// If the shader only uses one texture sampler, this works automatically.
-			// But you must manually specify the unit if more than one texture is used.
-			if (uniformType == GL_SAMPLER_2D) {
-				SetShaderUniformInt(reinterpret_cast<ShaderHandle>(program), uniformNameBuffer, textureUnitCounter);
-				++textureUnitCounter;
-			}
-		}
-	}
-
-	// Finally return the shader handle.
-	return reinterpret_cast<ShaderHandle>(program);
+	return shader;
 }
 
 void GAPI_OpenGL::DestroyShader(ShaderHandle handle) {
-	glDeleteProgram(reinterpret_cast<uintptr_t>(handle));
+	OpenGL::Shader *shader = static_cast<OpenGL::Shader *>(handle);
+	if (GLState::activeShader == shader) {
+		GLState::activeShader = nullptr;
+	}
+
+	// If this was the active shader, the destructor unbinds it.
+	delete shader;
 }
 
 void GAPI_OpenGL::ActivateShader(ShaderHandle handle) {
-	glUseProgram(reinterpret_cast<uintptr_t>(handle));
+	if (handle != nullptr) {
+		static_cast<OpenGL::Shader *>(handle)->use();
+		GLState::activeShader = static_cast<OpenGL::Shader *>(handle);
+	}
 }
 
 void GAPI_OpenGL::SetShaderUniformInt(ShaderHandle handle, const char *name, int value) {
-	GLuint program = reinterpret_cast<uintptr_t>(handle);
-	if (program != GL_NONE) {
-		GLint loc = glGetUniformLocation(program, name);
-		if (loc >= 0) {
-			glUniform1i(loc, value);
-		}
+	if (OpenGL::Shader *shader = UseShader(handle)) {
+		shader->setUniform(name, static_cast<unsigned int>(value));
 	}
 }
 
 void GAPI_OpenGL::SetShaderUniformFloat(ShaderHandle handle, const char *name, float value) {
-	GLuint program = reinterpret_cast<uintptr_t>(handle);
-	if (program != GL_NONE) {
-		GLint loc = glGetUniformLocation(program, name);
-		if (loc >= 0) {
-			glUniform1f(loc, value);
-		}
+	if (OpenGL::Shader *shader = UseShader(handle)) {
+		shader->setUniform1f(name, value);
 	}
 }
 
-void GAPI_OpenGL::SetShaderUniformVector3(ShaderHandle handle, const char *name, const Vector3 &value) {
-	GLuint program = reinterpret_cast<uintptr_t>(handle);
-	if (program != GL_NONE) {
-		GLint loc = glGetUniformLocation(program, name);
-		if (loc >= 0) {
-			glUniform3f(loc, value.x, value.y, value.z);
-		}
+void GAPI_OpenGL::SetShaderUniformVector3(ShaderHandle handle, const char *name, const Math::Vector3d &value) {
+	if (OpenGL::Shader *shader = UseShader(handle)) {
+		shader->setUniform(name, value);
 	}
 }
 
-void GAPI_OpenGL::SetShaderUniformVector4(ShaderHandle handle, const char *name, const Vector4 &value) {
-	GLuint program = reinterpret_cast<uintptr_t>(handle);
-	if (program != GL_NONE) {
-		GLint loc = glGetUniformLocation(program, name);
-		if (loc >= 0) {
-			glUniform4f(loc, value.x, value.y, value.z, value.w);
-		}
+void GAPI_OpenGL::SetShaderUniformVector4(ShaderHandle handle, const char *name, const Math::Vector4d &value) {
+	if (OpenGL::Shader *shader = UseShader(handle)) {
+		shader->setUniform(name, value);
 	}
 }
 
-void GAPI_OpenGL::SetShaderUniformMatrix4(ShaderHandle handle, const char *name, const Matrix4 &mat) {
-	GLuint program = reinterpret_cast<uintptr_t>(handle);
-	if (program != GL_NONE) {
-		GLint loc = glGetUniformLocation(program, name);
-		if (loc >= 0) {
-			glUniformMatrix4fv(loc, 1, GL_FALSE, mat);
-		}
+void GAPI_OpenGL::SetShaderUniformMatrix4(ShaderHandle handle, const char *name, const Math::Matrix4 &mat) {
+	if (OpenGL::Shader *shader = UseShader(handle)) {
+		// Math::Matrix4 is row-major, but OpenGL (with transpose = GL_FALSE, which is all that GL ES 2 allows) expects column-major data.
+		// So, transpose the matrix before uploading it.
+		Math::Matrix4 transposed = mat;
+		transposed.transpose();
+		shader->setUniform(name, transposed);
 	}
 }
 
 void GAPI_OpenGL::SetShaderUniformColor(ShaderHandle handle, const char *name, const Color32 &color) {
-	GLuint program = reinterpret_cast<uintptr_t>(handle);
-	if (program != GL_NONE) {
-		GLint loc = glGetUniformLocation(program, name);
-		if (loc >= 0) {
-			glUniform4f(loc, color.r / 255.0f, color.g / 255.0f, color.b / 255.0f, color.a / 255.0f);
-		}
+	if (OpenGL::Shader *shader = UseShader(handle)) {
+		shader->setUniform(name, Math::Vector4d(color.r / 255.0f, color.g / 255.0f, color.b / 255.0f, color.a / 255.0f));
 	}
 }
 
@@ -836,9 +886,8 @@ void GAPI_OpenGL::Draw(Primitive primitive, BufferHandle vertexBuffer) {
 }
 
 void GAPI_OpenGL::Draw(Primitive primitive, BufferHandle vertexBuffer, uint32_t vertexOffset, uint32_t vertexCount) {
-	// Bind the VAO.
-	// The VAO internally tracks which VBO it is associated with, so we don't need to bind the VBO as well.
-	GLState::BindVertexArray(static_cast<VertexBuffer *>(vertexBuffer)->vao);
+	// Point the shader's vertex attributes at the vertex buffer.
+	BindVertexBuffer(static_cast<VertexBuffer *>(vertexBuffer));
 
 	// Draw "count" vertices at offset.
 	glDrawArrays(PrimitiveToDrawMode(primitive), vertexOffset, vertexCount);
@@ -850,15 +899,14 @@ void GAPI_OpenGL::Draw(Primitive primitive, BufferHandle vertexBuffer, BufferHan
 }
 
 void GAPI_OpenGL::Draw(Primitive primitive, BufferHandle vertexBuffer, BufferHandle indexBuffer, uint32_t indexOffset, uint32_t indexCount) {
-	// Bind the VAO.
-	// The VAO internally tracks which VBO it is associated with, so we don't need to bind the VBO as well.
-	GLState::BindVertexArray(static_cast<VertexBuffer *>(vertexBuffer)->vao);
+	// Point the shader's vertex attributes at the vertex buffer.
+	BindVertexBuffer(static_cast<VertexBuffer *>(vertexBuffer));
 
-	// Bind the VAO, since we're drawing with an index buffer here.
+	// Bind the index buffer, since we're drawing with it here.
 	GLState::BindIndexBuffer(static_cast<IndexBuffer *>(indexBuffer)->ibo);
 
 	// Draw "count" indices at offset.
-	glDrawElements(PrimitiveToDrawMode(primitive), indexCount, GL_UNSIGNED_SHORT, BUFFER_OFFSET(indexOffset * sizeof(GLushort)));
+	glDrawElements(PrimitiveToDrawMode(primitive), indexCount, GL_UNSIGNED_SHORT, BufferOffset(indexOffset * sizeof(GLushort)));
 }
 
 } // namespace GK3

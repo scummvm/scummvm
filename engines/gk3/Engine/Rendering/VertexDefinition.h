@@ -36,11 +36,12 @@
 #ifndef GK3_ENGINE_RENDERING_VERTEXDEFINITION_H
 #define GK3_ENGINE_RENDERING_VERTEXDEFINITION_H
 
-#include <vector>
+#include "common/array.h"
 
 namespace GK3 {
 
-extern const char *gAttributeNames[];
+// The shader input name of each VertexAttribute::Semantic, in order, followed by a null terminator.
+extern const char *const gAttributeNames[];
 
 struct VertexAttribute {
 	// Different combinations of type/count/etc allow for great flexibility in the format of an attribute.
@@ -62,21 +63,25 @@ struct VertexAttribute {
 		UV2,
 		SemanticCount
 	};
-	Semantic semantic = Semantic::Position;
+	Semantic semantic;
 
 	// The data type for the attribute.
 	// See https://www.khronos.org/registry/OpenGL-Refpages/gl4/html/glVertexAttribPointer.xhtml for other possible types.
 	enum class Type {
 		Float
 	};
-	Type type = Type::Float;
+	Type type;
 
 	// The number of components of the type. For example, position data is 3 Floats.
-	int count = 0;
+	int count;
 
 	// Should the data be normalized before use in shaders?
 	// Some data (like colors) usually should be normalized, while others (like position) should not be.
-	bool normalize = false;
+	bool normalize;
+
+	// The constructors are constexpr so the pre-defined attributes above are constant-initialized (no global constructors).
+	constexpr VertexAttribute() : semantic(Semantic::Position), type(Type::Float), count(0), normalize(false) {}
+	constexpr VertexAttribute(Semantic inSemantic, Type inType, int inCount, bool inNormalize) : semantic(inSemantic), type(inType), count(inCount), normalize(inNormalize) {}
 
 	int GetSize() const;
 	bool operator==(const VertexAttribute &other) const { return semantic == other.semantic; }
@@ -94,7 +99,7 @@ struct VertexDefinition {
 
 	// A vertex definition consists of one or more attributes.
 	// Order IS important!
-	std::vector<VertexAttribute> attributes;
+	Common::Array<VertexAttribute> attributes;
 
 	int CalculateSize() const;
 
