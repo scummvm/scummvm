@@ -29,9 +29,9 @@
 #ifndef GK3_ENGINE_PERSISTENCE_PERSISTHEADER_H
 #define GK3_ENGINE_PERSISTENCE_PERSISTHEADER_H
 
-#include <cstdint>
-#include <memory>
-#include <string>
+#include "common/memstream.h"
+#include "common/ptr.h"
+#include "common/str.h"
 
 #include "gk3/Engine/Persistence/PersistState.h"
 #include "gk3/Engine/Rendering/PNGCodec.h"
@@ -58,7 +58,7 @@ struct SaveHeader {
 	int32_t exeBuildNumber = 1;
 
 	// Config exe was built in. Known values are "Release" and "Production".
-	std::string exeMode = "Production";
+	Common::String exeMode = "Production";
 
 	// Screen width and height when save was made (why is this relevant?).
 	int32_t screenWidth = 0;
@@ -90,32 +90,32 @@ struct SaveHeader {
 	char copyright[100] = "Copyright © 1999 Sierra Studios. All rights reserved.";
 
 	void OnPersist(PersistState &ps) {
-		ps.Xfer("Product ID", productId, 4);
-		ps.Xfer("Save ID", saveId, 4);
-		ps.Xfer("Save Version", saveVersion);
-		ps.Xfer("Save Header Size", saveHeaderSize);
+		ps.Xfer(productId, 4);
+		ps.Xfer(saveId, 4);
+		ps.Xfer(saveVersion);
+		ps.Xfer(saveHeaderSize);
 
-		ps.Xfer("ProductVersion", productVersion);
-		ps.Xfer("Executable Build", exeBuildNumber);
-		ps.Xfer("Executable Mode", exeMode);
+		ps.Xfer(productVersion);
+		ps.Xfer(exeBuildNumber);
+		ps.Xfer(exeMode);
 
-		ps.Xfer("Screen Width", screenWidth);
-		ps.Xfer("Screen Height", screenHeight);
+		ps.Xfer(screenWidth);
+		ps.Xfer(screenHeight);
 
-		ps.Xfer("Session Serial ID", sessionSerialId);
+		ps.Xfer(sessionSerialId);
 
-		ps.Xfer("Year", year);
-		ps.Xfer("Month", month);
-		ps.Xfer("DayOfWeek", dayOfWeek);
-		ps.Xfer("Day", day);
-		ps.Xfer("Hour", hour);
-		ps.Xfer("Minute", minute);
-		ps.Xfer("Second", second);
-		ps.Xfer("Milliseconds", milliseconds);
+		ps.Xfer(year);
+		ps.Xfer(month);
+		ps.Xfer(dayOfWeek);
+		ps.Xfer(day);
+		ps.Xfer(hour);
+		ps.Xfer(minute);
+		ps.Xfer(second);
+		ps.Xfer(milliseconds);
 
-		ps.Xfer("Machine Name", machineName, 32);
-		ps.Xfer("User Name", userName, 32);
-		ps.Xfer("Copyright Text", copyright, 100);
+		ps.Xfer(machineName, 32);
+		ps.Xfer(userName, 32);
+		ps.Xfer(copyright, 100);
 	}
 };
 
@@ -123,11 +123,11 @@ struct PersistHeader {
 	int32_t saveVersion = 1;
 
 	// User-specified save description.
-	std::string userDescription;
+	Common::String userDescription;
 
 	// Location and timeblock for the save.
-	std::string location;
-	std::string timeblock;
+	Common::String location;
+	Common::String timeblock;
 
 	// Current and max score.
 	int32_t score = 0;
@@ -137,25 +137,26 @@ struct PersistHeader {
 	int32_t cdNumber = 1;
 
 	// The thumbnail. Owned by this struct.
-	std::unique_ptr<Texture> thumbnailTexture = nullptr;
+	Common::ScopedPtr<Texture> thumbnailTexture = nullptr;
 
 	void OnPersist(PersistState &ps) {
-		ps.Xfer("GK3 Save Version", saveVersion);
-		ps.Xfer("User Description", userDescription);
-		ps.Xfer("Location", location);
-		ps.Xfer("TimeBlock", timeblock);
-		ps.Xfer("Score", score);
-		ps.Xfer("Max Score", maxScore);
-		ps.Xfer("Last CD", cdNumber);
+		ps.Xfer(saveVersion);
+		ps.Xfer(userDescription);
+		ps.Xfer(location);
+		ps.Xfer(timeblock);
+		ps.Xfer(score);
+		ps.Xfer(maxScore);
+		ps.Xfer(cdNumber);
 
 		// Guard against any invalid characters in the user description.
-		if (ps.IsLoading()) {
-			userDescription = utf8::replace_invalid(userDescription, Utf8::kWhiteSquareCodePoint);
+		if (ps.isLoading()) {
+			userDescription = Utf8::ReplaceInvalid(userDescription);
 		}
 
-		if (ps.IsSaving()) {
+		if (ps.isSaving()) {
+			// The thumbnail is stored as a PNG, prefixed by its size in bytes (zero if there's no thumbnail).
+			Common::MemoryWriteStreamDynamic pngWriter(DisposeAfterUse::YES);
 			uint32_t thumbnailSize = 0;
-			uint8_t *thumbnailBytes = nullptr;
 			if (thumbnailTexture != nullptr) {
 				PNG::ImageData imageData;
 				imageData.width = thumbnailTexture->GetWidth();
@@ -163,21 +164,25 @@ struct PersistHeader {
 				imageData.bytesPerPixel = thumbnailTexture->GetBytesPerPixel();
 				imageData.pixelData = thumbnailTexture->GetPixelData();
 
-				static const size_t kPngScratchSize = 83886080;
-				static uint8_t pngScratch[kPngScratchSize];
-
-				PNG::Encode(imageData, pngScratch, kPngScratchSize, thumbnailSize);
-				thumbnailBytes = pngScratch;
+				if (PNG::Encode(imageData, pngWriter) == PNG::CodecResult::Success) {
+					thumbnailSize = static_cast<uint32_t>(pngWriter.size());
+				}
 			}
 
-			ps.Xfer("Thumbnail-size", thumbnailSize);
-			ps.Xfer("Thumbnail", thumbnailBytes, thumbnailSize);
-		} else if (ps.IsLoading()) {
+			ps.Xfer(thumbnailSize);
+			if (thumbnailSize > 0) {
+				ps.Xfer(pngWriter.getData(), thumbnailSize);
+			}
+		} else if (ps.isLoading()) {
 			uint32_t thumbnailSize = 0;
-			ps.Xfer("Thumbnail-size", thumbnailSize);
+			ps.Xfer(thumbnailSize);
 
 			if (thumbnailSize > 0) {
-				thumbnailTexture = std::unique_ptr<Texture>(new Texture(*ps.GetBinaryReader()));
+				// The PNG decoder may not stop exactly at the end of the PNG data, so always seek to where the thumbnail ends.
+				Common::SeekableReadStream *stream = ps.GetReadStream();
+				int64 thumbnailEnd = stream->pos() + thumbnailSize;
+				thumbnailTexture = Common::ScopedPtr<Texture>(new Texture(*stream));
+				stream->seek(thumbnailEnd);
 			}
 		}
 	}
