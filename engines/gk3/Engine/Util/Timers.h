@@ -24,21 +24,25 @@
  */
 
 // Helper for setting timers that execute a callback when finished.
-// Also helpers for tracking the passage of time.
+// Also a helper for tracking the passage of time.
 //
 #ifndef GK3_ENGINE_UTIL_TIMERS_H
 #define GK3_ENGINE_UTIL_TIMERS_H
 
-#include <cstdint>
-#include <functional>
+#include "common/scummsys.h"
+
+#include "gk3/Engine/Util/Function.h"
 
 namespace GK3 {
 
 namespace Timers {
 void Update(float deltaTime);
 
-void AddTimerSeconds(float seconds, const std::function<void()> &finishCallback);
-void AddTimerMilliseconds(uint32_t milliseconds, const std::function<void()> &finishCallback);
+void AddTimerSeconds(float seconds, const Function<void()> &finishCallback);
+void AddTimerMilliseconds(uint32_t milliseconds, const Function<void()> &finishCallback);
+
+// Discards all pending timers without executing them (their callbacks may refer to objects that no longer exist).
+void Reset();
 
 // TODO: Could be useful to have a way to cancel/remove a timer, perhaps using a handle system.
 }; // namespace Timers
@@ -52,28 +56,8 @@ public:
 	float GetSeconds() const;
 
 private:
-	// The frequency of the high resolution counter; cached to avoid retrieving it every call.
-	// Per docs, this value doesn't change during program execution.
-	float mCounterFrequency = 0.0f;
-
-	// The high resolution counter value when the stopwatch was created/reset.
+	// The counter value (milliseconds) when the stopwatch was created/reset.
 	uint64_t mStartCounter = 0L;
-};
-
-// The DeltaTimer can be used to calculate how much time has passed since time was last queried.
-class DeltaTimer {
-public:
-	DeltaTimer();
-	float GetDeltaTime();
-	float GetDeltaTimeWithFpsThrottle(uint32_t maxFps, float maxDeltaTime);
-
-private:
-	// The frequency of the high resolution counter; cached to avoid retrieving it every call.
-	// Per docs, this value doesn't change during program execution.
-	float mCounterFrequency = 0.0f;
-
-	// The high resolution counter value when delta time was last calculated.
-	uint64_t mLastCounter = 0L;
 };
 
 } // namespace GK3

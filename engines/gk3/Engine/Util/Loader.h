@@ -32,36 +32,34 @@
 #ifndef GK3_ENGINE_UTIL_LOADER_H
 #define GK3_ENGINE_UTIL_LOADER_H
 
-#include <functional>
+#include "gk3/Engine/Util/Function.h"
 
-#include "ThreadPool.h"
 #include "gk3/Engine/Util/Timers.h"
 
 namespace GK3 {
 
 class Loader {
 public:
-	static void Shutdown();
-
-	static void Load(const std::function<void()> &loadFunc);
-	static void DoAfterLoading(const std::function<void()> &callback);
+	// NOTE: under ScummVM, loading runs synchronously on the main thread.
+	static void Load(const Function<void()> &loadFunc);
+	static void DoAfterLoading(const Function<void()> &callback);
 
 	static void AddLoadingTask();
 	static void RemoveLoadingTask();
 	static bool IsLoading() { return sLoadingCount > 0; }
 
-private:
-	// Threads devoted to loading tasks.
-	static ThreadedTaskQueue sLoadingTasks;
+	// Forgets any in-progress loading (e.g. if the engine quit mid-load) and any pending callback.
+	static void Reset();
 
+private:
 	// Number of loading tasks.
 	static int sLoadingCount;
 
 	// Callback for when loading finishes.
-	static std::function<void()> sLoadingFinishedCallback;
+	static Function<void()> &LoadingFinishedCallback();
 
 	// Tracks how long loading takes and outputs some timing data to the log.
-	static Stopwatch sLoadingStopwatch;
+	static Stopwatch &LoadingStopwatch();
 
 	static void OnLoadingFinished();
 };
