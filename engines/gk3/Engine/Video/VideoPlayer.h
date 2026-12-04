@@ -30,17 +30,16 @@
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 
-#include <functional>
-#include <string>
+#include "gk3/Engine/Util/Function.h"
+#include "common/str.h"
 
 #include "gk3/GK3/Layers/LayerManager.h"
-#include "Vector2.h"
+#include "math/vector2d.h"
 
 namespace GK3 {
 
 class UIImage;
 class UIVideoImage;
-struct VideoState;
 
 class VideoPlayer : public Actor {
 public:
@@ -49,12 +48,15 @@ public:
 	void Show();
 	void Hide();
 
-	void Play(const std::string &videoName, bool fullscreen, bool autoclose, const std::function<void()> &callback);
+	void Play(const Common::String &videoName, bool fullscreen, bool autoclose, const Function<void()> &callback);
 	void Stop();
 
 	bool IsPlaying() const;
 
 	void AllowSkip(bool allow) { mAllowSkip = allow; }
+
+	// Pauses or resumes video playback (including its audio).
+	void Pause(bool pause);
 
 protected:
 	void OnUpdate(float deltaTime) override;
@@ -74,7 +76,7 @@ private:
 	UIVideoImage *mVideoImage = nullptr;
 
 	// Position to show the video on-screen. Zero is center of screen.
-	Vector2 mVideoPosition;
+	Math::Vector2d mVideoPosition;
 
 	// Size of video on-screen. Fullscreen by default.
 	enum class SizeMode {
@@ -85,7 +87,7 @@ private:
 	SizeMode mVideoSizeMode = SizeMode::Native;
 
 	// The custom video size when "Custom" video size mode is used.
-	Vector2 mCustomVideoSize;
+	Math::Vector2d mCustomVideoSize;
 
 	// If true, video is letterboxed if aspect ratio of video doesn't match
 	// aspect ratio of the on-screen area where the video is being displayed.
@@ -95,7 +97,7 @@ private:
 	bool mAutoclose = true;
 
 	// Callback that is fired when video playback stops (either due to EOF or skip).
-	std::function<void()> mStopCallback = nullptr;
+	Function<void()> mStopCallback = nullptr;
 
 	// If true, pressing ESC will skip the movie.
 	bool mAllowSkip = true;

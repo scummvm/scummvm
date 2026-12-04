@@ -28,7 +28,7 @@
 #ifndef GK3_GK3_VIDEOHELPER_H
 #define GK3_GK3_VIDEOHELPER_H
 
-#include <functional>
+#include "gk3/Engine/Util/Function.h"
 
 #include "gk3/Engine/Assets/AssetManager.h"
 #include "gk3/GK3/Animation/Animation.h"
@@ -40,24 +40,24 @@
 namespace GK3 {
 
 namespace VideoHelper {
-inline void PlayVideoWithCaptions(const std::string &videoName, bool fullscreen, bool autoclose, const std::function<void()> &callback) {
+inline void PlayVideoWithCaptions(const Common::String &videoName, bool fullscreen, bool autoclose, const Function<void()> &callback) {
 	// The video name might be passed in with an extension - for example "DAY3-3.bik".
 	// However, this can be a problem for localizations like Russian that use AVI files instead of BIK files!
 	// We should NOT specify a file extension here, and let the video player code figure out which extension to use later.
-	std::string videoNameNoExtension = Path::GetFileNameNoExtension(videoName);
+	Common::String videoNameNoExtension = Common::Path(videoName, Path::kSeparator).removeExtension().baseName();
 
 	// Play video.
-	gGK3UI.GetVideoPlayer()->Play(videoNameNoExtension, fullscreen, autoclose, [videoName, callback]() {
+	gGK3UI->GetVideoPlayer()->Play(videoNameNoExtension, fullscreen, autoclose, [videoName, callback]() {
 		// If the video ends naturally, any associated captions will also end naturally.
 		// But in case of skipping the video, be sure to stop captions prematurely as well.
-		Animation *captionsAnim = gAssetManager.LoadAsset<Animation>(Path::GetFileNameNoExtension(videoName), AssetScope::Scene, "yak");
+		Animation *captionsAnim = gAssetManager->LoadAsset<Animation>(Common::Path(videoName, Path::kSeparator).removeExtension().baseName(), AssetScope::Scene, "yak");
 		if (captionsAnim != nullptr) {
 			Scene::GetGlobalAnimator()->Stop(captionsAnim);
 		}
 
 		// Similarly, if video ends naturally, captions will disappear on their own.
 		// But when skipping the video, we want to ensure captions hide right away.
-		gGK3UI.HideAllCaptions();
+		gGK3UI->HideAllCaptions();
 
 		// Execute callback.
 		if (callback != nullptr) {
@@ -66,8 +66,8 @@ inline void PlayVideoWithCaptions(const std::string &videoName, bool fullscreen,
 	});
 
 	// If video is playing, attempt to play associated captions.
-	if (gGK3UI.GetVideoPlayer()->IsPlaying()) {
-		Animation *captionsAnim = gAssetManager.LoadAsset<Animation>(Path::GetFileNameNoExtension(videoName), AssetScope::Scene, "yak");
+	if (gGK3UI->GetVideoPlayer()->IsPlaying()) {
+		Animation *captionsAnim = gAssetManager->LoadAsset<Animation>(Common::Path(videoName, Path::kSeparator).removeExtension().baseName(), AssetScope::Scene, "yak");
 		if (captionsAnim != nullptr) {
 			AnimParams yakAnimParams;
 			yakAnimParams.animation = captionsAnim;
@@ -77,7 +77,7 @@ inline void PlayVideoWithCaptions(const std::string &videoName, bool fullscreen,
 	}
 }
 
-inline void PlayVideoWithCaptions(const std::string &videoName, const std::function<void()> &callback) {
+inline void PlayVideoWithCaptions(const Common::String &videoName, const Function<void()> &callback) {
 	PlayVideoWithCaptions(videoName, true, true, callback);
 }
 } // namespace VideoHelper

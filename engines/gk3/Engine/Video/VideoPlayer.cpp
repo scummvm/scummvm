@@ -23,6 +23,8 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
+#include "common/keyboard.h"
+
 #include "gk3/Engine/Video/VideoPlayer.h"
 
 #include "gk3/Engine/ObjectModel/Actor.h"
@@ -54,7 +56,7 @@ VideoPlayer::VideoPlayer() : Actor("Video Player", TransformType::RectTransform)
 
 	// Create video image, which shows actual video playback.
 	mVideoImage = UI::CreateWidgetActor<UIVideoImage>("Video", this);
-	mVideoImage->SetTexture(&Texture::Black);
+	mVideoImage->SetTexture(Texture::GetBlack());
 
 	// Disable video UI until a movie is played.
 	SetActive(false);
@@ -63,13 +65,13 @@ VideoPlayer::VideoPlayer() : Actor("Video Player", TransformType::RectTransform)
 void VideoPlayer::Show() {
 	// Push video layer.
 	if (!IsActive()) {
-		gLayerManager.PushLayer(&mLayer);
+		gLayerManager->PushLayer(&mLayer);
 		SetActive(true);
 	}
 
 	// If we got here, movie seems to be playing ok!
 	// Lock the mouse so it isn't visible and doesn't change position.
-	gInputManager.LockMouse();
+	gInputManager->LockMouse();
 }
 
 void VideoPlayer::Hide() {
@@ -79,17 +81,17 @@ void VideoPlayer::Hide() {
 
 	// Pop layer and set inactive.
 	if (IsActive()) {
-		gLayerManager.PopLayer(&mLayer);
+		gLayerManager->PopLayer(&mLayer);
 		SetActive(false);
 	}
 
 	// Unlock mouse on movie end.
-	gInputManager.UnlockMouse();
+	gInputManager->UnlockMouse();
 }
 
-void VideoPlayer::Play(const std::string &videoName, bool fullscreen, bool autoclose, const std::function<void()> &callback) {
+void VideoPlayer::Play(const Common::String &videoName, bool fullscreen, bool autoclose, const Function<void()> &callback) {
 	// Log movie play.
-	gReportManager.Log("Generic", "PlayMovie: trying to play " + videoName);
+	gReportManager->Log("Generic", "PlayMovie: trying to play " + videoName);
 
 	// Play the video or fail out.
 	// Note that, if playback fails (maybe video file is missing), the callback is still executed.
@@ -102,7 +104,7 @@ void VideoPlayer::Play(const std::string &videoName, bool fullscreen, bool autoc
 		}
 	});
 	if (!videoPlaying) {
-		gReportManager.Log("Error", "No movie specified for the movie layer.");
+		gReportManager->Log("Error", "No movie specified for the movie layer.");
 		return;
 	}
 
@@ -145,6 +147,10 @@ bool VideoPlayer::IsPlaying() const {
 	return mVideoImage->IsPlaying();
 }
 
+void VideoPlayer::Pause(bool pause) {
+	mVideoImage->Pause(pause);
+}
+
 void VideoPlayer::OnUpdate(float deltaTime) {
 	// Keep UI properly positioned/sized during video playback.
 	if (mVideoImage->IsPlaying()) {
@@ -152,7 +158,7 @@ void VideoPlayer::OnUpdate(float deltaTime) {
 	}
 
 	// Pressing escape stops the video.
-	if (mAllowSkip && gInputManager.IsKeyLeadingEdge(SDL_SCANCODE_ESCAPE)) {
+	if (mAllowSkip && gInputManager->IsKeyLeadingEdge(Common::KEYCODE_ESCAPE)) {
 		Stop();
 	}
 }
@@ -163,12 +169,12 @@ void VideoPlayer::RefreshUI() {
 	mVideoImage->GetRectTransform()->SetAnchoredPosition(mVideoPosition);
 
 	// Determine video size.
-	Vector2 videoSize;
+	Math::Vector2d videoSize;
 	switch (mVideoSizeMode) {
 	case SizeMode::Native: {
 		Texture *videoTexture = mVideoImage->GetTexture();
 		if (videoTexture != nullptr) {
-			videoSize = Vector2(videoTexture->GetWidth(), videoTexture->GetHeight());
+			videoSize = Math::Vector2d(videoTexture->GetWidth(), videoTexture->GetHeight());
 		}
 		break;
 	}
@@ -182,11 +188,11 @@ void VideoPlayer::RefreshUI() {
 		if (videoTexture != nullptr) {
 			uint32_t maxVideoWidth = videoTexture->GetWidth() * 2;
 			uint32_t maxVideoHeight = videoTexture->GetHeight() * 2;
-			if (videoSize.x > maxVideoWidth) {
-				videoSize.x = maxVideoWidth;
+			if (videoSize.getX() > maxVideoWidth) {
+				videoSize.setX(maxVideoWidth);
 			}
-			if (videoSize.y > maxVideoHeight) {
-				videoSize.y = maxVideoHeight;
+			if (videoSize.getY() > maxVideoHeight) {
+				videoSize.setY(maxVideoHeight);
 			}
 		}
 		break;
