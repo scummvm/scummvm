@@ -19,15 +19,15 @@
  *
  */
 
-#ifndef BLADERUNNER_DECOMPRESS_LZO_H
-#define BLADERUNNER_DECOMPRESS_LZO_H
+#ifndef COMMON_LZO_H
+#define COMMON_LZO_H
 
 #include "common/types.h"
 
-namespace BladeRunner {
+namespace Common {
 
 int decompress_lzo1x(const uint8 *in, size_t inLen, uint8 *out, size_t *outLen);
 
-} // End of namespace BladeRunner
+} // End of namespace Common
 
 #endif
