@@ -25,6 +25,8 @@
 
 #include "gk3/Engine/UI/Tooltip.h"
 
+#include "gk3/Engine/Math/MathUtil.h"
+#include "gk3/Engine/Math/MatrixUtil.h"
 #include "gk3/Engine/Assets/AssetManager.h"
 #include "gk3/Engine/UI/Font.h"
 #include "gk3/Engine/IO/Ini/IniReader.h"
@@ -40,12 +42,20 @@
 
 namespace GK3 {
 
+namespace {
+// The one tooltip. It is an Actor, so it is deleted along with all other actors on engine shutdown (see ResetState).
+Tooltip *sTooltip = nullptr;
+} // namespace
+
+/*static*/ void Tooltip::ResetState() {
+	sTooltip = nullptr;
+}
+
 Tooltip *Tooltip::Get() {
 	// TODO: We could support different types of tooltips by passing in the asset name here.
 	// TODO: However...the game only ever supported ONE type of tooltip. So keep it simple for now!
-	// static std::string_map_ci<Tooltip*> sTooltips;
+	// static string_map_ci<Tooltip*> sTooltips;
 	// auto it = sTooltips.find(assetName);
-	static Tooltip *sTooltip = nullptr;
 
 	// If null, create it.
 	if (sTooltip == nullptr) {
@@ -61,33 +71,37 @@ Tooltip::Tooltip() : Actor("Tooltip", TransformType::RectTransform) {
 	Color32 backgroundColor;
 	Color32 borderColor;
 	{
-		TextAsset *textAsset = gAssetManager.LoadAsset<TextAsset>("DEFAULT.TIP", AssetScope::Manual);
-		IniReader parser(textAsset->GetText(), textAsset->GetTextLength());
-		parser.SetMultipleKeyValuePairsPerLine(false);
-		IniSection section;
-		if (parser.ReadNextSection(section)) {
-			for (auto &line : section.lines) {
-				if (StringUtil::EqualsIgnoreCase(line.entries[0].key, "Font Name")) {
-					mFont = gAssetManager.LoadAsset<Font>(line.entries[0].value);
-				} else if (StringUtil::EqualsIgnoreCase(line.entries[0].key, "Debug Font Name")) {
-					mDebugFont = gAssetManager.LoadAsset<Font>(line.entries[0].value);
-				} else if (StringUtil::EqualsIgnoreCase(line.entries[0].key, "Show Delay")) {
-					// Value is in milliseconds, we want it in seconds.
-					mShowDelay = line.entries[0].GetValueAsInt() / 1000.0f;
-				} else if (StringUtil::EqualsIgnoreCase(line.entries[0].key, "Quick Show Delay")) {
-					// Value is in milliseconds, we want it in seconds.
-					mQuickShowDelay = line.entries[0].GetValueAsInt() / 1000.0f;
-				} else if (StringUtil::EqualsIgnoreCase(line.entries[0].key, "Background Color")) {
-					backgroundColor = line.entries[0].GetValueAsColor32();
-				} else if (StringUtil::EqualsIgnoreCase(line.entries[0].key, "Border Color")) {
-					borderColor = line.entries[0].GetValueAsColor32();
-				} else if (StringUtil::EqualsIgnoreCase(line.entries[0].key, "Text Border")) {
-					mTextPadding = line.entries[0].GetValueAsVector4();
+		TextAsset *textAsset = gAssetManager->LoadAsset<TextAsset>("DEFAULT.TIP", AssetScope::Manual);
+		if (textAsset == nullptr) {
+			LOG_ERROR("Tooltip: DEFAULT.TIP not found.");
+		} else {
+			IniReader parser(textAsset->GetText(), textAsset->GetTextLength());
+			parser.SetMultipleKeyValuePairsPerLine(false);
+			IniSection section;
+			if (parser.ReadNextSection(section)) {
+				for (auto &line : section.lines) {
+					if (line.entries[0].key.equalsIgnoreCase("Font Name")) {
+						mFont = gAssetManager->LoadAsset<Font>(line.entries[0].value);
+					} else if (line.entries[0].key.equalsIgnoreCase("Debug Font Name")) {
+						mDebugFont = gAssetManager->LoadAsset<Font>(line.entries[0].value);
+					} else if (line.entries[0].key.equalsIgnoreCase("Show Delay")) {
+						// Value is in milliseconds, we want it in seconds.
+						mShowDelay = line.entries[0].GetValueAsInt() / 1000.0f;
+					} else if (line.entries[0].key.equalsIgnoreCase("Quick Show Delay")) {
+						// Value is in milliseconds, we want it in seconds.
+						mQuickShowDelay = line.entries[0].GetValueAsInt() / 1000.0f;
+					} else if (line.entries[0].key.equalsIgnoreCase("Background Color")) {
+						backgroundColor = line.entries[0].GetValueAsColor32();
+					} else if (line.entries[0].key.equalsIgnoreCase("Border Color")) {
+						borderColor = line.entries[0].GetValueAsColor32();
+					} else if (line.entries[0].key.equalsIgnoreCase("Text Border")) {
+						mTextPadding = line.entries[0].GetValueAsVector4();
+					}
+					// TODO: Background Bitmap, but never used in original game...
 				}
-				// TODO: Background Bitmap, but never used in original game...
 			}
+			delete textAsset;
 		}
-		delete textAsset;
 	}
 
 	// Create nine slice params for border/center colors.
@@ -115,24 +129,24 @@ Tooltip::Tooltip() : Actor("Tooltip", TransformType::RectTransform) {
 	mRoot->GetOwner()->SetActive(false);
 }
 
-void Tooltip::Show(const std::string &text, UIWidget *hoverWidget, bool debug) {
+void Tooltip::Show(const Common::String &text, UIWidget *hoverWidget, bool debug) {
 	// Set font based on debug or not.
 	mLabel->SetFont(debug ? mDebugFont : mFont);
 
 	// Set text. Tooltip may be localized - if so, these localizations are defined in the global loc file.
-	mLabel->SetText(gLocalizer.GetText(text));
+	mLabel->SetText(gLocalizer->GetText(text));
 
 	// Based on the text width/height, figure out how big the tooltip window should be, taking padding into account.
 	float labelWidth = mLabel->GetTextWidth();
 	float labelHeight = mLabel->GetTextHeight();
-	mRoot->SetSizeDelta(labelWidth + mTextPadding.x + mTextPadding.z,
-						labelHeight + mTextPadding.y + mTextPadding.w);
+	mRoot->SetSizeDelta(labelWidth + mTextPadding.x() + mTextPadding.z(),
+						labelHeight + mTextPadding.y() + mTextPadding.w());
 
 	// Fit the label tightly around its own text.
 	mLabel->GetRectTransform()->SetSizeDelta(labelWidth, labelHeight);
 
 	// Position the label correctly within the frame.
-	mLabel->GetRectTransform()->SetAnchoredPosition(mTextPadding.x, mTextPadding.w);
+	mLabel->GetRectTransform()->SetAnchoredPosition(mTextPadding.x(), mTextPadding.w());
 
 	// Rather than show the tooltip right away, we apply a short delay.
 	// The length of this delay depends on how long the tooltip has been hidden since it was last shown.
@@ -160,15 +174,15 @@ void Tooltip::OnUpdate(float deltaTime) {
 		if (mShowDelayTimer <= 0.0f) {
 			// Position the tooltip relative to the mouse cursor.
 			// First, get mouse position in tooltip's local space.
-			Vector2 tooltipPos = GetTransform()->GetWorldToLocalMatrix().TransformPoint(gInputManager.GetMousePosition());
+			Math::Vector2d tooltipPos = MathUtil::ToVector2(MatrixUtil::TransformPoint(GetTransform()->GetWorldToLocalMatrix(), gInputManager->GetMousePosition().toVector3d()));
 
 			// Position tooltip about 40 units below the mouse pointer.
 			// BUT if too close to bottom of the screen, move it above the mouse pointer instead!
-			float newY = tooltipPos.y - 40.0f;
+			float newY = tooltipPos.getY() - 40.0f;
 			if (newY < 10.0f) {
-				newY = tooltipPos.y + 10.0f;
+				newY = tooltipPos.getY() + 10.0f;
 			}
-			tooltipPos.y = newY;
+			tooltipPos.setY(newY);
 			mRoot->SetAnchoredPosition(tooltipPos);
 
 			// Also make sure it stays on-screen horizontally.
@@ -193,8 +207,8 @@ void Tooltip::OnUpdate(float deltaTime) {
 		// An obvious case is when the hover widget's rect no longer contains the mouse pointer.
 		// However, when mouse is locked, the mouse technically doesn't move, so is still in the rect...BUT the pointer is gone, so consider that "no longer hovered."
 		if (!mHoverWidget->IsActiveAndEnabled() ||
-			!mHoverWidget->GetRectTransform()->GetWorldRect().Contains(gInputManager.GetMousePosition()) ||
-			gInputManager.IsMouseLocked()) {
+			!mHoverWidget->GetRectTransform()->GetWorldRect().Contains(gInputManager->GetMousePosition()) ||
+			gInputManager->IsMouseLocked()) {
 			Hide();
 		}
 	}

@@ -31,10 +31,9 @@
 #include "gk3/Engine/UI/Shapes/UIShapes.h"
 
 #include "gk3/Engine/Primitives/Circle.h"
+#include "math/vector2d.h"
 
 namespace GK3 {
-
-class Vector2;
 
 class UICircles : public UIShapes<Circle> {
 	TYPEINFO_SUB(UICircles, UIShapes<Circle>);
@@ -42,10 +41,10 @@ class UICircles : public UIShapes<Circle> {
 public:
 	UICircles(Actor *owner);
 
-	void Add(const Vector2 &center, float radius);
+	void Add(const Math::Vector2d &center, float radius);
 
 protected:
-	void GenerateMesh(const std::vector<Circle> &shapes, Mesh *mesh) override;
+	void GenerateMesh(const Common::Array<Circle> &shapes, Mesh *mesh) override;
 
 private:
 };

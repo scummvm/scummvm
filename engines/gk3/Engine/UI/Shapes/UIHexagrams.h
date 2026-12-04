@@ -29,13 +29,12 @@
 #define GK3_ENGINE_UI_SHAPES_UIHEXAGRAMS_H
 
 #include "gk3/Engine/UI/Shapes/UIShapes.h"
-
-#include "Vector2.h"
+#include "math/vector2d.h"
 
 namespace GK3 {
 
 struct UIHexagram {
-	Vector2 center;
+	Math::Vector2d center;
 	float radius = 0.0f;
 	float angle = 0.0f;
 };
@@ -46,10 +45,10 @@ class UIHexagrams : public UIShapes<UIHexagram> {
 public:
 	UIHexagrams(Actor *owner);
 
-	void Add(const Vector2 &center, float radius, float angle);
+	void Add(const Math::Vector2d &center, float radius, float angle);
 
 protected:
-	void GenerateMesh(const std::vector<UIHexagram> &shapes, Mesh *mesh) override;
+	void GenerateMesh(const Common::Array<UIHexagram> &shapes, Mesh *mesh) override;
 
 private:
 };

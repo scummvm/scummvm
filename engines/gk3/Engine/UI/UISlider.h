@@ -30,7 +30,7 @@
 
 #include "gk3/Engine/UI/UIWidget.h"
 
-#include <functional>
+#include "gk3/Engine/Util/Function.h"
 
 namespace GK3 {
 
@@ -53,7 +53,7 @@ public:
 	void SetOrientation(SliderOrientation orientation);
 	void SetHandleActor(Actor *handle);
 
-	void SetValueChangeCallback(const std::function<void(float)> &callback) { mValueChangeCallback = callback; }
+	void SetValueChangeCallback(const Function<void(float)> &callback) { mValueChangeCallback = callback; }
 
 	void SetValue(float value);
 	void SetValueSilently(float value);
@@ -75,7 +75,7 @@ private:
 	float mValue = 0.0f;
 
 	// Called when the value of the slider changes.
-	std::function<void(float)> mValueChangeCallback = nullptr;
+	Function<void(float)> mValueChangeCallback = nullptr;
 
 	void SetHandleFromValue();
 	void SetValueFromHandle();

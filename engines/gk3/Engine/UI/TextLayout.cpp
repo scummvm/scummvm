@@ -25,17 +25,12 @@
 
 #include "gk3/Engine/UI/TextLayout.h"
 
+#include "gk3/Engine/Math/MathUtil.h"
 #include "gk3/Engine/UI/Font.h"
 #include "gk3/Engine/Util/StringUtil.h"
 #include "gk3/Engine/Util/TextEncoding/TextEncode.h"
 
 namespace GK3 {
-
-TextLayout::CharInfo &TextLayout::CharInfo::operator=(const TextLayout::CharInfo &other) {
-	glyph = other.glyph;
-	pos = other.pos;
-	return *this;
-}
 
 /*static*/ float TextLayout::GetLineHeight(Font *font, int lineNumber) {
 	// The first line's height is just the glyph height.
@@ -65,12 +60,18 @@ TextLayout::TextLayout(const Rect &rect, Font *font,
 																	 mVerticalOverflow(vo) {
 }
 
-void TextLayout::AddLine(const std::string &line) {
+void TextLayout::AddLine(const Common::String &line) {
 	// Handle receiving text that has line breaks in it by...splitting and calling recursively!
-	if (line.find('\n') != std::string::npos) {
-		std::vector<std::string> lines = StringUtil::Split(line, '\n');
-		for (auto &childLine : lines) {
-			AddLine(childLine);
+	if (line.find('\n') != Common::String::npos) {
+		// A trailing line break does not produce a trailing empty line.
+		uint32 start = 0;
+		while (start < line.size()) {
+			uint32 end = line.find('\n', start);
+			if (end == Common::String::npos) {
+				end = line.size();
+			}
+			AddLine(line.substr(start, end - start));
+			start = end + 1;
 		}
 		return;
 	}
@@ -80,7 +81,8 @@ void TextLayout::AddLine(const std::string &line) {
 	++mLineCount;
 
 	// Get the length of the line in characters (not bytes).
-	int initialLineCharacterLength = utf8::distance(line.begin(), line.end());
+	Common::U32String characters(line, Common::kUtf8);
+	int initialLineCharacterLength = (int)characters.size();
 
 	// Iterate the line to determine how many characters will be on this line and how wide the line will be in pixels.
 	// This logic is complicated by the fact that we may wrap (i.e. split this line into more than one line) if it's too long for the display area.
@@ -94,10 +96,9 @@ void TextLayout::AddLine(const std::string &line) {
 
 		// Go character by character and calculate lengths/widths as we go.
 		int characterIndex = 0;
-		auto it = line.begin();
-		while (it != line.end()) {
+		while (characterIndex < initialLineCharacterLength) {
 			// Get the glyph for this character.
-			uint32_t codePoint = utf8::next(it, line.end());
+			uint32_t codePoint = characters[characterIndex];
 			Glyph &glyph = mFont->GetGlyph(codePoint);
 
 			// If wrapping, check for when adding a glyph causes the line width to exceed the rect width.
@@ -113,8 +114,9 @@ void TextLayout::AddLine(const std::string &line) {
 						lineWrapAtCharacterIndex = lastSpaceCharacterIndex + 1;
 						lineWidth = lineWidthAtLastSpace;
 					} else {
-						finalLineCharacterLength = characterIndex;
-						lineWrapAtCharacterIndex = characterIndex;
+						// Always take at least one character, or the remainder of the text would never shrink.
+						finalLineCharacterLength = MAX(characterIndex, 1);
+						lineWrapAtCharacterIndex = finalLineCharacterLength;
 					}
 					break;
 				}
@@ -139,7 +141,7 @@ void TextLayout::AddLine(const std::string &line) {
 	// For this line before the wrap, trim any extra spaces from the end (so they don't mess up text positioning).
 	if (finalLineCharacterLength < initialLineCharacterLength) {
 		Glyph &glyph = mFont->GetGlyph(' ');
-		while (finalLineCharacterLength > 0 && line[finalLineCharacterLength - 1] == ' ') {
+		while (finalLineCharacterLength > 0 && characters[finalLineCharacterLength - 1] == ' ') {
 			--finalLineCharacterLength;
 			lineWidth -= glyph.width;
 		}
@@ -153,15 +155,15 @@ void TextLayout::AddLine(const std::string &line) {
 	switch (mHorizontalAlignment) {
 	case HorizontalAlignment::Left:
 		// Left: just use min.x.
-		xPos = mRect.GetMin().x;
+		xPos = mRect.GetMin().getX();
 		break;
 	case HorizontalAlignment::Right:
 		// Right: start at max.x and subtract total line width.
-		xPos = mRect.GetMax().x - lineWidth;
+		xPos = mRect.GetMax().getX() - lineWidth;
 		break;
 	case HorizontalAlignment::Center:
 		// Center: start at rect center and subtract half line width.
-		xPos = mRect.GetMin().x + (mRect.GetSize().x / 2) - (lineWidth / 2);
+		xPos = mRect.GetMin().getX() + (mRect.GetSize().getX() / 2) - (lineWidth / 2);
 		break;
 	}
 
@@ -170,25 +172,25 @@ void TextLayout::AddLine(const std::string &line) {
 	switch (mVerticalAlignment) {
 	case VerticalAlignment::Bottom:
 		// Bottom: just use min.y
-		yPos = mRect.GetMin().y;
+		yPos = mRect.GetMin().getY();
 
 		// If we add a new line with bottom alignment,
 		// all previous characters must be moved up by one line!
 		for (auto &charInfo : mCharInfos) {
-			charInfo.pos.y = charInfo.pos.y + lineHeight;
+			charInfo.pos.setY(charInfo.pos.getY() + lineHeight);
 		}
 		break;
 	case VerticalAlignment::Top:
 		// Top: max.y is top-y, but we need bottom-y.
 		// So, we must subtract line height, and also deal with how many previous lines already exist.
-		yPos = mRect.GetMax().y - (lineHeight * mLineCount);
+		yPos = mRect.GetMax().getY() - (lineHeight * mLineCount);
 		break;
 	case VerticalAlignment::Center:
 		// Center: a bit tricky; each new line pushes all other lines up/down to maintain centered-ness.
 
 		// First, get vertical center-point of the rect. But subtract half line height because we need bottom-y.
 		// This is the bottom-y we'd use if there was just a single line.
-		float singleLineYPos = mRect.GetMin().y + (mRect.GetSize().y / 2) - (lineHeight / 2);
+		float singleLineYPos = mRect.GetMin().getY() + (mRect.GetSize().getY() / 2) - (lineHeight / 2);
 
 		// Calculate the bottom-y of the topmost line.
 		// The idea is that each line after the first one results in a half-line height increase for the top line.
@@ -198,17 +200,17 @@ void TextLayout::AddLine(const std::string &line) {
 		// Start from the new top line y-pos and work our way down...
 		float currentLinePos = topLineYPos;
 		if (!mCharInfos.empty()) {
-			float prevLineYPos = mCharInfos.front().pos.y;
+			float prevLineYPos = mCharInfos.front().pos.getY();
 			for (auto &charInfo : mCharInfos) {
 				// If the y-pos of this char differs from the previous, we detected that we're on a new line.
 				// Move the line pos down for the new line.
-				if (!Math::AreEqual(prevLineYPos, charInfo.pos.y)) {
+				if (!MathUtil::AreEqual(prevLineYPos, charInfo.pos.getY())) {
 					currentLinePos -= lineHeight;
-					prevLineYPos = charInfo.pos.y;
+					prevLineYPos = charInfo.pos.getY();
 				}
 
 				// Update y-pos of this char to the newly calculated value.
-				charInfo.pos.y = currentLinePos;
+				charInfo.pos.setY(currentLinePos);
 			}
 
 			// Decrease once more for the final line (the one we are about to add).
@@ -223,14 +225,13 @@ void TextLayout::AddLine(const std::string &line) {
 	// Let's assume that we want pixel-perfect text rendering, so we should align x/y pos to a whole number.
 	// If we ever didn't want this, we could pass in a "pixel perfect" flag?
 	// Also, we're currently just truncating, but we could use round/floor/ceil if there was a need?
-	xPos = Math::Truncate(xPos);
-	yPos = Math::Truncate(yPos);
+	xPos = truncf(xPos);
+	yPos = truncf(yPos);
 
 	// OK, we know x/y to start the line at.
 	// Determine CharInfo for each text character: the glyph and position of the glyph for rendering.
-	auto it = line.begin();
-	for (size_t i = 0; i < finalLineCharacterLength; ++i) {
-		uint32_t codePoint = utf8::next(it, line.end());
+	for (int i = 0; i < finalLineCharacterLength; ++i) {
+		uint32_t codePoint = characters[i];
 		Glyph &glyph = mFont->GetGlyph(codePoint);
 
 		// float leftX = xPos;
@@ -242,23 +243,23 @@ void TextLayout::AddLine(const std::string &line) {
 
 		// If this char will extend outside the vertical bounds of the rect, and we don't want overflow, stop!
 		if (mVerticalOverflow == VerticalOverflow::Truncate &&
-			(bottomY < mRect.GetMin().y || topY > mRect.GetMax().y)) {
+			(bottomY < mRect.GetMin().getY() || topY > mRect.GetMax().getY())) {
 			break;
 		}
 
 		// OK, we will render this character - put it on.
-		mCharInfos.emplace_back(glyph, Vector2(xPos, yPos));
+		mCharInfos.emplace_back(glyph, Math::Vector2d(xPos, yPos));
 
 		// Move forward x-pos by the glyph's width.
 		xPos += glyph.width;
 	}
 
 	// Save whatever the next glyph pos would be.
-	mNextCharPos = Vector2(xPos, yPos);
+	mNextCharPos = Math::Vector2d(xPos, yPos);
 
 	// If we have an artificial wrap, do the next line with the substring after what we've already processed.
 	if (lineWrapAtCharacterIndex >= 0) {
-		AddLine(Utf8::Substring(line, lineWrapAtCharacterIndex));
+		AddLine(characters.substr(lineWrapAtCharacterIndex).encode(Common::kUtf8));
 	}
 }
 
@@ -277,10 +278,10 @@ float xPos = 0.0f;
 switch(mHorizontalAlignment)
 {
 	case HorizontalAlignment::Left:
-		xPos = rect.GetMin().x;
+		xPos = rect.GetMin().getX();
 		break;
 	case HorizontalAlignment::Right:
-		xPos = rect.GetMax().x - lineWidths[lIndex];
+		xPos = rect.GetMax().getX() - lineWidths[lIndex];
 		break;
 	//case HorizontalAlignment::Center:
 	//	break;
@@ -290,10 +291,10 @@ float yPos = 0.0f;
 switch(mVerticalAlignment)
 {
 	case VerticalAlignment::Bottom:
-		yPos = rect.GetMin().y + ((lineHeight + mLineSpacing) * (lines.size() - 1 - lIndex));
+		yPos = rect.GetMin().getY() + ((lineHeight + mLineSpacing) * (lines.size() - 1 - lIndex));
 		break;
 	case VerticalAlignment::Top:
-		yPos = rect.GetMax().y - ((lineHeight + mLineSpacing) * (lIndex + 1));
+		yPos = rect.GetMax().getY() - ((lineHeight + mLineSpacing) * (lIndex + 1));
 		break;
 	//case VerticalAlignment::Center:
 	//	break;

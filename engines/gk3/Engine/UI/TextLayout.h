@@ -36,10 +36,10 @@
 #ifndef GK3_ENGINE_UI_TEXTLAYOUT_H
 #define GK3_ENGINE_UI_TEXTLAYOUT_H
 
-#include <vector>
+#include "common/array.h"
 
 #include "gk3/Engine/Primitives/Rect.h"
-#include "Vector2.h"
+#include "math/vector2d.h"
 
 namespace GK3 {
 
@@ -71,15 +71,15 @@ enum class VerticalOverflow {
 class TextLayout {
 public:
 	struct CharInfo {
-		CharInfo(Glyph &glyph, const Vector2 &pos) : glyph(glyph), pos(pos) {}
+		CharInfo(Glyph &inGlyph, const Math::Vector2d &inPos) : glyph(inGlyph), pos(inPos) {}
 		CharInfo(const CharInfo &other) = default;
-		CharInfo &operator=(const CharInfo &other);
+		CharInfo &operator=(const CharInfo &other) = delete;
 
 		// Glyph to use when rendering this text character.
 		Glyph &glyph;
 
 		// Position of the text character (bottom-left corner).
-		Vector2 pos;
+		Math::Vector2d pos;
 	};
 
 	static float GetLineHeight(Font *font, int lineNumber);
@@ -95,14 +95,14 @@ public:
 	TextLayout &operator=(const TextLayout &other) = default;
 
 	// Lines
-	void AddLine(const std::string &line);
+	void AddLine(const Common::String &line);
 	int GetLineCount() const { return mLineCount; }
 
 	// Chars
 	int GetCharCount() const { return (int)mCharInfos.size(); }
 	const CharInfo *GetChar(int index) const;
-	const std::vector<CharInfo> &GetChars() const { return mCharInfos; }
-	Vector2 GetNextCharPos() const { return mNextCharPos; }
+	const Common::Array<CharInfo> &GetChars() const { return mCharInfos; }
+	Math::Vector2d GetNextCharPos() const { return mNextCharPos; }
 
 private:
 	// The rect in which the text will be laid out.
@@ -123,10 +123,10 @@ private:
 	int mLineCount = 0;
 
 	// Info about each char that will be rendered.
-	std::vector<CharInfo> mCharInfos;
+	Common::Array<CharInfo> mCharInfos;
 
 	// The position that the next char would go, if we had one.
-	Vector2 mNextCharPos;
+	Math::Vector2d mNextCharPos;
 };
 
 } // namespace GK3

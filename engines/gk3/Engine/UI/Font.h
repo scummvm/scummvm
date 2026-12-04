@@ -30,10 +30,10 @@
 
 #include "gk3/Engine/Assets/Asset.h"
 
-#include <unordered_map>
+#include "common/hashmap.h"
 
 #include "gk3/Engine/Rendering/Color32.h"
-#include "Vector2.h"
+#include "math/vector2d.h"
 
 namespace GK3 {
 
@@ -49,18 +49,18 @@ struct Glyph {
 	int height;
 
 	// The UVs to use on a quad to render this glyph.
-	Vector2 bottomLeftUvCoord;
-	Vector2 topRightUvCoord;
+	Math::Vector2d bottomLeftUvCoord;
+	Math::Vector2d topRightUvCoord;
 
-	Vector2 topLeftUvCoord;
-	Vector2 bottomRightUvCoord;
+	Math::Vector2d topLeftUvCoord;
+	Math::Vector2d bottomRightUvCoord;
 };
 
 class Font : public Asset {
 	TYPEINFO_SUB(Font, Asset);
 
 public:
-	Font(const std::string &name, AssetScope scope) : Asset(name, scope) {}
+	Font(const Common::String &name, AssetScope scope) : Asset(name, scope) {}
 	void Load(AssetData &data);
 
 	Texture *GetTexture() const { return mFontTexture; }
@@ -76,7 +76,7 @@ public:
 private:
 	// A string containing all characters that can be rendered by this font.
 	// Each character is in the same order it appears in the font texture.
-	std::string mFontCharacters;
+	Common::String mFontCharacters;
 
 	// A character to use when the font can't render the desired character.
 	// The default is usually "0x9D", which is graphically displayed as an "empty rectangle".
@@ -119,7 +119,7 @@ private:
 	int mGlyphHeight = 0;
 
 	// A mapping from character to glyph.
-	std::unordered_map<uint32_t, Glyph> mFontGlyphs;
+	Common::HashMap<uint32_t, Glyph> mFontGlyphs;
 
 	void ParseFromData(uint8_t *data, uint32_t dataLength);
 };

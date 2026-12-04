@@ -25,6 +25,9 @@
 
 #include "gk3/Engine/UI/UIDrag.h"
 
+#include "gk3/Engine/Math/MathUtil.h"
+#include "gk3/Engine/Math/MatrixUtil.h"
+
 #include "gk3/Engine/UI/CursorManager.h"
 #include "gk3/Engine/Input/InputManager.h"
 
@@ -64,22 +67,22 @@ void UIDrag::OnPointerUp() {
 void UIDrag::OnUpdate(float deltaTime) {
 	// If dragging, update transform to follow pointer.
 	if (mDragging) {
-		Vector2 mouseDelta = gInputManager.GetMouseDelta();
-		if (mouseDelta.GetLengthSq() > 0.0f) {
+		Math::Vector2d mouseDelta = gInputManager->GetMouseDelta();
+		if (mouseDelta.getSquareMagnitude() > 0.0f) {
 			// If a drag direction restriction is present, limit the mouse delta to only the parts in that direction.
 			// We use a vector operation known as "scalar projection" here (dot product of a unit vector with a non-unit vector) to achieve this.
 			// The effect of scalar projection is to isolate the magnitude of the non-unit vector in the direction of the unit vector.
-			if (mAllowedDragDirection.GetLengthSq() > 0) {
-				float distInDragDir = Vector2::Dot(mouseDelta, mAllowedDragDirection);
+			if (mAllowedDragDirection.getSquareMagnitude() > 0) {
+				float distInDragDir = mouseDelta.dotProduct(mAllowedDragDirection);
 				mouseDelta = mAllowedDragDirection * distInDragDir;
 			}
 
 			// To account for scaled parent transforms, we need to convert delta from world space to local space.
-			Vector3 localMouseDelta = GetRectTransform()->GetWorldToLocalMatrix().TransformVector(mouseDelta);
+			Math::Vector3d localMouseDelta = MatrixUtil::TransformVector(GetRectTransform()->GetWorldToLocalMatrix(), mouseDelta.toVector3d());
 
 			// Move anchored position to match mouse change.
-			Vector2 anchoredPos = GetRectTransform()->GetAnchoredPosition();
-			anchoredPos += localMouseDelta;
+			Math::Vector2d anchoredPos = GetRectTransform()->GetAnchoredPosition();
+			anchoredPos += MathUtil::ToVector2(localMouseDelta);
 			GetRectTransform()->SetAnchoredPosition(anchoredPos);
 
 			// Keep within boundary rect, if rect is valid/set.
@@ -88,23 +91,23 @@ void UIDrag::OnUpdate(float deltaTime) {
 				// TODO: This code assumes the pivot corresponds to the anchor, which is usually the case.
 				// TODO: This code assumes a singular anchor - no stretching. AnchorMin == AnchorMax.
 				if (GetRectTransform()->GetParent() == mBoundaryRectTransform &&
-					GetRectTransform()->GetPivot() == GetRectTransform()->GetAnchorMin() &&
-					GetRectTransform()->GetAnchorMin() == GetRectTransform()->GetAnchorMax()) {
+					MathUtil::AreEqual(GetRectTransform()->GetPivot(), GetRectTransform()->GetAnchorMin()) &&
+					MathUtil::AreEqual(GetRectTransform()->GetAnchorMin(), GetRectTransform()->GetAnchorMax())) {
 					// If anchor of UIDrag is bottom-left, MinX/MinY would be zero. If top-right, MinX/MinY are (-sizeDiff.x, -sizeDiff.y).
 					// So multiplying by the pivot (assuming pivot corresponds to anchor position) gives correct min values.
-					Vector2 boundaryRectSize = mBoundaryRectTransform->GetSize();
-					Vector2 handleSize = GetRectTransform()->GetSize();
-					float minX = (boundaryRectSize.x - handleSize.x) * -GetRectTransform()->GetPivot().x;
-					float minY = (boundaryRectSize.y - handleSize.y) * -GetRectTransform()->GetPivot().y;
+					Math::Vector2d boundaryRectSize = mBoundaryRectTransform->GetSize();
+					Math::Vector2d handleSize = GetRectTransform()->GetSize();
+					float minX = (boundaryRectSize.getX() - handleSize.getX()) * -GetRectTransform()->GetPivot().getX();
+					float minY = (boundaryRectSize.getY() - handleSize.getY()) * -GetRectTransform()->GetPivot().getY();
 
 					// If anchor is bottom-left, MaxX/MaxY are just the size diff. If top-right, MaxX/MaxY are zero.
 					// So multiplying by (1-pivot) (assuming pivot corresponds to anchor position) gives correct max value.
-					float maxX = (boundaryRectSize.x - handleSize.x) * (1.0f - GetRectTransform()->GetPivot().x);
-					float maxY = (boundaryRectSize.y - handleSize.y) * (1.0f - GetRectTransform()->GetPivot().y);
+					float maxX = (boundaryRectSize.getX() - handleSize.getX()) * (1.0f - GetRectTransform()->GetPivot().getX());
+					float maxY = (boundaryRectSize.getY() - handleSize.getY()) * (1.0f - GetRectTransform()->GetPivot().getY());
 
 					// And then we can clamp anchored position and use that.
-					anchoredPos.x = Math::Clamp(anchoredPos.x, minX, maxX);
-					anchoredPos.y = Math::Clamp(anchoredPos.y, minY, maxY);
+					anchoredPos.setX(MIN(maxX, MAX(anchoredPos.getX(), minX)));
+					anchoredPos.setY(MIN(maxY, MAX(anchoredPos.getY(), minY)));
 					GetRectTransform()->SetAnchoredPosition(anchoredPos);
 				} else {
 					// The clamping approach is nice because it does everything in a single coordinate space and is very accurate.
@@ -117,7 +120,7 @@ void UIDrag::OnUpdate(float deltaTime) {
 
 		// Failsafe: in some edge cases, you can move the mouse in such a way (while releasing the mouse button) to avoid the OnPointerUp callback.
 		// To combat this, if dragging, check for mouse up to cancel drag.
-		if (!gInputManager.IsMouseButtonPressed(InputManager::MouseButton::Left)) {
+		if (!gInputManager->IsMouseButtonPressed(InputManager::MouseButton::Left)) {
 			mDragging = false;
 			UpdateCursor();
 		}
@@ -126,9 +129,9 @@ void UIDrag::OnUpdate(float deltaTime) {
 
 void UIDrag::UpdateCursor() const {
 	if (mUseHighlightCursor && (mDragging || mPointerHovering)) {
-		gCursorManager.UseHighlightCursor();
+		gCursorManager->UseHighlightCursor();
 	} else {
-		gCursorManager.UseDefaultCursor();
+		gCursorManager->UseDefaultCursor();
 	}
 }
 

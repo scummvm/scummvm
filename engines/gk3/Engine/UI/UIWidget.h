@@ -31,6 +31,7 @@
 #include "gk3/Engine/ObjectModel/Component.h"
 
 #include "gk3/Engine/ObjectModel/RectTransform.h"
+#include "math/matrix4.h"
 
 namespace GK3 {
 
@@ -40,8 +41,11 @@ enum class UIWidgetInputMode {
 	ReceivesAllInput         // Widget ALWAYS receives input. Used mainly for fullscreen input capture.
 };
 
+class UICanvas;
+
 class UIWidget : public Component {
 	TYPEINFO_SUB(UIWidget, Component);
+	friend class UICanvas;
 
 public:
 	UIWidget(Actor *actor);
@@ -68,9 +72,13 @@ public:
 	virtual void SetDirty() {}
 
 protected:
-	Matrix4 GetWorldTransformWithSizeForRendering();
+	Math::Matrix4 GetWorldTransformWithSizeForRendering();
 
 private:
+	// The canvas this widget is rendered and receives input from (if any). The widget removes itself from it when destroyed.
+	// The canvas clears this if it is destroyed first.
+	UICanvas *mCanvas = nullptr;
+
 	// UI widgets usually rely heavily on a RectTransform.
 	// So, we cache it here.
 	RectTransform *mRectTransform = nullptr;

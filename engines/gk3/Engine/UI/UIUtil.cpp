@@ -50,7 +50,7 @@ UICanvas *UI::AddCanvas(Actor *actor, int canvasOrder, const Color32 &color) {
 	if (color != Color32::Clear) {
 		// Add background image that fills the entire canvas with desired color.
 		UIImage *background = actor->AddComponent<UIImage>();
-		background->SetTexture(&Texture::White);
+		background->SetTexture(Texture::GetWhite());
 		background->SetColor(color);
 
 		// Eat input so below UI or 3D scene don't react to inputs.
@@ -59,7 +59,7 @@ UICanvas *UI::AddCanvas(Actor *actor, int canvasOrder, const Color32 &color) {
 	return canvas;
 }
 
-UICanvas *UI::CreateCanvas(const std::string &name, Actor *parent, int canvasOrder, const Color32 &color) {
+UICanvas *UI::CreateCanvas(const Common::String &name, Actor *parent, int canvasOrder, const Color32 &color) {
 	Actor *uiActor = new Actor(name, TransformType::RectTransform);
 	if (parent != nullptr) {
 		uiActor->GetTransform()->SetParent(parent->GetTransform());
@@ -67,7 +67,7 @@ UICanvas *UI::CreateCanvas(const std::string &name, Actor *parent, int canvasOrd
 	return AddCanvas(uiActor, canvasOrder, color);
 }
 
-UICanvas *UI::CreateCanvas(const std::string &name, Component *parent, int canvasOrder, const Color32 &color) {
+UICanvas *UI::CreateCanvas(const Common::String &name, Component *parent, int canvasOrder, const Color32 &color) {
 	return CreateCanvas(name, parent != nullptr ? parent->GetOwner() : nullptr, canvasOrder, color);
 }
 
@@ -82,16 +82,16 @@ float UI::GetScaleFactor(float minimumUIScaleHeight, bool usePixelPerfectScaling
 		// GK3 UI was authored at 640x480 resolution - that's the lowest supported playable window size.
 		// The amount to scale up is how much taller our resolution is than 480 pixels.
 		constexpr float kReferenceHeight = 480.0f;
-		scaleFactor = Math::Max(Window::GetHeight() / kReferenceHeight, 1.0f);
+		scaleFactor = MAX(Window::GetHeight() / kReferenceHeight, 1.0f);
 
 		// Whatever we calculated, the caller may want to nudge that value up or down in certain cases.
 		// For example, maybe we're at 2x scale factor, but a particular UI looks better at one lower scale factor.
-		scaleFactor = Math::Max(scaleFactor + bias, 1.0f);
+		scaleFactor = MAX(scaleFactor + bias, 1.0f);
 
 		// To avoid artifacts from rendering UI images/glyphs across pixel boundaries, we only want integer scale factors.
 		// This can be a bit limiting, but I haven't found another way to avoid artifacting yet.
 		if (usePixelPerfectScaling) {
-			scaleFactor = Math::Floor(scaleFactor);
+			scaleFactor = floorf(scaleFactor);
 		}
 	}
 	return scaleFactor;

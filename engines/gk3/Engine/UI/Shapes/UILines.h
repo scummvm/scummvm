@@ -29,28 +29,24 @@
 #define GK3_ENGINE_UI_SHAPES_UILINES_H
 
 #include "gk3/Engine/UI/Shapes/UIShapes.h"
-
-#include "LineSegment.h"
+#include "math/line3d.h"
+#include "math/vector2d.h"
 
 namespace GK3 {
 
-class Vector2;
-
-class UILines : public UIShapes<LineSegment> {
-	TYPEINFO_SUB(UILines, UIShapes<LineSegment>);
+class UILines : public UIShapes<Math::Line3d> {
+	TYPEINFO_SUB(UILines, UIShapes<Math::Line3d>);
 
 public:
-	static void GenerateMesh(const std::vector<LineSegment> &shapes, Mesh *mesh, float scale);
+	static void GenerateMesh(const Common::Array<Math::Line3d> &shapes, Mesh *mesh, float scale);
 
 	UILines(Actor *owner);
 
-	void Add(const Vector2 &startPoint, const Vector2 &endPoint);
-	void Set(size_t index, const Vector2 &startPoint, const Vector2 &endPoint);
+	void Add(const Math::Vector2d &startPoint, const Math::Vector2d &endPoint);
+	void Set(size_t index, const Math::Vector2d &startPoint, const Math::Vector2d &endPoint);
 
 protected:
-	void GenerateMesh(const std::vector<LineSegment> &shapes, Mesh *mesh);
-
-private:
+	void GenerateMesh(const Common::Array<Math::Line3d> &shapes, Mesh *mesh) override;
 };
 
 } // namespace GK3

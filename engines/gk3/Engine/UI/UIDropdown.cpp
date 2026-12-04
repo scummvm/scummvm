@@ -38,7 +38,7 @@
 
 namespace GK3 {
 
-UIDropdown::UIDropdown(const std::string &name, Actor *parent) : Actor(name, TransformType::RectTransform) {
+UIDropdown::UIDropdown(const Common::String &name, Actor *parent) : Actor(name, TransformType::RectTransform) {
 	GetTransform()->SetParent(parent->GetTransform());
 
 	// Create expand button.
@@ -49,9 +49,9 @@ UIDropdown::UIDropdown(const std::string &name, Actor *parent) : Actor(name, Tra
 		mExpandButton->GetRectTransform()->SetAnchor(AnchorPreset::TopRight);
 		mExpandButton->GetRectTransform()->SetAnchoredPosition(-1.0f, 0.0f);
 
-		mExpandButton->SetUpTexture(gAssetManager.LoadAsset<Texture>("RC_ARW_R.BMP"));
-		mExpandButton->SetDownTexture(gAssetManager.LoadAsset<Texture>("RC_ARW_DWN.BMP"));
-		mExpandButton->SetHoverTexture(gAssetManager.LoadAsset<Texture>("RC_ARW_HI.BMP"));
+		mExpandButton->SetUpTexture(gAssetManager->LoadAsset<Texture>("RC_ARW_R.BMP"));
+		mExpandButton->SetDownTexture(gAssetManager->LoadAsset<Texture>("RC_ARW_DWN.BMP"));
+		mExpandButton->SetHoverTexture(gAssetManager->LoadAsset<Texture>("RC_ARW_HI.BMP"));
 
 		mExpandButton->SetPressCallback([this](UIButton *button) {
 			OnExpandButtonPressed();
@@ -65,14 +65,14 @@ UIDropdown::UIDropdown(const std::string &name, Actor *parent) : Actor(name, Tra
 		// Anchor to fill size of parent, but put pivot to bottom-left.
 		// Then, decrease horizontal size by width of expand button. Because pivot is on left, all size decrease occurs on the right!
 		mCurrentChoiceLabel->GetRectTransform()->SetAnchor(AnchorPreset::CenterStretch);
-		mCurrentChoiceLabel->GetRectTransform()->SetPivot(Vector2::Zero);
-		mCurrentChoiceLabel->GetRectTransform()->SetSizeDelta(-mExpandButton->GetRectTransform()->GetRect().GetSize().x, 0.0f);
+		mCurrentChoiceLabel->GetRectTransform()->SetPivot(Math::Vector2d());
+		mCurrentChoiceLabel->GetRectTransform()->SetSizeDelta(-mExpandButton->GetRectTransform()->GetRect().GetSize().getX(), 0.0f);
 
 		// Show text centered in the space.
 		// Font choice is not specified in UI spec file, so figured it out via trial and error.
 		mCurrentChoiceLabel->SetHorizonalAlignment(HorizontalAlignment::Center);
 		mCurrentChoiceLabel->SetVerticalAlignment(VerticalAlignment::Center);
-		mCurrentChoiceLabel->SetFont(gAssetManager.LoadAsset<Font>("F_ARIAL_T8"));
+		mCurrentChoiceLabel->SetFont(gAssetManager->LoadAsset<Font>("F_ARIAL_T8"));
 		mCurrentChoiceLabel->SetText("");
 	}
 
@@ -81,7 +81,7 @@ UIDropdown::UIDropdown(const std::string &name, Actor *parent) : Actor(name, Tra
 		// This input blocker blocks the *entire screen* of everything behind the choice box.
 		// Order is important here - UI input is processed front to back, so this should come before the actual choices so they can be interacted with.
 		mChoiceBoxInputBlocker = UI::CreateWidgetActor<UIButton>("SceneBlocker", this);
-		mChoiceBoxInputBlocker->GetRectTransform()->SetSizeDelta(Vector2::Zero);
+		mChoiceBoxInputBlocker->GetRectTransform()->SetSizeDelta(Math::Vector2d());
 		mChoiceBoxInputBlocker->SetInputMode(UIWidgetInputMode::ReceivesAllInput);
 		mChoiceBoxInputBlocker->SetPressCallback([this](UIButton *button) {
 			mChoiceBoxInputBlocker->GetOwner()->SetActive(false);
@@ -103,9 +103,9 @@ UIDropdown::UIDropdown(const std::string &name, Actor *parent) : Actor(name, Tra
 			// Set texture.
 			Texture *texture = nullptr;
 			if (i < 2) {
-				texture = gAssetManager.LoadAsset<Texture>("RC_BOX_TOP.BMP");
+				texture = gAssetManager->LoadAsset<Texture>("RC_BOX_TOP.BMP");
 			} else {
-				texture = gAssetManager.LoadAsset<Texture>("RC_BOX_SIDE.BMP");
+				texture = gAssetManager->LoadAsset<Texture>("RC_BOX_SIDE.BMP");
 			}
 			image->SetRenderMode(UIImage::RenderMode::Tiled);
 			image->SetTexture(texture);
@@ -113,23 +113,23 @@ UIDropdown::UIDropdown(const std::string &name, Actor *parent) : Actor(name, Tra
 			// Each side needs different anchoring/sizing properties.
 			// Let's say 0 => bottom, 1 => top, 2 => left, 3 => right.
 			if (i == 0) {
-				image->GetRectTransform()->SetAnchorMin(Vector2(0.0f, 0.0f));
-				image->GetRectTransform()->SetAnchorMax(Vector2(1.0f, 0.0f));
+				image->GetRectTransform()->SetAnchorMin(Math::Vector2d(0.0f, 0.0f));
+				image->GetRectTransform()->SetAnchorMax(Math::Vector2d(1.0f, 0.0f));
 				image->GetRectTransform()->SetPivot(0.0f, 0.0f);
 				image->GetRectTransform()->SetSizeDelta(0.0f, texture->GetHeight());
 			} else if (i == 1) {
-				image->GetRectTransform()->SetAnchorMin(Vector2(0.0f, 1.0f));
-				image->GetRectTransform()->SetAnchorMax(Vector2(1.0f, 1.0f));
+				image->GetRectTransform()->SetAnchorMin(Math::Vector2d(0.0f, 1.0f));
+				image->GetRectTransform()->SetAnchorMax(Math::Vector2d(1.0f, 1.0f));
 				image->GetRectTransform()->SetPivot(0.0f, 1.0f);
 				image->GetRectTransform()->SetSizeDelta(0.0f, texture->GetHeight());
 			} else if (i == 2) {
-				image->GetRectTransform()->SetAnchorMin(Vector2::Zero);
-				image->GetRectTransform()->SetAnchorMax(Vector2(0.0f, 1.0f));
+				image->GetRectTransform()->SetAnchorMin(Math::Vector2d());
+				image->GetRectTransform()->SetAnchorMax(Math::Vector2d(0.0f, 1.0f));
 				image->GetRectTransform()->SetPivot(0.0f, 0.0f);
 				image->GetRectTransform()->SetSizeDelta(texture->GetWidth(), 0.0f);
 			} else {
-				image->GetRectTransform()->SetAnchorMin(Vector2(1.0f, 0.0f));
-				image->GetRectTransform()->SetAnchorMax(Vector2(1.0f, 1.0f));
+				image->GetRectTransform()->SetAnchorMin(Math::Vector2d(1.0f, 0.0f));
+				image->GetRectTransform()->SetAnchorMax(Math::Vector2d(1.0f, 1.0f));
 				image->GetRectTransform()->SetPivot(1.0f, 0.0f);
 				image->GetRectTransform()->SetSizeDelta(texture->GetWidth(), 0.0f);
 			}
@@ -137,25 +137,25 @@ UIDropdown::UIDropdown(const std::string &name, Actor *parent) : Actor(name, Tra
 
 		// Create scrollbar to show if there are too many options.
 		{
-			Texture *downArrowUp = gAssetManager.LoadAsset<Texture>("RC_ARW_R.BMP");
-			Texture *downArrowDown = gAssetManager.LoadAsset<Texture>("RC_ARW_DWN.BMP");
+			Texture *downArrowUp = gAssetManager->LoadAsset<Texture>("RC_ARW_R.BMP");
+			Texture *downArrowDown = gAssetManager->LoadAsset<Texture>("RC_ARW_DWN.BMP");
 
 			// GK3 doesn't ship with a great up arrow to use in this context.
 			// To HACK around this for now, we'll duplicate the dropdown arrow and flip it!
-			Texture *upArrowUp = gAssetManager.LoadAsset<Texture>("RC_ARW_R_FLIP.BMP");
+			Texture *upArrowUp = gAssetManager->LoadAsset<Texture>("RC_ARW_R_FLIP.BMP");
 			if (upArrowUp == nullptr) {
 				upArrowUp = downArrowUp->Duplicate();
 				upArrowUp->SetName("RC_ARW_R_FLIP.BMP");
 				upArrowUp->FlipVertically();
-				gAssetManager.TrackAsset<Texture>(upArrowUp);
+				gAssetManager->TrackAsset<Texture>(upArrowUp);
 			}
-			Texture *upArrowDown = gAssetManager.LoadAsset<Texture>("RC_ARW_DWN_FLIP.BMP");
+			Texture *upArrowDown = gAssetManager->LoadAsset<Texture>("RC_ARW_DWN_FLIP.BMP");
 			if (upArrowDown == nullptr) {
 				upArrowDown = downArrowDown->Duplicate();
 				upArrowDown->SetName("RC_ARW_DWN_FLIP.BMP");
 				upArrowDown->FlipVertically();
 				upArrowDown->FlipHorizontally();
-				gAssetManager.TrackAsset<Texture>(upArrowDown);
+				gAssetManager->TrackAsset<Texture>(upArrowDown);
 			}
 
 			// Create a scrollbar inside the choice box.
@@ -189,7 +189,7 @@ UIDropdown::UIDropdown(const std::string &name, Actor *parent) : Actor(name, Tra
 UIDropdown::UIDropdown(Actor *parent) : UIDropdown("Dropdown", parent) {
 }
 
-void UIDropdown::SetChoices(const std::vector<std::string> &choices) {
+void UIDropdown::SetChoices(const Common::Array<Common::String> &choices) {
 	// Save choices internally.
 	mChoices = choices;
 
@@ -200,7 +200,7 @@ void UIDropdown::SetChoices(const std::vector<std::string> &choices) {
 	RefreshChoicesUI();
 }
 
-void UIDropdown::SetCurrentChoice(const std::string &choice) {
+void UIDropdown::SetCurrentChoice(const Common::String &choice) {
 	// The current choice can be set separately from the list of choices.
 	// Sometimes the current choice is not one of the valid choice selections!
 	// Ex: if you set resolution to something in Prefs.ini that isn't usually supported.
@@ -209,14 +209,14 @@ void UIDropdown::SetCurrentChoice(const std::string &choice) {
 
 void UIDropdown::OnUpdate(float deltaTime) {
 	// Check for changing visible choices based on mouse scroll wheel.
-	if (mChoices.size() > mMaxVisibleChoices) {
+	if (static_cast<int>(mChoices.size()) > mMaxVisibleChoices) {
 		// See if mouse wheel has scrolled at all.
-		Vector2 mouseWheelScrollDelta = gInputManager.GetMouseWheelScrollDelta();
-		if (mouseWheelScrollDelta.y != 0) {
+		Math::Vector2d mouseWheelScrollDelta = gInputManager->GetMouseWheelScrollDelta();
+		if (mouseWheelScrollDelta.getY() != 0) {
 			// If so, increment or decrement choice offset up to min/max.
-			if (mouseWheelScrollDelta.y > 0) {
+			if (mouseWheelScrollDelta.getY() > 0) {
 				DecrementChoiceOffset();
-			} else if (mouseWheelScrollDelta.y < 0) {
+			} else if (mouseWheelScrollDelta.getY() < 0) {
 				IncrementChoiceOffset();
 			}
 		}
@@ -242,7 +242,7 @@ void UIDropdown::DecrementChoiceOffset() {
 }
 
 void UIDropdown::IncrementChoiceOffset() {
-	if (mChoicesOffset < mChoices.size() - mMaxVisibleChoices) {
+	if (mChoicesOffset < static_cast<int>(mChoices.size()) - mMaxVisibleChoices) {
 		++mChoicesOffset;
 		RefreshChoicesUI();
 		RefreshScrollbarPosition();
@@ -256,11 +256,11 @@ void UIDropdown::RefreshChoicesUI() {
 	}
 
 	// Determine whether we will show a scrollbar or not.
-	bool showingScrollbar = mMaxVisibleChoices > 0 && mChoices.size() > mMaxVisibleChoices;
+	bool showingScrollbar = mMaxVisibleChoices > 0 && static_cast<int>(mChoices.size()) > mMaxVisibleChoices;
 	mScrollbar->GetOwner()->SetActive(showingScrollbar);
 
 	// Generate dropdown choices.
-	for (int i = mChoicesOffset; i < mChoices.size(); ++i) {
+	for (int i = mChoicesOffset; i < static_cast<int>(mChoices.size()); ++i) {
 		// If max visible choices are limited, only spawn up to max items.
 		int choiceUIIndex = i - mChoicesOffset;
 		if (mMaxVisibleChoices > 0 && choiceUIIndex >= mMaxVisibleChoices) {
@@ -268,29 +268,29 @@ void UIDropdown::RefreshChoicesUI() {
 		}
 
 		// We may need to create a new choice UI.
-		if (choiceUIIndex >= mChoiceUIs.size()) {
+		if (choiceUIIndex >= static_cast<int>(mChoiceUIs.size())) {
 			// NOTE: Changing the button's texture currently updates the RectTransform's size. So do this before changing RT properties.
-			UIButton *button = UI::CreateWidgetActor<UIButton>("Choice" + std::to_string(i), mChoiceBoxRT);
+			UIButton *button = UI::CreateWidgetActor<UIButton>(Common::String::format("Choice%d", i), mChoiceBoxRT);
 			button->SetUpTexture(nullptr, Color32::Gray);
 			button->SetHoverTexture(nullptr, Color32(200, 200, 200, 255));
 			button->SetDownTexture(nullptr, Color32(200, 200, 200, 255));
-			button->SetPressCallback(std::bind(&UIDropdown::OnSelectionPressed, this, std::placeholders::_1));
+			button->SetPressCallback([this](UIButton *pressedButton) { OnSelectionPressed(pressedButton); });
 
 			// Expand to fill width, anchor to top of box, and set pivot to top-left.
 			button->GetRectTransform()->SetAnchor(AnchorPreset::TopLeft);
 
 			// If showing a scrollbar, make some room for it on the right side.
-			float width = mChoiceBoxRT->GetSize().x;
+			float width = mChoiceBoxRT->GetSize().getX();
 			if (showingScrollbar) {
-				width -= mScrollbar->GetRectTransform()->GetSize().x;
+				width -= mScrollbar->GetRectTransform()->GetSize().getX();
 			}
 
 			// Height of each button is the same as the height of the dropdown itself.
-			button->GetRectTransform()->SetSizeDelta(width, static_cast<RectTransform *>(GetTransform())->GetSize().y);
+			button->GetRectTransform()->SetSizeDelta(width, static_cast<RectTransform *>(GetTransform())->GetSize().getY());
 
 			// Create center-aligned label.
 			UILabel *label = button->GetOwner()->AddComponent<UILabel>();
-			label->SetFont(gAssetManager.LoadAsset<Font>("F_ARIAL_T8"));
+			label->SetFont(gAssetManager->LoadAsset<Font>("F_ARIAL_T8"));
 			label->SetHorizonalAlignment(HorizontalAlignment::Center);
 			label->SetVerticalAlignment(VerticalAlignment::Center);
 
@@ -314,13 +314,13 @@ void UIDropdown::OnExpandButtonPressed() {
 		ShowChoiceBox();
 
 		// Make sure the dropdown box appears below the current choice field.
-		mChoiceBoxRT->SetAnchoredPosition(0.0f, -static_cast<RectTransform *>(GetTransform())->GetSize().y);
+		mChoiceBoxRT->SetAnchoredPosition(0.0f, -static_cast<RectTransform *>(GetTransform())->GetSize().getY());
 
 		// Position each choice one after the other going down.
 		float yPos = 0.0f;
 		for (auto &choice : mChoiceUIs) {
 			choice.transform->SetAnchoredPosition(0.0f, yPos);
-			yPos -= choice.transform->GetSize().y;
+			yPos -= choice.transform->GetSize().getY();
 		}
 
 		// Update the containing box to the size of the choices (so the scrollbar is sized right).
@@ -332,7 +332,7 @@ void UIDropdown::OnExpandButtonPressed() {
 
 void UIDropdown::OnSelectionPressed(UIButton *button) {
 	// Figure out which selection was pressed.
-	for (int i = 0; i < mChoiceUIs.size(); ++i) {
+	for (int i = 0; i < static_cast<int>(mChoiceUIs.size()); ++i) {
 		if (mChoiceUIs[i].button == button) {
 			// Update current selection text.
 			mCurrentChoiceLabel->SetText(mChoiceUIs[i].label->GetText());

@@ -30,9 +30,9 @@
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 
-#include <functional>
-#include <string>
-#include <vector>
+#include "gk3/Engine/Util/Function.h"
+#include "common/str.h"
+#include "common/array.h"
 
 namespace GK3 {
 
@@ -44,15 +44,15 @@ class UIScrollbar;
 
 class UIDropdown : public Actor {
 public:
-	UIDropdown(const std::string &name, Actor *parent);
+	UIDropdown(const Common::String &name, Actor *parent);
 	UIDropdown(Actor *parent);
 
 	void SetMaxVisibleChoices(int max) { mMaxVisibleChoices = max; }
 
-	void SetChoices(const std::vector<std::string> &choices);
-	void SetCurrentChoice(const std::string &choice);
+	void SetChoices(const Common::Array<Common::String> &choices);
+	void SetCurrentChoice(const Common::String &choice);
 
-	void SetCallback(std::function<void(int)> callback) { mCallback = callback; }
+	void SetCallback(Function<void(int)> callback) { mCallback = callback; }
 
 protected:
 	void OnUpdate(float deltaTime) override;
@@ -77,17 +77,17 @@ private:
 		UILabel *label = nullptr;
 		UIButton *button = nullptr;
 	};
-	std::vector<ChoiceUI> mChoiceUIs;
+	Common::Array<ChoiceUI> mChoiceUIs;
 
 	// A scrollbar that displays when there are more options than can be seen at once in the dropdown.
 	UIScrollbar *mScrollbar = nullptr;
 
 	// All choices that can be selected.
-	std::vector<std::string> mChoices;
+	Common::Array<Common::String> mChoices;
 
 	// A callback for when the dropdown selection changes.
 	// Passes the index of the choice that was selected, and caller can decide what to do with that.
-	std::function<void(int)> mCallback;
+	Function<void(int)> mCallback;
 
 	// Max choices to show at one time. Additional choices are available by scrolling. 0 means no maximum...
 	int mMaxVisibleChoices = 0;

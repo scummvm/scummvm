@@ -30,12 +30,12 @@
 
 #include "gk3/Engine/UI/UIWidget.h"
 
-#include <string>
+#include "common/str.h"
 
 #include "gk3/Engine/Rendering/Color32.h"
 #include "gk3/Engine/Rendering/Material.h"
 #include "gk3/Engine/UI/TextLayout.h"
-#include "Vector2.h"
+#include "math/vector2d.h"
 
 namespace GK3 {
 
@@ -63,8 +63,8 @@ public:
 	void SetHorizontalOverflow(HorizontalOverflow ho) { mHorizontalOverflow = ho; }
 	void SetVerticalOverflow(VerticalOverflow vo) { mVerticalOverflow = vo; }
 
-	void SetText(const std::string &text);
-	const std::string &GetText() const { return mText; }
+	void SetText(const Common::String &text);
+	const Common::String &GetText() const { return mText; }
 
 	void SetMasked(bool masked) { mMask = masked; }
 
@@ -73,8 +73,8 @@ public:
 	float GetTextHeight();
 	void FitRectTransformToText();
 
-	Vector2 GetCharPos(int index) const;
-	Vector2 GetNextCharPos() const { return mTextLayout.GetNextCharPos(); }
+	Math::Vector2d GetCharPos(int index) const;
+	Math::Vector2d GetNextCharPos() const { return mTextLayout.GetNextCharPos(); }
 
 	void SetDirty() override { mNeedMeshRegen = true; }
 
@@ -100,7 +100,7 @@ private:
 	bool mMask = false;
 
 	// The text to be displayed by the label.
-	std::string mText;
+	Common::String mText;
 
 	// Helper for laying out text within the available space with desired alignment/overflow.
 	TextLayout mTextLayout;
@@ -114,7 +114,7 @@ private:
 	// Mesh used for rendering.
 	// This is generated from the desired text before rendering.
 	Mesh *mMesh = nullptr;
-	bool mNeedMeshRegen = false;
+	bool mNeedMeshRegen = true;
 };
 
 } // namespace GK3

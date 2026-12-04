@@ -25,6 +25,8 @@
 
 #include "gk3/Engine/UI/UICanvas.h"
 
+#include "gk3/Engine/Math/MathUtil.h"
+
 #include "gk3/Engine/ObjectModel/Actor.h"
 #include "gk3/Engine/Rendering/Graphics/GAPI.h"
 #include "gk3/GK3/GKPrefs.h"
@@ -36,22 +38,26 @@
 
 namespace GK3 {
 
-std::vector<UICanvas *> UICanvas::sCanvases;
+/*static*/ Common::Array<UICanvas *> &UICanvas::Canvases() {
+	static Common::Array<UICanvas *> canvases;
+	return canvases;
+}
+
 UIWidget *UICanvas::sMouseOverWidget = nullptr;
 
 /*static*/ void UICanvas::UpdateMouseInput() {
 	// Iterate canvases back-to-front. Since canvases at end of list are rendered last,
 	// they should be the first to receive input events.
-	for (int i = static_cast<int>(sCanvases.size() - 1); i >= 0; --i) {
+	for (int i = static_cast<int>(Canvases().size() - 1); i >= 0; --i) {
 		// Ignore canvases that aren't active & enabled.
-		UICanvas *canvas = sCanvases[i];
+		UICanvas *canvas = Canvases()[i];
 		if (!canvas->IsActiveAndEnabled()) {
 			continue;
 		}
 
 		// If this canvas is masked, the pointer must be within the canvas rect.
 		// If the pointer is not within the rect, then anything its over in this canvas isn't visible, so we should ignore it.
-		if (canvas->IsMasked() && !canvas->GetRectTransform()->GetWorldRect().Contains(gInputManager.GetMousePosition())) {
+		if (canvas->IsMasked() && !canvas->GetRectTransform()->GetWorldRect().Contains(gInputManager->GetMousePosition())) {
 			continue;
 		}
 
@@ -74,7 +80,7 @@ UIWidget *UICanvas::sMouseOverWidget = nullptr;
 			if (widget->GetInputMode() == UIWidgetInputMode::ReceivesAllInput) {
 				widgetReceivesInput = true;
 			} else if (widget->GetInputMode() == UIWidgetInputMode::ReceivesInputWithinRect) {
-				widgetReceivesInput = widget->GetRectTransform()->GetWorldRect().Contains(gInputManager.GetMousePosition());
+				widgetReceivesInput = widget->GetRectTransform()->GetWorldRect().Contains(gInputManager->GetMousePosition());
 			}
 
 			// If widget should receive the input, do some processing.
@@ -93,9 +99,9 @@ UIWidget *UICanvas::sMouseOverWidget = nullptr;
 
 				// If pointer goes down or up this frame, notify whatever widget the pointer is currently over.
 				if (sMouseOverWidget != nullptr) {
-					if (gInputManager.IsMouseButtonLeadingEdge(InputManager::MouseButton::Left)) {
+					if (gInputManager->IsMouseButtonLeadingEdge(InputManager::MouseButton::Left)) {
 						sMouseOverWidget->OnPointerDown();
-					} else if (gInputManager.IsMouseButtonTrailingEdge(InputManager::MouseButton::Left)) {
+					} else if (gInputManager->IsMouseButtonTrailingEdge(InputManager::MouseButton::Left)) {
 						sMouseOverWidget->OnPointerUp();
 					}
 				}
@@ -117,19 +123,13 @@ UIWidget *UICanvas::sMouseOverWidget = nullptr;
 /*static*/ void UICanvas::RenderCanvases() {
 // For debugging purposes, it can be handy to sort the canvases each frame, in case we change the draw order via in-editor tools.
 #if defined(DEBUG)
-	std::sort(sCanvases.begin(), sCanvases.end(), [](UICanvas *a, UICanvas *b) {
+	Common::sort(Canvases().begin(), Canvases().end(), [](UICanvas *a, UICanvas *b) {
 		return a->mDrawOrder < b->mDrawOrder;
 	});
 #endif
 
-	for (UICanvas *canvas : sCanvases) {
+	for (UICanvas *canvas : Canvases()) {
 		canvas->Render();
-	}
-}
-
-/*static*/ void UICanvas::NotifyWidgetDestruct(UIWidget *widget) {
-	if (sMouseOverWidget == widget) {
-		sMouseOverWidget = nullptr;
 	}
 }
 
@@ -147,7 +147,7 @@ UICanvas::UICanvas(Actor *owner) : Component(owner) {
 	RefreshScale();
 
 	// Add to list of canvases.
-	sCanvases.push_back(this);
+	Canvases().push_back(this);
 }
 
 UICanvas::UICanvas(Actor *owner, int order) : Component(owner),
@@ -162,22 +162,30 @@ UICanvas::UICanvas(Actor *owner, int order) : Component(owner),
 	RefreshScale();
 
 	// Attempt to find an ideal spot to slot in this canvas, based on desired draw order.
-	for (int i = 0; i < sCanvases.size(); ++i) {
-		if (mDrawOrder <= sCanvases[i]->mDrawOrder) {
-			sCanvases.insert(sCanvases.begin() + i, this);
+	for (int i = 0; i < static_cast<int>(Canvases().size()); ++i) {
+		if (mDrawOrder <= Canvases()[i]->mDrawOrder) {
+			Canvases().insert(Canvases().begin() + i, this);
 			return;
 		}
 	}
 
 	// If we get here, the draw order is higher than everything in the canvases list.
 	// So...just shove it on back!
-	sCanvases.push_back(this);
+	Canvases().push_back(this);
 }
 
 UICanvas::~UICanvas() {
-	auto it = std::find(sCanvases.begin(), sCanvases.end(), this);
-	if (it != sCanvases.end()) {
-		sCanvases.erase(it);
+	// Widgets that outlive their canvas must not try to remove themselves from it.
+	for (UIWidget *widget : mWidgets) {
+		widget->mCanvas = nullptr;
+		if (sMouseOverWidget == widget) {
+			sMouseOverWidget = nullptr;
+		}
+	}
+
+	auto it = Common::find(Canvases().begin(), Canvases().end(), this);
+	if (it != Canvases().end()) {
+		Canvases().erase(it);
 	}
 }
 
@@ -209,19 +217,15 @@ void UICanvas::AddWidget(UIWidget *widget) {
 
 void UICanvas::RemoveWidget(UIWidget *widget) {
 	// Find the widget and erase it from our widget list.
-	auto it = std::find(mWidgets.begin(), mWidgets.end(), widget);
+	auto it = Common::find(mWidgets.begin(), mWidgets.end(), widget);
 	if (it != mWidgets.end()) {
 		mWidgets.erase(it);
 	}
+	widget->mCanvas = nullptr;
 
-	// If the widget being removed is the mouse over widget, treat this as the pointer exiting the widget.
-	if (sMouseOverWidget != nullptr && sMouseOverWidget == widget) {
-		sMouseOverWidget->OnPointerExit();
+	// A widget that is gone can't have the pointer over it. The next mouse update finds out what is under the pointer now.
+	if (sMouseOverWidget == widget) {
 		sMouseOverWidget = nullptr;
-
-		// We also need to immediately UpdateInput so the sMouseOverWidget updates to whatever else might be under the mouse at this moment.
-		// If we don't do this, there's a chance a scene item can be clicked when a UI widget was supposed to block it.
-		UpdateMouseInput();
 	}
 }
 
@@ -260,16 +264,16 @@ void UICanvas::RefreshScale() {
 		float scaleFactor = GetScaleFactor();
 
 		// Only update transform properties of scale factor or window height has changed. This avoids dirtying transforms every frame.
-		if (!Math::AreEqual(mLastScaleFactor, scaleFactor) || mLastWindowHeight != windowHeight || mLastWindowWidth != windowWidth) {
+		if (!MathUtil::AreEqual(mLastScaleFactor, scaleFactor) || mLastWindowHeight != windowHeight || mLastWindowWidth != windowWidth) {
 			mLastScaleFactor = scaleFactor;
 			mLastWindowWidth = windowWidth;
 			mLastWindowHeight = windowHeight;
 
 			// Now here's the magic: we scale UP the rect transform by some factor...
-			mRectTransform->SetScale(Vector3(scaleFactor, scaleFactor, 1.0f));
+			mRectTransform->SetScale(Math::Vector3d(scaleFactor, scaleFactor, 1.0f));
 
 			// ...but at the same time, scale DOWN the width/height of this transform.
-			Vector2 sizeDelta = Window::GetSize() / scaleFactor;
+			Math::Vector2d sizeDelta = Window::GetSize() / scaleFactor;
 			mRectTransform->SetSizeDelta(sizeDelta);
 		}
 	}

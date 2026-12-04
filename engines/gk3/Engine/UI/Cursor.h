@@ -30,21 +30,20 @@
 
 #include "gk3/Engine/Assets/Asset.h"
 
-#include <vector>
+#include "common/array.h"
 
 #include "gk3/Engine/Rendering/Texture.h"
-#include "Vector2.h"
+#include "math/vector2d.h"
 
 namespace GK3 {
 
-struct SDL_Cursor;
 class Texture;
 
 class Cursor : public Asset {
 	TYPEINFO_SUB(Cursor, Asset);
 
 public:
-	Cursor(const std::string &name, AssetScope scope) : Asset(name, scope) {}
+	Cursor(const Common::String &name, AssetScope scope) : Asset(name, scope) {}
 	~Cursor() override;
 
 	void Load(AssetData &data);
@@ -66,7 +65,7 @@ private:
 	int mFrameCount = 1;
 
 	// The position on the cursor that is considered "the tip" of the cursor.
-	Vector2 mHotspot;
+	Math::Vector2d mHotspot;
 
 	// For animated cursors, the speed of the animation.
 	float mFramesPerSecond = 0.0f;
@@ -74,9 +73,19 @@ private:
 	//
 	// RUNTIME DATA
 	//
-	// The frames making up the cursor.
+	// The RGBA pixels of each frame making up the cursor (all frames have the same size).
 	// For animated cursors, there may be multiple entries.
-	std::vector<SDL_Cursor *> mCursorFrames;
+	// The frames are drawn by ScummVM's cursor manager, so they are scaled to the UI scale factor up front.
+	Common::Array<Common::Array<uint8_t>> mCursorFrames;
+
+	// Size in pixels of a single (scaled) frame, and the (scaled) hotspot within it.
+	int mFrameWidth = 0;
+	int mFrameHeight = 0;
+	int mFrameHotspotX = 0;
+	int mFrameHotspotY = 0;
+
+	// The frame most recently handed to ScummVM's cursor manager (-1 if none).
+	int mShownFrame = -1;
 
 	// The scale factor the cursor frames were created at.
 	// If the scale factor changes, the cursor frames must be regenerated.
@@ -90,6 +99,7 @@ private:
 	float mFrameIndex = 0.0f;
 
 	bool RecreateCursorFramesIfNeeded();
+	void SetCursorFrame(size_t frameIndex);
 	void CreateCursorFrames(float scaleFactor);
 	void FreeCursorFrames();
 };

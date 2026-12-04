@@ -47,7 +47,7 @@ TYPEINFO_INIT(UIImage, UIWidget, 20) {
 
 UIImage::UIImage(Actor *owner) : UIWidget(owner) {
 	// Use white texture by default.
-	SetTexture(&Texture::White);
+	SetTexture(Texture::GetWhite());
 }
 
 void UIImage::Render() {
@@ -65,13 +65,13 @@ void UIImage::Render() {
 		// If none is specified, use plain ol' white.
 		Texture *texture = mMaterial.GetDiffuseTexture();
 		if (texture == nullptr) {
-			texture = &Texture::White;
+			texture = Texture::GetWhite();
 		}
 
 		// Determine how many repeats are needed.
-		Vector2 size = GetRectTransform()->GetSize();
-		float repeatX = size.x / texture->GetWidth();
-		float repeatY = size.y / texture->GetHeight();
+		Math::Vector2d size = GetRectTransform()->GetSize();
+		float repeatX = size.getX() / texture->GetWidth();
+		float repeatY = size.getY() / texture->GetHeight();
 
 		// Adjust UVs for repeating textures.
 		float repeat_uvs[] = {
@@ -105,7 +105,7 @@ void UIImage::SetTexture(Texture *texture, bool resizeImage) {
 	if (texture != nullptr) {
 		mMaterial.SetDiffuseTexture(texture);
 	} else {
-		mMaterial.SetDiffuseTexture(&Texture::White);
+		mMaterial.SetDiffuseTexture(Texture::GetWhite());
 	}
 
 	// If desired, resize widget rect to match texture.
@@ -125,7 +125,7 @@ void UIImage::ResizeToTexture() {
 	GetRectTransform()->SetSizeDelta(texture->GetWidth(), texture->GetHeight());
 }
 
-void UIImage::ResizeToFitPreserveAspect(const Vector2 &area) {
+void UIImage::ResizeToFitPreserveAspect(const Math::Vector2d &area) {
 	// Need a texture to do this!
 	Texture *texture = mMaterial.GetDiffuseTexture();
 	if (texture == nullptr) {
@@ -137,13 +137,13 @@ void UIImage::ResizeToFitPreserveAspect(const Vector2 &area) {
 	float height = texture->GetHeight();
 
 	// Figure out new width/height for the texture if it filled the available area's width.
-	float widthRatio = area.x / width;
+	float widthRatio = area.getX() / width;
 	float newWidth = width * widthRatio;
 	float newHeight = height * widthRatio;
 
 	// However, if filling the width results in going offscreen vertically, we need to resize with that in mind instead!
-	if (newHeight > area.y) {
-		float heightRatio = area.y / newHeight;
+	if (newHeight > area.getY()) {
+		float heightRatio = area.getY() / newHeight;
 		newWidth *= heightRatio;
 		newHeight *= heightRatio;
 	}

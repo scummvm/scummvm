@@ -26,17 +26,18 @@
 #include "gk3/Engine/UI/Shapes/UIPoints.h"
 
 #include "gk3/Engine/ObjectModel/Actor.h"
+#include "gk3/Engine/Math/MathUtil.h"
 #include "gk3/Engine/Rendering/Mesh.h"
 #include "gk3/Engine/Rendering/ShaderCache.h"
 
 namespace GK3 {
 
-TYPEINFO_INIT(UIPoints, UIShapes<Vector2>, 24) {
+TYPEINFO_INIT(UIPoints, UIShapes<Math::Vector2d>, 24) {
 }
 
-UIPoints::UIPoints(Actor *owner) : UIShapes<Vector2>(owner) {
+UIPoints::UIPoints(Actor *owner) : UIShapes<Math::Vector2d>(owner) {
 	mMaterial.SetShader(ShaderCache::GetShader("PointsAsCircles"));
-	mMaterial.SetDiffuseTexture(&Texture::White);
+	mMaterial.SetDiffuseTexture(Texture::GetWhite());
 
 	// Points don't need this, since they use the shader parameter for resizing.
 	mRegenMeshOnUIScaleChange = false;
@@ -50,15 +51,15 @@ void UIPoints::Render() {
 	mMaterial.SetFloat("gPointSize", kDefaultPointSize * GetUIScale());
 
 	// Render per usual.
-	UIShapes<Vector2>::Render();
+	UIShapes<Math::Vector2d>::Render();
 }
 
-void UIPoints::GenerateMesh(const std::vector<Vector2> &shapes, Mesh *mesh) {
+void UIPoints::GenerateMesh(const Common::Array<Math::Vector2d> &shapes, Mesh *mesh) {
 	// Populate vertex positions array.
 	float *positions = new float[shapes.size() * 3];
-	for (int i = 0; i < shapes.size(); ++i) {
-		positions[i * 3] = shapes[i].x;
-		positions[i * 3 + 1] = shapes[i].y;
+	for (int i = 0; i < static_cast<int>(shapes.size()); ++i) {
+		positions[i * 3] = shapes[i].getX();
+		positions[i * 3 + 1] = shapes[i].getY();
 		positions[i * 3 + 2] = 0.0f;
 	}
 

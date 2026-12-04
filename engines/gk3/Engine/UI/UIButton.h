@@ -30,7 +30,7 @@
 
 #include "gk3/Engine/UI/UIWidget.h"
 
-#include <functional>
+#include "gk3/Engine/Util/Function.h"
 
 #include "gk3/Engine/Rendering/Color32.h"
 #include "gk3/Engine/Rendering/Material.h"
@@ -45,6 +45,7 @@ class UIButton : public UIWidget {
 
 public:
 	UIButton(Actor *actor);
+	~UIButton() override;
 
 	void Render() override;
 
@@ -53,7 +54,7 @@ public:
 	void SetHoverTexture(Texture *texture, const Color32 &color = Color32::White);
 	void SetDisabledTexture(Texture *texture, const Color32 &color = Color32::White);
 
-	void SetPressCallback(const std::function<void(UIButton *)> &callback) { mPressCallback = callback; }
+	void SetPressCallback(const Function<void(UIButton *)> &callback) { mPressCallback = callback; }
 
 	void SetHoverSound(Audio *sound) { mHoverSound = sound; }
 	bool IsHovered() const { return mPointerOver; }
@@ -74,7 +75,7 @@ public:
 	void SetResizeBasedOnTexture(bool resize) { mResizeBasedOnTexture = resize; }
 	void SetHighlightCursorOnHover(bool highlight) { mForceCursorHighlightOnHover = highlight; }
 
-	void SetTooltipText(const std::string &tooltipText) { mTooltipText = tooltipText; }
+	void SetTooltipText(const Common::String &tooltipText) { mTooltipText = tooltipText; }
 
 protected:
 	void OnUpdate(float deltaTime) override;
@@ -106,7 +107,7 @@ private:
 	Material mMaterial;
 
 	// Callback to execute when the button is pressed.
-	std::function<void(UIButton *)> mPressCallback;
+	Function<void(UIButton *)> mPressCallback;
 
 	// Tracks pointer enter/exit and up/down for visual state and press checks.
 	bool mPointerOver = false;
@@ -119,7 +120,7 @@ private:
 	bool mForceCursorHighlightOnHover = false;
 
 	// An optional tooltip that is shown when this button is hovered.
-	std::string mTooltipText;
+	Common::String mTooltipText;
 
 	// If non-zero, the button should appear to be pressed to graphically show a programmatic press occurred.
 	float mProgrammaticPressTimer = 0.0f;

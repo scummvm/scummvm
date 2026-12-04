@@ -50,7 +50,14 @@ UIButton::UIButton(Actor *owner) : UIWidget(owner) {
 
 	// Tell material to use white texture by default.
 	// As a result, if a texture is never set (color-only button), it'll still work.
-	mMaterial.SetDiffuseTexture(&Texture::White);
+	mMaterial.SetDiffuseTexture(Texture::GetWhite());
+}
+
+UIButton::~UIButton() {
+	// Don't leave a dangling "down button" behind (e.g. if the engine quits while a button is held).
+	if (sDownButton == this) {
+		sDownButton = nullptr;
+	}
 }
 
 void UIButton::Render() {
@@ -107,14 +114,14 @@ void UIButton::OnPointerEnter() {
 		const Color32 *color = mMaterial.GetColor("uColor");
 		if (mForceCursorHighlightOnHover ||
 			(mMaterial.GetDiffuseTexture() != nullptr && color != nullptr && color->a > 0)) {
-			gCursorManager.UseHighlightCursor();
+			gCursorManager->UseHighlightCursor();
 		} else {
-			gCursorManager.UseDefaultCursor();
+			gCursorManager->UseDefaultCursor();
 		}
 
 		// Play hover sound, if set.
 		if (mHoverSound != nullptr) {
-			gAudioManager.PlaySFX(mHoverSound);
+			gAudioManager->PlaySFX(mHoverSound);
 		}
 
 		// Show tooltip, if any.
@@ -123,7 +130,7 @@ void UIButton::OnPointerEnter() {
 }
 
 void UIButton::OnPointerExit() {
-	gCursorManager.UseDefaultCursor();
+	gCursorManager->UseDefaultCursor();
 	mPointerOver = false;
 
 	// Hide tooltip.
@@ -193,7 +200,7 @@ Texture *UIButton::GetDefaultTexture() {
 void UIButton::UpdateMaterial() {
 	// If marked as pointer down, but pointer was released, clear that flag.
 	// This can happen if mouse is pressed down on this widget, but released outside of the widget.
-	if (mPointerDown && !gInputManager.IsMouseButtonPressed(InputManager::MouseButton::Left)) {
+	if (mPointerDown && !gInputManager->IsMouseButtonPressed(InputManager::MouseButton::Left)) {
 		mPointerDown = false;
 
 		// Since pointer is up, there's no way there can be any down button right now.

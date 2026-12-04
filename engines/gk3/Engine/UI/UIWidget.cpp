@@ -39,18 +39,19 @@ UIWidget::UIWidget(Actor *owner) : Component(owner) {
 	assert(mRectTransform != nullptr);
 
 	// Notify nearest canvas (if any) in transform hierarchy that widget was just added.
-	UICanvas *canvas = GetOwner()->GetComponentInParents<UICanvas>();
-	if (canvas != nullptr) {
-		canvas->AddWidget(this);
+	mCanvas = GetOwner()->GetComponentInParents<UICanvas>();
+	if (mCanvas != nullptr) {
+		mCanvas->AddWidget(this);
 	}
 }
 
 UIWidget::~UIWidget() {
-	// This is definitely a HACK - probably can be improved by refactoring how Widgets/Canvases interact.
-	UICanvas::NotifyWidgetDestruct(this);
+	if (mCanvas != nullptr) {
+		mCanvas->RemoveWidget(this);
+	}
 }
 
-Matrix4 UIWidget::GetWorldTransformWithSizeForRendering() {
+Math::Matrix4 UIWidget::GetWorldTransformWithSizeForRendering() {
 	// In addition to normal local to world matrix, first offset by local rect offset to get rect in right spot.
 	// And afterwards, apply size to deal with rect that isn't perfect square.
 	return mRectTransform->GetLocalToWorldMatrix() * mRectTransform->GetRectToLocalMatrix();

@@ -25,9 +25,11 @@
 
 #include "gk3/Engine/UI/UISlider.h"
 
+#include "gk3/Engine/Math/MathUtil.h"
+
 #include "gk3/Engine/ObjectModel/Actor.h"
 #include "gk3/Engine/UI/UIDrag.h"
-#include "Vector2.h"
+#include "math/vector2d.h"
 
 namespace GK3 {
 
@@ -48,19 +50,19 @@ void UISlider::SetOrientation(SliderOrientation orientation) {
 		switch (orientation) {
 		case SliderOrientation::LeftRight:
 			mHandle->GetRectTransform()->SetAnchor(AnchorPreset::Left);
-			mHandle->SetAllowedDragDirection(Vector2::UnitX);
+			mHandle->SetAllowedDragDirection(MathUtil::Vector2UnitX());
 			break;
 		case SliderOrientation::RightLeft:
 			mHandle->GetRectTransform()->SetAnchor(AnchorPreset::Right);
-			mHandle->SetAllowedDragDirection(Vector2::UnitX);
+			mHandle->SetAllowedDragDirection(MathUtil::Vector2UnitX());
 			break;
 		case SliderOrientation::BottomUp:
 			mHandle->GetRectTransform()->SetAnchor(AnchorPreset::Bottom);
-			mHandle->SetAllowedDragDirection(Vector2::UnitY);
+			mHandle->SetAllowedDragDirection(MathUtil::Vector2UnitY());
 			break;
 		case SliderOrientation::TopDown:
 			mHandle->GetRectTransform()->SetAnchor(AnchorPreset::Top);
-			mHandle->SetAllowedDragDirection(Vector2::UnitY);
+			mHandle->SetAllowedDragDirection(MathUtil::Vector2UnitY());
 		}
 	}
 
@@ -90,17 +92,17 @@ void UISlider::SetValue(float value) {
 	float oldValue = mValue;
 
 	// Value must be 0 to 1.
-	mValue = Math::Clamp(value, 0.0f, 1.0f);
+	mValue = CLIP(value, 0.0f, 1.0f);
 
 	// Issue callback if value changed.
-	if (!Math::AreEqual(mValue, oldValue) && mValueChangeCallback != nullptr) {
+	if (!MathUtil::AreEqual(mValue, oldValue) && mValueChangeCallback != nullptr) {
 		mValueChangeCallback(mValue);
 	}
 }
 
 void UISlider::SetValueSilently(float value) {
 	// Value must be 0 to 1.
-	mValue = Math::Clamp(value, 0.0f, 1.0f);
+	mValue = CLIP(value, 0.0f, 1.0f);
 }
 
 bool UISlider::IsDragging() const {
@@ -127,28 +129,28 @@ void UISlider::SetHandleFromValue() {
 		if (mOrientation == SliderOrientation::LeftRight || mOrientation == SliderOrientation::RightLeft) {
 			// Determine width of movement area for slider.
 			// This'll be width of slider, MINUS width of handle.
-			float width = GetRectTransform()->GetSize().x;
-			float handleWidth = mHandle->GetRectTransform()->GetSize().x;
+			float width = GetRectTransform()->GetSize().getX();
+			float handleWidth = mHandle->GetRectTransform()->GetSize().getX();
 			float actualWidth = width - handleWidth;
 
 			// Calculate new handle pos.
-			Vector2 handlePos = mHandle->GetRectTransform()->GetAnchoredPosition();
-			handlePos.x = mValue * actualWidth;
+			Math::Vector2d handlePos = mHandle->GetRectTransform()->GetAnchoredPosition();
+			handlePos.setX(mValue * actualWidth);
 			if (mOrientation == SliderOrientation::RightLeft) {
-				handlePos.x *= -1;
+				handlePos.setX(handlePos.getX() * -1);
 			}
 			mHandle->GetRectTransform()->SetAnchoredPosition(handlePos);
 		} else {
 			// Similar to above, but we use height and y-pos.
-			float height = GetRectTransform()->GetSize().y;
-			float handleHeight = mHandle->GetRectTransform()->GetSize().y;
+			float height = GetRectTransform()->GetSize().getY();
+			float handleHeight = mHandle->GetRectTransform()->GetSize().getY();
 			float actualHeight = height - handleHeight;
 
 			// Calculate new handle pos.
-			Vector2 handlePos = mHandle->GetRectTransform()->GetAnchoredPosition();
-			handlePos.y = mValue * actualHeight;
+			Math::Vector2d handlePos = mHandle->GetRectTransform()->GetAnchoredPosition();
+			handlePos.setY(mValue * actualHeight);
 			if (mOrientation == SliderOrientation::TopDown) {
-				handlePos.y *= -1;
+				handlePos.setY(handlePos.getY() * -1);
 			}
 			mHandle->GetRectTransform()->SetAnchoredPosition(handlePos);
 		}
@@ -159,22 +161,22 @@ void UISlider::SetValueFromHandle() {
 	if (mHandle != nullptr) {
 		if (mOrientation == SliderOrientation::LeftRight || mOrientation == SliderOrientation::RightLeft) {
 			// As above, actual move area is slider width MINUS handle width.
-			float width = GetRectTransform()->GetSize().x;
-			float handleWidth = mHandle->GetRectTransform()->GetSize().x;
+			float width = GetRectTransform()->GetSize().getX();
+			float handleWidth = mHandle->GetRectTransform()->GetSize().getX();
 			float actualWidth = width - handleWidth;
 
 			// The handle pos is from the middle-left side of the handle, since we set the pivot to (0.0, 0.5).
 			// Therefore, the "max" position of the handle is (width - handleWidth). We need to take this into account for the final equation.
-			float handlePos = Math::Abs(mHandle->GetRectTransform()->GetAnchoredPosition().x);
-			SetValue(handlePos / actualWidth);
+			float handlePos = ABS(mHandle->GetRectTransform()->GetAnchoredPosition().getX());
+			SetValue(actualWidth > 0.0f ? handlePos / actualWidth : 0.0f);
 		} else {
 			// Same but with height and y-pos.
-			float height = GetRectTransform()->GetSize().y;
-			float handleHeight = mHandle->GetRectTransform()->GetSize().y;
+			float height = GetRectTransform()->GetSize().getY();
+			float handleHeight = mHandle->GetRectTransform()->GetSize().getY();
 			float actualHeight = height - handleHeight;
 
-			float handlePos = Math::Abs(mHandle->GetRectTransform()->GetAnchoredPosition().y);
-			SetValue(handlePos / actualHeight);
+			float handlePos = ABS(mHandle->GetRectTransform()->GetAnchoredPosition().getY());
+			SetValue(actualHeight > 0.0f ? handlePos / actualHeight : 0.0f);
 		}
 	}
 }

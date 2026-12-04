@@ -30,13 +30,11 @@
 
 #include "gk3/Engine/UI/UIWidget.h"
 
-#include <vector>
+#include "common/array.h"
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 #include "gk3/Engine/Rendering/Material.h"
 #include "gk3/Engine/Rendering/Mesh.h"
-
-#define NEW_SHAPE_RENDERING
 
 namespace GK3 {
 
@@ -50,7 +48,7 @@ public:
 	UIShapes(Actor *owner) : UIWidget(owner) {
 		// Defaulting to a white texture avoids undefined behavior.
 		// If no texture is set in a material, the previously set texture is used, which can cause visual weirdness!
-		mMaterial.SetDiffuseTexture(&Texture::White);
+		mMaterial.SetDiffuseTexture(Texture::GetWhite());
 	}
 
 	~UIShapes() {
@@ -110,7 +108,7 @@ public:
 	}
 
 	void Remove(const T &shape) {
-		for (int i = 0; i < mShapes.size(); ++i) {
+		for (size_t i = 0; i < mShapes.size(); ++i) {
 			if (mShapes[i] == shape) {
 				Remove(i);
 				return;
@@ -140,13 +138,13 @@ protected:
 	// If true, mesh will be regenerated if UI scale changes.
 	bool mRegenMeshOnUIScaleChange = true;
 
-	virtual void GenerateMesh(const std::vector<T> &shapes, Mesh *mesh) {}
+	virtual void GenerateMesh(const Common::Array<T> &shapes, Mesh *mesh) {}
 
-	float GetUIScale() const { return GetOwner()->GetTransform()->GetWorldScale().x; }
+	float GetUIScale() const { return GetOwner()->GetTransform()->GetWorldScale().x(); }
 
 private:
 	// The shapes to be rendered.
-	std::vector<T> mShapes;
+	Common::Array<T> mShapes;
 
 	// Generated mesh containing the shapes to be rendered.
 	Mesh *mMesh = nullptr;

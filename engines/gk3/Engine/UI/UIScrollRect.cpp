@@ -25,6 +25,8 @@
 
 #include "gk3/Engine/UI/UIScrollRect.h"
 
+#include "gk3/Engine/Math/MathUtil.h"
+
 #include "gk3/Engine/Assets/AssetManager.h"
 #include "gk3/Engine/Rendering/Texture.h"
 #include "gk3/Engine/UI/UIButton.h"
@@ -48,8 +50,8 @@ UIScrollRect::UIScrollRect(Actor *parent) : Actor("ScrollRect", TransformType::R
 
 	// Some size calculations depend on the width/height of the up/down button textures (the ones that appear on the ends of the scrollbar).
 	// So, get those textures now.
-	Texture *upTexture = gAssetManager.LoadAsset<Texture>("S_SLIDER_UPARROW.BMP");
-	Texture *downTexture = gAssetManager.LoadAsset<Texture>("S_SLIDER_DWNARROW.BMP");
+	Texture *upTexture = gAssetManager->LoadAsset<Texture>("S_SLIDER_UPARROW.BMP");
+	Texture *downTexture = gAssetManager->LoadAsset<Texture>("S_SLIDER_DWNARROW.BMP");
 
 	// Add a child actor that contains all scrollbar widgets.
 	// This is useful so that we can easily exclude the scrollbar widgets from content size calculations.
@@ -65,7 +67,7 @@ UIScrollRect::UIScrollRect(Actor *parent) : Actor("ScrollRect", TransformType::R
 	// Create backing behind scroll area.
 	// Size it such that it takes up all the scrollbar area except space at top/bottom for the two buttons.
 	UIImage *backing = UI::CreateWidgetActor<UIImage>("Backing", mScrollbarActor);
-	backing->SetTexture(&Texture::Black);
+	backing->SetTexture(Texture::GetBlack());
 	backing->GetRectTransform()->SetAnchor(AnchorPreset::CenterStretch);
 	backing->GetRectTransform()->SetSizeDelta(0.0f, -scrollbarEndMargin);
 	mHandleBacking = backing->GetRectTransform();
@@ -121,7 +123,7 @@ void UIScrollRect::SetScrollbarWidth(float width) {
 	// HACK: Not entirely sure why - maybe due to floating point imprecision or anchor calculations or not being pixel perfect -
 	// HACK: but an odd width can cause some odd jittery behavior when the UIDrag tries to keep itself within the scroll area.
 	// HACK: Adding one in that case seems to help.
-	if (!Math::IsZero(Math::Mod(width, 2))) {
+	if (!MathUtil::IsZero(fmodf(width, 2))) {
 		width += 1.0f;
 	}
 
@@ -131,13 +133,13 @@ void UIScrollRect::SetScrollbarWidth(float width) {
 }
 
 float UIScrollRect::GetScrollbarWidth() const {
-	return mScrollbarActor->GetComponent<RectTransform>()->GetSizeDelta().x;
+	return mScrollbarActor->GetComponent<RectTransform>()->GetSizeDelta().getX();
 }
 
 void UIScrollRect::SetNormalizedScrollValue(float normalizedScrollValue) {
 	// Slider only calls the "value changed" callback if the value actually changes.
 	// If slider is set to its existing value, we should still fire the value change callback, to ensure scroll rect contents are updated.
-	if (!Math::AreEqual(mSlider->GetValue(), normalizedScrollValue)) {
+	if (!MathUtil::AreEqual(mSlider->GetValue(), normalizedScrollValue)) {
 		mSlider->SetValue(normalizedScrollValue);
 	} else {
 		OnSliderValueChanged(normalizedScrollValue);
@@ -187,10 +189,10 @@ float UIScrollRect::CalculateContentHeight() const {
 	// Get the scroll area world rect and add any offset we currently have.
 	// The effect is that the top-left corner corresponds to (0, 0) within our local space, even if we have scrolled.
 	Rect worldRect = GetComponent<RectTransform>()->GetWorldRect();
-	worldRect.y += mOffset.y * GetRectTransform()->GetWorldScale().x; // since offset is in local space, multiply by world scale to put in world space
+	worldRect.y += mOffset.getY() * GetRectTransform()->GetWorldScale().x(); // since offset is in local space, multiply by world scale to put in world space
 
 	// The top left corner represents the START of the content.
-	float topLeftCorner = worldRect.GetMax().y;
+	float topLeftCorner = worldRect.GetMax().getY();
 
 	// Next, iterate children and find the LOWEST down rect's bottom left corner.
 	// The bottom left corner represents the END of the content.
@@ -208,8 +210,8 @@ float UIScrollRect::CalculateContentHeight() const {
 
 		RectTransform *rt = static_cast<RectTransform *>(child);
 		Rect childWorldRect = rt->GetWorldRect(true);
-		if (childWorldRect.GetMin().y < bottomLeftCorner) {
-			bottomLeftCorner = childWorldRect.GetMin().y;
+		if (childWorldRect.GetMin().getY() < bottomLeftCorner) {
+			bottomLeftCorner = childWorldRect.GetMin().getY();
 #if defined(DEBUG_VISUALIZE_CONTENT_CALCS)
 			bottomWorldRect = childWorldRect;
 #endif
@@ -226,7 +228,7 @@ float UIScrollRect::CalculateContentHeight() const {
 #endif
 
 	// The height is then the diff of those two.
-	return Math::Abs(topLeftCorner - bottomLeftCorner);
+	return ABS(topLeftCorner - bottomLeftCorner);
 }
 
 void UIScrollRect::OnUpButtonPressed() {
@@ -236,7 +238,7 @@ void UIScrollRect::OnUpButtonPressed() {
 
 		// Reduce the offset by some amount.
 		// The scroll area height is in world space. We need to multiply the y offset by world scale to also get it in world space.
-		float desiredYOffset = (mOffset.y - mButtonScrollIncrement) * GetRectTransform()->GetWorldScale().x;
+		float desiredYOffset = (mOffset.getY() - mButtonScrollIncrement) * GetRectTransform()->GetWorldScale().x();
 		float scrollAreaHeight = CalculateContentHeight() - GetScrollRectHeight();
 
 		// Slider value is offset divided by height.
@@ -247,7 +249,7 @@ void UIScrollRect::OnUpButtonPressed() {
 void UIScrollRect::OnDownButtonPressed() {
 	if (!mScrollDisabled) {
 		// Same as up button, but going in opposite direction.
-		float desiredYOffset = (mOffset.y + mButtonScrollIncrement) * GetRectTransform()->GetWorldScale().x;
+		float desiredYOffset = (mOffset.getY() + mButtonScrollIncrement) * GetRectTransform()->GetWorldScale().x();
 		float scrollAreaHeight = CalculateContentHeight() - GetScrollRectHeight();
 		mSlider->SetValue(desiredYOffset / scrollAreaHeight);
 	}
@@ -261,7 +263,6 @@ void UIScrollRect::OnSliderValueChanged(float value) {
 	// If you do this between the for-loops, you get incorrect results.
 	float contentHeight = CalculateContentHeight();
 	float scrollRectHeight = GetScrollRectHeight();
-	// printf("Content height: %f; scroll area height: %f\n", contentHeight, scrollRectHeight); // 1078, 762
 
 	// One annoying problem: we want the user of this class to just be able to add children to it and have them scroll.
 	// That means there's no parent container we can scroll up and down here - we need to scroll the children individually.
@@ -274,19 +275,19 @@ void UIScrollRect::OnSliderValueChanged(float value) {
 		}
 
 		RectTransform *rt = static_cast<RectTransform *>(child);
-		Vector2 anchoredPosition = rt->GetAnchoredPosition();
+		Math::Vector2d anchoredPosition = rt->GetAnchoredPosition();
 		anchoredPosition -= mOffset;
 		rt->SetAnchoredPosition(anchoredPosition);
 	}
 
 	// But also, if the content is smaller than the scroll rect, no scrolling is needed - just set offset to zero.
 	if (contentHeight <= scrollRectHeight) {
-		mOffset.y = 0.0f;
+		mOffset.setY(0.0f);
 	} else // content is bigger than scroll area
 	{
 		// Then we calculate a new offset based on the slider value.
 		// The height diff is in world space, but we want the offset in local space. Divide by world scale to get that.
-		mOffset.y = value * (contentHeight - scrollRectHeight) / GetRectTransform()->GetWorldScale().x;
+		mOffset.setY(value * (contentHeight - scrollRectHeight) / GetRectTransform()->GetWorldScale().x());
 
 		// And then we APPLY the NEW offset to all the child items.
 		for (Transform *child : GetTransform()->GetChildren()) {
@@ -295,7 +296,7 @@ void UIScrollRect::OnSliderValueChanged(float value) {
 			}
 
 			RectTransform *rt = static_cast<RectTransform *>(child);
-			Vector2 anchoredPosition = rt->GetAnchoredPosition();
+			Math::Vector2d anchoredPosition = rt->GetAnchoredPosition();
 			anchoredPosition += mOffset;
 			rt->SetAnchoredPosition(anchoredPosition);
 		}

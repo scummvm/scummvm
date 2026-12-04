@@ -30,14 +30,13 @@
 
 #include "gk3/Engine/UI/Shapes/UIShapes.h"
 
-#include <vector>
-
-#include "Vector2.h"
+#include "common/array.h"
+#include "math/vector2d.h"
 
 namespace GK3 {
 
-class UIPoints : public UIShapes<Vector2> {
-	TYPEINFO_SUB(UIPoints, UIShapes<Vector2>);
+class UIPoints : public UIShapes<Math::Vector2d> {
+	TYPEINFO_SUB(UIPoints, UIShapes<Math::Vector2d>);
 
 public:
 	UIPoints(Actor *owner);
@@ -45,7 +44,7 @@ public:
 	void Render() override;
 
 protected:
-	void GenerateMesh(const std::vector<Vector2> &shapes, Mesh *mesh) override;
+	void GenerateMesh(const Common::Array<Math::Vector2d> &shapes, Mesh *mesh) override;
 
 private:
 };

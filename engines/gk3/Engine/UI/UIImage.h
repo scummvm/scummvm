@@ -31,6 +31,7 @@
 #include "gk3/Engine/UI/UIWidget.h"
 
 #include "gk3/Engine/Rendering/Material.h"
+#include "math/vector2d.h"
 
 namespace GK3 {
 
@@ -58,7 +59,7 @@ public:
 	void SetRenderMode(RenderMode mode) { mRenderMode = mode; }
 
 	void ResizeToTexture();
-	void ResizeToFitPreserveAspect(const Vector2 &area);
+	void ResizeToFitPreserveAspect(const Math::Vector2d &area);
 
 private:
 	Material mMaterial;

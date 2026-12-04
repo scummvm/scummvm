@@ -30,8 +30,7 @@
 #define GK3_ENGINE_UI_TOOLTIP_H
 
 #include "gk3/Engine/ObjectModel/Actor.h"
-
-#include "Vector4.h"
+#include "math/vector4d.h"
 
 namespace GK3 {
 
@@ -44,9 +43,12 @@ class Tooltip : public Actor {
 public:
 	static Tooltip *Get();
 
+	// Forgets the tooltip instance (call after all actors have been deleted).
+	static void ResetState();
+
 	Tooltip();
 
-	void Show(const std::string &text, UIWidget *hoverWidget = nullptr, bool debug = false);
+	void Show(const Common::String &text, UIWidget *hoverWidget = nullptr, bool debug = false);
 	void Hide();
 
 protected:
@@ -69,7 +71,7 @@ private:
 	float mQuickShowDelay = 0.2f;
 
 	// The amount of padding to put around the text within the tooltip frame/border.
-	Vector4 mTextPadding; // left, top, right, bottom
+	Math::Vector4d mTextPadding; // left, top, right, bottom
 
 	// When "Show" is called, there is possibly a delay before we *actually* show.
 	float mShowDelayTimer = 0.0f;
