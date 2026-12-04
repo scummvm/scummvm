@@ -401,7 +401,7 @@ void Sc09Controller::startEating(AniObject *ball) {
 		if (_gulper) {
 			_gulper->stopMovement();
 			_gulper->moveToStaticChain(ST_GLT_SIT);
-			warnOnce("CBehaviorController::OnSetQueue is not ported (CSc09Controller::StartEating)");
+			_scene->_behaviorController->onSetQueue(_gulper->_id);
 			MessageQueue *queue = _scene->findMessageQueue(QU_SC9_EATBALL);
 			if (queue) {
 				MessageQueue *copy = new MessageQueue(queue, 0, 0);
@@ -581,7 +581,7 @@ void Sc09Controller::readSettingsXml() {
 		warning("Could not read sc_9_settings.xml");
 }
 
-// CSc09Controller::OnShow (172604): only the camera margins are active
+// CSc09Controller::OnShow (172604)
 void Sc09Controller::onShow() {
 	FPController::onShow();
 	if (controllerRunsSceneLogic()) {
@@ -613,8 +613,7 @@ void Sc09Controller::onShow() {
 	doUpdatePath();
 	_gulper->_flags |= 4;
 	_gulper->setStatic(ST_GLT_SIT);
-	_gulper->setPosition(Common::Point(1537, 182));
-	_gulper->_z = 20;
+	_gulper->setOldAniPos(1537, 182, 20);
 	_onLadder = false;
 	_dragIndex = -1;
 	_dragPhase = -1;

@@ -31,7 +31,7 @@ namespace NGI {
 
 class GameVar;
 
-// CSc09Controller: the arcade of scene 9 (STUBs in the .cpp)
+// CSc09Controller: the arcade of scene 9
 class Sc09Controller : public FPController {
 public:
 	explicit Sc09Controller(int sceneId);
@@ -39,6 +39,7 @@ public:
 
 	void cleanXml() override;
 	void checkTutorial() override;
+	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	void onSceneInit() override;
