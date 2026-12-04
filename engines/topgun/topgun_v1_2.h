@@ -1321,7 +1321,7 @@ protected:
 	Graphics::ManagedSurface *renderTextToBitmap(uint16 color, const char *text, const Graphics::Font *font);
 	Graphics::ManagedSurface *renderTextToBitmap(const TextObject_v1_2 *object);
 	byte *buildTextObjectBitmap(TextObject_v1_2 *object);
-	byte *createDIBFromBitmapHandle(const Graphics::ManagedSurface *bitmap, bool remap, byte color);
+	byte *createDIBFromBitmapHandle(const Graphics::ManagedSurface *bitmap);
 	void positionTextObject(byte *bitmap, const TextObject_v1_2 *object);
 	void replaceTextBitmapInSprites(byte *oldBitmap, byte *newBitmap, const TextObject_v1_2 *object);
 	void destroyAllTextObjects();

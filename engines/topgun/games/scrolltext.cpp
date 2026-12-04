@@ -589,7 +589,7 @@ byte *ScrollTextWindow::renderScrollTextDib(ScrollText *scrollText) {
 
 	byte *bitmap = nullptr;
 	if (surface)
-		bitmap = _windowHost->deviceBitmapToDibData(surface, false, 0);
+		bitmap = _windowHost->deviceBitmapToDibData(surface);
 
 	if (bitmap && !_paletteDevice) {
 		byte table[256] = {};

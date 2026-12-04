@@ -381,9 +381,6 @@ bool TopgunEngine_v1_2::executeScriptOp(byte *ip, int32 *advance) {
 			break;
 		}
 
-		if (ip[4] != 0)
-			warning("o_launchProgram UNIMPLEMENTED");
-
 		size = 5;
 		break;
 

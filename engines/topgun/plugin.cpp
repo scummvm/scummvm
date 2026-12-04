@@ -140,7 +140,7 @@ public:
 	bool isPaletteDevice() override;
 	void getPalette(byte *entries, uint16 first, uint16 count) override;
 	void replaceSpriteBitmap(uint16 sprite, byte *oldBitmap, byte *newBitmap) override;
-	byte *deviceBitmapToDibData(const Graphics::ManagedSurface *bitmap, bool remap, byte color) override;
+	byte *deviceBitmapToDibData(const Graphics::ManagedSurface *bitmap) override;
 	void mapBytes(byte *buffer, uint32 count, const byte *table) override;
 	byte *expandBitmap(byte *bitmap) override;
 	void showPrintDialog(const Graphics::ManagedSurface &page, const Common::String &jobName, bool landscape) override;
@@ -1528,8 +1528,8 @@ void EnginePluginHost::replaceSpriteBitmap(uint16 sprite, byte *oldBitmap, byte 
 	_engine->spriteLib()->spriteReplaceBitmap(sprite, oldCel, newCel);
 }
 
-byte *EnginePluginHost::deviceBitmapToDibData(const Graphics::ManagedSurface *bitmap, bool remap, byte color) {
-	return _engine->createDIBFromBitmapHandle(bitmap, remap, color);
+byte *EnginePluginHost::deviceBitmapToDibData(const Graphics::ManagedSurface *bitmap) {
+	return _engine->createDIBFromBitmapHandle(bitmap);
 }
 
 void EnginePluginHost::mapBytes(byte *buffer, uint32 count, const byte *table) {

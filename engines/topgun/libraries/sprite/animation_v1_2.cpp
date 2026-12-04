@@ -32,26 +32,17 @@ namespace Topgun {
 void SpriteLibrary_v1_2::spriteAnimate() {
 	_tickNesting++;
 
-	uint16 aborted = 0;
 	if (_serviceProcSet)
 		callServiceProc();
 
-	bool resetCursor = true;
 	if (_tickCursor < (int)_spriteCount) {
 		bool processing = true;
 		while (processing) {
-			if (aborted != 0) {
-				resetCursor = false;
-				break;
-			}
-
 			SpriteObject_v1_2 *object = lookupSprite(currentTickSprite());
 			if (object && object->queueCurrent && object->scriptActive != 0 && !object->paused) {
 				bool again = true;
-				while (again && aborted == 0) {
+				while (again) {
 					bool finished = processSpriteAnimationStep(currentTickSprite());
-					if (aborted == 0)
-						aborted = callDebugProc(currentTickSprite());
 
 					if (finished)
 						finished = processSpriteQueueCommand(currentTickSprite());
@@ -69,8 +60,7 @@ void SpriteLibrary_v1_2::spriteAnimate() {
 		}
 	}
 
-	if (resetCursor)
-		_tickCursor = 0;
+	_tickCursor = 0;
 
 	_tickNesting--;
 }

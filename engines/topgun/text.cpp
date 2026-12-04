@@ -732,7 +732,7 @@ Graphics::ManagedSurface *TopgunEngine_v1_2::renderTextToBitmap(const TextObject
 	return surface;
 }
 
-byte *TopgunEngine_v1_2::createDIBFromBitmapHandle(const Graphics::ManagedSurface *bitmap, bool remap, byte color) {
+byte *TopgunEngine_v1_2::createDIBFromBitmapHandle(const Graphics::ManagedSurface *bitmap) {
 	uint16 width = (uint16)bitmap->w;
 	uint16 height = (uint16)bitmap->h;
 
@@ -756,9 +756,6 @@ byte *TopgunEngine_v1_2::createDIBFromBitmapHandle(const Graphics::ManagedSurfac
 			row[x] = 0;
 	}
 
-	if (remap)
-		warning("remapDIBToCurrentPalette UNIMPLEMENTED");
-
 	return dib;
 }
 
@@ -778,7 +775,7 @@ byte *TopgunEngine_v1_2::buildTextObjectBitmap(TextObject_v1_2 *object) {
 
 	byte *bitmap = nullptr;
 	if (surface)
-		bitmap = createDIBFromBitmapHandle(surface, false, 0);
+		bitmap = createDIBFromBitmapHandle(surface);
 
 	if (bitmap && !display()->hasPalette()) {
 		byte table[256];
@@ -1092,10 +1089,8 @@ bool TopgunEngine_v1_2::textEditBackspace(uint16 handle, bool clearAll) {
 		if (!clearAll) {
 			int16 caret = (int16)(length - 1);
 
-			if (caret < 1) {
-				warning("textEditBeep UNIMPLEMENTED");
+			if (caret < 1)
 				return false;
-			}
 
 			// The position of the character before the caret; a Shift-JIS character takes two bytes
 			uint16 scan = 0;
@@ -1118,12 +1113,8 @@ bool TopgunEngine_v1_2::textEditBackspace(uint16 handle, bool clearAll) {
 	}
 
 	if (_version >= kVersionV1_2_1) {
-		if ((int16)(length - 1) < 1) {
-			if (_version >= kVersionV1_2_3_2)
-				warning("textEditBeep UNIMPLEMENTED");
-
+		if ((int16)(length - 1) < 1)
 			return false;
-		}
 
 		object->text[length - 2] = '_';
 		object->text[length - 1] = '\0';
@@ -1168,10 +1159,8 @@ bool TopgunEngine_v1_2::textEditAppendChar(uint16 handle, byte character) {
 		if (_version >= kVersionV2_0_7)
 			numeric = (object->edit[TG_TEXT_V2_0_7_EDIT_NUMERIC] != 0);
 
-		if (numeric && (value < '0' || value > '9')) {
-			warning("textEditBeep UNIMPLEMENTED");
+		if (numeric && (value < '0' || value > '9'))
 			return false;
-		}
 
 		uint16 length = (uint16)strlen(object->text);
 
@@ -1186,10 +1175,8 @@ bool TopgunEngine_v1_2::textEditAppendChar(uint16 handle, byte character) {
 		if (_version >= kVersionV2_0_7)
 			maxLength = READ_LE_UINT16(object->edit + maxLengthOffset);
 
-		if (maxLength <= (int16)position) {
-			warning("textEditBeep UNIMPLEMENTED");
+		if (maxLength <= (int16)position)
 			return false;
-		}
 
 		uint16 needed = 4;
 		if (is32Bit() && !object->leadByteBuffered)
@@ -1213,10 +1200,8 @@ bool TopgunEngine_v1_2::textEditAppendChar(uint16 handle, byte character) {
 	}
 
 	if (_version >= kVersionV1_2_1) {
-		if (_version >= kVersionV1_2_3_3 && object->edit[TG_TEXT_V1_2_4_EDIT_NUMERIC] != 0 && (character < '0' || character > '9')) {
-			warning("textEditBeep UNIMPLEMENTED");
+		if (_version >= kVersionV1_2_3_3 && object->edit[TG_TEXT_V1_2_4_EDIT_NUMERIC] != 0 && (character < '0' || character > '9'))
 			return false;
-		}
 
 		uint16 length = (uint16)strlen(object->text);
 
@@ -1225,12 +1210,8 @@ bool TopgunEngine_v1_2::textEditAppendChar(uint16 handle, byte character) {
 			return false;
 		}
 
-		if ((int16)object->edit[TG_TEXT_V1_2_EDIT_MAX_LENGTH] <= (int16)(length - 1)) {
-			if (_version >= kVersionV1_2_3_2)
-				warning("textEditBeep UNIMPLEMENTED");
-
+		if ((int16)object->edit[TG_TEXT_V1_2_EDIT_MAX_LENGTH] <= (int16)(length - 1))
 			return false;
-		}
 
 		object->text[length - 1] = (char)character;
 		textEditAppendCaret(handle);

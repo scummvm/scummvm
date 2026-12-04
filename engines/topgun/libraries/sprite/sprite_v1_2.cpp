@@ -518,7 +518,6 @@ bool SpriteLibrary_v1_2::spriteInitLibrary(uint16 mode) {
 	_directMode = (mode != 0 && _engine->_version < kVersionV2_0_4);
 	_tickNesting = 0;
 	_bkgTransparent = false;
-	_debugProcSet = false;
 	_messageProcSet = false;
 	_movieProcSet = false;
 	_streamProcSet = false;
@@ -825,14 +824,6 @@ void SpriteLibrary_v1_2::spriteResetLibrary() {
 
 void SpriteLibrary_v1_2::callServiceProc() {
 	engine()->spriteServiceProc(_serviceWord);
-}
-
-uint16 SpriteLibrary_v1_2::callDebugProc(uint16 sprite) {
-	if (!_debugProcSet)
-		return 0;
-
-	warning("spriteDebugService UNIMPLEMENTED");
-	return 0;
 }
 
 uint16 SpriteLibrary_v1_2::spriteCreate(int32 level, const CelReference &cel) {
@@ -1576,10 +1567,6 @@ void SpriteLibrary_v1_2::spriteSetMovieProc(bool set) {
 
 void SpriteLibrary_v1_2::spriteSetStreamProc(bool set) {
 	_streamProcSet = set;
-}
-
-void SpriteLibrary_v1_2::spriteSetDebugProc(bool set) {
-	_debugProcSet = set;
 }
 
 void SpriteLibrary_v1_2::spriteSetQueueDoneProc(bool enabled) {

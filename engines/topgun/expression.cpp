@@ -2164,9 +2164,6 @@ void TopgunEngine_v1_2_4::evaluateBuiltinFunction(uint16 code, uint16 argc) {
 		break;
 
 	case 154:
-		if (_version >= kVersionV1_2_9)
-			_wallpaperSelectionEnabled = ((byte)_expressionStack[_expressionStackPointer - 1] != 0);
-
 		break;
 
 	case 155: {

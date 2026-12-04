@@ -284,7 +284,6 @@ public:
 	void spriteSetServiceProc(bool set, uint16 serviceWord);
 	void spriteSetMovieProc(bool set);
 	void spriteSetStreamProc(bool set);
-	void spriteSetDebugProc(bool set);
 	void spriteSetQueueDoneProc(bool enabled);
 	uint16 spriteSetSendMsg(int32 flag);
 	void spriteSetVarTable(const VariableTable_v1_2 *table);
@@ -370,7 +369,6 @@ protected:
 	void initQueueRecordSizeTable() override;
 	virtual int32 decodeOperand(int32 raw, byte variableFlag = 0) const;
 	void callServiceProc();
-	uint16 callDebugProc(uint16 sprite);
 	uint16 callMovieProc(uint16 sprite);
 	virtual byte *callStreamProc(uint16 sprite, int32 id, uint16 release);
 
@@ -455,7 +453,6 @@ protected:
 	void rubberBandDraw();
 
 	uint16 _tickNesting = 0;
-	bool _debugProcSet = false;
 	bool _movieProcSet = false;
 	bool _streamProcSet = false;
 	bool _queueDoneProcSet = false;

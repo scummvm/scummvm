@@ -132,7 +132,7 @@ public:
 	virtual bool isPaletteDevice() = 0;
 	virtual void getPalette(byte *entries, uint16 first, uint16 count) = 0;
 	virtual void replaceSpriteBitmap(uint16 sprite, byte *oldBitmap, byte *newBitmap) = 0;
-	virtual byte *deviceBitmapToDibData(const Graphics::ManagedSurface *bitmap, bool remap, byte color) = 0;
+	virtual byte *deviceBitmapToDibData(const Graphics::ManagedSurface *bitmap) = 0;
 	virtual void mapBytes(byte *buffer, uint32 count, const byte *table) = 0;
 	virtual byte *expandBitmap(byte *bitmap) = 0;
 	virtual void showPrintDialog(const Graphics::ManagedSurface &page, const Common::String &jobName, bool landscape) = 0;

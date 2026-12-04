@@ -1389,13 +1389,7 @@ void TopgunEngine_v1_2::handleMouseButtonMessage(const Message &message) {
 	if (_gamePaused)
 		return;
 
-	bool wallpaperSelection = true;
-	if (_version >= kVersionV1_2_9)
-		wallpaperSelection = static_cast<TopgunEngine_v1_2_4 *>(this)->_wallpaperSelectionEnabled;
-
-	if (left && wallpaperSelection && message.shift && message.ctrl) {
-		warning("beginRubberBandSelection UNIMPLEMENTED");
-	} else if (left && _version >= kVersionV1_2_7_1 && _version <= kVersionV1_2_11 && static_cast<TopgunEngine_v1_2_4 *>(this)->_rubberBandScript != 0) {
+	if (left && _version >= kVersionV1_2_7_1 && _version <= kVersionV1_2_11 && static_cast<TopgunEngine_v1_2_4 *>(this)->_rubberBandScript != 0) {
 		transformPointForDisplayZoom(point);
 
 		_captureDrag = true;
@@ -1533,8 +1527,6 @@ void TopgunEngine_v1_2::handleMouseButtonUpMessage(const Message &message) {
 			_captureDrag = false;
 			static_cast<SpriteLibrary_v1_2_4 *>(spriteLib())->spriteRubberBand(false, 0, 0, false);
 			static_cast<TopgunEngine_v1_2_4 *>(this)->callRubberBandScript();
-		} else if (left) {
-			warning("endRubberBandSelection UNIMPLEMENTED");
 		}
 
 		return;
@@ -1565,8 +1557,6 @@ void TopgunEngine_v1_2::handleMouseMoveMessage(const Message &message) {
 			transformPointForDisplayZoom(point);
 			static_cast<SpriteLibrary_v1_2_4 *>(spriteLib())->spriteRubberBand(true, point.x, point.y, _rightButtonDown);
 			_captureDragEnd = Common::Point((int16)point.x, (int16)point.y);
-		} else {
-			warning("updateRubberBand UNIMPLEMENTED");
 		}
 
 		return;
@@ -1681,8 +1671,6 @@ void TopgunEngine_v1_2::handleKeyDownMessage(Common::KeyCode keycode, bool shift
 			_captureDrag = false;
 			static_cast<SpriteLibrary_v1_2_4 *>(spriteLib())->spriteRubberBand(false, 0, 0, false);
 			static_cast<TopgunEngine_v1_2_4 *>(this)->callRubberBandScript();
-		} else {
-			warning("endRubberBandSelection UNIMPLEMENTED");
 		}
 
 		return;

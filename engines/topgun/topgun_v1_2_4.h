@@ -615,7 +615,6 @@ protected:
 	uint32 _idleDeadline = 0;
 	uint32 _lastInputTime = 0;
 	uint16 _rubberBandScript = 0;
-	bool _wallpaperSelectionEnabled = true;
 	byte _postedRuns[TG_SCRIPT_V1_2_4_MAX_POSTED_RUNS * TG_SCRIPT_V2_0_6_POSTED_RUN_SIZE] = {};
 	char _quitSceneName[TG_HOST_V2_0_6_SCENE_NAME_SIZE] = {};
 	char _gotoSceneName[TG_HOST_V2_0_6_SCENE_NAME_SIZE] = {};
