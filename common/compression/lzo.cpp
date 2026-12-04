@@ -19,115 +19,188 @@
  *
  */
 
+/*
+ * LZO1X decoder for the format by Markus F.X.J. Oberhumer (https://www.oberhumer.com/opensource/lzo/).
+ * Derived from the Blade Runner engine's decoder, with bounds checking on every input and output access.
+ */
+
 #include "common/compression/lzo.h"
 
 namespace Common {
 
-static inline uint32 decode_count(const uint8 **pp) {
+static inline bool decodeCount(const byte **pp, const byte *ipEnd, uint32 *count) {
+	const byte *ip = *pp;
 	uint32 v = 0;
-	for (; !**pp; ++(*pp))
+
+	for (;; ++ip) {
+		if (ip >= ipEnd)
+			return false;
+		if (*ip)
+			break;
 		v += 255;
+		// Anything this large cannot fit in an output buffer anyway; also avoids overflow below.
+		if (v > 0x7FFFFFFFu)
+			return false;
+	}
 
-	v += **pp;
-	++(*pp);
-
-	return v;
+	v += *ip++;
+	*pp = ip;
+	*count = v;
+	return true;
 }
 
-static inline void copy(uint8 **dst, const uint8 **src, int count) {
-	assert(count > 0);
+static inline bool copyLiteral(byte **dst, const byte **src, const byte *ipEnd, const byte *opEnd, uint32 count) {
+	if ((uint32)(ipEnd - *src) < count || (uint32)(opEnd - *dst) < count)
+		return false;
 
-	uint8 *d = *dst;
-	const uint8 *s = *src;
+	byte *d = *dst;
+	const byte *s = *src;
 
 	*dst += count;
 	*src += count;
 
-	do { *d++ = *s++; } while (--count);
+	for (; count; --count)
+		*d++ = *s++;
+
+	return true;
 }
 
-int decompress_lzo1x(const uint8 *in, size_t inLen, uint8 *out, size_t *outLen) {
+// Copies count bytes starting dist bytes behind the write position. The ranges may overlap.
+static inline bool copyMatch(byte **dst, const byte *out, const byte *opEnd, uint32 dist, uint32 count) {
+	if (dist > (uint32)(*dst - out) || (uint32)(opEnd - *dst) < count)
+		return false;
+
+	byte *d = *dst;
+	const byte *s = d - dist;
+
+	*dst += count;
+
+	for (; count; --count)
+		*d++ = *s++;
+
+	return true;
+}
+
+bool decompressLZO1X(const byte *in, uint32 inLen, byte *out, uint32 outCap, uint32 *outLen) {
 	uint32 t;
-	uint8 *op;
-	const uint8 *ip, *m_pos;
-	const uint8 * const ip_end = in + inLen;
+	uint32 n;
+	uint32 dist;
+	byte *op;
+	const byte *ip;
+	const byte *const ipEnd = in + inLen;
+	const byte *const opEnd = out + outCap;
 
 	*outLen = 0;
 
 	op = out;
 	ip = in;
 
+	if (ip >= ipEnd)
+		goto error;
+
 	if (*ip > 17) {
 		t = *ip++ - 17;
 		if (t < 4)
 			goto match_next;
-		copy(&op, &ip, t);
+		if (!copyLiteral(&op, &ip, ipEnd, opEnd, t))
+			goto error;
 		goto first_literal_run;
 	}
 
 	for (;;) {
+		if (ip >= ipEnd)
+			goto error;
 		t = *ip++;
 		if (t >= 16)
 			goto match;
 
-		if (t == 0)
-			t = 15 + decode_count(&ip);
-		copy(&op, &ip, t + 3);
+		if (t == 0) {
+			if (!decodeCount(&ip, ipEnd, &n))
+				goto error;
+			t = 15 + n;
+		}
+		if (!copyLiteral(&op, &ip, ipEnd, opEnd, t + 3))
+			goto error;
 
-first_literal_run:
+	first_literal_run:
+		if (ipEnd - ip < 2)
+			goto error;
 		t = *ip++;
 		if (t >= 16)
 			goto match;
-		m_pos = op - 0x0801 - (t >> 2) - (*ip++ << 2);
-		copy(&op, &m_pos, 3);
+		dist = 0x0801 + (t >> 2) + ((uint32)*ip++ << 2);
+		if (!copyMatch(&op, out, opEnd, dist, 3))
+			goto error;
 		goto match_done;
 
 		for (;;) {
-match:
+		match:
 			if (t >= 64) {
-				m_pos = op - 1 - ((t >> 2) & 7) - (*ip++ << 3);
+				if (ip >= ipEnd)
+					goto error;
+				dist = 1 + ((t >> 2) & 7) + ((uint32)*ip++ << 3);
 				t = (t >> 5) - 1;
-				goto copy_match;
+				goto copy_match_run;
 			} else if (t >= 32) {
 				t &= 31;
-				if (t == 0)
-					t = 31 + decode_count(&ip);
-				m_pos = op - 1 - (ip[0] >> 2) - (ip[1] << 6);
+				if (t == 0) {
+					if (!decodeCount(&ip, ipEnd, &n))
+						goto error;
+					t = 31 + n;
+				}
+				if (ipEnd - ip < 2)
+					goto error;
+				dist = 1 + (ip[0] >> 2) + ((uint32)ip[1] << 6);
 				ip += 2;
 			} else if (t >= 16) {
-				m_pos = op - ((t & 8) << 11);
+				dist = (uint32)(t & 8) << 11;
 				t &= 7;
-				if (t == 0)
-					t = 7 + decode_count(&ip);
-				m_pos -= (ip[0] >> 2) + (ip[1] << 6);
+				if (t == 0) {
+					if (!decodeCount(&ip, ipEnd, &n))
+						goto error;
+					t = 7 + n;
+				}
+				if (ipEnd - ip < 2)
+					goto error;
+				dist += (ip[0] >> 2) + ((uint32)ip[1] << 6);
 				ip += 2;
-				if (m_pos == op)
+				if (dist == 0)
 					goto eof_found;
-				m_pos -= 0x4000;
+				dist += 0x4000;
 			} else {
-				m_pos = op - 1 - (t >> 2) - (*ip++ << 2);
-				copy(&op, &m_pos, 2);
+				if (ip >= ipEnd)
+					goto error;
+				dist = 1 + (t >> 2) + ((uint32)*ip++ << 2);
+				if (!copyMatch(&op, out, opEnd, dist, 2))
+					goto error;
 				goto match_done;
 			}
 
-copy_match:
-			copy(&op, &m_pos, t + 2);
+		copy_match_run:
+			if (!copyMatch(&op, out, opEnd, dist, t + 2))
+				goto error;
 
-match_done:
+		match_done:
 			t = ip[-2] & 3;
 			if (t == 0)
 				break;
 
-match_next:
- 			assert(t > 0 && t <= 3);
-			copy(&op, &ip, t);
+		match_next:
+			if (!copyLiteral(&op, &ip, ipEnd, opEnd, t))
+				goto error;
+			if (ip >= ipEnd)
+				goto error;
 			t = *ip++;
 		}
 	}
 
 eof_found:
 	*outLen = op - out;
-	return ip != ip_end;
+	return true;
+
+error:
+	*outLen = op - out;
+	return false;
 }
 
 } // End of namespace Common
