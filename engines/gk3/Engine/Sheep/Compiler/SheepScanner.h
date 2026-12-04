@@ -23,38 +23,18 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-//
-//  SheepScanner.h
-//  GEngine
-//
-//  Created by Clark Kromenaker on 7/23/17.
+// Splits the text of a Sheep script into tokens for the parser (see sheep.y).
+// The scanner keeps global state, so only one script can be scanned at a time.
 //
 #ifndef GK3_ENGINE_SHEEP_COMPILER_SHEEPSCANNER_H
 #define GK3_ENGINE_SHEEP_COMPILER_SHEEPSCANNER_H
 
-#if !defined(yyFlexLexerOnce)
-#include <FlexLexer.h>
-#endif
-
-#include "gk3/Engine/Sheep/Compiler/sheep.tab.h"
-#include "location.hh"
+#include "common/scummsys.h"
 
 namespace GK3 {
 
-class SheepScanner : public yyFlexLexer {
-public:
-	SheepScanner(std::istream *in) : yyFlexLexer(in) {}
-
-	char *GetYYText() { return yytext; }
-
-	// YY_DECL is defined in the Flex source file (Sheep.l)
-	// The method body is created by Flex in lex.yy.cc.
-	Sheep::Parser::symbol_type yylex(SheepScanner &scanner, SheepCompiler &compiler, SheepScriptBuilder &builder);
-
-private:
-	Sheep::Parser::semantic_type *yylval = nullptr;
-	Sheep::Parser::location_type loc;
-};
+// Starts scanning the given text, which must stay valid until scanning is finished.
+void SheepScannerBegin(const char *data, size_t length);
 
 } // namespace GK3
 

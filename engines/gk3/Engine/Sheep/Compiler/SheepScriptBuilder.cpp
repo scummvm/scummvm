@@ -25,7 +25,7 @@
 
 #include "gk3/Engine/Sheep/Compiler/SheepScriptBuilder.h"
 
-#include <iostream>
+#include "common/textconsole.h"
 
 #include "gk3/Engine/Sheep/Compiler/SheepCompiler.h"
 #include "gk3/Engine/Sheep/Machine/SheepSysFunc.h"
@@ -36,86 +36,76 @@
 namespace GK3 {
 
 SheepScriptBuilder::SheepScriptBuilder() {
-#ifdef DEBUG_BUILDER
-	std::cout << "SheepBuilder BEGIN" << std::endl;
-#endif
-
 	// Always add the empty string as a constant.
 	AddStringConst("");
 }
 
 SheepScriptBuilder::~SheepScriptBuilder() {
-#ifdef DEBUG_BUILDER
-	std::cout << "SheepBuilder END" << std::endl;
-#endif
 }
 
-void SheepScriptBuilder::AddStringConst(std::string str) {
+void SheepScriptBuilder::AddStringConst(Common::String str) {
 	StringUtil::RemoveQuotes(str);
-	auto it = std::find(mStringConsts.begin(), mStringConsts.end(), str);
+	auto it = Common::find(mStringConsts.begin(), mStringConsts.end(), str);
 	if (it == mStringConsts.end()) {
 		mStringConsts.push_back(str);
 		mStringConstsByOffset[mStringConstsOffset] = str;
 		mStringConstsOffset += str.size() + 1;
-
-#ifdef DEBUG_BUILDER
-		std::cout << "String Const \"" << str << "\"" << std::endl;
-#endif
 	}
 }
 
-void SheepScriptBuilder::AddIntVariable(std::string name, int defaultValue) {
+void SheepScriptBuilder::AddIntVariable(Common::String name, int defaultValue) {
 	SheepValue sheepValue;
 	sheepValue.type = SheepValueType::Int;
 	sheepValue.intValue = defaultValue;
 
 	mVariableIndexByName[name] = (int)mVariables.size();
 	mVariables.push_back(sheepValue);
-
-#ifdef DEBUG_BUILDER
-	std::cout << "Int Var " << name << " = " << defaultValue << std::endl;
-#endif
 }
 
-void SheepScriptBuilder::AddFloatVariable(std::string name, float defaultValue) {
+void SheepScriptBuilder::AddFloatVariable(Common::String name, float defaultValue) {
 	SheepValue sheepValue;
 	sheepValue.type = SheepValueType::Float;
 	sheepValue.floatValue = defaultValue;
 
 	mVariableIndexByName[name] = (int)mVariables.size();
 	mVariables.push_back(sheepValue);
-
-#ifdef DEBUG_BUILDER
-	std::cout << "Float Var " << name << " = " << defaultValue << std::endl;
-#endif
 }
 
-void SheepScriptBuilder::AddStringVariable(std::string name, std::string defaultValue) {
+void SheepScriptBuilder::AddStringVariable(Common::String name, Common::String defaultValue) {
+	StringUtil::RemoveQuotes(defaultValue);
 	AddStringConst(defaultValue);
 
+	// The default value lives in the string constants table. A pointer into it can't be stored here,
+	// since the table is copied into the script; see ResolveStringVariables.
 	SheepValue sheepValue;
 	sheepValue.type = SheepValueType::String;
-	sheepValue.stringValue = defaultValue.c_str();
+	sheepValue.stringValue = nullptr;
 
+	mStringVariableOffsets[(int)mVariables.size()] = GetStringConstOffset(defaultValue);
 	mVariableIndexByName[name] = (int)mVariables.size();
 	mVariables.push_back(sheepValue);
-
-#ifdef DEBUG_BUILDER
-	std::cout << "String Var " << name << " = \"" << defaultValue << "\"" << std::endl;
-#endif
 }
 
-void SheepScriptBuilder::StartFunction(std::string functionName) {
-#ifdef DEBUG_BUILDER
-	std::cout << "Function " << functionName << " (" << mBytecode.size() << ")" << std::endl;
-#endif
+void SheepScriptBuilder::ResolveStringVariables(Common::Array<SheepValue> &variables, const Common::HashMap<int, Common::String> &stringConsts) const {
+	for (auto it = mStringVariableOffsets.begin(); it != mStringVariableOffsets.end(); ++it) {
+		if (it->_key < 0 || it->_key >= static_cast<int>(variables.size())) {
+			continue;
+		}
+		variables[it->_key].stringValue = "";
+		auto constIt = stringConsts.find(it->_value);
+		if (constIt != stringConsts.end()) {
+			variables[it->_key].stringValue = constIt->_value.c_str();
+		}
+	}
+}
 
+void SheepScriptBuilder::StartFunction(Common::String functionName) {
 	// All sheep functions are case-insensitive.
 	// So, lower-case the function name in the hash table, so we can lookup consistently.
 	mFunctions[functionName] = (int)mBytecode.size();
 }
 
-void SheepScriptBuilder::EndFunction(std::string functionName) {
+void SheepScriptBuilder::EndFunction(Common::String functionName) {
 	// If the writer didn't explicitly add a return statement at the
 	// end of their function, add one implicitly here.
 	if (mBytecode.size() == 0 || mBytecode[mBytecode.size() - 1] != 0x0B) {
@@ -127,13 +117,9 @@ void SheepScriptBuilder::EndFunction(std::string functionName) {
 	SitnSpin();
 	SitnSpin();
 	SitnSpin();
-
-#ifdef DEBUG_BUILDER
-	std::cout << "End Function " << functionName << std::endl;
-#endif
 }
 
-void SheepScriptBuilder::AddGoto(std::string labelName, const Location &loc) {
+void SheepScriptBuilder::AddGoto(Common::String labelName, const SheepLocation &loc) {
 	// Add the label and record the offset, but don't allow duplicates.
 	auto it = mGotoLabelsToOffsets.find(labelName);
 	if (it == mGotoLabelsToOffsets.end()) {
@@ -144,7 +130,7 @@ void SheepScriptBuilder::AddGoto(std::string labelName, const Location &loc) {
 		// we knew the exact offset. We have to go back and fill in those values.
 		auto it2 = mGotoLabelsToBeHookedUp.find(labelName);
 		if (it2 != mGotoLabelsToBeHookedUp.end()) {
-			std::vector<int> offsets = it2->second;
+			Common::Array<int> offsets = it2->_value;
 			for (auto &offset : offsets) {
 				mBytecode[offset] = (gotoOffset & 0xFF);
 				mBytecode[offset + 1] = (gotoOffset >> 8) & 0xFF;
@@ -154,20 +140,13 @@ void SheepScriptBuilder::AddGoto(std::string labelName, const Location &loc) {
 			mGotoLabelsToBeHookedUp.erase(labelName);
 		}
 
-#ifdef DEBUG_BUILDER
-		std::cout << "Goto Label " << labelName << std::endl;
-#endif
 	} else {
-		LogError(loc, StringUtil::Format("label '%s' already exists at (line %d, col %d)",
-										 labelName.c_str(), 0, 0));
+		LogError(loc, Common::String::format("label '%s' already exists at (line %d, col %d)",
+											 labelName.c_str(), 0, 0));
 	}
 }
 
-void SheepScriptBuilder::BranchGoto(std::string labelName) {
-#ifdef DEBUG_BUILDER
-	std::cout << "Branch to Goto " << labelName << std::endl;
-#endif
-
+void SheepScriptBuilder::BranchGoto(Common::String labelName) {
 	AddInstruction(SheepInstruction::BranchGoto);
 
 	// Argument is the offset in the bytecode to the "goto" label.
@@ -175,7 +154,7 @@ void SheepScriptBuilder::BranchGoto(std::string labelName) {
 	auto it = mGotoLabelsToOffsets.find(labelName);
 	if (it != mGotoLabelsToOffsets.end()) {
 		// If we already know the offset, just add the argument and be done with it.
-		AddIntArg(it->second);
+		AddIntArg(it->_value);
 	} else {
 		// We DO NOT yet know the offset, so just push -1 as a placeholder.
 		AddIntArg(-1);
@@ -184,41 +163,30 @@ void SheepScriptBuilder::BranchGoto(std::string labelName) {
 		// know where the "goto" label is located.
 		auto it2 = mGotoLabelsToBeHookedUp.find(labelName);
 		if (it2 == mGotoLabelsToBeHookedUp.end()) {
-			mGotoLabelsToBeHookedUp[labelName] = std::vector<int>();
+			mGotoLabelsToBeHookedUp[labelName] = Common::Array<int>();
 		}
 		mGotoLabelsToBeHookedUp[labelName].push_back(static_cast<int>(mBytecode.size()) - 4);
 	}
 }
 
 void SheepScriptBuilder::SitnSpin() {
-#ifdef DEBUG_BUILDER
-	std::cout << "SitnSpin" << std::endl;
-#endif
 	AddInstruction(SheepInstruction::SitnSpin);
 }
 
 void SheepScriptBuilder::Yield() {
-#ifdef DEBUG_BUILDER
-	std::cout << "Yield" << std::endl;
-#endif
 	AddInstruction(SheepInstruction::Yield);
 }
 
-void SheepScriptBuilder::AddSysFuncArg(SheepValue arg, const Location &loc) {
-#ifdef DEBUG_BUILDER
-	std::cout << "SysFunc Arg " << arg.GetTypeString() << std::endl;
-#endif
+void SheepScriptBuilder::AddSysFuncArg(SheepValue arg, const SheepLocation &loc) {
 	mSysFuncArgs.push_back(arg);
 }
 
-SheepValueType SheepScriptBuilder::CallSysFunc(std::string sysFuncName, const Location &loc) {
-#ifdef DEBUG_BUILDER
-	std::cout << "SysFunc " << sysFuncName << std::endl;
-#endif
-
+SheepValueType SheepScriptBuilder::CallSysFunc(Common::String sysFuncName, const SheepLocation &loc) {
 	// All possible system functions are pre-registered in a table.
 	// Make sure this system function exists!
-	SysFunc *sysFunc = GetSysFunc(StringUtil::ToLowerCopy(sysFuncName));
+	Common::String lowerSysFuncName = sysFuncName;
+	lowerSysFuncName.toLowercase();
+	SysFunc *sysFunc = GetSysFunc(lowerSysFuncName);
 	if (sysFunc == nullptr) {
 		LogError(loc, "system function '" + sysFuncName + "' not found in export table.");
 		mSysFuncArgs.clear();
@@ -232,11 +200,11 @@ SheepValueType SheepScriptBuilder::CallSysFunc(std::string sysFuncName, const Lo
 
 	// Only let compilation succeed if the number of args passed to the function match the expected number of arguments.
 	if (actualArgCount < expectedArgCount) {
-		LogError(loc, "too few parameters in call to function '" + sysFunc->name + "' (function takes " + std::to_string(expectedArgCount) + " parameters)");
+		LogError(loc, "too few parameters in call to function '" + sysFunc->name + "' (function takes " + Common::String::format("%d", expectedArgCount) + " parameters)");
 		mSysFuncArgs.clear();
 		return SheepValueType::Void;
 	} else if (actualArgCount > expectedArgCount) {
-		LogError(loc, "too many parameters in call to function '" + sysFunc->name + "' (function takes " + std::to_string(expectedArgCount) + " parameters)");
+		LogError(loc, "too many parameters in call to function '" + sysFunc->name + "' (function takes " + Common::String::format("%d", expectedArgCount) + " parameters)");
 		mSysFuncArgs.clear();
 		return SheepValueType::Void;
 	}
@@ -249,32 +217,32 @@ SheepValueType SheepScriptBuilder::CallSysFunc(std::string sysFuncName, const Lo
 		switch (argType) {
 		case 1: // Int
 			if (value.type == SheepValueType::Float) {
-				LogWarning(loc, StringUtil::Format("float expression loses precision when passed for int parameter %i of function `%s",
-												   i + 1, sysFuncName.c_str()));
+				LogWarning(loc, Common::String::format("float expression loses precision when passed for int parameter %i of function `%s`",
+													   static_cast<int>(i + 1), sysFuncName.c_str()));
 				argTypesCompatible = false;
 			} else if (value.type == SheepValueType::String) {
-				LogError(loc, StringUtil::Format("cannot pass string expression for int parameter %i of function `%s`",
-												 i + 1, sysFuncName.c_str()));
+				LogError(loc, Common::String::format("cannot pass string expression for int parameter %i of function `%s`",
+													 static_cast<int>(i + 1), sysFuncName.c_str()));
 				argTypesCompatible = false;
 			}
 			break;
 
 		case 2: // Float
 			if (value.type == SheepValueType::String) {
-				LogError(loc, StringUtil::Format("cannot pass string expression for float parameter %i of function `%s`",
-												 i + 1, sysFuncName.c_str()));
+				LogError(loc, Common::String::format("cannot pass string expression for float parameter %i of function `%s`",
+													 static_cast<int>(i + 1), sysFuncName.c_str()));
 				argTypesCompatible = false;
 			}
 			break;
 
 		case 3: // String
 			if (value.type == SheepValueType::Int) {
-				LogError(loc, StringUtil::Format("cannot pass int expression for string parameter %i of function `%s`",
-												 i + 1, sysFuncName.c_str()));
+				LogError(loc, Common::String::format("cannot pass int expression for string parameter %i of function `%s`",
+													 static_cast<int>(i + 1), sysFuncName.c_str()));
 				argTypesCompatible = false;
 			} else if (value.type == SheepValueType::Float) {
-				LogError(loc, StringUtil::Format("cannot pass float expression for string parameter %i of function `%s`",
-												 i + 1, sysFuncName.c_str()));
+				LogError(loc, Common::String::format("cannot pass float expression for string parameter %i of function `%s`",
+													 static_cast<int>(i + 1), sysFuncName.c_str()));
 				argTypesCompatible = false;
 			}
 			break;
@@ -302,38 +270,26 @@ SheepValueType SheepScriptBuilder::CallSysFunc(std::string sysFuncName, const Lo
 	// Add appropriate instruction based on function return type.
 	SheepValueType valueType;
 	if (sysFunc->returnType == 0) {
-#ifdef DEBUG_BUILDER
-		std::cout << "CallSysFunctionV" << std::endl;
-#endif
 		AddInstruction(SheepInstruction::CallSysFunctionV);
 		valueType = SheepValueType::Void;
 	} else if (sysFunc->returnType == 1) {
-#ifdef DEBUG_BUILDER
-		std::cout << "CallSysFunctionI" << std::endl;
-#endif
 		AddInstruction(SheepInstruction::CallSysFunctionI);
 		valueType = SheepValueType::Int;
 	} else if (sysFunc->returnType == 2) {
-#ifdef DEBUG_BUILDER
-		std::cout << "CallSysFunctionF" << std::endl;
-#endif
 		AddInstruction(SheepInstruction::CallSysFunctionF);
 		valueType = SheepValueType::Float;
 	} else if (sysFunc->returnType == 3) {
-#ifdef DEBUG_BUILDER
-		std::cout << "CallSysFunctionS" << std::endl;
-#endif
 		AddInstruction(SheepInstruction::CallSysFunctionS);
 		valueType = SheepValueType::String;
 	} else {
-		std::cout << "Invalid Return Type!" << std::endl;
+		warning("SheepScriptBuilder: invalid return type");
 		return SheepValueType::Void;
 	}
 
 	// The argument for CallSysFunctionX is the index of the system function
 	// that is to be called. So, find the index or use list size by default
 	int sysFuncIndex = (int)mSysImports.size();
-	for (int i = 0; i < mSysImports.size(); i++) {
+	for (int i = 0; i < static_cast<int>(mSysImports.size()); i++) {
 		if (mSysImports[i].name == sysFuncName) {
 			sysFuncIndex = i;
 			break;
@@ -343,32 +299,22 @@ SheepValueType SheepScriptBuilder::CallSysFunc(std::string sysFuncName, const Lo
 
 	// Add sys func to imports list, if not already present.
 	// Note that this "slices" the SysFunc down to just a SysFuncImport, but that's OK!
-	if (sysFuncIndex == mSysImports.size()) {
+	if (sysFuncIndex == static_cast<int>(mSysImports.size())) {
 		mSysImports.push_back(*sysFunc);
 	}
 
 	// We may also need to do a pop for SysFunctionV calls.
 	if (valueType == SheepValueType::Void) {
-#ifdef DEBUG_BUILDER
-		std::cout << "Pop" << std::endl;
-#endif
 		AddInstruction(SheepInstruction::Pop);
 	}
 	return valueType;
 }
 
 void SheepScriptBuilder::BeginIfElseBlock() {
-#ifdef DEBUG_BUILDER
-	std::cout << "BeginIfElseBlock" << std::endl;
-#endif
 	mOpenIfBlocks.emplace_back();
 }
 
 void SheepScriptBuilder::EndIfElseBlock() {
-#ifdef DEBUG_BUILDER
-	std::cout << "EndIfElseBlock" << std::endl;
-#endif
-
 	// At the end of each "if" and "else if" block, we have been putting "branch" statements with placeholder addresses.
 	// The address there should be the address of the end of the if/else block...which is right here!
 	// So, go back and hook those addresses up.
@@ -385,12 +331,9 @@ void SheepScriptBuilder::EndIfElseBlock() {
 }
 
 void SheepScriptBuilder::BeginIfBlock() {
-// This is beginning of an if block within a larger if/else block.
-// Ex: if(blah$ == 10)
-// Add branch if zero instruction. This branches PAST the if statement if the conditions is false.
-#ifdef DEBUG_BUILDER
-	std::cout << "BranchIfZero, XXX" << std::endl;
-#endif
+	// This is beginning of an if block within a larger if/else block.
+	// Ex: if(blah$ == 10)
+	// Add branch if zero instruction. This branches PAST the if statement if the conditions is false.
 	AddInstruction(SheepInstruction::BranchIfZero);
 
 	// Argument is address to branch to. BUT we don't know this address yet!
@@ -402,11 +345,8 @@ void SheepScriptBuilder::BeginIfBlock() {
 }
 
 void SheepScriptBuilder::EndIfBlock() {
-// This is end of an if block. We will need to branch past any other "else if" or "else blocks!
-// Add branch instruction.
-#ifdef DEBUG_BUILDER
-	std::cout << "Branch, XXX" << std::endl;
-#endif
+	// This is end of an if block. We will need to branch past any other "else if" or "else blocks!
+	// Add branch instruction.
 	AddInstruction(SheepInstruction::Branch);
 
 	// Argument is address to branch to. BUT we don't know this address yet!
@@ -431,98 +371,65 @@ void SheepScriptBuilder::EndIfBlock() {
 }
 
 void SheepScriptBuilder::BeginElseBlock() {
-#ifdef DEBUG_BUILDER
-	std::cout << "BeginElseBlock" << std::endl;
-#endif
 	// Maybe nothing?
 }
 
 void SheepScriptBuilder::EndElseBlock() {
-#ifdef DEBUG_BUILDER
-	std::cout << "EndElseBlock" << std::endl;
-#endif
 	// Maybe nothing?
 }
 
 void SheepScriptBuilder::BeginWait() {
-#ifdef DEBUG_BUILDER
-	std::cout << "BeginWait" << std::endl;
-#endif
 	AddInstruction(SheepInstruction::BeginWait);
 }
 
 void SheepScriptBuilder::EndWait() {
-#ifdef DEBUG_BUILDER
-	std::cout << "EndWait" << std::endl;
-#endif
 	AddInstruction(SheepInstruction::EndWait);
 }
 
 void SheepScriptBuilder::ReturnV() {
-#ifdef DEBUG_BUILDER
-	std::cout << "ReturnV" << std::endl;
-#endif
 	AddInstruction(SheepInstruction::ReturnV);
 }
 
-void SheepScriptBuilder::Store(std::string varName, const Location &loc) {
+void SheepScriptBuilder::Store(Common::String varName, const SheepLocation &loc) {
 	auto it = mVariableIndexByName.find(varName);
 	if (it != mVariableIndexByName.end()) {
-		int varIndex = it->second;
-		if (varIndex >= 0 && varIndex < mVariables.size()) {
+		int varIndex = it->_value;
+		if (varIndex >= 0 && varIndex < static_cast<int>(mVariables.size())) {
 			SheepValue &value = mVariables[varIndex];
 			// TODO: If trying to assign invalid type, throw error. (need to pass in expr SheepValue to do this)
 			// TODO: cannot assign <type> expression to <type> variable '<varName>'
 			if (value.type == SheepValueType::Int) {
-#ifdef DEBUG_BUILDER
-				std::cout << "StoreI, " << varIndex << std::endl;
-#endif
 				AddInstruction(SheepInstruction::StoreI);
 			} else if (value.type == SheepValueType::Float) {
-#ifdef DEBUG_BUILDER
-				std::cout << "StoreF, " << varIndex << std::endl;
-#endif
 				AddInstruction(SheepInstruction::StoreF);
 			} else if (value.type == SheepValueType::String) {
-#ifdef DEBUG_BUILDER
-				std::cout << "StoreS, " << varIndex << std::endl;
-#endif
 				AddInstruction(SheepInstruction::StoreS);
 			}
 			AddIntArg(varIndex);
 		}
 	} else {
-		LogError(loc, StringUtil::Format("user identifier '%s' not found in symbol definitions", varName.c_str()));
+		LogError(loc, Common::String::format("user identifier '%s' not found in symbol definitions", varName.c_str()));
 	}
 }
 
-SheepValueType SheepScriptBuilder::Load(std::string varName, const Location &loc) {
+SheepValueType SheepScriptBuilder::Load(Common::String varName, const SheepLocation &loc) {
 	auto it = mVariableIndexByName.find(varName);
 	if (it != mVariableIndexByName.end()) {
-		int varIndex = it->second;
-		if (varIndex >= 0 && varIndex < mVariables.size()) {
+		int varIndex = it->_value;
+		if (varIndex >= 0 && varIndex < static_cast<int>(mVariables.size())) {
 			SheepValue &value = mVariables[varIndex];
 			if (value.type == SheepValueType::Int) {
-#ifdef DEBUG_BUILDER
-				std::cout << "LoadI, " << varIndex << std::endl;
-#endif
 				AddInstruction(SheepInstruction::LoadI);
 			} else if (value.type == SheepValueType::Float) {
-#ifdef DEBUG_BUILDER
-				std::cout << "LoadF, " << varIndex << std::endl;
-#endif
 				AddInstruction(SheepInstruction::LoadF);
 			} else if (value.type == SheepValueType::String) {
-#ifdef DEBUG_BUILDER
-				std::cout << "LoadS, " << varIndex << std::endl;
-#endif
 				AddInstruction(SheepInstruction::LoadS);
 			}
 			AddIntArg(varIndex);
 			return value.type;
 		}
 	} else {
-		LogError(loc, StringUtil::Format("user identifier '%s' not found in symbol definitions", varName.c_str()));
+		LogError(loc, Common::String::format("user identifier '%s' not found in symbol definitions", varName.c_str()));
 	}
 
 	// Default return type is void; this is an error!
@@ -530,35 +437,23 @@ SheepValueType SheepScriptBuilder::Load(std::string varName, const Location &loc
 }
 
 void SheepScriptBuilder::PushI(int arg) {
-#ifdef DEBUG_BUILDER
-	std::cout << "PushI, " << arg << std::endl;
-#endif
 	AddInstruction(SheepInstruction::PushI);
 	AddIntArg(arg);
 }
 
 void SheepScriptBuilder::PushF(float arg) {
-#ifdef DEBUG_BUILDER
-	std::cout << "PushF, " << arg << std::endl;
-#endif
 	AddInstruction(SheepInstruction::PushF);
 	AddFloatArg(arg);
 }
 
-void SheepScriptBuilder::PushS(std::string arg) {
+void SheepScriptBuilder::PushS(Common::String arg) {
 	StringUtil::RemoveQuotes(arg);
 
 	int offset = GetStringConstOffset(arg);
 	if (offset >= 0) {
-#ifdef DEBUG_BUILDER
-		std::cout << "PushS, " << offset << std::endl;
-#endif
 		AddInstruction(SheepInstruction::PushS);
 		AddIntArg(offset);
 
-#ifdef DEBUG_BUILDER
-		std::cout << "GetString" << std::endl;
-#endif
 		AddInstruction(SheepInstruction::GetString);
 	}
 }
@@ -572,11 +467,7 @@ void SheepScriptBuilder::PushS(std::string arg) {
 // float divide int = float
 // int divide float = float
 
-SheepValueType SheepScriptBuilder::Add(SheepValue val1, SheepValue val2, const Location &loc) {
-#ifdef DEBUG_BUILDER
-	std::cout << "Add" << std::endl;
-#endif
-
+SheepValueType SheepScriptBuilder::Add(SheepValue val1, SheepValue val2, const SheepLocation &loc) {
 	// Different results depending on whether both vals are ints, floats, or both.
 	if (val1.type == SheepValueType::Float && val2.type == SheepValueType::Int) {
 		IToF(1);
@@ -600,10 +491,7 @@ SheepValueType SheepScriptBuilder::Add(SheepValue val1, SheepValue val2, const L
 	return SheepValueType::Void;
 }
 
-SheepValueType SheepScriptBuilder::Subtract(SheepValue val1, SheepValue val2, const Location &loc) {
-#ifdef DEBUG_BUILDER
-	std::cout << "Subtract" << std::endl;
-#endif
+SheepValueType SheepScriptBuilder::Subtract(SheepValue val1, SheepValue val2, const SheepLocation &loc) {
 	if (val1.type == SheepValueType::Float && val2.type == SheepValueType::Int) {
 		IToF(1);
 		AddInstruction(SheepInstruction::SubtractF);
@@ -626,10 +514,7 @@ SheepValueType SheepScriptBuilder::Subtract(SheepValue val1, SheepValue val2, co
 	return SheepValueType::Void;
 }
 
-SheepValueType SheepScriptBuilder::Multiply(SheepValue val1, SheepValue val2, const Location &loc) {
-#ifdef DEBUG_BUILDER
-	std::cout << "Multiply" << std::endl;
-#endif
+SheepValueType SheepScriptBuilder::Multiply(SheepValue val1, SheepValue val2, const SheepLocation &loc) {
 	if (val1.type == SheepValueType::Float && val2.type == SheepValueType::Int) {
 		IToF(1);
 		AddInstruction(SheepInstruction::MultiplyF);
@@ -652,10 +537,7 @@ SheepValueType SheepScriptBuilder::Multiply(SheepValue val1, SheepValue val2, co
 	return SheepValueType::Void;
 }
 
-SheepValueType SheepScriptBuilder::Divide(SheepValue val1, SheepValue val2, const Location &loc) {
-#ifdef DEBUG_BUILDER
-	std::cout << "Divide" << std::endl;
-#endif
+SheepValueType SheepScriptBuilder::Divide(SheepValue val1, SheepValue val2, const SheepLocation &loc) {
 	if (val1.type == SheepValueType::Float && val2.type == SheepValueType::Int) {
 		IToF(1);
 		AddInstruction(SheepInstruction::DivideF);
@@ -678,26 +560,17 @@ SheepValueType SheepScriptBuilder::Divide(SheepValue val1, SheepValue val2, cons
 	return SheepValueType::Void;
 }
 
-void SheepScriptBuilder::Negate(SheepValue val, const Location &loc) {
+void SheepScriptBuilder::Negate(SheepValue val, const SheepLocation &loc) {
 	if (val.type == SheepValueType::Int) {
-#ifdef DEBUG_BUILDER
-		std::cout << "NegateI" << std::endl;
-#endif
 		AddInstruction(SheepInstruction::NegateI);
 	} else if (val.type == SheepValueType::Float) {
-#ifdef DEBUG_BUILDER
-		std::cout << "NegateF" << std::endl;
-#endif
 		AddInstruction(SheepInstruction::NegateF);
 	} else {
-		LogError(loc, StringUtil::Format("'-' operator not allowed on %s expressions", val.GetTypeString().c_str()));
+		LogError(loc, Common::String::format("'-' operator not allowed on %s expressions", val.GetTypeString().c_str()));
 	}
 }
 
-SheepValueType SheepScriptBuilder::IsEqual(SheepValue val1, SheepValue val2, const Location &loc) {
-#ifdef DEBUG_BUILDER
-	std::cout << "IsEqual" << std::endl;
-#endif
+SheepValueType SheepScriptBuilder::IsEqual(SheepValue val1, SheepValue val2, const SheepLocation &loc) {
 	if (val1.type == SheepValueType::Float && val2.type == SheepValueType::Int) {
 		IToF(1);
 		AddInstruction(SheepInstruction::IsEqualF);
@@ -720,10 +593,7 @@ SheepValueType SheepScriptBuilder::IsEqual(SheepValue val1, SheepValue val2, con
 	return SheepValueType::Void;
 }
 
-SheepValueType SheepScriptBuilder::IsNotEqual(SheepValue val1, SheepValue val2, const Location &loc) {
-#ifdef DEBUG_BUILDER
-	std::cout << "IsNotEqual" << std::endl;
-#endif
+SheepValueType SheepScriptBuilder::IsNotEqual(SheepValue val1, SheepValue val2, const SheepLocation &loc) {
 	if (val1.type == SheepValueType::Float && val2.type == SheepValueType::Int) {
 		IToF(1);
 		AddInstruction(SheepInstruction::IsNotEqualF);
@@ -746,10 +616,7 @@ SheepValueType SheepScriptBuilder::IsNotEqual(SheepValue val1, SheepValue val2, 
 	return SheepValueType::Void;
 }
 
-SheepValueType SheepScriptBuilder::IsGreater(SheepValue val1, SheepValue val2, const Location &loc) {
-#ifdef DEBUG_BUILDER
-	std::cout << "IsGreater" << std::endl;
-#endif
+SheepValueType SheepScriptBuilder::IsGreater(SheepValue val1, SheepValue val2, const SheepLocation &loc) {
 	if (val1.type == SheepValueType::Float && val2.type == SheepValueType::Int) {
 		IToF(1);
 		AddInstruction(SheepInstruction::IsGreaterF);
@@ -772,10 +639,7 @@ SheepValueType SheepScriptBuilder::IsGreater(SheepValue val1, SheepValue val2, c
 	return SheepValueType::Void;
 }
 
-SheepValueType SheepScriptBuilder::IsLess(SheepValue val1, SheepValue val2, const Location &loc) {
-#ifdef DEBUG_BUILDER
-	std::cout << "IsLess" << std::endl;
-#endif
+SheepValueType SheepScriptBuilder::IsLess(SheepValue val1, SheepValue val2, const SheepLocation &loc) {
 	if (val1.type == SheepValueType::Float && val2.type == SheepValueType::Int) {
 		IToF(1);
 		AddInstruction(SheepInstruction::IsLessF);
@@ -798,10 +662,7 @@ SheepValueType SheepScriptBuilder::IsLess(SheepValue val1, SheepValue val2, cons
 	return SheepValueType::Void;
 }
 
-SheepValueType SheepScriptBuilder::IsGreaterEqual(SheepValue val1, SheepValue val2, const Location &loc) {
-#ifdef DEBUG_BUILDER
-	std::cout << "IsGreaterEqual" << std::endl;
-#endif
+SheepValueType SheepScriptBuilder::IsGreaterEqual(SheepValue val1, SheepValue val2, const SheepLocation &loc) {
 	if (val1.type == SheepValueType::Float && val2.type == SheepValueType::Int) {
 		IToF(1);
 		AddInstruction(SheepInstruction::IsGreaterEqualF);
@@ -824,10 +685,7 @@ SheepValueType SheepScriptBuilder::IsGreaterEqual(SheepValue val1, SheepValue va
 	return SheepValueType::Void;
 }
 
-SheepValueType SheepScriptBuilder::IsLessEqual(SheepValue val1, SheepValue val2, const Location &loc) {
-#ifdef DEBUG_BUILDER
-	std::cout << "IsLessEqual" << std::endl;
-#endif
+SheepValueType SheepScriptBuilder::IsLessEqual(SheepValue val1, SheepValue val2, const SheepLocation &loc) {
 	if (val1.type == SheepValueType::Float && val2.type == SheepValueType::Int) {
 		IToF(1);
 		AddInstruction(SheepInstruction::IsLessEqualF);
@@ -851,25 +709,16 @@ SheepValueType SheepScriptBuilder::IsLessEqual(SheepValue val1, SheepValue val2,
 }
 
 void SheepScriptBuilder::IToF(int index) {
-#ifdef DEBUG_BUILDER
-	std::cout << "IToF, " << index << std::endl;
-#endif
 	AddInstruction(SheepInstruction::IToF);
 	AddIntArg(index);
 }
 
 void SheepScriptBuilder::FToI(int index) {
-#ifdef DEBUG_BUILDER
-	std::cout << "FToI, " << index << std::endl;
-#endif
 	AddInstruction(SheepInstruction::FToI);
 	AddIntArg(index);
 }
 
-void SheepScriptBuilder::Modulo(SheepValue val1, SheepValue val2, const Location &loc) {
-#ifdef DEBUG_BUILDER
-	std::cout << "Modulo" << std::endl;
-#endif
+void SheepScriptBuilder::Modulo(SheepValue val1, SheepValue val2, const SheepLocation &loc) {
 	if (val1.type == SheepValueType::Float && val2.type == SheepValueType::Int) {
 		FToI(0);
 		AddInstruction(SheepInstruction::Modulo);
@@ -887,10 +736,7 @@ void SheepScriptBuilder::Modulo(SheepValue val1, SheepValue val2, const Location
 	}
 }
 
-void SheepScriptBuilder::And(SheepValue val1, SheepValue val2, const Location &loc) {
-#ifdef DEBUG_BUILDER
-	std::cout << "And" << std::endl;
-#endif
+void SheepScriptBuilder::And(SheepValue val1, SheepValue val2, const SheepLocation &loc) {
 	if (val1.type == SheepValueType::Float && val2.type == SheepValueType::Int) {
 		FToI(0);
 		AddInstruction(SheepInstruction::And);
@@ -908,10 +754,7 @@ void SheepScriptBuilder::And(SheepValue val1, SheepValue val2, const Location &l
 	}
 }
 
-void SheepScriptBuilder::Or(SheepValue val1, SheepValue val2, const Location &loc) {
-#ifdef DEBUG_BUILDER
-	std::cout << "Or" << std::endl;
-#endif
+void SheepScriptBuilder::Or(SheepValue val1, SheepValue val2, const SheepLocation &loc) {
 	if (val1.type == SheepValueType::Float && val2.type == SheepValueType::Int) {
 		FToI(0);
 		AddInstruction(SheepInstruction::Or);
@@ -930,16 +773,10 @@ void SheepScriptBuilder::Or(SheepValue val1, SheepValue val2, const Location &lo
 }
 
 void SheepScriptBuilder::Not() {
-#ifdef DEBUG_BUILDER
-	std::cout << "Not" << std::endl;
-#endif
 	AddInstruction(SheepInstruction::Not);
 }
 
 void SheepScriptBuilder::Breakpoint() {
-#ifdef DEBUG_BUILDER
-	std::cout << "DebugBreakpoint" << std::endl;
-#endif
 	AddInstruction(SheepInstruction::DebugBreakpoint);
 }
 
@@ -955,15 +792,13 @@ void SheepScriptBuilder::AddIntArg(int arg) {
 }
 
 void SheepScriptBuilder::AddFloatArg(float arg) {
-	unsigned char *array;
-	array = reinterpret_cast<unsigned char *>(&arg);
-	mBytecode.push_back(array[0]);
-	mBytecode.push_back(array[1]);
-	mBytecode.push_back(array[2]);
-	mBytecode.push_back(array[3]);
+	// Bytecode is little-endian, same as ints.
+	uint32 bits;
+	memcpy(&bits, &arg, sizeof(bits));
+	AddIntArg(static_cast<int>(bits));
 }
 
-int SheepScriptBuilder::GetStringConstOffset(std::string stringConst) {
+int SheepScriptBuilder::GetStringConstOffset(Common::String stringConst) {
 	// Iterate over all string consts until we find a match for the passed string.
 	// We need to keep track of the offset as we go, since that's what we want
 	// to return.
@@ -982,13 +817,13 @@ int SheepScriptBuilder::GetStringConstOffset(std::string stringConst) {
 	return -1;
 }
 
-void SheepScriptBuilder::LogWarning(const Location &loc, const std::string &message) {
+void SheepScriptBuilder::LogWarning(const SheepLocation &loc, const Common::String &message) {
 	if (mCompiler != nullptr) {
 		mCompiler->Warning(this, loc, message);
 	}
 }
 
-void SheepScriptBuilder::LogError(const Location &loc, const std::string &message) {
+void SheepScriptBuilder::LogError(const SheepLocation &loc, const Common::String &message) {
 	if (mCompiler != nullptr) {
 		mCompiler->Error(this, loc, message);
 	}
