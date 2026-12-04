@@ -34,6 +34,7 @@
 #include "ngi/interaction.h"
 #include "ngi/messages.h"
 #include "ngi/motion.h"
+#include "ngi/preloadmanager.h"
 #include "ngi/scene.h"
 #include "ngi/sound.h"
 #include "ngi/statics.h"
@@ -65,15 +66,6 @@ const float kRotationDown = 1.5707964f;
 // CRender +8 + +24: the widescreen margin (+8 is 0 here)
 float renderMargin() {
 	return (float)g_ngi->_wideOfs;
-}
-
-// CInteractionController::FindInteraction(name, 0, 0): looked up by objects, the name is checked
-Interact *findInteractionByName(const char *name, int objectId) {
-	Interact *interaction = getGameLoaderInteractionController()->findInteraction(objectId, ANI_MAN, 0);
-	if (interaction && interaction->_actionName == name) {
-		return interaction;
-	}
-	return nullptr;
 }
 
 // sc_11_settings.xml (CSc11Controller::ReadSettingsXml)
@@ -212,7 +204,12 @@ void Sc11Controller::onArcadeClick() {
 
 // CSc11Controller::DoSwingerJumpdown (174534)
 void Sc11Controller::doSwingerJumpdown() {
-	_scene->runQueue(QU_SWR_JUMPDOWN, 2);
+	MessageQueue *queue = _scene->findMessageQueue(QU_SWR_JUMPDOWN);
+	if (queue) {
+		MessageQueue *copy = new MessageQueue(queue, 0, 0);
+		copy->setIntState(2);
+		_scene->runQueueObject(copy, nullptr, 4);
+	}
 	_swingerSwinging = false;
 	_swingerStands = true;
 	_swingerEdge = (int)(float)_scene->_x;
@@ -238,7 +235,11 @@ void Sc11Controller::tryHitMan() {
 	if ((float)hero()->getCenter().x > 345.0f) {
 		if ((float)hero()->getCenter().x < 355.0f) {
 			hero()->setStatic(ST_MAN_RIGHT);
-			_scene->runQueueWithAni(QU_SC11_MANFALL, hero());
+			MessageQueue *queue = _scene->findMessageQueue(QU_SC11_MANFALL);
+			if (queue) {
+				MessageQueue *copy = new MessageQueue(queue, 0, 0);
+				_scene->runQueueObject(copy, hero(), 4);
+			}
 		}
 	}
 }
@@ -356,7 +357,7 @@ void Sc11Controller::swingNextFunc2(AniObject *ani) {
 
 // CSc11Controller::DoRestartMan (174C50): the man stands up after the jump
 void Sc11Controller::doRestartMan() {
-	_scene->runQueueWithAni(QU_SC11_RESTARTMAN, hero(), 2);
+	_scene->runQueue(QU_SC11_RESTARTMAN, 2, true);
 	getGameLoaderInteractionController()->_enabled = true;
 	_scene->_motionController->activate();
 }
@@ -464,8 +465,7 @@ void Sc11Controller::doRetire() {
 	_swing->_flags |= 4;
 	hero()->_flags |= 4;
 	hero()->setStatic(ST_MAN11_SWING);
-	// CVisibleObject::SetPos(685, 373, z): the z of the hero stays
-	hero()->setPosition(Common::Point(685, 373));
+	hero()->setOldAniPos(685, 373, hero()->_z);
 	hero()->startMovement(MV_MAN11_JUMPFROMSWING, 0, -1);
 	_follow = hero();
 	g_ngi->_hintManager->hideHint(_scene);
@@ -526,8 +526,7 @@ void Sc11Controller::doJumpToTruba() {
 	hero()->_flags |= 4;
 	const float x = (float)(691.0 - sine * 267.0);
 	const float y = (float)(cosine * 267.0 + 218.0);
-	hero()->setPosition(Common::Point((int)x, (int)y));
-	hero()->_z = 10;
+	hero()->setOldAniPos((int)x, (int)y, 10);
 	hero()->setStatic(ST_MAN11_STARTJUMP);
 	_follow = hero();
 
@@ -600,8 +599,7 @@ void Sc11Controller::doBumpTruba(double angle) {
 	hero()->_flags |= 4;
 	const float x = (float)(691.0 - sine * 267.0);
 	const float y = (float)(cosine * 267.0 + 218.0);
-	hero()->setPosition(Common::Point((int)x, (int)y));
-	hero()->_z = 10;
+	hero()->setOldAniPos((int)x, (int)y, 10);
 	hero()->setStatic(ST_MAN11_STARTJUMP);
 
 	MakeQueueStruct mkQueue;
@@ -636,8 +634,7 @@ void Sc11Controller::doMissTruba(double angle) {
 	hero()->_flags |= 4;
 	const float x = (float)(691 - (int)(sine * 267.0));
 	const float y = (float)((int)(cosine * 267.0) + 218);
-	hero()->setPosition(Common::Point((int)x, (int)y));
-	hero()->_z = 0;
+	hero()->setOldAniPos((int)x, (int)y, 0);
 	hero()->setStatic(ST_MAN11_STARTJUMP);
 
 	MakeQueueStruct mkQueue;
@@ -726,15 +723,10 @@ void Sc11Controller::doManToPipe() {
 				started->setIntState(2);
 			}
 		} else {
-			Interact *interaction = findInteractionByName("INT_070", PIC_SC11_LTRUBA);
+			Interact *interaction = getGameLoaderInteractionController()->findInteractionByName("INT_070");
 			if (interaction && interaction->_messageQueue) {
-				// CScene::RunQueueWithAni(scene, queue, hero, 2)
-				MessageQueue *queue = new MessageQueue(interaction->_messageQueue, 0, 0);
-				queue->_scene = _scene;
-				queue->setIntState(2);
-				if (!queue->run(hero())) {
-					delete queue;
-				}
+				// CScene::RunQueueWithAni (1228AE)
+				_scene->runQueueObject(interaction->_messageQueue, hero(), 2);
 			}
 		}
 	}
@@ -888,7 +880,7 @@ void Sc11Controller::onHide() {
 	FPController::onHide();
 	if (logic) {
 		g_ngi->_exitManager->resetExitIntersect(PIC_SC11_LTRUBA, false);
-		warnOnce("CAniObject::UnloadMovement / CPreloadManager::OnUnloadMove (CSc11Controller::OnHide): MV_KCH_MOVE2 is not unloaded");
+		g_ngi->_preloadManager->onUnloadMove(_swing->unloadMovement(MV_KCH_MOVE2));
 		g_ngi->_hintManager->hideHint(_scene);
 	}
 }
@@ -1097,12 +1089,8 @@ void Sc11Controller::updateScroll() {
 		FPController::updateScroll();
 		return;
 	}
-	bool smooth = _arcadeRunning;
-	if (!smooth) {
-		// INT_071 (the man jumps to the swing) runs while its current command (+56) is not -1
-		warnOnce("CSc11Controller::UpdateScroll: the running state of the queue of the interaction INT_071 (CMessageQueue +56) is not known, it counts as not running");
-	}
-	_smooth = smooth;
+	// INT_071 (the man jumps to the swing) runs while the current command of its queue is not -1
+	_smooth = _arcadeRunning || interactionCommandNum("INT_071") != -1;
 	if (_follow) {
 		const Common::Point center = _follow->getCenter();
 		_heroCenterX = (float)center.x;

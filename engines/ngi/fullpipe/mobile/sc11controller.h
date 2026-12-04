@@ -40,6 +40,7 @@ public:
 	bool canShowHelp() override;
 	void checkTutorial() override;
 	void skipArcade() override;
+	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	void onKeyUp(uint32 key) override;
