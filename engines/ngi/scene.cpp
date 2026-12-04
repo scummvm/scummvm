@@ -1782,6 +1782,30 @@ void Scene::getRenderables(Common::Array<GameObject *> &result) const {
 	result.push_back(group);
 }
 
+// CScene::FindAniObject (11F8A8): no flag test, only the hit; of equal z the first wins
+GameObject *Scene::findAniObjectAt(float x, float y) {
+	float lowestZ = 1000.0f;
+	GameObject *found = nullptr;
+	Common::Array<GameObject *> group;
+	for (AniObject *ani : _aniObjects)
+		group.push_back(ani);
+	Common::sort(group.begin(), group.end(), lessByKey);
+	Common::Array<GameObject *> roaming;
+	for (PictureObject *picture : _roamingPictures)
+		roaming.push_back(picture);
+	for (AniObject *ani : _roamingAnis)
+		roaming.push_back(ani);
+	Common::sort(roaming.begin(), roaming.end(), lessByKey);
+	group.push_back(roaming);
+	for (GameObject *object : group) {
+		if (object->visibleHit(x, y) && lowestZ > object->_z) {
+			lowestZ = object->_z;
+			found = object;
+		}
+	}
+	return found;
+}
+
 // CScene::IsAnyoneMoves (11FD24)
 bool Scene::isAnyoneMoves() const {
 	for (const AniObject *ani : _aniObjects) {

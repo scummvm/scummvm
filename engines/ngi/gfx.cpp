@@ -252,6 +252,13 @@ bool PictureObject::hit(int x, int y) {
 	return res;
 }
 
+// CVisibleObject::Hit (1277B6); the baked rectangle stands for the hit region (D46)
+bool PictureObject::visibleHit(float x, float y) {
+	if (!_hitRegion.isEmpty())
+		return _hitRegion.contains(x - _x, y - _y);
+	return hitTextureRect(x, y);
+}
+
 void PictureObject::setOXY2() {
 	_ox2 = _x;
 	_oy2 = _y;
@@ -374,6 +381,13 @@ Common::Rect GameObject::getBounds() const {
 	if (!textureQuad(this, topLeft, size, anchor))
 		return Common::Rect(_x, _y, _x, _y);
 	return Common::Rect(topLeft.x, topLeft.y, topLeft.x + static_cast<int>(size.x * _scaleX), topLeft.y + static_cast<int>(size.y * _scaleY));
+}
+
+// CVisibleObject::Hit (1277B6)
+bool GameObject::visibleHit(float x, float y) {
+	if (_hitregion)
+		return _hitregion->hit(x, y);
+	return hitTextureRect(x, y);
 }
 
 // CVisibleObject::Hit (1277B6) without a hit region: the rectangle of the texture, no alpha test

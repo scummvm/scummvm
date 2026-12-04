@@ -240,6 +240,8 @@ class GameObject : public CObject {
 	Common::Rect getBounds() const;
 	/** CVisibleObject::Hit (1277B6) of an object without a hit region */
 	bool hitTextureRect(float x, float y) const;
+	/** CVisibleObject::Hit (1277B6): the hit region, else the rectangle of the texture */
+	virtual bool visibleHit(float x, float y);
 
 	bool getPicAniInfo(PicAniInfo &info);
 	bool setPicAniInfo(const PicAniInfo &info);
@@ -267,6 +269,7 @@ public:
 	Common::Rect _hitRegion; // XML region in picture coordinates.
 	bool isPointInside(int x, int y);
 	bool hit(int x, int y);
+	bool visibleHit(float x, float y) override;
 	void setOXY2();
 
 	Texture *_picture;
