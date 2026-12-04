@@ -25,17 +25,15 @@
 
 //
 // GasNodes.h
-//
 // Various nodes that are used in constructing GAS scripts.
 // Similar idea to Animation system's AnimNodes.
 //
 #ifndef GK3_GK3_ANIMATION_GASNODES_H
 #define GK3_GK3_ANIMATION_GASNODES_H
 
-#include <string>
-#include <vector>
-
-#include "Vector3.h"
+#include "common/str.h"
+#include "common/array.h"
+#include "math/vector3d.h"
 
 namespace GK3 {
 
@@ -66,7 +64,7 @@ struct AnimGasNode : public GasNode {
 // A node that plays "one of" a set of animation nodes.
 struct OneOfGasNode : public GasNode {
 	// List of nodes to choose from.
-	std::vector<AnimGasNode *> animNodes;
+	Common::Array<AnimGasNode *> animNodes;
 
 	~OneOfGasNode() override;
 	float Execute(GasPlayer *player) override;
@@ -135,8 +133,8 @@ struct IfGasNode : public GasNode {
 struct WalkToGasNode : public GasNode {
 	// Can specify a position name OR an X/Y/Z pos.
 	// Name takes precendent (used if not empty).
-	std::string positionName;
-	Vector3 position;
+	Common::String positionName;
+	Math::Vector3d position;
 
 	float Execute(GasPlayer *player) override;
 };
@@ -144,7 +142,7 @@ struct WalkToGasNode : public GasNode {
 // A node that tells actor to walk to one of the positions in the list.
 struct ChooseWalkGasNode : public GasNode {
 	// Randomly chooses one of these to walk to.
-	std::vector<std::string> positionNames;
+	Common::Array<Common::String> positionNames;
 
 	float Execute(GasPlayer *player) override;
 };
@@ -152,7 +150,7 @@ struct ChooseWalkGasNode : public GasNode {
 // A node that sets an "interrupt position" for where model walks to when their walk path is interrupted.
 // For example, if actor is patrolling a path and Ego wants to talk, they'll go to this spot before talk begins.
 struct UseIPosGasNode : public GasNode {
-	std::string positionName;
+	Common::String positionName;
 	Animation *animation = nullptr;
 	bool forTalk = false;
 
@@ -176,7 +174,7 @@ struct UseNewIdleGasNode : public GasNode {
 };
 
 struct UseClearFlagGasNode : public GasNode {
-	std::string clearFlag;
+	Common::String clearFlag;
 	bool forTalk = false;
 
 	float Execute(GasPlayer *player) override;
@@ -198,11 +196,11 @@ struct WhenNearGasNode : public GasNode {
 
 	// When I am more than X distance away from this noun...
 	float distance = 0.0f;
-	std::string noun;
+	Common::String noun;
 
 	// If empty, the distance is from ME to NOUN
 	// If set, the distance is from NOUN to OTHER_NOUN.
-	std::string otherNoun;
+	Common::String otherNoun;
 
 	// ...go to this index in the autoscript (derived from a label).
 	int index = 0;
@@ -222,7 +220,7 @@ struct DialogueGasNode : public GasNode {
 
 // A node that changes the location of the actor running the autoscript.
 struct LocationGasNode : public GasNode {
-	std::string location;
+	Common::String location;
 
 	float Execute(GasPlayer *player) override;
 };

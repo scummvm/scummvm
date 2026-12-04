@@ -33,12 +33,11 @@
 
 #include "gk3/Engine/Assets/Asset.h"
 
-#include <vector>
-#include <unordered_map>
-
-#include "AABB.h"
-#include "Matrix4.h"
-#include "Vector3.h"
+#include "common/array.h"
+#include "common/hashmap.h"
+#include "math/aabb.h"
+#include "math/matrix4.h"
+#include "math/vector3d.h"
 
 namespace GK3 {
 
@@ -52,22 +51,22 @@ struct VertexAnimationPose {
 };
 
 struct VertexAnimationVertexPose : public VertexAnimationPose {
-	std::vector<Vector3> vertexPositions;
+	Common::Array<Math::Vector3d> vertexPositions;
 };
 
 struct VertexAnimationTransformPose : public VertexAnimationPose {
-	Matrix4 meshToLocalMatrix;
+	Math::Matrix4 meshToLocalMatrix;
 };
 
 struct VertexAnimationAABBPose : public VertexAnimationPose {
-	AABB aabb;
+	Math::AABB aabb;
 };
 
 class VertexAnimation : public Asset {
 	TYPEINFO_SUB(VertexAnimation, Asset);
 
 public:
-	VertexAnimation(const std::string &name, AssetScope scope) : Asset(name, scope) {}
+	VertexAnimation(const Common::String &name, AssetScope scope) : Asset(name, scope) {}
 	~VertexAnimation();
 
 	void Load(AssetData &data);
@@ -84,14 +83,14 @@ public:
 	VertexAnimationVertexPose SampleVertexPose(float time, int framesPerSecond, int meshIndex, int submeshIndex);
 
 	// Queries single vertex for a submesh at a frame/time.
-	Vector3 SampleVertexPosition(int frame, int meshIndex, int submeshIndex, int vertexIndex);
-	Vector3 SampleVertexPosition(float time, int framesPerSecond, int meshIndex, int submeshIndex, int vertexIndex);
+	Math::Vector3d SampleVertexPosition(int frame, int meshIndex, int submeshIndex, int vertexIndex);
+	Math::Vector3d SampleVertexPosition(float time, int framesPerSecond, int meshIndex, int submeshIndex, int vertexIndex);
 
 	// Length and duration.
 	int GetFrameCount() const { return mFrameCount; }
 	float GetDuration(int framesPerSecond) const { return (float)mFrameCount / (float)framesPerSecond; }
 
-	const std::string &GetModelName() const { return mModelName; }
+	const Common::String &GetModelName() const { return mModelName; }
 
 private:
 	// The number of frames in this animation.
@@ -99,19 +98,21 @@ private:
 
 	// The name of the model that is meant to play this animation.
 	// If we ever play the animation on a mismatched model, the graphics will probably glitch out.
-	std::string mModelName;
+	Common::String mModelName;
 
 	// Each array element is the FIRST vertex pose for each mesh/submesh index.
 	// Subsequent poses for the mesh are stored in the "next" of the first pose.
-	std::unordered_map<int, std::unordered_map<int, VertexAnimationVertexPose *>> mVertexPoses;
+	Common::HashMap<int, Common::HashMap<int, VertexAnimationVertexPose *>> mVertexPoses;
 
 	// Each element of array is the FIRST transform poses for each mesh index.
 	// Subsequent poses for the mesh are stored in the "next" of the first pose.
-	std::vector<VertexAnimationTransformPose *> mTransformPoses;
+	Common::Array<VertexAnimationTransformPose *> mTransformPoses;
 
-	std::vector<VertexAnimationAABBPose *> mAABBPoses;
+	Common::Array<VertexAnimationAABBPose *> mAABBPoses;
 
-	void ParseFromData(uint8_t *data, uint32_t dataLength);
+	// Returns false if the data is invalid.
+	bool ParseFromData(uint8_t *data, uint32_t dataLength);
+	void FreePoses();
 
 	float DecompressFloatFromByte(unsigned char val);
 	float DecompressFloatFromUShort(unsigned short val);

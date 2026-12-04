@@ -111,7 +111,7 @@ void GasPlayer::Resume() {
 	}
 }
 
-void GasPlayer::Stop(const std::function<void()> &callback) {
+void GasPlayer::Stop(const Function<void()> &callback) {
 	// Clear GAS script, which stops any more nodes from executing.
 	mGas = nullptr;
 
@@ -124,16 +124,16 @@ void GasPlayer::StopAndCancelAnims() {
 	mGas = nullptr;
 
 	if (mCurrentAnimation != nullptr) {
-		gSceneManager.GetScene()->GetAnimator()->Stop(mCurrentAnimation, true);
+		gSceneManager->GetScene()->GetAnimator()->Stop(mCurrentAnimation, true);
 		mCurrentAnimation = nullptr;
 		mCurrentAnimationStillPlaying = false;
 		mCurrentAnimationDoneCallback = nullptr;
 	}
 }
 
-void GasPlayer::Interrupt(bool forTalk, const std::function<void()> &callback) {
+void GasPlayer::Interrupt(bool forTalk, const Function<void()> &callback) {
 	// Start a manual action. This makes the game non-interactive for a bit as the interruption occurs.
-	gActionManager.StartManualAction();
+	gActionManager->StartManualAction();
 
 	// We're interrupting playback, so pause.
 	// This also ensures no additional GAS nodes execute during cleanups/walks.
@@ -155,7 +155,7 @@ void GasPlayer::Interrupt(bool forTalk, const std::function<void()> &callback) {
 			Resume();
 
 			// All done - clear the manual action.
-			gActionManager.FinishManualAction();
+			gActionManager->FinishManualAction();
 		});
 	});
 }
@@ -175,7 +175,7 @@ void GasPlayer::NextNode(int forExecutionCounter) {
 	}
 }
 
-void GasPlayer::StartAnimation(Animation *anim, const std::function<void()> &finishCallback) {
+void GasPlayer::StartAnimation(Animation *anim, const Function<void()> &finishCallback) {
 	// Save playing animation so we know whether we need to do cleanups when stopping the autoscript.
 	mCurrentAnimation = anim;
 
@@ -186,7 +186,7 @@ void GasPlayer::StartAnimation(Animation *anim, const std::function<void()> &fin
 	AnimParams animParams;
 	animParams.animation = anim;
 	animParams.fromAutoScript = true;
-	gSceneManager.GetScene()->GetAnimator()->Start(animParams, [this, finishCallback]() {
+	gSceneManager->GetScene()->GetAnimator()->Start(animParams, [this, finishCallback]() {
 		// Anim is no longer playing.
 		mCurrentAnimationStillPlaying = false;
 
@@ -206,7 +206,7 @@ void GasPlayer::StartAnimation(Animation *anim, const std::function<void()> &fin
 
 void GasPlayer::AddDistanceCondition(WhenNearGasNode *node) {
 	// Add distance condition.
-	mDistanceConditionNodes.push_back(std::make_pair(node, false));
+	mDistanceConditionNodes.push_back(Common::Pair<WhenNearGasNode *, bool>(node, false));
 
 	// There's a chance that a distance condition is met *immediately* when it's added.
 	// In that case, we should immediately detect it, and trigger a skip to the appropriate node index.
@@ -291,7 +291,7 @@ void GasPlayer::CheckDistanceConditions() {
 	}
 }
 
-void GasPlayer::WaitForCurrentAnimationToFinish(const std::function<void()> &callback) {
+void GasPlayer::WaitForCurrentAnimationToFinish(const Function<void()> &callback) {
 	// If an anim is playing, save callback to be called when the anim is done.
 	// If no anim is playing, we can do the callback right away.
 	if (mCurrentAnimationStillPlaying) {
@@ -301,10 +301,10 @@ void GasPlayer::WaitForCurrentAnimationToFinish(const std::function<void()> &cal
 	}
 }
 
-void GasPlayer::PerformCleanups(bool forTalk, const std::function<void()> &callback) {
+void GasPlayer::PerformCleanups(bool forTalk, const Function<void()> &callback) {
 	// Get the correct cleanups set.
 	// For talk cleanups, the talk interrupt cleanups take priority, but we fall back on normal interrupt cleanups if empty.
-	std::unordered_map<Animation *, Animation *> *cleanups = nullptr;
+	Common::HashMap<Animation *, Animation *> *cleanups = nullptr;
 	if (forTalk) {
 		cleanups = &mTalkInterruptConfig.cleanups;
 	}
@@ -327,7 +327,7 @@ void GasPlayer::PerformCleanups(bool forTalk, const std::function<void()> &callb
 
 	// Before playing the cleanup for the current animation, let the current animation actually finish.
 	// This avoids some jumpy cuts between anims, and is required in one case for a cutscene to look correct (Buchelli/Wilkes in Dining Room, Day 1 6PM).
-	Animation *cleanupAnim = it->second;
+	Animation *cleanupAnim = it->_value;
 	WaitForCurrentAnimationToFinish([this, forTalk, callback, cleanupAnim]() {
 		// Ok, let's do the cleanup!
 		// When the cleanup finishes, this function re-calls itself, until all cleanups are done.
@@ -337,7 +337,7 @@ void GasPlayer::PerformCleanups(bool forTalk, const std::function<void()> &callb
 	});
 }
 
-void GasPlayer::WalkToInterruptPos(bool forTalk, const std::function<void()> &callback) {
+void GasPlayer::WalkToInterruptPos(bool forTalk, const Function<void()> &callback) {
 	// Get the walker and have it walk to the interrupt pos.
 	Walker *walker = GetOwner()->GetComponent<Walker>();
 	if (walker != nullptr) {
@@ -366,7 +366,7 @@ void GasPlayer::WalkToInterruptPos(bool forTalk, const std::function<void()> &ca
 	PlayInterruptAnimation(forTalk, callback);
 }
 
-void GasPlayer::PlayInterruptAnimation(bool forTalk, const std::function<void()> &callback) {
+void GasPlayer::PlayInterruptAnimation(bool forTalk, const Function<void()> &callback) {
 	// Resolve which animation to play.
 	// As with others, the talk interrupt animation is used for talk interrupts, but falls back on normal interrupt animation if not set.
 	Animation *interruptAnimation = nullptr;
@@ -389,7 +389,7 @@ void GasPlayer::PlayInterruptAnimation(bool forTalk, const std::function<void()>
 	}
 }
 
-void GasPlayer::SetNewIdle(bool forTalk, const std::function<void()> &callback) {
+void GasPlayer::SetNewIdle(bool forTalk, const Function<void()> &callback) {
 	// Resolve new GAS to use.
 	GAS *newIdleGas = nullptr;
 	if (forTalk) {
@@ -411,7 +411,7 @@ void GasPlayer::SetNewIdle(bool forTalk, const std::function<void()> &callback) 
 }
 
 void GasPlayer::ClearFlag(bool forTalk) {
-	gGameProgress.ClearFlag(forTalk ? mTalkInterruptConfig.clearFlag : mInterruptConfig.clearFlag);
+	gGameProgress->ClearFlag(forTalk ? mTalkInterruptConfig.clearFlag : mInterruptConfig.clearFlag);
 }
 
 } // namespace GK3

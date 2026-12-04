@@ -138,10 +138,10 @@ float WalkToGasNode::Execute(GasPlayer *player) {
 	}
 
 	// Figure out walk position.
-	Vector3 walkToPos = position;
+	Math::Vector3d walkToPos = position;
 	Heading walkToHeading = Heading::None;
 	if (!positionName.empty()) {
-		const ScenePosition *scenePosition = gSceneManager.GetScene()->GetPosition(positionName);
+		const ScenePosition *scenePosition = gSceneManager->GetScene()->GetPosition(positionName);
 		if (scenePosition != nullptr) {
 			walkToPos = scenePosition->position;
 			walkToHeading = scenePosition->heading;
@@ -174,7 +174,7 @@ float ChooseWalkGasNode::Execute(GasPlayer *player) {
 	size_t counter = 0;
 	const ScenePosition *scenePosition = nullptr;
 	while (counter < positionNames.size()) {
-		const ScenePosition *candidate = gSceneManager.GetScene()->GetPosition(positionNames[randomIndex]);
+		const ScenePosition *candidate = gSceneManager->GetScene()->GetPosition(positionNames[randomIndex]);
 		if (candidate != nullptr && !actor->GetWalker()->AtPosition(candidate->position)) {
 			// Found a position that works!
 			scenePosition = candidate;
@@ -206,10 +206,10 @@ float ChooseWalkGasNode::Execute(GasPlayer *player) {
 float UseIPosGasNode::Execute(GasPlayer *player) {
 	// We'll just assume the position name provided is valid - or else null is set.
 	if (forTalk) {
-		player->SetTalkInterruptPosition(gSceneManager.GetScene()->GetPosition(positionName));
+		player->SetTalkInterruptPosition(gSceneManager->GetScene()->GetPosition(positionName));
 		player->SetTalkInterruptAnimation(animation);
 	} else {
-		player->SetInterruptPosition(gSceneManager.GetScene()->GetPosition(positionName));
+		player->SetInterruptPosition(gSceneManager->GetScene()->GetPosition(positionName));
 		player->SetInterruptAnimation(animation);
 	}
 	return 0.0f;
@@ -260,7 +260,7 @@ float WhenNearGasNode::Execute(GasPlayer *player) {
 
 bool WhenNearGasNode::CheckCondition(GasPlayer *player) {
 	// Get actor associated with first noun. Fail out if not found.
-	Actor *objectA = gSceneManager.GetScene()->GetSceneObjectByNoun(noun);
+	Actor *objectA = gSceneManager->GetScene()->GetSceneObjectByNoun(noun);
 	if (objectA == nullptr) {
 		return false;
 	}
@@ -269,7 +269,7 @@ bool WhenNearGasNode::CheckCondition(GasPlayer *player) {
 	// If it is empty, the other actor is "us" (whoever is running the GAS script).
 	Actor *objectB = nullptr;
 	if (!otherNoun.empty()) {
-		objectB = gSceneManager.GetScene()->GetSceneObjectByNoun(otherNoun);
+		objectB = gSceneManager->GetScene()->GetSceneObjectByNoun(otherNoun);
 	} else {
 		objectB = player->GetOwner();
 	}
@@ -278,7 +278,7 @@ bool WhenNearGasNode::CheckCondition(GasPlayer *player) {
 	}
 
 	// Get distance between objects.
-	float distSq = (objectA->GetWorldPosition() - objectB->GetWorldPosition()).GetLengthSq();
+	float distSq = (objectA->GetWorldPosition() - objectB->GetWorldPosition()).getSquareMagnitude();
 	float checkDistSq = distance * distance;
 
 	// See if condition is met.
@@ -302,7 +302,7 @@ float DialogueGasNode::Execute(GasPlayer *player) {
 	params.isYak = true;
 
 	int executionCounter = player->GetExecutionCounter();
-	gSceneManager.GetScene()->GetAnimator()->Start(params, [player, executionCounter]() {
+	gSceneManager->GetScene()->GetAnimator()->Start(params, [player, executionCounter]() {
 		player->NextNode(executionCounter);
 	});
 	return -1.0f;
@@ -310,7 +310,7 @@ float DialogueGasNode::Execute(GasPlayer *player) {
 
 float LocationGasNode::Execute(GasPlayer *player) {
 	GKObject *owner = static_cast<GKObject *>(player->GetOwner());
-	gLocationManager.SetActorLocation(owner->GetNoun(), location);
+	gLocationManager->SetActorLocation(owner->GetNoun(), location);
 	return 0.0f;
 }
 

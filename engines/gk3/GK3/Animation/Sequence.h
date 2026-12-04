@@ -41,7 +41,7 @@
 
 #include "gk3/Engine/Assets/Asset.h"
 
-#include <vector>
+#include "common/array.h"
 
 namespace GK3 {
 
@@ -51,7 +51,7 @@ class Sequence : public Asset {
 	TYPEINFO_SUB(Sequence, Asset);
 
 public:
-	Sequence(const std::string &name, AssetScope scope) : Asset(name, scope) {}
+	Sequence(const Common::String &name, AssetScope scope) : Asset(name, scope) {}
 	void Load(AssetData &data);
 
 	int GetFramesPerSecond() const { return mFramesPerSecond; }
@@ -61,7 +61,7 @@ public:
 
 private:
 	int mFramesPerSecond = 15;
-	std::vector<Texture *> mTextures;
+	Common::Array<Texture *> mTextures;
 };
 
 } // namespace GK3

@@ -36,14 +36,14 @@ TYPEINFO_INIT(Animator, Component, 8) {
 Animator::Animator(Actor *owner) : Component(owner) {
 }
 
-void Animator::Start(Animation *animation, std::function<void()> finishCallback) {
+void Animator::Start(Animation *animation, Function<void()> finishCallback) {
 	AnimParams params;
 	params.animation = animation;
 	params.finishCallback = finishCallback;
 	Start(params);
 }
 
-void Animator::Start(const AnimParams &animParams, std::function<void()> finishCallback) {
+void Animator::Start(const AnimParams &animParams, Function<void()> finishCallback) {
 	if (animParams.animation == nullptr) {
 		if (finishCallback != nullptr) {
 			finishCallback();
@@ -52,7 +52,6 @@ void Animator::Start(const AnimParams &animParams, std::function<void()> finishC
 		}
 		return;
 	}
-	// printf("Start animation %s\n", animParams.animation->GetName().c_str());
 
 	// Create anim state for animation with appropriate "allow move" value.
 	mActiveAnimations.emplace_back();
@@ -95,13 +94,22 @@ void Animator::StopAll() {
 	}
 }
 
+void Animator::StopAllWithScope(AssetScope scope) {
+	for (auto &animState : mActiveAnimations) {
+		if (!animState.done && animState.params.animation != nullptr && animState.params.animation->GetScope() == scope) {
+			animState.Stop();
+			animState.params.finishCallback = nullptr;
+		}
+	}
+}
+
 void Animator::Sample(Animation *animation, int frame) {
 	if (animation == nullptr) {
 		return;
 	}
 
 	// Sample any anim nodes for the desired frame.
-	std::vector<AnimNode *> *frameData = animation->GetFrame(frame);
+	Common::Array<AnimNode *> *frameData = animation->GetFrame(frame);
 	if (frameData != nullptr) {
 		for (auto &node : *frameData) {
 			node->Sample(frame);
@@ -109,13 +117,13 @@ void Animator::Sample(Animation *animation, int frame) {
 	}
 }
 
-void Animator::Sample(Animation *animation, int frame, const std::string &modelName) {
+void Animator::Sample(Animation *animation, int frame, const Common::String &modelName) {
 	if (animation == nullptr) {
 		return;
 	}
 
 	// Similar to above, but ONLY sample nodes that are relevant to this model.
-	std::vector<AnimNode *> *frameData = animation->GetFrame(frame);
+	Common::Array<AnimNode *> *frameData = animation->GetFrame(frame);
 	if (frameData != nullptr) {
 		for (auto &node : *frameData) {
 			if (node->AppliesToModel(modelName)) {
@@ -191,12 +199,15 @@ void Animator::OnUpdate(float deltaTime) {
 
 void Animator::OnLateUpdate(float deltaTime) {
 	// Process any finish callbacks.
-	// FYI: This can lead to recursive sorts of things where new active animations are added or scene is changed (destroying the Animator!).
-	// So, gotta be a bit careful here...
+	// FYI: This can lead to recursive sorts of things where new active animations are added (which can move the array in memory).
+	// So, gotta be a bit careful here: a callback is moved out of its animation state before it runs, so the function that runs stays alive.
+	// New animations are only added at the end, so the indexes up to "size" stay valid.
 	int size = mActiveAnimations.size();
 	for (int i = 0; i < size; ++i) {
 		if (mActiveAnimations[i].done && mActiveAnimations[i].params.finishCallback != nullptr) {
-			mActiveAnimations[i].params.finishCallback();
+			Function<void()> finishCallback = Common::move(mActiveAnimations[i].params.finishCallback);
+			mActiveAnimations[i].params.finishCallback = nullptr;
+			finishCallback();
 		}
 	}
 
@@ -213,7 +224,7 @@ void Animator::ExecuteFrame(int animIndex, int frameNumber) {
 	mActiveAnimations[animIndex].executingFrame = frameNumber;
 
 	// Get all anim nodes that begin on this frame and start them.
-	std::vector<AnimNode *> *animNodes = mActiveAnimations[animIndex].params.animation->GetFrame(frameNumber);
+	Common::Array<AnimNode *> *animNodes = mActiveAnimations[animIndex].params.animation->GetFrame(frameNumber);
 	if (animNodes != nullptr) {
 		for (auto &node : *animNodes) {
 			// If current frame != executing frame, we are "fast forwarding" - executing this frame to catch up.

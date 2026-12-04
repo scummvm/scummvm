@@ -33,8 +33,8 @@
 
 #include "gk3/Engine/Assets/Asset.h"
 
-#include <unordered_map>
-#include <vector>
+#include "common/hashmap.h"
+#include "common/array.h"
 
 namespace GK3 {
 
@@ -46,7 +46,7 @@ class Animation : public Asset {
 	TYPEINFO_SUB(Animation, Asset);
 
 public:
-	Animation(const std::string &name, AssetScope scope) : Asset(name, scope) {}
+	Animation(const Common::String &name, AssetScope scope) : Asset(name, scope) {}
 	~Animation();
 
 	void Load(AssetData &data);
@@ -54,18 +54,18 @@ public:
 	// Gets all anim nodes associated with a particular frame number. Null may be returned!
 	// Mainly used by Animator to get frame data as needed and play/sample.
 	// TODO: Might be better to move code from Animator that uses this into Animation directly.
-	std::vector<AnimNode *> *GetFrame(int frameNumber);
+	Common::Array<AnimNode *> *GetFrame(int frameNumber);
 
 	// Just returns all vertex anim nodes! Used for stopping an animation.
 	// TODO: Again, might make sense to move code from Animator into this class.
-	const std::vector<VertexAnimNode *> &GetVertexAnimNodes() const { return mVertexAnimNodes; }
+	const Common::Array<VertexAnimNode *> &GetVertexAnimNodes() const { return mVertexAnimNodes; }
 
 	bool ContainsVertexAnimation(VertexAnimation *vertexAnim) const;
 
 	// Finds a vertex animation, if any, that starts on the given frame for the given model.
 	// Mainly used to support "anim" approach type - allows us to query what a model's position/facing will be when an animation starts.
-	VertexAnimNode *GetVertexAnimationOnFrameForModel(int frameNumber, const std::string &modelName);
-	VertexAnimNode *GetFirstVertexAnimationForModel(const std::string &modelName);
+	VertexAnimNode *GetVertexAnimationOnFrameForModel(int frameNumber, const Common::String &modelName);
+	VertexAnimNode *GetFirstVertexAnimationForModel(const Common::String &modelName);
 
 	// Length and duration.
 	int GetFrameCount() const { return mFrameCount; }
@@ -84,11 +84,11 @@ private:
 
 	// Mapping of frame number to animation nodes. Each frame can have zero, one,
 	// or many anim nodes representing animation events that should start on that frame.
-	std::unordered_map<int, std::vector<AnimNode *>> mFrames;
+	Common::HashMap<int, Common::Array<AnimNode *>> mFrames;
 
 	// All vertex anim nodes in the animation.
 	// Kept separately because we sometimes need to iterate only over these.
-	std::vector<VertexAnimNode *> mVertexAnimNodes;
+	Common::Array<VertexAnimNode *> mVertexAnimNodes;
 
 	void ParseFromData(uint8_t *data, uint32_t dataLength);
 };

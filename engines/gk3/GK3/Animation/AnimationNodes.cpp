@@ -25,6 +25,8 @@
 
 #include "gk3/GK3/Animation/AnimationNodes.h"
 
+#include "common/textconsole.h"
+
 #include "gk3/GK3/Actions/ActionManager.h"
 #include "gk3/GK3/Animation/Animation.h"
 #include "gk3/GK3/Animation/Animator.h"
@@ -43,6 +45,8 @@
 #include "gk3/Engine/Rendering/Texture.h"
 #include "gk3/GK3/Animation/VertexAnimation.h"
 #include "gk3/GK3/Animation/VertexAnimator.h"
+#include "gk3/Engine/Math/MathUtil.h"
+#include "math/angle.h"
 
 namespace GK3 {
 
@@ -55,7 +59,7 @@ void VertexAnimNode::Play(AnimationState *animState) {
 	// Make sure we have a vertex anim to play...
 	if (vertexAnimation != nullptr) {
 		// Also we need the object to play the vertex anim on!
-		GKObject *obj = gSceneManager.GetScene()->GetSceneObjectByModelName(vertexAnimation->GetModelName());
+		GKObject *obj = gSceneManager->GetScene()->GetSceneObjectByModelName(vertexAnimation->GetModelName());
 		if (obj != nullptr) {
 			VertexAnimParams params;
 			params.vertexAnimation = vertexAnimation;
@@ -87,19 +91,18 @@ void VertexAnimNode::Play(AnimationState *animState) {
 			// This is often needed when an object is attached to another: Roxanne walking with spray bottle, Emilio/Buchelli walking with newspapers, Gabe walking with mic headset, etc.
 			if (!params.absolute && !animState->params.noParenting) {
 				if (animState->params.parent != nullptr) {
-					if (animState->params.parent != obj && !StringUtil::StartsWithIgnoreCase(obj->GetName(), "dor")) {
+					if (animState->params.parent != obj && !obj->GetName().hasPrefixIgnoreCase("dor")) {
 						params.parent = animState->params.parent;
 					}
 				} else {
 					// e.g. Grab the "ROX" from "ROX_SPRAYANDWIPE2.ANM".
-					const std::string &animName = animState->params.animation->GetName();
-					std::string prefix = animName.substr(0, 3);
+					const Common::String &animName = animState->params.animation->GetName();
+					Common::String prefix = animName.substr(0, 3);
 
 					// If a parent exists, and it isn't ourselves, use it!
-					GKObject *parent = gSceneManager.GetScene()->GetSceneObjectByModelName(prefix);
+					GKObject *parent = gSceneManager->GetScene()->GetSceneObjectByModelName(prefix);
 					if (parent != nullptr && parent != obj) {
 						params.parent = parent->GetMeshRenderer()->GetOwner();
-						// printf("Found parent %s for %s\n", parent->GetName().c_str(), obj->GetName().c_str());
 					}
 				}
 			}
@@ -120,7 +123,7 @@ void VertexAnimNode::Play(AnimationState *animState) {
 
 void VertexAnimNode::Sample(int frame) {
 	if (vertexAnimation != nullptr) {
-		GKObject *obj = gSceneManager.GetScene()->GetSceneObjectByModelName(vertexAnimation->GetModelName());
+		GKObject *obj = gSceneManager->GetScene()->GetSceneObjectByModelName(vertexAnimation->GetModelName());
 		if (obj != nullptr) {
 			VertexAnimParams params;
 			params.vertexAnimation = vertexAnimation;
@@ -145,33 +148,35 @@ void VertexAnimNode::Sample(int frame) {
 
 void VertexAnimNode::Stop() {
 	if (vertexAnimation != nullptr) {
-		GKObject *obj = gSceneManager.GetScene()->GetSceneObjectByModelName(vertexAnimation->GetModelName());
+		GKObject *obj = gSceneManager->GetScene()->GetSceneObjectByModelName(vertexAnimation->GetModelName());
 		if (obj != nullptr) {
 			obj->StopAnimation(vertexAnimation);
 		}
 	}
 }
 
-bool VertexAnimNode::AppliesToModel(const std::string &modelName) {
-	return vertexAnimation != nullptr && StringUtil::EqualsIgnoreCase(modelName, vertexAnimation->GetModelName());
+bool VertexAnimNode::AppliesToModel(const Common::String &modelName) {
+	return vertexAnimation != nullptr && modelName.equalsIgnoreCase(vertexAnimation->GetModelName());
 }
 
-Vector3 VertexAnimNode::CalcAbsolutePosition() {
+Math::Vector3d VertexAnimNode::CalcAbsolutePosition() {
 	// Remember, when playing an absolute animation, the model actor's origin IS NOT necessarily equal to the model's position!
 	// This depends on how the animation was authored.
 	//
 	// To calculate the absolute position, start at world origin, add "world to model" offset.
 	// Then, use the "world to model" heading to ROTATE the "model to actor" offset, and then add that to the previous position.
 	// And...you got your spot!
-	Quaternion modelToActorRot(Vector3::UnitY, Math::ToRadians(absoluteWorldToModelHeading));
-	return absoluteWorldToModelOffset + modelToActorRot.Rotate(absoluteModelToActorOffset);
+	Math::Quaternion modelToActorRot(MathUtil::Vector3UnitY(), Math::Angle::fromRadians(Math::deg2rad(absoluteWorldToModelHeading)));
+	Math::Vector3d rotatedOffset = absoluteModelToActorOffset;
+	modelToActorRot.transform(rotatedOffset);
+	return absoluteWorldToModelOffset + rotatedOffset;
 }
 
 void SceneTextureAnimNode::Play(AnimationState *animState) {
-	Texture *texture = gRenderer.LoadSceneTexture(textureName, AssetScope::Scene);
+	Texture *texture = gRenderer->LoadSceneTexture(textureName, AssetScope::Scene);
 	if (texture != nullptr) {
 		// TODO: Ensure sceneName matches loaded scene name?
-		gSceneManager.GetScene()->ApplyTextureToSceneModel(sceneModelName, texture);
+		gSceneManager->GetScene()->ApplyTextureToSceneModel(sceneModelName, texture);
 	}
 }
 
@@ -181,7 +186,7 @@ void SceneTextureAnimNode::Sample(int frame) {
 
 void SceneModelVisibilityAnimNode::Play(AnimationState *animState) {
 	// TODO: Ensure sceneName matches loaded scene name?
-	gSceneManager.GetScene()->SetSceneModelVisibility(sceneModelName, visible);
+	gSceneManager->GetScene()->SetSceneModelVisibility(sceneModelName, visible);
 }
 
 void SceneModelVisibilityAnimNode::Sample(int frame) {
@@ -190,7 +195,7 @@ void SceneModelVisibilityAnimNode::Sample(int frame) {
 
 void ModelTextureAnimNode::Play(AnimationState *animState) {
 	// Get actor by model name.
-	GKObject *obj = gSceneManager.GetScene()->GetSceneObjectByModelName(modelName);
+	GKObject *obj = gSceneManager->GetScene()->GetSceneObjectByModelName(modelName);
 	if (obj != nullptr) {
 		// Grab the material used to render this meshIndex/submeshIndex pair.
 		Material *material = obj->GetMeshRenderer()->GetMaterial(meshIndex, submeshIndex);
@@ -203,7 +208,7 @@ void ModelTextureAnimNode::Play(AnimationState *animState) {
 		int currentSubmeshIndex = submeshIndex;
 		while (material != nullptr && material->GetDiffuseTexture() == originalTexture) {
 			// Apply the texture to that material.
-			Texture *texture = gRenderer.LoadSceneTexture(textureName, AssetScope::Scene);
+			Texture *texture = gRenderer->LoadSceneTexture(textureName, AssetScope::Scene);
 			if (texture != nullptr) {
 				material->SetDiffuseTexture(texture);
 			}
@@ -221,7 +226,7 @@ void ModelTextureAnimNode::Sample(int frame) {
 
 void ModelVisibilityAnimNode::Play(AnimationState *animState) {
 	// Get actor by model name.
-	GKObject *obj = gSceneManager.GetScene()->GetSceneObjectByModelName(modelName);
+	GKObject *obj = gSceneManager->GetScene()->GetSceneObjectByModelName(modelName);
 	if (obj != nullptr) {
 		MeshRenderer *meshRenderer = obj->GetMeshRenderer();
 		if (meshRenderer != nullptr) {
@@ -241,7 +246,7 @@ void ModelVisibilityAnimNode::Sample(int frame) {
 
 void SoundAnimNode::Play(AnimationState *animState) {
 	// Don't play new sounds during action skip.
-	if (gActionManager.IsSkippingCurrentAction()) {
+	if (gActionManager->IsSkippingCurrentAction()) {
 		return;
 	}
 
@@ -257,11 +262,11 @@ void SoundAnimNode::Play(AnimationState *animState) {
 	playParams.is3d = is3d;
 	if (is3d) {
 		// Use specified position by default.
-		Vector3 playPosition = position;
+		Math::Vector3d playPosition = position;
 
 		// If position is based on model name, find the model and set position.
 		if (!modelName.empty()) {
-			GKObject *obj = gSceneManager.GetScene()->GetSceneObjectByModelName(modelName);
+			GKObject *obj = gSceneManager->GetScene()->GetSceneObjectByModelName(modelName);
 			if (obj != nullptr) {
 				playPosition = obj->GetAudioPosition();
 			}
@@ -272,21 +277,21 @@ void SoundAnimNode::Play(AnimationState *animState) {
 		playParams.maxDist = maxDistance;
 	}
 
-	gAudioManager.Play(playParams);
+	gAudioManager->Play(playParams);
 }
 
 namespace {
 void PlayFootSound(bool scuff, GKActor *actor) {
 	// Get the actor's shoe type.
-	std::string shoeType = actor->GetShoeType();
+	Common::String shoeType = actor->GetShoeType();
 
 	// Query the texture used on the floor where the actor is walking.
 	Texture *floorTexture = actor->GetFloorTypeWalkingOn();
-	std::string floorTextureName = floorTexture != nullptr ? floorTexture->GetNameNoExtension() : "carpet1";
+	Common::String floorTextureName = floorTexture != nullptr ? floorTexture->GetNameNoExtension() : "carpet1";
 
 	// Get the footstep sound.
-	Audio *footAudio = scuff ? gFootstepManager.GetFootscuff(shoeType, floorTextureName)
-							 : gFootstepManager.GetFootstep(shoeType, floorTextureName);
+	Audio *footAudio = scuff ? gFootstepManager->GetFootscuff(shoeType, floorTextureName)
+							 : gFootstepManager->GetFootstep(shoeType, floorTextureName);
 	if (footAudio != nullptr) {
 		// Play the sound at the actor's world position, which is near their feet anyways.
 		// The min/max distances for footsteps are derived from experimenting with the original game.
@@ -301,18 +306,18 @@ void PlayFootSound(bool scuff, GKActor *actor) {
 		playParams.position = actor->GetWorldPosition();
 		playParams.minDist = kMinFootstepDist;
 		playParams.maxDist = kMaxFootstepDist;
-		gAudioManager.Play(playParams);
+		gAudioManager->Play(playParams);
 	}
 }
 } // namespace
 
 void FootstepAnimNode::Play(AnimationState *animState) {
-	if (gActionManager.IsSkippingCurrentAction()) {
+	if (gActionManager->IsSkippingCurrentAction()) {
 		return;
 	}
 
 	// Get actor using the specified noun.
-	GKActor *actor = gSceneManager.GetScene()->GetActorByNoun(actorNoun);
+	GKActor *actor = gSceneManager->GetScene()->GetActorByNoun(actorNoun);
 	if (actor != nullptr) {
 		// Play a footstep.
 		PlayFootSound(false, actor);
@@ -320,12 +325,12 @@ void FootstepAnimNode::Play(AnimationState *animState) {
 }
 
 void FootscuffAnimNode::Play(AnimationState *animState) {
-	if (gActionManager.IsSkippingCurrentAction()) {
+	if (gActionManager->IsSkippingCurrentAction()) {
 		return;
 	}
 
 	// Get actor using the specified noun.
-	GKActor *actor = gSceneManager.GetScene()->GetActorByNoun(actorNoun);
+	GKActor *actor = gSceneManager->GetScene()->GetActorByNoun(actorNoun);
 	if (actor != nullptr) {
 		// Play a foot scuff.
 		PlayFootSound(true, actor);
@@ -333,7 +338,7 @@ void FootscuffAnimNode::Play(AnimationState *animState) {
 }
 
 void PlaySoundtrackAnimNode::Play(AnimationState *animState) {
-	Scene *scene = gSceneManager.GetScene();
+	Scene *scene = gSceneManager->GetScene();
 	if (scene == nullptr) {
 		return;
 	}
@@ -343,7 +348,7 @@ void PlaySoundtrackAnimNode::Play(AnimationState *animState) {
 		return;
 	}
 
-	Soundtrack *soundtrack = gAssetManager.LoadAsset<Soundtrack>(soundtrackName, AssetScope::Scene);
+	Soundtrack *soundtrack = gAssetManager->LoadAsset<Soundtrack>(soundtrackName, AssetScope::Scene);
 	if (soundtrack == nullptr) {
 		return;
 	}
@@ -351,7 +356,7 @@ void PlaySoundtrackAnimNode::Play(AnimationState *animState) {
 }
 
 void StopSoundtrackAnimNode::Play(AnimationState *animState) {
-	Scene *scene = gSceneManager.GetScene();
+	Scene *scene = gSceneManager->GetScene();
 	if (scene == nullptr) {
 		return;
 	}
@@ -374,9 +379,9 @@ void StopSoundtrackAnimNode::Play(AnimationState *animState) {
 
 void CameraAnimNode::Play(AnimationState *animState) {
 	if (glide) {
-		gSceneManager.GetScene()->GlideToCameraPosition(cameraPositionName, nullptr);
+		gSceneManager->GetScene()->GlideToCameraPosition(cameraPositionName, nullptr);
 	} else {
-		gSceneManager.GetScene()->SetCameraPosition(cameraPositionName);
+		gSceneManager->GetScene()->SetCameraPosition(cameraPositionName);
 	}
 }
 
@@ -386,10 +391,12 @@ void CameraAnimNode::Sample(int frame) {
 
 void FaceTexAnimNode::Play(AnimationState *animState) {
 	// Get actor using the specified noun.
-	GKActor *actor = gSceneManager.GetScene()->GetActorByNoun(actorNoun);
+	GKActor *actor = gSceneManager->GetScene()->GetActorByNoun(actorNoun);
 	if (actor != nullptr) {
 		// In this case, the texture name is what it is.
-		Texture *texture = gAssetManager.LoadAsset<Texture>(textureName, animState->params.animation->GetScope());
+		// When sampling there is no animation state; sampled animations belong to the scene.
+		AssetScope scope = animState != nullptr ? animState->params.animation->GetScope() : AssetScope::Scene;
+		Texture *texture = gAssetManager->LoadAsset<Texture>(textureName, scope);
 		if (texture != nullptr) {
 			actor->GetFaceController()->Set(faceElement, texture);
 		}
@@ -402,7 +409,7 @@ void FaceTexAnimNode::Sample(int frame) {
 
 void UnFaceTexAnimNode::Play(AnimationState *animState) {
 	// Get actor using the specified noun.
-	GKActor *actor = gSceneManager.GetScene()->GetActorByNoun(actorNoun);
+	GKActor *actor = gSceneManager->GetScene()->GetActorByNoun(actorNoun);
 	if (actor != nullptr) {
 		actor->GetFaceController()->Clear(faceElement);
 	}
@@ -414,10 +421,12 @@ void UnFaceTexAnimNode::Sample(int frame) {
 
 void LipSyncAnimNode::Play(AnimationState *animState) {
 	// Get actor using the specified noun.
-	GKActor *actor = gSceneManager.GetScene()->GetActorByNoun(actorNoun);
+	GKActor *actor = gSceneManager->GetScene()->GetActorByNoun(actorNoun);
 	if (actor != nullptr) {
 		// The mouth texture name is based on the current face config for the character.
-		Texture *mouthTexture = gAssetManager.LoadAsset<Texture>(actor->GetConfig()->faceConfig->identifier + "_" + mouthTextureName, animState->params.animation->GetScope());
+		// When sampling there is no animation state; sampled animations belong to the scene.
+		AssetScope scope = animState != nullptr ? animState->params.animation->GetScope() : AssetScope::Scene;
+		Texture *mouthTexture = gAssetManager->LoadAsset<Texture>(actor->GetConfig()->faceConfig->identifier + "_" + mouthTextureName, scope);
 		if (mouthTexture != nullptr) {
 			actor->GetFaceController()->SetMouth(mouthTexture);
 		}
@@ -429,7 +438,7 @@ void LipSyncAnimNode::Sample(int frame) {
 }
 
 void GlanceAnimNode::Play(AnimationState *animState) {
-	std::cout << actorNoun << " GLANCE AT " << position << std::endl;
+	warning("STUB: GlanceAnimNode::Play");
 }
 
 void GlanceAnimNode::Sample(int frame) {
@@ -437,7 +446,7 @@ void GlanceAnimNode::Sample(int frame) {
 }
 
 void MoodAnimNode::Play(AnimationState *animState) {
-	GKActor *actor = gSceneManager.GetScene()->GetActorByNoun(actorNoun);
+	GKActor *actor = gSceneManager->GetScene()->GetActorByNoun(actorNoun);
 	if (actor != nullptr) {
 		actor->GetFaceController()->SetMood(moodName);
 	}
@@ -448,7 +457,7 @@ void MoodAnimNode::Sample(int frame) {
 }
 
 void ExpressionAnimNode::Play(AnimationState *animState) {
-	GKActor *actor = gSceneManager.GetScene()->GetActorByNoun(actorNoun);
+	GKActor *actor = gSceneManager->GetScene()->GetActorByNoun(actorNoun);
 	if (actor != nullptr) {
 		actor->GetFaceController()->DoExpression(expressionName);
 	}
@@ -459,7 +468,7 @@ void ExpressionAnimNode::Sample(int frame) {
 }
 
 void SpeakerAnimNode::Play(AnimationState *animState) {
-	gDialogueManager.SetSpeaker(actorNoun);
+	gDialogueManager->SetSpeaker(actorNoun);
 }
 
 void SpeakerAnimNode::Sample(int frame) {
@@ -467,7 +476,7 @@ void SpeakerAnimNode::Sample(int frame) {
 }
 
 void CaptionAnimNode::Play(AnimationState *animState) {
-	gGK3UI.AddCaption(caption, gDialogueManager.GetSpeaker());
+	gGK3UI->AddCaption(caption, gDialogueManager->GetSpeaker());
 }
 
 void CaptionAnimNode::Sample(int frame) {
@@ -476,22 +485,22 @@ void CaptionAnimNode::Sample(int frame) {
 
 void SpeakerCaptionAnimNode::Play(AnimationState *animState) {
 	// Add the caption.
-	gGK3UI.AddCaption(caption, speaker);
+	gGK3UI->AddCaption(caption, speaker);
 
 	// Calculate duration in seconds.
 	// We know how many frames the caption should be up, so multiply that by seconds per frame.
 	int frameCount = endFrameNumber - frameNumber;
 	float duration = frameCount * animState->params.animation->GetFrameDuration();
-	gGK3UI.FinishCaption(duration);
+	gGK3UI->FinishCaption(duration);
 }
 
 void SpeakerCaptionAnimNode::Sample(int frame) {
-	Play(nullptr);
+	// The caption's duration depends on the animation playing it, which sampling doesn't have. A caption isn't part of a sampled pose anyway.
 }
 
 void DialogueCueAnimNode::Play(AnimationState *animState) {
-	gDialogueManager.TriggerDialogueCue();
-	gGK3UI.FinishCaption();
+	gDialogueManager->TriggerDialogueCue();
+	gGK3UI->FinishCaption();
 }
 
 void DialogueCueAnimNode::Sample(int frame) {
@@ -500,7 +509,7 @@ void DialogueCueAnimNode::Sample(int frame) {
 
 void DialogueAnimNode::Play(AnimationState *animState) {
 	// TODO: Unsure if "numLines" and "playFidgets" are correct here.
-	gDialogueManager.StartDialogue(licensePlate, 1, false, nullptr);
+	gDialogueManager->StartDialogue(licensePlate, 1, false, nullptr);
 }
 
 void DialogueAnimNode::Sample(int frame) {

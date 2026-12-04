@@ -25,7 +25,7 @@
 
 #include "gk3/GK3/Animation/VertexAnimator.h"
 
-#include <vector>
+#include "common/array.h"
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 #include "gk3/Engine/Rendering/Mesh.h"
@@ -96,7 +96,7 @@ void VertexAnimator::OnUpdate(float deltaTime) {
 
 		// Sample animation at current timer value, clamping to anim duration.
 		float animDuration = mCurrentParams.vertexAnimation->GetDuration(mCurrentParams.framesPerSecond);
-		TakeSample(mCurrentParams.vertexAnimation, Math::Clamp(mAnimationTimer, 0.0f, animDuration));
+		TakeSample(mCurrentParams.vertexAnimation, CLIP(mAnimationTimer, 0.0f, animDuration));
 
 		// If at the end of the animation, clear animation.
 		// GK3 doesn't really have the concept of a "looping" animation. Looping is handled by higher-level control scripts.
@@ -117,9 +117,9 @@ void VertexAnimator::OnLateUpdate(float deltaTime) {
 void VertexAnimator::TakeSample(VertexAnimation *animation, int frame) {
 	// Iterate through each mesh and sample it in the vertex animation.
 	// We need to sample both vertex poses and transform poses to get the right result.
-	const std::vector<Mesh *> meshes = mMeshRenderer->GetMeshes();
+	const Common::Array<Mesh *> meshes = mMeshRenderer->GetMeshes();
 	for (size_t i = 0; i < meshes.size(); i++) {
-		const std::vector<Submesh *> &submeshes = meshes[i]->GetSubmeshes();
+		const Common::Array<Submesh *> &submeshes = meshes[i]->GetSubmeshes();
 		for (size_t j = 0; j < submeshes.size(); j++) {
 			VertexAnimationVertexPose sample = animation->SampleVertexPose(frame, i, j);
 			if (sample.frameNumber >= 0) {
@@ -142,9 +142,9 @@ void VertexAnimator::TakeSample(VertexAnimation *animation, int frame) {
 void VertexAnimator::TakeSample(VertexAnimation *animation, float time) {
 	// Iterate through each mesh and sample it in the vertex animation.
 	// We need to sample both vertex poses and transform poses to get the right result.
-	const std::vector<Mesh *> meshes = mMeshRenderer->GetMeshes();
+	const Common::Array<Mesh *> meshes = mMeshRenderer->GetMeshes();
 	for (size_t i = 0; i < meshes.size(); i++) {
-		const std::vector<Submesh *> &submeshes = meshes[i]->GetSubmeshes();
+		const Common::Array<Submesh *> &submeshes = meshes[i]->GetSubmeshes();
 		for (size_t j = 0; j < submeshes.size(); j++) {
 			VertexAnimationVertexPose sample = animation->SampleVertexPose(time, mCurrentParams.framesPerSecond, i, j);
 			if (sample.frameNumber >= 0) {

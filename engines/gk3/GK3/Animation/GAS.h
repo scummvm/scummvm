@@ -34,8 +34,8 @@
 
 #include "gk3/Engine/Assets/Asset.h"
 
-#include <string>
-#include <vector>
+#include "common/str.h"
+#include "common/array.h"
 
 namespace GK3 {
 
@@ -45,7 +45,7 @@ class GAS : public Asset {
 	TYPEINFO_SUB(GAS, Asset);
 
 public:
-	GAS(const std::string &name, AssetScope scope) : Asset(name, scope) {}
+	GAS(const Common::String &name, AssetScope scope) : Asset(name, scope) {}
 	~GAS();
 
 	void Load(AssetData &data);
@@ -54,7 +54,7 @@ public:
 	int GetNodeCount() { return (int)mNodes.size(); }
 
 private:
-	std::vector<GasNode *> mNodes;
+	Common::Array<GasNode *> mNodes;
 };
 
 } // namespace GK3
