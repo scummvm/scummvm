@@ -38,6 +38,7 @@ public:
 	explicit Sc23Controller(int sceneId);
 	~Sc23Controller() override;
 
+	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	int getCursorType(float x, float y) override;
@@ -86,6 +87,7 @@ public:
 	explicit Sc23MiniController(int sceneId);
 	~Sc23MiniController() override;
 
+	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	int getCursorType(float x, float y) override;

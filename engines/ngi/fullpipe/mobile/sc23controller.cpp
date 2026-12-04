@@ -379,9 +379,11 @@ void Sc23Controller::onShow() {
 		AniObject *wheel = _scene->findAniObjectById(ANI_CALENDWHEEL, i);
 		if (!wheel) {
 			wheel = new AniObject(source);
-			_scene->addAni(wheel, false);
+			// CScene::AddAni(wheel, 0): the copy number
+			wheel->assignCopyId(&_scene->_aniObjects);
+			_scene->addAni(wheel, true);
 			wheel->setStatic(ST_CND_0, false);
-			wheel->setPosition(Common::Point((int)_wheelPos[i * 2], (int)_wheelPos[i * 2 + 1]));
+			wheel->setOldAniPos((int)_wheelPos[i * 2], (int)_wheelPos[i * 2 + 1], wheel->_z);
 		}
 		_wheels.push_back(wheel);
 	}
@@ -619,14 +621,16 @@ void Sc23MiniController::onShow() {
 	float wheelY = origin.y;
 	for (int i = 0; i < 4; i++) {
 		button = new AniObject(button);
-		_scene->addAni(button, false);
+		button->assignCopyId(&_scene->_aniObjects);
+		_scene->addAni(button, true);
 		button->_flags |= 4;
 		buttonX += _buttonOffsets[i * 2];
 		buttonY += _buttonOffsets[i * 2 + 1];
 		button->setCenter(Common::Point((int)buttonX, (int)buttonY));
 
 		wheel = new AniObject(wheel);
-		_scene->addAni(wheel, false);
+		wheel->assignCopyId(&_scene->_aniObjects);
+		_scene->addAni(wheel, true);
 		wheel->_flags |= 4;
 		wheelX += _wheelOffsets[i * 2];
 		wheelY += _wheelOffsets[i * 2 + 1];
