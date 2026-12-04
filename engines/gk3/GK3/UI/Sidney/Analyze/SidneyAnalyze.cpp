@@ -234,15 +234,15 @@ void SidneyAnalyze::OnUpdate(float deltaTime) {
 }
 
 void SidneyAnalyze::OnPersist(PersistState &ps) {
-	ps.Xfer<State, int>(PERSIST_VAR(mState));
-	ps.Xfer(PERSIST_VAR(mMap));
-	ps.Xfer(PERSIST_VAR(mAnalyzeFileId));
+	ps.Xfer<State, int>(mState);
+	ps.Xfer(mMap);
+	ps.Xfer(mAnalyzeFileId);
 
 	// HACK: Ensure LSR state var is up-to-date, for save games that were made before we started tracking this.
 	SidneyUtil::UpdateLSRState();
 
 	// Older save games may have an incorrect map layout - run some code to detect and fix this.
-	if (ps.GetFormatVersionNumber() < 3) {
+	if (ps.getVersion() < 3) {
 		AnalyzeMap_FixOldSaveGames();
 	}
 }
@@ -374,7 +374,7 @@ void SidneyAnalyze::OnAnalyzeButtonPressed() {
 		break;
 
 	case State::Audio:
-		ShowAnalyzeMessage("AnalyzeTape", Vector2(), HorizontalAlignment::Center);
+		ShowAnalyzeMessage("AnalyzeTape", Math::Vector2d(), HorizontalAlignment::Center);
 		break;
 	}
 
@@ -403,7 +403,7 @@ void SidneyAnalyze::ShowPreAnalyzeUI() {
 	}
 }
 
-void SidneyAnalyze::ShowAnalyzeMessage(const std::string &message, const Vector2 &position, HorizontalAlignment textAlignment, bool noButtons) {
+void SidneyAnalyze::ShowAnalyzeMessage(const Common::String &message, const Math::Vector2d &position, HorizontalAlignment textAlignment, bool noButtons) {
 	mAnalyzePopup->ResetToDefaults();
 	mAnalyzePopup->SetWindowPosition(position);
 

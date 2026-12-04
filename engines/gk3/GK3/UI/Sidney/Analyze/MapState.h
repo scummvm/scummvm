@@ -29,11 +29,10 @@
 #ifndef GK3_GK3_UI_SIDNEY_ANALYZE_MAPSTATE_H
 #define GK3_GK3_UI_SIDNEY_ANALYZE_MAPSTATE_H
 
-#include <cstdint>
-#include <string>
+#include "common/str.h"
 
 #include "gk3/GK3/UI/Sidney/Analyze/MapView.h"
-#include "Vector2.h"
+#include "math/vector2d.h"
 
 namespace GK3 {
 
@@ -65,18 +64,18 @@ struct MapState {
 	ClickAction zoomedOutClickAction = ClickAction::None;
 
 	// For move/resize/rotate shapes, it's helpful to store some extra state data between frames.
-	Vector2 zoomedOutClickActionPos;
-	Vector2 zoomedOutClickShapeCenter;
+	Math::Vector2d zoomedOutClickActionPos;
+	Math::Vector2d zoomedOutClickShapeCenter;
 
 	// Points/Distances
 	float ToZoomedInDistance(float distance);
 	float ToZoomedOutDistance(float distance);
-	Vector2 ToZoomedInPoint(const Vector2 &pos);
-	Vector2 ToZoomedOutPoint(const Vector2 &pos);
-	std::string GetPointLatLongText(const Vector2 &zoomedInPos);
+	Math::Vector2d ToZoomedInPoint(const Math::Vector2d &pos);
+	Math::Vector2d ToZoomedOutPoint(const Math::Vector2d &pos);
+	Common::String GetPointLatLongText(const Math::Vector2d &zoomedInPos);
 
 	// Shapes
-	void AddShape(const std::string &shapeName);
+	void AddShape(const Common::String &shapeName);
 	void EraseSelectedShape();
 	bool IsAnyShapeSelected();
 	void ClearShapeSelection();

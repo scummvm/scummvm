@@ -32,7 +32,7 @@
 #include "gk3/GK3/UI/Sidney/Analyze/MapState.h"
 #include "gk3/GK3/UI/Sidney/Components/SidneyMenuBar.h"
 #include "gk3/Engine/UI/TextLayout.h" // HorizontalAlignment
-#include "Vector2.h"
+#include "math/vector2d.h"
 
 namespace GK3 {
 
@@ -130,7 +130,7 @@ private:
 	void OnAnalyzeButtonPressed();
 
 	void ShowPreAnalyzeUI();
-	void ShowAnalyzeMessage(const std::string &message, const Vector2 &position = Vector2(), HorizontalAlignment textAlignment = HorizontalAlignment::Left, bool noButtons = false);
+	void ShowAnalyzeMessage(const Common::String &message, const Math::Vector2d &position = Math::Vector2d(), HorizontalAlignment textAlignment = HorizontalAlignment::Left, bool noButtons = false);
 
 	// ANALYZE IMAGE
 	Actor *mAnalyzeImageWindow = nullptr;
@@ -149,7 +149,7 @@ private:
 	void AnalyzeImage_OnZoomClarifyButtonPressed();
 
 	void AnalyzeImage_ResetVideoImage(UIVideoImage *image);
-	void AnalyzeImage_PlayVideo(const std::string &videoName, UIVideoImage *image, const std::string &finalTextureName, Color32 finalTextureTransparentColor, const std::function<void()> &finishCallback);
+	void AnalyzeImage_PlayVideo(const Common::String &videoName, UIVideoImage *image, const Common::String &finalTextureName, Color32 finalTextureTransparentColor, const Function<void()> &finishCallback);
 
 	// ANALYZE TEXT
 	Actor *mAnalyzeTextWindow = nullptr;
@@ -192,21 +192,21 @@ private:
 	void AnalyzeMap_OnDrawGridPressed();
 	void AnalyzeMap_OnEraseGridPressed();
 
-	void AnalyzeMap_SetStatusText(const std::string &text, float duration = 5.0f);
-	void AnalyzeMap_SetPointStatusText(const std::string &baseMessage, const Vector2 &zoomedInMapPos);
+	void AnalyzeMap_SetStatusText(const Common::String &text, float duration = 5.0f);
+	void AnalyzeMap_SetPointStatusText(const Common::String &baseMessage, const Math::Vector2d &zoomedInMapPos);
 
-	void AnalyzeMap_CheckAquariusCompletion();                      // Sunrise Line from Rennes le Chateau to Chateau de Blanchfort
-	void AnalyzeMap_CheckPiscesCompletion();                        // Place Circle
-	void AnalyzeMap_CheckAriesCompletion();                         // Place Square around Circle
-	void AnalyzeMap_CheckTaurusMeridianLine();                      // Line from Meridian to Chateau de Serres
-	void AnalyzeMap_CheckTaurusCompletion();                        // Rotate Square to align with Meridian Line
-	void AnalyzeMap_CheckGeminiAndCancerCompletion(float gridSize); // Fill Square with 8x8 grid
-	bool AnalyzeMap_CheckLeoCompletion();                           // Line from L'Ermitage to Poussin's Tomb
-	void AnalyzeMap_CheckVirgoCompletion();                         // Place temple boundaries
-	void AnalyzeMap_CheckLibraCompletion();                         // Place Hexagram
-	bool AnalyzeMap_CheckScorpioPlaceTempleDivisions();             // Place temple divisions
-	void AnalyzeMap_CheckScorpioCompletion(const Vector2 &point);   // Placed "The Site"
-	bool AnalyzeMap_CheckSagitariusCompletion();                    // Placed serpent
+	void AnalyzeMap_CheckAquariusCompletion();                           // Sunrise Line from Rennes le Chateau to Chateau de Blanchfort
+	void AnalyzeMap_CheckPiscesCompletion();                             // Place Circle
+	void AnalyzeMap_CheckAriesCompletion();                              // Place Square around Circle
+	void AnalyzeMap_CheckTaurusMeridianLine();                           // Line from Meridian to Chateau de Serres
+	void AnalyzeMap_CheckTaurusCompletion();                             // Rotate Square to align with Meridian Line
+	void AnalyzeMap_CheckGeminiAndCancerCompletion(float gridSize);      // Fill Square with 8x8 grid
+	bool AnalyzeMap_CheckLeoCompletion();                                // Line from L'Ermitage to Poussin's Tomb
+	void AnalyzeMap_CheckVirgoCompletion();                              // Place temple boundaries
+	void AnalyzeMap_CheckLibraCompletion();                              // Place Hexagram
+	bool AnalyzeMap_CheckScorpioPlaceTempleDivisions();                  // Place temple divisions
+	void AnalyzeMap_CheckScorpioCompletion(const Math::Vector2d &point); // Placed "The Site"
+	bool AnalyzeMap_CheckSagitariusCompletion();                         // Placed serpent
 
 	void AnalyzeMap_FixOldSaveGames();
 };

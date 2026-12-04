@@ -44,20 +44,20 @@ namespace GK3 {
 void SidneyAnalyze::AnalyzeText_Init() {
 	// Create window for analyzing text.
 	{
-		UINineSlice *border = UI::CreateWidgetActor<UINineSlice>("AnalyzeTextWindow", mRoot, SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor));
+		UINineSlice *border = UI::CreateWidgetActor<UINineSlice>("AnalyzeTextWindow", mRoot, SidneyUtil::GetGrayBoxParams(SidneyUtil::TransBgColor()));
 		border->GetRectTransform()->SetSizeDelta(300.0f, 104.0f);
 		mAnalyzeTextWindow = border->GetOwner();
 
 		// Add divider line for box header.
 		UIImage *boxHeaderDividerImage = UI::CreateWidgetActor<UIImage>("Divider", mAnalyzeTextWindow);
-		boxHeaderDividerImage->SetTexture(gAssetManager.LoadAsset<Texture>("S_BOX_TOP.BMP"), true);
+		boxHeaderDividerImage->SetTexture(gAssetManager->LoadAsset<Texture>("S_BOX_TOP.BMP"), true);
 		boxHeaderDividerImage->GetRectTransform()->SetAnchor(AnchorPreset::TopStretch);
 		boxHeaderDividerImage->GetRectTransform()->SetAnchoredPosition(0.0f, -17.0f);
 		boxHeaderDividerImage->GetRectTransform()->SetSizeDeltaX(0.0f);
 
 		// Add header label.
 		mAnalyzeTextFileNameLabel = UI::CreateWidgetActor<UILabel>("FileNameLabel", mAnalyzeTextWindow);
-		mAnalyzeTextFileNameLabel->SetFont(gAssetManager.LoadAsset<Font>("SID_TEXT_14.FON"));
+		mAnalyzeTextFileNameLabel->SetFont(gAssetManager->LoadAsset<Font>("SID_TEXT_14.FON"));
 		mAnalyzeTextFileNameLabel->SetHorizonalAlignment(HorizontalAlignment::Right);
 		mAnalyzeTextFileNameLabel->SetVerticalAlignment(VerticalAlignment::Top);
 		mAnalyzeTextFileNameLabel->SetMasked(true);
@@ -68,7 +68,7 @@ void SidneyAnalyze::AnalyzeText_Init() {
 
 		// Add text label.
 		mAnalyzeTextLabel = UI::CreateWidgetActor<UILabel>("TextLabel", mAnalyzeTextWindow);
-		mAnalyzeTextLabel->SetFont(gAssetManager.LoadAsset<Font>("SID_TEXT_14.FON"));
+		mAnalyzeTextLabel->SetFont(gAssetManager->LoadAsset<Font>("SID_TEXT_14.FON"));
 		mAnalyzeTextLabel->SetHorizonalAlignment(HorizontalAlignment::Center);
 		mAnalyzeTextLabel->SetVerticalAlignment(VerticalAlignment::Center);
 		mAnalyzeTextLabel->GetRectTransform()->SetAnchor(AnchorPreset::TopStretch);
@@ -95,7 +95,7 @@ void SidneyAnalyze::AnalyzeText_EnterState() {
 	// Populate the text field, based on file.
 	if (mAnalyzeFileId == SidneyFileIds::kArcadiaText) {
 		// Set text label. If figured out the "SUM" word to add, the text is slightly different.
-		if (gGameProgress.GetFlag("ArcadiaComplete")) {
+		if (gGameProgress->GetFlag("ArcadiaComplete")) {
 			mAnalyzeTextLabel->SetText(SidneyUtil::GetAnalyzeLocalizer().GetText("ArcadiaText"));
 		} else {
 			mAnalyzeTextLabel->SetText(SidneyUtil::GetAnalyzeLocalizer().GetText("ArcadiaText2"));
@@ -116,7 +116,7 @@ void SidneyAnalyze::AnalyzeText_ExitState() {
 
 void SidneyAnalyze::AnalyzeText_OnAnalyzeButtonPressed() {
 	if (mAnalyzeFileId == SidneyFileIds::kArcadiaText) {
-		ShowAnalyzeMessage("ArcadiaAnalysis", Vector2(), HorizontalAlignment::Left);
+		ShowAnalyzeMessage("ArcadiaAnalysis", Math::Vector2d(), HorizontalAlignment::Left);
 	}
 }
 
@@ -133,7 +133,7 @@ void SidneyAnalyze::AnalyzeText_OnAnagramParserPressed() {
 
 		// Figure out which text will be fed into the anagram parser.
 		// Text differs based on whether you've figured out the missing "SUM" word.
-		std::string anagramText = gGameProgress.GetFlag("ArcadiaComplete") ? SidneyUtil::GetAnalyzeLocalizer().GetText("ArcadiaText") : SidneyUtil::GetAnalyzeLocalizer().GetText("ArcadiaText2");
+		Common::String anagramText = gGameProgress->GetFlag("ArcadiaComplete") ? SidneyUtil::GetAnalyzeLocalizer().GetText("ArcadiaText") : SidneyUtil::GetAnalyzeLocalizer().GetText("ArcadiaText2");
 
 		// Show the parser with the specified anagram text.
 		mAnagramParser->Show(anagramText, [this]() {
@@ -142,10 +142,10 @@ void SidneyAnalyze::AnalyzeText_OnAnagramParserPressed() {
 
 		// Indicates that we've at least started to solve the anagram puzzle.
 		// Only relevant as it informs progress on Ophiuchus, and changes some of Grace's VO.
-		gGameProgress.SetFlag("StartArcadiaAnagram");
+		gGameProgress->SetFlag("StartArcadiaAnagram");
 	} else {
 		// In this case, Grace says "I don't think I need to use that on this text" - or something along those lines.
-		gActionManager.ExecuteSheepAction("wait StartDialogue(\"02O3H2Z951\", 1)");
+		gActionManager->ExecuteSheepAction("wait StartDialogue(\"02O3H2Z951\", 1)");
 	}
 }
 
