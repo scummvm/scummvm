@@ -25,37 +25,91 @@
 
 #include "gk3/Engine/Localizer.h"
 
-#include <cassert>
-
 #include "gk3/GK3/Config.h"
 #include "gk3/Engine/Platform/FileSystem.h"
 #include "gk3/Engine/IO/Ini/IniReader.h"
-#include "Paths.h"
 #include "gk3/Engine/Util/StringUtil.h"
 #include "gk3/Engine/Assets/TextAsset.h"
 
 namespace GK3 {
 
-Localizer gLocalizer;
+Localizer *gLocalizer = nullptr;
 
 namespace {
 // A prefix added to the front of certain localized assets.
-std::string localePrefix = "E";
-} // namespace
-
-void Localizer::SetLocalePrefix(const std::string &prefix) {
-	localePrefix = prefix;
-}
-
-/*static*/ const std::string &Localizer::GetLocalePrefix() {
+// Function-local statics avoid global constructors.
+Common::String &LocalePrefix() {
+	static Common::String localePrefix("E");
 	return localePrefix;
 }
 
-Localizer::Localizer(const std::string &fileName, const std::string &sectionName) {
+// The ISO 639 name of the locale in use (en, fr, it, etc).
+Common::String &LocaleName() {
+	static Common::String localeName("en");
+	return localeName;
+}
+
+// A few strings are not in the data files: the original executable hard-coded them in its string table.
+// These are the translations from that string table, keyed by locale name. English is the fallback for other locales.
+struct BuiltInText {
+	const char *key;
+	const char *locale;
+	const char *text;
+};
+
+const BuiltInText kBuiltInText[] = {
+	{"QuickSaveName", "en", "(Quick Save)"},
+	{"QuickSaveName", "de", "(Schnellspeicherung)"},
+	{"QuickSaveName", "es", "(Almacenamiento r\xC3\xA1pido)"},
+	{"QuickSaveName", "fr", "(Sauvegarde Rapide)"},
+	{"QuickSaveName", "it", "(Salvataggio Rapido)"},
+
+	{"EmptySaveSlot", "en", "[Empty]"},
+	{"EmptySaveSlot", "de", "[Leer]"},
+	{"EmptySaveSlot", "es", "[Vac\xC3\xADo]"},
+	{"EmptySaveSlot", "fr", "[Vide]"},
+	{"EmptySaveSlot", "it", "[vuoto]"},
+
+	// The English executable hard-codes the Sidney search history menu name.
+	// The Italian one reads it from SIDNEY.TXT instead, so this key is only present in Italian data.
+	{"HistoryMenuName", "en", "History"}};
+
+// Looks up built-in text for a key in the given locale.
+const char *FindBuiltInText(const Common::String &key, const Common::String &locale) {
+	for (const BuiltInText &entry : kBuiltInText) {
+		if (key.equals(entry.key) && locale.equals(entry.locale)) {
+			return entry.text;
+		}
+	}
+	return nullptr;
+}
+
+// Some localized text files misspell a key. Maps the expected key to the misspelled one.
+struct MisspelledKey {
+	const char *expected;
+	const char *misspelled;
+};
+
+const MisspelledKey kMisspelledKeys[] = {
+	// Italian STRINGS.TXT
+	{"tb_advGraphOptFiltering", "ttb_advGraphOptFiltering"}};
+} // namespace
+
+void Localizer::SetLocale(const Common::String &name, char prefix) {
+	LocaleName() = name;
+	LocaleName().toLowercase();
+	LocalePrefix() = Common::String(1, prefix);
+}
+
+/*static*/ const Common::String &Localizer::GetLocalePrefix() {
+	return LocalePrefix();
+}
+
+Localizer::Localizer(const Common::String &fileName, const Common::String &sectionName) {
 	Load(fileName, sectionName);
 }
 
-void Localizer::Load(const std::string &fileName, const std::string &sectionName) {
+void Localizer::Load(const Common::String &fileName, const Common::String &sectionName) {
 	// GK3 translations are stored in INI files with various sections.
 	// Sometimes, we don't care about the sections - we just load the entire file into a single localizer.
 	// However, sometimes sections have duplicate keys - in that case, it's better to treat each section as its own localizer.
@@ -75,7 +129,7 @@ void Localizer::Load(const std::string &fileName, const std::string &sectionName
 	IniSection section;
 	while (parser.ReadNextSection(section)) {
 		// If section name was passed in, and this isn't the desired section, skip it!
-		if (!sectionName.empty() && !StringUtil::EqualsIgnoreCase(section.name, sectionName)) {
+		if (!sectionName.empty() && !section.name.equalsIgnoreCase(sectionName)) {
 			continue;
 		}
 
@@ -86,7 +140,7 @@ void Localizer::Load(const std::string &fileName, const std::string &sectionName
 			// GK3 has some inconsistent commenting styles. The vast majority of data files use "//".
 			// However, very rarely (INVENTORYSPRITES.TXT & ESIDNEY.TXT), the style ";//" or "; //" is used.
 			// So...let's just ignore any line starting with a semicolon.
-			if (entry.key[0] == ';') {
+			if (!entry.key.empty() && entry.key.firstChar() == ';') {
 				continue;
 			}
 
@@ -101,19 +155,36 @@ void Localizer::Load(const std::string &fileName, const std::string &sectionName
 		}
 	}
 
+	// Make text under a misspelled key available under the expected key.
+	for (const MisspelledKey &misspelled : kMisspelledKeys) {
+		auto it = mKeyToText.find(misspelled.misspelled);
+		if (it != mKeyToText.end() && !HasText(misspelled.expected)) {
+			mKeyToText[misspelled.expected] = it->_value;
+		}
+	}
+
 	// Done with text asset.
 	delete textFile;
 }
 
-bool Localizer::HasText(const std::string &key) const {
+bool Localizer::HasText(const Common::String &key) const {
 	return mKeyToText.find(key) != mKeyToText.end();
 }
 
-std::string Localizer::GetText(const std::string &key) const {
+Common::String Localizer::GetText(const Common::String &key) const {
 	// Return localized text, if we have it.
 	auto it = mKeyToText.find(key);
 	if (it != mKeyToText.end()) {
-		return it->second;
+		return it->_value;
+	}
+
+	// Fall back on text the original executable hard-coded, in this locale if available, otherwise in English.
+	const char *builtInText = FindBuiltInText(key, LocaleName());
+	if (builtInText == nullptr) {
+		builtInText = FindBuiltInText(key, "en");
+	}
+	if (builtInText != nullptr) {
+		return builtInText;
 	}
 
 	// Return the key back if no localization exists.

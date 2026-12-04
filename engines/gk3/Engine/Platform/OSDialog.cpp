@@ -25,67 +25,49 @@
 
 #include "gk3/Engine/Platform/OSDialog.h"
 
-#include <SDL_messagebox.h>
+#include "common/translation.h"
+#include "common/ustr.h"
+#include "gui/message.h"
 
-#include "BuildEnv.h"
 #include "gk3/Engine/Util/Log.h"
 
 namespace GK3 {
 
+// NOTE: under ScummVM, OS dialogs are ScummVM GUI message dialogs. They have no title, so the title is prepended to the message.
+
 namespace {
-Uint32 MessageBoxTypeToSDLFlag(OSDialogType type) {
-	if (type == OSDIALOG_INFO) {
-		return SDL_MESSAGEBOX_INFORMATION;
-	} else if (type == OSDIALOG_WARNING) {
-		return SDL_MESSAGEBOX_WARNING;
-	}
-	return SDL_MESSAGEBOX_ERROR;
+Common::U32String ToDialogText(const Common::String &title, const Common::String &message) {
+	Common::String text = title.empty() ? message : title + "\n\n" + message;
+	return Common::U32String(text.c_str(), Common::kUtf8);
+}
+
+bool RunYesNo(const Common::String &title, const Common::String &message, const Common::U32String &leftButtonText, const Common::U32String &rightButtonText) {
+	GUI::MessageDialog dialog(ToDialogText(title, message), leftButtonText, rightButtonText);
+	return dialog.runModal() == GUI::kMessageOK;
 }
 } // namespace
 
-void OSDialog::Ok(OSDialogType type, const std::string &message) {
-	Ok(type, APPLICATION_NAME, message);
+void OSDialog::Ok(OSDialogType type, const Common::String &message) {
+	Ok(type, "", message);
 }
 
-void OSDialog::Ok(OSDialogType type, const std::string &title, const std::string &message) {
-	int result = SDL_ShowSimpleMessageBox(MessageBoxTypeToSDLFlag(type),
-										  title.c_str(),
-										  message.c_str(),
-										  nullptr);
-	if (result != 0) {
-		Logf("Failed to show message box with error: %s", SDL_GetError());
-	}
+void OSDialog::Ok(OSDialogType type, const Common::String &title, const Common::String &message) {
+	Logf("%s", message.c_str());
+	GUI::MessageDialog dialog(ToDialogText(title, message));
+	dialog.runModal();
 }
 
-bool OSDialog::YesNo(OSDialogType type, const std::string &message) {
-	return YesNo(type, APPLICATION_NAME, message);
+bool OSDialog::YesNo(OSDialogType type, const Common::String &message) {
+	return YesNo(type, "", message);
 }
 
-bool OSDialog::YesNo(OSDialogType type, const std::string &title, const std::string &message) {
-	return YesNo(type, title, message, "Yes", "No");
+bool OSDialog::YesNo(OSDialogType type, const Common::String &title, const Common::String &message) {
+	return RunYesNo(title, message, _("Yes"), _("No"));
 }
 
-bool OSDialog::YesNo(OSDialogType type, const std::string &title, const std::string &message, const std::string &leftButtonText, const std::string &rightButtonText) {
-	SDL_MessageBoxData messageBoxData{};
-	messageBoxData.flags = MessageBoxTypeToSDLFlag(type);
-	messageBoxData.title = title.c_str();
-	messageBoxData.message = message.c_str();
-	messageBoxData.numbuttons = 2;
-
-	SDL_MessageBoxButtonData buttons[2] = {{0}};
-	buttons[1].buttonid = 1;
-	buttons[1].text = leftButtonText.c_str();
-	buttons[0].buttonid = 0;
-	buttons[0].text = rightButtonText.c_str();
-	messageBoxData.buttons = buttons;
-
-	int buttonIdPressed = 0;
-	int result = SDL_ShowMessageBox(&messageBoxData, &buttonIdPressed);
-	if (result != 0) {
-		Logf("Failed to show message box with error: %s", SDL_GetError());
-		return false;
-	}
-	return buttonIdPressed == 1;
+bool OSDialog::YesNo(OSDialogType type, const Common::String &title, const Common::String &message,
+					 const Common::String &leftButtonText, const Common::String &rightButtonText) {
+	return RunYesNo(title, message, Common::U32String(leftButtonText.c_str(), Common::kUtf8), Common::U32String(rightButtonText.c_str(), Common::kUtf8));
 }
 
 } // namespace GK3

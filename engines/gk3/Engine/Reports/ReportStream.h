@@ -37,15 +37,13 @@
 #ifndef GK3_ENGINE_REPORTS_REPORTSTREAM_H
 #define GK3_ENGINE_REPORTS_REPORTSTREAM_H
 
-#include <iostream>
-#include <string>
+#include "common/str.h"
 
 #include "gk3/Engine/Util/EnumClassFlags.h"
-#include "StreamManager.h"
-
-namespace GK3 {
 
 // Action to take when a report is logged.
+namespace GK3 {
+
 enum class ReportAction {
 	Log,    // Log to outputs only.
 	Fatal,  // Throw an exception and die.
@@ -89,14 +87,13 @@ ENUM_CLASS_FLAGS(ReportContent);
 
 class ReportStream {
 public:
-	ReportStream(const std::string &name);
-	~ReportStream();
+	ReportStream(const Common::String &name);
 
-	void Log(const std::string &content);
+	void Log(const Common::String &content);
 	void Logf(const char *format, ...);
 	void Logf(const char *format, va_list args);
 
-	const std::string &GetName() { return mName; }
+	const Common::String &GetName() { return mName; }
 
 	void SetAction(ReportAction action) { mAction = action; }
 
@@ -111,12 +108,12 @@ public:
 	void Enable() { mEnabled = true; }
 	void Disable() { mEnabled = false; }
 
-	void SetFilePath(const std::string &filename);
+	void SetFilePath(const Common::String &filename);
 	void SetFileTruncate(bool truncate) { mFileTruncate = truncate; }
 
 private:
 	// The name of the stream.
-	std::string mName;
+	Common::String mName;
 
 	// What action to perform when input is given to this stream.
 	ReportAction mAction = ReportAction::Log;
@@ -128,14 +125,8 @@ private:
 	ReportContent mContent = ReportContent::None;
 
 	// Logs will be written to a file at this path (if File is an output).
-	std::string mFilePath;
-
-	// The file stream to write to, if any.
-	StreamHandle mFileStreamHandle = nullptr;
-
-	// While each report stream can be configured to log to separate files, we also sometimes want to output to a shared log file.
-	// The goal of this shared log is to mimic what is sent to the in-game console and/or standard output.
-	StreamHandle mSharedLogFileStreamHandle = nullptr;
+	// NOTE: under ScummVM, file output goes to ScummVM's debug log, tagged with this file name.
+	Common::String mFilePath;
 
 	// When writing to file, should we truncate (delete) any previous file contents?
 	// If not, we just append new stuff onto the end of the existing file.
@@ -144,7 +135,7 @@ private:
 	// If not enabled, we ignore any inputs, don't trigger actions, don't send to outputs.
 	bool mEnabled = true;
 
-	std::string BuildOutputString(const std::string &content) const;
+	Common::String BuildOutputString(const Common::String &content) const;
 };
 
 } // namespace GK3
