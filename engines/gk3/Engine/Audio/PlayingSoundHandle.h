@@ -31,19 +31,54 @@
 #ifndef GK3_ENGINE_AUDIO_PLAYINGSOUNDHANDLE_H
 #define GK3_ENGINE_AUDIO_PLAYINGSOUNDHANDLE_H
 
-#include <cstdint>
-#include <functional>
+#include "gk3/Engine/Util/Function.h"
+#include "common/ptr.h"
 
-#include <fmod.hpp>
-
-#include "Vector3.h"
+#include "audio/mixer.h"
+#include "math/vector3d.h"
 
 namespace GK3 {
+
+class Audio;
+enum class AudioType;
+
+// State of a single sound playing on the ScummVM mixer.
+// Shared between all copies of a PlayingSoundHandle, so that every copy sees the same sound.
+struct PlayingSoundState {
+	// The mixer channel playing this sound.
+	::Audio::SoundHandle mixerHandle;
+
+	// The Audio asset being played (null if the asset was unloaded while playing).
+	GK3::Audio *audio = nullptr;
+	AudioType audioType;
+
+	// Set once the sound is explicitly stopped.
+	bool stopped = false;
+
+	// Caller-specified volume (0-1), and the gain contributed by a fade in/out (0-1).
+	float volume = 1.0f;
+	float fadeGain = 1.0f;
+
+	// 3D positional attributes.
+	bool is3d = false;
+	Math::Vector3d position;
+	float minDist = 0.0f;
+	float maxDist = 0.0f;
+
+	// Last values sent to the mixer, to avoid redundant calls.
+	int lastVolume = -1;
+	int lastBalance = 1000;
+
+	// Callback to execute when sound finishes playing (either naturally or via stop).
+	Function<void()> finishCallback = nullptr;
+
+	// The frame this sound started on.
+	uint32_t startFrame = 0;
+};
 
 class PlayingSoundHandle {
 public:
 	PlayingSoundHandle() = default;
-	PlayingSoundHandle(FMOD::Channel *channel, FMOD::Sound *sound);
 
 	void Stop(float fadeOutTime = 0.0f);
 	void Pause();
@@ -51,24 +86,18 @@ public:
 	bool IsPlaying() const;
 
 	void SetVolume(float volume);
-	void SetPosition(const Vector3 &position);
+	void SetPosition(const Math::Vector3d &position);
+
+	// Elapsed playback time in milliseconds (0 if not playing).
+	uint32_t GetPlaybackPositionMs() const;
 
 private:
 	friend class AudioManager; // Allow audio manager to access internals.
+	friend struct Fader;
 
-	// An FMOD "channel" represents a single playing sound. Channel* is returned by PlaySound.
-	// Once returned, this pointer is always valid, even if the sound stops playing or the channel is reused.
-	// In one of those scenarios, calls to channel functions start to return FMOD_ERR_INVALID_HANDLE or similar result codes.
-	FMOD::Channel *channel = nullptr;
+	explicit PlayingSoundHandle(Common::SharedPtr<PlayingSoundState> state) : mState(Common::move(state)) {}
 
-	// Sound data being played.
-	FMOD::Sound *sound = nullptr;
-
-	// Callback to execute when sound finishes playing (either naturally or via stop).
-	std::function<void()> mFinishCallback = nullptr;
-
-	// The frame this sound started on.
-	uint32_t mStartFrame = 0;
+	Common::SharedPtr<PlayingSoundState> mState;
 };
 
 } // namespace GK3

@@ -25,7 +25,7 @@
 
 #include "gk3/Engine/Audio/AudioListener.h"
 
-#include "Vector3.h"
+#include "math/vector3d.h"
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 #include "gk3/Engine/Audio/AudioManager.h"
@@ -40,7 +40,7 @@ AudioListener::AudioListener(Actor *owner) : Component(owner) {
 
 void AudioListener::OnUpdate(float deltaTime) {
 	Transform *transform = GetOwner()->GetTransform();
-	gAudioManager.UpdateListener(transform->GetPosition(), Vector3::Zero, transform->GetForward(), transform->GetUp());
+	gAudioManager->UpdateListener(transform->GetPosition(), Math::Vector3d(), transform->GetForward(), transform->GetUp());
 }
 
 } // namespace GK3
