@@ -37,8 +37,8 @@
 
 #include "gk3/Engine/Assets/Asset.h"
 
-#include <string>
-#include <vector>
+#include "common/str.h"
+#include "common/array.h"
 
 namespace GK3 {
 
@@ -48,18 +48,18 @@ class BSPLightmap : public Asset {
 	TYPEINFO_SUB(BSPLightmap, Asset);
 
 public:
-	BSPLightmap(const std::string &name, AssetScope scope) : Asset(name, scope) {}
+	BSPLightmap(const Common::String &name, AssetScope scope) : Asset(name, scope) {}
 	~BSPLightmap();
 
 	void Load(AssetData &data);
 
-	const std::vector<Texture *> &GetLightmapTextures() const { return mLightmapTextures; }
+	const Common::Array<Texture *> &GetLightmapTextures() const { return mLightmapTextures; }
 
 private:
 	// Textures loaded from the MUL file.
 	// Order is important, and aligns with order of surfaces in BSP file.
 	// Unlike most Textures, this asset owns these Textures, and is responsible for cleanup!
-	std::vector<Texture *> mLightmapTextures;
+	Common::Array<Texture *> mLightmapTextures;
 };
 
 } // namespace GK3

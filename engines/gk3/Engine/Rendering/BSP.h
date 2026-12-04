@@ -30,18 +30,18 @@
 
 #include "gk3/Engine/Assets/Asset.h"
 
-#include <string>
-#include <unordered_map>
-#include <vector>
+#include "common/str.h"
+#include "common/hashmap.h"
+#include "common/array.h"
 
 #include "gk3/Engine/Rendering/Material.h"
 #include "gk3/Engine/Rendering/Mesh.h"
 #include "gk3/Engine/Persistence/PersistState.h"
-#include "Plane.h"
-#include "Ray.h"
 #include "gk3/Engine/Primitives/Collisions.h"
-#include "Vector2.h"
-#include "Vector3.h"
+#include "math/plane.h"
+#include "math/ray.h"
+#include "math/vector2d.h"
+#include "math/vector3d.h"
 
 namespace GK3 {
 
@@ -107,8 +107,8 @@ struct BSPSurface {
 
 	// UVs used for the lightmap are often different from the UVs used for diffuse textures.
 	// The surface defines offset/scale to apply to each UV to properly render a lightmap on that surface.
-	Vector2 lightmapUvOffset;
-	Vector2 lightmapUvScale;
+	Math::Vector2d lightmapUvOffset;
+	Math::Vector2d lightmapUvScale;
 
 	// Flags defining surface properties.
 	uint32_t flags = 0;
@@ -135,7 +135,7 @@ struct BSPSurface {
 
 // If not using true BSP rendering, it's efficient to store the polygons directly in the surface.
 #if !defined(USE_TRUE_BSP_RENDERING)
-	std::vector<BSPPolygon> polygons;
+	Common::Array<BSPPolygon> polygons;
 #endif
 
 	void Activate(const Material &material);
@@ -147,11 +147,11 @@ struct BSPSurface {
 	void OnPersist(PersistState &ps) {
 		// Persist any data that might change mid-scene.
 		// Textures sometimes change due to animations, visibility/interactivity/hittests as well.
-		ps.Xfer(PERSIST_VAR(texture));
-		ps.Xfer(PERSIST_VAR(visible));
-		ps.Xfer(PERSIST_VAR(interactive));
-		ps.Xfer(PERSIST_VAR(hitTest));
-		ps.Xfer(PERSIST_VAR(walkHitTest));
+		ps.Xfer(texture);
+		ps.Xfer(visible);
+		ps.Xfer(interactive);
+		ps.Xfer(hitTest);
+		ps.Xfer(walkHitTest);
 	}
 };
 
@@ -162,7 +162,7 @@ struct BSPAmbientLight {
 	uint32_t surfaceIndex = 0;
 
 	// The position/radius, which defines a "sphere of influence" for the ambient light.
-	Vector3 position;
+	Math::Vector3d position;
 	float radius = 1.0f;
 
 	// The color of the ambient light in this sphere, derived/divined from lightmap data.
@@ -173,35 +173,35 @@ class BSP : public Asset {
 	TYPEINFO_SUB(BSP, Asset);
 
 public:
-	BSP(const std::string &name, AssetScope scope) : Asset(name, scope) {}
+	BSP(const Common::String &name, AssetScope scope) : Asset(name, scope) {}
 	void Load(AssetData &data);
 
 	// Raycasting
-	bool RaycastNearest(const Ray &ray, RaycastHit &outHitInfo, bool forWalk = false);
-	bool RaycastPolygon(const Ray &ray, const BSPPolygon *polygon, RaycastHit &outHitInfo);
+	bool RaycastNearest(const Math::Ray &ray, RaycastHit &outHitInfo, bool forWalk = false);
+	bool RaycastPolygon(const Math::Ray &ray, const BSPPolygon *polygon, RaycastHit &outHitInfo);
 
 	// Floors
-	void SetFloorObjectName(const std::string &floorObjectName);
-	bool GetFloorInfo(const Vector3 &position, float &outHeight, Texture *&outTexture);
+	void SetFloorObjectName(const Common::String &floorObjectName);
+	bool GetFloorInfo(const Math::Vector3d &position, float &outHeight, Texture *&outTexture);
 
 	// Object Modification
-	BSPActor *CreateBSPActor(const std::string &objectName);
-	void SetVisible(const std::string &objectName, bool visible);
-	void SetTexture(const std::string &objectName, Texture *texture);
-	void SetHitTest(const std::string &objectName, bool isHitTest);
+	BSPActor *CreateBSPActor(const Common::String &objectName);
+	void SetVisible(const Common::String &objectName, bool visible);
+	void SetTexture(const Common::String &objectName, Texture *texture);
+	void SetHitTest(const Common::String &objectName, bool isHitTest);
 
 	// Object Queries
-	bool Exists(const std::string &objectName) const;
-	bool IsVisible(const std::string &objectName) const;
-	Vector3 GetPosition(const std::string &objectName) const;
+	bool Exists(const Common::String &objectName) const;
+	bool IsVisible(const Common::String &objectName) const;
+	Math::Vector3d GetPosition(const Common::String &objectName) const;
 
 	// Lightmaps
 	void ApplyLightmap(const BSPLightmap &lightmap);
-	void DebugDrawAmbientLights(const Vector3 &position);
-	Color32 CalculateAmbientLightColor(const Vector3 &position);
+	void DebugDrawAmbientLights(const Math::Vector3d &position);
+	Color32 CalculateAmbientLightColor(const Math::Vector3d &position);
 
 	// Rendering
-	void RenderOpaque(const Vector3 &cameraPosition, const Vector3 &cameraDirection);
+	void RenderOpaque(const Math::Vector3d &cameraPosition, const Math::Vector3d &cameraDirection);
 	void RenderTranslucent();
 
 	void OnPersist(PersistState &ps);
@@ -212,14 +212,14 @@ private:
 	uint32_t mRootNodeIndex = 0;
 
 	// List of nodes. These all reference one another to form a tree structure.
-	std::vector<BSPNode> mNodes;
+	Common::Array<BSPNode> mNodes;
 
 	// Planes used by nodes to determine camera location during tree traversal.
-	std::vector<Plane> mPlanes;
+	Common::Array<Math::Plane> mPlanes;
 
 	// All the polygons that make up the scene - nodes traversed during rendering,
 	// reference polygons to be rendered at that node.
-	std::vector<BSPPolygon> mPolygons;
+	Common::Array<BSPPolygon> mPolygons;
 
 // Opaque rendering occurs front-to-back, and a linked list of translucent polygons are generated.
 // The linked list can be iterated afterwards to render translucent geometry in the correct order.
@@ -229,17 +229,17 @@ private:
 #endif
 
 	// Surfaces are referenced by polygons, define surface properties like texture and lighting.
-	std::vector<BSPSurface> mSurfaces;
+	Common::Array<BSPSurface> mSurfaces;
 
 	// Each BSP map is logically divided into objects.
-	std::vector<std::string> mObjectNames;
+	Common::Array<Common::String> mObjectNames;
 
 	// Vertex attributes for BSP mesh.
-	std::vector<Vector3> mVertices;
-	std::vector<Vector2> mUVs;
+	Common::Array<Math::Vector3d> mVertices;
+	Common::Array<Math::Vector2d> mUVs;
 
 	// Vertex indices for BSP mesh.
-	std::vector<unsigned short> mVertexIndices;
+	Common::Array<unsigned short> mVertexIndices;
 
 	// Vertex array is loaded up with vertices/uvs/indices to perform rendering.
 	VertexArray mVertexArray;
@@ -249,17 +249,17 @@ private:
 
 	// Data used for determining ambient lighting for dynamic models navigating the BSP environment.
 	// Kind of like light probes, but way simpler/jankier.
-	std::vector<BSPAmbientLight> mLights;
+	Common::Array<BSPAmbientLight> mLights;
 
 	// Index of the object used for the floor in the BSP.
 	uint32_t mFloorObjectIndex = UINT32_MAX;
 
-	uint32_t GetObjectIndex(const std::string &objectName) const;
+	uint32_t GetObjectIndex(const Common::String &objectName) const;
 
 	void ParseFromData(uint8_t *data, uint32_t dataLength);
 
 #if defined(USE_TRUE_BSP_RENDERING)
-	void RenderTree(const BSPNode &node, const Vector3 &cameraPosition, const Vector3 &cameraDirection);
+	void RenderTree(const BSPNode &node, const Math::Vector3d &cameraPosition, const Math::Vector3d &cameraDirection);
 	void RenderPolygon(BSPPolygon &polygon, bool translucent);
 #endif
 };

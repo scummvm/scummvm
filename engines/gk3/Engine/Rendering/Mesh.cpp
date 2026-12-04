@@ -23,10 +23,11 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
+#include "math/ray.h"
+#include "math/vector2d.h"
 #include "gk3/Engine/Rendering/Mesh.h"
 
-#include <cassert>
-
+#include "gk3/Engine/Math/MathUtil.h"
 #include "gk3/Engine/Primitives/Collisions.h"
 
 namespace GK3 {
@@ -59,30 +60,32 @@ Submesh *Mesh::AddSubmesh(const MeshDefinition &meshDefinition) {
 	return submesh;
 }
 
-bool Mesh::Raycast(const Ray &ray, float &outRayT, int &outSubmeshIndex, Vector2 &outUV) {
+bool Mesh::Raycast(const Math::Ray &ray, float &outRayT, int &outSubmeshIndex, Math::Vector2d &outUV) {
 	// Ensure t value is at default.
-	outRayT = FLT_MAX;
+	outRayT = MathUtil::kFloatMax;
 
 	// Before we check per-triangle collision, do a broader AABB check.
 	// If we don't hit the AABB, then we shouldn't hit any triangle.
-	float aabbT = FLT_MAX;
+	float aabbT = MathUtil::kFloatMax;
 	if (Intersect::TestRayAABB(ray, mAABB, aabbT)) {
 		// If hit the AABB, do a per-triangle check as well for more precise detection.
 		// For example, Gabe's AABBs are pretty rough, so you can select him when clicking nowhere near him (a foot left of his arm).
 		// This isn't how the original game works, so I think they must do a per-triangle check as well.
-		for (int i = 0; i < mSubmeshes.size(); ++i) {
-			float submeshRayT = FLT_MAX;
-			if (mSubmeshes[i]->Raycast(ray, submeshRayT, outUV)) {
+		for (uint32_t i = 0; i < mSubmeshes.size(); ++i) {
+			float submeshRayT = MathUtil::kFloatMax;
+			Math::Vector2d submeshUV;
+			if (mSubmeshes[i]->Raycast(ray, submeshRayT, submeshUV)) {
 				if (submeshRayT < outRayT) {
 					outRayT = submeshRayT;
 					outSubmeshIndex = i;
+					outUV = submeshUV;
 				}
 			}
 		}
 	}
 
 	// Either didn't hit AABB or did hit AABB, but failed triangle test.
-	return outRayT < FLT_MAX;
+	return outRayT < MathUtil::kFloatMax;
 }
 
 } // namespace GK3

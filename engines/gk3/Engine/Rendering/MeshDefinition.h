@@ -29,8 +29,7 @@
 #ifndef GK3_ENGINE_RENDERING_MESHDEFINITION_H
 #define GK3_ENGINE_RENDERING_MESHDEFINITION_H
 
-#include <cstddef>
-#include <utility>
+#include "common/util.h"
 
 #include "gk3/Engine/Util/Value.h"
 #include "gk3/Engine/Rendering/VertexDefinition.h"
@@ -57,11 +56,11 @@ struct MeshDefinition {
 	// Vertex data.
 	// For interleaved data, there should be a single element: a pointer to a list of vertex structs.
 	// For packed data, there should be one element per attribute: pointers to each attribute data.
-	std::vector<void *> vertexData;
+	Common::Array<void *> vertexData;
 
 	// Because vertex data can be ANYTHING (floats, structs, etc), we need to know how to delete that data if we own it.
 	// The type handlers in this list mirror the vertex data list, and know how to delete the data at the same index over there.
-	std::vector<TypeHandler *> vertexDataTypeHandlers;
+	Common::Array<TypeHandler *> vertexDataTypeHandlers;
 
 	// A buffer of indexes, if mesh uses indexes.
 	unsigned short *indexData = nullptr;
@@ -96,7 +95,7 @@ void MeshDefinition::AddVertexData(const VertexAttribute &attribute, T *data) {
 	vertexDefinition.attributes.push_back(attribute);
 
 	// Store the data, as well as info on how to delete this data later.
-	vertexData.emplace_back(std::forward<T *>(data));
+	vertexData.emplace_back(Common::forward<T *>(data));
 	vertexDataTypeHandlers.emplace_back(GetTypeHandler<T>());
 }
 
@@ -106,7 +105,7 @@ void MeshDefinition::SetVertexData(T *data) {
 	ClearVertexData();
 
 	// Set data as only element.
-	vertexData.emplace_back(std::forward<T *>(data));
+	vertexData.emplace_back(Common::forward<T *>(data));
 	vertexDataTypeHandlers.emplace_back(GetTypeHandler<T>());
 }
 

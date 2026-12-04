@@ -27,13 +27,13 @@
 
 namespace GK3 {
 
-MeshDefinition::MeshDefinition(MeshUsage usage, unsigned int vertexCount) : meshUsage(usage),
-																			vertexCount(vertexCount) {
+MeshDefinition::MeshDefinition(MeshUsage usage, unsigned int inVertexCount) : meshUsage(usage),
+																			  vertexCount(inVertexCount) {
 }
 
 void MeshDefinition::ClearVertexData() {
 	if (ownsData) {
-		for (int i = 0; i < vertexData.size(); ++i) {
+		for (uint32_t i = 0; i < vertexData.size(); ++i) {
 			vertexDataTypeHandlers[i]->destroyArray(vertexData[i]);
 		}
 	}

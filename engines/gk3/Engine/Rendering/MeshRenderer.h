@@ -30,17 +30,16 @@
 
 #include "gk3/Engine/ObjectModel/Component.h"
 
-#include <bitset>
-#include <vector>
+#include "common/array.h"
 
-#include "AABB.h"
 #include "gk3/Engine/Rendering/Material.h"
 #include "gk3/Engine/Rendering/Mesh.h" // Including MeshRenderer.h usually means you also need Mesh.h
+#include "math/aabb.h"
+#include "math/ray.h"
 
 namespace GK3 {
 
 class Model;
-class Ray;
 struct RaycastHit;
 class Texture;
 
@@ -57,23 +56,23 @@ public:
 
 	void SetModel(Model *model);
 	Model *GetModel() const { return mModel; }
-	std::string GetModelName() const;
+	Common::String GetModelName() const;
 
 	void SetMesh(Mesh *mesh);
 	void AddMesh(Mesh *mesh);
-	const std::vector<Mesh *> &GetMeshes() const { return mMeshes; }
+	const Common::Array<Mesh *> &GetMeshes() const { return mMeshes; }
 	Mesh *GetMesh(int index) const;
 
 	void SetMaterial(int index, const Material &material);
 	Material *GetMaterial(int index);
 	Material *GetMaterial(int meshIndex, int submeshIndex);
-	std::vector<Material> &GetMaterials() { return mMaterials; }
+	Common::Array<Material> &GetMaterials() { return mMaterials; }
 
 	void SetVisibility(int meshIndex, int submeshIndex, bool visible);
 
-	bool Raycast(const Ray &ray, RaycastHit &hitInfo);
+	bool Raycast(const Math::Ray &ray, RaycastHit &hitInfo);
 
-	AABB GetAABB() const;
+	Math::AABB GetAABB() const;
 	void DebugDrawAABBs(const Color32 &color = Color32::White, const Color32 &meshColor = Color32(255, 255, 132));
 
 private:
@@ -87,17 +86,17 @@ private:
 
 	// A mesh component can render one or more meshes.
 	// If more than one is specified, they will be rendered in order.
-	std::vector<Mesh *> mMeshes;
+	Common::Array<Mesh *> mMeshes;
 
 	// A material describes how to render a mesh.
 	// Each mesh *must have* a material!
 	// If a mesh has multiple submeshes, each submesh *must have* a material!
-	std::vector<Material> mMaterials;
+	Common::Array<Material> mMaterials;
 
-	// Visibility toggles for individual submeshes. Since bitsets are false by default, a true value means the submesh is invisible.
+	// Visibility toggles for individual submeshes. Bit N is set if submesh N is invisible; a clear bit (the default) means the submesh is visible.
 	// Would we ever have more than 64 total submeshes? Guess we'll find out! Should take up 8 bytes per MeshRenderer.
 	static const int kMaxSubmeshes = 64;
-	std::bitset<kMaxSubmeshes> mSubmeshInvisible;
+	uint64_t mSubmeshInvisible = 0;
 
 	int GetIndexFromMeshSubmeshIndexes(int meshIndex, int submeshIndex);
 };
