@@ -29,7 +29,9 @@
 #ifndef GK3_ENGINE_RENDERING_RENDERER_H
 #define GK3_ENGINE_RENDERING_RENDERER_H
 
-#include <vector>
+#include "common/array.h"
+
+#include "common/error.h"
 
 #include "gk3/Engine/Assets/Asset.h"
 #include "gk3/Engine/Rendering/Window.h"
@@ -46,7 +48,8 @@ class Texture;
 
 class Renderer {
 public:
-	bool Initialize();
+	// On failure, everything created so far is released again.
+	Common::Error Initialize();
 	void Shutdown();
 
 	void Clear();
@@ -62,7 +65,7 @@ public:
 	void SetBSP(BSP *bsp) { mBSP = bsp; }
 	BSP *GetBSP() const { return mBSP; }
 
-	Texture *LoadSceneTexture(const std::string &name, AssetScope scope = AssetScope::Global);
+	Texture *LoadSceneTexture(const Common::String &name, AssetScope scope = AssetScope::Global);
 
 	void SetSkybox(Skybox *skybox);
 
@@ -71,17 +74,20 @@ public:
 	bool UseMipmaps() const { return mUseMipmaps; }
 	bool UseTrilinearFiltering() const { return mUseTrilinearFiltering; }
 
-	void ChangeResolution(const Window::Resolution &resolution);
+	// Called (by Window) when the size of the window's drawable area changed.
+	// Updates the viewport and anything in the UI that depends on the window size.
+	void OnResolutionChanged();
 
-	Texture *TakeScreenshotToTexture() const;
-	void TakeScreenshotToFile() const;
+	// Renders the scene again (without presenting it) and returns what was drawn, for save thumbnails.
+	// The caller owns the texture.
+	Texture *TakeScreenshotToTexture();
 
 private:
 	// Our camera in the scene - we currently only support one.
 	Camera *mCamera = nullptr;
 
 	// List of mesh components to render.
-	std::vector<MeshRenderer *> mMeshRenderers;
+	Common::Array<MeshRenderer *> mMeshRenderers;
 
 	// A BSP to render.
 	BSP *mBSP = nullptr;
@@ -94,7 +100,7 @@ private:
 	bool mUseTrilinearFiltering = true;
 };
 
-extern Renderer gRenderer;
+extern Renderer *gRenderer;
 
 } // namespace GK3
 

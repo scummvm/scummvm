@@ -23,21 +23,22 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
-// Cross-platform helper for creating and manipulating the window.
+// Helper for the game's window.
 //
-// The window is rendering-adjacent, but it is usually just an OS construct
-// upon which the rendering surface is placed. Better to keep it separated.
+// In the ScummVM port, ScummVM owns the actual window and the GL context.
+// This just wraps the bits of window state the game cares about (size, fullscreen).
+//
+// The 3D scene renders at the real size of the window: the engine opts in to
+// kSupportsArbitraryResolutions, so ScummVM's OpenGL backend sizes the game
+// surface to the window and sends EVENT_SCREEN_CHANGED whenever it changes.
 //
 #ifndef GK3_ENGINE_RENDERING_WINDOW_H
 #define GK3_ENGINE_RENDERING_WINDOW_H
 
-#include <cstdint>
-#include <vector>
-
-#include <SDL.h>
+#include "common/error.h"
 
 #include "gk3/Engine/Primitives/Rect.h"
-#include "Vector2.h"
+#include "math/vector2d.h"
 
 namespace GK3 {
 
@@ -47,42 +48,29 @@ struct Resolution {
 	uint32_t height = 0;
 };
 
-enum class Mode {
-	Windowed,            // Game is in a floating window on the desktop.
-	FullscreenExclusive, // Game is fullscreen, in exclusive mode.
-	FullscreenDesktop    // Game is fullscreen, but just as a window at the desired fullscreen size.
-};
+// Checks that ScummVM's graphics backend can provide an OpenGL context with shaders at all.
+// Cheap, and meant to be called first, so a backend without OpenGL fails before any game data is loaded.
+Common::Error CheckSupport();
 
-void Create(const char *title);
-void Create(const char *title, int x, int y, int w, int h, Uint32 flags);
-void Destroy();
+// Creates the 3D-capable game surface (via initGraphics3d) at the preferred resolution.
+// Must be called before any GL call. Returns an error if the context ScummVM provides (desktop OpenGL or OpenGL ES) can't run shaders.
+Common::Error Create();
 
-SDL_Window *Get();
-
-// Fullscreen/Windowed
-void SetFullscreen(bool fullscreen);
+// Fullscreen state is owned by ScummVM (OSystem::kFeatureFullscreenMode).
 bool IsFullscreen();
-void ToggleFullscreen();
-Mode GetFullscreenMode();
 
 // Resolution & Size
-const std::vector<Resolution> &GetResolutions();
+// The resolution is the size of the window's drawable area, which is controlled by the user/ScummVM.
 const Resolution &GetResolution();
-void SetResolution(const Resolution &resolution);
 
 inline uint32_t GetWidth() { return GetResolution().width; }
 inline uint32_t GetHeight() { return GetResolution().height; }
-inline Vector2 GetSize() { return Vector2(static_cast<float>(GetWidth()), static_cast<float>(GetHeight())); }
+inline Math::Vector2d GetSize() { return Math::Vector2d(static_cast<float>(GetWidth()), static_cast<float>(GetHeight())); }
 inline Rect GetRect() { return Rect(0, 0, static_cast<float>(GetWidth()), static_cast<float>(GetHeight())); }
 
-// Position
-Vector2 GetPosition();
-void SetPosition(int x, int y);
-void OnPositionChanged();
-
-// Title
-void SetTitle(const char *title);
-const char *GetTitle();
+// Call when ScummVM reports Common::EVENT_SCREEN_CHANGED (window resized, fullscreen toggled, etc).
+// Re-reads the window size and updates the renderer to match.
+void OnScreenChanged();
 }; // namespace Window
 
 } // namespace GK3
