@@ -28,12 +28,9 @@
 #ifndef GK3_ENGINE_RENDERING_PNGCODEC_H
 #define GK3_ENGINE_RENDERING_PNGCODEC_H
 
-#include <cstdint>
+#include "common/stream.h"
 
 namespace GK3 {
-
-class BinaryReader;
-class BinaryWriter;
 
 namespace PNG {
 enum class CodecResult {
@@ -58,15 +55,11 @@ struct ImageData {
 	uint8_t *pixelData = nullptr;
 };
 
-// Encode to file, byte array, or binary writer.
-CodecResult Encode(const ImageData &input, const char *filePath);
-CodecResult Encode(const ImageData &input, uint8_t *pngData, uint32_t pngDataBufferSize, uint32_t &outPngDataLength);
-CodecResult Encode(const ImageData &input, BinaryWriter &writer);
+// Encodes to the given stream.
+CodecResult Encode(const ImageData &input, Common::WriteStream &writer);
 
-// Decode from file, byte array, or binary reader.
-CodecResult Decode(const char *filePath, ImageData &result);
-CodecResult Decode(uint8_t *pngData, uint32_t pngDataLength, ImageData &result);
-CodecResult Decode(BinaryReader &reader, ImageData &result);
+// Decodes from the given stream's current position.
+CodecResult Decode(Common::SeekableReadStream &reader, ImageData &result);
 } // namespace PNG
 
 } // namespace GK3

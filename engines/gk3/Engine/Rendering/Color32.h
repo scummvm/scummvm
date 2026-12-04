@@ -28,8 +28,7 @@
 #ifndef GK3_ENGINE_RENDERING_COLOR32_H
 #define GK3_ENGINE_RENDERING_COLOR32_H
 
-#include <cstdint>
-#include <iostream>
+#include "common/scummsys.h"
 
 namespace GK3 {
 
@@ -54,11 +53,11 @@ public:
 	static Color32 Orange; // (255, 165, 0, 255)
 
 	Color32() = default;
-	Color32(uint8_t r, uint8_t g, uint8_t b);
-	Color32(uint8_t r, uint8_t g, uint8_t b, uint8_t a);
+	constexpr Color32(uint8_t red, uint8_t green, uint8_t blue) : r(red), g(green), b(blue) {}
+	constexpr Color32(uint8_t red, uint8_t green, uint8_t blue, uint8_t alpha) : r(red), g(green), b(blue), a(alpha) {}
 
-	Color32(int r, int g, int b);
-	Color32(int r, int g, int b, int a);
+	constexpr Color32(int red, int green, int blue) : r(ClampToByte(red)), g(ClampToByte(green)), b(ClampToByte(blue)) {}
+	constexpr Color32(int red, int green, int blue, int alpha) : r(ClampToByte(red)), g(ClampToByte(green)), b(ClampToByte(blue)), a(ClampToByte(alpha)) {}
 
 	// Conversion from Color
 	Color32(const Color &other);
@@ -87,13 +86,13 @@ public:
 
 	// Color components, valued 0-255 each.
 	// Order is important for memory layout!
+	static constexpr uint8_t ClampToByte(int value) { return static_cast<uint8_t>(value < 0 ? 0 : (value > 255 ? 255 : value)); }
+
 	uint8_t r = 0;
 	uint8_t g = 0;
 	uint8_t b = 0;
 	uint8_t a = 255;
 };
-
-std::ostream &operator<<(std::ostream &os, const Color32 &v);
 
 } // namespace GK3
 

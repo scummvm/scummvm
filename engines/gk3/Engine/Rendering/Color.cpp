@@ -23,10 +23,11 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
+#include "gk3/Engine/Math/Interpolate.h"
 #include "gk3/Engine/Rendering/Color.h"
 
 #include "gk3/Engine/Rendering/Color32.h"
-#include "GMath.h"
+#include "gk3/Engine/Math/MathUtil.h"
 
 namespace GK3 {
 
@@ -46,12 +47,6 @@ Color Color::Yellow(1.0f, 1.0f, 0.0f, 1.0f);
 
 Color Color::Orange(1.0f, 0.65f, 0.0f, 1.0f);
 
-Color::Color(float r, float g, float b) : r(r), g(g), b(b) {
-}
-
-Color::Color(float r, float g, float b, float a) : r(r), g(g), b(b), a(a) {
-}
-
 Color::Color(const Color32 &other) : r(other.r / 255.0f),
 									 g(other.g / 255.0f),
 									 b(other.b / 255.0f),
@@ -59,10 +54,10 @@ Color::Color(const Color32 &other) : r(other.r / 255.0f),
 }
 
 bool Color::operator==(const Color &other) const {
-	return (Math::AreEqual(r, other.r) &&
-			Math::AreEqual(g, other.g) &&
-			Math::AreEqual(b, other.b) &&
-			Math::AreEqual(a, other.a));
+	return (MathUtil::AreEqual(r, other.r) &&
+			MathUtil::AreEqual(g, other.g) &&
+			MathUtil::AreEqual(b, other.b) &&
+			MathUtil::AreEqual(a, other.a));
 }
 
 bool Color::operator!=(const Color &other) const {
@@ -107,10 +102,10 @@ Color &Color::operator*=(const Color &other) {
 
 /*static*/ Color Color::Lerp(const Color &from, const Color &to, float t) {
 	Color result;
-	result.r = Math::Lerp(from.r, to.r, t);
-	result.g = Math::Lerp(from.g, to.g, t);
-	result.b = Math::Lerp(from.b, to.b, t);
-	result.a = Math::Lerp(from.a, to.a, t);
+	result.r = Interpolate::Linear(from.r, to.r, t);
+	result.g = Interpolate::Linear(from.g, to.g, t);
+	result.b = Interpolate::Linear(from.b, to.b, t);
+	result.a = Interpolate::Linear(from.a, to.a, t);
 	return result;
 }
 

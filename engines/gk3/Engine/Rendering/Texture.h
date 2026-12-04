@@ -31,15 +31,13 @@
 
 #include "gk3/Engine/Assets/Asset.h"
 
-#include <cstdint>
-#include <string>
+#include "common/str.h"
+#include "common/stream.h"
 
 #include "gk3/Engine/Rendering/Color32.h"
 #include "gk3/Engine/Util/EnumClassFlags.h"
 
 namespace GK3 {
-
-class BinaryReader;
 
 class Texture : public Asset {
 	TYPEINFO_SUB(Texture, Asset);
@@ -82,13 +80,16 @@ public:
 		RGBA,
 	};
 
-	static Texture White;
-	static Texture Black;
+	// Shared 1x1 textures, created on first use. They are owned by Texture and must be released
+	// with DestroyDefaultTextures() (called from GK3::DestroyGlobalState) before the graphics context goes away.
+	static Texture *GetWhite();
+	static Texture *GetBlack();
+	static void DestroyDefaultTextures();
 
 	Texture(uint32_t width, uint32_t height, Format format = Format::RGBA);
 	Texture(uint32_t width, uint32_t height, Color32 color, Format format = Format::RGBA);
-	Texture(const std::string &name, AssetScope scope) : Asset(name, scope) {}
-	Texture(BinaryReader &reader);
+	Texture(const Common::String &name, AssetScope scope) : Asset(name, scope) {}
+	Texture(Common::SeekableReadStream &stream);
 	~Texture() override;
 
 	void Load(AssetData &data);
@@ -97,6 +98,9 @@ public:
 	void Activate(uint8_t textureUnit);
 	static void Deactivate(uint8_t textureUnit);
 
+	// Destroys the GPU copy of this texture (if any). The CPU pixels are kept, so it is uploaded again on next use.
+	void ReleaseGPUTexture();
+
 	uint32_t GetWidth() const { return mWidth; }
 	uint32_t GetHeight() const { return mHeight; }
 
@@ -104,6 +108,9 @@ public:
 	Format GetFormat() const { return mFormat; }
 
 	uint8_t *GetPixelData() const { return mPixels; }
+
+	// Palettized textures don't have pixel data until this is called (which does nothing for any other texture).
+	void CreatePixelsFromPaletteData();
 
 	// Sampling/Rendering Properties
 	// TODO: It may make sense to move this stuff up to the material layer?
@@ -156,9 +163,11 @@ public:
 	void UploadToGPU();
 
 	// Export/save
-	void WriteToFile(const std::string &filePath);
+	void WriteToFile(const Common::String &filePath);
 
 private:
+	static Texture *sWhite;
+	static Texture *sBlack;
 	// Texture width and height.
 	uint32_t mWidth = 0;
 	uint32_t mHeight = 0;
@@ -185,6 +194,12 @@ private:
 	// Handle to texture in underlying graphics API.
 	void *mTextureHandle = nullptr;
 
+	// The size and number of channels the GPU texture was created with.
+	// If the pixel data changes to something else, the GPU texture must be recreated.
+	uint32_t mGpuWidth = 0;
+	uint32_t mGpuHeight = 0;
+	uint8_t mGpuBytesPerPixel = 0;
+
 	// If there's no alpha, it is an opaque texture.
 	// If it has alpha, but only 255 or 0 (on or off), it's an alpha test texture.
 	// If it has semi-alpha pixels, it is a translucent texture.
@@ -203,12 +218,13 @@ private:
 	// A newly created texture will automatically have its "dirty pixels" flag set, since we must upload pixel data before use.
 	DirtyFlags mDirtyFlags = DirtyFlags::Pixels;
 
-	void LoadInternal(BinaryReader &reader);
-	void LoadCompressedFormat(BinaryReader &reader);
-	void LoadBmpFormat(BinaryReader &reader);
-	void LoadPngFormat(BinaryReader &reader);
+	void LoadInternal(Common::SeekableReadStream &stream);
+	void LoadCompressedFormat(Common::SeekableReadStream &stream);
+	void LoadBmpFormat(Common::SeekableReadStream &stream);
+	void LoadPngFormat(Common::SeekableReadStream &stream);
 
-	void CreatePixelsFromPaletteData();
+	// Rotates 90 degrees; width and height swap.
+	void RotatePixels(bool clockwise);
 };
 
 ENUM_CLASS_FLAGS(Texture::DirtyFlags);
