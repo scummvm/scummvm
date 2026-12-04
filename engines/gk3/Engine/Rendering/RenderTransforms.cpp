@@ -25,67 +25,46 @@
 
 #include "gk3/Engine/Rendering/RenderTransforms.h"
 
+#include "gk3/Engine/Math/MathUtil.h"
+
 namespace GK3 {
 
-Matrix4 RenderTransforms::MakeLookAt(const Vector3 &eye, const Vector3 &lookAt, const Vector3 &up) {
+Math::Matrix4 RenderTransforms::MakeLookAt(const Math::Vector3d &eye, const Math::Vector3d &lookAt, const Math::Vector3d &up) {
 	// Using look-at point and eye position, calculate forward (view) direction.
-	Vector3 viewFwd = lookAt - eye;
-	viewFwd.Normalize();
+	Math::Vector3d viewFwd = lookAt - eye;
+	MathUtil::Normalize(viewFwd);
 
 	// Using forward and up, calculate side vector (using left-hand rule, this is pointing right).
-	Vector3 viewSide = Vector3::Cross(up, viewFwd);
-	viewSide.Normalize();
+	Math::Vector3d viewSide = Math::Vector3d::crossProduct(up, viewFwd);
+	MathUtil::Normalize(viewSide);
 
 	// Calculate up from forward and side.
 	// No need to normalize because cross product between perpendicular unit vectors is also unit.
-	Vector3 viewUp = Vector3::Cross(viewFwd, viewSide);
+	Math::Vector3d viewUp = Math::Vector3d::crossProduct(viewFwd, viewSide);
 
 // Traditionally, OpenGL has +Z point away from view forward (RH system).
 // However, we can ignore this and use LH if we account for it in the projection matrix math.
 #if VIEW_HAND == VIEW_RH
-	viewFwd *= -1;
+	viewFwd *= -1.0f;
 #endif
 
 	// Negating the side axis is one way we can reflect the view space, which has the effect of making world space appear right-handed!
 	// viewSide *= -1;
 
-	// This commented out code explains the full algorithm for calculating the "world to view" matrix.
-	// But the actual code below this does the same thing in a more compact (and less clear) way.
-	/*
-	// This is where we define the view space coordinate system.
-	// Using X as side, Y as up, and Z as forward is pretty much undisputed in graphics at this point.
-	Matrix3 rotate;
-	rotate[0] = viewSide; // X axis is side
-	rotate[1] = viewUp;   // Y axis is up
-	rotate[2] = viewFwd;  // Z axis is forward
-
-	// The matrix defines a "view to world" rotation matrix. But we actually need a "world to view" rotation matrix!
-	// To fix this, invert the rotation matrix. Since the rotation matrix is orthoganal, we can simply transpose to get the same effect.
-	rotate.Transpose();
-
-	// We have the rotation part of the "world to view" matrix, now we need the translation part.
-	// The eye is in world space, but it defines the origin of view space - we need to use it for the translation part of the "world to view" matrix.
-	// Multiply eye by the "world to view" rotation to properly rotate it.
-	Vector3 eyeInv = -(rotate * eye);
-
-	// Make a 4x4 transform matrix based on the 3x3 rotation matrix.
-	// Then manually fill in the translation bits.
-	Matrix4 worldToViewMatrix = Matrix4::MakeRotate(rotate);
-	worldToViewMatrix(0, 3) = eyeInv.x;
-	worldToViewMatrix(1, 3) = eyeInv.y;
-	worldToViewMatrix(2, 3) = eyeInv.z;
-	return worldToViewMatrix;
-	*/
-
-	// This does exactly what the above commented out code is doing, just more compactly/efficiently.
-	Matrix4 lookAtMatrix(viewSide.x, viewSide.y, viewSide.z, -Vector3::Dot(viewSide, eye),
-						 viewUp.x, viewUp.y, viewUp.z, -Vector3::Dot(viewUp, eye),
-						 viewFwd.x, viewFwd.y, viewFwd.z, -Vector3::Dot(viewFwd, eye),
-						 0.0f, 0.0f, 0.0f, 1.0f);
+	// The "world to view" matrix is the inverse of the "view to world" matrix, which has side/up/forward as its X/Y/Z axes and the eye as its position.
+	// The rotation part is orthogonal, so its inverse is its transpose: the side/up/forward vectors become the rows of the matrix.
+	// The translation part is the eye rotated into view space and negated, which is the dot product of each row with the eye (negated).
+	// setData expects the 16 values in row-major order.
+	const float values[16] = {viewSide.x(), viewSide.y(), viewSide.z(), -viewSide.dotProduct(eye),
+							  viewUp.x(), viewUp.y(), viewUp.z(), -viewUp.dotProduct(eye),
+							  viewFwd.x(), viewFwd.y(), viewFwd.z(), -viewFwd.dotProduct(eye),
+							  0.0f, 0.0f, 0.0f, 1.0f};
+	Math::Matrix4 lookAtMatrix;
+	lookAtMatrix.setData(values);
 	return lookAtMatrix;
 }
 
-Matrix4 RenderTransforms::MakePerspective(float fovAngle, float aspectRatio, float near, float far) {
+Math::Matrix4 RenderTransforms::MakePerspective(float fovAngle, float aspectRatio, float near, float far) {
 	// Perspective projection matrix converts a point from view space to clip space.
 	// Once in clip space, dividing by w-component (perspective divide) puts point in normalized device coordinates (NDC).
 
@@ -96,13 +75,14 @@ Matrix4 RenderTransforms::MakePerspective(float fovAngle, float aspectRatio, flo
 	// Also, the coordinate system in NDC differs depending on graphics system, which affects the math.
 	// Everyone maps X/Y to [-1, 1], but OpenGL maps Z to [-1, 1] and DirectX maps Z to [0, 1].
 
-	// Start with zeroed out matrix.
-	Matrix4 m = Matrix4::Zero;
+	// Start with a zeroed out matrix (Math::Matrix4 starts as identity, so clear the one diagonal entry that isn't overwritten below).
+	Math::Matrix4 m;
+	m(3, 3) = 0.0f;
 
 	// Calculate width and height of the projection, which converts x and y components from view space to clip space.
 	// One way to do this is with fov and aspect ratio. Another option is use near/top/bottom/left/right values to calc this.
 	// This is consistent between DirectX, OpenGL, LH, and RH - nice and easy. And all map this to [-1, 1] range in NDC.
-	float height = 1.0f / Math::Tan(fovAngle * 0.5f);
+	float height = 1.0f / tanf(fovAngle * 0.5f);
 	float width = height / aspectRatio;
 	m(0, 0) = width;
 	m(1, 1) = height;
@@ -139,12 +119,12 @@ Matrix4 RenderTransforms::MakePerspective(float fovAngle, float aspectRatio, flo
 	return m;
 }
 
-Matrix4 RenderTransforms::MakeOrthographic(float left, float right, float bottom, float top, float near, float far) {
+Math::Matrix4 RenderTransforms::MakeOrthographic(float left, float right, float bottom, float top, float near, float far) {
 	// As with perspective projection, the math can differ somewhat depending on
 	// whether view space is LH or RH, and whether Z-axis is mapped to [-1, 1] or [0, 1].
 
 	// Start with identity.
-	Matrix4 m = Matrix4::Identity;
+	Math::Matrix4 m;
 
 	// Calculate conversion of x component to clip space (row 0).
 	m(0, 0) = 2.0f / (right - left);
@@ -177,10 +157,10 @@ Matrix4 RenderTransforms::MakeOrthographic(float left, float right, float bottom
 	return m;
 }
 
-Matrix4 RenderTransforms::MakeOrthoBottomLeft(float width, float height) {
+Math::Matrix4 RenderTransforms::MakeOrthoBottomLeft(float width, float height) {
 	// An orthographic projection with origin in bottom-left corner; useful for UI rendering.
 	// This assumes left/bottom are 0, right/top are width/height, near/far are defaults.
-	Matrix4 m = Matrix4::Identity;
+	Math::Matrix4 m;
 
 	// Convert x component to clip space (row 0).
 	m(0, 0) = 2.0f / width;
@@ -212,7 +192,7 @@ Matrix4 RenderTransforms::MakeOrthoBottomLeft(float width, float height) {
 	return m;
 }
 
-Vector4 RenderTransforms::ScreenPointToNDCPoint(const Vector2 &screenPoint, float distance, float screenWidth, float screenHeight) {
+Math::Vector4d RenderTransforms::ScreenPointToNDCPoint(const Math::Vector2d &screenPoint, float distance, float screenWidth, float screenHeight) {
 	// We need the point to be in normalized device coordinates.
 	// Normalized device coordinates vary from (-1, -1) in lower-left and (1, 1) in upper right.
 	//
@@ -224,8 +204,8 @@ Vector4 RenderTransforms::ScreenPointToNDCPoint(const Vector2 &screenPoint, floa
 
 	// X and Y are similar and consistent.
 	// Both should map [-1, 1] in NDC, regardless of LH/RH and regardless of GL/DX.
-	float ndcX = (2.0f * (screenPoint.x / screenWidth)) - 1.0f;
-	float ndcY = (2.0f * (screenPoint.y / screenHeight)) - 1.0f;
+	float ndcX = (2.0f * (screenPoint.getX() / screenWidth)) - 1.0f;
+	float ndcY = (2.0f * (screenPoint.getY() / screenHeight)) - 1.0f;
 
 	// As we say with the projection matrix calculations, Z is more complex.
 	// For GL, map to [-1, 1]. For DX, map [0, 1].
@@ -237,7 +217,7 @@ Vector4 RenderTransforms::ScreenPointToNDCPoint(const Vector2 &screenPoint, floa
 #endif
 
 	// Return NDC point.
-	return Vector4(ndcX, ndcY, ndcZ, 1.0f);
+	return Math::Vector4d(ndcX, ndcY, ndcZ, 1.0f);
 }
 
 } // namespace GK3

@@ -32,10 +32,11 @@
 #include "gk3/Engine/ObjectModel/Component.h"
 
 #include "gk3/Engine/Primitives/Frustum.h"
-#include "GMath.h"
-#include "Matrix4.h"
-#include "Vector2.h"
-#include "Vector3.h"
+
+#include "math/matrix4.h"
+#include "math/utils.h"
+#include "math/vector2d.h"
+#include "math/vector3d.h"
 
 namespace GK3 {
 
@@ -46,17 +47,17 @@ public:
 	Camera(Actor *owner);
 	~Camera();
 
-	Matrix4 GetLookAtMatrix();
-	Matrix4 GetLookAtMatrixNoTranslate();
-	Matrix4 GetProjectionMatrix();
+	Math::Matrix4 GetLookAtMatrix();
+	Math::Matrix4 GetLookAtMatrixNoTranslate();
+	Math::Matrix4 GetProjectionMatrix();
 
 	Frustum GetWorldSpaceViewFrustum();
 
-	Vector3 ScreenToWorldPoint(const Vector2 &screenPoint, float distance);
-	static Vector3 ScreenToWorldPoint(const Vector2 &screenPoint, float distance, const Matrix4 &viewMatrix, const Matrix4 &projectionMatrix);
+	Math::Vector3d ScreenToWorldPoint(const Math::Vector2d &screenPoint, float distance);
+	static Math::Vector3d ScreenToWorldPoint(const Math::Vector2d &screenPoint, float distance, const Math::Matrix4 &viewMatrix, const Math::Matrix4 &projectionMatrix);
 
 	float GetCameraFovRadians() const { return mFovAngleRad; }
-	float GetCameraFovDegrees() const { return Math::ToDegrees(mFovAngleRad); }
+	float GetCameraFovDegrees() const { return Math::rad2deg(mFovAngleRad); }
 
 	void SetCameraFovRadians(float fovRad);
 	void SetCameraFovDegrees(float fovDeg);

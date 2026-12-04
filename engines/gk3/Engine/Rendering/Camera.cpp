@@ -25,6 +25,7 @@
 
 #include "gk3/Engine/Rendering/Camera.h"
 
+#include "gk3/Engine/Math/MathUtil.h"
 #include "gk3/Engine/ObjectModel/Actor.h"
 #include "gk3/Engine/Rendering/Renderer.h"
 #include "gk3/Engine/Rendering/RenderTransforms.h"
@@ -36,72 +37,73 @@ TYPEINFO_INIT(Camera, Component, 12) {
 }
 
 Camera::Camera(Actor *owner) : Component(owner) {
-	gRenderer.SetCamera(this);
+	gRenderer->SetCamera(this);
 }
 
 Camera::~Camera() {
-	if (gRenderer.GetCamera() == this) {
-		gRenderer.SetCamera(nullptr);
+	if (gRenderer->GetCamera() == this) {
+		gRenderer->SetCamera(nullptr);
 	}
 }
 
-Matrix4 Camera::GetLookAtMatrix() {
-	Vector3 eye = GetOwner()->GetPosition();
+Math::Matrix4 Camera::GetLookAtMatrix() {
+	Math::Vector3d eye = GetOwner()->GetPosition();
 
 	// World space axes directions are all a matter of perspective.
 	// Here, we say that view forward equals Actor forward (mapped to Z axis).
 	// And view up equals Actor up (mapped to Y axis).
-	Vector3 lookAt = eye + GetOwner()->GetForward();
-	Vector3 up = GetOwner()->GetUp();
+	Math::Vector3d lookAt = eye + GetOwner()->GetForward();
+	Math::Vector3d up = GetOwner()->GetUp();
 	return RenderTransforms::MakeLookAt(eye, lookAt, up);
 }
 
-Matrix4 Camera::GetLookAtMatrixNoTranslate() {
-	Vector3 lookAt = GetOwner()->GetForward();
-	Vector3 up = GetOwner()->GetUp();
-	return RenderTransforms::MakeLookAt(Vector3::Zero, lookAt, up);
+Math::Matrix4 Camera::GetLookAtMatrixNoTranslate() {
+	Math::Vector3d lookAt = GetOwner()->GetForward();
+	Math::Vector3d up = GetOwner()->GetUp();
+	return RenderTransforms::MakeLookAt(Math::Vector3d(), lookAt, up);
 }
 
-Matrix4 Camera::GetProjectionMatrix() {
-	Vector2 windowSize = Window::GetSize();
-	return RenderTransforms::MakePerspective(mFovAngleRad, windowSize.x / windowSize.y, mNearClipPlane, mFarClipPlane);
+Math::Matrix4 Camera::GetProjectionMatrix() {
+	Math::Vector2d windowSize = Window::GetSize();
+	return RenderTransforms::MakePerspective(mFovAngleRad, windowSize.getX() / windowSize.getY(), mNearClipPlane, mFarClipPlane);
 }
 
 Frustum Camera::GetWorldSpaceViewFrustum() {
 	return Frustum(GetProjectionMatrix() * GetLookAtMatrix());
 }
 
-Vector3 Camera::ScreenToWorldPoint(const Vector2 &screenPoint, float distance) {
+Math::Vector3d Camera::ScreenToWorldPoint(const Math::Vector2d &screenPoint, float distance) {
 	return ScreenToWorldPoint(screenPoint, distance, GetLookAtMatrix(), GetProjectionMatrix());
 }
 
-/*static*/ Vector3 Camera::ScreenToWorldPoint(const Vector2 &screenPoint, float distance, const Matrix4 &viewMatrix, const Matrix4 &projectionMatrix) {
+/*static*/ Math::Vector3d Camera::ScreenToWorldPoint(const Math::Vector2d &screenPoint, float distance, const Math::Matrix4 &viewMatrix, const Math::Matrix4 &projectionMatrix) {
 	// First, convert point to NDC space.
 	float screenWidth = static_cast<float>(Window::GetWidth());
 	float screenHeight = static_cast<float>(Window::GetHeight());
-	Vector4 point = RenderTransforms::ScreenPointToNDCPoint(screenPoint, distance, screenWidth, screenHeight);
+	Math::Vector4d point = RenderTransforms::ScreenPointToNDCPoint(screenPoint, distance, screenWidth, screenHeight);
 
 	// Usually, a point is converted from world to NDC using a "worldToProjection" matrix.
 	// To do the reverse, we create that matrix and then invert it.
-	Matrix4 projectionToWorld = Matrix4::Inverse(projectionMatrix * viewMatrix);
+	Math::Matrix4 projectionToWorld = projectionMatrix * viewMatrix;
+	projectionToWorld.inverse();
 
 	// Convert point to world space.
 	point = projectionToWorld * point;
 
 	// W value is likely affected by the transformation.
 	// So, must divide to get back to a valid point (w == 1).
-	point /= point.w;
+	point /= point.w();
 
 	// Finally, return the world point.
-	return Vector3(point.x, point.y, point.z);
+	return Math::Vector3d(point.x(), point.y(), point.z());
 }
 
 void Camera::SetCameraFovRadians(float fovRad) {
-	mFovAngleRad = Math::Clamp(fovRad, 0.0f, Math::kPi);
+	mFovAngleRad = CLIP(fovRad, 0.0f, MathUtil::kPi);
 }
 
 void Camera::SetCameraFovDegrees(float fovDeg) {
-	mFovAngleRad = Math::ToRadians(Math::Clamp(fovDeg, 0.0f, 180.0f));
+	mFovAngleRad = Math::deg2rad(CLIP(fovDeg, 0.0f, 180.0f));
 }
 
 } // namespace GK3

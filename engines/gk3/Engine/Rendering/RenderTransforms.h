@@ -25,16 +25,16 @@
 
 //
 // RenderTransforms.h
-//
 // Logic for generating transforms related to rendering.
 // Includes look-at matrix, projection matrix, unproject matrix, etc.
 //
 #ifndef GK3_ENGINE_RENDERING_RENDERTRANSFORMS_H
 #define GK3_ENGINE_RENDERING_RENDERTRANSFORMS_H
 
-#include "Matrix4.h"
-#include "Vector2.h"
-#include "Vector3.h"
+#include "math/matrix4.h"
+#include "math/vector2d.h"
+#include "math/vector3d.h"
+#include "math/vector4d.h"
 
 // Defines whether view space is left-handed or right-handed.
 #define VIEW_LH 0
@@ -45,15 +45,17 @@ namespace GK3 {
 
 namespace RenderTransforms {
 // View Matrix
-Matrix4 MakeLookAt(const Vector3 &eye, const Vector3 &lookAt, const Vector3 &up);
+// These are kept as GK3 functions (rather than Math::Matrix4::buildFromTargetDir / Math::makeLookAtMatrix / Math::makePerspectiveMatrix)
+// because GK3 view space is left-handed and its matrices are applied to column vectors (M * v), unlike ScummVM's right-handed row-vector ones.
+Math::Matrix4 MakeLookAt(const Math::Vector3d &eye, const Math::Vector3d &lookAt, const Math::Vector3d &up);
 
 // Projection Matrices
-Matrix4 MakePerspective(float fovAngle, float aspectRatio, float near, float far);
-Matrix4 MakeOrthographic(float left, float right, float bottom, float top, float near, float far);
-Matrix4 MakeOrthoBottomLeft(float width, float height);
+Math::Matrix4 MakePerspective(float fovAngle, float aspectRatio, float near, float far);
+Math::Matrix4 MakeOrthographic(float left, float right, float bottom, float top, float near, float far);
+Math::Matrix4 MakeOrthoBottomLeft(float width, float height);
 
 // Helpers
-Vector4 ScreenPointToNDCPoint(const Vector2 &screenPoint, float distance, float screenWidth, float screenHeight);
+Math::Vector4d ScreenPointToNDCPoint(const Math::Vector2d &screenPoint, float distance, float screenWidth, float screenHeight);
 } // namespace RenderTransforms
 
 } // namespace GK3
