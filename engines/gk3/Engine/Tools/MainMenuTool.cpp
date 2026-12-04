@@ -25,7 +25,11 @@
 
 #include "gk3/Engine/Tools/MainMenuTool.h"
 
-#include <imgui.h>
+#include "common/scummsys.h"
+
+#ifdef USE_IMGUI
+
+#include "backends/imgui/imgui.h"
 
 #include "gk3/Engine/Debug.h"
 #include "gk3/GK3/Scene/SceneManager.h"
@@ -46,7 +50,7 @@ void MainMenuTool::Render() {
 		}
 
 		// Get current preferences for showing scene visualizations, so we can show the right state in the menu bar.
-		Scene *scene = gSceneManager.GetScene();
+		Scene *scene = gSceneManager->GetScene();
 		bool showSceneCameraBounds = false;
 		bool showSceneRegions = false;
 		bool showSceneWalkerBoundaries = false;
@@ -118,3 +122,5 @@ void MainMenuTool::Render() {
 }
 
 } // namespace GK3
+
+#endif // USE_IMGUI

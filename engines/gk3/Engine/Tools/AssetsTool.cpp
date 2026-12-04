@@ -25,11 +25,16 @@
 
 #include "gk3/Engine/Tools/AssetsTool.h"
 
-#include <imgui.h>
+#include "common/scummsys.h"
+
+#ifdef USE_IMGUI
+
+#include "backends/imgui/imgui.h"
 
 #include "gk3/Engine/Assets/Asset.h"
 #include "gk3/Engine/Assets/AssetManager.h"
 #include "gk3/Engine/Tools/InspectorUtil.h"
+#include "gk3/Engine/Tools/Tools.h"
 
 #include "gk3/GK3/Animation/Animation.h"
 #include "gk3/Engine/Audio/Audio.h"
@@ -59,7 +64,7 @@ void AssetsTool::Render(bool &toolActive) {
 	}
 
 	// Sets the default size of the hierarchy window on first open.
-	ImGui::SetNextWindowSize(ImVec2(430, 450), ImGuiCond_FirstUseEver);
+	ImGui::SetNextWindowSize(ImVec2(430 * Tools::GetScale(), 450 * Tools::GetScale()), ImGuiCond_FirstUseEver);
 
 	// Begin the hierarchy window. Early out if collapsed.
 	if (!ImGui::Begin("Assets", &toolActive)) {
@@ -68,7 +73,7 @@ void AssetsTool::Render(bool &toolActive) {
 	}
 
 	// Adds some extra padding around the edges.
-	ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(2, 2));
+	ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(2 * Tools::GetScale(), 2 * Tools::GetScale()));
 
 	// Figure out half size of window, since we will put assets on left and properties on right (for now).
 	ImGuiStyle &style = ImGui::GetStyle();
@@ -137,16 +142,16 @@ void AssetsTool::Render(bool &toolActive) {
 }
 
 template<typename T>
-void AssetsTool::AddAssetList(const std::string &id) {
+void AssetsTool::AddAssetList(const Common::String &id) {
 	// Generate an asset ID based on the asset type and extension.
 	const char *typeName = T::StaticTypeName();
-	std::string assetId = std::string(typeName) + id;
+	Common::String assetId = Common::String(typeName) + id;
 
 	// Use asset type as an ID.
 	ImGui::PushID(assetId.c_str());
 
 	// Get list of loaded assets of this type, so we can display them in a giant tree view.
-	const std::string_map_ci<T *> &loadedAssets = gAssetManager.GetAssets<T>(id);
+	const string_map_ci<T *> &loadedAssets = gAssetManager->GetAssets<T>(id);
 
 	// For all nodes, only expand the tree if you click on the arrow.
 	ImGuiTreeNodeFlags assetTypeFlags = ImGuiTreeNodeFlags_OpenOnArrow;
@@ -154,29 +159,29 @@ void AssetsTool::AddAssetList(const std::string &id) {
 	// Draw the tree node.
 	bool node_open;
 	if (id.empty()) {
-		node_open = ImGui::TreeNodeEx(assetId.c_str(), assetTypeFlags, "%s (%zu)", typeName, loadedAssets.size());
+		node_open = ImGui::TreeNodeEx(assetId.c_str(), assetTypeFlags, "%s (%u)", typeName, loadedAssets.size());
 	} else {
-		node_open = ImGui::TreeNodeEx(assetId.c_str(), assetTypeFlags, "%s %s (%zu)", id.c_str(), typeName, loadedAssets.size());
+		node_open = ImGui::TreeNodeEx(assetId.c_str(), assetTypeFlags, "%s %s (%u)", id.c_str(), typeName, loadedAssets.size());
 	}
 
 	// If open, draw all the loaded assets of this type.
 	if (node_open) {
 		for (auto &entry : loadedAssets) {
-			ImGui::PushID(entry.second);
+			ImGui::PushID(entry._value);
 
 			ImGuiTreeNodeFlags assetFlags = ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_Bullet;
 
 			// If selected, draw as selected.
-			if (mSelectedAsset == entry.second) {
+			if (mSelectedAsset == entry._value) {
 				assetFlags |= ImGuiTreeNodeFlags_Selected;
 			}
 
 			// Draw the tree node.
-			bool assetNodeOpen = ImGui::TreeNodeEx("Object", assetFlags, "%s", entry.second->GetName().c_str());
+			bool assetNodeOpen = ImGui::TreeNodeEx("Object", assetFlags, "%s", entry._value->GetName().c_str());
 
 			// If this item is clicked (and not being toggled open with arrow), set it to selected.
 			if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen()) {
-				mSelectedAsset = entry.second;
+				mSelectedAsset = entry._value;
 			}
 
 			if (assetNodeOpen) {
@@ -194,3 +199,5 @@ void AssetsTool::AddAssetList(const std::string &id) {
 }
 
 } // namespace GK3
+
+#endif // USE_IMGUI

@@ -25,15 +25,32 @@
 
 #include "gk3/Engine/Tools/InspectorUtil.h"
 
-#include <imgui.h>
-#include <imgui_stdlib.h>
+#include "common/scummsys.h"
+
+#ifdef USE_IMGUI
+
+#include "backends/imgui/imgui.h"
 
 #include "gk3/Engine/Assets/Asset.h"
-#include "Quaternion.h"
+#include "math/quat.h"
 #include "gk3/Engine/RTTI/TypeInfo.h"
-#include "Vector3.h"
+#include "math/vector3d.h"
 
 namespace GK3 {
+
+namespace {
+// Dear ImGui's string helper (imgui_stdlib) isn't part of ScummVM's imgui, and Common::String has no writable buffer.
+// Edit a copy in a fixed buffer and assign it back when it changed.
+bool InputTextString(const char *label, Common::String &str) {
+	char buffer[256];
+	Common::strlcpy(buffer, str.c_str(), sizeof(buffer));
+	if (ImGui::InputText(label, buffer, sizeof(buffer))) {
+		str = buffer;
+		return true;
+	}
+	return false;
+}
+} // namespace
 
 void InspectorUtil::RenderVariables(GTypeInfo *typeInfo, void *instance) {
 	// Display a collapsing section for the component, open by default.
@@ -62,7 +79,7 @@ void InspectorUtil::RenderVariables(GTypeInfo *typeInfo, void *instance) {
 					break;
 
 				case VariableType::String:
-					ImGui::InputText(variableInfo.GetName(), &variableInfo.GetRef<std::string>(instance));
+					InputTextString(variableInfo.GetName(), variableInfo.GetRef<Common::String>(instance));
 					break;
 
 				case VariableType::Vector2:
@@ -74,10 +91,12 @@ void InspectorUtil::RenderVariables(GTypeInfo *typeInfo, void *instance) {
 					break;
 
 				case VariableType::Quaternion: {
-					Quaternion &quat = variableInfo.GetRef<Quaternion>(instance);
-					Vector3 eulerAngles = quat.GetEulerAngles();
-					ImGui::DragFloat3(variableInfo.GetName(), &eulerAngles.x);
-					quat.Set(eulerAngles.x, eulerAngles.y, eulerAngles.z);
+					Math::Quaternion &quat = variableInfo.GetRef<Math::Quaternion>(instance);
+					Math::Angle angleZ, angleY, angleX;
+					quat.getEuler(&angleZ, &angleY, &angleX, Math::EO_ZYX);
+					Math::Vector3d eulerAngles(angleX.getRadians(), angleY.getRadians(), angleZ.getRadians());
+					ImGui::DragFloat3(variableInfo.GetName(), eulerAngles.getData());
+					quat = Math::Quaternion::fromEuler(Math::Angle::fromRadians(eulerAngles.z()), Math::Angle::fromRadians(eulerAngles.y()), Math::Angle::fromRadians(eulerAngles.x()), Math::EO_ZYX);
 					break;
 				}
 
@@ -111,3 +130,5 @@ void InspectorUtil::RenderVariables(GTypeInfo *typeInfo, void *instance) {
 }
 
 } // namespace GK3
+
+#endif // USE_IMGUI

@@ -27,7 +27,6 @@
 //
 #ifndef GK3_ENGINE_TOOLS_HIERARCHYTOOL_H
 #define GK3_ENGINE_TOOLS_HIERARCHYTOOL_H
-
 namespace GK3 {
 
 class Actor;
