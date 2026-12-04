@@ -377,7 +377,6 @@ bool TopgunEngine_v1_2_4::initApplication(const Common::String &title) {
 	if (ok) {
 		_audioPresent = (byte)audioLib()->audioGetWaveDeviceInfo(nullptr);
 		_screenBox = true;
-		display()->setHasPalette(!(ConfMan.hasKey("high_bit_depth") && ConfMan.getBool("high_bit_depth")));
 		_flagMode640 = (display()->width() <= TG_DISPLAY_DEFAULT_WIDTH);
 		_altTab = ConfMan.hasKey("alttab") && ConfMan.getInt("alttab") != 0;
 		if (_version >= kVersionV1_2_3_3)

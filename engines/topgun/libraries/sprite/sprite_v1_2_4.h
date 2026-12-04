@@ -223,6 +223,7 @@ protected:
 	void wipeBoxFromCenter(bool insetBoth, uint16 steps);
 	void wipeBoxToCenter(bool insetBoth, uint16 steps);
 	void drawWipeStepAndRepaint(Common::Rect32 rect);
+	void drawWholeWipeRect();
 	void drawWipeSideStrips(const Common::Rect32 &outer, const Common::Rect32 &inner);
 	void drawWipeTopBottomStrips(const Common::Rect32 &outer, const Common::Rect32 &inner);
 	// Queue interpreter

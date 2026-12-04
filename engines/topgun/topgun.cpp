@@ -134,17 +134,22 @@ Common::Error TopgunEngine::run() {
 		Graphics::PixelFormat format(4, 8, 8, 8, 8, 24, 16, 8, 0);
 		initGraphics(_display->width(), _display->height(), &format);
 
-		if (g_system->getScreenFormat() != format)
-			return Common::kUnsupportedColorMode;
-
-		_screen = new Graphics::Screen();
-	} else {
-		initGraphics(_display->width(), _display->height());
-		_screen = new Graphics::Screen();
-		_screen->clearPalette();
+		if (g_system->getScreenFormat() != format) {
+			warning("TopgunEngine::run(): the 32-bit display is not available, using 256 colors");
+			highBitDepth = false;
+		}
 	}
 
+	if (!highBitDepth)
+		initGraphics(_display->width(), _display->height());
+
+	_screen = new Graphics::Screen();
+
+	if (!highBitDepth)
+		_screen->clearPalette();
+
 	_display->setScreen(_screen);
+	_display->setHasPalette(!highBitDepth);
 
 	setDebugger(new Console());
 

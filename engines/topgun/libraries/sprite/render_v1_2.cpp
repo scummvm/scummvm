@@ -2794,6 +2794,7 @@ void SpriteLibrary_v1_2_4::spriteBoxInBackground(byte *bitmap, uint16 steps, boo
 		_bkgTransparent = false;
 		spritePaintRect(_clipRect, false);
 		_bkgTransparent = bkgTransparent;
+		_engine->presentScreenAndWait();
 		return;
 	}
 
@@ -2837,10 +2838,21 @@ void SpriteLibrary_v1_2_4::wipeBoxFromCenter(bool insetBoth, uint16 steps) {
 	Common::Rect32 inner;
 	Common::Rect32 outer;
 
+	if (_engine->skipFade()) {
+		drawWholeWipeRect();
+		return;
+	}
+
 	computeWipeStepRect(insetBoth, steps, (uint16)(steps - 1), inner);
 	drawWipeStepAndRepaint(inner);
+	_engine->presentScreenAndWait();
 
 	for (int32 step = _engine->wrapCoordinate(steps - 2); step >= 0; step--) {
+		if (_engine->skipFade()) {
+			drawWholeWipeRect();
+			return;
+		}
+
 		if (_engine->_version >= kVersionV2_0_1) {
 			bool hostEventsSuppressed = _hostEventsSuppressed;
 			_hostEventsSuppressed = true;
@@ -2856,6 +2868,7 @@ void SpriteLibrary_v1_2_4::wipeBoxFromCenter(bool insetBoth, uint16 steps) {
 			drawWipeSideStrips(outer, inner);
 
 		drawWipeTopBottomStrips(outer, inner);
+		_engine->presentScreenAndWait();
 		inner = outer;
 	}
 }
@@ -2868,6 +2881,11 @@ void SpriteLibrary_v1_2_4::wipeBoxToCenter(bool insetBoth, uint16 steps) {
 	computeWipeStepRect(insetBoth, steps, 0, outer);
 
 	for (uint16 step = 1; step < steps; step++) {
+		if (_engine->skipFade()) {
+			drawWholeWipeRect();
+			return;
+		}
+
 		computeWipeStepRect(insetBoth, steps, step, inner);
 		drawWipeTopBottomStrips(outer, inner);
 
@@ -2875,10 +2893,22 @@ void SpriteLibrary_v1_2_4::wipeBoxToCenter(bool insetBoth, uint16 steps) {
 			drawWipeSideStrips(outer, inner);
 
 		spriteAnimate();
+		_engine->presentScreenAndWait();
 		outer = inner;
 	}
 
 	drawWipeStepAndRepaint(inner);
+	_engine->presentScreenAndWait();
+}
+
+void SpriteLibrary_v1_2_4::drawWholeWipeRect() {
+	Common::Rect32 whole;
+	whole.left = 0;
+	whole.top = 0;
+	whole.right = _wipeExtentX;
+	whole.bottom = _wipeExtentY;
+	drawWipeStepAndRepaint(whole);
+	_engine->presentScreenAndWait();
 }
 
 void SpriteLibrary_v1_2_4::drawWipeStepAndRepaint(Common::Rect32 rect) {

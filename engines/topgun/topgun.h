@@ -121,6 +121,8 @@ protected:
 	virtual void requestClose() { quitGame(); }
 	virtual bool postMessage(uint16 id, uint32 param, uint32 data) { return false; }
 	virtual void resourceLoadProgressCallback() {}
+	virtual void presentScreenAndWait() {}
+	virtual bool skipFade() { return false; }
 
 	// Scripts
 	virtual void spriteMessageService(byte *record) {}

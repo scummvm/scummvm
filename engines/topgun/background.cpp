@@ -20,6 +20,8 @@
  */
 
 #include "common/endian.h"
+#include "common/events.h"
+#include "common/system.h"
 #include "common/textconsole.h"
 
 #include "topgun/display.h"
@@ -198,6 +200,11 @@ void TopgunEngine_v1_0::wipeEffectFrameRingsInsideOut() {
 	Common::Rect inner;
 	Common::Rect outer;
 
+	if (skipFade()) {
+		paintWholeBackground();
+		return;
+	}
+
 	computeInsetRingRect(TG_BG_NUM_RINGS - 1, &inner, TG_BG_NUM_RINGS);
 
 	Common::Rect band = inner;
@@ -207,6 +214,11 @@ void TopgunEngine_v1_0::wipeEffectFrameRingsInsideOut() {
 	presentScreenAndWait();
 
 	for (int16 k = TG_BG_NUM_RINGS - 2; k >= 0; k--) {
+		if (skipFade()) {
+			paintWholeBackground();
+			return;
+		}
+
 		computeInsetRingRect(k, &outer, TG_BG_NUM_RINGS);
 		paintFrameBandsTopBottom(outer, inner);
 		inner = outer;
@@ -220,6 +232,11 @@ void TopgunEngine_v1_0::wipeEffectFrameRingsOutsideIn() {
 	computeInsetRingRect(0, &outer, TG_BG_NUM_RINGS);
 
 	for (uint16 k = 1; k < TG_BG_NUM_RINGS; k++) {
+		if (skipFade()) {
+			paintWholeBackground();
+			return;
+		}
+
 		computeInsetRingRect(k, &inner, TG_BG_NUM_RINGS);
 		paintFrameBandsTopBottom(outer, inner);
 		outer = inner;
@@ -228,6 +245,33 @@ void TopgunEngine_v1_0::wipeEffectFrameRingsOutsideIn() {
 	inner.left = 0;
 	inner.right = (int16)_width;
 	copyAndPaintBackgroundRect(inner);
+	presentScreenAndWait();
+}
+
+bool TopgunEngine_v1_0::pollFadeQuit() {
+	Common::EventManager *eventManager = g_system->getEventManager();
+	Common::Array<Common::Event> kept;
+	Common::Event event;
+
+	while (eventManager->pollEvent(event)) {
+		if (event.type != Common::EVENT_QUIT && event.type != Common::EVENT_RETURN_TO_LAUNCHER)
+			kept.push_back(event);
+	}
+
+	for (uint i = 0; i < kept.size(); i++)
+		eventManager->pushEvent(kept[i]);
+
+	return shouldQuit();
+}
+
+bool TopgunEngine_v1_0::skipFade() {
+	return _disableFades || pollFadeQuit();
+}
+
+void TopgunEngine_v1_0::paintWholeBackground() {
+	Common::Rect whole;
+	whole.setRect(0, 0, (int16)_width, (int16)_height);
+	copyAndPaintBackgroundRect(whole);
 	presentScreenAndWait();
 }
 
@@ -253,6 +297,9 @@ void TopgunEngine_v1_0::sceneTransitionIn() {
 		_active = true;
 
 		do {
+			if (skipFade())
+				_step = _stepCount;
+
 			resourceLoadProgressCallback();
 			presentScreenAndWait();
 		} while (_active);
@@ -294,6 +341,9 @@ void TopgunEngine_v1_0::sceneTransitionOut() {
 		_active = true;
 
 		do {
+			if (skipFade())
+				_step = _stepCount;
+
 			resourceLoadProgressCallback();
 			presentScreenAndWait();
 		} while (_active);
@@ -347,6 +397,9 @@ void TopgunEngine_v1_1::sceneTransitionIn() {
 		_active = true;
 
 		do {
+			if (skipFade())
+				_step = _stepCount;
+
 			advanceSceneFadeStep();
 			presentScreenAndWait();
 		} while (_active);
@@ -388,6 +441,9 @@ void TopgunEngine_v1_1::sceneTransitionOut() {
 		_active = true;
 
 		do {
+			if (skipFade())
+				_step = _stepCount;
+
 			advanceSceneFadeStep();
 			presentScreenAndWait();
 		} while (_active);
@@ -777,6 +833,11 @@ void TopgunEngine_v1_2::wipeEffectFrameRingsInsideOut(uint16 rings, bool insetSi
 	Common::Rect inner;
 	Common::Rect outer;
 
+	if (skipFade()) {
+		paintWholeBackground();
+		return;
+	}
+
 	computeInsetRingRect(rings - 1, &inner, rings, insetSides);
 
 	Common::Rect band = inner;
@@ -784,6 +845,11 @@ void TopgunEngine_v1_2::wipeEffectFrameRingsInsideOut(uint16 rings, bool insetSi
 	presentScreenAndWait();
 
 	for (int16 ring = (int16)(rings - 2); ring >= 0; ring--) {
+		if (skipFade()) {
+			paintWholeBackground();
+			return;
+		}
+
 		spriteLib()->spriteAnimate();
 		computeInsetRingRect(ring, &outer, rings, insetSides);
 
@@ -804,6 +870,11 @@ void TopgunEngine_v1_2::wipeEffectFrameRingsOutsideIn(uint16 rings, bool insetSi
 	computeInsetRingRect(0, &outer, rings, insetSides);
 
 	for (uint16 ring = 1; rings > 1 && ring < rings; ring++) {
+		if (skipFade()) {
+			paintWholeBackground();
+			return;
+		}
+
 		computeInsetRingRect(ring, &inner, rings, insetSides);
 		paintFrameBandsTopBottom(outer, inner);
 
@@ -872,6 +943,9 @@ void TopgunEngine_v1_2::sceneTransitionIn(uint16 steps) {
 		_active = true;
 
 		do {
+			if (skipFade())
+				_step = _stepCount;
+
 			advanceSceneFadeStep();
 			presentScreenAndWait();
 		} while (_active);
@@ -925,6 +999,9 @@ void TopgunEngine_v1_2::sceneTransitionOut(uint16 steps) {
 		_active = true;
 
 		do {
+			if (skipFade())
+				_step = _stepCount;
+
 			advanceSceneFadeStep();
 			presentScreenAndWait();
 		} while (_active);
@@ -1174,6 +1251,11 @@ void TopgunEngine_v1_2_4::wipeEffectIrisRings(uint32 rings) {
 	rect.right = _width;
 
 	for (uint32 pass = 0; pass < rings; pass++) {
+		if (skipFade()) {
+			paintWholeBackground();
+			return;
+		}
+
 		uint32 top = pass;
 
 		for (uint32 row = 0; row < rowsPerPass; row++) {
@@ -1214,30 +1296,35 @@ void TopgunEngine_v1_2_4::wipeEffectInterlacedRows(uint32 duration, uint32 count
 	rect.right = _width;
 
 	while (phase < _height) {
-		if (getEngineMillis() < deadline) {
-			spriteLib()->spriteAnimate();
-			presentScreenAndWait();
-			continue;
+		if (skipFade()) {
+			paintWholeBackground();
+			return;
 		}
 
-		deadline += interval;
+		do {
+			if (getEngineMillis() >= deadline) {
+				deadline += interval;
 
-		for (uint32 row = phase; row < end; row += step) {
-			rect.top = (int16)row;
-			rect.bottom = (int16)(row + 1);
-			copyAndPaintBackgroundRect(rect);
-			spriteLib()->spriteAnimate();
-		}
+				for (uint32 row = phase; row < end; row += step) {
+					rect.top = (int16)row;
+					rect.bottom = (int16)(row + 1);
+					copyAndPaintBackgroundRect(rect);
+					spriteLib()->spriteAnimate();
+				}
+
+				if (phase < step)
+					phase++;
+				else
+					phase += stride;
+
+				uint32 sum = stride + end;
+				end = (sum < _height) ? sum : _height;
+			} else {
+				spriteLib()->spriteAnimate();
+			}
+		} while (phase < _height && getEngineMillis() >= deadline);
 
 		presentScreenAndWait();
-
-		if (phase < step)
-			phase++;
-		else
-			phase += stride;
-
-		uint32 sum = stride + end;
-		end = (sum < _height) ? sum : _height;
 	}
 }
 
@@ -1269,16 +1356,23 @@ void TopgunEngine_v1_2_4::wipeEffectSlideColumns(int16 direction, uint32 duratio
 	rect.bottom = _height;
 
 	while (left < _width && right >= 0) {
-		spriteLib()->spriteAnimate();
-
-		if (getEngineMillis() >= deadline) {
-			deadline += interval;
-			rect.left = (int16)left;
-			rect.right = (int16)right;
-			copyAndPaintBackgroundRect(rect);
-			left = (uint32)wrapSize((int32)(left + stride));
-			right = wrapCoordinate(right + stride);
+		if (skipFade()) {
+			paintWholeBackground();
+			return;
 		}
+
+		do {
+			spriteLib()->spriteAnimate();
+
+			if (getEngineMillis() >= deadline) {
+				deadline += interval;
+				rect.left = (int16)left;
+				rect.right = (int16)right;
+				copyAndPaintBackgroundRect(rect);
+				left = (uint32)wrapSize((int32)(left + stride));
+				right = wrapCoordinate(right + stride);
+			}
+		} while (left < _width && right >= 0 && getEngineMillis() >= deadline);
 
 		presentScreenAndWait();
 	}
@@ -1312,16 +1406,23 @@ void TopgunEngine_v1_2_4::wipeEffectSlideRows(int16 direction, uint32 duration, 
 	rect.right = _width;
 
 	while (top < _height && bottom >= 0) {
-		spriteLib()->spriteAnimate();
-
-		if (getEngineMillis() >= deadline) {
-			deadline += interval;
-			rect.top = (int16)top;
-			rect.bottom = (int16)bottom;
-			copyAndPaintBackgroundRect(rect);
-			top = (uint32)wrapSize((int32)(top + stride));
-			bottom = wrapCoordinate(bottom + stride);
+		if (skipFade()) {
+			paintWholeBackground();
+			return;
 		}
+
+		do {
+			spriteLib()->spriteAnimate();
+
+			if (getEngineMillis() >= deadline) {
+				deadline += interval;
+				rect.top = (int16)top;
+				rect.bottom = (int16)bottom;
+				copyAndPaintBackgroundRect(rect);
+				top = (uint32)wrapSize((int32)(top + stride));
+				bottom = wrapCoordinate(bottom + stride);
+			}
+		} while (top < _height && bottom >= 0 && getEngineMillis() >= deadline);
 
 		presentScreenAndWait();
 	}

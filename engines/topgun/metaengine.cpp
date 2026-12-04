@@ -49,9 +49,20 @@ static const ADExtraGuiOptionsMap optionsList[] = {
 	{
 		GAMEOPTION_HIGH_BIT_DEPTH,
 		{
-			_s("Run the game at a higher bit depth"),
-			_s("Make the screen a non-palette device, so the game uses the box wipe transitions instead of the palette fades"),
+			_s("Use a true color (32-bit) display"),
+			_s("Use a 32-bit screen instead of a 256-color palette: scene changes become box wipes instead of fades, and videos show their exact colors."),
 			"high_bit_depth",
+			false,
+			0,
+			0
+		}
+	},
+	{
+		GAMEOPTION_DISABLE_FADES,
+		{
+			_s("Disable fades between scenes"),
+			_s("Change scenes at once, without the fades and wipes of the original game"),
+			"disable_fades",
 			false,
 			0,
 			0

@@ -207,7 +207,10 @@ protected:
 	bool runStartup(bool runChecks, const Common::String &firstContainer);
 	virtual void initCDAudio();
 	uint16 mainLoop() override;
-	void presentScreenAndWait();
+	void presentScreenAndWait() override;
+	bool skipFade() override;
+	bool pollFadeQuit();
+	void paintWholeBackground();
 	void resourceLoadProgressCallback() override;
 	void clearInputMessageQueues();
 
@@ -421,6 +424,7 @@ protected:
 	bool _keymapsEnabled = true;
 	bool _keymapControlsEnabled[kMaxControlProfiles];
 	bool _keymapSyncPending = false;
+	bool _disableFades = false;
 	Common::Array<const KeymapControlGame *> _controlProfiles;
 
 	// Double click

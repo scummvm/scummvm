@@ -110,7 +110,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_0,
 		kVersionV1_0
@@ -124,7 +124,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::DE_DEU,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2,
 		kVersionV1_2_2
@@ -138,7 +138,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::FR_FRA,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2,
 		kVersionV1_2_2
@@ -152,7 +152,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE | ADGF_DEMO,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_1,
 		kVersionV1_1
@@ -166,7 +166,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_6
@@ -180,7 +180,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::RU_RUS,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_6
@@ -250,7 +250,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2,
 		kVersionV1_2
@@ -264,7 +264,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE | ADGF_DEMO,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2,
 		kVersionV1_2
@@ -278,7 +278,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_5
@@ -292,7 +292,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE | ADGF_DEMO,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2,
 		kVersionV1_2_3_1
@@ -306,7 +306,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_4
@@ -320,7 +320,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::DE_DEU,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_4
@@ -334,7 +334,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::FR_FRA,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_4
@@ -348,7 +348,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::JA_JPN,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_11
@@ -362,7 +362,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_12
@@ -376,7 +376,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::IT_ITA,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
 		kVersionV2_0_1
@@ -390,7 +390,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::DE_DEU,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
 		kVersionV2_0_1
@@ -404,7 +404,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::ES_ESP,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
 		kVersionV2_0_1
@@ -418,7 +418,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::PL_POL,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
 		kVersionV2_0_1
@@ -432,7 +432,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::RU_RUS,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
 		kVersionV2_0_1
@@ -446,7 +446,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE | ADGF_DEMO,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_7_3
@@ -460,7 +460,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_4
@@ -474,7 +474,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::NL_NLD,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_8
@@ -488,7 +488,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::DE_DEU,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_8
@@ -502,7 +502,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::DE_DEU,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_8
@@ -516,7 +516,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE | ADGF_DEMO,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_4
@@ -530,7 +530,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2,
 		kVersionV1_2_1
@@ -544,7 +544,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2,
 		kVersionV1_2_1
@@ -558,7 +558,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE | ADGF_DEMO,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2,
 		kVersionV1_2_1
@@ -572,7 +572,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE | ADGF_DEMO,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_7_2
@@ -586,7 +586,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2,
 		kVersionV1_2_1
@@ -600,7 +600,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2,
 		kVersionV1_2_1
@@ -614,7 +614,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2,
 		kVersionV1_2_1
@@ -628,7 +628,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2,
 		kVersionV1_2_3
@@ -642,7 +642,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_7
@@ -656,7 +656,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::DE_DEU,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_7
@@ -670,7 +670,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE | ADGF_DEMO,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_3_3
@@ -684,7 +684,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE | ADGF_DEMO,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_3_2
@@ -698,7 +698,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::DE_DEU,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE | ADGF_DEMO,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_3_2
@@ -712,7 +712,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_9
@@ -726,7 +726,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::JA_JPN,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_11
@@ -740,7 +740,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE | ADGF_DEMO,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_7_2
@@ -754,7 +754,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE | ADGF_DEMO,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_7_1
@@ -768,7 +768,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE | ADGF_DEMO,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_7_2
@@ -782,7 +782,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE | ADGF_DEMO,
-			GUIO2(GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_SMACKER_SCANLINES)
+			GUIO3(GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_SMACKER_SCANLINES, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
 		kVersionV2_0_2_1
@@ -796,7 +796,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_11
@@ -810,7 +810,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_11
@@ -824,7 +824,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_11
@@ -838,7 +838,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_11
@@ -852,7 +852,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_10
@@ -866,7 +866,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE | ADGF_DEMO,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_10
@@ -880,7 +880,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_11
@@ -894,7 +894,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_11
@@ -908,7 +908,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_11
@@ -923,7 +923,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
 		kVersionV2_0
@@ -938,7 +938,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE | ADGF_DEMO,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2,
 		kVersionV1_2_1
@@ -952,7 +952,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE | ADGF_DEMO,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
 		kVersionV1_2_5
@@ -966,7 +966,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
 		kVersionV2_0_2
@@ -981,7 +981,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
 		kVersionV2_0_3
@@ -996,7 +996,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
 		kVersionV2_0_3
@@ -1011,7 +1011,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::NL_NLD,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
 		kVersionV2_0_3
@@ -1026,7 +1026,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::DE_DEU,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
 		kVersionV2_0_3
@@ -1041,7 +1041,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::DE_DEU,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE | ADGF_DEMO,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
 		kVersionV2_0_3
@@ -1056,7 +1056,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::NL_NLD,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
 		kVersionV2_0_3
@@ -1071,7 +1071,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::NL_NLD,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
 		kVersionV2_0_3
@@ -1085,7 +1085,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_MAXIMIZED_WINDOW, GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO3(GAMEOPTION_MAXIMIZED_WINDOW, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
 		kVersionV2_0_6
@@ -1099,7 +1099,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO1(GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO2(GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
 		kVersionV2_0_5
@@ -1113,7 +1113,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO1(GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO2(GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
 		kVersionV2_0_5
@@ -1127,7 +1127,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO1(GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO2(GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
 		kVersionV2_0_5
@@ -1141,7 +1141,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSUPPORTED,
-			GUIO1(GAMEOPTION_HIGH_BIT_DEPTH)
+			GUIO2(GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
 		kVersionV2_0_4
@@ -1155,7 +1155,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_SMACKER_SCANLINES)
+			GUIO3(GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_SMACKER_SCANLINES, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
 		kVersionV2_0_7
@@ -1169,7 +1169,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			Common::RU_RUS,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_SMACKER_SCANLINES)
+			GUIO3(GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_SMACKER_SCANLINES, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
 		kVersionV2_0_7

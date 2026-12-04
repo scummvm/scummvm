@@ -43,6 +43,8 @@ TopgunEngine_v1_0::TopgunEngine_v1_0(OSystem *syst, const ADGameDescription *gam
 	memset(_globalFlags, 0, sizeof(_globalFlags));
 	memset(_tileOrder, 0, sizeof(_tileOrder));
 
+	_disableFades = ConfMan.hasKey("disable_fades") && ConfMan.getBool("disable_fades");
+
 	getKeymapControlRows(getGameId(), _controlProfiles);
 
 	for (uint32 i = 0; i < kMaxControlProfiles; i++)
@@ -87,7 +89,6 @@ bool TopgunEngine_v1_0::runStartup(bool runChecks, const Common::String &firstCo
 
 	if (ok) {
 		_screenBox = true;
-		display()->setHasPalette(!(ConfMan.hasKey("high_bit_depth") && ConfMan.getBool("high_bit_depth")));
 		_flagMode640 = (display()->width() <= TG_DISPLAY_DEFAULT_WIDTH);
 
 		if (runChecks) {
