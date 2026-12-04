@@ -883,6 +883,9 @@ void Scene5030::startAction(Action action) {
 		frames = 83;
 		applyPatch(23);
 		break;
+	case kDescribeMovedCooler:
+		waitForSpeech(14, 5, kFinishMoving);
+		break;
 	case kFinishMoving:
 		// The push ends outside the walking mask. Native 0x474ed0 treats
 		// (1156, 468) as zone 5 and walks directly back to the trap door.
@@ -998,8 +1001,9 @@ void Scene5030::finishAction() {
 		_hatchState = kLocked;
 		if (!loadRoomGraphics())
 			error("Cannot rebuild Runaway room after moving the cooler");
-		setPosition(Common::Point(1156, 468), 3);
-		waitForSpeech(14, 5, kFinishMoving);
+		// Native 0x477ea0 turns from the final pushing pose before speaking.
+		setPosition(Common::Point(1156, 468), 7);
+		walkForAction(_position, 3, kDescribeMovedCooler, true);
 	} else if (completed == kDrainCooler) {
 		_ice = kDrained;
 		applyPatch(11);

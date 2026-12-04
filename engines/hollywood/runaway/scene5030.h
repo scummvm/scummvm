@@ -99,7 +99,7 @@ private:
 		kCleanWindowSpeech, kCleanWindowClimb, kCleanWindowVideo,
 		kWaitSpeech, kWalkingAction, kHeadMovement, kExamine, kInspectCooler, kPickup, kPickupInventory, kPickupReply, kShirt,
 		kMeltIce, kMeltWait, kInspectIce, kFinishMelting, kDescribeMeltedIce,
-		kTryMoveCooler, kMoveCooler, kRevealHatch, kFinishMoving, kHatchFound,
+		kTryMoveCooler, kMoveCooler, kRevealHatch, kDescribeMovedCooler, kFinishMoving, kHatchFound,
 		kDrainCooler, kFinishDraining, kDescribeDrainedCooler, kPryHatch, kOpenHatch, kEscape,
 		kPeekDoor, kPeekConversation, kReturnFromPeek,
 		kHeatHelmet, kPrepareStirringHelmet, kLookAtHelmet, kStirHelmet, kEnterHatch
