@@ -23,6 +23,12 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
+#include "gk3/Engine/Primitives/PrimitiveUtil.h"
+#include "gk3/Engine/Math/MatrixUtil.h"
+#include "math/aabb.h"
+#include "math/matrix4.h"
+#include "math/vector3d.h"
+#include "math/vector2d.h"
 #include "gk3/Engine/Rendering/MeshRenderer.h"
 
 #include "gk3/Engine/ObjectModel/Actor.h"
@@ -30,7 +36,7 @@
 #include "gk3/Engine/Primitives/Collisions.h"
 #include "gk3/Engine/Debug.h"
 #include "gk3/Engine/Rendering/Model.h"
-#include "Ray.h"
+#include "math/ray.h"
 #include "gk3/Engine/Rendering/Renderer.h"
 #include "gk3/Engine/Rendering/Texture.h"
 
@@ -41,16 +47,16 @@ TYPEINFO_INIT(MeshRenderer, Component, 13) {
 }
 
 MeshRenderer::MeshRenderer(Actor *owner) : Component(owner) {
-	gRenderer.AddMeshRenderer(this);
+	gRenderer->AddMeshRenderer(this);
 }
 
 MeshRenderer::~MeshRenderer() {
-	gRenderer.RemoveMeshRenderer(this);
+	gRenderer->RemoveMeshRenderer(this);
 }
 
 void MeshRenderer::Render(bool opaque, bool translucent) {
 	// Don't render if actor is inactive or component is disabled.
-	if (!IsActiveAndEnabled()) {
+	if (!IsActiveAndEnabled() || mMaterials.empty()) {
 		return;
 	}
 
@@ -63,21 +69,21 @@ void MeshRenderer::Render(bool opaque, bool translucent) {
 	int maxMaterialIndex = static_cast<int>(mMaterials.size()) - 1;
 
 	// Iterate meshes and render each in turn.
-	Matrix4 localToWorldMatrix = GetOwner()->GetTransform()->GetLocalToWorldMatrix();
+	Math::Matrix4 localToWorldMatrix = GetOwner()->GetTransform()->GetLocalToWorldMatrix();
 	for (size_t i = 0; i < mMeshes.size(); i++) {
 		// Mesh vertices are in "mesh space". Create matrix to convert to world space.
-		Matrix4 meshToWorldMatrix = localToWorldMatrix * mMeshes[i]->GetMeshToLocalMatrix();
+		Math::Matrix4 meshToWorldMatrix = localToWorldMatrix * mMeshes[i]->GetMeshToLocalMatrix();
 
 		// Iterate each submesh.
-		const std::vector<Submesh *> &submeshes = mMeshes[i]->GetSubmeshes();
+		const Common::Array<Submesh *> &submeshes = mMeshes[i]->GetSubmeshes();
 		for (size_t j = 0; j < submeshes.size(); j++) {
 			// Some meshes can have quite a few submeshes, but it seems wasteful to store visible bits for ALL of them.
 			// So, we'll assume if some mesh has a ton of submeshes, that only the first 64 can be invisible. Everything >64 is always visible.
-			bool submeshVisible = submeshIndex >= kMaxSubmeshes || !mSubmeshInvisible[submeshIndex];
+			bool submeshVisible = submeshIndex >= kMaxSubmeshes || !(mSubmeshInvisible & (uint64_t(1) << submeshIndex));
 
 			// Don't render anything if this submesh is invisible!
 			if (submeshVisible) {
-				int materialIndex = Math::Min(submeshIndex, maxMaterialIndex);
+				int materialIndex = MIN(submeshIndex, maxMaterialIndex);
 				Material &material = mMaterials[materialIndex];
 
 				// If this is translucent, only render if want to render translucent stuff.
@@ -100,17 +106,18 @@ void MeshRenderer::Render(bool opaque, bool translucent) {
 					int vcount = submeshes[j]->GetVertexCount();
 					for(int k = 0; k < vcount; ++k)
 					{
-						Matrix4 worldToMeshMatrix = Matrix4::Inverse(meshToWorldMatrix);
-						Vector3 lightPos = worldToMeshMatrix.TransformPoint(gSceneManager.GetScene()->GetSceneData()->GetGlobalLightPosition());
-						Vector3 lightDir = Vector3::Normalize(lightPos - submeshes[j]->GetVertexPosition(k));
-						float dot = Vector3::Dot(submeshes[j]->GetVertexNormal(k), lightDir);
+						Math::Matrix4 worldToMeshMatrix = meshToWorldMatrix;
+						worldToMeshMatrix.inverse();
+						Math::Vector3d lightPos = MatrixUtil::TransformPoint(worldToMeshMatrix, gSceneManager->GetScene()->GetSceneData()->GetGlobalLightPosition());
+						Math::Vector3d lightDir = MathUtil::Normalized(lightPos - submeshes[j]->GetVertexPosition(k));
+						float dot = Math::Vector3d::dotProduct(submeshes[j]->GetVertexNormal(k), lightDir);
 						Color32 color(static_cast<int>(dot * 255), 0, 0);
 
-						Vector3 pos = submeshes[j]->GetVertexPosition(k);
-						pos = meshToWorldMatrix.TransformPoint(pos);
+						Math::Vector3d pos = submeshes[j]->GetVertexPosition(k);
+						pos = MatrixUtil::TransformPoint(meshToWorldMatrix, pos);
 
-						Vector3 normal = submeshes[j]->GetVertexNormal(k);
-						normal = meshToWorldMatrix.TransformNormal(normal);
+						Math::Vector3d normal = submeshes[j]->GetVertexNormal(k);
+						normal = MatrixUtil::TransformNormal(meshToWorldMatrix, normal);
 
 						Debug::DrawLine(pos, pos + normal, color);
 						//Debug::DrawLine(pos, pos + lightDir, Color32::Yellow);
@@ -145,8 +152,8 @@ void MeshRenderer::SetModel(Model *model) {
 	}
 }
 
-std::string MeshRenderer::GetModelName() const {
-	return mModel != nullptr ? mModel->GetNameNoExtension() : std::string();
+Common::String MeshRenderer::GetModelName() const {
+	return mModel != nullptr ? mModel->GetNameNoExtension() : Common::String();
 }
 
 void MeshRenderer::SetMesh(Mesh *mesh) {
@@ -165,7 +172,7 @@ void MeshRenderer::AddMesh(Mesh *mesh) {
 	mMeshes.push_back(mesh);
 
 	// Create a material for each submesh.
-	const std::vector<Submesh *> &submeshes = mesh->GetSubmeshes();
+	const Common::Array<Submesh *> &submeshes = mesh->GetSubmeshes();
 	for (auto &submesh : submeshes) {
 		// Generate materials for each mesh.
 		Material m(mShader);
@@ -173,10 +180,10 @@ void MeshRenderer::AddMesh(Mesh *mesh) {
 		// Load and set texture reference.
 		if (!submesh->GetTextureName().empty()) {
 			// The scope here would depend on whether this MeshRenderer is scene-specific or persists between scenes.
-			Texture *tex = gRenderer.LoadSceneTexture(submesh->GetTextureName(), GetOwner()->IsDestroyOnLoad() ? AssetScope::Scene : AssetScope::Global);
+			Texture *tex = gRenderer->LoadSceneTexture(submesh->GetTextureName(), GetOwner()->IsDestroyOnLoad() ? AssetScope::Scene : AssetScope::Global);
 			m.SetDiffuseTexture(tex);
 		} else {
-			m.SetDiffuseTexture(&Texture::White);
+			m.SetDiffuseTexture(Texture::GetWhite());
 		}
 
 		// Set color.
@@ -188,20 +195,20 @@ void MeshRenderer::AddMesh(Mesh *mesh) {
 }
 
 void MeshRenderer::SetMaterial(int index, const Material &material) {
-	if (index >= 0 && index < mMaterials.size()) {
+	if (index >= 0 && index < (int)mMaterials.size()) {
 		mMaterials[index] = material;
 	}
 }
 
 Material *MeshRenderer::GetMaterial(int index) {
-	if (index >= 0 && index < mMaterials.size()) {
+	if (index >= 0 && index < (int)mMaterials.size()) {
 		return &mMaterials[index];
 	}
 	return nullptr;
 }
 
 Material *MeshRenderer::GetMaterial(int meshIndex, int submeshIndex) {
-	if (meshIndex >= 0 && meshIndex < mMeshes.size()) {
+	if (meshIndex >= 0 && meshIndex < (int)mMeshes.size()) {
 		return GetMaterial(GetIndexFromMeshSubmeshIndexes(meshIndex, submeshIndex));
 	}
 	return nullptr;
@@ -209,63 +216,70 @@ Material *MeshRenderer::GetMaterial(int meshIndex, int submeshIndex) {
 
 void MeshRenderer::SetVisibility(int meshIndex, int submeshIndex, bool visible) {
 	int index = GetIndexFromMeshSubmeshIndexes(meshIndex, submeshIndex);
-	if (index < mSubmeshInvisible.size()) {
-		mSubmeshInvisible[index] = !visible;
+	if (index < kMaxSubmeshes) {
+		if (visible) {
+			mSubmeshInvisible &= ~(uint64_t(1) << index);
+		} else {
+			mSubmeshInvisible |= uint64_t(1) << index;
+		}
 	}
 }
 
 Mesh *MeshRenderer::GetMesh(int index) const {
-	if (index >= 0 && index < mMeshes.size()) {
+	if (index >= 0 && index < (int)mMeshes.size()) {
 		return mMeshes[index];
 	}
 	return nullptr;
 }
 
-bool MeshRenderer::Raycast(const Ray &ray, RaycastHit &hitInfo) {
+bool MeshRenderer::Raycast(const Math::Ray &ray, RaycastHit &hitInfo) {
 	// Ensure hit info has default t value.
 	hitInfo.t = FLT_MAX;
 
 	// Get our local to world matrix.
-	const Matrix4 &localToWorldMatrix = GetOwner()->GetTransform()->GetLocalToWorldMatrix();
+	const Math::Matrix4 &localToWorldMatrix = GetOwner()->GetTransform()->GetLocalToWorldMatrix();
 
 	// Go through each mesh and see if the ray has hit the mesh.
 	for (Mesh *mesh : mMeshes) {
 		// Calculate world->local space transform by creating object->local and inverting.
-		Matrix4 meshToWorldMatrix = localToWorldMatrix * mesh->GetMeshToLocalMatrix();
-		Matrix4 worldToMeshMatrix = Matrix4::InverseTransform(meshToWorldMatrix);
+		Math::Matrix4 meshToWorldMatrix = localToWorldMatrix * mesh->GetMeshToLocalMatrix();
+		Math::Matrix4 worldToMeshMatrix = meshToWorldMatrix;
+		worldToMeshMatrix.inverse();
 
 		// Transform the ray to object space.
-		Vector3 rayLocalPos = worldToMeshMatrix.TransformPoint(ray.origin);
-		Vector3 rayLocalDir = worldToMeshMatrix.TransformVector(ray.direction);
-		rayLocalDir.Normalize();
-		Ray localRay(rayLocalPos, rayLocalDir);
+		Math::Vector3d rayLocalPos = MatrixUtil::TransformPoint(worldToMeshMatrix, ray.getOrigin());
+		Math::Vector3d rayLocalDir = MatrixUtil::TransformVector(worldToMeshMatrix, ray.getDirection());
+		MathUtil::Normalize(rayLocalDir);
+		Math::Ray localRay(rayLocalPos, rayLocalDir);
 
 		// See if the local ray intersects the local space triangles of the mesh.
 		float meshRayT = FLT_MAX;
 		int submeshIndex = -1;
-		Vector2 uvCoord;
+		Math::Vector2d uvCoord;
 		if (mesh->Raycast(localRay, meshRayT, submeshIndex, uvCoord)) {
 			bool wasAHit = true;
 
 			// The ray definitely hit a submesh of this mesh.
 			// However, we should still ignore the hit IF it hit a transparent pixel on the submesh.
 			// For example, if a mesh is a water surface with a leaf on it, the leaf blocks the ray, but other see-through pixels would not.
-			int materialIndex = Math::Min<int>(submeshIndex, mMaterials.size() - 1);
-			Material &material = mMaterials[materialIndex];
-			Texture *texture = material.GetDiffuseTexture();
+			Texture *texture = nullptr;
+			if (!mMaterials.empty()) {
+				int materialIndex = MIN(submeshIndex, static_cast<int>(mMaterials.size()) - 1);
+				texture = mMaterials[materialIndex].GetDiffuseTexture();
+			}
 			if (texture != nullptr && texture->GetRenderType() != Texture::RenderType::Opaque) {
-				Vector2 pixelPos(uvCoord.x * texture->GetWidth(), uvCoord.y * texture->GetHeight());
-				wasAHit = !texture->IsPixelTransparent(pixelPos.x, pixelPos.y);
+				Math::Vector2d pixelPos(uvCoord.getX() * texture->GetWidth(), uvCoord.getY() * texture->GetHeight());
+				wasAHit = !texture->IsPixelTransparent(pixelPos.getX(), pixelPos.getY());
 			}
 
 			if (wasAHit) {
 				// The "t" value calculated in Raycast is in mesh space, but caller probably needs it in world space.
 				// So, convert "t" back to world space before returning.
-				Vector3 hitPoint = localRay.GetPoint(meshRayT);
-				Vector3 hitPointWorldPos = meshToWorldMatrix.TransformPoint(hitPoint);
+				Math::Vector3d hitPoint = PrimitiveUtil::GetPoint(localRay, meshRayT);
+				Math::Vector3d hitPointWorldPos = MatrixUtil::TransformPoint(meshToWorldMatrix, hitPoint);
 				// Debug::DrawSphere(Sphere(hitPointWorldPos, 1.0f), Color32::Red, 1.0f);
 
-				float worldT = (ray.origin - hitPointWorldPos).GetLength();
+				float worldT = (ray.getOrigin() - hitPointWorldPos).getMagnitude();
 				if (worldT < hitInfo.t) {
 					hitInfo.t = worldT;
 				}
@@ -277,25 +291,29 @@ bool MeshRenderer::Raycast(const Ray &ray, RaycastHit &hitInfo) {
 	return hitInfo.t < FLT_MAX;
 }
 
-AABB MeshRenderer::GetAABB() const {
+Math::AABB MeshRenderer::GetAABB() const {
 	if (mMeshes.empty()) {
-		return AABB();
+		return Math::AABB(Math::Vector3d(), Math::Vector3d());
 	}
 
 	// Calculate AABB that contains all meshes in the mesh renderer.
-	AABB toReturn;
+	Math::AABB toReturn;
 	for (size_t i = 0; i < mMeshes.size(); ++i) {
-		Matrix4 meshToWorldMatrix = GetOwner()->GetTransform()->GetLocalToWorldMatrix() * mMeshes[i]->GetMeshToLocalMatrix();
+		Math::Matrix4 meshToWorldMatrix = GetOwner()->GetTransform()->GetLocalToWorldMatrix() * mMeshes[i]->GetMeshToLocalMatrix();
 
-		const AABB &meshAABB = mMeshes[i]->GetAABB();
-		Vector3 worldMin = meshToWorldMatrix.TransformPoint(meshAABB.GetMin());
-		Vector3 worldMax = meshToWorldMatrix.TransformPoint(meshAABB.GetMax());
+		const Math::AABB &meshAABB = mMeshes[i]->GetAABB();
 
-		if (i == 0) {
-			toReturn = AABB(worldMin, worldMax);
-		} else {
-			toReturn.GrowToContain(worldMin);
-			toReturn.GrowToContain(worldMax);
+		// Transform all eight corners, since the box is no longer axis-aligned after rotation.
+		const Math::Vector3d &mn = meshAABB.getMin();
+		const Math::Vector3d &mx = meshAABB.getMax();
+		for (int c = 0; c < 8; ++c) {
+			Math::Vector3d corner((c & 1) ? mx.x() : mn.x(), (c & 2) ? mx.y() : mn.y(), (c & 4) ? mx.z() : mn.z());
+			Math::Vector3d worldCorner = MatrixUtil::TransformPoint(meshToWorldMatrix, corner);
+			if (i == 0 && c == 0) {
+				toReturn = Math::AABB(worldCorner, worldCorner);
+			} else {
+				toReturn.expand(worldCorner);
+			}
 		}
 	}
 	return toReturn;
@@ -303,12 +321,12 @@ AABB MeshRenderer::GetAABB() const {
 
 void MeshRenderer::DebugDrawAABBs(const Color32 &color, const Color32 &meshColor) {
 	// The local-to-world matrix for this Actor is required for all meshes.
-	Matrix4 localToWorldMatrix = GetOwner()->GetTransform()->GetLocalToWorldMatrix();
+	Math::Matrix4 localToWorldMatrix = GetOwner()->GetTransform()->GetLocalToWorldMatrix();
 
 	// Raycast against triangles in the mesh.
 	for (auto &mesh : mMeshes) {
 		// Calculate mesh->world matrix.
-		Matrix4 meshToWorldMatrix = localToWorldMatrix * mesh->GetMeshToLocalMatrix();
+		Math::Matrix4 meshToWorldMatrix = localToWorldMatrix * mesh->GetMeshToLocalMatrix();
 
 		// Debug draw the AABB.
 		Debug::DrawAABB(mesh->GetAABB(), meshColor, 0.0f, &meshToWorldMatrix);

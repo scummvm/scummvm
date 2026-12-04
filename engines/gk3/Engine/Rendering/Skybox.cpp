@@ -23,6 +23,12 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
+#include "gk3/Engine/Primitives/PrimitiveUtil.h"
+#include "gk3/Engine/Math/MatrixUtil.h"
+#include "gk3/Engine/Math/MathUtil.h"
+#include "math/matrix4.h"
+#include "math/vector3d.h"
+#include "math/vector2d.h"
 #include "gk3/Engine/Rendering/Skybox.h"
 
 #include "gk3/Engine/ObjectModel/Actor.h"
@@ -31,7 +37,7 @@
 #include "gk3/Engine/Primitives/Collisions.h"
 #include "gk3/Engine/Rendering/Graphics/GAPI.h"
 #include "gk3/Engine/Rendering/Mesh.h"
-#include "Ray.h"
+#include "math/ray.h"
 #include "gk3/Engine/Rendering/Renderer.h"
 #include "gk3/Engine/Reports/ReportManager.h"
 #include "gk3/Engine/Rendering/ShaderCache.h"
@@ -95,7 +101,7 @@ Skybox::Skybox(const SkyboxTextures &textures) : mTextures(textures) {
 	// Load any mask textures.
 	for (int i = 0; i < 6; ++i) {
 		if (textures.array[i] != nullptr) {
-			mMaskTextures.array[i] = gRenderer.LoadSceneTexture(textures.array[i]->GetNameNoExtension() + "_MASK", textures.array[i]->GetScope());
+			mMaskTextures.array[i] = gRenderer->LoadSceneTexture(textures.array[i]->GetNameNoExtension() + "_MASK", textures.array[i]->GetScope());
 		}
 	}
 }
@@ -128,7 +134,7 @@ void Skybox::Render() {
 	mSkyboxMesh->Render();
 }
 
-uint8_t Skybox::Raycast(const Ray &ray) {
+uint8_t Skybox::Raycast(const Math::Ray &ray) {
 	// Raycasting the skybox is different than other types of raycasts (in GK3 at least). Here's how it works:
 	// 1) A ray is checked against skybox triangles for a hit.
 	// 2) If a hit happens, and the side of the skybox has a hit mask assigned, we calculate the hit pixel in that mask.
@@ -156,15 +162,16 @@ uint8_t Skybox::Raycast(const Ray &ray) {
 
 	// Remember, the skybox is a 20-unit cube at (0, 0, 0) in view space.
 	// To get a ray from "world space" to "view space", we just need to subtract the camera's position from the ray's position.
-	Vector3 localRayOrigin = ray.origin - gRenderer.GetCamera()->GetOwner()->GetPosition();
+	Math::Vector3d localRayOrigin = ray.getOrigin() - gRenderer->GetCamera()->GetOwner()->GetPosition();
 
 	// Because skyboxes can be rotated, we also need to transform the ray direction.
-	Matrix4 worldToMeshMatrix = Matrix4::Inverse(mRotationMatrix);
-	Vector3 localRayDirection = worldToMeshMatrix.TransformVector(ray.direction);
-	localRayDirection.Normalize();
+	Math::Matrix4 worldToMeshMatrix = mRotationMatrix;
+	worldToMeshMatrix.inverse();
+	Math::Vector3d localRayDirection = MatrixUtil::TransformVector(worldToMeshMatrix, ray.getDirection());
+	MathUtil::Normalize(localRayDirection);
 
 	// Create local ray.
-	Ray localRay(localRayOrigin, localRayDirection);
+	Math::Ray localRay(localRayOrigin, localRayDirection);
 
 	// Iterate and check for ray/triangle intersection on all sides of the skybox cube.
 	// Each side of the cube is made up of two triangles.
@@ -172,21 +179,20 @@ uint8_t Skybox::Raycast(const Ray &ray) {
 	float u = 0.0f;
 	float v = 0.0f;
 	for (uint32_t i = 0; i < mSkyboxMesh->GetSubmesh(0)->GetVertexCount(); i += 3) {
-		Vector3 vert1 = mSkyboxMesh->GetSubmesh(0)->GetVertexPosition(i);
-		Vector3 vert2 = mSkyboxMesh->GetSubmesh(0)->GetVertexPosition(i + 1);
-		Vector3 vert3 = mSkyboxMesh->GetSubmesh(0)->GetVertexPosition(i + 2);
+		Math::Vector3d vert1 = mSkyboxMesh->GetSubmesh(0)->GetVertexPosition(i);
+		Math::Vector3d vert2 = mSkyboxMesh->GetSubmesh(0)->GetVertexPosition(i + 1);
+		Math::Vector3d vert3 = mSkyboxMesh->GetSubmesh(0)->GetVertexPosition(i + 2);
 		if (Intersect::TestRayTriangle(localRay, vert1, vert2, vert3, t, u, v)) {
 			// We DID hit a triangle. Get the point of the hit on the skybox cube.
-			Vector3 hitPoint = localRay.GetPoint(t);
-			// std::cout << "Skybox hit at " << hitPoint << std::endl;
+			Math::Vector3d hitPoint = PrimitiveUtil::GetPoint(localRay, t);
 
 			// When we did the Ray/Triangle intersection test, we also calculated the barycentric coordinates as a byproduct of that test.
 			// We can use those here to calculate the UV coordinates associated with the ray hit point.
-			Vector3 pointUV = (vert2 * u) + (vert3 * v) + (vert1 * (1.0f - u - v));
+			Math::Vector3d pointUV = (vert2 * u) + (vert3 * v) + (vert1 * (1.0f - u - v));
 
 			// This normalizes the UV from (-20, 20) range to (0, 1) range.
 			pointUV /= kSkyboxSize;
-			pointUV += Vector3::One;
+			pointUV += MathUtil::Vector3One();
 			pointUV *= 0.5f;
 
 			// This is where things get a bit wonky. We have six skybox faces.
@@ -195,24 +201,24 @@ uint8_t Skybox::Raycast(const Ray &ray) {
 			// TODO: There may be an elegant way to do this with a few lines of vector math.
 			const float kSideDetectPrecision = 0.1f;
 			Texture *maskTexture = nullptr;
-			Vector2 finalUV;
-			if (Math::Approximately(hitPoint.x, -kSkyboxSize, kSideDetectPrecision)) {
-				finalUV = Vector2(pointUV.z, pointUV.y);
+			Math::Vector2d finalUV;
+			if (MathUtil::Approximately(hitPoint.x(), -kSkyboxSize, kSideDetectPrecision)) {
+				finalUV = Math::Vector2d(pointUV.z(), pointUV.y());
 				maskTexture = mMaskTextures.named.left;
-			} else if (Math::Approximately(hitPoint.x, kSkyboxSize, kSideDetectPrecision)) {
-				finalUV = Vector2(1.0f - pointUV.z, pointUV.y);
+			} else if (MathUtil::Approximately(hitPoint.x(), kSkyboxSize, kSideDetectPrecision)) {
+				finalUV = Math::Vector2d(1.0f - pointUV.z(), pointUV.y());
 				maskTexture = mMaskTextures.named.right;
-			} else if (Math::Approximately(hitPoint.z, -kSkyboxSize, kSideDetectPrecision)) {
-				finalUV = Vector2(1.0f - pointUV.x, pointUV.y);
+			} else if (MathUtil::Approximately(hitPoint.z(), -kSkyboxSize, kSideDetectPrecision)) {
+				finalUV = Math::Vector2d(1.0f - pointUV.x(), pointUV.y());
 				maskTexture = mMaskTextures.named.front;
-			} else if (Math::Approximately(hitPoint.z, kSkyboxSize, kSideDetectPrecision)) {
-				finalUV = Vector2(pointUV.x, pointUV.y);
+			} else if (MathUtil::Approximately(hitPoint.z(), kSkyboxSize, kSideDetectPrecision)) {
+				finalUV = Math::Vector2d(pointUV.x(), pointUV.y());
 				maskTexture = mMaskTextures.named.back;
-			} else if (Math::Approximately(hitPoint.y, -kSkyboxSize, kSideDetectPrecision)) {
-				finalUV = Vector2(1.0f - pointUV.z, pointUV.x);
+			} else if (MathUtil::Approximately(hitPoint.y(), -kSkyboxSize, kSideDetectPrecision)) {
+				finalUV = Math::Vector2d(1.0f - pointUV.z(), pointUV.x());
 				maskTexture = mMaskTextures.named.bottom;
-			} else if (Math::Approximately(hitPoint.y, kSkyboxSize, kSideDetectPrecision)) {
-				finalUV = Vector2(1.0f - pointUV.z, 1.0f - pointUV.x);
+			} else if (MathUtil::Approximately(hitPoint.y(), kSkyboxSize, kSideDetectPrecision)) {
+				finalUV = Math::Vector2d(1.0f - pointUV.z(), 1.0f - pointUV.x());
 				maskTexture = mMaskTextures.named.top;
 			}
 
@@ -221,13 +227,13 @@ uint8_t Skybox::Raycast(const Ray &ray) {
 			if (maskTexture != nullptr) {
 				// UVs are bottom-left to top-right, but Texture class uses pixel coordinates from top-left to bottom-right.
 				// Flip the y-axis to align this.
-				finalUV.y = 1.0f - finalUV.y;
+				finalUV.setY(1.0f - finalUV.getY());
 
 				// Convert the UV into a specific pixel position.
-				Vector2 pixelPos(finalUV.x * maskTexture->GetWidth(), finalUV.y * maskTexture->GetHeight());
+				Math::Vector2d pixelPos(finalUV.getX() * maskTexture->GetWidth(), finalUV.getY() * maskTexture->GetHeight());
 
 				// Get the palette index at that position.
-				return maskTexture->GetPixelPaletteIndex(static_cast<int>(pixelPos.x), static_cast<int>(pixelPos.y));
+				return maskTexture->GetPixelPaletteIndex(static_cast<int>(pixelPos.getX()), static_cast<int>(pixelPos.getY()));
 			}
 
 			// No mask texture, so we won't hit anything.
@@ -284,14 +290,14 @@ void Skybox::CreateMeshAndCubemap() {
 
 		// At least in OpenGL, all cubemap textures MUST be square and have the same resolution.
 		// If any texture is inconsistent, adjust it to be the correct size.
-		int largestSize = 0;
+		uint32_t largestSize = 0;
 		for (Texture *&texture : mTextures.array) {
-			if (texture->GetWidth() > largestSize) {
-				largestSize = texture->GetWidth();
-			}
+			largestSize = MAX(largestSize, MAX(texture->GetWidth(), texture->GetHeight()));
 		}
 		for (Texture *&texture : mTextures.array) {
-			if (texture->GetWidth() != largestSize) {
+			// The cubemap is created from pixel data (which palettized textures only have after a conversion), and only pixel data can be resized.
+			texture->CreatePixelsFromPaletteData();
+			if (texture->GetWidth() != largestSize || texture->GetHeight() != largestSize) {
 				texture->Resize(largestSize, largestSize);
 			}
 		}

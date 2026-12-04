@@ -23,12 +23,16 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
+#include "gk3/Engine/Math/MathUtil.h"
+#include "math/aabb.h"
+#include "math/ray.h"
+#include "math/matrix4.h"
+#include "math/vector4d.h"
 #include "gk3/Engine/Rendering/BSP.h"
 
-#include <bitset>
-#include <iostream>
+#include "common/memstream.h"
 
-#include "BinaryReader.h"
+#include "gk3/Engine/IO/StreamUtil.h"
 #include "gk3/Engine/Rendering/BSPActor.h"
 #include "gk3/Engine/Rendering/BSPLightmap.h"
 #include "gk3/Engine/Debug.h"
@@ -40,8 +44,8 @@
 #include "gk3/Engine/Util/StringUtil.h"
 #include "gk3/Engine/Rendering/Texture.h"
 #include "gk3/Engine/Primitives/Triangle.h"
-#include "Vector2.h"
-#include "Vector3.h"
+#include "math/vector2d.h"
+#include "math/vector3d.h"
 
 namespace GK3 {
 
@@ -58,7 +62,7 @@ void BSPSurface::Activate(const Material &material) {
 		(flags & BSPSurface::kShadowTextureFlag) != 0) {
 		// Some surfaces ignore lightmaps.
 		// Just use "plain white" and multiplier of 1 to effectively "do nothing" in lightmap calcs.
-		Texture::White.Activate(1);
+		Texture::GetWhite()->Activate(1);
 		material.GetShader()->SetUniformFloat("uLightmapMultiplier", 1.0f);
 	} else {
 		// This surface DOES use lightmaps, so activate it!
@@ -70,10 +74,10 @@ void BSPSurface::Activate(const Material &material) {
 	}
 
 	// Lightmap scale/offsets are used in shaders to calculate proper lightmap UVs.
-	Vector4 lightmapUvScaleOffset(lightmapUvScale.x,
-								  lightmapUvScale.y,
-								  lightmapUvOffset.x,
-								  lightmapUvOffset.y);
+	Math::Vector4d lightmapUvScaleOffset(lightmapUvScale.getX(),
+										 lightmapUvScale.getY(),
+										 lightmapUvOffset.getX(),
+										 lightmapUvOffset.getY());
 	material.GetShader()->SetUniformVector4("uLightmapScaleOffset", lightmapUvScaleOffset);
 }
 
@@ -87,17 +91,17 @@ void BSP::Load(AssetData &data) {
 	mMaterial.SetShader(ShaderCache::GetShader("LightmapTexture"));
 }
 
-BSPActor *BSP::CreateBSPActor(const std::string &objectName) {
+BSPActor *BSP::CreateBSPActor(const Common::String &objectName) {
 	// Find index for object name or fail.
 	uint32_t objectIndex = GetObjectIndex(objectName);
 	if (objectIndex == UINT32_MAX) {
-		gReportManager.Log("Error", StringUtil::Format("Error: scene '%s' does not have a scene model of name '%s'", "", objectName.c_str()));
+		gReportManager->Log("Error", Common::String::format("Error: scene '%s' does not have a scene model of name '%s'", "", objectName.c_str()));
 		return nullptr;
 	}
 
 	// Find all surfaces/polygons for this object.
-	std::vector<BSPSurface *> surfaces;
-	std::vector<BSPPolygon *> polygons;
+	Common::Array<BSPSurface *> surfaces;
+	Common::Array<BSPPolygon *> polygons;
 	for (size_t surfaceIndex = 0; surfaceIndex < mSurfaces.size(); ++surfaceIndex) {
 		if (mSurfaces[surfaceIndex].objectIndex == objectIndex) {
 			surfaces.push_back(&mSurfaces[surfaceIndex]);
@@ -111,19 +115,20 @@ BSPActor *BSP::CreateBSPActor(const std::string &objectName) {
 	}
 
 	// Based on object polygons, calculate an AABB and a facing direction for the object.
-	AABB aabb;
-	Vector3 cumulativeFacingDir = Vector3::Zero;
+	Math::Vector3d zero;
+	Math::AABB aabb(zero, zero);
+	Math::Vector3d cumulativeFacingDir = Math::Vector3d();
 	if (!polygons.empty()) {
 		// Create initial AABB using the first vertex of the first polygon.
 		int firstVertexIndexOffset = polygons[0]->vertexIndexOffset;
-		aabb = AABB(mVertices[mVertexIndices[firstVertexIndexOffset]], mVertices[mVertexIndices[firstVertexIndexOffset]]);
+		aabb = Math::AABB(mVertices[mVertexIndices[firstVertexIndexOffset]], mVertices[mVertexIndices[firstVertexIndexOffset]]);
 
 		// Iterate to continue populating the AABB and calculating the average facing direction.
 		for (BSPPolygon *polygon : polygons) {
 			int start = polygon->vertexIndexOffset;
 			int end = start + polygon->vertexIndexCount;
 			for (int k = start; k < end; k++) {
-				aabb.GrowToContain(mVertices[mVertexIndices[k]]);
+				aabb.expand(mVertices[mVertexIndices[k]]);
 			}
 
 			// If there are enough vertices, calculate a facing direction for this polygon.
@@ -142,7 +147,7 @@ BSPActor *BSP::CreateBSPActor(const std::string &objectName) {
 
 	// Set the actor's rotation based on the average facing direction of the polygons.
 	// This isn't perfect, but it does give a good result particularly for boxy objects (posters, paintings, panels, etc).
-	if (cumulativeFacingDir != Vector3::Zero && !polygons.empty()) {
+	if (!MathUtil::AreEqual(cumulativeFacingDir, Math::Vector3d()) && !polygons.empty()) {
 		actor->SetHeading(Heading::FromDirection(cumulativeFacingDir / polygons.size()));
 		// Debug::DrawLine(aabb.GetCenter(), aabb.GetCenter() + actor->GetForward() * 10.0f, Color32::Magenta, 30.0f);
 	}
@@ -152,10 +157,10 @@ BSPActor *BSP::CreateBSPActor(const std::string &objectName) {
 	return actor;
 }
 
-bool BSP::RaycastNearest(const Ray &ray, RaycastHit &outHitInfo, bool forWalk) {
+bool BSP::RaycastNearest(const Math::Ray &ray, RaycastHit &outHitInfo, bool forWalk) {
 	// Values for tracking closest found hit.
 	outHitInfo.t = FLT_MAX;
-	std::string *closest = nullptr;
+	Common::String *closest = nullptr;
 
 	// Iterate polygons and check each one for intersection with the ray.
 	// We must iterate ALL polygons (can't stop at first hit) in case a subsequent polygon is nearer to the start of the ray.
@@ -191,18 +196,18 @@ bool BSP::RaycastNearest(const Ray &ray, RaycastHit &outHitInfo, bool forWalk) {
 	return true;
 }
 
-bool BSP::RaycastPolygon(const Ray &ray, const BSPPolygon *polygon, RaycastHit &outHitInfo) {
+bool BSP::RaycastPolygon(const Math::Ray &ray, const BSPPolygon *polygon, RaycastHit &outHitInfo) {
 	// BSP polygons are made up of "triangle fans", so the first vertex is shared by all triangles in the polygon.
-	Vector3 p0 = mVertices[mVertexIndices[polygon->vertexIndexOffset]];
+	Math::Vector3d p0 = mVertices[mVertexIndices[polygon->vertexIndexOffset]];
 
 	// Check the ray against all triangles that make up this polygon.
 	for (int i = 1; i < polygon->vertexIndexCount - 1; i++) {
-		Vector3 p1 = mVertices[mVertexIndices[polygon->vertexIndexOffset + i]];
-		Vector3 p2 = mVertices[mVertexIndices[polygon->vertexIndexOffset + i + 1]];
+		Math::Vector3d p1 = mVertices[mVertexIndices[polygon->vertexIndexOffset + i]];
+		Math::Vector3d p2 = mVertices[mVertexIndices[polygon->vertexIndexOffset + i + 1]];
 
 		// If the ray hits the backside of the polygon, it is not a valid hit - must hit the front side.
 		// We can ensure the ray and triangle are facing towards one another using dot product.
-		if (Vector3::Dot(ray.direction, Triangle::GetNormal(p0, p1, p2)) < 0.0f) {
+		if (Math::Vector3d::dotProduct(ray.getDirection(), Triangle::GetNormal(p0, p1, p2)) < 0.0f) {
 			// See if the ray intersects the triangle.
 			float u = 0.0f;
 			float v = 0.0f;
@@ -211,20 +216,20 @@ bool BSP::RaycastPolygon(const Ray &ray, const BSPPolygon *polygon, RaycastHit &
 				if (mSurfaces[polygon->surfaceIndex].hitTest && mSurfaces[polygon->surfaceIndex].texture->GetRenderType() != Texture::RenderType::Opaque) {
 					// When we did the Ray/Triangle intersection test, we also calculated the barycentric coordinates as a byproduct of that test.
 					// We can use those here to calculate the UV coordinates associated with the ray hit point.
-					Vector2 uv0 = mUVs[mVertexIndices[polygon->vertexIndexOffset]];
-					Vector2 uv1 = mUVs[mVertexIndices[polygon->vertexIndexOffset + i]];
-					Vector2 uv2 = mUVs[mVertexIndices[polygon->vertexIndexOffset + i + 1]];
+					Math::Vector2d uv0 = mUVs[mVertexIndices[polygon->vertexIndexOffset]];
+					Math::Vector2d uv1 = mUVs[mVertexIndices[polygon->vertexIndexOffset + i]];
+					Math::Vector2d uv2 = mUVs[mVertexIndices[polygon->vertexIndexOffset + i + 1]];
 
 					// TODO: This math doesn't totally make sense to me, and I think it needs more scrutinizing.
 					// TODO: Why do u/v/w not correlate to uv0/uv1/uv2 here? Why do we need to negate and flop the UVs?
-					Vector2 pointUV = uv1 * u + uv2 * v + uv0 * (1.0f - u - v);
-					pointUV.y *= -1.0f;
-					pointUV.y = 1.0f - pointUV.y;
+					Math::Vector2d pointUV = uv1 * u + uv2 * v + uv0 * (1.0f - u - v);
+					pointUV.setY(-pointUV.getY());
+					pointUV.setY(1.0f - pointUV.getY());
 
 					// We got the UV, convert that into a specific pixel color from this polygon's surface texture.
-					Vector2 pixelPos(pointUV.x * mSurfaces[polygon->surfaceIndex].texture->GetWidth(),
-									 pointUV.y * mSurfaces[polygon->surfaceIndex].texture->GetHeight());
-					bool pixelTransparent = mSurfaces[polygon->surfaceIndex].texture->IsPixelTransparent(pixelPos.x, pixelPos.y);
+					Math::Vector2d pixelPos(pointUV.getX() * mSurfaces[polygon->surfaceIndex].texture->GetWidth(),
+											pointUV.getY() * mSurfaces[polygon->surfaceIndex].texture->GetHeight());
+					bool pixelTransparent = mSurfaces[polygon->surfaceIndex].texture->IsPixelTransparent(pixelPos.getX(), pixelPos.getY());
 
 					// If the color is transparent, this doesn't count as a hit - the ray "goes through" the transparent area.
 					// But if at all opaque, we count this as a hit.
@@ -243,7 +248,7 @@ bool BSP::RaycastPolygon(const Ray &ray, const BSPPolygon *polygon, RaycastHit &
 	return false;
 }
 
-void BSP::SetFloorObjectName(const std::string &floorObjectName) {
+void BSP::SetFloorObjectName(const Common::String &floorObjectName) {
 	mFloorObjectIndex = GetObjectIndex(floorObjectName);
 
 	// Flag all surfaces for this object to be walk hit tests.
@@ -254,7 +259,7 @@ void BSP::SetFloorObjectName(const std::string &floorObjectName) {
 	}
 }
 
-bool BSP::GetFloorInfo(const Vector3 &position, float &outHeight, Texture *&outTexture) {
+bool BSP::GetFloorInfo(const Math::Vector3d &position, float &outHeight, Texture *&outTexture) {
 	// Didn't hit anything by default.
 	outHeight = 0.0f;
 	outTexture = nullptr;
@@ -265,11 +270,11 @@ bool BSP::GetFloorInfo(const Vector3 &position, float &outHeight, Texture *&outT
 	}
 
 	// Calculate ray origin using passed position, but really high in the air!
-	Vector3 rayOrigin = position;
-	rayOrigin.y = 10000.0f;
+	Math::Vector3d rayOrigin = position;
+	rayOrigin.y() = 10000.0f;
 
 	// Create ray with origin high in the sky and pointing straight down.
-	Ray ray(rayOrigin, -Vector3::UnitY);
+	Math::Ray ray(rayOrigin, -MathUtil::Vector3UnitY());
 
 	// Iterate polygons.
 	float nearestT = FLT_MAX;
@@ -281,14 +286,14 @@ bool BSP::GetFloorInfo(const Vector3 &position, float &outHeight, Texture *&outT
 		}
 
 		// See if ray intersects any triangles in this polygon.
-		Vector3 p0 = mVertices[mVertexIndices[polygon.vertexIndexOffset]];
+		Math::Vector3d p0 = mVertices[mVertexIndices[polygon.vertexIndexOffset]];
 		for (int i = 1; i < polygon.vertexIndexCount - 1; i++) {
-			Vector3 p1 = mVertices[mVertexIndices[polygon.vertexIndexOffset + i]];
-			Vector3 p2 = mVertices[mVertexIndices[polygon.vertexIndexOffset + i + 1]];
+			Math::Vector3d p1 = mVertices[mVertexIndices[polygon.vertexIndexOffset + i]];
+			Math::Vector3d p2 = mVertices[mVertexIndices[polygon.vertexIndexOffset + i + 1]];
 			float t = 0.0f;
 			if (Intersect::TestRayTriangle(ray, p0, p1, p2, t) && t < nearestT) {
 				nearestT = t;
-				outHeight = ray.GetPoint(t).y;
+				outHeight = PrimitiveUtil::GetPoint(ray, t).y();
 				outTexture = surface.texture;
 			}
 		}
@@ -298,7 +303,7 @@ bool BSP::GetFloorInfo(const Vector3 &position, float &outHeight, Texture *&outT
 	return nearestT != FLT_MAX;
 }
 
-void BSP::SetVisible(const std::string &objectName, bool visible) {
+void BSP::SetVisible(const Common::String &objectName, bool visible) {
 	// Find index of the object name.
 	uint32_t index = GetObjectIndex(objectName);
 	if (index == UINT32_MAX) {
@@ -313,7 +318,7 @@ void BSP::SetVisible(const std::string &objectName, bool visible) {
 	}
 }
 
-void BSP::SetTexture(const std::string &objectName, Texture *texture) {
+void BSP::SetTexture(const Common::String &objectName, Texture *texture) {
 	// Find index of the object name.
 	uint32_t index = GetObjectIndex(objectName);
 	if (index == UINT32_MAX) {
@@ -328,7 +333,7 @@ void BSP::SetTexture(const std::string &objectName, Texture *texture) {
 	}
 }
 
-void BSP::SetHitTest(const std::string &objectName, bool isHitTest) {
+void BSP::SetHitTest(const Common::String &objectName, bool isHitTest) {
 	// Find index of the object name.
 	uint32_t index = GetObjectIndex(objectName);
 	if (index == UINT32_MAX) {
@@ -343,11 +348,11 @@ void BSP::SetHitTest(const std::string &objectName, bool isHitTest) {
 	}
 }
 
-bool BSP::Exists(const std::string &objectName) const {
+bool BSP::Exists(const Common::String &objectName) const {
 	return GetObjectIndex(objectName) != UINT32_MAX;
 }
 
-bool BSP::IsVisible(const std::string &objectName) const {
+bool BSP::IsVisible(const Common::String &objectName) const {
 	// Find index of the object name.
 	uint32_t index = GetObjectIndex(objectName);
 	if (index == UINT32_MAX) {
@@ -365,17 +370,17 @@ bool BSP::IsVisible(const std::string &objectName) const {
 	return false;
 }
 
-Vector3 BSP::GetPosition(const std::string &objectName) const {
+Math::Vector3d BSP::GetPosition(const Common::String &objectName) const {
 	// Find index of the object name.
 	uint32_t objectIndex = GetObjectIndex(objectName);
 
 	// TODO: Maybe we should return true/false with an out parameter?
 	if (objectIndex == UINT32_MAX) {
-		return Vector3::Zero;
+		return Math::Vector3d();
 	}
 
 	// Find all surfaces that belong to this object and sum their positions.
-	Vector3 pos = Vector3::Zero;
+	Math::Vector3d pos = Math::Vector3d();
 	int vertexCount = 0;
 	for (size_t i = 0; i < mSurfaces.size(); i++) {
 		if (mSurfaces[i].objectIndex == objectIndex) {
@@ -393,15 +398,20 @@ Vector3 BSP::GetPosition(const std::string &objectName) const {
 		}
 	}
 
+	// An object with no polygons has no position.
+	if (vertexCount == 0) {
+		return Math::Vector3d();
+	}
+
 	// Get average position.
 	return pos / static_cast<float>(vertexCount);
 }
 
 void BSP::ApplyLightmap(const BSPLightmap &lightmap) {
 	// Apply lightmap textures to each surface.
-	const std::vector<Texture *> &lightmapTextures = lightmap.GetLightmapTextures();
+	const Common::Array<Texture *> &lightmapTextures = lightmap.GetLightmapTextures();
 	for (size_t i = 0; i < mSurfaces.size(); ++i) {
-		mSurfaces[i].lightmapTexture = lightmapTextures[i];
+		mSurfaces[i].lightmapTexture = i < lightmapTextures.size() ? lightmapTextures[i] : nullptr;
 	}
 
 	// Update light colors now that lightmap textures are populated.
@@ -414,25 +424,25 @@ void BSP::ApplyLightmap(const BSPLightmap &lightmap) {
 			// light.color = mSurfaces[light.surfaceIndex].lightmapTexture->GetPixelColor(width / 2, height / 2);
 
 			// Or sum and average all pixels in the lightmap?
-			Vector3 sums;
+			Math::Vector3d sums;
 			for (int i = 0; i < width; ++i) {
 				for (int j = 0; j < height; ++j) {
 					Color32 color = mSurfaces[light.surfaceIndex].lightmapTexture->GetPixelColor(i, j);
-					sums.x += color.r;
-					sums.y += color.g;
-					sums.z += color.b;
+					sums.x() += color.r;
+					sums.y() += color.g;
+					sums.z() += color.b;
 				}
 			}
 			sums /= static_cast<float>(width * height);
-			light.color = Color32(static_cast<int>(sums.x), static_cast<int>(sums.y), static_cast<int>(sums.z));
+			light.color = Color32(static_cast<int>(sums.x()), static_cast<int>(sums.y()), static_cast<int>(sums.z()));
 		}
 	}
 }
 
-void BSP::DebugDrawAmbientLights(const Vector3 &position) {
+void BSP::DebugDrawAmbientLights(const Math::Vector3d &position) {
 	// Visualized what BSP ambient lights affect an object at a given position.
 	for (auto &light : mLights) {
-		float distSq = (position - light.position).GetLengthSq();
+		float distSq = (position - light.position).getSquareMagnitude();
 		float radiusSq = light.radius * light.radius;
 		if (distSq <= radiusSq) {
 			Debug::DrawSphere(light.position, light.radius, light.color);
@@ -440,12 +450,12 @@ void BSP::DebugDrawAmbientLights(const Vector3 &position) {
 	}
 }
 
-Color32 BSP::CalculateAmbientLightColor(const Vector3 &position) {
+Color32 BSP::CalculateAmbientLightColor(const Math::Vector3d &position) {
 	// TODO: Unclear if this logic is right - may need more work.
 	//  For each ambient light, see if the position lands inside the light's "sphere of influence."
 	Color32 color = Color32::Black;
 	for (auto &light : mLights) {
-		float distSq = (position - light.position).GetLengthSq();
+		float distSq = (position - light.position).getSquareMagnitude();
 		float radiusSq = light.radius * light.radius;
 		if (distSq <= radiusSq) {
 			// If so, this ambient color contributes to the result, based on how close to center of sphere we are.
@@ -455,11 +465,11 @@ Color32 BSP::CalculateAmbientLightColor(const Vector3 &position) {
 	return color;
 
 	/*
-	Vector3 sum;
+	Math::Vector3d sum;
 	int count = 0;
 	for(auto& light : mLights)
 	{
-		float distSq = (position - light.position).GetLengthSq();
+		float distSq = (position - light.position).getSquareMagnitude();
 		float radiusSq = light.radius * light.radius;
 		if(distSq <= radiusSq)
 		{
@@ -472,25 +482,15 @@ Color32 BSP::CalculateAmbientLightColor(const Vector3 &position) {
 		}
 	}
 
-	return Color32(static_cast<int>(Math::Sqrt(sum.x / count)),
-				   static_cast<int>(Math::Sqrt(sum.y / count)),
-				   static_cast<int>(Math::Sqrt(sum.z / count)));
+	return Color32(static_cast<int>(sqrtf(sum.x / count)),
+				   static_cast<int>(sqrtf(sum.y / count)),
+				   static_cast<int>(sqrtf(sum.z / count)));
 	*/
 }
 
-// For debugging BSP issues, helpful to track polygons rendered and tree depth.
-namespace {
-int renderedPolygonCount = 0;
-int treeDepth = 0;
-} // namespace
-
-void BSP::RenderOpaque(const Vector3 &cameraPosition, const Vector3 &cameraDirection) {
+void BSP::RenderOpaque(const Math::Vector3d &cameraPosition, const Math::Vector3d &cameraDirection) {
 	// Activate material for rendering.
-	mMaterial.Activate(Matrix4::Identity);
-
-	// Reset render stat values.
-	renderedPolygonCount = 0;
-	treeDepth = 0;
+	mMaterial.Activate(Math::Matrix4());
 
 #if defined(USE_TRUE_BSP_RENDERING)
 	// NORMAL BSP RENDERING
@@ -515,17 +515,14 @@ void BSP::RenderOpaque(const Vector3 &cameraPosition, const Vector3 &cameraDirec
 		// Draw
 		for (auto &polygon : surface.polygons) {
 			mVertexArray.DrawTriangleFans(polygon.vertexIndexOffset, polygon.vertexIndexCount);
-			renderedPolygonCount++;
 		}
 	}
 #endif
-
-	// std::cout << "Rendered " << renderedPolygonCount << " polygons." << std::endl;
 }
 
 void BSP::RenderTranslucent() {
 	// Activate material for rendering.
-	mMaterial.Activate(Matrix4::Identity);
+	mMaterial.Activate(Math::Matrix4());
 
 #if defined(USE_TRUE_BSP_RENDERING)
 	BSPPolygon *polygon = mAlphaPolygons;
@@ -556,13 +553,13 @@ void BSP::RenderTranslucent() {
 
 void BSP::OnPersist(PersistState &ps) {
 	// The only mutable state in BSP is the surfaces.
-	ps.Xfer(PERSIST_VAR(mSurfaces), true);
+	ps.Xfer(mSurfaces, true);
 }
 
-uint32_t BSP::GetObjectIndex(const std::string &objectName) const {
+uint32_t BSP::GetObjectIndex(const Common::String &objectName) const {
 	// Even though there could be "size_t" elements in an array, the BSP file format only supports "uint32_t" elements.
 	for (size_t i = 0; i < mObjectNames.size(); i++) {
-		if (StringUtil::EqualsIgnoreCase(mObjectNames[i], objectName)) {
+		if (mObjectNames[i].equalsIgnoreCase(objectName)) {
 			return static_cast<uint32_t>(i);
 		}
 	}
@@ -570,10 +567,10 @@ uint32_t BSP::GetObjectIndex(const std::string &objectName) const {
 }
 
 void BSP::ParseFromData(uint8_t *data, uint32_t dataLength) {
-	BinaryReader reader(data, dataLength);
+	Common::MemoryReadStream reader(data, dataLength);
 
 	// 4 bytes: file identifier "NECS" (SCEN backwards).
-	std::string identifier = reader.ReadString(4);
+	Common::String identifier = ReadFixedString(reader, 4);
 	if (identifier != "NECS") {
 		LOG_ERROR("BSP file %s does not have SCEN file identifier!", mName.c_str());
 		return;
@@ -581,88 +578,81 @@ void BSP::ParseFromData(uint8_t *data, uint32_t dataLength) {
 
 	// 4 bytes: version number
 	// 4 bytes: content size in bytes
-	reader.Skip(8);
+	reader.skip(8);
 
 	// 4 bytes: index of root node for BSP tree.
-	mRootNodeIndex = reader.ReadUInt();
+	mRootNodeIndex = reader.readUint32LE();
 
 	// 36 bytes: Read in all the header count values.
-	uint32_t nameCount = reader.ReadUInt();
-	uint32_t vertexCount = reader.ReadUInt();
-	uint32_t uvCount = reader.ReadUInt();
-	uint32_t vertexIndexCount = reader.ReadUInt();
-	uint32_t otherIndexCount = reader.ReadUInt();
-	uint32_t surfaceCount = reader.ReadUInt();
-	uint32_t planeCount = reader.ReadUInt();
-	uint32_t nodeCount = reader.ReadUInt();
-	uint32_t polygonCount = reader.ReadUInt();
+	uint32_t nameCount = reader.readUint32LE();
+	uint32_t vertexCount = reader.readUint32LE();
+	uint32_t uvCount = reader.readUint32LE();
+	uint32_t vertexIndexCount = reader.readUint32LE();
+	uint32_t otherIndexCount = reader.readUint32LE();
+	uint32_t surfaceCount = reader.readUint32LE();
+	uint32_t planeCount = reader.readUint32LE();
+	uint32_t nodeCount = reader.readUint32LE();
+	uint32_t polygonCount = reader.readUint32LE();
 
 	// Iterate and read all names.
 	mObjectNames.resize(nameCount);
 	for (uint32_t i = 0; i < nameCount; ++i) {
-		reader.ReadString(32, mObjectNames[i]);
+		mObjectNames[i] = ReadFixedString(reader, 32);
 	}
 
 	// When reading surfaces, we need to keep track of whether we've previously processed a shadow texture.
 	// We don't want to process a single texture more than once!
-	std::vector<Texture *> processedShadowTextures;
+	Common::Array<Texture *> processedShadowTextures;
 
 	// Iterate and read surfaces.
 	mSurfaces.resize(surfaceCount);
 	for (uint32_t i = 0; i < surfaceCount; ++i) {
 		BSPSurface &surface = mSurfaces[i];
-		surface.objectIndex = reader.ReadUInt();
+		surface.objectIndex = reader.readUint32LE();
 
-		surface.texture = gRenderer.LoadSceneTexture(reader.ReadString(32), GetScope());
+		surface.texture = gRenderer->LoadSceneTexture(ReadFixedString(reader, 32), GetScope());
 
-		surface.lightmapUvOffset = reader.ReadVector2();
-		surface.lightmapUvScale = reader.ReadVector2();
+		surface.lightmapUvOffset = ReadVector2(reader);
+		surface.lightmapUvScale = ReadVector2(reader);
 
-		reader.ReadFloat(); // Unknown - I had assumed this was a scale earlier, but I'm not sure.
+		reader.readFloatLE(); // Unknown - I had assumed this was a scale earlier, but I'm not sure.
 
 		// Read in flags. See header for known flags.
-		surface.flags = reader.ReadUInt();
-		/*
-		if(surface.flags != 0)
-		{
-			std::bitset<32> bs(surface.flags);
-			std::cout << mObjectNames[surface.objectIndex] << ": " << bs << std::endl;
-		}
-		*/
+		surface.flags = reader.readUint32LE();
 	}
 
 	// Iterate and read nodes.
 	mNodes.resize(nodeCount);
 	for (uint32_t i = 0; i < nodeCount; ++i) {
 		BSPNode &node = mNodes[i];
-		node.frontChildIndex = reader.ReadUShort();
-		node.backChildIndex = reader.ReadUShort();
+		node.frontChildIndex = reader.readUint16LE();
+		node.backChildIndex = reader.readUint16LE();
 
-		node.planeIndex = reader.ReadUShort();
+		node.planeIndex = reader.readUint16LE();
 
-		node.polygonIndex = reader.ReadUShort();
-		node.polygonIndex2 = reader.ReadUShort();
+		node.polygonIndex = reader.readUint16LE();
+		node.polygonIndex2 = reader.readUint16LE();
 
-		node.polygonCount = reader.ReadUShort();
-		node.polygonCount2 = reader.ReadUShort();
+		node.polygonCount = reader.readUint16LE();
+		node.polygonCount2 = reader.readUint16LE();
 
 		// Unknown value - only known values: 0 for root node, 348, 1007, 1009, 1010, 1012, 1074, 30723 for other nodes.
 		// Values seem to be the same for all nodes in a single BSP file?
-		reader.ReadUShort();
+		reader.readUint16LE();
 	}
 
 	// Iterate and read polygons.
 	mPolygons.resize(polygonCount);
 	for (uint32_t i = 0; i < polygonCount; ++i) {
 		BSPPolygon &polygon = mPolygons[i];
-		polygon.vertexIndexOffset = reader.ReadUShort();
+		polygon.vertexIndexOffset = reader.readUint16LE();
 
 		// Unknown value - sometimes zero, but almost always 1073.
 		// Mysteriously stuck right in the middle of each polygon hmm...
-		reader.ReadUShort();
+		reader.readUint16LE();
 
-		polygon.vertexIndexCount = reader.ReadUShort();
-		polygon.surfaceIndex = reader.ReadUShort();
+		polygon.vertexIndexCount = reader.readUint16LE();
+		polygon.surfaceIndex = reader.readUint16LE();
 
 // With "true" BSP rendering, maintaining a list of polygons for a surface is not needed.
 // But otherwise, it's handy to have.
@@ -674,47 +664,47 @@ void BSP::ParseFromData(uint8_t *data, uint32_t dataLength) {
 	// Iterate and read planes.
 	mPlanes.reserve(planeCount);
 	for (uint32_t i = 0; i < planeCount; ++i) {
-		float normalX = reader.ReadFloat();
-		float normalY = reader.ReadFloat();
-		float normalZ = reader.ReadFloat();
-		float distance = reader.ReadFloat();
-		mPlanes.emplace_back(normalX, normalY, normalZ, distance);
+		float normalX = reader.readFloatLE();
+		float normalY = reader.readFloatLE();
+		float normalZ = reader.readFloatLE();
+		float distance = reader.readFloatLE();
+		mPlanes.push_back(Math::Plane(Math::Vector3d(normalX, normalY, normalZ), distance));
 	}
 
 	// Iterate and read vertices.
 	mVertices.resize(vertexCount);
 	for (uint32_t i = 0; i < vertexCount; ++i) {
-		mVertices[i] = reader.ReadVector3();
+		mVertices[i] = ReadVector3(reader);
 	}
 
 	// Iterate and read UVs.
 	mUVs.resize(uvCount);
 	for (uint32_t i = 0; i < uvCount; ++i) {
-		mUVs[i] = reader.ReadVector2();
+		mUVs[i] = ReadVector2(reader);
 	}
 
 	// Iterate and read vertex indexes.
 	mVertexIndices.resize(vertexIndexCount);
 	for (uint32_t i = 0; i < vertexIndexCount; ++i) {
-		mVertexIndices[i] = reader.ReadUShort();
+		mVertexIndices[i] = reader.readUint16LE();
 	}
 
 	// Iterate and read other indexes.
 	// After reviewing all BSP files, these always exactly match the vertex indexes? Why bother?
 	// Skipped for now - not sure if we'll ever need these.
-	reader.Skip(otherIndexCount * 2); // 2 bytes per index.
+	reader.skip(otherIndexCount * 2); // 2 bytes per index.
 
 	// Next up are spheres centers with radiis for each node. Not sure what these are for.
-	reader.Skip(nodeCount * 16); // 4 floats per node, each float is 4 bytes
+	reader.skip(nodeCount * 16); // 4 floats per node, each float is 4 bytes
 
 	// The remaining data is NOT present in all BSP files (ex: DEFAULT.BSP).
 	// So, only read it if there appears to be more data in the file.
-	uint32_t position = reader.GetPosition();
+	uint32_t position = reader.pos();
 	if (position < dataLength) {
 		for (uint32_t i = 0; i < surfaceCount; ++i) {
-			Vector3 lightPos = reader.ReadVector3();
-			float radius = reader.ReadFloat();
-			reader.Skip(12);
+			Math::Vector3d lightPos = ReadVector3(reader);
+			float radius = reader.readFloatLE();
+			reader.skip(12);
 
 			if (radius > 0.0f) // && (mSurfaces[i].flags & 1) != 0)
 			{
@@ -726,24 +716,24 @@ void BSP::ParseFromData(uint8_t *data, uint32_t dataLength) {
 			}
 
 			// Number of indices and triangles for this surface.
-			uint32_t indexCount = reader.ReadUInt();
-			uint32_t triangleCount = reader.ReadUInt();
+			uint32_t indexCount = reader.readUint32LE();
+			uint32_t triangleCount = reader.readUint32LE();
 
 			// Next, a certain number of vertex & triangle indexes...for what?
 			/*
 			for(uint32_t j = 0; j < indexCount; j++)
 			{
-				reader.ReadUShort(); // vertexIndex
+				reader.readUint16LE(); // vertexIndex
 			}
 			for(uint32_t j = 0; j < triangleCount; j++)
 			{
-				reader.ReadUShort(); // p0Index
-				reader.ReadUShort(); // p1Index
-				reader.ReadUShort(); // p2Index
+				reader.readUint16LE(); // p0Index
+				reader.readUint16LE(); // p1Index
+				reader.readUint16LE(); // p2Index
 			}
 			*/
-			reader.Skip(indexCount * 2);    // 2 bytes per index
-			reader.Skip(triangleCount * 6); // 6 bytes per triangle
+			reader.skip(indexCount * 2);    // 2 bytes per index
+			reader.skip(triangleCount * 6); // 6 bytes per triangle
 		}
 	}
 
@@ -751,10 +741,10 @@ void BSP::ParseFromData(uint8_t *data, uint32_t dataLength) {
 	MeshDefinition meshDefinition(MeshUsage::Static, mVertices.size());
 	meshDefinition.SetVertexLayout(VertexLayout::Packed);
 
-	meshDefinition.AddVertexData(VertexAttribute::Position, &mVertices[0]);
-	meshDefinition.AddVertexData(VertexAttribute::UV1, &mUVs[0]);
+	meshDefinition.AddVertexData(VertexAttribute::Position, mVertices.data());
+	meshDefinition.AddVertexData(VertexAttribute::UV1, mUVs.data());
 
-	meshDefinition.SetIndexData(mVertexIndices.size(), &mVertexIndices[0]);
+	meshDefinition.SetIndexData(mVertexIndices.size(), mVertexIndices.data());
 	meshDefinition.ownsData = false;
 
 	// Create vertex array.
@@ -762,15 +752,15 @@ void BSP::ParseFromData(uint8_t *data, uint32_t dataLength) {
 
 	// RC3 has a single notable surface that is stretched and z-fights pretty bad. It's even present in the original game.
 	// Force it invisible to fix that!
-	if (StringUtil::StartsWith(GetName(), "RC3") && mSurfaces.size() > 582) {
+	if (GetName().hasPrefix("RC3") && mSurfaces.size() > 582) {
 		mSurfaces[582].visible = false;
 	}
 }
 
 #if defined(USE_TRUE_BSP_RENDERING)
-void BSP::RenderTree(const BSPNode &node, const Vector3 &cameraPosition, const Vector3 &cameraDirection) {
+void BSP::RenderTree(const BSPNode &node, const Math::Vector3d &cameraPosition, const Math::Vector3d &cameraDirection) {
 	// Check signed distance of point to plane to determine if point is in front of, behind, or on the plane.
-	float signedDistance = mPlanes[node.planeIndex].GetSignedDistance(cameraPosition);
+	float signedDistance = mPlanes[node.planeIndex].getSignedDistance(cameraPosition);
 
 	// Based on camera position/facing direction, we can sometimes avoid rendering entire parts of the BSP tree.
 	// TODO: Maybe base this on the camera's FOV rather than hardcoding?
@@ -781,7 +771,7 @@ void BSP::RenderTree(const BSPNode &node, const Vector3 &cameraPosition, const V
 	bool renderCurrent = true;
 	int firstNodeIndex = -1;
 	int secondNodeIndex = -1;
-	if (Math::IsZero(signedDistance)) {
+	if (MathUtil::IsZero(signedDistance)) {
 		// Point is on plane - render front and back trees. Don't render current node.
 		renderCurrent = false;
 		firstNodeIndex = node.frontChildIndex;
@@ -792,7 +782,7 @@ void BSP::RenderTree(const BSPNode &node, const Vector3 &cameraPosition, const V
 		secondNodeIndex = node.backChildIndex;
 
 		// If in front of plane AND facing away from plane, there's no need to render the back at all.
-		float dot = Vector3::Dot(mPlanes[node.planeIndex].normal, cameraDirection);
+		float dot = Math::Vector3d::dotProduct(mPlanes[node.planeIndex]._normal, cameraDirection);
 		if (dot > kCameraFacingDot) {
 			secondNodeIndex = -1;
 		}
@@ -802,7 +792,7 @@ void BSP::RenderTree(const BSPNode &node, const Vector3 &cameraPosition, const V
 		secondNodeIndex = node.frontChildIndex;
 
 		// If behind plane AND facing away from plane, there's no need to render the front at all.
-		float dot = Vector3::Dot(mPlanes[node.planeIndex].normal, cameraDirection);
+		float dot = Math::Vector3d::dotProduct(mPlanes[node.planeIndex]._normal, cameraDirection);
 		if (dot < -kCameraFacingDot) {
 			secondNodeIndex = -1;
 		}
@@ -810,9 +800,7 @@ void BSP::RenderTree(const BSPNode &node, const Vector3 &cameraPosition, const V
 
 	// Render first tree.
 	if (firstNodeIndex >= 0 && firstNodeIndex < mNodes.size()) {
-		++treeDepth;
 		RenderTree(mNodes[firstNodeIndex], cameraPosition, cameraDirection);
-		--treeDepth;
 	}
 
 	// Render current, maybe (probably).
@@ -838,9 +826,7 @@ void BSP::RenderTree(const BSPNode &node, const Vector3 &cameraPosition, const V
 
 	// Render second tree.
 	if (secondNodeIndex >= 0 && secondNodeIndex < mNodes.size()) {
-		++treeDepth;
 		RenderTree(mNodes[secondNodeIndex], cameraPosition, cameraDirection);
-		--treeDepth;
 	}
 }
 
@@ -867,7 +853,6 @@ void BSP::RenderPolygon(BSPPolygon &polygon, bool translucent) {
 
 	// Draw the polygon.
 	mVertexArray.DrawTriangleFans(polygon.vertexIndexOffset, polygon.vertexIndexCount);
-	++renderedPolygonCount;
 }
 #endif
 

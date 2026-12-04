@@ -23,10 +23,12 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
+#include "math/vector3d.h"
+#include "math/vector2d.h"
 #include "gk3/Engine/Rendering/Submesh.h"
 
 #include "gk3/Engine/Primitives/Collisions.h"
-#include "Ray.h"
+#include "math/ray.h"
 #include "gk3/Engine/Reports/ReportManager.h"
 
 namespace GK3 {
@@ -84,49 +86,49 @@ void Submesh::Render(unsigned int offset, unsigned int count) {
 	}
 }
 
-Vector3 Submesh::GetVertexPosition(int index) const {
+Math::Vector3d Submesh::GetVertexPosition(int index) const {
 	if (mPositions == nullptr) {
-		return Vector3::Zero;
+		return Math::Vector3d();
 	}
-	if (index < 0 || index >= mVertexArray.GetVertexCount()) {
-		return Vector3::Zero;
+	if (index < 0 || index >= (int)mVertexArray.GetVertexCount()) {
+		return Math::Vector3d();
 	}
 
 	int offset = index * 3;
-	return Vector3(mPositions[offset], mPositions[offset + 1], mPositions[offset + 2]);
+	return Math::Vector3d(mPositions[offset], mPositions[offset + 1], mPositions[offset + 2]);
 }
 
-void Submesh::SetVertexPosition(int index, const Vector3 &position) {
-	if (mPositions != nullptr && index >= 0 && index < mVertexArray.GetVertexCount()) {
+void Submesh::SetVertexPosition(int index, const Math::Vector3d &position) {
+	if (mPositions != nullptr && index >= 0 && index < (int)mVertexArray.GetVertexCount()) {
 		int offset = index * 3;
-		mPositions[offset] = position.x;
-		mPositions[offset + 1] = position.y;
-		mPositions[offset + 2] = position.z;
+		mPositions[offset] = position.x();
+		mPositions[offset + 1] = position.y();
+		mPositions[offset + 2] = position.z();
 	}
 }
 
-Vector3 Submesh::GetVertexNormal(int index) const {
+Math::Vector3d Submesh::GetVertexNormal(int index) const {
 	if (mNormals == nullptr) {
-		return Vector3::Zero;
+		return Math::Vector3d();
 	}
-	if (index < 0 || index >= mVertexArray.GetVertexCount()) {
-		return Vector3::Zero;
+	if (index < 0 || index >= (int)mVertexArray.GetVertexCount()) {
+		return Math::Vector3d();
 	}
 
 	int offset = index * 3;
-	return Vector3(mNormals[offset], mNormals[offset + 1], mNormals[offset + 2]);
+	return Math::Vector3d(mNormals[offset], mNormals[offset + 1], mNormals[offset + 2]);
 }
 
-Vector2 Submesh::GetVertexUV(int index) const {
+Math::Vector2d Submesh::GetVertexUV(int index) const {
 	if (mUV1 == nullptr) {
-		return Vector2::Zero;
+		return Math::Vector2d();
 	}
-	if (index < 0 || index >= mVertexArray.GetVertexCount()) {
-		return Vector2::Zero;
+	if (index < 0 || index >= (int)mVertexArray.GetVertexCount()) {
+		return Math::Vector2d();
 	}
 
 	int offset = index * 2;
-	return Vector2(mUV1[offset], mUV1[offset + 1]);
+	return Math::Vector2d(mUV1[offset], mUV1[offset + 1]);
 }
 
 int Submesh::GetTriangleCount() const {
@@ -139,7 +141,7 @@ int Submesh::GetTriangleCount() const {
 	return 0;
 }
 
-bool Submesh::GetTriangle(int index, Vector3 &p0, Vector3 &p1, Vector3 &p2) const {
+bool Submesh::GetTriangle(int index, Math::Vector3d &p0, Math::Vector3d &p1, Math::Vector3d &p2) const {
 	if (mRenderMode == RenderMode::Triangles) {
 		if (mIndexes != nullptr) {
 			int offset = index * 3;
@@ -155,7 +157,7 @@ bool Submesh::GetTriangle(int index, Vector3 &p0, Vector3 &p1, Vector3 &p2) cons
 	return false;
 }
 
-bool Submesh::Raycast(const Ray &ray, float &outRayT, Vector2 &outUV) {
+bool Submesh::Raycast(const Math::Ray &ray, float &outRayT, Math::Vector2d &outUV) {
 	// Ensure out value is at default.
 	outRayT = FLT_MAX;
 
@@ -167,10 +169,10 @@ bool Submesh::Raycast(const Ray &ray, float &outRayT, Vector2 &outUV) {
 
 	// Check whether the ray hits any triangles in this submesh.
 	// Even if hit occurs, can't early out! Must check all triangles in case a closer one (lower t value) is found.
-	int elementCount = mIndexes != nullptr ? mVertexArray.GetIndexCount() : mVertexArray.GetVertexCount();
-	Vector3 vert1;
-	Vector3 vert2;
-	Vector3 vert3;
+	uint32_t elementCount = mIndexes != nullptr ? mVertexArray.GetIndexCount() : mVertexArray.GetVertexCount();
+	Math::Vector3d vert1;
+	Math::Vector3d vert2;
+	Math::Vector3d vert3;
 	for (uint32_t i = 0; i < elementCount; i += 3) {
 		if (mIndexes != nullptr) {
 			vert1 = GetVertexPosition(mIndexes[i]);
@@ -192,9 +194,9 @@ bool Submesh::Raycast(const Ray &ray, float &outRayT, Vector2 &outUV) {
 				// The calling code sometimes needs to know the UV coordinate where the ray hit.
 				// First, get the three UVs that correspond to these three triangle vertices.
 				// TODO: There is similar code to this here, in skybox, and in BSP. Probably they can be consolidated!
-				Vector2 uv0;
-				Vector2 uv1;
-				Vector2 uv2;
+				Math::Vector2d uv0;
+				Math::Vector2d uv1;
+				Math::Vector2d uv2;
 				if (mIndexes != nullptr) {
 					uv0 = GetVertexUV(mIndexes[i]);
 					uv1 = GetVertexUV(mIndexes[i + 1]);
@@ -208,9 +210,9 @@ bool Submesh::Raycast(const Ray &ray, float &outRayT, Vector2 &outUV) {
 				// Calculate the point UV.
 				// TODO: This math doesn't totally make sense to me, and I think it needs more scrutinizing.
 				// TODO: Why do u/v/w not correlate to uv0/uv1/uv2 here? Why do we need to negate and flop the UVs?
-				Vector2 pointUV = uv1 * u + uv2 * v + uv0 * (1.0f - u - v);
-				pointUV.y *= -1.0f;
-				pointUV.y = 1.0f - pointUV.y;
+				Math::Vector2d pointUV = uv1 * u + uv2 * v + uv0 * (1.0f - u - v);
+				pointUV.setY(-pointUV.getY());
+				pointUV.setY(1.0f - pointUV.getY());
 				outUV = pointUV;
 			}
 		}

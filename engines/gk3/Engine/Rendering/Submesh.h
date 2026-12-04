@@ -29,15 +29,15 @@
 #ifndef GK3_ENGINE_RENDERING_SUBMESH_H
 #define GK3_ENGINE_RENDERING_SUBMESH_H
 
-#include <string>
+#include "common/str.h"
 
 #include "gk3/Engine/Rendering/Color32.h"
-#include "Vector3.h"
 #include "gk3/Engine/Rendering/VertexArray.h"
+#include "math/ray.h"
+#include "math/vector2d.h"
+#include "math/vector3d.h"
 
 namespace GK3 {
-
-class Ray;
 
 enum class RenderMode {
 	Triangles,     // Every 3 vertices is one triangle.
@@ -59,15 +59,15 @@ public:
 	void Render(unsigned int offset, unsigned int count);
 
 	unsigned int GetVertexCount() const { return mVertexArray.GetVertexCount(); }
-	Vector3 GetVertexPosition(int index) const;
-	void SetVertexPosition(int index, const Vector3 &position);
-	Vector3 GetVertexNormal(int index) const;
-	Vector2 GetVertexUV(int index) const;
+	Math::Vector3d GetVertexPosition(int index) const;
+	void SetVertexPosition(int index, const Math::Vector3d &position);
+	Math::Vector3d GetVertexNormal(int index) const;
+	Math::Vector2d GetVertexUV(int index) const;
 
 	int GetTriangleCount() const;
-	bool GetTriangle(int index, Vector3 &p0, Vector3 &p1, Vector3 &p2) const;
+	bool GetTriangle(int index, Math::Vector3d &p0, Math::Vector3d &p1, Math::Vector3d &p2) const;
 
-	bool Raycast(const Ray &ray, float &outRayT, Vector2 &outUV);
+	bool Raycast(const Math::Ray &ray, float &outRayT, Math::Vector2d &outUV);
 
 	void SetPositions(float *positions);
 	float *GetPositions() { return mPositions; }
@@ -87,8 +87,8 @@ public:
 
 	// Kind of a weird thing where GK3 submeshes hold the texture name.
 	// Might make sense to move this to like a subclass or something?
-	void SetTextureName(const std::string &textureName) { mTextureName = textureName; }
-	const std::string &GetTextureName() const { return mTextureName; }
+	void SetTextureName(const Common::String &textureName) { mTextureName = textureName; }
+	const Common::String &GetTextureName() const { return mTextureName; }
 
 	void SetColor(const Color32 &color) { mColor = color; }
 	const Color32 &GetColor() const { return mColor; }
@@ -110,7 +110,7 @@ private:
 	VertexArray mVertexArray;
 
 	// Name of the default texture to use for this submesh.
-	std::string mTextureName;
+	Common::String mTextureName;
 
 	// A color/tint applied to the entire submesh.
 	Color32 mColor = Color32::White;

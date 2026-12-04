@@ -33,12 +33,13 @@
 
 #include "gk3/Engine/Rendering/Graphics/GAPI.h"
 #include "gk3/Engine/Rendering/Material.h"
-#include "Matrix4.h"
+#include "math/angle.h"
+#include "math/matrix4.h"
+#include "math/ray.h"
 
 namespace GK3 {
 
 class Mesh;
-class Ray;
 class Texture;
 
 // To create a skybox, you must specify textures for each side.
@@ -66,9 +67,9 @@ public:
 
 	void Render();
 
-	void SetAzimuth(float radians) { mRotationMatrix = Matrix4::MakeRotateY(radians); }
+	void SetAzimuth(float radians) { mRotationMatrix.buildAroundY(Math::Angle::fromRadians(radians)); }
 
-	uint8_t Raycast(const Ray &ray);
+	uint8_t Raycast(const Math::Ray &ray);
 
 private:
 	// Vertex array for the big cube we will render the skybox onto.
@@ -79,7 +80,7 @@ private:
 
 	// In GK3, skyboxes can be rotated (via the azimuth keyword).
 	// This is occasionally used to put landmarks on the skybox in correct spots in the sky.
-	Matrix4 mRotationMatrix = Matrix4::Identity;
+	Math::Matrix4 mRotationMatrix = Math::Matrix4();
 
 	// Material used for rendering.
 	Material mMaterial;

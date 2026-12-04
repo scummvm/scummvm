@@ -37,8 +37,8 @@
 
 #include "gk3/Engine/Assets/Asset.h"
 
-#include <string>
-#include <vector>
+#include "common/str.h"
+#include "common/array.h"
 
 namespace GK3 {
 
@@ -48,20 +48,18 @@ class Model : public Asset {
 	TYPEINFO_SUB(Model, Asset);
 
 public:
-	Model(const std::string &name, AssetScope scope) : Asset(name, scope) {}
+	Model(const Common::String &name, AssetScope scope) : Asset(name, scope) {}
 	~Model();
 
 	void Load(AssetData &data);
 
-	const std::vector<Mesh *> &GetMeshes() const { return mMeshes; }
+	const Common::Array<Mesh *> &GetMeshes() const { return mMeshes; }
 
 	bool IsBillboard() const { return mBillboard; }
 
-	void WriteToObjFile(const std::string &filePath);
-
 private:
 	// A model consists of one or more meshes.
-	std::vector<Mesh *> mMeshes;
+	Common::Array<Mesh *> mMeshes;
 
 	// If true, the model should be rendered as a billboard.
 	bool mBillboard = false;

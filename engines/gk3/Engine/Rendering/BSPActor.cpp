@@ -23,6 +23,7 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
+#include "math/ray.h"
 #include "gk3/Engine/Rendering/BSPActor.h"
 
 #include "gk3/Engine/Debug.h"
@@ -32,10 +33,10 @@ namespace GK3 {
 TYPEINFO_INIT(BSPActor, GKObject, GENERATE_TYPE_ID) {
 }
 
-BSPActor::BSPActor(BSP *bsp, const std::string &name, std::vector<BSPSurface *> &surfaces, std::vector<BSPPolygon *> &polygons) : GKObject(),
-																																  mBSP(bsp),
-																																  mSurfaces(std::move(surfaces)),
-																																  mPolygons(std::move(polygons)) {
+BSPActor::BSPActor(BSP *bsp, const Common::String &name, Common::Array<BSPSurface *> &surfaces, Common::Array<BSPPolygon *> &polygons) : GKObject(),
+																																		 mBSP(bsp),
+																																		 mSurfaces(Common::move(surfaces)),
+																																		 mPolygons(Common::move(polygons)) {
 	SetName(name);
 }
 
@@ -60,7 +61,7 @@ void BSPActor::SetHitTestVisible(bool visible) {
 	SetSurfacesVisible(ShouldBeVisible());
 }
 
-bool BSPActor::Raycast(const Ray &ray, RaycastHit &hitInfo) {
+bool BSPActor::Raycast(const Math::Ray &ray, RaycastHit &hitInfo) {
 	// Do a check against the AABB first.
 	if (Intersect::TestRayAABB(ray, mAABB, hitInfo.t)) {
 		// If AABB check succeeds, do a per-polygon test.

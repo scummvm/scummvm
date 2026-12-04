@@ -23,9 +23,9 @@
  * Copyright (C) Clark Kromenaker and the G-Engine contributors.
  */
 
+#include "math/ray.h"
+#include "math/vector2d.h"
 #include "gk3/Engine/Rendering/Mesh.h"
-
-#include <cassert>
 
 #include "gk3/Engine/Primitives/Collisions.h"
 
@@ -59,7 +59,7 @@ Submesh *Mesh::AddSubmesh(const MeshDefinition &meshDefinition) {
 	return submesh;
 }
 
-bool Mesh::Raycast(const Ray &ray, float &outRayT, int &outSubmeshIndex, Vector2 &outUV) {
+bool Mesh::Raycast(const Math::Ray &ray, float &outRayT, int &outSubmeshIndex, Math::Vector2d &outUV) {
 	// Ensure t value is at default.
 	outRayT = FLT_MAX;
 
@@ -70,12 +70,14 @@ bool Mesh::Raycast(const Ray &ray, float &outRayT, int &outSubmeshIndex, Vector2
 		// If hit the AABB, do a per-triangle check as well for more precise detection.
 		// For example, Gabe's AABBs are pretty rough, so you can select him when clicking nowhere near him (a foot left of his arm).
 		// This isn't how the original game works, so I think they must do a per-triangle check as well.
-		for (int i = 0; i < mSubmeshes.size(); ++i) {
+		for (uint32_t i = 0; i < mSubmeshes.size(); ++i) {
 			float submeshRayT = FLT_MAX;
-			if (mSubmeshes[i]->Raycast(ray, submeshRayT, outUV)) {
+			Math::Vector2d submeshUV;
+			if (mSubmeshes[i]->Raycast(ray, submeshRayT, submeshUV)) {
 				if (submeshRayT < outRayT) {
 					outRayT = submeshRayT;
 					outSubmeshIndex = i;
+					outUV = submeshUV;
 				}
 			}
 		}
