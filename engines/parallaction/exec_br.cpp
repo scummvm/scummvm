@@ -270,18 +270,84 @@ DECLARE_COMMAND_OPCODE(scroll) {
 }
 
 
-DECLARE_COMMAND_OPCODE(swap) {
-	warning("Parallaction_br::cmdOp_swap does not handle a follower yet");
+// SWAP exchanges two animations, and so do the references of the scripts,
+// but those to the animation of the script itself
+static void swapField(ScriptVar &var, Animation *a, Animation *b, Animation *self) {
+	if (!(var._flags & kParaField)) {
+		return;
+	}
+	Animation *instance = var._field->getInstance();
+	if (instance == self) {
+		return;
+	}
+	if (instance == a) {
+		var._field->setInstance(b);
+	} else if (instance == b) {
+		var._field->setInstance(a);
+	}
+}
 
+// The original binds the commands on loading: bind those naming the two
+// animations before SWAP renames them, then exchange them too
+static void swapCommands(CommandList &commands, Location &loc,
+		const AnimationPtr &a, const AnimationPtr &b) {
+	for (CommandList::iterator it = commands.begin(); it != commands.end(); ++it) {
+		CommandPtr cmd = *it;
+		if (cmd->_valid && !cmd->_zone && !cmd->_zoneName.empty()) {
+			ZonePtr z = loc.findZone(cmd->_zoneName.c_str());
+			if (z.get() == a.get() || z.get() == b.get()) {
+				cmd->_zone = z;
+			}
+		}
+		if (cmd->_zone.get() == a.get()) {
+			cmd->_zone = b;
+		} else if (cmd->_zone.get() == b.get()) {
+			cmd->_zone = a;
+		}
+	}
+}
+
+static void swapZoneCommands(ZonePtr z, Location &loc,
+		const AnimationPtr &a, const AnimationPtr &b) {
+	swapCommands(z->_commands, loc, a, b);
+	if (ACTIONTYPE(z) != kZoneSpeak || !z->u._speakDialogue) {
+		return;
+	}
+	Dialogue *dialogue = z->u._speakDialogue;
+	for (uint i = 0; i < dialogue->_numQuestions; i++) {
+		Question *q = dialogue->_questions[i];
+		for (int j = 0; j < NUM_ANSWERS && q->_answers[j]; j++) {
+			swapCommands(q->_answers[j]->_commands, loc, a, b);
+		}
+	}
+}
+
+DECLARE_COMMAND_OPCODE(swap) {
 	/*
 		TODO:
-		- fixup follower
 		- change mouse pointer
 	*/
 
 	const char *newCharacterName = ctxt._cmd->_string.c_str();
 	AnimationPtr newCharacterAnimation = _vm->_location.findAnimation(newCharacterName);
+	if (!newCharacterAnimation) {
+		warning("SWAP: can't find anim '%s'", newCharacterName);
+		return;
+	}
 	AnimationPtr oldCharaterAnimation = _vm->_char._ani;
+
+	Location &loc = _vm->_location;
+	swapCommands(loc._commands, loc, oldCharaterAnimation, newCharacterAnimation);
+	swapCommands(loc._aCommands, loc, oldCharaterAnimation, newCharacterAnimation);
+	swapCommands(loc._escapeCommands, loc, oldCharaterAnimation, newCharacterAnimation);
+	ZoneList &zones = loc._zones;
+	for (ZoneList::iterator it = zones.begin(); it != zones.end(); ++it) {
+		swapZoneCommands(*it, loc, oldCharaterAnimation, newCharacterAnimation);
+	}
+	AnimationList &animations = loc._animations;
+	for (AnimationList::iterator it = animations.begin(); it != animations.end(); ++it) {
+		swapZoneCommands(*it, loc, oldCharaterAnimation, newCharacterAnimation);
+	}
 
 	Common::strlcpy(oldCharaterAnimation->_name, _vm->_char.getName(), ZONENAME_LENGTH);
 	_vm->_char.setName(newCharacterName);
@@ -290,10 +356,36 @@ DECLARE_COMMAND_OPCODE(swap) {
 	_vm->_char._talk = _vm->_disk->loadTalk(newCharacterName);
 	Common::strlcpy(_vm->_char._ani->_name, "yourself", ZONENAME_LENGTH);
 
+	ProgramList &programs = _vm->_location._programs;
+	for (ProgramList::iterator p = programs.begin(); p != programs.end(); ++p) {
+		Animation *self = (*p)->_anim.get();
+		InstructionList &instructions = (*p)->_instructions;
+		for (InstructionList::iterator it = instructions.begin(); it != instructions.end(); ++it) {
+			InstructionPtr inst = *it;
+			if (inst->_z == oldCharaterAnimation && oldCharaterAnimation.get() != self) {
+				inst->_z = newCharacterAnimation;
+			} else if (inst->_z == newCharacterAnimation && newCharacterAnimation.get() != self) {
+				inst->_z = oldCharaterAnimation;
+			}
+			swapField(inst->_opA, oldCharaterAnimation.get(), newCharacterAnimation.get(), self);
+			swapField(inst->_opB, oldCharaterAnimation.get(), newCharacterAnimation.get(), self);
+			swapField(inst->_opC, oldCharaterAnimation.get(), newCharacterAnimation.get(), self);
+		}
+	}
+
+	// the character being left follows the new one
+	if (_vm->hasFollower()) {
+		_vm->setFollower(oldCharaterAnimation->_name);
+	}
+
 	_vm->linkUnlinkedZoneAnimations();
 
-	_vm->_inventory = _vm->findInventory(newCharacterName);
-	_vm->_inventoryRenderer->setInventory(_vm->_inventory);
+	// characters without an inventory keep the current one
+	Inventory *targetInventory = _vm->findInventory(newCharacterName);
+	if (targetInventory) {
+		_vm->_inventory = targetInventory;
+		_vm->_inventoryRenderer->setInventory(_vm->_inventory);
+	}
 
 	_vm->_input->setCharacterPointer(newCharacterName);
 }
@@ -413,7 +505,13 @@ DECLARE_INSTRUCTION_OPCODE(off) {
 
 
 DECLARE_INSTRUCTION_OPCODE(set) {
-	ctxt._inst->_opA.setValue(ctxt._inst->_opB.getValue());
+	InstructionPtr inst = ctxt._inst;
+
+	// SET doesn't wrap a local variable, unlike INC and DEC
+	if (inst->_opA._flags & kParaLocal)
+		inst->_opA._local->forceValue(inst->_opB.getValue());
+	else
+		inst->_opA.setValue(inst->_opB.getValue());
 }
 
 

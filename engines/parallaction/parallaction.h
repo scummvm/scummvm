@@ -187,12 +187,16 @@ public:
 
 
 class CharacterName {
+public:
+	static const uint kNameSize = 30;
+
+private:
 	const char *_prefix;
 	const char *_suffix;
 	bool _dummy;
-	char _name[30];
-	char _baseName[30];
-	char _fullName[30];
+	char _name[kNameSize];
+	char _baseName[kNameSize];
+	char _fullName[kNameSize];
 	static const char _prefixMini[];
 	static const char _suffixTras[];
 	static const char _empty[];
@@ -594,6 +598,13 @@ public:
 	Common::Error init() override;
 	Common::Error go() override;
 
+	bool hasFeature(EngineFeature f) const override;
+	Common::String getSaveStateName(int slot) const override;
+	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override;
+	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override;
+	Common::Error saveGameStream(Common::WriteStream *stream, bool isAutosave = false) override;
+	Common::Error loadGameStream(Common::SeekableReadStream *stream) override;
+
 public:
 	void parseLocation(const char* name) override;
 	void changeLocation() override;
@@ -621,6 +632,7 @@ public:
 	void	setCounterValue(const Common::String &name, int value);
 
 	void	setFollower(const Common::String &name);
+	bool	hasFollower() const { return _follower != nullptr; }
 
 	int		getSfxStatus();
 	int		getMusicStatus();
@@ -663,6 +675,7 @@ private:
 	void	initFonts();
 	void	freeFonts();
 	void	freeLocation(bool removeAll);
+	void	loadPart(int part);
 	void	loadProgram(AnimationPtr a, const char *filename);
 	void	startGui(bool showSplash);
 	void	startIngameMenu();
