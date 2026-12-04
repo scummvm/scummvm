@@ -34,7 +34,7 @@
 
 #include "gk3/Engine/Assets/Asset.h"
 
-#include <vector>
+#include "common/array.h"
 
 #include "gk3/Engine/Util/StringUtil.h"
 
@@ -45,7 +45,7 @@ class SheepScript;
 
 struct SheepScriptAndText {
 	// The sheep text; unfortunately required in some cases to check script contents.
-	std::string text;
+	Common::String text;
 
 	// The compiled script.
 	SheepScript *script = nullptr;
@@ -60,15 +60,15 @@ enum class ActionType {
 
 struct Action {
 	// The noun is the thing we are interacting with.
-	std::string noun;
+	Common::String noun;
 
 	// The verb is what action we perform on the noun.
-	std::string verb;
+	Common::String verb;
 
 	// The "case" for this action. A label that refers to a case under which this action is valid.
 	// The label can refer to arbitrary SheepScript that evaluates to true/false in the NVC file.
 	// Or, it can refer to a hard-coded global condition (e.g. ALL, GABE_ALL, GRACE_ALL).
-	std::string caseLabel;
+	Common::String caseLabel;
 
 	// If desired, an approach can be specified. Ego will "approach" the target
 	// before executing the associated script.
@@ -86,10 +86,10 @@ struct Action {
 	Approach approach = Approach::None;
 
 	// A target for the approach; interpreted differently depending on the approach specified.
-	std::string target;
+	Common::String target;
 
 	// If specified, executing this action begins talking to this person.
-	std::string talkTo;
+	Common::String talkTo;
 
 	// A script to run when this action is executed.
 	SheepScriptAndText script;
@@ -98,35 +98,36 @@ struct Action {
 	// In some cases, this is relevant to resolve conflicts between actions. A more specific action overrides a global action for example.
 	ActionType type = ActionType::Global;
 
-	std::string ToString() const { return "'" + noun + ":" + verb + ":" + caseLabel + "': " + script.text; }
+	Common::String ToString() const { return "'" + noun + ":" + verb + ":" + caseLabel + "': " + script.text; }
 };
 
 class NVC : public Asset {
 	TYPEINFO_SUB(NVC, Asset);
 
 public:
-	NVC(const std::string &name, AssetScope scope) : Asset(name, scope) {}
+	NVC(const Common::String &name, AssetScope scope) : Asset(name, scope) {}
+	~NVC() override;
 
 	void Load(AssetData &data);
 
-	const std::vector<Action *> &GetActions() const { return mActions; }
-	const std::vector<Action> &GetActions(const std::string &noun) const;
-	std::vector<const Action *> GetActions(const std::string &noun, const std::string &verb) const;
-	int GetActionsCount(const std::string &noun, const std::string &verb) const;
-	const Action *GetAction(const std::string &noun, const std::string &verb) const;
+	const Common::Array<Action *> &GetActions() const { return mActions; }
+	const Common::Array<Action> &GetActions(const Common::String &noun) const;
+	Common::Array<const Action *> GetActions(const Common::String &noun, const Common::String &verb) const;
+	int GetActionsCount(const Common::String &noun, const Common::String &verb) const;
+	const Action *GetAction(const Common::String &noun, const Common::String &verb) const;
 
-	const std::string_map_ci<SheepScriptAndText> &GetCases() const { return mCaseLogic; }
+	const string_map_ci<SheepScriptAndText> &GetCases() const { return mCaseLogic; }
 
 private:
 	// A list of all actions contained in this NVC (not sorted in any particular way).
 	// Pointers into the noun-to-action map.
-	std::vector<Action *> mActions;
+	Common::Array<Action *> mActions;
 
 	// Mapping of noun to actions.
-	std::string_map_ci<std::vector<Action>> mNounToActions;
+	string_map_ci<Common::Array<Action>> mNounToActions;
 
 	// Mapping of case name to sheep script to eval.
-	std::string_map_ci<SheepScriptAndText> mCaseLogic;
+	string_map_ci<SheepScriptAndText> mCaseLogic;
 
 	void ParseFromData(uint8_t *data, uint32_t dataLength);
 };

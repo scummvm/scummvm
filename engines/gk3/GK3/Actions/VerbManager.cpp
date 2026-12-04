@@ -48,12 +48,12 @@ float VerbIcon::GetWidth() const {
 	return static_cast<float>(width);
 }
 
-VerbManager gVerbManager;
+VerbManager *gVerbManager = nullptr;
 
 void VerbManager::Init() {
 	Loader::Load([this]() {
 		// Get VERBS text file.
-		TextAsset *text = gAssetManager.LoadAsset<TextAsset>("VERBS.TXT", AssetScope::Manual);
+		TextAsset *text = gAssetManager->LoadAsset<TextAsset>("VERBS.TXT", AssetScope::Manual);
 
 		// Pass that along to INI parser, since it is plain text and in INI format.
 		IniReader parser(text->GetText(), text->GetTextLength());
@@ -78,28 +78,28 @@ void VerbManager::Init() {
 			// By default, the type of each button is a verb.
 			// However, if the keyword "inventory" or "topic" are used, the button is put in those maps instead.
 			// This is why I bother using a pointer to a map here!
-			std::string_map_ci<VerbIcon> *map = &mVerbs;
+			string_map_ci<VerbIcon> *map = &mVerbs;
 
 			// The remaining values are all optional.
 			// If a value isn't present, the above defaults are used.
 			for (size_t i = 1; i < line.entries.size(); ++i) {
 				IniKeyValue &keyValuePair = line.entries[i];
-				if (StringUtil::EqualsIgnoreCase(keyValuePair.key, "up")) {
-					upTexture = gAssetManager.LoadAsset<Texture>(keyValuePair.value);
-				} else if (StringUtil::EqualsIgnoreCase(keyValuePair.key, "down")) {
-					downTexture = gAssetManager.LoadAsset<Texture>(keyValuePair.value);
-				} else if (StringUtil::EqualsIgnoreCase(keyValuePair.key, "hover")) {
-					hoverTexture = gAssetManager.LoadAsset<Texture>(keyValuePair.value);
-				} else if (StringUtil::EqualsIgnoreCase(keyValuePair.key, "disable")) {
-					disableTexture = gAssetManager.LoadAsset<Texture>(keyValuePair.value);
-				} else if (StringUtil::EqualsIgnoreCase(keyValuePair.key, "cursor")) {
-					cursor = gAssetManager.LoadAsset<Cursor>(keyValuePair.value);
-				} else if (StringUtil::EqualsIgnoreCase(keyValuePair.key, "type")) {
-					if (StringUtil::EqualsIgnoreCase(keyValuePair.value, "inventory")) {
+				if (keyValuePair.key.equalsIgnoreCase("up")) {
+					upTexture = gAssetManager->LoadAsset<Texture>(keyValuePair.value);
+				} else if (keyValuePair.key.equalsIgnoreCase("down")) {
+					downTexture = gAssetManager->LoadAsset<Texture>(keyValuePair.value);
+				} else if (keyValuePair.key.equalsIgnoreCase("hover")) {
+					hoverTexture = gAssetManager->LoadAsset<Texture>(keyValuePair.value);
+				} else if (keyValuePair.key.equalsIgnoreCase("disable")) {
+					disableTexture = gAssetManager->LoadAsset<Texture>(keyValuePair.value);
+				} else if (keyValuePair.key.equalsIgnoreCase("cursor")) {
+					cursor = gAssetManager->LoadAsset<Cursor>(keyValuePair.value);
+				} else if (keyValuePair.key.equalsIgnoreCase("type")) {
+					if (keyValuePair.value.equalsIgnoreCase("inventory")) {
 						map = &mInventoryItems;
-					} else if (StringUtil::EqualsIgnoreCase(keyValuePair.value, "topic") ||
-							   StringUtil::EqualsIgnoreCase(keyValuePair.value, "RecurringTopic"))
-					// StringUtil::EqualsIgnoreCase(keyValuePair.value, "chat"))
+					} else if (keyValuePair.value.equalsIgnoreCase("topic") ||
+							   keyValuePair.value.equalsIgnoreCase("RecurringTopic"))
+					// keyValuePair.value.equalsIgnoreCase("chat"))
 					{
 						map = &mTopics;
 					}
@@ -118,12 +118,12 @@ void VerbManager::Init() {
 
 				// Save one of these as the default icon.
 				// "Question mark" seems like as good as any!
-				if (StringUtil::EqualsIgnoreCase(entry.key, "QUESTION")) {
+				if (entry.key.equalsIgnoreCase("QUESTION")) {
 					mDefaultIcon = verbIcon;
 				}
 
 				// Insert mapping from keyword to the button icons.
-				map->insert({entry.key, verbIcon});
+				(*map)[entry.key] = verbIcon;
 			}
 		}
 
@@ -132,42 +132,42 @@ void VerbManager::Init() {
 	});
 }
 
-VerbIcon &VerbManager::GetInventoryIcon(const std::string &noun) {
+VerbIcon &VerbManager::GetInventoryIcon(const Common::String &noun) {
 	auto it = mInventoryItems.find(noun);
 	if (it != mInventoryItems.end()) {
-		return it->second;
+		return it->_value;
 	} else {
 		return mDefaultIcon;
 	}
 }
 
-VerbIcon &VerbManager::GetVerbIcon(const std::string &verb) {
+VerbIcon &VerbManager::GetVerbIcon(const Common::String &verb) {
 	auto it = mVerbs.find(verb);
 	if (it != mVerbs.end()) {
-		return it->second;
+		return it->_value;
 	} else {
 		return mDefaultIcon;
 	}
 }
 
-VerbIcon &VerbManager::GetTopicIcon(const std::string &topic) {
+VerbIcon &VerbManager::GetTopicIcon(const Common::String &topic) {
 	auto it = mTopics.find(topic);
 	if (it != mTopics.end()) {
-		return it->second;
+		return it->_value;
 	} else {
 		return mDefaultIcon;
 	}
 }
 
-bool VerbManager::IsVerb(const std::string &word) {
+bool VerbManager::IsVerb(const Common::String &word) {
 	return mVerbs.find(word) != mVerbs.end();
 }
 
-bool VerbManager::IsInventoryItem(const std::string &word) {
+bool VerbManager::IsInventoryItem(const Common::String &word) {
 	return mInventoryItems.find(word) != mInventoryItems.end();
 }
 
-bool VerbManager::IsTopic(const std::string &word) {
+bool VerbManager::IsTopic(const Common::String &word) {
 	return mTopics.find(word) != mTopics.end();
 }
 

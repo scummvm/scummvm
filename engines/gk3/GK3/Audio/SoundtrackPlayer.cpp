@@ -85,7 +85,7 @@ bool PlayingSoundtrack::AllNodesHitRepeatLimit() const {
 	if (mNonLooping) {
 		// For non-looping soundtracks, we're done if all nodes have one or more executions.
 		// If any node has zero executions, we haven't finished yet.
-		for (int i = 0; i < nodes.size(); ++i) {
+		for (int i = 0; i < (int)nodes.size(); ++i) {
 			if (mExecutionCounts[i] == 0) {
 				return false;
 			}
@@ -93,7 +93,7 @@ bool PlayingSoundtrack::AllNodesHitRepeatLimit() const {
 	} else {
 		// For looping soundtracks, we're done if all nodes have hit their repeat limit.
 		// Note that plenty of soundtracks don't define repeat limits, so they'll never return false here.
-		for (int i = 0; i < nodes.size(); ++i) {
+		for (int i = 0; i < (int)nodes.size(); ++i) {
 			if (nodes[i]->repeat == 0 || nodes[i]->repeat - mExecutionCounts[i] > 0) {
 				return false;
 			}
@@ -112,7 +112,7 @@ void PlayingSoundtrack::ProcessNextNode() {
 
 	// The previous node must have finished executing at this point, so increment its execution count before going on to the next node.
 	int prevNodeIndex = mCurrentNodeIndex;
-	if (prevNodeIndex >= 0 && prevNodeIndex < nodes.size()) {
+	if (prevNodeIndex >= 0 && prevNodeIndex < (int)nodes.size()) {
 		mExecutionCounts[prevNodeIndex]++;
 	}
 
@@ -120,7 +120,7 @@ void PlayingSoundtrack::ProcessNextNode() {
 	mCurrentNodeIndex++;
 
 	// If this is a non-looping soundtrack, and we've played all nodes, we can early out - we're done.
-	if (mNonLooping && mCurrentNodeIndex >= nodes.size()) {
+	if (mNonLooping && mCurrentNodeIndex >= (int)nodes.size()) {
 		mTimer = 0.0f;
 		return;
 	}
@@ -194,11 +194,11 @@ void SoundtrackPlayer::Stop(Soundtrack *soundtrack, bool force) {
 	}
 }
 
-void SoundtrackPlayer::Stop(const std::string &soundtrackName, bool force) {
+void SoundtrackPlayer::Stop(const Common::String &soundtrackName, bool force) {
 	// Find and remove.
 	for (auto it = mPlaying.begin(); it != mPlaying.end(); ++it) {
-		if (StringUtil::EqualsIgnoreCase(it->mSoundtrack->GetName(), soundtrackName) ||
-			StringUtil::EqualsIgnoreCase(it->mSoundtrack->GetNameNoExtension(), soundtrackName)) {
+		if (it->mSoundtrack->GetName().equalsIgnoreCase(soundtrackName) ||
+			it->mSoundtrack->GetNameNoExtension().equalsIgnoreCase(soundtrackName)) {
 			// Stop the soundtrack.
 			// How the audio stops depends on the "Stop Method" of the current soundtrack node.
 			it->Stop(force);
@@ -220,8 +220,8 @@ void SoundtrackPlayer::StopAll(bool force) {
 
 void SoundtrackPlayer::OnPersist(PersistState &ps) {
 	// Get all currently playing soundtracks.
-	std::vector<Soundtrack *> soundtracks;
-	if (ps.IsSaving()) {
+	Common::Array<Soundtrack *> soundtracks;
+	if (ps.isSaving()) {
 		for (PlayingSoundtrack &playing : mPlaying) {
 			// Only save looping soundtracks.
 			// Non-looping soundtracks are only used for one-off sounds, which shouldn't restart on load.
@@ -232,12 +232,12 @@ void SoundtrackPlayer::OnPersist(PersistState &ps) {
 	}
 
 	// Either save or load the entire list of soundtracks.
-	ps.Xfer(PERSIST_VAR(soundtracks));
+	ps.Xfer(soundtracks);
 
 	// If we're loading, start playing the loaded soundtracks.
 	// This DOES mean loaded games always play soundtracks from the beginning.
 	// As it turns out, this is also how the original game behaves.
-	if (ps.IsLoading()) {
+	if (ps.isLoading()) {
 		StopAll(true);
 		for (Soundtrack *st : soundtracks) {
 			Play(st);
@@ -246,7 +246,7 @@ void SoundtrackPlayer::OnPersist(PersistState &ps) {
 }
 
 void SoundtrackPlayer::OnUpdate(float deltaTime) {
-	if (gActionManager.IsSkippingCurrentAction()) {
+	if (gActionManager->IsSkippingCurrentAction()) {
 		return;
 	}
 

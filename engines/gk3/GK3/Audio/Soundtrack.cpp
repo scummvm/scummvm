@@ -73,7 +73,7 @@ int SoundNode::Execute(Soundtrack *soundtrack, SoundtrackNodeResults &outResults
 	}
 
 	// Definitely want to play the sound, if it exists.
-	Audio *audio = gAssetManager.LoadAsset<Audio>(soundName, soundtrack->GetScope());
+	Audio *audio = gAssetManager->LoadAsset<Audio>(soundName, soundtrack->GetScope());
 	if (audio == nullptr) {
 		return 0;
 	}
@@ -94,7 +94,7 @@ int SoundNode::Execute(Soundtrack *soundtrack, SoundtrackNodeResults &outResults
 	if (is3d) {
 		playParams.position = position;
 		if (!followModelName.empty()) {
-			GKObject *obj = gSceneManager.GetScene()->GetSceneObjectByModelName(followModelName);
+			GKObject *obj = gSceneManager->GetScene()->GetSceneObjectByModelName(followModelName);
 			if (obj != nullptr) {
 				outResults.followObj = obj;
 				playParams.position = obj->GetAudioPosition();
@@ -109,7 +109,7 @@ int SoundNode::Execute(Soundtrack *soundtrack, SoundtrackNodeResults &outResults
 	playParams.loopCount = loop ? -1 : 0;
 
 	// Get the sound playing!
-	outResults.soundHandle = gAudioManager.Play(playParams);
+	outResults.soundHandle = gAudioManager->Play(playParams);
 
 	// Let the caller know the desired stop method, in case the soundtrack needs to stop while this node is playing.
 	outResults.stopMethod = stopMethod;
@@ -141,40 +141,40 @@ Soundtrack::~Soundtrack() {
 void Soundtrack::Load(AssetData &data) {
 	IniReader parser(data.bytes.get(), data.length);
 	IniSection section;
-	std::vector<SoundNode *> prsSoundNodes;
+	Common::Array<SoundNode *> prsSoundNodes;
 	while (parser.ReadNextSection(section)) {
 		// If this isn't a PRS node, and we have just parsed one or more PRS nodes,
 		// we need to generate the PRS node and add it to our list.
-		if (!prsSoundNodes.empty() && !StringUtil::EqualsIgnoreCase(section.name, "PRS")) {
+		if (!prsSoundNodes.empty() && !section.name.equalsIgnoreCase("PRS")) {
 			PrsNode *prsNode = new PrsNode();
 			prsNode->soundNodes = prsSoundNodes;
 			mNodes.push_back(prsNode);
 			prsSoundNodes.clear();
 		}
 
-		if (StringUtil::EqualsIgnoreCase(section.name, "WAIT")) {
+		if (section.name.equalsIgnoreCase("WAIT")) {
 			// Parse wait node keys and add to nodes list.
 			WaitNode *node = new WaitNode();
 			for (auto &line : section.lines) {
 				IniKeyValue &entry = line.entries[0];
-				if (StringUtil::EqualsIgnoreCase(entry.key, "MinWaitMs")) {
+				if (entry.key.equalsIgnoreCase("MinWaitMs")) {
 					node->minWaitTimeMs = entry.GetValueAsInt();
-				} else if (StringUtil::EqualsIgnoreCase(entry.key, "MaxWaitMs")) {
+				} else if (entry.key.equalsIgnoreCase("MaxWaitMs")) {
 					node->maxWaitTimeMs = entry.GetValueAsInt();
-				} else if (StringUtil::EqualsIgnoreCase(entry.key, "Repeat")) {
+				} else if (entry.key.equalsIgnoreCase("Repeat")) {
 					node->repeat = entry.GetValueAsInt();
-				} else if (StringUtil::EqualsIgnoreCase(entry.key, "Random")) {
+				} else if (entry.key.equalsIgnoreCase("Random")) {
 					node->random = entry.GetValueAsInt();
 				} else {
 					LOG_WARNING("Unexpected WAIT key %s in Soundtrack %s.", entry.key.c_str(), mName.c_str());
 				}
 			}
 			mNodes.push_back(node);
-		} else if (StringUtil::EqualsIgnoreCase(section.name, "SOUND")) {
+		} else if (section.name.equalsIgnoreCase("SOUND")) {
 			// Parse sound node and add to node list.
 			SoundNode *node = ParseSoundNodeFromSection(section);
 			mNodes.push_back(node);
-		} else if (StringUtil::EqualsIgnoreCase(section.name, "PRS")) {
+		} else if (section.name.equalsIgnoreCase("PRS")) {
 			// Parse sound node.
 			SoundNode *soundNode = ParseSoundNodeFromSection(section);
 
@@ -184,15 +184,15 @@ void Soundtrack::Load(AssetData &data) {
 
 			// Add it to prs sound nodes.
 			prsSoundNodes.push_back(soundNode);
-		} else if (StringUtil::EqualsIgnoreCase(section.name, "SOUNDTRACK")) {
+		} else if (section.name.equalsIgnoreCase("SOUNDTRACK")) {
 			for (auto &line : section.lines) {
 				IniKeyValue &entry = line.entries[0];
-				if (StringUtil::EqualsIgnoreCase(entry.key, "SoundType")) {
-					if (StringUtil::EqualsIgnoreCase(entry.value, "Music")) {
+				if (entry.key.equalsIgnoreCase("SoundType")) {
+					if (entry.value.equalsIgnoreCase("Music")) {
 						mSoundType = AudioType::Music;
-					} else if (StringUtil::EqualsIgnoreCase(entry.value, "Ambient")) {
+					} else if (entry.value.equalsIgnoreCase("Ambient")) {
 						mSoundType = AudioType::Ambient;
-					} else if (StringUtil::EqualsIgnoreCase(entry.value, "SFX")) {
+					} else if (entry.value.equalsIgnoreCase("SFX")) {
 						mSoundType = AudioType::SFX;
 					}
 				} else {
@@ -203,25 +203,32 @@ void Soundtrack::Load(AssetData &data) {
 			LOG_WARNING("Unexpected section %s in Soundtrack %s.", section.name.c_str(), mName.c_str());
 		}
 	}
+
+	// If the file ends with PRS sections, they still need to be turned into a PRS node.
+	if (!prsSoundNodes.empty()) {
+		PrsNode *prsNode = new PrsNode();
+		prsNode->soundNodes = prsSoundNodes;
+		mNodes.push_back(prsNode);
+	}
 }
 
 SoundNode *Soundtrack::ParseSoundNodeFromSection(IniSection &section) {
 	SoundNode *node = new SoundNode();
 	for (auto &line : section.lines) {
 		IniKeyValue &entry = line.entries[0];
-		if (StringUtil::EqualsIgnoreCase(entry.key, "Name")) {
+		if (entry.key.equalsIgnoreCase("Name")) {
 			node->soundName = entry.value;
-		} else if (StringUtil::EqualsIgnoreCase(entry.key, "Volume")) {
+		} else if (entry.key.equalsIgnoreCase("Volume")) {
 			node->volume = entry.GetValueAsInt();
-		} else if (StringUtil::EqualsIgnoreCase(entry.key, "Repeat")) {
+		} else if (entry.key.equalsIgnoreCase("Repeat")) {
 			node->repeat = entry.GetValueAsInt();
-		} else if (StringUtil::EqualsIgnoreCase(entry.key, "Random")) {
+		} else if (entry.key.equalsIgnoreCase("Random")) {
 			node->random = entry.GetValueAsInt();
-		} else if (StringUtil::EqualsIgnoreCase(entry.key, "Loop")) {
+		} else if (entry.key.equalsIgnoreCase("Loop")) {
 			node->loop = entry.GetValueAsInt() != 0;
-		} else if (StringUtil::EqualsIgnoreCase(entry.key, "FadeInMs")) {
+		} else if (entry.key.equalsIgnoreCase("FadeInMs")) {
 			node->fadeInTimeMs = entry.GetValueAsInt();
-		} else if (StringUtil::EqualsIgnoreCase(entry.key, "StopMethod")) {
+		} else if (entry.key.equalsIgnoreCase("StopMethod")) {
 			// Three stop methods are supported.
 			// Default to first one if unknown value is passed.
 			int stopMethod = entry.GetValueAsInt();
@@ -239,21 +246,21 @@ SoundNode *Soundtrack::ParseSoundNodeFromSection(IniSection &section) {
 				node->stopMethod = StopMethod::Immediate;
 				break;
 			}
-		} else if (StringUtil::EqualsIgnoreCase(entry.key, "FadeOutMs")) {
+		} else if (entry.key.equalsIgnoreCase("FadeOutMs")) {
 			node->fadeOutTimeMs = entry.GetValueAsInt();
-		} else if (StringUtil::EqualsIgnoreCase(entry.key, "3D")) {
+		} else if (entry.key.equalsIgnoreCase("3D")) {
 			node->is3d = entry.GetValueAsInt() != 0;
-		} else if (StringUtil::EqualsIgnoreCase(entry.key, "MinDist")) {
+		} else if (entry.key.equalsIgnoreCase("MinDist")) {
 			node->minDist = entry.GetValueAsFloat();
-		} else if (StringUtil::EqualsIgnoreCase(entry.key, "MaxDist")) {
+		} else if (entry.key.equalsIgnoreCase("MaxDist")) {
 			node->maxDist = entry.GetValueAsFloat();
-		} else if (StringUtil::EqualsIgnoreCase(entry.key, "X")) {
-			node->position.x = entry.GetValueAsFloat();
-		} else if (StringUtil::EqualsIgnoreCase(entry.key, "Y")) {
-			node->position.y = entry.GetValueAsFloat();
-		} else if (StringUtil::EqualsIgnoreCase(entry.key, "Z")) {
-			node->position.z = entry.GetValueAsFloat();
-		} else if (StringUtil::EqualsIgnoreCase(entry.key, "Follow")) {
+		} else if (entry.key.equalsIgnoreCase("X")) {
+			node->position.x() = entry.GetValueAsFloat();
+		} else if (entry.key.equalsIgnoreCase("Y")) {
+			node->position.y() = entry.GetValueAsFloat();
+		} else if (entry.key.equalsIgnoreCase("Z")) {
+			node->position.z() = entry.GetValueAsFloat();
+		} else if (entry.key.equalsIgnoreCase("Follow")) {
 			node->followModelName = entry.value;
 		} else {
 			LOG_WARNING("Unexpected sound node key %s in Soundtrack %s.", entry.key.c_str(), mName.c_str());

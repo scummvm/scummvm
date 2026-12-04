@@ -32,10 +32,10 @@
 
 #include "gk3/Engine/ObjectModel/Actor.h"
 
-#include <functional>
-#include <stack>
-#include <string>
-#include <vector>
+#include "gk3/Engine/Util/Function.h"
+#include "common/stack.h"
+#include "common/str.h"
+#include "common/array.h"
 
 #include "gk3/GK3/Actions/ActionManager.h"
 #include "gk3/GK3/Actions/NVC.h"
@@ -50,19 +50,19 @@ class ActionBar : public Actor {
 public:
 	ActionBar();
 
-	void Show(const std::string &noun, VerbType verbType, std::vector<const Action *> actions,
-			  std::function<void(const Action *)> executeCallback, std::function<void()> cancelCallback,
+	void Show(const Common::String &noun, VerbType verbType, Common::Array<const Action *> actions,
+			  Function<void(const Action *)> executeCallback, Function<void()> cancelCallback,
 			  bool centerOnPointer = false);
 	void Hide(bool cancel);
 	bool IsShowing() const;
 
-	bool HasVerb(const std::string &verb) const;
-	int GetVerbIndex(const std::string &verb) const;
-	void AddVerbToFront(const std::string &verb, const std::function<void()> &callback);
-	void AddVerbToBack(const std::string &verb, const std::function<void()> &callback);
-	void AddVerbAtIndex(const std::string &verb, int index, const std::function<void()> &callback);
-	void SetVerbEnabled(const std::string &verb, bool enabled);
-	void RemoveVerb(const std::string &verb);
+	bool HasVerb(const Common::String &verb) const;
+	int GetVerbIndex(const Common::String &verb) const;
+	void AddVerbToFront(const Common::String &verb, const Function<void()> &callback);
+	void AddVerbToBack(const Common::String &verb, const Function<void()> &callback);
+	void AddVerbAtIndex(const Common::String &verb, int index, const Function<void()> &callback);
+	void SetVerbEnabled(const Common::String &verb, bool enabled);
+	void RemoveVerb(const Common::String &verb);
 
 	void SetAllowCancel(bool allowCancel) { mAllowCancel = allowCancel; }
 
@@ -89,23 +89,23 @@ private:
 	RectTransform *mButtonHolder = nullptr;
 
 	// Buttons that are created, but not shown. These can be reused when needed.
-	std::stack<UIButton *> mFreeButtons;
+	Common::Stack<UIButton *> mFreeButtons;
 
 	// The buttons currently showing on the action bar, in order left-to-right.
 	struct ActionButton {
-		std::string verb;
+		Common::String verb;
 		UIButton *button = nullptr;
 	};
-	std::vector<ActionButton> mButtons;
+	Common::Array<ActionButton> mButtons;
 
 	// Currently showing inventory button?
 	bool mHasInventoryItemButton = false;
 
 	// Callback that executes if the action bar is canceled.
 	// This IS NOT the same as hiding! Cancel only happens if cancel button is pressed, click outside action bar, or press backspace.
-	std::function<void()> mCancelCallback = nullptr;
+	Function<void()> mCancelCallback = nullptr;
 
-	UIButton *AddButton(int index, const VerbIcon &buttonIcon, const std::string &verb);
+	UIButton *AddButton(int index, const VerbIcon &buttonIcon, const Common::String &verb);
 	void RefreshButtonLayout();
 
 	void CenterOnPointer();
