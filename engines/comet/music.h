@@ -24,15 +24,9 @@
 #define COMET_MUSIC_H
 
 #include "common/mutex.h"
-#include "audio/audiostream.h"
-#include "audio/mixer.h"
 #include "audio/fmopl.h"
 
 #include "comet/comet.h"
-#include "audio/softsynth/opl/mame.h"
-
-// Samples rendered before the first music tick
-#define musicSync 1500
 
 namespace Comet {
 
@@ -75,7 +69,7 @@ extern uint16* globTable[13];
 extern unsigned char smallData2[];
 extern uint8 smallTable[];
 
-class MusicPlayer : public Audio::AudioStream {
+class MusicPlayer {
 public:
 	MusicPlayer(CometEngine *vm);
 	~MusicPlayer();
@@ -87,23 +81,22 @@ public:
 	void playMusic(int musicNumber);
 	void stopMusic();
 
-// AudioStream API
-	int readBuffer(int16 *buffer, const int numSamples);
-	bool isStereo() const { return false; }
-	bool endOfData() const { return !_playing; }
-	bool endOfStream() const { return false; }
-	int getRate() const { return _rate; }
-	
+	void setVolume(int volume);
+	void syncVolume();
+
 protected:
-	Audio::SoundHandle _handle;
-	OPL::MAME::FM_OPL *_opl;
+	OPL::OPL *_opl;
 	bool _playing;
 	bool _first;
 	bool _ended;
 	Common::Mutex _mutex;
 	CometEngine *_vm;
- 	uint32 _rate;
-	uint32 _tickCarry;
+	// Total level steps added to the audible operators for the user's volume
+	int _attenuation;
+	// The values the song wrote, before the volume
+	byte _levelRegs[0x16];
+	byte _connectionRegs[9];
+	byte _rhythmReg;
 
 	int _musicVolume;
 	int _currentMusic;
@@ -116,14 +109,15 @@ protected:
 	uint8 _generalVolume;
 	int _fadeParam[3];
 	int _musicTimer;
-	int _nextUpdateTimer;
 	unsigned char _regBDConf;
-	
+
 	ChannelTableElement _channelDataTable[11];
 	ChannelTable2Element _channelTable2[11], _channelTable3[11];
 
 	void initTables();
+	void onTimer();
 	void writeOPL(byte reg, byte val);
+	byte scaledLevel(int slot) const;
 	void createDefaultChannel(int index);
 	void resetChannelFrequency(int channelIdx);
 	void setupChannelFrequency(int channelIdx, int cl, int dx,int bp);

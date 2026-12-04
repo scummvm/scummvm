@@ -20,9 +20,12 @@
  *
  */
 
-#include "common/file.h"
-
+#include "common/config-manager.h"
 #include "common/endian.h"
+#include "common/file.h"
+#include "common/func.h"
+#include "common/textconsole.h"
+
 #include "comet/music.h"
 #include "comet/pacing.h"
 #include "comet/resourcemgr.h"
@@ -92,8 +95,13 @@ uint8 smallTable[] = { 0x10, 8, 4, 2, 1 };
 
 MusicPlayer::MusicPlayer(CometEngine *vm) : _vm(vm) {
 
-	_rate = _vm->_mixer->getOutputRate();
-	_opl = OPL::MAME::makeAdLibOPL(_rate);
+	_opl = OPL::Config::create();
+	if (!_opl || !_opl->init())
+		error("Failed to create OPL");
+	memset(_levelRegs, 0, sizeof(_levelRegs));
+	memset(_connectionRegs, 0, sizeof(_connectionRegs));
+	_rhythmReg = 0;
+	_attenuation = 0;
 	_ended = false;
 	_playing = false;
 
@@ -107,8 +115,6 @@ MusicPlayer::MusicPlayer(CometEngine *vm) : _vm(vm) {
 	_currentMusicPtr3 = NULL;
 	_generalVolume = 0;
 	_musicTimer = 0;
-	_nextUpdateTimer = musicSync;
-	_tickCarry = 0;
 	_regBDConf = 0xC0;
 	
 	initTables();
@@ -119,42 +125,58 @@ MusicPlayer::MusicPlayer(CometEngine *vm) : _vm(vm) {
 		createDefaultChannel(i);
   	}
 
-	_vm->_mixer->playStream(Audio::Mixer::kMusicSoundType, &_handle,
-			this, -1, 255, 0, DisposeAfterUse::NO, true);
+	musicStart();
+	syncVolume();
 
-  	musicStart();
-
+	// The song advances once per timer interrupt of the original
+	const int tickRate = (kTimerClockHz + kTimerDivisor / 2) / kTimerDivisor;
+	_opl->start(new Common::Functor0Mem<void, MusicPlayer>(this, &MusicPlayer::onTimer), tickRate);
 }
 
 MusicPlayer::~MusicPlayer() {
-	// Not under _mutex: the mixer holds its own lock while it calls readBuffer()
-	_vm->_mixer->stopHandle(_handle);
-	OPLDestroy(_opl);
+	// Not under _mutex: the callback takes it while the chip's own lock may be held
+	_opl->stop();
+	delete _opl;
 	free(_musicData);
 }
 
-int MusicPlayer::readBuffer(int16 *buffer, const int numSamples) {
+void MusicPlayer::onTimer() {
 	Common::StackLock slock(_mutex);
-	int samples;
-	int render;
 
-	samples = numSamples;
-	while (samples && _playing) {
-		if (_nextUpdateTimer > 0) {
-			render = (samples > _nextUpdateTimer) ?  (_nextUpdateTimer) : (samples);
-			samples -= render;
-			_nextUpdateTimer -= render;
-			OPL::MAME::YM3812UpdateOne(_opl, buffer, render);
-			buffer += render;
-		} else {
-			update();
-			_nextUpdateTimer = pacingMusicTickSamples(_rate, _tickCarry);
-		}
-	}
+	if (_playing)
+		update();
+}
 
-	memset(buffer, 0, samples * sizeof(int16));
+void MusicPlayer::setVolume(int volume) {
+	Common::StackLock slock(_mutex);
 
-	return numSamples;
+	// A total level step is 0.75 dB, so the volume has the same gain as a mixer volume
+	if (volume <= 0)
+		_attenuation = 63;
+	else if (volume >= 256)
+		_attenuation = 0;
+	else
+		_attenuation = MIN(63, (int)(20.0 * log10(256.0 / volume) / 0.75 + 0.5));
+
+	for (int slot = 0; slot < ARRAYSIZE(_levelRegs); slot++)
+		if (slot % 8 < 6)
+			_opl->writeReg(0x40 + slot, scaledLevel(slot));
+}
+
+void MusicPlayer::syncVolume() {
+	const bool mute = ConfMan.hasKey("mute") && ConfMan.getBool("mute");
+	setVolume(mute ? 0 : ConfMan.getInt("music_volume"));
+}
+
+byte MusicPlayer::scaledLevel(int slot) const {
+	const int channel = slot / 8 * 3 + slot % 8 % 3;
+	const bool carrier = slot % 8 >= 3;
+	// A modulator is only heard with additive synthesis, or as a drum of its own in rhythm mode
+	const bool audible = carrier || (_connectionRegs[channel] & 1) || ((_rhythmReg & 0x20) && channel >= 7);
+	const byte value = _levelRegs[slot];
+	if (!audible)
+		return value;
+	return (value & 0xC0) | MIN((value & 0x3F) + _attenuation, 63);
 }
 
 void MusicPlayer::initTables() {
@@ -206,7 +228,15 @@ void MusicPlayer::initTables() {
 }
 
 void MusicPlayer::writeOPL(byte reg, byte val) {
-	OPLWriteReg(_opl, reg, val);
+	if (reg >= 0x40 && reg < 0x40 + ARRAYSIZE(_levelRegs)) {
+		_levelRegs[reg - 0x40] = val;
+		val = scaledLevel(reg - 0x40);
+	} else if (reg >= 0xC0 && reg < 0xC0 + ARRAYSIZE(_connectionRegs)) {
+		_connectionRegs[reg - 0xC0] = val;
+	} else if (reg == 0xBD) {
+		_rhythmReg = val;
+	}
+	_opl->writeReg(reg, val);
 }
 
 void MusicPlayer::createDefaultChannel(int index) {

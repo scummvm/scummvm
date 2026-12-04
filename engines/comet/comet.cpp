@@ -196,6 +196,14 @@ CometEngine::~CometEngine() {
 	delete _sceneDecorationSprite;
 }
 
+void CometEngine::syncSoundSettings() {
+	Engine::syncSoundSettings();
+
+	// The OPL does not play on the music sound type, the player applies that volume itself
+	if (_music)
+		_music->syncVolume();
+}
+
 Common::Error CometEngine::run() {
 	initGraphics(320, 200);
 

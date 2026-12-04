@@ -155,6 +155,7 @@ public:
 	~CometEngine() override;
 
 	bool hasFeature(EngineFeature f) const override;
+	void syncSoundSettings() override;
 
 	uint32 getGameID() const;
 	uint32 getFeatures() const;
