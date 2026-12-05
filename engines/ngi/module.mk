@@ -111,6 +111,7 @@ MODULE_OBJS = \
 	fullpipe/mobile/noactionlogger.o \
 	fullpipe/mobile/notebook.o \
 	fullpipe/mobile/objhelper.o \
+	fullpipe/mobile/platformservices.o \
 	fullpipe/mobile/savesections.o \
 	fullpipe/mobile/sc01controller.o \
 	fullpipe/mobile/sc02controller.o \

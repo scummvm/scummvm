@@ -40,6 +40,7 @@
 #include "ngi/scene.h"
 #include "ngi/fullpipe/scenes.h"
 #include "ngi/sound.h"
+#include "ngi/fullpipe/mobile/platformservices.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
 #include "ngi/fullpipe/mobile/tutorialmanager.h"
 
@@ -874,7 +875,7 @@ void Notebook::onGuiEvent(const Common::String &id, const Common::String &event)
 			setCatalogMark(ST_MARK_CATALOG);
 		}
 	} else if (id == "BTN_MENU_BAY_1" || id == "BTN_MENU_BAY_2" || id == "BTN_MENU_BAY_3") {
-		warnOnce("CNotebookController::OnBuyButtonPressed: purchases of hints are not ported");
+		showNotImplemented("Purchases of hints (CNotebookController::OnBuyButtonPressed)");
 	} else if (id == "BTN_MARK_CATALOG") {
 		catalog->hidePage();
 		if (_page == kPageCatalog) {
