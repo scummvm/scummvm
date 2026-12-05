@@ -110,8 +110,9 @@ private:
 
 class ScriptArray {
 public:
-	ScriptArray() : _data(nullptr) {}
+	ScriptArray() {}
 	ScriptArray(uint8 *data, uint8 size) : _data(data) {
+		assert(data);
 		*data = size;
 	}
 	uint8 size() const { return _data[0]; }
@@ -128,7 +129,7 @@ public:
 		*((uint16*)&_data[2 + entry * 2]) = val;
 	}
 private:
-	uint8 *_data;
+	uint8 *_data = nullptr;
 };
 
 class MemAccessHandler;
@@ -146,18 +147,18 @@ public:
 	void saveState(Common::SeekableWriteStream *out, Script &script, SaveFlags flags);
 
 private:
-	CmdQueue *_que;
-	MemAccessHandler *_mem;
-	ActionSequenceHandler *_aseq;
-	UI *_ui;
-	Script *_script;
+	CmdQueue *_que = nullptr;
+	MemAccessHandler *_mem = nullptr;
+	ActionSequenceHandler *_aseq = nullptr;
+	UI *_ui = nullptr;
+	Script *_script = nullptr;
 
-	uint8 *_arrayData;
-	ScriptArray _arrays[6];
-	uint8 *_flagsTable;
-	int _pos1;
-	int _pos2;
-	uint16 _result;
+	uint8 *_arrayData = nullptr;
+	ScriptArray _arrays[6] = { ScriptArray(), ScriptArray(), ScriptArray(), ScriptArray(), ScriptArray(), ScriptArray() };
+	uint8 *_flagsTable = nullptr;
+	int _pos1 = 0;
+	int _pos2 = 0;
+	uint16 _result = 0;
 
 private:
 	void runOpcode();
@@ -259,12 +260,11 @@ private:
 #endif
 
 	struct ScriptEngineOpcode {
-		ScriptEngineOpcode() : len(0), flags(0), proc(nullptr) {}
 		ScriptEngineOpcode(uint8 v1, uint8 v2, ScriptEngineProc *p) : len(v1), flags(v2), proc(Common::SharedPtr<ScriptEngineProc>(p)) {}
 		~ScriptEngineOpcode() {}
-		uint8 len;
-		uint8 flags;
-		Common::SharedPtr<ScriptEngineProc> proc;
+		uint8 len = 0;
+		uint8 flags = 0;
+		Common::SharedPtr<ScriptEngineProc> proc = nullptr;
 	};
 	Common::Array<ScriptEngineOpcode> _opcodes;
 };

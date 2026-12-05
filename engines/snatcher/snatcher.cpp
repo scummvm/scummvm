@@ -271,7 +271,7 @@ bool SnatcherEngine::start() {
 		_gfx->setVar(3, 0);
 		_gfx->setVar(10, 0);
 		countTo5 += runspeed;
-		int numLoops = (countTo5 == 5) ? 2 : 1;
+		int numLoops = /* (countTo5 == 5) ? 2 :*/ 1;
 
 		for (int i = 0; i < numLoops; ++i) {
 			_ui->moveFlashLight();

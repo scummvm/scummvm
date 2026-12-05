@@ -32,7 +32,7 @@ namespace Util {
 uint32 decodeSCDData(const uint8 *src, uint8 *dst) {
 	const uint8 *dstStart = dst;
 
-	uint8 bits = 0;
+	int8 bits = 0;
 	uint8 code = 0;
 	uint8 op = 0;
 	uint8 len = 0;
