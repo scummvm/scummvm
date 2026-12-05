@@ -231,7 +231,9 @@ bool ConvoRecord::isResponseOnOffer(const ConvoResponse &response) {
 	return isOnOffer;
 }
 
-void ConvoRecord::runOnce() {
+// Done the first time the record runs, after its RunOnce function, which can
+// set the flags that decide the responses: Nancy19 scene 1136
+void ConvoRecord::begin() {
 	lua_State *L = getLua();
 	SceneContext &context = getContext();
 
@@ -307,6 +309,11 @@ void ConvoRecord::onEngineAction(const UI::NDUI::Action &action) {
 }
 
 void ConvoRecord::run(double sceneTime, double elapsedTime) {
+	if (!_hasBegun) {
+		_hasBegun = true;
+		begin();
+	}
+
 	if (isDone()) {
 		// There was a conversation in the scene already
 		return;

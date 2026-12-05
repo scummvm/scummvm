@@ -75,7 +75,6 @@ public:
 
 protected:
 	void readTable(int tableIndex) override;
-	void runOnce() override;
 	void run(double sceneTime, double elapsedTime) override;
 	void onZChanged() override;
 
@@ -90,6 +89,7 @@ private:
 		kPlayResponse
 	};
 
+	void begin();
 	bool isVideoDone() const;
 
 	void playSound(const Common::String &name, uint16 channel);
@@ -104,6 +104,7 @@ private:
 
 	XSheet _xsheet;
 
+	bool _hasBegun = false;
 	State _state = kStartLine;
 	uint _curSound = 0;
 	SoundDescription _sound;
