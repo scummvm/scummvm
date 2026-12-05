@@ -136,6 +136,8 @@ public:
 	void setXmlData(const XmlNode &node);
 	/** CAchievementsManager::CleanXml (14620E, slot 5) */
 	void cleanXml();
+	/** achievements.sav is the achievements of the ScummVM: the reached ones are reached, no banner */
+	void loadFromAchMan();
 
 	void onUpdate(uint32 elapsed);         // 145500
 	void onRender(float x, float y);       // 145524

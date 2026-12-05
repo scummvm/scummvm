@@ -27,6 +27,7 @@
 #include "ngi/gameloader.h"
 #include "ngi/interaction.h"
 #include "ngi/objects.h"
+#include "ngi/saveext.h"
 #include "ngi/scene.h"
 #include "ngi/statics.h"
 
@@ -83,15 +84,37 @@ bool GameLoader::readSavegame(const char *fname) {
 	Common::Array<byte> data(header.encSize);
 	saveFile->read(data.data(), header.encSize);
 
+	// the XML projects write no map table, but an extension block (see SaveExtension)
+	const bool xmlProject = g_ngi->usesXMLProject();
 	Common::Array<byte> map(800);
-	saveFile->read(map.data(), 800);
+	if (!xmlProject)
+		saveFile->read(map.data(), 800);
+
+	SaveExtension extension;
+	bool hasExtension = false;
+	{
+		// the footer is found by the pointer in the last four bytes
+		const uint32 extensionPos = saveFile->pos();
+		saveFile->seek(-4, SEEK_END);
+		const uint32 footerPos = saveFile->readUint32LE();
+		saveFile->seek(extensionPos, SEEK_SET);
+		if (footerPos > extensionPos)
+			hasExtension = extension.read(*saveFile, footerPos - extensionPos);
+		saveFile->seek(extensionPos, SEEK_SET);
+	}
+
+	// a save of another engine version is refused, the save names cannot clash
+	if (hasExtension && extension._gameVersion != (uint32)g_ngi->_gameVersion) {
+		warning("The save was made by the engine version %u, this one is %d", extension._gameVersion, g_ngi->_gameVersion);
+		return false;
+	}
 
 	ExtendedSavegameHeader header2;
 	if (MetaEngine::readSavegameHeader(saveFile.get(), &header2)) {
 		g_ngi->setTotalPlayTime(header2.playtime * 1000);
 	}
 
-	{
+	if (!xmlProject) {
 		Common::MemoryReadStream tempStream(map.data(), 800, DisposeAfterUse::NO);
 		MfcArchive temp(&tempStream);
 
@@ -125,9 +148,6 @@ bool GameLoader::readSavegame(const char *fname) {
 	if (var)
 		deleteLoadedVars(var);
 
-	// the 2015 build keeps the object states in CStateManager, the savegame has them in the GameVar
-	if (g_ngi->_stateManager)
-		g_ngi->_stateManager->syncFromGameVar(v);
 
 	getGameLoaderInventory()->loadPartial(archive);
 
@@ -150,6 +170,10 @@ bool GameLoader::readSavegame(const char *fname) {
 
 		_sc2array[i]._isLoaded = false;
 	}
+
+	// XML projects: the objects are in CStateManager (the GameVar is its mirror), the rest in sections
+	if (xmlProject)
+		return g_ngi->readSaveSections(hasExtension ? &extension : nullptr, v);
 
 	getGameLoaderInventory()->recalcItemPos();
 

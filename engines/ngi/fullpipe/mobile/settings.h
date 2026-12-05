@@ -27,7 +27,7 @@ namespace NGI {
 // CSettings (19EB48), CGame +112: flag bytes only, no settings file and no purchases
 class Settings {
 public:
-	Settings() : _sendNotif(true), _reviewState(false), _isFull(true), _isCompleted(false), _debugPurchase(false) {}
+	Settings() : _saving(true), _sendNotif(true), _reviewState(false), _isFull(true), _isCompleted(false), _debugPurchase(false) {}
 
 	// CSettings::GetReviewState (19DEA4)
 	bool getReviewState() const {
@@ -70,12 +70,22 @@ public:
 		_isFull = full;
 	}
 
+	// CBaseSettings +28: saving is on (CBaseSettings::SetSaving saves first when it goes off)
+	bool getSaving() const {
+		return _saving;
+	}
+
+	void setSavingFlag(bool saving) {
+		_saving = saving;
+	}
+
 	// CSettings::SetSendNotif (19DF16), PP_cancelAllNotifications is not ported
 	void setSendNotif(bool send) {
 		_sendNotif = send;
 	}
 
 private:
+	bool _saving; // +28
 	bool _sendNotif; // +36
 	bool _reviewState; // +37
 	bool _isFull; // +38

@@ -28,10 +28,11 @@
 
 #include "ngi/gameloader.h"
 #include "ngi/objects.h"
+#include "ngi/saveext.h"
 
 namespace NGI {
 
-bool GameLoader::writeSavegame(Scene *sc, const char *fname, const Common::String &description) {
+bool GameLoader::writeSavegame(Scene *sc, const char *fname, const Common::String &description, bool isAutosave) {
 	GameVar *v = _gameVar->getSubVarByName("OBJSTATES")->getSubVarByName("SAVEGAME");
 
 	if (!v) {
@@ -126,6 +127,15 @@ bool GameLoader::writeSavegame(Scene *sc, const char *fname, const Common::Strin
 
 	saveFile->write(stream.getData(), stream.size());
 
+	// the XML projects keep the state of their managers in the extension block, before the footer
+	if (g_ngi->usesXMLProject()) {
+		SaveExtension extension;
+
+		extension._gameVersion = g_ngi->_gameVersion;
+		g_ngi->writeSaveSections(extension);
+		extension.write(*saveFile);
+	}
+
 	uint headerPos = saveFile->pos();
 	ExtendedSavegameHeader header2;
 
@@ -151,7 +161,12 @@ bool GameLoader::writeSavegame(Scene *sc, const char *fname, const Common::Strin
 	saveFile->writeByte(desc.size());
 	saveFile->writeString(desc);
 
-	g_ngi->_currentScene->render();
+	// Added in save version 4
+	saveFile->writeByte(isAutosave);
+
+	// the XML projects show the frame presented last (the autosave runs inside the event loop)
+	if (!g_ngi->usesXMLProject())
+		g_ngi->_currentScene->render();
 
 	Graphics::saveThumbnail(*saveFile); // FIXME. Render proper screen
 

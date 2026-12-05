@@ -1,0 +1,207 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "common/serializer.h"
+
+#include "ngi/ngi.h"
+#include "ngi/gameloader.h"
+#include "ngi/saveext.h"
+#include "ngi/scene.h"
+#include "ngi/fullpipe/mobile/achievements.h"
+#include "ngi/fullpipe/mobile/arcadeinterface.h"
+#include "ngi/fullpipe/mobile/catalog.h"
+#include "ngi/fullpipe/mobile/chaptermanager.h"
+#include "ngi/fullpipe/mobile/controllerhelpers.h"
+#include "ngi/fullpipe/mobile/exitmanager.h"
+#include "ngi/fullpipe/mobile/help.h"
+#include "ngi/fullpipe/mobile/hintmanager.h"
+#include "ngi/fullpipe/mobile/map.h"
+#include "ngi/fullpipe/mobile/settings.h"
+#include "ngi/fullpipe/mobile/statemanager.h"
+#include "ngi/fullpipe/mobile/taskmanager.h"
+#include "ngi/fullpipe/mobile/tutorialmanager.h"
+
+namespace NGI {
+
+// The sections of the extension block, in the order of CSettings::Save (19F138)
+enum {
+	kSectionGame = MKTAG('G', 'A', 'M', 'E'),
+	kSectionSettings = MKTAG('S', 'E', 'T', 'T'),
+	kSectionChapter = MKTAG('C', 'H', 'A', 'P'),
+	kSectionTask = MKTAG('T', 'A', 'S', 'K'),
+	kSectionCatalog = MKTAG('C', 'A', 'T', 'A'),
+	kSectionHelp = MKTAG('H', 'E', 'L', 'P'),
+	kSectionHint = MKTAG('H', 'I', 'N', 'T'),
+	kSectionArcade = MKTAG('A', 'R', 'C', 'D')
+};
+
+// The managers whose state is a section: one function syncs a section for saving and loading
+static const uint32 kManagerSections[] = {
+	kSectionChapter, kSectionTask, kSectionCatalog, kSectionHelp, kSectionHint, kSectionArcade
+};
+
+void NGIEngine::syncSaveSection(uint32 tag, Common::Serializer &serializer) {
+	switch (tag) {
+	case kSectionChapter:
+		_chapterManager->syncGame(serializer);
+		break;
+	case kSectionTask:
+		_taskManager->syncGame(serializer);
+		break;
+	case kSectionCatalog:
+		_catalogManager->syncGame(serializer);
+		break;
+	case kSectionHelp:
+		_help->syncGame(serializer);
+		break;
+	case kSectionHint:
+		_hintManager->syncGame(serializer);
+		break;
+	case kSectionArcade:
+		arcadeInterface().syncProgress(serializer);
+		break;
+	default:
+		break;
+	}
+}
+
+// CGame::GetXmlData (FCEB0, the scene of the load list) and CSettings::GetXmlData (19E14C)
+void NGIEngine::writeSaveSections(SaveExtension &extension) {
+	// a scene that waits to be entered replaces the current one (the first scene after a restart)
+	int32 sceneId = _currentScene ? _currentScene->_sceneId : 0;
+
+	if (_gameLoader && _gameLoader->_preloadSceneId)
+		sceneId = _gameLoader->_preloadSceneId;
+
+	{
+		Common::MemoryWriteStreamDynamic stream(DisposeAfterUse::YES);
+		stream.writeSint32LE(sceneId);
+		extension.add(kSectionGame, stream);
+	}
+	{
+		Common::MemoryWriteStreamDynamic stream(DisposeAfterUse::YES);
+		stream.writeByte(settings().getIsCompleted());
+		extension.add(kSectionSettings, stream);
+	}
+
+	// the order of CSettings::Save; the achievements are the ones of the ScummVM (AchMan)
+	for (uint i = 0; i < ARRAYSIZE(kManagerSections); i++) {
+		Common::MemoryWriteStreamDynamic stream(DisposeAfterUse::YES);
+		Common::Serializer serializer(nullptr, &stream);
+
+		syncSaveSection(kManagerSections[i], serializer);
+		extension.add(kManagerSections[i], stream);
+	}
+}
+
+// CSettings::Load (19F210), CBaseSettings::Load (ED27A), CGame::SetXmlData (FC400); a save without
+// the extension block gives the defaults of every manager
+bool NGIEngine::readSaveSections(const SaveExtension *extension, GameVar *objectStates) {
+	warnOnce("CGame::CleanXml(0) (load list, CInventory, CInteractionController, scenes) is not ported");
+	warnOnce("CStateManager::CleanXml is not ported (SetStartStates)");
+	warnOnce("CTremble::CleanXml and CFlurryEventManager::CleanXml are not ported");
+	if (_map)
+		_map->cleanXml();
+	if (_exitManager)
+		_exitManager->cleanXml();
+	if (_taskManager)
+		_taskManager->cleanXml();
+	if (_tutorialManager)
+		_tutorialManager->cleanXml();
+	if (_achievementsManager)
+		_achievementsManager->cleanXml();
+	if (_chapterManager)
+		_chapterManager->cleanXml();
+	if (_catalogManager)
+		_catalogManager->cleanXml();
+	arcadeInterface().cleanProgress();
+
+	if (_sceneStack.size() > 1) {
+		Scene *scene = getSceneInStack(0);
+		if (scene) {
+			scene->removeCopies();
+			scene->stopAllQueues();
+		}
+		removeSceneInStack(0);
+	}
+
+	// CGame::LoadXml(0) enters the saved scene by its entrance 0
+	int32 sceneId = 0;
+	if (objectStates) {
+		GameVar *saved = objectStates->getSubVarByName("SAVEGAME");
+		if (saved)
+			sceneId = saved->getSubVarAsInt("Scene");
+	}
+
+	const SaveExtension::Section *game = extension ? extension->find(kSectionGame) : nullptr;
+	if (game && game->data.size() == 4)
+		sceneId = (int32)READ_LE_UINT32(game->data.data());
+	const SaveExtension::Section *settingsSection = extension ? extension->find(kSectionSettings) : nullptr;
+	if (settingsSection && settingsSection->data.size() == 1)
+		settings().setIsCompleted(settingsSection->data[0] != 0);
+
+	if (_stateManager && objectStates)
+		_stateManager->syncFromGameVar(objectStates);
+
+	// the achievements of the ScummVM stand in for achievements.sav
+	if (_achievementsManager)
+		_achievementsManager->loadFromAchMan();
+
+	for (uint i = 0; extension && i < ARRAYSIZE(kManagerSections); i++) {
+		const SaveExtension::Section *section = extension->find(kManagerSections[i]);
+		if (!section)
+			continue;
+
+		Common::MemoryReadStream stream(section->data.data(), section->data.size());
+		Common::Serializer serializer(&stream, nullptr);
+
+		syncSaveSection(kManagerSections[i], serializer);
+		if (stream.eos() || stream.pos() != stream.size())
+			warning("The save section %08x does not match the game data (%d of %d bytes read)",
+				kManagerSections[i], (int)stream.pos(), (int)stream.size());
+	}
+
+	if (sceneId)
+		_gameLoader->preloadScene(sceneId, 0);
+	else
+		warning("The savegame has no scene to enter");
+
+	return sceneId != 0;
+}
+
+// CBaseSettings::Save (ED264): the original writes the files of the managers, here the autosave
+void NGIEngine::saveSettings() {
+	if (settings().getSaving())
+		saveAutosaveIfEnabled();
+}
+
+void NGIEngine::autosaveOnQuit() {
+	if (usesXMLProject() && _gameLoader && _currentScene)
+		saveAutosaveIfEnabled();
+}
+
+bool NGIEngine::canSaveGameStateCurrently(Common::U32String *) {
+	if (usesXMLProject())
+		return _gameLoader && _currentScene && settings().getSaving();
+	return _isSaveAllowed;
+}
+
+} // End of namespace NGI

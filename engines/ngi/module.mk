@@ -29,6 +29,7 @@ MODULE_OBJS = \
 	physjoint.o \
 	preloadmanager.o \
 	region.o \
+	saveext.o \
 	scene.o \
 	scenecontroller.o \
 	sceneobjects.o \
@@ -110,6 +111,7 @@ MODULE_OBJS = \
 	fullpipe/mobile/noactionlogger.o \
 	fullpipe/mobile/notebook.o \
 	fullpipe/mobile/objhelper.o \
+	fullpipe/mobile/savesections.o \
 	fullpipe/mobile/sc01controller.o \
 	fullpipe/mobile/sc02controller.o \
 	fullpipe/mobile/sc03controller.o \

@@ -31,6 +31,7 @@
 #include "ngi/fullpipe/mobile/catalog.h"
 #include "ngi/fullpipe/mobile/controllerhelpers.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
+#include "ngi/fullpipe/mobile/settings.h"
 
 namespace NGI {
 
@@ -155,8 +156,11 @@ void warnOnce(const char *what) {
 	}
 }
 
-void setSaving(bool) {
-	warnOnce("CBaseSettings::SetSaving (the saves are not blocked while the arcade runs)");
+// CBaseSettings::SetSaving (ED21E): the save comes first when the saving goes off
+void setSaving(bool allowed) {
+	if (!allowed)
+		g_ngi->saveSettings();
+	g_ngi->settings().setSavingFlag(allowed);
 }
 
 // CCatalogManager::UnlockItem

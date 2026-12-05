@@ -41,6 +41,10 @@ namespace Audio {
 class SoundHandle;
 }
 
+namespace Common {
+class Serializer;
+}
+
 namespace NGI {
 
 enum {
@@ -106,6 +110,7 @@ class ExitManager;
 class Tremble;
 class Map;
 class Settings;
+class SaveExtension;
 class PhysMaterials;
 class PhysRegistrator;
 class ArcadeInterface;
@@ -541,8 +546,18 @@ public:
 	Common::Error saveGameState(int slot, const Common::String &description, bool isAutosave = false) override;
 	Common::String getSaveStateName(int slot) const override;
 
-	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override { return !usesXMLProject(); }
-	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override { return _isSaveAllowed; }
+	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override { return !usesXMLProject() || _gameVersion >= 201509; }
+	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override;
+
+	// the extension block of a savegame of an XML project (fullpipe/mobile/savesections.cpp)
+	void writeSaveSections(SaveExtension &extension);
+	void syncSaveSection(uint32 tag, Common::Serializer &serializer);
+	// CSettings::Load (19F210); false when the save has no scene to enter
+	bool readSaveSections(const SaveExtension *extension, GameVar *objectStates);
+	/** CBaseSettings::Save (ED264): the autosave of the ScummVM when the saving is on */
+	void saveSettings();
+	/** the engine asked to quit or to return to the launcher: the autosave of the period (not at 0) */
+	void autosaveOnQuit();
 	bool hasFeature(EngineFeature f) const override;
 
 };

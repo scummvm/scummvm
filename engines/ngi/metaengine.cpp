@@ -112,18 +112,25 @@ public:
 
 	Common::KeymapArray initKeymaps(const char *target) const override;
 
-    Common::String getSavegameFile(int saveGameIdx, const char *target) const override {
-	    if (saveGameIdx == kSavegameFilePattern) {
-	    	// Pattern requested
-	    	const char *pattern = "%s.s##";
-	    	return Common::String::format(pattern, "fullpipe");
-	    } else {
-	    	// Specific filename requested
-	    	const char *pattern = "%s.s%02d";
-	    	return Common::String::format(pattern, "fullpipe", saveGameIdx);
-	    }
-	}
+	Common::String getSavegameFile(int saveGameIdx, const char *target) const override;
 };
+
+// Only the Windows Full Pipe keeps the save names of the original game (fullpipe.sNN, the format of
+// the old engine); a target without a platform is a Windows one, as it was before the Android build
+static bool usesWindowsSaveNames(const char *target) {
+	if (!target || !ConfMan.hasKey("gameid", target) || ConfMan.get("gameid", target) != "fullpipe")
+		return false;
+	return !ConfMan.hasKey("platform", target) || Common::parsePlatform(ConfMan.get("platform", target)) != Common::kPlatformAndroid;
+}
+
+Common::String NGIMetaEngine::getSavegameFile(int saveGameIdx, const char *target) const {
+	if (usesWindowsSaveNames(target)) {
+		if (saveGameIdx == kSavegameFilePattern)
+			return "fullpipe.s##";
+		return Common::String::format("fullpipe.s%02d", saveGameIdx);
+	}
+	return AdvancedMetaEngine<NGI::NGIGameDescription>::getSavegameFile(saveGameIdx, target);
+}
 
 bool NGIMetaEngine::hasFeature(MetaEngineFeature f) const {
 	return checkExtendedSaves(f) || (f == kSupportsLoadingDuringStartup);

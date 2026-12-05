@@ -276,21 +276,21 @@ bool NGIEngine::shouldQuit() {
 Common::Error NGIEngine::loadGameState(int slot) {
 	deleteModalObject();
 
-	if (_gameLoader->readSavegame(g_ngi->getMetaEngine()->getSavegameFile(slot,"fullpipe").c_str()))
+	if (_gameLoader->readSavegame(getMetaEngine()->getSavegameFile(slot, _targetName.c_str()).c_str()))
 		return Common::kNoError;
 	else
-		return Common::kUnknownError;
+		return Common::kReadingFailed;
 }
 
 Common::Error NGIEngine::saveGameState(int slot, const Common::String &description, bool isAutosave) {
-	if (_gameLoader->writeSavegame(_currentScene, g_ngi->getMetaEngine()->getSavegameFile(slot,"fullpipe").c_str(), description))
+	if (_gameLoader->writeSavegame(_currentScene, getMetaEngine()->getSavegameFile(slot, _targetName.c_str()).c_str(), description, isAutosave))
 		return Common::kNoError;
 	else
-		return Common::kUnknownError;
+		return Common::kWritingFailed;
 }
 
 Common::String NGIEngine::getSaveStateName(int slot) const {
-	return Common::String::format("%s.s%02d", getGameId(), slot);
+	return getMetaEngine()->getSavegameFile(slot, _targetName.c_str());
 }
 
 Common::Error NGIEngine::initGame() {
@@ -525,6 +525,12 @@ Common::Error NGIEngine::run() {
 		_system->copyRectToScreen(_backgroundSurface.getPixels(), _backgroundSurface.pitch, 0, 0, _backgroundSurface.w, height);
 		_system->updateScreen();
 		debugC(1, kDebugDrawing, "Presented first Full Pipe frame for %s", start->_tag.c_str());
+		// the launcher (or -x) loads a save when the game stands: the main screen is shown first
+		if (ConfMan.hasKey("save_slot") && canLoadGameStateCurrently()) {
+			const Common::Error loaded = loadGameState(ConfMan.getInt("save_slot"));
+			if (loaded.getCode() != Common::kNoError)
+				warning("Could not load the save slot %d: %s", ConfMan.getInt("save_slot"), loaded.getDesc().c_str());
+		}
 	}
 
 #ifdef USE_IMGUI
@@ -629,6 +635,9 @@ bool NGIEngine::updateEvents() {
 	bool redraw = false;
 
 	while (eventMan->pollEvent(event)) {
+		// the quit and the return to the launcher save the game when the autosave is on (period not 0)
+		if (event.type == Common::EVENT_QUIT || event.type == Common::EVENT_RETURN_TO_LAUNCHER)
+			autosaveOnQuit();
 		// the game works in the coordinates of its 800x600 area, not of the widescreen
 		event.mouse.x -= _wideOfs;
 		if (_gameVersion >= 201509) {

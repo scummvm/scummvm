@@ -350,6 +350,18 @@ void AchievementsManager::cleanXml() {
 		achievement->cleanXml();
 }
 
+// stands in for achievements.sav: the achievements that ScummVM keeps
+void AchievementsManager::loadFromAchMan() {
+	if (!AchMan.isReady())
+		return;
+	for (Achievement *achievement : _achievements) {
+		if (AchMan.isAchieved(achievement->_id)) {
+			achievement->_state = Achievement::kReached;
+			achievement->_curActivatingCounter = 100;
+		}
+	}
+}
+
 // CAchievementsManager::OnUpdate (145500)
 void AchievementsManager::onUpdate(uint32 elapsed) {
 	for (Achievement *achievement : _achievements)

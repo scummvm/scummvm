@@ -31,7 +31,7 @@
 
 namespace NGI {
 
-#define NGI_SAVEGAME_VERSION 2
+#define NGI_SAVEGAME_VERSION 4
 
 class SceneTag;
 class MctlCompound;
@@ -106,7 +106,7 @@ class GameLoader : public CObject {
 	PicAniInfoList savePicAniInfos(Scene *sc, int flag1, int flag2);
 
 	bool readSavegame(const char *fname);
-	bool writeSavegame(Scene *sc, const char *fname, const Common::String &description);
+	bool writeSavegame(Scene *sc, const char *fname, const Common::String &description, bool isAutosave = false);
 
 	void addVar(GameVar *var, GameVar *subvar);
 

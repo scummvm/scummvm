@@ -2033,7 +2033,6 @@ Common::Error GameLoader::loadXML(const Common::Path &projectPath, const SceneTa
 		g_ngi->_help.reset(new Help);
 		g_ngi->_help->init("data/help.xml");
 		g_ngi->_noActionLogger.reset(new NoActionLogger);
-		warning("STUB: the task and catalog state are not saved yet (their syncGame is not hooked into the savegames)");
 	}
 	width = parser.width();
 	height = parser.height();
