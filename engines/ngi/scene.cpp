@@ -114,6 +114,8 @@ void NGIEngine::pushScene(int sceneId) {
 		return;
 	}
 	debugC(1, kDebugInfo, "INFO t %u scene %d is pushed", g_system->getMillis(), sceneId);
+	if (usesXMLProject())
+		scene->addRoamingPictures();
 	if (_sceneStack.empty() && _currentScene)
 		_sceneStack.push_back(_currentScene);
 	if (_preloadManager) {
@@ -1321,6 +1323,35 @@ uint Scene::unloadRoamings(bool all) {
 		}
 	}
 	return size;
+}
+
+// CScene::AddRoamingObjects (12300C), ADDPIC: this scene's picture, else the source's, else a copy
+PictureObject *Scene::addRoamingPicture(const PicAniInfo &ref) {
+	Scene *source = g_ngi->findScene(ref.sceneId);
+	if (!source)
+		return nullptr;
+	PictureObject *picture = findPictureObjectById(ref.objectId, ref.copyId);
+	if (!picture) {
+		picture = source->findPictureObjectById(ref.objectId, ref.copyId);
+		if (!picture) {
+			PictureObject *original = source->findPictureObjectById(ref.objectId, 0);
+			if (!original)
+				return nullptr;
+			picture = new PictureObject(original);
+			source->addPicture(picture);
+		}
+		_roamingPictures.push_back(picture);
+	}
+	return picture;
+}
+
+// A pushed dialog gets its ADDPIC pictures here (CGame::PushScene has no SetupRoamingObjects)
+void Scene::addRoamingPictures() {
+	for (const PicAniInfo &ref : _roamingObjects) {
+		if ((ref.type & 2) && !addRoamingPicture(ref))
+			warning("Scene::addRoamingPictures: a picture of the scene %d is not found", _sceneId);
+	}
+	repopulateRenderables();
 }
 
 // CScene::AddRoamingObject (123DF0): the roaming pictures load with the scene here, so only the

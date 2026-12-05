@@ -600,19 +600,9 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 			if (!source)
 				return false;
 			if (ref.type & 2) {
-				// ADDPIC: the picture of this scene, else the source scene's, else a copy it owns
-				PictureObject *picture = scene->findPictureObjectById(ref.objectId, ref.copyId);
-				if (!picture) {
-					picture = source->findPictureObjectById(ref.objectId, ref.copyId);
-					if (!picture) {
-						PictureObject *original = source->findPictureObjectById(ref.objectId, 0);
-						if (!original)
-							return false;
-						picture = new PictureObject(original);
-						source->addPicture(picture);
-					}
-					scene->_roamingPictures.push_back(picture);
-				}
+				PictureObject *picture = scene->addRoamingPicture(ref);
+				if (!picture)
+					return false;
 				picture->setPos(ref.ox == -1 ? picture->_x : ref.ox, ref.oy == -1 ? picture->_y : ref.oy);
 				if (ref.priority != -1)
 					picture->_z = ref.priority;

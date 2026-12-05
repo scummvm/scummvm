@@ -61,6 +61,7 @@
 #include "ngi/fullpipe/mobile/sc03controller.h"
 #include "ngi/fullpipe/mobile/sc04controller.h"
 #include "ngi/fullpipe/mobile/chaptercontroller.h"
+#include "ngi/fullpipe/mobile/confirmationdlg.h"
 #include "ngi/fullpipe/mobile/help.h"
 #include "ngi/fullpipe/mobile/notebook.h"
 #include "ngi/fullpipe/mobile/introcontroller.h"
@@ -212,6 +213,9 @@ void createSceneController(int sceneId) {
 		break;
 	case SC_MAINMENU:
 		new MainMenuController(sceneId);
+		break;
+	case SC_CONFIRMATION:
+		new ConfirmationDlg(sceneId);
 		break;
 	case SC_MAP:
 		new MapWindowController(sceneId);

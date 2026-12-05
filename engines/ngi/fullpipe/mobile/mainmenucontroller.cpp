@@ -30,6 +30,7 @@
 #include "ngi/fullpipe/mobile/arcadeinterface.h"
 #include "ngi/fullpipe/mobile/catalog.h"
 #include "ngi/fullpipe/mobile/chaptermanager.h"
+#include "ngi/fullpipe/mobile/confirmationdlg.h"
 #include "ngi/fullpipe/mobile/achievements.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/mobile/controllerhelpers.h"
@@ -91,9 +92,15 @@ GameObject *findVisibleObjectAt(Scene *scene, float x, float y) {
 	return found;
 }
 
-// SC_CONFIRMATION (CConfirmationDlg, +40: 1 exits, 2 restarts), options and upsell scenes
+// CGame::PushScene of a dialog; the caller sets the mode first (+40 of CConfirmationDlg)
 void pushDialog(int sceneId, int mode) {
-	warnOnce(Common::String::format("CGame::PushScene(%d) (mode %d): the controller of the scene (CConfirmationDlg, CScOptionsController, CUpsellController) is not ported, the scene is not pushed", sceneId, mode).c_str());
+	if (sceneId == SC_CONFIRMATION) {
+		Scene *dialog = g_ngi->findScene(sceneId);
+		static_cast<ConfirmationDlg *>(dialog->_controller.get())->setMode(mode);
+		g_ngi->pushScene(sceneId);
+		return;
+	}
+	warnOnce(Common::String::format("CGame::PushScene(%d) (mode %d): the controller of the scene (CScOptionsController) is not ported, the scene is not pushed", sceneId, mode).c_str());
 }
 
 } // End of anonymous namespace

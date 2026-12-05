@@ -59,6 +59,9 @@ Command *createMouseCommand(Scene *scene, float x, float y, int objectId);
 /** the object id in the game project (Android obj.h differs from constants.h, e.g. ST_LBN_*) */
 int projectId(const char *name);
 
+/** CRender::DrawQuad: a black quad over the whole screen, the wide margins too */
+void dimScreen(float opacity);
+
 // placeholders of subsystems that are not ported
 void warnOnce(const char *what);
 void setSaving(bool allowed); // CBaseSettings::SetSaving

@@ -163,6 +163,12 @@ void warnOnce(const char *what) {
 	}
 }
 
+void dimScreen(float opacity) {
+	// drawAlphaRectangle takes the brightness that is left: the opposite of the opacity
+	const Graphics::ManagedSurface &screen = g_ngi->_backgroundSurface;
+	g_ngi->drawAlphaRectangle(0, 0, screen.w, screen.h, (int)(255.0f * (1.0f - opacity) + 0.5f));
+}
+
 // CBaseSettings::SetSaving (ED21E): the save comes first when the saving goes off
 void setSaving(bool allowed) {
 	if (!allowed)
