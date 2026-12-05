@@ -515,6 +515,7 @@ bool FPController::touchScroll() {
 		}
 		_targetX = 0;
 		_targetY = 0;
+		g_ngi->_inputController->recalcCursorPos();
 		return true;
 	}
 
@@ -599,6 +600,8 @@ void FPController::testScroll() {
 
 	_scene->_x += static_cast<int>(dx);
 	_scene->_y += static_cast<int>(dy);
+	if (dx != 0.0f || dy != 0.0f)
+		g_ngi->_inputController->recalcCursorPos();
 }
 
 // CFPController::OnUpdate, the camera part: every 10 ms UpdateScroll, TestScroll unless touching
