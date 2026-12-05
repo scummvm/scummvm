@@ -274,6 +274,13 @@ void AniObject::setTopLeft(Common::Point topLeft) {
 		GameObject::setTopLeft(topLeft);
 }
 
+void AniObject::setTopLeftF(float x, float y) {
+	if (g_ngi->_gameVersion >= 201509)
+		storeTopLeft(x, y);
+	else
+		GameObject::setTopLeftF(x, y);
+}
+
 void AniObject::setPos(int x, int y) {
 	if (g_ngi->_gameVersion >= 201509) {
 		const Common::Point anchor = pivotAnchor();

@@ -24,6 +24,8 @@
 
 #include "common/ptr.h"
 
+#include "ngi/vector2.h"
+
 namespace Graphics {
 	struct Surface;
 	class ManagedSurface;
@@ -236,6 +238,11 @@ class GameObject : public CObject {
 	/** CVisibleObject::GetCenter / SetCenter: the center of the texture window */
 	Common::Point getCenter() const;
 	void setCenter(Common::Point center);
+	/** CVisibleObject::GetCenter (126D3C), SetCenter (126DBC) in floats (>= 201509) */
+	Vector2 getCenterF() const;
+	void setCenterF(float x, float y);
+	/** writes +40, +44 as they are */
+	virtual void setTopLeftF(float x, float y);
 	/** CVisibleObject::IsOnScreenEntirely (127682) / IsOnScreen (12755E) */
 	bool isOnScreenEntirely(const Scene *scene) const;
 	bool isOnScreen(const Scene *scene) const;

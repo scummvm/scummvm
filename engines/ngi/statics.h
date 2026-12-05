@@ -256,6 +256,7 @@ public:
 	void setOldAniPos(int x, int y, int z);
 	void setPosition(Common::Point pos) override;
 	Statics *getStatic(int id);
+	void setTopLeftF(float x, float y) override;
 	Statics *getStaticsByName(const Common::String &name);
 	Movement *getMovement(int id);
 	int getMovementIdById(int itemId) const;

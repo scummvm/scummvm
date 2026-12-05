@@ -499,6 +499,40 @@ void GameObject::setCenter(Common::Point center) {
 	setPos(center.x - offset.x + anchor.x, center.y - offset.y + anchor.y);
 }
 
+// CVisibleObject::GetCenter (126D3C)
+Vector2 GameObject::getCenterF() const {
+	Vector2 center;
+	Common::Point topLeft;
+	Common::Point anchor;
+	Dims size;
+	if (g_ngi->_gameVersion < 201509 || !textureQuad(this, topLeft, size, anchor)) {
+		const Common::Point point = getCenter();
+		center.x = point.x;
+		center.y = point.y;
+		return center;
+	}
+	center.x = _x + size.x * _scaleX * (_windowLeft + (_windowRight - _windowLeft) * 0.5f);
+	center.y = _y + size.y * _scaleY * (_windowTop + (_windowBottom - _windowTop) * 0.5f);
+	return center;
+}
+
+// CVisibleObject::SetCenter (126DBC)
+void GameObject::setCenterF(float x, float y) {
+	Common::Point topLeft;
+	Common::Point anchor;
+	Dims size;
+	if (g_ngi->_gameVersion < 201509 || !textureQuad(this, topLeft, size, anchor)) {
+		setCenter(Common::Point(static_cast<int>(x), static_cast<int>(y)));
+		return;
+	}
+	setTopLeftF(x - size.x * _scaleX * (_windowLeft + (_windowRight - _windowLeft) * 0.5f), y - size.y * _scaleY * (_windowTop + (_windowBottom - _windowTop) * 0.5f));
+}
+
+void GameObject::setTopLeftF(float x, float y) {
+	_x = x;
+	_y = y;
+}
+
 RenderParams GameObject::getRenderParams(bool mirror) const {
 	RenderParams params;
 	params.mirror = mirror;
