@@ -138,7 +138,7 @@ public:
 	void calcFinPoint(float &x, float &y);
 	void initBorders();
 	/** CFPController::MctlStartMove */
-	MessageQueue *mctlStartMove(int x, int y, bool fuzzy, int staticsId, bool mirror);
+	MessageQueue *mctlStartMove(float x, float y, bool fuzzy, int staticsId, bool mirror);
 	/** CFPController::InterruptManQueue (148DFE) */
 	void interruptManQueue();
 	void forgetQueue(MessageQueue *queue) override;

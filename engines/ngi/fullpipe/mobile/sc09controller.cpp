@@ -545,7 +545,7 @@ void Sc09Controller::doStartShoot() {
 	const float targetY = _spitter->getCenterF().y + 145.0f;
 	_shootIdle = 0;
 	if (fabsf(targetX - hero()->getCenterF().x) > 3.0f || fabsf(targetY - hero()->getCenterF().y) > 3.0f) {
-		MessageQueue *queue = mctlStartMove((int)targetX, (int)targetY, true, ST_MAN_UP, false);
+		MessageQueue *queue = mctlStartMove(targetX, targetY, true, ST_MAN_UP, false);
 		if (queue)
 			queue->addCommandToEnd(messageCommand("MSG_SC9_PLVCLICK"));
 	} else {

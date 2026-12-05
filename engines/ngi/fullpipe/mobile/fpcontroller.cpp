@@ -704,13 +704,13 @@ bool FPController::checkTry() const {
 }
 
 // CFPController::MctlStartMove
-MessageQueue *FPController::mctlStartMove(int x, int y, bool fuzzy, int staticsId, bool mirror) {
+MessageQueue *FPController::mctlStartMove(float x, float y, bool fuzzy, int staticsId, bool mirror) {
 	checkQueues();
 	MotionController *controller = _scene->_motionController.get();
 	if (controller && (fuzzy || controller->_isEnabled) && canInterruptManQueue()) {
 		if (g_ngi->_gameVersion >= 201509) {
 			// MakeQueue (slot 72), the hero's queue stops, the walk runs with the hero as owner (state 0)
-			MessageQueue *queue = controller->makeQueue(hero(), x, y, fuzzy, staticsId, mirror);
+			MessageQueue *queue = controller->makeQueue(hero(), (int)x, (int)y, fuzzy, staticsId, mirror);
 			if (queue) {
 				if (queue->getCount()) {
 					interruptManQueue();
@@ -726,7 +726,7 @@ MessageQueue *FPController::mctlStartMove(int x, int y, bool fuzzy, int staticsI
 			_failedTargetY = y;
 			return nullptr;
 		}
-		MessageQueue *queue = controller->startMove(hero(), x, y, fuzzy, staticsId, mirror);
+		MessageQueue *queue = controller->startMove(hero(), (int)x, (int)y, fuzzy, staticsId, mirror);
 		if (queue) {
 			_lastTargetX = x;
 			_lastTargetY = y;
@@ -743,7 +743,7 @@ bool FPController::trySwipeMan(float x, float y, bool nearest) {
 	if ((x != _lastTargetX || y != _lastTargetY) && checkTry()) {
 		const Vector2 center = hero()->getCenterF();
 		if (_scene->_motionController->checkPoint(center.x, center.y)) {
-			if (mctlStartMove((int)x, (int)y, false, 0, false))
+			if (mctlStartMove(x, y, false, 0, false))
 				return true;
 			if (nearest) {
 				const Common::Point point = _scene->_motionController->getNearestWalkPoint((int)x, (int)y);
@@ -816,7 +816,7 @@ bool FPController::moveBorders(float x, float y) {
 	if (x <= _heroCenterX) {
 		if (_leftBorderX < x || _leftBorderX < _heroCenterX) {
 			if (y > 60.0f && active)
-				return mctlStartMove((int)_leftBorderX, (int)_leftBorderY, false, 0, false) != nullptr;
+				return mctlStartMove(_leftBorderX, _leftBorderY, false, 0, false) != nullptr;
 		}
 		return false;
 	}
@@ -824,7 +824,7 @@ bool FPController::moveBorders(float x, float y) {
 		return false;
 	if (!active)
 		return false;
-	return mctlStartMove((int)_rightBorderX, (int)_rightBorderY, false, 0, false) != nullptr;
+	return mctlStartMove(_rightBorderX, _rightBorderY, false, 0, false) != nullptr;
 }
 
 // CFPController::TryStartInteractMan (SwipeState)

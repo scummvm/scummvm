@@ -221,7 +221,7 @@ void Sc28Controller::onClickLift(uint lift) {
 				!_scene->isQueueStarted(QU_SC28_WMN_END) && !_scene->isQueueStarted(QU_SC28_LIFT1_END) &&
 				!_scene->isQueueStarted(QU_SC28_LIFT0_FINISH) && !_scene->isQueueStarted(QU_SC28_LIFT0_START)) {
 			if (!_walkQueue || (_lastTargetX - x) > 10.0f || (_lastTargetY - y) > 10.0f) {
-				MessageQueue *queue = mctlStartMove((int)x, (int)y, true, staticsId, false);
+				MessageQueue *queue = mctlStartMove(x, y, true, staticsId, false);
 				if (queue)
 					queue->addCommandToEnd(messageCommand("MSG_SC28_CLICKLIFT", 0, 2, Common::String::format("%d", lift).c_str()));
 			}

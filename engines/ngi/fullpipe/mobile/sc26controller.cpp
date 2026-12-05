@@ -214,7 +214,7 @@ bool Sc26Controller::onClickVent(AniObject *vent) {
 	const float y = ventCenter.y + 61.0f;
 	const Vector2 heroCenter = hero()->getCenterF();
 	if (fabsf(x - heroCenter.x) > 3.0f || fabsf(y - heroCenter.y) > 3.0f || hero()->_movement) {
-		MessageQueue *queue = mctlStartMove((int)x, (int)y, true, ST_MAN_UP, false);
+		MessageQueue *queue = mctlStartMove(x, y, true, ST_MAN_UP, false);
 		if (queue) {
 			queue->addCommandToEnd(messageCommand("MSG_SC26_CLICKVENT", 0, 2,
 					Common::String::format("%d", (vent->_copyId << 16) | (uint16)vent->_id).c_str()));
