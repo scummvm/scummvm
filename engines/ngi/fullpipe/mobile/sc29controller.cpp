@@ -98,7 +98,7 @@ bool Sc29Controller::doJump() {
 	} else {
 		result = false;
 	}
-	const Common::Point center = man->getCenter();
+	const Vector2 center = man->getCenterF();
 	_manX = center.x;
 	_manY = center.y;
 	return result;
@@ -119,7 +119,7 @@ bool Sc29Controller::doBend() {
 	} else {
 		result = false;
 	}
-	const Common::Point center = man->getCenter();
+	const Vector2 center = man->getCenterF();
 	_manX = center.x;
 	_manY = center.y;
 	return result;
@@ -128,7 +128,7 @@ bool Sc29Controller::doBend() {
 // CSc29Controller::UpdateManRideback (18CB3C): the hero runs back to the left
 void Sc29Controller::updateManRideback(uint32 elapsed) {
 	_manX = _manX - (float)elapsed * _manSpeed;
-	hero()->setCenter(Common::Point((int)_manX, (int)_manY));
+	hero()->setCenterF(_manX, _manY);
 }
 
 // CSc29Controller::TryShoot (18CB74)
@@ -170,7 +170,7 @@ void Sc29Controller::hitAssRed() {
 bool Sc29Controller::hitsManRed(AniObject *ani, int maxX) {
 	if (!_arcadeIsOn || _manIsHit)
 		return false;
-	const float x = (float)ani->getCenter().x;
+	const float x = ani->getCenterF().x;
 	if ((x >= _manX + 42.0f || x <= _manX + 8.0f) && (x < _manX + 8.0f || (float)maxX > (_manX + 25.0f) + _manSpeed))
 		return false;
 	AniObject *man = hero();
@@ -185,7 +185,7 @@ bool Sc29Controller::hitsManRed(AniObject *ani, int maxX) {
 bool Sc29Controller::hitsManGreen(AniObject *ani, int maxX) {
 	if (!_arcadeIsOn || _manIsHit)
 		return false;
-	const float x = (float)ani->getCenter().x;
+	const float x = ani->getCenterF().x;
 	if ((x >= _manX + 40.0f || x <= _manX + 10.0f) && (x < _manX + 40.0f || (float)maxX > (_manX + 25.0f) + _manSpeed))
 		return false;
 	AniObject *man = hero();
@@ -292,15 +292,15 @@ void Sc29Controller::updateManRideRight() {
 		if (_manX <= 1436.0f) {
 			_shootDelay = (int)(_shootDelayMin + ((_shootDelayMax - _shootDelayMin) * (1310.0f - _manX)) / 959.0f);
 			if (!_manIsHit && !man->getMessageQueue()) {
-				const Common::Point center = man->getCenter();
-				man->setCenter(Common::Point(center.x, 427));
+				const Vector2 center = man->getCenterF();
+				man->setCenterF(center.x, 427.0f);
 				man->startMovement(MV_MAN29_RUN, 0, -1);
 			}
 		} else {
 			doJumpfromR();
 		}
 	}
-	const Common::Point center = man->getCenter();
+	const Vector2 center = man->getCenterF();
 	_manX = center.x;
 	_manY = center.y;
 }
@@ -345,7 +345,7 @@ void Sc29Controller::countLoopBeardeds(uint32 elapsed) {
 		}
 
 		AniObject *ani = _bearders[i]._ani;
-		const Common::Point center = ani->getCenter();
+		const Vector2 center = ani->getCenterF();
 		float x = center.x;
 		const float y = center.y;
 		if (!ani->_movement && ani->_statics->_staticsId == ST_BRDCMN_RIGHT) {
@@ -375,7 +375,7 @@ void Sc29Controller::countLoopBeardeds(uint32 elapsed) {
 				_bearders[i]._counter = 0;
 			}
 		}
-		_bearders[i]._ani->setCenter(Common::Point((int)x, (int)y));
+		_bearders[i]._ani->setCenterF(x, y);
 	}
 }
 
@@ -431,23 +431,23 @@ void Sc29Controller::tryEscapeShooters() {
 void Sc29Controller::updateManPosition(uint32 elapsed) {
 	if (_arcadeIsOn) {
 		_manX = _manX + (float)elapsed * _manSpeed;
-		hero()->setCenter(Common::Point((int)_manX, (int)_manY));
+		hero()->setCenterF(_manX, _manY);
 		if (_manX > 1310.0f)
 			tryEscapeShooters();
 		calcScore();
 	} else if (_manIsRiding) {
 		_manX = _manX - (float)elapsed * 0.092f;
-		hero()->setCenter(Common::Point((int)_manX, (int)_manY));
+		hero()->setCenterF(_manX, _manY);
 	}
 }
 
 // CSc29Controller::OnClickPorter (18DC78): MSG_SC29_PORTER_CLICK comes back here
 void Sc29Controller::onClickPorter() {
 	const float heroX = _manX;
-	const Common::Point porterCenter = _porter->getCenter();
+	const Vector2 porterCenter = _porter->getCenterF();
 	AniObject *man = hero();
 	if (heroX <= (float)porterCenter.x) {
-		Common::Point center = man->getCenter();
+		Vector2 center = man->getCenterF();
 		_manX = center.x;
 		_manY = center.y;
 		if (fabsf(351.0f - _manX) <= 3.0f && fabsf(443.0f - _manY) <= 3.0f) {
@@ -462,7 +462,7 @@ void Sc29Controller::onClickPorter() {
 				queue->addCommandToEnd(messageCommand("MSG_SC29_PORTER_CLICK"));
 		}
 	} else {
-		Common::Point center = man->getCenter();
+		Vector2 center = man->getCenterF();
 		_manX = center.x;
 		_manY = center.y;
 		if (fabsf(1582.0f - _manX) <= 3.0f && fabsf(445.0f - _manY) <= 3.0f) {
@@ -485,7 +485,7 @@ void Sc29Controller::doHitMan() {
 	debugC(1, kDebugInfo, "INFO t %u SC29 the hero is hit at %d", g_system->getMillis(), (int)_manX);
 	_manIsHit = true;
 	man->moveToStaticChain(ST_MAN29_RUNR);
-	man->setCenter(Common::Point((int)_manX, (int)_manY));
+	man->setCenterF(_manX, _manY);
 
 	MakeQueueStruct make;
 	make.ani = man;
@@ -591,7 +591,7 @@ void Sc29Controller::skipArcade() {
 void Sc29Controller::updateShellFlight(uint32 elapsed) {
 	for (int i = 0; i < (int)_flyingGreenBalls.size(); i++) {
 		AniObject *ball = _flyingGreenBalls[i];
-		const Common::Point center = ball->getCenter();
+		const Vector2 center = ball->getCenterF();
 		float x = (float)center.x - (float)elapsed * _greenSpeed;
 		const float y = center.y;
 		if (x < 186.0f) {
@@ -614,11 +614,11 @@ void Sc29Controller::updateShellFlight(uint32 elapsed) {
 			// CFlurryEventManager (total_moves, first_move, failcount_ANI_PORTER) is not ported
 			continue;
 		}
-		ball->setCenter(Common::Point((int)x, (int)y));
+		ball->setCenterF(x, y);
 	}
 	for (int j = 0; j < (int)_flyingRedBalls.size(); j++) {
 		AniObject *ball = _flyingRedBalls[j];
-		const Common::Point center = ball->getCenter();
+		const Vector2 center = ball->getCenterF();
 		float x = (float)center.x - (float)elapsed * _redSpeed;
 		const float y = center.y;
 		if (x < 147.0f) {
@@ -641,14 +641,14 @@ void Sc29Controller::updateShellFlight(uint32 elapsed) {
 			--j;
 			continue;
 		}
-		ball->setCenter(Common::Point((int)x, (int)y));
+		ball->setCenterF(x, y);
 	}
 }
 
 // CSc29Controller::DoShootGreen (18EB64): the first free green shell flies from the first shooter
 void Sc29Controller::doShootGreen() {
 	if (!_greenBalls.empty()) {
-		const Common::Point center = _shooter1->getCenter();
+		const Vector2 center = _shooter1->getCenterF();
 		const float x = center.x - 113.0f;
 		const float y = center.y - 48.0f;
 		debugC(1, kDebugInfo, "INFO t %u SC29 green shell flies, hits in %d ms", g_system->getMillis(), (int)((x - _manX - 25.0f) / (_greenSpeed + _manSpeed)));
@@ -656,7 +656,7 @@ void Sc29Controller::doShootGreen() {
 		_greenBalls.pop_front();
 		ball->setStatic(ST_SHG_NORM, false);
 		ball->_flags |= 4;
-		ball->setCenter(Common::Point((int)x, (int)y));
+		ball->setCenterF(x, y);
 		_flyingGreenBalls.push_back(ball);
 	}
 }
@@ -664,7 +664,7 @@ void Sc29Controller::doShootGreen() {
 // CSc29Controller::DoShootRed (18EBF0): the first free red shell flies from the second shooter
 void Sc29Controller::doShootRed() {
 	if (!_redBalls.empty()) {
-		const Common::Point center = _shooter2->getCenter();
+		const Vector2 center = _shooter2->getCenterF();
 		const float x = center.x - 101.0f;
 		const float y = center.y - 14.0f;
 		debugC(1, kDebugInfo, "INFO t %u SC29 red shell flies, hits in %d ms", g_system->getMillis(), (int)((x - _manX - 25.0f) / (_redSpeed + _manSpeed)));
@@ -672,7 +672,7 @@ void Sc29Controller::doShootRed() {
 		_redBalls.pop_front();
 		ball->setStatic(ST_SHR_NORM, false);
 		ball->_flags |= 4;
-		ball->setCenter(Common::Point((int)x, (int)y));
+		ball->setCenterF(x, y);
 		_flyingRedBalls.push_back(ball);
 	}
 }
@@ -809,7 +809,7 @@ void Sc29Controller::onUpdate(uint32 elapsed) {
 	// with a dialog over the scene and the hit queue running, the hero gives the position
 	if (g_ngi->_sceneStack.size() > 1) {
 		if (_hitQueue && isQueueRunning(_scene, _hitQueue)) {
-			const Common::Point center = hero()->getCenter();
+			const Vector2 center = hero()->getCenterF();
 			_manX = center.x;
 			_manY = center.y;
 		}
@@ -958,7 +958,7 @@ void Sc29Controller::updateScroll() {
 			FPController::updateScroll();
 		}
 	}
-	const Common::Point center = hero()->getCenter();
+	const Vector2 center = hero()->getCenterF();
 	_manX = center.x;
 	_manY = center.y;
 }

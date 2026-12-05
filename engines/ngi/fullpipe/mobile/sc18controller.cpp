@@ -593,7 +593,8 @@ void Sc18Controller::initSwitch1819() {
 	const int sceneId = _scene->_sceneId;
 	if (sceneId == SC_19 || sceneId == SC_18) {
 		if (_keepCells) {
-			Sc18Controller *other = static_cast<Sc18Controller *>(g_ngi->findScene(sceneId == SC_19 ? SC_18 : SC_19)->_controller.get());
+			// the original has made every controller at the start
+			Sc18Controller *other = static_cast<Sc18Controller *>(&sceneController(*g_ngi->findScene(sceneId == SC_19 ? SC_18 : SC_19)));
 			_cells = other->_cells;
 			other->_cells.clear();
 			_state = other->_state;
