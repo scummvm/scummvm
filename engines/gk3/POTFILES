@@ -1,0 +1,8 @@
+engines/gk3/metaengine.cpp
+engines/gk3/saveload.cpp
+engines/gk3/Engine/GEngine.cpp
+engines/gk3/Engine/Input/InputActions.cpp
+engines/gk3/Engine/Persistence/SaveManager.cpp
+engines/gk3/Engine/Platform/OSDialog.cpp
+engines/gk3/Engine/Rendering/Renderer.cpp
+engines/gk3/Engine/Rendering/Window.cpp
