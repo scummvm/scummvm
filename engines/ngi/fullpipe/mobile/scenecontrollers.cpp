@@ -59,6 +59,7 @@
 #include "ngi/fullpipe/mobile/sc23controller.h"
 #include "ngi/fullpipe/mobile/scenecontrollers.h"
 #include "ngi/fullpipe/mobile/scfinalcontroller.h"
+#include "ngi/fullpipe/mobile/scoptionscontroller.h"
 #include "ngi/fullpipe/mobile/sc03controller.h"
 #include "ngi/fullpipe/mobile/sc04controller.h"
 #include "ngi/fullpipe/mobile/chaptercontroller.h"
@@ -223,6 +224,9 @@ void createSceneController(int sceneId) {
 		break;
 	case SC_CONFIRMATION:
 		new ConfirmationDlg(sceneId);
+		break;
+	case SC_OPTIONS:
+		new ScOptionsController(sceneId);
 		break;
 	case SC_MAP:
 		new MapWindowController(sceneId);

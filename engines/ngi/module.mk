@@ -154,6 +154,7 @@ MODULE_OBJS = \
 	fullpipe/mobile/sc38controller.o \
 	fullpipe/mobile/scenecontrollers.o \
 	fullpipe/mobile/scfinalcontroller.o \
+	fullpipe/mobile/scoptionscontroller.o \
 	fullpipe/mobile/statemanager.o \
 	fullpipe/mobile/taskmanager.o \
 	fullpipe/mobile/tremble.o \

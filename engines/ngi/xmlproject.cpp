@@ -2022,6 +2022,7 @@ Common::Error GameLoader::loadXML(const Common::Path &projectPath, const SceneTa
 		createSceneController(SC_TUTORIAL); // CTutorialController
 		createSceneController(SC_MAINMENU); // CMainMenu
 		createSceneController(SC_CONFIRMATION); // CConfirmationDlg
+		createSceneController(SC_OPTIONS); // CScOptionsController
 		createSceneController(SC_MAP); // CMapWindow
 		g_ngi->_map.reset(new Map); // CMap, CMap::Reset
 		g_ngi->_map->reset();

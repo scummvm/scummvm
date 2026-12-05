@@ -100,7 +100,11 @@ void pushDialog(int sceneId, int mode) {
 		g_ngi->pushScene(sceneId);
 		return;
 	}
-	warnOnce(Common::String::format("CGame::PushScene(%d) (mode %d): the controller of the scene (CScOptionsController) is not ported, the scene is not pushed", sceneId, mode).c_str());
+	if (sceneId == SC_OPTIONS) {
+		g_ngi->pushScene(sceneId);
+		return;
+	}
+	warnOnce(Common::String::format("CGame::PushScene(%d) (mode %d): the scene has no controller here, it is not pushed", sceneId, mode).c_str());
 }
 
 } // End of anonymous namespace

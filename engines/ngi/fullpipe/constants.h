@@ -1917,6 +1917,8 @@ namespace NGI {
 #define TrubaLeft_fin 23274
 #define SC_CONFIRMATION 23496
 #define SC_OPTIONS 10009
+#define PIC_OPT_BGR 23514
+#define PIC_OPT_BGR_IOS 28116
 
 // Android: names of obj.h that the ported controllers use
 #define QU_EGTR_FATASK 5334

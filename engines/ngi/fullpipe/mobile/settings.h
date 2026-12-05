@@ -79,6 +79,11 @@ public:
 		_saving = saving;
 	}
 
+	// CSettings +36
+	bool getSendNotif() const {
+		return _sendNotif;
+	}
+
 	// CSettings::SetSendNotif (19DF16), PP_cancelAllNotifications is not ported
 	void setSendNotif(bool send) {
 		_sendNotif = send;
