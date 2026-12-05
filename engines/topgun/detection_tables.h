@@ -790,6 +790,48 @@ const TopgunGameDescription gameDescriptions[] = {
 
 	{
 		{
+			"dominion",
+			"",
+			AD_ENTRY1s("DOMINION.BIN", "4c9050a405c491e8fc083ecbfcfccad9", 1511655),
+			Common::EN_ANY,
+			Common::kPlatformWindows,
+			ADGF_UNSUPPORTED,
+			GUIO1(GUIO_NONE)
+		},
+		kEngineV2_0,
+		kVersionV2_0_7
+	},
+
+	{
+		{
+			"dominion",
+			"",
+			AD_ENTRY1s("DOMINION.BIN", "df77ed12a2c95c22ec1c881b3fd29439", 1524789),
+			Common::EN_ANY,
+			Common::kPlatformWindows,
+			ADGF_UNSUPPORTED,
+			GUIO1(GUIO_NONE)
+		},
+		kEngineV2_0,
+		kVersionV2_0_7
+	},
+
+	{
+		{
+			"dominion",
+			"",
+			AD_ENTRY1s("DOMINION.BIN", "89e0940e76e2fe4099bc5f015e6d0fb2", 1607057),
+			Common::EN_ANY,
+			Common::kPlatformWindows,
+			ADGF_UNSUPPORTED,
+			GUIO1(GUIO_NONE)
+		},
+		kEngineV2_0,
+		kVersionV2_0_7
+	},
+
+	{
+		{
 			"burper",
 			"",
 			AD_ENTRY1s("JUNGBURP.BIN", "9f6e29eb00617f0445a01997f0cf8fad", 5345562),
