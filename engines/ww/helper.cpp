@@ -373,7 +373,7 @@ void WWEngine::drawWeaveEffect(Graphics::Surface* surface, int x, int y, int gra
 	if (surface) {
 		ScreenEffect screenEffect(this, surface, x, y, grainWidth, grainHeight);
 		screenEffect.drawWeaveEffect();
-
+		warning("%s() - TODO handle delay %d", __func__, delay);
 	} else {
 		warning("%s() x:%d y:%d missing surface!", __func__, x, y);
 	}
@@ -383,6 +383,7 @@ void WWEngine::drawSlideEffect(Graphics::Surface* surface, int x, int y, int gra
 	if (surface) {
 		ScreenEffect screenEffect(this, surface, x, y, grainWidth, grainHeight);
 		screenEffect.drawSlideEffect();
+		warning("%s() - TODO handle delay %d", __func__, delay);
 	} else {
 		warning("%s() x:%d y:%d missing surface!", __func__, x, y);
 	}
