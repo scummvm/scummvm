@@ -103,6 +103,8 @@ byte *SoundManager::abtDecomp(Common::File *fd, int *size, int *freq) {
 	fd->seek(0);
 	int compSize = fd->size();
 	byte *tmpBuffer = new byte[compSize];
+	byte *ptrHead = tmpBuffer;
+
 	fd->read(tmpBuffer, compSize);
 
 	*size = READ_LE_UINT16(tmpBuffer);
@@ -162,6 +164,8 @@ byte *SoundManager::abtDecomp(Common::File *fd, int *size, int *freq) {
 			cx -= var_6;
 		}
 	}
+
+	delete ptrHead;
 	return headPtr;
 }
 
