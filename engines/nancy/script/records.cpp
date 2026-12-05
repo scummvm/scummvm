@@ -2439,6 +2439,13 @@ bool AnimOverlayRecord::getField(const Common::String &key) {
 
 	if (key == "onScreen") {
 		pushRect(L, _dest);
+	} else if (key == "sources") {
+		// A copy of the frames: Nancy20's coconut toss turns them around
+		lua_createtable(L, _sources.size(), 0);
+		for (uint i = 0; i < _sources.size(); ++i) {
+			pushRect(L, _sources[i]);
+			lua_rawseti(L, -2, i + 1);
+		}
 	} else if (key == "Play") {
 		lua_pushcfunction(L, animOverlayPlay);
 	} else if (key == "Pause") {
