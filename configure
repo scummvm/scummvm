@@ -5259,7 +5259,7 @@ _mak_plugins='
 PLUGIN_EXTRA_DEPS   = $(EXECUTABLE)
 PLUGIN_LDFLAGS      += -specs=$(srcdir)/backends/platform/sdl/kolibrios/kolibrios.spec -mdll -Wl,-q,--retain-symbols-file,$(srcdir)/backends/plugins/elf/plugin.syms -Wl,--enable-auto-import ./libscummvm.a
 PRE_OBJS_FLAGS      := -Wl,--whole-archive
-POST_OBJS_FLAGS     := -Wl,--export-all-symbols -Wl,--no-whole-archive -Wl,--out-implib,./libscummvm.a
+POST_OBJS_FLAGS     := -Wl,--export-all-symbols -Wl,--exclude-symbols,DllStartup -Wl,--no-whole-archive -Wl,--out-implib,./libscummvm.a
 '
 		;;
 
