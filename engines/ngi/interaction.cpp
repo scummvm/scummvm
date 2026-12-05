@@ -775,10 +775,10 @@ bool Interact::canRun() {
 }
 
 // CInteract::GetHeroPos (105A9E)
-Common::Point Interact::getHeroPos() {
+Vector2 Interact::getHeroPos() {
 	AniObject *hero = getHero();
 	if (!_heroId || !hero)
-		return Common::Point(0, 0);
+		return Vector2();
 
 	hero->stopMovement();
 	const Vector2 heroCenter = hero->getCenterF();
@@ -816,8 +816,7 @@ Common::Point Interact::getHeroPos() {
 		result.x, result.y);
 	hero->setStatic(heroStatics, heroMirror);
 	hero->setCenterF(heroCenter.x, heroCenter.y);
-	// the original returns the float vector; the locked callers take an int point
-	return Common::Point(static_cast<int>(result.x), static_cast<int>(result.y));
+	return result;
 }
 
 static Command *interactMessage(const char *message, const Common::String &param) {

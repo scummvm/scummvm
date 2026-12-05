@@ -226,7 +226,7 @@ bool Sc25Controller::trySwitchUp() {
 	MessageQueue *queue = new MessageQueue(interact->_messageQueue, 0, 0);
 	if (queue->getCommandByIndex(0)->_args.getValOrDefault("type") == "GO_MCTL")
 		queue->removeCommand(0, true);
-	const Common::Point heroPos = interact->getHeroPos();
+	const Vector2 heroPos = interact->getHeroPos();
 	_scene->runQueueObject(queue, nullptr, 0);
 	resetManLadderQueue(man, heroPos.x, heroPos.y, queue);
 	return true;

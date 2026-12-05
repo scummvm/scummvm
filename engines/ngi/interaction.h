@@ -26,6 +26,7 @@
 #include "common/str.h"
 
 #include "ngi/utils.h"
+#include "ngi/vector2.h"
 
 namespace NGI {
 
@@ -95,7 +96,7 @@ class Interact : public CObject {
 	/** +28: the hero (CAniObject of scene "heroScene"), looked up on demand */
 	AniObject *getHero() const;
 	/** CInteract::GetHeroPos (105A9E): the hero's center in the interaction statics; (0, 0) if none */
-	Common::Point getHeroPos();
+	Vector2 getHeroPos();
 	/** CInteract::Run (106468): INTERACT_PRESTART, movements to the statics, INTERACT_STARTED */
 	void run(Scene *scene);
 	/** CInteract::Stop (105A5A) and Init (105A4C) */

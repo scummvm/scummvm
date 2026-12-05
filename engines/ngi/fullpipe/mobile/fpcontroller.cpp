@@ -1068,7 +1068,7 @@ void FPController::onInteractStarted(const Common::String &interactionId, Messag
 			nextIndex = queue->getCurCommandNum();
 	}
 	Command *goMctl = nextIndex < (int)queue->getCount() ? queue->getCommandByIndex(nextIndex) : nullptr;
-	const Common::Point heroPos = interact->getHeroPos();
+	const Vector2 heroPos = interact->getHeroPos();
 	if (!goMctl || goMctl->_args.getValOrDefault("type") != "GO_MCTL") {
 		goMctl = new Command(0, kCmdUser, 0, 0, 0, 0, 1, 0, 0, 0);
 		goMctl->_messageName = "GO_MCTL";
@@ -1087,7 +1087,7 @@ void FPController::onInteractStarted(const Common::String &interactionId, Messag
 	GameObject *object = interact->getObject();
 	_interactObjectId = object ? object->_id : 0;
 	g_ngi->_noActionLogger->_time = 0;
-	debugC(1, kDebugInfo, "INFO t %u INTERACTION %s started: the hero goes to %d,%d (statics %d), queue %d", g_system->getMillis(), interactionId.c_str(), heroPos.x, heroPos.y,
+	debugC(1, kDebugInfo, "INFO t %u INTERACTION %s started: the hero goes to %g,%g (statics %d), queue %d", g_system->getMillis(), interactionId.c_str(), heroPos.x, heroPos.y,
 		interact->_heroStaticId, queue->_id);
 }
 
