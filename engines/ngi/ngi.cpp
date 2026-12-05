@@ -607,6 +607,7 @@ Common::Error NGIEngine::run() {
 	const bool deterministic = determinismActive();
 	if (deterministic)
 		determinismStart();
+	testShotsStart();
 	while (!shouldQuit()) {
 #ifdef USE_IMGUI
 		// For performance reasons, disable the renderer callback if the ImGui debug flag isn't set
@@ -630,6 +631,7 @@ Common::Error NGIEngine::run() {
 			// --debugflags=noRandom: a fixed step, and freeze=N stops the updates
 			if (deterministic && !determinismAllowUpdate()) {
 				_system->updateScreen();
+				testShotsCheck();
 				_system->delayMillis(5);
 				continue;
 			}
@@ -659,6 +661,7 @@ Common::Error NGIEngine::run() {
 		}
 
 		_system->updateScreen();
+		testShotsCheck();
 		_system->delayMillis(testmode_updatesPerFrame() > 1 ? 1 : timedUpdates ? 10 : 5);
 	}
 

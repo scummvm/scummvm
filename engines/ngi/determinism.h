@@ -35,6 +35,12 @@ void determinismStart();
 /** True when the game may be updated now; counts the updates for freeze=N. */
 bool determinismAllowUpdate();
 
+/** Test screenshots: --start-movie=shot=, shotms=, shotquit (docs/test-mode.md). */
+void testShotsStart();
+
+/** Takes the screenshots that are due (after the frame was presented). */
+void testShotsCheck();
+
 } // End of namespace NGI
 
 #endif

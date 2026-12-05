@@ -19,10 +19,12 @@
  *
  */
 
+#include "common/array.h"
 #include "common/config-manager.h"
 #include "common/debug.h"
 #include "common/debug-channels.h"
 #include "common/str.h"
+#include "common/system.h"
 #include "common/tokenizer.h"
 
 #include "ngi/ngi.h"
@@ -32,6 +34,25 @@ namespace NGI {
 
 static uint32 g_updates = 0;
 static uint32 g_freezeAfter = 0;
+// shot=N,M: screenshots after the N-th update (noRandom); shotms=N,M: N ms after the loop starts
+static Common::Array<uint32> &shotUpdates() {
+	static Common::Array<uint32> list;
+	return list;
+}
+static Common::Array<uint32> &shotTimes() {
+	static Common::Array<uint32> list;
+	return list;
+}
+static uint32 g_nextShotUpdate = 0;
+static uint32 g_nextShotTime = 0;
+static uint32 g_shotStart = 0;
+static bool g_shotQuit = false;
+
+static void parseList(const Common::String &list, Common::Array<uint32> &out) {
+	Common::StringTokenizer tokens(list, ",");
+	while (!tokens.empty())
+		out.push_back(atoi(tokens.nextToken().c_str()));
+}
 
 bool determinismActive() {
 	return DebugMan.isDebugChannelEnabled(kDebugNoRandom);
@@ -59,6 +80,43 @@ bool determinismAllowUpdate() {
 		return false;
 	++g_updates;
 	return true;
+}
+
+void testShotsStart() {
+	shotUpdates().clear();
+	shotTimes().clear();
+	g_nextShotUpdate = g_nextShotTime = 0;
+	g_shotQuit = false;
+	g_shotStart = g_system->getMillis();
+	if (!ConfMan.hasKey("start_movie"))
+		return;
+	Common::StringTokenizer actions(ConfMan.get("start_movie"), ";");
+	while (!actions.empty()) {
+		const Common::String action = actions.nextToken();
+		if (action.hasPrefix("shot="))
+			parseList(action.substr(5), shotUpdates());
+		else if (action.hasPrefix("shotms="))
+			parseList(action.substr(7), shotTimes());
+		else if (action == "shotquit")
+			g_shotQuit = true;
+	}
+}
+
+void testShotsCheck() {
+	bool taken = false;
+	if (g_nextShotUpdate < shotUpdates().size() && g_updates >= shotUpdates()[g_nextShotUpdate]) {
+		++g_nextShotUpdate;
+		taken = true;
+	}
+	if (g_nextShotTime < shotTimes().size() && g_system->getMillis() - g_shotStart >= shotTimes()[g_nextShotTime]) {
+		++g_nextShotTime;
+		taken = true;
+	}
+	if (!taken)
+		return;
+	g_system->saveScreenshot();
+	if (g_shotQuit && g_nextShotUpdate >= shotUpdates().size() && g_nextShotTime >= shotTimes().size())
+		g_ngi->quitGame();
 }
 
 } // End of namespace NGI
