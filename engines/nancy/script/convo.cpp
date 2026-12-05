@@ -267,8 +267,21 @@ void ConvoRecord::runOnce() {
 
 	UI::NDUI::Manager *ui = NancySceneState.getNDUI();
 	if (ui) {
+		// The text of every line is shown from the start, a line each, and the
+		// box scrolls through them: Ned's call in Nancy19 scene 1418
 		Common::String caption;
-		findText(_soundNames[0], caption);
+		for (uint i = 0; i < _soundNames.size(); ++i) {
+			Common::String text;
+			if (!findText(_soundNames[i], text)) {
+				warning("Missing convo text for %s", _soundNames[i].c_str());
+			}
+
+			if (i > 0) {
+				caption += "<n>";
+			}
+
+			caption += text;
+		}
 
 		Common::Array<Common::String> responseTexts;
 		for (const ConvoResponse *response : _offeredResponses) {
@@ -306,13 +319,6 @@ void ConvoRecord::run(double sceneTime, double elapsedTime) {
 	case kStartLine:
 		_isLineSkipped = false;
 		playSound(_soundNames[_curSound], kCharacterChannel);
-
-		if (_curSound > 0 && ui) {
-			Common::String caption;
-			findText(_soundNames[_curSound], caption);
-			ui->takeAction(UI::NDUI::kActionSetText, "ConvoCCText", caption);
-		}
-
 		_state = kWaitForLine;
 		break;
 	case kWaitForLine:
