@@ -1259,7 +1259,6 @@ uint16 EnginePluginHost::callScript(uint16 script, uint16 argument1, uint16 argu
 
 	bool result = _engine->o_callScript(record);
 
-	// The demo hands back the value returned by the script
 	if (_engine->_version < kVersionV1_2_3_2)
 		return _engine->_scriptResult;
 

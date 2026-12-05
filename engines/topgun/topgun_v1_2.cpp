@@ -313,7 +313,6 @@ void TopgunEngine_v1_2::writeAddress(int32 address, int32 value) {
 
 bool TopgunEngine_v1_2::postMessage(uint16 id, uint32 param, uint32 data) {
 	if (id == kMsgV1_2MemoryError || (_version >= kVersionV1_2_1 && id == kMsgV1_2_1IoError)) {
-		// The fatal quit messages are handled synchronously
 		flushPostedScriptMessages();
 
 		if (_version >= kVersionV1_2_1)

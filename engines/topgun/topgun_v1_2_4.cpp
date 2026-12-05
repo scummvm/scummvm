@@ -88,7 +88,6 @@ TopgunEngine_v1_2_4::~TopgunEngine_v1_2_4() {
 
 bool TopgunEngine_v1_2_4::postMessage(uint16 id, uint32 param, uint32 data) {
 	if (id == kMsgV1_2MemoryError || id == kMsgV1_2_1IoError) {
-		// The fatal quit messages are handled synchronously
 		flushPostedScriptMessages();
 		_fatalCode = id;
 		_scriptsDisabled = true;

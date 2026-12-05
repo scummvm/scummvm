@@ -78,8 +78,7 @@ Movie_v1_2 *TopgunEngine_v1_2::movieFromHandle(uint16 handle) {
 	return _movieObjects[handle - 1];
 }
 
-// The argument is the size of the timeline and it is only used by the later version
-uint16 TopgunEngine_v1_2::createMovieObject(int32 id, uint32 argument, byte *data) {
+uint16 TopgunEngine_v1_2::createMovieObject(int32 id, uint32 timelineSize, byte *data) {
 	if (_numMovies >= TG_HOST_V1_2_MAX_MOVIES)
 		return 0;
 
@@ -115,7 +114,7 @@ uint16 TopgunEngine_v1_2::createMovieObject(int32 id, uint32 argument, byte *dat
 	movie->data = data;
 
 	if (_version >= kVersionV1_2_3) {
-		movie->timelineSize = argument;
+		movie->timelineSize = timelineSize;
 	} else {
 		movie->timelineSize = READ_LE_UINT16(data);
 		movie->frameCount = READ_LE_UINT16(data + TG_MOVIE_V1_2_HEADER_FRAME_COUNT);
@@ -460,7 +459,6 @@ void TopgunEngine_v1_2::setMoviesPaused(bool paused) {
 		return;
 	}
 
-	// The deadlines move forward by the time spent paused
 	now -= _moviePauseStartTime;
 
 	for (uint16 i = 0; i < _numMovies; i++) {

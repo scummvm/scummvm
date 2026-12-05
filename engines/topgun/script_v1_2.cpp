@@ -155,7 +155,6 @@ bool TopgunEngine_v1_2::executeScriptOp(byte *ip, int32 *advance) {
 	int32 size = 0;
 	uint16 opcode = READ_LE_UINT16(ip);
 
-	// The operations after the last one of the oldest version are not recognised there
 	if (_version < kVersionV1_2_1 && opcode >= kOpV1_2GetTime)
 		opcode = 0;
 

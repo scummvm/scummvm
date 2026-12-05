@@ -67,7 +67,6 @@ Common::String TopgunEngine_v1_2::getPluginSaveFileName(const Common::String &fi
 }
 
 Common::String TopgunEngine_v1_0::getIniFileName() const {
-	// The profile lives in the save folder under the code name of the release
 	return getReleaseName() + ".ini";
 }
 
@@ -472,7 +471,6 @@ void TopgunEngine_v1_2::iniWriteStringEncoded(byte obfuscation, int32 stringId, 
 		value = buffer;
 	}
 
-	// A value made only of spaces removes the key
 	if (_version >= kVersionV1_2_7_2) {
 		const char *first = value;
 

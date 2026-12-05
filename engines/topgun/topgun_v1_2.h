@@ -1278,7 +1278,7 @@ protected:
 	uint16 removeCollisionPair(uint16 index);
 
 	// Movies
-	uint16 createMovieObject(int32 id, uint32 argument, byte *data);
+	uint16 createMovieObject(int32 id, uint32 timelineSize, byte *data);
 	uint16 destroyMovieObject(uint16 handle);
 	Movie_v1_2 *movieFromHandle(uint16 handle);
 	bool movieBegin(byte *command, uint16 sprite);

@@ -926,7 +926,6 @@ void TunesPlayerEngine::onButtonClick(int index) {
 	}
 
 	case kButtonMascot:
-		// The mascot of the jukebox is silent
 		if (!_jukebox)
 			playWaveResource(TG_TUNES_MASCOT_WAVE);
 

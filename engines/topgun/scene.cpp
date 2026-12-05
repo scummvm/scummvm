@@ -379,7 +379,6 @@ bool TopgunEngine_v1_2::loadSceneContainerAndRunEntryScript(const Common::String
 	_fadeIn = true;
 	_entryScriptRunning = true;
 
-	// The entry script is the immediate operand 0 in the later version
 	int32 entryScript = (_version >= kVersionV1_2_3_2) ? (uint16)(0 - TG_HOST_V1_2_4_LITERAL_BIAS) : TG_HOST_V1_2_ENTRY_SCRIPT;
 	if (_version >= kVersionV2_0)
 		entryScript = 0;

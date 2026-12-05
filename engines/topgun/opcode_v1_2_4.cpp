@@ -61,7 +61,6 @@ bool TopgunEngine_v1_2_4::o_playWave(int32 waveId, const byte *params) {
 	else if (_version >= kVersionV1_2_6)
 		waveType = kResV1_2_6Wave;
 
-	// The later version stops the operation when the wave cannot be validated
 	if (!validateAndGetResourceByType(waveId, waveType) && _version >= kVersionV1_2_6)
 		return false;
 

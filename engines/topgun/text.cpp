@@ -178,7 +178,6 @@ uint16 TopgunEngine_v1_2::destroyTextObject(uint16 handle) {
 	int32 index = operandValue(object->id);
 	if (isRecordIndexValid(index, "destroyTextObject")) {
 		if (_records[index].data) {
-			// The record must not keep the freed block
 			_records[index].data = utilsLibrary()->tgFree(_records[index].data);
 		}
 	}
@@ -546,7 +545,6 @@ Graphics::ManagedSurface *TopgunEngine_v1_2::renderTextToBitmap(uint16 color, co
 	int width = font->getStringWidth(string);
 	int height = font->getFontHeight();
 
-	// A surface without pixels cannot be created
 	if (width <= 0 || height <= 0)
 		return nullptr;
 

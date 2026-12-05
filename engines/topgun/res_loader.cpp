@@ -1328,7 +1328,6 @@ bool TopgunEngine_v1_2::validateAndGetResourceByType(int32 id, uint16 type) {
 				result = ensureMovieResourceLoaded(id);
 				break;
 			case kResV1_2_4Palette:
-				// The demo does not load palette resources
 				if (_version >= kVersionV1_2_3_2)
 					result = loadOrGetResourceData(id);
 
