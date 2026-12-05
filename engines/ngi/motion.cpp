@@ -405,14 +405,14 @@ int MctlLadder::getCurrentStep(AniObject *man) {
 	double delta;
 
 	// CMctlLadder::GetCurrentStep (1AD008): the height is the y of the center
-	const int manY = g_ngi->_gameVersion >= 201509 ? man->getCenter().y : man->pivotY();
+	const float manY = g_ngi->_gameVersion >= 201509 ? man->getCenterF().y : (float)man->pivotY();
 
-	if ((double)(manY - _y) / (double)_stepY < 0.0)
+	if ((double)(float)(manY - (float)_y) / (double)_stepY < 0.0)
 		delta = -0.5;
 	else
 		delta = 0.5;
 
-	int res = (int)((double)(manY - _y) / (double)_stepY + delta);
+	int res = (int)((double)(float)(manY - (float)_y) / (double)_stepY + delta);
 
 	if (res < 0)
 		return 0;
@@ -549,9 +549,9 @@ MessageQueue *MctlLadder::makeQueue(AniObject *ani, int xpos, int ypos, int fuzz
 		warning("STUB/untested: CMctlLadder::MakeQueue / StartMove (the ladder of scene 4): played up and down from the foot, from ST_MAN_STANDLADDER and from the idle ST_MAN_LADDERDOWN with the scene 4 controller running the scene (not the shipped state, D02); not played: the cases of the idle statics ST_MAN_GOLADDER / ST_MAN_GOLADDERD and a call while a movement runs");
 	}
 	// CMctlLadder::MakeQueue (1AD110): every height is the y of the center of the object
-	const int aniY = revised ? ani->getCenter().y : ani->pivotY();
+	const float aniY = revised ? ani->getCenterF().y : (float)ani->pivotY();
 	double dh = _stepY;
-	double corr = (double)(aniY - _y) / dh;
+	double corr = (double)(float)(aniY - (float)_y) / dh;
 	int dl = (int)(corr + (corr < 0.0 ? -0.5 : 0.5));
 
 	corr = (double)(ypos - _y) / dh;
@@ -563,7 +563,7 @@ MessageQueue *MctlLadder::makeQueue(AniObject *ani, int xpos, int ypos, int fuzz
 	if (dl == dl2 || dl2 < 0)
 		return nullptr;
 
-	int direction = (normy - aniY) < 0 ? 0 : 1;
+	int direction = ((float)normy - aniY) < 0.0f ? 0 : 1;
 
 	MakeQueueStruct mkQueue;
 	PicAniInfo picinfo;
@@ -677,7 +677,7 @@ MessageQueue *MctlLadder::makeQueue(AniObject *ani, int xpos, int ypos, int fuzz
 		if (revised) {
 			// ladder statics: StopMovement(false), SetStatic(statics, 0), step queue, MergeQueue, restore
 			ani->stopMovement(false);
-			const Common::Point center = ani->getCenter();
+			const Vector2 center = ani->getCenterF();
 			const int oldStatics = ani->getStaticsId();
 			ani->setStatic(_ladmovements[pos]->staticIds[0], false);
 			MessageQueue *next = makeQueue(ani, normx, normy, fuzzyMatch, staticsId, mirror);
@@ -686,7 +686,7 @@ MessageQueue *MctlLadder::makeQueue(AniObject *ani, int xpos, int ypos, int fuzz
 				delete next;
 			}
 			ani->setStatic(oldStatics, false);
-			ani->setCenter(center);
+			ani->setCenterF(center.x, center.y);
 			return mq;
 		}
 

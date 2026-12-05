@@ -195,9 +195,9 @@ void Sc34Controller::onTestVent() {
 bool Sc34Controller::onMouseDown(float x, float y) {
 	if (hero()->_movement)
 		return false;
-	const Common::Point center = hero()->getCenter();
-	const float heroX = (float)center.x;
-	const float heroY = (float)center.y;
+	const Vector2 center = hero()->getCenterF();
+	const float heroX = center.x;
+	const float heroY = center.y;
 	GameObject *under = _scene->findAniObjectAt(x, y);
 	MessageQueue *queue;
 	if (under && under->_id == ANI_VENT_34) {

@@ -411,8 +411,8 @@ void Sc06Controller::onBallClick() {
 	if (!_currentBall || _currentBall->_movement || _currentBall->getStaticsId() != ST_NBL_NORM)
 		return;
 
-	const Common::Point center = hero()->getCenter();
-	if ((fabsf(1158.0f - (float)center.x) <= 2.0f && fabsf(452.0f - (float)center.y) <= 2.0f && !hero()->_movement && hero()->getStaticsId() == ST_MAN_RIGHT &&
+	const Vector2 center = hero()->getCenterF();
+	if ((fabsf(1158.0f - center.x) <= 2.0f && fabsf(452.0f - center.y) <= 2.0f && !hero()->_movement && hero()->getStaticsId() == ST_MAN_RIGHT &&
 			(hero()->_flags & 8)) || _holdingBall) {
 		doTakeBall();
 		return;
@@ -622,7 +622,7 @@ void Sc06Controller::doTakeLastDrop() {
 // CSc06Controller::DoFallBall (16CB38): the missed ball falls to y 475 and returns to the pool
 void Sc06Controller::doFallBall() {
 	_ballY = 475.0f;
-	_flyingBall->setCenter(Common::Point((int)_ballX, (int)475.0f));
+	_flyingBall->setCenterF(_ballX, 475.0f);
 	runQueueForCopy(_scene, QU_SC6_FALLBALL, _flyingBall->_copyId);
 	_balls.push_back(_flyingBall);
 	_flyingBall = nullptr;
@@ -647,29 +647,29 @@ void Sc06Controller::putBallToBag() {
 		bool done = false;
 		if (_mumsy->_movement->_id == MV_MOM_JUMPFW) {
 			if (_mumsy->getCurFrame() > 5) {
-				const Common::Point size = _mumsy->_movement->getCenterMovementSize(1, -1);
-				moveX = (float)size.x;
-				moveY = (float)size.y;
+				const Vector2 size = _mumsy->_movement->getCenterMovementSizeF(1, -1);
+				moveX = size.x;
+				moveY = size.y;
 				++_momPos;
 				done = true;
 			}
 		} else if (_mumsy->getCurFrame() > 4) {
-			const Common::Point size = _mumsy->_movement->getCenterMovementSize(1, -1);
-			moveX = (float)size.x;
-			moveY = (float)size.y;
+			const Vector2 size = _mumsy->_movement->getCenterMovementSizeF(1, -1);
+			moveX = size.x;
+			moveY = size.y;
 			--_momPos;
 			done = true;
 		}
 		if (!done) {
-			const Common::Point size = _mumsy->_movement->getCenterMovementSize(0, _mumsy->getCurFrame());
-			moveX = -(float)size.x;
-			moveY = -(float)size.y;
+			const Vector2 size = _mumsy->_movement->getCenterMovementSizeF(0, _mumsy->getCurFrame());
+			moveX = -size.x;
+			moveY = -size.y;
 		}
-		const Common::Point center = _mumsy->getCenter();
-		const float x = (float)center.x + moveX;
-		const float y = (float)center.y + moveY;
+		const Vector2 center = _mumsy->getCenterF();
+		const float x = center.x + moveX;
+		const float y = center.y + moveY;
 		_mumsy->setStatic(ST_MOM_STANDS);
-		_mumsy->setCenter(Common::Point((int)x, (int)y));
+		_mumsy->setCenterF(x, y);
 	}
 	_scene->runQueue(QU_MOM_PUTBALL, 2);
 	_ballInBag = true;
@@ -680,8 +680,8 @@ void Sc06Controller::putBallToBag() {
 // CSc06Controller::TestBallFlight (16CD14): caught in the region at Mumsy, lost below the floor
 void Sc06Controller::testBallFlight() {
 	if (_ballY <= 475.0f) {
-		const Common::Point center = _mumsy->getCenter();
-		_region.moveRegionTo((float)center.x + 20.0f, (float)center.y + 0.0f);
+		const Vector2 center = _mumsy->getCenterF();
+		_region.moveRegionTo(center.x + 20.0f, center.y + 0.0f);
 		if (_region.ptInRegion(_ballX, _ballY)) {
 			// CFlurryEventManager first_move/total_moves: analytics not ported
 			putBallToBag();
@@ -796,9 +796,9 @@ void Sc06Controller::onShow() {
 	_powerArrow->_scaleX = _aimScale;
 	_powerArrow->_scaleY = 1.0f;
 	_powerArrow->setPosition(Common::Point(980, 390));
-	const Common::Point arrowCenter = _powerArrow->getCenter();
-	_arrowX = (float)arrowCenter.x;
-	_arrowY = (float)arrowCenter.y;
+	const Vector2 arrowCenter = _powerArrow->getCenterF();
+	_arrowX = arrowCenter.x;
+	_arrowY = arrowCenter.y;
 	if (!_liquidCopy) {
 		_liquidCopy = new PictureObject(_liquid);
 		_scene->addPicture(_liquidCopy);
@@ -963,13 +963,13 @@ void Sc06Controller::onUpdate(uint32 elapsed) {
 		_jumpBkQueue->_percent = 0;
 	}
 	if (_flyingBall) {
-		const Common::Point center = _flyingBall->getCenter();
-		_ballX = (float)center.x;
-		_ballY = (float)center.y;
+		const Vector2 center = _flyingBall->getCenterF();
+		_ballX = center.x;
+		_ballY = center.y;
 		const float time = (float)elapsed;
 		_ballX = _ballX - (time * _ballSpeedX);
 		_ballY = _ballY - (time * _ballSpeedY);
-		_flyingBall->setCenter(Common::Point((int)_ballX, (int)_ballY));
+		_flyingBall->setCenterF(_ballX, _ballY);
 		const float slowdown = time * 0.001f;
 		if (_ballSpeedX >= slowdown)
 			_ballSpeedX = _ballSpeedX - slowdown;
@@ -994,7 +994,7 @@ void Sc06Controller::onRender(Common::Point scroll) {
 		_powerArrow->_rotation = (float)((double)_aimAngle * 3.14159265358979 / 180.0);
 		_powerArrow->_scaleX = _aimScale;
 		_powerArrow->_scaleY = 1.0f;
-		_powerArrow->setCenter(Common::Point((int)_arrowX, (int)_arrowY));
+		_powerArrow->setCenterF(_arrowX, _arrowY);
 	}
 }
 
@@ -1006,9 +1006,9 @@ void Sc06Controller::updateScroll() {
 	}
 	if (!_follow)
 		return;
-	const Common::Point center = _follow->getCenter();
-	_heroCenterX = (float)center.x;
-	_heroCenterY = (float)center.y;
+	const Vector2 center = _follow->getCenterF();
+	_heroCenterX = center.x;
+	_heroCenterY = center.y;
 	if (!_arcadeRunning || _heroCenterY > 470.0f || _heroCenterX < 1088.0f) {
 		FPController::updateScroll();
 		return;

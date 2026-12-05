@@ -68,9 +68,9 @@ void Sc10Controller::doShowGum() {
 void Sc10Controller::doTakeGum() {
 	if (!_gumEnabled)
 		return;
-	const float targetX = (float)_gum->getCenter().x - 139.0f;
-	const float targetY = (float)_gum->getCenter().y - 48.0f;
-	if (fabsf(targetX - (float)hero()->getCenter().x) > 3.0f || fabsf(targetY - (float)hero()->getCenter().y) > 3.0f ||
+	const float targetX = _gum->getCenterF().x - 139.0f;
+	const float targetY = _gum->getCenterF().y - 48.0f;
+	if (fabsf(targetX - hero()->getCenterF().x) > 3.0f || fabsf(targetY - hero()->getCenterF().y) > 3.0f ||
 			hero()->_movement) {
 		MessageQueue *queue = mctlStartMove((int)targetX, (int)targetY, true, ST_MAN_RIGHT, false);
 		if (queue) {

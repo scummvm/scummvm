@@ -704,20 +704,23 @@ Common::Point InventoryItem::getPos() const {
 }
 
 // CInventoryItem::SetCenter (1088CE)
-void InventoryItem::setCenter(Common::Point center) {
+void InventoryItem::setCenter(float x, float y) {
 	if (_picturePlate)
-		_picturePlate->setCenter(center);
+		_picturePlate->setCenterF(x, y);
 	else if (_picture)
-		_picture->setCenter(center);
+		_picture->setCenterF(x, y);
 }
 
 // CInventoryItem::GetCenter (1088F0)
-Common::Point InventoryItem::getCenter() const {
+Vector2 InventoryItem::getCenter() const {
 	if (_picturePlate)
-		return _picturePlate->getCenter();
+		return _picturePlate->getCenterF();
 	if (_picture)
-		return _picture->getCenter();
-	return Common::Point();
+		return _picture->getCenterF();
+	Vector2 zero;
+	zero.x = 0.0f;
+	zero.y = 0.0f;
+	return zero;
 }
 
 // CInventoryItem::GetSize (108A3E): the picture size includes the scale of the item
@@ -784,17 +787,17 @@ void InventoryItem::render(float scrollX, float scrollY, bool printCounter) {
 		drawn = _picture;
 	if (drawn) {
 		if (_picturePlate) {
-			const Common::Point center = _picturePlate->getCenter();
+			const Vector2 center = _picturePlate->getCenterF();
 			_picturePlate->_scaleX = _scaleX;
 			_picturePlate->_scaleY = _scaleY;
-			_picturePlate->setCenter(center);
+			_picturePlate->setCenterF(center.x, center.y);
 			const Common::Point pos = getPos();
 			_picturePlate->renderAtPos(pos.x - scrollX, pos.y - scrollY);
 		}
-		const Common::Point center = _picture->getCenter();
+		const Vector2 center = _picture->getCenterF();
 		drawn->_scaleX = _scaleX;
 		drawn->_scaleY = _scaleY;
-		drawn->setCenter(center);
+		drawn->setCenterF(center.x, center.y);
 		const Common::Point pos = getPos();
 		drawn->renderAtPos((pos.x + _offsetX) - scrollX, (pos.y + _offsetY) - scrollY);
 	}
@@ -1454,7 +1457,7 @@ void Inventory::recalcItemPos() {
 		_visibleItems[i]->getSize(width, height);
 		const float centerX = (_areaX + width * 0.5f) + (float)(i - _firstVisible) * (width + _interval);
 		_visibleItems[i]->getSize(width, height);
-		_visibleItems[i]->setCenter(Common::Point(centerX, _areaY + height * 0.5f));
+		_visibleItems[i]->setCenter(centerX, _areaY + height * 0.5f);
 	}
 }
 

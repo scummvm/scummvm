@@ -550,7 +550,8 @@ void ObjHelperHint::initAniObjs(Scene *scene) {
 				return;
 			}
 			AniObject *ani = new AniObject(_template);
-			ani->setCenter(target->getCenter());
+			const Vector2 center = target->getCenterF();
+			ani->setCenterF(center.x, center.y);
 			HintAni entry;
 			entry.object = target;
 			entry.ani = ani;

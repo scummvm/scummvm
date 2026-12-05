@@ -154,7 +154,7 @@ void Sc32Controller::onCloseUpsell() {
 		g_ngi->_inventory->addItem("ANI_INV_MUGFULL", 1);
 	}
 	hero()->setStatic(ST_MAN_RIGHT, true);
-	hero()->setCenter(Common::Point(645, 466));
+	hero()->setCenterF(645.0f, 466.0f);
 	_sitting = false;
 	_cactusCounter = -1;
 	_cactusStarted = false;
@@ -235,7 +235,7 @@ void Sc32Controller::onShow() {
 
 	if (_sitting || _cactusStarted) {
 		hero()->setStatic(ST_MAN_RIGHT, true);
-		hero()->setCenter(Common::Point(645, 466));
+		hero()->setCenterF(645.0f, 466.0f);
 	}
 	_sitting = false;
 	_cactusCounter = -1;

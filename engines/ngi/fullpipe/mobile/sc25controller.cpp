@@ -50,13 +50,13 @@ bool isNear(float value, float target) {
 
 // CUtils::ResetManLadderQueue (14FADC)
 void resetManLadderQueue(AniObject *man, float x, float y, MessageQueue *queue) {
-	const Common::Point center = man->getCenter();
+	const Vector2 center = man->getCenterF();
 	float centerY = center.y;
 	if (!man->_movement) {
 		// CAniObject::GetMovement() is 0 while the hero has no movement
 		Movement *current = nullptr;
 		if (current) {
-			const Common::Point size = current->getCenterMovementSize(0, -1);
+			const Vector2 size = current->getCenterMovementSizeF(0, -1);
 			centerY -= size.y;
 		}
 	}
@@ -77,7 +77,7 @@ void resetManLadderQueue(AniObject *man, float x, float y, MessageQueue *queue) 
 				bestDistance = (int)ABS(nextY - centerY);
 				bestIndex = cur;
 			}
-			const Common::Point size = movement->getCenterMovementSize(0, -1);
+			const Vector2 size = movement->getCenterMovementSizeF(0, -1);
 			nextX += size.x;
 			nextY += size.y;
 		}
@@ -88,13 +88,13 @@ void resetManLadderQueue(AniObject *man, float x, float y, MessageQueue *queue) 
 
 	Command *first = queue->getCommandByIndex(0);
 	if (man->_movement || !first || man->_lastMovementId != first->_cmd) {
-		man->setCenter(Common::Point((int)bestX, (int)bestY));
+		man->setCenterF(bestX, bestY);
 		man->setQueue(nullptr);
 	} else {
 		queue->removeCommand(0, true);
 		const int num = queue->getCurCommandNum();
 		man->setStatic(man->_lastMovementId, false);
-		man->setCenter(Common::Point((int)bestX, (int)bestY));
+		man->setCenterF(bestX, bestY);
 		man->_lastMovementId = num;
 	}
 }
@@ -133,7 +133,7 @@ void Sc25Controller::tryPutBoard() {
 void Sc25Controller::tryRowHand() {
 	hero()->stopMovement(false);
 	hero()->setStatic(hero()->getStaticsId(), (hero()->_flags & 8) != 0);
-	const Common::Point center = hero()->getCenter();
+	const Vector2 center = hero()->getCenterF();
 	if (hero()->getStaticsId() != ST_MAN25_ONBOARD)
 		return;
 
@@ -163,7 +163,7 @@ void Sc25Controller::tryWater() {
 void Sc25Controller::showBoardL() {
 	_board->_flags |= 4;
 	_board->setStatic(ST_BRD25_RIGHT2, false);
-	_board->setCenter(Common::Point(453, 557));
+	_board->setCenterF(453.0f, 557.0f);
 	_board->_z = 28;
 }
 
@@ -171,7 +171,7 @@ void Sc25Controller::showBoardL() {
 void Sc25Controller::showBoardLClose() {
 	_board->_flags |= 4;
 	_board->setStatic(ST_BRD25_RIGHT2, true);
-	_board->setCenter(Common::Point(632, 557));
+	_board->setCenterF(632.0f, 557.0f);
 	_board->_z = 28;
 }
 
@@ -236,7 +236,7 @@ bool Sc25Controller::trySwitchUp() {
 void Sc25Controller::tryRow() {
 	hero()->stopMovement(false);
 	hero()->setStatic(hero()->getStaticsId(), (hero()->_flags & 8) != 0);
-	const Common::Point center = hero()->getCenter();
+	const Vector2 center = hero()->getCenterF();
 	if (hero()->getStaticsId() != ST_MAN25_ONBOARD)
 		return;
 
@@ -260,7 +260,7 @@ void Sc25Controller::tryRow() {
 void Sc25Controller::tryBoardToTruba() {
 	hero()->stopMovement(false);
 	hero()->setStatic(hero()->getStaticsId(), (hero()->_flags & 8) != 0);
-	const Common::Point center = hero()->getCenter();
+	const Vector2 center = hero()->getCenterF();
 	if (hero()->getStaticsId() != ST_MAN25_ONBOARD)
 		return;
 
@@ -273,7 +273,7 @@ void Sc25Controller::tryBoardToTruba() {
 			return;
 		if (!isNear(center.x, 633))
 			return;
-		if ((float)center.y - 502.0f > 3.0f)
+		if (center.y - 502.0f > 3.0f)
 			return;
 		hero()->setStatic(ST_MAN25_ONBOARD, true);
 		if (!_scene->runQueueWithAni(QU_SC25_MANTOTRUBA_R, hero(), 2))
@@ -285,7 +285,7 @@ void Sc25Controller::tryBoardToTruba() {
 // CSc25Controller::TryGetBoard (1856FC)
 void Sc25Controller::tryGetBoard(int itemId) {
 	hero()->stopMovement(false);
-	const Common::Point center = hero()->getCenter();
+	const Vector2 center = hero()->getCenterF();
 	if (!isNear(center.x, 788) || !isNear(center.y, 468))
 		return;
 
@@ -366,11 +366,11 @@ void Sc25Controller::tryBearded() {
 void Sc25Controller::tryBoardToLadder() {
 	hero()->stopMovement(false);
 	hero()->setStatic(hero()->getStaticsId(), (hero()->_flags & 8) != 0);
-	const Common::Point center = hero()->getCenter();
+	const Vector2 center = hero()->getCenterF();
 	if (hero()->getStaticsId() != ST_MAN25_ONBOARD)
 		return;
 
-	if ((hero()->_flags & 8) && isNear(center.x, 191) && (float)center.y - 502.0f <= 3.0f) {
+	if ((hero()->_flags & 8) && isNear(center.x, 191) && center.y - 502.0f <= 3.0f) {
 		hero()->setStatic(ST_MAN25_ONBOARD, true);
 		if (!_scene->runQueueWithAni(QU_SC25_BOARDTOLADDER, hero(), 2))
 			warning("sc25::TryBoardToLadder: m_scene->RunQueue() returned false!");

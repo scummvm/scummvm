@@ -205,7 +205,7 @@ void CatalogManager::addPicture(int id) {
 	if (!picture)
 		return;
 	_scene->addRoamingObject(picture, true);
-	picture->setCenter(Common::Point(255, 304));
+	picture->setCenterF(255.0f, 304.0f);
 	picture->_flags |= 4;
 }
 

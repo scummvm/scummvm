@@ -101,7 +101,7 @@ private:
 	int _hintTime = -1; // +68
 
 	void createAndAddInScene();
-	Common::Point pictureCenter() const;
+	Vector2 pictureCenter() const;
 };
 
 /** CExitManager (CSingleton, NGIEngine::_exitManager): the exits of all scenes */

@@ -70,8 +70,8 @@ Sc23Controller::~Sc23Controller() {
 void Sc23Controller::checkOnCalendar() {
 	bool onCalendar = false;
 	if (!hero()->_movement && hero()->getStaticsId() == ST_MAN_STANDLADDER) {
-		if (hero()->getCenter().x == 405) {
-			if (hero()->getCenter().y == 220)
+		if (hero()->getCenterF().x == 405.0f) {
+			if (hero()->getCenterF().y == 220.0f)
 				onCalendar = true;
 		}
 	}
@@ -299,18 +299,18 @@ void Sc23Controller::onBtnClick() {
 		return;
 	}
 
-	Common::Point center = hero()->getCenter();
+	Vector2 center = hero()->getCenterF();
 	if (isNear(center.x, 405)) {
-		center = hero()->getCenter();
+		center = hero()->getCenterF();
 		if (isNear(center.y, 220)) {
 			_onCalendar = true;
 			return;
 		}
 	}
-	center = hero()->getCenter();
+	center = hero()->getCenterF();
 	bool mirror = isNear(center.x, 276);
 	if (mirror) {
-		center = hero()->getCenter();
+		center = hero()->getCenterF();
 		mirror = isNear(center.y, 438);
 		if (mirror) {
 			if (hero()->_movement) {
@@ -433,14 +433,14 @@ void Sc23Controller::onShow() {
 			if (g_ngi->getState(sO_UpperHatch_23) == sO_Opened)
 				giraffeeShown = (_giraffee->_flags & 4) != 0;
 			if (giraffeeShown)
-				_kiss->setCenter(Common::Point(614, 362));
+				_kiss->setCenterF(614.0f, 362.0f);
 			else
-				_kiss->setCenter(Common::Point(618, 350));
+				_kiss->setCenterF(618.0f, 350.0f);
 			if (canStartKiss())
 				_wheels[1]->setStatic(ST_CND_5, false);
 		}
 		_scene->findAniObjectById(ANI_LUK23_D, 0)->moveToStaticChain(ST_LUK23_OPEN);
-		_scene->findAniObjectById(ANI_TABURETTE, 0)->setCenter(Common::Point(700, 535));
+		_scene->findAniObjectById(ANI_TABURETTE, 0)->setCenterF(700.0f, 535.0f);
 	} else {
 		_kiss->_flags &= ~4;
 		_scene->findAniObjectById(ANI_LUK23_D, 0)->moveToStaticChain(ST_LUK23_CLOSED);
@@ -626,7 +626,7 @@ void Sc23MiniController::onShow() {
 		button->_flags |= 4;
 		buttonX += _buttonOffsets[i * 2];
 		buttonY += _buttonOffsets[i * 2 + 1];
-		button->setCenter(Common::Point((int)buttonX, (int)buttonY));
+		button->setCenterF(buttonX, buttonY);
 
 		wheel = new AniObject(wheel);
 		wheel->assignCopyId(&_scene->_aniObjects);
@@ -634,7 +634,7 @@ void Sc23MiniController::onShow() {
 		wheel->_flags |= 4;
 		wheelX += _wheelOffsets[i * 2];
 		wheelY += _wheelOffsets[i * 2 + 1];
-		wheel->setCenter(Common::Point((int)wheelX, (int)wheelY));
+		wheel->setCenterF(wheelX, wheelY);
 
 		_buttons.push_back(button);
 		_wheels.push_back(wheel);

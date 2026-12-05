@@ -136,7 +136,8 @@ void TrembleItem::update(uint32 elapsed, int itemCount) {
 void TrembleItem::preRender() {
 	if (!_effect)
 		return;
-	_effect->setCenter(_object->getCenter() + Common::Point(_offsetX, _offsetY));
+	const Vector2 center = _object->getCenterF();
+	_effect->setCenterF(center.x + (float)_offsetX, center.y + (float)_offsetY);
 	_effect->_z = _object->_z - 1;
 }
 

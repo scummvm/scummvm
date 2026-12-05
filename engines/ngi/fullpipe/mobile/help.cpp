@@ -184,7 +184,7 @@ void HelpController::onShow() {
 		_sceneInitDone = true;
 		onSceneInit();
 	}
-	const Common::Point center = _hero->getCenter();
+	const Vector2 center = _hero->getCenterF();
 	const Common::Point size = _hero->getSize();
 	Scene *below = g_ngi->getSceneInStack(0);
 	float x;

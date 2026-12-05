@@ -182,8 +182,8 @@ void Sc38Controller::onHmrKick() {
 			_shortyChatter._counter = 0;
 		}
 	}
-	const Common::Point center = _domino1->getCenter();
-	_domino1->setCenter(Common::Point(center.x, center.y - 2));
+	const Vector2 center = _domino1->getCenterF();
+	_domino1->setCenterF(center.x, center.y - 2.0f);
 	const int state = _dominos->_statics->_staticsId;
 	if (state == ST_DMS_3)
 		_dominos->startMovement(MV_DMS_THREE, 0, -1);
@@ -193,8 +193,8 @@ void Sc38Controller::onHmrKick() {
 
 // CSc38Controller::OnPostHmrKick (195EC4)
 void Sc38Controller::onPostHmrKick() {
-	const Common::Point center = _domino1->getCenter();
-	_domino1->setCenter(Common::Point(center.x, center.y + 2));
+	const Vector2 center = _domino1->getCenterF();
+	_domino1->setCenterF(center.x, center.y + 2.0f);
 }
 
 // CSc38Controller::OnDrink (195F00)

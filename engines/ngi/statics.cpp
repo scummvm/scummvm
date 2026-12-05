@@ -347,6 +347,13 @@ void AniObject::setPosition(Common::Point pos) {
 		setTopLeft(pos);
 }
 
+void AniObject::setPositionF(float x, float y) {
+	if (_oldAni)
+		setOldAniPos(x, y, _z);
+	else
+		setTopLeftF(x, y);
+}
+
 void AniObject::clearFlags() {
 	_flags = 0;
 

@@ -133,7 +133,7 @@ void Sc08Controller::resumeFlight() {
 
 // CSc08Controller::DoManDryg (16EA94): button up in the air: kick up or down, near the ground jump
 void Sc08Controller::doManDryg() {
-	const Common::Point center = hero()->getCenter();
+	const Vector2 center = hero()->getCenterF();
 	float centerY = center.y;
 	const Common::Point size = hero()->getSize();
 	if (!((697.0f - (centerY + (float)size.y * 0.5f)) < 150.0f)) {
@@ -145,10 +145,10 @@ void Sc08Controller::doManDryg() {
 	} else {
 		if (hero()->getStaticsId() == ST_MAN8_FLYDOWN) {
 			centerY = centerY - 25.0f;
-			hero()->setCenter(Common::Point(center.x, (int)centerY));
+			hero()->setCenterF(center.x, centerY);
 		}
 		hero()->setStatic(ST_MAN8_STAND);
-		hero()->setCenter(Common::Point(380, (int)centerY));
+		hero()->setCenterF(380.0f, centerY);
 		hero()->startMovement(MV_MAN8_JUMP, 0, -1);
 	}
 }
@@ -231,9 +231,9 @@ void Sc08Controller::updateButtons(uint32 elapsed) {
 // CSc08Controller::DoSitdown (16EF8C): the man lands on his belly; nothing calls it
 void Sc08Controller::doSitdown() {
 	g_ngi->arcadeInterface().setCounter(0);
-	const Common::Point center = hero()->getCenter();
+	const Vector2 center = hero()->getCenterF();
 	hero()->setStatic(ST_MAN8_FLYDOWN);
-	hero()->setCenter(Common::Point(380, center.y));
+	hero()->setCenterF(380.0f, center.y);
 	hero()->startMovement(MV_MAN8_SITDOWN, 0, -1);
 	_vmyats->setStatic(ST_VMT_MIN);
 	_vmyats->_flags &= ~4;
@@ -306,9 +306,9 @@ void Sc08Controller::countManRaising(uint32 elapsed) {
 	if (!_flyingUp)
 		return;
 
-	const Common::Point center = hero()->getCenter();
-	const float y = (float)((double)(float)center.y + (double)elapsed * -0.5);
-	hero()->setCenter(Common::Point(center.x, (int)y));
+	const Vector2 center = hero()->getCenterF();
+	const float y = (float)((double)center.y + (double)elapsed * -0.5);
+	hero()->setCenterF(center.x, y);
 	if (y < 80.0f) {
 		g_ngi->_taskManager->deactivateTask("FIND_EXIT_BATUTA_SC8");
 		endBatut();
@@ -334,7 +334,7 @@ void Sc08Controller::startBatut() {
 		_scene->_motionController->deactivate();
 	_batuta->stopMovement();
 	_vmyats->setStatic(ST_VMT_MIN);
-	_vmyats->setCenter(Common::Point(382, 697));
+	_vmyats->setCenterF(382.0f, 697.0f);
 	_vmyats->_z = 29;
 	_manSpeed = stepSpeed(1);
 	_targetY = 0;
@@ -386,7 +386,7 @@ void Sc08Controller::doStep1() {
 // CSc08Controller::CountManFlight (16F6E8): the physics of the flight in steps of 25 ms
 void Sc08Controller::countManFlight(uint32 elapsed) {
 	_flightTimer += elapsed;
-	Common::Point center = hero()->getCenter();
+	Vector2 center = hero()->getCenterF();
 	float centerX = center.x;
 	float centerY = center.y;
 	if ((double)fabsf(_manSpeed) <= 0.08) {
@@ -413,9 +413,9 @@ void Sc08Controller::countManFlight(uint32 elapsed) {
 		const float limit = stepSpeed(_step);
 		if (_manSpeed < limit)
 			_manSpeed = limit;
-		hero()->setCenter(Common::Point((int)centerX, (int)newY));
+		hero()->setCenterF(centerX, newY);
 		// CVisibleObject::GetSize(hero): the result is not used
-		center = hero()->getCenter();
+		center = hero()->getCenterF();
 		centerX = center.x;
 		centerY = center.y;
 
@@ -518,7 +518,7 @@ void Sc08Controller::onShow() {
 			lock->_flags |= 0x20000000;
 		_snoringTimer = 1;
 		if (_scene->_currentEntranceId == 0) {
-			hero()->setCenter(Common::Point(663, 436));
+			hero()->setCenterF(663.0f, 436.0f);
 			hero()->_z = 20;
 			hero()->setStatic(ST_MAN_RIGHT);
 			hero()->_flags |= 8; // CVisibleObject +64: the man looks to the left (mirrored)
@@ -584,13 +584,13 @@ void Sc08Controller::updateScroll() {
 			return;
 		}
 		const int renderHeight = g_ngi->_backgroundSurface.h; // CRender +40
-		if ((float)_follow->getCenter().y < (float)_scene->_y + 300.0f) {
-			_scene->_y = (float)_follow->getCenter().y - 300.0f;
+		if (_follow->getCenterF().y < (float)_scene->_y + 300.0f) {
+			_scene->_y = _follow->getCenterF().y - 300.0f;
 			if ((float)_scene->_y < 0.0f)
 				_scene->_y = 0;
 		}
-		if ((float)_follow->getCenter().y > ((float)renderHeight + (float)_scene->_y) - 350.0f)
-			_scene->_y = ((float)_follow->getCenter().y + 350.0f) - (float)renderHeight;
+		if (_follow->getCenterF().y > ((float)renderHeight + (float)_scene->_y) - 350.0f)
+			_scene->_y = (_follow->getCenterF().y + 350.0f) - (float)renderHeight;
 	}
 	limitScroll();
 	testScroll();
@@ -626,7 +626,7 @@ void Sc08Controller::onUpdate(uint32 elapsed) {
 			if (man->_movement && man->_movement->_id == MV_MAN_FROMLADDERUP && man->getCurFrame() == 13)
 				man->_z = 20;
 		}
-		switchLadder(_follow->getCenter().y > 520.0f);
+		switchLadder(_follow->getCenterF().y > 520.0f);
 	}
 	if (_flyingUp)
 		countManRaising(elapsed);
@@ -696,7 +696,7 @@ void Sc08Controller::onMessage(const Common::String &message, const Common::Stri
 			_scene->_y = 352;
 			hero()->setStatic(ST_MAN_RIGHT);
 			hero()->_flags |= 8; // SetStatic(ST_MAN_RIGHT, mirror 1)
-			hero()->setCenter(Common::Point(663, 436));
+			hero()->setCenterF(663.0f, 436.0f);
 			PictureObject *ladder = _scene->findPictureObjectById(PIC_SC8_LADDER_D, 0);
 			ladder->setPosition(Common::Point(327, 110));
 			ladder->_flags |= 4;
@@ -724,7 +724,7 @@ void Sc08Controller::onMessage(const Common::String &message, const Common::Stri
 	} else if (message == "MSG_SC8_STANDUP") {
 		_manSpeed = -0.1f;
 		_vmyats->setStatic(ST_VMT_MIN);
-		_vmyats->setCenter(Common::Point(382, 697));
+		_vmyats->setCenterF(382.0f, 697.0f);
 		_vmyats->_z = 29;
 		_inAir = true;
 	} else if (message == "MSG_SC8_ENTERUP") {
@@ -770,8 +770,8 @@ void Sc08Controller::onGuiEvent(const Common::String &id, const Common::String &
 		else if (_onBelly)
 			doStandup();
 		// the analytics counter total_moves_ANI_BATUTA (CFlurryEventManager) is not ported
-		const Common::Point center = hero()->getCenter();
-		if (_region->ptInRegion((float)center.x, (float)center.y) && (_manSpeed > 0.0f || _step == 1)) {
+		const Vector2 center = hero()->getCenterF();
+		if (_region->ptInRegion(center.x, center.y) && (_manSpeed > 0.0f || _step == 1)) {
 			const int steps = (int)_stepSpeeds.size();
 			if (_step < steps)
 				_step++;
@@ -794,9 +794,9 @@ int Sc08Controller::getCursorType(float x, float y) {
 	if (!_arcadeRunning) {
 		if (!g_ngi->_inputController->isObjectHit(PIC_SC8_LADDERD))
 			return FPController::getCursorType(x, y);
-		if ((float)_follow->getCenter().y < 520.0f)
+		if (_follow->getCenterF().y < 520.0f)
 			return 2;
-		return (_follow->getCenter().y > 750.0f) ? 4 : 0;
+		return (_follow->getCenterF().y > 750.0f) ? 4 : 0;
 	}
 	if (!_onBelly)
 		return 6;

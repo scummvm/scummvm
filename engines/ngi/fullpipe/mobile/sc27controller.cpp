@@ -384,7 +384,7 @@ void Sc27Controller::stopDrag() {
 void Sc27Controller::showNextBet() {
 	if (_nextBet) {
 		_nextBet->setStatic(ST_BTA_NORM);
-		_nextBet->setCenter(Common::Point(186, 527));
+		_nextBet->setCenterF(186.0f, 527.0f);
 		_nextBet->_z = 5;
 		_nextBet->_flags |= 4;
 	} else {
@@ -563,8 +563,8 @@ void Sc27Controller::onStopAll() {
 
 // CSc27Controller::OnBetClick (189B88): MSG_SC27_CLICKBET: the hero walks to (181, 456), takes it
 void Sc27Controller::onBetClick(MessageQueue *queue) {
-	const Common::Point betCenter = _nextBet->getCenter();
-	if (betCenter.x != 186 || betCenter.y != 527)
+	const Vector2 betCenter = _nextBet->getCenterF();
+	if (betCenter.x != 186.0f || betCenter.y != 527.0f)
 		return;
 
 	if (g_ngi->arcadeInterface().getState() == ArcadeInterface::kHidden) {
@@ -573,11 +573,11 @@ void Sc27Controller::onBetClick(MessageQueue *queue) {
 	}
 
 	bool mirror;
-	Common::Point heroCenter = hero()->getCenter();
+	Vector2 heroCenter = hero()->getCenterF();
 	if (ABS(181.0f - heroCenter.x) > 3.0f) {
 		mirror = false;
 	} else {
-		heroCenter = hero()->getCenter();
+		heroCenter = hero()->getCenterF();
 		if (ABS(456.0f - heroCenter.y) > 3.0f) {
 			mirror = false;
 		} else if (hero()->_movement) {
@@ -633,16 +633,16 @@ void Sc27Controller::doShootBet(AniObject *ani) {
 	bet._power = (float)((float)_launchPhase * _shootParamMult + _shootParamAdd);
 	bet._powerCos = bet._power;
 	bet._powerSin = bet._power * 0.0;
-	Common::Point center = hero()->getCenter();
+	Vector2 center = hero()->getCenterF();
 	bet._x = center.x;
-	center = hero()->getCenter();
+	center = hero()->getCenterF();
 	const double angle = bet._angle;
 	const double centerY = center.y;
 	const double power = bet._power;
 	const double x = power * cos(angle) + 42.0 + bet._x;
 	bet._x = x;
 	bet._y = power * sin(angle) + 63.0 + centerY;
-	ani->setCenter(Common::Point((int)x, (int)bet._y));
+	ani->setCenterF((float)(int)x, (float)(int)bet._y);
 	ani->_flags |= 4;
 	_bets.push_back(bet);
 	debugC(1, kDebugInfo, "INFO t %u SC27 bet thrown, power %d", g_system->getMillis(), (int)bet._power);
@@ -676,7 +676,7 @@ void Sc27Controller::recalcBets() {
 	for (int i = 0; i < (int)_bets.size(); ++i) {
 		_bets[i]._x = _bets[i]._x + cos(_bets[i]._angle) * _bets[i]._power;
 		_bets[i]._y = _bets[i]._y + sin(_bets[i]._angle) * _bets[i]._power;
-		_bets[i]._ani->setCenter(Common::Point((int)_bets[i]._x, (int)_bets[i]._y));
+		_bets[i]._ani->setCenterF((float)(int)_bets[i]._x, (float)(int)_bets[i]._y);
 		_bets[i]._ani->_z = (int)(600.0 - _bets[i]._y);
 
 		float friction;
@@ -712,7 +712,7 @@ void Sc27Controller::recalcBets() {
 		} else {
 			_fallenBets[j]._x = _fallenBets[j]._x + _fallenBets[j]._powerCos;
 			_fallenBets[j]._y = _fallenBets[j]._y + _fallenBets[j]._powerSin;
-			_fallenBets[j]._ani->setCenter(Common::Point((int)_fallenBets[j]._x, (int)_fallenBets[j]._y));
+			_fallenBets[j]._ani->setCenterF((float)(int)_fallenBets[j]._x, (float)(int)_fallenBets[j]._y);
 			_fallenBets[j]._powerSin = _fallenBets[j]._powerSin + 1.0;
 		}
 	}
@@ -733,7 +733,7 @@ void Sc27Controller::generateTest() {
 	first._y = doubleFromWords(0x40731000, 0);
 	first._powerCos = doubleFromWords(0x402E0000, 0);
 	first._powerSin = 0.0;
-	first._ani->setCenter(Common::Point(100, 305));
+	first._ani->setCenterF(100.0f, 305.0f);
 	first._ani->_flags |= 4;
 	_bets.push_back(first);
 
@@ -745,7 +745,7 @@ void Sc27Controller::generateTest() {
 	second._y = doubleFromWords(0x40727000, 0);
 	second._powerCos = doubleFromWords(0xC02E0000, 0);
 	second._powerSin = doubleFromWords(0x3DE50ACF, 0x743C301D);
-	second._ani->setCenter(Common::Point(700, 295));
+	second._ani->setCenterF(700.0f, 295.0f);
 	second._ani->_flags |= 4;
 	_bets.push_back(second);
 }
@@ -793,13 +793,13 @@ void Sc27Controller::onShow() {
 	_powerArrow->_scaleX = _arrowScale;
 	_powerArrow->_scaleY = 1.0f;
 	_powerArrow->setPosition(Common::Point(220, 450)); // SetPos(220, 450, z): the z stays
-	const Common::Point arrowCenter = _powerArrow->getCenter();
+	const Vector2 arrowCenter = _powerArrow->getCenterF();
 	_arrowCenterX = arrowCenter.x;
 	_arrowCenterY = arrowCenter.y;
 
 	_batHandler = _scene->findAniObjectById(ANI_BITAHANDLER, 0);
 	_batHandler->setStatic(ST_BTH_4);
-	_batHandler->setCenter(Common::Point(58, 513));
+	_batHandler->setCenterF(58.0f, 513.0f);
 	_arcadeRunning = false;
 
 	AniObject *bet = _scene->findAniObjectById(ANI_BITA, 0);
@@ -922,7 +922,7 @@ void Sc27Controller::onRender(Common::Point scroll) {
 	if (_powerArrow && _aiming && _manAnimating) {
 		_powerArrow->_scaleX = _arrowScale;
 		_powerArrow->_scaleY = 1.0f;
-		_powerArrow->setCenter(Common::Point((int)_arrowCenterX, (int)_arrowCenterY));
+		_powerArrow->setCenterF(_arrowCenterX, _arrowCenterY);
 	}
 }
 

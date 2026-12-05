@@ -324,10 +324,10 @@ void runProgrammatic() {
 		check(scene._pictureObjects.size() == pictures + 1, "VISOBJ made a copy of the picture in the scene");
 		GameObject *copy = ball->_geoms[0]->getVisObj() ? ball->_geoms[0]->getVisObj()->_visObj : nullptr;
 		if (copy) {
-			Common::Point center = copy->getCenter();
+			const Vector2 center = copy->getCenterF();
 			Vector2 pos = ball->getPos();
-			warning("PHYSTEST visible copy at %d,%d, ball at %.1f,%.1f", center.x, center.y, pos.x, pos.y);
-			check(abs(center.x - static_cast<int>(pos.x)) <= 2 && abs(center.y - static_cast<int>(pos.y)) <= 2, "the copy follows the ball");
+			warning("PHYSTEST visible copy at %.1f,%.1f, ball at %.1f,%.1f", center.x, center.y, pos.x, pos.y);
+			check(fabsf(center.x - pos.x) <= 2.0f && fabsf(center.y - pos.y) <= 2.0f, "the copy follows the ball");
 		}
 	}
 

@@ -431,7 +431,7 @@ void FPController::defaultScroll() {
 	}
 
 	const float margin = marginX();
-	const Common::Point center = _follow->getCenter();
+	const Vector2 center = _follow->getCenterF();
 	_heroCenterX = center.x;
 	_heroCenterY = center.y;
 	const float cx = cursorX();
@@ -741,7 +741,7 @@ MessageQueue *FPController::mctlStartMove(int x, int y, bool fuzzy, int staticsI
 // CFPController::TrySwipeMan: when the point is not reachable, goes to the nearest one on the graph
 bool FPController::trySwipeMan(float x, float y, bool nearest) {
 	if ((x != _lastTargetX || y != _lastTargetY) && checkTry()) {
-		const Common::Point center = hero()->getCenter();
+		const Vector2 center = hero()->getCenterF();
 		if (_scene->_motionController->checkPoint(center.x, center.y)) {
 			if (mctlStartMove((int)x, (int)y, false, 0, false))
 				return true;
@@ -808,7 +808,7 @@ void FPController::calcFinPoint(float &outX, float &outY) {
 bool FPController::moveBorders(float x, float y) {
 	if (!_follow)
 		return false;
-	const Common::Point center = _follow->getCenter();
+	const Vector2 center = _follow->getCenterF();
 	_heroCenterX = center.x;
 	_heroCenterY = center.y;
 	MotionController *controller = _scene->_motionController.get();
@@ -841,10 +841,10 @@ bool FPController::tryStartInteractMan() {
 	} else {
 		return false;
 	}
-	const Common::Point center = hero()->getCenter();
+	const Vector2 center = hero()->getCenterF();
 	const float x = _swipeDirection == -1 ? 2.0f : _scene->_dims.x - 2.0f;
 	// runs unless its object is the one of the interaction that runs
-	Interact *interact = getGameLoaderInteractionController()->findInteraction(x, (float)center.y);
+	Interact *interact = getGameLoaderInteractionController()->findInteraction(x, center.y);
 	if (!interact)
 		return false;
 	GameObject *object = interact->getObject();
@@ -864,10 +864,10 @@ void FPController::testSwipe() {
 	if (!hero())
 		return;
 	if (_swipeDirection >= -1 && _swipeDirection <= 1) {
-		const Common::Point center = hero()->getCenter();
-		if (_swipeThreshold > fabsf(static_cast<float>(center.x)))
+		const Vector2 center = hero()->getCenterF();
+		if (_swipeThreshold > fabsf(center.x))
 			_swipeDirection = -1;
-		else if (_swipeThreshold > fabsf(static_cast<float>(_scene->_dims.x - center.x)))
+		else if (_swipeThreshold > fabsf(static_cast<float>(_scene->_dims.x) - center.x))
 			_swipeDirection = 1;
 		else
 			_swipeDirection = 0;
@@ -1106,11 +1106,11 @@ void FPController::execCmdMctl(Command *cmd, MessageQueue *queue) {
 			if (started->getCurCommandNum() + 1 != 0)
 				return;
 		} else {
-			if (fabsf(x - man->getCenter().x) > 1.0f) {
+			if (fabsf(x - man->getCenterF().x) > 1.0f) {
 				queue->stop(false);
 				return;
 			}
-			if (fabsf(y - man->getCenter().y) > 1.0f) {
+			if (fabsf(y - man->getCenterF().y) > 1.0f) {
 				queue->stop(false);
 				return;
 			}
@@ -1325,7 +1325,7 @@ bool FPController::onMouseLKeyUpTop(uint32 id, float x, float y) {
 			if (_react->_movement)
 				_react->stopMovementToPrev(true);
 			_react->setStatic(ST_REACT);
-			_react->setCenter(Common::Point((int)x, (int)y));
+			_react->setCenterF(x, y);
 			_react->_flags |= 4;
 			_react->startMovement(MV_REACT, 0, -1);
 		}

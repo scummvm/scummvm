@@ -123,7 +123,7 @@ void Sc37Controller::onShow() {
 
 	for (int i = 0; i <= 12; i++) {
 		_scene->findAniObjectById(ANI_RING, i)->setStatic(ST_RNG_OPEN, false);
-		_scene->findAniObjectById(ANI_RING, i)->setCenter(Common::Point(299 - 20 * i, 444));
+		_scene->findAniObjectById(ANI_RING, i)->setCenterF((float)(299 - 20 * i), 444.0f);
 	}
 	_guards.clear();
 	_lastHeroX = -1;
@@ -242,7 +242,7 @@ void Sc37Controller::updateScroll() {
 	}
 	if (!_follow)
 		return;
-	const Common::Point center = _follow->getCenter();
+	const Vector2 center = _follow->getCenterF();
 	_heroCenterY = center.y;
 	_heroCenterX = center.x;
 	if (_heroCenterX < 500.0f) {

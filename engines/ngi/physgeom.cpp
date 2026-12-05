@@ -137,7 +137,7 @@ void VisForPhys::removeVisObj() {
 
 void VisForPhys::setPos(float x, float y) {
 	if (_visObj)
-		_visObj->setCenter(Common::Point(static_cast<int>(x + static_cast<float>(_dx)), static_cast<int>(static_cast<float>(_dy) + y)));
+		_visObj->setCenterF(x + static_cast<float>(_dx), static_cast<float>(_dy) + y);
 }
 
 void VisForPhys::setZ(float z) {

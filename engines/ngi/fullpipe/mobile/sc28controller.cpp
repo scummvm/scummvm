@@ -213,8 +213,8 @@ void Sc28Controller::onClickLift(uint lift) {
 		if (lift == 0)
 			staticsId = ST_MAN_RIGHT;
 	}
-	const Common::Point center = hero()->getCenter();
-	if (fabsf(x - (float)center.x) > 20.0f || fabsf(y - (float)hero()->getCenter().y) > 20.0f ||
+	const Vector2 center = hero()->getCenterF();
+	if (fabsf(x - center.x) > 20.0f || fabsf(y - hero()->getCenterF().y) > 20.0f ||
 			hero()->_movement || staticsId != hero()->_statics->_staticsId) {
 		if (!_scene->isQueueStarted(QU_SC28_WMN_START) && !_scene->isQueueStarted(QU_WMN_SHOWBEFORE) &&
 				!_scene->isQueueStarted(QU_SC28_ENTERWMN) && !_scene->isQueueStarted(QU_SC28_WORKINSIDE) &&

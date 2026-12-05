@@ -217,8 +217,8 @@ void Sc16Controller::onMugFall() {
 void Sc16Controller::onMugClick() {
 	if (!canInterruptManQueue())
 		return;
-	const Common::Point center = hero()->getCenter();
-	if (fabsf(310.0f - (float)center.x) < 3.0f && fabsf(449.0f - (float)center.y) < 3.0f && !hero()->_movement &&
+	const Vector2 center = hero()->getCenterF();
+	if (fabsf(310.0f - center.x) < 3.0f && fabsf(449.0f - center.y) < 3.0f && !hero()->_movement &&
 			hero()->_statics->_staticsId == ST_MAN_RIGHT) {
 		doMug();
 		return;
@@ -315,7 +315,7 @@ void Sc16Controller::onShow() {
 	if (isState(sO_Girl, sO_IsLaughing)) {
 		girl->_flags |= 4;
 		girl->setStatic(ST_GRL_POPA, false);
-		girl->setCenter(Common::Point(554, 432));
+		girl->setCenterF(554.0f, 432.0f);
 		girl->_z = 20;
 	} else {
 		girl->stopMovement();

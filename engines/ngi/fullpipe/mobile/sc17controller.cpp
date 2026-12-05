@@ -213,12 +213,12 @@ void Sc17Controller::onUpdate(uint32 elapsed) {
 		FPController::onUpdate(elapsed);
 		return;
 	}
-	_heroX = hero()->getCenter().x;
+	_heroX = (int)hero()->getCenterF().x;
 	FPController::onUpdate(elapsed);
 	if (_sugarShown)
 		doTakeSugar();
 	if (_handAsks) {
-		const bool left = hero()->getCenter().x < 410;
+		const bool left = hero()->getCenterF().x < 410;
 		BehaviorController *behavior = _scene->_behaviorController.get();
 		behavior->getAniQueue(_hand->_id, QU_HND17_TOCYCLE)->setEnabled(left);
 		behavior->getAniQueue(_hand->_id, QU_HND17_ATTRACT)->setEnabled(left);

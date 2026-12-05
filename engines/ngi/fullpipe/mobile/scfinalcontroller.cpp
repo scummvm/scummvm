@@ -139,7 +139,7 @@ void ScFinalController::onShow() {
 void ScFinalController::onUpdate(uint32 elapsed) {
 	FPController::onUpdate(elapsed);
 	if (_follow) {
-		_coinX = _follow->getCenter().x;
+		_coinX = (int)_follow->getCenterF().x;
 		if (_coinX <= 449 && _lastCoinX > 449)
 			doFallCoin();
 		_lastCoinX = _coinX;

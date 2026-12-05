@@ -436,6 +436,11 @@ void GameObject::setPosition(Common::Point pos) {
 	setTopLeft(pos);
 }
 
+// the float form of CVisibleObject::SetPos(vector3) (EEACC)
+void GameObject::setPositionF(float x, float y) {
+	setTopLeftF(x, y);
+}
+
 Common::Point GameObject::getCenter() const {
 	Common::Point topLeft;
 	Common::Point anchor;

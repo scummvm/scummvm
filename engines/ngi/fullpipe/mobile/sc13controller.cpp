@@ -316,12 +316,12 @@ void Sc13Controller::updateScroll() {
 	FPController::updateScroll();
 	if (!controllerRunsSceneLogic())
 		return;
-	if (_heroLeft && hero()->getCenter().x < 1022.0f) {
+	if (_heroLeft && hero()->getCenterF().x < 1022.0f) {
 		_scene->runQueue(QU_STR_RTOL);
 		_heroLeft = false;
 		return;
 	}
-	if (!_heroLeft && hero()->getCenter().x > 1022.0f) {
+	if (!_heroLeft && hero()->getCenterF().x > 1022.0f) {
 		_scene->runQueue(QU_STR_LTOR);
 		_heroLeft = true;
 	}
@@ -334,7 +334,7 @@ void Sc13Controller::onUpdate(uint32 elapsed) {
 		return;
 	bool heroRight = false;
 	if (isState(sO_Bridge, sO_Convoluted))
-		heroRight = hero()->getCenter().x >= 1022.0f;
+		heroRight = hero()->getCenterF().x >= 1022.0f;
 	getGameLoaderInteractionController()->setActive("INT_095", 0, 0, heroRight ? 0.0f : 1.0f, 0.0f);
 }
 

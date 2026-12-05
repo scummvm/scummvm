@@ -267,10 +267,10 @@ void Sc09Controller::doUpdatePath() {
 	if (_gulperPresent) {
 		if (link)
 			link->_flags |= 0x20000000;
-		const Common::Point center = hero()->getCenter();
-		if ((float)center.y <= 450.0f) {
+		const Vector2 center = hero()->getCenterF();
+		if (center.y <= 450.0f) {
 			hero()->setStatic(ST_MAN_UP);
-			hero()->setCenter(Common::Point(1552, 493));
+			hero()->setCenterF(1552.0f, 493.0f);
 			onMessage("MSG_FROMLADDER", "", nullptr);
 		}
 	} else {
@@ -342,10 +342,10 @@ void Sc09Controller::doShowBall() {
 		_sceneBalls.pop_front();
 		_flyingBalls.push_back(ball);
 		ball->_flags |= 4;
-		const Common::Point center = hero()->getCenter();
-		const float x = (float)center.x + 94.0f;
-		const float y = (float)hero()->getCenter().y - 162.0f;
-		ball->setCenter(Common::Point((int)x, (int)y));
+		const Vector2 center = hero()->getCenterF();
+		const float x = center.x + 94.0f;
+		const float y = hero()->getCenterF().y - 162.0f;
+		ball->setCenterF(x, y);
 		ball->setStatic(ST_BALL9_NORM);
 	}
 }
@@ -509,10 +509,10 @@ void Sc09Controller::countBallFlight(uint32 elapsed) {
 		AniObject *ball = _flyingBalls.front();
 		_flyingBalls.pop_front();
 		_flyingBalls.push_back(ball);
-		const Common::Point center = ball->getCenter();
-		const float x = (float)center.x + (float)((float)elapsed * _ballSpeed);
-		const float y = (float)center.y;
-		ball->setCenter(Common::Point((int)x, (int)y));
+		const Vector2 center = ball->getCenterF();
+		const float x = center.x + (float)((float)elapsed * _ballSpeed);
+		const float y = center.y;
+		ball->setCenterF(x, y);
 		if (x <= 1398.0f || _eatingBall || !_gulperPresent) {
 			bool explode = false;
 			if (_gulperPresent || x <= 1600.0f) {
@@ -541,10 +541,10 @@ void Sc09Controller::countBallFlight(uint32 elapsed) {
 // CSc09Controller::DoStartShoot (172040)
 void Sc09Controller::doStartShoot() {
 	_spitter->stopMovement();
-	const float targetX = (float)_spitter->getCenter().x - 10.0f;
-	const float targetY = (float)_spitter->getCenter().y + 145.0f;
+	const float targetX = _spitter->getCenterF().x - 10.0f;
+	const float targetY = _spitter->getCenterF().y + 145.0f;
 	_shootIdle = 0;
-	if (fabsf(targetX - (float)hero()->getCenter().x) > 3.0f || fabsf(targetY - (float)hero()->getCenter().y) > 3.0f) {
+	if (fabsf(targetX - hero()->getCenterF().x) > 3.0f || fabsf(targetY - hero()->getCenterF().y) > 3.0f) {
 		MessageQueue *queue = mctlStartMove((int)targetX, (int)targetY, true, ST_MAN_UP, false);
 		if (queue)
 			queue->addCommandToEnd(messageCommand("MSG_SC9_PLVCLICK"));
@@ -593,9 +593,9 @@ void Sc09Controller::onShow() {
 		}
 		g_ngi->_taskManager->visitScene(_scene->_sceneId);
 		if (_scene->_currentEntranceId == 0 && !(_spitter->_flags & 4)) {
-			const float x = (float)_spitter->getCenter().x - 10.0f;
-			const float y = (float)_spitter->getCenter().y + 145.0f;
-			hero()->setCenter(Common::Point((int)x, (int)y));
+			const float x = _spitter->getCenterF().x - 10.0f;
+			const float y = _spitter->getCenterF().y + 145.0f;
+			hero()->setCenterF(x, y);
 			hero()->setStatic(ST_MAN_UP);
 		}
 		_spitter->_flags |= 4;
@@ -651,9 +651,9 @@ void Sc09Controller::onShow() {
 	for (int i = 1; i < _hangerCount; i++) {
 		AniObject *copy = new AniObject(original);
 		copy->_flags |= 4;
-		const float x = (float)(_hangerStep * i) + (float)original->getCenter().x;
-		const float y = (float)original->getCenter().y;
-		copy->setCenter(Common::Point((int)x, (int)y));
+		const float x = (float)(_hangerStep * i) + original->getCenterF().x;
+		const float y = original->getCenterF().y;
+		copy->setCenterF(x, y);
 		// CScene::AddAni(copy, 0): the copy number is the amount of objects with this id
 		copy->assignCopyId(&_scene->_aniObjects);
 		_scene->addAni(copy, true);
@@ -723,7 +723,7 @@ int Sc09Controller::getCursorType(float x, float y) {
 		return 116;
 	CursorController *cursor = g_ngi->_inputController;
 	if (cursor->getInteractHitObjectId() == PIC_SC9_LADDER_R) {
-		if ((float)hero()->getCenter().y < 350.0f)
+		if (hero()->getCenterF().y < 350.0f)
 			return 2;
 		return 4;
 	}
@@ -740,9 +740,9 @@ void Sc09Controller::updateScroll() {
 		FPController::updateScroll();
 		return;
 	}
-	const float targetX = (float)_spitter->getCenter().x - 10.0f;
-	const float targetY = (float)_spitter->getCenter().y;
-	if (fabsf(targetX - (float)hero()->getCenter().x) > 20.0f || fabsf((float)(targetY + 145.0f) - (float)hero()->getCenter().y) > 20.0f) {
+	const float targetX = _spitter->getCenterF().x - 10.0f;
+	const float targetY = _spitter->getCenterF().y;
+	if (fabsf(targetX - hero()->getCenterF().x) > 20.0f || fabsf((float)(targetY + 145.0f) - hero()->getCenterF().y) > 20.0f) {
 		if (_follow != nullptr) {
 			FPController::updateScroll();
 			return;

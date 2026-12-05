@@ -572,7 +572,8 @@ bool MapWindowController::onTouchesDown(uint32 id, float x, float y) {
 	bool stop = false;
 	if (_hitObject && getSceneId(_hitObject->_id) != 0) {
 		if (g_ngi->_map->isDontEnter(_hitObject->_id)) {
-			_stopSign->setCenter(_hitObject->getCenter());
+			const Vector2 center = _hitObject->getCenterF();
+			_stopSign->setCenterF(center.x, center.y);
 			stop = true;
 		}
 	}

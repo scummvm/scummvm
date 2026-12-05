@@ -209,11 +209,11 @@ bool Sc26Controller::onClickVent(AniObject *vent) {
 	if (hero()->getMessageQueue())
 		return false;
 	_activeVent = vent;
-	const Common::Point ventCenter = vent->getCenter();
-	const float x = (float)ventCenter.x - 19.0f;
-	const float y = (float)ventCenter.y + 61.0f;
-	const Common::Point heroCenter = hero()->getCenter();
-	if (fabsf(x - (float)heroCenter.x) > 3.0f || fabsf(y - (float)heroCenter.y) > 3.0f || hero()->_movement) {
+	const Vector2 ventCenter = vent->getCenterF();
+	const float x = ventCenter.x - 19.0f;
+	const float y = ventCenter.y + 61.0f;
+	const Vector2 heroCenter = hero()->getCenterF();
+	if (fabsf(x - heroCenter.x) > 3.0f || fabsf(y - heroCenter.y) > 3.0f || hero()->_movement) {
 		MessageQueue *queue = mctlStartMove((int)x, (int)y, true, ST_MAN_UP, false);
 		if (queue) {
 			queue->addCommandToEnd(messageCommand("MSG_SC26_CLICKVENT", 0, 2,

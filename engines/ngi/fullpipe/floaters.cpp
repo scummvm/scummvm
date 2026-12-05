@@ -86,7 +86,7 @@ void FlyPack::addFly(Scene *sc, int x, int y, int priority, int flags) {
 
 	if (android) {
 		ani->setStatic(ST_FLY_FLY);
-		ani->setCenter(Common::Point(x, y));
+		ani->setCenterF((float)x, (float)y);
 	} else {
 		ani->_statics = ani->getStatic(ST_FLY_FLY);
 		ani->_movement = nullptr;

@@ -229,6 +229,7 @@ class GameObject : public CObject {
 	virtual void setTopLeft(Common::Point topLeft);
 	/** CVisibleObject::SetPos (11F648): the virtual SetPos (slot 20), the z stays */
 	virtual void setPosition(Common::Point pos);
+	virtual void setPositionF(float x, float y);
 	/** CVisibleObject::MoveTo (127BC0) owns the info, Update (127AFE) runs it, StopMoveTo (126D0E) */
 	void moveTo(MoveToInfo *info);
 	void updateMoveTo(uint elapsed);

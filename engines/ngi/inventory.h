@@ -162,8 +162,8 @@ public:
 
 	void setPos(int x, int y);
 	Common::Point getPos() const;
-	void setCenter(Common::Point center);
-	Common::Point getCenter() const;
+	void setCenter(float x, float y);
+	Vector2 getCenter() const;
 	/** CInventoryItem::GetSize: the size of the picture without the scale of the item */
 	void getSize(float &width, float &height) const;
 	bool hit(float x, float y) const;

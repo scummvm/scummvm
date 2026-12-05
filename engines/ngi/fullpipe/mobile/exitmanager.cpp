@@ -81,10 +81,14 @@ int Exit::getVisId() const {
 }
 
 // center of the hit region, else of the picture (CHitregionObject / CVisibleObject::GetCenter)
-Common::Point Exit::pictureCenter() const {
-	if (!_picture->_hitRegion.isEmpty())
-		return _picture->_hitRegion.center() + Common::Point(_picture->_x, _picture->_y);
-	return _picture->getCenter();
+Vector2 Exit::pictureCenter() const {
+	if (!_picture->_hitRegion.isEmpty()) {
+		Vector2 center;
+		center.x = _picture->_x + _picture->_hitRegion.left + _picture->_hitRegion.width() * 0.5f;
+		center.y = _picture->_y + _picture->_hitRegion.top + _picture->_hitRegion.height() * 0.5f;
+		return center;
+	}
+	return _picture->getCenterF();
 }
 
 // CExit::CreateAndAddInScene (144258): copies of the SC_COMMON arrow and its pressed picture go in
@@ -134,10 +138,10 @@ bool Exit::init(const XmlNode &node, Scene &scene) {
 	} else {
 		_arrow->_z = _picture->_z - 1;
 	}
-	const Common::Point center = pictureCenter();
+	const Vector2 center = pictureCenter();
 	_centerX = center.x;
 	_centerY = center.y;
-	_arrow->setCenter(Common::Point(_centerX + _offsetX, _centerY + _offsetY));
+	_arrow->setCenterF(_centerX + _offsetX, _centerY + _offsetY);
 	setState(state);
 	return true;
 }
@@ -151,7 +155,7 @@ void Exit::loadParam(const XmlNode &node, Scene &scene) {
 	_offsetY = node.attrFloat("offsetY", 0.0f);
 	_type = node.attrInt("type", 0);
 	_intersect = node.attrBool("intersect", false);
-	const Common::Point center = pictureCenter();
+	const Vector2 center = pictureCenter();
 	_centerX = center.x;
 	_centerY = center.y;
 	if (!_scene->findAniObjectById(_type != 0 ? ANI_ARROW_CHAPTER : ANI_ARROW, _arrowCopyId))
@@ -162,7 +166,7 @@ void Exit::loadParam(const XmlNode &node, Scene &scene) {
 	} else {
 		_arrow->_z = _picture->_z - 1;
 	}
-	_arrow->setCenter(Common::Point(_centerX + _offsetX, _centerY + _offsetY));
+	_arrow->setCenterF(_centerX + _offsetX, _centerY + _offsetY);
 	setAngle(_angle);
 	setState(state);
 }
@@ -218,7 +222,8 @@ void Exit::setNewAngle(float angle) {
 
 // CExit::InitPicPressed (143EE0): the pressed arrow is where the arrow is
 void Exit::initPicPressed() {
-	_pressed->setCenter(_arrow->getCenter());
+	const Vector2 center = _arrow->getCenterF();
+	_pressed->setCenterF(center.x, center.y);
 	_pressed->_rotation = Math::deg2rad(_angle);
 	_pressed->_z = _arrow->_z;
 	_pressed->_flags |= 4;
@@ -237,11 +242,11 @@ void Exit::setOffset(float x, float y) {
 	_offsetX = x;
 	_offsetY = y;
 	if (_arrow) {
-		const Common::Point center = pictureCenter();
+		const Vector2 center = pictureCenter();
 		_centerX = center.x;
 		_centerY = center.y;
-		_arrow->setCenter(Common::Point(_centerX, _centerY));
-		_arrow->setCenter(Common::Point(_centerX + _offsetX, _centerY + _offsetY));
+		_arrow->setCenterF(_centerX, _centerY);
+		_arrow->setCenterF(_centerX + _offsetX, _centerY + _offsetY);
 	}
 }
 

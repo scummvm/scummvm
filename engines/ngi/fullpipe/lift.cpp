@@ -870,7 +870,7 @@ bool Lift::onButtonUpBig(AniObject *button) {
 // CLift::EnterLift: the hero walks to the lift and the door opens, or it stands there already
 void Lift::enterLift() {
 	warnOnce("CBaseSettings::SetSaving (the saves are not blocked while the lift moves)");
-	const Common::Point center = _hero->getCenter();
+	const Vector2 center = _hero->getCenterF();
 	if (fabsf(_x - center.x) > 3.0f || fabsf(_y - center.y) > 3.0f || _hero->_movement || _hero->_statics->_staticsId != ST_MAN_UP) {
 		MessageQueue *queue = sceneController(*_scene).mctlStartMove(_x, _y, true, ST_MAN_UP, false);
 		if (queue) {

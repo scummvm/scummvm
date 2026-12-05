@@ -159,8 +159,8 @@ void Sc22Controller::onClickHandle(bool fromQueue) {
 
 	CursorController *cursor = g_ngi->_inputController;
 	if (cursor->getObjectId() == PIC_INV_STOOL) {
-		const Common::Point center = hero()->getCenter();
-		if (fabsf(841.0f - (float)center.x) <= 3.0f && fabsf(449.0f - (float)hero()->getCenter().y) <= 3.0f &&
+		const Vector2 center = hero()->getCenterF();
+		if (fabsf(841.0f - center.x) <= 3.0f && fabsf(449.0f - hero()->getCenterF().y) <= 3.0f &&
 				hero()->_statics->_staticsId == ST_MAN_RIGHT) {
 			setSaving(false);
 			g_ngi->_inventory->removeItem("ANI_INV_STOOL", -1);
@@ -184,8 +184,8 @@ void Sc22Controller::onClickHandle(bool fromQueue) {
 		AniObject *stool = _scene->findAniObjectById(ANI_TABURETTE, 0);
 		if (stool && (stool->_flags & 4))
 			return;
-		const Common::Point center = hero()->getCenter();
-		if (fabsf(841.0f - (float)center.x) <= 3.0f && fabsf(449.0f - (float)hero()->getCenter().y) <= 3.0f &&
+		const Vector2 center = hero()->getCenterF();
+		if (fabsf(841.0f - center.x) <= 3.0f && fabsf(449.0f - hero()->getCenterF().y) <= 3.0f &&
 				hero()->_statics->_staticsId == ST_MAN_UP) {
 			_scene->runQueueWithAni(QU_SC22_TRYBOX, hero(), 2);
 			cursor->setObject(nullptr, 0, 0);
@@ -212,8 +212,8 @@ void Sc22Controller::onClickHandle(bool fromQueue) {
 		return;
 	}
 	if (_stool && (_stool->_flags & 4)) {
-		const Common::Point center = hero()->getCenter();
-		if (fabsf(841.0f - (float)center.x) > 15.0f || fabsf(449.0f - (float)hero()->getCenter().y) > 15.0f ||
+		const Vector2 center = hero()->getCenterF();
+		if (fabsf(841.0f - center.x) > 15.0f || fabsf(449.0f - hero()->getCenterF().y) > 15.0f ||
 				hero()->_statics->_staticsId != ST_MAN_RIGHT) {
 			MessageQueue *queue = mctlStartMove(841, 449, true, ST_MAN_RIGHT, false);
 			if (!queue)
@@ -228,8 +228,8 @@ void Sc22Controller::onClickHandle(bool fromQueue) {
 		_busy = true;
 		return;
 	}
-	const Common::Point center = hero()->getCenter();
-	if (fabsf(1010.0f - (float)center.x) > 15.0f || fabsf(443.0f - (float)hero()->getCenter().y) > 15.0f ||
+	const Vector2 center = hero()->getCenterF();
+	if (fabsf(1010.0f - center.x) > 15.0f || fabsf(443.0f - hero()->getCenterF().y) > 15.0f ||
 			hero()->_statics->_staticsId != ST_MAN_UP) {
 		MessageQueue *queue = mctlStartMove(1010, 443, true, ST_MAN_UP, false);
 		if (!queue)

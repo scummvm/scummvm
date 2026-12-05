@@ -320,8 +320,8 @@ void Sc04Controller::setJumpSteps(Movement *movement, int from, int to, const Ve
 void Sc04Controller::moveSpringAttachments(int delta) {
 	for (uint i = 0; i < _bottleObjects.size(); i++) {
 		GameObject *object = _bottleObjects[i];
-		const Common::Point center = object->getCenter();
-		object->setCenter(Common::Point(center.x, (int)((float)center.y + (float)delta)));
+		const Vector2 center = object->getCenterF();
+		object->setCenterF(center.x, center.y + (float)delta);
 	}
 }
 
@@ -389,13 +389,13 @@ void Sc04Controller::onClickBottle() {
 
 // CSc04Controller::DoUpdateBottlePosition (164D4C): spring center is 108 px under the hand frame
 void Sc04Controller::doUpdateBottlePosition() {
-	const Common::Point spring = _spring->getCenter();
+	const Vector2 spring = _spring->getCenterF();
 	const float springY = spring.y;
-	const Common::Point hand = _hand->getCenter();
+	const Vector2 hand = _hand->getCenterF();
 	const Common::Point size = _hand->getSize();
-	const float y = ((float)hand.y + (float)(size.y * 0.5)) + 108.0f;
+	const float y = (hand.y + (float)(size.y * 0.5)) + 108.0f;
 	moveSpringAttachments((int)(float)(y - springY));
-	_spring->setCenter(Common::Point(spring.x, (int)y));
+	_spring->setCenterF(spring.x, y);
 }
 
 // CSc04Controller::OnClickButton (164DC4): not while the arcade runs or the hand is busy
@@ -594,13 +594,13 @@ void Sc04Controller::afterLadder() {
 
 // CSc04Controller::DoUpdateBottlePositionDown (1658A8): jar falls (speed +5 per step)
 void Sc04Controller::doUpdateBottlePositionDown() {
-	const Common::Point spring = _spring->getCenter();
+	const Vector2 spring = _spring->getCenterF();
 	const float springY = spring.y;
 	const int speed = _bottleFallSpeed;
 	const float newY = springY + (float)speed;
 	_bottleFallSpeed = speed + 5;
 	moveSpringAttachments((int)(float)(newY - springY));
-	_spring->setCenter(Common::Point(spring.x, (int)newY));
+	_spring->setCenterF(spring.x, newY);
 
 	if (_springState == 0) {
 		_springState = 1;
@@ -614,12 +614,12 @@ void Sc04Controller::doUpdateBottlePositionDown() {
 		recalcSpring(1);
 	}
 
-	if ((float)_bottle->getCenter().y >= 226.0f) {
+	if (_bottle->getCenterF().y >= 226.0f) {
 		const int bottleY = _bottle->getPosition().y;
 		moveSpringAttachments(226 - bottleY);
 		_spring->stopMovementToPrev(true);
-		const Common::Point center = _spring->getCenter();
-		_spring->setPosition(Common::Point(center.x, 437));
+		const Vector2 center = _spring->getCenterF();
+		_spring->setPositionF(center.x, 437.0f);
 		_bottleDropped = false;
 		_handIsDown = false;
 		_objectIsTaken = true;
@@ -892,7 +892,7 @@ void Sc04Controller::doShootKozawka() {
 		return;
 
 	if (kozaw->_movement && kozaw->_movement->_id == MV_KZW_WALKPLANK && kozaw->_movement->_curFrame <= 40) {
-		const int x = _testShootX >= 0 ? _testShootX : kozaw->getCenter().x;
+		const int x = _testShootX >= 0 ? _testShootX : (int)kozaw->getCenterF().x;
 		int result = 7;
 		if ((uint)(x - 615) > 0x27) {
 			result = 6;
@@ -1060,7 +1060,7 @@ void Sc04Controller::onClickLadder() {
 		_clickY = (float)((float)((float)((float)(_ladder->_stepY * 6.0) + _ladder->_y) - _ladder->_entryOffsetY) + (float)(_ladder->_stepY * 0.5)) + 1.0f;
 		doWalkLadder(_clickX, _clickY);
 	} else {
-		const Common::Point center = hero()->getCenter();
+		const Vector2 center = hero()->getCenterF();
 		_clickHeroX = center.x;
 		_clickHeroY = center.y;
 		if (getGameLoaderInteractionController()->_enabled) {
@@ -1198,7 +1198,7 @@ void Sc04Controller::doAttachMan() {
 // CSc04Controller::PutKozawToBottle (167E30): kozawka sits in the jar, counter grows, 3rd: hand
 void Sc04Controller::putKozawToBottle(AniObject *kozaw, PictureObject *bottle) {
 	g_ngi->arcadeInterface().incCounter();
-	bottle->getCenter();
+	bottle->getCenterF();
 	random31();
 	_bottleObjects.push_back(kozaw);
 	_bottleKozaws.push_back(kozaw);
@@ -1270,8 +1270,8 @@ void Sc04Controller::onShowSceneState() {
 
 	if (isState(sO_Jar_4, sO_OnTheSpring)) {
 		_spring->stopMovementToPrev(true);
-		const Common::Point center = _spring->getCenter();
-		_spring->setPosition(Common::Point(center.x, 437));
+		const Vector2 center = _spring->getCenterF();
+		_spring->setPositionF(center.x, 437.0f);
 		_bottleObjects.clear();
 		PictureObject *bottle = _scene->findPictureObjectById(PIC_SC4_BOTTLE, 0);
 		bottle->setPosition(Common::Point(bottle->getPosition().x, 226));
@@ -1315,7 +1315,7 @@ void Sc04Controller::onShowSceneState() {
 		_spring->startMovement(MV_SPR_LOWER, 0, -1);
 		if (_spring->_movement)
 			_spring->setCurFrame(8);
-		_spring->setCenter(Common::Point(433, 238));
+		_spring->setCenterF(433.0f, 238.0f);
 	}
 
 	_bottleTaken = false;
