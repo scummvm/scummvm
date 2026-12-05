@@ -44,9 +44,11 @@ void DHIntro::runIntro() {
 		continueFl = introPt4();
 	if (continueFl)
 		continueFl = introPt5();
-
-	while (!_vm->_midi->checkMidiDone())
-		_vm->waitMillis(10);
+	if (continueFl) {
+		while (!_vm->_midi->checkMidiDone())
+			_vm->waitMillis(10);
+	} else 
+		_vm->_midi->stopSong();
 
 	if (continueFl)
 		continueFl = introPt6();
