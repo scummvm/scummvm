@@ -92,8 +92,8 @@ public:
 
 	void drawSpiralEffect();
 	void drawRandomEffect();
-	void drawWeaveEffect();
-	void drawSlideEffect();
+	void drawWeaveEffect(int delay);
+	void drawSlideEffect(int delay);
 
 protected:
 	WWEngine *_vm;

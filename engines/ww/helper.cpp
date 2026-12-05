@@ -372,8 +372,7 @@ void WWEngine::drawRandomEffect(Graphics::Surface *surface, int x, int y, int gr
 void WWEngine::drawWeaveEffect(Graphics::Surface* surface, int x, int y, int grainWidth, int grainHeight, int delay) {
 	if (surface) {
 		ScreenEffect screenEffect(this, surface, x, y, grainWidth, grainHeight);
-		screenEffect.drawWeaveEffect();
-		warning("%s() - TODO handle delay %d", __func__, delay);
+		screenEffect.drawWeaveEffect(delay);
 	} else {
 		warning("%s() x:%d y:%d missing surface!", __func__, x, y);
 	}
@@ -382,8 +381,7 @@ void WWEngine::drawWeaveEffect(Graphics::Surface* surface, int x, int y, int gra
 void WWEngine::drawSlideEffect(Graphics::Surface* surface, int x, int y, int grainWidth, int grainHeight, int delay) {
 	if (surface) {
 		ScreenEffect screenEffect(this, surface, x, y, grainWidth, grainHeight);
-		screenEffect.drawSlideEffect();
-		warning("%s() - TODO handle delay %d", __func__, delay);
+		screenEffect.drawSlideEffect(delay);
 	} else {
 		warning("%s() x:%d y:%d missing surface!", __func__, x, y);
 	}
