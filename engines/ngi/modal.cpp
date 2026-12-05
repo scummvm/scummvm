@@ -1122,7 +1122,7 @@ bool ModalFinal::init(int counterdiff) {
 
 	unloadScenes();
 
-	g_ngi->_modalObject = new CreditsController();
+	g_ngi->_modalObject = new ModalCredits();
 
 	return true;
 }
@@ -1180,7 +1180,7 @@ void ModalFinal::update() {
 	}
 }
 
-CreditsController::CreditsController() {
+ModalCredits::ModalCredits() {
 	_sceneTitles = g_ngi->findScene(SC_TITLES);
 
 	_creditsPic = _sceneTitles->findPictureObjectById(PIC_TTL_CREDITS, 0);
@@ -1206,7 +1206,7 @@ CreditsController::CreditsController() {
 	keymapper->getKeymap("credits")->setEnabled(true);
 }
 
-CreditsController::~CreditsController() {
+ModalCredits::~ModalCredits() {
 	g_ngi->_gameLoader->unloadScene(SC_TITLES);
 
 	g_ngi->_sfxVolume = _sfxVolume;
@@ -1216,7 +1216,7 @@ CreditsController::~CreditsController() {
 	keymapper->getKeymap("ngi-default")->setEnabled(true);
 }
 
-bool CreditsController::handleMessage(Command *cmd) {
+bool ModalCredits::handleMessage(Command *cmd) {
 	if (cmd->_cmd == kCmdMessage && cmd->_messageNum == kMsgKeyDown && cmd->_param == kActionSkipCredits) {
 		_fadeIn = false;
 
@@ -1226,7 +1226,7 @@ bool CreditsController::handleMessage(Command *cmd) {
 	return false;
 }
 
-bool CreditsController::init(int counterdiff) {
+bool ModalCredits::init(int counterdiff) {
 	if (_fadeIn || _fadeOut) {
 		_countdown--;
 
@@ -1251,7 +1251,7 @@ bool CreditsController::init(int counterdiff) {
 	return true;
 }
 
-void CreditsController::update() {
+void ModalCredits::update() {
 	if (_fadeOut) {
 		if (_fadeIn) {
 			_sceneTitles->render();
@@ -1493,7 +1493,7 @@ bool MainMenu::init(int counterdiff) {
 		break;
 
 	case PIC_MNU_AUTHORS_L:
-		g_ngi->_modalObject = new CreditsController();
+		g_ngi->_modalObject = new ModalCredits();
 		g_ngi->_modalObject->_parentObj = this;
 
 		_hoverAreaId = 0;

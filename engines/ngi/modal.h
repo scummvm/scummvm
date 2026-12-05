@@ -177,7 +177,7 @@ class ModalFinal : public BaseModalObject {
 	void unloadScenes();
 };
 
-class CreditsController : public BaseModalObject {
+class ModalCredits : public BaseModalObject {
 	Scene *_sceneTitles;
 	PictureObject *_creditsPic;
 	bool _fadeIn;
@@ -189,8 +189,8 @@ class CreditsController : public BaseModalObject {
 	int _maxY;
 
  public:
-	CreditsController();
-	~CreditsController() override;
+	ModalCredits();
+	~ModalCredits() override;
 
 	bool pollEvent() override { return true; }
 	bool handleMessage(Command *message) override;
