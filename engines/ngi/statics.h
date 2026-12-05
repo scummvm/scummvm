@@ -165,6 +165,8 @@ class Movement : public GameObject {
 	// 2015 (CMovement::GetMovementSize): displacement of the sprite center, used to plan walks
 	Common::Point getCenterMovementSize(int idx, int dynidx);
 	void getCenterDisplacement(float &dx, float &dy) const;
+	/** CMovement::GetStepToFrame (EF05E) */
+	void getStepToFrame(int frame, float &dx, float &dy) const;
 
 	void initStatics(AniObject *ani);
 	void updateCurrDynamicPhase();

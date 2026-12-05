@@ -2412,6 +2412,22 @@ Common::Point Movement::getCenterMovementSize(int idx, int dynidx) {
 	return Common::Point((int)roundf(dx), (int)roundf(dy));
 }
 
+// CMovement::GetStepToFrame (EF05E)
+void Movement::getStepToFrame(int frame, float &dx, float &dy) const {
+	dx = 0.0f;
+	dy = 0.0f;
+	if (frame >= (int)_phases.size() || frame < 0 || frame >= (int)_framePosOffsets.size())
+		return;
+	for (int i = 0; i <= frame; i++) {
+		dx += (float)_framePosOffsets[i].x;
+		dy += (float)_framePosOffsets[i].y;
+	}
+	const Dims first = _phases[0]->getDimensions();
+	const Dims current = _phases[frame]->getDimensions();
+	dx -= (float)(first.x - current.x) * 0.5f;
+	dy -= (float)(first.y - current.y) * 0.5f;
+}
+
 Common::Point Movement::getMovementSize(int idx, int dynidx) {
 	int oldox = _x;
 	int oldoy = _y;
