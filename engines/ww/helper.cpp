@@ -234,18 +234,6 @@ void WWEngine::handleMapPalette() {
 	}
 }
 
-void WWEngine::handleMouseClick() {
-	if (_mouseClickButtons & kLeftButtonClicked) {
-		handleMouseLeftClick();
-	}
-	if (_mouseClickButtons & kRightButtonClicked) {
-		handleMouseRightClick();
-	}
-	if (_mouseClickButtons & kKeyPressed) {
-		warning("handleMouseClick - STUB handleKeyInput");
-	}
-}
-
 void WWEngine::loadPalette(GxlArchive* lib, const char *filename) {
 	Image::PCXDecoder *imageDecoder = lib->loadImage(filename);
 	if (imageDecoder->getPalette().empty()) {
