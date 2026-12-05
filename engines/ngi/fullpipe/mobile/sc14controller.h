@@ -39,6 +39,7 @@ public:
 	bool canShowHelp() override;
 	void skipArcade() override;
 	void checkTutorial() override;
+	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	void onRender(Common::Point scroll) override;
