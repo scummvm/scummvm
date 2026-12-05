@@ -495,6 +495,9 @@ void Sc18Controller::onBoardClick() {
 
 // CSc18Controller::CreateCells (17EB48)
 void Sc18Controller::createCells(AniObject *chair) {
+	// D67: no cells of scene 18 to keep at a cold boot of scene 19
+	if (_keepCells && _cells.size() < 8)
+		_keepCells = false;
 	Common::Array<WheelCell> cells;
 	for (int i = 0; i < 8; i++) {
 		WheelCell cell;
