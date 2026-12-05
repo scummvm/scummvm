@@ -115,7 +115,6 @@ class GeomCircle;
 class GeomEdge;
 class GeomPolygon;
 class GeomTriangle;
-class GeomRegion;
 class Joint;
 class JointDef;
 class JointDistanceDef;
@@ -165,6 +164,11 @@ public:
 /** Android CPhysicalObject (XML PHYSOBJ): a body with geometries */
 class PhysicalObject : public GameObject {
 public:
+	Scene *_scene = nullptr; // +20
+	PhysObjParams _params; // +40
+	b2Body *_body = nullptr; // +112
+	float _gravityScale = 1.0f; // +116
+	Common::Array<Geom *> _geoms; // +120
 	PhysicalObject();
 	PhysicalObject(Scene *arg2);
 	PhysicalObject(char **arg2);
@@ -186,12 +190,12 @@ public:
 	void getVel(int arg2); // 1173D0
 	int getRotation(); // 1173EA
 	int setRotation(float arg2); // 1173FA
-	PhysicalObject *getPos(int arg2); // 117418
+	Vector2 getPos() const; // 117418
 	int setGravityScale(float arg2); // 117448
 	int setGravityMode(int arg2); // 117458
 	void physicalStop(); // 117474
-	void calcB2AABB(int arg2); // 1174B0
-	PhysicalObject *getBoundBox(int arg2); // 117548
+	b2AABB calcB2AABB() const; // 1174B0
+	BoundBox getBoundBox() const; // 117548
 	float setMass(float arg2); // 1175C4
 	int getMass(); // 117612
 	int scale(int arg2, int arg3, int arg4, int arg5); // 117618
@@ -232,19 +236,45 @@ private:
 	Common::HashMap<Common::String, Material> _materials; // +8
 };
 
-/** Android CVisForPhys: the picture of a geometry */
+/** Android CGeomRegion: the local rectangle of a geometry in pixels */
+struct GeomRegion {
+	float _left = 0.0f; // +0
+	float _top = 0.0f; // +4
+	float _right = 0.0f; // +8
+	float _bottom = 0.0f; // +12
+
+	Vector2 getSize() const; // 11414A
+	Vector2 getLocalCenter() const; // 114318
+};
+
+/** Android CVisForPhys: a copy of a scene object that follows a geometry (XML VISOBJ) */
 class VisForPhys {
 public:
-	VisForPhys();
-	VisForPhys(void *arg2, Geom *arg3);
-	VisForPhys(VisForPhys *arg2, Geom *arg3);
-	virtual ~VisForPhys() {}
-	void setPos(float arg2, float arg3); // 1140E4
-	int setZ(float arg2); // 114132
-	int setRotate(); // 114830
-	float recalcVisible(); // 114928
-	void setVisibleObj(bool arg2); // 114AA8
-	void onRender(float arg2, float arg3); // 114D40
+	VisForPhys(const XmlNode &node, Geom *geom); // 114B70
+	VisForPhys(const VisForPhys &source, Geom *geom); // 114CE4
+	virtual ~VisForPhys(); // 1140D0
+	void setPos(float x, float y); // 1140E4
+	void setZ(float z); // 114132
+	void setRotate(); // 114830
+	void recalcVisible(); // 114928
+	void setVisibleObj(GameObject *object, bool dontScale); // 114AA8
+	void onRender(float scrollX, float scrollY); // 114D40
+
+	int _dx = 0; // +0
+	int _dy = 0; // +4
+	bool _dontScale = false; // +8
+	GeomRegion _window; // +12: the window of the texture for dontScale
+	bool _stroke = false; // +28
+	float _red = 0.0f; // +32
+	float _green = 0.0f; // +36
+	float _blue = 0.0f; // +40
+	float _alpha = 0.0f; // +44
+	int _thickness = 0; // +48
+	GameObject *_visObj = nullptr; // +52
+	Geom *_geom; // +56
+
+private:
+	void removeVisObj();
 };
 
 /** Android CJointBuilder: builds the joints of a PHYSOBJ */
@@ -256,103 +286,101 @@ public:
 	void *buildJoint(void *arg2); // 116284
 };
 
-/** Android IGeom: a shape of a physical object */
+/** Android IGeom: a shape of a physical object (a fixture of its body) */
 class Geom {
 public:
-	Geom();
-	Geom(PhysicalObject *arg2);
-	Geom(VisForPhys **arg2);
-	virtual ~Geom() {}
-	void scale(); // 113C46
-	void getVertices(); // 113C54
-	int setPhysObject(int arg2); // 11468C
-	void setPos(float arg2, float arg3); // 11481A
-	int getPhysObj(); // 11482C
-	int getVisObj(); // 11486E
-	void setVisObj(VisForPhys *arg2); // 114872
-	Geom *getWorldCenter(int arg2); // 114890
-	int updateVis(float arg2, float arg3); // 1148D4
-	void getRegion(int arg2); // 114918
-	void getRegion(); // 114E58
-	Geom *getBoundingBox(int arg2); // 114E5C
-	void init(void *arg2); // 114EE4
-	GeomParams *init(GeomParams *arg2); // 115760
+	Geom(); // 11535C
+	explicit Geom(PhysicalObject *physObj); // 115474
+	Geom(const Geom &source); // 1156C0
+	virtual ~Geom(); // 1146A4
+	virtual void init(const XmlNode &node); // 114EE4
+	virtual void init(GeomParams &params); // 115760
+	virtual b2Fixture *createGeom() = 0;
+	virtual void updateVis(float scaleX, float scaleY); // 1148D4
+	virtual void scale(const Vector4 &rect) = 0;
+	virtual void scale(float value); // 113C46
+	virtual Common::Array<Vector2> getVertices(); // 113C54
+
+	void setPhysObject(PhysicalObject *physObj); // 11468C
+	void setPos(float x, float y); // 11481A
+	PhysicalObject *getPhysObj() const; // 11482C
+	VisForPhys *getVisObj() const; // 11486E
+	void setVisObj(VisForPhys *visObj); // 114872
+	Vector2 getWorldCenter() const; // 114890
+	const GeomRegion &getRegion() const; // 114918, 114E58
+	Vector4 getBoundingBox() const; // 114E5C
+
+	GeomParams _params; // +4
+	PhysicalObject *_physObj = nullptr; // +80
+	VisForPhys *_visObj = nullptr; // +84
+	GeomRegion _region; // +88
+	b2Fixture *_fixture = nullptr; // +104
 };
 
 /** Android IGeomBox */
 class GeomBox : public Geom {
 public:
-	GeomBox();
-	GeomBox(PhysicalObject *arg2);
-	~GeomBox() override {}
-	void *createGeom(); // 114414
-	float scale(int arg2, int arg3, int arg4, int arg5); // 1144F4
-	void init(void *arg2); // 1150BC
-	GeomParams *init(GeomParams *arg2); // 11576A
-	GeomBox *getVertices(int arg2); // 115838
+	GeomBox(); // 1153AC
+	explicit GeomBox(PhysicalObject *physObj); // 1154C8
+	void init(const XmlNode &node) override; // 1150BC
+	void init(GeomParams &params) override; // 11576A
+	b2Fixture *createGeom() override; // 114414
+	void scale(const Vector4 &rect) override; // 1144F4
+	Common::Array<Vector2> getVertices() override; // 115838
 };
 
 /** Android IGeomCircle */
 class GeomCircle : public Geom {
 public:
-	GeomCircle();
-	GeomCircle(PhysicalObject *arg2);
-	~GeomCircle() override {}
-	void scale(); // 113D34
-	void *createGeom(); // 113EFC
-	void scale(float arg2, float arg3, int arg4); // 1142A4
-	void init(void *arg2); // 115174
-	GeomParams *init(GeomParams *arg2); // 11579E
+	GeomCircle(); // 1153FC
+	explicit GeomCircle(PhysicalObject *physObj); // 115518
+	void init(const XmlNode &node) override; // 115174
+	void init(GeomParams &params) override; // 11579E
+	b2Fixture *createGeom() override; // 113EFC
+	void scale(const Vector4 &rect) override; // 1142A4
+	void scale(float value) override; // 113D34
 };
 
 /** Android IGeomEdge */
 class GeomEdge : public Geom {
 public:
-	GeomEdge();
-	GeomEdge(PhysicalObject *arg2);
-	~GeomEdge() override {}
-	void scale(int arg2, int arg3, int arg4, int arg5); // 113D80
-	void *createGeom(); // 113F74
-	void setPoints(int *arg2, int *arg3); // 114E9C
-	void init(void *arg2); // 1151CC
-	GeomParams *init(GeomParams *arg2); // 1157B8
+	GeomEdge(); // 115420
+	explicit GeomEdge(PhysicalObject *physObj); // 11553C
+	void init(const XmlNode &node) override; // 1151CC
+	void init(GeomParams &params) override; // 1157B8
+	b2Fixture *createGeom() override; // 113F74
+	void scale(const Vector4 &rect) override; // 113D80
+	void setPoints(const Vector2 &first, const Vector2 &second); // 114E9C
 };
 
 /** Android IGeomPolygon */
 class GeomPolygon : public Geom {
 public:
-	GeomPolygon();
-	GeomPolygon(PhysicalObject *arg2);
-	~GeomPolygon() override {}
-	void getRect(int arg2, int arg3); // 113C80
-	GeomPolygon *getVertices(int arg2); // 113E38
-	void *createGeom(); // 11401C
-	float scale(int arg2, int arg3, int arg4, int arg5); // 114348
-	void init(void *arg2); // 115060
-	void init(uint32 arg2, uint32 arg3); // 1157D2
+	GeomPolygon(); // 115444
+	explicit GeomPolygon(PhysicalObject *physObj); // 115560
+	void init(const XmlNode &node) override; // 115060
+	void init(GeomParams &params) override; // 1157D2
+	b2Fixture *createGeom() override; // 11401C
+	void scale(const Vector4 &rect) override; // 114348
+	Common::Array<Vector2> getVertices() override; // 113E38
+	virtual Vector4 getRect(const GeomParams &params); // 113C80
+
+	Common::Array<Vector2> _vertices; // +140
 };
 
-/** Android IGeomTriangle */
+/** Android IGeomTriangle (the vertex count is at +140, where the polygon has its vertices) */
 class GeomTriangle : public Geom {
 public:
-	GeomTriangle();
-	GeomTriangle(PhysicalObject *arg2);
-	~GeomTriangle() override {}
-	void *createGeom(); // 11416C
-	float scale(int arg2, int arg3, int arg4, int arg5); // 1145C0
-	void update(uint32 arg2); // 11484A
-	void init(void *arg2); // 115118
-	GeomParams *init(GeomParams *arg2); // 115784
-	GeomTriangle *getVertices(int arg2); // 1158FC
-};
+	GeomTriangle(); // 1153D0
+	explicit GeomTriangle(PhysicalObject *physObj); // 1154EC
+	void init(const XmlNode &node) override; // 115118
+	void init(GeomParams &params) override; // 115784
+	b2Fixture *createGeom() override; // 11416C
+	void scale(const Vector4 &rect) override; // 1145C0
+	Common::Array<Vector2> getVertices() override; // 1158FC
+	virtual void update(uint32 elapsed); // 11484A
 
-/** Android CGeomRegion */
-class GeomRegion {
-public:
-	GeomRegion();
-	virtual ~GeomRegion() {}
-	GeomRegion *getSize(float *arg2); // 11414A
-	GeomRegion *getLocalCenter(float *arg2); // 114318
+	int _vertexCount = 3; // +140
 };
 
 /** Android IJoint */
@@ -456,13 +484,28 @@ private:
 	uint32 _nextBit; // +32
 };
 
-/** Android QueryGeomsInRegion: b2QueryCallback */
-class QueryGeomsInRegion {
+/** Android QueryCallback: finds the dynamic fixture that contains a point */
+class QueryCallback : public b2QueryCallback {
 public:
-	QueryGeomsInRegion();
-	virtual ~QueryGeomsInRegion() {}
-	int reportFixture(Geom **arg2, Geom *arg3); // 1196AC
+	QueryCallback(); // 118B30
+	bool ReportFixture(b2Fixture *fixture) override;
+
+	b2Vec2 _point = b2Vec2(0.0f, 0.0f); // +4
+	b2Fixture *_fixture = nullptr; // +12
 };
+
+/** Android QueryGeomsInRegion: collects the geometries of the dynamic fixtures in an AABB */
+class QueryGeomsInRegion : public b2QueryCallback {
+public:
+	bool ReportFixture(b2Fixture *fixture) override; // 1196AC
+
+	Common::Array<Geom *> _geoms; // +4
+};
+
+/** CRender::DrawLine, DrawEmptyQuad, DrawCircle: the debug drawing of the physics (physdraw.cpp) */
+void physDrawLine(float red, float green, float blue, float alpha, float x0, float y0, float x1, float y1);
+void physDrawEmptyQuad(float red, float green, float blue, float alpha, float x, float y, float width, float height);
+void physDrawCircle(float red, float green, float blue, float alpha, float x, float y, float radius);
 
 } // End of namespace NGI
 

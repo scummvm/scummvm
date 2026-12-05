@@ -429,9 +429,13 @@ int PhysicalObject::setRotation(float arg2) {
 	return 0;
 }
 
-PhysicalObject *PhysicalObject::getPos(int arg2) {
-	stub("PhysicalObject::getPos");
-	return nullptr;
+Vector2 PhysicalObject::getPos() const {
+	Vector2 pos = Vector2();
+	if (_body) {
+		pos.x = _body->GetPosition().x * 30.0f;
+		pos.y = _body->GetPosition().y * 30.0f;
+	}
+	return pos;
 }
 
 int PhysicalObject::setGravityScale(float arg2) {
@@ -448,13 +452,33 @@ void PhysicalObject::physicalStop() {
 	stub("PhysicalObject::physicalStop");
 }
 
-void PhysicalObject::calcB2AABB(int arg2) {
-	stub("PhysicalObject::calcB2AABB");
+b2AABB PhysicalObject::calcB2AABB() const {
+	b2AABB result = b2AABB();
+	if (_geoms.empty())
+		return result;
+
+	result = _geoms[0]->_fixture->GetAABB(0);
+	for (uint i = 1; i < _geoms.size(); i++) {
+		const b2AABB &aabb = _geoms[i]->_fixture->GetAABB(0);
+		result.lowerBound.x = MIN(result.lowerBound.x, aabb.lowerBound.x);
+		result.lowerBound.y = MIN(result.lowerBound.y, aabb.lowerBound.y);
+		result.upperBound.x = MAX(result.upperBound.x, aabb.upperBound.x);
+		result.upperBound.y = MAX(result.upperBound.y, aabb.upperBound.y);
+	}
+	return result;
 }
 
-PhysicalObject *PhysicalObject::getBoundBox(int arg2) {
-	stub("PhysicalObject::getBoundBox");
-	return nullptr;
+BoundBox PhysicalObject::getBoundBox() const {
+	const b2AABB aabb = calcB2AABB();
+	BoundBox box;
+	box.setAABB(aabb);
+	Vector4 rect;
+	rect.x = aabb.lowerBound.x * 30.0f;
+	rect.y = aabb.lowerBound.y * 30.0f;
+	rect.z = aabb.upperBound.x * 30.0f;
+	rect.w = aabb.upperBound.y * 30.0f;
+	box.setWorldRect(rect);
+	return box;
 }
 
 float PhysicalObject::setMass(float arg2) {
@@ -544,45 +568,6 @@ uint32 PhysGround::init(void *arg2) {
 	return 0;
 }
 
-VisForPhys::VisForPhys() {
-	stub("VisForPhys::VisForPhys");
-}
-
-VisForPhys::VisForPhys(void *arg2, Geom *arg3) {
-	stub("VisForPhys::VisForPhys");
-}
-
-VisForPhys::VisForPhys(VisForPhys *arg2, Geom *arg3) {
-	stub("VisForPhys::VisForPhys");
-}
-
-void VisForPhys::setPos(float arg2, float arg3) {
-	stub("VisForPhys::setPos");
-}
-
-int VisForPhys::setZ(float arg2) {
-	stub("VisForPhys::setZ");
-	return 0;
-}
-
-int VisForPhys::setRotate() {
-	stub("VisForPhys::setRotate");
-	return 0;
-}
-
-float VisForPhys::recalcVisible() {
-	stub("VisForPhys::recalcVisible");
-	return 0.0f;
-}
-
-void VisForPhys::setVisibleObj(bool arg2) {
-	stub("VisForPhys::setVisibleObj");
-}
-
-void VisForPhys::onRender(float arg2, float arg3) {
-	stub("VisForPhys::onRender");
-}
-
 JointBuilder::JointBuilder() {
 	stub("JointBuilder::JointBuilder");
 }
@@ -593,258 +578,6 @@ JointBuilder::JointBuilder(PhysListener *arg2) {
 
 void *JointBuilder::buildJoint(void *arg2) {
 	stub("JointBuilder::buildJoint");
-	return nullptr;
-}
-
-Geom::Geom() {
-	stub("Geom::Geom");
-}
-
-Geom::Geom(PhysicalObject *arg2) {
-	stub("Geom::Geom");
-}
-
-Geom::Geom(VisForPhys **arg2) {
-	stub("Geom::Geom");
-}
-
-void Geom::scale() {
-	stub("Geom::scale");
-}
-
-void Geom::getVertices() {
-	stub("Geom::getVertices");
-}
-
-int Geom::setPhysObject(int arg2) {
-	stub("Geom::setPhysObject");
-	return 0;
-}
-
-void Geom::setPos(float arg2, float arg3) {
-	stub("Geom::setPos");
-}
-
-int Geom::getPhysObj() {
-	stub("Geom::getPhysObj");
-	return 0;
-}
-
-int Geom::getVisObj() {
-	stub("Geom::getVisObj");
-	return 0;
-}
-
-void Geom::setVisObj(VisForPhys *arg2) {
-	stub("Geom::setVisObj");
-}
-
-Geom *Geom::getWorldCenter(int arg2) {
-	stub("Geom::getWorldCenter");
-	return nullptr;
-}
-
-int Geom::updateVis(float arg2, float arg3) {
-	stub("Geom::updateVis");
-	return 0;
-}
-
-void Geom::getRegion(int arg2) {
-	stub("Geom::getRegion");
-}
-
-void Geom::getRegion() {
-	stub("Geom::getRegion");
-}
-
-Geom *Geom::getBoundingBox(int arg2) {
-	stub("Geom::getBoundingBox");
-	return nullptr;
-}
-
-void Geom::init(void *arg2) {
-	stub("Geom::init");
-}
-
-GeomParams *Geom::init(GeomParams *arg2) {
-	stub("Geom::init");
-	return nullptr;
-}
-
-GeomBox::GeomBox() {
-	stub("GeomBox::GeomBox");
-}
-
-GeomBox::GeomBox(PhysicalObject *arg2) {
-	stub("GeomBox::GeomBox");
-}
-
-void *GeomBox::createGeom() {
-	stub("GeomBox::createGeom");
-	return nullptr;
-}
-
-float GeomBox::scale(int arg2, int arg3, int arg4, int arg5) {
-	stub("GeomBox::scale");
-	return 0.0f;
-}
-
-void GeomBox::init(void *arg2) {
-	stub("GeomBox::init");
-}
-
-GeomParams *GeomBox::init(GeomParams *arg2) {
-	stub("GeomBox::init");
-	return nullptr;
-}
-
-GeomBox *GeomBox::getVertices(int arg2) {
-	stub("GeomBox::getVertices");
-	return nullptr;
-}
-
-GeomCircle::GeomCircle() {
-	stub("GeomCircle::GeomCircle");
-}
-
-GeomCircle::GeomCircle(PhysicalObject *arg2) {
-	stub("GeomCircle::GeomCircle");
-}
-
-void GeomCircle::scale() {
-	stub("GeomCircle::scale");
-}
-
-void *GeomCircle::createGeom() {
-	stub("GeomCircle::createGeom");
-	return nullptr;
-}
-
-void GeomCircle::scale(float arg2, float arg3, int arg4) {
-	stub("GeomCircle::scale");
-}
-
-void GeomCircle::init(void *arg2) {
-	stub("GeomCircle::init");
-}
-
-GeomParams *GeomCircle::init(GeomParams *arg2) {
-	stub("GeomCircle::init");
-	return nullptr;
-}
-
-GeomEdge::GeomEdge() {
-	stub("GeomEdge::GeomEdge");
-}
-
-GeomEdge::GeomEdge(PhysicalObject *arg2) {
-	stub("GeomEdge::GeomEdge");
-}
-
-void GeomEdge::scale(int arg2, int arg3, int arg4, int arg5) {
-	stub("GeomEdge::scale");
-}
-
-void *GeomEdge::createGeom() {
-	stub("GeomEdge::createGeom");
-	return nullptr;
-}
-
-void GeomEdge::setPoints(int *arg2, int *arg3) {
-	stub("GeomEdge::setPoints");
-}
-
-void GeomEdge::init(void *arg2) {
-	stub("GeomEdge::init");
-}
-
-GeomParams *GeomEdge::init(GeomParams *arg2) {
-	stub("GeomEdge::init");
-	return nullptr;
-}
-
-GeomPolygon::GeomPolygon() {
-	stub("GeomPolygon::GeomPolygon");
-}
-
-GeomPolygon::GeomPolygon(PhysicalObject *arg2) {
-	stub("GeomPolygon::GeomPolygon");
-}
-
-void GeomPolygon::getRect(int arg2, int arg3) {
-	stub("GeomPolygon::getRect");
-}
-
-GeomPolygon *GeomPolygon::getVertices(int arg2) {
-	stub("GeomPolygon::getVertices");
-	return nullptr;
-}
-
-void *GeomPolygon::createGeom() {
-	stub("GeomPolygon::createGeom");
-	return nullptr;
-}
-
-float GeomPolygon::scale(int arg2, int arg3, int arg4, int arg5) {
-	stub("GeomPolygon::scale");
-	return 0.0f;
-}
-
-void GeomPolygon::init(void *arg2) {
-	stub("GeomPolygon::init");
-}
-
-void GeomPolygon::init(uint32 arg2, uint32 arg3) {
-	stub("GeomPolygon::init");
-}
-
-GeomTriangle::GeomTriangle() {
-	stub("GeomTriangle::GeomTriangle");
-}
-
-GeomTriangle::GeomTriangle(PhysicalObject *arg2) {
-	stub("GeomTriangle::GeomTriangle");
-}
-
-void *GeomTriangle::createGeom() {
-	stub("GeomTriangle::createGeom");
-	return nullptr;
-}
-
-float GeomTriangle::scale(int arg2, int arg3, int arg4, int arg5) {
-	stub("GeomTriangle::scale");
-	return 0.0f;
-}
-
-void GeomTriangle::update(uint32 arg2) {
-	stub("GeomTriangle::update");
-}
-
-void GeomTriangle::init(void *arg2) {
-	stub("GeomTriangle::init");
-}
-
-GeomParams *GeomTriangle::init(GeomParams *arg2) {
-	stub("GeomTriangle::init");
-	return nullptr;
-}
-
-GeomTriangle *GeomTriangle::getVertices(int arg2) {
-	stub("GeomTriangle::getVertices");
-	return nullptr;
-}
-
-GeomRegion::GeomRegion() {
-	stub("GeomRegion::GeomRegion");
-}
-
-GeomRegion *GeomRegion::getSize(float *arg2) {
-	stub("GeomRegion::getSize");
-	return nullptr;
-}
-
-GeomRegion *GeomRegion::getLocalCenter(float *arg2) {
-	stub("GeomRegion::getLocalCenter");
 	return nullptr;
 }
 
@@ -994,15 +727,6 @@ void PhysDebugDraw::drawAABB(float *arg2, int *arg3) {
 }
 
 PhysController::PhysController() {
-}
-
-QueryGeomsInRegion::QueryGeomsInRegion() {
-	stub("QueryGeomsInRegion::QueryGeomsInRegion");
-}
-
-int QueryGeomsInRegion::reportFixture(Geom **arg2, Geom *arg3) {
-	stub("QueryGeomsInRegion::reportFixture");
-	return 0;
 }
 
 } // End of namespace NGI

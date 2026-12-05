@@ -23,6 +23,8 @@ MODULE_OBJS = \
 	movetoinfo.o \
 	ngi.o \
 	ngiarchive.o \
+	physdraw.o \
+	physgeom.o \
 	physics.o \
 	preloadmanager.o \
 	region.o \
