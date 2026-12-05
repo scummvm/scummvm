@@ -22,6 +22,7 @@
 #include "common/formats/xmlparser.h"
 #include "common/hashmap.h"
 #include "common/str.h"
+#include "common/system.h"
 
 #include "ngi/ngi.h"
 #include "ngi/behavior.h"
@@ -54,11 +55,6 @@ void stopMovementAndQueue(AniObject *ani) {
 	MessageQueue *queue = ani->getMessageQueue();
 	if (queue)
 		queue->interrupt(false);
-}
-
-// CBehaviorController::OnSetQueue (F3774): CBehaviorAni::Stop, not ported
-void behaviorOnSetQueue(AniObject *ani) {
-	warnOnce("CBehaviorController::OnSetQueue (CBehaviorAni::Stop, CSc27Controller)");
 }
 
 // a double from its two words (the constants of GenerateTest are read from the code)
@@ -125,8 +121,10 @@ private:
 Sc27Controller::Sc27Controller(int sceneId) : FPController(sceneId), _tutorial("ARCADE_TUTORIAL_27") {
 }
 
-// CSc27Controller::~CSc27Controller (189DA8): RemoveCopies left out, the scene destroys the objects
+// CSc27Controller::~CSc27Controller (189DA8): the scene deletes its animations itself when it goes
 Sc27Controller::~Sc27Controller() {
+	if (_scene && !_scene->_destroying)
+		removeCopies();
 }
 
 // CSc27Controller::CanSwipeMan (188148): not while the arcade runs
@@ -169,6 +167,7 @@ void Sc27Controller::manNextFunc(uint32 elapsed) {
 		if (!_maxPhase) {
 			if (frame > 4) {
 				_maxPhase = true;
+				debugC(1, kDebugInfo, "INFO t %u SC27 drawn back", g_system->getMillis());
 			} else {
 				_manTimer = 0;
 				frame = frame + 1;
@@ -206,7 +205,7 @@ void Sc27Controller::switchMaid() {
 	if (g_ngi->getStateId(sO_Maid) == g_ngi->getStateValue(sO_Maid, sO_WithSwab)) {
 		if (_maid->_movement || _maid->getMessageQueue()) {
 			stopMovementAndQueue(_maid);
-			behaviorOnSetQueue(_maid);
+			_scene->_behaviorController->onSetQueue(_maid->_id);
 		}
 		_maid->moveToStaticChain(ST_MID_SWAB2);
 		_scene->runQueue(QU_MID_SWITCH, 3);
@@ -218,7 +217,7 @@ void Sc27Controller::switchMaidBack() {
 	if (g_ngi->getStateId(sO_Maid) == g_ngi->getStateValue(sO_Maid, sO_WithSwab)) {
 		if (_maid->_movement || _maid->getMessageQueue()) {
 			stopMovementAndQueue(_maid);
-			behaviorOnSetQueue(_maid);
+			_scene->_behaviorController->onSetQueue(_maid->_id);
 		}
 		_maid->moveToStaticChain(ST_MID_SWAB);
 		_scene->runQueue(QU_MID_SWITCHBACK, 3);
@@ -227,6 +226,7 @@ void Sc27Controller::switchMaidBack() {
 
 // CSc27Controller::DoPushButton (188568): no bets left, the driver pushes the button
 void Sc27Controller::doPushButton() {
+	debugC(1, kDebugInfo, "INFO t %u SC27 no bets left, the driver pushes the button", g_system->getMillis());
 	if (g_ngi->getStateId(sO_Driver) == g_ngi->getStateValue(sO_Driver, sO_WithSteering)) {
 		if (!_driver->_movement || _driver->getMessageQueue())
 			stopMovementAndQueue(_driver);
@@ -398,6 +398,7 @@ void Sc27Controller::showNextBet() {
 
 // CSc27Controller::DoWin (18903C): the driver gives the vent, the controls are free again
 void Sc27Controller::doWin() {
+	debugC(1, kDebugInfo, "INFO t %u SC27 win", g_system->getMillis());
 	// Flurry events (analytics) are not ported
 	_startEvent = true;
 	g_ngi->arcadeInterface().scrollOut();
@@ -410,7 +411,7 @@ void Sc27Controller::doWin() {
 	getGameLoaderInteractionController()->enable();
 	_scene->_behaviorController->enableAllQueuesForAni(hero(), 1);
 	g_ngi->_hintManager->hideHint(_scene);
-	warnOnce("CBaseSettings::SetSaving (the saves are not blocked during the arcade, CSc27Controller)");
+	setSaving(true);
 }
 
 // CSc27Controller::DoWinArcade (189174): MSG_CMN_WINARCADE and the key W
@@ -432,7 +433,7 @@ void Sc27Controller::doTakeBet(MessageQueue *queue) {
 	if (!_arcadeRunning)
 		g_ngi->_hintManager->showHint(_scene, 0, 0);
 	_startEvent = false;
-	warnOnce("CBaseSettings::SetSaving (the saves are not blocked during the arcade, CSc27Controller)");
+	setSaving(false);
 	hero()->startMovement(MV_MAN27_THROWBET, 0, -1);
 	hero()->getMovement(MV_MAN27_THROWBET)->_loopDelay = 83 * (int)_frameDelayK;
 	_scene->_motionController->deactivate();
@@ -451,6 +452,7 @@ void Sc27Controller::skipArcade() {
 		return;
 	}
 	g_ngi->arcadeInterface().scrollOut();
+	debugC(1, kDebugInfo, "INFO t %u SC27 skip, %d bets move", g_system->getMillis(), _movingBets);
 	if (_movingBets != 0) {
 		_skipArcade = true;
 	} else {
@@ -472,7 +474,7 @@ void Sc27Controller::skipArcade() {
 		getGameLoaderInteractionController()->enable();
 		_scene->_behaviorController->enableAllQueuesForAni(hero(), 1);
 		g_ngi->_hintManager->hideHint(_scene);
-		warnOnce("CBaseSettings::SetSaving (the saves are not blocked during the arcade, CSc27Controller)");
+		setSaving(true);
 		// CFPController::FlurryArcadeSkip "ANI_BET": analytics, not ported
 		_startEvent = true;
 	}
@@ -497,7 +499,7 @@ void Sc27Controller::prepareNextBet(int highlighted) {
 		queue->setIntState(2);
 		_batHandler->_z = 985;
 		queue->addCommandToEnd(movementCommand(_batHandler, movementId));
-		queue->addCommandToEnd(messageCommand("MSG_SC27_CLICKBET", 0, 3));
+		queue->addCommandToEnd(messageCommand("MSG_SC27_CLICKBET"));
 		// CScene::RunQueue(queue, 4, 0): added to the scene and run, the object does not get it
 		if (!queue->run(nullptr)) {
 			delete queue;
@@ -511,13 +513,14 @@ void Sc27Controller::prepareNextBet(int highlighted) {
 		_scene->_behaviorController->enableAllQueuesForAni(hero(), 1);
 		_arcadeRunning = false;
 		g_ngi->_hintManager->hideHint(_scene);
-		warnOnce("CBaseSettings::SetSaving (the saves are not blocked during the arcade, CSc27Controller)");
+		setSaving(true);
 		// Flurry events (analytics) are not ported
 	}
 }
 
 // CSc27Controller::DoRestart (1897A8): the bets that fell are put back, the next one is made ready
 void Sc27Controller::doRestart() {
+	debugC(1, kDebugInfo, "INFO t %u SC27 restart", g_system->getMillis());
 	// Flurry events (analytics) are not ported
 	_wiping = false;
 	for (uint i = 0; i < _fallenBets.size(); ++i) {
@@ -531,6 +534,7 @@ void Sc27Controller::doRestart() {
 
 // CSc27Controller::OnStopAll (18989C): won, or the driver pushes the button, or next bet
 void Sc27Controller::onStopAll() {
+	debugC(1, kDebugInfo, "INFO t %u SC27 all bets stopped", g_system->getMillis());
 	if (!_wiping) {
 		if (!_buttonPushed) {
 			int highlighted = 0;
@@ -589,7 +593,7 @@ void Sc27Controller::onBetClick(MessageQueue *queue) {
 
 	MessageQueue *started = mctlStartMove(181, 456, true, ST_MAN_RIGHT, mirror);
 	if (started)
-		started->addCommandToEnd(messageCommand("MSG_SC27_CLICKBET", 0, 3));
+		started->addCommandToEnd(messageCommand("MSG_SC27_CLICKBET"));
 }
 
 // CSc27Controller::RemoveCopies (189D00): the copies of the bets leave the scene
@@ -641,6 +645,7 @@ void Sc27Controller::doShootBet(AniObject *ani) {
 	ani->setCenter(Common::Point((int)x, (int)bet._y));
 	ani->_flags |= 4;
 	_bets.push_back(bet);
+	debugC(1, kDebugInfo, "INFO t %u SC27 bet thrown, power %d", g_system->getMillis(), (int)bet._power);
 	switchMaid();
 }
 
@@ -836,7 +841,7 @@ void Sc27Controller::onHide() {
 	// CFPController::FlurryArcadeClean "ANI_BET" and the lose events: analytics, not ported
 	if (g_ngi->arcadeInterface().getState() != ArcadeInterface::kHidden)
 		g_ngi->arcadeInterface().scrollOut();
-	warnOnce("CBaseSettings::SetSaving (the saves are not blocked during the arcade, CSc27Controller)");
+	setSaving(true);
 	removeCopies();
 	g_ngi->_hintManager->hideHint(_scene);
 	FPController::onHide();
