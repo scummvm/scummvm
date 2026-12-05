@@ -84,9 +84,14 @@ void FlyPack::addFly(Scene *sc, int x, int y, int priority, int flags) {
 	if (android)
 		ani->_copyId = ++_flyCounter;
 
-	ani->_statics = ani->getStatic(ST_FLY_FLY);
-	ani->_movement = nullptr;
-	ani->setPos(x, y);
+	if (android) {
+		ani->setStatic(ST_FLY_FLY);
+		ani->setCenter(Common::Point(x, y));
+	} else {
+		ani->_statics = ani->getStatic(ST_FLY_FLY);
+		ani->_movement = nullptr;
+		ani->setPos(x, y);
+	}
 	ani->_flags |= 4;
 	ani->_z = priority;
 
@@ -101,7 +106,10 @@ void FlyPack::addFly(Scene *sc, int x, int y, int priority, int flags) {
 	else
 		nummoves = ani->_movement->_phases.size();
 
-	ani->_movement->setCurFrame(g_ngi->_rnd.getRandomNumber(nummoves - 1));
+	if (android)
+		ani->setCurFrame(g_ngi->_rnd.getRandomNumber(nummoves - 1), true, false); // CAniObject::SetCurFrame (F0C76)
+	else
+		ani->_movement->setCurFrame(g_ngi->_rnd.getRandomNumber(nummoves - 1));
 
 	_flies.push_back(GutlFly());
 	GutlFly &arr2 = _flies.back();
