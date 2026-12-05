@@ -199,6 +199,7 @@ private:
 		if (page->getDimensions().x == 0)
 			return parserError("Missing bitmap font page");
 		_font._pages.push_back(page);
+		g_ngi->incrementLoadingPercent(1); // CFont::Load (FAA08): a unit per texture page
 		return true;
 	}
 
@@ -220,6 +221,7 @@ private:
 		g.advance = w;
 		_font._lineHeight = MAX(_font._lineHeight, h);
 		_font._maxWidth = MAX(_font._maxWidth, _font.getCharWidth(id));
+		g_ngi->incrementLoadingPercent(1); // a unit per glyph
 		return true;
 	}
 	bool parserCallback_pages(ParserNode *) { return true; }
@@ -249,6 +251,7 @@ private:
 		if (page->getDimensions().x == 0)
 			return parserError("Missing bitmap font page");
 		_font._pages.push_back(page);
+		g_ngi->incrementLoadingPercent(1);
 		return true;
 	}
 
@@ -272,6 +275,7 @@ private:
 		if (!g.advance)
 			g.advance = w;
 		_font._maxWidth = MAX(_font._maxWidth, _font.getCharWidth(id));
+		g_ngi->incrementLoadingPercent(1);
 		return true;
 	}
 
@@ -290,6 +294,9 @@ bool BitmapFont::load(const Common::Path &path) {
 		warning("Could not load bitmap font %s", path.toString().c_str());
 		return false;
 	}
+	// CFont::Load unloads every page again after the glyphs: a unit each
+	for (uint i = 0; i < font._pages.size(); i++)
+		g_ngi->incrementLoadingPercent(1);
 	*this = Common::move(font);
 	return true;
 }

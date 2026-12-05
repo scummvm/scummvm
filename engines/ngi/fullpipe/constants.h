@@ -308,6 +308,7 @@ namespace NGI {
 #define SC_LDR 635
 #define SC_MAINMENU 4620
 #define SC_MAP 5222
+#define SC_SPLASH 2
 #define SC_TITLES 5166
 #define SND_CMN_015 3139
 #define SND_CMN_031 3516

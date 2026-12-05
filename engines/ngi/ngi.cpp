@@ -47,6 +47,7 @@
 #include "ngi/fullpipe/mobile/taskmanager.h"
 #include "ngi/fullpipe/mobile/exitmanager.h"
 #include "ngi/fullpipe/mobile/settings.h"
+#include "ngi/fullpipe/mobile/splashscreen.h"
 #include "ngi/preloadmanager.h"
 #include "ngi/fullpipe/mobile/achievements.h"
 #include "ngi/fullpipe/mobile/objhelper.h"
@@ -448,40 +449,21 @@ bool NGIEngine::handleSceneEvent(const Common::Event &event, GuiManager *manager
 	return false;
 }
 
-Common::Error NGIEngine::run() {
-	_globalMessageQueueList.reset(new GlobalMessageQueueList);
-	_aniHandler.reset(new AniHandler);
-	const bool timedUpdates = _gameVersion >= 201509;
-	const SceneTag *start = nullptr;
-	int startSceneId = 0;
-	int width = 800, height = 600;
-	Common::Error result = Common::kNoError;
-	if (usesXMLProject()) {
-		if (getGameGID() != GID_FULLPIPE)
-			return Common::kUnsupportedGameidError;
-		_gameLoader.reset(new GameLoader());
-		_floaters.reset(new FlyPack);
-		// the wide screen margin is needed while the data loads (CInventory::Init, GUI elements)
-		_wideOfs = _gameVersion >= 201509 && (!ConfMan.hasKey("widescreen") || ConfMan.getBool("widescreen")) ? kWideMargin : 0;
-		result = _gameLoader->loadXML("data/FullPipe.xml", start, width, height);
-		if (result.getCode() != Common::kNoError)
-			return result;
-		_gameProject = _gameLoader->_gameProject.get();
-		// the achievements of ScummVM stand in for Google Play (CAchievement::AddActivatingCounter)
-		if (_gameVersion >= 201509) {
-			AchMan.setActiveDomain(getMetaEngine()->getAchievementsInfo(ConfMan.getActiveDomainName()));
-			// CBaseSettings::CBaseSettings (ED41C): sound 60 and music 30 until they are set
-			const Common::String domain = ConfMan.getActiveDomainName();
-			if (!ConfMan.hasKey("sfx_volume", domain))
-				setSoundSetting(60);
-			if (!ConfMan.hasKey("music_volume", domain))
-				setMusicSetting(30);
-			syncSoundSettings();
-		}
-	}
+// CGame::IncrementLoadingPercent (FC288)
+void NGIEngine::incrementLoadingPercent(int count) {
+	if (!_splashScreen)
+		return;
+	for (int i = 0; i < count; i++)
+		_splashScreen->message("MSG_INC_LOAD_PERCENT", Common::String(), nullptr);
+}
 
-	// The Android revision shows a wide screen: the 800x600 area stays in the middle, the margins
-	// show more scenery (backgrounds go up to 159 pixels beyond it); 1066 x 600 is 16:9
+// recordings and tests use --boot-param and skip the splash; --debugflags=splash shows it too
+bool NGIEngine::splashWanted() const {
+	return usesXMLProject() && _gameVersion >= 201509 && (!ConfMan.getInt("boot_param") || debugChannelSet(-1, kDebugSplash));
+}
+
+// The 800x600 area stays in the middle, the margins show more scenery (up to 159 pixels beyond it)
+Common::Error NGIEngine::initScreen(int width, int height) {
 	_wideOfs = 0;
 	if (usesXMLProject() && _gameVersion >= 201509 && (!ConfMan.hasKey("widescreen") || ConfMan.getBool("widescreen")))
 		_wideOfs = kWideMargin;
@@ -491,44 +473,115 @@ Common::Error NGIEngine::run() {
 		return Common::kUnsupportedColorMode;
 	_backgroundSurface.create(width + 2 * _wideOfs, height, format);
 	_isSaveAllowed = false;
+	return Common::kNoError;
+}
 
+void NGIEngine::initXmlSettings() {
+	// the achievements of ScummVM stand in for Google Play (CAchievement::AddActivatingCounter)
+	if (_gameVersion >= 201509) {
+		AchMan.setActiveDomain(getMetaEngine()->getAchievementsInfo(ConfMan.getActiveDomainName()));
+		// CBaseSettings::CBaseSettings (ED41C): sound 60 and music 30 until they are set
+		const Common::String domain = ConfMan.getActiveDomainName();
+		if (!ConfMan.hasKey("sfx_volume", domain))
+			setSoundSetting(60);
+		if (!ConfMan.hasKey("music_volume", domain))
+			setMusicSetting(30);
+		syncSoundSettings();
+	}
+}
+
+void NGIEngine::setupXmlKeymaps() {
+	Common::Keymapper *mapper = _system->getEventManager()->getKeymapper();
+	mapper->disableAllGameKeymaps();
+	mapper->setGameKeymapState("ngi-default", true);
+}
+
+// CSplashScreenController::StartGame (1A7588): the start scene, the cursors and the preloads
+Common::Error NGIEngine::startXmlGame(const SceneTag *start) {
+	// Debugging aid: --boot-param=N starts in scene N (1 to 38) through its first entrance
+	int startEntranceId = 0;
+	int startSceneId = start->_sceneId;
+	if (ConfMan.getInt("boot_param")) {
+		// scene + 100 * spot: testmode.h
+		testmode_setSpot(ConfMan.getInt("boot_param") / 100);
+		startSceneId = convertScene(ConfMan.getInt("boot_param") % 100);
+		const Scene *bootScene = _gameProject->findScene(startSceneId);
+		if (bootScene && !bootScene->_entrances.empty())
+			startEntranceId = bootScene->_entrances.front()._id;
+	}
+	if (DebugMan.isDebugChannelEnabled(kDebugSkipIntro) && _tutorialManager && _taskManager) {
+		// --debugflags=skipIntro: what BTN_SKIP does (CTutorialController::OnGuiEvent), no tutorial
+		_tutorialManager->deactivate(false);
+		if (!_taskManager->isTaskClosed("FIND_DOMINO_SC3"))
+			_taskManager->activateTask("FIND_DOMINO_SC3");
+		if (!_taskManager->isTaskClosed("FIND_APPLE_SC4"))
+			_taskManager->activateTask("FIND_APPLE_SC4");
+	}
+	// CGame::OnShow: the cursors are initialised, then the inventory (cursors, buttons) is loaded
+	_inputController->initPointers();
+	if (_preloadManager)
+		_preloadManager->startGame();
+	if (!_gameLoader->setScene(startSceneId, startEntranceId))
+		return Common::Error(Common::kNoGameDataFoundError, "Could not load the Full Pipe start scene");
+	return Common::kNoError;
+}
+
+Common::Error NGIEngine::run() {
+	_globalMessageQueueList.reset(new GlobalMessageQueueList);
+	_aniHandler.reset(new AniHandler);
+	const bool timedUpdates = _gameVersion >= 201509;
+	const SceneTag *start = nullptr;
+	int width = 800, height = 600;
+	Common::Error result = Common::kNoError;
+	bool splash = false;
 	if (usesXMLProject()) {
-		Common::Keymapper *mapper = _system->getEventManager()->getKeymapper();
-		mapper->disableAllGameKeymaps();
-		mapper->setGameKeymapState("ngi-default", true);
-		// Debugging aid: --boot-param=N starts in scene N (1 to 38) through its first entrance
-		int startEntranceId = 0;
-		startSceneId = start->_sceneId;
-		if (ConfMan.getInt("boot_param")) {
-			// scene + 100 * spot: testmode.h
-			testmode_setSpot(ConfMan.getInt("boot_param") / 100);
-			startSceneId = convertScene(ConfMan.getInt("boot_param") % 100);
-			const Scene *bootScene = _gameProject->findScene(startSceneId);
-			if (bootScene && !bootScene->_entrances.empty())
-				startEntranceId = bootScene->_entrances.front()._id;
+		if (getGameGID() != GID_FULLPIPE)
+			return Common::kUnsupportedGameidError;
+		_gameLoader.reset(new GameLoader());
+		_floaters.reset(new FlyPack);
+		// the wide screen margin is needed while the data loads (CInventory::Init, GUI elements)
+		_wideOfs = _gameVersion >= 201509 && (!ConfMan.hasKey("widescreen") || ConfMan.getBool("widescreen")) ? kWideMargin : 0;
+		splash = splashWanted();
+		if (splash) {
+			// CGame::Create: the graphics, then the splash that loads and starts the game
+			result = _gameLoader->openProject("data/FullPipe.xml", start, width, height);
+			if (result.getCode() == Common::kNoError)
+				result = initScreen(width, height);
+			if (result.getCode() != Common::kNoError)
+				return result;
+			_gameProject = _gameLoader->_gameProject.get();
+			setupXmlKeymaps();
+			result = runSplash(start);
+			if (result.getCode() != Common::kNoError)
+				return result;
+		} else {
+			result = _gameLoader->loadXML("data/FullPipe.xml", start, width, height);
+			if (result.getCode() != Common::kNoError)
+				return result;
+			_gameProject = _gameLoader->_gameProject.get();
+			initXmlSettings();
 		}
-		if (DebugMan.isDebugChannelEnabled(kDebugSkipIntro) && _tutorialManager && _taskManager) {
-			// --debugflags=skipIntro: what BTN_SKIP does (CTutorialController::OnGuiEvent), no tutorial
-			_tutorialManager->deactivate(false);
-			if (!_taskManager->isTaskClosed("FIND_DOMINO_SC3"))
-				_taskManager->activateTask("FIND_DOMINO_SC3");
-			if (!_taskManager->isTaskClosed("FIND_APPLE_SC4"))
-				_taskManager->activateTask("FIND_APPLE_SC4");
-		}
-		// CGame::OnShow: the cursors are initialised, then the inventory (cursors, buttons) is loaded
-		_inputController->initPointers();
-		if (_preloadManager)
-			_preloadManager->startGame();
-		if (!_gameLoader->setScene(startSceneId, startEntranceId))
-			return Common::Error(Common::kNoGameDataFoundError, "Could not load the Full Pipe start scene");
-	} else {
-		result = initGame();
+	}
+
+	if (!splash) {
+		result = initScreen(width, height);
 		if (result.getCode() != Common::kNoError)
 			return result;
+
+		if (usesXMLProject()) {
+			setupXmlKeymaps();
+			result = startXmlGame(start);
+			if (result.getCode() != Common::kNoError)
+				return result;
+		} else {
+			result = initGame();
+			if (result.getCode() != Common::kNoError)
+				return result;
+		}
 	}
 
 	byte brightness = 255;
-	if (usesXMLProject()) {
+	if (usesXMLProject() && !shouldQuit()) {
 		_currentScene->render();
 		_system->copyRectToScreen(_backgroundSurface.getPixels(), _backgroundSurface.pitch, 0, 0, _backgroundSurface.w, height);
 		_system->updateScreen();

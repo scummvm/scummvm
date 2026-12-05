@@ -34,6 +34,7 @@ namespace NGI {
 #define NGI_SAVEGAME_VERSION 4
 
 class SceneTag;
+class SplashScreenController;
 class MctlCompound;
 class CursorController;
 class InteractionController;
@@ -91,6 +92,10 @@ class GameLoader : public CObject {
 
 	bool load(MfcArchive &file) override;
 	bool loadScene(int sceneId);
+	/** The steps of CGame::Create and of the splash controller; loadXML runs them in a row */
+	Common::Error openProject(const Common::Path &projectPath, const SceneTag *&start, int &width, int &height);
+	void createContent();
+	Common::Error createControllers(const SceneTag *start, SplashScreenController *splash);
 	Common::Error loadXML(const Common::Path &projectPath, const SceneTag *&start, int &width, int &height);
 	bool setScene(int sceneId, int entranceId);
 	bool preloadScene(int sceneId, int entranceId);

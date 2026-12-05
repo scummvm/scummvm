@@ -156,6 +156,7 @@ MODULE_OBJS = \
 	fullpipe/mobile/scenecontrollers.o \
 	fullpipe/mobile/scfinalcontroller.o \
 	fullpipe/mobile/scoptionscontroller.o \
+	fullpipe/mobile/splashscreen.o \
 	fullpipe/mobile/statemanager.o \
 	fullpipe/mobile/taskmanager.o \
 	fullpipe/mobile/tremble.o \

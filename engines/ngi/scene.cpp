@@ -22,6 +22,7 @@
 #include "math/utils.h"
 
 #include "ngi/ngi.h"
+#include "ngi/fullpipe/mobile/splashscreen.h"
 #include "ngi/fullpipe/mobile/waitscreen.h"
 #include "ngi/preloadmanager.h"
 #include "ngi/scenecontroller.h"
@@ -55,6 +56,9 @@ namespace NGI {
 Scene *NGIEngine::findScene(int sceneId) {
 	if (sceneId == 0 && _inventory)
 		return _inventory;
+	// the splash scene is the scene 2 of the original's scene map, but the project does not list it
+	if (sceneId == SC_SPLASH && _splashScreen)
+		return _splashScreen.get();
 	return _gameProject->findScene(sceneId);
 }
 

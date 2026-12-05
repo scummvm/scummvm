@@ -64,6 +64,7 @@ enum {
 	kDebugFast,
 	kDebugSkipIntro,
 	kDebugNoRandom,
+	kDebugSplash,
 };
 
 enum NGIActions {
@@ -129,6 +130,8 @@ class MessageQueue;
 class AniHandler;
 class NGIArchive;
 class PictureObject;
+class SceneTag;
+class SplashScreen;
 struct PreloadItem;
 class Scene;
 class Sound;
@@ -175,6 +178,10 @@ protected:
 
 	Common::Error run() override;
 	Common::Error initGame();
+	/** The start of the XML project, in the order of CGame::Create (see run) */
+	bool splashWanted() const;
+	Common::Error initScreen(int width, int height);
+	void setupXmlKeymaps();
 	bool handleGuiEvent(const Common::Event &event);
 
 public:
@@ -403,6 +410,13 @@ public:
 	Inventory *_inventory = nullptr;
 	/** CGame +120: the scene of the wait screen (SC_LDR), owned by the scene list under the id 1 */
 	Scene *_waitScreen = nullptr;
+	/** CGame +124: the splash scene (CGame::CreateSplashScreen) while the game starts, 0 afterwards */
+	Common::ScopedPtr<SplashScreen> _splashScreen;
+	/** CGame::IncrementLoadingPercent (FC288): MSG_INC_LOAD_PERCENT to the splash, if any */
+	void incrementLoadingPercent(int count);
+	/** The settings and the start of the XML project (CSplashScreenController::StartGame) */
+	void initXmlSettings();
+	Common::Error startXmlGame(const SceneTag *start);
 	int _currSelectedInventoryItemId;
 
 	int32 _updateTicks;
