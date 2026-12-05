@@ -735,11 +735,12 @@ int SceneStreamManager::getSceneFrame(const Common::String &name) const {
 	return -1;
 }
 
-// Nancy17 takes an item out of the inventory while its scene is up, in a stream
-// named after it. The item's scene doesn't put it back: the stream ending does.
+// Nancy17 to Nancy25 take an item out of the inventory while its scene is up, in
+// a stream named after it. The item's scene doesn't put it back: the stream
+// ending does.
 static void returnViewedItem(const Common::String &streamName) {
 	const INVD *items = GetEngineData(INVD);
-	if (!items || g_nancy->getGameType() >= kGameTypeNancy19) {
+	if (!items || g_nancy->getGameType() >= kGameTypeNancy26) {
 		return;
 	}
 
