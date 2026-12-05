@@ -806,7 +806,7 @@ SoundChannelNonSSG::~SoundChannelNonSSG() {
 }
 
 void SoundChannelNonSSG::parse() {
-	if (!_ticksLeft && (!_dataPtr || _dataPtr >= _dataEnd))
+	if (!_ticksLeft || !_dataPtr || _dataPtr >= _dataEnd)
 		return;
 
 	if (--_ticksLeft) {
@@ -1144,7 +1144,7 @@ void MusicChannelSSG::keyOff() {
 }
 
 void MusicChannelSSG::parse() {
-	if (!_ticksLeft && (!_dataPtr || _dataPtr >= _dataEnd))
+	if (!_ticksLeft || !_dataPtr || _dataPtr >= _dataEnd)
 		return;
 
 	if (--_ticksLeft) {

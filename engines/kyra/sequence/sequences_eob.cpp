@@ -279,7 +279,7 @@ void EoBSeqPlayerCommon::printSubtitle(const char *str, int textmodeX, int textm
 	Common::String tmpStr(str);
 
 	if (_vm->_flags.lang == Common::ES_ESP) {
-		textmodeX = (20 - ((tmpStr.contains('\r') ? tmpStr.findFirstOf('\r') : tmpStr.size()) >> 1)) << 1;
+		textmodeX = MAX<int>(0, (20 - ((tmpStr.contains('\r') ? tmpStr.findFirstOf('\r') : tmpStr.size()) >> 1)) << 1);
 		textmodeY--;
 		if (_vm->_configRenderMode == Common::kRenderCGA)
 			col  = 3;
@@ -298,7 +298,7 @@ void EoBSeqPlayerCommon::printSubtitle(const char *str, int textmodeX, int textm
 			textmodeY++;
 			if (_vm->_flags.lang == Common::ES_ESP) {
 				tmpStr = &str[i];
-				textmodeX = (20 - ((tmpStr.contains('\r') ? tmpStr.findFirstOf('\r'): tmpStr.size()) >> 1)) << 1;
+				textmodeX = MAX<int>(0, (20 - ((tmpStr.contains('\r') ? tmpStr.findFirstOf('\r'): tmpStr.size()) >> 1)) << 1);
 			}
 		} else if (c == 10) {
 			_textColor = str[i++];
