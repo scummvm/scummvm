@@ -196,7 +196,7 @@ class Movement : public GameObject {
 	void gotoFirstFrame();
 	void setLast();
 	/** CMovement::Stop (EEE70); width and height: the size of the end statics */
-	void stop(Common::Point &topLeft, float width, float height, float scaleX, float scaleY, float rotation, bool mirror);
+	void stop(float &x, float &y, float width, float height, float scaleX, float scaleY, float rotation, bool mirror);
 
 	/** CMovement::Load and Unload (Android): returns the size loaded / freed (a quarter for "dxt") */
 	uint load();
@@ -248,6 +248,9 @@ public:
 	/** the Windows view of the position, the pivot (_x/_y hold the top left from 201509) */
 	int pivotX() const override;
 	int pivotY() const override;
+	/** the pivot with the fraction of the stored top left */
+	float pivotXF() const;
+	float pivotYF() const;
 	void setPivotX(int x);
 	void setPivotY(int y);
 	/** the pivot minus the top left: someXY of the current phase, mirrored with the flag 8 */
@@ -261,7 +264,9 @@ public:
 	bool load(MfcArchive &file) override;
 
 	void setPos(int x, int y) override;
-	void setOldAniPos(int x, int y, int z);
+	/** setPos with the fraction kept from 201509 */
+	void setPosF(float x, float y);
+	void setOldAniPos(float x, float y, float z);
 	void setPosition(Common::Point pos) override;
 	Statics *getStatic(int id);
 	Statics *getStaticsByName(const Common::String &name);
@@ -325,7 +330,7 @@ public:
 	bool startSliding(int movementId, bool cycled, int stopFrame, bool mirror, float stepX, float stepY);
 
 	void hide();
-	void show1(int x, int y, int movementId, int mqId);
+	void show1(float x, float y, int movementId, int mqId);
 	void show2(int x, int y, int movementId, int mqId);
 	void playIdle();
 	/** CAniObject::Update (F2D7C) */

@@ -760,17 +760,24 @@ int global_messageHandler4(Command *cmd) {
 		if (!ani)
 			break;
 
-		if (cmd->_z >= 0)
-			ani->_z = cmd->_z;
-
 		if (g_ngi->_gameVersion >= 201509) {
+			// CMessageQueue::ExecuteCmdShow (10CE00): x, y and z are floats
+			const float z = cmd->getPositionParam("z", cmd->_z);
+			if (z >= 0)
+				ani->_z = z;
+
 			const bool mirror = cmd->_auxParam < 0 ? (ani->_flags & 8) != 0 : cmd->_auxParam != 0;
-			const int x = cmd->_x == -1 ? ani->pivotX() : cmd->_x;
-			const int y = cmd->_y == -1 ? ani->pivotY() : cmd->_y;
+			const float cx = cmd->getPositionParam("x", cmd->_x);
+			const float cy = cmd->getPositionParam("y", cmd->_y);
+			const float x = cx == -1.0f ? ani->pivotXF() : cx;
+			const float y = cy == -1.0f ? ani->pivotYF() : cy;
 			ani->show1(x, y, cmd->_messageNum, (cmd->_excFlags & 1) ? 0 : cmd->_parId);
 			ani->_flags = (ani->_flags & ~8) | (mirror ? 8 : 0);
-			ani->setPos(x, y);
+			ani->setPosF(x, y);
 		} else {
+			if (cmd->_z >= 0)
+				ani->_z = cmd->_z;
+
 			ani->show1(cmd->_x, cmd->_y, cmd->_messageNum, cmd->_parId);
 		}
 		break;

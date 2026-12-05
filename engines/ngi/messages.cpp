@@ -169,6 +169,10 @@ void Command::setParamFloat(const char *name, float value) {
 		_z = (int)value;
 }
 
+float Command::getPositionParam(const char *name, int field) const {
+	return getParamFloat(name, static_cast<float>(field));
+}
+
 int Command::getParamInt(const char *name, int defaultValue) const {
 	return _args.contains(name) ? atoi(_args.getVal(name).c_str()) : defaultValue;
 }

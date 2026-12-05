@@ -146,6 +146,8 @@ class Command : public Message {
 	float getParamFloat(const char *name, float defaultValue) const;
 	/** CCommand::SetParamFloat (10F494): sets the attribute and keeps the x, y, z fields in step */
 	void setParamFloat(const char *name, float value);
+	/** x, y or z as a float of the parameters (as the original keeps them), else the field */
+	float getPositionParam(const char *name, int field) const;
 	/** CCommand::GetParamInt (10CBF0): the attribute, the default when it has none */
 	int getParamInt(const char *name, int defaultValue) const;
 	/** CCommand::SetParamInt (10F384): sets the attribute and the matching fields */

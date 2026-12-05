@@ -244,6 +244,18 @@ int AniObject::pivotY() const {
 	return static_cast<int>(_y);
 }
 
+float AniObject::pivotXF() const {
+	if (g_ngi->_gameVersion >= 201509)
+		return _x + pivotAnchor().x;
+	return _x;
+}
+
+float AniObject::pivotYF() const {
+	if (g_ngi->_gameVersion >= 201509)
+		return _y + pivotAnchor().y;
+	return _y;
+}
+
 void AniObject::setPivotX(int x) {
 	if (g_ngi->_gameVersion >= 201509)
 		_x = x - pivotAnchor().x;
@@ -295,17 +307,27 @@ void AniObject::setPos(int x, int y) {
 		_movement->setPos(x, y);
 }
 
+void AniObject::setPosF(float x, float y) {
+	if (g_ngi->_gameVersion >= 201509) {
+		const Common::Point anchor = pivotAnchor();
+		storeTopLeft(x - anchor.x, y - anchor.y);
+		return;
+	}
+
+	setPos(static_cast<int>(x), static_cast<int>(y));
+}
+
 // COldAniObject::SetPos (161924): a standing object is set into its statics again
-void AniObject::setOldAniPos(int x, int y, int z) {
+void AniObject::setOldAniPos(float x, float y, float z) {
 	const Common::Point topLeft = getPosition();
 	_z = z;
-	if (topLeft.x == x && topLeft.y == y)
+	if (g_ngi->_gameVersion >= 201509 ? (_x == x && _y == y) : (topLeft.x == x && topLeft.y == y))
 		return;
 	if (g_ngi->_gameVersion < 201509) {
 		if (_movement)
-			setTopLeft(Common::Point(x, y));
+			setTopLeft(Common::Point(static_cast<int>(x), static_cast<int>(y)));
 		else
-			setPos(x, y);
+			setPos(static_cast<int>(x), static_cast<int>(y));
 		return;
 	}
 
@@ -1351,18 +1373,19 @@ void AniObject::stopMovementAndroid(bool keepSounds) {
 	const bool endMirror = (reverse ? mov->_mirrorPrev : mov->_mirrorNext) != mirror;
 
 	// CMovement::Stop with the size of the end statics (CVisibleObject::GetSize)
-	Common::Point topLeft = getPosition();
+	float x = _x;
+	float y = _y;
 	const Dims endSize = end->getDimensions();
-	mov->stop(topLeft, endSize.x * _scaleX * (_windowRight - _windowLeft), endSize.y * _scaleY * (_windowBottom - _windowTop), _scaleX, _scaleY, _rotation, mirror);
+	mov->stop(x, y, endSize.x * _scaleX * (_windowRight - _windowLeft), endSize.y * _scaleY * (_windowBottom - _windowTop), _scaleX, _scaleY, _rotation, mirror);
 
 	const int oid = mov->_id;
 	_statics = end;
 	_movement = nullptr;
 	_targetFrame = -1;
 	_flags = (_flags & ~8) | (endMirror ? 8 : 0);
-	setTopLeft(topLeft);
+	setTopLeftF(x, y);
 
-	debugC(1, kDebugAnimation, "movement stop: t %u ani %d copy %d movement %d pos %g,%g topleft %d,%d flags %x statics %d", g_system->getMillis(), _id, _copyId, oid, _x, _y, topLeft.x, topLeft.y,
+	debugC(1, kDebugAnimation, "movement stop: t %u ani %d copy %d movement %d pos %g,%g topleft %g,%g flags %x statics %d", g_system->getMillis(), _id, _copyId, oid, _x, _y, x, y,
 		_flags, _statics->_staticsId);
 
 	if (keepSounds)
@@ -1748,8 +1771,8 @@ void AniObject::hide() {
 	}
 }
 
-void AniObject::show1(int x, int y, int movId, int mqId) {
-	debugC(6, kDebugAnimation, "AniObject::show1(%d, %d, %d, %d)", x, y, movId, mqId);
+void AniObject::show1(float x, float y, int movId, int mqId) {
+	debugC(6, kDebugAnimation, "AniObject::show1(%g, %g, %d, %d)", x, y, movId, mqId);
 
 	// CMessageQueue::ExecuteCmdShow (10CE00): the object is shown whatever its queue does
 	if (_messageQueueId && g_ngi->_gameVersion < 201509)
@@ -1758,7 +1781,7 @@ void AniObject::show1(int x, int y, int movId, int mqId) {
 	if (movId == -1) {
 		_flags |= 4u;
 		if (x != -1 && y != -1) {
-			setPos(x, y);
+			setPosF(x, y);
 		}
 
 		return;
@@ -1769,7 +1792,7 @@ void AniObject::show1(int x, int y, int movId, int mqId) {
 		return;
 
 	if (x != -1 && y != -1) {
-		setPos(x, y);
+		setPosF(x, y);
 	}
 
 	_statics = mov->_prevStatic;
@@ -1777,8 +1800,8 @@ void AniObject::show1(int x, int y, int movId, int mqId) {
 	// the Android SetStatic reads Statics::_x/_y as offsets: ExecuteCmdShow does not write them
 	if (g_ngi->_gameVersion < 201509) {
 		const Common::Point point = mov->_prevStatic->getSomeXY();
-		_statics->_x = x - point.x;
-		_statics->_y = y - point.y;
+		_statics->_x = static_cast<int>(x) - point.x;
+		_statics->_y = static_cast<int>(y) - point.y;
 	}
 
 	_statics->_countdown = _statics->_delay;
@@ -1794,7 +1817,7 @@ void AniObject::show1(int x, int y, int movId, int mqId) {
 	if (_flags & 1)
 		_flags ^= 1;
 
-	setPos(x, y);
+	setPosF(x, y);
 
 	// ExecuteCmdShow does not tie the object to a queue
 	if (g_ngi->_gameVersion < 201509)
@@ -1986,7 +2009,8 @@ void AniObject::startMovementWithoutPhases(Movement *movement, bool mirror, bool
 		dx = -dx;
 	const float c = cosf(_rotation);
 	const float sn = sinf(_rotation);
-	const Common::Point topLeft = getPosition();
+	const float x = _x;
+	const float y = _y;
 
 	// CAniObject::StopMovement: the end statics and the facing
 	_movement = nullptr;
@@ -1996,7 +2020,7 @@ void AniObject::startMovementWithoutPhases(Movement *movement, bool mirror, bool
 	if (_flags & 8)
 		endMirror = !endMirror;
 	_flags = (_flags & ~8) | (endMirror ? 8 : 0);
-	setTopLeft(Common::Point(topLeft.x + (int)(dx * c - dy * sn), topLeft.y + (int)(dx * sn + dy * c)));
+	setTopLeftF(x + (dx * c - dy * sn), y + (dx * sn + dy * c));
 }
 
 // CAniObject::StartMovement (F0D46) from 201509, then CMovement::Start (EFC96)
@@ -3121,7 +3145,7 @@ void Movement::setLast() {
 
 // CMovement::Stop (EEE70): the top left moves by the next step (reverse: back by the previous one)
 // and the object keeps its center against the change of size to the end statics
-void Movement::stop(Common::Point &topLeft, float width, float height, float scaleX, float scaleY, float rotation, bool mirror) {
+void Movement::stop(float &x, float &y, float width, float height, float scaleX, float scaleY, float rotation, bool mirror) {
 	float stepX;
 	float stepY;
 	if (_reverse) {
@@ -3133,8 +3157,8 @@ void Movement::stop(Common::Point &topLeft, float width, float height, float sca
 	}
 
 	const Dims texture = _curPhase->getDimensions();
-	const float oldCenterX = topLeft.x + texture.x * 0.5f * scaleX;
-	const float oldCenterY = topLeft.y + texture.y * 0.5f * scaleX;
+	const float oldCenterX = x + texture.x * 0.5f * scaleX;
+	const float oldCenterY = y + texture.y * 0.5f * scaleX;
 
 	_cycled = false;
 	_reverse = false;
@@ -3144,15 +3168,15 @@ void Movement::stop(Common::Point &topLeft, float width, float height, float sca
 
 	const float halfWidth = width * 0.5f;
 	const float halfHeight = height * 0.5f;
-	float dx = (topLeft.x + stepX + halfWidth * scaleX) - oldCenterX;
-	const float dy = (topLeft.y + stepY + halfHeight * scaleX) - oldCenterY;
+	float dx = (x + stepX + halfWidth * scaleX) - oldCenterX;
+	const float dy = (y + stepY + halfHeight * scaleX) - oldCenterY;
 	if (mirror)
 		dx = -dx;
 
 	const float c = cosf(rotation);
 	const float sn = sinf(rotation);
-	topLeft.x = static_cast<int>(roundf((oldCenterX + (dx * c - dy * sn)) - halfWidth));
-	topLeft.y = static_cast<int>(roundf((oldCenterY + (dx * sn + dy * c)) - halfHeight));
+	x = (oldCenterX + (dx * c - dy * sn)) - halfWidth;
+	y = (oldCenterY + (dx * sn + dy * c)) - halfHeight;
 }
 
 Common::Point Movement::getCenter() const {

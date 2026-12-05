@@ -2376,15 +2376,15 @@ static MessageQueue *newWalkQueue() {
 
 // CMctlGraph::ResetObjMove (1AA3C2): after a failed MakeQueue the stopped movement restarts
 // at its frame and center; nothing when no movement ran (id 0)
-void MctlGraph::resetObjMove(AniObject *ani, int movementId, Common::Point center, int frame) {
+void MctlGraph::resetObjMove(AniObject *ani, int movementId, Vector2 center, int frame) {
 	if (movementId == 0)
 		return;
 
-	debugC(1, kDebugInfo, "INFO t %u WALK reset: the movement %d of %d goes back to frame %d at the center %d,%d", g_system->getMillis(), movementId, ani->_id, frame, center.x, center.y);
+	debugC(1, kDebugInfo, "INFO t %u WALK reset: the movement %d of %d goes back to frame %d at the center %g,%g", g_system->getMillis(), movementId, ani->_id, frame, center.x, center.y);
 
 	ani->startMovement(movementId, 0, -1, false, false, false, -1);
 	ani->setCurFrame(frame, true, false);
-	ani->setCenter(center);
+	ani->setCenterF(center.x, center.y);
 }
 
 MessageQueue *MctlGraph::makeQueue(AniObject *obj, int xpos, int ypos, int fuzzyMatch, int staticsId, bool mirror) {
@@ -2454,16 +2454,18 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, int xpos, int ypos, int fuzzy
 	// CMctlGraph::MakeQueue keeps id (+168), center and frame for ResetObjMove
 	int resetMovementId = 0;
 	int resetFrame = 0;
-	Common::Point resetCenter(-1, -1);
+	Vector2 resetCenter;
+	resetCenter.x = -1.0f;
+	resetCenter.y = -1.0f;
 
 	if (obj->_movement && revised) {
 		resetMovementId = obj->_movement->_id; // +168 is the running movement while one runs
-		resetCenter = obj->getCenter();
+		resetCenter = obj->getCenterF();
 		resetFrame = obj->getCurFrame();
 
 		// CAniObject::StopMovementToPrev, then SetCenter(x before, y now)
 		obj->stopMovementToPrev(true);
-		obj->setCenter(Common::Point(resetCenter.x, obj->getCenter().y));
+		obj->setCenterF(resetCenter.x, obj->getCenterF().y);
 	} else if (obj->_movement) {
 		int newx, newy;
 
@@ -2489,8 +2491,17 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, int xpos, int ypos, int fuzzy
 		obj->setPos(newx, newy);
 	}
 
-	// CMctlGraph::MakeQueue: already there within one pixel (of the sprite center)
-	const bool near = revised ? (abs(obj->pivotX() - xpos) <= 1 && abs(obj->pivotY() - ypos) <= 1) : (obj->pivotX() == xpos && obj->pivotY() == ypos);
+	// CMctlGraph::MakeQueue: the walk starts at the center of the texture, cut to whole numbers
+	int startX = obj->pivotX();
+	int startY = obj->pivotY();
+	if (revised) {
+		const Vector2 center = obj->getCenterF();
+		startX = static_cast<int>(center.x);
+		startY = static_cast<int>(center.y);
+	}
+
+	// CMctlGraph::MakeQueue: already there within one pixel
+	const bool near = revised ? (abs(startX - xpos) <= 1 && abs(startY - ypos) <= 1) : (startX == xpos && startY == ypos);
 	if (near) {
 		MessageQueue *mq = newWalkQueue();
 
@@ -2538,16 +2549,16 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, int xpos, int ypos, int fuzzy
 		return mq;
 	}
 
-	linkInfoSource.node = getHitNode(obj->pivotX(), obj->pivotY(), 0);
+	linkInfoSource.node = getHitNode(startX, startY, 0);
 
 	if (!linkInfoSource.node) {
-		linkInfoSource.link = getHitLink(obj->pivotX(), obj->pivotY(), idxsub, 0);
+		linkInfoSource.link = getHitLink(startX, startY, idxsub, 0);
 
 		if (!linkInfoSource.link) {
-			linkInfoSource.link = getNearestLink(obj->pivotX(), obj->pivotY());
+			linkInfoSource.link = getNearestLink(startX, startY);
 
 			if (!linkInfoSource.link) {
-				debugC(1, kDebugInfo, "INFO t %u WALK refused: no link near the start %d,%d", g_system->getMillis(), obj->pivotX(), obj->pivotY());
+				debugC(1, kDebugInfo, "INFO t %u WALK refused: no link near the start %d,%d", g_system->getMillis(), startX, startY);
 				if (revised)
 					resetObjMove(obj, resetMovementId, resetCenter, resetFrame);
 				else
@@ -2589,11 +2600,11 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, int xpos, int ypos, int fuzzy
 	mctlMQ1.clear();
 
 	mctlMQ1.sourceDir = idxsub;
-	mctlMQ1.sourcePos.x = obj->pivotX();
-	mctlMQ1.sourcePos.y = obj->pivotY();
+	mctlMQ1.sourcePos.x = startX;
+	mctlMQ1.sourcePos.y = startY;
 
-	int dx1 = obj->pivotX();
-	int dy1 = obj->pivotY();
+	int dx1 = startX;
+	int dy1 = startY;
 	int dx2, dy2;
 
 	if (linkInfoSource.node)
