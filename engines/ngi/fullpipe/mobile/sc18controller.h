@@ -36,6 +36,7 @@ public:
 	explicit Sc18Controller(int sceneId);
 	~Sc18Controller() override;
 
+	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	int getCursorType(float x, float y) override;

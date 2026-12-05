@@ -55,10 +55,10 @@ void Sc19Controller::onShow() {
 	AniObject *cordie = _scene->findAniObjectById(ANI_CORDIE, 0);
 	cordie->stopMovement(false);
 	if (g_ngi->getState(sO_Sugar) == sO_Present) {
-		cordie->setPosition(Common::Point(227, 377));
+		cordie->setOldAniPos(227, 377, cordie->_z);
 		cordie->setStatic(ST_CDI_SUGAR, false);
 	} else {
-		cordie->setPosition(Common::Point(230, 315));
+		cordie->setOldAniPos(230, 315, cordie->_z);
 		cordie->setStatic(ST_CDI_EMPTY2, false);
 	}
 }
@@ -108,8 +108,7 @@ void Sc19Controller::onMessage(const Common::String &message, const Common::Stri
 		AniObject *cordie = _scene->findAniObjectById(ANI_CORDIE, 0);
 		cordie->setStatic(ST_CDI_SUGAR, false);
 		cordie = _scene->findAniObjectById(ANI_CORDIE, 0);
-		cordie->setPosition(Common::Point(227, 377));
-		cordie->_z = 20;
+		cordie->setOldAniPos(227, 377, 20);
 	} else {
 		FPController::onMessage(message, param, queue);
 	}

@@ -55,10 +55,16 @@ static void setLadderVes(const char *first, const char *second, const Common::St
 	}
 }
 
-// CVisibleObject::SetPos(vector3) with the depth
+// the virtual SetPos (+ 80) of an OLDANI: COldAniObject::SetPos (161924)
 static void setPos(AniObject *ani, float x, float y, int z) {
-	ani->setPosition(Common::Point((int)x, (int)y));
-	ani->_z = z;
+	ani->setOldAniPos((int)x, (int)y, z);
+}
+
+// CScene::AddAni(ani, 0); Scene::addAni(true) would clear the state of a copy 0
+static void addAniKeepState(Scene *scene, AniObject *ani) {
+	ani->assignCopyId(&scene->_aniObjects);
+	scene->addAni(ani, false);
+	scene->_renderableAnis.push_back(ani);
 }
 
 // CSc18Controller::CSc18Controller (17D710)
@@ -119,6 +125,7 @@ void Sc18Controller::saveState() {
 
 // CSc18Controller::PrepareBoyTo (17D8AC)
 void Sc18Controller::prepareBoyTo() {
+	debugC(1, kDebugInfo, "INFO t %u SC18 boy flies to the swing", g_system->getMillis());
 	_boy->stopMovement(false);
 	_boy->_flags |= 4;
 	setPos(_boy, _boyX, _boyY, 50);
@@ -127,6 +134,7 @@ void Sc18Controller::prepareBoyTo() {
 
 // CSc18Controller::PrepareGirlTo (17D914)
 void Sc18Controller::prepareGirlTo() {
+	debugC(1, kDebugInfo, "INFO t %u SC18 girl flies to the swing", g_system->getMillis());
 	_girl->stopMovement(false);
 	_girl->_flags |= 4;
 	setPos(_girl, _girlX, _girlY, 50);
@@ -135,6 +143,7 @@ void Sc18Controller::prepareGirlTo() {
 
 // CSc18Controller::PrepareManTo (17D978)
 void Sc18Controller::prepareManTo() {
+	debugC(1, kDebugInfo, "INFO t %u SC18 hero boards the swing", g_system->getMillis());
 	hero()->setCenter(Common::Point(967, 379));
 	hero()->setStatic(ST_MAN_RIGHT, false);
 	hero()->_z = 35;
@@ -161,6 +170,7 @@ void Sc18Controller::tickCellsNoswing() {
 
 // CSc18Controller::DoShowBoyJump (17DA88)
 void Sc18Controller::doShowBoyJump() {
+	debugC(1, kDebugInfo, "INFO t %u SC18 boy jumps off", g_system->getMillis());
 	const Common::Point center = _cells[_boyCell].ani->getCenter();
 	_boy->_flags |= 4;
 	_boy->setStatic(ST_BOY18_FLYFROM, false);
@@ -175,6 +185,7 @@ void Sc18Controller::doShowBoyJump() {
 
 // CSc18Controller::DoShowGirlJump (17DB6C)
 void Sc18Controller::doShowGirlJump() {
+	debugC(1, kDebugInfo, "INFO t %u SC18 girl jumps off", g_system->getMillis());
 	const Common::Point center = _cells[_boyCell].ani->getCenter();
 	float x = (float)center.x - 62.0f;
 	float y = (float)center.y - 10.0f;
@@ -194,6 +205,7 @@ void Sc18Controller::doShowGirlJump() {
 
 // CSc18Controller::DoShowBoyJumpto (17DC60)
 void Sc18Controller::doShowBoyJumpto() {
+	debugC(1, kDebugInfo, "INFO t %u SC18 boy lands on the swing", g_system->getMillis());
 	_boy->stopMovement(false);
 	_boy->_flags &= ~4;
 	_cells[_targetCell].kind = 2;
@@ -205,6 +217,7 @@ void Sc18Controller::doShowBoyJumpto() {
 
 // CSc18Controller::DoShowGirlJumpto (17DCD8)
 void Sc18Controller::doShowGirlJumpto() {
+	debugC(1, kDebugInfo, "INFO t %u SC18 girl lands on the swing", g_system->getMillis());
 	_girl->stopMovement(false);
 	_girl->_flags &= ~4;
 	_cells[_targetCell].kind = 4;
@@ -311,11 +324,16 @@ void Sc18Controller::tickCells() {
 		float y = ((float)(int)(sin(angle) * 575.0) + _centerY) + 87.0f;
 		cell.x = x;
 		cell.y = y;
-		if (cell.ani->_movement)
-			warning("STUB/untested: CMovement::GetStepToFrame (the slide of the swing movement is not added)");
 		AniObject *ani = _cells[i].ani;
+		if (ani->_movement && ani->_movement->_curFrame != -1) {
+			float stepX;
+			float stepY;
+			ani->_movement->getStepToFrame(ani->_movement->_curFrame, stepX, stepY);
+			x += stepX;
+			y += stepY;
+		}
 		if (ani->_movement) {
-			const int movementId = ani->_movement->_id;
+			const int movementId = ani->_lastMovementId;
 			if ((movementId & ~2) == MV_KSL_JUMPBOY) {
 				x -= 5.0f;
 			} else if (movementId == MV_KSL_CALMDOWN) {
@@ -368,12 +386,13 @@ void Sc18Controller::tickCells() {
 		if (_manOnWheel) {
 			if ((int)i == _manCell) {
 				const double a = _cells[i].angle;
-				if (a >= 2.9670597283903573 && prev < 2.9670597283903573) {
+				if (a >= 2.9670597283903573 && prev < 2.9670597283903573)
 					g_ngi->_gameLoader->preloadScene(SC_19, TrubaRight); // CGame::SetScene
-				} else if (a >= 0.43633231299858194 && prev < 0.43633231299858194) {
+				if (a < 0.43633231299858194 || prev >= 0.43633231299858194) {
+					if (a >= 4.188790204786387 && prev < 4.188790204786387)
+						_scene->_x += 1200;
+				} else {
 					g_ngi->_gameLoader->preloadScene(SC_18, TrubaRight); // CGame::SetScene
-				} else if (a >= 4.188790204786387 && prev < 4.188790204786387) {
-					_scene->_x += 1200;
 				}
 			}
 			if (_manRides > 0) {
@@ -397,13 +416,14 @@ void Sc18Controller::tickCells() {
 
 // CSc18Controller::DoShowManJump (17E620)
 void Sc18Controller::doShowManJump() {
+	debugC(1, kDebugInfo, "INFO t %u SC18 hero jumps off", g_system->getMillis());
 	const Common::Point center = _cells[_manJumpCell].ani->getCenter();
 	hero()->_flags |= 4;
 	hero()->setCenter(Common::Point((int)((float)center.x + 62.0f), (int)((float)center.y + 5.0f)));
 	hero()->setStatic(ST_MAN18_JUMP, false);
 	hero()->_z = 35;
 	MessageQueue *queue = nullptr;
-	switch (_riderKind) {
+	switch (_manRides) {
 	case 1:
 		queue = copyQueue(_scene, QU_SC19_MANJUMP1);
 		break;
@@ -431,6 +451,7 @@ void Sc18Controller::doShowManJump() {
 
 // CSc18Controller::DoShowManJumpto (17E770)
 void Sc18Controller::doShowManJumpto() {
+	debugC(1, kDebugInfo, "INFO t %u SC18 hero sits on the swing", g_system->getMillis());
 	hero()->setStatic(ST_MAN_RIGHT, false);
 	setSaving(false);
 	hero()->_flags &= ~4;
@@ -448,6 +469,7 @@ void Sc18Controller::doShowManJumpto() {
 
 // CSc18Controller::UpdateNumRides (17E850)
 void Sc18Controller::updateNumRides() {
+	debugC(1, kDebugInfo, "INFO t %u SC18 num rides", g_system->getMillis());
 	int rides = atoi(g_ngi->getState(sO_DudeSwinged).c_str());
 	rides++;
 	if (rides > 1) {
@@ -561,9 +583,9 @@ void Sc18Controller::initSwitch1819() {
 		_chair = wheelScene->findAniObjectById(ANI_KRESLO, 0);
 		_centerX = 1024.0f;
 		_centerY = 242.0f;
-		_scene->addAni(_chair, false);
-		_scene->addAni(_boy, false);
-		_scene->addAni(_girl, false);
+		addAniKeepState(_scene, _chair);
+		addAniKeepState(_scene, _boy);
+		addAniKeepState(_scene, _girl);
 		_wheelActive = true;
 	}
 	_angle = 0.0f;
@@ -698,14 +720,17 @@ void Sc18Controller::onHide() {
 
 	for (uint i = 0; i < _cells.size(); i++) {
 		WheelCell &cell = _cells[i];
-		cell.movementId = cell.ani->_movement ? cell.ani->_movement->_id : 0;
+		cell.movementId = cell.ani->_lastMovementId;
 		cell.visible = (cell.ani->_flags & 4) != 0;
 		cell.staticsId = cell.ani->getStaticsId();
 		cell.frame = cell.ani->getCurFrame();
 		if (i != 0) {
 			if (_scene->_sceneId != SC_18)
 				_scene->removeAni(cell.ani);
-			warning("STUB/untested: CAniObject::RemoveThis (the extra swings are not released)");
+			// CAniObject::RemoveThis (EEB54): CScene::RemoveAni, then the destructor
+			_scene->removeAni(cell.ani);
+			delete cell.ani;
+			cell.ani = nullptr;
 		} else {
 			cell.ani->_flags &= ~4;
 			if (_scene->_sceneId != SC_18)
@@ -790,10 +815,10 @@ void Sc18Controller::onUpdate(uint32 elapsed) {
 	else
 		_scene->_motionController->activate();
 	if (_wheelRuns) {
-		float angle = (float)((double)_lastAngle + (double)elapsed * 0.013962634224014083 / 83.0);
+		double angle = (double)_lastAngle + (double)elapsed * 0.013962634224014083 / 83.0;
 		if (angle > kTwoPi)
-			angle = (float)(angle - kTwoPi);
-		_angle = angle;
+			angle -= kTwoPi;
+		_angle = (float)angle;
 		_wheel->_rotation = _angle;
 	}
 }
