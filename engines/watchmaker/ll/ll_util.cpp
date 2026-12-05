@@ -308,7 +308,7 @@ void UpdateRoomVisibility(WGame &game) {
 
 //	Aggiunge room attuale
 	cr = (uint8)getRoomFromStr(init, t3dCurRoom->name);
-	if (!cr) {
+	if (cr) {
 		init.Room[cr].flags |= ROOM_VISIBLE;
 	}
 
@@ -350,14 +350,14 @@ void UpdateRoomVisibility(WGame &game) {
 			continue;
 
 		cr = (uint8)getRoomFromStr(init, pr->name);
-		if (!cr) {
+		if (cr) {
 			init.Room[cr].flags |= ROOM_VISIBLE;
 		}
 
 		for (j = 0; j < pr->NumMeshes(); j++) {
 			if ((pr->MeshTable[j].PortalList) && !(pr->MeshTable[j].Flags & T3D_MESH_NOPORTALCHECK)) {
 				cr = (uint8)getRoomFromStr(init, pr->MeshTable[j].PortalList->name);
-				if (!cr) {
+				if (cr) {
 					init.Room[cr].flags |= ROOM_VISIBLE;
 				}
 			}
