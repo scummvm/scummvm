@@ -1177,6 +1177,16 @@ Common::Point *AniObject::calcNextStep(Common::Point *pRes) {
 	return pRes;
 }
 
+// mqGetMovementSizeLeft (1A84A8)
+Vector2 AniObject::getMovementSizeLeft() {
+	Vector2 size;
+	size.x = 0.0f;
+	size.y = 0.0f;
+	if (_movement)
+		size = _movement->getCenterMovementSizeF(1, movementStopFrame());
+	return size;
+}
+
 void AniObject::stopMovement(bool keepSounds) {
 	if (g_ngi->_gameVersion >= 201509) {
 		stopMovementAndroid(keepSounds);
@@ -1314,15 +1324,6 @@ void AniObject::setMovementFrame(Movement *mov, int frame, bool silent) {
 	if ((_x != x || _y != y) && (_scaleX != 1.0f || _scaleY != 1.0f || _rotation != 0.0f))
 		warning("STUB/untested: CMovement::SetFrame of ani %d with scale %f, %f, rotation %f: the step is not scaled or rotated", _id, _scaleX, _scaleY, _rotation);
 	storeTopLeft(x, y);
-	// the slide of the frames (+80, +84 of the movement): added going forward, taken back going back
-	if (forward) {
-		const Common::Point step = _stepArray.getCurrPoint();
-		storeTopLeft(_x + step.x, _y + step.y);
-		_stepArray.gotoNextPoint();
-	} else if (frame < _stepArray.getPointsCount()) {
-		const Common::Point step = _stepArray.getPoint(frame, 1);
-		storeTopLeft(_x - step.x, _y - step.y);
-	}
 
 	if (!silent)
 		mov->_curPhase->execCmd();
@@ -1853,24 +1854,29 @@ void AniObject::playIdle() {
 		adjustSomeXY();
 }
 
-void AniObject::startSliding(int movementId, int messageQueueId, int x, int y, const PointList &points, int someDynamicPhaseIndex, bool mirror, bool cycled) {
-	if (g_ngi->_gameVersion >= 201509) {
-		// CAniObject::StartSliding (F0E3C): a running movement is finished, not rewound
-		if (_movement && (_flags & 1))
-			stopMovement(false);
-		if (startMovement(movementId, messageQueueId, someDynamicPhaseIndex, mirror, cycled, false, -1, true)) {
-			_stepArray.insertPoints(points);
-			const Common::Point offset = _stepArray.getCurrPoint();
-			storeTopLeft(_x + offset.x, _y + offset.y);
-			_stepArray.gotoNextPoint();
-			// CMovement::SetFrame (EF8B8): the sound and the command of the first frame, after the slide
-			Phase *phase = _movement->_curPhase;
-			phase->setCurrent(_id, !g_ngi->_preloadManager->isPreloaded(movementId), false);
-			phase->execCmd();
-		}
-		return;
+// CAniObject::StartSliding (F0E3C)
+bool AniObject::startSliding(int movementId, bool cycled, int stopFrame, bool mirror, float stepX, float stepY) {
+	if (_movement && (_flags & 1))
+		stopMovement(false);
+	_animExFlag = 0;
+	_lastMovementId = movementId;
+
+	Movement *mov = getMovement(movementId);
+	if (!mov)
+		return false;
+	if (!mov->getPhase(1)) {
+		// a movement without phases stops at once, as in startMovement
+		startMovementWithoutPhases(mov, mirror, false, -1);
+		return false;
 	}
 
+	Vector2 slide;
+	slide.x = stepX;
+	slide.y = stepY;
+	return startMovementTimed(mov, 0, stopFrame, mirror, cycled, false, -1, false, &slide);
+}
+
+void AniObject::startSliding(int movementId, int messageQueueId, int x, int y, const PointList &points, int someDynamicPhaseIndex, bool mirror, bool cycled) {
 	Movement *mov = nullptr;
 
 	if (!(_flags & 0x80)) {
@@ -1994,7 +2000,7 @@ void AniObject::startMovementWithoutPhases(Movement *movement, bool mirror, bool
 }
 
 // CAniObject::StartMovement (F0D46) from 201509, then CMovement::Start (EFC96)
-bool AniObject::startMovementTimed(Movement *mov, int messageQueueId, int dynPhaseIdx, bool mirror, bool cycled, bool reverse, int startFrame, bool silent) {
+bool AniObject::startMovementTimed(Movement *mov, int messageQueueId, int dynPhaseIdx, bool mirror, bool cycled, bool reverse, int startFrame, bool silent, const Vector2 *slide) {
 	const int movementId = mov->_id;
 
 	Statics *start = reverse ? mov->_nextStatic : mov->_prevStatic;
@@ -2007,7 +2013,6 @@ bool AniObject::startMovementTimed(Movement *mov, int messageQueueId, int dynPha
 	const Common::Point oldSize = getSize();
 
 	_movement = mov;
-	_stepArray.clear();
 
 	// a reverse movement starts one phase before its end statics (CMovement::SetNext)
 	if (reverse) {
@@ -2019,7 +2024,10 @@ bool AniObject::startMovementTimed(Movement *mov, int messageQueueId, int dynPha
 
 	float x = _x;
 	float y = _y;
-	_movement->start(x, y, oldSize.x, oldSize.y, _scaleX, _scaleY, _rotation, mirror, reverse);
+	if (slide)
+		_movement->slide(x, y, oldSize.x, oldSize.y, _scaleX, _scaleY, _rotation, mirror, slide->x, slide->y);
+	else
+		_movement->start(x, y, oldSize.x, oldSize.y, _scaleX, _scaleY, _rotation, mirror, reverse);
 	storeTopLeft(x, y);
 
 	_flags |= 1;
@@ -2530,30 +2538,55 @@ Common::Point Movement::getCurrDynamicPhaseXY() const {
 }
 
 Common::Point Movement::getCenterMovementSize(int idx, int dynidx) {
-	// CMovement::GetMovementSize: displacement of the sprite center from the start (idx 0:
-	// previous statics, idx 1: current phase) to the phase dynidx (-1: the end)
+	const Vector2 size = getCenterMovementSizeF(idx, dynidx);
+	return Common::Point((int)roundf(size.x), (int)roundf(size.y));
+}
+
+// CMovement::GetMovementSize (EFEC2); idx 0: from the previous statics, 1: from the current phase
+Vector2 Movement::getCenterMovementSizeF(int idx, int dynidx) {
+	// the original has no end statics in its phases: its last phase plus Stop is the end statics here
 	const int last = (int)_phases.size() - 1;
-	const int target = dynidx < 0 || dynidx > last ? last : dynidx;
+	const int target = dynidx < 0 || dynidx >= last - 1 ? last : dynidx;
 	Dims startSize;
-	float dx = 0, dy = 0;
-	int first;
+	float dx = 0;
+	float dy = 0;
+	int frame;
 	if (!idx) {
 		startSize = _prevStatic->getDimensions();
 		dx = _prevStepX;
 		dy = _prevStepY;
-		first = 1;
+		frame = 0;
 	} else {
 		startSize = getPhaseSize(_curFrame);
-		first = _curFrame + 1;
+		frame = _curFrame;
 	}
 	const Dims endSize = getPhaseSize(target);
-	for (int i = first; i <= target && i < (int)_framePosOffsets.size(); ++i) {
-		dx += _framePosOffsets[i].x;
-		dy += _framePosOffsets[i].y;
+	while (frame != target) {
+		const int next = frame < target ? frame + 1 : frame - 1;
+		float slideX = 0.0f;
+		float slideY = 0.0f;
+		const Phase *phase = getPhase(next);
+		if (idx && phase && (phase->_flags & 1))
+			slideX = _slideX;
+		if (idx && phase && (phase->_flags & 2))
+			slideY = _slideY;
+		if (next > frame) {
+			if ((uint)next < _framePosOffsets.size()) {
+				dx += slideX + _framePosOffsets[next].x;
+				dy += slideY + _framePosOffsets[next].y;
+			}
+		} else if ((uint)frame < _framePosOffsets.size()) {
+			dx -= slideX + _framePosOffsets[frame].x;
+			dy -= slideY + _framePosOffsets[frame].y;
+		}
+		frame = next;
 	}
 	dx += (endSize.x - startSize.x) * 0.5f;
 	dy += (endSize.y - startSize.y) * 0.5f;
-	return Common::Point((int)roundf(dx), (int)roundf(dy));
+	Vector2 size;
+	size.x = dx;
+	size.y = dy;
+	return size;
 }
 
 // CMovement::GetStepToFrame (EF05E)
@@ -2994,16 +3027,22 @@ void Movement::setFrame(int frame, float &x, float &y, bool mirror) {
 	const float oldCenterX = x + oldSize.x * 0.5f;
 	const float oldCenterY = y + oldSize.y * 0.5f;
 
+	// the slide of the phase entered; going back it is negated with the offset of the phase left
 	float stepX = 0.0f;
 	float stepY = 0.0f;
+	const Phase *target = getPhase(frame);
+	if (target && (target->_flags & 1))
+		stepX = _slideX;
+	if (target && (target->_flags & 2))
+		stepY = _slideY;
 	if (_curFrame >= frame) {
 		if (_curFrame >= 0 && (uint)_curFrame < _framePosOffsets.size()) {
-			stepX = -_framePosOffsets[_curFrame].x;
-			stepY = -_framePosOffsets[_curFrame].y;
+			stepX = -(stepX + _framePosOffsets[_curFrame].x);
+			stepY = -(stepY + _framePosOffsets[_curFrame].y);
 		}
 	} else if ((uint)frame < _framePosOffsets.size()) {
-		stepX = _framePosOffsets[frame].x;
-		stepY = _framePosOffsets[frame].y;
+		stepX += _framePosOffsets[frame].x;
+		stepY += _framePosOffsets[frame].y;
 	}
 	_curFrame = frame;
 
@@ -3022,6 +3061,9 @@ void Movement::setFrame(int frame, float &x, float &y, bool mirror) {
 
 // CMovement::Start (EFC96): the center is kept against the change of size, mirrored x is negated
 void Movement::start(float &x, float &y, float oldWidth, float oldHeight, float scaleX, float scaleY, float rotation, bool mirror, bool reverse) {
+	_slideX = 0.0f;
+	_slideY = 0.0f;
+
 	float stepX;
 	float stepY;
 	if (reverse) {
@@ -3047,6 +3089,13 @@ void Movement::start(float &x, float &y, float oldWidth, float oldHeight, float 
 	const float sn = sinf(rotation);
 	x = ((oldCenterX + (dx * c)) - (dy * sn)) - halfWidth;
 	y = ((oldCenterY + (dx * sn)) + (dy * c)) - halfHeight;
+}
+
+// CMovement::Slide (F00B2): the position of Start (its SetNext writes one that is thrown away)
+void Movement::slide(float &x, float &y, float oldWidth, float oldHeight, float scaleX, float scaleY, float rotation, bool mirror, float stepX, float stepY) {
+	start(x, y, oldWidth, oldHeight, scaleX, scaleY, rotation, mirror, false);
+	_slideX = mirror ? -stepX : stepX;
+	_slideY = stepY;
 }
 
 void Movement::gotoFirstFrame() {
@@ -3090,6 +3139,8 @@ void Movement::stop(Common::Point &topLeft, float width, float height, float sca
 	_cycled = false;
 	_reverse = false;
 	_timerRuns = true;
+	_slideX = 0.0f;
+	_slideY = 0.0f;
 
 	const float halfWidth = width * 0.5f;
 	const float halfHeight = height * 0.5f;

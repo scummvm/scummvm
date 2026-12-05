@@ -22,8 +22,11 @@
 #ifndef NGI_ANIHANDLER_H
 #define NGI_ANIHANDLER_H
 
+#include "ngi/vector2.h"
+
 namespace NGI {
 
+class Command;
 class ExCommand2;
 class Movement;
 class Statics;
@@ -33,8 +36,9 @@ struct MGMSubItem {
 	int staticsIndex;
 	int movementCount;
 	int frameCount;
-	int x;
-	int y;
+	/** CAniHandler: +16, +20, the sum of the center displacements of the way (floats from 201509) */
+	float x;
+	float y;
 
 	MGMSubItem();
 
@@ -64,11 +68,11 @@ struct MakeQueueStruct {
 	int staticsId2;
 	int movementId;
 	int cycleCount;
-	int x1;
-	int y1;
+	float x1;
+	float y1;
 	int destZ;
-	int x2;
-	int y2;
+	float x2;
+	float y2;
 	int flags;
 
 	MakeQueueStruct() { reset(); }
@@ -104,13 +108,20 @@ public:
 
 	MessageQueue *makeRunQueue(MakeQueueStruct *mkQueue);
 	void putObjectToStatic(AniObject *ani, int staticsId);
-	Common::Point getTransitionSize(int aniId, int staticsId1, int staticsId2);
+	/** CAniHandler::GetTransitionSize (1A7FA4); (-1, -1) for an unknown object */
+	Vector2 getTransitionSize(int aniId, int staticsId1, int staticsId2);
 	int getStaticIndex(int idx, int16 id);
 	int getStaticIndex(int idx, Statics *st);
 	void clearVisitsList(int idx);
 	int seekWay(int idx, int st1idx, int st2idx, bool allowReverse, bool linkedOnly);
 	Common::Point getNumCycles(Movement *mov, int x, int y, int *mult, int *len, int flag);
+	/** CAniHandler::GetNumCycles (1A816E) */
+	Vector2 getNumCyclesF(Movement *mov, float x, float y, int *mult, int *len, bool flag, bool mirror);
 	ExCommand2 *createCommand(Movement *mov, int objId, int x1, int y1, Common::Point &x2, Common::Point &y2, int len);
+	/** CAniHandler::CreateCommand (1A8410): START_SLIDING with one step vector (>= 201509) */
+	Command *createCommand(Movement *mov, bool mirror, int aniId, float stepX, float stepY, int stopFrame);
+	/** CAniHandler::MakeRunQueue (1A8874), run by makeRunQueue from 201509 on */
+	MessageQueue *makeRunQueueAndroid(MakeQueueStruct *mkQueue);
 	MessageQueue *newQueue();
 	MessageQueue *makeQueue(AniObject *ani, int staticsIndex, int staticsId, int *resStatId, Common::Point **pointArr);
 	int getFramesCount(int idx, int subIdx, int subOffset, int flag);

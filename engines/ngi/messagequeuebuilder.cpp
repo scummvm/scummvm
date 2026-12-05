@@ -162,7 +162,6 @@ void MessageQueueBuilder::addCmdStartMove(uint aniId, uint moveId, bool cycled, 
 void MessageQueueBuilder::addCmdStartSliding(uint aniId, uint moveId, Vector2 step, bool cycled, bool mirror, int stopFrame, int position, bool wait, int copy) {
 	if (!_queue)
 		return;
-	warning("STUB/untested: CMessageQueueBuilder::AddCmdStartSliding (the queue cannot run START_SLIDING without the points)");
 	Command *command = newCommand(kCmdStartSliding, wait);
 	command->setParamInt("aniId", aniId);
 	command->setParamInt("copy", copy);

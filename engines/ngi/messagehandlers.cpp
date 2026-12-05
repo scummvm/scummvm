@@ -604,6 +604,22 @@ int global_messageHandler4(Command *cmd) {
 		if (!scene)
 			break;
 
+		if (g_ngi->_gameVersion >= 201509) {
+			// CMessageQueue::ExecuteCmdStartSliding (10D49C): the copy -1 is every copy
+			const int stopFrame = cmd->getParamInt("stopFrame", -1);
+			const Common::String cycled = cmd->_args.getValOrDefault("cycled");
+			const bool isCycled = cycled == "1" || cycled.equalsIgnoreCase("true");
+			const float stepX = cmd->getParamFloat("stepX", 0.0f);
+			const float stepY = cmd->getParamFloat("stepY", 0.0f);
+			if (cmd->_param == -1) {
+				for (int copy = 0; (ani = scene->findAniObjectById(cmd->_parentId, copy)) != nullptr; copy++)
+					ani->startSliding(cmd->_messageNum, isCycled, stopFrame, cmd->_mirror, stepX, stepY);
+			} else if ((ani = scene->findAniObjectById(cmd->_parentId, cmd->_param)) != nullptr) {
+				ani->startSliding(cmd->_messageNum, isCycled, stopFrame, cmd->_mirror, stepX, stepY);
+			}
+			break;
+		}
+
 		ani = scene->findAniObjectById(cmd->_parentId, cmd->_param);
 		if (!ani)
 			break;

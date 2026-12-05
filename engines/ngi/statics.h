@@ -129,6 +129,9 @@ class Movement : public GameObject {
 	bool _reverse = false;
 	/** CMovement +63: false holds the frame, the phase timer stands (SetCurFrame) */
 	bool _timerRuns = true;
+	/** CMovement +80, +84 (>= 201509): the slide, for the phases with the flag 1 (x) or 2 (y) */
+	float _slideX = 0.0f;
+	float _slideY = 0.0f;
 	int _prevStepX;
 	int _prevStepY;
 	int _nextStepX;
@@ -164,6 +167,8 @@ class Movement : public GameObject {
 	Common::Point getMovementSize(int idx, int dynidx);
 	// 2015 (CMovement::GetMovementSize): displacement of the sprite center, used to plan walks
 	Common::Point getCenterMovementSize(int idx, int dynidx);
+	/** CMovement::GetMovementSize (EFEC2) in floats */
+	Vector2 getCenterMovementSizeF(int idx, int dynidx);
 	void getCenterDisplacement(float &dx, float &dy) const;
 	/** CMovement::GetStepToFrame (EF05E) */
 	void getStepToFrame(int frame, float &dx, float &dy) const;
@@ -186,6 +191,8 @@ class Movement : public GameObject {
 	void setFrame(int frame, float &x, float &y, bool mirror);
 	/** CMovement::Start (EFC96): moves the top left by the previous step (reverse: the next, back) */
 	void start(float &x, float &y, float oldWidth, float oldHeight, float scaleX, float scaleY, float rotation, bool mirror, bool reverse);
+	/** CMovement::Slide (F00B2): Start with the slide vector */
+	void slide(float &x, float &y, float oldWidth, float oldHeight, float scaleX, float scaleY, float rotation, bool mirror, float stepX, float stepY);
 	void gotoFirstFrame();
 	void setLast();
 	/** CMovement::Stop (EEE70); width and height: the size of the end statics */
@@ -249,6 +256,7 @@ public:
 	Common::Point topLeft() const;
 	/** CVisibleObject::SetPos (EEACC) for 201509: the stored top left */
 	void setTopLeft(Common::Point topLeft) override;
+	void setTopLeftF(float x, float y) override;
 
 	bool load(MfcArchive &file) override;
 
@@ -256,7 +264,6 @@ public:
 	void setOldAniPos(int x, int y, int z);
 	void setPosition(Common::Point pos) override;
 	Statics *getStatic(int id);
-	void setTopLeftF(float x, float y) override;
 	Statics *getStaticsByName(const Common::String &name);
 	Movement *getMovement(int id);
 	int getMovementIdById(int itemId) const;
@@ -311,9 +318,11 @@ public:
 	bool startMovement(int movementId, int messageQueueId, int dynPhaseIdx, bool mirror = false, bool cycled = false, bool reverse = false, int startFrame = -1,
 		bool silent = false);
 	void startMovementWithoutPhases(Movement *movement, bool mirror, bool reverse, int startFrame);
-	bool startMovementTimed(Movement *mov, int messageQueueId, int dynPhaseIdx, bool mirror, bool cycled, bool reverse, int startFrame, bool silent);
+	bool startMovementTimed(Movement *mov, int messageQueueId, int dynPhaseIdx, bool mirror, bool cycled, bool reverse, int startFrame, bool silent, const Vector2 *slide = nullptr);
 	bool startAnimEx(int movid, int parId, int flag1, int flag2);
 	void startSliding(int movementId, int messageQueueId, int x, int y, const PointList &points, int someDynamicPhaseIndex, bool mirror, bool cycled = false);
+	/** CAniObject::StartSliding (F0E3C), >= 201509: one slide vector for the whole movement */
+	bool startSliding(int movementId, bool cycled, int stopFrame, bool mirror, float stepX, float stepY);
 
 	void hide();
 	void show1(int x, int y, int movementId, int mqId);
@@ -344,6 +353,8 @@ public:
 	/** CAniObject::IsSlidingEnd (F0EEE); the end point test for cycled movements is not ported */
 	bool isSlidingEnd(float endX, float endY) const;
 	Common::Point *calcNextStep(Common::Point *point);
+	/** mqGetMovementSizeLeft (1A84A8): what the running movement still moves the center */
+	Vector2 getMovementSizeLeft();
 
 	MessageQueue *moveToStatic(int msgNum);
 	void setStatic(int objId);

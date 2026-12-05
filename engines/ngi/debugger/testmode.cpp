@@ -151,13 +151,8 @@ void moveTestObject(AniObject *ani) {
 		}
 		for (int mirror = 0; mirror < 2; mirror++) {
 			moveTestReset(ani, first, false);
-			PointList points;
-			points.push_back(Common::Point(5, 1));
-			points.push_back(Common::Point(7, -2));
-			points.push_back(Common::Point(-3, 4));
-			points.push_back(Common::Point(2, 2));
 			Common::String line = Common::String::format("%s mov %d slide mir %d %s ->", title.c_str(), movementId, mirror, moveTestState(ani).c_str());
-			ani->startSliding(movementId, 0, 0, 0, points, -1, mirror != 0);
+			ani->startSliding(movementId, false, -1, mirror != 0, 3.5f, -1.25f);
 			line += " | " + moveTestState(ani) + " |";
 			for (int frames = 0; ani->_movement && frames < 400; frames++) {
 				if (!ani->setNextFrame(true)) {

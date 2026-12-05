@@ -693,10 +693,10 @@ MessageQueue *MctlLadder::makeQueue(AniObject *ani, int xpos, int ypos, int fuzz
 		int nx = ani->pivotX();
 		int ny = ani->pivotY();
 
-		point = _aniHandler.getTransitionSize(ani->_id, ani->_statics->_staticsId, _ladmovements[pos]->staticIds[0]);
+		const Vector2 size = _aniHandler.getTransitionSize(ani->_id, ani->_statics->_staticsId, _ladmovements[pos]->staticIds[0]);
 
-		nx += point.x;
-		ny += point.y;
+		nx += static_cast<int>(size.x);
+		ny += static_cast<int>(size.y);
 
 		ani->getPicAniInfo(picinfo);
 
@@ -2619,7 +2619,10 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, int xpos, int ypos, int fuzzy
 
 		mctlMQ1.destZ = nod->_z + (int)(dst1 * (double)dst / linkInfoDest.link->_length);
 
-		putToLink(&mctlMQ1.destPos, linkInfoDest.link, 1);
+		Common::Point linked(static_cast<int>(mctlMQ1.destPos.x), static_cast<int>(mctlMQ1.destPos.y));
+		putToLink(&linked, linkInfoDest.link, 1);
+		mctlMQ1.destPos.x = linked.x;
+		mctlMQ1.destPos.y = linked.y;
 
 		dx1 = mctlMQ1.sourcePos.x;
 		dy1 = mctlMQ1.sourcePos.y;
@@ -2776,6 +2779,9 @@ int MctlGraph::getLinkDir(MovGraphLinkList *linkList, int idx, Common::Rect *rec
 MessageQueue *MctlGraph::makeLineQueue(GmctlMqStruct *info) {
 	debugC(4, kDebugPathfinding, "MctlGraph::makeLineQueue(...)");
 
+	if (g_ngi->_gameVersion >= 201509)
+		return makeLineQueueAndroid(info);
+
 	int mx1 = 0;
 	int my1 = 0;
 
@@ -2895,11 +2901,8 @@ MessageQueue *MctlGraph::makeLineQueue(GmctlMqStruct *info) {
 		ex->_z = info->sourceZ;
 
 		ex->_param = _aniData[info->objectIndex]._ani->_copyId;
-		ex->_wait = g_ngi->_gameVersion >= 201509 ? 0 : 1; // CCommand(1) has no wait
+		ex->_wait = 1;
 		ex->_excFlags |= 2;
-		// CMctlGraph::MakeLineQueue: Show carries the mirror of its movement
-		if (g_ngi->_gameVersion >= 201509)
-			ex->_auxParam = walk[1]._mirror;
 	} else {
 		ex = new Command(
 							 _aniData[info->objectIndex]._objectId,
@@ -2916,10 +2919,8 @@ MessageQueue *MctlGraph::makeLineQueue(GmctlMqStruct *info) {
 		ex->_z = info->sourceZ;
 
 		ex->_param = _aniData[info->objectIndex]._ani->_copyId;
-		ex->_wait = g_ngi->_gameVersion >= 201509 ? 0 : 1; // CCommand(1) has no wait
+		ex->_wait = 1;
 		ex->_excFlags |= 2;
-		if (g_ngi->_gameVersion >= 201509)
-			ex->_auxParam = walk[0]._mirror;
 		mq->addCommandToEnd(ex);
 
 		ex = _aniHandler.createCommand(
@@ -2975,20 +2976,145 @@ MessageQueue *MctlGraph::makeLineQueue(GmctlMqStruct *info) {
 		mq->addCommandToEnd(ex);
 	}
 
-	// The final Show puts the object on the exact destination; the 2015 build only for an exact
-	// one (flags & 1), with the stop movement's mirror, else it faces right after walking left
-	if (g_ngi->_gameVersion < 201509 || (info->flags & 1)) {
-		ex = new Command(_aniData[info->objectIndex]._objectId, kCmdShow, -1, info->destPos.x, info->destPos.y, 0, 1, 0, 0, 0);
-		ex->_z = info->destZ;
+	ex = new Command(_aniData[info->objectIndex]._objectId, kCmdShow, -1, info->destPos.x, info->destPos.y, 0, 1, 0, 0, 0);
+	ex->_z = info->destZ;
 
-		ex->_param = _aniData[info->objectIndex]._ani->_copyId;
-		ex->_wait = 0;
-		ex->_excFlags |= 2;
-		if (g_ngi->_gameVersion >= 201509)
-			ex->_auxParam = walk[2]._mirror;
+	ex->_param = _aniData[info->objectIndex]._ani->_copyId;
+	ex->_wait = 0;
+	ex->_excFlags |= 2;
 
-		mq->addCommandToEnd(ex);
+	mq->addCommandToEnd(ex);
+
+	return mq;
+}
+
+// the SHOW of CMctlGraph::MakeLineQueue: x, y, z only when set, the facing of the movement
+static Command *newLineShow(int aniId, int copy, int movementId, bool mirror, float x, float y, int z) {
+	Command *show = new Command();
+	show->_cmd = kCmdShow;
+	show->_excFlags = 2;
+	show->setParamInt("aniId", aniId);
+	if (movementId != -1)
+		show->setParamInt("moveId", movementId);
+	show->_args["mirror"] = mirror ? "1" : "0";
+	show->_x = -1;
+	show->_y = -1;
+	show->_z = -1;
+	if (x != -1.0f)
+		show->setParamFloat("x", x);
+	if (y != -1.0f)
+		show->setParamFloat("y", y);
+	if (z != -1)
+		show->setParamFloat("z", (float)z);
+	show->setParamInt("copy", copy);
+	show->_parentId = aniId;
+	show->_messageNum = movementId;
+	show->_auxParam = mirror;
+	return show;
+}
+
+// CMctlGraph::MakeLineQueue (1AB174)
+MessageQueue *MctlGraph::makeLineQueueAndroid(GmctlMqStruct *info) {
+	GmctlAni &data = _aniData[info->objectIndex];
+	const MG2I *walk = data._directions[info->sourceDir]._walk;
+	const int flags = info->flags;
+	const int aniId = data._objectId;
+	const int copy = data._ani->_copyId;
+
+	debugC(4, kDebugPathfinding, "CMctlGraph::MakeLineQueue-: Src=(%d,%d),Dest=(%d,%d)", (int)info->sourcePos.x, (int)info->sourcePos.y, (int)info->destPos.x, (int)info->destPos.y);
+
+	float startX = 0.0f;
+	float startY = 0.0f;
+	if (!(flags & 2)) {
+		startX = walk[0]._deltaX;
+		startY = walk[0]._deltaY;
 	}
+	float endX = 0.0f;
+	float endY = 0.0f;
+	if (!(flags & 4)) {
+		endX = walk[2]._deltaX;
+		endY = walk[2]._deltaY;
+	}
+
+	float distX = ((info->destPos.x - info->sourcePos.x) - startX) - endX;
+	float distY = ((info->destPos.y - info->sourcePos.y) - startY) - endY;
+
+	int cycles;
+	int stopFrame;
+	const Vector2 cycled = _aniHandler.getNumCyclesF(walk[1]._movement, distX, distY, &cycles, &stopFrame, flags & 1, walk[1]._mirror);
+	float cyclesX = cycled.x;
+	float cyclesY = cycled.y;
+
+	if (!(flags & 1)) {
+		if (info->sourceDir <= 1) {
+			stopFrame = -1;
+			cyclesX = (float)cycles * walk[1]._deltaX;
+			info->destPos.x = ((cyclesX + info->sourcePos.x) + startX) + endX;
+			distX = cyclesX;
+		}
+		if (info->sourceDir == 2 || info->sourceDir == 3) {
+			stopFrame = -1;
+			cyclesY = (float)cycles * walk[1]._deltaY;
+			info->destPos.y = ((cyclesY + info->sourcePos.y) + startY) + endY;
+			distY = cyclesY;
+		}
+	}
+
+	int framesX = 0;
+	int framesY = 0;
+	if (!(flags & 2)) {
+		framesX = walk[0]._movement->countPhasesWithFlag(-1, 1);
+		framesY = walk[0]._movement->countPhasesWithFlag(-1, 2);
+	}
+	if (cycles > 1) {
+		framesX += walk[1]._movement->countPhasesWithFlag(-1, 1) * (cycles - 1);
+		framesY += walk[1]._movement->countPhasesWithFlag(-1, 2) * (cycles - 1);
+	}
+	if (cycles > 0) {
+		framesX += walk[1]._movement->countPhasesWithFlag(stopFrame, 1);
+		framesY += walk[1]._movement->countPhasesWithFlag(stopFrame, 2);
+	}
+	if (!(flags & 4)) {
+		framesX += walk[2]._movement->countPhasesWithFlag(-1, 1);
+		framesY += walk[2]._movement->countPhasesWithFlag(-1, 2);
+	}
+
+	const float restX = distX - cyclesX;
+	const float restY = distY - cyclesY;
+	const float stepX = framesX != 0 ? restX / (float)framesX : 0.0f;
+	const float stepY = framesY != 0 ? restY / (float)framesY : 0.0f;
+
+	debugC(4, kDebugPathfinding, "CMctlGraph::MakeLineQueue--: nYOfs=%d,nSteps=%d,nStopPhase=%d,csOfs=(%d,%d),csOfsPerFrame=(%d,%d)", framesY, cycles, stopFrame, (int)restX, (int)restY, (int)stepX, (int)stepY);
+
+	MessageQueue *mq = newWalkQueue();
+
+	if (flags & 2) {
+		mq->addCommandToEnd(newLineShow(aniId, copy, walk[1]._movementId, walk[1]._mirror, info->sourcePos.x, info->sourcePos.y, info->sourceZ));
+	} else {
+		mq->addCommandToEnd(newLineShow(aniId, copy, walk[0]._movementId, walk[0]._mirror, info->sourcePos.x, info->sourcePos.y, info->sourceZ));
+
+		Command *command = _aniHandler.createCommand(walk[0]._movement, walk[0]._mirror, aniId, stepX, stepY, -1);
+		command->setParamInt("copy", copy);
+		command->_parId = mq->_id;
+		mq->addCommandToEnd(command);
+	}
+
+	for (int i = 0; i < cycles; i++) {
+		Command *command = _aniHandler.createCommand(walk[1]._movement, walk[1]._mirror, aniId, stepX, stepY, i == cycles - 1 ? stopFrame : -1);
+		command->setParamInt("copy", copy);
+		command->_parId = mq->_id;
+		mq->addCommandToEnd(command);
+	}
+
+	if (!(flags & 4)) {
+		Command *command = _aniHandler.createCommand(walk[2]._movement, walk[2]._mirror, aniId, stepX, stepY, -1);
+		command->setParamInt("copy", copy);
+		command->_parId = mq->_id;
+		mq->addCommandToEnd(command);
+	}
+
+	if (flags & 1)
+		mq->addCommandToEnd(newLineShow(aniId, copy, -1, walk[2]._mirror, info->destPos.x, info->destPos.y, info->destZ));
 
 	return mq;
 }

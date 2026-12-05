@@ -374,8 +374,9 @@ struct GmctlPathItem {
 
 struct GmctlMqStruct {
 	int objectIndex;
-	Common::Point sourcePos;
-	Common::Point destPos;
+	/** floats in the original (CGmctlMqStruct +4 .. +16) */
+	Vector2 sourcePos;
+	Vector2 destPos;
 	int sourceZ;
 	int destZ;
 	int sourceDir;
@@ -426,6 +427,8 @@ public:
 	double iterate(LinkOrNode *linkInfoSource, LinkOrNode *linkInfoDest, MovGraphLinkList *listObj);
 
 	MessageQueue *makeLineQueue(GmctlMqStruct *movinfo);
+	/** CMctlGraph::MakeLineQueue (1AB174), run by makeLineQueue from 201509 on */
+	MessageQueue *makeLineQueueAndroid(GmctlMqStruct *info);
 };
 
 class MctlConnectionPoint : public CObject {
