@@ -1919,7 +1919,7 @@ void HSLowLevelDriver::loadInstrument(int id) {
 		return;
 
 	Common::SeekableReadStream *inst = _res->getResource(id, MKTAG('I', 'N', 'S', 'T'));
-	if (!inst && _instruments[id].status != InstrumentEntry::kReady)
+	if (!inst /* && _instruments[id].status != InstrumentEntry::kReady*/)
 		error("HSLowLevelDriver::loadInstrument(): Failed to load INST resource '0x02%x'", id);
 
 	uint16 sndId = inst->readUint16BE();
