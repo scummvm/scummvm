@@ -43,7 +43,7 @@ void ZController::addItem(GameObject *object, int startY, bool changeZ, bool cha
 void ZController::update() {
 	for (Item &item : _items) {
 		if (item.changeY || item.pending) {
-			item.startY = item.object->_y + item.object->getSize().y;
+			item.startY = item.object->pivotY() + item.object->getSize().y;
 			item.pending = false;
 		}
 	}
@@ -76,7 +76,7 @@ void ZController::renderDebug() const {
 	Graphics::ManagedSurface &target = g_ngi->_backgroundSurface;
 	const uint32 white = target.format.RGBToColor(255, 255, 255);
 	for (const Item &item : _items) {
-		const int x = item.object->_x;
+		const int x = item.object->pivotX();
 		target.fillRect(Common::Rect(x, item.startY, x + item.object->getSize().x, item.startY + 5), white);
 	}
 }

@@ -749,8 +749,11 @@ int global_messageHandler4(Command *cmd) {
 
 		if (g_ngi->_gameVersion >= 201509) {
 			const bool mirror = cmd->_auxParam < 0 ? (ani->_flags & 8) != 0 : cmd->_auxParam != 0;
-			ani->show1(cmd->_x == -1 ? ani->pivotX() : cmd->_x, cmd->_y == -1 ? ani->pivotY() : cmd->_y, cmd->_messageNum, (cmd->_excFlags & 1) ? 0 : cmd->_parId);
+			const int x = cmd->_x == -1 ? ani->pivotX() : cmd->_x;
+			const int y = cmd->_y == -1 ? ani->pivotY() : cmd->_y;
+			ani->show1(x, y, cmd->_messageNum, (cmd->_excFlags & 1) ? 0 : cmd->_parId);
 			ani->_flags = (ani->_flags & ~8) | (mirror ? 8 : 0);
+			ani->setPos(x, y);
 		} else {
 			ani->show1(cmd->_x, cmd->_y, cmd->_messageNum, cmd->_parId);
 		}

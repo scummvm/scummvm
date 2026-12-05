@@ -231,7 +231,7 @@ void scene18_initScene1(Scene *sc) {
 		else
 			go = g_vars->scene18_swingers[i]->ani;
 
-		go->setPos(newx + go->_x, newy + go->_y);
+		go->setPos(newx + go->pivotX(), newy + go->pivotY());
 	}
 
 	if (g_vars->scene18_bridgeIsConvoluted && g_vars->scene18_whirlgigMovMum != -1) {

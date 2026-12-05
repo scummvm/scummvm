@@ -224,8 +224,8 @@ bool InteractionController::handleInteraction(AniObject *subj, GameObject *obj, 
 				ani->_messageQueueId = 0;
 				ani->setStatic(cinter->_objectStaticId);
 			}
-			int xpos = cinter->_heroOffsetX + obj->_x;
-			int ypos = cinter->_heroOffsetY + obj->_y;
+			int xpos = cinter->_heroOffsetX + obj->pivotX();
+			int ypos = cinter->_heroOffsetY + obj->pivotY();
 
 			obj->setPicAniInfo(aniInfo);
 
@@ -341,7 +341,7 @@ bool InteractionController::handleInteraction(AniObject *subj, GameObject *obj, 
 		if (!inter->_messageQueue)
 			return false;
 
-		subj->setPos(inter->_heroOffsetX + obj->_x, inter->_heroOffsetY + obj->_y);
+		subj->setPos(inter->_heroOffsetX + obj->pivotX(), inter->_heroOffsetY + obj->pivotY());
 
 		mq = new MessageQueue(inter->_messageQueue, 0, 1);
 		mq->setObjectCopyForId(obj->_id, -1, obj->_copyId);
@@ -396,8 +396,8 @@ bool InteractionController::handleInteraction(AniObject *subj, GameObject *obj, 
 			ani->setStatic(inter->_objectStaticId);
 		}
 
-		int xpos = inter->_heroOffsetX + obj->_x;
-		int ypos = inter->_heroOffsetY + obj->_y;
+		int xpos = inter->_heroOffsetX + obj->pivotX();
+		int ypos = inter->_heroOffsetY + obj->pivotY();
 
 		obj->setPicAniInfo(aniInfo);
 
@@ -617,8 +617,8 @@ bool Interact::canRun(GameObject *obj1, GameObject *obj2, int invId) {
 }
 
 bool Interact::isOverlapping(AniObject *subj, GameObject *obj) {
-	if (abs(_heroOffsetX + obj->_x - subj->pivotX()) <= 1
-		&& abs(obj->_y + _heroOffsetY - subj->pivotY()) <= 1) {
+	if (abs(_heroOffsetX + obj->pivotX() - subj->pivotX()) <= 1
+		&& abs(obj->pivotY() + _heroOffsetY - subj->pivotY()) <= 1) {
 		if (!_heroStaticId || (subj->_statics != nullptr && subj->_statics->_staticsId == _heroStaticId)) {
 			if (!_objectStaticId || !(_flags & 1))
 				return true;

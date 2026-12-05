@@ -985,8 +985,12 @@ void sceneHandler04_shootKozyawka() {
 				}
 
 				g_vars->scene04_walkingKozyawka->setQueue(nullptr);
+				const int pivotX = g_vars->scene04_walkingKozyawka->pivotX();
+				const int pivotY = g_vars->scene04_walkingKozyawka->pivotY();
 				g_vars->scene04_walkingKozyawka->_movement = nullptr;
 				g_vars->scene04_walkingKozyawka->_statics = g_vars->scene04_walkingKozyawka->getStatic(ST_KZW_RIGHT);
+				if (g_ngi->_gameVersion >= 201509)
+					g_vars->scene04_walkingKozyawka->setPos(pivotX, pivotY);
 
 				MessageQueue *mq;
 
@@ -1082,7 +1086,7 @@ void sceneHandler04_bottleUpdateObjects(int off) {
 		} else {
 			GameObject *obj = *it;
 
-			obj->setPos(obj->_x, off + obj->_y);
+			obj->setPos(obj->pivotX(), off + obj->pivotY());
 		}
 	}
 }

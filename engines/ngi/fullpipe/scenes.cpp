@@ -641,9 +641,10 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 				scene->_renderableAnis.push_back(actor);
 				scene->_roamingAnis.push_back(actor);
 			}
+			const int pivotX = ref.ox == -1 ? actor->pivotX() : ref.ox;
+			const int pivotY = ref.oy == -1 ? actor->pivotY() : ref.oy;
 			if (ref.staticsId)
 				actor->_statics = actor->getStatic(ref.staticsId);
-			actor->setPos(ref.ox == -1 ? actor->pivotX() : ref.ox, ref.oy == -1 ? actor->pivotY() : ref.oy);
 			if (ref.priority != -1)
 				actor->_z = ref.priority;
 			if (ref.objectFlags != -1) {
@@ -652,6 +653,7 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 			}
 			if (ref.flags != -1)
 				actor->_flags = (actor->_flags & ~8) | (ref.flags ? 8 : 0);
+			actor->setPos(pivotX, pivotY);
 		}
 		_aniMan = scene->findAniObjectById(scene->_heroId, 0);
 		_aniMan2 = _aniMan;

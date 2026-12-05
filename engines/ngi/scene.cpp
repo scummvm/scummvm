@@ -1201,7 +1201,7 @@ void Scene::renderDebug() {
 		if (object->_objtype == kObjTypePictureObject) {
 			Common::Rect region = static_cast<PictureObject *>(object)->_hitRegion;
 			if (!region.isEmpty()) {
-				region.translate(object->_x - scroll.x, object->_y - scroll.y);
+				region.translate(object->pivotX() - scroll.x, object->pivotY() - scroll.y);
 				target.frameRect(region, green);
 			}
 		}

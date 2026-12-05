@@ -1239,6 +1239,9 @@ bool MovGraph::resetPosition(AniObject *ani, int flag) {
 		}
 
 		ani->_statics = st;
+		// the pivot stays where it was set, the top left of the 2015 build follows the new statics
+		if (g_ngi->_gameVersion >= 201509)
+			ani->setPos(point.x, point.y);
 	}
 
 	return true;

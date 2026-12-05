@@ -1700,6 +1700,12 @@ private:
 			_scene._aniObjects.back()->_movements.back()->updateCurrDynamicPhase();
 		if (node->name == "OLDANI" && !_scene._aniObjects.back()->_statics)
 			return parserError("Missing initial statics for animation");
+		if ((node->name == "OLDANI" || node->name == "ANI") && g_ngi->_gameVersion >= 201509 && _scene._aniObjects.back()->_statics) {
+			// CAniObject::Init (F29FC): the XML x, y is the pivot, SetStatic adds the offset of the statics
+			AniObject &animation = *_scene._aniObjects.back();
+			const GameObject &stored = animation;
+			animation.setPos(stored._x, stored._y);
+		}
 		return true;
 	}
 

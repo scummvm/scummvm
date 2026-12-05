@@ -357,10 +357,8 @@ static bool textureQuad(const GameObject *object, Common::Point &topLeft, Dims &
 	if (!phase)
 		return false;
 	size = phase->getDimensions();
-	anchor = ani->getSomeXY();
-	if (ani->_flags & 8)
-		anchor.x = size.x - anchor.x;
-	topLeft = Common::Point(ani->pivotX(), ani->pivotY()) - anchor;
+	anchor = ani->pivotAnchor();
+	topLeft = ani->topLeft();
 	return true;
 }
 

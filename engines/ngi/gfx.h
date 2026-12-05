@@ -212,6 +212,9 @@ class GameObject : public CObject {
 	virtual Common::String toXML();
 	bool load(MfcArchive &file) override;
 	virtual void setPos(int x, int y); // CVisibleObject::SetPos (vtable slot 80)
+	/** the position as the Windows code reads it (an AniObject answers with its pivot) */
+	virtual int pivotX() const { return static_cast<int>(_x); }
+	virtual int pivotY() const { return static_cast<int>(_y); }
 	void assignCopyId(Common::Array<AniObject *> *lst);
 	void assignCopyId(Common::Array<PictureObject *> *lst);
 	void setFlags(int16 flags) { _flags = flags; }
@@ -221,7 +224,7 @@ class GameObject : public CObject {
 	RenderParams getRenderParams(bool mirror = false) const;
 	/** the texture's top left, +40/+44 of CVisibleObject (_x, _y are a pivot) */
 	Common::Point getPosition() const;
-	void setTopLeft(Common::Point topLeft);
+	virtual void setTopLeft(Common::Point topLeft);
 	/** CVisibleObject::SetPos (11F648): the virtual SetPos (slot 20), the z stays */
 	virtual void setPosition(Common::Point pos);
 	/** CVisibleObject::MoveTo (127BC0) owns the info, Update (127AFE) runs it, StopMoveTo (126D0E) */
