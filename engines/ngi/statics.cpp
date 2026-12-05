@@ -886,12 +886,31 @@ Common::Point AniObject::getSomeXY() const {
 
 // CAniObject::Update (F2D7C): afterwards the object lets go of a stopped queue
 bool AniObject::update(int counterdiff) {
+	if (g_ngi->_gameVersion >= 201509 && _oldAni)
+		updateEnableCharacter();
 	if (g_ngi->_gameVersion >= 201509)
 		updateMoveTo(counterdiff);
 	const bool changed = updateAnimation(counterdiff);
 	if (g_ngi->_gameVersion >= 201509 && _queue && _queue->_state == 0)
 		setQueue(nullptr);
 	return changed;
+}
+
+// COldAniObject::Update (161DF0): a character that shows up on the screen is unlocked once
+void AniObject::updateEnableCharacter() {
+	if (!(_flags & 4) || _characterSent || !isOnScreen(g_ngi->getCurrentScene()))
+		return;
+	const Common::Point size = getSize();
+	if (size.x <= 2 && size.y <= 2)
+		return;
+
+	_characterSent = true;
+	Command command(0, kCmdUser, 0, 0, 0, 0, 0, 0, 0, 0);
+	command._messageName = "ENABLE_CHARACTER";
+	command._args["type"] = "ENABLE_CHARACTER";
+	command._args["persId"] = g_ngi->_gameProject->_objectIds.findName(_id);
+	debugC(1, kDebugInfo, "INFO ENABLE_CHARACTER %s (%d)", command._args["persId"].c_str(), _id);
+	g_ngi->getCurrentScene()->execCmd(&command, 1);
 }
 
 bool AniObject::updateAnimation(int counterdiff) {

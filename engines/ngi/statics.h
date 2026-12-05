@@ -229,6 +229,7 @@ class AniObject : public GameObject {
 public:
 	int16 _sceneId;
 	bool _oldAni = false; // COldAniObject (XML OLDANI)
+	bool _characterSent = false; // COldAniObject +176: ENABLE_CHARACTER was sent
 
 public:
 	AniObject();
@@ -310,6 +311,7 @@ public:
 	void playIdle();
 	/** CAniObject::Update (F2D7C) */
 	bool update(int counterdiff);
+	void updateEnableCharacter();
 	/** The movement of the object (update without the queue pointer) */
 	bool updateAnimation(int counterdiff);
 
