@@ -130,6 +130,11 @@ class QueryGeomsInRegion;
 /** Android CPhysListener: the Box2D world of a scene (XML PHYSICS), b2ContactListener */
 class PhysListener {
 public:
+	Scene *_scene = nullptr; // +108
+	b2World *_world = nullptr; // +112
+	Vector2 _scale = Vector2(); // +192
+	Common::Array<PhysicalObject *> _objects; // +200
+
 	PhysListener();
 	PhysListener(Scene *arg2);
 	virtual ~PhysListener() {}
@@ -137,7 +142,7 @@ public:
 	int endContact(int arg2); // 11896A
 	int postSolve(uint32 *arg2, int arg3); // 1189C4
 	int initWorld(); // 118BA4
-	int getWorld(); // 118C28
+	b2World *getWorld() const; // 118C28
 	int onShow(); // 118C2C
 	void clearWorld(); // 118C34
 	void onHide(); // 118C6A
@@ -153,7 +158,8 @@ public:
 	PhysListener *getWorldRegion(int arg2); // 119098
 	int init(void *arg2); // 119118
 	int preSolve(uint32 *arg2, int arg3); // 119568
-	PhysListener *removeObject(PhysicalObject *arg2, int arg3); // 1196FE
+	void removeObject(PhysicalObject *object); // 1196FE
+	void addObject(PhysicalObject *object); // 1197C0
 	void checkOutworldObjects(); // 1197CE
 	void doStep(); // 119854
 	int update(uint32 arg2); // 1199C8
@@ -161,66 +167,92 @@ public:
 	void findObjectsInRegion(int arg2, int arg3, int arg4, int arg5, int *arg6); // 119B60
 };
 
+/** Android ContactPoint: a point of a contact (kept by CPhysListener::PreSolve) */
+struct ContactPoint {
+	b2Fixture *_fixtureA = nullptr; // +0
+	b2Fixture *_fixtureB = nullptr; // +4
+	b2Vec2 _normal = b2Vec2(0.0f, 0.0f); // +8
+	b2Vec2 _position = b2Vec2(0.0f, 0.0f); // +16
+	b2PointState _state = b2_nullState; // +24
+};
+
+/** Android _COLLISION_INFO: what a physical object is told about a contact */
+struct CollisionInfo {
+	PhysicalObject *_other = nullptr; // +0: the object on the other side
+	Geom *_otherGeom = nullptr; // +4: its geometry (Begin and EndContact)
+	ContactPoint _point; // +8 (PreSolve)
+	const b2ContactImpulse *_impulse = nullptr; // +36 (PostSolve)
+	b2Contact *_contact = nullptr; // +40
+};
+
 /** Android CPhysicalObject (XML PHYSOBJ): a body with geometries */
 class PhysicalObject : public GameObject {
 public:
+	explicit PhysicalObject(Scene *scene); // 117B30
+	explicit PhysicalObject(PhysicalObject *source); // 117C60
+	~PhysicalObject() override; // 116F08
+	using GameObject::setPos;
+
+	virtual void init(const XmlNode &node); // 117E88
+	virtual int processMessage(Command *command); // 116DC4
+	virtual void removeThis(); // 116E06
+	virtual void init(const PhysObjParams &params); // 116E6A
+	virtual void initPhysics(); // 11703C
+	virtual void clearPhysics(); // 116DE8
+	virtual void update(uint32 elapsed); // 11736E
+	virtual void render(const Vector2 &scroll); // 116E40
+	virtual void onCollide(CollisionInfo &info) {} // 116DC8
+	virtual void beginContact(CollisionInfo &info) {} // 116DCA
+	virtual void endContact(CollisionInfo &info) {} // 116DCC
+	virtual void preSolve(CollisionInfo &info) {} // 116DCE
+	virtual void postSolve(CollisionInfo &info) {} // 116DD0
+	virtual void setPos(Vector2 pos); // 116FCC
+	virtual void setPos(float x, float y); // 116DD2
+	virtual BoundBox getBoundBox() const; // 117548
+	virtual Vector4 getRect() const; // 11716C
+
+	PhysListener *getPhysListener() const; // 117368
+	void addForce(const Vector2 &force); // 117398
+	void setVel(float x, float y); // 1173B0
+	Vector2 getVel() const; // 1173D0
+	float getRotation() const; // 1173EA
+	void setRotation(float angle); // 1173FA
+	Vector2 getPos() const; // 117418
+	void setGravityScale(float scale); // 117448
+	void setGravityMode(bool enable); // 117458
+	void physicalStop(); // 117474
+	b2AABB calcB2AABB() const; // 1174B0
+	void setMass(float mass); // 1175C4
+	float getMass() const; // 117612
+	void scale(const Vector4 &rect); // 117618
+	void scale(float value); // 11764A
+	void setMaskBits(uint32 bits); // 117666
+	void setCategoryBits(uint32 bits); // 11767A
+	void setSensor(bool sensor); // 11768E
+	void setRotatable(bool rotatable); // 1176AA
+	int getRotatable() const; // 1176D8
+	Common::Array<Vector2> getVertexsAt(int index); // 1176E0
+	void removeGeom(Geom *geom); // 117D4C
+	void removeGeom(int type); // 117DD8
+	void addGeom(Geom *geom); // 11813C
+
 	Scene *_scene = nullptr; // +20
+	bool _locale = false; // +36
 	PhysObjParams _params; // +40
 	b2Body *_body = nullptr; // +112
 	float _gravityScale = 1.0f; // +116
 	Common::Array<Geom *> _geoms; // +120
-	PhysicalObject();
-	PhysicalObject(Scene *arg2);
-	PhysicalObject(char **arg2);
-	~PhysicalObject() override {}
-	int processMessage(Command *arg2); // 116DC4
-	using GameObject::setPos;
-	void setPos(uint32 arg2); // 116DD2
-	void clearPhysics(); // 116DE8
-	int removeThis(); // 116E06
-	void render(uint32 arg2, uint32 arg3); // 116E40
-	int init(uint32 *arg2); // 116E6A
-	void setPos(float arg2, float arg3, float arg4); // 116FCC
-	float initPhysics(); // 11703C
-	PhysicalObject *getRect(int arg2); // 11716C
-	int getPhysListener(); // 117368
-	void update(); // 11736E
-	void addForce(int arg2); // 117398
-	int setVel(float arg2, float arg3, float arg4); // 1173B0
-	void getVel(int arg2); // 1173D0
-	int getRotation(); // 1173EA
-	int setRotation(float arg2); // 1173FA
-	Vector2 getPos() const; // 117418
-	int setGravityScale(float arg2); // 117448
-	int setGravityMode(int arg2); // 117458
-	void physicalStop(); // 117474
-	b2AABB calcB2AABB() const; // 1174B0
-	BoundBox getBoundBox() const; // 117548
-	float setMass(float arg2); // 1175C4
-	int getMass(); // 117612
-	int scale(int arg2, int arg3, int arg4, int arg5); // 117618
-	int scale(float arg2); // 11764A
-	void setMaskBits(int arg2); // 117666
-	void setCategoryBits(int arg2); // 11767A
-	int setSensor(int arg2); // 11768E
-	float setRotatable(int arg2); // 1176AA
-	int getRotatable(); // 1176D8
-	PhysicalObject *getVertexsAt(int arg2, int arg3); // 1176E0
-	void removeGeom(Geom *arg2); // 117D4C
-	void removeGeom(int arg2); // 117DD8
-	uint32 init(void *arg2); // 117E88
-	void addGeom(Geom *arg2); // 11813C
 };
 
-/** Android CPhysGround: XML PHYSGROUND: the static ground */
+/** Android CPhysGround: XML PHYSGROUND: the static ground, a chain of edges */
 class PhysGround : public PhysicalObject {
 public:
-	PhysGround();
-	PhysGround(Scene *arg2);
-	~PhysGround() override {}
-	PhysicalObject *initPhysics(); // 115A10
-	void addPoint(uint32 arg2, uint32 arg3); // 115BA8
-	uint32 init(void *arg2); // 115BD4
+	explicit PhysGround(Scene *scene); // 115B40
+	void init(const XmlNode &node) override; // 115BD4
+	void initPhysics() override; // 115A10
+	void addPoint(float x, float y); // 115BA8
+
+	Common::Array<Vector2> _points; // +132
 };
 
 /** Android CPhysMaterials (CSingleton): the material table (built in ones and XML MATERIALS) */

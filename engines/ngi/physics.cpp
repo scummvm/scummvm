@@ -23,7 +23,9 @@
 #include "common/hashmap.h"
 
 #include "ngi/ngi.h"
+#include "ngi/objects.h"
 #include "ngi/physics.h"
+#include "ngi/scene.h"
 #include "ngi/xmlnode.h"
 
 namespace NGI {
@@ -217,12 +219,385 @@ PhysObjParams::PhysObjParams() {
 	_material = g_ngi->physMaterials().getMaterial("DEFAULT");
 }
 
+// CPhysicalObject
+
+static int findObjectId(const Common::String &name) {
+	uint32 id = 0;
+	if (!g_ngi->_gameProject->_objectIds.findId(name, id))
+		warning("Unknown object id '%s'", name.c_str());
+	return id;
+}
+
+PhysicalObject::PhysicalObject(Scene *scene) : _scene(scene) {
+	_title = "empty";
+	_params._categoryBits = g_ngi->physRegistrator().getCategory("catbits_default");
+	_params._maskBits = g_ngi->physRegistrator().getCategory("catbits_all");
+}
+
+PhysicalObject::PhysicalObject(PhysicalObject *source) : GameObject(source), _scene(source->_scene), _locale(source->_locale),
+		_params(source->_params), _gravityScale(source->_gravityScale) {
+}
+
+PhysicalObject::~PhysicalObject() {
+	for (Geom *geom : _geoms)
+		delete geom;
+}
+
+// CGameObject::Init, then the object's own attributes and its geometries
+void PhysicalObject::init(const XmlNode &node) {
+	_id = findObjectId(node.attrStr("id", ""));
+	_objectFlags = node.attrInt("flags", 0);
+	_title = node.attrStr("title", "empty");
+	_locale = node.attrBool("locale", false);
+
+	_params._physFlags = node.attrInt("physflags", 0);
+	_params._categoryBits = node.attrInt("catbits", g_ngi->physRegistrator().getCategory("catbits_default"));
+	_params._maskBits = node.attrInt("maskbits", g_ngi->physRegistrator().getCategory("catbits_all"));
+	_params._x = node.attrFloat("x", 0.0f);
+	_params._y = node.attrFloat("y", 0.0f);
+	_params._material = g_ngi->physMaterials().getMaterial(node.attrStr("material", "DEFAULT"));
+
+	for (uint i = 0; i < node.childCount(); i++) {
+		const Common::String &name = node[i].name();
+		Geom *geom = nullptr;
+		if (name == "VELOCITY") {
+			_params._velocityX = node[i].attrFloat("x", 0.0f);
+			_params._velocityY = node[i].attrFloat("y", 0.0f);
+		} else if (name == "FORCE") {
+			_params._forceX = node[i].attrFloat("x", 0.0f);
+			_params._forceY = node[i].attrFloat("y", 0.0f);
+		} else if (name == "GEOMBOX") {
+			geom = new GeomBox(this);
+		} else if (name == "GEOMTRIANGLE") {
+			geom = new GeomTriangle(this);
+		} else if (name == "GEOMCIRCLE") {
+			geom = new GeomCircle(this);
+		} else if (name == "GEOMEDGE") {
+			geom = new GeomEdge(this);
+		}
+		if (geom) {
+			geom->init(node[i]);
+			_geoms.push_back(geom);
+		}
+	}
+}
+
+int PhysicalObject::processMessage(Command *command) {
+	return 0;
+}
+
+void PhysicalObject::removeThis() {
+	for (Geom *geom : _geoms)
+		delete geom;
+	_geoms.clear();
+	clearPhysics();
+	getPhysListener()->removeObject(this);
+	delete this; // CGameObject::RemoveThis
+}
+
+void PhysicalObject::init(const PhysObjParams &params) {
+	_id = params._id;
+	_params = params;
+}
+
+void PhysicalObject::initPhysics() {
+	b2BodyDef def;
+	def.type = (_params._physFlags & 2) ? b2_staticBody : b2_dynamicBody;
+	def.position.Set(_params._x / 30.0f, _params._y / 30.0f);
+	def.linearVelocity.Set(_params._velocityX, _params._velocityY);
+	if (!(_params._physFlags & 4))
+		def.fixedRotation = true;
+
+	_body = getPhysListener()->getWorld()->CreateBody(&def);
+	_body->SetUserData(this);
+	_body->ApplyForceToCenter(b2Vec2(_params._forceX, _params._forceY));
+	_body->SetLinearDamping(_params._linearDamping);
+	_body->SetAngularDamping(_params._angularDamping);
+
+	for (Geom *geom : _geoms) {
+		geom->setPhysObject(this);
+		geom->createGeom();
+	}
+}
+
+void PhysicalObject::clearPhysics() {
+	if (_body) {
+		getPhysListener()->getWorld()->DestroyBody(_body);
+		_body = nullptr;
+	}
+}
+
+void PhysicalObject::update(uint32 elapsed) {
+	for (Geom *geom : _geoms)
+		geom->updateVis(getPhysListener()->_scale.x, getPhysListener()->_scale.y);
+}
+
+void PhysicalObject::render(const Vector2 &scroll) {
+	for (Geom *geom : _geoms) {
+		if (geom->getVisObj())
+			geom->getVisObj()->onRender(scroll.x, scroll.y);
+	}
+}
+
+void PhysicalObject::setPos(Vector2 pos) {
+	if (_body) {
+		_body->SetTransform(b2Vec2(pos.x / 30.0f, pos.y / 30.0f), _body->GetAngle());
+		_body->SetAwake(true);
+	}
+}
+
+void PhysicalObject::setPos(float x, float y) {
+	Vector2 pos;
+	pos.x = x;
+	pos.y = y;
+	setPos(pos);
+}
+
+Vector4 PhysicalObject::getRect() const {
+	return getBoundBox().getWorldRect();
+}
+
+PhysListener *PhysicalObject::getPhysListener() const {
+	return _scene->_physListener.get();
+}
+
+void PhysicalObject::addForce(const Vector2 &force) {
+	if (_body)
+		_body->ApplyForceToCenter(b2Vec2(force.x, force.y));
+}
+
+void PhysicalObject::setVel(float x, float y) {
+	if (_body)
+		_body->SetLinearVelocity(b2Vec2(x, y));
+}
+
+Vector2 PhysicalObject::getVel() const {
+	Vector2 vel = Vector2();
+	if (_body) {
+		vel.x = _body->GetLinearVelocity().x;
+		vel.y = _body->GetLinearVelocity().y;
+	}
+	return vel;
+}
+
+float PhysicalObject::getRotation() const {
+	return _body ? _body->GetAngle() : 0.0f;
+}
+
+void PhysicalObject::setRotation(float angle) {
+	if (_body) {
+		_body->SetTransform(_body->GetPosition(), angle);
+		_body->SetAwake(true);
+	}
+}
+
+void PhysicalObject::setGravityScale(float scale) {
+	_gravityScale = scale;
+	if (_body)
+		_body->SetGravityScale(scale);
+}
+
+void PhysicalObject::setGravityMode(bool enable) {
+	if (_body)
+		_body->SetGravityScale(enable ? _gravityScale : 0.0f);
+}
+
+void PhysicalObject::physicalStop() {
+	if (!_body)
+		return;
+	_body->SetLinearVelocity(b2Vec2_zero);
+	_body->SetLinearDamping(0.0f);
+	if (_body->GetType() != b2_staticBody)
+		_body->SetAngularVelocity(0.0f);
+	_body->SetAngularDamping(0.0f);
+}
+
+void PhysicalObject::setMass(float mass) {
+	b2MassData data;
+	data.mass = mass;
+	data.center = _body->GetLocalCenter();
+	data.I = _body->GetInertia();
+	_body->SetMassData(&data);
+}
+
+float PhysicalObject::getMass() const {
+	return _body->GetMass();
+}
+
+void PhysicalObject::scale(const Vector4 &rect) {
+	for (Geom *geom : _geoms)
+		geom->scale(rect);
+}
+
+void PhysicalObject::scale(float value) {
+	for (Geom *geom : _geoms)
+		geom->scale(value);
+}
+
+void PhysicalObject::setMaskBits(uint32 bits) {
+	_params._maskBits = bits;
+	for (Geom *geom : _geoms)
+		geom->_params._maskBits = bits;
+}
+
+void PhysicalObject::setCategoryBits(uint32 bits) {
+	_params._categoryBits = bits;
+	for (Geom *geom : _geoms)
+		geom->_params._categoryBits = bits;
+}
+
+void PhysicalObject::setSensor(bool sensor) {
+	for (Geom *geom : _geoms)
+		geom->_fixture->SetSensor(sensor);
+}
+
+void PhysicalObject::setRotatable(bool rotatable) {
+	if (rotatable)
+		_params._physFlags |= 4;
+	else
+		_params._physFlags &= ~4;
+	_body->SetFixedRotation(!(_params._physFlags & 4));
+}
+
+int PhysicalObject::getRotatable() const {
+	return (_params._physFlags & 4) ? -1 : 0;
+}
+
+Common::Array<Vector2> PhysicalObject::getVertexsAt(int index) {
+	if (index < static_cast<int>(_geoms.size()))
+		return _geoms[index]->getVertices();
+	return Common::Array<Vector2>();
+}
+
+void PhysicalObject::removeGeom(Geom *geom) {
+	for (uint i = 0; i < _geoms.size(); i++) {
+		if (_geoms[i] == geom) {
+			_body->DestroyFixture(geom->_fixture);
+			_geoms.remove_at(i);
+			return;
+		}
+	}
+}
+
+// the geometry is found by its type, as the original compares the first field of the parameters
+void PhysicalObject::removeGeom(int type) {
+	for (uint i = 0; i < _geoms.size(); i++) {
+		if (_geoms[i]->_params._type == type) {
+			_geoms.remove_at(i);
+			return;
+		}
+	}
+}
+
+void PhysicalObject::addGeom(Geom *geom) {
+	_geoms.push_back(geom);
+	geom->setPhysObject(this);
+}
+
+b2AABB PhysicalObject::calcB2AABB() const {
+	b2AABB result = b2AABB();
+	if (_geoms.empty())
+		return result;
+
+	result = _geoms[0]->_fixture->GetAABB(0);
+	for (uint i = 1; i < _geoms.size(); i++) {
+		const b2AABB &aabb = _geoms[i]->_fixture->GetAABB(0);
+		result.lowerBound.x = MIN(result.lowerBound.x, aabb.lowerBound.x);
+		result.lowerBound.y = MIN(result.lowerBound.y, aabb.lowerBound.y);
+		result.upperBound.x = MAX(result.upperBound.x, aabb.upperBound.x);
+		result.upperBound.y = MAX(result.upperBound.y, aabb.upperBound.y);
+	}
+	return result;
+}
+
+BoundBox PhysicalObject::getBoundBox() const {
+	const b2AABB aabb = calcB2AABB();
+	BoundBox box;
+	box.setAABB(aabb);
+	Vector4 rect;
+	rect.x = aabb.lowerBound.x * 30.0f;
+	rect.y = aabb.lowerBound.y * 30.0f;
+	rect.z = aabb.upperBound.x * 30.0f;
+	rect.w = aabb.upperBound.y * 30.0f;
+	box.setWorldRect(rect);
+	return box;
+}
+
+Vector2 PhysicalObject::getPos() const {
+	Vector2 pos = Vector2();
+	if (_body) {
+		pos.x = _body->GetPosition().x * 30.0f;
+		pos.y = _body->GetPosition().y * 30.0f;
+	}
+	return pos;
+}
+
+// CPhysGround
+
+PhysGround::PhysGround(Scene *scene) : PhysicalObject(scene) {
+}
+
+void PhysGround::addPoint(float x, float y) {
+	Vector2 point;
+	point.x = x;
+	point.y = y;
+	_points.push_back(point);
+}
+
+void PhysGround::init(const XmlNode &node) {
+	_id = findObjectId(node.attrStr("id", ""));
+	_objectFlags = node.attrInt("flags", 0);
+	_title = node.attrStr("title", "empty");
+	_locale = node.attrBool("locale", false);
+
+	_params._physFlags = 3;
+	_params._categoryBits = node.attrInt("catbits", g_ngi->physRegistrator().getCategory("catbits_default"));
+	_params._maskBits = node.attrInt("maskbits", g_ngi->physRegistrator().getCategory("catbits_all"));
+	_params._x = node.attrFloat("x", 0.0f);
+	_params._y = node.attrFloat("y", 0.0f);
+	_params._material._density = 0.0f;
+	_params._material._friction = 0.6f;
+
+	for (uint i = 0; i < node.childCount(); i++) {
+		if (node[i].name() == "POINT")
+			addPoint(node[i].attrFloat("x", 0.0f), node[i].attrFloat("y", 0.0f));
+	}
+}
+
+// The edges are added every time, also when the world is made again (as the original)
+void PhysGround::initPhysics() {
+	if (_points.size() < 2)
+		return;
+
+	b2BodyDef def;
+	def.type = b2_staticBody;
+	def.position.Set(_points[0].x / 30.0f, _points[0].y / 30.0f);
+	_body = getPhysListener()->getWorld()->CreateBody(&def);
+	_body->SetUserData(this);
+
+	Vector2 previous = _points[0];
+	for (uint i = 1; i < _points.size(); i++) {
+		GeomParams params;
+		params._material._friction = _params._material._friction;
+		params._material._density = _params._material._density;
+		GeomEdge *edge = new GeomEdge();
+		edge->init(params);
+		edge->setPoints(previous, _points[i]);
+		addGeom(edge);
+		edge->createGeom();
+		previous = _points[i];
+	}
+	_params._physFlags |= 2;
+	setPos(_params._x, _params._y);
+}
+
 PhysListener::PhysListener() {
 	stub("PhysListener::PhysListener");
 }
 
 PhysListener::PhysListener(Scene *arg2) {
 	stub("PhysListener::PhysListener");
+	_scene = arg2;
 }
 
 int PhysListener::beginContact(int arg2) {
@@ -245,9 +620,8 @@ int PhysListener::initWorld() {
 	return 0;
 }
 
-int PhysListener::getWorld() {
-	stub("PhysListener::getWorld");
-	return 0;
+b2World *PhysListener::getWorld() const {
+	return _world;
 }
 
 int PhysListener::onShow() {
@@ -318,9 +692,17 @@ int PhysListener::preSolve(uint32 *arg2, int arg3) {
 	return 0;
 }
 
-PhysListener *PhysListener::removeObject(PhysicalObject *arg2, int arg3) {
-	stub("PhysListener::removeObject");
-	return nullptr;
+void PhysListener::removeObject(PhysicalObject *object) {
+	for (uint i = 0; i < _objects.size(); i++) {
+		if (_objects[i] == object) {
+			_objects.remove_at(i);
+			break;
+		}
+	}
+}
+
+void PhysListener::addObject(PhysicalObject *object) {
+	_objects.push_back(object);
 }
 
 void PhysListener::checkOutworldObjects() {
@@ -342,230 +724,6 @@ void PhysListener::findGeomsInRegion(int arg2, int arg3, int arg4, float arg5, G
 
 void PhysListener::findObjectsInRegion(int arg2, int arg3, int arg4, int arg5, int *arg6) {
 	stub("PhysListener::findObjectsInRegion");
-}
-
-PhysicalObject::PhysicalObject() {
-	stub("PhysicalObject::PhysicalObject");
-}
-
-PhysicalObject::PhysicalObject(Scene *arg2) {
-	stub("PhysicalObject::PhysicalObject");
-}
-
-PhysicalObject::PhysicalObject(char **arg2) {
-	stub("PhysicalObject::PhysicalObject");
-}
-
-int PhysicalObject::processMessage(Command *arg2) {
-	stub("PhysicalObject::processMessage");
-	return 0;
-}
-
-void PhysicalObject::setPos(uint32 arg2) {
-	stub("PhysicalObject::setPos");
-}
-
-void PhysicalObject::clearPhysics() {
-	stub("PhysicalObject::clearPhysics");
-}
-
-int PhysicalObject::removeThis() {
-	stub("PhysicalObject::removeThis");
-	return 0;
-}
-
-void PhysicalObject::render(uint32 arg2, uint32 arg3) {
-	stub("PhysicalObject::render");
-}
-
-int PhysicalObject::init(uint32 *arg2) {
-	stub("PhysicalObject::init");
-	return 0;
-}
-
-void PhysicalObject::setPos(float arg2, float arg3, float arg4) {
-	stub("PhysicalObject::setPos");
-}
-
-float PhysicalObject::initPhysics() {
-	stub("PhysicalObject::initPhysics");
-	return 0.0f;
-}
-
-PhysicalObject *PhysicalObject::getRect(int arg2) {
-	stub("PhysicalObject::getRect");
-	return nullptr;
-}
-
-int PhysicalObject::getPhysListener() {
-	stub("PhysicalObject::getPhysListener");
-	return 0;
-}
-
-void PhysicalObject::update() {
-	stub("PhysicalObject::update");
-}
-
-void PhysicalObject::addForce(int arg2) {
-	stub("PhysicalObject::addForce");
-}
-
-int PhysicalObject::setVel(float arg2, float arg3, float arg4) {
-	stub("PhysicalObject::setVel");
-	return 0;
-}
-
-void PhysicalObject::getVel(int arg2) {
-	stub("PhysicalObject::getVel");
-}
-
-int PhysicalObject::getRotation() {
-	stub("PhysicalObject::getRotation");
-	return 0;
-}
-
-int PhysicalObject::setRotation(float arg2) {
-	stub("PhysicalObject::setRotation");
-	return 0;
-}
-
-Vector2 PhysicalObject::getPos() const {
-	Vector2 pos = Vector2();
-	if (_body) {
-		pos.x = _body->GetPosition().x * 30.0f;
-		pos.y = _body->GetPosition().y * 30.0f;
-	}
-	return pos;
-}
-
-int PhysicalObject::setGravityScale(float arg2) {
-	stub("PhysicalObject::setGravityScale");
-	return 0;
-}
-
-int PhysicalObject::setGravityMode(int arg2) {
-	stub("PhysicalObject::setGravityMode");
-	return 0;
-}
-
-void PhysicalObject::physicalStop() {
-	stub("PhysicalObject::physicalStop");
-}
-
-b2AABB PhysicalObject::calcB2AABB() const {
-	b2AABB result = b2AABB();
-	if (_geoms.empty())
-		return result;
-
-	result = _geoms[0]->_fixture->GetAABB(0);
-	for (uint i = 1; i < _geoms.size(); i++) {
-		const b2AABB &aabb = _geoms[i]->_fixture->GetAABB(0);
-		result.lowerBound.x = MIN(result.lowerBound.x, aabb.lowerBound.x);
-		result.lowerBound.y = MIN(result.lowerBound.y, aabb.lowerBound.y);
-		result.upperBound.x = MAX(result.upperBound.x, aabb.upperBound.x);
-		result.upperBound.y = MAX(result.upperBound.y, aabb.upperBound.y);
-	}
-	return result;
-}
-
-BoundBox PhysicalObject::getBoundBox() const {
-	const b2AABB aabb = calcB2AABB();
-	BoundBox box;
-	box.setAABB(aabb);
-	Vector4 rect;
-	rect.x = aabb.lowerBound.x * 30.0f;
-	rect.y = aabb.lowerBound.y * 30.0f;
-	rect.z = aabb.upperBound.x * 30.0f;
-	rect.w = aabb.upperBound.y * 30.0f;
-	box.setWorldRect(rect);
-	return box;
-}
-
-float PhysicalObject::setMass(float arg2) {
-	stub("PhysicalObject::setMass");
-	return 0.0f;
-}
-
-int PhysicalObject::getMass() {
-	stub("PhysicalObject::getMass");
-	return 0;
-}
-
-int PhysicalObject::scale(int arg2, int arg3, int arg4, int arg5) {
-	stub("PhysicalObject::scale");
-	return 0;
-}
-
-int PhysicalObject::scale(float arg2) {
-	stub("PhysicalObject::scale");
-	return 0;
-}
-
-void PhysicalObject::setMaskBits(int arg2) {
-	stub("PhysicalObject::setMaskBits");
-}
-
-void PhysicalObject::setCategoryBits(int arg2) {
-	stub("PhysicalObject::setCategoryBits");
-}
-
-int PhysicalObject::setSensor(int arg2) {
-	stub("PhysicalObject::setSensor");
-	return 0;
-}
-
-float PhysicalObject::setRotatable(int arg2) {
-	stub("PhysicalObject::setRotatable");
-	return 0.0f;
-}
-
-int PhysicalObject::getRotatable() {
-	stub("PhysicalObject::getRotatable");
-	return 0;
-}
-
-PhysicalObject *PhysicalObject::getVertexsAt(int arg2, int arg3) {
-	stub("PhysicalObject::getVertexsAt");
-	return nullptr;
-}
-
-void PhysicalObject::removeGeom(Geom *arg2) {
-	stub("PhysicalObject::removeGeom");
-}
-
-void PhysicalObject::removeGeom(int arg2) {
-	stub("PhysicalObject::removeGeom");
-}
-
-uint32 PhysicalObject::init(void *arg2) {
-	stub("PhysicalObject::init");
-	return 0;
-}
-
-void PhysicalObject::addGeom(Geom *arg2) {
-	stub("PhysicalObject::addGeom");
-}
-
-PhysGround::PhysGround() {
-	stub("PhysGround::PhysGround");
-}
-
-PhysGround::PhysGround(Scene *arg2) {
-	stub("PhysGround::PhysGround");
-}
-
-PhysicalObject *PhysGround::initPhysics() {
-	stub("PhysGround::initPhysics");
-	return nullptr;
-}
-
-void PhysGround::addPoint(uint32 arg2, uint32 arg3) {
-	stub("PhysGround::addPoint");
-}
-
-uint32 PhysGround::init(void *arg2) {
-	stub("PhysGround::init");
-	return 0;
 }
 
 JointBuilder::JointBuilder() {
