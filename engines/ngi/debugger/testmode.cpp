@@ -67,7 +67,15 @@ Common::String name(int id);
 
 // movetest: movements, frames, stops, setStatic, setPosition of every animation, one MT line each
 // (docs/float-model-plan.md, stage 3; compare two builds with scripts/ngi_movetest_compare.py)
+// movetest=scale:SX,SY,ROT: a scale and a rotation on every object, logs the float top left
+bool g_moveTestScaled = false;
+float g_moveTestScaleX = 1.0f;
+float g_moveTestScaleY = 1.0f;
+float g_moveTestRotation = 0.0f;
+
 Common::String moveTestState(const AniObject *ani) {
+	if (g_moveTestScaled)
+		return Common::String::format("tlf %g,%g st %d m %d fl %02x", ani->topLeftXF(), ani->topLeftYF(), ani->_statics ? ani->_statics->_staticsId : 0, ani->_movement ? ani->_movement->_id : 0, ani->_flags);
 	const Common::Point topLeft = ani->getPosition();
 	const Common::Point center = ani->getCenter();
 	const Common::Rect bounds = ani->getBounds();
@@ -77,6 +85,10 @@ Common::String moveTestState(const AniObject *ani) {
 }
 
 Common::String moveTestFrame(const AniObject *ani) {
+	if (g_moveTestScaled) {
+		const Dims size = ani->_movement && ani->_movement->_curPhase ? ani->_movement->_curPhase->getDimensions() : Dims();
+		return Common::String::format("%d:%g,%g,%d,%d", ani->_movement ? ani->_movement->_curFrame : -1, ani->topLeftXF(), ani->topLeftYF(), size.x, size.y);
+	}
 	const Common::Point topLeft = ani->getPosition();
 	return Common::String::format("%d:%d,%d/%d,%d", ani->_movement ? ani->_movement->_curFrame : -1, topLeft.x, topLeft.y, ani->pivotX(), ani->pivotY());
 }
@@ -88,6 +100,11 @@ void moveTestReset(AniObject *ani, Statics *statics, bool mirror) {
 	ani->_flags = (ani->_flags & ~(1 | 8 | 0x20)) | (mirror ? 8 : 0);
 	ani->_stepArray.clear();
 	ani->setTargetFrame(-1);
+	if (g_moveTestScaled) {
+		ani->_scaleX = g_moveTestScaleX;
+		ani->_scaleY = g_moveTestScaleY;
+		ani->_rotation = g_moveTestRotation;
+	}
 	ani->setPos(101, 203);
 }
 
@@ -213,6 +230,17 @@ void runMoveTest(const Common::String &what) {
 	Scene *scene = g_ngi->_currentScene;
 	if (!scene)
 		return;
+	if (what.hasPrefix("scale:")) {
+		float scaleX = 1.0f;
+		float scaleY = 1.0f;
+		float rotation = 0.0f;
+		if (sscanf(what.c_str() + 6, "%f,%f,%f", &scaleX, &scaleY, &rotation) == 3) {
+			g_moveTestScaled = true;
+			g_moveTestScaleX = scaleX;
+			g_moveTestScaleY = scaleY;
+			g_moveTestRotation = rotation;
+		}
+	}
 	// movetest=1: the animations of the scene, once per id; movetest=hero: Dude only
 	Common::Array<AniObject *> objects;
 	if (what == "hero") {

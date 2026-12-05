@@ -957,6 +957,7 @@ void AniObject::preloadMovements(MovTable *mt) {
 	}
 }
 
+// CAniObject::GetFullSize (EEB00): the texture size times the scale
 Dims AniObject::getFullSize() const {
 	Texture *pic;
 
@@ -966,7 +967,8 @@ Dims AniObject::getFullSize() const {
 		pic = _statics;
 
 	if (pic) {
-		return pic->getDimensions();
+		const Dims size = pic->getDimensions();
+		return Dims(static_cast<int>(size.x * _scaleX), static_cast<int>(size.y * _scaleY));
 	}
 
 	return Dims();
@@ -1342,9 +1344,7 @@ void AniObject::setMovementFrame(Movement *mov, int frame, bool silent) {
 
 	float x = _x;
 	float y = _y;
-	mov->setFrame(frame, x, y, (_flags & 8) != 0);
-	if ((_x != x || _y != y) && (_scaleX != 1.0f || _scaleY != 1.0f || _rotation != 0.0f))
-		warning("STUB/untested: CMovement::SetFrame of ani %d with scale %f, %f, rotation %f: the step is not scaled or rotated", _id, _scaleX, _scaleY, _rotation);
+	mov->setFrame(frame, x, y, _scaleX, _scaleY, _rotation, (_flags & 8) != 0);
 	storeTopLeft(x, y);
 
 	if (!silent)
@@ -3045,11 +3045,12 @@ bool Movement::gotoPrevFrame(bool mirror) {
 	return true;
 }
 
-// CMovement::SetFrame (EF8B8): the center is kept against the change of size, mirrored x is negated
-void Movement::setFrame(int frame, float &x, float &y, bool mirror) {
+// CMovement::SetFrame (EF8B8): the center is kept against the change of size, mirrored x negated;
+// offsets scaled, the step rotated (the original takes scaleX for both half sizes)
+void Movement::setFrame(int frame, float &x, float &y, float scaleX, float scaleY, float rotation, bool mirror) {
 	const Dims oldSize = _curPhase ? _curPhase->getDimensions() : Dims();
-	const float oldCenterX = x + oldSize.x * 0.5f;
-	const float oldCenterY = y + oldSize.y * 0.5f;
+	const float oldCenterX = x + oldSize.x * 0.5f * scaleX;
+	const float oldCenterY = y + oldSize.y * 0.5f * scaleX;
 
 	// the slide of the phase entered; going back it is negated with the offset of the phase left
 	float stepX = 0.0f;
@@ -3061,26 +3062,29 @@ void Movement::setFrame(int frame, float &x, float &y, bool mirror) {
 		stepY = _slideY;
 	if (_curFrame >= frame) {
 		if (_curFrame >= 0 && (uint)_curFrame < _framePosOffsets.size()) {
-			stepX = -(stepX + _framePosOffsets[_curFrame].x);
-			stepY = -(stepY + _framePosOffsets[_curFrame].y);
+			stepX = -(stepX + _framePosOffsets[_curFrame].x * scaleX);
+			stepY = -(stepY + scaleY * _framePosOffsets[_curFrame].y);
 		}
 	} else if ((uint)frame < _framePosOffsets.size()) {
-		stepX += _framePosOffsets[frame].x;
-		stepY += _framePosOffsets[frame].y;
+		stepX += _framePosOffsets[frame].x * scaleX;
+		stepY += scaleY * _framePosOffsets[frame].y;
 	}
 	_curFrame = frame;
 
 	updateCurrDynamicPhase();
 	const Dims newSize = _curPhase->getDimensions();
 
-	const float halfWidth = newSize.x * 0.5f;
-	const float halfHeight = newSize.y * 0.5f;
+	const float halfWidth = newSize.x * 0.5f * scaleX;
+	const float halfHeight = newSize.y * 0.5f * scaleX;
 	float dx = ((x + stepX) + halfWidth) - oldCenterX;
 	const float dy = ((y + stepY) + halfHeight) - oldCenterY;
 	if (mirror)
 		dx = -dx;
-	x = (oldCenterX + dx) - halfWidth;
-	y = (oldCenterY + dy) - halfHeight;
+
+	const float c = cosf(rotation);
+	const float sn = sinf(rotation);
+	x = ((oldCenterX + (dx * c)) - (dy * sn)) - halfWidth;
+	y = ((oldCenterY + (dx * sn)) + (dy * c)) - halfHeight;
 }
 
 // CMovement::Start (EFC96): the center is kept against the change of size, mirrored x is negated

@@ -188,7 +188,7 @@ class Movement : public GameObject {
 	bool setNext(void (*_callback1)(int, Common::Point *point, int, int), void (*callback2)(int *), bool mirror = false);
 	bool gotoPrevFrame(bool mirror = false);
 	/** CMovement::SetFrame (EF8B8): moves the top left x, y by the offset of the frame */
-	void setFrame(int frame, float &x, float &y, bool mirror);
+	void setFrame(int frame, float &x, float &y, float scaleX, float scaleY, float rotation, bool mirror);
 	/** CMovement::Start (EFC96): moves the top left by the previous step (reverse: the next, back) */
 	void start(float &x, float &y, float oldWidth, float oldHeight, float scaleX, float scaleY, float rotation, bool mirror, bool reverse);
 	/** CMovement::Slide (F00B2): Start with the slide vector */
@@ -257,6 +257,9 @@ public:
 	Common::Point pivotAnchor() const;
 	/** the top left of the texture as drawn */
 	Common::Point topLeft() const;
+	/** the stored top left with its fraction (201509) */
+	float topLeftXF() const { return _x; }
+	float topLeftYF() const { return _y; }
 	/** CVisibleObject::SetPos (EEACC) for 201509: the stored top left */
 	void setTopLeft(Common::Point topLeft) override;
 	void setTopLeftF(float x, float y) override;
