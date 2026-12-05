@@ -1076,9 +1076,14 @@ static int saveGetScreenshotNames(lua_State *L) {
 	return 1;
 }
 
-// Save:Game(name), which saves the game under a name of the scripts' choosing
+// Save:Game(key), which saves the game under the autotext of the key. The second
+// chances load it by the same key, through Message:Send: Nancy19 scene 3192.
 static int saveGame(lua_State *L) {
-	const char *name = luaL_checkstring(L, 2);
+	const char *key = luaL_checkstring(L, 2);
+	Common::String name;
+	if (!findText(key, name)) {
+		return luaL_error(L, "Save game autotext reference '%s' does not exist", key);
+	}
 
 	UI::NDUI::Manager *ui = NancySceneState.getNDUI();
 	if (ui) {
