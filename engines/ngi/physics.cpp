@@ -24,6 +24,7 @@
 
 #include "ngi/ngi.h"
 #include "ngi/physics.h"
+#include "ngi/xmlnode.h"
 
 namespace NGI {
 
@@ -33,6 +34,187 @@ static void stub(const char *name) {
 		return;
 	reported[name] = true;
 	warning("STUB/untested: %s", name);
+}
+
+// CBoundBox (117140 ... 117354)
+void BoundBox::setWorldRect(const Vector4 &rect) {
+	_worldRect = rect;
+}
+
+Vector4 BoundBox::getWorldRect() const {
+	return _worldRect;
+}
+
+Vector2 BoundBox::getCenter() const {
+	const Vector4 rect = getWorldRect();
+	Vector2 center;
+	center.x = (rect.x + rect.z) * 0.5f;
+	center.y = (rect.y + rect.w) * 0.5f;
+	return center;
+}
+
+Vector4 BoundBox::getLocalRect() const {
+	Vector4 rect;
+	rect.x = (_worldRect.x - _worldRect.z) * 0.5f;
+	rect.z = (_worldRect.z - _worldRect.x) * 0.5f;
+	rect.y = (_worldRect.y - _worldRect.w) * 0.5f;
+	rect.w = (_worldRect.w - _worldRect.y) * 0.5f;
+	return rect;
+}
+
+void BoundBox::setAABB(const b2AABB &aabb) {
+	_aabb = aabb;
+}
+
+const b2AABB &BoundBox::getAABB() const {
+	return _aabb;
+}
+
+bool BoundBox::intersect(const b2AABB &aabb) const {
+	bool result = aabb.Contains(_aabb);
+	if (result)
+		return true;
+	result = _aabb.Contains(aabb);
+	if (result)
+		return true;
+
+	// the corners of one box inside the other, the edges are not compared
+	const float left = aabb.lowerBound.x;
+	const float top = aabb.lowerBound.y;
+	const float right = aabb.upperBound.x;
+	const float bottom = aabb.upperBound.y;
+	if (left > _aabb.lowerBound.x && left < _aabb.upperBound.x && top > _aabb.lowerBound.y && top < _aabb.upperBound.y)
+		return true;
+	if (right > _aabb.lowerBound.x && right < _aabb.upperBound.x && bottom > _aabb.lowerBound.y && bottom < _aabb.upperBound.y)
+		return true;
+	if (_aabb.lowerBound.x > left && _aabb.lowerBound.x < right && _aabb.lowerBound.y > top && _aabb.lowerBound.y < bottom)
+		return true;
+	if (_aabb.upperBound.x > left && _aabb.upperBound.x < right && _aabb.upperBound.y > top && _aabb.upperBound.y < bottom)
+		return true;
+	return false;
+}
+
+bool BoundBox::intersect(const BoundBox &box) const {
+	return intersect(box.getAABB());
+}
+
+// CGeomRegion and the data structures
+
+PhysRegistrator::PhysRegistrator() {
+	_categories["catbits_default"] = 1;
+	_categories["catbits_all"] = 0xFFFF;
+	_nextBit = 2;
+	registerCategory("catbits_hero");
+	registerCategory("catbits_immovable");
+	registerCategory("catbits_onesided");
+}
+
+uint32 PhysRegistrator::getCategory(const Common::String &name) const {
+	const auto entry = _categories.find(name);
+	if (entry == _categories.end())
+		return 0;
+	return entry->_value;
+}
+
+uint32 PhysRegistrator::registerCategory(const Common::String &name) {
+	const uint32 bit = _nextBit;
+	if (!_categories.contains(name))
+		_categories[name] = bit;
+	_nextBit *= 2;
+	return bit;
+}
+
+PhysMaterials::PhysMaterials() {
+	Material material;
+	material._friction = 0.5f;
+	material._density = 0.5f;
+	material._restitution = 0.5f;
+	material._ignitability = 0.5f;
+	material._name = "DEFAULT";
+	material._description = "DEFAULT";
+	setMaterial("DEFAULT", material);
+
+	material._friction = 0.6f;
+	material._density = 0.8f;
+	material._restitution = 0.01f;
+	material._ignitability = 0.0f;
+	material._name = "METAL";
+	material._description = "METAL";
+	setMaterial("METAL", material);
+
+	material._friction = 0.8f;
+	material._density = 0.6f;
+	material._restitution = 0.0f;
+	material._ignitability = 0.0f;
+	material._name = "STONE";
+	material._description = "STONE";
+	setMaterial("STONE", material);
+
+	material._friction = 0.7f;
+	material._density = 0.08f;
+	material._restitution = 0.02f;
+	material._ignitability = 0.2f;
+	material._name = "WOOD";
+	material._description = "WOOD";
+	setMaterial("WOOD", material);
+
+	material._friction = 0.9f;
+	material._density = 0.1f;
+	material._restitution = 0.0f;
+	material._ignitability = 0.2f;
+	material._name = "TURF";
+	material._description = "TURF";
+	setMaterial("TURF", material);
+
+	material._friction = 0.9f;
+	material._density = 0.1f;
+	material._restitution = 0.8f;
+	material._ignitability = 0.5f;
+	material._name = "ERASER";
+	material._description = "ERASER";
+	setMaterial("ERASER", material);
+}
+
+void PhysMaterials::setMaterial(const Common::String &name, const Material &material) {
+	_materials[name] = material;
+}
+
+void PhysMaterials::setMaterials(const XmlNode &node) {
+	for (uint i = 0; i < node.childCount(); i++) {
+		if (node[i].name() != "MATERIAL")
+			continue;
+		const Common::String name = node[i].attrStr("name", "");
+		if (name.empty())
+			continue;
+
+		Material material;
+		material._name = name;
+		material._description = node[i].attrStr("description", "");
+		material._density = node[i].attrFloat("density", 0.0f);
+		material._friction = node[i].attrFloat("friction", 0.0f);
+		material._restitution = node[i].attrFloat("restitution", 0.0f);
+		material._ignitability = node[i].attrFloat("ignitability", 0.0f);
+		setMaterial(name, material);
+	}
+}
+
+Material PhysMaterials::getMaterial(const Common::String &name) {
+	const auto entry = _materials.find(name);
+	if (entry != _materials.end())
+		return entry->_value;
+	return _materials["DEFAULT"];
+}
+
+GeomParams::GeomParams() {
+	_material = g_ngi->physMaterials().getMaterial("DEFAULT");
+	_categoryBits = g_ngi->physRegistrator().getCategory("catbits_default");
+	_maskBits = g_ngi->physRegistrator().getCategory("catbits_all");
+}
+
+PhysObjParams::PhysObjParams() {
+	_categoryBits = g_ngi->physRegistrator().getCategory("catbits_default");
+	_maskBits = g_ngi->physRegistrator().getCategory("catbits_all");
+	_material = g_ngi->physMaterials().getMaterial("DEFAULT");
 }
 
 PhysListener::PhysListener() {
@@ -360,24 +542,6 @@ void PhysGround::addPoint(uint32 arg2, uint32 arg3) {
 uint32 PhysGround::init(void *arg2) {
 	stub("PhysGround::init");
 	return 0;
-}
-
-PhysMaterials::PhysMaterials() {
-	stub("PhysMaterials::PhysMaterials");
-}
-
-void PhysMaterials::setMaterial(void **arg2, void *arg3) {
-	stub("PhysMaterials::setMaterial");
-}
-
-uint32 PhysMaterials::setMaterials(void *arg2) {
-	stub("PhysMaterials::setMaterials");
-	return 0;
-}
-
-void *PhysMaterials::getMaterial(int arg2, void **arg3) {
-	stub("PhysMaterials::getMaterial");
-	return nullptr;
 }
 
 VisForPhys::VisForPhys() {
@@ -830,20 +994,6 @@ void PhysDebugDraw::drawAABB(float *arg2, int *arg3) {
 }
 
 PhysController::PhysController() {
-}
-
-PhysRegistrator::PhysRegistrator() {
-	stub("PhysRegistrator::PhysRegistrator");
-}
-
-int PhysRegistrator::getCategory(void **arg2) {
-	stub("PhysRegistrator::getCategory");
-	return 0;
-}
-
-int PhysRegistrator::registerCategory(int *arg2) {
-	stub("PhysRegistrator::registerCategory");
-	return 0;
 }
 
 QueryGeomsInRegion::QueryGeomsInRegion() {

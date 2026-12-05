@@ -106,6 +106,8 @@ class ExitManager;
 class Tremble;
 class Map;
 class Settings;
+class PhysMaterials;
+class PhysRegistrator;
 class ArcadeInterface;
 class MessageQueueBuilder;
 class BitmapFont;
@@ -345,6 +347,11 @@ public:
 	/** CGame +112, made when first asked for (Android) */
 	Common::ScopedPtr<Settings> _settings;
 	Settings &settings();
+	/** CSingleton<CPhysMaterials>, <CPhysRegistrator>: made when first asked for */
+	Common::ScopedPtr<PhysMaterials> _physMaterials;
+	Common::ScopedPtr<PhysRegistrator> _physRegistrator;
+	PhysMaterials &physMaterials();
+	PhysRegistrator &physRegistrator();
 	Common::ScopedPtr<AniHandler> _aniHandler;
 
 	Common::Array<Common::Point> _arcadeKeys;

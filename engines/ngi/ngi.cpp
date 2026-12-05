@@ -214,6 +214,18 @@ Settings &NGIEngine::settings() {
 	return *_settings;
 }
 
+PhysMaterials &NGIEngine::physMaterials() {
+	if (!_physMaterials)
+		_physMaterials.reset(new PhysMaterials());
+	return *_physMaterials;
+}
+
+PhysRegistrator &NGIEngine::physRegistrator() {
+	if (!_physRegistrator)
+		_physRegistrator.reset(new PhysRegistrator());
+	return *_physRegistrator;
+}
+
 void NGIEngine::restartGame() {
 	_floaters->deleteAllFlies();
 	if (_tremble)

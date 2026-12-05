@@ -23,22 +23,84 @@
 #define NGI_PHYSICS_H
 
 #include "ngi/box2d/Box2D.h"
+
+#include "common/array.h"
+#include "common/hashmap.h"
+#include "common/str.h"
+
 #include "ngi/objects.h"
 #include "ngi/gfx.h"
 #include "ngi/vector2.h"
 
 namespace NGI {
 
-// Android physics (Box2D), stubs from scripts/ngi_gen_stubs.py (each warns "STUB/untested")
+// Android physics (Box2D): the glue around the imported Box2D 2.2.1 (docs/android-physics.md).
+// Classes not ported yet are stubs from scripts/ngi_gen_stubs.py (each warns "STUB/untested").
 
-/** Android SGeomParams: the layout is not known yet. */
-struct GeomParams {
-	int _unused = 0;
+class XmlNode;
+
+/** Android SMaterial (CPhysMaterials, XML MATERIAL) */
+struct Material {
+	float _friction = 0.0f; // +0
+	float _density = 0.0f; // +4
+	float _restitution = 0.0f; // +8
+	float _ignitability = 0.0f; // +12
+	Common::String _name; // +16
+	Common::String _description; // +20
 };
 
-/** Android SPhysObjParams: the layout is not known yet. */
+/** Android CBoundBox: the world rectangle of a body in pixels and its Box2D box in meters */
+struct BoundBox {
+	Vector4 _worldRect = Vector4(); // +0
+	Vector4 _reserved = Vector4(); // +16, cleared by GetBoundBox, never read
+	b2AABB _aabb = b2AABB(); // +32
+
+	BoundBox() {}
+	void setWorldRect(const Vector4 &rect); // 117140
+	Vector4 getWorldRect() const; // 11715E
+	Vector2 getCenter() const; // 11719A
+	Vector4 getLocalRect() const; // 1171D2
+	void setAABB(const b2AABB &aabb); // 11722C
+	const b2AABB &getAABB() const; // 11724A
+	bool intersect(const b2AABB &aabb) const; // 11724E
+	bool intersect(const BoundBox &box) const; // 117354
+};
+
+/** Android SGeomParams: the parameters of a geometry (CPhysGround builds its edges from them) */
+struct GeomParams {
+	int _type = -1; // +0
+	float _x = 0.0f; // +4
+	float _y = 0.0f; // +8
+	float _left = -10.0f; // +12, the defaults are as the constructor stores them (11525C)
+	float _top = 10.0f; // +16
+	float _right = -10.0f; // +20
+	float _bottom = 10.0f; // +24
+	float _radius = 10.0f; // +28
+	Common::Array<Vector2> _points; // +32
+	uint32 _categoryBits; // +44
+	uint32 _maskBits; // +48
+	Material _material; // +52
+
+	GeomParams(); // 11525C
+};
+
+/** Android SPhysObjParams: the parameters of a physical object (XML PHYSOBJ) */
 struct PhysObjParams {
-	int _unused = 0;
+	int _id = 0; // +0
+	float _x = 0.0f; // +4
+	float _y = 0.0f; // +8
+	float _velocityX = 0.0f; // +12
+	float _velocityY = 0.0f; // +16
+	float _forceX = 0.0f; // +20
+	float _forceY = 0.0f; // +24
+	float _linearDamping = 0.0f; // +28
+	float _angularDamping = 0.1f; // +32
+	int _physFlags = 5; // +36: 2 static, 4 rotatable
+	uint32 _categoryBits; // +40
+	uint32 _maskBits; // +44
+	Material _material; // +48
+
+	PhysObjParams(); // 117A18
 };
 
 class PhysListener;
@@ -157,14 +219,17 @@ public:
 	uint32 init(void *arg2); // 115BD4
 };
 
-/** Android CPhysMaterials: the material table (XML PHYSICS > MATERIALS) */
+/** Android CPhysMaterials (CSingleton): the material table (built in ones and XML MATERIALS) */
 class PhysMaterials {
 public:
-	PhysMaterials();
+	PhysMaterials(); // 116814
 	virtual ~PhysMaterials() {}
-	void setMaterial(void **arg2, void *arg3); // 11678A
-	uint32 setMaterials(void *arg2); // 116B9C
-	void *getMaterial(int arg2, void **arg3); // 116D10
+	void setMaterial(const Common::String &name, const Material &material); // 11678A
+	void setMaterials(const XmlNode &node); // 116B9C
+	Material getMaterial(const Common::String &name); // 116D10
+
+private:
+	Common::HashMap<Common::String, Material> _materials; // +8
 };
 
 /** Android CVisForPhys: the picture of a geometry */
@@ -378,13 +443,17 @@ public:
 	virtual ~PhysController() {}
 };
 
-/** Android CPhysRegistrator */
+/** Android CPhysRegistrator (CSingleton): category bits by name (1, 0xFFFF, 2, 4 ..) */
 class PhysRegistrator {
 public:
-	PhysRegistrator();
+	PhysRegistrator(); // 1178B0
 	virtual ~PhysRegistrator() {}
-	int getCategory(void **arg2); // 1170FC
-	int registerCategory(int *arg2); // 117804
+	uint32 getCategory(const Common::String &name) const; // 1170FC
+	uint32 registerCategory(const Common::String &name); // 117804
+
+private:
+	Common::HashMap<Common::String, uint32> _categories; // +8
+	uint32 _nextBit; // +32
 };
 
 /** Android QueryGeomsInRegion: b2QueryCallback */
