@@ -428,6 +428,7 @@ private:
 	int getFirstFrame() const { return _firstFrame > 0 ? _firstFrame : 1; }
 	int getLastFrame() const { return _lastFrame > 0 ? _lastFrame : (int)_sources.size(); }
 	int getNumSteps() const;
+	void readSources(int index);
 	void setFrame(int frame);
 	void applyFrame();
 	void beginLoop();

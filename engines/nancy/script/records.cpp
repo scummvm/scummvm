@@ -2259,23 +2259,8 @@ void AnimOverlayRecord::readTable(int tableIndex) {
 		luaL_error(L, "AnimOverlays must have a sources field");
 	}
 
-	luaL_checktype(L, -1, LUA_TTABLE);
-	for (int i = 1; ; ++i) {
-		lua_rawgeti(L, -1, i);
-		if (lua_isnil(L, -1)) {
-			lua_pop(L, 1);
-			break;
-		}
-
-		_sources.push_back(checkRect(L, -1));
-		lua_pop(L, 1);
-	}
-
+	readSources(-1);
 	lua_pop(L, 1);
-
-	if (_sources.empty()) {
-		luaL_error(L, "Field sources must be a table with Rects in it");
-	}
 
 	Common::String imageName;
 	if (!readField(L, tableIndex, "ovl", imageName)) {
@@ -2295,6 +2280,29 @@ void AnimOverlayRecord::readTable(int tableIndex) {
 	setFrame(getFirstFrame());
 	onZChanged();
 	_graphic.registerGraphics();
+}
+
+void AnimOverlayRecord::readSources(int index) {
+	lua_State *L = getLua();
+
+	luaL_checktype(L, index, LUA_TTABLE);
+	index = absoluteIndex(L, index);
+
+	_sources.clear();
+	for (int i = 1; ; ++i) {
+		lua_rawgeti(L, index, i);
+		if (lua_isnil(L, -1)) {
+			lua_pop(L, 1);
+			break;
+		}
+
+		_sources.push_back(checkRect(L, -1));
+		lua_pop(L, 1);
+	}
+
+	if (_sources.empty()) {
+		luaL_error(L, "Field sources must be a table with Rects in it");
+	}
 }
 
 void AnimOverlayRecord::setFrame(int frame) {
@@ -2478,6 +2486,21 @@ bool AnimOverlayRecord::setField(const Common::String &key) {
 			_modColor = modColor;
 			applyFrame();
 		}
+	} else if (key == "sources") {
+		// Other frames, which go on from where the old ones were: the sheep of
+		// Nancy19 scene 3199 turn by taking the frames of their new direction
+		readSources(3);
+		const int numSources = _sources.size();
+		if (_firstFrame > 0) {
+			_firstFrame = MIN(_firstFrame, numSources);
+		}
+
+		if (_lastFrame > 0) {
+			_lastFrame = CLIP(_lastFrame, getFirstFrame(), numSources);
+		}
+
+		setFrame(CLIP(_frame, getFirstFrame(), getLastFrame()));
+		updateProgress();
 	} else if (key == "pauseOnLastFrame") {
 		_pausesOnLastFrame = lua_toboolean(L, 3) != 0;
 	} else if (key == "visible") {
