@@ -2311,7 +2311,6 @@ void t3dSetFaceVisibility(t3dMESH *mesh, t3dCAMERA *cam) {
 		if (!f.getMaterial() || !(f.flags & T3D_FACE_VISIBLE))
 			continue;
 
-		f.checkVertices();
 		MaterialPtr Material = f.getMaterial();
 		T1 = Material->Texture->ID;
 

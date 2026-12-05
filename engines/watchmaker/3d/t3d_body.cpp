@@ -361,10 +361,9 @@ void LoadLightmaps(WGame &game, t3dBODY *b) {
 //f                 continue;
 				m.VBptr = m.VertexBuffer;
 				gv = m.VBptr;
-
 				if (m.Flags & T3D_MESH_NOLIGHTMAP) {
-					t3dFACE &f = m.FList[0];
 					for (uint32 j = 0; j < m.NumFaces(); j++) {
+						t3dFACE &f = m.FList[j];
 						if (f.n == b->NList[i]) {
 							f.lightmap = nullptr;
 						}
@@ -372,8 +371,8 @@ void LoadLightmaps(WGame &game, t3dBODY *b) {
 					m.VBptr = nullptr;
 					continue;
 				}
-				t3dFACE &f = m.FList[0];
 				for (uint32 j = 0; j < m.NumFaces(); j++) {
+					t3dFACE &f = m.FList[j];
 //					gMaterial *newmat;
 					if (f.n == b->NList[i]) {
 //						f->mat->Texture=f->mat->Lightmap;
@@ -417,8 +416,8 @@ void LoadLightmaps(WGame &game, t3dBODY *b) {
 //f                 continue;
 
 				if (m.Flags & T3D_MESH_NOLIGHTMAP) {
-					t3dFACE &f = m.FList[0];
 					for (uint32 j = 0; j < m.NumFaces(); j++) {
+						t3dFACE &f = m.FList[j];
 						if (f.n == b->NList[i]) {
 							f.lightmap = nullptr;
 						}
@@ -427,9 +426,9 @@ void LoadLightmaps(WGame &game, t3dBODY *b) {
 					continue;
 				}
 
-				t3dFACE &f = m.FList[0];
 				for (uint32 j = 0; j < m.NumFaces(); j++) {
 //					t3dU32 nr,ng,nb;
+					t3dFACE &f = m.FList[j];
 					if (f.n == b->NList[i]) {
 						f.lightmap = nullptr;
 //						if (Map==-1)
