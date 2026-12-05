@@ -275,7 +275,6 @@ public:
 	bool isPointAtWayne(int x, int y);
 	bool isPointAtGarth(int x, int y);
 	void updateMouseMove();
-	void handleMouseClick();
 	void handleMouseLeftClick();
 	void handleMouseRightClick();
 	uint updateGame();
