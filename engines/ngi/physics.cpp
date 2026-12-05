@@ -731,7 +731,7 @@ void PhysListener::PreSolve(b2Contact *contact, const b2Manifold *oldManifold) {
 		_scene->_controller->preSolve(contact, oldManifold);
 }
 
-// The XML objects of the node are made by the loader (CScene::CreateObjects), after this
+// The caller makes the objects of the node (createObjects) after this, as CScene::CreateObjects
 void PhysListener::init(const XmlNode &node) {
 	for (uint i = 0; i < node.childCount(); i++) {
 		if (node[i].name() == "MATERIALS")
@@ -755,6 +755,27 @@ void PhysListener::init(const XmlNode &node) {
 	scale.x = 1.0f;
 	scale.y = 1.0f;
 	setScale(scale);
+}
+
+// IObjectBuilder::CreateBaseObjects: a tag that is not a physical object makes none
+PhysicalObject *PhysListener::createObject(const XmlNode &node) {
+	PhysicalObject *object;
+	if (node.name() == "PHYSOBJ")
+		object = new PhysicalObject(_scene);
+	else if (node.name() == "PHYSGROUND")
+		object = new PhysGround(_scene);
+	else
+		return nullptr;
+	object->init(node);
+	_scene->addPhysicalObject(object);
+	return object;
+}
+
+void PhysListener::createObjects(const XmlNode &node) {
+	for (uint i = 0; i < node.childCount(); i++) {
+		if (!createObject(node[i]) && node[i].name() != "MATERIALS")
+			warning("STUB: XML <%s> inside <PHYSICS>", node[i].name().c_str());
+	}
 }
 
 void PhysListener::initWorld() {

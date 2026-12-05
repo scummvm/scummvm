@@ -25,6 +25,7 @@
 #include "common/debug-channels.h"
 #include "common/file.h"
 #include "common/formats/xmlparser.h"
+#include "common/fs.h"
 #include "common/tokenizer.h"
 
 #include "ngi/ngi.h"
@@ -1137,29 +1138,13 @@ private:
 		return true;
 	}
 
-	// IObjectBuilder::CreateBaseObjects for the physical objects, then CScene::AddGameObject
-	void createPhysicalObject(const XmlNode &node) {
-		PhysicalObject *object;
-		if (node.name() == "PHYSGROUND")
-			object = new PhysGround(&_scene);
-		else
-			object = new PhysicalObject(&_scene);
-		object->init(node);
-		_scene.addPhysicalObject(object);
-	}
-
 	void finishPhysics(const XmlNode &root) {
 		if (root.name() == "PHYSICS") {
 			// CPhysListener::Init: the materials and the settings, then CScene::CreateObjects
 			_scene._physListener->init(root);
-			for (uint i = 0; i < root.childCount(); i++) {
-				if (root[i].name() == "PHYSOBJ" || root[i].name() == "PHYSGROUND")
-					createPhysicalObject(root[i]);
-				else if (root[i].name() != "MATERIALS")
-					warning("STUB: XML <%s> inside <PHYSICS>", root[i].name().c_str());
-			}
+			_scene._physListener->createObjects(root);
 		} else {
-			createPhysicalObject(root);
+			_scene._physListener->createObject(root);
 		}
 	}
 
@@ -1841,6 +1826,12 @@ const char *NGIEngine::getResourceLocale() const {
 	default:
 		return "en";
 	}
+}
+
+bool loadSceneXmlFile(const GameProject &project, Scene &scene, const Common::String &path) {
+	Common::FSNode file(Common::Path(path, '/'));
+	XMLSceneParser parser(project, scene, g_ngi->getResourceLocale());
+	return parser.loadStream(file.createReadStream(), path) && parser.parse();
 }
 
 void SceneTag::loadSceneXML(const GameProject &project) {

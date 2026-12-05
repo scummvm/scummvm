@@ -73,6 +73,9 @@ void testmode_update(uint32 elapsed);
 /** the state for the Info window */
 void testmode_getInfo(TestInfo &info);
 
+/** --start-movie=physics=prog|xml:PATH: the Android physics test (physicstest.cpp) */
+void runPhysicsTest(const Common::String &what);
+
 } // End of namespace NGI
 
 #endif

@@ -34,8 +34,7 @@
 
 namespace NGI {
 
-// Android physics (Box2D): the glue around the imported Box2D 2.2.1 (docs/android-physics.md).
-// Classes not ported yet are stubs from scripts/ngi_gen_stubs.py (each warns "STUB/untested").
+// Android physics (Box2D): the glue around the imported Box2D 2.2.1 (docs/android-physics.md)
 
 class XmlNode;
 
@@ -274,6 +273,9 @@ public:
 	void PostSolve(b2Contact *contact, const b2ContactImpulse *impulse) override; // 1189C4
 
 	void init(const XmlNode &node); // 119118
+	/** CScene::CreateObjects for the PHYSOBJ and PHYSGROUND children of the node */
+	void createObjects(const XmlNode &node);
+	PhysicalObject *createObject(const XmlNode &node);
 	void initWorld(); // 118BA4
 	b2World *getWorld() const; // 118C28
 	void onShow(); // 118C2C

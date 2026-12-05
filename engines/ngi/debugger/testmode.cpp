@@ -163,6 +163,8 @@ void runSetup() {
 			const int at = value.findFirstOf('@');
 			ladder.delay = at == (int)Common::String::npos ? 0 : atoi(value.substr(at + 1).c_str());
 			ladderSteps().push_back(ladder);
+		} else if (key == "physics") {
+			runPhysicsTest(value);
 		} else if (key == "plankjump") {
 			g_plankJump = atoi(value.c_str());
 		} else if (key == "shootx") {
