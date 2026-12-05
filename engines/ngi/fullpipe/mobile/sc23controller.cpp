@@ -457,7 +457,7 @@ void Sc23Controller::onShow() {
 	} else {
 		behavior->disableAllMusic();
 		if (isSoundPlayed(SND_MUS_SC04_LOOP))
-			warning("STUB/untested: CSc23Controller::OnShow: CSound::Attenuate with the music volume and pan 50");
+			attenuateSound(SND_MUS_SC04_LOOP, (float)g_ngi->getMusicSetting(), 50.0f);
 		else
 			g_ngi->playSound(SND_MUS_SC04_LOOP, 0);
 	}

@@ -468,8 +468,16 @@ Common::Error NGIEngine::run() {
 			return result;
 		_gameProject = _gameLoader->_gameProject.get();
 		// the achievements of ScummVM stand in for Google Play (CAchievement::AddActivatingCounter)
-		if (_gameVersion >= 201509)
+		if (_gameVersion >= 201509) {
 			AchMan.setActiveDomain(getMetaEngine()->getAchievementsInfo(ConfMan.getActiveDomainName()));
+			// CBaseSettings::CBaseSettings (ED41C): sound 60 and music 30 until they are set
+			const Common::String domain = ConfMan.getActiveDomainName();
+			if (!ConfMan.hasKey("sfx_volume", domain))
+				setSoundSetting(60);
+			if (!ConfMan.hasKey("music_volume", domain))
+				setMusicSetting(30);
+			syncSoundSettings();
+		}
 	}
 
 	// The Android revision shows a wide screen: the 800x600 area stays in the middle, the margins

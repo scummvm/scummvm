@@ -51,7 +51,8 @@ public:
 	Audio::SoundHandle *getHandle() const { return _handle; }
 	bool isPlaying() const;
 
-	void play(int loop, int creator = 0);
+	// CSound::Play (125338): the volume and pan are 0..100 for 201509, below 0 means the settings
+	void play(int loop, int creator = 0, float volume = -1, float pan = -1);
 	void unload();
 	int getVolume();
 	void stop();
@@ -59,6 +60,11 @@ public:
 
 	void setPanAndVolumeByStaticAni();
 	void attenuate(int vol, int pan);
+	// 201509: CSound::Attenuate (124D40) with volume and pan 0..100, the one without them (1250DC)
+	// takes the volume of the settings, CSound::AttenuateByFlag (125108)
+	void attenuate(float volume, float pan);
+	void attenuate();
+	void attenuateByFlag(int flags);
 
 	/** CSound::isLooped (+64): the sound was started with a loop */
 	bool isLooped() const { return _looped; }
@@ -66,6 +72,9 @@ public:
 	int getSceneId() const { return _sceneId; }
 
 private:
+	// the gain curve of the original and the pan as the mixer takes them
+	static void mixerValues(float volume, float pan, byte &channelVolume, int8 &balance);
+
 	bool _looped = false;
 	int _sceneId = 0;
 };

@@ -45,6 +45,10 @@ public:
 	void stopAll();
 	/** CSoundManager::StopAllSoundsByFlag: the sounds whose flags equal `flags` */
 	void stopAllSoundsByFlag(int flags);
+	/** CSoundManager::Attenuate (12513C): the sounds that play get the volume of the settings again */
+	void attenuate();
+	/** CSoundManager::AttenuateByFlag (125116) */
+	void attenuateByFlag(int flags);
 
 private:
 	Common::Array<Sound *> _sounds;

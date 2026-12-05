@@ -35,6 +35,7 @@
 #include "ngi/fullpipe/mobile/controllerhelpers.h"
 #include "ngi/fullpipe/mobile/exitmanager.h"
 #include "ngi/fullpipe/mobile/mainmenucontroller.h"
+#include "ngi/fullpipe/mobile/settings.h"
 #include "ngi/fullpipe/mobile/map.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
 #include "ngi/fullpipe/mobile/tutorialmanager.h"
@@ -166,12 +167,14 @@ void MainMenuController::restartGame() {
 	// CFlurryEventManager::CleanXml: the analytics are not ported
 	g_ngi->arcadeInterface().cleanProgress();
 
-	warnOnce("CGame::AddScenesInLoadList, CSettings::Save, CGame::ClearLoadList: the load list of the scenes and the settings are not ported");
+	warnOnce("CGame::AddScenesInLoadList and ClearLoadList: the load list of the scenes is not ported");
 	setScene(SC_INTRO1, 0);
+	// the two CSettings::Save calls of the original (all scenes, none) are one autosave here
+	g_ngi->saveSettings();
 	warnOnce("CObjHelperManager::SetObjHelperCount(0): not hooked here (ported separately)");
 	if (g_ngi->_inventory && g_ngi->_inventory->_guiManager)
 		g_ngi->_inventory->_guiManager->deselectAll();
-	warnOnce("CSettings::SetIsCompleted(0): the settings are not ported");
+	g_ngi->settings().setIsCompleted(false);
 }
 
 // CMainMenu::EnableDebugMenu (19BCC4)

@@ -23,11 +23,16 @@
 #define NGI_FULLPIPE_EXITMANAGER_H
 
 #include "common/array.h"
+#include "common/hashmap.h"
 #include "common/ptr.h"
 #include "common/rect.h"
 #include "common/str.h"
 
 #include "ngi/xmlnode.h"
+
+namespace Common {
+class Serializer;
+}
 
 namespace NGI {
 
@@ -67,6 +72,9 @@ public:
 	void initPicPressed();
 	void stopRotate();
 	void setOffset(float x, float y);
+	bool getIntersect() const { return _intersect; }
+	float getOffsetX() const { return _offsetX; }
+	float getOffsetY() const { return _offsetY; }
 	void setFixedZ(bool fixedZ) { _fixedZ = fixedZ; }
 	/** CVisibleObject::Hit of the picture of the exit */
 	bool hitPicture(float x, float y) const;
@@ -130,8 +138,21 @@ public:
 	/** CExitManager::SetXmlData and CleanXml: the saved state */
 	void setXmlData(const XmlNode &node);
 	void cleanXml();
+	/** CExitManager::GetXmlData and SetXmlData for the savegames (_saved: scenes not loaded yet) */
+	void syncGame(Common::Serializer &s);
 
 private:
+	struct SavedExit {
+		int state = 0;
+		float angle = 0;
+		bool intersect = false;
+		float offsetX = 0;
+		float offsetY = 0;
+	};
+
+	void applySaved(uint pictureId, const SavedExit &saved);
+
+	Common::HashMap<int, SavedExit> _saved;
 	Common::Array<Exit *> _exits; // +8
 	Common::Array<Exit *> _sceneExits; // +20
 	bool _pressed = false; // +32

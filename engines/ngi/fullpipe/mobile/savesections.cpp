@@ -23,6 +23,7 @@
 
 #include "ngi/ngi.h"
 #include "ngi/gameloader.h"
+#include "ngi/inventory.h"
 #include "ngi/saveext.h"
 #include "ngi/scene.h"
 #include "ngi/fullpipe/mobile/achievements.h"
@@ -32,8 +33,10 @@
 #include "ngi/fullpipe/mobile/controllerhelpers.h"
 #include "ngi/fullpipe/mobile/exitmanager.h"
 #include "ngi/fullpipe/mobile/help.h"
+#include "ngi/fullpipe/mobile/inventorycontroller.h"
 #include "ngi/fullpipe/mobile/hintmanager.h"
 #include "ngi/fullpipe/mobile/map.h"
+#include "ngi/fullpipe/mobile/objhelper.h"
 #include "ngi/fullpipe/mobile/settings.h"
 #include "ngi/fullpipe/mobile/statemanager.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
@@ -45,6 +48,12 @@ namespace NGI {
 enum {
 	kSectionGame = MKTAG('G', 'A', 'M', 'E'),
 	kSectionSettings = MKTAG('S', 'E', 'T', 'T'),
+	kSectionInventory = MKTAG('I', 'N', 'V', 'T'),
+	kSectionInventoryController = MKTAG('I', 'C', 'T', 'L'),
+	kSectionMap = MKTAG('M', 'A', 'P', '_'),
+	kSectionExit = MKTAG('E', 'X', 'I', 'T'),
+	kSectionTutorial = MKTAG('T', 'U', 'T', 'O'),
+	kSectionObjHelper = MKTAG('O', 'B', 'J', 'H'),
 	kSectionChapter = MKTAG('C', 'H', 'A', 'P'),
 	kSectionTask = MKTAG('T', 'A', 'S', 'K'),
 	kSectionCatalog = MKTAG('C', 'A', 'T', 'A'),
@@ -55,11 +64,30 @@ enum {
 
 // The managers whose state is a section: one function syncs a section for saving and loading
 static const uint32 kManagerSections[] = {
-	kSectionChapter, kSectionTask, kSectionCatalog, kSectionHelp, kSectionHint, kSectionArcade
+	kSectionInventory, kSectionInventoryController, kSectionMap, kSectionExit, kSectionChapter, kSectionTask,
+	kSectionTutorial, kSectionCatalog, kSectionHelp, kSectionObjHelper, kSectionHint, kSectionArcade
 };
 
 void NGIEngine::syncSaveSection(uint32 tag, Common::Serializer &serializer) {
 	switch (tag) {
+	case kSectionInventory:
+		_inventory->syncGame(serializer);
+		break;
+	case kSectionInventoryController:
+		static_cast<InventoryController *>(_inventory->_controller.get())->syncGame(serializer);
+		break;
+	case kSectionMap:
+		_map->syncGame(serializer);
+		break;
+	case kSectionExit:
+		_exitManager->syncGame(serializer);
+		break;
+	case kSectionTutorial:
+		_tutorialManager->syncGame(serializer);
+		break;
+	case kSectionObjHelper:
+		_objHelperManager->syncGame(serializer);
+		break;
 	case kSectionChapter:
 		_chapterManager->syncGame(serializer);
 		break;
@@ -115,7 +143,11 @@ void NGIEngine::writeSaveSections(SaveExtension &extension) {
 // CSettings::Load (19F210), CBaseSettings::Load (ED27A), CGame::SetXmlData (FC400); a save without
 // the extension block gives the defaults of every manager
 bool NGIEngine::readSaveSections(const SaveExtension *extension, GameVar *objectStates) {
-	warnOnce("CGame::CleanXml(0) (load list, CInventory, CInteractionController, scenes) is not ported");
+	warnOnce("CGame::CleanXml(0) (load list, CInteractionController, scenes) is not ported");
+	if (_inventory)
+		_inventory->cleanXml();
+	if (_inventory && _inventory->_controller)
+		static_cast<InventoryController *>(_inventory->_controller.get())->cleanXml();
 	warnOnce("CStateManager::CleanXml is not ported (SetStartStates)");
 	warnOnce("CTremble::CleanXml and CFlurryEventManager::CleanXml are not ported");
 	if (_map)

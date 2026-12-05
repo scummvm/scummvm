@@ -106,6 +106,13 @@ bool isSoundPlayed(int soundId) {
 	return sound && sound->isPlaying();
 }
 
+// CSoundManager::GetSound and CSound::Attenuate (124D40)
+void attenuateSound(int soundId, float volume, float pan) {
+	Sound *sound = g_ngi->findSound(soundId);
+	if (sound)
+		sound->attenuate(volume, pan);
+}
+
 MessageQueue *copyQueue(Scene *scene, int queueId) {
 	MessageQueue *queue = scene->findMessageQueue(queueId);
 	if (!queue)

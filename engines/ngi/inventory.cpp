@@ -19,6 +19,7 @@
  *
  */
 
+#include "common/serializer.h"
 #include "common/tokenizer.h"
 
 #include "ngi/ngi.h"
@@ -1119,10 +1120,80 @@ void Inventory::setXmlData(const XmlNode &node) {
 // CInventory::CleanXml (10BC40): CScene::CleanXml (reread the document) is not ported
 void Inventory::cleanXml() {
 	warning("STUB/untested: CScene::CleanXml of the inventory (the pictures and the GUI are not read again)");
+	// the items of the document that is read again have no counter; stands in for it
 	for (uint i = 0; i < _items.size(); i++) {
-		// CGObject::CleanXml of an item: nothing in the original
+		_items[i]->_counter = 0;
+		_items[i]->_presentDelay = 0;
+		_items[i]->_state = 0;
 	}
 	_visibleItems.clear();
+	_assemblies.clear();
+	_assemblyShown = false;
+	_assemblyFlashTime = -1;
+}
+
+// CInventory::GetXmlData (108304), SetXmlData, CInventoryItem::GetXmlData: id, counter, delay
+void Inventory::syncGame(Common::Serializer &s) {
+	for (int pass = 0; pass < 2; pass++) {
+		const bool assemblies = pass == 1;
+		uint32 count = 0;
+		if (s.isSaving()) {
+			if (assemblies) {
+				count = _assemblies.size();
+			} else {
+				for (uint i = 0; i < _items.size(); i++) {
+					if (_items[i]->_counter != 0)
+						count++;
+				}
+			}
+		}
+		s.syncAsUint32LE(count);
+
+		uint next = 0;
+		for (uint32 i = 0; i < count; i++) {
+			InventoryItem *item = nullptr;
+			if (s.isSaving()) {
+				if (assemblies) {
+					item = _assemblies[i];
+				} else {
+					while (_items[next]->_counter == 0)
+						next++;
+					item = _items[next++];
+				}
+			}
+			Common::String id = item ? item->_id : "";
+			int32 counter = item ? item->_counter : 0;
+			int32 presentDelay = item ? item->_presentDelay : 0;
+			s.syncString(id);
+			s.syncAsSint32LE(counter);
+			s.syncAsSint32LE(presentDelay);
+			if (s.isSaving())
+				continue;
+
+			item = getItemByName(id);
+			if (!item)
+				continue;
+			item->_counter = counter;
+			item->_presentDelay = presentDelay;
+			item->_state = 0;
+			if (!assemblies) {
+				if (item->_counter > 0)
+					addVisibleItem(item);
+			} else {
+				_assemblyShown = true;
+				_assemblies.push_back(item);
+				_assemblyFlashTime = 0;
+				_assemblyFlashOn = true;
+			}
+		}
+	}
+
+	if (s.isLoading()) {
+		for (uint i = 0; i < _visibleItems.size(); i++) {
+			if (_visibleItems[i]->_autoCombine)
+				_visibleItems[i]->checkCombines(true, true);
+		}
+	}
 }
 
 // CGObject::SaveXml(bool) (FE8D8): saves the XML state to GetSavePath (inventory.sav)

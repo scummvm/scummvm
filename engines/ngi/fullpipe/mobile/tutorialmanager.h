@@ -27,6 +27,10 @@
 
 #include "ngi/xmlnode.h"
 
+namespace Common {
+class Serializer;
+}
+
 namespace NGI {
 
 /** CArrowData (36 bytes): the arrow of a tutorial, points at a place or an object */
@@ -100,6 +104,8 @@ public:
 	/** CTutorialManager::SetXmlData and CleanXml: the saved state */
 	void setXmlData(const XmlNode &node);
 	void cleanXml();
+	/** CTutorialManager::GetXmlData and SetXmlData for the savegames: isActive, the tutorial states */
+	void syncGame(Common::Serializer &s);
 
 private:
 	Common::Array<Tutorial *> _tutorials; // +8

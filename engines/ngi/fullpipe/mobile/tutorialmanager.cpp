@@ -19,6 +19,8 @@
  *
  */
 
+#include "common/serializer.h"
+
 #include "ngi/ngi.h"
 #include "ngi/font.h"
 #include "ngi/objects.h"
@@ -247,6 +249,20 @@ void TutorialManager::setXmlData(const XmlNode &node) {
 	for (uint i = 0; i < node.childCount(); i++) {
 		if (_tutorials.size() > i && node[i].name() == "TUTORIAL")
 			_tutorials[i]->setXmlData(node[i]);
+	}
+}
+
+// CTutorialManager::GetXmlData, CTutorial::GetXmlData; a loaded state 3 is 2
+void TutorialManager::syncGame(Common::Serializer &s) {
+	s.syncAsByte(_active);
+
+	uint32 count = _tutorials.size();
+	s.syncAsUint32LE(count);
+	for (uint32 i = 0; i < count; i++) {
+		int32 state = i < _tutorials.size() ? _tutorials[i]->_state : 0;
+		s.syncAsSint32LE(state);
+		if (s.isLoading() && i < _tutorials.size())
+			_tutorials[i]->_state = state == 3 ? 2 : state;
 	}
 }
 

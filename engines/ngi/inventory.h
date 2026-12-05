@@ -29,6 +29,10 @@
 #include "ngi/utils.h"
 #include "ngi/xmlnode.h"
 
+namespace Common {
+class Serializer;
+}
+
 namespace NGI {
 
 class Scene;
@@ -225,6 +229,8 @@ public:
 	void init();
 	/** CInventory::SetXmlData: the saved state of the items ("counter", "presentDelay") */
 	void setXmlData(const XmlNode &node);
+	/** CInventory::GetXmlData (108304) and SetXmlData for the savegames: the items, the assemblies */
+	void syncGame(Common::Serializer &s);
 	/** CInventory::CleanXml */
 	void cleanXml();
 	/** CInventory::SaveXml (CGObject::SaveXml: the object saves itself to GetSavePath) */

@@ -19,6 +19,8 @@
  *
  */
 
+#include "common/serializer.h"
+
 #include "ngi/ngi.h"
 #include "ngi/scene.h"
 #include "ngi/fullpipe/constants.h"
@@ -73,6 +75,31 @@ void Map::setXmlData(const XmlNode &node) {
 				static_cast<MapWindowController *>(scene->_controller.get())->setTutorial(node[i].attrStr("state", ""));
 		}
 	}
+}
+
+// CMap::GetXmlData (156040), SetXmlData (157B60): the items and the tutorial of the scene SC_MAP
+void Map::syncGame(Common::Serializer &s) {
+	MapWindowController *controller = nullptr;
+	Scene *scene = g_ngi->findScene(SC_MAP);
+	if (scene && scene->_controller)
+		controller = static_cast<MapWindowController *>(scene->_controller.get());
+
+	s.syncAsSint32LE(_firstEnterToSc13);
+
+	uint32 count = _items.size();
+	s.syncAsUint32LE(count);
+	if (s.isLoading())
+		_items.resize(count);
+	for (uint32 i = 0; i < count; i++) {
+		s.syncAsSint32LE(_items[i].id);
+		s.syncAsSint32LE(_items[i].state);
+		s.syncAsByte(_items[i].dontEnter);
+	}
+
+	Common::String tutorial = controller ? controller->tutorial() : "TUTORIAL_USE_MAP";
+	s.syncString(tutorial);
+	if (s.isLoading() && controller)
+		controller->setTutorial(tutorial);
 }
 
 // CMap::Reset (157CB4)

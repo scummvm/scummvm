@@ -28,6 +28,10 @@
 
 #include "ngi/xmlnode.h"
 
+namespace Common {
+class Serializer;
+}
+
 namespace NGI {
 
 class AniObject;
@@ -96,6 +100,8 @@ public:
 	void getXmlData();
 	/** CObjHelperManager::SetXmlData (160E20, slot 8): "objHelperCount" */
 	void setXmlData(const XmlNode &node);
+	/** GetXmlData and SetXmlData for the savegames */
+	void syncGame(Common::Serializer &s);
 
 	/** CObjHelperManager::SetObjHelperCount */
 	void setObjHelperCount(uint16 count) { _count = count; }

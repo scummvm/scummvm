@@ -21,6 +21,8 @@
 
 #include "common/debug.h"
 
+#include "common/serializer.h"
+
 #include "ngi/ngi.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/mobile/arcadeinterface.h"
@@ -45,6 +47,12 @@ InventoryController::InventoryController(int sceneId) : ISceneController(sceneId
 void InventoryController::setXmlData(const XmlNode &node) {
 	_stateHintMap = node.attrInt("stateHintMap", 0);
 	_stateHintNotebook = node.attrInt("stateHintNotebook", 0);
+}
+
+// CInventoryController::GetXmlData: stateHintMap, stateHintNotebook
+void InventoryController::syncGame(Common::Serializer &s) {
+	s.syncAsSint32LE(_stateHintMap);
+	s.syncAsSint32LE(_stateHintNotebook);
 }
 
 void InventoryController::cleanXml() {

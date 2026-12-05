@@ -289,12 +289,10 @@ void Sc22Controller::onShow() {
 		_musicPlaying = false;
 	} else if (isState(sO_CoinSlot_22, sO_IsFull)) {
 		_scene->_behaviorController->disableAllMusic();
-		if (isSoundPlayed(SND_MUS_SC04_LOOP)) {
-			warnOnce("CSound::Attenuate with the music volume and pan 50 is not ported");
-		} else {
-			warnOnce("CSoundManager::Play with the music volume and pan 50 is not ported (plays at full volume)");
-			g_ngi->playSound(SND_MUS_SC04_START, 0);
-		}
+		if (isSoundPlayed(SND_MUS_SC04_LOOP))
+			attenuateSound(SND_MUS_SC04_LOOP, (float)g_ngi->getMusicSetting() * 0.5f, 50.0f);
+		else
+			g_ngi->playSound(SND_MUS_SC04_START, 0, 0, (float)g_ngi->getMusicSetting() * 0.5f, 50.0f);
 		_musicPlaying = true;
 	} else {
 		_scene->_behaviorController->enableAllMusic();
@@ -411,8 +409,7 @@ void Sc22Controller::onMessage(const Common::String &message, const Common::Stri
 		g_ngi->findScene(SC_21)->message(message, param, queue);
 	} else if (message == "MSG_SC22_PLAY_MUSIC") {
 		_scene->_behaviorController->disableAllMusic();
-		warnOnce("CSoundManager::Play with the music volume and pan 50 is not ported (plays at full volume)");
-		g_ngi->playSound(SND_MUS_SC04_START, 0);
+		g_ngi->playSound(SND_MUS_SC04_START, 0, 0, (float)g_ngi->getMusicSetting() * 0.5f, 50.0f);
 		_musicPlaying = true;
 	} else if (message == "MSG_SC22_OPEN_LUK") {
 		enableSound(SND_MUS_19, true);
@@ -421,7 +418,11 @@ void Sc22Controller::onMessage(const Common::String &message, const Common::Stri
 		g_ngi->stopAllSoundInstances(SND_MUS_SC04_START);
 		g_ngi->stopAllSoundInstances(SND_MUS_SC04_LOOP);
 	} else if (message == "MSG_MUSIC_VOL_CHANGED") {
-		warnOnce("CSc22Controller::OnMessage MSG_MUSIC_VOL_CHANGED: CSound::Attenuate with the music volume is not ported");
+		const int sounds[] = { SND_MUS_SC04_START, SND_MUS_SC04_LOOP, SND_MUS_SC04_STOP2 };
+		for (uint i = 0; i < ARRAYSIZE(sounds); i++) {
+			if (isSoundPlayed(sounds[i]))
+				attenuateSound(sounds[i], (float)g_ngi->getMusicSetting() * 0.5f, 50.0f);
+		}
 	} else if (message == "MSG_DISABLESAVES") {
 		setSaving(false);
 	} else if (message == "MSG_ENABLESAVES") {

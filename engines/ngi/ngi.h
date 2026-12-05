@@ -283,7 +283,13 @@ public:
 	void stopAllSounds(int flags = -1);
 	void toggleMute();
 	Sound *findSound(int id) const;
-	void playSound(int id, int flag, int creator = 0);
+	void playSound(int id, int flag, int creator = 0, float volume = -1, float pan = -1);
+	// CSettings::GetSound/GetMusic/SetSound/SetMusic: 0..100 (CGame +20, +24 in the original)
+	int getSoundSetting();
+	int getMusicSetting();
+	void setSoundSetting(int volume);
+	void setMusicSetting(int volume);
+	void syncSoundSettings() override;
 	void playTrack(GameVar *sceneVar, const char *name, bool delayed);
 	int getSceneTrack();
 	void updateTrackDelay();

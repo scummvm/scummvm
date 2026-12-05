@@ -48,6 +48,7 @@ Command *setSceneCommand(int sceneId, int entranceId, const char *scene, const c
 bool isState(const char *object, const char *state);
 /** CSoundManager::IsPlayed */
 bool isSoundPlayed(int soundId);
+void attenuateSound(int soundId, float volume, float pan);
 /** FindQueue + CMessageQueue::CMessageQueue(CMessageQueue *): the copy of the queue of the scene */
 MessageQueue *copyQueue(Scene *scene, int queueId);
 

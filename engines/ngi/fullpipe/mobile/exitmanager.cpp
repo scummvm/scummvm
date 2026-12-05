@@ -21,6 +21,8 @@
 
 #include "math/utils.h"
 
+#include "common/serializer.h"
+
 #include "ngi/ngi.h"
 #include "ngi/utils.h"
 #include "ngi/font.h"
@@ -395,10 +397,16 @@ void ExitManager::init(const char *path, Scene *scene) {
 				exit->loadParam(root[i], *owner);
 		} else if (owner) {
 			exit = new Exit();
-			if (exit->init(root[i], *owner))
+			if (exit->init(root[i], *owner)) {
 				_exits.push_back(exit);
-			else
+				// the state of a loaded game (CExitManager::SetXmlData) is applied when the exit exists
+				if (_saved.contains(pictureId)) {
+					applySaved(pictureId, _saved[pictureId]);
+					_saved.erase(pictureId);
+				}
+			} else {
 				delete exit;
+			}
 		}
 	}
 }
@@ -573,8 +581,73 @@ void ExitManager::setXmlData(const XmlNode &node) {
 	}
 }
 
+void ExitManager::applySaved(uint pictureId, const SavedExit &saved) {
+	setExitState(pictureId, saved.state);
+	setExitAngle(pictureId, saved.angle);
+	resetExitIntersect(pictureId, saved.intersect);
+	setExitOffset(pictureId, saved.offsetX, saved.offsetY);
+}
+
+// CExit::GetXmlData (144940), CExitManager::GetXmlData (144A68): the exits in their order
+void ExitManager::syncGame(Common::Serializer &s) {
+	uint32 count = _exits.size();
+	if (s.isSaving()) {
+		// the exits of the scenes that did not load yet keep their saved state
+		count += _saved.size();
+	}
+	s.syncAsUint32LE(count);
+
+	if (s.isSaving()) {
+		for (uint i = 0; i < _exits.size(); i++) {
+			int32 id = _exits[i]->getVisId();
+			int32 state = _exits[i]->getState();
+			float angle = _exits[i]->getAngle();
+			bool intersect = _exits[i]->getIntersect();
+			float offsetX = _exits[i]->getOffsetX();
+			float offsetY = _exits[i]->getOffsetY();
+			s.syncAsSint32LE(id);
+			s.syncAsSint32LE(state);
+			s.syncAsFloatLE(angle);
+			s.syncAsByte(intersect);
+			s.syncAsFloatLE(offsetX);
+			s.syncAsFloatLE(offsetY);
+		}
+		for (Common::HashMap<int, SavedExit>::iterator it = _saved.begin(); it != _saved.end(); ++it) {
+			int32 id = it->_key;
+			int32 state = it->_value.state;
+			float angle = it->_value.angle;
+			bool intersect = it->_value.intersect;
+			float offsetX = it->_value.offsetX;
+			float offsetY = it->_value.offsetY;
+			s.syncAsSint32LE(id);
+			s.syncAsSint32LE(state);
+			s.syncAsFloatLE(angle);
+			s.syncAsByte(intersect);
+			s.syncAsFloatLE(offsetX);
+			s.syncAsFloatLE(offsetY);
+		}
+		return;
+	}
+
+	for (uint32 i = 0; i < count; i++) {
+		int32 id = 0;
+		SavedExit saved;
+		s.syncAsSint32LE(id);
+		s.syncAsSint32LE(saved.state);
+		s.syncAsFloatLE(saved.angle);
+		s.syncAsByte(saved.intersect);
+		s.syncAsFloatLE(saved.offsetX);
+		s.syncAsFloatLE(saved.offsetY);
+		if (find(id))
+			applySaved(id, saved);
+		else
+			_saved[id] = saved;
+	}
+}
+
 // CExitManager::CleanXml (144F64): the exits are read again
 void ExitManager::cleanXml() {
+	_saved.clear();
 	_sceneExits.clear();
 	init("data/exits.xml", nullptr);
 }

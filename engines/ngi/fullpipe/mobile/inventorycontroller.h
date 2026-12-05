@@ -26,6 +26,10 @@
 
 #include "ngi/scenecontroller.h"
 
+namespace Common {
+class Serializer;
+}
+
 namespace NGI {
 
 class GuiElement;
@@ -48,6 +52,8 @@ public:
 	/** CInventoryController::SetXmlData and CleanXml: the saved state of the hints */
 	void setXmlData(const XmlNode &node);
 	void cleanXml();
+	/** CInventoryController::GetXmlData and SetXmlData for the savegames: the two hint states */
+	void syncGame(Common::Serializer &s);
 
 	/** CInventoryController::ScrollIn / ScrollOut: the bar comes back / leaves the screen */
 	void scrollIn() { _scrollState = 2; }

@@ -22,6 +22,8 @@
 #include "common/debug.h"
 #include "common/ptr.h"
 
+#include "common/serializer.h"
+
 #include "ngi/ngi.h"
 #include "ngi/gameloader.h"
 #include "ngi/gfx.h"
@@ -294,6 +296,17 @@ void ObjHelperManager::setXmlData(const XmlNode &node) {
 	hidePipeZone();
 	showPipeAction();
 	showPipeZone();
+}
+
+// CObjHelperManager::GetXmlData (1609F0), SetXmlData (160E20)
+void ObjHelperManager::syncGame(Common::Serializer &s) {
+	s.syncAsUint16LE(_count);
+	if (s.isLoading()) {
+		hidePipeAction();
+		hidePipeZone();
+		showPipeAction();
+		showPipeZone();
+	}
 }
 
 // CObjHelperManager::IsHitObjHelper (160C0A): circle of the glow width sitting on its bottom edge

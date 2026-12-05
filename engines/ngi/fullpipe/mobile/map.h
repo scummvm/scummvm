@@ -27,6 +27,10 @@
 
 #include "ngi/xmlnode.h"
 
+namespace Common {
+class Serializer;
+}
+
 namespace NGI {
 
 /** CMap: the state of the map pictures (visited scenes, pipes, forbidden scenes) */
@@ -49,6 +53,8 @@ public:
 	void getXmlData();
 	/** CMap::SetXmlData (157B60) */
 	void setXmlData(const XmlNode &node);
+	/** CMap::GetXmlData (156040) and SetXmlData for the savegames: items and the map tutorial */
+	void syncGame(Common::Serializer &s);
 	/** CMap::Reset (157CB4): the map of a new game, the first scene and its pipe are shown */
 	void reset();
 	/** CMap::Update (157CD8): the shown scene and its entrance */
