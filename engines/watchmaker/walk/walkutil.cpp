@@ -157,6 +157,7 @@ PointResult IntersLineLine(float xa, float ya, float xb, float yb, float xc, flo
 
 		result.result.x = xa + r * (xb - xa);
 		result.result.z = ya + r * (yb - ya);
+		result.isValid = true;
 	}
 
 	return result;
