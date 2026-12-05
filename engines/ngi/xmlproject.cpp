@@ -1862,6 +1862,7 @@ void SceneTag::loadSceneXML(const GameProject &project) {
 
 	debugC(1, kDebugXML, "Loaded Full Pipe scene %s with %u pictures and %u animations",
 		_tag.c_str(), scene->_pictureObjects.size(), scene->_aniObjects.size());
+	scene->addRoamingPictures(); // CScene::Init: CScene::AddRoamingObjects
 	scene->updateLoadingTotal();
 	scene->repopulateRenderables(); // CScene::Init
 	delete _scene;

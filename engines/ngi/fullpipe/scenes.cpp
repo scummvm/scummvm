@@ -600,7 +600,7 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 			if (!source)
 				return false;
 			if (ref.type & 2) {
-				PictureObject *picture = scene->addRoamingPicture(ref);
+				PictureObject *picture = scene->findPictureObjectById(ref.objectId, ref.copyId);
 				if (!picture)
 					return false;
 				picture->setPos(ref.ox == -1 ? picture->_x : ref.ox, ref.oy == -1 ? picture->_y : ref.oy);
