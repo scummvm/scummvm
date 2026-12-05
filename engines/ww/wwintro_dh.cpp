@@ -127,18 +127,19 @@ bool DHIntro::introPt2() {
 	_vm->_screen->clear(0);
 	_vm->drawImageToScreen(koa05Gxl, "surg.pcx", 0, 15);
 	_vm->paletteFadeIn(0, 256, 2);
+	_vm->waitSeconds(1);
 	_vm->changeMusic("o_r_.xmi");
 
 
 	for (int loopCtr = 1; loopCtr < 30; ++loopCtr) {
-		if (_vm->getRandom(20) <= neyeProba) {
+		if (_vm->getRandom(20) < neyeProba) {
 			Common::String filename = Common::String::format("neye%d.pcx", neyeId);
 			_vm->drawImageToScreen(koa05Gxl, filename.c_str(), 74, 75);
 			neyeProba = neyeId ? 8 : 3;
 			neyeId ^= 1;
 		}
 
-		if (_vm->getRandom(20) <= deyeProba) {
+		if (_vm->getRandom(20) < deyeProba) {
 			Common::String filename = Common::String::format("deye%d.pcx", deyeId);
 			_vm->drawImageToScreen(koa05Gxl, filename.c_str(), 205, 65);
 			deyeProba = deyeId ? 8 : 3;
@@ -217,8 +218,8 @@ bool DHIntro::introPt4() {
 	_vm->_screen->clear(0);
 	_vm->drawImageToScreen(koa02Gxl, "brain.pcx", 21, 12);
 	_vm->paletteFadeIn(0, 256, 64);
-	_vm->playSound("surgt2.snd", true, 10000);
-	_vm->playSound("scream.snd", true, 10000);
+	_vm->playSound("surgt2.snd", false, 10000);
+	_vm->playSound("scream.snd", false, 10000);
 	_vm->waitSeconds(1);
 	if (_vm->_escPressed) {
 		delete koa02Gxl;
