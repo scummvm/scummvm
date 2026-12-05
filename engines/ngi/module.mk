@@ -97,6 +97,7 @@ MODULE_OBJS = \
 	fullpipe/mobile/chaptermanager.o \
 	fullpipe/mobile/confirmationdlg.o \
 	fullpipe/mobile/controllerhelpers.o \
+	fullpipe/mobile/creditscontroller.o \
 	fullpipe/mobile/exitmanager.o \
 	fullpipe/mobile/fpcontroller.o \
 	fullpipe/mobile/fpguicontroller.o \
