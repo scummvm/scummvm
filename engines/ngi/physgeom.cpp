@@ -172,9 +172,7 @@ void VisForPhys::recalcVisible() {
 
 	Vector2 fullSize;
 	if (_visObj->_objtype == kObjTypeStaticANIObject) {
-		const Common::Point size = static_cast<AniObject *>(_visObj)->getFullSize();
-		fullSize.x = size.x;
-		fullSize.y = size.y;
+		fullSize = static_cast<AniObject *>(_visObj)->getFullSize();
 	} else {
 		const Dims size = static_cast<PictureObject *>(_visObj)->getFullSize();
 		fullSize.x = size.x;

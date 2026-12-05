@@ -499,15 +499,15 @@ bool FPController::touchScroll() {
 		if (fabsf(_scene->_x - _targetX) > 0.0f)
 			_dragged = true;
 		if (_targetX >= 0.0f && !(_scene->_dims.x < _targetX + g_ngi->gameWidth())) {
-			_scene->_x = (int)_targetX;
-			_scene->_y = (int)_targetY;
+			_scene->_x = _targetX;
+			_scene->_y = _targetY;
 		} else {
 			const float dx = _targetX - _scene->_x;
 			const float dy = _targetY - _scene->_y;
 			_targetX = _scene->_x + dx / (g_ngi->gameWidth() / 102.0f);
 			_targetY = dy + _scene->_y;
-			_scene->_x = (int)_targetX;
-			_scene->_y = (int)_targetY;
+			_scene->_x = _targetX;
+			_scene->_y = _targetY;
 			_touchOffsetX = screenX;
 			_touchOffsetY = screenY;
 			_touchCameraX = _scene->_x;
@@ -529,20 +529,20 @@ bool FPController::touchScroll() {
 		float step = (fabsf(_scene->_x - limit + g_ngi->gameWidth()) * 5.0f) / 102.0f;
 		if (step < 0.5f)
 			step = 0.5f;
-		_scene->_x = (int)(_scene->_x - step);
+		_scene->_x = _scene->_x - step;
 		_targetX = 0;
 		if (_scene->_x < limit - g_ngi->gameWidth())
-			_scene->_x = (int)(limit - g_ngi->gameWidth());
+			_scene->_x = limit - g_ngi->gameWidth();
 		return true;
 	}
 	if (_scene->_x < lowest) {
 		float step = (fabsf(_scene->_x - lowest) * 5.0f) / 102.0f;
 		if (step < 0.5f)
 			step = 0.5f;
-		_scene->_x = (int)(_scene->_x + step);
+		_scene->_x = _scene->_x + step;
 		_targetX = 0;
 		if (_scene->_x > lowest)
-			_scene->_x = (int)lowest;
+			_scene->_x = lowest;
 		return true;
 	}
 	return false;
@@ -598,8 +598,8 @@ void FPController::testScroll() {
 		}
 	}
 
-	_scene->_x += static_cast<int>(dx);
-	_scene->_y += static_cast<int>(dy);
+	_scene->_x += dx;
+	_scene->_y += dy;
 	if (dx != 0.0f || dy != 0.0f)
 		g_ngi->_inputController->recalcCursorPos();
 }

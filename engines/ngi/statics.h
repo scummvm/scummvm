@@ -276,7 +276,7 @@ public:
 	Movement *getMovement(int id);
 	int getMovementIdById(int itemId) const;
 	Movement *getMovementByName(const Common::String &name);
-	Common::Point getFullSize() const;
+	Vector2 getFullSize() const;
 
 	Common::Point getSomeXY() const;
 

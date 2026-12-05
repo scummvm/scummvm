@@ -1125,7 +1125,7 @@ void sceneHandler04_springWobble() {
 		}
 	}
 
-	int oldpos = g_vars->scene04_spring->getFullSize().y - oldDynIndex;
+	int oldpos = static_cast<int>(g_vars->scene04_spring->getFullSize().y) - oldDynIndex;
 
 	if (g_vars->scene04_dynamicPhaseIndex) {
 		if (!g_vars->scene04_spring->_movement)
@@ -1137,7 +1137,7 @@ void sceneHandler04_springWobble() {
 	}
 
 	if (g_vars->scene04_dynamicPhaseIndex != oldDynIndex) {
-		sceneHandler04_bottleUpdateObjects(oldpos - (g_vars->scene04_spring->getFullSize().y - g_vars->scene04_dynamicPhaseIndex));
+		sceneHandler04_bottleUpdateObjects(oldpos - (static_cast<int>(g_vars->scene04_spring->getFullSize().y) - g_vars->scene04_dynamicPhaseIndex));
 	}
 }
 

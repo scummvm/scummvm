@@ -819,7 +819,7 @@ void AniObject::render(Common::Point scroll) {
 	debugC(6, kDebugDrawing, "AniObject::render() (%s) [%d] [%g, %g]", transCyrillic(_title), _id, _x, _y);
 
 	if (_shadowsOn && g_ngi->_currentScene && g_ngi->_currentScene->_shadows
-		&& (getFullSize().x != 1 || getFullSize().y != 1)) {
+		&& (getFullSize().x != 1.0f || getFullSize().y != 1.0f)) {
 
 		Phase *dyn;
 
@@ -957,8 +957,8 @@ void AniObject::preloadMovements(MovTable *mt) {
 	}
 }
 
-// CAniObject::GetFullSize (EEB00): the texture size times the scale
-Dims AniObject::getFullSize() const {
+// CAniObject::GetFullSize (EEB00): the texture size times the scale, as floats
+Vector2 AniObject::getFullSize() const {
 	Texture *pic;
 
 	if (_movement)
@@ -966,12 +966,16 @@ Dims AniObject::getFullSize() const {
 	else
 		pic = _statics;
 
+	Vector2 size;
+	size.x = 0.0f;
+	size.y = 0.0f;
 	if (pic) {
-		const Dims size = pic->getDimensions();
-		return Dims(static_cast<int>(size.x * _scaleX), static_cast<int>(size.y * _scaleY));
+		const Dims dims = pic->getDimensions();
+		size.x = dims.x * _scaleX;
+		size.y = dims.y * _scaleY;
 	}
 
-	return Dims();
+	return size;
 }
 
 Common::Point AniObject::getSomeXY() const {
