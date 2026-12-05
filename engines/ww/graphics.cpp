@@ -359,7 +359,7 @@ ScreenEffect::ScreenEffect(WWEngine *vm, Graphics::Surface *surface, int x, int 
 	const int blockCount = _blockCountW * _blockCountH;
 	const int duration = blockCount / 5; // Approximate time this effect should take in ms
 	_timePerSlice = 50; // Time after which the screen should be updated
-	_blocksPerSlice = blockCount / (duration / _timePerSlice);
+	_blocksPerSlice = blockCount / MAX<int>(duration / _timePerSlice, 1);
 }
 
 void ScreenEffect::drawSpiralEffect() {
