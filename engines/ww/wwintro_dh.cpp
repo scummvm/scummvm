@@ -231,7 +231,7 @@ bool DHIntro::introPt4() {
 			_vm->drawImageToScreen(koa02Gxl, filename.c_str(), 147, 63, true);
 		}
 
-		Common::String filename = Common::String::format("tube%d.pcx", (i + i) % 4);
+		Common::String filename = Common::String::format("tube%d.pcx", (i + 1) % 3);
 		_vm->drawImageToScreen(koa02Gxl, filename.c_str(), 103, 109, true);
 		_vm->waitMillis(150);
 		if (_vm->_escPressed) {
