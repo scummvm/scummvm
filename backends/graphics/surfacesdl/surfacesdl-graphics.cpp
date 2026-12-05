@@ -2545,8 +2545,8 @@ void SurfaceSdlGraphicsManager::undrawMouse() {
 		// When overlay is not shown, the scaling of dirty rect
 		// is done in internUpdateScreen
 		// Hence, we also do it in drawMouse
-		_mouseNextRect.w = _mouseCurState.w * _cursorScaleX;
-		_mouseNextRect.h = _mouseCurState.h * _cursorScaleY;
+		_mouseNextRect.w = _cursorScaleX == 0 ? _mouseCurState.w : fracToInt(_mouseCurState.w * _cursorScaleX);
+		_mouseNextRect.h = _cursorScaleY == 0 ? _mouseCurState.h : fracToInt(_mouseCurState.h * _cursorScaleY);
 	}
 
 	if (!_cursorVisible || !_mouseSurface) {
