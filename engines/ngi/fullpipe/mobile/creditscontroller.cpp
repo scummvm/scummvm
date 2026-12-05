@@ -34,10 +34,6 @@ namespace NGI {
 
 namespace {
 
-int wholePixel(float value) {
-	return (int)floorf(value + 0.5f);
-}
-
 // the ids of the objects are int16 here, those over 32767 wrap around
 PictureObject *findPicture(Scene *scene, int id) {
 	return scene->findPictureObjectById(static_cast<int16>(id), 0);
@@ -45,21 +41,21 @@ PictureObject *findPicture(Scene *scene, int id) {
 
 } // End of anonymous namespace
 
-// The pictures one under the other, the first at (_x, _y), z -1001 (a part of OnShow and OnUpdate)
+// The pictures one under the other, the first at (_x, _y) (a part of OnShow and OnUpdate)
 void CreditsController::layoutPictures() {
 	for (uint i = 0; i < _pictures.size(); i++) {
 		float x;
 		float y;
 		if (i != 0) {
 			const PictureObject *previous = _pictures[i - 1];
-			x = (float)previous->getPosition().x;
-			y = (float)previous->getPosition().y + (float)previous->getSize().y;
+			x = previous->_x;
+			y = previous->_y + (float)previous->getSize().y;
 		} else {
 			x = _x;
 			y = _y;
 		}
-		_pictures[i]->setPosition(Common::Point(wholePixel(x), wholePixel(y)));
-		_pictures[i]->_z = -1001;
+		// SetPos (11F648) with z -1001 keeps the z of the picture (0), between the paper and the frame
+		_pictures[i]->setPositionF(x, y);
 	}
 }
 
