@@ -387,15 +387,6 @@ private:
 	void removeVisObj();
 };
 
-/** Android CJointBuilder: builds the joints of a PHYSOBJ */
-class JointBuilder {
-public:
-	JointBuilder();
-	JointBuilder(PhysListener *arg2);
-	virtual ~JointBuilder() {}
-	void *buildJoint(void *arg2); // 116284
-};
-
 /** Android IGeom: a shape of a physical object (a fixture of its body) */
 class Geom {
 public:
@@ -493,67 +484,107 @@ public:
 	int _vertexCount = 3; // +140
 };
 
-/** Android IJoint */
-class Joint {
-public:
-	Joint();
-	Joint(int arg2);
-	virtual ~Joint() {}
-	int getWorld(); // 115D68
-	void init(); // 115D74
-	int createJoint(); // 115E68
-	int destroyJoint(); // 115E90
-	void removeThis(); // 115ECC
-	int setBodies(int arg2, int arg3); // 115EE6
-	int getBody1Id(); // 115EEC
-	int getBody2Id(); // 115EF0
+/** Android IJoint::JOINT_TYPE (the ids that CJointBuilder and IJoint::Init use) */
+enum JointType {
+	kJointNone = 0,
+	kJointDistance = 1,
+	kJointWheel = 2,
+	kJointRevolute = 3,
+	kJointPrismatic = 4,
+	kJointRope = 5,
+	kJointWeld = 6
 };
 
-/** Android IJointDef */
+/** The parameters of a joint: the first 80 bytes of Android IJoint (pixels) */
+struct JointParams {
+	bool _collideConnected = false; // +0
+	float _frequency = 0.0f; // +4
+	float _damping = 0.0f; // +8
+	b2Body *_bodyA = nullptr; // +12
+	b2Body *_bodyB = nullptr; // +16
+	Vector2 _anchorA = Vector2(); // +20
+	Vector2 _anchorB = Vector2(); // +28
+	int _type = kJointNone; // +36
+	float _length = 0.0f; // +40
+	Vector2 _axis = Vector2(); // +44
+	bool _enableMotor = false; // +52
+	float _maxMotorTorque = 0.0f; // +56
+	float _motorSpeed = 0.0f; // +60
+	bool _enableLimit = false; // +64
+	float _referenceAngle = 0.0f; // +68
+	float _lowerAngle = 0.0f; // +72
+	float _upperAngle = 0.0f; // +76
+};
+
+/** Android IJointDef: makes the Box2D joint of one type from the parameters of a Joint */
 class JointDef {
 public:
-	JointDef();
 	virtual ~JointDef() {}
+	virtual b2Joint *createJoint(Joint *joint) = 0;
 };
 
 /** Android CJointDistanceDef */
 class JointDistanceDef : public JointDef {
 public:
-	JointDistanceDef();
-	~JointDistanceDef() override {}
-	void *createJoint(Joint *arg2); // 10C05C
+	b2Joint *createJoint(Joint *joint) override; // 10C05C
 };
 
 /** Android CJointRevoluteDef */
 class JointRevoluteDef : public JointDef {
 public:
-	JointRevoluteDef();
-	~JointRevoluteDef() override {}
-	void *createJoint(Joint *arg2); // 10BF48
+	b2Joint *createJoint(Joint *joint) override; // 10BF48
 };
 
 /** Android CJointRopeDef */
 class JointRopeDef : public JointDef {
 public:
-	JointRopeDef();
-	~JointRopeDef() override {}
-	void *createJoint(Joint *arg2); // 10C160
+	b2Joint *createJoint(Joint *joint) override; // 10C160
 };
 
 /** Android CJointWeldDef */
 class JointWeldDef : public JointDef {
 public:
-	JointWeldDef();
-	~JointWeldDef() override {}
-	void *createJoint(Joint *arg2); // 10C0E8
+	b2Joint *createJoint(Joint *joint) override; // 10C0E8
 };
 
 /** Android CJointWheelDef */
 class JointWheelDef : public JointDef {
 public:
-	JointWheelDef();
-	~JointWheelDef() override {}
-	void *createJoint(Joint *arg2); // 10BFD4
+	b2Joint *createJoint(Joint *joint) override; // 10BFD4
+};
+
+/** Android IJoint: a joint of the world of a physics listener */
+class Joint {
+public:
+	explicit Joint(PhysListener *listener); // 115D1C
+	virtual ~Joint(); // 115D54
+	b2World *getWorld() const; // 115D68
+	void init(const JointParams &params); // 115D74
+	void createJoint(); // 115E68
+	void createJoint(const JointParams &params); // 115E7E
+	void destroyJoint(); // 115E90
+	void removeThis(); // 115ECC
+	void setBodies(b2Body *bodyA, b2Body *bodyB); // 115EE6
+	int getBody1Id() const; // 115EEC
+	int getBody2Id() const; // 115EF0
+
+	JointParams _params; // +0
+	int _body1Id = 0; // +80
+	int _body2Id = 0; // +84
+	JointDef *_def = nullptr; // +88
+	PhysListener *_listener; // +92
+	b2Joint *_joint = nullptr; // +96
+};
+
+/** Android CJointBuilder: builds the joints of an XML node (JOINT, with BODY1 and BODY2) */
+class JointBuilder {
+public:
+	explicit JointBuilder(PhysListener *listener); // 116188
+	virtual ~JointBuilder() {}
+	Joint *buildJoint(const XmlNode &node); // 116284
+
+	PhysListener *_listener; // +0
+	Common::HashMap<Common::String, int> _types; // +4
 };
 
 /** Android CPhysRegistrator (CSingleton): category bits by name (1, 0xFFFF, 2, 4 ..) */

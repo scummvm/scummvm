@@ -26,6 +26,7 @@ MODULE_OBJS = \
 	physdraw.o \
 	physgeom.o \
 	physics.o \
+	physjoint.o \
 	preloadmanager.o \
 	region.o \
 	scene.o \

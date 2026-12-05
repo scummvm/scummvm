@@ -20,7 +20,6 @@
  */
 
 #include "common/debug.h"
-#include "common/hashmap.h"
 
 #include "ngi/ngi.h"
 #include "ngi/objects.h"
@@ -30,14 +29,6 @@
 #include "ngi/xmlnode.h"
 
 namespace NGI {
-
-static void stub(const char *name) {
-	static Common::HashMap<Common::String, bool> reported;
-	if (reported.contains(name))
-		return;
-	reported[name] = true;
-	warning("STUB/untested: %s", name);
-}
 
 // CBoundBox (117140 ... 117354)
 void BoundBox::setWorldRect(const Vector4 &rect) {
@@ -1000,114 +991,6 @@ void PhysListener::findObjectsInRegion(const Vector4 &region, Common::Array<Phys
 		if (!found)
 			objects.push_back(object);
 	}
-}
-
-JointBuilder::JointBuilder() {
-	stub("JointBuilder::JointBuilder");
-}
-
-JointBuilder::JointBuilder(PhysListener *arg2) {
-	stub("JointBuilder::JointBuilder");
-}
-
-void *JointBuilder::buildJoint(void *arg2) {
-	stub("JointBuilder::buildJoint");
-	return nullptr;
-}
-
-Joint::Joint() {
-	stub("Joint::Joint");
-}
-
-Joint::Joint(int arg2) {
-	stub("Joint::Joint");
-}
-
-int Joint::getWorld() {
-	stub("Joint::getWorld");
-	return 0;
-}
-
-void Joint::init() {
-	stub("Joint::init");
-}
-
-int Joint::createJoint() {
-	stub("Joint::createJoint");
-	return 0;
-}
-
-int Joint::destroyJoint() {
-	stub("Joint::destroyJoint");
-	return 0;
-}
-
-void Joint::removeThis() {
-	stub("Joint::removeThis");
-}
-
-int Joint::setBodies(int arg2, int arg3) {
-	stub("Joint::setBodies");
-	return 0;
-}
-
-int Joint::getBody1Id() {
-	stub("Joint::getBody1Id");
-	return 0;
-}
-
-int Joint::getBody2Id() {
-	stub("Joint::getBody2Id");
-	return 0;
-}
-
-JointDef::JointDef() {
-	stub("JointDef::JointDef");
-}
-
-JointDistanceDef::JointDistanceDef() {
-	stub("JointDistanceDef::JointDistanceDef");
-}
-
-void *JointDistanceDef::createJoint(Joint *arg2) {
-	stub("JointDistanceDef::createJoint");
-	return nullptr;
-}
-
-JointRevoluteDef::JointRevoluteDef() {
-	stub("JointRevoluteDef::JointRevoluteDef");
-}
-
-void *JointRevoluteDef::createJoint(Joint *arg2) {
-	stub("JointRevoluteDef::createJoint");
-	return nullptr;
-}
-
-JointRopeDef::JointRopeDef() {
-	stub("JointRopeDef::JointRopeDef");
-}
-
-void *JointRopeDef::createJoint(Joint *arg2) {
-	stub("JointRopeDef::createJoint");
-	return nullptr;
-}
-
-JointWeldDef::JointWeldDef() {
-	stub("JointWeldDef::JointWeldDef");
-}
-
-void *JointWeldDef::createJoint(Joint *arg2) {
-	stub("JointWeldDef::createJoint");
-	return nullptr;
-}
-
-JointWheelDef::JointWheelDef() {
-	stub("JointWheelDef::JointWheelDef");
-}
-
-void *JointWheelDef::createJoint(Joint *arg2) {
-	stub("JointWheelDef::createJoint");
-	return nullptr;
 }
 
 } // End of namespace NGI
