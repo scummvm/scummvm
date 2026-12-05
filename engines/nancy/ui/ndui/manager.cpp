@@ -118,6 +118,8 @@ void Manager::registerGraphics() {
 		panel->registerGraphics();
 	}
 
+	// Draw tooltips in front of the panels, which are in the layer of the UI
+	_tooltipWindow.setLayer(RenderObject::kUILayer);
 	_tooltipWindow.setNativeResolution(true);
 	_tooltipWindow.setVisible(false);
 	_tooltipWindow.registerGraphics();
