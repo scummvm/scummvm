@@ -127,46 +127,6 @@ class PhysController;
 class PhysRegistrator;
 class QueryGeomsInRegion;
 
-/** Android CPhysListener: the Box2D world of a scene (XML PHYSICS), b2ContactListener */
-class PhysListener {
-public:
-	Scene *_scene = nullptr; // +108
-	b2World *_world = nullptr; // +112
-	Vector2 _scale = Vector2(); // +192
-	Common::Array<PhysicalObject *> _objects; // +200
-
-	PhysListener();
-	PhysListener(Scene *arg2);
-	virtual ~PhysListener() {}
-	int beginContact(int arg2); // 118910
-	int endContact(int arg2); // 11896A
-	int postSolve(uint32 *arg2, int arg3); // 1189C4
-	int initWorld(); // 118BA4
-	b2World *getWorld() const; // 118C28
-	int onShow(); // 118C2C
-	void clearWorld(); // 118C34
-	void onHide(); // 118C6A
-	void render(); // 118C72
-	int findPhysicalObject(uint32 arg2); // 118C78
-	int findPhysicalObject(float arg2, float arg3); // 118C98
-	float onMouseLDown(uint32 arg2, void *arg3); // 118D38
-	int onMouseLUp(void *arg2); // 118E42
-	void onMouseMove(uint32 arg2, float arg3, float arg4); // 118E5C
-	void fixtureDestroyed(int arg2); // 118EB0
-	void setScale(int arg2, int arg3); // 118ED4
-	void createGround(float arg2, float arg3, int arg4, float arg5); // 118F40
-	PhysListener *getWorldRegion(int arg2); // 119098
-	int init(void *arg2); // 119118
-	int preSolve(uint32 *arg2, int arg3); // 119568
-	void removeObject(PhysicalObject *object); // 1196FE
-	void addObject(PhysicalObject *object); // 1197C0
-	void checkOutworldObjects(); // 1197CE
-	void doStep(); // 119854
-	int update(uint32 arg2); // 1199C8
-	void findGeomsInRegion(int arg2, int arg3, int arg4, float arg5, Geom ***arg6); // 119AD4
-	void findObjectsInRegion(int arg2, int arg3, int arg4, int arg5, int *arg6); // 119B60
-};
-
 /** Android ContactPoint: a point of a contact (kept by CPhysListener::PreSolve) */
 struct ContactPoint {
 	b2Fixture *_fixtureA = nullptr; // +0
@@ -253,6 +213,124 @@ public:
 	void addPoint(float x, float y); // 115BA8
 
 	Common::Array<Vector2> _points; // +132
+};
+
+/** Android CPhysDebugDraw: b2Draw implementation, the outlines of the world (scaled, scrolled) */
+class PhysDebugDraw : public b2Draw {
+public:
+	PhysDebugDraw(); // 1181CC
+	void setScale(float x, float y); // 1181F8
+	void setScroll(float x, float y); // 118202
+	void drawString(int x, int y, const char *format, ...); // 11820C
+	void DrawPolygon(const b2Vec2 *vertices, int32 vertexCount, const b2Color &color) override; // 1182D0
+	void DrawSolidPolygon(const b2Vec2 *vertices, int32 vertexCount, const b2Color &color) override; // 1183E6
+	void DrawCircle(const b2Vec2 &center, float32 radius, const b2Color &color) override; // 1184F8
+	void DrawSolidCircle(const b2Vec2 &center, float32 radius, const b2Vec2 &axis, const b2Color &color) override; // 118576
+	void DrawSegment(const b2Vec2 &p1, const b2Vec2 &p2, const b2Color &color) override; // 1185F4
+	void DrawTransform(const b2Transform &xf) override; // 118684
+	void drawPoint(const b2Vec2 &point, float size, const b2Color &color); // 1187B8
+	void drawAABB(const b2AABB &aabb, const b2Color &color); // 11881C
+
+	float _scaleX = 0.0f; // +8
+	float _scaleY = 0.0f; // +12
+	float _scrollX = 0.0f; // +16
+	float _scrollY = 0.0f; // +20
+};
+
+/** Android IPhysController: base of the scene controllers, called by CPhysListener */
+class PhysController {
+public:
+	virtual ~PhysController() {}
+	virtual void jointDestroyed(b2Joint *joint) {}
+	virtual void geomDestroyed(Geom *geom) {}
+	virtual void beginContact(b2Contact *contact) {}
+	virtual void endContact(b2Contact *contact) {}
+	virtual void preSolve(b2Contact *contact, const b2Manifold *oldManifold) {}
+	virtual void postSolve(b2Contact *contact, const b2ContactImpulse *impulse) {}
+	virtual void onUpdatePhysics(uint32 elapsed) {}
+	virtual void onPostSolvePhysics(uint32 elapsed) {}
+	virtual void onInitPhysics() {}
+	virtual void outWorldObjects(Common::Array<PhysicalObject *> &objects) {}
+};
+
+/** Android CDestructionListener: tells the physics listener about fixtures and joints that go */
+class DestructionListener : public b2DestructionListener {
+public:
+	explicit DestructionListener(PhysListener *listener) : _listener(listener) {}
+	void SayGoodbye(b2Joint *joint) override; // 118E96
+	void SayGoodbye(b2Fixture *fixture) override; // 118EC8
+
+	PhysListener *_listener; // +4
+};
+
+/** Android CPhysListener: the Box2D world of a scene (XML PHYSICS), b2ContactListener */
+class PhysListener : public b2ContactListener {
+public:
+	explicit PhysListener(Scene *scene); // 119248
+	~PhysListener() override; // 119358
+	void BeginContact(b2Contact *contact) override; // 118910
+	void EndContact(b2Contact *contact) override; // 11896A
+	void PreSolve(b2Contact *contact, const b2Manifold *oldManifold) override; // 119568
+	void PostSolve(b2Contact *contact, const b2ContactImpulse *impulse) override; // 1189C4
+
+	void init(const XmlNode &node); // 119118
+	void initWorld(); // 118BA4
+	b2World *getWorld() const; // 118C28
+	void onShow(); // 118C2C
+	void clearWorld(); // 118C34
+	void onHide(); // 118C6A
+	void render(); // 118C72
+	PhysicalObject *findPhysicalObject(uint32 id) const; // 118C78
+	PhysicalObject *findPhysicalObject(float x, float y); // 118C98
+	void onMouseLDown(uint32 id, const Vector2 &pos); // 118D38
+	void onMouseRDown(uint32 id, const Vector2 &pos) {} // 118E40
+	void onMouseLUp(const Vector2 &pos); // 118E42
+	void onMouseRUp(uint32 id, const Vector2 &pos) {} // 118E5A
+	void onMouseMove(uint32 id, float x, float y); // 118E5C
+	void jointDestroyed(b2Joint *joint) {} // 118E94
+	void fixtureDestroyed(b2Fixture *fixture); // 118EB0
+	void setScale(const Vector2 &scale); // 118ED4
+	Material getMaterial(const Common::String &name); // 118F0C
+	void createGround(float x0, float y0, float x1, float y1); // 118F40
+	Vector4 getWorldRegion() const; // 119098
+	void removeObject(PhysicalObject *object); // 1196FE
+	void addObject(PhysicalObject *object); // 1197C0
+	void checkOutworldObjects(); // 1197CE
+	void doStep(); // 119854
+	void update(uint32 elapsed); // 1199C8
+	Common::Array<Geom *> findGeomsInRegion(const Vector4 &region); // 119AD4
+	void findObjectsInRegion(const Vector4 &region, Common::Array<PhysicalObject *> &objects); // 119B60
+
+	Vector2 _gravity = Vector2(); // +20
+	float _fps = 60.0f; // +28
+	int _velocityIterations = 8; // +32
+	int _positionIterations = 3; // +36
+	int _drawShapes = 1; // +40
+	int _drawJoints = 1; // +44
+	int _drawAABBs = 0; // +48
+	int _drawPairs = 0; // +52
+	int _drawCentersOfMass = 0; // +72
+	int _warmStarting = 1; // +84
+	int _continuousPhysics = 1; // +88
+	int _subStepping = 0; // +92
+	bool _mouseEnabled = false; // +104
+	bool _paused = false; // +105
+	Vector4 _worldRegion = Vector4(); // +4
+	Scene *_scene; // +108
+	b2World *_world = nullptr; // +112
+	b2Body *_ground = nullptr; // +116
+	b2AABB _worldAABB = b2AABB(); // +120
+	DestructionListener _destructionListener; // +136
+	b2MouseJoint *_mouseJoint = nullptr; // +144
+	b2Vec2 _mouseTarget = b2Vec2(0.0f, 0.0f); // +148
+	PhysDebugDraw *_debugDraw = nullptr; // +156
+	Common::Array<ContactPoint> _contacts; // +160
+	uint _maxContacts = 2048; // +172
+	float _accumulator = 0.0f; // +184
+	bool _field188 = false; // +188
+	Vector2 _scale = Vector2(); // +192
+	Common::Array<PhysicalObject *> _objects; // +200
+	JointBuilder *_jointBuilder = nullptr; // +212
 };
 
 /** Android CPhysMaterials (CSingleton): the material table (built in ones and XML MATERIALS) */
@@ -476,31 +554,6 @@ public:
 	JointWheelDef();
 	~JointWheelDef() override {}
 	void *createJoint(Joint *arg2); // 10BFD4
-};
-
-/** Android CPhysDebugDraw: b2Draw implementation (RenderDbg of the world) */
-class PhysDebugDraw {
-public:
-	PhysDebugDraw();
-	virtual ~PhysDebugDraw() {}
-	int setScale(int arg2, int arg3); // 1181F8
-	int setScroll(int arg2, int arg3); // 118202
-	void drawString(int arg2, int arg3, char *arg4, int arg5); // 11820C
-	void drawPolygon(float *arg2, int arg3, int *arg4); // 1182D0
-	void drawSolidPolygon(float *arg2, int arg3, int *arg4); // 1183E6
-	void drawCircle(float *arg2, float arg3, int *arg4); // 1184F8
-	void drawSolidCircle(float *arg2, float arg3, int arg4, int *arg5); // 118576
-	void drawSegment(float *arg2, float *arg3, int *arg4); // 1185F4
-	void drawTransform(float *arg2); // 118684
-	void drawPoint(float *arg2, int arg3, int *arg4); // 1187B8
-	void drawAABB(float *arg2, int *arg3); // 11881C
-};
-
-/** Android IPhysController: base of the scene physics logic */
-class PhysController {
-public:
-	PhysController();
-	virtual ~PhysController() {}
 };
 
 /** Android CPhysRegistrator (CSingleton): category bits by name (1, 0xFFFF, 2, 4 ..) */

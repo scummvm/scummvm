@@ -366,6 +366,8 @@ Scene::~Scene() {
 
 	// _faObjlist is not used
 
+	// CPhysListener::~CPhysListener: its objects and their pictures go first
+	_physListener.reset();
 	_destroying = true;
 	for (uint i = 0; i < _messageQueues.size(); i++)
 		delete _messageQueues[i];
@@ -390,8 +392,6 @@ Scene::~Scene() {
 
 	_aniObjects.clear();
 
-	for (PhysicalObject *object : _physicalObjects)
-		delete object;
 	for (Selection *selection : _selections)
 		delete selection;
 
@@ -625,6 +625,21 @@ void Scene::addAni(AniObject *obj, bool addList2) {
 
 		_renderableAnis.push_back(obj);
 	}
+}
+
+// CScene::AddGameObject (123398): the copy id is the number of visible objects with the id
+void Scene::addPhysicalObject(PhysicalObject *object) {
+	int amount = 0;
+	while (findVisibleObject(object->_id, amount))
+		amount++;
+	object->_copyId = amount;
+	_physListener->addObject(object);
+}
+
+PhysicalObject *Scene::findPhysicalObject(uint id, int copyId) const {
+	if (!_physListener)
+		return nullptr;
+	return _physListener->findPhysicalObject(id | (static_cast<uint>(copyId) << 16));
 }
 
 void Scene::setPictureObjectsFlag4() {
@@ -1353,6 +1368,8 @@ uint Scene::unloadAdditional() {
 // CScene::OnShow (the parts that are ported): the controller, the behaviors
 void Scene::onShow() {
 	_shown = true;
+	if (_physListener)
+		_physListener->onShow();
 	if (_behaviorController)
 		_behaviorController->attachAnimations(*this);
 	if (_controller)
@@ -1365,7 +1382,9 @@ void Scene::onShow() {
 void Scene::onHide() {
 	if (_controller)
 		_controller->onHide();
-	// CBehaviorController::OnHide (stops the behavior sounds) and CPhysListener::OnHide are not ported
+	// CBehaviorController::OnHide (stops the behavior sounds) is not ported
+	if (_physListener)
+		_physListener->onHide();
 	if (_guiManager)
 		_guiManager->onHide();
 }
@@ -1380,12 +1399,19 @@ bool Scene::onMouseLKeyDown(uint32 id, float x, float y) {
 				_controller->onMouseLKeyDown(id, sceneX, sceneY);
 		}
 	}
+	// CDialogController::OnMouseLKeyDown is not ported
+	if (_physListener) {
+		Vector2 pos;
+		pos.x = sceneX;
+		pos.y = sceneY;
+		_physListener->onMouseLDown(id, pos);
+	}
 	return false;
 }
 
 // CScene::OnMouseLKeyUp (120980): controller (Top), GUI, controller; if none handles it the
 // interaction at the point starts (FindInteraction(x, y), TryStartInteract).
-// CDialogController::OnMouseLKeyUp and CPhysListener::OnMouseLUp are not ported
+// CDialogController::OnMouseLKeyUp is not ported
 bool Scene::onMouseLKeyUp(uint32 id, float x, float y) {
 	const float sceneX = x + _x;
 	const float sceneY = y + _y;
@@ -1402,6 +1428,13 @@ bool Scene::onMouseLKeyUp(uint32 id, float x, float y) {
 				}
 			}
 		}
+	}
+	// the original also needs a non-empty render list
+	if (_physListener && !_renderables.empty()) {
+		Vector2 pos;
+		pos.x = sceneX;
+		pos.y = sceneY;
+		_physListener->onMouseLUp(pos);
 	}
 	return false;
 }
@@ -1439,6 +1472,8 @@ bool Scene::onMouseMove(uint32 id, float x, float y) {
 	}
 	if (_controller)
 		_controller->onMouseMove(id, sceneX, sceneY);
+	if (_physListener)
+		_physListener->onMouseMove(id, sceneX, sceneY);
 	return false;
 }
 

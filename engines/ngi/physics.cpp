@@ -26,6 +26,7 @@
 #include "ngi/objects.h"
 #include "ngi/physics.h"
 #include "ngi/scene.h"
+#include "ngi/scenecontroller.h"
 #include "ngi/xmlnode.h"
 
 namespace NGI {
@@ -591,105 +592,323 @@ void PhysGround::initPhysics() {
 	setPos(_params._x, _params._y);
 }
 
-PhysListener::PhysListener() {
-	stub("PhysListener::PhysListener");
+// CDestructionListener
+
+void DestructionListener::SayGoodbye(b2Joint *joint) {
+	if (_listener->_mouseJoint != joint)
+		_listener->jointDestroyed(joint);
+	else
+		_listener->_mouseJoint = nullptr;
 }
 
-PhysListener::PhysListener(Scene *arg2) {
-	stub("PhysListener::PhysListener");
-	_scene = arg2;
+void DestructionListener::SayGoodbye(b2Fixture *fixture) {
+	_listener->fixtureDestroyed(fixture);
 }
 
-int PhysListener::beginContact(int arg2) {
-	stub("PhysListener::beginContact");
-	return 0;
+// CPhysListener
+
+PhysListener::PhysListener(Scene *scene) : _scene(scene), _destructionListener(this) {
+	_worldAABB.lowerBound.Set(0.0f, 25.6f);
+	_worldAABB.upperBound.Set(34.1333f, 0.0f);
+	_jointBuilder = new JointBuilder(this);
 }
 
-int PhysListener::endContact(int arg2) {
-	stub("PhysListener::endContact");
-	return 0;
+PhysListener::~PhysListener() {
+	delete _jointBuilder;
+	delete _debugDraw;
+	while (!_objects.empty())
+		_objects[0]->removeThis();
+	delete _world;
+	_world = nullptr;
 }
 
-int PhysListener::postSolve(uint32 *arg2, int arg3) {
-	stub("PhysListener::postSolve");
-	return 0;
+void PhysListener::BeginContact(b2Contact *contact) {
+	b2Fixture *fixtureA = contact->GetFixtureA();
+	b2Fixture *fixtureB = contact->GetFixtureB();
+	PhysicalObject *objectA = static_cast<PhysicalObject *>(fixtureA->GetBody()->GetUserData());
+	PhysicalObject *objectB = static_cast<PhysicalObject *>(fixtureB->GetBody()->GetUserData());
+	if (objectA) {
+		CollisionInfo info;
+		info._other = objectB;
+		info._otherGeom = static_cast<Geom *>(fixtureB->GetUserData());
+		info._contact = contact;
+		objectA->beginContact(info);
+	}
+	if (objectB) {
+		CollisionInfo info;
+		info._other = objectA;
+		info._otherGeom = static_cast<Geom *>(fixtureA->GetUserData());
+		info._contact = contact;
+		objectB->beginContact(info);
+	}
+	if (_scene->_controller)
+		_scene->_controller->beginContact(contact);
 }
 
-int PhysListener::initWorld() {
-	stub("PhysListener::initWorld");
-	return 0;
+void PhysListener::EndContact(b2Contact *contact) {
+	b2Fixture *fixtureA = contact->GetFixtureA();
+	b2Fixture *fixtureB = contact->GetFixtureB();
+	PhysicalObject *objectA = static_cast<PhysicalObject *>(fixtureA->GetBody()->GetUserData());
+	PhysicalObject *objectB = static_cast<PhysicalObject *>(fixtureB->GetBody()->GetUserData());
+	if (objectA) {
+		CollisionInfo info;
+		info._other = objectB;
+		info._otherGeom = static_cast<Geom *>(fixtureB->GetUserData());
+		info._contact = contact;
+		objectA->endContact(info);
+	}
+	if (objectB) {
+		CollisionInfo info;
+		info._other = objectA;
+		info._otherGeom = static_cast<Geom *>(fixtureA->GetUserData());
+		info._contact = contact;
+		objectB->endContact(info);
+	}
+	if (_scene->_controller)
+		_scene->_controller->endContact(contact);
+}
+
+void PhysListener::PostSolve(b2Contact *contact, const b2ContactImpulse *impulse) {
+	b2Fixture *fixtureA = contact->GetFixtureA();
+	b2Fixture *fixtureB = contact->GetFixtureB();
+	for (int i = 0; i < contact->GetManifold()->pointCount; i++) {
+		PhysicalObject *objectA = static_cast<PhysicalObject *>(fixtureA->GetBody()->GetUserData());
+		PhysicalObject *objectB = static_cast<PhysicalObject *>(fixtureB->GetBody()->GetUserData());
+		if (objectA) {
+			CollisionInfo info;
+			info._other = objectB;
+			info._impulse = impulse;
+			info._contact = contact;
+			objectA->postSolve(info);
+		}
+		if (objectB) {
+			CollisionInfo info;
+			info._other = objectA;
+			info._impulse = impulse;
+			info._contact = contact;
+			objectB->postSolve(info);
+		}
+	}
+	if (_scene->_controller)
+		_scene->_controller->postSolve(contact, impulse);
+}
+
+void PhysListener::PreSolve(b2Contact *contact, const b2Manifold *oldManifold) {
+	const b2Manifold *manifold = contact->GetManifold();
+	if (manifold->pointCount == 0)
+		return;
+
+	b2Fixture *fixtureA = contact->GetFixtureA();
+	b2Fixture *fixtureB = contact->GetFixtureB();
+	b2PointState state1[b2_maxManifoldPoints];
+	b2PointState state2[b2_maxManifoldPoints];
+	b2GetPointStates(state1, state2, oldManifold, manifold);
+	b2WorldManifold worldManifold;
+	worldManifold.Initialize(manifold, fixtureA->GetBody()->GetTransform(), fixtureA->GetShape()->m_radius,
+		fixtureB->GetBody()->GetTransform(), fixtureB->GetShape()->m_radius);
+
+	for (int i = 0; i < manifold->pointCount; i++) {
+		if (_contacts.size() >= _maxContacts)
+			break;
+
+		ContactPoint point;
+		point._fixtureA = fixtureA;
+		point._fixtureB = fixtureB;
+		point._normal = worldManifold.normal;
+		point._position = worldManifold.points[i];
+		point._state = state2[i];
+		_contacts.push_back(point);
+
+		PhysicalObject *objectA = static_cast<PhysicalObject *>(fixtureA->GetBody()->GetUserData());
+		PhysicalObject *objectB = static_cast<PhysicalObject *>(fixtureB->GetBody()->GetUserData());
+		if (objectA) {
+			CollisionInfo info;
+			info._other = objectB;
+			info._point = point;
+			info._contact = contact;
+			objectA->preSolve(info);
+		}
+		if (objectB) {
+			CollisionInfo info;
+			info._other = objectA;
+			info._point = point;
+			info._contact = contact;
+			objectB->preSolve(info);
+		}
+	}
+	if (_scene->_controller)
+		_scene->_controller->preSolve(contact, oldManifold);
+}
+
+// The XML objects of the node are made by the loader (CScene::CreateObjects), after this
+void PhysListener::init(const XmlNode &node) {
+	for (uint i = 0; i < node.childCount(); i++) {
+		if (node[i].name() == "MATERIALS")
+			g_ngi->physMaterials().setMaterials(node[i]);
+	}
+
+	_field188 = false;
+	_gravity.x = 0.0f;
+	_gravity.y = 10.0f;
+	_velocityIterations = 8;
+	_positionIterations = 3;
+	_fps = 60.0f;
+	_worldRegion = getWorldRegion();
+	_worldAABB.lowerBound.x = _worldRegion.x / 30.0f;
+	_worldAABB.lowerBound.y = _worldRegion.w / 30.0f;
+	_worldAABB.upperBound.x = _worldRegion.z / 30.0f;
+	_worldAABB.upperBound.y = _worldRegion.y / 30.0f;
+	_mouseJoint = nullptr;
+	_debugDraw = new PhysDebugDraw();
+	Vector2 scale;
+	scale.x = 1.0f;
+	scale.y = 1.0f;
+	setScale(scale);
+}
+
+void PhysListener::initWorld() {
+	_accumulator = 0.0f;
+	delete _world;
+	_world = new b2World(b2Vec2(_gravity.x, _gravity.y));
+	_world->SetDestructionListener(&_destructionListener);
+	_world->SetContactListener(this);
+	_world->SetDebugDraw(_debugDraw);
+	if (_scene->_controller)
+		_scene->_controller->onInitPhysics();
+	for (PhysicalObject *object : _objects)
+		object->initPhysics();
 }
 
 b2World *PhysListener::getWorld() const {
 	return _world;
 }
 
-int PhysListener::onShow() {
-	stub("PhysListener::onShow");
-	return 0;
+void PhysListener::onShow() {
+	initWorld();
 }
 
 void PhysListener::clearWorld() {
-	stub("PhysListener::clearWorld");
+	for (PhysicalObject *object : _objects)
+		object->clearPhysics();
+	delete _world;
+	_world = nullptr;
 }
 
 void PhysListener::onHide() {
-	stub("PhysListener::onHide");
+	clearWorld();
 }
 
 void PhysListener::render() {
-	stub("PhysListener::render");
 }
 
-int PhysListener::findPhysicalObject(uint32 arg2) {
-	stub("PhysListener::findPhysicalObject");
-	return 0;
-}
-
-int PhysListener::findPhysicalObject(float arg2, float arg3) {
-	stub("PhysListener::findPhysicalObject");
-	return 0;
-}
-
-float PhysListener::onMouseLDown(uint32 arg2, void *arg3) {
-	stub("PhysListener::onMouseLDown");
-	return 0.0f;
-}
-
-int PhysListener::onMouseLUp(void *arg2) {
-	stub("PhysListener::onMouseLUp");
-	return 0;
-}
-
-void PhysListener::onMouseMove(uint32 arg2, float arg3, float arg4) {
-	stub("PhysListener::onMouseMove");
-}
-
-void PhysListener::fixtureDestroyed(int arg2) {
-	stub("PhysListener::fixtureDestroyed");
-}
-
-void PhysListener::setScale(int arg2, int arg3) {
-	stub("PhysListener::setScale");
-}
-
-void PhysListener::createGround(float arg2, float arg3, int arg4, float arg5) {
-	stub("PhysListener::createGround");
-}
-
-PhysListener *PhysListener::getWorldRegion(int arg2) {
-	stub("PhysListener::getWorldRegion");
+PhysicalObject *PhysListener::findPhysicalObject(uint32 id) const {
+	for (PhysicalObject *object : _objects) {
+		if (id == (static_cast<uint16>(object->_id) | (static_cast<uint32>(object->_copyId) << 16)))
+			return object;
+	}
 	return nullptr;
 }
 
-int PhysListener::init(void *arg2) {
-	stub("PhysListener::init");
-	return 0;
+static b2AABB pointAABB(const b2Vec2 &point) {
+	b2AABB aabb;
+	aabb.lowerBound.Set(point.x - 0.001f, point.y - 0.001f);
+	aabb.upperBound.Set(point.x + 0.001f, point.y + 0.001f);
+	return aabb;
 }
 
-int PhysListener::preSolve(uint32 *arg2, int arg3) {
-	stub("PhysListener::preSolve");
-	return 0;
+PhysicalObject *PhysListener::findPhysicalObject(float x, float y) {
+	_mouseTarget.x = x / 30.0f;
+	_mouseTarget.y = y / 30.0f;
+	const b2AABB aabb = pointAABB(_mouseTarget);
+	QueryCallback callback;
+	callback._point = _mouseTarget;
+	_world->QueryAABB(&callback, aabb);
+	if (callback._fixture)
+		return static_cast<PhysicalObject *>(callback._fixture->GetBody()->GetUserData());
+	return nullptr;
+}
+
+void PhysListener::onMouseLDown(uint32 id, const Vector2 &pos) {
+	_mouseTarget.x = pos.x / 30.0f;
+	_mouseTarget.y = pos.y / 30.0f;
+	if (!_mouseEnabled || !_ground || _mouseJoint)
+		return;
+
+	const b2AABB aabb = pointAABB(_mouseTarget);
+	QueryCallback callback;
+	callback._point = _mouseTarget;
+	_world->QueryAABB(&callback, aabb);
+	if (!callback._fixture)
+		return;
+
+	b2Body *body = callback._fixture->GetBody();
+	b2MouseJointDef def;
+	def.bodyA = _ground;
+	def.bodyB = body;
+	def.collideConnected = false;
+	def.target = _mouseTarget;
+	def.maxForce = body->GetMass() * 1000.0f;
+	def.frequencyHz = 5.0f;
+	def.dampingRatio = 0.7f;
+	_mouseJoint = static_cast<b2MouseJoint *>(_world->CreateJoint(&def));
+	if (!body->IsAwake())
+		body->SetAwake(true);
+}
+
+void PhysListener::onMouseLUp(const Vector2 &pos) {
+	if (_mouseJoint) {
+		_world->DestroyJoint(_mouseJoint);
+		_mouseJoint = nullptr;
+	}
+}
+
+void PhysListener::onMouseMove(uint32 id, float x, float y) {
+	_mouseTarget.x = x / 30.0f;
+	_mouseTarget.y = y / 30.0f;
+	if (_mouseJoint)
+		_mouseJoint->SetTarget(_mouseTarget);
+}
+
+void PhysListener::fixtureDestroyed(b2Fixture *fixture) {
+	if (fixture->GetUserData() && _scene->_controller)
+		_scene->_controller->geomDestroyed(static_cast<Geom *>(fixture->GetUserData()));
+}
+
+void PhysListener::setScale(const Vector2 &scale) {
+	_scale = scale;
+	_debugDraw->setScale(_scale.x * 30.0f, _scale.y * 30.0f);
+}
+
+Material PhysListener::getMaterial(const Common::String &name) {
+	return g_ngi->physMaterials().getMaterial(name);
+}
+
+void PhysListener::createGround(float x0, float y0, float x1, float y1) {
+	b2BodyDef def;
+	_ground = _world->CreateBody(&def);
+
+	b2EdgeShape edge;
+	edge.Set(b2Vec2(x0 / 30.0f, y0 / 30.0f), b2Vec2(x1 / 30.0f, y1 / 30.0f));
+	b2Fixture *fixture = _ground->CreateFixture(&edge, 0.0f);
+	b2Filter filter;
+	filter.categoryBits = g_ngi->physRegistrator().getCategory("catbits_default");
+	filter.maskBits = g_ngi->physRegistrator().getCategory("catbits_all");
+	filter.groupIndex = 0;
+	fixture->SetFilterData(filter);
+}
+
+// the visible part of the game screen, centered over the scene
+Vector4 PhysListener::getWorldRegion() const {
+	const float width = static_cast<float>(g_ngi->gameWidth());
+	const float height = static_cast<float>(g_ngi->_backgroundSurface.h);
+	const float marginX = (static_cast<float>(_scene->_dims.x) - width) * 0.5f;
+	const float marginY = (static_cast<float>(_scene->_dims.y) - height) * 0.5f;
+	Vector4 region;
+	region.x = 0.0f - marginX;
+	region.y = 0.0f - marginY;
+	region.z = width + marginX;
+	region.w = height + marginY;
+	return region;
 }
 
 void PhysListener::removeObject(PhysicalObject *object) {
@@ -706,24 +925,81 @@ void PhysListener::addObject(PhysicalObject *object) {
 }
 
 void PhysListener::checkOutworldObjects() {
-	stub("PhysListener::checkOutworldObjects");
+	Common::Array<PhysicalObject *> outside;
+	for (PhysicalObject *object : _objects) {
+		if (!object->getBoundBox().intersect(_worldAABB))
+			outside.push_back(object);
+	}
+	if (!outside.empty() && _scene->_controller)
+		_scene->_controller->outWorldObjects(outside);
 }
 
 void PhysListener::doStep() {
-	stub("PhysListener::doStep");
+	const float step = 1.0f / _fps;
+	const uint32 elapsed = static_cast<uint32>(step * 1000.0f);
+	if (_scene->_controller)
+		_scene->_controller->onUpdatePhysics(elapsed);
+
+	_worldAABB.lowerBound.x = _worldRegion.x / 30.0f;
+	_worldAABB.lowerBound.y = _worldRegion.y / 30.0f;
+	_worldAABB.upperBound.x = _worldRegion.z / 30.0f;
+	_worldAABB.upperBound.y = _worldRegion.w / 30.0f;
+	_debugDraw->SetFlags(2 * _drawJoints + 4 * _drawAABBs + _drawShapes + 8 * _drawPairs + 16 * _drawCentersOfMass);
+	_world->SetWarmStarting(_warmStarting > 0);
+	_world->SetContinuousPhysics(_continuousPhysics > 0);
+	_world->SetSubStepping(_subStepping > 0);
+	_contacts.clear();
+	_world->Step(step, _velocityIterations, _positionIterations);
+	if (_scene->_controller)
+		_scene->_controller->onPostSolvePhysics(elapsed);
+
+	if (_mouseJoint) {
+		const b2Vec2 anchor = _mouseJoint->GetAnchorB();
+		const b2Vec2 target = _mouseJoint->GetTarget();
+		_debugDraw->drawPoint(anchor, 4.0f, b2Color(0.0f, 1.0f, 0.0f));
+		_debugDraw->drawPoint(target, 4.0f, b2Color(0.0f, 1.0f, 0.0f));
+		_debugDraw->DrawSegment(anchor, target, b2Color(0.8f, 0.8f, 0.8f));
+	}
+
+	for (PhysicalObject *object : _objects)
+		object->update(elapsed);
+	checkOutworldObjects();
 }
 
-int PhysListener::update(uint32 arg2) {
-	stub("PhysListener::update");
-	return 0;
+// the accumulator runs in milliseconds against half the frame rate, as the original
+void PhysListener::update(uint32 elapsed) {
+	if (_world && !_paused) {
+		_accumulator += static_cast<float>(elapsed);
+		while (_accumulator > _fps * 0.5f) {
+			_accumulator -= _fps * 0.5f;
+			doStep();
+		}
+	}
 }
 
-void PhysListener::findGeomsInRegion(int arg2, int arg3, int arg4, float arg5, Geom ***arg6) {
-	stub("PhysListener::findGeomsInRegion");
+Common::Array<Geom *> PhysListener::findGeomsInRegion(const Vector4 &region) {
+	b2AABB aabb;
+	aabb.lowerBound.Set(region.x / 30.0f, region.y / 30.0f);
+	aabb.upperBound.Set(region.z / 30.0f, region.w / 30.0f);
+	QueryGeomsInRegion callback;
+	_world->QueryAABB(&callback, aabb);
+	return callback._geoms;
 }
 
-void PhysListener::findObjectsInRegion(int arg2, int arg3, int arg4, int arg5, int *arg6) {
-	stub("PhysListener::findObjectsInRegion");
+void PhysListener::findObjectsInRegion(const Vector4 &region, Common::Array<PhysicalObject *> &objects) {
+	const Common::Array<Geom *> geoms = findGeomsInRegion(region);
+	for (Geom *geom : geoms) {
+		PhysicalObject *object = geom->getPhysObj();
+		if (!object)
+			continue;
+		bool found = false;
+		for (PhysicalObject *known : objects) {
+			if (known == object)
+				found = true;
+		}
+		if (!found)
+			objects.push_back(object);
+	}
 }
 
 JointBuilder::JointBuilder() {
@@ -832,59 +1108,6 @@ JointWheelDef::JointWheelDef() {
 void *JointWheelDef::createJoint(Joint *arg2) {
 	stub("JointWheelDef::createJoint");
 	return nullptr;
-}
-
-PhysDebugDraw::PhysDebugDraw() {
-	stub("PhysDebugDraw::PhysDebugDraw");
-}
-
-int PhysDebugDraw::setScale(int arg2, int arg3) {
-	stub("PhysDebugDraw::setScale");
-	return 0;
-}
-
-int PhysDebugDraw::setScroll(int arg2, int arg3) {
-	stub("PhysDebugDraw::setScroll");
-	return 0;
-}
-
-void PhysDebugDraw::drawString(int arg2, int arg3, char *arg4, int arg5) {
-	stub("PhysDebugDraw::drawString");
-}
-
-void PhysDebugDraw::drawPolygon(float *arg2, int arg3, int *arg4) {
-	stub("PhysDebugDraw::drawPolygon");
-}
-
-void PhysDebugDraw::drawSolidPolygon(float *arg2, int arg3, int *arg4) {
-	stub("PhysDebugDraw::drawSolidPolygon");
-}
-
-void PhysDebugDraw::drawCircle(float *arg2, float arg3, int *arg4) {
-	stub("PhysDebugDraw::drawCircle");
-}
-
-void PhysDebugDraw::drawSolidCircle(float *arg2, float arg3, int arg4, int *arg5) {
-	stub("PhysDebugDraw::drawSolidCircle");
-}
-
-void PhysDebugDraw::drawSegment(float *arg2, float *arg3, int *arg4) {
-	stub("PhysDebugDraw::drawSegment");
-}
-
-void PhysDebugDraw::drawTransform(float *arg2) {
-	stub("PhysDebugDraw::drawTransform");
-}
-
-void PhysDebugDraw::drawPoint(float *arg2, int arg3, int *arg4) {
-	stub("PhysDebugDraw::drawPoint");
-}
-
-void PhysDebugDraw::drawAABB(float *arg2, int *arg3) {
-	stub("PhysDebugDraw::drawAABB");
-}
-
-PhysController::PhysController() {
 }
 
 } // End of namespace NGI

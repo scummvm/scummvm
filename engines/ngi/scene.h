@@ -92,10 +92,8 @@ class Scene : public Background {
 	/** The widescreen flag of CRender::SetSrcRect (CRender +32): black bars over the margins */
 	bool hasWidescreenBars() const;
 	Common::ScopedPtr<GuiManager> _guiManager;
-	/** XML PHYSICS (+56): the Box2D world, not implemented yet (physics.h) */
+	/** XML PHYSICS (+56): the Box2D world and the physical objects (physics.h) */
 	Common::ScopedPtr<PhysListener> _physListener;
-	/** XML PHYSOBJ / PHYSGROUND, owned (stubs, physics.h) */
-	Common::Array<PhysicalObject *> _physicalObjects;
 	/** XML SELECTION, owned (stubs, sceneobjects.h) */
 	Common::Array<Selection *> _selections;
 	/** XML MOTIONCONTROLLER (CScene+68, stub) */
@@ -246,6 +244,10 @@ class Scene : public Background {
 	void removeCopies();
 	/** takes ownership of the passed obj */
 	void addAni(AniObject *obj, bool addList2);
+	/** CScene::AddGameObject for a CPhysicalObject: the copy id, then the physics listener keeps it */
+	void addPhysicalObject(PhysicalObject *object);
+	/** CScene::FindPhysicalObject (11F896) */
+	PhysicalObject *findPhysicalObject(uint id, int copyId) const;
 
 	void setPictureObjectsFlag4();
 	PictureObject *findPictureObjectById(int objId, int flags);

@@ -48,4 +48,82 @@ void physDrawCircle(float red, float green, float blue, float alpha, float x, fl
 		static_cast<int>(y + radius), colorOf(red, green, blue), false);
 }
 
+// CPhysDebugDraw: every point goes through x * scale - scroll
+
+PhysDebugDraw::PhysDebugDraw() {
+}
+
+void PhysDebugDraw::setScale(float x, float y) {
+	_scaleX = x;
+	_scaleY = y;
+}
+
+void PhysDebugDraw::setScroll(float x, float y) {
+	_scrollX = x;
+	_scrollY = y;
+}
+
+// The original prints with the font of CDebugger, which is not here
+void PhysDebugDraw::drawString(int x, int y, const char *format, ...) {
+	warning("STUB/untested: PhysDebugDraw::drawString");
+}
+
+void PhysDebugDraw::DrawPolygon(const b2Vec2 *vertices, int32 vertexCount, const b2Color &color) {
+	const float firstX = _scaleX * vertices[0].x - _scrollX;
+	const float firstY = _scaleY * vertices[0].y - _scrollY;
+	for (int i = 1; i < vertexCount; i++) {
+		const float x0 = _scaleX * vertices[i - 1].x - _scrollX;
+		const float y0 = _scaleY * vertices[i - 1].y - _scrollY;
+		const float x1 = _scaleX * vertices[i].x - _scrollX;
+		const float y1 = _scaleY * vertices[i].y - _scrollY;
+		physDrawLine(color.r, color.g, color.b, 1.0f, x0, y0, x1, y1);
+		if (i == vertexCount - 1)
+			physDrawLine(color.r, color.g, color.b, 1.0f, x1, y1, firstX, firstY);
+	}
+}
+
+// the original draws the outline only
+void PhysDebugDraw::DrawSolidPolygon(const b2Vec2 *vertices, int32 vertexCount, const b2Color &color) {
+	DrawPolygon(vertices, vertexCount, color);
+}
+
+void PhysDebugDraw::DrawCircle(const b2Vec2 &center, float32 radius, const b2Color &color) {
+	physDrawCircle(color.r, color.g, color.b, 1.0f, _scaleX * center.x - _scrollX, _scaleY * center.y - _scrollY,
+		sqrtf(_scaleX * _scaleY) * radius);
+}
+
+void PhysDebugDraw::DrawSolidCircle(const b2Vec2 &center, float32 radius, const b2Vec2 &axis, const b2Color &color) {
+	DrawCircle(center, radius, color);
+}
+
+void PhysDebugDraw::DrawSegment(const b2Vec2 &p1, const b2Vec2 &p2, const b2Color &color) {
+	physDrawLine(color.r, color.g, color.b, 1.0f, _scaleX * p1.x - _scrollX, _scaleY * p1.y - _scrollY,
+		_scaleX * p2.x - _scrollX, _scaleY * p2.y - _scrollY);
+}
+
+// the second axis scales its start with the x factor for both coordinates, as the original
+void PhysDebugDraw::DrawTransform(const b2Transform &xf) {
+	const float x = xf.p.x;
+	const float y = xf.p.y;
+	const float axisX = x + xf.q.c * 0.4f;
+	const float axisY = y + xf.q.s * 0.4f;
+	physDrawLine(1.0f, 0.0f, 0.0f, 1.0f, _scaleX * x - _scrollX, _scaleY * y - _scrollY, _scaleX * axisX - _scrollX,
+		_scaleY * axisY - _scrollY);
+	const float upX = x + (-xf.q.s) * 0.4f;
+	const float upY = y + xf.q.c * 0.4f;
+	physDrawLine(0.0f, 1.0f, 0.0f, 1.0f, _scaleX * x - _scrollX, _scaleX * y - _scrollY, _scaleX * upX - _scrollX,
+		_scaleY * upY - _scrollY);
+}
+
+// the size is not used, the quad is one pixel
+void PhysDebugDraw::drawPoint(const b2Vec2 &point, float size, const b2Color &color) {
+	physDrawEmptyQuad(color.r, color.g, color.b, 1.0f, _scaleX * point.x - _scrollX, _scaleY * point.y - _scrollY, 1.0f, 1.0f);
+}
+
+// the quad starts at the upper bound, as the original
+void PhysDebugDraw::drawAABB(const b2AABB &aabb, const b2Color &color) {
+	physDrawEmptyQuad(color.r, color.g, color.b, 1.0f, _scaleX * aabb.upperBound.x, _scaleY * aabb.upperBound.y,
+		_scaleX * (aabb.upperBound.x - aabb.lowerBound.x), _scaleY * (aabb.upperBound.y - aabb.lowerBound.y));
+}
+
 } // End of namespace NGI

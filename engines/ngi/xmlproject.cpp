@@ -533,6 +533,10 @@ private:
 	/** inventory.xml: the INVENTORY node is kept as a tree for CInventory::Init */
 	Inventory *_inventory;
 	Common::Array<XmlNode *> _inventoryNodes;
+	/** PHYSICS, PHYSOBJ, PHYSGROUND: the subtree is kept as XmlNode for their Init */
+	Common::ScopedPtr<XmlNode> _physRoot;
+	Common::Array<XmlNode *> _physNodes;
+	int _physDepth = 0;
 	uint _objectOrder = 0;
 	bool _hasInitialStatics = false;
 	int16 _initialStaticsId = 0;
@@ -775,8 +779,6 @@ private:
 				KEY_END()
 			KEY_END()
 			XML_KEY(PHYSICS)
-				XML_KEY(MATERIALS)
-				KEY_END()
 			KEY_END()
 			XML_KEY(ADDANI)
 				XML_PROP(static, false)
@@ -1096,23 +1098,69 @@ private:
 		return true;
 	}
 
-	// CPhysicalObject::Init / CPhysGround::Init: no Box2D world or geometries (physics.h)
+	// CScene::Init PHYSOBJ / PHYSGROUND of the scene itself: made by CScene::CreateObjects, which adds
+	// them to the physics listener; the original has none yet at this point and fails
 	bool parserCallback_PHYSOBJ(ParserNode *node) {
-		return addPhysicalObject(new PhysicalObject(&_scene), node, "PHYSOBJ");
+		return startPhysics(node);
 	}
 
 	bool parserCallback_PHYSGROUND(ParserNode *node) {
-		return addPhysicalObject(new PhysGround(&_scene), node, "PHYSGROUND");
+		return startPhysics(node);
 	}
 
-	bool addPhysicalObject(PhysicalObject *object, ParserNode *node, const char *name) {
-		Common::ScopedPtr<PhysicalObject> owned(object);
-		if (!parseObject(*owned, *node))
-			return false;
-		_scene._physicalObjects.push_back(owned.release());
-		warning("STUB: XML <%s>", name);
-		node->ignore = true;
+	// CScene::Init PHYSICS: the Box2D world of the scene and its objects, made when the node is closed
+	bool parserCallback_PHYSICS(ParserNode *node) {
+		if (!_scene._physListener)
+			_scene._physListener.reset(new PhysListener(&_scene));
+		return startPhysics(node);
+	}
+
+	bool startPhysics(ParserNode *node) {
+		if (node->name != "PHYSICS" && !_scene._physListener)
+			return parserError("<" + node->name + "> without <PHYSICS> before it");
+		_physRoot.reset(new XmlNode());
+		XmlNode *root = _physRoot->append(node->name);
+		copyAttributes(*root, *node);
+		_physNodes.clear();
+		_physNodes.push_back(root);
+		_physDepth = node->depth;
 		return true;
+	}
+
+	bool addPhysicsNode(ParserNode *node) {
+		if (!_physRoot || node->depth <= _physDepth || static_cast<uint>(node->depth - _physDepth) > _physNodes.size())
+			return false;
+		XmlNode *child = _physNodes[node->depth - _physDepth - 1]->append(node->name);
+		copyAttributes(*child, *node);
+		_physNodes.resize(node->depth - _physDepth);
+		_physNodes.push_back(child);
+		return true;
+	}
+
+	// IObjectBuilder::CreateBaseObjects for the physical objects, then CScene::AddGameObject
+	void createPhysicalObject(const XmlNode &node) {
+		PhysicalObject *object;
+		if (node.name() == "PHYSGROUND")
+			object = new PhysGround(&_scene);
+		else
+			object = new PhysicalObject(&_scene);
+		object->init(node);
+		_scene.addPhysicalObject(object);
+	}
+
+	void finishPhysics(const XmlNode &root) {
+		if (root.name() == "PHYSICS") {
+			// CPhysListener::Init: the materials and the settings, then CScene::CreateObjects
+			_scene._physListener->init(root);
+			for (uint i = 0; i < root.childCount(); i++) {
+				if (root[i].name() == "PHYSOBJ" || root[i].name() == "PHYSGROUND")
+					createPhysicalObject(root[i]);
+				else if (root[i].name() != "MATERIALS")
+					warning("STUB: XML <%s> inside <PHYSICS>", root[i].name().c_str());
+			}
+		} else {
+			createPhysicalObject(root);
+		}
 	}
 
 	bool parserCallback_ROAMING_PARAMS(ParserNode *node) {
@@ -1142,14 +1190,6 @@ private:
 	bool parserCallback_MOTIONCONTROLLER(ParserNode *node) {
 		_scene._motion8Controller.reset(new Motion8Controller(&_scene, nullptr));
 		warning("STUB: XML <MOTIONCONTROLLER>");
-		node->ignore = true;
-		return true;
-	}
-
-	// CScene::Init PHYSICS: the Box2D world of the scene (physics.h, stub); its MATERIALS are skipped
-	bool parserCallback_PHYSICS(ParserNode *node) {
-		_scene._physListener.reset(new PhysListener(&_scene));
-		warning("STUB: XML <PHYSICS>");
 		node->ignore = true;
 		return true;
 	}
@@ -1193,12 +1233,6 @@ private:
 
 	bool parserCallback_GRID(ParserNode *node) {
 		warning("STUB: XML <GRID>");
-		node->ignore = true;
-		return true;
-	}
-
-	bool parserCallback_MATERIALS(ParserNode *node) {
-		warning("STUB: XML <MATERIALS>");
 		node->ignore = true;
 		return true;
 	}
@@ -1659,6 +1693,11 @@ private:
 	}
 
 	bool closedKeyCallback(ParserNode *node) override {
+		if (_physRoot && node->depth == _physDepth && (node->name == "PHYSICS" || node->name == "PHYSOBJ" || node->name == "PHYSGROUND")) {
+			finishPhysics(_physRoot->first());
+			_physRoot.reset();
+			_physNodes.clear();
+		}
 		if (node->name == "MCTL_GRAPH") {
 			// Links can precede their nodes. Only GRAPH_NODE defines the coordinates.
 			uint i = 0;
@@ -1696,6 +1735,10 @@ private:
 		const ParserNode *parent = getParentNode(node);
 		if (!parent)
 			return false;
+		if (addPhysicsNode(node)) {
+			node->layout = _XMLkeys;
+			return true;
+		}
 		addInventoryNode(node);
 		if (parent->name == "PICTURE" && node->name == "HITREGION" && node->values.getValOrDefault("type") == "rect") {
 			int16 id;
