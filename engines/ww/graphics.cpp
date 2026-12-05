@@ -422,7 +422,7 @@ void ScreenEffect::drawRandomEffect() {
 	_vm->_screen->endUpdate();
 }
 
-void ScreenEffect::drawWeaveEffect() {
+void ScreenEffect::drawWeaveEffect(int delay) {
 	_totalSliceTicks = g_system->getMillis();
 	_vm->_screen->beginUpdate();
 
@@ -444,9 +444,10 @@ void ScreenEffect::drawWeaveEffect() {
 	}
 
 	_vm->_screen->endUpdate();
+	_vm->waitMillis(delay);
 }
 
-void ScreenEffect::drawSlideEffect() {
+void ScreenEffect::drawSlideEffect(int delay) {
 	_totalSliceTicks = g_system->getMillis();
 
 	// offsetY is how much of the image is still "hidden" below the screen
@@ -475,7 +476,7 @@ void ScreenEffect::drawSlideEffect() {
 
 		_totalSliceTicks += _timePerSlice;
 		if (currTicks < _totalSliceTicks) {
-			const uint32 waitTicks = _totalSliceTicks - currTicks;
+			const uint32 waitTicks = delay + _totalSliceTicks - currTicks;
 			_vm->waitMillis(waitTicks);
 		} else {
 			_vm->updateEvents();
