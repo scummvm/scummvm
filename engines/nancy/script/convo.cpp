@@ -231,6 +231,19 @@ bool ConvoRecord::isResponseOnOffer(const ConvoResponse &response) {
 	return isOnOffer;
 }
 
+// The buttons of the responses are named after their sounds, and the text only
+// goes to the first one of a name, so the same line shows once. Kit's questions
+// in Nancy19 scene 1100 offer the sketch twice.
+bool ConvoRecord::isSoundOffered(const Common::String &soundName) const {
+	for (const ConvoResponse *response : _offeredResponses) {
+		if (response->soundName.equalsIgnoreCase(soundName)) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
 // Done the first time the record runs, after its RunOnce function, which can
 // set the flags that decide the responses: Nancy19 scene 1136
 void ConvoRecord::begin() {
@@ -258,7 +271,7 @@ void ConvoRecord::begin() {
 	}
 
 	for (ConvoResponse *response : _responses) {
-		if (isResponseOnOffer(*response)) {
+		if (isResponseOnOffer(*response) && !isSoundOffered(response->soundName)) {
 			_offeredResponses.push_back(response);
 		}
 	}

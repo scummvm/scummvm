@@ -90,6 +90,7 @@ private:
 	};
 
 	void begin();
+	bool isSoundOffered(const Common::String &soundName) const;
 	bool isVideoDone() const;
 
 	void playSound(const Common::String &name, uint16 channel);
