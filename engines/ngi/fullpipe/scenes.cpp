@@ -646,6 +646,9 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 			actor->setPos(pivotX, pivotY);
 		}
 		_aniMan = scene->findAniObjectById(scene->_heroId, 0);
+		// CFPController::OnSceneInit (14F9C8): the hero is the ANI_MAN of SC_COMMON, a "hero" is optional
+		if (!_aniMan && !scene->_heroId && usesXMLProject() && common)
+			_aniMan = common->findAniObjectById(ANI_MAN, 0);
 		_aniMan2 = _aniMan;
 		if (scene->_heroId && !_aniMan)
 			return false;

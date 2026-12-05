@@ -163,6 +163,15 @@ void warnOnce(const char *what) {
 	}
 }
 
+void doSetScene() {
+	GameLoader *loader = g_ngi->_gameLoader.get();
+	if (!loader->_preloadSceneId)
+		return;
+	if (!loader->setScene(loader->_preloadSceneId, loader->_preloadEntranceId))
+		warning("doSetScene: could not enter the scene %d", loader->_preloadSceneId);
+	loader->_preloadSceneId = loader->_preloadEntranceId = 0;
+}
+
 void dimScreen(float opacity) {
 	// drawAlphaRectangle takes the brightness that is left: the opposite of the opacity
 	const Graphics::ManagedSurface &screen = g_ngi->_backgroundSurface;
