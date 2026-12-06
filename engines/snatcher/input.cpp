@@ -60,16 +60,15 @@ void MouseHandler::parseEvent(const Common::Event &evt) {
 	followMouse(mousePos, evt.type);
 }
 
-void MouseHandler::gotoLastClickPos() {
+void MouseHandler::gotoLastClickPos(int delay) {
 	if (_clickedPos.y != -1) {
 		for (const TraceRegion &region : _traceRegions) {
 			if (!region.contains(_clickedPos))
 				continue;
 			followMouse(_clickedPos, Common::EVENT_USER_FIRST_AVAILABLE);
-			_feedTimer = 6; // Take into account the verbs tab's down/up anim time of the (actually only the up movement time, since this is called when the verbs tab is down).
+			_feedTimer = delay; // Take into account the verbs tab's down/up anim and init time.
 			break;
 		}
-		_clickedPos.y = -1;
 	}
 }
 

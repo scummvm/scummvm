@@ -111,7 +111,7 @@ void SCDInputHandler::mouseTrackingCallback(int id, Common::Point &v) const {
 		v.y = (_gfx->getAnimParameter(17, GraphicsEngine::kAnimParaFrame) == 3) ? 0 : 1;
 		break;
 	case 1:
-		v.y = CLIP<int>(_gfx->getAnimParameter(25, GraphicsEngine::kAnimParaFrame) >> 2, 0 , 3);
+		v.y = CLIP<int>(_gfx->getAnimParameter(25, GraphicsEngine::kAnimParaFrame) >> 2, 0, 3);
 		break;
 	case 2:
 		v.y = CLIP<int>(_gfx->getAnimParameter(32, GraphicsEngine::kAnimParaFrame) >> 2, 0, 4);
@@ -213,22 +213,23 @@ void SCDInputHandler::updateMouseRegions(const GameState &state, bool enable) {
 			if (_ui->_progress == 5) {
 				// Text message display. We want to catch clicks anywhere in the verb area including the wait cursor.
 				mouseMode = 3;
-				if (_lastMouseMode == mouseMode /* && (_uiMouseFld == 0) != (_ui->_sceneId == 0)*/)
-					_lastMouseMode = -1;
-				//_uiMouseFld = _ui->_sceneId;
-			} else if (_ui->_verbInterfaceMode < 2) {
-				// Normal verb interface and flashlight control.
-				mouseMode = 5 - _ui->_verbInterfaceMode;
-				if (_lastMouseMode == mouseMode && (_uiMouseFld != _ui->_lastVerbDrawn || _uiAreaType != _gfx->getVerbAreaType()))
-					_lastMouseMode = -1;
-				_uiMouseFld = _ui->_lastVerbDrawn;
-				_uiAreaType = _gfx->getVerbAreaType();
-				if (_uiMouseFld == 0 || !_gfx->transitionStateBusy())
-					mouseMode = -1;
-			} else if (_ui->_verbInterfaceMode >= 2) {
-				// Videophone and virtual keyboard.
-				mouseMode = _ui->_verbInterfaceMode + 4;
-				_uiMouseFld = 0;
+			} else if (_ui->_progress2 >= 100) {
+				if (_ui->_verbInterfaceMode < 2) {
+					// Normal verb interface and flashlight control.
+					mouseMode = 5 - _ui->_verbInterfaceMode;
+					if (_lastMouseMode == mouseMode && (_uiMouseFld != _ui->_lastVerbDrawn || _uiAreaType != _gfx->getVerbAreaType()))
+						_lastMouseMode = -1;
+					_uiMouseFld = _ui->_lastVerbDrawn;
+					_uiAreaType = _gfx->getVerbAreaType();
+					if (_uiMouseFld == 0 || !_gfx->transitionStateBusy())
+						mouseMode = -1;
+				} else {
+					// Videophone and virtual keyboard.
+					mouseMode = _ui->_verbInterfaceMode + 4;
+					_uiMouseFld = 0;
+					if (!_gfx->transitionStateBusy())
+						mouseMode = -1;
+				}
 			}
 		}
 	}
@@ -324,7 +325,8 @@ void SCDInputHandler::updateMouseRegions(const GameState &state, bool enable) {
 		break;
 	}
 
-	_mouseHandler->gotoLastClickPos();
+	if (mouseMode != 3)
+		_mouseHandler->gotoLastClickPos(6);
 }
 
 InputHandler *InputHandler::createSegaInputHandler(Common::EventManager *eventManager, GraphicsEngine *gfx, UI *ui) {

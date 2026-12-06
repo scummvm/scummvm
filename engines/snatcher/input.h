@@ -131,7 +131,7 @@ public:
 	void clearTraceRegions();
 
 	void parseEvent(const Common::Event &evt);
-	void gotoLastClickPos();
+	void gotoLastClickPos(int delay);
 	void raiseNextEvent(uint16 &singleFrameFlags, uint16 &sustainedFlags);
 	bool isActive() const;
 
