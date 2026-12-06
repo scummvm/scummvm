@@ -559,6 +559,8 @@ void PhysGround::init(const XmlNode &node) {
 void PhysGround::initPhysics() {
 	if (_points.size() < 2)
 		return;
+	if (!_geoms.empty())
+		warning("STUB/untested: PhysGround::initPhysics again: the edges of the first world stay, their fixtures are gone (115A10)");
 
 	b2BodyDef def;
 	def.type = b2_staticBody;
