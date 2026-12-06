@@ -80,6 +80,8 @@ class Interact : public CObject {
 
  public:
 	Interact();
+	/** CInteract::CInteract(scene, node, cursor) (106010); the hero is found on demand (getHero) */
+	Interact(Scene *scene, const XmlNode &node, int cursor);
 	~Interact() override;
 
 	bool load(MfcArchive &file) override;
@@ -146,6 +148,8 @@ public:
 
 	/** CInteractionController::AddInteract (107988): into the map of its scene and object */
 	void addInteract(Interact *interaction);
+	/** CInteractionController::AddInteract(node, scene) (107BFC) */
+	void addInteract(const XmlNode &node, Scene *scene);
 	void enable() { _enabled = true; }
 	void disable() { _enabled = false; }
 	/** +40: cursor type of an interaction whose XML node has none (root attribute "cursor", 1) */

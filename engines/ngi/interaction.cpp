@@ -84,6 +84,11 @@ InteractionController::~InteractionController() {
 	removeMessageHandler(124, -1);
 }
 
+// CInteractionController::AddInteract(CXmlNode &, CScene *) (107BFC)
+void InteractionController::addInteract(const XmlNode &node, Scene *scene) {
+	addInteract(new Interact(scene, node, _cursor));
+}
+
 // CInteractionController::AddInteract(CInteract *) (107988)
 void InteractionController::addInteract(Interact *interaction) {
 	_interactions.push_back(interaction);
@@ -521,6 +526,60 @@ Interact::Interact() {
 	_heroStaticId = 0;
 	_weight = 0;
 	_sceneId = -1;
+}
+
+// CInteract::CInteract(scene, node, cursor) (106010)
+Interact::Interact(Scene *scene, const XmlNode &node, int cursor) {
+	_objectId = 0;
+	_heroId = 0;
+	_objectStaticId = 0;
+	_cursorObjectId = 0;
+	_objectState2 = 0;
+	_objectState1 = 0;
+	_flags = 0;
+	_heroOffsetY = 0;
+	_heroOffsetX = 0;
+	_heroStaticId = 0;
+	_weight = 0;
+	_sceneId = scene->_sceneId;
+	ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
+	if (*node.attrStr("hero", "")) {
+		_heroId = static_cast<int16>(ids.find(node.attrStr("hero", "")));
+		_heroSceneId = static_cast<int16>(ids.find(node.attrStr("heroScene", "")));
+		_heroOffsetX = static_cast<int>(node.attrFloat("x", 0.0f));
+		_heroOffsetY = static_cast<int>(node.attrFloat("y", 0.0f));
+		_heroStaticId = static_cast<int16>(ids.find(node.attrStr("heroStatic", "")));
+		_heroMirror = node.attrBool("heroMirror", false);
+	}
+	_copy = node.attrInt("copy", 0);
+	_objectId = static_cast<int16>(ids.find(node.attrStr("object", "")));
+	if (_objectId == 0)
+		debugC(1, kDebugXML, "Error during creating interact. Object not found.");
+	if (*node.attrStr("static", ""))
+		_objectStaticId = static_cast<int16>(ids.find(node.attrStr("static", "")));
+	_cursor = node.attrInt("cursor", cursor);
+	_actionName = node.attrStr("id", "");
+	_messageQueue = scene->addInteractionQueue(node, this);
+	Command *ended = new Command(0, kCmdMessage, 0, 0, 0, 0, 0, 0, 0, 0);
+	ended->_messageName = "INTERACT_ENDED";
+	ended->_args["msg"] = "INTERACT_ENDED";
+	ended->_args["param"] = _actionName;
+	ended->_excFlags = 2;
+	_messageQueue->addCommandToEnd(ended);
+	_weight = _weightOriginal = node.attrInt("ves", 0);
+	_activity = _activityOriginal = node.attrFloat("act", 1.0f);
+	_importance = _importanceOriginal = node.attrFloat("importance", 0.0f);
+	_flags = node.attrInt("flags", 0);
+	const Common::String item = node.attrStr("curor_obj_id", "");
+	if (!item.empty()) {
+		// ANY_OBJECT is 0xFFFF in the original, -2 here
+		if (item == "ANY_OBJECT")
+			_cursorObjectId = -2;
+		else
+			_cursorObjectId = static_cast<int16>(ids.find(item.c_str()));
+	}
+	if (node.checkChild("DESCRIPTION"))
+		_description = node.child("DESCRIPTION").attrStr("str", "");
 }
 
 Interact::~Interact() {
