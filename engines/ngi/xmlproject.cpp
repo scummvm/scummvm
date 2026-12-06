@@ -532,21 +532,62 @@ static Command *failCommand(Common::String &failure, const Common::String &text)
 	return nullptr;
 }
 
+// CCommand::CCommand (10EDBC): the kind is the index, the names are compared in upper case
+static const char *const kCommandNames[] = {
+	"", "SHOW", "HIDE", "START_MOVEMENT", "TALK", "MESSAGE", "SETSCENE", "SOUND", "MOVIE", "START_SLIDING",
+	"SET_VES_INTERACTION", "SET_ACTIVE_INTERACTION", "USER", "MOVETO", "ADD_INV_ITEM", "REMOVE_INV_ITEM", "FADE",
+	"SET_IMPORTANCE_INTERACTION", "REMOVE_ALL_INV", "ENABLE_BHVR", "SET_FLAGS", "POP_SCENE", "PAUSE", "STOP_MOVEMENT",
+	"QUEUE", "SET_STATIC"
+};
+
+enum {
+	kOrigShow = 1,
+	kOrigHide = 2,
+	kOrigStartMovement = 3,
+	kOrigMessage = 5,
+	kOrigSetScene = 6,
+	kOrigSound = 7,
+	kOrigSetActiveInteraction = 11,
+	kOrigUser = 12,
+	kOrigMoveTo = 13,
+	kOrigAddInvItem = 14,
+	kOrigRemoveInvItem = 15,
+	kOrigPause = 22,
+	kOrigQueue = 24,
+	kOrigSetStatic = 25,
+	kOrigKinds = 26
+};
+
 // CCommand::CCommand (10EDBC): nullptr without a failure for a command that is dropped
-static Command *buildCommand(const Common::StringMap &values, Common::String &failure) {
+static Command *buildCommand(const XmlNode &node, Common::String &failure) {
 	Common::ScopedPtr<Command> cmd(new Command());
-	Common::String kind = values.getValOrDefault("cmd");
-	kind.toUppercase();
+	const bool wait = node.attrBool("wait", false);
+	int origKind = node.attrInt("cmd", 0);
+	Common::String kindName = node.attrStr("cmd", "");
+	if (origKind == 0) {
+		kindName.toUppercase();
+		for (int i = 1; i < kOrigKinds; i++) {
+			if (kindName == kCommandNames[i])
+				origKind = i;
+		}
+	}
 	// A command whose "cmd" was renamed to "cmd_temp" is disabled in the data.
-	if (kind.empty() && values.contains("cmd_temp"))
+	if (origKind == 0 && kindName.empty() && node.checkAttr("cmd_temp"))
 		return nullptr;
+	// every attribute but cmd and wait is a named parameter
+	Common::StringMap values;
+	for (uint i = 0; i < node.attrCount(); i++) {
+		const Common::String name = node.attrName(i);
+		if (name != "cmd" && name != "wait")
+			values[name] = node.attrValue(i);
+	}
 	cmd->_args = values;
 	cmd->_excFlags = 2;
-	cmd->_wait = boolValue(values, "wait");
+	cmd->_wait = wait;
 	cmd->_param = atoi(values.getValOrDefault("copy").c_str());
 
 	const char *idProperty = nullptr;
-	if (kind == "SHOW" || kind == "1") {
+	if (origKind == kOrigShow) {
 		cmd->_cmd = kCmdShow;
 		if (!readCommandId(values.getValOrDefault("ani"), cmd->_parentId))
 			return failCommand(failure, "Unknown animation in SHOW");
@@ -557,54 +598,54 @@ static Command *buildCommand(const Common::StringMap &values, Common::String &fa
 		cmd->_y = atoi(values.getValOrDefault("y", "-1").c_str());
 		cmd->_z = atoi(values.getValOrDefault("z", "-1").c_str());
 		cmd->_auxParam = values.contains("mirror") ? (int)boolValue(values, "mirror") : -1;
-	} else if (kind == "SETSCENE") {
+	} else if (origKind == kOrigSetScene) {
 		cmd->_cmd = kCmdSetScene;
 		if (!readCommandId(values.getValOrDefault("scene"), cmd->_parentId))
 			return failCommand(failure, "Unknown destination scene");
 		idProperty = "entr";
-	} else if (kind == "ADD_INV_ITEM" || kind == "REMOVE_INV_ITEM") {
-		cmd->_cmd = kind == "ADD_INV_ITEM" ? kCmdAddInvItem : kCmdRemoveInvItem;
+	} else if (origKind == kOrigAddInvItem || origKind == kOrigRemoveInvItem) {
+		cmd->_cmd = origKind == kOrigAddInvItem ? kCmdAddInvItem : kCmdRemoveInvItem;
 		if (!readCommandId(values.getValOrDefault("id"), cmd->_parentId)) {
 			// ANI_INV_FIRECAN and ANI_INV_STOPPER are used by interactions but defined nowhere.
-			warning("Dropping %s command with unknown item '%s'", kind.c_str(), values.getValOrDefault("id").c_str());
+			warning("Dropping %s command with unknown item '%s'", kCommandNames[origKind], values.getValOrDefault("id").c_str());
 			return nullptr;
 		}
-	} else if (kind == "USER" && values.getValOrDefault("type") == "SET_LOGIC") {
+	} else if (origKind == kOrigUser && values.getValOrDefault("type") == "SET_LOGIC") {
 		cmd->_cmd = kCmdSetLogic;
 		cmd->_messageName = values.getValOrDefault("title");
 		cmd->_messageNum = intValue(values, "state");
-	} else if (kind == "USER" && values.getValOrDefault("type") == "MOVE_TO_STATIC") {
+	} else if (origKind == kOrigUser && values.getValOrDefault("type") == "MOVE_TO_STATIC") {
 		cmd->_cmd = kCmdMoveToStatic;
 		cmd->_auxParam = !values.contains("needShow") || boolValue(values, "needShow");
 		if (!readCommandId(values.getValOrDefault("ani"), cmd->_parentId))
 			return failCommand(failure, "Unknown object in MOVE_TO_STATIC");
 		if (!values.getValOrDefault("static").empty())
 			idProperty = "static";
-	} else if (kind == "SET_STATIC" || kind == "25") {
+	} else if (origKind == kOrigSetStatic) {
 		// CMessageQueue::ExecuteCmdStatic (10E514)
 		cmd->_cmd = kCmdSetStatic;
 		if (!readCommandId(values.getValOrDefault("ani"), cmd->_parentId))
 			return failCommand(failure, "Unknown animation in SET_STATIC");
 		cmd->_auxParam = values.contains("mirror") ? (int)boolValue(values, "mirror") : -1;
 		idProperty = "stat";
-	} else if (kind == "USER" || kind == "12" || kind == "SET_ACTIVE_INTERACTION") {
+	} else if (origKind == kOrigUser || origKind == kOrigSetActiveInteraction) {
 		cmd->_cmd = kCmdUser;
-		cmd->_messageName = values.getValOrDefault("type", kind);
-	} else if (kind == "START_MOVEMENT" || kind == "3") {
+		cmd->_messageName = values.getValOrDefault("type", kCommandNames[origKind]);
+	} else if (origKind == kOrigStartMovement) {
 		cmd->_cmd = kCmdStartMovement;
 		cmd->_mirror = boolValue(values, "mirror");
 		cmd->_reverse = boolValue(values, "reverse");
 		if (!readCommandId(values.getValOrDefault("ani"), cmd->_parentId))
 			return failCommand(failure, "Unknown animation in START_MOVEMENT");
 		idProperty = "mov";
-	} else if (kind == "HIDE" || kind == "2") {
+	} else if (origKind == kOrigHide) {
 		cmd->_cmd = kCmdHide;
 		if (!readCommandId(values.getValOrDefault("vis"), cmd->_parentId))
 			return failCommand(failure, "Unknown object in HIDE");
-	} else if (kind == "QUEUE" || kind == "24") {
+	} else if (origKind == kOrigQueue) {
 		cmd->_cmd = kCmdQueue;
 		idProperty = "id";
-	} else if (kind == "SOUND" || kind == "7") {
+	} else if (origKind == kOrigSound) {
 		if (cmd->_wait)
 			return failCommand(failure, "Waiting for an XML sound is not implemented");
 		cmd->_cmd = kCmdSound;
@@ -612,25 +653,25 @@ static Command *buildCommand(const Common::StringMap &values, Common::String &fa
 		cmd->_z = boolValue(values, "stop") ? 2 : 1;
 		if (!readCommandId(values.getValOrDefault("id"), cmd->_messageNum))
 			return failCommand(failure, "Unknown sound in SOUND");
-	} else if (kind == "MESSAGE" || kind == "5") {
+	} else if (origKind == kOrigMessage) {
 		cmd->_cmd = kCmdMessage;
 		cmd->_messageName = values.getValOrDefault("msg");
 		uint32 id;
 		if (g_ngi->_gameProject->_objectIds.findId(cmd->_messageName, id))
 			cmd->_messageNum = id;
-	} else if (kind == "MOVETO" || kind == "13") {
+	} else if (origKind == kOrigMoveTo) {
 		cmd->_cmd = kCmdMoveTo;
-	} else if (kind == "PAUSE" || kind == "22") {
+	} else if (origKind == kOrigPause) {
 		cmd->_cmd = kCmdPause;
 		cmd->_messageNum = MAX(0, atoi(values.getValOrDefault("delay").c_str()));
 	} else {
-		return failCommand(failure, "Unsupported XML command " + kind);
+		return failCommand(failure, "Unsupported XML command " + kindName);
 	}
 	if (idProperty) {
 		int16 id;
 		if (!readCommandId(values.getValOrDefault(idProperty), id)) {
 			// the data names movements that exist nowhere (MV_MAN6_PUSHBUTTON ...); the original uses id 0
-			warning("Dropping %s command with unknown %s '%s'", kind.c_str(), idProperty, values.getValOrDefault(idProperty).c_str());
+			warning("Dropping %s command with unknown %s '%s'", kCommandNames[origKind], idProperty, values.getValOrDefault(idProperty).c_str());
 			return nullptr;
 		}
 		cmd->_messageNum = id;
@@ -1565,9 +1606,12 @@ private:
 		return value == "1" || value == "true" || value == "yes";
 	}
 
+	// the commands of a QUEUE and an INTERACTION, until they load themselves
 	bool parserCallback_COMMAND(ParserNode *node) {
+		XmlNode command("COMMAND");
+		copyAttributes(command, *node);
 		Common::String failure;
-		Common::ScopedPtr<Command> cmd(buildCommand(node->values, failure));
+		Common::ScopedPtr<Command> cmd(buildCommand(command, failure));
 		if (!failure.empty())
 			return parserError(failure);
 		if (!cmd)
@@ -1713,13 +1757,10 @@ private:
 
 } // End of anonymous namespace
 
-// CCommand::CCommand (10EDBC) for the command of a PHASE
+// CCommand::CCommand (10EDBC): nullptr for a command that is dropped
 Command *createCommandFromXml(const XmlNode &node) {
-	Common::StringMap values;
-	for (uint i = 0; i < node.attrCount(); i++)
-		values[node.attrName(i)] = node.attrValue(i);
 	Common::String failure;
-	Command *cmd = buildCommand(values, failure);
+	Command *cmd = buildCommand(node, failure);
 	if (!failure.empty())
 		error("%s", failure.c_str());
 	return cmd;
