@@ -67,6 +67,8 @@ protected:
 	void onTimer();
 	uint32 songOffset(uint16 songNum) const;
 	uint32 songLength(uint16 songNum) const;
+	void uploadMT32Bank(const byte *bank);
+	void sendMT32SysEx(uint32 address, const byte *data, uint32 length);
 
 	static void timerCallback(void *refCon) { ((MidiMusic *)refCon)->onTimer(); }
 

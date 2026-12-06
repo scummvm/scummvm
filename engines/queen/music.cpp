@@ -33,6 +33,25 @@
 
 namespace Queen {
 
+// Layout of the Roland MT-32 setup data stored at the end of AQBANK.RL
+static const uint32 kMT32SystemAreaSize = 23;
+static const uint32 kMT32PatchTempSize = 8 * 16;
+static const uint32 kMT32TimbreCount = 64;
+static const uint32 kMT32TimbreSize = 246;
+static const uint32 kMT32PatchMemorySize = 128 * 8;
+static const uint32 kMT32RhythmSetupSize = 85 * 4;
+static const uint32 kMT32BankSize = kMT32SystemAreaSize + kMT32PatchTempSize +
+	kMT32TimbreCount * kMT32TimbreSize + kMT32PatchMemorySize + kMT32RhythmSetupSize;
+
+// MT-32 memory addresses, packed as three 7-bit bytes
+static const uint32 kMT32AddrPatchTemp = (0x03 << 14) | (0x00 << 7) | 0x00;
+static const uint32 kMT32AddrRhythmSetup = (0x03 << 14) | (0x01 << 7) | 0x10;
+static const uint32 kMT32AddrPatchMemory = (0x05 << 14);
+static const uint32 kMT32AddrTimbreMemory = (0x08 << 14);
+static const uint32 kMT32AddrSystemArea = (0x10 << 14);
+static const uint32 kMT32TimbreSlotSize = 0x100;
+static const uint16 kMT32SysExMaxData = 256;
+
 MidiMusic::MidiMusic(QueenEngine *vm)
 	: _isPlaying(false), _isLooping(false),
 	_randomLoop(false), _masterVolume(192),
@@ -80,10 +99,20 @@ MidiMusic::MidiMusic(QueenEngine *vm)
 	assert(ret == 0);
 	_driver->setTimerCallback(this, &timerCallback);
 
-	if (_nativeMT32)
+	if (_nativeMT32) {
 		_driver->sendMT32Reset();
-	else
+		if (!_adlib && vm->resource()->fileExists("AQBANK.RL")) {
+			uint32 bankSize;
+			byte *bankData = vm->resource()->loadFile("AQBANK.RL", 0, &bankSize);
+			if (bankSize >= kMT32BankSize)
+				uploadMT32Bank(bankData + bankSize - kMT32BankSize);
+			else
+				warning("MidiMusic: AQBANK.RL too small (%u bytes), MT-32 patches not sent", bankSize);
+			delete[] bankData;
+		}
+	} else {
 		_driver->sendGMReset();
+	}
 
 	_parser = MidiParser::createParser_SMF();
 	_parser->setMidiDriver(this);
@@ -360,6 +389,51 @@ uint32 MidiMusic::songLength(uint16 songNum) const {
 	if (songNum < _numSongs)
 		return (songOffset(songNum + 1) - songOffset(songNum));
 	return (_musicDataSize - songOffset(songNum));
+}
+
+void MidiMusic::uploadMT32Bank(const byte *bank) {
+	const byte *p = bank;
+	sendMT32SysEx(kMT32AddrSystemArea, p, kMT32SystemAreaSize);
+	p += kMT32SystemAreaSize;
+
+	const byte *patchTemp = p;
+	p += kMT32PatchTempSize;
+
+	for (uint32 i = 0; i < kMT32TimbreCount; ++i, p += kMT32TimbreSize)
+		sendMT32SysEx(kMT32AddrTimbreMemory + i * kMT32TimbreSlotSize, p, kMT32TimbreSize);
+
+	sendMT32SysEx(kMT32AddrPatchMemory, p, kMT32PatchMemorySize);
+	p += kMT32PatchMemorySize;
+
+	sendMT32SysEx(kMT32AddrRhythmSetup, p, kMT32RhythmSetupSize);
+
+	// Parts reference timbres, so set them up last
+	sendMT32SysEx(kMT32AddrPatchTemp, patchTemp, kMT32PatchTempSize);
+}
+
+void MidiMusic::sendMT32SysEx(uint32 address, const byte *data, uint32 length) {
+	byte msg[8 + kMT32SysExMaxData];
+	while (length > 0) {
+		const uint16 chunk = (uint16)MIN<uint32>(length, kMT32SysExMaxData);
+		msg[0] = 0x41; // Roland
+		msg[1] = 0x10; // Device ID
+		msg[2] = 0x16; // MT-32
+		msg[3] = 0x12; // DT1
+		msg[4] = (address >> 14) & 0x7F;
+		msg[5] = (address >> 7) & 0x7F;
+		msg[6] = address & 0x7F;
+		memcpy(msg + 7, data, chunk);
+
+		byte checksum = 0;
+		for (uint16 i = 4; i < 7 + chunk; ++i)
+			checksum += msg[i];
+		msg[7 + chunk] = (0x80 - (checksum & 0x7F)) & 0x7F;
+
+		_driver->sysEx(msg, 8 + chunk);
+		address += chunk;
+		data += chunk;
+		length -= chunk;
+	}
 }
 
 void MidiMusic::toggleVChange() {
