@@ -557,9 +557,6 @@ void NGIEngine::sceneAutoScrolling() {
 // with the elapsed milliseconds in _param.
 void NGIEngine::updateSceneLogic(uint32 elapsed) {
 	testmode_update(elapsed);
-	// CInventoryController::OnUpdate runs the arcade interface
-	if (_arcadeInterface)
-		_arcadeInterface->update(elapsed);
 
 	// the controller is updated by Scene::update; it is made here at the first use of the scene
 	if (_currentScene)

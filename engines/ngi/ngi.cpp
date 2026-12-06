@@ -521,8 +521,10 @@ Common::Error NGIEngine::startXmlGame(const SceneTag *start) {
 		if (!_taskManager->isTaskClosed("FIND_APPLE_SC4"))
 			_taskManager->activateTask("FIND_APPLE_SC4");
 	}
-	// CGame::OnShow: the cursors are initialised, then the inventory (cursors, buttons) is loaded
+	// CGame::OnShow (FCE28): the cursors are initialised, then the inventory scene is shown
 	_inputController->initPointers();
+	if (_inventory)
+		_inventory->onShow();
 	if (_preloadManager)
 		_preloadManager->startGame();
 	if (!_gameLoader->setScene(startSceneId, startEntranceId))
