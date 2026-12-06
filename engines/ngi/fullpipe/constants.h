@@ -1797,6 +1797,7 @@ namespace NGI {
 #define PIC_SCD_38 2228
 #define PIC_SCD_FIN 5026
 #define PIC_SCD_SEL 734
+#define PIC_SCD_BGR 63224 // Android
 
 } // End of namespace NGI
 

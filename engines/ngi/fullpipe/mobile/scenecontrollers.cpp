@@ -65,6 +65,7 @@
 #include "ngi/fullpipe/mobile/chaptercontroller.h"
 #include "ngi/fullpipe/mobile/confirmationdlg.h"
 #include "ngi/fullpipe/mobile/creditscontroller.h"
+#include "ngi/fullpipe/mobile/debugcontroller.h"
 #include "ngi/fullpipe/mobile/help.h"
 #include "ngi/fullpipe/mobile/notebook.h"
 #include "ngi/fullpipe/mobile/introcontroller.h"
@@ -237,6 +238,9 @@ void createSceneController(int sceneId) {
 		break;
 	case SC_HELP:
 		new HelpController(sceneId);
+		break;
+	case SC_DBGMENU:
+		new DebugController(sceneId);
 		break;
 	case 0: // the inventory scene (CGame +116)
 		new InventoryController(sceneId);

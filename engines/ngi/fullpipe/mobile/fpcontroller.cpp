@@ -194,6 +194,10 @@ bool boolParam(const Command *cmd, const char *name) {
 
 // CGame::AssignController; made at first use of the scene (the original: all at the start)
 FPController &sceneController(Scene &scene) {
+	return static_cast<FPController &>(ensureSceneController(scene));
+}
+
+ISceneController &ensureSceneController(Scene &scene) {
 	if (!scene._controller)
 		createSceneController(scene._sceneId); // registers itself in the scene
 	return static_cast<FPController &>(*scene._controller);

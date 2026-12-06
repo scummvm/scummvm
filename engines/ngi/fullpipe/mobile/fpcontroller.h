@@ -82,7 +82,7 @@ public:
 	/** CFPController::FillCursorData (14F64C): the cursor type of the objects of the scene (+96) */
 	void fillCursorData();
 	/** CScene init: OnSceneInit once before the first OnShow */
-	void initScene() {
+	void initScene() override {
 		if (!_sceneInitDone) {
 			_sceneInitDone = true;
 			onSceneInit();
@@ -215,6 +215,8 @@ void createSceneController(int sceneId);
 
 /** CGame::AssignController: the controller of the scene, CFPController for the others */
 FPController &sceneController(Scene &scene);
+/** The controller of the scene, made at first use; some are no FPController (CDebugController) */
+ISceneController &ensureSceneController(Scene &scene);
 
 } // End of namespace NGI
 

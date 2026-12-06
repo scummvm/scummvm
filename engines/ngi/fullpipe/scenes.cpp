@@ -563,7 +563,7 @@ void NGIEngine::updateSceneLogic(uint32 elapsed) {
 
 	// the controller is updated by Scene::update; it is made here at the first use of the scene
 	if (_currentScene)
-		sceneController(*_currentScene);
+		ensureSceneController(*_currentScene);
 
 	const MessageHandler *handler = getMessageHandlerById(2);
 	if (!handler || !_currentScene)
@@ -689,7 +689,7 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		_sceneStack.clear();
 		_sceneStack.push_back(scene);
 		scene->_currentEntranceId = entrance._id;
-		FPController &controller = sceneController(*scene);
+		ISceneController &controller = ensureSceneController(*scene);
 		scene->_shown = true; // CScene::OnShow
 		if (scene->_behaviorController)
 			scene->_behaviorController->attachAnimations(*scene);

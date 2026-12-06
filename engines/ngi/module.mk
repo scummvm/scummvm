@@ -99,6 +99,7 @@ MODULE_OBJS = \
 	fullpipe/mobile/confirmationdlg.o \
 	fullpipe/mobile/controllerhelpers.o \
 	fullpipe/mobile/creditscontroller.o \
+	fullpipe/mobile/debugcontroller.o \
 	fullpipe/mobile/exitmanager.o \
 	fullpipe/mobile/fpcontroller.o \
 	fullpipe/mobile/fpguicontroller.o \

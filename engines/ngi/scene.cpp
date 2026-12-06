@@ -287,7 +287,8 @@ bool NGIEngine::handleSceneStackEvent(const Common::Event &event) {
 		handled = scene->onMouseRKeyUp(0, event.mouse.x, event.mouse.y);
 		break;
 	case Common::EVENT_MOUSEMOVE:
-		handled = scene->onMouseMove(0, event.mouse.x, event.mouse.y);
+		scene->onMouseMove(0, event.mouse.x, event.mouse.y);
+		handled = true; // the original draws every frame: a still scene (SC_DBGMENU) shows the pointer and its selector
 		break;
 	case Common::EVENT_KEYDOWN:
 	case Common::EVENT_KEYUP:
