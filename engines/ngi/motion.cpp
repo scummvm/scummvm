@@ -3437,6 +3437,17 @@ ReactParallel::ReactParallel(int left, int right) {
 	_y2 = 0;
 }
 
+// CReactParallel::CReactParallel (1B07B8)
+ReactParallel::ReactParallel(const XmlNode &node) : ReactParallel() {
+	_x1 = static_cast<int>(node.attrFloat("x1", 0.0f));
+	_y1 = static_cast<int>(node.attrFloat("y1", 0.0f));
+	_x2 = static_cast<int>(node.attrFloat("x2", 0.0f));
+	_y2 = static_cast<int>(node.attrFloat("y2", 0.0f));
+	_left = node.attrInt("left", 0);
+	_right = node.attrInt("right", 0);
+	create();
+}
+
 bool ReactParallel::load(MfcArchive &file) {
 	debugC(5, kDebugLoading, "ReactParallel::load()");
 

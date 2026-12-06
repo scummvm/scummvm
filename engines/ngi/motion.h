@@ -205,6 +205,8 @@ class ReactParallel : public MovGraphReact {
 
 public:
 	ReactParallel(int left = 0, int right = 0);
+	/** CReactParallel::CReactParallel(CXmlNode &) (1B07B8) */
+	explicit ReactParallel(const XmlNode &node);
 	bool load(MfcArchive &file) override;
 
 	void setAnchorPoints(int x1, int y1, int x2, int y2) override;
