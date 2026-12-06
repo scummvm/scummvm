@@ -446,6 +446,15 @@ static Common::Point hotSpot(const GameObject *object, float offsetX, float offs
 	return Common::Point((size.x * 0.5f + offsetX) * 0.5f, (size.y * 0.5f + offsetY) * 0.5f);
 }
 
+// the same in floats, as RecalcCursorPos and SetCursorPos keep it
+static Vector2 hotSpotF(const GameObject *object, float offsetX, float offsetY) {
+	const Vector2 size = object->getSizeF();
+	Vector2 hot;
+	hot.x = (size.x * 0.5f + offsetX) * 0.5f;
+	hot.y = (size.y * 0.5f + offsetY) * 0.5f;
+	return hot;
+}
+
 // CCursorController::RecalcCursorPos (F5718)
 void CursorController::recalcCursorPos() {
 	Scene *scene = g_ngi->getCurrentScene();
@@ -456,7 +465,7 @@ void CursorController::recalcCursorPos() {
 	_hotSceneX = _sceneX;
 	_hotSceneY = _sceneY;
 	if (_object) {
-		const Common::Point hot = hotSpot(_object, _objectOffsetX, _objectOffsetY);
+		const Vector2 hot = hotSpotF(_object, _objectOffsetX, _objectOffsetY);
 		_hotScreenX += hot.x;
 		_hotScreenY += hot.y;
 		_hotSceneX += hot.x;
@@ -479,7 +488,7 @@ void CursorController::setCursorPos(float x, float y) {
 	_hotSceneX = _sceneX;
 	_hotSceneY = _sceneY;
 	if (_object) {
-		const Common::Point hot = hotSpot(_object, _objectOffsetX, _objectOffsetY);
+		const Vector2 hot = hotSpotF(_object, _objectOffsetX, _objectOffsetY);
 		_hotScreenX += hot.x;
 		_hotScreenY += hot.y;
 		_hotSceneX += hot.x;

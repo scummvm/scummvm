@@ -363,13 +363,24 @@ static bool textureQuad(const GameObject *object, Common::Point &topLeft, Dims &
 }
 
 Common::Point GameObject::getSize() const {
+	const Vector2 size = getSizeF();
+	return Common::Point(static_cast<int>(size.x), static_cast<int>(size.y));
+}
+
+// CVisibleObject::GetSize (126E3C) in floats
+Vector2 GameObject::getSizeF() const {
 	Common::Point topLeft;
 	Common::Point anchor;
 	Dims size;
+	Vector2 result;
+	result.x = 0;
+	result.y = 0;
 	if (!textureQuad(this, topLeft, size, anchor))
-		return Common::Point();
+		return result;
 	// CPictureObject::GetFullSize: the size of the texture is multiplied by the scale of the object
-	return Common::Point(static_cast<int>(size.x * _scaleX * (_windowRight - _windowLeft)), static_cast<int>(size.y * _scaleY * (_windowBottom - _windowTop)));
+	result.x = size.x * _scaleX * (_windowRight - _windowLeft);
+	result.y = size.y * _scaleY * (_windowBottom - _windowTop);
+	return result;
 }
 
 Common::Rect GameObject::getBounds() const {

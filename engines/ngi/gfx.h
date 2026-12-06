@@ -236,6 +236,7 @@ class GameObject : public CObject {
 	void stopMoveTo();
 	/** CVisibleObject::GetSize: the size of the drawn part of the texture, scale not applied */
 	Common::Point getSize() const;
+	Vector2 getSizeF() const;
 	/** CVisibleObject::GetCenter / SetCenter: the center of the texture window */
 	Common::Point getCenter() const;
 	void setCenter(Common::Point center);
