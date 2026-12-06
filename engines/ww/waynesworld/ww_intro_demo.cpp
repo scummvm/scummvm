@@ -19,7 +19,7 @@
  *
  */
 
-#include "ww/wwintro.h"
+#include "ww/waynesworld/ww_intro.h"
 #include "ww/ww.h"
 #include "ww/graphics.h"
 #include "ww/gxlarchive.h"
@@ -27,6 +27,7 @@
 #include "audio/audiostream.h"
 
 namespace WW {
+namespace WaynesWorld {
 
 WWIntro_demo1::WWIntro_demo1(WWEngine *vm) : WWIntro(vm) {
 }
@@ -1234,4 +1235,5 @@ bool WWIntro_demo1::introPreviewRoom01() {
 	return true;
 }
 
+} // End of namespace WaynesWorld
 } // End of namespace WW

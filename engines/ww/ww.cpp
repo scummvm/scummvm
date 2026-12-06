@@ -21,6 +21,7 @@
 
 #include "ww/ww.h"
 #include "ww/game.h"
+#include "ww/waynesworld/ww_intro.h"
 #include "ww/gamelogic.h"
 #include "ww/graphics.h"
 #include "ww/gxlarchive.h"
@@ -95,9 +96,9 @@ void WWEngine::runWaynesWorld() {
 
 	if (_loadSaveSlot < 0) {
 		if (getFeatures() & ADGF_DEMO)
-			intro = new WWIntro_demo1(this);
+			intro = new WaynesWorld::WWIntro_demo1(this);
 		else
-			intro = new WWIntro_full(this);
+			intro = new WaynesWorld::WWIntro_full(this);
 		intro->runIntro();
 		delete intro;
 		intro = nullptr;

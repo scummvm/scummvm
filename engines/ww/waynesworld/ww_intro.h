@@ -19,36 +19,17 @@
  *
  */
 
-#ifndef WW_WWINTRO_H
-#define WW_WWINTRO_H
+#ifndef WW_WAYNESWORLD_WW_INTRO_H
+#define WW_WAYNESWORLD_WW_INTRO_H
 
-#include "common/scummsys.h"
-
-#define MAX_SOUNDS 20
+#include "ww/intro.h"
 
 namespace WW {
 
-class WWEngine;
 class GxlArchive;
 class WWSurface;
 
-struct Frame {
-	const char *filename;
-	int x;
-	int y;
-	int delay;
-};
-
-class Intro {
-protected:
-	WWEngine *_vm;
-
-public:
-	Intro(WWEngine *vm);
-	virtual ~Intro() {}
-
-	virtual void runIntro() = 0;
-};
+namespace WaynesWorld {
 
 class WWIntro : public Intro {
 protected:
@@ -160,26 +141,7 @@ protected:
 	bool introPt4_caller3() override;
 	bool introPt4_caller4() override;
 };
-
-class DHIntro : public Intro {
-public:
-	DHIntro(WWEngine *vm);
-	virtual ~DHIntro() override {}
-
-	void runIntro() override;
-
-protected:
-	bool init();
-	bool introPt1();
-	bool introPt2();
-	bool introPt3();
-	bool introPt4();
-	bool introPt5();
-	bool introPt6();
-	bool intro_credits();
-	bool introPt8();
-	bool introPt9();
-};
+} // End of namespace WaynesWorld
 } // End of namespace WW
 
-#endif /* WW_WWINTRO_H*/
+#endif // WW_WAYNESWORLD_WW_INTRO_H

@@ -22,11 +22,12 @@
 #include "ww/graphics.h"
 #include "ww/gxlarchive.h"
 #include "ww/ww.h"
-#include "ww/wwintro.h"
+#include "ww/darkhalf/dh_intro.h"
 
 #include "audio/audiostream.h"
 
 namespace WW {
+namespace DarkHalf {
 
 DHIntro::DHIntro(WWEngine *vm) : Intro(vm) {
 }
@@ -489,4 +490,5 @@ bool DHIntro::introPt9() {
 	delete koa00Gxl;
 	return !_vm->_escPressed;
 }
+} // End of namespace DarkHalf
 } // End of namespace WW

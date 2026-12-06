@@ -22,15 +22,13 @@
 #include "ww/graphics.h"
 #include "ww/gxlarchive.h"
 #include "ww/ww.h"
-#include "ww/wwintro.h"
+#include "ww/waynesworld/ww_intro.h"
 
 #include "audio/audiostream.h"
 #include "graphics/paletteman.h"
 
 namespace WW {
-Intro::Intro(WWEngine *vm) : _vm(vm) {
-}
-
+namespace WaynesWorld {
 WWIntro::WWIntro(WWEngine *vm) : Intro(vm) {
 }
 
@@ -301,4 +299,5 @@ bool WWIntro::introPt4_playGuitar() {
 	return true;
 }
 
+} // End of namespace WaynesWorld
 } // End of namespace WW
