@@ -316,7 +316,10 @@ private:
 /** CGridObject (XML GRIDOBJECT): an invisible hit rectangle, found by id (GD_SC3_LIFT, ...) */
 class GridObject : public PictureObject {
 public:
-	GridObject(int width, int height);
+	/** CGridObject::CGridObject (FF738) */
+	explicit GridObject(Scene *scene);
+	/** CGridObject::Init (FF798) */
+	void init(const XmlNode &node) override;
 };
 
 class Background : public CObject {

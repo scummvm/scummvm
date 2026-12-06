@@ -661,6 +661,7 @@ private:
 				XML_PROP(z, false)
 			KEY_END()
 			XML_KEY(GRIDOBJECT)
+				XML_PROP(serializable, false)
 				XML_PROP(filter, false)
 				XML_PROP(fitTo, false)
 				XML_PROP(flags, false)
@@ -1074,11 +1075,15 @@ private:
 		return true;
 	}
 
-	// CGridObject::Init
 	bool parserCallback_GRIDOBJECT(ParserNode *node) {
-		Common::ScopedPtr<GridObject> grid(new GridObject(intProperty(*node, "width"), intProperty(*node, "height")));
-		if (!parseObject(*grid, *node))
-			return false;
+		return startCapture(node);
+	}
+
+	// IObjectBuilder::CreateBaseObjects GRIDOBJECT: CGridObject(scene), Init, CScene::AddGameObject
+	bool createGrid(const XmlNode &node) {
+		Common::ScopedPtr<GridObject> grid(new GridObject(&_scene));
+		grid->init(node);
+		grid->_cnum = _objectOrder++;
 		grid->setOXY2();
 		_scene.addPicture(grid.release());
 		return true;
@@ -1379,6 +1384,8 @@ private:
 		bool result = true;
 		if (root.name() == "PICTURE")
 			result = createPicture(root);
+		else if (root.name() == "GRIDOBJECT")
+			result = createGrid(root);
 		_capture.clear();
 		return result;
 	}

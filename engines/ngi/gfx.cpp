@@ -132,7 +132,14 @@ void PictureObject::init(const XmlNode &node) {
 	}
 }
 
-GridObject::GridObject(int width, int height) {
+GridObject::GridObject(Scene *scene) : PictureObject(scene) {
+}
+
+// CGridObject::Init (FF798): the texture only has the size, the hit rectangle is the whole grid
+void GridObject::init(const XmlNode &node) {
+	initVisible(node);
+	const int width = node.attrInt("width", 0);
+	const int height = node.attrInt("height", 0);
 	_picture = new Texture();
 	_picture->setDimensions(Dims(width, height));
 	_hitRegion = Common::Rect(width, height);
