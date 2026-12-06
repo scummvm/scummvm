@@ -345,10 +345,7 @@ GuiText::GuiText(Scene &scene) :
 }
 
 void GuiText::setText(const Common::String &id) {
-	// CTextContainer::GetText returns the id itself when it is not a game text
 	_text = g_ngi->getText(id);
-	if (_text.empty())
-		_text = id;
 }
 
 void GuiText::render(Graphics::ManagedSurface &target, const Vector2 &scroll) const {
@@ -372,10 +369,10 @@ private:
 		Common::String text;
 		int y;
 	};
-	XmlColor _color; // +156
 	Common::Array<Line> _lines;
 	const BitmapFont *_font;
 	int _align;
+	XmlColor _color; // +156
 };
 
 GuiTextButton::GuiTextButton(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids) :

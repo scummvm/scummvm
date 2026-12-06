@@ -43,7 +43,8 @@ public:
 	typedef Common::Array<Common::StringMap> NodeList;
 
 	bool load(const Common::Path &directory);
-	Common::String getText(const Common::String &id) const { return _strings.getValOrDefault(id); }
+	/** CTextContainer::GetText (125834): the id itself when the game has no such text */
+	Common::String getText(const Common::String &id) const { return _strings.getValOrDefault(id, id); }
 	/** CTextContainer::GetTextNode (1255D8): the children of the TEXT (the COMMAND of each link) */
 	const NodeList &getTextNode(const Common::String &id) const;
 

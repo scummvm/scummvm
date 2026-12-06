@@ -40,12 +40,6 @@ int findId(const char *name) {
 	return id;
 }
 
-// CTextContainer::GetText: the text of the id, the id itself when it is not a text of the game
-Common::String getText(const Common::String &id) {
-	const Common::String text = g_ngi->getText(id);
-	return text.empty() ? id : text;
-}
-
 } // End of anonymous namespace
 
 // CHintManager::CHintManager
@@ -69,7 +63,7 @@ void HintManager::init(const char *path) {
 		if (root[i].name() != "HINT")
 			continue;
 		HintInfo info;
-		info._text = getText(root[i].attrStr("text_id", ""));
+		info._text = g_ngi->getText(root[i].attrStr("text_id", ""));
 		const XmlVector2 pos = root[i].attrVector2("pos", 150, 550);
 		info._x = pos.x;
 		info._y = pos.y;
