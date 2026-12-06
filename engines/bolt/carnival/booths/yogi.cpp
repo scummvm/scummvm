@@ -427,7 +427,7 @@ void CarnivalEngine::yogiUpdateHotSpots(int16 x, int16 y) {
 		READ_UINT16(_yogiBasketPic + 0x86), READ_UINT16(_yogiBasketPic + 0x8A),
 		READ_UINT16(_yogiBasketPic + 0x88), READ_UINT16(_yogiBasketPic + 0x8C));
 
-	if (helpRect.contains(x, y)) {
+	if (pointInRect(&helpRect, x, y)) {
 		if (!_yogiBlinkTimer1 && !_yogiHotSpotCount)
 			setYogiColors(0);
 	} else {
@@ -435,7 +435,7 @@ void CarnivalEngine::yogiUpdateHotSpots(int16 x, int16 y) {
 			restoreYogiColors(0);
 	}
 
-	if (exitRect.contains(x, y)) {
+	if (pointInRect(&exitRect, x, y)) {
 		if (!_yogiBlinkTimer2)
 			setYogiColors(1);
 		return;
@@ -580,7 +580,7 @@ void CarnivalEngine::yogiHandleActionButton(int16 x, int16 y) {
 		READ_UINT16(_yogiBasketPic + 0x74), READ_UINT16(_yogiBasketPic + 0x78),
 		READ_UINT16(_yogiBasketPic + 0x76), READ_UINT16(_yogiBasketPic + 0x7A));
 
-	if (helpRect.contains(x, y)) {
+	if (pointInRect(&helpRect, x, y)) {
 		didAction = true;
 		stopSoundYogi();
 		if (_yogiBlinkTimer1) {
@@ -597,7 +597,7 @@ void CarnivalEngine::yogiHandleActionButton(int16 x, int16 y) {
 			READ_UINT16(_yogiBasketPic + 0x86), READ_UINT16(_yogiBasketPic + 0x8A),
 			READ_UINT16(_yogiBasketPic + 0x88), READ_UINT16(_yogiBasketPic + 0x8C));
 
-		if (exitRect.contains(x, y)) {
+		if (pointInRect(&exitRect, x, y)) {
 			stopSoundYogi();
 			setYogiColors(1);
 			restoreYogiColors(0);

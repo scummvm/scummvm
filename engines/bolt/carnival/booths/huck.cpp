@@ -455,7 +455,7 @@ void CarnivalEngine::huckUpdateHotSpots(int16 x, int16 y) {
 		READ_UINT16(_huckGiftPic + 0x96), READ_UINT16(_huckGiftPic + 0x9A),
 		READ_UINT16(_huckGiftPic + 0x98), READ_UINT16(_huckGiftPic + 0x9C));
 
-	if (helpRect.contains(x, y)) {
+	if (pointInRect(&helpRect, x, y)) {
 		if (!_huckScreensaverTimer && !_huckHotSpotCount)
 			setHuckColors(0);
 	} else {
@@ -463,7 +463,7 @@ void CarnivalEngine::huckUpdateHotSpots(int16 x, int16 y) {
 			restoreHuckColors(0);
 	}
 
-	if (exitRect.contains(x, y)) {
+	if (pointInRect(&exitRect, x, y)) {
 		if (!_huckBlinkTimer)
 			setHuckColors(1);
 
@@ -575,7 +575,7 @@ void CarnivalEngine::huckHandleActionButton(int16 x, int16 y) {
 		READ_UINT16(_huckGiftPic + 0x84), READ_UINT16(_huckGiftPic + 0x88),
 		READ_UINT16(_huckGiftPic + 0x86), READ_UINT16(_huckGiftPic + 0x8A));
 
-	if (helpRect.contains(x, y)) {
+	if (pointInRect(&helpRect, x, y)) {
 		var_4 = true;
 		if (_huckScreensaverTimer) {
 			_xp->killTimer(_huckScreensaverTimer);
@@ -592,7 +592,7 @@ void CarnivalEngine::huckHandleActionButton(int16 x, int16 y) {
 			READ_UINT16(_huckGiftPic + 0x96), READ_UINT16(_huckGiftPic + 0x9A),
 			READ_UINT16(_huckGiftPic + 0x98), READ_UINT16(_huckGiftPic + 0x9C));
 
-		if (exitRect.contains(x, y)) {
+		if (pointInRect(&exitRect, x, y)) {
 			setHuckColors(1);
 			restoreHuckColors(0);
 			_huckReturnBooth = 3;

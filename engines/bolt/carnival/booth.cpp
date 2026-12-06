@@ -518,7 +518,7 @@ void CarnivalEngine::hoverHotSpot() {
 	int16 i = 0;
 
 	while (i < _boothNumHotspots) {
-		if (_boothHotspotDescs[i].contains(_cursorX, _cursorY))
+		if (pointInRect(&_boothHotspotDescs[i], _cursorX, _cursorY))
 			break;
 
 		i++;
@@ -1072,10 +1072,10 @@ void CarnivalEngine::mainEntranceHelpBlink() {
 		_keyLeft = 0;
 		_keyReleased = 0;
 
-		if (!_boothHotspotDescs[0].contains(_cursorX, _cursorY))
+		if (!pointInRect(&_boothHotspotDescs[0], _cursorX, _cursorY))
 			restoreColors(0);
 
-		if (!_boothHotspotDescs[1].contains(_cursorX, _cursorY))
+		if (!pointInRect(&_boothHotspotDescs[1], _cursorX, _cursorY))
 			restoreColors(1);
 
 		return;
@@ -1091,7 +1091,7 @@ void CarnivalEngine::mainEntranceHelpBlink() {
 		_keyRight = 0;
 		_keyReleased = 0;
 
-		if (!_boothHotspotDescs[7] .contains(_cursorX, _cursorY))
+		if (!pointInRect(&_boothHotspotDescs[7], _cursorX, _cursorY))
 			restoreColors(7);
 		return;
 
@@ -1106,7 +1106,7 @@ void CarnivalEngine::mainEntranceHelpBlink() {
 		_keyUp = 0;
 		_keyReleased = 0;
 
-		if (!_boothHotspotDescs[6].contains(_cursorX, _cursorY))
+		if (!pointInRect(&_boothHotspotDescs[6], _cursorX, _cursorY))
 			restoreColors(6);
 		return;
 
@@ -1122,7 +1122,7 @@ void CarnivalEngine::mainEntranceHelpBlink() {
 		_keyReleased = 0;
 		_helpTimer = 0;
 
-		if (!_boothHotspotDescs[5].contains(_cursorX, _cursorY))
+		if (!pointInRect(&_boothHotspotDescs[5], _cursorX, _cursorY))
 			restoreColors(5);
 		return;
 	}
@@ -1143,7 +1143,7 @@ void CarnivalEngine::boothHelpBlink() {
 		_keyEnter = 0;
 		_keyReleased = 0;
 
-		if (!_boothHotspotDescs[3].contains(_cursorX, _cursorY))
+		if (!pointInRect(&_boothHotspotDescs[3], _cursorX, _cursorY))
 			restoreColors(3);
 
 		return;
@@ -1161,10 +1161,10 @@ void CarnivalEngine::boothHelpBlink() {
 		_keyReleased = 0;
 		_helpTimer = 0;
 
-		if (!_boothHotspotDescs[0].contains(_cursorX, _cursorY))
+		if (!pointInRect(&_boothHotspotDescs[0], _cursorX, _cursorY))
 			restoreColors(0);
 
-		if (!_boothHotspotDescs[1].contains(_cursorX, _cursorY))
+		if (!pointInRect(&_boothHotspotDescs[1], _cursorX, _cursorY))
 			restoreColors(1);
 
 		return;
