@@ -283,4 +283,5 @@ Short options are listed where they are available.
         ``--tempo=NUM``,,"Sets music tempo (in percent, 50-200) for SCUMM games.",100
         ``--themepath=PATH``,,":ref:`Specifies path to where GUI themes are stored <themepath>`",
         ``--version``,``-v``,"Displays ScummVM version information, then exits.",
+        ``--vsync=BOOL``,,"Enables or disables vertical sync. Allowed values: true, false",true
         "``--window-size=W,H``",,"Sets the ScummVM window size to the specified dimensions. OpenGL only.",
