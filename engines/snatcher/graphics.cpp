@@ -286,13 +286,15 @@ void GraphicsEngine::loadState(Common::SeekableReadStream *in, SaveFlags flags) 
 	// prevent ugly artifacts on screen during the phase until all postload processing is done.
 	_palette->block();
 
-	reset(kResetAnimations | kResetCopyCmds);
-	_verbAreaType = 0;
+	if (!flags & (kFlagTempData))
+		reset(kResetAnimations | kResetCopyCmds);
 
 	in->read(_animSaveLoadData, 64);
 
 	if (flags & (kFlagTempData))
 		return;
+
+	_verbAreaType = 0;
 
 	for (int i = 0; i < 13; ++i)
 		_state.setVar(i, in->readByte());
