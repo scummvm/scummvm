@@ -175,6 +175,10 @@ private:
 	void r16_refreshRoomBackground_proc(GxlArchive *roomGxl);
 	void r26_refreshRoomBackground_proc(GxlArchive *roomGxl);
 	void r27_refreshRoomBackground_proc(GxlArchive *roomGxl);
+	void r2_refreshRoomBackground_proc(GxlArchive *roomGxl);
+	void r5_refreshRoomBackground_proc(GxlArchive *roomGxl);
+	void r13_refreshRoomBackground_proc(GxlArchive *roomGxl);
+	void r21_refreshRoomBackground_proc(GxlArchive *roomGxl);
 	void walkEnd(int direction);
 	void r6_scrollToRoom7();
 	void r7_scrollToRoom6();
