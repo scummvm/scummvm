@@ -44,6 +44,14 @@ void GameDarkHalf::refreshRoomBackgroundProc(GxlArchive *roomGxl, int previousRo
 	case 18:
 		r18_refreshRoomBackground_proc(roomGxl);
 		break;
+	case 10:
+	case 15:
+		r10_15_refreshRoomBackground_proc(roomGxl);
+		break;
+	case 12:
+	case 19:
+		r12_19_refreshRoomBackground_proc(roomGxl);
+		break;
 	case 6:
 	case 11:
 	case 17:
@@ -88,6 +96,35 @@ void GameDarkHalf::r9_refreshRoomBackground_proc(GxlArchive *roomGxl) {
 void GameDarkHalf::r18_refreshRoomBackground_proc(GxlArchive *roomGxl) {
 	if (_chapter == 1)
 		drawRoomImage(roomGxl, "truck.pcx", 254, 73);
+}
+
+// Town and outside the hospital: in the last chapter, until bit 0x40 of _gameFlags5 is set
+void GameDarkHalf::r10_15_refreshRoomBackground_proc(GxlArchive *roomGxl) {
+	if (!(_gameFlags5 & 0x40) && _chapter == 4)
+		drawRoomImage(roomGxl, "nowmorn.pcx", 2, 3);
+}
+
+// Outside Thad's house: the mailbox (open, possibly with the pistol in it) and the van
+void GameDarkHalf::r12_19_refreshRoomBackground_proc(GxlArchive *roomGxl) {
+	if (_gameFlags0 & 0x40) {
+		_vm->drawImageToSurfaceIntern(roomGxl, "openbox.pcx", _backgroundSurface, 190, 96, true);
+		r12_setMailboxStaticObject(true);
+		// The location of an inventory item is the room where it lies
+		if (_inventoryItems[39].locationId == 12)
+			drawRoomImage(roomGxl, "pistol.pcx", 193, 103);
+	} else {
+		r12_setMailboxStaticObject(false);
+	}
+
+	if ((_gameFlags3 & 0x400) && !(_gameFlags0 & 0x20))
+		drawRoomImage(roomGxl, "van.pcx", 38, 57);
+	if (_gameFlags4 & 0x40)
+		drawRoomImage(roomGxl, "van.pcx", 38, 59);
+}
+
+// Second static object of room 12: the open or the closed mailbox. As in the original, only room 12 is changed, also from room 19
+void GameDarkHalf::r12_setMailboxStaticObject(bool isOpen) {
+	_staticRoomObjects[12][1].name = isOpen ? "openbox" : "mbox";
 }
 
 // Called at the end of a walk with no object under the mouse: handles the exits of the rooms

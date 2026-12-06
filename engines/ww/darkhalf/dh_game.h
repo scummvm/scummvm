@@ -167,6 +167,9 @@ private:
 	void r8_refreshRoomBackground_proc(GxlArchive *roomGxl);
 	void r9_refreshRoomBackground_proc(GxlArchive *roomGxl);
 	void r18_refreshRoomBackground_proc(GxlArchive *roomGxl);
+	void r10_15_refreshRoomBackground_proc(GxlArchive *roomGxl);
+	void r12_19_refreshRoomBackground_proc(GxlArchive *roomGxl);
+	void r12_setMailboxStaticObject(bool isOpen);
 	void walkEnd(int direction);
 	void r6_scrollToRoom7();
 	void r7_scrollToRoom6();
