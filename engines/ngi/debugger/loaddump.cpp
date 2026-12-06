@@ -254,6 +254,8 @@ void LoadDump::dumpReact(const MovGraphReact *react, const char *indent) {
 	if (const ReactParallel *parallel = dynamic_cast<const ReactParallel *>(react)) {
 		line(Common::String::format("%sreact parallel p1 %d,%d p2 %d,%d left %d right %d points%s", indent, parallel->_x1, parallel->_y1, parallel->_x2, parallel->_y2, parallel->_left,
 			parallel->_right, points.c_str()));
+	} else if (const ReactElliptic *elliptic = dynamic_cast<const ReactElliptic *>(react)) {
+		line(Common::String::format("%sreact elliptic center %d,%d radius %s,%s points%s", indent, elliptic->_centerX, elliptic->_centerY, fl(elliptic->_radiusX).c_str(), fl(elliptic->_radiusY).c_str(), points.c_str()));
 	} else if (const ReactPolygonal *polygonal = dynamic_cast<const ReactPolygonal *>(react)) {
 		line(Common::String::format("%sreact polygonal center %d,%d bbox %s points%s", indent, polygonal->_centerX, polygonal->_centerY, rectText(polygonal->_bbox).c_str(), points.c_str()));
 	} else {
@@ -360,6 +362,9 @@ void LoadDump::dumpScene(Scene &scene, const Common::String &tag) {
 		line(Common::String::format("MCTL_COMPOUND items %u", scene._motionController->_motionControllers.size()));
 		for (const MctlItem *item : scene._motionController->_motionControllers) {
 			line(Common::String::format("\tMCTL_ITEM ofs %d,%d,%d points %u", item->_ofsX, item->_ofsY, item->_ofsZ, item->_connectionPoints.size()));
+			for (const MctlConnectionPoint *point : item->_connectionPoints)
+				line(Common::String::format("\t\tPOINT xy %d,%d flags %d static %d mirror %d graph %d", point->_x, point->_y, point->_flags, point->_static, point->_mirror,
+					point->_motionControllerObj != nullptr && point->_motionControllerObj == item->_motionControllerObj.get()));
 			dumpMotionController(item->_motionControllerObj.get(), "\t\t");
 			dumpReact(item->_movGraphReactObj.get(), "\t\t");
 		}

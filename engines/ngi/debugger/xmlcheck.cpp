@@ -25,6 +25,7 @@
 
 #include "ngi/ngi.h"
 #include "ngi/messages.h"
+#include "ngi/motion.h"
 #include "ngi/objects.h"
 #include "ngi/scene.h"
 #include "ngi/sceneobjects.h"
@@ -219,6 +220,45 @@ void checkSounds(Scene &scene) {
 	}
 }
 
+void checkMotion(Scene &scene) {
+	check(scene._motionController && scene._motionController->_scene == &scene && scene._motionController->_motionControllers.size() == 2, "MCTL_COMPOUND: two items, the scene is kept");
+	if (!scene._motionController || scene._motionController->_motionControllers.size() != 2)
+		return;
+	const MctlItem &item = *scene._motionController->_motionControllers[0];
+	check(item._ofsX == 1 && item._ofsY == -2 && item._ofsZ == 3, "MCTL_ITEM: ofs as floats cut to int (1.5 gives 1)");
+	check(item._connectionPoints.size() == 2, "MCTL_ITEM: two MOTION_POINTs");
+	MovGraph *graph = dynamic_cast<MovGraph *>(item._motionControllerObj.get());
+	check(graph != nullptr && graph->_scene == &scene, "MCTL_GRAPH: the graph has the scene");
+	if (item._connectionPoints.size() == 2) {
+		const MctlConnectionPoint &first = *item._connectionPoints[0];
+		check(first._x == 10 && first._y == 20 && first._flags == 5 && first._static == 3345 && first._mirror && first._motionControllerObj == nullptr && !first._messageQueueObj,
+			"MOTION_POINT before the graph: x y flags static (a number, AttrInt) mirror, no controller yet");
+		check(item._connectionPoints[1]->_motionControllerObj == graph && item._connectionPoints[1]->_x == 1 && !item._connectionPoints[1]->_mirror, "MOTION_POINT after the graph: the controller of the item");
+	}
+	if (graph && graph->_nodes.size() == 2 && graph->_links.size() == 2) {
+		const MovGraphNode *one = graph->getNodeById(1);
+		const MovGraphNode *two = graph->getNodeById(2);
+		check(one && two && one->_x == 10 && one->_y == 20 && one->_z == 3 && one->_flags == 2 && two->_x == 50 && two->_y == 60 && two->_z == 0 && two->_flags == 0, "GRAPH_NODE: id flags x y z (10.9 gives 10)");
+		const MovGraphLink *link = graph->_links.front();
+		check(link->_flags == 268435457u && link->_length == 12.5 && link->_angle == 0.25 && link->_title == "lnk", "GRAPH_LINK: flags, length, angle, title");
+		check(link->_graphSrc == two && link->_graphDst == one, "GRAPH_LINK: the ends come from the nodes that follow the link");
+		check(link->_movementIds.size() == 1 && link->_movementIds[0] == idOf("MV_EGBR_SIGH") && link->_movementMirrors[0] && link->_staticsIds.size() == 1
+			&& link->_staticsIds[0] == idOf("ST_BOY_STAND") && !link->_staticsMirrors[0], "GRAPH_LINK: MOVE and STAT with the mirror");
+		check(link->_movGraphReact && link->_movGraphReact->_points.size() == 4 && link->_movGraphReact->_points[0] == Common::Point(0, 4) && link->_movGraphReact->_points[2] == Common::Point(100, -6),
+			"GRAPH_LINK: REACT_PARALLEL makes its four points");
+		const MovGraphLink *bare = graph->_links.back();
+		check(bare->_flags == 0x10000000u && bare->_graphSrc == one && bare->_graphDst == nullptr && bare->_movGraphReact == nullptr, "GRAPH_LINK: the default flags, an unknown end stays null, no react");
+	} else {
+		check(false, "GRAPH: two nodes and two links");
+	}
+	const MovGraphReact *polygon = item._movGraphReactObj.get();
+	check(polygon && polygon->_points.size() == 3 && polygon->_points[1] == Common::Point(30, 2) && polygon->_points[2] == Common::Point(30, 40), "REACT_POLYGONAL: every child is a point");
+	const MctlItem &second = *scene._motionController->_motionControllers[1];
+	check(!second._motionControllerObj && second._connectionPoints.empty() && second._movGraphReactObj && second._movGraphReactObj->_points.empty(), "MCTL_ITEM without a graph: accepted, REACT_ELLIPTIC has no region before Create");
+	second._movGraphReactObj->create();
+	check(second._movGraphReactObj->_points.size() == 19 && second._movGraphReactObj->_points[0] == Common::Point(50, 30), "REACT_ELLIPTIC: Create makes 19 points around the anchor");
+}
+
 void checkSceneFile(const Common::String &path) {
 	Scene scene;
 	scene._sceneId = idOf("SC_1");
@@ -230,6 +270,7 @@ void checkSceneFile(const Common::String &path) {
 	checkSelections(scene);
 	checkAnis(scene);
 	checkSounds(scene);
+	checkMotion(scene);
 }
 
 } // End of anonymous namespace

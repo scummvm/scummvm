@@ -105,6 +105,8 @@ public:
 	Common::Array<MctlItem *> _motionControllers;
 
 	MctlCompound() { _objtype = kObjTypeMctlCompound; }
+	/** CMctlCompound::CMctlCompound(CXmlNode &, CScene *) (1A9F18) */
+	MctlCompound(const XmlNode &node, Scene *scene);
 	~MctlCompound() override;
 
 	bool load(MfcArchive &file) override;
@@ -475,7 +477,7 @@ public:
 	int _static;
 	int16 _mirror;
 	Common::ScopedPtr<MessageQueue> _messageQueueObj;
-	int _motionControllerObj;
+	MotionController *_motionControllerObj = nullptr;
 
 	MctlConnectionPoint();
 };

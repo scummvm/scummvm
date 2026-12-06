@@ -700,12 +700,8 @@ private:
 	XmlCapture _capture;
 	AniObject *_captureAni = nullptr;
 	uint _objectOrder = 0;
-	MctlItem *_motionItem = nullptr;
-	MctlGraph *_graph = nullptr;
-	Common::Array<Common::Pair<int, int> > _linkEndpoints;
 
 	CUSTOM_XML_PARSER(XMLSceneParser) {
-		XMLKeyLayout *polygonLayout, *parallelLayout, *ellipticLayout;
 		XML_KEY(SCENE)
 			XML_PROP(interruptQueue, false) // TODO
 			XML_PROP(entrance, false) // TODO
@@ -723,62 +719,6 @@ private:
 			XML_KEY(GUIMNGR)
 			KEY_END()
 			XML_KEY(MCTL_COMPOUND)
-				XML_KEY(MCTL_ITEM)
-					XML_PROP(ofsX, false)
-					XML_PROP(ofsY, false)
-					XML_PROP(ofsZ, false)
-					XML_KEY(REACT_POLYGONAL)
-						polygonLayout = layout.top();
-						XML_PROP(centerX, false)
-						XML_PROP(centerY, false)
-						XML_KEY(REACT_POINT)
-							XML_PROP(x, false)
-							XML_PROP(y, false)
-						KEY_END()
-					KEY_END()
-					XML_KEY(REACT_PARALLEL)
-						parallelLayout = layout.top();
-						XML_PROP(x1, false)
-						XML_PROP(y1, false)
-						XML_PROP(x2, false)
-						XML_PROP(y2, false)
-						XML_PROP(left, false)
-						XML_PROP(right, false)
-					KEY_END()
-					XML_KEY(REACT_ELLIPTIC)
-						ellipticLayout = layout.top();
-						XML_PROP(centerX, false)
-						XML_PROP(centerY, false)
-						XML_PROP(radiusX, false)
-						XML_PROP(radiusY, false)
-					KEY_END()
-					XML_KEY(MCTL_GRAPH)
-						XML_KEY(GRAPH_NODE)
-							XML_PROP(id, true)
-							XML_PROP(x, false)
-							XML_PROP(y, false)
-							XML_PROP(z, false)
-							XML_PROP(flags, false)
-						KEY_END()
-						XMLKeyLayout *nodeLayout = layout.top()->children["GRAPH_NODE"];
-						XML_KEY(GRAPH_LINK)
-							XML_PROP(flags, false)
-							XML_PROP(length, false)
-							XML_PROP(angle, false)
-							XML_PROP(title, false)
-							XML_KEY(MOVE)
-								XML_PROP(id, true)
-								XML_PROP(mirror, false)
-							KEY_END()
-							layout.top()->children["STAT"] = layout.top()->children["MOVE"];
-							layout.top()->children["GRAPH_SRC"] = nodeLayout;
-							layout.top()->children["GRAPH_DST"] = nodeLayout;
-							layout.top()->children["REACT_PARALLEL"] = parallelLayout;
-							layout.top()->children["REACT_POLYGONAL"] = polygonLayout;
-							layout.top()->children["REACT_ELLIPTIC"] = ellipticLayout;
-						KEY_END()
-					KEY_END()
-				KEY_END()
 			KEY_END()
 			XML_KEY(ADDPIC)
 				XML_PROP(copy, false)
@@ -1205,12 +1145,6 @@ private:
 		return true;
 	}
 
-	bool parserCallback_REACT_ELLIPTIC(ParserNode *node) {
-		warning("STUB: XML <REACT_ELLIPTIC>");
-		node->ignore = true;
-		return true;
-	}
-
 	// CPreloadManager::AddItems: its ITEMs are read in parserCallback_ITEM
 	bool parserCallback_PRELOAD(ParserNode *node) {
 		return true;
@@ -1310,94 +1244,13 @@ private:
 		return true;
 	}
 
-	bool parserCallback_MCTL_COMPOUND(ParserNode *) {
-		_scene._motionController.reset(new MctlCompound());
-		return true;
+	bool parserCallback_MCTL_COMPOUND(ParserNode *node) {
+		return startCapture(node);
 	}
 
-	bool parserCallback_MCTL_ITEM(ParserNode *node) {
-		_motionItem = new MctlItem();
-		_scene._motionController->_motionControllers.push_back(_motionItem);
-		_motionItem->_ofsX = intProperty(*node, "ofsX");
-		_motionItem->_ofsY = intProperty(*node, "ofsY");
-		_motionItem->_ofsZ = intProperty(*node, "ofsZ");
-		return true;
-	}
-
-	bool parserCallback_MCTL_GRAPH(ParserNode *) {
-		_graph = new MctlGraph();
-		_motionItem->_motionControllerObj.reset(_graph);
-		_linkEndpoints.clear();
-		return true;
-	}
-
-	bool parserCallback_GRAPH_NODE(ParserNode *node) {
-		const int id = intProperty(*node, "id");
-		if (node->name == "GRAPH_SRC") {
-			_linkEndpoints.back().first = id;
-		} else if (node->name == "GRAPH_DST") {
-			_linkEndpoints.back().second = id;
-		} else {
-			MovGraphNode *point = new MovGraphNode();
-			_graph->_nodes.push_back(point);
-			point->_id = id;
-			point->_x = intProperty(*node, "x");
-			point->_y = intProperty(*node, "y");
-			point->_z = intProperty(*node, "z");
-			point->_flags = intProperty(*node, "flags");
-		}
-		return true;
-	}
-
-	bool parserCallback_GRAPH_LINK(ParserNode *node) {
-		MovGraphLink *link = new MovGraphLink();
-		_graph->_links.push_back(link);
-		_linkEndpoints.emplace_back(-1, -1);
-		if (node->values.contains("flags"))
-			link->_flags = intProperty(*node, "flags");
-		link->_length = strtof(node->values.getValOrDefault("length").c_str(), nullptr);
-		link->_angle = strtof(node->values.getValOrDefault("angle").c_str(), nullptr);
-		link->_title = node->values.getValOrDefault("title");
-		return true;
-	}
-
-	bool parserCallback_MOVE(ParserNode *node) {
-		uint32 id;
-		if (!readId(node->values["id"], id))
-			return parserError("Unknown ID on motion graph link: " + node->values["id"]);
-		MovGraphLink *link = _graph->_links.back();
-		const bool move = node->name == "MOVE";
-		(move ? link->_movementIds : link->_staticsIds).push_back(id);
-		(move ? link->_movementMirrors : link->_staticsMirrors).push_back(boolProperty(*node, "mirror"));
-		return true;
-	}
-
-	bool parserCallback_REACT_PARALLEL(ParserNode *node) {
-		ReactParallel *region = new ReactParallel(intProperty(*node, "left"), intProperty(*node, "right"));
-		region->setAnchorPoints(intProperty(*node, "x1"), intProperty(*node, "y1"), intProperty(*node, "x2"), intProperty(*node, "y2"));
-		region->create();
-		return setGraphRegion(node, region);
-	}
-
-	bool parserCallback_REACT_POLYGONAL(ParserNode *node) {
-		return setGraphRegion(node, new ReactPolygonal(intProperty(*node, "centerX"), intProperty(*node, "centerY")));
-	}
-
-	bool setGraphRegion(ParserNode *node, MovGraphReact *region) {
-		if (getParentNode(node)->name == "GRAPH_LINK") {
-			MovGraphLink *link = _graph->_links.back();
-			delete link->_movGraphReact;
-			link->_movGraphReact = region;
-		} else {
-			_motionItem->_movGraphReactObj.reset(region);
-		}
-		return true;
-	}
-
-	bool parserCallback_REACT_POINT(ParserNode *node) {
-		MovGraphReact *region = getParentNode(getParentNode(node))->name == "GRAPH_LINK" ?
-				_graph->_links.back()->_movGraphReact : _motionItem->_movGraphReactObj.get();
-		region->_points.push_back(Common::Point(intProperty(*node, "x"), intProperty(*node, "y")));
+	// CFPController::InitMctl (149570): CMctlCompound(node, scene)
+	bool createMctl(const XmlNode &node) {
+		_scene._motionController.reset(new MctlCompound(node, &_scene));
 		return true;
 	}
 
@@ -1425,6 +1278,8 @@ private:
 			result = createQueue(root);
 		else if (root.name() == "BEHAVIORCONTROLLER")
 			result = createBehavior(root);
+		else if (root.name() == "MCTL_COMPOUND")
+			result = createMctl(root);
 		else if (root.name() == "ENTRANCE")
 			result = createEntrance(root);
 		else if (root.name() == "SELECTION")
@@ -1510,19 +1365,6 @@ private:
 			_physRoot.reset();
 			_physNodes.clear();
 		}
-		if (node->name == "MCTL_GRAPH") {
-			// Links can precede their nodes. Only GRAPH_NODE defines the coordinates.
-			uint i = 0;
-			for (MovGraphLink *link : _graph->_links) {
-				const auto &ids = _linkEndpoints[i++];
-				link->_graphSrc = _graph->getNodeById(ids.first);
-				link->_graphDst = _graph->getNodeById(ids.second);
-				if (!link->_graphSrc || !link->_graphDst || !link->_movGraphReact)
-					return parserError("Incomplete motion graph link");
-			}
-		}
-		if (node->name == "MCTL_ITEM" && !_motionItem->_motionControllerObj)
-			return parserError("Missing motion graph");
 		return true;
 	}
 

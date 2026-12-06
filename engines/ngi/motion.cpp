@@ -124,6 +124,48 @@ Common::Point MctlCompound::getNearestWalkPoint(int x, int y) {
 	return best;
 }
 
+// CMctlCompound::CMctlCompound (1A9F18)
+MctlCompound::MctlCompound(const XmlNode &node, Scene *scene) : MctlCompound() {
+	_scene = scene;
+
+	for (uint i = 0; i < node.childCount(); i++) {
+		if (node[i].name() != "MCTL_ITEM")
+			continue;
+
+		const XmlNode &itemNode = node[i];
+		MctlItem *item = new MctlItem();
+
+		for (uint j = 0; j < itemNode.childCount(); j++) {
+			const XmlNode &child = itemNode[j];
+
+			if (child.name() == "MCTL_GRAPH") {
+				item->_motionControllerObj.reset(new MctlGraph(child, _scene));
+			} else if (child.name() == "MOTION_POINT") {
+				warning("STUB/untested: CMctlCompound::CMctlCompound MOTION_POINT (no data)");
+				MctlConnectionPoint *point = new MctlConnectionPoint();
+				point->_x = static_cast<int>(child.attrFloat("x", 0.0f));
+				point->_y = static_cast<int>(child.attrFloat("y", 0.0f));
+				point->_flags = child.attrInt("flags", 0);
+				point->_static = child.attrInt("static", 0);
+				point->_mirror = child.attrBool("mirror", false);
+				point->_motionControllerObj = item->_motionControllerObj.get();
+				item->_connectionPoints.push_back(point);
+			} else if (child.name() == "REACT_POLYGONAL") {
+				item->_movGraphReactObj.reset(new ReactPolygonal(child));
+			} else if (child.name() == "REACT_PARALLEL") {
+				item->_movGraphReactObj.reset(new ReactParallel(child));
+			} else if (child.name() == "REACT_ELLIPTIC") {
+				item->_movGraphReactObj.reset(new ReactElliptic(child));
+			}
+		}
+
+		item->_ofsX = static_cast<int>(itemNode.attrFloat("ofsX", 0.0f));
+		item->_ofsY = static_cast<int>(itemNode.attrFloat("ofsY", 0.0f));
+		item->_ofsZ = static_cast<int>(itemNode.attrFloat("ofsZ", 0.0f));
+		_motionControllers.push_back(item);
+	}
+}
+
 MctlCompound::~MctlCompound() {
 	Common::for_each(_motionControllers.begin(), _motionControllers.end(), Common::DefaultDeleter<MctlItem>());
 }
