@@ -381,11 +381,14 @@ MctlLadder::MctlLadder() {
 }
 
 MctlLadder::~MctlLadder() {
-	// CMctlLadder::~CMctlLadder (1ACC98) frees the list only, the shared handler is not touched
-	if (g_ngi->_gameVersion >= 201509)
-		freeMovements();
-	else
+	// CMctlLadder::~CMctlLadder (1ACC98) frees the list only: the entries are vector values there,
+	// their arrays stay (DetachAllObjects frees them)
+	if (g_ngi->_gameVersion >= 201509) {
+		for (LmctlAni *entry : _ladmovements)
+			delete entry;
+	} else {
 		detachAllObjects();
+	}
 }
 
 int MctlLadder::getCurrentStep(AniObject *man) {
