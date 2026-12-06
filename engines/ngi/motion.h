@@ -269,6 +269,8 @@ class MovGraphLink : public CObject {
 
   public:
 	MovGraphLink();
+	/** CMovGraphLink::CMovGraphLink(CXmlNode &, CMovGraph *) (1AFEA8) */
+	MovGraphLink(const XmlNode &node, MovGraph *graph);
 	~MovGraphLink() override;
 
 	bool load(MfcArchive &file) override;

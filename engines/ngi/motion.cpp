@@ -3375,6 +3375,46 @@ MovGraphLink::MovGraphLink() {
 	_objtype = kObjTypeMovGraphLink;
 }
 
+// CMovGraphLink::CMovGraphLink (1AFEA8)
+MovGraphLink::MovGraphLink(const XmlNode &node, MovGraph *graph) : MovGraphLink() {
+	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
+
+	_flags = node.attrInt("flags", 0x10000000);
+	_length = node.attrFloat("length", 0.0f);
+	_angle = node.attrFloat("angle", 0.0f);
+	_title = node.attrStr("title", "");
+
+	for (uint i = 0; i < node.childCount(); i++) {
+		const XmlNode &child = node[i];
+		MovGraphReact *react = nullptr;
+
+		if (child.name() == "MOVE" || child.name() == "STAT") {
+			const bool move = child.name() == "MOVE";
+			uint32 id;
+			// the original keeps the 0 that CIDList::FindId gives (D86, design 3.7)
+			if (!ids.findId(child.attrStr("id", ""), id))
+				error("Unknown ID on motion graph link: %s", child.attrStr("id", ""));
+			(move ? _movementIds : _staticsIds).push_back(id);
+			(move ? _movementMirrors : _staticsMirrors).push_back(child.attrBool("mirror", false));
+		} else if (child.name() == "GRAPH_SRC") {
+			_graphSrc = graph->getNodeById(child.attrInt("id", 0));
+		} else if (child.name() == "GRAPH_DST") {
+			_graphDst = graph->getNodeById(child.attrInt("id", 0));
+		} else if (child.name() == "REACT_POLYGONAL") {
+			react = new ReactPolygonal(child);
+		} else if (child.name() == "REACT_PARALLEL") {
+			react = new ReactParallel(child);
+		} else if (child.name() == "REACT_ELLIPTIC") {
+			react = new ReactElliptic(child);
+		}
+
+		if (react) {
+			delete _movGraphReact;
+			_movGraphReact = react;
+		}
+	}
+}
+
 MovGraphLink::~MovGraphLink() {
 	delete _movGraphReact;
 
