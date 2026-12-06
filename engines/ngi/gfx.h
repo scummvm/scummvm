@@ -277,9 +277,14 @@ class GameObject : public CObject {
 class PictureObject : public GameObject {
 public:
 	PictureObject();
+	/** CPictureObject::CPictureObject (119E64) */
+	explicit PictureObject(Scene *scene);
 	~PictureObject();
 
 	PictureObject(PictureObject *src);
+
+	/** CPictureObject::Init (11A0E4) */
+	void init(const XmlNode &node) override;
 
 	virtual bool load(MfcArchive &file, bool bigPicture);
 	bool load(MfcArchive &file) override { assert(0); return false; } // Disable base class

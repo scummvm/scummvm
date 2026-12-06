@@ -550,6 +550,8 @@ private:
 	Common::ScopedPtr<XmlNode> _physRoot;
 	Common::Array<XmlNode *> _physNodes;
 	int _physDepth = 0;
+	/** the subtree of an object that loads itself from the XmlNode (D14) */
+	XmlCapture _capture;
 	uint _objectOrder = 0;
 	bool _hasInitialStatics = false;
 	int16 _initialStaticsId = 0;
@@ -900,6 +902,7 @@ private:
 			KEY_END()
 			XML_KEY(PICTURE)
 				XML_PROP(fitTo, false)
+				XML_PROP(mirror, false)
 				XML_PROP(rot, false)
 				XML_PROP(scene, false)
 				XML_PROP(visible, false)
@@ -1361,15 +1364,30 @@ private:
 	}
 
 	bool parserCallback_PICTURE(ParserNode *node) {
-		Common::ScopedPtr<PictureObject> picture(new PictureObject());
-		if (!parseObject(*picture, *node))
-			return false;
+		return startCapture(node);
+	}
 
-		picture->_picture = new Texture();
-		// CPictureObject ignores a "scene" attribute (sc_19 names scene 18 while the texture is in 19)
-		const Common::String resource = Common::String::format("%08hu/%08hu",
-			getParentNode(node)->name == "INVENTORY" ? 0 : static_cast<uint16>(_scene._sceneId), static_cast<uint16>(picture->_id));
-		loadTexture(*picture->_picture, resource, isLocalized(*node));
+	// the object is made when its node closes: the subtree is an XmlNode then
+	bool startCapture(ParserNode *node) {
+		_capture.start(node->name, node->depth, node->values);
+		node->layout = _XMLkeys; // the children come to handleUnknownKey
+		return true;
+	}
+
+	bool finishCapture() {
+		const XmlNode &root = _capture.root();
+		bool result = true;
+		if (root.name() == "PICTURE")
+			result = createPicture(root);
+		_capture.clear();
+		return result;
+	}
+
+	// IObjectBuilder::CreateBaseObjects PICTURE: CPictureObject(scene), Init, CScene::AddGameObject
+	bool createPicture(const XmlNode &node) {
+		Common::ScopedPtr<PictureObject> picture(new PictureObject(&_scene));
+		picture->init(node);
+		picture->_cnum = _objectOrder++;
 		picture->setOXY2();
 		_scene.addPicture(picture.release());
 		return true;
@@ -1690,6 +1708,8 @@ private:
 	}
 
 	bool closedKeyCallback(ParserNode *node) override {
+		if (_capture.isRootClosing(node->depth) && node->name == _capture.root().name())
+			return finishCapture();
 		if (_physRoot && node->depth == _physDepth && (node->name == "PHYSICS" || node->name == "PHYSOBJ" || node->name == "PHYSGROUND")) {
 			finishPhysics(_physRoot->first());
 			_physRoot.reset();
@@ -1738,22 +1758,15 @@ private:
 		const ParserNode *parent = getParentNode(node);
 		if (!parent)
 			return false;
+		if (_capture.add(node->name, node->depth, node->values)) {
+			node->layout = _XMLkeys;
+			return true;
+		}
 		if (addPhysicsNode(node)) {
 			node->layout = _XMLkeys;
 			return true;
 		}
 		addInventoryNode(node);
-		if (parent->name == "PICTURE" && node->name == "HITREGION" && node->values.getValOrDefault("type") == "rect") {
-			int16 id;
-			if (!readId(parent->values["id"], id))
-				return parserError("Unknown hit region owner");
-			PictureObject *picture = _scene.findPictureObjectById(id, 0);
-			const Dims size = picture->getFullSize();
-			picture->_hitRegion = Common::Rect(intProperty(*node, "left"), intProperty(*node, "top"),
-				size.x + intProperty(*node, "right"), size.y + intProperty(*node, "bottom"));
-			node->layout = _XMLkeys;
-			return true;
-		}
 		if (parent->name == "OLDANI" && node->name == "HITREGION") {
 			// CVisibleObject::Init: CHitregionObject::Init
 			AniObject *animation = _scene._aniObjects.back();

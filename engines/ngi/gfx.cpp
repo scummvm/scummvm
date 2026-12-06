@@ -30,6 +30,7 @@
 #include "ngi/sceneobjects.h"
 #include "ngi/interaction.h"
 #include "ngi/gameloader.h"
+#include "ngi/pathmanager.h"
 #include "ngi/xmlnode.h"
 
 #include "common/file.h"
@@ -109,6 +110,26 @@ PictureObject::PictureObject() {
 	_oy2 = 0;
 	_objtype = kObjTypePictureObject;
 	_picture = nullptr;
+}
+
+PictureObject::PictureObject(Scene *scene) : GameObject(scene) {
+	_ox2 = 0;
+	_oy2 = 0;
+	_objtype = kObjTypePictureObject;
+	_picture = nullptr;
+}
+
+// CPictureObject::Init (11A0E4)
+void PictureObject::init(const XmlNode &node) {
+	initVisible(node);
+	_picture = new Texture();
+	createTexture(*_picture, PathManager::makePicturePath(_scene->_sceneId, _id, _locale));
+	// D46: the hit region of a "rect" stays a rectangle of the picture
+	if (_hitregion && _hitregion->_rect) {
+		const Dims size = getFullSize();
+		_hitRegion = Common::Rect(static_cast<int>(_hitregion->_left), static_cast<int>(_hitregion->_top),
+			size.x + static_cast<int>(_hitregion->_right), size.y + static_cast<int>(_hitregion->_bottom));
+	}
 }
 
 GridObject::GridObject(int width, int height) {
