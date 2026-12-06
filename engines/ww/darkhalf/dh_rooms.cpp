@@ -20,6 +20,7 @@
  */
 
 #include "ww/darkhalf/dh_game.h"
+#include "ww/graphics.h"
 #include "ww/gxlarchive.h"
 #include "ww/ww.h"
 
@@ -76,6 +77,18 @@ void GameDarkHalf::refreshRoomBackgroundProc(GxlArchive *roomGxl, int previousRo
 		break;
 	case 21:
 		r21_refreshRoomBackground_proc(roomGxl);
+		break;
+	case 1:
+		r1_refreshRoomBackground_proc(roomGxl);
+		break;
+	case 3:
+		r3_refreshRoomBackground_proc(roomGxl);
+		break;
+	case 20:
+		r20_refreshRoomBackground_proc(roomGxl);
+		break;
+	case 28:
+		r28_refreshRoomBackground_proc(roomGxl, previousRoomNumber);
 		break;
 	case 6:
 	case 11:
@@ -235,6 +248,94 @@ void GameDarkHalf::r21_refreshRoomBackground_proc(GxlArchive *roomGxl) {
 		drawRoomImage(roomGxl, "note.pcx", 70, 62);
 	if (_gameFlags7 & 0x100)
 		drawRoomImage(roomGxl, "crowbar.pcx", 119, 56);
+}
+
+void GameDarkHalf::moveObjectToRoom(int objectId, int roomNum) {
+	_roomObjectRooms[objectId] = roomNum;
+}
+
+void GameDarkHalf::moveObjectToNowhere(int objectId) {
+	_roomObjectRooms[objectId] = -2;
+}
+
+// Bedroom: the closet (with the bottle and the pistol when they're in it), Liz in the bed, the note, the drawer, the window
+void GameDarkHalf::r1_refreshRoomBackground_proc(GxlArchive *roomGxl) {
+	if (_gameFlags0 & 0x400) {
+		drawRoomImage(roomGxl, "closet2.pcx", 136, 41);
+		if (_inventoryItems[18].locationId == 1)
+			drawRoomImage(roomGxl, "bottle.pcx", 147, 42);
+		if (_inventoryItems[39].locationId == 1)
+			drawRoomImage(roomGxl, "pistol.pcx", 137, 47);
+	}
+
+	// Object 28 is Liz, asleep in the bed
+	if (_gameFlags1 & 0x4000) {
+		drawRoomImageTransparent(roomGxl, "lizbed.pcx", 109, 20);
+		moveObjectToRoom(28, 1);
+	} else {
+		moveObjectToNowhere(28);
+	}
+
+	if (_chapter > 2 && !(_gameFlags7 & 2))
+		drawRoomImage(roomGxl, "note.pcx", 80, 47);
+
+	if (_gameFlags0 & 0x100)
+		drawRoomImage(roomGxl, (_gameFlags6 & 8) ? "drawer.pcx" : "shirt.pcx", 55, 73);
+
+	if (_gameFlags0 & 0x20)
+		drawRoomImage(roomGxl, "daywin.pcx", 0, 44);
+}
+
+// Study: the closet and the bookcase (objects 37, 49 and 50) or the explosion, then George (gchair.pcx, grgstd.pcx)
+void GameDarkHalf::r3_refreshRoomBackground_proc(GxlArchive *roomGxl) {
+	if (_gameFlags4 & 0x400) {
+		drawRoomImage(roomGxl, "xploded.pcx", 225, 57);
+	} else if (!(_gameFlags0 & 2)) {
+		drawRoomImage(roomGxl, (_gameFlags6 & 0x100) ? "closbc4.pcx" : "closbc4a.pcx", 228, 57);
+		moveObjectToRoom(37, 3);
+		moveObjectToNowhere(49);
+		moveObjectToNowhere(50);
+	} else {
+		moveObjectToRoom(49, 3);
+		moveObjectToRoom(50, 3);
+		moveObjectToNowhere(37);
+	}
+
+	if ((_gameFlags4 & 0x400) && !(_gameFlags4 & 0x800)) {
+		drawRoomImage(roomGxl, "gchair.pcx", 149, 92);
+		drawRoomImage(roomGxl, "grgstd.pcx", 54, 72);
+	}
+}
+
+// Barber shop: custhide.pcx, or the barber cutting or talking, and the razor until it's taken
+void GameDarkHalf::r20_refreshRoomBackground_proc(GxlArchive *roomGxl) {
+	if (_gameFlags0 & 0x8000)
+		drawRoomImage(roomGxl, "custhide.pcx", 107, 59);
+	else if (!(_gameFlags1 & 1))
+		drawRoomImageTransparent(roomGxl, "barcut0.pcx", 104, 55);
+	else
+		drawRoomImageTransparent(roomGxl, "bartalk0.pcx", 105, 56);
+
+	if (!(_gameFlags6 & 0x800))
+		drawRoomImage(roomGxl, "razor.pcx", 78, 92);
+}
+
+// Outside Rick's office: unless Thad comes from Rick's office, he arrives by taxi. The room is displayed first,
+// then the taxi animation is played
+void GameDarkHalf::r28_refreshRoomBackground_proc(GxlArchive *roomGxl, int previousRoomNumber) {
+	if (previousRoomNumber == 26)
+		return;
+
+	_vm->paletteFadeOut(0, 256, 8);
+	_vm->_screen->clear(0);
+	_vm->_screen->drawSurface(_backgroundSurface, 0, 0);
+	displayKeybdn();
+	_vm->paletteFadeIn(0, 256, 8);
+
+	for (int i = 0; i < 6; ++i) {
+		_vm->drawImageToScreen(roomGxl, Common::String::format("usetaxi%d.pcx", i).c_str(), 92, 86);
+		_vm->waitMillis(200);
+	}
 }
 
 // Called at the end of a walk with no object under the mouse: handles the exits of the rooms
