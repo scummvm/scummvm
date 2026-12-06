@@ -32,10 +32,16 @@
 namespace WW {
 namespace DarkHalf {
 
-// Color used to clear the text area of the interface (kInterfaceColor in the original)
+// Color used to clear the text area of the interface
 static const byte kInterfaceColor = 101;
 // Color of the text of the interface
 static const byte kTextColor = 0;
+
+// Sprites of Thad's actions (displayCharacterSpriteAction), in kua02.gxl. Action 0 uses the standing sprites
+static const char *const kThadActionSpriteNames[12] = {
+	nullptr, "lreach.pcx", "lkneel.pcx", "rkneel.pcx", "breach.pcx", "rreach.pcx",
+	"breach_l.pcx", "rreach2.pcx", "lreach2.pcx", "rreach3.pcx", "lreach3.pcx", "bkneel.pcx"
+};
 
 // Directions used in the names of Thad's sprites (s<dir>thad.pcx, w<dir>thad<n>.pcx)
 static const char kThadSpriteDirections[6] = {'f', 'l', 'x', 'b', 'd', 's'};
@@ -70,8 +76,8 @@ void GameDarkHalf::run() {
 
 // initDHEngine
 void GameDarkHalf::initGame() {
-	// The original is a separate program, which starts by setting the video mode, and thus clears the screen.
-	// Without this, the last image of the intro reappears when the game palette is set
+	// Avoids the last image of the intro to reappear when the game palette is set.
+	// The original game didn't have the issue as the intro was a separate binary.
 	_vm->_screen->clear(0);
 
 	_kua00Gxl = new GxlArchive("kua00");
@@ -136,7 +142,7 @@ void GameDarkHalf::initMouseCursor() {
 		0x0000, 0x0100, 0x0100, 0x0100, 0x0000, 0x0000, 0x0000, 0x0000
 	};
 	const byte kTransparent = 0;
-	const byte kCursorColor = 15; // CHECKME: color set by guess_setMouseCursorColors
+	const byte kCursorColor = 15; // CHECKME: color set by setMouseCursorColors
 
 	byte cursor[16 * 16];
 	for (int y = 0; y < 16; ++y) {
@@ -200,8 +206,7 @@ void GameDarkHalf::refreshBackground(int roomNumber, int thadX, int thadY, int t
 	_staticRoomObjectsCount = loadStaticRoomObjects(roomGxl);
 	delete roomGxl;
 
-	// TODO: displayCharacterSpriteAction draws Thad in the work surface and displays it. For now, only the room is displayed
-	_vm->_screen->drawSurface(_workSurface, 0, 0);
+	displayCharacterSpriteAction(_thadDirection, 0);
 
 	if (fade || (_roomNumber == 22 && previousRoomNumber == 23) || (_roomNumber == 25 && previousRoomNumber == 4) || (_roomNumber == 28 && previousRoomNumber == 26)) {
 		_vm->paletteFadeIn(0, 256, 8);
@@ -242,6 +247,162 @@ void GameDarkHalf::unloadStaticRoomObjects() {
 		delete _staticRoomObjectSprites[i];
 		_staticRoomObjectSprites[i] = nullptr;
 	}
+}
+
+// Scale of Thad (in %), depending on his vertical position in the room
+int GameDarkHalf::getThadScaleFromY(int y) const {
+	// The tests are done room by room. When none matches, the original falls through to the next rooms, and ends with 100
+	switch (_roomNumber) {
+	case 0:
+		return (y < 90) ? 80 : 100;
+	case 1:
+		return 100 - (115 - y) / 2;
+	case 3:
+		if (y < 110)
+			return 83;
+		if (y < 120)
+			return 91;
+		break;
+	case 6:
+	case 7:
+		if (y < 70)
+			return 68;
+		if (y < 90)
+			return 82;
+		break;
+	case 8:
+		if (y < 80)
+			return 50;
+		if (y < 90)
+			return 60;
+		if (y < 100)
+			return 73;
+		if (y < 110)
+			return 87;
+		break;
+	case 9:
+		if (y < 50)
+			return 30;
+		if (y < 110)
+			return y - 10;
+		break;
+	case 10:
+	case 11:
+	case 17:
+	case 18:
+		if (y < 66)
+			return 10;
+		if (y < 86)
+			return 20;
+		if (y < 96)
+			return 35;
+		return 45;
+	case 12:
+	case 19:
+		if (y < 80)
+			return 40;
+		if (y < 90)
+			return 52;
+		if (y < 100)
+			return 64;
+		if (y < 110)
+			return 76;
+		if (y < 120)
+			return 88;
+		break;
+	case 14:
+		if (y < 70)
+			return 65;
+		if (y < 80)
+			return 78;
+		if (y < 100)
+			return 90;
+		break;
+	case 15:
+		return y - 25;
+	case 22:
+		return y - 15;
+	case 23:
+		return (int)(y * 0.8);
+	case 24:
+		if (y < 90)
+			return 76;
+		if (y < 100)
+			return 88;
+		break;
+	case 25:
+		return y - 5;
+	case 27:
+		if (y < 90)
+			return 60;
+		if (y < 100)
+			return 75;
+		if (y < 110)
+			return 90;
+		break;
+	case 28:
+		return 68;
+	default:
+		break;
+	}
+	return 100;
+}
+
+// Test of kStaticObjectGrid at a position: when set, the static room objects are drawn over Thad
+bool GameDarkHalf::isStaticObjectGridSet(int x, int y) const {
+	// The original computes the address in one go, without any check (see kStaticObjectGrid).
+	// An out-of-range row or word reads the next row or room: this is reproduced, as long as it stays in the table
+	const int index = _roomNumber * 20 + (y / 10 - 3) * 2 + x / 160;
+	if (index < 0 || index >= kWalkRoomCount * 20)
+		return false;
+	const uint16 mask = 0x8000 >> ((x / 10) % 16);
+	return (kStaticObjectGrid[0][0][index] & mask) != 0;
+}
+
+// Draws Thad, standing (action 0, using direction) or doing an action (1 to 11), over the room background, and displays the room
+void GameDarkHalf::displayCharacterSpriteAction(int direction, int action) {
+	WWSurface *roomSurface = new WWSurface(320, 132);
+	roomSurface->drawSurface(_backgroundSurface, 0, 0);
+
+	// The sprites are 50x60 at 100%
+	const int scale = getThadScaleFromY(_thadY);
+	const int spriteWidth = scale * 50 / 100;
+	const int spriteHeight = scale * 60 / 100;
+
+	if (spriteWidth > 0 && spriteHeight > 0) {
+		WWSurface *thadSprite = new WWSurface(spriteWidth, spriteHeight);
+		thadSprite->clear(0);
+
+		if (action == 0) {
+			thadSprite->scaleSurface(_standingSprites[direction]);
+		} else if (action >= 1 && action <= 11) {
+			GxlArchive *kua02Gxl = new GxlArchive("kua02");
+			WWSurface *actionSprite = kua02Gxl->loadSurface(kThadActionSpriteNames[action]);
+			thadSprite->scaleSurface(actionSprite);
+			delete actionSprite;
+			delete kua02Gxl;
+		} else {
+			// The original leaves the sprite uninitialized
+			warning("displayCharacterSpriteAction() unexpected action %d", action);
+		}
+
+		// The position is at 50% of the height of a full-size sprite: the feet are 10% lower
+		roomSurface->drawSurfaceTransparent(thadSprite, _thadX - scale * 25 / 100, _thadY - scale * 50 / 100);
+		delete thadSprite;
+	}
+
+	if (isStaticObjectGridSet(_thadX, _thadY)) {
+		// As in the original, only the first _staticRoomObjectsCount objects are drawn (see loadStaticRoomObjects)
+		for (int i = 0; i < _staticRoomObjectsCount; ++i) {
+			if (_staticRoomObjectSprites[i]) {
+				const StaticRoomObject &staticObject = _staticRoomObjects[_roomNumber][i];
+				roomSurface->drawSurfaceTransparent(_staticRoomObjectSprites[i], staticObject.x, staticObject.y);
+			}
+		}
+	}
+
+	_vm->_screen->drawSurface(roomSurface, 0, 0);
+	delete roomSurface;
 }
 
 void GameDarkHalf::displayKeybdn() {
