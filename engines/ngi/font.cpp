@@ -498,6 +498,11 @@ void BitmapFont::printRotate(Graphics::ManagedSurface &target, const Common::Str
 	}
 }
 
+// CFont::Print (F9E40): the line without alignment, every character
+Vector2 BitmapFont::print(Graphics::ManagedSurface &target, const Common::String &line, const XmlColor &color, float x, float y, float z) const {
+	return printPart(target, line, color, x, y, z, 0, 0x7FFFFFFF);
+}
+
 // CFont::PrintAligned (F9EC8): the same as PrintAlignedPart with every character
 void BitmapFont::printAligned(Graphics::ManagedSurface &target, const Common::String &line, float x, float y, int align, float width, const XmlColor &color, float z) const {
 	printAlignedPart(target, line, color, x, y, z, align, width, 0, 0x7FFFFFFF);
