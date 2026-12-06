@@ -1328,5 +1328,20 @@ const uint16 kStaticObjectGrid[kWalkRoomCount][10][2] = {
 	},
 };
 
+const int16 kWalkStepsByDirection[8][5] = {
+	{0, 7, 6, 5, 1},
+	{1, 2, 6, 3, 0},
+	{2, 3, 1, 4, 6},
+	{3, 4, 2, 5, 1},
+	{4, 5, 3, 7, 2},
+	{5, 7, 4, 0, 3},
+	{6, 1, 0, 2, 7},
+	{7, 0, 5, 6, 4}
+};
+
+const int16 kOppositeWalkSteps[9] = {
+	3, 5, 7, 0, 6, 1, 4, 2, -1
+};
+
 } // End of namespace DarkHalf
 } // End of namespace WW

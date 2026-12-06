@@ -27,6 +27,10 @@
 #include "ww/game.h"
 #include "ww/darkhalf/dh_staticdata.h"
 
+namespace Graphics {
+struct Surface;
+}
+
 namespace WW {
 
 class GFTFont;
@@ -41,6 +45,15 @@ struct InputEvent {
 	int x = 0, y = 0;
 	int key = 0;		// ASCII code, or 100 + scan code for the function keys
 };
+
+// A step of Thad's walk (walkCalcPath)
+struct WalkPoint {
+	int16 direction;			// Sprite direction (0-5)
+	int16 x, y;
+	bool isBehindStaticObjects;	// kStaticObjectGrid is set at this position
+};
+
+const int kWalkPointsCount = 36;		// The path search stops at depth 35
 
 struct InventoryItem {
 	Common::String name;
@@ -94,6 +107,12 @@ private:
 	// Hotspot under the mouse
 	int _hotspotTextId = -1;
 	Common::String _hotspotName;
+	// Walk
+	int _walkDestX = 0, _walkDestY = 0;
+	WalkPoint _walkPoints[kWalkPointsCount];
+	// Cells where the path search failed. The original index is off by one: see walkIsCellVisited
+	byte _walkVisitedCells[1 + 10 * 32];
+
 	int _hotspotDirection = 0;
 	int _hotspotWalkX = 0, _hotspotWalkY = 0;
 	bool _isSecondObjectMode = false;				// "use X with..."
@@ -114,6 +133,19 @@ private:
 	int getThadScaleFromY(int y) const;
 	bool isStaticObjectGridSet(int x, int y) const;
 	void displayCharacterSpriteAction(int direction, int action);
+	void drawThadSprite(WWSurface *roomSurface, const Graphics::Surface *sprite, int x, int y);
+	void drawStaticRoomObjects(WWSurface *roomSurface);
+
+	// Walk
+	bool testGrid(const uint16 grid[][10][2], int x, int y) const;
+	bool walkIsPixelWalkable(int x, int y) const;
+	bool walkAdjustDestPoint(int x, int y);
+	int walkGetDirection(int deltaX, int deltaY) const;
+	byte *walkGetVisitedCell(int x, int y);
+	bool walkStep(int &x, int &y, int step, int pointsCount);
+	void walkSetPoint(int x, int y, int step, int pointIndex);
+	int walkCalcPath(int x, int y, int previousStep, int depth);
+	bool walkTo(int destX, int destY);
 
 	void displayKeybdn();
 	void animateTextAreaWipe();

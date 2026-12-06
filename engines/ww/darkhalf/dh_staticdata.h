@@ -78,6 +78,12 @@ extern const uint16 kWalkGrid[kWalkRoomCount][10][2];
 // Same layout. When Thad stands on a set cell, the static room objects are drawn over him (used by displayCharacterSpriteAction).
 extern const uint16 kStaticObjectGrid[kWalkRoomCount][10][2];
 
+// Pathfinding (walkCalcPath): the steps tried from a cell, in order of preference, for each general direction of the destination.
+// Steps: 0 down, 1 left, 2 up-left, 3 up, 4 up-right, 5 right, 6 down-left, 7 down-right (10 pixels each)
+extern const int16 kWalkStepsByDirection[8][5];
+// Opposite of each step. 8 is used for the first step, which has no previous step
+extern const int16 kOppositeWalkSteps[9];
+
 } // End of namespace DarkHalf
 } // End of namespace WW
 
