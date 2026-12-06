@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: ScummVM 1.4.0svn\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
 "POT-Creation-Date: 2026-12-06 10:42+0000\n"
-"PO-Revision-Date: 2026-11-24 09:53+0000\n"
+"PO-Revision-Date: 2026-12-06 10:59+0000\n"
 "Last-Translator: IlDucci <pajaroloco_2@hotmail.com>\n"
 "Language-Team: Spanish <https://translations.scummvm.org/projects/scummvm/"
 "scummvm/es/>\n"
@@ -13049,22 +13049,20 @@ msgid "Confirm the selected save / new save name"
 msgstr "Confirmar partida seleccionada/nombre nuevo de partida"
 
 #: engines/ngi/fullpipe/mobile/platformservices.cpp:45
-#, fuzzy
-#| msgid "Game not implemented"
 msgid "Not implemented"
-msgstr "Juego no implementado"
+msgstr "Sin implementar"
 
 #: engines/ngi/metaengine.cpp:80
-#, fuzzy
-#| msgid "Widescreen mod"
 msgid "Widescreen mode"
-msgstr "Mod de pantalla panorámica"
+msgstr "Modo de imagen panorámica"
 
 #: engines/ngi/metaengine.cpp:81
 msgid ""
 "Show a 16:9 screen with more of the scenery on both sides instead of the 4:3 "
 "game area"
 msgstr ""
+"Muestra la imagen a 16:9, mostrando más contenidos a ambos lados, en vez de "
+"mostrarla a 4:3"
 
 #: engines/ngi/metaengine.cpp:162
 msgid "Credits keymappings"
@@ -15990,14 +15988,12 @@ msgid "Disable stereo sound."
 msgstr "Desactiva el sonido en estéreo."
 
 #: engines/snatcher/metaengine.cpp:231
-#, fuzzy
-#| msgid "Mouse control"
 msgid "Enable Mouse Control"
-msgstr "Controlar con ratón"
+msgstr "Activar control con ratón"
 
 #: engines/snatcher/metaengine.cpp:231
 msgid "Enable optional mouse control (ScummVM feature)"
-msgstr ""
+msgstr "Activa el control con ratón opcional (añadido de ScummVM)"
 
 #: engines/snatcher/metaengine.cpp:294
 msgid "Lightgun Fire Button"
