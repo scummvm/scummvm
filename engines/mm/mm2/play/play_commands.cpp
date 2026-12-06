@@ -942,11 +942,9 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 		scriptServices.drawCenteredMessage(reinterpret_cast<const char *>(resident + prompt));
 		resident[0x430] = 1;
 		for (;;) {
-			byte key;
-			do {
-				if (shouldQuit()) return false;
-				key = byte(pollPlayKeyboard());
-			} while (key != 0x1b && (key < '1' || key > byte(resident[0x426] + '0')));
+			uint16 key;
+			if (!scriptServices.readAnimatedKeyRange(scriptServices.centeredWindow.column, scriptServices.centeredWindow.row,
+					'1', byte(resident[0x426] + '0'), key)) return false;
 			if (key == 0x1b) break;
 			const uint16 partyIndex = key - '1';
 			const int16 roster = int16(READ_LE_UINT16(resident + 0x416 + partyIndex * 2));

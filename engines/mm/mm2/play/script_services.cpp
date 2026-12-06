@@ -1930,9 +1930,10 @@ bool ScriptServices::processBrainArena() {
 
 bool ScriptServices::processBrainDetox() {
 	byte *resident = engine._playResidentState.data();
-	auto readRange = [&](byte first, byte last, byte &key) {
-		do { if (engine.shouldQuit()) return false; key = byte(engine.pollPlayKeyboard()); }
-		while (key != 0x1b && (key < first || key > last));
+	auto readRange = [&](byte column, byte row, byte first, byte last, byte &key) {
+		uint16 word;
+		if (!readAnimatedKeyRange(column, row, first, last, word)) return false;
+		key = byte(word);
 		return true;
 	};
 	auto waitFrame = [&]() {
@@ -1947,7 +1948,7 @@ bool ScriptServices::processBrainDetox() {
 		drawTrainingEscape();
 		drawCenteredMessage(reinterpret_cast<const char *>(resident + prompt));
 		byte key;
-		if (!readRange('1', resident[uint16(prompt + 30)], key)) return false;
+		if (!readRange(centeredWindow.column, centeredWindow.row, '1', resident[uint16(prompt + 30)], key)) return false;
 		if (key != 0x1b) {
 			trainingColumn = centeredWindow.column; trainingRow = centeredWindow.row;
 			writeTrainingCharacter(key);
@@ -1983,7 +1984,7 @@ bool ScriptServices::processBrainDetox() {
 			resident[uint16(prompt + 24)] = byte(resident[0x426] + '0');
 			clearTrainingRegion(0); setTrainingCursor(6, 20); writeTrainingString(prompt); g_engine->updateScreen();
 			byte selected;
-			if (!readRange('1', resident[uint16(prompt + 24)], selected)) return false;
+			if (!readRange(trainingColumn, trainingRow, '1', resident[uint16(prompt + 24)], selected)) return false;
 			if (selected != 0x1b) {
 				const uint16 index = selected - '1';
 				if (index >= 8) return false;
@@ -2075,10 +2076,9 @@ bool ScriptServices::readEligibleMember(uint16 &selected) {
 	drawTrainingEscape();
 	drawCenteredMessage(reinterpret_cast<const char *>(resident + prompt));
 	for (;;) {
-		if (engine.shouldQuit()) return false;
-		const byte key = byte(engine.pollPlayKeyboard());
+		uint16 key;
+		if (!readAnimatedKeyRange(centeredWindow.column, centeredWindow.row, '1', '8', key)) return false;
 		if (key == 0x1b) { selected = key; break; }
-		if (key < '1' || key > '8') continue;
 		const uint16 index = key - '1';
 		if (int16(index) >= int16(READ_LE_UINT16(resident + 0x426))) continue;
 		const uint16 slot = READ_LE_UINT16(resident + 0x416 + index * 2);
