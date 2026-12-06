@@ -3241,6 +3241,11 @@ Phase::Phase(Phase *src, bool reverse) {
 
 		_someX = src->_someX;
 		_someY = src->_someY;
+		// CPhase::CPhase(CPhase *) (EF3B4) copies the offset +4/+8
+		if (g_ngi->_gameVersion >= 201509) {
+			_x = src->_x;
+			_y = src->_y;
+		}
 	}
 
 	_rect = src->_rect;
