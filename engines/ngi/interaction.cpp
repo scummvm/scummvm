@@ -708,7 +708,20 @@ void InteractionController::getAllRunnableInteractions(Scene *scene, Common::Arr
 	}
 }
 
+// CInteractionController::FindInteraction(name, 0, 0) (106F58): scene, object, vector order
 Interact *InteractionController::findInteractionByName(const Common::String &name) {
+	if (g_ngi->_gameVersion >= 201509) {
+		for (const SceneInteractions &scene : _scenes) {
+			for (const ObjectInteractions &object : scene._objects) {
+				for (Interact *interaction : object._interacts) {
+					if (interaction->_actionName == name)
+						return interaction;
+				}
+			}
+		}
+		return nullptr;
+	}
+
 	for (Interact *interaction : _interactions) {
 		if (interaction->_actionName == name)
 			return interaction;
