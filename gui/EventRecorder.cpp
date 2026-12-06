@@ -91,6 +91,7 @@ EventRecorder::EventRecorder() {
 	_recordFile = nullptr;
 	_playbackQuitPosted = false;
 	_playbackQuitPending = false;
+	_inWarpMouse = false;
 }
 
 EventRecorder::~EventRecorder() {
@@ -370,7 +371,9 @@ bool EventRecorder::pollEvent(Common::Event &ev) {
 	case Common::EVENT_RBUTTONUP:
 	case Common::EVENT_WHEELUP:
 	case Common::EVENT_WHEELDOWN:
+		_inWarpMouse = true;
 		g_system->warpMouse(ev.mouse.x, ev.mouse.y);
+		_inWarpMouse = false;
 		break;
 	default:
 		break;

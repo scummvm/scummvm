@@ -178,6 +178,10 @@ public:
 		return _recordMode;
 	}
 
+	bool isWarpingMouse() const {
+		return _inWarpMouse;
+	}
+
 	Common::StringArray listSaveFiles(const Common::String &pattern);
 	Common::String generateRecordFileName(const Common::String &target);
 
@@ -215,6 +219,7 @@ private:
 	int _acquireCount;
 	bool _recordModalDialog;
 	bool _needcontinueGame;
+	bool _inWarpMouse;
 	int _temporarySlot;
 	Common::String _author;
 	Common::String _desc;
