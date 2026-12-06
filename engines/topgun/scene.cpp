@@ -21,6 +21,7 @@
 
 #include "common/config-manager.h"
 #include "common/endian.h"
+#include "common/file.h"
 #include "common/path.h"
 #include "common/system.h"
 #include "common/textconsole.h"
@@ -794,8 +795,13 @@ bool TopgunEngine_v1_2::openResourceFileAndInit(const Common::String &name) {
 
 	_file = resourceLib()->resOpenFile(fullPath.toString());
 	if (_file == 0) {
-		if (_version >= kVersionV1_2_3_2)
-			static_cast<TopgunEngine_v1_2_4 *>(this)->fatalError(102, Common::String::format("Can't open file '%s'.", fullPath.toString().c_str()));
+		if (_version >= kVersionV1_2_3_2) {
+			Common::String message = Common::String::format("Can't open file '%s'.", fullPath.toString().c_str());
+			if (Common::File::exists(fullPath))
+				message = Common::String::format("Can't read all the data of '%s'. If the game came on more than one disc, copy the files of every disc into the game folder.", fullPath.toString().c_str());
+
+			static_cast<TopgunEngine_v1_2_4 *>(this)->fatalError(102, message);
+		}
 
 		return false;
 	}
