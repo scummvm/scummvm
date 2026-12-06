@@ -52,6 +52,18 @@ void GameDarkHalf::refreshRoomBackgroundProc(GxlArchive *roomGxl, int previousRo
 	case 19:
 		r12_19_refreshRoomBackground_proc(roomGxl);
 		break;
+	case 14:
+		r14_refreshRoomBackground_proc(roomGxl);
+		break;
+	case 16:
+		r16_refreshRoomBackground_proc(roomGxl);
+		break;
+	case 26:
+		r26_refreshRoomBackground_proc(roomGxl);
+		break;
+	case 27:
+		r27_refreshRoomBackground_proc(roomGxl);
+		break;
 	case 6:
 	case 11:
 	case 17:
@@ -67,6 +79,11 @@ void GameDarkHalf::refreshRoomBackgroundProc(GxlArchive *roomGxl, int previousRo
 // pcxLibVirtual of a picture of the room library into the background
 void GameDarkHalf::drawRoomImage(GxlArchive *roomGxl, const char *filename, int x, int y) {
 	_vm->drawImageToSurface(roomGxl, filename, _backgroundSurface, x, y);
+}
+
+// Picture of the room library drawn with transparency (fxCreateImage + fxImageVirtual)
+void GameDarkHalf::drawRoomImageTransparent(GxlArchive *roomGxl, const char *filename, int x, int y) {
+	_vm->drawImageToSurfaceIntern(roomGxl, filename, _backgroundSurface, x, y, true);
 }
 
 // Shed: the door, and the lock with Digger until he has opened it
@@ -87,7 +104,7 @@ void GameDarkHalf::r8_refreshRoomBackground_proc(GxlArchive *roomGxl) {
 
 // Road to town: the road is drawn with transparency, and Homer's body is there in the first chapter
 void GameDarkHalf::r9_refreshRoomBackground_proc(GxlArchive *roomGxl) {
-	_vm->drawImageToSurfaceIntern(roomGxl, "road.pcx", _backgroundSurface, 0, 0, true);
+	drawRoomImageTransparent(roomGxl, "road.pcx", 0, 0);
 	if (_chapter == 1 && !(_gameFlags5 & 0x20))
 		drawRoomImage(roomGxl, "homer.pcx", 62, 88);
 }
@@ -107,7 +124,7 @@ void GameDarkHalf::r10_15_refreshRoomBackground_proc(GxlArchive *roomGxl) {
 // Outside Thad's house: the mailbox (open, possibly with the pistol in it) and the van
 void GameDarkHalf::r12_19_refreshRoomBackground_proc(GxlArchive *roomGxl) {
 	if (_gameFlags0 & 0x40) {
-		_vm->drawImageToSurfaceIntern(roomGxl, "openbox.pcx", _backgroundSurface, 190, 96, true);
+		drawRoomImageTransparent(roomGxl, "openbox.pcx", 190, 96);
 		r12_setMailboxStaticObject(true);
 		// The location of an inventory item is the room where it lies
 		if (_inventoryItems[39].locationId == 12)
@@ -125,6 +142,54 @@ void GameDarkHalf::r12_19_refreshRoomBackground_proc(GxlArchive *roomGxl) {
 // Second static object of room 12: the open or the closed mailbox. As in the original, only room 12 is changed, also from room 19
 void GameDarkHalf::r12_setMailboxStaticObject(bool isOpen) {
 	_staticRoomObjects[12][1].name = isOpen ? "openbox" : "mbox";
+}
+
+// Outside Fred's apartment: the car, and the paper
+void GameDarkHalf::r14_refreshRoomBackground_proc(GxlArchive *roomGxl) {
+	if (!(_gameFlags6 & 0x4000))
+		drawRoomImage(roomGxl, "car.pcx", 0, 62);
+	if (!(_gameFlags7 & 0x20))
+		drawRoomImage(roomGxl, "paper.pcx", 201, 121);
+}
+
+// Restaurant
+void GameDarkHalf::r16_refreshRoomBackground_proc(GxlArchive *roomGxl) {
+	if (!(_gameFlags6 & 4))
+		drawRoomImage(roomGxl, "glass.pcx", 41, 68);
+
+	// The customers are only there in the first chapter
+	if (_chapter == 1) {
+		drawRoomImageTransparent(roomGxl, "fbooth.pcx", 65, 63);
+		drawRoomImage(roomGxl, "cust0.pcx", 165, 55);
+		drawRoomImage(roomGxl, "cust1.pcx", 275, 70);
+		drawRoomImage(roomGxl, "cust2.pcx", 290, 85);
+	}
+
+	// The cushion of the booth, with the quarter and the lighter under it
+	if (_gameFlags0 & 0x1000) {
+		drawRoomImageTransparent(roomGxl, "cushfin.pcx", 168, 71);
+		if (!(_gameFlags6 & 0x200))
+			drawRoomImageTransparent(roomGxl, "quarter.pcx", 184, 100);
+		if (!(_gameFlags6 & 0x400))
+			drawRoomImage(roomGxl, "lighter.pcx", 193, 100);
+	}
+
+	// The waitress
+	drawRoomImageTransparent(roomGxl, "wstandr.pcx", 134, 72);
+}
+
+// Rick's office
+void GameDarkHalf::r26_refreshRoomBackground_proc(GxlArchive *roomGxl) {
+	if (_gameFlags7 & 0x400)
+		drawRoomImage(roomGxl, "floor.pcx", 256, 102);
+}
+
+// Inside the hospital: Dr. Pritchard, and the open drawer
+void GameDarkHalf::r27_refreshRoomBackground_proc(GxlArchive *roomGxl) {
+	if (_gameFlags4 & 1)
+		drawRoomImage(roomGxl, "docstd.pcx", 162, 64);
+	if (_gameFlags4 & 2)
+		drawRoomImage(roomGxl, "opendraw.pcx", 245, 86);
 }
 
 // Called at the end of a walk with no object under the mouse: handles the exits of the rooms

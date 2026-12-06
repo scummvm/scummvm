@@ -163,6 +163,7 @@ private:
 	// Rooms
 	void refreshRoomBackgroundProc(GxlArchive *roomGxl, int previousRoomNumber);
 	void drawRoomImage(GxlArchive *roomGxl, const char *filename, int x, int y);
+	void drawRoomImageTransparent(GxlArchive *roomGxl, const char *filename, int x, int y);
 	void r7_refreshRoomBackground_proc(GxlArchive *roomGxl);
 	void r8_refreshRoomBackground_proc(GxlArchive *roomGxl);
 	void r9_refreshRoomBackground_proc(GxlArchive *roomGxl);
@@ -170,6 +171,10 @@ private:
 	void r10_15_refreshRoomBackground_proc(GxlArchive *roomGxl);
 	void r12_19_refreshRoomBackground_proc(GxlArchive *roomGxl);
 	void r12_setMailboxStaticObject(bool isOpen);
+	void r14_refreshRoomBackground_proc(GxlArchive *roomGxl);
+	void r16_refreshRoomBackground_proc(GxlArchive *roomGxl);
+	void r26_refreshRoomBackground_proc(GxlArchive *roomGxl);
+	void r27_refreshRoomBackground_proc(GxlArchive *roomGxl);
 	void walkEnd(int direction);
 	void r6_scrollToRoom7();
 	void r7_scrollToRoom6();
