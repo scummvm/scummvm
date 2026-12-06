@@ -354,6 +354,7 @@ struct LingoState {
 	Datum me;								// current me object
 	StackData stack;
 	int currentChannelId = 0;
+	ScriptType currentScriptType = kNoneScript;
 
 	~LingoState();
 };
