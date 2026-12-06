@@ -90,6 +90,10 @@ private:
 	Graphics::ManagedSurface _playDisplayPage;
 	byte _activeDisplayPage = 0;
 	Common::Array<Common::Event> _playBufferedEvents;
+	bool _peekingInput = false;
+	uint _consumedInputs = 0;
+	bool _seedResyncLoaded = false;
+	Common::Array<uint16> _seedResync;
 	char _diskNumber = '3';
 	char _driveLetter = 'C';
 	uint _menuTextCursorCol = 0;
@@ -202,6 +206,7 @@ private:
 	Common::ScopedPtr<Gfx::DisplayDriver> _displayDriver;
 	Common::ScopedPtr<Gfx::Windows> _windows;
 	uint32 _timerOrigin = 0;
+	uint64 _lastTimerWaitTick = 0;
 	uint16 _mainTextWindow = 0;
 	uint16 _mainGraphicsWindow = 0;
 	uint16 _spellWindow = 0;
@@ -261,6 +266,7 @@ public:
 	}
 
 	bool pollEngineEvent(Common::Event &event);
+	void noteInputConsumed(const Common::Event &event);
 
 	void sleepMillis(uint32 millis);
 

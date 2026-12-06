@@ -593,6 +593,17 @@ bool WorldData::processTrainingHall(byte *resident, uint residentSize, TrainingS
 	return true;
 }
 
+uint32 g_animationRandomDraws = 0;
+uint32 g_animationDepth = 0;
+
+bool WorldData::isAnimationActive() {
+	return g_animationDepth != 0;
+}
+
+uint32 WorldData::getAnimationRandomDraws() {
+	return g_animationRandomDraws;
+}
+
 static bool residentRandomRange(byte *resident, uint16 first, uint16 last, uint16 &result) {
 	ResidentRandom rng(READ_LE_UINT16(resident + 0x4a14));
 	const bool valid = rng.range(first, last, result);
@@ -639,6 +650,10 @@ static bool drawAnimationSequence(byte *resident, byte sequence, uint16 &ax, Pla
 }
 
 bool WorldData::processPlayAnimationStep(byte *resident, uint residentSize, uint16 &ax, PlayAnimationServices &services) {
+	struct AnimationDepth {
+		AnimationDepth() { ++g_animationDepth; }
+		~AnimationDepth() { --g_animationDepth; }
+	} animationDepth;
 	if (!resident || residentSize < 0x10000) return false;
 	WRITE_LE_UINT16(resident + 0x50f9, resident[0x3ce] == 2 ? 0x10 : 0x40);
 	WRITE_LE_UINT16(resident + 0x50fb, resident[0x3ce] == 2 ? 0x0c : 0x20);
@@ -665,6 +680,7 @@ bool WorldData::processPlayAnimationStep(byte *resident, uint residentSize, uint
 			}
 			ax = (ax & 0xff00) | sequence;
 			if (sequence & 0x80) {
+				++g_animationRandomDraws;
 				if (!residentRandomRange(resident, 1, sequence & 0x7f, ax)) return false;
 			}
 		}

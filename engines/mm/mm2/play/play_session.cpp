@@ -161,6 +161,8 @@ void MM2Engine::showPlayEntry() {
 	_activeDisplayPage = 0;
 	g_engine->updateScreen();
 	MetaEngine::setKeybindingMode(KBMODE_PLAY);
+	for (const Common::Event &event : _playBufferedEvents)
+		noteInputConsumed(event);
 	_playBufferedEvents.clear();
 	_playResidentState[0x42e] = 1;
 

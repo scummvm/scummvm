@@ -85,13 +85,15 @@ bool MM2Engine::isPlayKeyPending() {
 			return true;
 	}
 	Common::Event event;
+	_peekingInput = true;
 	while (g_engine->pollEngineEvent(event)) {
 		_playBufferedEvents.push_back(event);
-		if (event.type == Common::EVENT_QUIT)
-			return false;
-		if (translatePlayKey(event))
-			return true;
+		if (event.type == Common::EVENT_QUIT || translatePlayKey(event)) {
+			_peekingInput = false;
+			return event.type != Common::EVENT_QUIT;
+		}
 	}
+	_peekingInput = false;
 	return false;
 }
 
@@ -119,6 +121,7 @@ uint16 MM2Engine::pollPlayKeyboard() {
 		if (!_playBufferedEvents.empty()) {
 			event = _playBufferedEvents[0];
 			_playBufferedEvents.remove_at(0);
+			noteInputConsumed(event);
 		} else if (!g_engine->pollEngineEvent(event)) {
 			return 0;
 		}
@@ -149,9 +152,7 @@ uint16 MM2Engine::waitPlayKeyboard(uint16 count) {
 		const uint16 key = pollPlayKeyboard();
 		if (key || shouldQuit())
 			return key;
-		const uint32 deadline = g_system->getMillis() + timerTicksToMillis(5);
-		while (!shouldQuit() && g_system->getMillis() < deadline)
-			g_engine->sleepMillis(1);
+		waitTimerTicks(5);
 	} while (remaining-- != 0);
 	return 0;
 }

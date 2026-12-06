@@ -20,8 +20,11 @@
  */
 
 #include "common/config-manager.h"
+#include "common/debug.h"
 #include "common/events.h"
 #include "common/file.h"
+#include "common/stream.h"
+#include "common/fs.h"
 #include "common/rendermode.h"
 #include "common/str.h"
 #include "common/system.h"
@@ -122,8 +125,11 @@ void MM2Engine::waitTimerTicks(uint16 ticks) {
 	if (!ticks)
 		return;
 	const uint64 now = uint64(g_system->getMillis() - _timerOrigin) * 1000;
-	const uint64 nextTick = now * 1193182 / (1024 * 1000000ULL) + 1;
-	const uint64 deadline = ((nextTick + ticks - 1) * 1024 * 1000000ULL + 1193181) / 1193182;
+	uint64 currentTick = now * 1193182 / (1024 * 1000000ULL);
+	if (_lastTimerWaitTick && currentTick <= _lastTimerWaitTick + MAX<uint64>(ticks, 24))
+		currentTick = _lastTimerWaitTick;
+	_lastTimerWaitTick = currentTick + ticks;
+	const uint64 deadline = (_lastTimerWaitTick * 1024 * 1000000ULL + 1193181) / 1193182;
 	while (!shouldQuit() && uint64(g_system->getMillis() - _timerOrigin) * 1000 < deadline)
 		g_engine->sleepMillis(1);
 }
@@ -203,6 +209,8 @@ bool MM2Engine::pollEngineEvent(Common::Event &event) {
 
 	if (!_engineEvents.empty()) {
 		event = _engineEvents.pop();
+		if (!_peekingInput)
+			noteInputConsumed(event);
 		return true;
 	}
 
@@ -213,6 +221,47 @@ bool MM2Engine::pollEngineEvent(Common::Event &event) {
 	}
 
 	return false;
+}
+
+void MM2Engine::noteInputConsumed(const Common::Event &event) {
+	if (event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START ||
+			(event.type == Common::EVENT_KEYDOWN && !event.kbdRepeat &&
+			event.kbd.keycode != Common::KEYCODE_LCTRL && event.kbd.keycode != Common::KEYCODE_RCTRL &&
+			event.kbd.keycode != Common::KEYCODE_LSHIFT && event.kbd.keycode != Common::KEYCODE_RSHIFT &&
+			event.kbd.keycode != Common::KEYCODE_LALT && event.kbd.keycode != Common::KEYCODE_RALT))
+	{
+		debugC(1, kDebugLevelEventRec, "mm2:input-consumed seed=%04x play=%04x anim=%u animating=%d", _residentSeed,
+			_playResidentState.size() > 0x4a15 ? READ_LE_UINT16(&_playResidentState[0x4a14]) : 0,
+			Formats::WorldData::getAnimationRandomDraws(), Formats::WorldData::isAnimationActive() ? 1 : 0);
+		if (!_seedResyncLoaded) {
+			_seedResyncLoaded = true;
+			if (ConfMan.hasKey("mm2_seed_file")) {
+				Common::FSNode node(ConfMan.getPath("mm2_seed_file"));
+				Common::SeekableReadStream *stream = node.createReadStream();
+				if (stream) {
+					while (!stream->eos()) {
+						const Common::String line = stream->readLine();
+						if (!line.empty())
+							_seedResync.push_back(uint16(strtol(line.c_str(), nullptr, 16)));
+					}
+					delete stream;
+				}
+			}
+		}
+		const uint index = _consumedInputs++;
+		if (index < _seedResync.size()) {
+			const bool play = _playResidentState.size() > 0x4a15 && READ_LE_UINT16(&_playResidentState[0x4a14]);
+			const uint16 current = play ? READ_LE_UINT16(&_playResidentState[0x4a14]) : _residentSeed;
+			const uint16 native = _seedResync[index];
+			if (current != native) {
+				debugC(1, kDebugLevelEventRec, "mm2:seed-resync read=%u engine=%04x native=%04x", index + 1, current, native);
+				if (play)
+					WRITE_LE_UINT16(&_playResidentState[0x4a14], native);
+				else
+					_residentSeed = native;
+			}
+		}
+	}
 }
 
 void MM2Engine::sleepMillis(uint32 millis) {

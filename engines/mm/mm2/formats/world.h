@@ -224,6 +224,8 @@ public:
 	static bool decodeStringBank(byte *resident, uint residentSize, byte bank,
 		const byte *data, uint dataSize);
 	static bool loadStringBank(byte *resident, uint residentSize, byte bank);
+	static uint32 getAnimationRandomDraws();
+	static bool isAnimationActive();
 	bool loadMapLayer(byte mapIndex, uint layerOffset, byte *destination) const;
 	bool loadMapEvents(byte mapIndex, bool outdoor, Common::Array<byte> &events) const;
 	const byte *attributesForMap(byte mapIndex) const;
