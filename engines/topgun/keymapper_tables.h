@@ -167,6 +167,9 @@ struct KeymapShortcut {
 	const char *description;
 	bool shift;
 	byte languages;
+
+	KeymapShortcut(const char *gameIdValue, char letterValue, const char *nameValue, const char *descriptionValue, bool shiftValue = false, byte languagesValue = 0) :
+		gameId(gameIdValue), letter(letterValue), name(nameValue), description(descriptionValue), shift(shiftValue), languages(languagesValue) {}
 };
 
 struct KeymapControlContainer {
