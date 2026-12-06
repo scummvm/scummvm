@@ -15,6 +15,9 @@
 #   +500  click 100 200          # button down, 100 ms hold, button up
 #   +0    key a
 #   +2000 shot after_click       # saves <screenshotpath>/after_click.png
+#   +0    shotov dialog          # the GUI overlay (a modal dialog) as <screenshotpath>/dialog.png
+#   +0    modal on               # the recorder stays active inside modal dialogs (input and time
+#                                # reach them); "modal off" restores the default
 #
 # The time is milliseconds of game (recorder) time, absolute or, with a
 # leading '+', relative to the previous line.
@@ -104,7 +107,7 @@ class RecorderFile:
 		# Header sections: the length of a section covers its children.
 		while pos + 8 <= len(d):
 			tag = d[pos:pos + 4]
-			if tag in (b"EVNT", b"THMB", b"MD5 ", b"SHOT"):
+			if tag in (b"EVNT", b"THMB", b"MD5 ", b"SHOT", b"OSHT", b"MODL"):
 				break
 			length = struct.unpack_from(">I", d, pos + 4)[0]
 			payload = d[pos + 8:pos + 8 + length]
@@ -238,6 +241,9 @@ def quit_record(t):
 	return Record(RT_NORMAL, raw, t, EV_QUIT)
 
 
+CHUNK_KINDS = {"shot": b"SHOT", "shotov": b"OSHT", "modal": b"MODL"}
+
+
 class Step:
 	def __init__(self, time, kind, builder=None, name=None):
 		self.time = time
@@ -315,6 +321,15 @@ def make_steps(t, cmd, args):
 		if "/" in name or "\\" in name:
 			raise ValueError("screenshot names must not contain a path")
 		return [Step(t, "shot", name=name)]
+	if cmd == "shotov":
+		name = args[0]
+		if "/" in name or "\\" in name:
+			raise ValueError("screenshot names must not contain a path")
+		return [Step(t, "shotov", name=name)]
+	if cmd == "modal":
+		if not args or args[0] not in ("on", "off"):
+			raise ValueError("modal needs on or off")
+		return [Step(t, "modal", name=args[0])]
 	if cmd == "quit":
 		return [Step(t, "input", lambda tt: [quit_record(tt)])]
 	raise ValueError("unknown command '%s'" % cmd)
@@ -329,7 +344,7 @@ def splice(rf, steps, tail, keep_checks):
 		if item.record is None:
 			if item.chunk[0] in (b"MD5 ", b"THMB") and not keep_checks:
 				continue
-			if item.chunk[0] == b"SHOT":
+			if item.chunk[0] in (b"SHOT", b"OSHT", b"MODL"):
 				continue
 			out.append(item)
 			continue
@@ -340,8 +355,9 @@ def splice(rf, steps, tail, keep_checks):
 					out.append(Item(record=rec))
 		out.append(item)
 		if r.kind == RT_SCREENUPDATE:
-			while queue and queue[0].kind == "shot" and queue[0].time <= r.time:
-				out.append(Item(chunk=(b"SHOT", queue.pop(0).name.encode("utf-8"))))
+			while queue and queue[0].kind in CHUNK_KINDS and queue[0].time <= r.time:
+				step = queue.pop(0)
+				out.append(Item(chunk=(CHUNK_KINDS[step.kind], step.name.encode("utf-8"))))
 		if not queue and r.kind in (RT_TIMER, RT_SCREENUPDATE, RT_POLL) and r.time >= last_time + tail:
 			break
 	if queue:
@@ -365,16 +381,17 @@ def describe(rf):
 			kinds[item.record.kind] = kinds.get(item.record.kind, 0) + 1
 			if item.record.kind != RT_TIMEDATE:
 				last_time = max(last_time, item.record.time)
-		elif item.chunk[0] == b"SHOT":
-			shots.append((item.chunk[1].decode("utf-8"), last_time))
+		elif item.chunk[0] in (b"SHOT", b"OSHT", b"MODL"):
+			label = {b"SHOT": "screenshot", b"OSHT": "overlay screenshot", b"MODL": "modal"}[item.chunk[0]]
+			shots.append((label, item.chunk[1].decode("utf-8"), last_time))
 		elif item.chunk[0] == b"MD5 ":
 			checks += 1
 	for kind, count in sorted(kinds.items()):
 		print("records %-12s %d" % (KIND_NAMES.get(kind, kind), count))
 	print("duration: %d ms of game time" % last_time)
 	print("screenshot checks (MD5): %d" % checks)
-	for name, t in shots:
-		print("screenshot command: %s (after game time %d ms)" % (name, t))
+	for label, name, t in shots:
+		print("%s command: %s (after game time %d ms)" % (label, name, t))
 
 
 def main():
