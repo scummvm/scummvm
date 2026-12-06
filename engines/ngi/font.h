@@ -30,6 +30,8 @@
 #include "common/ptr.h"
 #include "graphics/font.h"
 
+#include "ngi/vector2.h"
+
 namespace NGI {
 
 class Texture;
@@ -66,6 +68,10 @@ public:
 	void printRotate(Graphics::ManagedSurface &target, const Common::String &text, float x, float y, float angle) const;
 	/** CFont::PrintAligned: one line, x is its left, right or center */
 	void printAligned(Graphics::ManagedSurface &target, const Common::String &line, float x, float y, int align, float width) const;
+	/** CFont::PrintPart (FB264): the characters start .. end - 1, where the whole text has them */
+	Vector2 printPart(Graphics::ManagedSurface &target, const Common::String &text, float x, float y, float width, float height, int align, int verticalAlign, int start, int end) const;
+	/** CFont::HitPart (FADA4): sets hit when the point is on one of these characters */
+	Vector2 hitPart(const Common::String &text, float x, float y, int pointX, int pointY, uint minAlpha, float width, float height, int align, int verticalAlign, int start, int end, bool &hit) const;
 
 	int getFontHeight() const override { return _lineHeight; }
 	int getMaxCharWidth() const override { return _maxWidth; }
@@ -82,10 +88,18 @@ private:
 	struct Glyph {
 		Common::Rect source;
 		Common::Point offset;
-		int advance = 0;
+		// CharRect +24: the part methods widen the space of a justified line and put it back
+		mutable float advance = 0;
 		int page = 0;
 	};
 	const Glyph &glyph(uint32 chr) const;
+	Vector2 getSize(byte chr) const;
+	Vector2 printChar(Graphics::ManagedSurface &target, float x, float y, byte chr, float kerning) const;
+	Vector2 charHit(float x, float y, int pointX, int pointY, uint minAlpha, byte chr, float kerning, bool &hit) const;
+	Vector2 printPart(Graphics::ManagedSurface &target, const Common::String &line, float x, float y, int start, int end) const;
+	Vector2 printAlignedPart(Graphics::ManagedSurface &target, const Common::String &line, float x, float y, int align, float width, int start, int end) const;
+	Vector2 hitPart(const Common::String &line, float x, float y, int pointX, int pointY, uint minAlpha, int start, int end, bool &hit) const;
+	Vector2 hitAlignedPart(const Common::String &line, float x, float y, int pointX, int pointY, uint minAlpha, int align, float width, int start, int end, bool &hit) const;
 	float lineHeight(const Common::String &line) const;
 	float lineWidth(const Common::String &line) const;
 	Common::Array<Common::String> divideString(const Common::String &text, float width) const;

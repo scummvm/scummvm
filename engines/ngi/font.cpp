@@ -554,6 +554,238 @@ void BitmapFont::print(Graphics::ManagedSurface &target, const Common::String &t
 	}
 }
 
+// CFont::GetSize (F96B0)
+Vector2 BitmapFont::getSize(byte chr) const {
+	Vector2 size;
+	size.x = getCharAdvance(chr);
+	size.y = getBoundingBox(chr).bottom + 2 * _outline + _spacing.y;
+	return size;
+}
+
+// CFont::PrintChar (F9700); its stroke line (CFont +100) is not ported
+Vector2 BitmapFont::printChar(Graphics::ManagedSurface &target, float x, float y, byte chr, float kerning) const {
+	const Glyph &g = glyph(chr);
+	if (!g.source.isEmpty())
+		_pages[g.page]->blitTo(target, g.source, Common::Point(roundAwayFromZero(x + g.offset.x + kerning), roundAwayFromZero(y + g.offset.y)));
+	Vector2 size;
+	size.x = g.advance + g.offset.x + kerning + 2 * _outline + _spacing.x;
+	size.y = g.source.height() + g.offset.y + 2 * _outline + _spacing.y;
+	return size;
+}
+
+// CFont::CharHit (F9A08): the kerning moves the next character, not the tested rectangle
+Vector2 BitmapFont::charHit(float x, float y, int pointX, int pointY, uint minAlpha, byte chr, float kerning, bool &hit) const {
+	hit = false;
+	const Glyph &g = glyph(chr);
+	const float px = pointX;
+	const float py = pointY;
+	if (px >= x + g.offset.x && px < x + g.source.width() + g.offset.x && py >= y + g.offset.y && py < y + g.source.height() + g.offset.y) {
+		// CTexture::Hit (11B480) on the texture of the glyph: no pixel outside it, every alpha is >= 0
+		const int column = roundAwayFromZero(px - x - g.offset.x);
+		const int row = roundAwayFromZero(py - y - g.offset.y);
+		const bool inside = column >= 0 && row >= 0 && column < g.source.width() && row < g.source.height();
+		hit = !minAlpha || (inside && _pages[g.page]->hit(g.source.left + column, g.source.top + row, minAlpha));
+	}
+	Vector2 size;
+	size.x = g.advance + g.offset.x + kerning + 2 * _outline + _spacing.x;
+	size.y = g.source.height() + g.offset.y + 2 * _outline + _spacing.y;
+	return size;
+}
+
+// CFont::PrintPart (F9FE4): one line; the characters outside start .. end - 1 only take their room
+Vector2 BitmapFont::printPart(Graphics::ManagedSurface &target, const Common::String &line, float x, float y, int start, int end) const {
+	Vector2 size;
+	size.x = 0;
+	size.y = 0;
+	float kerning = 0;
+	for (uint i = 0; i < line.size(); i++) {
+		const byte chr = line[i];
+		Vector2 step;
+		if (start > static_cast<int>(i) || end <= static_cast<int>(i)) {
+			step = getSize(chr);
+			step.x += kerning;
+		} else {
+			step = printChar(target, x + size.x, y, chr, kerning);
+		}
+		size.x += step.x;
+		if (size.y < step.y)
+			size.y = step.y;
+		kerning = getKerningOffset(chr, (byte)line.c_str()[i + 1]);
+	}
+	return size;
+}
+
+// CFont::PrintAlignedPart (FA094)
+Vector2 BitmapFont::printAlignedPart(Graphics::ManagedSurface &target, const Common::String &line, float x, float y, int align, float width, int start, int end) const {
+	const Glyph &space = glyph(' ');
+	const float spaceAdvance = space.advance;
+	float textWidth;
+	float textHeight;
+	getTextSize(line, textWidth, textHeight);
+	float left = x;
+	float wideAdvance = spaceAdvance;
+	switch (align) {
+	case kAlignCenter:
+		left = x - textWidth * 0.5f;
+		y -= textHeight * 0.5f;
+		break;
+	case kAlignJustify: {
+		uint spaces = 0;
+		for (uint i = 0; i < line.size(); i++)
+			spaces += line[i] == ' ';
+		if (spaces) {
+			// the spaces get wider, but not more than five times
+			wideAdvance = spaceAdvance + (width - textWidth) / spaces;
+			if (wideAdvance > spaceAdvance * 5.0f)
+				wideAdvance = spaceAdvance;
+		}
+		break;
+	}
+	case kAlignRight:
+		left = x - textWidth;
+		break;
+	default:
+		break;
+	}
+	space.advance = wideAdvance;
+	Vector2 size = printPart(target, line, left, y, start, end);
+	space.advance = spaceAdvance;
+	size.x += left - x;
+	return size;
+}
+
+// CFont::PrintPart (FB264): the bottom alignment uses the first line only (CFont::Print: all)
+Vector2 BitmapFont::printPart(Graphics::ManagedSurface &target, const Common::String &text, float x, float y, float width, float height, int align, int verticalAlign, int start, int end) const {
+	const Common::Array<Common::String> lines = divideString(text, static_cast<float>(static_cast<uint>(width)));
+	if (align == kAlignRight)
+		x += width;
+	else if (align == kAlignCenter)
+		x += width * 0.5f;
+
+	float totalHeight = 0;
+	for (const Common::String &line : lines)
+		totalHeight += lineHeight(line);
+	if (verticalAlign == kVerticalCenter)
+		y += (height - totalHeight) * 0.5f;
+	else if (verticalAlign == kVerticalBottom)
+		y += height - lineHeight(lines[0]);
+
+	// start and end count in the text: a line takes its length and one (also after "%n")
+	int consumed = 0;
+	float lineTop = 0;
+	for (const Common::String &line : lines) {
+		printAlignedPart(target, line, x, y + lineTop, align, width, start - consumed, end - consumed);
+		lineTop += totalHeight / lines.size();
+		if (line == " ")
+			lineTop += _extraLineSpacing;
+		consumed += line.size() + 1;
+	}
+	Vector2 size;
+	size.x = width;
+	size.y = lineTop;
+	return size;
+}
+
+// CFont::HitPart (FA468): one line; stops at the first character that is hit
+Vector2 BitmapFont::hitPart(const Common::String &line, float x, float y, int pointX, int pointY, uint minAlpha, int start, int end, bool &hit) const {
+	Vector2 size;
+	size.x = 0;
+	size.y = 0;
+	float kerning = 0;
+	for (uint i = 0; i < line.size(); i++) {
+		const byte chr = line[i];
+		Vector2 step;
+		if (start > static_cast<int>(i) || end <= static_cast<int>(i)) {
+			step = getSize(chr);
+			step.x += kerning;
+		} else {
+			bool charIsHit = false;
+			step = charHit(x + size.x, y, pointX, pointY, minAlpha, chr, kerning, charIsHit);
+			if (charIsHit) {
+				hit = true;
+				return size;
+			}
+		}
+		size.x += step.x;
+		if (size.y < step.y)
+			size.y = step.y;
+		kerning = getKerningOffset(chr, (byte)line.c_str()[i + 1]);
+	}
+	return size;
+}
+
+// CFont::HitAlignedPart (FA530)
+Vector2 BitmapFont::hitAlignedPart(const Common::String &line, float x, float y, int pointX, int pointY, uint minAlpha, int align, float width, int start, int end, bool &hit) const {
+	const Glyph &space = glyph(' ');
+	const float spaceAdvance = space.advance;
+	float textWidth;
+	float textHeight;
+	getTextSize(line, textWidth, textHeight);
+	float left = x;
+	float wideAdvance = spaceAdvance;
+	switch (align) {
+	case kAlignCenter:
+		left = x - textWidth * 0.5f;
+		y -= textHeight * 0.5f;
+		break;
+	case kAlignJustify: {
+		uint spaces = 0;
+		for (uint i = 0; i < line.size(); i++)
+			spaces += line[i] == ' ';
+		if (spaces) {
+			wideAdvance = spaceAdvance + (width - textWidth) / spaces;
+			if (wideAdvance > spaceAdvance * 5.0f)
+				wideAdvance = spaceAdvance;
+		}
+		break;
+	}
+	case kAlignRight:
+		left = x - textWidth;
+		break;
+	default:
+		break;
+	}
+	space.advance = wideAdvance;
+	Vector2 size = hitPart(line, left, y, pointX, pointY, minAlpha, start, end, hit);
+	space.advance = spaceAdvance;
+	size.x += left - x;
+	return size;
+}
+
+// CFont::HitPart (FADA4): the lines and their places as PrintPart (FB264)
+Vector2 BitmapFont::hitPart(const Common::String &text, float x, float y, int pointX, int pointY, uint minAlpha, float width, float height, int align, int verticalAlign, int start, int end, bool &hit) const {
+	const Common::Array<Common::String> lines = divideString(text, static_cast<float>(static_cast<uint>(width)));
+	if (align == kAlignRight)
+		x += width;
+	else if (align == kAlignCenter)
+		x += width * 0.5f;
+
+	float totalHeight = 0;
+	for (const Common::String &line : lines)
+		totalHeight += lineHeight(line);
+	if (verticalAlign == kVerticalCenter)
+		y += (height - totalHeight) * 0.5f;
+	else if (verticalAlign == kVerticalBottom)
+		y += height - lineHeight(lines[0]);
+
+	int consumed = 0;
+	float lineTop = 0;
+	bool lineHit = false;
+	for (const Common::String &line : lines) {
+		hitAlignedPart(line, x, y + lineTop, pointX, pointY, minAlpha, align, width, start - consumed, end - consumed, lineHit);
+		lineTop += totalHeight / lines.size();
+		if (line == " ")
+			lineTop += _extraLineSpacing;
+		if (lineHit)
+			hit = true;
+		consumed += line.size() + 1;
+	}
+	Vector2 size;
+	size.x = width;
+	size.y = lineTop;
+	return size;
+}
+
 void BitmapFont::drawCentered(Graphics::ManagedSurface &target, const Common::Rect &bounds, const Common::String &text) const {
 	print(target, text, bounds.left, bounds.top, bounds.width(), bounds.height(), kAlignCenter, kVerticalCenter);
 }
