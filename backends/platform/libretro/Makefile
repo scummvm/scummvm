@@ -217,6 +217,26 @@ else ifeq ($(platform), libnx)
     HAVE_OPENGL := 1
     HAVE_NEON := 1
 
+# Nintendo Switch 2 (libounce): a shared object, made into an NRO by elf2nro
+else ifeq ($(platform), libounce)
+   include $(DEVKITPRO)/libounce/switch2_cpu.mk
+   CC = $(DEVKITPRO)/devkitA64/bin/aarch64-none-elf-gcc$(EXE_EXT)
+   CXX = $(DEVKITPRO)/devkitA64/bin/aarch64-none-elf-g++$(EXE_EXT)
+   LD = $(CXX)
+   AR = $(DEVKITPRO)/devkitA64/bin/aarch64-none-elf-ar$(EXE_EXT) cru
+   RANLIB = $(DEVKITPRO)/devkitA64/bin/aarch64-none-elf-ranlib$(EXE_EXT)
+   TARGET := $(TARGET_NAME)_libretro_$(platform).elf
+   DEFINES += $(SWITCH2_CPU) -mtp=soft -fPIC -ftls-model=initial-exec
+   DEFINES += -D__SWITCH__ -D__SWITCH2__ -U__linux__ -U__linux -I$(DEVKITPRO)/libounce/include
+   DEFINES += -DHAVE_POSIX_MEMALIGN=1 -DUSE_CXX11 -D__arm64__ -D__ARM_NEON__
+   CXXFLAGS += -std=gnu++11 -fpermissive
+   # switch2vars.sh with OUNCE_SHARED=1 (the buildbot) has the specs in LDFLAGS
+   # already; given twice, the linker script is an error
+   LDFLAGS += -shared $(if $(findstring switch_shared.specs,$(LDFLAGS)),,-specs=$(DEVKITPRO)/libounce/switch_shared.specs)
+   LDFLAGS += -Wl,-soname,$(TARGET_NAME)_libretro_$(platform).nro -Wl,-Bsymbolic -Wl,--version-script=$(ROOT_PATH)/link.T -fPIC
+   TARGET_64BIT := 1
+   HAVE_NEON := 1
+
 # Nintendo Wii U
 else ifeq ($(platform), wiiu)
    TARGET := $(TARGET_NAME)_libretro_wiiu.a
