@@ -165,6 +165,9 @@ Common::KeymapArray NGIMetaEngine::initKeymaps(const char *target) const {
 
 	Common::Action *act;
 
+	// the Android build takes all keys itself (CDebugger reads words): map only the pointer
+	const bool androidKeys = parsePlatform(ConfMan.get("platform", target)) == kPlatformAndroid;
+
 	act = new Action(kStandardActionLeftClick, _("Move / Interact"));
 	act->setLeftClickEvent();
 	act->addDefaultInputMapping("MOUSE_LEFT");
@@ -177,37 +180,39 @@ Common::KeymapArray NGIMetaEngine::initKeymaps(const char *target) const {
 	act->addDefaultInputMapping("JOY_B");
 	engineKeymap->addAction(act);
 
-	act = new Action("PAUSE", _("Pause"));
-	act->setCustomEngineActionEvent(kActionPause);
-	act->addDefaultInputMapping("ESCAPE");
-	act->addDefaultInputMapping("JOY_Y");
-	engineKeymap->addAction(act);
+	if (!androidKeys) {
+		act = new Action("PAUSE", _("Pause"));
+		act->setCustomEngineActionEvent(kActionPause);
+		act->addDefaultInputMapping("ESCAPE");
+		act->addDefaultInputMapping("JOY_Y");
+		engineKeymap->addAction(act);
 
-	// I18N: Stops all currently playing sounds.
-	act = new Action("STOPSOUNDS", _("Stop sounds"));
-	act->setCustomEngineActionEvent(kActionStopSounds);
-	act->addDefaultInputMapping("t");
-	act->addDefaultInputMapping("JOY_LEFT");
-	engineKeymap->addAction(act);
+		// I18N: Stops all currently playing sounds.
+		act = new Action("STOPSOUNDS", _("Stop sounds"));
+		act->setCustomEngineActionEvent(kActionStopSounds);
+		act->addDefaultInputMapping("t");
+		act->addDefaultInputMapping("JOY_LEFT");
+		engineKeymap->addAction(act);
 
-	act = new Action("TOGGLEMUTE", _("Toggle mute"));
-	act->setCustomEngineActionEvent(kActionToggleMute);
-	act->addDefaultInputMapping("u");
-	act->addDefaultInputMapping("JOY_DOWN");
-	engineKeymap->addAction(act);
+		act = new Action("TOGGLEMUTE", _("Toggle mute"));
+		act->setCustomEngineActionEvent(kActionToggleMute);
+		act->addDefaultInputMapping("u");
+		act->addDefaultInputMapping("JOY_DOWN");
+		engineKeymap->addAction(act);
 
-	act = new Action("TOGGLEINV", _("Toggle inventory"));
-	act->setCustomEngineActionEvent(kActionInventory);
-	act->addDefaultInputMapping("SPACE");
-	act->addDefaultInputMapping("JOY_X");
-	engineKeymap->addAction(act);
+		act = new Action("TOGGLEINV", _("Toggle inventory"));
+		act->setCustomEngineActionEvent(kActionInventory);
+		act->addDefaultInputMapping("SPACE");
+		act->addDefaultInputMapping("JOY_X");
+		engineKeymap->addAction(act);
 
-	// I18N: Opens the help screen.
-	act = new Action("TOGGLEHELP", _("Help"));
-	act->setCustomEngineActionEvent(kActionHelp);
-	act->addDefaultInputMapping("F1");
-	act->addDefaultInputMapping("JOY_LEFT_SHOULDER");
-	engineKeymap->addAction(act);
+		// I18N: Opens the help screen.
+		act = new Action("TOGGLEHELP", _("Help"));
+		act->setCustomEngineActionEvent(kActionHelp);
+		act->addDefaultInputMapping("F1");
+		act->addDefaultInputMapping("JOY_LEFT_SHOULDER");
+		engineKeymap->addAction(act);
+	}
 
 	act = new Action("SKIP", _("Skip intro"));
 	act->setCustomEngineActionEvent(kActionSkipIntro);
@@ -231,7 +236,7 @@ Common::KeymapArray NGIMetaEngine::initKeymaps(const char *target) const {
 	dialogKeymap->addAction(act);
 
 	// Demo has no map
-	if (!(isDemo && parseLanguage(ConfMan.get("language", target)) == RU_RUS)) {
+	if (!androidKeys && !(isDemo && parseLanguage(ConfMan.get("language", target)) == RU_RUS)) {
 		act = new Action("OPENMAP", _("Open map"));
 		act->setCustomEngineActionEvent(kActionMapOpen);
 		act->addDefaultInputMapping("TAB");

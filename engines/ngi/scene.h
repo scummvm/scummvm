@@ -131,6 +131,9 @@ class Scene : public Background {
 	virtual bool onMouseRKeyDown(uint32 id, float x, float y);
 	virtual bool onMouseRKeyUp(uint32 id, float x, float y);
 	virtual bool onMouseMove(uint32 id, float x, float y);
+	/** CScene::OnKeyDown (12071A), OnChar (11FD5E), OnKeyUp (11FD80): the controller only */
+	void onKeyDown(uint32 key);
+	void onChar(char ch);
 	void onKeyUp(uint32 key);
 	/** CScene::Message: the controller gets the message by its name */
 	void message(const Common::String &name, const Common::String &param, MessageQueue *queue);

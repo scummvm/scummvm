@@ -491,6 +491,10 @@ public:
 	void renderSceneStack();
 	/** CGame::OnMouse*, OnKeyUp for the current scene of a stack with dialogs */
 	bool handleSceneStackEvent(const Common::Event &event);
+	/** CGame::OnKeyDown (FC9C8), OnChar (FCA34), OnKeyUp (FCA84): Android key codes */
+	void onKeyDown(uint32 key);
+	void onChar(char ch);
+	void onKeyUp(uint32 key);
 	/** A dialog is shown over the scene: a modal object, or (Android) a scene pushed on the stack */
 	bool isDialogShown() const { return _modalObject || _sceneStack.size() > 1; }
 	void setSceneMusicParameters(GameVar *var);

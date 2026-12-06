@@ -629,6 +629,13 @@ Common::Error NGIEngine::run() {
 			uint32 step = 42;
 			if (timedUpdates && !deterministic)
 				step = elapsed > 350 ? 15 : elapsed;
+			// CGame::Update (FE5C4): the wait mode of CDebugger stops the time, "faster" makes a step 83 ms
+			if (usesXMLProject() && timedUpdates) {
+				if (debugger().isPaused())
+					step = 0;
+				else if (debugger().isFaster())
+					step = 83;
+			}
 			// --debugflags=noRandom: a fixed step, and freeze=N stops the updates
 			if (deterministic && !determinismAllowUpdate()) {
 				_system->updateScreen();

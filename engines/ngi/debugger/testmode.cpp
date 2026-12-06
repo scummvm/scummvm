@@ -346,6 +346,19 @@ void runSetup() {
 			const Common::String state = toGameEncoding(value.substr(colon + 1));
 			warning("TESTMODE: state %s = %s", value.substr(0, colon).c_str(), value.substr(colon + 1).c_str());
 			g_ngi->setState(object, g_ngi->getStateValue(object, state.c_str()));
+		} else if (key == "type") {
+			// type=WORD: the characters go to CGame::OnChar like typed ones (type=cheater)
+			for (uint i = 0; i < value.size(); i++)
+				g_ngi->onChar(value[i]);
+		} else if (key == "key") {
+			// key=CODE: an Android key code is pressed and released (4 back, 68 grave = the debug scene);
+			// keydown=CODE and keyup=CODE do one half (132 = F2 steps the wait mode)
+			g_ngi->onKeyDown(atoi(value.c_str()));
+			g_ngi->onKeyUp(atoi(value.c_str()));
+		} else if (key == "keydown") {
+			g_ngi->onKeyDown(atoi(value.c_str()));
+		} else if (key == "keyup") {
+			g_ngi->onKeyUp(atoi(value.c_str()));
 		} else if (key == "movetest") {
 			runMoveTest(value);
 		} else if (key == "watchpos") {

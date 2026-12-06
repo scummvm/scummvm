@@ -41,6 +41,7 @@
 #include "ngi/gameloader.h"
 #include "ngi/sound.h"
 #include "ngi/guimanager.h"
+#include "ngi/debugger.h"
 #include "ngi/inventory.h"
 #include "backends/keymapper/keymapper.h"
 
@@ -187,6 +188,79 @@ void NGIEngine::renderSceneStack() {
 	}
 }
 
+namespace {
+
+// The AKeyEvent_getKeyCode value of a desktop key (0: a key the game does not use)
+uint32 androidKeyCode(Common::KeyCode key) {
+	if (key >= Common::KEYCODE_a && key <= Common::KEYCODE_z)
+		return 29 + (key - Common::KEYCODE_a);
+	if (key >= Common::KEYCODE_0 && key <= Common::KEYCODE_9)
+		return 7 + (key - Common::KEYCODE_0);
+	if (key >= Common::KEYCODE_F1 && key <= Common::KEYCODE_F12)
+		return 131 + (key - Common::KEYCODE_F1);
+	switch (key) {
+	case Common::KEYCODE_ESCAPE:
+	case Common::KEYCODE_AC_BACK:
+		return 4; // AKEYCODE_BACK
+	case Common::KEYCODE_BACKSPACE:
+		return 67; // AKEYCODE_DEL
+	case Common::KEYCODE_BACKQUOTE:
+		return 68; // AKEYCODE_GRAVE
+	case Common::KEYCODE_PLUS:
+	case Common::KEYCODE_KP_PLUS:
+		return 81; // AKEYCODE_PLUS
+	case Common::KEYCODE_AC_SEARCH:
+		return 84; // AKEYCODE_SEARCH
+	case Common::KEYCODE_AUDIONEXT:
+		return 87; // AKEYCODE_MEDIA_NEXT
+	case Common::KEYCODE_AUDIOFASTFORWARD:
+		return 90; // AKEYCODE_MEDIA_FAST_FORWARD
+	case Common::KEYCODE_RETURN:
+		return 66; // AKEYCODE_ENTER
+	case Common::KEYCODE_SPACE:
+		return 62; // AKEYCODE_SPACE
+	case Common::KEYCODE_TAB:
+		return 61; // AKEYCODE_TAB
+	case Common::KEYCODE_UP:
+		return 19; // AKEYCODE_DPAD_UP
+	case Common::KEYCODE_DOWN:
+		return 20; // AKEYCODE_DPAD_DOWN
+	case Common::KEYCODE_LEFT:
+		return 21; // AKEYCODE_DPAD_LEFT
+	case Common::KEYCODE_RIGHT:
+		return 22; // AKEYCODE_DPAD_RIGHT
+	default:
+		return 0;
+	}
+}
+
+} // End of anonymous namespace
+
+// CGame::OnKeyDown (FC9C8): the scene, the inventory if enabled, CDebugger; no movie player here
+void NGIEngine::onKeyDown(uint32 key) {
+	if (Scene *scene = getCurrentScene())
+		scene->onKeyDown(key);
+	if (isInventoryEnabled())
+		_inventory->onKeyDown(key);
+	debugger().onKeyDown(key);
+}
+
+// CGame::OnChar (FCA34)
+void NGIEngine::onChar(char ch) {
+	if (Scene *scene = getCurrentScene())
+		scene->onChar(ch);
+	debugger().onChar(ch);
+}
+
+// CGame::OnKeyUp (FCA84)
+void NGIEngine::onKeyUp(uint32 key) {
+	if (Scene *scene = getCurrentScene())
+		scene->onKeyUp(key);
+	if (isInventoryEnabled())
+		_inventory->onKeyUp(key);
+	debugger().onKeyUp(key);
+}
+
 // CGame::OnMouse*, OnKeyUp: events go to the current scene; dialog back button = key 4 on Android
 bool NGIEngine::handleSceneStackEvent(const Common::Event &event) {
 	Scene *scene = getCurrentScene();
@@ -217,7 +291,7 @@ bool NGIEngine::handleSceneStackEvent(const Common::Event &event) {
 		break;
 	case Common::EVENT_KEYDOWN:
 	case Common::EVENT_KEYUP:
-		// CScene::OnKeyDown / OnKeyUp / OnChar: the GUI elements only
+		// CScene::OnKeyDown / OnKeyUp / OnChar: the GUI elements, then the controller
 		if (scene->_guiManager) {
 			if (event.type == Common::EVENT_KEYUP) {
 				scene->_guiManager->onKeyUp(event.kbd.keycode);
@@ -227,10 +301,18 @@ bool NGIEngine::handleSceneStackEvent(const Common::Event &event) {
 					scene->_guiManager->onChar(event.kbd.ascii);
 			}
 		}
+		if (const uint32 key = androidKeyCode(event.kbd.keycode)) {
+			if (event.type == Common::EVENT_KEYUP)
+				onKeyUp(key);
+			else
+				onKeyDown(key);
+		}
+		if (event.type == Common::EVENT_KEYDOWN && event.kbd.ascii > 0 && event.kbd.ascii < 256)
+			onChar(static_cast<char>(event.kbd.ascii));
 		return false;
 	case Common::EVENT_CUSTOM_ENGINE_ACTION_END:
 		if (event.customType == kActionCloseDialog)
-			scene->onKeyUp(4); // AKEYCODE_BACK
+			onKeyUp(4); // AKEYCODE_BACK
 		return true;
 	default:
 		return false;
@@ -1554,6 +1636,18 @@ void Scene::message(const Common::String &name, const Common::String &param, Mes
 		if (Interact *interact = getGameLoaderInteractionController()->findInteractionByName(param))
 			interact->_running = false;
 	}
+}
+
+// CScene::OnKeyDown: the controller (CDialogController::OnKeyDown is not ported)
+void Scene::onKeyDown(uint32 key) {
+	if (_controller)
+		_controller->onKeyDown(key);
+}
+
+// CScene::OnChar
+void Scene::onChar(char ch) {
+	if (_controller)
+		_controller->onChar(ch);
 }
 
 // CScene::OnKeyUp: the controller
