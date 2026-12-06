@@ -698,6 +698,10 @@ bool Engine::warnBeforeOverwritingAutosave() {
 }
 
 void Engine::saveAutosaveIfEnabled() {
+#ifdef ENABLE_EVENTRECORDER
+	if (!g_eventRec.processAutosave())
+		return;
+#endif
 	// Prevents recursive calls if saving the game causes the engine to poll events
 	// (as is the case with the AGS engine for example, or when showing a prompt).
 	if (_autoSaving || _autosaveInterval == 0)
