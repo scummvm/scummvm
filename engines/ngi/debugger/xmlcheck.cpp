@@ -24,7 +24,12 @@
 #include "common/ptr.h"
 
 #include "ngi/ngi.h"
+#include "ngi/messages.h"
 #include "ngi/objects.h"
+#include "ngi/scene.h"
+#include "ngi/sceneobjects.h"
+#include "ngi/sound.h"
+#include "ngi/statics.h"
 #include "ngi/xmlnode.h"
 #include "ngi/debugger/testmode.h"
 
@@ -135,13 +140,107 @@ void checkIds() {
 	check(ids.find("NO_SUCH_ID_XYZ") == 0 && ids.find("") == 0, "ObjectIdList::find: unknown and empty names give 0");
 }
 
+int idOf(const char *name) {
+	return static_cast<int16>(g_ngi->_gameProject->_objectIds.find(name));
+}
+
+void checkPictures(Scene &scene) {
+	PictureObject *ladder = scene.findPictureObjectById(idOf("PIC_SC1_LADDER"), 0);
+	check(ladder != nullptr, "PICTURE: found");
+	if (ladder) {
+		check(!ladder->_serializable && ladder->_title == "empty" && (ladder->_flags & 8) && ladder->_objectFlags == 3, "PICTURE: serializable 0, title default, mirror, flags");
+		check(ladder->_x == 491.5f + g_ngi->_wideOfs && ladder->_y == 213.0f && ladder->_z == 60.0f, "PICTURE: x 491.5 with fitTo right, y, z as floats");
+		check(ladder->_hitregion && ladder->_hitregion->_rect && ladder->_hitregion->_left == 10.0f && ladder->_hitregion->_top == -2.5f
+			&& ladder->_hitregion->_right == -20.0f && ladder->_hitregion->_bottom == -30.0f, "PICTURE: the HITREGION in floats");
+		const Dims size = ladder->getFullSize();
+		check(ladder->_hitRegion == Common::Rect(10, -2, size.x - 20, size.y - 30), "PICTURE: the baked rectangle of the hit region (D46)");
+		check(ladder->_picture && ladder->_picture->getDimensions().x > 0, "PICTURE: the texture has its size from tex_data");
+	}
+	PictureObject *tube = scene.findPictureObjectById(idOf("PIC_SC1_RTRUBA"), 0);
+	check(tube != nullptr, "PICTURE 2: found");
+	if (tube) {
+		check(tube->_title == "named" && tube->_locale && tube->_rotation == 0.5f && tube->_hitAlpha == 64 && tube->_filter == 2 && !(tube->_flags & 8), "PICTURE 2: title, locale, rot, hitAlpha, filter, no mirror");
+		check(tube->_hitregion && !tube->_hitregion->_rect && tube->_hitRegion.isEmpty(), "PICTURE 2: a HITREGION of another type is no rectangle");
+		check(tube->_picture && tube->_picture->getFileName().toString('/').contains("res_"), "PICTURE 2: the texture is in the localized resources");
+	}
+	PictureObject *grid = scene.findPictureObjectById(idOf("GD_SC14_LIFT"), 0);
+	check(grid && grid->_picture && grid->_picture->getDimensions() == Dims(40, 30) && grid->_hitRegion == Common::Rect(40, 30) && grid->_x == 100.0f, "GRIDOBJECT: width, height, hit rectangle");
+}
+
+void checkSelections(Scene &scene) {
+	check(scene._selections.size() == 2, "SELECTION: two objects");
+	if (scene._selections.size() != 2)
+		return;
+	const Selection &selection = *scene._selections[0];
+	check(selection._parent == idOf("PIC_SC1_RTRUBA") && selection._radius == 7 && selection._sigma == 12.5f && selection._intensity == 2.5f, "SELECTION: parent, radius, sigma, intensity");
+	check(selection._color.a == 0.5f && selection._color.r == 0.25f && selection._color.g == 0.125f && selection._color.b == 0.0625f, "SELECTION: the color is a r g b (CXmlNode::AttrColor)");
+	check(selection._x == 10.5f && selection._y == 20.25f && selection._z == 3.0f, "SELECTION: position in floats");
+	const Selection &plain = *scene._selections[1];
+	check(plain._radius == 5 && plain._sigma == 50.0f && plain._intensity == 1.0f && plain._color.r == 0 && plain._color.a == 0 && plain._title == "empty", "SELECTION: the defaults");
+}
+
+void checkAnis(Scene &scene) {
+	AniObject *boy = scene.findAniObjectById(idOf("ANI_BOY"), 0);
+	check(boy != nullptr && boy->_staticsList.size() == 2 && boy->_statics && boy->_statics->_staticsId == idOf("ST_BOY_EMPTY"), "MOVEANI: the statics are loaded, static= is the initial one");
+	AniObject *girl = scene.findAniObjectById(idOf("ANI_GIRL"), 0);
+	check(girl != nullptr && girl->_staticsList.size() == 1 && girl->_movements.empty() && girl->_lastMovementId == 0, "MOVELINEANI: loaded as an animation, no movement");
+
+	AniObject *egg = scene.findAniObjectById(idOf("ANI_EGGBREAKER"), 0);
+	check(egg != nullptr && egg->_oldAni, "OLDANI: found");
+	if (!egg)
+		return;
+	check(egg->_staticsList.size() == 2 && static_cast<uint16>(egg->_staticsList[0]->_staticsId) < static_cast<uint16>(egg->_staticsList[1]->_staticsId), "OLDANI: the statics are sorted by id, the second statics of an id is dropped");
+	check(egg->_staticsList[0]->_staticsName == "empty" || egg->_staticsList[1]->_staticsName == "empty", "STATICS: the title default");
+	Statics *lower = egg->getStatic(idOf("ST_EGBR_HEADLOWER"));
+	check(lower && lower->_delayRelative == 0 && lower->_objectFlags == 5 && lower->_someX == 59, "STATICS: delayRelative is not read, flags are, the offset is kept negated (-59.5 gives 59)");
+	check(egg->_statics == egg->_staticsList[0], "OLDANI: without static= the statics with the lowest id is the initial one");
+	warning("XMLCHECK info OLDANI x 241.75 y 428.25 with the offset of its statics: top left %.2f,%.2f", egg->topLeftXF(), egg->topLeftYF());
+	check(egg->_lastMovementId == idOf("MV_EGBR_SIGH"), "OLDANI: movement= is kept as the last movement");
+	Movement *sigh = egg->getMovement(idOf("MV_EGBR_SIGH"));
+	check(sigh != nullptr && sigh->_title == "sigh" && sigh->_x == 0.0f && sigh->_z == 0.0f && sigh->_dxt && sigh->_mirrorNext && !sigh->_mirrorPrev && !sigh->_link && sigh->_loopDelay == 83,
+		"MOVEMENT: title, dxt, mirrors, link, loop delay; x y z are not read");
+	if (!sigh)
+		return;
+	check(sigh->_prevStepX == 2 && sigh->_nextStepX == 1 && sigh->_nextStepY == 2, "MOVEMENT: the steps (2.5 gives 2)");
+	check(sigh->_phases.size() == 4 && sigh->_framePosOffsets.size() == 4 && sigh->_phases[3] == sigh->_nextStatic && sigh->_prevStatic == lower, "MOVEMENT: 3 phases and the end statics, the end statics are found");
+	if (sigh->_phases.size() != 4)
+		return;
+	const Phase *second = sigh->_phases[1];
+	check(second->_soundId == idOf("SND_1_002") && second->_loopSound && second->_delayMs == 2 && second->_delayRelative == 1 && second->_flags == 3 && second->_x == 4 && second->_y == -6, "PHASE: sound, cycled, delay, flags, x y");
+	check(second->_command && second->_command->_cmd == kCmdSetLogic && second->_command->_messageNum == 7, "PHASE: the COMMAND child");
+	check(!sigh->_phases[2]->_loopSound && sigh->_phases[2]->_soundId == 0, "PHASE: cycled without a sound is not read");
+	check(sigh->_phases[2]->getFileName().toString('/').hasSuffix(".003.png"), "PHASE: the index of the file is the index among the children (a foreign child counts)");
+}
+
+void checkSounds(Scene &scene) {
+	check(scene._soundList && scene._soundList->getCount() == 2, "SOUND: two sounds, the one with an unknown id is skipped");
+	if (scene._soundList && scene._soundList->getCount() == 2) {
+		check(scene._soundList->getSound(idOf("SND_1_001")) != nullptr && scene._soundList->getSound(idOf("SND_1_002")) && scene._soundList->getSound(idOf("SND_1_002"))->getFlags() == 2, "SOUND: id and flags");
+	}
+}
+
+void checkSceneFile(const Common::String &path) {
+	Scene scene;
+	scene._sceneId = idOf("SC_1");
+	const bool loaded = loadSceneXmlFile(*g_ngi->_gameProject, scene, path);
+	check(loaded, "the scene file loads");
+	if (!loaded)
+		return;
+	checkPictures(scene);
+	checkSelections(scene);
+	checkAnis(scene);
+	checkSounds(scene);
+}
+
 } // End of anonymous namespace
 
-void runXmlCheck() {
+void runXmlCheck(const Common::String &what) {
 	g_failed = 0;
 	checkDocument();
 	checkCapture();
 	checkIds();
+	if (what.hasPrefix("load:"))
+		checkSceneFile(what.substr(5));
 	if (g_failed)
 		warning("XMLCHECK FAILED %u", g_failed);
 	else

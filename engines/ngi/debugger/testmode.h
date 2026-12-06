@@ -77,7 +77,8 @@ void testmode_getInfo(TestInfo &info);
 void runLoadDump(const Common::String &dir);
 
 /** --start-movie=xmlcheck=1: tests of the XmlNode helpers and ObjectIdList::find (xmlcheck.cpp) */
-void runXmlCheck();
+/** xmlcheck=1; xmlcheck=load:PATH also loads a scene file of synthetic objects */
+void runXmlCheck(const Common::String &what);
 
 /** --start-movie=physics=prog|xml:PATH: the Android physics test (physicstest.cpp) */
 void runPhysicsTest(const Common::String &what);

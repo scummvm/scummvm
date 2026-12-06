@@ -639,7 +639,7 @@ void testmode_update(uint32 elapsed) {
 				return;
 			}
 			if (action.hasPrefix("xmlcheck=")) {
-				runXmlCheck();
+				runXmlCheck(action.substr(9));
 				return;
 			}
 		}
