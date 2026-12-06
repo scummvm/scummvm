@@ -18,6 +18,7 @@ MODULE_OBJS = \
 	merlin/merlin.o \
 	metaengine.o \
 	resource.o \
+	resource_cdi.o \
 	rtf.o \
 	ssprite.o \
 	state.o \

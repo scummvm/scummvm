@@ -44,6 +44,10 @@ namespace Bolt {
 #define EXTENDED_SCREEN_WIDTH  384
 #define EXTENDED_SCREEN_HEIGHT 240
 
+#define CDI_SECTOR_SIZE         2352
+#define CDI_SECTOR_HEADER_SIZE  24
+#define CDI_SECTOR_PAYLOAD_SIZE 2324
+
 struct BoltGameDescription;
 class XpLib;
 
@@ -116,6 +120,7 @@ typedef struct BOLTGroupEntry {
 	uint32 memberDirOffset;
 	uint32 groupDataPtrPlaceholder;
 	byte *memberData;
+	byte *groupBlock;
 	BOLTMemberEntry *members;
 
 	BOLTGroupEntry() {
@@ -127,12 +132,16 @@ typedef struct BOLTGroupEntry {
 		memberDirOffset = 0;
 		groupDataPtrPlaceholder = 0;
 		memberData = nullptr;
+		groupBlock = nullptr;
 		members = nullptr;
 	}
 
 	~BOLTGroupEntry() {
 		free(memberData);
 		memberData = nullptr;
+
+		free(groupBlock);
+		groupBlock = nullptr;
 
 		delete[] members;
 		members = nullptr;
@@ -347,6 +356,7 @@ protected:
 	XpLib *_xp = nullptr;
 	bool _extendedViewport = false;
 	bool _isDemo = false;
+	bool _isCDi = false;
 
 	// xpMain
 	virtual void boltMain() = 0;
@@ -398,6 +408,74 @@ protected:
 	void swapAllWords();
 	void swapAllLongs();
 
+	// Resource (CD-i)
+	bool getBOLTGroupCDi(BOLTLib *lib, int16 groupId, int16 flags);
+	bool freeBOLTGroupCDi(BOLTLib *lib, int16 groupId, int16 flags);
+	byte *getBOLTMemberCDi(BOLTLib *lib, int16 resId);
+	bool freeBOLTMemberCDi(BOLTLib *lib, int16 resId);
+	bool closeBOLTLibCDi(BOLTLib **lib);
+	bool attemptFreeIndexCDi(BOLTLib *lib, int16 groupId);
+	void resolveFunctionCDi(uint32 *ref);
+	byte *decompressCDi(byte *dest, uint32 size, byte flags);
+	void initBuffer(BOLTLib *lib, uint32 pos);
+	void nextBlock();
+	void setResolvedPtr(byte *data, int offset, byte *ptr);
+	void initDefault();
+	void termDefault();
+	void initPtr();
+	void initPic();
+	void termPic();
+	void mirrorHorizontal(byte *source, byte *dest);
+	void mirrorVertical(byte *source, byte *dest);
+	void initCMap();
+	void initCycl();
+	void termCycl();
+	void termCyclRot();
+	void stopCycle();
+	void initFredAT();
+	void initFredHO();
+	void initGeorgeAT();
+	void initGeorgeHO();
+	void initSoundMap();
+	void initViewPort();
+	void initViewPortList();
+	void initCallbacksCDi();
+	bool checkCDiFiles();
+
+	BOLTLib *_cc10Lib = nullptr;
+	BOLTLib *_cc20Lib = nullptr;
+	BOLTCallbacks _cc10Callbacks;
+	BOLTCallbacks _cc20Callbacks;
+
+	BOLTCallback _cc10TypeLoadCallbacks[32] = { nullptr };
+	BOLTCallback _cc10TypeFreeCallbacks[32] = { nullptr };
+	BOLTCallback _cc10MemberLoadCallbacks[1] = { nullptr };
+	BOLTCallback _cc10MemberFreeCallbacks[1] = { nullptr };
+	BOLTCallback _cc10GroupLoadCallbacks[2] = { nullptr };
+	BOLTCallback _cc10GroupFreeCallbacks[2] = { nullptr };
+
+	BOLTCallback _cc20TypeLoadCallbacks[31] = { nullptr };
+	BOLTCallback _cc20TypeFreeCallbacks[31] = { nullptr };
+	BOLTCallback _cc20MemberLoadCallbacks[1] = { nullptr };
+	BOLTCallback _cc20MemberFreeCallbacks[1] = { nullptr };
+	BOLTCallback _cc20GroupLoadCallbacks[1] = { nullptr };
+	BOLTCallback _cc20GroupFreeCallbacks[1] = { nullptr };
+
+	byte _cdiSector[CDI_SECTOR_PAYLOAD_SIZE] = { 0 };
+	BOLTLib *_cdiSectorLib = nullptr;
+	uint32 _cdiSectorPos = 0xFFFFFFFF;
+	byte *_cdiBufPos = nullptr;
+	byte *_cdiBufEnd = nullptr;
+	int32 _cdiBytesLeft = 0;
+
+	Common::Array<BOLTCallback> _resolvedCallbacks;
+
+	byte *_cyclePtr = nullptr;
+	uint16 _cycleNodeFlags = 0;
+	uint16 _cycleStatus = 0;
+	byte *_viewPortListPtr = nullptr;
+	byte *_vPort = nullptr;
+
 	BOLTLib *_boothsBoltLib = nullptr;
 	BOLTCallbacks _boothsBoltCallbacks;
 
@@ -419,6 +497,27 @@ protected:
 	static void swapFirstFourWordsCb();
 	static void swapSpriteHeaderCb();
 	static void freeSpriteCleanUpCb();
+
+	static void initDefaultCb();
+	static void initDefaultWordsCb();
+	static void initDefaultLongsCb();
+	static void initDefaultTwoWordsCb();
+	static void initDefaultFourWordsCb();
+	static void termDefaultCb();
+	static void initPtrCb();
+	static void initPicCb();
+	static void termPicCb();
+	static void initCMapCb();
+	static void initCyclCb();
+	static void termCyclCb();
+	static void termCyclRotCb();
+	static void initFredATCb();
+	static void initFredHOCb();
+	static void initGeorgeATCb();
+	static void initGeorgeHOCb();
+	static void initSoundMapCb();
+	static void initViewPortCb();
+	static void initViewPortListCb();
 
 	virtual void initCallbacks() = 0;
 

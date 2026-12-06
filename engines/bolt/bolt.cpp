@@ -62,6 +62,14 @@ Common::Error BoltEngine::run() {
 		_extendedViewport = ConfMan.getBool("extended_viewport");
 	}
 
+	_isCDi = (_gameDescription->platform == Common::kPlatformCDi);
+	if (_isCDi) {
+		if (!checkCDiFiles())
+			return Common::kNoError;
+
+		_extendedViewport = true;
+	}
+
 	// Initialize paletted graphics mode
 	if (!_extendedViewport) {
 		initGraphics(SCREEN_WIDTH, SCREEN_HEIGHT);
