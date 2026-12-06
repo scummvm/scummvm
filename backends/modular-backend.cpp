@@ -271,9 +271,10 @@ bool ModularGraphicsBackend::lockMouse(bool visible) {
 
 void ModularGraphicsBackend::warpMouse(int x, int y) {
 #ifdef ENABLE_EVENTRECORDER
-	// short circuit for EventRecorder calling warpMouse inside an event poll
-	if ((g_eventRec.getRecordMode() == GUI::EventRecorder::kRecorderPlayback) ||
-		(g_eventRec.getRecordMode() == GUI::EventRecorder::kRecorderUpdate)) {
+	// Short-circuit only when EventRecorder calls warpMouse inside pollEvent()
+	// to avoid re-entrant event dispatching; engine warpMouse() calls must run
+	// purgeMouseEvents() during both recording and playback so poll boundaries match.
+	if (g_eventRec.isWarpingMouse()) {
 		_graphicsManager->warpMouse(x, y);
 		return;
 	}
