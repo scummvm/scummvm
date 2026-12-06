@@ -3583,6 +3583,39 @@ Common::Rect ReactPolygonal::getBBox() {
 }
 
 
+// CReactElliptic::CReactElliptic (1B0738): no data uses it, the region is made by a later Create
+ReactElliptic::ReactElliptic(const XmlNode &node) {
+	warning("STUB/untested: CReactElliptic::CReactElliptic: the region is a polygon with integer points");
+	_centerX = node.attrInt("centerX", 0);
+	_centerY = node.attrInt("centerY", 0);
+	_radiusX = node.attrFloat("radiusX", 0.0f);
+	_radiusY = node.attrFloat("radiusY", 0.0f);
+}
+
+// CReactElliptic::SetAnchorPoints (1B02F2): the first point is the centre that Create uses
+void ReactElliptic::setAnchorPoints(int x1, int y1, int x2, int y2) {
+	_radiusX = x1;
+	_radiusY = y1;
+}
+
+// CReactElliptic::Create (1B04D2), CRegion::CreateEllipticRgn (162290): 19 points, 20 degrees apart
+void ReactElliptic::create() {
+	const float left = _radiusX - _centerX;
+	const float top = _radiusY - _centerY;
+	const float right = _radiusX + _centerX;
+	const float bottom = _radiusY + _centerY;
+	const float halfWidth = (right - left) * 0.5f;
+	const float centerX = left + halfWidth;
+	const float centerY = top + (bottom - top) * 0.5f;
+	const float halfHeight = ((bottom - top) / (right - left)) * halfWidth;
+
+	_points.clear();
+	for (int angle = 0; angle != 380; angle += 20) {
+		const float radians = static_cast<float>(static_cast<double>(angle) * 3.14159265358979 / 180.0);
+		_points.push_back(Common::Point(static_cast<int>(halfWidth * cosf(radians) + centerX), static_cast<int>(halfHeight * sinf(radians) + centerY)));
+	}
+}
+
 bool MovGraphReact::hitTest(int x, int y) {
 	if (g_ngi->_gameVersion >= 201509) {
 		if (_points.size() <= 1)

@@ -232,6 +232,22 @@ public:
 	Common::Rect getBBox();
 };
 
+class ReactElliptic : public MovGraphReact {
+	friend struct LoadDump;
+	// CReactElliptic +8 and +12 (read as centerY, centerX), +16 and +20 (read as radiusX, radiusY)
+	int _centerY;
+	int _centerX;
+	float _radiusX;
+	float _radiusY;
+
+public:
+	/** CReactElliptic::CReactElliptic(CXmlNode &) (1B0738) */
+	explicit ReactElliptic(const XmlNode &node);
+
+	void setAnchorPoints(int x1, int y1, int x2, int y2) override;
+	void create() override;
+};
+
 class MovGraphLink : public CObject {
  public:
 	MovGraphNode *_graphSrc;
