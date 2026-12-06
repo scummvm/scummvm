@@ -18,6 +18,7 @@ MODULE_OBJS := \
 	wwintro_dh.o \
 	wwintro_full.o \
 	darkhalf/dh_game.o \
+	darkhalf/dh_staticdata.o \
 	waynesworld/ww_game.o
 	
 
