@@ -25,6 +25,7 @@
 #include "common/array.h"
 #include "common/hashmap.h"
 #include "common/path.h"
+#include "common/ptr.h"
 #include "common/str.h"
 #include "common/str-array.h"
 
@@ -34,14 +35,14 @@ class Serializer;
 
 namespace NGI {
 
+class HyperText;
 class ObjectIdList;
 
 // The task list of 2015 (CTask, CTaskManager, data/tasks.xml): tasks, hints and the hint timer.
-// Texts (CHyperText) and the notebook (CNotebookController) are not ported yet, see the warnings
 
 // CTask::HINT
 struct TaskHint {
-	Common::String text;		// text id (STR_...), the original builds a CHyperText from it
+	Common::SharedPtr<HyperText> text; // +0: freed by CTask::~CTask; shared, the loader copies tasks
 	Common::StringArray itemFind, itemUsed;
 	bool showing = false;
 	bool blocked = false;
@@ -66,7 +67,7 @@ public:
 	int _enableChapter = 0;
 	int _sceneId = 0;
 	Common::String _title;
-	Common::String _textId;
+	Common::SharedPtr<HyperText> _text; // +20: text_id with its links
 	Common::String _object, _objectState;
 	int _objectId = 0;
 	int _number = 0;
@@ -80,7 +81,10 @@ public:
 	int getAvailableHintNum() const;
 	int getNumHintsShowing() const;
 	int getNumHintsShowing(const Common::String &itemFind, const Common::String &itemUsed) const;
-	const Common::String &getHintText(int index) const;
+	/** CTask::GetText (158DE0) */
+	HyperText *getText() const { return _text.get(); }
+	/** CTask::GetHintText (158E50): null when there is no such hint */
+	HyperText *getHintText(int index) const;
 	bool isHintShowing(int index) const;
 	void showHint(int index);
 	bool isHintBlocked(int index) const;

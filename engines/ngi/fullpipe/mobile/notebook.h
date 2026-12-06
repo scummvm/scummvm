@@ -174,7 +174,6 @@ private:
 	TextContainer _texts;
 	BitmapFont _headingFont; // task_dlg_29.fnt
 	BitmapFont _font; // task_dlg_25.fnt
-	BitmapFont _hintFont; // task_dlg_19.fnt (ru) or task_dlg_17_smile.fnt
 	BitmapFont _bookmarkFont; // task_dlg_17.fnt (+56): the bookmark numbers
 	BitmapFont _bookmarkLabelFont; // task_dlg_16.fnt (+60): the bookmark label in the German build
 	bool _russian = false;

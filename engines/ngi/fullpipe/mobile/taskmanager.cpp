@@ -33,6 +33,7 @@
 #include "ngi/anihandler.h"
 #include "ngi/fullpipe/mobile/chaptermanager.h"
 #include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/mobile/hypertext.h"
 #include "ngi/fullpipe/mobile/notebook.h"
 #include "ngi/fullpipe/scenes.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
@@ -61,6 +62,12 @@ void warnOnce(const char *what) {
 		reported[what] = true;
 		warning("STUB: %s", what);
 	}
+}
+
+// CTextContainer::GetText (125834): the id itself when the game has no such text
+HyperText *createHyperText(const char *font, const char *redFont, const Common::String &textId) {
+	const Common::String text = g_ngi->getText(textId);
+	return new HyperText(font, redFont, text.empty() ? textId : text, g_ngi->getTextNode(textId));
 }
 
 // tasks.xml
@@ -104,7 +111,7 @@ private:
 		task._sceneId = findId(_ids, node->values.getValOrDefault("scene"));
 		task._state = atoi(node->values.getValOrDefault("state").c_str());
 		task._title = node->values.getValOrDefault("title");
-		task._textId = node->values.getValOrDefault("text_id");
+		task._text.reset(createHyperText("task_dlg_25.fnt", "task_dlg_25_red.fnt", node->values.getValOrDefault("text_id")));
 		task._object = node->values.getValOrDefault("object");
 		task._objectState = node->values.getValOrDefault("obj_state");
 		task._enableChapter = atoi(node->values.getValOrDefault("enableChapter").c_str());
@@ -117,7 +124,12 @@ private:
 	bool parserCallback_HINT(ParserNode *node) {
 		Task &task = _tasks.back();
 		TaskHint hint;
-		hint.text = node->values.getValOrDefault("text");
+		// PP_GetLang: the Russian hints have their own font
+		const Common::String textId = node->values.getValOrDefault("text");
+		if (g_ngi->getResourceLocale() == Common::String("ru"))
+			hint.text.reset(createHyperText("task_dlg_19.fnt", "task_dlg_19_red.fnt", textId));
+		else
+			hint.text.reset(createHyperText("task_dlg_17_smile.fnt", "task_dlg_17_smile_red.fnt", textId));
 		splitWords(node->values.getValOrDefault("itemFind"), hint.itemFind);
 		splitWords(node->values.getValOrDefault("itemUsed"), hint.itemUsed);
 		hint.blocked = !task._hints.empty(); // only the first hint can be shown at once
@@ -194,9 +206,8 @@ int Task::getNumHintsShowing(const Common::String &itemFind, const Common::Strin
 	return count;
 }
 
-const Common::String &Task::getHintText(int index) const {
-	static const Common::String empty;
-	return index >= 0 && index < (int)_hints.size() ? _hints[index].text : empty;
+HyperText *Task::getHintText(int index) const {
+	return index >= 0 && index < (int)_hints.size() ? _hints[index].text.get() : nullptr;
 }
 
 bool Task::isHintShowing(int index) const {
