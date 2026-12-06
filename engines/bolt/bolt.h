@@ -56,12 +56,12 @@ typedef struct DisplaySpecs {
 typedef struct BOLTHeader {
 	byte header[11];
 	byte groupCount;
-	uint32 groupDirOffset;
+	uint32 dataEndOffset;
 
 	BOLTHeader() {
 		memset(header, 0, sizeof(header));
 		groupCount = 0;
-		groupDirOffset = 0;
+		dataEndOffset = 0;
 	}
 } BOLTHeader;
 
@@ -112,8 +112,8 @@ typedef struct BOLTGroupEntry {
 	byte loadCbIndex;
 	byte freeCbIndex;
 	byte memberCount;
+	uint32 groupDataSize;
 	uint32 memberDirOffset;
-	uint32 memberDataOffset;
 	uint32 groupDataPtrPlaceholder;
 	byte *memberData;
 	BOLTMemberEntry *members;
@@ -123,8 +123,8 @@ typedef struct BOLTGroupEntry {
 		loadCbIndex = 0;
 		freeCbIndex = 0;
 		memberCount = 0;
+		groupDataSize = 0;
 		memberDirOffset = 0;
-		memberDataOffset = 0;
 		groupDataPtrPlaceholder = 0;
 		memberData = nullptr;
 		members = nullptr;

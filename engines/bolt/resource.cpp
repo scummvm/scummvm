@@ -198,7 +198,7 @@ bool BoltEngine::openBOLTLib(BOLTLib **libPtr, BOLTCallbacks *callbacks, const c
 
 			headerDataStream->read(_boltFileHeader.header, sizeof(_boltFileHeader.header));
 			_boltFileHeader.groupCount = headerDataStream->readByte();
-			_boltFileHeader.groupDirOffset = headerDataStream->readUint32BE();
+			_boltFileHeader.dataEndOffset = headerDataStream->readUint32BE();
 
 			groupCount = _boltFileHeader.groupCount;
 			if (groupCount == 0)
@@ -231,8 +231,8 @@ bool BoltEngine::openBOLTLib(BOLTLib **libPtr, BOLTCallbacks *callbacks, const c
 						(*libPtr)->groups[i].loadCbIndex = groupEntryDataStream->readByte();
 						(*libPtr)->groups[i].freeCbIndex = groupEntryDataStream->readByte();
 						(*libPtr)->groups[i].memberCount = groupEntryDataStream->readByte();
+						(*libPtr)->groups[i].groupDataSize = groupEntryDataStream->readUint32BE();
 						(*libPtr)->groups[i].memberDirOffset = groupEntryDataStream->readUint32BE();
-						(*libPtr)->groups[i].memberDataOffset = groupEntryDataStream->readUint32BE();
 						(*libPtr)->groups[i].groupDataPtrPlaceholder = groupEntryDataStream->readUint32BE();
 						(*libPtr)->groups[i].memberData = nullptr;
 
@@ -323,7 +323,7 @@ bool BoltEngine::loadGroupDirectory() {
 	_boltCurrentGroupEntry->memberData = _boltRawMemberData;
 
 	if (rawMemberData) {
-		if (libRead(_boltCurrentLib->fileHandle, _boltCurrentGroupEntry->memberDataOffset, rawMemberData + 4, (uint32)memberCount * 16)) {
+		if (libRead(_boltCurrentLib->fileHandle, _boltCurrentGroupEntry->memberDirOffset, rawMemberData + 4, (uint32)memberCount * 16)) {
 			Common::SeekableReadStream *memberEntryStream = new Common::MemoryReadStream(rawMemberData + 4, (uint32)memberCount * 16, DisposeAfterUse::NO);
 
 			for (int16 i = 0; i < memberCount; i++) {
@@ -459,8 +459,8 @@ byte *BoltEngine::getBOLTMember(BOLTLib *lib, int16 resId) {
 						BOLTMemberEntry *nextEntry = &_boltCurrentGroupEntry->members[memberIndex + 1];
 						compressedSize = nextEntry->fileOffset;
 					} else {
-						// Last entry: total = memberDirSize + memberDirOffset + memberDataOffset
-						compressedSize = (uint32)(memberCount * 16) + _boltCurrentGroupEntry->memberDataOffset + _boltCurrentGroupEntry->memberDirOffset;
+						// Last entry: total = memberDirSize + memberDirOffset + groupDataSize
+						compressedSize = (uint32)(memberCount * 16) + _boltCurrentGroupEntry->memberDirOffset + _boltCurrentGroupEntry->groupDataSize;
 					}
 
 					compressedSize -= _boltCurrentMemberEntry->fileOffset;
