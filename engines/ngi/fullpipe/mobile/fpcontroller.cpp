@@ -23,6 +23,7 @@
 #include "common/hashmap.h"
 
 #include "ngi/ngi.h"
+#include "ngi/debugger.h"
 #include "ngi/input.h"
 #include "ngi/messages.h"
 #include "ngi/motion.h"
@@ -200,7 +201,7 @@ FPController &sceneController(Scene &scene) {
 ISceneController &ensureSceneController(Scene &scene) {
 	if (!scene._controller)
 		createSceneController(scene._sceneId); // registers itself in the scene
-	return static_cast<FPController &>(*scene._controller);
+	return *scene._controller;
 }
 
 // CFPController::CFPController; margins and offsets (+36 ... +48) are set by each OnShow
@@ -298,8 +299,7 @@ void FPController::onShow() {
 	g_ngi->_inventory->_guiManager->getElement("PIC_INV_HELPER_ACTIONS")->hide();
 	g_ngi->_inventory->_guiManager->getElement("PIC_INV_HELPER_ZONES")->hide();
 
-	if (PictureObject *button = _scene->findPictureObjectById(PIC_SC8_ARCADENOW, 0))
-		button->_flags &= ~4;
+	enableArcadeButton(g_ngi->debugger().isCheater());
 
 	// CHelp::OnShowScene
 	g_ngi->_help->onShowScene(_scene->_sceneId);
@@ -307,6 +307,36 @@ void FPController::onShow() {
 	// CExitManager::OnShow: the exits of a scene that does not lie over another one
 	if (!_scene->_putPrev)
 		g_ngi->_exitManager->onShow(_scene->_sceneId);
+}
+
+// CFPController::EnableArcadeButton (149088)
+void FPController::enableArcadeButton(bool enable) {
+	PictureObject *button = _scene->findPictureObjectById(PIC_SC8_ARCADENOW, 0);
+	if (!button)
+		return;
+	if (enable)
+		button->_flags |= 4;
+	else
+		button->_flags &= ~4;
+}
+
+// CFPController::OnKeyUp (14A930)
+void FPController::onKeyUp(uint32 key) {
+	if (g_ngi->_inputController->getObject())
+		g_ngi->_inventory->takeFromCursor(0.0f, 0.0f);
+	switch (key) {
+	case 0:
+		g_ngi->pushScene(SC_MAP);
+		break;
+	case 4:
+		g_ngi->pushScene(SC_MAINMENU);
+		break;
+	case 68:
+		g_ngi->_gameLoader->preloadScene(SC_DBGMENU, 0); // CGame::SetScene
+		break;
+	default:
+		break;
+	}
 }
 
 // CFPController::ResetSwipeParams
@@ -968,7 +998,7 @@ bool FPController::onMouseLKeyUp(uint32 id, float x, float y) {
 	return handled;
 }
 
-// CFPController::OnMessage; not ported: INVENTORY_ITEM_INC / DEC_COUNTER, CHEATER_*, the tutorial
+// CFPController::OnMessage; not ported: INVENTORY_ITEM_INC / DEC_COUNTER, the tutorial
 void FPController::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
 	if (message == "MSG_LIFT_CLICKBUTTON") {
 		g_ngi->lift().onClickButton();
@@ -1012,6 +1042,8 @@ void FPController::onMessage(const Common::String &message, const Common::String
 		onInteractPrestart();
 	} else if (message == "INTERACT_ENDED") {
 		onInteractEnded(param, queue);
+	} else if (message == "CHEATER_ENABLED" || message == "CHEATER_DISABLED") {
+		enableArcadeButton(g_ngi->debugger().isCheater());
 	} else if (message == "REFRESH_INVENTORY") {
 		g_ngi->_inventory->setItemsState(0);
 	}

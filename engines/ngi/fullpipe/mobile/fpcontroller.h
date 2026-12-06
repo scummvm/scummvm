@@ -45,6 +45,10 @@ public:
 	void onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) override;
 	/** CFPController::OnGuiEvent: BTN_SKIP_ARCADE skips the arcade and hides the button */
 	void onGuiEvent(const Common::String &id, const Common::String &event) override;
+	/** CFPController::OnKeyUp (14A930): keys 0 map, 4 main menu, 68 debug scene */
+	void onKeyUp(uint32 key) override;
+	/** CFPController::EnableArcadeButton (149088): PIC_SC8_ARCADENOW, the cheater sees it */
+	void enableArcadeButton(bool enable);
 	/** CFPController::OnRender (14B704): CheckInvItem */
 	void onRender(Common::Point scroll) override;
 	void onRenderBottom(Common::Point scroll) override;
