@@ -432,6 +432,9 @@ public:
 	Common::Array<GmctlAni> _aniData;
 
 public:
+	MctlGraph() {}
+	/** CMctlGraph::CMctlGraph(CXmlNode &, CScene *) (1AA384) */
+	MctlGraph(const XmlNode &node, Scene *scene) : MovGraph(node, scene) {}
 	bool checkPoint(int x, int y) override;
 	void attachObject(AniObject *obj) override;
 	int detachObject(AniObject *obj) override;
