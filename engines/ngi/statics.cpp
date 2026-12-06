@@ -2261,6 +2261,24 @@ Statics::Statics() {
 	_data = nullptr;
 }
 
+Statics::Statics(Scene *scene, int aniId) : Statics() {
+	_scene = scene;
+	_aniId = aniId;
+}
+
+// CStatics::Init (EF69C)
+void Statics::init(const XmlNode &node) {
+	_serializable = node.attrBool("serializable", true); // CGObject::Init
+	_staticsId = static_cast<int16>(g_ngi->_gameProject->_objectIds.find(node.attrStr("id", ""))); // CGameObject::Init
+	_objectFlags = node.attrInt("flags", 0);
+	_staticsName = node.attrStr("title", "empty");
+	_locale = node.attrBool("locale", false);
+	createTexture(*this, PathManager::makeStaticsPath(_scene->_sceneId, _aniId, _staticsId, _locale));
+	// the offset of the texture is kept as the anchor of the Windows code
+	_someX = -static_cast<int>(node.attrFloat("x", 0.0f));
+	_someY = -static_cast<int>(node.attrFloat("y", 0.0f));
+}
+
 Statics::Statics(Statics *src, bool reverse) : Phase(src, reverse) {
 	_staticsId = src->_staticsId;
 

@@ -101,10 +101,20 @@ class Statics : public Phase {
  	int16 _staticsId;
 	Common::String _staticsName;
 	Texture _picture;
+	/** the CGameObject part of CStatics: +20, +84 (the animation), +4, +8, +36 */
+	Scene *_scene = nullptr;
+	int _aniId = 0;
+	bool _serializable = true;
+	int _objectFlags = 0;
+	bool _locale = false;
 
   public:
 	Statics();
+	/** CStatics::CStatics (F0500) */
+	Statics(Scene *scene, int aniId);
 	Statics(Statics *src, bool reverse);
+	/** CStatics::Init (EF69C); the offset is kept negated in _someX, _someY */
+	void init(const XmlNode &node);
 
 	bool load(MfcArchive &file) override;
 	void init() override;
