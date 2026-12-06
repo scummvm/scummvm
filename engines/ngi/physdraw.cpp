@@ -73,7 +73,7 @@ void PhysDebugDraw::drawString(int x, int y, const char *format, ...) {
 	va_end(args);
 	const BitmapFont *font = g_ngi->debugger().getFont();
 	if (font)
-		font->printAligned(g_ngi->_backgroundSurface, text, x * _scaleX - _scrollX, y * _scaleY - _scrollY, BitmapFont::kAlignLeft, 0, XmlColor(), 0);
+		font->print(g_ngi->_backgroundSurface, text, XmlColor(), x * _scaleX - _scrollX, y * _scaleY - _scrollY, 0.0f);
 }
 
 void PhysDebugDraw::DrawPolygon(const b2Vec2 *vertices, int32 vertexCount, const b2Color &color) {
