@@ -283,7 +283,7 @@ bool DHIntro::introPt5() {
 	_vm->waitSeconds(1);
 	WWSurface *sub_title1 = new WWSurface(214, 114);
 	sub_title1->copyRectToSurface((Graphics::Surface)*title1, 0, 0, Common::Rect(53, 28, 266, 141));
-	_vm->drawRandomEffect(sub_title1, 53, 43, 1, 1);
+	_vm->drawRandomEffect(sub_title1, 53, 43, 2, 2);
 	_vm->waitMillis(500);
 	delete sub_title1;
 
@@ -292,7 +292,7 @@ bool DHIntro::introPt5() {
 		_vm->drawImageToScreen(koa01Gxl, "titlex.pcx", 0, 15);
 		_vm->drawRandomEffect(title2, 0, 15, 4, 4);
 		_vm->drawSpiralEffect(title3a, 64, 25, 6, 6);
-		_vm->waitSeconds(6);
+		_vm->waitSeconds(4);
 	}
 	if (!_vm->_escPressed) {
 		_vm->drawWeaveEffect(title3b, 41, 155, 2, 2, 25);
@@ -389,7 +389,7 @@ bool DHIntro::intro_credits() {
 	_vm->_screen->drawSurface(credit1, 0, 0);
 	_vm->changeMusic("credits.xmi");
 	_vm->paletteFadeIn(0, 256, 2);
-	_vm->waitSeconds(9);
+	_vm->waitSeconds(8);
 	if (!_vm->_escPressed) {
 		_vm->drawImageToSurface(koa00Gxl, "credit2.pcx", credit1, 0, 0);
 		_vm->_screen->drawSurface(credit1, 0, 0);
