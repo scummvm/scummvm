@@ -24,10 +24,13 @@
 
 #include "common/debug.h"
 
+#include "ngi/debugger.h"
+#include "ngi/font.h"
 #include "ngi/ngi.h"
 #include "ngi/objects.h"
 #include "ngi/physics.h"
 #include "ngi/scene.h"
+#include "ngi/scenecontroller.h"
 #include "ngi/xmlnode.h"
 #include "ngi/debugger/testmode.h"
 
@@ -58,6 +61,19 @@ void attr(XmlNode *node, const char *name, const Common::String &value) {
 void attr(XmlNode *node, const char *name, int value) {
 	node->appendAttr(name, Common::String::format("%d", value));
 }
+
+// the controller that CPhysListener::CheckOutworldObjects tells
+class OutWorldProbe : public ISceneController {
+public:
+	explicit OutWorldProbe(int sceneId) : ISceneController(sceneId) {}
+	void outWorldObjects(Common::Array<PhysicalObject *> &objects) override {
+		_calls++;
+		_objects = objects;
+	}
+
+	int _calls = 0;
+	Common::Array<PhysicalObject *> _objects;
+};
 
 // one frame of the scene: CScene::Update gives the physics the milliseconds of the frame
 void run(Scene &scene, int frames) {
@@ -280,6 +296,56 @@ PhysicalObject *addPolygon(Scene &scene) {
 	return polygon;
 }
 
+// CheckOutworldObjects: an object outside the world region goes to the controller
+void checkOutWorld(Scene &scene, PhysicalObject *box) {
+	// the constructor makes the probe the controller of the scene: take the real one out first
+	ISceneController *real = scene._controller.release();
+	OutWorldProbe *probe = new OutWorldProbe(scene._sceneId);
+	run(scene, 3);
+	bool found = false;
+	for (PhysicalObject *object : probe->_objects)
+		found |= object == box;
+	check(!found, "the box is inside the world region");
+	probe->_objects.clear();
+	box->setPos(6000.0f, 300.0f);
+	run(scene, 3);
+	for (PhysicalObject *object : probe->_objects)
+		found |= object == box;
+	check(probe->_calls > 0 && found, "an object outside the region goes to outWorldObjects");
+	scene._controller.release();
+	delete probe;
+	if (real)
+		scene.setController(real);
+	box->setPos(700.0f, 300.0f);
+	run(scene, 3);
+}
+
+uint32 checksum(const Graphics::ManagedSurface &surface, const Common::Rect &area) {
+	uint32 sum = 0;
+	for (int y = area.top; y < area.bottom; y++) {
+		const byte *row = static_cast<const byte *>(surface.getBasePtr(area.left, y));
+		for (int i = 0; i < area.width() * surface.format.bytesPerPixel; i++)
+			sum = sum * 31 + row[i];
+	}
+	return sum;
+}
+
+// CPhysDebugDraw::DrawString: white text in the debug font, the point in meters (30 px)
+void checkDrawString(PhysListener &listener) {
+	const BitmapFont *font = g_ngi->debugger().getFont();
+	if (!font || !listener._debugDraw) {
+		warning("PHYSTEST SKIP: no debug font, DrawString not checked");
+		return;
+	}
+	Graphics::ManagedSurface &surface = g_ngi->_backgroundSurface;
+	const Common::Rect area(0, 0, 500, 100);
+	surface.fillRect(area, surface.format.RGBToColor(0, 0, 0));
+	const uint32 before = checksum(surface, area);
+	listener._debugDraw->drawString(2, 1, "PHYSTEST %d", 42);
+	const uint32 after = checksum(surface, area);
+	check(before != after, "DrawString draws text");
+}
+
 void runProgrammatic() {
 	Scene &scene = *g_ngi->_currentScene;
 	check(scene._physListener == nullptr, Common::String::format("scene %d has no physics of its own", scene._sceneId));
@@ -328,6 +394,9 @@ void runProgrammatic() {
 			Vector2 pos = ball->getPos();
 			warning("PHYSTEST visible copy at %.1f,%.1f, ball at %.1f,%.1f", center.x, center.y, pos.x, pos.y);
 			check(fabsf(center.x - pos.x) <= 2.0f && fabsf(center.y - pos.y) <= 2.0f, "the copy follows the ball");
+			check(fabsf(center.x - pos.x) < 0.01f && fabsf(center.y - pos.y) < 0.01f, "the copy is placed with the float centre (CVisForPhys::SetPos)");
+			const float fraction = pos.y - floorf(pos.y);
+			check(fraction < 0.05f || fraction > 0.95f || fabsf(center.y - roundf(center.y)) > 0.01f, "the copy keeps the fraction of the position");
 		}
 	}
 
@@ -350,6 +419,9 @@ void runProgrammatic() {
 	box->setRotation(0.5f);
 	check(box->getRotation() > 0.49f && box->getRotation() < 0.51f, "SetRotation");
 	check(box->getBoundBox().getWorldRect().z > box->getBoundBox().getWorldRect().x, "the bound box has a width");
+
+	checkOutWorld(scene, box);
+	checkDrawString(listener);
 
 	scene.onHide();
 	check(listener.getWorld() == nullptr && ball->_body == nullptr, "OnHide clears the world and the bodies");
