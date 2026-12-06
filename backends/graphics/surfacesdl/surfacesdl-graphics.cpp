@@ -3088,8 +3088,10 @@ SDL_Surface *SurfaceSdlGraphicsManager::SDL_SetVideoMode(int width, int height, 
 	// WORKAROUND: Bug #11430: "macOS: blurry content on Retina displays"
 	// Since SDL 2.0.10, Metal takes priority over OpenGL rendering on macOS,
 	// but this causes blurriness issues on Retina displays. Just switch
-	// back to OpenGL for now.
-	SDL_SetHint(SDL_HINT_RENDER_DRIVER, "opengl");
+	// back to OpenGL for now. The dummy video driver has no OpenGL renderer.
+	const char *videoDriver = SDL_GetCurrentVideoDriver();
+	if (!videoDriver || strcmp(videoDriver, "dummy") != 0)
+		SDL_SetHint(SDL_HINT_RENDER_DRIVER, "opengl");
 #endif
 
 #if SDL_VERSION_ATLEAST(3, 0, 0)
