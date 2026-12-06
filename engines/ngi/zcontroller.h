@@ -28,6 +28,8 @@
 namespace NGI {
 
 class GameObject;
+class Scene;
+class XmlNode;
 
 /** CZController (XML ZCONTROLLER): orders objects by bottom edge. Untested */
 class ZController {
@@ -39,17 +41,18 @@ public:
 		int startY;     // the bottom edge, recomputed every update when changeY
 		bool changeZ;   // the object gets its z from the order
 		bool changeY;   // the bottom edge follows the object
-		bool pending;   // startY is read from the object at the first update (no texture yet at XML load)
 	};
 
-	/** CZController::CZController, one ITEM */
-	void addItem(GameObject *object, int startY, bool changeZ, bool changeY);
+	/** CZController::CZController (12AE94): the ITEMs of the node */
+	ZController(Scene *scene, const XmlNode &node);
+	const Common::Array<Item> &getItems() const { return _items; }
 	/** CZController::Update */
 	void update();
 	/** CZController::RenderDbg: the bottom edges as 5 pixel bars */
 	void renderDebug() const;
 
 private:
+	Scene *_scene; // +0
 	Common::Array<Item> _items;
 };
 

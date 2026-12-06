@@ -842,13 +842,6 @@ private:
 				KEY_END()
 			KEY_END()
 			XML_KEY(ZCONTROLLER)
-				XML_KEY(ITEM)
-					XML_PROP(IdScene, false)
-					XML_PROP(id, false)
-					XML_PROP(startY, false)
-					XML_PROP(changeZ, false)
-					XML_PROP(changeY, false)
-				KEY_END()
 			KEY_END()
 			XML_KEY(MOTIONCONTROLLER)
 				XML_KEY(GRID)
@@ -1150,9 +1143,13 @@ private:
 		return true;
 	}
 
-	// CZController::CZController
 	bool parserCallback_ZCONTROLLER(ParserNode *node) {
-		_scene._zController.reset(new ZController);
+		return startCapture(node);
+	}
+
+	// CScene::Init ZCONTROLLER: CZController(scene, node)
+	bool createZController(const XmlNode &node) {
+		_scene._zController.reset(new ZController(&_scene, node));
 		return true;
 	}
 
@@ -1164,7 +1161,7 @@ private:
 		return true;
 	}
 
-	// ITEM of ZCONTROLLER (CZController::CZController); the ITEM of PRELOAD is skipped with its parent
+	// ITEM of PRELOAD
 	bool parserCallback_ITEM(ParserNode *node) {
 		if (getParentNode(node)->name == "PRELOAD") {
 			// CPreloadManager::AddItems (11AB0C): the scene, the animation and the movement
@@ -1176,28 +1173,8 @@ private:
 				g_ngi->_preloadManager->addItem(static_cast<uint16>(_scene._sceneId), static_cast<uint16>(aniId), static_cast<uint16>(movementId));
 			return true;
 		}
-		if (getParentNode(node)->name != "ZCONTROLLER") {
-			warning("STUB: XML <ITEM>");
-			node->ignore = true;
-			return true;
-		}
-		int16 id;
-		if (!readId(node->values["id"], id))
-			return parserError("Unknown z controller object " + node->values["id"]);
-		Scene *scene = &_scene;
-		if (node->values.contains("IdScene") && !node->values["IdScene"].empty()) {
-			// the other scene is loaded after this one, the item would have to wait for it
-			warning("STUB/untested: ZCONTROLLER ITEM with IdScene=%s is skipped", node->values["IdScene"].c_str());
-			return true;
-		}
-		GameObject *object = scene->findPictureObjectById(id, 0);
-		if (!object)
-			object = scene->findAniObjectById(id, 0);
-		if (!object) {
-			warning("ZCONTROLLER: object %s is not in the scene", node->values["id"].c_str());
-			return true;
-		}
-		_scene._zController->addItem(object, intProperty(*node, "startY"), boolProperty(*node, "changeZ"), boolProperty(*node, "changeY"));
+		warning("STUB: XML <ITEM>");
+		node->ignore = true;
 		return true;
 	}
 
@@ -1280,6 +1257,8 @@ private:
 			result = createBehavior(root);
 		else if (root.name() == "MCTL_COMPOUND")
 			result = createMctl(root);
+		else if (root.name() == "ZCONTROLLER")
+			result = createZController(root);
 		else if (root.name() == "ENTRANCE")
 			result = createEntrance(root);
 		else if (root.name() == "SELECTION")

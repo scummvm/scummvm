@@ -30,6 +30,7 @@
 #include "ngi/scene.h"
 #include "ngi/sceneobjects.h"
 #include "ngi/sound.h"
+#include "ngi/zcontroller.h"
 #include "ngi/statics.h"
 #include "ngi/xmlnode.h"
 #include "ngi/debugger/testmode.h"
@@ -259,6 +260,24 @@ void checkMotion(Scene &scene) {
 	check(second._movGraphReactObj->_points.size() == 19 && second._movGraphReactObj->_points[0] == Common::Point(50, 30), "REACT_ELLIPTIC: Create makes 19 points around the anchor");
 }
 
+void checkZController(Scene &scene) {
+	check(scene._zController && scene._zController->getItems().size() == 4, "ZCONTROLLER: four items, the one without an object is skipped");
+	if (!scene._zController || scene._zController->getItems().size() != 4)
+		return;
+	const Common::Array<ZController::Item> &items = scene._zController->getItems();
+	PictureObject *ladder = scene.findPictureObjectById(idOf("PIC_SC1_LADDER"), 0);
+	check(items[0].object == ladder && items[0].changeZ && !items[0].changeY && items[0].startY == ladder->pivotY() + ladder->getSize().y && items[0].startY > ladder->pivotY(),
+		"ZITEM: no startY and no changeY: the bottom edge of the object at the constructor");
+	check(items[1].object == scene.findAniObjectById(idOf("ANI_EGGBREAKER"), 0) && items[1].changeY && !items[1].changeZ && items[1].startY == 300, "ZITEM: startY (300.5 gives 300), changeY keeps it for Update");
+	check(items[2].object == scene.findPictureObjectById(idOf("PIC_SC1_RTRUBA"), 0) && items[2].startY == 50 && !items[2].changeZ && !items[2].changeY, "ZITEM: startY of 50.5 is kept");
+	Scene *other = g_ngi->findScene(idOf("SC_2"));
+	check(other && items[3].object == other->findVisibleObject(idOf("PIC_SC2_HOLE"), 0) && items[3].object != nullptr && items[3].changeZ, "ZITEM: IdScene finds the object in the other scene");
+	check(ladder->getSize().y > 0 && !ladder->isTextureLoaded(), "ZITEM: the texture of the size is unloaded again");
+	scene._zController->update();
+	const Common::Array<ZController::Item> &sorted = scene._zController->getItems();
+	check(sorted[0].startY >= sorted[1].startY && sorted[1].startY >= sorted[2].startY && sorted[2].startY >= sorted[3].startY, "ZCONTROLLER::update sorts the items by the bottom edge, lowest first");
+}
+
 void checkSceneFile(const Common::String &path) {
 	Scene scene;
 	scene._sceneId = idOf("SC_1");
@@ -271,6 +290,7 @@ void checkSceneFile(const Common::String &path) {
 	checkAnis(scene);
 	checkSounds(scene);
 	checkMotion(scene);
+	checkZController(scene);
 }
 
 } // End of anonymous namespace
