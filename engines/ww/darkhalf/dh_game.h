@@ -22,6 +22,7 @@
 #ifndef WW_DARKHALF_DH_GAME_H
 #define WW_DARKHALF_DH_GAME_H
 
+#include "common/keyboard.h"
 #include "common/str.h"
 #include "ww/game.h"
 #include "ww/darkhalf/dh_staticdata.h"
@@ -33,6 +34,13 @@ class GxlArchive;
 class WWSurface;
 
 namespace DarkHalf {
+
+// Event built by pollInput, as in the original
+struct InputEvent {
+	uint16 flags = 0;	// kInputLeftClick, kInputRightClick
+	int x = 0, y = 0;
+	int key = 0;		// ASCII code, or 100 + scan code for the function keys
+};
 
 struct InventoryItem {
 	Common::String name;
@@ -73,6 +81,24 @@ private:
 	int _thadX = 0, _thadY = 0;
 	int _thadDirection = 0;
 	int _verbNumber = -1;
+	int16 _roomObjectRooms[kRoomObjectsCount];		// Writable copy of the room numbers of kRoomObjects
+	bool _isInventoryOpen = false;
+
+	// Interface
+	WWSurface *_textAreaSurface = nullptr;			// Copy of the text area of the interface (46,133)-(269,158)
+	int _textLine = 0;								// Line of the text area where the next text goes
+	int _hoverVerb = -1;							// Verb (or button) under the mouse
+	int _previousHoverVerb = -1;
+	int _hoverVerbRowY = 179;						// y of the highlighted verb sprite
+
+	// Hotspot under the mouse
+	int _hotspotTextId = -1;
+	Common::String _hotspotName;
+	int _hotspotDirection = 0;
+	int _hotspotWalkX = 0, _hotspotWalkY = 0;
+	bool _isSecondObjectMode = false;				// "use X with..."
+	int _firstObjectId = -1;
+	int _secondObjectTextX = 0;						// x of the second object in the text area
 
 	void initGame();
 	void cleanupGame();
@@ -91,6 +117,27 @@ private:
 
 	void displayKeybdn();
 	void animateTextAreaWipe();
+
+	// Input and interface
+	bool pollInput(InputEvent &event);
+	void handleKey(const Common::KeyState &keyState, InputEvent &event);
+	void updateMouseMove(const InputEvent &event);
+	void handleMouseClick(const InputEvent &event);
+	void findHotspotAtMouse(int x, int y);
+	void displayVerbSprite(int verbNum, int y, bool highlighted);
+	bool selectFirstObject(int verbTextWidth);
+	void displayPreposition(const char *preposition, int verbTextWidth);
+	void handleVerb();
+	void toggleMusic();
+	void toggleSound();
+
+	// Text area
+	void refreshTextArea();
+	void clearTextArea(int x1, int line, int x2);
+	void clearWholeTextArea();
+	void drawTextAreaText(const char *text, int x, int line);
+	void scrollTextArea();
+	void displayText(int textId);
 };
 
 } // End of namespace DarkHalf
