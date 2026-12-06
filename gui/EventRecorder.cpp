@@ -484,7 +484,7 @@ void EventRecorder::init(const Common::String &recordFileName, RecordMode mode) 
 		return;
 	}
 
-	if (!isImGuiRecorderEnabled()) {
+	if (shouldShowControlPanel()) {
 		if (_recordMode != kPassthrough) {
 			_controlPanel = new GUI::OnScreenDialog(_recordMode == kRecorderRecord);
 			_controlPanel->reflowLayout();
@@ -868,7 +868,7 @@ Common::SaveFileManager *EventRecorder::getSaveManager(Common::SaveFileManager *
 }
 
 void EventRecorder::preDrawOverlayGui() {
-	if (isImGuiRecorderEnabled())
+	if (!_controlPanel)
 		return;
 
 	// GUI dialogs own the overlay while recording is suspended.
@@ -894,7 +894,7 @@ void EventRecorder::preDrawOverlayGui() {
 }
 
 void EventRecorder::postDrawOverlayGui() {
-	if (isImGuiRecorderEnabled())
+	if (!_controlPanel)
 		return;
 
 	if (_acquireCount > 0)
@@ -1010,6 +1010,14 @@ bool EventRecorder::isImGuiRecorderEnabled() const {
 #else
 	return false;
 #endif
+}
+
+bool EventRecorder::shouldShowControlPanel() const {
+	if (isImGuiRecorderEnabled())
+		return false;
+	if (ConfMan.getBool("disable_display"))
+		return false;
+	return true;
 }
 
 #ifdef USE_IMGUI
