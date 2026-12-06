@@ -37,6 +37,11 @@ Common::String NGIEngine::getText(const Common::String &id) {
 	return _textContainer->getText(id);
 }
 
+const TextContainer::NodeList &NGIEngine::getTextNode(const Common::String &id) {
+	getText(id);
+	return _textContainer->getTextNode(id);
+}
+
 const BitmapFont *NGIEngine::getFont(const Common::String &name) {
 	if (!_fonts.contains(name)) {
 		Common::SharedPtr<BitmapFont> font(new BitmapFont());
@@ -49,10 +54,11 @@ const BitmapFont *NGIEngine::getFont(const Common::String &name) {
 
 class TextContainer::Loader : public Common::XMLParser {
 public:
-	explicit Loader(Common::StringMap &strings) : _strings(strings) {}
+	Loader(Common::StringMap &strings, Common::HashMap<Common::String, NodeList> &nodes) : _strings(strings), _nodes(nodes) {}
 
 private:
 	Common::StringMap &_strings;
+	Common::HashMap<Common::String, NodeList> &_nodes;
 	CUSTOM_XML_PARSER(Loader) {
 		XML_KEY(TEXTCONTAINER)
 			XML_KEY(TEXT)
@@ -62,8 +68,11 @@ private:
 		KEY_END()
 	} PARSER_END()
 	bool handleUnknownKey(ParserNode *node) override {
-		if (!getParentNode(node))
+		ParserNode *parent = getParentNode(node);
+		if (!parent)
 			return false;
+		if (parent->name == "TEXT")
+			_nodes[parent->values["id"]].push_back(node->values);
 		node->ignore = true;
 		node->layout = _XMLkeys;
 		return true;
@@ -101,11 +110,19 @@ bool TextContainer::load(const Common::Path &directory) {
 		xml += c < 128 ? (byte)c : codes.getValOrDefault(c, (byte)(base + c));
 	}
 	Common::StringMap strings;
-	Loader parser(strings);
+	Common::HashMap<Common::String, NodeList> nodes;
+	Loader parser(strings, nodes);
 	if (!parser.loadBuffer((const byte *)xml.c_str(), xml.size()) || !parser.parse())
 		return false;
 	_strings = strings;
+	_nodes = nodes;
 	return true;
+}
+
+const TextContainer::NodeList &TextContainer::getTextNode(const Common::String &id) const {
+	static const NodeList empty;
+	const Common::HashMap<Common::String, NodeList>::const_iterator it = _nodes.find(id);
+	return it == _nodes.end() ? empty : it->_value;
 }
 
 class BitmapFont::Loader : public Common::XMLParser {

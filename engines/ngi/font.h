@@ -36,12 +36,18 @@ class Texture;
 
 class TextContainer {
 public:
+	/** The attributes of every child of a TEXT, in the order of the file */
+	typedef Common::Array<Common::StringMap> NodeList;
+
 	bool load(const Common::Path &directory);
 	Common::String getText(const Common::String &id) const { return _strings.getValOrDefault(id); }
+	/** CTextContainer::GetTextNode (1255D8): the children of the TEXT (the COMMAND of each link) */
+	const NodeList &getTextNode(const Common::String &id) const;
 
 private:
 	class Loader;
 	Common::StringMap _strings;
+	Common::HashMap<Common::String, NodeList> _nodes;
 };
 
 class BitmapFont : public Graphics::Font {

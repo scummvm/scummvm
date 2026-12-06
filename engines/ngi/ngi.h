@@ -25,6 +25,7 @@
 #include "audio/mixer.h"
 #include "common/scummsys.h"
 #include "common/events.h"
+#include "common/hash-str.h"
 #include "common/keyboard.h"
 #include "common/ptr.h"
 #include "common/random.h"
@@ -215,6 +216,8 @@ public:
 	Debugger &debugger();
 	/** CTextContainer::GetText: the string of the game language (empty when there is none) */
 	Common::String getText(const Common::String &id);
+	/** CTextContainer::GetTextNode (1255D8): the attributes of the children of the TEXT */
+	const Common::Array<Common::StringMap> &getTextNode(const Common::String &id);
 	/** CFontController::GetFont: the font file of res_<locale>/Fonts, loaded once; null on failure */
 	const BitmapFont *getFont(const Common::String &name);
 	Common::Platform getPlatform() const;
