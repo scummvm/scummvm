@@ -120,17 +120,17 @@ class BehaviorController : public CObject {
 
   public:
 	BehaviorController();
+	/** CBehaviorController::CBehaviorController(scene, node) (F4C0C) */
+	BehaviorController(Scene *scene, const XmlNode &node);
 	~BehaviorController() override;
 
 	void clear();
 
 	void initBehavior(Scene *scene, GameVar *var);
 
-	void addSound(const BehaviorSound &sound, bool music);
 	void enableAllMusic();
 	/** CBehaviorController::DisableAllMusic: stops the tracks and switches them off */
 	void disableAllMusic();
-	BehaviorAni &addAni(int16 objectId, int16 sceneId, int flags);
 	void attachAnimations(Scene &scene);
 	void onShow(Scene &scene);
 	bool update(uint32 elapsed = 1);

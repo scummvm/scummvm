@@ -700,7 +700,6 @@ private:
 	XmlCapture _capture;
 	AniObject *_captureAni = nullptr;
 	uint _objectOrder = 0;
-	BehaviorAni *_behaviorAni = nullptr;
 	MctlItem *_motionItem = nullptr;
 	MctlGraph *_graph = nullptr;
 	Common::Array<Common::Pair<int, int> > _linkEndpoints;
@@ -965,29 +964,6 @@ private:
 				XML_PROP(flags, false)
 			KEY_END()
 			XML_KEY(BEHAVIORCONTROLLER)
-				XML_KEY(BHVR_ANI)
-					XML_PROP(id, true)
-					XML_PROP(scene, false)
-					XML_PROP(flags, false)
-					XML_KEY(BHVR_MOVE)
-						XML_PROP(static, true)
-						XML_PROP(id, false)
-						XML_PROP(queue, false)
-						XML_PROP(delay, false)
-						XML_PROP(percent, false)
-						XML_PROP(mirror, false)
-						XML_PROP(enable, false)
-						XML_PROP(reverse, false)
-					KEY_END()
-				KEY_END()
-				XML_KEY(BHVR_SOUND)
-					XML_PROP(id, true)
-					XML_PROP(delay, false)
-					XML_PROP(percent, false)
-					XML_PROP(flags, false)
-					XML_PROP(enable, false)
-				KEY_END()
-				layout.top()->children["BHVR_MUSIC"] = layout.top()->children["BHVR_SOUND"];
 			KEY_END()
 			XML_KEY(QUEUE)
 				XML_PROP(id, true)
@@ -1447,6 +1423,8 @@ private:
 			result = createSound(root);
 		else if (root.name() == "QUEUE")
 			result = createQueue(root);
+		else if (root.name() == "BEHAVIORCONTROLLER")
+			result = createBehavior(root);
 		else if (root.name() == "ENTRANCE")
 			result = createEntrance(root);
 		else if (root.name() == "SELECTION")
@@ -1494,50 +1472,13 @@ private:
 		return true;
 	}
 
-	bool parserCallback_BEHAVIORCONTROLLER(ParserNode *) {
-		_scene._behaviorController.reset(new BehaviorController());
-		return true;
+	bool parserCallback_BEHAVIORCONTROLLER(ParserNode *node) {
+		return startCapture(node);
 	}
 
-	bool parserCallback_BHVR_SOUND(ParserNode *node) {
-		BehaviorSound sound = {};
-		// Some scenes keep an unfinished entry with an empty id: it never plays (percent 0).
-		if (node->values.getValOrDefault("id").empty())
-			return true;
-		if (!readId(node->values["id"], sound._soundId))
-			return parserError("Unknown behavior sound " + node->values["id"]);
-		sound._delay = strtoul(node->values.getValOrDefault("delay").c_str(), nullptr, 10);
-		sound._percent = strtoul(node->values.getValOrDefault("percent").c_str(), nullptr, 10);
-		sound._loop = atoi(node->values.getValOrDefault("flags").c_str()) != 0;
-		sound._enabled = !node->values.contains("enable") || boolProperty(*node, "enable");
-		_scene._behaviorController->addSound(sound, node->name == "BHVR_MUSIC");
-		return true;
-	}
-
-	bool parserCallback_BHVR_ANI(ParserNode *node) {
-		int16 actorId;
-		int16 sceneId = _scene._sceneId;
-		if (!readId(node->values["id"], actorId) ||
-				(node->values.contains("scene") && !readId(node->values["scene"], sceneId)))
-			return parserError("Unknown actor or scene in BHVR_ANI");
-		_behaviorAni = &_scene._behaviorController->addAni(actorId, sceneId, atoi(node->values.getValOrDefault("flags").c_str()));
-		return true;
-	}
-
-	bool parserCallback_BHVR_MOVE(ParserNode *node) {
-		// An empty static is an unfinished entry (id 0, percent 0): it never starts.
-		int16 staticsId = 0;
-		if (!node->values.getValOrDefault("static").empty() && !readId(node->values["static"], staticsId))
-			return parserError("Unknown statics '" + node->values["static"] + "' in BHVR_MOVE");
-		BehaviorMove &move = _behaviorAni->addMove(staticsId);
-		if ((node->values.contains("id") && !readId(node->values["id"], move._movementId)) ||
-				(node->values.contains("queue") && !readId(node->values["queue"], move._queueId)))
-			return parserError("Unknown movement or queue in BHVR_MOVE");
-		move._delay = atoi(node->values.getValOrDefault("delay").c_str());
-		move._percent = atoi(node->values.getValOrDefault("percent").c_str());
-		move._mirror = boolProperty(*node, "mirror");
-		if (node->values.contains("enable") && !boolProperty(*node, "enable"))
-			move._flags |= 1;
+	// CScene::Init BEHAVIORCONTROLLER: CBehaviorController(scene, node)
+	bool createBehavior(const XmlNode &node) {
+		_scene._behaviorController.reset(new BehaviorController(&_scene, node));
 		return true;
 	}
 
