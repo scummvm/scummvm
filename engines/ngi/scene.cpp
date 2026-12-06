@@ -1904,8 +1904,10 @@ bool Scene::update(int counterdiff) {
 				if (_roamingPictures[i]->_objectFlags & 2)
 					_roamingPictures[i]->updateMoveTo(counterdiff);
 			}
-			for (uint i = 0; i < _renderableAnis.size(); i++)
-				changed |= _renderableAnis[i]->update(counterdiff);
+			for (uint i = 0; i < _renderableAnis.size(); i++) {
+				if (_renderableAnis[i]->_objectFlags & 2)
+					changed |= _renderableAnis[i]->update(counterdiff);
+			}
 			if (_controller)
 				_controller->onUpdate(counterdiff);
 			if (_physListener)
