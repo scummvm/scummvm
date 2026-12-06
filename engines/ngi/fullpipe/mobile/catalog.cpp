@@ -365,11 +365,11 @@ void CatalogManager::onRenderCatalogInfo() const {
 			titleFont = g_ngi->getFont("task_dlg_25.fnt");
 		const int titleShift = _current->_title.size() <= 16 ? 20 : 0;
 		if (titleFont)
-			titleFont->print(target, _current->_title, 450.0f, (float)(titleShift + 118), 250.0f, 50.0f, BitmapFont::kAlignCenter, BitmapFont::kVerticalTop);
+			titleFont->print(target, _current->_title, 450.0f, (float)(titleShift + 118), 250.0f, 50.0f, BitmapFont::kAlignCenter, BitmapFont::kVerticalTop, XmlColor(), 0);
 		if (infoFont)
-			infoFont->print(target, _current->_info, 450.0f, 170.0f, 250.0f, 350.0f, BitmapFont::kAlignCenter, BitmapFont::kVerticalCenter);
+			infoFont->print(target, _current->_info, 450.0f, 170.0f, 250.0f, 350.0f, BitmapFont::kAlignCenter, BitmapFont::kVerticalCenter, XmlColor(), 0);
 	} else if (_renderMessage && _infoFont) {
-		_infoFont->print(target, g_ngi->getText("STR_CATALOG_MORE"), 450.0f, 170.0f, 250.0f, 350.0f, BitmapFont::kAlignCenter, BitmapFont::kVerticalCenter);
+		_infoFont->print(target, g_ngi->getText("STR_CATALOG_MORE"), 450.0f, 170.0f, 250.0f, 350.0f, BitmapFont::kAlignCenter, BitmapFont::kVerticalCenter, XmlColor(), 0);
 	}
 }
 

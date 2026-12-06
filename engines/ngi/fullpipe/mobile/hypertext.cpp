@@ -112,10 +112,10 @@ void HyperText::print(float x, float y, float width, float height, int align, in
 		if (item.command) {
 			bool hit = false;
 			_redFont->hitPart(_text, x, y, static_cast<int>(hotX), static_cast<int>(hotY), 0, width, height, align, verticalAlign, item.start, item.end, hit);
-			_redFont->printPart(g_ngi->_backgroundSurface, _text, x, y, width, height, align, verticalAlign, item.start, item.end);
+			_redFont->printPart(g_ngi->_backgroundSurface, _text, x, y, width, height, align, verticalAlign, item.start, item.end, XmlColor(), 0);
 			item.hit = hit;
 		} else {
-			_font->printPart(g_ngi->_backgroundSurface, _text, x, y, width, height, align, verticalAlign, item.start, item.end);
+			_font->printPart(g_ngi->_backgroundSurface, _text, x, y, width, height, align, verticalAlign, item.start, item.end, XmlColor(), 0);
 		}
 	}
 }

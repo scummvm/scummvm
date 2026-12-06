@@ -810,11 +810,7 @@ void InventoryItem::render(float scrollX, float scrollY, bool printCounter) {
 			getSize(width, height);
 			const float x = (pos.x - scrollX) + (width * 3.0f) * 0.25f;
 			const float y = (pos.y - scrollY) + (height + height) / 3.0f;
-			if (!_warnedFont) {
-				warning("STUB/untested: the color of the counter is not applied (BitmapFont has no color)");
-				_warnedFont = true;
-			}
-			_counterFont->printAligned(g_ngi->_backgroundSurface, text, x, y, BitmapFont::kAlignLeft, 0);
+			_counterFont->printAligned(g_ngi->_backgroundSurface, text, x, y, BitmapFont::kAlignLeft, 0, _counterColor, 0);
 		}
 	}
 }
@@ -918,11 +914,7 @@ void InventoryItem::renderName() {
 	const float x = cursor->_hotScreenX;
 	const float y = cursor->_hotScreenY - 40.0f;
 	const Common::String text = g_ngi->_textContainer->getText(_picture->_title);
-	if (!_warnedFont) {
-		warning("STUB/untested: the color of the name under the cursor is not applied (BitmapFont has no color)");
-		_warnedFont = true;
-	}
-	_textFont->printAligned(g_ngi->_backgroundSurface, text, x, y, BitmapFont::kAlignCenter, 100.0f);
+	_textFont->printAligned(g_ngi->_backgroundSurface, text, x, y, BitmapFont::kAlignCenter, 100.0f, _textColor, 0);
 }
 
 // CInventoryItem::TryPutOnCursor (109B28)

@@ -29,6 +29,7 @@
 #include "common/stablemap.h"
 
 #include "ngi/vector2.h"
+#include "ngi/xmlnode.h"
 
 namespace Graphics { class ManagedSurface; }
 
@@ -234,6 +235,7 @@ private:
 	int _align;
 	int _verticalAlign;
 	bool _separate;
+	XmlColor _color; // +72
 };
 
 class GuiManager {

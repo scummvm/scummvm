@@ -216,7 +216,6 @@ public:
 	bool _addNext = true; // +157
 	int _state = 0; // +160: 1 draws the selected picture (CInventory::SetItemsState)
 	int _presentDelay = 0; // +164: grows while the item is in the inventory
-	bool _warnedFont = false;
 };
 
 /** CInventory: the inventory bar scene (id 0, inventory.xml); Windows games use Inventory2 */

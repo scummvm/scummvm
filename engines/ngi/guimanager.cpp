@@ -298,9 +298,27 @@ static int guiAlign(const Common::String &name, int fallback) {
 	return fallback;
 }
 
-static void guiWarnColor(const Common::StringMap &attrs, const Common::String &id) {
-	if (attrs.contains("color") || attrs.contains("color_r"))
-		warning("STUB/untested: the text colour of the GUI element %s is not used (the fonts are drawn as they are)", id.c_str());
+// CGuiText (103554), CGuiTextButton (103B3C): color_r/g/b/a (text only), then "color" (a r g b)
+static XmlColor guiColor(const Common::StringMap &attrs, bool components) {
+	XmlColor color;
+	if (components) {
+		const int r = atoi(attrs.getValOrDefault("color_r", "-1").c_str());
+		const int g = atoi(attrs.getValOrDefault("color_g", "-1").c_str());
+		const int b = atoi(attrs.getValOrDefault("color_b", "-1").c_str());
+		const int a = atoi(attrs.getValOrDefault("color_a", "255").c_str());
+		if (r != -1 && g != -1 && b != -1) {
+			color.r = r / 255.0f;
+			color.g = g / 255.0f;
+			color.b = b / 255.0f;
+			color.a = a / 255.0f;
+		}
+	}
+	if (attrs.contains("color")) {
+		XmlNode node("element");
+		node.appendAttr("color", attrs.getValOrDefault("color"));
+		color = node.attrColor("color", color.r, color.g, color.b, color.a);
+	}
+	return color;
 }
 
 GuiText::GuiText(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids) :
@@ -313,7 +331,7 @@ GuiText::GuiText(Scene &scene, const Common::StringMap &attrs, const ObjectIdLis
 	_align = guiAlign(attrs.getValOrDefault("align", "LEFT"), BitmapFont::kAlignLeft);
 	const Common::String vertical = attrs.getValOrDefault("vertical_align", "TOP");
 	_verticalAlign = vertical == "CENTER" ? BitmapFont::kVerticalCenter : vertical == "BOTTOM" ? BitmapFont::kVerticalBottom : BitmapFont::kVerticalTop;
-	guiWarnColor(attrs, _id);
+	_color = guiColor(attrs, true);
 }
 
 GuiText::GuiText(Scene &scene) :
@@ -338,9 +356,9 @@ void GuiText::render(Graphics::ManagedSurface &target, const Vector2 &scroll) co
 		return;
 	const Common::Point pos = screenPos(scroll);
 	if (_separate)
-		_font->print(target, _text, pos.x, pos.y, _width, _height, _align, _verticalAlign);
+		_font->print(target, _text, pos.x, pos.y, _width, _height, _align, _verticalAlign, _color, static_cast<float>(_z));
 	else
-		_font->printAligned(target, _text, pos.x, pos.y, _align, _width);
+		_font->printAligned(target, _text, pos.x, pos.y, _align, _width, _color, static_cast<float>(_z));
 }
 
 // CGuiTextButton: up to ten lines of text (text0..text9), centered by default
@@ -354,6 +372,7 @@ private:
 		Common::String text;
 		int y;
 	};
+	XmlColor _color; // +156
 	Common::Array<Line> _lines;
 	const BitmapFont *_font;
 	int _align;
@@ -374,7 +393,7 @@ GuiTextButton::GuiTextButton(Scene &scene, const Common::StringMap &attrs, const
 	const Common::String font = attrs.getValOrDefault("font");
 	_font = font.empty() ? g_ngi->debugger().getFont() : g_ngi->getFont(font);
 	_align = guiAlign(attrs.getValOrDefault("align", "CENTER"), BitmapFont::kAlignCenter);
-	guiWarnColor(attrs, _id);
+	_color = guiColor(attrs, false);
 }
 
 void GuiTextButton::render(Graphics::ManagedSurface &target, const Vector2 &scroll) const {
@@ -384,7 +403,7 @@ void GuiTextButton::render(Graphics::ManagedSurface &target, const Vector2 &scro
 	const Common::Point pos = screenPos(scroll);
 	for (uint i = 0; i < _lines.size(); ++i) {
 		const float y = _lines[i].y == -1 ? (float)((i + 1) * _size.y) / (_lines.size() + 1) : _lines[i].y;
-		_font->printAligned(target, _lines[i].text, pos.x + _size.x * 0.5f, pos.y + y, _align, 0);
+		_font->printAligned(target, _lines[i].text, pos.x + _size.x * 0.5f, pos.y + y, _align, 0, _color, 0);
 	}
 }
 

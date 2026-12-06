@@ -294,7 +294,7 @@ void PreloadManager::render(Graphics::ManagedSurface &target, const BitmapFont &
 	};
 	float y = 130.0f;
 	for (const Common::String &line : lines) {
-		font.print(target, line, 200.0f, y, 400.0f, 20.0f, BitmapFont::kAlignLeft, BitmapFont::kVerticalTop);
+		font.print(target, line, 200.0f, y, 400.0f, 20.0f, BitmapFont::kAlignLeft, BitmapFont::kVerticalTop, XmlColor(), 0);
 		y += y < 270.0f ? 20.0f : 0.0f;
 	}
 }
