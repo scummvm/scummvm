@@ -640,8 +640,8 @@ static Command *buildCommand(const Common::StringMap &values, Common::String &fa
 
 class XMLSceneParser : public Common::XMLParser {
 public:
-	XMLSceneParser(const GameProject &project, Scene &scene, const char *locale, Inventory *inventory = nullptr)
-		: _project(project), _scene(scene), _locale(locale), _inventory(inventory) {
+	XMLSceneParser(const GameProject &project, Scene &scene, Inventory *inventory = nullptr)
+		: _project(project), _scene(scene), _inventory(inventory) {
 		setAllowText();
 	}
 
@@ -674,7 +674,6 @@ private:
 	Common::Array<int> _actionInterruptStates;
 	const GameProject &_project;
 	Scene &_scene;
-	const char *_locale;
 	/** inventory.xml: the INVENTORY node is kept as a tree for CInventory::Init */
 	Inventory *_inventory;
 	Common::Array<XmlNode *> _inventoryNodes;
@@ -1468,6 +1467,8 @@ private:
 			result = createPicture(root);
 		else if (root.name() == "GRIDOBJECT")
 			result = createGrid(root);
+		else if (root.name() == "SOUND")
+			result = createSound(root);
 		else if (root.name() == "SELECTION")
 			result = createSelection(root);
 		else if (root.name() == "OLDANI" || root.name() == "ANI" || root.name() == "MOVEANI" || root.name() == "MOVELINEANI")
@@ -1487,21 +1488,16 @@ private:
 	}
 
 	bool parserCallback_SOUND(ParserNode *node) {
-		uint16 id;
-		if (!readId(node->values["id"], id))
-			return parserError("Unknown sound ID " + node->values["id"]);
-		const int flags = atoi(node->values.getValOrDefault("flags").c_str());
-		const bool speech = flags & Sound::kSpeech;
-		Common::Path path(speech ? Common::String::format("data/res_%s", _locale) : "data/res");
-		path = path.join(Common::String::format("Sounds/%08hu", static_cast<uint16>(_scene._sceneId)));
-		if (speech)
-			path = path.join("Talks");
-		path = path.join(node->values["file"]);
-		if (!SearchMan.hasFile(path))
-			path = Common::Path("assets").join(path);
+		return startCapture(node);
+	}
+
+	// CScene::Init SOUND: a sound without a known id is skipped, CSound(node, scene id) makes the rest
+	bool createSound(const XmlNode &node) {
+		if (_project._objectIds.find(node.attrStr("id", "")) == 0)
+			return true;
 		if (!_scene._soundList)
 			_scene._soundList.reset(new SoundList());
-		_scene._soundList->addSound(id, path, flags);
+		_scene._soundList->addSound(new Sound(node, _scene._sceneId));
 		return true;
 	}
 
@@ -1746,7 +1742,7 @@ const char *NGIEngine::getResourceLocale() const {
 
 bool loadSceneXmlFile(const GameProject &project, Scene &scene, const Common::String &path) {
 	Common::FSNode file(Common::Path(path, '/'));
-	XMLSceneParser parser(project, scene, g_ngi->getResourceLocale());
+	XMLSceneParser parser(project, scene);
 	return parser.loadStream(file.createReadStream(), path) && parser.parse();
 }
 
@@ -1754,7 +1750,7 @@ void SceneTag::loadSceneXML(const GameProject &project) {
 	Common::ScopedPtr<Scene> scene(new Scene());
 	scene->_sceneId = _sceneId;
 	const Common::Path path = Common::Path("data/res").join(_tag);
-	XMLSceneParser parser(project, *scene, g_ngi->getResourceLocale());
+	XMLSceneParser parser(project, *scene);
 	if (!parser.loadStream(SearchMan.createReadStreamForMember(path), path.toString()) || !parser.parse()) {
 		warning("Could not load Full Pipe scene %s", _tag.c_str());
 		return;
@@ -1785,7 +1781,7 @@ void SceneTag::loadSceneXML(const GameProject &project) {
 static bool createWaitScreen(GameProject &project) {
 	Common::ScopedPtr<Scene> scene(new Scene());
 	scene->_sceneId = SC_LDR;
-	XMLSceneParser parser(project, *scene, g_ngi->getResourceLocale());
+	XMLSceneParser parser(project, *scene);
 	if (!parser.loadFile("data/res/sc_waitscreen.xml") || !parser.parse())
 		return false;
 	scene->repopulateRenderables(); // CWaitScreen::Init: CScene::Init
@@ -1801,7 +1797,7 @@ static bool createWaitScreen(GameProject &project) {
 // CGame::CreateContent: the inventory is the scene 0, read from inventory.xml for create_inv
 static bool createInventory(GameProject &project) {
 	Common::ScopedPtr<Inventory> inventory(new Inventory());
-	XMLSceneParser parser(project, *inventory, g_ngi->getResourceLocale(), inventory.get());
+	XMLSceneParser parser(project, *inventory, inventory.get());
 	if (!parser.loadFile("data/res/inventory.xml") || !parser.parse())
 		return false;
 	g_ngi->_inventory = inventory.release(); // the pictures of the buttons without a scene are in it

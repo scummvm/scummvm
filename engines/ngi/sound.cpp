@@ -26,6 +26,8 @@
 #include "ngi/scene.h"
 #include "ngi/sound.h"
 #include "ngi/ngiarchive.h"
+#include "ngi/pathmanager.h"
+#include "ngi/xmlnode.h"
 #include "ngi/messages.h"
 #include "ngi/statics.h"
 
@@ -83,15 +85,16 @@ Sound::Sound() :
 	_handle(new Audio::SoundHandle()),
 	_objectId(0) {}
 
-Sound::Sound(int id, const Common::Path &path, int flags) : Sound() {
-	_id = id;
-	_flags = flags;
-	_memfilename = path;
+// CSound::CSound (124A5C)
+Sound::Sound(const XmlNode &node, int sceneId) : Sound() {
+	_id = g_ngi->_gameProject->_objectIds.find(node.attrStr("id", ""));
+	_flags = node.attrInt("flags", 0);
+	_memfilename = PathManager::makeSoundPath(sceneId, node.attrStr("file", ""), (_flags & kSpeech) != 0);
 	g_ngi->_soundManager.addSound(this);
 }
 
-void SoundList::addSound(int id, const Common::Path &path, int flags) {
-	_soundItems.emplace_back(new Sound(id, path, flags));
+void SoundList::addSound(Sound *sound) {
+	_soundItems.emplace_back(sound);
 }
 
 void SoundList::stopByCreator(int objectId) {

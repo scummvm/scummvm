@@ -28,6 +28,8 @@
 
 namespace NGI {
 
+class XmlNode;
+
 class Sound : public MemoryObject {
 	int _id;
 	int _flags = 0;
@@ -40,7 +42,8 @@ public:
 	int16 _objectId;
 
 	Sound();
-	Sound(int id, const Common::Path &path, int flags);
+	/** CSound::CSound (124A5C): the SOUND node of the scene; +4 (streamed) is flags == kMusic */
+	Sound(const XmlNode &node, int sceneId);
 	~Sound() override;
 
 	virtual bool load(MfcArchive &file, NGIArchive *archive);
@@ -90,7 +93,8 @@ class SoundList : public CObject {
 
 	int getCount() { return _soundItems.size(); }
 	Sound &getSoundByIndex(int idx) { return *_soundItems[idx]; }
-	void addSound(int id, const Common::Path &path, int flags);
+	/** CScene::Init: the sound of a SOUND node joins the list */
+	void addSound(Sound *sound);
 	void stopByCreator(int objectId);
 	Sound *getSound(int id);
 };
