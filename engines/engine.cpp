@@ -292,12 +292,19 @@ bool splash = false;
 #include "logo_data.h"
 
 void splashScreen() {
+#ifdef ENABLE_EVENTRECORDER
+	g_eventRec.acquireRecording();
+#endif
+
 	Common::MemoryReadStream stream(logo_data, ARRAYSIZE(logo_data));
 
 	Image::BitmapDecoder bitmap;
 
 	if (!bitmap.loadStream(stream)) {
 		warning("Error loading logo file");
+#ifdef ENABLE_EVENTRECORDER
+		g_eventRec.releaseRecording();
+#endif
 		return;
 	}
 
@@ -362,7 +369,20 @@ void splashScreen() {
 	}
 	g_system->hideOverlay();
 
+	// Drain any events queued during the splash screen so recording and
+	// playback start the engine with an identical empty event queue.
+	while (g_system->getEventManager()->pollEvent(event)) {
+		if (event.type == Common::EVENT_QUIT) {
+			g_system->getEventManager()->pushEvent(event);
+			break;
+		}
+	}
+
 	splash = true;
+
+#ifdef ENABLE_EVENTRECORDER
+	g_eventRec.releaseRecording();
+#endif
 }
 
 void initGraphicsModes(const Graphics::ModeList &modes) {
@@ -508,9 +528,15 @@ void initGraphics3d(int width, int height) {
 	OSystem::TransactionError gfxError = g_system->endGFXTransaction();
 
 	if (!splash && !GUI::GuiManager::instance()._launched) {
+#ifdef ENABLE_EVENTRECORDER
+		g_eventRec.acquireRecording();
+#endif
 		Common::Event event;
 		(void)g_system->getEventManager()->pollEvent(event);
 		splashScreen();
+#ifdef ENABLE_EVENTRECORDER
+		g_eventRec.releaseRecording();
+#endif
 	}
 
 	warnTransactionFailures(gfxError, width, height);

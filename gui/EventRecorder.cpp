@@ -264,7 +264,7 @@ void EventRecorder::processMillis(uint32 &millis, bool skipRecord) {
 }
 
 bool EventRecorder::processDelayMillis() {
-	return !_fastPlayback;
+	return !_initialized || !_fastPlayback;
 }
 
 bool EventRecorder::processAutosave() {
