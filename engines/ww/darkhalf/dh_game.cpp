@@ -268,10 +268,21 @@ void GameDarkHalf::refreshBackground(int roomNumber, int thadX, int thadY, int t
 }
 
 int GameDarkHalf::loadStaticRoomObjects(GxlArchive *roomGxl) {
-	// TODO: the original changes some objects first, depending on the game state:
-	// - room 14: the car is hidden (width set to 0) when bit 0x4000 of word_4180C is set
-	// - room 3: the chair becomes "gchairpc" (25x35 at 149, 92) when bit 0x400 of word_41808 is set
-	// - room 1: the bed is "lizbed" when bit 0x4000 of word_41802 is set, "bed" otherwise
+	// Changes depending on the game state. As in the original, they're done in the table and are permanent
+	if (_roomNumber == 14 && (_gameFlags6 & 0x4000)) {
+		// The car is hidden
+		_staticRoomObjects[14][1].width = 0;
+	}
+	if (_roomNumber == 3 && (_gameFlags4 & 0x400)) {
+		StaticRoomObject &chair = _staticRoomObjects[3][1];
+		chair.name = "gchairpc";
+		chair.width = 25;
+		chair.height = 35;
+		chair.x = 149;
+		chair.y = 92;
+	}
+	if (_roomNumber == 1)
+		_staticRoomObjects[1][0].name = (_gameFlags1 & 0x4000) ? "lizbed" : "bed";
 
 	unloadStaticRoomObjects();
 
@@ -770,7 +781,7 @@ void GameDarkHalf::handleMouseClick(const InputEvent &event) {
 		}
 
 		if (_hoverVerb == kVerbTravelTo) {
-			// TODO: if bit 0x800 of word_41806 isn't set, travel. Otherwise:
+			// TODO: if bit 0x800 of _gameFlags3 isn't set, travel. Otherwise:
 			// clearWholeTextArea(); displayText(1127);
 			warning("Travel to: not implemented yet");
 		} else if (_hoverVerb == kVerbMenu) {

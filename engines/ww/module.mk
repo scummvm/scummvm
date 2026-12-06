@@ -15,6 +15,7 @@ MODULE_OBJS := \
 	darkhalf/dh_game.o \
 	darkhalf/dh_intro.o \
 	darkhalf/dh_pathfinding.o \
+	darkhalf/dh_rooms.o \
 	darkhalf/dh_staticdata.o \
 	waynesworld/ww_game.o \
 	waynesworld/ww_intro.o \

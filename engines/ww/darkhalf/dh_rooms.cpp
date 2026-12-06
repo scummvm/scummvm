@@ -1,0 +1,256 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "ww/darkhalf/dh_game.h"
+#include "ww/ww.h"
+
+namespace WW {
+namespace DarkHalf {
+
+// Called at the end of a walk with no object under the mouse: handles the exits of the rooms
+void GameDarkHalf::walkEnd(int direction) {
+	switch (_roomNumber) {
+	case 0:
+		if (guess_copsCatchPending)
+			return;
+		if (_thadX > 80 && _thadX < 110 && _thadY < 100) {
+			displayCharacterSpriteAction(3, 0);
+			refreshBackground(1, 315, 105, 1, true);
+			return;
+		}
+		if (_thadX > 180 && _thadX < 220 && _thadY < 100 && (_gameFlags0 & 2)) {
+			displayCharacterSpriteAction(3, 0);
+			refreshBackground(3, 255, 125, 1, true);
+			return;
+		}
+		if (_thadX < 70 && _thadY < 100) {
+			displayCharacterSpriteAction(2, 0);
+			refreshBackground((_gameFlags0 & 0x20) ? 12 : 19, 285, 75, 1, true);
+			return;
+		}
+		break;
+
+	case 1:
+		if (_thadX > 290) {
+			displayCharacterSpriteAction(4, 0);
+			refreshBackground(0, 95, 95, 0, true);
+			return;
+		}
+		break;
+
+	case 2:
+		if (_thadY < 100) {
+			// TODO: sub_13550(3) frees the first 3 animation virtuals of the room
+			displayCharacterSpriteAction(3, 0);
+			refreshBackground(17, 145, 75, 5, true);
+			return;
+		}
+		break;
+
+	case 3:
+		if (_thadX > 250 && _thadY < 120 && (_gameFlags0 & 2)) {
+			displayCharacterSpriteAction(5, 0);
+			refreshBackground(0, 205, 95, 0, true);
+			return;
+		}
+		break;
+
+	case 6:
+		if (_thadX > 300) {
+			displayCharacterSpriteAction(5, 0);
+			r6_scrollToRoom7();
+			return;
+		}
+		if (_thadX < 20) {
+			if (!(_gameFlags3 & 2))
+				cutscene_meanwhileHomer();
+			refreshBackground(9, 15, 125, 4, true);
+			return;
+		}
+		break;
+
+	case 7:
+		if (_thadX > 280 && _thadY < 130 && (_gameFlags0 & 4)) {
+			displayCharacterSpriteAction(4, 0);
+			drawCloseup_shedInterior(0);
+			return;
+		}
+		if (_thadX < 20) {
+			displayCharacterSpriteAction(1, 0);
+			r7_scrollToRoom6();
+			return;
+		}
+		break;
+
+	case 8:
+		if (_thadX < 10 && _thadY > 110) {
+			displayCharacterSpriteAction(0, 0);
+			refreshBackground(10, 25, 65, 0, true);
+			return;
+		}
+		break;
+
+	case 9:
+		if (_thadY < 40) {
+			r9_travelToTown();
+			return;
+		}
+		if (_thadX < 30) {
+			displayCharacterSpriteAction(1, 0);
+			refreshBackground(6, 5, 125, 5, true);
+			return;
+		}
+		break;
+
+	case 10:
+	case 17:
+		if (_thadX > 310) {
+			displayCharacterSpriteAction(5, 0);
+			r10_r17_scrollToRoom11_18();
+			return;
+		}
+		if (_thadX < 40 && _thadY < 70) {
+			displayCharacterSpriteAction(3, 0);
+			refreshBackground(8, 15, 125, 3, true);
+			return;
+		}
+		break;
+
+	case 11:
+	case 18:
+		if (_thadX < 10) {
+			displayCharacterSpriteAction(1, 0);
+			r11_r18_scrollToRoom10_17();
+			return;
+		}
+		break;
+
+	case 12:
+	case 19:
+		if (_thadY < 90 && _thadX > 250) {
+			displayCharacterSpriteAction(4, 0);
+			refreshBackground(0, 55, 95, 5, true);
+			return;
+		}
+		break;
+
+	case 14:
+		if (_thadX > 300) {
+			displayCharacterSpriteAction(5, 0);
+			refreshBackground(10, 225, 55, 0, true);
+			return;
+		}
+		break;
+
+	case 15:
+		if (_thadY < 80) {
+			displayCharacterSpriteAction(3, 0);
+			refreshBackground(27, 315, 115, 1, true);
+			return;
+		}
+		break;
+
+	case 16:
+		if (_thadX > 300) {
+			displayCharacterSpriteAction(5, 0);
+			refreshBackground((_gameFlags0 & 0x20) ? 10 : 17, 95, 85, 0, true);
+			return;
+		}
+		break;
+
+	// As in the original, room 22 continues with the tests of room 23, and both continue with the test of room 27
+	case 22:
+		if (_thadX > 220 && _thadY < 110) {
+			displayCharacterSpriteAction(3, 0);
+			refreshBackground(14, 255, 65, 0, true);
+			return;
+		}
+		// fall through
+	case 23:
+		if (_thadY < 80) {
+			_verbNumber = -1;
+			displayCharacterSpriteAction(3, 0);
+			refreshBackground(22, 85, 95, 5, false);
+			displayKeybdn();
+			return;
+		}
+		// fall through
+	case 27:
+		if (_thadX > 310) {
+			displayCharacterSpriteAction(5, 0);
+			refreshBackground(15, 245, 75, 0, true);
+			return;
+		}
+		break;
+
+	case 26:
+		if (_thadX > 300) {
+			displayCharacterSpriteAction(5, 0);
+			refreshBackground(28, 255, 115, 1, true);
+			return;
+		}
+		break;
+
+	default:
+		break;
+	}
+
+	displayCharacterSpriteAction(direction, 0);
+}
+
+// TODO: the original scrolls from the cemetery to the shed, then calls refreshBackground
+void GameDarkHalf::r6_scrollToRoom7() {
+	refreshBackground(7, 65, _thadY, 5, false);
+}
+
+// TODO: the original scrolls from the shed to the cemetery, then calls refreshBackground
+void GameDarkHalf::r7_scrollToRoom6() {
+	refreshBackground(6, 245, _thadY, 1, false);
+}
+
+// TODO: the original scrolls the street to the right, then calls refreshBackground
+void GameDarkHalf::r10_r17_scrollToRoom11_18() {
+	refreshBackground((_gameFlags0 & 0x20) ? 11 : 18, 175, _thadY, 5, false);
+}
+
+// TODO: the original scrolls the street to the left, then calls refreshBackground
+void GameDarkHalf::r11_r18_scrollToRoom10_17() {
+	refreshBackground((_gameFlags0 & 0x20) ? 10 : 17, 155, _thadY, 1, false);
+}
+
+// TODO: the original shows Thad going away on the road, waits 3 seconds, then calls refreshBackground
+void GameDarkHalf::r9_travelToTown() {
+	refreshBackground(17, 265, 125, 3, true);
+}
+
+// TODO: close-up of the inside of the shed (room 30)
+void GameDarkHalf::drawCloseup_shedInterior(int arg) {
+	warning("drawCloseup_shedInterior(%d): not implemented yet", arg);
+	displayCharacterSpriteAction(_thadDirection, 0);
+}
+
+// TODO: "meanwhile" cutscene (kfa02.gxl)
+void GameDarkHalf::cutscene_meanwhileHomer() {
+	warning("cutscene_meanwhileHomer: not implemented yet");
+}
+
+} // End of namespace DarkHalf
+} // End of namespace WW
