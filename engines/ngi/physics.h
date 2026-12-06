@@ -152,7 +152,7 @@ public:
 	~PhysicalObject() override; // 116F08
 	using GameObject::setPos;
 
-	virtual void init(const XmlNode &node); // 117E88
+	void init(const XmlNode &node) override; // 117E88
 	virtual int processMessage(Command *command); // 116DC4
 	virtual void removeThis(); // 116E06
 	virtual void init(const PhysObjParams &params); // 116E6A
@@ -195,8 +195,6 @@ public:
 	void removeGeom(int type); // 117DD8
 	void addGeom(Geom *geom); // 11813C
 
-	Scene *_scene = nullptr; // +20
-	bool _locale = false; // +36
 	PhysObjParams _params; // +40
 	b2Body *_body = nullptr; // +112
 	float _gravityScale = 1.0f; // +116

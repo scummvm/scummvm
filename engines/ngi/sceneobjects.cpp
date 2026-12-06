@@ -97,9 +97,8 @@ void Selection::recreateTexture() {
 	stub("Selection::recreateTexture");
 }
 
-float Selection::init(void *arg2) {
+void Selection::init(const XmlNode &node) {
 	stub("Selection::init");
-	return 0.0f;
 }
 
 int Selection::getXmlData(int *arg2, int arg3) {
@@ -279,9 +278,8 @@ int MoveAniObject::move(uint32 arg2) {
 	return 0;
 }
 
-int MoveAniObject::init(void *arg2) {
+void MoveAniObject::init(const XmlNode &node) {
 	stub("MoveAniObject::init");
-	return 0;
 }
 
 int MoveAniObject::update() {
@@ -311,9 +309,8 @@ int MoveLineAniObject::move(uint32 arg2) {
 	return 0;
 }
 
-int MoveLineAniObject::init(void *arg2) {
+void MoveLineAniObject::init(const XmlNode &node) {
 	stub("MoveLineAniObject::init");
-	return 0;
 }
 
 MoveCircleAniObject::MoveCircleAniObject() {
@@ -365,7 +362,7 @@ int MoveCircleAniObject::isStopped() {
 	return 0;
 }
 
-void MoveCircleAniObject::init(void *arg2) {
+void MoveCircleAniObject::init(const XmlNode &node) {
 	stub("MoveCircleAniObject::init");
 }
 

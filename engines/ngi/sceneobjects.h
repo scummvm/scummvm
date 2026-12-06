@@ -62,7 +62,7 @@ public:
 	int unloadTexture(); // 1244B8
 	void blurTexture(); // 124810
 	void recreateTexture(); // 12486E
-	float init(void *arg2); // 124904
+	void init(const XmlNode &node) override; // 124904
 	int getXmlData(int *arg2, int arg3); // 1249D0
 	bool setXmlData(void *arg2); // 1249D8
 	void *update(uint32 arg2); // 1249E0
@@ -122,7 +122,7 @@ public:
 	int setXY(int arg2, int arg3, bool arg4); // 111848
 	MoveAniObject *getXY(int arg2); // 111C58
 	int move(uint32 arg2); // 111C80
-	int init(void *arg2); // 1123F4
+	void init(const XmlNode &node) override; // 1123F4
 	int update(); // 112438
 };
 
@@ -135,7 +135,7 @@ public:
 	void changeTraekt(); // 1115D8
 	int changeLine(int arg2, int arg3, int arg4, int arg5, char arg6); // 111B40
 	int move(uint32 arg2); // 111D28
-	int init(void *arg2); // 1123FC
+	void init(const XmlNode &node) override; // 1123FC
 };
 
 /** Android CMoveCircleAniObject */
@@ -153,7 +153,7 @@ public:
 	int getAngle(); // 1120AE
 	void setStop(char arg2); // 112138
 	int isStopped(); // 11213E
-	void init(void *arg2); // 112404
+	void init(const XmlNode &node) override; // 112404
 };
 
 /** Android CBezierSpline */

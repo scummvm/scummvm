@@ -30,8 +30,10 @@
 #include "ngi/sceneobjects.h"
 #include "ngi/interaction.h"
 #include "ngi/gameloader.h"
+#include "ngi/xmlnode.h"
 
 #include "common/file.h"
+#include "common/tokenizer.h"
 #include "math/utils.h"
 #include "common/memstream.h"
 #include "graphics/managed_surface.h"
@@ -275,6 +277,19 @@ GameObject::GameObject() {
 	_objectFlags = 0;
 }
 
+GameObject::GameObject(Scene *scene) {
+	_copyId = 0;
+	_flags = 0;
+	_id = 0;
+	_x = 0;
+	_y = 0;
+	_z = 0;
+	_field_20 = 0;
+	_objectFlags = 0;
+	_scene = scene;
+	_title = "empty";
+}
+
 GameObject::GameObject(GameObject *src) {
 	_copyId = 1;
 	_flags = 0;
@@ -287,6 +302,9 @@ GameObject::GameObject(GameObject *src) {
 	_z = src->_z;
 	_field_20 = 1;
 	_objectFlags = src->_objectFlags;
+	_scene = src->_scene;
+	_serializable = src->_serializable;
+	_locale = src->_locale;
 
 	// CVisibleObject::CVisibleObject(const CVisibleObject &) copies the drawing state
 	_rotation = src->_rotation;
@@ -301,6 +319,56 @@ GameObject::GameObject(GameObject *src) {
 	if (src->_hitregion) {
 		_hitregion = new HitregionObject(src->_hitregion);
 		_hitregion->_owner = this;
+	}
+}
+
+// CGObject::Init (FE930), CGameObject::Init (EF26C)
+void GameObject::init(const XmlNode &node) {
+	_serializable = node.attrBool("serializable", true);
+	_id = static_cast<int16>(g_ngi->_gameProject->_objectIds.find(node.attrStr("id", "")));
+	_objectFlags = node.attrInt("flags", 0);
+	// XML bit 0 and NGI runtime bit 2 both mean visible (D62)
+	_flags = (_objectFlags & 1) ? 4 : 0;
+	_title = node.attrStr("title", "empty");
+	_locale = node.attrBool("locale", false);
+}
+
+// CVisibleObject::Init (127218)
+void GameObject::initVisible(const XmlNode &node) {
+	GameObject::init(node);
+	float x = node.attrFloat("x", 0.0f);
+	float y = node.attrFloat("y", 0.0f);
+	const float z = node.attrFloat("z", 0.0f);
+	Common::StringTokenizer fitTo(node.attrStr("fitTo", ""), " ");
+	while (!fitTo.empty()) {
+		const Common::String side = fitTo.nextToken();
+		if (side == "left")
+			x -= g_ngi->_wideOfs;
+		if (side == "right")
+			x += g_ngi->_wideOfs;
+		if (side == "top" || side == "bottom")
+			warning("STUB/untested: fitTo %s moves y by the vertical margin of CRender (+12), which the engine has not", side.c_str());
+	}
+	_x = x;
+	_y = y;
+	_z = z;
+	if (node.attrBool("mirror", false))
+		_flags |= 8;
+	_scaleX = 1.0f;
+	_scaleY = 1.0f;
+	_rotation = node.attrFloat("rot", 0.0f);
+	_hitAlpha = node.attrInt("hitAlpha", 128);
+	_windowLeft = 0.0f;
+	_windowTop = 0.0f;
+	_windowRight = 1.0f;
+	_windowBottom = 1.0f;
+	_filter = node.attrInt("filter", 0);
+	for (uint i = 0; i < node.childCount(); i++) {
+		if (node[i].name() != "HITREGION")
+			continue;
+		delete _hitregion;
+		_hitregion = new HitregionObject(this);
+		_hitregion->init(node[i]);
 	}
 }
 

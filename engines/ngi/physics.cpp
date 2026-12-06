@@ -220,14 +220,13 @@ static int findObjectId(const Common::String &name) {
 	return id;
 }
 
-PhysicalObject::PhysicalObject(Scene *scene) : _scene(scene) {
+PhysicalObject::PhysicalObject(Scene *scene) : GameObject(scene) {
 	_title = "empty";
 	_params._categoryBits = g_ngi->physRegistrator().getCategory("catbits_default");
 	_params._maskBits = g_ngi->physRegistrator().getCategory("catbits_all");
 }
 
-PhysicalObject::PhysicalObject(PhysicalObject *source) : GameObject(source), _scene(source->_scene), _locale(source->_locale),
-		_params(source->_params), _gravityScale(source->_gravityScale) {
+PhysicalObject::PhysicalObject(PhysicalObject *source) : GameObject(source), _params(source->_params), _gravityScale(source->_gravityScale) {
 }
 
 PhysicalObject::~PhysicalObject() {

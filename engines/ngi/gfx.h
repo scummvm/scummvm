@@ -35,6 +35,8 @@ namespace NGI {
 
 class Phase;
 class Movement;
+class Scene;
+class XmlNode;
 struct PicAniInfo;
 
 typedef Common::Point Dims;
@@ -192,6 +194,12 @@ class GameObject : public CObject {
 	float _y;
 	float _z;
 	int _field_20;
+	/** CGameObject +20 (the XML objects): the scene that made the object */
+	Scene *_scene = nullptr;
+	/** CGObject +4, XML "serializable" */
+	bool _serializable = true;
+	/** CGameObject +36, XML "locale": the resources are in res_<language> */
+	bool _locale = false;
 
 	// Android CVisibleObject drawing state (CTexture::Render parameters), see RenderParams
 	float _rotation = 0.0f; // radians; XML rot, MoveToRotate, CExit::SetAngle
@@ -208,8 +216,15 @@ class GameObject : public CObject {
 
   public:
 	GameObject();
+	/** CGameObject::CGameObject (F0484) */
+	explicit GameObject(Scene *scene);
 	GameObject(GameObject *src);
 	~GameObject() override;
+
+	/** CGObject::Init (FE930), CGameObject::Init (EF26C) */
+	virtual void init(const XmlNode &node);
+	/** CVisibleObject::Init (127218) */
+	void initVisible(const XmlNode &node);
 
 	virtual Common::String toXML();
 	bool load(MfcArchive &file) override;
