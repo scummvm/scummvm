@@ -20,10 +20,75 @@
  */
 
 #include "ww/darkhalf/dh_game.h"
+#include "ww/gxlarchive.h"
 #include "ww/ww.h"
 
 namespace WW {
 namespace DarkHalf {
+
+// First switch of refreshBackground: draws the parts of the room that depend on the game state over backg.pcx
+void GameDarkHalf::refreshRoomBackgroundProc(GxlArchive *roomGxl, int previousRoomNumber) {
+	switch (_roomNumber) {
+	case 7:
+		r7_refreshRoomBackground_proc(roomGxl);
+		if (!(_gameFlags0 & 0x10)) {
+			// TODO: r7_loadDiggerAnimation (dkneel0.pcx and dkneel1.pcx, used by the room animation)
+		}
+		break;
+	case 8:
+		r8_refreshRoomBackground_proc(roomGxl);
+		break;
+	case 9:
+		r9_refreshRoomBackground_proc(roomGxl);
+		break;
+	case 18:
+		r18_refreshRoomBackground_proc(roomGxl);
+		break;
+	case 6:
+	case 11:
+	case 17:
+	case 24:
+		// No specific drawing
+		break;
+	default:
+		// TODO: the other rooms (previousRoomNumber is used by rooms 22, 25 and 28)
+		break;
+	}
+}
+
+// pcxLibVirtual of a picture of the room library into the background
+void GameDarkHalf::drawRoomImage(GxlArchive *roomGxl, const char *filename, int x, int y) {
+	_vm->drawImageToSurface(roomGxl, filename, _backgroundSurface, x, y);
+}
+
+// Shed: the door, and the lock with Digger until he has opened it
+void GameDarkHalf::r7_refreshRoomBackground_proc(GxlArchive *roomGxl) {
+	if (_gameFlags0 & 4)
+		drawRoomImage(roomGxl, "door.pcx", 281, 65);
+	if (!(_gameFlags0 & 0x10)) {
+		drawRoomImage(roomGxl, "lock.pcx", 306, 96);
+		drawRoomImage(roomGxl, "dkneel0.pcx", 168, 95);
+	}
+}
+
+// University
+void GameDarkHalf::r8_refreshRoomBackground_proc(GxlArchive *roomGxl) {
+	if (_gameFlags2 & 0x4000)
+		drawRoomImage(roomGxl, "climb19.pcx", 261, 8);
+}
+
+// Road to town: the road is drawn with transparency, and Homer's body is there in the first chapter
+void GameDarkHalf::r9_refreshRoomBackground_proc(GxlArchive *roomGxl) {
+	_vm->drawImageToSurfaceIntern(roomGxl, "road.pcx", _backgroundSurface, 0, 0, true);
+	if (_chapter == 1 && !(_gameFlags5 & 0x20))
+		drawRoomImage(roomGxl, "homer.pcx", 62, 88);
+}
+
+// Town: Homer's truck is there in the first chapter
+void GameDarkHalf::r18_refreshRoomBackground_proc(GxlArchive *roomGxl) {
+	if (_chapter == 1)
+		drawRoomImage(roomGxl, "truck.pcx", 254, 73);
+}
 
 // Called at the end of a walk with no object under the mouse: handles the exits of the rooms
 void GameDarkHalf::walkEnd(int direction) {
