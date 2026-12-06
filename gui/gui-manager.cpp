@@ -60,6 +60,12 @@ GuiManager::GuiManager() : CommandSender(nullptr), _redrawStatus(kRedrawDisabled
 	_useStdCursor = false;
 
 	_system = g_system;
+
+#ifdef ENABLE_EVENTRECORDER
+	// Suspend recording while initializing the GUI theme and initial screen layout.
+	g_eventRec.acquireRecording();
+#endif
+
 	_lastScreenChangeID = _system->getScreenChangeID();
 
 	computeScaleFactor();
@@ -99,6 +105,10 @@ GuiManager::GuiManager() : CommandSender(nullptr), _redrawStatus(kRedrawDisabled
 			error("Failed to load any GUI theme, aborting");
 		}
 	}
+
+#ifdef ENABLE_EVENTRECORDER
+	g_eventRec.releaseRecording();
+#endif
 }
 
 GuiManager::~GuiManager() {
