@@ -37,8 +37,10 @@
 #include "ngi/scene.h"
 #include "ngi/statics.h"
 #include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/mobile/chaptermanager.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
 #include "ngi/fullpipe/mobile/sc04controller.h"
+#include "ngi/fullpipe/mobile/taskmanager.h"
 #include "ngi/debugger/testmode.h"
 
 namespace NGI {
@@ -373,6 +375,14 @@ void runSetup() {
 		} else if (key == "item") {
 			warning("TESTMODE: item %s", value.c_str());
 			g_ngi->_inventory->addItem(value, 1);
+		} else if (key == "task") {
+			// task=ID: its chapter becomes the active one (a scene boot has none) and the task is activated
+			Task *task = g_ngi->_taskManager->findTask(value);
+			warning("TESTMODE: task %s%s", value.c_str(), task ? "" : " is unknown");
+			if (task) {
+				g_ngi->_chapterManager->setActiveChapter(task->_enableChapter);
+				g_ngi->_taskManager->activateTask(task);
+			}
 		} else if (key == "scroll") {
 			int x = 0;
 			int y = 0;
