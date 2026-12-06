@@ -771,8 +771,6 @@ void MessageQueue::run(int interruptState) {
 	_state = 1;
 	if (interruptState != 4)
 		_interruptState = interruptState;
-	else if (_interruptState < 0)
-		_interruptState = checkInterruptable(); // CMessageQueue::Init
 	if (isNeedSave())
 		g_ngi->onStartQueue(_queueId, _scene ? _scene->_sceneId : 0);
 	_curIndex = -1;

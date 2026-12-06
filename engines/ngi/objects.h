@@ -31,6 +31,7 @@ namespace NGI {
 class MessageQueue;
 class Scene;
 class SceneTagList;
+class XmlNode;
 
 class ObjectIdList {
 public:
@@ -126,9 +127,16 @@ class GameProject : public CObject {
 		Common::String move;
 	};
 	Common::Array<PointerSpec> _pointers;
+	/** interactions.xml, parsed once (CGame::LoadInteractions FE778) */
+	XmlNode *_interactions = nullptr;
 
  public:
 	GameProject();
+	~GameProject() override;
+	/** CGame::LoadInteractions (FE778): the parse */
+	bool loadInteractions(const Common::Path &path);
+	/** the nodes of the scene: CInteractionController::AddInteract(node, scene) */
+	void addInteractions(Scene *scene) const;
 	bool load(MfcArchive &file) override;
 	Scene *findScene(int sceneId);
 	Scene *findLoadedScene(int sceneId);

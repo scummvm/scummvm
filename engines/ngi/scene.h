@@ -159,8 +159,6 @@ class Scene : public Background {
 	Common::Array<MessageQueue *> _interactionQueues;
 	/** CScene +260: key of the next interaction queue (AddInteractionQueue), 0 after CScene::Init */
 	uint _interactionQueueCounter = 0;
-	/** CScene::AddInteractionQueue(CXmlNode &, CInteract *) (1227AE), the loader of the SAX parser */
-	MessageQueue *addInteractionQueue(Interact *interact);
 	/** CScene::AddInteractionQueue(CXmlNode &, CInteract *) (1227AE) */
 	MessageQueue *addInteractionQueue(const XmlNode &node, Interact *interact);
 	/** CScene::AddInteractionQueue(CMessageQueue *, CInteract *) (12280A): the scene keeps a copy */

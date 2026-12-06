@@ -1063,15 +1063,6 @@ MessageQueue *Scene::findQueueById(int id) {
 	return nullptr;
 }
 
-// CScene::AddInteractionQueue(CXmlNode &, CInteract *) (1227AE): CMessageQueue(scene, false, 1),
-// id = scene counter (CheckId); the interrupt state is set when the node is complete
-MessageQueue *Scene::addInteractionQueue(Interact *interact) {
-	MessageQueue *queue = new MessageQueue(this, false, -1);
-	queue->_interact = interact;
-	_interactionQueues.push_back(queue);
-	return queue;
-}
-
 // CScene::AddInteractionQueue(CXmlNode &, CInteract *) (1227AE)
 MessageQueue *Scene::addInteractionQueue(const XmlNode &node, Interact *interact) {
 	MessageQueue *queue = new MessageQueue(this, false, 1);
