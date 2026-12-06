@@ -74,8 +74,8 @@ FrameState &state() {
 }
 
 uint64 nowUs() {
-#if defined(_WIN32) || !defined(CLOCK_MONOTONIC)
-	// no clock_gettime (Windows, PS3): the millisecond clock without the recorder
+#if !(defined(__APPLE__) || defined(__linux__)) || !defined(CLOCK_MONOTONIC)
+	// clock_gettime does not link into plugins on RISC OS and PS3: the ms clock without the recorder
 	return static_cast<uint64>(g_system->getMillis(true)) * 1000;
 #else
 	struct timespec ts;
