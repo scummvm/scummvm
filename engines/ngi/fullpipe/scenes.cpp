@@ -655,8 +655,14 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 
 		clearGlobalMessageQueueList1();
 		removeMessageHandler(2, -1);
-		stopAllSounds(Sound::kSpeech);
-		stopAllSounds(Sound::kEffect);
+		if (_gameVersion >= 201509) {
+			// CGame::DoSetScene (FE430): CSoundManager::StopAllSoundsByFlag over all sounds
+			_soundManager.stopAllSoundsByFlag(Sound::kSpeech);
+			_soundManager.stopAllSoundsByFlag(Sound::kEffect);
+		} else {
+			stopAllSounds(Sound::kSpeech);
+			stopAllSounds(Sound::kEffect);
+		}
 		_currSoundListCount = 0;
 		if (scene->_soundList)
 			_currSoundList1[_currSoundListCount++] = scene->_soundList.get();
