@@ -1537,7 +1537,68 @@ MessageQueue *MovGraph::startMove(AniObject *ani, GrPathDesc *movarr, int static
 	return mq;
 }
 
+// the ARM conversion float to int: NaN gives 0
+static int armInt(double value) {
+	if (value != value)
+		return 0;
+	if (value >= 2147483647.0)
+		return 2147483647;
+	if (value <= -2147483648.0)
+		return (-2147483647 - 1);
+	return static_cast<int>(value);
+}
+
 double MovGraph::putToLink(Common::Point *point, MovGraphLink *link, int fuzzyMatch) {
+	if (g_ngi->_gameVersion >= 201509) {
+		// CMovGraph::PutToLink (1AEA58): float products and roots, double quotients
+		const float srcX = link->_graphSrc->_x;
+		const float srcY = link->_graphSrc->_y;
+		const float px = point->x - srcX;
+		const float py = point->y - srcY;
+		const float lx = link->_graphDst->_x - srcX;
+		const float ly = link->_graphDst->_y - srcY;
+		const float pxx = px * px;
+		const float pyy = py * py;
+		const float lxx = lx * lx;
+		const float lyy = ly * ly;
+		const double dist = sqrtf(pxx + pyy);
+		const double length = sqrtf(lxx + lyy);
+		const float dotX = px * lx;
+		const float dotY = py * ly;
+		const float dot = dotX + dotY;
+		const double cosine = static_cast<double>(dot) / length / dist;
+		const double along = cosine * dist;
+		const double cosineSquared = cosine * cosine;
+		const double res = sqrt(fabs(1.0 - cosineSquared)) * dist;
+
+		// a NaN cosine (point on the source node, or a zero length link) takes the last branch
+		if (cosine <= 0.0 || along > link->_length) {
+			if (cosine == 0.0) {
+				if (res <= link->_length)
+					return cosine * dist;
+				if (!fuzzyMatch)
+					return -1.0;
+			} else {
+				if (!fuzzyMatch)
+					return -1.0;
+				if (cosine > 0.0) {
+					if (along < link->_length)
+						return res;
+					point->x = link->_graphDst->_x;
+					point->y = link->_graphDst->_y;
+					return res;
+				}
+			}
+			point->x = link->_graphSrc->_x;
+			point->y = link->_graphSrc->_y;
+			return res;
+		}
+
+		point->x = link->_graphSrc->_x + armInt(lx * along / length);
+		point->y = link->_graphSrc->_y + armInt(ly * along / length);
+		return res;
+	}
+
 	int n1x = link->_graphSrc->_x;
 	int n1y = link->_graphSrc->_y;
 	int n2x = link->_graphDst->_x;
@@ -1546,28 +1607,16 @@ double MovGraph::putToLink(Common::Point *point, MovGraphLink *link, int fuzzyMa
 	double dist1y = (double)(n1y - point->y);
 	double dist2x = (double)(n2x - n1x);
 	double dist2y = (double)(n1y - n2y);
-	const bool revisedGraph = g_ngi->_gameVersion >= 201509;
 	double length = link->_length;
 	double radiusSquared = dist1x * dist1x + dist1y * dist1y;
-	double dist1 = revisedGraph ? sqrtf(radiusSquared) : sqrt(radiusSquared);
+	double dist1 = sqrt(radiusSquared);
 	double dot = dist2y * dist1y + dist2x * dist1x;
-	if (revisedGraph) {
-		// The XML length bounds the segment, but PutToLink normalizes by the node separation.
-		length = sqrtf(dist2x * dist2x + dist2y * dist2y);
-		dot = static_cast<float>(dot);
-		if (!length || !dist1)
-			return -1.0;
-	}
 	double dist2 = dot / length / dist1;
 	double distm = dist2 * dist1;
 	double sinSquared = 1.0 - dist2 * dist2;
-	double res = sqrt(revisedGraph ? fabs(sinSquared) : sinSquared) * dist1;
+	double res = sqrt(sinSquared) * dist1;
 
-	// Android accepts the perpendicular through the source within one link length.
-	if (revisedGraph && dist2 == 0.0 && res <= link->_length)
-		return 0.0;
-
-	if (dist2 <= 0.0 || (revisedGraph ? distm > link->_length : distm >= link->_length)) {
+	if (dist2 <= 0.0 || distm >= link->_length) {
 		if (fuzzyMatch) {
 			if (dist2 > 0.0) {
 				if (distm >= link->_length) {
