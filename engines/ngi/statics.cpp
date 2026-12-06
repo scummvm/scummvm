@@ -2672,20 +2672,6 @@ Common::Point Movement::getMovementSize(int idx, int dynidx) {
 	return p;
 }
 
-void Movement::getCenterDisplacement(float &dx, float &dy) const {
-	// XML steps move texture origins, the Android motion graph measures center to center
-	const Dims prev = _prevStatic->getDimensions();
-	const Dims next = _nextStatic->getDimensions();
-	dx = _prevStepX + (next.x - prev.x) * 0.5f;
-	dy = _prevStepY + (next.y - prev.y) * 0.5f;
-	// the start uses the previous step instead of frame zero's offset; the last offset
-	// is the step into the end statics
-	for (uint i = 1; i < _framePosOffsets.size(); ++i) {
-		dx += _framePosOffsets[i].x;
-		dy += _framePosOffsets[i].y;
-	}
-}
-
 void Movement::setAlpha(int alpha) {
 	if (_currMovement)
 		for (uint i = 0; i < _currMovement->_phases.size(); i++) {

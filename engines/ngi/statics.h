@@ -169,7 +169,6 @@ class Movement : public GameObject {
 	Common::Point getCenterMovementSize(int idx, int dynidx);
 	/** CMovement::GetMovementSize (EFEC2) in floats */
 	Vector2 getCenterMovementSizeF(int idx, int dynidx);
-	void getCenterDisplacement(float &dx, float &dy) const;
 	/** CMovement::GetStepToFrame (EF05E) */
 	void getStepToFrame(int frame, float &dx, float &dy) const;
 

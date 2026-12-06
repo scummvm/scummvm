@@ -1961,32 +1961,35 @@ int MctlGraph::getDirByPoint(int index, AniObject *ani) {
 bool MG2I::setMovement(AniObject *ani, int id, const ObjectIdList *ids) {
 	_mirror = false;
 	_deltaX = _deltaY = 0;
-	if (ids && id) {
-		const Common::String name = ids->findName(id);
-		if (name.hasPrefix("r")) {
-			uint32 baseId;
-			if (!ids->findId(name.substr(1), baseId))
-				return false;
-			id = baseId;
-			_mirror = true;
-		}
-	}
-	_movementId = ids ? static_cast<int16>(id) : id;
-	_movement = ani->getMovement(_movementId);
-	if (!_movement)
-		return !ids || !id;
-
 	if (ids) {
-		if (!_movement->getPhase(1))
-			return false;
-		_movement->getCenterDisplacement(_deltaX, _deltaY);
+		// CMctlGraph::FillData (1AAB34): the "r" prefix of the name is the mirrored base movement
+		_movementId = id;
+		if (id) {
+			const Common::String name = ids->findName(id);
+			if (name.hasPrefix("r")) {
+				_movementId = ids->find(name.c_str() + 1);
+				_mirror = true;
+			}
+		}
+		_movement = ani->getMovement(_movementId);
+		if (_movement) {
+			const Vector2 size = _movement->getCenterMovementSizeF(0, -1);
+			_deltaX = size.x;
+			_deltaY = size.y;
+		}
 		if (_mirror)
 			_deltaX = -_deltaX;
-	} else {
-		const Common::Point delta = _movement->getMovementSize(0, -1);
-		_deltaX = delta.x;
-		_deltaY = delta.y;
+		return true;
 	}
+
+	_movementId = id;
+	_movement = ani->getMovement(_movementId);
+	if (!_movement)
+		return !id;
+
+	const Common::Point delta = _movement->getMovementSize(0, -1);
+	_deltaX = delta.x;
+	_deltaY = delta.y;
 	return true;
 }
 
