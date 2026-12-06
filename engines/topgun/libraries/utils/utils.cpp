@@ -34,6 +34,8 @@ UtilsLibrary::UtilsLibrary(TopgunEngine *engine) : _engine(engine) {
 }
 
 UtilsLibrary::~UtilsLibrary() {
+	for (BlockSizeMap::iterator it = _blockSizes.begin(); it != _blockSizes.end(); ++it)
+		free(const_cast<byte *>(it->_key));
 }
 
 void UtilsLibrary::copyHugeBytes(byte *destination, const byte *source, uint32 count) {
