@@ -27,8 +27,10 @@
 namespace NGI {
 
 class MctlConnectionPoint;
+class MovGraph;
 class MovGraphLink;
 class MessageQueue;
+class XmlNode;
 struct GrPathDesc;
 struct PathDesc;
 
@@ -217,6 +219,8 @@ class ReactPolygonal : public MovGraphReact {
 
 public:
 	ReactPolygonal(int centerX = 0, int centerY = 0);
+	/** CReactPolygonal::CReactPolygonal(CXmlNode &) (1B086C) */
+	explicit ReactPolygonal(const XmlNode &node);
 
 	bool load(MfcArchive &file) override;
 
