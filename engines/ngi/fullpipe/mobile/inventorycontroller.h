@@ -74,7 +74,6 @@ private:
 	int _stateHintMap = 0; // +36
 	int _stateHintNotebook = 0; // +40
 	PictureObject *_helperPicture = nullptr; // +44
-	float _scrollY = 0; // scene scroll (CScene +44) as float
 };
 
 } // End of namespace NGI

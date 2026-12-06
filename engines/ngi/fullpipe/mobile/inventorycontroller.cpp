@@ -128,19 +128,18 @@ void InventoryController::onUpdate(uint32 elapsed) {
 	// the bar leaves (1) and comes back (2): the scene scroll changes by 1.5 per update
 	if (_scrollState != 0 && _scrollState != 3) {
 		if (_scrollState == 1) {
-			_scrollY += 1.5f;
-			if (_scrollY >= 100.0f) {
-				_scrollY = 100.0f;
+			_scene->_y += 1.5f;
+			if (_scene->_y >= 100.0f) {
+				_scene->_y = 100.0f;
 				_scrollState = 3;
 			}
 		} else if (_scrollState == 2) {
-			_scrollY -= 1.5f;
-			if (_scrollY <= 0.0f) {
-				_scrollY = 0.0f;
+			_scene->_y -= 1.5f;
+			if (_scene->_y <= 0.0f) {
+				_scene->_y = 0.0f;
 				_scrollState = 0;
 			}
 		}
-		_scene->_y = (int)_scrollY;
 	}
 
 	if (_showTaskButtons && !_taskButtons.empty()) {
