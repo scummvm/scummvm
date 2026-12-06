@@ -20,6 +20,7 @@
  */
 
 #include "ww/ww.h"
+#include "ww/game.h"
 #include "ww/gamelogic.h"
 #include "ww/graphics.h"
 #include "ww/gxlarchive.h"
@@ -56,12 +57,7 @@ Common::Error WWEngine::run() {
 	_isRestoringRoom = false;
 
 	initGraphics(320, 200);
-	initMouseCursor();
 	_screen = new Screen();
-	_backgroundSurface = new WWSurface(320, 150);
-	_inventorySprite = new WWSurface(312, 52);
-	_walkMap = new byte[kWalkMapSize];
-	_backgroundScrollSurface = nullptr;
 	_sound = new SoundManager(this, _mixer);
 	_midi = new MusicManager(this);
 
@@ -74,21 +70,47 @@ Common::Error WWEngine::run() {
 			_loadSaveSlot = saveSlot;
 	}
 
+	_game = Game::init(this);
+	_game->run();
+	delete _game;
+	_game = nullptr;
+
+	delete _midi;
+	_midi = nullptr;
+	delete _sound;
+	_sound = nullptr;
+	delete _screen;
+	_screen = nullptr;
+
+	return Common::kNoError;
+}
+
+// Temporary: Wayne's World code still in the engine, to be moved to GameWaynesWorld progressively
+void WWEngine::runWaynesWorld() {
+	initMouseCursor();
+	_backgroundSurface = new WWSurface(320, 150);
+	_inventorySprite = new WWSurface(312, 52);
+	_walkMap = new byte[kWalkMapSize];
+	_backgroundScrollSurface = nullptr;
+
 	if (_loadSaveSlot < 0) {
-		if (getGameId() == GType_Waynesworld) {
-			if (getFeatures() & ADGF_DEMO)
-				intro = new WWIntro_demo1(this);
-			else
-				intro = new WWIntro_full(this);
-		} else {
-			intro = new DHIntro(this);
-		}
+		if (getFeatures() & ADGF_DEMO)
+			intro = new WWIntro_demo1(this);
+		else
+			intro = new WWIntro_full(this);
 		intro->runIntro();
 		delete intro;
 		intro = nullptr;
 
-		if (_gameDescription->desc.flags & ADGF_DEMO)
-			return Common::kNoError;
+		if (getFeatures() & ADGF_DEMO) {
+			delete[] _walkMap;
+			_walkMap = nullptr;
+			delete _inventorySprite;
+			_inventorySprite = nullptr;
+			delete _backgroundSurface;
+			_backgroundSurface = nullptr;
+			return;
+		}
 	}
 
 	_introOngoing = false;
@@ -180,8 +202,6 @@ Common::Error WWEngine::run() {
 	unloadStaticRoomObjects();
 	unloadMainActorSprites();
 
-	delete _midi;
-	delete _sound;
 	delete _logic;
 
 	delete _r10Gxl;
@@ -200,9 +220,12 @@ Common::Error WWEngine::run() {
 	delete[] _walkMap;
 	delete _inventorySprite;
 	delete _backgroundSurface;
-	delete _screen;
+}
 
-	return Common::kNoError;
+void WWEngine::syncSoundSettings() {
+	Engine::syncSoundSettings();
+	if (_midi)
+		_midi->syncSoundSettings();
 }
 
 bool WWEngine::hasFeature(EngineFeature f) const {

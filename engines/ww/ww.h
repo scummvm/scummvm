@@ -51,6 +51,7 @@ class Screen;
 class WWSurface;
 class GFTFont;
 class GameLogic;
+class Game;
 
 struct SavegameHeader {
 	uint8 version;
@@ -113,6 +114,7 @@ extern const char *savegameStr;
 class WWEngine : public Engine {
 protected:
 	Common::Error run() override;
+	void syncSoundSettings() override;
 	bool hasFeature(EngineFeature f) const override;
 
 public:
@@ -135,6 +137,7 @@ public:
 	const WWGameDescription *_gameDescription;
 	uint32 getFeatures() const;
 	int getGameId() const;
+	int getLoadSaveSlot() const { return _loadSaveSlot; }
 
 	bool _isSoundEnabled = true;
 	bool _isMusicEnabled = true;
@@ -150,6 +153,7 @@ private:
 
 public:
 	Common::RandomSource *_random = nullptr;
+	Game *_game = nullptr;
 	GameLogic *_logic = nullptr;
 
 	void updateEvents();
@@ -264,6 +268,9 @@ public:
 
 	// Intro
 	Intro *intro = nullptr;
+
+	// Temporary: Wayne's World game loop, to be moved to GameWaynesWorld
+	void runWaynesWorld();
 
 	// Utils
 	int getRandom(int max);

@@ -237,18 +237,23 @@ MusicManager::MusicManager(WWEngine *vm)/* : _vm(vm) */{
 	MusicType musicType = MidiDriver::getMusicType(dev);
 
 	switch (musicType) {
-	case MT_ADLIB: {
-		MidiPlayer::createDriver();
+	case MT_ADLIB:
+		// The music relies on the MIDPAK AdLib timbre bank (same format as Miles' SAMPLE.AD)
+		if (Common::File::exists("MIDPAK.AD"))
+			_driver = _milesDriver = Audio::MidiDriver_Miles_AdLib_create("MIDPAK.AD", "");
+		else
+			MidiPlayer::createDriver();
 		break;
-	}
 	case MT_MT32:
-		_driver = Audio::MidiDriver_Miles_MT32_create("");
+		_driver = _milesDriver = Audio::MidiDriver_Miles_MT32_create("");
 		_nativeMT32 = true;
 		break;
 	case MT_GM:
 		if (ConfMan.getBool("native_mt32")) {
-			_driver = Audio::MidiDriver_Miles_MT32_create("");
+			_driver = _milesDriver = Audio::MidiDriver_Miles_MT32_create("");
 			_nativeMT32 = true;
+		} else {
+			_driver = _milesDriver = Audio::MidiDriver_Miles_MIDI_create(MT_GM, "");
 		}
 		break;
 
@@ -265,6 +270,10 @@ MusicManager::MusicManager(WWEngine *vm)/* : _vm(vm) */{
 				_driver->sendGMReset();
 
 			_driver->setTimerCallback(this, &timerCallback);
+
+			if (_milesDriver)
+				_milesDriver->property(MidiDriver_Multisource::PROP_USER_VOLUME_SCALING, true);
+			syncSoundSettings();
 		}
 	}
 }
@@ -274,8 +283,17 @@ MusicManager::~MusicManager() {
 }
 
 void MusicManager::send(uint32 b) {
-	// Pass data directly to driver
-	_driver->send(b);
+	if (_milesDriver)
+		_driver->send(b);		// The Miles driver scales the volume itself
+	else
+		MidiPlayer::send(b);	// AdLib: MidiPlayer scales the volume controllers
+}
+
+void MusicManager::syncSoundSettings() {
+	if (_milesDriver)
+		_milesDriver->syncSoundSettings();
+	else
+		syncVolume();
 }
 
 bool MusicManager::checkMidiDone() {
@@ -334,7 +352,7 @@ void MusicManager::playMusic(const char *filename, bool loop) {
 
 		// Handle music looping
 		_parser->property(MidiParser::mpAutoLoop, loop);
-		syncVolume();
+		syncSoundSettings();
 		_isPlaying = true;
 	} else {
 		warning("playMusic() Unexpected signature 0x%08x, expected 'FORM'", magic);
