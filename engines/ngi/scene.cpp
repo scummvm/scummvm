@@ -263,9 +263,17 @@ bool NGIEngine::handleSceneStackEvent(const Common::Event &event) {
 	if (!scene)
 		return false;
 
+	// CGame::OnMouse*: while a scene is set (+28) the movie player gets the events
+	if (_sceneSetting) {
+		warning("STUB/untested: CMoviePlayer gets the events while a scene is set");
+		return false;
+	}
+
 	// CGame::OnMouse*: a hit inventory gets the event alone (CInventory::Hit), else scene, inventory
 	if (inventoryHitByMouseEvent(event)) {
-		sendInventoryMouseEvent(event);
+		// CGame::OnMouseRKeyUp (FC88C): the release is not passed on
+		if (event.type != Common::EVENT_RBUTTONUP)
+			sendInventoryMouseEvent(event);
 		return true;
 	}
 	bool handled = false;
@@ -318,7 +326,8 @@ bool NGIEngine::handleSceneStackEvent(const Common::Event &event) {
 	default:
 		return false;
 	}
-	if (isInventoryEnabled())
+	// CGame::OnMouseRKeyUp (FC88C): the inventory gets the release only when the scene returns true
+	if (isInventoryEnabled() && (event.type != Common::EVENT_RBUTTONUP || handled))
 		sendInventoryMouseEvent(event);
 	return handled;
 }
