@@ -820,18 +820,27 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 }
 
 bool Lingo::processEvent(LEvent event, ScriptType st, CastMemberID scriptId, int channelId, AbstractObject *obj) {
-	_state->currentChannelId = channelId;
-
 	if (!_eventHandlerTypes.contains(event))
 		error("processEvent: Unknown event %d", event);
 
-
 	if (g_director->getVersion() >= 600 && st == kScoreScript && obj) {
 		if (obj->getMethod(_eventHandlerTypes[event]).type != VOIDSYM) {
+			LingoState *state = _state;
+			int prevChannelId = state->currentChannelId;
+			ScriptType prevScriptType = state->currentScriptType;
+			state->currentChannelId = channelId;
+			state->currentScriptType = st;
+
 			g_director->getCurrentMovie()->_currentSpriteNum = channelId;
 			push(Datum(obj));
 			LC::call(_eventHandlerTypes[event], 1, false);
-			return execute();
+			bool res = execute();
+
+			if (_state == state) {
+				state->currentChannelId = prevChannelId;
+				state->currentScriptType = prevScriptType;
+			}
+			return res;
 		} else {
 			return true;
 		}
@@ -841,6 +850,12 @@ bool Lingo::processEvent(LEvent event, ScriptType st, CastMemberID scriptId, int
 	int nargs = 0;
 
 	if (script && script->_eventHandlers.contains(event)) {
+		LingoState *state = _state;
+		int prevChannelId = state->currentChannelId;
+		ScriptType prevScriptType = state->currentScriptType;
+		state->currentChannelId = channelId;
+		state->currentScriptType = st;
+
 		debugC(1, kDebugEvents, "Lingo::processEvent(%s, %s, %s): executing event handler", _eventHandlerTypes[event], scriptType2str(st), scriptId.asString().c_str());
 		g_debugger->eventHook(event);
 
@@ -853,7 +868,13 @@ bool Lingo::processEvent(LEvent event, ScriptType st, CastMemberID scriptId, int
 		}
 
 		LC::call(script->_eventHandlers[event], nargs, false);
-		return execute();
+		bool res = execute();
+
+		if (_state == state) {
+			state->currentChannelId = prevChannelId;
+			state->currentScriptType = prevScriptType;
+		}
+		return res;
 	} else {
 		debugC(9, kDebugEvents, "Lingo::processEvent(%s, %s, %s): no handler", _eventHandlerTypes[event], scriptType2str(st), scriptId.asString().c_str());
 	}
