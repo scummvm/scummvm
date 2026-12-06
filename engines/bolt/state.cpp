@@ -19,9 +19,23 @@
  *
  */
 
+#include "common/config-manager.h"
+
 #include "bolt/bolt.h"
 
 namespace Bolt {
+
+bool BoltEngine::initCRS(int16 poolSize) {
+	bool success = false;
+
+	_curErrorCode = 1;
+	if (initVRam(poolSize)) {
+		success = true;
+		_curErrorCode = 0;
+	}
+
+	return success;
+}
 
 bool BoltEngine::initVRam(int16 poolSize) {
 	_vramRecordCount = 0;
@@ -174,6 +188,45 @@ bool BoltEngine::findRecord(const char *name, int16 *outOffset) {
 	}
 
 	return false;
+}
+
+bool BoltEngine::nvLoad(void *dest, const char *name) {
+	Common::String key = Common::String::format("nvram_%s", name);
+	if (!ConfMan.hasKey(key, _targetName))
+		return false;
+
+	Common::String text = ConfMan.get(key, _targetName);
+	uint32 length = text.size();
+
+	bool valid = (length & 1) == 0;
+	for (uint32 i = 0; valid && i < length; i++)
+		valid = Common::isXDigit(text[i]);
+
+	if (!valid) {
+		warning("BoltEngine::nvLoad(): Invalid data for \"%s\"", name);
+		return false;
+	}
+
+	byte *out = (byte *)dest;
+	for (uint32 i = 0; i < length; i += 2) {
+		int high = Common::isDigit(text[i]) ? text[i] - '0' : (text[i] | 0x20) - 'a' + 10;
+		int low = Common::isDigit(text[i + 1]) ? text[i + 1] - '0' : (text[i + 1] | 0x20) - 'a' + 10;
+		out[i / 2] = (byte)((high << 4) | low);
+	}
+
+	return true;
+}
+
+bool BoltEngine::nvSave(const void *src, const char *name, uint16 size) {
+	const byte *data = (const byte *)src;
+	Common::String text;
+
+	for (uint16 i = 0; i < size; i++)
+		text += Common::String::format("%02x", data[i]);
+
+	ConfMan.set(Common::String::format("nvram_%s", name), text, _targetName);
+	ConfMan.flushToDisk();
+	return true;
 }
 
 } // End of namespace Bolt

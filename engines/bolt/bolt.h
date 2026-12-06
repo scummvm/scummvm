@@ -535,6 +535,7 @@ protected:
 	int16 _pendingFixupCount = 0;
 
 	// Game state
+	bool initCRS(int16 poolSize);
 	bool initVRam(int16 poolSize);
 	void freeVRam();
 	bool vLoad(void *dest, const char *name);
@@ -543,6 +544,8 @@ protected:
 	byte *dataAddress(int16 recordOffset);
 	uint16 dataSize(int16 recordOffset);
 	bool findRecord(const char *name, int16 *outOffset);
+	bool nvLoad(void *dest, const char *name);
+	bool nvSave(const void *src, const char *name, uint16 size);
 
 	int32 _vramRecordCount = 0;
 	int32 _vramUsedBytes = 0;
