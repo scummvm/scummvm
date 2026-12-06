@@ -1311,7 +1311,7 @@ void Inventory::render(bool clear) {
 	if (_controller)
 		_controller->onRender(Common::Point(_x, _y));
 	if (_guiManager)
-		_guiManager->render(g_ngi->_backgroundSurface);
+		_guiManager->render(g_ngi->_backgroundSurface, Vector2{ _x, _y });
 	if (_controller)
 		_controller->onRenderTop(Common::Point(_x, _y));
 	renderTop();

@@ -28,6 +28,8 @@
 #include "common/rect.h"
 #include "common/stablemap.h"
 
+#include "ngi/vector2.h"
+
 namespace Graphics { class ManagedSurface; }
 
 namespace NGI {
@@ -67,7 +69,7 @@ public:
 	virtual void onChar(uint16 ch) {}
 	virtual bool onMouseRKeyDown(Common::Point pos) { return false; }
 	virtual bool onMouseRKeyUp(Common::Point pos) { return false; }
-	virtual void render(Graphics::ManagedSurface &target) const = 0;
+	virtual void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const = 0;
 	virtual bool hit(Common::Point pos) const { return false; }
 	virtual bool onMouseMove(Common::Point pos) { return false; }
 	virtual bool onMouseLKeyDown(Common::Point pos) { return false; }
@@ -97,6 +99,7 @@ protected:
 	int _sourceScene, _pictureId;
 	PictureObject *_picture = nullptr;
 	Common::Point screenPos() const;
+	Common::Point screenPos(const Vector2 &scroll) const;
 };
 
 // CGuiProgressBar: the picture "vis" with a part cut out so that the fraction "perc" is left
@@ -107,7 +110,7 @@ public:
 	void unload() override;
 	uint loadTexture() override;
 	uint unloadTexture() override;
-	void render(Graphics::ManagedSurface &target) const override;
+	void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const override;
 	/** CArcadeInterface::Update sets the fraction to this (0..1) */
 	void setFraction(float perc) { _fraction = perc; }
 
@@ -130,7 +133,7 @@ public:
 	uint loadTexture() override;
 	uint unloadTexture() override;
 	void activate() override;
-	void render(Graphics::ManagedSurface &target) const override;
+	void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const override;
 	bool hit(Common::Point pos) const override;
 	bool onMouseMove(Common::Point pos) override;
 	bool onMouseLKeyDown(Common::Point pos) override;
@@ -154,7 +157,7 @@ public:
 	GuiSlider(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids);
 	uint loadTexture() override;
 	uint unloadTexture() override;
-	void render(Graphics::ManagedSurface &target) const override;
+	void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const override;
 	bool hit(Common::Point pos) const override;
 	bool onMouseMove(Common::Point pos) override;
 	bool onMouseLKeyDown(Common::Point pos) override;
@@ -191,7 +194,7 @@ private:
 class GuiCheckbox : public GuiButton {
 public:
 	GuiCheckbox(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids);
-	void render(Graphics::ManagedSurface &target) const override;
+	void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const override;
 	bool onMouseLKeyUp(Common::Point pos) override;
 
 	void setChecked(bool checked) { _checked = checked; }
@@ -211,7 +214,7 @@ public:
 	GuiText(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids);
 	/** CGuiText::CGuiText(): left, top, no font, the text wrapped into the box (+88) */
 	explicit GuiText(Scene &scene);
-	void render(Graphics::ManagedSurface &target) const override;
+	void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const override;
 	/** CGuiText::SetText: the id of a text of the game, or a string that is shown as it is */
 	void setText(const Common::String &id);
 	/** CGuiText::SetFont, SetAlign (vtable 47), SetVerticalAlign (48) */
@@ -247,7 +250,7 @@ public:
 	void removeElement(GuiElement *element);
 	GuiElement *getElement(const Common::String &id) const;
 	void load(GameProject &project);
-	void render(Graphics::ManagedSurface &target);
+	void render(Graphics::ManagedSurface &target, const Vector2 &scroll);
 	bool onMouseMove(Common::Point pos);
 	bool onMouseLKeyDown(Common::Point pos);
 	bool onMouseLKeyUp(Common::Point pos);

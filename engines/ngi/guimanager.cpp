@@ -101,7 +101,11 @@ void GuiElement::load(GameProject &project) {
 }
 
 Common::Point GuiElement::screenPos() const {
-	return _scrolling ? _pos - Common::Point(_scene._x, _scene._y) : _pos;
+	return screenPos(Vector2{ _scene._x, _scene._y });
+}
+
+Common::Point GuiElement::screenPos(const Vector2 &scroll) const {
+	return _scrolling ? _pos - Common::Point(static_cast<int>(scroll.x), static_cast<int>(scroll.y)) : _pos;
 }
 
 class GuiPicture : public GuiElement {
@@ -115,9 +119,9 @@ public:
 		return size;
 	}
 	uint unloadTexture() override { return _picture ? _picture->unload() : 0; }
-	void render(Graphics::ManagedSurface &target) const override {
+	void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const override {
 		if (_visible && _picture)
-			_picture->_picture->blitTo(target, screenPos());
+			_picture->_picture->blitTo(target, screenPos(scroll));
 	}
 };
 
@@ -157,7 +161,7 @@ void GuiProgressBar::unload() {
 	_vis = nullptr;
 }
 
-void GuiProgressBar::render(Graphics::ManagedSurface &target) const {
+void GuiProgressBar::render(Graphics::ManagedSurface &target, const Vector2 &scroll) const {
 	if (!_visible || !_vis || !_vis->_picture)
 		return;
 
@@ -178,7 +182,7 @@ void GuiProgressBar::render(Graphics::ManagedSurface &target) const {
 		second.top = end;
 	}
 
-	const Common::Point pos = screenPos();
+	const Common::Point pos = screenPos(scroll);
 	const Common::Point shift = _horizontal ? Common::Point(cut, 0) : Common::Point(0, cut);
 	// horizontal + lowBegin or vertical + not lowBegin: the first part stays, the second moves back
 	if (_horizontal == _lowBegin) {
@@ -272,14 +276,14 @@ void GuiButton::activate() {
 	onMouseMove(g_system->getEventManager()->getMousePos() - Common::Point(g_ngi->_wideOfs, 0));
 }
 
-void GuiButton::render(Graphics::ManagedSurface &target) const {
+void GuiButton::render(Graphics::ManagedSurface &target, const Vector2 &scroll) const {
 	if (!_visible)
 		return;
 	int state = !_active ? kDisabled : _pressed ? kPressed : _selected ? kSelected : kNumStates;
 	if (state != kNumStates && _pictures[state])
-		_pictures[state]->_picture->blitTo(target, screenPos() + _offsets[state]);
+		_pictures[state]->_picture->blitTo(target, screenPos(scroll) + _offsets[state]);
 	else if (_picture)
-		_picture->_picture->blitTo(target, screenPos());
+		_picture->_picture->blitTo(target, screenPos(scroll));
 }
 
 static int guiAlign(const Common::String &name, int fallback) {
@@ -329,10 +333,10 @@ void GuiText::setText(const Common::String &id) {
 		_text = id;
 }
 
-void GuiText::render(Graphics::ManagedSurface &target) const {
+void GuiText::render(Graphics::ManagedSurface &target, const Vector2 &scroll) const {
 	if (!_visible || !_font)
 		return;
-	const Common::Point pos = screenPos();
+	const Common::Point pos = screenPos(scroll);
 	if (_separate)
 		_font->print(target, _text, pos.x, pos.y, _width, _height, _align, _verticalAlign);
 	else
@@ -343,7 +347,7 @@ void GuiText::render(Graphics::ManagedSurface &target) const {
 class GuiTextButton : public GuiButton {
 public:
 	GuiTextButton(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids);
-	void render(Graphics::ManagedSurface &target) const override;
+	void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const override;
 
 private:
 	struct Line {
@@ -373,11 +377,11 @@ GuiTextButton::GuiTextButton(Scene &scene, const Common::StringMap &attrs, const
 	guiWarnColor(attrs, _id);
 }
 
-void GuiTextButton::render(Graphics::ManagedSurface &target) const {
-	GuiButton::render(target);
+void GuiTextButton::render(Graphics::ManagedSurface &target, const Vector2 &scroll) const {
+	GuiButton::render(target, scroll);
 	if (!_visible || !_font)
 		return;
-	const Common::Point pos = screenPos();
+	const Common::Point pos = screenPos(scroll);
 	for (uint i = 0; i < _lines.size(); ++i) {
 		const float y = _lines[i].y == -1 ? (float)((i + 1) * _size.y) / (_lines.size() + 1) : _lines[i].y;
 		_font->printAligned(target, _lines[i].text, pos.x + _size.x * 0.5f, pos.y + y, _align, 0);
@@ -451,14 +455,14 @@ uint GuiSlider::unloadTexture() {
 }
 
 // CGuiSlider::Render (101512)
-void GuiSlider::render(Graphics::ManagedSurface &target) const {
+void GuiSlider::render(Graphics::ManagedSurface &target, const Vector2 &scroll) const {
 	if (!_visible || !_picture)
 		return;
 	float x = _x;
 	float y = _y;
 	if (_scrolling) {
-		x -= _scene._x;
-		y -= _scene._y;
+		x -= scroll.x;
+		y -= scroll.y;
 	}
 	_picture->_picture->blitTo(target, Common::Point((int)floorf(x + 0.5f), (int)floorf(y + 0.5f)));
 }
@@ -610,10 +614,10 @@ GuiCheckbox::GuiCheckbox(Scene &scene, const Common::StringMap &attrs, const Obj
 }
 
 // CGuiCheckbox::Render (1016E0): the disabled picture, then the checked or the empty one
-void GuiCheckbox::render(Graphics::ManagedSurface &target) const {
+void GuiCheckbox::render(Graphics::ManagedSurface &target, const Vector2 &scroll) const {
 	if (!_visible)
 		return;
-	const Common::Point pos = screenPos();
+	const Common::Point pos = screenPos(scroll);
 	if (_pictures[kDisabled])
 		_pictures[kDisabled]->_picture->blitTo(target, pos);
 	PictureObject *state = _checked ? _pictures[kPressed] : _picture;
@@ -707,10 +711,11 @@ void GuiManager::sortRenderables() {
 	}
 }
 
-void GuiManager::render(Graphics::ManagedSurface &target) {
+// CGuiManager::Render (1007EE): the scroll of the scene goes to every element
+void GuiManager::render(Graphics::ManagedSurface &target, const Vector2 &scroll) {
 	sortRenderables();
 	for (GuiElement *element : _renderables)
-		element->render(target);
+		element->render(target, scroll);
 }
 
 bool GuiManager::onMouseMove(Common::Point pos) {

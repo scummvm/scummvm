@@ -414,9 +414,9 @@ void TutorialController::onRenderAfterInventory() {
 	if (_cloud)
 		_cloud->render(Common::Point());
 	if (_button)
-		_button->render(g_ngi->_backgroundSurface);
+		_button->render(g_ngi->_backgroundSurface, Vector2{ 0, 0 });
 	if (_buttonNo)
-		_buttonNo->render(g_ngi->_backgroundSurface);
+		_buttonNo->render(g_ngi->_backgroundSurface, Vector2{ 0, 0 });
 	Tutorial *tutorial = g_ngi->_tutorialManager->findActiveTutorial();
 	for (uint i = 0; i < _arrows.size(); i++) {
 		if (tutorial && tutorial->getArrowData(i).shown) {

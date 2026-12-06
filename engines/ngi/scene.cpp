@@ -1676,7 +1676,7 @@ void Scene::renderMiddleLayer() {
 	if (_controller)
 		_controller->onRender(Common::Point(_x, _y));
 	if (_guiManager)
-		_guiManager->render(g_ngi->_backgroundSurface);
+		_guiManager->render(g_ngi->_backgroundSurface, Vector2{ _x, _y });
 	if (_physListener)
 		_physListener->render(); // CPhysListener::Render does nothing, objects draw themselves
 }
