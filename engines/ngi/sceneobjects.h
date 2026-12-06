@@ -123,14 +123,16 @@ class MoveAniObject : public AniObject {
 public:
 	MoveAniObject();
 	MoveAniObject(MoveAniObject *arg2, uint32 arg3);
-	MoveAniObject(Scene *arg2);
+	/** CMoveAniObject::CMoveAniObject (112148) */
+	explicit MoveAniObject(Scene *scene);
 	MoveAniObject(AniObject *arg2, uint32 arg3);
 	~MoveAniObject() override {}
 	MoveAniObject *centr(int arg2); // 1117B0
 	int setXY(int arg2, int arg3, bool arg4); // 111848
 	MoveAniObject *getXY(int arg2); // 111C58
 	int move(uint32 arg2); // 111C80
-	void init(const XmlNode &node) override; // 1123F4
+	/** CMoveAniObject::Init (1123F4): CAniObject::Init */
+	void init(const XmlNode &node) override;
 	int update(); // 112438
 };
 
@@ -138,12 +140,14 @@ public:
 class MoveLineAniObject : public MoveAniObject {
 public:
 	MoveLineAniObject();
-	MoveLineAniObject(Scene *arg2);
+	/** CMoveLineAniObject::CMoveLineAniObject (1121F8) */
+	explicit MoveLineAniObject(Scene *scene);
 	~MoveLineAniObject() override {}
 	void changeTraekt(); // 1115D8
 	int changeLine(int arg2, int arg3, int arg4, int arg5, char arg6); // 111B40
 	int move(uint32 arg2); // 111D28
-	void init(const XmlNode &node) override; // 1123FC
+	/** CMoveLineAniObject::Init (1123FC): CMoveAniObject::Init */
+	void init(const XmlNode &node) override;
 };
 
 /** Android CMoveCircleAniObject */

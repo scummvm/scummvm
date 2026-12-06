@@ -258,7 +258,8 @@ MoveAniObject::MoveAniObject(MoveAniObject *arg2, uint32 arg3) {
 	stub("MoveAniObject::MoveAniObject");
 }
 
-MoveAniObject::MoveAniObject(Scene *arg2) {
+// CMoveAniObject::CMoveAniObject (112148)
+MoveAniObject::MoveAniObject(Scene *scene) : AniObject(scene) {
 	stub("MoveAniObject::MoveAniObject");
 }
 
@@ -286,8 +287,10 @@ int MoveAniObject::move(uint32 arg2) {
 	return 0;
 }
 
+// CMoveAniObject::Init (1123F4)
 void MoveAniObject::init(const XmlNode &node) {
 	stub("MoveAniObject::init");
+	AniObject::init(node);
 }
 
 int MoveAniObject::update() {
@@ -299,7 +302,8 @@ MoveLineAniObject::MoveLineAniObject() {
 	stub("MoveLineAniObject::MoveLineAniObject");
 }
 
-MoveLineAniObject::MoveLineAniObject(Scene *arg2) {
+// CMoveLineAniObject::CMoveLineAniObject (1121F8)
+MoveLineAniObject::MoveLineAniObject(Scene *scene) : MoveAniObject(scene) {
 	stub("MoveLineAniObject::MoveLineAniObject");
 }
 
@@ -317,8 +321,10 @@ int MoveLineAniObject::move(uint32 arg2) {
 	return 0;
 }
 
+// CMoveLineAniObject::Init (1123FC)
 void MoveLineAniObject::init(const XmlNode &node) {
 	stub("MoveLineAniObject::init");
+	MoveAniObject::init(node);
 }
 
 MoveCircleAniObject::MoveCircleAniObject() {
@@ -370,8 +376,10 @@ int MoveCircleAniObject::isStopped() {
 	return 0;
 }
 
+// CMoveCircleAniObject::Init (112404): no builder makes the class
 void MoveCircleAniObject::init(const XmlNode &node) {
 	stub("MoveCircleAniObject::init");
+	MoveAniObject::init(node);
 }
 
 BezierSpline::BezierSpline() {

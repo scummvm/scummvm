@@ -795,8 +795,8 @@ private:
 				XML_PROP(z, false)
 			KEY_END()
 			XML_KEY(SELECTION)
-				XML_PROP(color, false)
 				XML_PROP(serializable, false)
+				XML_PROP(color, false)
 				XML_PROP(copy, false)
 				XML_PROP(filter, false)
 				XML_PROP(fitTo, false)
@@ -816,6 +816,7 @@ private:
 				XML_PROP(z, false)
 			KEY_END()
 			XML_KEY(MOVEANI)
+				XML_PROP(serializable, false)
 				XML_PROP(filter, false)
 				XML_PROP(fitTo, false)
 				XML_PROP(flags, false)
@@ -832,6 +833,7 @@ private:
 				XML_PROP(z, false)
 			KEY_END()
 			XML_KEY(MOVELINEANI)
+				XML_PROP(serializable, false)
 				XML_PROP(filter, false)
 				XML_PROP(fitTo, false)
 				XML_PROP(flags, false)
@@ -1184,23 +1186,19 @@ private:
 		return true;
 	}
 
-	// IObjectBuilder::CreateBaseObjects MOVEANI / MOVELINEANI
+	// IObjectBuilder::CreateBaseObjects MOVEANI / MOVELINEANI, the same way as ANI
 	bool parserCallback_MOVEANI(ParserNode *node) {
-		return addMoveAni(new MoveAniObject(&_scene), node, "MOVEANI");
+		return startMoveAni(new MoveAniObject(&_scene), node);
 	}
 
 	bool parserCallback_MOVELINEANI(ParserNode *node) {
-		return addMoveAni(new MoveLineAniObject(&_scene), node, "MOVELINEANI");
+		return startMoveAni(new MoveLineAniObject(&_scene), node);
 	}
 
-	bool addMoveAni(MoveAniObject *animation, ParserNode *node, const char *name) {
+	bool startMoveAni(MoveAniObject *animation, ParserNode *node) {
+		_captureAni = animation;
 		_scene.addAni(animation, true);
-		if (!parseObject(*animation, *node))
-			return false;
-		animation->_sceneId = _scene._sceneId;
-		warning("STUB: XML <%s>", name);
-		node->ignore = true;
-		return true;
+		return startCapture(node);
 	}
 
 	// CScene::Init PHYSOBJ / PHYSGROUND of the scene itself: made by CScene::CreateObjects, which adds
@@ -1472,7 +1470,7 @@ private:
 			result = createGrid(root);
 		else if (root.name() == "SELECTION")
 			result = createSelection(root);
-		else if (root.name() == "OLDANI" || root.name() == "ANI")
+		else if (root.name() == "OLDANI" || root.name() == "ANI" || root.name() == "MOVEANI" || root.name() == "MOVELINEANI")
 			result = finishAni(root);
 		_capture.clear();
 		return result;
@@ -1597,25 +1595,6 @@ private:
 	bool finishAni(const XmlNode &node) {
 		_captureAni->init(node);
 		_captureAni->_cnum = _objectOrder++;
-		return true;
-	}
-
-	bool parseObject(GameObject &object, ParserNode &node) {
-		if (!readId(node.values["id"], object._id))
-			return parserError("Unknown scene object ID '" + node.values["id"] + "'");
-
-		object._title = node.values.getValOrDefault("title");
-		object._x = strtod(node.values.getValOrDefault("x").c_str(), nullptr);
-		object._y = strtod(node.values.getValOrDefault("y").c_str(), nullptr);
-		object._z = strtod(node.values.getValOrDefault("z").c_str(), nullptr);
-		object._objectFlags = strtoul(node.values.getValOrDefault("flags").c_str(), nullptr, 10);
-		// XML bit 0 and NGI runtime bit 2 both mean visible.
-		object._flags = (object._objectFlags & 1) ? 4 : 0;
-		object._cnum = _objectOrder++;
-		// CVisibleObject::Init: fitTo shifts by the CRender widescreen offsets (0 at the base size)
-		object._rotation = strtof(node.values.getValOrDefault("rot").c_str(), nullptr);
-		object._hitAlpha = atoi(node.values.getValOrDefault("hitAlpha", "128").c_str());
-		object._filter = atoi(node.values.getValOrDefault("filter").c_str());
 		return true;
 	}
 
