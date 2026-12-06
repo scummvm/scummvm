@@ -85,9 +85,13 @@ void MM2Engine::showPlayEntry() {
 	applyResidentTable("initial_state");
 	WRITE_LE_UINT16(&_playResidentState[0x4a14], _residentSeed);
 	WRITE_LE_UINT16(&_playResidentState[0x432], 1);
+	_playSessionActive = true;
 	struct ResidentSeedReturn {
 		MM2Engine &engine;
-		~ResidentSeedReturn() { engine._residentSeed = READ_LE_UINT16(&engine._playResidentState[0x4a14]); }
+		~ResidentSeedReturn() {
+			engine._residentSeed = READ_LE_UINT16(&engine._playResidentState[0x4a14]);
+			engine._playSessionActive = false;
+		}
 	} residentSeedReturn{*this};
 	if (_spellMetadata.size() != 0xc0)
 		error("MM2: Spell metadata was not initialized");

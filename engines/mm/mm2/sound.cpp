@@ -35,21 +35,33 @@ Sound::Sound() {
 }
 
 Sound::~Sound() {
+	if (_musicStream) {
+		g_system->getMixer()->stopHandle(_musicHandle);
+		delete _musicStream;
+	}
 	delete _speaker;
 }
 
 bool Sound::init() {
 	_ready = _speaker->init();
+	if (_ready) {
+		Audio::Mixer *mixer = g_system->getMixer();
+		_musicStream = new Audio::PCSpeakerStream(mixer->getOutputRate());
+		mixer->playStream(Audio::Mixer::kMusicSoundType, &_musicHandle, _musicStream,
+				-1, Audio::Mixer::kMaxChannelVolume, 0, DisposeAfterUse::NO, true);
+	}
 	return _ready;
 }
 
 void Sound::stop() {
 	if (_ready)
 		_speaker->stop();
+	if (_musicStream)
+		_musicStream->stop();
 }
 
 bool Sound::isPlaying() const {
-	return _ready && _speaker->isPlaying();
+	return _ready && (_speaker->isPlaying() || (_musicStream && _musicStream->isPlaying()));
 }
 
 void Sound::playTone(int frequency, int32 lengthMs) {
@@ -92,7 +104,7 @@ bool Sound::playEffectToneAndWait(uint16 frequency, uint16 ticks, byte enabled) 
 }
 
 bool Sound::playTimerDriverMelody(const Common::Path &filename) {
-	if (!_ready)
+	if (!_ready || !_musicStream)
 		return false;
 
 	Common::File file;
@@ -101,9 +113,9 @@ bool Sound::playTimerDriverMelody(const Common::Path &filename) {
 
 	Common::Array<byte> data;
 	data.resize(file.size());
-	file.read(&data[0], data.size());
-
 	if (data.size() <= 0xa0)
+		return false;
+	if (file.read(data.data(), data.size()) != data.size())
 		return false;
 
 	static const uint kDurationTableOffset = 0x20;
@@ -111,7 +123,7 @@ bool Sound::playTimerDriverMelody(const Common::Path &filename) {
 	static const uint kMelodyOffset = 0xa0;
 
 	stop();
-	queueSilence(timerTicksToMicros(1));
+	_musicStream->playQueue(Audio::PCSpeaker::kWaveFormSilence, 0.0f, timerTicksToMicros(1));
 
 	for (uint pos = kMelodyOffset; pos < data.size(); ) {
 		const byte note = data[pos++];
@@ -129,9 +141,10 @@ bool Sound::playTimerDriverMelody(const Common::Path &filename) {
 		const uint16 frequency = READ_LE_UINT16(&data[frequencyOffset]);
 		if (frequency) {
 			const uint16 divisor = uint16(0x1234de / frequency);
-			queueTone(1193182.0f / (divisor ? divisor : 0x10000), durationUs);
+			_musicStream->playQueue(Audio::PCSpeaker::kWaveFormSquare,
+					1193182.0f / (divisor ? divisor : 0x10000), durationUs);
 		} else {
-			queueSilence(durationUs);
+			_musicStream->playQueue(Audio::PCSpeaker::kWaveFormSilence, 0.0f, durationUs);
 		}
 	}
 

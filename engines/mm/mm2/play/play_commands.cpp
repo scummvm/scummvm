@@ -922,7 +922,11 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 			}
 			sound = walk = disposition = delay = false;
 			g_engine->updateScreen();
-			do { if (shouldQuit()) return false; key = byte(pollPlayKeyboard()); }
+			do {
+				if (shouldQuit()) return false;
+				key = byte(pollPlayKeyboard());
+				if (!key) g_engine->sleepMillis(1);
+			}
 			while (key != 0x1b && (key < '1' || key > '4'));
 			if (key == '1') { resident[0x3d0] ^= 1; sound = true; }
 			else if (key == '2') { resident[0x3d1] ^= 1; walk = true; }

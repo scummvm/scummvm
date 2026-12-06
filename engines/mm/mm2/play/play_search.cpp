@@ -89,7 +89,8 @@ bool MM2Engine::processPlaySearch() {
 			scriptServices.setTrainingCursor(9, 23);
 			scriptServices.writeTrainingString(READ_LE_UINT16(&_playResidentState[0x4a2]));
 			g_engine->updateScreen();
-			while (!shouldQuit() && pollPlayKeyboard() != ' ') {}
+			while (!shouldQuit() && pollPlayKeyboard() != ' ')
+				g_engine->sleepMillis(1);
 			if (shouldQuit()) return false;
 			_playResidentState[0x430] = 3;
 			scriptServices.drawPlayStatusSeparator();
@@ -165,22 +166,24 @@ bool MM2Engine::processPlaySearch() {
 			if (!chestText(READ_LE_UINT16(&_playResidentState[0x2a36 + i * 2]), 1, byte(i + 8), 0, false)) return false;
 		playPlaySoundEffect(5); g_engine->updateScreen();
 		if (!Formats::WorldData::loadResidentItemRecords(_playResidentState.data(), _playResidentState.size())) return false;
-		uint16 completion = 0; bool completionKnown = false;
+		uint16 completion = 0;
 		for (;;) {
 			byte key;
-			do { if (shouldQuit()) return false; key = byte(pollPlayKeyboard()); }
+			do {
+				if (shouldQuit()) return false;
+				key = byte(pollPlayKeyboard());
+				if (!key) g_engine->sleepMillis(1);
+			}
 			while (key != 0x1b && (key < '1' || key > '4'));
 			if (key == '1') {
 				if (!Formats::WorldData::openPendingChest(_playResidentState.data(), _playResidentState.size(), trap, completion, scriptServices)) return false;
-				completionKnown = true;
 			} else if (key == '2') {
 				if (!Formats::WorldData::disarmPendingChest(_playResidentState.data(), _playResidentState.size(), trap, completion, scriptServices)) return false;
-				completionKnown = true;
 			} else if (key == '3') {
 				if (!Formats::WorldData::inspectPendingChest(_playResidentState.data(), _playResidentState.size(), trap, completion, scriptServices)) return false;
-				completionKnown = true;
-			} else if (key == '4') { completion = 1; completionKnown = true; }
-			else if (!completionKnown) { services.missing = "uninitialized chest completion"; return false; }
+			} else if (key == '4' || key == 0x1b) {
+				completion = 1;
+			}
 			if (completion) break;
 		}
 		g_engine->getScreen()->copyRectToSurface(savedPixels.data(), 136, 176, 24, 136, 104);

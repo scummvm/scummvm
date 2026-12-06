@@ -91,6 +91,7 @@ private:
 	byte _activeDisplayPage = 0;
 	Common::Array<Common::Event> _playBufferedEvents;
 	bool _peekingInput = false;
+	bool _playSessionActive = false;
 	uint _consumedInputs = 0;
 	bool _seedResyncLoaded = false;
 	Common::Array<uint16> _seedResync;
@@ -206,7 +207,6 @@ private:
 	Common::ScopedPtr<Gfx::DisplayDriver> _displayDriver;
 	Common::ScopedPtr<Gfx::Windows> _windows;
 	uint32 _timerOrigin = 0;
-	uint64 _lastTimerWaitTick = 0;
 	uint16 _mainTextWindow = 0;
 	uint16 _mainGraphicsWindow = 0;
 	uint16 _spellWindow = 0;

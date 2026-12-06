@@ -1919,7 +1919,7 @@ bool ScriptServices::processBrainArena() {
 	}
 	if (!resident[0x395]) {
 		g_engine->updateScreen();
-		while (!engine.shouldQuit() && !engine.pollPlayKeyboard()) {}
+		while (!engine.shouldQuit() && !engine.pollPlayKeyboard()) g_engine->sleepMillis(1);
 		if (engine.shouldQuit()) return false;
 		if (!Formats::WorldData::handleDirtyRegions(resident, engine._playResidentState.size(), *this)) return false;
 	}

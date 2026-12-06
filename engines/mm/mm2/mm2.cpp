@@ -125,11 +125,8 @@ void MM2Engine::waitTimerTicks(uint16 ticks) {
 	if (!ticks)
 		return;
 	const uint64 now = uint64(g_system->getMillis() - _timerOrigin) * 1000;
-	uint64 currentTick = now * 1193182 / (1024 * 1000000ULL);
-	if (_lastTimerWaitTick && currentTick <= _lastTimerWaitTick + MAX<uint64>(ticks, 24))
-		currentTick = _lastTimerWaitTick;
-	_lastTimerWaitTick = currentTick + ticks;
-	const uint64 deadline = (_lastTimerWaitTick * 1024 * 1000000ULL + 1193181) / 1193182;
+	const uint64 currentTick = now * 1193182 / (1024 * 1000000ULL);
+	const uint64 deadline = ((currentTick + ticks) * 1024 * 1000000ULL + 1193181) / 1193182;
 	while (!shouldQuit() && uint64(g_system->getMillis() - _timerOrigin) * 1000 < deadline)
 		g_engine->sleepMillis(1);
 }
@@ -250,7 +247,7 @@ void MM2Engine::noteInputConsumed(const Common::Event &event) {
 		}
 		const uint index = _consumedInputs++;
 		if (index < _seedResync.size()) {
-			const bool play = _playResidentState.size() > 0x4a15 && READ_LE_UINT16(&_playResidentState[0x4a14]);
+			const bool play = _playSessionActive && _playResidentState.size() > 0x4a15;
 			const uint16 current = play ? READ_LE_UINT16(&_playResidentState[0x4a14]) : _residentSeed;
 			const uint16 native = _seedResync[index];
 			if (current != native) {

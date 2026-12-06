@@ -24,9 +24,11 @@
 
 #include "common/path.h"
 #include "common/scummsys.h"
+#include "audio/mixer.h"
 
 namespace Audio {
 class PCSpeaker;
+class PCSpeakerStream;
 }
 
 namespace MM {
@@ -35,6 +37,8 @@ namespace MM2 {
 class Sound {
 private:
 	Audio::PCSpeaker *_speaker = nullptr;
+	Audio::PCSpeakerStream *_musicStream = nullptr;
+	Audio::SoundHandle _musicHandle;
 	bool _ready = false;
 
 public:

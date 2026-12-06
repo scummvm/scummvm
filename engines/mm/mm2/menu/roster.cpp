@@ -138,14 +138,20 @@ void MM2Engine::loadMenu2Roster() {
 		save = g_system->getSavefileManager()->openForLoading("roster.dat");
 
 	if (save) {
-		save->read(_menu2Roster.data(), _menu2Roster.size());
-		save->read(_menu2PersistentState.data(), _menu2PersistentState.size());
+		const uint32 rosterRead = save->read(_menu2Roster.data(), _menu2Roster.size());
+		const uint32 stateRead = save->read(_menu2PersistentState.data(), _menu2PersistentState.size());
+		const bool failed = save->err() || rosterRead != _menu2Roster.size() ||
+				stateRead < _menu2PersistentState.size() - 1;
 		delete save;
+		if (failed)
+			error("MM2: Could not read complete roster save");
 	} else {
 		Common::File file;
 		if (file.open("roster.dat") || file.open("ROSTER.DAT")) {
-			file.read(_menu2Roster.data(), _menu2Roster.size());
-			file.read(_menu2PersistentState.data(), _menu2PersistentState.size());
+			const uint32 rosterRead = file.read(_menu2Roster.data(), _menu2Roster.size());
+			const uint32 stateRead = file.read(_menu2PersistentState.data(), _menu2PersistentState.size());
+			if (file.err() || rosterRead != _menu2Roster.size() || stateRead < _menu2PersistentState.size() - 1)
+				error("MM2: Could not read complete roster data");
 		}
 	}
 
