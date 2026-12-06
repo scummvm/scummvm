@@ -221,9 +221,20 @@ int GameDarkHalf::walkCalcPath(int x, int y, int previousStep, int depth) {
 	return 0;
 }
 
-// guess_walkTo
+// Changes the destination in rooms 23 and 20, depending on the game state
+void GameDarkHalf::walkAdjustDestPerRoom(int &x, int &y) const {
+	if (_roomNumber == 23) {
+		if ((_gameFlags1 & 8) && !(_gameFlags1 & 4) && x > 220 && y < 100)
+			y = 105;
+	} else if (_roomNumber == 20) {
+		if (!(_gameFlags0 & 0x8000) && x < 140)
+			x = 145;
+	}
+}
+
 bool GameDarkHalf::walkTo(int destX, int destY) {
-	// TODO: return false when bit 0x4000 of word_41808 is set
+	if (_gameFlags4 & 0x4000)
+		return false;
 
 	// In the bedroom, coming from the top left part, Thad first goes around the bed
 	if (_roomNumber == 1 && _thadY < 90 && _thadX < 180 && destX > 150)
@@ -231,17 +242,24 @@ bool GameDarkHalf::walkTo(int destX, int destY) {
 
 	memset(_walkVisitedCells, 0, sizeof(_walkVisitedCells));
 
-	// TODO: walkAdjustDestPerRoom changes the destination in rooms 23 and 20, depending on the game state
+	walkAdjustDestPerRoom(destX, destY);
 
 	if (!walkAdjustDestPoint(destX, destY))
 		return false;
 	if (_walkDestX == _thadX && _walkDestY == _thadY)
 		return false;
 
-	// TODO: room 23: bit 0x80 of word_41800 is cleared
+	if (_roomNumber == 23)
+		_gameFlags0 &= ~0x80;
 	_isInventoryOpen = false;
-	// TODO: depending on the game state, sub_19C61, sub_22011 or sub_21C80 are called, and bit 0x100 of word_41802 is cleared
-	// TODO: room 4: when bit 0x80 of word_41804 is set, _walkDestX is limited to 255
+
+	// TODO: when bit 0x20 of _gameFlags6 is set, sub_19C61(0). Otherwise, when bit 0x2000 of _gameFlags0 is set,
+	// sub_22011(0) in room 16 or the bit is cleared elsewhere. Otherwise, when bit 0x1000 of _gameFlags0 is set, sub_21C80(0)
+
+	_gameFlags1 &= ~0x100;
+
+	if (_roomNumber == 4 && (_gameFlags2 & 0x80) && _walkDestX > 255)
+		_walkDestX = 255;
 
 	const int lastPoint = walkCalcPath(_thadX, _thadY, 8, 0);
 	_thadX = _walkPoints[lastPoint].x;
@@ -261,14 +279,18 @@ bool GameDarkHalf::walkTo(int destX, int destY) {
 	}
 
 	_thadDirection = _walkPoints[lastPoint].direction;
-	if (_hotspotTextId == -1) {
-		// TODO: guess_walkEnd, which also handles the exits of the rooms
+	if (_hotspotTextId == -1)
+		walkEnd(_thadDirection);
+	else
 		displayCharacterSpriteAction(_thadDirection, 0);
-	} else {
-		displayCharacterSpriteAction(_thadDirection, 0);
-	}
 
-	// TODO: guess_isWalking = 0, events of room 20 (sub_23959...) and word_45C7E (sub_196F9)
+	// TODO: guess_isWalking = 0
+	// TODO: room 20, when _thadX < 150 and bits 1 of _gameFlags1 and 0x8000 of _gameFlags0 aren't set: sub_23959,
+	// then sub_23D4A in chapter 2 or sub_23EDE otherwise
+	if (guess_copsCatchPending) {
+		// TODO: r0_copsCatchThadSneakingOut
+		guess_copsCatchPending = false;
+	}
 	return true;
 }
 

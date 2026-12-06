@@ -94,6 +94,16 @@ private:
 	int _thadX = 0, _thadY = 0;
 	int _thadDirection = 0;
 	int _verbNumber = -1;
+
+	// Game state flags. Their bits will get names as their meaning is found
+	uint16 _gameFlags0 = 0;
+	uint16 _gameFlags1 = 0x4000;
+	uint16 _gameFlags2 = 0;
+	uint16 _gameFlags3 = 0;
+	uint16 _gameFlags4 = 0;
+	uint16 _gameFlags6 = 0;
+	uint16 _gameFlags7 = 0;
+	bool guess_copsCatchPending = false;
 	int16 _roomObjectRooms[kRoomObjectsCount];		// Writable copy of the room numbers of kRoomObjects
 	bool _isInventoryOpen = false;
 
@@ -145,7 +155,18 @@ private:
 	bool walkStep(int &x, int &y, int step, int pointsCount);
 	void walkSetPoint(int x, int y, int step, int pointIndex);
 	int walkCalcPath(int x, int y, int previousStep, int depth);
+	void walkAdjustDestPerRoom(int &x, int &y) const;
 	bool walkTo(int destX, int destY);
+
+	// Rooms
+	void walkEnd(int direction);
+	void r6_scrollToRoom7();
+	void r7_scrollToRoom6();
+	void r10_r17_scrollToRoom11_18();
+	void r11_r18_scrollToRoom10_17();
+	void r9_travelToTown();
+	void drawCloseup_shedInterior(int arg);
+	void cutscene_meanwhileHomer();
 
 	void displayKeybdn();
 	void animateTextAreaWipe();
