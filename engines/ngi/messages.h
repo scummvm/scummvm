@@ -171,6 +171,10 @@ class Command : public Message {
 	void setf3c(int val);
 };
 
+class XmlNode;
+/** The command of an XML node (CCommand::CCommand 10EDBC), nullptr for one that is dropped */
+Command *createCommandFromXml(const XmlNode &node);
+
 class ExCommand2 : public Command {
  public:
 	PointList _points;
