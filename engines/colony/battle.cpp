@@ -900,12 +900,15 @@ void ColonyEngine::battleDrawTanks() {
 
 void ColonyEngine::battleThink() {
 	if (_projon) {
-		const uint8 pang = objWorldAng(_battleProj.ang);
-		const int fx = battleNormalizeCoord(_battleProj.xloc + (_cost[pang] * 4));
-		const int fy = battleNormalizeCoord(_battleProj.yloc + (_sint[pang] * 4));
-		if (0 == (_pcount--))
-			_projon = false;
-		battleProjCommand(fx, fy);
+ 		const uint8 pang = objWorldAng(_battleProj.ang);
+		const bool expired = (0 == (_pcount--));
+		for (int step = 0; step < 4 && _projon; step++) {
+			const int fx = battleNormalizeCoord(_battleProj.xloc + _cost[pang]);
+			const int fy = battleNormalizeCoord(_battleProj.yloc + _sint[pang]);
+			battleProjCommand(fx, fy);
+		}
+		if (expired)
+ 			_projon = false;
 	}
 
 	const int xcheck = _bfight[_battleRound].xloc;
@@ -1012,6 +1015,7 @@ void ColonyEngine::battleThink() {
 			_battleProj.xloc, _battleProj.yloc);
 		_pcount = 10;
 		_projon = true;
+		battleProjCommand(_battleProj.xloc, _battleProj.yloc);
 	}
 }
 
