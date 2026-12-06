@@ -563,7 +563,7 @@ byte *BoltEngine::memberAddrOffset(BOLTLib *lib, uint32 resIdAndOffset) {
 		return nullptr;
 
 	int16 resId = (int16)(resIdAndOffset >> 16);
-	int16 offset = (int16)(resIdAndOffset & 0xFFFF);
+	uint16 offset = (uint16)(resIdAndOffset & 0xFFFF);
 
 	BOLTGroupEntry *groupEntry = &lib->groups[resId >> 8];
 
