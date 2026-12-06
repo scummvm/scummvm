@@ -697,7 +697,7 @@ bool FPController::canInterruptManQueue() const {
 
 // CFPController::CheckQueues (hero's queue part: +72, +76, +88, +192) and the swipe flag (+212)
 void FPController::checkQueues() {
-	if (hero() && !hero()->getMessageQueue()) {
+	if (!hero()->getMessageQueue()) {
 		_walkQueue = nullptr;
 		_interactionQueue = nullptr;
 		_lastTargetX = 0;
