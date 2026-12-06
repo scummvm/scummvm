@@ -585,6 +585,9 @@ PicAniInfoList GameLoader::savePicAniInfos(Scene *sc, int flag1, int flag2) {
 }
 
 bool GameLoader::updateContent(int counterdiff) {
+	// CGame::UpdateContent (FCB24) starts with CSoundManager::Update
+	if (g_ngi->_gameVersion >= 201509)
+		g_ngi->_soundManager.update();
 	if (g_ngi->_currentScene) {
 		if (g_ngi->_gameVersion >= 201509)
 			_inputController->update(counterdiff);

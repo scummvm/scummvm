@@ -34,6 +34,8 @@ public:
 	void addSound(Sound *sound);
 	void removeSound(Sound *sound);
 
+	/** CSoundManager::Update (124EA2): CSound::Update of every sound */
+	void update();
 	/** CSoundManager::PauseAll */
 	void pauseAll();
 	/** CSoundManager::PauseAllSounds (124F6E): non-music (flag 2), looped only with includeLooped */

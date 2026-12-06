@@ -58,7 +58,10 @@ public:
 	void play(int loop, int creator = 0, float volume = -1, float pan = -1);
 	void unload();
 	int getVolume();
+	/** CSound::Stop (124BEC): stops every source of the sound and forgets the scene (+68) */
 	void stop();
+	/** CSound::Update (124C90): a started sound that is not looped and no longer plays is stopped */
+	void update();
 	void pause(bool paused);
 
 	void setPanAndVolumeByStaticAni();
@@ -80,6 +83,13 @@ private:
 
 	bool _looped = false;
 	int _sceneId = 0;
+	bool _hasSource = false; // CSound +44: a source was started and not stopped since
+	bool _loaded = false; // CSound +76
+
+	// CSound::Load (124B68): an effect is read once, the music streams from its file
+	void loadSample();
+	// CSound::Unload (124B90)
+	void unloadSample();
 };
 
 class SoundList : public CObject {
