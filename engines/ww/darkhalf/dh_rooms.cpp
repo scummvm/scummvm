@@ -64,6 +64,19 @@ void GameDarkHalf::refreshRoomBackgroundProc(GxlArchive *roomGxl, int previousRo
 	case 27:
 		r27_refreshRoomBackground_proc(roomGxl);
 		break;
+	case 2:
+		r2_refreshRoomBackground_proc(roomGxl);
+		// TODO: r2_loadBartenderAnimation (btwipe1.pcx to btwipe3.pcx, used by the room animation)
+		break;
+	case 5:
+		r5_refreshRoomBackground_proc(roomGxl);
+		break;
+	case 13:
+		r13_refreshRoomBackground_proc(roomGxl);
+		break;
+	case 21:
+		r21_refreshRoomBackground_proc(roomGxl);
+		break;
 	case 6:
 	case 11:
 	case 17:
@@ -190,6 +203,38 @@ void GameDarkHalf::r27_refreshRoomBackground_proc(GxlArchive *roomGxl) {
 		drawRoomImage(roomGxl, "docstd.pcx", 162, 64);
 	if (_gameFlags4 & 2)
 		drawRoomImage(roomGxl, "opendraw.pcx", 245, 86);
+}
+
+// Tavern: Henry the bartender, and the beer mug until it's taken
+void GameDarkHalf::r2_refreshRoomBackground_proc(GxlArchive *roomGxl) {
+	drawRoomImage(roomGxl, "btwipe1.pcx", 164, 53);
+	if (!(_gameFlags6 & 2))
+		drawRoomImage(roomGxl, "stein.pcx", 217, 76);
+}
+
+// Reggie's office: Reggie, regcom0.pcx until bit 0x80 of _gameFlags4 is set, regstd.pcx (standing) afterwards
+void GameDarkHalf::r5_refreshRoomBackground_proc(GxlArchive *roomGxl) {
+	drawRoomImageTransparent(roomGxl, (_gameFlags4 & 0x80) ? "regstd.pcx" : "regcom0.pcx", 149, 55);
+	// TODO: the original then resets the 6 words from word_4E6C2 to word_4E6CC (their role isn't known yet)
+}
+
+// Photo store: the two clerks, the film until it's bought, and the photos once developed
+void GameDarkHalf::r13_refreshRoomBackground_proc(GxlArchive *roomGxl) {
+	drawRoomImageTransparent(roomGxl, "man1std.pcx", 158, 45);
+	drawRoomImageTransparent(roomGxl, "man2std.pcx", 17, 46);
+	if ((_gameFlags1 & 0x40) && !(_gameFlags6 & 0x8000))
+		drawRoomImage(roomGxl, "film.pcx", 175, 68);
+	if ((_gameFlags2 & 0x1000) && !(_gameFlags7 & 0x200))
+		drawRoomImage(roomGxl, "photos.pcx", 59, 71);
+}
+
+// Hardware store: the clerk (trying to open the strongbox in the first two chapters), George's note, and the crowbar
+void GameDarkHalf::r21_refreshRoomBackground_proc(GxlArchive *roomGxl) {
+	drawRoomImageTransparent(roomGxl, (_chapter < 3) ? "manopen0.pcx" : "mantalk2.pcx", 47, 40);
+	if (!(_gameFlags7 & 0x80) && (_gameFlags3 & 8))
+		drawRoomImage(roomGxl, "note.pcx", 70, 62);
+	if (_gameFlags7 & 0x100)
+		drawRoomImage(roomGxl, "crowbar.pcx", 119, 56);
 }
 
 // Called at the end of a walk with no object under the mouse: handles the exits of the rooms
