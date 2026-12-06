@@ -30,6 +30,7 @@ namespace NGI {
 
 class BitmapFont;
 class Scene;
+class XmlNode;
 
 /** A movement kept in memory for a scene (PreloadItem: scene, animation, movement) */
 struct PreloadEntry {
@@ -48,6 +49,8 @@ public:
 
 	/** CPreloadManager::AddItem (11AA40): false when the scene has the item already */
 	bool addItem(uint sceneId, uint aniId, uint movementId);
+	/** CPreloadManager::AddItems (11AB0C): the ITEMs of a PRELOAD node of the scene */
+	void addItems(Scene *scene, const XmlNode &node);
 	/** CPreloadManager::PushToPreload (11AC60): the movement is added and loaded now */
 	void pushToPreload(Scene *scene, uint aniId, uint movementId);
 	/** CPreloadManager::IsPreloaded (11A530): a movement with this id is loaded for a scene */

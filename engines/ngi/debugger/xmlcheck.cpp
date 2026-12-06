@@ -27,6 +27,7 @@
 #include "ngi/messages.h"
 #include "ngi/motion.h"
 #include "ngi/objects.h"
+#include "ngi/preloadmanager.h"
 #include "ngi/scene.h"
 #include "ngi/sceneobjects.h"
 #include "ngi/sound.h"
@@ -278,6 +279,12 @@ void checkZController(Scene &scene) {
 	check(sorted[0].startY >= sorted[1].startY && sorted[1].startY >= sorted[2].startY && sorted[2].startY >= sorted[3].startY, "ZCONTROLLER::update sorts the items by the bottom edge, lowest first");
 }
 
+void checkPreload(Scene &scene) {
+	const PreloadManager &preload = *g_ngi->_preloadManager;
+	check(preload.needInScene(idOf("MV_EGBR_SIGH"), scene._sceneId), "PRELOAD: an ITEM adds its movement to the scene");
+	check(preload.needInScene(0, scene._sceneId), "PRELOAD: an unknown movement is the id 0, as CIDList::FindId");
+}
+
 void checkSceneFile(const Common::String &path) {
 	Scene scene;
 	scene._sceneId = idOf("SC_1");
@@ -291,6 +298,7 @@ void checkSceneFile(const Common::String &path) {
 	checkSounds(scene);
 	checkMotion(scene);
 	checkZController(scene);
+	checkPreload(scene);
 }
 
 } // End of anonymous namespace

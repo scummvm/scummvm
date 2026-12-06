@@ -836,10 +836,6 @@ private:
 				XML_PROP(z, false)
 			KEY_END()
 			XML_KEY(PRELOAD)
-				XML_KEY(ITEM)
-					XML_PROP(ani, false)
-					XML_PROP(move, false)
-				KEY_END()
 			KEY_END()
 			XML_KEY(ZCONTROLLER)
 			KEY_END()
@@ -1138,8 +1134,14 @@ private:
 		return true;
 	}
 
-	// CPreloadManager::AddItems: its ITEMs are read in parserCallback_ITEM
 	bool parserCallback_PRELOAD(ParserNode *node) {
+		return startCapture(node);
+	}
+
+	// CScene::Init PRELOAD: CPreloadManager::AddItems (11AB0C)
+	bool createPreload(const XmlNode &node) {
+		if (g_ngi->_preloadManager)
+			g_ngi->_preloadManager->addItems(&_scene, node);
 		return true;
 	}
 
@@ -1157,23 +1159,6 @@ private:
 	bool parserCallback_MOTIONCONTROLLER(ParserNode *node) {
 		_scene._motion8Controller.reset(new Motion8Controller(&_scene, nullptr));
 		warning("STUB: XML <MOTIONCONTROLLER>");
-		node->ignore = true;
-		return true;
-	}
-
-	// ITEM of PRELOAD
-	bool parserCallback_ITEM(ParserNode *node) {
-		if (getParentNode(node)->name == "PRELOAD") {
-			// CPreloadManager::AddItems (11AB0C): the scene, the animation and the movement
-			int16 aniId = 0;
-			int16 movementId = 0;
-			if (!readId(node->values["ani"], aniId) || !readId(node->values["move"], movementId))
-				return parserError("Unknown preloaded movement " + node->values["ani"] + " " + node->values["move"]);
-			if (g_ngi->_preloadManager)
-				g_ngi->_preloadManager->addItem(static_cast<uint16>(_scene._sceneId), static_cast<uint16>(aniId), static_cast<uint16>(movementId));
-			return true;
-		}
-		warning("STUB: XML <ITEM>");
 		node->ignore = true;
 		return true;
 	}
@@ -1259,6 +1244,8 @@ private:
 			result = createMctl(root);
 		else if (root.name() == "ZCONTROLLER")
 			result = createZController(root);
+		else if (root.name() == "PRELOAD")
+			result = createPreload(root);
 		else if (root.name() == "ENTRANCE")
 			result = createEntrance(root);
 		else if (root.name() == "SELECTION")

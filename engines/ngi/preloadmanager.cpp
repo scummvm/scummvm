@@ -23,11 +23,13 @@
 
 #include "ngi/ngi.h"
 #include "ngi/input.h"
+#include "ngi/objects.h"
 #include "ngi/preloadmanager.h"
 #include "ngi/scene.h"
 #include "ngi/scenecontroller.h"
 #include "ngi/font.h"
 #include "ngi/statics.h"
+#include "ngi/xmlnode.h"
 
 namespace NGI {
 
@@ -49,6 +51,19 @@ bool PreloadManager::addItem(uint sceneId, uint aniId, uint movementId) {
 	item.movementId = movementId;
 	_items.push_back(item);
 	return true;
+}
+
+// CPreloadManager::AddItems (11AB0C)
+void PreloadManager::addItems(Scene *scene, const XmlNode &node) {
+	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
+
+	for (uint i = 0; i < node.childCount(); i++) {
+		if (node[i].name() != "ITEM")
+			continue;
+		const uint aniId = ids.find(node[i].attrStr("ani", ""));
+		const uint movementId = ids.find(node[i].attrStr("move", ""));
+		addItem(scene->_sceneId, aniId, movementId);
+	}
 }
 
 // CPreloadManager::PushToPreload (11AC60)
