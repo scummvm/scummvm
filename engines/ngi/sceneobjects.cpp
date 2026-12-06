@@ -420,12 +420,13 @@ void BezierSpline::renderDbg() {
 	stub("BezierSpline::renderDbg");
 }
 
-Motion8Controller::Motion8Controller() {
+// CMotion8Controller::CMotion8Controller (11121C)
+Motion8Controller::Motion8Controller(Scene *scene, const XmlNode &node) : _scene(scene) {
 	stub("Motion8Controller::Motion8Controller");
-}
-
-Motion8Controller::Motion8Controller(Scene *arg2, void *arg3) {
-	stub("Motion8Controller::Motion8Controller");
+	for (uint i = 0; i < node.childCount(); i++) {
+		if (node[i].name() == "GRID")
+			_grid.reset(new Motion8Grid(_scene, node[i]));
+	}
 }
 
 MessageQueue *Motion8Controller::update(uint32 arg2) {

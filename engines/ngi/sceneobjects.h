@@ -212,6 +212,7 @@ struct Move8Item {
 /** Android CMotion8Grid: XML MOTIONCONTROLLER > GRID */
 class Motion8Grid {
 	friend struct LoadDump;
+	friend struct XmlCheck;
 
 public:
 	/** CMotion8Grid::CMotion8Grid(CScene *, CXmlNode &) (110CD8) */
@@ -243,16 +244,21 @@ private:
 /** Android CMotion8Controller: XML MOTIONCONTROLLER: the 8 direction movement on a grid */
 class Motion8Controller {
 	friend struct LoadDump;
+	friend struct XmlCheck;
 
 public:
-	Motion8Controller();
-	Motion8Controller(Scene *arg2, void *arg3);
+	/** CMotion8Controller::CMotion8Controller(CScene *, CXmlNode &) (11121C) */
+	Motion8Controller(Scene *scene, const XmlNode &node);
 	virtual ~Motion8Controller() {}
 	MessageQueue *update(uint32 arg2); // 11047C
 	Motion8Grid *clearQueue(); // 11048A
 	Motion8Grid *getCursorType(float arg2, float arg3); // 110498
 	void renderDbg(uint32 arg2, uint32 arg3); // 1106E4
 	int calcPath(float arg2, float arg3, int arg4, float arg5); // 1115AE
+
+private:
+	Scene *_scene; // +0
+	Common::ScopedPtr<Motion8Grid> _grid; // +4
 };
 
 } // End of namespace NGI

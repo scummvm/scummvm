@@ -840,21 +840,6 @@ private:
 			XML_KEY(ZCONTROLLER)
 			KEY_END()
 			XML_KEY(MOTIONCONTROLLER)
-				XML_KEY(GRID)
-					XML_PROP(dir, false)
-					XML_PROP(hero, false)
-					XML_PROP(heroScene, false)
-					XML_PROP(id, false)
-					XML_PROP(pass, false)
-					XML_PROP(sizeX, false)
-					XML_PROP(sizeY, false)
-					XML_PROP(startX, false)
-					XML_PROP(startY, false)
-					XML_PROP(static, false)
-					XML_PROP(stepX, false)
-					XML_PROP(stepY, false)
-					XML_PROP(width, false)
-				KEY_END()
 			KEY_END()
 			XML_KEY(PHYSICS)
 			KEY_END()
@@ -1155,17 +1140,13 @@ private:
 		return true;
 	}
 
-	// CScene::Init MOTIONCONTROLLER: the 8 direction grid controller (sceneobjects.h, stub)
 	bool parserCallback_MOTIONCONTROLLER(ParserNode *node) {
-		_scene._motion8Controller.reset(new Motion8Controller(&_scene, nullptr));
-		warning("STUB: XML <MOTIONCONTROLLER>");
-		node->ignore = true;
-		return true;
+		return startCapture(node);
 	}
 
-	bool parserCallback_GRID(ParserNode *node) {
-		warning("STUB: XML <GRID>");
-		node->ignore = true;
+	// CScene::Init MOTIONCONTROLLER: CMotion8Controller(scene, node)
+	bool createMotion8Controller(const XmlNode &node) {
+		_scene._motion8Controller.reset(new Motion8Controller(&_scene, node));
 		return true;
 	}
 
@@ -1246,6 +1227,8 @@ private:
 			result = createZController(root);
 		else if (root.name() == "PRELOAD")
 			result = createPreload(root);
+		else if (root.name() == "MOTIONCONTROLLER")
+			result = createMotion8Controller(root);
 		else if (root.name() == "ENTRANCE")
 			result = createEntrance(root);
 		else if (root.name() == "SELECTION")

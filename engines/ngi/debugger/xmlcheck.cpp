@@ -38,6 +38,11 @@
 
 namespace NGI {
 
+/** the friend of the classes whose fields the checks read */
+struct XmlCheck {
+	static void checkMotion8(Scene &scene);
+};
+
 namespace {
 
 uint g_failed = 0;
@@ -299,9 +304,26 @@ void checkSceneFile(const Common::String &path) {
 	checkMotion(scene);
 	checkZController(scene);
 	checkPreload(scene);
+	XmlCheck::checkMotion8(scene);
 }
 
 } // End of anonymous namespace
+
+void XmlCheck::checkMotion8(Scene &scene) {
+	check(scene._motion8Controller && scene._motion8Controller->_scene == &scene && scene._motion8Controller->_grid, "MOTIONCONTROLLER: the controller has the scene and the GRID");
+	if (!scene._motion8Controller || !scene._motion8Controller->_grid)
+		return;
+	const Motion8Grid &grid = *scene._motion8Controller->_grid;
+	check(grid._sizeX == 10.5f && grid._sizeY == 20.0f && grid._startX == 1.5f && grid._startY == 2.0f && grid._width == 40 && grid._hero == "ANI_BOY" && grid._scene == &scene, "GRID: sizeX sizeY startX startY width hero");
+	check(grid._cells.size() == 2 && grid._cells[0]._pass == 1 && grid._cells[1]._pass == 2 && grid._cells[0]._field0 == -1 && !grid._cells[0]._flag, "GRID: a CELL has the pass (default 2)");
+	check(grid._moveItems.size() == 1 && grid._moveItems.contains(3), "GRID: MOVEITEMs by dir, the first of a dir stays, an unknown statics is skipped");
+	if (grid._moveItems.contains(3)) {
+		const Move8Item &item = grid._moveItems[3];
+		check(item._id == "MV_EGBR_SIGH" && item._static == "ST_BOY_STAND" && item._stepX == 12.5f && item._stepY == -4.0f && item._stepXName == "12.5", "MOVEITEM: id, static, stepX and stepY as text and as floats");
+		const Statics *statics = scene.findAniObjectById(idOf("ANI_BOY"), 0)->getStatic(idOf("ST_BOY_STAND"));
+		check(statics && item._halfWidth == statics->getDimensions().x * 0.5f && item._height == statics->getDimensions().y && !statics->isTextureLoaded(), "MOVEITEM: half width and height of the texture of the statics, unloaded again");
+	}
+}
 
 void runXmlCheck(const Common::String &what) {
 	g_failed = 0;
