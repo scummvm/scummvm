@@ -27,6 +27,7 @@
 #include "common/file.h"
 #include "common/macresman.h"
 #include "common/md5.h"
+#include "common/system.h"
 #include "common/tokenizer.h"
 #include "common/translation.h"
 
@@ -123,6 +124,7 @@ IntegrityDialog::IntegrityDialog(Common::String endpoint, Common::String domain)
 
 	_copyEmailButton = new ButtonWidget(this, "GameOptions_IntegrityDialog.CopyButton", _("Launch Email Client"), Common::U32String(), kCopyEmailCmd);
 	_copyEmailButton->setEnabled(false);
+	_copyEmailButton->setVisible(g_system->hasFeature(OSystem::kFeatureOpenUrl));
 
 	if (!g_checksum_state) {
 		g_checksum_state = new ChecksumDialogState();

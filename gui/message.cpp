@@ -57,8 +57,11 @@ void MessageDialog::init(const Common::U32String &message,
 		_buttons.push_back(new ButtonWidget(this, 0, 0, 0, 0, defaultButton, Common::U32String(), kDefaultCmd, Common::ASCII_RETURN));
 	}
 
+	// Don't show the link button if the host OS can't open them
+	const bool hideLinkButton = url && !g_system->hasFeature(OSystem::kFeatureOpenUrl);
+
 	int buttonHotKey = altButtons.size() == 1 ? Common::ASCII_ESCAPE : 0;
-	for (size_t i = 0, total = altButtons.size(); i < total; ++i) {
+	for (size_t i = 0, total = hideLinkButton ? 0 : altButtons.size(); i < total; ++i) {
 		_buttons.push_back(new ButtonWidget(this, 0, 0, 0, 0, altButtons[i], Common::U32String(), kAltCmd + i, buttonHotKey));
 		buttonHotKey = 0;
 	}
