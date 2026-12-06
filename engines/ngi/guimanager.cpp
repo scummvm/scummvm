@@ -753,12 +753,12 @@ bool GuiManager::onMouseRKeyUp(Common::Point pos) {
 	return dispatchMouse(&GuiElement::onMouseRKeyUp, pos);
 }
 
-void GuiManager::onKeyDown(Common::KeyCode key) {
+void GuiManager::onKeyDown(uint32 key) {
 	for (const auto &entry : _elements)
 		entry.second->onKeyDown(key);
 }
 
-void GuiManager::onKeyUp(Common::KeyCode key) {
+void GuiManager::onKeyUp(uint32 key) {
 	for (const auto &entry : _elements)
 		entry.second->onKeyUp(key);
 }

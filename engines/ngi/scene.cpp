@@ -188,8 +188,6 @@ void NGIEngine::renderSceneStack() {
 	}
 }
 
-namespace {
-
 // The AKeyEvent_getKeyCode value of a desktop key (0: a key the game does not use)
 uint32 androidKeyCode(Common::KeyCode key) {
 	if (key >= Common::KEYCODE_a && key <= Common::KEYCODE_z)
@@ -233,8 +231,6 @@ uint32 androidKeyCode(Common::KeyCode key) {
 		return 0;
 	}
 }
-
-} // End of anonymous namespace
 
 // CGame::OnKeyDown (FC9C8): the scene, the inventory if enabled, CDebugger; no movie player here
 void NGIEngine::onKeyDown(uint32 key) {
@@ -291,18 +287,21 @@ bool NGIEngine::handleSceneStackEvent(const Common::Event &event) {
 		handled = true; // the original draws every frame: a still scene (SC_DBGMENU) shows the pointer and its selector
 		break;
 	case Common::EVENT_KEYDOWN:
-	case Common::EVENT_KEYUP:
+	case Common::EVENT_KEYUP: {
 		// CScene::OnKeyDown / OnKeyUp / OnChar: the GUI elements, then the controller
+		const uint32 key = androidKeyCode(event.kbd.keycode);
 		if (scene->_guiManager) {
 			if (event.type == Common::EVENT_KEYUP) {
-				scene->_guiManager->onKeyUp(event.kbd.keycode);
+				if (key)
+					scene->_guiManager->onKeyUp(key);
 			} else {
-				scene->_guiManager->onKeyDown(event.kbd.keycode);
+				if (key)
+					scene->_guiManager->onKeyDown(key);
 				if (event.kbd.ascii)
 					scene->_guiManager->onChar(event.kbd.ascii);
 			}
 		}
-		if (const uint32 key = androidKeyCode(event.kbd.keycode)) {
+		if (key) {
 			if (event.type == Common::EVENT_KEYUP)
 				onKeyUp(key);
 			else
@@ -311,6 +310,7 @@ bool NGIEngine::handleSceneStackEvent(const Common::Event &event) {
 		if (event.type == Common::EVENT_KEYDOWN && event.kbd.ascii > 0 && event.kbd.ascii < 256)
 			onChar(static_cast<char>(event.kbd.ascii));
 		return false;
+	}
 	case Common::EVENT_CUSTOM_ENGINE_ACTION_END:
 		if (event.customType == kActionCloseDialog)
 			onKeyUp(4); // AKEYCODE_BACK

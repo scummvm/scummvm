@@ -64,8 +64,8 @@ public:
 	virtual uint loadTexture() { return 0; }
 	virtual uint unloadTexture() { return 0; }
 	virtual bool update(uint32 elapsed) { return false; }
-	virtual void onKeyDown(Common::KeyCode key) {}
-	virtual void onKeyUp(Common::KeyCode key) {}
+	virtual void onKeyDown(uint32 key) {}
+	virtual void onKeyUp(uint32 key) {}
 	virtual void onChar(uint16 ch) {}
 	virtual bool onMouseRKeyDown(Common::Point pos) { return false; }
 	virtual bool onMouseRKeyUp(Common::Point pos) { return false; }
@@ -256,8 +256,9 @@ public:
 	bool onMouseLKeyUp(Common::Point pos);
 	bool onMouseRKeyDown(Common::Point pos);
 	bool onMouseRKeyUp(Common::Point pos);
-	void onKeyDown(Common::KeyCode key);
-	void onKeyUp(Common::KeyCode key);
+	/** CGuiManager::OnKeyDown and OnKeyUp: the Android key code goes to every element */
+	void onKeyDown(uint32 key);
+	void onKeyUp(uint32 key);
 	void onChar(uint16 ch);
 	bool update(uint32 elapsed);
 	void unload();

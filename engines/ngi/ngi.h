@@ -176,6 +176,9 @@ enum {
 	kWideMargin = 133
 };
 
+/** The AKeyEvent_getKeyCode value of a desktop key (0: unused); GUI and controllers get these */
+uint32 androidKeyCode(Common::KeyCode key);
+
 class NGIEngine : public ::Engine {
 protected:
 

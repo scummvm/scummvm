@@ -422,12 +422,14 @@ bool NGIEngine::handleSceneEvent(const Common::Event &event, GuiManager *manager
 		GuiManager &gui = *manager;
 		switch (event.type) {
 		case Common::EVENT_KEYDOWN:
-			gui.onKeyDown(event.kbd.keycode);
+			if (const uint32 key = androidKeyCode(event.kbd.keycode))
+				gui.onKeyDown(key);
 			if (event.kbd.ascii)
 				gui.onChar(event.kbd.ascii);
 			break;
 		case Common::EVENT_KEYUP:
-			gui.onKeyUp(event.kbd.keycode);
+			if (const uint32 key = androidKeyCode(event.kbd.keycode))
+				gui.onKeyUp(key);
 			break;
 		case Common::EVENT_MOUSEMOVE:
 		case Common::EVENT_LBUTTONDOWN:
