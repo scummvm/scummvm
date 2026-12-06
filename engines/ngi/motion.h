@@ -190,6 +190,8 @@ public:
 
 public:
 	MovGraphNode() : _x(0), _y(0), _z(0), _field_10(0), _flags(0) { _objtype = kObjTypeMovGraphNode; }
+	/** CMovGraphNode::CMovGraphNode(CXmlNode &) (1AFAF4) */
+	explicit MovGraphNode(const XmlNode &node);
 	bool load(MfcArchive &file) override;
 };
 
