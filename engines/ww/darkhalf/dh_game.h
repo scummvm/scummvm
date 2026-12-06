@@ -1,0 +1,146 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#ifndef WW_DARKHALF_DH_GAME_H
+#define WW_DARKHALF_DH_GAME_H
+
+#include "common/keyboard.h"
+#include "common/str.h"
+#include "ww/game.h"
+#include "ww/darkhalf/dh_staticdata.h"
+
+namespace WW {
+
+class GFTFont;
+class GxlArchive;
+class WWSurface;
+
+namespace DarkHalf {
+
+// Event built by pollInput, as in the original
+struct InputEvent {
+	uint16 flags = 0;	// kInputLeftClick, kInputRightClick
+	int x = 0, y = 0;
+	int key = 0;		// ASCII code, or 100 + scan code for the function keys
+};
+
+struct InventoryItem {
+	Common::String name;
+	Common::String iconName;
+	int16 locationId;
+};
+
+class GameDarkHalf : public Game {
+	friend class WW::Game;
+
+protected:
+	GameDarkHalf(WWEngine *vm) : Game(vm) {}
+
+public:
+	~GameDarkHalf() override;
+
+	void run() override;
+
+private:
+	// Resources loaded by initDHEngine
+	GxlArchive *_kua00Gxl = nullptr;
+	GFTFont *_font = nullptr;
+	WWSurface *_backgroundSurface = nullptr;			// Room background (320x132)
+	WWSurface *_workSurface = nullptr;					// Background with the sprites drawn over it (320x132)
+	WWSurface *_verbSprites[kVerbsCount] = {};			// w<verb>.pcx
+	WWSurface *_verbSpritesU[kVerbsCount] = {};			// u<verb>.pcx
+	WWSurface *_standingSprites[6] = {};				// s<direction>thad.pcx
+	WWSurface *_walkingSprites[6][4] = {};				// w<direction>thad<1-4>.pcx
+	InventoryItem _inventoryItems[kInventoryItemsCount];
+
+	// Static room objects. Writable copy of kStaticRoomObjects: the original changes some of them during the game
+	StaticRoomObject _staticRoomObjects[kWalkRoomCount][kStaticRoomObjectsPerRoom];
+	WWSurface *_staticRoomObjectSprites[kStaticRoomObjectsPerRoom] = {};
+	int _staticRoomObjectsCount = 0;
+
+	// Game state
+	int _roomNumber = -1;
+	int _thadX = 0, _thadY = 0;
+	int _thadDirection = 0;
+	int _verbNumber = -1;
+	int16 _roomObjectRooms[kRoomObjectsCount];		// Writable copy of the room numbers of kRoomObjects
+	bool _isInventoryOpen = false;
+
+	// Interface
+	WWSurface *_textAreaSurface = nullptr;			// Copy of the text area of the interface (46,133)-(269,158)
+	int _textLine = 0;								// Line of the text area where the next text goes
+	int _hoverVerb = -1;							// Verb (or button) under the mouse
+	int _previousHoverVerb = -1;
+	int _hoverVerbRowY = 179;						// y of the highlighted verb sprite
+
+	// Hotspot under the mouse
+	int _hotspotTextId = -1;
+	Common::String _hotspotName;
+	int _hotspotDirection = 0;
+	int _hotspotWalkX = 0, _hotspotWalkY = 0;
+	bool _isSecondObjectMode = false;				// "use X with..."
+	int _firstObjectId = -1;
+	int _secondObjectTextX = 0;						// x of the second object in the text area
+
+	void initGame();
+	void cleanupGame();
+	void initMouseCursor();
+	void loadVerbMenuSprites();
+	void initSprites();
+	void initInventoryItems();
+
+	void refreshBackground(int roomNumber, int thadX, int thadY, int thadDirection, bool fade);
+	int loadStaticRoomObjects(GxlArchive *roomGxl);
+	void unloadStaticRoomObjects();
+
+	int getThadScaleFromY(int y) const;
+	bool isStaticObjectGridSet(int x, int y) const;
+	void displayCharacterSpriteAction(int direction, int action);
+
+	void displayKeybdn();
+	void animateTextAreaWipe();
+
+	// Input and interface
+	bool pollInput(InputEvent &event);
+	void handleKey(const Common::KeyState &keyState, InputEvent &event);
+	void updateMouseMove(const InputEvent &event);
+	void handleMouseClick(const InputEvent &event);
+	void findHotspotAtMouse(int x, int y);
+	void displayVerbSprite(int verbNum, int y, bool highlighted);
+	bool selectFirstObject(int verbTextWidth);
+	void displayPreposition(const char *preposition, int verbTextWidth);
+	void handleVerb();
+	void toggleMusic();
+	void toggleSound();
+
+	// Text area
+	void refreshTextArea();
+	void clearTextArea(int x1, int line, int x2);
+	void clearWholeTextArea();
+	void drawTextAreaText(const char *text, int x, int line);
+	void scrollTextArea();
+	void displayText(int textId);
+};
+
+} // End of namespace DarkHalf
+} // End of namespace WW
+
+#endif // WW_DARKHALF_DH_GAME_H
