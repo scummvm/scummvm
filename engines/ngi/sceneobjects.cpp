@@ -40,7 +40,8 @@ Selection::Selection() {
 	stub("Selection::Selection");
 }
 
-Selection::Selection(Scene *arg2) {
+// CSelection::CSelection (124508)
+Selection::Selection(Scene *scene) : GameObject(scene) {
 	stub("Selection::Selection");
 }
 
@@ -97,8 +98,15 @@ void Selection::recreateTexture() {
 	stub("Selection::recreateTexture");
 }
 
+// CSelection::Init (124904)
 void Selection::init(const XmlNode &node) {
 	stub("Selection::init");
+	initVisible(node);
+	_parent = static_cast<int16>(g_ngi->_gameProject->_objectIds.find(node.attrStr("parent", "")));
+	_color = node.attrColor("color", 0.0f, 0.0f, 0.0f, 0.0f);
+	_radius = node.attrInt("radius", 5);
+	_sigma = node.attrFloat("sigma", 50.0f);
+	_intensity = node.attrFloat("intensity", 1.0f);
 }
 
 int Selection::getXmlData(int *arg2, int arg3) {

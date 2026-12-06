@@ -795,6 +795,8 @@ private:
 				XML_PROP(z, false)
 			KEY_END()
 			XML_KEY(SELECTION)
+				XML_PROP(color, false)
+				XML_PROP(serializable, false)
 				XML_PROP(copy, false)
 				XML_PROP(filter, false)
 				XML_PROP(fitTo, false)
@@ -1169,14 +1171,16 @@ private:
 		return true;
 	}
 
-	// CSelection::Init: the object is kept (stub methods, sceneobjects.h), the subtree is skipped
 	bool parserCallback_SELECTION(ParserNode *node) {
+		return startCapture(node);
+	}
+
+	// IObjectBuilder::CreateBaseObjects SELECTION: CSelection(scene), Init, CScene::AddGameObject
+	bool createSelection(const XmlNode &node) {
 		Common::ScopedPtr<Selection> selection(new Selection(&_scene));
-		if (!parseObject(*selection, *node))
-			return false;
+		selection->init(node);
+		selection->_cnum = _objectOrder++;
 		_scene._selections.push_back(selection.release());
-		warning("STUB: XML <SELECTION>");
-		node->ignore = true;
 		return true;
 	}
 
@@ -1466,6 +1470,8 @@ private:
 			result = createPicture(root);
 		else if (root.name() == "GRIDOBJECT")
 			result = createGrid(root);
+		else if (root.name() == "SELECTION")
+			result = createSelection(root);
 		else if (root.name() == "OLDANI" || root.name() == "ANI")
 			result = finishAni(root);
 		_capture.clear();
