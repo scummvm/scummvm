@@ -183,6 +183,10 @@ private:
 	void r3_refreshRoomBackground_proc(GxlArchive *roomGxl);
 	void r20_refreshRoomBackground_proc(GxlArchive *roomGxl);
 	void r28_refreshRoomBackground_proc(GxlArchive *roomGxl, int previousRoomNumber);
+	void r0_refreshRoomBackground_proc(GxlArchive *roomGxl);
+	void r4_refreshRoomBackground_proc(GxlArchive *roomGxl);
+	void r22_refreshRoomBackground_proc(GxlArchive *roomGxl, int previousRoomNumber);
+	void r23_refreshRoomBackground_proc(GxlArchive *roomGxl);
 
 	// Room objects
 	void moveObjectToRoom(int objectId, int roomNum);

@@ -90,6 +90,18 @@ void GameDarkHalf::refreshRoomBackgroundProc(GxlArchive *roomGxl, int previousRo
 	case 28:
 		r28_refreshRoomBackground_proc(roomGxl, previousRoomNumber);
 		break;
+	case 0:
+		r0_refreshRoomBackground_proc(roomGxl);
+		break;
+	case 4:
+		r4_refreshRoomBackground_proc(roomGxl);
+		break;
+	case 22:
+		r22_refreshRoomBackground_proc(roomGxl, previousRoomNumber);
+		break;
+	case 23:
+		r23_refreshRoomBackground_proc(roomGxl);
+		break;
 	case 6:
 	case 11:
 	case 17:
@@ -97,7 +109,7 @@ void GameDarkHalf::refreshRoomBackgroundProc(GxlArchive *roomGxl, int previousRo
 		// No specific drawing
 		break;
 	default:
-		// TODO: the other rooms (previousRoomNumber is used by rooms 22, 25 and 28)
+		// TODO: room 25 (uses previousRoomNumber)
 		break;
 	}
 }
@@ -336,6 +348,125 @@ void GameDarkHalf::r28_refreshRoomBackground_proc(GxlArchive *roomGxl, int previ
 		_vm->drawImageToScreen(roomGxl, Common::String::format("usetaxi%d.pcx", i).c_str(), 92, 86);
 		_vm->waitMillis(200);
 	}
+}
+
+void GameDarkHalf::r0_refreshRoomBackground_proc(GxlArchive *roomGxl) {
+	// The secret passage closes again once one of these events happened
+	if ((_gameFlags0 & 8) || (_gameFlags1 & 0x400) || (_gameFlags3 & 1))
+		_gameFlags0 &= ~2;
+
+	if (_gameFlags0 & 1)
+		drawRoomImage(roomGxl, "cab2.pcx", 12, 32);
+
+	// Object 0 is the bookcase, 18 the hole in the wall, 19 the open bookcase, 20 the study
+	if (_gameFlags0 & 2) {
+		moveObjectToRoom(20, 0);
+		moveObjectToRoom(19, 0);
+		moveObjectToNowhere(0);
+		drawRoomImage(roomGxl, "bcase4.pcx", 184, 32);
+	} else if (_gameFlags4 & 0x400) {
+		moveObjectToRoom(18, 0);
+		moveObjectToNowhere(0);
+	} else {
+		moveObjectToRoom(0, 0);
+		moveObjectToNowhere(20);
+		moveObjectToNowhere(19);
+	}
+
+	if (_gameFlags0 & 0x20)
+		drawRoomImage(roomGxl, "daywin.pcx", 252, 31);
+
+	if (!(_gameFlags6 & 0x80))
+		drawRoomImage(roomGxl, "book.pcx", 138, 71);
+
+	if (_gameFlags3 & 0x1000)
+		drawRoomImage(roomGxl, "branch.pcx", 119, 67);
+
+	if ((_gameFlags4 & 0x40) && !(_gameFlags4 & 0x100))
+		drawRoomImage(roomGxl, "liztied0.pcx", 236, 55);
+
+	if (_gameFlags4 & 0x100)
+		drawRoomImage(roomGxl, "chair.pcx", 236, 63);
+
+	if (_gameFlags4 & 0x400)
+		drawRoomImage(roomGxl, "xploded.pcx", 155, 14);
+
+	if (_gameFlags1 & 0x800)
+		drawRoomImage(roomGxl, "lstand.pcx", 282, 56);
+}
+
+void GameDarkHalf::r4_refreshRoomBackground_proc(GxlArchive *roomGxl) {
+	if (!(_gameFlags2 & 8))
+		drawRoomImageTransparent(roomGxl, "body.pcx", 215, 108);
+
+	if (!(_gameFlags7 & 4))
+		drawRoomImageTransparent(roomGxl, "poker.pcx", 32, 118);
+
+	if (!(_gameFlags7 & 8))
+		drawRoomImageTransparent(roomGxl, "tissue.pcx", 174, 102);
+
+	if (_gameFlags2 & 0x80)
+		drawRoomImageTransparent(roomGxl, "grgstd0.pcx", 274, 55);
+
+	if ((_gameFlags2 & 0x20) && !(_gameFlags7 & 0x10))
+		drawRoomImage(roomGxl, "whistle.pcx", 25, 92);
+}
+
+void GameDarkHalf::r22_refreshRoomBackground_proc(GxlArchive *roomGxl, int previousRoomNumber) {
+	if (previousRoomNumber != 22) {
+		_vm->paletteFadeOut(0, 256, 8);
+		_vm->_screen->clear(0);
+	}
+
+	if (!(_gameFlags6 & 0x1000)) {
+		drawRoomImageTransparent(roomGxl, "teargas.pcx", 47, 107);
+		// The original also draws it on the screen, which is useless as the whole background is displayed just after
+		// (when the flag is set) or by refreshBackground
+		if (_gameFlags1 & 2)
+			_vm->drawImageToScreen(roomGxl, "teargas.pcx", 47, 107, true);
+	}
+
+	// Object 200 is the door, 202 the sealed door
+	if (_gameFlags3 & 0x10) {
+		drawRoomImage(roomGxl, (_gameFlags3 & 0x20) ? "sdoor2.pcx" : "sdoor1.pcx", 58, 56);
+		moveObjectToNowhere(202);
+		moveObjectToRoom(200, 22);
+	} else if (_gameFlags1 & 0x20) {
+		drawRoomImage(roomGxl, "sdoor0.pcx", 58, 56);
+		moveObjectToNowhere(200);
+		moveObjectToRoom(202, 22);
+	}
+
+	if (_gameFlags1 & 2) {
+		_vm->_screen->drawSurface(_backgroundSurface, 0, 0);
+		displayKeybdn();
+		_vm->paletteFadeIn(0, 256, 8);
+		for (int i = 0; i < 10; ++i) {
+			_vm->drawImageToScreen(roomGxl, Common::String::format("stair%d.pcx", i).c_str(), 219, 57);
+			_vm->waitMillis(100);
+		}
+	}
+}
+
+void GameDarkHalf::r23_refreshRoomBackground_proc(GxlArchive *roomGxl) {
+	// Object 204 is the body
+	if (_chapter == 2)
+		drawRoomImageTransparent(roomGxl, "body.pcx", 0, 81);
+	else
+		moveObjectToNowhere(204);
+
+	// Item 30 is the pillow
+	if (_inventoryItems[30].locationId == 23)
+		drawRoomImageTransparent(roomGxl, "pillow.pcx", 33, 116);
+
+	if (_gameFlags1 & 8) {
+		drawRoomImageTransparent(roomGxl, "opendoor.pcx", 236, 43);
+		if (!(_gameFlags1 & 4))
+			drawRoomImageTransparent(roomGxl, "dog0.pcx", 228, 72);
+	}
+
+	if ((_gameFlags1 & 4) && _chapter < 3)
+		drawRoomImageTransparent(roomGxl, "dogout.pcx", 216, 88);
 }
 
 // Called at the end of a walk with no object under the mouse: handles the exits of the rooms
