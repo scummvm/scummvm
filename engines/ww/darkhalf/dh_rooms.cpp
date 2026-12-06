@@ -102,14 +102,14 @@ void GameDarkHalf::refreshRoomBackgroundProc(GxlArchive *roomGxl, int previousRo
 	case 23:
 		r23_refreshRoomBackground_proc(roomGxl);
 		break;
+	case 25:
+		r25_refreshRoomBackground_proc(roomGxl, previousRoomNumber);
+		break;
 	case 6:
 	case 11:
 	case 17:
 	case 24:
 		// No specific drawing
-		break;
-	default:
-		// TODO: room 25 (uses previousRoomNumber)
 		break;
 	}
 }
@@ -240,7 +240,7 @@ void GameDarkHalf::r2_refreshRoomBackground_proc(GxlArchive *roomGxl) {
 // Reggie's office: Reggie, regcom0.pcx until bit 0x80 of _gameFlags4 is set, regstd.pcx (standing) afterwards
 void GameDarkHalf::r5_refreshRoomBackground_proc(GxlArchive *roomGxl) {
 	drawRoomImageTransparent(roomGxl, (_gameFlags4 & 0x80) ? "regstd.pcx" : "regcom0.pcx", 149, 55);
-	// TODO: the original then resets the 6 words from word_4E6C2 to word_4E6CC (their role isn't known yet)
+	guess_resetTownMapLocations();
 }
 
 // Photo store: the two clerks, the film until it's bought, and the photos once developed
@@ -467,6 +467,49 @@ void GameDarkHalf::r23_refreshRoomBackground_proc(GxlArchive *roomGxl) {
 
 	if ((_gameFlags1 & 4) && _chapter < 3)
 		drawRoomImageTransparent(roomGxl, "dogout.pcx", 216, 88);
+}
+
+void GameDarkHalf::r25_refreshRoomBackground_proc(GxlArchive *roomGxl, int previousRoomNumber) {
+	guess_resetTownMapLocations();
+
+	if (previousRoomNumber != 25) {
+		_vm->paletteFadeOut(0, 256, 8);
+		_vm->_screen->clear(0);
+	}
+
+	// Object 220 is the door, 223 the sealed door
+	if (_gameFlags3 & 0x80) {
+		drawRoomImage(roomGxl, "sdoor1.pcx", 39, 55);
+		moveObjectToNowhere(223);
+		moveObjectToRoom(220, 25);
+	} else if (_gameFlags3 & 0x40) {
+		drawRoomImage(roomGxl, "sdoor0.pcx", 39, 55);
+		moveObjectToNowhere(220);
+		moveObjectToRoom(223, 25);
+	}
+
+	if (!(_gameFlags7 & 0x40))
+		drawRoomImageTransparent(roomGxl, "paper.pcx", 36, 91);
+
+	// Thad arrives by the elevator
+	if (_gameFlags2 & 4) {
+		_vm->_screen->drawSurface(_backgroundSurface, 0, 0);
+		displayKeybdn();
+		_vm->paletteFadeIn(0, 256, 4);
+		for (int i = 0; i < 6; ++i) {
+			_vm->drawImageToScreen(roomGxl, Common::String::format("openel%d.pcx", i).c_str(), 207, 32);
+			_vm->waitMillis(150);
+		}
+		for (int i = 0; i < 11; ++i) {
+			_vm->drawImageToScreen(roomGxl, Common::String::format("exitel%d.pcx", i).c_str(), 207, 32);
+			_vm->waitMillis(150);
+		}
+	}
+}
+
+void GameDarkHalf::guess_resetTownMapLocations() {
+	for (int i = 0; i < 6; ++i)
+		guess_townMapLocations[i] = 0;
 }
 
 // Called at the end of a walk with no object under the mouse: handles the exits of the rooms
