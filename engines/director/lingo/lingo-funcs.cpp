@@ -206,8 +206,9 @@ void Lingo::func_play(Datum &frame, Datum &movie) {
 	}
 	ref.frameI = _vm->getCurrentMovie()->getScore()->getCurrentFrameNum();
 
-	// if we are issuing play command from script channel script. then play done should return to next frame
-	if (_state->currentChannelId == 0)
+	// If play is issued from the script channel (not a primary event or menu
+	// handler), play done should return to the next frame.
+	if (_state->currentChannelId == 0 && _state->currentScriptType != kEventScript)
 		ref.frameI++;
 
 	stage->_movieStack.push_back(ref);
