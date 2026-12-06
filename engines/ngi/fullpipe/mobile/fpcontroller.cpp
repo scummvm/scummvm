@@ -263,6 +263,11 @@ float FPController::marginX() const {
 	return _scene->_dims.x > g_ngi->gameWidth() ? static_cast<float>(g_ngi->_wideOfs) : 0.0f;
 }
 
+// CRender +28: this engine has no bars above and below the picture (D15)
+float FPController::marginY() const {
+	return 0.0f;
+}
+
 bool FPController::isScrollXScene() const {
 	return _scene->_dims.x > g_ngi->gameWidth();
 }
@@ -418,23 +423,26 @@ bool FPController::updateCmdScroll(const Command *cmd) {
 	return false;
 }
 
-// CFPController::LimitScroll
+// CFPController::LimitScroll (149D6C): the right and bottom limits are unsigned, as in the original
 void FPController::limitScroll() {
-	const float margin = marginX();
-	if (_scene->_x < margin) {
-		_scene->_x = margin;
+	const float marginLeft = marginX();
+	const float marginTop = marginY();
+	if (_scene->_x < marginLeft) {
+		_scene->_x = marginLeft;
 		_targetX = 0;
 	}
-	if (_scene->_y < 0) {
-		_scene->_y = 0;
+	if (_scene->_y < marginTop) {
+		_scene->_y = marginTop;
 		_targetY = 0;
 	}
-	if (_scene->_x > _scene->_dims.x - g_ngi->gameWidth() - margin) {
-		_scene->_x = _scene->_dims.x - g_ngi->gameWidth() - margin;
+	const float maxX = static_cast<float>(static_cast<uint>(_scene->_dims.x - g_ngi->gameWidth())) - marginLeft;
+	if (_scene->_x > maxX) {
+		_scene->_x = maxX;
 		_targetX = 0;
 	}
-	if (_scene->_y > _scene->_dims.y - g_ngi->_backgroundSurface.h) {
-		_scene->_y = _scene->_dims.y - g_ngi->_backgroundSurface.h;
+	const float maxY = static_cast<float>(static_cast<uint>(_scene->_dims.y - g_ngi->_backgroundSurface.h)) - marginTop;
+	if (_scene->_y > maxY) {
+		_scene->_y = maxY;
 		_targetY = 0;
 	}
 }

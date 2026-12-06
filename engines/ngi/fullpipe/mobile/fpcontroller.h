@@ -160,6 +160,7 @@ protected:
 	float cursorX() const;
 	float cursorY() const;
 	float marginX() const;
+	float marginY() const;
 
 	float _heroCenterX = 0; // +28
 	float _heroCenterY = 0; // +32
