@@ -402,25 +402,22 @@ void MapWindowController::onShow() {
 	PictureObject *current = getCurrentScene();
 	if (current) {
 		// the scroll puts the picture of the scene below into the middle of the screen
-		const Common::Point position = current->getPosition();
-		const Common::Point size = current->getSize();
-		const float scrollX = (position.x + size.x * 0.5f) - (float)(g_ngi->gameWidth() >> 1);
-		const float scrollY = (position.y + size.y * 0.5f) - (float)(g_ngi->_backgroundSurface.h >> 1);
+		const float positionX = current->_x;
+		const float positionY = current->_y;
+		const Vector2 size = current->getSizeF();
+		const float scrollX = (positionX + size.x * 0.5f) - (float)(g_ngi->gameWidth() >> 1);
+		const float scrollY = (positionY + size.y * 0.5f) - (float)(g_ngi->_backgroundSurface.h >> 1);
 		setScroll(scrollX, scrollY);
 
-		// PIC_MAP_I02 and PIC_MAP_I01 (1 pixel higher) mark the scene below
+		// PIC_MAP_I02 and PIC_MAP_I01 (1 pixel higher) mark the scene below, SetPos keeps their z
 		_marker = _scene->findPictureObjectById(PIC_MAP_I02, 0);
-		const float markerX = (position.x + size.x * 0.5f) - _marker->getSize().x * 0.5f;
-		const float markerY = ((position.y + size.y) - _marker->getSize().y * 0.5f) - 24.0f;
-		_marker->setPosition(Common::Point(markerX, markerY));
-		_marker->_z = -1001;
+		Vector2 markerSize = _marker->getSizeF();
+		_marker->setPositionF((positionX + size.x * 0.5f) - markerSize.x * 0.5f, ((positionY + size.y) - markerSize.y * 0.5f) - 24.0f);
 		_marker->_flags |= 4;
 
 		_marker = _scene->findPictureObjectById(PIC_MAP_I01, 0);
-		const float secondX = (position.x + size.x * 0.5f) - _marker->getSize().x * 0.5f;
-		const float secondY = (((position.y + size.y) - _marker->getSize().y * 0.5f) - 24.0f) - 1.0f;
-		_marker->setPosition(Common::Point(secondX, secondY));
-		_marker->_z = -1001;
+		markerSize = _marker->getSizeF();
+		_marker->setPositionF((positionX + size.x * 0.5f) - markerSize.x * 0.5f, (((positionY + size.y) - markerSize.y * 0.5f) - 24.0f) - 1.0f);
 		_marker->_flags |= 4;
 	}
 	_hitObject = nullptr;
@@ -482,47 +479,43 @@ void MapWindowController::onUpdate(uint32 elapsed) {
 // CMapWindow::OnRender (156490): 5 pixel frame around the picture under the finger, the stop sign
 void MapWindowController::onRender(Common::Point scroll) {
 	if (_hitObject && getSceneId(_hitObject->_id) != 0) {
-		const Common::Point position = _hitObject->getPosition();
-		const float left = position.x;
-		const float top = position.y;
-		const float right = (left + _hitObject->getSize().x) - 5.0f;
-		const float bottom = (top + _hitObject->getSize().y) - 5.0f;
+		const float left = _hitObject->_x;
+		const float top = _hitObject->_y;
+		const float right = (left + _hitObject->getSizeF().x) - 5.0f;
+		const float bottom = (top + _hitObject->getSizeF().y) - 5.0f;
 
+		// SetPos (11F648) with z -1001 keeps the z of the selection
 		// the top
-		_selection->setPosition(Common::Point(left, top));
-		_selection->_z = -1001;
-		_selection->_scaleX = (right - left) / _selection->getSize().x;
-		_selection->_scaleY = 5.0f / _selection->getSize().y;
+		_selection->setPositionF(left, top);
+		_selection->_scaleX = (right - left) / _selection->getSizeF().x;
+		_selection->_scaleY = 5.0f / _selection->getSizeF().y;
 		_selection->render(scroll);
 		_selection->_scaleX = 1.0f;
 		_selection->_scaleY = 1.0f;
 
 		// the right side
-		_selection->setPosition(Common::Point(right, top));
-		_selection->_z = -1001;
-		const float rightScaleX = 5.0f / _selection->getSize().x;
-		const float height = _hitObject->getSize().y;
-		_selection->_scaleY = height / _selection->getSize().y;
+		_selection->setPositionF(right, top);
+		const float rightScaleX = 5.0f / _selection->getSizeF().x;
+		const float height = _hitObject->getSizeF().y;
+		_selection->_scaleY = height / _selection->getSizeF().y;
 		_selection->_scaleX = rightScaleX;
 		_selection->render(scroll);
 		_selection->_scaleX = 1.0f;
 		_selection->_scaleY = 1.0f;
 
 		// the bottom
-		_selection->setPosition(Common::Point(left, bottom));
-		_selection->_z = -1001;
-		_selection->_scaleX = (right - left) / _selection->getSize().x;
-		_selection->_scaleY = 5.0f / _selection->getSize().y;
+		_selection->setPositionF(left, bottom);
+		_selection->_scaleX = (right - left) / _selection->getSizeF().x;
+		_selection->_scaleY = 5.0f / _selection->getSizeF().y;
 		_selection->render(scroll);
 		_selection->_scaleX = 1.0f;
 		_selection->_scaleY = 1.0f;
 
 		// the left side
-		_selection->setPosition(Common::Point(left, top));
-		_selection->_z = -1001;
-		const float leftScaleX = 5.0f / _selection->getSize().x;
-		const float leftHeight = _hitObject->getSize().y;
-		_selection->_scaleY = leftHeight / _selection->getSize().y;
+		_selection->setPositionF(left, top);
+		const float leftScaleX = 5.0f / _selection->getSizeF().x;
+		const float leftHeight = _hitObject->getSizeF().y;
+		_selection->_scaleY = leftHeight / _selection->getSizeF().y;
 		_selection->_scaleX = leftScaleX;
 		_selection->render(scroll);
 		_selection->_scaleX = 1.0f;
