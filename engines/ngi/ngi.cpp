@@ -633,6 +633,7 @@ Common::Error NGIEngine::run() {
 	while (!shouldQuit()) {
 		frameTimesBegin();
 		const uint32 passStart = _system->getMillis();
+		debugC(1, kDebugClock, "CLOCK t %u", passStart);
 #ifdef USE_IMGUI
 		// For performance reasons, disable the renderer callback if the ImGui debug flag isn't set
 		if (debugChannelSet(-1, kDebugImGui) != drawImGui) {

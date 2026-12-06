@@ -547,6 +547,7 @@ void TutorialController::loadLayout() {
 	_state = 2;
 	// the scripted playthroughs (scripts/ngi_play_actions.sh, `waittut`) tap a second after this line
 	debugC(1, kDebugEvents, "TUTORIAL ready: %s", tutorial->_id.c_str());
+	debugC(1, kDebugInfo, "INFO t %u TUTORIAL ready %s", g_system->getMillis(), tutorial->_id.c_str());
 }
 
 // CTutorialController::AddContinueBtnIfNeed (1A34C0): MAKE_TASK_BOOT shows its arrow after 5 s;
