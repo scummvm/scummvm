@@ -125,8 +125,10 @@ void CursorController::initPointers() {
 		}
 		if (!pointer.picture)
 			warning("CCursor::Init: the picture %s of the pointer %d was not found", spec.picture.c_str(), spec.type);
-		if (!spec.move.empty())
+		if (!spec.move.empty()) {
 			warning("STUB/untested: CCursor::Init starts the movement %s of the pointer", spec.move.c_str());
+			pointer.frame = 0;
+		}
 		_pointers.push_back(pointer);
 	}
 }
@@ -172,9 +174,31 @@ void CursorController::calcCursorType() {
 		_objectVisible = _objectVisible && g_ngi->_inventory->Scene::isCursorObjectRender(_hotSceneX, _hotSceneY);
 }
 
+// CCursor::Update (F54B8)
+bool CursorController::Pointer::update(uint32 elapsed) {
+	if (frame < 0)
+		return false;
+	if (!picture || picture->_objtype != kObjTypeStaticANIObject) {
+		warning("STUB/untested: CCursor::Update of a pointer that is not an animation");
+		return false;
+	}
+	AniObject *ani = static_cast<AniObject *>(picture);
+	ani->update(elapsed);
+	const int curFrame = ani->getCurFrame();
+	if (curFrame == frame)
+		return false;
+	frame = curFrame;
+	return true;
+}
+
+// CCursorController::Update (F5C6C)
 void CursorController::update(uint32 elapsed) {
 	repopulateHitObjects(nullptr);
 	calcCursorType();
+	for (Pointer &pointer : _pointers) {
+		if (pointer.type == _cursorType)
+			pointer.update(elapsed);
+	}
 }
 
 void CursorController::render(int x, int y) {
@@ -467,6 +491,21 @@ void CursorController::recalcCursorPos() {
 	}
 }
 
+// CCursorController::RecalcPos (F563E)
+void CursorController::recalcPos(int x, int y, float &gameX, float &gameY) const {
+	float px = x;
+	float py = y;
+	if (_object) {
+		const Vector2 hot = hotSpotF(_object, _objectOffsetX, _objectOffsetY);
+		px += hot.x;
+		py += hot.y;
+		px = px > 0.0f ? floorf(px) : 0.0f;
+		py = py > 0.0f ? floorf(py) : 0.0f;
+	}
+	gameX = px * _scaleX + _offsetX;
+	gameY = py * _scaleY + _offsetY;
+}
+
 // CCursorController::SetCursorPos (F5CA4)
 void CursorController::setCursorPos(float x, float y) {
 	_screenX = x;
@@ -491,21 +530,6 @@ void CursorController::setCursorPos(float x, float y) {
 	// PP_SetCursorPos(...) moves the pointer of the system: not ported
 	repopulateHitObjects(nullptr);
 }
-// CCursorController::RecalcPos (F563E)
-void CursorController::recalcPos(int x, int y, float &gameX, float &gameY) const {
-	float px = x;
-	float py = y;
-	if (_object) {
-		const Vector2 hot = hotSpotF(_object, _objectOffsetX, _objectOffsetY);
-		px += hot.x;
-		py += hot.y;
-		px = px > 0.0f ? floorf(px) : 0.0f;
-		py = py > 0.0f ? floorf(py) : 0.0f;
-	}
-	gameX = px * _scaleX + _offsetX;
-	gameY = py * _scaleY + _offsetY;
-}
-
 
 // CCursorController::SetObject (F57F4)
 void CursorController::setObject(GameObject *object, float offsetX, float offsetY) {

@@ -83,6 +83,9 @@ public:
 		GameObject *picture = nullptr;
 		float offsetX = 0;
 		float offsetY = 0;
+		int frame = -1; // CCursor +16: the frame of the movement, -1 without one
+		/** CCursor::Update (F54B8): true when the frame of the moving picture changed */
+		bool update(uint32 elapsed);
 	};
 	Common::Array<Pointer> _pointers;
 	int _cursorType = 0; // +80
@@ -117,11 +120,11 @@ public:
 	void onMouseMove(float x, float y);
 	/** CCursorController::RecalcCursorPos (F5718) */
 	void recalcCursorPos();
+	/** CCursorController::RecalcPos (F563E): the point of CGame::OnMouse* */
+	void recalcPos(int x, int y, float &gameX, float &gameY) const;
 	/** CCursorController::SetCursorPos (F5CA4): the OS pointer is not moved */
 	void setCursorPos(float x, float y);
 	void addCursorPos(float x, float y) { setCursorPos(_screenX + x, _screenY + y); }
-	/** CCursorController::RecalcPos (F563E): the point of CGame::OnMouse* */
-	void recalcPos(int x, int y, float &gameX, float &gameY) const;
 	/** CCursorController::SetObject (F57F4) */
 	void setObject(GameObject *object, float offsetX, float offsetY);
 	GameObject *getObject() const { return _object; }
