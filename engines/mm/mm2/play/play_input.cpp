@@ -150,7 +150,7 @@ uint16 MM2Engine::waitPlayKeyboard(uint16 count) {
 	uint16 remaining = count * 2;
 	do {
 		const uint16 key = pollPlayKeyboard();
-		if (key || shouldQuit())
+		if (key || shouldQuit() || !_pendingSaveState.empty())
 			return key;
 		waitTimerTicks(5);
 	} while (remaining-- != 0);

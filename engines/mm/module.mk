@@ -327,6 +327,7 @@ MODULE_OBJS += \
 	mm2/play/play_search.o \
 	mm2/play/play_session.o \
 	mm2/play/script_services.o \
+	mm2/savegame.o \
 	mm2/screen.o \
 	mm2/sound.o \
 	mm2/views/views.o

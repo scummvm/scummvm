@@ -72,6 +72,8 @@ bool ScreenView::tick() {
 	_running = true;
 	runScreen();
 	_running = false;
+	if (g_engine->startPendingMenuLoad())
+		replaceView("Play");
 	return true;
 }
 

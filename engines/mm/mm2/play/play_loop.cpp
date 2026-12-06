@@ -300,12 +300,21 @@ bool MM2Engine::processPlayLoopAction(Formats::PlayLoopAction action, uint16 arg
 		g_engine->updateScreen();
 		return true;
 	case Formats::kLoopPollIndoor:
-		return scriptServices.animateInput(result);
-	case Formats::kLoopPollOutdoor:
-		result = pollPlayKeyboard();
-		if (!result)
-			g_engine->sleepMillis(1);
-		return !shouldQuit();
+	case Formats::kLoopPollOutdoor: {
+		_playSavePoint = true;
+		handleAutoSave();
+		bool ok;
+		if (action == Formats::kLoopPollIndoor) {
+			ok = scriptServices.animateInput(result);
+		} else {
+			result = pollPlayKeyboard();
+			if (!result)
+				g_engine->sleepMillis(1);
+			ok = !shouldQuit();
+		}
+		_playSavePoint = false;
+		return ok && _pendingSaveState.empty();
+	}
 	case Formats::kLoopProcessTileEvent: {
 		const byte *events;
 		uint size;

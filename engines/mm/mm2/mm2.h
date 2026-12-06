@@ -92,6 +92,12 @@ private:
 	Common::Array<Common::Event> _playBufferedEvents;
 	bool _peekingInput = false;
 	bool _playSessionActive = false;
+	bool _playSavePoint = false;
+	bool _menuLoadInterrupt = false;
+	Common::Array<byte> _pendingSaveState;
+	Common::Array<byte> _pendingSavePages;
+	byte _pendingSaveRenderMode = 0;
+	byte _pendingSaveFrame = 1;
 	uint _consumedInputs = 0;
 	bool _seedResyncLoaded = false;
 	Common::Array<uint16> _seedResync;
@@ -247,6 +253,7 @@ private:
 	bool processPlayLoopAction(Formats::PlayLoopAction action, uint16 argument, uint16 &result);
 	bool processPlayCommand(Formats::PlayCommandAction action, uint16 argument);
 	bool resumeControlDeath();
+	bool restorePendingSave();
 
 protected:
 	Common::Error run() override;
@@ -256,10 +263,16 @@ public:
 
 	MM2Engine(OSystem *syst, const MightAndMagicGameDescription *gameDesc);
 	~MM2Engine() override;
+	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override;
+	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override;
+	Common::Error loadGameState(int slot) override;
+	Common::Error saveGameStream(Common::WriteStream *stream, bool isAutosave = false) override;
+	Common::Error loadGameStream(Common::SeekableReadStream *stream) override;
 
 	bool shouldQuit() const override {
-		return Engine::shouldQuit();
+		return Engine::shouldQuit() || _menuLoadInterrupt;
 	}
+	bool startPendingMenuLoad();
 
 	void queueEngineEvent(const Common::Event &event) {
 		_engineEvents.push(event);

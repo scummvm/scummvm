@@ -1403,39 +1403,41 @@ bool WorldData::transitionPlayMap(byte mapId, byte x, byte y, byte *resident, ui
 }
 
 bool WorldData::processPlayLoopIteration(byte *resident, uint residentSize, PlayLoopServices &loop,
-		PlayEncounterServices &encounters, PlayCommandServices &commands) {
+		PlayEncounterServices &encounters, PlayCommandServices &commands, bool resumeAtInput) {
 	if (!resident || residentSize < 0x10000)
 		return false;
 	uint16 result = 0;
 	#define LOOP_ACTION(action, argument) do { if (!loop.performPlayLoopAction(action, argument, result)) return false; } while (0)
 	bool active;
-	if (!hasActivePartyMember(resident, residentSize, active))
-		return false;
-	if (!active)
-		LOOP_ACTION(kLoopResumeAfterDeath, 0);
-	if (resident[0x39b] && !resident[0x430]) {
-		LOOP_ACTION(kLoopDrawView, 0);
-		LOOP_ACTION(kLoopCopyView, 0);
-		if (resident[0x3ce] == 1) {
-			LOOP_ACTION(kLoopDrawAutomap, 0);
-			LOOP_ACTION(kLoopCopyAutomap, 0);
+	if (!resumeAtInput) {
+		if (!hasActivePartyMember(resident, residentSize, active))
+			return false;
+		if (!active)
+			LOOP_ACTION(kLoopResumeAfterDeath, 0);
+		if (resident[0x39b] && !resident[0x430]) {
+			LOOP_ACTION(kLoopDrawView, 0);
+			LOOP_ACTION(kLoopCopyView, 0);
+			if (resident[0x3ce] == 1) {
+				LOOP_ACTION(kLoopDrawAutomap, 0);
+				LOOP_ACTION(kLoopCopyAutomap, 0);
+			}
+			LOOP_ACTION(kLoopPageZero, 0);
+			LOOP_ACTION(kLoopDrawFacing, resident[0x3cf]);
+			LOOP_ACTION(kLoopPageOne, 0);
 		}
-		LOOP_ACTION(kLoopPageZero, 0);
-		LOOP_ACTION(kLoopDrawFacing, resident[0x3cf]);
-		LOOP_ACTION(kLoopPageOne, 0);
+		if (!processRandomEncounter(resident, residentSize, encounters))
+			return false;
+		while (resident[0x59c8] >= 0x80 && resident[0x42e]) {
+			resident[0x42e] = 0;
+			LOOP_ACTION(kLoopProcessTileEvent, 0);
+		}
+		if (resident[0x434] == 0xfe) {
+			++resident[0x434];
+			LOOP_ACTION(kLoopSearch, 0);
+		}
+		resident[0x395] = 0;
+		WRITE_LE_UINT16(resident + 0x6050, 0);
 	}
-	if (!processRandomEncounter(resident, residentSize, encounters))
-		return false;
-	while (resident[0x59c8] >= 0x80 && resident[0x42e]) {
-		resident[0x42e] = 0;
-		LOOP_ACTION(kLoopProcessTileEvent, 0);
-	}
-	if (resident[0x434] == 0xfe) {
-		++resident[0x434];
-		LOOP_ACTION(kLoopSearch, 0);
-	}
-	resident[0x395] = 0;
-	WRITE_LE_UINT16(resident + 0x6050, 0);
 	if (!hasActivePartyMember(resident, residentSize, active))
 		return false;
 	if (active) {

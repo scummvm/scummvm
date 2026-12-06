@@ -80,6 +80,23 @@ bool MM2Engine::loadPlayMapLayers() {
 }
 
 void MM2Engine::showPlayEntry() {
+	if (!_pendingSaveState.empty()) {
+		const byte *saved = _pendingSaveState.data();
+		_playMap = saved[0x392];
+		_playX = saved[0x393];
+		_playY = saved[0x394];
+		_playFacing = saved[0x3cf];
+		_menu2Roster.resize(0x1860);
+		Common::copy(saved + 0x7e20, saved + 0x9680, _menu2Roster.begin());
+		_menu2PersistentState.resize(0x805);
+		Common::fill(_menu2PersistentState.begin(), _menu2PersistentState.end(), 0);
+		if (!Formats::WorldData::transferPersistentState(_pendingSaveState.data(), _pendingSaveState.size(),
+				_menu2PersistentState.data(), _menu2PersistentState.size(), false))
+			error("MM2: Could not initialize saved state");
+		_menu2PartySlots.clear();
+		for (uint i = 0; i < READ_LE_UINT16(saved + 0x426); ++i)
+			_menu2PartySlots.push_back(READ_LE_UINT16(saved + 0x416 + i * 2));
+	}
 	_playResidentState.resize(0x10000);
 	Common::fill(_playResidentState.begin(), _playResidentState.end(), 0);
 	applyResidentTable("initial_state");
@@ -196,15 +213,130 @@ void MM2Engine::showPlayEntry() {
 	_playServices->loop = [this](Formats::PlayLoopAction action, uint16 argument, uint16 &result) { return processPlayLoopAction(action, argument, result); };
 	_playServices->command = [this](Formats::PlayCommandAction action, uint16 argument) { return processPlayCommand(action, argument); };
 	_scriptServices->resumeControlDeath = [this]() { return resumeControlDeath(); };
+	bool resumeAtInput = !_pendingSaveState.empty();
+	if (resumeAtInput && !restorePendingSave())
+		error("MM2: Could not restore saved game resources");
 	while (!shouldQuit()) {
+		const bool resume = resumeAtInput;
+		resumeAtInput = false;
 		if (!Formats::WorldData::processPlayLoopIteration(_playResidentState.data(),
-				_playResidentState.size(), *_playServices, *_playServices, *_playServices)) {
+				_playResidentState.size(), *_playServices, *_playServices, *_playServices, resume)) {
 			if (shouldQuit())
 				break;
+			if (!_pendingSaveState.empty()) {
+				if (!restorePendingSave())
+					error("MM2: Could not restore saved game resources");
+				resumeAtInput = true;
+				continue;
+			}
 			error("MM2: %s is not implemented", _playServices->missing ? _playServices->missing : "play loop operation");
 		}
 	}
 	_activeDisplayPage = 0;
+}
+
+bool MM2Engine::restorePendingSave() {
+	if (_pendingSaveState.size() != 0x10000 || _playResidentState.size() != 0x10000)
+		return false;
+	Common::copy(_pendingSaveState.begin(), _pendingSaveState.end(), _playResidentState.begin());
+	_playMap = _playResidentState[0x392];
+	_playMapType = Formats::WorldData::getPlayMapType(_playMap);
+	_playMapAttributes = _worldData.attributesForMap(_playMap);
+	if (!_playMapAttributes || !loadIndoorResources(_playMapType))
+		return false;
+	const bool outdoor = _playResidentState[0x39d] != 0;
+	if (outdoor) {
+		_playResidentState[0x16da] = 0xff;
+		if (!loadOutdoorTerrain())
+			return false;
+	}
+	if (!_playEventBlocks.loadPlayEventBlock(_playMap, outdoor))
+		return false;
+	Common::copy(_pendingSaveState.begin(), _pendingSaveState.end(), _playResidentState.begin());
+	_playAnimationFrame = _pendingSaveFrame;
+	applyResidentTable("colors_ega");
+	if (_renderMode == Common::kRenderCGA) {
+		static const byte cgaColors[] = {2, 2, 1, 1, 0, 3, 0, 3, 3};
+		Common::copy(cgaColors, cgaColors + sizeof(cgaColors), _playResidentState.begin() + 0x33e);
+	}
+	_scriptServices->textColor = _playResidentState[0x346];
+	freeMonsterFrames();
+	_playResidentState[0x9f84] = 0xff;
+	Common::copy(_playResidentState.begin() + 0x7e20, _playResidentState.begin() + 0x9680, _menu2Roster.begin());
+	if (!Formats::WorldData::transferPersistentState(_playResidentState.data(), _playResidentState.size(),
+			_menu2PersistentState.data(), _menu2PersistentState.size(), false))
+		return false;
+	_menu2PartySlots.clear();
+	for (uint i = 0; i < READ_LE_UINT16(&_playResidentState[0x426]); ++i)
+		_menu2PartySlots.push_back(READ_LE_UINT16(&_playResidentState[0x416 + i * 2]));
+	_playBufferedEvents.clear();
+	_activeDisplayPage = 1;
+	drawPlayScreenFrame();
+	drawPlayDateAndFacing();
+	drawPlayPartyList();
+	redrawPlayView();
+	if (_playResidentState[0x3ce] == 1)
+		drawOutdoorPanel();
+	else
+		drawPlayIndoorSidePanel();
+	const bool savedPagesMatch = _pendingSavePages.size() == 320 * 200 * 2 &&
+		_pendingSaveRenderMode == (_renderMode == Common::kRenderCGA ? 1 : 0);
+	if (!savedPagesMatch && !_playResidentState[0x39e] && _playResidentState[0x59c8] >= 0x80) {
+		const byte *events;
+		uint size;
+		if (_playEventBlocks.getPlayEventBlock(events, size)) {
+			const byte tile = byte(_playResidentState[0x394] * 16 + _playResidentState[0x393]);
+			const byte shift = _playResidentState[0x59c7];
+			const byte mask = shift < 8 ? _playResidentState[0x16d2 + shift] : 0;
+			for (uint offset = 0; offset + 3 <= size; offset += 3) {
+				const byte cell = events[offset], selector = events[offset + 1], directions = events[offset + 2];
+				if (!(cell | selector | directions))
+					break;
+				if (cell != tile || !(directions & mask))
+					continue;
+				Formats::EventScriptLocation location;
+				if (!Formats::WorldData::locateEventScript(events, size, selector, location) ||
+						!location.hasOpcode || location.cursor + 2 >= location.end ||
+						events[location.cursor] != 4 || events[location.cursor + 2] != 0xff)
+					break;
+				uint pointer = location.end;
+				uint16 count = (int8)events[location.cursor + 1];
+				while (count-- && pointer < size) {
+					while (pointer < size && events[pointer] != 0xff)
+						++pointer;
+					if (pointer < size)
+						++pointer;
+				}
+				Common::String message;
+				while (pointer < size && message.size() < 0x6052 - 0x54d0) {
+					const byte encoded = events[pointer++];
+					if (encoded == 0xff || !(encoded & 0x7f)) {
+						_scriptServices->drawOverlayMessage(message.c_str());
+						break;
+					}
+					const byte decoded = encoded & 0x7f;
+					message += decoded == 0x40 ? '\n' : char(decoded);
+				}
+				break;
+			}
+		}
+	}
+	copyDisplayPage(1, 0);
+	if (savedPagesMatch) {
+		Graphics::ManagedSurface *screen = g_engine->getScreen();
+		if (screen && screen->w == 320 && screen->h == 200 && screen->format.bytesPerPixel == 1 &&
+				_playDisplayPage.w == 320 && _playDisplayPage.h == 200 && _playDisplayPage.format.bytesPerPixel == 1) {
+			screen->copyRectToSurface(_pendingSavePages.data(), 320, 0, 0, 320, 200);
+			_playDisplayPage.copyRectToSurface(_pendingSavePages.data() + 320 * 200, 320, 0, 0, 320, 200);
+		}
+	}
+	_activeDisplayPage = 0;
+	g_engine->updateScreen();
+	_pendingSavePages.clear();
+	_pendingSaveState.clear();
+	debug(1, "MM2: Restored ScummVM save on map %u at %u,%u facing %c",
+			_playMap, _playResidentState[0x393], _playResidentState[0x394], _playResidentState[0x3cf]);
+	return true;
 }
 
 } // namespace MM2

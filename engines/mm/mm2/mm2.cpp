@@ -311,7 +311,18 @@ Common::Error MM2Engine::run() {
 	Gfx::GFX::setPalette(_renderMode);
 
 	_views = new Views::ScreenViews();
-	addView("Intro");
+	bool loadAtStartup = false;
+	if (ConfMan.hasKey("save_slot")) {
+		const int slot = ConfMan.getInt("save_slot");
+		if (slot >= 0) {
+			loadAtStartup = loadGameState(slot).getCode() == Common::kNoError;
+			if (!loadAtStartup)
+				warning("MM2: Could not load save slot %d", slot);
+		}
+	}
+	if (loadAtStartup)
+		loadSpellMetadata();
+	addView(loadAtStartup ? "Play" : "Intro");
 	runGame();
 
 	delete _views;

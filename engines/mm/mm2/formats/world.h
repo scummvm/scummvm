@@ -264,7 +264,7 @@ public:
 	static bool dispatchPlayCommand(uint16 key, byte *resident, uint residentSize, PlayCommandServices &services);
 	static bool processRandomEncounter(byte *resident, uint residentSize, PlayEncounterServices &services);
 	static bool processPlayLoopIteration(byte *resident, uint residentSize, PlayLoopServices &loop,
-			PlayEncounterServices &encounters, PlayCommandServices &commands);
+			PlayEncounterServices &encounters, PlayCommandServices &commands, bool resumeAtInput = false);
 	static bool handleDirtyRegions(byte *resident, uint residentSize, DirtyRegionServices &services);
 	static bool transferPersistentState(byte *resident, uint residentSize, byte *stream,
 		uint streamSize, bool load);
