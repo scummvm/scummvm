@@ -34,9 +34,7 @@
 #include "ngi/scene.h"
 #include "ngi/debugger/frametimes.h"
 
-#ifndef _WIN32
 #include <time.h>
-#endif
 
 namespace NGI {
 
@@ -76,8 +74,9 @@ FrameState &state() {
 }
 
 uint64 nowUs() {
-#ifdef _WIN32
-	return static_cast<uint64>(g_system->getMillis()) * 1000;
+#if defined(_WIN32) || !defined(CLOCK_MONOTONIC)
+	// no clock_gettime (Windows, PS3): the millisecond clock without the recorder
+	return static_cast<uint64>(g_system->getMillis(true)) * 1000;
 #else
 	struct timespec ts;
 	clock_gettime(CLOCK_MONOTONIC, &ts);
