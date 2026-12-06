@@ -9,17 +9,18 @@ MODULE_OBJS := \
 	graphics.o \
 	helper.o \
 	metaengine.o \
-	pathfinding.o \
 	sound.o \
 	staticdata.o \
 	ww.o \
 	darkhalf/dh_game.o \
 	darkhalf/dh_intro.o \
+	darkhalf/dh_pathfinding.o \
 	darkhalf/dh_staticdata.o \
 	waynesworld/ww_game.o \
 	waynesworld/ww_intro.o \
 	waynesworld/ww_intro_demo.o \
-	waynesworld/ww_intro_full.o
+	waynesworld/ww_intro_full.o \
+	waynesworld/ww_pathfinding.o
 	
 
 # This module can be built as a plugin
