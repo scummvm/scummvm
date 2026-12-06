@@ -556,6 +556,10 @@ void testmode_update(uint32 elapsed) {
 				runLoadDump(action.substr(9));
 				return;
 			}
+			if (action.hasPrefix("xmlcheck=")) {
+				runXmlCheck();
+				return;
+			}
 		}
 	}
 

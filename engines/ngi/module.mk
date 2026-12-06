@@ -90,6 +90,7 @@ MODULE_OBJS = \
 	debugger/loaddump.o \
 	debugger/physicstest.o \
 	debugger/testmode.o \
+	debugger/xmlcheck.o \
 	fullpipe/floaters.o \
 	fullpipe/lift.o \
 	fullpipe/mobile/achievements.o \

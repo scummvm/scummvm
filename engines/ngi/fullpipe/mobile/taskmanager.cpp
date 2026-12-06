@@ -42,14 +42,6 @@ namespace NGI {
 
 namespace {
 
-// CIDList::FindId: 0 for an unknown name
-int findId(const ObjectIdList &ids, const Common::String &name) {
-	uint32 id = 0;
-	if (!name.empty())
-		ids.findId(name, id);
-	return id;
-}
-
 bool boolValue(const Common::String &value, bool defaultValue) {
 	if (value.empty())
 		return defaultValue;
@@ -108,7 +100,7 @@ private:
 	bool parserCallback_TASK(ParserNode *node) {
 		Task task;
 		task._id = node->values["id"];
-		task._sceneId = findId(_ids, node->values.getValOrDefault("scene"));
+		task._sceneId = _ids.find(node->values.getValOrDefault("scene").c_str());
 		task._state = atoi(node->values.getValOrDefault("state").c_str());
 		task._title = node->values.getValOrDefault("title");
 		task._text.reset(createHyperText("task_dlg_25.fnt", "task_dlg_25_red.fnt", node->values.getValOrDefault("text_id")));
@@ -116,7 +108,7 @@ private:
 		task._objectState = node->values.getValOrDefault("obj_state");
 		task._enableChapter = atoi(node->values.getValOrDefault("enableChapter").c_str());
 		if (node->values.contains("objId"))
-			task._objectId = findId(_ids, node->values["objId"]);
+			task._objectId = _ids.find(node->values["objId"].c_str());
 		_tasks.push_back(task);
 		return true;
 	}

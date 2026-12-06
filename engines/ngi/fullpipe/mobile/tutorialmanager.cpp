@@ -30,18 +30,6 @@
 
 namespace NGI {
 
-namespace {
-
-// CIDList::FindId: 0 for an unknown name
-int findId(const char *name) {
-	uint32 id = 0;
-	if (name[0])
-		g_ngi->_gameProject->_objectIds.findId(name, id);
-	return id;
-}
-
-} // End of anonymous namespace
-
 // CTutorial::CTutorial
 Tutorial::Tutorial() {
 }
@@ -49,7 +37,7 @@ Tutorial::Tutorial() {
 // CTutorial::Init (1A5800)
 bool Tutorial::init(const XmlNode &node) {
 	_id = node.attrStr("id", "");
-	_sceneId = findId(node.attrStr("scene", ""));
+	_sceneId = g_ngi->_gameProject->_objectIds.find(node.attrStr("scene", ""));
 	_text = g_ngi->_textContainer->getText(node.attrStr("text_id", ""));
 	_isExtra = node.attrBool("isExtra", false);
 	_isArcade = node.attrBool("isArcade", false);
@@ -85,9 +73,9 @@ bool Tutorial::init(const XmlNode &node) {
 			if (fitTo == "right")
 				arrow.x += g_ngi->_wideOfs;
 			if (child.checkAttr("obj"))
-				arrow.objectId = findId(child.attrStr("obj", ""));
+				arrow.objectId = g_ngi->_gameProject->_objectIds.find(child.attrStr("obj", ""));
 			if (child.checkAttr("scene"))
-				arrow.sceneId = findId(child.attrStr("scene", ""));
+				arrow.sceneId = g_ngi->_gameProject->_objectIds.find(child.attrStr("scene", ""));
 			if (child.checkAttr("offset")) {
 				const XmlVector2 offset = child.attrVector2("offset", 0, 0);
 				arrow.offsetX = offset.x;

@@ -23,14 +23,27 @@
 #define NGI_XMLNODE_H
 
 #include "common/array.h"
+#include "common/hash-str.h"
 #include "common/path.h"
+#include "common/ptr.h"
 #include "common/str.h"
+
+namespace Common {
+class SeekableReadStream;
+}
 
 namespace NGI {
 
 struct XmlVector2 {
 	float x = 0;
 	float y = 0;
+};
+
+struct XmlVector4 {
+	float x = 0;
+	float y = 0;
+	float z = 0;
+	float w = 0;
 };
 
 struct XmlColor {
@@ -72,6 +85,12 @@ public:
 	float attrFloat(const char *name, float defaultValue) const;
 	/** CXmlNode::AttrVector2: "x y", the numbers are separated by one space, a missing one is 0 */
 	XmlVector2 attrVector2(const char *name, float defaultX, float defaultY) const;
+	/** CXmlNode::AttrVector4 (12A830): "x y z w", a missing number is 0 */
+	XmlVector4 attrVector4(const char *name, float defaultX, float defaultY, float defaultZ, float defaultW) const;
+	/** CXmlNode::Attr(index) (129C50): out of range gives the first attribute and a log line;
+	    the order is the parser's, not the file's */
+	const char *attrName(uint index) const;
+	const char *attrValue(uint index) const;
 	/** CXmlNode::AttrColor: "r g b a" */
 	XmlColor attrColor(const char *name, float defaultR, float defaultG, float defaultB, float defaultA) const;
 
@@ -87,10 +106,34 @@ private:
 	Common::Array<Common::String> _attrValues;
 
 	const Common::String *findAttr(const char *name) const;
+	bool attrSlot(uint index, uint &slot) const;
+};
+
+/** The subtree of a node while a SAX parser walks it (D14, design 3.2): the first node is the
+    root, deeper ones go below their parent, the owner reads root() when the root closes */
+class XmlCapture {
+public:
+	/** The node at this depth opens and starts the capture (the capture before it is dropped) */
+	void start(const Common::String &name, int depth, const Common::StringMap &values);
+	/** A node opens: false when no capture runs or the node is not below its root */
+	bool add(const Common::String &name, int depth, const Common::StringMap &values);
+	bool active() const { return _document != nullptr; }
+	/** The node that closes at this depth is the root of the capture */
+	bool isRootClosing(int depth) const { return active() && depth == _rootDepth; }
+	/** The captured root node (an empty node without a capture) */
+	const XmlNode &root() const;
+	void clear();
+
+private:
+	Common::ScopedPtr<XmlNode> _document;
+	Common::Array<XmlNode *> _stack;
+	int _rootDepth = 0;
 };
 
 /** CXmlDocument::ParseFile: the file as a tree, the document node has the root as its only child */
 XmlNode *loadXmlDocument(const Common::Path &path);
+/** CXmlDocument::Parse: from a stream, which is taken over; needs the <?xml?> header */
+XmlNode *loadXmlDocument(Common::SeekableReadStream *stream, const Common::String &name);
 
 } // End of namespace NGI
 

@@ -76,6 +76,9 @@ void testmode_getInfo(TestInfo &info);
 /** --start-movie=dumpload=DIR: every scene is loaded and written as text into DIR (loaddump.cpp) */
 void runLoadDump(const Common::String &dir);
 
+/** --start-movie=xmlcheck=1: tests of the XmlNode helpers and ObjectIdList::find (xmlcheck.cpp) */
+void runXmlCheck();
+
 /** --start-movie=physics=prog|xml:PATH: the Android physics test (physicstest.cpp) */
 void runPhysicsTest(const Common::String &what);
 

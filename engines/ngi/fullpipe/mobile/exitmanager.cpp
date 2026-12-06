@@ -38,15 +38,6 @@ namespace NGI {
 
 namespace {
 
-
-// CIDList::FindId: 0 for an unknown name
-int findId(const char *name) {
-	uint32 id = 0;
-	if (name[0])
-		g_ngi->_gameProject->_objectIds.findId(name, id);
-	return id;
-}
-
 // CGame::FindVis for the pictures of the scenes that are loaded
 Scene *findSceneOfPicture(int pictureId) {
 	for (SceneTag &tag : *g_ngi->_gameProject->_sceneTagList) {
@@ -118,7 +109,7 @@ void Exit::createAndAddInScene() {
 
 // CExit::Init (144688)
 bool Exit::init(const XmlNode &node, Scene &scene) {
-	_picture = scene.findPictureObjectById(findId(node.attrStr("vis_dst", "")), 0);
+	_picture = scene.findPictureObjectById(g_ngi->_gameProject->_objectIds.find(node.attrStr("vis_dst", "")), 0);
 	_angle = node.attrFloat("angle", 0.0f);
 	const int state = node.attrInt("state", 1);
 	_type = node.attrInt("type", 0);
@@ -148,7 +139,7 @@ bool Exit::init(const XmlNode &node, Scene &scene) {
 
 // CExit::LoadParam (1447DC)
 void Exit::loadParam(const XmlNode &node, Scene &scene) {
-	_picture = scene.findPictureObjectById(findId(node.attrStr("vis_dst", "")), 0);
+	_picture = scene.findPictureObjectById(g_ngi->_gameProject->_objectIds.find(node.attrStr("vis_dst", "")), 0);
 	_angle = node.attrFloat("angle", 0.0f);
 	const int state = node.attrInt("state", 1);
 	_offsetX = node.attrFloat("offsetX", 0.0f);
@@ -389,7 +380,7 @@ void ExitManager::init(const char *path, Scene *scene) {
 	for (uint i = 0; i < root.childCount(); i++) {
 		if (root[i].name() != "EXIT")
 			continue;
-		const int pictureId = findId(root[i].attrStr("vis_dst", ""));
+		const int pictureId = g_ngi->_gameProject->_objectIds.find(root[i].attrStr("vis_dst", ""));
 		Scene *owner = scene;
 		if (owner && !owner->findPictureObjectById(pictureId, 0))
 			continue;
@@ -577,7 +568,7 @@ void ExitManager::setXmlData(const XmlNode &node) {
 	for (uint i = 0; i < node.childCount(); i++) {
 		if (node[i].name() != "EXIT")
 			continue;
-		const int id = findId(node[i].attrStr("vis_dst", ""));
+		const int id = g_ngi->_gameProject->_objectIds.find(node[i].attrStr("vis_dst", ""));
 		setExitState(id, node[i].attrInt("curState", 1));
 		setExitAngle(id, node[i].attrFloat("angle", 0.0f));
 		resetExitIntersect(id, node[i].attrBool("intersect", false));

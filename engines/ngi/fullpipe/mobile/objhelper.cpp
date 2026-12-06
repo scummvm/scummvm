@@ -43,14 +43,6 @@ namespace NGI {
 
 namespace {
 
-// CIDList::FindId: 0 for an unknown name
-int findId(const char *name) {
-	uint32 id = 0;
-	if (name[0])
-		g_ngi->_gameProject->_objectIds.findId(name, id);
-	return id;
-}
-
 // the conversion of a float to unsigned int of the ARM code: a negative value gives 0
 uint32 floatToUint(float value) {
 	if (!(value > 0.0f))
@@ -270,7 +262,7 @@ void ObjHelperManager::init(const char *path) {
 		helper.init(node);
 		uint32 key = 0;
 		if (name == "SCENE_INFO")
-			key = findId(node.attrStr("scene", ""));
+			key = g_ngi->_gameProject->_objectIds.find(node.attrStr("scene", ""));
 		// std::map::insert: an entry that exists stays
 		if (!_helpers.contains(key))
 			_helpers[key] = helper;
@@ -506,7 +498,7 @@ void ObjHelperHint::init(const char *path) {
 		const Common::String name = root[i].name();
 		if (name == "OBJ") {
 			Item item;
-			item.objectId = findId(root[i].attrStr("id", ""));
+			item.objectId = g_ngi->_gameProject->_objectIds.find(root[i].attrStr("id", ""));
 			item.command = root[i].attrInt("cmd", 14);
 			_items.push_back(item);
 		}

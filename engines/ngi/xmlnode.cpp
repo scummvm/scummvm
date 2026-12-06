@@ -127,6 +127,48 @@ XmlVector2 XmlNode::attrVector2(const char *name, float defaultX, float defaultY
 	return result;
 }
 
+XmlVector4 XmlNode::attrVector4(const char *name, float defaultX, float defaultY, float defaultZ, float defaultW) const {
+	XmlVector4 result;
+	const Common::String text = attrStr(name, "");
+	if (text.empty()) {
+		result.x = defaultX;
+		result.y = defaultY;
+		result.z = defaultZ;
+		result.w = defaultW;
+		return result;
+	}
+	const Common::Array<Common::String> parts = splitBySpace(text);
+	result.x = numberOf(parts, 0);
+	result.y = numberOf(parts, 1);
+	result.z = numberOf(parts, 2);
+	result.w = numberOf(parts, 3);
+	return result;
+}
+
+// CXmlNode::Attr(index) (129C50): a log line, then the first attribute
+bool XmlNode::attrSlot(uint index, uint &slot) const {
+	if (_attrNames.empty()) {
+		warning("xml_node: no attributes found in node.");
+		return false;
+	}
+	if (index >= _attrNames.size()) {
+		warning("xml_node: cannot found attribute 'No %u'.", index);
+		index = 0;
+	}
+	slot = index;
+	return true;
+}
+
+const char *XmlNode::attrName(uint index) const {
+	uint slot = 0;
+	return attrSlot(index, slot) ? _attrNames[slot].c_str() : "";
+}
+
+const char *XmlNode::attrValue(uint index) const {
+	uint slot = 0;
+	return attrSlot(index, slot) ? _attrValues[slot].c_str() : "";
+}
+
 XmlColor XmlNode::attrColor(const char *name, float defaultR, float defaultG, float defaultB, float defaultA) const {
 	XmlColor result;
 	const Common::String text = attrStr(name, "");
@@ -154,6 +196,36 @@ XmlNode *XmlNode::append(const Common::String &name) {
 void XmlNode::appendAttr(const Common::String &name, const Common::String &value) {
 	_attrNames.push_back(name);
 	_attrValues.push_back(value);
+}
+
+void XmlCapture::start(const Common::String &name, int depth, const Common::StringMap &values) {
+	_document.reset(new XmlNode());
+	XmlNode *node = _document->append(name);
+	for (const auto &attribute : values)
+		node->appendAttr(attribute._key, attribute._value);
+	_stack.clear();
+	_stack.push_back(node);
+	_rootDepth = depth;
+}
+
+bool XmlCapture::add(const Common::String &name, int depth, const Common::StringMap &values) {
+	if (!active() || depth <= _rootDepth || static_cast<uint>(depth - _rootDepth) > _stack.size())
+		return false;
+	XmlNode *node = _stack[depth - _rootDepth - 1]->append(name);
+	for (const auto &attribute : values)
+		node->appendAttr(attribute._key, attribute._value);
+	_stack.resize(depth - _rootDepth);
+	_stack.push_back(node);
+	return true;
+}
+
+const XmlNode &XmlCapture::root() const {
+	return active() ? _document->first() : emptyNode();
+}
+
+void XmlCapture::clear() {
+	_document.reset();
+	_stack.clear();
 }
 
 // Every node and attribute of the file goes into the tree
@@ -188,6 +260,14 @@ XmlNode *loadXmlDocument(const Common::Path &path) {
 	Common::ScopedPtr<XmlNode> document(new XmlNode(""));
 	XmlDocumentParser parser(*document);
 	if (!parser.loadFile(path) || !parser.parse())
+		return nullptr;
+	return document.release();
+}
+
+XmlNode *loadXmlDocument(Common::SeekableReadStream *stream, const Common::String &name) {
+	Common::ScopedPtr<XmlNode> document(new XmlNode(""));
+	XmlDocumentParser parser(*document);
+	if (!parser.loadStream(stream, name) || !parser.parse())
 		return nullptr;
 	return document.release();
 }

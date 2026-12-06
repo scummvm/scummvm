@@ -36,6 +36,8 @@ class ObjectIdList {
 public:
 	bool load(const Common::Path &path);
 	bool findId(const Common::String &symbol, uint32 &id) const;
+	/** CIDList::FindId: the id of the symbol, 0 (and a log line) for an unknown one */
+	uint32 find(const char *symbol) const;
 	Common::String findName(uint32 id) const;
 
 private:
