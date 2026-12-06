@@ -74,6 +74,8 @@ struct BehaviorAni {
 	BehaviorMove *_activeMove = nullptr;
 
 	BehaviorAni() { clear(); }
+	/** CBehaviorAni::CBehaviorAni(scene, node) (F49EC); the animation is attached on show */
+	BehaviorAni(Scene *scene, const XmlNode &node);
 
 	void clear();
 	BehaviorMove &addMove(int16 staticsId);

@@ -61,13 +61,29 @@ void BehaviorController::disableAllMusic() {
 	}
 }
 
-BehaviorAni &BehaviorController::addAni(int16 objectId, int16 sceneId, int flags) {
-	_behaviors.push_back(BehaviorAni());
-	BehaviorAni &behavior = _behaviors.back();
-	behavior._objectId = objectId;
-	behavior._sourceSceneId = sceneId;
-	behavior._flags = flags;
-	return behavior;
+// CBehaviorAni::CBehaviorAni (F49EC)
+BehaviorAni::BehaviorAni(Scene *scene, const XmlNode &node) {
+	clear();
+	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
+	_flags = node.attrInt("flags", 0);
+	_sourceSceneId = scene->_sceneId;
+	if (*node.attrStr("scene", ""))
+		_sourceSceneId = static_cast<int16>(ids.find(node.attrStr("scene", "")));
+	_objectId = static_cast<int16>(ids.find(node.attrStr("id", "")));
+	for (uint i = 0; i < node.childCount(); i++) {
+		const XmlNode &child = node[i];
+		if (child.name() != "BHVR_MOVE")
+			continue;
+		// an empty static is an unfinished entry (id 0, percent 0): it never starts
+		BehaviorMove &move = addMove(static_cast<int16>(ids.find(child.attrStr("static", ""))));
+		move._movementId = static_cast<int16>(ids.find(child.attrStr("id", "")));
+		move._queueId = static_cast<int16>(ids.find(child.attrStr("queue", "")));
+		move._delay = child.attrInt("delay", 0);
+		move._percent = child.attrInt("percent", 0);
+		if (!child.attrBool("enable", true))
+			move._flags |= 1;
+		move._mirror = child.attrBool("mirror", false);
+	}
 }
 
 BehaviorMove &BehaviorAni::addMove(int16 staticsId) {
@@ -79,6 +95,15 @@ BehaviorMove &BehaviorAni::addMove(int16 staticsId) {
 	Common::Array<BehaviorMove> &moves = _behaviorAnims.back()._behaviorMoves;
 	moves.push_back(BehaviorMove());
 	return moves.back();
+}
+
+BehaviorAni &BehaviorController::addAni(int16 objectId, int16 sceneId, int flags) {
+	_behaviors.push_back(BehaviorAni());
+	BehaviorAni &behavior = _behaviors.back();
+	behavior._objectId = objectId;
+	behavior._sourceSceneId = sceneId;
+	behavior._flags = flags;
+	return behavior;
 }
 
 // The behaviors find their animations by id (the original looks them up when needed)
