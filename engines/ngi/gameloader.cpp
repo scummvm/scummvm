@@ -21,6 +21,7 @@
 
 #include "ngi/ngi.h"
 
+#include "ngi/debugger.h"
 #include "ngi/gameloader.h"
 #include "ngi/scene.h"
 #include "ngi/input.h"
@@ -593,6 +594,7 @@ bool GameLoader::updateContent(int counterdiff) {
 			// the inventory is updated when it is enabled
 			if (g_ngi->isInventoryEnabled())
 				changed |= g_ngi->_inventory->update(counterdiff);
+			g_ngi->debugger().update(counterdiff);
 			return changed;
 		}
 

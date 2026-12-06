@@ -34,6 +34,7 @@
 #include "graphics/surface.h"
 
 #include "ngi/ngi.h"
+#include "ngi/debugger.h"
 #include "ngi/determinism.h"
 #include "ngi/scenecontroller.h"
 #include "ngi/fullpipe/lift.h"
@@ -832,6 +833,12 @@ ArcadeInterface &NGIEngine::arcadeInterface() {
 	return *_arcadeInterface;
 }
 
+Debugger &NGIEngine::debugger() {
+	if (!_debugger)
+		_debugger.reset(new Debugger());
+	return *_debugger;
+}
+
 MessageQueueBuilder &NGIEngine::messageQueueBuilder() {
 	if (!_messageQueueBuilder)
 		_messageQueueBuilder.reset(new MessageQueueBuilder());
@@ -845,6 +852,7 @@ void NGIEngine::freeGameLoader() {
 	// the help items point into the scene SC_HELP and the interactions of the loader
 	_help.reset();
 	_arcadeInterface.reset();
+	_debugger.reset(); // CGame::Destroy (FD124)
 	setCursor(0);
 	_floaters->deleteAllFlies();
 	_gameLoader.reset();

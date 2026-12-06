@@ -29,6 +29,7 @@
 #include "common/tokenizer.h"
 
 #include "ngi/ngi.h"
+#include "ngi/debugger.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
 #include "ngi/fullpipe/mobile/map.h"
 #include "ngi/fullpipe/objectnames.h"
@@ -390,6 +391,8 @@ private:
 			const char first = node->values["create_inv"].firstChar();
 			_project._createInventory = first == '1' || first == 't' || first == 'T' || first == 'y' || first == 'Y';
 		}
+		if (node->values.contains("dbg_font"))
+			_project._debugFont = node->values["dbg_font"];
 		if (node->values.contains("create_waitscreen")) {
 			const char first = node->values["create_waitscreen"].firstChar();
 			_project._createWaitScreen = first == '1' || first == 't' || first == 'T' || first == 'y' || first == 'Y';
@@ -1968,9 +1971,11 @@ Common::Error GameLoader::openProject(const Common::Path &projectPath, const Sce
 	return Common::kNoError;
 }
 
-// CGame::CreateContent (FD88C): only its progress units (debug font, obj.h, 2 per scene) are sent;
+// CGame::CreateContent (FD88C): the debug font, then the progress units (obj.h, 2 per scene);
 // the scenes load on demand, the inventory and the wait screen come with createControllers
 void GameLoader::createContent() {
+	if (g_ngi->_gameVersion >= 201509)
+		g_ngi->debugger().init(_gameProject->_debugFont);
 	g_ngi->incrementLoadingPercent(1);
 	g_ngi->incrementLoadingPercent(1);
 	for (uint i = 0; i < _gameProject->_sceneTagList->size(); i++)

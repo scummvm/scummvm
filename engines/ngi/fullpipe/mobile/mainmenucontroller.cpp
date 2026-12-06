@@ -20,6 +20,7 @@
  */
 
 #include "ngi/ngi.h"
+#include "ngi/debugger.h"
 #include "ngi/gameloader.h"
 #include "ngi/gfx.h"
 #include "ngi/guimanager.h"
@@ -56,12 +57,6 @@ bool settingsIsFull() {
 bool settingsIsChapterUnlocked(int chapter) {
 	warnOnce("CSettings::IsChapterUnlocked: the settings are not ported (no chapter is locked)");
 	return true;
-}
-
-// CDebugger::IsCheater: the debug class is not ported
-bool debuggerIsCheater() {
-	warnOnce("CDebugger::IsCheater: the debug class is not ported (the player is not a cheater)");
-	return false;
 }
 
 // CGame::SetScene(sceneId, entranceId)
@@ -242,7 +237,7 @@ void MainMenuController::initButtons() {
 void MainMenuController::onShow() {
 	FPGuiController::onShow();
 	_field16 = false;
-	if (debuggerIsCheater())
+	if (g_ngi->debugger().isCheater())
 		enableDebugMenu();
 	initButtons();
 	_facebookTimer = 0;

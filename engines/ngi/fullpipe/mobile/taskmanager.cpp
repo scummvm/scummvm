@@ -27,6 +27,7 @@
 #include "common/system.h"
 
 #include "ngi/ngi.h"
+#include "ngi/debugger.h"
 #include "ngi/gameloader.h"
 #include "ngi/objects.h"
 #include "ngi/anihandler.h"
@@ -60,11 +61,6 @@ void warnOnce(const char *what) {
 		reported[what] = true;
 		warning("STUB: %s", what);
 	}
-}
-
-// CDebugger::IsCheater: the debug class is not ported
-bool isCheater() {
-	return false;
 }
 
 // tasks.xml
@@ -399,7 +395,7 @@ void TaskManager::deactivateTask(const Common::String &id) {
 
 // CTaskManager::ActivateNextTask (debugger only)
 void TaskManager::activateNextTask() {
-	if (!isCheater())
+	if (!g_ngi->debugger().isCheater())
 		return;
 
 	uint i = 0;
@@ -423,7 +419,7 @@ void TaskManager::onTaskStateChanged(const Common::String &id) {
 
 // CTaskManager::StartTimer: the waiting time for the next hint depends on the bought upgrade
 void TaskManager::startTimer() {
-	if (isCheater()) {
+	if (g_ngi->debugger().isCheater()) {
 		_curTime = 1000;
 	} else {
 		switch (_upgrade) {

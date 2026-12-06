@@ -24,6 +24,8 @@
 #include "common/debug.h"
 
 #include "ngi/ngi.h"
+#include "ngi/debugger.h"
+#include "ngi/font.h"
 #include "ngi/physics.h"
 
 namespace NGI {
@@ -63,9 +65,15 @@ void PhysDebugDraw::setScroll(float x, float y) {
 	_scrollY = y;
 }
 
-// The original prints with the font of CDebugger, which is not here
+// CPhysDebugDraw::DrawString (11820C): white text in the font of CDebugger
 void PhysDebugDraw::drawString(int x, int y, const char *format, ...) {
-	warning("STUB/untested: PhysDebugDraw::drawString");
+	va_list args;
+	va_start(args, format);
+	const Common::String text = Common::String::vformat(format, args);
+	va_end(args);
+	const BitmapFont *font = g_ngi->debugger().getFont();
+	if (font)
+		font->printAligned(g_ngi->_backgroundSurface, text, x * _scaleX - _scrollX, y * _scaleY - _scrollY, BitmapFont::kAlignLeft, 0);
 }
 
 void PhysDebugDraw::DrawPolygon(const b2Vec2 *vertices, int32 vertexCount, const b2Color &color) {

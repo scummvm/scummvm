@@ -22,6 +22,7 @@
 #include "common/tokenizer.h"
 
 #include "ngi/guimanager.h"
+#include "ngi/debugger.h"
 #include "ngi/font.h"
 #include "ngi/ngi.h"
 #include "ngi/inventory.h"
@@ -365,7 +366,9 @@ GuiTextButton::GuiTextButton(Scene &scene, const Common::StringMap &attrs, const
 		line.y = atoi(attrs.getValOrDefault(Common::String("txt") + digit + "_y", "-1").c_str());
 		_lines.push_back(line);
 	}
-	_font = g_ngi->getFont(attrs.getValOrDefault("font", "dbg.xml"));
+	// CGuiTextButton: no font in the XML gives the font of CDebugger
+	const Common::String font = attrs.getValOrDefault("font");
+	_font = font.empty() ? g_ngi->debugger().getFont() : g_ngi->getFont(font);
 	_align = guiAlign(attrs.getValOrDefault("align", "CENTER"), BitmapFont::kAlignCenter);
 	guiWarnColor(attrs, _id);
 }

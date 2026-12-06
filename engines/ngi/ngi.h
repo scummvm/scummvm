@@ -116,6 +116,7 @@ class PhysMaterials;
 class PhysRegistrator;
 class ArcadeInterface;
 class MessageQueueBuilder;
+class Debugger;
 class BitmapFont;
 class TextContainer;
 class CatalogManager;
@@ -210,6 +211,8 @@ public:
 	ArcadeInterface &arcadeInterface();
 	/** CSingleton<CMessageQueueBuilder>::GetInst (191AC8): created when first needed */
 	MessageQueueBuilder &messageQueueBuilder();
+	/** CSingleton<CDebugger>::GetInst (FC990): created when first needed */
+	Debugger &debugger();
 	/** CTextContainer::GetText: the string of the game language (empty when there is none) */
 	Common::String getText(const Common::String &id);
 	/** CFontController::GetFont: the font file of res_<locale>/Fonts, loaded once; null on failure */
@@ -353,6 +356,7 @@ public:
 	Common::ScopedPtr<Map> _map;
 	Common::ScopedPtr<ArcadeInterface> _arcadeInterface;
 	Common::ScopedPtr<MessageQueueBuilder> _messageQueueBuilder;
+	Common::ScopedPtr<Debugger> _debugger;
 	Common::ScopedPtr<ChapterManager> _chapterManager;
 	/** CSingleton<CStateManager>: objstates.xml (201509 and later), null in older builds */
 	Common::ScopedPtr<StateManager> _stateManager;

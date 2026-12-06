@@ -112,6 +112,8 @@ class GameProject : public CObject {
 	bool _createInventory = true;
 	/** create_waitscreen of the project: the scene SC_LDR of sc_waitscreen.xml (the Android build) */
 	bool _createWaitScreen = true;
+	/** PROJECT dbg_font (CGame::CreateContent): the font of CDebugger */
+	Common::String _debugFont;
 	/** CURSORCONTROLLER of the project (CCursor): the picture shown for a cursor type */
 	struct PointerSpec {
 		int type = 0;

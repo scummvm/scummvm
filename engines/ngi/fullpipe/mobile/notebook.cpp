@@ -24,6 +24,7 @@
 #include "common/hashmap.h"
 
 #include "ngi/ngi.h"
+#include "ngi/debugger.h"
 #include "ngi/gameloader.h"
 #include "ngi/objects.h"
 #include "ngi/anihandler.h"
@@ -1026,11 +1027,12 @@ void Notebook::renderFoils() const {
 	if (!task || notebook._page != Notebook::kPageTask || task->_state == Task::kStateClosed)
 		return;
 
+	const bool cheater = g_ngi->debugger().isCheater();
 	const Dims piece = size(kPicFoil);
 	for (uint i = 0; i < notebook._foils.size(); i++) {
 		const Foil &foil = *notebook._foils[i];
 		blit(kPicFoilBack, foil._area.left + 4, foil._area.top + 4);
-		for (int column = 0; column < foil._columns; column++) {
+		for (int column = 0; !cheater && column < foil._columns; column++) {
 			for (int row = 0; row < foil._rows; row++) {
 				const int index = column + row * foil._columns;
 				if (foil._covered[index])
@@ -1038,7 +1040,7 @@ void Notebook::renderFoils() const {
 			}
 		}
 	}
-	for (uint i = 0; i < notebook._foils.size(); i++) {
+	for (uint i = 0; !cheater && i < notebook._foils.size(); i++) {
 		const Foil &foil = *notebook._foils[i];
 		if (!foil.isStart())
 			continue;

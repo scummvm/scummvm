@@ -23,6 +23,7 @@
 #include "common/serializer.h"
 
 #include "ngi/ngi.h"
+#include "ngi/debugger.h"
 #include "ngi/font.h"
 #include "ngi/gameloader.h"
 #include "ngi/gfx.h"
@@ -43,11 +44,6 @@ int findId(const char *name) {
 	if (name[0])
 		g_ngi->_gameProject->_objectIds.findId(name, id);
 	return id;
-}
-
-// CDebugger::IsCheater: the debug class is not ported
-bool isCheater() {
-	return false;
 }
 
 } // End of anonymous namespace
@@ -329,7 +325,7 @@ void CatalogManager::sortItem() {
 
 // CCatalogManager::Show (15F3C8); the analytics events of the original are not ported
 void CatalogManager::show() {
-	if (isCheater()) {
+	if (g_ngi->debugger().isCheater()) {
 		for (uint i = 0; i < _items.size(); i++)
 			_items[i]->unlock();
 	}
