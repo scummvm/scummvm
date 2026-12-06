@@ -239,6 +239,8 @@ class MessageQueue : public CObject {
 	MessageQueue(Scene *scene, bool deleteAfter, int interruptState);
 	/** CMessageQueue::Init (10FFE0) */
 	void init(const XmlNode &node);
+	/** CMessageQueue::CheckId (10C72A): a queue without an id takes this one */
+	void checkId(uint id);
 	MessageQueue(MessageQueue *src, int parId, int field_38);
 	~MessageQueue() override;
 

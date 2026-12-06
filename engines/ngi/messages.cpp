@@ -398,6 +398,12 @@ MessageQueue::MessageQueue(Scene *scene, bool deleteAfter, int interruptState) {
 	_interruptState = interruptState;
 }
 
+// CMessageQueue::CheckId (10C72A)
+void MessageQueue::checkId(uint id) {
+	if (id != 0 && _queueId == 0)
+		_queueId = static_cast<int16>(id);
+}
+
 // CMessageQueue::Init (10FFE0)
 void MessageQueue::init(const XmlNode &node) {
 	// CGObject::Init (FE930), CGameObject::Init (EF26C)
