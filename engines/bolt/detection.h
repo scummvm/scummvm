@@ -31,6 +31,7 @@ extern const PlainGameDescriptor boltGames[];
 extern const ADGameDescription gameDescriptions[];
 
 #define GAMEOPTION_EXTEND_SCREEN GUIO_GAMEOPTIONS1
+#define GAMEOPTION_CDI_TV_STANDARD GUIO_GAMEOPTIONS2
 
 } // End of namespace Bolt
 

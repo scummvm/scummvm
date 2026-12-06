@@ -50,6 +50,7 @@ namespace Bolt {
 
 struct BoltGameDescription;
 class XpLib;
+class CdiCompositor;
 
 typedef struct DisplaySpecs {
 	int16 id;
@@ -296,6 +297,106 @@ typedef struct SSprite {
 	}
 } SSprite;
 
+typedef void (*IntNodeFunc)(void);
+typedef void (*SignalHandler)(int32 arg);
+typedef void (*ViewPortHook)(byte *viewPort);
+typedef void (*ViewPortAddHook)(byte *viewPort, uint16 page, byte *rect);
+
+typedef struct DrawInfo {
+	uint16 color;
+	int16 x;
+	int16 y;
+
+	DrawInfo() {
+		color = 0;
+		x = 0;
+		y = 0;
+	}
+} DrawInfo;
+
+typedef struct IntNode {
+	IntNode *next;
+	IntNodeFunc func;
+	int16 counter;
+	int16 reload;
+	uint16 flags;
+
+	IntNode() {
+		next = nullptr;
+		func = nullptr;
+		counter = 0;
+		reload = 0;
+		flags = 0;
+	}
+} IntNode;
+
+typedef struct IntState {
+	int32 tickCount;
+	int32 tickStep;
+	uint16 frameCount;
+	uint16 frameStep;
+	uint16 fieldCount;
+	int16 flipCountdown;
+	int16 flipReload;
+	int32 spare;
+	int32 fieldTotal;
+
+	IntState() {
+		tickCount = 0;
+		tickStep = 0;
+		frameCount = 0;
+		frameStep = 0;
+		fieldCount = 0;
+		flipCountdown = 0;
+		flipReload = 0;
+		spare = 0;
+		fieldTotal = 0;
+	}
+} IntState;
+
+typedef struct ControllerData {
+	uint16 flags;
+	int32 path;
+	int32 lastX;
+	int32 lastY;
+	int16 remainderX;
+	int16 remainderY;
+	byte stateA;
+	byte stateB;
+
+	ControllerData() {
+		flags = 0;
+		path = 0;
+		lastX = 0;
+		lastY = 0;
+		remainderX = 0;
+		remainderY = 0;
+		stateA = 0;
+		stateB = 0;
+	}
+} ControllerData;
+
+typedef struct ControllerRecord {
+	int16 direction;
+	int16 directionBits;
+	int16 deltaX;
+	int16 deltaY;
+	byte buttonA;
+	byte buttonB;
+	byte spare[2];
+
+	ControllerRecord() {
+		direction = 0;
+		directionBits = 0;
+		deltaX = 0;
+		deltaY = 0;
+		buttonA = 0;
+		buttonB = 0;
+		spare[0] = 0;
+		spare[1] = 0;
+	}
+} ControllerRecord;
+
 // FRED GAME
 
 typedef struct SoundInfo {
@@ -471,10 +572,188 @@ protected:
 	Common::Array<BOLTCallback> _resolvedCallbacks;
 
 	byte *_cyclePtr = nullptr;
-	uint16 _cycleNodeFlags = 0;
 	uint16 _cycleStatus = 0;
 	byte *_viewPortListPtr = nullptr;
 	byte *_vPort = nullptr;
+
+	// Display (CD-i)
+	bool initGraphicsCDi();
+	void termGraphics();
+	bool openVPath();
+	bool setCompMode(int16 *palFlag, int32 *ptrOrgDiff);
+	bool initColor();
+	void termColor();
+	bool initInterrupts();
+	void termInterrupts();
+	void addIntNode(IntNode *node);
+	void deleteIntNode(IntNode *node);
+	int32 addSignal(SignalHandler func, int32 arg);
+	void removeSignal(int32 code);
+	void dispatchSignal(int32 code);
+	void videoSig();
+	void initVPGroup();
+	void termVPGroup();
+	void termViewPortList();
+	void showBumper();
+	void setICF(int16 a, int16 b);
+	void setPlaneTransparency(int16 mix, int16 a, int16 b);
+	void fadeICF(int16 a0, int16 a1, int16 b0, int16 b1, int16 steps);
+	void flipPage();
+	void setLCT(int16 mask);
+	void setFlip(byte *viewPort);
+	void waitFlip();
+	void waitFrame(int32 count);
+	void setPackedColor(uint16 index, uint32 rgb);
+	uint32 getPackedColor(uint16 index);
+	void startFade(byte *colorMap);
+	void doFadeInt();
+	void changeColorsImm();
+	bool initCursor();
+	void termCursor();
+	bool setUpCursor(byte *pic, byte *viewPort, int16 type);
+	byte *allocPic(int16 width, int16 height, int16 flags);
+	void freePic(byte *pic);
+	bool cursorColor(int32 color, int32 blink);
+	bool cursorPos(int16 x, int16 y);
+	bool hideCursor();
+	bool showCursor();
+	bool initInput();
+	bool readController(int16 code, ControllerRecord *record);
+	bool readControllerPointer(int16 index, ControllerRecord *record);
+	ViewPortHook getViewPortHook(byte *viewPort, int offset);
+	ViewPortAddHook getViewPortAddHook(byte *viewPort, int offset);
+	void setViewPortHook(byte *viewPort, int offset, ViewPortHook hook);
+	void setViewPortAddHook(byte *viewPort, int offset, ViewPortAddHook hook);
+	static bool isViewPort(const byte *object);
+
+	void drawPic(byte *src, byte *dest, int16 x, int16 y);
+	void fillPic(byte *pic, byte color);
+	int32 readPix(byte *pic, int16 x, int16 y);
+	void quickBox(byte *pic, int16 width, int16 height);
+	bool clipRectCDi(byte *object, int16 *rect);
+	void restoreBack(byte *list, uint16 count, byte *background, byte *dest);
+	void replaceBack(byte *list, uint16 count, uint16 color, byte *dest);
+	void setUpViewPort(byte *viewPort, byte *clipObject, const byte *rect, ViewPortHook setUpHook, ViewPortAddHook addHook, ViewPortHook restoreHook);
+	void setUpNoSaveBack(byte *viewPort);
+	void setUpSaveRect(byte *viewPort);
+	void setUpFillRect(byte *viewPort);
+	void addRectNoSaveBack(byte *viewPort, uint16 page, byte *rect);
+	void restoreNoSaveBack(byte *viewPort);
+	void restoreSaveRect(byte *viewPort);
+	void restoreFillRect(byte *viewPort);
+	void startCycleCDi(byte *cycleSet, int16 flag);
+	void doCycleInt();
+	void shiftColorMapCDi(byte *colorMap, int16 delta);
+
+	static void setUpNoSaveBackCb(byte *viewPort);
+	static void setUpSaveRectCb(byte *viewPort);
+	static void setUpFillRectCb(byte *viewPort);
+	static void addRectNoSaveBackCb(byte *viewPort, uint16 page, byte *rect);
+	static void restoreNoSaveBackCb(byte *viewPort);
+	static void restoreSaveRectCb(byte *viewPort);
+	static void restoreFillRectCb(byte *viewPort);
+	static void doCycleIntCb();
+
+	Common::String csdDevname(int32 type, int32 num);
+	Common::String csdDevparam(const Common::String &name);
+	int32 osOpen(const Common::String &name, int32 mode);
+	int32 osClose(int32 path);
+	void osSleep(int32 ticks);
+	int32 scAtten(int32 path, uint32 attenuation);
+	void pumpSignals();
+
+	static void videoSigCb(int32 arg);
+	static void doFadeIntCb();
+	static void initVPGroupCb();
+	static void termVPGroupCb();
+	static void termViewPortListCb();
+
+	enum {
+		kAudioPath = 4,
+		kMaxCursorWidth = 16,
+		kMaxCursorHeight = 16
+	};
+
+	CdiCompositor *_compositor = nullptr;
+	bool _tvPal = false;
+
+	int32 _vPath = 0;
+	int32 _aPath = 0;
+	int16 _palFlag = 0;
+	int16 _bumperOn = 0;
+	int16 _saveBack = 0;
+	int16 _lctLinkSize = 0;
+	int16 _lctLinkOffset = 0;
+	int16 _lctSize = 0;
+	int16 _ticksPerSec = 0;
+	int16 _interlace = 0;
+
+	int32 _fctA = 0;
+	int32 _fctB = 0;
+	int32 _lctALink = 0;
+	int32 _lctA1 = 0;
+	int32 _lctA2 = 0;
+	int32 _lctBLink = 0;
+	int32 _lctB1 = 0;
+	int32 _lctB2 = 0;
+	int32 _curLctA = 0;
+	int32 _visibleLctA = 0;
+	int32 _curLctB = 0;
+	int32 _visibleLctB = 0;
+	int32 _vidSignal = 0;
+
+	IntState _intStruct;
+	IntState *_intPtr = &_intStruct;
+	IntNode *_intRoot = nullptr;
+	IntNode _fadeIntNode;
+	IntNode _cycleIntNode;
+
+	SignalHandler _signalFuncs[16] = { nullptr };
+	int32 _signalArgs[16] = { 0 };
+
+	byte _flipRequest = 0;
+	byte _syncFlip = 0;
+	byte _flipColorChange = 0;
+	byte _colorChange = 0;
+	uint16 _fadeStatus = 0;
+	uint16 _fadeShift = 0;
+	uint16 _fadeFirstCol = 0;
+	uint16 _fadeLastCol = 0;
+	uint16 _fadeCount = 0;
+
+	byte _cdiColors[260 * sizeof(uint32)] = { 0 };
+	uint16 _cdiLowColor = 0;
+	uint16 _cdiHighColor = 0;
+
+	byte *_clipPtr = nullptr;
+	Common::Array<ViewPortHook> _viewPortHooks;
+	Common::Array<ViewPortAddHook> _viewPortAddHooks;
+	DrawInfo _drawInfo;
+	bool _cursorViewPortWarned = false;
+
+	byte *_cycleNext[4] = { nullptr };
+	int16 _cycleTime[4] = { 0 };
+
+	int16 _cursorXPos = 0;
+	int16 _cursorYPos = 0;
+	int16 _cursorXOff = 0;
+	int16 _cursorYOff = 0;
+	int16 _cursorType = 0;
+	int16 _cursorVisibleFlag = 0;
+	uint16 _cursorBackSaveX[3] = { 0 };
+	uint16 _cursorBackSaveY[3] = { 0 };
+	byte *_cursorViewPort = nullptr;
+	byte *_cursorPicPtr = nullptr;
+	byte *_cursorBackSavePic[3] = { nullptr };
+
+	ControllerData _controllerData[4];
+	int16 _numControllers = 0;
+
+	uint32 _fieldEpoch = 0;
+	uint32 _fieldCount = 0;
+	bool _fieldClockStarted = false;
+	bool _inPumpSignals = false;
+	uint32 _hostButtons = 0;
 
 	BOLTLib *_boothsBoltLib = nullptr;
 	BOLTCallbacks _boothsBoltCallbacks;

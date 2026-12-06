@@ -1,2 +1,3 @@
+engines/bolt/bolt.cpp
 engines/bolt/metaengine.cpp
 engines/bolt/resource_cdi.cpp

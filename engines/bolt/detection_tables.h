@@ -79,7 +79,7 @@ const ADGameDescription gameDescriptions[] = {
 		Common::EN_ANY,
 		Common::kPlatformCDi,
 		ADGF_UNSTABLE,
-		GUIO0()
+		GUIO1(GAMEOPTION_CDI_TV_STANDARD)
 	},
 	{
 		// CD-i files extracted with 2048 bytes per sector, which loses data:
@@ -94,7 +94,7 @@ const ADGameDescription gameDescriptions[] = {
 		Common::EN_ANY,
 		Common::kPlatformCDi,
 		ADGF_UNSTABLE,
-		GUIO0()
+		GUIO1(GAMEOPTION_CDI_TV_STANDARD)
 	},
 
 	{

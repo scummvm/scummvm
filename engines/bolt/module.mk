@@ -13,6 +13,10 @@ MODULE_OBJS = \
 	carnival/booths/topcat.o \
 	carnival/booths/yogi.o \
 	carnival/carnival.o \
+	carnival/cdi_display.o \
+	carnival/cdi_draw.o \
+	carnival/cdi_graphics.o \
+	carnival/cdi_system.o \
 	carnival/resource.o \
 	crete/crete.o \
 	merlin/merlin.o \

@@ -22,6 +22,7 @@
 #include "common/translation.h"
 
 #include "bolt/bolt.h"
+#include "bolt/carnival/cdi_display.h"
 
 namespace Bolt {
 
@@ -523,6 +524,9 @@ void BoltEngine::initPic() {
 			pixelCount = (uint32)READ_BE_UINT16(header + 0x0A) * READ_BE_UINT16(header + 0x0C);
 			pixels = (byte *)_xp->allocMem(pixelCount);
 			setResolvedPtr(header, 0x12, pixels);
+
+			if (_isCDi)
+				_compositor->registerBuffer(pixels, pixelCount);
 		}
 	} else {
 		setResolvedPtr(header, 0x12, header + 0x18);
@@ -569,8 +573,12 @@ void BoltEngine::mirrorVertical(byte *source, byte *dest) {
 void BoltEngine::termPic() {
 	byte *pic = _boltCurrentMemberEntry->dataPtr;
 
-	if ((READ_UINT16(pic) & 0x0010) && !(READ_UINT16(pic) & 0x0020))
+	if ((READ_UINT16(pic) & 0x0010) && !(READ_UINT16(pic) & 0x0020)) {
+		if (_isCDi)
+			_compositor->unregisterBuffer(getResolvedPtr(pic, 0x12));
+
 		_xp->freeMem(getResolvedPtr(pic, 0x12));
+	}
 
 	termDefault();
 }
@@ -614,7 +622,7 @@ void BoltEngine::termCyclRot() {
 }
 
 void BoltEngine::stopCycle() {
-	_cycleNodeFlags |= 1;
+	_cycleIntNode.flags |= 1;
 	_cycleStatus &= 0xFFFE;
 	_cyclePtr = nullptr;
 }
@@ -716,6 +724,9 @@ void BoltEngine::initViewPort() {
 	resolveFunctionCDi((uint32 *)(data + 0x82));
 	resolveFunctionCDi((uint32 *)(data + 0x86));
 	resolveFunctionCDi((uint32 *)(data + 0x8A));
+
+	if (READ_UINT32(data + 0x8A) == 0 && READ_UINT32(data + 0x86) == 0)
+		setViewPortAddHook(data, 0x86, addRectNoSaveBackCb);
 }
 
 void BoltEngine::initViewPortList() {
@@ -843,15 +854,15 @@ void BoltEngine::initCallbacksCDi() {
 	_cc10TypeFreeCallbacks[8] = termPicCb;
 	_cc10TypeFreeCallbacks[11] = termCyclCb;
 	_cc10TypeFreeCallbacks[12] = termCyclRotCb;
-	_cc10TypeFreeCallbacks[16] = nullptr;
+	_cc10TypeFreeCallbacks[16] = termViewPortListCb;
 	_cc10TypeFreeCallbacks[19] = nullptr;
 
 	_cc10MemberLoadCallbacks[0] = nullptr;
 	_cc10MemberFreeCallbacks[0] = nullptr;
 	_cc10GroupLoadCallbacks[0] = nullptr;
-	_cc10GroupLoadCallbacks[1] = nullptr;
+	_cc10GroupLoadCallbacks[1] = initVPGroupCb;
 	_cc10GroupFreeCallbacks[0] = nullptr;
-	_cc10GroupFreeCallbacks[1] = nullptr;
+	_cc10GroupFreeCallbacks[1] = termVPGroupCb;
 
 	_cc10Callbacks.typeLoadCallbacks = _cc10TypeLoadCallbacks;
 	_cc10Callbacks.typeFreeCallbacks = _cc10TypeFreeCallbacks;

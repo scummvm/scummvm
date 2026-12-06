@@ -24,11 +24,14 @@
 #include "common/debug-channels.h"
 #include "common/events.h"
 #include "common/system.h"
+#include "common/translation.h"
 #include "engines/util.h"
+#include "graphics/cursorman.h"
 #include "graphics/paletteman.h"
 
 #include "bolt/bolt.h"
 #include "bolt/detection.h"
+#include "bolt/carnival/cdi_display.h"
 #include "bolt/xplib/xplib.h"
 
 namespace Bolt {
@@ -39,9 +42,18 @@ BoltEngine::BoltEngine(OSystem *syst, const ADGameDescription *gameDesc) : Engin
 	_gameDescription(gameDesc), _randomSource("Bolt") {
 	g_engine = this;
 	_xp = new XpLib(this);
+
+	_fadeIntNode.func = doFadeIntCb;
+	_fadeIntNode.reload = 1;
+	_fadeIntNode.flags = 1;
+
+	_cycleIntNode.func = doCycleIntCb;
+	_cycleIntNode.reload = 1;
+	_cycleIntNode.flags = 1;
 }
 
 BoltEngine::~BoltEngine() {
+	delete _compositor;
 	delete _xp;
 }
 
@@ -62,16 +74,33 @@ Common::Error BoltEngine::run() {
 		_extendedViewport = ConfMan.getBool("extended_viewport");
 	}
 
+	ConfMan.registerDefault("tv_standard_pal", false);
+	if (ConfMan.hasKey("tv_standard_pal", _targetName)) {
+		_tvPal = ConfMan.getBool("tv_standard_pal");
+	}
+
 	_isCDi = (_gameDescription->platform == Common::kPlatformCDi);
 	if (_isCDi) {
 		if (!checkCDiFiles())
 			return Common::kNoError;
 
 		_extendedViewport = true;
-	}
 
-	// Initialize paletted graphics mode
-	if (!_extendedViewport) {
+		// Initialize true color graphics mode
+		Common::List<Graphics::PixelFormat> formats;
+		formats.push_back(Graphics::PixelFormat::createFormatBGRA32());
+		formats.push_back(Graphics::PixelFormat::createFormatRGBA32());
+		initGraphics(EXTENDED_SCREEN_WIDTH, EXTENDED_SCREEN_HEIGHT, formats);
+
+		if (_system->getScreenFormat().bytesPerPixel != 4) {
+			GUIErrorMessage(_("This game needs a 32-bit graphics mode."));
+			return Common::kNoError;
+		}
+
+		CursorMan.showMouse(false);
+		_compositor = new CdiCompositor(_tvPal, _system->getScreenFormat());
+	} else if (!_extendedViewport) {
+		// Initialize paletted graphics mode
 		initGraphics(SCREEN_WIDTH, SCREEN_HEIGHT);
 	} else {
 		initGraphics(EXTENDED_SCREEN_WIDTH, EXTENDED_SCREEN_HEIGHT);
