@@ -70,7 +70,7 @@ void checkDocument() {
 	check(Common::String(root.child("TWO").first().attrName(0)).empty() && Common::String(root.child("TWO").first().attrValue(3)).empty(), "attrName/attrValue without attributes: empty");
 	check(Common::String(root.child("NOPE").attrName(0)).empty(), "attrName of a node that was not found: empty");
 
-	Common::ScopedPtr<XmlNode> vectors(parseText("<?xml version=\"1.0\"?><V v4=\"1 2 3 4\" v3=\"5 6 7\" v1=\"0.5\" f=\"0.5 -1.25 2e1 3\" bad=\"a b\"/>"));
+	Common::ScopedPtr<XmlNode> vectors(parseText("<?xml version=\"1.0\"?><V col=\"1.0 0.646 0.592 0.529\" col2=\"0.5\" v4=\"1 2 3 4\" v3=\"5 6 7\" v1=\"0.5\" f=\"0.5 -1.25 2e1 3\" bad=\"a b\"/>"));
 	if (!vectors) {
 		check(false, "attrVector4: the test document");
 		return;
@@ -90,6 +90,13 @@ void checkDocument() {
 	check(defaults.x == 7 && defaults.y == 8 && defaults.z == 9 && defaults.w == 10, "attrVector4: the defaults of a missing attribute");
 	const XmlVector2 pair = node.attrVector2("v4", 0, 0);
 	check(pair.x == 1 && pair.y == 2, "attrVector2 is as it was");
+
+	const XmlColor color = node.attrColor("col", 0, 0, 0, 0);
+	check(color.a == 1.0f && color.r == 0.646f && color.g == 0.592f && color.b == 0.529f, "attrColor: the first number is the alpha");
+	const XmlColor partial = node.attrColor("col2", 9, 9, 9, 9);
+	check(partial.a == 0.5f && partial.r == 0 && partial.g == 0 && partial.b == 0, "attrColor: a missing number is 0");
+	const XmlColor colorDefaults = node.attrColor("missing", 0.1f, 0.2f, 0.3f, 0.4f);
+	check(colorDefaults.r == 0.1f && colorDefaults.g == 0.2f && colorDefaults.b == 0.3f && colorDefaults.a == 0.4f, "attrColor: the defaults of a missing attribute");
 
 	check(loadXmlDocument(static_cast<Common::SeekableReadStream *>(nullptr), "none") == nullptr, "loadXmlDocument(null stream) fails");
 }

@@ -180,10 +180,11 @@ XmlColor XmlNode::attrColor(const char *name, float defaultR, float defaultG, fl
 		return result;
 	}
 	const Common::Array<Common::String> parts = splitBySpace(text);
-	result.r = numberOf(parts, 0);
-	result.g = numberOf(parts, 1);
-	result.b = numberOf(parts, 2);
-	result.a = numberOf(parts, 3);
+	// the first number is the alpha, then r, g, b (the original order)
+	result.a = numberOf(parts, 0);
+	result.r = numberOf(parts, 1);
+	result.g = numberOf(parts, 2);
+	result.b = numberOf(parts, 3);
 	return result;
 }
 

@@ -91,7 +91,7 @@ public:
 	    the order is the parser's, not the file's */
 	const char *attrName(uint index) const;
 	const char *attrValue(uint index) const;
-	/** CXmlNode::AttrColor: "r g b a" */
+	/** CXmlNode::AttrColor (12A93C): "a r g b", the defaults are given as r g b a */
 	XmlColor attrColor(const char *name, float defaultR, float defaultG, float defaultB, float defaultA) const;
 
 	/** CXmlNode::Append / AppendAttr: for loaders that build the tree; the parent owns the node */
