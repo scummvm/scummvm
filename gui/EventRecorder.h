@@ -203,6 +203,7 @@ public:
 private:
 
 	bool isImGuiRecorderEnabled() const;
+	bool shouldShowControlPanel() const;
 
 	bool pollEvent(Common::Event &ev) override;
 	bool notifyEvent(const Common::Event &event) override;
