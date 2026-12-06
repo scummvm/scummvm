@@ -23,6 +23,7 @@
 #define NGI_TASKMANAGER_H
 
 #include "common/array.h"
+#include "common/hash-str.h"
 #include "common/hashmap.h"
 #include "common/path.h"
 #include "common/ptr.h"
@@ -37,12 +38,13 @@ namespace NGI {
 
 class HyperText;
 class ObjectIdList;
+class TaskXmlParser;
 
 // The task list of 2015 (CTask, CTaskManager, data/tasks.xml): tasks, hints and the hint timer.
 
 // CTask::HINT
 struct TaskHint {
-	Common::SharedPtr<HyperText> text; // +0: freed by CTask::~CTask; shared, the loader copies tasks
+	HyperText *text = nullptr; // +0: deleted by CTask::~CTask
 	Common::StringArray itemFind, itemUsed;
 	bool showing = false;
 	bool blocked = false;
@@ -62,19 +64,30 @@ public:
 		kStateClosed = 3
 	};
 
+	/** CTask::CTask (15E47C) */
+	Task();
+	/** CTask::~CTask (15E9E4): deletes the texts */
+	~Task();
+	Task(const Task &) = delete;
+	Task &operator=(const Task &) = delete;
+
 	Common::String _id;
 	int _state = kStateInactive;
 	int _enableChapter = 0;
 	int _sceneId = 0;
 	Common::String _title;
-	Common::SharedPtr<HyperText> _text; // +20: text_id with its links
+	HyperText *_text = nullptr; // +20: text_id with its links
 	Common::String _object, _objectState;
 	int _objectId = 0;
 	int _number = 0;
 	Common::Array<TaskHint> _hints;
 
-	// CTask::LoadParam: reloads the parameters that tasks.xml changes after the first load
-	void loadParam(const Task &source);
+	/** CTask::Init (15EDE8) for the attributes of a TASK, then addHint for every HINT child */
+	void init(const Common::StringMap &values, const ObjectIdList &ids);
+	void addHint(const Common::StringMap &values);
+	/** CTask::LoadParam (158D3C): what tasks.xml changes on a reload, then loadHintParam per HINT */
+	void loadParam(const Common::StringMap &values);
+	void loadHintParam(uint index, const Common::StringMap &values);
 	void cleanXml() { _number = 0; }
 
 	int getNumHints() const { return _hints.size(); }
@@ -82,7 +95,7 @@ public:
 	int getNumHintsShowing() const;
 	int getNumHintsShowing(const Common::String &itemFind, const Common::String &itemUsed) const;
 	/** CTask::GetText (158DE0) */
-	HyperText *getText() const { return _text.get(); }
+	HyperText *getText() const { return _text; }
 	/** CTask::GetHintText (158E50): null when there is no such hint */
 	HyperText *getHintText(int index) const;
 	bool isHintShowing(int index) const;
@@ -98,6 +111,8 @@ public:
 };
 
 class TaskManager {
+	friend class TaskXmlParser;
+
 public:
 	TaskManager();
 	~TaskManager();
