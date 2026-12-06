@@ -977,8 +977,13 @@ private:
 			KEY_END()
 			XML_KEY(ENTRANCE)
 				XML_PROP(id, true)
-				XML_PROP(scene, true)
+				XML_PROP(scene, false)
 				XML_PROP(queue, true)
+				XML_PROP(hero, false)
+				XML_PROP(serializable, false)
+				XML_PROP(flags, false)
+				XML_PROP(title, false)
+				XML_PROP(locale, false)
 			KEY_END()
 			XML_KEY(SOUND)
 				XML_PROP(id, true)
@@ -1340,12 +1345,14 @@ private:
 	}
 
 	bool parserCallback_ENTRANCE(ParserNode *node) {
-		uint32 id = 0, scene = 0, queue = 0;
-		if (!_project._objectIds.findId(node->values["id"], id) ||
-			!_project._objectIds.findId(node->values["scene"], scene) ||
-			!_project._objectIds.findId(node->values["queue"], queue))
-			return parserError("Unknown ID in scene entrance");
-		_scene._entrances.push_back(Entrance{(int32)scene, (int32)id, (int32)queue, 0});
+		return startCapture(node);
+	}
+
+	// CScene::Init ENTRANCE: CEntrance(scene), Init, CScene::AddGameObject
+	bool createEntrance(const XmlNode &node) {
+		Entrance entrance(&_scene);
+		entrance.init(node);
+		_scene._entrances.push_back(entrance);
 		return true;
 	}
 
@@ -1471,6 +1478,8 @@ private:
 			result = createSound(root);
 		else if (root.name() == "QUEUE")
 			result = createQueue(root);
+		else if (root.name() == "ENTRANCE")
+			result = createEntrance(root);
 		else if (root.name() == "SELECTION")
 			result = createSelection(root);
 		else if (root.name() == "OLDANI" || root.name() == "ANI" || root.name() == "MOVEANI" || root.name() == "MOVELINEANI")

@@ -29,6 +29,7 @@
 #include "ngi/gameloader.h"
 #include "ngi/statics.h"
 #include "ngi/motion.h"
+#include "ngi/xmlnode.h"
 
 namespace NGI {
 
@@ -631,6 +632,29 @@ bool Interact::isOverlapping(AniObject *subj, GameObject *obj) {
 		}
 	}
 	return false;
+}
+
+Entrance::Entrance() : _sceneId(0), _id(0), _queueId(0), _heroId(0), _scene(nullptr), _serializable(true), _flags(0), _title("empty"), _locale(false) {
+}
+
+Entrance::Entrance(int32 sceneId, int32 id, int32 queueId, int32 heroId)
+	: _sceneId(sceneId), _id(id), _queueId(queueId), _heroId(heroId), _scene(nullptr), _serializable(true), _flags(0), _title("empty"), _locale(false) {
+}
+
+Entrance::Entrance(Scene *scene)
+	: _sceneId(scene->_sceneId), _id(0), _queueId(0), _heroId(0), _scene(scene), _serializable(true), _flags(0), _title("empty"), _locale(false) {
+}
+
+// CEntrance::Init (120034)
+void Entrance::init(const XmlNode &node) {
+	// CGObject::Init (FE930), CGameObject::Init (EF26C)
+	_serializable = node.attrBool("serializable", true);
+	_id = g_ngi->_gameProject->_objectIds.find(node.attrStr("id", ""));
+	_flags = node.attrInt("flags", 0);
+	_title = node.attrStr("title", "empty");
+	_locale = node.attrBool("locale", false);
+	_queueId = g_ngi->_gameProject->_objectIds.find(node.attrStr("queue", ""));
+	_heroId = g_ngi->_gameProject->_objectIds.find(node.attrStr("hero", ""));
 }
 
 bool Entrance::load(MfcArchive &file) {

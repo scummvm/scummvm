@@ -34,6 +34,7 @@ class GameObject;
 class MessageQueue;
 class AniObject;
 class Scene;
+class XmlNode;
 
 int handleObjectInteraction(AniObject *subject, GameObject *object, int invId);
 bool canInteractAny(GameObject *obj1, GameObject *obj2, int invId);
@@ -205,6 +206,19 @@ struct Entrance {
 	int32 _id;
 	int32 _queueId;
 	int32 _heroId;
+	/** the CGameObject fields of the XML entrance (CEntrance, class id 7) */
+	Scene *_scene;
+	bool _serializable;
+	int _flags;
+	Common::String _title;
+	bool _locale;
+
+	Entrance();
+	Entrance(int32 sceneId, int32 id, int32 queueId, int32 heroId);
+	/** CEntrance::CEntrance: CGameObject::CGameObject(scene) */
+	explicit Entrance(Scene *scene);
+	/** CEntrance::Init (120034): the game object fields, queue, hero */
+	void init(const XmlNode &node);
 
 	bool load(MfcArchive &file);
 };
