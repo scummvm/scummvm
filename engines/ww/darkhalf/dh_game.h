@@ -85,6 +85,10 @@ private:
 	int loadStaticRoomObjects(GxlArchive *roomGxl);
 	void unloadStaticRoomObjects();
 
+	int getThadScaleFromY(int y) const;
+	bool isStaticObjectGridSet(int x, int y) const;
+	void displayCharacterSpriteAction(int direction, int action);
+
 	void displayKeybdn();
 	void animateTextAreaWipe();
 };
