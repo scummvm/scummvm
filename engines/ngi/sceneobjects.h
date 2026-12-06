@@ -22,6 +22,11 @@
 #ifndef NGI_SCENEOBJECTS_H
 #define NGI_SCENEOBJECTS_H
 
+#include "common/array.h"
+#include "common/hashmap.h"
+#include "common/ptr.h"
+#include "common/str.h"
+
 #include "ngi/objects.h"
 #include "ngi/gfx.h"
 #include "ngi/statics.h"
@@ -183,24 +188,34 @@ public:
 	void renderDbg(); // F5070
 };
 
-/** Android CMotion8Controller: XML MOTIONCONTROLLER: the 8 direction movement on a grid */
-class Motion8Controller {
-public:
-	Motion8Controller();
-	Motion8Controller(Scene *arg2, void *arg3);
-	virtual ~Motion8Controller() {}
-	MessageQueue *update(uint32 arg2); // 11047C
-	Motion8Grid *clearQueue(); // 11048A
-	Motion8Grid *getCursorType(float arg2, float arg3); // 110498
-	void renderDbg(uint32 arg2, uint32 arg3); // 1106E4
-	int calcPath(float arg2, float arg3, int arg4, float arg5); // 1115AE
+/** CMotion8Cell: a CELL of the grid (20 bytes) */
+struct Motion8Cell {
+	int _field0 = -1;
+	int _field1 = -1;
+	int _field2 = -1;
+	bool _flag = false;
+	int _pass = 2;
+};
+
+/** Move8Item: a MOVEITEM of the grid, the value of the map by "dir" */
+struct Move8Item {
+	Common::String _id;
+	Common::String _static;
+	float _halfWidth = 0.0f;
+	float _height = 0.0f;
+	Common::String _stepXName;
+	Common::String _stepYName;
+	float _stepX = 0.0f;
+	float _stepY = 0.0f;
 };
 
 /** Android CMotion8Grid: XML MOTIONCONTROLLER > GRID */
 class Motion8Grid {
+	friend struct LoadDump;
+
 public:
-	Motion8Grid();
-	Motion8Grid(Scene *arg2, void *arg3);
+	/** CMotion8Grid::CMotion8Grid(CScene *, CXmlNode &) (110CD8) */
+	Motion8Grid(Scene *scene, const XmlNode &node);
 	virtual ~Motion8Grid() {}
 	MessageQueue *update(uint32 arg2); // 1102FE
 	int getCell(uint32 arg2, uint32 arg3); // 11030C
@@ -212,6 +227,32 @@ public:
 	void renderDbg(); // 1104A8
 	MessageQueue *createQueue(); // 11097C
 	int calcPath(float arg2, float arg3, int arg4, float arg5); // 11152C
+
+private:
+	float _sizeX; // +0
+	float _sizeY; // +4
+	float _startX; // +8
+	float _startY; // +12
+	int _width; // +16
+	Common::Array<Motion8Cell> _cells; // +20
+	Common::String _hero; // +44
+	Common::HashMap<int, Move8Item> _moveItems; // +48, the std::map by "dir"
+	Scene *_scene; // +76
+};
+
+/** Android CMotion8Controller: XML MOTIONCONTROLLER: the 8 direction movement on a grid */
+class Motion8Controller {
+	friend struct LoadDump;
+
+public:
+	Motion8Controller();
+	Motion8Controller(Scene *arg2, void *arg3);
+	virtual ~Motion8Controller() {}
+	MessageQueue *update(uint32 arg2); // 11047C
+	Motion8Grid *clearQueue(); // 11048A
+	Motion8Grid *getCursorType(float arg2, float arg3); // 110498
+	void renderDbg(uint32 arg2, uint32 arg3); // 1106E4
+	int calcPath(float arg2, float arg3, int arg4, float arg5); // 1115AE
 };
 
 } // End of namespace NGI

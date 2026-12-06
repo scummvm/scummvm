@@ -23,6 +23,7 @@
 #include "common/hashmap.h"
 
 #include "ngi/ngi.h"
+#include "ngi/scene.h"
 #include "ngi/sceneobjects.h"
 #include "ngi/xmlnode.h"
 
@@ -451,12 +452,61 @@ int Motion8Controller::calcPath(float arg2, float arg3, int arg4, float arg5) {
 	return 0;
 }
 
-Motion8Grid::Motion8Grid() {
+// CMotion8Grid::CMotion8Grid (110CD8)
+Motion8Grid::Motion8Grid(Scene *scene, const XmlNode &node) : _scene(scene) {
 	stub("Motion8Grid::Motion8Grid");
-}
+	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
 
-Motion8Grid::Motion8Grid(Scene *arg2, void *arg3) {
-	stub("Motion8Grid::Motion8Grid");
+	_sizeX = node.attrFloat("sizeX", 0.0f);
+	_sizeY = node.attrFloat("sizeY", 0.0f);
+	_startX = node.attrFloat("startX", 0.0f);
+	_startY = node.attrFloat("startY", 0.0f);
+	_width = node.attrInt("width", 0);
+	_hero = node.attrStr("hero", "");
+
+	// FindAni(heroScene, hero, 0) when the grid names a scene
+	Scene *heroScene = _scene;
+	const Common::String heroSceneName = node.attrStr("heroScene", "");
+	if (!heroSceneName.empty())
+		heroScene = g_ngi->findScene(ids.find(heroSceneName.c_str()));
+	AniObject *hero = heroScene ? heroScene->findAniObjectById(ids.find(_hero.c_str()), 0) : nullptr;
+
+	for (uint i = 0; i < node.childCount(); i++) {
+		const XmlNode &child = node[i];
+
+		if (child.name() == "CELL") {
+			Motion8Cell cell;
+			cell._pass = child.attrInt("pass", 2);
+			_cells.push_back(cell);
+		}
+
+		if (child.name() == "MOVEITEM") {
+			Move8Item item;
+			item._static = child.attrStr("static", "");
+			Statics *statics = hero ? hero->getStatic(ids.find(item._static.c_str())) : nullptr;
+			if (!statics) {
+				// the original uses the null pointer
+				warning("STUB/untested: CMotion8Grid::CMotion8Grid: no statics %s for the MOVEITEM", item._static.c_str());
+				continue;
+			}
+			// the size of the texture of the statics
+			statics->loadTexture();
+			item._halfWidth = statics->getDimensions().x * 0.5f;
+			item._height = statics->getDimensions().y;
+			statics->unloadTexture();
+			const int dir = child.attrInt("dir", 0);
+			item._id = child.attrStr("id", "");
+			item._stepXName = child.attrStr("stepX", "");
+			item._stepYName = child.attrStr("stepY", "");
+			item._stepX = child.attrFloat("stepX", 0.0f);
+			item._stepY = child.attrFloat("stepY", 0.0f);
+			if (!_moveItems.contains(dir))
+				_moveItems[dir] = item;
+		}
+	}
+
+	if (_moveItems.size() != 8)
+		debugC(1, kDebugXML, "CMotion8Grid init failed");
 }
 
 MessageQueue *Motion8Grid::update(uint32 arg2) {
