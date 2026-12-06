@@ -635,12 +635,18 @@ Common::Error NGIEngine::run() {
 			uint32 step = 42;
 			if (timedUpdates && !deterministic)
 				step = elapsed > 350 ? 15 : elapsed;
-			// CGame::Update (FE5C4): the wait mode of CDebugger stops the time, "faster" makes a step 83 ms
+			// CGame::Update (FE5C4): the wait mode stops the time, "faster" is 83 ms (also while waiting);
+			// the extra updates of --debugflags=fast follow it, else they would run through the wait mode
+			uint32 extraStep = 42;
 			if (usesXMLProject() && timedUpdates) {
-				if (debugger().isPaused())
+				if (debugger().isPaused()) {
 					step = 0;
-				else if (debugger().isFaster())
+					extraStep = 0;
+				}
+				if (debugger().isFaster()) {
 					step = 83;
+					extraStep = 83;
+				}
 			}
 			// --debugflags=noRandom: a fixed step, and freeze=N stops the updates
 			if (deterministic && !determinismAllowUpdate()) {
@@ -657,7 +663,7 @@ Common::Error NGIEngine::run() {
 			for (int i = 1; usesXMLProject() && i < testmode_updatesPerFrame(); i++) {
 				if (deterministic && !determinismAllowUpdate())
 					break;
-				result = updateScreen(42, brightness, false);
+				result = updateScreen(extraStep, brightness, false);
 				if (result.getCode() != Common::kNoError)
 					break;
 			}
