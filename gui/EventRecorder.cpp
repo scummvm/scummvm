@@ -797,7 +797,25 @@ void EventRecorder::processScreenshotCommand(const Common::String &name) {
 	debugC(1, kDebugLevelEventRec, "playback:action=\"Save screenshot\" filename=%s result=%s", name.c_str(), result ? "success" : "fail");
 }
 
-bool EventRecorder::saveNamedScreenshot(const Common::String &name) {
+void EventRecorder::processOverlayScreenshotCommand(const Common::String &name) {
+	if (!_initialized) {
+		warning("Overlay screenshot '%s' requested before the playback started, skipping", name.c_str());
+		return;
+	}
+	bool result = saveNamedScreenshot(name, true);
+	debugC(1, kDebugLevelEventRec, "playback:action=\"Save overlay screenshot\" filename=%s result=%s", name.c_str(), result ? "success" : "fail");
+}
+
+void EventRecorder::processModalCommand(const Common::String &state) {
+	if (state != "on" && state != "off") {
+		warning("Unknown modal command '%s' (on or off)", state.c_str());
+		return;
+	}
+	setRecordModalDialog(state == "on");
+	debugC(1, kDebugLevelEventRec, "playback:action=\"Modal dialogs\" state=%s", state.c_str());
+}
+
+bool EventRecorder::saveNamedScreenshot(const Common::String &name, bool overlay) {
 	if (name.empty() || name.contains('/') || name.contains('\\')) {
 		warning("Invalid screenshot name '%s'", name.c_str());
 		return false;
@@ -816,6 +834,20 @@ bool EventRecorder::saveNamedScreenshot(const Common::String &name) {
 	if (!out.open(ConfMan.getPath("screenshotpath").appendComponent(fileName))) {
 		warning("Could not create screenshot '%s'", fileName.c_str());
 		return false;
+	}
+
+	if (overlay) {
+		Graphics::Surface surface;
+		surface.create(g_system->getOverlayWidth(), g_system->getOverlayHeight(), g_system->getOverlayFormat());
+		g_system->grabOverlay(surface);
+		byte noPalette[256 * 3] = {};
+#ifdef USE_PNG
+		bool done = Image::writePNG(out, surface, noPalette);
+#else
+		bool done = Image::writeBMP(out, surface, noPalette);
+#endif
+		surface.free();
+		return done;
 	}
 
 	Graphics::Surface *screen = g_system->lockScreen();

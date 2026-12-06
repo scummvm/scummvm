@@ -188,6 +188,9 @@ public:
 	/** Retrieve game screenshot and compute its checksum for comparison */
 	bool grabScreenAndComputeMD5(Graphics::Surface &screen, uint8 md5[16]);
 	void processScreenshotCommand(const Common::String &name);
+	void processOverlayScreenshotCommand(const Common::String &name);
+	/** Playback command "on"/"off": the recorder stays active inside modal dialogs (GUI::Dialog::runModal) while it is on */
+	void processModalCommand(const Common::String &state);
 
 	void updateSubsystems();
 	bool switchMode();
@@ -237,7 +240,7 @@ private:
 	void togglePause();
 
 	void takeScreenshot();
-	bool saveNamedScreenshot(const Common::String &name);
+	bool saveNamedScreenshot(const Common::String &name, bool overlay = false);
 
 	bool openRecordFile(const Common::String &fileName);
 

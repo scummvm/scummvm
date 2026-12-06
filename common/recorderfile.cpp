@@ -366,6 +366,12 @@ RecorderEvent PlaybackFile::getNextEvent() {
 			case kScreenshotCommandTag:
 				g_eventRec.processScreenshotCommand(readString(header.len));
 				break;
+			case kOverlayScreenshotCommandTag:
+				g_eventRec.processOverlayScreenshotCommand(readString(header.len));
+				break;
+			case kModalCommandTag:
+				g_eventRec.processModalCommand(readString(header.len));
+				break;
 			default:
 				_readStream->skip(header.len);
 				break;
