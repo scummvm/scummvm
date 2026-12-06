@@ -32,6 +32,9 @@
 #include "ngi/messages.h"
 #include "ngi/interaction.h"
 #include "ngi/motion.h"
+#include "ngi/pathmanager.h"
+#include "ngi/scene.h"
+#include "ngi/xmlnode.h"
 
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/objectnames.h"
@@ -3200,6 +3203,24 @@ Phase::Phase() {
 	_flags = 0;
 	_someY = 0;
 	_data = nullptr;
+}
+
+// CPhase::CPhase (EF508)
+Phase::Phase(const XmlNode &node, int sceneId, int aniId, int movementId, int index, bool dxt, bool locale) : Phase() {
+	createTexture(*this, PathManager::makePhasePath(sceneId, aniId, movementId, index, locale));
+	_flags = node.attrInt("flags", 0);
+	_x = static_cast<int>(node.attrFloat("x", 0.0f));
+	_y = static_cast<int>(node.attrFloat("y", 0.0f));
+	_soundId = 0;
+	const Common::String sound = node.attrStr("sound", "");
+	if (!sound.empty()) {
+		_soundId = static_cast<uint16>(g_ngi->_gameProject->_objectIds.find(sound.c_str()));
+		_loopSound = node.attrBool("cycled", false);
+	}
+	_delayMs = node.attrInt("delay", 0);
+	_delayRelative = node.attrInt("delayRelative", 0);
+	if (node.checkChild("COMMAND"))
+		_command.reset(createCommandFromXml(node.child("COMMAND")));
 }
 
 Phase::Phase(Phase *src, bool reverse) {

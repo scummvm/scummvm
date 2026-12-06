@@ -27,6 +27,8 @@
 namespace NGI {
 
 class Command;
+class Scene;
+class XmlNode;
 
 class StepArray : public CObject {
 	int _currPointIndex;
@@ -81,6 +83,8 @@ class Phase : public StaticPhase {
 
   public:
 	Phase();
+	/** CPhase::CPhase (EF508): the PHASE node of a movement */
+	Phase(const XmlNode &node, int sceneId, int aniId, int movementId, int index, bool dxt, bool locale);
 	Phase(Phase *src, bool reverse);
 	void setCurrent(int objectId, bool load, bool silent);
 	void execCmd();
