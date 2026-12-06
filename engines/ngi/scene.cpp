@@ -740,6 +740,35 @@ void Scene::stopAllSounds() {
 		_soundList->getSoundByIndex(i).stop();
 }
 
+// The original keeps the pictures in a map by id | copy << 16 (CScene::AddPicture 122F5C)
+static uint32 pictureKey(const PictureObject *picture) {
+	return static_cast<uint16>(picture->_id) | (static_cast<uint32>(static_cast<uint16>(picture->_copyId)) << 16);
+}
+
+// CScene::GetFirstPictureObject (11F79C): the picture with the smallest key
+PictureObject *Scene::getFirstPictureObject() const {
+	PictureObject *first = nullptr;
+	for (PictureObject *picture : _pictureObjects) {
+		if (!first || pictureKey(picture) < pictureKey(first))
+			first = picture;
+	}
+	return first;
+}
+
+// CScene::GetNextPictureObject (11F7B8): the next key; none after the last or for a foreign picture
+PictureObject *Scene::getNextPictureObject(const PictureObject *picture) const {
+	bool found = false;
+	PictureObject *next = nullptr;
+	for (PictureObject *candidate : _pictureObjects) {
+		if (candidate == picture) {
+			found = true;
+		} else if (pictureKey(candidate) > pictureKey(picture) && (!next || pictureKey(candidate) < pictureKey(next))) {
+			next = candidate;
+		}
+	}
+	return found ? next : nullptr;
+}
+
 PictureObject *Scene::findPictureObjectById(int objId, int flags) {
 	for (uint i = g_ngi->_gameVersion >= 201509 ? 0 : 1; i < _pictureObjects.size(); i++) {
 		if (_pictureObjects[i]->_id == objId && _pictureObjects[i]->_copyId == flags)

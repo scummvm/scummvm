@@ -44,24 +44,21 @@ void DebugController::onKeyUp(uint32 key) {
 		warning("STUB/untested: CRender::TestResources (CDebugController::OnKeyUp): the render resources are not ported");
 }
 
-// CDebugController::GetSelection (197A98): the pictures are a map by id | copy << 16
+// CDebugController::GetSelection (197A98): the first hit picture of the map, not the background
 PictureObject *DebugController::getSelection(float x, float y) const {
 	if (!_scene)
 		return nullptr;
-	PictureObject *selection = nullptr;
-	uint32 selectionKey = 0;
-	for (uint i = 0; i < _scene->_pictureObjects.size(); i++) {
-		PictureObject *picture = _scene->_pictureObjects[i];
-		const uint32 key = static_cast<uint16>(picture->_id) | (static_cast<uint32>(static_cast<uint16>(picture->_copyId)) << 16);
-		if ((!selection || key < selectionKey) && picture->visibleHit(x, y) && picture->_id != static_cast<int16>(PIC_SCD_BGR)) {
-			selection = picture;
-			selectionKey = key;
+	for (PictureObject *picture = _scene->getFirstPictureObject(); picture; picture = _scene->getNextPictureObject(picture)) {
+		if (picture->visibleHit(x, y)) {
+			const uint32 key = static_cast<uint16>(picture->_id) | (static_cast<uint32>(static_cast<uint16>(picture->_copyId)) << 16);
+			if (key != PIC_SCD_BGR)
+				return picture;
 		}
 	}
-	return selection;
+	return nullptr;
 }
 
-// CDebugController::OnMouseMove (197AE4)
+// CDebugController::OnMouseMove (197AE4): the original returns the SetPos result or the flags
 bool DebugController::onMouseMove(uint32 id, float x, float y) {
 	PictureObject *selection = getSelection(x, y);
 	if (selection) {
@@ -70,7 +67,7 @@ bool DebugController::onMouseMove(uint32 id, float x, float y) {
 		return true;
 	}
 	_selector->_flags &= ~4;
-	return false;
+	return _selector->_flags != 0;
 }
 
 // CDebugController::GetCursorType (197B2E)

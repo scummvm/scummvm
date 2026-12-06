@@ -255,6 +255,9 @@ class Scene : public Background {
 
 	void setPictureObjectsFlag4();
 	PictureObject *findPictureObjectById(int objId, int flags);
+	/** CScene::GetFirstPictureObject (11F79C), GetNextPictureObject (11F7B8): in map order */
+	PictureObject *getFirstPictureObject() const;
+	PictureObject *getNextPictureObject(const PictureObject *picture) const;
 	/** CScene::FindVisibleObject: a picture, selection or animation by id and copy id */
 	GameObject *findVisibleObject(int objectId, int copyId);
 	PictureObject *getPictureObjectByName(const Common::String &name, int keyCode);
