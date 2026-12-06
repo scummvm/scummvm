@@ -930,6 +930,21 @@ MovGraph::MovGraph() {
 	_objtype = kObjTypeMovGraph;
 }
 
+// CMovGraph::CMovGraph (1AF950): the nodes first, the links find their ends by node id
+MovGraph::MovGraph(const XmlNode &node, Scene *scene) : MovGraph() {
+	_scene = scene;
+
+	for (uint i = 0; i < node.childCount(); i++) {
+		if (node[i].name() == "GRAPH_NODE")
+			_nodes.push_back(new MovGraphNode(node[i]));
+	}
+
+	for (uint i = 0; i < node.childCount(); i++) {
+		if (node[i].name() == "GRAPH_LINK")
+			_links.push_back(new MovGraphLink(node[i], this));
+	}
+}
+
 MovGraph::~MovGraph() {
 	for (LinkList::iterator i = _links.begin(); i != _links.end(); ++i)
 		delete *i;

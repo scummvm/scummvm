@@ -334,6 +334,8 @@ private:
 
 public:
 	MovGraph();
+	/** CMovGraph::CMovGraph(CXmlNode &, CScene *) (1AF950) */
+	MovGraph(const XmlNode &node, Scene *scene);
 	~MovGraph() override;
 
 	static int messageHandler(Command *cmd);
