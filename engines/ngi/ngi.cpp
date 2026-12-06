@@ -56,6 +56,7 @@
 #include "ngi/fullpipe/mobile/hintmanager.h"
 #include "ngi/fullpipe/mobile/help.h"
 #include "ngi/fullpipe/mobile/noactionlogger.h"
+#include "ngi/debugger/frametimes.h"
 #include "ngi/debugger/testmode.h"
 #include "ngi/debugger/debugtools.h"
 #include "ngi/fullpipe/mobile/tremble.h"
@@ -609,7 +610,9 @@ Common::Error NGIEngine::run() {
 	if (deterministic)
 		determinismStart();
 	testShotsStart();
+	frameTimesStart();
 	while (!shouldQuit()) {
+		frameTimesBegin();
 #ifdef USE_IMGUI
 		// For performance reasons, disable the renderer callback if the ImGui debug flag isn't set
 		if (debugChannelSet(-1, kDebugImGui) != drawImGui) {
@@ -619,6 +622,7 @@ Common::Error NGIEngine::run() {
 		}
 #endif
 		const bool redraw = updateEvents();
+		frameTimesMark(kFramePartEvents);
 		if (shouldQuit())
 			break;
 		const uint32 now = _system->getMillis();
@@ -643,6 +647,7 @@ Common::Error NGIEngine::run() {
 				_system->delayMillis(5);
 				continue;
 			}
+			frameTimesUpdated();
 			result = updateScreen(step, brightness, redraw);
 			if (result.getCode() != Common::kNoError)
 				break;
@@ -669,13 +674,16 @@ Common::Error NGIEngine::run() {
 		}
 
 		_system->updateScreen();
+		frameTimesMark(kFramePartPresent);
 		testShotsCheck();
 		_system->delayMillis(testmode_updatesPerFrame() > 1 ? 1 : timedUpdates ? 10 : 5);
+		frameTimesMark(kFramePartSleep);
 	}
 
 #ifdef USE_IMGUI
 	_system->setImGuiCallbacks(ImGuiCallbacks());
 #endif
+	frameTimesEnd();
 
 	if (usesXMLProject()) {
 		deleteModalObject();
@@ -971,6 +979,7 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 		redraw = true;
 	}
 
+	frameTimesMark(kFramePartUpdate);
 	if (_modalObject) {
 		if (timedUpdates || _flgGameIsRunning)
 			_modalObject->update();
@@ -994,12 +1003,14 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 			drawAlphaRectangle(0, 0, _backgroundSurface.w, _backgroundSurface.h, brightness);
 	}
 
+	frameTimesMark(kFramePartDraw);
 	if (timedUpdates) {
 		if (redraw) {
 			drawWidescreenBars();
 			// CCursorController::Render comes after CGame::Render
 			if (usesXMLProject() && _inputController)
 				_inputController->render();
+			frameTimesMark(kFramePartDraw);
 			_system->copyRectToScreen(_backgroundSurface.getPixels(), _backgroundSurface.pitch, 0, 0, _backgroundSurface.w, _backgroundSurface.h);
 		}
 	} else {

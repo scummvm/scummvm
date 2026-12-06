@@ -66,6 +66,7 @@ enum {
 	kDebugSkipIntro,
 	kDebugNoRandom,
 	kDebugSplash,
+	kDebugFrameTimes,
 };
 
 enum NGIActions {
