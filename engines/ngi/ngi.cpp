@@ -610,6 +610,8 @@ Common::Error NGIEngine::run() {
 #endif
 
 	uint32 lastUpdate = _system->getMillis();
+	// D91 (accepted deviation): a pass starts at most every 1000 / 60 ms (one display frame)
+	const double kPassPeriod = 1000.0 / 60.0;
 	const bool deterministic = determinismActive();
 	if (deterministic)
 		determinismStart();
@@ -617,6 +619,7 @@ Common::Error NGIEngine::run() {
 	frameTimesStart();
 	while (!shouldQuit()) {
 		frameTimesBegin();
+		const uint32 passStart = _system->getMillis();
 #ifdef USE_IMGUI
 		// For performance reasons, disable the renderer callback if the ImGui debug flag isn't set
 		if (debugChannelSet(-1, kDebugImGui) != drawImGui) {
@@ -686,7 +689,13 @@ Common::Error NGIEngine::run() {
 		_system->updateScreen();
 		frameTimesMark(kFramePartPresent);
 		testShotsCheck();
-		_system->delayMillis(testmode_updatesPerFrame() > 1 ? 1 : timedUpdates ? 10 : 5);
+		if (timedUpdates && testmode_updatesPerFrame() <= 1) {
+			const double wait = passStart + kPassPeriod - _system->getMillis();
+			if (wait > 0)
+				_system->delayMillis(static_cast<uint32>(ceil(wait)));
+		} else {
+			_system->delayMillis(testmode_updatesPerFrame() > 1 ? 1 : timedUpdates ? 10 : 5);
+		}
 		frameTimesMark(kFramePartSleep);
 	}
 
