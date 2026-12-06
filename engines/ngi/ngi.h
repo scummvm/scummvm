@@ -118,6 +118,7 @@ class SaveExtension;
 class PhysMaterials;
 class PhysRegistrator;
 class ArcadeInterface;
+class DialogController;
 class MessageQueueBuilder;
 class Debugger;
 class BitmapFont;
@@ -215,6 +216,8 @@ public:
 	const char *getResourceLocale() const;
 	/** CSingleton<CArcadeInterface>::GetInst: created when first needed */
 	ArcadeInterface &arcadeInterface();
+	/** CSingleton<CDialogController>::GetInst: created when first needed */
+	DialogController &dialogController();
 	/** CSingleton<CMessageQueueBuilder>::GetInst (191AC8): created when first needed */
 	MessageQueueBuilder &messageQueueBuilder();
 	/** CSingleton<CDebugger>::GetInst (FC990): created when first needed */
@@ -363,6 +366,7 @@ public:
 	/** CSingleton<CMap>: the state of the map of the game (Android) */
 	Common::ScopedPtr<Map> _map;
 	Common::ScopedPtr<ArcadeInterface> _arcadeInterface;
+	Common::ScopedPtr<DialogController> _dialogController;
 	Common::ScopedPtr<MessageQueueBuilder> _messageQueueBuilder;
 	Common::ScopedPtr<Debugger> _debugger;
 	Common::ScopedPtr<ChapterManager> _chapterManager;

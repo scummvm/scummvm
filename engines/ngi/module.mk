@@ -6,6 +6,7 @@ MODULE_OBJS = \
 	console.o \
 	debugger.o \
 	determinism.o \
+	dialogcontroller.o \
 	fader.o \
 	font.o \
 	gameloader.o \

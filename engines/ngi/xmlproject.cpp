@@ -29,6 +29,7 @@
 #include "common/tokenizer.h"
 
 #include "ngi/ngi.h"
+#include "ngi/dialogcontroller.h"
 #include "ngi/debugger.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
 #include "ngi/fullpipe/mobile/map.h"
@@ -841,6 +842,19 @@ private:
 			KEY_END()
 			XML_KEY(MOTIONCONTROLLER)
 			KEY_END()
+			XML_KEY(DIALOGCONTROLLER)
+				XML_PROP(render, false)
+				XML_PROP(font, false)
+				XML_PROP(x, false)
+				XML_PROP(y, false)
+				XML_PROP(w, false)
+				XML_PROP(h, false)
+				XML_PROP(space_enabled, false)
+				XML_PROP(stop_if_sound_stopped, false)
+				XML_PROP(play_sound, false)
+				XML_PROP(bgr_scene, false)
+				XML_PROP(bgr_pic, false)
+			KEY_END()
 			XML_KEY(PHYSICS)
 			KEY_END()
 			XML_KEY(ADDANI)
@@ -1144,6 +1158,19 @@ private:
 		return startCapture(node);
 	}
 
+	bool parserCallback_DIALOGCONTROLLER(ParserNode *node) {
+		return startCapture(node);
+	}
+
+	// CScene::Init DIALOGCONTROLLER: InitForScene when the node has attributes, then AddDialogParts
+	bool createDialogController(const XmlNode &node) {
+		DialogController &dialogs = g_ngi->dialogController();
+		if (node.attrCount())
+			dialogs.initForScene(node, _scene._sceneId);
+		dialogs.addDialogParts(node);
+		return true;
+	}
+
 	// CScene::Init MOTIONCONTROLLER: CMotion8Controller(scene, node)
 	bool createMotion8Controller(const XmlNode &node) {
 		_scene._motion8Controller.reset(new Motion8Controller(&_scene, node));
@@ -1229,6 +1256,8 @@ private:
 			result = createPreload(root);
 		else if (root.name() == "MOTIONCONTROLLER")
 			result = createMotion8Controller(root);
+		else if (root.name() == "DIALOGCONTROLLER")
+			result = createDialogController(root);
 		else if (root.name() == "ENTRANCE")
 			result = createEntrance(root);
 		else if (root.name() == "SELECTION")
