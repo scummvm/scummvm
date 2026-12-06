@@ -684,30 +684,15 @@ private:
 	int _physDepth = 0;
 	/** the subtree of an object that loads itself from the XmlNode (D14) */
 	XmlCapture _capture;
+	AniObject *_captureAni = nullptr;
 	uint _objectOrder = 0;
-	bool _hasInitialStatics = false;
-	int16 _initialStaticsId = 0;
 	Interact *_interaction = nullptr;
 	BehaviorAni *_behaviorAni = nullptr;
 	MctlItem *_motionItem = nullptr;
 	MctlGraph *_graph = nullptr;
 	Common::Array<Common::Pair<int, int> > _linkEndpoints;
 
-	Common::Path texturePath(const Common::String &resource, bool localized) const {
-		const Common::String directory = localized ? Common::String::format("data/res_%s", _locale) : "data/res";
-		return Common::Path(directory).join(resource + ".png");
-	}
-
-	void loadTexture(Texture &texture, const Common::String &resource, bool localized) {
-		const Common::Path path = texturePath(resource, localized);
-		if (g_ngi->_gameVersion >= 201509)
-			texture.setPNG(path, _project._textureSizes.getValOrDefault(path)); // CPreloadManager loads it
-		else
-			texture.loadPNG(path, _project._textureSizes.getValOrDefault(path));
-	}
-
 	CUSTOM_XML_PARSER(XMLSceneParser) {
-		XMLKeyLayout *commandLayout;
 		XMLKeyLayout *polygonLayout, *parallelLayout, *ellipticLayout;
 		XML_KEY(SCENE)
 			XML_PROP(interruptQueue, false) // TODO
@@ -988,7 +973,6 @@ private:
 				XML_KEY(COMMAND)
 					XML_PROP(uninterruptable, false) // TODO
 					XML_PROP(interupt_state, false) // TODO
-					commandLayout = layout.top();
 					XML_PROP(cmd, false)
 					XML_PROP(cmd_temp, false)
 					XML_PROP(interupt, false)
@@ -1066,44 +1050,8 @@ private:
 				XML_PROP(flags, false)
 				XML_PROP(locale, false)
 				XML_PROP(static, false)
-				XML_KEY(STATICS)
-					XML_PROP(delayRelative, false)
-					XML_PROP(id, true)
-					XML_PROP(title, false)
-					XML_PROP(x, false)
-					XML_PROP(y, false)
-					XML_PROP(locale, false)
-				KEY_END()
-				XML_KEY(MOVEMENT)
-					XML_PROP(dxt, false) // TODO
-					XML_PROP(mirrorPrev, false)
-					XML_PROP(mirrorNext, false)
-					XML_PROP(id, true)
-					XML_PROP(title, false)
-					XML_PROP(x, false)
-					XML_PROP(y, false)
-					XML_PROP(z, false)
-					XML_PROP(flags, false)
-					XML_PROP(locale, false)
-					XML_PROP(nIdPrev, true)
-					XML_PROP(nIdNext, true)
-					XML_PROP(nPrevStepX, false)
-					XML_PROP(nPrevStepY, false)
-					XML_PROP(nNextStepX, false)
-					XML_PROP(nNextStepY, false)
-					XML_PROP(dwLoopDelay, false)
-					XML_PROP(link, false)
-					XML_KEY(PHASE)
-						layout.top()->children["COMMAND"] = commandLayout;
-						XML_PROP(x, false)
-						XML_PROP(y, false)
-						XML_PROP(flags, false)
-						XML_PROP(delay, false)
-						XML_PROP(delayRelative, false)
-						XML_PROP(sound, false)
-						XML_PROP(cycled, false)
-					KEY_END()
-				KEY_END()
+				XML_PROP(movement, false)
+				XML_PROP(rot, false)
 			KEY_END()
 			layout.top()->children["ANI"] = layout.top()->children["OLDANI"];
 		KEY_END()
@@ -1518,6 +1466,8 @@ private:
 			result = createPicture(root);
 		else if (root.name() == "GRIDOBJECT")
 			result = createGrid(root);
+		else if (root.name() == "OLDANI" || root.name() == "ANI")
+			result = finishAni(root);
 		_capture.clear();
 		return result;
 	}
@@ -1626,29 +1576,21 @@ private:
 			_interaction->_messageQueue->addCommandToEnd(cmd.release());
 		else if (getParentNode(node)->name == "QUEUE")
 			_scene._messageQueues.back()->addCommandToEnd(cmd.release());
-		else {
-			Movement &movement = *_scene._aniObjects.back()->_movements.back();
-			movement._phases[movement._phases.size() - 2]->_command.reset(cmd.release());
-		}
 		return true;
 	}
 
+	// IObjectBuilder::CreateBaseObjects ANI, CFPObjectBuilder::CreateObjects OLDANI
 	bool parserCallback_OLDANI(ParserNode *node) {
-		AniObject *animation = new AniObject();
-		// addAni resets visibility and draw order, so read the XML fields afterwards.
-		_scene.addAni(animation, true);
-		if (!parseObject(*animation, *node))
-			return false;
+		// addAni clears the flags, so the object joins the scene before its init sets them
+		_captureAni = new AniObject(&_scene);
+		_scene.addAni(_captureAni, true);
+		_captureAni->_oldAni = node->name == "OLDANI";
+		return startCapture(node);
+	}
 
-		const Common::String &statics = node->values.getValOrDefault("static");
-		_hasInitialStatics = !statics.empty();
-		if (_hasInitialStatics && !readId(statics, _initialStaticsId))
-			return parserError("Unknown initial statics ID '" + statics + "'");
-
-		if (boolProperty(*node, "mirror"))
-			animation->_flags |= 8;
-		animation->_sceneId = _scene._sceneId;
-		animation->_oldAni = node->name == "OLDANI";
+	bool finishAni(const XmlNode &node) {
+		_captureAni->init(node);
+		_captureAni->_cnum = _objectOrder++;
 		return true;
 	}
 
@@ -1668,86 +1610,6 @@ private:
 		object._rotation = strtof(node.values.getValOrDefault("rot").c_str(), nullptr);
 		object._hitAlpha = atoi(node.values.getValOrDefault("hitAlpha", "128").c_str());
 		object._filter = atoi(node.values.getValOrDefault("filter").c_str());
-		return true;
-	}
-
-	bool parserCallback_STATICS(ParserNode *node) {
-		Common::ScopedPtr<Statics> pose(new Statics());
-		if (!readId(node->values["id"], pose->_staticsId))
-			return parserError("Unknown statics ID '" + node->values["id"] + "'");
-
-		pose->_delayRelative = intProperty(*node, "delayRelative");
-		pose->_staticsName = node->values.getValOrDefault("title");
-		// AniObject subtracts the anchor when drawing a pose. XML stores the texture offset.
-		pose->_someX = -strtod(node->values.getValOrDefault("x").c_str(), nullptr);
-		pose->_someY = -strtod(node->values.getValOrDefault("y").c_str(), nullptr);
-		AniObject &object = *_scene._aniObjects.back();
-		const Common::String resource = Common::String::format("%08hu/%08hu/%08hu",
-			static_cast<uint16>(_scene._sceneId), static_cast<uint16>(object._id), static_cast<uint16>(pose->_staticsId));
-		loadTexture(*pose, resource, isLocalized(*node));
-
-		if (_hasInitialStatics ? pose->_staticsId == _initialStaticsId :
-				(!object._statics || static_cast<uint16>(pose->_staticsId) < static_cast<uint16>(object._statics->_staticsId)))
-			object._statics = pose.get();
-		object._staticsList.push_back(pose.release());
-		return true;
-	}
-
-	bool parserCallback_MOVEMENT(ParserNode *node) {
-		AniObject &object = *_scene._aniObjects.back();
-		int16 prevId = 0;
-		int16 nextId = 0;
-		if (!readId(node->values["nIdPrev"], prevId) || !readId(node->values["nIdNext"], nextId))
-			return parserError("Unknown statics ID in movement '" + node->values["id"] + "'");
-
-		Statics *previous = object.getStatic(prevId);
-		Statics *next = object.getStatic(nextId);
-		if (!previous || !next)
-			return parserError("Missing statics for movement '" + node->values["id"] + "'");
-
-		Common::ScopedPtr<Movement> movement(new Movement());
-		if (!parseObject(*movement, *node))
-			return false;
-
-		movement->_prevStatic = previous;
-		movement->_nextStatic = next;
-		movement->_mirrorPrev = boolProperty(*node, "mirrorPrev");
-		movement->_mirrorNext = boolProperty(*node, "mirrorNext");
-		movement->_prevStepX = atoi(node->values.getValOrDefault("nPrevStepX").c_str());
-		movement->_prevStepY = atoi(node->values.getValOrDefault("nPrevStepY").c_str());
-		movement->_nextStepX = atoi(node->values.getValOrDefault("nNextStepX").c_str());
-		movement->_nextStepY = atoi(node->values.getValOrDefault("nNextStepY").c_str());
-		movement->_loopDelay = atoi(node->values.getValOrDefault("dwLoopDelay", "42").c_str());
-		movement->_link = !node->values.contains("link") || boolProperty(*node, "link");
-
-		// Movement owns its phases except for the terminal statics shared with the animation.
-		movement->_phases.push_back(next);
-		movement->_framePosOffsets.push_back(Common::Point(movement->_nextStepX, movement->_nextStepY));
-		object._movements.push_back(movement.release());
-		return true;
-	}
-
-	bool parserCallback_PHASE(ParserNode *node) {
-		AniObject &animation = *_scene._aniObjects.back();
-		Movement &movement = *animation._movements.back();
-		const uint index = movement._phases.size() - 1;
-		const uint16 movementId = static_cast<uint16>(movement._id);
-		const Common::String resource = Common::String::format("%08hu/%08hu/%08hu/%08hu.%03u",
-			static_cast<uint16>(_scene._sceneId), static_cast<uint16>(animation._id), movementId, movementId, index);
-		Common::ScopedPtr<Phase> phase(new Phase());
-		if (node->values.contains("sound") && !readId(node->values["sound"], phase->_soundId))
-			return parserError("Unknown phase sound " + node->values["sound"]);
-		phase->_loopSound = boolProperty(*node, "cycled");
-		phase->_flags = atoi(node->values.getValOrDefault("flags").c_str());
-		phase->_delayMs = atoi(node->values.getValOrDefault("delay").c_str());
-		phase->_delayRelative = atoi(node->values.getValOrDefault("delayRelative").c_str());
-		phase->_x = atoi(node->values.getValOrDefault("x").c_str());
-		phase->_y = atoi(node->values.getValOrDefault("y").c_str());
-		const Common::Path path = texturePath(resource, isLocalized(*getParentNode(node)));
-		phase->setPNG(path, _project._textureSizes.getValOrDefault(path));
-
-		movement._framePosOffsets.insert_at(index, Common::Point(phase->_x, phase->_y));
-		movement._phases.insert_at(index, phase.release());
 		return true;
 	}
 
@@ -1772,16 +1634,6 @@ private:
 		}
 		if (node->name == "MCTL_ITEM" && !_motionItem->_motionControllerObj)
 			return parserError("Missing motion graph");
-		if (node->name == "MOVEMENT")
-			_scene._aniObjects.back()->_movements.back()->updateCurrDynamicPhase();
-		if (node->name == "OLDANI" && !_scene._aniObjects.back()->_statics)
-			return parserError("Missing initial statics for animation");
-		if ((node->name == "OLDANI" || node->name == "ANI") && g_ngi->_gameVersion >= 201509 && _scene._aniObjects.back()->_statics) {
-			// CAniObject::Init (F29FC): the XML x, y is the pivot, SetStatic adds the offset of the statics
-			AniObject &animation = *_scene._aniObjects.back();
-			const GameObject &stored = animation;
-			animation.setPos(stored._x, stored._y);
-		}
 		return true;
 	}
 
@@ -1811,16 +1663,6 @@ private:
 			return true;
 		}
 		addInventoryNode(node);
-		if (parent->name == "OLDANI" && node->name == "HITREGION") {
-			// CVisibleObject::Init: CHitregionObject::Init
-			AniObject *animation = _scene._aniObjects.back();
-			XmlNode region(node->name);
-			copyAttributes(region, *node);
-			animation->_hitregion = new HitregionObject(animation);
-			animation->_hitregion->init(region);
-			node->layout = _XMLkeys;
-			return true;
-		}
 		if (parent->name == "INTERACTIONS") {
 			node->layout = _XMLkeys;
 			_interaction = nullptr;

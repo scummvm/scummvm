@@ -265,8 +265,13 @@ public:
 
 public:
 	AniObject();
+	/** CAniObject::CAniObject (F08B8) */
+	explicit AniObject(Scene *scene);
 	~AniObject() override;
 	AniObject(AniObject *src);
+
+	/** CAniObject::Init (F29FC) */
+	void init(const XmlNode &node) override;
 
 	/** the Windows view of the position, the pivot (_x/_y hold the top left from 201509) */
 	int pivotX() const override;
