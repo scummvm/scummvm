@@ -19,7 +19,7 @@
  *
  */
 
-#include "ww/wwintro.h"
+#include "ww/waynesworld/ww_intro.h"
 #include "ww/ww.h"
 #include "ww/graphics.h"
 #include "ww/gxlarchive.h"
@@ -28,6 +28,7 @@
 #include "graphics/paletteman.h"
 
 namespace WW {
+namespace WaynesWorld {
 
 WWIntro_full::WWIntro_full(WWEngine *vm) : WWIntro(vm) {
 }
@@ -871,4 +872,5 @@ bool WWIntro_full::introPt4_caller4() {
 	return true;
 }
 
+} // End of namespace WaynesWorld
 } // End of namespace WW

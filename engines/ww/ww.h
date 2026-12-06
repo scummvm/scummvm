@@ -34,7 +34,7 @@
 
 #include "ww/detection.h"
 #include "ww/sound.h"
-#include "ww/wwintro.h"
+#include "ww/intro.h"
 
 #define kWWSavegameVersion 1
 #define kWWSavegameStrSize 14
