@@ -747,7 +747,10 @@ void AtariGraphicsManager::showOverlay(bool inGUI) {
 	}
 
 	if (_currentState.mode == kDirectRendering) {
-		_screen[kFrontBuffer]->cursor.flushBackground(Common::Rect(), true);
+		Screen *screen = _screen[kFrontBuffer];
+		const Common::Rect cursorBackgroundRect = screen->cursor.flushBackground(Common::Rect(), true);
+		if (screen->lineDoubling())
+			screen->duplicateLines(cursorBackgroundRect);
 	}
 
 	_pendingScreenChanges.setScreenSurface(_screen[kOverlayBuffer]->surf.get());
@@ -1112,10 +1115,12 @@ bool AtariGraphicsManager::updateScreenInternal(Screen *dstScreen, const Graphic
 
 	LockSuperBlitter();
 
+	Common::Rect cursorBackgroundRect;
 	if (cursor.isChanged()) {
-		const Common::Rect cursorBackgroundRect = cursor.flushBackground(Common::Rect(), srcSurface == nullptr);
+		cursorBackgroundRect = cursor.flushBackground(Common::Rect(), srcSurface == nullptr);
 		if (!cursorBackgroundRect.isEmpty()) {
-			dstSurface.copyRectToSurface(*srcSurface, cursorBackgroundRect.left, cursorBackgroundRect.top, cursorBackgroundRect);
+			if (srcSurface)
+				dstSurface.copyRectToSurface(*srcSurface, cursorBackgroundRect.left, cursorBackgroundRect.top, cursorBackgroundRect);
 			updated |= true;
 		}
 	}
@@ -1137,6 +1142,14 @@ bool AtariGraphicsManager::updateScreenInternal(Screen *dstScreen, const Graphic
 	if (drawCursor) {
 		cursor.draw();
 		updated |= true;
+	}
+
+	if (dstScreen->lineDoubling()) {
+		for (auto it = dirtyRects.begin(); it != dirtyRects.end(); ++it)
+			dstScreen->duplicateLines(*it);
+		dstScreen->duplicateLines(cursorBackgroundRect);
+		if (drawCursor)
+			dstScreen->duplicateLines(cursor.alignedDstRect());
 	}
 
 	dstScreen->clearDirtyRects();
