@@ -656,7 +656,7 @@ Common::Error NGIEngine::run() {
 				continue;
 			}
 			frameTimesUpdated();
-			result = updateScreen(step, brightness, redraw);
+			result = updateScreen(step, brightness, redraw || (timedUpdates && usesXMLProject()));
 			if (result.getCode() != Common::kNoError)
 				break;
 			// --debugflags=fast: more updates per frame (movements advance one phase per update)
@@ -938,10 +938,42 @@ void NGIEngine::onStopQueue() {
 		_sceneStack[i]->onStopQueue();
 }
 
+// CGame::Render (scene stack or scene, inventory), CCursorController::Render, CRender::Present
+void NGIEngine::drawFrame(byte brightness) {
+	if (_sceneStack.size() > 1) {
+		renderSceneStack();
+		if (brightness < 255)
+			drawAlphaRectangle(0, 0, _backgroundSurface.w, _backgroundSurface.h, brightness);
+	} else if (_currentScene) {
+		_currentScene->render();
+		// CGame::Render: the scene says whether the inventory is drawn (not in the intro)
+		if (isInventoryRendered())
+			_inventory->render();
+		if (_updateScreenCallback)
+			_updateScreenCallback();
+		if (brightness < 255)
+			drawAlphaRectangle(0, 0, _backgroundSurface.w, _backgroundSurface.h, brightness);
+	}
+	frameTimesMark(kFramePartDraw);
+	drawWidescreenBars();
+	if (_inputController)
+		_inputController->render();
+	frameTimesMark(kFramePartDraw);
+	_system->copyRectToScreen(_backgroundSurface.getPixels(), _backgroundSurface.pitch, 0, 0, _backgroundSurface.w, _backgroundSurface.h);
+}
+
 Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool redraw) {
 	const bool timedUpdates = _gameVersion >= 201509;
 	_mouseVirtX = _mouseScreenPos.x + _sceneRect.left;
 	_mouseVirtY = _mouseScreenPos.y + _sceneRect.top;
+
+	// CGame::Update (FE5C4): every call draws and presents first, then UpdateContent runs;
+	// redraw is false for the extra updates of --debugflags=fast: they draw only when the update asks
+	bool drawn = false;
+	if (timedUpdates && redraw && !_modalObject && usesXMLProject()) {
+		drawFrame(brightness);
+		drawn = true;
+	}
 
 	Scene *scene = _currentScene;
 	// Android dialogs are scenes on the stack: only the scene on top is updated (CGame::UpdateContent)
@@ -991,6 +1023,8 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 	if (_modalObject) {
 		if (timedUpdates || _flgGameIsRunning)
 			_modalObject->update();
+	} else if (drawn) {
+		// drawn at the start of the call
 	} else if (timedUpdates && _sceneStack.size() > 1) {
 		// CGame::Render over the stack of scenes
 		renderSceneStack();
@@ -1013,7 +1047,7 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 
 	frameTimesMark(kFramePartDraw);
 	if (timedUpdates) {
-		if (redraw) {
+		if (redraw && !drawn) {
 			drawWidescreenBars();
 			// CCursorController::Render comes after CGame::Render
 			if (usesXMLProject() && _inputController)
