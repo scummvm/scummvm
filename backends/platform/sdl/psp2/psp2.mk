@@ -1,5 +1,16 @@
 PSP2_EXE_STRIPPED := scummvm_stripped$(EXEEXT)
 
+# vita-elf-create appends SCE data to the code segment, so keep a gap before
+# the data segment (VitaSDK linker script). Avoids "Cannot allocate N bytes for
+# SCE data at end of segment 0; segment 1 overlaps".
+LDFLAGS += -Wl,--defsym=__sce_headroom=0x2000
+
+# Main executable symbols for linking plugins (--just-symbols). __dso_handle is
+# renamed so plugins get their own (see plugin.cpp); it can't be stripped since
+# relocations (-Wl,-q) reference it.
+$(EXECUTABLE).symbols: $(EXECUTABLE)
+	$(subst strip,objcopy,$(STRIP)) --redefine-sym __dso_handle=__main_dso_handle $< $@
+
 $(PSP2_EXE_STRIPPED): $(EXECUTABLE)
 	$(STRIP) --strip-debug $< -o $@
 
@@ -11,7 +22,7 @@ psp2vpk: $(PSP2_EXE_STRIPPED) $(PLUGINS)
 	mkdir -p psp2pkg/doc/
 	vita-elf-create $(PSP2_EXE_STRIPPED) $(EXECUTABLE).velf
 # 	Disable ASLR with -na to support profiling, also it can slow things down
-	vita-make-fself -na -s -c $(EXECUTABLE).velf psp2pkg/eboot.bin
+	vita-make-fself -na -c $(EXECUTABLE).velf psp2pkg/eboot.bin
 ifdef DYNAMIC_MODULES
 #	Use psp2rela to convert the main binary to static, this allows plugins to use functions from it without any relocation
 	psp2rela -src=psp2pkg/eboot.bin -dst=psp2pkg/eboot.bin -static_mode -fetch_base
@@ -30,6 +41,10 @@ ifdef DIST_FILES_NETWORKING
 endif
 ifdef DIST_FILES_VKEYBD
 	cp $(DIST_FILES_VKEYBD) psp2pkg/data/
+endif
+ifdef DIST_FILES_SHADERS
+	mkdir -p psp2pkg/data/shaders/
+	cp $(DIST_FILES_SHADERS) psp2pkg/data/shaders/
 endif
 ifdef DYNAMIC_MODULES
 	mkdir -p psp2pkg/plugins

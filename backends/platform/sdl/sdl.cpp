@@ -485,7 +485,7 @@ void OSystem_SDL::detectOpenGLFeaturesSupport() {
 }
 
 void OSystem_SDL::detectAntiAliasingSupport() {
-#ifndef NINTENDO_SWITCH
+#if !defined(NINTENDO_SWITCH) && !defined(PSP2)
 	_antiAliasLevels.clear();
 
 	int requestedSamples = 2;

@@ -47,9 +47,12 @@ void *forceLinkFunctions[] = {
 	(void *)mbstowcs,
 	// Select the double version
 	(void *)(double (*)(double))nearbyint,
+	(void *)rand,
 	(void *)rename,
 	(void *)sinhf,
+	(void *)srand,
 	(void *)strcoll,
+	(void *)strpbrk,
 	(void *)strspn,
 	(void *)tanhf,
 	(void *)vsprintf,
