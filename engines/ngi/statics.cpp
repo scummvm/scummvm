@@ -1143,7 +1143,8 @@ bool AniObject::updateAnimation(int counterdiff) {
 		return true;
 	}
 
-	if (_statics && _messageQueueId) {
+	// CAniObject::Update (F2D7C) has no countdown of a queue on a standing object
+	if (g_ngi->_gameVersion < 201509 && _statics && _messageQueueId) {
 		if (_statics->_countdown) {
 			_statics->_countdown--;
 			return false;
