@@ -68,7 +68,35 @@ const ADGameDescription gameDescriptions[] = {
 		ADGF_TESTING | ADGF_DEMO,
 		GUIO1(GAMEOPTION_EXTEND_SCREEN)
 	},
-	
+	{
+		"carnival",
+		nullptr,
+		{
+			{"cc10.blt", 0, "354746f80c1a4fa7c61f6ca072b52fb6", 3640896},
+			{"cc20.blt", 0, "29b9e572925c3fdb17761d6a65b5b818", 1641696},
+			AD_LISTEND
+		},
+		Common::EN_ANY,
+		Common::kPlatformCDi,
+		ADGF_UNSTABLE,
+		GUIO0()
+	},
+	{
+		// CD-i files extracted with 2048 bytes per sector, which loses data:
+		// detected so that starting the game explains how to extract them again...
+		"carnival",
+		nullptr,
+		{
+			{"cc10.blt", 0, "7921f1cf6b5d799fd6cd2c959f7b1747", 3170304},
+			{"cc20.blt", 0, "3e37bc9422139c8daac1f651e51a0640", 1429504},
+			AD_LISTEND
+		},
+		Common::EN_ANY,
+		Common::kPlatformCDi,
+		ADGF_UNSTABLE,
+		GUIO0()
+	},
+
 	{
 		"crete",
 		 nullptr,
