@@ -24,6 +24,7 @@ MODULE_OBJS = \
 	movetoinfo.o \
 	ngi.o \
 	ngiarchive.o \
+	pathmanager.o \
 	physdraw.o \
 	physgeom.o \
 	physics.o \

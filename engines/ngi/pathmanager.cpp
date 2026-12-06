@@ -1,0 +1,71 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "common/archive.h"
+#include "common/str.h"
+
+#include "ngi/ngi.h"
+#include "ngi/objects.h"
+#include "ngi/pathmanager.h"
+
+namespace NGI {
+
+Common::Path PathManager::resFilePath(const Common::String &name, bool locale) {
+	const Common::String directory = locale ? Common::String::format("data/res_%s", g_ngi->getResourceLocale()) : "data/res";
+	return Common::Path(directory).join(name);
+}
+
+Common::Path PathManager::makePicturePath(int sceneId, int pictureId, bool locale) {
+	return resFilePath(Common::String::format("%08hu/%08hu.png", static_cast<uint16>(sceneId), static_cast<uint16>(pictureId)), locale);
+}
+
+Common::Path PathManager::makeStaticsPath(int sceneId, int aniId, int staticsId, bool locale) {
+	return resFilePath(Common::String::format("%08hu/%08hu/%08hu.png", static_cast<uint16>(sceneId), static_cast<uint16>(aniId), static_cast<uint16>(staticsId)), locale);
+}
+
+Common::Path PathManager::makePhasePath(int sceneId, int aniId, int movementId, int index, bool locale) {
+	return resFilePath(Common::String::format("%08hu/%08hu/%08hu/%08hu.%03d.png", static_cast<uint16>(sceneId), static_cast<uint16>(aniId),
+		static_cast<uint16>(movementId), static_cast<uint16>(movementId), index), locale);
+}
+
+Common::Path PathManager::makeSoundPath(int sceneId, const Common::String &file, bool speech) {
+	Common::Path path(speech ? Common::String::format("data/res_%s", g_ngi->getResourceLocale()) : "data/res");
+	path = path.join(Common::String::format("Sounds/%08hu", static_cast<uint16>(sceneId)));
+	if (speech)
+		path = path.join("Talks");
+	path = path.join(file);
+	if (!SearchMan.hasFile(path))
+		path = Common::Path("assets").join(path);
+	return path;
+}
+
+Dims textureSize(const Common::Path &path) {
+	return g_ngi->_gameProject->_textureSizes.getValOrDefault(path);
+}
+
+void createTexture(Texture &texture, const Common::Path &path) {
+	if (g_ngi->_gameVersion >= 201509)
+		texture.setPNG(path, textureSize(path));
+	else
+		texture.loadPNG(path, textureSize(path));
+}
+
+} // End of namespace NGI

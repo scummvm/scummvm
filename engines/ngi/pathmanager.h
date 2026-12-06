@@ -1,0 +1,53 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#ifndef NGI_PATHMANAGER_H
+#define NGI_PATHMANAGER_H
+
+#include "common/path.h"
+
+#include "ngi/gfx.h"
+
+namespace NGI {
+
+/** CPathManager: the names of the resources of the XML objects */
+class PathManager {
+public:
+	/** CPathManager::GetResFilePath: data/res, data/res_<language> for a localized resource */
+	static Common::Path resFilePath(const Common::String &name, bool locale);
+	/** CPathManager::MakePicturePath (113910): scene/picture.png */
+	static Common::Path makePicturePath(int sceneId, int pictureId, bool locale);
+	/** CPathManager::MakeStaticsPath (1139A8): scene/animation/statics.png */
+	static Common::Path makeStaticsPath(int sceneId, int aniId, int staticsId, bool locale);
+	/** CPathManager::MakePhasePath (113A68): scene/animation/movement/movement.index.png */
+	static Common::Path makePhasePath(int sceneId, int aniId, int movementId, int index, bool locale);
+	/** CPathManager::MakeSoundPath (113B64): Sounds/scene/[Talks/]file */
+	static Common::Path makeSoundPath(int sceneId, const Common::String &file, bool speech);
+};
+
+/** CRender::CreateTexture: the file and the size, CPreloadManager loads the pixels */
+void createTexture(Texture &texture, const Common::Path &path);
+/** The size that tex_data_*.xml gives for the file */
+Dims textureSize(const Common::Path &path);
+
+} // End of namespace NGI
+
+#endif // NGI_PATHMANAGER_H
