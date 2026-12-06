@@ -146,6 +146,11 @@ class Movement : public GameObject {
 	/** CMovement +80, +84 (>= 201509): the slide, for the phases with the flag 1 (x) or 2 (y) */
 	float _slideX = 0.0f;
 	float _slideY = 0.0f;
+	/** CMovement +40, +44: nIdPrev, nIdNext, resolved by CAniObject::Init */
+	int _prevStaticId = -1;
+	int _nextStaticId = -1;
+	/** CMovement +112: the id of the animation */
+	int _aniId = 0;
 	int _prevStepX;
 	int _prevStepY;
 	int _nextStepX;
@@ -166,7 +171,12 @@ class Movement : public GameObject {
 
   public:
 	Movement();
+	/** CMovement::CMovement (F053C) */
+	Movement(Scene *scene, int aniId);
 	~Movement() override;
+
+	/** CMovement::Init (F0618); CAniObject::Init adds the end statics */
+	void init(const XmlNode &node) override;
 
 	Movement(Movement *src, AniObject *ani);
 	Movement(Movement *src, int *flag1, int flag2, AniObject *ani);

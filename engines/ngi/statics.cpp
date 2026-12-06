@@ -2354,6 +2354,50 @@ Movement::Movement() {
 	_loopDelay = 83;
 }
 
+Movement::Movement(Scene *scene, int aniId) : Movement() {
+	_scene = scene;
+	_title = "empty";
+	_aniId = aniId;
+}
+
+// CMovement::Init (F0618)
+void Movement::init(const XmlNode &node) {
+	GameObject::init(node);
+	if (node.checkAttr("nIdNext")) {
+		_nextStaticId = static_cast<int16>(g_ngi->_gameProject->_objectIds.find(node.attrStr("nIdNext", "")));
+	} else {
+		warning("Can't found next static for movement.");
+		_nextStaticId = -1;
+	}
+	if (node.checkAttr("nIdPrev")) {
+		_prevStaticId = static_cast<int16>(g_ngi->_gameProject->_objectIds.find(node.attrStr("nIdPrev", "")));
+	} else {
+		warning("Can't found prev static for movement.");
+		_prevStaticId = -1;
+	}
+	_prevStepX = static_cast<int>(node.attrFloat("nPrevStepX", 0.0f));
+	_prevStepY = static_cast<int>(node.attrFloat("nPrevStepY", 0.0f));
+	_nextStepX = static_cast<int>(node.attrFloat("nNextStepX", 0.0f));
+	_nextStepY = static_cast<int>(node.attrFloat("nNextStepY", 0.0f));
+	_mirrorPrev = node.attrBool("mirrorPrev", false);
+	_mirrorNext = node.attrBool("mirrorNext", false);
+	_loopDelay = node.attrInt("dwLoopDelay", 42);
+	_dxt = node.attrBool("dxt", false);
+	_link = node.attrBool("link", true);
+	for (uint i = 0; i < node.childCount(); i++) {
+		if (node[i].name() != "PHASE")
+			continue;
+		Phase *phase = new Phase(node[i], _scene->_sceneId, _aniId, _id, i, _dxt, _locale);
+		_phases.push_back(phase);
+		_framePosOffsets.push_back(Common::Point(phase->_x, phase->_y));
+	}
+	_cycled = false;
+	_reverse = false;
+	_timerRuns = true;
+	_slideX = 0.0f;
+	_slideY = 0.0f;
+}
+
 Movement::~Movement() {
 	if (!_currMovement) {
 		if (_updateFlag1) {
