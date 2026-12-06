@@ -69,7 +69,8 @@ public:
 	virtual MessageQueue *makeQueue(AniObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId, bool mirror = false) { return 0; }
 
 	void lockLink(const char *linkName, bool enable);
-	MovGraphLink *getGraphLink(const char *name);
+	// CMotionController::GetGraphLink (1ACC2E), slot 21
+	virtual MovGraphLink *getGraphLink(const char *name) { return nullptr; }
 };
 
 class MovGraphReact : public CObject {
@@ -107,6 +108,7 @@ public:
 	bool load(MfcArchive &file) override;
 	bool checkPoint(int x, int y) override;
 	Common::Point getNearestWalkPoint(int x, int y) override;
+	MovGraphLink *getGraphLink(const char *name) override;
 
 	void attachObject(AniObject *obj) override;
 	int detachObject(AniObject *obj) override;
@@ -313,6 +315,7 @@ public:
 	bool load(MfcArchive &file) override;
 
 	Common::Point getNearestWalkPoint(int x, int y) override;
+	MovGraphLink *getGraphLink(const char *name) override;
 	void attachObject(AniObject *obj) override;
 	int detachObject(AniObject *obj) override;
 	void detachAllObjects() override;

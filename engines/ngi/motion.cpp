@@ -76,41 +76,29 @@ void MotionController::lockLink(const char *linkName, bool enable) {
 	}
 }
 
-MovGraphLink *MotionController::getGraphLink(const char *name) {
-	debugC(4, kDebugPathfinding, "MotionController::getGraphLink(%s)", name);
+// CMctlCompound::GetGraphLink (1A97E6): the first link of the title in the children in order
+MovGraphLink *MctlCompound::getGraphLink(const char *name) {
+	debugC(4, kDebugPathfinding, "MctlCompound::getGraphLink(%s)", name);
 
-	if (_objtype == kObjTypeMctlCompound) {
-		MctlCompound *obj = static_cast<MctlCompound *>(this);
-
-		for (uint i = 0;  i < obj->getNumChildren(); i++) {
-			MotionController *con = obj->getChild(i);
-
-			if (con->_objtype == kObjTypeMovGraph) {
-				MovGraph *gr = static_cast<MovGraph *>(con);
-
-				for (MovGraph::LinkList::iterator l = gr->_links.begin(); l != gr->_links.end(); ++l) {
-					assert((*l)->_objtype == kObjTypeMovGraphLink);
-
-					MovGraphLink *lnk = static_cast<MovGraphLink *>(*l);
-
-					if (lnk->_title == name)
-						return lnk;
-				}
-			}
-		}
+	for (uint i = 0; i < getNumChildren(); i++) {
+		if (MovGraphLink *link = getChild(i)->getGraphLink(name))
+			return link;
 	}
 
-	if (_objtype == kObjTypeMovGraph) {
-		MovGraph *gr = static_cast<MovGraph *>(this);
+	return nullptr;
+}
 
-		for (MovGraph::LinkList::iterator l = gr->_links.begin(); l != gr->_links.end(); ++l) {
-			assert((*l)->_objtype == kObjTypeMovGraphLink);
+// CMctlGraph::GetGraphLink (1AA2B6)
+MovGraphLink *MovGraph::getGraphLink(const char *name) {
+	debugC(4, kDebugPathfinding, "MovGraph::getGraphLink(%s)", name);
 
-			MovGraphLink *lnk = static_cast<MovGraphLink *>(*l);
+	for (LinkList::iterator l = _links.begin(); l != _links.end(); ++l) {
+		assert((*l)->_objtype == kObjTypeMovGraphLink);
 
-			if (lnk->_title == name)
-				return lnk;
-		}
+		MovGraphLink *lnk = static_cast<MovGraphLink *>(*l);
+
+		if (lnk->_title == name)
+			return lnk;
 	}
 
 	return nullptr;
