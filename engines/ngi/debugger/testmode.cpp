@@ -515,6 +515,7 @@ int g_spot = 0;
 int g_idleFrames = 0;
 uint32 g_elapsed = 0;
 uint g_lastHeroState = 0;
+int g_lastCameraX = -99999;
 uint g_lastEaterState = 0;
 
 const Spot *findSpot(int sceneId, int spot) {
@@ -653,6 +654,10 @@ void testmode_update(uint32 elapsed) {
 		testmode_getInfo(info);
 		const Common::String state = heroState(info);
 		const uint stateHash = Common::hashit(state.c_str());
+		if (info.camera.x != g_lastCameraX) {
+			g_lastCameraX = info.camera.x;
+			debugC(1, kDebugInfo, "INFO f %d t %u CAMERA %d,%d", g_frame, g_system->getMillis(), info.camera.x, info.camera.y);
+		}
 		if (stateHash != g_lastHeroState) {
 			g_lastHeroState = stateHash;
 			debugC(1, kDebugInfo, "INFO f %d t %u scene %d %s", g_frame, g_system->getMillis(), info.sceneId, state.c_str());
