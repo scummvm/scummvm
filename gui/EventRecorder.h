@@ -267,6 +267,7 @@ private:
 	bool _needRedraw;
 	bool _processingMillis;
 	bool _playbackQuitPosted;
+	bool _playbackQuitPending;
 };
 
 } // End of namespace GUI

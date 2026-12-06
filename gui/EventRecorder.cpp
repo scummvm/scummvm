@@ -90,6 +90,7 @@ EventRecorder::EventRecorder() {
 	_playbackFile = nullptr;
 	_recordFile = nullptr;
 	_playbackQuitPosted = false;
+	_playbackQuitPending = false;
 }
 
 EventRecorder::~EventRecorder() {
@@ -342,7 +343,14 @@ bool EventRecorder::pollEvent(Common::Event &ev) {
 
 	if (_nextEvent.type == Common::EVENT_QUIT) {
 		postPlaybackQuit();
-		return false;
+		_nextEvent.type = Common::EVENT_INVALID;
+	}
+	if (_playbackQuitPending) {
+		// The artificial event source is ignored during playback, so deliver the quit from here
+		_playbackQuitPending = false;
+		ev = Common::Event();
+		ev.type = Common::EVENT_QUIT;
+		return true;
 	}
 	if (_nextEvent.recordedtype == Common::kRecorderEventTypeTimer
 	 || _nextEvent.recordedtype == Common::kRecorderEventTypeTimeDate
@@ -374,10 +382,8 @@ void EventRecorder::postPlaybackQuit() {
 	if (_playbackQuitPosted)
 		return;
 
-	Common::Event quitEvent;
-	quitEvent.type = Common::EVENT_QUIT;
-	g_system->getEventManager()->pushEvent(quitEvent);
 	_playbackQuitPosted = true;
+	_playbackQuitPending = true;
 	_nextEvent.type = Common::EVENT_INVALID;
 	debugC(1, kDebugLevelEventRec, "playback:action=post-quit reason=EOF");
 }
@@ -450,6 +456,7 @@ void EventRecorder::init(const Common::String &recordFileName, RecordMode mode) 
 	_fakeMixerManager->suspendAudio();
 	_fakeTimer = 0;
 	_playbackQuitPosted = false;
+	_playbackQuitPending = false;
 	_lastMillis = g_system->getMillis();
 	_lastScreenshotTime = 0;
 	_recordMode = mode;
