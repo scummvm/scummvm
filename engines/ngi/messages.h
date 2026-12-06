@@ -225,6 +225,9 @@ class MessageQueue : public CObject {
 	int _state = 0;
 	/** +56: the current command, -1 when not running; the commands stay in the queue */
 	int _curIndex = -1;
+	/** CGObject +4, XML "serializable", and CGameObject +36, XML "locale" */
+	bool _serializable = true;
+	bool _locale = false;
 
   private:
 	Common::List<Command *> _commands;
@@ -234,6 +237,8 @@ class MessageQueue : public CObject {
 	MessageQueue(int dataId);
 	/** CMessageQueue::CMessageQueue(scene, deleteAfter, interruptState) (10C900) */
 	MessageQueue(Scene *scene, bool deleteAfter, int interruptState);
+	/** CMessageQueue::Init (10FFE0) */
+	void init(const XmlNode &node);
 	MessageQueue(MessageQueue *src, int parId, int field_38);
 	~MessageQueue() override;
 

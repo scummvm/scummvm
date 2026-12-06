@@ -1014,52 +1014,11 @@ private:
 			XML_KEY(QUEUE)
 				XML_PROP(id, true)
 				XML_PROP(title, false)
-				XML_KEY(COMMAND)
-					XML_PROP(uninterruptable, false) // TODO
-					XML_PROP(interupt_state, false) // TODO
-					XML_PROP(cmd, false)
-					XML_PROP(cmd_temp, false)
-					XML_PROP(interupt, false)
-					XML_PROP(scroll, false)
-					XML_PROP(param, false)
-					XML_PROP(intersect, false)
-					XML_PROP(achievementId, false)
-					XML_PROP(procent, false)
-					XML_PROP(item, false)
-					XML_PROP(taskId, false)
-					XML_PROP(check_closed, false)
-					XML_PROP(where, false)
-					XML_PROP(setHero, false)
-					XML_PROP(startFrame, false)
-					XML_PROP(int, false)
-					XML_PROP(sc, false)
-					XML_PROP(obj, false)
-					XML_PROP(act, false)
-					XML_PROP(scene, false)
-					XML_PROP(entr, false)
-					XML_PROP(needShow, false)
-					XML_PROP(reverse, false)
-					XML_PROP(wait, false)
-					XML_PROP(id, false)
-					XML_PROP(ani, false)
-					XML_PROP(mov, false)
-					XML_PROP(vis, false)
-					XML_PROP(copy, false)
-					XML_PROP(msg, false)
-					XML_PROP(cycled, false)
-					XML_PROP(stop, false)
-					XML_PROP(delay, false)
-					XML_PROP(x, false)
-					XML_PROP(y, false)
-					XML_PROP(z, false)
-					XML_PROP(mirror, false)
-					XML_PROP(static, false)
-					XML_PROP(stat, false)
-					XML_PROP(type, false)
-					XML_PROP(state, false)
-					XML_PROP(picId, false)
-					XML_PROP(title, false)
-				KEY_END()
+				XML_PROP(serializable, false)
+				XML_PROP(flags, false)
+				XML_PROP(locale, false)
+				XML_PROP(uninterruptable, false)
+				XML_PROP(interupt_state, false)
 			KEY_END()
 			XML_KEY(PICTURE)
 				XML_PROP(fitTo, false)
@@ -1510,6 +1469,8 @@ private:
 			result = createGrid(root);
 		else if (root.name() == "SOUND")
 			result = createSound(root);
+		else if (root.name() == "QUEUE")
+			result = createQueue(root);
 		else if (root.name() == "SELECTION")
 			result = createSelection(root);
 		else if (root.name() == "OLDANI" || root.name() == "ANI" || root.name() == "MOVEANI" || root.name() == "MOVELINEANI")
@@ -1543,12 +1504,13 @@ private:
 	}
 
 	bool parserCallback_QUEUE(ParserNode *node) {
-		Common::ScopedPtr<MessageQueue> queue(new MessageQueue());
-		queue->_scene = &_scene;
-		queue->_interruptState = -1; // CMessageQueue::Init: CheckInterruptable() at the first Run
-		if (!readId(node->values["id"], queue->_queueId))
-			return parserError("Unknown queue ID " + node->values["id"]);
-		queue->_title = node->values.getValOrDefault("title");
+		return startCapture(node);
+	}
+
+	// CScene::Init QUEUE: CMessageQueue(scene, 0, 1), Init, CScene::AddGameObject (the key is the id)
+	bool createQueue(const XmlNode &node) {
+		Common::ScopedPtr<MessageQueue> queue(new MessageQueue(&_scene, false, 1));
+		queue->init(node);
 		queue->_sceneKey = (uint16)queue->_queueId; // the ids go up to 65535
 		_scene._messageQueues.push_back(queue.release());
 		return true;
@@ -1606,7 +1568,7 @@ private:
 		return value == "1" || value == "true" || value == "yes";
 	}
 
-	// the commands of a QUEUE and an INTERACTION, until they load themselves
+	// the commands of an INTERACTION, until the interactions load themselves (step 7)
 	bool parserCallback_COMMAND(ParserNode *node) {
 		XmlNode command("COMMAND");
 		copyAttributes(command, *node);
@@ -1614,12 +1576,8 @@ private:
 		Common::ScopedPtr<Command> cmd(buildCommand(command, failure));
 		if (!failure.empty())
 			return parserError(failure);
-		if (!cmd)
-			return true;
-		if (getParentNode(node)->name == "INTERACTION")
+		if (cmd && getParentNode(node)->name == "INTERACTION")
 			_interaction->_messageQueue->addCommandToEnd(cmd.release());
-		else if (getParentNode(node)->name == "QUEUE")
-			_scene._messageQueues.back()->addCommandToEnd(cmd.release());
 		return true;
 	}
 

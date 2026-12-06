@@ -31,6 +31,7 @@
 #include "ngi/scenecontroller.h"
 #include "ngi/statics.h"
 #include "ngi/gameloader.h"
+#include "ngi/xmlnode.h"
 
 namespace NGI {
 
@@ -395,6 +396,29 @@ MessageQueue::MessageQueue(Scene *scene, bool deleteAfter, int interruptState) {
 	_scene = scene;
 	_deleteAfter = deleteAfter;
 	_interruptState = interruptState;
+}
+
+// CMessageQueue::Init (10FFE0)
+void MessageQueue::init(const XmlNode &node) {
+	// CGObject::Init (FE930), CGameObject::Init (EF26C)
+	_serializable = node.attrBool("serializable", true);
+	_queueId = static_cast<int16>(g_ngi->_gameProject->_objectIds.find(node.attrStr("id", "")));
+	_flags = node.attrInt("flags", 0);
+	_title = node.attrStr("title", "empty");
+	_locale = node.attrBool("locale", false);
+	_state = 0;
+	_curIndex = -1;
+	for (uint i = 0; i < node.childCount(); i++) {
+		if (node[i].name() != "COMMAND")
+			continue;
+		Command *cmd = createCommandFromXml(node[i]);
+		if (cmd) // nullptr: the command is dropped (D14 tolerances)
+			addCommandToEnd(cmd);
+	}
+	_interruptState = checkInterruptable();
+	if (node.checkAttr("uninterruptable"))
+		_interruptState = node.attrInt("interupt_state", 0);
+	_deleteAfter = false;
 }
 
 MessageQueue::MessageQueue(MessageQueue *src, int parId, int field_38) {
