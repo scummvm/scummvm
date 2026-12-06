@@ -26,6 +26,8 @@
 #include "ww/sound.h"
 #include "ww/ww.h"
 
+#include "common/events.h"
+#include "common/file.h"
 #include "common/system.h"
 #include "graphics/cursorman.h"
 
@@ -41,6 +43,38 @@ static const byte kTextColor = 0;
 static const char *const kThadActionSpriteNames[12] = {
 	nullptr, "lreach.pcx", "lkneel.pcx", "rkneel.pcx", "breach.pcx", "rreach.pcx",
 	"breach_l.pcx", "rreach2.pcx", "lreach2.pcx", "rreach3.pcx", "lreach3.pcx", "bkneel.pcx"
+};
+
+enum {
+	kInputLeftClick = 2,
+	kInputRightClick = 4
+};
+
+// Text area of the interface: (46,133)-(269,158), 3 lines of 8 pixels
+static const int kTextAreaX = 46;
+static const int kTextAreaY = 133;
+static const int kTextAreaWidth = 224;
+static const int kTextAreaHeight = 26;
+
+// Verb numbers of the buttons and function keys, besides the 12 verbs
+enum {
+	kVerbUse = 4,
+	kVerbTravelTo = 10,
+	kVerbGiveTo = 11,
+	kVerbInv = 12,
+	kVerbMenu = 13,
+	kVerbToggleMusic = 20,
+	kVerbToggleSound = 21
+};
+
+// Preposition displayed after an inventory item used with "use"
+static const struct {
+	int16 objectId;
+	const char *preposition;
+} kUsePrepositions[] = {
+	{-16, "in"}, {-20, "in"}, {-40, "on"}, {-33, "on"}, {-8, "on"}, {-32, "with"}, {-3, "in"}, {-13, "in"},
+	{-14, "in"}, {-25, "in"}, {-26, "in"}, {-4, "on"}, {-35, "on"}, {-37, "in"}, {-17, "on"}, {-2, "on"},
+	{-9, "in"}, {-38, "on"}, {-39, "in"}, {-31, "on"}, {-30, "on"}, {-27, "on"}
 };
 
 // Directions used in the names of Thad's sprites (s<dir>thad.pcx, w<dir>thad<n>.pcx)
@@ -63,10 +97,13 @@ void GameDarkHalf::run() {
 	// The game starts in the cemetery
 	refreshBackground(6, 155, 115, 0, true);
 
-	// gameLoop
-	// TODO: pollInput, updateMouseMove, handleMouseClick
 	while (!_vm->shouldQuit()) {
-		_vm->updateEvents();
+		// gameLoop
+		InputEvent event;
+		if (pollInput(event)) {
+			updateMouseMove(event);
+			handleMouseClick(event);
+		}
 		g_system->updateScreen();
 		g_system->delayMillis(10);
 	}
@@ -96,6 +133,11 @@ void GameDarkHalf::initGame() {
 			_staticRoomObjects[roomNum][i] = kStaticRoomObjects[roomNum][i];
 	}
 
+	for (int i = 0; i < kRoomObjectsCount; ++i)
+		_roomObjectRooms[i] = kRoomObjects[i].roomNumber;
+
+	_textAreaSurface = new WWSurface(kTextAreaWidth, kTextAreaHeight);
+
 	_font = new GFTFont();
 	_font->loadFromFile("bit5x7.gft");
 	// The original sets the text color to 0 (6 when _vgaMode is not 8, which never happens in practice:
@@ -107,6 +149,9 @@ void GameDarkHalf::initGame() {
 
 void GameDarkHalf::cleanupGame() {
 	unloadStaticRoomObjects();
+
+	delete _textAreaSurface;
+	_textAreaSurface = nullptr;
 
 	for (int i = 0; i < 6; ++i) {
 		delete _standingSprites[i];
@@ -192,6 +237,7 @@ void GameDarkHalf::refreshBackground(int roomNumber, int thadX, int thadY, int t
 	}
 
 	const int previousRoomNumber = _roomNumber;
+	_isInventoryOpen = false;
 	_roomNumber = roomNumber;
 	_thadDirection = thadDirection;
 	_thadX = thadX;
@@ -407,17 +453,506 @@ void GameDarkHalf::displayCharacterSpriteAction(int direction, int action) {
 
 void GameDarkHalf::displayKeybdn() {
 	_verbNumber = -1;
-	// TODO: word_41816 = 0
-	_vm->drawImageToScreen(_kua00Gxl, "keybdn.pcx", 0, 132);
+	_textLine = 0;
+
+	WWSurface *keybdn = _kua00Gxl->loadSurface("keybdn.pcx");
+	_vm->_screen->drawSurface(keybdn, 0, 132);
+	// Keep a copy of the text area, which is then only changed by the text functions
+	_textAreaSurface->copyRectToSurface(*keybdn, 0, 0, Common::Rect(kTextAreaX, kTextAreaY - 132, kTextAreaX + kTextAreaWidth, kTextAreaY - 132 + kTextAreaHeight));
+	delete keybdn;
+
 	animateTextAreaWipe();
 }
 
 // Clears the text area of the interface line by line, from the bottom up
 void GameDarkHalf::animateTextAreaWipe() {
 	for (int y = 149; y >= 133; --y) {
-		_vm->_screen->fillRect(46, y, 270, y + 1, kInterfaceColor);
+		_textAreaSurface->fillRect(0, y - kTextAreaY, kTextAreaWidth, y - kTextAreaY + 1, kInterfaceColor);
+		refreshTextArea();
 		_vm->waitMillis(30);
 	}
+}
+
+// builds an event from the mouse and the keyboard
+bool GameDarkHalf::pollInput(InputEvent &event) {
+	Common::Event scummEvent;
+	if (!g_system->getEventManager()->pollEvent(scummEvent))
+		return false;
+
+	const Common::Point mousePos = g_system->getEventManager()->getMousePos();
+	event = InputEvent();
+	event.x = mousePos.x;
+	event.y = mousePos.y;
+
+	switch (scummEvent.type) {
+	case Common::EVENT_MOUSEMOVE:
+		event.x = scummEvent.mouse.x;
+		event.y = scummEvent.mouse.y;
+		break;
+	case Common::EVENT_LBUTTONDOWN:
+		event.x = scummEvent.mouse.x;
+		event.y = scummEvent.mouse.y;
+		event.flags |= kInputLeftClick;
+		break;
+	case Common::EVENT_RBUTTONDOWN:
+		event.x = scummEvent.mouse.x;
+		event.y = scummEvent.mouse.y;
+		event.flags |= kInputRightClick;
+		break;
+	case Common::EVENT_KEYDOWN:
+		handleKey(scummEvent.kbd, event);
+		break;
+	default:
+		break;
+	}
+
+	return true;
+}
+
+void GameDarkHalf::handleKey(const Common::KeyState &keyState, InputEvent &event) {
+	int deltaX = 0, deltaY = 0;
+
+	switch (keyState.keycode) {
+	// The arrows and the digits of the numeric keypad move the mouse by 7 pixels
+	case Common::KEYCODE_LEFT:
+	case Common::KEYCODE_KP4:
+		deltaX = -7;
+		break;
+	case Common::KEYCODE_RIGHT:
+	case Common::KEYCODE_KP6:
+		deltaX = 7;
+		break;
+	case Common::KEYCODE_UP:
+	case Common::KEYCODE_KP8:
+		deltaY = -7;
+		break;
+	case Common::KEYCODE_DOWN:
+	case Common::KEYCODE_KP2:
+		deltaY = 7;
+		break;
+	case Common::KEYCODE_KP1:
+		deltaX = -7;
+		deltaY = 7;
+		break;
+	case Common::KEYCODE_KP3:
+		deltaX = 7;
+		deltaY = 7;
+		break;
+	case Common::KEYCODE_KP7:
+		deltaX = -7;
+		deltaY = -7;
+		break;
+	case Common::KEYCODE_KP9:
+		deltaX = 7;
+		deltaY = -7;
+		break;
+	case Common::KEYCODE_RETURN:
+	case Common::KEYCODE_KP_ENTER:
+		// TODO: in a dialog (word_4182E), Enter selects the current choice
+		event.flags |= kInputLeftClick;
+		return;
+	default:
+		if (keyState.keycode >= Common::KEYCODE_F1 && keyState.keycode <= Common::KEYCODE_F10) {
+			// Scan codes 3Bh to 44h, plus 100
+			event.key = 159 + (keyState.keycode - Common::KEYCODE_F1);
+		} else {
+			event.key = keyState.ascii;
+		}
+		return;
+	}
+
+	event.x = CLIP(event.x + deltaX, 0, 319);
+	event.y = CLIP(event.y + deltaY, 0, 199);
+	g_system->warpMouse(event.x, event.y);
+}
+
+// Highlights the verb under the mouse, and shows the name of the object under the mouse
+void GameDarkHalf::updateMouseMove(const InputEvent &event) {
+	const int x = event.x;
+	const int y = event.y;
+	int rowY = 0;
+
+	_previousHoverVerb = _hoverVerb;
+
+	if (y < 159 && y > 133 && x < 35 && x > 18) {
+		_hoverVerb = kVerbMenu;
+	} else if (y < 178 || y > 199) {
+		_hoverVerb = -1;
+	} else if (y < 189) {
+		// First row of verbs. Left of the first verb, the previous value is kept
+		rowY = 179;
+		if (x >= kVerbs[0].x1) {
+			if (x < kVerbs[1].x1)
+				_hoverVerb = 0;
+			else if (x < kVerbs[2].x1)
+				_hoverVerb = 1;
+			else if (x < kVerbs[4].x1)
+				_hoverVerb = 2;
+			else if (x < kVerbs[9].x1)
+				_hoverVerb = 4;
+			else if (x < kVerbs[10].x1)
+				_hoverVerb = 9;
+			else if (x < kVerbs[10].x1 + 72)
+				_hoverVerb = 10;
+			else
+				_hoverVerb = -1;
+		}
+	} else {
+		// Second row of verbs
+		rowY = 190;
+		if (x >= kVerbs[6].x1) {
+			if (x < kVerbs[5].x1)
+				_hoverVerb = 6;
+			else if (x < kVerbs[3].x1)
+				_hoverVerb = 5;
+			else if (x < kVerbs[7].x1)
+				_hoverVerb = 3;
+			else if (x < kVerbs[8].x1)
+				_hoverVerb = 7;
+			else if (x < kVerbs[11].x1)
+				_hoverVerb = 8;
+			else if (x < kVerbs[12].x1)
+				_hoverVerb = 11;
+			else if (x < kVerbs[12].x1 + 39)
+				_hoverVerb = 12;
+			else
+				_hoverVerb = -1;
+		}
+	}
+
+	if (_hoverVerb != _previousHoverVerb) {
+		if (_previousHoverVerb != -1)
+			displayVerbSprite(_previousHoverVerb, _hoverVerbRowY, false);
+		if (_hoverVerb != -1)
+			displayVerbSprite(_hoverVerb, rowY, true);
+		// As in the original, rowY isn't set for the menu button
+		_hoverVerbRowY = rowY;
+	}
+
+	if (_hoverVerb != -1 || _verbNumber == -1 || _textLine != 0)
+		return;
+
+	const int previousHotspotTextId = _hotspotTextId;
+	findHotspotAtMouse(x, y);
+	if (previousHotspotTextId == _hotspotTextId)
+		return;
+
+	if (_isSecondObjectMode) {
+		clearTextArea(_secondObjectTextX, _textLine, 257);
+		if (!_hotspotName.empty())
+			drawTextAreaText(_hotspotName.c_str(), _secondObjectTextX, _textLine);
+	} else {
+		const int verbTextWidth = _font->getTextWidth(kVerbs[_verbNumber].name);
+		clearTextArea(verbTextWidth + 50, _textLine, 257);
+		if (!_hotspotName.empty())
+			drawTextAreaText(_hotspotName.c_str(), verbTextWidth + 54, _textLine);
+	}
+}
+
+// Displays the sprite of a verb, or of the menu button: highlighted (w<verb>.pcx) or not (u<verb>.pcx)
+void GameDarkHalf::displayVerbSprite(int verbNum, int y, bool highlighted) {
+	// After F2 or F3, the previous verb is 20 or 21: the original then displays garbage
+	if (verbNum < 0 || verbNum >= kVerbsCount)
+		return;
+
+	WWSurface *sprite = highlighted ? _verbSprites[verbNum] : _verbSpritesU[verbNum];
+	if (verbNum == kVerbMenu)
+		_vm->_screen->drawSurface(sprite, 23, 136);
+	else
+		_vm->_screen->drawSurface(sprite, kVerbs[verbNum].x1, y);
+}
+
+void GameDarkHalf::handleMouseClick(const InputEvent &event) {
+	const bool isLeftClick = (event.flags & kInputLeftClick) != 0;
+	const bool isRightClick = (event.flags & kInputRightClick) != 0;
+	const int x = event.x;
+	const int y = event.y;
+
+	if (isRightClick) {
+		// "Look at" the object under the mouse
+		_hoverVerbRowY = 179;
+		_hoverVerb = -1;
+		findHotspotAtMouse(x, y);
+		if (_hotspotTextId == -1)
+			return;
+		_hoverVerb = 0;
+		_verbNumber = _hoverVerb;
+		_previousHoverVerb = _hoverVerb;
+		clearTextArea(46, _textLine, 269);
+		drawTextAreaText(kVerbs[_hoverVerb].name, 48, _textLine);
+		drawTextAreaText(_hotspotName.c_str(), _font->getTextWidth(kVerbs[_verbNumber].name) + 54, _textLine);
+		if (_textLine == 2)
+			scrollTextArea();
+		handleVerb();
+		return;
+	}
+
+	// Function keys F1 to F9 (F10 is in the switch of the original, but filtered out by this test)
+	const bool isShortcutKey = event.key > 158 && event.key < 168;
+	if (!isLeftClick && !isShortcutKey)
+		return;
+
+	if (isShortcutKey) {
+		_previousHoverVerb = _hoverVerb;
+		switch (event.key) {
+		case 159:	// F1
+			_hoverVerb = kVerbMenu;
+			break;
+		case 160:	// F2
+			_hoverVerb = kVerbToggleMusic;
+			break;
+		case 161:	// F3
+			_hoverVerb = kVerbToggleSound;
+			break;
+		case 162:	// F4
+			_hoverVerb = 1;
+			_hoverVerbRowY = 179;
+			break;
+		case 163:	// F5
+			_hoverVerb = 0;
+			_hoverVerbRowY = 179;
+			break;
+		case 164:	// F6
+			_hoverVerb = 2;
+			_hoverVerbRowY = 179;
+			break;
+		case 165:	// F7
+			_hoverVerb = 3;
+			_hoverVerbRowY = 190;
+			break;
+		case 166:	// F8
+			_hoverVerb = 6;
+			_hoverVerbRowY = 190;
+			break;
+		case 167:	// F9
+			_hoverVerb = 9;
+			_hoverVerbRowY = 179;
+			break;
+		default:
+			break;
+		}
+	}
+
+	if (_hoverVerb != -1 && (_verbNumber != _hoverVerb || _textLine == 2)) {
+		// A verb or a button
+		_isSecondObjectMode = false;
+		if (_hoverVerb != kVerbInv)
+			_verbNumber = _hoverVerb;
+
+		if ((_hoverVerb == kVerbGiveTo || _hoverVerb == kVerbUse) && !_isInventoryOpen) {
+			// TODO: open the inventory
+		}
+
+		if (_hoverVerb == kVerbTravelTo) {
+			// TODO: if bit 0x800 of word_41806 isn't set, travel. Otherwise:
+			// clearWholeTextArea(); displayText(1127);
+			warning("Travel to: not implemented yet");
+		} else if (_hoverVerb == kVerbMenu) {
+			// TODO: game menu
+			warning("Game menu: not implemented yet");
+		} else if (_hoverVerb == kVerbToggleMusic) {
+			toggleMusic();
+		} else if (_hoverVerb == kVerbToggleSound) {
+			toggleSound();
+		} else if (_hoverVerb == kVerbInv) {
+			// TODO: inventory
+			warning("Inventory: not implemented yet");
+		} else {
+			clearTextArea(46, _textLine, 269);
+			drawTextAreaText(kVerbs[_hoverVerb].name, 48, _textLine);
+			if (_textLine == 2)
+				scrollTextArea();
+		}
+		return;
+	}
+
+	if (_hotspotTextId != -1) {
+		if (_verbNumber >= 0 && !selectFirstObject(_font->getTextWidth(kVerbs[_verbNumber].name)))
+			handleVerb();
+		return;
+	}
+
+	if (y >= 132)
+		return;
+
+	if (_roomNumber != 30 && _roomNumber != 31 && _roomNumber != 32) {
+		// TODO: walk to the position
+		return;
+	}
+
+	// TODO: close-up screens (rooms 30 to 32): the arrow at (283,99)-(315,128) goes back to rooms 27, 18 and 7
+}
+
+// Sets _hotspotTextId and _hotspotName from the object under the mouse
+void GameDarkHalf::findHotspotAtMouse(int x, int y) {
+	if (_isInventoryOpen) {
+		// TODO: inventory icons (12 per row, 26x20 pixels), when y < word_504D2 and x < 312
+	}
+
+	// The original reads kVerbObjectFlags[_verbNumber] without any check. With no verb selected (-1), it reads the
+	// last word of kRoomObjects (the flags of the last object, 0x0180: look at and walk to), which allows
+	// a right click before any verb is selected. Beyond the table, it reads 0.
+	uint16 verbFlags = 0;
+	if (_verbNumber == -1)
+		verbFlags = kRoomObjects[kRoomObjectsCount - 1].verbFlags;
+	else if (_verbNumber >= 0 && _verbNumber < ARRAYSIZE(kVerbObjectFlags))
+		verbFlags = kVerbObjectFlags[_verbNumber];
+
+	for (int i = 0; i < kRoomObjectsCount; ++i) {
+		const RoomObject &roomObject = kRoomObjects[i];
+		if (_roomObjectRooms[i] != _roomNumber || x < roomObject.x1 || x > roomObject.x2 || y < roomObject.y1 || y > roomObject.y2)
+			continue;
+
+		// When the object doesn't accept the verb, the name is cleared but _hotspotTextId isn't changed (as in the original)
+		if (_isSecondObjectMode && !(roomObject.verbFlags & 0x1000)) {
+			_hotspotName.clear();
+			return;
+		}
+		if (!_isSecondObjectMode && !(roomObject.verbFlags & verbFlags)) {
+			_hotspotName.clear();
+			return;
+		}
+
+		_hotspotTextId = i;
+		_hotspotDirection = roomObject.direction;
+		_hotspotWalkX = roomObject.walkX;
+		_hotspotWalkY = roomObject.walkY;
+		_hotspotName = roomObject.name;
+		return;
+	}
+
+	_hotspotTextId = -1;
+	_hotspotName.clear();
+}
+
+// With "use" or "give", an inventory item becomes the first object, followed by a preposition.
+// Returns true when the click selected the first object
+bool GameDarkHalf::selectFirstObject(int verbTextWidth) {
+	if (_isSecondObjectMode)
+		return false;
+
+	const char *preposition = nullptr;
+	if (_verbNumber == kVerbUse) {
+		if (_hotspotTextId == -41) {
+			preposition = (_roomNumber == 12 || _roomNumber == 19) ? "in" : "on";
+		} else {
+			for (const auto &entry : kUsePrepositions) {
+				if (entry.objectId == _hotspotTextId) {
+					preposition = entry.preposition;
+					break;
+				}
+			}
+		}
+	} else if (_verbNumber == kVerbGiveTo && _hotspotTextId < 0) {
+		preposition = "to";
+	}
+
+	if (!preposition)
+		return false;
+
+	displayPreposition(preposition, verbTextWidth);
+	_firstObjectId = _hotspotTextId;
+	_isSecondObjectMode = true;
+	return true;
+}
+
+void GameDarkHalf::displayPreposition(const char *preposition, int verbTextWidth) {
+	_secondObjectTextX = verbTextWidth + _font->getTextWidth(_hotspotName.c_str()) + 60;
+	drawTextAreaText(preposition, _secondObjectTextX, _textLine);
+	_secondObjectTextX += _font->getTextWidth(preposition) + 7;
+}
+
+void GameDarkHalf::handleVerb() {
+	// TODO: guess_handleVerb. The original first walks to the object (walkX, walkY) and turns Thad to its direction,
+	// handles some special cases (mostly inventory items), then calls the handler of the room (rN_handleVerb).
+	// For now, only the default answer of "look at" of the room handlers is done: the description in hotspot.txt
+	if (_verbNumber == 0 && _hotspotTextId >= 0)
+		displayText(_hotspotTextId);
+
+	_isSecondObjectMode = false;
+	_hotspotTextId = -1;
+}
+
+void GameDarkHalf::toggleMusic() {
+	if (_vm->_isMusicEnabled) {
+		_vm->stopMusic();
+		_vm->_isMusicEnabled = false;
+	} else {
+		_vm->_isMusicEnabled = true;
+		_vm->changeMusic("bg.xmi");
+	}
+	_verbNumber = -1;
+}
+
+void GameDarkHalf::toggleSound() {
+	_vm->_isSoundEnabled = !_vm->_isSoundEnabled;
+	_verbNumber = -1;
+}
+
+void GameDarkHalf::refreshTextArea() {
+	_vm->_screen->drawSurface(_textAreaSurface, kTextAreaX, kTextAreaY);
+}
+
+// GRDRAWRECT(x1, 133 + 8 * line, x2, 141 + 8 * line) with the interface color
+void GameDarkHalf::clearTextArea(int x1, int line, int x2) {
+	const int y1 = 133 + 8 * line;
+	_textAreaSurface->fillRect(MAX(x1, kTextAreaX) - kTextAreaX, y1 - kTextAreaY, MIN(x2 + 1, kTextAreaX + kTextAreaWidth) - kTextAreaX, MIN(y1 + 9 - kTextAreaY, kTextAreaHeight), kInterfaceColor);
+	refreshTextArea();
+}
+
+void GameDarkHalf::clearWholeTextArea() {
+	_textAreaSurface->clear(kInterfaceColor);
+	refreshTextArea();
+}
+
+// TXPUTSTRING(text, x, 134 + 8 * line)
+void GameDarkHalf::drawTextAreaText(const char *text, int x, int line) {
+	_font->drawText(_textAreaSurface, text, x - kTextAreaX, 134 + 8 * line - kTextAreaY, kTextColor);
+	refreshTextArea();
+}
+
+// scrolls the text area up by 2 lines, one pixel every 30 ms
+void GameDarkHalf::scrollTextArea() {
+	for (int y = 159; y > 143; --y) {
+		// The rows from 134 to y move one pixel up, then the row 158 is cleared
+		const int lastRow = MIN(y, kTextAreaY + kTextAreaHeight - 1) - kTextAreaY;
+		for (int row = 0; row < lastRow; ++row)
+			memcpy(_textAreaSurface->getBasePtr(0, row), _textAreaSurface->getBasePtr(0, row + 1), kTextAreaWidth);
+		_textAreaSurface->fillRect(0, 158 - kTextAreaY, kTextAreaWidth, 159 - kTextAreaY, kInterfaceColor);
+		refreshTextArea();
+		_vm->waitMillis(30);
+	}
+	_textLine = 0;
+}
+
+// Displays a text of hotspot.txt (below 1000) or response.txt (from 1000) on the second line
+void GameDarkHalf::displayText(int textId) {
+	_textLine = 1;
+
+	const char *filename = "hotspot.txt";
+	if (textId > 999) {
+		filename = "response.txt";
+		textId -= 1000;
+	}
+
+	Common::File fd;
+	if (!fd.open(Common::Path(filename)))
+		error("displayText() Could not open %s", filename);
+
+	// Records of 51 bytes, the text ends with a '+'
+	char buffer[101];
+	memset(buffer, 0, sizeof(buffer));
+	fd.seek(textId * 51);
+	fd.read(buffer, 100);
+	fd.close();
+
+	int length = 0;
+	while (length < 100 && buffer[length] != '+')
+		++length;
+	buffer[length] = 0;
+
+	drawTextAreaText(buffer, 48, _textLine);
+	_textLine = 2;
 }
 
 } // End of namespace DarkHalf
