@@ -32,6 +32,8 @@ class AudioStream;
 class SoundHandle;
 }
 
+class MidiDriver_Multisource;
+
 namespace WW {
 
 class WWEngine;
@@ -68,6 +70,8 @@ class MusicManager : public Audio::MidiPlayer {
 private:
 	//WWEngine *_vm;
 	byte *_music;
+	// Set when the driver is a Miles driver (AdLib with MIDPAK.AD, MT-32 or GM), which scales the volume itself
+	MidiDriver_Multisource *_milesDriver = nullptr;
 
 	// MidiDriver_BASE interface implementation
 	void send(uint32 b) override;
@@ -84,6 +88,7 @@ public:
 	void playMusic(const char *filename, bool loop = false);
 
 	void setLoop(bool loop);
+	void syncSoundSettings();
 };
 } // End of namespace WW
 

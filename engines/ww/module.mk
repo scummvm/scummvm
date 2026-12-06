@@ -2,6 +2,7 @@ MODULE := engines/ww
 
 MODULE_OBJS := \
 	detection.o \
+	game.o \
 	gamelogic.o \
 	gamemap.o \
 	gxlarchive.o \
@@ -15,7 +16,9 @@ MODULE_OBJS := \
 	wwintro.o \
 	wwintro_demo.o \
 	wwintro_dh.o \
-	wwintro_full.o
+	wwintro_full.o \
+	darkhalf/dh_game.o \
+	waynesworld/ww_game.o
 	
 
 # This module can be built as a plugin
