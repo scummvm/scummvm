@@ -221,6 +221,8 @@ public:
 	bool load();
 	static bool loadMonsterRecords(Common::Array<byte> &records);
 	static bool loadResidentItemRecords(byte *resident, uint residentSize);
+	static bool decodeStringBank(byte *resident, uint residentSize, byte bank,
+		const byte *data, uint dataSize);
 	static bool loadStringBank(byte *resident, uint residentSize, byte bank);
 	bool loadMapLayer(byte mapIndex, uint layerOffset, byte *destination) const;
 	bool loadMapEvents(byte mapIndex, bool outdoor, Common::Array<byte> &events) const;

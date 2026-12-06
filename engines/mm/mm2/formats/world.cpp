@@ -786,20 +786,34 @@ bool WorldData::loadResidentItemRecords(byte *resident, uint residentSize) {
 	return true;
 }
 
-bool WorldData::loadStringBank(byte *resident, uint residentSize, byte bank) {
+bool WorldData::decodeStringBank(byte *resident, uint residentSize, byte bank,
+		const byte *data, uint dataSize) {
 	static const uint16 starts[] = {0x0000, 0x063c, 0x0f5c, 0x1286, 0x1844};
-	if (!resident || residentSize < 0x10000 || bank >= ARRAYSIZE(starts)) return false;
-	Common::Array<byte> compressed;
-	if (!readResource("str.dat", "STR.DAT", compressed) || compressed.size() < 4) return false;
-	const uint32 expectedSize = READ_LE_UINT32(compressed.data());
-	const Common::Array<byte> data = ImageResource::decompressLzw(compressed.data() + 4, compressed.size() - 4);
-	if (data.size() != expectedSize || uint(starts[bank]) + 0x960 > data.size()) return false;
-	for (uint i = 0; i < 0x960; ++i) {
+	if (!resident || residentSize < 0x10000 || !data || bank >= ARRAYSIZE(starts) || starts[bank] >= dataSize)
+		return false;
+	const uint available = dataSize - starts[bank];
+	const uint length = MIN<uint>(available, 0x960);
+	if (length < 0x960) {
+		if (bank != 4) return false;
+		uint terminators = 0;
+		for (uint i = 0; i < length; ++i)
+			if (data[starts[bank] + i] == 1) ++terminators;
+		if (terminators < 72) return false;
+	}
+	for (uint i = 0; i < length; ++i) {
 		const byte value = byte(data[starts[bank] + i] + 0x1c);
 		resident[0xa06e + i] = value == 0x1d ? 0 : value;
 	}
 	WRITE_LE_UINT16(resident + 0x52f2, 0);
 	return true;
+}
+
+bool WorldData::loadStringBank(byte *resident, uint residentSize, byte bank) {
+	Common::Array<byte> compressed;
+	if (!readResource("str.dat", "STR.DAT", compressed) || compressed.size() < 4) return false;
+	const uint32 expectedSize = READ_LE_UINT32(compressed.data());
+	const Common::Array<byte> data = ImageResource::decompressLzw(compressed.data() + 4, compressed.size() - 4);
+	return data.size() == expectedSize && decodeStringBank(resident, residentSize, bank, data.data(), data.size());
 }
 
 bool WorldData::load() {

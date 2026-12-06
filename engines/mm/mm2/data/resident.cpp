@@ -305,6 +305,29 @@ static void setupEventFacingMasks(ResidentWriter &w) {
 	w.bytes({16, 0, 32, 0, 64, 0, 128, 0});
 }
 
+static void setupInitialState(ResidentWriter &w) {
+	w.seek(0x0392);
+	w.bytes({255, 255, 255});
+	w.seek(0x0399);
+	w.bytes({255});
+	w.seek(0x039b);
+	w.bytes({1, 7, 2});
+	w.seek(0x03a0);
+	w.bytes({255, 255});
+	w.seek(0x03cf);
+	w.bytes({78});
+	w.seek(0x042a);
+	w.bytes({255, 255, 255, 255, 1});
+	w.seek(0x04a4);
+	w.bytes({1, 0});
+	w.seek(0x4964);
+	w.bytes({1, 0});
+	w.seek(0x4a14);
+	w.bytes({57, 23});
+	w.seek(0x4e04);
+	w.bytes({1, 0});
+}
+
 static void setupInnText(ResidentWriter &w) {
 	w.seek(0x1e88);
 	w.text("A jolly old innkeeper waves his quill");
@@ -745,6 +768,7 @@ static const ResidentSetup SETUPS[] = {
 	{ "colors_ega", setupColorsEga },
 	{ "combat_tables", setupCombatTables },
 	{ "event_facing_masks", setupEventFacingMasks },
+	{ "initial_state", setupInitialState },
 	{ "inn_text", setupInnText },
 	{ "map_view", setupMapView },
 	{ "monster_tables", setupMonsterTables },
