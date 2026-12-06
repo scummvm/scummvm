@@ -30,6 +30,7 @@ class AniObject;
 class GameVar;
 class MessageQueue;
 class Scene;
+class XmlNode;
 
 struct BehaviorMove {
 	MessageQueue *_messageQueue = nullptr;
@@ -100,6 +101,9 @@ struct BehaviorSound {
 	bool _loop;
 	bool _enabled;
 
+	BehaviorSound() : _soundId(0), _delay(0), _percent(0), _elapsed(0), _loop(false), _enabled(false) {}
+	/** CBehaviorSound::CBehaviorSound(scene, node) (F3850) */
+	BehaviorSound(Scene *scene, const XmlNode &node);
 	bool update(uint32 elapsed);
 };
 

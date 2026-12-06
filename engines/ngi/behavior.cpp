@@ -25,6 +25,7 @@
 #include "ngi/behavior.h"
 #include "ngi/statics.h"
 #include "ngi/messages.h"
+#include "ngi/xmlnode.h"
 
 namespace NGI {
 
@@ -221,6 +222,16 @@ void BehaviorAni::resetTimer() {
 		for (BehaviorMove &move : anim._behaviorMoves)
 			move._timer = 0;
 	}
+}
+
+// CBehaviorSound::CBehaviorSound (F3850)
+BehaviorSound::BehaviorSound(Scene *, const XmlNode &node) {
+	_soundId = static_cast<uint16>(g_ngi->_gameProject->_objectIds.find(node.attrStr("id", "")));
+	_delay = node.attrInt("delay", 0);
+	_percent = node.attrInt("percent", 0);
+	_elapsed = 0;
+	_loop = node.attrInt("flags", 0) != 0;
+	_enabled = node.attrBool("enable", true);
 }
 
 bool BehaviorSound::update(uint32 elapsed) {
