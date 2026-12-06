@@ -497,6 +497,10 @@ void EventRecorder::init(const Common::String &recordFileName, RecordMode mode) 
 	if ((_recordMode == kRecorderRecord) || (_recordMode == kRecorderUpdate)) {
 		getConfig();
 	}
+	if (_recordMode == kRecorderRecord) {
+		// Match playback behavior: startup warning confirmations are not recorded.
+		ConfMan.setBool("enable_unsupported_game_warning", false, ConfMan.kTransientDomain);
+	}
 
 	switchMixer();
 	switchTimerManagers();
