@@ -343,7 +343,8 @@ Common::Error NGIEngine::initGame() {
 	return Common::kNoError;
 }
 
-bool NGIEngine::handleGuiEvent(const Common::Event &event) {
+bool NGIEngine::handleGuiEvent(const Common::Event &rawEvent) {
+	Common::Event event(rawEvent);
 	// D47, accepted deviation: the cursor follows the mouse as on Windows, not only a touch
 	// (CCursorController::OnMouseMove). noRandom keeps the device rule for the tests
 	if (event.type == Common::EVENT_LBUTTONDOWN)
@@ -351,12 +352,21 @@ bool NGIEngine::handleGuiEvent(const Common::Event &event) {
 	if (event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_LBUTTONUP || event.type == Common::EVENT_RBUTTONDOWN ||
 			event.type == Common::EVENT_RBUTTONUP || (event.type == Common::EVENT_MOUSEMOVE && (_touchDown || !determinismActive()))) {
 		_mouseScreenPos = event.mouse;
-		// CRender::EventProc: a pointer move goes to CCursorController::OnMouseMove
+		// CRender::EventProc: CCursorController::OnMouseMove gets the display pixel
 		if (_inputController)
-			_inputController->onMouseMove(event.mouse.x, event.mouse.y);
+			_inputController->onMouseMove(event.mouse.x + _wideOfs, event.mouse.y);
 	}
 	if (event.type == Common::EVENT_LBUTTONUP)
 		_touchDown = false;
+	// CRender::EventProc: CGame::OnMouse* get CCursorController::RecalcPos (F563E) of the pointer
+	if (_inputController && (event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_LBUTTONUP ||
+			event.type == Common::EVENT_RBUTTONDOWN || event.type == Common::EVENT_RBUTTONUP || event.type == Common::EVENT_MOUSEMOVE)) {
+		float gameX;
+		float gameY;
+		_inputController->recalcPos(event.mouse.x + _wideOfs, event.mouse.y, gameX, gameY);
+		event.mouse.x = static_cast<int16>(gameX);
+		event.mouse.y = static_cast<int16>(gameY);
+	}
 	if (event.type == Common::EVENT_SCREEN_CHANGED) {
 		return true;
 	} else if (_sceneStack.size() > 1 || (usesXMLProject() && _gameVersion >= 201509 && !_modalObject)) {
@@ -476,6 +486,9 @@ Common::Error NGIEngine::initScreen(int width, int height) {
 	if (format.isCLUT8())
 		return Common::kUnsupportedColorMode;
 	_backgroundSurface.create(width + 2 * _wideOfs, height, format);
+	// CRender::SetSrcRect: the margin of the screen (CCursorController::AdjustCursor)
+	if (_inputController)
+		_inputController->adjustCursor(-_wideOfs, 0, 1.0f, 1.0f);
 	_isSaveAllowed = false;
 	return Common::kNoError;
 }

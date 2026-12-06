@@ -491,6 +491,21 @@ void CursorController::setCursorPos(float x, float y) {
 	// PP_SetCursorPos(...) moves the pointer of the system: not ported
 	repopulateHitObjects(nullptr);
 }
+// CCursorController::RecalcPos (F563E)
+void CursorController::recalcPos(int x, int y, float &gameX, float &gameY) const {
+	float px = x;
+	float py = y;
+	if (_object) {
+		const Vector2 hot = hotSpotF(_object, _objectOffsetX, _objectOffsetY);
+		px += hot.x;
+		py += hot.y;
+		px = px > 0.0f ? floorf(px) : 0.0f;
+		py = py > 0.0f ? floorf(py) : 0.0f;
+	}
+	gameX = px * _scaleX + _offsetX;
+	gameY = py * _scaleY + _offsetY;
+}
+
 
 // CCursorController::SetObject (F57F4)
 void CursorController::setObject(GameObject *object, float offsetX, float offsetY) {
