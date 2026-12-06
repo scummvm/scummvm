@@ -441,12 +441,6 @@ void CursorController::onMouseMove(float x, float y) {
 }
 
 // hot spot of the cursor object: half its size plus the offset, halved again (F5718, F5B1C)
-static Common::Point hotSpot(const GameObject *object, float offsetX, float offsetY) {
-	const Common::Point size = object->getSize();
-	return Common::Point((size.x * 0.5f + offsetX) * 0.5f, (size.y * 0.5f + offsetY) * 0.5f);
-}
-
-// the same in floats, as RecalcCursorPos and SetCursorPos keep it
 static Vector2 hotSpotF(const GameObject *object, float offsetX, float offsetY) {
 	const Vector2 size = object->getSizeF();
 	Vector2 hot;
@@ -530,7 +524,7 @@ void CursorController::repopulateHitObjects(Scene *scene) {
 		_hotSceneX = _screenX + scene->_x;
 		_hotSceneY = _screenY + scene->_y;
 		if (_object) {
-			const Common::Point hot = hotSpot(_object, _objectOffsetX, _objectOffsetY);
+			const Vector2 hot = hotSpotF(_object, _objectOffsetX, _objectOffsetY);
 			_hotSceneX += hot.x;
 			_hotSceneY += hot.y;
 		}
@@ -545,8 +539,7 @@ void CursorController::repopulateHitObjects(Scene *scene) {
 			for (GameObject *object : scene->_renderables) {
 				if (!(object->_flags & 4))
 					continue;
-				const bool isPicture = object->_objtype == kObjTypePictureObject;
-				if (isPicture ? static_cast<PictureObject *>(object)->hit(_hotSceneX, _hotSceneY) : static_cast<AniObject *>(object)->hit(_hotSceneX, _hotSceneY))
+				if (object->visibleHit(_hotSceneX, _hotSceneY))
 					hit.push_back(object);
 			}
 		} else {
