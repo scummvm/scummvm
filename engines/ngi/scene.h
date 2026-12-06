@@ -157,8 +157,12 @@ class Scene : public Background {
 	MessageQueue *nextQueueByKey(bool first, uint key) const;
 	/** CScene +236 (>= 201509): the interaction queues (AddInteractionQueue), owned, polled too */
 	Common::Array<MessageQueue *> _interactionQueues;
-	/** CScene::AddInteractionQueue(CXmlNode &, CInteract *) (1227AE) */
+	/** CScene +260: key of the next interaction queue (AddInteractionQueue), 0 after CScene::Init */
+	uint _interactionQueueCounter = 0;
+	/** CScene::AddInteractionQueue(CXmlNode &, CInteract *) (1227AE), the loader of the SAX parser */
 	MessageQueue *addInteractionQueue(Interact *interact);
+	/** CScene::AddInteractionQueue(CXmlNode &, CInteract *) (1227AE) */
+	MessageQueue *addInteractionQueue(const XmlNode &node, Interact *interact);
 	/** CScene::AddInteractionQueue(CMessageQueue *, CInteract *) (12280A): the scene keeps a copy */
 	MessageQueue *addInteractionQueue(MessageQueue *source, Interact *interact);
 	/** CScene +292: DeleteObjAfter queues, deleted by RemoveObjectSafe at the end of the update */

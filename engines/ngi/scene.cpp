@@ -1072,12 +1072,25 @@ MessageQueue *Scene::addInteractionQueue(Interact *interact) {
 	return queue;
 }
 
+// CScene::AddInteractionQueue(CXmlNode &, CInteract *) (1227AE)
+MessageQueue *Scene::addInteractionQueue(const XmlNode &node, Interact *interact) {
+	MessageQueue *queue = new MessageQueue(this, false, 1);
+	queue->init(node);
+	queue->checkId(_interactionQueueCounter);
+	queue->_interact = interact;
+	_interactionQueues.push_back(queue);
+	_interactionQueueCounter++;
+	return queue;
+}
+
 // CScene::AddInteractionQueue(CMessageQueue *, CInteract *) (12280A)
 MessageQueue *Scene::addInteractionQueue(MessageQueue *source, Interact *interact) {
 	MessageQueue *queue = new MessageQueue(source, 0, 0);
+	queue->checkId(_interactionQueueCounter);
 	queue->_scene = this;
 	queue->_interact = interact;
 	_interactionQueues.push_back(queue);
+	_interactionQueueCounter++;
 	return queue;
 }
 
