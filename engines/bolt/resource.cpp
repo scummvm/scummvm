@@ -270,9 +270,12 @@ bool BoltEngine::openBOLTLib(BOLTLib **libPtr, BOLTCallbacks *callbacks, const c
 					}
 
 					delete groupEntryDataStream;
+					_xp->freeMem(groupEntryRawData);
 
 					return true;
 				}
+
+				_xp->freeMem(groupEntryRawData);
 			}
 		}
 	}
