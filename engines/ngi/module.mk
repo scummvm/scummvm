@@ -87,6 +87,7 @@ MODULE_OBJS = \
 	box2d/Dynamics/b2World.o \
 	box2d/Dynamics/b2WorldCallbacks.o \
 	box2d/Rope/b2Rope.o \
+	debugger/loaddump.o \
 	debugger/physicstest.o \
 	debugger/testmode.o \
 	fullpipe/floaters.o \

@@ -40,6 +40,8 @@ struct PreloadEntry {
 
 /** CPreloadManager: loads and frees the scene textures (CGame::DoSetScene calls SetScene) */
 class PreloadManager {
+	friend struct LoadDump;
+
 public:
 	PreloadManager();
 	~PreloadManager();

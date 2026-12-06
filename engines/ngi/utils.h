@@ -139,6 +139,7 @@ public:
 class MemoryObject : CObject {
 	friend class Texture;
 	friend class Scene;
+	friend struct LoadDump;
 
  protected:
 	Common::Path _memfilename;

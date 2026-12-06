@@ -31,6 +31,8 @@ class GameObject;
 
 /** CZController (XML ZCONTROLLER): orders objects by bottom edge. Untested */
 class ZController {
+	friend struct LoadDump;
+
 public:
 	struct Item {
 		GameObject *object;

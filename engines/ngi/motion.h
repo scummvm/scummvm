@@ -190,6 +190,7 @@ public:
 };
 
 class ReactParallel : public MovGraphReact {
+	friend struct LoadDump;
 	//CRgn _rgn;
 	int _x1;
 	int _y1;
@@ -207,6 +208,7 @@ public:
 };
 
 class ReactPolygonal : public MovGraphReact {
+	friend struct LoadDump;
 	Common::Rect _bbox;
 	int _centerX;
 	int _centerY;

@@ -122,6 +122,7 @@ struct SceneInteractions {
 };
 
 class InteractionController : public CObject {
+	friend struct LoadDump;
 	friend bool canInteractAny(GameObject *obj1, GameObject *obj2, int invId);
 
 public:

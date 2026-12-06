@@ -104,6 +104,7 @@ struct BehaviorSound {
 };
 
 class BehaviorController : public CObject {
+	friend struct LoadDump;
 	Common::Array<BehaviorAni> _behaviors;
 	Common::Array<BehaviorSound> _sounds;
 	Common::Array<BehaviorSound> _music;

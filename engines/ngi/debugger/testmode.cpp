@@ -547,6 +547,18 @@ void testmode_update(uint32 elapsed) {
 	g_frame++;
 	g_elapsed = elapsed;
 
+	// --start-movie=dumpload=DIR: before anything else runs in the first update
+	if (g_frame == 1 && ConfMan.hasKey("start_movie")) {
+		Common::StringTokenizer actions(ConfMan.get("start_movie"), ";");
+		while (!actions.empty()) {
+			const Common::String action = actions.nextToken();
+			if (action.hasPrefix("dumpload=")) {
+				runLoadDump(action.substr(9));
+				return;
+			}
+		}
+	}
+
 	AniObject *hero = g_ngi->_aniMan;
 
 	// --debugflags=info: a log line whenever Dude's movement or phase changes

@@ -49,6 +49,8 @@ struct GuiButtonInit {
 };
 
 class GuiElement {
+	friend struct LoadDump;
+
 public:
 	GuiElement(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids);
 	/** CGuiElement::CGuiElement(): an element made by code (CHintManager::ShowHint) */
@@ -232,6 +234,8 @@ private:
 };
 
 class GuiManager {
+	friend struct LoadDump;
+
 public:
 	explicit GuiManager(Scene &scene) : _scene(scene) {}
 	~GuiManager();
