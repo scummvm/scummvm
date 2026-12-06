@@ -363,6 +363,9 @@ RecorderEvent PlaybackFile::getNextEvent() {
 			case kMD5Tag:
 				checkRecordedMD5();
 				break;
+			case kScreenshotCommandTag:
+				g_eventRec.processScreenshotCommand(readString(header.len));
+				break;
 			default:
 				_readStream->skip(header.len);
 				break;

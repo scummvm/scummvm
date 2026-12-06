@@ -187,6 +187,7 @@ public:
 
 	/** Retrieve game screenshot and compute its checksum for comparison */
 	bool grabScreenAndComputeMD5(Graphics::Surface &screen, uint8 md5[16]);
+	void processScreenshotCommand(const Common::String &name);
 
 	void updateSubsystems();
 	bool switchMode();
@@ -236,6 +237,7 @@ private:
 	void togglePause();
 
 	void takeScreenshot();
+	bool saveNamedScreenshot(const Common::String &name);
 
 	bool openRecordFile(const Common::String &fileName);
 

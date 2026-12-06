@@ -33,6 +33,7 @@ DECLARE_SINGLETON(GUI::EventRecorder);
 #include "backends/timer/sdl/sdl-timer.h"
 #include "backends/mixer/mixer.h"
 #include "common/config-manager.h"
+#include "common/file.h"
 #include "common/md5.h"
 #include "gui/gui-manager.h"
 #include "gui/widget.h"
@@ -40,7 +41,10 @@ DECLARE_SINGLETON(GUI::EventRecorder);
 #include "common/random.h"
 #include "common/savefile.h"
 #include "common/textconsole.h"
+#include "graphics/paletteman.h"
 #include "graphics/thumbnail.h"
+#include "image/bmp.h"
+#include "image/png.h"
 #include "graphics/surface.h"
 #include "graphics/scaler.h"
 
@@ -772,6 +776,57 @@ bool EventRecorder::grabScreenAndComputeMD5(Graphics::Surface &screen, uint8 md5
 	Common::MemoryReadStream bitmapStream((const byte*)screen.getPixels(), screen.w * screen.h * screen.format.bytesPerPixel);
 	computeStreamMD5(bitmapStream, md5);
 	return true;
+}
+
+void EventRecorder::processScreenshotCommand(const Common::String &name) {
+	if (!_initialized) {
+		warning("Screenshot '%s' requested before the playback started, skipping", name.c_str());
+		return;
+	}
+	if (_recordMode == kRecorderUpdate) {
+		warning("Screenshot commands are not preserved in the updated record file");
+	}
+	bool result = saveNamedScreenshot(name);
+	debugC(1, kDebugLevelEventRec, "playback:action=\"Save screenshot\" filename=%s result=%s", name.c_str(), result ? "success" : "fail");
+}
+
+bool EventRecorder::saveNamedScreenshot(const Common::String &name) {
+	if (name.empty() || name.contains('/') || name.contains('\\')) {
+		warning("Invalid screenshot name '%s'", name.c_str());
+		return false;
+	}
+
+#ifdef USE_PNG
+	const char *extension = ".png";
+#else
+	const char *extension = ".bmp";
+#endif
+	Common::String fileName = name;
+	if (!fileName.hasSuffixIgnoreCase(extension))
+		fileName += extension;
+
+	Common::DumpFile out;
+	if (!out.open(ConfMan.getPath("screenshotpath").appendComponent(fileName))) {
+		warning("Could not create screenshot '%s'", fileName.c_str());
+		return false;
+	}
+
+	Graphics::Surface *screen = g_system->lockScreen();
+	if (!screen) {
+		return false;
+	}
+
+	byte palette[256 * 3];
+	if (screen->format.bytesPerPixel == 1)
+		g_system->getPaletteManager()->grabPalette(palette, 0, 256);
+
+#ifdef USE_PNG
+	bool result = Image::writePNG(out, *screen, palette);
+#else
+	bool result = Image::writeBMP(out, *screen, palette);
+#endif
+	g_system->unlockScreen();
+	return result;
 }
 
 Common::SeekableReadStream *EventRecorder::processSaveStream(const Common::String &fileName) {
