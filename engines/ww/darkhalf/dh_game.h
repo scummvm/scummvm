@@ -101,9 +101,11 @@ private:
 	uint16 _gameFlags2 = 0;
 	uint16 _gameFlags3 = 0;
 	uint16 _gameFlags4 = 0;
+	uint16 _gameFlags5 = 0;		// Bits 0x1 (music off) and 0x2 (sound off) are handled by the engine (_isMusicEnabled, _isSoundEnabled)
 	uint16 _gameFlags6 = 0;
 	uint16 _gameFlags7 = 0;
 	bool guess_copsCatchPending = false;
+	int _chapter = 1;
 	int16 _roomObjectRooms[kRoomObjectsCount];		// Writable copy of the room numbers of kRoomObjects
 	bool _isInventoryOpen = false;
 
@@ -159,6 +161,12 @@ private:
 	bool walkTo(int destX, int destY);
 
 	// Rooms
+	void refreshRoomBackgroundProc(GxlArchive *roomGxl, int previousRoomNumber);
+	void drawRoomImage(GxlArchive *roomGxl, const char *filename, int x, int y);
+	void r7_refreshRoomBackground_proc(GxlArchive *roomGxl);
+	void r8_refreshRoomBackground_proc(GxlArchive *roomGxl);
+	void r9_refreshRoomBackground_proc(GxlArchive *roomGxl);
+	void r18_refreshRoomBackground_proc(GxlArchive *roomGxl);
 	void walkEnd(int direction);
 	void r6_scrollToRoom7();
 	void r7_scrollToRoom6();

@@ -250,7 +250,7 @@ void GameDarkHalf::refreshBackground(int roomNumber, int thadX, int thadY, int t
 	GxlArchive *roomGxl = new GxlArchive(Common::String::format("kra%02d", _roomNumber));
 	_vm->drawImageToSurface(roomGxl, "backg.pcx", _backgroundSurface, 0, 0);
 
-	// TODO: call the rN_refreshRoomBackground_proc function of the room
+	refreshRoomBackgroundProc(roomGxl, previousRoomNumber);
 
 	_workSurface->drawSurface(_backgroundSurface, 0, 0);
 	_staticRoomObjectsCount = loadStaticRoomObjects(roomGxl);
