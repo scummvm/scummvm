@@ -2844,21 +2844,25 @@ int16 *DisplayMan::getCoord(byte *bitmap, int16 *outXYZ, int16 zoneIndex, int16 
 			switch (parentRecType) {
 			case 0:
 				data2 -= ((grandParent->_data2 + 1) >> 1);
+				// fall through
 			case 5:
 				data1 -= ((grandParent->_data1 + 1) >> 1);
 				break;
 			case 3:
 				data2 -= (grandParent->_data2 - 1);
+				// fall through
 			case 2:
 				data1 -= (grandParent->_data1 - 1);
 				break;
 			case 6:
 				data1 -= (grandParent->_data1 - 1);
+				// fall through
 			case 8:
 				data2 -= ((grandParent->_data2 + 1) >> 1);
 				break;
 			case 7:
 				data1 -= ((grandParent->_data1 + 1) >> 1);
+				// fall through
 			case 4:
 				data2 -= (grandParent->_data2 - 1);
 				break;
@@ -2881,21 +2885,25 @@ int16 *DisplayMan::getCoord(byte *bitmap, int16 *outXYZ, int16 zoneIndex, int16 
 			switch (currentRec->_recordType) {
 			case 10:
 				data2 += ((grandParent->_data2 + 1) >> 1);
+				// fall through
 			case 15:
 				data1 += ((grandParent->_data1 + 1) >> 1);
 				break;
 			case 13:
 				data2 += (grandParent->_data2 - 1);
+				// fall through
 			case 12:
 				data1 += (grandParent->_data1 - 1);
 				break;
 			case 16:
 				data1 += (grandParent->_data1 - 1);
+				// fall through
 			case 18:
 				data2 += ((grandParent->_data2 + 1) >> 1);
 				break;
 			case 17:
 				data1 += ((grandParent->_data1 + 1) >> 1);
+				// fall through
 			case 14:
 				data2 += (grandParent->_data2 - 1);
 				break;
