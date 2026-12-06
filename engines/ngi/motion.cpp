@@ -288,7 +288,9 @@ MessageQueue *MctlCompound::startMove(AniObject *ani, int sourceX, int sourceY, 
 	return mq;
 }
 
-MessageQueue *MctlCompound::makeQueue(AniObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId, bool mirror) {
+MessageQueue *MctlCompound::makeQueue(AniObject *subj, float x, float y, int fuzzyMatch, int staticsId, bool mirror) {
+	const int xpos = static_cast<int>(x);
+	const int ypos = static_cast<int>(y);
 	int match1 = -1;
 	int match2 = -1;
 
@@ -329,7 +331,7 @@ MessageQueue *MctlCompound::makeQueue(AniObject *subj, int xpos, int ypos, int f
 	}
 
 	if (match1 == match2) {
-		MessageQueue *queue = _motionControllers[match1]->_motionControllerObj->makeQueue(subj, xpos, ypos, fuzzyMatch, staticsId, mirror);
+		MessageQueue *queue = _motionControllers[match1]->_motionControllerObj->makeQueue(subj, x, y, fuzzyMatch, staticsId, mirror);
 		debugC(1, kDebugInfo, "INFO t %u WALK %s", g_system->getMillis(), queue ? "queue made" : "refused: no path on the graph");
 		return queue;
 	}
@@ -522,7 +524,9 @@ MessageQueue *MctlLadder::startMove(AniObject *subj, int xpos, int ypos, int fuz
 	return nullptr;
 }
 
-MessageQueue *MctlLadder::makeQueue(AniObject *ani, int xpos, int ypos, int fuzzyMatch, int staticsId, bool mirror) {
+MessageQueue *MctlLadder::makeQueue(AniObject *ani, float x, float y, int fuzzyMatch, int staticsId, bool mirror) {
+	const int xpos = static_cast<int>(x);
+	const int ypos = static_cast<int>(y);
 	debugC(1, kDebugPathfinding, "MctlLadder::makeQueue(*%d, %d, %d, %d, %d)", (ani ? ani->_id : -1), xpos, ypos, fuzzyMatch, staticsId);
 
 	int pos = findIndex(ani);
@@ -1262,7 +1266,9 @@ bool MovGraph::canDropInventory(AniObject *ani, int x, int y) {
 	return false;
 }
 
-MessageQueue *MovGraph::makeQueue(AniObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId, bool mirror) {
+MessageQueue *MovGraph::makeQueue(AniObject *subj, float x, float y, int fuzzyMatch, int staticsId, bool mirror) {
+	const int xpos = static_cast<int>(x);
+	const int ypos = static_cast<int>(y);
 	debugC(1, kDebugPathfinding, "MovGraph::makeQueue(*%d, %d, %d, %d, %d)", (subj ? subj->_id : -1), xpos, ypos, fuzzyMatch, staticsId);
 
 	PicAniInfo picAniInfo;
@@ -2427,7 +2433,9 @@ void MctlGraph::resetObjMove(AniObject *ani, int movementId, Vector2 center, int
 	ani->setCenterF(center.x, center.y);
 }
 
-MessageQueue *MctlGraph::makeQueue(AniObject *obj, int xpos, int ypos, int fuzzyMatch, int staticsId, bool mirror) {
+MessageQueue *MctlGraph::makeQueue(AniObject *obj, float x, float y, int fuzzyMatch, int staticsId, bool mirror) {
+	const int xpos = static_cast<int>(x);
+	const int ypos = static_cast<int>(y);
 	LinkOrNode linkInfoDest;
 	LinkOrNode linkInfoSource;
 	GmctlMqStruct mctlMQ1;

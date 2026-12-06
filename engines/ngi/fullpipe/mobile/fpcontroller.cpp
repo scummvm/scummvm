@@ -752,7 +752,7 @@ MessageQueue *FPController::mctlStartMove(float x, float y, bool fuzzy, int stat
 	if (controller && (fuzzy || controller->_isEnabled) && canInterruptManQueue()) {
 		if (g_ngi->_gameVersion >= 201509) {
 			// MakeQueue (slot 72), the hero's queue stops, the walk runs with the hero as owner (state 0)
-			MessageQueue *queue = controller->makeQueue(hero(), (int)x, (int)y, fuzzy, staticsId, mirror);
+			MessageQueue *queue = controller->makeQueue(hero(), x, y, fuzzy, staticsId, mirror);
 			if (queue) {
 				if (queue->getCount()) {
 					interruptManQueue();
