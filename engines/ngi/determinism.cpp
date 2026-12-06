@@ -47,6 +47,7 @@ static uint32 g_nextShotUpdate = 0;
 static uint32 g_nextShotTime = 0;
 static uint32 g_shotStart = 0;
 static bool g_shotQuit = false;
+static bool g_shotNext = false;
 
 static void parseList(const Common::String &list, Common::Array<uint32> &out) {
 	Common::StringTokenizer tokens(list, ",");
@@ -87,6 +88,7 @@ void testShotsStart() {
 	shotTimes().clear();
 	g_nextShotUpdate = g_nextShotTime = 0;
 	g_shotQuit = false;
+	g_shotNext = false;
 	g_shotStart = g_system->getMillis();
 	if (!ConfMan.hasKey("start_movie"))
 		return;
@@ -112,11 +114,23 @@ void testShotsCheck() {
 		++g_nextShotTime;
 		taken = true;
 	}
+	if (g_shotNext) {
+		g_shotNext = false;
+		taken = true;
+	}
 	if (!taken)
 		return;
 	g_system->saveScreenshot();
 	if (g_shotQuit && g_nextShotUpdate >= shotUpdates().size() && g_nextShotTime >= shotTimes().size())
 		g_ngi->quitGame();
+}
+
+void testShotNow() {
+	g_system->saveScreenshot();
+}
+
+void testShotNext() {
+	g_shotNext = true;
 }
 
 } // End of namespace NGI

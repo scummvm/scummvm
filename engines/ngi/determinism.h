@@ -41,6 +41,10 @@ void testShotsStart();
 /** Takes the screenshots that are due (after the frame was presented). */
 void testShotsCheck();
 
+/** The actions shotnow=1 (the frame on the screen) and shotnext=1 (the next frame presented). */
+void testShotNow();
+void testShotNext();
+
 } // End of namespace NGI
 
 #endif

@@ -28,6 +28,7 @@
 #include "common/tokenizer.h"
 
 #include "ngi/ngi.h"
+#include "ngi/determinism.h"
 #include "ngi/gameloader.h"
 #include "ngi/gfx.h"
 #include "ngi/inventory.h"
@@ -141,9 +142,82 @@ void moveTestRun(AniObject *ani, const Common::String &prefix, int variant, int 
 	debugC(1, kDebugInfo, "MT %s", line.c_str());
 }
 
+// the object as it was before the test; the cases rewrite statics, movement, flags, position, scale
+struct AniSnapshot {
+	Statics *statics;
+	Movement *movement;
+	int16 flags;
+	int objectFlags;
+	float x;
+	float y;
+	float z;
+	float scaleX;
+	float scaleY;
+	float rotation;
+	StepArray stepArray;
+	int targetFrame;
+	bool oldAni;
+	int lastMovementId;
+	int counter;
+	// the movement that runs when the test starts
+	int curFrame;
+	Phase *curPhase;
+	float movementX;
+	float movementY;
+	float slideX;
+	float slideY;
+	int movementCounter;
+	Movement *currMovement;
+
+	explicit AniSnapshot(const AniObject *ani)
+		: statics(ani->_statics), movement(ani->_movement), flags(ani->_flags), objectFlags(ani->_objectFlags), x(ani->topLeftXF()), y(ani->topLeftYF()), z(ani->_z),
+		  scaleX(ani->_scaleX), scaleY(ani->_scaleY), rotation(ani->_rotation), stepArray(ani->_stepArray), targetFrame(ani->_targetFrame),
+		  oldAni(ani->_oldAni), lastMovementId(ani->_lastMovementId), counter(ani->_counter), curFrame(0), curPhase(nullptr), movementX(0.0f),
+		  movementY(0.0f), slideX(0.0f), slideY(0.0f), movementCounter(0), currMovement(nullptr) {
+		if (movement) {
+			curFrame = movement->_curFrame;
+			curPhase = movement->_curPhase;
+			movementX = movement->_x;
+			movementY = movement->_y;
+			slideX = movement->_slideX;
+			slideY = movement->_slideY;
+			movementCounter = movement->_counter;
+			currMovement = movement->_currMovement;
+		}
+	}
+
+	void restore(AniObject *ani) const {
+		ani->_statics = statics;
+		ani->_movement = movement;
+		ani->_flags = flags;
+		ani->_objectFlags = objectFlags;
+		ani->setTopLeftF(x, y);
+		ani->_z = z;
+		ani->_scaleX = scaleX;
+		ani->_scaleY = scaleY;
+		ani->_rotation = rotation;
+		ani->_stepArray = stepArray;
+		ani->_targetFrame = targetFrame;
+		ani->_oldAni = oldAni;
+		ani->_lastMovementId = lastMovementId;
+		ani->_counter = counter;
+		if (movement) {
+			movement->_curFrame = curFrame;
+			movement->_curPhase = curPhase;
+			movement->_x = movementX;
+			movement->_y = movementY;
+			movement->_slideX = slideX;
+			movement->_slideY = slideY;
+			movement->_counter = movementCounter;
+			movement->_currMovement = currMovement;
+		}
+	}
+};
+
 void moveTestObject(AniObject *ani) {
 	const Common::String title = name(ani->_id);
 	const bool oldAni = ani->_oldAni;
+	const AniSnapshot snapshot(ani);
 	for (Movement *mov : ani->_movements) {
 		Statics *first = mov->_prevStatic ? mov->_prevStatic : mov->_nextStatic;
 		Statics *last = mov->_nextStatic ? mov->_nextStatic : mov->_prevStatic;
@@ -226,6 +300,10 @@ void moveTestObject(AniObject *ani) {
 			}
 		}
 	}
+
+	// the cases leave the object as the last one made it: put it back
+	snapshot.restore(ani);
+	debugC(1, kDebugInfo, "MTRESTORE %s statics %d movement %d at %g,%g flags %02x", title.c_str(), ani->_statics ? ani->_statics->_staticsId : 0, ani->_movement ? ani->_movement->_id : 0, ani->topLeftXF(), ani->topLeftYF(), ani->_flags);
 }
 
 void runMoveTest(const Common::String &what) {
@@ -361,6 +439,10 @@ void runSetup() {
 			g_ngi->onKeyDown(atoi(value.c_str()));
 		} else if (key == "keyup") {
 			g_ngi->onKeyUp(atoi(value.c_str()));
+		} else if (key == "shotnow") {
+			testShotNow();
+		} else if (key == "shotnext") {
+			testShotNext();
 		} else if (key == "movetest") {
 			runMoveTest(value);
 		} else if (key == "watchpos") {
