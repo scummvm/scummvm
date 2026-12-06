@@ -24,6 +24,7 @@
 
 #include "ngi/ngi.h"
 #include "ngi/sceneobjects.h"
+#include "ngi/xmlnode.h"
 
 namespace NGI {
 
@@ -183,12 +184,14 @@ void HitregionObject::renderDbg(float arg2, float arg3) {
 	stub("HitregionObject::renderDbg");
 }
 
-void HitregionObject::init(const Common::StringMap &values) {
-	_right = strtof(values.getValOrDefault("right").c_str(), nullptr);
-	_left = strtof(values.getValOrDefault("left").c_str(), nullptr);
-	_top = strtof(values.getValOrDefault("top").c_str(), nullptr);
-	_bottom = strtof(values.getValOrDefault("bottom").c_str(), nullptr);
-	_rect = values.getValOrDefault("type") == "rect";
+// CHitregionObject::Init (104EDC)
+void HitregionObject::init(const XmlNode &node) {
+	_serializable = node.attrBool("serializable", true); // CGObject::Init (FE930)
+	_right = node.attrFloat("right", 0.0f);
+	_left = node.attrFloat("left", 0.0f);
+	_top = node.attrFloat("top", 0.0f);
+	_bottom = node.attrFloat("bottom", 0.0f);
+	_rect = Common::String(node.attrStr("type", "")) == "rect";
 }
 
 VisComposition::VisComposition() {

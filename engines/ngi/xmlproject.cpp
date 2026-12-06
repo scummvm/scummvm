@@ -1757,8 +1757,10 @@ private:
 		if (parent->name == "OLDANI" && node->name == "HITREGION") {
 			// CVisibleObject::Init: CHitregionObject::Init
 			AniObject *animation = _scene._aniObjects.back();
+			XmlNode region(node->name);
+			copyAttributes(region, *node);
 			animation->_hitregion = new HitregionObject(animation);
-			animation->_hitregion->init(node->values);
+			animation->_hitregion->init(region);
 			node->layout = _XMLkeys;
 			return true;
 		}
