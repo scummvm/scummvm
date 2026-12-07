@@ -39,21 +39,21 @@ void GameDarkHalf::handleVerb() {
 	if (_verbNumber == 0 && guess_handleLookCloseup())
 		return;
 
-	// The phone rings in the living room and the bedroom: nothing can be done but answering it (object 4, the telephone)
-	if ((_roomNumber == 0 || _roomNumber == 1) && (_gameFlags2 & 1) && _hotspotTextId != 4) {
+	// The phone rings in the living room and the bedroom: nothing can be done but answering it
+	if ((_roomNumber == 0 || _roomNumber == 1) && (_gameFlags2 & 1) && _hotspotTextId != kObjR00Telephone) {
 		phoneRings();
 		return;
 	}
 
-	// Same in Rick's office, except for the object 258 (the telephone)
-	if (_roomNumber == 26 && (_gameFlags3 & 0x4000) && _hotspotTextId != 258) {
+	// Same in Rick's office
+	if (_roomNumber == 26 && (_gameFlags3 & 0x4000) && _hotspotTextId != kObjR26Telephone) {
 		phoneRings();
 		return;
 	}
 
 	// Look at an inventory item: the descriptions start at 1000 in response.txt
 	if (_hotspotTextId < 0 && _verbNumber == 0) {
-		if (_hotspotTextId == inventoryHotspotId(4)) {
+		if (_hotspotTextId == inventoryHotspotId(kItemMoney)) {
 			// Money: depends on the amount left
 			if (_moneyAmount == 6)
 				displayText(1004);
@@ -63,16 +63,14 @@ void GameDarkHalf::handleVerb() {
 				displayText(1042);
 			else if (_moneyAmount == 3)
 				displayText(1115);
-		} else if (_hotspotTextId == inventoryHotspotId(1)) {
-			// Quarters
+		} else if (_hotspotTextId == inventoryHotspotId(kItemQuarters)) {
 			if (_quarterCount == 3)
 				displayText(1001);
 			else if (_quarterCount == 2)
 				displayText(1080);
 			else
 				displayText(1081);
-		} else if (_hotspotTextId == inventoryHotspotId(39) && (_gameFlags1 & 0x10)) {
-			// Pistol
+		} else if (_hotspotTextId == inventoryHotspotId(kItemPistol) && (_gameFlags1 & 0x10)) {
 			displayText(1187);
 		} else {
 			displayText(998 - _hotspotTextId);
@@ -87,7 +85,7 @@ void GameDarkHalf::handleVerb() {
 			displayCharacterSpriteAction(_hotspotDirection, 0);
 	}
 
-	if (_hotspotTextId == inventoryHotspotId(2) && _verbNumber == kVerbOpen) {
+	if (_hotspotTextId == inventoryHotspotId(kItemCamera) && _verbNumber == kVerbOpen) {
 		// Open the camera: the film is inside
 		if (_gameFlags2 & 0x100) {
 			displayText(1116);
@@ -97,14 +95,14 @@ void GameDarkHalf::handleVerb() {
 			displayText(1067);
 			_gameFlags0 |= 0x800;
 			_hotspotTextId = -1;
-			_inventoryItems[10].locationId = -1;
+			_inventoryItems[kItemFilm].locationId = -1;
 			_isInventoryOpen = false;
 			guess_toggleInventory();
 		}
 		return;
 	}
 
-	if (_hotspotTextId == inventoryHotspotId(13) && _verbNumber == kVerbOpen) {
+	if (_hotspotTextId == inventoryHotspotId(kItemFirstAidKit) && _verbNumber == kVerbOpen) {
 		// Open the first aid kit: the gauze is inside
 		if (_gameFlags7 & 0x800) {
 			displayText(1134);
@@ -112,75 +110,72 @@ void GameDarkHalf::handleVerb() {
 			displayText(1135);
 			_gameFlags7 |= 0x800;
 			_hotspotTextId = -1;
-			_inventoryItems[37].locationId = -1;
+			_inventoryItems[kItemGauze].locationId = -1;
 			_isInventoryOpen = false;
 			guess_toggleInventory();
 		}
 		return;
 	}
 
-	if (_hotspotTextId == inventoryHotspotId(2) && _isSecondObjectMode && _firstObjectId == inventoryHotspotId(35) && _verbNumber == kVerbUse) {
-		// Use the new film with the camera
+	if (_hotspotTextId == inventoryHotspotId(kItemCamera) && _isSecondObjectMode && _firstObjectId == inventoryHotspotId(kItemNewFilm) && _verbNumber == kVerbUse) {
 		displayText(1110);
 		_gameFlags2 |= 0x100;
-		_inventoryItems[35].locationId = -2;
+		_inventoryItems[kItemNewFilm].locationId = -2;
 		guess_toggleInventory();
 		guess_toggleInventory();
 		return;
 	}
 
-	if (_hotspotTextId == inventoryHotspotId(18) && _isSecondObjectMode && _firstObjectId == inventoryHotspotId(37) && _verbNumber == kVerbUse) {
+	if (_hotspotTextId == inventoryHotspotId(kItemBloodyWhiskeyBottle) && _isSecondObjectMode && _firstObjectId == inventoryHotspotId(kItemGauze) && _verbNumber == kVerbUse) {
 		// Use the gauze with the bloody whiskey bottle: bottle with wick
 		displayText(1065);
-		_inventoryItems[37].locationId = -2;
-		_inventoryItems[18].locationId = -2;
-		_inventoryItems[9].locationId = -1;
+		_inventoryItems[kItemGauze].locationId = -2;
+		_inventoryItems[kItemBloodyWhiskeyBottle].locationId = -2;
+		_inventoryItems[kItemBottleWithWick].locationId = -1;
 		guess_toggleInventory();
 		guess_toggleInventory();
 		return;
 	}
 
-	if (_hotspotTextId == inventoryHotspotId(9) && _isSecondObjectMode && _firstObjectId == inventoryHotspotId(38) && _verbNumber == kVerbUse) {
+	if (_hotspotTextId == inventoryHotspotId(kItemBottleWithWick) && _isSecondObjectMode && _firstObjectId == inventoryHotspotId(kItemCigaretteLighter) && _verbNumber == kVerbUse) {
 		// Use the cigarette lighter with the bottle with wick: molotov cocktail
 		displayText(1029);
-		_inventoryItems[9].locationId = -2;
-		_inventoryItems[29].locationId = -1;
+		_inventoryItems[kItemBottleWithWick].locationId = -2;
+		_inventoryItems[kItemMolotovCocktail].locationId = -1;
 		guess_toggleInventory();
 		guess_toggleInventory();
 		return;
 	}
 
-	if (_hotspotTextId == inventoryHotspotId(19) && _verbNumber == kVerbOpen) {
+	if (_hotspotTextId == inventoryHotspotId(kItemWadOfTissue) && _verbNumber == kVerbOpen) {
 		// Open the wad of tissue: tissue with eyeball
 		displayText(1099);
 		_hotspotTextId = -1;
-		_inventoryItems[20].locationId = -1;
-		_inventoryItems[19].locationId = -2;
+		_inventoryItems[kItemTissueWithEyeball].locationId = -1;
+		_inventoryItems[kItemWadOfTissue].locationId = -2;
 		_isInventoryOpen = false;
 		guess_toggleInventory();
 		return;
 	}
 
-	if (_hotspotTextId == inventoryHotspotId(5) && _verbNumber == kVerbUse) {
-		// Use the clean shirt
+	if (_hotspotTextId == inventoryHotspotId(kItemCleanShirt) && _verbNumber == kVerbUse) {
 		if (_gameFlags1 & 0x8000) {
 			displayText(1095);
 			_hotspotTextId = -1;
 			_gameFlags1 &= ~0x8000;
-			_inventoryItems[5].locationId = -2;
+			_inventoryItems[kItemCleanShirt].locationId = -2;
 		} else {
 			displayText(1096);
 		}
 		return;
 	}
 
-	if (_hotspotTextId == inventoryHotspotId(22) && _verbNumber == kVerbUse) {
-		// Use the bird whistle
+	if (_hotspotTextId == inventoryHotspotId(kItemBirdWhistle) && _verbNumber == kVerbUse) {
 		displayText(1108);
 		return;
 	}
 
-	if (_verbNumber == 0 && _hotspotTextId == 260) {
+	if (_verbNumber == 0 && _hotspotTextId == kObjR26Book) {
 		r26_lookAtBook();
 		return;
 	}
@@ -341,9 +336,9 @@ void GameDarkHalf::r6_r7_r30_handleVerb() {
 			displayText(_hotspotTextId);
 			break;
 		case kVerbWalkTo:
-			if (_hotspotTextId == 60) {
+			if (_hotspotTextId == kObjR06Shed) {
 				r6_scrollToRoom7();
-			} else if (_hotspotTextId == 59) {
+			} else if (_hotspotTextId == kObjR06Road) {
 				if (!(_gameFlags3 & 2))
 					cutscene_meanwhileHomer();
 				refreshBackground(9, 15, 125, 4, true);
@@ -368,13 +363,13 @@ void GameDarkHalf::r6_r7_r30_handleVerb() {
 			displayText(_hotspotTextId);
 			break;
 		case kVerbTalkTo:
-			if (_hotspotTextId == 63)
+			if (_hotspotTextId == kObjR07Digger)
 				r7_talkToDigger();
 			break;
 		case kVerbWalkTo:
-			if (_hotspotTextId == 62)
+			if (_hotspotTextId == kObjR07Cemetery)
 				r7_scrollToRoom6();
-			else if (_hotspotTextId == 61 && (_gameFlags0 & 4))
+			else if (_hotspotTextId == kObjR07ShedDoor && (_gameFlags0 & 4))
 				drawCloseup_shedInterior(0);
 			break;
 		case kVerbOpen:
@@ -388,9 +383,9 @@ void GameDarkHalf::r6_r7_r30_handleVerb() {
 			break;
 		case kVerbPush:
 		case kVerbPull:
-			if (_hotspotTextId == 64)
+			if (_hotspotTextId == kObjR07Gravestone)
 				displayText(1141);
-			else if (_hotspotTextId == 63)
+			else if (_hotspotTextId == kObjR07Digger)
 				displayText(1142);
 			else
 				displayText(1140);
@@ -410,9 +405,9 @@ void GameDarkHalf::r6_r7_r30_handleVerb() {
 		} else if (_verbNumber == kVerbUse) {
 			displayText(1061);
 		} else if (_verbNumber == kVerbPickUp) {
-			if (_hotspotTextId == 67)
+			if (_hotspotTextId == kObjR30Rope)
 				r30_pickUpRopeOrFlashlight(true);
-			else if (_hotspotTextId == 68)
+			else if (_hotspotTextId == kObjR30Flashlight)
 				r30_pickUpRopeOrFlashlight(false);
 			else
 				displayText(1060);
@@ -449,15 +444,14 @@ void GameDarkHalf::r30_pickUpRopeOrFlashlight(bool isRope) {
 	displayText(1065);
 	CursorMan.showMouse(false);
 
-	// Objects 67 and 68 are the rope and the flashlight
 	if (isRope) {
 		drawRoomImage(kra07Gxl, "ropespot.pcx", 80, 45);
-		_inventoryItems[15].locationId = -1;
-		moveObjectToRoom(67, -1);
+		_inventoryItems[kItemRope].locationId = -1;
+		moveObjectToRoom(kObjR30Rope, -1);
 	} else {
 		drawRoomImage(kra07Gxl, "litespot.pcx", 191, 40);
-		_inventoryItems[25].locationId = -1;
-		moveObjectToRoom(68, -1);
+		_inventoryItems[kItemFlashlight].locationId = -1;
+		moveObjectToRoom(kObjR30Flashlight, -1);
 	}
 
 	displayBackground();
@@ -474,9 +468,9 @@ void GameDarkHalf::r9_handleVerb() {
 		r9_searchForCamera();
 		break;
 	case kVerbWalkTo:
-		if (_hotspotTextId == 140)
+		if (_hotspotTextId == kObjR09Cemetery)
 			refreshBackground(6, 5, 125, 5, true);
-		else if (_hotspotTextId == 141)
+		else if (_hotspotTextId == kObjR09Town)
 			r9_travelToTown();
 		break;
 	default:
@@ -489,7 +483,7 @@ void GameDarkHalf::r9_searchForCamera() {
 		displayText(1051);
 	} else {
 		displayText(1064);
-		_inventoryItems[2].locationId = -1;
+		_inventoryItems[kItemCamera].locationId = -1;
 		_gameFlags6 |= 1;
 	}
 }
@@ -502,38 +496,34 @@ void GameDarkHalf::r10_r11_r17_r18_handleVerb() {
 			displayText(_hotspotTextId);
 			break;
 		case kVerbOpen:
-			if (_hotspotTextId == 79) {
-				// Restaurant door
+			if (_hotspotTextId == kObjR10RestaurantDoor) {
 				refreshBackground(16, 315, 115, 1, true);
-			} else if (_hotspotTextId == 84) {
-				// Barber shop door
+			} else if (_hotspotTextId == kObjR10BarberShopDoor) {
 				if (_gameFlags6 & 0x800)
 					displayText(1190);
 				else
 					refreshBackground(20, 315, 105, 1, true);
-			} else if (_hotspotTextId == 86) {
-				// Hardware store door
+			} else if (_hotspotTextId == kObjR10HardwareStoreDoor) {
 				if (_chapter > 2 && !(_gameFlags3 & 4)) {
 					displayCloseupPicture("sign.pcx");
 					displayText(1181);
 				} else {
 					refreshBackground(21, 185, 95, 1, true);
 				}
-			} else if (_hotspotTextId == 83) {
+			} else if (_hotspotTextId == kObjR10TelephoneBooth) {
 				r10_r11_openPhoneBooth();
-			} else if (_hotspotTextId == 80) {
-				// Tavern door
+			} else if (_hotspotTextId == kObjR10TavernDoor) {
 				displayText(1189);
 			}
 			break;
 		case kVerbWalkTo:
-			if (_hotspotTextId == 85)
+			if (_hotspotTextId == kObjR10Fred)
 				refreshBackground(14, 265, 85, 2, true);
-			else if (_hotspotTextId == 81)
+			else if (_hotspotTextId == kObjR10University)
 				refreshBackground(8, 15, 125, 3, true);
 			break;
 		case kVerbUse:
-			if (_hotspotTextId == 82)
+			if (_hotspotTextId == kObjR10Phone)
 				r10_r11_usePhone();
 			break;
 		default:
@@ -547,33 +537,30 @@ void GameDarkHalf::r10_r11_r17_r18_handleVerb() {
 			displayText(_hotspotTextId);
 			break;
 		case kVerbOpen:
-			if (_hotspotTextId == 88) {
-				// Photo shop door
+			if (_hotspotTextId == kObjR11PhotoShopDoor) {
 				refreshBackground(13, 245, 95, 1, true);
-			} else if (_hotspotTextId == 91) {
-				// Barber shop door
+			} else if (_hotspotTextId == kObjR11BarberShopDoor) {
 				if (_gameFlags6 & 0x800)
 					displayText(1190);
 				else
 					refreshBackground(20, 315, 105, 1, true);
-			} else if (_hotspotTextId == 87) {
-				// Hardware store door
+			} else if (_hotspotTextId == kObjR11HardwareStoreDoor) {
 				if (_chapter > 2 && !(_gameFlags3 & 4)) {
 					displayCloseupPicture("sign.pcx");
 					displayText(1181);
 				} else {
 					refreshBackground(21, 185, 95, 1, true);
 				}
-			} else if (_hotspotTextId == 90) {
+			} else if (_hotspotTextId == kObjR11TelephoneBooth) {
 				r10_r11_openPhoneBooth();
 			}
 			break;
 		case kVerbWalkTo:
-			if (_hotspotTextId == 92)
+			if (_hotspotTextId == kObjR11Fred)
 				refreshBackground(14, 265, 85, 2, true);
 			break;
 		case kVerbUse:
-			if (_hotspotTextId == 89)
+			if (_hotspotTextId == kObjR11Phone)
 				r10_r11_usePhone();
 			break;
 		default:
@@ -585,21 +572,17 @@ void GameDarkHalf::r10_r11_r17_r18_handleVerb() {
 		if (_verbNumber == kVerbLook) {
 			displayText(_hotspotTextId);
 		} else if (_verbNumber == kVerbOpen) {
-			if (_hotspotTextId == 95) {
-				// Tavern door
+			if (_hotspotTextId == kObjR17TavernDoor) {
 				refreshBackground(2, 45, 95, 0, true);
-			} else if (_hotspotTextId == 94) {
-				// Restaurant door
+			} else if (_hotspotTextId == kObjR17RestaurantDoor) {
 				refreshBackground(16, 315, 115, 1, true);
-			} else if (_hotspotTextId == 97) {
-				// Telephone booth
+			} else if (_hotspotTextId == kObjR17TelephoneBooth) {
 				displayText(1082);
-			} else if (_hotspotTextId == 98) {
-				// Barber shop door
+			} else if (_hotspotTextId == kObjR17BarberShopDoor) {
 				displayText(1052);
 			}
 		} else if (_verbNumber == kVerbUse) {
-			if (_hotspotTextId == 97)
+			if (_hotspotTextId == kObjR17TelephoneBooth)
 				displayText(1082);
 		}
 		break;
@@ -610,21 +593,21 @@ void GameDarkHalf::r10_r11_r17_r18_handleVerb() {
 			displayText(_hotspotTextId);
 			break;
 		case kVerbSearch:
-			if (_hotspotTextId == 104)
+			if (_hotspotTextId == kObjR18TruckCab)
 				r18_searchTruck(0);
 			else
-				displayText(105);	// Description of the truck bed (object 105)
+				displayText(kObjR18TruckBed);	// Description of the truck bed
 			break;
 		case kVerbOpen:
-			if (_hotspotTextId == 104)
+			if (_hotspotTextId == kObjR18TruckCab)
 				r18_searchTruck(0);
-			else if (_hotspotTextId == 101)
+			else if (_hotspotTextId == kObjR18TelephoneBooth)
 				displayText(1082);
-			else if (_hotspotTextId == 102 || _hotspotTextId == 100)
+			else if (_hotspotTextId == kObjR18BarberShopDoor || _hotspotTextId == kObjR18PhotoShopDoor)
 				displayText(1052);
 			break;
 		case kVerbUse:
-			if (_hotspotTextId == 101)
+			if (_hotspotTextId == kObjR18TelephoneBooth)
 				displayText(1082);
 			break;
 		default:
@@ -670,7 +653,7 @@ void GameDarkHalf::r10_r11_usePhone() {
 		displayText(1076);
 		return;
 	}
-	if (_firstObjectId != inventoryHotspotId(1)) {
+	if (_firstObjectId != inventoryHotspotId(kItemQuarters)) {
 		displayText(1078);
 		return;
 	}
@@ -724,43 +707,42 @@ void GameDarkHalf::displayCloseupPicture(const char *filename) {
 }
 
 void GameDarkHalf::r12_r19_handleVerb() {
-	// Objects 117/128: pistol, 118/129: mailbox, 119/130: front door, 120/131: tree branches, 122/133: windows (rooms 12/19)
 	switch (_verbNumber) {
 	case kVerbLook:
 		displayText(_hotspotTextId);
 		break;
 	case kVerbOpen:
-		if (_hotspotTextId == 118 || _hotspotTextId == 129)
+		if (_hotspotTextId == kObjR12Mailbox || _hotspotTextId == kObjR19Mailbox)
 			r12_r19_openCloseMailbox(true);
-		else if (_hotspotTextId == 119 || _hotspotTextId == 130)
+		else if (_hotspotTextId == kObjR12FrontDoor || _hotspotTextId == kObjR19FrontDoor)
 			refreshBackground(0, 55, 95, 5, true);
-		else if (_hotspotTextId == 122 || _hotspotTextId == 133)
+		else if (_hotspotTextId == kObjR12Windows || _hotspotTextId == kObjR19Windows)
 			displayText(1166);
 		break;
 	case kVerbClose:
-		if (_hotspotTextId == 118 || _hotspotTextId == 129)
+		if (_hotspotTextId == kObjR12Mailbox || _hotspotTextId == kObjR19Mailbox)
 			r12_r19_openCloseMailbox(false);
 		break;
 	case kVerbUse:
-		if (_hotspotTextId == 118 || _hotspotTextId == 129) {
+		if (_hotspotTextId == kObjR12Mailbox || _hotspotTextId == kObjR19Mailbox) {
 			if (!(_gameFlags0 & 0x40))
 				displayText(1079);
-			else if (_firstObjectId == inventoryHotspotId(39))
+			else if (_firstObjectId == inventoryHotspotId(kItemPistol))
 				r12_r19_putPistolInMailbox(true);
-			else if (_firstObjectId == inventoryHotspotId(18))
+			else if (_firstObjectId == inventoryHotspotId(kItemBloodyWhiskeyBottle))
 				displayText(1040);
 			else
 				displayText(1063);
 		}
 		break;
 	case kVerbPickUp:
-		if (_hotspotTextId == 120 || _hotspotTextId == 131)
+		if (_hotspotTextId == kObjR12TreeBranches || _hotspotTextId == kObjR19TreeBranches)
 			displayText(1083);
-		else if (_hotspotTextId == 117 || _hotspotTextId == 128)
+		else if (_hotspotTextId == kObjR12Pistol || _hotspotTextId == kObjR19Pistol)
 			r12_r19_putPistolInMailbox(false);
 		break;
 	case kVerbPull:
-		if (_hotspotTextId == 120 || _hotspotTextId == 131)
+		if (_hotspotTextId == kObjR12TreeBranches || _hotspotTextId == kObjR19TreeBranches)
 			r12_r19_pullTreeBranch();
 		break;
 	case kVerbGiveTo:
@@ -788,13 +770,13 @@ void GameDarkHalf::r12_r19_openCloseMailbox(bool open) {
 	drawRoomImageTransparent(roomGxl, open ? "openbox.pcx" : "mbox.pcx", 190, 96);
 
 	// The pistol is visible when it's in the mailbox (item location 12, in both rooms)
-	if (open && _inventoryItems[39].locationId == 12) {
-		moveObjectToRoom(117, 12);
-		moveObjectToRoom(128, 19);
+	if (open && _inventoryItems[kItemPistol].locationId == 12) {
+		moveObjectToRoom(kObjR12Pistol, 12);
+		moveObjectToRoom(kObjR19Pistol, 19);
 		drawRoomImage(roomGxl, "pistol.pcx", 193, 103);
 	} else {
-		moveObjectToNowhere(117);
-		moveObjectToNowhere(128);
+		moveObjectToNowhere(kObjR12Pistol);
+		moveObjectToNowhere(kObjR19Pistol);
 	}
 
 	CursorMan.showMouse(false);
@@ -818,13 +800,13 @@ void GameDarkHalf::r12_r19_putPistolInMailbox(bool put) {
 	displayCharacterSpriteAction(0, 7);
 	displayText(1065);
 	if (put) {
-		_inventoryItems[39].locationId = 12;
-		moveObjectToRoom(117, 12);
-		moveObjectToRoom(128, 19);
+		_inventoryItems[kItemPistol].locationId = 12;
+		moveObjectToRoom(kObjR12Pistol, 12);
+		moveObjectToRoom(kObjR19Pistol, 19);
 	} else {
-		_inventoryItems[39].locationId = -1;
-		moveObjectToNowhere(117);
-		moveObjectToNowhere(128);
+		_inventoryItems[kItemPistol].locationId = -1;
+		moveObjectToNowhere(kObjR12Pistol);
+		moveObjectToNowhere(kObjR19Pistol);
 	}
 	refreshBackground(_roomNumber, _thadX, _thadY, 5, false);
 }
@@ -837,39 +819,38 @@ void GameDarkHalf::r12_r19_pullTreeBranch() {
 
 	displayCharacterSpriteAction(0, 9);
 	displayText(1084);
-	_inventoryItems[7].locationId = -1;
+	_inventoryItems[kItemTreeBranch].locationId = -1;
 	_gameFlags7 |= 1;
 	displayCharacterSpriteAction(0, 5);
 }
 
 void GameDarkHalf::r2_handleVerb() {
-	// Objects 143: stein, 144: bartender, 145: exit, 146: trash can, 148: barstools, 149: glasses
 	switch (_verbNumber) {
 	case kVerbLook:
 		displayText(_hotspotTextId);
 		break;
 	case kVerbWalkTo:
-		if (_hotspotTextId == 145)
+		if (_hotspotTextId == kObjR02Exit)
 			refreshBackground(17, 145, 75, 5, true);
 		break;
 	case kVerbPickUp:
-		if (_hotspotTextId == 143)
+		if (_hotspotTextId == kObjR02Stein)
 			r2_pickUpStein();
-		else if (_hotspotTextId == 146)
+		else if (_hotspotTextId == kObjR02TrashCan)
 			displayText(1063);
-		else if (_hotspotTextId == 148)
+		else if (_hotspotTextId == kObjR02Barstools)
 			displayText(1153);
-		else if (_hotspotTextId == 149)
+		else if (_hotspotTextId == kObjR02Glasses)
 			displayText(1154);
 		break;
 	case kVerbUse:
-		if (_hotspotTextId == 146)
+		if (_hotspotTextId == kObjR02TrashCan)
 			displayText(1151);
 		else
 			displayText(1152);
 		break;
 	case kVerbTalkTo:
-		if (_hotspotTextId == 144)
+		if (_hotspotTextId == kObjR02Bartender)
 			r2_talkToBartender();
 		break;
 	case kVerbGiveTo:
@@ -882,9 +863,9 @@ void GameDarkHalf::r2_handleVerb() {
 
 void GameDarkHalf::r2_pickUpStein() {
 	displayCharacterSpriteAction(0, 6);
-	_inventoryItems[11].locationId = -1;
+	_inventoryItems[kItemStein].locationId = -1;
 	_gameFlags6 |= 2;
-	moveObjectToRoom(143, -2);
+	moveObjectToRoom(kObjR02Stein, -2);
 	refreshBackground(_roomNumber, _thadX, _thadY, 3, false);
 	displayText(1065);
 }
@@ -895,30 +876,28 @@ void GameDarkHalf::r2_talkToBartender() {
 }
 
 void GameDarkHalf::r16_handleVerb() {
-	// Objects 159: glass, 160: quarters, 161: lighter, 162: seat cushion, 163: booth, 164: exit
 	switch (_verbNumber) {
 	case kVerbLook:
 		displayText(_hotspotTextId);
 		break;
 	case kVerbPickUp:
-		if (_hotspotTextId == 159)
+		if (_hotspotTextId == kObjR16Glass)
 			r16_pickUpGlass();
-		else if (_hotspotTextId == 160)
+		else if (_hotspotTextId == kObjR16Quarters)
 			r16_pickUpQuartersOrLighter(true);
-		else if (_hotspotTextId == 161)
+		else if (_hotspotTextId == kObjR16Lighter)
 			r16_pickUpQuartersOrLighter(false);
 		break;
 	case kVerbPull:
-		if (_hotspotTextId == 162)
+		if (_hotspotTextId == kObjR16SeatCushion)
 			guess_r16_moveCushion(1);
 		break;
 	case kVerbUse:
-		if (_hotspotTextId == 163) {
+		if (_hotspotTextId == kObjR16Booth) {
 			guess_r16_useBooth(1);
-		} else if (_hotspotTextId == inventoryHotspotId(3) && _firstObjectId == inventoryHotspotId(38)) {
+		} else if (_hotspotTextId == inventoryHotspotId(kItemCigaretteButts) && _firstObjectId == inventoryHotspotId(kItemCigaretteLighter)) {
 			r16_lightCigaretteButt();
-		} else if (_hotspotTextId == inventoryHotspotId(26) && _firstObjectId == inventoryHotspotId(31)) {
-			// Pencil and blank piece of paper
+		} else if (_hotspotTextId == inventoryHotspotId(kItemBlankPieceOfPaper) && _firstObjectId == inventoryHotspotId(kItemPencil)) {
 			if (!(_gameFlags4 & 0x8000))
 				r16_writeInTrance();
 			else
@@ -928,7 +907,7 @@ void GameDarkHalf::r16_handleVerb() {
 		}
 		break;
 	case kVerbWalkTo:
-		if (_hotspotTextId == 164) {
+		if (_hotspotTextId == kObjR16Exit) {
 			if (_gameFlags0 & 0x20)
 				refreshBackground(10, 95, 85, 0, true);
 			else
@@ -948,9 +927,9 @@ void GameDarkHalf::r16_pickUpGlass() {
 		return;
 
 	displayCharacterSpriteAction(0, 6);
-	_inventoryItems[12].locationId = -1;
+	_inventoryItems[kItemGlass].locationId = -1;
 	_gameFlags6 |= 4;
-	moveObjectToNowhere(159);
+	moveObjectToNowhere(kObjR16Glass);
 	refreshBackground(_roomNumber, _thadX, _thadY, 3, false);
 	displayText(1065);
 }
@@ -966,12 +945,12 @@ void GameDarkHalf::r16_pickUpQuartersOrLighter(bool isQuarters) {
 	if (isQuarters) {
 		_quarterCount = 3;
 		_gameFlags6 |= 0x200;
-		_inventoryItems[1].locationId = -1;
-		moveObjectToNowhere(160);
+		_inventoryItems[kItemQuarters].locationId = -1;
+		moveObjectToNowhere(kObjR16Quarters);
 	} else {
 		_gameFlags6 |= 0x400;
-		_inventoryItems[38].locationId = -1;
-		moveObjectToNowhere(161);
+		_inventoryItems[kItemCigaretteLighter].locationId = -1;
+		moveObjectToNowhere(kObjR16Lighter);
 	}
 
 	refreshBackground(_roomNumber, _thadX, _thadY, 4, false);
@@ -1020,9 +999,8 @@ void GameDarkHalf::r16_writeInTrance() {
 	_vm->drawImageToScreen(kra16Gxl, "writer0.pcx", 194, 79);
 	delete kra16Gxl;
 
-	// Blank piece of paper (item 26) replaced by the paper with message (item 27)
-	_inventoryItems[26].locationId = -2;
-	_inventoryItems[27].locationId = -1;
+	_inventoryItems[kItemBlankPieceOfPaper].locationId = -2;
+	_inventoryItems[kItemPaperWithMessage].locationId = -1;
 	guess_tranceCutscene();
 	guess_displayTrancePaper1(1);
 	_vm->waitMillis(2000);
@@ -1040,31 +1018,30 @@ void GameDarkHalf::displayBackground() {
 
 void GameDarkHalf::r5_r8_handleVerb() {
 	if (_roomNumber == 5) {
-		// Objects 248: window, 249: chairs, 251: door, 253: books, 254: projector
 		switch (_verbNumber) {
 		case kVerbLook:
 			displayText(_hotspotTextId);
 			break;
 		case kVerbOpen:
-			if (_hotspotTextId == 248)
+			if (_hotspotTextId == kObjR05Window)
 				displayText(1053);
-			else if (_hotspotTextId == 251)
+			else if (_hotspotTextId == kObjR05Door)
 				displayText(1122);
 			break;
 		case kVerbClose:
-			if (_hotspotTextId == 248)
+			if (_hotspotTextId == kObjR05Window)
 				displayText(1120);
 			break;
 		case kVerbUse:
-			if (_hotspotTextId == 249)
+			if (_hotspotTextId == kObjR05Chairs)
 				displayText(1121);
-			else if (_hotspotTextId == 253)
+			else if (_hotspotTextId == kObjR05Books)
 				displayText(1123);
-			else if (_hotspotTextId == 254)
+			else if (_hotspotTextId == kObjR05Projector)
 				displayText(1124);
-			else if (_hotspotTextId == 248)
+			else if (_hotspotTextId == kObjR05Window)
 				guess_r5_climbOutWindow();
-			else if (_hotspotTextId == inventoryHotspotId(8))
+			else if (_hotspotTextId == inventoryHotspotId(kItemDisguise))
 				guess_r5_putOnDisguise();
 			else
 				displayText(1063);
@@ -1076,27 +1053,26 @@ void GameDarkHalf::r5_r8_handleVerb() {
 			break;
 		}
 	} else if (_roomNumber == 8) {
-		// Objects 242: window, 243: tree, 244: door, 246: bench, 247: town
 		switch (_verbNumber) {
 		case kVerbLook:
 			displayText(_hotspotTextId);
 			break;
 		case kVerbOpen:
-			if (_hotspotTextId == 244)
+			if (_hotspotTextId == kObjR08Door)
 				displayText(1118);
-			else if (_hotspotTextId == 242)
+			else if (_hotspotTextId == kObjR08Window)
 				displayText(1119);
 			break;
 		case kVerbUse:
-			if (_hotspotTextId == 246)
+			if (_hotspotTextId == kObjR08Bench)
 				displayText(1117);
-			else if (_hotspotTextId == 243 && _firstObjectId == inventoryHotspotId(15))
+			else if (_hotspotTextId == kObjR08Tree && _firstObjectId == inventoryHotspotId(kItemRope))
 				guess_r8_useRopeOnTree();
 			else
 				displayText(1063);
 			break;
 		case kVerbWalkTo:
-			if (_hotspotTextId == 247)
+			if (_hotspotTextId == kObjR08Town)
 				refreshBackground(10, 25, 65, 0, true);
 			break;
 		case kVerbGiveTo:
@@ -1124,25 +1100,23 @@ void GameDarkHalf::guess_r8_useRopeOnTree() {
 }
 
 void GameDarkHalf::r13_handleVerb() {
-	// Objects 107: front door, 108: photos, 109: salesman (the manager), 110: salesman (the kid), 111: film, 112: sign
 	switch (_verbNumber) {
 	case kVerbLook:
 		displayText(_hotspotTextId);
 		break;
 	case kVerbOpen:
-		if (_hotspotTextId == 107)
+		if (_hotspotTextId == kObjR13FrontDoor)
 			refreshBackground(11, 165, 125, 2, true);
 		break;
 	case kVerbTalkTo:
-		if (_hotspotTextId == 109) {
+		if (_hotspotTextId == kObjR13SalesmanManager) {
 			if (_chapter > 2)
 				r13_managerRefusesToTalk();
 			else
 				guess_r13_talkToManager();
-		} else if (_hotspotTextId == 110) {
+		} else if (_hotspotTextId == kObjR13SalesmanKid) {
 			if (_chapter == 2) {
-				// Film (item 10) left at the photo store or not
-				if (_inventoryItems[10].locationId == 13)
+				if (_inventoryItems[kItemFilm].locationId == 13)
 					guess_r13_kidDialog(2);
 				else
 					guess_r13_kidDialog(3);
@@ -1152,30 +1126,30 @@ void GameDarkHalf::r13_handleVerb() {
 		}
 		break;
 	case kVerbGiveTo:
-		if (_hotspotTextId == 110) {
-			if (_firstObjectId == inventoryHotspotId(2))
+		if (_hotspotTextId == kObjR13SalesmanKid) {
+			if (_firstObjectId == inventoryHotspotId(kItemCamera))
 				guess_r13_kidDialog(0);
-			else if (_firstObjectId == inventoryHotspotId(10))
+			else if (_firstObjectId == inventoryHotspotId(kItemFilm))
 				guess_r13_kidDialog(1);
-			else if (_firstObjectId == inventoryHotspotId(17))
+			else if (_firstObjectId == inventoryHotspotId(kItemBook))
 				guess_r13_giveBookToKid();
-			else if (_firstObjectId == inventoryHotspotId(4))
+			else if (_firstObjectId == inventoryHotspotId(kItemMoney))
 				guess_r13_giveMoneyToKid();
 			else
 				displayText(1075);
-		} else if (_hotspotTextId == 109) {
-			if (_firstObjectId == inventoryHotspotId(4))
+		} else if (_hotspotTextId == kObjR13SalesmanManager) {
+			if (_firstObjectId == inventoryHotspotId(kItemMoney))
 				guess_r13_giveMoneyToManager();
 			else
 				displayText(1063);
 		}
 		break;
 	case kVerbPickUp:
-		if (_hotspotTextId == 111)
+		if (_hotspotTextId == kObjR13Film)
 			r13_pickUpFilm();
-		else if (_hotspotTextId == 108)
+		else if (_hotspotTextId == kObjR13Photos)
 			r13_pickUpPhotos();
-		else if (_hotspotTextId == 112)
+		else if (_hotspotTextId == kObjR13Sign)
 			displayText(1060);
 		break;
 	case kVerbUse:
@@ -1200,18 +1174,18 @@ void GameDarkHalf::r13_managerRefusesToTalk() {
 void GameDarkHalf::r13_pickUpFilm() {
 	displayText(1065);
 	_gameFlags6 |= 0x8000;
-	moveObjectToNowhere(111);
-	_inventoryItems[35].locationId = -1;
+	moveObjectToNowhere(kObjR13Film);
+	_inventoryItems[kItemNewFilm].locationId = -1;
 	refreshBackground(_roomNumber, _thadX, _thadY, 3, false);
 }
 
-// The photos: picture of the killer (item 32)
+// The photos: picture of the killer
 void GameDarkHalf::r13_pickUpPhotos() {
 	displayText(1065);
 	displayCharacterSpriteAction(1, 1);
 	_gameFlags7 |= 0x200;
-	_inventoryItems[32].locationId = -1;
-	moveObjectToNowhere(108);
+	_inventoryItems[kItemPictureOfKiller].locationId = -1;
+	moveObjectToNowhere(kObjR13Photos);
 	refreshBackground(_roomNumber, _thadX, _thadY, 1, false);
 }
 
@@ -1241,19 +1215,18 @@ void GameDarkHalf::guess_r13_giveMoneyToManager() {
 }
 
 void GameDarkHalf::r20_handleVerb() {
-	// Objects 165: barber, 166: razor, 167: door, 169: chair, 171: hair dryer, 172: hair products
 	switch (_verbNumber) {
 	case kVerbLook:
 		displayText(_hotspotTextId);
 		break;
 	case kVerbPickUp:
-		if (_hotspotTextId == 166)
+		if (_hotspotTextId == kObjR20Razor)
 			r20_pickUpRazor();
 		else
 			displayText(1060);
 		break;
 	case kVerbTalkTo:
-		if (_hotspotTextId == 165) {
+		if (_hotspotTextId == kObjR20Barber) {
 			if (_chapter == 2)
 				guess_r20_talkToBarberChapter2();
 			else if (_chapter == 3)
@@ -1263,7 +1236,7 @@ void GameDarkHalf::r20_handleVerb() {
 		}
 		break;
 	case kVerbOpen:
-		if (_hotspotTextId == 167) {
+		if (_hotspotTextId == kObjR20Door) {
 			refreshBackground(10, 205, 75, 5, true);
 			if (!(_gameFlags0 & 0x8000)) {
 				_gameFlags1 &= ~1;
@@ -1274,11 +1247,11 @@ void GameDarkHalf::r20_handleVerb() {
 		}
 		break;
 	case kVerbUse:
-		if (_hotspotTextId == 169)
+		if (_hotspotTextId == kObjR20Chair)
 			displayText(1160);
-		else if (_hotspotTextId == 171)
+		else if (_hotspotTextId == kObjR20HairDryer)
 			displayText(1162);
-		else if (_hotspotTextId == 172)
+		else if (_hotspotTextId == kObjR20HairProducts)
 			displayText(1163);
 		break;
 	case kVerbSearch:
@@ -1298,8 +1271,8 @@ void GameDarkHalf::r20_pickUpRazor() {
 	displayCharacterSpriteAction(1, 8);
 	_vm->waitMillis(500);
 	_gameFlags6 |= 0x800;
-	_inventoryItems[28].locationId = -1;
-	moveObjectToNowhere(166);
+	_inventoryItems[kItemVeryDullRazor].locationId = -1;
+	moveObjectToNowhere(kObjR20Razor);
 	refreshBackground(_roomNumber, _thadX, _thadY, 1, false);
 }
 
@@ -1314,18 +1287,16 @@ void GameDarkHalf::guess_r20_talkToBarberChapter3() {
 }
 
 void GameDarkHalf::r0_handleVerb() {
-	// Objects 0: bookcase, 1: ropes, 2: Liz, 3: pistol, 4: telephone, 5: plant, 6: bowl, 7: branch in bowl, 12: window,
-	// 13: bedroom, 14: front door, 15: key, 16: cabinet, 17: book, 18: hole in wall, 20: study
 	switch (_verbNumber) {
 	case kVerbLook:
 		displayText(_hotspotTextId);
 		break;
 	case kVerbWalkTo:
-		if (_hotspotTextId == 20 || _hotspotTextId == 18) {
+		if (_hotspotTextId == kObjR00Study || _hotspotTextId == kObjR00HoleInWall) {
 			refreshBackground(3, 255, 125, 1, true);
-		} else if (_hotspotTextId == 13) {
+		} else if (_hotspotTextId == kObjR00Bedroom) {
 			refreshBackground(1, 315, 105, 1, true);
-		} else if (_hotspotTextId == 14) {
+		} else if (_hotspotTextId == kObjR00FrontDoor) {
 			if (_gameFlags0 & 0x20)
 				refreshBackground(12, 285, 75, 1, true);
 			else
@@ -1333,14 +1304,14 @@ void GameDarkHalf::r0_handleVerb() {
 		}
 		break;
 	case kVerbSearch:
-		if ((_gameFlags0 & 1) && _hotspotTextId == 16)
+		if ((_gameFlags0 & 1) && _hotspotTextId == kObjR00Cabinet)
 			displayText((_gameFlags6 & 0x40) ? 1051 : 1174);
 		else
 			displayText(1051);
 		break;
 	case kVerbOpen:
 		// Original quirk: any object other than the window opens the cabinet
-		if (_hotspotTextId == 12)
+		if (_hotspotTextId == kObjR00Window)
 			displayText(1055);
 		else
 			r0_openCloseCabinet(true);
@@ -1357,44 +1328,44 @@ void GameDarkHalf::r0_handleVerb() {
 		r0_pushPullBookcase(false);
 		break;
 	case kVerbUse:
-		if (_hotspotTextId == 4) {
+		if (_hotspotTextId == kObjR00Telephone) {
 			// Answer the phone when it rings, otherwise call someone
 			r0_usePhone(!(_gameFlags2 & 1));
-		} else if (_hotspotTextId == 16) {
-			if (_firstObjectId == inventoryHotspotId(14))
+		} else if (_hotspotTextId == kObjR00Cabinet) {
+			if (_firstObjectId == inventoryHotspotId(kItemKey))
 				r0_lockUnlockCabinet();
 			else
 				displayText(1171);
-		} else if (_hotspotTextId == 6 && _firstObjectId == inventoryHotspotId(7)) {
+		} else if (_hotspotTextId == kObjR00Bowl && _firstObjectId == inventoryHotspotId(kItemTreeBranch)) {
 			r0_putBranchInBowl();
-		} else if (_hotspotTextId == 7 && _firstObjectId == inventoryHotspotId(38)) {
+		} else if (_hotspotTextId == kObjR00BranchInBowl && _firstObjectId == inventoryHotspotId(kItemCigaretteLighter)) {
 			r0_lightBranchInBowl();
-		} else if (_hotspotTextId == 1 && _firstObjectId == inventoryHotspotId(36)) {
+		} else if (_hotspotTextId == kObjR00Ropes && _firstObjectId == inventoryHotspotId(kItemScalpel)) {
 			r0_cutRopes();
-		} else if (_firstObjectId == inventoryHotspotId(29)) {
+		} else if (_firstObjectId == inventoryHotspotId(kItemMolotovCocktail)) {
 			r0_throwMolotovCocktail();
 		} else {
 			displayText(1063);
 		}
 		break;
 	case kVerbPickUp:
-		if (_hotspotTextId == 5)
+		if (_hotspotTextId == kObjR00Plant)
 			r0_liftPlant(true);
-		else if (_hotspotTextId == 15)
+		else if (_hotspotTextId == kObjR00Key)
 			r0_pickUpKey();
-		else if (_hotspotTextId == 3)
+		else if (_hotspotTextId == kObjR00Pistol)
 			r0_pickUpPistol();
-		else if (_hotspotTextId == 17)
+		else if (_hotspotTextId == kObjR00Book)
 			r0_pickUpBook();
-		else if (_hotspotTextId == 4)
+		else if (_hotspotTextId == kObjR00Telephone)
 			r0_usePhone(false);
-		else if (_hotspotTextId == 7)
+		else if (_hotspotTextId == kObjR00BranchInBowl)
 			r0_takeBranchFromBowl();
 		else
 			displayText(1060);
 		break;
 	case kVerbTalkTo:
-		if (_hotspotTextId == 2)
+		if (_hotspotTextId == kObjR00Liz)
 			r0_talkToLiz();
 		break;
 	case kVerbGiveTo:
@@ -1436,11 +1407,11 @@ void GameDarkHalf::r0_openCloseCabinet(bool open) {
 		drawRoomImage(kra00Gxl, "cab2.pcx", 12, 32);
 		if (!(_gameFlags6 & 0x40)) {
 			drawRoomImage(kra00Gxl, "pistol.pcx", 30, 61);
-			moveObjectToRoom(3, 0);
+			moveObjectToRoom(kObjR00Pistol, 0);
 		}
 	} else {
 		drawRoomImage(kra00Gxl, "cab0.pcx", 12, 32);
-		moveObjectToNowhere(3);
+		moveObjectToNowhere(kObjR00Pistol);
 	}
 
 	displayCharacterSpriteAction(2, 0);
@@ -1484,17 +1455,16 @@ void GameDarkHalf::r0_pushPullBookcase(bool push) {
 	CursorMan.showMouse(true);
 	delete kra00Gxl;
 
-	// Objects 0: bookcase, 19: open bookcase, 20: study
 	if (push) {
 		_gameFlags0 |= 2;
-		moveObjectToNowhere(0);
-		moveObjectToRoom(19, 0);
-		moveObjectToRoom(20, 0);
+		moveObjectToNowhere(kObjR00Bookcase);
+		moveObjectToRoom(kObjR00BookcaseOpen, 0);
+		moveObjectToRoom(kObjR00Study, 0);
 	} else {
 		_gameFlags0 &= ~2;
-		moveObjectToNowhere(20);
-		moveObjectToNowhere(19);
-		moveObjectToRoom(0, 0);
+		moveObjectToNowhere(kObjR00Study);
+		moveObjectToNowhere(kObjR00BookcaseOpen);
+		moveObjectToRoom(kObjR00Bookcase, 0);
 	}
 }
 
@@ -1555,16 +1525,15 @@ void GameDarkHalf::r0_liftPlant(bool lift) {
 	CursorMan.showMouse(true);
 	delete kra00Gxl;
 
-	// Objects 5: plant, 15: key
 	if (lift) {
 		_gameFlags6 |= 0x20;
-		moveObjectToNowhere(5);
-		moveObjectToRoom(15, 0);
+		moveObjectToNowhere(kObjR00Plant);
+		moveObjectToRoom(kObjR00Key, 0);
 		displayText(1065);
 	} else {
 		_gameFlags6 &= ~0x20;
-		moveObjectToNowhere(15);
-		moveObjectToRoom(5, 0);
+		moveObjectToNowhere(kObjR00Key);
+		moveObjectToRoom(kObjR00Plant, 0);
 	}
 }
 
@@ -1592,9 +1561,9 @@ void GameDarkHalf::r0_pickUpKey() {
 	CursorMan.showMouse(true);
 	delete kra00Gxl;
 
-	_inventoryItems[14].locationId = -1;
+	_inventoryItems[kItemKey].locationId = -1;
 	_gameFlags6 |= 0x10;
-	moveObjectToNowhere(15);
+	moveObjectToNowhere(kObjR00Key);
 	r0_liftPlant(false);
 }
 
@@ -1605,8 +1574,8 @@ void GameDarkHalf::r0_pickUpPistol() {
 
 	displayText(1065);
 	_gameFlags6 |= 0x40;
-	_inventoryItems[39].locationId = -1;
-	moveObjectToNowhere(3);
+	_inventoryItems[kItemPistol].locationId = -1;
+	moveObjectToNowhere(kObjR00Pistol);
 	CursorMan.showMouse(false);
 	displayCharacterSpriteAction(2, 1);
 	_vm->waitMillis(250);
@@ -1617,17 +1586,17 @@ void GameDarkHalf::r0_pickUpPistol() {
 void GameDarkHalf::r0_pickUpBook() {
 	displayText(1065);
 	_gameFlags6 |= 0x80;
-	_inventoryItems[17].locationId = -1;
-	moveObjectToNowhere(17);
+	_inventoryItems[kItemBook].locationId = -1;
+	moveObjectToNowhere(kObjR00Book);
 	refreshBackground(_roomNumber, _thadX, _thadY, 3, false);
 }
 
 void GameDarkHalf::r0_putBranchInBowl() {
 	displayText(1065);
 	_gameFlags3 |= 0x1000;
-	_inventoryItems[7].locationId = 0;
-	moveObjectToRoom(7, 0);
-	moveObjectToNowhere(6);
+	_inventoryItems[kItemTreeBranch].locationId = 0;
+	moveObjectToRoom(kObjR00BranchInBowl, 0);
+	moveObjectToNowhere(kObjR00Bowl);
 	displayCharacterSpriteAction(0, 7);
 	refreshBackground(_roomNumber, _thadX, _thadY, 4, false);
 }
@@ -1636,9 +1605,9 @@ void GameDarkHalf::r0_takeBranchFromBowl() {
 	displayCharacterSpriteAction(0, 7);
 	displayText(1065);
 	_gameFlags3 &= ~0x1000;
-	_inventoryItems[7].locationId = -1;
-	moveObjectToRoom(6, 0);
-	moveObjectToNowhere(7);
+	_inventoryItems[kItemTreeBranch].locationId = -1;
+	moveObjectToRoom(kObjR00Bowl, 0);
+	moveObjectToNowhere(kObjR00BranchInBowl);
 	refreshBackground(_roomNumber, _thadX, _thadY, 4, false);
 }
 
@@ -1691,9 +1660,8 @@ void GameDarkHalf::r0_cutRopes() {
 	displayText(1138);
 	playAnimation("kra00", kUntiePictures, 12, 216, 49, 75);
 	_gameFlags4 |= 0x100;
-	// Objects 2: Liz, 1: ropes
-	moveObjectToNowhere(2);
-	moveObjectToNowhere(1);
+	moveObjectToNowhere(kObjR00Liz);
+	moveObjectToNowhere(kObjR00Ropes);
 	refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, false);
 }
 
@@ -1706,7 +1674,7 @@ void GameDarkHalf::r0_throwMolotovCocktail() {
 		"xplod21.pcx", "xplod22.pcx", "xplod23.pcx", "xplod24.pcx", "xplod25.pcx"
 	};
 
-	if (_hotspotTextId != 0) {
+	if (_hotspotTextId != kObjR00Bookcase) {
 		displayText(1137);
 		return;
 	}
@@ -1722,13 +1690,12 @@ void GameDarkHalf::r0_throwMolotovCocktail() {
 	// Improvement compared to the original: the original has no delay, the speed depended on the CPU
 	playAnimation("kra00", kExplosionPictures, 26, 62, 14, 50);	// CHECKME: delay
 	_gameFlags4 |= 0x400;
-	// Objects 5: plant, 0: bookcase, 18: hole in wall, 49 and 50 (study)
-	moveObjectToNowhere(5);
-	moveObjectToNowhere(0);
-	moveObjectToRoom(18, 0);
-	moveObjectToNowhere(49);
-	moveObjectToRoom(50, 3);
-	_inventoryItems[29].locationId = -2;
+	moveObjectToNowhere(kObjR00Plant);
+	moveObjectToNowhere(kObjR00Bookcase);
+	moveObjectToRoom(kObjR00HoleInWall, 0);
+	moveObjectToNowhere(kObjR03Bookcase);
+	moveObjectToRoom(kObjR03LivingRoom, 3);
+	_inventoryItems[kItemMolotovCocktail].locationId = -2;
 	displayText(1139);
 	refreshBackground(_roomNumber, _thadX, _thadY, 5, false);
 	CursorMan.showMouse(true);
@@ -1855,17 +1822,15 @@ void GameDarkHalf::restoreBackgroundFromWork() {
 }
 
 void GameDarkHalf::r1_handleVerb() {
-	// Objects 21: whiskey bottle, 22: pistol, 23: living room, 24: jacket, 25: note, 26: mirror, 28: Liz, 29: bed,
-	// 30: closet, 31: window, 34: lamp, 35: drawer, 36: shirt
 	switch (_verbNumber) {
 	case kVerbLook:
-		if (_hotspotTextId == 26) {
+		if (_hotspotTextId == kObjR01Mirror) {
 			r1_lookInMirror();
 		} else {
 			// Improvement: The original had a bug: the test is written with '&' instead of '&&' ((id == 29) & _gameFlags1 & 0x4000),
 			// so it's always false and the description of the bed was always displayed. 
 			// This is fixed so that it eventually displays "Liz is already in bed" when it's the case.
-			const bool isBed = (_hotspotTextId == 29);
+			const bool isBed = (_hotspotTextId == kObjR01Bed);
 			if (isBed && (_gameFlags1 & 0x4000))
 				displayText(1092);
 			else
@@ -1873,46 +1838,46 @@ void GameDarkHalf::r1_handleVerb() {
 		}
 		break;
 	case kVerbWalkTo:
-		if (_hotspotTextId == 23)
+		if (_hotspotTextId == kObjR01LivingRoom)
 			refreshBackground(0, 95, 95, 0, true);
 		break;
 	case kVerbOpen:
-		if (_hotspotTextId == 35)
+		if (_hotspotTextId == kObjR01Drawer)
 			r1_openCloseDrawer(true);
-		else if (_hotspotTextId == 30)
+		else if (_hotspotTextId == kObjR01Closet)
 			r1_openCloseCloset(true);
-		else if (_hotspotTextId == 31)
+		else if (_hotspotTextId == kObjR01Window)
 			displayText(1059);
 		break;
 	case kVerbClose:
-		if (_hotspotTextId == 35)
+		if (_hotspotTextId == kObjR01Drawer)
 			r1_openCloseDrawer(false);
-		else if (_hotspotTextId == 30)
+		else if (_hotspotTextId == kObjR01Closet)
 			r1_openCloseCloset(false);
 		break;
 	case kVerbPickUp:
-		if (_hotspotTextId == 36)
+		if (_hotspotTextId == kObjR01Shirt)
 			r1_pickUpShirt();
-		else if (_hotspotTextId == 21)
+		else if (_hotspotTextId == kObjR01WhiskeyBottle)
 			r1_putBottleInCloset(false);
-		else if (_hotspotTextId == 22)
+		else if (_hotspotTextId == kObjR01Pistol)
 			r1_putPistolInCloset(false);
-		else if (_hotspotTextId == 25)
+		else if (_hotspotTextId == kObjR01Note)
 			r1_pickUpNote();
 		break;
 	case kVerbSearch:
-		if (_hotspotTextId == 24) {
+		if (_hotspotTextId == kObjR01Jacket) {
 			r1_searchJacket();
-		} else if (_hotspotTextId == 29 && (_gameFlags1 & 0x4000)) {
+		} else if (_hotspotTextId == kObjR01Bed && (_gameFlags1 & 0x4000)) {
 			displayText(1092);
-		} else if (_hotspotTextId == 30) {
+		} else if (_hotspotTextId == kObjR01Closet) {
 			if (!(_gameFlags0 & 0x400)) {
 				displayText(1070);
-			} else if (_inventoryItems[18].locationId == 1 && _inventoryItems[39].locationId == 1) {
+			} else if (_inventoryItems[kItemBloodyWhiskeyBottle].locationId == 1 && _inventoryItems[kItemPistol].locationId == 1) {
 				displayText(1184);
-			} else if (_inventoryItems[18].locationId == 1) {
+			} else if (_inventoryItems[kItemBloodyWhiskeyBottle].locationId == 1) {
 				displayText(1185);
-			} else if (_inventoryItems[39].locationId == 1) {
+			} else if (_inventoryItems[kItemPistol].locationId == 1) {
 				displayText(1186);
 			} else {
 				displayText(1051);
@@ -1922,20 +1887,20 @@ void GameDarkHalf::r1_handleVerb() {
 		}
 		break;
 	case kVerbUse:
-		if (_hotspotTextId == 30 && _firstObjectId == inventoryHotspotId(18))
+		if (_hotspotTextId == kObjR01Closet && _firstObjectId == inventoryHotspotId(kItemBloodyWhiskeyBottle))
 			r1_putBottleInCloset(true);
-		else if (_hotspotTextId == 30 && _firstObjectId == inventoryHotspotId(39))
+		else if (_hotspotTextId == kObjR01Closet && _firstObjectId == inventoryHotspotId(kItemPistol))
 			r1_putPistolInCloset(true);
-		else if (_hotspotTextId == 34)
+		else if (_hotspotTextId == kObjR01Lamp)
 			r1_turnOffLamp();
-		else if (_hotspotTextId == 29)
+		else if (_hotspotTextId == kObjR01Bed)
 			displayText(1167);
 		else
 			displayText(1063);
 		break;
 	case kVerbPush:
 	case kVerbTalkTo:
-		if (_hotspotTextId == 28)
+		if (_hotspotTextId == kObjR01Liz)
 			displayText(1156);
 		break;
 	case kVerbGiveTo:
@@ -1970,13 +1935,12 @@ void GameDarkHalf::r1_openCloseDrawer(bool open) {
 	displayCharacterSpriteAction(0, 6);
 	if (open) {
 		_gameFlags0 |= 0x100;
-		// Objects 35: drawer, 36: shirt
 		if (!(_gameFlags6 & 8)) {
-			moveObjectToRoom(36, 1);
-			moveObjectToNowhere(35);
+			moveObjectToRoom(kObjR01Shirt, 1);
+			moveObjectToNowhere(kObjR01Drawer);
 		}
 	} else {
-		// The objects 35 and 36 aren't restored
+		// The drawer and the shirt aren't restored
 		_gameFlags0 &= ~0x100;
 	}
 	refreshBackground(1, _thadX, _thadY, _thadDirection, false);
@@ -1999,18 +1963,17 @@ void GameDarkHalf::r1_openCloseCloset(bool open) {
 		_gameFlags0 &= ~0x400;
 
 	GxlArchive *kra01Gxl = new GxlArchive("kra01");
-	// Objects 21: whiskey bottle, 22: pistol, 24: jacket
 	if (open) {
-		if (_inventoryItems[18].locationId == 1)
-			moveObjectToRoom(21, 1);
-		if (_inventoryItems[39].locationId == 1)
-			moveObjectToRoom(22, 1);
+		if (_inventoryItems[kItemBloodyWhiskeyBottle].locationId == 1)
+			moveObjectToRoom(kObjR01WhiskeyBottle, 1);
+		if (_inventoryItems[kItemPistol].locationId == 1)
+			moveObjectToRoom(kObjR01Pistol, 1);
 		if (_chapter > 2 && !(_gameFlags7 & 0x1000))
-			moveObjectToRoom(24, 1);
+			moveObjectToRoom(kObjR01Jacket, 1);
 	} else {
-		moveObjectToNowhere(21);
-		moveObjectToNowhere(22);
-		moveObjectToNowhere(24);
+		moveObjectToNowhere(kObjR01WhiskeyBottle);
+		moveObjectToNowhere(kObjR01Pistol);
+		moveObjectToNowhere(kObjR01Jacket);
 		drawRoomImage(kra01Gxl, "closet1.pcx", 136, 41);
 	}
 
@@ -2022,9 +1985,9 @@ void GameDarkHalf::r1_openCloseCloset(bool open) {
 
 void GameDarkHalf::r1_pickUpShirt() {
 	_gameFlags6 |= 8;
-	_inventoryItems[5].locationId = -1;
-	moveObjectToNowhere(36);
-	moveObjectToRoom(35, 1);
+	_inventoryItems[kItemCleanShirt].locationId = -1;
+	moveObjectToNowhere(kObjR01Shirt);
+	moveObjectToRoom(kObjR01Drawer, 1);
 	refreshBackground(1, _thadX, _thadY, _thadDirection, false);
 	displayText(1065);
 }
@@ -2038,11 +2001,11 @@ void GameDarkHalf::r1_putBottleInCloset(bool put) {
 
 	displayCharacterSpriteAction(0, 4);
 	if (put) {
-		moveObjectToRoom(21, 1);
-		_inventoryItems[18].locationId = 1;
+		moveObjectToRoom(kObjR01WhiskeyBottle, 1);
+		_inventoryItems[kItemBloodyWhiskeyBottle].locationId = 1;
 	} else {
-		moveObjectToNowhere(21);
-		_inventoryItems[18].locationId = -1;
+		moveObjectToNowhere(kObjR01WhiskeyBottle);
+		_inventoryItems[kItemBloodyWhiskeyBottle].locationId = -1;
 	}
 	refreshBackground(_roomNumber, _thadX, _thadY, 3, false);
 	displayText(put ? 1113 : 1065);
@@ -2057,21 +2020,21 @@ void GameDarkHalf::r1_putPistolInCloset(bool put) {
 
 	displayCharacterSpriteAction(0, 4);
 	if (put) {
-		moveObjectToRoom(22, 1);
-		_inventoryItems[39].locationId = 1;
+		moveObjectToRoom(kObjR01Pistol, 1);
+		_inventoryItems[kItemPistol].locationId = 1;
 	} else {
-		moveObjectToNowhere(22);
-		_inventoryItems[39].locationId = -1;
+		moveObjectToNowhere(kObjR01Pistol);
+		_inventoryItems[kItemPistol].locationId = -1;
 	}
 	refreshBackground(_roomNumber, _thadX, _thadY, 3, false);
 	displayText(put ? 1113 : 1065);
 }
 
-// The note from Liz (item 21)
+// The note from Liz
 void GameDarkHalf::r1_pickUpNote() {
 	displayText(1091);
-	moveObjectToNowhere(25);
-	_inventoryItems[21].locationId = -1;
+	moveObjectToNowhere(kObjR01Note);
+	_inventoryItems[kItemNoteFromLiz].locationId = -1;
 	_gameFlags7 |= 2;
 	refreshBackground(_roomNumber, _thadX, _thadY, 3, false);
 }
@@ -2080,9 +2043,9 @@ void GameDarkHalf::r1_pickUpNote() {
 void GameDarkHalf::r1_searchJacket() {
 	displayCharacterSpriteAction(0, 6);
 	displayText(1090);
-	moveObjectToNowhere(24);
+	moveObjectToNowhere(kObjR01Jacket);
 	_moneyAmount += 9;
-	_inventoryItems[4].locationId = -1;
+	_inventoryItems[kItemMoney].locationId = -1;
 	_gameFlags7 |= 0x1000;
 }
 
@@ -2113,14 +2076,13 @@ void GameDarkHalf::r1_turnOffLamp() {
 		guess_townMapLocations[0] = 0;
 		guess_townMapLocations[1] = 0;
 		guess_townMapLocations[4] = 0;
-		moveObjectToNowhere(139);
-		moveObjectToNowhere(63);
+		moveObjectToNowhere(kObjR09Body);
+		moveObjectToNowhere(kObjR07Digger);
 	} else if (_chapter == 2) {
 		guess_townMapLocations[0] = 0;
 		guess_townMapLocations[4] = 0;
-		// Objects 24: jacket, 25: note
-		moveObjectToRoom(24, 1);
-		moveObjectToRoom(25, 1);
+		moveObjectToRoom(kObjR01Jacket, 1);
+		moveObjectToRoom(kObjR01Note, 1);
 		// The phone rings
 		_gameFlags2 |= 1;
 	} else if (_chapter == 3) {
@@ -2174,7 +2136,6 @@ void GameDarkHalf::guess_chapter3EndCutscene() {
 }
 
 void GameDarkHalf::r3_handleVerb() {
-	// Objects 37: door, 38: razor, 42: chair, 43: table, 46: paper, 49: bookcase (secret door), 50: living room
 	if ((_gameFlags4 & 0x4000) && _verbNumber != kVerbPickUp && _verbNumber != kVerbUse) {
 		displayText(1144);
 		_isSecondObjectMode = false;
@@ -2187,37 +2148,36 @@ void GameDarkHalf::r3_handleVerb() {
 		displayText(_hotspotTextId);
 		break;
 	case kVerbWalkTo:
-		if (_hotspotTextId == 50)
+		if (_hotspotTextId == kObjR03LivingRoom)
 			refreshBackground(0, 205, 95, 0, true);
 		break;
 	case kVerbSearch:
 		displayText(1051);
 		break;
 	case kVerbPickUp:
-		if (_hotspotTextId == 46)
+		if (_hotspotTextId == kObjR03Paper)
 			r3_pickUpPaper();
-		else if (_hotspotTextId == 38)
+		else if (_hotspotTextId == kObjR03Razor)
 			r3_pickUpRazor();
 		else
 			displayText(1060);
 		break;
 	case kVerbPush:
-		if (_hotspotTextId == 49 || _hotspotTextId == 37)
+		if (_hotspotTextId == kObjR03Bookcase || _hotspotTextId == kObjR03Door)
 			r3_openCloseSecretDoor(false);
 		break;
 	case kVerbPull:
-		if (_hotspotTextId == 49 || _hotspotTextId == 37)
+		if (_hotspotTextId == kObjR03Bookcase || _hotspotTextId == kObjR03Door)
 			r3_openCloseSecretDoor(true);
 		break;
 	case kVerbUse:
-		if (_hotspotTextId == 42) {
+		if (_hotspotTextId == kObjR03Chair) {
 			r3_sitOnChair();
-		} else if (_hotspotTextId == 43 && _firstObjectId == inventoryHotspotId(28)) {
+		} else if (_hotspotTextId == kObjR03Table && _firstObjectId == inventoryHotspotId(kItemVeryDullRazor)) {
 			r3_putRazorOnTable();
-		} else if (_hotspotTextId == inventoryHotspotId(3) && _firstObjectId == inventoryHotspotId(38)) {
+		} else if (_hotspotTextId == inventoryHotspotId(kItemCigaretteButts) && _firstObjectId == inventoryHotspotId(kItemCigaretteLighter)) {
 			r3_lightCigaretteButt();
-		} else if (_hotspotTextId == inventoryHotspotId(26) && _firstObjectId == inventoryHotspotId(31)) {
-			// Pencil and blank piece of paper
+		} else if (_hotspotTextId == inventoryHotspotId(kItemBlankPieceOfPaper) && _firstObjectId == inventoryHotspotId(kItemPencil)) {
 			if (_gameFlags1 & 0x2000)
 				r3_writeInTrance(2);
 			else if (_gameFlags3 & 0x100)
@@ -2236,8 +2196,8 @@ void GameDarkHalf::r3_handleVerb() {
 
 void GameDarkHalf::r3_pickUpPaper() {
 	_gameFlags6 |= 0x100;
-	_inventoryItems[26].locationId = -1;
-	moveObjectToNowhere(46);
+	_inventoryItems[kItemBlankPieceOfPaper].locationId = -1;
+	moveObjectToNowhere(kObjR03Paper);
 	refreshBackground(_roomNumber, _thadX, _thadY, 3, false);
 	displayText(1065);
 }
@@ -2249,7 +2209,7 @@ void GameDarkHalf::r3_pickUpRazor() {
 	_vm->drawImageToScreen(kra03Gxl, "gwalkl11.pcx", 56, 79);
 	delete kra03Gxl;
 	_gameFlags4 &= ~0x1000;
-	moveObjectToNowhere(38);
+	moveObjectToNowhere(kObjR03Razor);
 }
 
 void GameDarkHalf::r3_putRazorOnTable() {
@@ -2260,11 +2220,11 @@ void GameDarkHalf::r3_putRazorOnTable() {
 	delete kra03Gxl;
 	_gameFlags4 |= 0x1000;
 	_gameFlags4 |= 0x2000;
-	moveObjectToRoom(38, 3);
+	moveObjectToRoom(kObjR03Razor, 3);
 }
 
 // The bookcase of the study is the secret door to the living room (bit 0x2 of _gameFlags0, as in room 0).
-// The pictures with an 'a' show the paper (object 46) which is still there.
+// The pictures with an 'a' show the paper which is still there.
 void GameDarkHalf::r3_openCloseSecretDoor(bool open) {
 	static const char *const kOpenPictures[5] = { "openbc0.pcx", "openbc1.pcx", "openbc2.pcx", "openbc3.pcx", "openbc4.pcx" };
 	static const char *const kOpenPicturesPaper[5] = { "openbc0a.pcx", "openbc1a.pcx", "openbc2.pcx", "openbc3.pcx", "openbc4.pcx" };
@@ -2287,20 +2247,20 @@ void GameDarkHalf::r3_openCloseSecretDoor(bool open) {
 	if (open) {
 		walkTo(275, 125);
 		_gameFlags0 |= 2;
-		moveObjectToNowhere(46);
-		moveObjectToNowhere(37);
-		moveObjectToRoom(50, 3);
-		moveObjectToRoom(49, 3);
+		moveObjectToNowhere(kObjR03Paper);
+		moveObjectToNowhere(kObjR03Door);
+		moveObjectToRoom(kObjR03LivingRoom, 3);
+		moveObjectToRoom(kObjR03Bookcase, 3);
 		playAnimation("kra03", paperTaken ? kOpenPictures : kOpenPicturesPaper, 5, 228, 57, 150);
 		_thadX = 235;
 		_thadY = 105;
 		drawRoomImage(kra03Gxl, "closbc0.pcx", 228, 57);
 	} else {
 		if (!paperTaken)
-			moveObjectToRoom(46, 3);
-		moveObjectToNowhere(50);
-		moveObjectToNowhere(49);
-		moveObjectToRoom(37, 3);
+			moveObjectToRoom(kObjR03Paper, 3);
+		moveObjectToNowhere(kObjR03LivingRoom);
+		moveObjectToNowhere(kObjR03Bookcase);
+		moveObjectToRoom(kObjR03Door, 3);
 		for (int i = 0; i < 5; ++i) {
 			drawRoomImage(kra03Gxl, paperTaken ? kClosePictures[i] : kClosePicturesPaper[i], 228, 57);
 			displayCharacterSpriteAction(4, 0);
@@ -2361,8 +2321,8 @@ void GameDarkHalf::r3_writeInTrance(int messageNumber) {
 	_vm->drawImageToScreen(kra03Gxl, "usepen.pcx", 141, 79);
 	delete kra03Gxl;
 
-	_inventoryItems[26].locationId = -2;
-	_inventoryItems[27].locationId = -1;
+	_inventoryItems[kItemBlankPieceOfPaper].locationId = -2;
+	_inventoryItems[kItemPaperWithMessage].locationId = -1;
 	guess_tranceCutscene();
 	if (messageNumber == 2) {
 		_gameFlags1 &= ~0x2000;
@@ -2403,13 +2363,12 @@ void GameDarkHalf::guess_afterFirstTrance() {
 }
 
 void GameDarkHalf::r21_handleVerb() {
-	// Objects 174: door, 175: crowbar, 176: note, 177: hardware guy, 180: cash register, 181: saws, 182: crowbars
 	switch (_verbNumber) {
 	case kVerbLook:
 		displayText(_hotspotTextId);
 		break;
 	case kVerbTalkTo:
-		if (_hotspotTextId == 177) {
+		if (_hotspotTextId == kObjR21HardwareGuy) {
 			if (_chapter < 3 || (_gameFlags3 & 8))
 				guess_r21_talkToHardwareGuy();
 			else
@@ -2417,31 +2376,31 @@ void GameDarkHalf::r21_handleVerb() {
 		}
 		break;
 	case kVerbOpen:
-		if (_hotspotTextId == 174)
+		if (_hotspotTextId == kObjR21Door)
 			refreshBackground(10, 285, 85, 0, true);
 		else
 			displayText(1165);
 		break;
 	case kVerbPickUp:
-		if (_hotspotTextId == 176)
+		if (_hotspotTextId == kObjR21Note)
 			r21_pickUpNote();
-		else if (_hotspotTextId == 175)
+		else if (_hotspotTextId == kObjR21Crowbar)
 			r21_pickUpCrowbar();
-		else if (_hotspotTextId == 180)
+		else if (_hotspotTextId == kObjR21CashRegister)
 			displayText(1048);
-		else if (_hotspotTextId == 181)
+		else if (_hotspotTextId == kObjR21Saws)
 			displayText(1154);
-		else if (_hotspotTextId == 182)
+		else if (_hotspotTextId == kObjR21Crowbars)
 			displayText(1165);
 		else
 			displayText(1060);
 		break;
 	case kVerbGiveTo:
-		if (_hotspotTextId == 177 && _firstObjectId == inventoryHotspotId(4))
+		if (_hotspotTextId == kObjR21HardwareGuy && _firstObjectId == inventoryHotspotId(kItemMoney))
 			r21_buyCrowbar();
 		break;
 	case kVerbUse:
-		if (_hotspotTextId == 180)
+		if (_hotspotTextId == kObjR21CashRegister)
 			displayText(1144);
 		else
 			displayText(1165);
@@ -2451,22 +2410,22 @@ void GameDarkHalf::r21_handleVerb() {
 	}
 }
 
-// The note from George (item 34)
+// The note from George
 void GameDarkHalf::r21_pickUpNote() {
 	displayText(1065);
 	displayCharacterSpriteAction(1, 1);
 	_vm->waitMillis(500);
 	_gameFlags7 |= 0x80;
-	_inventoryItems[34].locationId = -1;
-	moveObjectToNowhere(176);
+	_inventoryItems[kItemNoteFromGeorge].locationId = -1;
+	moveObjectToNowhere(kObjR21Note);
 	refreshBackground(_roomNumber, _thadX, _thadY, 1, false);
 }
 
 void GameDarkHalf::r21_pickUpCrowbar() {
 	displayText(1065);
 	_gameFlags7 |= 0x100;
-	_inventoryItems[0].locationId = -1;
-	moveObjectToNowhere(175);
+	_inventoryItems[kItemCrowbar].locationId = -1;
+	moveObjectToNowhere(kObjR21Crowbar);
 	refreshBackground(_roomNumber, _thadX, _thadY, 1, false);
 }
 
@@ -2486,7 +2445,7 @@ void GameDarkHalf::r21_buyCrowbar() {
 
 	_moneyAmount -= 9;
 	if (_moneyAmount == 0)
-		_inventoryItems[4].locationId = -2;
+		_inventoryItems[kItemMoney].locationId = -2;
 
 	guess_beginDialog("misc.txt");
 	guess_displayDialog(117, false, 0, false, nullptr, 0);
@@ -2497,8 +2456,8 @@ void GameDarkHalf::r21_buyCrowbar() {
 	_vm->waitMillis(4000);
 	guess_endDialog();
 	displayKeybdn();
-	// The crowbar (object 175) can now be taken from the rack
-	moveObjectToRoom(175, 21);
+	// The crowbar can now be taken from the rack
+	moveObjectToRoom(kObjR21Crowbar, 21);
 	CursorMan.showMouse(true);
 }
 
