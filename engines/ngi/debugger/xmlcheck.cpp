@@ -423,6 +423,22 @@ void XmlCheck::checkTextField(Scene &scene) {
 	if (!font)
 		return;
 
+	// CFont::Print (FB0D2) cuts the width to whole pixels for DivideString, as PrintPart does
+	const Common::String wrapped("the quick brown fox jumps over the lazy dog and runs away from the farmer who owns the field");
+	uint cutDiffers = 0;
+	for (int width = 60; width <= 300; width++) {
+		Graphics::ManagedSurface whole;
+		Graphics::ManagedSurface fractional;
+		whole.create(320, 400, g_ngi->_backgroundSurface.format);
+		fractional.create(320, 400, g_ngi->_backgroundSurface.format);
+		whole.clear(0);
+		fractional.clear(0);
+		font->print(whole, wrapped, 0.0f, 0.0f, static_cast<float>(width), 400.0f, BitmapFont::kAlignLeft, BitmapFont::kVerticalTop);
+		font->print(fractional, wrapped, 0.0f, 0.0f, width + 0.9f, 400.0f, BitmapFont::kAlignLeft, BitmapFont::kVerticalTop);
+		cutDiffers += memcmp(whole.getPixels(), fractional.getPixels(), whole.pitch * whole.h) != 0;
+	}
+	check(cutDiffers == 0, "BitmapFont::print: the width 100.9 wraps like 100 (cut to uint)");
+
 	GuiTextField field(scene);
 	field._id = "FIELD";
 	field._pos = Common::Point(100, 100);

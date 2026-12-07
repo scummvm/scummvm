@@ -527,7 +527,7 @@ void BitmapFont::printAligned(Graphics::ManagedSurface &target, const Common::St
 
 // CFont::Print (FB0D2)
 void BitmapFont::print(Graphics::ManagedSurface &target, const Common::String &text, float x, float y, float width, float height, int align, int verticalAlign, const XmlColor &color, float z) const {
-	const Common::Array<Common::String> lines = divideString(text, width);
+	const Common::Array<Common::String> lines = divideString(text, static_cast<float>(static_cast<uint>(width)));
 	if (align == kAlignRight)
 		x += width;
 	else if (align == kAlignCenter)
