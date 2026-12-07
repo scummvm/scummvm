@@ -307,6 +307,20 @@ private:
 	void guess_phoneCallCutsceneRoom0();
 	void playAnimation(const char *libName, const char *const *frames, int count, int x, int y, int delay);
 	void restoreBackgroundFromWork();
+	void r1_handleVerb();
+	void r1_lookInMirror();
+	void r1_openCloseDrawer(bool open);
+	void r1_openCloseCloset(bool open);
+	void r1_pickUpShirt();
+	void r1_putBottleInCloset(bool put);
+	void r1_putPistolInCloset(bool put);
+	void r1_pickUpNote();
+	void r1_searchJacket();
+	void r1_turnOffLamp();
+	void playChapterEndCutscene();
+	void guess_chapter1EndCutscene();
+	void guess_chapter2EndCutscene();
+	void guess_chapter3EndCutscene();
 
 	// Room objects
 	void moveObjectToRoom(int objectId, int roomNum);
