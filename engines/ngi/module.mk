@@ -110,6 +110,7 @@ MODULE_OBJS = \
 	fullpipe/mobile/fpcontroller.o \
 	fullpipe/mobile/fpguicontroller.o \
 	fullpipe/mobile/help.o \
+	fullpipe/mobile/helpwindow.o \
 	fullpipe/mobile/highlight.o \
 	fullpipe/mobile/hintmanager.o \
 	fullpipe/mobile/hypertext.o \
