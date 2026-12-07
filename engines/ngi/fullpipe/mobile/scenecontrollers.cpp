@@ -62,6 +62,7 @@
 #include "ngi/fullpipe/mobile/scoptionscontroller.h"
 #include "ngi/fullpipe/mobile/sc03controller.h"
 #include "ngi/fullpipe/mobile/sc04controller.h"
+#include "ngi/fullpipe/mobile/achievementcontroller.h"
 #include "ngi/fullpipe/mobile/chaptercontroller.h"
 #include "ngi/fullpipe/mobile/confirmationdlg.h"
 #include "ngi/fullpipe/mobile/creditscontroller.h"
@@ -198,6 +199,9 @@ void createSceneController(int sceneId) {
 		break;
 	case SC_38:
 		new Sc38Controller(sceneId);
+		break;
+	case SC_ACHIEVEMENT:
+		new AchievementController(sceneId);
 		break;
 	case SC_CHAPTER:
 		new ChapterController(sceneId);

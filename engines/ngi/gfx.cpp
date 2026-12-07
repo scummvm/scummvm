@@ -210,11 +210,16 @@ void PictureObject::render(Common::Point scroll) {
 		_picture->render(_x, _y, 0, 0);
 }
 
-void PictureObject::renderAtPos(int x, int y) {
+void PictureObject::renderAtPos(int x, int y, bool unscaled) {
 	if (g_ngi->_gameVersion >= 201509) {
 		// CVisibleObject::RenderAtPos: texture at the position with the object's scale, window, rotation
 		_picture->loadIfNeeded();
-		_picture->blitTo(g_ngi->_backgroundSurface, Common::Point(x, y), getRenderParams());
+		RenderParams params = getRenderParams();
+		if (unscaled) {
+			params.scaleX = 1.0f;
+			params.scaleY = 1.0f;
+		}
+		_picture->blitTo(g_ngi->_backgroundSurface, Common::Point(x, y), params);
 		return;
 	}
 	if (x == -1)

@@ -38,6 +38,8 @@
 #include "ngi/scene.h"
 #include "ngi/statics.h"
 #include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/mobile/achievementcontroller.h"
+#include "ngi/fullpipe/mobile/achievements.h"
 #include "ngi/fullpipe/mobile/chaptermanager.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
 #include "ngi/fullpipe/mobile/sc04controller.h"
@@ -464,6 +466,20 @@ void runSetup() {
 			if (task) {
 				g_ngi->_chapterManager->setActiveChapter(task->_enableChapter);
 				g_ngi->_taskManager->activateTask(task);
+			}
+		} else if (key == "achievement") {
+			// achievement=N[,reached|fb]: the card of the N-th achievement is pushed, as the list does
+			const int comma = value.findFirstOf(',');
+			const Common::String how = comma == (int)Common::String::npos ? Common::String() : value.substr(comma + 1);
+			const uint index = atoi(value.c_str());
+			if (index < g_ngi->_achievementsManager->_achievements.size()) {
+				Achievement *achievement = g_ngi->_achievementsManager->_achievements[index];
+				if (how == "reached" || how == "fb")
+					achievement->_state = Achievement::kReached;
+				achievement->_isFB = how == "fb";
+				warning("TESTMODE: achievement %u (%s) %s", index, achievement->_id.c_str(), how.empty() ? "not reached" : how.c_str());
+				static_cast<AchievementController *>(g_ngi->findScene(SC_ACHIEVEMENT)->_controller.get())->setAchievement(achievement);
+				g_ngi->pushScene(SC_ACHIEVEMENT);
 			}
 		} else if (key == "scroll") {
 			int x = 0;

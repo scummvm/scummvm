@@ -295,7 +295,8 @@ public:
 
 	Dims getFullSize() const { return _picture->getDimensions(); }
 	void render(Common::Point scroll = Common::Point());
-	void renderAtPos(int x, int y);
+	/** CVisibleObject::RenderAtPos (1270B8): unscaled is the scale 1, not the scale of the object */
+	void renderAtPos(int x, int y, bool unscaled = false);
 
 	bool setPicAniInfo(const PicAniInfo &picAniInfo);
 	Common::Rect _hitRegion; // XML region in picture coordinates.

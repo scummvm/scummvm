@@ -98,6 +98,7 @@ MODULE_OBJS = \
 	debugger/xmlcheck.o \
 	fullpipe/floaters.o \
 	fullpipe/lift.o \
+	fullpipe/mobile/achievementcontroller.o \
 	fullpipe/mobile/achievements.o \
 	fullpipe/mobile/arcadeinterface.o \
 	fullpipe/mobile/catalog.o \

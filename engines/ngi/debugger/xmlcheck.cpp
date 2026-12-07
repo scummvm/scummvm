@@ -37,6 +37,9 @@
 #include "ngi/sound.h"
 #include "ngi/zcontroller.h"
 #include "ngi/statics.h"
+#include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/mobile/achievementcontroller.h"
+#include "ngi/fullpipe/mobile/achievements.h"
 #include "ngi/fullpipe/mobile/finalflic.h"
 #include "ngi/xmlnode.h"
 #include "ngi/debugger/testmode.h"
@@ -48,6 +51,7 @@ struct XmlCheck {
 	static void checkMotion8(Scene &scene);
 	static void checkTextField(Scene &scene);
 	static void checkDialog(Scene &scene);
+	static void checkAchievementController();
 };
 
 namespace {
@@ -637,6 +641,86 @@ void XmlCheck::checkDialog(Scene &scene) {
 	check(!dialogs.isTalked(0), "the mouse handlers do nothing");
 }
 
+// CAchievementController (196E3C .. 1976D8): the card of one achievement
+void XmlCheck::checkAchievementController() {
+	Scene *scene = g_ngi->findScene(SC_ACHIEVEMENT);
+	Scene *common = g_ngi->findScene(SC_COMMON);
+	AchievementController *card = scene ? static_cast<AchievementController *>(scene->_controller.get()) : nullptr;
+	check(card != nullptr && common != nullptr, "AchievementController: made with its scene");
+	if (!card || !common)
+		return;
+	check(card->_nameFont != nullptr && card->_descriptionFont != nullptr && !card->_icon && !card->_fbIcon && !card->_achievement, "AchievementController: two fonts, no achievement yet");
+
+	PictureObject *grey = common->findPictureObjectById(PIC_ACHIEVEMENT_0, 0);
+	Achievement achievement;
+	achievement._id = "TEST";
+	achievement._name = "Name";
+	achievement._description = "Reached text";
+	achievement._descriptionNoReach = "Hint";
+	achievement._icon = common->findPictureObjectById(PIC_ACHIEVEMENTS_BGR, 0);
+	achievement._state = Achievement::kNotReached;
+	card->setAchievement(&achievement);
+	check(grey && card->_achievement == &achievement && card->_icon == grey && card->_name == "Name" && card->_description == "Hint", "SetAchievement: an achievement that is not reached has the grey icon and the hint");
+	achievement._state = Achievement::kReached;
+	card->setAchievement(&achievement);
+	check(card->_icon == achievement._icon && card->_description == "Reached text", "SetAchievement: a reached one has its icon and its text");
+
+	GuiManager *gui = scene->_guiManager.get();
+	GuiElement *close = gui->getElement("BTN_SC_ACHIEVEMENT_CLOSE");
+	GuiElement *fb = gui->getElement("BTN_SC_ACHIEVEMENT_FB");
+	check(close && fb, "AchievementController: the scene has the buttons");
+	if (!close || !fb)
+		return;
+	card->onShow();
+	check(card->_fbIcon != nullptr && card->_fbIcon == scene->findPictureObjectById(PIC_SC_ACHIEVEMENT_FB_ICON, 0), "OnShow: the picture of the FB icon");
+	check(close->_pos == Common::Point(430, 374) && fb->_visible && fb->_active, "OnShow: a reached achievement shows the FB button and the close button at 430");
+	achievement._isFB = true;
+	card->onShow();
+	check(close->_pos == Common::Point(345, 374) && !fb->_visible && !fb->_active, "OnShow: a reached achievement that is on FB has the close button at 345 only");
+	achievement._isFB = false;
+	achievement._state = Achievement::kNotReached;
+	card->setAchievement(&achievement);
+	card->onShow();
+	check(close->_pos == Common::Point(345, 374) && !fb->_visible && !fb->_active, "OnShow: an achievement that is not reached has the close button at 345 only");
+	check(card->onMouseLKeyUp(0, 10.0f, 10.0f), "OnMouseLKeyUp answers true");
+
+	// OnRender, OnRenderBottom: the screen is white, the dim and the text change it
+	Graphics::ManagedSurface &screen = g_ngi->_backgroundSurface;
+	const uint32 white = screen.format.RGBToColor(255, 255, 255);
+	screen.fillRect(Common::Rect(screen.w, screen.h), white);
+	card->onRenderBottom(Common::Point());
+	check(screen.getPixel(5, 5) != white, "OnRenderBottom: dims the screen");
+	screen.fillRect(Common::Rect(screen.w, screen.h), white);
+	card->onRender(Common::Point());
+	uint painted = 0;
+	for (int y = 190; y < 360; y++) {
+		for (int x = 230; x < 600; x++)
+			painted += screen.getPixel(x, y) != white;
+	}
+	check(painted > 0, "OnRender: draws the icon, the name and the text");
+
+	// OnGuiEvent: the buttons close the card (PopScene), FB publishes a reached achievement first
+	const Scene *before = g_ngi->getCurrentScene();
+	const uint depth = g_ngi->_sceneStack.size();
+	g_ngi->pushScene(SC_ACHIEVEMENT);
+	check(g_ngi->getCurrentScene() == scene && g_ngi->_sceneStack.size() > depth, "PushScene shows the card");
+	card->onGuiEvent("BTN_SC_ACHIEVEMENT_CLOSE", "press");
+	card->onGuiEvent("BTN_SC_ACHIEVEMENT_FB", "unpress");
+	check(g_ngi->getCurrentScene() == scene, "OnGuiEvent: a press and the FB button of an achievement that is not reached do nothing");
+	card->onGuiEvent("BTN_SC_ACHIEVEMENT_CLOSE", "unpress");
+	check(g_ngi->getCurrentScene() == before, "OnGuiEvent: BTN_SC_ACHIEVEMENT_CLOSE closes the card");
+	achievement._state = Achievement::kReached;
+	card->setAchievement(&achievement);
+	g_ngi->pushScene(SC_ACHIEVEMENT);
+	card->onGuiEvent("BTN_SC_ACHIEVEMENT_FB", "unpress");
+	check(g_ngi->getCurrentScene() == before, "OnGuiEvent: BTN_SC_ACHIEVEMENT_FB publishes (STUB) and closes the card");
+	g_ngi->pushScene(SC_ACHIEVEMENT);
+	card->onGuiEvent("BTN_SC_ACHIEVEMENT_CLOSE_1", "unpress");
+	check(g_ngi->getCurrentScene() == before && g_ngi->_sceneStack.size() == depth, "OnGuiEvent: BTN_SC_ACHIEVEMENT_CLOSE_1 closes the card");
+	card->onHide();
+	check(!card->_icon && !card->_achievement && card->_description.empty() && card->_name == "Name", "OnHide: the icon, the achievement and the text go, the name stays");
+}
+
 void runXmlCheck(const Common::String &what) {
 	g_failed = 0;
 	checkDocument();
@@ -644,6 +728,7 @@ void runXmlCheck(const Common::String &what) {
 	checkIds();
 	checkFinalFlic();
 	checkMoviePlayer();
+	XmlCheck::checkAchievementController();
 	if (what.hasPrefix("load:"))
 		checkSceneFile(what.substr(5));
 	if (g_failed)
