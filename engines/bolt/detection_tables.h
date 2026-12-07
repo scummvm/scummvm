@@ -78,7 +78,7 @@ const ADGameDescription gameDescriptions[] = {
 		},
 		Common::EN_ANY,
 		Common::kPlatformCDi,
-		ADGF_UNSTABLE,
+		ADGF_TESTING,
 		GUIO1(GAMEOPTION_CDI_TV_STANDARD)
 	},
 	{
@@ -93,7 +93,7 @@ const ADGameDescription gameDescriptions[] = {
 		},
 		Common::EN_ANY,
 		Common::kPlatformCDi,
-		ADGF_UNSTABLE,
+		ADGF_TESTING,
 		GUIO1(GAMEOPTION_CDI_TV_STANDARD)
 	},
 
