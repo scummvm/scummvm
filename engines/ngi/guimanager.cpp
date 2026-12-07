@@ -392,6 +392,30 @@ void GuiText::setText(const Common::String &id) {
 	_shownText = _text;
 }
 
+// CGuiText::SetText(int) (FFE30) and SetText(float, int) (FFE6C)
+void GuiText::setText(int number) {
+	_text = Common::String::format("%d", number);
+	_shownText = _text;
+}
+
+void GuiText::setText(float number, int digits) {
+	_text = Common::String::format("%.*f", digits, number);
+	_shownText = _text;
+}
+
+// CGuiText::GetTextSize (101BEC)
+Vector2 GuiText::getTextSize() const {
+	Vector2 size;
+	size.x = 0;
+	size.y = 0;
+	if (_text.empty())
+		return size;
+	if (_separate)
+		return _font->getWrappedTextSize(_text, _width);
+	_font->getTextSize(_text, size.x, size.y);
+	return size;
+}
+
 // CGuiText::AddText (FFBB4)
 void GuiText::addText(const Common::String &text) {
 	_text += text;

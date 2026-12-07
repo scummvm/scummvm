@@ -65,6 +65,7 @@ struct XmlCheck {
 	static void checkGui(Scene &scene);
 	static void checkSlider(Scene &scene);
 	static void checkButton(Scene &scene);
+	static void checkGuiText(Scene &scene);
 	static void checkDialog(Scene &scene);
 	static void checkAchievementController();
 	static void checkAchievementsPage();
@@ -407,6 +408,7 @@ void checkSceneFile(const Common::String &path) {
 	XmlCheck::checkSlider(scene);
 	XmlCheck::checkDialog(scene);
 	XmlCheck::checkButton(scene);
+	XmlCheck::checkGuiText(scene);
 }
 
 } // End of anonymous namespace
@@ -1034,6 +1036,36 @@ void XmlCheck::checkButton(Scene &scene) {
 	scene._guiEventHandler = nullptr;
 	g_guiEvents = nullptr;
 	dialogs.stop(0);
+}
+
+// CGuiText: SetText(int) FFE30, SetText(float, int) FFE6C, GetTextSize 101BEC
+void XmlCheck::checkGuiText(Scene &scene) {
+	GuiManager &gui = *scene._guiManager;
+	const BitmapFont *font = g_ngi->getFont("dlg.xml");
+	GuiText *text = dynamic_cast<GuiText *>(gui.getElement("TXT2"));
+	GuiText *wrapped = dynamic_cast<GuiText *>(gui.getElement("TXT"));
+	if (!font || !text || !wrapped) {
+		check(false, "CGuiText: the elements of the synthetic scene are there");
+		return;
+	}
+
+	text->setText(42);
+	check(text->_text == "42" && text->_shownText == "42", "CGuiText::SetText(int): the number as text");
+	text->setText(3.14159f, 2);
+	check(text->_text == "3.14" && text->_shownText == "3.14", "CGuiText::SetText(float, int): the digits after the point");
+	text->setText(2.5f, 0);
+	check(text->_text == "2" || text->_text == "3", "CGuiText::SetText(float, 0): no digits");
+	text->setText(1.0f, 1);
+	float width = 0.0f;
+	float height = 0.0f;
+	font->getTextSize("1.0", width, height);
+	const Vector2 plain = text->getTextSize();
+	check(plain.x == width && plain.y == height && width > 0.0f, "CGuiText::GetTextSize: the size of the text when it is not wrapped");
+	const Vector2 box = wrapped->getTextSize();
+	const Vector2 expected = font->getWrappedTextSize(wrapped->_text, wrapped->_width);
+	check(box.x == expected.x && box.y == expected.y && box.y > 0.0f, "CGuiText::GetTextSize: a separate text is wrapped to the width");
+	text->_text.clear();
+	check(text->getTextSize().x == 0.0f && text->getTextSize().y == 0.0f, "CGuiText::GetTextSize: no text, no size");
 }
 
 // CAchievementController (196E3C .. 1976D8): the card of one achievement

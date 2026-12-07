@@ -44,6 +44,7 @@ public:
 	bool onMouseRKeyDown(Common::Point pos) override;
 	bool onMouseLKeyUp(Common::Point pos) override;
 	bool onMouseRKeyUp(Common::Point pos) override;
+	using GuiText::setText;
 	void setText(const Common::String &id) override;
 	void addText(const Common::String &text) override;
 	void setFont(const BitmapFont *font) override;

@@ -255,6 +255,9 @@ public:
 	void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const override;
 	/** CGuiText::SetText (1031DC): the id of a text of the game, or a string that is shown as it is */
 	virtual void setText(const Common::String &id);
+	/** CGuiText::SetText FFE30 and FFE6C: a number as text, a float with the digits */
+	void setText(int number);
+	void setText(float number, int digits);
 	/** CGuiText::AddText (FFBB4) */
 	virtual void addText(const Common::String &text);
 	/** CGuiText::SetFont (FFA00), SetAlign (vtable 47), SetVerticalAlign (48) */
@@ -267,6 +270,8 @@ public:
 		_width = width;
 		_height = height;
 	}
+	/** CGuiText::GetTextSize (101BEC): the size of the text, wrapped when "separate" */
+	Vector2 getTextSize() const;
 
 protected:
 	Common::String _text; // +52
