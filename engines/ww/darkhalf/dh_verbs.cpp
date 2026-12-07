@@ -1701,9 +1701,9 @@ void GameDarkHalf::r0_throwMolotovCocktail() {
 	CursorMan.showMouse(false);
 	walkTo(75, 95);
 	displayCharacterSpriteAction(5, 0);
-	// Original bug: the table of the original has 26 pictures but only 25 are played. We now use that extract frame.
+	// Original bug: the table of the original has 26 pictures but only 25 are played. We now use that extra frame.
 	// Improvement compared to the original: the original has no delay, the speed depended on the CPU
-	playAnimation("kra00", kExplosionPictures, 25, 62, 14, 50);	// CHECKME: delay
+	playAnimation("kra00", kExplosionPictures, 26, 62, 14, 50);	// CHECKME: delay
 	_gameFlags4 |= 0x400;
 	// Objects 5: plant, 0: bookcase, 18: hole in wall, 49 and 50 (study)
 	moveObjectToNowhere(5);
