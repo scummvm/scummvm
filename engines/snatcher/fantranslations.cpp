@@ -77,7 +77,7 @@ const uint8 *FanTranslationHandler::process(uint32 addr, const uint8 *data) {
 		}
 	} else if (_mode == kCollect) {
 		int fileNo = (addr < MemMapping::MEM_SCRIPT_LOCATION) ? _scdFileNo : (addr >= MemMapping::MEM_MODULE_LOCATION ? _gfxFileNo : _scriptFileNo);
-		updateDataTable(addr, data, _gameTranslateableData, _mode, 256, fileNo);
+		updateDataTable(addr, data, _gameTranslateableData, _mode, 1024, fileNo);
 	}
 	return data;
 }
