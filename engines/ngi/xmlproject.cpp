@@ -1135,13 +1135,6 @@ private:
 		return startCapture(node);
 	}
 
-	// CScene::Init PRELOAD: CPreloadManager::AddItems (11AB0C)
-	bool createPreload(const XmlNode &node) {
-		if (g_ngi->_preloadManager)
-			g_ngi->_preloadManager->addItems(&_scene, node);
-		return true;
-	}
-
 	bool parserCallback_ZCONTROLLER(ParserNode *node) {
 		return startCapture(node);
 	}
@@ -1158,15 +1151,6 @@ private:
 
 	bool parserCallback_DIALOGCONTROLLER(ParserNode *node) {
 		return startCapture(node);
-	}
-
-	// CScene::Init DIALOGCONTROLLER: InitForScene when the node has attributes, then AddDialogParts
-	bool createDialogController(const XmlNode &node) {
-		DialogController &dialogs = g_ngi->dialogController();
-		if (node.attrCount())
-			dialogs.initForScene(node, _scene._sceneId);
-		dialogs.addDialogParts(node);
-		return true;
 	}
 
 	// CScene::Init MOTIONCONTROLLER: CMotion8Controller(scene, node)
@@ -1244,11 +1228,11 @@ private:
 		else if (root.name() == "GRIDOBJECT")
 			result = createGrid(root);
 		else if (root.name() == "SOUND")
-			result = createSound(root);
+			_scene.createSound(root);
 		else if (root.name() == "QUEUE")
 			result = createQueue(root);
 		else if (root.name() == "BEHAVIORCONTROLLER")
-			result = createBehavior(root);
+			_scene.createBehavior(root);
 		else if (root.name() == "GUIMNGR")
 			result = createGuiManager(root);
 		else if (root.name() == "MCTL_COMPOUND")
@@ -1256,11 +1240,11 @@ private:
 		else if (root.name() == "ZCONTROLLER")
 			result = createZController(root);
 		else if (root.name() == "PRELOAD")
-			result = createPreload(root);
+			_scene.createPreload(root);
 		else if (root.name() == "MOTIONCONTROLLER")
 			result = createMotion8Controller(root);
 		else if (root.name() == "DIALOGCONTROLLER")
-			result = createDialogController(root);
+			_scene.createDialogController(root);
 		else if (root.name() == "ENTRANCE")
 			result = createEntrance(root);
 		else if (root.name() == "SELECTION")
@@ -1283,16 +1267,6 @@ private:
 		return startCapture(node);
 	}
 
-	// CScene::Init SOUND: a sound without a known id is skipped, CSound(node, scene id) makes the rest
-	bool createSound(const XmlNode &node) {
-		if (_project._objectIds.find(node.attrStr("id", "")) == 0)
-			return true;
-		if (!_scene._soundList)
-			_scene._soundList.reset(new SoundList());
-		_scene._soundList->addSound(new Sound(node, _scene._sceneId));
-		return true;
-	}
-
 	bool parserCallback_QUEUE(ParserNode *node) {
 		return startCapture(node);
 	}
@@ -1307,12 +1281,6 @@ private:
 
 	bool parserCallback_BEHAVIORCONTROLLER(ParserNode *node) {
 		return startCapture(node);
-	}
-
-	// CScene::Init BEHAVIORCONTROLLER: CBehaviorController(scene, node)
-	bool createBehavior(const XmlNode &node) {
-		_scene._behaviorController.reset(new BehaviorController(&_scene, node));
-		return true;
 	}
 
 	static bool boolProperty(const ParserNode &node, const char *name) {

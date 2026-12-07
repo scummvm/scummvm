@@ -323,6 +323,11 @@ class Scene : public Background {
 	/** CScene::Init QUEUE and ENTRANCE (123748) */
 	MessageQueue *createQueue(const XmlNode &node);
 	Entrance createEntrance(const XmlNode &node);
+	/** CScene::Init SOUND, BEHAVIORCONTROLLER, DIALOGCONTROLLER, PRELOAD: the scene keeps them */
+	void createSound(const XmlNode &node);
+	void createBehavior(const XmlNode &node);
+	void createDialogController(const XmlNode &node);
+	void createPreload(const XmlNode &node);
 
 	void stopAllSounds();
 

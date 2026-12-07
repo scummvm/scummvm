@@ -1805,6 +1805,34 @@ Entrance Scene::createEntrance(const XmlNode &node) {
 	return entrance;
 }
 
+// CScene::Init SOUND (123748): an unknown id is skipped, CSound(node, scene id) makes the rest
+void Scene::createSound(const XmlNode &node) {
+	if (g_ngi->_gameProject->_objectIds.find(node.attrStr("id", "")) == 0)
+		return;
+	if (!_soundList)
+		_soundList.reset(new SoundList());
+	_soundList->addSound(new Sound(node, _sceneId));
+}
+
+// CScene::Init BEHAVIORCONTROLLER (123748): CBehaviorController(scene, node)
+void Scene::createBehavior(const XmlNode &node) {
+	_behaviorController.reset(new BehaviorController(this, node));
+}
+
+// CScene::Init DIALOGCONTROLLER (123748): InitForScene with attributes, then AddDialogParts
+void Scene::createDialogController(const XmlNode &node) {
+	DialogController &dialogs = g_ngi->dialogController();
+	if (node.attrCount())
+		dialogs.initForScene(node, _sceneId);
+	dialogs.addDialogParts(node);
+}
+
+// CScene::Init PRELOAD (123748): CPreloadManager::AddItems (11AB0C)
+void Scene::createPreload(const XmlNode &node) {
+	if (g_ngi->_preloadManager)
+		g_ngi->_preloadManager->addItems(this, node);
+}
+
 // CScene::ClearRoamingParams (12172C)
 void Scene::clearRoamingParams() {
 	_roamingParams.clear();
