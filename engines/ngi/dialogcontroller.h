@@ -23,6 +23,7 @@
 #define NGI_DIALOGCONTROLLER_H
 
 #include "common/array.h"
+#include "common/hashmap.h"
 #include "common/scummsys.h"
 #include "common/str.h"
 
@@ -105,15 +106,78 @@ private:
 	int _curItem; // +36
 };
 
-/** CDialogController (CSingleton): the dialogs; only the scene node is read, untested */
+/** CDialogController (CSingleton): the speech of the scenes, started by the TALK command */
 class DialogController {
 public:
+	/** CDialogController::CDialogController (F731C) */
+	DialogController();
+	/** CDialogController::~CDialogController (F7280) */
+	~DialogController();
+
+	/** CDialogController::Init (F6B1C): the DIALOGCONTROLLER of the project */
+	void init(const XmlNode &node);
 	/** CDialogController::InitForScene (F6CDC): the DIALOGCONTROLLER attributes of a scene */
 	void initForScene(const XmlNode &node, uint sceneId);
-	/** CDialogController::AddDialogParts (F7670): the DIALOGPART children (CDialogPart F700C) */
+	/** CDialogController::AddDialogParts (F7670): the DIALOGPART children */
 	void addDialogParts(const XmlNode &node);
+	/** CDialogController::OnSetScene (F73F6): the parameters of the scene, else the defaults */
+	void onSetScene(uint sceneId);
+
+	/** CDialogController::GetPart (F7458) */
+	DialogPart *getPart(uint partId) const;
+	/** CDialogController::GetAllParts (F6942) */
+	const Common::HashMap<uint, DialogPart *> &getAllParts() const { return _parts; }
+	/** CDialogController::IsTalked (F685A): 0 asks for any part */
+	bool isTalked(uint partId) const;
+	/** CDialogController::GetCurTalkId (F6876) */
+	uint getCurTalkId() const;
+	/** CDialogController::GetCurTalkText (F6884) */
+	Common::String getCurTalkText() const;
+	/** CDialogController::SetSpaceEnabled (F6936) and IsSpaceEnabled (F693C): of the defaults */
+	void setSpaceEnabled(bool enabled);
+	bool isSpaceEnabled() const;
+	/** CDialogController::SetRender (F6946): of the defaults */
+	void setRender(bool render);
+
+	/** CDialogController::Say (F7484): the part starts, the one that talks stops */
+	void say(uint partId, Scene *scene);
 	/** CDialogController::Stop (F74EC): the part of the id, 0 is the current one */
 	void stop(uint partId);
+	/** CDialogController::StopCurrent (F6EA4) */
+	void stopCurrent();
+	/** CDialogController::Pause (F750A) and Resume (F7540): 0 is the current part */
+	void pause(uint partId);
+	void resume(uint partId);
+	/** CDialogController::ResetTalkId (F758E) and IncrementCycledTalkId (F759E) */
+	void resetTalkId(uint partId);
+	void incrementCycledTalkId(uint partId);
+	/** CDialogController::SetAniAndMovement (F75AE) */
+	void setAniAndMovement(uint partId, uint aniId, uint movementId, int copyId);
+
+	/** CDialogController::OnKeyDown (F6F40) */
+	void onKeyDown(uint key);
+	/** CDialogController::OnMouseLKeyDown (F692E), OnMouseRKeyDown (F6930), OnMouseLKeyUp (F6932),
+	 * OnMouseRKeyUp (F6934): empty in the original */
+	void onMouseLKeyDown(uint id);
+	void onMouseRKeyDown(uint id);
+	void onMouseLKeyUp(uint id);
+	void onMouseRKeyUp(uint id);
+	/** CDialogController::Update (F6F56) */
+	void update(uint elapsed);
+	/** CDialogController::Render (F68B0) */
+	void render(float offsetX, float offsetY);
+
+private:
+	/** CDialogController::StartItem (F6D90) */
+	void startItem(Scene *scene);
+	/** CDialogController::Stop (F6E6C): the movement and the sound of the part */
+	void stopPart(DialogPart *part);
+
+	DialogPart *_current; // +8
+	Common::HashMap<uint, DialogPart *> _parts; // +12
+	DialogControllerParams *_params; // +36: the defaults or the entry of the current scene
+	DialogControllerParams _defaultParams; // +40
+	Common::HashMap<uint, DialogControllerParams> _sceneParams; // +100
 };
 
 } // End of namespace NGI

@@ -34,6 +34,9 @@
 
 namespace NGI {
 
+// AKEYCODE_F2: the key that skips the line
+static const uint kKeySkip = 132;
+
 // DialogControllerParams::DialogControllerParams (F66EC)
 DialogControllerParams::DialogControllerParams() {
 	_render = false;
@@ -211,19 +214,252 @@ DialogItem *DialogPart::getNextItem() {
 	}
 }
 
-// CDialogController::InitForScene (F6CDC)
+// CDialogController::CDialogController (F731C)
+DialogController::DialogController() : _current(nullptr), _params(&_defaultParams) {
+}
+
+// CDialogController::~CDialogController (F7280)
+DialogController::~DialogController() {
+	for (Common::HashMap<uint, DialogPart *>::iterator it = _parts.begin(); it != _parts.end(); ++it)
+		delete it->_value;
+}
+
+// CDialogController::Init (F6B1C)
+void DialogController::init(const XmlNode &node) {
+	_defaultParams.init(node);
+}
+
+// CDialogController::InitForScene (F6CDC): the first node of a scene stays
 void DialogController::initForScene(const XmlNode &node, uint sceneId) {
-	warning("STUB/untested: CDialogController::InitForScene (F6CDC) is not ported");
+	DialogControllerParams params;
+	params.initForScene(node, _defaultParams, sceneId);
+	if (!_sceneParams.contains(sceneId))
+		_sceneParams[sceneId] = params;
 }
 
 // CDialogController::AddDialogParts (F7670)
 void DialogController::addDialogParts(const XmlNode &node) {
-	warning("STUB/untested: CDialogController::AddDialogParts (F7670) is not ported");
+	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
+
+	for (uint i = 0; i < node.childCount(); i++) {
+		const XmlNode &child = node[i];
+		if (child.name() != "DIALOGPART")
+			continue;
+		const uint id = ids.find(child.attrStr("id", ""));
+		if (!_parts.contains(id))
+			_parts[id] = new DialogPart(child);
+	}
+}
+
+// CDialogController::OnSetScene (F73F6)
+void DialogController::onSetScene(uint sceneId) {
+	Common::HashMap<uint, DialogControllerParams>::iterator it = _sceneParams.find(sceneId);
+	_params = it == _sceneParams.end() ? &_defaultParams : &it->_value;
+}
+
+// CDialogController::GetPart (F7458)
+DialogPart *DialogController::getPart(uint partId) const {
+	Common::HashMap<uint, DialogPart *>::const_iterator it = _parts.find(partId);
+	return it == _parts.end() ? nullptr : it->_value;
+}
+
+// CDialogController::IsTalked (F685A)
+bool DialogController::isTalked(uint partId) const {
+	if (partId == 0)
+		return _current != nullptr;
+	return _current && partId == _current->_id;
+}
+
+// CDialogController::GetCurTalkId (F6876)
+uint DialogController::getCurTalkId() const {
+	return _current ? _current->_id : 0;
+}
+
+// CDialogController::GetCurTalkText (F6884)
+Common::String DialogController::getCurTalkText() const {
+	if (!_current)
+		return Common::String();
+	// the original copies the string of a null item when the part has no line
+	if (const DialogItem *item = _current->getCurItem())
+		return item->_text;
+	return Common::String();
+}
+
+// CDialogController::SetSpaceEnabled (F6936)
+void DialogController::setSpaceEnabled(bool enabled) {
+	_defaultParams._spaceEnabled = enabled;
+}
+
+// CDialogController::IsSpaceEnabled (F693C)
+bool DialogController::isSpaceEnabled() const {
+	return _defaultParams._spaceEnabled;
+}
+
+// CDialogController::SetRender (F6946)
+void DialogController::setRender(bool render) {
+	_defaultParams._render = render;
+}
+
+// CDialogController::StartItem (F6D90)
+void DialogController::startItem(Scene *scene) {
+	const DialogItem *item = _current->getNextItem();
+	if (!item) {
+		warning("Can't find dialog item for CMD_SAY");
+		return;
+	}
+
+	if (!scene)
+		scene = g_ngi->getCurrentScene();
+	if (AniObject *ani = scene->findAniObjectById(_current->_aniId, _current->_copyId))
+		ani->startMovement(_current->_movementId, 0, -1, false, true, false, -1, false);
+	const float volume = _params->_playSound ? -1.0f : 0.0f;
+	g_ngi->_soundManager.playInScene(scene->_sceneId, item->_soundId, 0, volume, volume, 0);
+	_current->_sceneId = scene->_sceneId;
+	if (g_ngi->getCurrentScene()->_behaviorController)
+		g_ngi->getCurrentScene()->_behaviorController->onStartTalk();
+}
+
+// CDialogController::Stop (F6E6C)
+void DialogController::stopPart(DialogPart *part) {
+	if (part->_sceneId != 0) {
+		// FindAni (F7A10)
+		if (Scene *scene = g_ngi->findScene(part->_sceneId)) {
+			if (AniObject *ani = scene->findAniObjectById(part->_aniId, part->_copyId))
+				ani->stopMovementById(part->_movementId);
+		}
+	}
+	if (const DialogItem *item = part->getCurItem())
+		g_ngi->_soundManager.stop(item->_soundId);
+}
+
+// CDialogController::StopCurrent (F6EA4)
+void DialogController::stopCurrent() {
+	if (!_current)
+		return;
+	g_ngi->getCurrentScene()->message("DIALOGSTOPPED", Common::String::format("%d", _current->_id), nullptr);
+	stopPart(_current);
+	_current = nullptr;
+	if (PictureObject *bgr = _params->getBgr()) {
+		bgr->_scaleX = 1.0f;
+		bgr->_scaleY = 1.0f;
+	}
+}
+
+// CDialogController::Say (F7484)
+void DialogController::say(uint partId, Scene *scene) {
+	stopCurrent();
+	_current = getPart(partId);
+	if (_current)
+		startItem(scene);
+	else
+		warning("Can't find dialog part for CMD_SAY");
 }
 
 // CDialogController::Stop (F74EC)
 void DialogController::stop(uint partId) {
-	warning("STUB/untested: CDialogController::Stop (F74EC) is not ported");
+	if (partId == 0) {
+		stopCurrent();
+		return;
+	}
+	if (DialogPart *part = getPart(partId))
+		stopPart(part);
+}
+
+// CDialogController::Pause (F750A)
+void DialogController::pause(uint partId) {
+	DialogPart *part = partId != 0 ? getPart(partId) : _current;
+	if (!part)
+		return;
+	if (const DialogItem *item = part->getCurItem())
+		g_ngi->_soundManager.pause(item->_soundId);
+	if (_current == part)
+		_current = nullptr;
+}
+
+// CDialogController::Resume (F7540)
+void DialogController::resume(uint partId) {
+	DialogPart *part = partId != 0 ? getPart(partId) : _current;
+	if (!part)
+		return;
+	const DialogItem *item = part->getCurItem();
+	if (!item || !g_ngi->_soundManager.isPlayed(item->_soundId, 0))
+		return;
+	g_ngi->_soundManager.resume(item->_soundId);
+	if (_current != part) {
+		if (_current)
+			stopPart(_current);
+		_current = part;
+	}
+}
+
+// CDialogController::ResetTalkId (F758E)
+void DialogController::resetTalkId(uint partId) {
+	if (DialogPart *part = getPart(partId))
+		part->resetCurItem();
+}
+
+// CDialogController::IncrementCycledTalkId (F759E)
+void DialogController::incrementCycledTalkId(uint partId) {
+	if (DialogPart *part = getPart(partId))
+		part->getNextItem();
+}
+
+// CDialogController::SetAniAndMovement (F75AE)
+void DialogController::setAniAndMovement(uint partId, uint aniId, uint movementId, int copyId) {
+	if (DialogPart *part = getPart(partId)) {
+		part->_aniId = aniId;
+		part->_movementId = movementId;
+		part->_copyId = copyId;
+	}
+}
+
+// CDialogController::OnKeyDown (F6F40)
+void DialogController::onKeyDown(uint key) {
+	if (key == kKeySkip && _params->_spaceEnabled)
+		stopCurrent();
+}
+
+// CDialogController::OnMouseLKeyDown (F692E): empty
+void DialogController::onMouseLKeyDown(uint) {
+}
+
+// CDialogController::OnMouseRKeyDown (F6930): empty
+void DialogController::onMouseRKeyDown(uint) {
+}
+
+// CDialogController::OnMouseLKeyUp (F6932): empty
+void DialogController::onMouseLKeyUp(uint) {
+}
+
+// CDialogController::OnMouseRKeyUp (F6934): empty
+void DialogController::onMouseRKeyUp(uint) {
+}
+
+// CDialogController::Update (F6F56)
+void DialogController::update(uint) {
+	if (!_current)
+		return;
+	const DialogItem *item = _current->getCurItem();
+	// the original reads the sound of a null item
+	if (item && !g_ngi->_soundManager.isPlayed(item->_soundId, 0) && _params->_stopIfSoundStopped)
+		stopCurrent();
+}
+
+// CDialogController::Render (F68B0): the offset is not used, the strip is drawn at 0, 0
+void DialogController::render(float, float) {
+	if (!_params->_render || !_defaultParams._render || !_current)
+		return;
+	// the original reads the text of a null item
+	const DialogItem *item = _current->getCurItem();
+	if (!item)
+		return;
+	if (PictureObject *bgr = _params->getBgr()) {
+		if (bgr->getSizeF().y <= 1.0f)
+			_params->recalcBgr(item->_text);
+		else
+			bgr->render(Common::Point(0, 0));
+	}
+	_params->print(item->_text);
 }
 
 } // End of namespace NGI
