@@ -753,8 +753,8 @@ void GameDarkHalf::r9_travelToTown() {
 		const Graphics::Surface roadPart = roadSurface->getSubArea(Common::Rect(0, 0, 320, 132 - i));
 		_backgroundSurface->drawSurfaceTransparent(&roadPart, 0, i);
 		_vm->_screen->drawSurface(_backgroundSurface, 0, 0);
-		// Possible improvement compared to the original: the original has no delay, the speed depended on the CPU
-		_vm->waitMillis(20);	// CHECKME
+		// Improvement compared to the original: the original has no delay, the speed depended on the CPU
+		_vm->waitMillis(20);	// CHECKME delay value
 	}
 
 	delete roadSurface;
