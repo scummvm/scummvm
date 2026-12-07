@@ -308,7 +308,8 @@ void MainMenuController::onGuiEvent(const Common::String &id, const Common::Stri
 			pushDialog(SC_CONFIRMATION, 2);
 		} else if (id == "BTN_MNU_ACHIEVE" || id == "BTN_MNU_GC") {
 			// PP_CheckInternetConnection, PP_GC_IsAuthorized, PP_GC_ShowAchievements / PP_GC_Authenticate
-			showNotImplemented("Game Center / achievements");
+			// D126: our own list instead of the Google Play Games overlay
+			g_ngi->pushScene(SC_ACHIEVEMENTS);
 		} else if (id == "BTN_MNU_OPTIONS") {
 			pushDialog(SC_OPTIONS, 0);
 		} else if (id == "BTN_MNU_REVIEW") {
