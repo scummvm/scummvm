@@ -45,11 +45,6 @@ static const char *const kThadActionSpriteNames[12] = {
 	"breach_l.pcx", "rreach2.pcx", "lreach2.pcx", "rreach3.pcx", "lreach3.pcx", "bkneel.pcx"
 };
 
-enum {
-	kInputLeftClick = 2,
-	kInputRightClick = 4
-};
-
 // Text area of the interface: (46,133)-(269,158), 3 lines of 8 pixels
 static const int kTextAreaX = 46;
 static const int kTextAreaY = 133;
@@ -781,9 +776,12 @@ void GameDarkHalf::handleMouseClick(const InputEvent &event) {
 		}
 
 		if (_hoverVerb == kVerbTravelTo) {
-			// TODO: if bit 0x800 of _gameFlags3 isn't set, travel. Otherwise:
-			// clearWholeTextArea(); displayText(1127);
-			warning("Travel to: not implemented yet");
+			if (!(_gameFlags3 & 0x800)) {
+				guess_townMap();
+			} else {
+				clearWholeTextArea();
+				displayText(1127);
+			}
 		} else if (_hoverVerb == kVerbMenu) {
 			// TODO: game menu
 			warning("Game menu: not implemented yet");

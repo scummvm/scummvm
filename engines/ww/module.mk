@@ -12,11 +12,13 @@ MODULE_OBJS := \
 	sound.o \
 	staticdata.o \
 	ww.o \
+	darkhalf/dh_dialogs.o \
 	darkhalf/dh_game.o \
 	darkhalf/dh_intro.o \
 	darkhalf/dh_pathfinding.o \
 	darkhalf/dh_rooms.o \
 	darkhalf/dh_staticdata.o \
+	darkhalf/dh_townmap.o \
 	waynesworld/ww_game.o \
 	waynesworld/ww_intro.o \
 	waynesworld/ww_intro_demo.o \

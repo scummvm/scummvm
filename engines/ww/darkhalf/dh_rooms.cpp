@@ -725,7 +725,12 @@ void GameDarkHalf::r11_r18_scrollToRoom10_17() {
 
 // TODO: the original shows Thad going away on the road, waits 3 seconds, then calls refreshBackground
 void GameDarkHalf::r9_travelToTown() {
+	// TODO: the animation of the road scrolling up (kra09: backg.pcx, road.pcx, homer.pcx, Thad scaled down)
 	refreshBackground(17, 265, 125, 3, true);
+	// Thad's house, the town and the cemetery can be reached with the town map
+	guess_townMapLocations[0] = 1;
+	guess_townMapLocations[1] = 1;
+	guess_townMapLocations[4] = 1;
 }
 
 // TODO: close-up of the inside of the shed (room 30)

@@ -27,6 +27,10 @@
 #include "ww/game.h"
 #include "ww/darkhalf/dh_staticdata.h"
 
+namespace Common {
+class File;
+}
+
 namespace Graphics {
 struct Surface;
 }
@@ -38,6 +42,11 @@ class GxlArchive;
 class WWSurface;
 
 namespace DarkHalf {
+
+enum {
+	kInputLeftClick = 2,
+	kInputRightClick = 4
+};
 
 // Event built by pollInput, as in the original
 struct InputEvent {
@@ -106,6 +115,9 @@ private:
 	uint16 _gameFlags7 = 0;
 	bool guess_copsCatchPending = false;
 	int _chapter = 1;
+	bool guess_isInDialog = false;
+	Common::String _dialogFilename;
+	int _dialogTextX = 0, _dialogTextY = 0;
 	int16 guess_townMapLocations[6] = {};	// Set to 1 by the events that make a place reachable from the town map (nhouse.pcx), tested by guess_townMap
 	int16 _roomObjectRooms[kRoomObjectsCount];		// Writable copy of the room numbers of kRoomObjects
 	bool _isInventoryOpen = false;
@@ -190,6 +202,17 @@ private:
 	void r23_refreshRoomBackground_proc(GxlArchive *roomGxl);
 	void r25_refreshRoomBackground_proc(GxlArchive *roomGxl, int previousRoomNumber);
 	void guess_resetTownMapLocations();
+
+	// dh_townmap.cpp
+	void guess_townMap();
+
+	// dh_dialogs.cpp
+	void guess_beginDialog(const char *filename);
+	void guess_endDialog();
+	void guess_displayDialog(int textId, bool append, int choiceCount, bool skipPrefix, const int16 *choiceTextIds, int colorIndex);
+	void guess_drawDialogText(Common::File &fd, int colorIndex);
+	void guess_showDialogMessage(int textId, int seconds);
+	void guess_gameOver_Arrested(int reason);
 
 	// Room objects
 	void moveObjectToRoom(int objectId, int roomNum);
