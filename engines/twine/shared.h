@@ -724,6 +724,7 @@ struct LBAAngles {
 	static int32 ANGLE_2;
 	static int32 ANGLE_1;
 	static int32 ANGLE_0;
+	static const int16 *sinTab;
 
 	static void init(int factor);
 
