@@ -164,6 +164,10 @@ public:
 
 	/** Table with all loaded samples */
 	BodyData _inventoryTable[NUM_INVENTORY_ITEMS];
+	/** LBA2 fixed inventory/throw 3D models (OBJFIX.HQR) */
+	Common::Array<BodyData> _objFixTable;
+
+	const BodyData *getInventoryModel(int32 item) const;
 
 	/** Table with all loaded sprites */
 	uint8 *_spriteTable[NUM_SPRITES]{nullptr};
@@ -250,6 +254,8 @@ public:
 	static constexpr const char *HQR_ANIM3DS_FILE = "anim3ds.hqr";
 	// inventory objects
 	static constexpr const char *HQR_INVOBJ_FILE = "invobj.hqr";
+	// lba2 fixed objects
+	static constexpr const char *HQR_OBJFIX_FILE = "objfix.hqr";
 	// lba2 holomap
 	static constexpr const char *HQR_HOLOMAP_FILE = "holomap.hqr";
 

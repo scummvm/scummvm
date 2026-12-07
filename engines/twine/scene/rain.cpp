@@ -135,15 +135,12 @@ void Rain::AffRain() {
 
 			int32 xp = proj1.x;
 			int32 yp = proj1.y;
-			int32 z0 = ruleThree32(0, 65535, clipZFar, cameraZr - p1.z);
 
 			IVec3 p2 = _engine->_renderer->longWorldRot(TabRain[i].XRain, TabRain[i].YRain, TabRain[i].ZRain);
 			IVec3 proj2 = _engine->_renderer->projectPoint(p2);
 
-			int32 Z0 = cameraZr - p2.z;
-			// int32 z1 = ruleThree32(0, 65535, clipZFar, Z0);
-
-			int32 c = boundRuleThree(16 * 3 + 10, 16 * 3 + 3, clipZFar - startZFog, Z0);
+			const int32 depth = cameraZr - p2.z;
+			int32 c = boundRuleThree(16 * 3 + 10, 16 * 3 + 3, clipZFar - startZFog, depth);
 
 			// Draw rain drop
 			_engine->_workVideoBuffer.drawLine(xp, yp, proj2.x, proj2.y, c);
@@ -154,10 +151,14 @@ void Rain::AffRain() {
 			_engine->_grid->getBlockBufferGround(pos, groundHeight);
 
 			if (TabRain[i].YRain <= groundHeight) {
+				if (depth <= 0) {
+					InitOneRain(&TabRain[i]);
+					continue;
+				}
 				// Splash
 				TabRain[i].XRain = ((xp & 0xFFFF) | (c << 16));
 				TabRain[i].YRain = yp;
-				TabRain[i].ZRain = z0;
+				TabRain[i].ZRain = depth;
 				TabRain[i].Timer = LastTimer;
 			}
 		}

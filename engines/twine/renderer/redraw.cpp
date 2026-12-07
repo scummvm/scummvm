@@ -803,9 +803,11 @@ void Redraw::renderOverlays() {
 			_engine->_interface->box(rect, COLOR_BLACK);
 			_engine->_interface->setClip(rect);
 
-			const BodyData &bodyPtr = _engine->_resources->_inventoryTable[item];
+			const BodyData *bodyPtr = _engine->_resources->getInventoryModel(item);
 			_overlayRotation += 1; // overlayRotation += 8;
-			_engine->_renderer->draw3dObject(40, 40, bodyPtr, _overlayRotation, 16000);
+			if (bodyPtr != nullptr && bodyPtr->getNumVertices() > 0) {
+				_engine->_renderer->draw3dObject(40, 40, *bodyPtr, _overlayRotation, 16000);
+			}
 			_engine->_menu->drawRectBorders(rect);
 			addPhysBox(rect);
 			_engine->_gameState->init3DGame();

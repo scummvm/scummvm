@@ -37,6 +37,15 @@ enum MagicballStrengthType {
 	kFireBallStrength = 8
 };
 
+struct Lba2InventoryObj {
+	int16 box;
+	int16 betaObj;
+	int16 ptMagie;
+	int16 flagInv;
+	int16 idObj3D;
+	int16 tabObj3D[4];
+};
+
 class TwinEEngine;
 
 class GameState {
@@ -129,6 +138,14 @@ public:
 	 * 0 means never used, 1 means already used and automatic re-use
 	 */
 	uint8 _inventoryFlags[NUM_INVENTORY_ITEMS];
+	Lba2InventoryObj _tabInv[MAX_INVENTORY_LBA2];
+	uint8 _tabIndir[MAX_BOX_INVENTORY_LBA2];
+	uint8 _lba2Weapon = LBA2_FLAG_BALLE_MAGIQUE;
+
+	void initLba2Inventory();
+	void initTabIndir();
+	int16 getInventoryObj3D(int32 item) const;
+	void setInventoryState(uint8 num, uint8 idObj3D);
 
 	uint8 _holomapFlags[MAX_HOLO_POS_2];
 
