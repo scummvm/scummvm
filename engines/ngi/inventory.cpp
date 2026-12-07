@@ -1112,19 +1112,13 @@ void Inventory::setXmlData(const XmlNode &node) {
 	}
 }
 
-// CInventory::CleanXml (10BC40): CScene::CleanXml (reread the document) is not ported
+// CInventory::CleanXml (10BC40)
 void Inventory::cleanXml() {
-	warning("STUB/untested: CScene::CleanXml of the inventory (the pictures and the GUI are not read again)");
-	// the items of the document that is read again have no counter; stands in for it
-	for (uint i = 0; i < _items.size(); i++) {
-		_items[i]->_counter = 0;
-		_items[i]->_presentDelay = 0;
-		_items[i]->_state = 0;
-	}
+	Scene::cleanXml();
+
+	for (uint i = 0; i < _items.size(); i++)
+		_items[i]->cleanXml();
 	_visibleItems.clear();
-	_assemblies.clear();
-	_assemblyShown = false;
-	_assemblyFlashTime = -1;
 }
 
 // CInventory::GetXmlData (108304), SetXmlData, CInventoryItem::GetXmlData: id, counter, delay

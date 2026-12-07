@@ -157,6 +157,8 @@ public:
 			float scaleSpeed, float maxScale, float minScale, bool autoCombine, const XmlVector2 &cursorOfs, PictureObject *itemPicture);
 	/** CInventoryItem::SetXmlData: "counter" and "presentDelay" */
 	void setXmlData(const XmlNode &node);
+	/** CInventoryItem::CleanXml (1080B2): no counter */
+	void cleanXml() { _counter = 0; }
 	/** CInventoryItem::OnUpdate: the queue and the growing of the picture when an item is added */
 	void onUpdate(uint32 elapsed);
 
@@ -230,7 +232,7 @@ public:
 	void setXmlData(const XmlNode &node) override;
 	/** CInventory::GetXmlData (108304) and SetXmlData for the savegames: the items, the assemblies */
 	void syncGame(Common::Serializer &s);
-	/** CInventory::CleanXml */
+	/** CInventory::CleanXml (10BC40): CScene::CleanXml, the counters of the items, no visible items */
 	void cleanXml() override;
 	/** CInventory::SaveXml (CGObject::SaveXml: the object saves itself to GetSavePath) */
 	void saveXml(bool flag) override;
@@ -327,8 +329,6 @@ public:
 	int _mode = 0; // +520
 	/** CGObject +5 (GObject::_snapshotTaken has the same byte): set while a queue of the scene runs */
 	bool _queueRunning = false;
-	/** CScene +76: the document of inventory.xml, owned; its first child is the INVENTORY node */
-	Common::ScopedPtr<XmlNode> _xmlDocument;
 };
 
 } // End of namespace NGI
