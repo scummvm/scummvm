@@ -119,6 +119,7 @@ class PhysMaterials;
 class PhysRegistrator;
 class ArcadeInterface;
 class DialogController;
+class MoviePlayer;
 class MessageQueueBuilder;
 class Debugger;
 class BitmapFont;
@@ -218,6 +219,8 @@ public:
 	ArcadeInterface &arcadeInterface();
 	/** CSingleton<CDialogController>::GetInst: created when first needed */
 	DialogController &dialogController();
+	/** CSingleton<CMoviePlayer>::GetInst (FC69C): created when first needed */
+	MoviePlayer &moviePlayer();
 	/** CSingleton<CMessageQueueBuilder>::GetInst (191AC8): created when first needed */
 	MessageQueueBuilder &messageQueueBuilder();
 	/** CSingleton<CDebugger>::GetInst (FC990): created when first needed */
@@ -367,6 +370,7 @@ public:
 	Common::ScopedPtr<Map> _map;
 	Common::ScopedPtr<ArcadeInterface> _arcadeInterface;
 	Common::ScopedPtr<DialogController> _dialogController;
+	Common::ScopedPtr<MoviePlayer> _moviePlayer;
 	Common::ScopedPtr<MessageQueueBuilder> _messageQueueBuilder;
 	Common::ScopedPtr<Debugger> _debugger;
 	Common::ScopedPtr<ChapterManager> _chapterManager;

@@ -23,6 +23,7 @@ MODULE_OBJS = \
 	modal.o \
 	motion.o \
 	movetoinfo.o \
+	movieplayer.o \
 	ngi.o \
 	ngiarchive.o \
 	pathmanager.o \

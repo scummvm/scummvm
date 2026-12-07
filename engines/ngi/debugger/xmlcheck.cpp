@@ -25,6 +25,7 @@
 
 #include "ngi/ngi.h"
 #include "ngi/messages.h"
+#include "ngi/movieplayer.h"
 #include "ngi/motion.h"
 #include "ngi/objects.h"
 #include "ngi/preloadmanager.h"
@@ -317,6 +318,26 @@ void checkFinalFlic() {
 	check(fade._flags == 0, "FinalFlic: update does nothing while it is on");
 }
 
+// CMoviePlayer::PlayMovie (12627C), Update (126382), Stop (1262BC): the platform join fails
+void checkMoviePlayer() {
+	if (!g_ngi->getCurrentScene()) {
+		warning("XMLCHECK SKIP MoviePlayer: no current scene");
+		return;
+	}
+	MoviePlayer player;
+	check(!player.isPlaying(), "MoviePlayer: constructor does not play");
+	check(!player.update(), "MoviePlayer: update without a movie stops nothing and answers false");
+	check(player.playMovie("missing.avi", true) && player.isPlaying(), "MoviePlayer: PlayMovie starts");
+	check(!player.playMovie("other.avi", false), "MoviePlayer: PlayMovie while one plays answers false");
+	player.onMouseLKeyDown(0, 0, 0);
+	player.onKeyUp(0);
+	check(player.isPlaying(), "MoviePlayer: the key up and the mouse down do nothing (and the stop waits for InitPlaying)");
+	player.onKeyDown(0);
+	check(player.isPlaying(), "MoviePlayer: the stop of a movie that has not started does nothing");
+	check(!player.update() && !player.isPlaying(), "MoviePlayer: update: InitPlaying fails for a missing file, the movie is off");
+	g_ngi->_soundManager.resumeInScene(g_ngi->getCurrentScene()->_sceneId);
+}
+
 void checkSceneFile(const Common::String &path) {
 	Scene scene;
 	scene._sceneId = idOf("SC_1");
@@ -358,6 +379,7 @@ void runXmlCheck(const Common::String &what) {
 	checkCapture();
 	checkIds();
 	checkFinalFlic();
+	checkMoviePlayer();
 	if (what.hasPrefix("load:"))
 		checkSceneFile(what.substr(5));
 	if (g_failed)

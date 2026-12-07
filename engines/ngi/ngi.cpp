@@ -37,6 +37,7 @@
 #include "ngi/debugger.h"
 #include "ngi/determinism.h"
 #include "ngi/dialogcontroller.h"
+#include "ngi/movieplayer.h"
 #include "ngi/scenecontroller.h"
 #include "ngi/fullpipe/lift.h"
 #include "ngi/fullpipe/mobile/arcadeinterface.h"
@@ -888,6 +889,12 @@ DialogController &NGIEngine::dialogController() {
 	return *_dialogController;
 }
 
+MoviePlayer &NGIEngine::moviePlayer() {
+	if (!_moviePlayer)
+		_moviePlayer.reset(new MoviePlayer());
+	return *_moviePlayer;
+}
+
 Debugger &NGIEngine::debugger() {
 	if (!_debugger)
 		_debugger.reset(new Debugger());
@@ -908,6 +915,7 @@ void NGIEngine::freeGameLoader() {
 	_help.reset();
 	_arcadeInterface.reset();
 	_dialogController.reset();
+	_moviePlayer.reset();
 	_debugger.reset(); // CGame::Destroy (FD124)
 	setCursor(0);
 	_floaters->deleteAllFlies();
