@@ -24,6 +24,7 @@
 #include "common/ptr.h"
 
 #include "ngi/ngi.h"
+#include "ngi/dialogcontroller.h"
 #include "ngi/font.h"
 #include "ngi/guitextfield.h"
 #include "ngi/messages.h"
@@ -46,6 +47,7 @@ namespace NGI {
 struct XmlCheck {
 	static void checkMotion8(Scene &scene);
 	static void checkTextField(Scene &scene);
+	static void checkDialog(Scene &scene);
 };
 
 namespace {
@@ -357,6 +359,7 @@ void checkSceneFile(const Common::String &path) {
 	checkPreload(scene);
 	XmlCheck::checkMotion8(scene);
 	XmlCheck::checkTextField(scene);
+	XmlCheck::checkDialog(scene);
 }
 
 } // End of anonymous namespace
@@ -444,6 +447,194 @@ void XmlCheck::checkTextField(Scene &scene) {
 	field._selected = false;
 	field.onMouseLKeyDown(Common::Point(0, 110));
 	check(!field._editing && !field._pressed, "GuiTextField: a press of the unselected field ends the editing");
+}
+
+// CDialogPart (F700C), DialogControllerParams (F66EC .. F6B28), CDialogController (F685A .. F7670)
+void XmlCheck::checkDialog(Scene &scene) {
+	DialogController &dialogs = g_ngi->dialogController();
+	const uint sceneId = scene._sceneId;
+	const uint partId = idOf("SND_1_001");
+	const uint otherId = idOf("SND_1_002");
+
+	DialogPart *part = dialogs.getPart(partId);
+	check(part && dialogs.getAllParts().size() == 1 && part->_id == partId && part->_aniId == static_cast<uint>(idOf("ANI_BOY")) && part->_copyId == 0
+		&& part->_movementId == static_cast<uint>(idOf("MV_EGBR_SIGH")), "DIALOGPART: id, ani, copy and mov of the scene node");
+	check(part && part->getAllItems().size() == 1 && part->getAllItems()[0]->_text == g_ngi->getText("TXT_NONE") && part->getAllItems()[0]->_soundId == otherId
+		&& part->getCurItem() == nullptr, "DIALOGPART: one ITEM with its text and sound, no current item yet");
+
+	Common::ScopedPtr<XmlNode> parts(parseText("<?xml version=\"1.0\"?><DIALOGCONTROLLER><DIALOGPART id=\"SND_1_001\"><ITEM text=\"X\"/></DIALOGPART>"
+		"<DIALOGPART id=\"SND_1_002\" ani=\"ANI_BOY\" mov=\"MV_EGBR_SIGH\" sequence=\"1\"><ITEM text=\"A\"/><NOTITEM text=\"Z\"/><ITEM text=\"B\"/><ITEM text=\"C\"/></DIALOGPART>"
+		"<NOTPART id=\"SND_1_000\"/></DIALOGCONTROLLER>"));
+	if (!parts) {
+		check(false, "DIALOGPART: the test document");
+		return;
+	}
+	dialogs.addDialogParts(parts->first());
+	DialogPart *cycled = dialogs.getPart(otherId);
+	check(dialogs.getAllParts().size() == 2 && dialogs.getPart(partId) == part && part->getAllItems().size() == 1, "AddDialogParts: only DIALOGPART nodes, an id that is known stays");
+	check(cycled && cycled->getAllItems().size() == 3 && !dialogs.getPart(0), "DIALOGPART: only ITEM children count");
+
+	// GetNextItem: 1 cycles, 2 stops at the last, 3 plays the sound once, 0 draws
+	Common::ScopedPtr<XmlNode> sequences(parseText("<?xml version=\"1.0\"?><S><P sequence=\"1\"><ITEM text=\"A\"/><ITEM text=\"B\"/></P><P sequence=\"2\"><ITEM text=\"A\"/><ITEM text=\"B\"/></P>"
+		"<P sequence=\"3\"><ITEM text=\"A\" snd=\"SND_1_002\"/><ITEM text=\"B\"/></P><P sequence=\"0\"><ITEM text=\"A\"/></P><P sequence=\"9\"><ITEM text=\"A\"/></P><P/></S>"));
+	if (sequences) {
+		const XmlNode &list = sequences->first();
+		const uint kCycled = 0;
+		const uint kUpTo = 1;
+		const uint kOnce = 2;
+		const uint kDrawn = 3;
+		const uint kUnknown = 4;
+		const uint kEmpty = 5;
+		DialogPart cycle(list[kCycled]);
+		check(cycle.getNextItem()->_text == "A" && cycle.getNextItem()->_text == "B" && cycle.getNextItem()->_text == "A" && cycle.getCurItem()->_text == "A", "GetNextItem 1: A B A");
+		cycle.resetCurItem();
+		check(cycle.getCurItem() == nullptr && cycle.getNextItem()->_text == "A", "ResetCurItem: the next is the first again");
+		DialogPart upTo(list[kUpTo]);
+		check(upTo.getNextItem()->_text == "A" && upTo.getNextItem()->_text == "B" && upTo.getNextItem()->_text == "B", "GetNextItem 2: A B B");
+		DialogPart once(list[kOnce]);
+		const DialogItem *first = once.getNextItem();
+		check(first->_text == "A" && first->_soundId == otherId, "GetNextItem 3: the first line has its sound");
+		const DialogItem *second = once.getNextItem();
+		check(second == first && second->_soundId == 0, "GetNextItem 3: the second call gives the same line without its sound");
+		DialogPart drawn(list[kDrawn]);
+		check(drawn.getNextItem()->_text == "A" && drawn.getCurItem() == drawn.getAllItems()[0], "GetNextItem 0: a random line (one here)");
+		DialogPart unknown(list[kUnknown]);
+		check(unknown.getNextItem() == nullptr, "GetNextItem: an unknown sequence gives nothing");
+		DialogPart empty(list[kEmpty]);
+		check(empty.getNextItem() == nullptr && empty.getCurItem() == nullptr && empty._id == 0, "GetNextItem: a part without lines gives nothing");
+	}
+
+	// the parameters of the scene node (InitForScene) and of the project node (Init)
+	DialogControllerParams defaults;
+	check(!defaults._render && !defaults._font && defaults._x == 20 && defaults._y == 650 && defaults._width == 900 && defaults._height == 200
+		&& defaults._color.r == 1 && defaults._color.a == 1 && defaults._spaceEnabled && defaults._stopIfSoundStopped && defaults._playSound
+		&& defaults._sceneId == 0 && !defaults._bgr, "DialogControllerParams: the defaults");
+	check(dialogs._sceneParams.contains(sceneId) && dialogs._sceneParams.size() == 1, "InitForScene: the scene has its parameters");
+	if (!dialogs._sceneParams.contains(sceneId))
+		return;
+	DialogControllerParams &params = dialogs._sceneParams[sceneId];
+	check(params._render && params._font != nullptr && params._x == 10 && params._y == 20 && params._width == 900 && params._height == 200 && params._sceneId == sceneId
+		&& params._spaceEnabled && params._bgrSceneId == 0, "InitForScene: render, font and the position of the node, the rest of the defaults");
+	Common::ScopedPtr<XmlNode> again(parseText("<?xml version=\"1.0\"?><DIALOGCONTROLLER x=\"99\" space_enabled=\"0\" play_sound=\"0\" w=\"40\"/>"));
+	if (again) {
+		dialogs.initForScene(again->first(), sceneId);
+		check(dialogs._sceneParams.size() == 1 && params._x == 10, "InitForScene: a second node for the scene changes nothing");
+		const uint other = idOf("SC_2");
+		dialogs.initForScene(again->first(), other);
+		check(dialogs._sceneParams.size() == 2 && dialogs._sceneParams[other]._x == 99 && !dialogs._sceneParams[other]._spaceEnabled && !dialogs._sceneParams[other]._playSound
+			&& dialogs._sceneParams[other]._y == 650 && dialogs._sceneParams[other]._render && dialogs._sceneParams[other]._width == 40, "InitForScene: another scene, defaults from the project");
+		dialogs.onSetScene(other);
+		check(dialogs._params == &dialogs._sceneParams[other], "OnSetScene: the parameters of the scene");
+		dialogs.onSetScene(0);
+		check(dialogs._params == &dialogs._defaultParams, "OnSetScene: a scene without parameters uses the defaults");
+		dialogs.onSetScene(sceneId);
+		check(dialogs._params == &params, "OnSetScene: back to the scene");
+	}
+	Common::ScopedPtr<XmlNode> project(parseText("<?xml version=\"1.0\"?><DIALOGCONTROLLER x=\"5\" font=\"dlg.xml\" color=\"1 0.5 0.25 0.75\" bgr_scene=\"SC_COMMON\" bgr_pic=\"PIC_DIALOGS_BGR\"/>"));
+	if (project) {
+		DialogController local;
+		local.init(project->first());
+		const DialogControllerParams &set = local._defaultParams;
+		check(!set._render && set._font != nullptr && set._x == 5 && set._y == 650 && set._color.a == 1 && set._color.r == 0.5f && set._color.g == 0.25f && set._color.b == 0.75f
+			&& set._bgrSceneId == static_cast<uint>(idOf("SC_COMMON")) && set._bgrPictureId == static_cast<uint>(idOf("PIC_DIALOGS_BGR")), "Init: the project node, render off by default");
+		check(local.isSpaceEnabled() && (local.setSpaceEnabled(false), !local.isSpaceEnabled()) && !local._defaultParams._render && (local.setRender(true), local._defaultParams._render),
+			"SetSpaceEnabled, IsSpaceEnabled and SetRender work on the defaults");
+		check(!local.isTalked(0) && !local.isTalked(1) && local.getCurTalkId() == 0 && local.getCurTalkText().empty(), "a new controller talks about nothing");
+	}
+	if (params._font) {
+		const Vector2 one = params.getTextSize("a");
+		DialogControllerParams narrow = params;
+		narrow._width = 30;
+		const Vector2 wrapped = narrow.getTextSize("aaaa bbbb cccc dddd");
+		check(one.x > 0 && one.y > 0 && wrapped.y > one.y && wrapped.x >= one.x, "GetTextSize: the text is divided to the width, the heights add up");
+	}
+
+	// Say, Stop, Pause, Resume: the sound files are missing, so nothing plays
+	dialogs.onSetScene(sceneId);
+	check(!dialogs.isTalked(0) && dialogs.getCurTalkId() == 0, "before Say nobody talks");
+	dialogs.say(0, &scene);
+	check(!dialogs.isTalked(0), "Say: an unknown part stops the talk and starts nothing");
+	dialogs.say(otherId, &scene);
+	check(dialogs.isTalked(0) && dialogs.isTalked(otherId) && !dialogs.isTalked(partId) && dialogs.getCurTalkId() == otherId && dialogs.getCurTalkText() == "A" && cycled->_sceneId == sceneId,
+		"Say: the part talks with its first line (cycled), the scene is kept");
+	dialogs.update(40);
+	check(!dialogs.isTalked(0), "Update: the sound does not play, the talk ends (stop_if_sound_stopped)");
+	params._stopIfSoundStopped = false;
+	dialogs.say(otherId, &scene);
+	dialogs.update(40);
+	check(dialogs.isTalked(otherId) && dialogs.getCurTalkText() == "B", "Update: with stop_if_sound_stopped off the talk goes on; the second Say gives the next line");
+	params._stopIfSoundStopped = true;
+	dialogs.onKeyDown(131);
+	check(dialogs.isTalked(otherId), "OnKeyDown: another key does nothing");
+	params._spaceEnabled = false;
+	dialogs.onKeyDown(132);
+	check(dialogs.isTalked(otherId), "OnKeyDown: key 132 does nothing without space_enabled");
+	params._spaceEnabled = true;
+	dialogs.onKeyDown(132);
+	check(!dialogs.isTalked(0), "OnKeyDown: key 132 stops the talk");
+	dialogs.say(otherId, &scene);
+	dialogs.stop(partId);
+	check(dialogs.isTalked(otherId), "Stop: the id of another part leaves the talk");
+	dialogs.stop(otherId);
+	check(dialogs.isTalked(otherId), "Stop: the id of the talking part stops its sound only (the part stays current)");
+	dialogs.pause(partId);
+	check(dialogs.isTalked(otherId), "Pause: another part does not touch the talk");
+	dialogs.pause(0);
+	check(!dialogs.isTalked(0), "Pause: the current part is paused and no longer current");
+	dialogs.resume(0);
+	check(!dialogs.isTalked(0), "Resume: without a current part nothing starts");
+	dialogs.say(otherId, &scene);
+	dialogs.resume(otherId);
+	check(dialogs.isTalked(otherId), "Resume: a part whose sound does not play changes nothing");
+	dialogs.stop(0);
+	check(!dialogs.isTalked(0), "Stop 0: the current talk ends");
+
+	dialogs.resetTalkId(otherId);
+	check(cycled->getCurItem() == nullptr, "ResetTalkId: no current line");
+	dialogs.incrementCycledTalkId(otherId);
+	dialogs.incrementCycledTalkId(otherId);
+	check(cycled->getCurItem() && cycled->getCurItem()->_text == "B", "IncrementCycledTalkId: the next line");
+	dialogs.setAniAndMovement(otherId, 12, 34, 5);
+	check(cycled->_aniId == 12 && cycled->_movementId == 34 && cycled->_copyId == 5, "SetAniAndMovement");
+	dialogs.setAniAndMovement(0, 1, 2, 3);
+	dialogs.resetTalkId(0);
+
+	// Render: the strip under the text gets its height at the bottom of the screen, the text is drawn
+	PictureObject *bgr = scene.findPictureObjectById(idOf("PIC_SC1_LADDER"), 0);
+	if (bgr && params._font) {
+		const float savedX = bgr->_x;
+		const float savedY = bgr->_y;
+		dialogs.setRender(true);
+		dialogs.render(0, 0);
+		dialogs.say(otherId, &scene);
+		params._bgr = bgr;
+		bgr->_scaleY = 0.0f;
+		Graphics::ManagedSurface before;
+		before.copyFrom(g_ngi->_backgroundSurface);
+		dialogs.render(0, 0);
+		const float height = params.getTextSize(dialogs.getCurTalkText()).y + 5.0f;
+		check(bgr->_scaleY == height && bgr->_scaleX == 1.0f && params._y == static_cast<float>(g_ngi->_backgroundSurface.h) - height && bgr->_x == 0 && bgr->_y == params._y && bgr->_z == 0,
+			"Render: a strip of one pixel gets the height of the text + 5 at the bottom (RecalcBgr)");
+		dialogs.render(0, 0);
+		uint changed = 0;
+		for (int y = 0; y < before.h; y++) {
+			for (int x = 0; x < before.w; x++)
+				changed += before.getPixel(x, y) != g_ngi->_backgroundSurface.getPixel(x, y);
+		}
+		check(changed > 0, "Render: the picture and the text are drawn");
+		dialogs.stopCurrent();
+		check(!dialogs.isTalked(0) && bgr->_scaleX == 1.0f && bgr->_scaleY == 1.0f, "StopCurrent: the strip is one pixel again");
+		g_ngi->_backgroundSurface.copyFrom(before);
+		params._bgr = nullptr;
+		dialogs.setRender(false);
+		bgr->_x = savedX;
+		bgr->_y = savedY;
+	}
+	dialogs.onMouseLKeyDown(0);
+	dialogs.onMouseRKeyDown(0);
+	dialogs.onMouseLKeyUp(0);
+	dialogs.onMouseRKeyUp(0);
+	check(!dialogs.isTalked(0), "the mouse handlers do nothing");
 }
 
 void runXmlCheck(const Common::String &what) {
