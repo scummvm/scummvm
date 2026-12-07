@@ -198,6 +198,9 @@ public:
 	IVec3 worldRotatePoint(const IVec3& vec);
 
 	void renderPolygons(const CmdRenderPolygon &polygon, const ComputedVertex *vertices);
+	bool drawLine(int32 x0, int32 y0, int32 x1, int32 y1, uint8 color);
+	void drawBox(const Common::Rect &rect, uint8 color, const Common::Rect &clip);
+	void shadeBox(const Common::Rect &rect, int32 colorAdj);
 
 	inline IVec3 projectPoint(const IVec3& pos) { // ProjettePoint
 		return projectPoint(pos.x, pos.y, pos.z);

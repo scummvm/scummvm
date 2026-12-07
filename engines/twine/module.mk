@@ -66,7 +66,7 @@ MODULE_OBJS += \
 	debugger/debugtools.o
 endif
 
-ifdef USE_OPENGL_GAME
+ifdef USE_OPENGL_SHADERS
 MODULE_OBJS += renderer/renderer_gl.o
 endif
 

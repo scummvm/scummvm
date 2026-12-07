@@ -37,15 +37,15 @@ public:
 
 	void begin(const Common::Rect &clip) override;
 	void drawPolygon(const CmdRenderPolygon &polygon, const ComputedVertex *vertices, int details) override;
-	void drawLine(int x1, int y1, int x2, int y2, byte color) override;
+	bool drawLine(int x1, int y1, int x2, int y2, byte color) override;
 	void drawSphere(int x, int y, int radius, uint8 renderType, uint16 color, int details) override;
+	void drawBox(const Common::Rect &rect, byte color) override;
+	void shadeBox(const Common::Rect &rect, int32 colorAdj) override;
 	void end() override {}
 
 	void beginHolomap(const byte *image, uint32 size) override;
 	void drawHolomapTriangle(const ComputedVertex *vertices, const ComputedVertex *texCoords) override;
 	void endHolomap() override;
-
-	static bool drawClippedLine(Graphics::ManagedSurface &target, const Common::Rect &clip, int32 x0, int32 y0, int32 x1, int32 y1, byte color);
 
 private:
 	Graphics::ManagedSurface &_target;

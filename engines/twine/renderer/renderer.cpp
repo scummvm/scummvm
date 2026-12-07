@@ -26,7 +26,7 @@
 #ifdef USE_TINYGL
 #include "twine/renderer/renderer_tinygl.h"
 #endif
-#ifdef USE_OPENGL_GAME
+#ifdef USE_OPENGL_SHADERS
 #include "graphics/opengl/context.h"
 #include "twine/renderer/renderer_gl.h"
 #endif
@@ -55,9 +55,10 @@ Renderer::~Renderer() {
 }
 
 void Renderer::init() {
-#ifdef USE_OPENGL_GAME
+#ifdef USE_OPENGL_SHADERS
 	if (ConfMan.getBool("twine_opengl")) {
-		if (!OpenGLRenderer::isAvailable() && g_system->getOpenGLType() == OpenGL::kContextGL) {
+		if (!OpenGLRenderer::isAvailable() &&
+			(g_system->getOpenGLType() == OpenGL::kContextGL || g_system->getOpenGLType() == OpenGL::kContextGLES2)) {
 			g_system->beginGFXTransaction();
 			if (g_system->setGraphicsMode("opengl")) {
 				g_system->initSize(_engine->width(), _engine->height(), &_engine->_frontVideoBuffer.format);
@@ -69,7 +70,7 @@ void Renderer::init() {
 			_rasterizer = new OpenGLRenderer(_engine->_frontVideoBuffer);
 			return;
 		}
-		warning("TwinE: the OpenGL renderer requires a compatible desktop OpenGL context");
+		warning("TwinE: the OpenGL renderer requires OpenGL shader and FBO support");
 	}
 #endif
 #ifdef USE_TINYGL
@@ -86,6 +87,28 @@ void Renderer::init() {
 void Renderer::renderPolygons(const CmdRenderPolygon &polygon, const ComputedVertex *vertices) {
 	_rasterizer->begin(_engine->_interface->_clip);
 	_rasterizer->drawPolygon(polygon, vertices, _engine->_cfgfile.PolygonDetails);
+	_rasterizer->end();
+}
+
+bool Renderer::drawLine(int32 x0, int32 y0, int32 x1, int32 y1, uint8 color) {
+	_rasterizer->begin(_engine->_interface->_clip);
+	const bool drawn = _rasterizer->drawLine(x0, y0, x1, y1, color);
+	_rasterizer->end();
+	return drawn;
+}
+
+void Renderer::drawBox(const Common::Rect &rect, uint8 color, const Common::Rect &clip) {
+	if (!rect.isValidRect()) {
+		return;
+	}
+	_rasterizer->begin(clip);
+	_rasterizer->drawBox(rect, color);
+	_rasterizer->end();
+}
+
+void Renderer::shadeBox(const Common::Rect &rect, int32 colorAdj) {
+	_rasterizer->begin(_engine->rect());
+	_rasterizer->shadeBox(rect, colorAdj);
 	_rasterizer->end();
 }
 
