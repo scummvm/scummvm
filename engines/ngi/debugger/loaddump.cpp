@@ -48,6 +48,7 @@ struct LoadDump {
 	Common::String _text;
 
 	static Common::String fl(double value);
+	static Common::String num(double value);
 	static Common::String idName(int id);
 	static Common::String quoted(const Common::String &text);
 	static Common::String rectText(const Common::Rect &rect);
@@ -78,6 +79,13 @@ Common::String LoadDump::fl(double value) {
 	if (value == 0.0)
 		value = 0.0; // no negative zero
 	return Common::String::format("%.3f", value);
+}
+
+Common::String LoadDump::num(double value) {
+	// a whole number as an integer (the lines of the int members read the same), else three decimals
+	if (value == floor(value) && fabs(value) < 1.0e10)
+		return Common::String::format("%.0f", value == 0.0 ? 0.0 : value);
+	return fl(value);
 }
 
 Common::String LoadDump::idName(int id) {
@@ -268,7 +276,8 @@ void LoadDump::dumpMotionController(const MotionController *controller, const ch
 	if (const MovGraph *graph = dynamic_cast<const MovGraph *>(controller)) {
 		line(Common::String::format("%sGRAPH nodes %u links %u", indent, (uint)graph->_nodes.size(), (uint)graph->_links.size()));
 		for (const MovGraphNode *node : graph->_nodes)
-			line(Common::String::format("%sNODE id %d xyz %d,%d,%d f10 %d flags %d", more.c_str(), node->_id, node->_x, node->_y, node->_z, node->_field_10, node->_flags));
+			line(Common::String::format("%sNODE id %d xyz %s,%s,%s f10 %d flags %d", more.c_str(), node->_id, num(node->_x).c_str(), num(node->_y).c_str(), num(node->_z).c_str(), node->_field_10,
+				node->_flags));
 		for (const MovGraphLink *link : graph->_links) {
 			Common::String movements;
 			for (uint i = 0; i < link->_movementIds.size(); i++)

@@ -245,7 +245,7 @@ void checkMotion(Scene &scene) {
 	if (graph && graph->_nodes.size() == 2 && graph->_links.size() == 2) {
 		const MovGraphNode *one = graph->getNodeById(1);
 		const MovGraphNode *two = graph->getNodeById(2);
-		check(one && two && one->_x == 10 && one->_y == 20 && one->_z == 3 && one->_flags == 2 && two->_x == 50 && two->_y == 60 && two->_z == 0 && two->_flags == 0, "GRAPH_NODE: id flags x y z (10.9 gives 10)");
+		check(one && two && one->_x == 10.9f && one->_y == 20.0f && one->_z == 3.0f && one->_flags == 2 && two->_x == 50.0f && two->_y == 60.0f && two->_z == 0.0f && two->_flags == 0, "GRAPH_NODE: id flags, x y z as floats");
 		const MovGraphLink *link = graph->_links.front();
 		check(link->_flags == 268435457u && link->_length == 12.5 && link->_angle == 0.25 && link->_title == "lnk", "GRAPH_LINK: flags, length, angle, title");
 		check(link->_graphSrc == two && link->_graphDst == one, "GRAPH_LINK: the ends come from the nodes that follow the link");

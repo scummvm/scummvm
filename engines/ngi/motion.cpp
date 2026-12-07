@@ -3518,9 +3518,9 @@ void MovGraphLink::recalcLength() {
 MovGraphNode::MovGraphNode(const XmlNode &node) : MovGraphNode() {
 	_id = node.attrInt("id", 0);
 	_flags = node.attrInt("flags", 0);
-	_x = static_cast<int>(node.attrFloat("x", 0.0f));
-	_y = static_cast<int>(node.attrFloat("y", 0.0f));
-	_z = static_cast<int>(node.attrFloat("z", 0.0f));
+	_x = node.attrFloat("x", 0.0f);
+	_y = node.attrFloat("y", 0.0f);
+	_z = node.attrFloat("z", 0.0f);
 }
 
 bool MovGraphNode::load(MfcArchive &file) {

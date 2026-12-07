@@ -184,9 +184,9 @@ private:
 class MovGraphNode : public CObject {
 public:
 	int _id = 0;
-	int _x;
-	int _y;
-	int _z;
+	float _x;
+	float _y;
+	float _z;
 	int16 _field_10;
 	int _flags;
 
