@@ -49,7 +49,8 @@ namespace TwinE {
 #define RESSHQR_HOLOARROWMDL 10     // lba1
 #define RESSHQR_HOLOTWINARROWMDL 11 // lba1
 
-#define RESSHQR_BLACKPAL 9   // lba2
+#define RESSHQR_LBA2_SPRITEBOXDATA 5 // lba2 (RESS_GOODIES_GPC)
+#define RESSHQR_BLACKPAL 9           // lba2
 #define RESSHQR_ECLAIRPAL 10 // lba2
 #define RESSHQR_ARROWBIN 12  // lba2
 #define SAMPLE_RAIN 13
