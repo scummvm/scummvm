@@ -247,11 +247,17 @@ static ReturnType processLifeConditions(TwinEEngine *engine, LifeScriptContext &
 	}
 	case kcANIM:
 		debugCN(3, kDebugLevels::kDebugScriptsLife, "anim(");
+		if (engine->isLBA2()) {
+			conditionValueSize = ReturnType::RET_S16;
+		}
 		engine->_scene->_currentScriptValue = (int16)ctx.actor->_genAnim;
 		break;
 	case kcANIM_OBJ: {
 		int32 actorIdx = ctx.stream.readByte();
 		debugCN(3, kDebugLevels::kDebugScriptsLife, "anim_obj(%i", actorIdx);
+		if (engine->isLBA2()) {
+			conditionValueSize = ReturnType::RET_S16;
+		}
 		engine->_scene->_currentScriptValue = (int16)engine->_scene->getActor(actorIdx)->_genAnim;
 		break;
 	}
@@ -263,6 +269,7 @@ static ReturnType processLifeConditions(TwinEEngine *engine, LifeScriptContext &
 	case kcL_TRACK_OBJ: {
 		int32 actorIdx = ctx.stream.readByte();
 		debugCN(3, kDebugLevels::kDebugScriptsLife, "track_obj(%i", actorIdx);
+		conditionValueSize = ReturnType::RET_U8;
 		engine->_scene->_currentScriptValue = engine->_scene->getActor(actorIdx)->_labelTrack;
 		break;
 	}
@@ -290,6 +297,9 @@ static ReturnType processLifeConditions(TwinEEngine *engine, LifeScriptContext &
 	case kcFLAG_GAME: {
 		int32 flagIdx = ctx.stream.readByte();
 		debugCN(3, kDebugLevels::kDebugScriptsLife, "flag_game(%i", flagIdx);
+		if (engine->isLBA2()) {
+			conditionValueSize = ReturnType::RET_S16;
+		}
 		if (!engine->_gameState->inventoryDisabled() ||
 			(engine->_gameState->inventoryDisabled() && flagIdx >= MaxInventoryItems)) {
 			engine->_scene->_currentScriptValue = engine->_gameState->hasGameFlag(flagIdx);
@@ -313,6 +323,9 @@ static ReturnType processLifeConditions(TwinEEngine *engine, LifeScriptContext &
 	case kcLIFE_POINT_OBJ: {
 		int32 actorIdx = ctx.stream.readByte();
 		debugCN(3, kDebugLevels::kDebugScriptsLife, "life_point_obj(%i", actorIdx);
+		if (engine->isLBA2()) {
+			conditionValueSize = ReturnType::RET_S16;
+		}
 		engine->_scene->_currentScriptValue = engine->_scene->getActor(actorIdx)->_lifePoint;
 		break;
 	}
@@ -323,7 +336,7 @@ static ReturnType processLifeConditions(TwinEEngine *engine, LifeScriptContext &
 	case kcNUM_GOLD_PIECES:
 		debugCN(3, kDebugLevels::kDebugScriptsLife, "num_gold_pieces(");
 		conditionValueSize = ReturnType::RET_S16;
-		if (engine->_scene->_planet > 2) {
+		if (engine->_scene->_planet >= 2) {
 			engine->_scene->_currentScriptValue = engine->_gameState->_zlitosPieces;
 		} else {
 			engine->_scene->_currentScriptValue = engine->_gameState->_goldPieces;
@@ -844,7 +857,7 @@ int32 ScriptLife::lBODY_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) {
  * @note Opcode @c 0x13
  */
 int32 ScriptLife::lANIM(TwinEEngine *engine, LifeScriptContext &ctx) {
-	const AnimationTypes animIdx = (AnimationTypes)ctx.stream.readByte();
+	const AnimationTypes animIdx = (AnimationTypes)(engine->isLBA2() ? ctx.stream.readUint16LE() : ctx.stream.readByte());
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::ANIM(%i)", (int)animIdx);
 	engine->_animations->initAnim(animIdx, AnimType::kAnimationTypeRepeat, AnimationTypes::kStanding, ctx.actorIdx);
 	return 0;
@@ -856,7 +869,7 @@ int32 ScriptLife::lANIM(TwinEEngine *engine, LifeScriptContext &ctx) {
  */
 int32 ScriptLife::lANIM_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) {
 	const int32 otherActorIdx = ctx.stream.readByte();
-	const AnimationTypes otherAnimIdx = (AnimationTypes)ctx.stream.readByte();
+	const AnimationTypes otherAnimIdx = (AnimationTypes)(engine->isLBA2() ? ctx.stream.readUint16LE() : ctx.stream.readByte());
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::ANIM_OBJ(%i, %i)", (int)otherActorIdx, (int)otherAnimIdx);
 	engine->_animations->initAnim(otherAnimIdx, AnimType::kAnimationTypeRepeat, AnimationTypes::kStanding, otherActorIdx);
 	return 0;
@@ -1957,7 +1970,7 @@ int32 ScriptLife::lMESSAGE_SENDELL(TwinEEngine *engine, LifeScriptContext &ctx) 
  * @note Opcode @c 0x5F
  */
 int32 ScriptLife::lANIM_SET(TwinEEngine *engine, LifeScriptContext &ctx) {
-	const AnimationTypes animIdx = (AnimationTypes)ctx.stream.readByte();
+	const AnimationTypes animIdx = (AnimationTypes)(engine->isLBA2() ? ctx.stream.readUint16LE() : ctx.stream.readByte());
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::ANIM_SET(%i)", (int)animIdx);
 
 	ctx.actor->_genAnim = AnimationTypes::kAnimNone;
