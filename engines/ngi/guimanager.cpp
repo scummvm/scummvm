@@ -27,6 +27,7 @@
 #include "ngi/guitextfield.h"
 #include "ngi/ngi.h"
 #include "ngi/inventory.h"
+#include "ngi/pathmanager.h"
 #include "ngi/scene.h"
 
 namespace NGI {
@@ -504,25 +505,35 @@ GuiSlider::GuiSlider(Scene &scene, const XmlNode &node) :
 	_startY = node.attrFloat("startY", 0.0f);
 	_endX = node.attrFloat("endX", 0.0f);
 	_endY = node.attrFloat("endY", 0.0f);
-	// the original makes its own texture here (CRender::CreateTexture), D127
-	_picture = textureId ? findPicture(sceneId, textureId) : nullptr;
+	_texture = nullptr;
+	if (textureId) {
+		_texture = new Texture();
+		createTexture(*_texture, PathManager::makePicturePath(sceneId, textureId, false));
+	}
+}
+
+// CGuiSlider::~CGuiSlider (1014D4)
+GuiSlider::~GuiSlider() {
+	GuiSlider::unloadTexture();
+	delete _texture;
 }
 
 // CGuiSlider::Load (10149E) and Unload (1014C4): the size is the one of the texture
 uint GuiSlider::loadTexture() {
-	const uint size = _picture ? _picture->load() : 0;
-	if (_picture)
-		_size = _picture->getFullSize();
+	if (!_texture)
+		return 0;
+	const uint size = _texture->loadTexture();
+	_size = _texture->getDimensions();
 	return size;
 }
 
 uint GuiSlider::unloadTexture() {
-	return _picture ? _picture->unload() : 0;
+	return _texture ? _texture->unloadTexture() : 0;
 }
 
 // CGuiSlider::Render (101512)
 void GuiSlider::render(Graphics::ManagedSurface &target, const Vector2 &scroll) const {
-	if (!_visible || !_picture)
+	if (!_visible || !_texture)
 		return;
 	float x = _x;
 	float y = _y;
@@ -530,7 +541,7 @@ void GuiSlider::render(Graphics::ManagedSurface &target, const Vector2 &scroll) 
 		x -= scroll.x;
 		y -= scroll.y;
 	}
-	_picture->_picture->blitTo(target, Common::Point((int)floorf(x + 0.5f), (int)floorf(y + 0.5f)));
+	_texture->blitTo(target, Common::Point((int)floorf(x + 0.5f), (int)floorf(y + 0.5f)));
 }
 
 // CGuiSlider::Hit (FFDC4): a scene point; the knob is hit where its texture is opaque enough
@@ -547,17 +558,9 @@ bool GuiSlider::hitScene(float x, float y) const {
 	const float localY = y - _y;
 	if (!(localY > 0.0f))
 		return false;
-	if (!_picture)
+	if (!_texture)
 		return false;
-	Texture *texture = _picture->_picture;
-	const int oldX = texture->_x;
-	const int oldY = texture->_y;
-	texture->_x = 0;
-	texture->_y = 0;
-	const bool result = texture->hit((int)localX, (int)localY, _hitAlpha);
-	texture->_x = oldX;
-	texture->_y = oldY;
-	return result;
+	return _texture->hitAlpha(localX, localY, static_cast<uint>(_hitAlpha));
 }
 
 bool GuiSlider::hit(Common::Point pos) const {

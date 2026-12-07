@@ -1290,6 +1290,24 @@ bool Texture::isPointInside(int x, int y) {
 	return false;
 }
 
+// CTexture::Hit (11B480), GetColor (11B456); the flag +24 of a texture over 2048 x 590 is not kept
+bool Texture::hitAlpha(float x, float y, uint minAlpha) const {
+	const int pixelX = static_cast<int>(x + (x < 0.0f ? -0.5f : 0.5f));
+	const int pixelY = static_cast<int>(y + (y < 0.0f ? -0.5f : 0.5f));
+	uint alpha = 0;
+	if (pixelX >= 0 && pixelY >= 0 && pixelX < _width && pixelY < _height && _bitmap && _bitmap->_surface) {
+		const Graphics::ManagedSurface &surface = *_bitmap->_surface;
+		const uint32 color = surface.getPixel(pixelX, pixelY);
+		if (surface.hasTransparentColor() && color == surface.getTransparentColor())
+			alpha = 0;
+		else if (!surface.format.aBits())
+			alpha = 255;
+		else
+			alpha = ((color >> surface.format.aShift) & surface.format.aMax()) * 255 / surface.format.aMax();
+	}
+	return alpha >= minAlpha;
+}
+
 bool Texture::hit(int x, int y, int minAlpha) {
 	if (x < _x || y < _y || x >= _x + _width || y >= _y + _height)
 		return false;

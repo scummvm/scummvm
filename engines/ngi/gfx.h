@@ -103,6 +103,8 @@ struct RenderParams {
 };
 
 class Texture : public MemoryObject {
+	friend struct XmlCheck;
+
 public:
 	Texture();
 	~Texture() override;
@@ -144,6 +146,8 @@ public:
 	bool isPointInside(int x, int y);
 	/** minAlpha: XML projects (CTexture::Hit) hit a pixel from this alpha on, 0 = any visible */
 	bool hit(int x, int y, int minAlpha = 0);
+	/** CTexture::Hit (11B480): the alpha at the rounded point is minAlpha or more */
+	bool hitAlpha(float x, float y, uint minAlpha) const;
 	int getColor(int x, int y);
 	int getPixelAtPosEx(int x, int y);
 

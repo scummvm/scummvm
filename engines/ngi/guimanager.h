@@ -37,6 +37,7 @@ namespace NGI {
 
 class Scene;
 class PictureObject;
+class Texture;
 
 /** BUTTON_INIT of CGuiButton::CGuiButton: the pictures and sounds of a button made by code */
 struct GuiButtonInit {
@@ -175,6 +176,7 @@ class GuiSlider : public GuiElement {
 public:
 	/** CGuiSlider::CGuiSlider (101EC4) */
 	GuiSlider(Scene &scene, const XmlNode &node);
+	~GuiSlider() override;
 	uint loadTexture() override;
 	uint unloadTexture() override;
 	void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const override;
@@ -200,6 +202,7 @@ private:
 
 	float _x; // +20
 	float _y; // +24
+	Texture *_texture; // +52: its own texture, made in the constructor
 	int _selectSound; // +56
 	int _pressSound; // +60
 	float _pressOffsetX = 0; // +64

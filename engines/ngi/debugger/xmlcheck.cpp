@@ -63,6 +63,7 @@ struct XmlCheck {
 	static void checkMotion8(Scene &scene);
 	static void checkTextField(Scene &scene);
 	static void checkGui(Scene &scene);
+	static void checkSlider(Scene &scene);
 	static void checkDialog(Scene &scene);
 	static void checkAchievementController();
 	static void checkAchievementsPage();
@@ -397,6 +398,7 @@ void checkSceneFile(const Common::String &path) {
 	XmlCheck::checkMotion8(scene);
 	XmlCheck::checkTextField(scene);
 	XmlCheck::checkGui(scene);
+	XmlCheck::checkSlider(scene);
 	XmlCheck::checkDialog(scene);
 }
 
@@ -475,7 +477,7 @@ void XmlCheck::checkGui(Scene &scene) {
 	check(check2 && !check2->_checked && check2->_checkSound == idOf("SND_1_001") && check2->_uncheckSound == idOf("SND_1_001"), "CHECKBOX: uncheck is the check sound by default");
 
 	GuiSlider *slider = dynamic_cast<GuiSlider *>(gui.getElement("SLD"));
-	check(slider && slider->_picture == tube && slider->_x == 260.0f && slider->_y == 258.0f && slider->_startX == 260.0f && slider->_endX == 440.5f && slider->_startY == 258.0f && slider->_endY == 259.0f, "SLIDER: texture, x, y, startX, endX, startY, endY");
+	check(slider && slider->_texture && !slider->_picture && slider->_x == 260.0f && slider->_y == 258.0f && slider->_startX == 260.0f && slider->_endX == 440.5f && slider->_startY == 258.0f && slider->_endY == 259.0f, "SLIDER: texture, x, y, startX, endX, startY, endY");
 	check(slider && slider->_pressSound == idOf("SND_1_001") && slider->_selectSound == 0 && slider->_cursor == 2 && slider->_pressOffsetX == 0.0f && slider->_pressOffsetY == 0.0f, "SLIDER: press, no select, cursor");
 
 	GuiProgressBar *bar = dynamic_cast<GuiProgressBar *>(gui.getElement("PRG"));
@@ -507,6 +509,110 @@ void XmlCheck::checkGui(Scene &scene) {
 	GuiTextField *field2 = dynamic_cast<GuiTextField *>(gui.getElement("FLD2"));
 	check(field2 && field2->_width == 77.0f && field2->_text == "x" && field2->_cursorColor.a == 0.25f && field2->_cursorColor.r == 0.125f && field2->_cursorColor.g == 0.0625f && field2->_cursorColor.b == 0.5f,
 		"TEXTFIELD: w is kept, cursor_color gives the four numbers in the order of AttrColor");
+}
+
+// CGuiSlider (101EC4): its own texture; Load, Unload, Render, Hit 10149E 1014C4 101512 FFDC4
+void XmlCheck::checkSlider(Scene &scene) {
+	GuiSlider *slider = dynamic_cast<GuiSlider *>(scene._guiManager->getElement("SLD"));
+	const PictureObject *tube = scene.findPictureObjectById(idOf("PIC_SC1_RTRUBA"), 0);
+	check(slider && tube, "SLIDER: the element and the picture are there");
+	if (!slider || !tube)
+		return;
+	const Common::Path path = PathManager::makePicturePath(scene._sceneId, idOf("PIC_SC1_RTRUBA"), false);
+	check(slider->_texture && slider->_texture != tube->_picture && slider->_texture->getFileName() == path, "SLIDER: an own texture of MakePicturePath(scene, texture), not the one of the picture");
+	if (!slider->_texture)
+		return;
+	const Dims dims = slider->_texture->getDimensions();
+	check(dims.x > 0 && dims.y > 0, "SLIDER: the size is known before the load");
+	check(dims == g_ngi->_gameProject->_textureSizes.getValOrDefault(path), "SLIDER: the size is the one of the file in the texture sizes");
+	check(!slider->_texture->isTextureLoaded(), "SLIDER: the pixels are not there before the load");
+
+	const uint memory = slider->_texture->getSizeInMemory();
+	check(slider->loadTexture() == memory && slider->_texture->isTextureLoaded() && slider->_size == Common::Point(dims.x, dims.y), "SLIDER: Load loads the own texture and takes its size");
+	check(slider->loadTexture() == 0 && slider->unloadTexture() == 0 && slider->_texture->isTextureLoaded(), "SLIDER: the load count is the one of the slider (2 loads, 1 unload)");
+	check(tube->_picture != slider->_texture, "SLIDER: the picture of the scene keeps its own texture");
+
+	// an opaque and a transparent pixel (the point must be right of and below the top left)
+	int opaqueX = -1;
+	int opaqueY = -1;
+	int clearX = -1;
+	int clearY = -1;
+	for (int y = 1; y < dims.y; y++) {
+		for (int x = 1; x < dims.x; x++) {
+			if (slider->_texture->hitAlpha(static_cast<float>(x), static_cast<float>(y), 1)) {
+				if (opaqueX < 0) {
+					opaqueX = x;
+					opaqueY = y;
+				}
+			} else if (clearX < 0) {
+				clearX = x;
+				clearY = y;
+			}
+		}
+	}
+	check(opaqueX > 0, "SLIDER: the texture has an opaque pixel");
+	slider->_visible = true;
+	slider->_active = true;
+	slider->_scrolling = false;
+	const float sceneX = static_cast<float>(scene._x);
+	const float sceneY = static_cast<float>(scene._y);
+	const float left = slider->_x + sceneX;
+	const float top = slider->_y + sceneY;
+	slider->_hitAlpha = 1;
+	check(slider->hitScene(left + opaqueX, top + opaqueY), "SLIDER: Hit on an opaque pixel");
+	if (clearX > 0)
+		check(!slider->hitScene(left + clearX, top + clearY), "SLIDER: no hit on a transparent pixel");
+	check(slider->hitScene(left + opaqueX + 0.4f, top + opaqueY + 0.4f) && !slider->hitScene(left, top + opaqueY) && !slider->hitScene(left + opaqueX, top) && !slider->hitScene(left + dims.x + 3, top + opaqueY),
+		"SLIDER: the point is rounded, at or left of the top left and outside the texture do not hit");
+	slider->_visible = false;
+	check(!slider->hitScene(left + opaqueX, top + opaqueY), "SLIDER: an invisible slider is not hit");
+	slider->_visible = true;
+	slider->_hitAlpha = 255;
+	if (clearX > 0)
+		check(!slider->hitScene(left + clearX, top + clearY), "SLIDER: hitAlpha is the threshold of the alpha");
+
+	// Render: the rounded position, a scrolling element is drawn minus the scroll
+	const Graphics::PixelFormat format = g_ngi->_backgroundSurface.format;
+	Graphics::ManagedSurface target(640, 480, format);
+	target.clear(0);
+	slider->render(target, Vector2{10.0f, 20.0f});
+	const int drawX = static_cast<int>(slider->_x);
+	const int drawY = static_cast<int>(slider->_y);
+	check(target.getPixel(drawX + opaqueX, drawY + opaqueY) != 0 && target.getPixel(drawX + opaqueX - 1, drawY + opaqueY - 1) != target.getPixel(drawX + opaqueX, drawY + opaqueY), "SLIDER: Render draws the texture at x, y");
+	target.clear(0);
+	slider->_scrolling = true;
+	slider->render(target, Vector2{10.0f, 20.0f});
+	check(target.getPixel(drawX - 10 + opaqueX, drawY - 20 + opaqueY) != 0, "SLIDER: a scrolling slider is drawn minus the scroll");
+	target.clear(0);
+	slider->_visible = false;
+	slider->render(target, Vector2{0.0f, 0.0f});
+	bool empty = true;
+	for (int y = 0; y < target.h && empty; y++) {
+		for (int x = 0; x < target.w; x++) {
+			if (target.getPixel(x, y) != 0) {
+				empty = false;
+				break;
+			}
+		}
+	}
+	check(empty, "SLIDER: an invisible slider draws nothing");
+	slider->_visible = true;
+	slider->_scrolling = false;
+
+	check(slider->unloadTexture() == memory && !slider->_texture->isTextureLoaded() && slider->unloadTexture() == 0, "SLIDER: Unload frees the pixels at count 0 and answers the size");
+	check(!slider->hitScene(left + opaqueX, top + opaqueY), "SLIDER: an unloaded texture is not hit");
+	slider->_hitAlpha = 0;
+	check(slider->hitScene(left + opaqueX, top + opaqueY), "SLIDER: with hitAlpha 0 the unloaded texture is hit (CTexture::Hit compares the alpha 0 with 0)");
+	slider->_hitAlpha = 128;
+
+	// a slider without texture: nothing to load, draw or hit; unknown texture id
+	XmlNode node("SLIDER");
+	node.appendAttr("id", "NO_TEXTURE");
+	node.appendAttr("x", "5");
+	node.appendAttr("y", "6");
+	node.appendAttr("visible", "1");
+	GuiSlider bare(scene, node);
+	check(!bare._texture && bare.loadTexture() == 0 && bare.unloadTexture() == 0 && !bare.hitScene(100.0f, 100.0f), "SLIDER: without a texture id there is no texture");
 }
 
 // CGuiTextField (FFA04 .. 103362): the editing, the limit, the cursor, the hit test
