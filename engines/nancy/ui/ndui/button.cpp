@@ -229,7 +229,7 @@ void CheckBox::draw(Graphics::ManagedSurface &surface, const Common::Point &offs
 	textBounds.left += (int)(1.25f * box.width());
 
 	drawSprite(surface, 0, box);
-	_elements[0].drawText(surface, _text, textBounds, true);
+	_elements[0].drawText(surface, _text, textBounds, _elements[0].hasTextShadow());
 	drawSprite(surface, 1, box);
 }
 

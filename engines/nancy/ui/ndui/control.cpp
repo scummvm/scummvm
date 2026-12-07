@@ -281,7 +281,7 @@ void Static::draw(Graphics::ManagedSurface &surface, const Common::Point &offset
 	Common::Rect dest = _bounds;
 	dest.translate(offset.x, offset.y);
 	drawSprite(surface, 0, dest);
-	_elements[0].drawText(surface, _text, dest, true);
+	_elements[0].drawText(surface, _text, dest, _elements[0].hasTextShadow());
 }
 
 bool Static::doAction(const Action &action) {

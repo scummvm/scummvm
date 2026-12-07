@@ -121,7 +121,7 @@ void Element::read(Common::SeekableReadStream &stream) {
 	_fontColors[kStatePressed] = stream.readUint32BE();
 
 	if (g_nancy->getGameType() >= kGameTypeNancy17) {
-		stream.skip(1);	// A flag of the control, taken from its first element
+		_hasTextShadow = stream.readByte();
 	}
 }
 

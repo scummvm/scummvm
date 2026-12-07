@@ -45,7 +45,7 @@ namespace Script {
 // A description gets written out the way a chunk has it, and read by the panel
 // or control it is for.
 //
-// TODO: The textShadow field, the ways of arranging controls other than left to
+// TODO: The ways of arranging controls other than left to
 // right and right to left, and the events the controls don't send yet: mouseEnter,
 // mouseLeave, and enable and disable for a control of its own; only whole panels
 // send those.
@@ -335,7 +335,11 @@ static void writeElement(lua_State *L, int tableIndex, HorizontalAlignment defau
 	out.writeByte(wraps);
 
 	writeStateColors(L, tableIndex, "fontStates", true, out);
-	out.writeByte(0);
+
+	// Only the control's own table has it, so only its first element gets it
+	bool hasTextShadow = false;
+	readField(L, tableIndex, "textShadow", hasTextShadow);
+	out.writeByte(hasTextShadow);
 }
 
 void writeTextElement(lua_State *L, int tableIndex, const Common::String &fontName, bool isBold, uint32 color, Common::WriteStream &out) {
