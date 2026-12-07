@@ -1204,7 +1204,7 @@ bool Inventory::update(int elapsed) {
 			_assemblyTimer = 0;
 			_assemblyFlashOn = !_assemblyFlashOn;
 			if (_assemblyFlashCounter > _assemblyFlashes) {
-				if (!_queueRunning) {
+				if (!_snapshotTaken) {
 					_assemblyFlashTime = -1;
 					_assemblyFlashCounter = 0;
 					_assemblyShown = false;
@@ -1319,9 +1319,9 @@ void Inventory::onHide() {
 
 // CInventory::OnStartQueue (108E1C)
 void Inventory::onStartQueue() {
-	if (!_queueRunning)
+	if (!_snapshotTaken)
 		saveXml(true);
-	_queueRunning = true;
+	_snapshotTaken = true;
 }
 
 // CInventory::OnMouseLKeyDown (10AB4A)

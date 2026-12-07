@@ -249,7 +249,7 @@ public:
 	void onShow() override { Scene::onShow(); }
 	void onHide() override;
 	void onStartQueue();
-	void onStopQueue() { _queueRunning = false; }
+	void onStopQueue() { _snapshotTaken = false; }
 	bool onMouseLKeyDown(uint32 id, float x, float y) override;
 	bool onMouseLKeyUp(uint32 id, float x, float y) override;
 	bool onMouseRKeyDown(uint32 id, float x, float y) override;
@@ -327,8 +327,6 @@ public:
 	bool _autoCombine = false; // +516
 	bool _clearOnHide = true; // +517
 	int _mode = 0; // +520
-	/** CGObject +5 (GObject::_snapshotTaken has the same byte): set while a queue of the scene runs */
-	bool _queueRunning = false;
 };
 
 } // End of namespace NGI

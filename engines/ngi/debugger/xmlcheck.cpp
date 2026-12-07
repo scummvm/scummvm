@@ -1441,6 +1441,29 @@ void checkCleanXml() {
 	check(egg && egg->_counter == 0 && g_ngi->_inventory->_visibleItems.empty(), "CInventory::CleanXml: the counters are 0, no visible items");
 	check(!g_ngi->settings().getIsCompleted() && scene->_x == 0.0f, "CGame::CleanXml: the settings and the scenes are clean");
 	g_ngi->_inventory->_y = 0.0f;
+
+	// CInventory +5 (OnStartQueue 108E1C): the assembly waits while a queue runs (Update 10BCE8)
+	Inventory &inventory = *g_ngi->_inventory;
+	const bool queueRunning = inventory._snapshotTaken; // the entrance queue of the scene may be running
+	inventory.onStopQueue();
+	check(!inventory._snapshotTaken, "CInventory::OnStopQueue clears byte +5");
+	inventory.onStartQueue();
+	check(inventory._snapshotTaken, "CInventory::OnStartQueue sets byte +5");
+	if (egg) {
+		inventory._assemblies.push_back(egg);
+		inventory._assemblyShowTime = 1;
+		inventory._assemblyFlashes = 0;
+		inventory._assemblyFlashCounter = 0;
+		inventory._assemblyFlashTime = 0;
+		inventory._assemblyTimer = 0;
+		inventory.update(10);
+		check(inventory._assemblies.size() == 1 && inventory._assemblyFlashTime != -1 && egg->_counter == 0, "CInventory::Update: the assembly waits while the snapshot flag is set");
+		inventory.onStopQueue();
+		inventory.update(10);
+		check(inventory._assemblies.empty() && inventory._assemblyFlashTime == -1 && egg->_counter == 1, "CInventory::Update: the item of the assembly is added after the queue");
+		inventory.cleanXml();
+	}
+	inventory._snapshotTaken = queueRunning;
 }
 
 // XmlWriter: the text of the original (FE94C..FF4E8) and its reader
