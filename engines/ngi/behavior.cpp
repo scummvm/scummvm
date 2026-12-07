@@ -199,12 +199,8 @@ bool BehaviorAni::canMove(Scene *scene, bool behavered) const {
 	bool result = !_ani->_movement && (_ani->_flags & 4);
 	if (_flags & 1)
 		result &= !scene->isQueuesProcessed(true);
-	if (_flags & 2) {
-		static bool warned = false;
-		if (!warned)
-			warning("STUB/untested: CScene::IsTalked (CDialogController is not ported), the dialogs do not block the behavior");
-		warned = true;
-	}
+	if (_flags & 2)
+		result &= !scene->isTalked(0);
 	if (_flags & 12) {
 		static bool warnedUntested = false;
 		if (!warnedUntested)
