@@ -167,7 +167,7 @@ void GameDarkHalf::r12_19_refreshRoomBackground_proc(GxlArchive *roomGxl) {
 		drawRoomImageTransparent(roomGxl, "openbox.pcx", 190, 96);
 		r12_setMailboxStaticObject(true);
 		// The location of an inventory item is the room where it lies
-		if (_inventoryItems[39].locationId == 12)
+		if (_inventoryItems[kItemPistol].locationId == 12)
 			drawRoomImage(roomGxl, "pistol.pcx", 193, 103);
 	} else {
 		r12_setMailboxStaticObject(false);
@@ -276,18 +276,17 @@ void GameDarkHalf::moveObjectToNowhere(int objectId) {
 void GameDarkHalf::r1_refreshRoomBackground_proc(GxlArchive *roomGxl) {
 	if (_gameFlags0 & 0x400) {
 		drawRoomImage(roomGxl, "closet2.pcx", 136, 41);
-		if (_inventoryItems[18].locationId == 1)
+		if (_inventoryItems[kItemBloodyWhiskeyBottle].locationId == 1)
 			drawRoomImage(roomGxl, "bottle.pcx", 147, 42);
-		if (_inventoryItems[39].locationId == 1)
+		if (_inventoryItems[kItemPistol].locationId == 1)
 			drawRoomImage(roomGxl, "pistol.pcx", 137, 47);
 	}
 
-	// Object 28 is Liz, asleep in the bed
 	if (_gameFlags1 & 0x4000) {
 		drawRoomImageTransparent(roomGxl, "lizbed.pcx", 109, 20);
-		moveObjectToRoom(28, 1);
+		moveObjectToRoom(kObjR01Liz, 1);
 	} else {
-		moveObjectToNowhere(28);
+		moveObjectToNowhere(kObjR01Liz);
 	}
 
 	if (_chapter > 2 && !(_gameFlags7 & 2))
@@ -300,19 +299,19 @@ void GameDarkHalf::r1_refreshRoomBackground_proc(GxlArchive *roomGxl) {
 		drawRoomImage(roomGxl, "daywin.pcx", 0, 44);
 }
 
-// Study: the closet and the bookcase (objects 37, 49 and 50) or the explosion, then George (gchair.pcx, grgstd.pcx)
+// Study: the closet and the bookcase or the explosion, then George (gchair.pcx, grgstd.pcx)
 void GameDarkHalf::r3_refreshRoomBackground_proc(GxlArchive *roomGxl) {
 	if (_gameFlags4 & 0x400) {
 		drawRoomImage(roomGxl, "xploded.pcx", 225, 57);
 	} else if (!(_gameFlags0 & 2)) {
 		drawRoomImage(roomGxl, (_gameFlags6 & 0x100) ? "closbc4.pcx" : "closbc4a.pcx", 228, 57);
-		moveObjectToRoom(37, 3);
-		moveObjectToNowhere(49);
-		moveObjectToNowhere(50);
+		moveObjectToRoom(kObjR03Door, 3);
+		moveObjectToNowhere(kObjR03Bookcase);
+		moveObjectToNowhere(kObjR03LivingRoom);
 	} else {
-		moveObjectToRoom(49, 3);
-		moveObjectToRoom(50, 3);
-		moveObjectToNowhere(37);
+		moveObjectToRoom(kObjR03Bookcase, 3);
+		moveObjectToRoom(kObjR03LivingRoom, 3);
+		moveObjectToNowhere(kObjR03Door);
 	}
 
 	if ((_gameFlags4 & 0x400) && !(_gameFlags4 & 0x800)) {
@@ -360,19 +359,18 @@ void GameDarkHalf::r0_refreshRoomBackground_proc(GxlArchive *roomGxl) {
 	if (_gameFlags0 & 1)
 		drawRoomImage(roomGxl, "cab2.pcx", 12, 32);
 
-	// Object 0 is the bookcase, 18 the hole in the wall, 19 the open bookcase, 20 the study
 	if (_gameFlags0 & 2) {
-		moveObjectToRoom(20, 0);
-		moveObjectToRoom(19, 0);
-		moveObjectToNowhere(0);
+		moveObjectToRoom(kObjR00Study, 0);
+		moveObjectToRoom(kObjR00BookcaseOpen, 0);
+		moveObjectToNowhere(kObjR00Bookcase);
 		drawRoomImage(roomGxl, "bcase4.pcx", 184, 32);
 	} else if (_gameFlags4 & 0x400) {
-		moveObjectToRoom(18, 0);
-		moveObjectToNowhere(0);
+		moveObjectToRoom(kObjR00HoleInWall, 0);
+		moveObjectToNowhere(kObjR00Bookcase);
 	} else {
-		moveObjectToRoom(0, 0);
-		moveObjectToNowhere(20);
-		moveObjectToNowhere(19);
+		moveObjectToRoom(kObjR00Bookcase, 0);
+		moveObjectToNowhere(kObjR00Study);
+		moveObjectToNowhere(kObjR00BookcaseOpen);
 	}
 
 	if (_gameFlags0 & 0x20)
@@ -428,15 +426,14 @@ void GameDarkHalf::r22_refreshRoomBackground_proc(GxlArchive *roomGxl, int previ
 			_vm->drawImageToScreen(roomGxl, "teargas.pcx", 47, 107, true);
 	}
 
-	// Object 200 is the door, 202 the sealed door
 	if (_gameFlags3 & 0x10) {
 		drawRoomImage(roomGxl, (_gameFlags3 & 0x20) ? "sdoor2.pcx" : "sdoor1.pcx", 58, 56);
-		moveObjectToNowhere(202);
-		moveObjectToRoom(200, 22);
+		moveObjectToNowhere(kObjR22SealedDoor);
+		moveObjectToRoom(kObjR22Door, 22);
 	} else if (_gameFlags1 & 0x20) {
 		drawRoomImage(roomGxl, "sdoor0.pcx", 58, 56);
-		moveObjectToNowhere(200);
-		moveObjectToRoom(202, 22);
+		moveObjectToNowhere(kObjR22Door);
+		moveObjectToRoom(kObjR22SealedDoor, 22);
 	}
 
 	if (_gameFlags1 & 2) {
@@ -451,14 +448,12 @@ void GameDarkHalf::r22_refreshRoomBackground_proc(GxlArchive *roomGxl, int previ
 }
 
 void GameDarkHalf::r23_refreshRoomBackground_proc(GxlArchive *roomGxl) {
-	// Object 204 is the body
 	if (_chapter == 2)
 		drawRoomImageTransparent(roomGxl, "body.pcx", 0, 81);
 	else
-		moveObjectToNowhere(204);
+		moveObjectToNowhere(kObjR23Body);
 
-	// Item 30 is the pillow
-	if (_inventoryItems[30].locationId == 23)
+	if (_inventoryItems[kItemPillow].locationId == 23)
 		drawRoomImageTransparent(roomGxl, "pillow.pcx", 33, 116);
 
 	if (_gameFlags1 & 8) {
@@ -479,15 +474,14 @@ void GameDarkHalf::r25_refreshRoomBackground_proc(GxlArchive *roomGxl, int previ
 		_vm->_screen->clear(0);
 	}
 
-	// Object 220 is the door, 223 the sealed door
 	if (_gameFlags3 & 0x80) {
 		drawRoomImage(roomGxl, "sdoor1.pcx", 39, 55);
-		moveObjectToNowhere(223);
-		moveObjectToRoom(220, 25);
+		moveObjectToNowhere(kObjR25SealedDoor);
+		moveObjectToRoom(kObjR25Door, 25);
 	} else if (_gameFlags3 & 0x40) {
 		drawRoomImage(roomGxl, "sdoor0.pcx", 39, 55);
-		moveObjectToNowhere(220);
-		moveObjectToRoom(223, 25);
+		moveObjectToNowhere(kObjR25Door);
+		moveObjectToRoom(kObjR25SealedDoor, 25);
 	}
 
 	if (!(_gameFlags7 & 0x40))

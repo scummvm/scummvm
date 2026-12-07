@@ -56,7 +56,7 @@ void GameDarkHalf::guess_townMap() {
 
 	if (_roomNumber == 0 && (_gameFlags6 & 0x20)) {
 		_gameFlags6 &= ~0x20;
-		moveObjectToRoom(5, 0);
+		moveObjectToRoom(kObjR00Plant, 0);
 	}
 
 	if (_gameFlags4 & 0x4000)
