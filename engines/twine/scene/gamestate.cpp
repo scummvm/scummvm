@@ -450,7 +450,7 @@ void GameState::doFoundObj(InventoryItems item) {
 		_engine->_text->playVoxSimple(_engine->_text->_currDialTextEntry);
 
 		// advance the timer to play animations
-		_engine->timerRef++;
+		_engine->timerRef += _engine->timerTick();
 		debugC(3, kDebugLevels::kDebugTimers, "FoundObj time: %i", _engine->timerRef);
 	}
 
@@ -539,7 +539,7 @@ void GameState::processGameoverAnimation() {
 		_engine->_renderer->setFollowCamera(0, 0, 0, 0, -angle, 0, zoom);
 		_engine->_renderer->affObjetIso(0, 0, 0, LBAAngles::ANGLE_0, LBAAngles::ANGLE_0, LBAAngles::ANGLE_0, gameOverPtr, dummy);
 
-		_engine->timerRef++;
+		_engine->timerRef += _engine->timerTick();
 		debugC(3, kDebugLevels::kDebugTimers, "GameOver time: %i", _engine->timerRef);
 	}
 

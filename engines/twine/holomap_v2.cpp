@@ -450,7 +450,7 @@ void HolomapV2::holoMap() {
 			_engine->_screens->fadeToPal(_engine->_screens->_palettePcx);
 		}
 
-		++_engine->timerRef;
+		_engine->timerRef += _engine->timerTick();
 	}
 
 	_engine->_screens->fadeToBlack(_engine->_screens->_palettePcx);
