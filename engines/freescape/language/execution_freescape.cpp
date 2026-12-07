@@ -489,7 +489,7 @@ void FreescapeEngine::executeSPFX(FCLInstruction &instruction) {
 			src = _currentArea->_usualBackgroundColor;
 			dst = _currentArea->_underFireBackgroundColor;
 
-			if (_renderMode == Common::kRenderCGA)
+			if (_renderMode == Common::kRenderCGA || _renderMode == Common::kRenderHercG)
 				dst = 1;
 			else if (isC64()) {
 				src %= 16;
@@ -597,7 +597,7 @@ void FreescapeEngine::executeIncrementVariable(FCLInstruction &instruction) {
 			_gameStateVars[variable] = 0;
 
 		if (increment < 0 && !isCastle())
-			flashScreen(_renderMode == Common::kRenderCGA ? 1 :_currentArea->_underFireBackgroundColor);
+			flashScreen((_renderMode == Common::kRenderCGA || _renderMode == Common::kRenderHercG) ? 1 : _currentArea->_underFireBackgroundColor);
 
 		debugC(1, kFreescapeDebugCode, "Shield incremented by %d up to %d", increment, _gameStateVars[variable]);
 	} else {
