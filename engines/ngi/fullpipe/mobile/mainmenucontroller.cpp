@@ -40,6 +40,7 @@
 #include "ngi/fullpipe/mobile/platformservices.h"
 #include "ngi/fullpipe/mobile/settings.h"
 #include "ngi/fullpipe/mobile/map.h"
+#include "ngi/fullpipe/mobile/statemanager.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
 #include "ngi/fullpipe/mobile/tutorialmanager.h"
 
@@ -147,8 +148,9 @@ void MainMenuController::restartGame() {
 	}
 
 	setSaving(true); // CBaseSettings::SetSaving(1) when the saving flag (CSettings +28) is 0
-	warnOnce("CGame::CleanXml(0): not ported (the load list of the scenes, CInventory::CleanXml, CInteractionController::CleanXml and the CleanXml of the scenes)");
-	warnOnce("CStateManager::CleanXml (CStateManager::SetStartStates): not ported");
+	g_ngi->cleanXml(false);
+	if (g_ngi->_stateManager)
+		g_ngi->_stateManager->cleanXml(); // SetStartStates
 	if (g_ngi->_exitManager)
 		g_ngi->_exitManager->cleanXml();
 	if (g_ngi->_taskManager)

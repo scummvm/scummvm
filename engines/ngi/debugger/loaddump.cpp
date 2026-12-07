@@ -38,6 +38,7 @@
 #include "ngi/sound.h"
 #include "ngi/statics.h"
 #include "ngi/zcontroller.h"
+#include "ngi/fullpipe/mobile/statemanager.h"
 #include "ngi/debugger/testmode.h"
 
 namespace NGI {
@@ -448,7 +449,7 @@ bool LoadDump::write(const Common::String &dir, const Common::String &name) {
 	return true;
 }
 
-void runLoadDump(const Common::String &dirArg) {
+void runLoadDump(const Common::String &dirArg, bool clean) {
 	Common::String dir = dirArg;
 	if (dir.empty() || dir == "1")
 		dir = ConfMan.hasKey("screenshotpath") ? ConfMan.get("screenshotpath") : Common::String("dumpload");
@@ -464,6 +465,12 @@ void runLoadDump(const Common::String &dirArg) {
 	for (SceneTag &tag : *project._sceneTagList) {
 		if (!tag._scene && !tag._tag.empty())
 			project.findScene(tag._sceneId);
+	}
+	if (clean) {
+		// the order of CMainMenu::RestartGame: CGame::CleanXml, then the managers (SetStartStates)
+		g_ngi->cleanXml(true);
+		if (g_ngi->_stateManager)
+			g_ngi->_stateManager->cleanXml();
 	}
 	for (SceneTag &tag : *project._sceneTagList) {
 		if (!tag._scene) {

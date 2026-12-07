@@ -143,15 +143,10 @@ void NGIEngine::writeSaveSections(SaveExtension &extension) {
 // CSettings::Load (19F210), CBaseSettings::Load (ED27A), CGame::SetXmlData (FC400); a save without
 // the extension block gives the defaults of every manager
 bool NGIEngine::readSaveSections(const SaveExtension *extension, GameVar *objectStates) {
-	warnOnce("CGame::CleanXml(0) (load list, CInteractionController, scenes) is not ported");
-	if (_inventory)
-		_inventory->cleanXml();
-	if (_inventory && _inventory->_controller)
-		static_cast<InventoryController *>(_inventory->_controller.get())->cleanXml();
-	warnOnce("CStateManager::CleanXml is not ported (SetStartStates)");
-	warnOnce("CTremble::CleanXml and CFlurryEventManager::CleanXml are not ported");
 	if (_map)
 		_map->cleanXml();
+	if (_stateManager)
+		_stateManager->cleanXml(); // SetStartStates
 	if (_exitManager)
 		_exitManager->cleanXml();
 	if (_taskManager)
@@ -164,6 +159,7 @@ bool NGIEngine::readSaveSections(const SaveExtension *extension, GameVar *object
 		_chapterManager->cleanXml();
 	if (_catalogManager)
 		_catalogManager->cleanXml();
+	warnOnce("CTremble::CleanXml and CFlurryEventManager::CleanXml are not ported");
 	arcadeInterface().cleanProgress();
 
 	if (_sceneStack.size() > 1) {
@@ -174,6 +170,9 @@ bool NGIEngine::readSaveSections(const SaveExtension *extension, GameVar *object
 		}
 		removeSceneInStack(0);
 	}
+
+	// CBaseSettings::Load (ED27A)
+	cleanXml(false);
 
 	// CGame::LoadXml(0) enters the saved scene by its entrance 0
 	int32 sceneId = 0;
@@ -233,13 +232,20 @@ void NGIEngine::loadXml(bool temp) {
 	warnOnce("CGame::LoadXml: the files are the ScummVM save, loaded by readSaveSections");
 }
 
-// CGame::CleanXml (FCF9E): the load list, the interactions and the scenes are not ported
+// CGame::CleanXml (FCF9E): the load list is not ported
 void NGIEngine::cleanXml(bool settingsToo) {
-	warnOnce("CGame::CleanXml(0): the load list, CInteractionController::CleanXml and the CleanXml of the scenes are not ported");
+	warnOnce("CGame::CleanXml: the load list of the scenes is not ported");
 	if (settingsToo)
 		settings().cleanXml();
 	if (_inventory)
 		_inventory->cleanXml();
+	if (_gameLoader && _gameLoader->_interactionController)
+		_gameLoader->_interactionController->cleanXml();
+
+	for (SceneTagList::iterator tag = _gameProject->_sceneTagList->begin(); tag != _gameProject->_sceneTagList->end(); ++tag) {
+		if (tag->_scene)
+			tag->_scene->cleanXml();
+	}
 }
 
 void NGIEngine::autosaveOnQuit() {

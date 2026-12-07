@@ -43,6 +43,7 @@
 #include "ngi/fullpipe/mobile/achievementscontroller.h"
 #include "ngi/fullpipe/mobile/chaptermanager.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
+#include "ngi/fullpipe/mobile/mainmenucontroller.h"
 #include "ngi/fullpipe/mobile/sc04controller.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
 #include "ngi/debugger/testmode.h"
@@ -493,6 +494,10 @@ void runSetup() {
 				static_cast<AchievementController *>(g_ngi->findScene(SC_ACHIEVEMENT)->_controller.get())->setAchievement(achievement);
 				g_ngi->pushScene(SC_ACHIEVEMENT);
 			}
+		} else if (key == "restart") {
+			// restart=1: CMainMenu::RestartGame, the new game of the menu
+			warning("TESTMODE: the game restarts");
+			static_cast<MainMenuController *>(g_ngi->findScene(SC_MAINMENU)->_controller.get())->restartGame();
 		} else if (key == "scroll") {
 			int x = 0;
 			int y = 0;
@@ -665,6 +670,10 @@ void testmode_update(uint32 elapsed) {
 			const Common::String action = actions.nextToken();
 			if (action.hasPrefix("dumpload=")) {
 				runLoadDump(action.substr(9));
+				return;
+			}
+			if (action.hasPrefix("dumpclean=")) {
+				runLoadDump(action.substr(10), true);
 				return;
 			}
 			if (action.hasPrefix("xmlcheck=")) {

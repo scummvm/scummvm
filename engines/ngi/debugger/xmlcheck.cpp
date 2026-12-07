@@ -27,8 +27,11 @@
 #include "ngi/basesettings.h"
 #include "ngi/dialogcontroller.h"
 #include "ngi/font.h"
+#include "ngi/gameloader.h"
 #include "ngi/gobject.h"
 #include "ngi/guitextfield.h"
+#include "ngi/interaction.h"
+#include "ngi/inventory.h"
 #include "ngi/messages.h"
 #include "ngi/movieplayer.h"
 #include "ngi/motion.h"
@@ -47,6 +50,7 @@
 #include "ngi/fullpipe/mobile/achievementscontroller.h"
 #include "ngi/fullpipe/mobile/achievementspage.h"
 #include "ngi/fullpipe/mobile/finalflic.h"
+#include "ngi/fullpipe/mobile/fpcontroller.h"
 #include "ngi/fullpipe/mobile/settings.h"
 #include "ngi/xmlnode.h"
 #include "ngi/xmlwriter.h"
@@ -1277,6 +1281,134 @@ void checkSettings() {
 	files.clear();
 }
 
+// CScene::CleanXml (121770) and its readers, the CleanXml of interactions, inventory and game
+void checkCleanXml() {
+	Scene *scene = g_ngi->findScene(SC_4);
+	check(scene && scene->_xmlDocument && scene->_xmlDocument->child("SCENE").name() == "SCENE" && g_ngi->_inventory->_xmlDocument, "CScene +76: the scene keeps its document");
+	if (!scene)
+		return;
+	ensureSceneController(*scene); // the builder of the scene comes with the controller
+
+	// the objects of the design node (the game adds others, CleanXml does not reset them)
+	const XmlNode &design = scene->_xmlDocument->child("SCENE");
+	struct PictureState {
+		PictureObject *object;
+		float x;
+		float y;
+		float z;
+		bool visible;
+		int flags;
+		float rotation;
+	};
+	struct AniState {
+		AniObject *object;
+		float x;
+		float y;
+		int staticId;
+		bool mirror;
+	};
+	Common::Array<PictureState> pictures;
+	Common::Array<AniState> anis;
+	for (uint i = 0; i < design.childCount(); i++) {
+		const int id = static_cast<int16>(g_ngi->_gameProject->_objectIds.find(design[i].attrStr("id", "")));
+		if (design[i].name() == "PICTURE") {
+			if (PictureObject *picture = scene->findPictureObjectById(id, design[i].attrInt("copy", 0)))
+				pictures.push_back(PictureState{ picture, picture->_x, picture->_y, picture->_z, (picture->_flags & 4) != 0, picture->_objectFlags & ~1, picture->_rotation });
+		} else if (design[i].name() == "OLDANI" || design[i].name() == "ANI") {
+			if (AniObject *ani = scene->findAniObjectById(id, design[i].attrInt("copy", 0)))
+				anis.push_back(AniState{ ani, ani->topLeftXF(), ani->topLeftYF(), ani->_statics->_staticsId, (ani->_flags & 8) != 0 });
+		}
+	}
+
+	// the game changes things
+	for (const PictureState &state : pictures) {
+		PictureObject *picture = state.object;
+		picture->_x += 40.0f;
+		picture->_y -= 7.0f;
+		picture->_z += 1.0f;
+		picture->_flags ^= 4;
+		picture->_rotation = 1.0f;
+		picture->_scaleX = 2.0f;
+	}
+	for (const AniState &state : anis) {
+		AniObject *ani = state.object;
+		if (ani->_staticsList.size() > 1)
+			ani->setStatic(ani->_staticsList.back()->_staticsId, true);
+		ani->setTopLeftF(ani->topLeftXF() + 15.0f, ani->topLeftYF());
+		ani->_characterSent = true;
+	}
+	scene->_x = 123.0f;
+	scene->_y = 45.0f;
+	scene->_currentEntranceId = 5;
+	scene->_runningQueueId = 9;
+	scene->_roamingParams.setVal(7, RoamingObjectParam());
+	g_ngi->settings().setIsCompleted(true);
+
+	scene->cleanXml();
+	bool samePictures = true;
+	for (const PictureState &state : pictures) {
+		const PictureObject *picture = state.object;
+		samePictures = samePictures && picture->_x == state.x && picture->_y == state.y && picture->_z == state.z && ((picture->_flags & 4) != 0) == state.visible
+			&& (picture->_objectFlags & ~1) == state.flags && picture->_rotation == state.rotation && picture->_scaleX == 1.0f;
+	}
+	check(pictures.size() > 10 && samePictures, "CScene::CleanXml: the pictures stand as the design has them (position, z, flags, rotation, scale)");
+	bool sameAnis = true;
+	for (const AniState &state : anis) {
+		const AniObject *ani = state.object;
+		sameAnis = sameAnis && ani->topLeftXF() == state.x && ani->topLeftYF() == state.y && ani->_statics->_staticsId == state.staticId && ((ani->_flags & 8) != 0) == state.mirror
+			&& !ani->_characterSent;
+	}
+	check(anis.size() > 5 && sameAnis, "CScene::CleanXml: the animations stand in the static of the design (SetStatic of the original), OLDANI isUnlock is gone");
+	check(scene->_x == 0.0f && scene->_y == 0.0f && scene->_currentEntranceId == 0 && scene->_runningQueueId == -1 && scene->_roamingParams.empty(),
+		"CScene::CleanXml: scroll, entrance, queue and the roaming parameters are reset");
+
+	// SetXmlData of the scene node: the scene attributes and a roaming parameter of the hero (ADDANI)
+	Scene *shown = g_ngi->getCurrentScene();
+	Common::ScopedPtr<XmlNode> saved(parseText("<?xml version=\"1.0\"?><SCENE entrance=\"ENT_SC4_FROM_3\" interruptQueue=\"4\" scroll=\"10.5 20\">"
+		"<ADDANI id=\"ANI_MAN\" scene=\"SC_COMMON\"><ROAMING_PARAMS id=\"2\" flags=\"3\" static=\"6\" center=\"1.5 2.5\" z=\"7\" mirror=\"1\"/>"
+		"<ROAMING_PARAMS id=\"2\" flags=\"9\"/></ADDANI></SCENE>"));
+	check(shown && shown->findAniObjectById(ANI_MAN, 0), "the scene that is shown has the hero");
+	if (shown && shown->findAniObjectById(ANI_MAN, 0)) {
+		const float scrollX = shown->_x;
+		const float scrollY = shown->_y;
+		shown->setXmlData(saved->first());
+		check(shown->_x == 10.5f && shown->_y == 20.0f && shown->_runningQueueId == 4, "CScene::SetXmlData: scroll and interruptQueue");
+		const Common::HashMap<uint, RoamingObjectParam>::const_iterator param = shown->_roamingParams.find(2);
+		check(param != shown->_roamingParams.end() && param->_value._flags == 3 && param->_value._staticId == 6 && param->_value._center.x == 1.5f && param->_value._center.y == 2.5f
+			&& param->_value._z == 7.0f && param->_value._mirror, "CScene::SetXmlData: ROAMING_PARAMS of an ADDANI (the first of an id stays)");
+		shown->clearRoamingParams();
+		check(shown->_roamingParams.empty(), "CScene::ClearRoamingParams");
+		shown->_x = scrollX;
+		shown->_y = scrollY;
+	}
+
+	// the interactions go back to the design
+	Scene *first = g_ngi->findScene(SC_1);
+	Interact *interact = first ? g_ngi->_gameLoader->_interactionController->findInteraction(first, PIC_SC1_LADDER, -1) : nullptr;
+	check(interact != nullptr, "CInteractionController: the interaction of the ladder of scene 1");
+	if (interact) {
+		const int weight = interact->_weightOriginal;
+		interact->_weight = weight + 3;
+		interact->_activity = 0.0f;
+		interact->_importance = 9.0f;
+		interact->_runnableTime = 77;
+		g_ngi->_gameLoader->_interactionController->disable();
+		g_ngi->_gameLoader->_interactionController->cleanXml();
+		check(interact->_weight == weight && interact->_activity == interact->_activityOriginal && interact->_importance == interact->_importanceOriginal
+			&& interact->_runnableTime == 0 && g_ngi->_gameLoader->_interactionController->_enabled, "CInteractionController::CleanXml: the design values, enabled");
+	}
+
+	// the inventory: counters, visible items; CGame::CleanXml cleans settings, interactions, scenes
+	g_ngi->_inventory->addItem("ANI_INV_EGG", 2);
+	InventoryItem *egg = g_ngi->_inventory->getItemByName("ANI_INV_EGG");
+	check(egg && egg->_counter == 2 && !g_ngi->_inventory->_visibleItems.empty(), "the inventory holds the egg");
+	g_ngi->_inventory->_y = 33.0f;
+	g_ngi->cleanXml(true);
+	check(egg && egg->_counter == 0 && g_ngi->_inventory->_visibleItems.empty(), "CInventory::CleanXml: the counters are 0, no visible items");
+	check(!g_ngi->settings().getIsCompleted() && scene->_x == 0.0f, "CGame::CleanXml: the settings and the scenes are clean");
+	g_ngi->_inventory->_y = 0.0f;
+}
+
 // XmlWriter: the text of the original (FE94C..FF4E8) and its reader
 void checkXmlWriter() {
 	Common::String text;
@@ -1340,6 +1472,7 @@ void runXmlCheck(const Common::String &what) {
 	checkGObject();
 	checkBaseSettings();
 	checkSettings();
+	checkCleanXml();
 	XmlCheck::checkAchievementController();
 	XmlCheck::checkAchievementsPage();
 	XmlCheck::checkAchievementsController();

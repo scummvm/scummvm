@@ -58,7 +58,7 @@ ScIntroController::ScIntroController(int sceneId) : FPController(sceneId) {
 // CScIntoController::OnShow (19921C)
 void ScIntroController::onShow() {
 	if (_stage != 2 && _scene->_sceneId == SC_INTRO1)
-		warnOnce("CScene::CleanXml (121770) of SC_INTRO1 is not ported (the state of the scene is not restored)");
+		_scene->cleanXml();
 
 	Scene *first = g_ngi->findScene(SC_INTRO1);
 	_man = first->findAniObjectById(ANI_IN1MAN, 0);
