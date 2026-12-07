@@ -314,6 +314,10 @@ class Scene : public Background {
 
 	void initObjectCursors(const char *name);
 
+	/** Made from the XML node (IObjectBuilder::CreateBaseObjects 112F7C); the caller adds them */
+	PictureObject *createPicture(const XmlNode &node);
+	GridObject *createGrid(const XmlNode &node);
+
 	void stopAllSounds();
 
   protected:

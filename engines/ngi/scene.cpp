@@ -1757,6 +1757,22 @@ void Scene::setObjectBuilder(ObjectBuilder *builder) {
 	_objectBuilder.reset(builder);
 }
 
+// IObjectBuilder::CreateBaseObjects PICTURE (112F7C): CPictureObject(scene), Init
+PictureObject *Scene::createPicture(const XmlNode &node) {
+	Common::ScopedPtr<PictureObject> picture(new PictureObject(this));
+	picture->init(node);
+	picture->setOXY2();
+	return picture.release();
+}
+
+// IObjectBuilder::CreateBaseObjects GRIDOBJECT (112F7C): CGridObject(scene), Init
+GridObject *Scene::createGrid(const XmlNode &node) {
+	Common::ScopedPtr<GridObject> grid(new GridObject(this));
+	grid->init(node);
+	grid->setOXY2();
+	return grid.release();
+}
+
 // CScene::ClearRoamingParams (12172C)
 void Scene::clearRoamingParams() {
 	_roamingParams.clear();

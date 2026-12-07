@@ -1042,11 +1042,9 @@ private:
 
 	// IObjectBuilder::CreateBaseObjects GRIDOBJECT: CGridObject(scene), Init, CScene::AddGameObject
 	bool createGrid(const XmlNode &node) {
-		Common::ScopedPtr<GridObject> grid(new GridObject(&_scene));
-		grid->init(node);
+		GridObject *grid = _scene.createGrid(node);
 		grid->_cnum = _objectOrder++;
-		grid->setOXY2();
-		_scene.addPicture(grid.release());
+		_scene.addPicture(grid);
 		return true;
 	}
 
@@ -1277,11 +1275,9 @@ private:
 
 	// IObjectBuilder::CreateBaseObjects PICTURE: CPictureObject(scene), Init, CScene::AddGameObject
 	bool createPicture(const XmlNode &node) {
-		Common::ScopedPtr<PictureObject> picture(new PictureObject(&_scene));
-		picture->init(node);
+		PictureObject *picture = _scene.createPicture(node);
 		picture->_cnum = _objectOrder++;
-		picture->setOXY2();
-		_scene.addPicture(picture.release());
+		_scene.addPicture(picture);
 		return true;
 	}
 
