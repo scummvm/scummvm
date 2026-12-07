@@ -206,7 +206,7 @@ Menu::Menu(TwinEEngine *engine) {
 	_advOptionsMenuState = _priv::createAdvancedOptionsMenu();
 
 	Common::fill(&_behaviourAnimState[0], &_behaviourAnimState[4], 0);
-	Common::fill(&_itemAngle[0], &_itemAngle[NUM_INVENTORY_ITEMS], 0);
+	Common::fill(&_itemAngle[0], &_itemAngle[MAX_INVENTORY_LBA2], 0);
 }
 
 Menu::~Menu() {
@@ -1309,6 +1309,23 @@ void Menu::processBehaviourMenu(bool behaviourMenu) {
 }
 
 Common::Rect Menu::calcItemRect(int32 left, int32 top, int32 item, int32 *centerX, int32 *centerY) const {
+	if (!_engine->isLBA1()) {
+		constexpr int32 invNbObjY = 5;
+		constexpr int32 invInter = 8;
+		constexpr int32 invSizeX = 79;
+		constexpr int32 invSizeY = 73;
+		const int32 x0 = left + invInter + (invSizeX + invInter) * (item / invNbObjY);
+		const int32 y0 = top + invInter + (invSizeY + invInter) * (item % invNbObjY);
+		const int32 x1 = x0 + invSizeX;
+		const int32 y1 = y0 + invSizeY;
+		if (centerX) {
+			*centerX = (x0 + x1) / 2;
+		}
+		if (centerY) {
+			*centerY = (y0 + y1) / 2;
+		}
+		return Common::Rect(x0, y0, x1, y1);
+	}
 	const int32 itemWidth = SIZE_INV_OBJ_X;
 	const int32 itemHeight = SIZE_INV_OBJ_Y;
 	const int32 itemPadding = 11;
@@ -1332,15 +1349,48 @@ void Menu::drawOneInventory(int32 left, int32 top, int32 item) {
 
 	_engine->_interface->box(rect, color);
 
-	if (item < NUM_INVENTORY_ITEMS && _engine->_gameState->hasItem((InventoryItems)item) && (!_engine->_gameState->inventoryDisabled() || item == InventoryItems::kiCloverLeaf)) {
-		_itemAngle[item] += LBAAngles::ANGLE_2;
-		_engine->_interface->setClip(rect);
-		_engine->_renderer->draw3dObject(itemX, itemY, _engine->_resources->_inventoryTable[item], _itemAngle[item], 15000);
-		_engine->_interface->unsetClip();
-		if (item == InventoryItems::kGasItem) {
-			_engine->_text->setFontColor(COLOR_WHITE);
-			const Common::String &inventoryNumGas = Common::String::format("%d", _engine->_gameState->_inventoryNumGas);
-			_engine->_text->drawText(rect.left + 3, rect.bottom - 32, inventoryNumGas.c_str());
+	if (_engine->isLBA1()) {
+		if (item < NUM_INVENTORY_ITEMS && _engine->_gameState->hasItem((InventoryItems)item) && (!_engine->_gameState->inventoryDisabled() || item == InventoryItems::kiCloverLeaf)) {
+			_itemAngle[item] += LBAAngles::ANGLE_2;
+			_engine->_interface->setClip(rect);
+			_engine->_renderer->draw3dObject(itemX, itemY, _engine->_resources->_inventoryTable[item], _itemAngle[item], 15000);
+			_engine->_interface->unsetClip();
+			if (item == InventoryItems::kGasItem) {
+				_engine->_text->setFontColor(COLOR_WHITE);
+				const Common::String &inventoryNumGas = Common::String::format("%d", _engine->_gameState->_inventoryNumGas);
+				_engine->_text->drawText(rect.left + 3, rect.bottom - 32, inventoryNumGas.c_str());
+			}
+		}
+	} else if (item >= 0 && item < MAX_BOX_INVENTORY_LBA2) {
+		const uint8 numinv = _engine->_gameState->_tabIndir[item];
+		if (numinv != FLAG_DONT_USE_LBA2 && numinv < MAX_INVENTORY_LBA2 && _engine->_gameState->hasGameFlag(numinv) != 0) {
+			_itemAngle[numinv] += LBAAngles::ANGLE_2;
+			_engine->_interface->setClip(rect);
+			const BodyData *body = _engine->_resources->getInventoryModel(numinv);
+			if (body != nullptr && body->getNumVertices() > 0) {
+				_engine->_renderer->draw3dObject(itemX, itemY, *body, _itemAngle[numinv], 15000);
+			}
+			const Lba2InventoryObj &invObj = _engine->_gameState->_tabInv[numinv];
+			if (invObj.flagInv & FLAG_INV_FEWER) {
+				_engine->_text->setFontColor(COLOR_WHITE);
+				const Common::String qty = Common::String::format("%d", _engine->_gameState->hasGameFlag(numinv));
+				const int32 xt = rect.right - _engine->_text->sizeFont(qty.c_str()) - 2;
+				_engine->_text->drawText(xt, rect.bottom - 31, qty.c_str());
+			}
+			if (invObj.flagInv & FLAG_INV_VALUE) {
+				const int32 startx = rect.width() >> 4;
+				const int32 starty = rect.height() >> 4;
+				const int32 x0 = rect.left + startx;
+				const int32 x1 = rect.right - startx;
+				const int32 y0 = rect.bottom - starty * 2;
+				const int32 y1 = rect.bottom - starty;
+				const int32 valX = ruleThree32(x0, x1, INV_MAX_VALUE_LBA2, invObj.ptMagie);
+				if (valX > x0 + 1) {
+					_engine->_interface->box(Common::Rect(x0 + 1, y0 + 1, valX, y1 - 1), COLOR_73);
+				}
+				drawRectBorders(Common::Rect(x0, y0, x1, y1), COLOR_WHITE, COLOR_WHITE);
+			}
+			_engine->_interface->unsetClip();
 		}
 	}
 
@@ -1348,6 +1398,18 @@ void Menu::drawOneInventory(int32 left, int32 top, int32 item) {
 }
 
 void Menu::drawListInventory(int32 left, int32 top) {
+	if (!_engine->isLBA1()) {
+		constexpr int32 w = 623;
+		constexpr int32 h = 413;
+		const Common::Rect rect(left, top, left + w, top + h);
+		_engine->_interface->shadeBox(rect, 4);
+		drawRectBorders(rect);
+		for (int32 item = 0; item < MAX_BOX_INVENTORY_LBA2; item++) {
+			drawOneInventory(left, top, item);
+		}
+		_engine->_interface->unsetClip();
+		return;
+	}
 	constexpr int w = (SIZE_INV_OBJ_X + 10) * 7 + 10;
 	constexpr int h = (SIZE_INV_OBJ_Y + 10) * 4 + 10;
 	const Common::Rect rect(left, top, left + w, top + h);
@@ -1367,22 +1429,35 @@ void Menu::inventory() {
 
 	_engine->_renderer->setLightVector(LBAAngles::ANGLE_315, LBAAngles::ANGLE_334, LBAAngles::ANGLE_0);
 
-	_inventorySelectedColor = COLOR_SELECT_MENU;
-
-	if (_engine->_gameState->_inventoryNumLeafs > 0) {
-		_engine->_gameState->giveItem(InventoryItems::kiCloverLeaf);
-	} else {
-		_engine->_gameState->removeItem(InventoryItems::kiCloverLeaf);
+	const bool lba1 = _engine->isLBA1();
+	const int32 numBoxes = lba1 ? NUM_INVENTORY_ITEMS : MAX_BOX_INVENTORY_LBA2;
+	const int32 numRows = lba1 ? 4 : 5;
+	_inventorySelectedColor = lba1 ? COLOR_SELECT_MENU : COLOR_SELECT_MENU_LBA2;
+	if (_inventorySelectedItem < 0 || _inventorySelectedItem >= numBoxes) {
+		_inventorySelectedItem = 0;
 	}
 
-	const int32 left = _engine->width() / 2 - 303;
-	const int32 top = _engine->height() / 2 - 230;
+	if (lba1) {
+		if (_engine->_gameState->_inventoryNumLeafs > 0) {
+			_engine->_gameState->giveItem(InventoryItems::kiCloverLeaf);
+		} else {
+			_engine->_gameState->removeItem(InventoryItems::kiCloverLeaf);
+		}
+	} else {
+		_engine->_gameState->initTabIndir();
+	}
+
+	const int32 left = lba1 ? (_engine->width() / 2 - 303) : MAX<int32>(8, (_engine->width() - 640) / 2 + 8);
+	const int32 top = lba1 ? (_engine->height() / 2 - 230) : MAX<int32>(8, (_engine->height() - 480) / 2 + 8);
+	const Common::Rect lba2NameRect(left, top + 421, left + 623, top + 463);
 	drawListInventory(left, top);
 
 	_engine->_text->initDial(TextBankId::Inventory_Intro_and_Holomap);
 
-	_engine->_text->setFontCrossColor(COLOR_BRIGHT_BLUE);
-	_engine->_text->initDialWindow();
+	if (lba1) {
+		_engine->_text->setFontCrossColor(COLOR_BRIGHT_BLUE);
+		_engine->_text->initDialWindow();
+	}
 
 	ProgressiveTextState dialstate = ProgressiveTextState::ContinueRunning;
 	bool updateItemText = true;
@@ -1398,7 +1473,7 @@ void Menu::inventory() {
 			break;
 		}
 
-		for (int32 item = 0; item < NUM_INVENTORY_ITEMS; item++) {
+		for (int32 item = 0; item < numBoxes; item++) {
 			const Common::Rect &rect = calcItemRect(left, top, item);
 			if (_engine->_input->isMouseHovering(rect)) {
 				_inventorySelectedItem = item;
@@ -1415,7 +1490,7 @@ void Menu::inventory() {
 
 		if (cursorDown) {
 			_inventorySelectedItem++;
-			if (_inventorySelectedItem >= NUM_INVENTORY_ITEMS) {
+			if (_inventorySelectedItem >= numBoxes) {
 				_inventorySelectedItem = 0;
 			}
 			drawOneInventory(left, top, prevSelectedItem);
@@ -1423,42 +1498,62 @@ void Menu::inventory() {
 		} else if (cursorUp) {
 			_inventorySelectedItem--;
 			if (_inventorySelectedItem < 0) {
-				_inventorySelectedItem = NUM_INVENTORY_ITEMS - 1;
+				_inventorySelectedItem = numBoxes - 1;
 			}
 			drawOneInventory(left, top, prevSelectedItem);
 			updateItemText = true;
 		} else if (cursorLeft) {
-			_inventorySelectedItem -= 4;
+			_inventorySelectedItem -= numRows;
 			if (_inventorySelectedItem < 0) {
-				_inventorySelectedItem += NUM_INVENTORY_ITEMS;
+				_inventorySelectedItem += numBoxes;
 			}
 			drawOneInventory(left, top, prevSelectedItem);
 			updateItemText = true;
 		} else if (cursorRight) {
-			_inventorySelectedItem += 4;
-			if (_inventorySelectedItem >= NUM_INVENTORY_ITEMS) {
-				_inventorySelectedItem -= NUM_INVENTORY_ITEMS;
+			_inventorySelectedItem += numRows;
+			if (_inventorySelectedItem >= numBoxes) {
+				_inventorySelectedItem -= numBoxes;
 			}
 			drawOneInventory(left, top, prevSelectedItem);
 			updateItemText = true;
 		}
 
 		if (updateItemText) {
-			_engine->_text->secondInitDialWindow();
-			if (_inventorySelectedItem < NUM_INVENTORY_ITEMS && _engine->_gameState->hasItem((InventoryItems)_inventorySelectedItem) && !_engine->_gameState->inventoryDisabled()) {
-				_engine->_text->initInventoryText((InventoryItems)_inventorySelectedItem);
+			if (lba1) {
+				_engine->_text->secondInitDialWindow();
+				if (_inventorySelectedItem < NUM_INVENTORY_ITEMS && _engine->_gameState->hasItem((InventoryItems)_inventorySelectedItem) && !_engine->_gameState->inventoryDisabled()) {
+					_engine->_text->initInventoryText((InventoryItems)_inventorySelectedItem);
+				} else {
+					_engine->_text->initInventoryText(InventoryItems::MaxInventoryItems);
+				}
 			} else {
-				_engine->_text->initInventoryText(InventoryItems::MaxInventoryItems);
+				_engine->blitWorkToFront(lba2NameRect);
+				_engine->_interface->shadeBox(lba2NameRect, 4);
+				drawRectBorders(lba2NameRect);
+				const uint8 numinv = (_inventorySelectedItem >= 0 && _inventorySelectedItem < MAX_BOX_INVENTORY_LBA2) ? _engine->_gameState->_tabIndir[_inventorySelectedItem] : FLAG_DONT_USE_LBA2;
+				if (numinv != FLAG_DONT_USE_LBA2 && numinv < MAX_INVENTORY_LBA2 && _engine->_gameState->hasGameFlag(numinv) != 0) {
+					const int16 obj3D = _engine->_gameState->getInventoryObj3D(numinv);
+					const TextEntry *entry = (obj3D >= 0) ? _engine->_resources->getText(TextBankId::Inventory_Intro_and_Holomap, (TextId)(100 + obj3D)) : nullptr;
+					if (entry != nullptr) {
+						const int32 dx = _engine->_text->sizeFont(entry->string.c_str());
+						const int32 tx = lba2NameRect.left + (lba2NameRect.width() - dx) / 2;
+						const int32 ty = lba2NameRect.top + 2;
+						_engine->_text->setFontColor(COLOR_BLACK);
+						_engine->_text->drawText(tx + 2, ty + 4, entry->string.c_str());
+						_engine->_text->setFontColor(COLOR_GOLD);
+						_engine->_text->drawText(tx, ty, entry->string.c_str());
+					}
+				}
 			}
 			dialstate = ProgressiveTextState::End;
 			updateItemText = false;
 		}
 
-		if (dialstate != ProgressiveTextState::NextPage) {
+		if (lba1 && dialstate != ProgressiveTextState::NextPage) {
 			dialstate = _engine->_text->nextDialChar();
 		}
 
-		if (_engine->_input->toggleActionIfActive(TwinEActionType::UINextPage)) {
+		if (lba1 && _engine->_input->toggleActionIfActive(TwinEActionType::UINextPage)) {
 			// restart the item description to appear from the beginning
 			if (dialstate == ProgressiveTextState::End) {
 				updateItemText = true;
@@ -1471,11 +1566,21 @@ void Menu::inventory() {
 
 		drawOneInventory(left, top, _inventorySelectedItem);
 
-		if (_inventorySelectedItem < NUM_INVENTORY_ITEMS && _engine->_input->toggleActionIfActive(TwinEActionType::UIEnter) && _engine->_gameState->hasItem((InventoryItems)_inventorySelectedItem) && !_engine->_gameState->inventoryDisabled()) {
-			_engine->_loopInventoryItem = _inventorySelectedItem;
-			_inventorySelectedColor = COLOR_91;
-			drawOneInventory(left, top, _inventorySelectedItem);
-			break;
+		if (lba1) {
+			if (_inventorySelectedItem < NUM_INVENTORY_ITEMS && _engine->_input->toggleActionIfActive(TwinEActionType::UIEnter) && _engine->_gameState->hasItem((InventoryItems)_inventorySelectedItem) && !_engine->_gameState->inventoryDisabled()) {
+				_engine->_loopInventoryItem = _inventorySelectedItem;
+				_inventorySelectedColor = COLOR_91;
+				drawOneInventory(left, top, _inventorySelectedItem);
+				break;
+			}
+		} else {
+			const uint8 numinv = (_inventorySelectedItem >= 0 && _inventorySelectedItem < MAX_BOX_INVENTORY_LBA2) ? _engine->_gameState->_tabIndir[_inventorySelectedItem] : FLAG_DONT_USE_LBA2;
+			if (numinv != FLAG_DONT_USE_LBA2 && numinv < MAX_INVENTORY_LBA2 && _engine->_input->toggleActionIfActive(TwinEActionType::UIEnter) && _engine->_gameState->hasGameFlag(numinv) != 0 && !(_engine->_gameState->_tabInv[numinv].flagInv & FLAG_INV_UNUSABLE)) {
+				_engine->_loopInventoryItem = numinv;
+				_inventorySelectedColor = COLOR_91;
+				drawOneInventory(left, top, _inventorySelectedItem);
+				break;
+			}
 		}
 	}
 

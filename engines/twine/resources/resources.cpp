@@ -166,7 +166,18 @@ void Resources::preloadSamples() {
 
 void Resources::preloadInventoryItems() {
 	if (!_engine->isLBA1()) {
-		// lba2 has this data in code
+		const int32 numEntries = HQR::numEntries(Resources::HQR_OBJFIX_FILE);
+		if (numEntries <= 0) {
+			warning("Failed to find entries in %s", Resources::HQR_OBJFIX_FILE);
+			return;
+		}
+		_objFixTable.resize(numEntries);
+		for (int32 i = 0; i < numEntries; ++i) {
+			if (HQR::entrySize(Resources::HQR_OBJFIX_FILE, i) > 0) {
+				_objFixTable[i].loadFromHQR(Resources::HQR_OBJFIX_FILE, i, false);
+			}
+		}
+		debugC(1, TwinE::kDebugResources, "preload %i LBA2 objfix models", numEntries);
 		return;
 	}
 	int32 numEntries = HQR::numEntries(Resources::HQR_INVOBJ_FILE);
@@ -284,6 +295,20 @@ void Resources::initResources() {
 
 const TextEntry *Resources::getText(TextBankId textBankId, TextId index) const {
 	return _textData.getText(textBankId, index);
+}
+
+const BodyData *Resources::getInventoryModel(int32 item) const {
+	if (_engine->isLBA1()) {
+		if (item >= 0 && item < NUM_INVENTORY_ITEMS) {
+			return &_inventoryTable[item];
+		}
+		return nullptr;
+	}
+	const int16 obj3D = _engine->_gameState->getInventoryObj3D(item);
+	if (obj3D >= 0 && obj3D < (int32)_objFixTable.size()) {
+		return &_objFixTable[obj3D];
+	}
+	return nullptr;
 }
 
 const Trajectory *Resources::giveTrajPtr(int index) const {

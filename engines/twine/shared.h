@@ -35,6 +35,23 @@
 #define MAX_HOLO_POS_2 334 /* lba2 */
 
 #define NUM_INVENTORY_ITEMS 28
+#define MAX_INVENTORY_LBA2 40
+#define MAX_BOX_INVENTORY_LBA2 35
+#define FLAG_DONT_USE_LBA2 255
+#define INV_MAX_VALUE_LBA2 100
+
+#define FLAG_INV_USED     1
+#define FLAG_INV_FEWER    2
+#define FLAG_INV_VALUE    4
+#define FLAG_INV_AUTO_USE 8
+#define FLAG_INV_UNUSABLE 16
+
+#define LBA2_FLAG_BALLE_MAGIQUE 1
+#define LBA2_FLAG_MONEY         8
+#define LBA2_FLAG_PISTOLASER    9
+#define LBA2_FLAG_MECA_PINGOUIN 14
+#define LBA2_FLAG_ANNEAU_FOUDRE 19
+#define LBA2_FLAG_PROTECTION    39
 /**
  * This gameflag indicates that the inventory items are taken from Twinson because he went to jail
  */
@@ -796,7 +813,7 @@ inline constexpr T bits(T value, uint8 offset, uint8 bits) {
 #define COLOR_63 63          // brown bright
 #define COLOR_64 64          // blue dark
 #define COLOR_SELECT_MENU 68 // blue
-// TODO #define COLOR_SELECT_MENU 166 // blue lba2
+#define COLOR_SELECT_MENU_LBA2 166 // blue lba2
 #define COLOR_73 73 // blue
 #define COLOR_75 75
 #define COLOR_79 79 // blue bright

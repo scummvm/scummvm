@@ -49,9 +49,53 @@
 
 namespace TwinE {
 
+static const Lba2InventoryObj s_initTabInv[MAX_INVENTORY_LBA2] = {
+	{ 2, 0,  0,                 0, 0, { 0,  0,  0,  0}}, // 0: Holomap
+	{ 0, 0,  4,                 0, 0, { 1, 40, 41, 42}}, // 1: Magic Ball
+	{ 5, 0,  0,    FLAG_INV_FEWER, 0, { 2,  0,  0,  0}}, // 2: Dart
+	{ 6, 0,  0,                 0, 0, { 3,  0,  0,  0}}, // 3: Senile's Horn / Blowtron
+	{ 1, 0, 10,                 0, 0, { 4, 47,  0,  0}}, // 4: Tunic
+	{23, 0,  0,                 0, 0, { 5, 24,  0,  0}}, // 5: Pearl of Incandescence
+	{29, 0,  0,                 0, 0, { 6,  0,  0,  0}}, // 6: Pyramid Key
+	{17, 0,  0,                 0, 0, { 7,  0,  0,  0}}, // 7: Car
+	{27, 0,  0,    FLAG_INV_FEWER, 0, { 8, 43,  0,  0}}, // 8: Kashes / Zlitos
+	{25, 0,  0,                 0, 0, {49,  9, 50,  0}}, // 9: Pistolaser
+	{30, 0,  0,                 0, 0, {10,  0,  0,  0}}, // 10: Sabre
+	{20, 0,  0,                 0, 0, {11,  0,  0,  0}}, // 11: Ferry Ticket
+	{ 7, 0,  0,                 0, 0, {12, 48,  0,  0}}, // 12: Protopack / Jetpack
+	{24, 0,  0,                 0, 0, {13,  0,  0,  0}}, // 13: Zoé's Parasol
+	{22, 0,  0,    FLAG_INV_FEWER, 0, {14,  0,  0,  0}}, // 14: Mecha-Penguin
+	{ 4, 0,  0,                 0, 0, {15,  0,  0,  0}}, // 15: Gazogem
+	{ 9, 0,  0,                 0, 0, {16,  0,  0,  0}}, // 16: Radio
+	{28, 0,  0,                 0, 0, {17,  0,  0,  0}}, // 17: Rain Cloud
+	{ 3, 0,  0,                 0, 0, {18,  0,  0,  0}}, // 18: Slate
+	{11, 0, 25,                 0, 0, {19, 51, 52, 53}}, // 19: Ring of Lightning
+	{14, 0,  0,                 0, 0, {20,  0,  0,  0}}, // 20: Umbrella
+	{18, 0,  0,    FLAG_INV_FEWER, 0, {21,  0,  0,  0}}, // 21: Gemstone
+	{15, 0, 50,    FLAG_INV_VALUE, 0, {22,  0,  0,  0}}, // 22: Horn of the Blue Triton
+	{10, 0,  2,                 0, 0, {23, 46,  0,  0}}, // 23: Blowgun
+	{19, 0,  0,                 0, 0, {45,  0,  0,  0}}, // 24: Dino-Fly
+	{ 8, 0,  0,                 0, 0, {25,  0,  0,  0}}, // 25: Wizard's Diploma
+	{12, 0,  0,                 0, 0, {26,  0,  0,  0}}, // 26: Fragment
+	{13, 0,  0,                 0, 0, {27,  0,  0,  0}}, // 27: Fragment
+	{21, 0,  0,                 0, 0, {28,  0,  0,  0}}, // 28: Fragment
+	{17, 0,  0, FLAG_INV_AUTO_USE, 0, {29,  0,  0,  0}}, // 29: Emerald Moon Key
+	{26, 0,  0,                 0, 0, {30,  0,  0,  0}}, // 30: Pickaxe
+	{31, 0,  0,                 0, 0, {31, 44,  0,  0}}, // 31: Burglar's Mask
+	{32, 0,  0,                 0, 0, {32,  0,  0,  0}}, // 32: Translator
+	{33, 0,  0,                 0, 0, {33,  0,  0,  0}}, // 33: Memory Card
+	{34, 0,  0,                 0, 0, {34,  0,  0,  0}}, // 34: Balm
+	{13, 0,  0,                 0, 0, {35,  0,  0,  0}}, // 35: Letter
+	{28, 0,  0,                 0, 0, {36,  0,  0,  0}}, // 36: Beer
+	{29, 0,  0,                 0, 0, {37,  0,  0,  0}}, // 37: Lasagne
+	{29, 0,  0,                 0, 0, {38,  0,  0,  0}}, // 38: Donut
+	{16, 0,  0,                 0, 0, {39,  0,  0,  0}}, // 39: Protection Spell
+};
+
 GameState::GameState(TwinEEngine *engine) : _engine(engine) {
 	clearGameFlags();
 	Common::fill(&_inventoryFlags[0], &_inventoryFlags[NUM_INVENTORY_ITEMS], 0);
+	initLba2Inventory();
 	Common::fill(&_holomapFlags[0], &_holomapFlags[MAX_HOLO_POS_2], 0);
 	Common::fill(&_gameListChoice[0], &_gameListChoice[10], TextId::kNone);
 }
@@ -77,6 +121,7 @@ void GameState::initGameStateVars() {
 
 	clearGameFlags();
 	Common::fill(&_inventoryFlags[0], &_inventoryFlags[NUM_INVENTORY_ITEMS], 0);
+	initLba2Inventory();
 
 	_engine->_scene->initSceneVars();
 
@@ -403,7 +448,10 @@ void GameState::doFoundObj(InventoryItems item) {
 
 		itemAngle += LBAAngles::ANGLE_2;
 
-		_engine->_renderer->draw3dObject(projPos.x, projPos.y, _engine->_resources->_inventoryTable[item], itemAngle, 10000);
+		const BodyData *bodyPtr = _engine->_resources->getInventoryModel(item);
+		if (bodyPtr != nullptr && bodyPtr->getNumVertices() > 0) {
+			_engine->_renderer->draw3dObject(projPos.x, projPos.y, *bodyPtr, itemAngle, 10000);
+		}
 
 		_engine->_menu->drawRectBorders(boxRect);
 		_engine->_redraw->addPhysBox(boxRect);
@@ -676,6 +724,84 @@ void GameState::clearGameFlags() {
 int16 GameState::hasGameFlag(uint8 index) const {
 	debug(6, "Query gameStateFlags[%u]=%u", index, _listFlagGame[index]);
 	return _listFlagGame[index];
+}
+
+void GameState::initLba2Inventory() {
+	memcpy(_tabInv, s_initTabInv, sizeof(_tabInv));
+	Common::fill(_tabIndir, _tabIndir + MAX_BOX_INVENTORY_LBA2, (uint8)FLAG_DONT_USE_LBA2);
+	_lba2Weapon = LBA2_FLAG_BALLE_MAGIQUE;
+}
+
+void GameState::initTabIndir() {
+	if (_engine->_scene->_planet >= 2) {
+		setGameFlag(LBA2_FLAG_MONEY, _goldPieces);
+		_tabInv[LBA2_FLAG_MONEY].idObj3D = 0;
+	} else {
+		setGameFlag(LBA2_FLAG_MONEY, _zlitosPieces);
+		_tabInv[LBA2_FLAG_MONEY].idObj3D = 1;
+	}
+
+	if (_magicLevelIdx > 0) {
+		const int16 lvl = CLIP<int16>(_magicLevelIdx - 1, 0, 3);
+		_tabInv[LBA2_FLAG_BALLE_MAGIQUE].idObj3D = lvl;
+		_tabInv[LBA2_FLAG_ANNEAU_FOUDRE].idObj3D = lvl;
+
+		if (_magicPoint >= _magicLevelIdx * 20) {
+			_tabInv[LBA2_FLAG_ANNEAU_FOUDRE].flagInv &= ~FLAG_INV_UNUSABLE;
+		} else {
+			_tabInv[LBA2_FLAG_ANNEAU_FOUDRE].flagInv |= FLAG_INV_UNUSABLE;
+		}
+
+		if (_magicPoint > 0) {
+			_tabInv[LBA2_FLAG_PROTECTION].flagInv &= ~FLAG_INV_UNUSABLE;
+		} else {
+			_tabInv[LBA2_FLAG_PROTECTION].flagInv |= FLAG_INV_UNUSABLE;
+		}
+	} else {
+		_tabInv[LBA2_FLAG_BALLE_MAGIQUE].idObj3D = 0;
+		_tabInv[LBA2_FLAG_ANNEAU_FOUDRE].idObj3D = 0;
+		_tabInv[LBA2_FLAG_ANNEAU_FOUDRE].flagInv |= FLAG_INV_UNUSABLE;
+		_tabInv[LBA2_FLAG_PROTECTION].flagInv |= FLAG_INV_UNUSABLE;
+	}
+
+	if (_engine->_scene->_mecaPenguinIdx > 0) {
+		_tabInv[LBA2_FLAG_MECA_PINGOUIN].flagInv |= FLAG_INV_UNUSABLE;
+	} else {
+		_tabInv[LBA2_FLAG_MECA_PINGOUIN].flagInv &= ~FLAG_INV_UNUSABLE;
+	}
+
+	if (_tabInv[LBA2_FLAG_PISTOLASER].idObj3D != 2) {
+		_tabInv[LBA2_FLAG_PISTOLASER].flagInv |= FLAG_INV_UNUSABLE;
+	} else {
+		_tabInv[LBA2_FLAG_PISTOLASER].flagInv &= ~FLAG_INV_UNUSABLE;
+	}
+
+	Common::fill(_tabIndir, _tabIndir + MAX_BOX_INVENTORY_LBA2, (uint8)FLAG_DONT_USE_LBA2);
+	for (int32 i = 0; i < MAX_INVENTORY_LBA2; ++i) {
+		if (hasGameFlag(i) != 0) {
+			const int16 box = _tabInv[i].box;
+			if (box >= 0 && box < MAX_BOX_INVENTORY_LBA2) {
+				_tabIndir[box] = (uint8)i;
+			}
+		}
+	}
+}
+
+int16 GameState::getInventoryObj3D(int32 item) const {
+	if (item < 0 || item >= MAX_INVENTORY_LBA2) {
+		return -1;
+	}
+	const int16 id = _tabInv[item].idObj3D;
+	if (id < 0 || id >= 4) {
+		return -1;
+	}
+	return _tabInv[item].tabObj3D[id];
+}
+
+void GameState::setInventoryState(uint8 num, uint8 idObj3D) {
+	if (num < MAX_INVENTORY_LBA2 && idObj3D < 4) {
+		_tabInv[num].idObj3D = idObj3D;
+	}
 }
 
 } // namespace TwinE

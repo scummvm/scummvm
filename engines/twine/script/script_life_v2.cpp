@@ -829,7 +829,7 @@ int32 ScriptLifeV2::lSTATE_INVENTORY(TwinEEngine *engine, LifeScriptContext &ctx
 	const uint8 num = ctx.stream.readByte(); // num vargame
 	const uint8 idObj3D = ctx.stream.readByte();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lSTATE_INVENTORY(%i, %i)", (int)num, (int)idObj3D);
-	// TODO: TabInv[num].IdObj3D = idObj3D;
+	engine->_gameState->setInventoryState(num, idObj3D);
 	return 0;
 }
 
