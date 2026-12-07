@@ -243,7 +243,7 @@ bool Scene::loadSceneLBA2() {
 
 		loadModel(*act, (int16)stream.readUint16LE(), false);
 
-		act->_genBody = (BodyType)stream.readByte();
+		act->_genBody = (BodyType)(int8)stream.readByte();
 		act->_genAnim = (AnimationTypes)stream.readSint16LE();
 		act->_sprite = (int16)stream.readUint16LE();
 		act->_posObj.x = (int16)stream.readUint16LE();
@@ -255,6 +255,12 @@ bool Scene::loadSceneLBA2() {
 		act->_beta = (int16)stream.readUint16LE();
 		act->_srot = (int16)stream.readUint16LE();
 		act->_move = (ControlMode)stream.readByte(); // move
+		if (!act->_flags.bSprite3D && act->_move != ControlMode::kWagon && act->_srot) {
+			if (act->_srot == 1) {
+				act->_srot++;
+			}
+			act->_srot = (int16)(51200 / act->_srot);
+		}
 		act->_cropLeft = stream.readSint16LE();
 		act->_delayInMillis = act->_cropLeft; // TODO: this might not be needed
 		act->_cropTop = stream.readSint16LE();
@@ -264,9 +270,9 @@ bool Scene::loadSceneLBA2() {
 		act->_bonusAmount = stream.readSint16LE();
 		act->_talkColor = stream.readByte();
 		if (act->_flags.bHasSpriteAnim3D) {
-			/*act->spriteAnim3DNumber = */stream.readSint32LE();
-			/*act->spriteSizeHit = */stream.readSint16LE();
-			/*act->cropBottom = act->spriteSizeHit;*/
+			act->A3DS.Num = stream.readUint32LE();
+			act->SizeSHit = stream.readSint16LE();
+			act->_cropBottom = act->SizeSHit;
 		}
 		act->_armor = stream.readByte();
 		act->setLife(stream.readByte());
