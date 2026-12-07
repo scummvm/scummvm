@@ -404,6 +404,39 @@ void GameObject::initVisible(const XmlNode &node) {
 	}
 }
 
+// CGameObject::SetXmlData (EEB3C)
+void GameObject::setXmlData(const XmlNode &node) {
+	// bit 0 of the flags (+8) is the visible bit 4 of _flags (D62)
+	const int current = (_objectFlags & ~1) | ((_flags & 4) ? 1 : 0);
+
+	_objectFlags = node.attrInt("flags", current);
+	if (_objectFlags & 1)
+		_flags |= 4;
+	else
+		_flags &= ~4;
+}
+
+// CVisibleObject::SetXmlData (126B48)
+void GameObject::setXmlDataVisible(const XmlNode &node) {
+	GameObject::setXmlData(node);
+	_x = node.attrFloat("x", _x);
+	_y = node.attrFloat("y", _y);
+	_z = node.attrFloat("z", _z);
+	_rotation = node.attrFloat("rot", 0.0f);
+	const XmlVector2 scale = node.attrVector2("scale", 1.0f, 1.0f);
+	_scaleX = scale.x;
+	_scaleY = scale.y;
+	const XmlVector4 partial = node.attrVector4("partial", 0.0f, 0.0f, 1.0f, 1.0f);
+	_windowLeft = partial.x;
+	_windowTop = partial.y;
+	_windowRight = partial.z;
+	_windowBottom = partial.w;
+	if (node.attrBool("mirror", false))
+		_flags |= 8;
+	else
+		_flags &= ~8;
+}
+
 GameObject::~GameObject() {
 	stopMoveTo();
 	delete _hitregion;
