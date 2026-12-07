@@ -216,7 +216,8 @@ Common::String SceneContext::findGlobalName(const Record *record) const {
 }
 
 bool SceneContext::include(const Common::String &name) {
-	if (g_nancy->getGameType() >= kGameTypeNancyDossier2) {
+	// From Nancy20 on, a scene runs each script it includes only once
+	if (g_nancy->getGameType() >= kGameTypeNancy20) {
 		if (_includedNames.contains(name)) {
 			return true;
 		}
