@@ -830,35 +830,69 @@ int32 ScriptLifeV2::lSTATE_INVENTORY(TwinEEngine *engine, LifeScriptContext &ctx
 	const uint8 idObj3D = ctx.stream.readByte();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lSTATE_INVENTORY(%i, %i)", (int)num, (int)idObj3D);
 	// TODO: TabInv[num].IdObj3D = idObj3D;
-	return -1;
+	return 0;
 }
 
 int32 ScriptLifeV2::lAND_IF(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	debugCN(3, kDebugLevels::kDebugScriptsLife, "LIFE::lAND_IF(");
+	const ReturnType valueType = processLifeConditions(engine, ctx);
+	if (!processLifeOperators(engine, ctx, valueType)) {
+		const int16 offset = ctx.stream.readSint16LE();
+		debugC(3, kDebugLevels::kDebugScriptsLife, ", %i)", offset);
+		ctx.stream.seek(offset);
+	} else {
+		ctx.stream.skip(2);
+		debugC(3, kDebugLevels::kDebugScriptsLife, ")");
+	}
+	return 0;
 }
 
 int32 ScriptLifeV2::lSWITCH(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	debugCN(3, kDebugLevels::kDebugScriptsLife, "LIFE::lSWITCH(");
+	const ReturnType valueType = processLifeConditions(engine, ctx);
+	ctx.actor->_exeSwitchValue = (int16)engine->_scene->_currentScriptValue;
+	ctx.actor->_exeSwitchType = (int32)valueType;
+	debugC(3, kDebugLevels::kDebugScriptsLife, ")[%i])", ctx.actor->_exeSwitchValue);
+	return 0;
 }
 
 int32 ScriptLifeV2::lOR_CASE(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	engine->_scene->_currentScriptValue = ctx.actor->_exeSwitchValue;
+	const ReturnType valueType = (ReturnType)ctx.actor->_exeSwitchType;
+	const int16 offset = ctx.stream.readSint16LE();
+	debugCN(3, kDebugLevels::kDebugScriptsLife, "LIFE::lOR_CASE(");
+	if (processLifeOperators(engine, ctx, valueType)) {
+		ctx.stream.seek(offset);
+	}
+	return 0;
 }
 
 int32 ScriptLifeV2::lCASE(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	engine->_scene->_currentScriptValue = ctx.actor->_exeSwitchValue;
+	const ReturnType valueType = (ReturnType)ctx.actor->_exeSwitchType;
+	const int16 offset = ctx.stream.readSint16LE();
+	debugCN(3, kDebugLevels::kDebugScriptsLife, "LIFE::lCASE(");
+	if (!processLifeOperators(engine, ctx, valueType)) {
+		ctx.stream.seek(offset);
+	}
+	return 0;
 }
 
 int32 ScriptLifeV2::lDEFAULT(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lDEFAULT()");
+	return 0;
 }
 
 int32 ScriptLifeV2::lBREAK(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	const int16 offset = ctx.stream.readSint16LE();
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lBREAK(%i)", (int)offset);
+	ctx.stream.seek(offset);
+	return 0;
 }
 
 int32 ScriptLifeV2::lEND_SWITCH(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lEND_SWITCH()");
+	return 0;
 }
 
 int32 ScriptLifeV2::lSET_HIT_ZONE(TwinEEngine *engine, LifeScriptContext &ctx) {
@@ -1066,7 +1100,7 @@ int32 ScriptLifeV2::lINVERSE_BETA(TwinEEngine *engine, LifeScriptContext &ctx) {
 
 	// To tell an object that it is no longer being carried by me
 	engine->_actor->checkCarrier(ctx.actorIdx);
-	return -1;
+	return 0;
 }
 
 int32 ScriptLifeV2::lNO_BODY(TwinEEngine *engine, LifeScriptContext &ctx) {
@@ -1076,31 +1110,61 @@ int32 ScriptLifeV2::lNO_BODY(TwinEEngine *engine, LifeScriptContext &ctx) {
 }
 
 int32 ScriptLifeV2::lSTOP_L_TRACK_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	const uint8 num = ctx.stream.readByte();
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lSTOP_L_TRACK_OBJ(%i)", (int)num);
+	ActorStruct *otherActor = engine->_scene->getActor(num);
+	if (otherActor->_lifePoint > 0) {
+		cleanTrack(otherActor);
+		otherActor->_memoLabelTrack = otherActor->_offsetLabelTrack;
+		otherActor->_offsetTrack = -1;
+	}
+	return 0;
 }
 
 int32 ScriptLifeV2::lRESTORE_L_TRACK_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	const uint8 num = ctx.stream.readByte();
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lRESTORE_L_TRACK_OBJ(%i)", (int)num);
+	ActorStruct *otherActor = engine->_scene->getActor(num);
+	if (otherActor->_lifePoint > 0) {
+		cleanTrack(otherActor);
+		otherActor->_offsetTrack = otherActor->_memoLabelTrack;
+	}
+	return 0;
 }
 
 int32 ScriptLifeV2::lSAVE_COMPORTEMENT_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	const uint8 num = ctx.stream.readByte();
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lSAVE_COMPORTEMENT_OBJ(%i)", (int)num);
+	ActorStruct *otherActor = engine->_scene->getActor(num);
+	if (otherActor->_lifePoint > 0) {
+		otherActor->_saveOffsetLife = otherActor->_offsetLife;
+	}
+	return 0;
 }
 
 int32 ScriptLifeV2::lRESTORE_COMPORTEMENT_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	const uint8 num = ctx.stream.readByte();
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lRESTORE_COMPORTEMENT_OBJ(%i)", (int)num);
+	ActorStruct *otherActor = engine->_scene->getActor(num);
+	if (otherActor->_lifePoint > 0) {
+		otherActor->_offsetLife = otherActor->_saveOffsetLife;
+	}
+	return 0;
 }
 
 int32 ScriptLifeV2::lSPY(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lSPY()");
+	return 0;
 }
 
 int32 ScriptLifeV2::lDEBUG(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lDEBUG()");
+	return 0;
 }
 
 int32 ScriptLifeV2::lDEBUG_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lDEBUG_OBJ()");
+	return 0;
 }
 
 int32 ScriptLifeV2::lPOPCORN(TwinEEngine *engine, LifeScriptContext &ctx) {
@@ -1110,19 +1174,33 @@ int32 ScriptLifeV2::lPOPCORN(TwinEEngine *engine, LifeScriptContext &ctx) {
 }
 
 int32 ScriptLifeV2::lFLOW_POINT(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	const uint8 pointIdx = ctx.stream.readByte();
+	const uint8 flowIdx = ctx.stream.readByte();
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lFLOW_POINT(%i, %i)", (int)pointIdx, (int)flowIdx);
+	// TODO: particle flow effect
+	return 0;
 }
 
 int32 ScriptLifeV2::lFLOW_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	const uint8 actorIdx = ctx.stream.readByte();
+	const uint8 flowIdx = ctx.stream.readByte();
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lFLOW_OBJ(%i, %i)", (int)actorIdx, (int)flowIdx);
+	// TODO: particle flow effect
+	return 0;
 }
 
 int32 ScriptLifeV2::lSET_ANIM_DIAL(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	ctx.actor->_animDial = (AnimationTypes)ctx.stream.readUint16LE();
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lSET_ANIM_DIAL(%i)", (int)ctx.actor->_animDial);
+	return 0;
 }
 
 int32 ScriptLifeV2::lPCX(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	const uint8 num = ctx.stream.readByte();
+	const uint8 effect = ctx.stream.readByte();
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lPCX(%i, %i)", (int)num, (int)effect);
+	// TODO: EffectPcx
+	return 0;
 }
 
 int32 ScriptLifeV2::lEND_MESSAGE(TwinEEngine *engine, LifeScriptContext &ctx) {
@@ -1138,19 +1216,62 @@ int32 ScriptLifeV2::lEND_MESSAGE_OBJ(TwinEEngine *engine, LifeScriptContext &ctx
 }
 
 int32 ScriptLifeV2::lPARM_SAMPLE(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	engine->_sound->_parmSampleDecalage = ctx.stream.readSint16LE();
+	engine->_sound->_parmSampleVolume = ctx.stream.readByte();
+	engine->_sound->_parmSampleFrequence = ctx.stream.readSint16LE();
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lPARM_SAMPLE(%i, %i, %i)",
+		   engine->_sound->_parmSampleDecalage, engine->_sound->_parmSampleVolume, engine->_sound->_parmSampleFrequence);
+	return 0;
 }
 
 int32 ScriptLifeV2::lNEW_SAMPLE(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	const int16 sampleIdx = ctx.stream.readSint16LE();
+	engine->_sound->_parmSampleDecalage = ctx.stream.readSint16LE();
+	engine->_sound->_parmSampleVolume = ctx.stream.readByte();
+	engine->_sound->_parmSampleFrequence = ctx.stream.readSint16LE();
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lNEW_SAMPLE(%i, %i, %i, %i)",
+		   (int)sampleIdx, engine->_sound->_parmSampleDecalage, engine->_sound->_parmSampleVolume, engine->_sound->_parmSampleFrequence);
+	engine->_sound->mixSample3D(sampleIdx, 0x1000, 1, ctx.actor->posObj(), ctx.actorIdx);
+	return 0;
 }
 
 int32 ScriptLifeV2::lPOS_OBJ_AROUND(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	const uint8 actorIdx = ctx.stream.readByte();
+	const uint8 srcActorIdx = ctx.stream.readByte();
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lPOS_OBJ_AROUND(%i, %i)", (int)actorIdx, (int)srcActorIdx);
+	ActorStruct *objToPos = engine->_scene->getActor(actorIdx);
+	if (objToPos->_lifePoint > 0) {
+		const ActorStruct *objSrc = engine->_scene->getActor(srcActorIdx);
+		objToPos->_posObj.y = objSrc->_posObj.y;
+		int32 dist = MAX<int32>(objSrc->_boundingBox.mins.x, objSrc->_boundingBox.maxs.x);
+		dist = MAX<int32>(dist, objSrc->_boundingBox.mins.z);
+		dist = MAX<int32>(dist, objSrc->_boundingBox.maxs.z);
+		int32 dist2 = MAX<int32>(objToPos->_boundingBox.mins.x, objToPos->_boundingBox.maxs.x);
+		dist2 = MAX<int32>(dist2, objToPos->_boundingBox.mins.z);
+		dist2 = MAX<int32>(dist2, objToPos->_boundingBox.maxs.z);
+		dist += dist / 2 + dist2 + dist2 / 2;
+		const int32 stepBeta = LBAAngles::ANGLE_360 / 32;
+		int32 beta = ClampAngle(objSrc->_beta + LBAAngles::ANGLE_90);
+		for (int32 step = 0; step < 32; ++step, beta = ClampAngle(beta + stepBeta)) {
+			const IVec2 rotated = engine->_renderer->rotate(0, dist, beta);
+			objToPos->_posObj.x = objSrc->_posObj.x + rotated.x;
+			objToPos->_posObj.z = objSrc->_posObj.z + rotated.y;
+			break;
+		}
+		objToPos->_beta = ClampAngle(engine->_movements->getAngle(objSrc->posObj(), objToPos->posObj()));
+	}
+	return 0;
 }
 
 int32 ScriptLifeV2::lPCX_MESS_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	const uint8 num = ctx.stream.readByte();
+	const uint8 effect = ctx.stream.readByte();
+	const uint8 actorIdx = ctx.stream.readByte();
+	const int16 msgIdx = ctx.stream.readSint16LE();
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lPCX_MESS_OBJ(%i, %i, %i, %i)",
+		   (int)num, (int)effect, (int)actorIdx, (int)msgIdx);
+	// TODO: EffectPcxMess
+	return 0;
 }
 
 ScriptLifeV2::ScriptLifeV2(TwinEEngine *engine) : ScriptLife(engine, function_map, ARRAYSIZE(function_map)) {

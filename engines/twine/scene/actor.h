@@ -178,9 +178,9 @@ public:
 
 	// T_ANIM_3DS - Coord.A3DS
 	struct A3DSAnim {
-		int32 Num;
-		int32 Deb;
-		int32 Fin;
+		int32 Num = 0;
+		int32 Deb = 0;
+		int32 Fin = 0;
 	} A3DS;
 
 	int32 _hitForce = 0;
@@ -210,6 +210,9 @@ public:
 
 	int32 _offsetLife = 0;
 	int32 _saveOffsetLife = 0; // lba2
+	int32 _exeSwitchValue = 0; // lba2
+	int32 _exeSwitchType = 0;  // lba2
+	AnimationTypes _animDial = AnimationTypes::kStanding; // lba2
 	uint8 *_lifeScript = nullptr;
 	int32 _lifeScriptSize = 0;
 
@@ -238,7 +241,7 @@ public:
 	int32 SampleAlways = 0; // lba2
 	uint8 SampleVolume = 0; // lba2
 	// SizeSHit contains the number of the brick under the wagon - hack
-	int16 SizeSHit; // lba2 - always square
+	int16 SizeSHit = 0; // lba2 - always square
 
 	// T_OBJ_3D Obj; // lba2
 	// T_GROUP_INFO CurrentFrame[30]; // lba2
