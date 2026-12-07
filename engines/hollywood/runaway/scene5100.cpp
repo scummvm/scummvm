@@ -52,6 +52,19 @@ const byte kStudFrames[] = {
 // The four throws reuse different ranges of the can animation.
 const byte kCanThrows[][2] = {{0, 19}, {21, 40}, {42, 71}, {72, 88}};
 
+struct StudSound {
+	uint16 step;
+	uint16 cue;
+	byte volume;
+	int16 x;
+};
+
+// Native 0x48f440 plays these during Stud's idle loop; step 229 is his can landing in the barrel.
+const StudSound kStudSounds[] = {
+	{12, 41, 80, 500}, {26, 40, 85, 500}, {55, 47, 90, 512}, {96, 46, 85, 450},
+	{166, 47, 90, 512}, {208, 42, 85, 512}, {229, 45, 100, 990}
+};
+
 const RunawayHotspot kHotspots[] = {
 	{0, 0, 0, {0, 0}, {0, 0}, {0, 0}},
 	{1279, 267, 0, {301, 302}, {0, 1}, {1449, 255}, 4, false, false, true}, // 1: Path.
@@ -727,6 +740,10 @@ void Scene5100::updateStud(uint32 delta) {
 			}
 		} else {
 			_studStep = (_studStep + 1) % ARRAYSIZE(kStudFrames);
+			for (uint i = 0; i < ARRAYSIZE(kStudSounds); ++i) {
+				if (_studStep == kStudSounds[i].step)
+					_audio.playEffectAt(kStudSounds[i].cue, Common::Point(kStudSounds[i].x, 200), kStudSounds[i].volume);
+			}
 			// Native 0x48f440 gives Stud a chance to speak after drinking or throwing.
 			if ((_studStep == 129 || _studStep == 259) && !speaking() && !_roomAction && !_random.getRandomBit()) {
 				startHangarSpeech(_studStep == 129 ? 91 : 92, _random.getRandomNumber(2));
