@@ -23,6 +23,7 @@
 #define NGI_MOTION_H
 
 #include "ngi/anihandler.h"
+#include "ngi/region.h"
 
 namespace NGI {
 
@@ -77,12 +78,15 @@ public:
 
 class MovGraphReact : public CObject {
 public:
-	PointList _points;
+	/** the points of the polygon (CReactPolygonal +20, CReactParallel +32, floats as the original) */
+	Common::Array<Vector2> _points;
+	/** CMovGraphReact +4: the region that HitTest reads */
+	Region _region;
 
 public:
-	virtual void setAnchorPoints(int x1, int y1, int x2, int y2) {}
+	virtual void setAnchorPoints(float x1, float y1, float x2, float y2) {}
 	virtual void create() {}
-	virtual bool hitTest(int x, int y);
+	virtual bool hitTest(float x, float y);
 };
 
 class MctlItem : public CObject {
@@ -213,7 +217,7 @@ public:
 	explicit ReactParallel(const XmlNode &node);
 	bool load(MfcArchive &file) override;
 
-	void setAnchorPoints(int x1, int y1, int x2, int y2) override;
+	void setAnchorPoints(float x1, float y1, float x2, float y2) override;
 	void create() override;
 };
 
@@ -230,7 +234,7 @@ public:
 
 	bool load(MfcArchive &file) override;
 
-	void setAnchorPoints(int x1, int y1, int x2, int y2) override;
+	void setAnchorPoints(float x1, float y1, float x2, float y2) override;
 	void create() override;
 
 	Common::Rect getBBox();
@@ -248,7 +252,7 @@ public:
 	/** CReactElliptic::CReactElliptic(CXmlNode &) (1B0738) */
 	explicit ReactElliptic(const XmlNode &node);
 
-	void setAnchorPoints(int x1, int y1, int x2, int y2) override;
+	void setAnchorPoints(float x1, float y1, float x2, float y2) override;
 	void create() override;
 };
 

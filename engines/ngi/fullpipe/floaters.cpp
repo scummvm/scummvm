@@ -56,6 +56,8 @@ void FlyPack::init(GameVar *var) {
 			++idx;
 			sub = sub->_nextVarObj;
 		}
+		// the region that hitTest reads (CFlyPack::Init 1508A8 adds the points to its CRegion)
+		_idleRegion->create();
 	}
 
 	sub = varFliers->getSubVarByName("flyIdlePath");

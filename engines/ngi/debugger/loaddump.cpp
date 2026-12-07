@@ -257,9 +257,11 @@ void LoadDump::dumpReact(const MovGraphReact *react, const char *indent) {
 		line(Common::String(indent) + "react -");
 		return;
 	}
+	// the elliptic react keeps its points only in the region
+	const Common::Array<Vector2> &regionPoints = dynamic_cast<const ReactElliptic *>(react) ? react->_region._points : react->_points;
 	Common::String points;
-	for (const Common::Point &point : react->_points)
-		points += Common::String::format(" %d,%d", point.x, point.y);
+	for (const Vector2 &point : regionPoints)
+		points += Common::String::format(" %s,%s", num(point.x).c_str(), num(point.y).c_str());
 	if (const ReactParallel *parallel = dynamic_cast<const ReactParallel *>(react)) {
 		line(Common::String::format("%sreact parallel p1 %s,%s p2 %s,%s left %d right %d points%s", indent, num(parallel->_x1).c_str(), num(parallel->_y1).c_str(), num(parallel->_x2).c_str(),
 			num(parallel->_y2).c_str(), parallel->_left, parallel->_right, points.c_str()));

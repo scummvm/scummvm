@@ -276,19 +276,37 @@ void checkMotion(Scene &scene) {
 		check(link->_graphSrc == two && link->_graphDst == one, "GRAPH_LINK: the ends come from the nodes that follow the link");
 		check(link->_movementIds.size() == 1 && link->_movementIds[0] == idOf("MV_EGBR_SIGH") && link->_movementMirrors[0] && link->_staticsIds.size() == 1
 			&& link->_staticsIds[0] == idOf("ST_BOY_STAND") && !link->_staticsMirrors[0], "GRAPH_LINK: MOVE and STAT with the mirror");
-		check(link->_movGraphReact && link->_movGraphReact->_points.size() == 4 && link->_movGraphReact->_points[0] == Common::Point(0, 4) && link->_movGraphReact->_points[2] == Common::Point(100, -6),
-			"GRAPH_LINK: REACT_PARALLEL makes its four points");
+		MovGraphReact *parallel = link->_movGraphReact;
+		check(parallel && parallel->_points.size() == 4 && parallel->_points[0].x == 0.0f && parallel->_points[0].y == 4.0f && parallel->_points[1].x == 100.5f && parallel->_points[2].x == 100.5f
+			&& parallel->_points[2].y == -6.0f, "GRAPH_LINK: REACT_PARALLEL makes its four float points");
+		check(parallel && parallel->hitTest(100.4f, 0.0f) && !parallel->hitTest(100.6f, 0.0f) && !parallel->hitTest(50.0f, 4.5f) && parallel->hitTest(50.0f, 3.5f), "REACT_PARALLEL: PtInRegion of the float region");
 		const MovGraphLink *bare = graph->_links.back();
 		check(bare->_flags == 0x10000000u && bare->_graphSrc == one && bare->_graphDst == nullptr && bare->_movGraphReact == nullptr, "GRAPH_LINK: the default flags, an unknown end stays null, no react");
 	} else {
 		check(false, "GRAPH: two nodes and two links");
 	}
-	const MovGraphReact *polygon = item._movGraphReactObj.get();
-	check(polygon && polygon->_points.size() == 3 && polygon->_points[1] == Common::Point(30, 2) && polygon->_points[2] == Common::Point(30, 40), "REACT_POLYGONAL: every child is a point");
+	MovGraphReact *polygon = item._movGraphReactObj.get();
+	check(polygon && polygon->_points.size() == 3 && polygon->_points[1].x == 30.0f && polygon->_points[1].y == 2.5f && polygon->_points[2].x == 30.0f && polygon->_points[2].y == 40.0f,
+		"REACT_POLYGONAL: every child is a float point");
+	check(polygon && !polygon->hitTest(15.0f, 2.2f) && polygon->hitTest(15.0f, 2.3f) && polygon->hitTest(15.0f, 10.0f) && !polygon->hitTest(15.0f, 30.0f), "REACT_POLYGONAL: PtInRegion, the fraction of a point counts");
+	if (polygon) {
+		// the points move, the region stays until Create (CReactPolygonal::SetAnchorPoints 1B031A)
+		polygon->setAnchorPoints(2.0f, 3.0f, 12.0f, 16.0f);
+		check(polygon->_points[1].x == 32.0f && polygon->_points[1].y == 5.5f && polygon->hitTest(1.5f, 2.3f), "REACT_POLYGONAL: SetAnchorPoints moves the points by the new centre, the region stays");
+		polygon->create();
+		check(!polygon->hitTest(1.5f, 2.3f) && polygon->hitTest(15.0f, 10.0f), "REACT_POLYGONAL: Create takes the moved points");
+	}
 	const MctlItem &second = *scene._motionController->_motionControllers[1];
-	check(!second._motionControllerObj && second._connectionPoints.empty() && second._movGraphReactObj && second._movGraphReactObj->_points.empty(), "MCTL_ITEM without a graph: accepted, REACT_ELLIPTIC has no region before Create");
+	check(!second._motionControllerObj && second._connectionPoints.empty() && second._movGraphReactObj && second._movGraphReactObj->_region._points.empty(), "MCTL_ITEM without a graph: accepted, REACT_ELLIPTIC has no region before Create");
 	second._movGraphReactObj->create();
-	check(second._movGraphReactObj->_points.size() == 19 && second._movGraphReactObj->_points[0] == Common::Point(50, 30), "REACT_ELLIPTIC: Create makes 19 points around the anchor");
+	const Common::Array<Vector2> &ellipse = second._movGraphReactObj->_region._points;
+	check(ellipse.size() == 19 && ellipse[0].x == 50.5f && ellipse[0].y == 30.0f && second._movGraphReactObj->hitTest(40.5f, 30.0f) && !second._movGraphReactObj->hitTest(60.0f, 30.0f),
+		"REACT_ELLIPTIC: Create makes the 19 float points of the region around the anchor");
+	// SetAnchorPoints keeps the first point as the radii (CReactElliptic::SetAnchorPoints 1B02F2)
+	second._movGraphReactObj->setAnchorPoints(41.5f, 31.0f, 0.0f, 0.0f);
+	second._movGraphReactObj->create();
+	check(second._movGraphReactObj->_region._points.size() == 19 && second._movGraphReactObj->_region._points[0].x == 51.5f && second._movGraphReactObj->_region._points[0].y == 31.0f,
+		"REACT_ELLIPTIC: SetAnchorPoints sets the radii, Create makes the region again");
 }
 
 void checkZController(Scene &scene) {
