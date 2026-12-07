@@ -195,8 +195,7 @@ void GameDarkHalf::handleVerb() {
 		guess_tempLookAtFallback();
 		break;
 	case 2:
-		// TODO: r2_handleVerb
-		guess_tempLookAtFallback();
+		r2_handleVerb();
 		break;
 	case 3:
 		// TODO: r3_handleVerb
@@ -229,8 +228,7 @@ void GameDarkHalf::handleVerb() {
 		break;
 	case 12:
 	case 19:
-		// TODO: r12_r19_handleVerb
-		guess_tempLookAtFallback();
+		r12_r19_handleVerb();
 		break;
 	case 13:
 		// TODO: r13_handleVerb
@@ -248,8 +246,7 @@ void GameDarkHalf::handleVerb() {
 		guess_tempLookAtFallback();
 		break;
 	case 16:
-		// TODO: r16_handleVerb
-		guess_tempLookAtFallback();
+		r16_handleVerb();
 		break;
 	case 20:
 		// TODO: r20_handleVerb
@@ -440,7 +437,7 @@ void GameDarkHalf::r7_openCloseShedDoor(bool open) {
 		return;
 	}
 
-	displayCharacterSpriteAction(5, 0);
+	displayCharacterSpriteAction(0, 5);
 	if (open)
 		_gameFlags0 |= 4;
 	else
@@ -470,7 +467,7 @@ void GameDarkHalf::r30_pickUpRopeOrFlashlight(bool isRope) {
 		moveObjectToRoom(68, -1);
 	}
 
-	_vm->_screen->drawSurface(_backgroundSurface, 0, 0);
+	displayBackground();
 	CursorMan.showMouse(true);
 	delete kra07Gxl;
 }
@@ -731,6 +728,301 @@ void GameDarkHalf::displayCloseupPicture(const char *filename) {
 	CursorMan.showMouse(true);
 	// Possible original bug: the archive is never closed
 	delete kua04Gxl;
+}
+
+void GameDarkHalf::r12_r19_handleVerb() {
+	// Objects 117/128: pistol, 118/129: mailbox, 119/130: front door, 120/131: tree branches, 122/133: windows (rooms 12/19)
+	switch (_verbNumber) {
+	case kVerbLook:
+		displayText(_hotspotTextId);
+		break;
+	case kVerbOpen:
+		if (_hotspotTextId == 118 || _hotspotTextId == 129)
+			r12_r19_openCloseMailbox(true);
+		else if (_hotspotTextId == 119 || _hotspotTextId == 130)
+			refreshBackground(0, 55, 95, 5, true);
+		else if (_hotspotTextId == 122 || _hotspotTextId == 133)
+			displayText(1166);
+		break;
+	case kVerbClose:
+		if (_hotspotTextId == 118 || _hotspotTextId == 129)
+			r12_r19_openCloseMailbox(false);
+		break;
+	case kVerbUse:
+		if (_hotspotTextId == 118 || _hotspotTextId == 129) {
+			if (!(_gameFlags0 & 0x40))
+				displayText(1079);
+			else if (_firstObjectId == inventoryHotspotId(39))
+				r12_r19_putPistolInMailbox(true);
+			else if (_firstObjectId == inventoryHotspotId(18))
+				displayText(1040);
+			else
+				displayText(1063);
+		}
+		break;
+	case kVerbPickUp:
+		if (_hotspotTextId == 120 || _hotspotTextId == 131)
+			displayText(1083);
+		else if (_hotspotTextId == 117 || _hotspotTextId == 128)
+			r12_r19_putPistolInMailbox(false);
+		break;
+	case kVerbPull:
+		if (_hotspotTextId == 120 || _hotspotTextId == 131)
+			r12_r19_pullTreeBranch();
+		break;
+	case kVerbGiveTo:
+		displayText(1063);
+		break;
+	default:
+		break;
+	}
+}
+
+void GameDarkHalf::r12_r19_openCloseMailbox(bool open) {
+	if ((_gameFlags0 & 0x40) && open) {
+		displayText(1053);
+		return;
+	}
+	if (!(_gameFlags0 & 0x40) && !open) {
+		displayText(1054);
+		return;
+	}
+
+	displayText(1065);
+	// The original opens kra12 or kra19, but takes the pictures from the library of the room, which is the same
+	GxlArchive *roomGxl = new GxlArchive(Common::String::format("kra%02d", _roomNumber));
+	displayCharacterSpriteAction(0, 7);
+	drawRoomImageTransparent(roomGxl, open ? "openbox.pcx" : "mbox.pcx", 190, 96);
+
+	// The pistol is visible when it's in the mailbox (item location 12, in both rooms)
+	if (open && _inventoryItems[39].locationId == 12) {
+		moveObjectToRoom(117, 12);
+		moveObjectToRoom(128, 19);
+		drawRoomImage(roomGxl, "pistol.pcx", 193, 103);
+	} else {
+		moveObjectToNowhere(117);
+		moveObjectToNowhere(128);
+	}
+
+	CursorMan.showMouse(false);
+	displayCharacterSpriteAction(0, 4);
+	CursorMan.showMouse(true);
+	delete roomGxl;
+
+	if (open)
+		_gameFlags0 |= 0x40;
+	else
+		_gameFlags0 &= ~0x40;
+	r12_setMailboxStaticObject(open);
+	refreshBackground(_roomNumber, _thadX, _thadY, 4, false);
+}
+
+// Puts the pistol in the mailbox, or takes it back
+void GameDarkHalf::r12_r19_putPistolInMailbox(bool put) {
+	if (_isInventoryOpen)
+		guess_toggleInventory();
+
+	displayCharacterSpriteAction(0, 7);
+	displayText(1065);
+	if (put) {
+		_inventoryItems[39].locationId = 12;
+		moveObjectToRoom(117, 12);
+		moveObjectToRoom(128, 19);
+	} else {
+		_inventoryItems[39].locationId = -1;
+		moveObjectToNowhere(117);
+		moveObjectToNowhere(128);
+	}
+	refreshBackground(_roomNumber, _thadX, _thadY, 5, false);
+}
+
+void GameDarkHalf::r12_r19_pullTreeBranch() {
+	if (_gameFlags7 & 1) {
+		displayText(1085);
+		return;
+	}
+
+	displayCharacterSpriteAction(0, 9);
+	displayText(1084);
+	_inventoryItems[7].locationId = -1;
+	_gameFlags7 |= 1;
+	displayCharacterSpriteAction(0, 5);
+}
+
+void GameDarkHalf::r2_handleVerb() {
+	// Objects 143: stein, 144: bartender, 145: exit, 146: trash can, 148: barstools, 149: glasses
+	switch (_verbNumber) {
+	case kVerbLook:
+		displayText(_hotspotTextId);
+		break;
+	case kVerbWalkTo:
+		if (_hotspotTextId == 145)
+			refreshBackground(17, 145, 75, 5, true);
+		break;
+	case kVerbPickUp:
+		if (_hotspotTextId == 143)
+			r2_pickUpStein();
+		else if (_hotspotTextId == 146)
+			displayText(1063);
+		else if (_hotspotTextId == 148)
+			displayText(1153);
+		else if (_hotspotTextId == 149)
+			displayText(1154);
+		break;
+	case kVerbUse:
+		if (_hotspotTextId == 146)
+			displayText(1151);
+		else
+			displayText(1152);
+		break;
+	case kVerbTalkTo:
+		if (_hotspotTextId == 144)
+			r2_talkToBartender();
+		break;
+	case kVerbGiveTo:
+		displayText(1063);
+		break;
+	default:
+		break;
+	}
+}
+
+void GameDarkHalf::r2_pickUpStein() {
+	displayCharacterSpriteAction(0, 6);
+	_inventoryItems[11].locationId = -1;
+	_gameFlags6 |= 2;
+	moveObjectToRoom(143, -2);
+	refreshBackground(_roomNumber, _thadX, _thadY, 3, false);
+	displayText(1065);
+}
+
+// TODO
+void GameDarkHalf::r2_talkToBartender() {
+	warning("r2_talkToBartender: not implemented yet");
+}
+
+void GameDarkHalf::r16_handleVerb() {
+	// Objects 159: glass, 160: quarters, 161: lighter, 162: seat cushion, 163: booth, 164: exit
+	switch (_verbNumber) {
+	case kVerbLook:
+		displayText(_hotspotTextId);
+		break;
+	case kVerbPickUp:
+		if (_hotspotTextId == 159)
+			r16_pickUpGlass();
+		else if (_hotspotTextId == 160)
+			r16_pickUpQuartersOrLighter(true);
+		else if (_hotspotTextId == 161)
+			r16_pickUpQuartersOrLighter(false);
+		break;
+	case kVerbPull:
+		if (_hotspotTextId == 162)
+			guess_r16_moveCushion(1);
+		break;
+	case kVerbUse:
+		if (_hotspotTextId == 163) {
+			guess_r16_useBooth(1);
+		} else if (_hotspotTextId == inventoryHotspotId(3) && _firstObjectId == inventoryHotspotId(38)) {
+			r16_lightCigaretteButt();
+		} else if (_hotspotTextId == inventoryHotspotId(26) && _firstObjectId == inventoryHotspotId(31)) {
+			// Pencil and blank piece of paper
+			if (!(_gameFlags4 & 0x8000))
+				guess_writeInTrance();
+			else
+				displayText(1183);
+		} else {
+			displayText(1063);
+		}
+		break;
+	case kVerbWalkTo:
+		if (_hotspotTextId == 164) {
+			if (_gameFlags0 & 0x20)
+				refreshBackground(10, 95, 85, 0, true);
+			else
+				refreshBackground(17, 95, 85, 0, true);
+		}
+		break;
+	case kVerbGiveTo:
+		displayText(1063);
+		break;
+	default:
+		break;
+	}
+}
+
+void GameDarkHalf::r16_pickUpGlass() {
+	if (_gameFlags6 & 4)
+		return;
+
+	displayCharacterSpriteAction(0, 6);
+	_inventoryItems[12].locationId = -1;
+	_gameFlags6 |= 4;
+	moveObjectToNowhere(159);
+	refreshBackground(_roomNumber, _thadX, _thadY, 3, false);
+	displayText(1065);
+}
+
+// The quarters and the lighter are in the seat of the booth, under the cushion
+void GameDarkHalf::r16_pickUpQuartersOrLighter(bool isQuarters) {
+	CursorMan.showMouse(false);
+	GxlArchive *kra16Gxl = new GxlArchive("kra16");
+	drawRoomImageTransparent(kra16Gxl, "bendthad.pcx", 166, 76);
+	delete kra16Gxl;
+	displayBackground();
+
+	if (isQuarters) {
+		_quarterCount = 3;
+		_gameFlags6 |= 0x200;
+		_inventoryItems[1].locationId = -1;
+		moveObjectToNowhere(160);
+	} else {
+		_gameFlags6 |= 0x400;
+		_inventoryItems[38].locationId = -1;
+		moveObjectToNowhere(161);
+	}
+
+	refreshBackground(_roomNumber, _thadX, _thadY, 4, false);
+	displayText(1065);
+	if ((_gameFlags6 & 0x200) && (_gameFlags6 & 0x400))
+		guess_r16_moveCushion(0);
+	CursorMan.showMouse(true);
+}
+
+// Use the lighter with the cigarette butts: only when Thad is sitting in the booth, to write
+void GameDarkHalf::r16_lightCigaretteButt() {
+	if (!(_gameFlags0 & 0x2000)) {
+		displayText(1071);
+		return;
+	}
+
+	GxlArchive *kra16Gxl = new GxlArchive("kra16");
+	_gameFlags0 |= 0x4000;
+	// Possible original bug: the same picture is displayed twice
+	_vm->drawImageToScreen(kra16Gxl, "smoker0.pcx", 194, 79);
+	_vm->waitMillis(200);
+	_vm->drawImageToScreen(kra16Gxl, "smoker0.pcx", 194, 79);
+	delete kra16Gxl;
+	displayText(1089);
+}
+
+// TODO: cush*.pcx
+void GameDarkHalf::guess_r16_moveCushion(int arg) {
+	warning("guess_r16_moveCushion(%d): not implemented yet", arg);
+}
+
+// TODO: sitthad*.pcx
+void GameDarkHalf::guess_r16_useBooth(int arg) {
+	warning("guess_r16_useBooth(%d): not implemented yet", arg);
+}
+
+// TODO
+void GameDarkHalf::guess_writeInTrance() {
+	warning("guess_writeInTrance: not implemented yet");
+}
+
+// Displays the whole background
+void GameDarkHalf::displayBackground() {
+	_vm->_screen->drawSurface(_backgroundSurface, 0, 0);
 }
 
 } // End of namespace DarkHalf

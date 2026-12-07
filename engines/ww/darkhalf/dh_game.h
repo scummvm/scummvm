@@ -255,6 +255,21 @@ private:
 	void r18_searchTruck(int arg);
 	void guess_phoneCallCutscene();
 	void displayCloseupPicture(const char *filename);
+	void r12_r19_handleVerb();
+	void r12_r19_openCloseMailbox(bool open);
+	void r12_r19_putPistolInMailbox(bool put);
+	void r12_r19_pullTreeBranch();
+	void r2_handleVerb();
+	void r2_pickUpStein();
+	void r2_talkToBartender();
+	void r16_handleVerb();
+	void r16_pickUpGlass();
+	void r16_pickUpQuartersOrLighter(bool isQuarters);
+	void r16_lightCigaretteButt();
+	void guess_r16_moveCushion(int arg);
+	void guess_r16_useBooth(int arg);
+	void guess_writeInTrance();
+	void displayBackground();
 
 	// Room objects
 	void moveObjectToRoom(int objectId, int roomNum);
