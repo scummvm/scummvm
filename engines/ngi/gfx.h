@@ -125,7 +125,7 @@ public:
 	uint unloadTexture();
 	/** CTexture::GetSizeInMemory: 4 bytes of every pixel */
 	uint getSizeInMemory() const { return 4 * _width * _height; }
-	/** The pixels are there (CPhase::IsTextureLoaded / CPictureObject::IsTextureLoaded) */
+	/** The pixels are there (engine helper; CPhase and CPictureObject answer the pointer) */
 	bool isTextureLoaded() const { return _bitmap != nullptr; }
 	/** CVisibleObject::Render: a texture that is not loaded is loaded before it is drawn */
 	void loadIfNeeded();
@@ -330,7 +330,7 @@ public:
 	/** CPictureObject::Load / Unload (Android): the result is the size loaded / freed */
 	uint load();
 	uint unload();
-	bool isTextureLoaded() const { return _picture && _picture->isTextureLoaded(); }
+	bool isTextureLoaded() const;
 
 	Dims getFullSize() const { return _picture->getDimensions(); }
 	void render(Common::Point scroll = Common::Point());

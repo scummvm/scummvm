@@ -81,8 +81,9 @@ class StaticPhase : protected Texture {
 	/** CPhase::Load and Unload (EF438, EF4A0) */
 	uint loadTexture() { return getTexture()->loadTexture(); }
 	uint unloadTexture() { return getTexture()->unloadTexture(); }
-	/** CPhase::IsTextureLoaded and GetSize (EEAE0, EED2A) */
-	bool isTextureLoaded() const { return getTexture()->isTextureLoaded(); }
+	/** CPhase::IsTextureLoaded (EEAE0): the pointer is set, not the pixels (archives: the phase) */
+	bool isTextureLoaded() const { return _texture ? true : Texture::isTextureLoaded(); }
+	/** CPhase::GetSize (EED2A) */
 	Dims getDimensions() const { return getTexture()->getDimensions(); }
 
 	bool load(MfcArchive &file) override;

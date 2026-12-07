@@ -334,7 +334,7 @@ void checkZController(Scene &scene) {
 	check(items[2].object == scene.findPictureObjectById(idOf("PIC_SC1_RTRUBA"), 0) && items[2].startY == 50.5f && !items[2].changeZ && !items[2].changeY, "ZITEM: startY of 50.5 is kept as a float");
 	Scene *other = g_ngi->findScene(idOf("SC_2"));
 	check(other && items[3].object == other->findVisibleObject(idOf("PIC_SC2_HOLE"), 0) && items[3].object != nullptr && items[3].changeZ, "ZITEM: IdScene finds the object in the other scene");
-	check(ladder->getSize().y > 0 && !ladder->isTextureLoaded(), "ZITEM: the texture of the size is unloaded again");
+	check(ladder->getSize().y > 0 && !ladder->_picture->isTextureLoaded(), "ZITEM: the texture of the size is unloaded again");
 	scene._zController->update();
 	const Common::Array<ZController::Item> &sorted = scene._zController->getItems();
 	check(sorted[0].startY >= sorted[1].startY && sorted[1].startY >= sorted[2].startY && sorted[2].startY >= sorted[3].startY, "ZCONTROLLER::update sorts the items by the bottom edge, lowest first");
@@ -435,7 +435,7 @@ void XmlCheck::checkMotion8(Scene &scene) {
 		const Move8Item &item = grid._moveItems[3];
 		check(item._id == "MV_EGBR_SIGH" && item._static == "ST_BOY_STAND" && item._stepX == 12.5f && item._stepY == -4.0f && item._stepXName == "12.5", "MOVEITEM: id, static, stepX and stepY as text and as floats");
 		const Statics *statics = scene.findAniObjectById(idOf("ANI_BOY"), 0)->getStatic(idOf("ST_BOY_STAND"));
-		check(statics && item._halfWidth == statics->getDimensions().x * 0.5f && item._height == statics->getDimensions().y && !statics->isTextureLoaded(), "MOVEITEM: half width and height of the texture of the statics, unloaded again");
+		check(statics && item._halfWidth == statics->getDimensions().x * 0.5f && item._height == statics->getDimensions().y && !statics->getTexture()->isTextureLoaded(), "MOVEITEM: half width and height of the texture of the statics, unloaded again");
 	}
 }
 
@@ -701,10 +701,10 @@ void XmlCheck::checkSlider(Scene &scene) {
 	GuiSlider same(scene, sameNode);
 	check(ladder && same._texture == ladder->_picture && ladder->_picture->isCached(), "SLIDER: the texture of the path is the texture of the picture (D129)");
 	if (ladder && same._texture == ladder->_picture) {
-		while (ladder->isTextureLoaded())
+		while (ladder->_picture->isTextureLoaded())
 			ladder->unload();
-		check(same.loadTexture() == ladder->_picture->getSizeInMemory() && ladder->isTextureLoaded() && ladder->_picture->_loadCount == 1, "SLIDER: Load of the slider loads the picture");
-		check(ladder->load() == 0 && ladder->_picture->_loadCount == 2 && same.unloadTexture() == 0 && ladder->unload() > 0 && !ladder->isTextureLoaded(), "SLIDER: the load count is shared with the picture");
+		check(same.loadTexture() == ladder->_picture->getSizeInMemory() && ladder->_picture->isTextureLoaded() && ladder->_picture->_loadCount == 1, "SLIDER: Load of the slider loads the picture");
+		check(ladder->load() == 0 && ladder->_picture->_loadCount == 2 && same.unloadTexture() == 0 && ladder->unload() > 0 && !ladder->_picture->isTextureLoaded(), "SLIDER: the load count is shared with the picture");
 	}
 }
 
@@ -786,6 +786,20 @@ void XmlCheck::checkPhaseTextures(Scene &scene) {
 	Statics statics2(lower, false);
 	check(statics2.getTexture() == statics && statics->_loadCount == 0 && statics2._staticsId == lower->_staticsId, "STATICS: the copy has the texture of its source, an unloaded one keeps its count");
 	texture->_loadCount = 0;
+
+	// CPhase::IsTextureLoaded EEAE0, CPictureObject 119BE6: the pointer is set, the pixels may be gone
+	while (texture->isTextureLoaded())
+		texture->unloadTexture();
+	PictureObject *picture = scene.findPictureObjectById(idOf("PIC_SC1_LADDER"), 0);
+	Texture *pictureTexture = picture ? picture->_picture : nullptr;
+	while (pictureTexture && pictureTexture->isTextureLoaded())
+		pictureTexture->unloadTexture();
+	check(!texture->isTextureLoaded() && phase->isTextureLoaded() && lower->isTextureLoaded(), "PHASE, STATICS: IsTextureLoaded answers the texture pointer, not the pixels");
+	check(picture && pictureTexture && !pictureTexture->isTextureLoaded() && picture->isTextureLoaded(), "PICTUREOBJECT: IsTextureLoaded answers the texture pointer, not the pixels");
+	PictureObject without;
+	check(!without.isTextureLoaded(), "PICTUREOBJECT: no texture pointer, not loaded");
+	if (sigh->_curPhase)
+		check(sigh->isTextureLoaded(), "MOVEMENT: IsTextureLoaded asks the current phase (EEAEE)");
 }
 
 // CGuiTextField (FFA04 .. 103362): the editing, the limit, the cursor, the hit test
@@ -1300,7 +1314,7 @@ void XmlCheck::checkGuiDestructors(Scene &scene) {
 	pictureNode.appendAttr("texture", "PIC_SC1_LADDER");
 	// an element made while its texture is loaded counts one more (below): start with no load
 	const int startCount = ladder->_picture->_loadCount;
-	while (ladder->isTextureLoaded())
+	while (ladder->_picture->isTextureLoaded())
 		ladder->unload();
 	const int before = ladder->_picture->_loadCount;
 	int buttonCount = 0;

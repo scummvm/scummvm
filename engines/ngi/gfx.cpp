@@ -200,6 +200,13 @@ uint PictureObject::unload() {
 	return _picture->unloadTexture();
 }
 
+// CPictureObject::IsTextureLoaded (119BE6): the texture pointer is set, not the pixels
+bool PictureObject::isTextureLoaded() const {
+	if (g_ngi->_gameVersion >= 201509)
+		return _picture != nullptr;
+	return _picture && _picture->isTextureLoaded();
+}
+
 void PictureObject::render(Common::Point scroll) {
 	if (g_ngi->_gameVersion >= 201509) {
 		_picture->loadIfNeeded();
