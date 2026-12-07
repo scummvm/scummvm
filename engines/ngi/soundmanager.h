@@ -34,6 +34,16 @@ public:
 	void addSound(Sound *sound);
 	void removeSound(Sound *sound);
 
+	/** the sound of the id (CSoundManager +8 is a map by id): null for an unknown one */
+	Sound *getSound(int id) const;
+	/** CSoundManager::PlayInScene (125428): CSound::Play for the scene */
+	void playInScene(int sceneId, int soundId, int loop, float volume, float pan, int creator);
+	/** CSoundManager::IsPlayed (12519E): runs or is paused, in the scene if given */
+	bool isPlayed(int soundId, int sceneId) const;
+	/** CSoundManager::Stop (125202), Pause (12522C), Resume (125256) */
+	void stop(int soundId);
+	void pause(int soundId);
+	void resume(int soundId);
 	/** CSoundManager::Update (124EA2): CSound::Update of every sound */
 	void update();
 	/** CSoundManager::PauseAll */

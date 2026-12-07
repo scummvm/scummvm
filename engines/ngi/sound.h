@@ -54,10 +54,13 @@ public:
 	Audio::SoundHandle *getHandle() const { return _handle; }
 	bool isPlaying() const;
 
-	// CSound::Play (125338): the volume and pan are 0..100 for 201509, below 0 means the settings
-	void play(int loop, int creator = 0, float volume = -1, float pan = -1);
+	// CSound::Play (125338): the volume and pan are 0..100 for 201509, below 0 means the settings;
+	// the scene is the one that is current when it is 0
+	void play(int loop, int creator = 0, float volume = -1, float pan = -1, int sceneId = 0);
 	void unload();
 	int getVolume();
+	/** CSound::IsPlayed (124C54): runs or is paused (music: always once started), in the scene */
+	bool isPlayed(int sceneId) const;
 	/** CSound::Stop (124BEC): stops every source of the sound and forgets the scene (+68) */
 	void stop();
 	/** CSound::Update (124C90): a started sound that is not looped and no longer plays is stopped */

@@ -124,6 +124,45 @@ void SoundManager::removeSound(Sound *sound) {
 	}
 }
 
+// the map of the original is by id and keeps the first sound added
+Sound *SoundManager::getSound(int id) const {
+	for (Sound *sound : _sounds) {
+		if (sound->getId() == id)
+			return sound;
+	}
+	return nullptr;
+}
+
+// CSoundManager::PlayInScene (125428): an unknown id does nothing
+void SoundManager::playInScene(int sceneId, int soundId, int loop, float volume, float pan, int creator) {
+	if (Sound *sound = getSound(soundId))
+		sound->play(loop, creator, volume, pan, sceneId);
+}
+
+// CSoundManager::IsPlayed (12519E)
+bool SoundManager::isPlayed(int soundId, int sceneId) const {
+	const Sound *sound = getSound(soundId);
+	return sound && sound->isPlayed(sceneId);
+}
+
+// CSoundManager::Stop (125202)
+void SoundManager::stop(int soundId) {
+	if (Sound *sound = getSound(soundId))
+		sound->stop();
+}
+
+// CSoundManager::Pause (12522C)
+void SoundManager::pause(int soundId) {
+	if (Sound *sound = getSound(soundId))
+		sound->pause(true);
+}
+
+// CSoundManager::Resume (125256)
+void SoundManager::resume(int soundId) {
+	if (Sound *sound = getSound(soundId))
+		sound->pause(false);
+}
+
 // CSoundManager::Update (124EA2)
 void SoundManager::update() {
 	for (Sound *sound : _sounds)
@@ -343,7 +382,7 @@ void Sound::attenuateByFlag(int flags) {
 		attenuate();
 }
 
-void Sound::play(int loop, int creator, float volume, float pan) {
+void Sound::play(int loop, int creator, float volume, float pan, int sceneId) {
 	Audio::SoundHandle *handle = getHandle();
 
 	Audio::RewindableAudioStream *stream = nullptr;
@@ -402,13 +441,25 @@ void Sound::play(int loop, int creator, float volume, float pan) {
 	g_ngi->_mixer->playStream(type, handle, audioStream, -1, channelVolume, balance);
 	// CSound::Play (125338): +64 the loop flag, +68 the current scene
 	_looped = loop != 0;
-	_sceneId = g_ngi->getCurrentScene() ? g_ngi->getCurrentScene()->_sceneId : 0;
+	if (sceneId)
+		_sceneId = sceneId;
+	else
+		_sceneId = g_ngi->getCurrentScene() ? g_ngi->getCurrentScene()->_sceneId : 0;
 	_hasSource = true;
 	debugC(3, kDebugEvents, "Playing sound %d (%s), loop %d", _id, _memfilename.toString().c_str(), loop);
 }
 
 bool Sound::isPlaying() const {
 	return g_ngi->_mixer->isSoundHandleActive(*_handle);
+}
+
+// CSound::IsPlayed (124C54)
+bool Sound::isPlayed(int sceneId) const {
+	if (!_hasSource)
+		return false;
+	if (_flags == kMusic)
+		return true;
+	return isPlaying() && (!sceneId || sceneId == _sceneId);
 }
 
 void Sound::unload() {
