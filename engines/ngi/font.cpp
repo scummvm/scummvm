@@ -23,6 +23,7 @@
 #include "ngi/font.h"
 #include "ngi/objects.h"
 #include "ngi/gfx.h"
+#include "ngi/pathmanager.h"
 #include "common/file.h"
 #include "common/formats/xmlparser.h"
 
@@ -133,6 +134,13 @@ private:
 	BitmapFont &_font;
 	Common::Path _directory;
 
+	// CFont::Load (FAA08): the page of the cache; it stays loaded, the glyphs are blitted from it
+	static Texture *loadPage(const Common::Path &path) {
+		Texture *page = createTexture(path);
+		page->loadTexture();
+		return page;
+	}
+
 	CUSTOM_XML_PARSER(Loader) {
 		XML_KEY(font)
 			// older CFont::CFont format (dlg.xml, dbg.xml, root Font): one texture, glyphs by rectangles
@@ -214,8 +222,7 @@ private:
 	bool parserCallback_font(ParserNode *node) {
 		if (!node->values.contains("texture"))
 			return true;
-		Common::SharedPtr<Texture> page(new Texture());
-		page->loadPNG(_directory.join(node->values["texture"]), Dims());
+		Texture *page = loadPage(_directory.join(node->values["texture"]));
 		if (page->getDimensions().x == 0)
 			return parserError("Missing bitmap font page");
 		_font._pages.push_back(page);
@@ -272,8 +279,7 @@ private:
 	bool parserCallback_page(ParserNode *node) {
 		if (atoi(node->values["id"].c_str()) != (int)_font._pages.size())
 			return parserError("Invalid bitmap font page index");
-		Common::SharedPtr<Texture> page(new Texture());
-		page->loadPNG(_directory.join(node->values["file"]), Dims());
+		Texture *page = loadPage(_directory.join(node->values["file"]));
 		if (page->getDimensions().x == 0)
 			return parserError("Missing bitmap font page");
 		_font._pages.push_back(page);

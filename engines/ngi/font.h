@@ -55,6 +55,8 @@ private:
 };
 
 class BitmapFont : public Graphics::Font {
+	friend struct XmlCheck;
+
 public:
 	// The values of the original (CGuiText "align" and "vertical_align")
 	enum Align { kAlignLeft = 0, kAlignRight = 1, kAlignCenter = 2, kAlignJustify = 3 };
@@ -118,7 +120,7 @@ private:
 	Common::Array<Common::String> divideString(const Common::String &text, float width) const;
 	Common::HashMap<int, Glyph> _glyphs;
 	Common::HashMap<int, int> _kerning;
-	Common::Array<Common::SharedPtr<Texture>> _pages;
+	Common::Array<Texture *> _pages; // the textures of the cache, not owned
 	Common::Point _spacing;
 	int _size = 0; // +12 (info size)
 	bool _stroke = false; // +100: PrintChar draws the stroke line; nothing sets it

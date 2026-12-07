@@ -705,6 +705,14 @@ void XmlCheck::checkTextField(Scene &scene) {
 	if (!font)
 		return;
 
+	// CFont::Load (FAA08): a second load of the font gets the loaded textures of the same paths
+	BitmapFont again;
+	check(again.load(Common::Path(Common::String("data/res_") + g_ngi->getResourceLocale()).join("Fonts").join("dlg.xml")), "FONT: the font loads again");
+	bool pagesCached = !again._pages.empty() && again._pages.size() == font->_pages.size();
+	for (uint i = 0; pagesCached && i < again._pages.size(); i++)
+		pagesCached = again._pages[i] == font->_pages[i] && again._pages[i]->isCached() && again._pages[i]->isTextureLoaded() && again._pages[i]->_loadCount >= 1;
+	check(pagesCached, "FONT: the pages are loaded textures of the cache");
+
 	// CFont::Print (FB0D2) cuts the width to whole pixels for DivideString, as PrintPart does
 	const Common::String wrapped("the quick brown fox jumps over the lazy dog and runs away from the farmer who owns the field");
 	uint cutDiffers = 0;
