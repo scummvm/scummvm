@@ -40,6 +40,7 @@
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/mobile/achievementcontroller.h"
 #include "ngi/fullpipe/mobile/achievements.h"
+#include "ngi/fullpipe/mobile/achievementscontroller.h"
 #include "ngi/fullpipe/mobile/chaptermanager.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
 #include "ngi/fullpipe/mobile/sc04controller.h"
@@ -467,6 +468,17 @@ void runSetup() {
 				g_ngi->_chapterManager->setActiveChapter(task->_enableChapter);
 				g_ngi->_taskManager->activateTask(task);
 			}
+		} else if (key == "achievements") {
+			// achievements=N[,all]: the first N achievements are reached, the list is pushed (,all: all)
+			const int comma = value.findFirstOf(',');
+			const uint count = atoi(value.c_str());
+			Common::Array<Achievement *> &all = g_ngi->_achievementsManager->_achievements;
+			for (uint i = 0; i < count && i < all.size(); i++)
+				all[i]->_state = Achievement::kReached;
+			warning("TESTMODE: %u achievements are reached", count);
+			g_ngi->pushScene(SC_ACHIEVEMENTS);
+			if (comma != (int)Common::String::npos && value.substr(comma + 1) == "all")
+				static_cast<AchievementsController *>(g_ngi->findScene(SC_ACHIEVEMENTS)->_controller.get())->onGuiEvent("BTN_SC_ACHIEVEMENTS_SHOW_ALL", "unpress");
 		} else if (key == "achievement") {
 			// achievement=N[,reached|fb]: the card of the N-th achievement is pushed, as the list does
 			const int comma = value.findFirstOf(',');

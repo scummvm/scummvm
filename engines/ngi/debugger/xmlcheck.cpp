@@ -40,6 +40,7 @@
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/mobile/achievementcontroller.h"
 #include "ngi/fullpipe/mobile/achievements.h"
+#include "ngi/fullpipe/mobile/achievementscontroller.h"
 #include "ngi/fullpipe/mobile/achievementspage.h"
 #include "ngi/fullpipe/mobile/finalflic.h"
 #include "ngi/xmlnode.h"
@@ -54,6 +55,7 @@ struct XmlCheck {
 	static void checkDialog(Scene &scene);
 	static void checkAchievementController();
 	static void checkAchievementsPage();
+	static void checkAchievementsController();
 };
 
 namespace {
@@ -817,6 +819,124 @@ void XmlCheck::checkAchievementsPage() {
 	check(!page._font && list->_pictureObjects.size() == pictures, "OnHide: the copies leave the scene, the font is dropped");
 }
 
+// CAchievementsController (196B30 .. 1977C8): the list, its pages and buttons
+void XmlCheck::checkAchievementsController() {
+	Scene *list = g_ngi->findScene(SC_ACHIEVEMENTS);
+	Scene *common = g_ngi->findScene(SC_COMMON);
+	AchievementsController *screen = list ? static_cast<AchievementsController *>(list->_controller.get()) : nullptr;
+	check(screen != nullptr && common != nullptr, "AchievementsController: made with its scene");
+	if (!screen || !common || !g_ngi->_achievementsManager)
+		return;
+	Common::Array<Achievement *> &all = g_ngi->_achievementsManager->_achievements;
+	check(all.size() == 42 && screen->_pages.empty() && screen->_curPage == -1 && !screen->_showAll, "AchievementsController: 42 achievements, no pages yet");
+	GuiManager *gui = list->_guiManager.get();
+	GuiElement *left = gui->getElement("BTN_SC_ACHIEVEMENTS_LEFT");
+	GuiElement *right = gui->getElement("BTN_SC_ACHIEVEMENTS_RIGHT");
+	GuiElement *menu = gui->getElement("BTN_SC_ACHIEVEMENTS_MENU");
+	GuiElement *showAll = gui->getElement("BTN_SC_ACHIEVEMENTS_SHOW_ALL");
+	GuiElement *showReached = gui->getElement("BTN_SC_ACHIEVEMENTS_SHOW_REACHED");
+	check(left && right && menu && showAll && showReached, "AchievementsController: the scene has the five buttons");
+	if (!left || !right || !menu || !showAll || !showReached)
+		return;
+
+	Common::Array<int> states;
+	Common::Array<int> banners;
+	for (uint i = 0; i < all.size(); i++) {
+		states.push_back(all[i]->_state);
+		banners.push_back(all[i]->_bannerState);
+	}
+
+	// IsAchievementVisible: reached only, a parent that is not reached, a child that is
+	Achievement *chapter1 = g_ngi->_achievementsManager->findAchievement("ACHIEVEMENT_CHAPTER_1");
+	Achievement *chapter2 = g_ngi->_achievementsManager->findAchievement("ACHIEVEMENT_CHAPTER_2");
+	if (chapter1 && chapter2) {
+		chapter1->_state = Achievement::kNotReached;
+		chapter2->_state = Achievement::kNotReached;
+		check(screen->isAchievementVisible(chapter1, false) && !screen->isAchievementVisible(chapter1, true) && !screen->isAchievementVisible(chapter2, false),
+			"IsAchievementVisible: a first of a chain that is not reached is in the full list only, a child that is not reached is hidden");
+		chapter1->_state = Achievement::kReached;
+		check(screen->isAchievementVisible(chapter1, true) && screen->isAchievementVisible(chapter1, false) && !screen->isAchievementVisible(chapter2, false),
+			"IsAchievementVisible: a child that is not reached stays hidden, its reached parent is listed");
+		chapter2->_state = Achievement::kReached;
+		check(!screen->isAchievementVisible(chapter1, false) && !screen->isAchievementVisible(chapter1, true) && screen->isAchievementVisible(chapter2, true),
+			"IsAchievementVisible: an achievement with a reached child is not listed");
+	}
+	for (uint i = 0; i < all.size(); i++)
+		all[i]->_state = Achievement::kNotReached;
+
+	// OnShow with nothing reached: the list of the reached ones is empty
+	screen->onShow();
+	check(screen->_pages.empty() && screen->_curPage == -1 && !screen->_showAll, "OnShow: nothing is reached, no page, the current page is -1");
+	check(!left->_visible && !left->_active && !right->_visible && !right->_active, "CheckButtons: without pages both arrows are off");
+	const float wide = static_cast<float>(g_ngi->_wideOfs);
+	check(left->_pos == Common::Point(static_cast<int>(25.0f - wide * 0.5f), 270) && right->_pos == Common::Point(static_cast<int>(wide * 0.5f + 725.0f), 270)
+		&& menu->_pos == Common::Point(static_cast<int>(-wide * 0.5f), 500) && showAll->_pos == Common::Point(static_cast<int>(wide * 0.5f + 630.0f), 30)
+		&& showReached->_pos == showAll->_pos, "OnShow: the buttons stand at the margins of the screen");
+
+	// five reached: one page; all: up to the last reached one, 12 of 14 are listed, two pages
+	const uint reached[] = {0, 2, 5, 6, 13};
+	for (uint i = 0; i < ARRAYSIZE(reached); i++)
+		all[reached[i]]->_state = Achievement::kReached;
+	const uint pictures = list->_pictureObjects.size();
+	screen->onShow();
+	check(screen->_pages.size() == 1 && screen->_pages[0]->_drawables.size() == 5 && screen->_curPage == 0 && list->_pictureObjects.size() == pictures + 10,
+		"OnShow: the reached achievements are on one page, the icons are in the scene");
+	check(!left->_visible && !right->_visible, "CheckButtons: the only page has no arrows");
+	check(screen->_pages[0]->_drawables[1]._achievement == all[2] && screen->_pages[0]->_drawables[4]._achievement == all[13], "RepopulatePages: the order of the achievements");
+
+	screen->onGuiEvent("BTN_SC_ACHIEVEMENTS_SHOW_ALL", "press");
+	check(!screen->_showAll && screen->_pages.size() == 1, "OnGuiEvent: a press does nothing");
+	screen->onGuiEvent("BTN_SC_ACHIEVEMENTS_SHOW_ALL", "unpress");
+	check(screen->_showAll && screen->_pages.size() == 2 && screen->_pages[0]->size() == 320 && screen->_pages[1]->size() == 64 && screen->_curPage == 0,
+		"SHOW_ALL: the full list up to the last reached one is two pages, ten and two");
+	check(!showAll->_visible && !showAll->_active && showReached->_visible && showReached->_active && !left->_visible && right->_visible && right->_active,
+		"SHOW_ALL: the buttons swap, the first page has the right arrow only");
+	check(list->_pictureObjects.size() == pictures + 24, "RepopulatePages: the old copies left the scene, the new ones are in");
+
+	screen->onGuiEvent("BTN_SC_ACHIEVEMENTS_RIGHT", "unpress");
+	check(screen->_curPage == 1 && left->_visible && left->_active && !right->_visible && !right->_active, "RIGHT: the last page has the left arrow only");
+	screen->onGuiEvent("BTN_SC_ACHIEVEMENTS_RIGHT", "unpress");
+	check(screen->_curPage == 1, "RIGHT: not beyond the last page");
+	screen->onGuiEvent("BTN_SC_ACHIEVEMENTS_LEFT", "unpress");
+	screen->onGuiEvent("BTN_SC_ACHIEVEMENTS_LEFT", "unpress");
+	check(screen->_curPage == 0 && !left->_visible && right->_visible, "LEFT: back to the first page, not before it");
+
+	screen->onGuiEvent("BTN_SC_ACHIEVEMENTS_RIGHT", "unpress");
+	screen->onGuiEvent("BTN_SC_ACHIEVEMENTS_SHOW_REACHED", "unpress");
+	check(!screen->_showAll && screen->_pages.size() == 1 && screen->_curPage == 0 && showAll->_visible && !showReached->_visible && !left->_visible && !right->_visible,
+		"SHOW_REACHED: back to the reached ones, the current page is cut to the last page");
+
+	// OnRender and the tap on an icon
+	Graphics::ManagedSurface &surface = g_ngi->_backgroundSurface;
+	const uint32 white = surface.format.RGBToColor(255, 255, 255);
+	surface.fillRect(Common::Rect(surface.w, surface.h), white);
+	screen->onRender(Common::Point());
+	uint painted = 0;
+	for (int y = 0; y < 330; y++) {
+		for (int x = 100; x < 500; x++)
+			painted += surface.getPixel(x, y) != white;
+	}
+	check(painted > 0, "OnRender: draws the current page");
+	const Scene *before = g_ngi->getCurrentScene();
+	check(screen->onMouseLKeyUp(0, 5.0f, 5.0f) && g_ngi->getCurrentScene() == before, "OnMouseLKeyUp: answers true, a tap beside the icons does nothing");
+	const Common::Point middle = screen->_pages[0]->_drawables[2]._icon->getCenter();
+	check(screen->onMouseLKeyUp(0, static_cast<float>(middle.x), static_cast<float>(middle.y)) && g_ngi->getCurrentScene() == g_ngi->findScene(SC_ACHIEVEMENT),
+		"OnMouseLKeyUp: the tap on an icon shows the card");
+	g_ngi->popScene();
+
+	// PushScene runs OnShow, BTN_SC_ACHIEVEMENTS_MENU pops the scene, OnHide cleans the pages
+	g_ngi->pushScene(SC_ACHIEVEMENTS);
+	check(g_ngi->getCurrentScene() == list && screen->_pages.size() == 1 && list->_pictureObjects.size() == pictures + 10, "PushScene: OnShow fills the pages");
+	screen->onGuiEvent("BTN_SC_ACHIEVEMENTS_MENU", "unpress");
+	check(g_ngi->getCurrentScene() == before && screen->_pages.empty() && list->_pictureObjects.size() == pictures, "MENU: closes the list, OnHide cleans the pages and the scene");
+	screen->onUpdate(10);
+
+	for (uint i = 0; i < all.size(); i++) {
+		all[i]->_state = states[i];
+		all[i]->_bannerState = banners[i];
+	}
+}
+
 void runXmlCheck(const Common::String &what) {
 	g_failed = 0;
 	checkDocument();
@@ -826,6 +946,7 @@ void runXmlCheck(const Common::String &what) {
 	checkMoviePlayer();
 	XmlCheck::checkAchievementController();
 	XmlCheck::checkAchievementsPage();
+	XmlCheck::checkAchievementsController();
 	if (what.hasPrefix("load:"))
 		checkSceneFile(what.substr(5));
 	if (g_failed)

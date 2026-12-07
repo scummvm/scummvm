@@ -1673,6 +1673,7 @@ Common::Error GameLoader::createControllers(const SceneTag *start, SplashScreenC
 		// CAchievementsManager::Init (after CCatalogManager::Init): achievements.xml
 		g_ngi->_achievementsManager.reset(new AchievementsManager);
 		g_ngi->_achievementsManager->init("data/achievements.xml");
+		createSceneController(SC_ACHIEVEMENTS); // CAchievementsController
 		createSceneController(SC_ACHIEVEMENT); // CAchievementController
 		if (splash)
 			splash->incPercent(5); // achievements
