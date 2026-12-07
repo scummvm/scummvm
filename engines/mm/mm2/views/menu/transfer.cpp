@@ -145,12 +145,12 @@ bool MM2Engine::loadCharactersFromFile(const Common::Path &path) {
 		file.read(occupied.data(), occupied.size());
 	}
 
-	_menu2Roster.resize(0x1860);
-	Common::fill(_menu2Roster.begin(), _menu2Roster.begin() + 0xc30, 0);
+	_roster._data.resize(0x1860);
+	Common::fill(_roster._data.begin(), _roster._data.begin() + 0xc30, 0);
 
 	Common::File defaults;
-	if (defaults.open("default.dat") || defaults.open("DEFAULT.DAT"))
-		defaults.read(_menu2Roster.data(), MIN<uint32>(0x30c, defaults.size()));
+	if (defaults.open("default.dat"))
+		defaults.read(_roster._data.data(), MIN<uint32>(0x30c, defaults.size()));
 
 	for (uint srcSlot = 0; srcSlot < occupied.size(); ++srcSlot) {
 		if (!occupied[srcSlot])
@@ -162,11 +162,11 @@ bool MM2Engine::loadCharactersFromFile(const Common::Path &path) {
 
 		const uint dstSlot = source[src + 0x7e];
 		const uint dst = 0x30c + dstSlot * 0x82;
-		if (dst + 0x81 >= _menu2Roster.size())
+		if (dst + 0x81 >= _roster._data.size())
 			continue;
 
-		Common::fill(&_menu2Roster[dst], &_menu2Roster[dst + 0x82], 0);
-		_menu2Roster[dst + 0x0b] = 1;
+		Common::fill(&_roster._data[dst], &_roster._data[dst + 0x82], 0);
+		_roster._data[dst + 0x0b] = 1;
 
 		byte previous = ' ';
 		for (uint i = 0; i < 10; ++i) {
@@ -178,19 +178,19 @@ bool MM2Engine::loadCharactersFromFile(const Common::Path &path) {
 			if (!ch)
 				ch = ' ';
 			previous = ch;
-			_menu2Roster[dst + i] = ch;
+			_roster._data[dst + i] = ch;
 		}
 
 		byte sex = source[src + 0x10];
-		_menu2Roster[dst + 0x0c] = sex && sex < 3 ? sex - 1 : 0;
+		_roster._data[dst + 0x0c] = sex && sex < 3 ? sex - 1 : 0;
 
 		byte alignment = importMenu2Index(source[src + 0x11], 3);
-		_menu2Roster[dst + 0x0d] = alignment;
-		_menu2Roster[dst + 0x6a] = alignment;
+		_roster._data[dst + 0x0d] = alignment;
+		_roster._data[dst + 0x6a] = alignment;
 
-		_menu2Roster[dst + 0x0e] = importMenu2Index(source[src + 0x13], 5);
+		_roster._data[dst + 0x0e] = importMenu2Index(source[src + 0x13], 5);
 
-		_menu2Roster[dst + 0x0f] = importMenu2Index(source[src + 0x14], 6);
+		_roster._data[dst + 0x0f] = importMenu2Index(source[src + 0x14], 6);
 
 		const byte might = MIN<byte>(source[src + 0x17], 0x14);
 		const byte intellect = MIN<byte>(source[src + 0x15], 0x14);
@@ -199,53 +199,53 @@ bool MM2Engine::loadCharactersFromFile(const Common::Path &path) {
 		const byte accuracy = MIN<byte>(source[src + 0x1f], 0x14);
 		const byte luck = MIN<byte>(source[src + 0x21], 0x14);
 		const byte endurance = MIN<byte>(source[src + 0x1b], 0x14);
-		_menu2Roster[dst + 0x10] = _menu2Roster[dst + 0x6b] = might;
-		_menu2Roster[dst + 0x11] = _menu2Roster[dst + 0x6c] = intellect;
-		_menu2Roster[dst + 0x12] = _menu2Roster[dst + 0x6d] = personality;
-		_menu2Roster[dst + 0x13] = _menu2Roster[dst + 0x6e] = speed;
-		_menu2Roster[dst + 0x14] = _menu2Roster[dst + 0x6f] = accuracy;
-		_menu2Roster[dst + 0x15] = _menu2Roster[dst + 0x70] = luck;
-		_menu2Roster[dst + 0x27] = _menu2Roster[dst + 0x73] = endurance;
+		_roster._data[dst + 0x10] = _roster._data[dst + 0x6b] = might;
+		_roster._data[dst + 0x11] = _roster._data[dst + 0x6c] = intellect;
+		_roster._data[dst + 0x12] = _roster._data[dst + 0x6d] = personality;
+		_roster._data[dst + 0x13] = _roster._data[dst + 0x6e] = speed;
+		_roster._data[dst + 0x14] = _roster._data[dst + 0x6f] = accuracy;
+		_roster._data[dst + 0x15] = _roster._data[dst + 0x70] = luck;
+		_roster._data[dst + 0x27] = _roster._data[dst + 0x73] = endurance;
 
 		static const int kSourceResistanceOffsets[8] = {
 			0x58, 0x5a, 0x5c, 0x5e, -1, 0x66, 0x64, 0x60
 		};
 		for (uint i = 0; i < ARRAYSIZE(kSourceResistanceOffsets); ++i) {
 			if (kSourceResistanceOffsets[i] >= 0)
-				_menu2Roster[dst + 0x16 + i] =
+				_roster._data[dst + 0x16 + i] =
 					MIN<byte>(source[src + kSourceResistanceOffsets[i]], 0x1e);
 		}
-		if (_menu2Roster[dst + 0x0f] == 5)
-			_menu2Roster[dst + 0x1e] = MIN<byte>(source[src + 0x6c], 0x1e);
+		if (_roster._data[dst + 0x0f] == 5)
+			_roster._data[dst + 0x1e] = MIN<byte>(source[src + 0x6c], 0x1e);
 
 		byte level = source[src + 0x23];
 		if (!level)
 			level = 1;
 		if (level > 6)
 			level = source[src + 0x7d] < 0x80 ? 6 : 7;
-		_menu2Roster[dst + 0x20] = level;
-		_menu2Roster[dst + 0x71] = level;
-		if (_menu2Roster[dst + 0x0f] == 5)
-			_menu2Roster[dst + 0x1e] += level - 1;
+		_roster._data[dst + 0x20] = level;
+		_roster._data[dst + 0x71] = level;
+		if (_roster._data[dst + 0x0f] == 5)
+			_roster._data[dst + 0x1e] += level - 1;
 
-		_menu2Roster[dst + 0x21] = MIN<byte>(source[src + 0x25], 0x1e);
-		_menu2Roster[dst + 0x22] = 0;
-		_menu2Roster[dst + 0x25] = 0x28;
-		_menu2Roster[dst + 0x26] = 0;
-		writeMenu2Word(_menu2Roster, dst + 0x5c, 100);
-		writeMenu2Word(_menu2Roster, dst + 0x66, 1000);
-		writeMenu2Word(_menu2Roster, dst + 0x68, 0);
-		if (_menu2Roster[dst + 0x24] > 7)
-			_menu2Roster[dst + 0x1f] =
-				kMenu2ImportedStatBonus[MIN<byte>(_menu2Roster[dst + 0x24], 21)];
+		_roster._data[dst + 0x21] = MIN<byte>(source[src + 0x25], 0x1e);
+		_roster._data[dst + 0x22] = 0;
+		_roster._data[dst + 0x25] = 0x28;
+		_roster._data[dst + 0x26] = 0;
+		writeMenu2Word(_roster._data, dst + 0x5c, 100);
+		writeMenu2Word(_roster._data, dst + 0x66, 1000);
+		writeMenu2Word(_roster._data, dst + 0x68, 0);
+		if (_roster._data[dst + 0x24] > 7)
+			_roster._data[dst + 0x1f] =
+				kMenu2ImportedStatBonus[MIN<byte>(_roster._data[dst + 0x24], 21)];
 
-		const byte importedClass = MIN<byte>(_menu2Roster[dst + 0x0f], 5);
+		const byte importedClass = MIN<byte>(_roster._data[dst + 0x0f], 5);
 		uint16 hp = 0;
 		for (uint i = 0; i < level; ++i)
 			hp += byte(kMenu2ImportedStatBonus[endurance] + kMenu2ImportedClassHp[importedClass]);
-		writeMenu2Word(_menu2Roster, dst + 0x5e, hp);
-		writeMenu2Word(_menu2Roster, dst + 0x60, hp);
-		writeMenu2Word(_menu2Roster, dst + 0x74, hp);
+		writeMenu2Word(_roster._data, dst + 0x5e, hp);
+		writeMenu2Word(_roster._data, dst + 0x60, hp);
+		writeMenu2Word(_roster._data, dst + 0x74, hp);
 
 		if (kMenu2ImportedCanCast[importedClass]) {
 			const byte delay = kMenu2ImportedDelayedCaster[importedClass] ? 6 : 0;
@@ -253,25 +253,25 @@ bool MM2Engine::loadCharactersFromFile(const Common::Path &path) {
 			if (spellLevel > 0x7f)
 				spellLevel = 0;
 			spellLevel >>= 1;
-			_menu2Roster[dst + 0x23] = spellLevel;
-			_menu2Roster[dst + 0x72] = spellLevel;
+			_roster._data[dst + 0x23] = spellLevel;
+			_roster._data[dst + 0x72] = spellLevel;
 
 			const byte selector = kMenu2ImportedSpellStatSelector[importedClass];
 			if (selector && spellLevel) {
 				const byte spellStat = MIN<byte>(
-					_menu2Roster[dst + (selector == 2 ? 0x12 : 0x11)], 20);
+					_roster._data[dst + (selector == 2 ? 0x12 : 0x11)], 20);
 				uint16 sp = 0;
 				for (uint i = 0; i < level; ++i)
 					sp += uint16(kMenu2ImportedStatBonus[spellStat]) + 3;
-				writeMenu2Word(_menu2Roster, dst + 0x58, sp);
-				writeMenu2Word(_menu2Roster, dst + 0x5a, sp);
+				writeMenu2Word(_roster._data, dst + 0x58, sp);
+				writeMenu2Word(_roster._data, dst + 0x5a, sp);
 			}
 
 			if (spellLevel) {
 				const byte tableIndex = kMenu2ImportedUseAdvancedSpells[importedClass] ? 1 : 0;
 				const byte spellIndex = MIN<byte>(spellLevel, 5);
 				for (uint i = 0; i < 4; ++i)
-					_menu2Roster[dst + 0x51 + i] =
+					_roster._data[dst + 0x51 + i] =
 						kMenu2ImportedSpellBytes[tableIndex][i][spellIndex];
 			}
 		}
@@ -279,7 +279,7 @@ bool MM2Engine::loadCharactersFromFile(const Common::Path &path) {
 		const uint32 *experienceTable = kMenu2ImportedUseAdvancedExperience[importedClass] ?
 			kMenu2ImportedAdvancedExperience : kMenu2ImportedBaseExperience;
 		const uint32 experience = experienceTable[MIN<byte>(level, 7)];
-		writeMenu2Dword(_menu2Roster, dst + 0x62, experience);
+		writeMenu2Dword(_roster._data, dst + 0x62, experience);
 	}
 
 	return true;
@@ -380,15 +380,15 @@ void MM2Engine::showCharacterTransfer(const Formats::ImageResource &xfer) {
 		if (shouldQuit())
 			return;
 		if (key == 'Y') {
-			resetMenu2Party();
-			Common::fill(_menu2PersistentState.begin() + kHirelingAvailabilityOffset,
-				_menu2PersistentState.begin() + kHirelingAvailabilityOffset + 24, 0);
-			Common::fill(_menu2PersistentState.begin() + kExploredMapOffset,
-				_menu2PersistentState.begin() + kExploredMapOffset + 0x780, 0);
-			_menu2PersistentState[kTownStateOffset] = 0;
-			saveMenu2Roster();
+			_roster.resetParty();
+			Common::fill(_roster._persistentState.begin() + kHirelingAvailabilityOffset,
+				_roster._persistentState.begin() + kHirelingAvailabilityOffset + 24, 0);
+			Common::fill(_roster._persistentState.begin() + kExploredMapOffset,
+				_roster._persistentState.begin() + kExploredMapOffset + 0x780, 0);
+			_roster._persistentState[kTownStateOffset] = 0;
+			_roster.save(rosterSaveName());
 		}
-		loadMenu2Roster();
+		_roster.load(rosterSaveName());
 		if (key == 'Y')
 			return;
 	}

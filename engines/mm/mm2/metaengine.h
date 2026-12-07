@@ -80,7 +80,8 @@ enum KeybindingAction {
 	KEYBIND_DELAY,
 	KEYBIND_QUICK_COMBAT,
 	KEYBIND_BRIBE,
-	KEYBIND_HIDE
+	KEYBIND_HIDE,
+	KEYBIND_OTHER_CHAR
 };
 
 enum KeybindingMode {

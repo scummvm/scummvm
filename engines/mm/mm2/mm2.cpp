@@ -47,7 +47,7 @@
 #include "mm/mm2/sound.h"
 #include "mm/mm2/timing.h"
 #include "mm/mm2/views/views.h"
-#include "mm/mm2/play/play_services.h"
+#include "mm/mm2/views/play/play_services.h"
 #include <functional>
 #include "common/endian.h"
 #include "common/random.h"
@@ -88,7 +88,7 @@ Common::Path MM2Engine::getImageResourceName(const char *name) const {
 
 bool MM2Engine::loadFont() {
 	Common::File f;
-	if ((!f.open("mm2.ch") && !f.open("MM2.CH")) || f.size() < 128 * kTextCellHeight) {
+	if (!f.open("mm2.ch") || f.size() < 128 * kTextCellHeight) {
 		GUIErrorMessage(_("Could not load the game font MM2.CH"));
 		return false;
 	}
@@ -191,9 +191,13 @@ void MM2Engine::mixResidentSeedWithClock() {
 	_residentSeed = seedMixer.seed();
 }
 
+Common::String MM2Engine::rosterSaveName() const {
+	return Common::String::format("%s-roster.dat", _targetName.c_str());
+}
+
 void MM2Engine::loadSpellMetadata() {
 	Common::File spells;
-	if (!spells.open("spells.dat") && !spells.open("SPELLS.DAT"))
+	if (!spells.open("spells.dat"))
 		error("MM2: Could not open spells.dat");
 	_spellMetadata.resize(0xc0);
 	if (spells.read(_spellMetadata.data(), _spellMetadata.size()) != _spellMetadata.size())
@@ -227,9 +231,10 @@ void MM2Engine::noteInputConsumed(const Common::Event &event) {
 			event.kbd.keycode != Common::KEYCODE_LSHIFT && event.kbd.keycode != Common::KEYCODE_RSHIFT &&
 			event.kbd.keycode != Common::KEYCODE_LALT && event.kbd.keycode != Common::KEYCODE_RALT))
 	{
-		debugC(1, kDebugLevelEventRec, "mm2:input-consumed seed=%04x play=%04x anim=%u animating=%d", _residentSeed,
+		debugC(1, kDebugLevelEventRec, "mm2:input-consumed seed=%04x play=%04x anim=%u animating=%d mode=%02x", _residentSeed,
 			_playResidentState.size() > 0x4a15 ? READ_LE_UINT16(&_playResidentState[0x4a14]) : 0,
-			Formats::WorldData::getAnimationRandomDraws(), Formats::WorldData::isAnimationActive() ? 1 : 0);
+			Formats::WorldData::getAnimationRandomDraws(), Formats::WorldData::isAnimationActive() ? 1 : 0,
+			_playResidentState.size() > 0x3ce ? _playResidentState[0x3ce] : 0);
 		if (!_seedResyncLoaded) {
 			_seedResyncLoaded = true;
 			if (ConfMan.hasKey("mm2_seed_file")) {

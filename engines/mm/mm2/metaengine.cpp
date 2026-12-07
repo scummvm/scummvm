@@ -107,6 +107,7 @@ static const KeybindingRecord PLAY_KEYS[] = {
 	{ KEYBIND_VIEW_CHAR6, "VIEW_CHAR6", _s("View character 6"), "6", '6' },
 	{ KEYBIND_VIEW_CHAR7, "VIEW_CHAR7", _s("View character 7"), "7", '7' },
 	{ KEYBIND_VIEW_CHAR8, "VIEW_CHAR8", _s("View character 8"), "8", '8' },
+	{ KEYBIND_OTHER_CHAR, "OTHER_CHAR", _s("Other character"), "S+3", '#' },
 	{ KEYBIND_NONE, nullptr, nullptr, nullptr, 0 }
 };
 
@@ -145,6 +146,7 @@ static const KeybindingRecord COMBAT_KEYS[] = {
 	{ KEYBIND_VIEW_CHAR6, "VIEW_CHAR6", _s("View character 6"), "6", '6' },
 	{ KEYBIND_VIEW_CHAR7, "VIEW_CHAR7", _s("View character 7"), "7", '7' },
 	{ KEYBIND_VIEW_CHAR8, "VIEW_CHAR8", _s("View character 8"), "8", '8' },
+	{ KEYBIND_OTHER_CHAR, "OTHER_CHAR", _s("Other character"), "S+3", '#' },
 	{ KEYBIND_NONE, nullptr, nullptr, nullptr, 0 }
 };
 
@@ -255,6 +257,7 @@ Common::KeyState MetaEngine::getActionKeyState(KeybindingAction action) {
 		{ KEYBIND_VIEW_CHAR6, Common::KEYCODE_6, '6', 0 },
 		{ KEYBIND_VIEW_CHAR7, Common::KEYCODE_7, '7', 0 },
 		{ KEYBIND_VIEW_CHAR8, Common::KEYCODE_8, '8', 0 },
+		{ KEYBIND_OTHER_CHAR, Common::KEYCODE_3, '#', Common::KBD_SHIFT },
 		{ KEYBIND_ATTACK, Common::KEYCODE_a, 'a', 0 },
 		{ KEYBIND_FIGHT, Common::KEYCODE_f, 'f', 0 },
 		{ KEYBIND_SHOOT, Common::KEYCODE_s, 's', 0 },

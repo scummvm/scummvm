@@ -43,7 +43,7 @@
 #include "mm/mm2/sound.h"
 #include "mm/mm2/timing.h"
 #include "mm/mm2/views/views.h"
-#include "mm/mm2/play/play_services.h"
+#include "mm/mm2/views/play/play_services.h"
 #include <functional>
 #include "common/endian.h"
 #include "common/random.h"
@@ -86,16 +86,16 @@ void MM2Engine::showPlayEntry() {
 		_playX = saved[0x393];
 		_playY = saved[0x394];
 		_playFacing = saved[0x3cf];
-		_menu2Roster.resize(0x1860);
-		Common::copy(saved + 0x7e20, saved + 0x9680, _menu2Roster.begin());
-		_menu2PersistentState.resize(0x805);
-		Common::fill(_menu2PersistentState.begin(), _menu2PersistentState.end(), 0);
+		_roster._data.resize(0x1860);
+		Common::copy(saved + 0x7e20, saved + 0x9680, _roster._data.begin());
+		_roster._persistentState.resize(0x805);
+		Common::fill(_roster._persistentState.begin(), _roster._persistentState.end(), 0);
 		if (!Formats::WorldData::transferPersistentState(_pendingSaveState.data(), _pendingSaveState.size(),
-				_menu2PersistentState.data(), _menu2PersistentState.size(), false))
+				_roster._persistentState.data(), _roster._persistentState.size(), false))
 			error("MM2: Could not initialize saved state");
-		_menu2PartySlots.clear();
+		_roster._partySlots.clear();
 		for (uint i = 0; i < READ_LE_UINT16(saved + 0x426); ++i)
-			_menu2PartySlots.push_back(READ_LE_UINT16(saved + 0x416 + i * 2));
+			_roster._partySlots.push_back(READ_LE_UINT16(saved + 0x416 + i * 2));
 	}
 	_playResidentState.resize(0x10000);
 	Common::fill(_playResidentState.begin(), _playResidentState.end(), 0);
@@ -116,7 +116,7 @@ void MM2Engine::showPlayEntry() {
 	applyResidentTable("prompt_cursor");
 	applyResidentTable("animation");
 	WRITE_LE_UINT16(&_playResidentState[0x4964], 1);
-	if (_menu2Roster.size() < 0x1860 || _menu2PartySlots.size() > 8)
+	if (_roster._data.size() < 0x1860 || _roster._partySlots.size() > 8)
 		error("MM2: Could not initialize play state");
 	static const char *const kPlayTables[] = {
 		"character_classes", "training", "search_text", "reward_text", "traps", "rest", "map_view",
@@ -125,14 +125,14 @@ void MM2Engine::showPlayEntry() {
 	for (const char *table : kPlayTables)
 		applyResidentTable(table);
 	if (!Formats::WorldData::transferPersistentState(_playResidentState.data(), _playResidentState.size(),
-			_menu2PersistentState.data(), _menu2PersistentState.size(), true))
+			_roster._persistentState.data(), _roster._persistentState.size(), true))
 		error("MM2: Could not initialize play state");
 	applyResidentTable("terrain_classes");
 	applyResidentTable("outdoor_terrain");
-	Common::copy(_menu2Roster.begin(), _menu2Roster.begin() + 0x1860, _playResidentState.begin() + 0x7e20);
+	Common::copy(_roster._data.begin(), _roster._data.begin() + 0x1860, _playResidentState.begin() + 0x7e20);
 	for (uint i = 0; i < 8; ++i)
-		WRITE_LE_UINT16(&_playResidentState[0x416 + i * 2], i < _menu2PartySlots.size() ? _menu2PartySlots[i] : 0xffff);
-	WRITE_LE_UINT16(&_playResidentState[0x426], _menu2PartySlots.size());
+		WRITE_LE_UINT16(&_playResidentState[0x416 + i * 2], i < _roster._partySlots.size() ? _roster._partySlots[i] : 0xffff);
+	WRITE_LE_UINT16(&_playResidentState[0x426], _roster._partySlots.size());
 	_playResidentState[0x392] = _playMap;
 	_playResidentState[0x393] = _playX;
 	_playResidentState[0x394] = _playY;
@@ -262,13 +262,13 @@ bool MM2Engine::restorePendingSave() {
 	_scriptServices->textColor = _playResidentState[0x346];
 	freeMonsterFrames();
 	_playResidentState[0x9f84] = 0xff;
-	Common::copy(_playResidentState.begin() + 0x7e20, _playResidentState.begin() + 0x9680, _menu2Roster.begin());
+	Common::copy(_playResidentState.begin() + 0x7e20, _playResidentState.begin() + 0x9680, _roster._data.begin());
 	if (!Formats::WorldData::transferPersistentState(_playResidentState.data(), _playResidentState.size(),
-			_menu2PersistentState.data(), _menu2PersistentState.size(), false))
+			_roster._persistentState.data(), _roster._persistentState.size(), false))
 		return false;
-	_menu2PartySlots.clear();
+	_roster._partySlots.clear();
 	for (uint i = 0; i < READ_LE_UINT16(&_playResidentState[0x426]); ++i)
-		_menu2PartySlots.push_back(READ_LE_UINT16(&_playResidentState[0x416 + i * 2]));
+		_roster._partySlots.push_back(READ_LE_UINT16(&_playResidentState[0x416 + i * 2]));
 	_playBufferedEvents.clear();
 	_activeDisplayPage = 1;
 	drawPlayScreenFrame();

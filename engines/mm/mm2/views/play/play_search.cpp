@@ -44,7 +44,7 @@
 #include "mm/mm2/timing.h"
 #include "mm/mm2/views/views.h"
 #include <functional>
-#include "mm/mm2/play/play_services.h"
+#include "mm/mm2/views/play/play_services.h"
 
 namespace MM {
 namespace MM2 {
@@ -155,7 +155,7 @@ bool MM2Engine::processPlaySearch() {
 		_playResidentState[0x39b] = 1;
 		auto chestText = [&](uint16 offset, byte col, byte row, byte alignment, bool highlight) {
 			return drawPlayWrappedText(reinterpret_cast<const char *>(&_playResidentState[offset]), 22, 3, 38, 15,
-				col, row, alignment, highlight ? 0 : color, highlight ? color : background);
+				col, row, alignment, highlight ? background : color, highlight ? color : background);
 		};
 		if (!chestText(0x2a0a, 1, 1, 0, false) || !chestText(0x2a14, 1, 3, 0, false) ||
 				!chestText(0x2a22, 1, 4, 0, false)) return false;

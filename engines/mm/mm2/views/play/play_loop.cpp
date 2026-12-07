@@ -44,7 +44,7 @@
 #include "mm/mm2/timing.h"
 #include "mm/mm2/views/views.h"
 #include <functional>
-#include "mm/mm2/play/play_services.h"
+#include "mm/mm2/views/play/play_services.h"
 
 namespace MM {
 namespace MM2 {
@@ -133,20 +133,20 @@ void MM2Engine::refreshPlayBoundary() {
 bool MM2Engine::syncControlRoster() {
 	byte *state = _playResidentState.data();
 	if (!READ_LE_UINT16(state + 0x432)) {
-		loadMenu2Roster();
+		_roster.load(rosterSaveName());
 		if (!Formats::WorldData::transferPersistentState(state, _playResidentState.size(),
-				_menu2PersistentState.data(), _menu2PersistentState.size(), true)) return false;
-		Common::copy(_menu2Roster.begin(), _menu2Roster.begin() + 0x1860, state + 0x7e20);
+				_roster._persistentState.data(), _roster._persistentState.size(), true)) return false;
+		Common::copy(_roster._data.begin(), _roster._data.begin() + 0x1860, state + 0x7e20);
 	} else {
-		if (_menu2Roster.size() < 0x1860 ||
+		if (_roster._data.size() < 0x1860 ||
 				!Formats::WorldData::transferPersistentState(state, _playResidentState.size(),
-					_menu2PersistentState.data(), _menu2PersistentState.size(), false)) return false;
-		Common::copy(state + 0x7e20, state + 0x7e20 + 0x1860, _menu2Roster.begin());
-		_menu2PartySlots.clear();
+					_roster._persistentState.data(), _roster._persistentState.size(), false)) return false;
+		Common::copy(state + 0x7e20, state + 0x7e20 + 0x1860, _roster._data.begin());
+		_roster._partySlots.clear();
 		const uint16 count = READ_LE_UINT16(state + 0x426);
 		if (count > 8) return false;
-		for (uint i = 0; i < count; ++i) _menu2PartySlots.push_back(READ_LE_UINT16(state + 0x416 + i * 2));
-		if (!saveMenu2Roster(false)) return false;
+		for (uint i = 0; i < count; ++i) _roster._partySlots.push_back(READ_LE_UINT16(state + 0x416 + i * 2));
+		if (!_roster.save(rosterSaveName(), false)) return false;
 	}
 	return true;
 }
@@ -162,10 +162,10 @@ bool MM2Engine::selectInnParty(byte mode) {
 	ScriptServices &scriptServices = *_scriptServices;
 	byte *state = _playResidentState.data();
 	if (mode == 1) {
-		loadMenu2Roster();
+		_roster.load(rosterSaveName());
 		if (!Formats::WorldData::transferPersistentState(state, _playResidentState.size(),
-				_menu2PersistentState.data(), _menu2PersistentState.size(), true)) return false;
-		Common::copy(_menu2Roster.begin(), _menu2Roster.begin() + 0x1860, state + 0x7e20);
+				_roster._persistentState.data(), _roster._persistentState.size(), true)) return false;
+		Common::copy(_roster._data.begin(), _roster._data.begin() + 0x1860, state + 0x7e20);
 	} else if (mode == 0) {
 		if (!scriptServices.syncControlRoster()) return false;
 	}
@@ -185,7 +185,7 @@ bool MM2Engine::selectInnParty(byte mode) {
 	copyDisplayPage(1, 0);
 	_activeDisplayPage = 0;
 	g_engine->updateScreen();
-	Common::copy(_menu2Roster.begin(), _menu2Roster.begin() + 0x1860, state + 0x7e20);
+	Common::copy(_roster._data.begin(), _roster._data.begin() + 0x1860, state + 0x7e20);
 	state[0x3d4] = _playMap; state[0x393] = _playX; state[0x394] = _playY; state[0x3cf] = _playFacing;
 	switch (_playFacing) {
 	case 'N': state[0x59c6] = 0xc0; state[0x59c7] = 6; break;
@@ -201,9 +201,9 @@ bool MM2Engine::selectInnParty(byte mode) {
 	while (partyCount < 8 && READ_LE_UINT16(state + 0x416 + partyCount * 2) != 0xffff)
 		++partyCount;
 	WRITE_LE_UINT16(state + 0x426, partyCount);
-	_menu2PartySlots.clear();
+	_roster._partySlots.clear();
 	for (uint i = 0; i < partyCount; ++i)
-		_menu2PartySlots.push_back(READ_LE_UINT16(state + 0x416 + i * 2));
+		_roster._partySlots.push_back(READ_LE_UINT16(state + 0x416 + i * 2));
 	state[0x42e] = 1; state[0x39b] = 0; state[0x430] = 0;
 	return true;
 }

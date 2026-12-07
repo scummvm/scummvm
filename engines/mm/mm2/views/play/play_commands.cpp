@@ -44,7 +44,7 @@
 #include "mm/mm2/timing.h"
 #include "mm/mm2/views/views.h"
 #include <functional>
-#include "mm/mm2/play/play_services.h"
+#include "mm/mm2/views/play/play_services.h"
 
 namespace MM {
 namespace MM2 {
@@ -56,7 +56,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 	switch (action) {
 	case Formats::kPlayCharacterDetails: {
 		copyDisplayPage(0, 1);
-		const Common::Array<byte> savedRoster = _menu2Roster;
+		const Common::Array<byte> savedRoster = _roster._data;
 		const byte savedMap = _playResidentState[0x392], savedX = _playResidentState[0x393], savedY = _playResidentState[0x394];
 		_playResidentState[0x39b] = 0;
 		_activeDisplayPage = 0;
@@ -64,7 +64,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 			byte *state = _playResidentState.data();
 			const uint16 count = READ_LE_UINT16(state + 0x426);
 			if (!count || count > 8) return false;
-			_menu2Roster.resize(0x1860);
+			_roster._data.resize(0x1860);
 			auto updateArmor = [&]() {
 				for (uint i = 0; i < count; ++i) {
 					const uint16 slot = READ_LE_UINT16(state + 0x416 + i * 2);
@@ -124,7 +124,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 				state[0x395] = 0; state[0x397] = 1;
 				for (;;) {
 					if (state[0x397]) {
-						Common::copy(member, member + 0x82, _menu2Roster.begin() + slot * 0x82);
+						Common::copy(member, member + 0x82, _roster._data.begin() + slot * 0x82);
 						drawMenu2CharacterDetail('1' + partyIndex, slot); state[0x397] = 0;
 					}
 					const byte condition = member[0x26];
@@ -771,7 +771,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 			return true;
 		};
 		const bool result = details();
-		_menu2Roster = savedRoster;
+		_roster._data = savedRoster;
 		return result;
 	}
 	case Formats::kPlayRefreshStatus: refreshStatus(); return true;
@@ -893,7 +893,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 		}
 		auto optionText = [&](uint16 offset, byte column, byte row, bool highlight) {
 			return drawPlayWrappedText(reinterpret_cast<const char *>(resident + offset), 9, 3, 30, 20,
-				column, row, 0, highlight ? 0 : color, highlight ? color : background);
+				column, row, 0, highlight ? background : color, highlight ? color : background);
 		};
 		if (!optionText(0x2b0f, 7, 1, false) || !optionText(0x2b18, 1, 3, false) ||
 				!optionText(0x2b2a, 1, 4, false) || !optionText(0x2b3c, 1, 6, false) ||
@@ -917,7 +917,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 			if (delay) {
 				for (uint16 i = 0; i < 10; ++i) {
 					const bool selected = i == resident[0x3d3];
-					drawText(19 + i, 15, glyphString(byte(i + '0')), selected ? 0 : color, selected ? color : background, false);
+					drawText(19 + i, 15, glyphString(byte(i + '0')), selected ? background : color, selected ? color : background, false);
 				}
 			}
 			sound = walk = disposition = delay = false;

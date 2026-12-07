@@ -35,6 +35,7 @@
 #include "mm/mm2/formats/images.h"
 #include "mm/mm2/formats/monster_record.h"
 #include "mm/mm2/formats/world.h"
+#include "mm/mm2/roster.h"
 #include "mm/mm2/gfx/display_driver.h"
 #include "mm/mm2/gfx/windows.h"
 #include "mm/mm2/metaengine.h"
@@ -68,10 +69,8 @@ private:
 	Common::RenderMode _renderMode = Common::kRenderEGA;
 	Common::Array<byte> _fontData;
 	Common::Array<byte> _spellMetadata;
-	Common::Array<byte> _menu2Roster;
-	Common::Array<byte> _menu2PersistentState;
-	Common::Array<Common::String> _menu2ItemNames;
-	Common::Array<uint> _menu2PartySlots;
+	Roster _roster;
+	ItemNames _itemNames;
 	Formats::WorldData _worldData;
 	Common::Array<byte> _playResidentState;
 	uint16 _residentSeed = 0x1739;
@@ -110,7 +109,7 @@ private:
 	bool _menuCtrlDown = false;
 
 	Common::Path getImageResourceName(const char *name) const;
-	Common::String menu2RosterSaveName() const;
+	Common::String rosterSaveName() const;
 	void initRenderMode();
 	bool loadFont();
 	void drawSurface(const Graphics::ManagedSurface &surface, int x, int y,
@@ -162,14 +161,6 @@ private:
 	void clearMenu2Cells(uint x1, uint y1, uint x2, uint y2);
 	void drawMenu2Static();
 	void drawMenu2Books(const Formats::ImageResource &book, uint frameIndex);
-	void loadMenu2Roster();
-	uint menu2RosterOffset(uint slot) const;
-	int findMenu2FreeRosterSlot() const;
-	bool isRosterSlotOccupied(uint slot) const;
-	Common::String menu2RosterName(uint slot) const;
-	Common::String menu2RosterNameField(uint slot) const;
-	byte menu2RosterLocation(uint slot) const;
-	void loadMenu2ItemNames();
 	void checkClassEligibility(const byte stats[7], byte eligible[8]) const;
 	void rollMenu2Attributes(byte stats[7], byte eligible[8]);
 	void mixResidentSeedWithClock();
@@ -189,10 +180,8 @@ private:
 	void showMenu2DeleteCharacter(uint slot);
 	void showMenu2ViewCharacters();
 	bool loadCharactersFromFile(const Common::Path &path);
-	bool saveMenu2Roster(bool syncParty = true);
 	void showCharacterTransfer(const Formats::ImageResource &xfer);
 	bool processMenu2TownHandoff(bool inGame = false, byte initialTown = 0);
-	void resetMenu2Party();
 	bool loadPlayMapLayers();
 	uint16 pollPlayKeyboard();
 	uint16 waitPlayKeyboard(uint16 count);

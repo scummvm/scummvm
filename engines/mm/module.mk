@@ -306,30 +306,30 @@ MODULE_OBJS += \
 	mm2/gfx/display_driver.o \
 	mm2/gfx/gfx.o \
 	mm2/gfx/windows.o \
-	mm2/intro.o \
-	mm2/main_menu.o \
-	mm2/menu/character_creation.o \
-	mm2/menu/character_menu.o \
-	mm2/menu/character_view.o \
-	mm2/menu/menu_input.o \
-	mm2/menu/ret_inn.o \
-	mm2/menu/roster.o \
-	mm2/menu/transfer.o \
 	mm2/metaengine.o \
 	mm2/mm2.o \
-	mm2/play/play_combat.o \
-	mm2/play/play_commands.o \
-	mm2/play/play_encounter.o \
-	mm2/play/play_input.o \
-	mm2/play/play_loop.o \
-	mm2/play/play_panels.o \
-	mm2/play/play_render.o \
-	mm2/play/play_search.o \
-	mm2/play/play_session.o \
-	mm2/play/script_services.o \
 	mm2/savegame.o \
+	mm2/roster.o \
 	mm2/screen.o \
 	mm2/sound.o \
+	mm2/views/intro.o \
+	mm2/views/main_menu.o \
+	mm2/views/menu/character_creation.o \
+	mm2/views/menu/character_menu.o \
+	mm2/views/menu/character_view.o \
+	mm2/views/menu/menu_input.o \
+	mm2/views/menu/ret_inn.o \
+	mm2/views/menu/transfer.o \
+	mm2/views/play/play_combat.o \
+	mm2/views/play/play_commands.o \
+	mm2/views/play/play_encounter.o \
+	mm2/views/play/play_input.o \
+	mm2/views/play/play_loop.o \
+	mm2/views/play/play_panels.o \
+	mm2/views/play/play_render.o \
+	mm2/views/play/play_search.o \
+	mm2/views/play/play_session.o \
+	mm2/views/play/script_services.o \
 	mm2/views/views.o
 endif
 

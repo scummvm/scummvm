@@ -102,7 +102,7 @@ bool MM2Engine::runMenu2() {
 	drawMenu2Static();
 	g_engine->updateScreen();
 
-	loadMenu2Roster();
+	_roster.load(rosterSaveName());
 
 	for (uint frameIndex = 0; !shouldQuit(); frameIndex = (frameIndex + 1) % 5) {
 		drawMenu2Books(book, frameIndex);

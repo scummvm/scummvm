@@ -84,7 +84,7 @@ bool MM2Engine::processMenu2TownHandoff(bool inGame, byte initialTown) {
 					return true;
 			return false;
 		}
-		for (uint selectedSlot : _menu2PartySlots) {
+		for (uint selectedSlot : _roster._partySlots) {
 			if (selectedSlot == slot)
 				return true;
 		}
@@ -94,9 +94,9 @@ bool MM2Engine::processMenu2TownHandoff(bool inGame, byte initialTown) {
 	auto removeRosterSlot = [&](uint slot) {
 		if (inGame)
 			return Formats::WorldData::removePartyRosterSlot(_playResidentState.data(), _playResidentState.size(), slot);
-		for (uint i = 0; i < _menu2PartySlots.size(); ++i) {
-			if (_menu2PartySlots[i] == slot) {
-				_menu2PartySlots.remove_at(i);
+		for (uint i = 0; i < _roster._partySlots.size(); ++i) {
+			if (_roster._partySlots[i] == slot) {
+				_roster._partySlots.remove_at(i);
 				return true;
 			}
 		}
@@ -114,7 +114,7 @@ bool MM2Engine::processMenu2TownHandoff(bool inGame, byte initialTown) {
 			}
 			return count;
 		}
-		for (uint selectedSlot : _menu2PartySlots) {
+		for (uint selectedSlot : _roster._partySlots) {
 			if (selectedSlot >= firstSlot && selectedSlot <= lastSlot)
 				++count;
 		}
@@ -124,9 +124,9 @@ bool MM2Engine::processMenu2TownHandoff(bool inGame, byte initialTown) {
 	auto isInnRosterSlotVisible = [&](uint slot) {
 		if (slot >= kMenu2VisibleRosterSlots)
 			return false;
-		if (menu2RosterLocation(slot) != currentTown + 1)
+		if (_roster.location(slot) != currentTown + 1)
 			return false;
-		if (slot >= 0x18 && !_menu2PersistentState[kHirelingAvailabilityOffset + slot - 0x18])
+		if (slot >= 0x18 && !_roster._persistentState[kHirelingAvailabilityOffset + slot - 0x18])
 			return false;
 		return true;
 	};
@@ -145,16 +145,16 @@ bool MM2Engine::processMenu2TownHandoff(bool inGame, byte initialTown) {
 			const uint col = i > 11 ? 0x15 : 1;
 			const uint row = i % 12 + 5;
 			Common::String line;
-			line += rosterSlotSelected(slot) && menu2RosterLocation(slot) == currentTown + 1 ?
+			line += rosterSlotSelected(slot) && _roster.location(slot) == currentTown + 1 ?
 				(char)0x17 : ' ';
 			line += (char)('A' + i);
 			line += "- ";
 
 			if (isInnRosterSlotVisible(slot)) {
-				const uint offset = menu2RosterOffset(slot);
-				const byte classId = offset + 0x0f < _menu2Roster.size() ? _menu2Roster[offset + 0x0f] : 0;
+				const uint offset = Roster::recordOffset(slot);
+				const byte classId = offset + 0x0f < _roster._data.size() ? _roster._data[offset + 0x0f] : 0;
 				const Common::String className = kMenu2Classes[MIN<uint>(classId, ARRAYSIZE(kMenu2Classes) - 1)];
-				line += menu2RosterNameField(slot);
+				line += _roster.nameField(slot);
 				line += ' ';
 				line += className[0];
 				line += className.substr(1, 2);
@@ -233,7 +233,7 @@ bool MM2Engine::processMenu2TownHandoff(bool inGame, byte initialTown) {
 
 		if (key >= '1' && key <= '5') {
 			currentTown = key - '1';
-			resetMenu2Party();
+			_roster.resetParty();
 			if (inGame) {
 				for (uint i = 0; i < 8; ++i)
 					WRITE_LE_UINT16(&_playResidentState[0x416 + i * 2], 0xffff);
@@ -256,7 +256,7 @@ bool MM2Engine::processMenu2TownHandoff(bool inGame, byte initialTown) {
 
 		if (key >= 'A' && key <= 'X') {
 			const uint slot = bank + key - 'A';
-			if (!isInnRosterSlotVisible(slot) || _menu2Roster[menu2RosterOffset(slot) + 0x0b] != currentTown + 1)
+			if (!isInnRosterSlotVisible(slot) || _roster._data[Roster::recordOffset(slot) + 0x0b] != currentTown + 1)
 				continue;
 
 			drawMenu2CharacterDetail(key, slot);
@@ -268,7 +268,7 @@ bool MM2Engine::processMenu2TownHandoff(bool inGame, byte initialTown) {
 				viewKey = waitMenuKey(false);
 				if (viewKey == 'V') {
 					clearMenu2Cells(10, 21, 31, 21);
-					showMenu2SpellGrid(&_menu2Roster[menu2RosterOffset(slot)], inGame);
+					showMenu2SpellGrid(&_roster._data[Roster::recordOffset(slot)], inGame);
 					drawText(10, 21, "'V' View spell book", color, false);
 					g_engine->updateScreen();
 				}
@@ -282,7 +282,7 @@ bool MM2Engine::processMenu2TownHandoff(bool inGame, byte initialTown) {
 			continue;
 
 		const uint slot = bank + key - 1;
-		if (!isInnRosterSlotVisible(slot) || _menu2Roster[menu2RosterOffset(slot) + 0x0b] != currentTown + 1)
+		if (!isInnRosterSlotVisible(slot) || _roster._data[Roster::recordOffset(slot) + 0x0b] != currentTown + 1)
 			continue;
 
 		const uint displayedIndex = key - 1;
@@ -297,7 +297,7 @@ bool MM2Engine::processMenu2TownHandoff(bool inGame, byte initialTown) {
 				WRITE_LE_UINT16(&_playResidentState[0x416 + partyCount * 2], slot);
 				WRITE_LE_UINT16(&_playResidentState[0x426], partyCount + 1);
 			} else {
-				_menu2PartySlots.push_back(slot);
+				_roster._partySlots.push_back(slot);
 			}
 			changedSelection = true;
 		}

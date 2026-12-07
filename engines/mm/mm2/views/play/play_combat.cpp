@@ -44,7 +44,7 @@
 #include "mm/mm2/timing.h"
 #include "mm/mm2/views/views.h"
 #include <functional>
-#include "mm/mm2/play/play_services.h"
+#include "mm/mm2/views/play/play_services.h"
 
 namespace MM {
 namespace MM2 {

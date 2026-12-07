@@ -133,13 +133,13 @@ void MM2Engine::drawMenu2RosterList(uint bank, uint filter) {
 
 	for (uint i = 0; i < 24; ++i) {
 		const uint slot = bank + i;
-		const byte location = menu2RosterLocation(slot);
+		const byte location = _roster.location(slot);
 		const uint col = (i > 11 ? 0x15 : 1);
 		const uint row = i % 12 + 5;
 		bool visible = filter ? location == filter : location >= 1;
 
 		if (bank == 0x18 && visible)
-			visible = _menu2PersistentState[kHirelingAvailabilityOffset + i] != 0;
+			visible = _roster._persistentState[kHirelingAvailabilityOffset + i] != 0;
 
 		Common::String line;
 		line += ' ';
@@ -147,9 +147,9 @@ void MM2Engine::drawMenu2RosterList(uint bank, uint filter) {
 		line += "- ";
 
 		if (visible) {
-			const uint offset = menu2RosterOffset(slot);
-			const byte classId = offset + 0x0f < _menu2Roster.size() ? _menu2Roster[offset + 0x0f] : 0;
-			line += menu2RosterNameField(slot);
+			const uint offset = Roster::recordOffset(slot);
+			const byte classId = offset + 0x0f < _roster._data.size() ? _roster._data[offset + 0x0f] : 0;
+			line += _roster.nameField(slot);
 			line += ' ';
 			line += kMenu2Classes[MIN<uint>(classId, ARRAYSIZE(kMenu2Classes) - 1)][0];
 			if (!filter)
@@ -165,18 +165,18 @@ void MM2Engine::drawMenu2RosterList(uint bank, uint filter) {
 void MM2Engine::drawCharacterItemList(uint slot, uint firstItemOffset,
 		uint firstChargeOffset, uint col) {
 	const byte color = _renderMode == Common::kRenderCGA ? 3 : 15;
-	const uint base = menu2RosterOffset(slot);
+	const uint base = Roster::recordOffset(slot);
 
-	loadMenu2ItemNames();
+	_itemNames.load();
 	for (uint i = 0; i < 6; ++i) {
-		const byte itemId = base + firstItemOffset + i < _menu2Roster.size() ?
-			_menu2Roster[base + firstItemOffset + i] : 0;
-		const byte charge = base + firstChargeOffset + i < _menu2Roster.size() ?
-			(_menu2Roster[base + firstChargeOffset + i] & 0x3f) : 0;
+		const byte itemId = base + firstItemOffset + i < _roster._data.size() ?
+			_roster._data[base + firstItemOffset + i] : 0;
+		const byte charge = base + firstChargeOffset + i < _roster._data.size() ?
+			(_roster._data[base + firstChargeOffset + i] & 0x3f) : 0;
 		Common::String itemText;
 
 		if (itemId != 0) {
-			itemText = itemId < _menu2ItemNames.size() ? _menu2ItemNames[itemId] :
+			itemText = itemId < _itemNames.size() ? _itemNames[itemId] :
 				Common::String::format("Item %u", itemId);
 			if (charge)
 				itemText += Common::String::format("+%u", charge);
@@ -190,8 +190,8 @@ void MM2Engine::drawCharacterItemList(uint slot, uint firstItemOffset,
 void MM2Engine::drawMenu2CharacterDetail(uint key, uint slot) {
 	const byte color = _renderMode == Common::kRenderCGA ? 3 : 15;
 	const byte red = _renderMode == Common::kRenderCGA ? 2 : 4;
-	const uint base = menu2RosterOffset(slot);
-	if (base + 0x81 >= _menu2Roster.size())
+	const uint base = Roster::recordOffset(slot);
+	if (base + 0x81 >= _roster._data.size())
 		return;
 
 	g_engine->getScreen()->clear(0);
@@ -200,16 +200,16 @@ void MM2Engine::drawMenu2CharacterDetail(uint key, uint slot) {
 	Common::String header;
 	header += (char)key;
 	header += ") ";
-	header += menu2RosterNameField(slot);
-	header += _menu2Roster[base + 0x0c] == 0 ? ": M " : ": F ";
-	header += kMenu2Alignments[MIN<uint>(_menu2Roster[base + 0x6a], ARRAYSIZE(kMenu2Alignments) - 1)];
+	header += _roster.nameField(slot);
+	header += _roster._data[base + 0x0c] == 0 ? ": M " : ": F ";
+	header += kMenu2Alignments[MIN<uint>(_roster._data[base + 0x6a], ARRAYSIZE(kMenu2Alignments) - 1)];
 	drawText(1, 1, header, color, false);
 
 	Common::String raceClass = " ";
-	raceClass += kMenu2Races[MIN<uint>(_menu2Roster[base + 0x0e], ARRAYSIZE(kMenu2Races) - 1)];
+	raceClass += kMenu2Races[MIN<uint>(_roster._data[base + 0x0e], ARRAYSIZE(kMenu2Races) - 1)];
 	raceClass += ' ';
-	raceClass += kMenu2Classes[MIN<uint>(_menu2Roster[base + 0x0f], ARRAYSIZE(kMenu2Classes) - 1)];
-	if (_menu2Roster[base + 0x79] >= 0x80)
+	raceClass += kMenu2Classes[MIN<uint>(_roster._data[base + 0x0f], ARRAYSIZE(kMenu2Classes) - 1)];
+	if (_roster._data[base + 0x79] >= 0x80)
 		raceClass += '+';
 	drawText(0x16, 1, raceClass, color, false);
 
@@ -227,33 +227,33 @@ void MM2Engine::drawMenu2CharacterDetail(uint key, uint slot) {
 		drawText(kMenu2ViewStatX[field], kMenu2ViewStatY[field], text, color, false);
 	};
 
-	drawStat(0, _menu2Roster[base + 0x71], "");
-	drawStat(1, menu2ReadWord(_menu2Roster, base + 0x5e), "");
-	drawStat(2, menu2ReadWord(_menu2Roster, base + 0x74), "");
-	drawStat(3, _menu2Roster[base + 0x21], "");
-	drawStat(4, _menu2Roster[base + 0x6b], "");
-	drawStat(5, menu2ReadWord(_menu2Roster, base + 0x58), "");
-	drawStat(6, menu2ReadWord(_menu2Roster, base + 0x5a), "");
-	drawStat(7, menu2ReadDword(_menu2Roster, base + 0x62), "");
-	drawStat(8, _menu2Roster[base + 0x6c], "");
-	drawStat(9, _menu2Roster[base + 0x6d], "");
-	drawStat(10, _menu2Roster[base + 0x24], "");
-	drawStat(11, _menu2Roster[base + 0x72], "");
-	drawStat(12, menu2ReadDword(_menu2Roster, base + 0x66), "");
+	drawStat(0, _roster._data[base + 0x71], "");
+	drawStat(1, menu2ReadWord(_roster._data, base + 0x5e), "");
+	drawStat(2, menu2ReadWord(_roster._data, base + 0x74), "");
+	drawStat(3, _roster._data[base + 0x21], "");
+	drawStat(4, _roster._data[base + 0x6b], "");
+	drawStat(5, menu2ReadWord(_roster._data, base + 0x58), "");
+	drawStat(6, menu2ReadWord(_roster._data, base + 0x5a), "");
+	drawStat(7, menu2ReadDword(_roster._data, base + 0x62), "");
+	drawStat(8, _roster._data[base + 0x6c], "");
+	drawStat(9, _roster._data[base + 0x6d], "");
+	drawStat(10, _roster._data[base + 0x24], "");
+	drawStat(11, _roster._data[base + 0x72], "");
+	drawStat(12, menu2ReadDword(_roster._data, base + 0x66), "");
 	if (slot > 0x17) {
 		drawText(0x18, 6, "Cost=", color, false);
 		drawText(0x22, 6, "/Day", color, false);
 	}
-	drawStat(13, _menu2Roster[base + 0x73], "");
-	drawStat(14, menu2ReadWord(_menu2Roster, base + 0x5c), "");
-	drawStat(15, _menu2Roster[base + 0x6e], "");
-	drawStat(16, _menu2Roster[base + 0x1e], "%");
-	drawStat(17, _menu2Roster[base + 0x25], "");
-	drawStat(18, _menu2Roster[base + 0x6f], "");
-	drawStat(19, _menu2Roster[base + 0x70], "");
-	drawStat(20, _menu2Roster[base + 0x50], "");
-	drawStat(21, _menu2Roster[base + 0x50], "");
-	drawStat(22, _menu2Roster[base + 0x26], "");
+	drawStat(13, _roster._data[base + 0x73], "");
+	drawStat(14, menu2ReadWord(_roster._data, base + 0x5c), "");
+	drawStat(15, _roster._data[base + 0x6e], "");
+	drawStat(16, _roster._data[base + 0x1e], "%");
+	drawStat(17, _roster._data[base + 0x25], "");
+	drawStat(18, _roster._data[base + 0x6f], "");
+	drawStat(19, _roster._data[base + 0x70], "");
+	drawStat(20, _roster._data[base + 0x50], "");
+	drawStat(21, _roster._data[base + 0x50], "");
+	drawStat(22, _roster._data[base + 0x26], "");
 	drawStat(23, 0, "");
 
 	for (uint i = 0; i < 6; ++i) {
@@ -345,21 +345,21 @@ void MM2Engine::showMenu2RenameCharacter(uint slot) {
 	if (name.empty())
 		return;
 
-	const uint base = menu2RosterOffset(slot);
-	if (base + 10 >= _menu2Roster.size())
+	const uint base = Roster::recordOffset(slot);
+	if (base + 10 >= _roster._data.size())
 		return;
 	for (uint i = 0; i < 10; ++i)
-		_menu2Roster[base + i] = i < name.size() ? name[i] : ' ';
-	_menu2Roster[base + 10] = 0;
-	saveMenu2Roster();
-	drawText(4, 1, menu2RosterNameField(slot), color, true);
+		_roster._data[base + i] = i < name.size() ? name[i] : ' ';
+	_roster._data[base + 10] = 0;
+	_roster.save(rosterSaveName());
+	drawText(4, 1, _roster.nameField(slot), color, true);
 }
 
 void MM2Engine::showMenu2DeleteCharacter(uint slot) {
 	const byte color = _renderMode == Common::kRenderCGA ? 3 : 15;
 	const byte red = _renderMode == Common::kRenderCGA ? 2 : 4;
-	const uint base = menu2RosterOffset(slot);
-	if (base + 0x0b >= _menu2Roster.size())
+	const uint base = Roster::recordOffset(slot);
+	if (base + 0x0b >= _roster._data.size())
 		return;
 
 	clearMenu2Cells(5, 0x14, 0x24, 0x15);
@@ -373,9 +373,9 @@ void MM2Engine::showMenu2DeleteCharacter(uint slot) {
 		return;
 	}
 
-	_menu2Roster[base + 0x0b] = 0;
-	resetMenu2Party();
-	saveMenu2Roster();
+	_roster._data[base + 0x0b] = 0;
+	_roster.resetParty();
+	_roster.save(rosterSaveName());
 }
 
 void MM2Engine::showMenu2ViewCharacters() {
@@ -412,9 +412,9 @@ void MM2Engine::showMenu2ViewCharacters() {
 
 		const uint index = key - 'A';
 		const uint slot = bank + index;
-		if (menu2RosterLocation(slot) == 0)
+		if (_roster.location(slot) == 0)
 			continue;
-		if (bank == 0x18 && !_menu2PersistentState[kHirelingAvailabilityOffset + index])
+		if (bank == 0x18 && !_roster._persistentState[kHirelingAvailabilityOffset + index])
 			continue;
 
 		drawMenu2CharacterDetail(key, slot);
@@ -432,7 +432,7 @@ void MM2Engine::showMenu2ViewCharacters() {
 			}
 			if (bank == 0 && detailKey == kMenuKeyCtrlD) {
 				showMenu2DeleteCharacter(slot);
-				if (_menu2Roster[menu2RosterOffset(slot) + 0x0b] == 0)
+				if (_roster._data[Roster::recordOffset(slot) + 0x0b] == 0)
 					break;
 				continue;
 			}

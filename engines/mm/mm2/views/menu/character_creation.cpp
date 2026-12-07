@@ -151,7 +151,7 @@ void MM2Engine::rollMenu2Attributes(byte stats[7], byte eligible[8]) {
 void MM2Engine::drawMenu2CreateOptions() {
 	const byte color = _renderMode == Common::kRenderCGA ? 3 : 15;
 
-	if (findMenu2FreeRosterSlot() < 0)
+	if (_roster.findFreeSlot() < 0)
 		drawText(9, 11, "*** Roster is Full ***", color, false);
 
 	for (uint i = 0; i < 7; ++i)
@@ -202,60 +202,60 @@ void MM2Engine::drawDiceThrowAnimation(const Formats::ImageResource &throwResour
 
 void MM2Engine::setupNewCharacter(byte classId, byte race, byte alignment,
 		byte sex, const Common::String &name, const byte stats[7]) {
-	const int slot = findMenu2FreeRosterSlot();
+	const int slot = _roster.findFreeSlot();
 	if (slot < 0)
 		return;
 
-	const uint dst = menu2RosterOffset(slot);
-	if (dst + 0x81 >= _menu2Roster.size())
+	const uint dst = Roster::recordOffset(slot);
+	if (dst + 0x81 >= _roster._data.size())
 		return;
 
-	Common::fill(&_menu2Roster[dst], &_menu2Roster[dst + 0x82], 0);
+	Common::fill(&_roster._data[dst], &_roster._data[dst + 0x82], 0);
 	for (uint i = 0; i < 10; ++i)
-		_menu2Roster[dst + i] = i < name.size() ? name[i] : ' ';
+		_roster._data[dst + i] = i < name.size() ? name[i] : ' ';
 
-	_menu2Roster[dst + 0x0b] = 1;
-	_menu2Roster[dst + 0x0c] = sex;
-	_menu2Roster[dst + 0x0d] = alignment;
-	_menu2Roster[dst + 0x0e] = race;
-	_menu2Roster[dst + 0x0f] = classId;
-	_menu2Roster[dst + 0x6a] = alignment;
+	_roster._data[dst + 0x0b] = 1;
+	_roster._data[dst + 0x0c] = sex;
+	_roster._data[dst + 0x0d] = alignment;
+	_roster._data[dst + 0x0e] = race;
+	_roster._data[dst + 0x0f] = classId;
+	_roster._data[dst + 0x6a] = alignment;
 
-	_menu2Roster[dst + 0x10] = _menu2Roster[dst + 0x6b] = stats[0];
-	_menu2Roster[dst + 0x11] = _menu2Roster[dst + 0x6c] = stats[1];
-	_menu2Roster[dst + 0x12] = _menu2Roster[dst + 0x6d] = stats[2];
-	_menu2Roster[dst + 0x27] = _menu2Roster[dst + 0x73] = stats[3];
-	_menu2Roster[dst + 0x13] = _menu2Roster[dst + 0x6e] = stats[4];
-	_menu2Roster[dst + 0x14] = _menu2Roster[dst + 0x6f] = stats[5];
-	_menu2Roster[dst + 0x15] = _menu2Roster[dst + 0x70] = stats[6];
+	_roster._data[dst + 0x10] = _roster._data[dst + 0x6b] = stats[0];
+	_roster._data[dst + 0x11] = _roster._data[dst + 0x6c] = stats[1];
+	_roster._data[dst + 0x12] = _roster._data[dst + 0x6d] = stats[2];
+	_roster._data[dst + 0x27] = _roster._data[dst + 0x73] = stats[3];
+	_roster._data[dst + 0x13] = _roster._data[dst + 0x6e] = stats[4];
+	_roster._data[dst + 0x14] = _roster._data[dst + 0x6f] = stats[5];
+	_roster._data[dst + 0x15] = _roster._data[dst + 0x70] = stats[6];
 
 	for (uint i = 0; i < ARRAYSIZE(kMenu2RaceResistTables); ++i)
-		_menu2Roster[dst + 0x16 + i] = kMenu2RaceResistTables[i][race];
-	_menu2Roster[dst + 0x1e] = kMenu2ClassAc[classId];
-	_menu2Roster[dst + 0x20] = 1;
-	_menu2Roster[dst + 0x71] = 1;
-	_menu2Roster[dst + 0x21] = 0x12;
-	_menu2Roster[dst + 0x24] = kMenu2SpeedAcBonus[stats[4]];
-	_menu2Roster[dst + 0x25] = 10;
+		_roster._data[dst + 0x16 + i] = kMenu2RaceResistTables[i][race];
+	_roster._data[dst + 0x1e] = kMenu2ClassAc[classId];
+	_roster._data[dst + 0x20] = 1;
+	_roster._data[dst + 0x71] = 1;
+	_roster._data[dst + 0x21] = 0x12;
+	_roster._data[dst + 0x24] = kMenu2SpeedAcBonus[stats[4]];
+	_roster._data[dst + 0x25] = 10;
 	const uint luckBonus = kMenu2EnduranceHpBonus[stats[6]];
-	_menu2Roster[dst + 0x3a] = luckBonus ? kMenu2LuckStartingBackpackItems[luckBonus][classId] : 1;
+	_roster._data[dst + 0x3a] = luckBonus ? kMenu2LuckStartingBackpackItems[luckBonus][classId] : 1;
 
 	const uint16 hp = kMenu2EnduranceHpBonus[stats[3]] + kMenu2ClassHpBase[classId];
-	writeMenu2Word(_menu2Roster, dst + 0x5e, hp);
-	writeMenu2Word(_menu2Roster, dst + 0x60, hp);
-	writeMenu2Word(_menu2Roster, dst + 0x74, hp);
+	writeMenu2Word(_roster._data, dst + 0x5e, hp);
+	writeMenu2Word(_roster._data, dst + 0x60, hp);
+	writeMenu2Word(_roster._data, dst + 0x74, hp);
 
 	if (classId == 3 || classId == 4) {
-		_menu2Roster[dst + 0x23] = 1;
-		_menu2Roster[dst + 0x72] = 1;
+		_roster._data[dst + 0x23] = 1;
+		_roster._data[dst + 0x72] = 1;
 		const byte stat = classId == 3 ? stats[2] : stats[1];
 		const uint16 sp = kMenu2SpellStatBonus[stat];
-		writeMenu2Word(_menu2Roster, dst + 0x58, sp);
-		writeMenu2Word(_menu2Roster, dst + 0x5a, sp);
-		_menu2Roster[dst + 0x51] = classId == 3 ? 0x5c : 0x3a;
+		writeMenu2Word(_roster._data, dst + 0x58, sp);
+		writeMenu2Word(_roster._data, dst + 0x5a, sp);
+		_roster._data[dst + 0x51] = classId == 3 ? 0x5c : 0x3a;
 	}
 
-	saveMenu2Roster();
+	_roster.save(rosterSaveName());
 }
 
 void MM2Engine::showCharacterCreation() {
@@ -309,7 +309,7 @@ void MM2Engine::showCharacterCreation() {
 			drawRolledAttributes(stats, eligible);
 			continue;
 		}
-		if (key < '1' || key > '8' || findMenu2FreeRosterSlot() < 0)
+		if (key < '1' || key > '8' || _roster.findFreeSlot() < 0)
 			continue;
 
 		const byte classId = key - '1';
