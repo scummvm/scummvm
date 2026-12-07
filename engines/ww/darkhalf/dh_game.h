@@ -43,6 +43,26 @@ class WWSurface;
 
 namespace DarkHalf {
 
+// Verbs, then the buttons and function keys
+enum {
+	kVerbLook = 0,
+	kVerbWalkTo = 1,
+	kVerbOpen = 2,
+	kVerbClose = 3,
+	kVerbUse = 4,
+	kVerbSearch = 5,
+	kVerbPickUp = 6,
+	kVerbPush = 7,
+	kVerbPull = 8,
+	kVerbTalkTo = 9,
+	kVerbTravelTo = 10,
+	kVerbGiveTo = 11,
+	kVerbInv = 12,
+	kVerbMenu = 13,
+	kVerbToggleMusic = 20,
+	kVerbToggleSound = 21
+};
+
 enum {
 	kInputLeftClick = 2,
 	kInputRightClick = 4
@@ -115,6 +135,8 @@ private:
 	uint16 _gameFlags7 = 0;
 	bool guess_copsCatchPending = false;
 	int _chapter = 1;
+	int16 _moneyAmount = 0;			// Thad's money in dollars (inventory item 4)
+	int16 _quarterCount = 0;		// Number of quarters (inventory item 1)
 	bool guess_isInDialog = false;
 	Common::String _dialogFilename;
 	int _dialogTextX = 0, _dialogTextY = 0;
@@ -213,6 +235,20 @@ private:
 	void guess_drawDialogText(Common::File &fd, int colorIndex);
 	void guess_showDialogMessage(int textId, int seconds);
 	void guess_gameOver_Arrested(int reason);
+
+	// dh_verbs.cpp
+	void guess_tempLookAtFallback();
+	bool guess_handleLookCloseup();
+	void guess_toggleInventory();
+	void r0_copsCatchThadSneakingOut();
+	void phoneRings();
+	void r26_lookAtBook();
+	void r6_r7_r30_handleVerb();
+	void r7_openCloseShedDoor(bool open);
+	void r7_talkToDigger();
+	void r30_pickUpRopeOrFlashlight(bool isRope);
+	void r9_handleVerb();
+	void r9_searchForCamera();
 
 	// Room objects
 	void moveObjectToRoom(int objectId, int roomNum);
