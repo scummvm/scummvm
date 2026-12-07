@@ -23,6 +23,7 @@
 #include "common/textconsole.h"
 #include "twine/audio/sound.h"
 #include "twine/debugger/debug_state.h"
+#include "twine/parser/anim3ds.h"
 #include "twine/parser/entity.h"
 #include "twine/renderer/renderer.h"
 #include "twine/renderer/screens.h"
@@ -329,6 +330,13 @@ void Actor::startInitObj(int16 actorIdx) {
 		actor->_body = -1;
 
 		initSprite(actor->_sprite, actorIdx);
+
+		if (_engine->isLBA2() && actor->_flags.bHasSpriteAnim3D) {
+			const T_ANIM_3DS *anim = _engine->_resources->getAnim(actor->A3DS.Num);
+			actor->A3DS.Deb = actor->_sprite;
+			actor->A3DS.Fin = anim ? anim->Fin : actor->_sprite;
+			actor->_anim3dsStartTime = _engine->timerRef;
+		}
 
 		_engine->_movements->initRealAngle(LBAAngles::ANGLE_0, LBAAngles::ANGLE_0, LBAAngles::ANGLE_0, &actor->realAngle);
 
