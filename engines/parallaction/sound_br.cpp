@@ -26,6 +26,7 @@
 #include "audio/mixer.h"
 #include "audio/midiparser.h"
 #include "audio/midiplayer.h"
+#include "audio/mods/paula.h"
 #include "audio/mods/protracker.h"
 #include "audio/decoders/raw.h"
 
@@ -402,6 +403,16 @@ AmigaSoundMan_br::~AmigaSoundMan_br() {
 	stopMusic();
 }
 
+// the demo loads its sounds at this rate (0x77de)
+static const int kAmigaDemoSfxRate = 4000;
+
+int AmigaSoundMan_br::getSfxRate() const {
+	// the demo turns the FREQ of the HEAR zone into a Paula period,
+	// truncated (0x774a)
+	int period = Audio::Paula::kPalPaulaClock / _sfxRate;
+	return Audio::Paula::kPalPaulaClock / period;
+}
+
 Audio::AudioStream *AmigaSoundMan_br::loadChannelData(const char *filename, Channel *ch, bool looping) {
 	Common::SeekableReadStream *stream = _vm->_disk->loadSound(filename);
 	Audio::AudioStream *input = nullptr;
@@ -412,10 +423,14 @@ Audio::AudioStream *AmigaSoundMan_br::loadChannelData(const char *filename, Chan
 		if (stream->read(data, dataSize) != dataSize)
 			error("DosSoundMan_br::loadChannelData: Read failed");
 
-		// TODO: Confirm sound rate
-		int rate = 11025;
+		// the original has no guard and divides by zero on FREQ 0;
+		// a FREQ out of range keeps the default rate here
+		int rate = kAmigaDemoSfxRate;
+		if (_sfxRate > 0 && _sfxRate <= Audio::Paula::kPalPaulaClock)
+			rate = getSfxRate();
 		input = Audio::makeRawStream((byte *)data, dataSize, rate, 0);
 	} else {
+		// the game ignores FREQ (0x84e6) and plays at the rate in VHDR
 		input = Audio::make8SVXStream(*stream, looping);
 	}
 
