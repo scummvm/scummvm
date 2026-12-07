@@ -1791,6 +1791,20 @@ AniObject *Scene::createAni(const Common::String &tag) {
 	return ani;
 }
 
+// CScene::Init QUEUE (123748): CMessageQueue(scene, 0, 1), Init
+MessageQueue *Scene::createQueue(const XmlNode &node) {
+	Common::ScopedPtr<MessageQueue> queue(new MessageQueue(this, false, 1));
+	queue->init(node);
+	return queue.release();
+}
+
+// CScene::Init ENTRANCE (123748): CEntrance(scene), Init
+Entrance Scene::createEntrance(const XmlNode &node) {
+	Entrance entrance(this);
+	entrance.init(node);
+	return entrance;
+}
+
 // CScene::ClearRoamingParams (12172C)
 void Scene::clearRoamingParams() {
 	_roamingParams.clear();

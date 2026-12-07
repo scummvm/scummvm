@@ -320,6 +320,9 @@ class Scene : public Background {
 	Selection *createSelection(const XmlNode &node);
 	/** The animation of the tag, not initialised (addAni clears the flags, so it comes first) */
 	AniObject *createAni(const Common::String &tag);
+	/** CScene::Init QUEUE and ENTRANCE (123748) */
+	MessageQueue *createQueue(const XmlNode &node);
+	Entrance createEntrance(const XmlNode &node);
 
 	void stopAllSounds();
 

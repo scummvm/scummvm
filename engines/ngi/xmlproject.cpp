@@ -1197,9 +1197,7 @@ private:
 
 	// CScene::Init ENTRANCE: CEntrance(scene), Init, CScene::AddGameObject
 	bool createEntrance(const XmlNode &node) {
-		Entrance entrance(&_scene);
-		entrance.init(node);
-		_scene._entrances.push_back(entrance);
+		_scene._entrances.push_back(_scene.createEntrance(node));
 		return true;
 	}
 
@@ -1301,10 +1299,9 @@ private:
 
 	// CScene::Init QUEUE: CMessageQueue(scene, 0, 1), Init, CScene::AddGameObject (the key is the id)
 	bool createQueue(const XmlNode &node) {
-		Common::ScopedPtr<MessageQueue> queue(new MessageQueue(&_scene, false, 1));
-		queue->init(node);
+		MessageQueue *queue = _scene.createQueue(node);
 		queue->_sceneKey = (uint16)queue->_queueId; // the ids go up to 65535
-		_scene._messageQueues.push_back(queue.release());
+		_scene._messageQueues.push_back(queue);
 		return true;
 	}
 
