@@ -71,6 +71,11 @@ PictureObject *GuiElement::findPicture(int sceneId, int pictureId) const {
 	return source ? source->findPictureObjectById(pictureId, 0) : nullptr;
 }
 
+// CRender::CreateTexture of the path of a picture (CGuiPicture 102220, CGuiButton 102470)
+static Texture *textureOf(const PictureObject *picture) {
+	return picture ? createTexture(picture->_picture->getFileName()) : nullptr;
+}
+
 // CGuiElement::CGuiElement (101C44)
 GuiElement::GuiElement(Scene &scene, const XmlNode &node) :
 		_scene(scene) {
@@ -113,9 +118,10 @@ Common::Point GuiElement::screenPos(const Vector2 &scroll) const {
 GuiPicture::GuiPicture(Scene &scene, const XmlNode &node) :
 		GuiElement(scene, node) {
 	const int sceneId = sourceSceneId(scene, node);
-	_picture = findPicture(sceneId, attrId(node, "texture"));
-	float x = node.attrFloat("x", _picture ? _picture->_x : 0.0f);
-	float y = node.attrFloat("y", _picture ? _picture->_y : 0.0f);
+	const PictureObject *picture = findPicture(sceneId, attrId(node, "texture"));
+	_texture = textureOf(picture);
+	float x = node.attrFloat("x", picture ? picture->_x : 0.0f);
+	float y = node.attrFloat("y", picture ? picture->_y : 0.0f);
 	applyFitTo(node, x, y);
 	_pos = Common::Point(static_cast<int>(x), static_cast<int>(y));
 }
@@ -127,19 +133,20 @@ GuiPicture::~GuiPicture() {
 
 // CGuiPicture::Load and Unload: the size of the element is the one of the texture that was loaded
 uint GuiPicture::loadTexture() {
-	const uint size = _picture ? _picture->load() : 0;
-	if (_picture)
-		_size = _picture->getFullSize();
+	if (!_texture)
+		return 0;
+	const uint size = _texture->loadTexture();
+	_size = _texture->getDimensions();
 	return size;
 }
 
 uint GuiPicture::unloadTexture() {
-	return _picture ? _picture->unload() : 0;
+	return _texture ? _texture->unloadTexture() : 0;
 }
 
 void GuiPicture::render(Graphics::ManagedSurface &target, const Vector2 &scroll) const {
-	if (_visible && _picture)
-		_picture->_picture->blitTo(target, screenPos(scroll));
+	if (_visible && _texture)
+		_texture->blitTo(target, screenPos(scroll));
 }
 
 // CGuiProgressBar::CGuiProgressBar (1020C8)
@@ -223,6 +230,10 @@ GuiButton::GuiButton(Scene &scene, const XmlNode &node) :
 	_pictures[kPressed] = findPicture(sceneId, pressedId);
 	_pictures[kSelected] = findPicture(sceneId, selectedId);
 	_pictures[kDisabled] = findPicture(sceneId, disabledId);
+	_texture = textureOf(_picture);
+	_textures[kPressed] = textureOf(_pictures[kPressed]);
+	_textures[kSelected] = textureOf(_pictures[kSelected]);
+	_textures[kDisabled] = textureOf(_pictures[kDisabled]);
 
 	_pressSound = optionalId(node, "press");
 	_inactiveSound = optionalId(node, "deactive_press");
@@ -270,6 +281,10 @@ GuiButton::GuiButton(Scene &scene, const GuiButtonInit &init) :
 	_pictures[kPressed] = findPicture(sceneId, init._pressed);
 	_pictures[kSelected] = findPicture(sceneId, init._selected);
 	_pictures[kDisabled] = findPicture(sceneId, init._disabled);
+	_texture = textureOf(_picture);
+	_textures[kPressed] = textureOf(_pictures[kPressed]);
+	_textures[kSelected] = textureOf(_pictures[kSelected]);
+	_textures[kDisabled] = textureOf(_pictures[kDisabled]);
 	_pressSound = init._pressSound;
 	_inactiveSound = init._inactiveSound;
 	_selectSound = init._selectSound;
@@ -307,28 +322,29 @@ GuiButton::~GuiButton() {
 
 void GuiButton::unload() {
 	GuiElement::unload();
+	_picture = nullptr;
 	for (PictureObject *&picture : _pictures)
 		picture = nullptr;
 }
 
-// CGuiButton::Load and Unload (1010F0): the picture and the pictures of the states
+// CGuiButton::Load and Unload (1010F0, 10118A): the textures of the picture and of the states
 uint GuiButton::loadTexture() {
-	uint size = _picture ? _picture->load() : 0;
-	for (PictureObject *picture : _pictures) {
-		if (picture)
-			size += picture->load();
+	uint size = _texture ? _texture->loadTexture() : 0;
+	for (Texture *texture : _textures) {
+		if (texture)
+			size += texture->loadTexture();
 	}
 	// the size of the first texture present: picture, disabled, pressed, selected
-	PictureObject *sized = _picture ? _picture : _pictures[kDisabled] ? _pictures[kDisabled] : _pictures[kPressed] ? _pictures[kPressed] : _pictures[kSelected];
-	_size = sized ? sized->getFullSize() : Common::Point();
+	const Texture *sized = _texture ? _texture : _textures[kDisabled] ? _textures[kDisabled] : _textures[kPressed] ? _textures[kPressed] : _textures[kSelected];
+	_size = sized ? sized->getDimensions() : Common::Point();
 	return size;
 }
 
 uint GuiButton::unloadTexture() {
-	uint size = _picture ? _picture->unload() : 0;
-	for (PictureObject *picture : _pictures) {
-		if (picture)
-			size += picture->unload();
+	uint size = _texture ? _texture->unloadTexture() : 0;
+	for (Texture *texture : _textures) {
+		if (texture)
+			size += texture->unloadTexture();
 	}
 	return size;
 }
@@ -342,10 +358,10 @@ void GuiButton::render(Graphics::ManagedSurface &target, const Vector2 &scroll) 
 	if (!_visible)
 		return;
 	int state = !_active ? kDisabled : _pressed ? kPressed : _selected ? kSelected : kNumStates;
-	if (state != kNumStates && _pictures[state])
-		_pictures[state]->_picture->blitTo(target, screenPos(scroll) + _offsets[state]);
-	else if (_picture)
-		_picture->_picture->blitTo(target, screenPos(scroll));
+	if (state != kNumStates && _textures[state])
+		_textures[state]->blitTo(target, screenPos(scroll) + _offsets[state]);
+	else if (_texture)
+		_texture->blitTo(target, screenPos(scroll));
 }
 
 static int guiAlign(const Common::String &name, int fallback) {
@@ -493,18 +509,18 @@ uint GuiTextButton::unloadTexture() {
 
 // CGuiTextButton::SetBgr (102C5C); the scene of the element is always there
 uint GuiTextButton::setBgr(int pictureId) {
-	if (_textureId == pictureId && _picture)
+	if (_textureId == pictureId && _texture)
 		return 0;
 	unloadTexture();
 	_textureId = pictureId;
-	if (PictureObject *picture = _scene.findPictureObjectById(pictureId, 0)) {
-		_picture = picture;
+	if (const PictureObject *picture = _scene.findPictureObjectById(pictureId, 0)) {
+		_texture = picture->_picture;
 		_unloads = false;
 	}
-	if (!_picture)
+	if (!_texture)
 		return 0;
-	_size = _picture->getFullSize();
-	return _picture->_picture->getSizeInMemory();
+	_size = _texture->getDimensions();
+	return _texture->getSizeInMemory();
 }
 
 // CGuiTextButton::AddText (103F44) and SetText (103FAC)

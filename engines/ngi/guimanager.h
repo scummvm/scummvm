@@ -65,7 +65,7 @@ public:
 	/** CGuiElement::CGuiElement(): an element made by code (CHintManager::ShowHint) */
 	explicit GuiElement(Scene &scene);
 	virtual ~GuiElement() {}
-	virtual void unload() { _picture = nullptr; }
+	virtual void unload() {}
 	/** CGuiElement::Load and Unload (Android): returns the size, the base has none */
 	virtual uint loadTexture() { return 0; }
 	virtual uint unloadTexture() { return 0; }
@@ -102,7 +102,6 @@ public:
 protected:
 	Scene &_scene;
 	bool _scrolling;
-	PictureObject *_picture = nullptr;
 	/** FindPicture (F7A2C): FindScene, then CScene::FindPictureObject (121FFE) */
 	PictureObject *findPicture(int sceneId, int pictureId) const;
 	Common::Point screenPos() const;
@@ -153,6 +152,11 @@ public:
 
 protected:
 	enum State { kDisabled, kPressed, kSelected, kNumStates };
+	/** +52, +60, +56, +64: the textures of the cache, not owned */
+	Texture *_texture = nullptr;
+	Texture *_textures[kNumStates] = {};
+	// only the locked GuiCheckbox::render reads the pictures
+	PictureObject *_picture = nullptr;
 	PictureObject *_pictures[kNumStates] = {};
 	Common::Point _offsets[kNumStates];
 	int _pressSound = 0; // +80
@@ -170,6 +174,8 @@ protected:
 
 // CGuiPicture: a picture of a scene
 class GuiPicture : public GuiElement {
+	friend struct XmlCheck;
+
 public:
 	/** CGuiPicture::CGuiPicture (102220) */
 	GuiPicture(Scene &scene, const XmlNode &node);
@@ -177,6 +183,9 @@ public:
 	uint loadTexture() override;
 	uint unloadTexture() override;
 	void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const override;
+
+private:
+	Texture *_texture; // +52: the texture of the path of the picture (RenderResources), not owned
 };
 
 

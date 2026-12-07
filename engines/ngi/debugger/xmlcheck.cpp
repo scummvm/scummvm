@@ -460,6 +460,7 @@ void XmlCheck::checkGui(Scene &scene) {
 	if (buttonB) {
 		const float x = ladder->_x - wide;
 		check(buttonB->_picture == ladder && buttonB->_pictures[GuiButton::kPressed] == tube && !buttonB->_pictures[GuiButton::kSelected] && !buttonB->_pictures[GuiButton::kDisabled], "BUTTON: texture and tex_pressed are found in the scene");
+		check(buttonB->_texture == ladder->_picture && buttonB->_textures[GuiButton::kPressed] == tube->_picture && !buttonB->_textures[GuiButton::kSelected] && !buttonB->_textures[GuiButton::kDisabled], "BUTTON: the textures are those of the paths of the pictures (D131)");
 		check(buttonB->_pos == Common::Point(static_cast<int>(x), static_cast<int>(ladder->_y)), "BUTTON: the position of the first picture, fitTo left moves it by the margin");
 		check(buttonB->_z == 5 && buttonB->_size == Common::Point(7, 9) && buttonB->_hitAlpha == 64 && buttonB->_cursor == 3 && !buttonB->_active && buttonB->_visible && buttonB->_filter == 2 && buttonB->_scrolling,
 			"ELEMENT: z (float cut to int), w, h, hitAlpha, cursor, active, visible, filter, scrolling");
@@ -471,6 +472,7 @@ void XmlCheck::checkGui(Scene &scene) {
 
 	GuiButton *buttonA = dynamic_cast<GuiButton *>(gui.getElement("BTN_A"));
 	check(buttonA && !buttonA->_picture && buttonA->_pictures[GuiButton::kSelected] == tube && buttonA->_pictures[GuiButton::kPressed] == ladder && !buttonA->_pictures[GuiButton::kDisabled], "BUTTON: tex_selected, tex_pressed, an unknown tex_disable");
+	check(buttonA && !buttonA->_texture && buttonA->_textures[GuiButton::kSelected] == tube->_picture && buttonA->_textures[GuiButton::kPressed] == ladder->_picture && !buttonA->_textures[GuiButton::kDisabled], "BUTTON: the state textures come from the cache (D131)");
 	check(buttonA && buttonA->_pos == Common::Point(12, -3) && buttonA->_offsets[GuiButton::kPressed] == Common::Point() && buttonA->_offsets[GuiButton::kSelected] == Common::Point(), "BUTTON: x and y of the node (cut to int), offset=0 clears the offsets");
 
 	GuiButton *buttonC = dynamic_cast<GuiButton *>(gui.getElement("BTN_C"));
@@ -484,17 +486,17 @@ void XmlCheck::checkGui(Scene &scene) {
 	check(buttonCommon && common && buttonCommon->_picture && buttonCommon->_picture == common->findPictureObjectById(idOf("PIC_INV_OLDEGG"), 0), "BUTTON: scene= finds the picture in another scene");
 
 	GuiPicture *picture = dynamic_cast<GuiPicture *>(gui.getElement("PIC_A"));
-	check(picture && picture->_picture == tube && picture->_pos == Common::Point(5, static_cast<int>(tube->_y)), "PICTURE: scene=, x with fitTo right and left, y of the picture");
+	check(picture && picture->_texture == tube->_picture && picture->_pos == Common::Point(5, static_cast<int>(tube->_y)), "PICTURE: scene=, x with fitTo right and left, y of the picture");
 	GuiPicture *anonymous = dynamic_cast<GuiPicture *>(gui.getElement("error"));
-	check(anonymous && !anonymous->_picture && anonymous->_pos == Common::Point(), "PICTURE: no id gives \"error\", an unknown texture gives no picture and the position 0,0");
+	check(anonymous && !anonymous->_texture && anonymous->_pos == Common::Point(), "PICTURE: no id gives \"error\", an unknown texture gives no picture and the position 0,0");
 
 	GuiCheckbox *check1 = dynamic_cast<GuiCheckbox *>(gui.getElement("CHK"));
-	check(check1 && check1->_checked && check1->_checkSound == idOf("SND_1_001") && check1->_uncheckSound == idOf("SND_1_002") && check1->_pictures[GuiButton::kPressed] == nullptr && check1->_picture == tube, "CHECKBOX: checked, check, uncheck, the button part");
+	check(check1 && check1->_checked && check1->_checkSound == idOf("SND_1_001") && check1->_uncheckSound == idOf("SND_1_002") && check1->_textures[GuiButton::kPressed] == nullptr && check1->_texture == tube->_picture, "CHECKBOX: checked, check, uncheck, the button part");
 	GuiCheckbox *check2 = dynamic_cast<GuiCheckbox *>(gui.getElement("CHK2"));
 	check(check2 && !check2->_checked && check2->_checkSound == idOf("SND_1_001") && check2->_uncheckSound == idOf("SND_1_001"), "CHECKBOX: uncheck is the check sound by default");
 
 	GuiSlider *slider = dynamic_cast<GuiSlider *>(gui.getElement("SLD"));
-	check(slider && slider->_texture && !slider->_picture && slider->_x == 260.0f && slider->_y == 258.0f && slider->_startX == 260.0f && slider->_endX == 440.5f && slider->_startY == 258.0f && slider->_endY == 259.0f, "SLIDER: texture, x, y, startX, endX, startY, endY");
+	check(slider && slider->_texture && slider->_x == 260.0f && slider->_y == 258.0f && slider->_startX == 260.0f && slider->_endX == 440.5f && slider->_startY == 258.0f && slider->_endY == 259.0f, "SLIDER: texture, x, y, startX, endX, startY, endY");
 	check(slider && slider->_pressSound == idOf("SND_1_001") && slider->_selectSound == 0 && slider->_cursor == 2 && slider->_pressOffsetX == 0.0f && slider->_pressOffsetY == 0.0f, "SLIDER: press, no select, cursor");
 
 	GuiProgressBar *bar = dynamic_cast<GuiProgressBar *>(gui.getElement("PRG"));
@@ -511,7 +513,7 @@ void XmlCheck::checkGui(Scene &scene) {
 	check(text2 && text2->_color.a == 0.5f && text2->_color.r == 0.25f && text2->_color.g == 0.125f && text2->_color.b == 0.0625f, "TEXT: color is a r g b");
 
 	GuiTextButton *textButton = dynamic_cast<GuiTextButton *>(gui.getElement("TXB"));
-	check(textButton && textButton->_picture == tube && textButton->_lines.size() == 2 && textButton->_lines[0].text == g_ngi->getText("STR_BONUSES") && textButton->_lines[0].y == -1 &&
+	check(textButton && textButton->_texture == tube->_picture && textButton->_lines.size() == 2 && textButton->_lines[0].text == g_ngi->getText("STR_BONUSES") && textButton->_lines[0].y == -1 &&
 		textButton->_lines[1].text == "abc" && textButton->_lines[1].y == 30, "TEXTBUTTON: the button part, text0 and text1 with txt1_y");
 	check(textButton && textButton->_font == font && textButton->_align == BitmapFont::kAlignRight && textButton->_color.a == 0.5f && textButton->_color.r == 1.0f && textButton->_color.g == 0.25f && textButton->_color.b == 0.125f, "TEXTBUTTON: font, align, color");
 
@@ -1152,18 +1154,18 @@ void XmlCheck::checkGuiTextButton(Scene &scene) {
 	}
 
 	// CGuiTextButton::Load rebinds the texture and does not unload it again (the flag +180 is off)
-	check(textButton->_textureId == idOf("PIC_SC1_RTRUBA") && textButton->_picture == tube && !textButton->_unloads, "TEXTBUTTON: the texture id is kept");
+	check(textButton->_textureId == idOf("PIC_SC1_RTRUBA") && textButton->_texture == tube->_picture && !textButton->_unloads, "TEXTBUTTON: the texture id is kept");
 	const int counts = tube->_picture->_loadCount;
 	textButton->loadTexture();
-	check(tube->_picture->_loadCount == counts + 1 && textButton->_picture == tube && textButton->_size == Common::Point(tube->getFullSize().x, tube->getFullSize().y),
+	check(tube->_picture->_loadCount == counts + 1 && textButton->_texture == tube->_picture && textButton->_size == Common::Point(tube->getFullSize().x, tube->getFullSize().y),
 		"CGuiTextButton::Load: SetBgr of the texture, CGuiButton::Load loads it");
 	check(textButton->unloadTexture() == 0 && tube->_picture->_loadCount == counts + 1, "CGuiTextButton::Unload: nothing is unloaded while the flag is off");
 	check(textButton->setBgr(idOf("PIC_SC1_RTRUBA")) == 0, "CGuiTextButton::SetBgr: the same picture does nothing");
 	const uint bgrSize = textButton->setBgr(idOf("PIC_SC1_LADDER"));
-	check(textButton->_picture == ladder && textButton->_textureId == idOf("PIC_SC1_LADDER") && bgrSize == ladder->_picture->getSizeInMemory() && !textButton->_unloads && textButton->_size == Common::Point(ladder->getFullSize().x, ladder->getFullSize().y),
+	check(textButton->_texture == ladder->_picture && textButton->_textureId == idOf("PIC_SC1_LADDER") && bgrSize == ladder->_picture->getSizeInMemory() && !textButton->_unloads && textButton->_size == Common::Point(ladder->getFullSize().x, ladder->getFullSize().y),
 		"CGuiTextButton::SetBgr: another picture of the scene, the size of its texture");
 	textButton->setBgr(idOf("NO_SUCH_PICTURE"));
-	check(textButton->_textureId == 0 && textButton->_picture == ladder, "CGuiTextButton::SetBgr: an unknown picture keeps the old one");
+	check(textButton->_textureId == 0 && textButton->_texture == ladder->_picture, "CGuiTextButton::SetBgr: an unknown picture keeps the old one");
 	// the ladder is not localized: its file loads, so the count goes up and down
 	textButton->setBgr(idOf("PIC_SC1_LADDER"));
 	const int ladderCounts = ladder->_picture->_loadCount;
@@ -1174,7 +1176,7 @@ void XmlCheck::checkGuiTextButton(Scene &scene) {
 	textButton->_unloads = false;
 	check(ladder->_picture->_loadCount == ladderCounts, "CGuiTextButton::Unload: with the flag on it unloads like CGuiButton");
 	textButton->setBgr(idOf("PIC_SC1_RTRUBA"));
-	check(textButton->_picture == tube, "CGuiTextButton::SetBgr: back to the first picture");
+	check(textButton->_texture == tube->_picture, "CGuiTextButton::SetBgr: back to the first picture");
 
 	const uint lines = textButton->_lines.size();
 	textButton->addText("abc", 7.9f);
@@ -1198,6 +1200,10 @@ void XmlCheck::checkGuiDestructors(Scene &scene) {
 	XmlNode pictureNode("PICTURE");
 	pictureNode.appendAttr("id", "TMPP");
 	pictureNode.appendAttr("texture", "PIC_SC1_LADDER");
+	// an element made while its texture is loaded counts one more (below): start with no load
+	const int startCount = ladder->_picture->_loadCount;
+	while (ladder->isTextureLoaded())
+		ladder->unload();
 	const int before = ladder->_picture->_loadCount;
 	int buttonCount = 0;
 	int pictureCount = 0;
@@ -1213,6 +1219,25 @@ void XmlCheck::checkGuiDestructors(Scene &scene) {
 		pictureCount = ladder->_picture->_loadCount;
 	}
 	check(buttonCount == before + 2 && pictureCount == before + 1 && afterButton == before && ladder->_picture->_loadCount == before, "CGuiButton and CGuiPicture destructors: Unload of their textures");
+
+	// a new element counts one more on each of its loaded textures (CRenderResources::CreateTexture)
+	ladder->load();
+	const int loaded = ladder->_picture->_loadCount;
+	int buttonRaised = 0;
+	int pictureRaised = 0;
+	{
+		GuiButton button(scene, buttonNode);
+		buttonRaised = ladder->_picture->_loadCount;
+	}
+	const int afterRaisedButton = ladder->_picture->_loadCount;
+	{
+		GuiPicture picture(scene, pictureNode);
+		pictureRaised = ladder->_picture->_loadCount;
+	}
+	check(buttonRaised == loaded + 2 && pictureRaised == loaded + 1 && afterRaisedButton == loaded && ladder->_picture->_loadCount == loaded, "GUI elements: a loaded texture counts one more per texture of the element, the destructor takes it back");
+	ladder->unload();
+	for (int i = 0; i < startCount; i++)
+		ladder->load();
 }
 
 // CAchievementController (196E3C .. 1976D8): the card of one achievement
