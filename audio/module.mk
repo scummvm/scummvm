@@ -29,6 +29,7 @@ MODULE_OBJS := \
 	rate.o \
 	sid.o \
 	ym2149.o \
+	ym2149_midi.o \
 	timestamp.o \
 	decoders/3do.o \
 	decoders/aac.o \
