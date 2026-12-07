@@ -445,7 +445,7 @@ public:
 	void incrementLoadingPercent(int count);
 	/** The settings and the start of the XML project (CSplashScreenController::StartGame) */
 	void initXmlSettings();
-	Common::Error startXmlGame(const SceneTag *start);
+	Common::Error startXmlGame();
 	int _currSelectedInventoryItemId;
 
 	int32 _updateTicks;

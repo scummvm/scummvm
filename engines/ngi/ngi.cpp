@@ -514,10 +514,10 @@ void NGIEngine::setupXmlKeymaps() {
 }
 
 // CSplashScreenController::StartGame (1A7588): the start scene, the cursors and the preloads
-Common::Error NGIEngine::startXmlGame(const SceneTag *start) {
+Common::Error NGIEngine::startXmlGame() {
 	// Debugging aid: --boot-param=N starts in scene N (1 to 38) through its first entrance
-	int startEntranceId = 0;
-	int startSceneId = start->_sceneId;
+	int startEntranceId = _gameProject->_startEntranceId;
+	int startSceneId = _gameProject->_startSceneId;
 	if (ConfMan.getInt("boot_param")) {
 		// scene + 100 * spot: testmode.h
 		testmode_setSpot(ConfMan.getInt("boot_param") / 100);
@@ -550,7 +550,6 @@ Common::Error NGIEngine::run() {
 	_globalMessageQueueList.reset(new GlobalMessageQueueList);
 	_aniHandler.reset(new AniHandler);
 	const bool timedUpdates = _gameVersion >= 201509;
-	const SceneTag *start = nullptr;
 	int width = 800, height = 600;
 	Common::Error result = Common::kNoError;
 	bool splash = false;
@@ -564,18 +563,18 @@ Common::Error NGIEngine::run() {
 		splash = splashWanted();
 		if (splash) {
 			// CGame::Create: the graphics, then the splash that loads and starts the game
-			result = _gameLoader->openProject("data/FullPipe.xml", start, width, height);
+			result = _gameLoader->openProject("data/FullPipe.xml", width, height);
 			if (result.getCode() == Common::kNoError)
 				result = initScreen(width, height);
 			if (result.getCode() != Common::kNoError)
 				return result;
 			_gameProject = _gameLoader->_gameProject.get();
 			setupXmlKeymaps();
-			result = runSplash(start);
+			result = runSplash();
 			if (result.getCode() != Common::kNoError)
 				return result;
 		} else {
-			result = _gameLoader->loadXML("data/FullPipe.xml", start, width, height);
+			result = _gameLoader->loadXML("data/FullPipe.xml", width, height);
 			if (result.getCode() != Common::kNoError)
 				return result;
 			_gameProject = _gameLoader->_gameProject.get();
@@ -590,7 +589,7 @@ Common::Error NGIEngine::run() {
 
 		if (usesXMLProject()) {
 			setupXmlKeymaps();
-			result = startXmlGame(start);
+			result = startXmlGame();
 			if (result.getCode() != Common::kNoError)
 				return result;
 		} else {
@@ -605,7 +604,7 @@ Common::Error NGIEngine::run() {
 		_currentScene->render();
 		_system->copyRectToScreen(_backgroundSurface.getPixels(), _backgroundSurface.pitch, 0, 0, _backgroundSurface.w, height);
 		_system->updateScreen();
-		debugC(1, kDebugDrawing, "Presented first Full Pipe frame for %s", start->_tag.c_str());
+		debugC(1, kDebugDrawing, "Presented first Full Pipe frame for scene %d", _currentScene->_sceneId);
 		// the launcher (or -x) loads a save when the game stands: the main screen is shown first
 		if (ConfMan.hasKey("save_slot") && canLoadGameStateCurrently()) {
 			const Common::Error loaded = loadGameState(ConfMan.getInt("save_slot"));

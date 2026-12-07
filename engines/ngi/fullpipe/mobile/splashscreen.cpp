@@ -199,7 +199,7 @@ void SplashScreenController::onKeyUp(uint32 key) {
 
 // CSplashScreenController::CreateControllers (1A6B8C): the loader sends its progress units
 void SplashScreenController::createControllers() {
-	_error = g_ngi->_gameLoader->createControllers(_start, this);
+	_error = g_ngi->_gameLoader->createControllers(this);
 	if (_error.getCode() == Common::kNoError)
 		g_ngi->initXmlSettings();
 }
@@ -209,7 +209,7 @@ void SplashScreenController::startGame() {
 	// Dropped: Game Center, notifications, store restore, InitSplit. The CSettings +13 branch (resume)
 	// is not used: a save is loaded from the launcher. SetInvItemsOffset(1.0, 2.0) is for screens of
 	// at most 7 inches, never called. CTaskManager::OnShow runs in createControllers (D64).
-	_error = g_ngi->startXmlGame(_start);
+	_error = g_ngi->startXmlGame();
 	_done = true;
 	debugC(1, kDebugInfo, "INFO t %u SPLASH done, %d units of %d", g_system->getMillis(), _units, _total);
 }
@@ -329,21 +329,20 @@ bool createSplashScreen() {
 }
 
 // CGame::Run for the splash scene: events, the update steps of the main loop, the scene
-Common::Error runSplash(const SceneTag *start) {
+Common::Error runSplash() {
 	if (!createSplashScreen()) {
 		// no splash.xml: CGame::Create goes to CreateContent at once
 		g_ngi->_gameLoader->createContent();
-		Common::Error result = g_ngi->_gameLoader->createControllers(start, nullptr);
+		Common::Error result = g_ngi->_gameLoader->createControllers(nullptr);
 		if (result.getCode() == Common::kNoError) {
 			g_ngi->initXmlSettings();
-			result = g_ngi->startXmlGame(start);
+			result = g_ngi->startXmlGame();
 		}
 		return result;
 	}
 
 	SplashScreen *scene = g_ngi->_splashScreen.get();
 	SplashScreenController &controller = *static_cast<SplashScreenController *>(scene->_controller.get());
-	controller.setStart(start);
 	// the back key is kActionCloseDialog with the dialog keymap (as in pushScene)
 	Common::Keymapper *mapper = g_ngi->_system->getEventManager()->getKeymapper();
 	mapper->setGameKeymapState("ngi-default", false);

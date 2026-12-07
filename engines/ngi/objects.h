@@ -115,8 +115,9 @@ class GameProject : public CObject {
 	bool _createInventory = true;
 	/** create_waitscreen of the project: the scene SC_LDR of sc_waitscreen.xml (the Android build) */
 	bool _createWaitScreen = true;
-	/** PROJECT start (CGame +84): the id of the scene the game starts in */
+	/** PROJECT start (CGame +84) and entrance (+88): where the game starts */
 	int _startSceneId = 0;
+	int _startEntranceId = 0;
 	/** PROJECT dbg_font (CGame::CreateContent): the font of CDebugger */
 	Common::String _debugFont;
 	/** FullPipe.xml (CGame +128), kept for CGame::CreateContent */
@@ -127,6 +128,8 @@ class GameProject : public CObject {
  public:
 	GameProject();
 	~GameProject() override;
+	/** CGame::CreateContent (FD88C): the children of PROJECT, then start and entrance */
+	void createContent(const XmlNode &project);
 	/** CGame::LoadInteractions (FE778): the parse */
 	bool loadInteractions(const Common::Path &path);
 	/** the nodes of the scene: CInteractionController::AddInteract(node, scene) */
