@@ -48,19 +48,27 @@ void WaitScreenController::onUpdate(uint32 percent) {
 		_bar->setCurFrame(_lastFrame * (int)percent / 1000, false, false);
 }
 
-// CGame::CallWaitScreen (FC1F0), CWaitScreen::Update (128448), CWaitScreen::Render (128568)
-void callWaitScreen(uint percent) {
+// CWaitScreen::Init (128622)
+void WaitScreen::init() {
+	repopulateRenderables(); // CScene::Init
+}
+
+// CWaitScreen::Update (128448)
+bool WaitScreen::update(int percent) {
+	if (_controller)
+		_controller->onUpdate(static_cast<uint32>(percent));
+	return false;
+}
+
+// CWaitScreen::Render (128568); CGame +100 (running) is always set, +101 is the lock
+void WaitScreen::render(bool clear) {
 	static bool rendering = false;
-	Scene *scene = g_ngi->_waitScreen;
-	if (!scene)
-		return;
-	if (scene->_controller)
-		scene->_controller->onUpdate(percent);
 	if (rendering)
 		return;
 	rendering = true;
-	g_ngi->_backgroundSurface.fillRect(Common::Rect(g_ngi->_backgroundSurface.w, g_ngi->_backgroundSurface.h), 0);
-	scene->render();
+	g_ngi->_backgroundSurface.fillRect(Common::Rect(g_ngi->_backgroundSurface.w, g_ngi->_backgroundSurface.h), 0); // CRender::Clear
+	Scene::render(clear);
+	// CRender::Present
 	g_ngi->drawWidescreenBars();
 	g_ngi->_system->copyRectToScreen(g_ngi->_backgroundSurface.getPixels(), g_ngi->_backgroundSurface.pitch, 0, 0, g_ngi->_backgroundSurface.w, g_ngi->_backgroundSurface.h);
 	g_ngi->_system->updateScreen();
@@ -69,6 +77,15 @@ void callWaitScreen(uint percent) {
 	while (g_ngi->getEventManager()->pollEvent(event)) {
 	}
 	rendering = false;
+}
+
+// CGame::CallWaitScreen (FC1F0)
+void callWaitScreen(uint percent) {
+	WaitScreen *scene = g_ngi->_waitScreen;
+	if (!scene)
+		return;
+	scene->update(percent);
+	scene->render();
 }
 
 } // End of namespace NGI

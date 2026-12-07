@@ -140,6 +140,7 @@ class NGIArchive;
 class PictureObject;
 class SceneTag;
 class SplashScreen;
+class WaitScreen;
 struct PreloadItem;
 class Scene;
 class Sound;
@@ -437,7 +438,7 @@ public:
 	/** CGame +116: the Android inventory (scene 0 made by inventory.xml), 0 if create_inv is off */
 	Inventory *_inventory = nullptr;
 	/** CGame +120: the scene of the wait screen (SC_LDR), owned by the scene list under the id 1 */
-	Scene *_waitScreen = nullptr;
+	WaitScreen *_waitScreen = nullptr;
 	/** CGame +124: the splash scene (CGame::CreateSplashScreen) while the game starts, 0 afterwards */
 	Common::ScopedPtr<SplashScreen> _splashScreen;
 	/** CGame::IncrementLoadingPercent (FC288): MSG_INC_LOAD_PERCENT to the splash, if any */

@@ -52,6 +52,7 @@
 #include "ngi/fullpipe/mobile/finalflic.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
 #include "ngi/fullpipe/mobile/settings.h"
+#include "ngi/fullpipe/mobile/waitscreen.h"
 #include "ngi/xmlnode.h"
 #include "ngi/xmlwriter.h"
 #include "ngi/debugger/testmode.h"
@@ -390,6 +391,39 @@ void checkMoviePlayer() {
 	check(player.isPlaying(), "MoviePlayer: the stop of a movie that has not started does nothing");
 	check(!player.update() && !player.isPlaying(), "MoviePlayer: update: InitPlaying fails for a missing file, the movie is off");
 	g_ngi->_soundManager.resumeInScene(g_ngi->getCurrentScene()->_sceneId);
+}
+
+// CWaitScreen::Update (128448), Render (128568), CGame::CallWaitScreen (FC1F0)
+void checkWaitScreen() {
+	WaitScreen *screen = g_ngi->_waitScreen;
+	check(screen != nullptr && screen->_controller != nullptr && g_ngi->findScene(1) == screen, "WaitScreen: the game made the scene 1 with its controller");
+	if (!screen || !screen->_controller || !g_ngi->_preloadManager)
+		return;
+	WaitScreen bare;
+	check(!bare.update(500), "WaitScreen: update without a controller does nothing and answers false");
+
+	// the same steps as DoSetScene: load, show, the percent comes in, unload
+	g_ngi->_preloadManager->loadScene(1);
+	screen->onShow();
+	AniObject *bar = screen->findAniObjectById(ANI_PBAR, 0);
+	const Movement *run = bar ? bar->getMovement(MV_PBAR_RUN) : nullptr;
+	check(bar != nullptr && run != nullptr && bar->getCurFrame() == 0, "WaitScreen: the bar runs and stands at the frame 0");
+	if (bar && run) {
+		const int last = static_cast<int>(run->_phases.size()) - 1;
+		check(!screen->update(0) && bar->getCurFrame() == 0, "WaitScreen: update(0) leaves the bar at the first frame");
+		check(!screen->update(500) && bar->getCurFrame() == last * 500 / 1000 && last > 1, "WaitScreen: update(500) moves the bar to half of its frames");
+		callWaitScreen(1000);
+		check(bar->getCurFrame() == last, "CallWaitScreen: the percent goes to the controller, the bar stands at the last frame");
+	}
+	screen->render();
+	bool drawn = false;
+	for (int y = 0; y < g_ngi->_backgroundSurface.h && !drawn; y++) {
+		const uint32 *row = static_cast<const uint32 *>(g_ngi->_backgroundSurface.getBasePtr(0, y));
+		for (int x = 0; x < g_ngi->_backgroundSurface.w && !drawn; x++)
+			drawn = (row[x] & 0xffffff) != 0;
+	}
+	check(drawn, "WaitScreen: render draws the scene into the game surface");
+	g_ngi->_preloadManager->unloadScene(1);
 }
 
 void checkSceneFile(const Common::String &path) {
@@ -2187,6 +2221,7 @@ void runXmlCheck(const Common::String &what) {
 	checkIds();
 	checkFinalFlic();
 	checkMoviePlayer();
+	checkWaitScreen();
 	checkXmlWriter();
 	checkSaveFiles();
 	checkGObject();

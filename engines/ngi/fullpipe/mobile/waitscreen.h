@@ -22,12 +22,23 @@
 #ifndef NGI_FULLPIPE_WAITSCREEN_H
 #define NGI_FULLPIPE_WAITSCREEN_H
 
+#include "ngi/scene.h"
 #include "ngi/scenecontroller.h"
 
 namespace NGI {
 
 class AniObject;
-class Scene;
+
+/** CWaitScreen: the loading screen scene (sc_waitscreen.xml), constructed as a CScene */
+class WaitScreen : public Scene {
+public:
+	/** CWaitScreen::Init (128622): CScene::Init */
+	void init();
+	/** CWaitScreen::Update (128448): only the controller, with the loading percent in thousandths */
+	bool update(int percent) override;
+	/** CWaitScreen::Render (128568): clear, the scene, present */
+	void render(bool clear = true) override;
+};
 
 /** CWaitScreenController: the loading screen (scene SC_LDR); field offsets as in the original */
 class WaitScreenController : public ISceneController {

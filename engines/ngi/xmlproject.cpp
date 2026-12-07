@@ -1427,17 +1427,17 @@ void SceneTag::loadSceneXML(const GameProject &project) {
 
 // CGame::CreateContent "create_waitscreen": scene id 1, its controller is kept in +120
 static bool createWaitScreen(GameProject &project) {
-	Common::ScopedPtr<Scene> scene(new Scene());
+	Common::ScopedPtr<WaitScreen> scene(new WaitScreen());
 	scene->_sceneId = SC_LDR;
 	XMLSceneParser parser(project, *scene);
 	if (!parser.loadFile("data/res/sc_waitscreen.xml") || !parser.parse())
 		return false;
-	scene->repopulateRenderables(); // CWaitScreen::Init: CScene::Init
+	scene->init();
 	project._sceneTagList->emplace_back();
 	SceneTag &tag = project._sceneTagList->back();
 	tag._sceneId = 1;
-	tag._scene = scene.release();
-	g_ngi->_waitScreen = tag._scene;
+	g_ngi->_waitScreen = scene.release();
+	tag._scene = g_ngi->_waitScreen;
 	new WaitScreenController(1);
 	return true;
 }

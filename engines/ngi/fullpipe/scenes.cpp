@@ -40,6 +40,7 @@
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/scenes.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
+#include "ngi/fullpipe/mobile/waitscreen.h"
 #include "ngi/font.h"
 #include "ngi/fullpipe/mobile/tremble.h"
 #include "ngi/fullpipe/mobile/tutorialmanager.h"
