@@ -643,9 +643,11 @@ void Combat::writeAllOptions() {
 	writeBottomText(0, 0, "Options for: ");
 	writeBottomText(0, 2, c._name);
 
+	setReduced(false);
 	// Highlight the currently active character
-	writeChar((2 + 4 * (_currentChar % 2)) * 8 + 8, (3 + (_currentChar / 2)) * LINE_H,
+	writeChar((2 + 4 * (_currentChar % 2)) * 8 + 6, (3 + (_currentChar / 2)) * LINE_H,
 		(unsigned char)'1' + _currentChar + 0x80);
+	setReduced(true);
 
 	bool testShoot;
 	if (c._canAttack) {
