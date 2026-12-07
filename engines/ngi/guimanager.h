@@ -36,8 +36,6 @@ namespace Graphics { class ManagedSurface; }
 namespace NGI {
 
 class Scene;
-class GameProject;
-class ObjectIdList;
 class PictureObject;
 
 /** BUTTON_INIT of CGuiButton::CGuiButton: the pictures and sounds of a button made by code */
@@ -53,13 +51,14 @@ struct GuiButtonInit {
 
 class GuiElement {
 	friend struct LoadDump;
+	friend struct XmlCheck;
 
 public:
-	GuiElement(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids);
+	/** CGuiElement::CGuiElement (101C44) */
+	GuiElement(Scene &scene, const XmlNode &node);
 	/** CGuiElement::CGuiElement(): an element made by code (CHintManager::ShowHint) */
 	explicit GuiElement(Scene &scene);
 	virtual ~GuiElement() {}
-	virtual void load(GameProject &project);
 	virtual void unload() { _picture = nullptr; }
 	/** CGuiElement::Load and Unload (Android): returns the size, the base has none */
 	virtual uint loadTexture() { return 0; }
@@ -91,23 +90,26 @@ public:
 	Common::Point _pos, _size;
 	int _z, _cursor;
 	int _hitAlpha = 128; // +40: the alpha from which a pixel counts as hit (hitAlpha)
+	int _filter = 0; // +44
 	bool _active, _visible, _selected = false, _pressed = false;
 
 protected:
 	Scene &_scene;
-	bool _scrolling, _hasX, _hasY;
-	Common::Point _fitShift; // fitTo: the widescreen margin of the edge the element sticks to
-	int _sourceScene, _pictureId;
+	bool _scrolling;
 	PictureObject *_picture = nullptr;
+	/** FindPicture (F7A2C): FindScene, then CScene::FindPictureObject (121FFE) */
+	PictureObject *findPicture(int sceneId, int pictureId) const;
 	Common::Point screenPos() const;
 	Common::Point screenPos(const Vector2 &scroll) const;
 };
 
 // CGuiProgressBar: the picture "vis" with a part cut out so that the fraction "perc" is left
 class GuiProgressBar : public GuiElement {
+	friend struct XmlCheck;
+
 public:
-	GuiProgressBar(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids);
-	void load(GameProject &project) override;
+	/** CGuiProgressBar::CGuiProgressBar (1020C8) */
+	GuiProgressBar(Scene &scene, const XmlNode &node);
 	void unload() override;
 	uint loadTexture() override;
 	uint unloadTexture() override;
@@ -116,7 +118,6 @@ public:
 	void setFraction(float perc) { _fraction = perc; }
 
 private:
-	int _visId;
 	PictureObject *_vis = nullptr;
 	float _fraction;
 	float _center;
@@ -126,10 +127,12 @@ private:
 
 // CGuiButton: the pictures of the states and the sounds of a button
 class GuiButton : public GuiElement {
+	friend struct XmlCheck;
+
 public:
-	GuiButton(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids);
+	/** CGuiButton::CGuiButton (102470) */
+	GuiButton(Scene &scene, const XmlNode &node);
 	GuiButton(Scene &scene, const GuiButtonInit &init);
-	void load(GameProject &project) override;
 	void unload() override;
 	uint loadTexture() override;
 	uint unloadTexture() override;
@@ -142,20 +145,36 @@ public:
 
 protected:
 	enum State { kDisabled, kPressed, kSelected, kNumStates };
-	int _pictureIds[kNumStates];
 	PictureObject *_pictures[kNumStates] = {};
 	Common::Point _offsets[kNumStates];
-	bool _useOffsets;
-	int _pressSound;
-	int _inactiveSound;
-	int _selectSound;
+	int _pressSound = 0; // +80
+	int _inactiveSound = 0; // +84
+	int _selectSound = 0; // +76
+	int _helpSound = 0; // +88: help, said after _helpDelay
+	int _helpDelay = 1500; // +92
+	int _talkPressed = 0; // +68: tk_pressed
+	int _talkSelected = 0; // +72: tk_selected
+	int _talkSelectedDelay = 1000; // +120: tk_selected_delay
+};
+
+// CGuiPicture: a picture of a scene
+class GuiPicture : public GuiElement {
+public:
+	/** CGuiPicture::CGuiPicture (102220) */
+	GuiPicture(Scene &scene, const XmlNode &node);
+	uint loadTexture() override;
+	uint unloadTexture() override;
+	void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const override;
 };
 
 
 // CGuiSlider (0x58 bytes): a knob on the line (startX, startY) to (endX, endY), float position
 class GuiSlider : public GuiElement {
+	friend struct XmlCheck;
+
 public:
-	GuiSlider(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids);
+	/** CGuiSlider::CGuiSlider (101EC4) */
+	GuiSlider(Scene &scene, const XmlNode &node);
 	uint loadTexture() override;
 	uint unloadTexture() override;
 	void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const override;
@@ -193,8 +212,11 @@ private:
 
 // CGuiCheckbox (0x88 bytes): a button that is checked or not
 class GuiCheckbox : public GuiButton {
+	friend struct XmlCheck;
+
 public:
-	GuiCheckbox(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids);
+	/** CGuiCheckbox::CGuiCheckbox (102AD8) */
+	GuiCheckbox(Scene &scene, const XmlNode &node);
 	void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const override;
 	bool onMouseLKeyUp(Common::Point pos) override;
 
@@ -211,8 +233,11 @@ class BitmapFont;
 
 // CGuiText: a line (aligned to x) or, with "separate", text wrapped into the box w x h
 class GuiText : public GuiElement {
+	friend struct XmlCheck;
+
 public:
-	GuiText(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids);
+	/** CGuiText::CGuiText (103554) */
+	GuiText(Scene &scene, const XmlNode &node);
 	/** CGuiText::CGuiText(): left, top, no font, the text wrapped into the box (+88) */
 	explicit GuiText(Scene &scene);
 	void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const override;
@@ -243,20 +268,40 @@ protected:
 	XmlColor _color; // +72
 };
 
-class GuiManager {
-	friend struct LoadDump;
+// CGuiTextButton: up to ten lines of text (text0..text9), centered by default
+class GuiTextButton : public GuiButton {
+	friend struct XmlCheck;
 
 public:
-	explicit GuiManager(Scene &scene) : _scene(scene) {}
+	/** CGuiTextButton::CGuiTextButton (103B3C) */
+	GuiTextButton(Scene &scene, const XmlNode &node);
+	void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const override;
+
+private:
+	struct Line {
+		Common::String text;
+		int y;
+	};
+	Common::Array<Line> _lines;
+	const BitmapFont *_font;
+	int _align;
+	XmlColor _color; // +156
+};
+
+class GuiManager {
+	friend struct LoadDump;
+	friend struct XmlCheck;
+
+public:
+	/** CGuiManager::CGuiManager (1042C0): the elements of the GUIMNGR node */
+	GuiManager(Scene &scene, const XmlNode &node);
 	~GuiManager();
-	void createElement(const Common::String &type, const Common::StringMap &attrs, const ObjectIdList &ids);
 	/** CGuiButton::CGuiButton(BUTTON_INIT): the caller sets the id and adds it */
 	GuiElement *createButton(const GuiButtonInit &init);
 	// Takes ownership until removeElement() or destruction.
 	void addGuiElement(GuiElement *element);
 	void removeElement(GuiElement *element);
 	GuiElement *getElement(const Common::String &id) const;
-	void load(GameProject &project);
 	void render(Graphics::ManagedSurface &target, const Vector2 &scroll);
 	bool onMouseMove(Common::Point pos);
 	bool onMouseLKeyDown(Common::Point pos);

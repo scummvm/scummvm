@@ -62,6 +62,7 @@ namespace NGI {
 struct XmlCheck {
 	static void checkMotion8(Scene &scene);
 	static void checkTextField(Scene &scene);
+	static void checkGui(Scene &scene);
 	static void checkDialog(Scene &scene);
 	static void checkAchievementController();
 	static void checkAchievementsPage();
@@ -395,6 +396,7 @@ void checkSceneFile(const Common::String &path) {
 	checkPreload(scene);
 	XmlCheck::checkMotion8(scene);
 	XmlCheck::checkTextField(scene);
+	XmlCheck::checkGui(scene);
 	XmlCheck::checkDialog(scene);
 }
 
@@ -414,6 +416,97 @@ void XmlCheck::checkMotion8(Scene &scene) {
 		const Statics *statics = scene.findAniObjectById(idOf("ANI_BOY"), 0)->getStatic(idOf("ST_BOY_STAND"));
 		check(statics && item._halfWidth == statics->getDimensions().x * 0.5f && item._height == statics->getDimensions().y && !statics->isTextureLoaded(), "MOVEITEM: half width and height of the texture of the statics, unloaded again");
 	}
+}
+
+// CGuiManager (1042C0) and the element constructors (101C44 .. 103B3C), synthetic GUIMNGR
+void XmlCheck::checkGui(Scene &scene) {
+	check(scene._guiManager != nullptr, "GUIMNGR: the manager is made from the node");
+	if (!scene._guiManager)
+		return;
+	GuiManager &gui = *scene._guiManager;
+	const float wide = static_cast<float>(g_ngi->_wideOfs);
+	const PictureObject *ladder = scene.findPictureObjectById(idOf("PIC_SC1_LADDER"), 0);
+	const PictureObject *tube = scene.findPictureObjectById(idOf("PIC_SC1_RTRUBA"), 0);
+	const BitmapFont *font = g_ngi->getFont("dlg.xml");
+
+	check(gui._elements.size() == 16 && gui._renderables.size() == 16, "GUIMNGR: 16 elements, the second BTN_B is dropped, the unknown tag makes none");
+	bool sorted = true;
+	for (uint i = 1; i < gui._renderables.size(); i++)
+		sorted = sorted && gui._renderables[i - 1]->_id < gui._renderables[i]->_id;
+	check(sorted, "GUIMNGR: the list is in the order of the ids (the map), not of the file");
+	check(gui.getElement("NOPE") == nullptr, "GUIMNGR: an unknown tag without a controller makes no element");
+
+	GuiButton *buttonB = dynamic_cast<GuiButton *>(gui.getElement("BTN_B"));
+	check(buttonB != nullptr && buttonB->_cursor == 3, "GUIMNGR: the first element of an id stays");
+	if (buttonB) {
+		const float x = ladder->_x - wide;
+		check(buttonB->_picture == ladder && buttonB->_pictures[GuiButton::kPressed] == tube && !buttonB->_pictures[GuiButton::kSelected] && !buttonB->_pictures[GuiButton::kDisabled], "BUTTON: texture and tex_pressed are found in the scene");
+		check(buttonB->_pos == Common::Point(static_cast<int>(x), static_cast<int>(ladder->_y)), "BUTTON: the position of the first picture, fitTo left moves it by the margin");
+		check(buttonB->_z == 5 && buttonB->_size == Common::Point(7, 9) && buttonB->_hitAlpha == 64 && buttonB->_cursor == 3 && !buttonB->_active && buttonB->_visible && buttonB->_filter == 2 && buttonB->_scrolling,
+			"ELEMENT: z (float cut to int), w, h, hitAlpha, cursor, active, visible, filter, scrolling");
+		check(buttonB->_pressSound == idOf("SND_1_001") && buttonB->_selectSound == idOf("SND_1_002") && buttonB->_inactiveSound == idOf("SND_1_001") && buttonB->_helpSound == idOf("SND_1_002") && buttonB->_helpDelay == 300 &&
+			buttonB->_talkPressed == idOf("SND_1_001") && buttonB->_talkSelected == idOf("SND_1_002") && buttonB->_talkSelectedDelay == 77, "BUTTON: press, select, deactive_press, help, delay, tk_pressed, tk_selected, tk_selected_delay");
+		check(buttonB->_offsets[GuiButton::kPressed] == Common::Point(static_cast<int>(tube->_x - x), static_cast<int>(tube->_y - ladder->_y)) && buttonB->_offsets[GuiButton::kSelected] == Common::Point(),
+			"BUTTON: the offset of the pressed picture from the element");
+	}
+
+	GuiButton *buttonA = dynamic_cast<GuiButton *>(gui.getElement("BTN_A"));
+	check(buttonA && !buttonA->_picture && buttonA->_pictures[GuiButton::kSelected] == tube && buttonA->_pictures[GuiButton::kPressed] == ladder && !buttonA->_pictures[GuiButton::kDisabled], "BUTTON: tex_selected, tex_pressed, an unknown tex_disable");
+	check(buttonA && buttonA->_pos == Common::Point(12, -3) && buttonA->_offsets[GuiButton::kPressed] == Common::Point() && buttonA->_offsets[GuiButton::kSelected] == Common::Point(), "BUTTON: x and y of the node (cut to int), offset=0 clears the offsets");
+
+	GuiButton *buttonC = dynamic_cast<GuiButton *>(gui.getElement("BTN_C"));
+	check(buttonC && buttonC->_pos == Common::Point(static_cast<int>(ladder->_x), static_cast<int>(ladder->_y)), "BUTTON: without x and y the position is the one of the first picture with an id (tex_pressed)");
+	check(buttonC && buttonC->_offsets[GuiButton::kSelected] == Common::Point(static_cast<int>(tube->_x - ladder->_x), static_cast<int>(tube->_y - ladder->_y)) && buttonC->_offsets[GuiButton::kPressed] == Common::Point(), "BUTTON: the offset of the selected picture");
+	check(buttonC && buttonC->_cursor == 1 && buttonC->_hitAlpha == 128 && buttonC->_active && !buttonC->_visible && !buttonC->_scrolling && buttonC->_filter == 0 && buttonC->_z == 0 && buttonC->_size == Common::Point() &&
+		buttonC->_helpDelay == 1500 && buttonC->_talkSelectedDelay == 1000 && buttonC->_pressSound == 0 && buttonC->_helpSound == 0, "ELEMENT, BUTTON: the defaults");
+
+	GuiButton *buttonCommon = dynamic_cast<GuiButton *>(gui.getElement("BTN_COMMON"));
+	Scene *common = g_ngi->findScene(SC_COMMON);
+	check(buttonCommon && common && buttonCommon->_picture && buttonCommon->_picture == common->findPictureObjectById(idOf("PIC_INV_OLDEGG"), 0), "BUTTON: scene= finds the picture in another scene");
+
+	GuiPicture *picture = dynamic_cast<GuiPicture *>(gui.getElement("PIC_A"));
+	check(picture && picture->_picture == tube && picture->_pos == Common::Point(5, static_cast<int>(tube->_y)), "PICTURE: scene=, x with fitTo right and left, y of the picture");
+	GuiPicture *anonymous = dynamic_cast<GuiPicture *>(gui.getElement("error"));
+	check(anonymous && !anonymous->_picture && anonymous->_pos == Common::Point(), "PICTURE: no id gives \"error\", an unknown texture gives no picture and the position 0,0");
+
+	GuiCheckbox *check1 = dynamic_cast<GuiCheckbox *>(gui.getElement("CHK"));
+	check(check1 && check1->_checked && check1->_checkSound == idOf("SND_1_001") && check1->_uncheckSound == idOf("SND_1_002") && check1->_pictures[GuiButton::kPressed] == nullptr && check1->_picture == tube, "CHECKBOX: checked, check, uncheck, the button part");
+	GuiCheckbox *check2 = dynamic_cast<GuiCheckbox *>(gui.getElement("CHK2"));
+	check(check2 && !check2->_checked && check2->_checkSound == idOf("SND_1_001") && check2->_uncheckSound == idOf("SND_1_001"), "CHECKBOX: uncheck is the check sound by default");
+
+	GuiSlider *slider = dynamic_cast<GuiSlider *>(gui.getElement("SLD"));
+	check(slider && slider->_picture == tube && slider->_x == 260.0f && slider->_y == 258.0f && slider->_startX == 260.0f && slider->_endX == 440.5f && slider->_startY == 258.0f && slider->_endY == 259.0f, "SLIDER: texture, x, y, startX, endX, startY, endY");
+	check(slider && slider->_pressSound == idOf("SND_1_001") && slider->_selectSound == 0 && slider->_cursor == 2 && slider->_pressOffsetX == 0.0f && slider->_pressOffsetY == 0.0f, "SLIDER: press, no select, cursor");
+
+	GuiProgressBar *bar = dynamic_cast<GuiProgressBar *>(gui.getElement("PRG"));
+	check(bar && bar->_vis == ladder && bar->_fraction == 0.25f && bar->_center == 1.0f && !bar->_horizontal && !bar->_lowBegin && bar->_pos == Common::Point(static_cast<int>(ladder->_x), static_cast<int>(ladder->_y)), "PROGRESSBAR: vis, perc, cent, horiz, lb, the position of the picture");
+	GuiProgressBar *bar2 = dynamic_cast<GuiProgressBar *>(gui.getElement("PRG2"));
+	check(bar2 && bar2->_vis == ladder && bar2->_fraction == 1.0f && bar2->_center == 0.5f && bar2->_horizontal && bar2->_lowBegin && bar2->_pos == Common::Point(3, 4), "PROGRESSBAR: the defaults, x and y of the node");
+
+	GuiText *text = dynamic_cast<GuiText *>(gui.getElement("TXT"));
+	check(text && text->_font == font && text->_text == g_ngi->getText("STR_BONUSES") && !text->_text.empty() && text->_shownText == text->_text, "TEXT: font, the text of the id");
+	check(text && text->_width == 400.5f && text->_height == 12.0f && text->_size == Common::Point(400, 12) && text->_separate && text->_align == BitmapFont::kAlignCenter && text->_verticalAlign == BitmapFont::kVerticalBottom, "TEXT: w, h, separate, align, vertical_align");
+	check(text && text->_color.r == 1.0f && text->_color.g == 127 / 255.0f && text->_color.b == 0.0f && text->_color.a == 51 / 255.0f, "TEXT: color_r, color_g, color_b, color_a");
+	GuiText *text2 = dynamic_cast<GuiText *>(gui.getElement("TXT2"));
+	check(text2 && text2->_text == "no such text id" && !text2->_separate && text2->_align == BitmapFont::kAlignLeft && text2->_verticalAlign == BitmapFont::kVerticalTop && text2->_font == font, "TEXT: a text that is no id is shown as it is, the defaults");
+	check(text2 && text2->_color.a == 0.5f && text2->_color.r == 0.25f && text2->_color.g == 0.125f && text2->_color.b == 0.0625f, "TEXT: color is a r g b");
+
+	GuiTextButton *textButton = dynamic_cast<GuiTextButton *>(gui.getElement("TXB"));
+	check(textButton && textButton->_picture == tube && textButton->_lines.size() == 2 && textButton->_lines[0].text == g_ngi->getText("STR_BONUSES") && textButton->_lines[0].y == -1 &&
+		textButton->_lines[1].text == "abc" && textButton->_lines[1].y == 30, "TEXTBUTTON: the button part, text0 and text1 with txt1_y");
+	check(textButton && textButton->_font == font && textButton->_align == BitmapFont::kAlignRight && textButton->_color.a == 0.5f && textButton->_color.r == 1.0f && textButton->_color.g == 0.25f && textButton->_color.b == 0.125f, "TEXTBUTTON: font, align, color");
+
+	GuiTextField *field = dynamic_cast<GuiTextField *>(gui.getElement("FLD"));
+	check(field && field->_limit == 12 && field->_blinkPeriod == 321 && field->_spacing == 3 && field->_text == "abcdefghijkl" && field->_shownText == "abcdefghijkl" && field->_activeChar == 12 && field->_pos == Common::Point(20, 30),
+		"TEXTFIELD: limit, cursor_time, spacing, the text is cut to the limit, the cursor is after it");
+	float width = 0.0f;
+	float height = 0.0f;
+	font->getTextSize("abcdefghijkl", width, height, 3.0f);
+	check(field && field->_width == width && width > 0.0f && field->_cursorColor.a == 102 / 255.0f && field->_cursorColor.r == 1.0f && field->_cursorColor.g == 0.0f && field->_cursorColor.b == 51 / 255.0f && !field->_numeric && !field->_editing && field->_cursorVisible,
+		"TEXTFIELD: the width is the one of the text, cursor_color_r g b a");
+	GuiTextField *field2 = dynamic_cast<GuiTextField *>(gui.getElement("FLD2"));
+	check(field2 && field2->_width == 77.0f && field2->_text == "x" && field2->_cursorColor.a == 0.25f && field2->_cursorColor.r == 0.125f && field2->_cursorColor.g == 0.0625f && field2->_cursorColor.b == 0.5f,
+		"TEXTFIELD: w is kept, cursor_color gives the four numbers in the order of AttrColor");
 }
 
 // CGuiTextField (FFA04 .. 103362): the editing, the limit, the cursor, the hit test
@@ -439,14 +532,18 @@ void XmlCheck::checkTextField(Scene &scene) {
 	}
 	check(cutDiffers == 0, "BitmapFont::print: the width 100.9 wraps like 100 (cut to uint)");
 
-	GuiTextField field(scene);
-	field._id = "FIELD";
-	field._pos = Common::Point(100, 100);
-	field._width = 200;
-	field._height = 30;
+	XmlNode fieldNode("TEXTFIELD");
+	fieldNode.appendAttr("id", "FIELD");
+	fieldNode.appendAttr("x", "100");
+	fieldNode.appendAttr("y", "100");
+	fieldNode.appendAttr("w", "200");
+	fieldNode.appendAttr("h", "30");
+	GuiTextField field(scene, fieldNode);
+	check(field._limit == 10 && field._blinkPeriod == 500 && field._spacing == 2 && field._text.empty() && field._width == 200.0f && field._cursorColor.r == 1.0f && field._cursorColor.a == 1.0f && !field._numeric,
+		"GuiTextField: the defaults of the node (limit 10, cursor_time 500, spacing 2, white cursor)");
 	field.showAndActivate();
 	field.setFont(font);
-	check(field._activeChar == -1, "GuiTextField: SetFont with the cursor at -1 changes nothing");
+	check(field._activeChar == 0, "GuiTextField: the constructor puts the cursor after the empty text, SetFont keeps it");
 	field.setText("abc");
 	check(field._text == "abc" && field._shownText == "abc" && field._activeChar == 3, "GuiTextField: SetText puts the cursor after the text");
 	check(field._cursorWidth > 0 && field._cursorHeight > 0 && field._cursorX > 100.0f, "GuiTextField: SetActiveChar measures the cursor");

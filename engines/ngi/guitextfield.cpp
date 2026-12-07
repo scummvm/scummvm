@@ -63,8 +63,37 @@ void drawQuad(Graphics::ManagedSurface &target, const XmlColor &color, float x, 
 
 } // End of anonymous namespace
 
-// The defaults of the attributes of CGuiTextField::CGuiTextField (103840)
-GuiTextField::GuiTextField(Scene &scene) : GuiText(scene) {
+// CGuiTextField::CGuiTextField (103840)
+GuiTextField::GuiTextField(Scene &scene, const XmlNode &node) : GuiText(scene, node) {
+	_limit = node.attrInt("limit", 10);
+	_blinkPeriod = node.attrInt("cursor_time", 500);
+	setText(g_ngi->getText(_text));
+	_spacing = node.attrInt("spacing", 2);
+	if (_width == 0.0f) {
+		float height;
+		_font->getTextSize(_text, _width, height, static_cast<float>(_spacing));
+	}
+
+	const int r = node.attrInt("cursor_color_r", -1);
+	const int g = node.attrInt("cursor_color_g", -1);
+	const int b = node.attrInt("cursor_color_b", -1);
+	const int a = node.attrInt("cursor_color_a", 50);
+	_cursorColor = XmlColor();
+	if (r != -1 && g != -1 && b != -1) {
+		_cursorColor.a = a / 255.0f;
+		_cursorColor.r = r / 255.0f;
+		_cursorColor.g = g / 255.0f;
+		_cursorColor.b = b / 255.0f;
+	}
+	if (node.checkAttr("cursor_color")) {
+		// the four numbers are copied to +92 as they come out of AttrColor: a, r, g, b of the cursor
+		const XmlColor color = node.attrColor("cursor_color", _cursorColor.a, _cursorColor.r, _cursorColor.g, _cursorColor.b);
+		_cursorColor.a = color.r;
+		_cursorColor.r = color.g;
+		_cursorColor.g = color.b;
+		_cursorColor.b = color.a;
+	}
+	_numeric = false;
 }
 
 // CGuiTextField::Hit (FFA04)

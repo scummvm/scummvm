@@ -1209,8 +1209,13 @@ private:
 		return atoi(node.values.getValOrDefault(key).c_str());
 	}
 
-	bool parserCallback_GUIMNGR(ParserNode *) {
-		_scene._guiManager.reset(new GuiManager(_scene));
+	bool parserCallback_GUIMNGR(ParserNode *node) {
+		return startCapture(node);
+	}
+
+	// CScene::Init GUIMNGR: CGuiManager(scene, node)
+	bool createGuiManager(const XmlNode &node) {
+		_scene._guiManager.reset(new GuiManager(_scene, node));
 		return true;
 	}
 
@@ -1248,6 +1253,8 @@ private:
 			result = createQueue(root);
 		else if (root.name() == "BEHAVIORCONTROLLER")
 			result = createBehavior(root);
+		else if (root.name() == "GUIMNGR")
+			result = createGuiManager(root);
 		else if (root.name() == "MCTL_COMPOUND")
 			result = createMctl(root);
 		else if (root.name() == "ZCONTROLLER")
@@ -1385,8 +1392,6 @@ private:
 					getGameLoaderInventory()->addPoolItem(item);
 			}
 		}
-		if (node->depth == 2 && parent->name == "GUIMNGR" && _scene._guiManager)
-			_scene._guiManager->createElement(node->name, node->values, _project._objectIds);
 		// Scene nodes outside the supported object types are ignored for now.
 		node->ignore = true;
 		node->layout = _XMLkeys;
@@ -1505,8 +1510,6 @@ static bool createInventory(GameProject &project) {
 	if (!parser.loadFile("data/res/inventory.xml") || !parser.parse())
 		return false;
 	g_ngi->_inventory = inventory.release(); // the pictures of the buttons without a scene are in it
-	if (g_ngi->_inventory->_guiManager)
-		g_ngi->_inventory->_guiManager->load(project);
 	g_ngi->_inventory->init();
 	createSceneController(0); // CInventoryController: CGame::FindScene(0) is the inventory
 	return true;

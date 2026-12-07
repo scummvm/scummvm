@@ -319,9 +319,9 @@ void LoadDump::dumpGui(const GuiManager *gui) {
 			type = "GuiProgressBar";
 		else if (dynamic_cast<const GuiText *>(element))
 			type = "GuiText";
-		line(Common::String::format("\t%s id %s pos %d,%d size %d,%d z %d cursor %d hitAlpha %d active %d visible %d scrolling %d hasXY %d,%d fit %d,%d", type, quoted(element->_id).c_str(),
+		line(Common::String::format("\t%s id %s pos %d,%d size %d,%d z %d cursor %d hitAlpha %d active %d visible %d scrolling %d filter %d", type, quoted(element->_id).c_str(),
 			element->_pos.x, element->_pos.y, element->_size.x, element->_size.y, element->_z, element->_cursor, element->_hitAlpha, element->_active, element->_visible, element->_scrolling,
-			element->_hasX, element->_hasY, element->_fitShift.x, element->_fitShift.y));
+			element->_filter));
 	}
 }
 

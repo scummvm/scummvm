@@ -377,8 +377,6 @@ Scene *GameProject::findScene(int sceneId) {
 		if (!tag._scene) {
 			if (g_ngi->usesXMLProject()) {
 				tag.loadSceneXML(*this);
-				if (tag._scene && tag._scene->_guiManager)
-					tag._scene->_guiManager->load(*this);
 			} else {
 				tag.loadScene();
 			}
