@@ -122,8 +122,7 @@ PictureObject::PictureObject(Scene *scene) : GameObject(scene) {
 // CPictureObject::Init (11A0E4)
 void PictureObject::init(const XmlNode &node) {
 	initVisible(node);
-	_picture = new Texture();
-	createTexture(*_picture, PathManager::makePicturePath(_scene->_sceneId, _id, _locale));
+	_picture = createTexture(PathManager::makePicturePath(_scene->_sceneId, _id, _locale));
 	// D46: the hit region of a "rect" stays a rectangle of the picture
 	if (_hitregion && _hitregion->_rect) {
 		const Dims size = getFullSize();
@@ -145,8 +144,9 @@ void GridObject::init(const XmlNode &node) {
 	_hitRegion = Common::Rect(width, height);
 }
 
+// CPictureObject::CPictureObject (119C3C): the texture of the path of the source
 PictureObject::PictureObject(PictureObject *src) : GameObject(src) {
-	_picture = src->_picture;
+	_picture = src->_picture && src->_picture->isCached() ? createTexture(src->_picture->getFileName()) : src->_picture;
 	_ownsTexture = false;
 	_hitRegion = src->_hitRegion;
 	_ox2 = _x;
@@ -155,8 +155,11 @@ PictureObject::PictureObject(PictureObject *src) : GameObject(src) {
 	_objtype = kObjTypePictureObject;
 }
 
+// CPictureObject::~CPictureObject (119CCC)
 PictureObject::~PictureObject() {
-	if (_ownsTexture)
+	if (_picture && _picture->isCached())
+		unload();
+	else if (_ownsTexture)
 		delete _picture;
 }
 
@@ -926,6 +929,65 @@ uint Texture::unloadTexture() {
 	const uint size = getSizeInMemory();
 	freePicture();
 	return size;
+}
+
+RenderResources::~RenderResources() {
+	clear();
+}
+
+// CRenderResources::CreateTexture (11DA38); no size in tex_data: load and unload
+Texture *RenderResources::createTexture(const Common::Path &path) {
+	Texture *known = _textures.getValOrDefault(path, nullptr);
+	if (known) {
+		if (known->_loadCount != 0)
+			known->_loadCount++;
+		return known;
+	}
+	Texture *texture = new Texture();
+	texture->_cached = true;
+	const GameProject *project = g_ngi->_gameProject;
+	if (project->_textureSizes.contains(path)) {
+		texture->setPNG(path, project->_textureSizes.getVal(path));
+	} else {
+		texture->setPNG(path, Dims());
+		texture->loadTexture();
+		texture->unloadTexture();
+	}
+	_textures[path] = texture;
+	return texture;
+}
+
+// CRenderResources::GetResourcesCount (11D878)
+uint RenderResources::getResourcesCount() const {
+	uint count = 0;
+	for (const auto &entry : _textures)
+		count += entry._value->isTextureLoaded() ? 1 : 0;
+	return count;
+}
+
+// CRenderResources::GetResourcesSize (11D8AA)
+uint RenderResources::getResourcesSize() const {
+	uint size = 0;
+	for (const auto &entry : _textures) {
+		if (entry._value->isTextureLoaded())
+			size += entry._value->getSizeInMemory();
+	}
+	return size;
+}
+
+// CRenderResources::UnloadAll (11D8E4)
+void RenderResources::unloadAll() {
+	for (auto &entry : _textures) {
+		entry._value->_loadCount = 0;
+		entry._value->freePicture();
+	}
+}
+
+// CRenderResources::Clear (11D91C)
+void RenderResources::clear() {
+	for (auto &entry : _textures)
+		delete entry._value;
+	_textures.clear();
 }
 
 // CVisibleObject::Render, RenderAtPos: LoadTexture when the texture is not there

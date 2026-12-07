@@ -64,6 +64,7 @@ struct XmlCheck {
 	static void checkTextField(Scene &scene);
 	static void checkGui(Scene &scene);
 	static void checkSlider(Scene &scene);
+	static void checkRenderResources(Scene &scene);
 	static void checkButton(Scene &scene);
 	static void checkGuiText(Scene &scene);
 	static void checkGuiTextButton(Scene &scene);
@@ -391,6 +392,8 @@ void checkMoviePlayer() {
 }
 
 void checkSceneFile(const Common::String &path) {
+	// the pictures have the paths of the loaded scene 1: start with no load
+	g_ngi->_renderResources->unloadAll();
 	Scene scene;
 	scene._sceneId = idOf("SC_1");
 	const bool loaded = loadSceneXmlFile(*g_ngi->_gameProject, scene, path);
@@ -408,6 +411,7 @@ void checkSceneFile(const Common::String &path) {
 	XmlCheck::checkTextField(scene);
 	XmlCheck::checkGui(scene);
 	XmlCheck::checkSlider(scene);
+	XmlCheck::checkRenderResources(scene);
 	XmlCheck::checkDialog(scene);
 	XmlCheck::checkButton(scene);
 	XmlCheck::checkGuiText(scene);
@@ -626,6 +630,38 @@ void XmlCheck::checkSlider(Scene &scene) {
 	node.appendAttr("visible", "1");
 	GuiSlider bare(scene, node);
 	check(!bare._texture && bare.loadTexture() == 0 && bare.unloadTexture() == 0 && !bare.hitScene(100.0f, 100.0f), "SLIDER: without a texture id there is no texture");
+}
+
+// CRenderResources::CreateTexture (11DA38)
+void XmlCheck::checkRenderResources(Scene &scene) {
+	RenderResources &resources = *g_ngi->_renderResources;
+	PictureObject *ladder = scene.findPictureObjectById(idOf("PIC_SC1_LADDER"), 0);
+	check(ladder != nullptr, "TEXTURECACHE: the picture is there");
+	if (!ladder)
+		return;
+	const Common::Path path = PathManager::makePicturePath(scene._sceneId, idOf("PIC_SC1_LADDER"), false);
+	Texture *shared = ladder->_picture;
+	while (shared->isTextureLoaded())
+		shared->unloadTexture();
+	check(shared->isCached() && resources.createTexture(path) == shared && createTexture(path) == shared, "TEXTURECACHE: one texture per path, the picture and every other user get it");
+	check(shared->_loadCount == 0, "TEXTURECACHE: an unloaded texture keeps its count at the new user");
+	shared->loadTexture();
+	const uint count = resources.getResourcesCount();
+	const uint size = resources.getResourcesSize();
+	check(resources.createTexture(path) == shared && shared->_loadCount == 2, "TEXTURECACHE: a loaded texture counts one more at a new user");
+	check(count > 0 && size >= shared->getSizeInMemory(), "TEXTURECACHE: the resources count and size cover the loaded texture");
+	check(shared->unloadTexture() == 0 && shared->unloadTexture() == shared->getSizeInMemory() && !shared->isTextureLoaded(), "TEXTURECACHE: Unload frees at count 0");
+	check(resources.getResourcesCount() == count - 1 && resources.getResourcesSize() == size - shared->getSizeInMemory(), "TEXTURECACHE: the freed texture is not counted any more");
+	shared->loadTexture();
+	shared->loadTexture();
+	resources.unloadAll();
+	check(!shared->isTextureLoaded() && shared->_loadCount == 0 && resources.getResourcesCount() == 0, "TEXTURECACHE: UnloadAll frees every texture and resets the counts");
+
+	// a file that tex_data does not list gets its size by a load and an unload
+	const Common::Path missing("data/res/no_such_scene/no_such_picture.png");
+	Texture *unknown = resources.createTexture(missing);
+	check(unknown && unknown != shared && unknown->isCached() && unknown->getFileName() == missing && !unknown->isTextureLoaded() && resources.createTexture(missing) == unknown, "TEXTURECACHE: a path without a size is made, loaded and unloaded once");
+
 }
 
 // CGuiTextField (FFA04 .. 103362): the editing, the limit, the cursor, the hit test

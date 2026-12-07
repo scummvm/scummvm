@@ -22,6 +22,8 @@
 #ifndef NGI_GFX_H
 #define NGI_GFX_H
 
+#include "common/hashmap.h"
+#include "common/path.h"
 #include "common/ptr.h"
 
 #include "ngi/gobject.h"
@@ -104,6 +106,7 @@ struct RenderParams {
 
 class Texture : public MemoryObject {
 	friend struct XmlCheck;
+	friend class RenderResources;
 
 public:
 	Texture();
@@ -157,6 +160,9 @@ public:
 
 	void copyMemoryObject2(Texture &src);
 
+	/** The texture is in the cache of the render resources, which owns it */
+	bool isCached() const { return _cached; }
+
 	int _x, _y;
 
 protected:
@@ -167,6 +173,7 @@ protected:
 	int _height;
 	Common::ScopedPtr<Bitmap> _bitmap;
 	int _loadCount = 0; // CTexture +28
+	bool _cached = false; // made by RenderResources::createTexture
 	bool _fileMissing = false; // the file of an XML texture is not there: it is not asked for again
 	int _hasMirroredBitmap;
 	Common::ScopedPtr<MemoryObject2> _memoryObject2;
@@ -174,6 +181,26 @@ protected:
 	Palette _paletteData;
 
 	void displayPicture();
+};
+
+/** CRenderResources: one texture per path for every user */
+class RenderResources {
+public:
+	~RenderResources();
+
+	/** CRenderResources::CreateTexture (11DA38): a loaded texture gets one more count */
+	Texture *createTexture(const Common::Path &path);
+	/** CRenderResources::GetResourcesCount (11D878): the textures with pixels */
+	uint getResourcesCount() const;
+	/** CRenderResources::GetResourcesSize (11D8AA): 4 bytes of every pixel of those */
+	uint getResourcesSize() const;
+	/** CRenderResources::UnloadAll (11D8E4): every texture loses its pixels and its load count */
+	void unloadAll();
+	/** CRenderResources::Clear (11D91C): deletes the textures */
+	void clear();
+
+private:
+	Common::HashMap<Common::Path, Texture *, Common::Path::Hash> _textures;
 };
 
 class BigPicture : public Texture {

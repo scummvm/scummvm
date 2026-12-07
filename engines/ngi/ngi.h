@@ -93,6 +93,7 @@ struct NGIGameDescription;
 class BehaviorController;
 class BaseModalObject;
 class GameLoader;
+class RenderResources;
 class GameVar;
 class CursorController;
 class Inventory2;
@@ -249,6 +250,8 @@ public:
 	/** The width of the game area (the screen without the widescreen margins) */
 	int gameWidth() const { return _backgroundSurface.w - 2 * _wideOfs; }
 
+	/** CRender +156: declared first, so it is destroyed after everything that holds a texture */
+	Common::ScopedPtr<RenderResources> _renderResources;
 	Common::ScopedPtr<GameLoader> _gameLoader;
 	GameProject *_gameProject;
 	bool loadGam(const char *fname, int scene = 0);

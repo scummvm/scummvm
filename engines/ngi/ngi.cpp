@@ -64,6 +64,7 @@
 #include "ngi/fullpipe/mobile/tremble.h"
 #include "ngi/detection.h"
 #include "ngi/gameloader.h"
+#include "ngi/gfx.h"
 #include "ngi/messages.h"
 #include "ngi/messagequeuebuilder.h"
 #include "ngi/behavior.h"
@@ -85,6 +86,7 @@ NGIEngine::NGIEngine(OSystem *syst, const NGIGameDescription *gameDesc) :
 	_gameDescription(gameDesc),
 	_gameVersion(gameDesc->gameVersion),
 	_rnd("ngi"),
+	_renderResources(new RenderResources()),
 	_gameProject(nullptr),
 	_modalObject(nullptr),
 	_currSoundList1(),

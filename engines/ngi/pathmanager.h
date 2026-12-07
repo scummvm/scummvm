@@ -49,8 +49,11 @@ public:
 	static Common::String globalSavePath();
 };
 
-/** CRender::CreateTexture: the file and the size, CPreloadManager loads the pixels */
+/** CRender::CreateTexture: the file and the size of a texture of its own (statics, phases) */
 void createTexture(Texture &texture, const Common::Path &path);
+/** CRender::CreateTexture (11DAEA): the shared texture of the file (NGIEngine::_renderResources);
+ * before 201509 a texture of its own that the caller owns */
+Texture *createTexture(const Common::Path &path);
 /** The size that tex_data_*.xml gives for the file */
 Dims textureSize(const Common::Path &path);
 
