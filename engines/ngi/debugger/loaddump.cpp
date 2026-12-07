@@ -448,6 +448,9 @@ void LoadDump::dumpProject(const GameProject &project) {
 	// the window size is what the project gave to initScreen, without the margins of the wide screen
 	line(Common::String::format("PROJECT size %d,%d create_inv %d create_waitscreen %d dbg_font %s start %s", g_ngi->gameWidth(), g_ngi->_backgroundSurface.h,
 		project._createInventory, project._createWaitScreen, quoted(project._debugFont).c_str(), idName(project._startSceneId).c_str()));
+	line(Common::String::format("WINDOW screen %d,%d fullscreen %d trueFullscreen %d adjust %d koef %s,%s title %s", project._screenWidth, project._screenHeight, project._fullscreen,
+		project._trueFullscreen, project._adjust, fl(project._minKoef).c_str(), fl(project._maxKoef).c_str(), quoted(project._title).c_str()));
+	line(Common::String::format("START entrance %d", project._startEntranceId));
 	for (const SceneTag &tag : *project._sceneTagList) {
 		if (!tag._tag.empty())
 			line(Common::String::format("SCENE id %s file %s", idName(tag._sceneId).c_str(), quoted(tag._tag).c_str()));

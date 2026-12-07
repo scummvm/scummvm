@@ -94,7 +94,7 @@ class GameLoader : public CObject {
 	bool loadScene(int sceneId);
 	/** The steps of CGame::Create and of the splash controller; loadXML runs them in a row */
 	Common::Error openProject(const Common::Path &projectPath, int &width, int &height);
-	void createContent();
+	Common::Error createContent();
 	Common::Error createControllers(SplashScreenController *splash);
 	Common::Error loadXML(const Common::Path &projectPath, int &width, int &height);
 	bool setScene(int sceneId, int entranceId);

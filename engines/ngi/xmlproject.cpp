@@ -1395,23 +1395,20 @@ Common::Error GameLoader::openProject(const Common::Path &projectPath, int &widt
 		g_ngi->_exitManager.reset(new ExitManager); // before the scenes
 	}
 	XMLTextureSizeParser(project).loadSizes();
-	if (!project._objectIds.load("data/obj.h"))
-		return Common::Error(Common::kNoGameDataFoundError, "Could not read the Full Pipe object IDs");
 
-	project._sceneTagList.reset(new SceneTagList());
 	delete project._document;
 	project._document = loadXmlDocument(SearchMan.createReadStreamForMember(projectPath), projectPath.toString());
 	if (!project._document)
 		return Common::Error(Common::kNoGameDataFoundError, "Could not read the Full Pipe project");
-	const XmlNode &node = project._document->child("PROJECT");
-	width = node.attrInt("width", 800);
-	height = node.attrInt("height", 600);
+	project.initFromDocument(project._document->child("PROJECT"));
+	width = project._width;
+	height = project._height;
 	return Common::kNoError;
 }
 
-// CGame::CreateContent (FD88C): the debug font, the progress units, then the children of PROJECT;
-// the scenes load on demand, the inventory and the wait screen come with createControllers
-void GameLoader::createContent() {
+// CGame::CreateContent (FD88C): the debug font, obj.h, the children of PROJECT; the scenes
+// load on demand, the inventory and the wait screen come with createControllers
+Common::Error GameLoader::createContent() {
 	GameProject &project = *_gameProject;
 	const XmlNode &node = project._document->child("PROJECT");
 	project._createInventory = node.attrBool("create_inv", true);
@@ -1420,8 +1417,26 @@ void GameLoader::createContent() {
 	if (g_ngi->_gameVersion >= 201509)
 		g_ngi->debugger().init(project._debugFont);
 	g_ngi->incrementLoadingPercent(1);
+	if (!project._objectIds.load("data/obj.h"))
+		return Common::Error(Common::kNoGameDataFoundError, "Could not read the Full Pipe object IDs");
 	g_ngi->incrementLoadingPercent(1);
 	project.createContent(node);
+	return Common::kNoError;
+}
+
+// CGame::Create (FDD50): the attributes of PROJECT; the window is the platform's (initScreen)
+void GameProject::initFromDocument(const XmlNode &project) {
+	_sceneTagList.reset(new SceneTagList());
+	_width = project.attrInt("width", 800);
+	_height = project.attrInt("height", 600);
+	_screenWidth = project.attrInt("screenWidth", 0);
+	_screenHeight = project.attrInt("screenHeight", 0);
+	_fullscreen = project.attrBool("fullscreen", false);
+	_trueFullscreen = project.attrBool("trueFullscreen", false);
+	_adjust = Common::String(project.attrStr("adjust", "")) == "width" ? 1 : 2;
+	_maxKoef = project.attrFloat("maxKoef", 2.0f);
+	_minKoef = project.attrFloat("minKoef", 0.0f);
+	_title = project.attrStr("title", "");
 }
 
 // CGame::CreateContent (FD88C): the children of PROJECT, then start and entrance
@@ -1582,7 +1597,9 @@ Common::Error GameLoader::loadXML(const Common::Path &projectPath, int &width, i
 	Common::Error result = openProject(projectPath, width, height);
 	if (result.getCode() != Common::kNoError)
 		return result;
-	createContent();
+	result = createContent();
+	if (result.getCode() != Common::kNoError)
+		return result;
 	return createControllers(nullptr);
 }
 

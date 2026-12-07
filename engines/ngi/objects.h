@@ -115,6 +115,18 @@ class GameProject : public CObject {
 	bool _createInventory = true;
 	/** create_waitscreen of the project: the scene SC_LDR of sc_waitscreen.xml (the Android build) */
 	bool _createWaitScreen = true;
+	/** the window attributes of CGame::Create (FDD50) */
+	int _width = 800;
+	int _height = 600;
+	int _screenWidth = 0;
+	int _screenHeight = 0;
+	bool _fullscreen = false;
+	bool _trueFullscreen = false;
+	/** 1 for adjust "width", else 2 */
+	int _adjust = 2;
+	float _maxKoef = 2.0f;
+	float _minKoef = 0.0f;
+	Common::String _title;
 	/** PROJECT start (CGame +84) and entrance (+88): where the game starts */
 	int _startSceneId = 0;
 	int _startEntranceId = 0;
@@ -128,6 +140,8 @@ class GameProject : public CObject {
  public:
 	GameProject();
 	~GameProject() override;
+	/** CGame::Create (FDD50): the window attributes, read only */
+	void initFromDocument(const XmlNode &project);
 	/** CGame::CreateContent (FD88C): the children of PROJECT, then start and entrance */
 	void createContent(const XmlNode &project);
 	/** CGame::LoadInteractions (FE778): the parse */

@@ -240,8 +240,9 @@ void SplashScreenController::onUpdate(uint32 elapsed) {
 		break;
 	case 3:
 		onMessage("MSG_INC_LOAD_PERCENT", Common::String(), nullptr);
-		g_ngi->_gameLoader->createContent();
-		createControllers();
+		_error = g_ngi->_gameLoader->createContent();
+		if (_error.getCode() == Common::kNoError)
+			createControllers();
 		_phase = 4;
 		fader.startFade(0, 0, 1000);
 		fader.setAlpha(0.0f);
@@ -332,8 +333,9 @@ bool createSplashScreen() {
 Common::Error runSplash() {
 	if (!createSplashScreen()) {
 		// no splash.xml: CGame::Create goes to CreateContent at once
-		g_ngi->_gameLoader->createContent();
-		Common::Error result = g_ngi->_gameLoader->createControllers(nullptr);
+		Common::Error result = g_ngi->_gameLoader->createContent();
+		if (result.getCode() == Common::kNoError)
+			result = g_ngi->_gameLoader->createControllers(nullptr);
 		if (result.getCode() == Common::kNoError) {
 			g_ngi->initXmlSettings();
 			result = g_ngi->startXmlGame();
