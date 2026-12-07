@@ -36,6 +36,7 @@ class MessageQueue;
 class Interact;
 class GameProject;
 class BehaviorController;
+class DialogPart;
 class MctlCompound;
 class PhysListener;
 class PhysicalObject;
@@ -144,6 +145,12 @@ class Scene : public Background {
 	GuiElement *createCustomGui(const XmlNode &node);
 	/** CScene::DialogStop (1206DE): stops the part of the dialog (0 = the current one) */
 	void dialogStop(uint partId);
+	/** CScene::DialogSay (1206CC), IsTalked (1206FA), GetCurTalkId (1206EE),
+	 * FindDialogPart (12070A) */
+	void dialogSay(uint partId);
+	bool isTalked(uint partId) const;
+	uint getCurTalkId() const;
+	DialogPart *findDialogPart(uint partId) const;
 	void (*_guiEventHandler)(Scene &, const Common::String &, const Common::String &) = nullptr;
 	void onGuiEvent(const Common::String &id, const Common::String &event);
 	// CScene +212: the XML queues, owned. From >= 201509 they run in place and Update polls them;

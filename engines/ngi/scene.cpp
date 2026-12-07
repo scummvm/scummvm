@@ -1562,7 +1562,7 @@ bool Scene::onMouseLKeyDown(uint32 id, float x, float y) {
 				_controller->onMouseLKeyDown(id, sceneX, sceneY);
 		}
 	}
-	// CDialogController::OnMouseLKeyDown is not ported
+	g_ngi->dialogController().onMouseLKeyDown(id);
 	if (_physListener) {
 		Vector2 pos;
 		pos.x = sceneX;
@@ -1573,8 +1573,7 @@ bool Scene::onMouseLKeyDown(uint32 id, float x, float y) {
 }
 
 // CScene::OnMouseLKeyUp (120980): controller (Top), GUI, controller; if none handles it the
-// interaction at the point starts (FindInteraction(x, y), TryStartInteract).
-// CDialogController::OnMouseLKeyUp is not ported
+// interaction at the point starts (FindInteraction(x, y), TryStartInteract), then the dialogs.
 bool Scene::onMouseLKeyUp(uint32 id, float x, float y) {
 	const float sceneX = x + _x;
 	const float sceneY = y + _y;
@@ -1592,6 +1591,7 @@ bool Scene::onMouseLKeyUp(uint32 id, float x, float y) {
 			}
 		}
 	}
+	g_ngi->dialogController().onMouseLKeyUp(id);
 	// the original also needs a non-empty render list
 	if (_physListener && !_renderables.empty()) {
 		Vector2 pos;
@@ -1682,8 +1682,9 @@ void Scene::message(const Common::String &name, const Common::String &param, Mes
 	}
 }
 
-// CScene::OnKeyDown: the controller (CDialogController::OnKeyDown is not ported)
+// CScene::OnKeyDown (12071A): the dialogs, then the controller
 void Scene::onKeyDown(uint32 key) {
+	g_ngi->dialogController().onKeyDown(key);
 	if (_controller)
 		_controller->onKeyDown(key);
 }
@@ -1720,6 +1721,26 @@ GuiElement *Scene::createCustomGui(const XmlNode &node) {
 // CScene::DialogStop (1206DE)
 void Scene::dialogStop(uint partId) {
 	g_ngi->dialogController().stop(partId);
+}
+
+// CScene::DialogSay (1206CC)
+void Scene::dialogSay(uint partId) {
+	g_ngi->dialogController().say(partId, nullptr);
+}
+
+// CScene::IsTalked (1206FA)
+bool Scene::isTalked(uint partId) const {
+	return g_ngi->dialogController().isTalked(partId);
+}
+
+// CScene::GetCurTalkId (1206EE)
+uint Scene::getCurTalkId() const {
+	return g_ngi->dialogController().getCurTalkId();
+}
+
+// CScene::FindDialogPart (12070A)
+DialogPart *Scene::findDialogPart(uint partId) const {
+	return g_ngi->dialogController().getPart(partId);
 }
 
 // CScene::SetController: the scene keeps the controller, the controller its scene
@@ -1946,6 +1967,7 @@ bool Scene::update(int counterdiff) {
 			if (_controller)
 				_controller->onUpdateTop(counterdiff);
 		}
+		g_ngi->dialogController().update(counterdiff);
 		getGameLoaderInteractionController()->onUpdate(counterdiff);
 		removeObjectSafe();
 		return changed;
