@@ -25,8 +25,11 @@
 
 #include "ngi/ngi.h"
 #include "ngi/behavior.h"
+#include "ngi/dialogcontroller.h"
+#include "ngi/font.h"
 #include "ngi/gameloader.h"
 #include "ngi/guimanager.h"
+#include "ngi/input.h"
 #include "ngi/interaction.h"
 #include "ngi/inventory.h"
 #include "ngi/messages.h"
@@ -38,6 +41,7 @@
 #include "ngi/sound.h"
 #include "ngi/statics.h"
 #include "ngi/zcontroller.h"
+#include "ngi/fullpipe/mobile/splashscreen.h"
 #include "ngi/fullpipe/mobile/statemanager.h"
 #include "ngi/debugger/testmode.h"
 
@@ -73,6 +77,7 @@ struct LoadDump {
 	void dumpGui(const GuiManager *gui);
 	void dumpScene(Scene &scene, const Common::String &tag);
 	void dumpInventory(Inventory &inventory);
+	void dumpProject(const GameProject &project);
 	bool write(const Common::String &dir, const Common::String &name);
 };
 
@@ -439,6 +444,34 @@ void LoadDump::dumpInventory(Inventory &inventory) {
 	line("VISIBLE" + visible);
 }
 
+void LoadDump::dumpProject(const GameProject &project) {
+	// the window size is what the project gave to initScreen, without the margins of the wide screen
+	line(Common::String::format("PROJECT size %d,%d create_inv %d create_waitscreen %d dbg_font %s start %s", g_ngi->gameWidth(), g_ngi->_backgroundSurface.h,
+		project._createInventory, project._createWaitScreen, quoted(project._debugFont).c_str(), idName(project._startSceneId).c_str()));
+	for (const SceneTag &tag : *project._sceneTagList) {
+		if (!tag._tag.empty())
+			line(Common::String::format("SCENE id %s file %s", idName(tag._sceneId).c_str(), quoted(tag._tag).c_str()));
+	}
+	for (uint i = 0; i < project._pointers.size(); i++) {
+		const GameProject::PointerSpec &spec = project._pointers[i];
+		line(Common::String::format("CURSOR %u type %d ofs %s,%s scene %s id %s move %s", i, spec.type, fl(spec.offsetX).c_str(), fl(spec.offsetY).c_str(), quoted(spec.scene).c_str(),
+			quoted(spec.picture).c_str(), quoted(spec.move).c_str()));
+	}
+	if (g_ngi->_inputController) {
+		const Common::Array<CursorController::Pointer> &pointers = g_ngi->_inputController->_pointers;
+		for (uint i = 0; i < pointers.size(); i++)
+			line(Common::String::format("POINTER %u type %d picture %s copy %d ofs %s,%s frame %d", i, pointers[i].type, pointers[i].picture ? idName(pointers[i].picture->_id).c_str() : "-",
+				pointers[i].picture ? pointers[i].picture->_copyId : 0, fl(pointers[i].offsetX).c_str(), fl(pointers[i].offsetY).c_str(), pointers[i].frame));
+	}
+	const DialogControllerParams &dialog = g_ngi->dialogController()._defaultParams;
+	line(Common::String::format("DIALOG render %d font %s color %s,%s,%s,%s xywh %s,%s,%s,%s space %d stopIfSoundStopped %d playSound %d scene %u bgrScene %u bgrPicture %u", dialog._render,
+		dialog._font ? Common::String::format("%d/%d", dialog._font->getFontHeight(), dialog._font->getMaxCharWidth()).c_str() : "-", fl(dialog._color.r).c_str(), fl(dialog._color.g).c_str(),
+		fl(dialog._color.b).c_str(), fl(dialog._color.a).c_str(), fl(dialog._x).c_str(), fl(dialog._y).c_str(), fl(dialog._width).c_str(), fl(dialog._height).c_str(), dialog._spaceEnabled,
+		dialog._stopIfSoundStopped, dialog._playSound, dialog._sceneId, dialog._bgrSceneId, dialog._bgrPictureId));
+	if (InteractionController *interaction = getGameLoaderInteractionController())
+		line(Common::String::format("INTERACTION cursor %d", interaction->_cursor));
+}
+
 bool LoadDump::write(const Common::String &dir, const Common::String &name) {
 	Common::DumpFile file;
 	if (!file.open(Common::Path(dir + "/" + name, '/'), true)) {
@@ -491,6 +524,20 @@ void runLoadDump(const Common::String &dirArg, bool clean) {
 		if (dump.write(dir, "inventory.txt"))
 			written++;
 	}
+	// the splash scene of the start (CGame::CreateSplashScreen), made here when the run skipped it
+	const bool madeSplash = !g_ngi->_splashScreen && createSplashScreen();
+	if (g_ngi->_splashScreen) {
+		dump.line("dumpload 1");
+		dump.dumpScene(*g_ngi->_splashScreen, "splash.xml");
+		if (dump.write(dir, "splash.txt"))
+			written++;
+		if (madeSplash)
+			g_ngi->_splashScreen.reset();
+	}
+	dump.line("dumpload 1");
+	dump.dumpProject(project);
+	if (dump.write(dir, "project.txt"))
+		written++;
 	warning("LOADDUMP: %u files written to %s", written, dir.c_str());
 	g_ngi->quitGame();
 }

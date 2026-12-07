@@ -109,6 +109,7 @@ private:
 /** CDialogController (CSingleton): the speech of the scenes, started by the TALK command */
 class DialogController {
 	friend struct XmlCheck;
+	friend struct LoadDump;
 
 public:
 	/** CDialogController::CDialogController (F731C) */

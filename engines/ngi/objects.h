@@ -115,6 +115,8 @@ class GameProject : public CObject {
 	bool _createInventory = true;
 	/** create_waitscreen of the project: the scene SC_LDR of sc_waitscreen.xml (the Android build) */
 	bool _createWaitScreen = true;
+	/** PROJECT start (CGame +84): the id of the scene the game starts in */
+	int _startSceneId = 0;
 	/** PROJECT dbg_font (CGame::CreateContent): the font of CDebugger */
 	Common::String _debugFont;
 	/** CURSORCONTROLLER of the project (CCursor): the picture shown for a cursor type */

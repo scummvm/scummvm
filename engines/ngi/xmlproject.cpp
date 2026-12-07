@@ -424,8 +424,10 @@ private:
 		SceneTag &tag = _project._sceneTagList->back();
 		tag._sceneId = static_cast<int16>(id);
 		tag._tag = node->values["file"];
-		if (name == _startName)
+		if (name == _startName) {
 			_startScene = &tag;
+			_project._startSceneId = tag._sceneId;
+		}
 		return true;
 	}
 
