@@ -67,6 +67,7 @@ struct XmlCheck {
 	static void checkButton(Scene &scene);
 	static void checkGuiText(Scene &scene);
 	static void checkGuiTextButton(Scene &scene);
+	static void checkGuiDestructors(Scene &scene);
 	static void checkDialog(Scene &scene);
 	static void checkAchievementController();
 	static void checkAchievementsPage();
@@ -411,6 +412,7 @@ void checkSceneFile(const Common::String &path) {
 	XmlCheck::checkButton(scene);
 	XmlCheck::checkGuiText(scene);
 	XmlCheck::checkGuiTextButton(scene);
+	XmlCheck::checkGuiDestructors(scene);
 }
 
 } // End of anonymous namespace
@@ -1111,6 +1113,38 @@ void XmlCheck::checkGuiTextButton(Scene &scene) {
 	check(textButton->_lines.size() == lines + 1 && textButton->_lines.back().text == "abc" && textButton->_lines.back().y == 7, "CGuiTextButton::AddText: the text of the id and the y");
 	textButton->setText("xyz", 1.0f);
 	check(textButton->_lines.size() == 1 && textButton->_lines[0].text == "xyz" && textButton->_lines[0].y == 1, "CGuiTextButton::SetText: one line");
+}
+
+// Destructors CGuiPicture 101034 and CGuiButton 1011F4: Unload of what the element loaded
+void XmlCheck::checkGuiDestructors(Scene &scene) {
+	PictureObject *ladder = scene.findPictureObjectById(idOf("PIC_SC1_LADDER"), 0);
+	if (!ladder) {
+		check(false, "GUI destructors: the picture of the synthetic scene is there");
+		return;
+	}
+
+	XmlNode buttonNode("BUTTON");
+	buttonNode.appendAttr("id", "TMP");
+	buttonNode.appendAttr("texture", "PIC_SC1_LADDER");
+	buttonNode.appendAttr("tex_pressed", "PIC_SC1_LADDER");
+	XmlNode pictureNode("PICTURE");
+	pictureNode.appendAttr("id", "TMPP");
+	pictureNode.appendAttr("texture", "PIC_SC1_LADDER");
+	const int before = ladder->_picture->_loadCount;
+	int buttonCount = 0;
+	int pictureCount = 0;
+	{
+		GuiButton button(scene, buttonNode);
+		button.loadTexture();
+		buttonCount = ladder->_picture->_loadCount;
+	}
+	const int afterButton = ladder->_picture->_loadCount;
+	{
+		GuiPicture picture(scene, pictureNode);
+		picture.loadTexture();
+		pictureCount = ladder->_picture->_loadCount;
+	}
+	check(buttonCount == before + 2 && pictureCount == before + 1 && afterButton == before && ladder->_picture->_loadCount == before, "CGuiButton and CGuiPicture destructors: Unload of their textures");
 }
 
 // CAchievementController (196E3C .. 1976D8): the card of one achievement

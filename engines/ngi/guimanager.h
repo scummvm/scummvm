@@ -139,6 +139,7 @@ public:
 	/** CGuiButton::CGuiButton (102470) */
 	GuiButton(Scene &scene, const XmlNode &node);
 	GuiButton(Scene &scene, const GuiButtonInit &init);
+	~GuiButton() override;
 	void unload() override;
 	uint loadTexture() override;
 	uint unloadTexture() override;
@@ -172,6 +173,7 @@ class GuiPicture : public GuiElement {
 public:
 	/** CGuiPicture::CGuiPicture (102220) */
 	GuiPicture(Scene &scene, const XmlNode &node);
+	~GuiPicture() override;
 	uint loadTexture() override;
 	uint unloadTexture() override;
 	void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const override;

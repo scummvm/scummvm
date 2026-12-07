@@ -120,6 +120,11 @@ GuiPicture::GuiPicture(Scene &scene, const XmlNode &node) :
 	_pos = Common::Point(static_cast<int>(x), static_cast<int>(y));
 }
 
+// CGuiPicture::~CGuiPicture (101034)
+GuiPicture::~GuiPicture() {
+	GuiPicture::unloadTexture();
+}
+
 // CGuiPicture::Load and Unload: the size of the element is the one of the texture that was loaded
 uint GuiPicture::loadTexture() {
 	const uint size = _picture ? _picture->load() : 0;
@@ -293,6 +298,11 @@ GuiButton::GuiButton(Scene &scene, const GuiButtonInit &init) :
 	const PictureObject *pressed = _pictures[kPressed];
 	if (pressed)
 		_offsets[kPressed] = Common::Point(static_cast<int>(pressed->_x - x), static_cast<int>(pressed->_y - y));
+}
+
+// CGuiButton::~CGuiButton (1011F4)
+GuiButton::~GuiButton() {
+	GuiButton::unloadTexture();
 }
 
 void GuiButton::unload() {
