@@ -20,6 +20,7 @@
  */
 
 #include "twine/resources/resources.h"
+#include "common/endian.h"
 #include "common/file.h"
 #include "common/tokenizer.h"
 #include "common/util.h"
@@ -49,19 +50,29 @@ Resources::~Resources() {
 }
 
 void Resources::initPalettes() {
-	if (!HQR::getPaletteEntry(_engine->_screens->_ptrPal, Resources::HQR_RESS_FILE, RESSHQR_MAINPAL)) {
+	int32 palIndex = RESSHQR_MAINPAL;
+	if (_engine->isLBA2() && HQR::entrySize(Resources::HQR_RESS_FILE, RESSHQR_MAINPAL) != NUMOFCOLORS * 3) {
+		// Early LBA2 demo stores the main palette at entry 2.
+		palIndex = 2;
+	}
+	if (!HQR::getPaletteEntry(_engine->_screens->_ptrPal, Resources::HQR_RESS_FILE, palIndex)) {
 		error("Failed to load main palette");
 	}
 	_engine->setPalette(_engine->_screens->_ptrPal);
 }
 
 void Resources::preloadAnim3DS() {
+	if (!Common::File::exists(Resources::HQR_ANIM3DS_FILE)) {
+		return;
+	}
 	const int index = HQR::numEntries(Resources::HQR_ANIM3DS_FILE) - 1;
-	_anim3DSData.loadFromHQR(Resources::HQR_ANIM3DS_FILE, index, _engine->isLBA1());
+	if (index >= 0) {
+		_anim3DSData.loadFromHQR(Resources::HQR_ANIM3DS_FILE, index, _engine->isLBA1());
+	}
 }
 
 void Resources::loadEntityData(EntityData &entityData, int32 &index) {
-	if (_engine->isLBA1()) {
+	if (_engine->isLBA1() || Common::File::exists(Resources::HQR_FILE3D_FILE)) {
 		TwineResource modelRes(Resources::HQR_FILE3D_FILE, index);
 		if (!entityData.loadFromHQR(modelRes, _engine->isLBA1())) {
 			error("Failed to load actor 3d data for index: %i", index);
@@ -70,12 +81,13 @@ void Resources::loadEntityData(EntityData &entityData, int32 &index) {
 		// TODO: don't allocate each time
 		TwineResource modelRes(Resources::HQR_RESS_FILE, 44);
 		uint8 *file3dBuf = nullptr;
-		const int32 holomapImageSize = HQR::getAllocEntry(&file3dBuf, modelRes);
-		if (!entityData.loadFromBuffer((uint8 *)(file3dBuf + *(((uint32 *)file3dBuf) + (index))), holomapImageSize, _engine->isLBA1())) {
-			delete file3dBuf;
+		const int32 file3dSize = HQR::getAllocEntry(&file3dBuf, modelRes);
+		const uint32 offset = READ_LE_UINT32(file3dBuf + index * 4);
+		if (!entityData.loadFromBuffer(file3dBuf + offset, file3dSize - offset, _engine->isLBA1())) {
+			free(file3dBuf);
 			error("Failed to load actor 3d data for index: %i", index);
 		}
-		delete file3dBuf;
+		free(file3dBuf);
 	}
 }
 
@@ -142,8 +154,9 @@ void Resources::preloadSamples() {
 			warning("Failed to load sample %i", i);
 			continue;
 		}
-		// Fix incorrect sample files first byte
-		if (*_samplesTable[i] != 'C') {
+		// Fix incorrect sample files first byte (VOC only; LBA2 uses RIFF/WAV)
+		const bool isWav = _samplesSizeTable[i] >= 4 && READ_BE_UINT32(_samplesTable[i]) == MKTAG('R', 'I', 'F', 'F');
+		if (!isWav && *_samplesTable[i] != 'C') {
 			debugC(1, TwinE::kDebugResources, "Sample %i has incorrect magic id (size: %u)", i, _samplesSizeTable[i]);
 			*_samplesTable[i] = 'C';
 		}
@@ -240,10 +253,20 @@ void Resources::initResources() {
 
 	if (!_engine->isPreview()) {
 		// TODO: where is the text in the preview version?
-		const int32 textEntryCount = _engine->isLBA1() ? 28 : 30;
+		const int32 totalTextEntries = HQR::numEntries(Resources::HQR_TEXT_FILE);
+		int32 textEntryCount = _engine->isLBA1() ? 28 : 30;
+		int32 langId = _engine->_cfgfile._languageId;
+		if (_engine->isLBA2() && totalTextEntries > 0 && totalTextEntries < textEntryCount) {
+			textEntryCount = totalTextEntries;
+			langId = 0;
+		}
 		for (int32 i = 0; i < textEntryCount / 2; ++i) {
-			if (!_textData.loadFromHQR(Resources::HQR_TEXT_FILE, (TextBankId)i, _engine->_cfgfile._languageId, _engine->isLBA1(), textEntryCount)) {
-				error("HQR ERROR: Parsing textbank %i failed for language %i (%i entries)", i, _engine->_cfgfile._languageId, textEntryCount);
+			const int32 entryIdx = i * 2 + (textEntryCount * langId);
+			if (HQR::entrySize(Resources::HQR_TEXT_FILE, entryIdx) == 0 || HQR::entrySize(Resources::HQR_TEXT_FILE, entryIdx + 1) == 0) {
+				continue;
+			}
+			if (!_textData.loadFromHQR(Resources::HQR_TEXT_FILE, (TextBankId)i, langId, _engine->isLBA1(), textEntryCount)) {
+				error("HQR ERROR: Parsing textbank %i failed for language %i (%i entries)", i, langId, textEntryCount);
 			}
 		}
 		debugC(1, TwinE::kDebugResources, "Loaded %i text banks", textEntryCount / 2);
@@ -279,6 +302,9 @@ void Resources::loadMovieInfo() {
 			size = HQR::getAllocEntry(&content, Resources::HQR_RESS_FILE, RESSHQR_FLAINFO);
 		}
 	} else {
+		if (HQR::numEntries(Resources::HQR_RESS_FILE) <= 48) {
+			return;
+		}
 		size = HQR::getAllocEntry(&content, Resources::HQR_RESS_FILE, 48);
 	}
 	if (size == 0) {

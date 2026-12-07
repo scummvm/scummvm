@@ -910,6 +910,9 @@ bool Menu::init() {
 
 	CursorMan.pushCursor(cursorArrow, 11, 16, 1, 1, 3);
 	CursorMan.pushCursorPalette(cursorPalette, 0, 2);
+	if (_engine->isLBA2()) {
+		return true;
+	}
 	return HQR::getEntry(_plasmaEffectPtr, Resources::HQR_RESS_FILE, RESSHQR_PLASMAEFFECT) > 0;
 }
 
