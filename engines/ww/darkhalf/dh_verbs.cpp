@@ -196,8 +196,7 @@ void GameDarkHalf::handleVerb() {
 		r2_handleVerb();
 		break;
 	case 3:
-		// TODO: r3_handleVerb
-		guess_tempLookAtFallback();
+		r3_handleVerb();
 		break;
 	case 4:
 	case 24:
@@ -248,8 +247,7 @@ void GameDarkHalf::handleVerb() {
 		r20_handleVerb();
 		break;
 	case 21:
-		// TODO: r21_handleVerb
-		guess_tempLookAtFallback();
+		r21_handleVerb();
 		break;
 	case 26:
 	case 28:
@@ -922,7 +920,7 @@ void GameDarkHalf::r16_handleVerb() {
 		} else if (_hotspotTextId == inventoryHotspotId(26) && _firstObjectId == inventoryHotspotId(31)) {
 			// Pencil and blank piece of paper
 			if (!(_gameFlags4 & 0x8000))
-				guess_writeInTrance();
+				r16_writeInTrance();
 			else
 				displayText(1183);
 		} else {
@@ -1010,9 +1008,29 @@ void GameDarkHalf::guess_r16_useBooth(int arg) {
 	warning("guess_r16_useBooth(%d): not implemented yet", arg);
 }
 
-// TODO
-void GameDarkHalf::guess_writeInTrance() {
-	warning("guess_writeInTrance: not implemented yet");
+// Pencil and blank piece of paper, while smoking in the booth: George writes the first message (paper1.pcx)
+void GameDarkHalf::r16_writeInTrance() {
+	if (!(_gameFlags0 & 0x4000)) {
+		displayText(1073);
+		return;
+	}
+
+	CursorMan.showMouse(false);
+	GxlArchive *kra16Gxl = new GxlArchive("kra16");
+	_vm->drawImageToScreen(kra16Gxl, "writer0.pcx", 194, 79);
+	delete kra16Gxl;
+
+	// Blank piece of paper (item 26) replaced by the paper with message (item 27)
+	_inventoryItems[26].locationId = -2;
+	_inventoryItems[27].locationId = -1;
+	guess_tranceCutscene();
+	guess_displayTrancePaper1(1);
+	_vm->waitMillis(2000);
+	_gameFlags0 &= ~0x2000;
+	_gameFlags4 |= 0x8000;
+	guess_afterFirstTrance();
+	refreshBackground(_roomNumber, _thadX, _thadY, 0, true);
+	CursorMan.showMouse(true);
 }
 
 // Displays the whole background
@@ -2153,6 +2171,345 @@ void GameDarkHalf::guess_chapter2EndCutscene() {
 // TODO
 void GameDarkHalf::guess_chapter3EndCutscene() {
 	warning("guess_chapter3EndCutscene: not implemented yet");
+}
+
+void GameDarkHalf::r3_handleVerb() {
+	// Objects 37: door, 38: razor, 42: chair, 43: table, 46: paper, 49: bookcase (secret door), 50: living room
+	if ((_gameFlags4 & 0x4000) && _verbNumber != kVerbPickUp && _verbNumber != kVerbUse) {
+		displayText(1144);
+		_isSecondObjectMode = false;
+		_hotspotTextId = -1;
+		return;
+	}
+
+	switch (_verbNumber) {
+	case kVerbLook:
+		displayText(_hotspotTextId);
+		break;
+	case kVerbWalkTo:
+		if (_hotspotTextId == 50)
+			refreshBackground(0, 205, 95, 0, true);
+		break;
+	case kVerbSearch:
+		displayText(1051);
+		break;
+	case kVerbPickUp:
+		if (_hotspotTextId == 46)
+			r3_pickUpPaper();
+		else if (_hotspotTextId == 38)
+			r3_pickUpRazor();
+		else
+			displayText(1060);
+		break;
+	case kVerbPush:
+		if (_hotspotTextId == 49 || _hotspotTextId == 37)
+			r3_openCloseSecretDoor(false);
+		break;
+	case kVerbPull:
+		if (_hotspotTextId == 49 || _hotspotTextId == 37)
+			r3_openCloseSecretDoor(true);
+		break;
+	case kVerbUse:
+		if (_hotspotTextId == 42) {
+			r3_sitOnChair();
+		} else if (_hotspotTextId == 43 && _firstObjectId == inventoryHotspotId(28)) {
+			r3_putRazorOnTable();
+		} else if (_hotspotTextId == inventoryHotspotId(3) && _firstObjectId == inventoryHotspotId(38)) {
+			r3_lightCigaretteButt();
+		} else if (_hotspotTextId == inventoryHotspotId(26) && _firstObjectId == inventoryHotspotId(31)) {
+			// Pencil and blank piece of paper
+			if (_gameFlags1 & 0x2000)
+				r3_writeInTrance(2);
+			else if (_gameFlags3 & 0x100)
+				r3_writeInTrance(3);
+		} else {
+			displayText(1063);
+		}
+		break;
+	case kVerbGiveTo:
+		displayText(1063);
+		break;
+	default:
+		break;
+	}
+}
+
+void GameDarkHalf::r3_pickUpPaper() {
+	_gameFlags6 |= 0x100;
+	_inventoryItems[26].locationId = -1;
+	moveObjectToNowhere(46);
+	refreshBackground(_roomNumber, _thadX, _thadY, 3, false);
+	displayText(1065);
+}
+
+// George's razor: getraz.pcx and gwalkl11.pcx
+void GameDarkHalf::r3_pickUpRazor() {
+	GxlArchive *kra03Gxl = new GxlArchive("kra03");
+	_vm->drawImageToScreen(kra03Gxl, "getraz.pcx", 148, 85);
+	_vm->drawImageToScreen(kra03Gxl, "gwalkl11.pcx", 56, 79);
+	delete kra03Gxl;
+	_gameFlags4 &= ~0x1000;
+	moveObjectToNowhere(38);
+}
+
+void GameDarkHalf::r3_putRazorOnTable() {
+	GxlArchive *kra03Gxl = new GxlArchive("kra03");
+	_vm->drawImageToScreen(kra03Gxl, "getraz.pcx", 148, 85);
+	_vm->drawImageToScreen(kra03Gxl, "gwalkl11.pcx", 56, 79);
+	_vm->drawImageToScreen(kra03Gxl, "razor.pcx", 148, 94);
+	delete kra03Gxl;
+	_gameFlags4 |= 0x1000;
+	_gameFlags4 |= 0x2000;
+	moveObjectToRoom(38, 3);
+}
+
+// The bookcase of the study is the secret door to the living room (bit 0x2 of _gameFlags0, as in room 0).
+// The pictures with an 'a' show the paper (object 46) which is still there.
+void GameDarkHalf::r3_openCloseSecretDoor(bool open) {
+	static const char *const kOpenPictures[5] = { "openbc0.pcx", "openbc1.pcx", "openbc2.pcx", "openbc3.pcx", "openbc4.pcx" };
+	static const char *const kOpenPicturesPaper[5] = { "openbc0a.pcx", "openbc1a.pcx", "openbc2.pcx", "openbc3.pcx", "openbc4.pcx" };
+	static const char *const kClosePictures[5] = { "closbc0.pcx", "closbc1.pcx", "closbc2.pcx", "closbc3.pcx", "closbc4.pcx" };
+	static const char *const kClosePicturesPaper[5] = { "closbc0.pcx", "closbc1a.pcx", "closbc2a.pcx", "closbc3a.pcx", "closbc4a.pcx" };
+
+	if ((_gameFlags0 & 2) && open) {
+		displayText(1053);
+		return;
+	}
+	if (!(_gameFlags0 & 2) && !open) {
+		displayText(1054);
+		return;
+	}
+
+	GxlArchive *kra03Gxl = new GxlArchive("kra03");
+	CursorMan.showMouse(false);
+	const bool paperTaken = (_gameFlags6 & 0x100) != 0;
+
+	if (open) {
+		walkTo(275, 125);
+		_gameFlags0 |= 2;
+		moveObjectToNowhere(46);
+		moveObjectToNowhere(37);
+		moveObjectToRoom(50, 3);
+		moveObjectToRoom(49, 3);
+		playAnimation("kra03", paperTaken ? kOpenPictures : kOpenPicturesPaper, 5, 228, 57, 150);
+		_thadX = 235;
+		_thadY = 105;
+		drawRoomImage(kra03Gxl, "closbc0.pcx", 228, 57);
+	} else {
+		if (!paperTaken)
+			moveObjectToRoom(46, 3);
+		moveObjectToNowhere(50);
+		moveObjectToNowhere(49);
+		moveObjectToRoom(37, 3);
+		for (int i = 0; i < 5; ++i) {
+			drawRoomImage(kra03Gxl, paperTaken ? kClosePictures[i] : kClosePicturesPaper[i], 228, 57);
+			displayCharacterSpriteAction(4, 0);
+		}
+		_gameFlags0 &= ~2;
+	}
+
+	CursorMan.showMouse(true);
+	delete kra03Gxl;
+	displayText(1065);
+}
+
+void GameDarkHalf::r3_sitOnChair() {
+	static const char *const kSitPictures[6] = { "thadsit0.pcx", "thadsit1.pcx", "thadsit2.pcx", "thadsit3.pcx", "thadsit4.pcx", "thadsit5.pcx" };
+
+	if (!(_gameFlags1 & 0x2000) && !(_gameFlags3 & 0x100)) {
+		displayText(1087);
+		return;
+	}
+	if (_gameFlags0 & 0x2000) {
+		displayText(1088);
+		return;
+	}
+
+	refreshBackground(_roomNumber, _thadX, _thadY, 0, false);
+	displayText(1065);
+	CursorMan.showMouse(false);
+	playAnimation("kra03", kSitPictures, 6, 140, 68, 150);
+	CursorMan.showMouse(true);
+	_gameFlags0 |= 0x2000;
+}
+
+void GameDarkHalf::r3_lightCigaretteButt() {
+	static const char *const kCigarettePictures[3] = { "usecig0.pcx", "usecig1.pcx", "usecig2.pcx" };
+
+	if (!(_gameFlags0 & 0x2000)) {
+		displayText(1071);
+		return;
+	}
+
+	CursorMan.showMouse(false);
+	playAnimation("kra03", kCigarettePictures, 3, 141, 79, 300);
+	CursorMan.showMouse(true);
+	_isInventoryOpen = false;
+	_gameFlags0 |= 0x4000;
+	displayText(1089);
+}
+
+// Pencil and blank piece of paper, while smoking at the table of the study: second (2) or third (3) message
+void GameDarkHalf::r3_writeInTrance(int messageNumber) {
+	if (!(_gameFlags0 & 0x4000)) {
+		displayText(1073);
+		return;
+	}
+
+	CursorMan.showMouse(false);
+	GxlArchive *kra03Gxl = new GxlArchive("kra03");
+	_vm->drawImageToScreen(kra03Gxl, "usepen.pcx", 141, 79);
+	delete kra03Gxl;
+
+	_inventoryItems[26].locationId = -2;
+	_inventoryItems[27].locationId = -1;
+	guess_tranceCutscene();
+	if (messageNumber == 2) {
+		_gameFlags1 &= ~0x2000;
+		_gameFlags5 |= 8;
+		guess_displayTrancePaper2(1);
+	} else {
+		_gameFlags3 &= ~0x100;
+		_gameFlags5 |= 0x10;
+		guess_displayTrancePaper3(1);
+	}
+	CursorMan.showMouse(true);
+	refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, true);
+}
+
+// TODO
+void GameDarkHalf::guess_tranceCutscene() {
+	warning("guess_tranceCutscene: not implemented yet");
+}
+
+// TODO: paper1.pcx, scrat.snd
+void GameDarkHalf::guess_displayTrancePaper1(int arg) {
+	warning("guess_displayTrancePaper1(%d): not implemented yet", arg);
+}
+
+// TODO: paper2.pcx, scrat.snd
+void GameDarkHalf::guess_displayTrancePaper2(int arg) {
+	warning("guess_displayTrancePaper2(%d): not implemented yet", arg);
+}
+
+// TODO: paper3.pcx, scrat.snd
+void GameDarkHalf::guess_displayTrancePaper3(int arg) {
+	warning("guess_displayTrancePaper3(%d): not implemented yet", arg);
+}
+
+// TODO
+void GameDarkHalf::guess_afterFirstTrance() {
+	warning("guess_afterFirstTrance: not implemented yet");
+}
+
+void GameDarkHalf::r21_handleVerb() {
+	// Objects 174: door, 175: crowbar, 176: note, 177: hardware guy, 180: cash register, 181: saws, 182: crowbars
+	switch (_verbNumber) {
+	case kVerbLook:
+		displayText(_hotspotTextId);
+		break;
+	case kVerbTalkTo:
+		if (_hotspotTextId == 177) {
+			if (_chapter < 3 || (_gameFlags3 & 8))
+				guess_r21_talkToHardwareGuy();
+			else
+				guess_r21_hardwareGuyGivesNote();
+		}
+		break;
+	case kVerbOpen:
+		if (_hotspotTextId == 174)
+			refreshBackground(10, 285, 85, 0, true);
+		else
+			displayText(1165);
+		break;
+	case kVerbPickUp:
+		if (_hotspotTextId == 176)
+			r21_pickUpNote();
+		else if (_hotspotTextId == 175)
+			r21_pickUpCrowbar();
+		else if (_hotspotTextId == 180)
+			displayText(1048);
+		else if (_hotspotTextId == 181)
+			displayText(1154);
+		else if (_hotspotTextId == 182)
+			displayText(1165);
+		else
+			displayText(1060);
+		break;
+	case kVerbGiveTo:
+		if (_hotspotTextId == 177 && _firstObjectId == inventoryHotspotId(4))
+			r21_buyCrowbar();
+		break;
+	case kVerbUse:
+		if (_hotspotTextId == 180)
+			displayText(1144);
+		else
+			displayText(1165);
+		break;
+	default:
+		break;
+	}
+}
+
+// The note from George (item 34)
+void GameDarkHalf::r21_pickUpNote() {
+	displayText(1065);
+	displayCharacterSpriteAction(1, 1);
+	_vm->waitMillis(500);
+	_gameFlags7 |= 0x80;
+	_inventoryItems[34].locationId = -1;
+	moveObjectToNowhere(176);
+	refreshBackground(_roomNumber, _thadX, _thadY, 1, false);
+}
+
+void GameDarkHalf::r21_pickUpCrowbar() {
+	displayText(1065);
+	_gameFlags7 |= 0x100;
+	_inventoryItems[0].locationId = -1;
+	moveObjectToNowhere(175);
+	refreshBackground(_roomNumber, _thadX, _thadY, 1, false);
+}
+
+// Give the money to the hardware guy: nine dollars for a crowbar
+void GameDarkHalf::r21_buyCrowbar() {
+	if (_moneyAmount < 9) {
+		displayText(1112);
+		return;
+	}
+
+	CursorMan.showMouse(false);
+	displayCharacterSpriteAction(1, 1);
+	GxlArchive *kra21Gxl = new GxlArchive("kra21");
+	_vm->drawImageToScreen(kra21Gxl, "tmoney.pcx", 47, 40);
+	_vm->waitMillis(1000);
+	refreshBackground(_roomNumber, _thadX, _thadY, 1, false);
+
+	_moneyAmount -= 9;
+	if (_moneyAmount == 0)
+		_inventoryItems[4].locationId = -2;
+
+	guess_beginDialog("misc.txt");
+	guess_displayDialog(117, false, 0, false, nullptr, 0);
+	_vm->drawImageToScreen(kra21Gxl, "point.pcx", 47, 40);
+	delete kra21Gxl;
+	_vm->waitMillis(1000);
+	refreshBackground(_roomNumber, _thadX, _thadY, 1, false);
+	_vm->waitMillis(4000);
+	guess_endDialog();
+	displayKeybdn();
+	// The crowbar (object 175) can now be taken from the rack
+	moveObjectToRoom(175, 21);
+	CursorMan.showMouse(true);
+}
+
+// TODO
+void GameDarkHalf::guess_r21_talkToHardwareGuy() {
+	warning("guess_r21_talkToHardwareGuy: not implemented yet");
+}
+
+// TODO: misc.txt 113 ("A guy in a baseball cap named George left this note for you...")
+void GameDarkHalf::guess_r21_hardwareGuyGivesNote() {
+	warning("guess_r21_hardwareGuyGivesNote: not implemented yet");
 }
 
 } // End of namespace DarkHalf
