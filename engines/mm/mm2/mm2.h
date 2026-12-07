@@ -102,10 +102,6 @@ private:
 	Common::Array<uint16> _seedResync;
 	char _diskNumber = '3';
 	char _driveLetter = 'C';
-	uint _menuTextCursorCol = 0;
-	uint _menuTextCursorRow = 0;
-	uint _menuPromptFrame = 0;
-	uint32 _menuPromptNextMillis = 0;
 	bool _menuCtrlDown = false;
 
 	void initRenderMode();
@@ -113,12 +109,7 @@ private:
 	void writeDisplayPixels(const byte *pixels, uint pitch, int x, int y, int width, int height);
 	bool scrollPlayTextWindow(byte left, byte top, byte right, byte bottom, byte background);
 	void waitTimerTicks(uint16 ticks);
-	KeybindingAction waitMenuAction();
-	void animateMenuPromptCursor(bool eraseOnly = false);
 	int waitMenuKey(bool allowEnter = true);
-	int waitMenuKeyInRange(int first, int last);
-	Common::String readMenuText(uint col, uint row, uint maxLen);
-	KeybindingAction pollMenuAction();
 	void setActiveDisplayPage(int16 page);
 	void copyDisplayPage(int16 source, int16 destination);
 	void copyDisplayPageRect(int16 source, int16 destination, int16 left, int16 top, int16 right,
@@ -128,6 +119,7 @@ private:
 		uint col);
 	void drawMenu2SpellGrid(const byte *record);
 	void showMenu2SpellGrid(const byte *record, bool inPlay);
+	bool runInnBlocking(byte initialTown);
 	bool loadPlayMapLayers();
 	uint16 pollPlayKeyboard();
 	uint16 waitPlayKeyboard(uint16 count);
@@ -247,8 +239,11 @@ public:
 	void clearMenu2Cells(uint x1, uint y1, uint x2, uint y2);
 	void drawMenu2RosterList(uint bank, uint filter);
 	void drawMenu2CharacterDetail(uint key, uint slot);
-	bool processMenu2TownHandoff(bool inGame = false, byte initialTown = 0);
 	Roster &roster() { return _roster; }
+	Common::Array<byte> &playResidentState() { return _playResidentState; }
+	void setTownEntry(uint town);
+	void openSpellBook(const byte *record);
+	void closeSpellBook(bool inPlay);
 	uint16 residentSeed() const { return _residentSeed; }
 	void setResidentSeed(uint16 seed) { _residentSeed = seed; }
 	uint32 timerTickDeadline(uint16 ticks) const;

@@ -317,9 +317,9 @@ MODULE_OBJS += \
 	mm2/views/menu/character_creation.o \
 	mm2/views/menu/character_menu.o \
 	mm2/views/menu/character_view.o \
+	mm2/views/menu/inn.o \
 	mm2/views/menu/menu_input.o \
 	mm2/views/menu/menu_view.o \
-	mm2/views/menu/ret_inn.o \
 	mm2/views/menu/transfer.o \
 	mm2/views/menu/view_characters.o \
 	mm2/views/play/play_combat.o \

@@ -35,7 +35,6 @@ namespace Views {
 class MenuView : public Graphics::Views::UIElement {
 private:
 	Common::Array<Common::Event> _input;
-	bool _blocking = false;
 	uint32 _deadline = 0;
 	bool _waiting = false;
 
@@ -68,9 +67,6 @@ protected:
 	void startTextLine(uint col, uint row, uint maxLength);
 	bool isTextLineActive() const { return _text._active; }
 	bool stepTextLine(Common::String &result);
-
-	void runBlocking(bool active) { _blocking = active; }
-	bool isBlocking() const { return _blocking; }
 
 public:
 	MenuView(const Common::String &name) : Graphics::Views::UIElement(name) {}

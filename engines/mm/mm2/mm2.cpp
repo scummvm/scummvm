@@ -107,17 +107,6 @@ void MM2Engine::waitTimerTicks(uint16 ticks) {
 		g_engine->sleepMillis(1);
 }
 
-KeybindingAction MM2Engine::pollMenuAction() {
-	Common::Event event;
-	while (g_engine->pollEngineEvent(event)) {
-		if (event.type == Common::EVENT_QUIT)
-			return KEYBIND_ESCAPE;
-		if (event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START)
-			return (KeybindingAction)event.customType;
-	}
-	return KEYBIND_NONE;
-}
-
 void MM2Engine::mixResidentSeedWithClock() {
 	TimeDate time;
 	g_system->getTimeAndDate(time);

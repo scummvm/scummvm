@@ -174,7 +174,7 @@ bool MM2Engine::selectInnParty(byte mode) {
 	automap.clear(); floor.clear(); walls.clear(); animation.clear();
 	for (uint i = 0; i < 3; ++i) outdoorImages[i].clear();
 	floorFrame = nullptr; queue.clear(); state[0x398] = 0;
-	const bool selected = processMenu2TownHandoff(true, town);
+	const bool selected = runInnBlocking(town);
 	MetaEngine::setKeybindingMode(KBMODE_PLAY);
 	if (!selected || shouldQuit()) return false;
 	state[0x392] = 0xff;

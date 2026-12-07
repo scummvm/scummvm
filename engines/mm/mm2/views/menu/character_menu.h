@@ -36,6 +36,7 @@ private:
 	uint _bookFrame = 0;
 	bool _returning = false;
 	bool _townPending = false;
+	bool _enterPlay = false;
 
 	void drawStatic();
 	void drawBooks();

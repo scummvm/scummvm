@@ -27,6 +27,7 @@
 #include "mm/mm2/views/main_menu.h"
 #include "mm/mm2/views/menu/character_creation.h"
 #include "mm/mm2/views/menu/character_menu.h"
+#include "mm/mm2/views/menu/inn.h"
 #include "mm/mm2/views/menu/transfer.h"
 #include "mm/mm2/views/menu/view_characters.h"
 
@@ -70,6 +71,7 @@ struct ScreenViews {
 	CharacterCreation _characterCreation;
 	ViewCharacters _viewCharacters;
 	Transfer _transfer;
+	Inn _inn;
 	Play _play;
 };
 

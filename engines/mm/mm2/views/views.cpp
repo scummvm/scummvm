@@ -28,7 +28,8 @@ namespace MM2 {
 namespace Views {
 
 bool ScreenView::msgFocus(const Graphics::Views::FocusMessage &msg) {
-	_pending = true;
+	if (!_running)
+		_pending = true;
 	return true;
 }
 

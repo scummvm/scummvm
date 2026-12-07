@@ -43,10 +43,7 @@ bool MenuView::msgKeypress(const Graphics::Views::KeypressMessage &msg) {
 	Common::Event event;
 	event.type = Common::EVENT_KEYDOWN;
 	event.kbd = msg;
-	if (_blocking)
-		g_engine->queueEngineEvent(event);
-	else
-		_input.push_back(event);
+	_input.push_back(event);
 	return true;
 }
 
@@ -54,16 +51,7 @@ bool MenuView::msgAction(const Graphics::Views::ActionMessage &msg) {
 	Common::Event event;
 	event.type = Common::EVENT_CUSTOM_ENGINE_ACTION_START;
 	event.customType = msg._action;
-	if (_blocking) {
-		const Common::KeyState key = MetaEngine::getActionKeyState((KeybindingAction)msg._action);
-		if (key.keycode != Common::KEYCODE_INVALID) {
-			event.type = Common::EVENT_KEYDOWN;
-			event.kbd = key;
-		}
-		g_engine->queueEngineEvent(event);
-	} else {
-		_input.push_back(event);
-	}
+	_input.push_back(event);
 	return true;
 }
 

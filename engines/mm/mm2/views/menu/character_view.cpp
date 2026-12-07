@@ -43,6 +43,7 @@
 #include "mm/mm2/sound.h"
 #include "mm/mm2/timing.h"
 #include "mm/mm2/views/views.h"
+#include "mm/mm2/views/menu/inn.h"
 #include <functional>
 #include "common/endian.h"
 #include "common/random.h"
@@ -311,7 +312,7 @@ void MM2Engine::drawMenu2SpellGrid(const byte *record) {
 	}
 }
 
-void MM2Engine::showMenu2SpellGrid(const byte *record, bool inPlay) {
+void MM2Engine::openSpellBook(const byte *record) {
 	Gfx::Windows &w = windows();
 	_spellWindow = w.createTextWindow(10, 7, 0x1d, 0x13);
 	w.textWindow(_spellWindow).restoreMode = 1;
@@ -320,10 +321,9 @@ void MM2Engine::showMenu2SpellGrid(const byte *record, bool inPlay) {
 	w.setTextWindowCachedFile(0);
 	drawMenu2SpellGrid(record);
 	g_engine->updateScreen();
+}
 
-	int keyPressed = 0;
-	while (keyPressed != 27 && !shouldQuit())
-		keyPressed = waitMenuKey();
+void MM2Engine::closeSpellBook(bool inPlay) {
 	if (inPlay) {
 		_residentSeed = READ_LE_UINT16(&_playResidentState[0x4a14]);
 		mixResidentSeedWithClock();
@@ -331,9 +331,37 @@ void MM2Engine::showMenu2SpellGrid(const byte *record, bool inPlay) {
 	} else {
 		mixResidentSeedWithClock();
 	}
-
 	windows().deactivateTextWindow(_spellWindow);
 	g_engine->updateScreen();
+}
+
+void MM2Engine::showMenu2SpellGrid(const byte *record, bool inPlay) {
+	openSpellBook(record);
+	int keyPressed = 0;
+	while (keyPressed != 27 && !shouldQuit())
+		keyPressed = waitMenuKey();
+	closeSpellBook(inPlay);
+}
+
+void MM2Engine::setTownEntry(uint town) {
+	static const byte entryX[] = {7, 9, 7, 7, 3};
+	static const byte entryY[] = {3, 13, 11, 0, 10};
+	static const byte entryFacing[] = {'N', 'N', 'E', 'N', 'W'};
+	_playMap = town;
+	_playX = entryX[town];
+	_playY = entryY[town];
+	_playFacing = entryFacing[town];
+}
+
+bool MM2Engine::runInnBlocking(byte initialTown) {
+	if (_playResidentState.size() < 0x428 || int16(READ_LE_UINT16(&_playResidentState[0x426])) > 8)
+		return false;
+	Views::Inn *inn = static_cast<Views::Inn *>(findView("Inn"));
+	inn->setup(true, initialTown);
+	addView(inn);
+	while (!inn->isFinished() && !shouldQuit())
+		sleepMillis(1);
+	return inn->selectedParty();
 }
 
 } // namespace MM2

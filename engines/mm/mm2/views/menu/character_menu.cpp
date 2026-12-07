@@ -24,6 +24,7 @@
 #include "mm/mm2/metaengine.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/views/menu/character_menu.h"
+#include "mm/mm2/views/menu/inn.h"
 
 namespace MM {
 namespace MM2 {
@@ -36,6 +37,14 @@ bool CharacterMenu::msgFocus(const Graphics::Views::FocusMessage &msg) {
 	clearInput();
 	if (_returning) {
 		_returning = false;
+		if (_townPending) {
+			_townPending = false;
+			if (static_cast<Inn *>(g_engine->findView("Inn"))->selectedParty()) {
+				_enterPlay = true;
+				return true;
+			}
+			MetaEngine::setKeybindingMode(KBMODE_MENU2);
+		}
 		drawStatic();
 		nextFrame();
 		return true;
@@ -99,23 +108,17 @@ void CharacterMenu::openChild(const char *name) {
 }
 
 void CharacterMenu::goToTown() {
-	runBlocking(true);
-	const bool selected = g_engine->processMenu2TownHandoff();
-	runBlocking(false);
-	if (g_engine->shouldQuit())
-		return;
-	if (selected) {
-		replaceView("Play");
-		return;
-	}
-	MetaEngine::setKeybindingMode(KBMODE_MENU2);
-	drawStatic();
-	nextFrame();
+	static_cast<Inn *>(g_engine->findView("Inn"))->setup(false, 0);
+	_townPending = true;
+	openChild("Inn");
 }
 
 bool CharacterMenu::tick() {
-	if (isBlocking())
+	if (_enterPlay) {
+		_enterPlay = false;
+		replaceView("Play");
 		return true;
+	}
 	if (g_engine->startPendingMenuLoad()) {
 		replaceView("Play");
 		return true;
