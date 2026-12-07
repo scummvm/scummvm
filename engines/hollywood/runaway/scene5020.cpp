@@ -116,7 +116,11 @@ void Scene5020::applyCustomHotspotState() {
 }
 
 float Scene5020::actorHeight() const {
-	return _position.y * -0.140845075f + 264.225342f;
+	// Native 0x473320 scales along X, with extra depth beside the trap door.
+	float height = _position.x * -0.140845075f + 264.225342f;
+	if (walkZone() == 3)
+		height -= (398 - _position.y) * 2;
+	return height;
 }
 
 void Scene5020::setupActorDepth(RunawayActor::RenderParams &params) const {

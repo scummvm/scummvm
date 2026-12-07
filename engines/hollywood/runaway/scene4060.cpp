@@ -800,7 +800,7 @@ void Scene4060::setupActorDepth(RunawayActor::RenderParams &params) const {
 }
 
 bool Scene4060::usesAlternateActor() const {
-	return false;
+	return _game == kRunawayFullGame;
 }
 
 int Scene4060::sceneViewportYOffset() const {

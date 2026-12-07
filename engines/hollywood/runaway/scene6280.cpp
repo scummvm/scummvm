@@ -91,7 +91,7 @@ void Scene6280::runCustomEntrySequence() {
 }
 
 float Scene6280::actorHeight() const {
-	return _position.y * 0.477386922f + 169.045227f;
+	return 370;
 }
 
 void Scene6280::findWalkPath(Common::Point target) {

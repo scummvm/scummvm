@@ -126,7 +126,8 @@ void Scene5050::applyCustomHotspotState() {
 }
 
 float Scene5050::actorHeight() const {
-	return _position.y * 0.128865972f + 197.809280f;
+	return (_position.x * 0.138263673f + 220.549835f +
+		_position.y * 0.128865972f + 197.809280f) / 2;
 }
 
 int8 Scene5050::customizeSceneActionApproach(byte id, bool use, byte item, int8 approach) const {

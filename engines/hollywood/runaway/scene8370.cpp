@@ -243,7 +243,7 @@ void Scene8370::drawCustomBackgroundComposite(Graphics::ManagedSurface &viewport
 
 float Scene8370::actorHeight() const {
 	if (!_upperFloor || _position.y >= 421) {
-		return _position.y < 624 ? 175 : Scene6370::actorHeight();
+		return Scene6370::actorHeight();
 	}
 	if (_position.x >= 1172) {
 		return _position.x * 0.56f - 556.32f;

@@ -35,6 +35,7 @@ public:
 	Common::U32String actionCaption(byte id, RunawayVerb verb, byte item) const override;
 
 private:
+	bool usesAlternateActor() const override { return _game == kRunawayMuseumDemo; }
 	const char *actionCaptionVariant(byte id, bool look, byte item) const override;
 	bool loadCustomResources() override;
 	bool applyCustomBackgroundPatches() override;

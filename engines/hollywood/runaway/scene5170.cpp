@@ -151,6 +151,10 @@ void Scene5170::applyCustomHotspotState() {
 }
 
 float Scene5170::actorHeight() const {
+	if (_position.y > 540)
+		return 455;
+	if (_position.y <= 417)
+		return _position.y * 1.657894731f - 302.342102f;
 	return _position.y * 0.536585391f + 165.243896f;
 }
 

@@ -36,6 +36,7 @@ public:
 	byte subtitleColor() const override;
 
 private:
+	bool usesAlternateActor() const override { return false; }
 	const char *actionCaptionVariant(byte id, bool look, byte item) const override;
 	bool loadCustomResources() override;
 	bool adjustCustomWalkTargetToFloorMask(Common::Point &target) const override;

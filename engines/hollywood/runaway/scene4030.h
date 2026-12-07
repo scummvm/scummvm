@@ -35,6 +35,7 @@ public:
 	bool busy() const override { return _discoveringKeyhole || _showKeyhole || RunawayRoomScene::busy(); }
 
 private:
+	bool usesAlternateActor() const override { return _game == kRunawayMuseumDemo; }
 	bool loadCustomResources() override;
 	bool applyCustomBackgroundPatches() override;
 	void applyCustomHotspotState() override;

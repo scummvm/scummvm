@@ -132,7 +132,8 @@ void Scene5060::applyCustomHotspotState() {
 }
 
 float Scene5060::actorHeight() const {
-	return _position.y * 0.107991360f + 207.213821f;
+	return (_position.x * 0.107991360f + 207.213821f +
+		_position.y * 1.020408154f - 173.061218f) / 2;
 }
 
 RunawayRoomScene::ActionResult Scene5060::dispatchCustomSceneAction(uint16 action) {
@@ -406,15 +407,19 @@ RunawayRoomScene::ActionResult Scene5060::dispatchCustomSceneAction(uint16 actio
 			say(16);
 		} else if (_inventory.desert().glasses == 1) {
 			say(16, 1);
-			beginRoomAnimation(action, 11, 21);
+			static const byte frames[] = {
+				0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20
+			};
+			beginRoomAnimation(action, 11, 21, frames, ARRAYSIZE(frames));
 		} else {
 			say(15, 2);
 		}
 		break;
 	case 1320: // Finish replacing Mariola's sunglasses.
 		_desert.mariolaHelped = 1;
+		_inventory.remove(20);
 		_inventory.desert().glasses = 2;
-		say(16, 2);
+		pickUp(20, 16, 2);
 		return kBackgroundChanged;
 	default:
 		return kUnhandled;
@@ -502,7 +507,7 @@ void Scene5060::drawCustomBackgroundComposite(Graphics::ManagedSurface &viewport
 		return;
 	}
 	if (!drawingRoomAnimation() || (_roomAction != 412 && _roomAction != 432)) {
-		uint frame = (_now / 80) % 13;
+		uint frame = drawingRoomAnimation() && _roomAction == 320 ? 0 : (_now / 80) % 13;
 		if (_roomAction == 422 || _roomAction == 432) {
 			frame = 83 + (speaker() == 1 ? speechFrame() : 0);
 		}

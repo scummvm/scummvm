@@ -175,6 +175,10 @@ byte Scene5100::actorWalkZone() const {
 }
 
 float Scene5100::actorHeight() const {
+	if (_position.x < 480 && _position.y < 450)
+		return 385;
+	if (_position.y > 550)
+		return 455;
 	return _position.y * 0.668016195f + 87.591095f;
 }
 

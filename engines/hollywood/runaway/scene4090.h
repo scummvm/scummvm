@@ -33,6 +33,7 @@ public:
 	void setCameraX(int x) override;
 
 private:
+	bool usesAlternateActor() const override { return _game == kRunawayMuseumDemo; }
 	bool applyCustomBackgroundPatches() override;
 	void resumeAmbientAudio(bool entering) override;
 	void runCustomEntrySequence() override;

@@ -67,7 +67,7 @@ void Scene6370::drawCustomBackgroundComposite(Graphics::ManagedSurface &viewport
 }
 
 float Scene6370::actorHeight() const {
-	return _position.y * 0.634920657f - 221.190475f;
+	return _position.y < 624 ? 175 : _position.y * 0.634920657f - 221.190475f;
 }
 
 void Scene6370::setupActorDepth(RunawayActor::RenderParams &params) const {

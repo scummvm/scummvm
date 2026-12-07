@@ -73,6 +73,8 @@ void Scene8290::drawCustomForegroundComposite(Graphics::ManagedSurface &viewport
 }
 
 float Scene8290::actorHeight() const {
+	if (_position.x < 1713 && _position.y < 356)
+		return _position.y * 1.75757575f - 259.69696f;
 	return (_position.x * -0.0231607631f + 425.276581f +
 		_position.y * 0.440251559f + 191.289307f) / 2;
 }

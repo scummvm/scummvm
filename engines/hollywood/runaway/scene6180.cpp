@@ -138,7 +138,7 @@ void Scene6180::drawCustomForegroundComposite(Graphics::ManagedSurface &viewport
 }
 
 float Scene6180::actorHeight() const {
-	return _position.y * 1.3565892f - 249.069763f;
+	return _position.y < 519 ? _position.y * 1.3565892f - 249.069763f : 455;
 }
 
 void Scene6180::findWalkPath(Common::Point target) {
