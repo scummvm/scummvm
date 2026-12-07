@@ -372,6 +372,20 @@ const TopgunGameDescription gameDescriptions[] = {
 		{
 			"aceventura",
 			"",
+			AD_ENTRY1s("ACE.BIN", "b7c9b38909757c59b88e86f7a4dd8624", 85105),
+			Common::EN_ANY,
+			Common::kPlatformWindows,
+			ADGF_UNSTABLE,
+			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
+		},
+		kEngineV2_0,
+		kVersionV2_0_1
+	},
+
+	{
+		{
+			"aceventura",
+			"",
 			AD_ENTRY1s("ACE.BIN", "a51e25697c45a785516cba1c808c9713", 85007),
 			Common::IT_ITA,
 			Common::kPlatformWindows,
