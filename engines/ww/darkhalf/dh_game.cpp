@@ -51,17 +51,6 @@ static const int kTextAreaY = 133;
 static const int kTextAreaWidth = 224;
 static const int kTextAreaHeight = 26;
 
-// Verb numbers of the buttons and function keys, besides the 12 verbs
-enum {
-	kVerbUse = 4,
-	kVerbTravelTo = 10,
-	kVerbGiveTo = 11,
-	kVerbInv = 12,
-	kVerbMenu = 13,
-	kVerbToggleMusic = 20,
-	kVerbToggleSound = 21
-};
-
 // Preposition displayed after an inventory item used with "use"
 static const struct {
 	int16 objectId;
@@ -895,22 +884,6 @@ void GameDarkHalf::displayPreposition(const char *preposition, int verbTextWidth
 	_secondObjectTextX = verbTextWidth + _font->getTextWidth(_hotspotName.c_str()) + 60;
 	drawTextAreaText(preposition, _secondObjectTextX, _textLine);
 	_secondObjectTextX += _font->getTextWidth(preposition) + 7;
-}
-
-void GameDarkHalf::handleVerb() {
-	// TODO: guess_handleVerb. The original first handles some cases (mostly inventory items), walks to the object,
-	// handles other special cases, then calls the handler of the room (rN_handleVerb).
-	// For now, only the walk and the default answer of "look at" of the room handlers are done: the description in hotspot.txt
-	if (_hotspotTextId >= 0 && _roomNumber != 30 && _roomNumber != 31 && _roomNumber != 32) {
-		if (walkTo(_hotspotWalkX, _hotspotWalkY))
-			displayCharacterSpriteAction(_hotspotDirection, 0);
-	}
-
-	if (_verbNumber == 0 && _hotspotTextId >= 0)
-		displayText(_hotspotTextId);
-
-	_isSecondObjectMode = false;
-	_hotspotTextId = -1;
 }
 
 void GameDarkHalf::toggleMusic() {

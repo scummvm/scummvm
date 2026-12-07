@@ -19,6 +19,7 @@ MODULE_OBJS := \
 	darkhalf/dh_rooms.o \
 	darkhalf/dh_staticdata.o \
 	darkhalf/dh_townmap.o \
+	darkhalf/dh_verbs.o \
 	waynesworld/ww_game.o \
 	waynesworld/ww_intro.o \
 	waynesworld/ww_intro_demo.o \
