@@ -260,8 +260,8 @@ void LoadDump::dumpReact(const MovGraphReact *react, const char *indent) {
 	for (const Common::Point &point : react->_points)
 		points += Common::String::format(" %d,%d", point.x, point.y);
 	if (const ReactParallel *parallel = dynamic_cast<const ReactParallel *>(react)) {
-		line(Common::String::format("%sreact parallel p1 %d,%d p2 %d,%d left %d right %d points%s", indent, parallel->_x1, parallel->_y1, parallel->_x2, parallel->_y2, parallel->_left,
-			parallel->_right, points.c_str()));
+		line(Common::String::format("%sreact parallel p1 %s,%s p2 %s,%s left %d right %d points%s", indent, num(parallel->_x1).c_str(), num(parallel->_y1).c_str(), num(parallel->_x2).c_str(),
+			num(parallel->_y2).c_str(), parallel->_left, parallel->_right, points.c_str()));
 	} else if (const ReactElliptic *elliptic = dynamic_cast<const ReactElliptic *>(react)) {
 		line(Common::String::format("%sreact elliptic center %d,%d radius %s,%s points%s", indent, elliptic->_centerX, elliptic->_centerY, fl(elliptic->_radiusX).c_str(), fl(elliptic->_radiusY).c_str(), points.c_str()));
 	} else if (const ReactPolygonal *polygonal = dynamic_cast<const ReactPolygonal *>(react)) {

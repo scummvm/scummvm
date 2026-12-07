@@ -200,10 +200,10 @@ public:
 class ReactParallel : public MovGraphReact {
 	friend struct LoadDump;
 	//CRgn _rgn;
-	int _x1;
-	int _y1;
-	int _x2;
-	int _y2;
+	float _x1;
+	float _y1;
+	float _x2;
+	float _y2;
 	int _left;
 	int _right;
 

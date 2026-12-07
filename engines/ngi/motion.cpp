@@ -3545,10 +3545,10 @@ ReactParallel::ReactParallel(int left, int right) {
 
 // CReactParallel::CReactParallel (1B07B8)
 ReactParallel::ReactParallel(const XmlNode &node) : ReactParallel() {
-	_x1 = static_cast<int>(node.attrFloat("x1", 0.0f));
-	_y1 = static_cast<int>(node.attrFloat("y1", 0.0f));
-	_x2 = static_cast<int>(node.attrFloat("x2", 0.0f));
-	_y2 = static_cast<int>(node.attrFloat("y2", 0.0f));
+	_x1 = node.attrFloat("x1", 0.0f);
+	_y1 = node.attrFloat("y1", 0.0f);
+	_x2 = node.attrFloat("x2", 0.0f);
+	_y2 = node.attrFloat("y2", 0.0f);
 	_left = node.attrInt("left", 0);
 	_right = node.attrInt("right", 0);
 	create();
