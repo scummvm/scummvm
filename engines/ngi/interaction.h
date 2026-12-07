@@ -107,7 +107,9 @@ class Interact : public CObject {
 	void init();
 	/** CInteract::OnUpdate (105D00): counts the time the interaction could run */
 	bool onUpdate(uint elapsed);
-	/** CInteract::GetXmlData / SetXmlData / CleanXml (savegames): STUBs, see InteractionController */
+	/** CInteract::CleanXml (105534): the design values, no time that the interaction could run */
+	void cleanXml();
+	/** CInteract::GetXmlData / SetXmlData (savegames): not ported, see InteractionController */
 	/** CInteract::CanBeRunnedNow: active, object visible, needed static; checkItem: inventory item */
 	bool canBeRunNow(bool checkItem = false) const;
 };
@@ -195,6 +197,8 @@ public:
 	void stoppedAllInteractions(Scene *scene);
 	/** CInteractionController::Init (108054): restores ves, act and importance */
 	void init();
+	/** CInteractionController::CleanXml (1056E4): every interaction back to the design, enabled */
+	void cleanXml();
 
 	// CInteractionController::SetActive: the first interaction with this name sets act, or adds it
 	bool setActive(const Common::String &name, int sceneId, int objectId, float act, float add);

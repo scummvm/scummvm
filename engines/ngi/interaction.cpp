@@ -1010,6 +1010,14 @@ void Interact::init() {
 	_importance = _importanceOriginal;
 }
 
+// CInteract::CleanXml (105534)
+void Interact::cleanXml() {
+	_weight = _weightOriginal;
+	_activity = _activityOriginal;
+	_importance = _importanceOriginal;
+	_runnableTime = 0;
+}
+
 // CInteract::OnUpdate (105D00)
 bool Interact::onUpdate(uint elapsed) {
 	const bool runnable = canBeRunNow(true);
@@ -1263,6 +1271,17 @@ void InteractionController::stoppedAllInteractions(Scene *scene) {
 void InteractionController::init() {
 	for (Interact *interact : _interactions)
 		interact->init();
+}
+
+// CInteractionController::CleanXml (1056E4)
+void InteractionController::cleanXml() {
+	for (SceneInteractions &scene : _scenes) {
+		for (ObjectInteractions &object : scene._objects) {
+			for (Interact *interact : object._interacts)
+				interact->cleanXml();
+		}
+	}
+	_enabled = true;
 }
 
 // CInteractionController::SetVes (106DC8): the first interaction with the name
