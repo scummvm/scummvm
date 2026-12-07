@@ -25,33 +25,74 @@
 #include "graphics/opengl/system_headers.h"
 #include "twine/renderer/renderer_indexed.h"
 
+namespace OpenGL {
+class Shader;
+}
+
 namespace TwinE {
 
 class OpenGLRenderer : public IndexedGLRenderer {
 public:
 	explicit OpenGLRenderer(Graphics::ManagedSurface &target);
+	~OpenGLRenderer() override;
 
 	static bool isAvailable();
 
 private:
 	bool beginDraw(const Common::Rect &clip) override;
-	void drawVertices(Primitive mode, const Vertex *vertices, int count) override;
+	void drawPrimitive(Primitive mode, const Vertex *vertices, int count, const DrawParams &params) override;
+	void drawMarbleTrapezoids(const Trapezoid *traps, int count, const DrawParams &params) override;
+	void drawSpherePrimitive(const DrawParams &params) override;
 	void readback(const Common::Rect &bounds) override;
 	void endDraw() override;
 	void setHolomapTexture(const byte *rgba) override;
 
-	bool createFramebuffer();
+	bool ensureResources();
+	void destroyResources();
+	void saveState();
 	void restoreState();
+	void applyMaterial(const DrawParams &params);
+	void uploadAndDraw(Primitive mode, const Vertex *vertices, int count);
+	void uploadBackground(const Common::Rect &bounds);
 	void applyScissor(const Common::Rect &rect) const;
 
+	OpenGL::Shader *_shader = nullptr;
+	GLuint _vbo = 0;
 	GLuint _framebuffer = 0;
 	GLuint _colorTexture = 0;
+	GLuint _bgTexture = 0;
+	GLuint _teleTexture = 0;
 	GLuint _holomapTexture = 0;
-	GLint _drawFramebuffer = 0;
-	GLint _readFramebuffer = 0;
-	GLint _program = 0;
+	bool _initialized = false;
+	bool _initFailed = false;
+
+	GLint _prevDrawFramebuffer = 0;
+	GLint _prevReadFramebuffer = 0;
+	GLint _prevViewport[4] = {0, 0, 0, 0};
+	GLint _prevScissorBox[4] = {0, 0, 0, 0};
+	GLboolean _prevScissorTest = GL_FALSE;
+	GLboolean _prevBlend = GL_FALSE;
+	GLboolean _prevDepthTest = GL_FALSE;
+	GLboolean _prevStencilTest = GL_FALSE;
+	GLboolean _prevCullFace = GL_FALSE;
+	GLboolean _prevDither = GL_FALSE;
+	GLboolean _prevColorMask[4] = {GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE};
+	GLfloat _prevClearColor[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+	GLint _prevProgram = 0;
+	GLint _prevActiveTexture = GL_TEXTURE0;
+	GLint _prevTexture2D = 0;
+	GLint _prevArrayBuffer = 0;
+	GLint _prevPackAlignment = 4;
+	GLint _prevUnpackAlignment = 4;
+	GLint _prevPackRowLength = 0;
+	GLint _prevUnpackRowLength = 0;
+	GLint _prevPackBuffer = 0;
+	GLint _prevUnpackBuffer = 0;
+
 	Common::Rect _clip;
 	Common::Array<byte> _pixels;
+	Common::Array<byte> _bgPixels;
+	Common::Array<Vertex> _scratchVerts;
 };
 
 } // namespace TwinE
