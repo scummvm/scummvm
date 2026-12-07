@@ -106,6 +106,7 @@ MODULE_OBJS = \
 	fullpipe/mobile/creditscontroller.o \
 	fullpipe/mobile/debugcontroller.o \
 	fullpipe/mobile/exitmanager.o \
+	fullpipe/mobile/finalflic.o \
 	fullpipe/mobile/fpcontroller.o \
 	fullpipe/mobile/fpguicontroller.o \
 	fullpipe/mobile/help.o \

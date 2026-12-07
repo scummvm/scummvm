@@ -33,6 +33,7 @@
 #include "ngi/sound.h"
 #include "ngi/zcontroller.h"
 #include "ngi/statics.h"
+#include "ngi/fullpipe/mobile/finalflic.h"
 #include "ngi/xmlnode.h"
 #include "ngi/debugger/testmode.h"
 
@@ -290,6 +291,32 @@ void checkPreload(Scene &scene) {
 	check(preload.needInScene(0, scene._sceneId), "PRELOAD: an unknown movement is the id 0, as CIDList::FindId");
 }
 
+// CFinalFlic::OnRender (198394) and OnUpdate (198408): the alpha steps and the fade out flag
+void checkFinalFlic() {
+	FinalFlic fade;
+	check(fade._alpha == 255 && fade._flags == 0 && !fade._playing, "FinalFlic: constructor (alpha 255, no flags)");
+	fade.onRender();
+	check(fade._alpha == 255, "FinalFlic: no flag, no fade");
+	fade.onUpdate(0);
+	check((fade._flags & FinalFlic::kFadeOut) != 0, "FinalFlic: update with alpha above 0 starts the fade out");
+	int steps = 0;
+	while ((fade._flags & FinalFlic::kFadeOut) && steps < 100) {
+		fade.onRender();
+		steps++;
+	}
+	check(fade._alpha == 0 && fade._flags == 0 && steps == 26, "FinalFlic: fade out in 26 steps of 10 to 0");
+	fade._flags = FinalFlic::kFadeIn;
+	steps = 0;
+	while ((fade._flags & FinalFlic::kFadeIn) && steps < 100) {
+		fade.onRender();
+		steps++;
+	}
+	check(fade._alpha == 255 && fade._flags == 0 && steps == 26, "FinalFlic: fade in in 26 steps of 10 to 255");
+	fade._playing = true;
+	fade.onUpdate(0);
+	check(fade._flags == 0, "FinalFlic: update does nothing while it is on");
+}
+
 void checkSceneFile(const Common::String &path) {
 	Scene scene;
 	scene._sceneId = idOf("SC_1");
@@ -330,6 +357,7 @@ void runXmlCheck(const Common::String &what) {
 	checkDocument();
 	checkCapture();
 	checkIds();
+	checkFinalFlic();
 	if (what.hasPrefix("load:"))
 		checkSceneFile(what.substr(5));
 	if (g_failed)
