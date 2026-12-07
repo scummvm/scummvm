@@ -215,7 +215,9 @@ void Actor::initSprite(int32 spriteNum, int32 actorIdx) {
 	if (spriteNum != -1 && localActor->_body != spriteNum) {
 		const BoundingBox *spritebbox = _engine->_resources->_spriteBoundingBox.bbox(spriteNum);
 		localActor->_body = spriteNum;
-		localActor->_boundingBox = *spritebbox;
+		if (spritebbox) {
+			localActor->_boundingBox = *spritebbox;
+		}
 	}
 }
 

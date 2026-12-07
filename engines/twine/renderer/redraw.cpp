@@ -371,6 +371,9 @@ int32 Redraw::fillExtraDrawingList(DrawListStruct *drawList, int32 drawListPos) 
 }
 
 void Redraw::processDrawListShadows(const DrawListStruct &drawCmd) {
+	if ((int)drawCmd.num >= _engine->_resources->_spriteShadowPtr.sprites()) {
+		return;
+	}
 	// get actor position on screen
 	const IVec3 &projPos = _engine->_renderer->projectPoint(drawCmd.xw - _engine->_grid->_worldCube.x, drawCmd.yw - _engine->_grid->_worldCube.y, drawCmd.zw - _engine->_grid->_worldCube.z);
 
