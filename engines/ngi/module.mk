@@ -100,6 +100,7 @@ MODULE_OBJS = \
 	fullpipe/lift.o \
 	fullpipe/mobile/achievementcontroller.o \
 	fullpipe/mobile/achievements.o \
+	fullpipe/mobile/achievementspage.o \
 	fullpipe/mobile/arcadeinterface.o \
 	fullpipe/mobile/catalog.o \
 	fullpipe/mobile/chaptercontroller.o \

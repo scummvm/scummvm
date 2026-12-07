@@ -40,6 +40,7 @@
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/mobile/achievementcontroller.h"
 #include "ngi/fullpipe/mobile/achievements.h"
+#include "ngi/fullpipe/mobile/achievementspage.h"
 #include "ngi/fullpipe/mobile/finalflic.h"
 #include "ngi/xmlnode.h"
 #include "ngi/debugger/testmode.h"
@@ -52,6 +53,7 @@ struct XmlCheck {
 	static void checkTextField(Scene &scene);
 	static void checkDialog(Scene &scene);
 	static void checkAchievementController();
+	static void checkAchievementsPage();
 };
 
 namespace {
@@ -721,6 +723,100 @@ void XmlCheck::checkAchievementController() {
 	check(!card->_icon && !card->_achievement && card->_description.empty() && card->_name == "Name", "OnHide: the icon, the achievement and the text go, the name stays");
 }
 
+// CAchievementsPage (196948 .. 197340): the icons of one page of the list, laid out in two columns
+void XmlCheck::checkAchievementsPage() {
+	Scene *list = g_ngi->findScene(SC_ACHIEVEMENTS);
+	Scene *common = g_ngi->findScene(SC_COMMON);
+	check(list != nullptr && common != nullptr, "AchievementsPage: the scenes of the list and of the icons");
+	if (!list || !common)
+		return;
+	PictureObject *grey = common->findPictureObjectById(PIC_ACHIEVEMENT_0, 0);
+	PictureObject *marker = list->findPictureObjectById(PIC_SC_ACHIEVEMENTS_FB_ICON, 0);
+	check(grey && marker, "AchievementsPage: the pictures of the grey icon and of the FB icon");
+	if (!grey || !marker)
+		return;
+
+	Achievement reached;
+	Achievement open;
+	Achievement shared;
+	reached._id = "R";
+	reached._name = "Reached";
+	reached._state = Achievement::kReached;
+	reached._icon = common->findPictureObjectById(PIC_ACHIEVEMENTS_BGR, 0);
+	open._id = "O";
+	open._name = "Open";
+	open._state = Achievement::kNotReached;
+	shared._id = "S";
+	shared._name = "Shared";
+	shared._state = Achievement::kReached;
+	shared._icon = reached._icon;
+	shared._isFB = true;
+
+	AchievementsPage page(list);
+	check(page._scene == list && !page._font && page._drawables.empty() && page.size() == 0, "AchievementsPage: constructor, an empty page");
+	page.addAchievement(&reached);
+	page.addAchievement(&open);
+	page.addAchievement(&shared);
+	check(page._drawables.size() == 3 && page.size() == 96 && page._drawables[1]._achievement == &open && !page._drawables[1]._icon && page._drawables[1]._name.empty(),
+		"AddAchievement: the entries keep their order, 32 bytes each");
+
+	const uint pictures = list->_pictureObjects.size();
+	page.onShow();
+	check(page._font != nullptr && list->_pictureObjects.size() == pictures + 6, "OnShow: the font, and two copies per achievement are in the scene");
+	const AchievementsPage::Drawable &first = page._drawables[0];
+	const AchievementsPage::Drawable &second = page._drawables[1];
+	const AchievementsPage::Drawable &third = page._drawables[2];
+	check(first._icon && first._icon->_scaleX == 0.7f && first._icon->_scaleY == 0.7f && first._name == "Reached" && third._name == "Shared" && second._name == "Open",
+		"OnShow: the icon is scaled by 0.7, the name is copied");
+	check(first._icon->_picture == reached._icon->_picture && second._icon->_picture == grey->_picture && first._fbIcon->_picture == marker->_picture,
+		"OnShow: the icon of a reached achievement, else the grey one, and the FB icon");
+	check(first._icon->_x == 120 && first._icon->_y == 40 && second._icon->_y == 135 && third._icon->_y == 230 && second._fbIcon->_x == 120 && second._fbIcon->_y == 136,
+		"OnShow: the first column at x 120, a row every 95, the FB icon one lower");
+	check(first._textTop == 40 && first._textRight == 410 && first._textBottom == 135 && first._textLeft == 130.0f + first._icon->getSizeF().x && third._textTop == 230,
+		"OnShow: the box of the name is right of the icon, 290 wide and 95 high");
+
+	// ten icons: the second column starts at x 410 with the sixth
+	AchievementsPage full(list);
+	Achievement many[10];
+	for (uint i = 0; i < 10; i++) {
+		many[i]._state = Achievement::kReached;
+		many[i]._icon = reached._icon;
+		full.addAchievement(&many[i]);
+	}
+	full.onShow();
+	check(full._drawables[4]._icon->_x == 120 && full._drawables[4]._icon->_y == 420 && full._drawables[5]._icon->_x == 410 && full._drawables[5]._icon->_y == 40
+		&& full._drawables[9]._icon->_y == 420 && full._drawables[9]._textRight == 700, "OnShow: the sixth icon starts the second column at x 410");
+	full.onHide();
+
+	// OnRender: the icons and the names
+	Graphics::ManagedSurface &screen = g_ngi->_backgroundSurface;
+	const uint32 white = screen.format.RGBToColor(255, 255, 255);
+	screen.fillRect(Common::Rect(screen.w, screen.h), white);
+	page.onRender();
+	uint painted = 0;
+	for (int y = 0; y < 330; y++) {
+		for (int x = 100; x < 500; x++)
+			painted += screen.getPixel(x, y) != white;
+	}
+	check(painted > 0, "OnRender: draws the icons and the names");
+
+	// OnMouseLKeyUp: a tap beside the icons does nothing, a tap on the second icon opens its card
+	const Scene *before = g_ngi->getCurrentScene();
+	page.onMouseLKeyUp(5.0f, 5.0f);
+	check(g_ngi->getCurrentScene() == before, "OnMouseLKeyUp: no icon under the finger, nothing happens");
+	const Common::Point middle = second._icon->getCenter();
+	page.onMouseLKeyUp(static_cast<float>(middle.x), static_cast<float>(middle.y));
+	Scene *card = g_ngi->findScene(SC_ACHIEVEMENT);
+	check(g_ngi->getCurrentScene() == card, "OnMouseLKeyUp: the tap on an icon pushes the card");
+	const AchievementController *controller = static_cast<AchievementController *>(card->_controller.get());
+	check(controller->_achievement == &open && controller->_icon == grey && controller->_name == "Open", "OnMouseLKeyUp: the card shows that achievement");
+	g_ngi->popScene();
+	check(g_ngi->getCurrentScene() == before, "the card closes");
+
+	page.onHide();
+	check(!page._font && list->_pictureObjects.size() == pictures, "OnHide: the copies leave the scene, the font is dropped");
+}
+
 void runXmlCheck(const Common::String &what) {
 	g_failed = 0;
 	checkDocument();
@@ -729,6 +825,7 @@ void runXmlCheck(const Common::String &what) {
 	checkFinalFlic();
 	checkMoviePlayer();
 	XmlCheck::checkAchievementController();
+	XmlCheck::checkAchievementsPage();
 	if (what.hasPrefix("load:"))
 		checkSceneFile(what.substr(5));
 	if (g_failed)
