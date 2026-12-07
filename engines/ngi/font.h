@@ -66,6 +66,8 @@ public:
 	void print(Graphics::ManagedSurface &target, const Common::String &text, float x, float y, float width, float height, int align, int verticalAlign, const XmlColor &color = XmlColor(), float z = 0) const;
 	/** CFont::GetTextSize (F9CCC): one line, the spacing is added to every character */
 	void getTextSize(const Common::String &text, float &width, float &height, float spacing = 0) const;
+	/** CFont::GetTextSize (FACE2): divided to the width, the widest line, the heights added */
+	Vector2 getWrappedTextSize(const Common::String &text, float width, float spacing = 0) const;
 	/** CFont::IsChar (F95AA): the font has the character */
 	bool isChar(char chr) const;
 	/** CFont::PrintAlignedSpacing (FA24C): one line with the spacing after every character */

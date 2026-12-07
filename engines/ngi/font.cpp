@@ -416,6 +416,23 @@ void BitmapFont::getTextSize(const Common::String &text, float &width, float &he
 	}
 }
 
+// CFont::GetTextSize (FACE2): the width is cut to whole pixels for DivideString
+Vector2 BitmapFont::getWrappedTextSize(const Common::String &text, float width, float spacing) const {
+	const Common::Array<Common::String> lines = divideString(text, static_cast<float>(static_cast<uint>(width)));
+	Vector2 size;
+	size.x = 0;
+	size.y = 0;
+	for (const Common::String &line : lines) {
+		float lineWidth;
+		float lineHeight;
+		getTextSize(line, lineWidth, lineHeight, spacing);
+		size.y += lineHeight;
+		if (size.x < lineWidth)
+			size.x = lineWidth;
+	}
+	return size;
+}
+
 static int roundAwayFromZero(float value) {
 	return (int)(value + (value < 0.0f ? -0.5f : 0.5f));
 }
