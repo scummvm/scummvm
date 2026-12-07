@@ -19,6 +19,8 @@
  *
  */
 
+#include "graphics/cursorman.h"
+
 #include "ww/darkhalf/dh_game.h"
 #include "ww/graphics.h"
 #include "ww/gxlarchive.h"
@@ -725,8 +727,42 @@ void GameDarkHalf::r11_r18_scrollToRoom10_17() {
 
 // TODO: the original shows Thad going away on the road, waits 3 seconds, then calls refreshBackground
 void GameDarkHalf::r9_travelToTown() {
-	// TODO: the animation of the road scrolling up (kra09: backg.pcx, road.pcx, homer.pcx, Thad scaled down)
+	displayCharacterSpriteAction(3, 0);
+
+	GxlArchive *kra09Gxl = new GxlArchive("kra09");
+	// The room without the road
+	_vm->drawImageToSurface(kra09Gxl, "backg.pcx", _workSurface, 0, 0);
+
+	WWSurface *roadSurface = new WWSurface(320, 132);
+	_vm->drawImageToSurface(kra09Gxl, "road.pcx", roadSurface, 0, 0);
+	// Not the same condition as in r9_refreshRoomBackground_proc
+	if (_chapter == 1 || (_gameFlags5 & 0x20))
+		_vm->drawImageToSurface(kra09Gxl, "homer.pcx", roadSurface, 62, 88);
+
+	// Thad, seen from behind and scaled down, at the end of the road
+	WWSurface *thadSprite = new WWSurface(15, 18);
+	thadSprite->scaleSurface(_standingSprites[3]);
+	roadSurface->drawSurfaceTransparent(thadSprite, 258, 20);
+	delete thadSprite;
+
+	CursorMan.showMouse(false);
+
+	// The road slides down out of the screen
+	for (int i = 0; i < 88; i += 3) {
+		_backgroundSurface->drawSurface(_workSurface, 0, 0);
+		const Graphics::Surface roadPart = roadSurface->getSubArea(Common::Rect(0, 0, 320, 132 - i));
+		_backgroundSurface->drawSurfaceTransparent(&roadPart, 0, i);
+		_vm->_screen->drawSurface(_backgroundSurface, 0, 0);
+		// Possible improvement compared to the original: the original has no delay, the speed depended on the CPU
+		_vm->waitMillis(20);	// CHECKME
+	}
+
+	delete roadSurface;
+	delete kra09Gxl;
+	_vm->waitMillis(3000);
+
 	refreshBackground(17, 265, 125, 3, true);
+	CursorMan.showMouse(true);
 	// Thad's house, the town and the cemetery can be reached with the town map
 	guess_townMapLocations[0] = 1;
 	guess_townMapLocations[1] = 1;
