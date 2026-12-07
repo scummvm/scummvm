@@ -173,7 +173,7 @@ void LoadDump::dumpPhase(const Phase *phase, int index, const Movement *movement
 	else if (phase == movement->_nextStatic)
 		shared = " next-statics";
 	line(Common::String::format("\t\tPHASE %d xy %d,%d some %d,%d delay %d relative %d sound %u loop %d flags %d rect %s tex %s delayTicks %d msg %d%s", index, phase->_x, phase->_y, phase->_someX,
-		phase->_someY, phase->_delayMs, phase->_delayRelative, (uint)phase->_soundId, phase->_loopSound, phase->_flags, rectText(phase->_rect).c_str(), textureText(*phase).c_str(), phase->_delay,
+		phase->_someY, phase->_delayMs, phase->_delayRelative, (uint)phase->_soundId, phase->_loopSound, phase->_flags, rectText(phase->_rect).c_str(), textureText(*phase->getTexture()).c_str(), phase->_delay,
 		phase->_messageNum, shared));
 	if (phase->_command)
 		dumpCommand(phase->_command.get(), index);
@@ -182,7 +182,7 @@ void LoadDump::dumpPhase(const Phase *phase, int index, const Movement *movement
 void LoadDump::dumpStatics(const Statics *statics) {
 	line(Common::String::format("\tSTATICS %s name %s xy %d,%d some %d,%d delay %d relative %d sound %u loop %d flags %d rect %s tex %s picture %s",
 		idName(statics->_staticsId).c_str(), quoted(statics->_staticsName).c_str(), statics->_x, statics->_y, statics->_someX, statics->_someY, statics->_delayMs, statics->_delayRelative,
-		(uint)statics->_soundId, statics->_loopSound, statics->_flags, rectText(statics->_rect).c_str(), textureText(*statics).c_str(), textureText(statics->_picture).c_str()));
+		(uint)statics->_soundId, statics->_loopSound, statics->_flags, rectText(statics->_rect).c_str(), textureText(*statics->getTexture()).c_str(), textureText(statics->_picture).c_str()));
 }
 
 void LoadDump::dumpMovement(const Movement *movement) {

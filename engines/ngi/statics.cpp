@@ -711,15 +711,10 @@ bool AniObject::hit(int x, int y) {
 
 bool AniObject::getPixelAtPos(int x, int y, uint32 *pixel, bool hitOnly) {
 	bool res = false;
-	Texture *pic;
-
-	if (_movement)
-		pic = _movement->_curPhase;
-	else
-		pic = _statics;
-
-	if (!pic)
+	Phase *phase = _movement ? _movement->_curPhase : _statics;
+	if (!phase)
 		return false;
+	Texture *pic = phase->getTexture();
 
 	int ongoing;
 	int xani, yani;
@@ -904,7 +899,7 @@ void AniObject::render(Common::Point scroll) {
 	if (g_ngi->_gameVersion >= 201509) {
 		const Phase *phase = _movement ? _movement->_curPhase : _statics;
 		if (phase && (_flags & 4)) {
-			phase->blitTo(g_ngi->_backgroundSurface, topLeft() - scroll, getRenderParams((_flags & 8) != 0));
+			phase->getTexture()->blitTo(g_ngi->_backgroundSurface, topLeft() - scroll, getRenderParams((_flags & 8) != 0));
 		}
 		return;
 	}
@@ -1055,18 +1050,13 @@ void AniObject::preloadMovements(MovTable *mt) {
 
 // CAniObject::GetFullSize (EEB00): the texture size times the scale, as floats
 Vector2 AniObject::getFullSize() const {
-	Texture *pic;
-
-	if (_movement)
-		pic = _movement->_curPhase;
-	else
-		pic = _statics;
+	const Phase *phase = _movement ? _movement->_curPhase : _statics;
 
 	Vector2 size;
 	size.x = 0.0f;
 	size.y = 0.0f;
-	if (pic) {
-		const Dims dims = pic->getDimensions();
+	if (phase) {
+		const Dims dims = phase->getDimensions();
 		size.x = dims.x * _scaleX;
 		size.y = dims.y * _scaleY;
 	}
@@ -3361,7 +3351,11 @@ Phase::Phase() {
 
 // CPhase::CPhase (EF508)
 Phase::Phase(const XmlNode &node, int sceneId, int aniId, int movementId, int index, bool dxt, bool locale) : Phase() {
-	createTexture(*this, PathManager::makePhasePath(sceneId, aniId, movementId, index, locale));
+	const Common::Path path = PathManager::makePhasePath(sceneId, aniId, movementId, index, locale);
+	if (g_ngi->_gameVersion >= 201509)
+		_texture = createTexture(path);
+	else
+		createTexture(*this, path);
 	_flags = node.attrInt("flags", 0);
 	_x = static_cast<int>(node.attrFloat("x", 0.0f));
 	_y = static_cast<int>(node.attrFloat("y", 0.0f));
@@ -3382,6 +3376,26 @@ Phase::Phase(Phase *src, bool reverse) {
 	_field_7E = 0;
 
 	debugC(1, kDebugAnimation, "Phase::Phase(src, %d)", reverse);
+
+	if (!reverse && g_ngi->_gameVersion >= 201509) {
+		// CPhase::CPhase(CPhase *) (EF3B4): the texture of the path of the source
+		_texture = createTexture(src->getTexture()->getFileName());
+		_x = src->_x;
+		_y = src->_y;
+		_someX = src->_someX;
+		_someY = src->_someY;
+		_rect = src->_rect;
+		if (src->getCommand())
+			_command.reset(src->getCommand()->createClone());
+		_delay = src->_delay;
+		_delayMs = src->_delayMs;
+		_delayRelative = src->_delayRelative;
+		_soundId = src->_soundId;
+		_loopSound = src->_loopSound;
+		_field_6A = src->_field_6A;
+		_flags = src->_flags;
+		return;
+	}
 
 	if (reverse) {
 		if (!src->_bitmap)
@@ -3416,11 +3430,6 @@ Phase::Phase(Phase *src, bool reverse) {
 
 		_someX = src->_someX;
 		_someY = src->_someY;
-		// CPhase::CPhase(CPhase *) (EF3B4) copies the offset +4/+8
-		if (g_ngi->_gameVersion >= 201509) {
-			_x = src->_x;
-			_y = src->_y;
-		}
 	}
 
 	_rect = src->_rect;

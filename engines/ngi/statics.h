@@ -49,7 +49,7 @@ class StepArray : public CObject {
 	void insertPoints(const PointList &points);
 };
 
-class StaticPhase : public Texture {
+class StaticPhase : protected Texture {
  public:
 	int16 _delay;     // Extra animation ticks in binary projects.
 	int16 _countdown;
@@ -60,11 +60,40 @@ class StaticPhase : public Texture {
   public:
 	StaticPhase();
 
+	using Texture::_x;
+	using Texture::_y;
+	// the archive projects: the phase is the texture, these work on its own pixels and palette
+	using Texture::getAlpha;
+	using Texture::getConvertedBitmap;
+	using Texture::getPaletteData;
+	using Texture::getPixelData;
+	using Texture::hit;
+	using Texture::render;
+	using Texture::setAlpha;
+	/** Windows: frees the pixels and the data; a texture of the cache is not the phase's to free */
+	void unload() {
+		if (!_texture)
+			Texture::unload();
+	}
+	/** CPhase::GetTexture (EED26): the texture of the cache, the phase itself for the archives */
+	Texture *getTexture() { return _texture ? _texture : this; }
+	const Texture *getTexture() const { return _texture ? _texture : this; }
+	/** CPhase::Load and Unload (EF438, EF4A0) */
+	uint loadTexture() { return getTexture()->loadTexture(); }
+	uint unloadTexture() { return getTexture()->unloadTexture(); }
+	/** CPhase::IsTextureLoaded and GetSize (EEAE0, EED2A) */
+	bool isTextureLoaded() const { return getTexture()->isTextureLoaded(); }
+	Dims getDimensions() const { return getTexture()->getDimensions(); }
+
 	bool load(MfcArchive &file) override;
 
 	virtual Common::String toXML();
 
 	Command *getCommand() { return _command.get(); }
+
+protected:
+	/** CPhase +24 and CStatics +64 (XML projects): the texture of the cache, not owned */
+	Texture *_texture = nullptr;
 };
 
 class Phase : public StaticPhase {

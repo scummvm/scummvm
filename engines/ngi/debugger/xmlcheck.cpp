@@ -65,6 +65,7 @@ struct XmlCheck {
 	static void checkGui(Scene &scene);
 	static void checkSlider(Scene &scene);
 	static void checkRenderResources(Scene &scene);
+	static void checkPhaseTextures(Scene &scene);
 	static void checkButton(Scene &scene);
 	static void checkGuiText(Scene &scene);
 	static void checkGuiTextButton(Scene &scene);
@@ -254,7 +255,7 @@ void checkAnis(Scene &scene) {
 	check(second->_soundId == idOf("SND_1_002") && second->_loopSound && second->_delayMs == 2 && second->_delayRelative == 1 && second->_flags == 3 && second->_x == 4 && second->_y == -6, "PHASE: sound, cycled, delay, flags, x y");
 	check(second->_command && second->_command->_cmd == kCmdSetLogic && second->_command->_messageNum == 7, "PHASE: the COMMAND child");
 	check(!sigh->_phases[2]->_loopSound && sigh->_phases[2]->_soundId == 0, "PHASE: cycled without a sound is not read");
-	check(sigh->_phases[2]->getFileName().toString('/').hasSuffix(".003.png"), "PHASE: the index of the file is the index among the children (a foreign child counts)");
+	check(sigh->_phases[2]->getTexture()->getFileName().toString('/').hasSuffix(".003.png"), "PHASE: the index of the file is the index among the children (a foreign child counts)");
 }
 
 void checkSounds(Scene &scene) {
@@ -412,6 +413,7 @@ void checkSceneFile(const Common::String &path) {
 	XmlCheck::checkGui(scene);
 	XmlCheck::checkSlider(scene);
 	XmlCheck::checkRenderResources(scene);
+	XmlCheck::checkPhaseTextures(scene);
 	XmlCheck::checkDialog(scene);
 	XmlCheck::checkButton(scene);
 	XmlCheck::checkGuiText(scene);
@@ -696,6 +698,34 @@ void XmlCheck::checkRenderResources(Scene &scene) {
 		check(!big->hitAlpha(5.0f, 5.0f, 1), (name + ": an empty pixel is no hit from alpha 1").c_str());
 		delete big;
 	}
+}
+
+// CPhase::CPhase (EF508, EF3B4), CStatics::Init (EF69C): the textures of the cache by path
+void XmlCheck::checkPhaseTextures(Scene &scene) {
+	AniObject *egg = scene.findAniObjectById(idOf("ANI_EGGBREAKER"), 0);
+	Movement *sigh = egg ? egg->getMovement(idOf("MV_EGBR_SIGH")) : nullptr;
+	Statics *lower = egg ? egg->getStatic(idOf("ST_EGBR_HEADLOWER")) : nullptr;
+	if (!sigh || sigh->_phases.size() != 4 || !lower) {
+		check(false, "PHASE textures: the synthetic animation is there");
+		return;
+	}
+	Phase *phase = sigh->_phases[1];
+	Texture *texture = phase->getTexture();
+	check(texture->isCached() && texture == createTexture(texture->getFileName()),
+		"PHASE: the texture is the one of the cache by its path");
+	check(phase->getDimensions() == texture->getDimensions(), "PHASE: the size is the one of the texture");
+	// a copy makes the texture of the path of its source: a loaded one counts one more
+	texture->_loadCount = 0;
+	phase->loadTexture();
+	const bool pixels = texture->isTextureLoaded();
+	const int loaded = texture->_loadCount;
+	phase->unloadTexture();
+	check(loaded == 1 && texture->_loadCount == (pixels ? 0 : 1), "PHASE: Load and Unload are the ones of the texture (a texture without pixels is not unloaded)");
+	texture->_loadCount = 1;
+	Phase copy(phase, false);
+	check(copy.getTexture() == texture && texture->_loadCount == 2 && copy._x == phase->_x && copy._y == phase->_y && copy._flags == phase->_flags && copy._delayMs == phase->_delayMs && copy._someX == phase->_someX &&
+		copy._command && copy._command.get() != phase->_command.get(), "PHASE: the copy has the texture of the path of its source and the fields of EF3B4");
+	texture->_loadCount = 0;
 }
 
 // CGuiTextField (FFA04 .. 103362): the editing, the limit, the cursor, the hit test
