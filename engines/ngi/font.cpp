@@ -407,11 +407,11 @@ Common::Array<Common::String> BitmapFont::divideString(const Common::String &tex
 }
 
 // CFont::GetTextSize (F9CCC): width = advances + kerning to the next letter, height = tallest
-void BitmapFont::getTextSize(const Common::String &text, float &width, float &height) const {
+void BitmapFont::getTextSize(const Common::String &text, float &width, float &height, float spacing) const {
 	width = 0;
 	height = 0;
 	for (uint i = 0; i < text.size(); i++) {
-		width += getCharAdvance((byte)text[i]) + (i + 1 < text.size() ? getKerningOffset((byte)text[i], (byte)text[i + 1]) : 0);
+		width += getCharAdvance((byte)text[i]) + (i + 1 < text.size() ? getKerningOffset((byte)text[i], (byte)text[i + 1]) : 0) + spacing;
 		height = MAX<float>(height, getBoundingBox((byte)text[i]).bottom + 2 * _outline + _spacing.y);
 	}
 }
@@ -643,6 +643,64 @@ Vector2 BitmapFont::printAlignedPart(Graphics::ManagedSurface &target, const Com
 	Vector2 size = printPart(target, line, color, left, y, z, start, end);
 	space.advance = spaceAdvance;
 	size.x += left - x;
+	return size;
+}
+
+// CFont::IsChar (F95AA)
+bool BitmapFont::isChar(char chr) const {
+	return _glyphs.contains((byte)chr);
+}
+
+// CFont::PrintSpacing (FA1B8): every character is followed by the extra spacing
+Vector2 BitmapFont::printSpacing(Graphics::ManagedSurface &target, const Common::String &line, const XmlColor &color, float x, float y, float z, float spacing) const {
+	Vector2 size;
+	size.x = 0;
+	size.y = 0;
+	float kerning = 0;
+	for (uint i = 0; i < line.size(); i++) {
+		const byte chr = line[i];
+		const Vector2 step = printChar(target, color, x + size.x, y, z, chr, kerning);
+		size.x = (spacing + step.x) + size.x;
+		if (size.y < step.y)
+			size.y = step.y;
+		kerning = getKerningOffset(chr, (byte)line.c_str()[i + 1]);
+	}
+	return size;
+}
+
+// CFont::PrintAlignedSpacing (FA24C): the justified space is widened as PrintAlignedPart does
+Vector2 BitmapFont::printAlignedSpacing(Graphics::ManagedSurface &target, const Common::String &line, float x, float y, int align, float width, float spacing, const XmlColor &color, float z) const {
+	const Glyph &space = glyph(' ');
+	const float spaceAdvance = space.advance;
+	float textWidth;
+	float textHeight;
+	getTextSize(line, textWidth, textHeight, spacing);
+	float wideAdvance = spaceAdvance;
+	switch (align) {
+	case kAlignRight:
+		x = x - textWidth;
+		break;
+	case kAlignCenter:
+		x = x - textWidth * 0.5f;
+		y = y - textHeight * 0.5f;
+		break;
+	case kAlignJustify: {
+		uint spaces = 0;
+		for (uint i = 0; i < line.size(); i++)
+			spaces += line[i] == ' ';
+		if (spaces) {
+			wideAdvance = spaceAdvance + (width - textWidth) / spaces;
+			if (wideAdvance > spaceAdvance * 5.0f)
+				wideAdvance = spaceAdvance;
+		}
+		break;
+	}
+	default:
+		break;
+	}
+	space.advance = wideAdvance;
+	const Vector2 size = printSpacing(target, line, color, x, y, z, spacing);
+	space.advance = spaceAdvance;
 	return size;
 }
 

@@ -64,8 +64,12 @@ public:
 	void drawCentered(Graphics::ManagedSurface &target, const Common::Rect &bounds, const Common::String &text) const;
 	/** CFont::Print with the vertical alignment; color and z as the original (white, 0) */
 	void print(Graphics::ManagedSurface &target, const Common::String &text, float x, float y, float width, float height, int align, int verticalAlign, const XmlColor &color = XmlColor(), float z = 0) const;
-	/** CFont::GetTextSize (one line, extra spacing 0) */
-	void getTextSize(const Common::String &text, float &width, float &height) const;
+	/** CFont::GetTextSize (F9CCC): one line, the spacing is added to every character */
+	void getTextSize(const Common::String &text, float &width, float &height, float spacing = 0) const;
+	/** CFont::IsChar (F95AA): the font has the character */
+	bool isChar(char chr) const;
+	/** CFont::PrintAlignedSpacing (FA24C): one line with the spacing after every character */
+	Vector2 printAlignedSpacing(Graphics::ManagedSurface &target, const Common::String &line, float x, float y, int align, float width, float spacing, const XmlColor &color = XmlColor(), float z = 0) const;
 	/** CFont::PrintRotate: one line, turned by the angle (radians) about (x, y) */
 	void printRotate(Graphics::ManagedSurface &target, const Common::String &text, float x, float y, float angle) const;
 	/** CFont::Print (F9E40): one line from (x, y), no alignment */
@@ -89,6 +93,7 @@ public:
 	void drawChar(Graphics::ManagedSurface *target, uint32 chr, int x, int y, uint32 color) const override;
 
 private:
+	friend class GuiTextField;
 	class Loader;
 	struct Glyph {
 		Common::Rect source;
@@ -103,6 +108,7 @@ private:
 	Vector2 charHit(float x, float y, int pointX, int pointY, uint minAlpha, byte chr, float kerning, bool &hit) const;
 	Vector2 printPart(Graphics::ManagedSurface &target, const Common::String &line, const XmlColor &color, float x, float y, float z, int start, int end) const;
 	Vector2 printAlignedPart(Graphics::ManagedSurface &target, const Common::String &line, const XmlColor &color, float x, float y, float z, int align, float width, int start, int end) const;
+	Vector2 printSpacing(Graphics::ManagedSurface &target, const Common::String &line, const XmlColor &color, float x, float y, float z, float spacing) const;
 	Vector2 hitPart(const Common::String &line, float x, float y, int pointX, int pointY, uint minAlpha, int start, int end, bool &hit) const;
 	Vector2 hitAlignedPart(const Common::String &line, float x, float y, int pointX, int pointY, uint minAlpha, int align, float width, int start, int end, bool &hit) const;
 	float lineHeight(const Common::String &line) const;
