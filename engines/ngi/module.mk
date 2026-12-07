@@ -12,6 +12,7 @@ MODULE_OBJS = \
 	gameloader.o \
 	gfx.o \
 	guimanager.o \
+	guitextfield.o \
 	init.o \
 	input.o \
 	interaction.o \

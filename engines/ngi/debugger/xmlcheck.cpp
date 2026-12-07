@@ -24,6 +24,8 @@
 #include "common/ptr.h"
 
 #include "ngi/ngi.h"
+#include "ngi/font.h"
+#include "ngi/guitextfield.h"
 #include "ngi/messages.h"
 #include "ngi/movieplayer.h"
 #include "ngi/motion.h"
@@ -43,6 +45,7 @@ namespace NGI {
 /** the friend of the classes whose fields the checks read */
 struct XmlCheck {
 	static void checkMotion8(Scene &scene);
+	static void checkTextField(Scene &scene);
 };
 
 namespace {
@@ -353,6 +356,7 @@ void checkSceneFile(const Common::String &path) {
 	checkZController(scene);
 	checkPreload(scene);
 	XmlCheck::checkMotion8(scene);
+	XmlCheck::checkTextField(scene);
 }
 
 } // End of anonymous namespace
@@ -371,6 +375,75 @@ void XmlCheck::checkMotion8(Scene &scene) {
 		const Statics *statics = scene.findAniObjectById(idOf("ANI_BOY"), 0)->getStatic(idOf("ST_BOY_STAND"));
 		check(statics && item._halfWidth == statics->getDimensions().x * 0.5f && item._height == statics->getDimensions().y && !statics->isTextureLoaded(), "MOVEITEM: half width and height of the texture of the statics, unloaded again");
 	}
+}
+
+// CGuiTextField (FFA04 .. 103362): the editing, the limit, the cursor, the hit test
+void XmlCheck::checkTextField(Scene &scene) {
+	const BitmapFont *font = g_ngi->getFont("dlg.xml");
+	check(font != nullptr, "GuiTextField: the font dlg.xml loads");
+	if (!font)
+		return;
+
+	GuiTextField field(scene);
+	field._id = "FIELD";
+	field._pos = Common::Point(100, 100);
+	field._width = 200;
+	field._height = 30;
+	field.showAndActivate();
+	field.setFont(font);
+	check(field._activeChar == -1, "GuiTextField: SetFont with the cursor at -1 changes nothing");
+	field.setText("abc");
+	check(field._text == "abc" && field._shownText == "abc" && field._activeChar == 3, "GuiTextField: SetText puts the cursor after the text");
+	check(field._cursorWidth > 0 && field._cursorHeight > 0 && field._cursorX > 100.0f, "GuiTextField: SetActiveChar measures the cursor");
+
+	check(field.hit(Common::Point(150, 110)) && !field.hit(Common::Point(50, 110)) && !field.hit(Common::Point(150, 140)), "GuiTextField: Hit for the left aligned box");
+	check(field.onMouseMove(Common::Point(150, 110)) && field._selected && !field.onMouseMove(Common::Point(50, 110)) && !field._selected, "GuiTextField: OnMouseMove selects");
+
+	field.onChar('Z');
+	check(field._text == "abc", "GuiTextField: no editing before the field is pressed");
+	field._selected = true;
+	check(!field.onMouseLKeyDown(Common::Point(0, 110)) && field._editing && field._pressed && field._activeChar == 0, "GuiTextField: a press left of the text edits at 0");
+	field.onChar('X');
+	field.onChar('Y');
+	check(field._text == "XYabc" && field._activeChar == 2, "GuiTextField: OnChar inserts at the cursor");
+	field.onKeyDown(67);
+	check(field._text == "Xabc" && field._activeChar == 1, "GuiTextField: DEL (67) removes the character before the cursor");
+	field.onKeyDown(0);
+	check(field._activeChar == 0, "GuiTextField: key 0 moves the cursor left");
+	field.onKeyDown(67);
+	check(field._text == "Xabc" && field._activeChar == 0, "GuiTextField: DEL at the start changes nothing");
+	field.setText("0123456789ABC");
+	check(field._text == "0123456789" && field._activeChar == 10, "GuiTextField: SetText cuts the text at the limit");
+	field.onChar('Q');
+	check(field._text == "0123456789", "GuiTextField: a full field takes no character");
+	field.addText("Z");
+	check(field._text == "0123456789Z" && field._shownText == "0123456789Z", "GuiTextField: AddText appends (no limit)");
+	field.setText("ab");
+	field._numeric = true;
+	field.onChar('c');
+	field.onChar('7');
+	field.onChar('.');
+	check(field._text == "ab7.", "GuiTextField: the numeric field takes digits and the dot");
+	field._numeric = false;
+
+	field._blinkTime = 0;
+	check(!field.update(499) && field._cursorVisible && field.update(1) && !field._cursorVisible && field._blinkTime == 0, "GuiTextField: Update blinks the cursor every 500 ms");
+
+	Graphics::ManagedSurface surface(400, 300, Graphics::PixelFormat::createFormatARGB32());
+	surface.fillRect(Common::Rect(400, 300), 0);
+	field._cursorVisible = true;
+	field.render(surface, Vector2{0, 0});
+	uint painted = 0;
+	for (int y = 0; y < 300; y++) {
+		for (int x = 0; x < 400; x++)
+			painted += surface.getPixel(x, y) != 0;
+	}
+	check(painted > 0, "GuiTextField: Render draws the text and the cursor");
+
+	check(!field.onMouseLKeyUp(Common::Point(0, 0)) && !field.onMouseRKeyDown(Common::Point(0, 0)) && !field.onMouseRKeyUp(Common::Point(0, 0)), "GuiTextField: the other mouse handlers do nothing");
+	field._selected = false;
+	field.onMouseLKeyDown(Common::Point(0, 110));
+	check(!field._editing && !field._pressed, "GuiTextField: a press of the unselected field ends the editing");
 }
 
 void runXmlCheck(const Common::String &what) {
