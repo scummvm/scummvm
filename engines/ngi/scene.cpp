@@ -1719,7 +1719,10 @@ bool Scene::isEntranceQueue(uint32 queueId) const {
 
 // CScene::Message (120BA4): the controller's OnMessage (slot +112), then INTERACT_ENDED clears
 // the flag (+104) of the interaction found by FindInteraction(param, 0, 0)
-void Scene::message(const Common::String &name, const Common::String &param, MessageQueue *queue) {
+void Scene::message(const Common::String &nameRef, const Common::String &paramRef, MessageQueue *queue) {
+	// the handler can free the command that owns these strings
+	const Common::String name(nameRef);
+	const Common::String param(paramRef);
 	if (_controller)
 		_controller->onMessage(name, param, queue);
 	if (name == "INTERACT_ENDED" && g_ngi->_gameVersion >= 201509) {
