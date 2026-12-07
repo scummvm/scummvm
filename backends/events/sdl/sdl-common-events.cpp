@@ -290,6 +290,21 @@ void SdlEventSource::setEngineRunning(const bool value) {
 	_engineRunning = value;
 }
 
+void SdlEventSource::pumpWindowEvents() {
+	SDL_Event ev;
+	Common::Event event;
+	while (SDL_PollEvent(&ev)) {
+#if SDL_VERSION_ATLEAST(3, 0, 0)
+		if (ev.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED || ev.type == SDL_EVENT_WINDOW_EXPOSED)
+#elif SDL_VERSION_ATLEAST(2, 0, 0)
+		if (ev.type == SDL_WINDOWEVENT)
+#else
+		if (ev.type == SDL_VIDEORESIZE || ev.type == SDL_VIDEOEXPOSE)
+#endif
+			dispatchSDLEvent(ev, event);
+	}
+}
+
 bool SdlEventSource::handleResizeEvent(Common::Event &event, int w, int h) {
 	if (_graphicsManager) {
 		_graphicsManager->notifyResize(w, h);
