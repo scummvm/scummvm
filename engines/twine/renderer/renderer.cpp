@@ -33,6 +33,7 @@
 #include "twine/menu/interface.h"
 #include "twine/renderer/renderer_software.h"
 #include "twine/renderer/redraw.h"
+#include "twine/renderer/screens.h"
 #include "twine/resources/resources.h"
 #include "twine/scene/actor.h"
 #include "twine/scene/grid.h"
@@ -45,6 +46,7 @@ namespace TwinE {
 #define RENDERTYPE_DRAWLINE 0
 #define RENDERTYPE_DRAWPOLYGON 1
 #define RENDERTYPE_DRAWSPHERE 2
+#define RENDERTYPE_DRAWTEXTUREDPOLYGON 3
 
 Renderer::Renderer(TwinEEngine *engine) : _engine(engine) {
 }
@@ -482,13 +484,76 @@ uint8 *Renderer::prepareLines(const Common::Array<BodyLine> &lines, int32 &numOf
 	return renderBufferPtr;
 }
 
-uint8 *Renderer::preparePolygons(const Common::Array<BodyPolygon> &polygons, int32 &numOfPrimitives, RenderCommand **renderCmds, uint8 *renderBufferPtr, ModelData *modelData) {
+uint8 *Renderer::preparePolygons(const BodyData &bodyData, int32 &numOfPrimitives, RenderCommand **renderCmds, uint8 *renderBufferPtr, ModelData *modelData) {
+	const Common::Array<BodyPolygon> &polygons = bodyData.getPolygons();
+	const Common::Array<uint32> &textures = bodyData.getTextures();
+	const bool canUseBodyTex = _engine->isLBA2() && _engine->_resources->_bodyTextureAtlas != nullptr && _engine->_resources->_bodyTextureAtlasSize >= 65536;
+
 	for (const BodyPolygon &polygon : polygons) {
 		const uint8 materialType = polygon.materialType;
 		const uint8 numVertices = polygon.indices.size();
 		assert(numVertices <= 16);
 
+		const uint8 baseType = polygon.polyType & 0xFF;
+		const bool isEnv = (polygon.polyType & 0x4000) != 0;
+		const bool isTextured = canUseBodyTex && !isEnv && baseType >= 8;
+
 		int16 zMax = -32000;
+
+		if (isTextured) {
+			CmdRenderTexturedPolygon *destTex = (CmdRenderTexturedPolygon *)(void *)renderBufferPtr;
+			renderBufferPtr += sizeof(CmdRenderTexturedPolygon);
+			ComputedVertex *const vertices = (ComputedVertex *)(void *)renderBufferPtr;
+			renderBufferPtr += numVertices * sizeof(ComputedVertex);
+
+			const uint8 sub = baseType & 3;
+			destTex->renderType = (sub == 0) ? kTexturedSolid : ((sub == 1) ? kTexturedFlat : kTexturedGouraud);
+			destTex->chromaKey = (baseType & 4) != 0 ? 1 : 0;
+			destTex->numVertices = numVertices;
+
+			const uint32 texInfo = polygon.textureHandle < textures.size() ? textures[polygon.textureHandle] : 0xFFFF0000u;
+			destTex->texOffset = (uint16)(texInfo & 0xFFFF);
+			destTex->repMask = (uint16)((texInfo >> 16) & 0xFFFF);
+
+			const uint16 flatIdx = polygon.normals.empty() ? 0 : polygon.normals[0];
+			const int16 flatVal = flatIdx < ARRAYSIZE(modelData->normalTable) ? modelData->normalTable[flatIdx] : 0;
+			destTex->flatIntensity = CLIP<int16>(flatVal, 0, 15);
+
+			for (int16 idx = 0; idx < numVertices; ++idx) {
+				const uint16 vertexIndex = polygon.indices[idx];
+				const I16Vec3 *point = &modelData->flattenPoints[vertexIndex];
+				ComputedVertex &v = vertices[idx];
+				v.x = point->x;
+				v.y = point->y;
+				if (idx < 4) {
+					v.u = polygon.uv[idx][0];
+					v.v = polygon.uv[idx][1];
+				} else {
+					v.u = 0;
+					v.v = 0;
+				}
+				if (destTex->renderType == kTexturedGouraud) {
+					const uint16 shadeEntry = idx < (int16)polygon.normals.size() ? polygon.normals[idx] : 0;
+					const int16 normalVal = shadeEntry < ARRAYSIZE(modelData->normalTable) ? modelData->normalTable[shadeEntry] : 0;
+					v.intensity = CLIP<int16>(normalVal, 0, 15);
+				} else {
+					v.intensity = destTex->flatIntensity;
+				}
+				zMax = MAX<int16>(zMax, point->z);
+			}
+
+			if (!isPolygonVisible(vertices)) {
+				renderBufferPtr = (uint8 *)destTex;
+				continue;
+			}
+
+			numOfPrimitives++;
+			(*renderCmds)->depth = zMax;
+			(*renderCmds)->renderType = RENDERTYPE_DRAWTEXTUREDPOLYGON;
+			(*renderCmds)->dataPtr = (uint8 *)destTex;
+			(*renderCmds)++;
+			continue;
+		}
 
 		CmdRenderPolygon *destinationPolygon = (CmdRenderPolygon *)(void*)renderBufferPtr;
 		destinationPolygon->numVertices = numVertices;
@@ -568,7 +633,7 @@ const Renderer::RenderCommand *Renderer::depthSortRenderCommands(int32 numOfPrim
 bool Renderer::renderObjectIso(const BodyData &bodyData, RenderCommand **renderCmds, ModelData *modelData, Common::Rect &modelRect) {
 	int32 numOfPrimitives = 0;
 	uint8 *renderBufferPtr = _renderCoordinatesBuffer;
-	renderBufferPtr = preparePolygons(bodyData.getPolygons(), numOfPrimitives, renderCmds, renderBufferPtr, modelData);
+	renderBufferPtr = preparePolygons(bodyData, numOfPrimitives, renderCmds, renderBufferPtr, modelData);
 	renderBufferPtr = prepareLines(bodyData.getLines(), numOfPrimitives, renderCmds, renderBufferPtr, modelData);
 	prepareSpheres(bodyData.getSpheres(), numOfPrimitives, renderCmds, renderBufferPtr, modelData);
 
@@ -576,6 +641,10 @@ bool Renderer::renderObjectIso(const BodyData &bodyData, RenderCommand **renderC
 		return false;
 	}
 	const RenderCommand *cmds = depthSortRenderCommands(numOfPrimitives);
+
+	if (_engine->isLBA2() && _engine->_resources->_bodyTextureAtlas != nullptr) {
+		_rasterizer->setBodyTexture(_engine->_resources->_bodyTextureAtlas, _engine->_resources->_bodyTextureAtlasSize, _engine->_screens->getClutGouraud(), sizeof(_engine->_screens->_clutGouraud), _engine->_screens->getClutGeneration());
+	}
 
 	_rasterizer->begin(_engine->_interface->_clip);
 	const int details = _engine->_cfgfile.PolygonDetails;
@@ -599,6 +668,12 @@ bool Renderer::renderObjectIso(const BodyData &bodyData, RenderCommand **renderC
 			const CmdRenderPolygon *header = (const CmdRenderPolygon *)(const void*)pointer;
 			const ComputedVertex *vertices = (const ComputedVertex *)(const void *)(pointer + sizeof(CmdRenderPolygon));
 			_rasterizer->drawPolygon(*header, vertices, details);
+			break;
+		}
+		case RENDERTYPE_DRAWTEXTUREDPOLYGON: {
+			const CmdRenderTexturedPolygon *header = (const CmdRenderTexturedPolygon *)(const void *)pointer;
+			const ComputedVertex *vertices = (const ComputedVertex *)(const void *)(pointer + sizeof(CmdRenderTexturedPolygon));
+			_rasterizer->drawTexturedPolygon(*header, vertices);
 			break;
 		}
 		case RENDERTYPE_DRAWSPHERE: {

@@ -47,6 +47,7 @@ Resources::~Resources() {
 	}
 	free(_fontPtr);
 	free(_sjisFontPtr);
+	free(_bodyTextureAtlas);
 }
 
 void Resources::initPalettes() {
@@ -245,6 +246,10 @@ void Resources::initResources() {
 
 		if (!_spriteBoundingBox.loadFromHQR(TwineResource(Resources::HQR_RESS_FILE, RESSHQR_LBA2_SPRITEBOXDATA), false)) {
 			warning("Failed to load LBA2 sprite bounding box data");
+		}
+		_bodyTextureAtlasSize = HQR::getAllocEntry(&_bodyTextureAtlas, Resources::HQR_RESS_FILE, RESSHQR_LBA2_TEXTURES);
+		if (_bodyTextureAtlasSize < 65536) {
+			warning("Failed to load LBA2 body texture atlas (size %u)", _bodyTextureAtlasSize);
 		}
 	}
 

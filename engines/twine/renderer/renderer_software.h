@@ -37,6 +37,8 @@ public:
 
 	void begin(const Common::Rect &clip) override;
 	void drawPolygon(const CmdRenderPolygon &polygon, const ComputedVertex *vertices, int details) override;
+	void setBodyTexture(const byte *atlas, uint32 atlasSize, const byte *clut, uint32 clutSize, uint32 clutGeneration) override;
+	void drawTexturedPolygon(const CmdRenderTexturedPolygon &polygon, const ComputedVertex *vertices) override;
 	bool drawLine(int x1, int y1, int x2, int y2, byte color) override;
 	void drawSphere(int x, int y, int radius, uint8 renderType, uint16 color, int details) override;
 	void drawBox(const Common::Rect &rect, byte color) override;
@@ -51,6 +53,8 @@ private:
 	Graphics::ManagedSurface &_target;
 	Common::Rect _clip;
 	const byte *_holomapImage = nullptr;
+	const byte *_bodyAtlas = nullptr;
+	const byte *_bodyClut = nullptr;
 
 	ComputedVertex _clippedPolygonVertices1[128];
 	ComputedVertex _clippedPolygonVertices2[128];
