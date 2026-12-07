@@ -119,16 +119,8 @@ class GameProject : public CObject {
 	int _startSceneId = 0;
 	/** PROJECT dbg_font (CGame::CreateContent): the font of CDebugger */
 	Common::String _debugFont;
-	/** CURSORCONTROLLER of the project (CCursor): the picture shown for a cursor type */
-	struct PointerSpec {
-		int type = 0;
-		float offsetX = 0;
-		float offsetY = 0;
-		Common::String scene;
-		Common::String picture;
-		Common::String move;
-	};
-	Common::Array<PointerSpec> _pointers;
+	/** FullPipe.xml (CGame +128), kept for CGame::CreateContent */
+	XmlNode *_document = nullptr;
 	/** interactions.xml, parsed once (CGame::LoadInteractions FE778) */
 	XmlNode *_interactions = nullptr;
 

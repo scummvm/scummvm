@@ -27,6 +27,7 @@ namespace NGI {
 class Texture;
 class GameObject;
 class Scene;
+class XmlNode;
 
 void setInputDisabled(bool state);
 
@@ -84,6 +85,9 @@ public:
 		float offsetX = 0;
 		float offsetY = 0;
 		int frame = -1; // CCursor +16: the frame of the movement, -1 without one
+		Common::String sceneName; // +20
+		Common::String pictureName; // +24
+		Common::String move; // +28
 		/** CCursor::Update (F54B8): true when the frame of the moving picture changed */
 		bool update(uint32 elapsed);
 	};
@@ -102,6 +106,8 @@ public:
 	void render(int x, int y);
 	/** CCursorController::Render: the held object and the pointer picture, no cursor text */
 	void render();
+	/** CCursorController::Create (F5F88), CCursor::CCursor (F5150): a CURSOR child makes a pointer */
+	void create(const XmlNode &node);
 	/** CCursorController::Init (F556C), CCursor::Init (F5258): find the pointer pictures */
 	void initPointers();
 	/** CCursorController::Load (F55FC) / Unload (F55D6): the pictures of the pointers */

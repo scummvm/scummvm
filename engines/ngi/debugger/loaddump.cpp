@@ -452,13 +452,13 @@ void LoadDump::dumpProject(const GameProject &project) {
 		if (!tag._tag.empty())
 			line(Common::String::format("SCENE id %s file %s", idName(tag._sceneId).c_str(), quoted(tag._tag).c_str()));
 	}
-	for (uint i = 0; i < project._pointers.size(); i++) {
-		const GameProject::PointerSpec &spec = project._pointers[i];
-		line(Common::String::format("CURSOR %u type %d ofs %s,%s scene %s id %s move %s", i, spec.type, fl(spec.offsetX).c_str(), fl(spec.offsetY).c_str(), quoted(spec.scene).c_str(),
-			quoted(spec.picture).c_str(), quoted(spec.move).c_str()));
-	}
 	if (g_ngi->_inputController) {
 		const Common::Array<CursorController::Pointer> &pointers = g_ngi->_inputController->_pointers;
+		for (uint i = 0; i < pointers.size(); i++) {
+			const CursorController::Pointer &spec = pointers[i];
+			line(Common::String::format("CURSOR %u type %d ofs %s,%s scene %s id %s move %s", i, spec.type, fl(spec.offsetX).c_str(), fl(spec.offsetY).c_str(), quoted(spec.sceneName).c_str(),
+				quoted(spec.pictureName).c_str(), quoted(spec.move).c_str()));
+		}
 		for (uint i = 0; i < pointers.size(); i++)
 			line(Common::String::format("POINTER %u type %d picture %s copy %d ofs %s,%s frame %d", i, pointers[i].type, pointers[i].picture ? idName(pointers[i].picture->_id).c_str() : "-",
 				pointers[i].picture ? pointers[i].picture->_copyId : 0, fl(pointers[i].offsetX).c_str(), fl(pointers[i].offsetY).c_str(), pointers[i].frame));

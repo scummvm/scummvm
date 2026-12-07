@@ -35,6 +35,7 @@
 #include "ngi/fullpipe/mobile/map.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/gameloader.h"
+#include "ngi/input.h"
 #include "ngi/inventory.h"
 #include "ngi/behavior.h"
 #include "ngi/physics.h"
@@ -438,17 +439,6 @@ private:
 		if (!parent->ignore && (parent->name != "PROJECT" ||
 				(node->name != "DIALOGCONTROLLER" && node->name != "CURSORCONTROLLER")))
 			return false;
-		if (node->name == "CURSOR" && parent->name == "CURSORCONTROLLER") {
-			// CCursor::CCursor (F5150)
-			GameProject::PointerSpec spec;
-			spec.type = atoi(node->values.getValOrDefault("type", "0").c_str());
-			spec.offsetX = atof(node->values.getValOrDefault("ofsX", "0").c_str());
-			spec.offsetY = atof(node->values.getValOrDefault("ofsY", "0").c_str());
-			spec.scene = node->values.getValOrDefault("scene");
-			spec.picture = node->values.getValOrDefault("id");
-			spec.move = node->values.getValOrDefault("move");
-			_project._pointers.push_back(spec);
-		}
 		node->layout = _XMLkeys;
 		node->ignore = true;
 		return true;
@@ -1339,6 +1329,7 @@ private:
 } // End of anonymous namespace
 
 GameProject::~GameProject() {
+	delete _document;
 	delete _interactions;
 }
 
@@ -1509,6 +1500,11 @@ Common::Error GameLoader::openProject(const Common::Path &projectPath, const Sce
 	if (!parser.loadStream(SearchMan.createReadStreamForMember(projectPath), projectPath.toString()) || !parser.parse())
 		return Common::Error(Common::kNoGameDataFoundError, "Could not read the Full Pipe project");
 
+	delete project._document;
+	project._document = loadXmlDocument(SearchMan.createReadStreamForMember(projectPath), projectPath.toString());
+	if (!project._document)
+		return Common::Error(Common::kNoGameDataFoundError, "Could not read the Full Pipe project");
+
 	start = parser.startScene();
 	if (!start)
 		return Common::Error(Common::kNoGameDataFoundError, "Could not find the Full Pipe start scene");
@@ -1526,6 +1522,11 @@ void GameLoader::createContent() {
 		g_ngi->debugger().init(_gameProject->_debugFont);
 	g_ngi->incrementLoadingPercent(1);
 	g_ngi->incrementLoadingPercent(1);
+	const XmlNode &project = _gameProject->_document->child("PROJECT");
+	for (uint i = 0; i < project.childCount(); i++) {
+		if (project[i].name() == "CURSORCONTROLLER")
+			_inputController->create(project[i]);
+	}
 	for (uint i = 0; i < _gameProject->_sceneTagList->size(); i++)
 		g_ngi->incrementLoadingPercent(2);
 }
