@@ -2143,6 +2143,11 @@ bool AniObject::startMovementTimed(Movement *mov, int messageQueueId, int dynPha
 		_movement->gotoFirstFrame();
 	}
 
+	// CMovement::Start (EFC96): SetNext sets the first frame (SetCurrent loads it) before the size is
+	// read; a reverse start leaves no phase, so no sound
+	if (!reverse)
+		mov->_curPhase->setCurrent(_id, !g_ngi->_preloadManager->isPreloaded(movementId), silent);
+
 	float x = _x;
 	float y = _y;
 	if (slide)
@@ -2172,9 +2177,7 @@ bool AniObject::startMovementTimed(Movement *mov, int messageQueueId, int dynPha
 
 	newex->postMessage();
 
-	// CMovement::SetFrame (EF8B8) of the first frame: a reverse start leaves no phase, so no sound
-	if (!reverse)
-		mov->_curPhase->setCurrent(_id, !g_ngi->_preloadManager->isPreloaded(movementId), silent);
+	// CMovement::SetFrame (EF8B8) of the first frame
 	if (!silent)
 		mov->_curPhase->execCmd();
 	// CAniObject::SetCurFrame (F0C76) of the start frame
