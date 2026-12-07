@@ -931,6 +931,21 @@ uint Texture::unloadTexture() {
 	return size;
 }
 
+// CRender::CreateTexture (11BE80): the pixels are made empty at once, the load count stays 0
+Texture *Texture::createSized(int width, int height) {
+	Texture *texture = new Texture();
+	texture->_width = width;
+	texture->_height = height;
+	texture->_bitmap.reset(new Bitmap());
+	texture->_bitmap->_width = width;
+	texture->_bitmap->_height = height;
+	texture->_bitmap->_surface = new Graphics::ManagedSurface(width, height, Graphics::PixelFormat::createFormatRGBA32());
+	texture->_bitmap->_surface->clear(0);
+	if (width > 2048 || height > 590)
+		texture->_hitFlag = false;
+	return texture;
+}
+
 RenderResources::~RenderResources() {
 	clear();
 }
@@ -1352,8 +1367,10 @@ bool Texture::isPointInside(int x, int y) {
 	return false;
 }
 
-// CTexture::Hit (11B480), GetColor (11B456); the flag +24 of a texture over 2048 x 590 is not kept
+// CTexture::Hit (11B480), GetColor (11B456, 11B528)
 bool Texture::hitAlpha(float x, float y, uint minAlpha) const {
+	if (!_hitFlag)
+		return false;
 	const int pixelX = static_cast<int>(x + (x < 0.0f ? -0.5f : 0.5f));
 	const int pixelY = static_cast<int>(y + (y < 0.0f ? -0.5f : 0.5f));
 	uint alpha = 0;

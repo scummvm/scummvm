@@ -160,6 +160,8 @@ public:
 
 	void copyMemoryObject2(Texture &src);
 
+	/** CRender::CreateTexture (11BE80): an empty texture, the hit flag is off above 2048 x 590 */
+	static Texture *createSized(int width, int height);
 	/** The texture is in the cache of the render resources, which owns it */
 	bool isCached() const { return _cached; }
 
@@ -173,6 +175,7 @@ protected:
 	int _height;
 	Common::ScopedPtr<Bitmap> _bitmap;
 	int _loadCount = 0; // CTexture +28
+	bool _hitFlag = true; // CTexture +24: CTexture::Hit and GetColor answer nothing when it is off
 	bool _cached = false; // made by RenderResources::createTexture
 	bool _fileMissing = false; // the file of an XML texture is not there: it is not asked for again
 	int _hasMirroredBitmap;

@@ -648,7 +648,7 @@ void XmlCheck::checkSlider(Scene &scene) {
 	}
 }
 
-// CRenderResources::CreateTexture (11DA38)
+// CRenderResources::CreateTexture (11DA38), CRender::CreateTexture (11BE80), CTexture +24
 void XmlCheck::checkRenderResources(Scene &scene) {
 	RenderResources &resources = *g_ngi->_renderResources;
 	PictureObject *ladder = scene.findPictureObjectById(idOf("PIC_SC1_LADDER"), 0);
@@ -678,6 +678,22 @@ void XmlCheck::checkRenderResources(Scene &scene) {
 	Texture *unknown = resources.createTexture(missing);
 	check(unknown && unknown != shared && unknown->isCached() && unknown->getFileName() == missing && !unknown->isTextureLoaded() && resources.createTexture(missing) == unknown, "TEXTURECACHE: a path without a size is made, loaded and unloaded once");
 
+	// CTexture +24: a texture of CRender::CreateTexture (w, h) over 2048 x 590 does not answer a hit
+	const struct {
+		int width;
+		int height;
+		bool flag;
+	} sizes[] = { { 2048, 590, true }, { 2049, 590, false }, { 2048, 591, false }, { 100, 100, true }, { 4096, 1024, false } };
+	for (uint i = 0; i < ARRAYSIZE(sizes); i++) {
+		Texture *big = Texture::createSized(sizes[i].width, sizes[i].height);
+		big->_bitmap->_surface->fillRect(Common::Rect(10, 10, 20, 20), big->_bitmap->_surface->format.ARGBToColor(255, 255, 255, 255));
+		const Common::String name = Common::String::format("TEXTURE %dx%d", sizes[i].width, sizes[i].height);
+		check(big->getDimensions() == Dims(sizes[i].width, sizes[i].height) && big->isTextureLoaded() && big->_loadCount == 0 && !big->isCached(), (name + ": the empty texture has the size").c_str());
+		check(big->hitAlpha(15.0f, 15.0f, 1) == sizes[i].flag, (name + ": the opaque pixel is a hit only with the flag on").c_str());
+		check(big->hitAlpha(5.0f, 5.0f, 0) == sizes[i].flag, (name + ": alpha 0 on an empty pixel is a hit only with the flag on").c_str());
+		check(!big->hitAlpha(5.0f, 5.0f, 1), (name + ": an empty pixel is no hit from alpha 1").c_str());
+		delete big;
+	}
 }
 
 // CGuiTextField (FFA04 .. 103362): the editing, the limit, the cursor, the hit test
