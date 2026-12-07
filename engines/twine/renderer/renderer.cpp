@@ -847,14 +847,14 @@ void Renderer::animModel(ModelData *modelData, const BodyData &bodyData, RenderC
 					if (vIdx < allNormals.size() && vIdx < ARRAYSIZE(modelData->normalTable)) {
 						const BodyNormal &n = allNormals[vIdx];
 						const int64 dot = lx * n.x + ly * n.y + lz * n.z;
-						modelData->normalTable[vIdx] = dot > 0 ? (int16)CLIP<int32>((int32)(dot >> 30), 0, 15) : 0;
+						modelData->normalTable[vIdx] = dot > 0 ? (int16)CLIP<int32>((int32)((dot + (1LL << 29)) >> 30), 0, 15) : 0;
 					}
 				}
 				for (int32 i = 0; i < bone.numNormals; ++i, ++fIdx) {
 					if (fIdx < allNormals.size() && fIdx < ARRAYSIZE(modelData->normalTable)) {
 						const BodyNormal &n = allNormals[fIdx];
 						const int64 dot = lx * n.x + ly * n.y + lz * n.z;
-						modelData->normalTable[fIdx] = dot > 0 ? (int16)CLIP<int32>((int32)(dot >> 30), 0, 15) : 0;
+						modelData->normalTable[fIdx] = dot > 0 ? (int16)CLIP<int32>((int32)((dot + (1LL << 29)) >> 30), 0, 15) : 0;
 					}
 				}
 			}

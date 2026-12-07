@@ -71,7 +71,7 @@ void Screens::choicePalette() {
 	int32 xplIndex;
 	// Interior scenes or Citadel after storm (chapter >= 2) use the interior palette
 	const bool tempeteFinie = _engine->_gameState->hasGameFlag(253) >= 2;
-	if (_engine->_scene->_island == 0 && tempeteFinie) {
+	if (!_engine->_scene->isOutsideScene() || (_engine->_scene->_island == 0 && tempeteFinie)) {
 		xplIndex = RESS_XPL00;
 	} else {
 		xplIndex = RESS_XPL0 + _engine->_scene->_island;
