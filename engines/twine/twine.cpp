@@ -617,8 +617,9 @@ void TwinEEngine::introduction() {
 	bool abort = false;
 
 	if (isLBA2()) {
-		// abort |= _screens->loadImageDelay(_resources->activisionLogo(), 7);
-		abort |= _screens->loadImageDelay(_resources->eaLogo(), 7);
+		if (HQR::numEntries(Resources::HQR_SCREEN_FILE) > 75) {
+			abort |= _screens->loadImageDelay(_resources->eaLogo(), 7);
+		}
 	}
 
 	if (isLba1Classic()) {
