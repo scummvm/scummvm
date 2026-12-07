@@ -287,6 +287,26 @@ private:
 	void r20_pickUpRazor();
 	void guess_r20_talkToBarberChapter2();
 	void guess_r20_talkToBarberChapter3();
+	void r0_handleVerb();
+	void r0_openCloseCabinet(bool open);
+	void r0_pushPullBookcase(bool push);
+	void r0_lockUnlockCabinet();
+	void r0_liftPlant(bool lift);
+	void r0_pickUpKey();
+	void r0_pickUpPistol();
+	void r0_pickUpBook();
+	void r0_putBranchInBowl();
+	void r0_takeBranchFromBowl();
+	void r0_lightBranchInBowl();
+	void r0_cutRopes();
+	void r0_throwMolotovCocktail();
+	void r0_talkToLiz();
+	void r0_usePhone(bool dial);
+	void r0_dialPhone();
+	void guess_phoneCallAt4AM();
+	void guess_phoneCallCutsceneRoom0();
+	void playAnimation(const char *libName, const char *const *frames, int count, int x, int y, int delay);
+	void restoreBackgroundFromWork();
 
 	// Room objects
 	void moveObjectToRoom(int objectId, int roomNum);

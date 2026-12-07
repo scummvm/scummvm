@@ -187,8 +187,7 @@ void GameDarkHalf::handleVerb() {
 
 	switch (_roomNumber) {
 	case 0:
-		// TODO: r0_handleVerb
-		guess_tempLookAtFallback();
+		r0_handleVerb();
 		break;
 	case 1:
 		// TODO: r1_handleVerb
@@ -1295,6 +1294,547 @@ void GameDarkHalf::guess_r20_talkToBarberChapter2() {
 // TODO
 void GameDarkHalf::guess_r20_talkToBarberChapter3() {
 	warning("guess_r20_talkToBarberChapter3: not implemented yet");
+}
+
+void GameDarkHalf::r0_handleVerb() {
+	// Objects 0: bookcase, 1: ropes, 2: Liz, 3: pistol, 4: telephone, 5: plant, 6: bowl, 7: branch in bowl, 12: window,
+	// 13: bedroom, 14: front door, 15: key, 16: cabinet, 17: book, 18: hole in wall, 20: study
+	switch (_verbNumber) {
+	case kVerbLook:
+		displayText(_hotspotTextId);
+		break;
+	case kVerbWalkTo:
+		if (_hotspotTextId == 20 || _hotspotTextId == 18) {
+			refreshBackground(3, 255, 125, 1, true);
+		} else if (_hotspotTextId == 13) {
+			refreshBackground(1, 315, 105, 1, true);
+		} else if (_hotspotTextId == 14) {
+			if (_gameFlags0 & 0x20)
+				refreshBackground(12, 285, 75, 1, true);
+			else
+				refreshBackground(19, 285, 75, 1, true);
+		}
+		break;
+	case kVerbSearch:
+		if ((_gameFlags0 & 1) && _hotspotTextId == 16)
+			displayText((_gameFlags6 & 0x40) ? 1051 : 1174);
+		else
+			displayText(1051);
+		break;
+	case kVerbOpen:
+		// Original quirk: any object other than the window opens the cabinet
+		if (_hotspotTextId == 12)
+			displayText(1055);
+		else
+			r0_openCloseCabinet(true);
+		break;
+	case kVerbClose:
+		// Original quirk: any object closes the cabinet
+		r0_openCloseCabinet(false);
+		break;
+	case kVerbPush:
+		// Original quirk: any object moves the bookcase
+		r0_pushPullBookcase(true);
+		break;
+	case kVerbPull:
+		r0_pushPullBookcase(false);
+		break;
+	case kVerbUse:
+		if (_hotspotTextId == 4) {
+			// Answer the phone when it rings, otherwise call someone
+			r0_usePhone(!(_gameFlags2 & 1));
+		} else if (_hotspotTextId == 16) {
+			if (_firstObjectId == inventoryHotspotId(14))
+				r0_lockUnlockCabinet();
+			else
+				displayText(1171);
+		} else if (_hotspotTextId == 6 && _firstObjectId == inventoryHotspotId(7)) {
+			r0_putBranchInBowl();
+		} else if (_hotspotTextId == 7 && _firstObjectId == inventoryHotspotId(38)) {
+			r0_lightBranchInBowl();
+		} else if (_hotspotTextId == 1 && _firstObjectId == inventoryHotspotId(36)) {
+			r0_cutRopes();
+		} else if (_firstObjectId == inventoryHotspotId(29)) {
+			r0_throwMolotovCocktail();
+		} else {
+			displayText(1063);
+		}
+		break;
+	case kVerbPickUp:
+		if (_hotspotTextId == 5)
+			r0_liftPlant(true);
+		else if (_hotspotTextId == 15)
+			r0_pickUpKey();
+		else if (_hotspotTextId == 3)
+			r0_pickUpPistol();
+		else if (_hotspotTextId == 17)
+			r0_pickUpBook();
+		else if (_hotspotTextId == 4)
+			r0_usePhone(false);
+		else if (_hotspotTextId == 7)
+			r0_takeBranchFromBowl();
+		else
+			displayText(1060);
+		break;
+	case kVerbTalkTo:
+		if (_hotspotTextId == 2)
+			r0_talkToLiz();
+		break;
+	case kVerbGiveTo:
+		displayText(1063);
+		break;
+	default:
+		break;
+	}
+}
+
+// The cabinet must be unlocked (bit 0x200 of _gameFlags0). The pistol is inside until it's taken.
+void GameDarkHalf::r0_openCloseCabinet(bool open) {
+	if (_gameFlags4 & 0x40) {
+		displayText(1188);
+		return;
+	}
+	if (!(_gameFlags0 & 0x200) && open) {
+		displayText(1062);
+		return;
+	}
+	if ((_gameFlags0 & 1) && open) {
+		displayText(1053);
+		return;
+	}
+	if (!(_gameFlags0 & 1) && !open) {
+		displayText(1054);
+		return;
+	}
+
+	displayText(1065);
+	displayCharacterSpriteAction(2, 1);
+	GxlArchive *kra00Gxl = new GxlArchive("kra00");
+	drawRoomImage(kra00Gxl, "cab1.pcx", 12, 32);
+	CursorMan.showMouse(false);
+	displayCharacterSpriteAction(2, 0);
+	_vm->waitMillis(200);
+
+	if (open) {
+		drawRoomImage(kra00Gxl, "cab2.pcx", 12, 32);
+		if (!(_gameFlags6 & 0x40)) {
+			drawRoomImage(kra00Gxl, "pistol.pcx", 30, 61);
+			moveObjectToRoom(3, 0);
+		}
+	} else {
+		drawRoomImage(kra00Gxl, "cab0.pcx", 12, 32);
+		moveObjectToNowhere(3);
+	}
+
+	displayCharacterSpriteAction(2, 0);
+	CursorMan.showMouse(true);
+	_isInventoryOpen = false;
+	delete kra00Gxl;
+
+	if (open)
+		_gameFlags0 |= 1;
+	else
+		_gameFlags0 &= ~1;
+}
+
+// The bookcase hides the entrance of the study
+void GameDarkHalf::r0_pushPullBookcase(bool push) {
+	static const char *const kBookcasePictures[5] = { "bcase0.pcx", "bcase1.pcx", "bcase2.pcx", "bcase3.pcx", "bcase4.pcx" };
+
+	if ((_gameFlags0 & 2) && push) {
+		displayText(1053);
+		return;
+	}
+	if (!(_gameFlags0 & 2) && !push) {
+		displayText(1054);
+		return;
+	}
+	if (_chapter == 4 && (_gameFlags5 & 0x80)) {
+		displayText((_gameFlags4 & 0x400) ? 1133 : 1132);
+		return;
+	}
+
+	displayText(push ? 1056 : 1057);
+
+	GxlArchive *kra00Gxl = new GxlArchive("kra00");
+	CursorMan.showMouse(false);
+	displayCharacterSpriteAction(0, 6);
+	for (int i = 1; i < 5; ++i) {
+		drawRoomImage(kra00Gxl, kBookcasePictures[push ? i : 4 - i], 184, 32);
+		displayCharacterSpriteAction(3, 0);
+		_vm->waitMillis(200);
+	}
+	CursorMan.showMouse(true);
+	delete kra00Gxl;
+
+	// Objects 0: bookcase, 19: open bookcase, 20: study
+	if (push) {
+		_gameFlags0 |= 2;
+		moveObjectToNowhere(0);
+		moveObjectToRoom(19, 0);
+		moveObjectToRoom(20, 0);
+	} else {
+		_gameFlags0 &= ~2;
+		moveObjectToNowhere(20);
+		moveObjectToNowhere(19);
+		moveObjectToRoom(0, 0);
+	}
+}
+
+// Use the key with the cabinet: locks or unlocks it
+void GameDarkHalf::r0_lockUnlockCabinet() {
+	if (_gameFlags0 & 1) {
+		displayText(1176);
+		return;
+	}
+
+	CursorMan.showMouse(false);
+	walkTo(45, 75);
+	displayCharacterSpriteAction(2, 1);
+	_vm->waitMillis(1000);
+	if (_gameFlags0 & 0x200) {
+		displayText(1062);
+		_gameFlags0 &= ~0x200;
+	} else {
+		displayText(1066);
+		_gameFlags0 |= 0x200;
+	}
+	displayCharacterSpriteAction(2, 0);
+	_isInventoryOpen = false;
+	CursorMan.showMouse(true);
+}
+
+// The key is under the plant. Lift (or put back) the plant: puplant1.pcx to puplant4.pcx
+void GameDarkHalf::r0_liftPlant(bool lift) {
+	static const char *const kPlantPictures[4] = { "puplant1.pcx", "puplant2.pcx", "puplant3.pcx", "puplant4.pcx" };
+
+	if ((_gameFlags6 & 0x10) && lift) {
+		displayText(1063);
+		return;
+	}
+
+	refreshBackground(_roomNumber, _thadX, _thadY, 2, false);
+	GxlArchive *kra00Gxl = new GxlArchive("kra00");
+	WWSurface *plantSurface = new WWSurface(30, 55);
+	CursorMan.showMouse(false);
+
+	for (int i = 0; i < 4; ++i) {
+		restoreBackgroundFromWork();
+		if (lift) {
+			_vm->drawImageToSurface(kra00Gxl, kPlantPictures[i], plantSurface, 0, 0);
+		} else {
+			_vm->drawImageToSurface(kra00Gxl, kPlantPictures[3 - i], plantSurface, 0, 0);
+			// Once the key is taken, the floor is drawn over it
+			if (i < 2 && (_gameFlags6 & 0x10))
+				_vm->drawImageToSurface(kra00Gxl, "floor.pcx", plantSurface, 5, 48);
+		}
+		_backgroundSurface->drawSurfaceTransparent(plantSurface, 168, 40);
+		displayBackground();
+		_vm->waitMillis(200);
+	}
+
+	restoreBackgroundFromWork();
+	delete plantSurface;
+	CursorMan.showMouse(true);
+	delete kra00Gxl;
+
+	// Objects 5: plant, 15: key
+	if (lift) {
+		_gameFlags6 |= 0x20;
+		moveObjectToNowhere(5);
+		moveObjectToRoom(15, 0);
+		displayText(1065);
+	} else {
+		_gameFlags6 &= ~0x20;
+		moveObjectToNowhere(15);
+		moveObjectToRoom(5, 0);
+	}
+}
+
+void GameDarkHalf::r0_pickUpKey() {
+	displayText(1065);
+	GxlArchive *kra00Gxl = new GxlArchive("kra00");
+	WWSurface *plantSurface = new WWSurface(30, 55);
+	CursorMan.showMouse(false);
+
+	restoreBackgroundFromWork();
+	_vm->drawImageToSurface(kra00Gxl, "puplant5.pcx", plantSurface, 0, 0);
+	_backgroundSurface->drawSurfaceTransparent(plantSurface, 168, 40);
+	displayBackground();
+	_vm->waitMillis(200);
+
+	restoreBackgroundFromWork();
+	_vm->drawImageToSurface(kra00Gxl, "puplant4.pcx", plantSurface, 0, 0);
+	_vm->drawImageToSurface(kra00Gxl, "floor.pcx", plantSurface, 5, 48);
+	_backgroundSurface->drawSurfaceTransparent(plantSurface, 168, 40);
+	displayBackground();
+	_vm->waitMillis(200);
+
+	restoreBackgroundFromWork();
+	delete plantSurface;
+	CursorMan.showMouse(true);
+	delete kra00Gxl;
+
+	_inventoryItems[14].locationId = -1;
+	_gameFlags6 |= 0x10;
+	moveObjectToNowhere(15);
+	r0_liftPlant(false);
+}
+
+void GameDarkHalf::r0_pickUpPistol() {
+	GxlArchive *kra00Gxl = new GxlArchive("kra00");
+	drawRoomImage(kra00Gxl, "cab2.pcx", 12, 32);
+	delete kra00Gxl;
+
+	displayText(1065);
+	_gameFlags6 |= 0x40;
+	_inventoryItems[39].locationId = -1;
+	moveObjectToNowhere(3);
+	CursorMan.showMouse(false);
+	displayCharacterSpriteAction(2, 1);
+	_vm->waitMillis(250);
+	displayCharacterSpriteAction(2, 0);
+	CursorMan.showMouse(true);
+}
+
+void GameDarkHalf::r0_pickUpBook() {
+	displayText(1065);
+	_gameFlags6 |= 0x80;
+	_inventoryItems[17].locationId = -1;
+	moveObjectToNowhere(17);
+	refreshBackground(_roomNumber, _thadX, _thadY, 3, false);
+}
+
+void GameDarkHalf::r0_putBranchInBowl() {
+	displayText(1065);
+	_gameFlags3 |= 0x1000;
+	_inventoryItems[7].locationId = 0;
+	moveObjectToRoom(7, 0);
+	moveObjectToNowhere(6);
+	displayCharacterSpriteAction(0, 7);
+	refreshBackground(_roomNumber, _thadX, _thadY, 4, false);
+}
+
+void GameDarkHalf::r0_takeBranchFromBowl() {
+	displayCharacterSpriteAction(0, 7);
+	displayText(1065);
+	_gameFlags3 &= ~0x1000;
+	_inventoryItems[7].locationId = -1;
+	moveObjectToRoom(6, 0);
+	moveObjectToNowhere(7);
+	refreshBackground(_roomNumber, _thadX, _thadY, 4, false);
+}
+
+// Light the branch in the bowl with the lighter: the smoke sets off the smoke alarm, and the cops come in
+void GameDarkHalf::r0_lightBranchInBowl() {
+	static const char *const kSmokePictures1[3] = { "smoke0.pcx", "smoke1.pcx", "smoke2.pcx" };
+	static const char *const kSmokePictures2[3] = { "smoke3.pcx", "smoke4.pcx", "smoke5.pcx" };
+
+	if (!(_gameFlags3 & 0x800) || _chapter < 4) {
+		displayText(1072);
+		return;
+	}
+
+	if (_isInventoryOpen)
+		guess_toggleInventory();
+
+	displayCharacterSpriteAction(0, 7);
+	GxlArchive *kra00Gxl = new GxlArchive("kra00");
+	displayCharacterSpriteAction(5, 0);
+
+	for (int i = 0; i < 3; ++i) {
+		_vm->drawImageToScreen(kra00Gxl, kSmokePictures1[i], 117, 37);
+		_vm->waitMillis(200);
+	}
+	for (int j = 0; j < 6; ++j) {
+		for (int i = 0; i < 3; ++i) {
+			_vm->drawImageToScreen(kra00Gxl, kSmokePictures2[i], 117, 37);
+			_vm->waitMillis(200);
+		}
+	}
+	for (int i = 2; i >= 0; --i) {
+		_vm->drawImageToScreen(kra00Gxl, kSmokePictures1[i], 117, 37);
+		_vm->waitMillis(200);
+	}
+	delete kra00Gxl;
+
+	refreshBackground(_roomNumber, _thadX, _thadY, 4, false);
+	_vm->playSound("alarm.snd", true, 9000);
+	displayText(1128);
+	_gameFlags3 |= 0x2000;
+}
+
+// Use the scalpel with the ropes: Liz is free
+void GameDarkHalf::r0_cutRopes() {
+	static const char *const kUntiePictures[12] = {
+		"untie0.pcx", "untie1.pcx", "untie2.pcx", "untie3.pcx", "untie4.pcx", "untie5.pcx",
+		"untie6.pcx", "untie7.pcx", "untie8.pcx", "untie9.pcx", "untie10.pcx", "untie11.pcx"
+	};
+
+	displayText(1138);
+	playAnimation("kra00", kUntiePictures, 12, 216, 49, 75);
+	_gameFlags4 |= 0x100;
+	// Objects 2: Liz, 1: ropes
+	moveObjectToNowhere(2);
+	moveObjectToNowhere(1);
+	refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, false);
+}
+
+// Use the molotov cocktail with the bookcase, once Liz is free: the study blows up
+void GameDarkHalf::r0_throwMolotovCocktail() {
+	static const char *const kExplosionPictures[26] = {
+		"xplod0.pcx", "xplod1.pcx", "xplod2.pcx", "xplod3.pcx", "xplod4.pcx", "xplod5.pcx", "xplod6.pcx",
+		"xplod7.pcx", "xplod8.pcx", "xplod9.pcx", "xplod10.pcx", "xplod11.pcx", "xplod12.pcx", "xplod13.pcx",
+		"xplod14.pcx", "xplod15.pcx", "xplod16.pcx", "xplod17.pcx", "xplod18.pcx", "xplod19.pcx", "xplod20.pcx",
+		"xplod21.pcx", "xplod22.pcx", "xplod23.pcx", "xplod24.pcx", "xplod25.pcx"
+	};
+
+	if (_hotspotTextId != 0) {
+		displayText(1137);
+		return;
+	}
+	if (!(_gameFlags4 & 0x100)) {
+		displayText(1136);
+		return;
+	}
+
+	CursorMan.showMouse(false);
+	walkTo(75, 95);
+	displayCharacterSpriteAction(5, 0);
+	// Original bug: the table of the original has 26 pictures but only 25 are played. We now use that extract frame.
+	// Improvement compared to the original: the original has no delay, the speed depended on the CPU
+	playAnimation("kra00", kExplosionPictures, 25, 62, 14, 50);	// CHECKME: delay
+	_gameFlags4 |= 0x400;
+	// Objects 5: plant, 0: bookcase, 18: hole in wall, 49 and 50 (study)
+	moveObjectToNowhere(5);
+	moveObjectToNowhere(0);
+	moveObjectToRoom(18, 0);
+	moveObjectToNowhere(49);
+	moveObjectToRoom(50, 3);
+	_inventoryItems[29].locationId = -2;
+	displayText(1139);
+	refreshBackground(_roomNumber, _thadX, _thadY, 5, false);
+	CursorMan.showMouse(true);
+}
+
+void GameDarkHalf::r0_talkToLiz() {
+	guess_beginDialog("misc2.txt");
+	if (_gameFlags4 & 0x200) {
+		guess_displayDialog(14, false, 0, false, nullptr, 0);
+	} else {
+		guess_displayDialog(13, false, 0, false, nullptr, 0);
+		_gameFlags4 |= 0x200;
+	}
+	_vm->waitMillis(3000);
+	guess_endDialog();
+	displayKeybdn();
+}
+
+// Use the phone: dial (call Reggie or Miriam), or pick it up (answer it when it rings)
+void GameDarkHalf::r0_usePhone(bool dial) {
+	static const char *const kPickUpPictures[2] = { "phone0.pcx", "phone1.pcx" };
+	static const char *const kEarPictures[1] = { "phone4.pcx" };
+	static const char *const kHangUpPictures[2] = { "phone1.pcx", "phone0.pcx" };
+
+	if (_gameFlags4 & 0x40) {
+		displayText(1188);
+		return;
+	}
+
+	int dialogTextId = 0;
+	if (dial) {
+		if (_chapter == 4) {
+			displayText(1126);
+			return;
+		}
+		if (_gameFlags2 & 2) {
+			// Miriam: number disconnected
+			displayText(1097);
+			dialogTextId = 68;
+		} else {
+			// Reggie: answering machine
+			dialogTextId = 51;
+			displayText(1058);
+		}
+	} else {
+		if (_chapter == 4)
+			displayText(1125);
+		else if (_gameFlags2 & 1)
+			displayText(1098);
+	}
+
+	_vm->waitMillis(1000);
+	CursorMan.showMouse(false);
+	playAnimation("kra00", kPickUpPictures, 2, 135, 49, 300);
+	if (dial)
+		r0_dialPhone();
+	playAnimation("kra00", kEarPictures, 1, 135, 49, 200);
+
+	if (_gameFlags2 & 1) {
+		// The phone was ringing
+		_gameFlags2 &= ~1;
+		if (_gameFlags3 & 0x200) {
+			guess_phoneCallAt4AM();
+		} else {
+			guess_phoneCallCutsceneRoom0();
+			guess_townMapLocations[3] = 1;
+			guess_townMapLocations[1] = 1;
+			guess_townMapLocations[0] = 1;
+			_gameFlags2 |= 2;
+		}
+	} else if (dial) {
+		guess_beginDialog("misc.txt");
+		guess_displayDialog(dialogTextId, false, 0, false, nullptr, 0);
+		_vm->waitMillis(5000);
+		guess_displayDialog(dialogTextId + 1, true, 0, false, nullptr, 1);
+		_vm->waitMillis(1000);
+		guess_endDialog();
+	} else {
+		displayText(1017);
+	}
+
+	_vm->waitMillis(1000);
+	playAnimation("kra00", kHangUpPictures, 2, 135, 49, 300);
+	// The original closes the library of the room here (GXCLOSELIB(_roomLib)), which looks like an original bug
+	displayKeybdn();
+	CursorMan.showMouse(true);
+}
+
+void GameDarkHalf::r0_dialPhone() {
+	static const char *const kDialPictures[2] = { "phone2.pcx", "phone3.pcx" };
+
+	for (int i = 0; i < 3; ++i)
+		playAnimation("kra00", kDialPictures, 2, 135, 49, 200);
+	playAnimation("kra00", kDialPictures, 1, 135, 49, 200);
+	_vm->playSound("dial.snd", true, 10000);
+}
+
+// TODO
+void GameDarkHalf::guess_phoneCallAt4AM() {
+	warning("guess_phoneCallAt4AM: not implemented yet");
+}
+
+// TODO
+void GameDarkHalf::guess_phoneCallCutsceneRoom0() {
+	warning("guess_phoneCallCutsceneRoom0: not implemented yet");
+}
+
+// Pictures of a library displayed one after the other over the room (copied each time on the work surface),
+// then the room is restored
+void GameDarkHalf::playAnimation(const char *libName, const char *const *frames, int count, int x, int y, int delay) {
+	GxlArchive *gxl = new GxlArchive(libName);
+	for (int i = 0; i < count; ++i) {
+		restoreBackgroundFromWork();
+		drawRoomImage(gxl, frames[i], x, y);
+		displayBackground();
+		_vm->waitMillis(delay);
+	}
+	delete gxl;
+	restoreBackgroundFromWork();
+}
+
+void GameDarkHalf::restoreBackgroundFromWork() {
+	_backgroundSurface->drawSurface(_workSurface, 0, 0);
 }
 
 } // End of namespace DarkHalf
