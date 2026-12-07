@@ -2355,7 +2355,11 @@ void Statics::init(const XmlNode &node) {
 	_objectFlags = node.attrInt("flags", 0);
 	_staticsName = node.attrStr("title", "empty");
 	_locale = node.attrBool("locale", false);
-	createTexture(*this, PathManager::makeStaticsPath(_scene->_sceneId, _aniId, _staticsId, _locale));
+	const Common::Path path = PathManager::makeStaticsPath(_scene->_sceneId, _aniId, _staticsId, _locale);
+	if (g_ngi->_gameVersion >= 201509)
+		_texture = createTexture(path);
+	else
+		createTexture(*this, path);
 	// the offset of the texture is kept as the anchor of the Windows code
 	_someX = -static_cast<int>(node.attrFloat("x", 0.0f));
 	_someY = -static_cast<int>(node.attrFloat("y", 0.0f));

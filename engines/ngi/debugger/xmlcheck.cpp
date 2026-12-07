@@ -711,9 +711,9 @@ void XmlCheck::checkPhaseTextures(Scene &scene) {
 	}
 	Phase *phase = sigh->_phases[1];
 	Texture *texture = phase->getTexture();
-	check(texture->isCached() && texture == createTexture(texture->getFileName()),
-		"PHASE: the texture is the one of the cache by its path");
-	check(phase->getDimensions() == texture->getDimensions(), "PHASE: the size is the one of the texture");
+	check(texture->isCached() && texture == createTexture(texture->getFileName()) && lower->getTexture()->isCached() && lower->getTexture() == createTexture(lower->getTexture()->getFileName()) && lower->getTexture() != texture,
+		"PHASE, STATICS: the texture is the one of the cache by its path");
+	check(phase->getDimensions() == texture->getDimensions() && lower->getDimensions() == lower->getTexture()->getDimensions(), "PHASE, STATICS: the size is the one of the texture");
 	// a copy makes the texture of the path of its source: a loaded one counts one more
 	texture->_loadCount = 0;
 	phase->loadTexture();
@@ -725,6 +725,10 @@ void XmlCheck::checkPhaseTextures(Scene &scene) {
 	Phase copy(phase, false);
 	check(copy.getTexture() == texture && texture->_loadCount == 2 && copy._x == phase->_x && copy._y == phase->_y && copy._flags == phase->_flags && copy._delayMs == phase->_delayMs && copy._someX == phase->_someX &&
 		copy._command && copy._command.get() != phase->_command.get(), "PHASE: the copy has the texture of the path of its source and the fields of EF3B4");
+	Texture *statics = lower->getTexture();
+	statics->_loadCount = 0;
+	Statics statics2(lower, false);
+	check(statics2.getTexture() == statics && statics->_loadCount == 0 && statics2._staticsId == lower->_staticsId, "STATICS: the copy has the texture of its source, an unloaded one keeps its count");
 	texture->_loadCount = 0;
 }
 
