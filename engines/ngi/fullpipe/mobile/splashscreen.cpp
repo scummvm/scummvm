@@ -31,6 +31,7 @@
 #include "ngi/gameloader.h"
 #include "ngi/gfx.h"
 #include "ngi/inventory.h"
+#include "ngi/pathmanager.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/mobile/splashscreen.h"
 #include "ngi/debugger/testmode.h"
@@ -299,7 +300,6 @@ bool createSplashScreen() {
 		picture->_objectFlags = atoi(attribute(tag, "flags", "0").c_str());
 		picture->_flags = (picture->_objectFlags & 1) ? 4 : 0;
 		picture->_cnum = index - 1;
-		picture->_picture = new Texture();
 		scene->addPicture(picture.release());
 	}
 	if (index < 4)
@@ -317,8 +317,10 @@ bool createSplashScreen() {
 		resources.join(attribute(splash, "pathProgressBGR", "logoGame.png"))
 	};
 	for (int i = 0; i < 4; i++) {
-		scene->_pictureObjects[i]->_picture->loadPNG(paths[i], Dims());
-		scene->_pictureObjects[i]->setOXY2();
+		PictureObject *picture = scene->_pictureObjects[i];
+		picture->_picture = createTexture(paths[i]); // CPictureObject::SetTexture (119E46), then Load
+		picture->load();
+		picture->setOXY2();
 	}
 	scene->repopulateRenderables(); // CScene::Init
 	g_ngi->_splashScreen.reset(scene.release());
