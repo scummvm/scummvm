@@ -22,6 +22,7 @@
 #include "math/utils.h"
 
 #include "ngi/ngi.h"
+#include "ngi/dialogcontroller.h"
 #include "ngi/fullpipe/mobile/splashscreen.h"
 #include "ngi/fullpipe/mobile/waitscreen.h"
 #include "ngi/preloadmanager.h"
@@ -1714,6 +1715,11 @@ GuiElement *Scene::createCustomGui(const XmlNode &node) {
 		return _controller->createCustomGui(node);
 
 	return nullptr;
+}
+
+// CScene::DialogStop (1206DE)
+void Scene::dialogStop(uint partId) {
+	g_ngi->dialogController().stop(partId);
 }
 
 // CScene::SetController: the scene keeps the controller, the controller its scene

@@ -35,4 +35,9 @@ void DialogController::addDialogParts(const XmlNode &node) {
 	warning("STUB/untested: CDialogController::AddDialogParts (F7670) is not ported");
 }
 
+// CDialogController::Stop (F74EC)
+void DialogController::stop(uint partId) {
+	warning("STUB/untested: CDialogController::Stop (F74EC) is not ported");
+}
+
 } // End of namespace NGI

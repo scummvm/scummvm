@@ -35,6 +35,8 @@ public:
 	void initForScene(const XmlNode &node, uint sceneId);
 	/** CDialogController::AddDialogParts (F7670): the DIALOGPART children (CDialogPart F700C) */
 	void addDialogParts(const XmlNode &node);
+	/** CDialogController::Stop (F74EC): the part of the id, 0 is the current one */
+	void stop(uint partId);
 };
 
 } // End of namespace NGI

@@ -142,6 +142,8 @@ class Scene : public Background {
 	bool isInventoryEnabled() const;
 	/** CScene::CreateCustomGui (11F6C6): the controller makes the element, null without one */
 	GuiElement *createCustomGui(const XmlNode &node);
+	/** CScene::DialogStop (1206DE): stops the part of the dialog (0 = the current one) */
+	void dialogStop(uint partId);
 	void (*_guiEventHandler)(Scene &, const Common::String &, const Common::String &) = nullptr;
 	void onGuiEvent(const Common::String &id, const Common::String &event);
 	// CScene +212: the XML queues, owned. From >= 201509 they run in place and Update polls them;
