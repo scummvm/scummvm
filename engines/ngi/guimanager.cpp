@@ -325,6 +325,7 @@ GuiText::GuiText(Scene &scene, const Common::StringMap &attrs, const ObjectIdLis
 		GuiElement(scene, attrs, ids) {
 	_font = g_ngi->getFont(attrs.getValOrDefault("font", "dlg.xml"));
 	_text = g_ngi->getText(attrs.getValOrDefault("text"));
+	_shownText = _text;
 	_width = atof(attrs.getValOrDefault("w").c_str());
 	_height = atof(attrs.getValOrDefault("h").c_str());
 	_separate = guiFlag(attrs, "separate", false);
@@ -344,8 +345,33 @@ GuiText::GuiText(Scene &scene) :
 	_separate = true;
 }
 
+// CGuiText::SetText (1031DC)
 void GuiText::setText(const Common::String &id) {
 	_text = g_ngi->getText(id);
+	_shownText = _text;
+}
+
+// CGuiText::AddText (FFBB4)
+void GuiText::addText(const Common::String &text) {
+	_text += text;
+	_shownText = _text;
+}
+
+// CGuiText::VerifyText (FFEB8)
+float GuiText::verifyText() {
+	float width = 0;
+	float height = 0;
+
+	_shownText = _text;
+	if (!_separate) {
+		while (true) {
+			_font->getTextSize(_shownText, width, height);
+			if (width <= _width)
+				break;
+			_shownText.deleteLastChar();
+		}
+	}
+	return width;
 }
 
 void GuiText::render(Graphics::ManagedSurface &target, const Vector2 &scroll) const {
@@ -353,9 +379,9 @@ void GuiText::render(Graphics::ManagedSurface &target, const Vector2 &scroll) co
 		return;
 	const Common::Point pos = screenPos(scroll);
 	if (_separate)
-		_font->print(target, _text, pos.x, pos.y, _width, _height, _align, _verticalAlign, _color, static_cast<float>(_z));
+		_font->print(target, _shownText, pos.x, pos.y, _width, _height, _align, _verticalAlign, _color, static_cast<float>(_z));
 	else
-		_font->printAligned(target, _text, pos.x, pos.y, _align, _width, _color, static_cast<float>(_z));
+		_font->printAligned(target, _shownText, pos.x, pos.y, _align, _width, _color, static_cast<float>(_z));
 }
 
 // CGuiTextButton: up to ten lines of text (text0..text9), centered by default

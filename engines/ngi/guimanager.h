@@ -216,19 +216,24 @@ public:
 	/** CGuiText::CGuiText(): left, top, no font, the text wrapped into the box (+88) */
 	explicit GuiText(Scene &scene);
 	void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const override;
-	/** CGuiText::SetText: the id of a text of the game, or a string that is shown as it is */
-	void setText(const Common::String &id);
-	/** CGuiText::SetFont, SetAlign (vtable 47), SetVerticalAlign (48) */
-	void setFont(const BitmapFont *font) { _font = font; }
+	/** CGuiText::SetText (1031DC): the id of a text of the game, or a string that is shown as it is */
+	virtual void setText(const Common::String &id);
+	/** CGuiText::AddText (FFBB4) */
+	virtual void addText(const Common::String &text);
+	/** CGuiText::SetFont (FFA00), SetAlign (vtable 47), SetVerticalAlign (48) */
+	virtual void setFont(const BitmapFont *font) { _font = font; }
 	void setAlign(int align) { _align = align; }
 	void setVerticalAlign(int align) { _verticalAlign = align; }
+	/** CGuiText::VerifyText (FFEB8): cuts the shown text to the width (not for "separate") */
+	virtual float verifyText();
 	void setSize(float width, float height) {
 		_width = width;
 		_height = height;
 	}
 
-private:
-	Common::String _text;
+protected:
+	Common::String _text; // +52
+	Common::String _shownText; // +56
 	const BitmapFont *_font;
 	float _width;
 	float _height;
