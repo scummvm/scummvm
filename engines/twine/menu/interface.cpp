@@ -21,7 +21,7 @@
 
 #include "twine/menu/interface.h"
 #include "graphics/managed_surface.h"
-#include "graphics/primitives.h"
+#include "twine/renderer/renderer_software.h"
 #include "twine/twine.h"
 
 namespace TwinE {
@@ -29,123 +29,7 @@ namespace TwinE {
 Interface::Interface(TwinEEngine *engine) : _engine(engine) {}
 
 bool Interface::drawLine(int32 x0, int32 y0, int32 x1, int32 y1, uint8 color) {
-	// always from left to right
-	if (x0 > x1) {
-		SWAP(x0, x1);
-		SWAP(y0, y1);
-	}
-
-	const int32 cright = _clip.right;
-	const int32 cleft = _clip.left;
-	const int32 cbottom = _clip.bottom;
-	const int32 ctop = _clip.top;
-
-	uint16 clipFlags;
-	do {
-		if (x0 > cright || x1 < cleft) {
-			return false;
-		}
-
-		int32 dx = x1 - x0;
-		int32 dy = y1 - y0;
-
-		clipFlags = 0;
-
-		if (x0 < cleft) {
-			clipFlags |= 0x100;
-		}
-
-		if (y0 < ctop) {
-			clipFlags |= 0x800;
-		} else if (y0 > cbottom) {
-			clipFlags |= 0x400;
-		}
-
-		if (x1 > cright) {
-			clipFlags |= 0x2;
-		}
-
-		if (y1 < ctop) {
-			clipFlags |= 0x8;
-		} else if (y1 > cbottom) {
-			clipFlags |= 0x4;
-		}
-
-		if (clipFlags & (clipFlags >> 8)) {
-			return false;
-		}
-
-		if (clipFlags) {
-			if (clipFlags & 0x100) {
-				y0 += ((cleft - x0) * dy) / dx;
-				x0 = cleft;
-			} else if (clipFlags & 0x800) {
-				x0 += ((ctop - y0) * dx) / dy;
-				y0 = ctop;
-			} else if (clipFlags & 0x400) {
-				x0 += ((cbottom - y0) * dx) / dy;
-				y0 = cbottom;
-			} else if (clipFlags & 0x2) {
-				y1 = (((cright - x0) * dy) / dx) + y0;
-				x1 = cright;
-			} else if (clipFlags & 0x8) {
-				x1 = (((ctop - y0) * dx) / dy) + x0;
-				y1 = ctop;
-			} else if (clipFlags & 0x4) {
-				x1 = (((cbottom - y0) * dx) / dy) + x0;
-				y1 = cbottom;
-			}
-		}
-	} while (clipFlags);
-
-	int16 lineOffset = (int16)_engine->width();
-	x1 -= x0;
-	y1 -= y0;
-	if (y1 < 0) {
-		lineOffset = -lineOffset;
-		y1 = -y1;
-	}
-
-	byte *out = (byte *)_engine->_frontVideoBuffer.getBasePtr(x0, y0);
-
-	if (x1 < y1) {
-		// vertical
-		SWAP(x1, y1);
-
-		int32 dy = x1 << 1;
-		y0 = x1;
-		y1 <<= 1;
-		x1++;
-
-		do {
-			*out = color;
-			y0 -= y1;
-			out += lineOffset;
-			if (y0 < 0) {
-				y0 += dy;
-				out++;
-			}
-		} while (--x1);
-	} else {
-		// horizontal
-		int32 dy = x1 << 1;
-		y0 = x1;
-		y1 <<= 1;
-		x1++;
-
-		do {
-			*out++ = color;
-			y0 -= y1;
-			if (y0 < 0) {
-				y0 += dy;
-				out += lineOffset;
-			}
-		} while (--x1);
-	}
-
-	_engine->_frontVideoBuffer.addDirtyRect(Common::Rect(MIN<int16>(x0, x1), MIN<int16>(y0, y1), MAX<int16>(x0, x1), MAX<int16>(y0, y1)));
-
-	return true;
+	return SoftwareRenderer::drawClippedLine(_engine->_frontVideoBuffer, _clip, x0, y0, x1, y1, color);
 }
 
 void Interface::blitBox(const Common::Rect &rect, const Graphics::ManagedSurface &source, Graphics::ManagedSurface &dest) {

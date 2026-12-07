@@ -20,8 +20,18 @@
  */
 
 #include "twine/renderer/renderer.h"
+#include "common/config-manager.h"
+#include "common/system.h"
 #include "common/util.h"
+#ifdef USE_TINYGL
+#include "twine/renderer/renderer_tinygl.h"
+#endif
+#ifdef USE_OPENGL_GAME
+#include "graphics/opengl/context.h"
+#include "twine/renderer/renderer_gl.h"
+#endif
 #include "twine/menu/interface.h"
+#include "twine/renderer/renderer_software.h"
 #include "twine/renderer/redraw.h"
 #include "twine/renderer/shadeangletab.h"
 #include "twine/resources/resources.h"
@@ -41,32 +51,42 @@ Renderer::Renderer(TwinEEngine *engine) : _engine(engine) {
 }
 
 Renderer::~Renderer() {
-	free(_tabVerticG);
-	free(_tabVerticD);
-	free(_tabCoulG);
-	free(_tabCoulD);
-	free(_taby0);
-	free(_taby1);
+	delete _rasterizer;
 }
 
-void Renderer::init(int32 w, int32 h) {
-	size_t size = _engine->height() * sizeof(int16);
+void Renderer::init() {
+#ifdef USE_OPENGL_GAME
+	if (ConfMan.getBool("twine_opengl")) {
+		if (!OpenGLRenderer::isAvailable() && g_system->getOpenGLType() == OpenGL::kContextGL) {
+			g_system->beginGFXTransaction();
+			if (g_system->setGraphicsMode("opengl")) {
+				g_system->initSize(_engine->width(), _engine->height(), &_engine->_frontVideoBuffer.format);
+			}
+			g_system->endGFXTransaction();
+		}
+		if (OpenGLRenderer::isAvailable()) {
+			debug("TwinE: using OpenGL renderer");
+			_rasterizer = new OpenGLRenderer(_engine->_frontVideoBuffer);
+			return;
+		}
+		warning("TwinE: the OpenGL renderer requires a compatible desktop OpenGL context");
+	}
+#endif
+#ifdef USE_TINYGL
+	if (ConfMan.getBool("twine_tinygl")) {
+		debug("TwinE: using TinyGL renderer");
+		_rasterizer = new TinyGLRenderer(_engine->_frontVideoBuffer);
+		return;
+	}
+#endif
+	debug("TwinE: using Software renderer");
+	_rasterizer = new SoftwareRenderer(_engine->_frontVideoBuffer);
+}
 
-	_tabVerticG = (int16 *)malloc(size);
-	memset(_tabVerticG, 0, size);
-	_tabVerticD = (int16 *)malloc(size);
-	memset(_tabVerticD, 0, size);
-	_tabCoulG = (int16 *)malloc(size);
-	memset(_tabCoulG, 0, size);
-	_tabCoulD = (int16 *)malloc(size);
-	memset(_tabCoulD, 0, size);
-	_taby0 = (int16 *)malloc(size);
-	memset(_taby0, 0, size);
-	_taby1 = (int16 *)malloc(size);
-	memset(_taby1, 0, size);
-
-	_tabx0 = _tabCoulG;
-	_tabx1 = _tabCoulD;
+void Renderer::renderPolygons(const CmdRenderPolygon &polygon, const ComputedVertex *vertices) {
+	_rasterizer->begin(_engine->_interface->_clip);
+	_rasterizer->drawPolygon(polygon, vertices, _engine->_cfgfile.PolygonDetails);
+	_rasterizer->end();
 }
 
 void Renderer::projIso(IVec3 &pos, int32 x, int32 y, int32 z) {
@@ -397,952 +417,6 @@ void Renderer::setLightVector(int32 angleX, int32 angleY, int32 angleZ) {
 	_normalLight = rot(rotationMatrix, 0, 0, normalUnit - 5);
 }
 
-int16 Renderer::leftClip(int16 polyRenderType, ComputedVertex** offTabPoly, int32 numVertices) {
-	const Common::Rect &clip = _engine->_interface->_clip;
-	ComputedVertex *pTabPolyClip = offTabPoly[1];
-	ComputedVertex *pTabPoly = offTabPoly[0];
-	int16 newNbPoints = 0;
-
-	// invert the pointers to continue on the clipped vertices in the next method
-	offTabPoly[0] = pTabPolyClip;
-	offTabPoly[1] = pTabPoly;
-
-	for (; numVertices > 0; --numVertices, pTabPoly++) {
-		const ComputedVertex *p0 = pTabPoly;
-		const ComputedVertex *p1 = p0 + 1;
-
-		// clipFlag :
-		// 0x00 : none clipped
-		// 0x01 : point 0 clipped
-		// 0x02 : point 1 clipped
-		// 0x03 : both clipped
-		uint8 clipFlag = (p1->x < clip.left) ? 2 : 0;
-
-		if (p0->x < clip.left) {
-			if (clipFlag) {
-				continue; // both clipped, skip point 0
-			}
-			clipFlag |= 1;
-		} else {
-			// point 0 not clipped, store it
-			*pTabPolyClip++ = *pTabPoly;
-			++newNbPoints;
-		}
-
-		if (clipFlag) {
-			// point 0 or 1 is clipped, apply clipping
-			if (p1->x >= p0->x) {
-				p0 = p1;
-				p1 = pTabPoly;
-			}
-
-			const int32 dx = p1->x - p0->x;
-			const int32 dy = p1->y - p0->y;
-			const int32 dxClip = clip.left - p0->x;
-
-			pTabPolyClip->y = (int16)(p0->y + ((dxClip * dy) / dx));
-			pTabPolyClip->x = (int16)clip.left;
-
-			if (polyRenderType >= POLYGONTYPE_GOURAUD) {
-				pTabPolyClip->intensity = (int16)(p0->intensity + (((p1->intensity - p0->intensity) * dxClip) / dx));
-			}
-
-			++pTabPolyClip;
-			++newNbPoints;
-		}
-	}
-
-	// copy first vertex to the end
-	*pTabPolyClip = *offTabPoly[0];
-	return newNbPoints;
-}
-
-int16 Renderer::rightClip(int16 polyRenderType, ComputedVertex** offTabPoly, int32 numVertices) {
-	const Common::Rect &clip = _engine->_interface->_clip;
-	ComputedVertex *pTabPolyClip = offTabPoly[1];
-	ComputedVertex *pTabPoly = offTabPoly[0];
-	int16 newNbPoints = 0;
-
-	// invert the pointers to continue on the clipped vertices in the next method
-	offTabPoly[0] = pTabPolyClip;
-	offTabPoly[1] = pTabPoly;
-
-	for (; numVertices > 0; --numVertices, pTabPoly++) {
-		const ComputedVertex *p0 = pTabPoly;
-		const ComputedVertex *p1 = p0 + 1;
-
-		// clipFlag :
-		// 0x00 : none clipped
-		// 0x01 : point 0 clipped
-		// 0x02 : point 1 clipped
-		// 0x03 : both clipped
-		uint8 clipFlag = (p1->x > clip.right) ? 2 : 0;
-
-		if (p0->x > clip.right) {
-			if (clipFlag) {
-				continue; // both clipped, skip point 0
-			}
-			clipFlag |= 1;
-		} else {
-			// point 0 not clipped, store it
-			*pTabPolyClip++ = *pTabPoly;
-			++newNbPoints;
-		}
-
-		if (clipFlag) {
-			// point 0 or 1 is clipped, apply clipping
-			if (p1->x >= p0->x) {
-				p0 = p1;
-				p1 = pTabPoly;
-			}
-
-			const int32 dx = p1->x - p0->x;
-			const int32 dy = p1->y - p0->y;
-			const int32 dxClip = clip.right - p0->x;
-
-			pTabPolyClip->y = (int16)(p0->y + ((dxClip * dy) / dx));
-			pTabPolyClip->x = (int16)clip.right;
-
-			if (polyRenderType >= POLYGONTYPE_GOURAUD) {
-				pTabPolyClip->intensity = (int16)(p0->intensity + (((p1->intensity - p0->intensity) * dxClip) / dx));
-			}
-
-			++pTabPolyClip;
-			++newNbPoints;
-		}
-	}
-
-	// copy first vertex to the end
-	*pTabPolyClip = *offTabPoly[0];
-	return newNbPoints;
-}
-
-int16 Renderer::topClip(int16 polyRenderType, ComputedVertex** offTabPoly, int32 numVertices) {
-	const Common::Rect &clip = _engine->_interface->_clip;
-	ComputedVertex *pTabPolyClip = offTabPoly[1];
-	ComputedVertex *pTabPoly = offTabPoly[0];
-	int16 newNbPoints = 0;
-
-	// invert the pointers to continue on the clipped vertices in the next method
-	offTabPoly[0] = pTabPolyClip;
-	offTabPoly[1] = pTabPoly;
-
-	for (; numVertices > 0; --numVertices, pTabPoly++) {
-		const ComputedVertex *p0 = pTabPoly;
-		const ComputedVertex *p1 = p0 + 1;
-
-		// clipFlag :
-		// 0x00 : none clipped
-		// 0x01 : point 0 clipped
-		// 0x02 : point 1 clipped
-		// 0x03 : both clipped
-		uint8 clipFlag = (p1->y < clip.top) ? 2 : 0;
-
-		if (p0->y < clip.top) {
-			if (clipFlag) {
-				continue; // both clipped, skip point 0
-			}
-			clipFlag |= 1;
-		} else {
-			// point 0 not clipped, store it
-			*pTabPolyClip++ = *pTabPoly;
-			++newNbPoints;
-		}
-
-		if (clipFlag) {
-			// point 0 or 1 is clipped, apply clipping
-			if (p1->y >= p0->y) {
-				p0 = p1;
-				p1 = pTabPoly;
-			}
-
-			const int32 dx = p1->x - p0->x;
-			const int32 dy = p1->y - p0->y;
-			const int32 dyClip = clip.top - p0->y;
-
-			pTabPolyClip->x = (int16)(p0->x + ((dyClip * dx) / dy));
-			pTabPolyClip->y = (int16)clip.top;
-
-			if (polyRenderType >= POLYGONTYPE_GOURAUD) {
-				pTabPolyClip->intensity = (int16)(p0->intensity + (((p1->intensity - p0->intensity) * dyClip) / dy));
-			}
-
-			++pTabPolyClip;
-			++newNbPoints;
-		}
-	}
-
-	// copy first vertex to the end
-	*pTabPolyClip = *offTabPoly[0];
-	return newNbPoints;
-}
-
-int16 Renderer::bottomClip(int16 polyRenderType, ComputedVertex** offTabPoly, int32 numVertices) {
-	const Common::Rect &clip = _engine->_interface->_clip;
-	ComputedVertex *pTabPolyClip = offTabPoly[1];
-	ComputedVertex *pTabPoly = offTabPoly[0];
-	int16 newNbPoints = 0;
-
-	// invert the pointers to continue on the clipped vertices in the next method
-	offTabPoly[0] = pTabPolyClip;
-	offTabPoly[1] = pTabPoly;
-
-	for (; numVertices > 0; --numVertices, pTabPoly++) {
-		const ComputedVertex *p0 = pTabPoly;
-		const ComputedVertex *p1 = p0 + 1;
-
-		// clipFlag :
-		// 0x00 : none clipped
-		// 0x01 : point 0 clipped
-		// 0x02 : point 1 clipped
-		// 0x03 : both clipped
-		uint8 clipFlag = (p1->y > clip.bottom) ? 2 : 0;
-
-		if (p0->y > clip.bottom) {
-			if (clipFlag) {
-				continue; // both clipped, skip point 0
-			}
-			clipFlag |= 1;
-		} else {
-			// point 0 not clipped, store it
-			*pTabPolyClip++ = *pTabPoly;
-			++newNbPoints;
-		}
-
-		if (clipFlag) {
-			// point 0 or 1 is clipped, apply clipping
-			if (p1->y >= p0->y) {
-				p0 = p1;
-				p1 = pTabPoly;
-			}
-
-			const int32 dx = p1->x - p0->x;
-			const int32 dy = p1->y - p0->y;
-			const int32 dyClip = clip.bottom - p0->y;
-
-			pTabPolyClip->x = (int16)(p0->x + ((dyClip * dx) / dy));
-			pTabPolyClip->y = (int16)clip.bottom;
-
-			if (polyRenderType >= POLYGONTYPE_GOURAUD) {
-				pTabPolyClip->intensity = (int16)(p0->intensity + (((p1->intensity - p0->intensity) * dyClip) / dy));
-			}
-
-			++pTabPolyClip;
-			++newNbPoints;
-		}
-	}
-
-	// copy first vertex to the end
-	*pTabPolyClip = *offTabPoly[0];
-	return newNbPoints;
-}
-
-int32 Renderer::computePolyMinMax(int16 polyRenderType, ComputedVertex **offTabPoly, int32 numVertices, int16 &ymin, int16 &ymax) {
-	int16 xmin = SCENE_SIZE_MAX;
-	int16 xmax = SCENE_SIZE_MIN;
-
-	ymin = SCENE_SIZE_MAX;
-	ymax = SCENE_SIZE_MIN;
-
-	ComputedVertex* pTabPoly = offTabPoly[0];
-	for (int32 i = 0; i < numVertices; i++) {
-		if (pTabPoly[i].x < xmin) {
-			xmin = pTabPoly[i].x;
-		}
-		if (pTabPoly[i].x > xmax) {
-			xmax = pTabPoly[i].x;
-		}
-		if (pTabPoly[i].y < ymin) {
-			ymin = pTabPoly[i].y;
-		}
-		if (pTabPoly[i].y > ymax) {
-			ymax = pTabPoly[i].y;
-		}
-	}
-
-	const Common::Rect &clip = _engine->_interface->_clip;
-	// no vertices
-	if (ymin > ymax || xmax < clip.left || xmin > clip.right || ymax < clip.top || ymin > clip.bottom) {
-		debug(10, "Clipped %i:%i:%i:%i, clip rect(%i:%i:%i:%i)", xmin, ymin, xmax, ymax, clip.left, clip.top, clip.right, clip.bottom);
-		return 0;
-	}
-
-	pTabPoly[numVertices] = *offTabPoly[0];
-
-	bool hasBeenClipped = false;
-
-	int32 clippedNumVertices = numVertices;
-	if (xmin < clip.left) {
-		clippedNumVertices = leftClip(polyRenderType, offTabPoly, clippedNumVertices);
-		if (!clippedNumVertices) {
-			return 0;
-		}
-
-		hasBeenClipped = true;
-	}
-
-	if (xmax > clip.right) {
-		clippedNumVertices = rightClip(polyRenderType, offTabPoly, clippedNumVertices);
-		if (!clippedNumVertices) {
-			return 0;
-		}
-
-		hasBeenClipped = true;
-	}
-
-	if (ymin < clip.top) {
-		clippedNumVertices = topClip(polyRenderType, offTabPoly, clippedNumVertices);
-		if (!clippedNumVertices) {
-			return 0;
-		}
-
-		hasBeenClipped = true;
-	}
-
-	if (ymax > clip.bottom) {
-		clippedNumVertices = bottomClip(polyRenderType, offTabPoly, clippedNumVertices);
-		if (!clippedNumVertices) {
-			return 0;
-		}
-
-		hasBeenClipped = true;
-	}
-
-	if (hasBeenClipped) {
-		// search the new Ymin or Ymax
-		ymin = 32767;
-		ymax = -32768;
-
-		for (int32 n = 0; n < clippedNumVertices; ++n) {
-			if (offTabPoly[0][n].y < ymin) {
-				ymin = offTabPoly[0][n].y;
-			}
-
-			if (offTabPoly[0][n].y > ymax) {
-				ymax = offTabPoly[0][n].y;
-			}
-		}
-
-		if (ymin >= ymax) {
-			return 0; // No valid polygon after clipping
-		}
-	}
-
-	return clippedNumVertices;
-}
-
-bool Renderer::computePoly(int16 polyRenderType, const ComputedVertex *vertices, int32 numVertices, int16 &vtop, int16 &vbottom) {
-	assert(numVertices < ARRAYSIZE(_clippedPolygonVertices1));
-	for (int i = 0; i < numVertices; ++i) {
-		_clippedPolygonVertices1[i] = vertices[i];
-	}
-
-	ComputedVertex *offTabPoly[] = {_clippedPolygonVertices1, _clippedPolygonVertices2};
-
-	numVertices = computePolyMinMax(polyRenderType, offTabPoly, numVertices, vtop, vbottom);
-	if (numVertices == 0) {
-		return false;
-	}
-
-	ComputedVertex *pTabPoly = offTabPoly[0];
-	ComputedVertex *p0;
-	ComputedVertex *p1;
-	int16 *pVertic = nullptr;
-	int16 *pCoul;
-	int32 incY = -1;
-	int32 dx, dy, x, y, dc;
-	int32 step, reminder;
-
-	// Drawing lines between vertices
-	for (; numVertices > 0; --numVertices, pTabPoly++) {
-		pCoul = nullptr;
-		p0 = pTabPoly;
-		p1 = p0 + 1;
-
-		dy = p1->y - p0->y;
-		if (dy == 0) {
-			// forget same Y points
-			continue;
-		} else if (dy > 0) {
-			// Y therefore goes down left buffer
-			if (p0->x <= p1->x) {
-				incY = 1;
-			} else {
-				p0 = p1;
-				p1 = pTabPoly;
-				incY = -1;
-			}
-
-			pVertic = &_tabVerticG[p0->y];
-
-			if (polyRenderType >= POLYGONTYPE_GOURAUD) {
-				pCoul = &_tabCoulG[p0->y];
-			}
-		} else if (dy < 0) {
-			dy = -dy;
-
-			if (p0->x <= p1->x) {
-				p0 = p1;
-				p1 = pTabPoly;
-				incY = 1;
-			} else {
-				incY = -1;
-			}
-
-			pVertic = &_tabVerticD[p0->y];
-
-			if (polyRenderType >= POLYGONTYPE_GOURAUD) {
-				pCoul = &_tabCoulD[p0->y];
-			}
-		}
-
-		dx = (p1->x - p0->x) << 16;
-
-		step = dx / dy;
-		reminder = ((dx % dy) >> 1) + 0x7FFF;
-
-		dx = step >> 16; // recovery part high division (entire)
-		step &= 0xFFFF;  // preserves lower part (mantissa)
-		x = p0->x;
-
-		for (y = dy; y >= 0; --y) {
-			*pVertic = (int16)x;
-			pVertic += incY;
-			x += dx;
-			reminder += step;
-			if (reminder & 0xFFFF0000) {
-				x += reminder >> 16;
-				reminder &= 0xFFFF;
-			}
-		}
-
-		if (pCoul) {
-			dc = (p1->intensity - p0->intensity) << 8;
-			step = dc / dy;
-			reminder = ((((dc % dy) >> 1) + 0x7F) & 0xFF) | (p0->intensity << 8);
-
-			for (y = dy; y >= 0; --y) {
-				*pCoul = (int16)reminder;
-				pCoul += incY;
-				reminder += step;
-			}
-		}
-	}
-
-	return true;
-}
-
-void Renderer::svgaPolyCopper(int16 vtop, int16 Ymax, uint16 color) const {
-	const int screenWidth = _engine->width();
-	int16 xMin, xMax;
-	int16 y = vtop;
-	byte *pDestLine = (uint8 *)_engine->_frontVideoBuffer.getBasePtr(0, y);
-	byte *pDest;
-	int16 *pVerticG = &_tabVerticG[y];
-	int16 *pVerticD = &_tabVerticD[y];
-	int32 sens = 1;
-
-	for (; y <= Ymax; y++) {
-		xMin = *pVerticG++;
-		xMax = *pVerticD++;
-		pDest = pDestLine + xMin;
-
-		for (; xMin <= xMax; xMin++) {
-			*pDest++ = (byte)color;
-		}
-
-		color += sens;
-		if (!(color & 0xF)) {
-			sens = -sens;
-			if (sens < 0) {
-				color += sens;
-			}
-		}
-
-		pDestLine += screenWidth;
-	}
-}
-
-void Renderer::svgaPolyBopper(int16 vtop, int16 Ymax, uint16 color) const {
-	const int screenWidth = _engine->width();
-	int16 xMin, xMax;
-	int16 y = vtop;
-	byte *pDestLine = (uint8 *)_engine->_frontVideoBuffer.getBasePtr(0, y);
-	byte *pDest;
-	int16 *pVerticG = &_tabVerticG[y];
-	int16 *pVerticD = &_tabVerticD[y];
-	int32 sens = 1;
-	int32 line = 2;
-
-	for (; y <= Ymax; y++) {
-		xMin = *pVerticG++;
-		xMax = *pVerticD++;
-		pDest = pDestLine + xMin;
-
-		for (; xMin <= xMax; xMin++) {
-			*pDest++ = (byte)color;
-		}
-
-		line--;
-		if (!line) {
-			line = 2;
-			color += sens;
-			if (!(color & 0xF)) {
-				sens = -sens;
-				if (sens < 0) {
-					color += sens;
-				}
-			}
-		}
-
-		pDestLine += screenWidth;
-	}
-}
-
-void Renderer::svgaPolyTriste(int16 vtop, int16 Ymax, uint16 color) const {
-	const int screenWidth = _engine->width();
-	int16 xMin, xMax;
-	int16 y = vtop;
-	byte *pDestLine = (uint8 *)_engine->_frontVideoBuffer.getBasePtr(0, vtop);
-	byte *pDest;
-	int16 *pVerticG = &_tabVerticG[y];
-	int16 *pVerticD = &_tabVerticD[y];
-
-	for (; y <= Ymax; y++) {
-		xMin = *pVerticG++;
-		xMax = *pVerticD++;
-		pDest = pDestLine + xMin;
-
-		for (; xMin <= xMax; xMin++) {
-			*pDest++ = (byte)color;
-		}
-
-		pDestLine += screenWidth;
-	}
-}
-
-#define ROL8(x,b) (byte)(((x) << (b)) | ((x) >> (8 - (b))))
-#define ROL16(x, b) (((x) << (b)) | ((x) >> (16 - (b))))
-
-void Renderer::svgaPolyTele(int16 vtop, int16 Ymax, uint16 color) const {
-	const int screenWidth = _engine->width();
-	int16 xMin, xMax;
-	int16 y = vtop;
-	int16 acc = 17371;
-	byte *pDestLine = (uint8 *)_engine->_frontVideoBuffer.getBasePtr(0, vtop);
-	byte *pDest;
-	int16 *pVerticG = &_tabVerticG[y];
-	int16 *pVerticD = &_tabVerticD[y];
-	uint16 col;
-
-	color &= 0xFF;
-
-	for (; y <= Ymax; y++) {
-		xMin = *pVerticG++;
-		xMax = *pVerticD++;
-		pDest = pDestLine + xMin;
-		col = xMin;
-
-		for (; xMin <= xMax; xMin++) {
-			col = ((col + acc) & 0xFF03) + (uint16)color;
-			acc = ROL16(acc, 2) + 1;
-
-			*pDest++ = (byte)col;
-		}
-
-		pDestLine += screenWidth;
-	}
-}
-
-void Renderer::svgaPolyTrans(int16 vtop, int16 Ymax, uint16 color) const {
-	const int screenWidth = _engine->width();
-	int16 xMin, xMax;
-	int16 y = vtop;
-	byte *pDestLine = (uint8 *)_engine->_frontVideoBuffer.getBasePtr(0, vtop);
-	byte *pDest;
-	int16 *pVerticG = &_tabVerticG[y];
-	int16 *pVerticD = &_tabVerticD[y];
-
-	color &= 0xF0;
-
-	for (; y <= Ymax; y++) {
-		xMin = *pVerticG++;
-		xMax = *pVerticD++;
-		pDest = pDestLine + xMin;
-
-		for (; xMin <= xMax; xMin++) {
-			*pDest = (byte)color | (*pDest & 0x0F);
-			pDest++;
-		}
-
-		pDestLine += screenWidth;
-	}
-}
-
-// Used e.g for the legs of the horse or the ears of most characters
-void Renderer::svgaPolyTrame(int16 vtop, int16 Ymax, uint16 color) const {
-	const int screenWidth = _engine->width();
-	int16 xMin, xMax;
-	int16 y = vtop;
-	byte *pDestLine = (uint8 *)_engine->_frontVideoBuffer.getBasePtr(0, vtop);
-	byte *pDest;
-	int16 *pVerticG = &_tabVerticG[y];
-	int16 *pVerticD = &_tabVerticD[y];
-	int32 pair = 0;
-
-	for (; y <= Ymax; y++) {
-		xMin = *pVerticG++;
-		xMax = *pVerticD++;
-		pDest = pDestLine + xMin;
-
-		xMax = ((xMax - xMin) + 1) / 2;
-		if (xMax > 0) {
-			pair ^= 1; // paire/impair
-			if ((xMin & 1) ^ pair) {
-				pDest++;
-			}
-
-			for (; xMax > 0; xMax--) {
-				*pDest = (byte)color;
-				pDest += 2;
-			}
-		}
-
-		pDestLine += screenWidth;
-	}
-}
-
-void Renderer::svgaPolyGouraud(int16 vtop, int16 Ymax) const {
-	const int screenWidth = _engine->width();
-	int16 xMin, xMax;
-	int16 y = vtop;
-	int16 start, end, step;
-	byte *pDestLine = (uint8 *)_engine->_frontVideoBuffer.getBasePtr(0, y);
-	byte *pDest;
-	int16 *pVerticG = &_tabVerticG[y];
-	int16 *pVerticD = &_tabVerticD[y];
-	int16 *pCoulG = &_tabCoulG[y];
-	int16 *pCoulD = &_tabCoulD[y];
-
-	for (; y <= Ymax; y++) {
-		xMin = *pVerticG++;
-		xMax = *pVerticD++;
-		start = *pCoulG++;
-		end = *pCoulD++;
-		pDest = pDestLine + xMin;
-
-		xMax -= xMin;
-
-		if (xMax == 0) {
-			*pDest = (byte)((end + start) >> 9);
-		} else if (xMax <= 2) {
-			pDest[xMax--] = (byte)(end >> 8);
-			if (xMax) {
-				pDest[xMax--] = (byte)((end + start) >> 9);
-			}
-			*pDest = (byte)(start >> 8);
-		} else {
-			step = (end - start) / xMax;
-
-			for (; xMax >= 0; xMax--) {
-				*pDest++ = (byte)(start >> 8);
-				start += step;
-			}
-		}
-
-		pDestLine += screenWidth;
-	}
-}
-
-// used for the most of the heads of the characters and the horse body
-void Renderer::svgaPolyDith(int16 vtop, int16 Ymax) const {
-	const int screenWidth = _engine->width();
-	int16 xMin, xMax;
-	int16 y = vtop;
-	int16 start, end, step, delta, impair;
-	byte *pDestLine = (uint8 *)_engine->_frontVideoBuffer.getBasePtr(0, y);
-	byte *pDest;
-	int16 *pVerticG = &_tabVerticG[y];
-	int16 *pVerticD = &_tabVerticD[y];
-	int16 *pCoulG = &_tabCoulG[y];
-	int16 *pCoulD = &_tabCoulD[y];
-
-	for (; y <= Ymax; y++) {
-		xMin = *pVerticG++;
-		xMax = *pVerticD++;
-		start = *pCoulG++;
-		end = *pCoulD++;
-		pDest = pDestLine + xMin;
-
-		xMax -= xMin;
-		delta = end - start;
-
-		if (xMax == 0) {
-			// rcr ax,1
-			*pDest = (byte)(((int32)end + start) >> 9);
-		} else if (xMax <= 2) {
-			step = start;
-
-			if (xMax == 2) // if( !(xMax & 1) )
-			{
-				delta = (delta >> 1) | (delta & 0x8000); // sar ax,1
-				step &= 0xFF;
-				step = start + ROL8(step, 1);
-				*pDest++ = (byte)(step >> 8);
-				start += delta;
-			}
-
-			step = start + (step & 0xFF);
-			*pDest++ = (byte)(step >> 8);
-
-			start += delta;
-			step &= 0xFF;
-			step = start + ROL8(step, 1);
-			*pDest = (byte)(step >> 8);
-		} else {
-			delta /= xMax;
-			step = start;
-			impair = xMax & 1;
-			xMax = (xMax + 1) >> 1;
-
-			if (!impair) {
-				step &= 0xFF;
-				step = start + ROL8(step, xMax & 7);
-				*pDest++ = (byte)(step >> 8);
-				start += delta;
-			}
-
-			for (; xMax > 0; xMax--) {
-				step &= 0xFF;
-				step += start;
-				*pDest++ = (byte)(step >> 8);
-				start += delta;
-				step &= 0xFF;
-				step = start + ROL8(step, xMax & 7);
-				*pDest++ = (byte)(step >> 8);
-				start += delta;
-			}
-		}
-
-		pDestLine += screenWidth;
-	}
-}
-
-void Renderer::svgaPolyMarbre(int16 vtop, int16 Ymax, uint16 color) const {
-	const int screenWidth = _engine->width();
-	int16 xMin, xMax;
-	int16 y = vtop;
-	byte *pDestLine = (uint8 *)_engine->_frontVideoBuffer.getBasePtr(0, y);
-	byte *pDest;
-	int16 *pVerticG = &_tabVerticG[y];
-	int16 *pVerticD = &_tabVerticD[y];
-
-	// color contains 2 colors: 0xFF start, 0xFF00 end
-	uint16 start = (color & 0xFF) << 8;
-	uint16 end = color & 0xFF00;
-	uint16 delta = end - start + 1; // delta intensity
-	int32 step, dc;
-
-	for (; y <= Ymax; y++) {
-		xMin = *pVerticG++;
-		xMax = *pVerticD++;
-		pDest = pDestLine + xMin;
-
-		dc = xMax - xMin;
-		if (dc == 0) {
-			// just one
-			*pDest++ = (byte)(end >> 8);
-		} else if (dc > 0) {
-			step = delta / (dc + 1);
-			color = start;
-
-			for (; xMin <= xMax; xMin++) {
-				*pDest++ = (byte)(color >> 8);
-				color += step;
-			}
-		}
-
-		pDestLine += screenWidth;
-	}
-}
-
-void Renderer::svgaPolyTriche(int16 vtop, int16 Ymax, uint16 color) const {
-	const int screenWidth = _engine->width();
-	int16 xMin, xMax;
-	int16 y = vtop;
-	byte *pDestLine = (uint8 *)_engine->_frontVideoBuffer.getBasePtr(0, y);
-	byte *pDest;
-	int16 *pVerticG = &_tabVerticG[y];
-	int16 *pVerticD = &_tabVerticD[y];
-	int16 *pCoulG = &_tabCoulG[y];
-
-	for (; y <= Ymax; y++) {
-		xMin = *pVerticG++;
-		xMax = *pVerticD++;
-		pDest = pDestLine + xMin;
-
-		color = (*pCoulG++) >> 8;
-		for (; xMin <= xMax; xMin++) {
-			*pDest++ = (byte)color;
-		}
-
-		pDestLine += screenWidth;
-	}
-}
-
-void Renderer::renderPolygons(const CmdRenderPolygon &polygon, ComputedVertex *vertices) {
-	int16 vtop, vbottom;
-	uint8 renderType = polygon.renderType;
-	if (computePoly(renderType, vertices, polygon.numVertices, vtop, vbottom)) {
-		fillVertices(vtop, vbottom, renderType, polygon.colorIndex);
-	}
-}
-
-void Renderer::fillVertices(int16 vtop, int16 vbottom, uint8 renderType, uint16 color) {
-	switch (renderType) {
-	case POLYGONTYPE_FLAT:
-		svgaPolyTriste(vtop, vbottom, color);
-		break;
-	case POLYGONTYPE_TELE:
-		if (_engine->_cfgfile.PolygonDetails == 0) {
-			svgaPolyTriste(vtop, vbottom, color);
-		} else {
-			svgaPolyTele(vtop, vbottom, color);
-		}
-		break;
-	case POLYGONTYPE_COPPER:
-		svgaPolyCopper(vtop, vbottom, color);
-		break;
-	case POLYGONTYPE_BOPPER:
-		svgaPolyBopper(vtop, vbottom, color);
-		break;
-	case POLYGONTYPE_TRANS:
-		svgaPolyTrans(vtop, vbottom, color);
-		break;
-	case POLYGONTYPE_TRAME: // raster
-		svgaPolyTrame(vtop, vbottom, color);
-		break;
-	case POLYGONTYPE_GOURAUD:
-		if (_engine->_cfgfile.PolygonDetails == 0) {
-			svgaPolyTriche(vtop, vbottom, color);
-		} else {
-			svgaPolyGouraud(vtop, vbottom);
-		}
-		break;
-	case POLYGONTYPE_DITHER:
-		if (_engine->_cfgfile.PolygonDetails == 0) {
-			svgaPolyTriche(vtop, vbottom, color);
-		} else if (_engine->_cfgfile.PolygonDetails == 1) {
-			svgaPolyGouraud(vtop, vbottom);
-		} else {
-			svgaPolyDith(vtop, vbottom);
-		}
-		break;
-	case POLYGONTYPE_MARBLE:
-		svgaPolyMarbre(vtop, vbottom, color);
-		break;
-	default:
-		warning("RENDER WARNING: Unsupported render type %d", renderType);
-		break;
-	}
-}
-
-bool Renderer::computeSphere(int32 x, int32 y, int32 radius, int &vtop, int &vbottom) {
-	if (radius <= 0) {
-		return false;
-	}
-	int16 left = (int16)(x - radius);
-	int16 right = (int16)(x + radius);
-	int16 bottom = (int16)(y + radius);
-	int16 top = (int16)(y - radius);
-	const Common::Rect &clip = _engine->_interface->_clip;
-	int16 cleft = clip.left;
-	int16 cright = clip.right;
-	int16 ctop = clip.top;
-	int16 cbottom = clip.bottom;
-
-	if (left <= cright && right >= cleft && bottom <= cbottom && top >= ctop) {
-		if (left < cleft) {
-			left = cleft;
-		}
-		if (bottom > cbottom) {
-			bottom = cbottom;
-		}
-		if (right > cright) {
-			right = cright;
-		}
-		if (top < ctop) {
-			top = ctop;
-		}
-
-		int32 r = 0;
-		int32 acc = -radius;
-
-		while (r <= radius) {
-			int32 x1 = x - radius;
-			if (x1 < cleft) {
-				x1 = cleft;
-			}
-
-			int32 x2 = x + radius;
-			if (x2 > cright) {
-				x2 = cright;
-			}
-
-			int32 ny = y - r;
-			if ((ny >= ctop) && (ny <= cbottom)) {
-				_tabVerticG[ny] = (int16)x1;
-				_tabVerticD[ny] = (int16)x2;
-			}
-
-			ny = y + r;
-			if ((ny >= ctop) && (ny <= cbottom)) {
-				_tabVerticG[ny] = (int16)x1;
-				_tabVerticD[ny] = (int16)x2;
-			}
-
-			if (acc < 0) {
-				acc += r;
-				if (acc >= 0) {
-					x1 = x - r;
-					if (x1 < cleft) {
-						x1 = cleft;
-					}
-
-					x2 = x + r;
-					if (x2 > cright) {
-						x2 = cright;
-					}
-
-					ny = y - radius;
-					if ((ny >= ctop) && (ny <= cbottom)) {
-						_tabVerticG[ny] = (int16)x1;
-						_tabVerticD[ny] = (int16)x2;
-					}
-
-					ny = y + radius;
-					if ((ny >= ctop) && (ny <= cbottom)) {
-						_tabVerticG[ny] = (int16)x1;
-						_tabVerticD[ny] = (int16)x2;
-					}
-
-					--radius;
-					acc -= radius;
-				}
-			}
-
-			++r;
-		}
-
-		vtop = top;
-		vbottom = bottom;
-
-		return true;
-	}
-
-	return false;
-}
-
 uint8 *Renderer::prepareSpheres(const Common::Array<BodySphere> &spheres, int32 &numOfPrimitives, RenderCommand **renderCmds, uint8 *renderBufferPtr, ModelData *modelData) {
 	for (const BodySphere &sphere : spheres) {
 		CmdRenderSphere *cmd = (CmdRenderSphere *)(void*)renderBufferPtr;
@@ -1479,6 +553,8 @@ bool Renderer::renderObjectIso(const BodyData &bodyData, RenderCommand **renderC
 	}
 	const RenderCommand *cmds = depthSortRenderCommands(numOfPrimitives);
 
+	_rasterizer->begin(_engine->_interface->_clip);
+	const int details = _engine->_cfgfile.PolygonDetails;
 	int32 primitiveCounter = numOfPrimitives;
 
 	do {
@@ -1492,13 +568,13 @@ bool Renderer::renderObjectIso(const BodyData &bodyData, RenderCommand **renderC
 			const int32 y1 = lineCoords->y1;
 			const int32 x2 = lineCoords->x2;
 			const int32 y2 = lineCoords->y2;
-			_engine->_interface->drawLine(x1, y1, x2, y2, lineCoords->colorIndex);
+			_rasterizer->drawLine(x1, y1, x2, y2, lineCoords->colorIndex);
 			break;
 		}
 		case RENDERTYPE_DRAWPOLYGON: {
 			const CmdRenderPolygon *header = (const CmdRenderPolygon *)(const void*)pointer;
-			ComputedVertex *vertices = (ComputedVertex *)(void*)(pointer + sizeof(CmdRenderPolygon));
-			renderPolygons(*header, vertices);
+			const ComputedVertex *vertices = (const ComputedVertex *)(const void *)(pointer + sizeof(CmdRenderPolygon));
+			_rasterizer->drawPolygon(*header, vertices, details);
 			break;
 		}
 		case RENDERTYPE_DRAWSPHERE: {
@@ -1532,11 +608,7 @@ bool Renderer::renderObjectIso(const BodyData &bodyData, RenderCommand **renderC
 				modelRect.top = sphere->y - radius;
 			}
 
-			int vtop = -1;
-			int vbottom = -1;
-			if (computeSphere(sphere->x, sphere->y, radius, vtop, vbottom)) {
-				fillVertices(vtop, vbottom, sphere->polyRenderType, sphere->color);
-			}
+			_rasterizer->drawSphere(sphere->x, sphere->y, radius, sphere->polyRenderType, sphere->color, details);
 			break;
 		}
 		default:
@@ -1545,6 +617,7 @@ bool Renderer::renderObjectIso(const BodyData &bodyData, RenderCommand **renderC
 
 		cmds++;
 	} while (--primitiveCounter);
+	_rasterizer->end();
 	return true;
 }
 
@@ -1779,136 +852,16 @@ void Renderer::draw3dObject(int32 x, int32 y, const BodyData &bodyData, int32 an
 	affObjetIso(0, 0, 0, LBAAngles::ANGLE_0, angle, LBAAngles::ANGLE_0, bodyData, dummy);
 }
 
-void Renderer::fillHolomapTriangle(int16 *pDest, int32 x0, int32 y0, int32 x1, int32 y1) {
-	uint32 dx, step, reminder;
-	if (y0 > y1) {
-		SWAP(x0, x1);
-		SWAP(y0, y1);
-	}
-
-	y1 -= y0;
-	pDest += y0;
-
-	if (x0 <= x1) {
-		dx = (x1 - x0) << 16;
-
-		step = dx / y1;
-		reminder = ((dx % y1) >> 1) + 0x7FFF;
-
-		x1 = step >> 16;
-		step &= 0xFFFF;
-
-		for (; y1 >= 0; --y1) {
-			*pDest++ = (int16)x0;
-			x0 += x1;
-			if (reminder & 0xFFFF0000) {
-				x0 += reminder >> 16;
-				reminder &= 0xFFFF;
-			}
-			reminder += step;
-		}
-	} else {
-		dx = (x0 - x1) << 16;
-
-		step = dx / y1;
-		reminder = ((dx % y1) >> 1) + 0x7FFF;
-
-		x1 = step >> 16;
-		step &= 0xFFFF;
-
-		for (; y1 >= 0; --y1) {
-			*pDest++ = (int16)x0;
-			x0 -= x1;
-			if (reminder & 0xFFFF0000) {
-				x0 += reminder >> 16;
-				reminder &= 0xFFFF;
-			}
-			reminder -= step;
-		}
-	}
+void Renderer::beginHolomap(const uint8 *holomapImage, uint32 holomapImageSize) {
+	_rasterizer->beginHolomap(holomapImage, holomapImageSize);
 }
 
-void Renderer::fillHolomapTriangles(const ComputedVertex &vertex0, const ComputedVertex &vertex1, const ComputedVertex &texCoord0, const ComputedVertex &texCoord1, int32 &lymin, int32 &lymax) {
-	const int32 y0 = vertex0.y;
-	const int32 y1 = vertex1.y;
-
-	if (y0 < y1) {
-		if (y0 < lymin) {
-			lymin = y0;
-		}
-		if (y1 > lymax) {
-			lymax = y1;
-		}
-		fillHolomapTriangle(_tabVerticG, vertex0.x, y0, vertex1.x, y1);
-		fillHolomapTriangle(_tabx0, (int32)(uint16)texCoord0.x, y0, (int32)(uint16)texCoord1.x, y1);
-		fillHolomapTriangle(_taby0, (int32)(uint16)texCoord0.y, y0, (int32)(uint16)texCoord1.y, y1);
-	} else if (y0 > y1) {
-		if (y0 > lymax) {
-			lymax = y0;
-		}
-		if (y1 < lymin) {
-			lymin = y1;
-		}
-		fillHolomapTriangle(_tabVerticD, vertex0.x, y0, vertex1.x, y1);
-		fillHolomapTriangle(_tabx1, (int32)(uint16)texCoord0.x, y0, (int32)(uint16)texCoord1.x, y1);
-		fillHolomapTriangle(_taby1, (int32)(uint16)texCoord0.y, y0, (int32)(uint16)texCoord1.y, y1);
-	}
+void Renderer::drawHolomapTriangle(const ComputedVertex *vertices, const ComputedVertex *texCoords) {
+	_rasterizer->drawHolomapTriangle(vertices, texCoords);
 }
 
-void Renderer::asmTexturedTriangleNoClip(const ComputedVertex vertexCoordinates[3], const ComputedVertex textureCoordinates[3], const uint8 *holomapImage, uint32 holomapImageSize) {
-	int32 lymin = 32000;
-	int32 lymax = -32000;
-	fillHolomapTriangles(vertexCoordinates[0], vertexCoordinates[1], textureCoordinates[0], textureCoordinates[1], lymin, lymax);
-	fillHolomapTriangles(vertexCoordinates[1], vertexCoordinates[2], textureCoordinates[1], textureCoordinates[2], lymin, lymax);
-	fillHolomapTriangles(vertexCoordinates[2], vertexCoordinates[0], textureCoordinates[2], textureCoordinates[0], lymin, lymax);
-	fillTextPolyNoClip(lymin, lymax, holomapImage, holomapImageSize);
-}
-
-void Renderer::fillTextPolyNoClip(int32 yMin, int32 yMax, const uint8 *holomapImage, uint32 holomapImageSize) {
-	if (yMin < 0 || yMin >= _engine->_frontVideoBuffer.h) {
-		return;
-	}
-	const int screenWidth = _engine->width();
-	uint8 *pDestLine = (uint8 *)_engine->_frontVideoBuffer.getBasePtr(0, yMin);
-
-	const int16 *pVerticG = &_tabVerticG[yMin];
-	const int16 *pVerticD = &_tabVerticD[yMin];
-	const uint16 *pU0 = (const uint16 *)&_tabx0[yMin];
-	const uint16 *pV0 = (const uint16 *)&_taby0[yMin];
-	const uint16 *pU1 = (const uint16 *)&_tabx1[yMin];
-	const uint16 *pV1 = (const uint16 *)&_taby1[yMin];
-
-	yMax -= yMin;
-
-	for (; yMax >= 0; yMax--) {
-		int16 xMin = *pVerticG++;
-		int16 xMax = *pVerticD++;
-		xMax -= xMin;
-
-		uint32 u0, v0;
-		int32 u, v;
-		u = u0 = *pU0++;
-		v = v0 = *pV0++;
-		uint32 u1 = *pU1++;
-		uint32 v1 = *pV1++;
-
-		if (xMax > 0) {
-			byte *pDest = pDestLine + xMin;
-
-			int32 ustep = ((int32)u1 - (int32)u0 + 1) / xMax;
-			int32 vstep = ((int32)v1 - (int32)v0 + 1) / xMax;
-
-			for (; xMax > 0; xMax--) {
-				uint32 idx = ((u >> 8) & 0xFF) | (v & 0xFF00); // u0&0xFF00=column*256, v0&0xFF00 = line*256
-				*pDest++ = holomapImage[idx];
-
-				u += ustep;
-				v += vstep;
-			}
-		}
-
-		pDestLine += screenWidth;
-	}
+void Renderer::endHolomap() {
+	_rasterizer->endHolomap();
 }
 
 } // namespace TwinE

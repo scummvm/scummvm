@@ -330,7 +330,7 @@ Common::Error TwinEEngine::run() {
 		playSlideShow(this);
 		return Common::kNoError;
 	}
-	_renderer->init(w, h);
+	_renderer->init();
 	_grid->init(w, h);
 	initAll();
 	introduction();

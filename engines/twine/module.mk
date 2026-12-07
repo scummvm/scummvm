@@ -21,6 +21,8 @@ MODULE_OBJS := \
 	parser/sprite.o \
 	parser/text.o \
 	\
+	renderer/renderer_indexed.o \
+	renderer/renderer_software.o \
 	renderer/redraw.o \
 	renderer/renderer.o \
 	renderer/screens.o \
@@ -62,6 +64,14 @@ MODULE_OBJS := \
 ifdef USE_IMGUI
 MODULE_OBJS += \
 	debugger/debugtools.o
+endif
+
+ifdef USE_OPENGL_GAME
+MODULE_OBJS += renderer/renderer_gl.o
+endif
+
+ifdef USE_TINYGL
+MODULE_OBJS += renderer/renderer_tinygl.o
 endif
 
 # This module can be built as a plugin

@@ -164,6 +164,7 @@ void HolomapV2::computeGlobeProj() {
 
 void HolomapV2::drawHoloMap() {
 	computeGlobeProj();
+	_engine->_renderer->beginHolomap(_holomapImagePtr, _holomapImageSize);
 	for (int32 i = 0; i < HOLO_GLOBE_QUADS; ++i) {
 		const int base = _holomapSort[i].projectedPosIdx;
 		const HolomapProjectedPos &pos1 = _projectedSurfacePositions[base];
@@ -185,7 +186,7 @@ void HolomapV2::drawHoloMap() {
 			textureCoordinates[1].y = pos2.y2;
 			textureCoordinates[2].x = pos3.x2;
 			textureCoordinates[2].y = pos3.y2;
-			_engine->_renderer->asmTexturedTriangleNoClip(vertexCoordinates, textureCoordinates, _holomapImagePtr, _holomapImageSize);
+			_engine->_renderer->drawHolomapTriangle(vertexCoordinates, textureCoordinates);
 		}
 
 		const HolomapProjectedPos &pos4 = _projectedSurfacePositions[base + HOLO_GLOBE_COLS];
@@ -205,9 +206,10 @@ void HolomapV2::drawHoloMap() {
 			textureCoordinates[1].y = pos5.y2;
 			textureCoordinates[2].x = pos6.x2;
 			textureCoordinates[2].y = pos6.y2;
-			_engine->_renderer->asmTexturedTriangleNoClip(vertexCoordinates, textureCoordinates, _holomapImagePtr, _holomapImageSize);
+			_engine->_renderer->drawHolomapTriangle(vertexCoordinates, textureCoordinates);
 		}
 	}
+	_engine->_renderer->endHolomap();
 }
 
 void HolomapV2::drawListHoloGlobe(bool frontFace) {
