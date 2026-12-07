@@ -161,7 +161,7 @@ private:
 	MenuSettings _languageMenuState;
 
 	// objectRotation
-	int16 _itemAngle[NUM_INVENTORY_ITEMS];
+	int16 _itemAngle[MAX_INVENTORY_LBA2];
 	/** Behaviour menu move pointer */
 	RealValue _moveMenu;
 

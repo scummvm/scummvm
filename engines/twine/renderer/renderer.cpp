@@ -973,7 +973,7 @@ void Renderer::drawObj3D(const Common::Rect &rect, int32 y, int32 angle, const B
 
 void Renderer::draw3dObject(int32 x, int32 y, const BodyData &bodyData, int32 angle, int32 cameraZoom) {
 	setProjection(x, y, 128, 200, 200);
-	setFollowCamera(0, 0, 0, 60, 0, 0, cameraZoom);
+	setFollowCamera(0, 0, 0, _engine->isLBA1() ? 60 : 240, 0, 0, cameraZoom);
 
 	Common::Rect dummy;
 	affObjetIso(0, 0, 0, LBAAngles::ANGLE_0, angle, LBAAngles::ANGLE_0, bodyData, dummy);
