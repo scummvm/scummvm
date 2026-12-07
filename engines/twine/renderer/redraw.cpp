@@ -878,7 +878,7 @@ void Redraw::renderText() {
 }
 
 void Redraw::fillBackground(uint8 color) {
-	_engine->_frontVideoBuffer.fillRect(Common::Rect(0, 0, _engine->width(), _engine->height()), color);
+	_engine->_renderer->drawBox(_engine->rect(), color, _engine->rect());
 }
 
 void Redraw::drawScene(bool flagflip) { // AffScene

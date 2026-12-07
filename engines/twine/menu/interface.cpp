@@ -21,7 +21,7 @@
 
 #include "twine/menu/interface.h"
 #include "graphics/managed_surface.h"
-#include "twine/renderer/renderer_software.h"
+#include "twine/renderer/renderer.h"
 #include "twine/twine.h"
 
 namespace TwinE {
@@ -29,7 +29,7 @@ namespace TwinE {
 Interface::Interface(TwinEEngine *engine) : _engine(engine) {}
 
 bool Interface::drawLine(int32 x0, int32 y0, int32 x1, int32 y1, uint8 color) {
-	return SoftwareRenderer::drawClippedLine(_engine->_frontVideoBuffer, _clip, x0, y0, x1, y1, color);
+	return _engine->_renderer->drawLine(x0, y0, x1, y1, color);
 }
 
 void Interface::blitBox(const Common::Rect &rect, const Graphics::ManagedSurface &source, Graphics::ManagedSurface &dest) {
@@ -40,38 +40,14 @@ void Interface::blitBox(const Common::Rect &rect, const Graphics::ManagedSurface
 }
 
 void Interface::shadeBox(const Common::Rect &rect, int32 colorAdj) {
-	Common::Rect r = rect;
-	r.clip(_engine->rect());
-	if (r.isEmpty()) {
-		return;
-	}
-
-	uint8 *pos = (uint8*)_engine->_frontVideoBuffer.getBasePtr(0, r.top);
-
-	for (int32 y = r.top; y <= r.bottom; ++y) {
-		for (int32 x = r.left; x <= r.right; ++x) {
-			const int8 color = (pos[x] & 0x0F) - colorAdj;
-			const int8 color2 = pos[x] & 0xF0;
-			if (color < 0) {
-				pos[x] = color2;
-			} else {
-				pos[x] = color + color2;
-			}
-		}
-		pos += _engine->_frontVideoBuffer.pitch;
-	}
-	_engine->_frontVideoBuffer.addDirtyRect(r);
+	_engine->_renderer->shadeBox(rect, colorAdj);
 }
 
 void Interface::box(const Common::Rect &rect, uint8 colorIndex) { // Box
 	if (!rect.isValidRect()) {
 		return;
 	}
-	Common::Rect clipped(rect.left, rect.top, rect.right + 1, rect.bottom + 1);
-	if (_clip.isValidRect()) {
-		clipped.clip(_clip);
-	}
-	_engine->_frontVideoBuffer.fillRect(clipped, colorIndex);
+	_engine->_renderer->drawBox(rect, colorIndex, _clip.isValidRect() ? _clip : _engine->rect());
 }
 
 bool Interface::setClip(const Common::Rect &rect) {

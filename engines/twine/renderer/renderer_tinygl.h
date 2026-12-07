@@ -34,14 +34,26 @@ public:
 
 private:
 	bool beginDraw(const Common::Rect &clip) override;
-	void drawVertices(Primitive mode, const Vertex *vertices, int count) override;
+	void drawPrimitive(Primitive mode, const Vertex *vertices, int count, const DrawParams &params) override;
+	void drawMarbleTrapezoids(const Trapezoid *traps, int count, const DrawParams &params) override;
+	void drawSpherePrimitive(const DrawParams &params) override;
 	void readback(const Common::Rect &bounds) override;
 	void endDraw() override;
 	void setHolomapTexture(const byte *rgba) override;
 
+	void createEffectTextures();
+	void applyClipScissor(const Common::Rect &rect) const;
+
 	Graphics::Surface _canvas;
 	TinyGL::ContextHandle *_context = nullptr;
+	Common::Rect _clip;
 	TGLuint _holomapTexture = 0;
+	TGLuint _teleTexture = 0;
+	TGLuint _copperTexture = 0;
+	TGLuint _bayerTexture = 0;
+	byte _trameMaskEven[128]{};
+	byte _trameMaskOdd[128]{};
+	Common::Array<Vertex> _scratchVerts;
 };
 
 } // namespace TwinE

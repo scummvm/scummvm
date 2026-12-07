@@ -20,16 +20,22 @@
  */
 
 #include "twine/renderer/renderer_indexed.h"
+#include "common/algorithm.h"
+#include "common/textconsole.h"
 #include "graphics/managed_surface.h"
 #include "math/utils.h"
 
 namespace TwinE {
 
-IndexedGLRenderer::IndexedGLRenderer(Graphics::ManagedSurface &target) : _target(target), _software(target) {}
+IndexedGLRenderer::IndexedGLRenderer(Graphics::ManagedSurface &target) : _target(target) {}
 
 void IndexedGLRenderer::begin(const Common::Rect &clip) {
 	assert(!_active && _dirty.isEmpty());
-	_software.begin(clip);
+	if (!clip.isValidRect()) {
+		_clip = Common::Rect();
+		_active = false;
+		return;
+	}
 	_clip = clip;
 	++_clip.right;
 	++_clip.bottom;
@@ -37,7 +43,7 @@ void IndexedGLRenderer::begin(const Common::Rect &clip) {
 	_active = !_clip.isEmpty() && beginDraw(_clip);
 }
 
-bool IndexedGLRenderer::extendBounds(int left, int top, int right, int bottom) {
+bool IndexedGLRenderer::computeClippedBounds(int left, int top, int right, int bottom, Common::Rect &bounds) const {
 	left = MAX<int>(left, _clip.left);
 	top = MAX<int>(top, _clip.top);
 	right = MIN<int>(right + 1, _clip.right);
@@ -45,22 +51,16 @@ bool IndexedGLRenderer::extendBounds(int left, int top, int right, int bottom) {
 	if (left >= right || top >= bottom) {
 		return false;
 	}
+	bounds = Common::Rect(left, top, right, bottom);
+	return true;
+}
 
-	const Common::Rect bounds(left, top, right, bottom);
+void IndexedGLRenderer::extendDirty(const Common::Rect &bounds) {
 	if (_dirty.isEmpty()) {
 		_dirty = bounds;
 	} else {
 		_dirty.extend(bounds);
 	}
-	return true;
-}
-
-bool IndexedGLRenderer::extendBounds(const ComputedVertex *vertices, int count) {
-	Common::Rect bounds(vertices[0].x, vertices[0].y, vertices[0].x, vertices[0].y);
-	for (int i = 1; i < count; ++i) {
-		bounds.extend(Common::Point(vertices[i].x, vertices[i].y));
-	}
-	return extendBounds(bounds.left, bounds.top, bounds.right, bounds.bottom);
 }
 
 static bool isConvex(const ComputedVertex *vertices, int count) {
@@ -81,75 +81,533 @@ static bool isConvex(const ComputedVertex *vertices, int count) {
 	return direction != 0;
 }
 
-static bool usesFlatColor(uint8 renderType, int details) {
-	return renderType == POLYGONTYPE_FLAT || (renderType == POLYGONTYPE_TELE && details == 0);
+static float edgeCross(const IndexedGLRenderer::Vertex &a, const IndexedGLRenderer::Vertex &b, const IndexedGLRenderer::Vertex &c) {
+	return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
 }
 
-static bool usesSmoothColor(uint8 renderType, int details) {
-	return (renderType == POLYGONTYPE_GOURAUD && details != 0) || (renderType == POLYGONTYPE_DITHER && details == 1);
+static bool pointInTriangle(const IndexedGLRenderer::Vertex &p, const IndexedGLRenderer::Vertex &a, const IndexedGLRenderer::Vertex &b, const IndexedGLRenderer::Vertex &c, float orient) {
+	const float c0 = edgeCross(a, b, p) * orient;
+	const float c1 = edgeCross(b, c, p) * orient;
+	const float c2 = edgeCross(c, a, p) * orient;
+	return c0 >= -1e-4f && c1 >= -1e-4f && c2 >= -1e-4f;
+}
+
+static void triangulatePolygon(const ComputedVertex *vertices, int count, bool smooth, byte flatColor, Common::Array<IndexedGLRenderer::Vertex> &out) {
+	out.clear();
+	if (count < 3) {
+		return;
+	}
+
+	if (isConvex(vertices, count)) {
+		out.reserve((count - 2) * 3);
+		const auto makeVert = [&](const ComputedVertex &cv) -> IndexedGLRenderer::Vertex {
+			const byte idx = smooth ? (byte)cv.intensity : flatColor;
+			return {cv.x + 0.5f, cv.y + 0.5f, (float)idx, 0.0f, 0.0f};
+		};
+		const IndexedGLRenderer::Vertex v0 = makeVert(vertices[0]);
+		for (int i = 1; i + 1 < count; ++i) {
+			out.push_back(v0);
+			out.push_back(makeVert(vertices[i]));
+			out.push_back(makeVert(vertices[i + 1]));
+		}
+		return;
+	}
+
+	Common::Array<IndexedGLRenderer::Vertex> poly;
+	poly.reserve(count);
+	for (int i = 0; i < count; ++i) {
+		const byte idx = smooth ? (byte)vertices[i].intensity : flatColor;
+		const IndexedGLRenderer::Vertex v = {vertices[i].x + 0.5f, vertices[i].y + 0.5f, (float)idx, 0.0f, 0.0f};
+		if (poly.empty() || fabsf(poly.back().x - v.x) >= 0.01f || fabsf(poly.back().y - v.y) >= 0.01f) {
+			poly.push_back(v);
+		}
+	}
+	if (poly.size() > 1 && fabsf(poly.front().x - poly.back().x) < 0.01f && fabsf(poly.front().y - poly.back().y) < 0.01f) {
+		poly.pop_back();
+	}
+	if (poly.size() < 3) {
+		return;
+	}
+
+	float area2 = 0.0f;
+	for (uint i = 0; i < poly.size(); ++i) {
+		const IndexedGLRenderer::Vertex &a = poly[i];
+		const IndexedGLRenderer::Vertex &b = poly[(i + 1) % poly.size()];
+		area2 += a.x * b.y - b.x * a.y;
+	}
+	if (fabsf(area2) < 1e-4f) {
+		return;
+	}
+	const float orient = area2 > 0.0f ? 1.0f : -1.0f;
+
+	Common::Array<int> indices(poly.size());
+	for (uint i = 0; i < poly.size(); ++i) {
+		indices[i] = i;
+	}
+
+	out.reserve((poly.size() - 2) * 3);
+	while (indices.size() > 3) {
+		const int n = indices.size();
+		int earIdx = -1;
+		for (int i = 0; i < n; ++i) {
+			const int prev = indices[(i + n - 1) % n];
+			const int curr = indices[i];
+			const int next = indices[(i + 1) % n];
+			const IndexedGLRenderer::Vertex &a = poly[prev];
+			const IndexedGLRenderer::Vertex &b = poly[curr];
+			const IndexedGLRenderer::Vertex &c = poly[next];
+			if (edgeCross(a, b, c) * orient <= 1e-4f) {
+				continue;
+			}
+			bool containsOther = false;
+			for (int j = 0; j < n; ++j) {
+				const int pIdx = indices[j];
+				if (pIdx == prev || pIdx == curr || pIdx == next) {
+					continue;
+				}
+				if (pointInTriangle(poly[pIdx], a, b, c, orient)) {
+					containsOther = true;
+					break;
+				}
+			}
+			if (!containsOther) {
+				earIdx = i;
+				break;
+			}
+		}
+
+		if (earIdx < 0) {
+			for (int i = 1; i + 1 < n; ++i) {
+				out.push_back(poly[indices[0]]);
+				out.push_back(poly[indices[i]]);
+				out.push_back(poly[indices[i + 1]]);
+			}
+			return;
+		}
+
+		const int prev = indices[(earIdx + n - 1) % n];
+		const int curr = indices[earIdx];
+		const int next = indices[(earIdx + 1) % n];
+		out.push_back(poly[prev]);
+		out.push_back(poly[curr]);
+		out.push_back(poly[next]);
+		indices.remove_at(earIdx);
+	}
+
+	if (indices.size() == 3) {
+		out.push_back(poly[indices[0]]);
+		out.push_back(poly[indices[1]]);
+		out.push_back(poly[indices[2]]);
+	}
+}
+
+namespace {
+
+struct SlabEdge {
+	float x0, x1;
+	float c0, c1;
+	float xm;
+};
+
+} // namespace
+
+static void decomposeTrapezoids(const ComputedVertex *vertices, int count, Common::Array<IndexedGLRenderer::Trapezoid> &out) {
+	out.clear();
+	if (count < 3) {
+		return;
+	}
+
+	Common::Array<int16> ys;
+	ys.reserve(count);
+	for (int i = 0; i < count; ++i) {
+		ys.push_back(vertices[i].y);
+	}
+	Common::sort(ys.begin(), ys.end());
+
+	Common::Array<int16> uniqueY;
+	uniqueY.reserve(ys.size());
+	for (int16 y : ys) {
+		if (uniqueY.empty() || uniqueY.back() != y) {
+			uniqueY.push_back(y);
+		}
+	}
+	if (uniqueY.size() < 2) {
+		return;
+	}
+
+	Common::Array<SlabEdge> crossings;
+	for (uint s = 0; s + 1 < uniqueY.size(); ++s) {
+		const float y0 = (float)uniqueY[s];
+		const float y1 = (float)uniqueY[s + 1];
+		const float ym = 0.5f * (y0 + y1);
+		crossings.clear();
+
+		for (int i = 0; i < count; ++i) {
+			const ComputedVertex &a = vertices[i];
+			const ComputedVertex &b = vertices[(i + 1) % count];
+			if ((a.y < ym && b.y > ym) || (b.y < ym && a.y > ym)) {
+				const float dy = (float)(b.y - a.y);
+				const float t0 = (y0 - a.y) / dy;
+				const float t1 = (y1 - a.y) / dy;
+				const float x0 = a.x + t0 * (b.x - a.x);
+				const float x1 = a.x + t1 * (b.x - a.x);
+				const float c0 = a.intensity + t0 * (b.intensity - a.intensity);
+				const float c1 = a.intensity + t1 * (b.intensity - a.intensity);
+				crossings.push_back({x0, x1, c0, c1, 0.5f * (x0 + x1)});
+			}
+		}
+
+		if (crossings.size() < 2) {
+			continue;
+		}
+		Common::sort(crossings.begin(), crossings.end(), [](const SlabEdge &l, const SlabEdge &r) {
+			if (l.xm != r.xm) {
+				return l.xm < r.xm;
+			}
+			return l.x0 < r.x0;
+		});
+
+		for (uint k = 0; k + 1 < crossings.size(); k += 2) {
+			const SlabEdge &left = crossings[k];
+			const SlabEdge &right = crossings[k + 1];
+			out.push_back({y0, y1, left.x0, right.x0, left.x1, right.x1, left.c0, left.c1});
+		}
+	}
+}
+
+static bool clipLineToRect(const Common::Rect &inclusiveClip, int32 &x0, int32 &y0, int32 &x1, int32 &y1) {
+	if (x0 > x1) {
+		SWAP(x0, x1);
+		SWAP(y0, y1);
+	}
+
+	const int32 cleft = inclusiveClip.left;
+	const int32 ctop = inclusiveClip.top;
+	const int32 cright = inclusiveClip.right;
+	const int32 cbottom = inclusiveClip.bottom;
+
+	uint16 clipFlags;
+	do {
+		if (x0 > cright || x1 < cleft) {
+			return false;
+		}
+
+		const int32 dx = x1 - x0;
+		const int32 dy = y1 - y0;
+
+		clipFlags = 0;
+		if (x0 < cleft) {
+			clipFlags |= 0x100;
+		}
+		if (y0 < ctop) {
+			clipFlags |= 0x800;
+		} else if (y0 > cbottom) {
+			clipFlags |= 0x400;
+		}
+		if (x1 > cright) {
+			clipFlags |= 0x2;
+		}
+		if (y1 < ctop) {
+			clipFlags |= 0x8;
+		} else if (y1 > cbottom) {
+			clipFlags |= 0x4;
+		}
+
+		if (clipFlags & (clipFlags >> 8)) {
+			return false;
+		}
+
+		if (clipFlags) {
+			if (clipFlags & 0x100) {
+				y0 += ((cleft - x0) * dy) / dx;
+				x0 = cleft;
+			} else if (clipFlags & 0x800) {
+				x0 += ((ctop - y0) * dx) / dy;
+				y0 = ctop;
+			} else if (clipFlags & 0x400) {
+				x0 += ((cbottom - y0) * dx) / dy;
+				y0 = cbottom;
+			} else if (clipFlags & 0x2) {
+				y1 = (((cright - x0) * dy) / dx) + y0;
+				x1 = cright;
+			} else if (clipFlags & 0x8) {
+				x1 = (((ctop - y0) * dx) / dy) + x0;
+				y1 = ctop;
+			} else if (clipFlags & 0x4) {
+				x1 = (((cbottom - y0) * dx) / dy) + x0;
+				y1 = cbottom;
+			}
+		}
+	} while (clipFlags);
+
+	return true;
+}
+
+static bool mapRenderType(uint8 renderType, int details, bool isSphere, IndexedGLRenderer::MaterialMode &mode, bool &isTriche) {
+	isTriche = false;
+	switch (renderType) {
+	case POLYGONTYPE_FLAT:
+		mode = IndexedGLRenderer::kMatFlat;
+		return true;
+	case POLYGONTYPE_TELE:
+		mode = details == 0 ? IndexedGLRenderer::kMatFlat : IndexedGLRenderer::kMatTele;
+		return true;
+	case POLYGONTYPE_COPPER:
+		mode = IndexedGLRenderer::kMatCopper;
+		return true;
+	case POLYGONTYPE_BOPPER:
+		mode = IndexedGLRenderer::kMatBopper;
+		return true;
+	case POLYGONTYPE_TRANS:
+		mode = IndexedGLRenderer::kMatTrans;
+		return true;
+	case POLYGONTYPE_TRAME:
+		mode = IndexedGLRenderer::kMatTrame;
+		return true;
+	case POLYGONTYPE_GOURAUD:
+		if (details == 0) {
+			if (isSphere) {
+				mode = IndexedGLRenderer::kMatFlat;
+			} else {
+				mode = IndexedGLRenderer::kMatGouraud;
+				isTriche = true;
+			}
+		} else {
+			mode = IndexedGLRenderer::kMatGouraud;
+		}
+		return true;
+	case POLYGONTYPE_DITHER:
+		if (details == 0) {
+			if (isSphere) {
+				mode = IndexedGLRenderer::kMatFlat;
+			} else {
+				mode = IndexedGLRenderer::kMatGouraud;
+				isTriche = true;
+			}
+		} else if (details == 1) {
+			mode = IndexedGLRenderer::kMatGouraud;
+		} else {
+			mode = IndexedGLRenderer::kMatDither;
+		}
+		return true;
+	case POLYGONTYPE_MARBLE:
+		mode = IndexedGLRenderer::kMatMarble;
+		return true;
+	default:
+		warning("RENDER WARNING: Unsupported render type %d", renderType);
+		return false;
+	}
 }
 
 void IndexedGLRenderer::drawPolygon(const CmdRenderPolygon &polygon, const ComputedVertex *vertices, int details) {
-	const bool flat = usesFlatColor(polygon.renderType, details);
-	const bool smooth = usesSmoothColor(polygon.renderType, details);
-	Vertex fan[16];
-	if (!_active || (!flat && !smooth) || polygon.numVertices < 3 || polygon.numVertices > ARRAYSIZE(fan) || !isConvex(vertices, polygon.numVertices)) {
-		flush();
-		_software.drawPolygon(polygon, vertices, details);
-		return;
-	}
-	if (!extendBounds(vertices, polygon.numVertices)) {
+	if (!_active || polygon.numVertices < 3) {
 		return;
 	}
 
-	for (int i = 0; i < polygon.numVertices; ++i) {
-		const ComputedVertex &vertex = vertices[i];
-		const byte index = smooth ? vertex.intensity : polygon.colorIndex;
-		fan[i] = {vertex.x + 0.5f, vertex.y + 0.5f, index / 255.0f, 0, 0};
+	MaterialMode mode = kMatFlat;
+	bool isTriche = false;
+	if (!mapRenderType(polygon.renderType, details, false, mode, isTriche)) {
+		return;
 	}
-	drawVertices(kTriangleFan, fan, polygon.numVertices);
+
+	int minX = vertices[0].x;
+	int maxX = vertices[0].x;
+	int minY = vertices[0].y;
+	int maxY = vertices[0].y;
+	for (int i = 1; i < polygon.numVertices; ++i) {
+		minX = MIN<int>(minX, vertices[i].x);
+		maxX = MAX<int>(maxX, vertices[i].x);
+		minY = MIN<int>(minY, vertices[i].y);
+		maxY = MAX<int>(maxY, vertices[i].y);
+	}
+
+	Common::Rect bounds;
+	if (!computeClippedBounds(minX, minY, maxX, maxY, bounds)) {
+		return;
+	}
+
+	if (mode == kMatTrans) {
+		flush();
+	}
+	extendDirty(bounds);
+
+	DrawParams params;
+	params.mode = mode;
+	params.color = (uint16)polygon.colorIndex;
+	params.vtop = MAX<int>(minY, _clip.top);
+	params.bounds = bounds;
+
+	if (mode == kMatMarble || isTriche) {
+		decomposeTrapezoids(vertices, polygon.numVertices, _scratchTraps);
+		if (!_scratchTraps.empty()) {
+			if (mode == kMatMarble) {
+				drawMarbleTrapezoids(_scratchTraps.data(), (int)_scratchTraps.size(), params);
+			} else {
+				_scratchVerts.clear();
+				_scratchVerts.reserve(_scratchTraps.size() * 6);
+				for (const Trapezoid &t : _scratchTraps) {
+					const float c0 = (float)(byte)t.cL0;
+					const float c1 = (float)(byte)t.cL1;
+					const Vertex vTL = {t.xL0 + 0.5f, t.y0 + 0.5f, c0, 0.0f, 0.0f};
+					const Vertex vTR = {t.xR0 + 0.5f, t.y0 + 0.5f, c0, 0.0f, 0.0f};
+					const Vertex vBR = {t.xR1 + 0.5f, t.y1 + 0.5f, c1, 0.0f, 0.0f};
+					const Vertex vBL = {t.xL1 + 0.5f, t.y1 + 0.5f, c1, 0.0f, 0.0f};
+					_scratchVerts.push_back(vTL);
+					_scratchVerts.push_back(vTR);
+					_scratchVerts.push_back(vBR);
+					_scratchVerts.push_back(vTL);
+					_scratchVerts.push_back(vBR);
+					_scratchVerts.push_back(vBL);
+				}
+				drawPrimitive(kTriangles, _scratchVerts.data(), (int)_scratchVerts.size(), params);
+			}
+		}
+	} else {
+		const bool smooth = (mode == kMatGouraud || mode == kMatDither);
+		triangulatePolygon(vertices, polygon.numVertices, smooth, (byte)polygon.colorIndex, _scratchVerts);
+		if (!_scratchVerts.empty()) {
+			drawPrimitive(kTriangles, _scratchVerts.data(), (int)_scratchVerts.size(), params);
+		}
+	}
+
+	if (mode == kMatTrans) {
+		flush();
+	}
 }
 
-void IndexedGLRenderer::drawLine(int x1, int y1, int x2, int y2, byte color) {
+bool IndexedGLRenderer::drawLine(int x1, int y1, int x2, int y2, byte color) {
 	if (!_active) {
-		_software.drawLine(x1, y1, x2, y2, color);
-		return;
+		return false;
 	}
-	if (!extendBounds(MIN(x1, x2), MIN(y1, y2), MAX(x1, x2), MAX(y1, y2))) {
-		return;
+	int32 cx0 = x1;
+	int32 cy0 = y1;
+	int32 cx1 = x2;
+	int32 cy1 = y2;
+	const Common::Rect inclusiveClip(_clip.left, _clip.top, _clip.right - 1, _clip.bottom - 1);
+	if (!clipLineToRect(inclusiveClip, cx0, cy0, cx1, cy1)) {
+		return false;
 	}
-	const float index = color / 255.0f;
-	const Vertex line[] = {{x1 + 0.5f, y1 + 0.5f, index, 0, 0}, {x2 + 0.5f, y2 + 0.5f, index, 0, 0}};
-	drawVertices(kLines, line, 2);
+
+	Common::Rect bounds;
+	if (!computeClippedBounds(MIN(cx0, cx1), MIN(cy0, cy1), MAX(cx0, cx1), MAX(cy0, cy1), bounds)) {
+		return false;
+	}
+
+	extendDirty(bounds);
+	DrawParams params;
+	params.mode = kMatFlat;
+	params.color = color;
+	params.bounds = bounds;
+
+	const float value = (float)color;
+	const Vertex line[] = {{cx0 + 0.5f, cy0 + 0.5f, value, 0.0f, 0.0f}, {cx1 + 0.5f, cy1 + 0.5f, value, 0.0f, 0.0f}};
+	drawPrimitive(kLines, line, 2, params);
 	// The GL line rasterizers omit the final pixel.
-	drawVertices(kPoints, line + 1, 1);
+	drawPrimitive(kPoints, line + 1, 1, params);
+	return true;
 }
 
 void IndexedGLRenderer::drawSphere(int x, int y, int radius, uint8 renderType, uint16 color, int details) {
-	const bool smooth = usesSmoothColor(renderType, details);
-	if (!_active || (!usesFlatColor(renderType, details) && !smooth)) {
+	if (!_active || radius <= 0) {
+		return;
+	}
+
+	MaterialMode mode = kMatFlat;
+	bool isTriche = false;
+	if (!mapRenderType(renderType, details, true, mode, isTriche)) {
+		return;
+	}
+
+	Common::Rect bounds;
+	if (!computeClippedBounds(x - radius, y - radius, x + radius, y + radius, bounds)) {
+		return;
+	}
+
+	if (mode == kMatTrans) {
 		flush();
-		_software.drawSphere(x, y, radius, renderType, color, details);
+	}
+	extendDirty(bounds);
+
+	DrawParams params;
+	params.mode = mode;
+	params.color = color;
+	params.vtop = MAX<int>(y - radius, _clip.top);
+	params.isSphere = true;
+	params.sphereX = x;
+	params.sphereY = y;
+	params.sphereRadius = radius;
+	params.bounds = bounds;
+
+	drawSpherePrimitive(params);
+
+	if (mode == kMatTrans) {
+		flush();
+	}
+}
+
+void IndexedGLRenderer::drawBox(const Common::Rect &rect, byte color) {
+	if (!_active || !rect.isValidRect()) {
 		return;
 	}
-	if (radius <= 0 || !extendBounds(x - radius, y - radius, x + radius, y + radius)) {
+	Common::Rect bounds;
+	if (!computeClippedBounds(rect.left, rect.top, rect.right, rect.bottom, bounds)) {
 		return;
 	}
-	const int segments = 32;
-	const float first = (color & 0xFF) / 255.0f;
-	const float last = smooth ? (color >> 8) / 255.0f : first;
-	const float middle = (first + last) * 0.5f;
-	Vertex fan[segments + 2];
-	fan[0] = {x + 0.5f, y + 0.5f, middle, 0, 0};
-	for (int i = 0; i <= segments; ++i) {
-		const float angle = i * (2.0f * M_PI / segments);
-		const float dx = cosf(angle);
-		fan[i + 1] = {
-			x + 0.5f + radius * dx,
-			y + 0.5f + radius * sinf(angle),
-			middle + (last - first) * 0.5f * dx, 0, 0};
+	extendDirty(bounds);
+
+	const float l = (float)bounds.left;
+	const float t = (float)bounds.top;
+	const float r = (float)bounds.right;
+	const float b = (float)bounds.bottom;
+	const float val = (float)color;
+	const Vertex quad[6] = {
+		{l, t, val, 0.0f, 0.0f},
+		{r, t, val, 0.0f, 0.0f},
+		{r, b, val, 0.0f, 0.0f},
+		{l, t, val, 0.0f, 0.0f},
+		{r, b, val, 0.0f, 0.0f},
+		{l, b, val, 0.0f, 0.0f}
+	};
+
+	DrawParams params;
+	params.mode = kMatFlat;
+	params.color = color;
+	params.bounds = bounds;
+	drawPrimitive(kTriangles, quad, 6, params);
+}
+
+void IndexedGLRenderer::shadeBox(const Common::Rect &rect, int32 colorAdj) {
+	if (!_active || !rect.isValidRect()) {
+		return;
 	}
-	drawVertices(kTriangleFan, fan, ARRAYSIZE(fan));
+	Common::Rect bounds;
+	if (!computeClippedBounds(rect.left, rect.top, rect.right, rect.bottom, bounds)) {
+		return;
+	}
+
+	flush();
+	extendDirty(bounds);
+
+	const float l = (float)bounds.left;
+	const float t = (float)bounds.top;
+	const float r = (float)bounds.right;
+	const float b = (float)bounds.bottom;
+	const float adj = (float)CLIP<int32>(colorAdj, 0, 15);
+	const Vertex quad[6] = {
+		{l, t, adj, 0.0f, 0.0f},
+		{r, t, adj, 0.0f, 0.0f},
+		{r, b, adj, 0.0f, 0.0f},
+		{l, t, adj, 0.0f, 0.0f},
+		{r, b, adj, 0.0f, 0.0f},
+		{l, b, adj, 0.0f, 0.0f}
+	};
+
+	DrawParams params;
+	params.mode = kMatShadeBox;
+	params.color = (uint16)adj;
+	params.bounds = bounds;
+	drawPrimitive(kTriangles, quad, 6, params);
+	flush();
 }
 
 void IndexedGLRenderer::copyIndexedRow(const byte *src, int x, int y, int width) {
@@ -165,6 +623,7 @@ void IndexedGLRenderer::copyIndexedRow(const byte *src, int x, int y, int width)
 void IndexedGLRenderer::flush() {
 	if (!_dirty.isEmpty()) {
 		readback(_dirty);
+		_target.addDirtyRect(_dirty);
 		_dirty = Common::Rect();
 	}
 }
@@ -178,7 +637,6 @@ void IndexedGLRenderer::end() {
 }
 
 void IndexedGLRenderer::beginHolomap(const byte *image, uint32 size) {
-	_software.beginHolomap(image, size);
 	const uint texels = kHolomapTextureSize * kHolomapTextureSize;
 	if (!image || size < texels) {
 		return;
@@ -199,22 +657,37 @@ void IndexedGLRenderer::beginHolomap(const byte *image, uint32 size) {
 
 void IndexedGLRenderer::drawHolomapTriangle(const ComputedVertex *vertices, const ComputedVertex *texCoords) {
 	if (!_active) {
-		_software.drawHolomapTriangle(vertices, texCoords);
 		return;
 	}
-	if (extendBounds(vertices, 3)) {
-		Vertex triangle[3];
-		for (int i = 0; i < 3; ++i) {
-			triangle[i] = {vertices[i].x + 0.5f, vertices[i].y + 0.5f, 0,
-						   (uint16)texCoords[i].x / 65536.0f, (uint16)texCoords[i].y / 65536.0f};
-		}
-		drawVertices(kTriangles, triangle, ARRAYSIZE(triangle));
+	int minX = vertices[0].x;
+	int maxX = vertices[0].x;
+	int minY = vertices[0].y;
+	int maxY = vertices[0].y;
+	for (int i = 1; i < 3; ++i) {
+		minX = MIN<int>(minX, vertices[i].x);
+		maxX = MAX<int>(maxX, vertices[i].x);
+		minY = MIN<int>(minY, vertices[i].y);
+		maxY = MAX<int>(maxY, vertices[i].y);
 	}
+	Common::Rect bounds;
+	if (!computeClippedBounds(minX, minY, maxX, maxY, bounds)) {
+		return;
+	}
+	extendDirty(bounds);
+
+	Vertex triangle[3];
+	for (int i = 0; i < 3; ++i) {
+		triangle[i] = {vertices[i].x + 0.5f, vertices[i].y + 0.5f, 0.0f,
+					   (uint16)texCoords[i].x / 65536.0f, (uint16)texCoords[i].y / 65536.0f};
+	}
+	DrawParams params;
+	params.mode = kMatHolomap;
+	params.bounds = bounds;
+	drawPrimitive(kTriangles, triangle, ARRAYSIZE(triangle), params);
 }
 
 void IndexedGLRenderer::endHolomap() {
 	end();
-	_software.endHolomap();
 }
 
 } // namespace TwinE

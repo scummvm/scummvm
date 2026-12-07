@@ -163,7 +163,7 @@ static const ADExtraGuiOptionsMap twineOptionsList[] = {
 		}
 	},
 #endif
-#ifdef USE_OPENGL_GAME
+#ifdef USE_OPENGL_SHADERS
 	{
 		GAMEOPTION_OPENGL,
 		{

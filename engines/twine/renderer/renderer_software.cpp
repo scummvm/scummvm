@@ -37,30 +37,31 @@ void SoftwareRenderer::begin(const Common::Rect &clip) {
 	_clip = clip;
 }
 
-void SoftwareRenderer::drawLine(int x1, int y1, int x2, int y2, byte color) {
-	drawClippedLine(_target, _clip, x1, y1, x2, y2, color);
-}
+bool SoftwareRenderer::drawLine(int x1, int y1, int x2, int y2, byte color) {
+	int32 x0 = x1;
+	int32 y0 = y1;
+	int32 lx1 = x2;
+	int32 ly1 = y2;
 
-bool SoftwareRenderer::drawClippedLine(Graphics::ManagedSurface &target, const Common::Rect &clip, int32 x0, int32 y0, int32 x1, int32 y1, uint8 color) {
 	// always from left to right
-	if (x0 > x1) {
-		SWAP(x0, x1);
-		SWAP(y0, y1);
+	if (x0 > lx1) {
+		SWAP(x0, lx1);
+		SWAP(y0, ly1);
 	}
 
-	const int32 cright = clip.right;
-	const int32 cleft = clip.left;
-	const int32 cbottom = clip.bottom;
-	const int32 ctop = clip.top;
+	const int32 cright = _clip.right;
+	const int32 cleft = _clip.left;
+	const int32 cbottom = _clip.bottom;
+	const int32 ctop = _clip.top;
 
 	uint16 clipFlags;
 	do {
-		if (x0 > cright || x1 < cleft) {
+		if (x0 > cright || lx1 < cleft) {
 			return false;
 		}
 
-		int32 dx = x1 - x0;
-		int32 dy = y1 - y0;
+		int32 dx = lx1 - x0;
+		int32 dy = ly1 - y0;
 
 		clipFlags = 0;
 
@@ -74,13 +75,13 @@ bool SoftwareRenderer::drawClippedLine(Graphics::ManagedSurface &target, const C
 			clipFlags |= 0x400;
 		}
 
-		if (x1 > cright) {
+		if (lx1 > cright) {
 			clipFlags |= 0x2;
 		}
 
-		if (y1 < ctop) {
+		if (ly1 < ctop) {
 			clipFlags |= 0x8;
-		} else if (y1 > cbottom) {
+		} else if (ly1 > cbottom) {
 			clipFlags |= 0x4;
 		}
 
@@ -99,66 +100,119 @@ bool SoftwareRenderer::drawClippedLine(Graphics::ManagedSurface &target, const C
 				x0 += ((cbottom - y0) * dx) / dy;
 				y0 = cbottom;
 			} else if (clipFlags & 0x2) {
-				y1 = (((cright - x0) * dy) / dx) + y0;
-				x1 = cright;
+				ly1 = (((cright - x0) * dy) / dx) + y0;
+				lx1 = cright;
 			} else if (clipFlags & 0x8) {
-				x1 = (((ctop - y0) * dx) / dy) + x0;
-				y1 = ctop;
+				lx1 = (((ctop - y0) * dx) / dy) + x0;
+				ly1 = ctop;
 			} else if (clipFlags & 0x4) {
-				x1 = (((cbottom - y0) * dx) / dy) + x0;
-				y1 = cbottom;
+				lx1 = (((cbottom - y0) * dx) / dy) + x0;
+				ly1 = cbottom;
 			}
 		}
 	} while (clipFlags);
 
-	int16 lineOffset = (int16)target.pitch;
-	x1 -= x0;
-	y1 -= y0;
-	if (y1 < 0) {
+	const int32 sx0 = x0;
+	const int32 sy0 = y0;
+	const int32 sx1 = lx1;
+	const int32 sy1 = ly1;
+
+	int16 lineOffset = (int16)_target.pitch;
+	lx1 -= x0;
+	ly1 -= y0;
+	if (ly1 < 0) {
 		lineOffset = -lineOffset;
-		y1 = -y1;
+		ly1 = -ly1;
 	}
 
-	byte *out = (byte *)target.getBasePtr(x0, y0);
+	byte *out = (byte *)_target.getBasePtr(x0, y0);
 
-	if (x1 < y1) {
+	if (lx1 < ly1) {
 		// vertical
-		SWAP(x1, y1);
+		SWAP(lx1, ly1);
 
-		int32 dy = x1 << 1;
-		y0 = x1;
-		y1 <<= 1;
-		x1++;
+		int32 dy = lx1 << 1;
+		y0 = lx1;
+		ly1 <<= 1;
+		lx1++;
 
 		do {
 			*out = color;
-			y0 -= y1;
+			y0 -= ly1;
 			out += lineOffset;
 			if (y0 < 0) {
 				y0 += dy;
 				out++;
 			}
-		} while (--x1);
+		} while (--lx1);
 	} else {
 		// horizontal
-		int32 dy = x1 << 1;
-		y0 = x1;
-		y1 <<= 1;
-		x1++;
+		int32 dy = lx1 << 1;
+		y0 = lx1;
+		ly1 <<= 1;
+		lx1++;
 
 		do {
 			*out++ = color;
-			y0 -= y1;
+			y0 -= ly1;
 			if (y0 < 0) {
 				y0 += dy;
 				out += lineOffset;
 			}
-		} while (--x1);
+		} while (--lx1);
 	}
 
-	target.addDirtyRect(Common::Rect(MIN<int16>(x0, x1), MIN<int16>(y0, y1), MAX<int16>(x0, x1), MAX<int16>(y0, y1)));
+	_target.addDirtyRect(Common::Rect(MIN<int32>(sx0, sx1), MIN<int32>(sy0, sy1), MAX<int32>(sx0, sx1) + 1, MAX<int32>(sy0, sy1) + 1));
 
 	return true;
+}
+
+void SoftwareRenderer::drawBox(const Common::Rect &rect, byte color) {
+	if (!rect.isValidRect()) {
+		return;
+	}
+	Common::Rect clipped(rect.left, rect.top, rect.right + 1, rect.bottom + 1);
+	if (_clip.isValidRect()) {
+		clipped.clip(Common::Rect(_clip.left, _clip.top, _clip.right + 1, _clip.bottom + 1));
+	}
+	clipped.clip(_target.w, _target.h);
+	if (!clipped.isEmpty()) {
+		_target.fillRect(clipped, color);
+	}
+}
+
+void SoftwareRenderer::shadeBox(const Common::Rect &rect, int32 colorAdj) {
+	if (!rect.isValidRect()) {
+		return;
+	}
+	int32 left = MAX<int32>(rect.left, 0);
+	int32 top = MAX<int32>(rect.top, 0);
+	int32 right = MIN<int32>(rect.right, _target.w - 1);
+	int32 bottom = MIN<int32>(rect.bottom, _target.h - 1);
+	if (_clip.isValidRect()) {
+		left = MAX<int32>(left, _clip.left);
+		top = MAX<int32>(top, _clip.top);
+		right = MIN<int32>(right, _clip.right);
+		bottom = MIN<int32>(bottom, _clip.bottom);
+	}
+	if (left > right || top > bottom) {
+		return;
+	}
+
+	uint8 *pos = (uint8 *)_target.getBasePtr(0, top);
+	for (int32 y = top; y <= bottom; ++y) {
+		for (int32 x = left; x <= right; ++x) {
+			const int8 color = (pos[x] & 0x0F) - colorAdj;
+			const int8 color2 = pos[x] & 0xF0;
+			if (color < 0) {
+				pos[x] = color2;
+			} else {
+				pos[x] = color + color2;
+			}
+		}
+		pos += _target.pitch;
+	}
+	_target.addDirtyRect(Common::Rect(left, top, right + 1, bottom + 1));
 }
 
 int16 SoftwareRenderer::leftClip(int16 polyRenderType, ComputedVertex **offTabPoly, int32 numVertices) {

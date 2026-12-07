@@ -61,8 +61,10 @@ public:
 	// TwinE's clip rectangle includes its bottom and right edges.
 	virtual void begin(const Common::Rect &clip) = 0;
 	virtual void drawPolygon(const CmdRenderPolygon &polygon, const ComputedVertex *vertices, int details) = 0;
-	virtual void drawLine(int x1, int y1, int x2, int y2, byte color) = 0;
+	virtual bool drawLine(int x1, int y1, int x2, int y2, byte color) = 0;
 	virtual void drawSphere(int x, int y, int radius, uint8 renderType, uint16 color, int details) = 0;
+	virtual void drawBox(const Common::Rect &rect, byte color) = 0;
+	virtual void shadeBox(const Common::Rect &rect, int32 colorAdj) = 0;
 	virtual void end() = 0;
 
 	virtual void beginHolomap(const byte *image, uint32 size) = 0;
