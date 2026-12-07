@@ -178,11 +178,9 @@ void dimScreen(float opacity) {
 	g_ngi->drawAlphaRectangle(0, 0, screen.w, screen.h, (int)(255.0f * (1.0f - opacity) + 0.5f));
 }
 
-// CBaseSettings::SetSaving (ED21E): the save comes first when the saving goes off
+// CBaseSettings::SetSaving (ED21E)
 void setSaving(bool allowed) {
-	if (!allowed)
-		g_ngi->saveSettings();
-	g_ngi->settings().setSavingFlag(allowed);
+	g_ngi->settings().setSaving(allowed);
 }
 
 // CCatalogManager::UnlockItem

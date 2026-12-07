@@ -22,12 +22,49 @@
 #ifndef NGI_FULLPIPE_SETTINGS_H
 #define NGI_FULLPIPE_SETTINGS_H
 
+#include "common/array.h"
+#include "common/str.h"
+
+#include "ngi/basesettings.h"
+
 namespace NGI {
 
-// CSettings (19EB48), CGame +112: flag bytes only, no settings file and no purchases
-class Settings {
+/** CPlayer (19DD94): a profile with the time of its last save, +12 */
+class Player : public BasePlayer {
 public:
-	Settings() : _saving(true), _sendNotif(true), _reviewState(false), _isFull(true), _isCompleted(false), _debugPurchase(false) {}
+	/** CPlayer::CPlayer (19DD94) */
+	explicit Player(int index);
+
+	/** CPlayer::CleanXml (19D91C), SetXmlData (19D944), GetXmlData (19D96C) */
+	void cleanXml() override;
+	void setXmlData(const XmlNode &node) override;
+	void getXmlData(Common::String &text) override;
+
+	Common::String _time;
+};
+
+// CSettings (19EB48), CGame +112: flags, settings file, profiles; no purchases, no friends
+class Settings : public BaseSettings {
+public:
+	/** CSettings::CSettings (19EB48), the profiles are made here */
+	explicit Settings(int players = 1);
+
+	/** CSettings::CleanXml (19F394): the profiles, the help, the reviews; the game is not completed */
+	void cleanXml() override;
+	/** CSettings::GetXmlData (19E14C) and SetXmlData (19EC8C) */
+	void getXmlData(Common::String &text) override;
+	void setXmlData(const XmlNode &node) override;
+	using BaseSettings::save;
+	using BaseSettings::load;
+	/** CSettings::Save (19F138): the scene, the game and the managers save, if the saving is on */
+	void save() override;
+	/** CSettings::GetCurSavePath (19E4EC): Player or temp */
+	Common::String getCurSavePath(bool temp) override;
+	/** CSettings::GetPlayerSavePath (19E590): the folder of the profile when it has a time */
+	Common::String getPlayerSavePath(int index) override;
+	/** CSettings::PreSave (19F130) and PreLoad (19F206): the saves of the base */
+	void preSave() { BaseSettings::save(); }
+	void preLoad() { BaseSettings::load(); }
 
 	// CSettings::GetReviewState (19DEA4)
 	bool getReviewState() const {
@@ -70,15 +107,6 @@ public:
 		_isFull = full;
 	}
 
-	// CBaseSettings +28: saving is on (CBaseSettings::SetSaving saves first when it goes off)
-	bool getSaving() const {
-		return _saving;
-	}
-
-	void setSavingFlag(bool saving) {
-		_saving = saving;
-	}
-
 	// CSettings +36
 	bool getSendNotif() const {
 		return _sendNotif;
@@ -89,13 +117,31 @@ public:
 		_sendNotif = send;
 	}
 
+	/** CSettings::GetTimeForSave (19DF28): the time of the profile, empty without one */
+	Common::String getTimeForSave(int index) const;
+	/** CSettings::IsReviewedOnScene (19DEC2) and SetReviewedOnScene (19F034) */
+	bool isReviewedOnScene(uint sceneId) const;
+	void setReviewedOnScene(uint sceneId);
+	/** CSettings::IsChapterUnlocked (19E0C4), GetFirstLockedChapter (19E0E0): -1 for none */
+	bool isChapterUnlocked(int chapter) const;
+	int getFirstLockedChapter() const;
+	/** CSettings::IsGCCanceled (19E10C) */
+	bool isGCCanceled() const {
+		return _gcCanceled;
+	}
+
 private:
-	bool _saving; // +28
 	bool _sendNotif; // +36
 	bool _reviewState; // +37
 	bool _isFull; // +38
 	bool _isCompleted; // +39
 	bool _debugPurchase; // +40
+	/** +56: the scenes that asked for a review, ascending */
+	Common::Array<uint> _reviewedScenes;
+	bool _gcCanceled; // +80
+	/** CSettings::m_split and m_unlock_chapters: statics of the original */
+	bool _split;
+	bool _unlockChapters[10];
 };
 
 } // End of namespace NGI

@@ -171,7 +171,7 @@ void MainMenuController::restartGame() {
 	warnOnce("CGame::AddScenesInLoadList and ClearLoadList: the load list of the scenes is not ported");
 	setScene(SC_INTRO1, 0);
 	// the two CSettings::Save calls of the original (all scenes, none) are one autosave here
-	g_ngi->saveSettings();
+	g_ngi->settings().save();
 	warnOnce("CObjHelperManager::SetObjHelperCount(0): not hooked here (ported separately)");
 	if (g_ngi->_inventory && g_ngi->_inventory->_guiManager)
 		g_ngi->_inventory->_guiManager->deselectAll();

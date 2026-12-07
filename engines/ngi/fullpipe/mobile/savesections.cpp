@@ -219,12 +219,6 @@ bool NGIEngine::readSaveSections(const SaveExtension *extension, GameVar *object
 	return sceneId != 0;
 }
 
-// CBaseSettings::Save (ED264): the original writes the files of the managers, here the autosave
-void NGIEngine::saveSettings() {
-	if (settings().getSaving())
-		saveAutosaveIfEnabled();
-}
-
 // CGame::SaveXml (FCEB0): the ScummVM save stands in for the files (D60), no scene state
 void NGIEngine::saveXml(bool temp) {
 	if (temp) {
@@ -243,7 +237,7 @@ void NGIEngine::loadXml(bool temp) {
 void NGIEngine::cleanXml(bool settingsToo) {
 	warnOnce("CGame::CleanXml(0): the load list, CInteractionController::CleanXml and the CleanXml of the scenes are not ported");
 	if (settingsToo)
-		warnOnce("CSettings::CleanXml is not ported");
+		settings().cleanXml();
 	if (_inventory)
 		_inventory->cleanXml();
 }

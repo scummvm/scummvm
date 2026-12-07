@@ -47,6 +47,7 @@
 #include "ngi/fullpipe/mobile/achievementscontroller.h"
 #include "ngi/fullpipe/mobile/achievementspage.h"
 #include "ngi/fullpipe/mobile/finalflic.h"
+#include "ngi/fullpipe/mobile/settings.h"
 #include "ngi/xmlnode.h"
 #include "ngi/xmlwriter.h"
 #include "ngi/debugger/testmode.h"
@@ -1126,7 +1127,8 @@ void checkBaseSettings() {
 		g_ngi->setMusicSetting(6);
 		other.setXmlData(document->first());
 		check(other._player == 3 && other._localization == "de" && g_ngi->getSoundSetting() == 33 && g_ngi->getMusicSetting() == 77, "CBaseSettings::SetXmlData: the values come back");
-		other.setXmlData(parseText("<?xml version=\"1.0\"?><SETTINGS/>")->first());
+		Common::ScopedPtr<XmlNode> empty(parseText("<?xml version=\"1.0\"?><SETTINGS/>"));
+		other.setXmlData(empty->first());
 		check(other._player == 0 && other._localization == "de" && g_ngi->getSoundSetting() == 60 && g_ngi->getMusicSetting() == 30, "CBaseSettings::SetXmlData: defaults 0, 60, 30, the language stays");
 	}
 
@@ -1153,6 +1155,118 @@ void checkBaseSettings() {
 
 	// SetSaving saves before the flag goes off
 	CountingSettings counter;
+	counter.setSaving(false);
+	check(counter._saves == 1 && counter._savingAtSave && !counter.getSaving(), "CBaseSettings::SetSaving(0): saves first, then the flag goes off");
+	counter.setSaving(true);
+	check(counter._saves == 1 && counter.getSaving(), "CBaseSettings::SetSaving(1): no save");
+
+	g_ngi->setSoundSetting(sound);
+	g_ngi->setMusicSetting(music);
+	files.clear();
+}
+
+// the settings of the game that count the saves
+class CountingFullSettings : public Settings {
+public:
+	int _saves = 0;
+	bool _savingAtSave = false;
+
+	void save() override {
+		_saves++;
+		_savingAtSave = _saving;
+	}
+};
+
+// CBaseSettings and CSettings: paths, XML of the settings, profiles, the saving flag
+void checkSettings() {
+	SaveFiles &files = g_ngi->saveFiles();
+	files.clear();
+	const int sound = g_ngi->getSoundSetting();
+	const int music = g_ngi->getMusicSetting();
+
+	Settings settings;
+	BaseSettings base(1);
+	check(settings.getSaving() && settings.getIsFull() && !settings.getIsCompleted() && settings.getSendNotif() && !settings.getReviewState() && !settings.isDebugPurchase(),
+		"CSettings::CSettings: the flags of the constructor");
+	check(settings._firstRun && settings._players.size() == 1 && settings._player == 0 && settings._localization == g_ngi->getResourceLocale(),
+		"CBaseSettings::CBaseSettings: no settings file, one profile, the language");
+	check(settings.getSavePath(false) == "Saves/settings.sav" && settings.getCurSavePath(false) == "Player" && settings.getCurSavePath(true) == "temp"
+		&& base.getCurSavePath(false) == "Saves/00" && base.getPlayerSavePath(7) == "Saves/07", "the paths of the settings and the profiles");
+	check(settings.getPlayerSavePath(0).empty() && settings.getTimeForSave(0).empty() && settings.getTimeForSave(3).empty(), "CSettings::GetPlayerSavePath: a profile without time has no folder");
+	static_cast<Player *>(settings._players[0])->_time = "2015_01\\01";
+	check(settings.getPlayerSavePath(0) == "2015_01/01" && settings.getTimeForSave(0) == "2015_01\\01", "CSettings::GetPlayerSavePath: the time names the folder");
+
+	// the XML text and its reader
+	settings.setIsCompleted(true);
+	settings.setReviewState(true);
+	settings.setSendNotif(false);
+	settings.setReviewedOnScene(30);
+	settings.setReviewedOnScene(10);
+	settings.setReviewedOnScene(30);
+	g_ngi->setSoundSetting(33);
+	g_ngi->setMusicSetting(77);
+	Common::String text;
+	xmlCreateHeader(text);
+	settings.getXmlData(text);
+	Common::ScopedPtr<XmlNode> document(parseText(text.c_str()));
+	check(document && document->first().name() == "SETTINGS" && document->first().childCount() == 3, "CSettings::GetXmlData: SETTINGS with the profile, FB_FRIENDS, REVIEW_SCENES");
+	if (document) {
+		const XmlNode &node = document->first();
+		check(node.attrInt("sound", 0) == 33 && node.attrInt("music", 0) == 77 && node.attrInt("completed", 0) == 1 && node.attrInt("reviewstate", 0) == 1
+			&& node.attrInt("sendNotif", 1) == 0 && node.attrInt("player", 9) == 0 && node.attrInt("debug", 9) == 0 && node.attrInt("split", 9) == 0, "CSettings::GetXmlData: the values");
+		check((node.attrInt("time_code", 0) & 0xF0F00) == 0x10100 && node.child("REVIEW_SCENES").childCount() == 2 && node.child("REVIEW_SCENES")[0u].attrInt("id", 0) == 10
+			&& node.child("REVIEW_SCENES")[1u].attrInt("id", 0) == 30, "CSettings::GetXmlData: time_code of the full version, the reviewed scenes ascending and once");
+		check(node.child("PLAYER").attrStr("time", "") == Common::String("2015_01\\01"), "CPlayer::GetXmlData: the time");
+
+		Settings other;
+		g_ngi->setSoundSetting(5);
+		g_ngi->setMusicSetting(6);
+		other.setIsFull(false);
+		other.setXmlData(node);
+		check(other.getIsCompleted() && other.getReviewState() && !other.getSendNotif() && other.getIsFull() && g_ngi->getSoundSetting() == 33 && g_ngi->getMusicSetting() == 77
+			&& other.isReviewedOnScene(10) && other.isReviewedOnScene(30) && !other.isReviewedOnScene(20) && other.getTimeForSave(0) == "2015_01\\01",
+			"CSettings::SetXmlData: the values come back");
+		other.cleanXml();
+		check(!other.getIsCompleted() && !other.isReviewedOnScene(10) && other.getTimeForSave(0).empty() && other.getReviewState(), "CSettings::CleanXml: completed, profiles and reviews are reset");
+	}
+
+	// the code of a game that is not full
+	Settings small;
+	small.setIsFull(false);
+	xmlCreateHeader(text);
+	small.getXmlData(text);
+	document.reset(parseText(text.c_str()));
+	if (document) {
+		Settings other;
+		check((document->first().attrInt("time_code", 0) & 0xF0F00) == 0 && (other.setXmlData(document->first()), !other.getIsFull()), "time_code: the game that is not full");
+	}
+	Settings first;
+	Common::ScopedPtr<XmlNode> splitDocument(parseText("<?xml version=\"1.0\"?><SETTINGS split=\"1\"/>"));
+	first.setXmlData(splitDocument->first());
+	check(first.isChapterUnlocked(0) && !first.isChapterUnlocked(1) && first.getFirstLockedChapter() == 1 && !first.getIsFull() && first.isGCCanceled() == false, "CSettings::SetXmlData: split unlocks the first chapter, no time_code is not full");
+	check(settings.getFirstLockedChapter() == 0 && !settings.isChapterUnlocked(9), "CSettings::GetFirstLockedChapter: the first one");
+
+	// the file of the settings through CGObject
+	g_ngi->setSoundSetting(33);
+	settings.saveXml(false);
+	Common::String file;
+	check(files.read("Saves/settings.sav", file) && file.hasPrefix("<?xml") && file.contains("<SETTINGS player=\"0\" sound=\"33\""), "CBaseSettings::SaveXml: Saves/settings.sav has the settings");
+	Settings later;
+	check(!later._firstRun, "CBaseSettings::CBaseSettings: the settings file is there");
+	later.loadXml(false);
+	check(later.getIsCompleted() && later.getTimeForSave(0) == "2015_01\\01" && later.isReviewedOnScene(30), "CBaseSettings::LoadXml: the settings and the profile come back");
+
+	// the profile folder goes with DeletePlayer
+	files.write("2015_01/01/game.sav", "x");
+	files.write("2015_01/other.sav", "y");
+	settings.deletePlayer(0);
+	check(!files.exist("2015_01/01/game.sav") && files.exist("2015_01/other.sav") && settings.getTimeForSave(0).empty(), "CBaseSettings::DeletePlayer: the folder of the profile goes, the profile is cleaned");
+	settings.deletePlayer(5);
+	settings.setCurPlayer(2);
+	check(settings._player == 2, "CBaseSettings::SetCurPlayer: the profile changes");
+
+	// SetSaving saves before the flag goes off
+	CountingFullSettings counter;
 	counter.setSaving(false);
 	check(counter._saves == 1 && counter._savingAtSave && !counter.getSaving(), "CBaseSettings::SetSaving(0): saves first, then the flag goes off");
 	counter.setSaving(true);
@@ -1225,6 +1339,7 @@ void runXmlCheck(const Common::String &what) {
 	checkSaveFiles();
 	checkGObject();
 	checkBaseSettings();
+	checkSettings();
 	XmlCheck::checkAchievementController();
 	XmlCheck::checkAchievementsPage();
 	XmlCheck::checkAchievementsController();

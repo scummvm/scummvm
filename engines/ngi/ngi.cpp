@@ -499,12 +499,8 @@ void NGIEngine::initXmlSettings() {
 	// the achievements of ScummVM stand in for Google Play (CAchievement::AddActivatingCounter)
 	if (_gameVersion >= 201509) {
 		AchMan.setActiveDomain(getMetaEngine()->getAchievementsInfo(ConfMan.getActiveDomainName()));
-		// CBaseSettings::CBaseSettings (ED41C): sound 60 and music 30 until they are set
-		const Common::String domain = ConfMan.getActiveDomainName();
-		if (!ConfMan.hasKey("sfx_volume", domain))
-			setSoundSetting(60);
-		if (!ConfMan.hasKey("music_volume", domain))
-			setMusicSetting(30);
+		// the settings set sound 60 and music 30 until they are set (CBaseSettings::CBaseSettings)
+		settings();
 		syncSoundSettings();
 	}
 }

@@ -603,8 +603,6 @@ public:
 	void syncSaveSection(uint32 tag, Common::Serializer &serializer);
 	// CSettings::Load (19F210); false when the save has no scene to enter
 	bool readSaveSections(const SaveExtension *extension, GameVar *objectStates);
-	/** CBaseSettings::Save (ED264): the autosave of the ScummVM when the saving is on */
-	void saveSettings();
 	/** CGame::SaveXml (FCEB0): the autosave of the ScummVM stands in for the files (D60) */
 	void saveXml(bool temp);
 	/** CGame::LoadXml (FCDD8) */
