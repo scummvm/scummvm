@@ -268,7 +268,7 @@ private:
 	void r16_lightCigaretteButt();
 	void guess_r16_moveCushion(int arg);
 	void guess_r16_useBooth(int arg);
-	void guess_writeInTrance();
+	void r16_writeInTrance();
 	void displayBackground();
 	void r5_r8_handleVerb();
 	void guess_r5_climbOutWindow();
@@ -321,6 +321,25 @@ private:
 	void guess_chapter1EndCutscene();
 	void guess_chapter2EndCutscene();
 	void guess_chapter3EndCutscene();
+	void r3_handleVerb();
+	void r3_pickUpPaper();
+	void r3_pickUpRazor();
+	void r3_putRazorOnTable();
+	void r3_openCloseSecretDoor(bool open);
+	void r3_sitOnChair();
+	void r3_lightCigaretteButt();
+	void r3_writeInTrance(int messageNumber);
+	void guess_tranceCutscene();
+	void guess_displayTrancePaper1(int arg);
+	void guess_displayTrancePaper2(int arg);
+	void guess_displayTrancePaper3(int arg);
+	void guess_afterFirstTrance();
+	void r21_handleVerb();
+	void r21_pickUpNote();
+	void r21_pickUpCrowbar();
+	void r21_buyCrowbar();
+	void guess_r21_talkToHardwareGuy();
+	void guess_r21_hardwareGuyGivesNote();
 
 	// Room objects
 	void moveObjectToRoom(int objectId, int roomNum);
