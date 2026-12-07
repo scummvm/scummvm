@@ -55,6 +55,9 @@ Common::String TopgunEngine_v1_0::getReleaseName() const {
 	if (getGameId() == "greatword" && Common::String(_gameDescription->extra) == "1997")
 		releaseName += "-1997";
 
+	if (getGameId() == "aceventura" && Common::String(_gameDescription->extra) == "2.0")
+		releaseName += "-v2";
+
 	return releaseName;
 }
 
