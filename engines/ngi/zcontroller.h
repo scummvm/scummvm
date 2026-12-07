@@ -38,7 +38,7 @@ class ZController {
 public:
 	struct Item {
 		GameObject *object;
-		int startY;     // the bottom edge, recomputed every update when changeY
+		float startY;   // the bottom edge, recomputed every update when changeY
 		bool changeZ;   // the object gets its z from the order
 		bool changeY;   // the bottom edge follows the object
 	};

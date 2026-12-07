@@ -72,7 +72,7 @@ ZController::ZController(Scene *scene, const XmlNode &node) : _scene(scene) {
 		const float startY = child.attrFloat("startY", 0.0f);
 		item.changeZ = child.attrBool("changeZ", false);
 		item.changeY = child.attrBool("changeY", false);
-		item.startY = static_cast<int>(startY);
+		item.startY = startY;
 		if (!item.changeY && startY == 0.0f) {
 			// the bottom edge, with the textures loaded for the size
 			loadVisible(item.object);

@@ -274,8 +274,8 @@ void checkZController(Scene &scene) {
 	PictureObject *ladder = scene.findPictureObjectById(idOf("PIC_SC1_LADDER"), 0);
 	check(items[0].object == ladder && items[0].changeZ && !items[0].changeY && items[0].startY == ladder->pivotY() + ladder->getSize().y && items[0].startY > ladder->pivotY(),
 		"ZITEM: no startY and no changeY: the bottom edge of the object at the constructor");
-	check(items[1].object == scene.findAniObjectById(idOf("ANI_EGGBREAKER"), 0) && items[1].changeY && !items[1].changeZ && items[1].startY == 300, "ZITEM: startY (300.5 gives 300), changeY keeps it for Update");
-	check(items[2].object == scene.findPictureObjectById(idOf("PIC_SC1_RTRUBA"), 0) && items[2].startY == 50 && !items[2].changeZ && !items[2].changeY, "ZITEM: startY of 50.5 is kept");
+	check(items[1].object == scene.findAniObjectById(idOf("ANI_EGGBREAKER"), 0) && items[1].changeY && !items[1].changeZ && items[1].startY == 300.5f, "ZITEM: startY as a float, changeY keeps it for Update");
+	check(items[2].object == scene.findPictureObjectById(idOf("PIC_SC1_RTRUBA"), 0) && items[2].startY == 50.5f && !items[2].changeZ && !items[2].changeY, "ZITEM: startY of 50.5 is kept as a float");
 	Scene *other = g_ngi->findScene(idOf("SC_2"));
 	check(other && items[3].object == other->findVisibleObject(idOf("PIC_SC2_HOLE"), 0) && items[3].object != nullptr && items[3].changeZ, "ZITEM: IdScene finds the object in the other scene");
 	check(ladder->getSize().y > 0 && !ladder->isTextureLoaded(), "ZITEM: the texture of the size is unloaded again");

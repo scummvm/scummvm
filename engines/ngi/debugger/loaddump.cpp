@@ -382,7 +382,7 @@ void LoadDump::dumpScene(Scene &scene, const Common::String &tag) {
 
 	if (scene._zController) {
 		for (const ZController::Item &item : scene._zController->_items)
-			line(Common::String::format("ZITEM object %s startY %d changeZ %d changeY %d", item.object ? idName(item.object->_id).c_str() : "-", item.startY, item.changeZ, item.changeY));
+			line(Common::String::format("ZITEM object %s startY %s changeZ %d changeY %d", item.object ? idName(item.object->_id).c_str() : "-", num(item.startY).c_str(), item.changeZ, item.changeY));
 	}
 
 	if (g_ngi->_preloadManager) {
