@@ -242,6 +242,10 @@ void Resources::initResources() {
 		debugC(1, TwinE::kDebugResources, "preload %i trajectories", (int)_trajectories.getTrajectories().size());
 	} else if (_engine->isLBA2()) {
 		preloadAnim3DS();
+
+		if (!_spriteBoundingBox.loadFromHQR(TwineResource(Resources::HQR_RESS_FILE, RESSHQR_LBA2_SPRITEBOXDATA), false)) {
+			warning("Failed to load LBA2 sprite bounding box data");
+		}
 	}
 
 	preloadSprites();
