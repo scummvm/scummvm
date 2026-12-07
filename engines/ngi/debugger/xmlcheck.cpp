@@ -31,7 +31,9 @@
 #include "ngi/movieplayer.h"
 #include "ngi/motion.h"
 #include "ngi/objects.h"
+#include "ngi/pathmanager.h"
 #include "ngi/preloadmanager.h"
+#include "ngi/savefiles.h"
 #include "ngi/scene.h"
 #include "ngi/sceneobjects.h"
 #include "ngi/sound.h"
@@ -938,6 +940,26 @@ void XmlCheck::checkAchievementsController() {
 	}
 }
 
+// SaveFiles and the paths of CPathManager
+void checkSaveFiles() {
+	SaveFiles files;
+	Common::String text;
+
+	check(!files.exist("Saves/settings.sav") && !files.read("Saves/settings.sav", text), "SaveFiles: an empty folder has no file");
+	files.write("Saves/settings.sav", "a");
+	files.write("Player/game.sav", "b");
+	files.write("Player/states.sav", "c");
+	files.write("Playerx/other.sav", "d");
+	check(files.exist("Saves/settings.sav") && files.read("Player/game.sav", text) && text == "b" && files.size() == 4, "SaveFiles: write and read");
+	files.write("Player/game.sav", "e");
+	check(files.read("Player/game.sav", text) && text == "e" && files.size() == 4, "SaveFiles: write replaces the file");
+	files.deleteDirectory("Player");
+	check(!files.exist("Player/game.sav") && !files.exist("Player/states.sav") && files.exist("Playerx/other.sav") && files.exist("Saves/settings.sav"),
+		"SaveFiles::deleteDirectory: the files below the folder, not the ones of a longer name");
+	check(PathManager::globalSavePath() == "Saves" && PathManager::projectPathInMyDoc("", "temp") == "temp" && PathManager::projectPathInMyDoc("Saves", "") == "Saves"
+		&& PathManager::projectPathInMyDoc("a\\b", "") == "a/b" && PathManager::projectPathInMyDoc("a", "b") == "b", "CPathManager::GetProgectPathInMyDoc: the subdirectory wins, slashes");
+}
+
 // XmlWriter: the text of the original (FE94C..FF4E8) and its reader
 void checkXmlWriter() {
 	Common::String text;
@@ -997,6 +1019,7 @@ void runXmlCheck(const Common::String &what) {
 	checkFinalFlic();
 	checkMoviePlayer();
 	checkXmlWriter();
+	checkSaveFiles();
 	XmlCheck::checkAchievementController();
 	XmlCheck::checkAchievementsPage();
 	XmlCheck::checkAchievementsController();

@@ -43,6 +43,10 @@ public:
 	static Common::Path makeSoundPath(int sceneId, const Common::String &file, bool speech);
 	/** CPathManager::GetVideoPath (113888): Video/file */
 	static Common::Path makeVideoPath(const Common::String &file, bool locale);
+	/** CPathManager::GetProgectPathInMyDoc (113494): no platform folder, the subdirectory wins */
+	static Common::String projectPathInMyDoc(const Common::String &directory, const Common::String &subdirectory);
+	/** CPathManager::GetGlobalSavePath (1136A4) */
+	static Common::String globalSavePath();
 };
 
 /** CRender::CreateTexture: the file and the size, CPreloadManager loads the pixels */

@@ -57,6 +57,25 @@ Common::Path PathManager::makeSoundPath(int sceneId, const Common::String &file,
 	return path;
 }
 
+// CPathManager::GetProgectPathInMyDoc (113494), without the platform folder (D120)
+Common::String PathManager::projectPathInMyDoc(const Common::String &directory, const Common::String &subdirectory) {
+	if (!subdirectory.empty())
+		return subdirectory;
+
+	// PP_ReplaceSlashes
+	Common::String path = directory;
+	for (uint i = 0; i < path.size(); i++) {
+		if (path[i] == '\\')
+			path.setChar('/', i);
+	}
+	return path;
+}
+
+// CPathManager::GetGlobalSavePath (1136A4)
+Common::String PathManager::globalSavePath() {
+	return projectPathInMyDoc("Saves", "");
+}
+
 Common::Path PathManager::makeVideoPath(const Common::String &file, bool locale) {
 	return resFilePath("Video/" + file, locale);
 }

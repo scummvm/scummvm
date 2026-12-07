@@ -35,6 +35,7 @@ MODULE_OBJS = \
 	preloadmanager.o \
 	region.o \
 	saveext.o \
+	savefiles.o \
 	scene.o \
 	scenecontroller.o \
 	sceneobjects.o \

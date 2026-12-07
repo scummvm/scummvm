@@ -36,6 +36,7 @@
 #include "engines/engine.h"
 #include "ngi/console.h"
 #include "ngi/fader.h"
+#include "ngi/savefiles.h"
 #include "ngi/soundmanager.h"
 
 namespace Audio {
@@ -385,6 +386,9 @@ public:
 	/** CGame +112, made when first asked for (Android) */
 	Common::ScopedPtr<Settings> _settings;
 	Settings &settings();
+	/** The files of the Saves folder (PP_App), in memory (D120) */
+	SaveFiles _saveFiles;
+	SaveFiles &saveFiles() { return _saveFiles; }
 	/** CSingleton<CPhysMaterials>, <CPhysRegistrator>: made when first asked for */
 	Common::ScopedPtr<PhysMaterials> _physMaterials;
 	Common::ScopedPtr<PhysRegistrator> _physRegistrator;
