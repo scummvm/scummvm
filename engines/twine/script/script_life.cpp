@@ -106,17 +106,10 @@ enum LifeScriptConditions {
 	kcANGLE_OBJ = 45 /*<! meansure the angle between two actors */
 };
 
-enum class ReturnType {
-	RET_S8 = 0,
-	RET_S16 = 1,
-	RET_STRING = 2,
-	RET_U8 = 4
-};
-
 /**
  * Returns @c 1 Condition value size (1 byte), @c 2 Condition value size (2 bytes)
  */
-static ReturnType processLifeConditions(TwinEEngine *engine, LifeScriptContext &ctx) { // DoFuncLife
+ScriptLife::ReturnType ScriptLife::processLifeConditions(TwinEEngine *engine, LifeScriptContext &ctx) { // DoFuncLife
 	ReturnType conditionValueSize = engine->isLBA1() ? ReturnType::RET_U8 : ReturnType::RET_S8;
 	int32 conditionOpcode = ctx.stream.readByte();
 	switch (conditionOpcode) {
@@ -584,7 +577,7 @@ static ReturnType processLifeConditions(TwinEEngine *engine, LifeScriptContext &
 /**
  * Returns @c -1 Need implementation, @c 0 Condition false, @c 1 Condition true
  */
-static int32 processLifeOperators(TwinEEngine *engine, LifeScriptContext &ctx, ReturnType valueType) { // DoTest
+int32 ScriptLife::processLifeOperators(TwinEEngine *engine, LifeScriptContext &ctx, ReturnType valueType) { // DoTest
 	const int32 operatorCode = ctx.stream.readByte();
 
 	int32 conditionValue;
