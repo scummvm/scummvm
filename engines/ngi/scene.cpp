@@ -1773,6 +1773,24 @@ GridObject *Scene::createGrid(const XmlNode &node) {
 	return grid.release();
 }
 
+// IObjectBuilder::CreateBaseObjects SELECTION (112F7C): CSelection(scene), Init
+Selection *Scene::createSelection(const XmlNode &node) {
+	Common::ScopedPtr<Selection> selection(new Selection(this));
+	selection->init(node);
+	return selection.release();
+}
+
+// CreateBaseObjects ANI, MOVEANI, MOVELINEANI (112F7C), CFPObjectBuilder OLDANI (1495D4)
+AniObject *Scene::createAni(const Common::String &tag) {
+	if (tag == "MOVEANI")
+		return new MoveAniObject(this);
+	if (tag == "MOVELINEANI")
+		return new MoveLineAniObject(this);
+	AniObject *ani = new AniObject(this);
+	ani->_oldAni = tag == "OLDANI";
+	return ani;
+}
+
 // CScene::ClearRoamingParams (12172C)
 void Scene::clearRoamingParams() {
 	_roamingParams.clear();

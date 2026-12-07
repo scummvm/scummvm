@@ -317,6 +317,9 @@ class Scene : public Background {
 	/** Made from the XML node (IObjectBuilder::CreateBaseObjects 112F7C); the caller adds them */
 	PictureObject *createPicture(const XmlNode &node);
 	GridObject *createGrid(const XmlNode &node);
+	Selection *createSelection(const XmlNode &node);
+	/** The animation of the tag, not initialised (addAni clears the flags, so it comes first) */
+	AniObject *createAni(const Common::String &tag);
 
 	void stopAllSounds();
 

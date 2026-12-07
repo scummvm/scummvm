@@ -1054,25 +1054,25 @@ private:
 
 	// IObjectBuilder::CreateBaseObjects SELECTION: CSelection(scene), Init, CScene::AddGameObject
 	bool createSelection(const XmlNode &node) {
-		Common::ScopedPtr<Selection> selection(new Selection(&_scene));
-		selection->init(node);
+		Selection *selection = _scene.createSelection(node);
 		selection->_cnum = _objectOrder++;
-		_scene._selections.push_back(selection.release());
+		_scene._selections.push_back(selection);
 		return true;
 	}
 
 	// IObjectBuilder::CreateBaseObjects MOVEANI / MOVELINEANI, the same way as ANI
 	bool parserCallback_MOVEANI(ParserNode *node) {
-		return startMoveAni(new MoveAniObject(&_scene), node);
+		return startAni(node);
 	}
 
 	bool parserCallback_MOVELINEANI(ParserNode *node) {
-		return startMoveAni(new MoveLineAniObject(&_scene), node);
+		return startAni(node);
 	}
 
-	bool startMoveAni(MoveAniObject *animation, ParserNode *node) {
-		_captureAni = animation;
-		_scene.addAni(animation, true);
+	// addAni clears the flags, so the object joins the scene before its init sets them
+	bool startAni(ParserNode *node) {
+		_captureAni = _scene.createAni(node->name);
+		_scene.addAni(_captureAni, true);
 		return startCapture(node);
 	}
 
@@ -1325,11 +1325,7 @@ private:
 
 	// IObjectBuilder::CreateBaseObjects ANI, CFPObjectBuilder::CreateObjects OLDANI
 	bool parserCallback_OLDANI(ParserNode *node) {
-		// addAni clears the flags, so the object joins the scene before its init sets them
-		_captureAni = new AniObject(&_scene);
-		_scene.addAni(_captureAni, true);
-		_captureAni->_oldAni = node->name == "OLDANI";
-		return startCapture(node);
+		return startAni(node);
 	}
 
 	bool finishAni(const XmlNode &node) {
