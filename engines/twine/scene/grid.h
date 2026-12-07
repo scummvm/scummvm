@@ -90,7 +90,26 @@ struct BrickEntry { // T_COLONB
 
 #define MAX_BRICKS 150
 
+struct Lba2BkgHeader {
+	uint16 griStart = 0;
+	uint16 grmStart = 0;
+	uint16 bllStart = 0;
+	uint16 brkStart = 0;
+	uint16 maxBrk = 0;
+	uint16 forbidenBrick = 0;
+	uint32 maxSizeGri = 0;
+	uint32 maxSizeBll = 0;
+	uint32 maxSizeBrickCube = 0;
+	uint32 maxSizeMaskBrickCube = 0;
+};
+
+struct Lba2TabAllCube {
+	uint8 type = 0;
+	uint8 num = 0;
+};
+
 class TwinEEngine;
+struct ZoneStruct;
 
 class Grid {
 private:
@@ -151,13 +170,23 @@ private:
 	void copyMask(int32 index, int32 x, int32 y, const Graphics::ManagedSurface &buffer);
 
 	/** Table with all loaded bricks */
-	uint8 *_bufferBrick[NUM_BRICKS]{nullptr};
+	Common::Array<uint8 *> _bufferBrick;
 	/** Table with all loaded bricks masks */
-	uint8 *_brickMaskTable[NUM_BRICKS]{nullptr};
+	Common::Array<uint8 *> _brickMaskTable;
 	/** Table with all loaded bricks sizes */
-	uint32 _brickSizeTable[NUM_BRICKS]{0};
+	Common::Array<uint32> _brickSizeTable;
 	/** Table with all loaded bricks usage */
-	uint8 _brickUsageTable[NUM_BRICKS]{0};
+	Common::Array<uint8> _brickUsageTable;
+
+	Lba2BkgHeader _bkgHeader;
+	bool _bkgHeaderLoaded = false;
+	Common::Array<Lba2TabAllCube> _tabAllCube;
+	uint8 _currentMyGrm = 0;
+
+	void resizeBrickTables(uint32 count);
+	bool initLba2BkgHeader();
+	bool incrustGrm(const ZoneStruct *zone);
+	void desIncrustGrm(const ZoneStruct *zone);
 
 	/** Current grid pointer */
 	int32 _currentGridSize = 0;
