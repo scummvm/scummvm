@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 2.3.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-06 10:42+0000\n"
+"POT-Creation-Date: 2026-12-07 00:27+0000\n"
 "PO-Revision-Date: 2024-05-14 12:42+0000\n"
 "Last-Translator: 复予 <clonewith@qq.com>\n"
 "Language-Team: Chinese <https://translations.scummvm.org/projects/scummvm/"
@@ -85,7 +85,7 @@ msgstr "關閉"
 #: gui/browser.cpp:64 gui/launcher.cpp:277 gui/launcher.cpp:959
 #: backends/platform/sdl/macosx/appmenu_osx.mm:319
 #: engines/access/metaengine.cpp:387 engines/bladerunner/metaengine.cpp:321
-#: engines/ngi/metaengine.cpp:206 engines/supernova/metaengine.cpp:238
+#: engines/ngi/metaengine.cpp:210 engines/supernova/metaengine.cpp:238
 #: engines/tucker/metaengine.cpp:215 engines/zvision/metaengine.cpp:246
 msgid "Help"
 msgstr ""
@@ -3834,7 +3834,7 @@ msgstr "遊戲選項"
 #: engines/kyra/engine/eobcommon.cpp:377 engines/kyra/engine/lol.cpp:505
 #: engines/lure/metaengine.cpp:177 engines/made/metaengine.cpp:141
 #: engines/mads/metaengine.cpp:270 engines/mm/metaengine.cpp:186
-#: engines/mtropolis/metaengine.cpp:161 engines/nancy/input.cpp:239
+#: engines/mtropolis/metaengine.cpp:161 engines/nancy/input.cpp:254
 #: engines/parallaction/metaengine.cpp:140 engines/saga/metaengine.cpp:278
 #: engines/sludge/keymapper_tables.h:564 engines/sludge/keymapper_tables.h:583
 #: engines/stark/metaengine.cpp:189 engines/sword1/metaengine.cpp:271
@@ -3877,7 +3877,7 @@ msgstr "向右"
 #: engines/kyra/engine/lol.cpp:506 engines/lure/metaengine.cpp:183
 #: engines/made/metaengine.cpp:148 engines/mads/metaengine.cpp:276
 #: engines/mm/metaengine.cpp:192 engines/mtropolis/metaengine.cpp:167
-#: engines/nancy/input.cpp:246 engines/parallaction/metaengine.cpp:146
+#: engines/nancy/input.cpp:261 engines/parallaction/metaengine.cpp:146
 #: engines/saga/metaengine.cpp:289 engines/sludge/keymapper_tables.h:570
 #: engines/sludge/keymapper_tables.h:589 engines/stark/metaengine.cpp:195
 #: engines/sword1/metaengine.cpp:277 engines/tinsel/metaengine.cpp:252
@@ -3905,7 +3905,7 @@ msgstr "向右"
 #: engines/hypno/metaengine.cpp:456 engines/icb/icb.cpp:137
 #: engines/icb/icb.cpp:203 engines/igor/metaengine.cpp:119
 #: engines/mohawk/myst.cpp:595 engines/mohawk/riven.cpp:876
-#: engines/ngi/metaengine.cpp:180 engines/scumm/insane/mortimer/mortimer.cpp:75
+#: engines/ngi/metaengine.cpp:184 engines/scumm/insane/mortimer/mortimer.cpp:75
 #: engines/sky/metaengine.cpp:126 engines/sludge/keymapper_tables.h:55
 #: engines/sludge/keymapper_tables.h:128 engines/sludge/keymapper_tables.h:190
 #: engines/sludge/keymapper_tables.h:246 engines/sludge/keymapper_tables.h:265
@@ -4198,7 +4198,7 @@ msgid "Display keyboard"
 msgstr ""
 
 #: backends/events/default/default-events.cpp:373
-#: engines/ngi/metaengine.cpp:193
+#: engines/ngi/metaengine.cpp:197
 msgid "Toggle mute"
 msgstr ""
 
@@ -6053,7 +6053,7 @@ msgstr "跳过自动保存"
 #: engines/asylum/metaengine.cpp:198 engines/cine/metaengine.cpp:377
 #: engines/efh/metaengine.cpp:286 engines/harvester/metaengine.cpp:89
 #: engines/hdb/metaengine.cpp:213 engines/hypno/metaengine.cpp:363
-#: engines/hypno/metaengine.cpp:411 engines/nancy/input.cpp:253
+#: engines/hypno/metaengine.cpp:411 engines/nancy/input.cpp:268
 #: engines/tinsel/metaengine.cpp:263 engines/titanic/metaengine.cpp:324
 #: engines/ultima/ultima8/metaengine.cpp:52
 msgid "Move up"
@@ -6064,7 +6064,7 @@ msgstr ""
 #: engines/asylum/metaengine.cpp:205 engines/cine/metaengine.cpp:384
 #: engines/efh/metaengine.cpp:293 engines/harvester/metaengine.cpp:90
 #: engines/hdb/metaengine.cpp:219 engines/hypno/metaengine.cpp:351
-#: engines/hypno/metaengine.cpp:399 engines/nancy/input.cpp:259
+#: engines/hypno/metaengine.cpp:399 engines/nancy/input.cpp:274
 #: engines/tinsel/metaengine.cpp:269 engines/titanic/metaengine.cpp:330
 #: engines/ultima/ultima8/metaengine.cpp:53
 msgid "Move down"
@@ -6077,7 +6077,7 @@ msgstr ""
 #: engines/efh/metaengine.cpp:300 engines/harvester/metaengine.cpp:87
 #: engines/hdb/metaengine.cpp:225 engines/hypno/metaengine.cpp:345
 #: engines/hypno/metaengine.cpp:393 engines/kyra/engine/eobcommon.cpp:381
-#: engines/lure/metaengine.cpp:218 engines/nancy/input.cpp:265
+#: engines/lure/metaengine.cpp:218 engines/nancy/input.cpp:280
 #: engines/tinsel/metaengine.cpp:275 engines/titanic/metaengine.cpp:312
 #: engines/titanic/metaengine.cpp:390 engines/ultima/ultima8/metaengine.cpp:54
 msgid "Move left"
@@ -6090,7 +6090,7 @@ msgstr ""
 #: engines/efh/metaengine.cpp:307 engines/harvester/metaengine.cpp:88
 #: engines/hdb/metaengine.cpp:231 engines/hypno/metaengine.cpp:357
 #: engines/hypno/metaengine.cpp:405 engines/kyra/engine/eobcommon.cpp:382
-#: engines/lure/metaengine.cpp:226 engines/nancy/input.cpp:271
+#: engines/lure/metaengine.cpp:226 engines/nancy/input.cpp:286
 #: engines/tinsel/metaengine.cpp:281 engines/titanic/metaengine.cpp:318
 #: engines/titanic/metaengine.cpp:396 engines/ultima/ultima8/metaengine.cpp:55
 msgid "Move right"
@@ -8039,7 +8039,7 @@ msgid "Show the original language setup screen every time the game starts"
 msgstr ""
 
 #: engines/comfy/metaengine.cpp:49 engines/hypno/metaengine.cpp:203
-#: engines/lab/metaengine.cpp:209 engines/ngi/metaengine.cpp:212
+#: engines/lab/metaengine.cpp:209 engines/ngi/metaengine.cpp:217
 #: engines/sherlock/metaengine.cpp:872 engines/teenagent/metaengine.cpp:232
 #: engines/toon/metaengine.cpp:98 engines/voyeur/metaengine.cpp:235
 #, fuzzy
@@ -8483,7 +8483,7 @@ msgstr ""
 msgid "Skip intro / Exit map or inventory"
 msgstr ""
 
-#: engines/draci/metaengine.cpp:218 engines/ngi/metaengine.cpp:235
+#: engines/draci/metaengine.cpp:218 engines/ngi/metaengine.cpp:240
 #, fuzzy
 #| msgid "Options"
 msgid "Open map"
@@ -8502,7 +8502,7 @@ msgstr "特殊音效音量"
 
 #: engines/draci/metaengine.cpp:243 engines/hopkins/metaengine.cpp:327
 #: engines/mohawk/myst.cpp:554 engines/mohawk/riven.cpp:835
-#: engines/nancy/input.cpp:283
+#: engines/nancy/input.cpp:298
 msgid "Open main menu"
 msgstr ""
 
@@ -12397,19 +12397,19 @@ msgstr ""
 msgid "Invalid file name for saving"
 msgstr ""
 
-#: engines/nancy/input.cpp:236
+#: engines/nancy/input.cpp:251
 msgid "Nancy Drew"
 msgstr ""
 
-#: engines/nancy/input.cpp:277
+#: engines/nancy/input.cpp:292
 msgid "Fast move modifier"
 msgstr ""
 
-#: engines/nancy/input.cpp:292
+#: engines/nancy/input.cpp:307
 msgid "Nancy Drew - Maze"
 msgstr ""
 
-#: engines/nancy/input.cpp:294
+#: engines/nancy/input.cpp:309
 #, fuzzy
 #| msgid "Show / Hide console"
 msgid "Show / hide maze map"
@@ -12538,7 +12538,7 @@ msgstr "遊戲選項"
 msgid "Pause menu keymappings"
 msgstr "遊戲選項"
 
-#: engines/neverhood/metaengine.cpp:192 engines/ngi/metaengine.cpp:168
+#: engines/neverhood/metaengine.cpp:192 engines/ngi/metaengine.cpp:171
 #: engines/prince/metaengine.cpp:231 engines/queen/metaengine.cpp:180
 #: engines/sludge/keymapper_tables.h:86 engines/sludge/keymapper_tables.h:135
 #: engines/sludge/keymapper_tables.h:178 engines/sludge/keymapper_tables.h:214
@@ -12600,39 +12600,39 @@ msgstr "遊戲選項"
 msgid "Dialog keymappings"
 msgstr "遊戲選項"
 
-#: engines/ngi/metaengine.cpp:174
+#: engines/ngi/metaengine.cpp:177
 #, fuzzy
 #| msgid "Select shader"
 msgid "Deselect item"
 msgstr "选择着色器"
 
 #. I18N: Stops all currently playing sounds.
-#: engines/ngi/metaengine.cpp:187
+#: engines/ngi/metaengine.cpp:191
 #, fuzzy
 #| msgid "Special sound effects volume"
 msgid "Stop sounds"
 msgstr "特殊音效音量"
 
-#: engines/ngi/metaengine.cpp:199 engines/teenagent/metaengine.cpp:226
+#: engines/ngi/metaengine.cpp:203 engines/teenagent/metaengine.cpp:226
 #, fuzzy
 #| msgid "Special sound effects volume"
 msgid "Toggle inventory"
 msgstr "特殊音效音量"
 
-#: engines/ngi/metaengine.cpp:220
+#: engines/ngi/metaengine.cpp:225
 #, fuzzy
 #| msgid "Show credits"
 msgid "Skip credits"
 msgstr "顯示製作者名單"
 
 #. I18N: Closes any open dialogs, such as save game dialog.
-#: engines/ngi/metaengine.cpp:227
+#: engines/ngi/metaengine.cpp:232
 #, fuzzy
 #| msgid "Close"
 msgid "Close dialog"
 msgstr "關閉"
 
-#: engines/ngi/metaengine.cpp:241
+#: engines/ngi/metaengine.cpp:246
 #, fuzzy
 #| msgid "Close popup"
 msgid "Close map"
