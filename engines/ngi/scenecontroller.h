@@ -30,8 +30,10 @@
 namespace NGI {
 
 class Command;
+class GuiElement;
 class MessageQueue;
 class Scene;
+class XmlNode;
 
 /** ISceneController, the logic of a scene (CFPController and the scene controllers derive it) */
 class ISceneController : public PhysController {
@@ -87,7 +89,8 @@ public:
 	virtual void onStopQueue() {}
 	/** A queue of the scene is deleted: forget the pointers kept to it (CheckQueues) */
 	virtual void forgetQueue(MessageQueue *queue) {}
-	virtual bool createCustomGui() { return false; }
+	/** ISceneController::CreateCustomGui (11F47E), called by CScene::CreateCustomGui (11F6C6) */
+	virtual GuiElement *createCustomGui(const XmlNode &node) { return nullptr; }
 	virtual void onRemoveCopies() {}
 
 	Scene *_scene = nullptr; // +8, set by CScene::SetController
