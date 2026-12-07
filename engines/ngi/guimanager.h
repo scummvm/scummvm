@@ -139,7 +139,6 @@ public:
 	GuiButton(Scene &scene, const XmlNode &node);
 	GuiButton(Scene &scene, const GuiButtonInit &init);
 	~GuiButton() override;
-	void unload() override;
 	uint loadTexture() override;
 	uint unloadTexture() override;
 	void activate() override;
@@ -155,9 +154,6 @@ protected:
 	/** +52, +60, +56, +64: the textures of the cache, not owned */
 	Texture *_texture = nullptr;
 	Texture *_textures[kNumStates] = {};
-	// only the locked GuiCheckbox::render reads the pictures
-	PictureObject *_picture = nullptr;
-	PictureObject *_pictures[kNumStates] = {};
 	Common::Point _offsets[kNumStates];
 	int _pressSound = 0; // +80
 	int _inactiveSound = 0; // +84

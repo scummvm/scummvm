@@ -226,14 +226,14 @@ GuiButton::GuiButton(Scene &scene, const XmlNode &node) :
 	const int pressedId = attrId(node, "tex_pressed");
 	const int selectedId = attrId(node, "tex_selected");
 	const int disabledId = attrId(node, "tex_disable");
-	_picture = findPicture(sceneId, textureId);
-	_pictures[kPressed] = findPicture(sceneId, pressedId);
-	_pictures[kSelected] = findPicture(sceneId, selectedId);
-	_pictures[kDisabled] = findPicture(sceneId, disabledId);
-	_texture = textureOf(_picture);
-	_textures[kPressed] = textureOf(_pictures[kPressed]);
-	_textures[kSelected] = textureOf(_pictures[kSelected]);
-	_textures[kDisabled] = textureOf(_pictures[kDisabled]);
+	const PictureObject *picture = findPicture(sceneId, textureId);
+	const PictureObject *pressed = findPicture(sceneId, pressedId);
+	const PictureObject *selected = findPicture(sceneId, selectedId);
+	const PictureObject *disabled = findPicture(sceneId, disabledId);
+	_texture = textureOf(picture);
+	_textures[kPressed] = textureOf(pressed);
+	_textures[kSelected] = textureOf(selected);
+	_textures[kDisabled] = textureOf(disabled);
 
 	_pressSound = optionalId(node, "press");
 	_inactiveSound = optionalId(node, "deactive_press");
@@ -245,22 +245,20 @@ GuiButton::GuiButton(Scene &scene, const XmlNode &node) :
 	// the position is the one of the first picture that has an id
 	const PictureObject *first = nullptr;
 	if (textureId != 0)
-		first = _picture;
+		first = picture;
 	else if (disabledId != 0)
-		first = _pictures[kDisabled];
+		first = disabled;
 	else if (pressedId != 0)
-		first = _pictures[kPressed];
+		first = pressed;
 	else if (selectedId != 0)
-		first = _pictures[kSelected];
+		first = selected;
 	float x = node.attrFloat("x", first ? first->_x : 0.0f);
 	float y = node.attrFloat("y", first ? first->_y : 0.0f);
 	applyFitTo(node, x, y);
 	_pos = Common::Point(static_cast<int>(x), static_cast<int>(y));
 
-	const PictureObject *selected = _pictures[kSelected];
 	if (selected)
 		_offsets[kSelected] = Common::Point(static_cast<int>(selected->_x - x), static_cast<int>(selected->_y - y));
-	const PictureObject *pressed = _pictures[kPressed];
 	if (pressed)
 		_offsets[kPressed] = Common::Point(static_cast<int>(pressed->_x - x), static_cast<int>(pressed->_y - y));
 
@@ -277,14 +275,14 @@ GuiButton::GuiButton(Scene &scene, const XmlNode &node) :
 GuiButton::GuiButton(Scene &scene, const GuiButtonInit &init) :
 		GuiElement(scene) {
 	const int sceneId = scene._sceneId;
-	_picture = findPicture(sceneId, init._texture);
-	_pictures[kPressed] = findPicture(sceneId, init._pressed);
-	_pictures[kSelected] = findPicture(sceneId, init._selected);
-	_pictures[kDisabled] = findPicture(sceneId, init._disabled);
-	_texture = textureOf(_picture);
-	_textures[kPressed] = textureOf(_pictures[kPressed]);
-	_textures[kSelected] = textureOf(_pictures[kSelected]);
-	_textures[kDisabled] = textureOf(_pictures[kDisabled]);
+	const PictureObject *picture = findPicture(sceneId, init._texture);
+	const PictureObject *pressed = findPicture(sceneId, init._pressed);
+	const PictureObject *selected = findPicture(sceneId, init._selected);
+	const PictureObject *disabled = findPicture(sceneId, init._disabled);
+	_texture = textureOf(picture);
+	_textures[kPressed] = textureOf(pressed);
+	_textures[kSelected] = textureOf(selected);
+	_textures[kDisabled] = textureOf(disabled);
 	_pressSound = init._pressSound;
 	_inactiveSound = init._inactiveSound;
 	_selectSound = init._selectSound;
@@ -296,21 +294,19 @@ GuiButton::GuiButton(Scene &scene, const GuiButtonInit &init) :
 
 	const PictureObject *first = nullptr;
 	if (init._texture != 0)
-		first = _picture;
+		first = picture;
 	else if (init._disabled != 0)
-		first = _pictures[kDisabled];
+		first = disabled;
 	else if (init._pressed != 0)
-		first = _pictures[kPressed];
+		first = pressed;
 	else if (init._selected != 0)
-		first = _pictures[kSelected];
+		first = selected;
 	_pos = first ? Common::Point(static_cast<int>(first->_x), static_cast<int>(first->_y)) : Common::Point();
 
 	const float x = first ? first->_x : 0.0f;
 	const float y = first ? first->_y : 0.0f;
-	const PictureObject *selected = _pictures[kSelected];
 	if (selected)
 		_offsets[kSelected] = Common::Point(static_cast<int>(selected->_x - x), static_cast<int>(selected->_y - y));
-	const PictureObject *pressed = _pictures[kPressed];
 	if (pressed)
 		_offsets[kPressed] = Common::Point(static_cast<int>(pressed->_x - x), static_cast<int>(pressed->_y - y));
 }
@@ -318,13 +314,6 @@ GuiButton::GuiButton(Scene &scene, const GuiButtonInit &init) :
 // CGuiButton::~CGuiButton (1011F4)
 GuiButton::~GuiButton() {
 	GuiButton::unloadTexture();
-}
-
-void GuiButton::unload() {
-	GuiElement::unload();
-	_picture = nullptr;
-	for (PictureObject *&picture : _pictures)
-		picture = nullptr;
 }
 
 // CGuiButton::Load and Unload (1010F0, 10118A): the textures of the picture and of the states
@@ -831,11 +820,11 @@ void GuiCheckbox::render(Graphics::ManagedSurface &target, const Vector2 &scroll
 	if (!_visible)
 		return;
 	const Common::Point pos = screenPos(scroll);
-	if (_pictures[kDisabled])
-		_pictures[kDisabled]->_picture->blitTo(target, pos);
-	PictureObject *state = _checked ? _pictures[kPressed] : _picture;
+	if (_textures[kDisabled])
+		_textures[kDisabled]->blitTo(target, pos);
+	Texture *state = _checked ? _textures[kPressed] : _texture;
 	if (state)
-		state->_picture->blitTo(target, pos);
+		state->blitTo(target, pos);
 }
 
 // CGuiCheckbox::OnMouseLKeyUp (103110)

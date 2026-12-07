@@ -461,7 +461,6 @@ void XmlCheck::checkGui(Scene &scene) {
 	check(buttonB != nullptr && buttonB->_cursor == 3, "GUIMNGR: the first element of an id stays");
 	if (buttonB) {
 		const float x = ladder->_x - wide;
-		check(buttonB->_picture == ladder && buttonB->_pictures[GuiButton::kPressed] == tube && !buttonB->_pictures[GuiButton::kSelected] && !buttonB->_pictures[GuiButton::kDisabled], "BUTTON: texture and tex_pressed are found in the scene");
 		check(buttonB->_texture == ladder->_picture && buttonB->_textures[GuiButton::kPressed] == tube->_picture && !buttonB->_textures[GuiButton::kSelected] && !buttonB->_textures[GuiButton::kDisabled], "BUTTON: the textures are those of the paths of the pictures (D131)");
 		check(buttonB->_pos == Common::Point(static_cast<int>(x), static_cast<int>(ladder->_y)), "BUTTON: the position of the first picture, fitTo left moves it by the margin");
 		check(buttonB->_z == 5 && buttonB->_size == Common::Point(7, 9) && buttonB->_hitAlpha == 64 && buttonB->_cursor == 3 && !buttonB->_active && buttonB->_visible && buttonB->_filter == 2 && buttonB->_scrolling,
@@ -473,7 +472,6 @@ void XmlCheck::checkGui(Scene &scene) {
 	}
 
 	GuiButton *buttonA = dynamic_cast<GuiButton *>(gui.getElement("BTN_A"));
-	check(buttonA && !buttonA->_picture && buttonA->_pictures[GuiButton::kSelected] == tube && buttonA->_pictures[GuiButton::kPressed] == ladder && !buttonA->_pictures[GuiButton::kDisabled], "BUTTON: tex_selected, tex_pressed, an unknown tex_disable");
 	check(buttonA && !buttonA->_texture && buttonA->_textures[GuiButton::kSelected] == tube->_picture && buttonA->_textures[GuiButton::kPressed] == ladder->_picture && !buttonA->_textures[GuiButton::kDisabled], "BUTTON: the state textures come from the cache (D131)");
 	check(buttonA && buttonA->_pos == Common::Point(12, -3) && buttonA->_offsets[GuiButton::kPressed] == Common::Point() && buttonA->_offsets[GuiButton::kSelected] == Common::Point(), "BUTTON: x and y of the node (cut to int), offset=0 clears the offsets");
 
@@ -485,7 +483,8 @@ void XmlCheck::checkGui(Scene &scene) {
 
 	GuiButton *buttonCommon = dynamic_cast<GuiButton *>(gui.getElement("BTN_COMMON"));
 	Scene *common = g_ngi->findScene(SC_COMMON);
-	check(buttonCommon && common && buttonCommon->_picture && buttonCommon->_picture == common->findPictureObjectById(idOf("PIC_INV_OLDEGG"), 0), "BUTTON: scene= finds the picture in another scene");
+	const PictureObject *oldEgg = common ? common->findPictureObjectById(idOf("PIC_INV_OLDEGG"), 0) : nullptr;
+	check(buttonCommon && oldEgg && buttonCommon->_texture == oldEgg->_picture, "BUTTON: scene= finds the picture in another scene");
 
 	GuiPicture *picture = dynamic_cast<GuiPicture *>(gui.getElement("PIC_A"));
 	check(picture && picture->_texture == tube->_picture && picture->_pos == Common::Point(5, static_cast<int>(tube->_y)), "PICTURE: scene=, x with fitTo right and left, y of the picture");
@@ -496,6 +495,63 @@ void XmlCheck::checkGui(Scene &scene) {
 	check(check1 && check1->_checked && check1->_checkSound == idOf("SND_1_001") && check1->_uncheckSound == idOf("SND_1_002") && check1->_textures[GuiButton::kPressed] == nullptr && check1->_texture == tube->_picture, "CHECKBOX: checked, check, uncheck, the button part");
 	GuiCheckbox *check2 = dynamic_cast<GuiCheckbox *>(gui.getElement("CHK2"));
 	check(check2 && !check2->_checked && check2->_checkSound == idOf("SND_1_001") && check2->_uncheckSound == idOf("SND_1_001"), "CHECKBOX: uncheck is the check sound by default");
+	if (check1 && ladder && tube && check1->_texture) {
+		// CGuiCheckbox::Render (1016E0): the disabled texture, then the pressed or the plain one
+		const Graphics::PixelFormat format = g_ngi->_backgroundSurface.format;
+		Graphics::ManagedSurface drawn(1066, 600, format);
+		Graphics::ManagedSurface expected(1066, 600, format);
+		const bool visible = check1->_visible;
+		const bool checked = check1->_checked;
+		Texture *plain = check1->_texture;
+		Texture *disabled = check1->_textures[GuiButton::kDisabled];
+		Texture *pressed = check1->_textures[GuiButton::kPressed];
+		check1->_visible = true;
+		check1->_textures[GuiButton::kDisabled] = tube->_picture;
+		check1->_textures[GuiButton::kPressed] = ladder->_picture;
+		check1->loadTexture();
+		tube->_picture->loadTexture();
+		ladder->_picture->loadTexture();
+		const Vector2 scroll{10.0f, 20.0f};
+		const Common::Point pos = check1->screenPos(scroll);
+		bool same = true;
+		bool anyDrawn = false;
+		for (int state = 0; state < 2; state++) {
+			check1->_checked = state != 0;
+			drawn.clear(0);
+			expected.clear(0);
+			tube->_picture->blitTo(expected, pos);
+			(state ? ladder->_picture : plain)->blitTo(expected, pos);
+			check1->render(drawn, scroll);
+			for (int y = 0; y < drawn.h; y++) {
+				same = same && !memcmp(drawn.getBasePtr(0, y), expected.getBasePtr(0, y), drawn.w * format.bytesPerPixel);
+				for (int x = 0; x < drawn.w && !anyDrawn; x++)
+					anyDrawn = drawn.getPixel(x, y) != 0;
+			}
+		}
+		check(same && anyDrawn, "CHECKBOX: Render draws the disabled texture, then the pressed one when checked, else the plain one");
+		check1->_textures[GuiButton::kDisabled] = nullptr;
+		check1->_textures[GuiButton::kPressed] = nullptr;
+		check1->_checked = true;
+		drawn.clear(0);
+		check1->render(drawn, scroll);
+		bool empty = true;
+		for (int y = 0; y < drawn.h && empty; y++) {
+			for (int x = 0; x < drawn.w; x++) {
+				if (drawn.getPixel(x, y) != 0) {
+					empty = false;
+					break;
+				}
+			}
+		}
+		check(empty, "CHECKBOX: checked without a pressed texture and without a disabled one draws nothing");
+		ladder->_picture->unloadTexture();
+		tube->_picture->unloadTexture();
+		check1->unloadTexture();
+		check1->_textures[GuiButton::kDisabled] = disabled;
+		check1->_textures[GuiButton::kPressed] = pressed;
+		check1->_checked = checked;
+		check1->_visible = visible;
+	}
 
 	GuiSlider *slider = dynamic_cast<GuiSlider *>(gui.getElement("SLD"));
 	check(slider && slider->_texture && slider->_x == 260.0f && slider->_y == 258.0f && slider->_startX == 260.0f && slider->_endX == 440.5f && slider->_startY == 258.0f && slider->_endY == 259.0f, "SLIDER: texture, x, y, startX, endX, startY, endY");
