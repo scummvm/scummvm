@@ -222,6 +222,8 @@ struct Entrance {
 	int32 _heroId;
 	/** the CGameObject fields of the XML entrance (CEntrance, class id 7) */
 	Scene *_scene;
+	/** the copy number of CScene::AddGameObject (high word of +12); entrances are found by _id */
+	int _copyId = 0;
 	bool _serializable;
 	int _flags;
 	Common::String _title;

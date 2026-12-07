@@ -734,6 +734,49 @@ void Scene::addPhysicalObject(PhysicalObject *object) {
 	_physListener->addObject(object);
 }
 
+// CScene::GetObjectsAmount (1224D8)
+int Scene::getObjectsAmount(int id) {
+	int amount = 0;
+	while (findVisibleObject(static_cast<int16>(id), amount))
+		amount++;
+	return amount;
+}
+
+// CScene::AddGameObject (123398) for a CPictureObject (AddPicture 122F5C) and a CGridObject
+void Scene::addGameObject(PictureObject *picture) {
+	picture->_copyId = static_cast<int16>(getObjectsAmount(picture->_id));
+	picture->_cnum = _objectOrder++;
+	addPicture(picture);
+}
+
+// CScene::AddGameObject (123398) for a CAniObject (AddAni 122E60, which does not clear the flags)
+void Scene::addGameObject(AniObject *ani) {
+	ani->_copyId = static_cast<int16>(getObjectsAmount(ani->_id));
+	ani->_cnum = _objectOrder++;
+	_aniObjects.push_back(ani);
+	renderableAdded(ani);
+	_renderableAnis.push_back(ani);
+}
+
+// CScene::AddGameObject (123398) for a CSelection (AddSelection 1232DE)
+void Scene::addGameObject(Selection *selection) {
+	selection->_copyId = static_cast<int16>(getObjectsAmount(selection->_id));
+	selection->_cnum = _objectOrder++;
+	_selections.push_back(selection);
+}
+
+// CScene::AddGameObject (123398) for a CMessageQueue: the key of the map is id | amount << 16
+void Scene::addGameObject(MessageQueue *queue) {
+	queue->_sceneKey = static_cast<uint16>(queue->_queueId) | (static_cast<uint>(getObjectsAmount(queue->_queueId)) << 16);
+	_messageQueues.push_back(queue);
+}
+
+// CScene::AddGameObject (123398) for a CEntrance (map +268); the lookups stay by the plain id
+void Scene::addGameObject(Entrance &entrance) {
+	entrance._copyId = getObjectsAmount(entrance._id);
+	_entrances.push_back(entrance);
+}
+
 PhysicalObject *Scene::findPhysicalObject(uint id, int copyId) const {
 	if (!_physListener)
 		return nullptr;

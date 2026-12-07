@@ -288,6 +288,16 @@ class Scene : public Background {
 	void addPhysicalObject(PhysicalObject *object);
 	/** CScene::FindPhysicalObject (11F896) */
 	PhysicalObject *findPhysicalObject(uint id, int copyId) const;
+	/** CScene::GetObjectsAmount (1224D8): the copy number of the next object with the id */
+	int getObjectsAmount(int id);
+	/** CScene::AddGameObject (123398): the copy number first, then the list; the XML load also
+	 * counts the creation order (_objectOrder) for the z sort of equal z */
+	void addGameObject(PictureObject *picture);
+	void addGameObject(AniObject *ani);
+	void addGameObject(Selection *selection);
+	void addGameObject(MessageQueue *queue);
+	void addGameObject(Entrance &entrance);
+	uint _objectOrder = 0;
 
 	void setPictureObjectsFlag4();
 	PictureObject *findPictureObjectById(int objId, int flags);
