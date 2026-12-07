@@ -121,11 +121,9 @@ void PasswordPuzzle::execute() {
 					// The original accepts the input if a correct answer appears
 					// as a case-insensitive substring of what the player typed
 					// (e.g. answer "Xoc" is matched by typing "Lady Xoc").
-					Common::String inputLower = activeField;
-					inputLower.toLowercase();
+					Common::String inputLower = toGameLowercase(activeField);
 					for (uint i = 0; i < correctAnswers.size(); ++i) {
-						Common::String answerLower = correctAnswers[i];
-						answerLower.toLowercase();
+						Common::String answerLower = toGameLowercase(correctAnswers[i]);
 						if (inputLower.contains(answerLower)) {
 							solvedCurrentInput = true;
 							break;
@@ -231,7 +229,7 @@ void PasswordPuzzle::handleInput(NancyInput &input) {
 			}
 		} else if (key.keycode == Common::KEYCODE_RETURN || key.keycode == Common::KEYCODE_KP_ENTER) {
 			_playerHasHitReturn = true;
-		} else if (Common::isAlnum(key.ascii) || Common::isSpace(key.ascii)) {
+		} else if (Common::isAlnum(key.ascii) || Common::isSpace(key.ascii) || isCyrillicLetter(key.ascii)) {
 			if (activeField.size() && activeField.lastChar() == '-') {
 				if (activeField.size() < maxStringLength + 1) {
 					activeField.deleteLastChar();
