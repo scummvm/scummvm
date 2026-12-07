@@ -203,6 +203,13 @@ void MM2Engine::noteInputConsumed(const Common::Event &event) {
 	}
 }
 
+uint32 MM2Engine::timerTickDeadline(uint16 ticks) const {
+	const uint64 now = uint64(g_system->getMillis() - _timerOrigin) * 1000;
+	const uint64 currentTick = now * 1193182 / (1024 * 1000000ULL);
+	const uint64 deadline = ((currentTick + ticks) * 1024 * 1000000ULL + 1193181) / 1193182;
+	return _timerOrigin + uint32((deadline + 999) / 1000);
+}
+
 void MM2Engine::noteKeyConsumed(const Common::KeyState &key) {
 	Common::Event event;
 	event.type = Common::EVENT_KEYDOWN;

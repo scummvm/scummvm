@@ -19,129 +19,133 @@
  *
  */
 
-#include "common/config-manager.h"
-#include "common/events.h"
-#include "common/file.h"
-#include "common/rendermode.h"
-#include "common/str.h"
 #include "common/system.h"
-#include "engines/util.h"
-#include "graphics/fonts/dosfont.h"
-#include "graphics/managed_surface.h"
-#include "graphics/framelimiter.h"
-#include "mm/mm2/console.h"
-#include "mm/mm2/formats/event_script.h"
-#include "mm/mm2/formats/images.h"
-#include "mm/mm2/formats/monster_record.h"
-#include "mm/mm2/formats/sound_effect.h"
-#include "mm/mm2/formats/spellcasting.h"
-#include "mm/mm2/formats/text_input.h"
-#include "mm/mm2/formats/wrapped_text.h"
-#include "mm/mm2/formats/text_window.h"
-#include "mm/mm2/gfx/gfx.h"
-#include "mm/mm2/mm2.h"
-#include "mm/mm2/sound.h"
-#include "mm/mm2/timing.h"
-#include "mm/mm2/views/views.h"
-#include <functional>
-#include "common/endian.h"
-#include "common/random.h"
-#include "common/savefile.h"
-#include "mm/mm2/formats/resident_random.h"
 #include "mm/mm2/internal.h"
+#include "mm/mm2/metaengine.h"
+#include "mm/mm2/mm2.h"
+#include "mm/mm2/views/menu/character_menu.h"
 
 namespace MM {
 namespace MM2 {
+namespace Views {
 
-void MM2Engine::drawMenu2Static() {
-	const byte color = _renderMode == Common::kRenderCGA ? 3 : 15;
-	const byte red = _renderMode == Common::kRenderCGA ? 2 : 4;
+static const uint16 kBookFrameTicks = 0x64;
+
+bool CharacterMenu::msgFocus(const Graphics::Views::FocusMessage &msg) {
+	MetaEngine::setKeybindingMode(KBMODE_MENU2);
+	clearInput();
+	if (_returning) {
+		_returning = false;
+		drawStatic();
+		nextFrame();
+		return true;
+	}
+	_book.loadFile(g_engine->getImageResourceName("book"));
+	_bookFrame = 0;
+	drawStatic();
+	g_engine->updateScreen();
+	g_engine->roster().load(g_engine->rosterSaveName());
+	drawBooks();
+	startWait(kBookFrameTicks);
+	return true;
+}
+
+void CharacterMenu::draw() {
+}
+
+void CharacterMenu::drawStatic() {
+	const byte color = textColor();
+	const byte red = g_engine->renderMode() == Common::kRenderCGA ? 2 : 4;
 
 	g_engine->getScreen()->clear(0);
-	drawCharacterFrame(red);
-	drawTextHorizontalBorder(0, 0x27, 0x0a, red);
-
-	drawText(0x0e, 0x0c, "Main Options", color, false);
+	g_engine->drawCharacterFrame(red);
+	g_engine->drawTextHorizontalBorder(0, 0x27, 0x0a, red);
+	g_engine->drawText(0x0e, 0x0c, "Main Options", color, false);
 	for (uint i = 0; i < 12; ++i)
-		drawText(0x0e + i, 0x0d, "\x05", color, false);
-
-	drawText(0x09, 0x0f, "C - Create New Characters", color, false);
-	drawText(0x09, 0x10, "V - View All Characters", color, false);
-	drawText(0x09, 0x11, "T - Transfer Characters", color, false);
-	drawText(0x09, 0x13, "G - GO TO TOWN", color, false);
-	drawCenteredText(0x15, "Copyright 1989 New World Computing,Inc", color, false);
-	drawCenteredText(0x16, "All Rights Reserved", color, false);
+		g_engine->drawText(0x0e + i, 0x0d, "\x05", color, false);
+	g_engine->drawText(0x09, 0x0f, "C - Create New Characters", color, false);
+	g_engine->drawText(0x09, 0x10, "V - View All Characters", color, false);
+	g_engine->drawText(0x09, 0x11, "T - Transfer Characters", color, false);
+	g_engine->drawText(0x09, 0x13, "G - GO TO TOWN", color, false);
+	g_engine->drawCenteredText(0x15, "Copyright 1989 New World Computing,Inc", color, false);
+	g_engine->drawCenteredText(0x16, "All Rights Reserved", color, false);
 }
 
-void MM2Engine::drawMenu2Books(const Formats::ImageResource &book, uint frameIndex) {
-	const byte color = _renderMode == Common::kRenderCGA ? 3 : 15;
-
+void CharacterMenu::drawBooks() {
+	const byte color = textColor();
 	g_engine->getScreen()->fillRect(Common::Rect(0x08, 0x08, 0x138, 0x4f), 0);
-
-	drawText(0x10, 0x01, "MIGHT", color, false);
-	drawText(0x12, 0x03, "and", color, false);
-	drawText(0x13, 0x05, "MAGIC", color, false);
-	drawText(0x10, 0x07, "Book Two", color, false);
-	drawText(0x0a, 0x09, "Gates To Another World!", color, false);
-
-	const Formats::ImageFrame *frame = book.find(frameIndex);
+	g_engine->drawText(0x10, 0x01, "MIGHT", color, false);
+	g_engine->drawText(0x12, 0x03, "and", color, false);
+	g_engine->drawText(0x13, 0x05, "MAGIC", color, false);
+	g_engine->drawText(0x10, 0x07, "Book Two", color, false);
+	g_engine->drawText(0x0a, 0x09, "Gates To Another World!", color, false);
+	const Formats::ImageFrame *frame = _book.find(_bookFrame);
 	if (frame) {
-		drawImageFrame(*frame, 0x08, 0x08);
-		drawImageFrame(*frame, 0xd8, 0x08);
+		g_engine->drawImageFrame(*frame, 0x08, 0x08);
+		g_engine->drawImageFrame(*frame, 0xd8, 0x08);
 	}
-
 	g_engine->updateScreen();
 }
 
-bool MM2Engine::runMenu2() {
-	Formats::ImageResource book;
-	Formats::ImageResource xfer;
+void CharacterMenu::nextFrame() {
+	_bookFrame = (_bookFrame + 1) % 5;
+	drawBooks();
+	startWait(kBookFrameTicks);
+}
 
-	book.loadFile(getImageResourceName("book"));
+void CharacterMenu::openChild(const char *name) {
+	_returning = true;
+	addView(name);
+}
+
+void CharacterMenu::goToTown() {
+	runBlocking(true);
+	const bool selected = g_engine->processMenu2TownHandoff();
+	runBlocking(false);
+	if (g_engine->shouldQuit())
+		return;
+	if (selected) {
+		replaceView("Play");
+		return;
+	}
 	MetaEngine::setKeybindingMode(KBMODE_MENU2);
-	drawMenu2Static();
-	g_engine->updateScreen();
-
-	_roster.load(rosterSaveName());
-
-	for (uint frameIndex = 0; !shouldQuit(); frameIndex = (frameIndex + 1) % 5) {
-		drawMenu2Books(book, frameIndex);
-		g_engine->updateScreen();
-		waitTimerTicks(0x64);
-		const KeybindingAction action = pollMenuAction();
-
-		switch (action) {
-		case KEYBIND_ESCAPE:
-			MetaEngine::setKeybindingMode(KBMODE_MENUS);
-			return false;
-		case KEYBIND_GOTO_TOWN:
-			if (processMenu2TownHandoff())
-				return true;
-			MetaEngine::setKeybindingMode(KBMODE_MENU2);
-			drawMenu2Static();
-			break;
-		case KEYBIND_CREATE_CHARACTER:
-			showCharacterCreation();
-			drawMenu2Static();
-			break;
-		case KEYBIND_VIEW_CHARACTERS:
-			showMenu2ViewCharacters();
-			drawMenu2Static();
-			break;
-		case KEYBIND_TRANSFER_CHARACTERS:
-			if (xfer.empty())
-				xfer.loadFile(getImageResourceName("xfer"));
-			showCharacterTransfer(xfer);
-			drawMenu2Static();
-			break;
-		default:
-			break;
-		}
-	}
-
-	MetaEngine::setKeybindingMode(KBMODE_MENUS);
-	return false;
+	drawStatic();
+	nextFrame();
 }
 
+bool CharacterMenu::tick() {
+	if (isBlocking())
+		return true;
+	if (g_engine->startPendingMenuLoad()) {
+		replaceView("Play");
+		return true;
+	}
+	if (isWaiting())
+		return true;
+	switch (takeAction()) {
+	case KEYBIND_ESCAPE:
+		MetaEngine::setKeybindingMode(KBMODE_MENUS);
+		replaceView("MainMenu");
+		return true;
+	case KEYBIND_GOTO_TOWN:
+		goToTown();
+		return true;
+	case KEYBIND_CREATE_CHARACTER:
+		openChild("CharacterCreation");
+		return true;
+	case KEYBIND_VIEW_CHARACTERS:
+		openChild("ViewCharacters");
+		return true;
+	case KEYBIND_TRANSFER_CHARACTERS:
+		openChild("Transfer");
+		return true;
+	default:
+		break;
+	}
+	nextFrame();
+	return true;
+}
+
+} // namespace Views
 } // namespace MM2
 } // namespace MM

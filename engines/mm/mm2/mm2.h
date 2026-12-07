@@ -108,16 +108,9 @@ private:
 	uint32 _menuPromptNextMillis = 0;
 	bool _menuCtrlDown = false;
 
-	Common::String rosterSaveName() const;
 	void initRenderMode();
 	bool loadFont();
 	void writeDisplayPixels(const byte *pixels, uint pitch, int x, int y, int width, int height);
-	void drawSurfaceClipped(const Graphics::ManagedSurface &surface, int x, int y,
-		const Common::Rect &clip, const Graphics::ManagedSurface *mask = nullptr,
-		bool updateScreen = true);
-	bool drawPlayWrappedText(const char *text, byte left, byte top, byte right, byte bottom,
-		byte column, byte row, byte alignment, byte color, byte background,
-		Formats::TextWindowState *result = nullptr);
 	bool scrollPlayTextWindow(byte left, byte top, byte right, byte bottom, byte background);
 	void waitTimerTicks(uint16 ticks);
 	KeybindingAction waitMenuAction();
@@ -131,30 +124,10 @@ private:
 	void copyDisplayPageRect(int16 source, int16 destination, int16 left, int16 top, int16 right,
 		int16 bottom);
 	void swapDisplayPages(int16 first, int16 second);
-	void xorPixelRectInclusive(int x1, int y1, int x2, int y2, byte color);
-	void clearMenu2Cells(uint x1, uint y1, uint x2, uint y2);
-	void drawMenu2Static();
-	void drawMenu2Books(const Formats::ImageResource &book, uint frameIndex);
-	void checkClassEligibility(const byte stats[7], byte eligible[8]) const;
-	void rollMenu2Attributes(byte stats[7], byte eligible[8]);
-	void drawMenu2CreateOptions();
-	void drawRolledAttributes(const byte stats[7], const byte *eligible);
-	void drawDiceThrowAnimation(const Formats::ImageResource &throwResource);
-	void setupNewCharacter(byte classId, byte race, byte alignment,
-		byte sex, const Common::String &name, const byte stats[7]);
-	void showCharacterCreation();
-	void drawMenu2RosterList(uint bank, uint filter);
-	void drawMenu2CharacterDetail(uint key, uint slot);
 	void drawCharacterItemList(uint slot, uint firstItemOffset, uint firstChargeOffset,
 		uint col);
 	void drawMenu2SpellGrid(const byte *record);
 	void showMenu2SpellGrid(const byte *record, bool inPlay);
-	void showMenu2RenameCharacter(uint slot);
-	void showMenu2DeleteCharacter(uint slot);
-	void showMenu2ViewCharacters();
-	bool loadCharactersFromFile(const Common::Path &path);
-	void showCharacterTransfer(const Formats::ImageResource &xfer);
-	bool processMenu2TownHandoff(bool inGame = false, byte initialTown = 0);
 	bool loadPlayMapLayers();
 	uint16 pollPlayKeyboard();
 	uint16 waitPlayKeyboard(uint16 count);
@@ -263,6 +236,22 @@ public:
 	void mixResidentSeedWithClock();
 	void noteKeyConsumed(const Common::KeyState &key);
 	void noteActionConsumed(int action);
+	Common::String rosterSaveName() const;
+	void drawSurfaceClipped(const Graphics::ManagedSurface &surface, int x, int y,
+		const Common::Rect &clip, const Graphics::ManagedSurface *mask = nullptr,
+		bool updateScreen = true);
+	bool drawPlayWrappedText(const char *text, byte left, byte top, byte right, byte bottom,
+		byte column, byte row, byte alignment, byte color, byte background,
+		Formats::TextWindowState *result = nullptr);
+	void xorPixelRectInclusive(int x1, int y1, int x2, int y2, byte color);
+	void clearMenu2Cells(uint x1, uint y1, uint x2, uint y2);
+	void drawMenu2RosterList(uint bank, uint filter);
+	void drawMenu2CharacterDetail(uint key, uint slot);
+	bool processMenu2TownHandoff(bool inGame = false, byte initialTown = 0);
+	Roster &roster() { return _roster; }
+	uint16 residentSeed() const { return _residentSeed; }
+	void setResidentSeed(uint16 seed) { _residentSeed = seed; }
+	uint32 timerTickDeadline(uint16 ticks) const;
 
 	void sleepMillis(uint32 millis);
 
@@ -272,7 +261,6 @@ public:
 
 
 	void applyResidentTable(const char *name);
-	bool runMenu2();
 	void showPlayEntry();
 	void drawCharacterFrame(byte color);
 	void drawTextHorizontalBorder(uint left, uint right, uint row, byte color);

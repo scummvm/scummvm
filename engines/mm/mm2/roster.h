@@ -24,6 +24,7 @@
 #define MM_MM2_ROSTER_H
 
 #include "common/array.h"
+#include "common/path.h"
 #include "common/str.h"
 
 namespace MM {
@@ -50,6 +51,9 @@ public:
 	Common::String nameField(uint slot) const;
 	byte location(uint slot) const;
 	void resetParty() { _partySlots.clear(); }
+	bool createCharacter(byte classId, byte race, byte alignment, byte sex, const Common::String &name,
+		const byte stats[7]);
+	bool importMm1Roster(const Common::Path &path);
 };
 
 class ItemNames {

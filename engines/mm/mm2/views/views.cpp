@@ -77,10 +77,6 @@ bool ScreenView::tick() {
 	return true;
 }
 
-void CharacterMenu::runScreen() {
-	replaceView(g_engine->runMenu2() ? "Play" : "MainMenu");
-}
-
 void Play::runScreen() {
 	g_engine->showPlayEntry();
 	if (!g_engine->shouldQuit())

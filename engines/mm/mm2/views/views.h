@@ -25,6 +25,10 @@
 #include "graphics/views/view.h"
 #include "mm/mm2/views/intro.h"
 #include "mm/mm2/views/main_menu.h"
+#include "mm/mm2/views/menu/character_creation.h"
+#include "mm/mm2/views/menu/character_menu.h"
+#include "mm/mm2/views/menu/transfer.h"
+#include "mm/mm2/views/menu/view_characters.h"
 
 namespace MM {
 namespace MM2 {
@@ -50,13 +54,6 @@ public:
 	void draw() override {}
 };
 
-class CharacterMenu : public ScreenView {
-protected:
-	void runScreen() override;
-public:
-	CharacterMenu() : ScreenView("CharacterMenu") {}
-};
-
 class Play : public ScreenView {
 protected:
 	void runScreen() override;
@@ -70,6 +67,9 @@ struct ScreenViews {
 	AboutBookTwo _aboutBookTwo;
 	CopyDisk _copyDisk;
 	CharacterMenu _characterMenu;
+	CharacterCreation _characterCreation;
+	ViewCharacters _viewCharacters;
+	Transfer _transfer;
 	Play _play;
 };
 
