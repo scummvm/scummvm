@@ -113,7 +113,7 @@ bool Animations::doSetInterAnimObjet(int32 framedest, const AnimData &animData, 
 		remainingFrameTime = timeDest;
 	}
 	const int32 time = _engine->timerRef - remainingFrameTime;
-	if (time >= timeDest) {
+	if (timeDest <= 0 || time >= timeDest) {
 		ptranimdest->ptr = keyFrame;
 
 		if (global) {
@@ -252,7 +252,7 @@ bool Animations::setInterDepObjet(int32 keyframeIdx, const AnimData &animData, A
 
 	_animMasterRot = keyFrame->animMasterRot;
 
-	if (time >= timeDest) {
+	if (timeDest <= 0 || time >= timeDest) {
 		_animStep.x = keyFrame->x;
 		_animStep.y = keyFrame->y;
 		_animStep.z = keyFrame->z;

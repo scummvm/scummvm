@@ -1268,7 +1268,7 @@ bool TwinEEngine::mainLoop() {
 		if (runGameEngine()) {
 			return true;
 		}
-		timerRef++;
+		timerRef += timerTick();
 		if (shouldQuit()) {
 			break;
 		}

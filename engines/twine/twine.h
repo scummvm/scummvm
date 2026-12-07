@@ -250,6 +250,7 @@ public:
 	Common::Error saveGameStream(Common::WriteStream *stream, bool isAutosave = false) override;
 
 	int32 toSeconds(int x) const;
+	int32 timerTick() const { return isLBA2() ? (1000 / DEFAULT_HZ) : 1; }
 	void wipeSaveSlot(int slot);
 	SaveStateList getSaveSlots() const;
 	void autoSave();
