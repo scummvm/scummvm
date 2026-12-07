@@ -44,19 +44,31 @@ namespace TwinE {
 Grid::Grid(TwinEEngine *engine) : _engine(engine) {
 	_blockBufferSize = SIZE_CUBE_X * SIZE_CUBE_Z * SIZE_CUBE_Y * sizeof(BlockEntry);
 	_bufCube = (uint8 *)malloc(_blockBufferSize);
+	resizeBrickTables(NUM_BRICKS);
 }
 
 Grid::~Grid() {
 	free(_bufCube);
-	for (int32 i = 0; i < ARRAYSIZE(_brickMaskTable); i++) {
+	for (uint32 i = 0; i < _brickMaskTable.size(); i++) {
 		free(_brickMaskTable[i]);
 	}
-	for (int32 i = 0; i < ARRAYSIZE(_bufferBrick); i++) {
+	for (uint32 i = 0; i < _bufferBrick.size(); i++) {
 		free(_bufferBrick[i]);
 	}
 	free(_currentGrid);
 	free(_nbBrickColon);
 	free(_listBrickColon);
+}
+
+void Grid::resizeBrickTables(uint32 count) {
+	const uint32 oldCount = _bufferBrick.size();
+	if (count <= oldCount) {
+		return;
+	}
+	_bufferBrick.resize(count, nullptr);
+	_brickMaskTable.resize(count, nullptr);
+	_brickSizeTable.resize(count, 0);
+	_brickUsageTable.resize(count, 0);
 }
 
 void Grid::init(int32 w, int32 h) {
@@ -69,6 +81,9 @@ void Grid::init(int32 w, int32 h) {
 
 void Grid::copyMask(int32 index, int32 x, int32 y, const Graphics::ManagedSurface &buffer) {
 	if (_engine->_debugState->_disableGridRendering) {
+		return;
+	}
+	if (index < 0 || index >= (int32)_brickMaskTable.size() || !_brickMaskTable[index]) {
 		return;
 	}
 	uint8 *ptr = _brickMaskTable[index];
@@ -267,8 +282,8 @@ void Grid::processGridMask(const uint8 *buffer, uint8 *ptr) {
 }
 
 void Grid::createGridMask() {
-	for (int32 b = 0; b < NUM_BRICKS; b++) {
-		if (!_brickUsageTable[b]) {
+	for (uint32 b = 0; b < _brickUsageTable.size(); b++) {
+		if (!_brickUsageTable[b] || !_bufferBrick[b] || _brickSizeTable[b] == 0) {
 			continue;
 		}
 		if (_brickMaskTable[b]) {
@@ -287,15 +302,16 @@ void Grid::getSpriteSize(int32 offset, int32 *width, int32 *height, const uint8 
 }
 
 void Grid::loadGridBricks() {
-	uint32 firstBrick = 60000;
+	const uint32 numBricks = _brickUsageTable.size();
+	uint32 firstBrick = numBricks;
 	uint32 lastBrick = 0;
 	uint32 currentBllEntryIdx = 1;
 
-	memset(_brickSizeTable, 0, sizeof(_brickSizeTable));
-	memset(_brickUsageTable, 0, sizeof(_brickUsageTable));
+	Common::fill(_brickSizeTable.begin(), _brickSizeTable.end(), 0);
+	Common::fill(_brickUsageTable.begin(), _brickUsageTable.end(), 0);
 
-	// get block libraries usage bits
-	const uint8 *ptrToBllBits = _currentGrid + (_currentGridSize - 32);
+	// get block libraries usage bits: in LBA2 at start of grid header (byte 2..33), in LBA1 at end of grid
+	const uint8 *ptrToBllBits = _engine->isLBA2() ? (_currentGrid + 2) : (_currentGrid + (_currentGridSize - 32));
 
 	// for all bits under the 32bytes (256bits)
 	for (uint32 i = 1; i < 256; i++) {
@@ -310,6 +326,10 @@ void Grid::loadGridBricks() {
 					continue;
 				}
 				brickIdx--;
+				if (brickIdx >= numBricks) {
+					warning("Brick index %i exceeds brick table size %u", brickIdx, numBricks);
+					continue;
+				}
 				if (brickIdx <= firstBrick) {
 					firstBrick = brickIdx;
 				}
@@ -324,13 +344,20 @@ void Grid::loadGridBricks() {
 		++currentBllEntryIdx;
 	}
 
+	if (firstBrick > lastBrick) {
+		return;
+	}
+
+	const char *brkFile = _engine->isLBA2() ? Resources::HQR_LBA_BKG_FILE : Resources::HQR_LBA_BRK_FILE;
+	const int32 brkBase = _engine->isLBA2() ? _bkgHeader.brkStart : 0;
+
 	for (uint32 i = firstBrick; i <= lastBrick; i++) {
+		free(_bufferBrick[i]);
+		_bufferBrick[i] = nullptr;
 		if (!_brickUsageTable[i]) {
-			free(_bufferBrick[i]);
-			_bufferBrick[i] = nullptr;
 			continue;
 		}
-		_brickSizeTable[i] = HQR::getAllocEntry(&_bufferBrick[i], Resources::HQR_LBA_BRK_FILE, i);
+		_brickSizeTable[i] = HQR::getAllocEntry(&_bufferBrick[i], brkFile, brkBase + i);
 		if (_brickSizeTable[i] == 0) {
 			warning("Failed to load isometric brick index %i", i);
 		}
@@ -395,14 +422,17 @@ void Grid::calcGraphMsk(const uint8 *gridEntry, uint32 gridEntrySize, uint8 *des
 }
 
 void Grid::copyMapToCube() {
+	const int32 headerOffset = _engine->isLBA2() ? 34 : 0;
+	const uint8 *gridBase = _currentGrid + headerOffset;
+	const int32 gridBaseSize = _currentGridSize - headerOffset;
 	int32 blockOffset = 0;
 
 	for (int32 z = 0; z < SIZE_CUBE_Z; z++) {
 		const int32 gridIdx = z * SIZE_CUBE_X;
 
 		for (int32 x = 0; x < SIZE_CUBE_X; x++) {
-			const int32 gridOffset = READ_LE_UINT16(_currentGrid + 2 * (x + gridIdx));
-			decompColumn(_currentGrid + gridOffset, _currentGridSize - gridOffset, _bufCube + blockOffset, _blockBufferSize - blockOffset);
+			const int32 gridOffset = READ_LE_UINT16(gridBase + 2 * (x + gridIdx));
+			decompColumn(gridBase + gridOffset, gridBaseSize - gridOffset, _bufCube + blockOffset, _blockBufferSize - blockOffset);
 			blockOffset += 2 * SIZE_CUBE_Y;
 		}
 	}
@@ -425,8 +455,168 @@ void Grid::createCellingGridMap(const uint8 *gridPtr, int32 gridPtrSize) { // Mi
 	}
 }
 
+bool Grid::initLba2BkgHeader() {
+	if (_bkgHeaderLoaded) {
+		return true;
+	}
+
+	uint8 *headerBuf = nullptr;
+	const int32 headerSize = HQR::getAllocEntry(&headerBuf, Resources::HQR_LBA_BKG_FILE, 0);
+	if (headerSize < 28 || headerBuf == nullptr) {
+		free(headerBuf);
+		warning("Failed to load LBA_BKG.HQR header");
+		return false;
+	}
+
+	Common::MemoryReadStream stream(headerBuf, headerSize);
+	_bkgHeader.griStart = stream.readUint16LE();
+	_bkgHeader.grmStart = stream.readUint16LE();
+	_bkgHeader.bllStart = stream.readUint16LE();
+	_bkgHeader.brkStart = stream.readUint16LE();
+	_bkgHeader.maxBrk = stream.readUint16LE();
+	_bkgHeader.forbidenBrick = stream.readUint16LE();
+	_bkgHeader.maxSizeGri = stream.readUint32LE();
+	_bkgHeader.maxSizeBll = stream.readUint32LE();
+	_bkgHeader.maxSizeBrickCube = stream.readUint32LE();
+	_bkgHeader.maxSizeMaskBrickCube = stream.readUint32LE();
+	free(headerBuf);
+
+	uint8 *tabBuf = nullptr;
+	const int32 tabEntry = _bkgHeader.brkStart + _bkgHeader.maxBrk;
+	const int32 tabSize = HQR::getAllocEntry(&tabBuf, Resources::HQR_LBA_BKG_FILE, tabEntry);
+	if (tabSize <= 0 || tabBuf == nullptr) {
+		free(tabBuf);
+		warning("Failed to load TabAllCube from LBA_BKG.HQR entry %i", tabEntry);
+		return false;
+	}
+
+	const uint32 count = tabSize / 2;
+	_tabAllCube.resize(count);
+	for (uint32 i = 0; i < count; ++i) {
+		_tabAllCube[i].type = tabBuf[i * 2];
+		_tabAllCube[i].num = tabBuf[i * 2 + 1];
+	}
+	free(tabBuf);
+
+	resizeBrickTables(MAX<uint32>(NUM_BRICKS, _bkgHeader.maxBrk));
+	_bkgHeaderLoaded = true;
+	return true;
+}
+
+bool Grid::incrustGrm(const ZoneStruct *zone) {
+	if (!zone) {
+		return false;
+	}
+	uint8 *grmData = nullptr;
+	const int32 numGrm = zone->infoData.generic.info0;
+	const int32 grmSize = HQR::getAllocEntry(&grmData, Resources::HQR_LBA_BKG_FILE, _bkgHeader.grmStart + _currentMyGrm + numGrm);
+	if (grmSize < 3 || grmData == nullptr) {
+		free(grmData);
+		warning("Failed to load LBA2 GRM index %i", numGrm);
+		return false;
+	}
+
+	const int32 xo = zone->mins.x / SIZE_BRICK_XZ;
+	const int32 yo = (zone->mins.y / SIZE_BRICK_Y) * 2;
+	const int32 zo = zone->mins.z / SIZE_BRICK_XZ;
+
+	const uint8 dx = grmData[0];
+	const int32 dy = grmData[1] * 2;
+	const uint8 dz = grmData[2];
+	const uint8 *pts = grmData + 3;
+
+	for (int32 z = zo; z < zo + dz; ++z) {
+		for (int32 x = xo; x < xo + dx; ++x) {
+			if (x >= 0 && x < SIZE_CUBE_X && z >= 0 && z < SIZE_CUBE_Z && yo >= 0 && yo + dy <= SIZE_CUBE_Y * 2) {
+				uint8 *ptd = _bufCube + (x * SIZE_CUBE_Y * 2) + (z * SIZE_CUBE_X * SIZE_CUBE_Y * 2) + yo;
+				memcpy(ptd, pts, dy);
+			}
+			pts += dy;
+		}
+	}
+
+	free(grmData);
+	_engine->_redraw->_firstTime = true;
+	return true;
+}
+
+void Grid::desIncrustGrm(const ZoneStruct *zone) {
+	if (!zone || !_currentGrid || _currentGridSize <= 34) {
+		return;
+	}
+	const int32 x0 = CLIP<int32>(zone->mins.x / SIZE_BRICK_XZ, 0, SIZE_CUBE_X - 1);
+	const int32 x1 = CLIP<int32>(zone->maxs.x / SIZE_BRICK_XZ, 0, SIZE_CUBE_X - 1);
+	const int32 y0 = CLIP<int32>(zone->mins.y / SIZE_BRICK_Y, 0, SIZE_CUBE_Y - 1);
+	const int32 y1 = CLIP<int32>(zone->maxs.y / SIZE_BRICK_Y, 0, SIZE_CUBE_Y - 1);
+	const int32 z0 = CLIP<int32>(zone->mins.z / SIZE_BRICK_XZ, 0, SIZE_CUBE_Z - 1);
+	const int32 z1 = CLIP<int32>(zone->maxs.z / SIZE_BRICK_XZ, 0, SIZE_CUBE_Z - 1);
+
+	const int32 yByte = y0 * 2;
+	const int32 dyBytes = ((y1 - y0) + 1) * 2;
+	const uint8 *gridBase = _currentGrid + 34;
+	const int32 gridBaseSize = _currentGridSize - 34;
+	uint8 col[SIZE_CUBE_Y * 2];
+
+	for (int32 z = z0; z <= z1; ++z) {
+		for (int32 x = x0; x <= x1; ++x) {
+			const int32 gridOffset = READ_LE_UINT16(gridBase + 2 * (x + z * SIZE_CUBE_X));
+			decompColumn(gridBase + gridOffset, gridBaseSize - gridOffset, col, sizeof(col));
+			uint8 *ptd = _bufCube + (x * SIZE_CUBE_Y * 2) + (z * SIZE_CUBE_X * SIZE_CUBE_Y * 2);
+			memcpy(ptd + yByte, col + yByte, dyBytes);
+		}
+	}
+	_engine->_redraw->_firstTime = true;
+}
+
 bool Grid::initGrid(int32 index) {
+	if (_engine->isLBA2()) {
+		if (_engine->_scene->isOutsideScene()) {
+			return true;
+		}
+		if (!initLba2BkgHeader()) {
+			return false;
+		}
+		if (index < 0 || index >= (int32)_tabAllCube.size()) {
+			warning("LBA2 grid cube index %i out of range (max %u)", index, _tabAllCube.size());
+			return false;
+		}
+		if (_tabAllCube[index].type == 0) {
+			return true;
+		}
+
+		const int32 gridEntryIdx = _bkgHeader.griStart + _tabAllCube[index].num;
+		free(_currentGrid);
+		_currentGrid = nullptr;
+		_currentGridSize = HQR::getAllocEntry(&_currentGrid, Resources::HQR_LBA_BKG_FILE, gridEntryIdx);
+		if (_currentGridSize < 34 || _currentGrid == nullptr) {
+			warning("Failed to load LBA2 grid entry %i (cube %i)", gridEntryIdx, index);
+			return false;
+		}
+
+		const uint8 myBll = _currentGrid[0];
+		_currentMyGrm = _currentGrid[1];
+
+		if (!_currentBlockLibrary.loadFromHQR(Resources::HQR_LBA_BKG_FILE, _bkgHeader.bllStart + myBll, false)) {
+			warning("Failed to load LBA2 block library entry %i", _bkgHeader.bllStart + myBll);
+			return false;
+		}
+
+		loadGridBricks();
+		createGridMask();
+		copyMapToCube();
+
+		for (int32 n = 0; n < _engine->_scene->_sceneNumZones; ++n) {
+			const ZoneStruct *zone = &_engine->_scene->_sceneZones[n];
+			if (zone->type == ZoneType::kGrid && zone->infoData.generic.info2) {
+				incrustGrm(zone);
+			}
+		}
+		return true;
+	}
+
 	// load grids from file
+	free(_currentGrid);
+	_currentGrid = nullptr;
 	_currentGridSize = HQR::getAllocEntry(&_currentGrid, Resources::HQR_LBA_GRI_FILE, index);
 	if (_currentGridSize == 0) {
 		warning("Failed to load grid index: %i", index);
@@ -449,6 +639,23 @@ bool Grid::initGrid(int32 index) {
 }
 
 bool Grid::initCellingGrid(int32 index) { // IncrustGrm
+	if (_engine->isLBA2()) {
+		if (_indexGrm >= 0 && _indexGrm < _engine->_scene->_sceneNumZones) {
+			const ZoneStruct *zone = &_engine->_scene->_sceneZones[_indexGrm];
+			if (zone->type == ZoneType::kGrid && (zone->num == index || zone->infoData.generic.info0 == index)) {
+				return incrustGrm(zone);
+			}
+		}
+		for (int32 n = 0; n < _engine->_scene->_sceneNumZones; ++n) {
+			const ZoneStruct *zone = &_engine->_scene->_sceneZones[n];
+			if (zone->type == ZoneType::kGrid && (zone->num == index || zone->infoData.generic.info0 == index)) {
+				return incrustGrm(zone);
+			}
+		}
+		warning("Failed to find LBA2 GRM zone for index %i", index);
+		return false;
+	}
+
 	uint8 *gridPtr = nullptr;
 
 	// load grids from file
@@ -466,6 +673,9 @@ bool Grid::initCellingGrid(int32 index) { // IncrustGrm
 }
 
 bool Grid::drawGraph(int32 index, int32 posX, int32 posY) { // AffGraph
+	if (index < 0 || index >= (int32)_bufferBrick.size() || !_bufferBrick[index]) {
+		return false;
+	}
 	return drawGraph(posX, posY, _bufferBrick[index], false);
 }
 
@@ -535,8 +745,9 @@ const BlockData *Grid::getBlockLibrary(int32 blockIdx) const {
 }
 
 void Grid::map2Screen(int32 x, int32 y, int32 z, int32 &posx, int32 &posy) const {
+	const int32 yShim = _engine->isLBA2() ? 14 : SIZE_CUBE_Y;
 	posx = (x - z) * 24 + _engine->width() / 2 - SIZE_CUBE_X / 2;
-	posy = ((x + z) * 12) - (y * 15) + _engine->height() / 2 - SIZE_CUBE_Y;
+	posy = ((x + z) * 12) - (y * 15) + _engine->height() / 2 - yShim;
 }
 
 void Grid::drawBrickBlock(int32 blockIdx, int32 brickBlockIdx, int32 x, int32 y, int32 z) { // AffBrickBlock

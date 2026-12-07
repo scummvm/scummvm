@@ -224,6 +224,8 @@ public:
 	 * Bricks are images or sprites in a special format.
 	 */
 	static constexpr const char *HQR_LBA_BRK_FILE = "lba_brk.hqr";
+	// lba2 combined backgrounds (grids, block libraries, bricks, GRM)
+	static constexpr const char *HQR_LBA_BKG_FILE = "lba_bkg.hqr";
 	// scenes (active area content (actors, scripts, etc.))
 	static constexpr const char *HQR_SCENE_FILE = "scene.hqr";
 	// full screen images (lba2)
