@@ -242,6 +242,7 @@ public:
 	uint8 SampleVolume = 0; // lba2
 	// SizeSHit contains the number of the brick under the wagon - hack
 	int16 SizeSHit = 0; // lba2 - always square
+	int32 _anim3dsStartTime = 0; // lba2
 
 	// T_OBJ_3D Obj; // lba2
 	// T_GROUP_INFO CurrentFrame[30]; // lba2

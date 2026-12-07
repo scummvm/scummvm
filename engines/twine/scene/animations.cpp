@@ -34,6 +34,7 @@
 #include "twine/scene/movements.h"
 #include "twine/scene/scene.h"
 #include "twine/shared.h"
+#include "twine/twine.h"
 
 namespace TwinE {
 
@@ -316,7 +317,20 @@ void Animations::processAnimActions(int32 actorIdx) { // GereAnimAction
 			break;
 		case ActionType::ACTION_SAMPLE_REPEAT:
 			if (action.animFrame == actor->_frame) {
+				if (_engine->isLBA2()) {
+					_engine->_sound->_parmSampleDecalage = action.decal;
+					_engine->_sound->_parmSampleVolume = action.sampleVolume;
+					_engine->_sound->_parmSampleFrequence = action.frequency;
+				}
 				_engine->_sound->mixSample3D(action.sampleIndex, 0x1000, action.repeat, actor->posObj(), actorIdx);
+			}
+			break;
+		case ActionType::ACTION_NEW_SAMPLE:
+			if (action.animFrame == actor->_frame) {
+				_engine->_sound->_parmSampleDecalage = action.decal;
+				_engine->_sound->_parmSampleVolume = action.sampleVolume;
+				_engine->_sound->_parmSampleFrequence = action.frequency;
+				_engine->_sound->mixSample3D(action.sampleIndex, 0x1000, 1, actor->posObj(), actorIdx);
 			}
 			break;
 		case ActionType::ACTION_THROW_SEARCH:
@@ -500,6 +514,32 @@ void Animations::doAnim(int32 actorIdx) {
 		}
 
 		processActor = actor->posObj();
+
+		if (_engine->isLBA2() && actor->_flags.bHasSpriteAnim3D && actor->SizeSHit > 0) {
+			int32 newsprite = actor->_sprite;
+			if (actor->A3DS.Fin >= actor->A3DS.Deb) {
+				const int32 totalTime = ((actor->A3DS.Fin - actor->A3DS.Deb + 1) * 1000) / actor->SizeSHit;
+				if (totalTime > 0) {
+					newsprite = boundRuleThree(actor->A3DS.Deb, actor->A3DS.Fin + 1, totalTime, _engine->timerRef - actor->_anim3dsStartTime);
+					if (newsprite > actor->A3DS.Fin) {
+						newsprite = actor->A3DS.Deb;
+						actor->_anim3dsStartTime = _engine->timerRef;
+					}
+				}
+			} else {
+				const int32 totalTime = ((actor->A3DS.Deb - actor->A3DS.Fin + 1) * 1000) / actor->SizeSHit;
+				if (totalTime > 0) {
+					newsprite = boundRuleThree(actor->A3DS.Deb, actor->A3DS.Fin - 1, totalTime, _engine->timerRef - actor->_anim3dsStartTime);
+					if (newsprite < actor->A3DS.Fin) {
+						newsprite = actor->A3DS.Deb;
+						actor->_anim3dsStartTime = _engine->timerRef;
+					}
+				}
+			}
+			if (newsprite != actor->_sprite) {
+				_engine->_actor->initSprite(newsprite, actorIdx);
+			}
+		}
 
 		if (!actor->_workFlags.bIsFalling) {
 			if (actor->_srot) {
