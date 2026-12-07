@@ -1323,4 +1323,93 @@ void SoftwareRenderer::fillTextPolyNoClip(int32 yMin, int32 yMax) {
 	}
 }
 
+void SoftwareRenderer::setBodyTexture(const byte *atlas, uint32 atlasSize, const byte *clut, uint32 clutSize, uint32 clutGeneration) {
+	_bodyAtlas = (atlas && atlasSize >= 65536) ? atlas : nullptr;
+	_bodyClut = (clut && clutSize >= 16 * 256) ? clut : nullptr;
+}
+
+void SoftwareRenderer::drawTexturedPolygon(const CmdRenderTexturedPolygon &polygon, const ComputedVertex *vertices) {
+	if (!_bodyAtlas || polygon.numVertices < 3) {
+		return;
+	}
+
+	const int minClipX = MAX<int>(0, _clip.left);
+	const int maxClipX = MIN<int>(_target.w - 1, _clip.right);
+	const int minClipY = MAX<int>(0, _clip.top);
+	const int maxClipY = MIN<int>(_target.h - 1, _clip.bottom);
+	if (minClipX > maxClipX || minClipY > maxClipY) {
+		return;
+	}
+
+	const uint32 maskX = polygon.repMask & 0xFF;
+	const uint32 maskY = (polygon.repMask >> 8) & 0xFF;
+	const int32 flatRow = CLIP<int32>(polygon.flatIntensity, 0, 15);
+	const int32 pitch = _target.pitch;
+
+	for (uint8 i = 1; i + 1 < polygon.numVertices; ++i) {
+		const ComputedVertex &v0 = vertices[0];
+		const ComputedVertex &v1 = vertices[i];
+		const ComputedVertex &v2 = vertices[i + 1];
+
+		const int32 area = (v0.x - v1.x) * (v2.y - v1.y) - (v0.y - v1.y) * (v2.x - v1.x);
+		if (area == 0) {
+			continue;
+		}
+
+		const int x0 = MAX<int>(minClipX, MIN<int>(v0.x, MIN<int>(v1.x, v2.x)));
+		const int x1 = MIN<int>(maxClipX, MAX<int>(v0.x, MAX<int>(v1.x, v2.x)));
+		const int y0 = MAX<int>(minClipY, MIN<int>(v0.y, MIN<int>(v1.y, v2.y)));
+		const int y1 = MIN<int>(maxClipY, MAX<int>(v0.y, MAX<int>(v1.y, v2.y)));
+		if (x0 > x1 || y0 > y1) {
+			continue;
+		}
+
+		const int32 stepX0 = v2.y - v1.y;
+		const int32 stepY0 = v1.x - v2.x;
+		const int32 stepX1 = v0.y - v2.y;
+		const int32 stepY1 = v2.x - v0.x;
+		const int32 stepX2 = v1.y - v0.y;
+		const int32 stepY2 = v0.x - v1.x;
+
+		int32 w0Row = (x0 - v1.x) * (v2.y - v1.y) - (y0 - v1.y) * (v2.x - v1.x);
+		int32 w1Row = (x0 - v2.x) * (v0.y - v2.y) - (y0 - v2.y) * (v0.x - v2.x);
+		int32 w2Row = (x0 - v0.x) * (v1.y - v0.y) - (y0 - v0.y) * (v1.x - v0.x);
+
+		byte *dstLine = (byte *)_target.getBasePtr(0, y0);
+		for (int y = y0; y <= y1; ++y) {
+			int32 w0 = w0Row;
+			int32 w1 = w1Row;
+			int32 w2 = w2Row;
+			for (int x = x0; x <= x1; ++x) {
+				const bool inside = (area > 0) ? (w0 >= 0 && w1 >= 0 && w2 >= 0) : (w0 <= 0 && w1 <= 0 && w2 <= 0);
+				if (inside) {
+					const int64 uFix = ((int64)w0 * v0.u + (int64)w1 * v1.u + (int64)w2 * v2.u) / area;
+					const int64 vFix = ((int64)w0 * v0.v + (int64)w1 * v1.v + (int64)w2 * v2.v) / area;
+					const uint32 tu = (uint32)(uFix >> 8) & maskX;
+					const uint32 tv = (uint32)(vFix >> 8) & maskY;
+					const byte texel = _bodyAtlas[(polygon.texOffset + (tv << 8) + tu) & 0xFFFF];
+					if (!polygon.chromaKey || texel != 0) {
+						if (polygon.renderType == kTexturedSolid || !_bodyClut) {
+							dstLine[x] = texel;
+						} else if (polygon.renderType == kTexturedFlat) {
+							dstLine[x] = _bodyClut[(flatRow << 8) | texel];
+						} else {
+							const int64 lSum = (int64)w0 * v0.intensity + (int64)w1 * v1.intensity + (int64)w2 * v2.intensity;
+							const int32 lRow = CLIP<int32>((int32)((lSum + (area / 2)) / area), 0, 15);
+							dstLine[x] = _bodyClut[(lRow << 8) | texel];
+						}
+					}
+				}
+				w0 += stepX0;
+				w1 += stepX1;
+				w2 += stepX2;
+			}
+			w0Row += stepY0;
+			w1Row += stepY1;
+			w2Row += stepY2;
+			dstLine += pitch;
+		}
+	}
+}
+
 } // namespace TwinE

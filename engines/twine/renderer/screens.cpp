@@ -84,8 +84,9 @@ void Screens::choicePalette() {
 		return;
 	}
 
-	// XPL header: field at offset 4 is OffsetPalette
+	// XPL header: offset 4 is OffsetPalette, offset 12 is OffsetFog (16 x 256 Gouraud/fog CLUT)
 	const int32 offsetPalette = READ_LE_INT32(xplData + 4);
+	const int32 offsetFog = READ_LE_INT32(xplData + 12);
 	if (offsetPalette + 768 > xplSize) {
 		warning("XPL palette offset out of bounds");
 		free(xplData);
@@ -95,6 +96,12 @@ void Screens::choicePalette() {
 	// Load palette from XPL data
 	const uint8 *palData = xplData + offsetPalette;
 	_ptrPal = Graphics::Palette(palData, NUMOFCOLORS);
+
+	if (offsetFog >= 0 && offsetFog + (int32)sizeof(_clutGouraud) <= xplSize) {
+		memcpy(_clutGouraud, xplData + offsetFog, sizeof(_clutGouraud));
+		_hasClutGouraud = true;
+		++_clutGeneration;
+	}
 
 	free(xplData);
 }

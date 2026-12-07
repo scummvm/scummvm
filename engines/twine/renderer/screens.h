@@ -53,6 +53,12 @@ public:
 	/** LBA2: Load the per-island XPL palette for the current scene */
 	void choicePalette();
 
+	byte _clutGouraud[16 * 256]{0};
+	bool _hasClutGouraud = false;
+	uint32 _clutGeneration = 0;
+	const byte *getClutGouraud() const { return _hasClutGouraud ? _clutGouraud : nullptr; }
+	uint32 getClutGeneration() const { return _clutGeneration; }
+
 	/** main palette */
 	Graphics::Palette _ptrPal{0};
 	Graphics::Palette _palettePcx{0};

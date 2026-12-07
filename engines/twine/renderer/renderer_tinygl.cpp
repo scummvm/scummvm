@@ -70,7 +70,51 @@ TinyGLRenderer::~TinyGLRenderer() {
 	if (_bayerTexture) {
 		tglDeleteTextures(1, &_bayerTexture);
 	}
+	clearBodyTileCache();
 	TinyGL::destroyContext(_context);
+}
+
+void TinyGLRenderer::clearBodyTileCache() {
+	if (_bodyTileCache.empty()) {
+		return;
+	}
+	TinyGL::setContext(_context);
+	for (Common::HashMap<uint64, TGLuint>::iterator it = _bodyTileCache.begin(); it != _bodyTileCache.end(); ++it) {
+		TGLuint tex = it->_value;
+		if (tex) {
+			tglDeleteTextures(1, &tex);
+		}
+	}
+	_bodyTileCache.clear();
+}
+
+TGLuint TinyGLRenderer::getBodyTileTexture(uint16 texOffset, uint16 repMask, uint8 lightRow) {
+	const uint64 key = ((uint64)texOffset << 32) | ((uint64)repMask << 16) | (uint64)lightRow;
+	if (_bodyTileCache.contains(key)) {
+		return _bodyTileCache.getVal(key);
+	}
+
+	const uint32 maskX = repMask & 0xFF;
+	const uint32 maskY = (repMask >> 8) & 0xFF;
+	Common::Array<byte> rgba(256 * 256 * 4, 0);
+	for (uint32 y = 0; y < 256; ++y) {
+		const uint32 tv = y & maskY;
+		for (uint32 x = 0; x < 256; ++x) {
+			const uint32 tu = x & maskX;
+			const byte texel = _bodyAtlas[(texOffset + (tv << 8) + tu) & 0xFFFF];
+			const byte outIdx = (lightRow == 255 || !_bodyClut) ? texel : _bodyClut[(lightRow << 8) | texel];
+			const int dstIdx = (y * 256 + x) * 4;
+			rgba[dstIdx] = outIdx;
+			rgba[dstIdx + 3] = (texel == 0) ? 128 : 255;
+		}
+	}
+
+	TGLuint tex = 0;
+	tglGenTextures(1, &tex);
+	configureTinyGLTexture(tex, TGL_REPEAT);
+	tglTexImage2D(TGL_TEXTURE_2D, 0, TGL_RGBA, 256, 256, 0, TGL_RGBA, TGL_UNSIGNED_BYTE, rgba.data());
+	_bodyTileCache.setVal(key, tex);
+	return tex;
 }
 
 void TinyGLRenderer::createEffectTextures() {
@@ -305,6 +349,41 @@ void TinyGLRenderer::drawPrimitive(Primitive mode, const Vertex *vertices, int c
 		tglDisable(TGL_TEXTURE_2D);
 		break;
 
+	case kMatBodyTex: {
+		if (!_bodyAtlas) {
+			break;
+		}
+		tglTexEnvi(TGL_TEXTURE_ENV, TGL_TEXTURE_ENV_MODE, TGL_REPLACE);
+		tglEnable(TGL_TEXTURE_2D);
+		if (params.chromaKey) {
+			tglAlphaFunc(TGL_GREATER, 0.75f);
+			tglEnable(TGL_ALPHA_TEST);
+		}
+		for (int t = 0; t + 2 < count; t += 3) {
+			uint8 lightRow = 255;
+			if (params.texRenderType == kTexturedFlat && _bodyClut) {
+				lightRow = (uint8)CLIP<int>(params.flatLight, 0, 15);
+			} else if (params.texRenderType == kTexturedGouraud && _bodyClut) {
+				const float avg = (vertices[t].value + vertices[t + 1].value + vertices[t + 2].value) / 3.0f;
+				lightRow = (uint8)CLIP<int>((int)(avg + 0.5f), 0, 15);
+			}
+			const TGLuint tex = getBodyTileTexture(params.texOffset, params.repMask, lightRow);
+			tglBindTexture(TGL_TEXTURE_2D, tex);
+			tglBegin(TGL_TRIANGLES);
+			for (int k = 0; k < 3; ++k) {
+				const Vertex &v = vertices[t + k];
+				tglTexCoord2f(v.u / 256.0f, v.v / 256.0f);
+				tglVertex2f(v.x, v.y);
+			}
+			tglEnd();
+		}
+		if (params.chromaKey) {
+			tglDisable(TGL_ALPHA_TEST);
+		}
+		tglDisable(TGL_TEXTURE_2D);
+		break;
+	}
+
 	case kMatMarble:
 		break;
 	}
@@ -436,6 +515,17 @@ void TinyGLRenderer::setHolomapTexture(const byte *rgba) {
 	}
 	configureTinyGLTexture(_holomapTexture, TGL_CLAMP_TO_EDGE);
 	tglTexImage2D(TGL_TEXTURE_2D, 0, TGL_RGBA, kHolomapTextureSize, kHolomapTextureSize, 0, TGL_RGBA, TGL_UNSIGNED_BYTE, rgba);
+}
+
+void TinyGLRenderer::setBodyTextureData(const byte *atlas, uint32 atlasSize, const byte *clut, uint32 clutSize, uint32 clutGeneration) {
+	const byte *newAtlas = (atlas && atlasSize >= 65536) ? atlas : nullptr;
+	const byte *newClut = (clut && clutSize >= 16 * 256) ? clut : nullptr;
+	if (newAtlas != _bodyAtlas || newClut != _bodyClut || clutGeneration != _bodyClutGen) {
+		clearBodyTileCache();
+		_bodyAtlas = newAtlas;
+		_bodyClut = newClut;
+		_bodyClutGen = clutGeneration;
+	}
 }
 
 } // namespace TwinE
