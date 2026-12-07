@@ -270,6 +270,23 @@ private:
 	void guess_r16_useBooth(int arg);
 	void guess_writeInTrance();
 	void displayBackground();
+	void r5_r8_handleVerb();
+	void guess_r5_climbOutWindow();
+	void guess_r5_putOnDisguise();
+	void guess_r8_useRopeOnTree();
+	void r13_handleVerb();
+	void r13_managerRefusesToTalk();
+	void r13_pickUpFilm();
+	void r13_pickUpPhotos();
+	void guess_r13_talkToManager();
+	void guess_r13_kidDialog(int arg);
+	void guess_r13_giveBookToKid();
+	void guess_r13_giveMoneyToKid();
+	void guess_r13_giveMoneyToManager();
+	void r20_handleVerb();
+	void r20_pickUpRazor();
+	void guess_r20_talkToBarberChapter2();
+	void guess_r20_talkToBarberChapter3();
 
 	// Room objects
 	void moveObjectToRoom(int objectId, int roomNum);
