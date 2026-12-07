@@ -50,6 +50,7 @@ namespace TwinE {
 #define RESSHQR_HOLOTWINARROWMDL 11 // lba1
 
 #define RESSHQR_LBA2_SPRITEBOXDATA 5 // lba2 (RESS_GOODIES_GPC)
+#define RESSHQR_LBA2_TEXTURES 6      // lba2 (RESS_TEXTURES)
 #define RESSHQR_BLACKPAL 9           // lba2
 #define RESSHQR_ECLAIRPAL 10 // lba2
 #define RESSHQR_ARROWBIN 12  // lba2
@@ -181,6 +182,10 @@ public:
 	int32 _fontBufSize = 0;
 	uint8 *_fontPtr = nullptr;
 	uint8 *_sjisFontPtr = nullptr;
+
+	/** LBA2 256x256 body texture atlas */
+	uint8 *_bodyTextureAtlas = nullptr;
+	uint32 _bodyTextureAtlasSize = 0;
 
 	SpriteData _spriteShadowPtr;
 	SpriteBoundingBoxData _spriteBoundingBox;

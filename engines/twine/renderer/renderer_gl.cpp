@@ -66,7 +66,9 @@ const char *const kFragmentShader =
 	"uniform vec2 uViewport;\n"
 	"uniform vec4 uParams;\n"
 	"uniform vec4 uSphere;\n"
+	"uniform vec4 uTexParams;\n"
 	"uniform sampler2D uTex;\n"
+	"uniform sampler2D uClut;\n"
 	"in vec2 vScreenPos;\n"
 	"in float vValue;\n"
 	"in vec2 vTexCoord;\n"
@@ -126,6 +128,21 @@ const char *const kFragmentShader =
 	"		float bank = floor(dstIdx / 16.0) * 16.0;\n"
 	"		float low = max(0.0, (dstIdx - bank) - uParams.x);\n"
 	"		idx = bank + low;\n"
+	"	} else if (uMode == 9) {\n"
+	"		float tu = floor(mod(vTexCoord.x, uParams.z + 1.0));\n"
+	"		float tv = floor(mod(vTexCoord.y, uParams.w + 1.0));\n"
+	"		float lin = mod(uParams.y * 256.0 + uParams.x + tv * 256.0 + tu, 65536.0);\n"
+	"		vec2 atlasUV = vec2((mod(lin, 256.0) + 0.5) / 256.0, (floor(lin / 256.0) + 0.5) / 256.0);\n"
+	"		float texel = floor(texture(uTex, atlasUV).r * 255.0 + 0.5);\n"
+	"		if (uTexParams.y > 0.5 && texel < 0.5) {\n"
+	"			discard;\n"
+	"		}\n"
+	"		if (uTexParams.x > 0.5 && uTexParams.w > 0.5) {\n"
+	"			float lightRow = clamp(floor(((uTexParams.x > 1.5) ? val : uTexParams.z) + 0.5), 0.0, 15.0);\n"
+	"			idx = floor(texture(uClut, vec2((texel + 0.5) / 256.0, (lightRow + 0.5) / 16.0)).r * 255.0 + 0.5);\n"
+	"		} else {\n"
+	"			idx = texel;\n"
+	"		}\n"
 	"	} else {\n"
 	"		idx = floor(texture(uTex, vTexCoord).r * 255.0 + 0.5);\n"
 	"	}\n"
@@ -173,6 +190,12 @@ void OpenGLRenderer::destroyResources() {
 		if (_holomapTexture) {
 			glDeleteTextures(1, &_holomapTexture);
 		}
+		if (_bodyAtlasTexture) {
+			glDeleteTextures(1, &_bodyAtlasTexture);
+		}
+		if (_bodyClutTexture) {
+			glDeleteTextures(1, &_bodyClutTexture);
+		}
 	} else {
 		delete _shader;
 	}
@@ -183,6 +206,11 @@ void OpenGLRenderer::destroyResources() {
 	_bgTexture = 0;
 	_teleTexture = 0;
 	_holomapTexture = 0;
+	_bodyAtlasTexture = 0;
+	_bodyClutTexture = 0;
+	_uploadedBodyAtlas = nullptr;
+	_uploadedBodyClutGen = 0;
+	_hasBodyClut = false;
 	_initialized = false;
 }
 
@@ -244,6 +272,14 @@ bool OpenGLRenderer::ensureResources() {
 	glGenTextures(1, &_holomapTexture);
 	configureTexture(_holomapTexture, GL_CLAMP_TO_EDGE);
 	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, kHolomapTextureSize, kHolomapTextureSize, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+
+	glGenTextures(1, &_bodyAtlasTexture);
+	configureTexture(_bodyAtlasTexture, GL_CLAMP_TO_EDGE);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 256, 256, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+
+	glGenTextures(1, &_bodyClutTexture);
+	configureTexture(_bodyClutTexture, GL_CLAMP_TO_EDGE);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 256, 16, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
 
 	_initialized = true;
 	return true;
@@ -380,6 +416,32 @@ bool OpenGLRenderer::beginDraw(const Common::Rect &clip) {
 	_shader->use(true);
 	_shader->setUniform("uViewport", Math::Vector2d((float)_target.w, (float)_target.h));
 	_shader->setUniform("uTex", 0u);
+	_shader->setUniform("uClut", 1u);
+
+	if (_pendingBodyAtlas && _pendingBodyAtlasSize >= 65536 && _pendingBodyAtlas != _uploadedBodyAtlas) {
+		Common::Array<byte> atlasRgba(256 * 256 * 4, 0);
+		for (int i = 0; i < 65536; ++i) {
+			atlasRgba[i * 4] = _pendingBodyAtlas[i];
+			atlasRgba[i * 4 + 3] = 255;
+		}
+		glActiveTexture(GL_TEXTURE0);
+		glBindTexture(GL_TEXTURE_2D, _bodyAtlasTexture);
+		glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 256, 256, GL_RGBA, GL_UNSIGNED_BYTE, atlasRgba.data());
+		_uploadedBodyAtlas = _pendingBodyAtlas;
+	}
+	if (_pendingBodyClut && _pendingBodyClutSize >= 16 * 256 && _pendingBodyClutGen != _uploadedBodyClutGen) {
+		Common::Array<byte> clutRgba(16 * 256 * 4, 0);
+		for (int i = 0; i < 16 * 256; ++i) {
+			clutRgba[i * 4] = _pendingBodyClut[i];
+			clutRgba[i * 4 + 3] = 255;
+		}
+		glActiveTexture(GL_TEXTURE1);
+		glBindTexture(GL_TEXTURE_2D, _bodyClutTexture);
+		glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 256, 16, GL_RGBA, GL_UNSIGNED_BYTE, clutRgba.data());
+		glActiveTexture(GL_TEXTURE0);
+		_uploadedBodyClutGen = _pendingBodyClutGen;
+		_hasBodyClut = true;
+	}
 	return true;
 }
 
@@ -409,6 +471,7 @@ void OpenGLRenderer::applyMaterial(const DrawParams &params) {
 	unsigned int shaderMode = 0;
 	Math::Vector4d uParams(0.0f, 0.0f, 0.0f, 0.0f);
 	Math::Vector4d uSphere(0.0f, 0.0f, 0.0f, 0.0f);
+	Math::Vector4d uTexParams(0.0f, 0.0f, 0.0f, 0.0f);
 
 	if (params.isSphere) {
 		const float r = (float)params.sphereRadius;
@@ -463,11 +526,23 @@ void OpenGLRenderer::applyMaterial(const DrawParams &params) {
 		shaderMode = 8;
 		glBindTexture(GL_TEXTURE_2D, _holomapTexture);
 		break;
+	case kMatBodyTex:
+		shaderMode = 9;
+		uParams = Math::Vector4d((float)(params.texOffset & 0xFF), (float)((params.texOffset >> 8) & 0xFF),
+		                         (float)(params.repMask & 0xFF), (float)((params.repMask >> 8) & 0xFF));
+		uTexParams = Math::Vector4d((float)params.texRenderType, params.chromaKey ? 1.0f : 0.0f,
+		                            (float)params.flatLight, _hasBodyClut ? 1.0f : 0.0f);
+		glActiveTexture(GL_TEXTURE1);
+		glBindTexture(GL_TEXTURE_2D, _bodyClutTexture);
+		glActiveTexture(GL_TEXTURE0);
+		glBindTexture(GL_TEXTURE_2D, _bodyAtlasTexture);
+		break;
 	}
 
 	_shader->setUniform("uMode", shaderMode);
 	_shader->setUniform("uParams", uParams);
 	_shader->setUniform("uSphere", uSphere);
+	_shader->setUniform("uTexParams", uTexParams);
 }
 
 void OpenGLRenderer::uploadAndDraw(Primitive mode, const Vertex *vertices, int count) {
@@ -545,6 +620,14 @@ void OpenGLRenderer::endDraw() {
 void OpenGLRenderer::setHolomapTexture(const byte *rgba) {
 	glBindTexture(GL_TEXTURE_2D, _holomapTexture);
 	glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, kHolomapTextureSize, kHolomapTextureSize, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+}
+
+void OpenGLRenderer::setBodyTextureData(const byte *atlas, uint32 atlasSize, const byte *clut, uint32 clutSize, uint32 clutGeneration) {
+	_pendingBodyAtlas = atlas;
+	_pendingBodyAtlasSize = atlasSize;
+	_pendingBodyClut = clut;
+	_pendingBodyClutSize = clutSize;
+	_pendingBodyClutGen = clutGeneration;
 }
 
 } // namespace TwinE

@@ -46,6 +46,7 @@ private:
 	void readback(const Common::Rect &bounds) override;
 	void endDraw() override;
 	void setHolomapTexture(const byte *rgba) override;
+	void setBodyTextureData(const byte *atlas, uint32 atlasSize, const byte *clut, uint32 clutSize, uint32 clutGeneration) override;
 
 	bool ensureResources();
 	void destroyResources();
@@ -63,6 +64,16 @@ private:
 	GLuint _bgTexture = 0;
 	GLuint _teleTexture = 0;
 	GLuint _holomapTexture = 0;
+	GLuint _bodyAtlasTexture = 0;
+	GLuint _bodyClutTexture = 0;
+	const byte *_pendingBodyAtlas = nullptr;
+	uint32 _pendingBodyAtlasSize = 0;
+	const byte *_pendingBodyClut = nullptr;
+	uint32 _pendingBodyClutSize = 0;
+	uint32 _pendingBodyClutGen = 0;
+	const byte *_uploadedBodyAtlas = nullptr;
+	uint32 _uploadedBodyClutGen = 0;
+	bool _hasBodyClut = false;
 	bool _initialized = false;
 	bool _initFailed = false;
 

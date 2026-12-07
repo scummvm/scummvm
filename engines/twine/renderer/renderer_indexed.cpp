@@ -690,4 +690,52 @@ void IndexedGLRenderer::endHolomap() {
 	end();
 }
 
+void IndexedGLRenderer::setBodyTexture(const byte *atlas, uint32 atlasSize, const byte *clut, uint32 clutSize, uint32 clutGeneration) {
+	setBodyTextureData(atlas, atlasSize, clut, clutSize, clutGeneration);
+}
+
+void IndexedGLRenderer::drawTexturedPolygon(const CmdRenderTexturedPolygon &polygon, const ComputedVertex *vertices) {
+	if (!_active || polygon.numVertices < 3) {
+		return;
+	}
+
+	int minX = vertices[0].x;
+	int maxX = vertices[0].x;
+	int minY = vertices[0].y;
+	int maxY = vertices[0].y;
+	for (uint8 i = 1; i < polygon.numVertices; ++i) {
+		minX = MIN<int>(minX, vertices[i].x);
+		maxX = MAX<int>(maxX, vertices[i].x);
+		minY = MIN<int>(minY, vertices[i].y);
+		maxY = MAX<int>(maxY, vertices[i].y);
+	}
+	Common::Rect bounds;
+	if (!computeClippedBounds(minX, minY, maxX, maxY, bounds)) {
+		return;
+	}
+	extendDirty(bounds);
+
+	_scratchVerts.clear();
+	_scratchVerts.reserve((polygon.numVertices - 2) * 3);
+	const uint8 triIndices[3] = {0, 1, 2};
+	for (uint8 i = 1; i + 1 < polygon.numVertices; ++i) {
+		const uint8 idx[3] = {triIndices[0], i, (uint8)(i + 1)};
+		for (int k = 0; k < 3; ++k) {
+			const ComputedVertex &src = vertices[idx[k]];
+			const float val = (polygon.renderType == kTexturedGouraud) ? (float)src.intensity : (float)polygon.flatIntensity;
+			_scratchVerts.push_back({src.x + 0.5f, src.y + 0.5f, val, src.u / 256.0f, src.v / 256.0f});
+		}
+	}
+
+	DrawParams params;
+	params.mode = kMatBodyTex;
+	params.bounds = bounds;
+	params.texRenderType = polygon.renderType;
+	params.chromaKey = polygon.chromaKey != 0;
+	params.flatLight = polygon.flatIntensity;
+	params.texOffset = polygon.texOffset;
+	params.repMask = polygon.repMask;
+	drawPrimitive(kTriangles, _scratchVerts.data(), (int)_scratchVerts.size(), params);
+}
+
 } // namespace TwinE

@@ -22,6 +22,7 @@
 #ifndef TWINE_RENDERER_RENDERER_TINYGL_H
 #define TWINE_RENDERER_RENDERER_TINYGL_H
 
+#include "common/hashmap.h"
 #include "graphics/tinygl/tinygl.h"
 #include "twine/renderer/renderer_indexed.h"
 
@@ -40,8 +41,11 @@ private:
 	void readback(const Common::Rect &bounds) override;
 	void endDraw() override;
 	void setHolomapTexture(const byte *rgba) override;
+	void setBodyTextureData(const byte *atlas, uint32 atlasSize, const byte *clut, uint32 clutSize, uint32 clutGeneration) override;
 
 	void createEffectTextures();
+	void clearBodyTileCache();
+	TGLuint getBodyTileTexture(uint16 texOffset, uint16 repMask, uint8 lightRow);
 	void applyClipScissor(const Common::Rect &rect) const;
 
 	Graphics::Surface _canvas;
@@ -54,6 +58,10 @@ private:
 	byte _trameMaskEven[128]{};
 	byte _trameMaskOdd[128]{};
 	Common::Array<Vertex> _scratchVerts;
+	const byte *_bodyAtlas = nullptr;
+	const byte *_bodyClut = nullptr;
+	uint32 _bodyClutGen = 0;
+	Common::HashMap<uint64, TGLuint> _bodyTileCache;
 };
 
 } // namespace TwinE
