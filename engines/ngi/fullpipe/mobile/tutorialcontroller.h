@@ -58,8 +58,8 @@ public:
 	bool isInventoryEnabled() override;
 	bool isInventoryRendered() override { return true; }
 	/** CTutorialController::SetXmlData and CleanXml: the saved step */
-	void setXmlData(const XmlNode &node);
-	void cleanXml();
+	void setXmlData(const XmlNode &node) override;
+	void cleanXml() override;
 
 	/** CTutorialController::OnRenderAfterInventory */
 	void onRenderAfterInventory();

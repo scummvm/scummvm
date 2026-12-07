@@ -31,8 +31,8 @@ class FPGuiController : public ISceneController {
 public:
 	explicit FPGuiController(int sceneId);
 
-	/** CGObject::CleanXml (vtable slot 5): reset the state; not called yet (no CGame::CleanXml) */
-	virtual void cleanXml() {}
+	/** CGObject::CleanXml (vtable slot 5): reset the state */
+	void cleanXml() override {}
 
 	/** CFPGuiController::OnUpdate (151564): the scene below keeps its music going */
 	void onUpdate(uint32 elapsed) override;
