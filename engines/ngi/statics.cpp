@@ -1499,6 +1499,12 @@ void AniObject::setReverse(bool reverse) {
 	_targetFrame = (int)_movement->_phases.size() - 2 - stopFrame;
 }
 
+// CAniObject::StopMovement(uint) (EEB6A)
+void AniObject::stopMovementById(uint movementId) {
+	if ((_flags & 1) && _movement && static_cast<uint>(_lastMovementId) == movementId)
+		stopMovement(false);
+}
+
 // CAniObject::StopMovementToPrev (F10F4): the movement runs the other way to its start
 void AniObject::stopMovementToPrev(bool keepSounds) {
 	if (!_movement || !(_flags & 1))
