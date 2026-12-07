@@ -538,6 +538,7 @@ Common::Error NGIEngine::startXmlGame(const SceneTag *start) {
 	_inputController->initPointers();
 	if (_inventory)
 		_inventory->onShow();
+	_gameLoader->_interactionController->init();
 	if (_preloadManager)
 		_preloadManager->startGame();
 	if (!_gameLoader->setScene(startSceneId, startEntranceId))

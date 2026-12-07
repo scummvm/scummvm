@@ -1005,9 +1005,9 @@ void Interact::stop() {
 
 // CInteract::Init (105A4C)
 void Interact::init() {
-	_weight = _weightOriginal;
-	_activity = _activityOriginal;
-	_importance = _importanceOriginal;
+	_weightOriginal = _weight;
+	_activityOriginal = _activity;
+	_importanceOriginal = _importance;
 }
 
 // CInteract::CleanXml (105534)
@@ -1267,10 +1267,30 @@ void InteractionController::stoppedAllInteractions(Scene *scene) {
 	}
 }
 
-// CInteractionController::Init (108054): the quest files (InitFromFile) are not in the game data
+// CInteractionController::Create (105D6C)
+void InteractionController::create(const XmlNode &node) {
+	_cursor = node.attrInt("cursor", 1);
+	for (uint i = 0; i < node.childCount(); i++) {
+		if (node[i].name() == "FILE")
+			_files.push_back(node[i].attrStr("name", ""));
+	}
+}
+
+// CInteractionController::InitFromFile (107CB0)
+void InteractionController::initFromFile(const Common::String &name) {
+	warning("STUB/untested: CInteractionController::InitFromFile %s (the quest files are not in the game data)", name.c_str());
+}
+
+// CInteractionController::Init (108054)
 void InteractionController::init() {
-	for (Interact *interact : _interactions)
-		interact->init();
+	for (const Common::String &name : _files)
+		initFromFile(name);
+	for (SceneInteractions &scene : _scenes) {
+		for (ObjectInteractions &object : scene._objects) {
+			for (Interact *interact : object._interacts)
+				interact->init();
+		}
+	}
 }
 
 // CInteractionController::CleanXml (1056E4)

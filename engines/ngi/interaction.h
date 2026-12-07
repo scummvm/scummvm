@@ -68,7 +68,7 @@ class Interact : public CObject {
 	int _copy = 0;
 	/** attribute "heroScene": where the hero is looked for, 0 = the interaction's scene */
 	int16 _heroSceneId = 0;
-	/** +76, +84, +88, +92: originals restored by Init (ves, act), importance and its original */
+	/** +76, +84, +92: the originals of ves, act and importance (CleanXml restores them) */
 	int _weightOriginal = 0;
 	float _activityOriginal = 1.0f;
 	float _importance = 0.0f;
@@ -102,7 +102,7 @@ class Interact : public CObject {
 	Vector2 getHeroPos();
 	/** CInteract::Run (106468): INTERACT_PRESTART, movements to the statics, INTERACT_STARTED */
 	void run(Scene *scene);
-	/** CInteract::Stop (105A5A) and Init (105A4C) */
+	/** CInteract::Stop (105A5A) and Init (105A4C): the current values become the originals */
 	void stop();
 	void init();
 	/** CInteract::OnUpdate (105D00): counts the time the interaction could run */
@@ -156,6 +156,8 @@ public:
 	void disable() { _enabled = false; }
 	/** +40: cursor type of an interaction whose XML node has none (root attribute "cursor", 1) */
 	int _cursor = 1;
+	/** +32: the FILE names of the project node (quest files) */
+	Common::Array<Common::String> _files;
 
 	void sortInteractions(int sceneId);
 
@@ -195,7 +197,11 @@ public:
 	void onUpdate(uint elapsed);
 	void stopAllInteractions();
 	void stoppedAllInteractions(Scene *scene);
-	/** CInteractionController::Init (108054): restores ves, act and importance */
+	/** CInteractionController::Create (105D6C): the cursor and the FILE children */
+	void create(const XmlNode &node);
+	/** CInteractionController::InitFromFile (107CB0): the quest file of a FILE child */
+	void initFromFile(const Common::String &name);
+	/** CInteractionController::Init (108054): the files, then CInteract::Init of every interaction */
 	void init();
 	/** CInteractionController::CleanXml (1056E4): every interaction back to the design, enabled */
 	void cleanXml();

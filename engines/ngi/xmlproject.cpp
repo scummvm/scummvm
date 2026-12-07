@@ -1526,6 +1526,12 @@ void GameLoader::createContent() {
 	for (uint i = 0; i < project.childCount(); i++) {
 		if (project[i].name() == "CURSORCONTROLLER")
 			_inputController->create(project[i]);
+		else if (project[i].name() == "DIALOGCONTROLLER")
+			g_ngi->dialogController().init(project[i]);
+		else if (project[i].name() == "INTERACTIONCONTROLLER") {
+			_interactionController->create(project[i]);
+			g_ngi->incrementLoadingPercent(3);
+		}
 	}
 	for (uint i = 0; i < _gameProject->_sceneTagList->size(); i++)
 		g_ngi->incrementLoadingPercent(2);
