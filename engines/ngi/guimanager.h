@@ -292,7 +292,15 @@ class GuiTextButton : public GuiButton {
 public:
 	/** CGuiTextButton::CGuiTextButton (103B3C) */
 	GuiTextButton(Scene &scene, const XmlNode &node);
+	/** CGuiTextButton::Load (101170) and Unload (1011DA) */
+	uint loadTexture() override;
+	uint unloadTexture() override;
 	void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const override;
+	/** CGuiTextButton::SetBgr (102C5C): the picture of the button is the one of this id */
+	uint setBgr(int pictureId);
+	/** CGuiTextButton::AddText (103F44) and SetText (103FAC): the text of an id and its y */
+	void addText(const Common::String &id, float y);
+	void setText(const Common::String &id, float y);
 
 private:
 	struct Line {
@@ -303,6 +311,8 @@ private:
 	const BitmapFont *_font;
 	int _align;
 	XmlColor _color; // +156
+	int _textureId; // +172: texture
+	bool _unloads = false; // +180: set by SetBgr, Unload does nothing without it
 };
 
 class GuiManager {

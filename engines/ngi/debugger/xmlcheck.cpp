@@ -66,6 +66,7 @@ struct XmlCheck {
 	static void checkSlider(Scene &scene);
 	static void checkButton(Scene &scene);
 	static void checkGuiText(Scene &scene);
+	static void checkGuiTextButton(Scene &scene);
 	static void checkDialog(Scene &scene);
 	static void checkAchievementController();
 	static void checkAchievementsPage();
@@ -409,6 +410,7 @@ void checkSceneFile(const Common::String &path) {
 	XmlCheck::checkDialog(scene);
 	XmlCheck::checkButton(scene);
 	XmlCheck::checkGuiText(scene);
+	XmlCheck::checkGuiTextButton(scene);
 }
 
 } // End of anonymous namespace
@@ -1066,6 +1068,49 @@ void XmlCheck::checkGuiText(Scene &scene) {
 	check(box.x == expected.x && box.y == expected.y && box.y > 0.0f, "CGuiText::GetTextSize: a separate text is wrapped to the width");
 	text->_text.clear();
 	check(text->getTextSize().x == 0.0f && text->getTextSize().y == 0.0f, "CGuiText::GetTextSize: no text, no size");
+}
+
+// CGuiTextButton: Load 101170, Unload 1011DA, SetBgr 102C5C, AddText 103F44, SetText 103FAC
+void XmlCheck::checkGuiTextButton(Scene &scene) {
+	GuiManager &gui = *scene._guiManager;
+	PictureObject *tube = scene.findPictureObjectById(idOf("PIC_SC1_RTRUBA"), 0);
+	PictureObject *ladder = scene.findPictureObjectById(idOf("PIC_SC1_LADDER"), 0);
+	GuiTextButton *textButton = dynamic_cast<GuiTextButton *>(gui.getElement("TXB"));
+	if (!tube || !ladder || !textButton) {
+		check(false, "CGuiTextButton: the elements of the synthetic scene are there");
+		return;
+	}
+
+	// CGuiTextButton::Load rebinds the texture and does not unload it again (the flag +180 is off)
+	check(textButton->_textureId == idOf("PIC_SC1_RTRUBA") && textButton->_picture == tube && !textButton->_unloads, "TEXTBUTTON: the texture id is kept");
+	const int counts = tube->_picture->_loadCount;
+	textButton->loadTexture();
+	check(tube->_picture->_loadCount == counts + 1 && textButton->_picture == tube && textButton->_size == Common::Point(tube->getFullSize().x, tube->getFullSize().y),
+		"CGuiTextButton::Load: SetBgr of the texture, CGuiButton::Load loads it");
+	check(textButton->unloadTexture() == 0 && tube->_picture->_loadCount == counts + 1, "CGuiTextButton::Unload: nothing is unloaded while the flag is off");
+	check(textButton->setBgr(idOf("PIC_SC1_RTRUBA")) == 0, "CGuiTextButton::SetBgr: the same picture does nothing");
+	const uint bgrSize = textButton->setBgr(idOf("PIC_SC1_LADDER"));
+	check(textButton->_picture == ladder && textButton->_textureId == idOf("PIC_SC1_LADDER") && bgrSize == ladder->_picture->getSizeInMemory() && !textButton->_unloads && textButton->_size == Common::Point(ladder->getFullSize().x, ladder->getFullSize().y),
+		"CGuiTextButton::SetBgr: another picture of the scene, the size of its texture");
+	textButton->setBgr(idOf("NO_SUCH_PICTURE"));
+	check(textButton->_textureId == 0 && textButton->_picture == ladder, "CGuiTextButton::SetBgr: an unknown picture keeps the old one");
+	// the ladder is not localized: its file loads, so the count goes up and down
+	textButton->setBgr(idOf("PIC_SC1_LADDER"));
+	const int ladderCounts = ladder->_picture->_loadCount;
+	textButton->loadTexture();
+	check(ladder->_picture->isTextureLoaded() && ladder->_picture->_loadCount == ladderCounts + 1, "CGuiTextButton::Load: the texture of the ladder is loaded");
+	textButton->_unloads = true;
+	textButton->unloadTexture();
+	textButton->_unloads = false;
+	check(ladder->_picture->_loadCount == ladderCounts, "CGuiTextButton::Unload: with the flag on it unloads like CGuiButton");
+	textButton->setBgr(idOf("PIC_SC1_RTRUBA"));
+	check(textButton->_picture == tube, "CGuiTextButton::SetBgr: back to the first picture");
+
+	const uint lines = textButton->_lines.size();
+	textButton->addText("abc", 7.9f);
+	check(textButton->_lines.size() == lines + 1 && textButton->_lines.back().text == "abc" && textButton->_lines.back().y == 7, "CGuiTextButton::AddText: the text of the id and the y");
+	textButton->setText("xyz", 1.0f);
+	check(textButton->_lines.size() == 1 && textButton->_lines[0].text == "xyz" && textButton->_lines[0].y == 1, "CGuiTextButton::SetText: one line");
 }
 
 // CAchievementController (196E3C .. 1976D8): the card of one achievement

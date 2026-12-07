@@ -452,6 +452,7 @@ void GuiText::render(Graphics::ManagedSurface &target, const Vector2 &scroll) co
 // CGuiTextButton::CGuiTextButton (103B3C)
 GuiTextButton::GuiTextButton(Scene &scene, const XmlNode &node) :
 		GuiButton(scene, node) {
+	_textureId = attrId(node, "texture");
 	for (char digit = '0'; digit <= '9'; ++digit) {
 		const Common::String key = Common::String("text") + digit;
 		if (!node.checkAttr(key.c_str()))
@@ -467,6 +468,46 @@ GuiTextButton::GuiTextButton(Scene &scene, const XmlNode &node) :
 	if (node.checkAttr("color"))
 		_color = node.attrColor("color", 0.0f, 0.0f, 0.0f, 0.0f);
 	_align = guiAlign(node.attrStr("align", "CENTER"), BitmapFont::kAlignCenter);
+}
+
+// CGuiTextButton::Load (101170): SetBgr of the texture, then CGuiButton::Load
+uint GuiTextButton::loadTexture() {
+	setBgr(_textureId);
+	return GuiButton::loadTexture();
+}
+
+// CGuiTextButton::Unload (1011DA)
+uint GuiTextButton::unloadTexture() {
+	return _unloads ? GuiButton::unloadTexture() : 0;
+}
+
+// CGuiTextButton::SetBgr (102C5C); the scene of the element is always there
+uint GuiTextButton::setBgr(int pictureId) {
+	if (_textureId == pictureId && _picture)
+		return 0;
+	unloadTexture();
+	_textureId = pictureId;
+	if (PictureObject *picture = _scene.findPictureObjectById(pictureId, 0)) {
+		_picture = picture;
+		_unloads = false;
+	}
+	if (!_picture)
+		return 0;
+	_size = _picture->getFullSize();
+	return _picture->_picture->getSizeInMemory();
+}
+
+// CGuiTextButton::AddText (103F44) and SetText (103FAC)
+void GuiTextButton::addText(const Common::String &id, float y) {
+	Line line;
+	line.text = g_ngi->getText(id);
+	line.y = static_cast<int>(y);
+	_lines.push_back(line);
+}
+
+void GuiTextButton::setText(const Common::String &id, float y) {
+	_lines.clear();
+	addText(id, y);
 }
 
 void GuiTextButton::render(Graphics::ManagedSurface &target, const Vector2 &scroll) const {
