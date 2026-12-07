@@ -23,10 +23,51 @@
 #define NGI_DIALOGCONTROLLER_H
 
 #include "common/scummsys.h"
+#include "common/str.h"
+
+#include "ngi/vector2.h"
+#include "ngi/xmlnode.h"
 
 namespace NGI {
 
-class XmlNode;
+class BitmapFont;
+class PictureObject;
+class Scene;
+
+/** DialogControllerParams: how the dialog text is shown (project default or per scene) */
+class DialogControllerParams {
+public:
+	/** DialogControllerParams::DialogControllerParams (F66EC) */
+	DialogControllerParams();
+
+	/** DialogControllerParams::Init (F6998): the DIALOGCONTROLLER of the project */
+	void init(const XmlNode &node);
+	/** DialogControllerParams::InitForScene (F6B28): what the node lacks comes from the defaults */
+	void initForScene(const XmlNode &node, const DialogControllerParams &defaults, uint sceneId);
+	/** DialogControllerParams::GetTextSize (F6734) */
+	Vector2 getTextSize(const Common::String &text) const;
+	/** DialogControllerParams::RecalcBgr (F675C): the strip under the text, at the screen bottom */
+	void recalcBgr(const Common::String &text);
+	/** DialogControllerParams::Print (F67DC) */
+	void print(const Common::String &text) const;
+	/** DialogControllerParams::GetBgr (F681E): looked up once, in bgr_scene, else in the scene */
+	PictureObject *getBgr();
+
+	bool _render; // +0
+	const BitmapFont *_font; // +4
+	XmlColor _color; // +8
+	float _x; // +24
+	float _y;
+	float _width;
+	float _height;
+	bool _spaceEnabled; // +40
+	bool _stopIfSoundStopped; // +41
+	bool _playSound; // +42
+	uint _sceneId; // +44
+	uint _bgrSceneId; // +48
+	uint _bgrPictureId; // +52
+	PictureObject *_bgr; // +56
+};
 
 /** CDialogController (CSingleton): the dialogs; only the scene node is read, untested */
 class DialogController {
