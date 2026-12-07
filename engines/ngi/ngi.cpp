@@ -995,6 +995,8 @@ void NGIEngine::drawFrame(byte brightness) {
 		if (brightness < 255)
 			drawAlphaRectangle(0, 0, _backgroundSurface.w, _backgroundSurface.h, brightness);
 	}
+	// CGame::Render ends with the dialog text, before the wide bars
+	dialogController().render(0, 0);
 	frameTimesMark(kFramePartDraw);
 	drawWidescreenBars();
 	if (_inputController)
@@ -1089,6 +1091,7 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 	frameTimesMark(kFramePartDraw);
 	if (timedUpdates) {
 		if (redraw && !drawn) {
+			dialogController().render(0, 0);
 			drawWidescreenBars();
 			// CCursorController::Render comes after CGame::Render
 			if (usesXMLProject() && _inputController)
