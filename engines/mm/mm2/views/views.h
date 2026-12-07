@@ -23,6 +23,8 @@
 #define MM_MM2_VIEWS_VIEWS_H
 
 #include "graphics/views/view.h"
+#include "mm/mm2/views/intro.h"
+#include "mm/mm2/views/main_menu.h"
 
 namespace MM {
 namespace MM2 {
@@ -48,20 +50,6 @@ public:
 	void draw() override {}
 };
 
-class Intro : public ScreenView {
-protected:
-	void runScreen() override;
-public:
-	Intro() : ScreenView("Intro") {}
-};
-
-class MainMenu : public ScreenView {
-protected:
-	void runScreen() override;
-public:
-	MainMenu() : ScreenView("MainMenu") {}
-};
-
 class CharacterMenu : public ScreenView {
 protected:
 	void runScreen() override;
@@ -79,6 +67,8 @@ public:
 struct ScreenViews {
 	Intro _intro;
 	MainMenu _mainMenu;
+	AboutBookTwo _aboutBookTwo;
+	CopyDisk _copyDisk;
 	CharacterMenu _characterMenu;
 	Play _play;
 };

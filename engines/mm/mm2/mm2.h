@@ -108,62 +108,35 @@ private:
 	uint32 _menuPromptNextMillis = 0;
 	bool _menuCtrlDown = false;
 
-	Common::Path getImageResourceName(const char *name) const;
 	Common::String rosterSaveName() const;
 	void initRenderMode();
 	bool loadFont();
-	void drawSurface(const Graphics::ManagedSurface &surface, int x, int y,
-		const Graphics::ManagedSurface *mask = nullptr, bool updateScreen = true);
 	void writeDisplayPixels(const byte *pixels, uint pitch, int x, int y, int width, int height);
 	void drawSurfaceClipped(const Graphics::ManagedSurface &surface, int x, int y,
 		const Common::Rect &clip, const Graphics::ManagedSurface *mask = nullptr,
 		bool updateScreen = true);
-	void drawTextAt(uint textX, uint textY, const Common::String &text, byte color,
-		bool updateScreen = true);
-	void drawTextAt(uint textX, uint textY, const Common::String &text, byte color,
-		byte background, bool updateScreen);
-	void drawText(uint col, uint row, const Common::String &text, byte color,
-		bool updateScreen = true);
-	void drawText(uint col, uint row, const Common::String &text, byte color,
-		byte background, bool updateScreen);
-	void drawCenteredText(uint row, const Common::String &text, byte color,
-		bool updateScreen = true);
-	void drawCenteredTextOpaque(uint row, const Common::String &text, byte color);
 	bool drawPlayWrappedText(const char *text, byte left, byte top, byte right, byte bottom,
 		byte column, byte row, byte alignment, byte color, byte background,
 		Formats::TextWindowState *result = nullptr);
 	bool scrollPlayTextWindow(byte left, byte top, byte right, byte bottom, byte background);
-	bool delayWithInput(uint32 millis);
-	bool delayTimerTicks(uint32 ticks);
 	void waitTimerTicks(uint16 ticks);
-	KeybindingAction waitMenuFrame(uint32 ticks);
 	KeybindingAction waitMenuAction();
 	void animateMenuPromptCursor(bool eraseOnly = false);
 	int waitMenuKey(bool allowEnter = true);
 	int waitMenuKeyInRange(int first, int last);
 	Common::String readMenuText(uint col, uint row, uint maxLen);
 	KeybindingAction pollMenuAction();
-	KeybindingAction waitForEscape();
-	void drawMasterTitle(const Formats::ImageResource &master, bool animate);
-	void drawMainMenuStatic();
-	void drawMainMenuGlobe(const Formats::ImageResource &globe, uint frameIndex);
-	void showAboutBookTwo();
-	void showCopyDisk(const Formats::ImageResource &disk);
-	void drawImageFrame(const Formats::ImageFrame &frame, int16 x, int16 y, bool masked = true,
-		bool updateScreen = false);
 	void setActiveDisplayPage(int16 page);
 	void copyDisplayPage(int16 source, int16 destination);
 	void copyDisplayPageRect(int16 source, int16 destination, int16 left, int16 top, int16 right,
 		int16 bottom);
 	void swapDisplayPages(int16 first, int16 second);
-	void fillPixelRectInclusive(int x1, int y1, int x2, int y2, byte color);
 	void xorPixelRectInclusive(int x1, int y1, int x2, int y2, byte color);
 	void clearMenu2Cells(uint x1, uint y1, uint x2, uint y2);
 	void drawMenu2Static();
 	void drawMenu2Books(const Formats::ImageResource &book, uint frameIndex);
 	void checkClassEligibility(const byte stats[7], byte eligible[8]) const;
 	void rollMenu2Attributes(byte stats[7], byte eligible[8]);
-	void mixResidentSeedWithClock();
 	void drawMenu2CreateOptions();
 	void drawRolledAttributes(const byte stats[7], const byte *eligible);
 	void drawDiceThrowAnimation(const Formats::ImageResource &throwResource);
@@ -269,17 +242,36 @@ public:
 
 	bool pollEngineEvent(Common::Event &event);
 	void noteInputConsumed(const Common::Event &event);
+	Common::RenderMode renderMode() const { return _renderMode; }
+	Common::Path getImageResourceName(const char *name) const;
+	void drawSurface(const Graphics::ManagedSurface &surface, int x, int y,
+		const Graphics::ManagedSurface *mask = nullptr, bool updateScreen = true);
+	void drawTextAt(uint textX, uint textY, const Common::String &text, byte color,
+		bool updateScreen = true);
+	void drawTextAt(uint textX, uint textY, const Common::String &text, byte color,
+		byte background, bool updateScreen);
+	void drawText(uint col, uint row, const Common::String &text, byte color,
+		bool updateScreen = true);
+	void drawText(uint col, uint row, const Common::String &text, byte color,
+		byte background, bool updateScreen);
+	void drawCenteredText(uint row, const Common::String &text, byte color,
+		bool updateScreen = true);
+	void drawCenteredTextOpaque(uint row, const Common::String &text, byte color);
+	void drawImageFrame(const Formats::ImageFrame &frame, int16 x, int16 y, bool masked = true,
+		bool updateScreen = false);
+	void fillPixelRectInclusive(int x1, int y1, int x2, int y2, byte color);
+	void mixResidentSeedWithClock();
+	void noteKeyConsumed(const Common::KeyState &key);
+	void noteActionConsumed(int action);
 
 	void sleepMillis(uint32 millis);
 
 	void pumpViewEvents();
 
-	void showIntro();
 	void loadSpellMetadata();
 
 
 	void applyResidentTable(const char *name);
-	bool runMainMenu();
 	bool runMenu2();
 	void showPlayEntry();
 	void drawCharacterFrame(byte color);

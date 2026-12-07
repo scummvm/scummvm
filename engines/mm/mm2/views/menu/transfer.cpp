@@ -296,7 +296,7 @@ void MM2Engine::showCharacterTransfer(const Formats::ImageResource &xfer) {
 	drawFrame(frameColor);
 	fillPixelRectInclusive(8, 8, 0x137, 0x4f, 0);
 	clearMenu2Cells(1, 11, 38, 22);
-	drawCenteredTextOpaque(0, "(Transfer Characters)", color);
+	drawText(10, 0, "(Transfer Characters)", color, 0, false);
 
 	for (uint i = 0; i < 7; ++i)
 		drawText(2, 0x0c + i, kTransferText[i],

@@ -77,20 +77,6 @@ bool ScreenView::tick() {
 	return true;
 }
 
-void Intro::runScreen() {
-	g_engine->showIntro();
-	if (!g_engine->shouldQuit()) {
-		g_engine->loadSpellMetadata();
-		replaceView("MainMenu");
-	}
-}
-
-void MainMenu::runScreen() {
-	MetaEngine::setKeybindingMode(KBMODE_MENUS);
-	if (g_engine->runMainMenu())
-		replaceView("CharacterMenu");
-}
-
 void CharacterMenu::runScreen() {
 	replaceView(g_engine->runMenu2() ? "Play" : "MainMenu");
 }

@@ -97,30 +97,6 @@ bool MM2Engine::loadFont() {
 	return f.read(_fontData.data(), _fontData.size()) == _fontData.size();
 }
 
-bool MM2Engine::delayWithInput(uint32 millis) {
-	const uint32 endTime = g_system->getMillis() + millis;
-	Common::Event event;
-
-	while (!shouldQuit() && g_system->getMillis() < endTime) {
-		while (g_engine->pollEngineEvent(event)) {
-			if (event.type == Common::EVENT_QUIT)
-				return false;
-			if (event.type == Common::EVENT_KEYDOWN ||
-					event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START ||
-					event.type == Common::EVENT_LBUTTONDOWN)
-				return false;
-		}
-
-		g_engine->sleepMillis(10);
-	}
-
-	return !shouldQuit();
-}
-
-bool MM2Engine::delayTimerTicks(uint32 ticks) {
-	return delayWithInput(timerTicksToMillis(ticks));
-}
-
 void MM2Engine::waitTimerTicks(uint16 ticks) {
 	if (!ticks)
 		return;
@@ -129,25 +105,6 @@ void MM2Engine::waitTimerTicks(uint16 ticks) {
 	const uint64 deadline = ((currentTick + ticks) * 1024 * 1000000ULL + 1193181) / 1193182;
 	while (!shouldQuit() && uint64(g_system->getMillis() - _timerOrigin) * 1000 < deadline)
 		g_engine->sleepMillis(1);
-}
-
-KeybindingAction MM2Engine::waitMenuFrame(uint32 ticks) {
-	const uint32 millis = timerTicksToMillis(ticks);
-	const uint32 endTime = g_system->getMillis() + millis;
-	Common::Event event;
-
-	while (!shouldQuit() && g_system->getMillis() < endTime) {
-		while (g_engine->pollEngineEvent(event)) {
-			if (event.type == Common::EVENT_QUIT)
-				return KEYBIND_ESCAPE;
-			if (event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START)
-				return (KeybindingAction)event.customType;
-		}
-
-		g_engine->sleepMillis(10);
-	}
-
-	return KEYBIND_NONE;
 }
 
 KeybindingAction MM2Engine::pollMenuAction() {
@@ -159,26 +116,6 @@ KeybindingAction MM2Engine::pollMenuAction() {
 			return (KeybindingAction)event.customType;
 	}
 	return KEYBIND_NONE;
-}
-
-KeybindingAction MM2Engine::waitForEscape() {
-	Common::Event event;
-
-	while (!shouldQuit()) {
-		while (g_engine->pollEngineEvent(event)) {
-			if (event.type == Common::EVENT_QUIT)
-				return KEYBIND_ESCAPE;
-			if (event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START &&
-					event.customType == KEYBIND_ESCAPE) {
-				mixResidentSeedWithClock();
-				return KEYBIND_ESCAPE;
-			}
-		}
-
-		g_engine->sleepMillis(10);
-	}
-
-	return KEYBIND_ESCAPE;
 }
 
 void MM2Engine::mixResidentSeedWithClock() {
@@ -264,6 +201,20 @@ void MM2Engine::noteInputConsumed(const Common::Event &event) {
 			}
 		}
 	}
+}
+
+void MM2Engine::noteKeyConsumed(const Common::KeyState &key) {
+	Common::Event event;
+	event.type = Common::EVENT_KEYDOWN;
+	event.kbd = key;
+	noteInputConsumed(event);
+}
+
+void MM2Engine::noteActionConsumed(int action) {
+	Common::Event event;
+	event.type = Common::EVENT_CUSTOM_ENGINE_ACTION_START;
+	event.customType = action;
+	noteInputConsumed(event);
 }
 
 void MM2Engine::sleepMillis(uint32 millis) {

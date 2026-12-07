@@ -19,104 +19,134 @@
  *
  */
 
-#include "common/config-manager.h"
-#include "common/events.h"
-#include "common/file.h"
-#include "common/rendermode.h"
-#include "common/str.h"
+
 #include "common/system.h"
-#include "engines/util.h"
-#include "graphics/fonts/dosfont.h"
-#include "graphics/managed_surface.h"
-#include "graphics/framelimiter.h"
-#include "mm/mm2/console.h"
-#include "mm/mm2/formats/event_script.h"
-#include "mm/mm2/formats/images.h"
-#include "mm/mm2/formats/monster_record.h"
-#include "mm/mm2/formats/sound_effect.h"
-#include "mm/mm2/formats/spellcasting.h"
-#include "mm/mm2/formats/text_input.h"
-#include "mm/mm2/formats/wrapped_text.h"
-#include "mm/mm2/formats/text_window.h"
-#include "mm/mm2/gfx/gfx.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/sound.h"
 #include "mm/mm2/timing.h"
-#include "mm/mm2/views/views.h"
-#include <functional>
-#include "common/endian.h"
-#include "common/random.h"
-#include "common/savefile.h"
-#include "mm/mm2/formats/resident_random.h"
-#include "mm/mm2/internal.h"
+#include "mm/mm2/views/intro.h"
 
 namespace MM {
 namespace MM2 {
+namespace Views {
 
-void MM2Engine::drawMasterTitle(const Formats::ImageResource &master, bool animate) {
-	static const byte drawOrder[] = {
-		14, 0, 1, 0, 2, 5, 1, 3, 6, 0, 5, 1, 7, 0, 1, 0, 2, 8, 1, 7, 0,
-		3, 1, 0, 9, 1, 7, 0, 2, 1, 0, 3, 10, 1, 11, 0, 7, 1, 0, 2, 12,
-		1, 0, 3, 13, 1, 4
-	};
-	static const uint16 xByImage[] = {
-		160, 160, 16, 16, 160, 256, 256, 232, 240, 240, 232, 232, 96, 96, 0
-	};
-	static const uint16 yByImage[] = {
-		161, 161, 126, 126, 154, 74, 74, 62, 113, 61, 125, 125, 95, 95, 0
-	};
+static const uint32 kLogoMillis = 900;
+static const uint32 kTitleStepTicks = (0x46 * 2 + 1) * 5;
 
-	for (uint i = 0; i < ARRAYSIZE(drawOrder) && !shouldQuit(); ++i) {
-		const uint imageIndex = drawOrder[i];
-		const Formats::ImageFrame *frame = master.find(imageIndex);
-		if (frame)
-			drawSurface(frame->_surface, xByImage[imageIndex], yByImage[imageIndex],
-				imageIndex == 14 ? nullptr : &frame->_mask, animate);
+static const byte kTitleDrawOrder[] = {
+	14, 0, 1, 0, 2, 5, 1, 3, 6, 0, 5, 1, 7, 0, 1, 0, 2, 8, 1, 7, 0,
+	3, 1, 0, 9, 1, 7, 0, 2, 1, 0, 3, 10, 1, 11, 0, 7, 1, 0, 2, 12,
+	1, 0, 3, 13, 1, 4
+};
+static const uint16 kTitleX[] = {
+	160, 160, 16, 16, 160, 256, 256, 232, 240, 240, 232, 232, 96, 96, 0
+};
+static const uint16 kTitleY[] = {
+	161, 161, 126, 126, 154, 74, 74, 62, 113, 61, 125, 125, 95, 95, 0
+};
 
-		if (!animate)
-			continue;
-		if (i == 0) {
-			if (_sound)
-				_sound->playTimerDriverMelody("timer.drv");
-			g_engine->updateScreen();
-		} else if (!delayTimerTicks((0x46 * 2 + 1) * 5)) {
-			break;
-		}
+bool Intro::msgFocus(const Graphics::Views::FocusMessage &msg) {
+	_logo.loadFile(g_engine->getImageResourceName("nwcp"));
+	_hasMaster = _master.loadFile(g_engine->getImageResourceName("master"));
+	_phase = kLogo;
+	_skip = false;
+	_step = 0;
+	_deadline = g_system->getMillis() + kLogoMillis;
+	redraw();
+	return true;
+}
+
+void Intro::draw() {
+	const Formats::ImageFrame *frame = _logo.find(0);
+	if (frame)
+		g_engine->drawSurface(frame->_surface, 0, 0x3c, nullptr, false);
+	if (_phase == kTitle) {
+		for (uint step = 0; step < _step; ++step)
+			drawTitleStep(step, false);
 	}
+}
 
-	if (!animate)
+void Intro::drawTitleStep(uint step, bool updateScreen) {
+	const uint imageIndex = kTitleDrawOrder[step];
+	const Formats::ImageFrame *frame = _master.find(imageIndex);
+	if (frame)
+		g_engine->drawSurface(frame->_surface, kTitleX[imageIndex], kTitleY[imageIndex],
+			imageIndex == 14 ? nullptr : &frame->_mask, updateScreen);
+}
+
+bool Intro::msgKeypress(const Graphics::Views::KeypressMessage &msg) {
+	if (_phase == kDone || _skip)
+		return true;
+	_skip = true;
+	_skipKey = msg;
+	_skipAction = -1;
+	if (_phase == kTitle)
+		g_engine->noteKeyConsumed(msg);
+	return true;
+}
+
+bool Intro::msgAction(const Graphics::Views::ActionMessage &msg) {
+	if (_phase == kDone || _skip)
+		return true;
+	_skip = true;
+	_skipAction = msg._action;
+	if (_phase == kTitle)
+		g_engine->noteActionConsumed(msg._action);
+	return true;
+}
+
+bool Intro::msgMouseDown(const Graphics::Views::MouseDownMessage &msg) {
+	if (_phase == kTitle)
+		_skip = true;
+	return true;
+}
+
+bool Intro::tick() {
+	const uint32 now = g_system->getMillis();
+	if (_phase == kLogo) {
+		if (now < _deadline)
+			return true;
+		if (_skip) {
+			if (_skipAction >= 0)
+				g_engine->noteActionConsumed(_skipAction);
+			else
+				g_engine->noteKeyConsumed(_skipKey);
+		}
+		if (_skip || !_hasMaster) {
+			finish();
+			return true;
+		}
+		_phase = kTitle;
+		drawTitleStep(0, true);
+		if (g_engine->_sound)
+			g_engine->_sound->playTimerDriverMelody("timer.drv");
 		g_engine->updateScreen();
-}
-
-void MM2Engine::showIntro() {
-	Formats::ImageResource nwcp;
-	if (nwcp.loadFile(getImageResourceName("nwcp"))) {
-		const Formats::ImageFrame *frame = nwcp.find(0);
-		if (frame)
-			drawSurface(frame->_surface, 0, 0x3c);
-	}
-
-	Formats::ImageResource master;
-	const bool hasMaster = master.loadFile(getImageResourceName("master"));
-	const uint32 endTime = g_system->getMillis() + 900;
-	while (!shouldQuit() && g_system->getMillis() < endTime)
-		g_engine->sleepMillis(1);
-	bool skipTitle = false;
-	Common::Event event;
-	while (g_engine->pollEngineEvent(event)) {
-		if (event.type == Common::EVENT_QUIT)
-			return;
-		if (event.type == Common::EVENT_KEYDOWN || event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START) {
-			skipTitle = true;
-			break;
+		drawTitleStep(1, true);
+		_step = 2;
+		_deadline = now + timerTicksToMillis(kTitleStepTicks);
+	} else if (_phase == kTitle) {
+		if (_skip) {
+			finish();
+		} else if (now >= _deadline) {
+			if (_step < ARRAYSIZE(kTitleDrawOrder)) {
+				drawTitleStep(_step++, true);
+				_deadline += timerTicksToMillis(kTitleStepTicks);
+			} else {
+				finish();
+			}
 		}
 	}
-	if (hasMaster && !skipTitle && !shouldQuit()) {
-		drawMasterTitle(master, true);
-		if (_sound)
-			_sound->stop();
-	}
+	return true;
 }
 
+void Intro::finish() {
+	if (_phase == kTitle && g_engine->_sound)
+		g_engine->_sound->stop();
+	_phase = kDone;
+	g_engine->loadSpellMetadata();
+	replaceView("MainMenu");
+}
+
+} // namespace Views
 } // namespace MM2
 } // namespace MM

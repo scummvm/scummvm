@@ -374,8 +374,9 @@ void MM2Engine::showCharacterCreation() {
 
 		clearMenu2Cells(0x19, 0x10, 0x26, 0x11);
 		clearMenu2Cells(2, 0x14, 0x15, 0x14);
-		drawText(1, 20, "Type Name of Character and", _renderMode == Common::kRenderCGA ? 3 : 15, false);
-		drawText(1, 21, "Press 'Return' to Save", _renderMode == Common::kRenderCGA ? 3 : 15, false);
+		const byte promptColor = _renderMode == Common::kRenderCGA ? 3 : 15;
+		drawPlayWrappedText("Type Name of Character and", 0, 0, 39, 23, 1, 20, 2, promptColor, 0);
+		drawPlayWrappedText("Press 'Return' to Save", 0, 0, 39, 23, 0, 21, 2, promptColor, 0);
 		drawText(0x17, 0x11, "Name:", _renderMode == Common::kRenderCGA ? 3 : 15, true);
 		const Common::String name = readMenuText(0x1c, 0x11, 10);
 		if (!name.empty()) {
