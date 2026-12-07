@@ -222,7 +222,7 @@ GuiButton::GuiButton(Scene &scene, const XmlNode &node) :
 	_pressSound = optionalId(node, "press");
 	_inactiveSound = optionalId(node, "deactive_press");
 	_selectSound = optionalId(node, "select");
-	_helpSound = optionalId(node, "help");
+	_helpPart = optionalId(node, "help");
 	if (node.checkAttr("delay"))
 		_helpDelay = node.attrInt("delay", 0);
 
@@ -253,8 +253,8 @@ GuiButton::GuiButton(Scene &scene, const XmlNode &node) :
 	_talkSelectedDelay = node.attrInt("tk_selected_delay", 1000);
 	if (!strcmp(node.attrStr("offset", ""), "0"))
 		_offsets[kPressed] = _offsets[kSelected] = Common::Point();
-	if (_helpSound || _talkPressed || _talkSelected)
-		warning("STUB/untested: CGuiButton::Update and the talk keys (help, tk_pressed, tk_selected) are read but not used (%s)", _id.c_str());
+	if (_helpPart || _talkPressed || _talkSelected)
+		warning("STUB/untested: CGuiButton help and talk keys (help, tk_pressed, tk_selected: no data has them) (%s)", _id.c_str());
 }
 
 // CGuiButton::CGuiButton(BUTTON_INIT) (101858): the position is the one of the first picture
@@ -268,6 +268,11 @@ GuiButton::GuiButton(Scene &scene, const GuiButtonInit &init) :
 	_pressSound = init._pressSound;
 	_inactiveSound = init._inactiveSound;
 	_selectSound = init._selectSound;
+	_helpPart = init._helpPart;
+	_helpDelay = init._helpDelay;
+	_talkPressed = init._talkPressed;
+	_talkSelected = init._talkSelected;
+	_talkSelectedDelay = init._talkSelectedDelay;
 
 	const PictureObject *first = nullptr;
 	if (init._texture != 0)
@@ -456,29 +461,80 @@ bool GuiButton::hit(Common::Point pos) const {
 	return _visible && pos.x > 0 && pos.y > 0 && pos.x < _size.x && pos.y < _size.y;
 }
 
-bool GuiButton::onMouseMove(Common::Point pos) {
-	bool inside = hit(pos);
-	if (inside != _selected) {
-		if (inside && _active && _selectSound)
-			g_ngi->playSound(_selectSound, 0);
-		const char *event = inside ? (_active ? "select" : "select_unactive") : (_active ? "deselect" : "deselect_unactive");
-		_scene.onGuiEvent(_id, event);
-		_selected = inside;
+// CGuiButton::Update (102BC0)
+bool GuiButton::update(uint32 elapsed) {
+	if (!_scene.isQueuesProcessed(false) && !_scene.isTalked(0) && _selected && _active && !_helpShown && _helpPart) {
+		_helpTimer += elapsed;
+		if (static_cast<uint>(_helpDelay) < static_cast<uint>(_helpTimer)) {
+			_helpTimer = 0;
+			_helpShown = true;
+			_scene.dialogSay(_helpPart);
+		}
 	}
-	return inside && _active;
+	if (_talkTimer > 0) {
+		_talkTimer -= elapsed;
+		if (_talkTimer <= 0) {
+			_talkTimer = -1;
+			if (_talkSelected && !g_ngi->getCurrentScene()->isTalked(0))
+				g_ngi->getCurrentScene()->dialogSay(_talkSelected);
+		}
+	}
+	return false;
 }
 
-bool GuiButton::onMouseLKeyDown(Common::Point pos) {
-	if (!_visible || !_selected)
+// CGuiButton::OnMouseMove (102D04)
+bool GuiButton::onMouseMove(Common::Point pos) {
+	const bool inside = hit(pos);
+	if (!inside) {
+		if (_active) {
+			if (_selected)
+				_scene.onGuiEvent(_id, "deselect");
+		} else if (_selected) {
+			_scene.onGuiEvent(_id, "deselect_unactive");
+		}
+		_helpShown = false;
+		_selected = false;
 		return false;
-	int sound = _active ? _pressSound : _inactiveSound;
-	if (sound)
-		g_ngi->playSound(sound, 0);
-	const bool handled = _active;
-	_scene.onGuiEvent(_id, handled ? "press" : "press_unactive");
-	if (handled)
-		_pressed = true;
-	return handled;
+	}
+	if (_active) {
+		if (!_selected) {
+			if (_selectSound && !g_ngi->_soundManager.isPlayed(_selectSound, 0))
+				g_ngi->_soundManager.play(_selectSound, 0, -1.0f, -1.0f, 0);
+			_scene.onGuiEvent(_id, "select");
+			_talkTimer = _talkSelectedDelay;
+		}
+	} else if (!_selected) {
+		_scene.onGuiEvent(_id, "select_unactive");
+		_talkTimer = _talkSelectedDelay;
+	}
+	_selected = true;
+	return _active;
+}
+
+// CGuiButton::OnMouseLKeyDown (102EAC)
+bool GuiButton::onMouseLKeyDown(Common::Point pos) {
+	if (!_selected || !_visible)
+		return false;
+	if (!_active) {
+		if (_inactiveSound)
+			g_ngi->_soundManager.play(_inactiveSound, 0, -1.0f, -1.0f, 0);
+		_scene.onGuiEvent(_id, "press_unactive");
+		return false;
+	}
+	_helpTimer = 0;
+	_helpShown = false;
+	if (_pressSound)
+		g_ngi->_soundManager.play(_pressSound, 0, -1.0f, -1.0f, 0);
+	if (_helpPart)
+		_scene.dialogStop(_helpPart);
+	_scene.onGuiEvent(_id, "press");
+	_pressed = true;
+	if (_talkPressed) {
+		Scene *current = g_ngi->getCurrentScene();
+		if (current->isTalked(_talkSelected) || _talkSelected == 0 || !current->isTalked(0))
+			current->dialogSay(_talkPressed);
+	}
+	return true;
 }
 
 bool GuiButton::onMouseLKeyUp(Common::Point pos) {

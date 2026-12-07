@@ -64,6 +64,7 @@ struct XmlCheck {
 	static void checkTextField(Scene &scene);
 	static void checkGui(Scene &scene);
 	static void checkSlider(Scene &scene);
+	static void checkButton(Scene &scene);
 	static void checkDialog(Scene &scene);
 	static void checkAchievementController();
 	static void checkAchievementsPage();
@@ -73,6 +74,11 @@ struct XmlCheck {
 namespace {
 
 uint g_failed = 0;
+Common::String *g_guiEvents = nullptr;
+
+void recordGuiEvent(Scene &, const Common::String &id, const Common::String &event) {
+	*g_guiEvents += id + ":" + event + " ";
+}
 
 void check(bool ok, const char *name) {
 	if (!ok)
@@ -400,6 +406,7 @@ void checkSceneFile(const Common::String &path) {
 	XmlCheck::checkGui(scene);
 	XmlCheck::checkSlider(scene);
 	XmlCheck::checkDialog(scene);
+	XmlCheck::checkButton(scene);
 }
 
 } // End of anonymous namespace
@@ -446,7 +453,7 @@ void XmlCheck::checkGui(Scene &scene) {
 		check(buttonB->_pos == Common::Point(static_cast<int>(x), static_cast<int>(ladder->_y)), "BUTTON: the position of the first picture, fitTo left moves it by the margin");
 		check(buttonB->_z == 5 && buttonB->_size == Common::Point(7, 9) && buttonB->_hitAlpha == 64 && buttonB->_cursor == 3 && !buttonB->_active && buttonB->_visible && buttonB->_filter == 2 && buttonB->_scrolling,
 			"ELEMENT: z (float cut to int), w, h, hitAlpha, cursor, active, visible, filter, scrolling");
-		check(buttonB->_pressSound == idOf("SND_1_001") && buttonB->_selectSound == idOf("SND_1_002") && buttonB->_inactiveSound == idOf("SND_1_001") && buttonB->_helpSound == idOf("SND_1_002") && buttonB->_helpDelay == 300 &&
+		check(buttonB->_pressSound == idOf("SND_1_001") && buttonB->_selectSound == idOf("SND_1_002") && buttonB->_inactiveSound == idOf("SND_1_001") && buttonB->_helpPart == idOf("SND_1_002") && buttonB->_helpDelay == 300 &&
 			buttonB->_talkPressed == idOf("SND_1_001") && buttonB->_talkSelected == idOf("SND_1_002") && buttonB->_talkSelectedDelay == 77, "BUTTON: press, select, deactive_press, help, delay, tk_pressed, tk_selected, tk_selected_delay");
 		check(buttonB->_offsets[GuiButton::kPressed] == Common::Point(static_cast<int>(tube->_x - x), static_cast<int>(tube->_y - ladder->_y)) && buttonB->_offsets[GuiButton::kSelected] == Common::Point(),
 			"BUTTON: the offset of the pressed picture from the element");
@@ -460,7 +467,7 @@ void XmlCheck::checkGui(Scene &scene) {
 	check(buttonC && buttonC->_pos == Common::Point(static_cast<int>(ladder->_x), static_cast<int>(ladder->_y)), "BUTTON: without x and y the position is the one of the first picture with an id (tex_pressed)");
 	check(buttonC && buttonC->_offsets[GuiButton::kSelected] == Common::Point(static_cast<int>(tube->_x - ladder->_x), static_cast<int>(tube->_y - ladder->_y)) && buttonC->_offsets[GuiButton::kPressed] == Common::Point(), "BUTTON: the offset of the selected picture");
 	check(buttonC && buttonC->_cursor == 1 && buttonC->_hitAlpha == 128 && buttonC->_active && !buttonC->_visible && !buttonC->_scrolling && buttonC->_filter == 0 && buttonC->_z == 0 && buttonC->_size == Common::Point() &&
-		buttonC->_helpDelay == 1500 && buttonC->_talkSelectedDelay == 1000 && buttonC->_pressSound == 0 && buttonC->_helpSound == 0, "ELEMENT, BUTTON: the defaults");
+		buttonC->_helpDelay == 1500 && buttonC->_talkSelectedDelay == 1000 && buttonC->_pressSound == 0 && buttonC->_helpPart == 0, "ELEMENT, BUTTON: the defaults");
 
 	GuiButton *buttonCommon = dynamic_cast<GuiButton *>(gui.getElement("BTN_COMMON"));
 	Scene *common = g_ngi->findScene(SC_COMMON);
@@ -892,6 +899,141 @@ void XmlCheck::checkDialog(Scene &scene) {
 	check(!dialogs.isTalked(0), "the mouse handlers do nothing");
 	// CScene::OnMouseRKeyDown (1207D8), OnMouseRKeyUp (120868)
 	check(!scene.onMouseRKeyDown(0, 5.0f, 5.0f) && !scene.onMouseRKeyUp(0, 5.0f, 5.0f), "CScene::OnMouseRKeyDown and OnMouseRKeyUp return 0 after the dialog controller");
+}
+
+// CGuiButton Update 102BC0, OnMouseMove 102D04, OnMouseLKeyDown 102EAC: help and talk keys, timers
+void XmlCheck::checkButton(Scene &scene) {
+	DialogController &dialogs = g_ngi->dialogController();
+	const uint partId = idOf("SND_1_001");
+	const uint otherId = idOf("SND_1_002");
+	if (!dialogs.getPart(partId) || !dialogs.getPart(otherId) || !g_ngi->getCurrentScene()) {
+		warning("XMLCHECK SKIP button: no dialog parts or no current scene");
+		return;
+	}
+	dialogs.stop(0);
+	dialogs._params->_stopIfSoundStopped = true;
+	Common::String events;
+	g_guiEvents = &events;
+	scene._guiEventHandler = recordGuiEvent;
+
+	XmlNode node("BUTTON");
+	node.appendAttr("id", "TB");
+	node.appendAttr("texture", "PIC_SC1_LADDER");
+	node.appendAttr("x", "10");
+	node.appendAttr("y", "10");
+	node.appendAttr("visible", "1");
+	node.appendAttr("help", "SND_1_002");
+	node.appendAttr("delay", "100");
+	node.appendAttr("tk_pressed", "SND_1_001");
+	node.appendAttr("tk_selected", "SND_1_002");
+	node.appendAttr("tk_selected_delay", "50");
+	GuiButton button(scene, node);
+	check(button._helpTimer == 0 && !button._helpShown && button._talkTimer == -1 && button._helpPart == static_cast<int>(otherId) && button._talkSelectedDelay == 50, "CGuiButton: the timers start off");
+	button.loadTexture();
+	const Common::Point inside(14, 14);
+	const Common::Point outside(1, 1);
+
+	check(!button.update(500) && button._helpTimer == 0 && button._talkTimer == -1, "Update: a button that is not selected counts nothing");
+	check(button.onMouseMove(inside) && button._selected && events == "TB:select " && button._talkTimer == 50, "OnMouseMove: the cursor comes in: select, the talk timer starts");
+	events.clear();
+	check(button.onMouseMove(inside) && events.empty() && button._talkTimer == 50, "OnMouseMove: a second move inside sends nothing");
+
+	// a running queue holds the help timer; the talk timer runs anyway
+	MessageQueue queue;
+	queue._state = 1;
+	scene._interactionQueues.push_back(&queue);
+	button.update(10);
+	check(button._helpTimer == 0 && button._talkTimer == 40, "Update: while a queue runs the help timer waits, the talk timer counts down");
+	scene._interactionQueues.pop_back();
+
+	button.update(60);
+	check(button._helpTimer == 60 && !button._helpShown && button._talkTimer == -1 && dialogs.isTalked(otherId), "Update: the help timer adds the time; the talk timer ran out and tk_selected is said");
+	dialogs.stop(0);
+	button.update(30);
+	check(button._helpTimer == 90 && !button._helpShown && !dialogs.isTalked(0), "Update: the help is not due yet (90 of 100)");
+	button.update(11);
+	check(button._helpTimer == 0 && button._helpShown && dialogs.isTalked(otherId), "Update: after the delay the help part is said once");
+	button.update(500);
+	check(button._helpTimer == 0, "Update: nothing is added while the help part talks or has been said");
+
+	// a press resets the timers and the flag, stops the help, says tk_pressed (tk_selected talks)
+	events.clear();
+	check(button.onMouseLKeyDown(inside) && events == "TB:press " && button._pressed && button._helpTimer == 0 && !button._helpShown, "OnMouseLKeyDown: press, the help flag is reset");
+	check(dialogs.isTalked(partId), "OnMouseLKeyDown: tk_pressed is said when tk_selected talks (the help part is stopped before)");
+	button.onMouseLKeyUp(inside);
+
+	// a leave: deselect, the help flag is reset
+	button.onMouseMove(inside);
+	events.clear();
+	button._helpShown = true;
+	check(!button.onMouseMove(outside) && events == "TB:deselect " && !button._selected && !button._helpShown, "OnMouseMove: the cursor leaves: deselect, the help flag is reset");
+	events.clear();
+	check(!button.onMouseMove(outside) && events.empty(), "OnMouseMove: a second move outside sends nothing");
+
+	// tk_pressed waits while another part talks, it is said when nobody talks or tk_selected is 0
+	button._talkPressed = static_cast<int>(otherId);
+	dialogs.stop(0);
+	dialogs.say(partId, &scene);
+	button.onMouseMove(inside);
+	button.onMouseLKeyDown(inside);
+	check(dialogs.isTalked(partId), "OnMouseLKeyDown: another part talks (not tk_selected): tk_pressed waits");
+	button.onMouseLKeyUp(inside);
+	dialogs.stop(0);
+	button.onMouseMove(inside);
+	button.onMouseLKeyDown(inside);
+	check(dialogs.isTalked(otherId), "OnMouseLKeyDown: nobody talks: tk_pressed is said");
+	button.onMouseLKeyUp(inside);
+	button._talkSelected = 0;
+	dialogs.stop(0);
+	dialogs.say(partId, &scene);
+	button.onMouseMove(inside);
+	button.onMouseLKeyDown(inside);
+	check(dialogs.isTalked(otherId), "OnMouseLKeyDown: without tk_selected tk_pressed is said at once");
+	button.onMouseLKeyUp(inside);
+	button.onMouseMove(outside);
+	button._talkPressed = static_cast<int>(partId);
+	button._talkSelected = static_cast<int>(otherId);
+
+	// an inactive button: select_unactive and the talk timer, press_unactive, no talk
+	dialogs.stop(0);
+	button._active = false;
+	events.clear();
+	check(!button.onMouseMove(inside) && events == "TB:select_unactive " && button._talkTimer == 50, "OnMouseMove: inactive: select_unactive, the talk timer starts, answers 0");
+	events.clear();
+	check(!button.onMouseLKeyDown(inside) && events == "TB:press_unactive " && !button._pressed, "OnMouseLKeyDown: inactive: press_unactive");
+	events.clear();
+	button.onMouseMove(outside);
+	check(events == "TB:deselect_unactive " && !button._selected, "OnMouseMove: inactive: deselect_unactive");
+	button._active = true;
+
+	// the talk timer alone: tk_selected is said by the current scene when nobody talks
+	button._helpPart = 0;
+	dialogs.stop(0);
+	button.onMouseMove(inside);
+	button.update(49);
+	check(button._talkTimer == 1 && !dialogs.isTalked(0), "Update: the talk timer counts down");
+	button.update(1);
+	check(button._talkTimer == -1 && dialogs.isTalked(otherId), "Update: the talk timer ran out: tk_selected is said");
+	button.onMouseMove(outside);
+	dialogs.stop(0);
+
+	// BUTTON_INIT carries the same keys
+	GuiButtonInit init;
+	check(init._helpDelay == 1500 && init._talkSelectedDelay == 1000 && !init._helpPart && !init._talkPressed && !init._talkSelected, "BUTTON_INIT: the defaults of the catalog (1500, 1000)");
+	init._texture = idOf("PIC_SC1_LADDER");
+	init._talkPressed = static_cast<int>(partId);
+	init._talkSelected = static_cast<int>(otherId);
+	init._helpPart = static_cast<int>(otherId);
+	init._helpDelay = 7;
+	init._talkSelectedDelay = 9;
+	GuiButton made(scene, init);
+	check(made._talkPressed == static_cast<int>(partId) && made._talkSelected == static_cast<int>(otherId) && made._helpPart == static_cast<int>(otherId) && made._helpDelay == 7 && made._talkSelectedDelay == 9 && made._talkTimer == -1 && made._helpTimer == 0 && !made._helpShown,
+		"BUTTON_INIT: tk_pressed, tk_selected, help, delay, tk_selected_delay (a7, a8, a12, a13, a21), the timers off");
+
+	button.unloadTexture();
+	scene._guiEventHandler = nullptr;
+	g_guiEvents = nullptr;
+	dialogs.stop(0);
 }
 
 // CAchievementController (196E3C .. 1976D8): the card of one achievement

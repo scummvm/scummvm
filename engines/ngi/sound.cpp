@@ -133,6 +133,12 @@ Sound *SoundManager::getSound(int id) const {
 	return nullptr;
 }
 
+// CSoundManager::Play (1253E8)
+void SoundManager::play(int soundId, int loop, float volume, float pan, int creator) {
+	if (Sound *sound = getSound(soundId))
+		sound->play(loop, creator, volume, pan, 0);
+}
+
 // CSoundManager::PlayInScene (125428): an unknown id does nothing
 void SoundManager::playInScene(int sceneId, int soundId, int loop, float volume, float pan, int creator) {
 	if (Sound *sound = getSound(soundId))

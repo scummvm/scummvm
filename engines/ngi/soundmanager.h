@@ -36,6 +36,8 @@ public:
 
 	/** the sound of the id (CSoundManager +8 is a map by id): null for an unknown one */
 	Sound *getSound(int id) const;
+	/** CSoundManager::Play (1253E8): CSound::Play of the sound, nothing for an unknown id */
+	void play(int soundId, int loop, float volume, float pan, int creator);
 	/** CSoundManager::PlayInScene (125428): CSound::Play for the scene */
 	void playInScene(int sceneId, int soundId, int loop, float volume, float pan, int creator);
 	/** CSoundManager::IsPlayed (12519E): runs or is paused, in the scene if given */

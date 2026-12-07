@@ -39,7 +39,7 @@ class Scene;
 class PictureObject;
 class Texture;
 
-/** BUTTON_INIT of CGuiButton::CGuiButton: the pictures and sounds of a button made by code */
+/** BUTTON_INIT of CGuiButton::CGuiButton (101858): pictures, sounds and dialog parts of a button */
 struct GuiButtonInit {
 	int _texture = 0;
 	int _selected = 0; // tex_selected
@@ -48,6 +48,11 @@ struct GuiButtonInit {
 	int _selectSound = 0;
 	int _pressSound = 0;
 	int _inactiveSound = 0;
+	int _talkPressed = 0; // a7, tk_pressed
+	int _talkSelected = 0; // a8, tk_selected
+	int _helpPart = 0; // a12, help
+	int _helpDelay = 1500; // a13, delay
+	int _talkSelectedDelay = 1000; // a21, tk_selected_delay
 };
 
 class GuiElement {
@@ -140,6 +145,7 @@ public:
 	void activate() override;
 	void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const override;
 	bool hit(Common::Point pos) const override;
+	bool update(uint32 elapsed) override;
 	bool onMouseMove(Common::Point pos) override;
 	bool onMouseLKeyDown(Common::Point pos) override;
 	bool onMouseLKeyUp(Common::Point pos) override;
@@ -151,11 +157,14 @@ protected:
 	int _pressSound = 0; // +80
 	int _inactiveSound = 0; // +84
 	int _selectSound = 0; // +76
-	int _helpSound = 0; // +88: help, said after _helpDelay
+	int _helpPart = 0; // +88: help, the dialog part said after _helpDelay of the cursor on the button
 	int _helpDelay = 1500; // +92
-	int _talkPressed = 0; // +68: tk_pressed
-	int _talkSelected = 0; // +72: tk_selected
-	int _talkSelectedDelay = 1000; // +120: tk_selected_delay
+	int _helpTimer = 0; // +96
+	bool _helpShown = false; // +100
+	int _talkPressed = 0; // +68: tk_pressed, the dialog part of a press
+	int _talkSelected = 0; // +72: tk_selected, said when _talkTimer runs out
+	int _talkSelectedDelay = 1000; // +120
+	int _talkTimer = -1; // +124
 };
 
 // CGuiPicture: a picture of a scene
