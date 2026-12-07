@@ -42,6 +42,7 @@
 #include "ngi/fullpipe/scenes.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
+#include "ngi/fullpipe/mobile/fpobjectbuilder.h"
 #include "ngi/fullpipe/mobile/controllerhelpers.h"
 #include "ngi/fullpipe/mobile/exitmanager.h"
 #include "ngi/fullpipe/mobile/help.h"
@@ -204,8 +205,10 @@ ISceneController &ensureSceneController(Scene &scene) {
 	return *scene._controller;
 }
 
-// CFPController::CFPController; margins and offsets (+36 ... +48) are set by each OnShow
+// CFPController::CFPController (14E758); margins and offsets (+36 ... +48) are set by each OnShow
 FPController::FPController(int sceneId) : ISceneController(sceneId) {
+	if (_scene)
+		_scene->setObjectBuilder(new FPObjectBuilder(_scene));
 }
 
 // CFPController::OnSceneInit (14F9C8)

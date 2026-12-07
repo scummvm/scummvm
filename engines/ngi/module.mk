@@ -118,6 +118,7 @@ MODULE_OBJS = \
 	fullpipe/mobile/finalflic.o \
 	fullpipe/mobile/fpcontroller.o \
 	fullpipe/mobile/fpguicontroller.o \
+	fullpipe/mobile/fpobjectbuilder.o \
 	fullpipe/mobile/help.o \
 	fullpipe/mobile/helpwindow.o \
 	fullpipe/mobile/highlight.o \
