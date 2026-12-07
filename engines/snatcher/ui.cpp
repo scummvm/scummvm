@@ -167,15 +167,15 @@ bool UI::drawVerbs() {
 	if (_progress2 == 0) {
 		if (_gfx->getVerbAreaType()) {
 			_lastVerbFirstPage = 5;
-			_numVerbsFirstPage = 4;
+			_verbIdOffsetLastPage = 4;
 			_numVerbsLastPage = 3;
-			_lastVerbLastPage = 4;
+			_lastPageWrapPos = 4;
 			_numVerbsMax = 6;
 		} else {
 			_lastVerbFirstPage = 6;
-			_numVerbsFirstPage = 5;
+			_verbIdOffsetLastPage = 5;
 			_numVerbsLastPage = 2;
-			_lastVerbLastPage = 3;
+			_lastPageWrapPos = 3;
 			_numVerbsMax = 7;
 		}
 
@@ -212,14 +212,14 @@ bool UI::drawVerbs() {
 			bool sp7 = (_scriptVerbsArray->pos() == 7 && _gfx->getVerbAreaType() != 0);
 			if (sp7) {
 				_numVerbsLastPage = 2;
-				_lastVerbLastPage = 3;
+				_lastPageWrapPos = 3;
 			}
 			if (_scriptVerbsArray->pos() == 8 || sp7) {
 				_verbsTabCurPage = 1;
 				if (_scriptSentenceArray->pos() == 0) {
 					if (_lastVerbFirstPage <= _prevSelectedVerb) {
 						_verbsTabCurPage = 2;
-						_prevSelectedVerb -= _numVerbsFirstPage;
+						_prevSelectedVerb -= _verbIdOffsetLastPage;
 					}
 				}
 			}
@@ -662,7 +662,7 @@ uint8 UI::drawVerb(uint8 id) {
 			_que->writeUInt32(MemMapping::MEM_VERBDATA_00);
 			return 0x80;
 		} else {
-			id += _numVerbsFirstPage;
+			id += _verbIdOffsetLastPage;
 		}
 	}
 
@@ -840,7 +840,7 @@ void UI::verbsTabHandleInput(const InputState &input) {
 						continue;
 					}
 				}
-				if ((_hiliteVerb == _lastVerbDrawn) || (_verbsTabCurPage == 2 && _hiliteVerb == _lastVerbLastPage)) {
+				if ((_hiliteVerb == _lastVerbDrawn) || (_verbsTabCurPage == 2 && _hiliteVerb == _lastPageWrapPos)) {
 					_hiliteVerb = 0;
 					if (_verbsTabCurPage) {
 						if (_verbsTabCurPage == 1)
@@ -981,7 +981,7 @@ void UI::verbSelect() {
 	_selectedVerb = _hiliteVerb + 1;
 
 	if (_verbsTabCurPage == 2)
-		_selectedVerb += _numVerbsFirstPage;
+		_selectedVerb += _verbIdOffsetLastPage;
 
 	if (_scriptSentenceArray->pos() == 0)
 		_prevSelectedVerb = _selectedVerb - 1;

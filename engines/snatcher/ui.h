@@ -128,9 +128,9 @@ private:
 
 	uint16 _verbsInterpreterMode = 0;
 	uint8 _lastVerbFirstPage = 0;
-	uint8 _numVerbsFirstPage = 0;
+	uint8 _verbIdOffsetLastPage = 0;
 	uint8 _numVerbsLastPage = 0;
-	uint8 _lastVerbLastPage = 0;
+	uint8 _lastPageWrapPos = 0;
 	uint8 _prevSelectedVerb = 0;
 	uint8 _numVerbsMax = 0;
 	uint8 _verbsTabCurPage = 0;

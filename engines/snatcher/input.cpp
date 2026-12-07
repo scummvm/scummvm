@@ -60,15 +60,17 @@ void MouseHandler::parseEvent(const Common::Event &evt) {
 	followMouse(mousePos, evt.type);
 }
 
-void MouseHandler::gotoLastClickPos(int delay) {
-	if (_clickedPos.y != -1) {
+void MouseHandler::gotoLastPos(int delay) {
+	Common::Point &dest = _clickedPos.y != -1 ? _clickedPos : _movePos;
+	if (dest.y != -1) {
 		for (const TraceRegion &region : _traceRegions) {
-			if (!region.contains(_clickedPos))
+			if (!region.contains(dest))
 				continue;
-			followMouse(_clickedPos, Common::EVENT_USER_FIRST_AVAILABLE);
+			followMouse(dest, Common::EVENT_USER_FIRST_AVAILABLE);
 			_feedTimer = delay; // Take into account the verbs tab's down/up anim and init time.
 			break;
 		}
+		_movePos.y = -1;
 	}
 }
 
@@ -111,6 +113,7 @@ bool MouseHandler::isActive() const {
 
 void MouseHandler::followMouse(const Common::Point &newPos, int mouseEventType) {
 	_newActiveRegion = nullptr;
+	_movePos.y = -1;
 
 	for (const TraceRegion &region : _traceRegions) {
 		if (!region.contains(newPos)) {
@@ -151,11 +154,12 @@ void MouseHandler::followMouse(const Common::Point &newPos, int mouseEventType) 
 		if (region.events == nullptr)
 			continue;
 
+		_movePos = newPos;
+
 		if (((mouseEventType == Common::EVENT_LBUTTONDOWN && (region.trackingMode & kFollowLeftClick)) || (mouseEventType == Common::EVENT_RBUTTONDOWN && (region.trackingMode & kFollowRightClick)) ||
 				(mouseEventType == Common::EVENT_MOUSEMOVE && ((region.trackingMode & kFollowMovement) || (_buttonDownL && (region.trackingMode & kFollowLeftDrag)) || (_buttonDownR && (region.trackingMode & kFollowRightDrag)))) ||
-						mouseEventType == Common::EVENT_USER_FIRST_AVAILABLE) && (cpos != vector && cpos != region.trackObjectDest)
-					/* || (region.trackObjectDest.y != -1 && vector != region.trackObjectDest && _eventChain.empty())*/) {
-
+						(mouseEventType == Common::EVENT_USER_FIRST_AVAILABLE && (region.trackingMode & kSeekToCurPos))) && (cpos != vector && cpos != region.trackObjectDest)) {
+			
 			int16 diffX = ABS(cpos.x - vector.x);
 			int16 diffY = ABS(cpos.y - vector.y);
 			_eventChain.clear();
@@ -309,6 +313,7 @@ void MouseHandler::followMouse(const Common::Point &newPos, int mouseEventType) 
 			}
 		}
 		_clickedPos.y = -1;
+		_movePos.y = -1;
 	}
 
 	_lastActiveRegion = _newActiveRegion;

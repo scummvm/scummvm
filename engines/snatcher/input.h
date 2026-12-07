@@ -86,13 +86,14 @@ public:
 	};
 
 	enum TrackingMode : uint8 {
-		kNoFollow			= 0,
-		kFollowMovement		= 1 << 0,
-		kFollowLeftClick	= 1 << 1,
-		kFollowRightClick	= 1 << 2,
-		kFollowLeftDrag		= 1 << 3,
-		kFollowRightDrag	= 1 << 4,
-		kFollowDefault		= kFollowMovement | kFollowLeftClick | kFollowRightClick
+		kNoFollow				= 0,
+		kFollowMovement			= 1 << 0,
+		kFollowLeftClick		= 1 << 1,
+		kFollowRightClick		= 1 << 2,
+		kFollowLeftDrag			= 1 << 3,
+		kFollowRightDrag		= 1 << 4,
+		kSeekToCurPos			= 1 << 5,
+		kFollowDefault = kFollowMovement | kFollowLeftClick | kFollowRightClick | kSeekToCurPos
 	};
 	constexpr friend TrackingMode operator|(TrackingMode a, TrackingMode b) {
 		return static_cast<TrackingMode>(static_cast<uint8>(a) | static_cast<uint8>(b));
@@ -131,7 +132,7 @@ public:
 	void clearTraceRegions();
 
 	void parseEvent(const Common::Event &evt);
-	void gotoLastClickPos(int delay);
+	void gotoLastPos(int delay);
 	void raiseNextEvent(uint16 &singleFrameFlags, uint16 &sustainedFlags);
 	bool isActive() const;
 
@@ -145,6 +146,7 @@ private:
 	const TraceRegion *_newActiveRegion = nullptr;
 	const TraceRegion *_lastActiveRegion = nullptr;
 	Common::Point _clickedPos = Common::Point(0, -1);
+	Common::Point _movePos = Common::Point(0, -1);
 	bool _buttonDownL = false;
 	bool _buttonDownR = false;
 	uint8 _buttonFlagsL = 0;
