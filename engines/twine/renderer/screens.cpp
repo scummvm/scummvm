@@ -123,17 +123,22 @@ void Screens::loadCustomPalette(const TwineResource &resource) {
 
 void Screens::loadImage(TwineImage image, bool fadeIn) {
 	Graphics::ManagedSurface& src = _engine->_imageBuffer;
-	if (HQR::getEntry((uint8 *)src.getPixels(), image.image) == 0) {
+	if (HQR::entrySize(image.image) <= 0 || HQR::getEntry((uint8 *)src.getPixels(), image.image) == 0) {
 		warning("Failed to load image with index %i", image.image.index);
+		_palettePcx = _ptrPal;
 		return;
 	}
 	debugC(1, TwinE::kDebugResources, "Load image: %i", image.image.index);
 	Graphics::ManagedSurface& target = _engine->_frontVideoBuffer;
 	target.blitFrom(src, src.getBounds(), target.getBounds());
 	const Graphics::Palette *pal = &_ptrPal;
-	if (image.palette.index != -1) {
-		loadCustomPalette(image.palette);
+	if (image.palette.index != -1 && HQR::getPaletteEntry(_palettePcx, image.palette) && _palettePcx.size() == NUMOFCOLORS) {
 		pal = &_palettePcx;
+	} else {
+		if (image.palette.index != -1 && _palettePcx.size() != NUMOFCOLORS) {
+			warning("Unexpected palette size %s:%i", image.palette.hqr, image.palette.index);
+		}
+		_palettePcx = _ptrPal;
 	}
 	if (fadeIn) {
 		fadeToPal(*pal);
