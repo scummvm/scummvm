@@ -38,6 +38,8 @@ void BodyData::reset() {
 	_polygons.clear();
 	_spheres.clear();
 	_lines.clear();
+	_textures.clear();
+	_numVertexNormals = 0;
 }
 
 void BodyData::loadVertices(Common::SeekableReadStream &stream) {
@@ -225,16 +227,16 @@ bool BodyData::loadFromStream(Common::SeekableReadStream &stream, bool lba1) {
 		const int32 offPoints = stream.readSint32LE();
 		const int32 nbNormals = stream.readSint32LE();
 		const int32 offNormals = stream.readSint32LE();
-		/*const int32 nbNormFaces =*/ stream.readSint32LE();
-		/*const int32 offNormFaces =*/ stream.readSint32LE();
+		const int32 nbNormFaces = stream.readSint32LE();
+		const int32 offNormFaces = stream.readSint32LE();
 		const int32 nbPolys = stream.readSint32LE();
 		const int32 offPolys = stream.readSint32LE();
 		const int32 nbLines = stream.readSint32LE();
 		const int32 offLines = stream.readSint32LE();
 		const int32 nbSpheres = stream.readSint32LE();
 		const int32 offSpheres = stream.readSint32LE();
-		/*const int32 nbTextures =*/ stream.readSint32LE();
-		/*const int32 offTextures =*/ stream.readSint32LE();
+		const int32 nbTextures = stream.readSint32LE();
+		const int32 offTextures = stream.readSint32LE();
 
 		// Load vertices (4 x int16 per point: x, y, z, pad)
 		stream.seek(offPoints);
@@ -248,40 +250,56 @@ bool BodyData::loadFromStream(Common::SeekableReadStream &stream, bool lba1) {
 		}
 
 		// Load bones/groupes (4 x uint16: OrgGroupe, OrgPoint, NbPts, NbNorm)
-		stream.seek(offGroupes);
-		_bones.reserve(nbGroupes);
-		int16 vertexOffset = 0;
-		for (int32 i = 0; i < nbGroupes; ++i) {
-			const uint16 orgGroupe = stream.readUint16LE();
-			const uint16 orgPoint = stream.readUint16LE();
-			const uint16 nbPts = stream.readUint16LE();
-			const uint16 nbNorm = stream.readUint16LE();
-
+		_bones.reserve(MAX<int32>(1, nbGroupes));
+		if (nbGroupes == 0) {
 			BodyBone bone;
-			bone.parent = (i == 0) ? 0xffff : orgGroupe;
-			bone.vertex = orgPoint;
-			bone.firstVertex = vertexOffset;
-			bone.numVertices = nbPts;
-			bone.numNormals = nbNorm;
+			bone.parent = 0xffff;
+			bone.vertex = 0;
+			bone.firstVertex = 0;
+			bone.numVertices = nbPoints;
+			bone.numNormals = nbNormFaces;
 			bone.initalBoneState.type = BoneType::TYPE_ROTATE;
 			bone.initalBoneState.x = 0;
 			bone.initalBoneState.y = 0;
 			bone.initalBoneState.z = 0;
-
-			for (int j = 0; j < nbPts; ++j) {
-				if (vertexOffset + j < (int)_vertices.size()) {
-					_vertices[vertexOffset + j].bone = i;
-				}
-			}
-			vertexOffset += nbPts;
-
 			_bones.push_back(bone);
-			_boneStates[i] = bone.initalBoneState;
+			_boneStates[0] = bone.initalBoneState;
+		} else {
+			stream.seek(offGroupes);
+			int16 vertexOffset = 0;
+			for (int32 i = 0; i < nbGroupes; ++i) {
+				const uint16 orgGroupe = stream.readUint16LE();
+				const uint16 orgPoint = stream.readUint16LE();
+				const uint16 nbPts = stream.readUint16LE();
+				const uint16 nbNorm = stream.readUint16LE();
+
+				BodyBone bone;
+				bone.parent = (i == 0) ? 0xffff : orgGroupe;
+				bone.vertex = orgPoint;
+				bone.firstVertex = vertexOffset;
+				bone.numVertices = nbPts;
+				bone.numNormals = nbNorm;
+				bone.initalBoneState.type = BoneType::TYPE_ROTATE;
+				bone.initalBoneState.x = 0;
+				bone.initalBoneState.y = 0;
+				bone.initalBoneState.z = 0;
+
+				for (int j = 0; j < nbPts; ++j) {
+					if (vertexOffset + j < (int)_vertices.size()) {
+						_vertices[vertexOffset + j].bone = i;
+					}
+				}
+				vertexOffset += nbPts;
+
+				_bones.push_back(bone);
+				_boneStates[i] = bone.initalBoneState;
+			}
 		}
 
-		// Load normals (4 x int16: x, y, z, prenormalizedRange)
+		// Load vertex normals followed by face normals (4 x int16: x, y, z, grp)
+		_normals.reserve(nbNormals + nbNormFaces);
+		_numVertexNormals = (uint32)MAX<int32>(0, nbNormals);
 		stream.seek(offNormals);
-		_normals.reserve(nbNormals);
 		for (int32 i = 0; i < nbNormals; ++i) {
 			BodyNormal normal;
 			normal.x = stream.readSint16LE();
@@ -290,58 +308,186 @@ bool BodyData::loadFromStream(Common::SeekableReadStream &stream, bool lba1) {
 			normal.prenormalizedRange = stream.readUint16LE();
 			_normals.push_back(normal);
 		}
-
-		// Load polygons
-		stream.seek(offPolys);
-		_polygons.reserve(nbPolys);
-		for (int32 i = 0; i < nbPolys; ++i) {
-			BodyPolygon poly;
-			poly.materialType = stream.readByte();
-			const uint8 numVerts = stream.readByte();
-			poly.intensity = stream.readSint16LE();
-
-			int16 normal = -1;
-			if (poly.materialType == MAT_FLAT || poly.materialType == MAT_GRANIT) {
-				normal = stream.readSint16LE();
-			}
-
-			poly.indices.reserve(numVerts);
-			poly.normals.reserve(numVerts);
-			for (int k = 0; k < numVerts; ++k) {
-				if (poly.materialType >= MAT_GOURAUD) {
-					normal = stream.readSint16LE();
-				}
-				const uint16 vertexIndex = stream.readUint16LE() / 6;
-				poly.indices.push_back(vertexIndex);
-				poly.normals.push_back(normal);
-			}
-			_polygons.push_back(poly);
+		stream.seek(offNormFaces);
+		for (int32 i = 0; i < nbNormFaces; ++i) {
+			BodyNormal normal;
+			normal.x = stream.readSint16LE();
+			normal.y = stream.readSint16LE();
+			normal.z = stream.readSint16LE();
+			normal.prenormalizedRange = stream.readUint16LE();
+			_normals.push_back(normal);
 		}
 
-		// Load lines
+		// Load polygons: typed polygon blocks starting with T_POLY_HEADER (TypePoly, NbPoly, OffNextType)
+		stream.seek(offPolys);
+		_polygons.reserve(nbPolys);
+		while (stream.pos() + 8 <= offLines && !stream.eos()) {
+			const uint16 rawTypePoly = stream.readUint16LE();
+			const uint16 blockCount = stream.readUint16LE();
+			/*const uint32 offNextType =*/ stream.readUint32LE();
+
+			const bool isQuad = (rawTypePoly & 0x8000) != 0;
+			const bool isEnv = (rawTypePoly & 0x4000) != 0;
+			const uint8 baseType = rawTypePoly & 0xFF;
+
+			int8 mappedMaterial = MAT_TRISTE;
+			switch (baseType) {
+			case 0:  // POLY_SOLID
+			case 8:  // POLY_TEXTURE_SOLID
+			case 12: // POLY_TEXTURE_SOLID_INC
+			case 16: // POLY_TEXTUREZ_SOLID
+			case 20: // POLY_TEXTUREZ_SOLID_INC
+				mappedMaterial = MAT_TRISTE;
+				break;
+			case 1:  // POLY_FLAT
+			case 9:  // POLY_TEXTURE_FLAT
+			case 13: // POLY_TEXTURE_FLAT_INC
+			case 17: // POLY_TEXTUREZ_FLAT
+			case 21: // POLY_TEXTUREZ_FLAT_INC
+				mappedMaterial = MAT_FLAT;
+				break;
+			case 2: // POLY_TRANSPARENT
+				mappedMaterial = MAT_TRANS;
+				break;
+			case 3: // POLY_TRAME
+				mappedMaterial = MAT_TRAME;
+				break;
+			case 4:  // POLY_GOURAUD
+			case 6:  // POLY_GOURAUD_TABLE
+			case 10: // POLY_TEXTURE_GOURAUD
+			case 14: // POLY_TEXTURE_GOURAUD_INC
+			case 18: // POLY_TEXTUREZ_GOURAUD
+			case 22: // POLY_TEXTUREZ_GOURAUD_INC
+				mappedMaterial = MAT_GOURAUD;
+				break;
+			case 5:  // POLY_DITHER
+			case 7:  // POLY_DITHER_TABLE
+			case 11: // POLY_TEXTURE_DITHER
+			case 15: // POLY_TEXTURE_DITHER_INC
+			case 19: // POLY_TEXTUREZ_DITHER
+			case 23: // POLY_TEXTUREZ_DITHER_INC
+				mappedMaterial = MAT_DITHER;
+				break;
+			default:
+				break;
+			}
+
+			const int numVerts = isQuad ? 4 : 3;
+			for (uint16 p = 0; p < blockCount; ++p) {
+				BodyPolygon poly;
+				poly.polyType = rawTypePoly;
+				poly.materialType = mappedMaterial;
+				poly.indices.reserve(numVerts);
+				poly.normals.reserve(numVerts);
+
+				uint16 p1 = stream.readUint16LE();
+				uint16 p2 = stream.readUint16LE();
+				uint16 p3 = stream.readUint16LE();
+				uint16 p4 = 0;
+				uint16 handle = 0;
+				uint16 couleur = 0;
+				uint16 normale = 0;
+
+				if (isEnv) {
+					if (isQuad) {
+						p4 = stream.readUint16LE();
+						couleur = stream.readUint16LE();
+						normale = stream.readUint16LE();
+						/*uint16 scale =*/ stream.readUint16LE();
+						handle = stream.readUint16LE();
+					} else {
+						handle = stream.readUint16LE();
+						couleur = stream.readUint16LE();
+						normale = stream.readUint16LE();
+						/*uint16 scale =*/ stream.readUint16LE();
+						stream.skip(2);
+					}
+				} else if (baseType <= 7) {
+					if (isQuad) {
+						p4 = stream.readUint16LE();
+					} else {
+						stream.skip(2);
+					}
+					couleur = stream.readUint16LE();
+					normale = stream.readUint16LE();
+				} else {
+					if (isQuad) {
+						p4 = stream.readUint16LE();
+						couleur = stream.readUint16LE();
+						normale = stream.readUint16LE();
+						for (int u = 0; u < 4; ++u) {
+							poly.uv[u][0] = stream.readUint16LE();
+							poly.uv[u][1] = stream.readUint16LE();
+						}
+						handle = stream.readUint16LE();
+						stream.skip(2);
+					} else {
+						handle = stream.readUint16LE();
+						couleur = stream.readUint16LE();
+						normale = stream.readUint16LE();
+						for (int u = 0; u < 3; ++u) {
+							poly.uv[u][0] = stream.readUint16LE();
+							poly.uv[u][1] = stream.readUint16LE();
+						}
+					}
+				}
+
+				poly.intensity = (int16)(couleur & 0xFF);
+				poly.textureHandle = handle;
+
+				poly.indices.push_back(p1);
+				poly.indices.push_back(p2);
+				poly.indices.push_back(p3);
+				if (isQuad) {
+					poly.indices.push_back(p4);
+				}
+
+				if (mappedMaterial >= MAT_GOURAUD) {
+					for (int k = 0; k < numVerts; ++k) {
+						poly.normals.push_back(poly.indices[k]);
+					}
+				} else if (mappedMaterial == MAT_FLAT) {
+					poly.normals.push_back(normale);
+				} else {
+					poly.normals.push_back(0);
+				}
+
+				_polygons.push_back(poly);
+			}
+		}
+
+		// Load lines (T_OBJ_LINE: Type, Coul, P1, P2)
 		stream.seek(offLines);
 		_lines.reserve(nbLines);
 		for (int32 i = 0; i < nbLines; ++i) {
 			BodyLine line;
-			stream.skip(1);
-			line.color = stream.readByte();
-			stream.skip(2);
-			line.vertex1 = stream.readUint16LE() / 6;
-			line.vertex2 = stream.readUint16LE() / 6;
+			/*uint16 type =*/ stream.readUint16LE();
+			line.color = (uint8)(stream.readUint16LE() & 0xFF);
+			line.vertex1 = stream.readUint16LE();
+			line.vertex2 = stream.readUint16LE();
 			_lines.push_back(line);
 		}
 
-		// Load spheres
+		// Load spheres (T_OBJ_SPHERE: Type, Coul, P1, Rayon)
 		stream.seek(offSpheres);
 		_spheres.reserve(nbSpheres);
 		for (int32 i = 0; i < nbSpheres; ++i) {
 			BodySphere sphere;
-			sphere.fillType = stream.readByte();
-			sphere.color = stream.readUint16LE();
-			stream.readByte();
+			const uint16 type = stream.readUint16LE();
+			sphere.fillType = (type == 2) ? POLYGONTYPE_TRANS : POLYGONTYPE_FLAT;
+			sphere.color = stream.readUint16LE() & 0xFF;
+			sphere.vertex = stream.readUint16LE();
 			sphere.radius = stream.readUint16LE();
-			sphere.vertex = stream.readUint16LE() / 6;
 			_spheres.push_back(sphere);
+		}
+
+		// Load texture handles
+		if (nbTextures > 0) {
+			stream.seek(offTextures);
+			_textures.reserve(nbTextures);
+			for (int32 i = 0; i < nbTextures; ++i) {
+				_textures.push_back(stream.readUint32LE());
+			}
 		}
 	}
 
