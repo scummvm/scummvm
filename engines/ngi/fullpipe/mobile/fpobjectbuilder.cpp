@@ -38,8 +38,12 @@ void FPObjectBuilder::createObjects(const XmlNode &node) {
 			ani->init(child);
 			_scene->addGameObject(ani);
 		} else if (child.name() == "MCTL_COMPOUND") {
-			// the controller of the scene (CScene +48) is the CFPController that made this builder
-			static_cast<FPController *>(_scene->_controller.get())->initMctl(child);
+			// the controller of the scene (CScene +48) is the CFPController that made this builder;
+			// the test scenes of loadSceneXmlFile have none
+			if (_scene->_controller)
+				static_cast<FPController *>(_scene->_controller.get())->initMctl(child);
+			else
+				_scene->createMctl(child);
 		}
 	}
 }

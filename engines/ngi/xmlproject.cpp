@@ -32,6 +32,7 @@
 #include "ngi/dialogcontroller.h"
 #include "ngi/debugger.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
+#include "ngi/fullpipe/mobile/fpobjectbuilder.h"
 #include "ngi/fullpipe/mobile/map.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/gameloader.h"
@@ -1278,13 +1279,29 @@ const char *NGIEngine::getResourceLocale() const {
 	}
 }
 
+// D14 step 13: --debugflags=docload loads the scenes through Scene::initFromDocument
+static bool docLoad() {
+	return DebugMan.isDebugChannelEnabled(kDebugDocLoad);
+}
+
 bool loadSceneXmlFile(const GameProject &project, Scene &scene, const Common::String &path) {
 	Common::FSNode file(Common::Path(path, '/'));
+	if (docLoad()) {
+		scene._xmlDocument.reset(loadXmlDocument(file.createReadStream(), path));
+		if (!scene._xmlDocument)
+			return false;
+		// the test scene has no controller: the builder of CFPController stands in for it
+		if (!scene._objectBuilder)
+			scene.setObjectBuilder(new FPObjectBuilder(&scene));
+		scene.initFromDocument();
+		return true;
+	}
 	XMLSceneParser parser(project, scene);
 	return parser.loadStream(file.createReadStream(), path) && parser.parse();
 }
 
 void SceneTag::loadSceneXML(const GameProject &project) {
+	const uint32 start = g_system->getMillis(true); // not through the event recorder
 	Scene *scene = new Scene();
 	scene->_sceneId = _sceneId;
 	_scene = scene; // the controller constructor finds its scene through findScene()
@@ -1292,8 +1309,19 @@ void SceneTag::loadSceneXML(const GameProject &project) {
 	if (g_ngi->_gameVersion >= 201509)
 		createSceneController(_sceneId);
 	const Common::Path path = Common::Path("data/res").join(_tag);
-	XMLSceneParser parser(project, *scene);
-	if (!parser.loadStream(SearchMan.createReadStreamForMember(path), path.toString()) || !parser.parse()) {
+	const bool documents = docLoad();
+	bool loaded;
+	if (documents) {
+		// CScene +76: the document, then CScene::Init walks it
+		scene->_xmlDocument.reset(loadXmlDocument(SearchMan.createReadStreamForMember(path), path.toString()));
+		loaded = scene->_xmlDocument && _sceneId == static_cast<int16>(project._objectIds.find(scene->_xmlDocument->first().attrStr("id", "")));
+		if (loaded)
+			scene->initFromDocument();
+	} else {
+		XMLSceneParser parser(project, *scene);
+		loaded = parser.loadStream(SearchMan.createReadStreamForMember(path), path.toString()) && parser.parse();
+	}
+	if (!loaded) {
 		warning("Could not load Full Pipe scene %s", _tag.c_str());
 		delete _scene;
 		_scene = nullptr;
@@ -1301,7 +1329,8 @@ void SceneTag::loadSceneXML(const GameProject &project) {
 	}
 
 	// CScene +76: the document for CleanXml; the file is read twice until D14 step 13 (D121)
-	scene->_xmlDocument.reset(loadXmlDocument(SearchMan.createReadStreamForMember(path), path.toString()));
+	if (!documents)
+		scene->_xmlDocument.reset(loadXmlDocument(SearchMan.createReadStreamForMember(path), path.toString()));
 
 	project.addInteractions(scene); // CGame::LoadInteractions: the INTERACTION nodes of this scene
 	// CStateManager::Init has resolved the loaded scenes already, this one is new
@@ -1310,12 +1339,15 @@ void SceneTag::loadSceneXML(const GameProject &project) {
 
 	debugC(1, kDebugXML, "Loaded Full Pipe scene %s with %u pictures and %u animations",
 		_tag.c_str(), scene->_pictureObjects.size(), scene->_aniObjects.size());
-	scene->addRoamingPictures(); // CScene::Init: CScene::AddRoamingObjects
-	scene->updateLoadingTotal();
-	scene->repopulateRenderables(); // CScene::Init
+	if (!documents) {
+		scene->addRoamingPictures(); // CScene::Init: CScene::AddRoamingObjects
+		scene->updateLoadingTotal();
+		scene->repopulateRenderables(); // CScene::Init
+	}
 	// exits.xml exists from the 2015 revision on (the original reads all scenes at once)
 	if (g_ngi->_exitManager)
 		g_ngi->_exitManager->init("data/exits.xml", _scene);
+	debug(1, "LOADTIME %s %u ms (%s)", _tag.c_str(), g_system->getMillis(true) - start, documents ? "docload" : "sax");
 }
 
 // CGame::CreateContent "create_waitscreen": scene id 1, its controller is kept in +120
