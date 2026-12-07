@@ -46,6 +46,7 @@ class Motion8Controller;
 class ZController;
 class XmlNode;
 class ObjectBuilder;
+class BitmapFont;
 
 /** RoamingObjectParam (0x20): where a roaming object stood, CScene::AddRoamingObjectParam */
 struct RoamingObjectParam {
@@ -129,6 +130,12 @@ class Scene : public Background {
 	/** CScene +48 (SetController): the logic of the scene, owned here */
 	Common::ScopedPtr<class ISceneController> _controller;
 	void setController(ISceneController *controller);
+	/** CScene +344 "align", +324 PrintTextOnCursor, +328 FontTextOnCursor, +332/+336 ofs X/Y */
+	Common::String _align;
+	bool _printTextOnCursor = false;
+	const BitmapFont *_cursorFont = nullptr;
+	float _textOnCursorOfsX = 0.0f;
+	float _textOnCursorOfsY = 0.0f;
 	/** CScene +392 (GetCurrentEntranceId): the entrance the scene was shown through, 0 if none */
 	int _currentEntranceId = 0;
 	/** CScene +308 (IsSoundPaused): PopScene does not resume the sounds of a scene with this set */
@@ -323,6 +330,11 @@ class Scene : public Background {
 	GameObject *findGameObjectAtPos(int x, int y);
 
 	void initObjectCursors(const char *name);
+
+	/** CScene::Init (123748): the objects of _xmlDocument, in two passes and the children loop */
+	void initFromDocument();
+	/** CScene::CreateObjects (11F6AC): the builder's base objects, then its own */
+	void createObjects(const XmlNode &node);
 
 	/** Made from the XML node (IObjectBuilder::CreateBaseObjects 112F7C); the caller adds them */
 	PictureObject *createPicture(const XmlNode &node);

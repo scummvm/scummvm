@@ -1896,6 +1896,114 @@ void Scene::createMctl(const XmlNode &node) {
 	_motionController.reset(new MctlCompound(node, this));
 }
 
+// CScene::CreateObjects (11F6AC)
+void Scene::createObjects(const XmlNode &node) {
+	_objectBuilder->createBaseObjects(node);
+	_objectBuilder->createObjects(node);
+}
+
+// CScene::Init (123748): the ADDANI and ADDPIC nodes become the entries of the roaming list
+static void addRoamingInfo(Scene &scene, const XmlNode &node, bool picture) {
+	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
+	PicAniInfo ref;
+	ref.type = picture ? 2 : 0;
+	ref.objectId = static_cast<int16>(ids.find(node.attrStr("id", "")));
+	ref.sceneId = static_cast<int16>(ids.find(node.attrStr("scene", "")));
+	ref.copyId = node.attrInt("copy", 0);
+	ref.ox = node.attrInt("x", -1);
+	ref.oy = node.attrInt("y", -1);
+	ref.priority = node.attrInt("z", -1);
+	ref.objectFlags = node.attrInt("flags", -1);
+	if (!picture) {
+		ref.flags = node.checkAttr("mirror") ? node.attrBool("mirror", false) : -1;
+		if (node.checkAttr("static"))
+			ref.staticsId = static_cast<int16>(ids.find(node.attrStr("static", "")));
+	}
+	scene._roamingObjects.push_back(ref);
+}
+
+// CScene::Init (123748)
+void Scene::initFromDocument() {
+	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
+	const XmlNode &node = _xmlDocument->first();
+
+	// CGameObject::Init: id, flags and locale of a scene are not kept (D143)
+	GObject::init(node);
+	_sceneName = node.attrStr("title", "empty");
+	if (node.checkAttr("entrance"))
+		_currentEntranceId = ids.find(node.attrStr("entrance", ""));
+	_x = node.attrFloat("scrollX", 0.0f);
+	_y = node.attrFloat("scrollY", 0.0f);
+	_putPrev = node.attrBool("putPrev", false);
+	_align = node.attrStr("align", "");
+	_picNotLoad = node.attrBool("picNotLoad", false);
+	_dims = Dims(node.attrInt("width", g_ngi->gameWidth()), node.attrInt("height", g_ngi->_backgroundSurface.h));
+	_printTextOnCursor = node.attrInt("PrintTextOnCursor", 0) != 0;
+	_cursorFont = g_ngi->getFont(node.attrStr("FontTextOnCursor", "dlg.xml"));
+	_textOnCursorOfsX = node.attrFloat("TextOnCursorOfsX", 0.0f);
+	_textOnCursorOfsY = node.attrFloat("TextOnCursorOfsY", -20.0f);
+	_waitscreen = node.attrBool("waitscreen", true);
+	_drawOffset = node.attrInt("drawOffset", _drawOffset);
+	for (const char *name : { "align", "PrintTextOnCursor", "FontTextOnCursor", "TextOnCursorOfsX", "TextOnCursorOfsY" }) {
+		if (node.checkAttr(name))
+			warning("STUB/untested: CScene::Init attribute %s is read, nothing uses it", name);
+	}
+
+	if (!_objectBuilder)
+		_objectBuilder.reset(new ObjectBuilder(this));
+	_objectOrder = 0;
+	createObjects(node);
+
+	for (uint i = 0; i < node.childCount(); i++) {
+		const XmlNode &child = node[i];
+		const Common::String &name = child.name();
+
+		if (name == "SOUND") {
+			createSound(child);
+		} else if (name == "QUEUE") {
+			addGameObject(createQueue(child));
+		} else if (name == "ENTRANCE") {
+			Entrance entrance = createEntrance(child);
+			addGameObject(entrance);
+		} else if (name == "DIALOGCONTROLLER") {
+			createDialogController(child);
+		} else if (name == "BEHAVIORCONTROLLER") {
+			createBehavior(child);
+		} else if (name == "PHYSICS") {
+			if (!_physListener)
+				_physListener.reset(new PhysListener(this));
+			_physListener->init(child);
+			_physListener->createObjects(child);
+		} else if (name == "GUIMNGR") {
+			createGuiManager(child);
+		} else if (name == "MOTIONCONTROLLER") {
+			createMotion8Controller(child);
+		} else if (name == "ZCONTROLLER") {
+			createZController(child);
+		} else if (name == "PRELOAD") {
+			createPreload(child);
+		}
+	}
+
+	// AddRoamingObjects (12300C): the pictures are resolved here, the animations at doSetScene (D147)
+	for (uint i = 0; i < node.childCount(); i++) {
+		if (node[i].name() == "ADDANI")
+			addRoamingInfo(*this, node[i], false);
+		else if (node[i].name() == "ADDPIC")
+			addRoamingInfo(*this, node[i], true);
+	}
+	addRoamingPictures();
+	repopulateRenderables();
+	_interactionQueueCounter = 0;
+	for (uint i = 0; i < node.childCount(); i++) {
+		if (node[i].name() == "INTERACTION")
+			getGameLoaderInteractionController()->addInteract(node[i], this);
+	}
+	_soundPaused = false;
+	updateLoadingTotal();
+	_heroId = static_cast<int16>(ids.find(node.attrStr("hero", "")));
+}
+
 // CScene::ClearRoamingParams (12172C)
 void Scene::clearRoamingParams() {
 	_roamingParams.clear();
