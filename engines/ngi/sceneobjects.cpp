@@ -110,14 +110,12 @@ void Selection::init(const XmlNode &node) {
 	_intensity = node.attrFloat("intensity", 1.0f);
 }
 
-int Selection::getXmlData(int *arg2, int arg3) {
+void Selection::getXmlData(Common::String &text) {
 	stub("Selection::getXmlData");
-	return 0;
 }
 
-bool Selection::setXmlData(void *arg2) {
+void Selection::setXmlData(const XmlNode &node) {
 	stub("Selection::setXmlData");
-	return false;
 }
 
 void *Selection::update(uint32 arg2) {

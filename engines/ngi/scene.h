@@ -121,8 +121,7 @@ class Scene : public Background {
 	void onStopQueue();
 	/** CScene::IsEntranceQueue (11FFCC): the queue is the one of an entrance of the scene */
 	bool isEntranceQueue(uint32 queueId) const;
-	/** CScene +5: a queue started and none stopped since; +340: id of the last started queue */
-	bool _queueStarted = false;
+	/** CScene +340: id of the last started queue; +5 is GObject::_snapshotTaken */
 	int _runningQueueId = -1;
 	/** CScene::OnShow / OnHide: the parts that the controllers, the behaviors and the GUI need */
 	virtual void onShow();

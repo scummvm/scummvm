@@ -20,6 +20,7 @@
  */
 
 #include "common/formats/xmlparser.h"
+#include "common/memstream.h"
 #include "common/ptr.h"
 #include "common/tokenizer.h"
 
@@ -271,6 +272,14 @@ XmlNode *loadXmlDocument(Common::SeekableReadStream *stream, const Common::Strin
 	if (!parser.loadStream(stream, name) || !parser.parse())
 		return nullptr;
 	return document.release();
+}
+
+XmlNode *parseXmlDocument(const Common::String &text, const Common::String &name) {
+	byte *copy = static_cast<byte *>(malloc(text.size()));
+	if (!copy)
+		return nullptr;
+	memcpy(copy, text.c_str(), text.size());
+	return loadXmlDocument(new Common::MemoryReadStream(copy, text.size(), DisposeAfterUse::YES), name);
 }
 
 } // End of namespace NGI

@@ -134,6 +134,8 @@ private:
 XmlNode *loadXmlDocument(const Common::Path &path);
 /** CXmlDocument::Parse: from a stream, which is taken over; needs the <?xml?> header */
 XmlNode *loadXmlDocument(Common::SeekableReadStream *stream, const Common::String &name);
+/** CXmlDocument::Parse: from the text of a file (the files of SaveFiles) */
+XmlNode *parseXmlDocument(const Common::String &text, const Common::String &name);
 
 } // End of namespace NGI
 

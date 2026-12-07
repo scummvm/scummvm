@@ -69,8 +69,9 @@ public:
 	void recreateTexture(); // 12486E
 	/** CSelection::Init (124904) */
 	void init(const XmlNode &node) override;
-	int getXmlData(int *arg2, int arg3); // 1249D0
-	bool setXmlData(void *arg2); // 1249D8
+	/** CSelection::GetXmlData (1249D0) and SetXmlData (1249D8) are CVisibleObject's */
+	void getXmlData(Common::String &text) override;
+	void setXmlData(const XmlNode &node) override;
 	void *update(uint32 arg2); // 1249E0
 
 	/** CSelection +120: the picture it glows around; +124..+136: the color; +140, +144, +148 */

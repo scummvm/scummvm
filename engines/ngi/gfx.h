@@ -24,6 +24,7 @@
 
 #include "common/ptr.h"
 
+#include "ngi/gobject.h"
 #include "ngi/vector2.h"
 
 namespace Graphics {
@@ -183,7 +184,7 @@ class BigPicture : public Texture {
 class HitregionObject;
 class MoveToInfo;
 
-class GameObject : public CObject {
+class GameObject : public GObject {
   public:
 	int16 _copyId;
 	int _objectFlags;
@@ -196,8 +197,6 @@ class GameObject : public CObject {
 	int _field_20;
 	/** CGameObject +20 (the XML objects): the scene that made the object */
 	Scene *_scene = nullptr;
-	/** CGObject +4, XML "serializable" */
-	bool _serializable = true;
 	/** CGameObject +36, XML "locale": the resources are in res_<language> */
 	bool _locale = false;
 
@@ -323,7 +322,7 @@ public:
 	void init(const XmlNode &node) override;
 };
 
-class Background : public CObject {
+class Background : public GObject {
 public:
 	/** list items are owned */
 	Common::Array<PictureObject *> _pictureObjects;

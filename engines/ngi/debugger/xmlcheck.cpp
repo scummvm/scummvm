@@ -26,6 +26,7 @@
 #include "ngi/ngi.h"
 #include "ngi/dialogcontroller.h"
 #include "ngi/font.h"
+#include "ngi/gobject.h"
 #include "ngi/guitextfield.h"
 #include "ngi/messages.h"
 #include "ngi/movieplayer.h"
@@ -960,6 +961,97 @@ void checkSaveFiles() {
 		&& PathManager::projectPathInMyDoc("a\\b", "") == "a/b" && PathManager::projectPathInMyDoc("a", "b") == "b", "CPathManager::GetProgectPathInMyDoc: the subdirectory wins, slashes");
 }
 
+// a CGObject that saves two values
+class TestObject : public GObject {
+public:
+	int _number = 0;
+	Common::String _text;
+
+	Common::String getSavePath(bool temp) override {
+		return PathManager::projectPathInMyDoc("", temp ? "temp" : "Player") + "/test.sav";
+	}
+
+	void getXmlData(Common::String &text) override {
+		xmlOpenNodeWithAttr(text, "TEST");
+		xmlSerializeInt(text, "number", _number);
+		xmlSerializeString(text, "text", _text);
+		xmlCloseNodeWithAttr(text);
+	}
+
+	void setXmlData(const XmlNode &node) override {
+		_number = node.attrInt("number", -1);
+		_text = node.attrStr("text", "none");
+	}
+};
+
+// CGObject: Init, SaveXml/LoadXml, SaveXmlToPath with the snapshot of a queue start, LoadXmlToPath
+void checkGObject() {
+	SaveFiles &files = g_ngi->saveFiles();
+	files.clear();
+
+	Common::ScopedPtr<XmlNode> document(parseText("<?xml version=\"1.0\"?><OBJ serializable=\"false\"/>"));
+	GObject plain;
+	check(plain._serializable && !plain._snapshotTaken, "CGObject: a new object is serializable, no snapshot");
+	plain._snapshotTaken = true;
+	check(document && !plain.init(document->first()) && !plain._serializable && !plain._snapshotTaken, "CGObject::Init: serializable=false, the snapshot flag is cleared");
+	GObject copy(&plain);
+	GObject fromNothing(nullptr);
+	check(!copy._serializable && fromNothing._serializable, "CGObject copy: takes the serializable flag, a null source keeps the default");
+	plain.saveXml(false);
+	check(files.size() == 0 && plain.getSavePath(false).empty(), "CGObject::GetSavePath: no path, SaveXml writes nothing");
+
+	TestObject object;
+	object._number = 7;
+	object._text = "first";
+	object.saveXml(false);
+	Common::String text;
+	check(files.read("Player/test.sav", text) && text == "<?xml version=\"1.0\" encoding=\"windows-1251\"?>\n<TEST number=\"7\" text=\"first\" />",
+		"CGObject::SaveXml: the file has the header and the XML of GetXmlData");
+
+	TestObject loaded;
+	loaded._snapshotTaken = true;
+	loaded.loadXml(false);
+	check(loaded._number == 7 && loaded._text == "first" && !loaded._snapshotTaken, "CGObject::LoadXml: SetXmlData of the first node, the snapshot flag is cleared");
+
+	// a queue starts: the snapshot goes to the temp folder; the next save commits it
+	object._number = 8;
+	object._text = "snapshot";
+	object.saveXml(true);
+	object._snapshotTaken = true;
+	object._number = 9;
+	object._text = "later";
+	check(files.read("temp/test.sav", text) && text.contains("number=\"8\""), "snapshot: SaveXml(true) writes the temp file");
+	object.saveXml(false);
+	TestObject committed;
+	committed.loadXml(false);
+	check(committed._number == 8 && committed._text == "snapshot", "SaveXmlToPath with the snapshot: the temp file is copied over the file, not the live state");
+	object.saveXmlToPath("Player/other.sav");
+	check(!files.exist("Player/other.sav"), "SaveXmlToPath with the snapshot: the temp file has the name of the file of the path, none here");
+	object.saveXmlToPath("Elsewhere/test.sav");
+	check(files.exist("Elsewhere/test.sav"), "SaveXmlToPath with the snapshot: the temp file of that name is copied to the path");
+	files.deleteDirectory("Elsewhere");
+	object._snapshotTaken = false;
+	object.saveXml(false);
+	committed.loadXml(false);
+	check(committed._number == 9 && committed._text == "later", "SaveXmlToPath without the snapshot: the live state");
+
+	// an empty path does nothing; a missing file clears the flag, SetXmlData is not called
+	const uint count = files.size();
+	object.saveXmlToPath("");
+	check(files.size() == count, "SaveXmlToPath: an empty path writes nothing");
+	TestObject untouched;
+	untouched._number = 3;
+	untouched._snapshotTaken = true;
+	untouched.loadXmlToPath("");
+	check(untouched._snapshotTaken && untouched._number == 3, "LoadXmlToPath: an empty path does nothing");
+	untouched.loadXmlToPath("Player/missing.sav");
+	check(!untouched._snapshotTaken && untouched._number == 3, "LoadXmlToPath: a missing file clears the flag, SetXmlData is not called");
+	files.deleteDirectory("Player");
+	files.deleteDirectory("temp");
+	check(files.size() == 0, "SaveFiles::deleteDirectory: the files below the path are gone");
+	files.clear();
+}
+
 // XmlWriter: the text of the original (FE94C..FF4E8) and its reader
 void checkXmlWriter() {
 	Common::String text;
@@ -1020,6 +1112,7 @@ void runXmlCheck(const Common::String &what) {
 	checkMoviePlayer();
 	checkXmlWriter();
 	checkSaveFiles();
+	checkGObject();
 	XmlCheck::checkAchievementController();
 	XmlCheck::checkAchievementsPage();
 	XmlCheck::checkAchievementsController();

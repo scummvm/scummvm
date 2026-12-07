@@ -1650,7 +1650,7 @@ void Scene::onStartQueue(uint32 queueId, uint32 sceneId) {
 			_behaviorController->onStartQueue();
 		_runningQueueId = queueId;
 	}
-	_queueStarted = true;
+	_snapshotTaken = true;
 }
 
 // CScene::OnStopQueue (11FFF8): an entrance queue that started last ends the "just entered" state
@@ -1660,7 +1660,7 @@ void Scene::onStopQueue() {
 	if (_runningQueueId != -1 && isEntranceQueue(_runningQueueId))
 		_currentEntranceId = 0;
 	_runningQueueId = -1;
-	_queueStarted = false;
+	_snapshotTaken = false;
 }
 
 bool Scene::isEntranceQueue(uint32 queueId) const {

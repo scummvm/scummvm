@@ -323,7 +323,7 @@ GameObject::GameObject(Scene *scene) {
 	_title = "empty";
 }
 
-GameObject::GameObject(GameObject *src) {
+GameObject::GameObject(GameObject *src) : GObject(src) {
 	_copyId = 1;
 	_flags = 0;
 	_id = src->_id;
@@ -336,7 +336,6 @@ GameObject::GameObject(GameObject *src) {
 	_field_20 = 1;
 	_objectFlags = src->_objectFlags;
 	_scene = src->_scene;
-	_serializable = src->_serializable;
 	_locale = src->_locale;
 
 	// CVisibleObject::CVisibleObject(const CVisibleObject &) copies the drawing state
@@ -357,7 +356,7 @@ GameObject::GameObject(GameObject *src) {
 
 // CGObject::Init (FE930), CGameObject::Init (EF26C)
 void GameObject::init(const XmlNode &node) {
-	_serializable = node.attrBool("serializable", true);
+	GObject::init(node);
 	_id = static_cast<int16>(g_ngi->_gameProject->_objectIds.find(node.attrStr("id", "")));
 	_objectFlags = node.attrInt("flags", 0);
 	// XML bit 0 and NGI runtime bit 2 both mean visible (D62)
