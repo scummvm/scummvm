@@ -1457,19 +1457,25 @@ bool loadSceneXmlFile(const GameProject &project, Scene &scene, const Common::St
 }
 
 void SceneTag::loadSceneXML(const GameProject &project) {
-	Common::ScopedPtr<Scene> scene(new Scene());
+	Scene *scene = new Scene();
 	scene->_sceneId = _sceneId;
+	_scene = scene; // the controller constructor finds its scene through findScene()
+	// CSplashScreenController::CreateControllers (1A6B8C): the controller comes before CScene::Init
+	if (g_ngi->_gameVersion >= 201509)
+		createSceneController(_sceneId);
 	const Common::Path path = Common::Path("data/res").join(_tag);
 	XMLSceneParser parser(project, *scene);
 	if (!parser.loadStream(SearchMan.createReadStreamForMember(path), path.toString()) || !parser.parse()) {
 		warning("Could not load Full Pipe scene %s", _tag.c_str());
+		delete _scene;
+		_scene = nullptr;
 		return;
 	}
 
 	// CScene +76: the document for CleanXml; the file is read twice until D14 step 13 (D121)
 	scene->_xmlDocument.reset(loadXmlDocument(SearchMan.createReadStreamForMember(path), path.toString()));
 
-	project.addInteractions(scene.get()); // CGame::LoadInteractions: the INTERACTION nodes of this scene
+	project.addInteractions(scene); // CGame::LoadInteractions: the INTERACTION nodes of this scene
 	// CStateManager::Init has resolved the loaded scenes already, this one is new
 	if (g_ngi->_stateManager)
 		g_ngi->_stateManager->resolveInteractions();
@@ -1479,8 +1485,6 @@ void SceneTag::loadSceneXML(const GameProject &project) {
 	scene->addRoamingPictures(); // CScene::Init: CScene::AddRoamingObjects
 	scene->updateLoadingTotal();
 	scene->repopulateRenderables(); // CScene::Init
-	delete _scene;
-	_scene = scene.release();
 	// exits.xml exists from the 2015 revision on (the original reads all scenes at once)
 	if (g_ngi->_exitManager)
 		g_ngi->_exitManager->init("data/exits.xml", _scene);
@@ -1666,7 +1670,8 @@ Common::Error GameLoader::createControllers(const SceneTag *start, SplashScreenC
 		if (splash)
 			splash->incPercent(5); // hints, help, objhelpers, objhints, exits
 		g_ngi->_taskManager.reset(new TaskManager);
-		createSceneController(SC_NOTEBOOK); // CNotebookController
+		// the scene controllers are made while their scene loads (SceneTag::loadSceneXML)
+		g_ngi->findScene(SC_NOTEBOOK); // CNotebookController
 		if (!g_ngi->_taskManager->init("data/tasks.xml", project._objectIds))
 			return Common::Error(Common::kNoGameDataFoundError, "Could not read the tasks");
 		g_ngi->_taskManager->onShow();
@@ -1679,16 +1684,16 @@ Common::Error GameLoader::createControllers(const SceneTag *start, SplashScreenC
 		// CAchievementsManager::Init (after CCatalogManager::Init): achievements.xml
 		g_ngi->_achievementsManager.reset(new AchievementsManager);
 		g_ngi->_achievementsManager->init("data/achievements.xml");
-		createSceneController(SC_ACHIEVEMENTS); // CAchievementsController
-		createSceneController(SC_ACHIEVEMENT); // CAchievementController
+		g_ngi->findScene(SC_ACHIEVEMENTS); // CAchievementsController
+		g_ngi->findScene(SC_ACHIEVEMENT); // CAchievementController
 		if (splash)
 			splash->incPercent(5); // achievements
-		createSceneController(SC_TUTORIAL); // CTutorialController
-		createSceneController(SC_MAINMENU); // CMainMenu
-		createSceneController(SC_CONFIRMATION); // CConfirmationDlg
-		createSceneController(SC_OPTIONS); // CScOptionsController
-		createSceneController(SC_TITLES); // CCreditsController
-		createSceneController(SC_MAP); // CMapWindow
+		g_ngi->findScene(SC_TUTORIAL); // CTutorialController
+		g_ngi->findScene(SC_MAINMENU); // CMainMenu
+		g_ngi->findScene(SC_CONFIRMATION); // CConfirmationDlg
+		g_ngi->findScene(SC_OPTIONS); // CScOptionsController
+		g_ngi->findScene(SC_TITLES); // CCreditsController
+		g_ngi->findScene(SC_MAP); // CMapWindow
 		g_ngi->_map.reset(new Map); // CMap, CMap::Reset
 		g_ngi->_map->reset();
 		g_ngi->_tremble.reset(new Tremble);
@@ -1696,7 +1701,7 @@ Common::Error GameLoader::createControllers(const SceneTag *start, SplashScreenC
 			return Common::Error(Common::kNoGameDataFoundError, "Could not read the tremble objects");
 		g_ngi->_hintManager.reset(new HintManager);
 		g_ngi->_hintManager->init("data/hints.xml");
-		createSceneController(SC_HELP); // CHelpController
+		g_ngi->findScene(SC_HELP); // CHelpController
 		g_ngi->_help.reset(new Help);
 		g_ngi->_help->init("data/help.xml");
 		g_ngi->_noActionLogger.reset(new NoActionLogger);
