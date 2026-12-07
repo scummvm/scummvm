@@ -3613,8 +3613,8 @@ ReactPolygonal::ReactPolygonal(int centerX, int centerY) {
 
 // CReactPolygonal::CReactPolygonal (1B086C): every child is a point
 ReactPolygonal::ReactPolygonal(const XmlNode &node) : ReactPolygonal() {
-	_centerX = static_cast<int>(node.attrFloat("centerX", 0.0f));
-	_centerY = static_cast<int>(node.attrFloat("centerY", 0.0f));
+	_centerX = node.attrFloat("centerX", 0.0f);
+	_centerY = node.attrFloat("centerY", 0.0f);
 	_points.resize(node.childCount());
 	for (uint i = 0; i < _points.size(); i++) {
 		_points[i].x = static_cast<int>(node[i].attrFloat("x", 0.0f));

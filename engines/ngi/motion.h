@@ -220,8 +220,8 @@ public:
 class ReactPolygonal : public MovGraphReact {
 	friend struct LoadDump;
 	Common::Rect _bbox;
-	int _centerX;
-	int _centerY;
+	float _centerX;
+	float _centerY;
 
 public:
 	ReactPolygonal(int centerX = 0, int centerY = 0);

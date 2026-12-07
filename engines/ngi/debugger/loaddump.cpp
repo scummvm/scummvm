@@ -265,7 +265,8 @@ void LoadDump::dumpReact(const MovGraphReact *react, const char *indent) {
 	} else if (const ReactElliptic *elliptic = dynamic_cast<const ReactElliptic *>(react)) {
 		line(Common::String::format("%sreact elliptic center %d,%d radius %s,%s points%s", indent, elliptic->_centerX, elliptic->_centerY, fl(elliptic->_radiusX).c_str(), fl(elliptic->_radiusY).c_str(), points.c_str()));
 	} else if (const ReactPolygonal *polygonal = dynamic_cast<const ReactPolygonal *>(react)) {
-		line(Common::String::format("%sreact polygonal center %d,%d bbox %s points%s", indent, polygonal->_centerX, polygonal->_centerY, rectText(polygonal->_bbox).c_str(), points.c_str()));
+		line(Common::String::format("%sreact polygonal center %s,%s bbox %s points%s", indent, num(polygonal->_centerX).c_str(), num(polygonal->_centerY).c_str(), rectText(polygonal->_bbox).c_str(),
+			points.c_str()));
 	} else {
 		line(Common::String::format("%sreact other points%s", indent, points.c_str()));
 	}
