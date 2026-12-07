@@ -22,6 +22,7 @@
 #ifndef NGI_DIALOGCONTROLLER_H
 #define NGI_DIALOGCONTROLLER_H
 
+#include "common/array.h"
 #include "common/scummsys.h"
 #include "common/str.h"
 
@@ -67,6 +68,41 @@ public:
 	uint _bgrSceneId; // +48
 	uint _bgrPictureId; // +52
 	PictureObject *_bgr; // +56
+};
+
+/** DialogItem: one line of a part, its text and the sound that says it */
+struct DialogItem {
+	Common::String _text; // +0
+	uint _soundId; // +4
+};
+
+/** CDialogPart: the lines of one speech, how they follow each other and who says them */
+class DialogPart {
+public:
+	/** CDialogPart::CDialogPart (F700C) */
+	explicit DialogPart(const XmlNode &node);
+	/** CDialogPart::~CDialogPart (F65C4) */
+	~DialogPart();
+
+	/** CDialogPart::GetCurItem (F65FC) */
+	DialogItem *getCurItem() const;
+	/** CDialogPart::ResetCurItem (F661A) */
+	void resetCurItem() { _curItem = -1; }
+	/** CDialogPart::GetNextItem (F6624): sequence 0 random, 1 cycled, 2 up to the last, 3 once */
+	DialogItem *getNextItem();
+	/** CDialogPart::GetAllItems (F66E8) */
+	Common::Array<DialogItem *> &getAllItems() { return _items; }
+
+	uint _id; // +0
+	uint _aniId; // +4
+	int _copyId; // +8
+	uint _movementId; // +12
+	uint _sceneId; // +16: the scene of the last StartItem
+
+private:
+	Common::Array<DialogItem *> _items; // +20
+	int _sequence; // +32
+	int _curItem; // +36
 };
 
 /** CDialogController (CSingleton): the dialogs; only the scene node is read, untested */

@@ -147,6 +147,70 @@ PictureObject *DialogControllerParams::getBgr() {
 	return _bgr;
 }
 
+// CDialogPart::CDialogPart (F700C)
+DialogPart::DialogPart(const XmlNode &node) {
+	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
+
+	_sceneId = 0;
+	_aniId = ids.find(node.attrStr("ani", ""));
+	_copyId = node.attrInt("copy", 0);
+	_movementId = ids.find(node.attrStr("mov", ""));
+	_sequence = node.attrInt("sequence", 0);
+	_curItem = -1;
+	_id = ids.find(node.attrStr("id", ""));
+	for (uint i = 0; i < node.childCount(); i++) {
+		const XmlNode &child = node[i];
+		if (child.name() != "ITEM")
+			continue;
+		DialogItem *item = new DialogItem();
+		item->_text = g_ngi->getText(child.attrStr("text", ""));
+		item->_soundId = ids.find(child.attrStr("snd", ""));
+		_items.push_back(item);
+	}
+}
+
+// CDialogPart::~CDialogPart (F65C4)
+DialogPart::~DialogPart() {
+	for (uint i = 0; i < _items.size(); i++)
+		delete _items[i];
+}
+
+// CDialogPart::GetCurItem (F65FC)
+DialogItem *DialogPart::getCurItem() const {
+	if (_curItem >= 0 && static_cast<uint>(_curItem) < _items.size())
+		return _items[_curItem];
+	return nullptr;
+}
+
+// CDialogPart::GetNextItem (F6624)
+DialogItem *DialogPart::getNextItem() {
+	const int count = static_cast<int>(_items.size());
+	if (count == 0)
+		return nullptr;
+
+	switch (_sequence) {
+	case 0:
+		// lrand48() % count
+		_curItem = static_cast<int>(g_ngi->_rnd.getRandomNumber(0x7FFFFFFF) % count);
+		return _items[_curItem];
+	case 1:
+		_curItem = _curItem + 1 < count ? _curItem + 1 : 0;
+		return _items[_curItem];
+	case 2:
+		_curItem = _curItem + 1 >= count ? count - 1 : _curItem + 1;
+		return _items[_curItem];
+	case 3:
+		// the second time the sound of the line is gone
+		if (_curItem >= 0)
+			_items[_curItem]->_soundId = 0;
+		else
+			_curItem++;
+		return _items[_curItem];
+	default:
+		return nullptr;
+	}
+}
+
 // CDialogController::InitForScene (F6CDC)
 void DialogController::initForScene(const XmlNode &node, uint sceneId) {
 	warning("STUB/untested: CDialogController::InitForScene (F6CDC) is not ported");
