@@ -508,7 +508,8 @@ uint8 *Renderer::preparePolygons(const Common::Array<BodyPolygon> &polygons, int
 
 			for (int16 idx = 0; idx < numVertices; ++idx) {
 				const uint16 shadeEntry = polygon.normals[idx];
-				const int16 shadeValue = polygon.intensity + modelData->normalTable[shadeEntry];
+				const int16 normalVal = shadeEntry < ARRAYSIZE(modelData->normalTable) ? modelData->normalTable[shadeEntry] : 0;
+				const int16 shadeValue = CLIP<int16>(polygon.intensity + normalVal, 0, 255);
 				const uint16 vertexIndex = polygon.indices[idx];
 				const I16Vec3 *point = &modelData->flattenPoints[vertexIndex];
 
@@ -523,7 +524,8 @@ uint8 *Renderer::preparePolygons(const Common::Array<BodyPolygon> &polygons, int
 				// only 1 shade value is used
 				destinationPolygon->renderType = materialType - MAT_FLAT;
 				const uint16 normalIndex = polygon.normals[0];
-				const int16 shadeValue = polygon.intensity + modelData->normalTable[normalIndex];
+				const int16 normalVal = normalIndex < ARRAYSIZE(modelData->normalTable) ? modelData->normalTable[normalIndex] : 0;
+				const int16 shadeValue = CLIP<int16>(polygon.intensity + normalVal, 0, 255);
 				destinationPolygon->colorIndex = shadeValue;
 			} else {
 				// no shade is used
@@ -756,46 +758,74 @@ void Renderer::animModel(ModelData *modelData, const BodyData &bodyData, RenderC
 	int32 numNormals = (int32)bodyData.getNormals().size();
 
 	if (numNormals) { // process normal data
-		uint16 *currentShadeDestination = (uint16 *)modelData->normalTable;
-		IMatrix3x3 *lightMatrix = &_matricesTable[0];
+		if (_engine->isLBA2()) {
+			const Common::Array<BodyNormal> &allNormals = bodyData.getNormals();
+			uint32 vIdx = 0;
+			uint32 fIdx = bodyData.getNumVertexNormals();
+			for (int32 boneIdx = 0; boneIdx < numBones; ++boneIdx) {
+				const IMatrix3x3 *lightMatrix = &_matricesTable[boneIdx];
+				const int64 lx = (int64)lightMatrix->row1.x * _normalLight.x + (int64)lightMatrix->row2.x * _normalLight.y + (int64)lightMatrix->row3.x * _normalLight.z;
+				const int64 ly = (int64)lightMatrix->row1.y * _normalLight.x + (int64)lightMatrix->row2.y * _normalLight.y + (int64)lightMatrix->row3.y * _normalLight.z;
+				const int64 lz = (int64)lightMatrix->row1.z * _normalLight.x + (int64)lightMatrix->row2.z * _normalLight.y + (int64)lightMatrix->row3.z * _normalLight.z;
 
-		numOfPrimitives = numBones;
-
-		int16 shadeIndex = 0;
-		int16 boneIdx = 0;
-		do { // for each element
-			numNormals = bodyData.getBone(boneIdx).numNormals;
-
-			if (numNormals) {
-				const IMatrix3x3 matrix = *lightMatrix * _normalLight;
-
-				for (int32 i = 0; i < numNormals; ++i) { // for each normal
-					const BodyNormal &normalPtr = bodyData.getNormal(shadeIndex);
-
-					const int32 x = (int32)normalPtr.x;
-					const int32 y = (int32)normalPtr.y;
-					const int32 z = (int32)normalPtr.z;
-
-					int32 intensity = 0;
-					intensity += matrix.row1.x * x + matrix.row1.y * y + matrix.row1.z * z;
-					intensity += matrix.row2.x * x + matrix.row2.y * y + matrix.row2.z * z;
-					intensity += matrix.row3.x * x + matrix.row3.y * y + matrix.row3.z * z;
-
-					if (intensity > 0) {
-						intensity >>= 14;
-						intensity /= normalPtr.prenormalizedRange;
-					} else {
-						intensity = 0;
+				const BodyBone &bone = bodyData.getBone(boneIdx);
+				for (int32 i = 0; i < bone.numVertices && vIdx < bodyData.getNumVertexNormals(); ++i, ++vIdx) {
+					if (vIdx < allNormals.size() && vIdx < ARRAYSIZE(modelData->normalTable)) {
+						const BodyNormal &n = allNormals[vIdx];
+						const int64 dot = lx * n.x + ly * n.y + lz * n.z;
+						modelData->normalTable[vIdx] = dot > 0 ? (int16)CLIP<int32>((int32)(dot >> 30), 0, 15) : 0;
 					}
-
-					*currentShadeDestination++ = (uint16)intensity;
-					++shadeIndex;
-				};
+				}
+				for (int32 i = 0; i < bone.numNormals; ++i, ++fIdx) {
+					if (fIdx < allNormals.size() && fIdx < ARRAYSIZE(modelData->normalTable)) {
+						const BodyNormal &n = allNormals[fIdx];
+						const int64 dot = lx * n.x + ly * n.y + lz * n.z;
+						modelData->normalTable[fIdx] = dot > 0 ? (int16)CLIP<int32>((int32)(dot >> 30), 0, 15) : 0;
+					}
+				}
 			}
+		} else {
+			uint16 *currentShadeDestination = (uint16 *)modelData->normalTable;
+			IMatrix3x3 *lightMatrix = &_matricesTable[0];
 
-			++boneIdx;
-			++lightMatrix;
-		} while (--numOfPrimitives);
+			numOfPrimitives = numBones;
+
+			int16 shadeIndex = 0;
+			int16 boneIdx = 0;
+			do { // for each element
+				numNormals = bodyData.getBone(boneIdx).numNormals;
+
+				if (numNormals) {
+					const IMatrix3x3 matrix = *lightMatrix * _normalLight;
+
+					for (int32 i = 0; i < numNormals; ++i) { // for each normal
+						const BodyNormal &normalPtr = bodyData.getNormal(shadeIndex);
+
+						const int32 x = (int32)normalPtr.x;
+						const int32 y = (int32)normalPtr.y;
+						const int32 z = (int32)normalPtr.z;
+
+						int32 intensity = 0;
+						intensity += matrix.row1.x * x + matrix.row1.y * y + matrix.row1.z * z;
+						intensity += matrix.row2.x * x + matrix.row2.y * y + matrix.row2.z * z;
+						intensity += matrix.row3.x * x + matrix.row3.y * y + matrix.row3.z * z;
+
+						if (intensity > 0) {
+							intensity >>= 14;
+							intensity /= normalPtr.prenormalizedRange;
+						} else {
+							intensity = 0;
+						}
+
+						*currentShadeDestination++ = (uint16)intensity;
+						++shadeIndex;
+					};
+				}
+
+				++boneIdx;
+				++lightMatrix;
+			} while (--numOfPrimitives);
+		}
 	}
 }
 
@@ -820,7 +850,7 @@ bool Renderer::affObjetIso(int32 x, int32 y, int32 z, int32 alpha, int32 beta, i
 		poswr.z = z;
 	}
 
-	if (!bodyData.isAnimated()) {
+	if (!bodyData.isAnimated() && !(_engine->isLBA2() && bodyData.getNumBones() > 0)) {
 #if 0
 		// TODO: fill modeldata.flattenedpoints
 		// not used in original source release
@@ -833,7 +863,7 @@ bool Renderer::affObjetIso(int32 x, int32 y, int32 z, int32 alpha, int32 beta, i
 	}
 	// restart at the beginning of the renderTable
 	RenderCommand *renderCmds = _renderCmds;
-	if (bodyData.isAnimated()) {
+	if (bodyData.isAnimated() || (_engine->isLBA2() && bodyData.getNumBones() > 0)) {
 		animModel(&_modelData, bodyData, renderCmds, renderAngle, poswr, modelRect);
 	}
 	if (!renderObjectIso(bodyData, &renderCmds, &_modelData, modelRect)) {

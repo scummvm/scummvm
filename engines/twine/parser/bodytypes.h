@@ -76,6 +76,9 @@ struct BodyPolygon {
 	Common::Array<uint16> normals;
 	int8 materialType = 0;
 	int16 intensity = 0; // color1 / color2
+	uint16 polyType = 0;
+	uint16 textureHandle = 0;
+	uint16 uv[4][2] = {{0, 0}, {0, 0}, {0, 0}, {0, 0}};
 };
 
 }

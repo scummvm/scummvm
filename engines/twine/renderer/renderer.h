@@ -125,7 +125,7 @@ private:
 	struct ModelData {
 		I16Vec3 computedPoints[800]; // List_Anim_Point
 		I16Vec3 flattenPoints[800];
-		int16 normalTable[500]{0};
+		int16 normalTable[1200]{0};
 	};
 
 	// this is a member var, because 10k on the stack is not supported by every platform
@@ -160,12 +160,12 @@ private:
 	IVec3 _normalLight; // NormalXLight, NormalYLight, NormalZLight
 	IVec3 _cameraRot; // CameraXr, CameraYr, CameraZr
 
-	RenderCommand _renderCmds[1000];
+	RenderCommand _renderCmds[1200];
 	/**
 	 * @brief Raw buffer for holding the render commands. This is a type followed by the command data
 	 * that is needed to render the primitive.
 	 */
-	uint8 _renderCoordinatesBuffer[10000]{0};
+	uint8 _renderCoordinatesBuffer[32768]{0};
 
 	bool _typeProj = TYPE_3D;
 

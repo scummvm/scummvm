@@ -53,6 +53,8 @@ private:
 	Common::Array<BodyNormal> _normals;
 	Common::Array<BodyLine> _lines;
 	Common::Array<BodyBone> _bones;
+	Common::Array<uint32> _textures;
+	uint32 _numVertexNormals = 0;
 
 	BoneFrame _boneStates[560];
 
@@ -116,6 +118,14 @@ public:
 
 	const BodyBone &getBone(int16 boneIdx) const {
 		return _bones[boneIdx];
+	}
+
+	const Common::Array<uint32> &getTextures() const {
+		return _textures;
+	}
+
+	uint32 getNumVertexNormals() const {
+		return _numVertexNormals;
 	}
 
 	bool loadFromStream(Common::SeekableReadStream &stream, bool lba1) override;
