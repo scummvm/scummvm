@@ -24,6 +24,7 @@
 #include "common/ptr.h"
 
 #include "ngi/ngi.h"
+#include "ngi/basesettings.h"
 #include "ngi/dialogcontroller.h"
 #include "ngi/font.h"
 #include "ngi/gobject.h"
@@ -1052,6 +1053,116 @@ void checkGObject() {
 	files.clear();
 }
 
+// a profile with a file
+class TestPlayer : public BasePlayer {
+public:
+	explicit TestPlayer(int index) : BasePlayer(index) {}
+
+	int _cleaned = 0;
+	Common::String _text = "none";
+
+	Common::String getSavePath(bool temp) override {
+		return Common::String::format("Saves/player%d.sav", _index);
+	}
+
+	void cleanXml() override {
+		_cleaned++;
+	}
+
+	void getXmlData(Common::String &text) override {
+		xmlOpenNodeWithAttr(text, "PLAYER");
+		xmlSerializeString(text, "text", _text);
+		xmlCloseNodeWithAttr(text);
+	}
+
+	void setXmlData(const XmlNode &node) override {
+		_text = node.attrStr("text", "?");
+	}
+};
+
+// the settings that count the saves
+class CountingSettings : public BaseSettings {
+public:
+	CountingSettings() : BaseSettings(0) {}
+
+	int _saves = 0;
+	bool _savingAtSave = false;
+
+	void save() override {
+		_saves++;
+		_savingAtSave = _saving;
+	}
+};
+
+// CBaseSettings: paths, XML of the settings, the profiles, the saving flag
+void checkBaseSettings() {
+	SaveFiles &files = g_ngi->saveFiles();
+	files.clear();
+	const int sound = g_ngi->getSoundSetting();
+	const int music = g_ngi->getMusicSetting();
+
+	BaseSettings settings(1);
+	check(settings.getSaving() && settings._firstRun && settings._players.empty() && settings._player == 0 && settings._localization == g_ngi->getResourceLocale(),
+		"CBaseSettings::CBaseSettings: saving on, no settings file, no profile, the language");
+	check(settings.getSavePath(false) == "Saves/settings.sav" && settings.getCurSavePath(false) == "Saves/00" && settings.getPlayerSavePath(7) == "Saves/07",
+		"CBaseSettings: the paths of the settings and the profiles");
+
+	// the XML text and its reader
+	settings.setCurPlayer(3);
+	g_ngi->setSoundSetting(33);
+	g_ngi->setMusicSetting(77);
+	settings._localization = "de";
+	Common::String text;
+	xmlCreateHeader(text);
+	settings.getXmlData(text);
+	Common::ScopedPtr<XmlNode> document(parseText(text.c_str()));
+	check(document && document->first().name() == "SETTINGS" && document->first().attrInt("player", 0) == 3 && document->first().attrInt("sound", 0) == 33
+		&& document->first().attrInt("music", 0) == 77 && Common::String(document->first().attrStr("localization", "")) == "de" && document->first().attrCount() == 5,
+		"CBaseSettings::GetXmlData: player, sound, music, subtitles, localization");
+	check(files.exist("Saves/settings.sav"), "CBaseSettings::SetCurPlayer: the settings are saved");
+	if (document) {
+		BaseSettings other(1);
+		g_ngi->setSoundSetting(5);
+		g_ngi->setMusicSetting(6);
+		other.setXmlData(document->first());
+		check(other._player == 3 && other._localization == "de" && g_ngi->getSoundSetting() == 33 && g_ngi->getMusicSetting() == 77, "CBaseSettings::SetXmlData: the values come back");
+		other.setXmlData(parseText("<?xml version=\"1.0\"?><SETTINGS/>")->first());
+		check(other._player == 0 && other._localization == "de" && g_ngi->getSoundSetting() == 60 && g_ngi->getMusicSetting() == 30, "CBaseSettings::SetXmlData: defaults 0, 60, 30, the language stays");
+	}
+
+	// the recursion over the profiles
+	TestPlayer *player = new TestPlayer(0);
+	settings._players.push_back(player);
+	player->_text = "saved";
+	settings.saveXml(false);
+	Common::String file;
+	check(files.read("Saves/player0.sav", file) && file.contains("text=\"saved\"") && files.exist("Saves/settings.sav"), "CBaseSettings::SaveXml: the settings and every profile");
+	player->_text = "changed";
+	player->_snapshotTaken = true;
+	settings.loadXml(false);
+	check(player->_text == "saved" && !player->_snapshotTaken, "CBaseSettings::LoadXml: every profile loads");
+	settings.cleanXml();
+	check(player->_cleaned == 1, "CBaseSettings::CleanXml: every profile is cleaned");
+
+	// DeletePlayer: the folder of the profile (its path) goes, the profile is cleaned
+	settings.deletePlayer(0);
+	check(!files.exist("Saves/00/x") && player->_cleaned == 2, "CBaseSettings::DeletePlayer: the profile is cleaned");
+	files.write("Saves/00/x", "1");
+	settings.deletePlayer(0);
+	check(!files.exist("Saves/00/x") && files.exist("Saves/player0.sav") && player->_cleaned == 3, "CBaseSettings::DeletePlayer: the folder of the profile goes");
+
+	// SetSaving saves before the flag goes off
+	CountingSettings counter;
+	counter.setSaving(false);
+	check(counter._saves == 1 && counter._savingAtSave && !counter.getSaving(), "CBaseSettings::SetSaving(0): saves first, then the flag goes off");
+	counter.setSaving(true);
+	check(counter._saves == 1 && counter.getSaving(), "CBaseSettings::SetSaving(1): no save");
+
+	g_ngi->setSoundSetting(sound);
+	g_ngi->setMusicSetting(music);
+	files.clear();
+}
+
 // XmlWriter: the text of the original (FE94C..FF4E8) and its reader
 void checkXmlWriter() {
 	Common::String text;
@@ -1113,6 +1224,7 @@ void runXmlCheck(const Common::String &what) {
 	checkXmlWriter();
 	checkSaveFiles();
 	checkGObject();
+	checkBaseSettings();
 	XmlCheck::checkAchievementController();
 	XmlCheck::checkAchievementsPage();
 	XmlCheck::checkAchievementsController();

@@ -140,6 +140,8 @@ public:
 	bool isSpaceEnabled() const;
 	/** CDialogController::SetRender (F6946): of the defaults */
 	void setRender(bool render);
+	/** The byte +40 of the controller, the render flag of the defaults (CBaseSettings::GetXmlData) */
+	bool getRender() const { return _defaultParams._render; }
 
 	/** CDialogController::Say (F7484): the part starts, the one that talks stops */
 	void say(uint partId, Scene *scene);

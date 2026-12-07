@@ -2,6 +2,7 @@ MODULE := engines/ngi
 
 MODULE_OBJS = \
 	anihandler.o \
+	basesettings.o \
 	behavior.o \
 	console.o \
 	debugger.o \

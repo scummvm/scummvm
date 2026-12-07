@@ -605,6 +605,12 @@ public:
 	bool readSaveSections(const SaveExtension *extension, GameVar *objectStates);
 	/** CBaseSettings::Save (ED264): the autosave of the ScummVM when the saving is on */
 	void saveSettings();
+	/** CGame::SaveXml (FCEB0): the autosave of the ScummVM stands in for the files (D60) */
+	void saveXml(bool temp);
+	/** CGame::LoadXml (FCDD8) */
+	void loadXml(bool temp);
+	/** CGame::CleanXml (FCF9E) */
+	void cleanXml(bool settings);
 	/** the engine asked to quit or to return to the launcher: the autosave of the period (not at 0) */
 	void autosaveOnQuit();
 	bool hasFeature(EngineFeature f) const override;

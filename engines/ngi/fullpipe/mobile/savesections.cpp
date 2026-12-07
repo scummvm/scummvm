@@ -225,6 +225,29 @@ void NGIEngine::saveSettings() {
 		saveAutosaveIfEnabled();
 }
 
+// CGame::SaveXml (FCEB0): the ScummVM save stands in for the files (D60), no scene state
+void NGIEngine::saveXml(bool temp) {
+	if (temp) {
+		warnOnce("CGame::SaveXml(true): the snapshot of the start of a queue is not written");
+		return;
+	}
+	saveAutosaveIfEnabled();
+}
+
+// CGame::LoadXml (FCDD8): the load is readSaveSections
+void NGIEngine::loadXml(bool temp) {
+	warnOnce("CGame::LoadXml: the files are the ScummVM save, loaded by readSaveSections");
+}
+
+// CGame::CleanXml (FCF9E): the load list, the interactions and the scenes are not ported
+void NGIEngine::cleanXml(bool settingsToo) {
+	warnOnce("CGame::CleanXml(0): the load list, CInteractionController::CleanXml and the CleanXml of the scenes are not ported");
+	if (settingsToo)
+		warnOnce("CSettings::CleanXml is not ported");
+	if (_inventory)
+		_inventory->cleanXml();
+}
+
 void NGIEngine::autosaveOnQuit() {
 	if (usesXMLProject() && _gameLoader && _currentScene)
 		saveAutosaveIfEnabled();
