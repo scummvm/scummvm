@@ -1995,6 +1995,7 @@ void Scene::initFromDocument() {
 	addRoamingPictures();
 	repopulateRenderables();
 	_interactionQueueCounter = 0;
+	_queueCounter = 0; // +264: the keys of the made queues start at 0, before the ids of the XML queues
 	for (uint i = 0; i < node.childCount(); i++) {
 		if (node[i].name() == "INTERACTION")
 			getGameLoaderInteractionController()->addInteract(node[i], this);
