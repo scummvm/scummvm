@@ -1461,6 +1461,9 @@ void SceneTag::loadSceneXML(const GameProject &project) {
 		return;
 	}
 
+	// CScene +76: the document for CleanXml; the file is read twice until D14 step 13 (D121)
+	scene->_xmlDocument.reset(loadXmlDocument(SearchMan.createReadStreamForMember(path), path.toString()));
+
 	project.addInteractions(scene.get()); // CGame::LoadInteractions: the INTERACTION nodes of this scene
 	// CStateManager::Init has resolved the loaded scenes already, this one is new
 	if (g_ngi->_stateManager)

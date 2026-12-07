@@ -27,6 +27,7 @@
 #include "ngi/fullpipe/mobile/waitscreen.h"
 #include "ngi/preloadmanager.h"
 #include "ngi/scenecontroller.h"
+#include "ngi/fullpipe/mobile/controllerhelpers.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
 
 #include "ngi/objects.h"
@@ -44,6 +45,8 @@
 #include "ngi/guimanager.h"
 #include "ngi/debugger.h"
 #include "ngi/inventory.h"
+#include "ngi/objectbuilder.h"
+#include "ngi/xmlnode.h"
 #include "backends/keymapper/keymapper.h"
 
 #include "ngi/fullpipe/constants.h"
@@ -1747,6 +1750,101 @@ DialogPart *Scene::findDialogPart(uint partId) const {
 void Scene::setController(ISceneController *controller) {
 	_controller.reset(controller);
 	controller->_scene = this;
+}
+
+// CScene::SetObjectBuilder (11F694)
+void Scene::setObjectBuilder(ObjectBuilder *builder) {
+	_objectBuilder.reset(builder);
+}
+
+// CScene::ClearRoamingParams (12172C)
+void Scene::clearRoamingParams() {
+	_roamingParams.clear();
+}
+
+// CScene::SetXmlData (123E10); ADDANI and ADDPIC of a missing object are STUBs
+void Scene::setXmlData(const XmlNode &node) {
+	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
+
+	_currentEntranceId = ids.find(node.attrStr("entrance", ""));
+	_runningQueueId = node.attrInt("interruptQueue", -1);
+	const XmlVector2 scroll = node.attrVector2("scroll", 0.0f, 0.0f);
+	_x = scroll.x;
+	_y = scroll.y;
+
+	for (uint i = 0; i < node.childCount(); i++) {
+		const XmlNode &child = node[i];
+		const Common::String &name = child.name();
+		GameObject *object = nullptr;
+
+		if (name == "PICTURE") {
+			object = findPictureObjectById(static_cast<int16>(ids.find(child.attrStr("id", ""))), child.attrInt("copy", 0));
+		} else if (name == "SELECTION") {
+			const int id = static_cast<int16>(ids.find(child.attrStr("id", "")));
+			const int copy = child.attrInt("copy", 0);
+
+			for (Selection *selection : _selections) {
+				if (selection->_id == id && selection->_copyId == copy)
+					object = selection;
+			}
+		} else if (name == "ANI") {
+			object = findAniObjectById(static_cast<int16>(ids.find(child.attrStr("id", ""))), child.attrInt("copy", 0));
+		} else if (name == "ADDANI") {
+			object = findVisibleObject(static_cast<int16>(ids.find(child.attrStr("id", ""))), child.attrInt("copy", 0));
+			if (!object) {
+				warnOnce("CScene::SetXmlData ADDANI of an object that the scene does not have (the owner scene, AddRoamingObject)");
+				continue;
+			}
+			object->setXmlData(child);
+
+			for (uint j = 0; j < child.childCount(); j++) {
+				if (child[j].name() != "ROAMING_PARAMS")
+					continue;
+
+				RoamingObjectParam param;
+				const uint id = child[j].attrInt("id", 0);
+				param._flags = child[j].attrInt("flags", 0);
+				param._staticId = child[j].attrInt("static", 0);
+				const XmlVector2 center = child[j].attrVector2("center", 0.0f, 0.0f);
+				param._center = Vector2{ center.x, center.y };
+				param._z = child[j].attrFloat("z", 0.0f);
+				param._mirror = child[j].attrBool("mirror", false);
+				if (!_roamingParams.contains(id))
+					_roamingParams.setVal(id, param);
+			}
+			continue;
+		} else if (name == "ADDPIC") {
+			object = findPictureObjectById(static_cast<int16>(ids.find(child.attrStr("id", ""))), child.attrInt("copy", 0));
+			if (!object) {
+				warnOnce("CScene::SetXmlData ADDPIC of a picture that the scene does not have (the owner scene, AddRoamingObject)");
+				continue;
+			}
+		} else if (name == "BEHAVIORCONTROLLER") {
+			warnOnce("CBehaviorController::SetXmlData is not ported (the moves of the animations are a flat list here, D66)");
+			continue;
+		}
+
+		if (object)
+			object->setXmlData(child);
+	}
+}
+
+// CScene::CleanXml (121770)
+void Scene::cleanXml() {
+	if (!_xmlDocument) {
+		warnOnce("CScene::CleanXml: the scene has no document");
+		return;
+	}
+
+	const XmlNode &design = _xmlDocument->child("SCENE");
+
+	clearRoamingParams();
+	setXmlData(design);
+	if (_objectBuilder)
+		_objectBuilder->cleanXml(design);
+	_runningQueueId = -1;
+	if (_controller)
+		_controller->cleanXml();
 }
 
 void Scene::renderMiddleLayer() {

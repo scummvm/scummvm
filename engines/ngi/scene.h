@@ -23,6 +23,7 @@
 #define NGI_SCENE_H
 
 #include "common/events.h"
+#include "common/hashmap.h"
 
 #include "common/ptr.h"
 #include "ngi/objects.h"
@@ -44,6 +45,16 @@ class Selection;
 class Motion8Controller;
 class ZController;
 class XmlNode;
+class ObjectBuilder;
+
+/** RoamingObjectParam (0x20): where a roaming object stood, CScene::AddRoamingObjectParam */
+struct RoamingObjectParam {
+	Vector2 _center;
+	float _z = 0.0f; // +8
+	int _staticId = 0; // +12
+	bool _mirror = false; // +24
+	int _flags = 0; // +28
+};
 
 class Scene : public Background {
  public:
@@ -103,6 +114,18 @@ class Scene : public Background {
 	Common::ScopedPtr<Motion8Controller> _motion8Controller;
 	/** XML ZCONTROLLER (CScene+72) */
 	Common::ScopedPtr<ZController> _zController;
+	/** CScene +76: the document the scene was made from, kept for CleanXml; owned */
+	Common::ScopedPtr<XmlNode> _xmlDocument;
+	/** CScene +80: SetObjectBuilder (11F694) replaces the builder, owned */
+	Common::ScopedPtr<ObjectBuilder> _objectBuilder;
+	void setObjectBuilder(ObjectBuilder *builder);
+	/** CScene +364: the parameters of the roaming objects by id; ClearRoamingParams (12172C) */
+	Common::HashMap<uint, RoamingObjectParam> _roamingParams;
+	void clearRoamingParams();
+	/** CScene::SetXmlData (123E10): the scene node with its objects */
+	void setXmlData(const XmlNode &node) override;
+	/** CScene::CleanXml (121770): the design node again */
+	void cleanXml() override;
 	/** CScene +48 (SetController): the logic of the scene, owned here */
 	Common::ScopedPtr<class ISceneController> _controller;
 	void setController(ISceneController *controller);
