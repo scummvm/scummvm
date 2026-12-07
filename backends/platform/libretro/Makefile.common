@@ -204,6 +204,9 @@ DEFINES += -DUSE_VGMTRANS_AUDIO
 USE_MIDI         = 1
 DEFINES += -DUSE_MIDI
 
+USE_SJIS         = 1
+DEFINES += -DUSE_SJIS
+
 # Paths
 SCUMMVM_PATH         := $(ROOT_PATH)/../../..
 DEPS_PATH            := $(ROOT_PATH)/deps
