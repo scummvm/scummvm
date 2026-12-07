@@ -190,8 +190,7 @@ void GameDarkHalf::handleVerb() {
 		r0_handleVerb();
 		break;
 	case 1:
-		// TODO: r1_handleVerb
-		guess_tempLookAtFallback();
+		r1_handleVerb();
 		break;
 	case 2:
 		r2_handleVerb();
@@ -1835,6 +1834,325 @@ void GameDarkHalf::playAnimation(const char *libName, const char *const *frames,
 
 void GameDarkHalf::restoreBackgroundFromWork() {
 	_backgroundSurface->drawSurface(_workSurface, 0, 0);
+}
+
+void GameDarkHalf::r1_handleVerb() {
+	// Objects 21: whiskey bottle, 22: pistol, 23: living room, 24: jacket, 25: note, 26: mirror, 28: Liz, 29: bed,
+	// 30: closet, 31: window, 34: lamp, 35: drawer, 36: shirt
+	switch (_verbNumber) {
+	case kVerbLook:
+		if (_hotspotTextId == 26) {
+			r1_lookInMirror();
+		} else {
+			// Improvement: The original had a bug: the test is written with '&' instead of '&&' ((id == 29) & _gameFlags1 & 0x4000),
+			// so it's always false and the description of the bed was always displayed. 
+			// This is fixed so that it eventually displays "Liz is already in bed" when it's the case.
+			const bool isBed = (_hotspotTextId == 29);
+			if (isBed && (_gameFlags1 & 0x4000))
+				displayText(1092);
+			else
+				displayText(_hotspotTextId);
+		}
+		break;
+	case kVerbWalkTo:
+		if (_hotspotTextId == 23)
+			refreshBackground(0, 95, 95, 0, true);
+		break;
+	case kVerbOpen:
+		if (_hotspotTextId == 35)
+			r1_openCloseDrawer(true);
+		else if (_hotspotTextId == 30)
+			r1_openCloseCloset(true);
+		else if (_hotspotTextId == 31)
+			displayText(1059);
+		break;
+	case kVerbClose:
+		if (_hotspotTextId == 35)
+			r1_openCloseDrawer(false);
+		else if (_hotspotTextId == 30)
+			r1_openCloseCloset(false);
+		break;
+	case kVerbPickUp:
+		if (_hotspotTextId == 36)
+			r1_pickUpShirt();
+		else if (_hotspotTextId == 21)
+			r1_putBottleInCloset(false);
+		else if (_hotspotTextId == 22)
+			r1_putPistolInCloset(false);
+		else if (_hotspotTextId == 25)
+			r1_pickUpNote();
+		break;
+	case kVerbSearch:
+		if (_hotspotTextId == 24) {
+			r1_searchJacket();
+		} else if (_hotspotTextId == 29 && (_gameFlags1 & 0x4000)) {
+			displayText(1092);
+		} else if (_hotspotTextId == 30) {
+			if (!(_gameFlags0 & 0x400)) {
+				displayText(1070);
+			} else if (_inventoryItems[18].locationId == 1 && _inventoryItems[39].locationId == 1) {
+				displayText(1184);
+			} else if (_inventoryItems[18].locationId == 1) {
+				displayText(1185);
+			} else if (_inventoryItems[39].locationId == 1) {
+				displayText(1186);
+			} else {
+				displayText(1051);
+			}
+		} else {
+			displayText(1051);
+		}
+		break;
+	case kVerbUse:
+		if (_hotspotTextId == 30 && _firstObjectId == inventoryHotspotId(18))
+			r1_putBottleInCloset(true);
+		else if (_hotspotTextId == 30 && _firstObjectId == inventoryHotspotId(39))
+			r1_putPistolInCloset(true);
+		else if (_hotspotTextId == 34)
+			r1_turnOffLamp();
+		else if (_hotspotTextId == 29)
+			displayText(1167);
+		else
+			displayText(1063);
+		break;
+	case kVerbPush:
+	case kVerbTalkTo:
+		if (_hotspotTextId == 28)
+			displayText(1156);
+		break;
+	case kVerbGiveTo:
+		displayText(1063);
+		break;
+	default:
+		break;
+	}
+}
+
+// The reflection is drawn in the mirror while Thad is displayed, then the room is redrawn in the background
+void GameDarkHalf::r1_lookInMirror() {
+	GxlArchive *kra01Gxl = new GxlArchive("kra01");
+	drawRoomImage(kra01Gxl, "mirror.pcx", 62, 43);
+	displayCharacterSpriteAction(2, 0);
+	drawRoomImage(kra01Gxl, "backg.pcx", 0, 0);
+	r1_refreshRoomBackground_proc(kra01Gxl);
+	delete kra01Gxl;
+	displayText(_hotspotTextId);
+}
+
+void GameDarkHalf::r1_openCloseDrawer(bool open) {
+	if (!open && !(_gameFlags0 & 0x100)) {
+		displayText(1054);
+		return;
+	}
+	if (open && (_gameFlags0 & 0x100)) {
+		displayText(1053);
+		return;
+	}
+
+	displayCharacterSpriteAction(0, 6);
+	if (open) {
+		_gameFlags0 |= 0x100;
+		// Objects 35: drawer, 36: shirt
+		if (!(_gameFlags6 & 8)) {
+			moveObjectToRoom(36, 1);
+			moveObjectToNowhere(35);
+		}
+	} else {
+		// The objects 35 and 36 aren't restored
+		_gameFlags0 &= ~0x100;
+	}
+	refreshBackground(1, _thadX, _thadY, _thadDirection, false);
+	displayText(1065);
+}
+
+void GameDarkHalf::r1_openCloseCloset(bool open) {
+	if (!open && !(_gameFlags0 & 0x400)) {
+		displayText(1054);
+		return;
+	}
+	if (open && (_gameFlags0 & 0x400)) {
+		displayText(1053);
+		return;
+	}
+
+	if (open)
+		_gameFlags0 |= 0x400;
+	else
+		_gameFlags0 &= ~0x400;
+
+	GxlArchive *kra01Gxl = new GxlArchive("kra01");
+	// Objects 21: whiskey bottle, 22: pistol, 24: jacket
+	if (open) {
+		if (_inventoryItems[18].locationId == 1)
+			moveObjectToRoom(21, 1);
+		if (_inventoryItems[39].locationId == 1)
+			moveObjectToRoom(22, 1);
+		if (_chapter > 2 && !(_gameFlags7 & 0x1000))
+			moveObjectToRoom(24, 1);
+	} else {
+		moveObjectToNowhere(21);
+		moveObjectToNowhere(22);
+		moveObjectToNowhere(24);
+		drawRoomImage(kra01Gxl, "closet1.pcx", 136, 41);
+	}
+
+	displayCharacterSpriteAction(3, 6);
+	refreshBackground(_roomNumber, _thadX, _thadY, 3, false);
+	delete kra01Gxl;
+	displayText(1065);
+}
+
+void GameDarkHalf::r1_pickUpShirt() {
+	_gameFlags6 |= 8;
+	_inventoryItems[5].locationId = -1;
+	moveObjectToNowhere(36);
+	moveObjectToRoom(35, 1);
+	refreshBackground(1, _thadX, _thadY, _thadDirection, false);
+	displayText(1065);
+}
+
+// Puts the bloody whiskey bottle in the closet, or takes it back
+void GameDarkHalf::r1_putBottleInCloset(bool put) {
+	if (!(_gameFlags0 & 0x400)) {
+		displayText(1070);
+		return;
+	}
+
+	displayCharacterSpriteAction(0, 4);
+	if (put) {
+		moveObjectToRoom(21, 1);
+		_inventoryItems[18].locationId = 1;
+	} else {
+		moveObjectToNowhere(21);
+		_inventoryItems[18].locationId = -1;
+	}
+	refreshBackground(_roomNumber, _thadX, _thadY, 3, false);
+	displayText(put ? 1113 : 1065);
+}
+
+// Puts the pistol in the closet, or takes it back
+void GameDarkHalf::r1_putPistolInCloset(bool put) {
+	if (!(_gameFlags0 & 0x400)) {
+		displayText(1070);
+		return;
+	}
+
+	displayCharacterSpriteAction(0, 4);
+	if (put) {
+		moveObjectToRoom(22, 1);
+		_inventoryItems[39].locationId = 1;
+	} else {
+		moveObjectToNowhere(22);
+		_inventoryItems[39].locationId = -1;
+	}
+	refreshBackground(_roomNumber, _thadX, _thadY, 3, false);
+	displayText(put ? 1113 : 1065);
+}
+
+// The note from Liz (item 21)
+void GameDarkHalf::r1_pickUpNote() {
+	displayText(1091);
+	moveObjectToNowhere(25);
+	_inventoryItems[21].locationId = -1;
+	_gameFlags7 |= 2;
+	refreshBackground(_roomNumber, _thadX, _thadY, 3, false);
+}
+
+// Nine dollars in the pocket of Liz's jacket
+void GameDarkHalf::r1_searchJacket() {
+	displayCharacterSpriteAction(0, 6);
+	displayText(1090);
+	moveObjectToNowhere(24);
+	_moneyAmount += 9;
+	_inventoryItems[4].locationId = -1;
+	_gameFlags7 |= 0x1000;
+}
+
+// Thad goes to sleep: end of the chapter
+void GameDarkHalf::r1_turnOffLamp() {
+	if (!(_gameFlags1 & 0x1000)) {
+		displayText(1086);
+		return;
+	}
+	if (_gameFlags1 & 0x2000) {
+		displayText(1169);
+		return;
+	}
+
+	displayCharacterSpriteAction(0, 7);
+	CursorMan.showMouse(false);
+	_vm->_screen->fillRect(0, 0, 320, 200, 0);
+
+	if (_chapter != 3) {
+		// Next morning, Liz is up
+		_gameFlags0 |= 0x20;
+		_gameFlags1 &= ~0x4000;
+	}
+	_gameFlags1 &= ~0x1000;
+
+	if (_chapter == 1) {
+		_gameFlags0 |= 8;
+		guess_townMapLocations[0] = 0;
+		guess_townMapLocations[1] = 0;
+		guess_townMapLocations[4] = 0;
+		moveObjectToNowhere(139);
+		moveObjectToNowhere(63);
+	} else if (_chapter == 2) {
+		guess_townMapLocations[0] = 0;
+		guess_townMapLocations[4] = 0;
+		// Objects 24: jacket, 25: note
+		moveObjectToRoom(24, 1);
+		moveObjectToRoom(25, 1);
+		// The phone rings
+		_gameFlags2 |= 1;
+	} else if (_chapter == 3) {
+		// The phone rings at four in the morning
+		_gameFlags2 |= 1;
+		_gameFlags3 |= 0x200;
+	}
+
+	playChapterEndCutscene();
+	++_chapter;
+	if (_chapter != 4) {
+		GxlArchive *kra01Gxl = new GxlArchive("kra01");
+		_vm->drawImageToScreen(kra01Gxl, "text.pcx", 76, 54);
+		delete kra01Gxl;
+	}
+
+	_vm->waitMillis(2000);
+	refreshBackground(1, 215, 115, 0, true);
+	CursorMan.showMouse(true);
+}
+
+void GameDarkHalf::playChapterEndCutscene() {
+	switch (_chapter) {
+	case 1:
+		guess_chapter1EndCutscene();
+		break;
+	case 2:
+		guess_chapter2EndCutscene();
+		break;
+	case 3:
+		guess_chapter3EndCutscene();
+		break;
+	default:
+		break;
+	}
+}
+
+// TODO
+void GameDarkHalf::guess_chapter1EndCutscene() {
+	warning("guess_chapter1EndCutscene: not implemented yet");
+}
+
+// TODO
+void GameDarkHalf::guess_chapter2EndCutscene() {
+	warning("guess_chapter2EndCutscene: not implemented yet");
+}
+
+// TODO
+void GameDarkHalf::guess_chapter3EndCutscene() {
+	warning("guess_chapter3EndCutscene: not implemented yet");
 }
 
 } // End of namespace DarkHalf
