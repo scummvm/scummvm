@@ -335,6 +335,8 @@ void LoadDump::dumpScene(Scene &scene, const Common::String &tag) {
 	line(Common::String::format("scene name %s bg %s xy %s,%s dims %d,%d putPrev %d picNotLoad %d waitscreen %d drawOffset %d entrance %d hero %s loadingTotal %u",
 		quoted(scene._sceneName).c_str(), quoted(scene._bgname).c_str(), fl(scene._x).c_str(), fl(scene._y).c_str(), scene._dims.x, scene._dims.y, scene._putPrev, scene._picNotLoad,
 		scene._waitscreen, scene._drawOffset, scene._currentEntranceId, idName(scene._heroId).c_str(), scene._loadingTotal));
+	line(Common::String::format("scene2 serializable %d align %s printTextOnCursor %d cursorFont %d textOnCursorOfs %s,%s",
+		scene._serializable, quoted(scene._align).c_str(), scene._printTextOnCursor, scene._cursorFont != nullptr, fl(scene._textOnCursorOfsX).c_str(), fl(scene._textOnCursorOfsY).c_str()));
 	line(Common::String::format("counts pictures %u anis %u renderables %u roamingPictures %u roamingAnis %u roamingObjects %u queues %u made %u interactionQueues %u entrances %u selections %u",
 		scene._pictureObjects.size(), scene._aniObjects.size(), scene._renderables.size(), scene._roamingPictures.size(), scene._roamingAnis.size(), scene._roamingObjects.size(),
 		scene._messageQueues.size(), scene._madeQueues.size(), scene._interactionQueues.size(), scene._entrances.size(), scene._selections.size()));
@@ -364,7 +366,7 @@ void LoadDump::dumpScene(Scene &scene, const Common::String &tag) {
 	dumpInteractions(scene);
 
 	for (const Entrance &entrance : scene._entrances)
-		line(Common::String::format("ENTRANCE scene %d id %s queue %s hero %s", entrance._sceneId, idName(entrance._id).c_str(), idName(entrance._queueId).c_str(), idName(entrance._heroId).c_str()));
+		line(Common::String::format("ENTRANCE scene %d id %s queue %s hero %s copy %d", entrance._sceneId, idName(entrance._id).c_str(), idName(entrance._queueId).c_str(), idName(entrance._heroId).c_str(), entrance._copyId));
 
 	if (scene._soundList) {
 		for (int i = 0; i < scene._soundList->getCount(); i++) {
