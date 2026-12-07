@@ -437,6 +437,12 @@ class TwinEMetaEngineDetection : public AdvancedMetaEngineDetection<ADGameDescri
 public:
 	TwinEMetaEngineDetection() : AdvancedMetaEngineDetection(twineGameDescriptions, twineGames) {
 		_guiOptions = GUIO11(GAMEOPTION_WALL_COLLISION, GAMEOPTION_DISABLE_SAVE_MENU,  GAMEOPTION_DEBUG, GAMEOPTION_SOUND, GAMEOPTION_VOICES, GAMEOPTION_TEXT, GAMEOPTION_MOVIES, GAMEOPTION_MOUSE, GAMEOPTION_USA_VERSION, GAMEOPTION_HIGH_RESOLUTION, GAMEOPTION_TEXT_TO_SPEECH);
+#ifdef USE_TINYGL
+		_guiOptions += GAMEOPTION_TINYGL;
+#endif
+#ifdef USE_OPENGL_GAME
+		_guiOptions += GAMEOPTION_OPENGL;
+#endif
 	}
 
 	const char *getName() const override {
