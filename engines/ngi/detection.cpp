@@ -47,7 +47,7 @@ static const DebugChannelDef debugFlagList[] = {
 	{NGI::kDebugSplash, "splash", "Shows the start screen (logos, progress bar) with --boot-param too"},
 	{NGI::kDebugFrameTimes, "frametimes", "Logs the time of every pass of the main loop and of its parts, HITCH lines and a summary"},
 	{NGI::kDebugClock, "clock", "Logs the game time (CLOCK t MS) at the start of every pass: the headless tests time the log lines with it"},
-	{NGI::kDebugDocLoad, "docload", "Loads the XML scenes with Scene::initFromDocument (CScene::Init) instead of the SAX parser (D14 step 13, temporary)"},
+	{NGI::kDebugSaxLoad, "saxload", "Loads the XML scenes with the SAX parser instead of Scene::initFromDocument (CScene::Init), D14 step 13, goes with 13e"},
 	DEBUG_CHANNEL_END
 };
 

@@ -1279,9 +1279,9 @@ const char *NGIEngine::getResourceLocale() const {
 	}
 }
 
-// D14 step 13: --debugflags=docload loads the scenes through Scene::initFromDocument
+// CScene::Init (123748) loads the scenes; --debugflags=saxload keeps the SAX parser until D14 13e
 static bool docLoad() {
-	return DebugMan.isDebugChannelEnabled(kDebugDocLoad);
+	return !DebugMan.isDebugChannelEnabled(kDebugSaxLoad);
 }
 
 bool loadSceneXmlFile(const GameProject &project, Scene &scene, const Common::String &path) {
@@ -1328,7 +1328,7 @@ void SceneTag::loadSceneXML(const GameProject &project) {
 		return;
 	}
 
-	// CScene +76: the document for CleanXml; the file is read twice until D14 step 13 (D121)
+	// CScene +76: the SAX path reads the file a second time for CleanXml (goes with 13e)
 	if (!documents)
 		scene->_xmlDocument.reset(loadXmlDocument(SearchMan.createReadStreamForMember(path), path.toString()));
 

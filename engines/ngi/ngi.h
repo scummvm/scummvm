@@ -69,7 +69,7 @@ enum {
 	kDebugSplash,
 	kDebugFrameTimes,
 	kDebugClock,
-	kDebugDocLoad,
+	kDebugSaxLoad,
 };
 
 enum NGIActions {
