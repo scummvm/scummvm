@@ -19,19 +19,24 @@
  *
  */
 
-#include "common/endian.h"
 #include "common/events.h"
 #include "common/system.h"
 #include "common/textconsole.h"
 
 #include "bolt/bolt.h"
+#include "bolt/carnival/cdi_audio.h"
 #include "bolt/carnival/cdi_display.h"
+#include "bolt/carnival/cdi_mpeg.h"
+#include "bolt/carnival/cdi_pointer.h"
+#include "bolt/carnival/cdi_stream.h"
 
 namespace Bolt {
 
 static const byte kButtonTable[16] = {
 	0x00, 0x01, 0x02, 0x03, 0x02, 0x03, 0x02, 0x03, 0x05, 0x05, 0x07, 0x07, 0x04, 0x05, 0x06, 0x07
 };
+
+static const byte kMaxDeferredSignals = 8;
 
 static const byte kDirectionTable[16] = {
 	0xFF, 0x02, 0x06, 0xFF, 0x04, 0x03, 0x05, 0xFF, 0x00, 0x01, 0x07, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
@@ -40,13 +45,8 @@ static const byte kDirectionTable[16] = {
 bool BoltEngine::initInterrupts() {
 	_intStruct.tickStep = 1;
 	_intStruct.frameStep = 1;
-	_intStruct.spare = 0x1A5E0;
-	_intStruct.fieldTotal = 0;
 
 	return true;
-}
-
-void BoltEngine::termInterrupts() {
 }
 
 void BoltEngine::addIntNode(IntNode *node) {
@@ -115,17 +115,38 @@ void BoltEngine::removeSignal(int32 code) {
 
 	_signalFuncs[slot] = nullptr;
 	_signalArgs[slot] = 0;
+	_signalDeferred[slot] = 0;
 }
 
 void BoltEngine::dispatchSignal(int32 code) {
 	int32 slot = (code - 0x100) / 4;
 
 	if ((code & 0x17C) == code && code >= 0x100 && slot < (int32)ARRAYSIZE(_signalFuncs) && _signalFuncs[slot] != nullptr) {
+		if (_signalActive[slot]) {
+			if (code == _vidSignal)
+				_compositor->dcSsig(_vPath, _vidSignal, 0);
+			else if (_signalDeferred[slot] < kMaxDeferredSignals)
+				_signalDeferred[slot]++;
+			else
+				warning("BoltEngine::dispatchSignal(): The deferred signal queue of the slot %d is full", slot);
+
+			return;
+		}
+
+		_signalActive[slot] = true;
 		_signalFuncs[slot](_signalArgs[slot]);
+
+		while (_signalDeferred[slot] > 0 && _signalFuncs[slot] != nullptr) {
+			_signalDeferred[slot]--;
+			_signalFuncs[slot](_signalArgs[slot]);
+		}
+
+		_signalDeferred[slot] = 0;
+		_signalActive[slot] = false;
 		return;
 	}
 
-	warning("BoltEngine::dispatchSignal(): Unexpected signal number $%X - Application terminated", code);
+	warning("BoltEngine::dispatchSignal(): The signal code 0x%X has no handler", code);
 }
 
 void BoltEngine::videoSig() {
@@ -196,7 +217,6 @@ void BoltEngine::videoSig() {
 	_intStruct.frameCount += _intStruct.frameStep;
 	_intStruct.tickCount += _intStruct.tickStep;
 	_intStruct.fieldCount++;
-	_intStruct.fieldTotal++;
 
 	_compositor->dcSsig(_vPath, _vidSignal, 0);
 }
@@ -421,18 +441,61 @@ Common::String BoltEngine::csdDevparam(const Common::String &name) {
 	return Common::String();
 }
 
+Common::String BoltEngine::csdDevnameMem(int32 type, int32 num) {
+	if (_mpeg == nullptr || num != 1)
+		return Common::String();
+
+	if (type == 0x5A)
+		return "/mv";
+
+	if (type == 0x5B)
+		return "/ma";
+
+	return Common::String();
+}
+
 int32 BoltEngine::osOpen(const Common::String &name, int32 mode) {
+	if (name == "/mv")
+		return kMpegVideoPath;
+
+	if (name == "/ma")
+		return kMpegAudioPath;
+
 	if (name == "/audio")
 		return kAudioPath;
 
-	return _compositor->openPath(name);
+	if (name.hasPrefix("/"))
+		return _compositor->openPath(name);
+
+	return _stream->openPath(name);
 }
 
 int32 BoltEngine::osClose(int32 path) {
-	if (path == kAudioPath)
+	if (path == kMpegVideoPath || path == kMpegAudioPath || path == kAudioPath)
 		return 0;
 
+	if (path >= CdiStreamPlayer::kFirstPath)
+		return _stream->closePath(path);
+
 	return _compositor->closePath(path);
+}
+
+int32 BoltEngine::osLseek(int32 path, int32 position, int32 whence) {
+	if (path < CdiStreamPlayer::kFirstPath) {
+		_compositor->setErrno(201);
+		return -1;
+	}
+
+	return _stream->seekPath(path, position, whence);
+}
+
+void BoltEngine::waitMilliseconds(uint32 milliseconds) {
+	uint32 deadline = _system->getMillis() + milliseconds;
+
+	while (_system->getMillis() < deadline && !shouldQuit()) {
+		pumpSignals();
+		_system->delayMillis(1);
+	}
 }
 
 void BoltEngine::osSleep(int32 ticks) {
@@ -448,7 +511,22 @@ int32 BoltEngine::scAtten(int32 path, uint32 attenuation) {
 		return -1;
 	}
 
+	_audio->setAttenuation(attenuation);
+
 	return 0;
+}
+
+void BoltEngine::pauseEngineIntern(bool pause) {
+	Engine::pauseEngineIntern(pause);
+
+	releaseInput();
+}
+
+void BoltEngine::releaseInput() {
+	_hostButtons = 0;
+
+	if (_pointer != nullptr)
+		_pointer->releaseAll();
 }
 
 void BoltEngine::pumpSignals() {
@@ -459,38 +537,73 @@ void BoltEngine::pumpSignals() {
 	int32 signal;
 	int32 i;
 
-	if (_inPumpSignals)
-		return;
-
-	_inPumpSignals = true;
+	_pumpDepth++;
 
 	while (_eventMan->pollEvent(event) && !shouldQuit()) {
 		switch (event.type) {
 		case Common::EVENT_MOUSEMOVE:
-			_compositor->addPointerMotion(event.relMouse.x, event.relMouse.y);
+			_pointer->setHostPointer(event.mouse.x, event.mouse.y);
 			break;
 		case Common::EVENT_LBUTTONDOWN:
+			_pointer->setHostPointer(event.mouse.x, event.mouse.y);
 			_hostButtons |= 1;
-			_compositor->setPointerButtons(_hostButtons);
+			_pointer->setButtons(_hostButtons);
 			break;
 		case Common::EVENT_LBUTTONUP:
+			_pointer->setHostPointer(event.mouse.x, event.mouse.y);
 			_hostButtons &= ~1u;
-			_compositor->setPointerButtons(_hostButtons);
+			_pointer->setButtons(_hostButtons);
 			break;
 		case Common::EVENT_RBUTTONDOWN:
+			_pointer->setHostPointer(event.mouse.x, event.mouse.y);
 			_hostButtons |= 2;
-			_compositor->setPointerButtons(_hostButtons);
+			_pointer->setButtons(_hostButtons);
 			break;
 		case Common::EVENT_RBUTTONUP:
+			_pointer->setHostPointer(event.mouse.x, event.mouse.y);
 			_hostButtons &= ~2u;
-			_compositor->setPointerButtons(_hostButtons);
+			_pointer->setButtons(_hostButtons);
+			break;
+		case Common::EVENT_KEYDOWN:
+		case Common::EVENT_KEYUP:
+			switch (event.kbd.keycode) {
+			case Common::KEYCODE_LEFT:
+				_pointer->setPadKey(CdiPointer::kPadLeft, event.type == Common::EVENT_KEYDOWN);
+				break;
+			case Common::KEYCODE_RIGHT:
+				_pointer->setPadKey(CdiPointer::kPadRight, event.type == Common::EVENT_KEYDOWN);
+				break;
+			case Common::KEYCODE_UP:
+				_pointer->setPadKey(CdiPointer::kPadUp, event.type == Common::EVENT_KEYDOWN);
+				break;
+			case Common::KEYCODE_DOWN:
+				_pointer->setPadKey(CdiPointer::kPadDown, event.type == Common::EVENT_KEYDOWN);
+				break;
+			case Common::KEYCODE_ESCAPE:
+				_pointer->setPadButton(event.type == Common::EVENT_KEYDOWN);
+				break;
+			default:
+				break;
+			}
+
+			break;
+		case Common::EVENT_FOCUS_LOST:
+			releaseInput();
 			break;
 		default:
 			break;
 		}
 	}
 
+	_stream->advance(_system->getMillis());
+
+	if (_pumpDepth == 1 && _mpeg != nullptr)
+		_mpeg->advance(_system->getMillis());
+
 	now = _system->getMillis();
+
+	pumpAlarms(now);
+	_audio->pump(now);
 
 	if (!_fieldClockStarted) {
 		_fieldEpoch = now;
@@ -521,7 +634,7 @@ void BoltEngine::pumpSignals() {
 		_system->delayMillis(1);
 	}
 
-	_inPumpSignals = false;
+	_pumpDepth--;
 }
 
 } // End of namespace Bolt

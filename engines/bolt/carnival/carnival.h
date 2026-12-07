@@ -309,6 +309,10 @@ protected:
 	void restoreColors(int16 index);
 	void loadColors();
 	void shiftColorMap(byte *colorMap, int16 delta);
+
+	static const int16 kTourCycleMembers[14];
+	static const int32 kSoundMapRates[6];
+	int32 soundMapFrames(byte *member);
 	void playBoothAV();
 	void mainEntranceHelpBlink();
 	void boothHelpBlink();
@@ -327,6 +331,7 @@ protected:
 	int32 _displayHeight = 0;
 
 	int16 _boothLoadedMask = 0;
+	int16 _boothGroupBase = 0;
 	int16 _currentBoothScene = 0;
 	int16 _boothNumHotspots = 0;
 	int16 _boothNumAnimations = 0;
@@ -344,6 +349,27 @@ protected:
 	byte *_boothVisitSignOff = nullptr;
 	byte _leftDoorNavTable[3]  = { 3, 2, 4 };
 	byte _rightDoorNavTable[3] = { 1, 0, 5 };
+
+	enum {
+		kCdiCursorMinX = 0,
+		kCdiCursorMaxX = 383,
+		kCdiCursorMinY = 0,
+		kCdiCursorMaxY = 239
+	};
+
+	static void clampCursor(int16 *x, int16 *y) {
+		if (*x < kCdiCursorMinX)
+			*x = kCdiCursorMinX;
+
+		if (*x > kCdiCursorMaxX)
+			*x = kCdiCursorMaxX;
+
+		if (*y < kCdiCursorMinY)
+			*y = kCdiCursorMinY;
+
+		if (*y > kCdiCursorMaxY)
+			*y = kCdiCursorMaxY;
+	}
 
 	int16 _cursorX = 0;
 	int16 _cursorY = 0;
@@ -369,6 +395,107 @@ protected:
 	int16 _georgeWins = 0;
 	int16 _topCatWins = 0;
 
+	bool ccReadController(int16 code, ControllerRecord *record);
+	byte *viewPortPagePic(byte *viewPort);
+	void setDsCallbacks(DsEventFunc callback);
+	bool openRtf(DsFile *file, const Common::String &name, uint16 id, byte *header, byte *firstMap, byte *secondMap, DsBufferSet *bufferSet);
+	void closeRtf(DsFile *file);
+	bool openHelpRtf(DsFile *file, const Common::String &name, uint16 id, byte **header, byte **rtrm, DsBufferSet *bufferSet, DsEventFunc callback);
+	void closeHelpRtf(DsFile *file, uint16 id, byte **header, byte **rtrm);
+	void setHelpColors(byte *colors, int16 first, int16 count, int16 limit, bool bigEndian);
+	void displayBoothCDi();
+	void boothInt();
+	void boothEventLoopCDi();
+	int16 handleButtonPressCDi();
+	void shiftCycleSpecs(byte *cycleSet, int16 delta);
+	void copyCycleSpecs();
+	void doCharacterRla();
+	void castleTrigger();
+
+	static void boothIntCb();
+	static void mainEntranceHelpBlinkCb(uint32 code, uint32 value);
+	static void boothHelpBlinkCb(uint32 code, uint32 value);
+	static void castleTriggerCb(uint32 code, uint32 value);
+
+	void screenSaverInt();
+	void discReadError();
+
+	static void screenSaverIntCb();
+	static void discReadErrorCb();
+
+	int16 letterFmv(int16 flag, int16 skip);
+	bool letterFmvPlayLeadIn(int16 clip, DsBuffer *firstPicture, DsBuffer *firstPalette, DsBufferSet *set);
+	bool letterFmvPlayLetter(int16 flag, int16 skip, int16 clip, DsBuffer *firstPicture, DsBuffer *firstPalette, DsBuffer *pictures, DsBuffer *palettes, DsBufferSet *set, int16 *aborted);
+	bool letterFmvPlayClip(int16 clip, DsBuffer *clipVideo, DsBuffer *clipAudio, DsBufferSet *set, int16 *aborted);
+	void letterFmvTerm(int16 keep);
+	void letterFmvClear();
+	void letterFmvAnim(uint32 code, DsBuffer *buffer);
+	void letterFmvClut(uint32 code, DsBuffer *buffer);
+	void letterFmvVideo(uint32 code, uint32 value);
+	int16 letterFmvClip();
+
+	static void letterFmvAnimCb(uint32 code, DsBuffer *buffer);
+	static void letterFmvClutCb(uint32 code, DsBuffer *buffer);
+	static void letterFmvVideoCb(uint32 code, uint32 value);
+
+	DsFile _letterFile;
+	byte *_letterHeader = nullptr;
+	byte *_letterMap = nullptr;
+	byte *_letterPaletteRam[2] = { nullptr };
+	byte *_letterPictureRam = nullptr;
+	byte *_letterRingRam[3] = { nullptr };
+	int32 _letterRingSize[3] = { 0 };
+	DsBuffer *_letterStagePicture[2] = { nullptr };
+	DsBuffer *_letterStagePalette[2] = { nullptr };
+	byte *_letterStageCycle[2] = { nullptr };
+	const uint16 *_letterThresholds = nullptr;
+	int16 _letterStage = 0;
+	byte *_letterFirstRam = nullptr;
+	byte *_letterFirstPaletteRam = nullptr;
+	byte *_letterClipVideoRam[2] = { nullptr };
+	byte *_letterClipAudioRam[2] = { nullptr };
+	byte *_letterShownA = nullptr;
+	byte *_letterShownB = nullptr;
+	uint16 _letterFrames = 0;
+	uint32 _letterPictures = 0;
+	byte _clipNum = 0xFF;
+	byte _letterCycleSets[2][24] = { { 0 } };
+	byte _letterCycleRecords[7][6] = { { 0 } };
+
+	int16 _winningALetter = 0;
+	uint32 _idleLimit = 0;
+	IntNode _idleIntNode;
+
+	int16 _prevBooth = 0;
+	int16 _boothResult = 0;
+	byte *_boothPlaneAMap = nullptr;
+	byte *_boothPlaneAPic = nullptr;
+	byte *_boothPlaneBPic = nullptr;
+	uint32 _savedAnimColors[7][10] = { { 0 } };
+	uint32 _savedHotColors[4][3] = { { 0 } };
+	int16 _boothBlinkFrames = 0;
+	int16 _boothIdleToHelpFrames = 0;
+	int16 _boothHelpToSpeechFrames = 0;
+	int16 _boothClick = 0;
+	int16 _boothInputEnabled = 1;
+	int16 _boothIsHovering = 0;
+	int16 _firstBoothDone = 0;
+	int16 _helpBlinkPhase = 0;
+	int16 _playingSodAudio = 0;
+	int16 _sodAborted = 0;
+	int16 _playingDemo = 0;
+	int16 _doTitleOpen = 0;
+	int16 _haveFmv = 0;
+	int16 _screenSaverOn = 0;
+	int32 _currentCursorColor = 0;
+	uint32 _idleCounter = 0;
+	uint32 _rlaLabels[3] = { 0 };
+	uint16 _rlaWords[3] = { 0 };
+	byte _boothCycleSet[24] = { 0 };
+	byte _boothCycleRecords[4][6] = { { 0 } };
+	ControllerRecord _boothPacket;
+	IntNode _boothIntNode;
+
 	// Barker
 	BarkerTable *createBarker(int16 minIndex, int16 maxIndex);
 	void freeBarker(BarkerTable *table);
@@ -391,8 +518,9 @@ protected:
 	void swapFredLevelDesc();
 	int16 playFred();
 	int16 helpFred();
+	int16 helpFredCDi();
 	void hiliteFredHelpObject(byte *entry, int16 highlight);
-	void helpAnimStep();
+	void helpAnimStep(bool endOfRecord);
 	bool spawnBalloon();
 	int16 calcBalloonSpawnDelay();
 	int16 selectBalloonRow();
@@ -401,7 +529,9 @@ protected:
 	void getFredSoundInfo(BOLTLib *lib, int16 memberId, SoundInfo *soundInfo);
 	void playFredSound(SoundInfo *oneShot, SoundInfo *loop);
 	void updateFredSound();
+	void maintainFredSound();
 
+	static void flashFredHelpObjectCb(uint32 code, uint32 value);
 	static void resolveAllRefsCb();
 	static void swapFredAnimEntryCb();
 	static void swapFredAnimDescCb();
@@ -452,6 +582,17 @@ protected:
 	int16 _fredHelpStep = -1;
 	int16 _fredShowHelp = 1;
 
+	int16 _fredHelpRtf = 0;
+	DsFile _fredHelpFile;
+	DsBufferSet _fredHelpBufferSet;
+	byte *_fredHelpHeader = nullptr;
+	byte *_fredHelpRtrm = nullptr;
+	int16 _fredBlinkFrames = 0;
+	int16 _fredBlinkCounter = 0;
+	int32 _fredIdleLimit = 0;
+	int32 _fredIdleCounter = 0;
+	ControllerRecord _fredController;
+
 	XPCycleState _fredCycleSpecs[4];
 
 	// --- GEORGE ---
@@ -465,8 +606,10 @@ protected:
 	void swapGeorgeThresholds();
 	int16 playGeorge();
 	int16 helpGeorge();
+	int16 helpGeorgeCDi();
+	void closeGeorgeHelpRtf();
 	void hiliteGeorgeHelpObject(byte *entry, int16 highlight);
-	void advanceHelpAnimation();
+	void advanceHelpAnimation(bool endOfRecord);
 	bool spawnSatellite();
 	int16 getRandomSatelliteWait();
 	int16 getRandomAsteroidRow();
@@ -481,7 +624,9 @@ protected:
 	void getGeorgeSoundInfo(BOLTLib *boltLib, int16 member, SoundInfo *outInfo, byte priority);
 	void playGeorgeSound(SoundInfo *newSound, SoundInfo *nextSound);
 	void updateGeorgeSound();
+	void maintainGeorgeSound();
 
+	static void advanceHelpAnimationCb(uint32 code, uint32 value);
 	static void swapGeorgeFrameArrayCb();
 	static void swapGeorgeHelpEntryCb();
 	static void swapGeorgeThresholdsCb();
@@ -541,6 +686,17 @@ protected:
 	int16 _georgeSaveData[3] = { 0 };
 	int16 *_georgeThresholds = nullptr;
 
+	int16 _georgeHelpRtf = 0;
+	DsFile _georgeHelpFile;
+	DsBufferSet _georgeHelpBufferSet;
+	byte *_georgeHelpHeader = nullptr;
+	byte *_georgeHelpRtrm = nullptr;
+	int16 _georgeHelpBlinkFrames = 0;
+	int16 _georgeHelpBlinkCounter = 0;
+	int32 _georgeIdleLimit = 0;
+	int32 _georgeIdleCounter = 0;
+	ControllerRecord _georgePacket;
+
 	// --- HUCK ---
 	void playSoundMapHuck(int16 memberId);
 	void waitSoundMapHuck();
@@ -570,8 +726,26 @@ protected:
 	void swapHuckWordArray();
 	void swapHuckWords();
 
+	void initHuckRtf();
+	void initHuckDisplayCDi();
+	void huckInt();
+	void updateHuckCursor();
+	void huckHandleTimers();
+	void huckHandleTrigger();
+	void huckUpdateHotSpotsCDi();
+	void huckHandleActionButtonCDi();
+	void handleGiftSelectCDi();
+	void resolveHuckSelectionCDi();
+	void checkHuckLevelCompleteCDi();
+	void playHuckCDi();
+	void drawHuckHighlight(byte *dest, int16 slot);
+	void redrawHuckGift(int16 slot);
+	Common::Rect huckHotSpot(int16 offset);
+
 	static void swapHuckWordArrayCb();
 	static void swapHuckWordsCb();
+	static void huckIntCb();
+	static void huckHandleTriggerCb(uint32 code, uint32 value);
 
 	BOLTLib *_huckBoltLib = nullptr;
 	BOLTCallbacks _huckBoltCallbacks;
@@ -606,6 +780,35 @@ protected:
 	byte _huckPalHighlight1[15] = { 0 };
 	XPPicDesc _huckScratchPic;
 
+	HuckState _huckStateCopy;
+	int16 _huckSelectDelayFrames = 0;
+	int16 _huckIdleFrames = 0;
+	int16 _huckCompleteStep = 0;
+	int16 _huckSwapStep = 0;
+	int16 _huckHelpPlaying = 0;
+	int16 _huckHelpBlinking = 0;
+	int16 _huckExitBlinking = 0;
+	int16 _huckBlinkPhase = 0;
+	int16 _huckLevelCheck = 0;
+	int16 _huckSwapping = 0;
+	int16 _huckSwapSlotA = 0;
+	int16 _huckSwapSlotB = 0;
+	uint32 _huckPackedColors[4][5] = { { 0 } };
+	int16 _huckClickX = 0;
+	int16 _huckClickY = 0;
+	int16 _huckClickQueue[10][2] = { { 0 } };
+	int16 _huckQueueRead = 0;
+	int16 _huckQueueWrite = 0;
+	int16 _huckQueueCount = 0;
+	int16 _huckClickReady = 0;
+	int16 _huckRtfOpen = 0;
+	int16 _huckTriggerCount = 0;
+	DsFile _huckFile;
+	DsBufferSet _huckBufferSet;
+	byte _huckRtfHeader[0x800] = { 0 };
+	byte _huckRtrmBuffer[0x800] = { 0 };
+	IntNode _huckIntNode;
+
 	// --- SCOOBY ---
 	bool loadScoobyBaseAssets();
 	void cleanUpScoobyBaseAssets();
@@ -630,6 +833,8 @@ protected:
 	void updateScoobyTransition();
 	bool initScoobyLevel();
 	bool resumeScoobyLevel();
+	int16 readScoobyField(Common::SeekableReadStream *stream, bool wide);
+	void writeScoobyField(Common::WriteStream *stream, int16 value, bool wide);
 	bool initScooby();
 	void cleanUpScooby();
 	int16 helpScooby();
@@ -639,9 +844,21 @@ protected:
 	int16 scoobyGame(int16 prevBooth);
 	void swapScoobyHelpEntry();
 	void swapScoobyWordArray();
+	int16 getScoobySoundInfo(int16 memberId);
+	void maintainScoobySound();
+	int16 playScoobyCDi();
+	int16 helpScoobyCDi();
+	void flashScoobyHelpObject(uint32 code, uint32 value);
+	int16 scoobyLevelWord(int16 engineOffset);
 
 	static void swapScoobyHelpEntryCb();
 	static void swapScoobyWordArrayCb();
+	static void initScoobyHelpEntryCb();
+	static void flashScoobyHelpObjectCb(uint32 code, uint32 value);
+
+	enum {
+		kScoobyHelpBlinkSteps = 2
+	};
 
 	BOLTLib *_scoobyBoltLib = nullptr;
 	BOLTCallbacks _scoobyBoltCallbacks;
@@ -681,6 +898,25 @@ protected:
 	int16 _scoobyWallsToOpen = 0;
 	int16 _scoobyWallsToClose = 0;
 
+	int16 _scoobyGroupBase = 0;
+	int16 _scoobyRtfOpen = 0;
+	DsFile _scoobyFile;
+	DsBufferSet _scoobyBufferSet;
+	byte _scoobyHeaderBuffer[0x800] = { 0 };
+	byte _scoobyMapBuffer[0x800] = { 0 };
+	ControllerRecord _scoobyPacket;
+	int16 _scoobyInactivityFrames = 0;
+	int16 _scoobySoundTimer = 0;
+	int16 _scoobyAmbientTimer = 0;
+	int16 _scoobyWallSoundLen[11] = { 0 };
+	int16 _scoobyAmbientSoundLen[3] = { 0 };
+	byte *_scoobyHelpEntries[3] = { nullptr };
+	byte *_scoobyHelpPics[3] = { nullptr };
+	int16 _scoobyHelpFrame = -1;
+	byte *_scoobyBlinkEntry = nullptr;
+	byte *_scoobyHoveredEntry = nullptr;
+	int16 _scoobyBlinkTimer = 0;
+
 	// --- TOPCAT ---
 	int16 topCatGame(int16 prevBooth);
 	bool initTopCat();
@@ -693,7 +929,7 @@ protected:
 	bool startNextAnim(int16 *playAnswerAnim);
 	void setAnimType(int16 newType);
 	void highlightObject(byte *entry, int16 highlight);
-	bool setupNextQuestion();
+	bool setupNextQuestion(bool updateColors);
 	void adjustColors(byte *pic, int8 shift);
 	void shuffleTopCatQuestions();
 	void shuffleTopCatPermutations();
@@ -702,6 +938,62 @@ protected:
 	void swapTopCatHelpEntry();
 
 	static void swapTopCatHelpEntryCb();
+
+	int16 playTopCatCDi();
+	void playAnswerRl(uint32 *labels, int16 count, int16 *next);
+	void playTopCatDiscAudio(uint32 label, int16 type);
+	void stopTopCatDiscAudio();
+	void setHiliteNow(byte *entry, int16 highlight);
+	void setHiliteFlip(byte *entry, int16 highlight);
+	void playTopCatSound(SoundInfo *next, SoundInfo *loop);
+	void loopTopCatSound();
+	void maintainTopCatSound();
+	void installColorMap(byte *colorMap);
+	void updateTopCatCursor();
+	void topCatInt();
+	void playAudioData(uint32 code, DsBuffer *buffer);
+	void answerRlNext(uint32 code, DsBuffer *buffer);
+	void answerRlDone(uint32 code, uint32 value);
+	void lightSeqNext(uint32 code, uint32 value);
+
+	static void topCatIntCb();
+	static void playAudioDataCb(uint32 code, DsBuffer *buffer);
+	static void answerRlNextCb(uint32 code, DsBuffer *buffer);
+	static void answerRlDoneCb(uint32 code, uint32 value);
+	static void lightSeqNextCb(uint32 code, uint32 value);
+	static void loopTopCatSoundCb(int32 argument);
+
+	int16 _topCatAudioStep = -1;
+	int16 _topCatCursorReturn = 0;
+	int32 _topCatAnswerFrames = -1;
+	int16 _topCatCorrectNext = 0;
+	int16 _topCatWrongNext = 0;
+	uint32 _topCatQuestionLabel = 0;
+	int16 _topCatInputEnabled = 1;
+	int32 _topCatTwoSecondFrames = 0;
+	int32 _topCatQuestionDelay = -1;
+	int32 _topCatQuestionPlays = 0;
+	int32 _topCatBlinkFrames = 0;
+	int32 _topCatBlinkCounter = 0;
+	int32 _topCatIdleFrames = 0;
+	int32 _topCatIdleCounter = 0;
+	int16 _topCatHelpBlinking = 0;
+	SoundInfo *_topCatSoundRunning = nullptr;
+	SoundInfo *_topCatSoundLoop = nullptr;
+	SoundInfo *_topCatSoundPending = nullptr;
+	SoundInfo *_topCatSoundPendingLoop = nullptr;
+	int16 _topCatFhReady = 0;
+	int16 _topCatAudioType = 0;
+	int16 _topCatAudioBuffers = -1;
+	int16 _topCatDsReady = 0;
+	DsFile _topCatFile;
+	DsBuffer _topCatBuffers[6];
+	DsBufferSet _topCatBufferSet;
+	ControllerRecord _topCatController;
+	int16 _topCatCursorX = 0;
+	int16 _topCatCursorY = 0;
+	IntNode _topCatIntNode;
+	int16 *_topCatBlinkSeqEnd = nullptr;
 
 	RTFResource *_topCatRtfHandle = nullptr;
 	RTFResource *_topCatAvHandle = nullptr;
@@ -757,8 +1049,8 @@ protected:
 	int16 _topCatWrongAnimIdx = 0;
 	int16 _topCatShouldPlayAnswerAnim = 0;
 	int16 _topCatMaintainSoundFlag = 0;
-	int16 _topCatPermTableA[3] = { 0, 1, 2 };
-	int16 _topCatPermTableB[3] = { 0, 1, 2 };
+	uint32 _topCatPermTableA[3] = { 0, 1, 2 };
+	uint32 _topCatPermTableB[3] = { 0, 1, 2 };
 	int16 _topCatBlinkSeq0[5] = { 0x01, 0x00, 0x01, 0x00, 0x01 };
 	int16 _topCatBlinkSeq1[5] = { 0x03, 0x01, 0x03, 0x01, 0x03 };
 	int16 _topCatBlinkSeq2[5] = { 0x07, 0x03, 0x07, 0x03, 0x07 };
@@ -780,6 +1072,19 @@ protected:
 	};
 
 	// --- YOGI ---
+	int32 getYogiSoundFrames(BOLTLib *lib, int16 memberId);
+	void playYogiRtf(uint32 label);
+	void stopYogiRtf();
+	void updateYogiCursor();
+	void yogiInt();
+	void yogiHandleTimers();
+	void yogiTrigger();
+	void handleBasketSelectCDi(int16 x, int16 y);
+	void yogiHandleActionButtonCDi();
+
+	static void yogiIntCb();
+	static void yogiTriggerCb(uint32 code, uint32 value);
+
 	void playSoundMapYogi(int16 memberId);
 	void waitSoundMapYogi();
 	void stopSoundYogi();
@@ -848,6 +1153,26 @@ protected:
 	byte _yogiPalSave1[15] = { 0 };
 	byte _yogiPalHighlight1[15] = { 0 };
 	XPPicDesc _yogiScratchBuf;
+
+	byte *_yogiSelectSprite = nullptr;
+	int16 _yogiIdleTimeout = 0;
+	byte _yogiClip[8] = { 0 };
+	uint32 _yogiSaveColors0[5] = { 0 };
+	uint32 _yogiHighlightColors0[5] = { 0 };
+	uint32 _yogiSaveColors1[5] = { 0 };
+	uint32 _yogiHighlightColors1[5] = { 0 };
+	int16 _yogiRtfFailed = 0;
+	DsFile _yogiRtf;
+	DsBufferSet _yogiBufferSet;
+	byte _yogiRtfHeader[0x800] = { 0 };
+	byte _yogiRtrMaps[2][0x800] = { { 0 } };
+	int16 _yogiSoundFrames[4] = { 0 };
+	int16 _yogiQueue[10][3] = { { 0 } };
+	int16 _yogiQueueRead = 0;
+	int16 _yogiQueueWrite = 0;
+	int16 _yogiQueueCount = 0;
+	int16 _yogiClickReady = 0;
+	IntNode _yogiIntNode;
 };
 
 } // End of namespace Carnival

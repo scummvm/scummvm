@@ -1,3 +1,4 @@
 engines/bolt/bolt.cpp
+engines/bolt/carnival/cdi_boot.cpp
 engines/bolt/metaengine.cpp
 engines/bolt/resource_cdi.cpp

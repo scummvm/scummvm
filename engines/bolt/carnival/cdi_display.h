@@ -31,6 +31,22 @@
 
 namespace Bolt {
 
+#define CDI_DC_NOP                       0x10000000
+#define CDI_DC_LOAD_DISPLAY_START        0x40000000
+#define CDI_DC_INTERRUPT                 0x60000000
+#define CDI_DC_DISPLAY_PARAMS_RUN_LENGTH 0x78000402
+#define CDI_DC_CLUT_COLOR                0x80000000
+#define CDI_DC_IMAGE_CODING_OFF          0xC0041010
+#define CDI_DC_IMAGE_CODING_CLUT7        0xC0041313
+#define CDI_DC_IMAGE_CODING_CLUT7_DYUV   0xC0041513
+#define CDI_DC_TRANSPARENCY_CONTROL      0xC1000000
+#define CDI_DC_CLUT_BANK                 0xC3000000
+#define CDI_DC_BACKDROP                  0xD8000000
+#define CDI_DC_IMAGE_CONTRIBUTION_A      0xDB000000
+#define CDI_DC_IMAGE_CONTRIBUTION_B      0xDC000000
+
+class CdiPointer;
+
 class CdiCompositor {
 public:
 	enum {
@@ -40,10 +56,10 @@ public:
 		kScreenHeight = 240
 	};
 
-	CdiCompositor(bool pal, const Graphics::PixelFormat &format);
+	CdiCompositor(const Graphics::PixelFormat &format);
 	~CdiCompositor();
 
-	bool isPal() const { return _pal; }
+	void setPointer(CdiPointer *pointer) { _pointer = pointer; }
 
 	int32 getErrno() const { return _errno; }
 	void setErrno(int32 value) { _errno = value; }
@@ -57,11 +73,6 @@ public:
 
 	int32 dcCrfct(int32 path, int32 planeno, int32 fctlen, int32 res);
 	int32 dcCrlct(int32 path, int32 planeno, int32 lctlen, int32 res);
-	int32 dcRdfi(int32 path, int32 fct, int32 number);
-	int32 dcRdli(int32 path, int32 lct, int32 line, int32 insnum);
-	int32 dcDllct(int32 path, int32 lct);
-	int32 dcDlfct(int32 path, int32 fct);
-	int32 dcRelea(int32 path);
 	int32 dcIntl(int32 path, int32 mode);
 	int32 dcSetcmp(int32 path, int32 mode);
 	int32 dcFlnk(int32 path, int32 fct, int32 lct, int32 line);
@@ -70,13 +81,8 @@ public:
 	int32 dcWrfi(int32 path, int32 fct, int32 number, uint32 instruct);
 	int32 dcSsig(int32 path, int32 signal, int32 count);
 	int32 dcExec(int32 path, int32 fctA, int32 fctB);
-	int32 dcRdlct(int32 path, int32 lct, int32 line, int32 col, int32 numlines, int32 numcols, byte *buff);
-	int32 dcPrdlct(int32 path, int32 lct, int32 line, int32 col, int32 numlines, int32 numcols, byte *buff);
-	int32 dcWrlct(int32 path, int32 lct, int32 line, int32 col, int32 numlines, int32 numcols, const byte *buff);
 	int32 dcPwrlct(int32 path, int32 lct, int32 line, int32 col, int32 numlines, int32 numcols, const byte *buff);
-	int32 dcRdfct(int32 path, int32 fct, int32 startins, int32 count, byte *buff);
 	int32 dcWrfct(int32 path, int32 fct, int32 startins, int32 count, const byte *buff);
-	int32 dcNop(int32 path, int32 lct, int32 startline, int32 startcol, int32 numlines, int32 numcols);
 
 	int32 ptCoord(int32 path, uint32 *buttons, int32 *x, int32 *y);
 	int32 ptPos(int32 path, int32 x, int32 y);
@@ -90,8 +96,7 @@ public:
 	int32 gcPtn(int32 path, int32 hitx, int32 hity, int32 width, int32 height, int32 res, const byte *pattern);
 	int32 gcBlnk(int32 path, uint32 blnkconst);
 
-	void addPointerMotion(int32 dx, int32 dy);
-	void setPointerButtons(uint32 buttons);
+	void setExternalVideo(const Graphics::Surface *picture, int32 displayX, int32 displayY, int32 windowX, int32 windowY, int32 windowWidth, int32 windowHeight);
 
 	int32 latchField();
 	void runField();
@@ -102,6 +107,7 @@ private:
 		kErrBadPath = 201,
 		kErrParam = 203,
 		kLctColumns = 8,
+		kVideoRowOffset = 1,
 		kMaxDisplayRows = 640,
 		kNop = 0x10000000,
 		kBusLimit = 0x400000
@@ -109,14 +115,12 @@ private:
 
 	struct FieldTable {
 		bool used;
-		int32 plane;
 		Common::Array<uint32> words;
 		int32 linkLct;
 		int32 linkLine;
 
 		FieldTable() {
 			used = false;
-			plane = 0;
 			linkLct = 0;
 			linkLine = 0;
 		}
@@ -124,13 +128,11 @@ private:
 
 	struct LineTable {
 		bool used;
-		int32 plane;
 		int32 lines;
 		Common::Array<uint32> words;
 
 		LineTable() {
 			used = false;
-			plane = 0;
 			lines = 0;
 		}
 	};
@@ -169,15 +171,10 @@ private:
 		uint16 pattern[16];
 		int32 hitX;
 		int32 hitY;
-		int32 res;
 		int32 x;
 		int32 y;
 		int32 orgX;
 		int32 orgY;
-		uint32 blinkOn;
-		uint32 blinkOff;
-		bool complement;
-		bool blinkActive;
 
 		CursorState() {
 			enabled = false;
@@ -185,35 +182,54 @@ private:
 			memset(pattern, 0, sizeof(pattern));
 			hitX = 0;
 			hitY = 0;
-			res = 0;
 			x = 0;
 			y = 0;
 			orgX = 0;
 			orgY = 0;
-			blinkOn = 0;
-			blinkOff = 0;
-			complement = false;
-			blinkActive = false;
+		}
+	};
+
+	struct ExternalVideo {
+		const Graphics::Surface *picture;
+		int32 displayX;
+		int32 displayY;
+		int32 windowX;
+		int32 windowY;
+		int32 windowWidth;
+		int32 windowHeight;
+
+		ExternalVideo() {
+			picture = nullptr;
+			displayX = 0;
+			displayY = 0;
+			windowX = 0;
+			windowY = 0;
+			windowWidth = 0;
+			windowHeight = 0;
 		}
 	};
 
 	bool checkVideoPath(int32 path);
 	bool checkPointerPath(int32 path);
+	bool externalPixel(int32 x, int32 y, uint32 *pixel) const;
 	FieldTable *getFct(int32 id);
 	LineTable *getLct(int32 id);
-	bool isFirstWarning(uint32 key);
+	void warnUnregisteredAddress(uint32 address);
 
 	void setRegister(int path, uint8 reg, uint32 value);
-	bool executeIca(int path, uint32 word);
+	void executeIca(int path, uint32 word);
 	void executeFct(int path, FieldTable *fct);
 	bool runDcaRow(int path);
 	const byte *hostPointer(uint32 address, uint32 size) const;
+	const byte *hostSpan(uint32 address, uint32 *size) const;
+	uint32 rl7RowLength(uint32 address);
 
 	void decodePlane(int path, const RowState &row, uint32 *pixels, bool *transparent);
 	void drawCursor();
 	static int32 clampColor(int32 value);
+	static int32 dyuvLimit(int32 value);
+	static uint32 dyuvToRgb(byte y, byte u, byte v);
 
-	bool _pal;
 	Graphics::PixelFormat _format;
 	Graphics::Surface _frame;
 	int32 _errno;
@@ -227,11 +243,8 @@ private:
 
 	int32 _execFct[2];
 	bool _executing;
-	int32 _interlace;
-	int32 _compatibility;
 
 	int32 _signalCode;
-	int32 _signalCountdown;
 	bool _signalArmed;
 	bool _interruptPending;
 
@@ -244,7 +257,6 @@ private:
 	uint32 _maskColor[2];
 	uint32 _dyuvStart[2];
 	uint32 _backdrop;
-	uint32 _mosaicHold[2];
 	uint32 _weight[2];
 	uint32 _displayParams[2];
 	uint32 _vsr[2];
@@ -255,7 +267,7 @@ private:
 	int32 _rowCount;
 	int32 _topRows;
 
-	uint32 _warned[8];
+	bool _addressWarned;
 
 	uint32 _latchedClut[256];
 	uint32 _latchedKey[2];
@@ -263,17 +275,19 @@ private:
 	uint32 _latchedBackdrop;
 	uint32 _latchedIcm;
 	uint32 _latchedPlaneOrder;
+	uint32 _latchedDyuvStart[2];
 	uint32 _latchedWeight[2];
 	CursorState _latchedCursor;
 
 	CursorState _cursor;
-	uint32 _blinkTime;
 
+	ExternalVideo _external;
+
+	CdiPointer *_pointer;
 	int32 _pointerX;
 	int32 _pointerY;
 	int32 _pointerOrgX;
 	int32 _pointerOrgY;
-	uint32 _pointerButtons;
 };
 
 } // End of namespace Bolt

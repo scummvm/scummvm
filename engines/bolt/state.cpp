@@ -190,13 +190,18 @@ bool BoltEngine::findRecord(const char *name, int16 *outOffset) {
 	return false;
 }
 
-bool BoltEngine::nvLoad(void *dest, const char *name) {
+bool BoltEngine::nvLoad(void *dest, const char *name, uint16 size) {
 	Common::String key = Common::String::format("nvram_%s", name);
 	if (!ConfMan.hasKey(key, _targetName))
 		return false;
 
 	Common::String text = ConfMan.get(key, _targetName);
 	uint32 length = text.size();
+
+	if (length != (uint32)size * 2) {
+		warning("BoltEngine::nvLoad(): The data for \"%s\" has the wrong size", name);
+		return false;
+	}
 
 	bool valid = (length & 1) == 0;
 	for (uint32 i = 0; valid && i < length; i++)

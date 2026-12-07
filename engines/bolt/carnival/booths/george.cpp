@@ -19,7 +19,10 @@
  *
  */
 
+#include "common/textconsole.h"
+
 #include "bolt/carnival/carnival.h"
+#include "bolt/carnival/cdi_pointer.h"
 
 namespace Bolt {
 
@@ -27,40 +30,77 @@ namespace Carnival {
 
 int16 CarnivalEngine::georgeGame(int16 prevBooth) {
 	int16 result;
-	int16 prevInactivity = _xp->setInactivityTimer(30);
+	int16 prevInactivity = 0;
+
+	if (!_isCDi)
+		prevInactivity = _xp->setInactivityTimer(30);
 
 	if (!initGeorge()) {
-		cleanUpGeorge();
+		if (!_isCDi)
+			cleanUpGeorge();
+
 		return 7;
 	}
 
+	if (_isCDi)
+		_pointer->setSteeringAllowed(true);
+
 	result = playGeorge();
+
+	if (_isCDi)
+		_pointer->setSteeringAllowed(false);
+
 	cleanUpGeorge();
-	_xp->setInactivityTimer(prevInactivity);
+
+	if (!_isCDi)
+		_xp->setInactivityTimer(prevInactivity);
+
 	return result;
 }
 
 bool CarnivalEngine::initGeorge() {
-	if (!openBOLTLib(&_georgeBoltLib, &_georgeBoltCallbacks, assetPath("george.blt")))
+	int16 groupBase = _isCDi ? 0x1500 : 0;
+	int16 memberBase = _isCDi ? 0x14FF : 0;
+	int16 framesPerSecond = _palFlag ? 50 : 60;
+
+	if (_isCDi) {
+		_intPtr->flipReload = framesPerSecond / 12;
+		_georgeBoltLib = _cc20Lib;
+	} else if (!openBOLTLib(&_georgeBoltLib, &_georgeBoltCallbacks, assetPath("george.blt").c_str())) {
 		return false;
+	}
 
-	if (!getBOLTGroup(_georgeBoltLib, 0, 1))
+	if (!getBOLTGroup(_georgeBoltLib, groupBase, 1)) {
+		if (_isCDi)
+			_georgeBoltLib = nullptr;
+
 		return false;
+	}
 
-	_georgeBgPic = memberAddr(_georgeBoltLib, (_displayMode != 0) ? 1 : 0);
-	_georgeHelpObjects = memberAddr(_georgeBoltLib, 0x1F);
-	_georgeHelpSequence = memberAddr(_georgeBoltLib, 0x20);
+	_georgeBgPic = memberAddr(_georgeBoltLib, _isCDi ? 0x1500 : ((_displayMode != 0) ? 1 : 0));
+	_georgeHelpObjects = memberAddr(_georgeBoltLib, memberBase + 0x1F);
+	_georgeHelpSequence = memberAddr(_georgeBoltLib, memberBase + 0x20);
 
-	_georgeCarPics[0] = memberAddr(_georgeBoltLib, 0x10);
-	_georgeCarPics[1] = memberAddr(_georgeBoltLib, 0x11);
-	_georgeCarPics[2] = memberAddr(_georgeBoltLib, 0x12);
-	_georgeCollisionRect = memberAddr(_georgeBoltLib, 0x13);
+	_georgeCarPics[0] = memberAddr(_georgeBoltLib, memberBase + 0x10);
+	_georgeCarPics[1] = memberAddr(_georgeBoltLib, memberBase + 0x11);
+	_georgeCarPics[2] = memberAddr(_georgeBoltLib, memberBase + 0x12);
+	_georgeCollisionRect = memberAddr(_georgeBoltLib, memberBase + 0x13);
 
-	getGeorgeSoundInfo(_georgeBoltLib, 0x16, &_georgeSoundCarTumble, 6);
-	getGeorgeSoundInfo(_georgeBoltLib, 0x15, &_georgeSoundCarLoopHi, 0);
-	getGeorgeSoundInfo(_georgeBoltLib, 0x14, &_georgeSoundCarLoopLo, 0);
-	getGeorgeSoundInfo(_georgeBoltLib, 0x17, &_georgeSoundCarStartUp, 3);
-	getGeorgeSoundInfo(_georgeBoltLib, 0x18, &_georgeSoundCarGoesAway, 3);
+	if (_isCDi) {
+		_georgeHelpRtf = 0;
+
+		if (_dsInitialized && openHelpRtf(&_georgeHelpFile, "george.rtf", CDI_RTF_ID_GEORGE, &_georgeHelpHeader, &_georgeHelpRtrm, &_georgeHelpBufferSet, advanceHelpAnimationCb))
+			_georgeHelpRtf = 1;
+
+		_georgeHelpBlinkFrames = framesPerSecond / 2;
+		_georgeHelpBlinkCounter = 0;
+	}
+
+	getGeorgeSoundInfo(_georgeBoltLib, memberBase + 0x16, &_georgeSoundCarTumble, 6);
+	getGeorgeSoundInfo(_georgeBoltLib, memberBase + 0x15, &_georgeSoundCarLoopHi, 0);
+	getGeorgeSoundInfo(_georgeBoltLib, memberBase + 0x14, &_georgeSoundCarLoopLo, 0);
+	getGeorgeSoundInfo(_georgeBoltLib, memberBase + 0x17, &_georgeSoundCarStartUp, 3);
+	getGeorgeSoundInfo(_georgeBoltLib, memberBase + 0x18, &_georgeSoundCarGoesAway, 3);
 
 	_georgeSoundCurrent = nullptr;
 	_georgeSoundToPlay = nullptr;
@@ -76,7 +116,14 @@ bool CarnivalEngine::initGeorge() {
 	}
 
 	if (!initGeorgeLevel(_georgeSaveData[1], _georgeSaveData[2])) {
-		freeBOLTGroup(_georgeBoltLib, 0, 1);
+		if (_isCDi)
+			closeGeorgeHelpRtf();
+
+		freeBOLTGroup(_georgeBoltLib, groupBase, 1);
+
+		if (_isCDi)
+			_georgeBoltLib = nullptr;
+
 		return false;
 	}
 
@@ -85,6 +132,36 @@ bool CarnivalEngine::initGeorge() {
 	while (_georgeCollectedSatellitesNum < _georgeSaveData[0]) {
 		setSatelliteAnimMode(_georgeEntityList[_georgeNumSatellites + _georgeCollectedSatellitesNum], 4, 0);
 		_georgeCollectedSatellitesNum++;
+	}
+
+	if (_isCDi) {
+		byte *viewPortA = getResolvedPtr(_vPort, 0);
+		byte *viewPortB = getResolvedPtr(_vPort, 4);
+
+		_georgeIdleLimit = ((framesPerSecond << 8) / _intPtr->flipReload) * 30;
+		_georgeIdleCounter = 0;
+
+		setUpViewPort(viewPortB, _georgeBgPic, nullptr, setUpSaveRectCb, nullptr, restoreSaveRectCb);
+		setUpViewPort(viewPortA, nullptr, nullptr, setUpFillRectCb, nullptr, restoreFillRectCb);
+
+		stopCycle();
+
+		_georgePalette[6] = 0;
+		_georgePalette[7] = 0xFF;
+		_georgePalette[8] = 0;
+
+		startFade(_georgePalette);
+
+		drawFlyingObjects();
+
+		setFlip(viewPortB);
+		setFlip(viewPortA);
+		flipPage();
+		waitFlip();
+
+		startCycleCDi(_georgePalCycleRawData, 0);
+
+		return true;
 	}
 
 	// Drain non-timer events...
@@ -118,35 +195,77 @@ bool CarnivalEngine::initGeorge() {
 }
 
 void CarnivalEngine::cleanUpGeorge() {
+	int16 groupBase = _isCDi ? 0x1500 : 0;
+
 	// Save current progress...
 	int16 savedLevel = _georgeSaveData[1];
 	int16 savedVariant = _georgeSaveData[2];
 
-	_georgeSaveData[0] = _georgeCollectedSatellitesNum;
+	if (_georgeThresholds != nullptr) {
+		_georgeSaveData[0] = _georgeCollectedSatellitesNum;
 
-	// Check if collection threshold for current level was met...
-	if (_georgeCollectedSatellitesNum >= _georgeThresholds[0]) {
-		// Advance level...
-		_georgeSaveData[1]++;
-		if (_georgeSaveData[1] >= 10)
-			_georgeSaveData[1] = 9;
+		// Check if collection threshold for current level was met...
+		if (_georgeCollectedSatellitesNum >= _georgeThresholds[0]) {
+			// Advance level...
+			_georgeSaveData[1]++;
+			if (_georgeSaveData[1] >= 10)
+				_georgeSaveData[1] = 9;
 
-		// Advance variant...
-		_georgeSaveData[2]++;
-		if (_georgeSaveData[2] >= 10)
-			_georgeSaveData[2] = 0;
+			// Advance variant...
+			_georgeSaveData[2]++;
+			if (_georgeSaveData[2] >= 10)
+				_georgeSaveData[2] = 0;
 
-		// Reset collected count for next level...
-		_georgeSaveData[0] = 0;
+			// Reset collected count for next level...
+			_georgeSaveData[0] = 0;
+		}
+
+		vSave(_georgeSaveData, sizeof(_georgeSaveData), "GeorgeBE");
 	}
 
-	vSave(_georgeSaveData, sizeof(_georgeSaveData), "GeorgeBE");
+	if (_isCDi)
+		stopCycle();
+	else
+		_xp->stopCycle();
 
-	_xp->stopCycle();
+	if (_georgeThresholds != nullptr)
+		termGeorgeLevel(savedLevel, savedVariant);
 
-	termGeorgeLevel(savedLevel, savedVariant);
+	if (_isCDi)
+		closeGeorgeHelpRtf();
 
-	freeBOLTGroup(_georgeBoltLib, 0, 1);
+	freeBOLTGroup(_georgeBoltLib, groupBase, 1);
+
+	_georgeBgPic = nullptr;
+	_georgePalette = nullptr;
+	_georgePalCycleRawData = nullptr;
+	_georgeHelpObjects = nullptr;
+	_georgeHelpSequence = nullptr;
+	_georgeCarPics[0] = nullptr;
+	_georgeCarPics[1] = nullptr;
+	_georgeCarPics[2] = nullptr;
+	_georgeCollisionRect = nullptr;
+	_georgeThresholds = nullptr;
+	_georgeSatelliteThresholds = nullptr;
+	_georgeAsteroidThresholds = nullptr;
+	_georgeSatelliteGfx = nullptr;
+	_georgeAsteroidGfx = nullptr;
+	_georgeSatelliteCollisionRects = nullptr;
+	_georgeAsteroidCollisionRects = nullptr;
+	_georgeSatellitePaths = nullptr;
+	_georgeAsteroidPaths = nullptr;
+	_georgeActiveHelpObject = nullptr;
+	_georgePrevActiveHelpObject = nullptr;
+	_georgeSoundToPlay = nullptr;
+	_georgeSoundCurrent = nullptr;
+	_georgeSoundQueued = nullptr;
+	_georgeSoundNext = nullptr;
+
+	if (_isCDi) {
+		_georgeBoltLib = nullptr;
+		return;
+	}
+
 	closeBOLTLib(&_georgeBoltLib);
 
 	_xp->setFrameRate(0);
@@ -155,8 +274,9 @@ void CarnivalEngine::cleanUpGeorge() {
 }
 
 bool CarnivalEngine::initGeorgeLevel(int16 level, int16 variant) {
-	int16 levelGroup = (level * 2) << 8 | 0x100;
-	int16 variantGroup = (variant * 2) << 8 | 0x200;
+	int16 groupBase = _isCDi ? 0x1500 : 0;
+	int16 levelGroup = ((level * 2) << 8) + 0x100 + groupBase;
+	int16 variantGroup = ((variant * 2) << 8) + 0x200 + groupBase;
 
 	if (!getBOLTGroup(_georgeBoltLib, levelGroup, 1))
 		return false;
@@ -169,7 +289,9 @@ bool CarnivalEngine::initGeorgeLevel(int16 level, int16 variant) {
 	_georgeThresholds = (int16 *)memberAddr(_georgeBoltLib, levelGroup);
 	_georgePalette = memberAddr(_georgeBoltLib, variantGroup);
 	_georgePalCycleRawData = memberAddr(_georgeBoltLib, variantGroup + 1);
-	boltCycleToXPCycle(_georgePalCycleRawData, _georgePalCycleSpecs);
+
+	if (!_isCDi)
+		boltCycleToXPCycle(_georgePalCycleRawData, _georgePalCycleSpecs);
 
 	_georgeSatelliteGfx = memberAddr(_georgeBoltLib, variantGroup + 0x12);
 	_georgeAsteroidGfx = memberAddr(_georgeBoltLib, variantGroup + 0x26);
@@ -179,6 +301,12 @@ bool CarnivalEngine::initGeorgeLevel(int16 level, int16 variant) {
 	_georgeAsteroidCollisionRects = memberAddr(_georgeBoltLib, variantGroup + 0x2A);
 	_georgeSatellitePaths = memberAddr(_georgeBoltLib, levelGroup + 0x27);
 	_georgeAsteroidPaths = memberAddr(_georgeBoltLib, levelGroup + 0x3C);
+
+	if (_georgeThresholds == nullptr || _georgeThresholds[6] < 1) {
+		warning("CarnivalEngine::initGeorgeLevel(): The number of object types is not valid");
+		termGeorgeLevel(level, variant);
+		return false;
+	}
 
 	// Allocate and build asteroid shuffle table...
 	int16 numAsteroidRows = _georgeThresholds[3];
@@ -363,6 +491,8 @@ bool CarnivalEngine::initGeorgeLevel(int16 level, int16 variant) {
 }
 
 void CarnivalEngine::termGeorgeLevel(int16 level, int16 variant) {
+	int16 groupBase = _isCDi ? 0x1500 : 0;
+
 	if (_georgeEntityList) {
 		for (int16 i = 0; i < _georgeTotalSatellites; i++) {
 			GeorgeEntityState *sat = _georgeEntityList[i];
@@ -400,12 +530,23 @@ void CarnivalEngine::termGeorgeLevel(int16 level, int16 variant) {
 		_georgeSatelliteShuffleTable = nullptr;
 	}
 
-	freeBOLTGroup(_georgeBoltLib, (variant * 2) << 8 | 0x200, 1);
-	freeBOLTGroup(_georgeBoltLib, (level * 2) << 8 | 0x100, 1);
+	freeBOLTGroup(_georgeBoltLib, ((variant * 2) << 8) + 0x200 + groupBase, 1);
+	freeBOLTGroup(_georgeBoltLib, ((level * 2) << 8) + 0x100 + groupBase, 1);
+
+	_georgeThresholds = nullptr;
 }
 
 void CarnivalEngine::swapGeorgeFrameArray() {
+	if (_isCDi)
+		initDefault();
+
 	byte *data = _boltCurrentMemberEntry->dataPtr;
+
+	if (data == nullptr) {
+		warning("CarnivalEngine::swapGeorgeFrameArray(): The member could not be loaded");
+		return;
+	}
+
 	uint32 size = _boltCurrentMemberEntry->decompSize;
 	uint32 off = 0;
 
@@ -417,7 +558,16 @@ void CarnivalEngine::swapGeorgeFrameArray() {
 }
 
 void CarnivalEngine::swapGeorgeHelpEntry() {
+	if (_isCDi)
+		initDefault();
+
 	byte *data = _boltCurrentMemberEntry->dataPtr;
+
+	if (data == nullptr) {
+		warning("CarnivalEngine::swapGeorgeHelpEntry(): The member could not be loaded");
+		return;
+	}
+
 	uint32 size = _boltCurrentMemberEntry->decompSize;
 	uint32 off = 0;
 	uint16 palCountOff = (uint16)(off + 0x10);
@@ -428,8 +578,12 @@ void CarnivalEngine::swapGeorgeHelpEntry() {
 		WRITE_UINT16(data + off + 0x0C, READ_BE_UINT16(data + off + 0x0C));
 		WRITE_UINT16(data + off + 0x0E, READ_BE_UINT16(data + off + 0x0E));
 		WRITE_UINT16(data + palCountOff, READ_BE_UINT16(data + palCountOff));
-		unpackColors(READ_UINT16(data + palCountOff), data + off + 0x12);
-		unpackColors(READ_UINT16(data + palCountOff), data + off + 0x2E);
+
+		if (!_isCDi) {
+			unpackColors(READ_UINT16(data + palCountOff), data + off + 0x12);
+			unpackColors(READ_UINT16(data + palCountOff), data + off + 0x2E);
+		}
+
 		resolveIt((uint32 *)(data + off + 0x04));
 
 		off += 0x4A;
@@ -438,7 +592,16 @@ void CarnivalEngine::swapGeorgeHelpEntry() {
 }
 
 void CarnivalEngine::swapGeorgeThresholds() {
+	if (_isCDi)
+		initDefault();
+
 	byte *data = _boltCurrentMemberEntry->dataPtr;
+
+	if (data == nullptr) {
+		warning("CarnivalEngine::swapGeorgeThresholds(): The member could not be loaded");
+		return;
+	}
+
 	for (int16 i = 0; i < 12; i++)
 		WRITE_UINT16(data + i * 2, READ_BE_UINT16(data + i * 2));
 }
@@ -450,64 +613,98 @@ int16 CarnivalEngine::playGeorge() {
 	int16 exitGame = 0;
 	int16 firstFrame = 1;
 	int32 joyY = 0;
+	byte *viewPortA = nullptr;
 
-	if (_georgeHelpActive) {
-		if (!helpGeorge())
-			return 7;
+	if (_isCDi) {
+		viewPortA = getResolvedPtr(_vPort, 0);
+
+		ccReadController(0, &_georgePacket);
+		ccReadController(0, &_georgePacket);
+	} else {
+		if (_georgeHelpActive) {
+			if (!helpGeorge())
+				return 7;
+		}
+
+		_xp->setInactivityTimer(30);
+		_xp->enableController();
 	}
 
-	_xp->setInactivityTimer(30);
-	_xp->enableController();
-
 	while (!shouldQuit()) {
-		// ---- Event loop ----
-		while (!shouldQuit()) {
-			if (joyY)
-				_xp->setInactivityTimer(30);
+		if (_isCDi) {
+			ccReadController(0, &_georgePacket);
 
-			uint32 eventData = 0;
-			int16 eventType = _xp->getEvent(etEmpty, &eventData);
-			if (!eventType)
-				break;
+			if (_georgePacket.direction != -1 || (_georgePacket.buttonA & 4) || (_georgePacket.buttonB & 4))
+				_georgeIdleCounter = 0;
 
-			switch (eventType) {
-			case etJoystick:
-				joyY = (int16)eventData;
-				break;
-			case etMouseDown:
-			case etInactivity:
-				if (!winSeq) {
+			_georgeIdleCounter += 0x100;
+
+			if (_georgeHelpActive || _georgeIdleCounter >= _georgeIdleLimit || (_georgePacket.buttonA & 1) || (_georgePacket.buttonB & 1)) {
+				if (_georgeThresholds[0] > _georgeCollectedSatellitesNum) {
 					if (!helpGeorge()) {
 						returnCode = 7;
 						exitGame = 1;
 					}
 				}
 
-				break;
-			case etSound:
-				updateGeorgeSound();
-				break;
-			default:
-				break;
+				_georgeIdleCounter = 0;
+			}
+
+			joyY = _georgePacket.deltaY;
+
+			if (!exitGame)
+				maintainGeorgeSound();
+		} else {
+			// ---- Event loop ----
+			while (!shouldQuit()) {
+				if (joyY)
+					_xp->setInactivityTimer(30);
+
+				uint32 eventData = 0;
+				int16 eventType = _xp->getEvent(etEmpty, &eventData);
+				if (!eventType)
+					break;
+
+				switch (eventType) {
+				case etJoystick:
+					joyY = (int16)eventData;
+					break;
+				case etMouseDown:
+				case etInactivity:
+					if (!winSeq) {
+						if (!helpGeorge()) {
+							returnCode = 7;
+							exitGame = 1;
+						}
+					}
+
+					break;
+				case etSound:
+					updateGeorgeSound();
+					break;
+				default:
+					break;
+				}
 			}
 		}
 
-		if (exitGame) {
-			if (!winSeq)
-				playGeorgeSound(nullptr, nullptr);
-
-			_xp->stopSound();
-			return returnCode;
-		}
+		if (exitGame)
+			break;
 
 		drawFlyingObjects();
-		_xp->updateDisplay();
+
+		if (_isCDi) {
+			setFlip(viewPortA);
+			flipPage();
+		} else {
+			_xp->updateDisplay();
+		}
 
 		// ---- Car physics / input ----
 		if (flyActive) {
 			if (firstFrame) {
 				firstFrame = 0;
-				playGeorgeSound(&_georgeSoundCarStartUp, &_georgeSoundCarLoopHi);
+				playGeorgeSound(&_georgeSoundCarStartUp, _isCDi ? nullptr : &_georgeSoundCarLoopHi);
 			}
 
 			if (joyY) {
@@ -536,7 +733,7 @@ int16 CarnivalEngine::playGeorge() {
 		} else {
 			if (!winSeq) {
 				GeorgeEntityState *carSat = _georgeEntityList[_georgeCarIdx];
-				carSat->accelY = (joyY * 3) << 8;
+				carSat->accelY = _isCDi ? (joyY / 4) * 256 : (joyY * 3) << 8;
 
 				if (--_georgeSatelliteWait == 0) {
 					if (spawnSatellite())
@@ -564,7 +761,7 @@ int16 CarnivalEngine::playGeorge() {
 
 			sat->prevX = sat->x;
 			sat->prevY = sat->y;
-			sat->joyInput = joyY;
+			sat->joyInput = _isCDi ? _georgePacket.direction : joyY;
 			sat->flags &= ~0x06;
 
 			if (--sat->frameCountdown == 0) {
@@ -738,50 +935,74 @@ int16 CarnivalEngine::playGeorge() {
 
 		if (!winSeq) {
 			if (_georgeCollectedSatellitesNum >= _georgeThresholds[0]) {
+				bool soundBusy = false;
+
 				if (_georgeSoundToPlay &&
 					_georgeSoundToPlay->priority > _georgeSoundCarGoesAway.priority)
-					continue;
+					soundBusy = true;
 
 				if (_georgeSoundQueued &&
 					_georgeSoundQueued->priority > _georgeSoundCarGoesAway.priority)
-					continue;
+					soundBusy = true;
 
-				bool allDone = true;
-				for (int16 i = 0;; i++) {
-					GeorgeEntityState *sat = _georgeEntityList[i];
-					if (!sat)
-						break;
+				if (!soundBusy) {
+					bool allDone = true;
+					for (int16 i = 0;; i++) {
+						GeorgeEntityState *sat = _georgeEntityList[i];
+						if (!sat)
+							break;
 
-					if (i == _georgeCarIdx)
-						continue;
+						if (i == _georgeCarIdx)
+							continue;
 
-					if (sat->flags & 1) {
-						allDone = false;
-						break;
+						if (sat->flags & 1) {
+							allDone = false;
+							break;
+						}
+					}
+
+					if (allDone) {
+						// We've won!
+						winSeq = 1;
+						returnCode = 0x10;
+						GeorgeEntityState *carSat = _georgeEntityList[_georgeCarIdx];
+						carSat->accelX = 0x200;
+						carSat->accelY = 0;
+						playGeorgeSound(&_georgeSoundCarGoesAway, nullptr);
 					}
 				}
-
-				if (allDone) {
-					// We've won!
-					winSeq = 1;
-					returnCode = 0x10;
-					GeorgeEntityState *carSat = _georgeEntityList[_georgeCarIdx];
-					carSat->accelX = 0x200;
-					carSat->accelY = 0;
-					playGeorgeSound(&_georgeSoundCarGoesAway, nullptr);
-				}
 			}
+		}
+
+		if (_isCDi) {
+			waitFlip();
+
+			if (exitGame)
+				break;
 		}
 	}
 
 	if (!winSeq)
 		playGeorgeSound(nullptr, nullptr);
 
-	_xp->stopSound();
+	if (_isCDi) {
+		while ((_georgeSoundToPlay != nullptr || _georgeSoundQueued != nullptr) && !shouldQuit()) {
+			waitFrame(1);
+			maintainGeorgeSound();
+		}
+
+		abortSoundMap();
+	} else {
+		_xp->stopSound();
+	}
+
 	return returnCode;
 }
 
 int16 CarnivalEngine::helpGeorge() {
+	if (_isCDi)
+		return helpGeorgeCDi();
+
 	byte *firstObj = getResolvedPtr(_georgeHelpObjects, 0);
 	byte *firstInfo = getResolvedPtr(firstObj, 0x04);
 	int16 curX = READ_UINT16(firstInfo + 0x06) + READ_UINT16(firstInfo + 0x0A) - 10;
@@ -963,7 +1184,7 @@ int16 CarnivalEngine::helpGeorge() {
 
 		case etTrigger:
 			if (animPlaying)
-				advanceHelpAnimation();
+				advanceHelpAnimation(true);
 			break;
 
 		default:
@@ -1007,49 +1228,258 @@ int16 CarnivalEngine::helpGeorge() {
 	return exitCode;
 }
 
+int16 CarnivalEngine::helpGeorgeCDi() {
+	if (_georgeHelpObjects == nullptr || getResolvedPtr(_georgeHelpObjects, 0) == nullptr) {
+		warning("CarnivalEngine::helpGeorgeCDi(): The help objects are missing");
+		return 0;
+	}
+
+	int16 framesPerSecond = _palFlag ? 50 : 60;
+	byte *viewPortA = getResolvedPtr(_vPort, 0);
+	byte *hoveredObject = nullptr;
+	byte *firstPic = getResolvedPtr(getResolvedPtr(_georgeHelpObjects, 0), 4);
+	int16 cursorX = READ_UINT16(firstPic + 6) + READ_UINT16(firstPic + 0x0A) - 10;
+	int16 cursorY = READ_UINT16(firstPic + 8) + READ_UINT16(firstPic + 0x0C) - 10;
+	int16 exitCode = -1;
+
+	drawFlyingObjects();
+	setFlip(viewPortA);
+	flipPage();
+	waitFlip();
+	drawFlyingObjects();
+
+	for (int16 i = 0;; i++) {
+		byte *obj = getResolvedPtr(_georgeHelpObjects, i * 4);
+		if (!obj)
+			break;
+
+		drawPic(getResolvedPtr(obj, 4), viewPortA, 0, 0);
+	}
+
+	setFlip(viewPortA);
+	flipPage();
+	waitFlip();
+
+	for (int16 i = 0;; i++) {
+		byte *obj = getResolvedPtr(_georgeHelpObjects, i * 4);
+		if (!obj)
+			break;
+
+		if (READ_UINT32(obj) == 2)
+			hoveredObject = obj;
+
+		int16 colorCount = READ_UINT16(obj + 0x10);
+		if (colorCount > 7) {
+			warning("CarnivalEngine::helpGeorgeCDi(): The help object has too many colors");
+			colorCount = 7;
+		}
+
+		for (int16 j = 0; j < colorCount; j++) {
+			WRITE_UINT32(obj + 0x2E + 4 * j, getPackedColor(READ_UINT16(obj + 0x0C) + j));
+			WRITE_UINT32(obj + 0x12 + 4 * j, getPackedColor(READ_UINT16(obj + 0x0E) + j));
+		}
+
+		WRITE_UINT32(obj + 8, READ_UINT32(obj + 8) & ~1u);
+	}
+
+	cursorPos(cursorX, cursorY);
+	_currentCursorColor = (int32)0xFFFF0000;
+	cursorColor((int32)0xFFFF0000, CDI_CURSOR_BLINK);
+	showCursor();
+	_georgeActiveHelpObject = nullptr;
+
+	while (exitCode == -1 && !shouldQuit()) {
+		waitFrame(1);
+		ccReadController(0, &_georgePacket);
+
+		cursorX += _georgePacket.deltaX;
+		cursorY += _georgePacket.deltaY;
+		clampCursor(&cursorX, &cursorY);
+		cursorPos(cursorX, cursorY);
+
+		byte *hit = nullptr;
+		for (int16 i = 0;; i++) {
+			byte *obj = getResolvedPtr(_georgeHelpObjects, i * 4);
+			if (!obj)
+				break;
+
+			byte *pic = getResolvedPtr(obj, 4);
+			int16 left = (int16)READ_UINT16(pic + 6);
+			int16 top = (int16)READ_UINT16(pic + 8);
+			int16 width = (int16)READ_UINT16(pic + 0x0A);
+			int16 height = (int16)READ_UINT16(pic + 0x0C);
+
+			if (Common::Rect(left, top, left + width, top + height).contains(cursorX, cursorY)) {
+				hit = obj;
+				break;
+			}
+		}
+
+		if (hit != _georgeActiveHelpObject) {
+			if (_georgeActiveHelpObject != nullptr && _georgeActiveHelpObject != _georgePrevActiveHelpObject && _georgeActiveHelpObject != hoveredObject)
+				hiliteGeorgeHelpObject(_georgeActiveHelpObject, 0);
+
+			_georgeActiveHelpObject = hit;
+
+			if (hit != nullptr && hit != _georgePrevActiveHelpObject)
+				hiliteGeorgeHelpObject(hit, 1);
+
+			_colorChange = 1;
+		}
+
+		if (hoveredObject != nullptr && (READ_UINT32(hoveredObject + 8) & 1) && (!_georgeHelpRtf || _dsPlayback == 0) &&
+			_georgeActiveHelpObject != hoveredObject && _georgePrevActiveHelpObject != hoveredObject) {
+			hiliteGeorgeHelpObject(hoveredObject, 0);
+			_colorChange = 1;
+		}
+
+		if (_georgePrevActiveHelpObject != nullptr) {
+			_georgeHelpBlinkCounter++;
+
+			if (_georgeHelpBlinkCounter >= _georgeHelpBlinkFrames) {
+				_georgeHelpBlinkCounter = 0;
+				hiliteGeorgeHelpObject(_georgePrevActiveHelpObject, (READ_UINT32(_georgePrevActiveHelpObject + 8) & 1) ? 0 : 1);
+				_colorChange = 1;
+			}
+		}
+
+		if (!(_georgePacket.buttonA & 1) && !(_georgePacket.buttonB & 1))
+			continue;
+
+		bool animPlaying = _georgeHelpRtf && _dsPlayback != 0;
+
+		if (animPlaying) {
+			hiliteGeorgeHelpObject(hoveredObject, (hoveredObject == _georgeActiveHelpObject) ? 1 : 0);
+			_colorChange = 1;
+			dsAbort();
+		}
+
+		if (_georgeActiveHelpObject == nullptr)
+			continue;
+
+		int16 kind = (int16)READ_UINT32(_georgeActiveHelpObject);
+
+		if (kind == 0) {
+			exitCode = kind;
+		} else if (kind == 1) {
+			_georgeHelpActive = 0;
+			exitCode = kind;
+		} else if (kind == 2) {
+			uint32 record = 0xBBAC0001;
+
+			if (animPlaying || !_georgeHelpRtf)
+				continue;
+
+			if (dsSeek(&_georgeHelpFile, 1, &record) == -1)
+				continue;
+
+			if (dsPlay(&_georgeHelpBufferSet, 5) == -1)
+				continue;
+
+			_georgeHelpStep = 0;
+		}
+	}
+
+	if (exitCode == -1) {
+		if (_georgeHelpRtf && _dsPlayback)
+			dsAbort();
+
+		hideCursor();
+		return 0;
+	}
+
+	hideCursor();
+
+	for (int16 i = 0;; i++) {
+		byte *obj = getResolvedPtr(_georgeHelpObjects, i * 4);
+		if (!obj)
+			break;
+
+		hiliteGeorgeHelpObject(obj, (obj == _georgeActiveHelpObject) ? 1 : 0);
+	}
+
+	_colorChange = 1;
+	waitFrame(framesPerSecond / 3);
+
+	for (int16 i = 0;; i++) {
+		byte *obj = getResolvedPtr(_georgeHelpObjects, i * 4);
+		if (!obj)
+			break;
+
+		hiliteGeorgeHelpObject(obj, 0);
+	}
+
+	drawFlyingObjects();
+	setFlip(viewPortA);
+	flipPage();
+	waitFlip();
+
+	return exitCode;
+}
+
+void CarnivalEngine::closeGeorgeHelpRtf() {
+	if (!_georgeHelpRtf)
+		return;
+
+	closeHelpRtf(&_georgeHelpFile, CDI_RTF_ID_GEORGE, &_georgeHelpHeader, &_georgeHelpRtrm);
+	_georgeHelpRtf = 0;
+}
+
 void CarnivalEngine::hiliteGeorgeHelpObject(byte *entry, int16 highlight) {
 	if (!entry)
 		return;
 
-	if (highlight) {
-		_xp->setPalette(READ_UINT16(entry + 0x10), READ_UINT16(entry + 0x0C), entry + 0x12);
+	setHelpColors(entry + (highlight ? 0x12 : 0x2E), READ_UINT16(entry + 0x0C), READ_UINT16(entry + 0x10), 7, false);
+
+	if (highlight)
 		WRITE_UINT32(entry + 0x08, READ_UINT32(entry + 0x08) | 1);
-	} else {
-		_xp->setPalette(READ_UINT16(entry + 0x10), READ_UINT16(entry + 0x0C), entry + 0x2E);
+	else
 		WRITE_UINT32(entry + 0x08, READ_UINT32(entry + 0x08) & ~1);
-	}
 }
 
-void CarnivalEngine::advanceHelpAnimation() {
-	if (_georgeHelpStep < 0 || _georgeHelpStep >= 4)
-		return;
+void CarnivalEngine::advanceHelpAnimationCb(uint32 code, uint32 value) {
+	((CarnivalEngine *)g_engine)->advanceHelpAnimation((code & 0x100000) != 0);
+}
 
-	bool isHovered = (_georgePrevActiveHelpObject == _georgeActiveHelpObject);
-	hiliteGeorgeHelpObject(_georgePrevActiveHelpObject, isHovered ? 1 : 0);
+void CarnivalEngine::advanceHelpAnimation(bool endOfRecord) {
+	if (_georgeHelpStep >= 0 && _georgeHelpStep < 4) {
+		bool isHovered = (_georgePrevActiveHelpObject == _georgeActiveHelpObject);
+		hiliteGeorgeHelpObject(_georgePrevActiveHelpObject, isHovered ? 1 : 0);
 
-	byte *newActive;
-	if (!(_georgeHelpStep & 1)) {
-		newActive = getResolvedPtr(_georgeHelpSequence, (_georgeHelpStep >> 1) * 4);
-	} else {
-		newActive = nullptr;
-	}
-
-	_georgePrevActiveHelpObject = newActive;
-	_georgeHelpTimer = 0;
-
-	hiliteGeorgeHelpObject(_georgePrevActiveHelpObject, 1);
-
-	if (!(_georgeHelpStep & 1)) {
-		_georgeHelpTimer = _xp->startTimer(500);
-	} else {
-		if (_georgeHelpTimer) {
-			_xp->killTimer(_georgeHelpTimer);
-			_georgeHelpTimer = 0;
+		byte *newActive;
+		if (endOfRecord && !(_georgeHelpStep & 1)) {
+			newActive = getResolvedPtr(_georgeHelpSequence, (_georgeHelpStep >> 1) * 4);
+		} else {
+			newActive = nullptr;
 		}
+
+		_georgePrevActiveHelpObject = newActive;
+
+		if (_isCDi)
+			_georgeHelpBlinkCounter = 0;
+		else
+			_georgeHelpTimer = 0;
+
+		hiliteGeorgeHelpObject(_georgePrevActiveHelpObject, 1);
+
+		if (!_isCDi) {
+			if (!(_georgeHelpStep & 1)) {
+				_georgeHelpTimer = _xp->startTimer(500);
+			} else {
+				if (_georgeHelpTimer) {
+					_xp->killTimer(_georgeHelpTimer);
+					_georgeHelpTimer = 0;
+				}
+			}
+		}
+
+		_georgeHelpStep++;
 	}
 
-	_georgeHelpStep++;
+	if (_isCDi && (!endOfRecord || _dsPlayNRecords == 0))
+		_georgeHelpStep = -1;
 }
+
 bool CarnivalEngine::spawnSatellite() {
 	// Count active satellites (type 3)...
 	int16 activeCount = 0;
@@ -1144,7 +1574,7 @@ int16 CarnivalEngine::getRandomAsteroidRow() {
 	int16 randRow;
 	do {
 		randRow = _xp->getRandom(_georgeThresholds[3]);
-	} while (randRow >= (carRow - exclusionBand) && randRow < (carRow + exclusionBand));
+	} while (randRow >= (carRow - exclusionBand) && randRow <= (carRow + exclusionBand));
 
 	return randRow;
 }
@@ -1300,7 +1730,12 @@ void CarnivalEngine::setAsteroidAnimMode(GeorgeEntityState *entity, int16 mode, 
 }
 
 void CarnivalEngine::drawFlyingObjects() {
-	_xp->fillDisplay(0, stFront);
+	byte *viewPortA = nullptr;
+
+	if (_isCDi)
+		viewPortA = getResolvedPtr(_vPort, 0);
+	else
+		_xp->fillDisplay(0, stFront);
 
 	for (int16 i = 0;; i++) {
 		GeorgeEntityState *sat = _georgeEntityList[i];
@@ -1315,15 +1750,24 @@ void CarnivalEngine::drawFlyingObjects() {
 
 		byte *pic = getResolvedPtr(sat->animTable, sat->frameIndex * 6);
 
-		displayPic(pic, x, y, stFront);
+		if (_isCDi)
+			drawPic(pic, viewPortA, x, y);
+		else
+			displayPic(pic, x, y, stFront);
 	}
 }
 
 void CarnivalEngine::getGeorgeSoundInfo(BOLTLib *boltLib, int16 member, SoundInfo *outInfo, byte priority) {
 	outInfo->data = memberAddr(boltLib, member);
-	outInfo->size = memberSize(boltLib, member);
 	outInfo->priority = priority;
 	outInfo->channel = _georgeSoundChannelCounter++;
+
+	if (!_isCDi) {
+		outInfo->size = memberSize(boltLib, member);
+		return;
+	}
+
+	outInfo->duration = soundMapFrames(outInfo->data);
 }
 
 void CarnivalEngine::playGeorgeSound(SoundInfo *newSound, SoundInfo *nextSound) {
@@ -1341,7 +1785,7 @@ void CarnivalEngine::playGeorgeSound(SoundInfo *newSound, SoundInfo *nextSound) 
 	if (_georgeSoundToPlay && newSound) {
 		if (_georgeSoundToPlay->priority > _georgeSoundQueued->priority) {
 			// If something is queued but nothing playing, kick off playback now...
-			if (_georgeSoundQueued && !_georgeSoundToPlay)
+			if (!_isCDi && _georgeSoundQueued && !_georgeSoundToPlay)
 				updateGeorgeSound();
 
 			return;
@@ -1349,13 +1793,39 @@ void CarnivalEngine::playGeorgeSound(SoundInfo *newSound, SoundInfo *nextSound) 
 	}
 
 	// New sound wins...
-	_xp->stopSound();
+	if (!_isCDi)
+		_xp->stopSound();
+
 	_georgeSoundCurrent = nullptr;
 	_georgeSoundToPlay = nullptr;
 
 	// If something is queued but nothing playing, kick off playback now...
-	if (_georgeSoundQueued && !_georgeSoundToPlay)
+	if (!_isCDi && _georgeSoundQueued && !_georgeSoundToPlay)
 		updateGeorgeSound();
+}
+
+void CarnivalEngine::maintainGeorgeSound() {
+	if (_georgeSoundToPlay != nullptr) {
+		_georgeSoundToPlay->counter--;
+
+		if (_georgeSoundToPlay->counter == 0)
+			_georgeSoundToPlay = nullptr;
+	}
+
+	if (_georgeSoundToPlay == nullptr && _georgeSoundCurrent != nullptr) {
+		_georgeSoundToPlay = _georgeSoundCurrent;
+		_georgeSoundToPlay->counter = _georgeSoundToPlay->duration;
+		playSoundMap(_georgeSoundToPlay->data);
+	}
+
+	if (_georgeSoundToPlay == nullptr && _georgeSoundQueued != nullptr) {
+		_georgeSoundToPlay = _georgeSoundQueued;
+		_georgeSoundCurrent = _georgeSoundNext;
+		_georgeSoundNext = nullptr;
+		_georgeSoundQueued = nullptr;
+		_georgeSoundToPlay->counter = _georgeSoundToPlay->duration;
+		playSoundMap(_georgeSoundToPlay->data);
+	}
 }
 
 void CarnivalEngine::updateGeorgeSound() {

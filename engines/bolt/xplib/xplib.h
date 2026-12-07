@@ -233,7 +233,7 @@ protected:
 	void rleBlit(byte *src, uint16 srcStride, byte *dst, uint16 dstStride, uint16 width, uint16 height);
 	void rleMaskBlit(byte *src, uint16 srcStride, byte *dst, uint16 dstStride, uint16 width, uint16 height);
 	void rleCompositeBlit(byte *rle, byte *background, byte *dst, uint16 width, uint16 height, byte *dirtyFlags);
-	uint16 rleDataSize(byte *rleData, uint16 height);
+	uint16 rleDataSize(const byte *rleData, uint16 height);
 	void markCursorPixels(byte *buffer, uint32 count);
 
 	// Palette

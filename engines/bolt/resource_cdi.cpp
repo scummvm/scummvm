@@ -23,8 +23,37 @@
 
 #include "bolt/bolt.h"
 #include "bolt/carnival/cdi_display.h"
+#include "bolt/carnival/cdi_stream.h"
 
 namespace Bolt {
+
+struct CdiRtfFile {
+	const char *name;
+	uint16 id;
+	bool optional;
+};
+
+static const CdiRtfFile kRtfFiles[] = {
+	{ "bumper.rtf", CDI_RTF_ID_BUMPER, false },
+	{ "title.rtf", CDI_RTF_ID_TITLE, false },
+	{ "huck.rtf", CDI_RTF_ID_HUCK, false },
+	{ "fred.rtf", CDI_RTF_ID_FRED, false },
+	{ "george.rtf", CDI_RTF_ID_GEORGE, false },
+	{ "scooby.rtf", CDI_RTF_ID_SCOOBY, false },
+	{ "yogi.rtf", CDI_RTF_ID_YOGI, false },
+	{ "topcat.rtf", CDI_RTF_ID_TOPCAT, false },
+	{ "huckbooth.rtf", CDI_RTF_ID_HUCK_BOOTH, false },
+	{ "fredbooth.rtf", CDI_RTF_ID_FRED_BOOTH, false },
+	{ "georgebooth.rtf", CDI_RTF_ID_GEORGE_BOOTH, false },
+	{ "scoobybooth.rtf", CDI_RTF_ID_SCOOBY_BOOTH, false },
+	{ "yogibooth.rtf", CDI_RTF_ID_YOGI_BOOTH, false },
+	{ "topcatbooth.rtf", CDI_RTF_ID_TOPCAT_BOOTH, false },
+	{ "mainbooth.rtf", CDI_RTF_ID_MAIN_BOOTH, false },
+	{ "winletr.rtf", CDI_RTF_ID_WIN_LETTER, false },
+	{ "winfmv.rtf", CDI_RTF_ID_WIN_FMV, false },
+	{ "fmvclips1.rtf", CDI_RTF_ID_FMV_CLIPS_1, true },
+	{ "fmvclips2.rtf", CDI_RTF_ID_FMV_CLIPS_2, true }
+};
 
 byte *BoltEngine::decompressCDi(byte *dest, uint32 size, byte flags) {
 	byte *addr = dest;
@@ -211,24 +240,6 @@ void BoltEngine::setResolvedPtr(byte *data, int offset, byte *ptr) {
 	WRITE_UINT32(data + offset, idx | 0x80000000);
 }
 
-void BoltEngine::resolveFunctionCDi(uint32 *ref) {
-	if (*ref == 0xFFFFFFFF) {
-		*ref = 0;
-		return;
-	}
-
-	uint32 index = FROM_BE_32(*ref);
-	if (index >= ARRAYSIZE(_cc10GroupFreeCallbacks)) {
-		warning("BoltEngine::resolveFunctionCDi(): function index %u is out of range", index);
-		*ref = 0;
-		return;
-	}
-
-	uint32 idx = _resolvedCallbacks.size();
-	_resolvedCallbacks.push_back(_boltCurrentLib->callbacks.groupFreeCallbacks[index]);
-	*ref = idx | 0x80000000;
-}
-
 bool BoltEngine::getBOLTGroupCDi(BOLTLib *lib, int16 groupId, int16 flags) {
 	int16 resId = groupId;
 	int16 memberCount = 0;
@@ -284,40 +295,9 @@ bool BoltEngine::getBOLTGroupCDi(BOLTLib *lib, int16 groupId, int16 flags) {
 	}
 
 	_boltLoadDepth--;
-	freeBOLTGroupCDi(lib, resId, flags);
+	freeBOLTGroup(lib, resId, flags);
+	_pendingFixupCount = 0;
 	return false;
-}
-
-bool BoltEngine::freeBOLTGroupCDi(BOLTLib *lib, int16 groupId, int16 flags) {
-	int16 resId = groupId;
-	int16 i;
-
-	if (lib == nullptr)
-		return true;
-
-	_boltCurrentGroupEntry = &lib->groups[(uint16)groupId >> 8];
-	_boltRawMemberData = _boltCurrentGroupEntry->memberData;
-
-	if (_boltCurrentGroupEntry->freeCbIndex != 0)
-		lib->callbacks.groupFreeCallbacks[_boltCurrentGroupEntry->freeCbIndex]();
-
-	if (_boltRawMemberData == nullptr)
-		return true;
-
-	if (flags != 0) {
-		resId = (int16)(groupId & 0xFF00);
-
-		for (i = 0; i < _boltCurrentGroupEntry->memberCount; i++) {
-			freeBOLTMemberCDi(lib, resId);
-			resId++;
-		}
-	} else if (_boltCurrentGroupEntry->flags & 0x01) {
-		_xp->freeMem(_boltCurrentGroupEntry->groupBlock);
-		_boltCurrentGroupEntry->groupBlock = nullptr;
-		_boltCurrentGroupEntry->flags &= 0xFE;
-	}
-
-	return attemptFreeIndexCDi(lib, resId);
 }
 
 byte *BoltEngine::getBOLTMemberCDi(BOLTLib *lib, int16 resId) {
@@ -375,85 +355,6 @@ byte *BoltEngine::getBOLTMemberCDi(BOLTLib *lib, int16 resId) {
 		resolvePendingFixups();
 
 	return _boltCurrentMemberEntry->dataPtr;
-}
-
-bool BoltEngine::freeBOLTMemberCDi(BOLTLib *lib, int16 resId) {
-	if (lib == nullptr)
-		return true;
-
-	_boltCurrentGroupEntry = &lib->groups[(uint16)resId >> 8];
-	_boltRawMemberData = _boltCurrentGroupEntry->memberData;
-
-	if (_boltRawMemberData == nullptr)
-		return true;
-
-	_boltCurrentMemberEntry = &_boltCurrentGroupEntry->members[resId & 0xFF];
-
-	if (_boltCurrentMemberEntry->preFreeCbIndex != 0)
-		lib->callbacks.memberFreeCallbacks[_boltCurrentMemberEntry->preFreeCbIndex]();
-
-	if (_boltCurrentMemberEntry->dataPtr != nullptr)
-		lib->callbacks.typeFreeCallbacks[_boltCurrentMemberEntry->typeCbIndex]();
-
-	return true;
-}
-
-bool BoltEngine::closeBOLTLibCDi(BOLTLib **libPtr) {
-	int16 groupCount;
-	int16 i;
-
-	if (*libPtr == nullptr)
-		return true;
-
-	if ((*libPtr)->refCount != 0) {
-		(*libPtr)->refCount--;
-		return true;
-	}
-
-	groupCount = (*libPtr)->groupCount;
-	if (groupCount == 0)
-		groupCount = 256;
-
-	for (i = groupCount - 1; i >= 0; i--) {
-		freeBOLTGroupCDi(*libPtr, (int16)(i << 8), 1);
-		freeBOLTGroupCDi(*libPtr, (int16)(i << 8), 0);
-	}
-
-	_xp->closeFile((*libPtr)->fileHandle);
-
-	if (_cdiSectorLib == *libPtr)
-		_cdiSectorLib = nullptr;
-
-	delete *libPtr;
-	*libPtr = nullptr;
-
-	return true;
-}
-
-bool BoltEngine::attemptFreeIndexCDi(BOLTLib *lib, int16 groupId) {
-	BOLTGroupEntry *group = &lib->groups[(uint16)groupId >> 8];
-	int16 memberCount;
-	int16 i;
-
-	if (group->memberData == nullptr)
-		return true;
-
-	if (group->flags & 0x01)
-		return false;
-
-	memberCount = group->memberCount;
-	if (memberCount == 0)
-		memberCount = 256;
-
-	for (i = memberCount - 1; i >= 0; i--) {
-		if (group->members[i].dataPtr != nullptr)
-			return false;
-	}
-
-	_xp->freeMem(group->memberData);
-	group->memberData = nullptr;
-
-	return true;
 }
 
 void BoltEngine::initDefault() {
@@ -528,8 +429,6 @@ void BoltEngine::initPic() {
 			if (_isCDi)
 				_compositor->registerBuffer(pixels, pixelCount);
 		}
-	} else {
-		setResolvedPtr(header, 0x12, header + 0x18);
 	}
 
 	_boltCurrentMemberEntry->dataPtr = header;
@@ -588,15 +487,8 @@ void BoltEngine::initCMap() {
 }
 
 void BoltEngine::initCycl() {
-	int16 i;
-
 	initDefault();
-
-	if (_boltCurrentMemberEntry->dataPtr == nullptr)
-		return;
-
-	for (i = 0; i <= 3; i++)
-		resolveIt((uint32 *)(_boltCurrentMemberEntry->dataPtr + 8 + i * 4));
+	swapAndResolvePicDesc();
 }
 
 void BoltEngine::termCycl() {
@@ -625,62 +517,6 @@ void BoltEngine::stopCycle() {
 	_cycleIntNode.flags |= 1;
 	_cycleStatus &= 0xFFFE;
 	_cyclePtr = nullptr;
-}
-
-void BoltEngine::initFredAT() {
-	int32 offset;
-
-	initDefault();
-
-	if (_boltCurrentMemberEntry->dataPtr == nullptr) {
-		warning("BoltEngine::initFredAT(): the member could not be loaded");
-		return;
-	}
-
-	for (offset = 0; offset < (int32)_boltCurrentMemberEntry->decompSize; offset += 6)
-		resolveIt((uint32 *)(_boltCurrentMemberEntry->dataPtr + offset));
-}
-
-void BoltEngine::initFredHO() {
-	int32 offset;
-
-	initDefault();
-
-	if (_boltCurrentMemberEntry->dataPtr == nullptr) {
-		warning("BoltEngine::initFredHO(): the member could not be loaded");
-		return;
-	}
-
-	for (offset = 0; offset < (int32)_boltCurrentMemberEntry->decompSize; offset += 0x48)
-		resolveIt((uint32 *)(_boltCurrentMemberEntry->dataPtr + offset + 4));
-}
-
-void BoltEngine::initGeorgeAT() {
-	int32 offset;
-
-	initDefault();
-
-	if (_boltCurrentMemberEntry->dataPtr == nullptr) {
-		warning("BoltEngine::initGeorgeAT(): the member could not be loaded");
-		return;
-	}
-
-	for (offset = 0; offset < (int32)_boltCurrentMemberEntry->decompSize; offset += 6)
-		resolveIt((uint32 *)(_boltCurrentMemberEntry->dataPtr + offset));
-}
-
-void BoltEngine::initGeorgeHO() {
-	int32 offset;
-
-	initDefault();
-
-	if (_boltCurrentMemberEntry->dataPtr == nullptr) {
-		warning("BoltEngine::initGeorgeHO(): the member could not be loaded");
-		return;
-	}
-
-	for (offset = 0; offset < (int32)_boltCurrentMemberEntry->decompSize; offset += 0x4A)
-		resolveIt((uint32 *)(_boltCurrentMemberEntry->dataPtr + offset + 4));
 }
 
 void BoltEngine::initSoundMap() {
@@ -720,13 +556,13 @@ void BoltEngine::initViewPort() {
 	resolveIt((uint32 *)(data + 0x3C));
 	resolveIt((uint32 *)(data + 0x7A));
 
-	resolveFunctionCDi((uint32 *)(data + 0x7E));
-	resolveFunctionCDi((uint32 *)(data + 0x82));
-	resolveFunctionCDi((uint32 *)(data + 0x86));
-	resolveFunctionCDi((uint32 *)(data + 0x8A));
+	resolveFunction((uint32 *)(data + 0x7E));
+	resolveFunction((uint32 *)(data + 0x82));
+	resolveFunction((uint32 *)(data + 0x86));
+	resolveFunction((uint32 *)(data + 0x8A));
 
-	if (READ_UINT32(data + 0x8A) == 0 && READ_UINT32(data + 0x86) == 0)
-		setViewPortAddHook(data, 0x86, addRectNoSaveBackCb);
+	if (READ_UINT32(data + CDI_VIEWPORT_RESTORE_HOOK) == 0 && READ_UINT32(data + CDI_VIEWPORT_ADD_HOOK) == 0)
+		setViewPortAddHook(data, CDI_VIEWPORT_ADD_HOOK, addRectNoSaveBackCb);
 }
 
 void BoltEngine::initViewPortList() {
@@ -794,7 +630,6 @@ void BoltEngine::initCMapCb() {
 
 void BoltEngine::initCyclCb() {
 	((BoltEngine *)g_engine)->initCycl();
-	((BoltEngine *)g_engine)->swapFirstFourWords();
 }
 
 void BoltEngine::termCyclCb() {
@@ -803,22 +638,6 @@ void BoltEngine::termCyclCb() {
 
 void BoltEngine::termCyclRotCb() {
 	((BoltEngine *)g_engine)->termCyclRot();
-}
-
-void BoltEngine::initFredATCb() {
-	((BoltEngine *)g_engine)->initFredAT();
-}
-
-void BoltEngine::initFredHOCb() {
-	((BoltEngine *)g_engine)->initFredHO();
-}
-
-void BoltEngine::initGeorgeATCb() {
-	((BoltEngine *)g_engine)->initGeorgeAT();
-}
-
-void BoltEngine::initGeorgeHOCb() {
-	((BoltEngine *)g_engine)->initGeorgeHO();
 }
 
 void BoltEngine::initSoundMapCb() {
@@ -850,12 +669,16 @@ void BoltEngine::initCallbacksCDi() {
 	_cc10TypeLoadCallbacks[15] = initViewPortCb;
 	_cc10TypeLoadCallbacks[16] = initViewPortListCb;
 	_cc10TypeLoadCallbacks[19] = initSoundMapCb;
+	_cc10TypeLoadCallbacks[25] = initDefaultWordsCb;
+	_cc10TypeLoadCallbacks[26] = initDefaultTwoWordsCb;
+	_cc10TypeLoadCallbacks[29] = initDefaultWordsCb;
+	_cc10TypeLoadCallbacks[31] = initDefaultWordsCb;
 
 	_cc10TypeFreeCallbacks[8] = termPicCb;
 	_cc10TypeFreeCallbacks[11] = termCyclCb;
 	_cc10TypeFreeCallbacks[12] = termCyclRotCb;
 	_cc10TypeFreeCallbacks[16] = termViewPortListCb;
-	_cc10TypeFreeCallbacks[19] = nullptr;
+	_cc10TypeFreeCallbacks[19] = termSoundMapCb;
 
 	_cc10MemberLoadCallbacks[0] = nullptr;
 	_cc10MemberFreeCallbacks[0] = nullptr;
@@ -870,6 +693,7 @@ void BoltEngine::initCallbacksCDi() {
 	_cc10Callbacks.memberFreeCallbacks = _cc10MemberFreeCallbacks;
 	_cc10Callbacks.groupLoadCallbacks = _cc10GroupLoadCallbacks;
 	_cc10Callbacks.groupFreeCallbacks = _cc10GroupFreeCallbacks;
+	_cc10Callbacks.groupFreeCallbackCount = ARRAYSIZE(_cc10GroupFreeCallbacks);
 
 	for (i = 0; i < ARRAYSIZE(_cc20TypeLoadCallbacks); i++) {
 		_cc20TypeLoadCallbacks[i] = initDefaultCb;
@@ -885,15 +709,11 @@ void BoltEngine::initCallbacksCDi() {
 	_cc20TypeLoadCallbacks[12] = initDefaultTwoWordsCb;
 	_cc20TypeLoadCallbacks[14] = initDefaultFourWordsCb;
 	_cc20TypeLoadCallbacks[19] = initSoundMapCb;
-	_cc20TypeLoadCallbacks[24] = initFredATCb;
-	_cc20TypeLoadCallbacks[25] = initFredHOCb;
-	_cc20TypeLoadCallbacks[27] = initGeorgeATCb;
-	_cc20TypeLoadCallbacks[28] = initGeorgeHOCb;
 
 	_cc20TypeFreeCallbacks[8] = termPicCb;
 	_cc20TypeFreeCallbacks[11] = termCyclCb;
 	_cc20TypeFreeCallbacks[12] = termCyclRotCb;
-	_cc20TypeFreeCallbacks[19] = nullptr;
+	_cc20TypeFreeCallbacks[19] = termSoundMapCb;
 
 	_cc20MemberLoadCallbacks[0] = nullptr;
 	_cc20MemberFreeCallbacks[0] = nullptr;
@@ -906,12 +726,15 @@ void BoltEngine::initCallbacksCDi() {
 	_cc20Callbacks.memberFreeCallbacks = _cc20MemberFreeCallbacks;
 	_cc20Callbacks.groupLoadCallbacks = _cc20GroupLoadCallbacks;
 	_cc20Callbacks.groupFreeCallbacks = _cc20GroupFreeCallbacks;
+	_cc20Callbacks.groupFreeCallbackCount = ARRAYSIZE(_cc20GroupFreeCallbacks);
 }
 
 bool BoltEngine::checkCDiFiles() {
 	static const char *const fileNames[] = { "cc10.blt", "cc20.blt" };
 	Common::File file;
 	byte sector[12];
+	uint32 optionalCount = 0;
+	uint32 optionalFound = 0;
 	uint32 i;
 
 	for (i = 0; i < ARRAYSIZE(fileNames); i++) {
@@ -928,6 +751,34 @@ bool BoltEngine::checkCDiFiles() {
 
 		file.close();
 	}
+
+	for (i = 0; i < ARRAYSIZE(kRtfFiles); i++) {
+		if (kRtfFiles[i].optional)
+			optionalCount++;
+
+		if (!file.open(kRtfFiles[i].name)) {
+			if (kRtfFiles[i].optional)
+				continue;
+
+			GUIErrorMessageFormat(_("The file %s was not found."), kRtfFiles[i].name);
+			return false;
+		}
+
+		if (!CdiStreamPlayer::checkRtfFile(file, kRtfFiles[i].id, nullptr)) {
+			GUIErrorMessageFormat(_("%s must be a raw CD-i file with %d bytes per sector, including the sync, header and subheader bytes. Extract it again from the disc image without removing them."), kRtfFiles[i].name, CDI_SECTOR_SIZE);
+			return false;
+		}
+
+		if (kRtfFiles[i].optional)
+			optionalFound++;
+
+		file.close();
+	}
+
+	_fmvFiles = (optionalFound == optionalCount);
+
+	if (optionalFound != 0 && !_fmvFiles)
+		warning("BoltEngine::checkCDiFiles(): Only some of the video clip files were found, the video clips are not used");
 
 	return true;
 }

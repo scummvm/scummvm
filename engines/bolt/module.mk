@@ -13,9 +13,18 @@ MODULE_OBJS = \
 	carnival/booths/topcat.o \
 	carnival/booths/yogi.o \
 	carnival/carnival.o \
+	carnival/cdi_audio.o \
+	carnival/cdi_boot.o \
+	carnival/cdi_booth.o \
 	carnival/cdi_display.o \
 	carnival/cdi_draw.o \
+	carnival/cdi_ds.o \
 	carnival/cdi_graphics.o \
+	carnival/cdi_letter.o \
+	carnival/cdi_mpeg.o \
+	carnival/cdi_pointer.o \
+	carnival/cdi_rla.o \
+	carnival/cdi_stream.o \
 	carnival/cdi_system.o \
 	carnival/resource.o \
 	crete/crete.o \

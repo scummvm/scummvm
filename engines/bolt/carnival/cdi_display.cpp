@@ -25,6 +25,7 @@
 #include "common/textconsole.h"
 
 #include "bolt/carnival/cdi_display.h"
+#include "bolt/carnival/cdi_pointer.h"
 
 namespace Bolt {
 
@@ -35,10 +36,13 @@ static const uint32 kDisplayColors[16] = {
 	0x00000000, 0x000000F9, 0x0000F900, 0x0000F9F9, 0x00F90000, 0x00F900F9, 0x00F9F900, 0x00F9F9F9
 };
 
-CdiCompositor::CdiCompositor(bool pal, const Graphics::PixelFormat &format) {
+static const byte kDyuvDeltas[16] = {
+	0, 1, 4, 9, 16, 27, 44, 79, 128, 177, 212, 229, 240, 247, 252, 255
+};
+
+CdiCompositor::CdiCompositor(const Graphics::PixelFormat &format) {
 	int32 i;
 
-	_pal = pal;
 	_format = format;
 	_errno = 0;
 
@@ -54,11 +58,8 @@ CdiCompositor::CdiCompositor(bool pal, const Graphics::PixelFormat &format) {
 	_execFct[0] = 0;
 	_execFct[1] = 0;
 	_executing = false;
-	_interlace = 0;
-	_compatibility = 0;
 
 	_signalCode = 0;
-	_signalCountdown = 0;
 	_signalArmed = false;
 	_interruptPending = false;
 
@@ -77,7 +78,6 @@ CdiCompositor::CdiCompositor(bool pal, const Graphics::PixelFormat &format) {
 		_keyColor[i] = 0;
 		_maskColor[i] = 0;
 		_dyuvStart[i] = 0;
-		_mosaicHold[i] = 0;
 		_weight[i] = 0;
 		_displayParams[i] = 0;
 		_vsr[i] = 0;
@@ -85,37 +85,36 @@ CdiCompositor::CdiCompositor(bool pal, const Graphics::PixelFormat &format) {
 		_dcpLine[i] = 0;
 		_latchedKey[i] = 0;
 		_latchedMask[i] = 0;
+		_latchedDyuvStart[i] = 0;
 		_latchedWeight[i] = 0;
 	}
 
 	_rowCount = 0;
 	_topRows = 0;
 
-	for (i = 0; i < 8; i++)
-		_warned[i] = 0;
+	_addressWarned = false;
 
 	_latchedBackdrop = 0;
 	_latchedIcm = 0;
 	_latchedPlaneOrder = 0;
-	_blinkTime = 0;
 
+	_pointer = nullptr;
 	_pointerX = 0;
 	_pointerY = 0;
 	_pointerOrgX = 0;
 	_pointerOrgY = 0;
-	_pointerButtons = 0;
 }
 
 CdiCompositor::~CdiCompositor() {
 	_frame.free();
 }
 
-bool CdiCompositor::isFirstWarning(uint32 key) {
-	if (_warned[(key >> 5) & 7] & (1u << (key & 31)))
-		return false;
+void CdiCompositor::warnUnregisteredAddress(uint32 address) {
+	if (_addressWarned)
+		return;
 
-	_warned[(key >> 5) & 7] |= 1u << (key & 31);
-	return true;
+	_addressWarned = true;
+	warning("CdiCompositor::warnUnregisteredAddress(): The video start address 0x%06X does not name a registered buffer", address);
 }
 
 int32 CdiCompositor::openPath(const Common::String &name) {
@@ -255,6 +254,58 @@ const byte *CdiCompositor::hostPointer(uint32 address, uint32 size) const {
 	return nullptr;
 }
 
+const byte *CdiCompositor::hostSpan(uint32 address, uint32 *size) const {
+	uint32 i;
+
+	for (i = 0; i < _busBuffers.size(); i++) {
+		if (address >= _busBuffers[i].base && address < _busBuffers[i].base + _busBuffers[i].size) {
+			*size = _busBuffers[i].base + _busBuffers[i].size - address;
+			return _busBuffers[i].host + (address - _busBuffers[i].base);
+		}
+	}
+
+	*size = 0;
+	return nullptr;
+}
+
+uint32 CdiCompositor::rl7RowLength(uint32 address) {
+	const byte *data;
+	uint32 available;
+	uint32 position = 0;
+	uint32 length;
+	int32 x = 0;
+	byte value;
+
+	data = hostSpan(address, &available);
+	if (data == nullptr)
+		return 0;
+
+	while (x < kScreenWidth) {
+		if (position >= available)
+			break;
+
+		value = data[position++];
+		length = 1;
+
+		if (value & 0x80) {
+			if (position >= available)
+				break;
+
+			length = data[position++];
+		}
+
+		if (length == 0)
+			length = kScreenWidth - x;
+
+		x += (int32)length;
+	}
+
+	if (x < kScreenWidth)
+		return 0;
+
+	return position;
+}
+
 int32 CdiCompositor::dcCrfct(int32 path, int32 planeno, int32 fctlen, int32 res) {
 	FieldTable table;
 	int32 i;
@@ -268,7 +319,6 @@ int32 CdiCompositor::dcCrfct(int32 path, int32 planeno, int32 fctlen, int32 res)
 	}
 
 	table.used = true;
-	table.plane = planeno & 0xFFFF;
 
 	for (i = 0; i < (fctlen & 0xFFFF); i++)
 		table.words.push_back(kNop);
@@ -290,7 +340,6 @@ int32 CdiCompositor::dcCrlct(int32 path, int32 planeno, int32 lctlen, int32 res)
 	}
 
 	table.used = true;
-	table.plane = planeno & 0xFFFF;
 	table.lines = ((lctlen & 0xFFFF) + 1) >> 1;
 
 	for (i = 0; i < table.lines * kLctColumns; i++)
@@ -300,84 +349,10 @@ int32 CdiCompositor::dcCrlct(int32 path, int32 planeno, int32 lctlen, int32 res)
 	return (int32)_lcts.size();
 }
 
-int32 CdiCompositor::dcRdfi(int32 path, int32 fct, int32 number) {
-	FieldTable *table;
-
-	if (!checkVideoPath(path))
-		return -1;
-
-	table = getFct(fct & 0xFFFF);
-	if (table == nullptr || (number & 0xFFFF) >= (int32)table->words.size()) {
-		_errno = kErrParam;
-		return -1;
-	}
-
-	return (int32)table->words[number & 0xFFFF];
-}
-
-int32 CdiCompositor::dcRdli(int32 path, int32 lct, int32 line, int32 insnum) {
-	LineTable *table;
-	int32 physicalLine = (line & 0xFFFF) >> 1;
-
-	if (!checkVideoPath(path))
-		return -1;
-
-	table = getLct(lct & 0xFFFF);
-	if (table == nullptr || physicalLine >= table->lines || insnum < 0 || insnum >= kLctColumns) {
-		_errno = kErrParam;
-		return -1;
-	}
-
-	return (int32)table->words[physicalLine * kLctColumns + insnum];
-}
-
-int32 CdiCompositor::dcDllct(int32 path, int32 lct) {
-	LineTable *table;
-
-	if (!checkVideoPath(path))
-		return -1;
-
-	table = getLct(lct & 0xFFFF);
-	if (table == nullptr) {
-		_errno = kErrParam;
-		return -1;
-	}
-
-	table->used = false;
-	table->words.clear();
-	return 0;
-}
-
-int32 CdiCompositor::dcDlfct(int32 path, int32 fct) {
-	FieldTable *table;
-
-	if (!checkVideoPath(path))
-		return -1;
-
-	table = getFct(fct & 0xFFFF);
-	if (table == nullptr) {
-		_errno = kErrParam;
-		return -1;
-	}
-
-	table->used = false;
-	table->words.clear();
-	return 0;
-}
-
-int32 CdiCompositor::dcRelea(int32 path) {
-	if (!checkVideoPath(path))
-		return -1;
-
-	_signalArmed = false;
-	return 0;
-}
-
 int32 CdiCompositor::dcIntl(int32 path, int32 mode) {
 	if (!checkVideoPath(path))
 		return -1;
 
-	_interlace = mode & 0xFFFF;
 	return 0;
 }
 
@@ -385,26 +360,26 @@ int32 CdiCompositor::dcSetcmp(int32 path, int32 mode) {
 	if (!checkVideoPath(path))
 		return -1;
 
-	_compatibility = mode & 0xFFFF;
 	return 0;
 }
 
 int32 CdiCompositor::dcFlnk(int32 path, int32 fct, int32 lct, int32 line) {
 	FieldTable *table;
 	LineTable *target;
+	int32 physicalLine = (line & 0xFFFF) >> 1;
 
 	if (!checkVideoPath(path))
 		return -1;
 
 	table = getFct(fct & 0xFFFF);
 	target = getLct(lct & 0xFFFF);
-	if (table == nullptr || target == nullptr || (line >> 1) >= target->lines) {
+	if (table == nullptr || target == nullptr || physicalLine >= target->lines) {
 		_errno = kErrParam;
 		return -1;
 	}
 
 	table->linkLct = lct & 0xFFFF;
-	table->linkLine = line >> 1;
+	table->linkLine = physicalLine;
 	return 0;
 }
 
@@ -467,7 +442,6 @@ int32 CdiCompositor::dcSsig(int32 path, int32 signal, int32 count) {
 		return -1;
 
 	_signalCode = signal & 0xFFFF;
-	_signalCountdown = count & 0xFFFF;
 	_signalArmed = true;
 	return 0;
 }
@@ -480,43 +454,6 @@ int32 CdiCompositor::dcExec(int32 path, int32 fctA, int32 fctB) {
 	_execFct[1] = fctB & 0xFFFF;
 	_executing = true;
 	return 0;
-}
-
-int32 CdiCompositor::dcRdlct(int32 path, int32 lct, int32 line, int32 col, int32 numlines, int32 numcols, byte *buff) {
-	return dcPrdlct(path, lct, (line & 0xFFFF) >> 1, col, numlines, numcols, buff);
-}
-
-int32 CdiCompositor::dcPrdlct(int32 path, int32 lct, int32 line, int32 col, int32 numlines, int32 numcols, byte *buff) {
-	LineTable *table;
-	int32 y;
-	int32 x;
-
-	if (!checkVideoPath(path))
-		return -1;
-
-	table = getLct(lct & 0xFFFF);
-	line &= 0xFFFF;
-	col &= 0xFFFF;
-	numlines &= 0xFFFF;
-	numcols &= 0xFFFF;
-
-	if (table == nullptr || line + numlines > table->lines || col + numcols > kLctColumns) {
-		_errno = kErrParam;
-		return -1;
-	}
-
-	for (y = 0; y < numlines; y++) {
-		for (x = 0; x < numcols; x++) {
-			WRITE_BE_UINT32(buff, table->words[(line + y) * kLctColumns + col + x]);
-			buff += 4;
-		}
-	}
-
-	return 0;
-}
-
-int32 CdiCompositor::dcWrlct(int32 path, int32 lct, int32 line, int32 col, int32 numlines, int32 numcols, const byte *buff) {
-	return dcPwrlct(path, lct, (line & 0xFFFF) >> 1, col, numlines, numcols, buff);
 }
 
 int32 CdiCompositor::dcPwrlct(int32 path, int32 lct, int32 line, int32 col, int32 numlines, int32 numcols, const byte *buff) {
@@ -548,28 +485,6 @@ int32 CdiCompositor::dcPwrlct(int32 path, int32 lct, int32 line, int32 col, int3
 	return 0;
 }
 
-int32 CdiCompositor::dcRdfct(int32 path, int32 fct, int32 startins, int32 count, byte *buff) {
-	FieldTable *table;
-	int32 i;
-
-	if (!checkVideoPath(path))
-		return -1;
-
-	table = getFct(fct & 0xFFFF);
-	startins &= 0xFFFF;
-	count &= 0xFFFF;
-
-	if (table == nullptr || startins + count > (int32)table->words.size()) {
-		_errno = kErrParam;
-		return -1;
-	}
-
-	for (i = 0; i < count; i++)
-		WRITE_BE_UINT32(buff + i * 4, table->words[startins + i]);
-
-	return 0;
-}
-
 int32 CdiCompositor::dcWrfct(int32 path, int32 fct, int32 startins, int32 count, const byte *buff) {
 	FieldTable *table;
 	int32 i;
@@ -592,40 +507,22 @@ int32 CdiCompositor::dcWrfct(int32 path, int32 fct, int32 startins, int32 count,
 	return 0;
 }
 
-int32 CdiCompositor::dcNop(int32 path, int32 lct, int32 startline, int32 startcol, int32 numlines, int32 numcols) {
-	LineTable *table;
-	int32 y;
-	int32 x;
-
-	if (!checkVideoPath(path))
-		return -1;
-
-	table = getLct(lct & 0xFFFF);
-	startline = (startline & 0xFFFF) >> 1;
-	startcol &= 0xFFFF;
-	numlines &= 0xFFFF;
-	numcols &= 0xFFFF;
-
-	if (table == nullptr || startline + numlines > table->lines || startcol + numcols > kLctColumns) {
-		_errno = kErrParam;
-		return -1;
-	}
-
-	for (y = 0; y < numlines; y++) {
-		for (x = 0; x < numcols; x++)
-			table->words[(startline + y) * kLctColumns + startcol + x] = kNop;
-	}
-
-	return 0;
-}
-
 int32 CdiCompositor::ptCoord(int32 path, uint32 *buttons, int32 *x, int32 *y) {
 	if (!checkPointerPath(path))
 		return -1;
 
-	*buttons = _pointerButtons & 0xFFFF;
-	*x = (int16)(_pointerX - _pointerOrgX);
-	*y = (int16)(_pointerY - _pointerOrgY);
+	int32 dx = 0;
+	int32 dy = 0;
+
+	*buttons = 0;
+
+	if (_pointer != nullptr) {
+		_pointer->getDelta(_cursor.enabled, (_cursor.x + _cursor.orgX) >> 1, ((_cursor.y + _cursor.orgY) >> 1) - _topRows, &dx, &dy);
+		*buttons = _pointer->getButtons();
+	}
+
+	*x = (int16)(_pointerX - _pointerOrgX + dx * 2);
+	*y = (int16)(_pointerY - _pointerOrgY + dy * 2);
 	return 0;
 }
 
@@ -695,12 +592,8 @@ int32 CdiCompositor::gcPtn(int32 path, int32 hitx, int32 hity, int32 width, int3
 	if (!checkVideoPath(path))
 		return -1;
 
-	if (((width & 0xFFFF) != 0x20 || (height & 0xFFFF) != 0x20) && isFirstWarning(1))
-		warning("CdiCompositor::gcPtn(): The cursor pattern size %dx%d is not supported", width & 0xFFFF, height & 0xFFFF);
-
 	_cursor.hitX = (int16)hitx;
 	_cursor.hitY = (int16)hity;
-	_cursor.res = res & 0xFFFF;
 
 	for (i = 0; i < 16; i++)
 		_cursor.pattern[i] = READ_BE_UINT16(pattern + i * 2);
@@ -712,19 +605,7 @@ int32 CdiCompositor::gcBlnk(int32 path, uint32 blnkconst) {
 	if (!checkVideoPath(path))
 		return -1;
 
-	_cursor.blinkOff = blnkconst & 7;
-	_cursor.blinkOn = (blnkconst >> 4) & 7;
-	_cursor.complement = (blnkconst & 0x8000) != 0;
 	return 0;
-}
-
-void CdiCompositor::addPointerMotion(int32 dx, int32 dy) {
-	_pointerX += dx * 2;
-	_pointerY += dy * 2;
-}
-
-void CdiCompositor::setPointerButtons(uint32 buttons) {
-	_pointerButtons = buttons;
 }
 
 void CdiCompositor::setRegister(int path, uint8 reg, uint32 value) {
@@ -778,12 +659,7 @@ void CdiCompositor::setRegister(int path, uint8 reg, uint32 value) {
 			_backdrop = value;
 		break;
 	case 0xD9:
-		if (path == 0)
-			_mosaicHold[0] = value;
-		break;
 	case 0xDA:
-		if (path == 1)
-			_mosaicHold[1] = value;
 		break;
 	case 0xDB:
 		if (path == 0)
@@ -794,52 +670,31 @@ void CdiCompositor::setRegister(int path, uint8 reg, uint32 value) {
 			_weight[1] = value & 0x3F;
 		break;
 	default:
-		if (isFirstWarning(reg))
-			warning("CdiCompositor::setRegister(): The display control instruction 0x%02X is not supported", reg);
 		break;
 	}
 }
 
-bool CdiCompositor::executeIca(int path, uint32 word) {
+void CdiCompositor::executeIca(int path, uint32 word) {
 	switch (word >> 28) {
-	case 0:
-		return false;
 	case 1:
-		return true;
-	case 2:
-	case 4:
-		if (isFirstWarning(2))
-			warning("CdiCompositor::executeIca(): The field control instruction 0x%02X is not supported", word >> 24);
-		return true;
-	case 3:
-		if (isFirstWarning(2))
-			warning("CdiCompositor::executeIca(): The field control instruction 0x%02X is not supported", word >> 24);
-		return false;
-	case 5:
-		_vsr[path] = word & 0x003FFFFF;
-		return false;
-	case 6:
-		_interruptPending = true;
-		return true;
+		break;
 	case 7:
 		if ((word >> 24) & 8)
 			_displayParams[path] = word & 0x1F;
 		else
 			setRegister(path, (uint8)(word >> 24), word & 0x00FFFFFF);
-		return true;
+		break;
 	default:
 		setRegister(path, (uint8)(word >> 24), word & 0x00FFFFFF);
-		return true;
+		break;
 	}
 }
 
 void CdiCompositor::executeFct(int path, FieldTable *fct) {
 	uint32 i;
 
-	for (i = 0; i < fct->words.size(); i++) {
-		if (!executeIca(path, fct->words[i]))
-			return;
-	}
+	for (i = 0; i < fct->words.size(); i++)
+		executeIca(path, fct->words[i]);
 
 	_dcpLct[path] = fct->linkLct;
 	_dcpLine[path] = fct->linkLine;
@@ -863,9 +718,6 @@ bool CdiCompositor::runDcaRow(int path) {
 		word = table->words[line * kLctColumns + col];
 
 		switch (word >> 28) {
-		case 0:
-			stop = true;
-			break;
 		case 3:
 			_dcpLct[path] = (word >> 16) & 0xFF;
 			_dcpLine[path] = word & 0xFFFF;
@@ -874,10 +726,6 @@ bool CdiCompositor::runDcaRow(int path) {
 			break;
 		case 4:
 			_vsr[path] = word & 0x003FFFFF;
-			break;
-		case 5:
-			_vsr[path] = word & 0x003FFFFF;
-			stop = true;
 			break;
 		case 6:
 			_interruptPending = true;
@@ -898,6 +746,65 @@ bool CdiCompositor::runDcaRow(int path) {
 	}
 
 	return linked;
+}
+
+void CdiCompositor::setExternalVideo(const Graphics::Surface *picture, int32 displayX, int32 displayY, int32 windowX, int32 windowY, int32 windowWidth, int32 windowHeight) {
+	_external.picture = picture;
+	_external.displayX = displayX;
+	_external.displayY = displayY;
+	_external.windowX = windowX;
+	_external.windowY = windowY;
+	_external.windowWidth = windowWidth;
+	_external.windowHeight = windowHeight;
+}
+
+bool CdiCompositor::externalPixel(int32 x, int32 y, uint32 *pixel) const {
+	const Graphics::Surface *picture = _external.picture;
+	int32 width;
+	int32 height;
+	int32 row;
+	int32 column;
+	uint32 value;
+	byte red;
+	byte green;
+	byte blue;
+
+	if (picture == nullptr)
+		return false;
+
+	width = picture->w - _external.windowX;
+	if (_external.windowWidth > 0 && _external.windowWidth < width)
+		width = _external.windowWidth;
+
+	height = picture->h - _external.windowY;
+	if (_external.windowHeight > 0 && _external.windowHeight < height)
+		height = _external.windowHeight;
+
+	row = _topRows + kVideoRowOffset + y - _external.displayY;
+	column = x - _external.displayX;
+
+	if (row < 0 || row >= height || column < 0 || column >= width)
+		return false;
+
+	row += _external.windowY;
+	column += _external.windowX;
+
+	if (row >= picture->h || column >= picture->w)
+		return false;
+
+	if (picture->format.bytesPerPixel == 4)
+		value = *(const uint32 *)picture->getBasePtr(column, row);
+	else
+		value = *(const uint16 *)picture->getBasePtr(column, row);
+
+	if (picture->format == _format) {
+		*pixel = value;
+	} else {
+		picture->format.colorToRGB(value, red, green, blue);
+		*pixel = _format.RGBToColor(red, green, blue);
+	}
+
+	return true;
 }
 
 int32 CdiCompositor::latchField() {
@@ -945,8 +852,14 @@ int32 CdiCompositor::latchField() {
 					state.vsr[path] = _vsr[path];
 					state.fileType[path] = _displayParams[path] & 3;
 
-					if (_vsr[path] != 0 && icm == 3 && state.fileType[path] < 2)
-						_vsr[path] += kScreenWidth;
+					if (_vsr[path] != 0) {
+						if (icm == 3 && state.fileType[path] < 2)
+							_vsr[path] += kScreenWidth;
+						else if (icm == 3 && state.fileType[path] == 2)
+							_vsr[path] += rl7RowLength(_vsr[path]);
+						else if (icm == 5)
+							_vsr[path] += kScreenWidth;
+					}
 				}
 
 				_rowCount++;
@@ -960,6 +873,7 @@ int32 CdiCompositor::latchField() {
 	for (i = 0; i < 2; i++) {
 		_latchedKey[i] = _keyColor[i];
 		_latchedMask[i] = _maskColor[i];
+		_latchedDyuvStart[i] = _dyuvStart[i];
 		_latchedWeight[i] = _weight[i];
 	}
 
@@ -967,27 +881,11 @@ int32 CdiCompositor::latchField() {
 	_latchedIcm = _icm;
 	_latchedPlaneOrder = _planeOrder;
 
-	_blinkTime += 5 + (_pal ? 1 : 0);
-
-	if (!_cursor.blinkActive && _blinkTime >= _cursor.blinkOn * 60) {
-		_cursor.blinkActive = true;
-		_blinkTime = 0;
-	}
-
-	if (_cursor.blinkActive && _blinkTime >= _cursor.blinkOff * 60) {
-		_cursor.blinkActive = false;
-		_blinkTime = 0;
-	}
-
 	_latchedCursor = _cursor;
 
 	if (_interruptPending && _signalArmed) {
-		if (_signalCountdown <= 0) {
-			_signalArmed = false;
-			signal = _signalCode;
-		} else {
-			_signalCountdown--;
-		}
+		_signalArmed = false;
+		signal = _signalCode;
 	}
 
 	return signal;
@@ -1003,6 +901,25 @@ int32 CdiCompositor::clampColor(int32 value) {
 	return value;
 }
 
+int32 CdiCompositor::dyuvLimit(int32 value) {
+	if (value < 0x100)
+		return 0;
+
+	if (value < 0x200)
+		return value - 0x100;
+
+	return 0xFF;
+}
+
+uint32 CdiCompositor::dyuvToRgb(byte y, byte u, byte v) {
+	int32 base = (int32)y + 0x100;
+	int32 red = dyuvLimit(base + ((351 * ((int32)v - 128)) >> 8));
+	int32 green = dyuvLimit(base + (((-86 * ((int32)u - 128)) + (-179 * ((int32)v - 128))) >> 8));
+	int32 blue = dyuvLimit(base + ((444 * ((int32)u - 128)) >> 8));
+
+	return ((uint32)(red & 0xFE) << 16) | ((uint32)(green & 0xFE) << 8) | (uint32)(blue & 0xFE);
+}
+
 void CdiCompositor::decodePlane(int path, const RowState &row, uint32 *pixels, bool *transparent) {
 	uint32 icm = path ? ((row.icm >> 8) & 0xF) : (row.icm & 0xF);
 	uint32 tpCtrl = (row.tcr >> (path ? 8 : 0)) & 0xF;
@@ -1015,20 +932,36 @@ void CdiCompositor::decodePlane(int path, const RowState &row, uint32 *pixels, b
 	uint32 vsr = row.vsr[path];
 	uint32 clutBase = path ? 0x80 : 0;
 	const byte *data = nullptr;
+	uint32 available = 0;
+	uint32 position;
+	uint32 length;
+	uint32 start;
 	uint32 color;
+	byte value;
+	byte luma;
+	byte lumaFirst;
+	byte u;
+	byte v;
+	byte uNext;
+	byte vNext;
+	byte uHalf;
+	byte vHalf;
+	byte first;
+	byte second;
+	int32 end;
 	int32 x;
 
-	if (tpType != 0 && tpType != 1 && isFirstWarning(3))
-		warning("CdiCompositor::decodePlane(): The transparency control %u is not supported", tpCtrl);
-
 	if (icm != 0 && vsr != 0) {
-		if (icm == 3 && row.fileType[path] < 2) {
+		if ((icm == 3 && row.fileType[path] < 2) || icm == 5) {
 			data = hostPointer(vsr, kScreenWidth);
 
-			if (data == nullptr && isFirstWarning(4))
-				warning("CdiCompositor::decodePlane(): The video start address 0x%06X does not name a registered buffer", vsr);
-		} else if (isFirstWarning(5)) {
-			warning("CdiCompositor::decodePlane(): The image coding method %u with file type %u is not supported", icm, row.fileType[path]);
+			if (data == nullptr)
+				warnUnregisteredAddress(vsr);
+		} else if (icm == 3 && row.fileType[path] == 2) {
+			data = hostSpan(vsr, &available);
+
+			if (data == nullptr)
+				warnUnregisteredAddress(vsr);
 		}
 
 		if (data == nullptr) {
@@ -1050,6 +983,86 @@ void CdiCompositor::decodePlane(int path, const RowState &row, uint32 *pixels, b
 		return;
 	}
 
+	if (icm == 5) {
+		start = _latchedDyuvStart[path];
+		luma = (byte)(start >> 16);
+		u = (byte)(start >> 8);
+		v = (byte)start;
+
+		first = data[0];
+		second = data[1];
+		position = 2;
+
+		u = (byte)(u + kDyuvDeltas[first >> 4]);
+		v = (byte)(v + kDyuvDeltas[second >> 4]);
+
+		for (x = 0; x < kScreenWidth / 2; x++) {
+			lumaFirst = (byte)(luma + kDyuvDeltas[first & 15]);
+			luma = (byte)(lumaFirst + kDyuvDeltas[second & 15]);
+
+			uNext = u;
+			vNext = v;
+
+			if (x + 1 < kScreenWidth / 2) {
+				first = data[position++];
+				second = data[position++];
+				uNext = (byte)(uNext + kDyuvDeltas[first >> 4]);
+				vNext = (byte)(vNext + kDyuvDeltas[second >> 4]);
+			}
+
+			uHalf = (byte)((u + uNext) >> 1);
+			vHalf = (byte)((v + vNext) >> 1);
+
+			pixels[x * 2] = dyuvToRgb(lumaFirst, u, v);
+			pixels[x * 2 + 1] = dyuvToRgb(luma, uHalf, vHalf);
+			transparent[x * 2] = always;
+			transparent[x * 2 + 1] = always;
+
+			u = uNext;
+			v = vNext;
+		}
+
+		return;
+	}
+
+	if (row.fileType[path] == 2) {
+		position = 0;
+		x = 0;
+
+		while (x < kScreenWidth) {
+			if (position >= available)
+				break;
+
+			value = data[position++];
+			length = 1;
+
+			if (value & 0x80) {
+				if (position >= available)
+					break;
+
+				length = data[position++];
+			}
+
+			if (length == 0)
+				length = kScreenWidth - x;
+
+			color = _latchedClut[clutBase | (value & 0x7F)];
+			end = MIN<int32>(kScreenWidth, x + (int32)length);
+
+			for (; x < end; x++) {
+				pixels[x] = color;
+				transparent[x] = always || (useKey && (((maskBits & color) == match) == parity));
+			}
+		}
+
+		for (; x < kScreenWidth; x++) {
+			pixels[x] = kTransparentBlack;
+			transparent[x] = true;
+		}
+
+		return;
+	}
+
 	for (x = 0; x < kScreenWidth; x++) {
 		color = _latchedClut[clutBase | (data[x] & 0x7F)];
 		pixels[x] = color;
@@ -1065,6 +1078,7 @@ void CdiCompositor::runField() {
 	bool orderAB = !(_latchedPlaneOrder & 1);
 	bool external = (_latchedIcm & 0x00040000) != 0;
 	uint32 backdrop = kDisplayColors[external ? 0 : (_latchedBackdrop & 0xF)];
+	uint32 externalColor;
 	int32 y;
 	int32 x;
 
@@ -1095,7 +1109,11 @@ void CdiCompositor::runField() {
 			int32 component;
 
 			if (transparentA[x] && transparentB[x]) {
-				out[x] = _format.RGBToColor((backdrop >> 16) & 0xFF, (backdrop >> 8) & 0xFF, backdrop & 0xFF);
+				if (external && externalPixel(x, y, &externalColor))
+					out[x] = externalColor;
+				else
+					out[x] = _format.RGBToColor((backdrop >> 16) & 0xFF, (backdrop >> 8) & 0xFF, backdrop & 0xFF);
+
 				continue;
 			}
 
@@ -1129,7 +1147,6 @@ void CdiCompositor::runField() {
 
 void CdiCompositor::drawCursor() {
 	const CursorState &cursor = _latchedCursor;
-	uint32 colorIndex = cursor.color & 0xF;
 	uint32 color;
 	int32 left;
 	int32 top;
@@ -1141,21 +1158,7 @@ void CdiCompositor::drawCursor() {
 	if (!cursor.enabled)
 		return;
 
-	if (cursor.blinkActive) {
-		if (!cursor.complement)
-			return;
-
-		colorIndex ^= 7;
-	}
-
-	if (cursor.res != 0) {
-		if (isFirstWarning(6))
-			warning("CdiCompositor::drawCursor(): The cursor resolution %d is not supported", cursor.res);
-
-		return;
-	}
-
-	color = kDisplayColors[colorIndex];
+	color = kDisplayColors[cursor.color & 0xF];
 	left = (cursor.x + cursor.orgX - cursor.hitX) >> 1;
 	top = ((cursor.y + cursor.orgY - cursor.hitY) >> 1) - _topRows;
 

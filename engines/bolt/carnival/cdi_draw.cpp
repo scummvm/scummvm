@@ -84,10 +84,10 @@ void BoltEngine::drawPic(byte *src, byte *dest, int16 x, int16 y) {
 	ViewPortAddHook addHook;
 
 	if (isViewPort(dest))
-		dest = getResolvedPtr(dest, 0x20);
+		dest = getResolvedPtr(dest, CDI_VIEWPORT_PAGE_PIC);
 
 	if (isViewPort(src))
-		src = getResolvedPtr(src, 0x20);
+		src = getResolvedPtr(src, CDI_VIEWPORT_PAGE_PIC);
 
 	if (src == nullptr || dest == nullptr) {
 		warning("BoltEngine::drawPic(): The picture or the view port has no page");
@@ -129,7 +129,7 @@ void BoltEngine::drawPic(byte *src, byte *dest, int16 x, int16 y) {
 		if (_clipPtr != nullptr)
 			clipRectPtr = _clipPtr;
 		else if (isViewPort(destObject))
-			clipRectPtr = destObject + 0x46;
+			clipRectPtr = destObject + CDI_VIEWPORT_CLIP_RECT;
 		else
 			clipRectPtr = nullptr;
 
@@ -187,7 +187,7 @@ void BoltEngine::drawPic(byte *src, byte *dest, int16 x, int16 y) {
 	}
 
 	if (!(srcFlags & 0x0800) && _saveBack != 0 && isViewPort(destObject)) {
-		addHook = getViewPortAddHook(destObject, 0x86);
+		addHook = getViewPortAddHook(destObject, CDI_VIEWPORT_ADD_HOOK);
 
 		if (addHook != nullptr) {
 			WRITE_BE_UINT16(rect, (uint16)(x + destX));
@@ -195,24 +195,24 @@ void BoltEngine::drawPic(byte *src, byte *dest, int16 x, int16 y) {
 			WRITE_BE_UINT16(rect + 4, (uint16)width);
 			WRITE_BE_UINT16(rect + 6, (uint16)height);
 
-			addHook(destObject, READ_BE_UINT16(destObject + 8), rect);
+			addHook(destObject, READ_BE_UINT16(destObject + CDI_VIEWPORT_PAGE), rect);
 		} else {
-			page = READ_BE_UINT16(destObject + 8);
-			counter = READ_BE_UINT16(destObject + 0x40 + page * 2);
+			page = READ_BE_UINT16(destObject + CDI_VIEWPORT_PAGE);
+			counter = READ_BE_UINT16(destObject + CDI_VIEWPORT_RECT_COUNTS + page * 2);
 
 			if (counter != 0xFFFF) {
-				clipRectPtr = getResolvedPtr(destObject, 0x34 + page * 4);
+				clipRectPtr = getResolvedPtr(destObject, CDI_VIEWPORT_RECT_LISTS + page * 4);
 
 				if (clipRectPtr == nullptr || counter >= 32) {
 					warning("BoltEngine::drawPic(): The save rectangle list of page %u is full or missing", page);
-					WRITE_BE_UINT16(destObject + 0x40 + page * 2, 0xFFFF);
+					WRITE_BE_UINT16(destObject + CDI_VIEWPORT_RECT_COUNTS + page * 2, 0xFFFF);
 				} else {
 					clipRectPtr += counter * 8;
 					WRITE_BE_UINT16(clipRectPtr, (uint16)(x + destX));
 					WRITE_BE_UINT16(clipRectPtr + 2, (uint16)(y + destY));
 					WRITE_BE_UINT16(clipRectPtr + 4, (uint16)width);
 					WRITE_BE_UINT16(clipRectPtr + 6, (uint16)height);
-					WRITE_BE_UINT16(destObject + 0x40 + page * 2, (uint16)(counter + 1));
+					WRITE_BE_UINT16(destObject + CDI_VIEWPORT_RECT_COUNTS + page * 2, (uint16)(counter + 1));
 				}
 			}
 		}
@@ -326,19 +326,7 @@ void BoltEngine::drawPic(byte *src, byte *dest, int16 x, int16 y) {
 		return;
 	}
 
-	for (i = 0; i < skipTop; i++) {
-		for (;;) {
-			first = *token++;
-			if (!(first & 0x80))
-				continue;
-
-			count = *token++;
-			if (count != 0)
-				continue;
-
-			break;
-		}
-	}
+	token += _xp->rleDataSize(token, skipTop);
 
 	for (row = 0; row < height; row++) {
 		rowOffset = destOffset + row * destWidth;
@@ -401,18 +389,7 @@ void BoltEngine::drawPic(byte *src, byte *dest, int16 x, int16 y) {
 						remaining--;
 
 						if (remaining == 0) {
-							for (;;) {
-								first = *token++;
-								if (!(first & 0x80))
-									continue;
-
-								count = *token++;
-								if (count != 0)
-									continue;
-
-								break;
-							}
-
+							token += _xp->rleDataSize(token, 1);
 							break;
 						}
 
@@ -451,18 +428,7 @@ void BoltEngine::drawPic(byte *src, byte *dest, int16 x, int16 y) {
 				destRow += runLength;
 
 				if (remaining == 0) {
-					for (;;) {
-						first = *token++;
-						if (!(first & 0x80))
-							continue;
-
-						count = *token++;
-						if (count != 0)
-							continue;
-
-						break;
-					}
-
+					token += _xp->rleDataSize(token, 1);
 					break;
 				}
 			}
@@ -477,7 +443,7 @@ void BoltEngine::fillPic(byte *pic, byte color) {
 	uint16 i;
 
 	if (isViewPort(pic))
-		pic = getResolvedPtr(pic, 0x20);
+		pic = getResolvedPtr(pic, CDI_VIEWPORT_PAGE_PIC);
 
 	pixels = getResolvedPtr(pic, 0x12);
 
@@ -524,10 +490,9 @@ int32 BoltEngine::readPix(byte *pic, int16 x, int16 y) {
 	byte first;
 	byte count;
 	byte low;
-	int16 i;
 
 	if (isViewPort(pic))
-		pic = getResolvedPtr(pic, 0x20);
+		pic = getResolvedPtr(pic, CDI_VIEWPORT_PAGE_PIC);
 
 	pixels = getResolvedPtr(pic, 0x12);
 
@@ -553,19 +518,7 @@ int32 BoltEngine::readPix(byte *pic, int16 x, int16 y) {
 
 	token = pixels;
 
-	for (i = 0; i < row; i++) {
-		for (;;) {
-			first = *token++;
-			if (!(first & 0x80))
-				continue;
-
-			count = *token++;
-			if (count != 0)
-				continue;
-
-			break;
-		}
-	}
+	token += _xp->rleDataSize(token, (uint16)row);
 
 	if (column < 0)
 		return -1;
@@ -610,7 +563,7 @@ void BoltEngine::quickBox(byte *pic, int16 width, int16 height) {
 	int16 row;
 
 	if (isViewPort(pic))
-		destPic = getResolvedPtr(pic, 0x20);
+		destPic = getResolvedPtr(pic, CDI_VIEWPORT_PAGE_PIC);
 
 	rect[0] = _drawInfo.x;
 	rect[1] = _drawInfo.y;
@@ -669,10 +622,10 @@ bool BoltEngine::clipRectCDi(byte *object, int16 *rect) {
 		clipRight = (int16)(clipLeft + READ_BE_UINT16(_clipPtr + 4));
 		clipBottom = (int16)(clipTop + READ_BE_UINT16(_clipPtr + 6));
 	} else if (isViewPort(object)) {
-		clipLeft = (int16)READ_BE_UINT16(object + 0x46);
-		clipTop = (int16)READ_BE_UINT16(object + 0x48);
-		clipRight = (int16)(clipLeft + READ_BE_UINT16(object + 0x4A));
-		clipBottom = (int16)(clipTop + READ_BE_UINT16(object + 0x4C));
+		clipLeft = (int16)READ_BE_UINT16(object + CDI_VIEWPORT_CLIP_RECT);
+		clipTop = (int16)READ_BE_UINT16(object + CDI_VIEWPORT_CLIP_RECT + 2);
+		clipRight = (int16)(clipLeft + READ_BE_UINT16(object + CDI_VIEWPORT_CLIP_RECT + 4));
+		clipBottom = (int16)(clipTop + READ_BE_UINT16(object + CDI_VIEWPORT_CLIP_RECT + 6));
 	} else {
 		clipLeft = (int16)READ_UINT16(object + 6);
 		clipTop = (int16)READ_UINT16(object + 8);
@@ -761,7 +714,7 @@ void BoltEngine::replaceBack(byte *list, uint16 count, uint16 color, byte *dest)
 }
 
 void BoltEngine::setUpViewPort(byte *viewPort, byte *clipObject, const byte *rect, ViewPortHook setUpHook, ViewPortAddHook addHook, ViewPortHook restoreHook) {
-	byte *page = getResolvedPtr(viewPort, 0x20);
+	byte *page = getResolvedPtr(viewPort, CDI_VIEWPORT_PAGE_PIC);
 	int16 x;
 	int16 y;
 	uint16 w;
@@ -778,10 +731,10 @@ void BoltEngine::setUpViewPort(byte *viewPort, byte *clipObject, const byte *rec
 		return;
 	}
 
-	x = (int16)(READ_BE_UINT16(viewPort + 0x0C) + READ_UINT16(page + 6));
-	y = (int16)(READ_BE_UINT16(viewPort + 0x0E) + READ_UINT16(page + 8));
-	w = READ_BE_UINT16(viewPort + 0x10);
-	h = READ_BE_UINT16(viewPort + 0x12);
+	x = (int16)(READ_BE_UINT16(viewPort + CDI_VIEWPORT_X) + READ_UINT16(page + 6));
+	y = (int16)(READ_BE_UINT16(viewPort + CDI_VIEWPORT_Y) + READ_UINT16(page + 8));
+	w = READ_BE_UINT16(viewPort + CDI_VIEWPORT_WIDTH);
+	h = READ_BE_UINT16(viewPort + CDI_VIEWPORT_HEIGHT);
 
 	for (pass = 0; pass < 2; pass++) {
 		if (pass == 0) {
@@ -823,23 +776,23 @@ void BoltEngine::setUpViewPort(byte *viewPort, byte *clipObject, const byte *rec
 			h = (uint16)((h >= delta) ? (h - delta) : 0);
 	}
 
-	setResolvedPtr(viewPort, 0x24, clipObject);
-	WRITE_BE_UINT16(viewPort + 0x18, 0);
-	WRITE_BE_UINT16(viewPort + 0x46, (uint16)x);
-	WRITE_BE_UINT16(viewPort + 0x48, (uint16)y);
-	WRITE_BE_UINT16(viewPort + 0x4A, w);
-	WRITE_BE_UINT16(viewPort + 0x4C, h);
+	setResolvedPtr(viewPort, CDI_VIEWPORT_BACKGROUND, clipObject);
+	WRITE_BE_UINT16(viewPort + CDI_VIEWPORT_UNUSED_WORD, 0);
+	WRITE_BE_UINT16(viewPort + CDI_VIEWPORT_CLIP_RECT, (uint16)x);
+	WRITE_BE_UINT16(viewPort + CDI_VIEWPORT_CLIP_RECT + 2, (uint16)y);
+	WRITE_BE_UINT16(viewPort + CDI_VIEWPORT_CLIP_RECT + 4, w);
+	WRITE_BE_UINT16(viewPort + CDI_VIEWPORT_CLIP_RECT + 6, h);
 
-	setViewPortHook(viewPort, 0x82, setUpHook);
-	setViewPortAddHook(viewPort, 0x86, addHook);
-	setViewPortHook(viewPort, 0x8A, restoreHook);
+	setViewPortHook(viewPort, CDI_VIEWPORT_SETUP_HOOK, setUpHook);
+	setViewPortAddHook(viewPort, CDI_VIEWPORT_ADD_HOOK, addHook);
+	setViewPortHook(viewPort, CDI_VIEWPORT_RESTORE_HOOK, restoreHook);
 
 	if (setUpHook != nullptr)
 		setUpHook(viewPort);
 }
 
 void BoltEngine::setUpNoSaveBack(byte *viewPort) {
-	byte *background = getResolvedPtr(viewPort, 0x24);
+	byte *background = getResolvedPtr(viewPort, CDI_VIEWPORT_BACKGROUND);
 	byte *savedClipPtr;
 	uint16 pages;
 	uint16 i;
@@ -848,19 +801,19 @@ void BoltEngine::setUpNoSaveBack(byte *viewPort) {
 		WRITE_UINT16(background, READ_UINT16(background) | 0x0001);
 
 		savedClipPtr = _clipPtr;
-		_clipPtr = viewPort + 0x46;
-		drawPic(background, getResolvedPtr(viewPort, 0x20), 0, 0);
+		_clipPtr = viewPort + CDI_VIEWPORT_CLIP_RECT;
+		drawPic(background, getResolvedPtr(viewPort, CDI_VIEWPORT_PAGE_PIC), 0, 0);
 		_clipPtr = savedClipPtr;
 	}
 
-	pages = READ_BE_UINT16(viewPort + 6);
+	pages = READ_BE_UINT16(viewPort + CDI_VIEWPORT_PAGE_COUNT);
 
 	for (i = 0; i < pages; i++)
-		WRITE_BE_UINT16(viewPort + 0x40 + i * 2, (READ_BE_UINT16(viewPort + 8) == i) ? 0 : 0xFFFF);
+		WRITE_BE_UINT16(viewPort + CDI_VIEWPORT_RECT_COUNTS + i * 2, (READ_BE_UINT16(viewPort + CDI_VIEWPORT_PAGE) == i) ? 0 : 0xFFFF);
 }
 
 void BoltEngine::setUpSaveRect(byte *viewPort) {
-	byte *background = getResolvedPtr(viewPort, 0x24);
+	byte *background = getResolvedPtr(viewPort, CDI_VIEWPORT_BACKGROUND);
 	byte *savedClipPtr;
 	uint16 pages;
 	uint16 i;
@@ -869,19 +822,19 @@ void BoltEngine::setUpSaveRect(byte *viewPort) {
 		WRITE_UINT16(background, READ_UINT16(background) | 0x0001);
 
 		savedClipPtr = _clipPtr;
-		_clipPtr = viewPort + 0x46;
-		drawPic(background, getResolvedPtr(viewPort, 0x20), 0, 0);
+		_clipPtr = viewPort + CDI_VIEWPORT_CLIP_RECT;
+		drawPic(background, getResolvedPtr(viewPort, CDI_VIEWPORT_PAGE_PIC), 0, 0);
 		_clipPtr = savedClipPtr;
 	}
 
-	pages = READ_BE_UINT16(viewPort + 6);
+	pages = READ_BE_UINT16(viewPort + CDI_VIEWPORT_PAGE_COUNT);
 
 	for (i = 0; i < pages; i++)
-		WRITE_BE_UINT16(viewPort + 0x40 + i * 2, (READ_BE_UINT16(viewPort + 8) == i) ? 0 : 0xFFFF);
+		WRITE_BE_UINT16(viewPort + CDI_VIEWPORT_RECT_COUNTS + i * 2, (READ_BE_UINT16(viewPort + CDI_VIEWPORT_PAGE) == i) ? 0 : 0xFFFF);
 }
 
 void BoltEngine::setUpFillRect(byte *viewPort) {
-	byte *background = getResolvedPtr(viewPort, 0x24);
+	byte *background = getResolvedPtr(viewPort, CDI_VIEWPORT_BACKGROUND);
 	byte *page;
 	byte *savedClipPtr;
 	uint16 pages;
@@ -891,22 +844,22 @@ void BoltEngine::setUpFillRect(byte *viewPort) {
 		WRITE_UINT16(background, READ_UINT16(background) | 0x0001);
 
 		savedClipPtr = _clipPtr;
-		_clipPtr = viewPort + 0x46;
-		drawPic(background, getResolvedPtr(viewPort, 0x20), 0, 0);
+		_clipPtr = viewPort + CDI_VIEWPORT_CLIP_RECT;
+		drawPic(background, getResolvedPtr(viewPort, CDI_VIEWPORT_PAGE_PIC), 0, 0);
 		_clipPtr = savedClipPtr;
 	} else {
-		_drawInfo.color = READ_BE_UINT16(viewPort + 0x1A);
+		_drawInfo.color = READ_BE_UINT16(viewPort + CDI_VIEWPORT_FILL_COLOR);
 		_drawInfo.x = 0;
 		_drawInfo.y = 0;
 
-		page = getResolvedPtr(viewPort, 0x20);
+		page = getResolvedPtr(viewPort, CDI_VIEWPORT_PAGE_PIC);
 		quickBox(page, (int16)READ_UINT16(page + 0x0A), (int16)READ_UINT16(page + 0x0C));
 	}
 
-	pages = READ_BE_UINT16(viewPort + 6);
+	pages = READ_BE_UINT16(viewPort + CDI_VIEWPORT_PAGE_COUNT);
 
 	for (i = 0; i < pages; i++)
-		WRITE_BE_UINT16(viewPort + 0x40 + i * 2, (READ_BE_UINT16(viewPort + 8) == i) ? 0 : 0xFFFF);
+		WRITE_BE_UINT16(viewPort + CDI_VIEWPORT_RECT_COUNTS + i * 2, (READ_BE_UINT16(viewPort + CDI_VIEWPORT_PAGE) == i) ? 0 : 0xFFFF);
 }
 
 void BoltEngine::addRectNoSaveBack(byte *viewPort, uint16 page, byte *rect) {
@@ -916,25 +869,25 @@ void BoltEngine::restoreNoSaveBack(byte *viewPort) {
 }
 
 void BoltEngine::restoreSaveRect(byte *viewPort) {
-	byte *background = getResolvedPtr(viewPort, 0x24);
+	byte *background = getResolvedPtr(viewPort, CDI_VIEWPORT_BACKGROUND);
 	uint16 page;
 
 	if (background != nullptr) {
-		page = READ_BE_UINT16(viewPort + 8);
-		restoreBack(getResolvedPtr(viewPort, 0x34 + page * 4), READ_BE_UINT16(viewPort + 0x40 + page * 2), background, getResolvedPtr(viewPort, 0x20));
+		page = READ_BE_UINT16(viewPort + CDI_VIEWPORT_PAGE);
+		restoreBack(getResolvedPtr(viewPort, CDI_VIEWPORT_RECT_LISTS + page * 4), READ_BE_UINT16(viewPort + CDI_VIEWPORT_RECT_COUNTS + page * 2), background, getResolvedPtr(viewPort, CDI_VIEWPORT_PAGE_PIC));
 	}
 }
 
 void BoltEngine::restoreFillRect(byte *viewPort) {
-	byte *background = getResolvedPtr(viewPort, 0x24);
-	uint16 page = READ_BE_UINT16(viewPort + 8);
-	uint16 count = READ_BE_UINT16(viewPort + 0x40 + page * 2);
-	byte *list = getResolvedPtr(viewPort, 0x34 + page * 4);
+	byte *background = getResolvedPtr(viewPort, CDI_VIEWPORT_BACKGROUND);
+	uint16 page = READ_BE_UINT16(viewPort + CDI_VIEWPORT_PAGE);
+	uint16 count = READ_BE_UINT16(viewPort + CDI_VIEWPORT_RECT_COUNTS + page * 2);
+	byte *list = getResolvedPtr(viewPort, CDI_VIEWPORT_RECT_LISTS + page * 4);
 
 	if (count == 0xFFFF && background != nullptr)
-		restoreBack(list, 0xFFFF, background, getResolvedPtr(viewPort, 0x20));
+		restoreBack(list, 0xFFFF, background, getResolvedPtr(viewPort, CDI_VIEWPORT_PAGE_PIC));
 	else
-		replaceBack(list, count, READ_BE_UINT16(viewPort + 0x1A), getResolvedPtr(viewPort, 0x20));
+		replaceBack(list, count, READ_BE_UINT16(viewPort + CDI_VIEWPORT_FILL_COLOR), getResolvedPtr(viewPort, CDI_VIEWPORT_PAGE_PIC));
 }
 
 void BoltEngine::setUpNoSaveBackCb(byte *viewPort) {

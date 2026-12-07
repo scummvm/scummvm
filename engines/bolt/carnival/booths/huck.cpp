@@ -20,6 +20,7 @@
  */
 
 #include "common/memstream.h"
+#include "common/textconsole.h"
 
 #include "bolt/carnival/carnival.h"
 
@@ -28,6 +29,11 @@ namespace Bolt {
 namespace Carnival {
 
 void CarnivalEngine::playSoundMapHuck(int16 memberId) {
+	if (_isCDi) {
+		playSoundMap(memberAddr(_boothsBoltLib, memberId));
+		return;
+	}
+
 	byte *soundData = getBOLTMember(_huckBoltLib, memberId);
 	uint32 soundSize = memberSize(_huckBoltLib, memberId);
 	if (soundData) {
@@ -37,6 +43,11 @@ void CarnivalEngine::playSoundMapHuck(int16 memberId) {
 }
 
 void CarnivalEngine::waitSoundMapHuck() {
+	if (_isCDi) {
+		waitSoundMap();
+		return;
+	}
+
 	if (!_huckSoundPlaying)
 		return;
 
@@ -46,26 +57,63 @@ void CarnivalEngine::waitSoundMapHuck() {
 }
 
 void CarnivalEngine::setHuckColors(int16 which) {
-	if (which == 0) {
-		int16 count = _huckPalRange[1] - _huckPalRange[0] + 1;
-		_xp->setPalette(count, _huckPalRange[0], _huckPalHighlight0);
-	} else if (which == 1) {
-		int16 count = _huckPalRange[5] - _huckPalRange[4] + 1;
-		_xp->setPalette(count, _huckPalRange[4], _huckPalHighlight1);
+	int16 first;
+	int16 count;
+	int16 i;
+
+	if (which != 0 && which != 1)
+		return;
+
+	first = _huckPalRange[which * 4];
+	count = _huckPalRange[which * 4 + 1] - first + 1;
+
+	if (_isCDi) {
+		if (count > 5) {
+			warning("CarnivalEngine::setHuckColors(): The color range is longer than the saved colors");
+			count = 5;
+		}
+
+		for (i = 0; i < count; i++)
+			setPackedColor(first + i, _huckPackedColors[which * 2 + 1][i]);
+
+		_colorChange = 1;
+	} else {
+		_xp->setPalette(count, first, which == 0 ? _huckPalHighlight0 : _huckPalHighlight1);
 	}
 }
 
 void CarnivalEngine::restoreHuckColors(int16 which) {
-	if (which == 0) {
-		int16 count = _huckPalRange[1] - _huckPalRange[0] + 1;
-		_xp->setPalette(count, _huckPalRange[0], _huckPalSave0);
-	} else if (which == 1) {
-		int16 count = _huckPalRange[5] - _huckPalRange[4] + 1;
-		_xp->setPalette(count, _huckPalRange[4], _huckPalSave1);
+	int16 first;
+	int16 count;
+	int16 i;
+
+	if (which != 0 && which != 1)
+		return;
+
+	first = _huckPalRange[which * 4];
+	count = _huckPalRange[which * 4 + 1] - first + 1;
+
+	if (_isCDi) {
+		if (count > 5) {
+			warning("CarnivalEngine::restoreHuckColors(): The color range is longer than the saved colors");
+			count = 5;
+		}
+
+		for (i = 0; i < count; i++)
+			setPackedColor(first + i, _huckPackedColors[which * 2][i]);
+
+		_colorChange = 1;
+	} else {
+		_xp->setPalette(count, first, which == 0 ? _huckPalSave0 : _huckPalSave1);
 	}
 }
 
 void CarnivalEngine::startHuckShuffleTimer() {
+	if (_isCDi) {
+		_intPtr->frameCount = READ_UINT16(_huckGiftPic + 0x6C + _huckScrollOffset * 2);
+		return;
+	}
+
 	if (_huckShuffleTimer) {
 		_xp->killTimer(_huckShuffleTimer);
 		_huckShuffleTimer = 0;
@@ -137,7 +185,8 @@ void CarnivalEngine::drawGift(int16 slot) {
 }
 
 void CarnivalEngine::drawHuckGifts() {
-	_xp->fillDisplay(0, stFront);
+	if (!_isCDi)
+		_xp->fillDisplay(0, stFront);
 
 	int16 giftCount = READ_UINT16(_huckGiftPic);
 
@@ -145,11 +194,19 @@ void CarnivalEngine::drawHuckGifts() {
 		if (_huckState.drawTable2[slot] != 0)
 			continue;
 
+		if (_isCDi) {
+			drawPic(memberAddr(_boothsBoltLib, _huckState.drawTable1[slot]), getResolvedPtr(_vPort, 0), READ_UINT16(_huckGiftPic + slot * 2 + 0x0C), READ_UINT16(_huckGiftPic + slot * 2 + 0x3C));
+			continue;
+		}
+
 		byte *gifPtr = memberAddr(_huckBoltLib, _huckState.drawTable1[slot]);
 		int16 x = READ_UINT16(_huckGiftPic + slot * 2 + 0x0E);
 		int16 y = READ_UINT16(_huckGiftPic + slot * 2 + 0x3E);
 		displayPic(gifPtr, x, y, stFront);
 	}
+
+	if (_isCDi)
+		return;
 
 	if (_huckState.hasCycle) {
 		int16 x = READ_UINT16(_huckGiftPic + _huckState.selected1Slot * 2 + 0x0E) + READ_UINT16(_huckGiftPic + 0x08);
@@ -269,44 +326,79 @@ bool CarnivalEngine::initHuckDisplay() {
 }
 
 bool CarnivalEngine::loadHuckResources() {
+	BOLTLib *lib = _isCDi ? _boothsBoltLib : _huckBoltLib;
+	int16 groupBase = _isCDi ? 0x1800 : 0x100;
 	int16 stateIdx = _huckState.levelNumber - 1;
-	int16 giftGroupId = (stateIdx << 10) + 0x100;
+	int16 giftGroupId = (stateIdx << 10) + groupBase;
 	_huckGiftGroupId = giftGroupId;
 
-	if (!getBOLTGroup(_huckBoltLib, giftGroupId, 1))
+	if (!getBOLTGroup(lib, giftGroupId, 1)) {
+		warning("CarnivalEngine::loadHuckResources(): The gift group %d could not be loaded", giftGroupId);
 		return false;
-
-	_huckGiftPic = memberAddr(_huckBoltLib, giftGroupId);
-
-	for (int16 i = 0; i < 11; i++) {
-		int16 *speed = (int16 *)(_huckGiftPic + 0x6E + i * 2);
-		if (*speed < 30)
-			*speed = 30;
 	}
 
-	// Load background display pic...
-	int16 bgMember = (_displayMode != 0) ? READ_UINT16(_huckGiftPic + 4) : READ_UINT16(_huckGiftPic + 2);
-	_huckBgDisplayPic = memberAddr(_huckBoltLib, bgMember);
+	_huckGiftPic = memberAddr(lib, giftGroupId);
+
+	int16 bgMember;
+	if (_isCDi) {
+		int16 framesPerSecond = _palFlag ? 50 : 60;
+		int16 speedCount = (int16)READ_UINT16(_huckGiftPic) / 2 - 1;
+		for (int16 i = 0; i < speedCount; i++)
+			WRITE_UINT16(_huckGiftPic + 0x6C + i * 2, (int16)((int16)READ_UINT16(_huckGiftPic + 0x6C + i * 2) * framesPerSecond / 60));
+
+		WRITE_UINT16(_huckGiftPic + 0x92, (int16)((int16)READ_UINT16(_huckGiftPic + 0x92) * framesPerSecond / 60));
+		WRITE_UINT16(_huckGiftPic + 0xA4, (int16)((int16)READ_UINT16(_huckGiftPic + 0xA4) * framesPerSecond / 60));
+
+		bgMember = READ_UINT16(_huckGiftPic + 2);
+	} else {
+		for (int16 i = 0; i < 11; i++) {
+			int16 *speed = (int16 *)(_huckGiftPic + 0x6E + i * 2);
+			if (*speed < 30)
+				*speed = 30;
+		}
+
+		// Load background display pic...
+		bgMember = (_displayMode != 0) ? READ_UINT16(_huckGiftPic + 4) : READ_UINT16(_huckGiftPic + 2);
+	}
+
+	_huckBgDisplayPic = memberAddr(lib, bgMember);
 
 	// Determine variant...
 	int16 slot = _huckState.slotIndex[stateIdx];
 	int16 variant = _huckGlobal[stateIdx * 3 + slot];
-	int16 variantGroupId = ((stateIdx * 4 + variant + 1) << 8) + 0x100;
+	int16 variantGroupId = ((stateIdx * 4 + variant + 1) << 8) + groupBase;
 	_huckVariantGroupId = variantGroupId;
 
-	if (!getBOLTGroup(_huckBoltLib, variantGroupId, 1))
+	if (!getBOLTGroup(lib, variantGroupId, 1)) {
+		warning("CarnivalEngine::loadHuckResources(): The variant group %d could not be loaded", variantGroupId);
 		return false;
+	}
 
-	_huckBgPic = memberAddr(_huckBoltLib, variantGroupId);
+	_huckBgPic = memberAddr(lib, variantGroupId);
 
 	return true;
 }
 
 void CarnivalEngine::unloadHuckResources() {
-	_xp->stopCycle();
-	_xp->hideCursor();
-	freeBOLTGroup(_huckBoltLib, _huckVariantGroupId, 1);
-	freeBOLTGroup(_huckBoltLib, _huckGiftGroupId, 1);
+	BOLTLib *lib = _isCDi ? _boothsBoltLib : _huckBoltLib;
+
+	if (_isCDi) {
+		stopCycle();
+		hideCursor();
+	} else {
+		_xp->stopCycle();
+		_xp->hideCursor();
+	}
+
+	freeBOLTGroup(lib, _huckVariantGroupId, 1);
+	freeBOLTGroup(lib, _huckGiftGroupId, 1);
+
+	if (_isCDi)
+		deleteIntNode(&_huckIntNode);
+
+	_huckGiftPic = nullptr;
+	_huckBgPic = nullptr;
+	_huckBgDisplayPic = nullptr;
 }
 
 bool CarnivalEngine::initHuckLevel() {
@@ -349,11 +441,17 @@ bool CarnivalEngine::initHuckLevel() {
 		count++;
 	}
 
-	if (!initHuckDisplay())
+	if (_isCDi)
+		initHuckDisplayCDi();
+	else if (!initHuckDisplay())
 		return false;
 
 	_huckScrollOffset = 0;
 	startHuckShuffleTimer();
+
+	if (_isCDi)
+		_intPtr->frameStep = 0xFFFF;
+
 	return true;
 }
 
@@ -361,7 +459,9 @@ bool CarnivalEngine::resumeHuckLevel() {
 	if (!loadHuckResources())
 		return false;
 
-	if (!initHuckDisplay())
+	if (_isCDi)
+		initHuckDisplayCDi();
+	else if (!initHuckDisplay())
 		return false;
 
 	if (_huckState.giftCount > 2) {
@@ -369,12 +469,26 @@ bool CarnivalEngine::resumeHuckLevel() {
 		startHuckShuffleTimer();
 	}
 
+	if (_isCDi)
+		_intPtr->frameStep = 0xFFFF;
+
 	return true;
 }
 
 bool CarnivalEngine::initHuck() {
+	bool result;
+	int16 framesPerSecond;
+
 	_xp->randomize();
-	_huckSoundPlaying = 0;
+
+	if (_isCDi) {
+		_intPtr->flipReload = 1;
+		framesPerSecond = _palFlag ? 50 : 60;
+		_huckSelectDelayFrames = framesPerSecond * 334 / 1000;
+		_huckIdleFrames = framesPerSecond * 30000 / 1000;
+	} else {
+		_huckSoundPlaying = 0;
+	}
 
 	if (!vLoad(&_huckGlobal, "HuckGlobal")) {
 		// First run, generate random variant permutations for all 10 levels...
@@ -402,40 +516,45 @@ bool CarnivalEngine::initHuck() {
 
 	if (!vLoad(&huckStateBuf, "Huck")) {
 		_huckState.levelNumber = 1;
-		return initHuckLevel();
+		result = initHuckLevel();
+	} else {
+		Common::SeekableReadStream *huckStateReadStream = new Common::MemoryReadStream(huckStateBuf, sizeof(huckStateBuf), DisposeAfterUse::NO);
+
+		_huckState.levelNumber = huckStateReadStream->readSint16BE();
+
+		for (int i = 0; i < 10; i++)
+			_huckState.slotIndex[i] = huckStateReadStream->readSint16BE();
+
+		_huckState.levelComplete = huckStateReadStream->readSint16BE();
+
+		for (int i = 0; i < 24; i++)
+			_huckState.drawTable1[i] = huckStateReadStream->readSint16BE();
+
+		for (int i = 0; i < 24; i++)
+			_huckState.drawTable2[i] = huckStateReadStream->readSint16BE();
+
+		_huckState.giftCount = huckStateReadStream->readSint16BE();
+		_huckState.hasCycle = huckStateReadStream->readSint16BE();
+		_huckState.selectionPending = huckStateReadStream->readSint16BE();
+		_huckState.selected1Slot = huckStateReadStream->readSint16BE();
+		_huckState.selected2Slot = huckStateReadStream->readSint16BE();
+		_huckState.selected1SpriteId = huckStateReadStream->readSint16BE();
+		_huckState.selected2SpriteId = huckStateReadStream->readSint16BE();
+
+		// Sanity check: should be exactly 0x86
+		assert(huckStateReadStream->pos() == 0x86);
+		delete huckStateReadStream;
+
+		if (_huckState.levelComplete)
+			result = initHuckLevel();
+		else
+			result = resumeHuckLevel();
 	}
 
-	Common::SeekableReadStream *huckStateReadStream = new Common::MemoryReadStream(huckStateBuf, sizeof(huckStateBuf), DisposeAfterUse::NO);
+	if (_isCDi)
+		initHuckRtf();
 
-	_huckState.levelNumber = huckStateReadStream->readSint16BE();
-
-	for (int i = 0; i < 10; i++)
-		_huckState.slotIndex[i] = huckStateReadStream->readSint16BE();
-
-	_huckState.levelComplete = huckStateReadStream->readSint16BE();
-
-	for (int i = 0; i < 24; i++)
-		_huckState.drawTable1[i] = huckStateReadStream->readSint16BE();
-
-	for (int i = 0; i < 24; i++)
-		_huckState.drawTable2[i] = huckStateReadStream->readSint16BE();
-
-	_huckState.giftCount = huckStateReadStream->readSint16BE();
-	_huckState.hasCycle = huckStateReadStream->readSint16BE();
-	_huckState.selectionPending = huckStateReadStream->readSint16BE();
-	_huckState.selected1Slot = huckStateReadStream->readSint16BE();
-	_huckState.selected2Slot = huckStateReadStream->readSint16BE();
-	_huckState.selected1SpriteId = huckStateReadStream->readSint16BE();
-	_huckState.selected2SpriteId = huckStateReadStream->readSint16BE();
-
-	// Sanity check: should be exactly 0x86
-	assert(huckStateReadStream->pos() == 0x86);
-	delete huckStateReadStream;
-
-	if (_huckState.levelComplete)
-		return initHuckLevel();
-	else
-		return resumeHuckLevel();
+	return result;
 }
 
 void CarnivalEngine::huckToggleBlinking(int16 *state, int16 which) {
@@ -615,6 +734,47 @@ void CarnivalEngine::huckHandleActionButton(int16 x, int16 y) {
 }
 
 void CarnivalEngine::giftSwap() {
+	if (_isCDi && _huckSwapping) {
+		byte *viewPort = getResolvedPtr(_vPort, 0);
+
+		if (_huckSwapStep == 0) {
+			fillPic(viewPort, 0);
+			_huckSwapStep++;
+			return;
+		}
+
+		if (_huckSwapStep <= (int16)READ_UINT16(_huckGiftPic)) {
+			int16 drawSlot = _huckSwapStep - 1;
+
+			if (_huckState.drawTable2[drawSlot] == 0)
+				drawPic(memberAddr(_boothsBoltLib, _huckStateCopy.drawTable1[drawSlot]), viewPort, READ_UINT16(_huckGiftPic + 0x0C + drawSlot * 2), READ_UINT16(_huckGiftPic + 0x3C + drawSlot * 2));
+
+			_huckSwapStep++;
+			return;
+		}
+
+		if ((int16)_intPtr->frameCount > 0)
+			return;
+
+		_huckSwapping = 0;
+
+		int16 swapTmp = _huckState.drawTable1[_huckSwapSlotA];
+		_huckState.drawTable1[_huckSwapSlotA] = _huckState.drawTable1[_huckSwapSlotB];
+		_huckState.drawTable1[_huckSwapSlotB] = swapTmp;
+
+		if (_huckState.hasCycle)
+			drawHuckHighlight(viewPort, _huckState.selected1Slot);
+
+		if (_huckState.selectionPending)
+			drawHuckHighlight(viewPort, _huckState.selected2Slot);
+
+		setFlip(viewPort);
+		flipPage();
+		waitFlip();
+		startHuckShuffleTimer();
+		return;
+	}
+
 	if (_huckState.giftCount <= 2)
 		return;
 
@@ -681,6 +841,19 @@ void CarnivalEngine::giftSwap() {
 
 			break;
 		}
+	}
+
+	if (_isCDi) {
+		_huckSwapping = 1;
+		_huckSwapStep = 0;
+		_huckSwapSlotA = slotA;
+		_huckSwapSlotB = slotB;
+		_huckStateCopy = _huckState;
+
+		int16 copyTmp = _huckStateCopy.drawTable1[slotA];
+		_huckStateCopy.drawTable1[slotA] = _huckStateCopy.drawTable1[slotB];
+		_huckStateCopy.drawTable1[slotB] = copyTmp;
+		return;
 	}
 
 	// Swap entries in draw table...
@@ -852,6 +1025,9 @@ void CarnivalEngine::playHuck() {
 }
 
 void CarnivalEngine::cleanUpHuck() {
+	if (_isCDi)
+		closeRtf(&_huckFile);
+
 	unloadHuckResources();
 
 	if (_huckScratchPic.pixelData) {
@@ -860,7 +1036,8 @@ void CarnivalEngine::cleanUpHuck() {
 		_huckScratchPic.palette = nullptr;
 	}
 
-	vSave(&_huckGlobal, sizeof(_huckGlobal), "HuckGlobal");
+	if (!vSave(&_huckGlobal, sizeof(_huckGlobal), "HuckGlobal"))
+		warning("CarnivalEngine::cleanUpHuck(): The global state could not be saved");
 
 	byte huckSaveBuf[0x86] = { 0 };
 	Common::MemoryWriteStream *huckStateWriteStream = new Common::MemoryWriteStream(huckSaveBuf, sizeof(huckSaveBuf));
@@ -890,25 +1067,40 @@ void CarnivalEngine::cleanUpHuck() {
 	assert(huckStateWriteStream->pos() == 0x86);
 	delete huckStateWriteStream;
 
-	vSave(&huckSaveBuf, 0x86, "Huck");
+	if (!vSave(&huckSaveBuf, 0x86, "Huck"))
+		warning("CarnivalEngine::cleanUpHuck(): The local state could not be saved");
 
-	_xp->fillDisplay(0, stFront);
-	_xp->updateDisplay();
+	if (!_isCDi) {
+		_xp->fillDisplay(0, stFront);
+		_xp->updateDisplay();
+	}
 }
 
 int16 CarnivalEngine::huckGame(int16 prevBooth) {
-	if (!openBOLTLib(&_huckBoltLib, &_huckBoltCallbacks, assetPath("huck.blt")))
-		return _huckReturnBooth;
+	int16 savedTimer = 0;
 
-	int16 savedTimer = _xp->setInactivityTimer(30);
+	if (_isCDi) {
+		_huckReturnBooth = 3;
+	} else {
+		if (!openBOLTLib(&_huckBoltLib, &_huckBoltCallbacks, assetPath("huck.blt").c_str()))
+			return _huckReturnBooth;
 
-	if (initHuck())
-		playHuck();
+		savedTimer = _xp->setInactivityTimer(30);
+	}
+
+	if (initHuck()) {
+		if (_isCDi)
+			playHuckCDi();
+		else
+			playHuck();
+	}
 
 	cleanUpHuck();
 
-	_xp->setInactivityTimer(savedTimer);
-	closeBOLTLib(&_huckBoltLib);
+	if (!_isCDi) {
+		_xp->setInactivityTimer(savedTimer);
+		closeBOLTLib(&_huckBoltLib);
+	}
 
 	return _huckReturnBooth;
 }
@@ -930,6 +1122,560 @@ void CarnivalEngine::swapHuckWords() {
 
 	WRITE_UINT16(ptr, READ_BE_UINT16(ptr));
 	WRITE_UINT16(ptr + 2, READ_BE_UINT16(ptr + 2));
+}
+
+Common::Rect CarnivalEngine::huckHotSpot(int16 offset) {
+	return Common::Rect((int16)READ_UINT16(_huckGiftPic + offset), (int16)READ_UINT16(_huckGiftPic + offset + 4),
+	                    (int16)READ_UINT16(_huckGiftPic + offset + 2), (int16)READ_UINT16(_huckGiftPic + offset + 6));
+}
+
+void CarnivalEngine::drawHuckHighlight(byte *dest, int16 slot) {
+	byte *highlight = memberAddr(_boothsBoltLib, READ_UINT16(_huckGiftPic + 4));
+
+	drawPic(highlight, dest, READ_UINT16(_huckGiftPic + 0x0C + slot * 2) + READ_UINT16(_huckGiftPic + 6),
+	        READ_UINT16(_huckGiftPic + 0x3C + slot * 2) + READ_UINT16(_huckGiftPic + 8));
+}
+
+void CarnivalEngine::redrawHuckGift(int16 slot) {
+	byte clip[8];
+	byte *viewPort = getResolvedPtr(_vPort, 0);
+	byte *highlight = memberAddr(_boothsBoltLib, READ_UINT16(_huckGiftPic + 4));
+
+	WRITE_BE_UINT16(clip, READ_UINT16(_huckGiftPic + 0x0C + slot * 2) + READ_UINT16(_huckGiftPic + 6));
+	WRITE_BE_UINT16(clip + 2, READ_UINT16(_huckGiftPic + 0x3C + slot * 2) + READ_UINT16(_huckGiftPic + 8));
+	WRITE_BE_UINT16(clip + 4, READ_UINT16(highlight + 0x0A));
+	WRITE_BE_UINT16(clip + 6, READ_UINT16(highlight + 0x0C));
+
+	_clipPtr = clip;
+	drawPic(memberAddr(_boothsBoltLib, _huckState.drawTable1[slot]), viewPortPagePic(viewPort),
+	        READ_UINT16(_huckGiftPic + 0x0C + slot * 2), READ_UINT16(_huckGiftPic + 0x3C + slot * 2));
+	_clipPtr = nullptr;
+}
+
+void CarnivalEngine::initHuckRtf() {
+	_huckRtfOpen = openRtf(&_huckFile, "huck.rtf", CDI_RTF_ID_HUCK, _huckRtfHeader, _huckRtrmBuffer, nullptr, &_huckBufferSet) ? 1 : 0;
+
+	if (!_huckRtfOpen)
+		warning("CarnivalEngine::initHuckRtf(): The real-time file of the game could not be opened");
+}
+
+void CarnivalEngine::initHuckDisplayCDi() {
+	byte *viewPortA = getResolvedPtr(_vPort, 0);
+	byte *viewPortB = getResolvedPtr(_vPort, 4);
+	int16 first;
+	int16 count;
+	int16 i;
+	int16 k;
+
+	_huckLevelCheck = 0;
+	_huckSwapping = 0;
+	_huckHelpPlaying = 0;
+	_huckHelpBlinking = 0;
+	_huckExitBlinking = 0;
+	_huckExitFlag = 0;
+
+	_huckCursorX = 0xC0;
+	_huckCursorY = 0x78;
+
+	_huckQueueRead = 0;
+	_huckQueueWrite = 0;
+	_huckQueueCount = 0;
+	_huckClickReady = 1;
+
+	_huckStateCopy = _huckState;
+
+	setUpViewPort(viewPortB, _huckBgDisplayPic, nullptr, setUpNoSaveBackCb, addRectNoSaveBackCb, restoreNoSaveBackCb);
+	setUpViewPort(viewPortA, nullptr, nullptr, setUpNoSaveBackCb, addRectNoSaveBackCb, restoreNoSaveBackCb);
+
+	fillPic(viewPortA, 0);
+	drawHuckGifts();
+	stopCycle();
+
+	if (_huckState.hasCycle)
+		drawHuckHighlight(viewPortA, _huckState.selected1Slot);
+
+	if (_huckState.selectionPending)
+		drawHuckHighlight(viewPortA, _huckState.selected2Slot);
+
+	startFade(memberAddr(_boothsBoltLib, READ_UINT16(_huckBgPic)));
+	_fadeStatus &= 0xFFFD;
+
+	while (((_fadeStatus & 1) || _colorChange) && !shouldQuit())
+		pumpSignals();
+
+	setPackedColor(0, 0xFF00);
+	setFlip(viewPortB);
+	setFlip(viewPortA);
+	flipPage();
+	waitFlip();
+	drawPic(viewPortPagePic(viewPortB), viewPortB, 0, 0);
+
+	if (_huckState.hasCycle)
+		startCycleCDi(memberAddr(_boothsBoltLib, READ_UINT16(_huckGiftPic + 0x0A)), 0);
+
+	cursorPos(_huckCursorX, _huckCursorY);
+	_currentCursorColor = -1;
+	cursorColor(-1, CDI_CURSOR_BLINK);
+	showCursor();
+	addIntNode(&_huckIntNode);
+
+	_huckPalRange[0] = READ_UINT16(_huckGiftPic + 0x8A) + 0x80;
+	_huckPalRange[1] = READ_UINT16(_huckGiftPic + 0x8C) + 0x80;
+	_huckPalRange[2] = READ_UINT16(_huckGiftPic + 0x8E) + 0x80;
+	_huckPalRange[3] = READ_UINT16(_huckGiftPic + 0x90) + 0x80;
+	_huckPalRange[4] = READ_UINT16(_huckGiftPic + 0x9C) + 0x80;
+	_huckPalRange[5] = READ_UINT16(_huckGiftPic + 0x9E) + 0x80;
+	_huckPalRange[6] = READ_UINT16(_huckGiftPic + 0xA0) + 0x80;
+	_huckPalRange[7] = READ_UINT16(_huckGiftPic + 0xA2) + 0x80;
+
+	for (k = 0; k < 4; k++) {
+		first = _huckPalRange[k * 2];
+		count = _huckPalRange[k * 2 + 1] - first + 1;
+
+		if (count > 5) {
+			warning("CarnivalEngine::initHuckDisplayCDi(): The color range is longer than the saved colors");
+			count = 5;
+		}
+
+		for (i = 0; i < count; i++)
+			_huckPackedColors[k][i] = getPackedColor(first + i);
+	}
+
+	_intPtr->tickCount = _huckIdleFrames;
+	_intPtr->tickStep = -1;
+}
+
+void CarnivalEngine::huckInt() {
+	updateHuckCursor();
+	cursorPos(_huckCursorX, _huckCursorY);
+}
+
+void CarnivalEngine::huckIntCb() {
+	((CarnivalEngine *)g_engine)->huckInt();
+}
+
+void CarnivalEngine::updateHuckCursor() {
+	ControllerRecord record;
+
+	ccReadController(0, &record);
+
+	_huckCursorX = (int16)(_huckCursorX + record.deltaX);
+	_huckCursorY = (int16)(_huckCursorY + record.deltaY);
+	clampCursor(&_huckCursorX, &_huckCursorY);
+
+	if (((record.buttonA | record.buttonB) & 1) && (uint16)_huckQueueCount <= 9) {
+		_huckQueueCount++;
+		_huckClickQueue[_huckQueueWrite][0] = _huckCursorX;
+		_huckClickQueue[_huckQueueWrite][1] = _huckCursorY;
+		_huckQueueWrite++;
+
+		if (_huckQueueWrite == 10)
+			_huckQueueWrite = 0;
+	}
+}
+
+void CarnivalEngine::huckHandleTimers() {
+	if (_huckHelpPlaying && !_dsPlayback) {
+		_huckHelpPlaying = 0;
+		_dsTriggerFunction = nullptr;
+		_huckHelpBlinking = 0;
+
+		Common::Rect helpRect = huckHotSpot(0x82);
+		if (!pointInRect(&helpRect, _huckCursorX, _huckCursorY))
+			restoreHuckColors(0);
+
+		_huckExitBlinking = 0;
+
+		Common::Rect exitRect = huckHotSpot(0x94);
+		if (!pointInRect(&exitRect, _huckCursorX, _huckCursorY))
+			restoreHuckColors(1);
+
+		_intPtr->tickCount = _huckIdleFrames;
+	}
+
+	if (!_huckHelpBlinking && _intPtr->tickCount <= 0 && !_huckHelpPlaying) {
+		_huckHelpBlinking = 1;
+		_huckBlinkPhase = 0;
+	}
+
+	if (_huckHelpBlinking && _intPtr->tickCount <= 0) {
+		if (_huckBlinkPhase) {
+			_huckBlinkPhase = 0;
+			setHuckColors(0);
+		} else {
+			_huckBlinkPhase = 1;
+			restoreHuckColors(0);
+		}
+
+		_intPtr->tickCount = (int16)READ_UINT16(_huckGiftPic + 0x92);
+	}
+
+	if (_huckExitBlinking && _intPtr->tickCount <= 0) {
+		if (_huckBlinkPhase) {
+			_huckBlinkPhase = 0;
+			setHuckColors(1);
+		} else {
+			_huckBlinkPhase = 1;
+			restoreHuckColors(1);
+		}
+
+		_intPtr->tickCount = (int16)READ_UINT16(_huckGiftPic + 0x92);
+	}
+}
+
+void CarnivalEngine::huckHandleTrigger() {
+	if (_huckGiftPic == nullptr) {
+		warning("CarnivalEngine::huckHandleTrigger(): The game is not running");
+		return;
+	}
+
+	_huckTriggerCount++;
+
+	if (_huckTriggerCount == 1) {
+		setHuckColors(1);
+		_huckExitBlinking = 1;
+		_huckBlinkPhase = 0;
+		_intPtr->tickCount = (int16)READ_UINT16(_huckGiftPic + 0x92);
+	} else if (_huckTriggerCount == 2) {
+		_huckExitBlinking = 0;
+
+		Common::Rect exitRect = huckHotSpot(0x94);
+		if (!pointInRect(&exitRect, _huckCursorX, _huckCursorY))
+			restoreHuckColors(1);
+	}
+}
+
+void CarnivalEngine::huckHandleTriggerCb(uint32 code, uint32 value) {
+	((CarnivalEngine *)g_engine)->huckHandleTrigger();
+}
+
+void CarnivalEngine::huckUpdateHotSpotsCDi() {
+	Common::Rect helpRect = huckHotSpot(0x82);
+	Common::Rect exitRect = huckHotSpot(0x94);
+
+	if (pointInRect(&helpRect, _huckCursorX, _huckCursorY)) {
+		if (!_huckHelpBlinking)
+			setHuckColors(0);
+	} else {
+		if (!_huckHelpBlinking && !_huckHelpPlaying)
+			restoreHuckColors(0);
+	}
+
+	if (pointInRect(&exitRect, _huckCursorX, _huckCursorY)) {
+		if (!_huckExitBlinking)
+			setHuckColors(1);
+	} else {
+		if (!_huckExitBlinking)
+			restoreHuckColors(1);
+	}
+}
+
+void CarnivalEngine::huckHandleActionButtonCDi() {
+	byte *viewPort = getResolvedPtr(_vPort, 0);
+	int16 handled = 0;
+	uint32 label;
+
+	_huckClickX = _huckClickQueue[_huckQueueRead][0];
+	_huckClickY = _huckClickQueue[_huckQueueRead][1];
+	_huckQueueCount--;
+	_huckQueueRead++;
+
+	if (_huckQueueRead == 10)
+		_huckQueueRead = 0;
+
+	Common::Rect helpRect = huckHotSpot(0x82);
+	Common::Rect exitRect = huckHotSpot(0x94);
+
+	if (pointInRect(&helpRect, _huckClickX, _huckClickY)) {
+		if (_huckHelpPlaying) {
+			dsAbort();
+			_dsTriggerFunction = nullptr;
+			_huckHelpPlaying = 0;
+			_huckHelpBlinking = 0;
+			_huckExitBlinking = 0;
+			_intPtr->tickCount = _huckIdleFrames;
+		} else {
+			handled = 1;
+			_huckClickReady = 1;
+			_huckHelpPlaying = 1;
+			_huckHelpBlinking = 0;
+			setHuckColors(0);
+
+			if (_huckRtfOpen) {
+				label = 0xBBAF0001;
+				_huckTriggerCount = 0;
+				_dsTriggerFunction = huckHandleTriggerCb;
+				dsSeek(&_huckFile, 1, &label);
+				dsPlay(&_huckBufferSet, 1);
+			}
+		}
+	} else if (pointInRect(&exitRect, _huckClickX, _huckClickY)) {
+		if (_huckHelpPlaying) {
+			dsAbort();
+			_dsTriggerFunction = nullptr;
+		}
+
+		setHuckColors(1);
+		restoreHuckColors(0);
+		_huckReturnBooth = 3;
+		_huckExitFlag = 1;
+	} else if (_huckHelpPlaying) {
+		dsAbort();
+		_dsTriggerFunction = nullptr;
+		_huckHelpPlaying = 0;
+		_huckHelpBlinking = 0;
+		_huckExitBlinking = 0;
+		restoreHuckColors(1);
+		restoreHuckColors(0);
+		_intPtr->tickCount = _huckIdleFrames;
+	}
+
+	if ((uint16)readPix(viewPortPagePic(viewPort), _huckClickX, _huckClickY) != 0) {
+		handled = 1;
+		handleGiftSelectCDi();
+	} else {
+		_huckClickReady = 1;
+	}
+
+	if (handled) {
+		if (_huckHelpBlinking) {
+			_huckHelpBlinking = 0;
+			restoreHuckColors(0);
+		}
+
+		if (_huckExitBlinking) {
+			_huckExitBlinking = 0;
+			restoreHuckColors(1);
+		}
+
+		_intPtr->tickCount = _huckIdleFrames;
+	}
+}
+
+void CarnivalEngine::handleGiftSelectCDi() {
+	byte *viewPort = getResolvedPtr(_vPort, 0);
+	byte *pagePic = viewPortPagePic(viewPort);
+	byte *firstSprite = memberAddr(_boothsBoltLib, _huckState.drawTable1[0]);
+	int16 spriteWidth;
+	int16 spriteHeight;
+	int16 slot;
+	int16 x;
+	int16 y;
+
+	if (firstSprite == nullptr) {
+		warning("CarnivalEngine::handleGiftSelectCDi(): The first gift sprite is missing");
+		_huckClickReady = 1;
+		return;
+	}
+
+	spriteWidth = READ_UINT16(firstSprite + 0x0A);
+	spriteHeight = READ_UINT16(firstSprite + 0x0C);
+
+	for (slot = (int16)READ_UINT16(_huckGiftPic) - 1; slot >= 0; slot--) {
+		if (_huckState.drawTable2[slot] != 0)
+			continue;
+
+		x = READ_UINT16(_huckGiftPic + 0x0C + slot * 2);
+		y = READ_UINT16(_huckGiftPic + 0x3C + slot * 2);
+
+		if (x > _huckClickX)
+			continue;
+
+		if ((int16)(x + spriteWidth - 1) < _huckClickX)
+			continue;
+
+		if (y > _huckClickY)
+			continue;
+
+		if ((int16)(y + spriteHeight - 1) < _huckClickY)
+			continue;
+
+		if ((uint16)readPix(memberAddr(_boothsBoltLib, _huckState.drawTable1[slot]), _huckClickX - x, _huckClickY - y) != 0)
+			break;
+	}
+
+	if (slot < 0) {
+		warning("CarnivalEngine::handleGiftSelectCDi(): No gift is under the click");
+		_huckClickReady = 1;
+		return;
+	}
+
+	if (!_huckState.hasCycle) {
+		_huckState.hasCycle = 1;
+		_huckState.selected1SpriteId = _huckState.drawTable1[slot];
+		_huckState.selected1Slot = slot;
+		playSoundMapHuck((int16)READ_UINT16(_huckGiftPic + 0xA6));
+		drawHuckHighlight(pagePic, slot);
+		startCycleCDi(memberAddr(_boothsBoltLib, READ_UINT16(_huckGiftPic + 0x0A)), 0);
+
+		if (_huckSwapping && (_huckSwapSlotA == _huckState.selected1Slot || _huckSwapSlotB == _huckState.selected1Slot)) {
+			_huckSwapStep = 0;
+			_huckSwapping = 0;
+			_huckStateCopy = _huckState;
+		}
+
+		_huckClickReady = 1;
+		waitSoundMapHuck();
+		return;
+	}
+
+	if (_huckState.selectionPending)
+		return;
+
+	_huckState.selectionPending = 1;
+	_huckState.selected2SpriteId = _huckState.drawTable1[slot];
+	_huckState.selected2Slot = slot;
+
+	if (_huckState.selected2Slot == _huckState.selected1Slot) {
+		playSoundMapHuck((int16)READ_UINT16(_huckGiftPic + 0xA8));
+		redrawHuckGift(_huckState.selected1Slot);
+		stopCycle();
+		_huckState.hasCycle = 0;
+		_huckState.selectionPending = 0;
+		_huckState.selected1Slot = -1;
+		_huckState.selected2Slot = -1;
+		_huckClickReady = 1;
+		waitSoundMapHuck();
+		return;
+	}
+
+	playSoundMapHuck((int16)READ_UINT16(_huckGiftPic + 0xAA));
+	drawHuckHighlight(pagePic, _huckState.selected2Slot);
+
+	if (_huckSwapping && (_huckSwapSlotA == _huckState.selected2Slot || _huckSwapSlotB == _huckState.selected2Slot)) {
+		_huckSwapStep = 0;
+		_huckSwapping = 0;
+		_huckStateCopy = _huckState;
+	}
+
+	_intPtr->tickCount = _huckSelectDelayFrames;
+	waitSoundMapHuck();
+}
+
+void CarnivalEngine::resolveHuckSelectionCDi() {
+	if (!_huckState.selectionPending)
+		return;
+
+	if (_intPtr->tickCount > (int32)(_huckIdleFrames - _huckSelectDelayFrames))
+		return;
+
+	stopCycle();
+
+	if (_huckState.selected2SpriteId == _huckState.selected1SpriteId) {
+		playSoundMapHuck((int16)READ_UINT16(_huckGiftPic + 0xAC));
+		_huckState.drawTable2[_huckState.selected1Slot] = 1;
+		_huckState.drawTable2[_huckState.selected2Slot] = 1;
+		_huckLevelCheck = 1;
+		_huckCompleteStep = 0;
+		_huckState.hasCycle = 0;
+		_huckState.selectionPending = 0;
+		return;
+	}
+
+	playSoundMapHuck((int16)READ_UINT16(_huckGiftPic + 0xAE));
+	redrawHuckGift(_huckState.selected1Slot);
+	redrawHuckGift(_huckState.selected2Slot);
+	_huckState.hasCycle = 0;
+	_huckState.selectionPending = 0;
+	_huckState.selected1Slot = -1;
+	_huckState.selected2Slot = -1;
+	_huckClickReady = 1;
+	waitSoundMapHuck();
+}
+
+void CarnivalEngine::checkHuckLevelCompleteCDi() {
+	byte *viewPortA = getResolvedPtr(_vPort, 0);
+	byte *viewPortB = getResolvedPtr(_vPort, 4);
+	int16 slot;
+
+	if (_huckState.giftCount == 2) {
+		_huckExitFlag = 1;
+		_huckState.levelComplete = 1;
+		_huckState.selected1Slot = -1;
+		_huckState.selected2Slot = -1;
+		_huckClickReady = 1;
+		_huckState.giftCount -= 2;
+		_huckState.levelNumber++;
+
+		if ((uint16)_huckState.levelNumber > 10)
+			_huckState.levelNumber = 10;
+
+		_huckSwapStep = 0;
+		_huckSwapping = 0;
+		_huckStateCopy = _huckState;
+		_huckLevelCheck = 0;
+		hideCursor();
+		fillPic(viewPortA, 0);
+		setFlip(viewPortA);
+		setFlip(viewPortB);
+		flipPage();
+		waitFlip();
+		return;
+	}
+
+	if (_huckCompleteStep == 0)
+		fillPic(viewPortA, 0);
+
+	slot = _huckCompleteStep;
+
+	if (_huckState.drawTable2[slot] == 0)
+		drawPic(memberAddr(_boothsBoltLib, _huckState.drawTable1[slot]), viewPortA, READ_UINT16(_huckGiftPic + 0x0C + slot * 2), READ_UINT16(_huckGiftPic + 0x3C + slot * 2));
+
+	if (_huckCompleteStep == (int16)READ_UINT16(_huckGiftPic) - 1) {
+		setFlip(viewPortB);
+		setFlip(viewPortA);
+		flipPage();
+		waitFlip();
+		_huckState.selected1Slot = -1;
+		_huckState.selected2Slot = -1;
+		_huckClickReady = 1;
+		_huckState.giftCount -= 2;
+		_huckSwapStep = 0;
+		_huckSwapping = 0;
+		_huckStateCopy = _huckState;
+		_huckScrollOffset++;
+		startHuckShuffleTimer();
+		waitSoundMapHuck();
+		_huckLevelCheck = 0;
+	}
+
+	_huckCompleteStep++;
+}
+
+void CarnivalEngine::playHuckCDi() {
+	_huckReturnBooth = 0x10;
+
+	while (!shouldQuit()) {
+		pumpSignals();
+
+		huckHandleTimers();
+		huckUpdateHotSpotsCDi();
+
+		if (_huckClickReady && _huckQueueCount) {
+			_huckClickReady = 0;
+			huckHandleActionButtonCDi();
+
+			if (_huckExitFlag)
+				break;
+		}
+
+		resolveHuckSelectionCDi();
+
+		if (_huckLevelCheck) {
+			checkHuckLevelCompleteCDi();
+
+			if (_huckExitFlag)
+				break;
+
+			continue;
+		}
+
+		if ((_huckClickReady && !_huckQueueCount) || _huckSwapping)
+			giftSwap();
+	}
+
+	if (shouldQuit())
+		_huckReturnBooth = 0;
 }
 
 } // End of namespace Carnival

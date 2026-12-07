@@ -19,62 +19,101 @@
  *
  */
 
+#include "common/textconsole.h"
+
 #include "bolt/carnival/carnival.h"
+#include "bolt/carnival/cdi_pointer.h"
 
 namespace Bolt {
 
 namespace Carnival {
 
+static const int16 kFredDirectionX[8] = { 0, 1, 1, 1, 0, -1, -1, -1 };
+
 int16 CarnivalEngine::fredGame(int16 prevBooth) {
-	int16 savedTimer = _xp->setInactivityTimer(30);
+	int16 savedTimer = 0;
+
+	if (_isCDi && _cc20Lib == nullptr) {
+		warning("CarnivalEngine::fredGame(): The minigame library is not open");
+		return 4;
+	}
+
+	if (!_isCDi)
+		savedTimer = _xp->setInactivityTimer(30);
 
 	if (!initFred()) {
 		cleanUpFred();
 		return 4; // FredsBooth
 	}
 
+	if (_isCDi)
+		_pointer->setSteeringAllowed(true);
+
 	int16 result = playFred();
+
+	if (_isCDi)
+		_pointer->setSteeringAllowed(false);
+
 	cleanUpFred();
 
-	_xp->setInactivityTimer(savedTimer);
+	if (!_isCDi)
+		_xp->setInactivityTimer(savedTimer);
+
 	return result;
 }
 
 bool CarnivalEngine::initFred() {
-	const char *path = assetPath("fred.blt");
+	int16 skip = _isCDi ? 1 : 0;
 
-	if (!openBOLTLib(&_fredBoltLib, &_fredBoltCallbacks, path))
-		return false;
+	if (_isCDi) {
+		_intPtr->flipReload = (_palFlag ? 50 : 60) / 15;
+		_fredBoltLib = _cc20Lib;
+	} else {
+		if (!openBOLTLib(&_fredBoltLib, &_fredBoltCallbacks, assetPath("fred.blt").c_str()))
+			return false;
+	}
 
 	if (!getBOLTGroup(_fredBoltLib, 0, 1))
 		return false;
 
 	// Load assets...
-	_fredBackground = memberAddr(_fredBoltLib, (_displayMode != 0) ? 5 : 4);
+	_fredBackground = memberAddr(_fredBoltLib, (!_isCDi && _displayMode != 0) ? 5 : 4);
 
-	_fredBalloonString = memberAddr(_fredBoltLib, 6);
+	_fredBalloonString = memberAddr(_fredBoltLib, 6 - skip);
 
 	_fredFacingLeftRect = memberAddr(_fredBoltLib, 0);
 	_fredFacingRightRect = memberAddr(_fredBoltLib, 1);
 	_fredTurningRect = memberAddr(_fredBoltLib, 2);
 	_fredBalloonRect = memberAddr(_fredBoltLib, 3);
 
-	_fredHelpEntries = memberAddr(_fredBoltLib, 0x38);
-	_fredPlayButton = memberAddr(_fredBoltLib, 0x39);
-	_fredTimer = 0;
+	_fredHelpEntries = memberAddr(_fredBoltLib, 0x38 - skip);
+	_fredPlayButton = memberAddr(_fredBoltLib, 0x39 - skip);
+
+	if (!_isCDi)
+		_fredTimer = 0;
 
 	for (int i = 0; i < 10; i++)
-		_fredSprites[i] = memberAddr(_fredBoltLib, 0x28 + i);
+		_fredSprites[i] = memberAddr(_fredBoltLib, 0x28 + i - skip);
 
-	getFredSoundInfo(_fredBoltLib, 0x3A, &_fredSounds[0]);
-	getFredSoundInfo(_fredBoltLib, 0x3B, &_fredSounds[1]);
-	getFredSoundInfo(_fredBoltLib, 0x3C, &_fredSounds[2]);
-	getFredSoundInfo(_fredBoltLib, 0x3D, &_fredSounds[3]);
+	getFredSoundInfo(_fredBoltLib, 0x3A - skip, &_fredSounds[0]);
+	getFredSoundInfo(_fredBoltLib, 0x3B - skip, &_fredSounds[1]);
+	getFredSoundInfo(_fredBoltLib, 0x3C - skip, &_fredSounds[2]);
+	getFredSoundInfo(_fredBoltLib, 0x3D - skip, &_fredSounds[3]);
 
 	_fredLoopSound = nullptr;
 	_fredCurrentSound = nullptr;
 	_fredPendingLoop = nullptr;
 	_fredPendingOneShot = nullptr;
+
+	if (_isCDi) {
+		_fredHelpRtf = 0;
+
+		if (_dsInitialized && openHelpRtf(&_fredHelpFile, "fred.rtf", CDI_RTF_ID_FRED, &_fredHelpHeader, &_fredHelpRtrm, &_fredHelpBufferSet, flashFredHelpObjectCb))
+			_fredHelpRtf = 1;
+
+		_fredBlinkFrames = (_palFlag ? 50 : 60) / 2;
+		_fredBlinkCounter = 0;
+	}
 
 	// Init Fred sprite struct...
 	_fredSprite.flags = 1;
@@ -103,28 +142,57 @@ bool CarnivalEngine::initFred() {
 		_fredLevelIndex++;
 	}
 
-	// Flush non-timer events...
-	uint32 dummy;
-	while (_xp->getEvent(etTimer, &dummy) != etTimer);
+	if (_isCDi) {
+		_fredIdleLimit = (((_palFlag ? 50 : 60) << 8) / _intPtr->flipReload) * 30;
+		_fredIdleCounter = 0;
 
-	_xp->stopCycle();
-	_xp->setTransparency(false);
+		byte *viewPortA = getResolvedPtr(_vPort, 0);
+		byte *viewPortB = getResolvedPtr(_vPort, 4);
 
-	// Display background on back and front buffers...
-	displayColors(_fredPalette, stBack, 0);
-	displayPic(_fredBackground, _displayX, _displayY, stFront);
-	_xp->updateDisplay();
+		setUpViewPort(viewPortB, _fredBackground, nullptr, setUpSaveRectCb, nullptr, restoreSaveRectCb);
+		setUpViewPort(viewPortA, nullptr, nullptr, setUpFillRectCb, nullptr, restoreFillRectCb);
 
-	_xp->setTransparency(true);
-	displayColors(_fredPalette, stFront, 0);
-	displayColors(_fredPalette, stBack, 1);
-	displayPic(_fredBackground, _displayX, _displayY, stBack);
+		stopCycle();
 
-	renderFredScene();
-	_xp->updateDisplay();
+		byte *keyColor = _fredPalette + 6;
+		keyColor[0] = 0;
+		keyColor[1] = 0xFF;
+		keyColor[2] = 0;
 
-	_xp->startCycle(_fredCycleSpecs);
-	_xp->setFrameRate(15);
+		startFade(_fredPalette);
+
+		renderFredScene();
+
+		setFlip(viewPortB);
+		setFlip(viewPortA);
+		flipPage();
+		waitFlip();
+
+		startCycleCDi(_fredCycleRaw, 0);
+	} else {
+		// Flush non-timer events...
+		uint32 dummy;
+		while (_xp->getEvent(etTimer, &dummy) != etTimer);
+
+		_xp->stopCycle();
+		_xp->setTransparency(false);
+
+		// Display background on back and front buffers...
+		displayColors(_fredPalette, stBack, 0);
+		displayPic(_fredBackground, _displayX, _displayY, stFront);
+		_xp->updateDisplay();
+
+		_xp->setTransparency(true);
+		displayColors(_fredPalette, stFront, 0);
+		displayColors(_fredPalette, stBack, 1);
+		displayPic(_fredBackground, _displayX, _displayY, stBack);
+
+		renderFredScene();
+		_xp->updateDisplay();
+
+		_xp->startCycle(_fredCycleSpecs);
+		_xp->setFrameRate(15);
+	}
 
 	return true;
 }
@@ -133,32 +201,51 @@ void CarnivalEngine::cleanUpFred() {
 	int16 savedLevel = _fredSaveData[1]; // Level data group index
 	int16 savedPalette = _fredSaveData[2]; // Palette group index
 
-	_fredSaveData[0] = _fredLevelIndex;
+	if (_fredLevelPtr != nullptr) {
+		_fredSaveData[0] = _fredLevelIndex;
 
-	byte *levelPtr = _fredLevelPtr;
-	if (READ_UINT16(levelPtr + 0x0A) <= _fredLevelIndex) {
-		_fredSaveData[1]++;
-		if (_fredSaveData[1] >= 10)
-			_fredSaveData[1] = 9;
+		byte *levelPtr = _fredLevelPtr;
+		if (READ_UINT16(levelPtr + 0x0A) <= _fredLevelIndex) {
+			_fredSaveData[1]++;
+			if (_fredSaveData[1] >= 10)
+				_fredSaveData[1] = 9;
 
-		_fredSaveData[2]++;
-		if (_fredSaveData[2] >= 10)
-			_fredSaveData[2] = 0;
+			_fredSaveData[2]++;
+			if (_fredSaveData[2] >= 10)
+				_fredSaveData[2] = 0;
 
-		_fredSaveData[0] = 0;
+			_fredSaveData[0] = 0;
+		}
+
+		vSave(&_fredSaveData, sizeof(_fredSaveData), "FredBC");
 	}
 
-	vSave(&_fredSaveData, sizeof(_fredSaveData), "FredBC");
+	if (_isCDi)
+		stopCycle();
+	else
+		_xp->stopCycle();
 
-	_xp->stopCycle();
-	termFredLevel(savedLevel, savedPalette);
+	if (_fredLevelPtr != nullptr)
+		termFredLevel(savedLevel, savedPalette);
 
-	freeBOLTGroup(_fredBoltLib, 0, 1);
-	closeBOLTLib(&_fredBoltLib);
+	if (_isCDi) {
+		if (_fredHelpRtf) {
+			closeHelpRtf(&_fredHelpFile, CDI_RTF_ID_FRED, &_fredHelpHeader, &_fredHelpRtrm);
+			_fredHelpRtf = 0;
+		}
 
-	_xp->setFrameRate(0);
-	_xp->fillDisplay(0, stFront);
-	_xp->updateDisplay();
+		freeBOLTGroup(_fredBoltLib, 0, 1);
+		_fredBoltLib = nullptr;
+	} else {
+		if (_fredBoltLib != nullptr) {
+			freeBOLTGroup(_fredBoltLib, 0, 1);
+			closeBOLTLib(&_fredBoltLib);
+		}
+
+		_xp->setFrameRate(0);
+		_xp->fillDisplay(0, stFront);
+		_xp->updateDisplay();
+	}
 }
 
 bool CarnivalEngine::initFredLevel(int16 levelGroup, int16 palGroup) {
@@ -180,7 +267,9 @@ bool CarnivalEngine::initFredLevel(int16 levelGroup, int16 palGroup) {
 
 	// Cycle data...
 	_fredCycleRaw = memberAddr(_fredBoltLib, palGroup * 0x200 + 0x20A);
-	boltCycleToXPCycle(_fredCycleRaw, _fredCycleSpecs);
+
+	if (!_isCDi)
+		boltCycleToXPCycle(_fredCycleRaw, _fredCycleSpecs);
 
 	// Other resources...
 	_fredBalloonSprite = memberAddr(_fredBoltLib, palGroup * 0x200 + 0x209);
@@ -297,7 +386,7 @@ void CarnivalEngine::termFredLevel(int16 levelGroup, int16 palGroup) {
 			}
 		}
 
-		delete[] _fredEntitiesTable;
+		_xp->freeMem(_fredEntitiesTable);
 		_fredEntitiesTable = nullptr;
 	}
 
@@ -310,10 +399,21 @@ void CarnivalEngine::termFredLevel(int16 levelGroup, int16 palGroup) {
 	// Free BOLT groups...
 	freeBOLTGroup(_fredBoltLib, palGroup * 0x200 + 0x200, 1);
 	freeBOLTGroup(_fredBoltLib, levelGroup * 0x200 + 0x100, 1);
+
+	_fredLevelPtr = nullptr;
 }
 
 void CarnivalEngine::swapFredAnimEntry() {
+	if (_isCDi)
+		initDefault();
+
 	byte *data = _boltCurrentMemberEntry->dataPtr;
+
+	if (data == nullptr) {
+		warning("CarnivalEngine::swapFredAnimEntry(): The member could not be loaded");
+		return;
+	}
+
 	uint32 decompSize = _boltCurrentMemberEntry->decompSize;
 	uint32 offset = 0;
 
@@ -325,7 +425,16 @@ void CarnivalEngine::swapFredAnimEntry() {
 }
 
 void CarnivalEngine::swapFredAnimDesc() {
+	if (_isCDi)
+		initDefault();
+
 	byte *data = _boltCurrentMemberEntry->dataPtr;
+
+	if (data == nullptr) {
+		warning("CarnivalEngine::swapFredAnimDesc(): The member could not be loaded");
+		return;
+	}
+
 	uint32 decompSize = _boltCurrentMemberEntry->decompSize;
 	uint32 offset = 0;
 	byte *ptr = data;
@@ -337,9 +446,11 @@ void CarnivalEngine::swapFredAnimDesc() {
 		WRITE_UINT16(ptr + 0x0C, READ_BE_INT16(ptr + 0x0C));
 		WRITE_UINT16(colorCountPtr, READ_BE_INT16(colorCountPtr));
 
-		uint16 colorCount = READ_UINT16(colorCountPtr);
-		unpackColors(colorCount, ptr + 0x10);
-		unpackColors(colorCount, ptr + 0x2C);
+		if (!_isCDi) {
+			uint16 colorCount = READ_UINT16(colorCountPtr);
+			unpackColors(colorCount, ptr + 0x10);
+			unpackColors(colorCount, ptr + 0x2C);
+		}
 
 		resolveIt((uint32 *)(ptr + 0x04));
 
@@ -350,7 +461,15 @@ void CarnivalEngine::swapFredAnimDesc() {
 }
 
 void CarnivalEngine::swapFredLevelDesc() {
+	if (_isCDi)
+		initDefault();
+
 	byte *data = _boltCurrentMemberEntry->dataPtr;
+
+	if (data == nullptr) {
+		warning("CarnivalEngine::swapFredLevelDesc(): The member could not be loaded");
+		return;
+	}
 
 	WRITE_UINT16(data + 0x00, READ_BE_INT16(data + 0x00));
 	WRITE_UINT16(data + 0x02, READ_BE_INT16(data + 0x02));
@@ -367,53 +486,88 @@ int16 CarnivalEngine::playFred() {
 	int16 exitLoop = 0;
 	int16 joystickX = 0;
 
-	// Show help on first play...
-	if (_fredShowHelp != 0) {
-		if (!helpFred())
-			return 4;
+	if (!_isCDi) {
+		// Show help on first play...
+		if (_fredShowHelp != 0) {
+			if (!helpFred())
+				return 4;
+		}
+
+		_xp->setInactivityTimer(30);
+		_xp->enableController();
 	}
 
-	_xp->setInactivityTimer(30);
-	_xp->enableController();
-
 	while (!exitLoop) {
-		if (joystickX != 0)
-			_xp->setInactivityTimer(30);
-
-		// Process events...
-		int16 eventType;
-		uint32 eventData;
-		while ((eventType = _xp->getEvent(etEmpty, &eventData)) != etEmpty) {
-			switch (eventType) {
-			case etJoystick:
-				joystickX = (int16)(eventData >> 16);
+		if (_isCDi) {
+			if (shouldQuit())
 				break;
-			case etMouseDown:
-			case etInactivity:
+
+			ccReadController(0, &_fredController);
+
+			if (_fredController.direction != -1 || (_fredController.buttonA & 4) || (_fredController.buttonB & 4))
+				_fredIdleCounter = 0;
+
+			_fredIdleCounter += 0x100;
+
+			if (_fredShowHelp != 0 || _fredIdleCounter >= _fredIdleLimit || (_fredController.buttonA & 1) || (_fredController.buttonB & 1)) {
 				if (!allCaught) {
 					int16 helpMode = (_fredSprite.animMode == 8 || _fredSprite.animMode == 6) ? 1 : 0;
 					setFredAnimMode(&_fredSprite, helpMode);
 					if (!helpFred()) {
 						result = 4;
-						exitLoop = 1;
+						break;
 					}
 				}
 
-				break;
-			case etSound:
-				updateFredSound();
-				break;
-			default:
-				break;
+				_fredIdleCounter = 0;
 			}
-		}
 
-		if (exitLoop)
-			break;
+			maintainFredSound();
+		} else {
+			if (joystickX != 0)
+				_xp->setInactivityTimer(30);
+
+			// Process events...
+			int16 eventType;
+			uint32 eventData;
+			while ((eventType = _xp->getEvent(etEmpty, &eventData)) != etEmpty) {
+				switch (eventType) {
+				case etJoystick:
+					joystickX = (int16)(eventData >> 16);
+					break;
+				case etMouseDown:
+				case etInactivity:
+					if (!allCaught) {
+						int16 helpMode = (_fredSprite.animMode == 8 || _fredSprite.animMode == 6) ? 1 : 0;
+						setFredAnimMode(&_fredSprite, helpMode);
+						if (!helpFred()) {
+							result = 4;
+							exitLoop = 1;
+						}
+					}
+
+					break;
+				case etSound:
+					updateFredSound();
+					break;
+				default:
+					break;
+				}
+			}
+
+			if (exitLoop)
+				break;
+		}
 
 		// Render and update...
 		renderFredScene();
-		_xp->updateDisplay();
+
+		if (_isCDi) {
+			setFlip(getResolvedPtr(_vPort, 0));
+			flipPage();
+		} else {
+			_xp->updateDisplay();
+		}
 
 		// Balloon spawn timer...
 		_fredBalloonSpawnDelay--;
@@ -422,6 +576,11 @@ int16 CarnivalEngine::playFred() {
 				_fredBalloonSpawnDelay = calcBalloonSpawnDelay();
 			else
 				_fredBalloonSpawnDelay = 1;
+		}
+
+		if (_isCDi) {
+			int16 controllerDirection = _fredController.direction;
+			joystickX = (controllerDirection >= 0 && controllerDirection < 8) ? kFredDirectionX[controllerDirection] : 0;
 		}
 
 		// --- First pass: update Fred and balloons animations ---
@@ -616,9 +775,9 @@ int16 CarnivalEngine::playFred() {
 					} else {
 						// Update position from path table...
 						byte *pathEntry = pathTable + pathIdx * 4;
-						int32 newX = ((int32)READ_UINT16(pathEntry + 2)) << 8;
+						int32 newX = ((int32)(int16)READ_UINT16(pathEntry + 2)) << 8;
 						entry->xPos = newX;
-						int32 newY = ((int32)READ_UINT16(pathEntry + 4)) << 8;
+						int32 newY = ((int32)(int16)READ_UINT16(pathEntry + 4)) << 8;
 						entry->yPos = newY;
 					}
 				}
@@ -629,93 +788,102 @@ int16 CarnivalEngine::playFred() {
 		}
 
 		// --- Skip collision check if all caught ---
-		if (allCaught)
-			continue;
-
-		// --- Get Fred's collision rect based on current mode ---
-		byte *fredRect;
-		switch (_fredSprite.animMode) {
-		case 6:
-		case 8:
-			fredRect = _fredFacingLeftRect; // facing/running left
-			break;
-		case 2:
-		case 4:
-			fredRect = _fredFacingRightRect; // facing/running right
-			break;
-		case 7:
-			fredRect = _fredTurningRect; // turning left
-			break;
-		case 3:
-			fredRect = _fredTurningRect; // turning right
-			break;
-		default:
-			fredRect = nullptr;
-			break;
-		}
-
-		if (!fredRect)
-			continue;
-
-		// Build Fred's bounding rect...
-		int16 fredX = ((int32)_fredSprite.xPos >> 8) + READ_UINT16(fredRect);
-		int16 fredY = ((int32)_fredSprite.yPos >> 8) + READ_UINT16(fredRect + 2);
-		int16 fredW = READ_UINT16(fredRect + 4);
-		int16 fredH = READ_UINT16(fredRect + 6);
-
-		// --- Third pass: check collisions with balloons ---
-		idx = 0;
-		entry = _fredEntitiesTable[idx];
-		while (entry) {
-			if ((entry->flags & 1) && entry->animMode == 0x0B) {
-				// Build balloon bounding rect...
-				int16 bx = ((int32)entry->xPos >> 8) + READ_UINT16(_fredBalloonRect);
-				int16 by = ((int32)entry->yPos >> 8) + READ_UINT16(_fredBalloonRect + 2);
-				int16 bw = READ_UINT16(_fredBalloonRect + 4);
-				int16 bh = READ_UINT16(_fredBalloonRect + 6);
-
-				// {x, y, w, h} rect overlap test...
-				Common::Rect balloonRect(bx, by, bx + bw, by + bh);
-				Common::Rect playerRect(fredX, fredY, fredX + fredW, fredY + fredH);
-
-				if (playerRect.intersects(balloonRect)) {
-					// Caught a balloon!
-					int16 catchMode;
-					if (_fredSprite.animMode == 6 || _fredSprite.animMode == 8 || _fredSprite.animMode == 7)
-						catchMode = 9; // catch facing left
-					else
-						catchMode = 5; // catch facing right
-
-					setFredAnimMode(&_fredSprite, catchMode);
-					setFredAnimMode(entry, 0x0A); // balloon disappearing
-
-					_fredLevelIndex++;
-					if (_fredLevelIndex >= READ_UINT16(_fredLevelPtr + 0x0A)) {
-						allCaught = 1;
-						result = 0x10;
-					}
-
-					// Reset spawn timer...
-					if (spawnBalloon())
-						_fredBalloonSpawnDelay = calcBalloonSpawnDelay();
-					else
-						_fredBalloonSpawnDelay = 1;
-
-					break; // Only catch one per frame...
-				}
+		if (!allCaught) {
+			// --- Get Fred's collision rect based on current mode ---
+			byte *fredRect;
+			switch (_fredSprite.animMode) {
+			case 6:
+			case 8:
+				fredRect = _fredFacingLeftRect; // facing/running left
+				break;
+			case 2:
+			case 4:
+				fredRect = _fredFacingRightRect; // facing/running right
+				break;
+			case 7:
+				fredRect = _fredTurningRect; // turning left
+				break;
+			case 3:
+				fredRect = _fredTurningRect; // turning right
+				break;
+			default:
+				fredRect = nullptr;
+				break;
 			}
 
-			idx++;
-			entry = _fredEntitiesTable[idx];
+			if (fredRect) {
+				// Build Fred's bounding rect...
+				int16 fredX = ((int32)_fredSprite.xPos >> 8) + READ_UINT16(fredRect);
+				int16 fredY = ((int32)_fredSprite.yPos >> 8) + READ_UINT16(fredRect + 2);
+				int16 fredW = READ_UINT16(fredRect + 4);
+				int16 fredH = READ_UINT16(fredRect + 6);
+
+				// --- Third pass: check collisions with balloons ---
+				idx = 0;
+				entry = _fredEntitiesTable[idx];
+				while (entry) {
+					if ((entry->flags & 1) && entry->animMode == 0x0B) {
+						// Build balloon bounding rect...
+						int16 bx = ((int32)entry->xPos >> 8) + READ_UINT16(_fredBalloonRect);
+						int16 by = ((int32)entry->yPos >> 8) + READ_UINT16(_fredBalloonRect + 2);
+						int16 bw = READ_UINT16(_fredBalloonRect + 4);
+						int16 bh = READ_UINT16(_fredBalloonRect + 6);
+
+						// {x, y, w, h} rect overlap test...
+						Common::Rect balloonRect(bx, by, bx + bw, by + bh);
+						Common::Rect playerRect(fredX, fredY, fredX + fredW, fredY + fredH);
+
+						if (playerRect.intersects(balloonRect)) {
+							// Caught a balloon!
+							int16 catchMode;
+							if (_fredSprite.animMode == 6 || _fredSprite.animMode == 8 || _fredSprite.animMode == 7)
+								catchMode = 9; // catch facing left
+							else
+								catchMode = 5; // catch facing right
+
+							setFredAnimMode(&_fredSprite, catchMode);
+							setFredAnimMode(entry, 0x0A); // balloon disappearing
+
+							_fredLevelIndex++;
+							if (_fredLevelIndex >= READ_UINT16(_fredLevelPtr + 0x0A)) {
+								allCaught = 1;
+								result = 0x10;
+							}
+
+							// Reset spawn timer...
+							if (spawnBalloon())
+								_fredBalloonSpawnDelay = calcBalloonSpawnDelay();
+							else
+								_fredBalloonSpawnDelay = 1;
+
+							break; // Only catch one per frame...
+						}
+					}
+
+					idx++;
+					entry = _fredEntitiesTable[idx];
+				}
+			}
 		}
+
+		if (_isCDi)
+			waitFlip();
 	}
 
-	_xp->stopSound();
-	_xp->disableController();
+	if (_isCDi) {
+		waitSoundMap();
+	} else {
+		_xp->stopSound();
+		_xp->disableController();
+	}
+
 	return result;
 }
 
 int16 CarnivalEngine::helpFred() {
+	if (_isCDi)
+		return helpFredCDi();
+
 	byte *firstEntry = getResolvedPtr(_fredHelpEntries, 0);
 	byte *picDesc = getResolvedPtr(firstEntry, 4);
 
@@ -908,7 +1076,7 @@ int16 CarnivalEngine::helpFred() {
 			break;
 		case etTrigger:
 			if (isPlaying)
-				helpAnimStep();
+				helpAnimStep(false);
 
 			break;
 		}
@@ -951,55 +1119,270 @@ int16 CarnivalEngine::helpFred() {
 	return exitResult;
 }
 
+int16 CarnivalEngine::helpFredCDi() {
+	byte *viewPortA = getResolvedPtr(_vPort, 0);
+	byte *firstEntry = getResolvedPtr(_fredHelpEntries, 0);
+
+	if (firstEntry == nullptr) {
+		warning("CarnivalEngine::helpFredCDi(): The help object table is empty");
+		return 0;
+	}
+
+	byte *firstPic = getResolvedPtr(firstEntry, 4);
+
+	int16 cursorX = READ_UINT16(firstPic + 6) + READ_UINT16(firstPic + 0x0A) - 10;
+	int16 cursorY = READ_UINT16(firstPic + 8) + READ_UINT16(firstPic + 0x0C) - 10;
+
+	byte *playableEntry = nullptr;
+	int16 exitResult = 0;
+	int16 off;
+	byte *entry;
+
+	renderFredScene();
+
+	off = 0;
+	while (true) {
+		entry = getResolvedPtr(_fredHelpEntries, off);
+		if (!entry)
+			break;
+
+		drawPic(getResolvedPtr(entry, 4), viewPortA, 0, 0);
+		off += 4;
+	}
+
+	setFlip(viewPortA);
+	flipPage();
+	waitFlip();
+
+	off = 0;
+	while (true) {
+		entry = getResolvedPtr(_fredHelpEntries, off);
+		if (!entry)
+			break;
+
+		if (READ_UINT32(entry) == 2)
+			playableEntry = entry;
+
+		int16 colorCount = READ_UINT16(entry + 0x0E);
+		int16 firstColor = READ_UINT16(entry + 0x0C);
+
+		if (colorCount > 7) {
+			warning("CarnivalEngine::helpFredCDi(): The help object has too many colors");
+			colorCount = 7;
+		}
+
+		for (int16 i = 0; i < colorCount; i++)
+			WRITE_BE_UINT32(entry + 0x2C + 4 * i, getPackedColor(firstColor + i));
+
+		WRITE_UINT32(entry + 8, READ_UINT32(entry + 8) & 0xFFFFFFFE);
+		off += 4;
+	}
+
+	cursorPos(cursorX, cursorY);
+	_currentCursorColor = (int32)0xFFFFFF00;
+	cursorColor((int32)0xFFFFFF00, CDI_CURSOR_BLINK);
+	showCursor();
+
+	_fredHoveredEntry = nullptr;
+
+	while (true) {
+		waitFrame(1);
+
+		if (shouldQuit()) {
+			exitResult = 0;
+			break;
+		}
+
+		ccReadController(0, &_fredController);
+
+		cursorX += _fredController.deltaX;
+		cursorY += _fredController.deltaY;
+		clampCursor(&cursorX, &cursorY);
+		cursorPos(cursorX, cursorY);
+
+		byte *hitEntry = nullptr;
+		off = 0;
+		while (true) {
+			entry = getResolvedPtr(_fredHelpEntries, off);
+			if (!entry)
+				break;
+
+			byte *pd = getResolvedPtr(entry, 4);
+			int16 ex = READ_UINT16(pd + 6);
+			int16 ey = READ_UINT16(pd + 8);
+			int16 ew = READ_UINT16(pd + 0x0A);
+			int16 eh = READ_UINT16(pd + 0x0C);
+
+			if (cursorX >= ex && cursorX < ex + ew &&
+				cursorY >= ey && cursorY < ey + eh) {
+				hitEntry = entry;
+				break;
+			}
+
+			off += 4;
+		}
+
+		if (hitEntry != _fredHoveredEntry) {
+			if (_fredHoveredEntry && _fredHoveredEntry != _fredCurrentHelpObject && _fredHoveredEntry != playableEntry)
+				hiliteFredHelpObject(_fredHoveredEntry, 0);
+
+			_fredHoveredEntry = hitEntry;
+
+			if (hitEntry && hitEntry != _fredCurrentHelpObject)
+				hiliteFredHelpObject(hitEntry, 1);
+
+			_colorChange = 1;
+		}
+
+		if (playableEntry && (READ_UINT32(playableEntry + 8) & 1) && (!_fredHelpRtf || _dsPlayback == 0)) {
+			if (_fredHoveredEntry != playableEntry && _fredCurrentHelpObject != playableEntry) {
+				hiliteFredHelpObject(playableEntry, 0);
+				_colorChange = 1;
+			}
+		}
+
+		if (_fredCurrentHelpObject) {
+			_fredBlinkCounter++;
+
+			if (_fredBlinkFrames <= _fredBlinkCounter) {
+				_fredBlinkCounter = 0;
+				hiliteFredHelpObject(_fredCurrentHelpObject, (READ_UINT32(_fredCurrentHelpObject + 8) & 1) ? 0 : 1);
+				_colorChange = 1;
+			}
+		}
+
+		if (!(_fredController.buttonA & 1) && !(_fredController.buttonB & 1))
+			continue;
+
+		int16 wasPlaying = (_fredHelpRtf && _dsPlayback) ? 1 : 0;
+
+		if (wasPlaying) {
+			hiliteFredHelpObject(playableEntry, (playableEntry == _fredHoveredEntry) ? 1 : 0);
+			_colorChange = 1;
+			dsAbort();
+		}
+
+		if (!_fredHoveredEntry)
+			continue;
+
+		uint32 entryType = READ_UINT32(_fredHoveredEntry);
+
+		if (entryType == 0) {
+			exitResult = 0;
+			break;
+		}
+
+		if (entryType == 1) {
+			_fredShowHelp = 0;
+			exitResult = 1;
+			break;
+		}
+
+		if (entryType == 2 && !wasPlaying && _fredHelpRtf) {
+			uint32 label = 0xBBA80001;
+
+			if (dsSeek(&_fredHelpFile, 1, &label) == -1)
+				continue;
+
+			if (dsPlay(&_fredHelpBufferSet, 5) == -1)
+				continue;
+
+			_fredHelpStep = 0;
+		}
+	}
+
+	hideCursor();
+
+	off = 0;
+	while (true) {
+		entry = getResolvedPtr(_fredHelpEntries, off);
+		if (!entry)
+			break;
+
+		hiliteFredHelpObject(entry, (entry == _fredHoveredEntry) ? 1 : 0);
+		off += 4;
+	}
+
+	_colorChange = 1;
+
+	waitFrame((_palFlag ? 50 : 60) / 3);
+
+	off = 0;
+	while (true) {
+		entry = getResolvedPtr(_fredHelpEntries, off);
+		if (!entry)
+			break;
+
+		hiliteFredHelpObject(entry, 0);
+		off += 4;
+	}
+
+	renderFredScene();
+	setFlip(viewPortA);
+	flipPage();
+	waitFlip();
+
+	return exitResult;
+}
+
+void CarnivalEngine::flashFredHelpObjectCb(uint32 code, uint32 value) {
+	((CarnivalEngine *)g_engine)->helpAnimStep((code & 0x100000) != 0);
+}
+
 void CarnivalEngine::hiliteFredHelpObject(byte *entry, int16 highlight) {
 	if (!entry)
 		return;
 
-	if (highlight) {
-		// Apply highlight palette...
-		_xp->setPalette(READ_UINT16(entry + 0x0E), READ_UINT16(entry + 0x0C), entry + 0x10);
+	setHelpColors(entry + (highlight ? 0x10 : 0x2C), READ_UINT16(entry + 0x0C), READ_UINT16(entry + 0x0E), 7, true);
+
+	if (highlight)
 		WRITE_UINT32(entry + 8, READ_UINT32(entry + 8) | 1);
-		_system->updateScreen();
-	} else {
-		// Restore saved palette...
-		_xp->setPalette(READ_UINT16(entry + 0x0E), READ_UINT16(entry + 0x0C), entry + 0x2C);
+	else
 		WRITE_UINT32(entry + 8, READ_UINT32(entry + 8) & 0xFFFFFFFE);
+
+	if (!_isCDi)
 		_system->updateScreen();
-	}
 }
 
-void CarnivalEngine::helpAnimStep() {
-	if (_fredHelpStep < 0 || _fredHelpStep >= 4)
-		return;
+void CarnivalEngine::helpAnimStep(bool endOfRecord) {
+	if (_fredHelpStep >= 0 && _fredHelpStep < 4) {
+		// Unhighlight previous selected if not hovered...
+		int16 hl = (_fredCurrentHelpObject == _fredHoveredEntry) ? 1 : 0;
+		hiliteFredHelpObject(_fredCurrentHelpObject, hl);
 
-	// Unhighlight previous selected if not hovered...
-	int16 hl = (_fredCurrentHelpObject == _fredHoveredEntry) ? 1 : 0;
-	hiliteFredHelpObject(_fredCurrentHelpObject, hl);
-
-	// On even steps, select entry from _fredPlayButton table; on odd steps, deselect...
-	if (!(_fredHelpStep & 1)) {
-		int16 idx = _fredHelpStep >> 1;
-		_fredCurrentHelpObject = getResolvedPtr(_fredPlayButton, idx * 4);
-	} else {
-		_fredCurrentHelpObject = nullptr;
-	}
-
-	_fredTimer = 0;
-
-	// Highlight new selected entry...
-	hiliteFredHelpObject(_fredCurrentHelpObject, 1);
-
-	// Start/stop blink timer...
-	if (!(_fredHelpStep & 1)) {
-		_fredTimer = _xp->startTimer(500);
-	} else {
-		if (_fredTimer) {
-			_xp->killTimer(_fredTimer);
-			_fredTimer = 0;
+		// On even steps, select entry from _fredPlayButton table; on odd steps, deselect...
+		if (!(_fredHelpStep & 1) && (!_isCDi || endOfRecord)) {
+			int16 idx = _fredHelpStep >> 1;
+			_fredCurrentHelpObject = getResolvedPtr(_fredPlayButton, idx * 4);
+		} else {
+			_fredCurrentHelpObject = nullptr;
 		}
+
+		if (_isCDi)
+			_fredBlinkCounter = 0;
+		else
+			_fredTimer = 0;
+
+		// Highlight new selected entry...
+		hiliteFredHelpObject(_fredCurrentHelpObject, 1);
+
+		if (!_isCDi) {
+			// Start/stop blink timer...
+			if (!(_fredHelpStep & 1)) {
+				_fredTimer = _xp->startTimer(500);
+			} else {
+				if (_fredTimer) {
+					_xp->killTimer(_fredTimer);
+					_fredTimer = 0;
+				}
+			}
+		}
+
+		_fredHelpStep++;
 	}
 
-	_fredHelpStep++;
+	if (_isCDi && (!endOfRecord || _dsPlayNRecords == 0))
+		_fredHelpStep = -1;
 }
 
 bool CarnivalEngine::spawnBalloon() {
@@ -1145,6 +1528,11 @@ void CarnivalEngine::setFredAnimMode(FredEntityState *state, int16 mode) {
 	}
 
 	// Standard Fred animation...
+	if (mode < 0 || mode > 9) {
+		warning("CarnivalEngine::setFredAnimMode(): The animation mode %d is out of range", mode);
+		return;
+	}
+
 	state->animMode = mode;
 	state->animTable = _fredSprites[mode];
 
@@ -1178,7 +1566,12 @@ void CarnivalEngine::setFredAnimMode(FredEntityState *state, int16 mode) {
 }
 
 void CarnivalEngine::renderFredScene() {
-	_xp->fillDisplay(0, stFront);
+	byte *viewPortA = nullptr;
+
+	if (_isCDi)
+		viewPortA = getResolvedPtr(_vPort, 0);
+	else
+		_xp->fillDisplay(0, stFront);
 
 	int16 idx = 0;
 
@@ -1194,11 +1587,21 @@ void CarnivalEngine::renderFredScene() {
 			// Get current frame sprite...
 			byte *sprite = getResolvedPtr(entry->animTable, entry->frameIndex * 6);
 
-			displayPic(sprite, x, y, stFront);
+			if (_isCDi) {
+				if (sprite != nullptr)
+					drawPic(sprite, viewPortA, x, y);
+				else
+					warning("CarnivalEngine::renderFredScene(): The animation frame is missing");
+			} else {
+				displayPic(sprite, x, y, stFront);
+			}
 
 			// If balloon (mode 0x0B), draw string below...
 			if (entry->animMode == 0x0B) {
-				displayPic(_fredBalloonString, x + 10, y + 25, stFront);
+				if (_isCDi)
+					drawPic(_fredBalloonString, viewPortA, x + 10, y + 25);
+				else
+					displayPic(_fredBalloonString, x + 10, y + 25, stFront);
 			}
 		}
 
@@ -1208,7 +1611,13 @@ void CarnivalEngine::renderFredScene() {
 
 void CarnivalEngine::getFredSoundInfo(BOLTLib *lib, int16 memberId, SoundInfo *soundInfo) {
 	soundInfo->data = memberAddr(lib, memberId);
-	soundInfo->size = memberSize(lib, memberId);
+
+	if (!_isCDi) {
+		soundInfo->size = memberSize(lib, memberId);
+		return;
+	}
+
+	soundInfo->duration = soundMapFrames(soundInfo->data);
 }
 
 void CarnivalEngine::playFredSound(SoundInfo *oneShot, SoundInfo *loop) {
@@ -1223,13 +1632,38 @@ void CarnivalEngine::playFredSound(SoundInfo *oneShot, SoundInfo *loop) {
 		} else {
 			_fredLoopSound = nullptr;
 			_fredCurrentSound = nullptr;
-			_xp->stopSound();
+
+			if (!_isCDi)
+				_xp->stopSound();
 		}
 	}
 
 	// If there's a pending sound and nothing currently playing, trigger it!
-	if (_fredPendingOneShot != nullptr && _fredCurrentSound == nullptr) {
+	if (!_isCDi && _fredPendingOneShot != nullptr && _fredCurrentSound == nullptr) {
 		updateFredSound();
+	}
+}
+
+void CarnivalEngine::maintainFredSound() {
+	if (_fredCurrentSound != nullptr) {
+		_fredCurrentSound->counter--;
+		if (_fredCurrentSound->counter == 0)
+			_fredCurrentSound = nullptr;
+	}
+
+	if (_fredCurrentSound == nullptr && _fredLoopSound != nullptr) {
+		_fredCurrentSound = _fredLoopSound;
+		_fredLoopSound->counter = _fredLoopSound->duration;
+		playSoundMap(_fredLoopSound->data);
+	}
+
+	if (_fredCurrentSound == nullptr && _fredPendingOneShot != nullptr) {
+		_fredCurrentSound = _fredPendingOneShot;
+		_fredLoopSound = _fredPendingLoop;
+		_fredPendingOneShot->counter = _fredPendingOneShot->duration;
+		playSoundMap(_fredPendingOneShot->data);
+		_fredPendingLoop = nullptr;
+		_fredPendingOneShot = nullptr;
 	}
 }
 

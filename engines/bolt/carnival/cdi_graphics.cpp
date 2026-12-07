@@ -51,12 +51,10 @@ bool BoltEngine::initGraphicsCDi() {
 	_lctLinkSize = 4;
 	_lctLinkOffset = 2;
 	_lctSize = 0x1E0;
-	_ticksPerSec = 0x3C;
 
 	if (_palFlag != 0) {
 		_lctLinkSize = 0x2C;
 		_lctLinkOffset = 0x2A;
-		_ticksPerSec = 0x32;
 		_lctSize = 0x208;
 	}
 
@@ -96,36 +94,28 @@ bool BoltEngine::initGraphicsCDi() {
 
 	_vidSignal = addSignal(videoSigCb, 0);
 
-	if (_bumperOn == 0) {
-		if (_compositor->dcLlnk(_vPath, _lctALink, _lctLinkOffset, _lctA2, 0) == -1)
-			return false;
+	if (_compositor->dcLlnk(_vPath, _lctALink, _lctLinkOffset, _lctA2, 0) == -1)
+		return false;
 
-		if (_compositor->dcLlnk(_vPath, _lctBLink, _lctLinkOffset, _lctB2, 0) == -1)
-			return false;
+	if (_compositor->dcLlnk(_vPath, _lctBLink, _lctLinkOffset, _lctB2, 0) == -1)
+		return false;
 
-		if (_compositor->dcFlnk(_vPath, _fctA, _lctALink, 0) == -1)
-			return false;
+	if (_compositor->dcFlnk(_vPath, _fctA, _lctALink, 0) == -1)
+		return false;
 
-		if (_compositor->dcFlnk(_vPath, _fctB, _lctBLink, 0) == -1)
-			return false;
-	} else {
-		if (_compositor->dcFlnk(_vPath, _fctA, _lctA2, 0) == -1)
-			return false;
-
-		if (_compositor->dcFlnk(_vPath, _fctB, _lctB2, 0) == -1)
-			return false;
-	}
+	if (_compositor->dcFlnk(_vPath, _fctB, _lctBLink, 0) == -1)
+		return false;
 
 	if (_palFlag != 0) {
-		if (_compositor->dcWrli(_vPath, _lctA1, 0x1E0, 0, 0xC0041010) == -1)
+		if (_compositor->dcWrli(_vPath, _lctA1, 0x1E0, 0, CDI_DC_IMAGE_CODING_OFF) == -1)
 			return false;
 
-		if (_compositor->dcWrli(_vPath, _lctA2, 0x1E0, 0, 0xC0041010) == -1)
+		if (_compositor->dcWrli(_vPath, _lctA2, 0x1E0, 0, CDI_DC_IMAGE_CODING_OFF) == -1)
 			return false;
 	}
 
 	setICF(0, 0);
-	_compositor->dcWrfi(_vPath, _fctA, 8, 0xD8000000);
+	_compositor->dcWrfi(_vPath, _fctA, 8, CDI_DC_BACKDROP);
 	_compositor->dcExec(_vPath, _fctA, _fctB);
 
 	_curLctA = _lctA1;
@@ -133,43 +123,10 @@ bool BoltEngine::initGraphicsCDi() {
 	_curLctB = _lctB1;
 	_visibleLctB = _lctB2;
 
-	_compositor->dcIntl(_vPath, _interlace);
+	_compositor->dcIntl(_vPath, 0);
 	initCursor();
 
 	return true;
-}
-
-void BoltEngine::termGraphics() {
-	if (_fctA != 0 && _fctA != -1)
-		_compositor->dcDlfct(_vPath, _fctA);
-
-	if (_fctB != 0 && _fctB != -1)
-		_compositor->dcDlfct(_vPath, _fctB);
-
-	if (_lctALink != 0 && _lctALink != -1)
-		_compositor->dcDllct(_vPath, _lctALink);
-
-	if (_lctA1 != 0 && _lctA1 != -1)
-		_compositor->dcDllct(_vPath, _lctA1);
-
-	if (_lctA2 != 0 && _lctA2 != -1)
-		_compositor->dcDllct(_vPath, _lctA2);
-
-	if (_lctBLink != 0 && _lctBLink != -1)
-		_compositor->dcDllct(_vPath, _lctBLink);
-
-	if (_lctB1 != 0 && _lctB1 != -1)
-		_compositor->dcDllct(_vPath, _lctB1);
-
-	if (_lctB2 != 0 && _lctB2 != -1)
-		_compositor->dcDllct(_vPath, _lctB2);
-
-	if (_vidSignal != 0) {
-		removeSignal(_vidSignal);
-		_vidSignal = 0;
-	}
-
-	osClose(_vPath);
 }
 
 bool BoltEngine::openVPath() {
@@ -218,11 +175,11 @@ bool BoltEngine::initColor() {
 		low = (uint32)color & 0x3F;
 
 		if (low == 0) {
-			WRITE_BE_UINT32(_cdiColors + index * sizeof(uint32), 0xC3000000 | (((uint32)color >> 6) & 3));
+			WRITE_BE_UINT32(_cdiColors + index * sizeof(uint32), CDI_DC_CLUT_BANK | (((uint32)color >> 6) & 3));
 			index++;
 		}
 
-		WRITE_BE_UINT32(_cdiColors + index * sizeof(uint32), ((low << 24) + 0x80000000) | 0x00101010);
+		WRITE_BE_UINT32(_cdiColors + index * sizeof(uint32), ((low << 24) + CDI_DC_CLUT_COLOR) | 0x00101010);
 		index++;
 	}
 
@@ -232,13 +189,6 @@ bool BoltEngine::initColor() {
 	_cdiHighColor = 0;
 
 	return true;
-}
-
-void BoltEngine::termColor() {
-	_fadeIntNode.flags |= 1;
-	_fadeStatus = 0;
-	_cycleIntNode.flags |= 1;
-	_cycleStatus = 0;
 }
 
 void BoltEngine::showBumper() {
@@ -253,15 +203,15 @@ void BoltEngine::showBumper() {
 }
 
 void BoltEngine::setICF(int16 a, int16 b) {
-	_compositor->dcWrfi(_vPath, _fctA, 4, 0xDB000000 | ((uint16)a & 0x3F));
-	_compositor->dcWrfi(_vPath, _fctB, 4, 0xDC000000 | ((uint16)b & 0x3F));
+	_compositor->dcWrfi(_vPath, _fctA, 4, CDI_DC_IMAGE_CONTRIBUTION_A | ((uint16)a & 0x3F));
+	_compositor->dcWrfi(_vPath, _fctB, 4, CDI_DC_IMAGE_CONTRIBUTION_B | ((uint16)b & 0x3F));
 }
 
 void BoltEngine::setPlaneTransparency(int16 mix, int16 a, int16 b) {
 	uint32 word;
 
 	word = (uint32)(mix == 0 ? 1 : 0) << 0x17;
-	word |= 0xC1000000 | (uint32)(a != 0 ? 1 : 0);
+	word |= CDI_DC_TRANSPARENCY_CONTROL | (uint32)(a != 0 ? 1 : 0);
 	word |= (uint32)(b != 0 ? 1 : 0) << 8;
 
 	_compositor->dcWrli(_vPath, _curLctA, 0, 2, word);
@@ -335,7 +285,7 @@ void BoltEngine::flipPage() {
 				savedSaveBack = _saveBack;
 				_saveBack = 0;
 
-				page = READ_BE_UINT16(viewPort + 8);
+				page = READ_BE_UINT16(viewPort + CDI_VIEWPORT_PAGE);
 				pagePic = _cursorBackSavePic[page];
 
 				WRITE_UINT16(pagePic + 6, READ_UINT16(_cursorPicPtr + 6));
@@ -352,7 +302,7 @@ void BoltEngine::flipPage() {
 
 				_saveBack = savedSaveBack;
 			} else {
-				_cursorBackSaveX[READ_BE_UINT16(_cursorViewPort + 8)] = 0x8300;
+				_cursorBackSaveX[READ_BE_UINT16(_cursorViewPort + CDI_VIEWPORT_PAGE)] = 0x8300;
 			}
 		}
 	}
@@ -369,30 +319,30 @@ void BoltEngine::flipPage() {
 					else
 						mask |= 1;
 
-					page = READ_BE_UINT16(viewPort + 8);
-					WRITE_BE_UINT16(viewPort + 0x0A, page);
+					page = READ_BE_UINT16(viewPort + CDI_VIEWPORT_PAGE);
+					WRITE_BE_UINT16(viewPort + CDI_VIEWPORT_SHOWN_PAGE, page);
 
 					page++;
-					if (!((int32)READ_BE_UINT16(viewPort + 6) > page))
+					if (!((int32)READ_BE_UINT16(viewPort + CDI_VIEWPORT_PAGE_COUNT) > page))
 						page = 0;
 
-					WRITE_BE_UINT16(viewPort + 8, page);
-					WRITE_UINT32(viewPort + 0x20, READ_UINT32(viewPort + 0x28 + page * 4));
+					WRITE_BE_UINT16(viewPort + CDI_VIEWPORT_PAGE, page);
+					WRITE_UINT32(viewPort + CDI_VIEWPORT_PAGE_PIC, READ_UINT32(viewPort + CDI_VIEWPORT_PAGE_PICS + page * 4));
 
-					pagePic = getResolvedPtr(viewPort, 0x28 + READ_BE_UINT16(viewPort + 0x0A) * 4);
-					word = _compositor->busAddress(getResolvedPtr(pagePic, 0x12)) | 0x40000000;
-					WRITE_BE_UINT32(viewPort + 0x52, word);
+					pagePic = getResolvedPtr(viewPort, CDI_VIEWPORT_PAGE_PICS + READ_BE_UINT16(viewPort + CDI_VIEWPORT_SHOWN_PAGE) * 4);
+					word = _compositor->busAddress(getResolvedPtr(pagePic, 0x12)) | CDI_DC_LOAD_DISPLAY_START;
+					WRITE_BE_UINT32(viewPort + CDI_VIEWPORT_DISPLAY_START, word);
 
 					flags = (flags & 0xFFF7) | 0x0010 | 0x0040;
 					WRITE_BE_UINT16(viewPort, flags);
 
 					lct = (flags & 0x0002) ? _curLctB : _curLctA;
-					_compositor->dcWrli(_vPath, lct, READ_BE_UINT16(viewPort + 0x0E) * 2, 0, word);
+					_compositor->dcWrli(_vPath, lct, READ_BE_UINT16(viewPort + CDI_VIEWPORT_Y) * 2, 0, word);
 
 					flipped = 1;
 				} else if (flags & 0x0010) {
 					lct = (flags & 0x0002) ? _curLctB : _curLctA;
-					_compositor->dcWrli(_vPath, lct, READ_BE_UINT16(viewPort + 0x0E) * 2, 0, READ_BE_UINT32(viewPort + 0x52));
+					_compositor->dcWrli(_vPath, lct, READ_BE_UINT16(viewPort + CDI_VIEWPORT_Y) * 2, 0, READ_BE_UINT32(viewPort + CDI_VIEWPORT_DISPLAY_START));
 
 					flags = (flags & 0xFFEF) | 0x0040;
 					WRITE_BE_UINT16(viewPort, flags);
@@ -400,13 +350,13 @@ void BoltEngine::flipPage() {
 					flipped = 1;
 				}
 			} else if (flipped != 0) {
-				WRITE_BE_UINT16(viewPort + 0x0A, READ_BE_UINT16(viewPort + 8));
-				WRITE_BE_UINT16(viewPort + 8, READ_BE_UINT16(viewPort + 8) + 1);
+				WRITE_BE_UINT16(viewPort + CDI_VIEWPORT_SHOWN_PAGE, READ_BE_UINT16(viewPort + CDI_VIEWPORT_PAGE));
+				WRITE_BE_UINT16(viewPort + CDI_VIEWPORT_PAGE, READ_BE_UINT16(viewPort + CDI_VIEWPORT_PAGE) + 1);
 
-				if (!(READ_BE_UINT16(viewPort + 6) > READ_BE_UINT16(viewPort + 8)))
-					WRITE_BE_UINT16(viewPort + 8, 0);
+				if (!(READ_BE_UINT16(viewPort + CDI_VIEWPORT_PAGE_COUNT) > READ_BE_UINT16(viewPort + CDI_VIEWPORT_PAGE)))
+					WRITE_BE_UINT16(viewPort + CDI_VIEWPORT_PAGE, 0);
 
-				WRITE_UINT32(viewPort + 0x20, READ_UINT32(viewPort + 0x28 + READ_BE_UINT16(viewPort + 8) * 4));
+				WRITE_UINT32(viewPort + CDI_VIEWPORT_PAGE_PIC, READ_UINT32(viewPort + CDI_VIEWPORT_PAGE_PICS + READ_BE_UINT16(viewPort + CDI_VIEWPORT_PAGE) * 4));
 
 				flags = (flags & 0xFFF7) | 0x0040;
 				WRITE_BE_UINT16(viewPort, flags);
@@ -531,16 +481,11 @@ void BoltEngine::waitFlip() {
 	byte *savedClipPtr;
 	ViewPortHook hook;
 
-	while (_flipRequest != 0 && !shouldQuit())
+	while ((_flipRequest != 0 || _syncFlip != 0) && !shouldQuit())
 		pumpSignals();
 
-	if (_cursorViewPort == nullptr) {
-		if (!_cursorViewPortWarned) {
-			warning("BoltEngine::waitFlip(): The software cursor view port is not set");
-			_cursorViewPortWarned = true;
-		}
-	} else if (READ_BE_UINT16(_cursorViewPort) & 0x0040) {
-		page = READ_BE_UINT16(_cursorViewPort + 8);
+	if (_cursorViewPort != nullptr && (READ_BE_UINT16(_cursorViewPort) & 0x0040)) {
+		page = READ_BE_UINT16(_cursorViewPort + CDI_VIEWPORT_PAGE);
 
 		if ((int16)_cursorBackSaveX[page] > (int16)0x8300) {
 			savedSaveBack = _saveBack;
@@ -548,7 +493,7 @@ void BoltEngine::waitFlip() {
 
 			drawPic(_cursorBackSavePic[page], _cursorViewPort, (int16)_cursorBackSaveX[page], (int16)_cursorBackSaveY[page]);
 
-			_cursorBackSaveX[READ_BE_UINT16(_cursorViewPort + 8)] = 0x8300;
+			_cursorBackSaveX[READ_BE_UINT16(_cursorViewPort + CDI_VIEWPORT_PAGE)] = 0x8300;
 			_saveBack = savedSaveBack;
 		}
 	}
@@ -558,13 +503,13 @@ void BoltEngine::waitFlip() {
 
 		if (_saveBack != 0 && (READ_BE_UINT16(viewPort) & 0x0040)) {
 			savedClipPtr = _clipPtr;
-			_clipPtr = viewPort + 0x46;
+			_clipPtr = viewPort + CDI_VIEWPORT_CLIP_RECT;
 
-			hook = getViewPortHook(viewPort, 0x8A);
+			hook = getViewPortHook(viewPort, CDI_VIEWPORT_RESTORE_HOOK);
 			if (hook != nullptr)
 				hook(viewPort);
 
-			WRITE_BE_UINT16(viewPort + 0x40 + READ_BE_UINT16(viewPort + 8) * 2, 0);
+			WRITE_BE_UINT16(viewPort + CDI_VIEWPORT_RECT_COUNTS + READ_BE_UINT16(viewPort + CDI_VIEWPORT_PAGE) * 2, 0);
 			WRITE_BE_UINT16(viewPort, READ_BE_UINT16(viewPort) & 0xFFBF);
 
 			_clipPtr = savedClipPtr;
@@ -969,11 +914,6 @@ void BoltEngine::doCycleIntCb() {
 	((BoltEngine *)g_engine)->doCycleInt();
 }
 
-void BoltEngine::shiftColorMapCDi(byte *colorMap, int16 delta) {
-	WRITE_UINT16(colorMap + 2, (uint16)(READ_UINT16(colorMap + 2) + delta));
-	WRITE_UINT16(colorMap + 4, (uint16)(READ_UINT16(colorMap + 4) + delta));
-}
-
 void BoltEngine::initVPGroup() {
 	int32 i;
 	byte *viewPort;
@@ -985,22 +925,22 @@ void BoltEngine::initVPGroup() {
 		viewPort = getResolvedPtr(_viewPortListPtr, 8 + i * 4);
 
 		if (READ_BE_UINT16(viewPort) & 0x0020) {
-			pagePic = getResolvedPtr(viewPort, 0x28 + READ_BE_UINT16(viewPort + 0x0A) * 4);
-			word = _compositor->busAddress(getResolvedPtr(pagePic, 0x12)) | 0x40000000;
-			WRITE_BE_UINT32(viewPort + 0x52, word);
+			pagePic = getResolvedPtr(viewPort, CDI_VIEWPORT_PAGE_PICS + READ_BE_UINT16(viewPort + CDI_VIEWPORT_SHOWN_PAGE) * 4);
+			word = _compositor->busAddress(getResolvedPtr(pagePic, 0x12)) | CDI_DC_LOAD_DISPLAY_START;
+			WRITE_BE_UINT32(viewPort + CDI_VIEWPORT_DISPLAY_START, word);
 
 			lct = (READ_BE_UINT16(viewPort) & 0x0002) ? _curLctB : _curLctA;
-			_compositor->dcPwrlct(_vPath, lct, READ_BE_UINT16(viewPort + 0x0E), 0, 1, 8, viewPort + 0x52);
+			_compositor->dcPwrlct(_vPath, lct, READ_BE_UINT16(viewPort + CDI_VIEWPORT_Y), 0, 1, 8, viewPort + CDI_VIEWPORT_DISPLAY_START);
 
 			lct = (READ_BE_UINT16(viewPort) & 0x0002) ? _visibleLctB : _visibleLctA;
-			_compositor->dcPwrlct(_vPath, lct, READ_BE_UINT16(viewPort + 0x0E), 0, 1, 8, viewPort + 0x52);
+			_compositor->dcPwrlct(_vPath, lct, READ_BE_UINT16(viewPort + CDI_VIEWPORT_Y), 0, 1, 8, viewPort + CDI_VIEWPORT_DISPLAY_START);
 		}
 	}
 
 	_compositor->dcWrfct(_vPath, _fctA, 0, 0x10, _viewPortListPtr + 0x28);
 	_compositor->dcWrfct(_vPath, _fctB, 0, 0x10, _viewPortListPtr + 0x68);
-	_compositor->dcWrli(_vPath, _lctA1, 0, 6, 0x60000000);
-	_compositor->dcWrli(_vPath, _lctA2, 0, 6, 0x60000000);
+	_compositor->dcWrli(_vPath, _lctA1, 0, 6, CDI_DC_INTERRUPT);
+	_compositor->dcWrli(_vPath, _lctA2, 0, 6, CDI_DC_INTERRUPT);
 	_compositor->dcSsig(_vPath, _vidSignal, 0);
 }
 
@@ -1098,7 +1038,7 @@ bool BoltEngine::setUpCursor(byte *pic, byte *viewPort, int16 type) {
 		_cursorXOff = 0;
 		_cursorYOff = (_palFlag != 0) ? 0x15 : 1;
 
-		page = getResolvedPtr(viewPort, 0x20);
+		page = getResolvedPtr(viewPort, CDI_VIEWPORT_PAGE_PIC);
 		_cursorXOff = (int16)(_cursorXOff - (int16)READ_UINT16(page + 6));
 		_cursorYOff = (int16)(_cursorYOff - (int16)READ_UINT16(page + 8));
 
@@ -1140,12 +1080,12 @@ bool BoltEngine::setUpCursor(byte *pic, byte *viewPort, int16 type) {
 	if (kMaxCursorHeight < READ_UINT16(pic + 0x0C))
 		return false;
 
-	if (READ_BE_UINT16(viewPort + 6) > ARRAYSIZE(_cursorBackSavePic)) {
-		warning("BoltEngine::setUpCursor(): The view port has %u pages", READ_BE_UINT16(viewPort + 6));
+	if (READ_BE_UINT16(viewPort + CDI_VIEWPORT_PAGE_COUNT) > ARRAYSIZE(_cursorBackSavePic)) {
+		warning("BoltEngine::setUpCursor(): The view port has %u pages", READ_BE_UINT16(viewPort + CDI_VIEWPORT_PAGE_COUNT));
 		return false;
 	}
 
-	for (i = 0; (int32)READ_BE_UINT16(viewPort + 6) > i; i++) {
+	for (i = 0; (int32)READ_BE_UINT16(viewPort + CDI_VIEWPORT_PAGE_COUNT) > i; i++) {
 		if (_cursorBackSavePic[i] == nullptr) {
 			_cursorBackSavePic[i] = allocPic(kMaxCursorWidth, kMaxCursorHeight, 1);
 
