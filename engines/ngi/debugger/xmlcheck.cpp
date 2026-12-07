@@ -44,6 +44,7 @@
 #include "ngi/fullpipe/mobile/achievementspage.h"
 #include "ngi/fullpipe/mobile/finalflic.h"
 #include "ngi/xmlnode.h"
+#include "ngi/xmlwriter.h"
 #include "ngi/debugger/testmode.h"
 
 namespace NGI {
@@ -937,6 +938,57 @@ void XmlCheck::checkAchievementsController() {
 	}
 }
 
+// XmlWriter: the text of the original (FE94C..FF4E8) and its reader
+void checkXmlWriter() {
+	Common::String text;
+	xmlCreateHeader(text);
+	check(text == "<?xml version=\"1.0\" encoding=\"windows-1251\"?>", "XmlCreateHeader: the declaration");
+
+	xmlOpenNodeWithAttr(text, "SCENE");
+	xmlSerializeString(text, "id", "SC_1");
+	xmlSerializeU32(text, "copy", 3);
+	xmlSerializeInt(text, "flags", -2);
+	xmlSerializeFloat(text, "x", 12.3456f);
+	xmlSerializeVector2(text, "scroll", Vector2{ 1.5f, -2.25f });
+	xmlSerializeVector3(text, "pos", Vector3{ 1.0f, 2.0f, 3.5f });
+	xmlSerializeVector4(text, "partial", Vector4{ 0.0f, 0.0f, 1.0f, 0.5f });
+	xmlSerializeInt64(text, "big", 5000000000LL);
+	xmlStartChildren(text);
+	xmlOpenNodeWithAttr(text, "PICTURE");
+	xmlSerializeString(text, "id", "PIC_X");
+	xmlCloseNodeWithAttr(text);
+	xmlOpenNode(text, "EMPTY");
+	xmlCloseNode(text, "EMPTY");
+	xmlCloseNode(text, "SCENE");
+
+	check(text == "<?xml version=\"1.0\" encoding=\"windows-1251\"?>\n<SCENE id=\"SC_1\" copy=\"3\" flags=\"-2\" x=\"12.346\" scroll=\"1.500 -2.250\" pos=\"1.000 2.000 3.500\" "
+		"partial=\"0.000 0.000 1.000 0.500\" big=\"5000000000\" >\n<PICTURE id=\"PIC_X\" />\n<EMPTY>\n</EMPTY>\n</SCENE>", "XmlWriter: nodes, attributes, separators");
+
+	Common::ScopedPtr<XmlNode> document(parseText(text.c_str()));
+	check(document != nullptr, "XmlWriter: the text parses");
+	if (!document)
+		return;
+	const XmlNode &root = document->first();
+	const XmlVector2 scroll = root.attrVector2("scroll", 0, 0);
+	const XmlVector4 partial = root.attrVector4("partial", 9, 9, 9, 9);
+	check(root.name() == "SCENE" && Common::String(root.attrStr("id", "")) == "SC_1" && root.attrInt("copy", 0) == 3 && root.attrInt("flags", 0) == -2,
+		"XmlWriter: the string and the integers read back");
+	check(root.attrFloat("x", 0) == 12.346f && scroll.x == 1.5f && scroll.y == -2.25f && partial.w == 0.5f && partial.z == 1.0f,
+		"XmlWriter: the floats read back, quantised to 0.001");
+	check(root.childCount() == 2 && root[0u].name() == "PICTURE" && Common::String(root[0u].attrStr("id", "")) == "PIC_X" && root[1].name() == "EMPTY", "XmlWriter: the children read back");
+
+	Common::String line;
+	xmlOpenNodeWithAttr(line, "A");
+	xmlSerializeString(line, "s", "v");
+	check(line == "<A s=\"v\"", "XmlWriter: the first node of a text has no newline, the attribute a space");
+	Common::String pairs;
+	Common::Array<Vector2> points;
+	points.push_back(Vector2{ 1.0f, 2.0f });
+	points.push_back(Vector2{ 3.0f, 4.0f });
+	xmlSerializeArrVector2(pairs, "p", points);
+	check(pairs == "p=\"3.000 4.000\"", "XmlSerializeArrVector2: only the last pair, as the original");
+}
+
 void runXmlCheck(const Common::String &what) {
 	g_failed = 0;
 	checkDocument();
@@ -944,6 +996,7 @@ void runXmlCheck(const Common::String &what) {
 	checkIds();
 	checkFinalFlic();
 	checkMoviePlayer();
+	checkXmlWriter();
 	XmlCheck::checkAchievementController();
 	XmlCheck::checkAchievementsPage();
 	XmlCheck::checkAchievementsController();
