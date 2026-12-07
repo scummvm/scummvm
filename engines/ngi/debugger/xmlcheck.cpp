@@ -30,6 +30,7 @@
 #include "ngi/gameloader.h"
 #include "ngi/gobject.h"
 #include "ngi/guitextfield.h"
+#include "ngi/input.h"
 #include "ngi/interaction.h"
 #include "ngi/inventory.h"
 #include "ngi/messages.h"
@@ -72,6 +73,7 @@ struct XmlCheck {
 	static void checkGuiTextButton(Scene &scene);
 	static void checkGuiDestructors(Scene &scene);
 	static void checkDialog(Scene &scene);
+	static void checkProjectFile(const Common::String &path);
 	static void checkAchievementController();
 	static void checkAchievementsPage();
 	static void checkAchievementsController();
@@ -1386,6 +1388,74 @@ void XmlCheck::checkGuiDestructors(Scene &scene) {
 		ladder->load();
 }
 
+// CGame::Create (FDD50), CreateContent (FD88C) on a synthetic project (live controllers kept)
+void XmlCheck::checkProjectFile(const Common::String &path) {
+	Common::FSNode file(Common::Path(path, '/'));
+	Common::ScopedPtr<XmlNode> document(loadXmlDocument(file.createReadStream(), path));
+	check(document && document->childCount() == 3, "project: the synthetic file has three roots");
+	if (!document || document->childCount() != 3)
+		return;
+
+	CursorController &cursors = *g_ngi->_inputController;
+	InteractionController &interactions = *getGameLoaderInteractionController();
+	DialogController &dialogs = g_ngi->dialogController();
+	Common::Array<CursorController::Pointer> savedPointers;
+	savedPointers.swap(cursors._pointers);
+	const DialogControllerParams savedParams = dialogs._defaultParams;
+	const int savedCursor = interactions._cursor;
+	Common::Array<Common::String> savedFiles;
+	savedFiles.swap(interactions._files);
+
+	GameProject project;
+	project._objectIds.load("data/obj.h");
+	project.initFromDocument((*document)[0u]);
+	check(project._width == 640 && project._height == 480 && project._screenWidth == 1024 && project._screenHeight == 768 && project._fullscreen && project._trueFullscreen
+		&& project._adjust == 1 && project._maxKoef == 3.5f && project._minKoef == 0.25f && project._title == "Synthetic", "CGame::Create: the window attributes");
+	project.createContent((*document)[0u]);
+	check(project._sceneTagList->size() == 3 && project._sceneTagList->front()._sceneId == idOf("SC_3") && project._sceneTagList->front()._tag == "sc_3.xml"
+		&& project._sceneTagList->back()._sceneId == 0 && project._sceneTagList->back()._tag == "x.xml", "CreateContent: SCENE id and file in order, an unknown id reads 0");
+	check(project._startSceneId == idOf("SC_3") && project._startEntranceId == idOf("SC_2"), "CreateContent: start and entrance are ids");
+	check(cursors._pointers.size() == 2 && cursors._pointers[0].type == 7 && cursors._pointers[0].offsetX == 1.5f && cursors._pointers[0].offsetY == 0.0f
+		&& cursors._pointers[0].sceneName == "SC_INV" && cursors._pointers[0].pictureName == "PIC_CSR_DEFAULT" && cursors._pointers[0].move == "MV_X"
+		&& cursors._pointers[0].frame == -1 && cursors._pointers[0].picture == nullptr, "CCursorController::Create: only CURSOR children, the fields of CCursor");
+	check(cursors._pointers.size() == 2 && cursors._pointers[1].type == 8 && cursors._pointers[1].sceneName.empty() && cursors._pointers[1].move.empty(), "CCursor: missing attributes are 0 and empty");
+	check(!dialogs._defaultParams._render && dialogs._defaultParams._x == 1.0f && dialogs._defaultParams._y == 2.0f && dialogs._defaultParams._width == 3.0f
+		&& dialogs._defaultParams._height == 4.0f && !dialogs._defaultParams._spaceEnabled && !dialogs._defaultParams._playSound, "CDialogController::Init: the attributes of DIALOGCONTROLLER");
+	check(interactions._cursor == 5 && interactions._files.size() == 2 && interactions._files[0] == "quest1.xml" && interactions._files[1] == "quest2.xml",
+		"CInteractionController::Create: cursor and FILE children");
+
+	GameProject second;
+	second._objectIds.load("data/obj.h");
+	second.initFromDocument((*document)[1u]);
+	second.createContent((*document)[1u]);
+	check(second._width == 800 && second._height == 600 && second._screenWidth == 0 && !second._fullscreen && second._adjust == 2 && second._maxKoef == 2.0f
+		&& second._minKoef == 0.0f && second._title.empty(), "CGame::Create: the defaults");
+	check(second._startSceneId == idOf("SC_2") && second._startEntranceId == 0, "CreateContent: without start the lowest scene id");
+	check(interactions._cursor == 1 && interactions._files.size() == 2, "CInteractionController::Create: the cursor defaults to 1, no FILE adds nothing");
+
+	GameProject third;
+	third._objectIds.load("data/obj.h");
+	third.initFromDocument((*document)[2u]);
+	third.createContent((*document)[2u]);
+	check(third._startSceneId == idOf("SC_4") && third._startEntranceId == 0, "CreateContent: start without scenes, an empty entrance is 0");
+
+	// CInteract::Init: the current values become the originals
+	Interact interact;
+	interact._weight = 7;
+	interact._activity = 0.5f;
+	interact._importance = 3.0f;
+	interact._weightOriginal = 1;
+	interact._activityOriginal = 1.0f;
+	interact._importanceOriginal = 0.0f;
+	interact.init();
+	check(interact._weightOriginal == 7 && interact._activityOriginal == 0.5f && interact._importanceOriginal == 3.0f && interact._weight == 7, "CInteract::Init: the current values become the originals");
+
+	cursors._pointers.swap(savedPointers);
+	dialogs._defaultParams = savedParams;
+	interactions._cursor = savedCursor;
+	interactions._files.swap(savedFiles);
+}
+
 // CAchievementController (196E3C .. 1976D8): the card of one achievement
 void XmlCheck::checkAchievementController() {
 	Scene *scene = g_ngi->findScene(SC_ACHIEVEMENT);
@@ -2233,6 +2303,8 @@ void runXmlCheck(const Common::String &what) {
 	XmlCheck::checkAchievementsController();
 	if (what.hasPrefix("load:"))
 		checkSceneFile(what.substr(5));
+	if (what.hasPrefix("load:"))
+		XmlCheck::checkProjectFile(what.substr(5, what.findLastOf('/') - 5) + "/synthetic_project.xml");
 	if (g_failed)
 		warning("XMLCHECK FAILED %u", g_failed);
 	else
