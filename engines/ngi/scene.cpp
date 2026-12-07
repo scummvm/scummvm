@@ -1833,6 +1833,26 @@ void Scene::createPreload(const XmlNode &node) {
 		g_ngi->_preloadManager->addItems(this, node);
 }
 
+// CScene::Init GUIMNGR (123748): CGuiManager(scene, node)
+void Scene::createGuiManager(const XmlNode &node) {
+	_guiManager.reset(new GuiManager(*this, node));
+}
+
+// CScene::Init ZCONTROLLER (123748): CZController(scene, node)
+void Scene::createZController(const XmlNode &node) {
+	_zController.reset(new ZController(this, node));
+}
+
+// CScene::Init MOTIONCONTROLLER (123748): CMotion8Controller(scene, node)
+void Scene::createMotion8Controller(const XmlNode &node) {
+	_motion8Controller.reset(new Motion8Controller(this, node));
+}
+
+// CFPController::InitMctl (149570): CMctlCompound(node, scene)
+void Scene::createMctl(const XmlNode &node) {
+	_motionController.reset(new MctlCompound(node, this));
+}
+
 // CScene::ClearRoamingParams (12172C)
 void Scene::clearRoamingParams() {
 	_roamingParams.clear();

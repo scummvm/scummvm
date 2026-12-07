@@ -1139,24 +1139,12 @@ private:
 		return startCapture(node);
 	}
 
-	// CScene::Init ZCONTROLLER: CZController(scene, node)
-	bool createZController(const XmlNode &node) {
-		_scene._zController.reset(new ZController(&_scene, node));
-		return true;
-	}
-
 	bool parserCallback_MOTIONCONTROLLER(ParserNode *node) {
 		return startCapture(node);
 	}
 
 	bool parserCallback_DIALOGCONTROLLER(ParserNode *node) {
 		return startCapture(node);
-	}
-
-	// CScene::Init MOTIONCONTROLLER: CMotion8Controller(scene, node)
-	bool createMotion8Controller(const XmlNode &node) {
-		_scene._motion8Controller.reset(new Motion8Controller(&_scene, node));
-		return true;
 	}
 
 	bool parserCallback_ADDANI(ParserNode *node) {
@@ -1193,20 +1181,8 @@ private:
 		return startCapture(node);
 	}
 
-	// CScene::Init GUIMNGR: CGuiManager(scene, node)
-	bool createGuiManager(const XmlNode &node) {
-		_scene._guiManager.reset(new GuiManager(_scene, node));
-		return true;
-	}
-
 	bool parserCallback_MCTL_COMPOUND(ParserNode *node) {
 		return startCapture(node);
-	}
-
-	// CFPController::InitMctl (149570): CMctlCompound(node, scene)
-	bool createMctl(const XmlNode &node) {
-		_scene._motionController.reset(new MctlCompound(node, &_scene));
-		return true;
 	}
 
 	bool parserCallback_PICTURE(ParserNode *node) {
@@ -1234,15 +1210,15 @@ private:
 		else if (root.name() == "BEHAVIORCONTROLLER")
 			_scene.createBehavior(root);
 		else if (root.name() == "GUIMNGR")
-			result = createGuiManager(root);
+			_scene.createGuiManager(root);
 		else if (root.name() == "MCTL_COMPOUND")
-			result = createMctl(root);
+			_scene.createMctl(root);
 		else if (root.name() == "ZCONTROLLER")
-			result = createZController(root);
+			_scene.createZController(root);
 		else if (root.name() == "PRELOAD")
 			_scene.createPreload(root);
 		else if (root.name() == "MOTIONCONTROLLER")
-			result = createMotion8Controller(root);
+			_scene.createMotion8Controller(root);
 		else if (root.name() == "DIALOGCONTROLLER")
 			_scene.createDialogController(root);
 		else if (root.name() == "ENTRANCE")

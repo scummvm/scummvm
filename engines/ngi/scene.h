@@ -328,6 +328,11 @@ class Scene : public Background {
 	void createBehavior(const XmlNode &node);
 	void createDialogController(const XmlNode &node);
 	void createPreload(const XmlNode &node);
+	/** CScene::Init GUIMNGR, ZCONTROLLER, MOTIONCONTROLLER, MCTL_COMPOUND (CFPController::InitMctl) */
+	void createGuiManager(const XmlNode &node);
+	void createZController(const XmlNode &node);
+	void createMotion8Controller(const XmlNode &node);
+	void createMctl(const XmlNode &node);
 
 	void stopAllSounds();
 
