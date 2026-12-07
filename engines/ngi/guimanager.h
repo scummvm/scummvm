@@ -213,7 +213,7 @@ private:
 
 	float _x; // +20
 	float _y; // +24
-	Texture *_texture; // +52: its own texture, made in the constructor
+	Texture *_texture; // +52: the texture of the path (RenderResources), not owned
 	int _selectSound; // +56
 	int _pressSound; // +60
 	float _pressOffsetX = 0; // +64

@@ -637,16 +637,13 @@ GuiSlider::GuiSlider(Scene &scene, const XmlNode &node) :
 	_endX = node.attrFloat("endX", 0.0f);
 	_endY = node.attrFloat("endY", 0.0f);
 	_texture = nullptr;
-	if (textureId) {
-		_texture = new Texture();
-		createTexture(*_texture, PathManager::makePicturePath(sceneId, textureId, false));
-	}
+	if (textureId)
+		_texture = createTexture(PathManager::makePicturePath(sceneId, textureId, false));
 }
 
 // CGuiSlider::~CGuiSlider (1014D4)
 GuiSlider::~GuiSlider() {
 	GuiSlider::unloadTexture();
-	delete _texture;
 }
 
 // CGuiSlider::Load (10149E) and Unload (1014C4): the size is the one of the texture

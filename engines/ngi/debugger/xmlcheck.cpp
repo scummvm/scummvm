@@ -528,7 +528,7 @@ void XmlCheck::checkGui(Scene &scene) {
 		"TEXTFIELD: w is kept, cursor_color gives the four numbers in the order of AttrColor");
 }
 
-// CGuiSlider (101EC4): its own texture; Load, Unload, Render, Hit 10149E 1014C4 101512 FFDC4
+// CGuiSlider (101EC4): Load 10149E, Unload 1014C4, Render 101512, Hit FFDC4
 void XmlCheck::checkSlider(Scene &scene) {
 	GuiSlider *slider = dynamic_cast<GuiSlider *>(scene._guiManager->getElement("SLD"));
 	const PictureObject *tube = scene.findPictureObjectById(idOf("PIC_SC1_RTRUBA"), 0);
@@ -536,9 +536,12 @@ void XmlCheck::checkSlider(Scene &scene) {
 	if (!slider || !tube)
 		return;
 	const Common::Path path = PathManager::makePicturePath(scene._sceneId, idOf("PIC_SC1_RTRUBA"), false);
-	check(slider->_texture && slider->_texture != tube->_picture && slider->_texture->getFileName() == path, "SLIDER: an own texture of MakePicturePath(scene, texture), not the one of the picture");
 	if (!slider->_texture)
 		return;
+	// the texture is shared with every user of the path: start from no load
+	while (slider->_texture->isTextureLoaded())
+		slider->_texture->unloadTexture();
+	check(slider->_texture->isCached() && slider->_texture->getFileName() == path && g_ngi->_renderResources->createTexture(path) == slider->_texture, "SLIDER: the texture of MakePicturePath(scene, texture) comes from the cache (D129)");
 	const Dims dims = slider->_texture->getDimensions();
 	check(dims.x > 0 && dims.y > 0, "SLIDER: the size is known before the load");
 	check(dims == g_ngi->_gameProject->_textureSizes.getValOrDefault(path), "SLIDER: the size is the one of the file in the texture sizes");
@@ -546,8 +549,7 @@ void XmlCheck::checkSlider(Scene &scene) {
 
 	const uint memory = slider->_texture->getSizeInMemory();
 	check(slider->loadTexture() == memory && slider->_texture->isTextureLoaded() && slider->_size == Common::Point(dims.x, dims.y), "SLIDER: Load loads the own texture and takes its size");
-	check(slider->loadTexture() == 0 && slider->unloadTexture() == 0 && slider->_texture->isTextureLoaded(), "SLIDER: the load count is the one of the slider (2 loads, 1 unload)");
-	check(tube->_picture != slider->_texture, "SLIDER: the picture of the scene keeps its own texture");
+	check(slider->loadTexture() == 0 && slider->unloadTexture() == 0 && slider->_texture->isTextureLoaded(), "SLIDER: the load count is the one of the texture (2 loads, 1 unload)");
 
 	// an opaque and a transparent pixel (the point must be right of and below the top left)
 	int opaqueX = -1;
@@ -630,6 +632,20 @@ void XmlCheck::checkSlider(Scene &scene) {
 	node.appendAttr("visible", "1");
 	GuiSlider bare(scene, node);
 	check(!bare._texture && bare.loadTexture() == 0 && bare.unloadTexture() == 0 && !bare.hitScene(100.0f, 100.0f), "SLIDER: without a texture id there is no texture");
+
+	// a slider and a picture of one path are one CTexture, the load count is shared
+	PictureObject *ladder = scene.findPictureObjectById(idOf("PIC_SC1_LADDER"), 0);
+	XmlNode sameNode("SLIDER");
+	sameNode.appendAttr("id", "SAME");
+	sameNode.appendAttr("texture", "PIC_SC1_LADDER");
+	GuiSlider same(scene, sameNode);
+	check(ladder && same._texture == ladder->_picture && ladder->_picture->isCached(), "SLIDER: the texture of the path is the texture of the picture (D129)");
+	if (ladder && same._texture == ladder->_picture) {
+		while (ladder->isTextureLoaded())
+			ladder->unload();
+		check(same.loadTexture() == ladder->_picture->getSizeInMemory() && ladder->isTextureLoaded() && ladder->_picture->_loadCount == 1, "SLIDER: Load of the slider loads the picture");
+		check(ladder->load() == 0 && ladder->_picture->_loadCount == 2 && same.unloadTexture() == 0 && ladder->unload() > 0 && !ladder->isTextureLoaded(), "SLIDER: the load count is shared with the picture");
+	}
 }
 
 // CRenderResources::CreateTexture (11DA38)
