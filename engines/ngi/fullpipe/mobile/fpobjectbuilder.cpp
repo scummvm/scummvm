@@ -23,9 +23,26 @@
 #include "ngi/scene.h"
 #include "ngi/statics.h"
 #include "ngi/xmlnode.h"
+#include "ngi/fullpipe/mobile/fpcontroller.h"
 #include "ngi/fullpipe/mobile/fpobjectbuilder.h"
 
 namespace NGI {
+
+// CFPObjectBuilder::CreateObjects (1495D4)
+void FPObjectBuilder::createObjects(const XmlNode &node) {
+	for (uint i = 0; i < node.childCount(); i++) {
+		const XmlNode &child = node[i];
+
+		if (child.name() == "OLDANI") {
+			AniObject *ani = _scene->createAni(child.name());
+			ani->init(child);
+			_scene->addGameObject(ani);
+		} else if (child.name() == "MCTL_COMPOUND") {
+			// the controller of the scene (CScene +48) is the CFPController that made this builder
+			static_cast<FPController *>(_scene->_controller.get())->initMctl(child);
+		}
+	}
+}
 
 // CFPObjectBuilder::CleanXml (149688)
 void FPObjectBuilder::cleanXml(const XmlNode &node) {

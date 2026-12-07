@@ -211,6 +211,12 @@ FPController::FPController(int sceneId) : ISceneController(sceneId) {
 		_scene->setObjectBuilder(new FPObjectBuilder(_scene));
 }
 
+// CFPController::InitMctl (149570): the controller has no motion controller of its own here (D142)
+void FPController::initMctl(const XmlNode &node) {
+	if (node.name() == "MCTL_COMPOUND")
+		_scene->createMctl(node);
+}
+
 // CFPController::OnSceneInit (14F9C8)
 void FPController::onSceneInit() {
 	// +12 (the hero) is hero()

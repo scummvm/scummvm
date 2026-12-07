@@ -34,6 +34,13 @@ public:
 	explicit ObjectBuilder(Scene *scene) : _scene(scene) {}
 	virtual ~ObjectBuilder() {}
 
+	/** IObjectBuilder::CreateBaseObjects (112F7C): PICTURE, ANI, SELECTION, MOVEANI, MOVELINEANI,
+	 * GRIDOBJECT, PHYSOBJ and PHYSGROUND of the SCENE node, in the order of the file */
+	void createBaseObjects(const XmlNode &node);
+
+	/** IObjectBuilder::CreateObjects (vtable slot 2): the objects of the game, none here */
+	virtual void createObjects(const XmlNode &node) {}
+
 	/** IObjectBuilder::CleanXml (vtable slot 3): nothing; the node is the SCENE node of the design */
 	virtual void cleanXml(const XmlNode &node) {}
 

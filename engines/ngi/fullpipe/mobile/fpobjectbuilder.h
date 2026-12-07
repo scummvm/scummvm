@@ -26,11 +26,14 @@
 
 namespace NGI {
 
-/** CFPObjectBuilder (149140): the OLDANI objects; CreateObjects (1495D4) comes with the loader */
+/** CFPObjectBuilder (149140): the OLDANI objects and the motion controller of the scene */
 class FPObjectBuilder : public ObjectBuilder {
 public:
 	/** CFPObjectBuilder::CFPObjectBuilder (149140) */
 	explicit FPObjectBuilder(Scene *scene) : ObjectBuilder(scene) {}
+
+	/** CFPObjectBuilder::CreateObjects (1495D4): OLDANI and MCTL_COMPOUND, after the base objects */
+	void createObjects(const XmlNode &node) override;
 
 	/** CFPObjectBuilder::CleanXml (149688): the OLDANI nodes put their objects back */
 	void cleanXml(const XmlNode &node) override;

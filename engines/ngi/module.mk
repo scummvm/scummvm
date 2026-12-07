@@ -29,6 +29,7 @@ MODULE_OBJS = \
 	movieplayer.o \
 	ngi.o \
 	ngiarchive.o \
+	objectbuilder.o \
 	pathmanager.o \
 	physdraw.o \
 	physgeom.o \
