@@ -183,6 +183,12 @@ void Control::fitToPicture() {
 	}
 }
 
+void Control::refitText() {
+	if (_autoHeight) {
+		fitHeightToText();
+	}
+}
+
 void Control::fitHeightToText() {
 	_bounds.bottom = _bounds.top + MAX(_elements[0].measureTextHeight(_text, getTextWidth()), getMinHeight());
 }

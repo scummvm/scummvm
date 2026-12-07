@@ -181,24 +181,6 @@ void Font::read(Common::SeekableReadStream &stream) {
 	assert(_textboxData);
 }
 
-void Font::readSystemFont(Common::SeekableReadStream &stream, bool bold) {
-	const int32 kBoldExtraWeight = 300;
-
-	Common::String name;
-	Common::String faceName;
-	readFilename(stream, name);
-	readFilename(stream, faceName);
-	int32 height = stream.readSint32LE();
-	int32 weight = stream.readSint32LE();
-
-	if (bold) {
-		name += "_Bold";
-		weight += kBoldExtraWeight;
-	}
-
-	setSystemFont(name, faceName, height, weight);
-}
-
 void Font::setSystemFont(const Common::String &name, const Common::String &faceName, int32 height, int32 weight, const Common::Path &fileName) {
 	_description = name;
 	_widthScale = 1.0f;

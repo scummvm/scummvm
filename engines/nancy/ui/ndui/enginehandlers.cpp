@@ -24,6 +24,7 @@
 #include "common/random.h"
 
 #include "engines/nancy/nancy.h"
+#include "engines/nancy/graphics.h"
 #include "engines/nancy/sound.h"
 #include "engines/nancy/puzzledata.h"
 
@@ -161,6 +162,8 @@ void Manager::takeEngineAction(const Action &action) {
 		onFlagsAction(action);
 	} else if (action.target.equalsIgnoreCase("Engine_Sound")) {
 		onSoundAction(action);
+	} else if (action.target.equalsIgnoreCase("Engine_Font")) {
+		onFontAction(action);
 	} else {
 		debugC(3, kDebugEngine, "Unhandled NDUI engine action %d on \"%s\" from \"%s\"", action.type, action.target.c_str(), action.sender.c_str());
 	}
@@ -618,6 +621,28 @@ void Manager::onSoundAction(const Action &action) {
 	} else if (index != -1) {
 		g_nancy->_sound->pauseSound(channel, false);
 		_pausedChannels.remove_at(index);
+	}
+}
+
+// Nancy18+: the text size of the options, in percent. A radio button asks
+// whether its size is the one in use, and sets it when picked.
+void Manager::onFontAction(const Action &action) {
+	const double kSameScale = 0.01;
+	const double scale = action.value / 100.0;
+
+	if (action.type == kActionQuery) {
+		const bool isInUse = ABS(g_nancy->_graphics->getFontScale() - scale) < kSameScale;
+		takeAction(kActionSetValue, action.sender, isInUse ? 1.0 : 0.0);
+	} else if (action.type == kActionSetValue && scale > 0.0) {
+		ConfMan.setInt("font_scale", (int)action.value);
+		g_nancy->_graphics->setFontScale(scale);
+
+		// Controls as tall as their text grow or shrink with it
+		for (Panel *panel : _panels) {
+			panel->refitText();
+		}
+
+		g_nancy->_graphics->redrawAll();
 	}
 }
 

@@ -132,6 +132,9 @@ public:
 	// Places the visible controls one after another, when the panel asks for it
 	void arrangeControls();
 
+	// The fonts have changed size: controls as tall as their text get refitted
+	void refitText();
+
 	void uncheckRadioGroup(const Common::String &group);
 	int getCheckedRadioIndex(const Common::String &group) const;
 

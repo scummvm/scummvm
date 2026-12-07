@@ -386,6 +386,14 @@ const Common::String &Panel::getName() const {
 	return _background->getName();
 }
 
+void Panel::refitText() {
+	for (Control *control : _controls) {
+		control->refitText();
+	}
+
+	arrangeControls();
+}
+
 void Panel::arrangeControls() {
 	_isDirty = true;
 
