@@ -370,9 +370,9 @@ void LoadDump::dumpScene(Scene &scene, const Common::String &tag) {
 	if (scene._motionController) {
 		line(Common::String::format("MCTL_COMPOUND items %u", scene._motionController->_motionControllers.size()));
 		for (const MctlItem *item : scene._motionController->_motionControllers) {
-			line(Common::String::format("\tMCTL_ITEM ofs %d,%d,%d points %u", item->_ofsX, item->_ofsY, item->_ofsZ, item->_connectionPoints.size()));
+			line(Common::String::format("\tMCTL_ITEM ofs %s,%s,%s points %u", num(item->_ofsX).c_str(), num(item->_ofsY).c_str(), num(item->_ofsZ).c_str(), item->_connectionPoints.size()));
 			for (const MctlConnectionPoint *point : item->_connectionPoints)
-				line(Common::String::format("\t\tPOINT xy %d,%d flags %d static %d mirror %d graph %d", point->_x, point->_y, point->_flags, point->_static, point->_mirror,
+				line(Common::String::format("\t\tPOINT xy %s,%s flags %d static %d mirror %d graph %d", num(point->_x).c_str(), num(point->_y).c_str(), point->_flags, point->_static, point->_mirror,
 					point->_motionControllerObj != nullptr && point->_motionControllerObj == item->_motionControllerObj.get()));
 			dumpMotionController(item->_motionControllerObj.get(), "\t\t");
 			dumpReact(item->_movGraphReactObj.get(), "\t\t");

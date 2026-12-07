@@ -90,9 +90,9 @@ public:
 	Common::ScopedPtr<MotionController> _motionControllerObj;
 	Common::ScopedPtr<MovGraphReact> _movGraphReactObj;
 	Common::Array<MctlConnectionPoint *> _connectionPoints;
-	int _ofsX;
-	int _ofsY;
-	int _ofsZ;
+	float _ofsX;
+	float _ofsY;
+	float _ofsZ;
 
 public:
 	MctlItem() : _ofsX(0), _ofsY(0), _ofsZ(0) {}
@@ -471,8 +471,8 @@ public:
 
 class MctlConnectionPoint : public CObject {
 public:
-	int _x;
-	int _y;
+	float _x;
+	float _y;
 	int _flags;
 	int _static;
 	int16 _mirror;

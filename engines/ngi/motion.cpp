@@ -143,8 +143,8 @@ MctlCompound::MctlCompound(const XmlNode &node, Scene *scene) : MctlCompound() {
 			} else if (child.name() == "MOTION_POINT") {
 				warning("STUB/untested: CMctlCompound::CMctlCompound MOTION_POINT (no data)");
 				MctlConnectionPoint *point = new MctlConnectionPoint();
-				point->_x = static_cast<int>(child.attrFloat("x", 0.0f));
-				point->_y = static_cast<int>(child.attrFloat("y", 0.0f));
+				point->_x = child.attrFloat("x", 0.0f);
+				point->_y = child.attrFloat("y", 0.0f);
 				point->_flags = child.attrInt("flags", 0);
 				point->_static = child.attrInt("static", 0);
 				point->_mirror = child.attrBool("mirror", false);
@@ -159,9 +159,9 @@ MctlCompound::MctlCompound(const XmlNode &node, Scene *scene) : MctlCompound() {
 			}
 		}
 
-		item->_ofsX = static_cast<int>(itemNode.attrFloat("ofsX", 0.0f));
-		item->_ofsY = static_cast<int>(itemNode.attrFloat("ofsY", 0.0f));
-		item->_ofsZ = static_cast<int>(itemNode.attrFloat("ofsZ", 0.0f));
+		item->_ofsX = itemNode.attrFloat("ofsX", 0.0f);
+		item->_ofsY = itemNode.attrFloat("ofsY", 0.0f);
+		item->_ofsZ = itemNode.attrFloat("ofsZ", 0.0f);
 		_motionControllers.push_back(item);
 	}
 }
@@ -201,8 +201,8 @@ bool MctlCompound::load(MfcArchive &file) {
 			obj->_connectionPoints.push_back(obj1);
 		}
 
-		obj->_ofsX = file.readUint32LE();
-		obj->_ofsY = file.readUint32LE();
+		obj->_ofsX = file.readSint32LE();
+		obj->_ofsY = file.readSint32LE();
 
 		debugC(6, kDebugLoading, "graphReact");
 		obj->_movGraphReactObj.reset(file.readClass<MovGraphReact>());

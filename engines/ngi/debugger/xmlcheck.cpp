@@ -232,13 +232,13 @@ void checkMotion(Scene &scene) {
 	if (!scene._motionController || scene._motionController->_motionControllers.size() != 2)
 		return;
 	const MctlItem &item = *scene._motionController->_motionControllers[0];
-	check(item._ofsX == 1 && item._ofsY == -2 && item._ofsZ == 3, "MCTL_ITEM: ofs as floats cut to int (1.5 gives 1)");
+	check(item._ofsX == 1.5f && item._ofsY == -2.0f && item._ofsZ == 3.0f, "MCTL_ITEM: ofs are floats");
 	check(item._connectionPoints.size() == 2, "MCTL_ITEM: two MOTION_POINTs");
 	MovGraph *graph = dynamic_cast<MovGraph *>(item._motionControllerObj.get());
 	check(graph != nullptr && graph->_scene == &scene, "MCTL_GRAPH: the graph has the scene");
 	if (item._connectionPoints.size() == 2) {
 		const MctlConnectionPoint &first = *item._connectionPoints[0];
-		check(first._x == 10 && first._y == 20 && first._flags == 5 && first._static == 3345 && first._mirror && first._motionControllerObj == nullptr && !first._messageQueueObj,
+		check(first._x == 10.5f && first._y == 20.0f && first._flags == 5 && first._static == 3345 && first._mirror && first._motionControllerObj == nullptr && !first._messageQueueObj,
 			"MOTION_POINT before the graph: x y flags static (a number, AttrInt) mirror, no controller yet");
 		check(item._connectionPoints[1]->_motionControllerObj == graph && item._connectionPoints[1]->_x == 1 && !item._connectionPoints[1]->_mirror, "MOTION_POINT after the graph: the controller of the item");
 	}
