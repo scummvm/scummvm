@@ -225,8 +225,7 @@ void GameDarkHalf::handleVerb() {
 	case 11:
 	case 17:
 	case 18:
-		// TODO: r10_r11_r17_r18_handleVerb
-		guess_tempLookAtFallback();
+		r10_r11_r17_r18_handleVerb();
 		break;
 	case 12:
 	case 19:
@@ -503,6 +502,235 @@ void GameDarkHalf::r9_searchForCamera() {
 		_inventoryItems[2].locationId = -1;
 		_gameFlags6 |= 1;
 	}
+}
+
+void GameDarkHalf::r10_r11_r17_r18_handleVerb() {
+	switch (_roomNumber) {
+	case 10:
+		switch (_verbNumber) {
+		case kVerbLook:
+			displayText(_hotspotTextId);
+			break;
+		case kVerbOpen:
+			if (_hotspotTextId == 79) {
+				// Restaurant door
+				refreshBackground(16, 315, 115, 1, true);
+			} else if (_hotspotTextId == 84) {
+				// Barber shop door
+				if (_gameFlags6 & 0x800)
+					displayText(1190);
+				else
+					refreshBackground(20, 315, 105, 1, true);
+			} else if (_hotspotTextId == 86) {
+				// Hardware store door
+				if (_chapter > 2 && !(_gameFlags3 & 4)) {
+					displayCloseupPicture("sign.pcx");
+					displayText(1181);
+				} else {
+					refreshBackground(21, 185, 95, 1, true);
+				}
+			} else if (_hotspotTextId == 83) {
+				r10_r11_openPhoneBooth();
+			} else if (_hotspotTextId == 80) {
+				// Tavern door
+				displayText(1189);
+			}
+			break;
+		case kVerbWalkTo:
+			if (_hotspotTextId == 85)
+				refreshBackground(14, 265, 85, 2, true);
+			else if (_hotspotTextId == 81)
+				refreshBackground(8, 15, 125, 3, true);
+			break;
+		case kVerbUse:
+			if (_hotspotTextId == 82)
+				r10_r11_usePhone();
+			break;
+		default:
+			break;
+		}
+		break;
+
+	case 11:
+		switch (_verbNumber) {
+		case kVerbLook:
+			displayText(_hotspotTextId);
+			break;
+		case kVerbOpen:
+			if (_hotspotTextId == 88) {
+				// Photo shop door
+				refreshBackground(13, 245, 95, 1, true);
+			} else if (_hotspotTextId == 91) {
+				// Barber shop door
+				if (_gameFlags6 & 0x800)
+					displayText(1190);
+				else
+					refreshBackground(20, 315, 105, 1, true);
+			} else if (_hotspotTextId == 87) {
+				// Hardware store door
+				if (_chapter > 2 && !(_gameFlags3 & 4)) {
+					displayCloseupPicture("sign.pcx");
+					displayText(1181);
+				} else {
+					refreshBackground(21, 185, 95, 1, true);
+				}
+			} else if (_hotspotTextId == 90) {
+				r10_r11_openPhoneBooth();
+			}
+			break;
+		case kVerbWalkTo:
+			if (_hotspotTextId == 92)
+				refreshBackground(14, 265, 85, 2, true);
+			break;
+		case kVerbUse:
+			if (_hotspotTextId == 89)
+				r10_r11_usePhone();
+			break;
+		default:
+			break;
+		}
+		break;
+
+	case 17:
+		if (_verbNumber == kVerbLook) {
+			displayText(_hotspotTextId);
+		} else if (_verbNumber == kVerbOpen) {
+			if (_hotspotTextId == 95) {
+				// Tavern door
+				refreshBackground(2, 45, 95, 0, true);
+			} else if (_hotspotTextId == 94) {
+				// Restaurant door
+				refreshBackground(16, 315, 115, 1, true);
+			} else if (_hotspotTextId == 97) {
+				// Telephone booth
+				displayText(1082);
+			} else if (_hotspotTextId == 98) {
+				// Barber shop door
+				displayText(1052);
+			}
+		} else if (_verbNumber == kVerbUse) {
+			if (_hotspotTextId == 97)
+				displayText(1082);
+		}
+		break;
+
+	case 18:
+		switch (_verbNumber) {
+		case kVerbLook:
+			displayText(_hotspotTextId);
+			break;
+		case kVerbSearch:
+			if (_hotspotTextId == 104)
+				r18_searchTruck(0);
+			else
+				displayText(105);	// Description of the truck bed (object 105)
+			break;
+		case kVerbOpen:
+			if (_hotspotTextId == 104)
+				r18_searchTruck(0);
+			else if (_hotspotTextId == 101)
+				displayText(1082);
+			else if (_hotspotTextId == 102 || _hotspotTextId == 100)
+				displayText(1052);
+			break;
+		case kVerbUse:
+			if (_hotspotTextId == 101)
+				displayText(1082);
+			break;
+		default:
+			break;
+		}
+		break;
+
+	default:
+		break;
+	}
+}
+
+// Thad enters the telephone booth
+void GameDarkHalf::r10_r11_openPhoneBooth() {
+	static const char *const kOpenBoothPictures[4] = { "openfon0.pcx", "openfon1.pcx", "openfon2.pcx", "openfon3.pcx" };
+
+	if (_gameFlags4 & 0x40) {
+		displayText(1188);
+		return;
+	}
+	if (_gameFlags1 & 0x100) {
+		displayText(1077);
+		return;
+	}
+
+	displayText(1065);
+	const int x = (_roomNumber == 10) ? 198 : 51;
+	// Both rooms use the pictures of kra10
+	GxlArchive *kra10Gxl = new GxlArchive("kra10");
+	CursorMan.showMouse(false);
+	for (int i = 0; i < 4; ++i) {
+		_vm->drawImageToScreen(kra10Gxl, kOpenBoothPictures[i], x, 96);
+		_vm->waitMillis(200);
+	}
+	CursorMan.showMouse(true);
+	delete kra10Gxl;
+	_gameFlags1 |= 0x100;
+}
+
+// Use the quarters with the phone, from inside the booth
+void GameDarkHalf::r10_r11_usePhone() {
+	if (!(_gameFlags1 & 0x100)) {
+		displayText(1076);
+		return;
+	}
+	if (_firstObjectId != inventoryHotspotId(1)) {
+		displayText(1078);
+		return;
+	}
+
+	if ((_gameFlags1 & 0x200) || !(_gameFlags1 & 0x80)) {
+		displayText(1082);
+		return;
+	}
+
+	displayText(1065);
+	const int x = (_roomNumber == 10) ? 198 : 51;
+	const int thadX = (_roomNumber == 10) ? 225 : 75;
+
+	GxlArchive *kra10Gxl = new GxlArchive("kra10");
+	CursorMan.showMouse(false);
+	_vm->drawImageToScreen(kra10Gxl, "usefon0.pcx", x, 96);
+	_vm->playSound("dial.snd", true, 10000);
+	_vm->waitMillis(2000);
+	CursorMan.showMouse(true);
+	// Possible original bug: the archive is never closed
+	delete kra10Gxl;
+
+	guess_phoneCallCutscene();
+	--_quarterCount;
+	_gameFlags1 &= ~0x100;
+	_gameFlags1 |= 0x200 | 0x400 | 0x800;
+	refreshBackground(_roomNumber, thadX, 125, 1, true);
+}
+
+// TODO: kra31 (botspot.pcx, buttspot.pcx, penspot.pcx), room 31
+void GameDarkHalf::r18_searchTruck(int arg) {
+	warning("r18_searchTruck(%d): not implemented yet", arg);
+}
+
+// TODO: called after dialing in the telephone booth
+void GameDarkHalf::guess_phoneCallCutscene() {
+	warning("guess_phoneCallCutscene: not implemented yet");
+}
+
+// Picture of kua04 displayed for 5 seconds over the room, then the room is redrawn
+void GameDarkHalf::displayCloseupPicture(const char *filename) {
+	CursorMan.showMouse(false);
+	GxlArchive *kua04Gxl = new GxlArchive("kua04");
+	_vm->drawImageToScreen(kua04Gxl, filename, 88, 11);
+	_vm->waitMillis(5000);
+	_hotspotTextId = -1;
+	refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, false);
+	CursorMan.showMouse(true);
+	// Possible original bug: the archive is never closed
+	delete kua04Gxl;
 }
 
 } // End of namespace DarkHalf

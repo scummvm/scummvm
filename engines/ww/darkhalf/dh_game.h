@@ -249,6 +249,12 @@ private:
 	void r30_pickUpRopeOrFlashlight(bool isRope);
 	void r9_handleVerb();
 	void r9_searchForCamera();
+	void r10_r11_r17_r18_handleVerb();
+	void r10_r11_openPhoneBooth();
+	void r10_r11_usePhone();
+	void r18_searchTruck(int arg);
+	void guess_phoneCallCutscene();
+	void displayCloseupPicture(const char *filename);
 
 	// Room objects
 	void moveObjectToRoom(int objectId, int roomNum);
