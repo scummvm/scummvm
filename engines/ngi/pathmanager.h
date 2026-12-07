@@ -41,6 +41,8 @@ public:
 	static Common::Path makePhasePath(int sceneId, int aniId, int movementId, int index, bool locale);
 	/** CPathManager::MakeSoundPath (113B64): Sounds/scene/[Talks/]file */
 	static Common::Path makeSoundPath(int sceneId, const Common::String &file, bool speech);
+	/** CPathManager::GetVideoPath (113888): Video/file */
+	static Common::Path makeVideoPath(const Common::String &file, bool locale);
 };
 
 /** CRender::CreateTexture: the file and the size, CPreloadManager loads the pixels */

@@ -57,6 +57,10 @@ Common::Path PathManager::makeSoundPath(int sceneId, const Common::String &file,
 	return path;
 }
 
+Common::Path PathManager::makeVideoPath(const Common::String &file, bool locale) {
+	return resFilePath("Video/" + file, locale);
+}
+
 Dims textureSize(const Common::Path &path) {
 	return g_ngi->_gameProject->_textureSizes.getValOrDefault(path);
 }
