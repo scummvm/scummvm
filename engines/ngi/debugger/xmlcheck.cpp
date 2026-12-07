@@ -687,6 +687,8 @@ void XmlCheck::checkDialog(Scene &scene) {
 	dialogs.onMouseLKeyUp(0);
 	dialogs.onMouseRKeyUp(0);
 	check(!dialogs.isTalked(0), "the mouse handlers do nothing");
+	// CScene::OnMouseRKeyDown (1207D8), OnMouseRKeyUp (120868)
+	check(!scene.onMouseRKeyDown(0, 5.0f, 5.0f) && !scene.onMouseRKeyUp(0, 5.0f, 5.0f), "CScene::OnMouseRKeyDown and OnMouseRKeyUp return 0 after the dialog controller");
 }
 
 // CAchievementController (196E3C .. 1976D8): the card of one achievement

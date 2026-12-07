@@ -1614,6 +1614,7 @@ bool Scene::onMouseRKeyDown(uint32 id, float x, float y) {
 				_controller->onMouseRKeyDown(id, sceneX, sceneY);
 		}
 	}
+	g_ngi->dialogController().onMouseRKeyDown(id);
 	return false;
 }
 
@@ -1626,6 +1627,7 @@ bool Scene::onMouseRKeyUp(uint32 id, float x, float y) {
 				_controller->onMouseRKeyUp(id, sceneX, sceneY);
 		}
 	}
+	g_ngi->dialogController().onMouseRKeyUp(id);
 	return false;
 }
 
