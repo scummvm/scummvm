@@ -18,12 +18,54 @@
 # This script is to extract shared modules definitions from ScummVM
 # Makefile.common, in order to be in sync with modifications upstream
 
-# Externally passed variables shall be:
 # $1 [REQ] ScummVM Makefile.common full path
+# $2 [REQ] Generated shared modules file
 
+if [ "$#" -ne 2 ]; then
+	echo "Usage: $0 <ScummVM Makefile.common> <shared modules file>" >&2
+	exit 1
+fi
 
-if [ -f "$1" ] ; then
-	sed -e ':a' -e 'N' -e '$!ba' -e 's/\n/§/g' -e 's|.*-include engines/engines.mk||' -e 's/###.*//' -e 's/§/\n/g' -e 's|MODULES|SHARED_MODULES|g' "$1"
+if [ ! -f "$1" ] || [ ! -r "$1" ]; then
+	echo "Cannot read ScummVM Makefile.common: $1" >&2
+	exit 1
+fi
+
+tmp=$(mktemp "$2.XXXXXX") || {
+	echo "Cannot create temporary shared modules file for: $2" >&2
+	exit 1
+}
+trap 'rm -f "$tmp"' EXIT
+
+if awk '
+	{
+		sub(/\r$/, "")
+		if ($0 == "# After the game specific modules follow the shared modules") {
+			found = 1
+			next
+		}
+		if (found && /^###/) {
+			complete = 1
+			exit
+		}
+		if (found)
+			print
+	}
+	END {
+		if (!found) exit 11
+		if (!complete) exit 12
+	}
+' < "$1" > "$tmp"; then
+	if ! mv -f "$tmp" "$2"; then
+		echo "Cannot replace shared modules file: $2" >&2
+		exit 1
+	fi
 else
-	printf "\$(error Error retrieving shared modules definitions from main Makefile.common)"
+	status=$?
+	case "$status" in
+		11) echo "Missing shared modules start anchor in $1: # After the game specific modules follow the shared modules" >&2 ;;
+		12) echo "Missing shared modules end anchor in $1: line starting with ### after the start anchor" >&2 ;;
+		*) echo "Failed to extract shared modules from $1 (awk exit status $status)" >&2 ;;
+	esac
+	exit 1
 fi

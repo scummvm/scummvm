@@ -344,14 +344,7 @@ ifeq ($(USE_SID_AUDIO),1)
 endif
 
 # Retrieve shared modules definitions from main Makefile.common
-RETRIEVED_SHARED_MODULES := $(shell tmp=$$(mktemp "$(SHARED_MOD_MAKE).XXXXXX") && \
-	awk '{ line = $$0; sub(/\r$$/, "", line); \
-		if (line == "\043 After the game specific modules follow the shared modules") { found = 1; next } \
-		if (found && line ~ /^\043\043\043/) { complete = 1; exit } \
-		if (found) print line \
-	} END { if (!complete) exit 1 }' "$(UP_COMMON_MAKE)" > "$$tmp" && \
-	mv -f "$$tmp" "$(SHARED_MOD_MAKE)" && printf ok || \
-	{ rm -f "$$tmp"; printf error; })
+RETRIEVED_SHARED_MODULES := $(shell "$(SCRIPTS_PATH)/retrieve_modules.sh" "$(UP_COMMON_MAKE)" "$(SHARED_MOD_MAKE)" && printf ok)
 ifeq ($(RETRIEVED_SHARED_MODULES), ok)
    include $(SHARED_MOD_MAKE)
 else
