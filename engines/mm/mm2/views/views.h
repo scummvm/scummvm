@@ -25,6 +25,8 @@
 #include "graphics/views/view.h"
 #include "mm/mm2/views/intro.h"
 #include "mm/mm2/views/main_menu.h"
+#include "mm/mm2/views/play/map_view.h"
+#include "mm/mm2/views/play/panels.h"
 #include "mm/mm2/views/menu/character_creation.h"
 #include "mm/mm2/views/menu/character_menu.h"
 #include "mm/mm2/views/menu/inn.h"
@@ -59,7 +61,10 @@ class Play : public ScreenView {
 protected:
 	void runScreen() override;
 public:
-	Play() : ScreenView("Play") {}
+	MapView _mapView;
+	PlayPanels _panels;
+
+	Play() : ScreenView("Play"), _mapView(this), _panels(this) {}
 };
 
 struct ScreenViews {

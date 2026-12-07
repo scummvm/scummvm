@@ -50,10 +50,10 @@ namespace MM {
 namespace MM2 {
 
 bool MM2Engine::animatePlayInput(uint16 &key) {
-	Formats::ImageResource &animation = _playAnimation;
-	Common::Array<QueuedSprite> &queue = _playSpriteQueue;
-	for (const QueuedSprite &entry : queue)
-		drawPlayFrame(animation, entry.image + _playAnimationFrame, entry.x, entry.y);
+	Formats::ImageResource &animation = mapView()._animation;
+	Common::Array<Views::MapView::QueuedSprite> &queue = mapView()._spriteQueue;
+	for (const Views::MapView::QueuedSprite &entry : queue)
+		mapView().drawFrame(animation, entry.image + _playAnimationFrame, entry.x, entry.y);
 	if (++_playAnimationFrame == 4)
 		_playAnimationFrame = 1;
 	g_engine->updateScreen();
@@ -62,14 +62,14 @@ bool MM2Engine::animatePlayInput(uint16 &key) {
 }
 
 bool MM2Engine::processMapTransition(Formats::MapTransitionAction action, uint16 argument, uint32 &result) {
-	Formats::ImageResource &floor = _playFloor;
-	Formats::ImageResource &walls = _playWalls;
-	Formats::ImageResource &animation = _playAnimation;
-	Formats::ImageResource &automap = _playAutomap;
-	Formats::ImageResource (&outdoorImages)[3] = _playOutdoorImages;
-	const Formats::ImageFrame *&floorFrame = _playFloorFrame;
+	Formats::ImageResource &floor = mapView()._floor;
+	Formats::ImageResource &walls = mapView()._walls;
+	Formats::ImageResource &animation = mapView()._animation;
+	Formats::ImageResource &automap = mapView()._automap;
+	Formats::ImageResource (&outdoorImages)[3] = mapView()._outdoorImages;
+	const Formats::ImageFrame *&floorFrame = mapView()._floorFrame;
 	const byte *&mapAttributes = _playMapAttributes;
-	Common::Array<QueuedSprite> &queue = _playSpriteQueue;
+	Common::Array<Views::MapView::QueuedSprite> &queue = mapView()._spriteQueue;
 	RuntimeServices &services = *_playServices;
 	ScriptServices &scriptServices = *_scriptServices;
 	switch (action) {
@@ -83,7 +83,7 @@ bool MM2Engine::processMapTransition(Formats::MapTransitionAction action, uint16
 		queue.clear();
 		_playResidentState[0x398] = 0;
 		return true;
-	case Formats::kTransitionLoadResources: return loadIndoorResources(argument);
+	case Formats::kTransitionLoadResources: return mapView().loadIndoorResources(argument);
 	case Formats::kTransitionLoadAttributes:
 		_playMap = _playResidentState[0x392];
 		mapAttributes = _worldData.attributesForMap(_playMap);
@@ -92,7 +92,7 @@ bool MM2Engine::processMapTransition(Formats::MapTransitionAction action, uint16
 		Common::copy(mapAttributes, mapAttributes + 0x40, _playResidentState.begin() + 0x5986);
 		return true;
 	case Formats::kTransitionLoadOutdoorTerrain:
-		if (!loadOutdoorTerrain()) return false;
+		if (!mapView().loadOutdoorTerrain()) return false;
 		result = READ_LE_UINT32(&_playResidentState[0x37a]);
 		return true;
 	case Formats::kTransitionLoadEvents:
@@ -100,18 +100,18 @@ bool MM2Engine::processMapTransition(Formats::MapTransitionAction action, uint16
 	case Formats::kTransitionLoadMapData: return loadPlayMapLayers();
 	case Formats::kTransitionClearScreen: scriptServices.clearScreenRegion(argument); return true;
 	case Formats::kTransitionDrawFrame:
-		drawPlayScreenFrame(); return true;
+		panels().drawPlayScreenFrame(); return true;
 	case Formats::kTransitionDrawStatus:
 		_playFacing = _playResidentState[0x3cf]; scriptServices.drawStatusBar(); return true;
-	case Formats::kTransitionDrawParty: drawPlayPartyList(); return true;
+	case Formats::kTransitionDrawParty: panels().drawPlayPartyList(); return true;
 	case Formats::kTransitionUpdateLookahead: {
 		Formats::MapBoundaryResult boundary;
 		return Formats::WorldData::refreshResidentBoundary(_playResidentState.data(),
 			_playResidentState.size(), boundary) == Formats::kMapRefreshed;
 	}
-	case Formats::kTransitionDrawView: redrawPlayView(); return true;
-	case Formats::kTransitionDrawIndoorPanel: drawPlayIndoorSidePanel(); return true;
-	case Formats::kTransitionDrawOutdoorPanel: drawOutdoorPanel(); return true;
+	case Formats::kTransitionDrawView: mapView().redrawView(); return true;
+	case Formats::kTransitionDrawIndoorPanel: panels().drawPlayIndoorSidePanel(); return true;
+	case Formats::kTransitionDrawOutdoorPanel: mapView().drawOutdoorPanel(); return true;
 	case Formats::kTransitionCopyPage:
 		copyDisplayPage(1, 0);
 		g_engine->updateScreen(); return true;
@@ -152,13 +152,13 @@ bool MM2Engine::syncControlRoster() {
 }
 
 bool MM2Engine::selectInnParty(byte mode) {
-	Formats::ImageResource &floor = _playFloor;
-	Formats::ImageResource &walls = _playWalls;
-	Formats::ImageResource &animation = _playAnimation;
-	Formats::ImageResource &automap = _playAutomap;
-	Formats::ImageResource (&outdoorImages)[3] = _playOutdoorImages;
-	const Formats::ImageFrame *&floorFrame = _playFloorFrame;
-	Common::Array<QueuedSprite> &queue = _playSpriteQueue;
+	Formats::ImageResource &floor = mapView()._floor;
+	Formats::ImageResource &walls = mapView()._walls;
+	Formats::ImageResource &animation = mapView()._animation;
+	Formats::ImageResource &automap = mapView()._automap;
+	Formats::ImageResource (&outdoorImages)[3] = mapView()._outdoorImages;
+	const Formats::ImageFrame *&floorFrame = mapView()._floorFrame;
+	Common::Array<Views::MapView::QueuedSprite> &queue = mapView()._spriteQueue;
 	ScriptServices &scriptServices = *_scriptServices;
 	byte *state = _playResidentState.data();
 	if (mode == 1) {
@@ -180,7 +180,7 @@ bool MM2Engine::selectInnParty(byte mode) {
 	state[0x392] = 0xff;
 	_activeDisplayPage = 1;
 	scriptServices.clearScreenRegion(4);
-	drawPlayScreenFrame();
+	panels().drawPlayScreenFrame();
 	scriptServices.drawCenteredMessage(reinterpret_cast<const char *>(state + 0x20e2));
 	copyDisplayPage(1, 0);
 	_activeDisplayPage = 0;
@@ -224,13 +224,13 @@ bool MM2Engine::redrawPartyLost() {
 		scriptServices.clearScreenRegion(8);
 	} else {
 		scriptServices.clearScreenRegion(4);
-		drawPlayScreenFrame();
+		panels().drawPlayScreenFrame();
 	}
-	drawPlayPartyList();
-	if (fullFrame) drawPlayStatusBar();
-	redrawPlayView();
-	if (_playResidentState[0x3ce] == 1) drawOutdoorPanel();
-	else drawPlayIndoorSidePanel();
+	panels().drawPlayPartyList();
+	if (fullFrame) panels().drawPlayStatusBar();
+	mapView().redrawView();
+	if (_playResidentState[0x3ce] == 1) mapView().drawOutdoorPanel();
+	else panels().drawPlayIndoorSidePanel();
 	copyDisplayPage(1, 0);
 	setActiveDisplayPage(1);
 	g_engine->updateScreen();
@@ -284,8 +284,8 @@ bool MM2Engine::processPlayLoopAction(Formats::PlayLoopAction action, uint16 arg
 	}
 	case Formats::kLoopPageZero: _activeDisplayPage = 0; return true;
 	case Formats::kLoopPageOne: _activeDisplayPage = 1; return true;
-	case Formats::kLoopDrawView: _activeDisplayPage = 1; redrawPlayView(); return true;
-	case Formats::kLoopDrawAutomap: drawAutomapPanel(); return true;
+	case Formats::kLoopDrawView: _activeDisplayPage = 1; mapView().redrawView(); return true;
+	case Formats::kLoopDrawAutomap: mapView().drawAutomapPanel(); return true;
 	case Formats::kLoopCopyAutomap:
 		copyDisplayPageRect(1, 0, 0xe0, 0x10, 0x12f, 0x47);
 		g_engine->updateScreen();

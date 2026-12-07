@@ -326,9 +326,9 @@ MODULE_OBJS += \
 	mm2/views/play/play_commands.o \
 	mm2/views/play/play_encounter.o \
 	mm2/views/play/play_input.o \
+	mm2/views/play/map_view.o \
+	mm2/views/play/panels.o \
 	mm2/views/play/play_loop.o \
-	mm2/views/play/play_panels.o \
-	mm2/views/play/play_render.o \
 	mm2/views/play/play_search.o \
 	mm2/views/play/play_session.o \
 	mm2/views/play/script_services.o \

@@ -50,6 +50,8 @@ struct TextWindowState;
 }
 
 namespace Views {
+class MapView;
+class PlayPanels;
 struct ScreenViews;
 }
 
@@ -62,6 +64,8 @@ class MM2Engine : public MMEngine, public Graphics::Views::Events {
 	friend class RuntimeServices;
 	friend class ScriptServices;
 	friend class MonsterAnimationServices;
+	friend class Views::MapView;
+	friend class Views::PlayPanels;
 private:
 	Views::ScreenViews *_views = nullptr;
 	Common::Queue<Common::Event> _engineEvents;
@@ -126,11 +130,6 @@ private:
 	uint16 getKeyInRangeOrEscape(byte first, byte last);
 	bool isPlayKeyPending();
 	void playPlaySoundEffect(int16 effect);
-	struct QueuedSprite { int image, x, y; };
-	Common::Array<QueuedSprite> _playSpriteQueue;
-	Formats::ImageResource _playSky, _playFloor, _playWalls, _playAnimation, _playAutomap, _playTerrain;
-	Formats::ImageResource _playOutdoorImages[3];
-	const Formats::ImageFrame *_playFloorFrame = nullptr;
 	byte _playMapType = 0;
 	const byte *_playMapAttributes = nullptr;
 	Formats::MonsterAnimationResource _playScriptMonster;
@@ -149,22 +148,12 @@ private:
 	Common::ScopedPtr<ScriptServices> _scriptServices;
 	Common::ScopedPtr<MonsterAnimationServices> _monsterAnimationServices;
 
-	bool loadIndoorResources(byte type);
-	bool loadOutdoorTerrain();
-	void drawPlayFrame(const Formats::ImageResource &resource, int image, int x, int y);
-	void drawAutomapPanel();
-	void drawOutdoorPanel();
-	bool drawOutdoorScene();
-	void redrawPlayView();
-	void drawPlayDirection();
 	bool beginEncounter();
 	bool drawTrapFrame(uint16 frame, uint16 x, uint16 y);
 	bool startCombatRound();
 	bool animateMonsterInput(uint16 &key);
 	void freeMonsterFrames();
 	bool prepareMonsterAnimation(byte image);
-	bool drawTerrainImage(byte image, byte frame);
-	bool reloadPlayResources();
 	bool finishEncounter();
 	bool animatePlayInput(uint16 &key);
 	bool processMapTransition(Formats::MapTransitionAction action, uint16 argument, uint32 &result);
@@ -240,6 +229,8 @@ public:
 	void drawMenu2RosterList(uint bank, uint filter);
 	void drawMenu2CharacterDetail(uint key, uint slot);
 	Roster &roster() { return _roster; }
+	Views::MapView &mapView();
+	Views::PlayPanels &panels();
 	Common::Array<byte> &playResidentState() { return _playResidentState; }
 	void setTownEntry(uint town);
 	void openSpellBook(const byte *record);
@@ -260,25 +251,9 @@ public:
 	void drawCharacterFrame(byte color);
 	void drawTextHorizontalBorder(uint left, uint right, uint row, byte color);
 	void drawTextVerticalBorder(uint top, uint bottom, uint col, byte color);
-	void drawPlayBorderJunctions();
-	void drawPlayStatusSeparator();
-	void drawPlayStatusSeparators();
-	void drawPlayScreenFrame();
-	void drawPlayPartyList();
-	void drawPlayIndoorSidePanel();
-	void drawPlayStatusBar();
-	void drawCenteredPlayMessage(const char *text);
 	uint16 readKeyWithAnimation();
 	byte readKeyInRangeOrEscape(byte first, byte last);
 	void handleTwoSlotPrompt(byte lastSlotKey, byte initialSlot, byte &firstSlot, byte &secondSlot);
-	void openSpellTextWindow(const byte *record);
-	void restoreSpellTextWindow();
-	void writeConditionName(byte condition);
-	void drawQuickReference();
-	void showSpellCastError(byte index);
-	void drawPressSpacePrompt();
-	void drawEscToGoBackPrompt();
-	void drawPlayDateAndFacing();
 };
 
 extern MM2Engine *g_engine;

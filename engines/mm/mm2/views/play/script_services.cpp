@@ -74,7 +74,7 @@ void ScriptServices::copyPlayView() {
 }
 
 void ScriptServices::drawCenteredMessage(const char *message) {
-	engine.drawCenteredPlayMessage(message);
+	engine.panels().drawCenteredPlayMessage(message);
 	textColor = engine._playResidentState[0x346];
 	Gfx::Windows &w = engine.windows();
 	centeredWindow = Formats::TextWindowState{0, 0, 39, 24, byte(w.textCursorX()), byte(w.textCursorY()), true};
@@ -90,7 +90,7 @@ void ScriptServices::drawMessageAtRow(byte row, const char *message) {
 }
 
 void ScriptServices::drawServiceJunctions() {
-	engine.drawPlayBorderJunctions();
+	engine.panels().drawPlayBorderJunctions();
 	textColor = engine._playResidentState[0x346];
 }
 
@@ -154,13 +154,13 @@ void ScriptServices::drawFramedMessage(const char *message) {
 
 void ScriptServices::drawPressSpacePrompt() {
 	engine.windows().setTextColor(textColor);
-	engine.drawPressSpacePrompt();
+	engine.panels().drawPressSpacePrompt();
 	if (!engine._activeDisplayPage)
 		g_engine->updateScreen();
 }
 
 void ScriptServices::drawPlayStatusSeparator() {
-	engine.drawPlayStatusSeparator();
+	engine.panels().drawPlayStatusSeparator();
 	textColor = engine._playResidentState[0x346];
 	if (!engine._activeDisplayPage)
 		g_engine->updateScreen();
@@ -535,7 +535,7 @@ bool ScriptServices::processControlRoom() {
 	refreshBoundary(); state[0x430] = 7;
 	if (!Formats::WorldData::handleDirtyRegions(state, engine._playResidentState.size(), *this)) return false;
 	engine._activeDisplayPage = 0;
-	if (state[0x3ce] == 1) engine.drawAutomapPanel();
+	if (state[0x3ce] == 1) engine.mapView().drawAutomapPanel();
 	WRITE_LE_UINT32(state + 0x436, 0);
 	return true;
 }
@@ -2063,7 +2063,7 @@ void ScriptServices::drawTrainingEscape() {
 	Gfx::Windows &w = engine.windows();
 	w.setTextColor(engine._playResidentState[0x346]);
 	w.setTextHighlight(trainingHighlight);
-	engine.drawEscToGoBackPrompt();
+	engine.panels().drawEscToGoBackPrompt();
 	w.setTextHighlight(0);
 	trainingColumn = byte(w.textCursorX());
 	trainingRow = byte(w.textCursorY());

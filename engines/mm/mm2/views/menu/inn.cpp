@@ -24,6 +24,7 @@
 #include "mm/mm2/metaengine.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/views/menu/inn.h"
+#include "mm/mm2/views/play/panels.h"
 
 namespace MM {
 namespace MM2 {
@@ -210,7 +211,7 @@ void Inn::listKey(int key) {
 			return;
 		}
 		const Common::Array<byte> &state = g_engine->playResidentState();
-		g_engine->drawPlayStatusSeparator();
+		g_engine->panels().drawPlayStatusSeparator();
 		g_engine->drawText(9, 23, "[", state[0x33e], false);
 		g_engine->drawText(10, 23, " Exit to DOS (Y/N)?  ", state[0x346], false);
 		g_engine->drawText(31, 23, "]", state[0x33e], false);
@@ -332,7 +333,7 @@ bool Inn::tick() {
 				g_engine->quitGame();
 				finish(false);
 			} else if (key == 'N') {
-				g_engine->drawPlayStatusSeparator();
+				g_engine->panels().drawPlayStatusSeparator();
 				g_engine->drawText(9, 23, "('ESC' to exit to DOS)", state[0x346], false);
 				_state = kList;
 				refresh();

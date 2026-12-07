@@ -102,7 +102,7 @@ public:
 		if (reason < 0 || uint(reason) >= ARRAYSIZE(messages))
 			error("MM2: Unsupported movement block reason %d", reason);
 		engine.setActiveDisplayPage(0);
-		engine.drawCenteredPlayMessage(messages[reason]);
+		engine.panels().drawCenteredPlayMessage(messages[reason]);
 		g_engine->updateScreen();
 		engine._playResidentState[0x39a] = 1;
 		engine.playPlaySoundEffect(1);
@@ -141,8 +141,8 @@ public:
 	void reloadMapResources() override;
 	void setTextColor(byte color) override { textColor = color; }
 	void drawStatusSeparator() override { engine.drawTextHorizontalBorder(0, 0x27, 0x12, textColor); }
-	void drawStatusBar() override { engine.drawPlayStatusBar(); }
-	void drawPartyList() override { engine.drawPlayPartyList(); }
+	void drawStatusBar() override { engine.panels().drawPlayStatusBar(); }
+	void drawPartyList() override { engine.panels().drawPlayPartyList(); }
 	void drawPlayView() override { engine._activeDisplayPage = 1; renderView(); }
 	void copyPlayView() override;
 	void setDisplayPageZero() override { engine._activeDisplayPage = 0; }

@@ -43,6 +43,7 @@
 #include "mm/mm2/sound.h"
 #include "mm/mm2/timing.h"
 #include "mm/mm2/views/views.h"
+#include "mm/mm2/views/play/panels.h"
 #include "mm/mm2/views/play/play_services.h"
 #include <functional>
 #include "common/endian.h"
@@ -53,10 +54,11 @@
 
 namespace MM {
 namespace MM2 {
+namespace Views {
 
-void MM2Engine::drawPlayBorderJunctions() {
-	Gfx::Windows &w = windows();
-	w.setTextColor(_playResidentState[0x33e]);
+void PlayPanels::drawPlayBorderJunctions() {
+	Gfx::Windows &w = g_engine->windows();
+	w.setTextColor(g_engine->_playResidentState[0x33e]);
 	w.setTextCursor(0, 0x12);
 	w.writeCharacter(0x0b);
 	w.setTextCursor(0x27, 0x12);
@@ -67,46 +69,42 @@ void MM2Engine::drawPlayBorderJunctions() {
 	w.writeCharacter(5);
 	w.setTextCursor(0x1f, 0x10);
 	w.writeCharacter(5);
-	w.setTextColor(_playResidentState[0x346]);
+	w.setTextColor(g_engine->_playResidentState[0x346]);
 }
-
-void MM2Engine::drawPlayStatusSeparator() {
-	Gfx::Windows &w = windows();
-	w.setTextColor(_playResidentState[0x33e]);
+void PlayPanels::drawPlayStatusSeparator() {
+	Gfx::Windows &w = g_engine->windows();
+	w.setTextColor(g_engine->_playResidentState[0x33e]);
 	w.setTextCursor(2, 0x17);
 	for (int remaining = 0x24; remaining; --remaining)
 		w.writeCharacter(5);
-	w.setTextColor(_playResidentState[0x346]);
+	w.setTextColor(g_engine->_playResidentState[0x346]);
 }
-
-void MM2Engine::drawPlayStatusSeparators() {
-	Gfx::Windows &w = windows();
+void PlayPanels::drawPlayStatusSeparators() {
+	Gfx::Windows &w = g_engine->windows();
 	w.drawVerticalBorder(0x10, 0x12, 0x0c);
 	w.drawVerticalBorder(0x10, 0x12, 0x15);
 	w.drawVerticalBorder(0x10, 0x12, 0x1f);
 }
-
-void MM2Engine::drawPlayScreenFrame() {
-	Gfx::Windows &w = windows();
-	w.setTextColor(_playResidentState[0x33e]);
+void PlayPanels::drawPlayScreenFrame() {
+	Gfx::Windows &w = g_engine->windows();
+	w.setTextColor(g_engine->_playResidentState[0x33e]);
 	w.drawCharacterFrame();
 	w.drawHorizontalBorder(0, 0x27, 0x10);
 	w.drawHorizontalBorder(0, 0x27, 0x12);
 	w.drawVerticalBorder(0, 0x10, 0x1b);
 	drawPlayStatusSeparators();
-	w.setTextColor(_playResidentState[0x346]);
+	w.setTextColor(g_engine->_playResidentState[0x346]);
 }
-
-void MM2Engine::drawPlayPartyList() {
-	Gfx::Windows &w = windows();
+void PlayPanels::drawPlayPartyList() {
+	Gfx::Windows &w = g_engine->windows();
 	byte column = 1;
 	for (uint16 index = 0; index < 8; ++index) {
 		const byte row = byte(index / 2 + 0x13);
-		const uint16 slot = READ_LE_UINT16(&_playResidentState[0x416 + index * 2]);
+		const uint16 slot = READ_LE_UINT16(&g_engine->_playResidentState[0x416 + index * 2]);
 		if (slot == 0xffff) {
-			w.clearTextCells(column, row, column + 0x12, row, _mainGraphicsWindow);
+			w.clearTextCells(column, row, column + 0x12, row, g_engine->_mainGraphicsWindow);
 		} else {
-			const byte *member = &_playResidentState[uint16(0x7e20 + slot * 0x82)];
+			const byte *member = &g_engine->_playResidentState[uint16(0x7e20 + slot * 0x82)];
 			w.setTextCursor(column, row);
 			w.writeCharacter(' ');
 			w.writeCharacter(index + '1');
@@ -131,40 +129,38 @@ void MM2Engine::drawPlayPartyList() {
 		column = column == 1 ? 0x14 : 1;
 	}
 }
-
-void MM2Engine::drawPlayIndoorSidePanel() {
+void PlayPanels::drawPlayIndoorSidePanel() {
 	static const char *const labels[] = {
 		"  OPTIONS  ", "\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05",
 		"\x18 Forward  ", "\x19 Move Back", "\x1a Turn Left", "\x1b Turn Rght",
 		"B Bash Door", "C Controls ", "D Dismiss  ", "E Exchange ",
 		"Q Quick Ref", "R Rest     ", "S Search   ", "U Unlock   ", "# View Char"
 	};
-	Gfx::Windows &w = windows();
-	w.clearTextCells(0x1c, 1, 0x26, 0x0f, _mainGraphicsWindow);
-	w.setTextColor(_playResidentState[0x33e]);
+	Gfx::Windows &w = g_engine->windows();
+	w.clearTextCells(0x1c, 1, 0x26, 0x0f, g_engine->_mainGraphicsWindow);
+	w.setTextColor(g_engine->_playResidentState[0x33e]);
 	w.setTextCursor(0x1b, 9);
 	w.writeCharacter(0x0b);
 	w.setTextCursor(0x27, 9);
 	w.writeCharacter(0x0b);
-	w.setTextColor(_playResidentState[0x346]);
+	w.setTextColor(g_engine->_playResidentState[0x346]);
 	for (uint i = 0; i < ARRAYSIZE(labels); ++i) {
 		w.setTextCursor(0x1c, byte(i + 1));
 		w.writeWrappedString(labels[i]);
 	}
-	if (_playResidentState[0x3ce]) {
+	if (g_engine->_playResidentState[0x3ce]) {
 		drawPlayStatusBar();
 		w.setTextCursor(1, 0x11);
 		w.writeWrappedString("'P' Protect");
-		_playResidentState[0x3ce] = 0;
+		g_engine->_playResidentState[0x3ce] = 0;
 	}
 }
-
-void MM2Engine::drawCenteredPlayMessage(const char *text) {
-	Gfx::Windows &w = windows();
-	w.setTextColor(_playResidentState[0x33e]);
+void PlayPanels::drawCenteredPlayMessage(const char *text) {
+	Gfx::Windows &w = g_engine->windows();
+	w.setTextColor(g_engine->_playResidentState[0x33e]);
 	w.drawHorizontalBorder(0, 0x27, 0x12);
-	if (!_playResidentState[0x39a]) {
-		w.setTextColor(_playResidentState[0x33e]);
+	if (!g_engine->_playResidentState[0x39a]) {
+		w.setTextColor(g_engine->_playResidentState[0x33e]);
 		static const byte columns[] = { 0x0c, 0x15, 0x1f };
 		for (byte row = 0x10; row <= 0x12; row += 2) {
 			for (byte column : columns) {
@@ -173,116 +169,14 @@ void MM2Engine::drawCenteredPlayMessage(const char *text) {
 			}
 		}
 	}
-	w.setTextColor(_playResidentState[0x346]);
-	w.clearTextCells(1, 0x11, 0x26, 0x11, _mainGraphicsWindow);
+	w.setTextColor(g_engine->_playResidentState[0x346]);
+	w.clearTextCells(1, 0x11, 0x26, 0x11, g_engine->_mainGraphicsWindow);
 	w.setTextAlignment(2);
 	w.setTextCursor(0, 0x11);
 	w.writeWrappedString(text);
 	w.setTextAlignment(0);
 }
-
-uint16 MM2Engine::readKeyWithAnimation() {
-	Gfx::Windows &w = windows();
-	const uint16 savedAdvance = w.cursorAdvance();
-	w.setCursorAdvance(0);
-	uint16 key;
-	for (;;) {
-		key = pollPlayKeyboard();
-		if (key || shouldQuit())
-			break;
-		const uint16 frame = READ_LE_UINT16(&_playResidentState[0x512]);
-		WRITE_LE_UINT16(&_playResidentState[0x512], uint16(frame + 1));
-		w.writeCharacter(_playResidentState[uint16(0x50a + frame)]);
-		if (READ_LE_UINT16(&_playResidentState[0x512]) == 8)
-			WRITE_LE_UINT16(&_playResidentState[0x512], 0);
-		g_engine->updateScreen();
-		waitTimerTicks(0x32);
-	}
-	w.writeCharacter(' ');
-	w.setCursorAdvance(savedAdvance);
-	g_engine->updateScreen();
-	if (key == 0x1b) {
-		_residentSeed = READ_LE_UINT16(&_playResidentState[0x4a14]);
-		mixResidentSeedWithClock();
-		WRITE_LE_UINT16(&_playResidentState[0x4a14], _residentSeed);
-	}
-	return key;
-}
-
-byte MM2Engine::readKeyInRangeOrEscape(byte first, byte last) {
-	for (;;) {
-		const byte key = byte(readKeyWithAnimation());
-		if (key == 0x1b || shouldQuit())
-			return 0x1b;
-		if (key >= first && key <= last)
-			return key;
-	}
-}
-
-void MM2Engine::handleTwoSlotPrompt(byte lastSlotKey, byte initialSlot, byte &firstSlot, byte &secondSlot) {
-	byte *state = _playResidentState.data();
-	const uint16 firstPrompt = READ_LE_UINT16(state + 0x2ad4), secondPrompt = READ_LE_UINT16(state + 0x2ad6);
-	state[uint16(firstPrompt + 0x0e)] = lastSlotKey;
-	state[uint16(secondPrompt + 10)] = lastSlotKey;
-	setActiveDisplayPage(0);
-	Gfx::Windows &w = windows();
-	const uint16 window = w.createTextWindow(9, 8, 0x1e, 0x0d);
-	w.textWindow(window).restoreMode = 1;
-	w.textWindow(window).background = state[0x342];
-	w.activateTextWindow(window);
-	w.setTextWindowCachedFile(0);
-	w.setTextColor(state[0x345]);
-	w.drawStandardDialogBorder();
-	w.setTextCursor(2, 1);
-	w.writeWrappedString(reinterpret_cast<const char *>(state + firstPrompt));
-	w.setTextCursor(6, 2);
-	w.writeWrappedString(reinterpret_cast<const char *>(state + secondPrompt));
-	w.setTextCursor(2, 4);
-	w.writeWrappedString(reinterpret_cast<const char *>(state + READ_LE_UINT16(state + 0x4a0)));
-	w.setTextCursor(0x13, 1);
-	g_engine->updateScreen();
-	byte second = 0x1b;
-	byte first = initialSlot == 0xff ? readKeyInRangeOrEscape('1', lastSlotKey) : byte(initialSlot + '1');
-	if (first != 0x1b) {
-		w.writeCharacter(first);
-		w.setTextCursor(0x13, 2);
-		second = readKeyInRangeOrEscape('1', lastSlotKey);
-		if (second != 0x1b) {
-			w.writeCharacter(second);
-			first -= '1';
-			second -= '1';
-		}
-	}
-	firstSlot = first;
-	secondSlot = second;
-	w.deactivateTextWindow(window);
-	g_engine->updateScreen();
-}
-
-void MM2Engine::openSpellTextWindow(const byte *record) {
-	Gfx::Windows &w = windows();
-	_spellWindow = w.createTextWindow(10, 7, 0x1d, 0x13);
-	w.textWindow(_spellWindow).restoreMode = 1;
-	w.textWindow(_spellWindow).background = _playResidentState[0x342];
-	w.activateTextWindow(_spellWindow);
-	w.setTextWindowCachedFile(0);
-	drawMenu2SpellGrid(record);
-	w.setActiveTextWindow(_mainTextWindow);
-}
-
-void MM2Engine::restoreSpellTextWindow() {
-	if (!_spellWindow)
-		return;
-	Gfx::Windows &w = windows();
-	w.setActiveTextWindow(_spellWindow);
-	w.deactivateTextWindow(_spellWindow);
-	_spellWindow = 0;
-	w.setActiveTextWindow(_mainTextWindow);
-	w.setActiveGraphicsWindow(_mainGraphicsWindow);
-	clearMenu2Cells(1, 0x13, 0x26, 0x16);
-}
-
-void MM2Engine::writeConditionName(byte condition) {
+void PlayPanels::writeConditionName(byte condition) {
 	static const char *const names[] = {
 		"Good", "Cursed", "Silenced", "Diseased", "Poisoned", "Asleep",
 		"Paralyzed", "Unconscious", "Dead", "Stone", "Eradicated"
@@ -302,22 +196,21 @@ void MM2Engine::writeConditionName(byte condition) {
 	} else if (condition) {
 		index = 10;
 	}
-	windows().writeWrappedString(names[index]);
+	g_engine->windows().writeWrappedString(names[index]);
 }
-
-void MM2Engine::drawQuickReference() {
-	Gfx::Windows &w = windows();
-	clearMenu2Cells(0, 0, 0x27, 0x18);
-	w.setTextColor(_playResidentState[0x33e]);
+void PlayPanels::drawQuickReference() {
+	Gfx::Windows &w = g_engine->windows();
+	g_engine->clearMenu2Cells(0, 0, 0x27, 0x18);
+	w.setTextColor(g_engine->_playResidentState[0x33e]);
 	w.drawCharacterFrame();
 	w.drawHorizontalBorder(0, 0x27, 0x0b);
-	w.setTextColor(_playResidentState[0x346]);
+	w.setTextColor(g_engine->_playResidentState[0x346]);
 	w.setTextCursor(1, 1);
 	w.writeWrappedString("#     Name    Hit Points  Spell Points");
 	w.setTextCursor(1, 0x0c);
 	w.writeWrappedString("# Lvl SL AC Age Gems  Food Condition  ");
-	for (uint16 index = 0; index < 8 && READ_LE_UINT16(&_playResidentState[0x416 + index * 2]) != 0xffff; ++index) {
-		const byte *character = &_playResidentState[uint16(0x7e20 + READ_LE_UINT16(&_playResidentState[0x416 + index * 2]) * 0x82)];
+	for (uint16 index = 0; index < 8 && READ_LE_UINT16(&g_engine->_playResidentState[0x416 + index * 2]) != 0xffff; ++index) {
+		const byte *character = &g_engine->_playResidentState[uint16(0x7e20 + READ_LE_UINT16(&g_engine->_playResidentState[0x416 + index * 2]) * 0x82)];
 		const byte row = byte(index + 3);
 		w.setTextCursor(1, row);
 		w.writeCharacter(index + '1');
@@ -355,62 +248,78 @@ void MM2Engine::drawQuickReference() {
 	}
 	drawEscToGoBackPrompt();
 }
-
-void MM2Engine::showSpellCastError(byte index) {
+void PlayPanels::showSpellCastError(byte index) {
 	static const char *const messages[] = {
 		"", "", "Not in Combat", "Combat Only", "Outdoors Only", "Not Enough Gems", "Not Enough Pts"
 	};
-	Gfx::Windows &w = windows();
-	const byte row = _playResidentState[0x3ce] == 2 ? 0x0f : 0x14;
-	w.clearTextCells(1, row, 0x26, row + 2, _mainGraphicsWindow);
+	Gfx::Windows &w = g_engine->windows();
+	const byte row = g_engine->_playResidentState[0x3ce] == 2 ? 0x0f : 0x14;
+	w.clearTextCells(1, row, 0x26, row + 2, g_engine->_mainGraphicsWindow);
 	w.setTextCursor(byte(0x10 - (strlen(messages[index]) >> 1)), row + 1);
 	w.writeWrappedString("*** ");
 	w.writeWrappedString(messages[index]);
 	w.writeWrappedString(" ***");
 	g_engine->updateScreen();
-	waitPlayKeyboard(50);
+	g_engine->waitPlayKeyboard(50);
 }
-
-void MM2Engine::drawPressSpacePrompt() {
-	Gfx::Windows &w = windows();
+void PlayPanels::drawPressSpacePrompt() {
+	Gfx::Windows &w = g_engine->windows();
 	w.setTextCursor(9, 0x17);
 	w.writeWrappedString("('Space' to continue)");
 }
-
-void MM2Engine::drawEscToGoBackPrompt() {
-	Gfx::Windows &w = windows();
+void PlayPanels::drawEscToGoBackPrompt() {
+	Gfx::Windows &w = g_engine->windows();
 	w.setTextCursor(0x0b, 0x17);
 	w.writeWrappedString("('ESC' to go back)");
 }
-
-void MM2Engine::drawPlayStatusBar() {
-	Gfx::Windows &w = windows();
-	w.setTextColor(_playResidentState[0x33e]);
+void PlayPanels::drawPlayStatusBar() {
+	Gfx::Windows &w = g_engine->windows();
+	w.setTextColor(g_engine->_playResidentState[0x33e]);
 	drawPlayStatusSeparators();
-	w.setTextColor(_playResidentState[0x346]);
+	w.setTextColor(g_engine->_playResidentState[0x346]);
 	drawPlayDateAndFacing();
 }
-
-void MM2Engine::drawPlayDateAndFacing() {
-	Gfx::Windows &w = windows();
+void PlayPanels::drawPlayDateAndFacing() {
+	Gfx::Windows &w = g_engine->windows();
 	w.setTextCursor(1, 0x11);
-	if (_playResidentState[0x3ce] == 1)
+	if (g_engine->_playResidentState[0x3ce] == 1)
 		w.writeWrappedString("'O' Options");
-	else if (_playResidentState[0x3ce] == 0)
+	else if (g_engine->_playResidentState[0x3ce] == 0)
 		w.writeWrappedString("'P' Protect");
-	const uint16 calendar = uint16(READ_LE_UINT16(&_playResidentState[0x3ca]) * 2);
+	const uint16 calendar = uint16(READ_LE_UINT16(&g_engine->_playResidentState[0x3ca]) * 2);
 	w.setTextCursor(0x0d, 0x11);
 	w.writeWrappedString("Day=");
-	w.writePaddedNumber(READ_LE_UINT16(&_playResidentState[uint16(0x3a2 + calendar)]), 3, ' ');
+	w.writePaddedNumber(READ_LE_UINT16(&g_engine->_playResidentState[uint16(0x3a2 + calendar)]), 3, ' ');
 	w.writeCharacter(' ');
 	w.setTextCursor(0x16, 0x11);
 	w.writeWrappedString("Year=");
-	w.writePaddedNumber(READ_LE_UINT16(&_playResidentState[uint16(0x3b6 + calendar)]), 4, ' ');
+	w.writePaddedNumber(READ_LE_UINT16(&g_engine->_playResidentState[uint16(0x3b6 + calendar)]), 4, ' ');
 	w.setTextCursor(0x20, 0x11);
 	w.writeWrappedString("Face= ");
-	w.writeCharacter(_playResidentState[0x3cf]);
-	_playResidentState[0x39a] = 0;
+	w.writeCharacter(g_engine->_playResidentState[0x3cf]);
+	g_engine->_playResidentState[0x39a] = 0;
 }
-
+void PlayPanels::openSpellTextWindow(const byte *record) {
+	Gfx::Windows &w = g_engine->windows();
+	g_engine->_spellWindow = w.createTextWindow(10, 7, 0x1d, 0x13);
+	w.textWindow(g_engine->_spellWindow).restoreMode = 1;
+	w.textWindow(g_engine->_spellWindow).background = g_engine->_playResidentState[0x342];
+	w.activateTextWindow(g_engine->_spellWindow);
+	w.setTextWindowCachedFile(0);
+	g_engine->drawMenu2SpellGrid(record);
+	w.setActiveTextWindow(g_engine->_mainTextWindow);
+}
+void PlayPanels::restoreSpellTextWindow() {
+	if (!g_engine->_spellWindow)
+		return;
+	Gfx::Windows &w = g_engine->windows();
+	w.setActiveTextWindow(g_engine->_spellWindow);
+	w.deactivateTextWindow(g_engine->_spellWindow);
+	g_engine->_spellWindow = 0;
+	w.setActiveTextWindow(g_engine->_mainTextWindow);
+	w.setActiveGraphicsWindow(g_engine->_mainGraphicsWindow);
+	g_engine->clearMenu2Cells(1, 0x13, 0x26, 0x16);
+}
+} // namespace Views
 } // namespace MM2
 } // namespace MM

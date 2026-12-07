@@ -52,7 +52,7 @@ namespace MM2 {
 void MM2Engine::refreshStatus() {
 	if (_playResidentState[0x39a]) {
 		_activeDisplayPage = 0;
-		drawPlayStatusBar();
+		panels().drawPlayStatusBar();
 		g_engine->updateScreen();
 	}
 	_playResidentState[0x39a] = 0;
@@ -125,7 +125,7 @@ bool MM2Engine::processPlaySearch() {
 		default: services.missing = "uninitialized chest image"; return false;
 		}
 		if (!prepareMonsterAnimation(picture)) return false;
-		drawPlayStatusBar();
+		panels().drawPlayStatusBar();
 		Graphics::Surface *screen = g_engine->getScreen()->surfacePtr();
 		if (!screen) return false;
 		if (screen->format.bytesPerPixel != 1 || screen->w < 312 || screen->h < 128) {

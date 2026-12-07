@@ -1,0 +1,61 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+
+#ifndef MM_MM2_VIEWS_PLAY_MAP_VIEW_H
+#define MM_MM2_VIEWS_PLAY_MAP_VIEW_H
+
+#include "common/array.h"
+#include "graphics/views/view.h"
+#include "mm/mm2/formats/images.h"
+
+namespace MM {
+namespace MM2 {
+namespace Views {
+
+class MapView : public Graphics::Views::UIElement {
+public:
+	struct QueuedSprite { int image, x, y; };
+	Common::Array<QueuedSprite> _spriteQueue;
+	Formats::ImageResource _sky, _floor, _walls, _animation, _automap, _terrain;
+	Formats::ImageResource _outdoorImages[3];
+	const Formats::ImageFrame *_floorFrame = nullptr;
+
+	MapView(Graphics::Views::UIElement *parent) : Graphics::Views::UIElement("MapView", parent) {}
+
+	bool loadIndoorResources(byte type);
+	bool loadOutdoorTerrain();
+	bool reloadResources();
+	void drawFrame(const Formats::ImageResource &resource, int image, int x, int y);
+	void drawAutomapPanel();
+	void drawOutdoorPanel();
+	bool drawOutdoorScene();
+	void redrawView();
+	void drawDirection();
+	bool drawTerrainImage(byte image, byte frame);
+	void draw() override {}
+};
+
+} // namespace Views
+} // namespace MM2
+} // namespace MM
+
+#endif

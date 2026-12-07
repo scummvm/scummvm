@@ -192,6 +192,14 @@ void MM2Engine::noteInputConsumed(const Common::Event &event) {
 	}
 }
 
+Views::MapView &MM2Engine::mapView() {
+	return _views->_play._mapView;
+}
+
+Views::PlayPanels &MM2Engine::panels() {
+	return _views->_play._panels;
+}
+
 uint32 MM2Engine::timerTickDeadline(uint16 ticks) const {
 	const uint64 now = uint64(g_system->getMillis() - _timerOrigin) * 1000;
 	const uint64 currentTick = now * 1193182 / (1024 * 1000000ULL);

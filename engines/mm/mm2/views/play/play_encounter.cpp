@@ -276,12 +276,12 @@ bool MM2Engine::finishEncounter() {
 	services.refreshMapBoundary();
 	_activeDisplayPage = 1;
 	clearMenu2Cells(0, 0, 39, 24);
-	drawPlayScreenFrame();
-	drawPlayPartyList();
-	drawPlayStatusBar();
-	redrawPlayView();
-	if (_playResidentState[0x3ce] == 1) drawOutdoorPanel();
-	else drawPlayIndoorSidePanel();
+	panels().drawPlayScreenFrame();
+	panels().drawPlayPartyList();
+	panels().drawPlayStatusBar();
+	mapView().redrawView();
+	if (_playResidentState[0x3ce] == 1) mapView().drawOutdoorPanel();
+	else panels().drawPlayIndoorSidePanel();
 	copyDisplayPage(1, 0);
 	_activeDisplayPage = 0;
 	g_engine->updateScreen();

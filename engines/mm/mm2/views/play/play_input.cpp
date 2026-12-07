@@ -157,5 +157,101 @@ uint16 MM2Engine::waitPlayKeyboard(uint16 count) {
 	return 0;
 }
 
+uint16 MM2Engine::readKeyWithAnimation() {
+	Gfx::Windows &w = windows();
+	const uint16 savedAdvance = w.cursorAdvance();
+	w.setCursorAdvance(0);
+	uint16 key;
+	for (;;) {
+		key = pollPlayKeyboard();
+		if (key || shouldQuit())
+			break;
+		const uint16 frame = READ_LE_UINT16(&_playResidentState[0x512]);
+		WRITE_LE_UINT16(&_playResidentState[0x512], uint16(frame + 1));
+		w.writeCharacter(_playResidentState[uint16(0x50a + frame)]);
+		if (READ_LE_UINT16(&_playResidentState[0x512]) == 8)
+			WRITE_LE_UINT16(&_playResidentState[0x512], 0);
+		g_engine->updateScreen();
+		waitTimerTicks(0x32);
+	}
+	w.writeCharacter(' ');
+	w.setCursorAdvance(savedAdvance);
+	g_engine->updateScreen();
+	if (key == 0x1b) {
+		_residentSeed = READ_LE_UINT16(&_playResidentState[0x4a14]);
+		mixResidentSeedWithClock();
+		WRITE_LE_UINT16(&_playResidentState[0x4a14], _residentSeed);
+	}
+	return key;
+}
+
+byte MM2Engine::readKeyInRangeOrEscape(byte first, byte last) {
+	for (;;) {
+		const byte key = byte(readKeyWithAnimation());
+		if (key == 0x1b || shouldQuit())
+			return 0x1b;
+		if (key >= first && key <= last)
+			return key;
+	}
+}
+
+void MM2Engine::handleTwoSlotPrompt(byte lastSlotKey, byte initialSlot, byte &firstSlot, byte &secondSlot) {
+	byte *state = _playResidentState.data();
+	const uint16 firstPrompt = READ_LE_UINT16(state + 0x2ad4), secondPrompt = READ_LE_UINT16(state + 0x2ad6);
+	state[uint16(firstPrompt + 0x0e)] = lastSlotKey;
+	state[uint16(secondPrompt + 10)] = lastSlotKey;
+	setActiveDisplayPage(0);
+	Gfx::Windows &w = windows();
+	const uint16 window = w.createTextWindow(9, 8, 0x1e, 0x0d);
+	w.textWindow(window).restoreMode = 1;
+	w.textWindow(window).background = state[0x342];
+	w.activateTextWindow(window);
+	w.setTextWindowCachedFile(0);
+	w.setTextColor(state[0x345]);
+	w.drawStandardDialogBorder();
+	w.setTextCursor(2, 1);
+	w.writeWrappedString(reinterpret_cast<const char *>(state + firstPrompt));
+	w.setTextCursor(6, 2);
+	w.writeWrappedString(reinterpret_cast<const char *>(state + secondPrompt));
+	w.setTextCursor(2, 4);
+	w.writeWrappedString(reinterpret_cast<const char *>(state + READ_LE_UINT16(state + 0x4a0)));
+	w.setTextCursor(0x13, 1);
+	g_engine->updateScreen();
+	byte second = 0x1b;
+	byte first = initialSlot == 0xff ? readKeyInRangeOrEscape('1', lastSlotKey) : byte(initialSlot + '1');
+	if (first != 0x1b) {
+		w.writeCharacter(first);
+		w.setTextCursor(0x13, 2);
+		second = readKeyInRangeOrEscape('1', lastSlotKey);
+		if (second != 0x1b) {
+			w.writeCharacter(second);
+			first -= '1';
+			second -= '1';
+		}
+	}
+	firstSlot = first;
+	secondSlot = second;
+	w.deactivateTextWindow(window);
+	g_engine->updateScreen();
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 } // namespace MM2
 } // namespace MM

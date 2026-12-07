@@ -891,7 +891,7 @@ bool MM2Engine::startCombatRound() {
 						static const char *const messages[] = {"", "", "Not in Combat", "Combat Only", "Outdoors Only", "Not Enough Gems", "Not Enough Pts"};
 						if (spellError >= ARRAYSIZE(messages)) return false;
 						windows().setTextColor(textColor);
-						showSpellCastError(spellError);
+						panels().showSpellCastError(spellError);
 					}
 					scriptServices.drawPlayStatusSeparator();
 					continue;
@@ -1416,7 +1416,7 @@ bool MM2Engine::startCombatRound() {
 							}
 							if (spellError) {
 								windows().setTextColor(textColor);
-								showSpellCastError(spellError == 2 ? 2 : 4);
+								panels().showSpellCastError(spellError == 2 ? 2 : 4);
 								continue;
 							}
 							WRITE_LE_UINT16(state + 0x5dd6, uint16(member - state));

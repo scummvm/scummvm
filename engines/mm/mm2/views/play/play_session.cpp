@@ -157,27 +157,27 @@ void MM2Engine::showPlayEntry() {
 	for (byte value : _playEventBlocks.current())
 		eventDigest = (eventDigest ^ value) * 16777619U;
 	debug(1, "MM2 map %u event data: %u bytes, FNV-1a %08x", _playMap, _playEventBlocks.current().size(), eventDigest);
-	if (!_playSky.loadFile(getImageResourceName("sky")) || !loadIndoorResources(_playMapType))
+	if (!mapView()._sky.loadFile(getImageResourceName("sky")) || !mapView().loadIndoorResources(_playMapType))
 		error("MM2: Could not load play view resources");
 	_playMapAttributes = _worldData.attributesForMap(_playMap);
 	_playResidentState[0x39c] = _playMapType;
 	_playResidentState[0x39d] = initialOutdoor ? 1 : 0;
 	Common::copy(_playMapAttributes, _playMapAttributes + 0x40, _playResidentState.begin() + 0x5986);
-	if (initialOutdoor && !loadOutdoorTerrain()) error("MM2: Could not load outdoor terrain");
+	if (initialOutdoor && !mapView().loadOutdoorTerrain()) error("MM2: Could not load outdoor terrain");
 	_playResidentState[0x399] = 0xff;
 	if (!loadPlayMapLayers())
 		error("MM2: Could not initialize resident map data");
 	_playDisplayPage.create(g_system->getWidth(), g_system->getHeight(), Graphics::PixelFormat::createFormatCLUT8());
 	_playDisplayPage.clear(0);
 	_activeDisplayPage = 1;
-	drawPlayScreenFrame();
-	drawPlayDateAndFacing();
-	drawPlayPartyList();
-	redrawPlayView();
+	panels().drawPlayScreenFrame();
+	panels().drawPlayDateAndFacing();
+	panels().drawPlayPartyList();
+	mapView().redrawView();
 	if (_playResidentState[0x3ce] == 1)
-		drawOutdoorPanel();
+		mapView().drawOutdoorPanel();
 	else
-		drawPlayIndoorSidePanel();
+		panels().drawPlayIndoorSidePanel();
 	copyDisplayPage(1, 0);
 	_activeDisplayPage = 0;
 	g_engine->updateScreen();
@@ -188,7 +188,7 @@ void MM2Engine::showPlayEntry() {
 	_playResidentState[0x42e] = 1;
 
 	_playServices.reset(new RuntimeServices(*this));
-	_playServices->drawOutdoorPanel = [this]() { drawOutdoorPanel(); };
+	_playServices->drawOutdoorPanel = [this]() { mapView().drawOutdoorPanel(); };
 	_scriptServices.reset(new ScriptServices(*this));
 	_playServices->beginEncounter = [this]() { return beginEncounter(); };
 	_scriptServices->beginEncounter = [this]() { return beginEncounter(); };
@@ -196,14 +196,14 @@ void MM2Engine::showPlayEntry() {
 	_scriptServices->trapFrame = [this](uint16 frame, uint16 x, uint16 y) { return drawTrapFrame(frame, x, y); };
 	_scriptServices->animateMonsterInput = [this](uint16 &key) { return animateMonsterInput(key); };
 	_scriptServices->freeMonsterFrames = [this]() { freeMonsterFrames(); };
-	_scriptServices->drawTerrainImage = [this](byte image, byte frame) { return drawTerrainImage(image, frame); };
-	_scriptServices->renderView = [this]() { redrawPlayView(); };
-	_scriptServices->reloadResources = [this]() { return reloadPlayResources(); };
+	_scriptServices->drawTerrainImage = [this](byte image, byte frame) { return mapView().drawTerrainImage(image, frame); };
+	_scriptServices->renderView = [this]() { mapView().redrawView(); };
+	_scriptServices->reloadResources = [this]() { return mapView().reloadResources(); };
 	_scriptServices->animateInput = [this](uint16 &key) { return animatePlayInput(key); };
 	_scriptServices->mapTransition = [this](Formats::MapTransitionAction action, uint16 argument, uint32 &result) { return processMapTransition(action, argument, result); };
 	_playServices->transition = [this](const Formats::MapBoundaryResult &boundary) { return processBoundaryTransition(boundary); };
 	_scriptServices->refreshBoundary = [this]() { refreshPlayBoundary(); };
-	_scriptServices->drawOutdoor = [this]() { drawOutdoorPanel(); };
+	_scriptServices->drawOutdoor = [this]() { mapView().drawOutdoorPanel(); };
 	_scriptServices->syncControlRoster = [this]() { return syncControlRoster(); };
 	_scriptServices->selectInnParty = [this](byte mode) { return selectInnParty(mode); };
 	_playServices->showLost = [this]() { return showPartyLost(); };
@@ -242,12 +242,12 @@ bool MM2Engine::restorePendingSave() {
 	_playMap = _playResidentState[0x392];
 	_playMapType = Formats::WorldData::getPlayMapType(_playMap);
 	_playMapAttributes = _worldData.attributesForMap(_playMap);
-	if (!_playMapAttributes || !loadIndoorResources(_playMapType))
+	if (!_playMapAttributes || !mapView().loadIndoorResources(_playMapType))
 		return false;
 	const bool outdoor = _playResidentState[0x39d] != 0;
 	if (outdoor) {
 		_playResidentState[0x16da] = 0xff;
-		if (!loadOutdoorTerrain())
+		if (!mapView().loadOutdoorTerrain())
 			return false;
 	}
 	if (!_playEventBlocks.loadPlayEventBlock(_playMap, outdoor))
@@ -271,14 +271,14 @@ bool MM2Engine::restorePendingSave() {
 		_roster._partySlots.push_back(READ_LE_UINT16(&_playResidentState[0x416 + i * 2]));
 	_playBufferedEvents.clear();
 	_activeDisplayPage = 1;
-	drawPlayScreenFrame();
-	drawPlayDateAndFacing();
-	drawPlayPartyList();
-	redrawPlayView();
+	panels().drawPlayScreenFrame();
+	panels().drawPlayDateAndFacing();
+	panels().drawPlayPartyList();
+	mapView().redrawView();
 	if (_playResidentState[0x3ce] == 1)
-		drawOutdoorPanel();
+		mapView().drawOutdoorPanel();
 	else
-		drawPlayIndoorSidePanel();
+		panels().drawPlayIndoorSidePanel();
 	const bool savedPagesMatch = _pendingSavePages.size() == 320 * 200 * 2 &&
 		_pendingSaveRenderMode == (_renderMode == Common::kRenderCGA ? 1 : 0);
 	if (!savedPagesMatch && !_playResidentState[0x39e] && _playResidentState[0x59c8] >= 0x80) {

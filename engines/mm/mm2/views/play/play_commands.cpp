@@ -50,7 +50,7 @@ namespace MM {
 namespace MM2 {
 
 bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 argument) {
-	Formats::ImageResource &automap = _playAutomap;
+	Formats::ImageResource &automap = mapView()._automap;
 	RuntimeServices &services = *_playServices;
 	ScriptServices &scriptServices = *_scriptServices;
 	switch (action) {
@@ -106,7 +106,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 			uint16 key = argument;
 			while (key != 0x1b) {
 				if (key == 'Q') {
-					drawQuickReference();
+					panels().drawQuickReference();
 					g_engine->updateScreen();
 				}
 				if (key < '1' || key >= '1' + count) {
@@ -229,7 +229,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 										clearMenu2Cells(0x1c, 10, 0x26, 10);
 										windows().setTextColor(state[0x346]);
 										windows().setTextCursor(0x1c, 10);
-										writeConditionName(member[0x26]);
+										panels().writeConditionName(member[0x26]);
 									}
 								} else {
 									member[0x28 + destination] = id; member[0x2e + destination] = member[0x40 + source]; member[0x34 + destination] = attributes;
@@ -420,7 +420,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 						if (!castFromItem && (!member[0x23] || condition >= 0x80 || (condition & 0x70))) continue;
 						const byte castMap = state[0x392], castX = state[0x393], castY = state[0x394];
 						if (!castFromItem) {
-							openSpellTextWindow(member);
+							panels().openSpellTextWindow(member);
 							clearMenu2Cells(1, 20, 38, 22);
 							drawText(2, 21, "Cast Spell Level: ", state[0x346], false); g_engine->updateScreen();
 							window.column = 20; window.row = 21;
@@ -469,7 +469,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 								static const char *const errors[] = {"", "", "Not in Combat", "Combat Only", "Outdoors Only", "Not Enough Gems", "Not Enough Pts"};
 								if (spellError >= ARRAYSIZE(errors)) return false;
 								windows().setTextColor(state[0x346]);
-								showSpellCastError(spellError);
+								panels().showSpellCastError(spellError);
 							}
 						}
 						if (accepted) {
@@ -492,7 +492,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 								if (succeeded) state[0x428] = 1;
 							};
 							if (itemSpell) {
-								restoreSpellTextWindow();
+								panels().restoreSpellTextWindow();
 								drawText(24, 21, "On which (A-F)?", state[0x346], false); g_engine->updateScreen();
 								uint16 itemKey;
 								do {
@@ -676,11 +676,11 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 										}
 									}
 								} else if (spellId == 5) {
-									restoreSpellTextWindow();
+									panels().restoreSpellTextWindow();
 									if (!services.performPlayCommandAction(Formats::kPlayShowMap, 0)) return false;
 									state[0x395] = 1; state[0x39b] = 0; succeeded = true; showMessage = false;
 								} else if (spellId == 1) {
-									restoreSpellTextWindow();
+									panels().restoreSpellTextWindow();
 									drawText(1, 20, "Charges:", state[0x346], false);
 									static const byte columns[] = {10,17,24,10,17,24};
 									for (uint i = 0; i < 6; ++i)
@@ -729,7 +729,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 							}
 							}
 						}
-						restoreSpellTextWindow(); g_engine->updateScreen();
+						panels().restoreSpellTextWindow(); g_engine->updateScreen();
 						state[0x396] = 0;
 						if (castFromItem) state[0x694e] = 0; else state[0x428] = 0;
 						if (accepted && !castFromItem && (castMap != state[0x392] || castX != state[0x393] || castY != state[0x394])) {
@@ -763,7 +763,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 			if (state[0x3ce] != 2) {
 				const uint16 timer = state[0x39d] == 1 ? 0x3e0 : 0x3e1;
 				if (state[timer] || state[0x3da] || state[0x3d8] || state[0x3d9] || state[0x3d5] || state[0x3d6] || state[0x3d7]) {
-					state[0x3ce] = 0; drawOutdoorPanel();
+					state[0x3ce] = 0; mapView().drawOutdoorPanel();
 				}
 				if (state[0x39b] && state[0x59c8] >= 0x80) state[0x42e] = 1;
 			}
@@ -796,7 +796,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 			if (answer == 0x1b) answer = 'N';
 		} while (answer != 'Y' && answer != 'N');
 		if (answer == 'Y') { quitGame(); return false; }
-		scriptServices.drawPlayStatusSeparator(); drawPlayStatusBar();
+		scriptServices.drawPlayStatusSeparator(); panels().drawPlayStatusBar();
 		_playResidentState[0x39a] = 0;
 		return true;
 	}
@@ -840,9 +840,9 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 			for (int x = 15; x >= 0; --x, left -= 16) {
 				const uint index = y * 16 + x;
 				if (images[index] == 0xff) continue;
-				drawPlayFrame(automap, images[index], left, top);
+				mapView().drawFrame(automap, images[index], left, top);
 				const byte feature = resident[0x59d6 + index] & 3;
-				if (feature && !resident[0x39d]) drawPlayFrame(automap, resident[0x1780 + feature - 1], left - 16, top);
+				if (feature && !resident[0x39d]) mapView().drawFrame(automap, resident[0x1780 + feature - 1], left - 16, top);
 			}
 		}
 		const byte tile = images[yPosition * 16 + xPosition];
@@ -853,7 +853,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 		const int left = xPosition * 16 + 0x20, positionTop = 0xac - yPosition * 11;
 		bool showFacing = false;
 		for (;;) {
-			if (showFacing || tile != 0xff) drawPlayFrame(automap, showFacing ? facing : tile, left, positionTop);
+			if (showFacing || tile != 0xff) mapView().drawFrame(automap, showFacing ? facing : tile, left, positionTop);
 			else fillPixelRectInclusive(left, positionTop, left + 15, positionTop + 10, 0);
 			showFacing = !showFacing; g_engine->updateScreen();
 			if (!scriptServices.waitScriptTimerTicks(0xfa)) return false;
@@ -970,7 +970,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 			const uint16 savedSlot = READ_LE_UINT16(resident + uint16(0x416 + first * 2));
 			WRITE_LE_UINT16(resident + uint16(0x416 + first * 2), READ_LE_UINT16(resident + uint16(0x416 + second * 2)));
 			WRITE_LE_UINT16(resident + uint16(0x416 + second * 2), savedSlot);
-			if (first != second) drawPlayPartyList();
+			if (first != second) panels().drawPlayPartyList();
 		}
 		g_engine->updateScreen();
 		setActiveDisplayPage(1);
@@ -1034,7 +1034,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 		else {
 			uint16 selected;
 			if (!scriptServices.readEligibleMember(selected)) return false;
-			if (selected == 0x1b) { drawPlayStatusBar(); return true; }
+			if (selected == 0x1b) { panels().drawPlayStatusBar(); return true; }
 			const uint16 slot = READ_LE_UINT16(resident + 0x416 + selected * 2);
 			if (slot >= 48) return false;
 			Formats::ResidentRandom rng(READ_LE_UINT16(resident + 0x4a14));
@@ -1066,9 +1066,9 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 	}
 	case Formats::kPlaySetPageZero: _activeDisplayPage = 0; return true;
 	case Formats::kPlaySetPageOne: _activeDisplayPage = 1; return true;
-	case Formats::kPlayDrawIndoorPanel: drawPlayIndoorSidePanel(); g_engine->updateScreen(); return true;
-	case Formats::kPlayDrawOutdoorPanel: drawOutdoorPanel(); g_engine->updateScreen(); return true;
-	case Formats::kPlayDrawPartyList: drawPlayPartyList(); g_engine->updateScreen(); return true;
+	case Formats::kPlayDrawIndoorPanel: panels().drawPlayIndoorSidePanel(); g_engine->updateScreen(); return true;
+	case Formats::kPlayDrawOutdoorPanel: mapView().drawOutdoorPanel(); g_engine->updateScreen(); return true;
+	case Formats::kPlayDrawPartyList: panels().drawPlayPartyList(); g_engine->updateScreen(); return true;
 	case Formats::kPlaySearch: return processPlaySearch();
 	case Formats::kPlayRest:
 		return Formats::WorldData::processRest(_playResidentState.data(), _playResidentState.size(), scriptServices);
@@ -1087,10 +1087,10 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 		g_engine->getScreen()->markAllDirty();
 		_activeDisplayPage = 1;
 		scriptServices.clearScreenRegion(8);
-		drawPlayPartyList();
-		if (READ_LE_UINT16(&_playResidentState[0x4e04])) drawPlayStatusBar();
-		redrawPlayView();
-		if (_playResidentState[0x3ce] == 1) drawOutdoorPanel(); else drawPlayIndoorSidePanel();
+		panels().drawPlayPartyList();
+		if (READ_LE_UINT16(&_playResidentState[0x4e04])) panels().drawPlayStatusBar();
+		mapView().redrawView();
+		if (_playResidentState[0x3ce] == 1) mapView().drawOutdoorPanel(); else panels().drawPlayIndoorSidePanel();
 		copyDisplayPage(1, 0);
 		g_engine->updateScreen(); _activeDisplayPage = 1;
 		WRITE_LE_UINT16(&_playResidentState[0x4e04], uint16(READ_LE_UINT16(&_playResidentState[0x4e04]) + 1));
@@ -1111,7 +1111,7 @@ bool MM2Engine::processPlayCommand(Formats::PlayCommandAction action, uint16 arg
 			return false;
 		if (changes.redrawDate) {
 			_activeDisplayPage = 0;
-			drawPlayDateAndFacing();
+			panels().drawPlayDateAndFacing();
 			g_engine->updateScreen();
 		}
 		return true;
