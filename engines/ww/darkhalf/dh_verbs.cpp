@@ -209,8 +209,7 @@ void GameDarkHalf::handleVerb() {
 		break;
 	case 5:
 	case 8:
-		// TODO: r5_r8_handleVerb
-		guess_tempLookAtFallback();
+		r5_r8_handleVerb();
 		break;
 	case 6:
 	case 7:
@@ -231,8 +230,7 @@ void GameDarkHalf::handleVerb() {
 		r12_r19_handleVerb();
 		break;
 	case 13:
-		// TODO: r13_handleVerb
-		guess_tempLookAtFallback();
+		r13_handleVerb();
 		break;
 	case 14:
 	case 22:
@@ -249,8 +247,7 @@ void GameDarkHalf::handleVerb() {
 		r16_handleVerb();
 		break;
 	case 20:
-		// TODO: r20_handleVerb
-		guess_tempLookAtFallback();
+		r20_handleVerb();
 		break;
 	case 21:
 		// TODO: r21_handleVerb
@@ -1023,6 +1020,281 @@ void GameDarkHalf::guess_writeInTrance() {
 // Displays the whole background
 void GameDarkHalf::displayBackground() {
 	_vm->_screen->drawSurface(_backgroundSurface, 0, 0);
+}
+
+void GameDarkHalf::r5_r8_handleVerb() {
+	if (_roomNumber == 5) {
+		// Objects 248: window, 249: chairs, 251: door, 253: books, 254: projector
+		switch (_verbNumber) {
+		case kVerbLook:
+			displayText(_hotspotTextId);
+			break;
+		case kVerbOpen:
+			if (_hotspotTextId == 248)
+				displayText(1053);
+			else if (_hotspotTextId == 251)
+				displayText(1122);
+			break;
+		case kVerbClose:
+			if (_hotspotTextId == 248)
+				displayText(1120);
+			break;
+		case kVerbUse:
+			if (_hotspotTextId == 249)
+				displayText(1121);
+			else if (_hotspotTextId == 253)
+				displayText(1123);
+			else if (_hotspotTextId == 254)
+				displayText(1124);
+			else if (_hotspotTextId == 248)
+				guess_r5_climbOutWindow();
+			else if (_hotspotTextId == inventoryHotspotId(8))
+				guess_r5_putOnDisguise();
+			else
+				displayText(1063);
+			break;
+		case kVerbGiveTo:
+			displayText(1063);
+			break;
+		default:
+			break;
+		}
+	} else if (_roomNumber == 8) {
+		// Objects 242: window, 243: tree, 244: door, 246: bench, 247: town
+		switch (_verbNumber) {
+		case kVerbLook:
+			displayText(_hotspotTextId);
+			break;
+		case kVerbOpen:
+			if (_hotspotTextId == 244)
+				displayText(1118);
+			else if (_hotspotTextId == 242)
+				displayText(1119);
+			break;
+		case kVerbUse:
+			if (_hotspotTextId == 246)
+				displayText(1117);
+			else if (_hotspotTextId == 243 && _firstObjectId == inventoryHotspotId(15))
+				guess_r8_useRopeOnTree();
+			else
+				displayText(1063);
+			break;
+		case kVerbWalkTo:
+			if (_hotspotTextId == 247)
+				refreshBackground(10, 25, 65, 0, true);
+			break;
+		case kVerbGiveTo:
+			displayText(1063);
+			break;
+		default:
+			break;
+		}
+	}
+}
+
+// TODO: thadgo0.pcx, dthadgo0.pcx, climb18.pcx, kra08
+void GameDarkHalf::guess_r5_climbOutWindow() {
+	warning("guess_r5_climbOutWindow: not implemented yet");
+}
+
+// TODO: fdisg.pcx (kua02)
+void GameDarkHalf::guess_r5_putOnDisguise() {
+	warning("guess_r5_putOnDisguise: not implemented yet");
+}
+
+// TODO: climb0.pcx, text 1170
+void GameDarkHalf::guess_r8_useRopeOnTree() {
+	warning("guess_r8_useRopeOnTree: not implemented yet");
+}
+
+void GameDarkHalf::r13_handleVerb() {
+	// Objects 107: front door, 108: photos, 109: salesman (the manager), 110: salesman (the kid), 111: film, 112: sign
+	switch (_verbNumber) {
+	case kVerbLook:
+		displayText(_hotspotTextId);
+		break;
+	case kVerbOpen:
+		if (_hotspotTextId == 107)
+			refreshBackground(11, 165, 125, 2, true);
+		break;
+	case kVerbTalkTo:
+		if (_hotspotTextId == 109) {
+			if (_chapter > 2)
+				r13_managerRefusesToTalk();
+			else
+				guess_r13_talkToManager();
+		} else if (_hotspotTextId == 110) {
+			if (_chapter == 2) {
+				// Film (item 10) left at the photo store or not
+				if (_inventoryItems[10].locationId == 13)
+					guess_r13_kidDialog(2);
+				else
+					guess_r13_kidDialog(3);
+			} else if (_chapter >= 3) {
+				guess_r13_kidDialog(4);
+			}
+		}
+		break;
+	case kVerbGiveTo:
+		if (_hotspotTextId == 110) {
+			if (_firstObjectId == inventoryHotspotId(2))
+				guess_r13_kidDialog(0);
+			else if (_firstObjectId == inventoryHotspotId(10))
+				guess_r13_kidDialog(1);
+			else if (_firstObjectId == inventoryHotspotId(17))
+				guess_r13_giveBookToKid();
+			else if (_firstObjectId == inventoryHotspotId(4))
+				guess_r13_giveMoneyToKid();
+			else
+				displayText(1075);
+		} else if (_hotspotTextId == 109) {
+			if (_firstObjectId == inventoryHotspotId(4))
+				guess_r13_giveMoneyToManager();
+			else
+				displayText(1063);
+		}
+		break;
+	case kVerbPickUp:
+		if (_hotspotTextId == 111)
+			r13_pickUpFilm();
+		else if (_hotspotTextId == 108)
+			r13_pickUpPhotos();
+		else if (_hotspotTextId == 112)
+			displayText(1060);
+		break;
+	case kVerbUse:
+		displayText(1063);
+		break;
+	default:
+		break;
+	}
+}
+
+void GameDarkHalf::r13_managerRefusesToTalk() {
+	guess_beginDialog("misc.txt");
+	CursorMan.showMouse(false);
+	guess_displayDialog(82, false, 0, false, nullptr, 0);
+	_vm->waitMillis(4000);
+	guess_endDialog();
+	displayKeybdn();
+	CursorMan.showMouse(true);
+}
+
+// The new film, bought at the photo store
+void GameDarkHalf::r13_pickUpFilm() {
+	displayText(1065);
+	_gameFlags6 |= 0x8000;
+	moveObjectToNowhere(111);
+	_inventoryItems[35].locationId = -1;
+	refreshBackground(_roomNumber, _thadX, _thadY, 3, false);
+}
+
+// The photos: picture of the killer (item 32)
+void GameDarkHalf::r13_pickUpPhotos() {
+	displayText(1065);
+	displayCharacterSpriteAction(1, 1);
+	_gameFlags7 |= 0x200;
+	_inventoryItems[32].locationId = -1;
+	moveObjectToNowhere(108);
+	refreshBackground(_roomNumber, _thadX, _thadY, 1, false);
+}
+
+// TODO
+void GameDarkHalf::guess_r13_talkToManager() {
+	warning("guess_r13_talkToManager: not implemented yet");
+}
+
+// TODO
+void GameDarkHalf::guess_r13_kidDialog(int arg) {
+	warning("guess_r13_kidDialog(%d): not implemented yet", arg);
+}
+
+// TODO
+void GameDarkHalf::guess_r13_giveBookToKid() {
+	warning("guess_r13_giveBookToKid: not implemented yet");
+}
+
+// TODO
+void GameDarkHalf::guess_r13_giveMoneyToKid() {
+	warning("guess_r13_giveMoneyToKid: not implemented yet");
+}
+
+// TODO
+void GameDarkHalf::guess_r13_giveMoneyToManager() {
+	warning("guess_r13_giveMoneyToManager: not implemented yet");
+}
+
+void GameDarkHalf::r20_handleVerb() {
+	// Objects 165: barber, 166: razor, 167: door, 169: chair, 171: hair dryer, 172: hair products
+	switch (_verbNumber) {
+	case kVerbLook:
+		displayText(_hotspotTextId);
+		break;
+	case kVerbPickUp:
+		if (_hotspotTextId == 166)
+			r20_pickUpRazor();
+		else
+			displayText(1060);
+		break;
+	case kVerbTalkTo:
+		if (_hotspotTextId == 165) {
+			if (_chapter == 2)
+				guess_r20_talkToBarberChapter2();
+			else if (_chapter == 3)
+				guess_r20_talkToBarberChapter3();
+		} else {
+			displayText(1164);
+		}
+		break;
+	case kVerbOpen:
+		if (_hotspotTextId == 167) {
+			refreshBackground(10, 205, 75, 5, true);
+			if (!(_gameFlags0 & 0x8000)) {
+				_gameFlags1 &= ~1;
+				_gameFlags2 &= ~0x2000;
+			}
+		} else {
+			displayText(1161);
+		}
+		break;
+	case kVerbUse:
+		if (_hotspotTextId == 169)
+			displayText(1160);
+		else if (_hotspotTextId == 171)
+			displayText(1162);
+		else if (_hotspotTextId == 172)
+			displayText(1163);
+		break;
+	case kVerbSearch:
+		displayText(1161);
+		break;
+	default:
+		break;
+	}
+}
+
+// Only possible when the barber isn't cutting hair, or when the customer is hiding
+void GameDarkHalf::r20_pickUpRazor() {
+	if ((_gameFlags1 & 1) && !(_gameFlags0 & 0x8000))
+		return;
+
+	displayText(1065);
+	displayCharacterSpriteAction(1, 8);
+	_vm->waitMillis(500);
+	_gameFlags6 |= 0x800;
+	_inventoryItems[28].locationId = -1;
+	moveObjectToNowhere(166);
+	refreshBackground(_roomNumber, _thadX, _thadY, 1, false);
+}
+
+// TODO
+void GameDarkHalf::guess_r20_talkToBarberChapter2() {
+	warning("guess_r20_talkToBarberChapter2: not implemented yet");
+}
+
+// TODO
+void GameDarkHalf::guess_r20_talkToBarberChapter3() {
+	warning("guess_r20_talkToBarberChapter3: not implemented yet");
 }
 
 } // End of namespace DarkHalf
