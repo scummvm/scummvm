@@ -33,7 +33,6 @@
 #include "twine/menu/interface.h"
 #include "twine/renderer/renderer_software.h"
 #include "twine/renderer/redraw.h"
-#include "twine/renderer/shadeangletab.h"
 #include "twine/resources/resources.h"
 #include "twine/scene/actor.h"
 #include "twine/scene/grid.h"
@@ -188,12 +187,12 @@ IVec3 Renderer::setInverseAngleCamera(int32 alpha, int32 beta, int32 gamma) {
 IVec3 Renderer::setAngleCamera(int32 alpha, int32 beta, int32 gamma) {
 	const int32 cAlpha = ClampAngle(alpha);
 	const int32 cAlpha2 = ClampAngle(alpha + LBAAngles::ANGLE_90);
-	const int32 nSin = sinTab[cAlpha];
-	const int32 nCos = sinTab[cAlpha2];
+	const int32 nSin = LBAAngles::sinTab[cAlpha];
+	const int32 nCos = LBAAngles::sinTab[cAlpha2];
 	const int32 cGamma = ClampAngle(gamma);
 	const int32 cGamma2 = ClampAngle(gamma + LBAAngles::ANGLE_90);
-	int32 nSin2 = sinTab[cGamma];
-	int32 nCos2 = sinTab[cGamma2];
+	int32 nSin2 = LBAAngles::sinTab[cGamma];
+	int32 nCos2 = LBAAngles::sinTab[cGamma2];
 
 	_matrixWorld.row1.x = nCos2;
 	_matrixWorld.row1.y = -nSin2;
@@ -204,8 +203,8 @@ IVec3 Renderer::setAngleCamera(int32 alpha, int32 beta, int32 gamma) {
 
 	const int32 cBeta = ClampAngle(beta);
 	const int32 cBeta2 = ClampAngle(beta + LBAAngles::ANGLE_90);
-	nSin2 = sinTab[cBeta];
-	nCos2 = sinTab[cBeta2];
+	nSin2 = LBAAngles::sinTab[cBeta];
+	nCos2 = LBAAngles::sinTab[cBeta2];
 
 	int32 h = _matrixWorld.row1.x;
 	_matrixWorld.row1.x = (nCos2 * h) >> 14;
@@ -265,8 +264,8 @@ void Renderer::setFollowCamera(int32 targetX, int32 targetY, int32 targetZ, int3
 
 IVec2 Renderer::rotate(int32 side, int32 forward, int32 angle) const {
 	if (angle) {
-		const int32 nSin = sinTab[ClampAngle(angle)];
-		const int32 nCos = sinTab[ClampAngle((angle + LBAAngles::ANGLE_90))];
+		const int32 nSin = LBAAngles::sinTab[ClampAngle(angle)];
+		const int32 nCos = LBAAngles::sinTab[ClampAngle((angle + LBAAngles::ANGLE_90))];
 
 		const int32 x0 = ((side * nCos) + (forward * nSin)) >> 14;
 		const int32 y0 = ((forward * nCos) - (side * nSin)) >> 14;
@@ -282,8 +281,8 @@ void Renderer::rotMatIndex2(IMatrix3x3 *pDest, const IMatrix3x3 *pSrc, const IVe
 	const int32 lGamma = angleVec.z;
 
 	if (lAlpha) {
-		int32 nSin = sinTab[ClampAngle(lAlpha)];
-		int32 nCos = sinTab[ClampAngle(lAlpha + LBAAngles::ANGLE_90)];
+		int32 nSin = LBAAngles::sinTab[ClampAngle(lAlpha)];
+		int32 nCos = LBAAngles::sinTab[ClampAngle(lAlpha + LBAAngles::ANGLE_90)];
 
 		pDest->row1.x = pSrc->row1.x;
 		pDest->row2.x = pSrc->row2.x;
@@ -299,8 +298,8 @@ void Renderer::rotMatIndex2(IMatrix3x3 *pDest, const IMatrix3x3 *pSrc, const IVe
 	}
 
 	if (lGamma) {
-		int32 nSin = sinTab[ClampAngle(lGamma)];
-		int32 nCos = sinTab[ClampAngle(lGamma + LBAAngles::ANGLE_90)];
+		int32 nSin = LBAAngles::sinTab[ClampAngle(lGamma)];
+		int32 nCos = LBAAngles::sinTab[ClampAngle(lGamma + LBAAngles::ANGLE_90)];
 
 		tmp.row1.z = pSrc->row1.z;
 		tmp.row2.z = pSrc->row2.z;
@@ -317,8 +316,8 @@ void Renderer::rotMatIndex2(IMatrix3x3 *pDest, const IMatrix3x3 *pSrc, const IVe
 	}
 
 	if (lBeta) {
-		int32 nSin = sinTab[ClampAngle(lBeta)];
-		int32 nCos = sinTab[ClampAngle(lBeta + LBAAngles::ANGLE_90)];
+		int32 nSin = LBAAngles::sinTab[ClampAngle(lBeta)];
+		int32 nCos = LBAAngles::sinTab[ClampAngle(lBeta + LBAAngles::ANGLE_90)];
 
 		if (pSrc == pDest) {
 			tmp.row1.x = pSrc->row1.x;
