@@ -547,6 +547,12 @@ Common::Error NGIEngine::startXmlGame() {
 }
 
 Common::Error NGIEngine::run() {
+	// CGame::Destroy (FD124) clears +100 when the game ends
+	struct RunningFlag {
+		bool &_flag;
+		explicit RunningFlag(bool &flag) : _flag(flag) {}
+		~RunningFlag() { _flag = false; }
+	} runningFlag(_gameRunning);
 	_globalMessageQueueList.reset(new GlobalMessageQueueList);
 	_aniHandler.reset(new AniHandler);
 	const bool timedUpdates = _gameVersion >= 201509;
@@ -570,6 +576,7 @@ Common::Error NGIEngine::run() {
 				return result;
 			_gameProject = _gameLoader->_gameProject.get();
 			setupXmlKeymaps();
+			_gameRunning = true; // CGame::Run (FC19E)
 			result = runSplash();
 			if (result.getCode() != Common::kNoError)
 				return result;
@@ -587,6 +594,7 @@ Common::Error NGIEngine::run() {
 		if (result.getCode() != Common::kNoError)
 			return result;
 
+		_gameRunning = true; // CGame::Run (FC19E)
 		if (usesXMLProject()) {
 			setupXmlKeymaps();
 			result = startXmlGame();
@@ -1011,8 +1019,11 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 	// CGame::Update (FE5C4): every call draws and presents first, then UpdateContent runs;
 	// redraw is false for the extra updates of --debugflags=fast: they draw only when the update asks
 	bool drawn = false;
-	if (timedUpdates && redraw && !_modalObject && usesXMLProject()) {
+	// +101 is set around the render, a nested call does not render
+	if (timedUpdates && redraw && !_modalObject && usesXMLProject() && !_renderLock) {
+		_renderLock = true;
 		drawFrame(brightness);
+		_renderLock = false;
 		drawn = true;
 	}
 

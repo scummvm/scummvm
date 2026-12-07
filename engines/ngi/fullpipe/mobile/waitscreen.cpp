@@ -60,12 +60,12 @@ bool WaitScreen::update(int percent) {
 	return false;
 }
 
-// CWaitScreen::Render (128568); CGame +100 (running) is always set, +101 is the lock
+// CWaitScreen::Render (128568): only while the game runs (+100) and outside a render (+101)
 void WaitScreen::render(bool clear) {
-	static bool rendering = false;
-	if (rendering)
+	if (!g_ngi->_gameRunning || g_ngi->_renderLock)
 		return;
-	rendering = true;
+	const bool lock = g_ngi->_renderLock;
+	g_ngi->_renderLock = true;
 	g_ngi->_backgroundSurface.fillRect(Common::Rect(g_ngi->_backgroundSurface.w, g_ngi->_backgroundSurface.h), 0); // CRender::Clear
 	Scene::render(clear);
 	// CRender::Present
@@ -76,7 +76,7 @@ void WaitScreen::render(bool clear) {
 	Common::Event event;
 	while (g_ngi->getEventManager()->pollEvent(event)) {
 	}
-	rendering = false;
+	g_ngi->_renderLock = lock;
 }
 
 // CGame::CallWaitScreen (FC1F0)

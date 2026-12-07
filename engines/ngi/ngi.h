@@ -440,6 +440,8 @@ public:
 	Inventory *_inventory = nullptr;
 	/** CGame +120: the scene of the wait screen (SC_LDR), owned by the scene list under the id 1 */
 	WaitScreen *_waitScreen = nullptr;
+	bool _gameRunning = false; // CGame +100 (set by Run FC19E, cleared by Destroy FD124)
+	bool _renderLock = false; // CGame +101 (CGame::Update FE5C4 and the wait and splash renders)
 	/** CGame +124: the splash scene (CGame::CreateSplashScreen) while the game starts, 0 afterwards */
 	Common::ScopedPtr<SplashScreen> _splashScreen;
 	/** CGame::IncrementLoadingPercent (FC288): MSG_INC_LOAD_PERCENT to the splash, if any */

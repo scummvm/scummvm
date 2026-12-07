@@ -60,8 +60,9 @@ void SplashScreen::onHide() {
 	_showing = false;
 }
 
-// CSplashScreen::RenderFromUpdate (1285D0): Clear, Render, Present (CGame +101 unused)
+// CSplashScreen::RenderFromUpdate (1285D0): +101 is set around the render, then cleared
 void SplashScreen::renderFromUpdate() {
+	g_ngi->_renderLock = true;
 	render(true);
 	g_ngi->_system->copyRectToScreen(g_ngi->_backgroundSurface.getPixels(), g_ngi->_backgroundSurface.pitch, 0, 0, g_ngi->_backgroundSurface.w, g_ngi->_backgroundSurface.h);
 	g_ngi->_system->updateScreen();
@@ -69,6 +70,7 @@ void SplashScreen::renderFromUpdate() {
 	Common::Event event;
 	while (g_ngi->getEventManager()->pollEvent(event)) {
 	}
+	g_ngi->_renderLock = false;
 }
 
 // CSplashScreenController::CSplashScreenController (1A6810); +12 is set and never read
