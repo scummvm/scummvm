@@ -23,7 +23,6 @@
 #include "common/textconsole.h"
 #include "twine/input.h"
 #include "twine/renderer/renderer.h"
-#include "twine/renderer/shadeangletab.h"
 #include "twine/scene/actor.h"
 #include "twine/scene/animations.h"
 #include "twine/scene/collision.h"
@@ -104,7 +103,7 @@ int32 Movements::getAngle(int32 x0, int32 z0, int32 x1, int32 z1) {
 
 	int32 startAngle = LBAAngles::ANGLE_0;
 	//	stopAngle  = LBAAngles::ANGLE_90;
-	const int16 *shadeAngleTab3(&sinTab[LBAAngles::ANGLE_135]);
+	const int16 *shadeAngleTab3(&LBAAngles::sinTab[LBAAngles::ANGLE_135]);
 	while (shadeAngleTab3[startAngle] > destAngle) {
 		startAngle++;
 	}
@@ -153,7 +152,7 @@ int32 Movements::getAngle(int32 x0, int32 z0, int32 x1, int32 z1) {
 
 	while (start < (end - 1)) {
 		int32 angle = (start + end) >> 1;
-		diff = tmp - sinTab[angle];
+		diff = tmp - LBAAngles::sinTab[angle];
 		if (diff > 0) {
 			end = angle;
 		} else {
@@ -164,7 +163,7 @@ int32 Movements::getAngle(int32 x0, int32 z0, int32 x1, int32 z1) {
 		}
 	}
 	if (diff) {
-		if (tmp <= ((sinTab[start] + sinTab[end]) >> 1)) {
+		if (tmp <= ((LBAAngles::sinTab[start] + LBAAngles::sinTab[end]) >> 1)) {
 			start = end;
 		}
 	}
