@@ -1683,7 +1683,10 @@ bool AniObject::fastStartMovement(int movementId, bool reverse) {
 	int frame = 0;
 	if (!reverse) {
 		Movement *movement = _movement;
-		frame = (int)(movement->_currMovement ? movement->_currMovement->_phases.size() : movement->_phases.size()) - 1;
+		if (g_ngi->_gameVersion >= 201509)
+			frame = (int)movement->_phases.size() - 2; // the last real phase: the end statics is our extra last one
+		else
+			frame = (int)(movement->_currMovement ? movement->_currMovement->_phases.size() : movement->_phases.size()) - 1;
 	}
 	setCurFrame(frame, true, true);
 	stopMovement();
