@@ -66,8 +66,8 @@ class Interact : public CObject {
 	int _cursor = 0;
 	/** +56: copy of the object (attribute "copy") */
 	int _copy = 0;
-	/** attribute "heroScene": where the hero is looked for, 0 = the interaction's scene */
-	int16 _heroSceneId = 0;
+	/** +28: the hero (CAniObject of scene "heroScene"), found by the constructor */
+	AniObject *_hero = nullptr;
 	/** +76, +84, +92: the originals of ves, act and importance (CleanXml restores them) */
 	int _weightOriginal = 0;
 	float _activityOriginal = 1.0f;
@@ -80,7 +80,7 @@ class Interact : public CObject {
 
  public:
 	Interact();
-	/** CInteract::CInteract(scene, node, cursor) (106010); the hero is found on demand (getHero) */
+	/** CInteract::CInteract(scene, node, cursor) (106010) */
 	Interact(Scene *scene, const XmlNode &node, int cursor);
 	~Interact() override;
 
@@ -96,8 +96,7 @@ class Interact : public CObject {
 	/** CInteract::GetObjectOriginal (105A7A) and GetSceneId (105A7E) */
 	int getObjectOriginal() const { return _objectId; }
 	int getSceneId() const { return _sceneId; }
-	/** +28: the hero (CAniObject of scene "heroScene"), looked up on demand */
-	AniObject *getHero() const;
+	AniObject *getHero() const { return _hero; }
 	/** CInteract::GetHeroPos (105A9E): the hero's center in the interaction statics; (0, 0) if none */
 	Vector2 getHeroPos();
 	/** CInteract::Run (106468): INTERACT_PRESTART, movements to the statics, INTERACT_STARTED */
@@ -128,6 +127,7 @@ struct SceneInteractions {
 
 class InteractionController : public CObject {
 	friend struct LoadDump;
+	friend void checkOnShow();
 	friend bool canInteractAny(GameObject *obj1, GameObject *obj2, int invId);
 
 public:

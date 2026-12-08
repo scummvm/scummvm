@@ -545,7 +545,10 @@ Interact::Interact(Scene *scene, const XmlNode &node, int cursor) {
 	ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
 	if (*node.attrStr("hero", "")) {
 		_heroId = static_cast<int16>(ids.find(node.attrStr("hero", "")));
-		_heroSceneId = static_cast<int16>(ids.find(node.attrStr("heroScene", "")));
+		// the scenes exist: CGame::OnShow made them before CGame::LoadInteractions
+		const int heroSceneId = ids.find(node.attrStr("heroScene", ""));
+		Scene *heroScene = heroSceneId ? g_ngi->findScene(heroSceneId) : scene;
+		_hero = heroScene ? heroScene->findAniObjectById(_heroId, 0) : nullptr;
 		_heroOffsetX = static_cast<int>(node.attrFloat("x", 0.0f));
 		_heroOffsetY = static_cast<int>(node.attrFloat("y", 0.0f));
 		_heroStaticId = static_cast<int16>(ids.find(node.attrStr("heroStatic", "")));
@@ -729,18 +732,10 @@ bool Entrance::load(MfcArchive &file) {
 }
 
 GameObject *Interact::getObject() const {
-	// findScene would load a scene that is not loaded
 	Scene *scene = g_ngi->findLoadedScene(_sceneId);
 	if (!scene)
 		return nullptr;
 	return scene->findVisibleObject(_objectId, _copy);
-}
-
-AniObject *Interact::getHero() const {
-	if (!_heroId)
-		return nullptr;
-	Scene *scene = g_ngi->findLoadedScene(_heroSceneId ? _heroSceneId : _sceneId);
-	return scene ? scene->findAniObjectById(_heroId, 0) : nullptr;
 }
 
 bool Interact::canBeRunNow(bool checkItem) const {

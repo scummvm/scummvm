@@ -237,6 +237,19 @@ void LoadDump::dumpBehavior(const BehaviorController *controller) {
 	}
 }
 
+// scene of the hero of an interaction: 0 its own, -1 none found
+static int heroSceneOf(const Interact &interact) {
+	if (!interact._heroId)
+		return 0;
+	if (!interact._hero)
+		return -1;
+	for (const SceneTag &tag : *g_ngi->_gameProject->_sceneTagList) {
+		if (tag._scene && tag._sceneId != interact._sceneId && tag._scene->findAniObjectById(interact._heroId, 0) == interact._hero)
+			return tag._sceneId;
+	}
+	return 0;
+}
+
 void LoadDump::dumpInteractions(const Scene &scene) {
 	InteractionController *controller = getGameLoaderInteractionController();
 	if (!controller)
@@ -247,7 +260,7 @@ void LoadDump::dumpInteractions(const Scene &scene) {
 		for (const ObjectInteractions &object : interactions._objects) {
 			for (const Interact *interact : object._interacts) {
 				line(Common::String::format("INTERACT object %s key %d hero %s heroScene %d cursorObj %d objStatic %s heroStatic %s state %d,%d heroOfs %d,%d heroMirror %d scene %d weight %d flags %u name %s act %s description %s cursor %d copy %d weightOrig %d actOrig %s importance %s importanceOrig %s queue %s",
-					idName(interact->_objectId).c_str(), object._key, idName(interact->_heroId).c_str(), interact->_heroSceneId, interact->_cursorObjectId, idName(interact->_objectStaticId).c_str(),
+					idName(interact->_objectId).c_str(), object._key, idName(interact->_heroId).c_str(), heroSceneOf(*interact), interact->_cursorObjectId, idName(interact->_objectStaticId).c_str(),
 					idName(interact->_heroStaticId).c_str(), interact->_objectState1, interact->_objectState2, interact->_heroOffsetX, interact->_heroOffsetY, interact->_heroMirror,
 					interact->_sceneId, interact->_weight, interact->_flags, quoted(interact->_actionName).c_str(), fl(interact->_activity).c_str(), quoted(interact->_description).c_str(),
 					interact->_cursor, interact->_copy, interact->_weightOriginal, fl(interact->_activityOriginal).c_str(), fl(interact->_importance).c_str(), fl(interact->_importanceOriginal).c_str(),
