@@ -928,7 +928,7 @@ EngineState Menu::run() {
 			_engine->_music->playMidiFile(9); // LBA's Theme
 		}
 	} else {
-		_engine->_music->playMusic(6); // LBA2's Theme
+		_engine->_music->playMusic(6, true); // LBA2's Theme
 	}
 
 	ScopedCursor scoped(_engine);

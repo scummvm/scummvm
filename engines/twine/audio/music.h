@@ -56,7 +56,7 @@ private:
 public:
 	// TODO: implement the handling
 	int32 _nextMusic = -1;       // lba2: NextMusic
-	int32 _nextMusicTimer;       // lba2: NextMusicTimer
+	int32 _nextMusicTimer = 0;   // lba2: NextMusicTimer
 	bool _stopLastMusic = false; // lba2: StopLastMusic
 private:
 	/** Stop CD music */
@@ -82,7 +82,8 @@ public:
 	 * Generic play music, according with settings it plays CD or high quality sounds instead
 	 * @param track track number to play
 	 */
-	bool playMusic(int32 track);
+	bool playMusic(int32 track, bool immediate = false);
+	void checkNextMusic();
 	/**
 	 * Play MIDI music
 	 * @param midiIdx music index under mini_mi_win.hqr
