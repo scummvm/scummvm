@@ -526,6 +526,14 @@ void BehaviorController::enableAllQueuesForAni(AniObject *ani, int flag) {
 	}
 }
 
+// CBehaviorController::EnableAllQueuesForAni (F3664): the key of CBehaviorAni::GetAniId (F322C)
+void BehaviorController::enableAllQueuesForAni(uint key, bool enable) {
+	for (uint i = 0; i < _behaviors.size(); i++) {
+		if (_behaviors[i]._ani && _behaviors[i]._ani->getKey() == key)
+			enableAllQueuesForAni(_behaviors[i]._ani, enable);
+	}
+}
+
 BehaviorMove *BehaviorController::getAniQueue(AniObject *ani, int id1, int id2) {
 	for (uint i = 0; i < _behaviors.size(); i++) {
 		if (_behaviors[i]._ani == ani) {

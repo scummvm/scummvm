@@ -150,6 +150,8 @@ class BehaviorController : public CObject {
 	void enableMoves(AniObject *ani, int queueId, bool enable);
 
 	void enableAllQueuesForAni(AniObject *ani, int flag);
+	/** CBehaviorController::EnableAllQueuesForAni (F3664): the animation by its key */
+	void enableAllQueuesForAni(uint key, bool enable);
 
 	BehaviorMove *getAniQueue(AniObject *ani, int id1, int id2);
 	/** CBehaviorController::GetAniQueue (F362C) */
