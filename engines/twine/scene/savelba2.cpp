@@ -51,7 +51,6 @@ namespace {
 // 32-bit layout even for records containing pointers.
 constexpr byte kSaveVersion = 36;
 constexpr byte kSaveCompressed = 0x80;
-constexpr uint32 kSaveThumbnailSize = 160 * 120;
 constexpr uint32 kMaxSavePayload = 640 * 480;
 constexpr uint32 kMaxPlayerName = 100;
 constexpr uint32 kMaxValidPosition = 50000;
@@ -640,6 +639,41 @@ bool readLba2SaveHeader(Common::SeekableReadStream &file, Common::String &name, 
 		name += ch;
 	}
 	return file.size() - file.pos() > (compressed ? 4 : kSaveThumbnailSize);
+}
+
+bool loadLba2SaveThumbnail(Common::SeekableReadStream &file, byte *out) {
+	if (!out) {
+		return false;
+	}
+	Common::String name;
+	int32 cube;
+	bool compressed;
+	if (!readLba2SaveHeader(file, name, cube, compressed)) {
+		return false;
+	}
+
+	Common::ScopedPtr<LzssReadStream> decompressed;
+	Common::SeekableReadStream *payload = &file;
+	if (compressed) {
+		const uint32 size = file.readUint32LE();
+		if (size <= kSaveThumbnailSize || size > kMaxSavePayload || file.err() || file.eos()) {
+			return false;
+		}
+		const int64 remaining = file.size() - file.pos();
+		if (remaining <= 0 || remaining > kMaxSavePayload + kMaxSavePayload / 8) {
+			return false;
+		}
+		Common::SeekableReadStream *encoded = file.readStream(remaining);
+		if (!encoded) {
+			return false;
+		}
+		decompressed.reset(new LzssReadStream(encoded, 1, size));
+		if (decompressed->err()) {
+			return false;
+		}
+		payload = decompressed.get();
+	}
+	return payload->read(out, kSaveThumbnailSize) == kSaveThumbnailSize;
 }
 
 bool GameState::loadLba2Game(Common::SeekableReadStream &file) {
