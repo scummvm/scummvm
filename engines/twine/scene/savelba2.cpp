@@ -894,7 +894,14 @@ bool GameState::restoreLba2Scene() {
 		actor._doorWidth = source.doorWidth;
 		actor._brickSound = source.brickSound;
 		actor._zoneSce = source.zone;
-		actor._carryBy = source.carriedBy >= 0 && source.carriedBy < scene._nbObjets ? source.carriedBy : -1;
+		if (source.carriedBy & CARRY_BY_DECORS) {
+			// classic CarryBy may encode decor index | CARRY_BY_DECORS
+			actor._carryBy = source.carriedBy;
+		} else if (source.carriedBy >= 0 && source.carriedBy < scene._nbObjets) {
+			actor._carryBy = source.carriedBy;
+		} else {
+			actor._carryBy = -1;
+		}
 		actor._objCol = source.objCollision < scene._nbObjets ? source.objCollision : -1;
 		actor.SampleAlways = source.sample;
 		actor.SampleVolume = source.sampleVolume;

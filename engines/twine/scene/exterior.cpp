@@ -28,6 +28,7 @@
 #include "twine/renderer/screens.h"
 #include "twine/resources/hqr.h"
 #include "twine/resources/resources.h"
+#include "twine/scene/actor.h"
 #include "twine/scene/exterior.h"
 #include "twine/scene/gamestate.h"
 #include "twine/scene/grid.h"
@@ -37,7 +38,7 @@
 namespace TwinE {
 
 constexpr int kExteriorCellSize = 512;
-constexpr int kWorldSize = 32768; // classic WORLD_SIZE — one exterior cube
+constexpr int kWorldSize = 32768; // classic WORLD_SIZE - one exterior cube
 constexpr int kSeaPolyCote = 4;   // classic NB_POLYS_COTE
 constexpr int32 kSeaY = -50;      // classic Y_SEA
 
@@ -206,7 +207,8 @@ bool Exterior::load(TwinEEngine *engine, int cube) {
 	}
 	scene._alphaLight = alpha & 0xFFFF;
 	scene._betaLight = beta;
-	debug(2, "Loaded exterior terrain for cube %d from %s entry %d (sea bits %04x)", cube, archive, entry, _cubeBitField);
+	debug(1, "Loaded exterior terrain for cube %d from %s entry %d map(%u,%u) idx %d decors %d (sea bits %04x)",
+	      cube, archive, entry, scene._currentCubeX, scene._currentCubeY, index, numDecors, _cubeBitField);
 	return true;
 }
 
@@ -287,9 +289,8 @@ void Exterior::drawOneSea(TwinEEngine *engine, int32 near) {
 					tu[n] = u[idx];
 					tv[n] = v[idx];
 				}
-				if ((tp[0].z <= near || tp[0].z >= _farClip) &&
-				    (tp[1].z <= near || tp[1].z >= _farClip) &&
-				    (tp[2].z <= near || tp[2].z >= _farClip)) {
+				if (tp[0].z <= near || tp[1].z <= near || tp[2].z <= near ||
+				    tp[0].z >= _farClip || tp[1].z >= _farClip || tp[2].z >= _farClip) {
 					continue;
 				}
 				int32 area = terrainEdge(tp[0], tp[1], tp[2].x, tp[2].y);
@@ -325,7 +326,7 @@ void Exterior::drawOneSea(TwinEEngine *engine, int32 near) {
 						}
 						const int tx = ((int64(w0) * tu[0] + int64(w1) * tu[1] + int64(w2) * tu[2]) / area) >> 8;
 						const int ty = ((int64(w0) * tv[0] + int64(w1) * tv[1] + int64(w2) * tv[2]) / area) >> 8;
-						// classic RepMask 0x7F7F — sea lives in the left 128x128 of SkySeaTexture
+						// classic RepMask 0x7F7F - sea lives in the left 128x128 of SkySeaTexture
 						const byte texel = _skySeaTexture[(ty & 0x7F) * 256 + (tx & 0x7F)];
 						row[px] = clut[basePalette * 256 + texel];
 						depthRow[px] = depth;
@@ -382,19 +383,20 @@ void Exterior::drawTerrain(TwinEEngine *engine) {
 
 				IVec3 p[3];
 				int32 light[3], u[3], v[3];
-				// classic MaskVisible only skips when every corner is near-clipped
-				bool anyVisible = false;
+				// classic DrawFeuillePolyZBuf only runs when MaskVisible == 16
+				// (every corner past NearClip); partial near hits project to infinity
+				bool visible = true;
 				for (int n = 0; n < 3; ++n) {
 					int vertex = corner + corners[diagonal][half][n];
 					p[n] = projected[vertex];
-					if (p[n].z > near && p[n].z < _farClip) {
-						anyVisible = true;
+					if (p[n].z <= near || p[n].z >= _farClip) {
+						visible = false;
 					}
 					light[n] = MAX(0, (_intensity[vertex] & 15) * 256 - 255);
 					u[n] = uv ? READ_LE_UINT16(uv + n * 4) : 0;
 					v[n] = uv ? READ_LE_UINT16(uv + n * 4 + 2) : 0;
 				}
-				if (!anyVisible) {
+				if (!visible) {
 					continue;
 				}
 				const int32 area = terrainEdge(p[0], p[1], p[2].x, p[2].y);
@@ -501,19 +503,55 @@ bool Exterior::isSteep(int32 x, int32 z) const {
 	return triangles && (triangles[isSecondTriangle(triangles[0], x % kExteriorCellSize, z % kExteriorCellSize)] & (1 << 17));
 }
 
-ShapeType Exterior::groundCollision(const TwinEEngine *engine, const IVec3 &pos, int gameCode, int32 &height) const {
+bool Exterior::testZVDecors(const Decor &decor, int32 x, int32 y, int32 z) {
+	const BoundingBox &bounds = decor.bounds;
+	return x >= bounds.mins.x && x <= bounds.maxs.x &&
+	       y >= bounds.mins.y && y <= bounds.maxs.y &&
+	       z >= bounds.mins.z && z <= bounds.maxs.z;
+}
+
+bool Exterior::testZVDecorsZV(const Decor &decor, int32 xmin, int32 ymin, int32 zmin, int32 xmax, int32 ymax, int32 zmax) {
+	const BoundingBox &bounds = decor.bounds;
+	return bounds.mins.x <= xmax && bounds.maxs.x >= xmin &&
+	       bounds.mins.z <= zmax && bounds.maxs.z >= zmin &&
+	       bounds.mins.y <= ymax && bounds.maxs.y >= ymin - 1;
+}
+
+bool Exterior::worldColBrickDecors(const TwinEEngine *engine, int32 xmin, int32 ymin, int32 zmin, int32 xmax, int32 ymax, int32 zmax, int32 &decorIndex) const {
+	for (int32 i = 0; i < (int32)_decors.size(); ++i) {
+		if (i == _numDecorsCol) {
+			continue;
+		}
+		const Decor &decor = _decors[i];
+		if (!isDecorVisible(engine, decor)) {
+			continue;
+		}
+		if (testZVDecorsZV(decor, xmin, ymin, zmin, xmax, ymax, zmax)) {
+			decorIndex = i;
+			return true;
+		}
+	}
+	decorIndex = -1;
+	return false;
+}
+
+ShapeType Exterior::groundCollision(const TwinEEngine *engine, const IVec3 &pos, int gameCode, int32 &height, int32 *decorIndex) const {
+	if (decorIndex) {
+		*decorIndex = -1;
+	}
 	height = altitude(pos.x, pos.z, gameCode);
-	for (const Decor &decor : _decors) {
-		const BoundingBox &bounds = decor.bounds;
-		if (height <= bounds.maxs.y && pos.x >= bounds.mins.x && pos.x <= bounds.maxs.x &&
-		    pos.y >= bounds.mins.y && pos.y <= bounds.maxs.y && pos.z >= bounds.mins.z && pos.z <= bounds.maxs.z &&
-		    isDecorVisible(engine, decor)) {
-			// classic ReajustPosExt / DoCornerReajustDecors: stand on YMax+1 when
-			// approaching from the top half-brick; otherwise treat as a solid wall
-			height = bounds.maxs.y + 1;
-			if (pos.y >= bounds.maxs.y - SIZE_BRICK_Y / 2) {
-				return ShapeType::kStairsTopRight;
+	for (int32 i = 0; i < (int32)_decors.size(); ++i) {
+		const Decor &decor = _decors[i];
+		if (!isDecorVisible(engine, decor) || !testZVDecors(decor, pos.x, pos.y, pos.z)) {
+			continue;
+		}
+		// classic: only collide when terrain altitude is not above the decor
+		if (height <= decor.bounds.maxs.y) {
+			if (decorIndex) {
+				*decorIndex = i;
 			}
+			// ReajustPosExt on decor: stand on YMax+1
+			height = decor.bounds.maxs.y + 1;
 			return ShapeType::kSolid;
 		}
 	}
@@ -521,6 +559,101 @@ ShapeType Exterior::groundCollision(const TwinEEngine *engine, const IVec3 &pos,
 		return isSteep(pos.x, pos.z) ? ShapeType::kSolid : ShapeType::kStairsTopRight;
 	}
 	return ShapeType::kNone;
+}
+
+bool Exterior::doCornerReajustDecors(TwinEEngine *engine, ActorStruct &actor, IVec3 &processActor, const IVec3 &oldPos) {
+	constexpr int32 worldMax = 64 * SIZE_BRICK_XZ - 1;
+	if (processActor.x < 0 || processActor.z < 0 || processActor.x > worldMax || processActor.z > worldMax) {
+		return false;
+	}
+
+	const BoundingBox &zv = actor._boundingBox;
+	const int32 xpmin = processActor.x + zv.mins.x;
+	const int32 ypmin = processActor.y + zv.mins.y;
+	const int32 zpmin = processActor.z + zv.mins.z;
+	const int32 xpmax = processActor.x + zv.maxs.x;
+	const int32 ypmax = processActor.y + zv.maxs.y;
+	const int32 zpmax = processActor.z + zv.maxs.z;
+
+	int32 decorIndex = -1;
+	if (!worldColBrickDecors(engine, xpmin, ypmin, zpmin, xpmax, ypmax, zpmax, decorIndex)) {
+		return false;
+	}
+	_numDecorsCol = decorIndex;
+	const Decor &hit = _decors[decorIndex];
+	const BoundingBox &bounds = hit.bounds;
+
+	if (oldPos.y >= bounds.maxs.y - SIZE_BRICK_Y / 2) {
+		const int gameCode = actor._brickSound >> 4;
+		processActor.y = altitude(processActor.x, processActor.z, gameCode);
+		if (processActor.y <= bounds.maxs.y) {
+			processActor.y = bounds.maxs.y + 1;
+			actor._carryBy = decorIndex | CARRY_BY_DECORS;
+		}
+	} else if (!testZVDecorsZV(hit,
+	                           xpmin, oldPos.y + zv.mins.y, zpmin,
+	                           xpmax, oldPos.y + zv.maxs.y, zpmax)) {
+		// entering from below
+		processActor.y = bounds.mins.y - zv.maxs.y - 1;
+		if (processActor.y < oldPos.y - DEMI_BRICK_Y) {
+			processActor.y = oldPos.y - DEMI_BRICK_Y;
+		}
+	} else {
+		// push out on X/Z (classic RecaleXExt / RecaleZExt)
+		const bool hitAtOldZ = testZVDecorsZV(hit,
+		                                      xpmin, ypmin + 1, oldPos.z + zv.mins.z,
+		                                      xpmax, ypmax, oldPos.z + zv.maxs.z);
+		if (hitAtOldZ) {
+			if (!testZVDecorsZV(hit,
+			                    oldPos.x + zv.mins.x, ypmin, zpmin,
+			                    oldPos.x + zv.maxs.x, ypmax, zpmax)) {
+				if (oldPos.x > processActor.x) {
+					processActor.x = bounds.maxs.x - zv.mins.x + 1;
+				} else {
+					processActor.x = bounds.mins.x - zv.maxs.x - 1;
+				}
+			} else if (!testZVDecorsZV(hit,
+			                           oldPos.x + zv.mins.x, ypmin, oldPos.z + zv.mins.z,
+			                           oldPos.x + zv.maxs.x, ypmax, oldPos.z + zv.maxs.z)) {
+				if (oldPos.x > processActor.x) {
+					processActor.x = bounds.maxs.x - zv.mins.x + 1;
+				} else {
+					processActor.x = bounds.mins.x - zv.maxs.x - 1;
+				}
+				if (oldPos.z > processActor.z) {
+					processActor.z = bounds.maxs.z - zv.mins.z + 1;
+				} else {
+					processActor.z = bounds.mins.z - zv.maxs.z - 1;
+				}
+			}
+		} else if (testZVDecorsZV(hit,
+		                          oldPos.x + zv.mins.x, ypmin, zpmin,
+		                          oldPos.x + zv.maxs.x, ypmax, zpmax)) {
+			if (oldPos.z > processActor.z) {
+				processActor.z = bounds.maxs.z - zv.mins.z + 1;
+			} else {
+				processActor.z = bounds.mins.z - zv.maxs.z - 1;
+			}
+		}
+	}
+	return true;
+}
+
+void Exterior::checkCarryByDecor(const TwinEEngine *engine, ActorStruct &actor, const IVec3 &processActor) const {
+	if (actor._carryBy == -1 || !(actor._carryBy & CARRY_BY_DECORS)) {
+		return;
+	}
+	const int32 index = actor._carryBy & ~CARRY_BY_DECORS;
+	if (index < 0 || index >= (int32)_decors.size() || !isDecorVisible(engine, _decors[index])) {
+		actor._carryBy = -1;
+		return;
+	}
+	const BoundingBox &zv = actor._boundingBox;
+	if (!testZVDecorsZV(_decors[index],
+	                    processActor.x + zv.mins.x, processActor.y + zv.mins.y - 1, processActor.z + zv.mins.z,
+	                    processActor.x + zv.maxs.x, processActor.y + zv.maxs.y - 1, processActor.z + zv.maxs.z)) {
+		actor._carryBy = -1;
+	}
 }
 
 void Exterior::drawDecors(TwinEEngine *engine) {

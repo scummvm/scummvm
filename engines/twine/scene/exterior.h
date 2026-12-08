@@ -31,6 +31,7 @@
 namespace TwinE {
 
 class TwinEEngine;
+struct ActorStruct;
 
 class Exterior {
 	static const int kCells = 64;
@@ -59,21 +60,36 @@ class Exterior {
 	int32 _skyY = 12500;
 	uint16 _cubeBitField = 0xFFFF; // which of the 4x4 sea tiles to draw (DrawOneSea)
 	int _skySeaIslandKey = -1;     // last loaded island/weather key for SkySeaTexture
+	/** Classic NumDecorsCol - index of last decor hit by WorldColBrickDecors. */
+	int32 _numDecorsCol = -1;
 
 	const uint32 *groundCell(int32 x, int32 z) const;
 	static bool isSecondTriangle(uint32 first, int32 x, int32 z);
 	static bool isDecorVisible(const TwinEEngine *engine, const Decor &decor);
-	bool isSteep(int32 x, int32 z) const;
+	static bool testZVDecors(const Decor &decor, int32 x, int32 y, int32 z);
+	static bool testZVDecorsZV(const Decor &decor, int32 xmin, int32 ymin, int32 zmin, int32 xmax, int32 ymax, int32 zmax);
+	bool worldColBrickDecors(const TwinEEngine *engine, int32 xmin, int32 ymin, int32 zmin, int32 xmax, int32 ymax, int32 zmax, int32 &decorIndex) const;
 	bool loadSkySeaTexture(TwinEEngine *engine, int island, bool stormCleared);
 	void drawOneSea(TwinEEngine *engine, int32 near);
 
 public:
+	/** Classic GiveTerrainCol - steep / forbidden terrain poly under (x,z). */
+	bool isSteep(int32 x, int32 z) const;
 	bool load(TwinEEngine *engine, int cube);
 	void drawTerrain(TwinEEngine *engine);
 	void drawDecors(TwinEEngine *engine);
 	bool drawDepthActor(TwinEEngine *engine, const IVec3 &pos, int32 beta, const BodyData &body, Common::Rect &bounds);
 	void recover(TwinEEngine *engine, const Common::Rect &clip, const IVec3 &pos, int32 height, int32 margin) const;
-	int32 depthAt(int x, int y, int width) const { return _depthBuffer[y * width + x]; }
+	int32 depthAt(int x, int y, int width) const {
+		if (width <= 0 || x < 0 || y < 0 || _depthBuffer.empty()) {
+			return _farClip;
+		}
+		const uint idx = (uint)y * (uint)width + (uint)x;
+		if (idx >= _depthBuffer.size()) {
+			return _farClip;
+		}
+		return _depthBuffer[idx];
+	}
 	static int32 nearClip(int height) { return 3000 * 480 / MAX(480, height); }
 	int32 farClip() const { return _farClip; }
 	int32 fogStart() const { return _fogStart; }
@@ -81,8 +97,24 @@ public:
 	// A game code of -1 uses the code of the triangle under the point.
 	int32 altitude(int32 x, int32 z, int gameCode) const;
 	byte terrainCode(int32 x, int32 y, int32 z) const;
-	ShapeType groundCollision(const TwinEEngine *engine, const IVec3 &position, int gameCode, int32 &height) const;
+	/**
+	 * Classic WorldColBrickExt + ReajustPosExt height.
+	 * Point-in-AABB (YMin..YMax). On decor hit with terrain altitude <= YMax, returns kSolid
+	 * and sets height to YMax+1. decorIndex receives the hit decor or -1.
+	 */
+	ShapeType groundCollision(const TwinEEngine *engine, const IVec3 &position, int gameCode, int32 &height, int32 *decorIndex = nullptr) const;
+	/** Reset classic NumDecorsCol before DoCornerReajustDecors. */
+	void resetDecorsCol() { _numDecorsCol = -1; }
+	/**
+	 * Classic DoCornerReajustDecors: actor ZV vs decor. When OldY is on the top half-brick,
+	 * stands on YMax+1 and sets CarryBy to decorIndex|CARRY_BY_DECORS.
+	 */
+	bool doCornerReajustDecors(TwinEEngine *engine, ActorStruct &actor, IVec3 &processActor, const IVec3 &oldPos);
+	/** Classic CheckCarryBy decor branch: clear CarryBy when ZV no longer overlaps. */
+	void checkCarryByDecor(const TwinEEngine *engine, ActorStruct &actor, const IVec3 &processActor) const;
 	bool collidesWithDecor(const TwinEEngine *engine, const IVec3 &mins, const IVec3 &maxs) const;
+	int32 decorCount() const { return (int32)_decors.size(); }
+	const Decor &decor(int32 index) const { return _decors[index]; }
 };
 
 } // namespace TwinE

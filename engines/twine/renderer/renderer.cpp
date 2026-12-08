@@ -540,14 +540,18 @@ uint8 *Renderer::preparePolygons(const BodyData &bodyData, int32 &numOfPrimitive
 		uint8 numVertices = polygon.indices.size();
 		assert(numVertices <= 16);
 		if (_nearClip) {
-			uint8 n = 0;
-			while (n < numVertices && modelData->flattenPoints[polygon.indices[n]].x != -32768) {
-				++n;
+			// Skip polys with any near-/range-clipped vertex. Truncating to a prefix
+			// (old behavior) left textured roof/bridge quads as wrong triangles.
+			bool clipped = false;
+			for (uint8 n = 0; n < numVertices; ++n) {
+				if (modelData->flattenPoints[polygon.indices[n]].x == -32768) {
+					clipped = true;
+					break;
+				}
 			}
-			if (n < 3) {
+			if (clipped) {
 				continue;
 			}
-			numVertices = n;
 		}
 
 		const uint8 baseType = polygon.polyType & 0xFF;
@@ -876,9 +880,19 @@ void Renderer::animModel(ModelData *modelData, const BodyData &bodyData, RenderC
 			}
 
 			int32 coX = (((pointPtr->x + poswr.x) * _lFactorX) / coZ) + _projectionCenter.x;
-			if (coX > 0xFFFF) {
-				coX = 0x7FFF;
+			int32 coY = _projectionCenter.y - (((pointPtr->y + poswr.y) * _lFactorY) / coZ);
+			// Without a poly clipper, out-of-range projections become screen-spanning spikes
+			// (int16 cast of values past ±32767 wraps). Mark them like near-clipped verts.
+			if (_nearClip && (coX < -32767 || coX > 32767 || coY < -32767 || coY > 32767)) {
+				pointPtrDest->x = -32768;
+				pointPtrDest->y = -32768;
+				pointPtrDest->z = 0;
+				++pointPtrDest;
+				++pointPtr;
+				continue;
 			}
+			coX = CLIP<int32>(coX, -32767, 32767);
+			coY = CLIP<int32>(coY, -32767, 32767);
 			pointPtrDest->x = (int16)coX;
 			if (pointPtrDest->x < modelRect.left) {
 				modelRect.left = pointPtrDest->x;
@@ -887,10 +901,6 @@ void Renderer::animModel(ModelData *modelData, const BodyData &bodyData, RenderC
 				modelRect.right = pointPtrDest->x;
 			}
 
-			int32 coY = _projectionCenter.y - (((pointPtr->y + poswr.y) * _lFactorY) / coZ);
-			if (coY > 0xFFFF) {
-				coY = 0x7FFF;
-			}
 			pointPtrDest->y = (int16)coY;
 			if (pointPtrDest->y < modelRect.top) {
 				modelRect.top = pointPtrDest->y;

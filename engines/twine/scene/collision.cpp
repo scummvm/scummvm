@@ -549,14 +549,13 @@ void Collision::doImpact(int32 num, int32 x, int32 y, int32 z, int32 owner) {
 	}
 
 	int32 beta = 0;
-	// classic: owner != 255 → use actor facing
+	// classic: owner != 255 - use actor facing
 	if (owner != 255 && owner >= 0 && owner < NUM_MAX_ACTORS) {
 		beta = _engine->_scene->getActor(owner)->_beta;
 	}
 
 	const uint8 *ptr = blob + off;
 	const uint8 *end = blob + blobSize;
-	// IMP_* from classic IMPACT.H
 	enum {
 		IMP_END = 0,
 		IMP_SAMPLE = 2,
@@ -593,7 +592,7 @@ void Collision::doImpact(int32 num, int32 x, int32 y, int32 z, int32 owner) {
 			break;
 		}
 		case IMP_FLOW:
-			// pixel particle flows — not yet implemented
+			// TODO: pixel particle flows - not yet implemented
 			if (ptr >= end) {
 				return;
 			}
@@ -640,14 +639,14 @@ void Collision::doImpact(int32 num, int32 x, int32 y, int32 z, int32 owner) {
 			break;
 		}
 		case IMP_THROW_OBJ:
-			// 3D debris — ObjFix throw not wired yet
+			// TODO: 3D debris - ObjFix throw not wired yet
 			if (ptr + 13 > end) {
 				return;
 			}
 			ptr += 13;
 			break;
 		case IMP_SPRITE:
-			// InitExtraAnimSprite — not wired yet
+			// TODO: InitExtraAnimSprite - not wired yet
 			if (ptr + 14 > end) {
 				return;
 			}

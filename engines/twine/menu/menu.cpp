@@ -861,7 +861,7 @@ int32 Menu::doGameMenu(MenuSettings *menuSettings) {
 			return kQuitEngine;
 		}
 		if (_engine->_input->toggleActionIfActive(TwinEActionType::UIAbort)) {
-			// LBA2 MainGameMenu: ESC while a session is paused resumes play (case 1000 → 70).
+			// LBA2 MainGameMenu: ESC while a session is paused resumes play (case 1000 -> 70).
 			if (menuSettings == &_mainMenuState && _engine->isLBA2() && _engine->_canResumeGame) {
 				return (int32)TextId::toContinueGame;
 			}
@@ -875,7 +875,7 @@ int32 Menu::doGameMenu(MenuSettings *menuSettings) {
 		}
 		if (menuSettings == &_mainMenuState) {
 			uint32 idleTime = 60 * 3 + 53 * 1000;
-			if (_engine->isDemo()) {
+			if (_engine->isLBA1() && _engine->isDemo()) {
 				idleTime = 60 * 1000;
 			}
 			if (loopMillis - startMillis > idleTime) {

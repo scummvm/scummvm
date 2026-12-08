@@ -31,6 +31,7 @@
 #include "twine/scene/dart.h"
 #include "twine/scene/wagon.h"
 #include "twine/scene/collision.h"
+#include "twine/scene/exterior.h"
 #include "twine/scene/extra.h"
 #include "twine/scene/gamestate.h"
 #include "twine/scene/grid.h"
@@ -738,14 +739,20 @@ void Animations::doAnim(int32 actorIdx) {
 		_engine->_wagon->move(*actor, processActor);
 	}
 	Collision* collision = _engine->_collision;
-	// actor standing on another actor
+	const int32 oldCarryBy = actor->_carryBy;
+	const bool oldAnimMasterGravity = actor->_workFlags.bANIM_MASTER_GRAVITY;
+	// classic CheckCarryBy - actor carrier vs decor carrier (CARRY_BY_DECORS)
 	if (actor->_carryBy != -1) {
-		const ActorStruct *standOnActor = _engine->_scene->getActor(actor->_carryBy);
-		processActor -= standOnActor->_oldPos;
-		processActor += standOnActor->posObj();
+		if (actor->_carryBy & CARRY_BY_DECORS) {
+			_engine->_grid->exterior().checkCarryByDecor(_engine, *actor, processActor);
+		} else {
+			const ActorStruct *standOnActor = _engine->_scene->getActor(actor->_carryBy);
+			processActor -= standOnActor->_oldPos;
+			processActor += standOnActor->posObj();
 
-		if (!collision->checkZvOnZv(actorIdx, actor->_carryBy)) {
-			actor->_carryBy = -1; // no longer standing on other actor
+			if (!collision->checkZvOnZv(actorIdx, actor->_carryBy)) {
+				actor->_carryBy = -1; // no longer standing on other actor
+			}
 		}
 	}
 
@@ -758,42 +765,132 @@ void Animations::doAnim(int32 actorIdx) {
 	// actor collisions with bricks
 	uint32 col1 = 0; 	/** Cause damage in current processed actor */
 	if (_engine->_scene->isOutsideScene() && actor->_flags.bComputeCollisionWithBricks) {
-		const Exterior &exterior = _engine->_grid->exterior();
+		// classic DoAnimExt brick/decor path (EXTFUNC.CPP)
+		Exterior &exterior = _engine->_grid->exterior();
 		const int gameCode = actor->_brickSound >> 4;
-		int32 height;
-		if (actor->_carryBy == -1 && exterior.groundCollision(_engine, oldPos, gameCode, height) != ShapeType::kNone) {
-			processActor.y = exterior.altitude(processActor.x, processActor.z, gameCode);
+		int32 height = 0;
+
+		if (actor->_carryBy == -1) {
+			const ShapeType oldCol = exterior.groundCollision(_engine, oldPos, gameCode, height);
+			if (oldCol != ShapeType::kNone) {
+				processActor.y = height; // ReajustPosExt
+			}
 		}
 		if (actor->_flags.bComputeCollisionWithObj) {
 			collision->checkObjCol(actorIdx);
 		}
-		const ShapeType col = exterior.groundCollision(_engine, processActor, gameCode, height);
-		actor->setCollision(col);
-		if (col == ShapeType::kSolid && !actor->_workFlags.bIsFalling && !actor->_workFlags.bANIM_MASTER_GRAVITY && actor->_carryBy == -1) {
-			int32 unusedHeight;
-			if (exterior.groundCollision(_engine, IVec3(processActor.x, processActor.y, oldPos.z), gameCode, unusedHeight) == ShapeType::kNone) {
-				processActor.z = oldPos.z;
-			} else if (exterior.groundCollision(_engine, IVec3(oldPos.x, processActor.y, processActor.z), gameCode, unusedHeight) == ShapeType::kNone) {
-				processActor.x = oldPos.x;
-			} else {
-				return;
+		if (actor->_workFlags.bIsFalling && actor->_carryBy != -1) {
+			collision->receptionObj(actorIdx);
+		}
+
+		const IVec3 memoPos = processActor;
+		exterior.resetDecorsCol();
+		if (exterior.doCornerReajustDecors(_engine, *actor, processActor, oldPos)) {
+			if (exterior.doCornerReajustDecors(_engine, *actor, processActor, oldPos)) {
+				const BoundingBox &zv = actor->_boundingBox;
+				if (exterior.collidesWithDecor(_engine,
+				                               IVec3(processActor.x + zv.mins.x, processActor.y + zv.mins.y + 1, processActor.z + zv.mins.z),
+				                               IVec3(processActor.x + zv.maxs.x, processActor.y + zv.maxs.y, processActor.z + zv.maxs.z))) {
+					processActor.x = oldPos.x;
+					processActor.z = oldPos.z;
+				}
 			}
-		} else if (actor->_carryBy == -1) {
-			if (col != ShapeType::kNone ||
-			    exterior.groundCollision(_engine, processActor - IVec3(0, 1, 0), gameCode, height) != ShapeType::kNone) {
-				processActor.y = height;
+		}
+
+		// classic IsObjCol after decor push - restore if ejected into another actor
+		if ((memoPos.x != processActor.x || memoPos.y != processActor.y || memoPos.z != processActor.z) &&
+		    actor->_flags.bComputeCollisionWithObj) {
+			const IVec3 mins = processActor + actor->_boundingBox.mins;
+			const IVec3 maxs = processActor + actor->_boundingBox.maxs;
+			for (int32 n = 0; n < _engine->_scene->_nbObjets; ++n) {
+				if (n == actorIdx) {
+					continue;
+				}
+				const ActorStruct *other = _engine->_scene->getActor(n);
+				if (other->_body == -1 || other->_carryBy == actorIdx) {
+					continue;
+				}
+				const IVec3 omins = other->posObj() + other->_boundingBox.mins;
+				const IVec3 omaxs = other->posObj() + other->_boundingBox.maxs;
+				if (mins.x < omaxs.x && maxs.x > omins.x && mins.y < omaxs.y && maxs.y > omins.y &&
+				    mins.z < omaxs.z && maxs.z > omins.z) {
+					processActor = oldPos;
+					break;
+				}
+			}
+		}
+
+		ShapeType col = exterior.groundCollision(_engine, processActor, gameCode, height);
+		actor->setCollision(col);
+		if (col != ShapeType::kNone) {
+			if (col == ShapeType::kSolid) {
+				if (actor->_workFlags.bIsFalling) {
+					collision->receptionObj(actorIdx);
+					processActor.y = height;
+				} else if ((!actor->_workFlags.bANIM_MASTER_GRAVITY || actor->_workFlags.bFLY_JETPACK) && actor->_carryBy == -1) {
+					int32 unusedHeight = 0;
+					if (exterior.groundCollision(_engine, IVec3(processActor.x, processActor.y, oldPos.z), gameCode, unusedHeight) != ShapeType::kNone) {
+						if (exterior.groundCollision(_engine, IVec3(oldPos.x, processActor.y, processActor.z), gameCode, unusedHeight) != ShapeType::kNone) {
+							if (!(actor->_flags.bObjFallable) && actor->_workFlags.bANIM_MASTER_GRAVITY) {
+								processActor.y = height;
+							} else {
+								return; // classic validepos = FALSE; goto findoanimext
+							}
+						} else {
+							processActor.x = oldPos.x;
+						}
+					} else {
+						processActor.z = oldPos.z;
+					}
+				}
+			} else {
 				if (actor->_workFlags.bIsFalling) {
 					collision->receptionObj(actorIdx);
 				}
-			} else if (actor->_flags.bObjFallable && !actor->_workFlags.bANIM_MASTER_GRAVITY) {
-				if (!actor->_workFlags.bIsFalling && processActor.y - height > SIZE_BRICK_Y / 2) {
-					if (IS_HERO(actorIdx)) {
-						_engine->_scene->_startYFalling = processActor.y;
-					}
-					actor->_workFlags.bIsFalling = 1;
-					initAnim(AnimationTypes::kFall, AnimType::kAnimationTypeRepeat, AnimationTypes::kNoAnim, actorIdx);
-				} else if (!actor->_workFlags.bIsFalling) {
+				if (actor->_carryBy == -1) {
 					processActor.y = height;
+				}
+			}
+			actor->_workFlags.bIsFalling = 0;
+		} else if (actor->_flags.bObjFallable && actor->_carryBy == -1) {
+			col = exterior.groundCollision(_engine, processActor - IVec3(0, 1, 0), gameCode, height);
+			if (col != ShapeType::kNone) {
+				if (actor->_workFlags.bIsFalling) {
+					collision->receptionObj(actorIdx);
+				}
+				processActor.y = height;
+			} else if (!actor->_workFlags.bANIM_MASTER_GRAVITY) {
+				if (!actor->_workFlags.bIsFalling) {
+					const int32 savedY = processActor.y;
+					processActor.y -= DEMI_BRICK_Y;
+					collision->checkObjCol(actorIdx);
+					if (actor->_objCol == -1) {
+						processActor.y = savedY;
+					}
+				}
+				if (actor->_objCol == -1) {
+					// classic: !WorldColBrickExt(y - SIZE_BRICK_Y/2) && !SKATING
+					// && (CodeJeu>>4)==0 && (steep || left carrier || ...)
+					const ShapeType under = exterior.groundCollision(_engine, processActor - IVec3(0, SIZE_BRICK_Y / 2, 0), gameCode, height);
+					const bool mayFall = under == ShapeType::kNone && !actor->_workFlags.bSKATING &&
+					                     (actor->_brickSound >> 4) == 0 &&
+					                     (exterior.isSteep(processActor.x, processActor.z) || oldCarryBy != -1 ||
+					                      oldAnimMasterGravity || actor->_workFlags.bIsFalling ||
+					                      actor->_workFlags.bFLY_JETPACK || actor->_workFlags.bCHECK_FALLING);
+					if (mayFall) {
+						if (!actor->_workFlags.bIsFalling) {
+							if (IS_HERO(actorIdx)) {
+								_engine->_scene->_startYFalling = processActor.y;
+							}
+							actor->_workFlags.bIsFalling = 1;
+							initAnim(AnimationTypes::kFall, AnimType::kAnimationTypeRepeat, AnimationTypes::kNoAnim, actorIdx);
+						}
+					} else {
+						processActor.y = height;
+						collision->checkObjCol(actorIdx);
+					}
+				} else if (actor->_workFlags.bIsFalling) {
+					collision->receptionObj(actorIdx);
 				}
 			}
 		} else if (actor->_workFlags.bIsFalling) {
