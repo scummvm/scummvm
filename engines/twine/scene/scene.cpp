@@ -874,10 +874,16 @@ void Scene::checkZoneSce(int32 actorIdx) {
 				break;
 			case ZoneType::kCube:
 				if (IS_HERO(actorIdx) && actor->_lifePoint > 0) {
-					if (lba2 && !(zone->infoData.generic.info7 & ZONE_ON)) {
+					const auto &info = zone->infoData.generic;
+					if (lba2 && !(info.info7 & ZONE_ON)) {
 						break;
 					}
-					if (lba2 && (zone->infoData.generic.info5 & 1)) {
+					const bool exteriorTarget = lba2 && static_cast<HolomapV2 *>(_engine->_holomap)->isExteriorCube(zone->num);
+					if (lba2 && !exteriorTarget && (actor->_move == ControlMode::kBuggy || actor->_move == ControlMode::kBuggyManual)) {
+						break;
+					}
+					const bool testDoor = lba2 && (info.info5 & 1);
+					if (testDoor) {
 						const BoundingBox &bounds = actor->_boundingBox;
 						const IVec2 ahead = _engine->_renderer->rotate(bounds.mins.x, bounds.mins.z, actor->_beta + LBAAngles::ANGLE_135);
 						const IVec3 pos(currentX + ahead.x, actor->_posObj.y, currentZ + ahead.y);
@@ -885,6 +891,12 @@ void Scene::checkZoneSce(int32 actorIdx) {
 						    !_engine->_grid->exterior().collidesWithDecor(_engine, pos + bounds.mins, pos + bounds.maxs)) {
 							break;
 						}
+					}
+					constexpr int farEdge = 64 * SIZE_BRICK_XZ - 2 * SIZE_BRICK_XZ;
+					const bool northSouth = isOutsideScene() && exteriorTarget && !testDoor && (info.info2 == SIZE_BRICK_XZ || info.info2 == farEdge);
+					const bool eastWest = isOutsideScene() && exteriorTarget && !testDoor && (info.info0 == SIZE_BRICK_XZ || info.info0 == farEdge);
+					if ((northSouth && !_heroOutZ) || (eastWest && !_heroOutX)) {
+						break;
 					}
 					_newCube = zone->num;
 					_zoneHeroPos.x = actor->_posObj.x - zone->mins.x + zone->infoData.ChangeScene.x;
@@ -896,6 +908,12 @@ void Scene::checkZoneSce(int32 actorIdx) {
 						const IVec2 offset = _engine->_renderer->rotate(currentX - zone->mins.x, currentZ - zone->mins.z, beta);
 						_zoneHeroPos.x = zone->infoData.ChangeScene.x + offset.x;
 						_zoneHeroPos.z = zone->infoData.ChangeScene.z + offset.y;
+						if (northSouth) {
+							_zoneHeroPos.z = info.info2 == farEdge ? 64 * SIZE_BRICK_XZ - DEMI_BRICK_XZ : DEMI_BRICK_XZ;
+						}
+						if (eastWest) {
+							_zoneHeroPos.x = info.info0 == farEdge ? 64 * SIZE_BRICK_XZ - DEMI_BRICK_XZ : DEMI_BRICK_XZ;
+						}
 						actor->_beta = ClampAngle(actor->_beta + beta);
 						_reajustLba2Hero = !(zone->infoData.generic.info6 & 1);
 						return;

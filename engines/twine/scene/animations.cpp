@@ -27,6 +27,7 @@
 #include "twine/parser/entity.h"
 #include "twine/renderer/renderer.h"
 #include "twine/resources/resources.h"
+#include "twine/scene/buggy.h"
 #include "twine/scene/collision.h"
 #include "twine/scene/extra.h"
 #include "twine/scene/gamestate.h"
@@ -506,6 +507,10 @@ bool Animations::initAnim(AnimationTypes genNewAnim, AnimType flag, AnimationTyp
 void Animations::doAnim(int32 actorIdx) {
 	ActorStruct *actor = _engine->_scene->getActor(actorIdx);
 
+	if (IS_HERO(actorIdx)) {
+		_engine->_scene->_heroOutX = false;
+		_engine->_scene->_heroOutZ = false;
+	}
 	if (actor->_body == -1) {
 		return;
 	}
@@ -911,25 +916,24 @@ void Animations::doAnim(int32 actorIdx) {
 		actor->setBrickCausesDamage();
 	}
 
-	// check and fix actor bounding position
-	if (processActor.x < 0) {
-		processActor.x = 0;
-	}
-
-	if (processActor.y < 0) {
-		processActor.y = 0;
-	}
-
-	if (processActor.z < 0) {
-		processActor.z = 0;
-	}
-
-	if (processActor.x > SCENE_SIZE_MAX) {
-		processActor.x = SCENE_SIZE_MAX;
-	}
-
-	if (processActor.z > SCENE_SIZE_MAX) {
-		processActor.z = SCENE_SIZE_MAX;
+	if (_engine->_scene->isOutsideScene()) {
+		const uint8 buggy = _engine->_buggy->NumBuggy;
+		if (!(buggy & BUGGY_PRESENT) || (buggy & ~BUGGY_PRESENT) != actorIdx) {
+			const bool hit = IS_HERO(actorIdx) && (actor->_genAnim == AnimationTypes::kHit ||
+				actor->_genAnim == AnimationTypes::kHit2 || actor->_genAnim == AnimationTypes::kBigHit);
+			const int min = DEMI_BRICK_XZ + (hit ? 10 : 0);
+			const int max = 64 * SIZE_BRICK_XZ - min;
+			if (IS_HERO(actorIdx) && !hit) {
+				_engine->_scene->_heroOutX = processActor.x < min || processActor.x > max;
+				_engine->_scene->_heroOutZ = processActor.z < min || processActor.z > max;
+			}
+			processActor.x = CLIP<int32>(processActor.x, min, max);
+			processActor.z = CLIP<int32>(processActor.z, min, max);
+		}
+	} else {
+		processActor.x = CLIP<int32>(processActor.x, 0, SCENE_SIZE_MAX);
+		processActor.z = CLIP<int32>(processActor.z, 0, SCENE_SIZE_MAX);
+		processActor.y = MAX<int32>(0, processActor.y);
 	}
 
 	actor->_posObj = processActor;

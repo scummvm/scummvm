@@ -105,6 +105,10 @@ int32 HolomapV2::getIslandPlanet(uint8 island) const {
 	return island < kNumIslands ? _locations[island].Planet : -1;
 }
 
+bool HolomapV2::isExteriorCube(int32 cube) const {
+	return cube >= 0 && cube < HOLO_MAX_CUBE && (_locations[HOLO_MAX_OBJECTIF + cube].FlagHolo & 4);
+}
+
 void HolomapV2::loadSaveFlags(const byte *flags) {
 	loadLocations();
 	for (int i = 0; i < HOLO_MAX_ARROW; ++i) {

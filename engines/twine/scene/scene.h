@@ -183,6 +183,9 @@ public:
 	int32 _betaLight = 0;
 
 	uint8 _island = 0;
+	bool isOutsideScene() const { return _isOutsideScene; }
+	bool _heroOutX = false;
+	bool _heroOutZ = false;
 	uint8 _shadowLevel = 0; // lba2
 	uint8 _modeLabyrinthe = 0; // lba2
 	uint8 _cinemaMode = 0; // lba2
