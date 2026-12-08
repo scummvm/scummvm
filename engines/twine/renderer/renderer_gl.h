@@ -22,12 +22,9 @@
 #ifndef TWINE_RENDERER_RENDERER_GL_H
 #define TWINE_RENDERER_RENDERER_GL_H
 
+#include "common/hashmap.h"
 #include "graphics/opengl/system_headers.h"
 #include "twine/renderer/renderer_indexed.h"
-
-namespace OpenGL {
-class Shader;
-}
 
 namespace TwinE {
 
@@ -52,28 +49,20 @@ private:
 	void destroyResources();
 	void saveState();
 	void restoreState();
-	void applyMaterial(const DrawParams &params);
-	void uploadAndDraw(Primitive mode, const Vertex *vertices, int count);
-	void uploadBackground(const Common::Rect &bounds);
-	void applyScissor(const Common::Rect &rect) const;
+	void createEffectTextures();
+	void clearBodyTileCache();
+	GLuint getBodyTileTexture(uint16 texOffset, uint16 repMask, uint8 lightRow);
+	void applyClipScissor(const Common::Rect &rect) const;
+	GLenum wrapClamp() const;
 
-	OpenGL::Shader *_shader = nullptr;
-	GLuint _vbo = 0;
 	GLuint _framebuffer = 0;
 	GLuint _colorTexture = 0;
-	GLuint _bgTexture = 0;
-	GLuint _teleTexture = 0;
 	GLuint _holomapTexture = 0;
-	GLuint _bodyAtlasTexture = 0;
-	GLuint _bodyClutTexture = 0;
-	const byte *_pendingBodyAtlas = nullptr;
-	uint32 _pendingBodyAtlasSize = 0;
-	const byte *_pendingBodyClut = nullptr;
-	uint32 _pendingBodyClutSize = 0;
-	uint32 _pendingBodyClutGen = 0;
-	const byte *_uploadedBodyAtlas = nullptr;
-	uint32 _uploadedBodyClutGen = 0;
-	bool _hasBodyClut = false;
+	GLuint _teleTexture = 0;
+	GLuint _copperTexture = 0;
+	GLuint _bayerTexture = 0;
+	byte _trameMaskEven[128]{};
+	byte _trameMaskOdd[128]{};
 	bool _initialized = false;
 	bool _initFailed = false;
 
@@ -87,23 +76,26 @@ private:
 	GLboolean _prevStencilTest = GL_FALSE;
 	GLboolean _prevCullFace = GL_FALSE;
 	GLboolean _prevDither = GL_FALSE;
+	GLboolean _prevTexture2D = GL_FALSE;
+	GLboolean _prevAlphaTest = GL_FALSE;
+	GLboolean _prevPolygonStipple = GL_FALSE;
 	GLboolean _prevColorMask[4] = {GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE};
 	GLfloat _prevClearColor[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-	GLint _prevProgram = 0;
-	GLint _prevActiveTexture = GL_TEXTURE0;
-	GLint _prevTexture2D = 0;
-	GLint _prevArrayBuffer = 0;
+	GLint _prevMatrixMode = GL_MODELVIEW;
+	GLfloat _prevProjection[16] = {};
+	GLfloat _prevModelview[16] = {};
+	GLint _prevTextureBinding = 0;
 	GLint _prevPackAlignment = 4;
 	GLint _prevUnpackAlignment = 4;
-	GLint _prevPackRowLength = 0;
-	GLint _prevUnpackRowLength = 0;
-	GLint _prevPackBuffer = 0;
-	GLint _prevUnpackBuffer = 0;
+	GLint _prevProgram = 0;
 
 	Common::Rect _clip;
 	Common::Array<byte> _pixels;
-	Common::Array<byte> _bgPixels;
 	Common::Array<Vertex> _scratchVerts;
+	const byte *_bodyAtlas = nullptr;
+	const byte *_bodyClut = nullptr;
+	uint32 _bodyClutGen = 0;
+	Common::HashMap<uint64, GLuint> _bodyTileCache;
 };
 
 } // namespace TwinE

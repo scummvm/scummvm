@@ -451,7 +451,7 @@ public:
 #ifdef USE_TINYGL
 		_guiOptions += GAMEOPTION_TINYGL;
 #endif
-#ifdef USE_OPENGL_SHADERS
+#if defined(USE_OPENGL_GAME) || defined(USE_OPENGL_SHADERS)
 		_guiOptions += GAMEOPTION_OPENGL;
 #endif
 	}

@@ -167,12 +167,12 @@ static const ADExtraGuiOptionsMap twineOptionsList[] = {
 		}
 	},
 #endif
-#ifdef USE_OPENGL_SHADERS
+#if defined(USE_OPENGL_GAME) || defined(USE_OPENGL_SHADERS)
 	{
 		GAMEOPTION_OPENGL,
 		{
 			_s("Use OpenGL renderer"),
-			_s("Use desktop OpenGL to draw 3D models and the holomap"),
+			_s("Use OpenGL to draw 3D models and the holomap"),
 			"twine_opengl",
 			false,
 			0,
