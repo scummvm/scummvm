@@ -473,8 +473,9 @@ int Record::getScriptField() {
 	}
 
 	// A function the script stored under this name is used instead of the
-	// built-in one, e.g. Nancy24's buttons call OnMouseMove without a point
-	if (isEventFunctionName(key)) {
+	// built-in one, e.g. Nancy24's buttons call OnMouseMove without a point.
+	// Nancy20 scene 2610 keeps the Run of its avatar and calls it from a new one.
+	if (isEventFunctionName(key) || key == "Run" || key == "Render") {
 		pushStoredValue(key.c_str());
 		if (lua_isfunction(L, -1)) {
 			return 1;
