@@ -28,6 +28,8 @@
 #include "common/ptr.h"
 #include "common/rect.h"
 
+#include "ngi/vector2.h"
+
 namespace NGI {
 
 class AniObject;
@@ -39,7 +41,7 @@ class Scene;
 /** CTrembleItem: the shaking effect of one object (an ANI_TREMBLE_EFFECT copy over it) */
 class TrembleItem {
 public:
-	TrembleItem(Scene &scene, GameObject *object, AniObject *effect, int offsetX, int offsetY);
+	TrembleItem(Scene &scene, GameObject *object, AniObject *effect, Vector2 offset);
 	~TrembleItem();
 
 	/** the scene owns the effect (Scene::addAni): forget it when the scene may be gone */
@@ -57,8 +59,8 @@ private:
 	Scene &_scene;
 	AniObject *_effect;
 	int _delay = 4000;
-	int _offsetX;
-	int _offsetY;
+	float _offsetX;
+	float _offsetY;
 };
 
 /** CTremble (tutorial hint: tap what can be taken): objects with an item interaction and those of
@@ -82,7 +84,7 @@ public:
 	Common::Array<uint16> _interactionObjects; // INT_OBJ: always shake
 	Common::Array<uint16> _visibleObjects;     // VIS_OBJ: shake while visible
 	Common::HashMap<uint16, int> _visibleScene; // VIS_OBJ scene
-	Common::HashMap<uint16, Common::Point> _offsets;
+	Common::HashMap<uint16, Vector2> _offsets;
 
 private:
 	Common::Array<TrembleItem *> _items;

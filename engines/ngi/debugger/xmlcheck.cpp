@@ -2783,7 +2783,7 @@ void XmlCheck::checkTremble() {
 	Tremble game;
 	check(game.init(path, ids) && game._interactionObjects.size() == 26 && game._visibleObjects.size() == 21 && game._visibleScene.size() == 3 && game._offsets.size() == 4,
 		"CTremble::CTremble: the 26 INT_OBJ, 21 VIS_OBJ, 3 scenes and 4 offsets of the game's tremble.xml (a set: a repeated id counts once)");
-	check(game._offsets[plank] == Common::Point(145, -25) && game._visibleScene[handleLeft] == static_cast<int>(ids.find("SC_22")) && game._visibleScene.contains(handleLeft)
+	check(game._offsets[plank].x == 145.0f && game._offsets[plank].y == -25.0f && game._visibleScene[handleLeft] == static_cast<int>(ids.find("SC_22")) && game._visibleScene.contains(handleLeft)
 		&& !game._visibleScene.contains(handleRight), "CTremble::CTremble: the offset of ANI_PLANK and the scene of ANI_HANDLE_L");
 
 	TestFiles files;
@@ -2796,8 +2796,29 @@ void XmlCheck::checkTremble() {
 	check(test._interactionObjects[0] == plank && test._interactionObjects[1] == 0 && test._visibleObjects[2] == 0, "CTremble::CTremble: the ids keep the order of the file");
 	check(test._visibleScene.size() == 2 && test._visibleScene[handleLeft] == static_cast<int>(ids.find("SC_28")) && test._visibleScene[handleRight] == 0,
 		"CTremble::CTremble: a VIS_OBJ scene only (INT_OBJ has none), the first entry of an id stays, an unknown scene is 0");
-	check(test._offsets.size() == 3 && test._offsets[plank] == Common::Point(1, -2) && test._offsets[static_cast<uint16>(ids.find("ANI_BUTTON"))] == Common::Point(3, 4)
-		&& test._offsets[handleRight] == Common::Point(7, 0), "CTremble::CTremble: offsets of any node, the first of an id stays, truncated to integers, a missing number is 0");
+	const Vector2 button = test._offsets[static_cast<uint16>(ids.find("ANI_BUTTON"))];
+	check(test._offsets.size() == 3 && test._offsets[plank].x == 1.9f && test._offsets[plank].y == -2.9f && button.x == 3.0f && button.y == 4.0f
+		&& test._offsets[handleRight].x == 7.0f && test._offsets[handleRight].y == 0.0f, "CTremble::CTremble: offsets of any node as floats (D157), the first of an id stays, a missing number is 0");
+
+	// CTrembleItem::CTrembleItem (1A1BEC), PreRender (1A1AE4): centre plus the float offset
+	Scene *common = g_ngi->findScene(SC_COMMON);
+	AniObject *source = common ? common->findAniObjectById(ids.find("ANI_TREMBLE_EFFECT"), 0) : nullptr;
+	if (source) {
+		AniObject *object = new AniObject(source);
+		AniObject *effect = new AniObject(source);
+		object->setTopLeftF(100.0f, 50.0f);
+		object->_z = 7.0f;
+		const Vector2 offset = { 0.5f, -0.25f };
+		TrembleItem item(*common, object, effect, offset);
+		item.preRender();
+		const Vector2 centre = object->getCenterF();
+		const Vector2 shaken = effect->getCenterF();
+		check(ABS(shaken.x - (centre.x + 0.5f)) < 0.001f && ABS(shaken.y - (centre.y - 0.25f)) < 0.001f && effect->_z == 6.0f,
+			"CTrembleItem::PreRender: the effect is at the centre of the object plus the float offset, one layer behind it");
+		delete object;
+	} else {
+		check(false, "CTrembleItem::PreRender: ANI_TREMBLE_EFFECT is in the common scene");
+	}
 
 	files.set(path, withSecondHeader("<TREMBLES><INT_OBJ id=\"ANI_PLANK\"/></TREMBLES>"));
 	Tremble broken;

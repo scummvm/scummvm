@@ -44,8 +44,8 @@ const int kExcludedObjects[] = { 1588, 1265, 1038 };
 
 } // End of anonymous namespace
 
-TrembleItem::TrembleItem(Scene &scene, GameObject *object, AniObject *effect, int offsetX, int offsetY) :
-		_object(object), _scene(scene), _effect(effect), _offsetX(offsetX), _offsetY(offsetY) {
+TrembleItem::TrembleItem(Scene &scene, GameObject *object, AniObject *effect, Vector2 offset) :
+		_object(object), _scene(scene), _effect(effect), _offsetX(offset.x), _offsetY(offset.y) {
 	_scene.addAni(_effect, false);
 }
 
@@ -85,7 +85,7 @@ void TrembleItem::preRender() {
 	if (!_effect)
 		return;
 	const Vector2 center = _object->getCenterF();
-	_effect->setCenterF(center.x + (float)_offsetX, center.y + (float)_offsetY);
+	_effect->setCenterF(center.x + _offsetX, center.y + _offsetY);
 	_effect->_z = _object->_z - 1;
 }
 
@@ -121,7 +121,9 @@ bool Tremble::init(const Common::Path &path, const ObjectIdList &ids) {
 		}
 		if (node.checkAttr("offset") && !_offsets.contains(id)) {
 			const XmlVector2 offset = node.attrVector2("offset", 0, 0);
-			_offsets[id] = Common::Point(static_cast<int>(offset.x), static_cast<int>(offset.y));
+			Vector2 &value = _offsets[id];
+			value.x = offset.x;
+			value.y = offset.y;
 		}
 	}
 	return true;
@@ -145,11 +147,11 @@ TrembleItem *Tremble::addItem(GameObject *object) {
 		return nullptr;
 	}
 
-	Common::Point offset;
+	Vector2 offset = Vector2();
 	if (_offsets.contains(object->_id))
 		offset = _offsets[object->_id];
-	debugC(2, kDebugSceneLogic, "Tremble::addItem: object %d (%s), offset %d, %d", object->_id, object->_title.c_str(), offset.x, offset.y);
-	TrembleItem *item = new TrembleItem(*scene, object, new AniObject(source), offset.x, offset.y);
+	debugC(2, kDebugSceneLogic, "Tremble::addItem: object %d (%s), offset %g, %g", object->_id, object->_title.c_str(), offset.x, offset.y);
+	TrembleItem *item = new TrembleItem(*scene, object, new AniObject(source), offset);
 	_items.push_back(item);
 	return item;
 }
